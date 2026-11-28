@@ -65,12 +65,20 @@ def main():
         j0 = int((Mend + 0.15 + k * 0.07) * SR); sg = np.arange(int(0.9 * SR)) / SR
         tone = 0.12 * (np.sin(2 * np.pi * f * sg) + 0.3 * np.sin(4 * np.pi * f * sg)) * np.exp(-sg * 4)
         fx[j0:j0 + sg.size] += tone[:max(0, n - j0)]
-    # "glup" de burbujas mientras respira por los ojos
     r = random.Random(4)
-    for _ in range(14):
-        j0 = int(r.uniform(A + 0.5, M) * SR); sg = np.arange(int(0.06 * SR)) / SR
-        f = r.uniform(500, 900) * (1 + sg * 12)
-        fx[j0:j0 + sg.size] += 0.08 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-sg * 50)
+    if cfg.get("gag") == "ear":
+        # crujidos de comer (ruido filtrado a golpes)
+        for _ in range(18):
+            j0 = int(r.uniform(A + 0.7, M) * SR); m = int(r.uniform(0.04, 0.09) * SR)
+            nz = rngn.standard_normal(m).astype(np.float32)
+            nz = np.convolve(nz, np.ones(3) / 3, "same") * np.exp(-np.arange(m) / SR * 40)
+            fx[j0:j0 + m] += 0.22 * nz[:max(0, n - j0)]
+    else:
+        # "glup" de burbujas mientras respira por los ojos
+        for _ in range(14):
+            j0 = int(r.uniform(A + 0.5, M) * SR); sg = np.arange(int(0.06 * SR)) / SR
+            f = r.uniform(500, 900) * (1 + sg * 12)
+            fx[j0:j0 + sg.size] += 0.08 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-sg * 50)
     mix = voice + 0.45 * mus + 0.6 * fx
     mix /= max(1.0, float(np.abs(mix).max()) / 0.95)
     w = wave.open(os.path.join(work, "audio.wav"), "wb")
@@ -88,7 +96,7 @@ def main():
     blinks, bt = [], 1.0
     while bt < total:
         blinks.append(bt); bt += rb.uniform(2.0, 3.0)
-    tl = dict(fps=FPS, total=total, frames=int(total * FPS), env=[round(float(x), 3) for x in env], blinks=blinks,
+    tl = dict(gag=cfg.get("gag", "eyes"), fps=FPS, total=total, frames=int(total * FPS), env=[round(float(x), 3) for x in env], blinks=blinks,
               marks=dict(A=A, D=D, M=M, Mend=Mend, S=S, end=total, A1=L[0]["t1"]),
               caps=caps, cards=[dict(text=L[1].get("card", "DÍA 1"), t0=D - 0.05, t1=L[1]["t1"] + 0.3)],
               hook_end=L[0]["t1"] + 0.1)

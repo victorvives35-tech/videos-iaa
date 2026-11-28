@@ -156,7 +156,8 @@ function makeCharacter(M) {
   const cheeks = [];
   for (const sx of [-1, 1]) {
     const ch = ball(0.06, M.skin, [1, 0.9, 0.8], [sx * 0.105, -0.075, 0.12]); head.add(ch); cheeks.push(ch);
-    head.add(ball(0.045, M.skin, [0.45, 1, 0.8], [sx * 0.198, -0.01, -0.005]));
+    const ear = ball(0.045, M.skin, [0.45, 1, 0.8], [sx * 0.198, -0.01, -0.005]); head.add(ear);
+    (C.ears = C.ears || []).push(ear);
     const bl = mesh(new THREE.CircleGeometry(0.035, 32), M.blush, false); bl.position.set(sx * 0.115, -0.07, 0.172); bl.rotation.y = sx * 0.55; bl.scale.set(1.3, 0.8, 1); head.add(bl);
   }
   C.cheeks = cheeks;
@@ -321,6 +322,26 @@ const bubbles = [];
   const b = mesh(new THREE.SphereGeometry(1, 20, 14), bubMat, false); scene.add(b);
   bubbles.push({ b, side: i % 2 ? 1 : -1, off: r(), sx: (r() - 0.5) * 0.5, sy: (r() - 0.5) * 0.4, size: 0.008 + r() * 0.012, speed: 0.7 + r() * 0.5 }); } }
 
+// hamburguesa (gag "oreja")
+function makeBurger() {
+  const g = new THREE.Group();
+  const bun = new THREE.MeshPhysicalMaterial({ color: 0xd98b3a, roughness: 0.45, clearcoat: 0.4, sheen: 0.4, sheenColor: 0xffc27a });
+  const top = mesh(new THREE.SphereGeometry(0.075, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), bun); top.scale.set(1, 0.75, 1); top.position.y = 0.03; g.add(top);
+  const bot = mesh(new THREE.CylinderGeometry(0.072, 0.068, 0.022, 32), bun); bot.position.y = -0.03; g.add(bot);
+  g.add(mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.022, 32), new THREE.MeshStandardMaterial({ color: 0x5a2f1a, roughness: 0.8 })).translateY(-0.008));
+  const cheese = mesh(new THREE.BoxGeometry(0.11, 0.006, 0.11), new THREE.MeshPhysicalMaterial({ color: 0xffc423, roughness: 0.4, clearcoat: 0.5 }));
+  cheese.position.y = 0.006; cheese.rotation.y = 0.5; g.add(cheese);
+  const lett = mesh(new THREE.CylinderGeometry(0.082, 0.08, 0.008, 12), new THREE.MeshStandardMaterial({ color: 0x5cb84a, roughness: 0.6 })); lett.position.y = 0.014; g.add(lett);
+  g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.008, 24), new THREE.MeshStandardMaterial({ color: 0xe0402f, roughness: 0.5 })).translateY(0.022));
+  const seed = new THREE.MeshStandardMaterial({ color: 0xfff3d6 });
+  const r = rng(9);
+  for (let i = 0; i < 14; i++) { const a = r() * Math.PI * 2, rr = 0.015 + r() * 0.045; const sd = ball(0.006, seed, [1, 0.5, 0.6], [Math.cos(a) * rr, 0.03 + 0.055 * Math.sqrt(1 - (rr / 0.075) ** 2) * 0.75, Math.sin(a) * rr], 8); sd.rotation.y = a; g.add(sd); }
+  return g;
+}
+const burger = makeBurger(); burger.visible = false;
+hero['arm1'].wr.add(burger); burger.position.set(0.0, -0.1, 0.06); burger.rotation.set(0, 0, Math.PI / 2);
+const crumbMats = [0xd98b3a, 0x5a2f1a, 0x5cb84a, 0xffc423, 0xe0402f].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+
 // ------------------------------------------------------------ animación
 let TL = null;
 window.setup = (tl) => { TL = tl; return true; };
@@ -389,18 +410,28 @@ window.renderFrame = (t) => {
 
   // --- protagonista
   const blink = TL.blinks.some(b => t >= b && t < b + 0.16) ? 0.05 : 1;
+  const EAR = TL.gag === 'ear';
+  if (EAR && !window._earInit) { window._earInit = 1; burger.visible = true; bubbles.forEach((bb, i) => { bb.b.material = crumbMats[i % crumbMats.length]; }); }
+  if (EAR) burger.visible = !dead;
   const s = {
     lean: -0.04 * suffo, shake: suffo * (1 - dead), puff: suffo * (1 - dead),
-    headPitch: -0.03 + 0.04 * Math.sin(t * 1.1), headYaw: 0.06 * Math.sin(t * 0.8) * (1 - suffo), headRoll: 0.03 * Math.sin(t * 1.3),
+    headPitch: -0.03 + 0.04 * Math.sin(t * 1.1), headYaw: 0.06 * Math.sin(t * 0.8) * (1 - suffo),
+    headRoll: 0.03 * Math.sin(t * 1.3) + (EAR ? 0.22 * pinch * (1 - dead) : 0),
     eyeOpen: dead ? 1.0 : lerp(1, 1.08, pinch) * (pinch > 0.5 ? 1 : blink), bulge: Math.max(pinch * 0.5, suffo) * (1 - dead),
-    gazeX: 0.0, gazeY: 0.0, cross: suffo * 0.6 * (1 - dead), xeyes: dead,
+    gazeX: EAR ? -0.45 * pinch * (1 - suffo) : 0.0, gazeY: 0.0, cross: suffo * 0.6 * (1 - dead), xeyes: dead,
     browUp: pinch * 0.6 + suffo * 0.3, browAng: -0.25 * suffo + 0.1 * pinch,
-    mouth: dead ? 0.35 : (suffo > 0.3 ? 0.0 : envAt(t) * (1 - 0.6 * pinch)), tongue: dead,
+    mouth: dead ? 0.35 : (suffo > 0.3 ? (EAR ? 0.25 + 0.15 * Math.sin(t * 30) : 0.0) : envAt(t) * (EAR ? 1 : 1 - 0.6 * pinch)), tongue: dead,
   };
+  if (EAR) { s.puff *= 0.4; }
   poseCharacter(hero, s, t);
+  if (EAR) { // la oreja se hincha
+    const sw = 1 + 1.0 * suffo * (1 - dead) + 0.08 * suffo * Math.sin(t * 25) * (1 - dead);
+    hero.ears[1].scale.set(0.45 * sw, 1 * sw, 0.8 * sw);
+  }
   // color de piel: normal -> rojo -> morado -> azul pálido
   const red = new THREE.Color(0xf06a55), purple = new THREE.Color(0xa77cc9), pale = new THREE.Color(0x8fb0e8);
   const c = SKIN0.clone();
+  if (EAR) { red.set(0x9ccf62); purple.set(0x6fae5a); }
   c.lerp(red, sstep(D - 0.1, D + 0.4, t) * 0.75).lerp(purple, sstep(D + 0.4, Md + 0.1, t) * 0.8).lerp(pale, sstep(fallT, fallT + 0.3, t));
   M.skin.color.copy(c);
   M.blush.opacity = 0.35 * (1 - dead) * (0.5 + suffo);
@@ -411,12 +442,34 @@ window.renderFrame = (t) => {
   armRest(armL, -1, t, suffo * 0.25);
   if (pinch > 0.001 && !dead) {
     hero.head.updateWorldMatrix(true, false);
-    const nose = V(0, -0.035, 0.27).applyMatrix4(hero.head.matrixWorld);
     const sh = new THREE.Vector3().setFromMatrixPosition(armR.sh.matrixWorld);
     const rest = sh.clone().add(V(0.06, -0.55, 0.05));
-    const target = rest.lerp(nose.add(V(0.0, -0.065, 0.02)), pinch);
-    ik(armR, target, V(0.6, -0.6, -0.2).normalize());
-    armR.wr.rotation.set(-0.4 * pinch, 0.9 * pinch, 0.7 * pinch);
+    if (EAR) {
+      const push = 0.012 * Math.sin(t * 14) * sstep(A + 0.8, A + 1.0, t);
+      // objetivo: centro de la hamburguesa pegado a la oreja
+      const goal = V(0.275 - push * 3, -0.01, 0.0).applyMatrix4(hero.head.matrixWorld);
+      const pole = V(0.5, -0.7, -0.3).normalize();
+      let T = goal.clone();
+      for (let it = 0; it < 3; it++) {
+        ik(armR, rest.clone().lerp(T, pinch), pole);
+        armR.wr.rotation.set(0.2 * pinch, -0.3 * pinch, 0.3 * pinch);
+        armR.wr.updateWorldMatrix(true, false);
+        { // orientar la hamburguesa: capas de lado, mirando hacia la oreja
+          const qh = hero.head.getWorldQuaternion(new THREE.Quaternion());
+          const want = qh.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.25, 0, -Math.PI / 2 + 0.15)));
+          const qw = armR.wr.getWorldQuaternion(new THREE.Quaternion()).invert();
+          burger.quaternion.copy(qw.multiply(want));
+        }
+        armR.wr.updateWorldMatrix(true, true);
+        const B = burger.getWorldPosition(new THREE.Vector3());
+        T.add(goal.clone().sub(B).multiplyScalar(pinch));
+      }
+    } else {
+      const nose = V(0, -0.035, 0.27).applyMatrix4(hero.head.matrixWorld);
+      const target = rest.lerp(nose.add(V(0.0, -0.065, 0.02)), pinch);
+      ik(armR, target, V(0.6, -0.6, -0.2).normalize());
+      armR.wr.rotation.set(-0.4 * pinch, 0.9 * pinch, 0.7 * pinch);
+    }
   } else armRest(armR, 1, t, suffo * 0.25);
   if (dead) { // brazos abiertos, rígidos
     const k = fall;
@@ -462,8 +515,18 @@ window.renderFrame = (t) => {
   const bAmt = sstep(A + 0.4, A + 0.9, t) * (1 - sstep(Md + 0.1, Md + 0.35, t));
   hero.root.updateMatrixWorld(true);
   const eyesW = hero.eyes.map(e => new THREE.Vector3(0, 0, 0.03).applyMatrix4(e.e.matrixWorld));
+  const earW = V(0.215, -0.01, 0.0).applyMatrix4(hero.head.matrixWorld);
+  const burgW = burger.getWorldPosition(new THREE.Vector3());
   for (const bb of bubbles) {
     const ph = ((t * bb.speed * 0.9 + bb.off) % 1);
+    if (EAR) {
+      const st = burgW.clone().add(V(bb.sx * 0.15, bb.sy * 0.15, 0.03 + bb.sx * 0.1));
+      const p = st.lerp(earW, Math.pow(ph, 1.3)); p.y += Math.sin(ph * Math.PI) * 0.05;
+      bb.b.position.copy(p); bb.b.rotation.set(t * 5 + bb.off * 9, t * 3, 0);
+      const sz = bb.size * 0.8 * (1 - Math.pow(ph, 5)) * Math.min(1, ph * 6) * bAmt;
+      bb.b.scale.set(Math.max(sz, 1e-4), Math.max(sz * 0.7, 1e-4), Math.max(sz, 1e-4)); bb.b.visible = sz > 1e-4;
+      continue;
+    }
     const eye = eyesW[bb.side > 0 ? 1 : 0];
     const start = eye.clone().add(V(bb.side * 0.12 + bb.sx, bb.sy + 0.05, 0.45));
     const p = start.lerp(eye, Math.pow(ph, 1.6));
@@ -482,8 +545,8 @@ window.renderFrame = (t) => {
   const camKeys = [
     [0.0, [0.0, 1.0, 4.4, 0, 0.88, 0]],
     [A + 0.2, [0.0, 1.0, 4.2, 0, 0.88, 0]],
-    [D - 0.3, [0.12, 1.5, 1.55, 0, 1.4, 0]],
-    [Md + 0.1, [0.05, 1.5, 1.05, 0, 1.45, 0]],
+    ...(TL.gag === 'ear' ? [[D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
+      : [[D - 0.3, [0.12, 1.5, 1.55, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.05, 0, 1.45, 0]]]),
     [fallT + 0.2, [2.2, 1.25, 0.6, 0, 0.35, -0.75]],
     [Mend + 0.05, [2.1, 1.2, 0.4, 0, 0.32, -0.8]],
     [Mend + 0.45, [hp.x + 0.08, hp.y + 0.95, hp.z + 0.3, hp.x, hp.y, hp.z - 0.02]],
