@@ -135,6 +135,16 @@ def house(x, y, w, d, h, rgb, face=1, seed=0):
             win = box(f"win{seed}_{q}_{k}", (.06, .9, .9), (fx, y - d / 4 + q * d / 2, 1.9 + k * 2.2), (170, 210, 240), .02, rough=.1)
             WINDOWS.append(win)
     box(f"door{seed}", (.06, .9, 1.9), (fx, y, .95), (120, 80, 50), .02)
+    box(f"chim{seed}", (.8, .8, 2.2), (x - face * w * .2, y + d * .25, h + 1.5), (160, 80, 60), .05)
+    for q in range(2):
+        for k in range(2 if h > 4.5 else 1):
+            box(f"wfr{seed}_{q}_{k}", (.05, 1.1, 1.1), (fx - face * .01, y - d / 4 + q * d / 2, 1.9 + k * 2.2), (250, 250, 250), .02)
+            box(f"wbox{seed}_{q}_{k}", (.35, 1.0, .25), (fx + face * .18, y - d / 4 + q * d / 2, 1.3 + k * 2.2), (150, 95, 60), .03)
+            for f in range(3):
+                box(f"wfl{seed}_{q}_{k}_{f}", (.18, .18, .18), (fx + face * .2, y - d / 4 + q * d / 2 - .3 + f * .3, 1.5 + k * 2.2),
+                    [(255, 90, 120), (255, 220, 60), (190, 110, 255)][(f + q) % 3], .06)
+    bush(fx + face * 1.2, y - d / 3, .8, True, seed + 500); bush(fx + face * 1.2, y + d / 3, .8, True, seed + 600)
+    box(f"path{seed}", (2.6, 1.0, .05), (fx + face * 1.3, y, .03), (220, 210, 190), 0)
     # valla
     for q in range(5):
         box(f"fence{seed}_{q}", (.12, .12, .9), (x + face * (w / 2 + 2.2), y - d / 2 + q * d / 4, .45), (245, 245, 240), .02)
@@ -274,6 +284,98 @@ def crosswalk(y):
     for q in range(6):
         box(f"cw{y}_{q}", (1.0, 3.2, .03), (-4 + q * 1.6, y, .05), (250, 250, 250), 0)
 
+MOVING_CARS = []
+ARCADE = []
+CAR_COLS = [(230, 60, 60), (60, 130, 230), (250, 200, 50), (240, 240, 240), (80, 200, 120), (250, 140, 40)]
+
+def car(name, x, y, yaw, rgb):
+    root = empty(name, (x, y, 0)); root.rotation_euler = (0, 0, math.radians(yaw))
+    box(name + "_body", (2.2, 4.4, 1.1), (0, 0, .95), rgb, .25, root, rough=.3)
+    box(name + "_cab", (1.9, 2.4, .9), (0, .2, 1.9), rgb, .25, root, rough=.3)
+    box(name + "_wf", (1.75, .06, .7), (0, -1.0, 1.9), (150, 200, 240), .05, root, rough=.05)
+    box(name + "_wb", (1.75, .06, .7), (0, 1.42, 1.9), (150, 200, 240), .05, root, rough=.05)
+    for sx in (-1, 1):
+        box(name + f"_ws{sx}", (.06, 2.0, .65), (sx * .97, .2, 1.9), (150, 200, 240), .05, root, rough=.05)
+        for sy in (-1, 1):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.45, depth=.35, location=(sx * 1.05, sy * 1.4, .45), rotation=(0, math.radians(90), 0))
+            wh = bpy.context.object; wh.parent = root; wh.data.materials.append(mat((30, 30, 35), .8))
+        box(name + f"_hl{sx}", (.45, .08, .25), (sx * .7, -2.2, 1.05), (255, 250, 220), .04, root, emit=1.5)
+        box(name + f"_tl{sx}", (.45, .08, .2), (sx * .7, 2.2, 1.05), (230, 40, 40), .04, root, emit=1.0)
+    return root
+
+def bench(x, y, yaw):
+    r = empty(f"bench{x}{y}", (x, y, .18)); r.rotation_euler = (0, 0, math.radians(yaw))
+    for q in range(3): box(f"bs{x}{y}{q}", (2.4, .28, .1), (0, -.35 + q * .3, .9), (170, 110, 60), .03, r)
+    for q in range(2): box(f"bb{x}{y}{q}", (2.4, .1, .25), (0, .45, 1.25 + q * .32), (170, 110, 60), .03, r)
+    for sx in (-1, 1): box(f"bl{x}{y}{sx}", (.12, .8, .9), (sx * 1.0, 0, .45), (60, 60, 70), .02, r)
+
+def hydrant(x, y):
+    box(f"hy{x}{y}", (.45, .45, .9), (x, y, .63), (220, 40, 40), .12)
+    box(f"hyt{x}{y}", (.55, .55, .2), (x, y, 1.15), (220, 40, 40), .08)
+    box(f"hys{x}{y}", (.8, .2, .2), (x, y, .75), (200, 30, 30), .05)
+
+def trash_bin(x, y):
+    box(f"tb{x}{y}", (.7, .7, 1.1), (x, y, .73), (70, 140, 90), .1)
+    box(f"tbl{x}{y}", (.8, .8, .12), (x, y, 1.33), (60, 120, 80), .04)
+
+def bush(x, y, s=1.0, flowers=True, seed=0):
+    rnd = random.Random(seed)
+    box(f"bush{x}{y}", (1.6 * s, 1.4 * s, 1.1 * s), (x, y, .55 * s), (70, 160, 70), .4)
+    if flowers:
+        for q in range(4):
+            box(f"fl{x}{y}{q}", (.22, .22, .22), (x + rnd.uniform(-.6, .6) * s, y + rnd.uniform(-.5, .5) * s, 1.05 * s),
+                rnd.choice([(255, 90, 120), (255, 220, 60), (255, 255, 255), (190, 110, 255)]), .08)
+
+def traffic_light(x, y, face):
+    box(f"tlp{x}{y}", (.22, .22, 5.0), (x, y, 2.5), (50, 50, 60), .03)
+    box(f"tlb{x}{y}", (.6, .5, 1.7), (x, y, 5.4), (40, 40, 45), .08)
+    for q, col in enumerate([(230, 40, 40), (250, 200, 40), (60, 220, 90)]):
+        box(f"tll{x}{y}{q}", (.36, .1, .36), (x, y - .27, 5.95 - q * .55), col, .05, emit=2.5 if q == 2 else .3)
+
+def cloud(x, y, z, s=1.0, seed=0):
+    rnd = random.Random(seed)
+    for q in range(6):
+        r = rnd.uniform(2.5, 4.2) * s
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=16, ring_count=8,
+                                             location=(x + rnd.uniform(-5, 5) * s, y + rnd.uniform(-2, 2) * s, z + rnd.uniform(-1, 1.5) * s))
+        o = bpy.context.object; bpy.ops.object.shade_smooth()
+        o.scale[2] = .65
+        o.data.materials.append(mat((255, 255, 255), .9, emit=.35, name="cloud"))
+
+def big_pizza(x, y, z, face):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=2.2, depth=.35, location=(x, y, z), rotation=(0, math.radians(90), 0))
+    p = bpy.context.object; p.data.materials.append(mat((240, 180, 70), .6))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=1.85, depth=.37, location=(x, y, z), rotation=(0, math.radians(90), 0))
+    bpy.context.object.data.materials.append(mat((230, 70, 40), .6))
+    rnd = random.Random(2)
+    for q in range(7):
+        a = rnd.uniform(0, 6.28); r = rnd.uniform(.3, 1.4)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=.3, depth=.42, location=(x, y + r * math.cos(a), z + r * math.sin(a)), rotation=(0, math.radians(90), 0))
+        bpy.context.object.data.materials.append(mat((180, 40, 40), .6))
+
+def arcade_cabinet(x, y, yaw, col, seed):
+    r = empty(f"cab{seed}", (x, y, .18)); r.rotation_euler = (0, 0, math.radians(yaw))
+    box(f"cabb{seed}", (1.3, 1.1, 3.0), (0, 0, 1.5), col, .06, r)
+    scr = box(f"cabs{seed}", (1.0, .06, .8), (0, -.56, 2.15), (90, 220, 255), .02, r, emit=3.0)
+    box(f"cabc{seed}", (1.3, .7, .2), (0, -.6, 1.45), (40, 40, 50), .04, r)
+    box(f"cabm{seed}", (1.2, .06, .4), (0, -.56, 2.8), (255, 230, 80), .02, r, emit=2.0)
+    for q, bc in enumerate([(255, 60, 60), (60, 200, 255), (255, 220, 60)]):
+        box(f"cabbt{seed}{q}", (.16, .16, .1), (-.35 + q * .35, -.75, 1.58), bc, .03, r, emit=1.0)
+    ARCADE.append(scr)
+    return r
+
+def fountain(x, y):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=5, depth=.8, location=(x, y, .4))
+    bpy.context.object.data.materials.append(mat((225, 225, 230), .5))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=4.5, depth=.82, location=(x, y, .42))
+    bpy.context.object.data.materials.append(mat((70, 190, 245), .05))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=.6, depth=3, location=(x, y, 1.5))
+    bpy.context.object.data.materials.append(mat((225, 225, 230), .5))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=1.8, depth=.3, location=(x, y, 3.0))
+    bpy.context.object.data.materials.append(mat((225, 225, 230), .5))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.9, location=(x, y, 3.7), segments=16, ring_count=8)
+    bpy.context.object.data.materials.append(mat((160, 220, 255), .05, emit=.6))
+
 def build_city(seed=3):
     TREES.clear(); WINDOWS.clear(); LAMPS.clear()
     rnd = random.Random(seed)
@@ -298,6 +400,36 @@ def build_city(seed=3):
     shop(14.5, 60, 7, -1, (255, 190, 40), "CANDY", 3)
     for y in (12, 30, 52):
         string_lights(y)
+    MOVING_CARS.clear(); ARCADE.clear()
+    # coches aparcados y en movimiento
+    for q, (x, y, yaw) in enumerate([(-4.0, 3, 0), (4.0, 20, 180), (-4.0, 58, 0), (4.0, 75, 180), (-4.0, 92, 0)]):
+        car(f"pcar{q}", x, y, yaw, CAR_COLS[q % len(CAR_COLS)])
+    for q in range(3):
+        MOVING_CARS.append(car(f"mcar{q}", -1.8 if q % 2 else 1.8, 0, 0 if q % 2 else 180, CAR_COLS[(q + 3) % len(CAR_COLS)]))
+    traffic_light(-5.8, 3.0, 1); traffic_light(5.8, 46.0, -1)
+    for y in range(-14, 120, 22):
+        for side in (-1, 1):
+            bench(side * 9.0, y + 6, 90 * side)
+            trash_bin(side * 9.0, y + 9)
+    for y in (8, 37, 70, 100):
+        hydrant(-6.2, y); hydrant(6.2, y + 11)
+    # pizzería: mesas con sombrilla y pizza gigante
+    for q in range(2):
+        tx, ty = -9.0, 13.5 + q * 4.5
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=.9, depth=.12, location=(tx, ty, 1.35))
+        bpy.context.object.data.materials.append(mat((250, 250, 250), .4))
+        box(f"tleg{q}", (.15, .15, 1.2), (tx, ty, .75), (90, 90, 100), .02)
+        box(f"upole{q}", (.1, .1, 4.6), (tx, ty, 3.3), (240, 240, 240), .02)
+        bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=1.8, depth=.8, location=(tx, ty, 5.9))
+        bpy.context.object.data.materials.append(mat((255, 90, 120) if q == 0 else (255, 200, 60), .5))
+    big_pizza(-11.0, 16, 7.6, 1)
+    arcade_cabinet(-9.4, 22.6, 90, (130, 60, 220), 1)
+    arcade_cabinet(-9.4, 24.6, 90, (230, 60, 120), 2)
+    arcade_cabinet(-9.4, 26.6, 90, (40, 150, 230), 3)
+    fountain(0, 118)
+    for q, (x, y, z, sc_) in enumerate([(-30, 40, 38, 1.2), (25, 70, 44, 1.4), (-10, 110, 50, 1.6), (40, 130, 46, 1.3),
+                                         (-45, 90, 42, 1.3), (10, 20, 46, 1.0), (-20, 170, 60, 2.0), (30, 190, 58, 1.8)]):
+        cloud(x, y, z, sc_, q)
     # casas en el resto
     y = -20; i = 0
     while y < L - 20:
@@ -311,6 +443,13 @@ def build_city(seed=3):
             else: tree(side * 10.8, y + 4.5, rnd.uniform(.9, 1.1), seed=i * 2 + (side > 0) + 100)
             if i % 2 == 0: lamp(side * 6.0, y - 2)
         y += 11; i += 1
+    for q in range(12):
+        for side in (-1, 1):
+            w_, d_, h_ = rnd.uniform(6, 8), rnd.uniform(6, 8), rnd.uniform(5, 8)
+            xx = side * (32 + rnd.uniform(0, 6)); yy = -10 + q * 13 + rnd.uniform(-2, 2)
+            box(f"bk{q}{side}", (w_, d_, h_), (xx, yy, h_ / 2), rnd.choice(HOUSE_COLS), .05)
+            bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=max(w_, d_) * .75, depth=1.6, location=(xx, yy, h_ + .8))
+            o = bpy.context.object; o.rotation_euler[2] = math.radians(45); o.data.materials.append(mat((150, 70, 60) if q % 2 else (70, 80, 110), .7))
     tower = clock_tower(L - 5)
     for q in range(16):
         box(f"far{q}", (6, 6, rnd.uniform(4, 9)), (rnd.uniform(-60, 60), L + 20 + rnd.uniform(0, 30), 3), rnd.choice(HOUSE_COLS), .1)
@@ -384,6 +523,8 @@ class Char:
             self.cbox.parent = None
             self.counter = True
         self.walk_phase = 0.0
+        self.handL = empty(name + "_handL", (0, -.1, -2.05), self.armL)
+        self.handR = empty(name + "_handR", (0, -.1, -2.05), self.armR)
 
     def set_counter(self, value, rgb=(245, 245, 245), visible=True, cam=None, emit=1.5, width=None):
         if not self.counter: return
@@ -422,6 +563,41 @@ class Char:
             self.armR.rotation_euler = (0, -math.radians(140) - .35 * math.sin(t * 10), 0)
         elif arms == "point":
             self.armL.rotation_euler = (0, 0, 0); self.armR.rotation_euler = (math.radians(-85), 0, 0)
+        elif arms == "eat":  # mano derecha a la boca, alternando
+            bite = .5 + .5 * math.sin(t * 6)
+            self.armL.rotation_euler = (math.radians(-60), 0, 0)
+            self.armR.rotation_euler = (math.radians(-95 - 50 * bite), 0, math.radians(28 * bite))
+        elif arms == "dig":
+            a = math.sin(t * 6)
+            self.armL.rotation_euler = (math.radians(-55 - 35 * a), 0, math.radians(-15))
+            self.armR.rotation_euler = (math.radians(-55 - 35 * a), 0, math.radians(15))
+        elif arms == "climb":
+            a = math.sin(t * 6)
+            self.armL.rotation_euler = (0, math.radians(150 + 20 * a), 0)
+            self.armR.rotation_euler = (0, -math.radians(150 - 20 * a), 0)
+            self.legL.rotation_euler = (.6 * a, 0, 0); self.legR.rotation_euler = (-.6 * a, 0, 0)
+        elif arms == "shade":  # mano sobre los ojos, mirando lejos
+            self.armL.rotation_euler = (-sw, 0, 0)
+            self.armR.rotation_euler = (math.radians(-165), 0, math.radians(35))
+        elif arms == "shrug":
+            self.armL.rotation_euler = (math.radians(-40), math.radians(35), 0)
+            self.armR.rotation_euler = (math.radians(-40), math.radians(-35), 0)
+        elif arms == "reach":  # brazo derecho arriba (coger algo)
+            self.armL.rotation_euler = (0, 0, 0)
+            self.armR.rotation_euler = (0, -math.radians(170), 0)
+        elif arms == "hold_up":  # algo levantado con la mano derecha, la izquierda celebra
+            self.armL.rotation_euler = (0, math.radians(140 + 10 * math.sin(t * 8)), 0)
+            self.armR.rotation_euler = (0, -math.radians(170), 0)
+        elif arms == "lift_hat":
+            self.armL.rotation_euler = (-sw, 0, 0)
+            self.armR.rotation_euler = (math.radians(-180), 0, math.radians(20))
+        elif arms == "cannonball":
+            self.armL.rotation_euler = (math.radians(-100), 0, math.radians(-40))
+            self.armR.rotation_euler = (math.radians(-100), 0, math.radians(40))
+            self.legL.rotation_euler = (math.radians(-90), 0, 0); self.legR.rotation_euler = (math.radians(-90), 0, 0)
+        elif arms == "pat":  # mano derecha sobre algo a la altura de la cabeza de otro
+            self.armL.rotation_euler = (-sw, 0, 0)
+            self.armR.rotation_euler = (math.radians(-110 + 10 * math.sin(t * 10)), 0, 0)
         elif arms == "panic":
             self.armL.rotation_euler = (0, math.radians(160 + 15 * math.sin(t * 14)), 0)
             self.armR.rotation_euler = (0, -math.radians(160 + 15 * math.sin(t * 14 + 1)), 0)
