@@ -1,0 +1,72 @@
+[
+ {
+  "text": "¿Qué pasaría si no durmieras durante una semana?",
+  "day": 0,
+  "dur": 2.2987755102040817
+ },
+ {
+  "text": "Día uno.",
+  "day": 1,
+  "card": true,
+  "dur": 0.9984580498866213
+ },
+ {
+  "text": "Estás cansado, pero aguantas.",
+  "day": 1,
+  "dur": 1.8575963718820863
+ },
+ {
+  "text": "Día dos.",
+  "day": 2,
+  "card": true,
+  "dur": 0.9984580498866213
+ },
+ {
+  "text": "Te cuesta concentrarte, y todo te molesta.",
+  "day": 2,
+  "dur": 2.3103854875283445
+ },
+ {
+  "text": "Día tres.",
+  "day": 3,
+  "card": true,
+  "dur": 1.0913378684807256
+ },
+ {
+  "text": "Tu cerebro se apaga a ratos. Son microsueños.",
+  "day": 3,
+  "dur": 3.0882539682539685
+ },
+ {
+  "text": "Día cinco.",
+  "day": 5,
+  "card": true,
+  "dur": 0.9984580498866213
+ },
+ {
+  "text": "Empiezas a ver cosas que no están ahí.",
+  "day": 5,
+  "dur": 2.182675736961451
+ },
+ {
+  "text": "Día siete.",
+  "day": 7,
+  "card": true,
+  "dur": 1.1029478458049886
+ },
+ {
+  "text": "Tu cuerpo ya no puede más.",
+  "day": 7,
+  "dur": 1.6486167800453515
+ },
+ {
+  "text": "Así que, duerme.",
+  "day": 8,
+  "dur": 1.2887074829931973
+ },
+ {
+  "text": "Sígueme para más vídeos así.",
+  "day": 9,
+  "dur": 1.811156462585034
+ }
+]
