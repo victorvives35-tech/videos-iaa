@@ -1,0 +1,100 @@
+"""Prepara línea de tiempo + audio para la versión 3D.
+
+Uso: python3 prep.py <work_dir>
+  work_dir debe contener lines.json (con 'dur') y l<i>.npy (voz ElevenLabs a 24 kHz),
+  generados por ../qpsi_respirar_ojos/timeline.py. Escribe timeline.json y audio.wav.
+"""
+import json
+import math
+import os
+import random
+import sys
+import wave
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "qpsi_respirar_ojos"))
+from timeline import words_caps, music, sfx_pop  # noqa: E402
+
+SR, FPS = 24000, 24
+GAPS = [0.35, 0.25, 1.55, 0]   # pausa tras cada frase (la 3ª deja tiempo a la caída + fantasma)
+
+
+def main():
+    work = sys.argv[1]
+    cfg = json.load(open(os.path.join(work, "lines.json")))
+    L = cfg["lines"]
+    t = 0.3
+    for l, g in zip(L, GAPS):
+        l["t0"], l["t1"] = t, t + l["dur"]
+        t = l["t1"] + g
+    total = L[-1]["t1"] + 0.9
+    n = int(total * SR)
+
+    voice = np.zeros(n, np.float32)
+    for i, l in enumerate(L):
+        a = np.load(os.path.join(work, f"l{i}.npy"))
+        i0 = int(l["t0"] * SR)
+        voice[i0:i0 + a.size] += a[:n - i0]
+    hop = SR // FPS
+    frames = int(total * FPS) + 2
+    env = np.array([math.sqrt(float((voice[f * hop:(f + 1) * hop] ** 2).mean())) if f * hop < n else 0.0
+                    for f in range(frames)], np.float32)
+    env = np.clip(env / (np.percentile(env[env > 0], 95) + 1e-6), 0, 1)
+    env = np.clip((np.convolve(env, [0.25, 0.5, 0.25], "same") - 0.08) * 1.3, 0, 1)
+
+    A, D, M, S = L[0]["t0"], L[1]["t0"], L[2]["t0"], L[3]["t0"]
+    Mend = L[2]["t1"]
+    fall_end = M + 0.35 + 0.5
+
+    # ---- audio
+    tt = np.arange(n) / SR
+    mus = music(total)
+    mus[(tt > M + 0.3) & (tt < S - 0.1)] = 0
+    fx = np.zeros(n, np.float32)
+    sfx_pop(int((D - 0.03) * SR), fx)
+    # golpe al caer
+    i0 = int(fall_end * SR); seg = np.arange(int(0.5 * SR)) / SR
+    thud = 0.7 * np.sin(2 * np.pi * (55 + 45 * np.exp(-seg * 12)) * seg) * np.exp(-seg * 7)
+    rngn = np.random.default_rng(1)
+    thud += 0.25 * rngn.standard_normal(seg.size) * np.exp(-seg * 30)
+    fx[i0:i0 + seg.size] += thud[:max(0, n - i0)]
+    # arpa celestial al salir el fantasma
+    for k, note in enumerate([72, 76, 79, 84, 88, 91]):
+        f = 440 * 2 ** ((note - 69) / 12)
+        j0 = int((Mend + 0.15 + k * 0.07) * SR); sg = np.arange(int(0.9 * SR)) / SR
+        tone = 0.12 * (np.sin(2 * np.pi * f * sg) + 0.3 * np.sin(4 * np.pi * f * sg)) * np.exp(-sg * 4)
+        fx[j0:j0 + sg.size] += tone[:max(0, n - j0)]
+    # "glup" de burbujas mientras respira por los ojos
+    r = random.Random(4)
+    for _ in range(14):
+        j0 = int(r.uniform(A + 0.5, M) * SR); sg = np.arange(int(0.06 * SR)) / SR
+        f = r.uniform(500, 900) * (1 + sg * 12)
+        fx[j0:j0 + sg.size] += 0.08 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-sg * 50)
+    mix = voice + 0.45 * mus + 0.6 * fx
+    mix /= max(1.0, float(np.abs(mix).max()) / 0.95)
+    w = wave.open(os.path.join(work, "audio.wav"), "wb")
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+    w.writeframes((mix * 32767).astype(np.int16).tobytes()); w.close()
+
+    # ---- línea de tiempo
+    caps = []
+    for l in L:
+        caps += words_caps(l)
+    caps.sort(key=lambda c: c["t0"])
+    for a, b in zip(caps, caps[1:]):
+        a["t1"] = min(a["t1"], b["t0"])
+    rb = random.Random(3)
+    blinks, bt = [], 1.0
+    while bt < total:
+        blinks.append(bt); bt += rb.uniform(2.0, 3.0)
+    tl = dict(fps=FPS, total=total, frames=int(total * FPS), env=[round(float(x), 3) for x in env], blinks=blinks,
+              marks=dict(A=A, D=D, M=M, Mend=Mend, S=S, end=total, A1=L[0]["t1"]),
+              caps=caps, cards=[dict(text=L[1].get("card", "DÍA 1"), t0=D - 0.05, t1=L[1]["t1"] + 0.3)],
+              hook_end=L[0]["t1"] + 0.1)
+    json.dump(tl, open(os.path.join(work, "timeline.json"), "w"), ensure_ascii=False)
+    print(f"total={total:.2f}s frames={tl['frames']}", {k: round(v, 2) for k, v in tl["marks"].items()})
+
+
+if __name__ == "__main__":
+    main()

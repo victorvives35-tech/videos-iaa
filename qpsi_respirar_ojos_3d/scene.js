@@ -1,0 +1,503 @@
+// Escena 3D (Three.js) para "¿Qué pasaría si respiraras por los ojos?"
+// Expone window.setup(timeline) y window.renderFrame(t) -> dataURL JPEG.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const SS = 1.5, W = 1080 * SS, H = 1920 * SS;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fcbef);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 50);
+
+// ------------------------------------------------------------ utilidades
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+function noiseTexture(size, scale, seed, base = 128, amp = 60) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); const img = g.createImageData(size, size); const r = rng(seed);
+  for (let i = 0; i < size * size; i++) {
+    const x = i % size, y = (i / size) | 0;
+    // punto de punto (tejido): patrón en V + ruido
+    const knit = Math.sin((x / scale) * Math.PI * 2 + Math.abs(((y / scale) % 2) - 1) * 3) * 0.5 + 0.5;
+    const v = base + (knit - 0.5) * amp + (r() - 0.5) * amp * 0.6;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+function woodTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d');
+  const r = rng(11);
+  for (let i = 0; i < 8; i++) {
+    const hue = 30 + r() * 6, l = 70 + r() * 8;
+    g.fillStyle = `hsl(${hue},38%,${l}%)`; g.fillRect(0, i * 128, 1024, 128);
+    for (let k = 0; k < 40; k++) {
+      g.strokeStyle = `hsla(${hue},35%,${l - 8 - r() * 8}%,0.35)`; g.lineWidth = 1 + r() * 2;
+      g.beginPath(); const y = i * 128 + r() * 128; g.moveTo(0, y);
+      for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x / 90 + k) * 3);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(80,50,30,0.35)'; g.fillRect(0, i * 128, 1024, 3);
+    g.fillRect(((r() * 1024) | 0), i * 128, 3, 128);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+// ------------------------------------------------------------ materiales
+const knit = noiseTexture(256, 6, 3); knit.repeat.set(6, 6);
+const denim = noiseTexture(256, 3, 5, 128, 80); denim.repeat.set(5, 5);
+const SKIN0 = new THREE.Color(0xf1b48e);
+function makeMats(ghost) {
+  if (ghost) {
+    const g = new THREE.MeshPhysicalMaterial({ color: 0xe8f4ff, emissive: 0x8fbfff, emissiveIntensity: 0.75,
+      roughness: 0.25, transparent: true, opacity: 0.0, depthWrite: true, clearcoat: 0.6 });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x1d2a44, transparent: true, opacity: 0.0 });
+    return { skin: g, hair: g, hoodie: g, cuff: g, jeans: g, shoe: g, sole: g, sclera: g, iris: dark, pupil: dark,
+      hl: g, mouth: dark, tongue: g, teeth: g, brow: dark, blush: g, ghost: true, all: [g, dark] };
+  }
+  return {
+    skin: new THREE.MeshPhysicalMaterial({ color: SKIN0.clone(), roughness: 0.52, sheen: 0.4, sheenColor: 0xff8c6a, sheenRoughness: 0.5, clearcoat: 0.08 }),
+    hair: new THREE.MeshPhysicalMaterial({ color: 0x3b2418, roughness: 0.55, sheen: 0.6, sheenColor: 0x8a5a3a, clearcoat: 0.15 }),
+    hoodie: new THREE.MeshPhysicalMaterial({ color: 0xf0a832, roughness: 0.9, sheen: 1.0, sheenColor: 0xffe6b0, sheenRoughness: 0.6, bumpMap: knit, bumpScale: 1.2 }),
+    cuff: new THREE.MeshPhysicalMaterial({ color: 0xd98d1c, roughness: 0.9, sheen: 1.0, sheenColor: 0xffd28a, bumpMap: knit, bumpScale: 1.5 }),
+    jeans: new THREE.MeshPhysicalMaterial({ color: 0x35558c, roughness: 0.92, sheen: 0.6, sheenColor: 0x9ab4e0, bumpMap: denim, bumpScale: 1.0 }),
+    shoe: new THREE.MeshPhysicalMaterial({ color: 0xf6f6f4, roughness: 0.45, clearcoat: 0.3 }),
+    sole: new THREE.MeshPhysicalMaterial({ color: 0xe5483f, roughness: 0.6 }),
+    sclera: new THREE.MeshPhysicalMaterial({ color: 0xfbfbf8, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    iris: new THREE.MeshPhysicalMaterial({ color: 0x6b3f1d, roughness: 0.25, clearcoat: 1 }),
+    pupil: new THREE.MeshPhysicalMaterial({ color: 0x0b0806, roughness: 0.1, clearcoat: 1 }),
+    hl: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    mouth: new THREE.MeshStandardMaterial({ color: 0x4a0f18, roughness: 0.8 }),
+    tongue: new THREE.MeshPhysicalMaterial({ color: 0xe0606e, roughness: 0.4, clearcoat: 0.6 }),
+    teeth: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3 }),
+    brow: new THREE.MeshStandardMaterial({ color: 0x2c1a10, roughness: 0.7 }),
+    blush: new THREE.MeshBasicMaterial({ color: 0xff6f7f, transparent: true, opacity: 0.0, depthWrite: false }),
+    ghost: false,
+  };
+}
+
+// ------------------------------------------------------------ geometría
+function mesh(geo, mat, cast = true) { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; return m; }
+function ball(r, mat, s = [1, 1, 1], p = [0, 0, 0], seg = 40) {
+  const m = mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), mat); m.scale.set(...s); m.position.set(...p); return m;
+}
+function limb(r, len, mat, r2) {
+  // segmento que cuelga del joint hacia -Y
+  const g = new THREE.CapsuleGeometry(r, len, 10, 28);
+  if (r2 !== undefined) { // afinar hacia el extremo
+    const pos = g.attributes.position; const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); const k = lerp(1, r2 / r, clamp((-v.y + len / 2) / len)); pos.setXYZ(i, v.x * k, v.y, v.z * k); }
+    g.computeVertexNormals();
+  }
+  const m = mesh(g, mat); m.position.y = -len / 2; return m;
+}
+function joint(parent, p) { const j = new THREE.Group(); j.position.set(...p); parent.add(j); return j; }
+
+function makeHand(mat, side) {
+  const h = new THREE.Group();
+  h.add(ball(0.042, mat, [1.0, 1.15, 0.55], [0, -0.045, 0]));
+  for (let i = 0; i < 4; i++) {
+    const f = joint(h, [(i - 1.5) * 0.019, -0.09, 0]);
+    f.rotation.x = 0.25; f.rotation.z = (i - 1.5) * 0.06;
+    f.add(limb(0.0105, 0.035 - Math.abs(i - 1.4) * 0.004, mat, 0.0095));
+    h.userData['f' + i] = f;
+  }
+  const th = joint(h, [side * -0.035, -0.04, 0.015]); th.rotation.z = side * -0.7; th.rotation.x = 0.5;
+  th.add(limb(0.012, 0.03, mat)); h.userData.thumb = th;
+  return h;
+}
+
+function makeCharacter(M) {
+  const C = {};
+  const root = new THREE.Group(); C.root = root;
+  const hips = joint(root, [0, 0.78, 0]); C.hips = hips;
+  hips.add(ball(0.165, M.jeans, [1, 0.72, 0.78]));
+  // torso (lathe)
+  const prof = [[0.0, 0.0], [0.16, 0.0], [0.19, 0.05], [0.2, 0.16], [0.205, 0.28], [0.21, 0.36], [0.19, 0.42], [0.12, 0.47], [0.0, 0.485]]
+    .map(([r, y]) => new THREE.Vector2(r, y));
+  const torsoGeo = new THREE.LatheGeometry(prof, 48);
+  const spine = joint(hips, [0, 0.02, 0]); C.spine = spine;
+  const torso = mesh(torsoGeo, M.hoodie); torso.scale.set(1, 1, 0.72); spine.add(torso);
+  const band = mesh(new THREE.TorusGeometry(0.175, 0.025, 14, 48), M.cuff); band.rotation.x = Math.PI / 2; band.scale.set(1, 0.74, 1); band.position.y = 0.03; spine.add(band);
+  // bolsillo canguro
+  const pocket = ball(0.12, M.cuff, [1, 0.38, 0.1], [0, 0.12, 0.138]); spine.add(pocket);
+  // capucha (detrás del cuello)
+  const hood = mesh(new THREE.TorusGeometry(0.085, 0.04, 16, 40), M.hoodie); hood.rotation.x = Math.PI / 2 - 0.25; hood.position.set(0, 0.47, -0.02); spine.add(hood);
+  for (const sx of [-1, 1]) { // cordones
+    const c = limb(0.006, 0.09, M.shoe); const cj = joint(spine, [sx * 0.035, 0.45, 0.1]); cj.rotation.x = -0.15; cj.add(c);
+    cj.add(ball(0.01, M.shoe, [1, 1.3, 1], [0, -0.1, 0]));
+  }
+  // cuello + cabeza
+  const neck = joint(spine, [0, 0.46, 0]); C.neck = neck;
+  neck.add(mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.12, 24), M.skin));
+  const head = joint(neck, [0, 0.2, 0.01]); C.head = head;
+  head.add(ball(0.2, M.skin, [1, 1.06, 0.97]));
+  head.add(ball(0.165, M.skin, [1.04, 0.86, 1.0], [0, -0.075, 0.035]));
+  const cheeks = [];
+  for (const sx of [-1, 1]) {
+    const ch = ball(0.06, M.skin, [1, 0.9, 0.8], [sx * 0.105, -0.075, 0.12]); head.add(ch); cheeks.push(ch);
+    head.add(ball(0.045, M.skin, [0.45, 1, 0.8], [sx * 0.198, -0.01, -0.005]));
+    const bl = mesh(new THREE.CircleGeometry(0.035, 32), M.blush, false); bl.position.set(sx * 0.115, -0.07, 0.172); bl.rotation.y = sx * 0.55; bl.scale.set(1.3, 0.8, 1); head.add(bl);
+  }
+  C.cheeks = cheeks;
+  head.add(ball(0.036, M.skin, [1, 0.95, 1.15], [0, -0.035, 0.2]));
+  // ojos
+  C.eyes = []; C.lids = []; C.xeyes = [];
+  for (const sx of [-1, 1]) {
+    const e = joint(head, [sx * 0.075, 0.025, 0.155]);
+    e.add(ball(0.046, M.sclera, [1, 1.08, 0.75]));
+    const look = joint(e, [0, 0, 0]); // rotación de la mirada
+    look.add(ball(0.025, M.iris, [1, 1, 0.45], [0, 0, 0.03]));
+    look.add(ball(0.013, M.pupil, [1, 1, 0.4], [0, 0, 0.04]));
+    look.add(ball(0.0065, M.hl, [1, 1, 0.5], [0.009, 0.01, 0.045], 12));
+    C.eyes.push({ e, look });
+    const lid = joint(e, [0, 0, 0]);
+    lid.add(mesh(new THREE.SphereGeometry(0.05, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), M.skin));
+    lid.scale.set(1, 1.08, 0.82);
+    C.lids.push(lid);
+    const lo = mesh(new THREE.SphereGeometry(0.049, 32, 16, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), M.skin);
+    lo.scale.set(1, 1.08, 0.8); e.add(lo);
+    // ojos en X (muerto)
+    const xg = new THREE.Group(); xg.position.set(0, 0, 0.037);
+    for (const a of [0.78, -0.78]) { const b = mesh(new THREE.CapsuleGeometry(0.007, 0.06, 4, 12), M.brow, false); b.rotation.z = a; xg.add(b); }
+    xg.visible = false; e.add(xg); C.xeyes.push(xg);
+    const br = joint(head, [sx * 0.078, 0.098, 0.175]);
+    const bm = mesh(new THREE.CapsuleGeometry(0.011, 0.045, 6, 16), M.brow); bm.rotation.z = Math.PI / 2; br.add(bm);
+    br.rotation.y = sx * 0.35;
+    C['brow' + sx] = br;
+  }
+  // boca
+  const mouth = joint(head, [0, -0.112, 0.168]); C.mouth = mouth;
+  const mi = ball(0.04, M.mouth, [1, 0.25, 0.45]); mouth.add(mi); C.mouthIn = mi;
+  const teeth = ball(0.03, M.teeth, [1, 0.25, 0.3], [0, 0.006, 0.006]); mouth.add(teeth); C.teeth = teeth;
+  const tongue = ball(0.026, M.tongue, [1, 0.45, 1.1], [0, -0.008, 0.0]); mouth.add(tongue); C.tongue = tongue;
+  // pelo
+  const cap = mesh(new THREE.SphereGeometry(0.212, 48, 24, 0, Math.PI * 2, 0, 1.45), M.hair);
+  cap.rotation.x = -0.42; cap.position.set(0, 0.035, -0.012); cap.scale.set(1.03, 1.02, 1.04); head.add(cap);
+  const tufts = [[-0.11, 0.17, 0.1, 0.07], [-0.03, 0.2, 0.12, 0.075], [0.06, 0.195, 0.115, 0.072], [0.13, 0.15, 0.09, 0.065],
+    [-0.16, 0.12, 0.05, 0.06], [0.17, 0.1, 0.03, 0.06], [0, 0.23, 0.02, 0.08], [-0.1, 0.21, -0.07, 0.08], [0.1, 0.21, -0.07, 0.08],
+    [0.0, 0.17, -0.16, 0.09], [-0.17, 0.06, -0.08, 0.06], [0.17, 0.06, -0.08, 0.06]];
+  C.tufts = [];
+  for (const [x, y, z, r] of tufts) { const t = ball(r, M.hair, [1, 0.85, 1], [x, y, z], 24); head.add(t); C.tufts.push(t); }
+  // brazos
+  for (const sx of [-1, 1]) {
+    const sh = joint(spine, [sx * 0.19, 0.385, 0]);
+    sh.add(ball(0.078, M.hoodie, [1.05, 0.95, 0.85]));
+    const up = joint(sh, [0, 0, 0]);
+    up.add(limb(0.062, 0.25, M.hoodie, 0.055));
+    const el = joint(up, [0, -0.27, 0]);
+    el.add(limb(0.054, 0.21, M.hoodie, 0.048));
+    const cuff = mesh(new THREE.CylinderGeometry(0.046, 0.05, 0.05, 24), M.cuff); cuff.position.y = -0.235; el.add(cuff);
+    const wr = joint(el, [0, -0.255, 0]);
+    wr.add(makeHand(M.skin, sx));
+    C['arm' + sx] = { sh, up, el, wr, lenA: 0.27, lenB: 0.255 + 0.07 };
+    up.rotation.z = sx * 0.13; el.rotation.x = -0.15;
+  }
+  // piernas
+  for (const sx of [-1, 1]) {
+    const hp = joint(hips, [sx * 0.085, -0.02, 0]);
+    hp.add(limb(0.078, 0.33, M.jeans, 0.066));
+    const kn = joint(hp, [0, -0.35, 0]);
+    kn.add(limb(0.066, 0.3, M.jeans, 0.06));
+    const hem = mesh(new THREE.CylinderGeometry(0.068, 0.07, 0.04, 24), M.jeans); hem.position.y = -0.33; kn.add(hem);
+    const an = joint(kn, [0, -0.39, 0]);
+    const shoe = mesh(new THREE.CapsuleGeometry(0.058, 0.11, 10, 24), M.shoe); shoe.rotation.x = Math.PI / 2; shoe.scale.set(1.0, 1, 0.78); shoe.position.set(0, -0.005, 0.045); an.add(shoe);
+    const sole = mesh(new THREE.CapsuleGeometry(0.062, 0.12, 8, 24), M.sole); sole.rotation.x = Math.PI / 2; sole.scale.set(1.0, 1, 0.3); sole.position.set(0, -0.045, 0.045); an.add(sole);
+    const lace = ball(0.035, M.sole, [1, 0.35, 1], [0, 0.03, 0.08]); an.add(lace);
+    C['leg' + sx] = { hp, kn, an };
+  }
+  return C;
+}
+
+// IK de dos huesos: orienta up/el para que la muñeca alcance target (mundo)
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
+function aim(bone, worldTarget) {
+  bone.updateWorldMatrix(true, false);
+  const p = bone.parent; const inv = new THREE.Matrix4().copy(p.matrixWorld).invert();
+  const local = worldTarget.clone().applyMatrix4(inv).sub(bone.position).normalize();
+  bone.quaternion.setFromUnitVectors(V(0, -1, 0), local);
+}
+function ik(arm, target, pole) {
+  arm.sh.updateWorldMatrix(true, false);
+  const S = new THREE.Vector3().setFromMatrixPosition(arm.sh.matrixWorld);
+  const a = arm.lenA, b = arm.lenB;
+  const d = Math.min(S.distanceTo(target), a + b - 0.002);
+  const dir = target.clone().sub(S).normalize();
+  const x = (a * a - b * b + d * d) / (2 * d), h = Math.sqrt(Math.max(0, a * a - x * x));
+  const perp = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+  const elbow = S.clone().add(dir.clone().multiplyScalar(x)).add(perp.multiplyScalar(h));
+  arm.up.rotation.set(0, 0, 0); arm.el.rotation.set(0, 0, 0);
+  aim(arm.up, elbow);
+  aim(arm.el, S.clone().add(dir.multiplyScalar(d)));
+}
+
+// ------------------------------------------------------------ plató
+const floorMat = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.55 });
+const floor = mesh(new THREE.PlaneGeometry(12, 12), floorMat, false); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const wallMat = new THREE.MeshStandardMaterial({ color: 0xa9d3f5, roughness: 0.95 });
+const wall = mesh(new THREE.PlaneGeometry(12, 6), wallMat, false); wall.position.set(0, 3, -2.6); scene.add(wall);
+const skirting = mesh(new THREE.BoxGeometry(12, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), false);
+skirting.position.set(0, 0.06, -2.58); scene.add(skirting);
+const rug = mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.012, 64), new THREE.MeshPhysicalMaterial({ color: 0xf4a6b8, roughness: 1, sheen: 1, sheenColor: 0xffd6e0, bumpMap: knit, bumpScale: 2 }), false);
+rug.scale.set(1.25, 1, 1); rug.position.set(0, 0.006, -0.55); scene.add(rug);
+// cuadros
+function frame(x, y, w, h, col) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(w, h, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })));
+  const art = mesh(new THREE.PlaneGeometry(w * 0.8, h * 0.8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 }), false); art.position.z = 0.016; g.add(art);
+  const sun = mesh(new THREE.CircleGeometry(w * 0.14, 32), new THREE.MeshStandardMaterial({ color: 0xffd34d }), false); sun.position.set(w * 0.15, h * 0.12, 0.018); g.add(sun);
+  const hill = mesh(new THREE.CircleGeometry(w * 0.35, 32, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x6cc17a }), false); hill.position.set(-w * 0.05, -h * 0.4, 0.019); g.add(hill);
+  g.position.set(x, y, -2.57); scene.add(g);
+}
+frame(-0.75, 1.75, 0.55, 0.7, 0x7fb8e6); frame(0.55, 1.95, 0.4, 0.4, 0xf7b267);
+// planta
+const plant = new THREE.Group(); plant.position.set(-1.05, 0, -1.7); scene.add(plant);
+plant.add(mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.38, 32), new THREE.MeshStandardMaterial({ color: 0xd9714e, roughness: 0.8 })).translateY(0.19));
+plant.add(mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.06, 32), new THREE.MeshStandardMaterial({ color: 0xc86440, roughness: 0.8 })).translateY(0.37));
+const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x3f9b52, roughness: 0.5, sheen: 0.5, side: THREE.DoubleSide });
+{ const r = rng(5); for (let i = 0; i < 11; i++) {
+  const l = ball(0.16, leafMat, [0.35, 1, 0.08], [0, 0.18, 0], 24); const g = new THREE.Group(); g.add(l);
+  g.position.y = 0.38; g.rotation.y = i * 2.4; g.rotation.z = 0.25 + r() * 0.6; g.scale.setScalar(0.8 + r() * 0.6); plant.add(g); } }
+// mesita + lámpara
+const table = new THREE.Group(); table.position.set(1.05, 0, -1.85); scene.add(table);
+const wood = new THREE.MeshStandardMaterial({ color: 0xf2e6d6, roughness: 0.6 });
+table.add(mesh(new THREE.BoxGeometry(0.55, 0.05, 0.42), wood).translateY(0.55));
+table.add(mesh(new THREE.BoxGeometry(0.5, 0.25, 0.38), new THREE.MeshStandardMaterial({ color: 0x86c5a0, roughness: 0.7 })).translateY(0.4));
+for (const [x, z] of [[-0.23, -0.17], [0.23, -0.17], [-0.23, 0.17], [0.23, 0.17]]) { const leg = mesh(new THREE.CylinderGeometry(0.02, 0.015, 0.53, 12), wood); leg.position.set(x, 0.265, z); table.add(leg); }
+table.add(mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.04, 24), new THREE.MeshStandardMaterial({ color: 0x333333 })).translateY(0.595));
+table.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 12), new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.6, roughness: 0.3 })).translateY(0.75));
+const shade = mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.18, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffd98a, emissiveIntensity: 0.7, side: THREE.DoubleSide }));
+shade.position.y = 0.93; table.add(shade);
+const lampLight = new THREE.PointLight(0xffc477, 1.4, 3, 1.5); lampLight.position.set(1.05, 0.9, -1.8); scene.add(lampLight);
+
+// luces
+scene.add(new THREE.HemisphereLight(0xe6f2ff, 0xc9a98a, 0.75));
+const key = new THREE.DirectionalLight(0xfff0dd, 2.6); key.position.set(1.6, 3.4, 2.4);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045;
+Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2.4, bottom: -1.2, near: 0.5, far: 9 });
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xbfd8ff, 0.8); fill.position.set(-2.5, 1.6, 1.5); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 1.8); rim.position.set(-0.5, 2.5, -3); scene.add(rim);
+
+// ------------------------------------------------------------ personajes
+const M = makeMats(false), G = makeMats(true);
+const hero = makeCharacter(M); scene.add(hero.root);
+const ghost = makeCharacter(G); scene.add(ghost.root);
+ghost.root.traverse(o => { o.castShadow = false; });
+for (const sx of [-1, 1]) ghost['leg' + sx].hp.visible = false;
+{ // cola de fantasma en lugar de piernas
+  const tail = mesh(new THREE.ConeGeometry(0.19, 0.7, 40, 1, true), G.skin, false);
+  tail.rotation.x = Math.PI; tail.position.y = -0.33; tail.rotation.z = 0.0; ghost.hips.add(tail);
+  ghost.tail = tail;
+}
+const halo = mesh(new THREE.TorusGeometry(0.11, 0.016, 16, 48), new THREE.MeshStandardMaterial({ color: 0xffd54a, emissive: 0xffc21a, emissiveIntensity: 1.2, transparent: true, opacity: 0 }), false);
+halo.rotation.x = Math.PI / 2; ghost.head.add(halo); halo.position.set(0, 0.32, -0.02);
+const ghostLight = new THREE.PointLight(0x9cc4ff, 0, 2.5, 1.5); ghost.head.add(ghostLight);
+
+// burbujas de aire
+const bubMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.45, clearcoat: 1, envMapIntensity: 3, depthWrite: false });
+const bubbles = [];
+{ const r = rng(21); for (let i = 0; i < 26; i++) {
+  const b = mesh(new THREE.SphereGeometry(1, 20, 14), bubMat, false); scene.add(b);
+  bubbles.push({ b, side: i % 2 ? 1 : -1, off: r(), sx: (r() - 0.5) * 0.5, sy: (r() - 0.5) * 0.4, size: 0.008 + r() * 0.012, speed: 0.7 + r() * 0.5 }); } }
+
+// ------------------------------------------------------------ animación
+let TL = null;
+window.setup = (tl) => { TL = tl; return true; };
+
+function envAt(t) { const e = TL.env; return e[Math.min(e.length - 1, Math.max(0, Math.floor(t * TL.fps)))] || 0; }
+
+function poseCharacter(C, s, t) {
+  // s: estado (pinch, eyeOpen, dead, fall...)
+  C.root.position.set(0, 0, 0);
+  C.root.rotation.set(0, 0, 0);
+  const breathe = Math.sin(t * 2.2) * 0.012;
+  C.spine.rotation.set(breathe + s.lean, 0, s.shake * Math.sin(t * 55) * 0.02);
+  C.spine.scale.set(1 + s.puff * 0.04, 1 + breathe * 0.5, 1 + s.puff * 0.06);
+  C.neck.rotation.set(-0.05 + s.headPitch, s.headYaw, s.headRoll + s.shake * Math.sin(t * 47) * 0.04);
+  C.head.rotation.set(0, 0, 0);
+  // piernas
+  for (const sx of [-1, 1]) { const L = C['leg' + sx]; L.hp.rotation.set(0, 0, sx * 0.05); L.kn.rotation.set(0.0, 0, 0); L.an.rotation.set(0, sx * 0.15, -sx * 0.05); }
+  // ojos
+  const open = clamp(s.eyeOpen);
+  for (let i = 0; i < 2; i++) {
+    C.lids[i].rotation.x = lerp(Math.PI / 2 + 0.05, -1.05, open);
+    C.eyes[i].e.scale.setScalar(1 + s.bulge * 0.22 + s.bulge * 0.03 * Math.sin(t * 40 + i));
+    C.eyes[i].look.rotation.set(-s.gazeY, s.gazeX + (i ? -1 : 1) * s.cross * 0.35, 0);
+    C.xeyes[i].visible = s.xeyes > 0.5;
+  }
+  C['brow-1'].position.y = 0.098 + s.browUp * 0.02; C['brow1'].position.y = 0.098 + s.browUp * 0.02;
+  C['brow-1'].rotation.z = -s.browAng; C['brow1'].rotation.z = s.browAng;
+  // boca
+  const m = clamp(s.mouth);
+  C.mouthIn.scale.set(1 + 0.2 * m, 0.22 + 0.9 * m, 0.45);
+  C.teeth.visible = m > 0.15; C.teeth.position.y = 0.004 + 0.02 * m;
+  C.tongue.position.set(0, -0.006 - 0.012 * m + 0.0, s.tongue * 0.03);
+  C.tongue.scale.set(1, 0.45 + s.tongue * 0.15, 1.1 + s.tongue * 0.5);
+  C.mouth.scale.set(1 - s.puff * 0.35, 1, 1);
+  for (const ch of C.cheeks) ch.scale.set(1 + s.puff * 0.55, 0.9 + s.puff * 0.45, 0.8 + s.puff * 0.6);
+  // pelo vibrando un poco
+  C.tufts.forEach((tf, i) => tf.position.y += Math.sin(t * 6 + i) * 0.0004);
+}
+
+function armRest(arm, sx, t, amt = 0) {
+  arm.up.rotation.set(0.05 + Math.sin(t * 1.3 + sx) * 0.03, 0, sx * (0.13 + amt));
+  arm.el.rotation.set(-0.2, 0, 0);
+  arm.wr.rotation.set(0, sx * 0.3, 0);
+}
+
+function keyframes(keys, t) {
+  // keys: [[t, valor], ...] -> interpolación con suavizado
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [ta, va] = keys[i], [tb, vb] = keys[i + 1];
+    if (t <= tb) { const w = sstep(ta, tb, t); return Array.isArray(va) ? va.map((x, k) => lerp(x, vb[k], w)) : lerp(va, vb, w); }
+  }
+  return keys[keys.length - 1][1];
+}
+
+window.renderFrame = (t) => {
+  const { A, A1, D, M: Md, Mend, S, end } = TL.marks;
+  const fallT = Md + 0.35;              // empieza a caer
+  const fallD = 0.5;
+  const fall = sstep(fallT, fallT + fallD, t);
+  const bounce = t > fallT + fallD ? Math.exp(-(t - fallT - fallD) * 9) * Math.abs(Math.sin((t - fallT - fallD) * 18)) * 0.08 : 0;
+  const dead = t >= fallT ? 1 : 0;
+  const pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(Md + 0.25, Md + 0.45, t));
+  const suffo = sstep(D - 0.1, Md + 0.2, t);   // asfixia (día 1)
+  const ghostUp = sstep(S - 0.55, S + 0.3, t);
+
+  // --- protagonista
+  const blink = TL.blinks.some(b => t >= b && t < b + 0.16) ? 0.05 : 1;
+  const s = {
+    lean: -0.04 * suffo, shake: suffo * (1 - dead), puff: suffo * (1 - dead),
+    headPitch: -0.03 + 0.04 * Math.sin(t * 1.1), headYaw: 0.06 * Math.sin(t * 0.8) * (1 - suffo), headRoll: 0.03 * Math.sin(t * 1.3),
+    eyeOpen: dead ? 1.0 : lerp(1, 1.08, pinch) * (pinch > 0.5 ? 1 : blink), bulge: Math.max(pinch * 0.5, suffo) * (1 - dead),
+    gazeX: 0.0, gazeY: 0.0, cross: suffo * 0.6 * (1 - dead), xeyes: dead,
+    browUp: pinch * 0.6 + suffo * 0.3, browAng: -0.25 * suffo + 0.1 * pinch,
+    mouth: dead ? 0.35 : (suffo > 0.3 ? 0.0 : envAt(t) * (1 - 0.6 * pinch)), tongue: dead,
+  };
+  poseCharacter(hero, s, t);
+  // color de piel: normal -> rojo -> morado -> azul pálido
+  const red = new THREE.Color(0xf06a55), purple = new THREE.Color(0xa77cc9), pale = new THREE.Color(0x8fb0e8);
+  const c = SKIN0.clone();
+  c.lerp(red, sstep(D - 0.1, D + 0.4, t) * 0.75).lerp(purple, sstep(D + 0.4, Md + 0.1, t) * 0.8).lerp(pale, sstep(fallT, fallT + 0.3, t));
+  M.skin.color.copy(c);
+  M.blush.opacity = 0.35 * (1 - dead) * (0.5 + suffo);
+
+  // brazos protagonista
+  hero.root.updateMatrixWorld(true);
+  const armR = hero['arm1'], armL = hero['arm-1'];
+  armRest(armL, -1, t, suffo * 0.25);
+  if (pinch > 0.001 && !dead) {
+    hero.head.updateWorldMatrix(true, false);
+    const nose = V(0, -0.035, 0.27).applyMatrix4(hero.head.matrixWorld);
+    const sh = new THREE.Vector3().setFromMatrixPosition(armR.sh.matrixWorld);
+    const rest = sh.clone().add(V(0.06, -0.55, 0.05));
+    const target = rest.lerp(nose.add(V(0.0, -0.065, 0.02)), pinch);
+    ik(armR, target, V(0.6, -0.6, -0.2).normalize());
+    armR.wr.rotation.set(-0.4 * pinch, 0.9 * pinch, 0.7 * pinch);
+  } else armRest(armR, 1, t, suffo * 0.25);
+  if (dead) { // brazos abiertos, rígidos
+    const k = fall;
+    for (const sx of [-1, 1]) { const a = hero['arm' + sx]; a.up.rotation.set(-0.3 * k, 0, sx * (0.13 + 1.1 * k)); a.el.rotation.set(-0.1, 0, 0); a.wr.rotation.set(0, 0, 0); }
+    for (const sx of [-1, 1]) { hero['leg' + sx].hp.rotation.set(0.05 * k, 0, sx * (0.05 + 0.18 * k)); }
+  }
+  // caída hacia atrás, tieso, con rebote
+  hero.root.rotation.x = -(Math.PI / 2 - 0.03) * fall + bounce;
+  hero.root.position.y = 0.13 * fall;
+  hero.root.position.z = 0.02 * fall;
+
+  // --- fantasma
+  const go = ghostUp;
+  for (const m of G.all) m.opacity = m === G.all[0] ? 0.6 * go : 0.9 * go;
+  halo.material.opacity = sstep(S - 0.2, S + 0.3, t);
+  ghostLight.intensity = 1.5 * go;
+  ghost.root.visible = go > 0.01;
+  if (ghost.tail) ghost.tail.rotation.z = 0.15 * Math.sin(t * 4);
+  if (ghost.root.visible) {
+    const gs = { lean: 0, shake: 0, puff: 0, headPitch: -0.05, headYaw: 0.1 * Math.sin(t * 1.5), headRoll: 0.08 * Math.sin(t * 2),
+      eyeOpen: 1, bulge: 0, gazeX: 0, gazeY: 0, cross: 0, xeyes: 0, browUp: 0.5, browAng: 0.0,
+      mouth: t > S ? envAt(t) : 0.15, tongue: 0 };
+    poseCharacter(ghost, gs, t);
+    ghost.root.scale.setScalar(lerp(0.25, 0.92, sstep(0, 0.8, go)));
+    // sale del cuerpo (tumbado) y se pone de pie flotando
+    const rise = go;
+    ghost.root.rotation.x = 0;
+    ghost.root.position.set(0, lerp(0.05, 0.3, rise) + 0.035 * Math.sin(t * 3), lerp(-0.95, -1.1, rise));
+    for (const sx of [-1, 1]) { const L = ghost['leg' + sx]; L.hp.rotation.set(0.25, 0, sx * 0.06); L.kn.rotation.set(-0.35, 0, 0); }
+    ghost.root.updateMatrixWorld(true);
+    armRest(ghost['arm-1'], -1, t, 0.15);
+    const wave = sstep(S - 0.1, S + 0.25, t);
+    const ga = ghost['arm1'];
+    if (wave > 0) {
+      const sh = new THREE.Vector3().setFromMatrixPosition(ga.sh.matrixWorld);
+      const tgt = sh.clone().add(V(0.2 + 0.09 * Math.sin(t * 11), 0.34, 0.12)).lerp(sh.clone().add(V(0.08, -0.5, 0.05)), 1 - wave);
+      ik(ga, tgt, V(0.7, -0.5, -0.3).normalize());
+      ga.wr.rotation.set(0, 0, -0.2 + 0.4 * Math.sin(t * 11));
+    } else armRest(ga, 1, t, 0.2);
+  }
+
+  // burbujas: entran por los ojos mientras se tapa la nariz
+  const bAmt = sstep(A + 0.4, A + 0.9, t) * (1 - sstep(Md + 0.1, Md + 0.35, t));
+  hero.root.updateMatrixWorld(true);
+  const eyesW = hero.eyes.map(e => new THREE.Vector3(0, 0, 0.03).applyMatrix4(e.e.matrixWorld));
+  for (const bb of bubbles) {
+    const ph = ((t * bb.speed * 0.9 + bb.off) % 1);
+    const eye = eyesW[bb.side > 0 ? 1 : 0];
+    const start = eye.clone().add(V(bb.side * 0.12 + bb.sx, bb.sy + 0.05, 0.45));
+    const p = start.lerp(eye, Math.pow(ph, 1.6));
+    p.y += Math.sin(t * 6 + bb.off * 20) * 0.01;
+    bb.b.position.copy(p);
+    const sz = bb.size * (1 - Math.pow(ph, 4)) * Math.min(1, ph * 5) * bAmt * (1 + suffo * 0.5);
+    bb.b.scale.setScalar(Math.max(sz, 1e-4));
+    bb.b.visible = sz > 1e-4;
+  }
+
+  // --- cámara
+  const shakeCam = suffo * (1 - dead) * 0.004;
+  // posición final de la cabeza tumbada (para el primer plano del muerto)
+  const hp = V(0, 0.14, -1.44);
+  const gh = V(0, 1.68, -1.1);
+  const camKeys = [
+    [0.0, [0.0, 1.0, 4.4, 0, 0.88, 0]],
+    [A + 0.2, [0.0, 1.0, 4.2, 0, 0.88, 0]],
+    [D - 0.3, [0.12, 1.5, 1.55, 0, 1.4, 0]],
+    [Md + 0.1, [0.05, 1.5, 1.05, 0, 1.45, 0]],
+    [fallT + 0.2, [2.2, 1.25, 0.6, 0, 0.35, -0.75]],
+    [Mend + 0.05, [2.1, 1.2, 0.4, 0, 0.32, -0.8]],
+    [Mend + 0.45, [hp.x + 0.08, hp.y + 0.95, hp.z + 0.3, hp.x, hp.y, hp.z - 0.02]],
+    [S - 0.56, [hp.x + 0.08, hp.y + 0.82, hp.z + 0.26, hp.x, hp.y, hp.z - 0.02]],
+    [S - 0.55, [0.45, 1.25, 1.5, 0, 0.75, -1.1]],
+    [S + 0.35, [0.3, 1.62, 0.65, gh.x, gh.y - 0.12, gh.z]],
+    [end, [0.22, 1.6, 0.45, gh.x, gh.y - 0.1, gh.z]],
+  ];
+  const k = keyframes(camKeys, t);
+  camera.position.set(k[0] + Math.sin(t * 1.7) * 0.01 + Math.sin(t * 60) * shakeCam, k[1] + Math.sin(t * 1.3) * 0.008, k[2]);
+  camera.lookAt(k[3], k[4], k[5]);
+
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/jpeg', 0.94);
+};
+window.debug = () => { const p = hero.head.getWorldPosition(new THREE.Vector3()); const g = ghost.head.getWorldPosition(new THREE.Vector3()); return [p.toArray(), g.toArray()]; };
+window.ready = true;
