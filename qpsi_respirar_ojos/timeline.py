@@ -130,6 +130,8 @@ def build(work):
 
 
 def tts(work, cfg):
+    if cfg.get("engine") == "elevenlabs":
+        return tts_elevenlabs(work, cfg)
     from kokoro_onnx import Kokoro
     k = Kokoro(os.path.join(work, "kokoro.onnx"), os.path.join(work, "voices.bin"))
     for i, l in enumerate(cfg["lines"]):
@@ -140,6 +142,31 @@ def tts(work, cfg):
         a = a[max(0, idx[0] - 600): idx[-1] + 1200]
         l["dur"] = len(a) / SR
         np.save(os.path.join(work, f"l{i}.npy"), a.astype(np.float32))
+    json.dump(cfg, open(os.path.join(work, "lines.json"), "w"), ensure_ascii=False, indent=1)
+
+
+def tts_elevenlabs(work, cfg):
+    """Genera cada frase con ElevenLabs (la clave la inyecta el proxy del entorno)."""
+    import subprocess
+    import urllib.request
+    texts = [l["text"] for l in cfg["lines"]]
+    for i, l in enumerate(cfg["lines"]):
+        body = {"text": l["text"], "model_id": "eleven_multilingual_v2", "language_code": "es",
+                "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.3},
+                "previous_text": " ".join(texts[:i]) or None, "next_text": " ".join(texts[i + 1:]) or None}
+        req = urllib.request.Request(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{cfg['voice_id']}?output_format=mp3_44100_128",
+            data=json.dumps(body).encode(), headers={"Content-Type": "application/json",
+                                                     "xi-api-key": os.environ.get("ELEVENLABS_API_KEY", "proxy-injected")})
+        mp3 = os.path.join(work, f"l{i}.mp3")
+        open(mp3, "wb").write(urllib.request.urlopen(req).read())
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", mp3, "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
+                             capture_output=True, check=True).stdout
+        a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+        idx = np.nonzero(np.abs(a) > 0.01)[0]
+        a = a[max(0, idx[0] - 600): idx[-1] + 1200]
+        l["dur"] = len(a) / SR
+        np.save(os.path.join(work, f"l{i}.npy"), a)
     json.dump(cfg, open(os.path.join(work, "lines.json"), "w"), ensure_ascii=False, indent=1)
 
 
