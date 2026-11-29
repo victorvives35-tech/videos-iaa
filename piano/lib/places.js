@@ -105,5 +105,71 @@ export function buildPlace(scene, style, {sign, signX = -6.5, pyr: PY = {x: -9, 
       for (let k = 0; k < 7; k++) { const l = mesh(RB(2.4, 0.06, 0.5, 0.03), M(0x3f8f3a), 0, 5, 0, g); l.geometry.translate(1.1, 0, 0); l.rotation.set(0, k / 7 * Math.PI * 2, -0.35); } });
     return {mesh, pyramid: PY};
   }
+  if (style === 'rome') {
+    mesh(new THREE.BoxGeometry(400, 0.3, 400), M(0xd8cdb8, {r: .95}), 0, -0.15, -100);
+    for (let x = -40; x < 40; x += 1.2) mesh(new THREE.BoxGeometry(0.03, 0.01, 60), M(0xc6baa3), x, 0.005, 0, scene, false);
+    for (let z = -30; z < 30; z += 1.2) mesh(new THREE.BoxGeometry(80, 0.01, 0.03), M(0xc6baa3), 0, 0.006, z, scene, false);
+    const col = new THREE.Group(); scene.add(col); col.position.set(8, 0, -62);
+    const stone = M(0xd9c39a, {r: .9}), dark = M(0x5a4a38, {r: 1});
+    const R = 34, N = 56;
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; const broken = Math.cos(a - 0.6) > 0.55; const tiers = broken ? 3 : 4;
+      const g = new THREE.Group(); col.add(g); g.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); g.rotation.y = -a + Math.PI / 2;
+      for (let k = 0; k < tiers; k++) { const h = k < 3 ? 8 : 5; const y = k < 3 ? k * 8 : 24;
+        mesh(new THREE.BoxGeometry(3.9, h, 2.5), stone, 0, y + h / 2, 0, g, k === 0);
+        if (k < 3) { mesh(new THREE.BoxGeometry(2.3, h * 0.62, 0.3), dark, 0, y + h * 0.42, 1.3, g, false);
+          mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.3, 14, 1, false, 0, Math.PI), dark, 0, y + h * 0.73, 1.3, g, false).rotation.set(Math.PI / 2, 0, Math.PI / 2); }
+        else for (let w = -1; w <= 1; w += 2) mesh(new THREE.BoxGeometry(0.8, 1.2, 0.3), dark, w * 0.9, y + 2.5, 1.3, g, false); } }
+    [[-14, -6], [-18, 2], [16, -8], [22, 0]].forEach(([x, z]) => { const c = mesh(new THREE.ConeGeometry(1.0, 7, 10), M(0x2f5a2a, {f: true}), x, 3.6, z); mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.8, 6), M(0x6b4a2f), x, 0.4, z); });
+    [[-8, -8, 4], [-6, -9, 2.5], [12, -12, 5]].forEach(([x, z, h]) => { mesh(new THREE.CylinderGeometry(0.45, 0.5, h, 16), M(0xece2cc), x, h / 2, z); mesh(RB(1.2, 0.4, 1.2, 0.05), M(0xece2cc), x, h + 0.2, z); });
+    return {mesh};
+  }
+  if (style === 'rio') {
+    mesh(new THREE.BoxGeometry(600, 0.3, 60), M(0xf0dca0, {r: 1}), 0, -0.15, -10);   // sand
+    { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f5f3ee'; g.fillRect(0, 0, 512, 128);
+      g.fillStyle = '#1a1a1a'; for (let y = 0; y < 128; y += 64) { g.beginPath(); g.moveTo(0, y + 32); for (let x = 0; x <= 512; x += 8) g.lineTo(x, y + 32 + Math.sin(x / 512 * Math.PI * 4) * 22); for (let x = 512; x >= 0; x -= 8) g.lineTo(x, y + 52 + Math.sin(x / 512 * Math.PI * 4) * 22); g.fill(); }
+      const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(40, 1); tx.colorSpace = THREE.SRGBColorSpace;
+      mesh(new THREE.BoxGeometry(600, 0.32, 6), new THREE.MeshStandardMaterial({map: tx, roughness: .8}), 0, -0.13, 22); }
+    const sea = mesh(new THREE.BoxGeometry(600, 0.2, 400), new THREE.MeshStandardMaterial({color: 0x1f8fc0, roughness: .15, metalness: .25}), 0, -0.6, -240, scene, false);
+    for (let i = 0; i < 8; i++) mesh(new THREE.BoxGeometry(600, 0.15, 0.8), M(0xffffff, {r: .4}), 0, -0.45, -42 - i * 9, scene, false);
+    const hill = (x, z, r, h, c) => { const m = mesh(new THREE.SphereGeometry(r, 24, 16), M(c, {r: .9, f: true}), x, 0, z, scene); m.scale.y = h / r; return m; };
+    hill(-110, -280, 34, 95, 0x5a7a4a); hill(-150, -285, 26, 50, 0x4f6f40);
+    hill(120, -260, 60, 85, 0x4a6a3a);
+    { const g = new THREE.Group(); scene.add(g); g.position.set(120, 85, -255); const wm = M(0xf4f4f0); // Christ the Redeemer silhouette
+      mesh(RB(1.6, 7, 1.4, 0.4), wm, 0, 3.5, 0, g); mesh(RB(12, 1.2, 1.1, 0.4), wm, 0, 6.2, 0, g); mesh(new THREE.SphereGeometry(0.9, 12, 8), wm, 0, 7.8, 0, g); mesh(RB(3, 2, 3, 0.2), wm, 0, -0.5, 0, g); }
+    [[-12, 2, 0xff4f6d], [9, -3, 0x4fd3ff], [17, 4, 0xffc928], [-20, -6, 0x7ee06a]].forEach(([x, z, c]) => { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z);
+      mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6), M(0xeeeeee), 0, 1.2, 0, g); mesh(new THREE.ConeGeometry(1.6, 0.7, 12), M(c, {r: .6}), 0, 2.5, 0, g); });
+    [[-24, 14], [14, 16], [30, 14], [-6, 17]].forEach(([x, z]) => { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z);
+      mesh(new THREE.CylinderGeometry(0.15, 0.25, 6, 8), M(0x8a6a44), 0, 3, 0, g);
+      for (let k = 0; k < 7; k++) { const l = mesh(RB(2.6, 0.06, 0.5, 0.03), M(0x3f8f3a), 0, 6, 0, g); l.geometry.translate(1.2, 0, 0); l.rotation.set(0, k / 7 * Math.PI * 2, -0.35); } });
+    return {mesh};
+  }
+  if (style === 'amsterdam') {
+    mesh(new THREE.BoxGeometry(400, 0.3, 9), M(0xa9a39a), 0, -0.15, 1.5);                  // street
+    mesh(new THREE.BoxGeometry(400, 0.31, 2.2), M(0xb5534a, {r: .9}), 0, -0.14, 4.0);      // red bike lane
+    for (let x = -100; x < 100; x += 4) mesh(new THREE.BoxGeometry(1.5, 0.02, 0.12), M(0xffffff), x, 0.02, 4.0, scene, false);
+    mesh(new THREE.BoxGeometry(400, 3, 0.8), M(0x8a8278), 0, -1.5, 5.5);                   // canal wall
+    mesh(new THREE.BoxGeometry(400, 0.2, 20), new THREE.MeshStandardMaterial({color: 0x3f5f5a, roughness: .2, metalness: .3}), 0, -1.8, 15.5, scene, false);
+    mesh(new THREE.BoxGeometry(400, 3, 0.8), M(0x8a8278), 0, -1.5, 25.8); mesh(new THREE.BoxGeometry(400, 0.3, 6), M(0xa9a39a), 0, -0.15, 29);
+    const cols = [0x6e2a22, 0x3a2a24, 0x1f2a30, 0xe8dcc0, 0x8a3a28, 0x4a5a3a, 0xa0522d, 0x2a2a2a];
+    const house = (x, z, flip, i) => { const w = 3.6 + (i % 3) * 0.5, h = 11 + (i * 7 % 5), c = cols[i % cols.length];
+      const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z); if (flip) g.rotation.y = Math.PI;
+      mesh(new THREE.BoxGeometry(w, h, 8), M(c, {r: .9}), 0, h / 2, -4, g);
+      const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, 1); sh.lineTo(w / 4, 1); sh.lineTo(w / 4, 2); sh.lineTo(0.3, 2); sh.lineTo(0.3, 3); sh.lineTo(-0.3, 3); sh.lineTo(-0.3, 2); sh.lineTo(-w / 4, 2); sh.lineTo(-w / 4, 1); sh.lineTo(-w / 2, 1);
+      const gable = mesh(new THREE.ExtrudeGeometry(sh, {depth: 0.6, bevelEnabled: false}), M(c, {r: .9}), 0, h, -0.6, g);
+      mesh(new THREE.BoxGeometry(0.2, 0.2, 0.9), M(0xffffff), 0, h + 2.5, -0.1, g, false);
+      for (let f = 0; f < Math.floor((h - 2) / 2.4); f++) for (let k = -1; k <= 1; k++) { if (Math.abs(k) * 1.1 > w / 2 - 0.5) continue;
+        mesh(new THREE.BoxGeometry(0.85, 1.5, 0.1), M(0xffffff), k * 1.1, 2.4 + f * 2.4, 0.02, g, false); mesh(new THREE.BoxGeometry(0.65, 1.3, 0.1), M(0x243447, {r: .2}), k * 1.1, 2.4 + f * 2.4, 0.06, g, false); } };
+    let x = -90, i = 0; while (x < 90) { house(x, -3, false, i); house(x + 1.3, 34, true, i + 3); x += 4.1 + (i % 3) * 0.5; i++; }
+    // arched bridge
+    const br = new THREE.Group(); scene.add(br); br.position.set(-22, 0, 15.5);
+    mesh(new THREE.BoxGeometry(6, 1.2, 21), M(0x8a8278), 0, 0.1, 0, br); const arch = mesh(new THREE.CylinderGeometry(3, 3, 6.1, 20, 1, false, 0, Math.PI), M(0x2a3a38), 0, -1.6, 0, br); arch.rotation.z = Math.PI / 2; arch.rotation.y = Math.PI / 2;
+    for (let k = -1; k <= 1; k += 2) mesh(new THREE.BoxGeometry(6, 0.8, 0.2), M(0xf0f0f0), 0, 1.1, k * 10.4, br);
+    // railing
+    for (let x2 = -60; x2 < 60; x2 += 1.5) mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 6), M(0x222222), x2, 0.45, 5.4, scene, false);
+    mesh(new THREE.BoxGeometry(120, 0.06, 0.06), M(0x222222), 0, 0.9, 5.4, scene, false);
+    [[-8, 0.4], [10, 0.4], [26, 0.4]].forEach(([x3, z]) => { const g = new THREE.Group(); scene.add(g); g.position.set(x3, 0, z);
+      mesh(new THREE.CylinderGeometry(0.15, 0.2, 3, 8), M(0x6b4a2f), 0, 1.5, 0, g); mesh(new THREE.IcosahedronGeometry(1.6, 1), M(0x4f9a3f, {f: true}), 0, 3.6, 0, g); });
+    return {mesh};
+  }
   return buildStreet(scene, {sign, signX});
 }

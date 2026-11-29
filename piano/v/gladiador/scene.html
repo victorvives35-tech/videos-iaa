@@ -1,0 +1,140 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {buildPlace} from '/lib/places.js';
+import {makeDeath} from '/lib/death.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx} = ctx;
+scene.background = skyTexture([[0, '#2f6fc8'], [.55, '#8bbbe8'], [1, '#f2e8d8']]);
+scene.fog = new THREE.Fog(0xf0e6d6, 80, 260);
+buildPlace(scene, 'rome');
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- chatty office worker ----------
+const CZ = 4, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x2b1d14, brows: 0x2b1d14, shirt: 0xffffff, pants: 0x55606e, eyes: 0x6b4a2a, shoes: 0x3a2a20});
+mesh(RB(0.09, 0.4, 0.02, 0.02), M(0x1f4e9c), 0, 1.2, 0.205, ch.body, false);
+// ---------- gladiator ----------
+const gl = makeCharacter(scene, {hair: 0x1a1a1a, brows: 0x1a1a1a, shirt: 0xa01e1e, pants: 0xc98e64, skin: 0xc98e64, eyes: 0x3a2a1a, shoes: 0x6b3a1a});
+gl.root.scale.setScalar(1.55);
+const bronze = M(0xc9a040, {m: .7, r: .3});
+mesh(RB(0.7, 0.45, 0.44, 0.1), bronze, 0, 1.25, 0.02, gl.body);
+const helm = new THREE.Group(); gl.head.add(helm); helm.position.set(0, 0.35, 0);
+mesh(new THREE.SphereGeometry(0.4, 20, 12, 0, Math.PI * 2, 0, Math.PI / 1.9), bronze, 0, 0.1, 0, helm);
+mesh(RB(0.14, 0.2, 0.62, 0.04), bronze, 0, 0.5, 0, helm);
+for (let i = 0; i < 9; i++) mesh(RB(0.08, 0.36, 0.06, 0.02), M(0xd61f1f, {r: .9}), 0, 0.72, -0.28 + i * 0.07, helm, false);
+[-1, 1].forEach(s => mesh(RB(0.05, 0.32, 0.22, 0.02), bronze, s * 0.36, -0.05, 0.08, helm));
+const sword = new THREE.Group(); gl.handL.add(sword); sword.position.set(0, 0, 0.08); sword.rotation.x = 1.4;
+mesh(RB(0.08, 0.7, 0.03, 0.01), M(0xd8dde2, {m: .9, r: .2}), 0, 0.42, 0, sword, false); mesh(RB(0.28, 0.06, 0.08, 0.02), bronze, 0, 0.06, 0, sword, false);
+const shield = new THREE.Group(); scene.add(shield);
+mesh(RB(1.3, 1.9, 0.14, 0.08), M(0xb01e1e, {r: .5}), 0, 0, 0, shield);
+mesh(RB(1.38, 0.08, 0.16, 0.03), bronze, 0, 0.95, 0, shield); mesh(RB(1.38, 0.08, 0.16, 0.03), bronze, 0, -0.95, 0, shield);
+mesh(new THREE.SphereGeometry(0.22, 16, 10), bronze, 0, 0, 0.08, shield);
+[[-0.4, 0.55], [0.4, 0.55], [-0.4, -0.55], [0.4, -0.55]].forEach(([x, y]) => mesh(new THREE.OctahedronGeometry(0.12), bronze, x, y, 0.09, shield, false));
+const ticket = mesh(new THREE.PlaneGeometry(0.9, 0.45), new THREE.MeshStandardMaterial({map: textTexture('ENTRADA 18 €', {w: 512, h: 256, bg: '#fff3c4', fg: '#7a1f1f', size: 64}), side: THREE.DoubleSide}), 0, -50, 0, scene, false);
+const dust = makeDust(scene, 26, 0xd8c8a8);
+const death = makeDeath(scene, {fx, camera});
+
+const IMPACT = ws(38) + 0.05;
+const gx = t => t < ws(27) ? -7 : lerp(-7, -2.0, smooth(ws(27), IMPACT - 0.6, t));
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['hablas', 3, 3, O], ['en', 4, 4, O], ['el', 5, 5, O], ['ascensor', 6, 6, O]],
+  [['y', 7], ['te', 8], ['reta', 9, 9, P], ['a', 10, 10, P], ['duelo', 11, 11, P], ['un', 12], ['gladiador', 13, 13, C]],
+  [['de', 14], ['120', 15, 16, Y], ['kilos', 17, 17, Y]],
+  [['que', 18], ['no', 19], ['sabe', 20], ['que', 21], ['el', 22], ['Imperio', 23, 23, C], ['romano', 24, 24, C], ['ya', 25], ['cayó,', 26, 26, P]],
+  [['frente', 27], ['al', 28], ['Coliseo', 29, 29, C], ['de', 30], ['Roma,', 31, 31, C]],
+  [['lo', 32], ['más', 33], ['probable', 34], ['es', 35], ['que', 36], ['te', 37], ['mueras?', 38, 38, P]],
+  [['Y', 39], ['encima', 40], ['te', 41], ['cobra', 42, 42, Y], ['la', 43, 43, Y], ['entrada.', 44, 44, Y]],
+  [['Sígueme', 45, 45, Y], ['para', 46], ['más', 47], ['datos.', 48, 48, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: ws(8) - 0.05, D: ws(18) - 0.05, E: ws(27) - 0.05, F: ws(32) - 0.1, G: ws(39) - 0.1, END: we(48) + 0.55};
+
+function bubble(x, y, text, t, t0) { const p = clamp((t - t0) / 0.2); if (p <= 0) return; fx.save(); fx.translate(x, y); fx.scale(easeOutBack(p), easeOutBack(p));
+  fx.font = '800 46px B'; const w = fx.measureText(text).width + 60; fx.fillStyle = '#fff'; fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 6;
+  fx.beginPath(); fx.roundRect(-w / 2, -70, w, 84, 40); fx.fill(); fx.stroke(); fx.beginPath(); fx.moveTo(-30, 12); fx.lineTo(-60, 50); fx.lineTo(0, 12); fx.fill(); fx.stroke();
+  fx.fillStyle = '#fff'; fx.fillRect(-28, 4, 26, 12); fx.fillStyle = '#1a1a2e'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(text, 0, -26); fx.restore(); }
+function chat(t) { const m = Math.abs(Math.sin(t * 14)); ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.8, 0.3 + m * 0.9, 0.3);
+  ch.armR.rotation.x = -0.9 + Math.sin(t * 5) * 0.3; ch.armR.rotation.z = -0.5; ch.head.rotation.z = Math.sin(t * 3) * 0.06; }
+function stomp(t) { const s = Math.sin(t * 5); gl.legL.rotation.x = s * 0.4; gl.legR.rotation.x = -s * 0.4; gl.body.position.y = Math.abs(s) * 0.05;
+  gl.armR.rotation.x = -0.6 + s * 0.2; gl.armL.rotation.x = -0.6; gl.root.rotation.y = Math.PI / 2; }
+function holdShield() { gl.root.updateMatrixWorld(true); const p = new THREE.Vector3(); gl.handR.getWorldPosition(p);
+  shield.position.set(p.x + 0.2, p.y + 0.3, p.z - 0.25); shield.rotation.set(0, Math.PI / 2, 0); }
+
+function draw(t) {
+  ch.reset(t); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); ch.root.scale.set(1, 1, 1); ch.root.visible = true;
+  gl.reset(t); const x = gx(t); gl.root.position.set(x, GY, CZ); gl.root.rotation.set(0, Math.PI / 2, 0); ticket.position.y = -50; dust.hide();
+  stomp(t); holdShield();
+  if (t < T.B) { const k = t / T.B; chat(t);
+    setCam(camera, [lerp(1.2, 0.8, k), 1.7, CZ + lerp(6.6, 5.8, k)], [0, 1.45, CZ]);
+    const p = L.proj(new THREE.Vector3(0.4, 2.5, CZ)); bubble(p[0] + 120, p[1], '¿Qué tal el finde?', t, 0.1);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); chat(t);
+    setCam(camera, [lerp(0.5, 0.35, k), 1.95, CZ + lerp(3.0, 2.7, k)], [0.05, 1.8, CZ]);
+    bubble(640, 520, '¡Qué calor hace!', t, T.B + 0.1);
+    L.label('HABLA EN EL ASCENSOR', 540, 1380, t, ws(6) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C);
+    if (t > ws(9)) { gl.armL.rotation.x = -1.5; gl.armL.rotation.z = 0; }  // points the sword: challenge!
+    setCam(camera, [x + lerp(6.5, 5.5, k), lerp(1.3, 1.8, k), CZ + lerp(5.5, 4.8, k)], [x, 2.6, CZ]);
+    L.label('GLADIADOR', 540, 640, t, ws(13) - 0.05, ws(15) - 0.1);
+    L.label('120 kg', 540, 640, t, ws(15) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D);
+    gl.armL.rotation.x = -2.6; gl.armL.rotation.z = 0.3; gl.head.rotation.z = Math.sin(t * 3) * 0.08; // proud pose
+    setCam(camera, [x + 2.4, 2.75, CZ + 2.6], [x + 0.1, 2.85, CZ], 0.01, t);
+    L.label('AÑO 80 d.C.', 540, 660, t, ws(18) - 0.05, ws(23) - 0.1, true);
+    L.label('IMPERIO ROMANO: CAÍDO', 540, 660, t, ws(23) - 0.05, T.E - 0.02);
+    if (t > ws(26) - 0.1) { gl.scared(); gl.armR.rotation.x = -0.6; }
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); chat(t);
+    setCam(camera, [lerp(12, 10, k), 4, CZ + lerp(26, 23, k)], [3, 9, -30]);
+    L.label('COLISEO · ROMA', 540, 1500, t, ws(29) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F); let sh = 0;
+    const up = smooth(T.F, IMPACT - 0.35, t), down = clamp((t - (IMPACT - 0.2)) / 0.2);
+    if (t < IMPACT) { const look = smooth(ws(35), ws(35) + 0.3, t); if (look < 0.5) chat(t); else { ch.scared(); ch.head.rotation.y = -1.2; ch.armL.rotation.z = -2.4; ch.armR.rotation.z = 2.4; }
+      gl.armL.rotation.x = -2.8 * up * (1 - down); gl.armR.rotation.x = -2.8 * up * (1 - down);
+      // shield raised over the head, then slammed down onto the victim
+      const top = new THREE.Vector3(x + 0.6, 5.6, CZ), hit = new THREE.Vector3(0, GY + 0.1, CZ);
+      shield.position.lerpVectors(top, hit, down * down); shield.rotation.set(-Math.PI / 2 * down, Math.PI / 2 * (1 - down), 0);
+      if (up < 1 && down === 0) shield.position.lerpVectors(shield.position, top, up);
+      const sq = clamp((t - (IMPACT - 0.06)) / 0.06); ch.root.scale.set(1 + sq * 0.4, 1 - sq * 0.9, 1);
+    } else { const q = t - IMPACT; ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, CZ + 0.4);
+      shield.position.set(0, GY + 0.1 + Math.max(0, Math.sin(q * 12) * Math.exp(-q * 6) * 0.25), CZ); shield.rotation.set(-Math.PI / 2, 0, 0.1);
+      gl.armL.rotation.x = -0.8; gl.armR.rotation.x = -0.8; gl.body.rotation.x = 0.3;
+      dust.update(q, 0, GY, CZ, {spread: 0.9, size: 0.8, rise: 0.8}); sh = Math.max(0, 0.3 * (1 - q / 0.6)); }
+    setCam(camera, [lerp(3.5, 4.5, k), 2.6, CZ + lerp(8, 9.5, k)], [-1.2, 2.6, CZ], sh, t);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡ZAS!', soulStart: IMPACT + 0.7, soulPos: new THREE.Vector3(0.9, GY, CZ - 0.6)});
+  } else { const k = (t - T.G) / (T.END - T.G), q = t - IMPACT;
+    ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, CZ + 0.4);
+    shield.position.set(0, GY + 0.1, CZ); shield.rotation.set(-Math.PI / 2, 0, 0.1); gl.body.rotation.x = 0.1;
+    // charges the entrance fee: holds out the palm, drops the ticket
+    const give = smooth(ws(42) - 0.2, ws(42) + 0.2, t); gl.armL.rotation.x = -1.3 * give; sword.visible = give < 0.5;
+    gl.root.rotation.y = Math.PI / 2 - 0.4 * give;
+    const td = clamp((t - ws(43)) / 0.6); ticket.position.set(-0.3 + td * 0.3, lerp(2.6, GY + 0.22, td * td), CZ + 0.3); ticket.rotation.set(-Math.PI / 2 * td, 0, Math.sin(t * 6) * 0.3 * (1 - td));
+    if (t > ws(44) - 0.05) L.label('ENTRADA: 18 €', 540, 760, t, ws(44) - 0.05, T.END - 0.05, true);
+    setCam(camera, [lerp(4.5, 4.0, k), lerp(3.6, 4.4, k), CZ + lerp(8.5, 8.0, k)], [-0.8, lerp(1.6, 2.8, k), CZ]);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡ZAS!', soulStart: IMPACT + 0.7, soulPos: new THREE.Vector3(0.9, GY, CZ - 0.6)});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(6) - 0.05, ws(13) - 0.05, ws(15) - 0.05, ws(18) - 0.05, ws(23) - 0.05, ws(29) - 0.05, ws(44) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.15, fadeOut: [T.END + 0.3, 1.6]},
+  {f: 'sfx/bgm.mp3', t: 16.0, v: 0.15, fadeOut: [Math.max(0, T.END + 0.3 - 16.0), 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  {f: 'sfx/bell.mp3', t: ws(11) - 0.1, v: 0.5},
+  {f: 'sfx/whoosh.mp3', t: IMPACT - 0.25, v: 0.6},
+  {f: 'sfx/clang.mp3', t: IMPACT - 0.02, v: 0.8},
+  {f: 'sfx/splat.mp3', t: IMPACT, v: 0.7},
+  {f: 'sfx/pop.mp3', t: ws(43) + 0.55, v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>

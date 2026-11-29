@@ -1,0 +1,132 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {buildPlace} from '/lib/places.js';
+import {makeDeath} from '/lib/death.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun} = ctx;
+scene.background = skyTexture([[0, '#1f6fd8'], [.55, '#7cc0f0'], [1, '#e8f4fa']]);
+scene.fog = new THREE.Fog(0xdcefff, 90, 380); sun.intensity = 2.7;
+buildPlace(scene, 'rio');
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 78.233 + 12.9898) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- tennis player ----------
+const CZ = 2, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x3b2a20, brows: 0x3b2a20, shirt: 0xffffff, pants: 0xffffff, eyes: 0x2f7f4f, skin: 0xc98e64});
+mesh(RB(0.66, 0.08, 0.6, 0.04), M(0x19a05a), 0, 0.5, 0, ch.head, false);
+mesh(RB(0.66, 0.06, 0.42, 0.02), M(0x19a05a), 0, 0.95, 0, ch.body, false);
+const racket = new THREE.Group(); ch.handR.add(racket); racket.position.set(0, -0.02, 0.06); racket.rotation.x = 1.2;
+mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), M(0x222222), 0, 0.12, 0, racket, false);
+mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 24), M(0xd61f1f), 0, 0.5, 0, racket, false).scale.y = 1.3;
+mesh(new THREE.CircleGeometry(0.19, 20), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: .35, side: THREE.DoubleSide}), 0, 0.5, 0, racket, false).scale.y = 1.3;
+const tball = mesh(new THREE.SphereGeometry(0.08, 14, 10), M(0xd8ff3a, {r: .6}), 0, -50, 0, scene, false);
+
+// ---------- soccer balls ----------
+const BR = 0.38;
+const ballTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#111'; [[32, 20], [96, 20], [160, 20], [224, 20], [0, 64], [64, 64], [128, 64], [192, 64], [256, 64], [32, 108], [96, 108], [160, 108], [224, 108]].forEach(([x, y]) => {
+    g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 - Math.PI / 2; g.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 12); } g.fill(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const ballGeo = new THREE.SphereGeometry(BR, 18, 12), ballMat = new THREE.MeshStandardMaterial({map: ballTex, roughness: .45});
+const NW = 380, wave = new THREE.InstancedMesh(ballGeo, ballMat, NW); wave.castShadow = true; wave.frustumCulled = false; scene.add(wave);
+const WB = []; for (let i = 0; i < NW; i++) { const d = Math.pow(rnd(i), 1.4) * 26; WB.push({d, z: -9 + rnd(i + 7) * 24, h: rnd(i + 3) * 3.6 * Math.exp(-d / 9), ph: rnd(i + 9) * 6, s: 0.85 + rnd(i + 5) * 0.3}); }
+const NP = 70, pile = new THREE.InstancedMesh(ballGeo, ballMat, NP); pile.castShadow = true; pile.frustumCulled = false; scene.add(pile);
+const PB = []; for (let i = 0; i < NP; i++) { const r = Math.sqrt(rnd(i + 31)) * 1.7, a = rnd(i + 37) * Math.PI * 2; PB.push({x: Math.cos(a) * r, z: Math.sin(a) * r, y: BR + (1.7 - r) * 0.9 * rnd(i + 41) + (i % 3) * 0.15}); }
+const goalBall = mesh(ballGeo, ballMat, 0, -50, 0, scene, false);
+const o = new THREE.Object3D();
+// beach goal
+const goal = new THREE.Group(); scene.add(goal); goal.position.set(5.0, 0, 0.0); goal.rotation.y = -Math.PI / 2 + 0.55;
+[[-1.8], [1.8]].forEach(([x]) => mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.2, 10), M(0xffd21a), x, 1.1, 0, goal));
+mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.7, 10), M(0xffd21a), 0, 2.2, 0, goal).rotation.z = Math.PI / 2;
+{ const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = 'rgba(30,140,60,.95)'; g.lineWidth = 5;
+  for (let i = 0; i <= 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3);
+  const net = mesh(new THREE.PlaneGeometry(3.6, 2.2), new THREE.MeshBasicMaterial({map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false}), 0, 1.1, -1.2, goal, false); goal.userData.net = net;
+  const top = mesh(new THREE.PlaneGeometry(3.6, 1.2), new THREE.MeshBasicMaterial({map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false}), 0, 2.2, -0.6, goal, false); top.rotation.x = Math.PI / 2; }
+const sandD = makeDust(scene, 26, 0xf0dca0);
+const death = makeDeath(scene, {fx, camera});
+
+const IMPACT = ws(32) + 0.05, W0 = ws(8) - 0.2;
+const front = t => lerp(-46, 0, (t - W0) / (IMPACT - W0)) + Math.max(0, t - IMPACT) * 6;
+const SHOT = ws(36) - 0.25, GOAL = ws(37) + 0.05;
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['juegas', 3, 3, O], ['al', 4, 4, O], ['tenis', 5, 5, O]],
+  [['y', 6], ['te', 7], ['arrolla', 8, 8, P], ['una', 9], ['avalancha', 10, 10, C]],
+  [['de', 11], ['10.000', 12, 13, Y], ['pelotas', 14, 14, Y], ['de', 15, 15, Y], ['fútbol', 16, 16, Y]],
+  [['en', 17], ['la', 18], ['playa', 19, 19, C], ['de', 20, 20, C], ['Copacabana,', 21, 21, C], ['en', 22], ['Río', 23, 23, C], ['de', 24, 24, C], ['Janeiro,', 25, 25, C]],
+  [['lo', 26], ['más', 27], ['probable', 28], ['es', 29], ['que', 30], ['te', 31], ['mueras?', 32, 32, P]],
+  [['Y', 33], ['encima', 34], ['te', 35], ['meten', 36, 36, Y], ['gol.', 37, 37, Y]],
+  [['Sígueme', 38, 38, Y], ['para', 39], ['más', 40], ['datos.', 41, 41, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(5) - 0.1, C: ws(7) - 0.05, E: ws(17) - 0.05, F: ws(26) - 0.1, G: ws(33) - 0.1, END: we(41) + 0.55};
+
+function placeWave(t) { const xf = front(t), active = t > W0 - 0.5 && t < T.G;
+  WB.forEach((b, i) => { const x = xf - b.d; let y = BR + b.h + Math.abs(Math.sin(t * 7 + b.ph)) * 0.5 * (b.d < 6 ? 1 : 0.5);
+    if (!active) y = -50; o.position.set(x, GY + y, b.z); o.rotation.set(0, 0, -x / BR); o.scale.setScalar(b.s); o.updateMatrix(); wave.setMatrixAt(i, o.matrix); });
+  wave.instanceMatrix.needsUpdate = true; }
+function placePile(t) { const show = t >= IMPACT; PB.forEach((b, i) => { const q = clamp((t - IMPACT) / 0.35);
+    o.position.set(b.x, show ? GY + b.y * (0.6 + 0.4 * q) + Math.max(0, Math.sin(q * 9) * (1 - q) * 0.3) : -50, CZ + b.z); o.rotation.set(i, i * 2, 0); o.scale.setScalar(1); o.updateMatrix(); pile.setMatrixAt(i, o.matrix); });
+  pile.instanceMatrix.needsUpdate = true; }
+function tennis(t) { ch.armR.rotation.x = -1.0 + Math.abs(Math.sin(t * 5)) * 0.12; ch.armR.rotation.z = -0.2;
+  ch.root.updateMatrixWorld(true); const p = new THREE.Vector3(0, 0.5, 0); racket.localToWorld(p); tball.position.set(p.x, p.y + 0.12 + Math.abs(Math.sin(t * 5)) * 0.55, p.z + 0.05); }
+
+function draw(t) {
+  ch.reset(t); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); ch.root.visible = true; racket.visible = true; tball.position.y = -50; sandD.hide(); goalBall.position.y = -50;
+  placeWave(t); placePile(t);
+  if (t < T.B) { const k = t / T.B; tennis(t);
+    setCam(camera, [lerp(1.4, 1.0, k), 1.6, CZ + lerp(6.6, 5.8, k)], [0, 1.35, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); tennis(t);
+    setCam(camera, [lerp(0.6, 0.45, k), 1.9, CZ + lerp(3.2, 2.9, k)], [0.15, 1.75, CZ]);
+    L.label('TENIS', 820, 1350, t, ws(5) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C); const xf = front(t);
+    setCam(camera, [xf + lerp(14, 11, k), lerp(1.6, 2.4, k), CZ + lerp(9, 7, k)], [xf - 3, 2.2, CZ]);
+    if (t > ws(10)) speedLines(fx, t, {alpha: .25});
+    L.label('AVALANCHA', 540, 640, t, ws(10) - 0.05, ws(12) - 0.1);
+    L.label('10.000 pelotas', 540, 640, t, ws(12) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); tennis(t);
+    setCam(camera, [lerp(10, 9, k), 3.2, CZ + lerp(24, 21, k)], [-13, 3.5, -12]);
+    L.label('COPACABANA · RÍO DE JANEIRO', 540, 1500, t, ws(21) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F); let sh = 0;
+    if (t < IMPACT) { const look = smooth(ws(29), ws(29) + 0.3, t); tennis(t); if (look > 0.3) { ch.scared(); ch.head.rotation.y = -1.3 * look; ch.armL.rotation.z = -2.4; } }
+    else { const q = t - IMPACT; ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, CZ); sh = Math.max(0, 0.3 * (1 - q / 0.6));
+      sandD.update(q, 0, GY, CZ, {spread: 1.2, size: 0.9, rise: 1.0}); }
+    setCam(camera, [lerp(4.5, 5.5, k), 2.4, CZ + lerp(9, 10, k)], [-1.5, 2.0, CZ], sh, t);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡PUM!', soulStart: IMPACT + 0.7, soulPos: new THREE.Vector3(0, GY + 1.6, CZ)});
+  } else { const k = (t - T.G) / (T.END - T.G), q = t - IMPACT;
+    ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, CZ);
+    // one ball pops out of the pile and scores
+    if (t > SHOT) { const u = clamp((t - SHOT) / (GOAL - SHOT)); const net = new THREE.Vector3(); goal.userData.net.getWorldPosition(net);
+      const a = new THREE.Vector3(0.4, GY + 1.6, CZ + 0.3); goalBall.position.lerpVectors(a, net, u); goalBall.position.y += Math.sin(u * Math.PI) * 1.4; goalBall.rotation.set(t * 9, t * 5, 0);
+      if (t > GOAL) { goalBall.position.copy(net); goalBall.position.y = GY + BR + 0.05; goal.userData.net.scale.set(1, 1, 1); goal.userData.net.position.z = -1.2 - Math.sin((t - GOAL) * 18) * Math.exp(-(t - GOAL) * 4) * 0.4; }
+      if (t > GOAL) L.label('¡GOOOL!', 540, 760, t, GOAL, T.END - 0.05, true); }
+    setCam(camera, [lerp(3.0, 2.8, k), lerp(4.2, 4.8, k), CZ + lerp(13.5, 13, k)], [2.2, lerp(1.6, 2.8, k), CZ - 0.6]);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡PUM!', soulStart: IMPACT + 0.7, soulPos: new THREE.Vector3(0, GY + 1.6, CZ)});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(5) - 0.05, ws(10) - 0.05, ws(12) - 0.05, ws(21) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.15, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  {f: 'sfx/roll.mp3', t: W0, v: 0.45, trim: 5, fadeOut: [4.2, 0.8]},
+  {f: 'sfx/crowd.mp3', t: W0 + 3, v: 0.25, trim: 4, fadeOut: [3, 1]},
+  {f: 'sfx/roll.mp3', t: IMPACT - 2.5, v: 0.55, trim: 2.6},
+  {f: 'sfx/boom.mp3', t: IMPACT - 0.02, v: 0.7},
+  {f: 'sfx/punch.mp3', t: SHOT - 0.05, v: 0.6},
+  {f: 'sfx/crowd.mp3', t: GOAL, v: 0.5, trim: 2.5, fadeOut: [1.6, 0.9]},
+];
+window.__ready = true;
+</script>
+</body></html>
