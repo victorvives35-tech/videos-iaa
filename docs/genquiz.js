@@ -20,6 +20,14 @@
   const CONNECT = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "da", "do"]);
 
   /* ---------- limpieza del texto (pensado para OCR) */
+  /* cosas que salen al fotografiar una pantalla o un móvil: hora, fecha, batería, menús */
+  const JUNK = [
+    /^\W{0,3}\d{1,2}[:.]\d{2}\b/,                                                       // 21:58 …
+    /^\W{0,3}(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)\b[\s,]+\d{1,2}\s+de\s+[a-z]+/i,
+    /^\W{0,3}\d{1,3}\s?%\s*\W*$/,                                                       // 78%
+    /^(atr[aá]s|volver|compartir|editar|listo|cancelar|buscar|ajustes|men[uú])$/i,
+    /(https?:\/\/|www\.|\.com\b|\.es\b|@\w)/i,
+  ];
   /* fuera líneas basura del OCR; los encabezados (línea corta sin punto) quedan separados */
   function lines(text) {
     const out = [];
@@ -28,15 +36,26 @@
       if (!l) { out.push(""); continue; }
       const letters = (l.match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g) || []).length;
       if (letters < 3 || letters / l.replace(/\s/g, "").length < 0.6) continue;
+      if (JUNK.some(re => re.test(l))) continue;
       const heading = l.split(/\s+/).length <= 8 && !/[.,;:!?]$/.test(l) && /^[A-ZÁÉÍÓÚÑ0-9]/.test(l) && !/[a-záéíóúñ,]\s*$/.test(l.slice(-1) === "" ? "" : "") && /^(tema|unidad|bloque|cap[ií]tulo|lecci[oó]n|[0-9]+[.)]|[A-ZÁÉÍÓÚÑ ]{4,}$)/i.test(l);
       if (heading) out.push("", l, ""); else out.push(l);
     }
-    return out.join("\n");
+    // una línea mucho más corta que las demás y sin punto final no continúa en la siguiente
+    const lens = out.filter(Boolean).map(x => x.length).sort((a, b) => a - b);
+    const median = lens.length ? lens[Math.floor(lens.length / 2)] : 0;
+    const res = [];
+    for (let i = 0; i < out.length; i++) {
+      res.push(out[i]);
+      const cur = out[i], nxt = out[i + 1];
+      if (cur && nxt && !/[.,;:!?]$/.test(cur) && cur.length < 0.6 * median && /^[A-ZÁÉÍÓÚÑ0-9¿¡•\-–]/.test(nxt)) res.push("");
+    }
+    return res.join("\n");
   }
   function headingTitle(text) {
     for (const l of lines(text).split("\n")) {
       const t = l.trim(); if (!t) continue;
-      if (t.split(/\s+/).length <= 8 && !/[.;]$/.test(t)) return t.replace(/^(tema|unidad|bloque|cap[ií]tulo|lecci[oó]n)\s*[0-9IVX]*\s*[:.\-–]?\s*/i, "").replace(/[.:]+$/, "") || null;
+      const tt = t.replace(/^(?:[^A-ZÁÉÍÓÚÑ0-9\s]{1,2}\s+)+/, "");     // restos del OCR al principio ("x La Ilustración")
+      if (tt.split(/\s+/).length <= 8 && !/[.;]$/.test(tt) && !/[—_|;]/.test(tt) && /^[A-ZÁÉÍÓÚÑ0-9]/.test(tt)) return tt.replace(/^(tema|unidad|bloque|cap[ií]tulo|lecci[oó]n)\s*[0-9IVX]*\s*[:.\-–]?\s*/i, "").replace(/[.:]+$/, "") || null;
       return null;
     }
     return null;
@@ -60,11 +79,22 @@
         for (const s of one.split(/(?<=[.!?;:])\s+(?=[A-ZÁÉÍÓÚÑ¿¡"(0-9])/)) {
           const t = s.trim();
           const words = t.split(/\s+/).length;
-          if (words >= 5 && words <= 45 && /[a-záéíóúñ]{3}/.test(t)) out.push(t);
+          if (words >= 5 && words <= 45 && /[a-záéíóúñ]{3}/.test(t) && looksLikeProse(t)) out.push(t);
         }
       }
     }
     return out;
+  }
+  const FUNC = new Set("a al con de del el en es la las lo los para por que se su sus un una y o e fue son era como más mas entre sobre durante".split(" "));
+  /** ¿parece una frase de verdad (y no restos del OCR)? */
+  function looksLikeProse(t) {
+    const toks = t.split(/\s+/).map(w => w.replace(/^[«"'(¿¡]+|[»"'),.;:!?]+$/g, "")).filter(Boolean);
+    if (toks.length < 5) return false;
+    const good = toks.filter(w => /^[0-9]+([.,][0-9]+)?(%|º|°)?$/.test(w) ||
+      (/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ'’-]+$/.test(w) && /[aeiouáéíóúüAEIOUÁÉÍÓÚ]/.test(w) && (w.length > 1 || /^[aeoyuAEOYU]$/.test(w)))).length;
+    const func = toks.filter(w => FUNC.has(w.toLowerCase())).length;
+    const symbols = (t.match(/[—_|*=#~<>\\{}\[\]^]/g) || []).length;
+    return good / toks.length >= 0.85 && func / toks.length >= 0.12 && symbols <= 1;
   }
   const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const WORD = "[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]";
@@ -82,7 +112,7 @@
       c.push({ kind: "number", text: m[1] + (m[2] ? (m[2] === "%" ? "%" : " " + m[2]) : ""), idx: m.index });
     }
     // nombres propios (secuencias con mayúscula), no al principio de la frase salvo si son de varias palabras
-    const re = new RegExp(`\\b([A-ZÁÉÍÓÚÑ]${WORD}+(?:\\s+(?:(?:de|del|la|las|los|el|y)\\s+)?[A-ZÁÉÍÓÚÑ]${WORD}+)*)`, "g");
+    const re = new RegExp(`\\b([A-ZÁÉÍÓÚÑ]${WORD}+(?:\\s+(?:(?:de|del|la|las|los|el)\\s+)?[A-ZÁÉÍÓÚÑ]${WORD}+)*)`, "g");
     for (const m of sent.matchAll(re)) {
       let t = m[1].trim(), idx = m.index;
       // quitar palabras de inicio que no son nombre ("Durante el Terror" -> "Terror", "La Bastilla" -> "Bastilla")
@@ -91,6 +121,7 @@
         idx += t.indexOf(parts[1], parts[0].length); t = t.slice(t.indexOf(parts[1], parts[0].length)); parts = t.split(/\s+/);
       }
       while (parts.length > 1 && CONNECT.has(norm(parts[0]))) { idx += t.indexOf(parts[1]); t = t.slice(t.indexOf(parts[1])); parts = t.split(/\s+/); }
+      if (/['’]$/.test(sent.slice(0, idx))) continue;           // D'Alembert, O'Donnell: no partir el nombre
       const atStart = sent.slice(0, idx).replace(/["¿¡(\s]/g, "") === "";
       if (t.length < 3 || STOP.has(norm(t)) || (atStart && parts.length === 1)) continue;
       c.push({ kind: "proper", text: t, idx });
