@@ -10,3 +10,16 @@ locución IA (ElevenLabs), subtítulos karaoke con palabras clave de color y eti
 - Montaje final: ver `build.sh`
 
 Resultado: `dato_raro_piano.mp4`
+
+## Voz
+
+Comparada por huella de voz (resemblyzer, similitud coseno) con la voz del vídeo de referencia:
+
+| Voz | Similitud |
+|---|---|
+| Liam (multilingual_v2), primera versión | 0.645 |
+| **Will (eleven_v3), actual** | **0.707** |
+| Chuco - Ads (biblioteca, requiere plan de pago) | 0.799 |
+
+El plan gratuito de ElevenLabs no permite voces de la biblioteca, diseñar voces ni clonar por API.
+Con plan de pago: `python3 tts.py 6DpofVWAh160AHtuPGJR eleven_multilingual_v2` y `./build.sh`.

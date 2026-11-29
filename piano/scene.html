@@ -38,7 +38,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 await document.fonts.load('800 92px B');await document.fonts.load('700 40px B');
-const W=1080,H=1920, TOTAL=16.6, VO=0.15;
+const W=1080,H=1920, VO=0.15;
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,preserveDrawingBuffer:true});
 renderer.setSize(W,H,false);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -217,7 +217,7 @@ const segs=[
 const capEl=document.getElementById('cap');let curSeg=-1;
 function caption(t){
   let k=-1;for(let i=0;i<segs.length;i++) if(t>=ws(segs[i][0].a)-0.08) k=i;
-  if(t>14.55) k=-1;
+  if(t>T.END) k=-1;
   if(k!==curSeg){curSeg=k;capEl.innerHTML=k<0?'':segs[k].map(w=>`<span>${w.t}</span>`).join(' ');}
   if(k<0)return;
   const st=ws(segs[k][0].a)-0.08, p=Math.min(1,(t-st)/0.14);
@@ -244,7 +244,7 @@ function proj(v){const p=v.clone().project(camera);return [(p.x+1)/2*W,(1-p.y)/2
 const fx=document.getElementById('fx').getContext('2d');
 
 // ---------- timeline ----------
-const T={B:1.05,C:2.3,D:6.0,E:8.05,F:10.1,G:12.25,END:14.55};
+const T={B:ws(4)-0.1,C:ws(9)-0.05,D:ws(21)-0.05,E:ws(28)-0.05,F:ws(34)-0.1,G:ws(41)-0.1,END:we(44)+0.55};window.__T=T;window.__impact=ws(40)+0.05;
 function setCam(p,l,shake=0,t=0){camera.position.set(p[0]+Math.sin(t*61)*shake,p[1]+Math.sin(t*47+1)*shake,p[2]);camera.lookAt(l[0],l[1],l[2]);camera.updateMatrixWorld(true);}
 function resetChar(){ch.visible=true;pancake.visible=false;bag2.visible=false;oranges.forEach(o=>o.visible=false);ch.scale.set(1,1,1);ch.rotation.set(0,0,0);
   head.rotation.set(0,0,0);armL.rotation.set(0,0,0);armR.rotation.set(0,0,0);legL.rotation.set(0,0,0);legR.rotation.set(0,0,0);bag.visible=true;
