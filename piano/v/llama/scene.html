@@ -1,0 +1,180 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer} = ctx;
+scene.background = skyTexture([[0, '#3a7fd0'], [.55, '#a4cdee'], [1, '#eef4f8']]);
+scene.fog = new THREE.Fog(0xe4eef4, 50, 220); sun.intensity = 2.6; sun.position.set(12, 26, 14);
+Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14});
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 17.3 + 5.1) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- Machu Picchu ----------
+const grass = M(0x5f9a3e, {r: 1}), wall = M(0x8a8478, {r: 1, f: true});
+for (let k = 0; k < 6; k++) { const y = -k * 3, z = -6 + k * 4.2;               // terraces stepping down toward the camera
+  mesh(new THREE.BoxGeometry(60, 0.4, 4.2), grass, 0, y - 0.2, z);
+  mesh(new THREE.BoxGeometry(60, 3, 0.6), wall, 0, y - 1.7, z + 2.1);
+  for (let x = -30; x < 30; x += 1.2) mesh(new THREE.BoxGeometry(1.1, 0.6, 0.65), M(0x9a9488, {r: 1, f: true}), x + (k % 2) * 0.6, y - 0.6 - Math.abs(x * 7 % 3) * 0.7 - 0.3, z + 2.12, scene, false); }
+mesh(new THREE.BoxGeometry(60, 0.4, 30), grass, 0, -0.2, -22);
+// stone ruins on the top level
+[[-12, -14, 6, 3], [-2, -18, 8, 3.5], [8, -16, 6, 2.8], [14, -13, 4, 2.6]].forEach(([x, z, w, h]) => { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z);
+  mesh(new THREE.BoxGeometry(w, h, 0.7), wall, 0, h / 2, 0, g); mesh(new THREE.BoxGeometry(0.7, h, 4), wall, -w / 2, h / 2, 2, g); mesh(new THREE.BoxGeometry(0.7, h, 4), wall, w / 2, h / 2, 2, g);
+  mesh(new THREE.BoxGeometry(0.9, 1.2, 0.72), M(0x3a3530), -w / 4, h * 0.6, 0.02, g, false); const tr = new THREE.Shape(); tr.moveTo(-0.55, 0); tr.lineTo(0.55, 0); tr.lineTo(0.4, 1.3); tr.lineTo(-0.4, 1.3);
+  mesh(new THREE.ExtrudeGeometry(tr, {depth: 0.05, bevelEnabled: false}), M(0x2a2520), w / 4, h * 0.25, 0.36, g, false); });
+// Huayna Picchu + mountains
+const peak = (x, z, r, h, c) => { const m = mesh(new THREE.ConeGeometry(r, h, 7), M(c, {r: 1, f: true}), x, h / 2 - 20, z, scene, false); m.rotation.y = rnd(x) * 3; return m; };
+peak(4, -60, 22, 95, 0x3f7a3a); peak(-40, -90, 30, 80, 0x4a7a44); peak(50, -100, 35, 90, 0x456f3f); peak(-90, -140, 45, 110, 0x5a7a5a); peak(100, -150, 50, 120, 0x5f7f5f);
+for (let i = 0; i < 10; i++) { const cl = mesh(new THREE.SphereGeometry(10 + rnd(i) * 8, 14, 8), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: .75, depthWrite: false}), -100 + i * 22, 8 + rnd(i + 1) * 10, -70 - rnd(i + 2) * 40, scene, false); cl.scale.set(2, 0.35, 1); }
+
+// ---------- character with popcorn ----------
+const CP = new THREE.Vector3(0.5, 0, -5);
+const ch = makeCharacter(scene, {hair: 0x2b1d14, brows: 0x2b1d14, shirt: 0x2f5fbf, pants: 0x3a3a3a, eyes: 0x5a3a20});
+const cap = mesh(new THREE.SphereGeometry(0.37, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xd61f1f), 0, 0.6, 0, ch.head);
+const bucket = new THREE.Group(); ch.handL.add(bucket); bucket.position.set(0, 0.0, 0.18);
+{ const pts = [new THREE.Vector2(0.12, -0.18), new THREE.Vector2(0.17, 0.18)]; const b = mesh(new THREE.LatheGeometry(pts, 20), new THREE.MeshStandardMaterial({color: 0xffffff, side: THREE.DoubleSide}), 0, 0, 0, bucket, false);
+  for (let k = 0; k < 6; k++) mesh(new THREE.CylinderGeometry(0.122 + k * 0.0, 0.17, 0.36, 20, 1, true, k / 6 * Math.PI * 2, Math.PI / 12), new THREE.MeshStandardMaterial({color: 0xd61f1f, side: THREE.DoubleSide}), 0, 0, 0, bucket, false);
+  for (let k = 0; k < 14; k++) mesh(new THREE.IcosahedronGeometry(0.04, 0), M(0xfff3c0, {f: true}), Math.sin(k * 2.4) * 0.1, 0.2 + (k % 3) * 0.03, Math.cos(k * 2.4) * 0.1, bucket, false); }
+const kern = [0, 1].map(() => mesh(new THREE.IcosahedronGeometry(0.045, 0), M(0xfff3c0, {f: true}), 0, -60, 0, scene, false));
+const spill = []; for (let i = 0; i < 16; i++) spill.push(mesh(new THREE.IcosahedronGeometry(0.05, 0), M(0xfff3c0, {f: true}), 0, -60, 0, scene, false));
+
+// ---------- llama (faces +x) ----------
+const LP = new THREE.Vector3(-5.2, 0, -5);
+const lla = new THREE.Group(); scene.add(lla); lla.position.copy(LP); lla.rotation.y = -0.15; const lb = new THREE.Group(); lla.add(lb); lb.scale.setScalar(1.15);
+const wool = M(0xf4eee2, {r: 1}), woolB = M(0xb88a5a, {r: 1}), dk = M(0x1a1a1a);
+const body = mesh(new THREE.SphereGeometry(0.9, 18, 14), wool, 0, 1.55, 0, lb); body.scale.set(1.35, 0.8, 0.75);
+for (let i = 0; i < 14; i++) mesh(new THREE.SphereGeometry(0.32, 10, 8), wool, -0.9 + (i % 7) * 0.3, 1.9 + Math.floor(i / 7) * 0.2 - 0.1, (i % 2 ? 0.3 : -0.3), lb);
+const blanket = mesh(RB(1.2, 0.08, 1.4, 0.04), M(0xd61f1f), -0.1, 2.15, 0, lb); for (let k = 0; k < 4; k++) mesh(RB(1.22, 0.085, 0.12, 0.02), M([0xffc928, 0x2f8f4a, 0x2f5fbf, 0xffffff][k]), -0.1, 2.16, -0.5 + k * 0.33, lb, false);
+const neck = new THREE.Group(); lb.add(neck); neck.position.set(0.9, 1.8, 0);
+mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.5, 12), wool, 0.12, 0.7, 0, neck).rotation.z = -0.15;
+const head = new THREE.Group(); neck.add(head); head.position.set(0.25, 1.5, 0);
+mesh(RB(0.55, 0.42, 0.42, 0.18), wool, 0.12, 0, 0, head);
+const snout = new THREE.Group(); head.add(snout); snout.position.set(0.45, -0.08, 0);
+const cheeks = [-1, 1].map(s => mesh(new THREE.SphereGeometry(0.14, 12, 10), M(0xe8dcc8), 0.05, -0.02, s * 0.15, snout));
+mesh(RB(0.3, 0.26, 0.3, 0.1), M(0xe8dcc8), 0.05, 0, 0, snout);
+const lip = mesh(RB(0.08, 0.06, 0.2, 0.03), M(0x6a4a3a), 0.2, -0.1, 0, snout, false);
+[-1, 1].forEach(s => { mesh(new THREE.ConeGeometry(0.07, 0.35, 8), woolB, -0.05, 0.35, s * 0.15, head).rotation.x = s * 0.25;
+  mesh(new THREE.SphereGeometry(0.075, 10, 8), M(0xffffff), 0.32, 0.1, s * 0.15, head, false); mesh(new THREE.SphereGeometry(0.045, 8, 6), dk, 0.38, 0.1, s * 0.16, head, false);
+  const lid = mesh(new THREE.SphereGeometry(0.08, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), wool, 0.32, 0.1, s * 0.15, head, false); lid.rotation.z = -0.3; lid.name = 'lid'; });
+mesh(new THREE.SphereGeometry(0.15, 10, 8), wool, 0.05, 0.3, 0, head);
+const legs = [[0.75, 0.3], [0.75, -0.3], [-0.75, 0.3], [-0.75, -0.3]].map(([x, z]) => { const l = new THREE.Group(); lb.add(l); l.position.set(x, 1.15, z); mesh(new THREE.CylinderGeometry(0.1, 0.09, 1.15, 8), wool, 0, -0.57, 0, l); mesh(RB(0.16, 0.08, 0.18, 0.03), dk, 0.03, -1.15, 0, l); return l; });
+mesh(new THREE.SphereGeometry(0.18, 10, 8), wool, -1.3, 1.7, 0, lb);
+
+// ---------- spit + bubble ----------
+const slimeM = new THREE.MeshStandardMaterial({color: 0x9fe05a, roughness: .05, metalness: .1, transparent: true, opacity: .85});
+const spit = mesh(new THREE.SphereGeometry(0.3, 18, 14), slimeM, 0, -60, 0, scene, false);
+const trail = []; for (let i = 0; i < 10; i++) trail.push(mesh(new THREE.SphereGeometry(0.2, 10, 8), slimeM, 0, -60, 0, scene, false));
+const bubbleM = new THREE.MeshPhysicalMaterial({color: 0xbff07a, roughness: .02, metalness: 0, transparent: true, opacity: .42, clearcoat: 1, depthWrite: false});
+const bubble = mesh(new THREE.SphereGeometry(1, 32, 24), bubbleM, 0, -60, 0, scene, false);
+const shine = mesh(new THREE.SphereGeometry(0.15, 10, 8), M(0xffffff, {e: 0xffffff, ei: 1.5}), 0, -60, 0, scene, false); shine.scale.set(1, 1.6, 0.4);
+const splash = makeDust(scene, 30, 0xa6e86a);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x9fe05a});
+
+const RI = ws(30) + 0.25, WP = makeWarp(RI, {pre: 0.8, slow: 0.25, stop: 0.12, post: 0.45, postRate: 0.4}), SI = WP.SI;
+const SPIT_T = 0.35;  // scene seconds of spit flight
+const MOUTH = () => { lla.updateMatrixWorld(true); const p = new THREE.Vector3(0.25, -0.1, 0); snout.localToWorld(p); return p; };
+const FACE = CP.clone().add(new THREE.Vector3(0, 1.85, 0));
+const POPQ = 1.55, FALLQ = 0.55, LANDP = new THREE.Vector3(2.0, -3, -0.8);
+const bubPos = q => { const u = clamp((q - 0.25) / (POPQ - 0.25)); return new THREE.Vector3(lerp(CP.x, LANDP.x, u), 1.2 + u * u * 4.2 + Math.sin(q * 3) * 0.15, lerp(CP.z, LANDP.z, u)); };
+const realOf = sc => { for (let t = 0; t < 40; t += 0.005) if (WP.tau(t) >= sc) return t; return 0; };
+const RP = realOf(SI + POPQ), RL = realOf(SI + POPQ + FALLQ);
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['comes', 4, 4, O], ['las', 5, 5, O], ['palomitas', 6, 6, O]],
+  [['de', 7, 7, O], ['dos', 8, 8, Y], ['en', 9, 9, O], ['dos', 10, 10, Y], ['y', 11], ['te', 12], ['escupe', 13, 13, P], ['una', 14], ['llama', 15, 15, C]],
+  [['a', 16], ['300', 17, 17, Y], ['km/h', 18, 20, Y], ['en', 21], ['Machu', 22, 22, C], ['Picchu,', 23, 23, C]],
+  [['lo', 24], ['más', 25], ['probable', 26], ['es', 27], ['que', 28], ['te', 29], ['mueras?', 30, 30, P]],
+  [['Sígueme', 31, 31, Y], ['para', 32], ['más', 33], ['datos.', 34, 34, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(4) - 0.1, C: ws(11) - 0.05, D: ws(16) - 0.05, E: ws(21) - 0.05, F: ws(24) - 0.1, G: RI + 0.8, END: Math.max(we(34) + 0.6, RL + 2.0)};
+
+function eat(t) { const ph = (t * 1.1) % 1, up = Math.sin(clamp(ph / 0.5) * Math.PI);
+  ch.armR.rotation.x = -0.6 - up * 1.6; ch.armR.rotation.z = -0.3 * up; ch.armL.rotation.x = -1.1; ch.armL.rotation.z = 0.25;
+  ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.8, ph > 0.35 && ph < 0.55 ? 1.4 : 0.6, 0.3);
+  ch.root.updateMatrixWorld(true); const h = new THREE.Vector3(); ch.handR.getWorldPosition(h); kern.forEach((k, i) => { k.position.copy(h).add(new THREE.Vector3(0, 0.06, 0.06 + i * 0.07)); k.visible = ph < 0.48; }); }
+function chew(t, puff = 0) { snout.rotation.z = Math.sin(t * 9) * 0.06; lip.position.x = 0.2 + Math.sin(t * 9) * 0.03; cheeks.forEach(c => c.scale.setScalar(1 + puff * 1.4));
+  head.children.filter(c => c.name === 'lid').forEach(l => l.rotation.z = lerp(-0.3, 0.45, puff)); neck.rotation.z = Math.sin(t * 1.3) * 0.05 - puff * 0.15; }
+
+function draw(t) {
+  const s = WP.tau(t);
+  ch.reset(s); ch.root.position.copy(CP); ch.root.rotation.set(0, -0.6, 0); ch.root.visible = true; ch.root.scale.set(1, 1, 1); bucket.visible = true;
+  kern.forEach(k => k.visible = false); spill.forEach(p => p.position.y = -60); spit.position.y = -60; trail.forEach(p => p.position.y = -60);
+  bubble.position.y = -60; shine.position.y = -60; splash.hide(); chew(s, 0); legs.forEach(l => l.rotation.z = 0);
+  let impactPos = FACE;
+  if (t < T.B) { const k = t / T.B; eat(t);
+    setCam(camera, [CP.x + lerp(1.4, 1.0, k), 1.8, CP.z + lerp(6.0, 5.2, k)], [CP.x, 1.5, CP.z]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); eat(t);
+    setCam(camera, [CP.x + lerp(0.8, 0.6, k), 2.0, CP.z + lerp(2.6, 2.3, k)], [CP.x + 0.15, 1.75, CP.z]);
+    L.label('DE 2 EN 2', 540, 1380, t, ws(8) - 0.05, T.C - 0.02, true);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C); eat(t); const puff = smooth(ws(13) - 0.1, ws(15) + 0.2, t); chew(s, puff * 0.6);
+    setCam(camera, [LP.x + lerp(4.5, 3.6, k), 2.8, LP.z + lerp(4.5, 3.6, k)], [LP.x + 1.2, 2.9, LP.z]);
+    L.label('LLAMA', 540, 640, t, ws(15) - 0.05, T.D - 0.02);
+  } else if (t < T.E) { chew(s, 0.6 + 0.2 * Math.sin(t * 6));
+    setCam(camera, [LP.x + 3.4, 3.5, LP.z + 2.6], [LP.x + 1.5, 3.3, LP.z], 0.02, t);
+    const v = Math.round(300 * clamp((t - ws(17) + 0.05) / 0.7)); L.label(v + ' km/h', 790, 1300, t, ws(17) - 0.1, T.E - 0.02, true, false);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); eat(t); chew(s, 0.8);
+    setCam(camera, [lerp(10, 9, k), lerp(2, 3, k), CP.z + lerp(24, 21, k)], [-2, 4, -30]);
+    L.label('MACHU PICCHU · PERÚ', 540, 1520, t, ws(22) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { // slow-mo spit
+    const fire = SI - SPIT_T;
+    if (s < fire) { chew(s, 1.0); eat(t); }
+    else { chew(s, 1 - clamp((s - fire) / 0.1)); snout.rotation.z = -0.25; neck.rotation.z = 0.15; const u = clamp((s - fire) / SPIT_T); const m = MOUTH();
+      if (s < SI) { spit.position.lerpVectors(m, FACE, u); spit.position.y += Math.sin(u * Math.PI) * 0.4; spit.scale.set(1.6, 0.8 + 0.2 * Math.sin(s * 40), 0.8);
+        spit.lookAt(FACE); trail.forEach((p, i) => { const v = Math.max(0, u - (i + 1) * 0.05); p.position.lerpVectors(m, FACE, v); p.position.y += Math.sin(v * Math.PI) * 0.4; p.scale.setScalar(1 - i * 0.08); });
+        const look = smooth(fire, SI - 0.1, s); ch.head.rotation.y = -1.0 * look; if (look > 0.4) ch.scared(); } }
+    if (s >= SI) { const q = s - SI; ch.scared(); bucket.visible = false; const r = 1.3 * easeOutBack(clamp(q / 0.3));
+      const bp = bubPos(q); bubble.position.copy(bp); bubble.scale.set(r * (1 + 0.06 * Math.sin(q * 20)), r * (1 - 0.06 * Math.sin(q * 20)), r);
+      ch.root.position.copy(bp).add(new THREE.Vector3(0, -1.0, 0)); ch.root.rotation.set(Math.sin(q * 3) * 0.3, -0.6, Math.sin(q * 2) * 0.3); ch.armL.rotation.z = -2.2; ch.armR.rotation.z = 2.2;
+      shine.position.copy(bp).add(new THREE.Vector3(-0.5 * r, 0.6 * r, 0.6 * r));
+      splash.update(q, FACE.x, FACE.y, FACE.z, {spread: 0.5, size: 0.5, rise: 0.5});
+      spill.forEach((p, i) => { const qq = Math.min(q, 1); p.position.set(CP.x + Math.sin(i) * qq * 1.5, Math.max(0.05, 1.3 + qq * 2 * (0.5 + (i % 3) * 0.3) - 5 * qq * qq), CP.z + Math.cos(i * 1.3) * qq * 1.5); }); }
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2));
+    const hitk = s > SI ? smooth(SI, SI + 0.35, s) : 0;
+    setCam(camera, [lerp(LP.x - 3.2, CP.x - 1.5, hitk), lerp(3.4, 2.6, hitk), lerp(LP.z + 2.4, CP.z + 5.5, hitk)], [lerp(FACE.x - 0.6, CP.x, hitk), lerp(2.3, 1.6, hitk), FACE.z], t > RI ? Math.max(0, 0.22 * (1 - (t - RI) / 0.5)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+    death.update(t, RI, FACE, {word: '¡PTUI!', color: '#9cf06a', soulStart: 1e9, ringSize: 0.01});
+  } else { // bubble floats over the terraces, pops, you drop
+    const q = s - SI; ch.scared(); bucket.visible = false; chew(s, 0);
+    let focus;
+    if (q < POPQ) { const bp = bubPos(q), r = 1.3; bubble.position.copy(bp); bubble.scale.set(r * (1 + 0.05 * Math.sin(q * 9)), r * (1 - 0.05 * Math.sin(q * 9)), r);
+      ch.root.position.copy(bp).add(new THREE.Vector3(0, -1.0, 0)); ch.root.rotation.set(Math.sin(q * 3) * 0.3, -0.6 + q * 0.6, Math.sin(q * 2) * 0.3); ch.armL.rotation.z = -2.2; ch.armR.rotation.z = 2.2;
+      ch.legL.rotation.x = Math.sin(q * 10) * 0.5; ch.legR.rotation.x = -Math.sin(q * 10) * 0.5; shine.position.copy(bp).add(new THREE.Vector3(-0.65, 0.78, 0.78)); focus = bp; }
+    else if (q < POPQ + FALLQ) { const u = (q - POPQ) / FALLQ, top = bubPos(POPQ); ch.root.position.set(LANDP.x, lerp(top.y - 1.0, LANDP.y, u * u), LANDP.z); ch.root.rotation.set(u * 3, 0, u * 2); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6;
+      splash.update(q - POPQ, top.x, top.y, top.z, {spread: 1.4, size: 1.0, rise: 1.0}); focus = ch.root.position.clone(); }
+    else { ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.copy(LANDP).add(new THREE.Vector3(0, 0.01, 0)); ch.pancake.rotation.set(0, 0.4, 0); focus = LANDP; }
+    const k = clamp((t - T.G) / (T.END - T.G));
+    setCam(camera, [focus.x + 3.5, Math.max(focus.y + 2.2, -0.5), focus.z + 9], [focus.x, focus.y + 0.4, focus.z]);
+    if (q >= POPQ) { const pq = q - POPQ; const top = bubPos(POPQ); }
+    death.update(t, RP, bubPos(POPQ), {word: '¡PLOP!', color: '#9cf06a', soulStart: RL + 0.35, soulPos: LANDP.clone().add(new THREE.Vector3(0, 0.6, 0.4)), ringSize: 0.01, punch: 0.1});
+  }
+  d2.pre(t, RL, LANDP, {debrisScale: 0.7, tombAt: RL + 0.15, tombPos: LANDP.clone().add(new THREE.Vector3(-1.7, 0, -0.8)), tombRotY: 0.3, frames: t > RI + 0.5});
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RL)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(8) - 0.05, ws(15) - 0.05, ws(17) - 0.1, ws(22) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.13, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/bgm.mp3', t: RL + 0.3, v: 0.11, trim: 4, fadeOut: [2.0, 1.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.4})),
+  ...[0.5, 1.4, 2.3, 3.2].map(t => ({f: 'sfx/clack.wav', t, v: 0.2})),
+  {f: 'sfx/inflate.wav', t: ws(13), v: 0.6}, {f: 'sfx/inflate.wav', t: ws(17), v: 0.5},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9},
+  {f: 'sfx/spit.wav', t: realOf(SI - SPIT_T), v: 1.0}, {f: 'sfx/whoosh.mp3', t: realOf(SI - SPIT_T), v: 0.4},
+  {f: 'sfx/splat.mp3', t: RI - 0.02, v: 1.0}, {f: 'sfx/bubble.wav', t: RI + 0.2, v: 0.8},
+  {f: 'sfx/bubble.wav', t: RI + 1.6, v: 0.5},
+  {f: 'sfx/pop.mp3', t: RP, v: 1.0}, {f: 'sfx/splash.mp3', t: RP, v: 0.6}, {f: 'sfx/slide_down.wav', t: RP + 0.05, v: 0.5},
+  {f: 'sfx/thud.wav', t: RL - 0.02, v: 1.0}, {f: 'sfx/boom.mp3', t: RL, v: 0.5}, {f: 'sfx/boing.wav', t: RL + 0.15, v: 0.4}, {f: 'sfx/tweet.wav', t: RL + 0.5, v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>

@@ -31,3 +31,9 @@ $A "aevalsrc='0.5*(random(0)*2-1)*exp(-120*mod(t\,0.045))':d=1.5:s=44100" reels.
 $A "anoisesrc=d=1.4:c=brown:a=0.9,bandpass=f=220:w=0.6,volume='0.5+0.5*sin(2*PI*7*t)':eval=frame" -af "afade=t=in:d=0.2,afade=t=out:st=1.0:d=0.4" creak.wav
 # wooden clack
 $A "aevalsrc='0.8*sin(2*PI*900*t)*exp(-60*t)+0.4*(random(0)*2-1)*exp(-90*t)':d=0.3:s=44100" clack.wav
+# llama spit "ptui"
+$A "aevalsrc='0.8*(random(0)*2-1)*exp(-18*t)*lt(t\,0.25)+0.6*sin(2*PI*(900-1800*t)*t)*exp(-14*t)':d=0.4:s=44100" -af "bandpass=f=1800:w=1.5" spit.wav
+# cheek puff / inflate
+$A "aevalsrc='0.4*sin(2*PI*(120+500*t*t)*t)*min(1\,t*3)':d=0.9:s=44100" inflate.wav
+# bubble wobble
+$A "aevalsrc='0.35*sin(2*PI*(320+60*sin(2*PI*6*t))*t)*exp(-0.8*t)':d=1.6:s=44100" bubble.wav
