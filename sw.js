@@ -1,6 +1,6 @@
 /* Service worker mínimo: permite instalar ApruebaYa como app y abrirla sin conexión. */
-const CACHE = "apruebaya-v1";
-const SHELL = ["./", "./index.html", "./jugar.html", "./app.css", "./quizzes.js", "./config.js", "./icon.svg", "./manifest.webmanifest"];
+const CACHE = "apruebaya-v2";
+const SHELL = ["./", "./index.html", "./jugar.html", "./app.css", "./quizzes.js", "./genquiz.js", "./config.js", "./icon.svg", "./manifest.webmanifest"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

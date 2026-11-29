@@ -38,6 +38,7 @@
 <input type="file" id="file" accept="image/*" multiple hidden>
 <script src="config.js"></script>
 <script src="quizzes.js"></script>
+<script src="genquiz.js"></script>
 <script>
 "use strict";
 const API = (window.APRUEBAYA_API || "").replace(/\/$/, "");
@@ -46,7 +47,8 @@ const S = {
   screen: "home",
   stats: { points: 0, streak: 0, lastDay: "", games: 0, correct: 0, answered: 0 },
   best: {}, mine: [], name: "",
-  draft: { photos: [], text: "", showText: false, n: 10, level: "normal" },
+  draft: { photos: [], text: "", showText: false, n: 10, level: "normal", ocrDone: false },
+  ocr: null,
   game: null, result: null, challenge: null, muted: false,
 };
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }
@@ -141,22 +143,27 @@ function viewHome() {
   }
   const hero = h("section", { class: "card hero", "aria-labelledby": "hero-t" },
     h("p", { class: "eyebrow", style: "color:#fff;opacity:.85", text: "Estudia jugando" }),
-    h("h1", { id: "hero-t", text: ai ? "Haz una foto a tus apuntes" : "Crea tu juego" }),
-    h("p", { style: "margin-top:6px", text: ai ? "La IA te prepara un juego de preguntas tipo test en un minuto." : "Muy pronto podrás convertir tus fotos de apuntes en un juego. Mientras, juega los temas de abajo y reta a tus amigos." }));
-  if (ai) {
-    hero.append(h("button", { class: "shoot", onclick: pickPhotos, disabled: d.photos.length >= 3 },
-      h("span", { class: "cam", "aria-hidden": "true" }, camIcon()),
-      h("span", null, d.photos.length ? "Añadir otra foto" : "Hacer foto a mis apuntes", h("small", { text: "Hasta 3 fotos · que la letra se lea bien" }))));
-    if (d.photos.length) hero.append(h("div", { class: "thumbs" }, d.photos.map((p, i) => h("div", { class: "thumb" },
-      h("img", { src: p.url, alt: `Foto ${i + 1}` }), h("button", { "aria-label": "Quitar foto", text: "×", onclick: () => { URL.revokeObjectURL(p.url); d.photos.splice(i, 1); render(); } })))));
-    if (!d.showText) hero.append(h("button", { class: "alt", text: "O pega el texto de tus apuntes", onclick: () => { d.showText = true; render(); setTimeout(() => $("#notes")?.focus(), 0); } }));
-    else hero.append(h("label", { for: "notes", class: "optlabel", style: "display:block;margin-top:12px", text: "Texto de tus apuntes" }),
-      h("textarea", { id: "notes", placeholder: "Pega aquí el tema…", oninput: e => { d.text = e.target.value; $("#go").disabled = !canCreate(); } }, d.text));
-    hero.append(h("div", { class: "opts" },
-      h("div", null, h("div", { class: "optlabel", id: "n-l", text: "Preguntas" }), h("div", { class: "seg", role: "group", "aria-labelledby": "n-l" }, [5, 10, 15].map(n => h("button", { "aria-pressed": String(d.n === n), text: String(n), onclick: () => { d.n = n; render(); } })))),
-      h("div", null, h("div", { class: "optlabel", id: "l-l", text: "Dificultad" }), h("div", { class: "seg", role: "group", "aria-labelledby": "l-l" }, [["facil", "Fácil"], ["normal", "Normal"], ["dificil", "Difícil"]].map(([k, t]) => h("button", { "aria-pressed": String(d.level === k), text: t, onclick: () => { d.level = k; render(); } }))))),
-      h("button", { class: "go", id: "go", disabled: !canCreate(), onclick: createGame, text: "Crear juego" }));
+    h("h1", { id: "hero-t", text: "Haz una foto a tus apuntes" }),
+    h("p", { style: "margin-top:6px", text: ai ? "La IA te prepara un juego de preguntas tipo test en un minuto." : "ApruebaYa lee la foto y te prepara preguntas de rellenar el hueco con tus propios apuntes. Gratis y sin registro." }));
+  hero.append(h("button", { class: "shoot", onclick: pickPhotos, disabled: d.photos.length >= 3 || !!S.ocr },
+    h("span", { class: "cam", "aria-hidden": "true" }, camIcon()),
+    h("span", null, d.photos.length ? "Añadir otra foto" : "Hacer foto a mis apuntes",
+      h("small", { text: ai ? "Hasta 3 fotos · que la letra se lea bien" : "Mejor con texto impreso: libro o fotocopia" }))));
+  if (d.photos.length) hero.append(h("div", { class: "thumbs" }, d.photos.map((p, i) => h("div", { class: "thumb" },
+    h("img", { src: p.url, alt: `Foto ${i + 1}` }), h("button", { "aria-label": "Quitar foto", text: "×", onclick: () => { URL.revokeObjectURL(p.url); d.photos.splice(i, 1); d.ocrDone = false; render(); } })))));
+  if (!ai && d.photos.length && !d.ocrDone) {
+    hero.append(S.ocr
+      ? h("div", { class: "note", role: "status" }, h("b", { id: "ocr-msg", text: S.ocr.msg }), h("div", { class: "bar", style: "margin-top:8px;background:rgba(255,255,255,.3)" }, h("i", { id: "ocr-bar", style: `animation:none;width:${S.ocr.pct}%` })))
+      : h("button", { class: "go", onclick: readPhotos, text: "Leer los apuntes" }));
   }
+  if (!ai && d.ocrDone) hero.append(h("p", { class: "note", text: "Revisa el texto leído y corrige lo que esté mal (sobre todo nombres y fechas). Las preguntas salen de aquí." }));
+  if (!d.showText && !d.ocrDone) hero.append(h("button", { class: "alt", text: "O pega el texto de tus apuntes", onclick: () => { d.showText = true; render(); setTimeout(() => $("#notes")?.focus(), 0); } }));
+  else hero.append(h("label", { for: "notes", class: "optlabel", style: "display:block;margin-top:12px", text: d.ocrDone ? "Texto leído de tus fotos" : "Texto de tus apuntes" }),
+    h("textarea", { id: "notes", placeholder: "Pega aquí el tema…", oninput: e => { d.text = e.target.value; $("#go").disabled = !canCreate(); } }, d.text));
+  if (ai || d.showText || d.ocrDone) hero.append(h("div", { class: "opts" },
+      h("div", null, h("div", { class: "optlabel", id: "n-l", text: "Preguntas" }), h("div", { class: "seg", role: "group", "aria-labelledby": "n-l" }, [5, 10, 15].map(n => h("button", { "aria-pressed": String(d.n === n), text: String(n), onclick: () => { d.n = n; render(); } })))),
+      ai ? h("div", null, h("div", { class: "optlabel", id: "l-l", text: "Dificultad" }), h("div", { class: "seg", role: "group", "aria-labelledby": "l-l" }, [["facil", "Fácil"], ["normal", "Normal"], ["dificil", "Difícil"]].map(([k, t]) => h("button", { "aria-pressed": String(d.level === k), text: t, onclick: () => { d.level = k; render(); } })))) : null),
+      h("button", { class: "go", id: "go", disabled: !canCreate(), onclick: ai ? createGame : createLocalGame, text: "Crear juego" }));
   kids.push(hero);
   const mine = S.mine.filter(validQuiz).slice(0, 6);
   if (mine.length) kids.push(h("section", { class: "stack", style: "gap:10px;padding:0" }, h("h2", { text: "Tus juegos" }), h("div", { class: "list" }, mine.map(q => quizCard(q)))));
@@ -165,7 +172,7 @@ function viewHome() {
   kids.push(progressCard());
   return h("div", { class: "stack" }, kids);
 }
-function canCreate() { const d = S.draft; return !!API && (d.photos.length > 0 || d.text.trim().length >= 80); }
+function canCreate() { const d = S.draft; return API ? (d.photos.length > 0 || d.text.trim().length >= 80) : d.text.trim().length >= 80; }
 function camIcon() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "26"); s.setAttribute("height", "26"); s.innerHTML = '<path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="#ffd400" stroke-width="2"/>'; return s; }
 function quizCard(q, sub) {
   const best = S.best[q.id];
@@ -193,19 +200,69 @@ function pickPhotos() { const f = $("#file"); f.value = ""; f.click(); }
 $("#file").addEventListener("change", async e => {
   for (const file of Array.from(e.target.files || [])) {
     if (S.draft.photos.length >= 3) { toast("Máximo 3 fotos por juego."); break; }
-    try { const blob = await prepImage(file); S.draft.photos.push({ blob, url: URL.createObjectURL(blob) }); }
+    try { const blob = await prepImage(file); S.draft.photos.push({ blob, url: URL.createObjectURL(blob) }); S.draft.ocrDone = false; }
     catch { toast("No pude leer esa imagen. Prueba con una foto en JPG o PNG."); }
   }
   render();
 });
 async function prepImage(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const sc = Math.min(1, (API ? 1600 : 2200) / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
   return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(0), "image/jpeg", 0.85));
 }
 const blobToB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(b); });
+
+/* ---------- modo gratis: OCR en el navegador (Tesseract.js) + generador sin IA (genquiz.js) */
+const OCR = Object.assign({
+  script: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",
+  workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+  corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+  langPath: "https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int",
+}, window.AY_OCR || {});
+function loadScript(src) { return new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = rej; document.head.append(el); }); }
+function setOcr(msg, pct) { S.ocr = { msg, pct }; const m = $("#ocr-msg"), b = $("#ocr-bar"); if (m) m.textContent = msg; if (b) b.style.width = pct + "%"; }
+async function readPhotos() {
+  const d = S.draft; if (!d.photos.length || S.ocr) return;
+  setOcr("Preparando el lector… (la primera vez tarda un poco)", 3); render();
+  let worker;
+  try {
+    if (!window.Tesseract) await loadScript(OCR.script);
+    let idx = 0;
+    worker = await window.Tesseract.createWorker("spa", 1, {
+      workerPath: OCR.workerPath, corePath: OCR.corePath, langPath: OCR.langPath, gzip: true,
+      logger: m => {
+        if (m.status === "recognizing text") setOcr(`Leyendo foto ${idx + 1} de ${d.photos.length}…`, Math.round(10 + 90 * (idx + m.progress) / d.photos.length));
+        else if (/load|initializ/i.test(m.status)) setOcr("Preparando el lector… (la primera vez tarda un poco)", Math.round(3 + 7 * (m.progress || 0)));
+      },
+    });
+    const texts = [];
+    for (idx = 0; idx < d.photos.length; idx++) {
+      const { data } = await worker.recognize(d.photos[idx].blob);
+      texts.push(window.AYGen.clean(data.text));
+    }
+    const text = texts.join("\n\n").trim();
+    if (text.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "").length < 60) throw new Error("poco");
+    d.text = (d.text.trim() ? d.text.trim() + "\n\n" : "") + text;
+    d.ocrDone = true; d.showText = true;
+    S.ocr = null; render(); toast("¡Leído! Revisa el texto y pulsa Crear juego.");
+  } catch (e) {
+    S.ocr = null; render();
+    toast(e && e.message === "poco" ? "No se lee bien el texto. Prueba con más luz, la hoja recta y sin sombras." : "No se pudo leer la foto. Revisa tu conexión y prueba otra vez.");
+  } finally { if (worker) worker.terminate().catch(() => {}); }
+}
+function createLocalGame() {
+  const d = S.draft;
+  const quiz = window.AYGen.generate(d.text, { n: d.n });
+  if (quiz.questions.length < 3) { toast("Hay poco texto para hacer preguntas. Añade otra foto o más apuntes."); return; }
+  quiz.id = rid();
+  if (quiz.questions.length < d.n) toast(`Con este texto salen ${quiz.questions.length} preguntas.`);
+  for (const p of d.photos) URL.revokeObjectURL(p.url);
+  S.draft = { photos: [], text: "", showText: false, n: d.n, level: d.level, ocrDone: false };
+  S.mine = [quiz, ...S.mine].slice(0, 20); save("ay-mine", S.mine);
+  startGame(quiz);
+}
 
 /* ---------- crear juego con IA (servidor propio en worker/) */
 let genCtl = null;
