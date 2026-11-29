@@ -81,18 +81,20 @@ export function textTexture(text, {w = 512, h = 200, bg = '#1f4e9c', fg = '#fff'
 }
 
 // ---------- Madrid street (sidewalk z<2, road 2..16, facades at z=-3) ----------
-export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, awnings} = {}) {
+export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, awnings, extend = false} = {}) {
   const mesh = makeMesh(scene);
   mesh(new THREE.BoxGeometry(200, 0.3, 7), M(0xb9b4ab), 0, -0.15, -1.5);
   mesh(new THREE.BoxGeometry(200, 0.32, 0.35), M(0xe2ded6), 0, -0.14, 2.05);
   mesh(new THREE.BoxGeometry(200, 0.3, 14), M(0x45474d, {r: .95}), 0, -0.3, 9);
   mesh(new THREE.BoxGeometry(200, 0.3, 7), M(0xb9b4ab), 0, -0.15, 19.5);
-  for (let x = -60; x < 60; x += 6) mesh(new THREE.BoxGeometry(3, 0.02, 0.25), M(0xf2f2f2), x, -0.14, 9, scene, false);
+  for (let x = -140; x < 80; x += 6) mesh(new THREE.BoxGeometry(3, 0.02, 0.25), M(0xf2f2f2), x, -0.14, 9, scene, false);
   for (let i = 0; i < 7; i++) mesh(new THREE.BoxGeometry(0.7, 0.02, 5), M(0xf2f2f2), 9 + i * 1.3, -0.14, 9, scene, false);
   for (let x = -40; x < 40; x += 1.5) mesh(new THREE.BoxGeometry(0.03, 0.01, 7), M(0xa6a198), x, 0.005, -1.5, scene, false);
   const glassMat = M(0x2f4f72, {r: .25, m: .3}), frameMat = M(0xf4f1ea), railMat = M(0x2a2a2e, {r: .5, m: .4});
   const cols = colors || [0xe9d9bd, 0xf0c7b4, 0xeee4cf, 0xd9c7a1, 0xf1d6c8];
-  const blds = [{x: -23, w: 11, h: 27}, {x: -11.5, w: 12, h: 30}, {x: 0.5, w: 12, h: 28}, {x: 12.5, w: 12, h: 31}, {x: 24, w: 11, h: 26}].map((b, i) => ({...b, c: cols[i % cols.length]}));
+  let base = [{x: -23, w: 11, h: 27}, {x: -11.5, w: 12, h: 30}, {x: 0.5, w: 12, h: 28}, {x: 12.5, w: 12, h: 31}, {x: 24, w: 11, h: 26}];
+  if (extend) base = [-2, -1, 0, 1].flatMap(o => base.map((b, j) => ({...b, x: b.x + o * 58.5, h: b.h + ((j + o * 2 + 8) % 3) * 2})));
+  const blds = base.map((b, i) => ({...b, c: cols[i % cols.length]}));
   const winList = [], balList = [];
   const awnC = awnings || [0x2f8f6f, 0xc2453c, 0x2f5f9f, 0x8a4fa3, 0xd18b2c];
   blds.forEach((b, i) => {

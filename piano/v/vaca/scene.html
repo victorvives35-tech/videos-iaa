@@ -1,0 +1,93 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {COL, wordTimes, clamp} from '/lib/lib.js';
+import {fallStory} from '/lib/fall.js';
+const {Y, C, P, O} = COL;
+const {ws} = wordTimes(WORDS);
+const DROP = ws(19); // cow leaves the basket on "aerostático"
+const BY = 71;       // basket height
+let cow = {}, stars = [];
+await fallStory({
+  street: {sign: 'PLAZA MAYOR', signX: -6.5, colors: [0xb5543c, 0xa94a35, 0xbb5a40, 0xa3472f, 0xb0503a], awnings: [0x2f5f9f, 0x2f8f6f, 0xd18b2c, 0x2f5f9f, 0x8a4fa3]},
+  char: {hair: 0x111111, brows: 0x111111, shirt: 0x3fa34d, pants: 0x5a3e2b, eyes: 0x6b4a2a, skin: 0xd9a27a},
+  setupChar({ch}) {
+    return {pose(t, ph) {
+      if (ph === 'A' || ph === 'B' || ph === 'E') { ch.armR.rotation.x = -2.25 + Math.sin(t * 18) * 0.05; ch.armR.rotation.z = -0.62;
+        ch.brows.forEach((b, i) => b.rotation.z = (i ? -1 : 1) * 0.25); ch.head.rotation.y = Math.sin(t * 1.5) * 0.15; ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.5, 0.5, 0.3); }
+    }};
+  },
+  extraScene({scene, mesh, THREE, M, RB}) {
+    const g = new THREE.Group(); scene.add(g); g.position.set(0, BY, 0.6);
+    const cols = [0xff4f6d, 0xffc928, 0x4fb3ff, 0xffffff];
+    for (let i = 0; i < 12; i++) { const m = mesh(new THREE.SphereGeometry(5, 12, 18, i / 12 * Math.PI * 2, Math.PI * 2 / 12, 0, Math.PI * 0.78), M(cols[i % 4], {r: .6}), 0, 9.2, 0, g, false); m.scale.y = 1.2; }
+    mesh(new THREE.CylinderGeometry(1.25, 1.5, 1.2, 16, 1, true), M(0xff4f6d, {r: .6}), 0, 3.95, 0, g, false);
+    mesh(RB(3.2, 1.4, 2.6, 0.15), M(0x9a6b3c, {r: .9}), 0, -0.1, 0, g, false);
+    mesh(RB(3.3, 0.18, 2.7, 0.06), M(0x6f4a25), 0, 0.6, 0, g, false);
+    [[-1.4, -1.1], [1.4, -1.1], [-1.4, 1.1], [1.4, 1.1]].forEach(([x, z]) => {
+      const r = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 5), M(0x5a4030), 0, 0, 0, g, false);
+      const a = new THREE.Vector3(x, 0.6, z), b = new THREE.Vector3(x * 0.8, 4.0, z * 0.8);
+      r.position.copy(a).add(b).multiplyScalar(0.5); r.scale.y = a.distanceTo(b); r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); });
+    const fire = mesh(new THREE.ConeGeometry(0.35, 1.0, 12), new THREE.MeshBasicMaterial({color: 0xffa23a, transparent: true, opacity: 0.85}), 0, 3.0, 0, g, false);
+  },
+  R: 1.7, H: 1.8, footZ: 0.75,
+  buildObject({scene, mesh, THREE, M, RB}) {
+    const g = new THREE.Group(); scene.add(g);
+    const white = M(0xf7f5f0, {r: .7}), blk = M(0x1c1c1c, {r: .7}), pink = M(0xf4a3b4, {r: .6});
+    mesh(RB(2.2, 1.1, 1.25, 0.25), white, 0, 1.2, 0, g);
+    [[-0.5, 1.35, 0.63, 0.6, 0.45], [0.45, 1.0, 0.63, 0.45, 0.35], [-0.2, 1.5, -0.63, 0.7, 0.4], [0.6, 1.25, -0.63, 0.35, 0.5], [-0.1, 1.76, 0, 0.6, 0.5]].forEach(([x, y, z, w, h], i) => {
+      const sp = mesh(RB(w, i === 4 ? 0.04 : h, i === 4 ? h : 0.04, 0.02), blk, x, y, z, g, false); });
+    const head = new THREE.Group(); g.add(head); head.position.set(1.35, 1.6, 0);
+    mesh(RB(0.75, 0.75, 0.72, 0.18), white, 0, 0, 0, head);
+    mesh(RB(0.42, 0.38, 0.66, 0.14), pink, 0.38, -0.2, 0, head);
+    [-0.14, 0.14].forEach(z => mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x6a3040), 0.6, -0.15, z, head, false));
+    [-0.2, 0.2].forEach(z => { const e = mesh(new THREE.SphereGeometry(0.1, 12, 8), M(0xffffff, {r: .3}), 0.3, 0.13, z, head, false);
+      mesh(new THREE.SphereGeometry(0.055, 10, 8), blk, 0.37, 0.13, z, head, false); });
+    [-1, 1].forEach(s => { mesh(new THREE.ConeGeometry(0.07, 0.3, 8), M(0xf3e6c4), 0, 0.5, s * 0.25, head).rotation.x = -s * 0.5;
+      const ear = mesh(RB(0.12, 0.18, 0.32, 0.05), white, -0.1, 0.25, s * 0.48, head); ear.rotation.x = s * 0.6; });
+    const legs = [];
+    [[0.75, 0.42], [0.75, -0.42], [-0.75, 0.42], [-0.75, -0.42]].forEach(([x, z]) => { const l = new THREE.Group(); g.add(l); l.position.set(x, 0.72, z);
+      mesh(RB(0.26, 0.66, 0.26, 0.08), white, 0, -0.33, 0, l); mesh(RB(0.28, 0.14, 0.28, 0.05), blk, 0, -0.66, 0, l); legs.push(l); });
+    mesh(new THREE.SphereGeometry(0.25, 14, 10), pink, -0.35, 0.62, 0, g);
+    const tail = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), white, -1.15, 1.25, 0, g); tail.rotation.z = -0.4;
+    mesh(new THREE.SphereGeometry(0.09, 8, 6), blk, -1.3, 0.92, 0, g);
+    for (let i = 0; i < 5; i++) { const s = mesh(new THREE.OctahedronGeometry(0.12), M(0xffd21a, {e: 0x664400}), 0, -50, 0, scene, false); stars.push(s); }
+    cow = {g, head, legs, tail};
+    return g;
+  },
+  posC: (t, k) => t < DROP ? BY + 0.15 : BY + 0.15 - 9 * (t - DROP) ** 2 - 2 * (t - DROP),
+  spin: t => t < DROP ? [0, -0.5, 0] : [Math.sin(t * 2) * 0.5 + (t - DROP) * 1.2, -0.5 + (t - DROP) * 0.8, (t - DROP) * 2.0],
+  animate(t, ph, obj) {
+    const falling = t >= DROP;
+    cow.legs.forEach((l, i) => l.rotation.z = falling ? Math.sin(t * 22 + i * 1.7) * 0.7 : 0);
+    cow.tail.rotation.x = Math.sin(t * 9) * 0.5; cow.head.rotation.z = falling ? 0.3 : Math.sin(t * 2) * 0.1;
+    stars.forEach(s => s.position.y = -50);
+  },
+  landed(t, q, obj) { obj.rotation.set(0, -0.5, 0);
+    cow.legs.forEach((l, i) => { l.rotation.z = [1.3, 1.3, -1.3, -1.3][i]; });
+    obj.position.y = Math.max(obj.position.y, 0.45);
+    if (q > 0.35) { const hp = new obj.position.constructor(); cow.head.getWorldPosition(hp);
+      stars.forEach((s, i) => { const a = t * 4 + i / 5 * Math.PI * 2; s.position.set(hp.x + Math.cos(a) * 0.55, hp.y + 0.65 + Math.sin(a * 2) * 0.05, hp.z + Math.sin(a) * 0.55); s.rotation.y = t * 5; }); }
+  },
+  yD: [56, 30], yE: [20, 10],
+  camC: [9, -2.5, 13], camD: [8, -1.5, 11], orbitA: [0.15, 0.6],
+  cuts: {B: 4, C: 8, D: 20, E: 23, F: 27, G: 34, impact: 33, last: 37},
+  labels: {trait: ['SE COME LAS UÑAS', 6], name: ['VACA', 12, 14], mass: ['700 kg', 14, 18, true], place: ['PLAZA MAYOR · MADRID', 25]},
+  counter: {idx: 21, to: 1000, fmt: v => '1.000 m'},
+  post(t, ph, {L, T}) { if (ph === 'C') L.label('GLOBO AEROSTÁTICO', 540, 640, t, ws(18) - 0.05, T.D - 0.02); },
+  segs: [
+    [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['comes', 4, 4, O], ['las', 5, 5, O], ['uñas', 6, 6, O]],
+    [['y', 7], ['te', 8], ['cae', 9, 9, P], ['encima', 10, 10, P], ['una', 11], ['vaca', 12, 12, C]],
+    [['de', 13], ['700', 14, 14, Y], ['kilos', 15, 15, Y], ['desde', 16], ['un', 17]],
+    [['globo', 18, 18, C], ['aerostático', 19, 19, C]],
+    [['a', 20], ['1.000', 21, 21, Y], ['metros', 22, 22, Y]],
+    [['sobre', 23], ['la', 24], ['Plaza', 25, 25, C], ['Mayor,', 26, 26, C]],
+    [['lo', 27], ['más', 28], ['probable', 29], ['es', 30], ['que', 31], ['te', 32], ['mueras?', 33, 33, P]],
+    [['Sígueme', 34, 34, Y], ['para', 35], ['más', 36], ['datos.', 37, 37, C]],
+  ],
+  audio: ({T, IMPACT, ws}) => [{f: 'sfx/moo.mp3', t: DROP + 0.05, v: 0.6}, {f: 'sfx/moo.mp3', t: IMPACT + 1.3, v: 0.35}],
+});
+</script>
+</body></html>
