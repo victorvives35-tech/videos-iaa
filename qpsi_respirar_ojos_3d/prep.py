@@ -66,7 +66,19 @@ def main():
         tone = 0.12 * (np.sin(2 * np.pi * f * sg) + 0.3 * np.sin(4 * np.pi * f * sg)) * np.exp(-sg * 4)
         fx[j0:j0 + sg.size] += tone[:max(0, n - j0)]
     r = random.Random(4)
-    if cfg.get("gag") == "ear":
+    if cfg.get("gag") == "nose":
+        # sorbo por la pajita (ruido con trémolo) + chorros de agua en el día 1
+        A1 = L[0]["t1"]
+        j0, j1 = int((A + 0.95) * SR), int((A1 - 0.05) * SR)
+        m = j1 - j0; sg = np.arange(m) / SR
+        nz = np.convolve(rngn.standard_normal(m).astype(np.float32), np.ones(6) / 6, "same")
+        trem = 0.5 + 0.5 * np.sin(2 * np.pi * 7 * sg)
+        fx[j0:j1] += 0.35 * nz * trem * np.minimum(1, sg * 8) * np.minimum(1, (m / SR - sg) * 8)
+        j0, j1 = int((D - 0.05) * SR), int((M + 0.4) * SR)
+        m = j1 - j0; sg = np.arange(m) / SR
+        nz = rngn.standard_normal(m).astype(np.float32)
+        fx[j0:j1] += 0.18 * nz * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * sg)) * np.minimum(1, sg * 10) * np.minimum(1, (m / SR - sg) * 6)
+    elif cfg.get("gag") == "ear":
         # crujidos de comer (ruido filtrado a golpes)
         for _ in range(18):
             j0 = int(r.uniform(A + 0.9, L[0]["t1"] - 0.2) * SR); m = int(r.uniform(0.04, 0.09) * SR)

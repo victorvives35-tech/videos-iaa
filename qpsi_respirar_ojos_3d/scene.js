@@ -340,6 +340,26 @@ function makeBurger() {
 }
 const burger = makeBurger(); burger.visible = false;
 hero['arm1'].wr.add(burger); burger.position.set(0.0, -0.1, 0.06); burger.rotation.set(0, 0, Math.PI / 2);
+// vaso de agua con pajita (gag "nariz")
+const glass = new THREE.Group(); glass.visible = false;
+{
+  const gm = new THREE.MeshPhysicalMaterial({ color: 0xeaf6ff, roughness: 0.05, transparent: true, opacity: 0.28, clearcoat: 1, envMapIntensity: 2.5, depthWrite: false, side: THREE.DoubleSide });
+  const cup = mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.13, 40, 1, true), gm, false); cup.position.y = 0.065; glass.add(cup);
+  const base = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.008, 40), gm, false); base.position.y = 0.004; glass.add(base);
+  const wm = new THREE.MeshPhysicalMaterial({ color: 0x4fb3ff, roughness: 0.05, transparent: true, opacity: 0.7, clearcoat: 1, envMapIntensity: 2 });
+  const water = mesh(new THREE.CylinderGeometry(0.047, 0.039, 1, 40), wm, false); glass.add(water); glass.userData.water = water;
+  const sm = new THREE.MeshStandardMaterial({ color: 0xff4d6d, roughness: 0.4 });
+  const p0 = V(0.012, 0.015, 0.0), p1 = V(0.012, 0.17, 0.0), p2 = V(0.012, 0.215, -0.07);
+  for (const [a, b] of [[p0, p1], [p1, p2]]) {
+    const len = a.distanceTo(b); const st = mesh(new THREE.CylinderGeometry(0.0055, 0.0055, len, 12), sm, false);
+    st.position.copy(a.clone().add(b).multiplyScalar(0.5)); st.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); glass.add(st);
+  }
+  glass.add(ball(0.0055, sm, [1, 1, 1], [p1.x, p1.y, p1.z], 12));
+  const tip = new THREE.Object3D(); tip.position.copy(p2); glass.add(tip); glass.userData.tip = tip;
+  glass.userData.path = [p1, p2];
+}
+hero['arm1'].wr.add(glass);
+const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x5ab8ff, roughness: 0.05, transparent: true, opacity: 0.85, clearcoat: 1, envMapIntensity: 2 });
 const crumbMats = [0xd98b3a, 0x5a2f1a, 0x5cb84a, 0xffc423, 0xe0402f].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
 
 // ------------------------------------------------------------ animación
@@ -407,6 +427,9 @@ window.renderFrame = (t) => {
   let pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(Md + 0.25, Md + 0.45, t));
   // gag oreja: progreso de la hamburguesa entrando (0..1) y retirada de la mano
   const ins = TL.gag === 'ear' ? sstep(A + 0.95, A1 - 0.15, t) : 0;
+  const NOSE = TL.gag === 'nose';
+  const drink = NOSE ? sstep(A + 0.95, A1 - 0.05, t) : 0;
+  if (NOSE) pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(D - 0.15, D + 0.3, t));
   if (TL.gag === 'ear') pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(A1 - 0.25, A1 + 0.35, t));
   const suffo = sstep(D - 0.1, Md + 0.2, t);   // asfixia (día 1)
   const ghostUp = sstep(S - 0.55, S + 0.3, t);
@@ -416,6 +439,9 @@ window.renderFrame = (t) => {
   const EAR = TL.gag === 'ear';
   if (EAR && !window._earInit) { window._earInit = 1; burger.visible = true; bubbles.forEach((bb, i) => { bb.b.material = crumbMats[i % crumbMats.length]; }); }
   if (EAR) burger.visible = !dead && ins < 0.985 && pinch > 0.02 || (ins > 0 && ins < 0.985);
+  if (NOSE && !window._noseInit) { window._noseInit = 1; bubbles.forEach(bb => { bb.b.material = waterMat; }); }
+  glass.visible = NOSE && pinch > 0.02 && !dead;
+  if (NOSE) { const lv = Math.max(0.02, 1 - drink); const w = glass.userData.water; w.scale.y = 0.115 * lv; w.position.y = 0.008 + 0.0575 * lv; }
   const s = {
     lean: -0.04 * suffo, shake: suffo * (1 - dead), puff: suffo * (1 - dead),
     headPitch: -0.03 + 0.04 * Math.sin(t * 1.1), headYaw: 0.06 * Math.sin(t * 0.8) * (1 - suffo),
@@ -426,6 +452,10 @@ window.renderFrame = (t) => {
     mouth: dead ? 0.35 : (suffo > 0.3 ? (EAR ? 0.25 + 0.15 * Math.sin(t * 30) : 0.0) : envAt(t) * (EAR ? 1 : 1 - 0.6 * pinch)), tongue: dead,
   };
   if (EAR) { s.puff *= 0.4; }
+  if (NOSE) {
+    s.puff = Math.max(s.puff, 0.75 * drink * (1 - dead)); s.cross = Math.max(s.cross, 0.9 * pinch * (1 - dead)); s.gazeY = -0.35 * pinch * (1 - suffo);
+    if (pinch > 0.3 && !dead) s.mouth = 0;
+  }
   poseCharacter(hero, s, t);
   if (EAR) { // la oreja se hincha
     const stretch = Math.sin(Math.PI * ins) * (1 + 0.15 * Math.sin(t * 30));   // la oreja se abre al tragar
@@ -439,6 +469,7 @@ window.renderFrame = (t) => {
   const red = new THREE.Color(0xf06a55), purple = new THREE.Color(0xa77cc9), pale = new THREE.Color(0x8fb0e8);
   const c = SKIN0.clone();
   if (EAR) { red.set(0x9ccf62); purple.set(0x6fae5a); }
+  if (NOSE) { red.set(0x6fb0ec); purple.set(0x7a7fe0); c.lerp(new THREE.Color(0x9fd2f5), 0.45 * drink); }
   c.lerp(red, sstep(D - 0.1, D + 0.4, t) * 0.75).lerp(purple, sstep(D + 0.4, Md + 0.1, t) * 0.8).lerp(pale, sstep(fallT, fallT + 0.3, t));
   M.skin.color.copy(c);
   M.blush.opacity = 0.35 * (1 - dead) * (0.5 + suffo);
@@ -471,6 +502,21 @@ window.renderFrame = (t) => {
         armR.wr.updateWorldMatrix(true, true);
         const B = burger.getWorldPosition(new THREE.Vector3());
         T.add(goal.clone().sub(B).multiplyScalar(pinch));
+      }
+    } else if (NOSE) {
+      const goal = V(0.012, -0.045, 0.235).applyMatrix4(hero.head.matrixWorld);   // fosa nasal
+      const pole = V(0.6, -0.6, -0.2).normalize();
+      let T = goal.clone().add(V(0, -0.2, 0.08));
+      for (let it = 0; it < 4; it++) {
+        ik(armR, rest.clone().lerp(T, pinch), pole);
+        armR.wr.rotation.set(0, 0, 0);
+        armR.wr.updateWorldMatrix(true, false);
+        const qh = hero.head.getWorldQuaternion(new THREE.Quaternion());
+        glass.quaternion.copy(armR.wr.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qh));
+        glass.position.set(0, -0.07, 0.016);
+        armR.wr.updateWorldMatrix(true, true);
+        const tp = glass.userData.tip.getWorldPosition(new THREE.Vector3());
+        T.add(goal.clone().sub(tp).multiplyScalar(pinch));
       }
     } else {
       const nose = V(0, -0.035, 0.27).applyMatrix4(hero.head.matrixWorld);
@@ -540,6 +586,29 @@ window.renderFrame = (t) => {
   const burgW = burger.getWorldPosition(new THREE.Vector3());
   for (const bb of bubbles) {
     const ph = ((t * bb.speed * 0.9 + bb.off) % 1);
+    if (NOSE) {
+      if (t < D - 0.1) { // gotas subiendo por la pajita
+        const a = glass.userData.path[0].clone(), b = glass.userData.tip.position.clone();
+        const q = ph < 0.6 ? a.clone().lerp(V(a.x, 0.06, a.z), 1).lerp(a, ph / 0.6) : a.clone().lerp(b, (ph - 0.6) / 0.4);
+        const wp = glass.localToWorld(q.clone());
+        bb.b.position.copy(wp);
+        const sz = 0.006 * sstep(A + 0.95, A + 1.1, t) * (1 - sstep(A1 - 0.3, A1, t)) * (glass.visible ? 1 : 0);
+        bb.b.scale.setScalar(Math.max(sz, 1e-4)); bb.b.visible = sz > 1e-4;
+      } else { // chorros por orejas y ojos
+        const k = Math.floor(bb.off * 4);
+        const srcL = [V(-0.215, -0.01, 0), V(0.215, -0.01, 0), V(-0.075, 0.0, 0.2), V(0.075, 0.0, 0.2)][k];
+        const dirL = [V(-1, 0.6, 0.1), V(1, 0.6, 0.1), V(-0.6, 0.2, 1), V(0.6, 0.2, 1)][k];
+        const src = srcL.clone().applyMatrix4(hero.head.matrixWorld);
+        const dir = dirL.clone().transformDirection(hero.head.matrixWorld).multiplyScalar(0.55 * bb.speed);
+        const age = ph * 0.7;
+        const p = src.add(dir.multiplyScalar(age)); p.y -= 2.5 * age * age; p.x += bb.sx * 0.05 * age; p.z += bb.sy * 0.08 * age;
+        bb.b.position.copy(p);
+        const amt = sstep(D - 0.1, D + 0.1, t) * (1 - sstep(Md + 0.3, Md + 0.5, t));
+        const sz = (0.01 + bb.size * 0.6) * amt * (1 - ph * 0.5);
+        bb.b.scale.setScalar(Math.max(sz, 1e-4)); bb.b.visible = sz > 1e-4;
+      }
+      continue;
+    }
     if (EAR) {
       const st = burgW.clone().add(V(bb.sx * 0.15, bb.sy * 0.15, 0.03 + bb.sx * 0.1));
       const p = st.lerp(earW, Math.pow(ph, 1.3)); p.y += Math.sin(ph * Math.PI) * 0.05;
@@ -566,7 +635,8 @@ window.renderFrame = (t) => {
   const camKeys = [
     [0.0, [0.0, 1.0, 4.4, 0, 0.88, 0]],
     [A + 0.2, [0.0, 1.0, 4.2, 0, 0.88, 0]],
-    ...(TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
+    ...(TL.gag === 'nose' ? [[A + 1.0, [0.12, 1.42, 1.5, 0, 1.35, 0]], [D - 0.3, [0.1, 1.45, 1.6, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.25, 0, 1.43, 0]]] : []),
+    ...(TL.gag === 'nose' ? [] : TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
       : [[D - 0.3, [0.12, 1.5, 1.55, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.05, 0, 1.45, 0]]]),
     [fallT + 0.2, [2.2, 1.25, 0.6, 0, 0.35, -0.75]],
     [Mend + 0.05, [2.1, 1.2, 0.4, 0, 0.32, -0.8]],
