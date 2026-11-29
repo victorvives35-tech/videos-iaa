@@ -253,14 +253,15 @@ function ik(arm, target, pole) {
 }
 
 // ------------------------------------------------------------ plató
+const living = new THREE.Group(); scene.add(living);
 const floorMat = new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.55 });
-const floor = mesh(new THREE.PlaneGeometry(12, 12), floorMat, false); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const floor = mesh(new THREE.PlaneGeometry(12, 12), floorMat, false); floor.rotation.x = -Math.PI / 2; living.add(floor);
 const wallMat = new THREE.MeshStandardMaterial({ color: 0xa9d3f5, roughness: 0.95 });
-const wall = mesh(new THREE.PlaneGeometry(12, 6), wallMat, false); wall.position.set(0, 3, -2.6); scene.add(wall);
+const wall = mesh(new THREE.PlaneGeometry(12, 6), wallMat, false); wall.position.set(0, 3, -2.6); living.add(wall);
 const skirting = mesh(new THREE.BoxGeometry(12, 0.12, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), false);
-skirting.position.set(0, 0.06, -2.58); scene.add(skirting);
+skirting.position.set(0, 0.06, -2.58); living.add(skirting);
 const rug = mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.012, 64), new THREE.MeshPhysicalMaterial({ color: 0xf4a6b8, roughness: 1, sheen: 1, sheenColor: 0xffd6e0, bumpMap: knit, bumpScale: 2 }), false);
-rug.scale.set(1.25, 1, 1); rug.position.set(0, 0.006, -0.55); scene.add(rug);
+rug.scale.set(1.25, 1, 1); rug.position.set(0, 0.006, -0.55); living.add(rug);
 // cuadros
 function frame(x, y, w, h, col) {
   const g = new THREE.Group();
@@ -268,11 +269,11 @@ function frame(x, y, w, h, col) {
   const art = mesh(new THREE.PlaneGeometry(w * 0.8, h * 0.8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 }), false); art.position.z = 0.016; g.add(art);
   const sun = mesh(new THREE.CircleGeometry(w * 0.14, 32), new THREE.MeshStandardMaterial({ color: 0xffd34d }), false); sun.position.set(w * 0.15, h * 0.12, 0.018); g.add(sun);
   const hill = mesh(new THREE.CircleGeometry(w * 0.35, 32, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x6cc17a }), false); hill.position.set(-w * 0.05, -h * 0.4, 0.019); g.add(hill);
-  g.position.set(x, y, -2.57); scene.add(g);
+  g.position.set(x, y, -2.57); living.add(g);
 }
 frame(-0.75, 1.75, 0.55, 0.7, 0x7fb8e6); frame(0.55, 1.95, 0.4, 0.4, 0xf7b267);
 // planta
-const plant = new THREE.Group(); plant.position.set(-1.05, 0, -1.7); scene.add(plant);
+const plant = new THREE.Group(); plant.position.set(-1.05, 0, -1.7); living.add(plant);
 plant.add(mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.38, 32), new THREE.MeshStandardMaterial({ color: 0xd9714e, roughness: 0.8 })).translateY(0.19));
 plant.add(mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.06, 32), new THREE.MeshStandardMaterial({ color: 0xc86440, roughness: 0.8 })).translateY(0.37));
 const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x3f9b52, roughness: 0.5, sheen: 0.5, side: THREE.DoubleSide });
@@ -280,7 +281,7 @@ const leafMat = new THREE.MeshPhysicalMaterial({ color: 0x3f9b52, roughness: 0.5
   const l = ball(0.16, leafMat, [0.35, 1, 0.08], [0, 0.18, 0], 24); const g = new THREE.Group(); g.add(l);
   g.position.y = 0.38; g.rotation.y = i * 2.4; g.rotation.z = 0.25 + r() * 0.6; g.scale.setScalar(0.8 + r() * 0.6); plant.add(g); } }
 // mesita + lámpara
-const table = new THREE.Group(); table.position.set(1.05, 0, -1.85); scene.add(table);
+const table = new THREE.Group(); table.position.set(1.05, 0, -1.85); living.add(table);
 const wood = new THREE.MeshStandardMaterial({ color: 0xf2e6d6, roughness: 0.6 });
 table.add(mesh(new THREE.BoxGeometry(0.55, 0.05, 0.42), wood).translateY(0.55));
 table.add(mesh(new THREE.BoxGeometry(0.5, 0.25, 0.38), new THREE.MeshStandardMaterial({ color: 0x86c5a0, roughness: 0.7 })).translateY(0.4));
@@ -289,16 +290,61 @@ table.add(mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.04, 24), new THREE.MeshS
 table.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 12), new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.6, roughness: 0.3 })).translateY(0.75));
 const shade = mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.18, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffd98a, emissiveIntensity: 0.7, side: THREE.DoubleSide }));
 shade.position.y = 0.93; table.add(shade);
-const lampLight = new THREE.PointLight(0xffc477, 1.4, 3, 1.5); lampLight.position.set(1.05, 0.9, -1.8); scene.add(lampLight);
+const lampLight = new THREE.PointLight(0xffc477, 1.4, 3, 1.5); lampLight.position.set(1.05, 0.9, -1.8); living.add(lampLight);
 
 // luces
-scene.add(new THREE.HemisphereLight(0xe6f2ff, 0xc9a98a, 0.75));
+const hemi = new THREE.HemisphereLight(0xe6f2ff, 0xc9a98a, 0.75); scene.add(hemi);
 const key = new THREE.DirectionalLight(0xfff0dd, 2.6); key.position.set(1.6, 3.4, 2.4);
 key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.045;
 Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2.4, bottom: -1.2, near: 0.5, far: 9 });
 scene.add(key);
 const fill = new THREE.DirectionalLight(0xbfd8ff, 0.8); fill.position.set(-2.5, 1.6, 1.5); scene.add(fill);
 const rim = new THREE.DirectionalLight(0xffffff, 1.8); rim.position.set(-0.5, 2.5, -3); scene.add(rim);
+
+// ------------------------------------------------------------ dormitorio (noche)
+const bedroom = new THREE.Group(); bedroom.visible = false; scene.add(bedroom);
+{
+  const bwall = mesh(new THREE.PlaneGeometry(12, 6), new THREE.MeshStandardMaterial({ color: 0x34477e, roughness: 0.95 }), false); bwall.position.set(0, 3, -2.3); bedroom.add(bwall);
+  const bfloor = mesh(new THREE.PlaneGeometry(12, 12), floorMat, false); bfloor.rotation.x = -Math.PI / 2; bedroom.add(bfloor);
+  const brug = mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.012, 64), new THREE.MeshPhysicalMaterial({ color: 0x8fd3c1, roughness: 1, sheen: 1, bumpMap: knit, bumpScale: 2 }), false);
+  brug.scale.set(1.6, 1, 1); brug.position.set(0.3, 0.006, 0.4); bedroom.add(brug);
+  // ventana con luna y estrellas
+  const win = new THREE.Group(); win.position.set(0.95, 1.65, -2.28); bedroom.add(win);
+  win.add(mesh(new THREE.BoxGeometry(0.8, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), false));
+  const sky = mesh(new THREE.PlaneGeometry(0.7, 0.8), new THREE.MeshBasicMaterial({ color: 0x0d1a3d }), false); sky.position.z = 0.025; win.add(sky);
+  const moon = mesh(new THREE.CircleGeometry(0.1, 32), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }), false); moon.position.set(0.15, 0.2, 0.03); win.add(moon);
+  { const r = rng(4); for (let i = 0; i < 14; i++) { const st = mesh(new THREE.CircleGeometry(0.006 + r() * 0.008, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), false); st.position.set(-0.32 + r() * 0.64, -0.37 + r() * 0.74, 0.03); win.add(st); } }
+  const bar1 = mesh(new THREE.BoxGeometry(0.03, 0.8, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff }), false); bar1.position.z = 0.04; win.add(bar1);
+  const bar2 = mesh(new THREE.BoxGeometry(0.7, 0.03, 0.03), new THREE.MeshStandardMaterial({ color: 0xffffff }), false); bar2.position.z = 0.04; win.add(bar2);
+  // cama
+  const woodB = new THREE.MeshStandardMaterial({ color: 0xc9935c, roughness: 0.55 });
+  const frameB = mesh(new THREE.BoxGeometry(1.05, 0.3, 2.05), woodB); frameB.position.set(0, 0.2, -0.82); bedroom.add(frameB);
+  const head = mesh(new THREE.BoxGeometry(1.1, 1.0, 0.08), woodB); head.position.set(0, 0.5, -1.86); bedroom.add(head);
+  const matt = mesh(new THREE.BoxGeometry(0.98, 0.14, 1.95), new THREE.MeshPhysicalMaterial({ color: 0xf6f4ef, roughness: 0.8, sheen: 0.5 })); matt.position.set(0, 0.41, -0.82); bedroom.add(matt);
+  const pillow = ball(0.3, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.7, sheen: 1, sheenColor: 0xdde8ff }), [1.05, 0.28, 0.6], [0, 0.52, -1.55]); bedroom.add(pillow);
+  const quilt = new THREE.MeshPhysicalMaterial({ color: 0xf28fb0, roughness: 0.9, sheen: 1, sheenColor: 0xffd0e0, bumpMap: knit, bumpScale: 2 });
+  const blanket = mesh(new THREE.BoxGeometry(1.08, 0.1, 1.2), quilt); blanket.position.set(0, 0.8, -0.42); bedroom.add(blanket);
+  const fold = mesh(new THREE.CapsuleGeometry(0.055, 1.0, 8, 24), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, sheen: 1 })); fold.rotation.z = Math.PI / 2; fold.position.set(0, 0.76, -0.97); fold.visible = false; bedroom.add(fold);
+  for (const sx of [-1, 1]) { const side = mesh(new THREE.BoxGeometry(0.06, 0.3, 1.2), quilt); side.position.set(sx * 0.54, 0.64, -0.42); side.scale.y = 1.25; bedroom.add(side); }
+  const ns = table.clone(); ns.position.set(-0.95, 0, -1.6); bedroom.add(ns);
+}
+const bedLamp = new THREE.PointLight(0xffb866, 0, 3.5, 1.4); bedLamp.position.set(-0.95, 0.95, -1.55); scene.add(bedLamp);
+
+// ------------------------------------------------------------ cielo (nubes)
+const heaven = new THREE.Group(); heaven.visible = false; scene.add(heaven);
+{
+  const cm = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.9, sheen: 1, sheenColor: 0xfff2d6 });
+  const r = rng(13);
+  for (let i = 0; i < 70; i++) {
+    const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 4.5;
+    const c = ball(0.35 + r() * 0.45, cm, [1, 0.45, 1], [Math.cos(a) * d, -0.15 + r() * 0.15, Math.sin(a) * d - 1.5], 24); c.castShadow = false; heaven.add(c);
+  }
+  for (let i = 0; i < 14; i++) { const c = ball(0.3 + r() * 0.3, cm, [1.6, 0.6, 1], [-3 + r() * 6, 1.5 + r() * 2.5, -4 - r() * 2], 20); c.castShadow = false; heaven.add(c); }
+  for (let i = 0; i < 5; i++) { // rayos de luz
+    const ray = mesh(new THREE.ConeGeometry(0.5, 6, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }), false);
+    ray.position.set(-1.6 + i * 0.8, 3.2, -2.5); ray.rotation.z = -0.25 + i * 0.12; heaven.add(ray);
+  }
+}
 
 // ------------------------------------------------------------ personajes
 const M = makeMats(false), G = makeMats(true);
@@ -383,6 +429,10 @@ const chili = new THREE.Group(); chili.visible = false;
 }
 hero['arm1'].wr.add(chili); chili.scale.setScalar(1.5);
 const fireMats = [0xffd23a, 0xff8a1a, 0xff3d12].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false }));
+// chicle (gag "gum")
+const gumMat = new THREE.MeshPhysicalMaterial({ color: 0xff86c8, roughness: 0.25, clearcoat: 1, transparent: true, opacity: 0.88, sheen: 0.6, sheenColor: 0xffd0ec });
+const gum = mesh(new THREE.SphereGeometry(1, 40, 30), gumMat, false); gum.visible = false; hero.head.add(gum);
+const lump = ball(0.03, M.skin, [1, 1, 1], [0, 0, 0.045], 16); lump.visible = false; hero.neck.add(lump);
 const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x5ab8ff, roughness: 0.05, transparent: true, opacity: 0.85, clearcoat: 1, envMapIntensity: 2 });
 const crumbMats = [0xd98b3a, 0x5a2f1a, 0x5cb84a, 0xffc423, 0xe0402f].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
 
@@ -443,11 +493,14 @@ function keyframes(keys, t) {
 
 window.renderFrame = (t) => {
   const { A, A1, D, M: Md, Mend, S, end } = TL.marks;
+  const SCN = !!TL.scenes;
+  const where = !SCN ? 'living' : t < D - 0.05 ? 'living' : t < S - 0.55 ? 'bed' : 'heaven';
   const fallT = Md + 0.35;              // empieza a caer
   const fallD = 0.5;
-  const fall = sstep(fallT, fallT + fallD, t);
-  const bounce = t > fallT + fallD ? Math.exp(-(t - fallT - fallD) * 9) * Math.abs(Math.sin((t - fallT - fallD) * 18)) * 0.08 : 0;
-  const dead = t >= fallT ? 1 : 0;
+  const fall = SCN ? 0 : sstep(fallT, fallT + fallD, t);
+  const bounce = SCN ? 0 : t > fallT + fallD ? Math.exp(-(t - fallT - fallD) * 9) * Math.abs(Math.sin((t - fallT - fallD) * 18)) * 0.08 : 0;
+  const deadT = SCN ? Md + 0.12 : fallT;
+  const dead = t >= deadT ? 1 : 0;
   let pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(Md + 0.25, Md + 0.45, t));
   // gag oreja: progreso de la hamburguesa entrando (0..1) y retirada de la mano
   const ins = TL.gag === 'ear' ? sstep(A + 0.95, A1 - 0.15, t) : 0;
@@ -467,7 +520,13 @@ window.renderFrame = (t) => {
   if (NOSE) pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(D - 0.15, D + 0.3, t));
   if (TL.gag === 'ear') pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(A1 - 0.25, A1 + 0.35, t));
   const suffo = sstep(D - 0.1, Md + 0.2, t);   // asfixia (día 1)
-  const ghostUp = sstep(S - 0.55, S + 0.3, t);
+  const ghostUp = SCN ? sstep(Mend + 0.05, Mend + 0.7, t) : sstep(S - 0.55, S + 0.3, t);
+  const GUM = TL.gag === 'gum';
+  const sleeping = SCN && where === 'bed' && !dead;
+  const snore = sleeping ? Math.max(0, Math.sin(2 * Math.PI * (t - D) / 1.4)) : 0;
+  const gumR = GUM ? (where === 'living' ? 0.16 * sstep(A + 0.8, A1 + 0.45, t) * (1 - sstep(A1 + 0.5, A1 + 0.7, t))
+    : sleeping ? (0.035 + 0.1 * sstep(D, Md, t)) * (0.55 + 0.45 * snore) : 0) : 0;
+  if (GUM) pinch = 0;
   const BL = TL.gag === 'balloon', CH = TL.gag === 'chili';
   const infl = BL ? (0.95 * sstep(A + 0.8, D, t) + 0.35 * suffo) * (1 - sstep(Md + 0.05, fallT + 0.1, t)) : 0;
   const bite = CH ? sstep(A + 0.95, A + 1.75, t) : 0;
@@ -509,7 +568,21 @@ window.renderFrame = (t) => {
     s.puff = Math.max(s.puff, 0.75 * drink * (1 - dead)); s.cross = Math.max(s.cross, 0.9 * pinch * (1 - dead)); s.gazeY = -0.35 * pinch * (1 - suffo);
     if (pinch > 0.3 && !dead) s.mouth = 0;
   }
+  if (GUM && where === 'living') {
+    if (t < A + 0.8) s.mouth = 0.12 + 0.3 * Math.abs(Math.sin(t * 9));
+    else if (gumR > 0.01) { s.mouth = 0.2; s.puff = 0.3; s.cross = 0.6; }
+    if (t > A1 + 0.5) { s.bulge = Math.max(s.bulge, 0.7 * (1 - sstep(A1 + 0.1, A1 + 0.5, t))); s.mouth = 0; }
+  }
+  if (sleeping) { s.eyeOpen = 0; s.mouth = 0.15 + 0.2 * snore; s.shake *= 0.3; s.cross = 0; s.bulge = 0; s.headYaw = 0; }
   poseCharacter(hero, s, t);
+  if (GUM) {
+    gum.visible = gumR > 0.006 && !dead;
+    gum.scale.setScalar(Math.max(gumR, 1e-4));
+    if (sleeping) gum.position.set(0, -0.12 - gumR * 0.75, 0.17 + gumR * 0.55);   // en la cama crece hacia el pecho
+    else gum.position.set(0, -0.115, 0.175 + gumR * 0.85);
+    const lt = sstep(A1 + 0.6, A1 + 1.05, t); lump.visible = lt > 0 && lt < 1; lump.position.y = lerp(0.1, -0.07, lt);
+    if (sleeping) hero.spine.scale.z *= 1 + 0.18 * sstep(D, Md, t);
+  }
   if (SN && !dead) { const mo = Math.max(pre, popped ? Math.max(0, 1 - dtp / 0.45) : 0); hero.mouth.scale.set(1 + 0.6 * mo, 1 + 1.4 * mo, 1 + 0.3 * mo); }
   else hero.mouth.scale.set(1 - s.puff * 0.35, 1, 1);
   if (BL) { const k = 1 + infl + 0.03 * Math.sin(t * 30) * infl; hero.head.scale.set(k * 1.05, k, k); }
@@ -542,7 +615,7 @@ window.renderFrame = (t) => {
   if (EAR) { red.set(0x9ccf62); purple.set(0x6fae5a); }
   if (NOSE) { red.set(0x6fb0ec); purple.set(0x7a7fe0); c.lerp(new THREE.Color(0x9fd2f5), 0.45 * drink); }
   if (CH) c.lerp(new THREE.Color(0xff5a4a), 0.6 * heat);
-  c.lerp(red, sstep(D - 0.1, D + 0.4, t) * 0.75).lerp(purple, sstep(D + 0.4, Md + 0.1, t) * 0.8).lerp(pale, sstep(fallT, fallT + 0.3, t));
+  c.lerp(red, sstep(D - 0.1, D + 0.4, t) * 0.75).lerp(purple, sstep(D + 0.4, Md + 0.1, t) * 0.8).lerp(pale, sstep(deadT, deadT + 0.3, t));
   M.skin.color.copy(c);
   M.blush.opacity = 0.35 * (1 - dead) * (0.5 + suffo);
 
@@ -642,6 +715,11 @@ window.renderFrame = (t) => {
     if (!dead) hero.root.position.y += 0.07 * Math.max(0, Math.sin(Math.min(dtp * 9, Math.PI)));
   }
 
+  if (where === 'bed') { // tumbado en la cama, cabeza en la almohada
+    hero.root.rotation.set(-Math.PI / 2, 0, 0); hero.root.position.set(0, 0.66, 0.12);
+    for (const sx of [-1, 1]) { const a = hero['arm' + sx]; a.up.rotation.set(0, 0, sx * 0.12); a.el.rotation.set(0, 0, 0); }
+    hero.neck.rotation.x = -0.25 + (dead ? 0 : 0.03 * snore);
+  }
   // --- fantasma
   const go = ghostUp;
   for (const m of G.all) m.opacity = m === G.all[0] ? 0.6 * go : 0.9 * go;
@@ -654,11 +732,13 @@ window.renderFrame = (t) => {
       eyeOpen: 1, bulge: 0, gazeX: 0, gazeY: 0, cross: 0, xeyes: 0, browUp: 0.5, browAng: 0.0,
       mouth: t > S ? envAt(t) : 0.15, tongue: 0 };
     poseCharacter(ghost, gs, t);
-    ghost.root.scale.setScalar(lerp(0.25, 0.92, sstep(0, 0.8, go)));
+    ghost.root.scale.setScalar(SCN ? (where === 'heaven' ? 0.92 : lerp(0.2, 0.55, go)) : lerp(0.25, 0.92, sstep(0, 0.8, go)));
     // sale del cuerpo (tumbado) y se pone de pie flotando
     const rise = go;
     ghost.root.rotation.x = 0;
     ghost.root.position.set(0, lerp(0.05, 0.3, rise) + 0.035 * Math.sin(t * 3), lerp(-0.95, -1.1, rise));
+    if (SCN) ghost.root.position.set(0, where === 'heaven' ? 0.2 + 0.04 * Math.sin(t * 3) : 0.62 + 0.45 * go + 0.03 * Math.sin(t * 3),
+      where === 'heaven' ? 0 : -0.75);
     for (const sx of [-1, 1]) { const L = ghost['leg' + sx]; L.hp.rotation.set(0.25, 0, sx * 0.06); L.kn.rotation.set(-0.35, 0, 0); }
     ghost.root.updateMatrixWorld(true);
     armRest(ghost['arm-1'], -1, t, 0.15);
@@ -682,6 +762,17 @@ window.renderFrame = (t) => {
   for (const bb of bubbles) {
     const ph = ((t * bb.speed * 0.9 + bb.off) % 1);
     if (BL) { bb.b.visible = false; continue; }
+    if (GUM) {
+      const age = t - deadT - bb.off * 0.1;
+      if (!dead || age < 0 || age > 0.7) { bb.b.visible = false; continue; }
+      if (bb.b.material !== gumMat) bb.b.material = gumMat;
+      const src = V(0, -0.115, 0.3).applyMatrix4(hero.head.matrixWorld);
+      const dir = V(bb.sx * 2, bb.sy * 2, 0.6 + bb.off).normalize().transformDirection(hero.head.matrixWorld).multiplyScalar(1.4 * bb.speed);
+      const p = src.add(dir.multiplyScalar(age)); p.y -= 1.5 * age * age;
+      bb.b.position.copy(p); const sz = (0.007 + bb.size * 0.6) * (1 - age / 0.7);
+      bb.b.scale.set(sz * 1.6, sz * 0.5, sz); bb.b.rotation.set(age * 9 + bb.off * 5, age * 6, 0); bb.b.visible = true;
+      continue;
+    }
     if (CH) { // fuego por la boca y humo por las orejas
       const steam = bb.off > 0.55;
       const amt = heat * (steam ? 1 : 1 + 0.6 * suffo);
@@ -778,13 +869,43 @@ window.renderFrame = (t) => {
     [S + 0.35, [0.3, 1.62, 0.65, gh.x, gh.y - 0.12, gh.z]],
     [end, [0.22, 1.6, 0.45, gh.x, gh.y - 0.1, gh.z]],
   ];
+  if (GUM && where === 'living') camKeys.splice(2, camKeys.length, [A + 0.9, [0.15, 1.45, 1.4, 0, 1.38, 0.05]], [A1 + 0.45, [0.1, 1.45, 1.1, 0, 1.4, 0.05]], [D, [0.25, 1.35, 1.6, 0, 1.25, 0]]);
+  if (SCN && where !== 'living') {
+    hero.root.updateMatrixWorld(true);
+    const hpw = hero.head.getWorldPosition(new THREE.Vector3());
+    const rel = (o, l) => [hpw.x + o[0], hpw.y + o[1], hpw.z + o[2], hpw.x + l[0], hpw.y + l[1], hpw.z + l[2]];
+    camKeys.length = 0;
+    if (where === 'bed') camKeys.push([D - 0.05, rel([0.0, 2.3, 0.5], [0, 0, 0.48])], [D + 0.7, rel([0.0, 1.35, 0.14], [0, 0, 0.12])],
+      [Md, rel([0.0, 1.0, 0.06], [0, 0, 0.05])], [Mend + 0.1, rel([0.0, 1.3, 0.1], [0, 0.2, 0.1])], [S - 0.56, rel([0.0, 1.7, 0.15], [0, 0.4, 0.15])]);
+    else camKeys.push([S - 0.55, [0.35, 1.45, 2.3, 0, 1.25, 0]], [S + 0.4, [0.25, 1.6, 1.3, 0, 1.52, 0]], [end, [0.2, 1.6, 1.1, 0, 1.55, 0]]);
+  }
+  setScene(where);
   const k = keyframes(camKeys, t);
   camera.position.set(k[0] + Math.sin(t * 1.7) * 0.01 + Math.sin(t * 60) * shakeCam, k[1] + Math.sin(t * 1.3) * 0.008, k[2]);
+  camera.up.set(0, where === 'bed' ? 0 : 1, where === 'bed' ? -1 : 0);   // plano cenital en la cama: cabeza arriba
   camera.lookAt(k[3], k[4], k[5]);
 
   renderer.render(scene, camera);
   return renderer.domElement.toDataURL('image/jpeg', 0.94);
 };
+const OUTFIT = { hoodie: 0xf0a832, cuff: 0xd98d1c, jeans: 0x35558c };
+function setScene(w) {
+  living.visible = w === 'living'; bedroom.visible = w === 'bed'; heaven.visible = w === 'heaven';
+  lampLight.intensity = w === 'living' ? 1.4 : 0; bedLamp.intensity = w === 'bed' ? 2.2 : 0;
+  hero.root.visible = w !== 'heaven';
+  if (w === 'bed') { // pijama
+    M.hoodie.color.set(0x9cc8f2); M.cuff.color.set(0x7fb2e6); M.jeans.color.set(0x9cc8f2); M.jeans.bumpMap = knit;
+    scene.background.set(0x1a2550); hemi.intensity = 0.35; hemi.color.set(0x8fa8ff); key.color.set(0xa9c2ff); key.intensity = 1.3;
+    key.position.set(1.4, 3.0, -1.5); fill.intensity = 0.25; rim.intensity = 1.0; scene.environmentIntensity = 0.25;
+  } else if (w === 'heaven') {
+    scene.background.set(0xbfe4ff); hemi.intensity = 1.0; hemi.color.set(0xffffff); key.color.set(0xfff0c8); key.intensity = 2.2;
+    key.position.set(1.6, 3.4, 2.4); fill.intensity = 0.8; rim.intensity = 2.2; scene.environmentIntensity = 0.6;
+  } else {
+    M.hoodie.color.set(OUTFIT.hoodie); M.cuff.color.set(OUTFIT.cuff); M.jeans.color.set(OUTFIT.jeans); M.jeans.bumpMap = denim;
+    scene.background.set(0x9fcbef); hemi.intensity = 0.75; hemi.color.set(0xe6f2ff); key.color.set(0xfff0dd); key.intensity = 2.6;
+    key.position.set(1.6, 3.4, 2.4); fill.intensity = 0.8; rim.intensity = 1.8; scene.environmentIntensity = 0.45;
+  }
+}
 window.debug2 = () => [chili.visible, chili.parent === hero["arm1"].wr, chili.getWorldPosition(new THREE.Vector3()).toArray(), chili.userData.tip.getWorldPosition(new THREE.Vector3()).toArray(), hero.mouth.getWorldPosition(new THREE.Vector3()).toArray()];
 window.debug = () => { const p = hero.head.getWorldPosition(new THREE.Vector3()); const g = ghost.head.getWorldPosition(new THREE.Vector3()); return [p.toArray(), g.toArray()]; };
 window.ready = true;

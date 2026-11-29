@@ -24,7 +24,8 @@ def main():
     work = sys.argv[1]
     cfg = json.load(open(os.path.join(work, "lines.json")))
     L = cfg["lines"]
-    gaps = list(GAPS)
+    # pausas: en modo escenas cada frase trae su 'gap'; si no, las del formato clásico de 4 frases
+    gaps = [l.get("gap", 0.3) for l in L] if cfg.get("scenes") else list(GAPS)
     sneeze = None
     if cfg.get("gag") == "sneeze":
         sneeze = np.load(os.path.join(work, "sneeze.npy"))
@@ -67,14 +68,21 @@ def main():
     env = np.clip(env / (np.percentile(env[env > 0], 95) + 1e-6), 0, 1)
     env = np.clip((np.convolve(env, [0.25, 0.5, 0.25], "same") - 0.08) * 1.3, 0, 1)
 
-    A, D, M, S = L[0]["t0"], L[1]["t0"], L[2]["t0"], L[3]["t0"]
-    Mend = L[2]["t1"]
+    card = next(l for l in L if l.get("card"))
+    dead_l = next(l for l in L if l.get("state") == "dead")
+    end_l = next(l for l in L if l.get("state") == "end")
+    sleep_l = next((l for l in L if l.get("state") == "sleep"), None)
+    A, D, M, S = L[0]["t0"], card["t0"], dead_l["t0"], end_l["t0"]
+    Mend = dead_l["t1"]
+    Z = sleep_l["t0"] if sleep_l else D
     fall_end = M + 0.35 + 0.5
 
     # ---- audio
     tt = np.arange(n) / SR
     mus = music(total)
     mus[(tt > M + 0.3) & (tt < S - 0.1)] = 0
+    if cfg.get("scenes"):
+        mus[(tt > D) & (tt <= M + 0.3)] *= 0.35   # de noche, música más baja
     fx = np.zeros(n, np.float32)
     sfx_pop(int((D - 0.03) * SR), fx)
     # golpe al caer
@@ -82,7 +90,8 @@ def main():
     thud = 0.7 * np.sin(2 * np.pi * (55 + 45 * np.exp(-seg * 12)) * seg) * np.exp(-seg * 7)
     rngn = np.random.default_rng(1)
     thud += 0.25 * rngn.standard_normal(seg.size) * np.exp(-seg * 30)
-    fx[i0:i0 + seg.size] += thud[:max(0, n - i0)]
+    if not cfg.get("scenes"):  # en modo escenas no hay caída
+        fx[i0:i0 + seg.size] += thud[:max(0, n - i0)]
     # arpa celestial al salir el fantasma
     for k, note in enumerate([72, 76, 79, 84, 88, 91]):
         f = 440 * 2 ** ((note - 69) / 12)
@@ -90,7 +99,22 @@ def main():
         tone = 0.12 * (np.sin(2 * np.pi * f * sg) + 0.3 * np.sin(4 * np.pi * f * sg)) * np.exp(-sg * 4)
         fx[j0:j0 + sg.size] += tone[:max(0, n - j0)]
     r = random.Random(4)
-    if cfg.get("gag") == "balloon":
+    if cfg.get("gag") == "gum":
+        A1 = L[0]["t1"]
+        for k in range(6):  # masticar (chasquidos húmedos)
+            j0 = int((A + 0.1 + k * 0.17) * SR); m = int(0.07 * SR); sg = np.arange(m) / SR
+            fx[j0:j0 + m] += (0.12 * np.sin(2 * np.pi * (180 + 120 * sg / sg[-1]) * sg) * np.exp(-sg * 40)
+                              + 0.05 * rngn.standard_normal(m) * np.exp(-sg * 60))[:max(0, n - j0)]
+        j0, j1 = int((A + 0.8) * SR), int((A1 + 0.45) * SR); sg = np.arange(j1 - j0) / SR  # globo estirándose
+        fx[j0:j1] += 0.05 * np.sin(2 * np.pi * np.cumsum(200 + 260 * sg / sg[-1]) / SR) * (0.5 + 0.5 * np.sin(2 * np.pi * 6 * sg))
+        j0 = int((A1 + 0.5) * SR); sg = np.arange(int(0.35 * SR)) / SR  # glup
+        fx[j0:j0 + sg.size] += (0.45 * np.sin(2 * np.pi * np.cumsum(420 * np.exp(-sg * 5) + 90) / SR) * np.exp(-sg * 7))[:max(0, n - j0)]
+        j0, j1 = int(Z * SR), int((M + 0.1) * SR); sg = np.arange(j1 - j0) / SR  # ronquidos
+        nz = np.convolve(rngn.standard_normal(j1 - j0).astype(np.float32), np.ones(60) / 60, "same")
+        fx[j0:j1] += 2.2 * nz * np.clip(np.sin(2 * np.pi * sg / 1.4), 0, 1) ** 2
+        j0 = int((M + 0.12) * SR); m = int(0.25 * SR); sg = np.arange(m) / SR  # ¡POP!
+        fx[j0:j0 + m] += (0.8 * rngn.standard_normal(m) * np.exp(-sg * 35) + 0.5 * np.sin(2 * np.pi * 900 * sg) * np.exp(-sg * 50))[:max(0, n - j0)]
+    elif cfg.get("gag") == "balloon":
         # chirrido de globo inflándose (tono que sube con vibrato) + "pfff" al desinflarse
         j0, j1 = int((A + 0.8) * SR), int((M + 0.2) * SR)
         sg = np.arange(j1 - j0) / SR; f = 300 + 500 * (sg / sg[-1]) + 25 * np.sin(2 * np.pi * 9 * sg)
@@ -163,8 +187,9 @@ def main():
     while bt < total:
         blinks.append(bt); bt += rb.uniform(2.0, 3.0)
     tl = dict(gag=cfg.get("gag", "eyes"), fps=FPS, total=total, frames=int(total * FPS), env=[round(float(x), 3) for x in env], blinks=blinks,
-              marks=dict(A=A, D=D, M=M, Mend=Mend, S=S, end=total, A1=L[0]["t1"], Sn=Sn or 0, aah=aah if Sn else []),
-              caps=caps, cards=[dict(text=L[1].get("card", "DÍA 1"), t0=D - 0.05, t1=L[1]["t1"] + 0.3)],
+              marks=dict(A=A, D=D, M=M, Mend=Mend, S=S, end=total, A1=L[0]["t1"], Sn=Sn or 0, aah=aah if Sn else [], Z=Z),
+              scenes=bool(cfg.get("scenes")),
+              caps=caps, cards=[dict(text=card.get("card", "DÍA 1"), t0=D - 0.05, t1=card["t1"] + 0.3)],
               hook_end=L[0]["t1"] + 0.1)
     json.dump(tl, open(os.path.join(work, "timeline.json"), "w"), ensure_ascii=False)
     print(f"total={total:.2f}s frames={tl['frames']}", {k: (round(v, 2) if not isinstance(v, list) else [round(x, 2) for x in v]) for k, v in tl["marks"].items()})

@@ -1,0 +1,30 @@
+{
+ "gag": "gum",
+ "scenes": true,
+ "engine": "elevenlabs",
+ "voice_id": "bIHbv24MWmeRgasZH58o",
+ "voice_name": "Will",
+ "lines": [
+  {
+   "text": "¿Qué pasaría si te tragaras un chicle?",
+   "state": "hook",
+   "gap": 1.3
+  },
+  {
+   "text": "Día uno.",
+   "state": "day",
+   "card": "DÍA 1",
+   "gap": 1.3
+  },
+  {
+   "text": "Te mueres.",
+   "state": "dead",
+   "gap": 1.0
+  },
+  {
+   "text": "Sígueme para más vídeos así.",
+   "state": "end",
+   "gap": 0
+  }
+ ]
+}
