@@ -4,3 +4,4 @@
 - Al terminar cada vídeo: enviar notificación al usuario y el archivo.
 - Antes de entregar, comprobar el audio (transcribir) para asegurar que es la voz de ese vídeo.
 - Lugares: a partir de los vídeos 10+ usar calles/lugares conocidos de TODO el mundo (no solo Madrid). Los 9 primeros se quedan como están.
+- Variedad: a partir del vídeo 10, NO todos de "te cae algo encima". Como mucho ~1 de cada 3 con caída; el resto, muertes absurdas variadas y creativas (escenarios, mecánicas y remates distintos). Los 9 primeros se quedan como están.
