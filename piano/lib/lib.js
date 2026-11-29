@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {makeHQ} from '/lib/hq.js';
 export {THREE};
 
 export const W = 1080, H = 1920, VO = 0.15;
@@ -33,7 +34,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000;fo
 #end .t2{margin-top:18px;font-size:44px;font-weight:700;color:#aab3d6}
 #end .btn{margin-top:90px;padding:26px 90px 16px;border-radius:999px;background:#ff3d6e;font-size:58px;font-weight:800;box-shadow:0 10px 30px rgba(255,61,110,.45)}`;
 const HTML = `<canvas id="gl" width="1080" height="1920"></canvas><canvas id="fx" width="1080" height="1920"></canvas>
-<div id="ui"><div id="bar"></div><div id="brand"><div class="dot">DR</div>DATO RARO</div><div id="cap"></div><div id="labs"></div>
+<div id="vig" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.28) 100%)"></div><div id="ui"><div id="bar"></div><div id="brand"><div class="dot">DR</div>DATO RARO</div><div id="cap"></div><div id="labs"></div>
 <div id="end"><div class="logo">DR</div><div class="t1">Datos que no<br>necesitabas saber</div><div class="t2">nuevos cada día</div><div class="btn">SÍGUEME</div></div></div>`;
 
 export async function setup() {
@@ -53,8 +54,10 @@ export async function setup() {
   sun.position.set(10, 30, 18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 22, bottom: -6, near: 1, far: 80}); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun); scene.add(sun.target); sun.target.position.set(0, 6, 0);
+  sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4;
   const fx = document.getElementById('fx').getContext('2d');
-  return {renderer, scene, camera, sun, hemi, fx};
+  const hq = makeHQ(renderer, scene, camera, W, H);
+  return {renderer, scene, camera, sun, hemi, fx, hq};
 }
 
 export function skyTexture(stops) {
@@ -268,13 +271,13 @@ export function speedLines(fx, t, {n = 26, alpha = .55, dir = 1} = {}) {
 }
 
 // frame driver: common chrome (bar, brand, end card) around a per-video draw(t)
-export function driver({renderer, scene, camera, fx}, {END, TOTAL, caption, labeler, draw, after}) {
+export function driver({renderer, scene, camera, fx, hq}, {END, TOTAL, caption, labeler, draw, after}) {
   return function renderAt(t) {
     labeler.clear(); fx.clearRect(0, 0, W, H);
     document.getElementById('bar').style.width = (clamp(t / END) * W) + 'px';
     const endOn = t >= END; document.getElementById('end').style.display = endOn ? 'flex' : 'none';
     document.getElementById('brand').style.display = endOn ? 'none' : 'flex';
-    if (!endOn) { draw(t); caption(t, END); renderer.render(scene, camera); if (after) after(t); }
+    if (!endOn) { draw(t); caption(t, END); if (hq) hq.render(); else renderer.render(scene, camera); if (after) after(t); }
     else { caption(t, END); fx.clearRect(0, 0, W, H);
       const q = t - END; document.querySelector('#end .logo').style.transform = `scale(${easeOutBack(clamp(q / 0.35))})`;
       const b = clamp((q - 0.4) / 0.3); document.querySelector('#end .btn').style.transform = `scale(${b > 0 ? easeOutBack(b) * (1 + 0.04 * Math.sin(q * 8)) : 0})`; }

@@ -1,0 +1,37 @@
+// High-quality render path: MSAA + GTAO (ambient occlusion) + subtle bloom + detail textures on every material.
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+function noiseTex(size, oct, seed, contrast) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const img = g.createImageData(size, size);
+  const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const val = (x, y, f) => { const xi = Math.floor(x * f), yi = Math.floor(y * f), xf = x * f - xi, yf = y * f - yi; const w = k => k * k * (3 - 2 * k);
+    const m = f, a = rnd(xi % m, yi % m), b = rnd((xi + 1) % m, yi % m), c2 = rnd(xi % m, (yi + 1) % m), d = rnd((xi + 1) % m, (yi + 1) % m);
+    return a + (b - a) * w(xf) + (c2 - a) * w(yf) + (a - b - c2 + d) * w(xf) * w(yf); };
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let v = 0, amp = 1, tot = 0; for (let o = 0; o < oct; o++) { const f = 4 << o; v += val(x / size, y / size, f) * amp; tot += amp; amp *= 0.5; }
+    v = 0.5 + (v / tot - 0.5) * contrast; const k = Math.max(0, Math.min(255, v * 255)); const i = (y * size + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = k; img.data[i + 3] = 255; }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+
+export function makeHQ(renderer, scene, camera, W, H) {
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const rt = new THREE.WebGLRenderTarget(W, H, {type: THREE.HalfFloatType, samples: 4});
+  const composer = new EffectComposer(renderer, rt); composer.setSize(W, H);
+  composer.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, W, H); ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = 1.0;
+  ao.updateGtaoMaterial({radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12});
+  ao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12});
+  composer.addPass(ao);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.1, 0.3, 2.2); composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const bump = noiseTex(256, 4, 1, 1.0), rough = noiseTex(256, 3, 7, 0.7);
+  const seen = new WeakSet();
+  function detail() { scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || Array.isArray(m)) return; seen.add(m);
+    if (!(m.isMeshStandardMaterial) || m.map || m.transparent || m.userData.nodetail) return;
+    m.bumpMap = bump; m.bumpScale = 0.9; m.roughnessMap = rough; m.roughness = Math.min(1, m.roughness * 1.05); m.needsUpdate = true; }); }
+  return {composer, ao, bloom, render() { detail(); composer.render(); }};
+}
