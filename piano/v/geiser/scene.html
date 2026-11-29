@@ -88,7 +88,7 @@ function placeShards(q, show) { for (let i = 0; i < NS; i++) { if (!show) { so.p
     so.rotation.set(q * 6, q * 4, 0); so.scale.setScalar(1); so.updateMatrix(); bits.setMatrixAt(i, so.matrix); } bits.instanceMatrix.needsUpdate = true; }
 
 function draw(t) {
-  const s = tau(t);
+  const s = tau(t); d2.reset();
   ch.reset(s); ch.root.visible = true; ch.root.position.copy(CP); ch.root.rotation.set(0, 0.45, 0); ice.visible = false; coin.position.y = -99;
   scene.background = skyLow; scene.fog.near = 80; scene.fog.far = 400; aur.forEach(a => a.material.opacity = 0);
   steam.update((s * 0.5) % 1, G.x, 0.2, G.z, {spread: 0.8, size: 1.2, rise: 3}); placeColumn(s); placeShards(0, false);
