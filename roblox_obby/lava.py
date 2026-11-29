@@ -251,7 +251,7 @@ def render():
         elif sc == "gran_roof":
             sky_lava(.6)
             bx, by, bz = BANK_ROOF
-            w.look_at(cam, lerp((-4, 32, 17), (-5, 33, 16), ease(u)), (bx + 2, by, bz + 1.5))
+            w.look_at(cam, lerp((-7, 34, 23), (-8, 35, 22), ease(u)), (bx + 2, by, bz + 1.2))
             show(chair, (bx + 2, by, bz), (0, 0, math.radians(-100)))
             put("gran", (bx + 2.2, by - .2), -100, face="smile", arms="down", t=T, z=bz + .55)
             C["gran"].legL.rotation_euler = (math.radians(-90), 0, 0); C["gran"].legR.rotation_euler = (math.radians(-90), 0, 0)
@@ -273,7 +273,7 @@ def render():
         elif sc == "gran_calm":
             sky_lava(1); set_floor(4.0, "lava")
             bx, by, bz = BANK_ROOF
-            w.look_at(cam, (-4, 32, 17), (bx + 2, by, bz + 1.5))
+            w.look_at(cam, (-7, 34, 23), (bx + 2, by, bz + 1.2))
             bubbles_at(T, (-14, 38), (6, 6), 4.0, n=20)
             show(chair, (bx + 2, by, bz), (0, 0, math.radians(-100)))
             put("gran", (bx + 2.2, by - .2), -100, face="laugh", arms="eat", t=T, z=bz + .55)
@@ -293,7 +293,7 @@ def render():
                 bubbles_at(T, (0, 14), (8, 9), lv)
                 perched(T)
             elif sc in ("rise", "rise_b"):
-                w.look_at(cam, lerp((-2, 28, 9), (-3, 27, 9.5), ease(u)), (-10, 18, 4))
+                w.look_at(cam, lerp((-3, 28, 9), (-4, 27, 9.5), ease(u)), (-13, 19, 5))
                 bubbles_at(T, (-4, 14), (8, 8), lv)
                 perched(T, [n for n in PERCH if PERCH[n][1] > lv - .3], faces="yell", arms="up")
                 put("me", (px, py), face_to(px, py, 6, 4), face="shock", arms="panic", t=T, z=pz)
