@@ -1,0 +1,135 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun} = ctx;
+scene.background = skyTexture([[0, '#2a6fd0'], [.55, '#8cc0ee'], [1, '#f2efe6']]);
+scene.fog = new THREE.Fog(0xece8dc, 80, 320); sun.intensity = 2.7; sun.position.set(-12, 30, 18);
+Object.assign(sun.shadow.camera, {left: -25, right: 25, top: 40, bottom: -10});
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- Piazza dei Miracoli ----------
+mesh(new THREE.BoxGeometry(400, 0.3, 400), M(0x6fa04a, {r: 1}), 0, -0.15, -100);
+mesh(new THREE.BoxGeometry(6, 0.32, 80), M(0xd8d0c0), 4.5, -0.14, 0);
+const marble = M(0xf2ede2, {r: .6}), grey = M(0xb8b2a6, {r: .7});
+// tower: pivot at its base on the side it leans to
+const TB = new THREE.Vector3(-6, 0, -4), TH = 26, TR = 3.2;
+const tower = new THREE.Group(); scene.add(tower); tower.position.copy(TB); const tIn = new THREE.Group(); tower.add(tIn); tIn.position.x = -TR;
+mesh(new THREE.CylinderGeometry(TR, TR + 0.2, 4, 28), marble, 0, 2, 0, tIn);
+for (let f = 0; f < 6; f++) { const y = 4 + f * 3.3; mesh(new THREE.CylinderGeometry(TR - 0.25, TR - 0.25, 3.3, 28), marble, 0, y + 1.65, 0, tIn); mesh(new THREE.CylinderGeometry(TR + 0.15, TR + 0.15, 0.25, 28), grey, 0, y + 0.1, 0, tIn);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; mesh(new THREE.CylinderGeometry(0.11, 0.11, 2.6, 6), marble, Math.cos(a) * (TR + 0.05), y + 1.6, Math.sin(a) * (TR + 0.05), tIn, false);
+    const arch = mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 12, Math.PI), grey, Math.cos(a + 0.2) * (TR + 0.05), y + 2.9, Math.sin(a + 0.2) * (TR + 0.05), tIn, false); arch.rotation.y = -a - 0.2 + Math.PI / 2; } }
+mesh(new THREE.CylinderGeometry(TR * 0.7, TR * 0.7, 3, 24), marble, 0, 25.3, 0, tIn); mesh(new THREE.CylinderGeometry(TR * 0.75, TR * 0.75, 0.3, 24), grey, 0, 26.9, 0, tIn);
+const LEAN = 0.2;
+// cathedral + baptistery in the background
+{ const c = new THREE.Group(); scene.add(c); c.position.set(30, 0, -40); c.rotation.y = -0.5;
+  mesh(new THREE.BoxGeometry(40, 12, 12), marble, 0, 6, 0, c); mesh(new THREE.BoxGeometry(12, 16, 26), marble, 6, 8, 0, c);
+  mesh(new THREE.SphereGeometry(5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xb07a4a), 6, 16, 0, c);
+  for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(40.2, 0.3, 12.2), grey, 0, 3 + k * 2.4, 0, c); }
+{ const b = new THREE.Group(); scene.add(b); b.position.set(-40, 0, -70); mesh(new THREE.CylinderGeometry(9, 9, 14, 28), marble, 0, 7, 0, b); mesh(new THREE.ConeGeometry(9.5, 10, 28), M(0xb07a4a), 0, 19, 0, b); }
+// tourists doing the "holding the tower" pose
+const tourists = [[4, 4, 0x2f5f9f], [9, 2, 0xd0021b], [6, 8, 0x3a7d44]].map(([x, z, c]) => { const t = makeCharacter(scene, {shirt: c, hair: 0x3b2a20, brows: 0x3b2a20}); t.root.position.set(x, 0, z); t.root.rotation.y = -1.6; t.root.scale.setScalar(0.9); return t; });
+
+// ---------- character: milk + cookie ----------
+const CX = -4.6, CZ = -3.2, GY = 0;
+const ch = makeCharacter(scene, {hair: 0xf2c24c, brows: 0xc99a2e, shirt: 0xff7a59, pants: 0x2f6f8f, eyes: 0x3a8ee6});
+const glass = new THREE.Group(); ch.handL.add(glass); glass.position.set(0, 0.04, 0.1);
+mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.26, 16), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: .45, roughness: .1}), 0, 0.05, 0, glass, false);
+mesh(new THREE.CylinderGeometry(0.09, 0.085, 0.2, 16), M(0xfdfdf8), 0, 0.03, 0, glass, false);
+const cookie = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 16), M(0xc58a4a), 0, 0, 0.1, ch.handR, false); cookie.rotation.x = Math.PI / 2;
+for (let i = 0; i < 4; i++) mesh(new THREE.SphereGeometry(0.02, 6, 4), M(0x3a1f0f), Math.sin(i * 2) * 0.05, 0.016, Math.cos(i * 2) * 0.05, cookie, false);
+// golf flag (where the character lands)
+const HOLE = new THREE.Vector3(26, 0, -8);
+mesh(new THREE.CircleGeometry(3.5, 24), M(0x8fd060, {r: .8}), HOLE.x, 0.02, HOLE.z, scene, false).rotation.x = -Math.PI / 2;
+mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 6), M(0xffffff), HOLE.x + 0.6, 1.5, HOLE.z, scene); const flag = mesh(new THREE.PlaneGeometry(1.0, 0.6), new THREE.MeshStandardMaterial({color: 0xd61f1f, side: THREE.DoubleSide}), HOLE.x + 1.1, 2.7, HOLE.z, scene, false);
+const holeM = mesh(new THREE.CircleGeometry(0.5, 16), M(0x111111), HOLE.x, 0.03, HOLE.z, scene, false); holeM.rotation.x = -Math.PI / 2;
+const dust = makeDust(scene, 26, 0xece4d0), turf = makeDust(scene, 20, 0x6fa04a);
+const death = makeDeath(scene, {fx, camera}), death2 = makeDeath(scene, {fx, camera});
+
+const RI = ws(32) + 0.25, WP = makeWarp(RI, {pre: 0.75, slow: 0.25, stop: 0.14, post: 0.45, postRate: 0.4}), SI = WP.SI;
+const STRAIGHT = ws(15) - 0.1;
+const FLY = 1.25; let RL = 0; for (let t = RI; t < RI + 5; t += 0.005) if (WP.tau(t) - SI >= FLY) { RL = t; break; }
+const START = new THREE.Vector3(CX, GY + 0.9, CZ);
+const flightAt = q => { const u = clamp(q / FLY); return new THREE.Vector3(lerp(START.x, HOLE.x, u), START.y + Math.sin(u * Math.PI) * 14 - u * START.y, lerp(START.z, HOLE.z, u)); };
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['mojas', 3, 3, O], ['las', 4, 4, O], ['galletas', 5, 5, O], ['en', 6, 6, O], ['la', 7, 7, O], ['leche', 8, 8, O]],
+  [['y', 9], ['la', 10], ['Torre', 11, 11, C], ['de', 12, 12, C], ['Pisa', 13, 13, C], ['se', 14], ['endereza', 15, 15, P], ['de', 16, 16, P], ['golpe', 17, 17, P]],
+  [['y', 18], ['te', 19], ['golpea', 20, 20, P], ['a', 21], ['100', 22, 22, Y], ['km/h,', 23, 25, Y]],
+  [['lo', 26], ['más', 27], ['probable', 28], ['es', 29], ['que', 30], ['te', 31], ['mueras?', 32, 32, P]],
+  [['Sígueme', 33, 33, Y], ['para', 34], ['más', 35], ['datos.', 36, 36, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: ws(10) - 0.05, E: ws(18) - 0.05, F: ws(21) - 0.1, G: RI + 0.8, END: Math.max(we(36) + 0.6, RL + 1.8)};
+// tower lean angle: leans (-z rotation toward -x side), straightens with a creak, then overshoots and swings like a bat at the impact
+function leanAt(s) { if (s < STRAIGHT) return LEAN; const a = smooth(STRAIGHT, STRAIGHT + 0.8, s); let v = LEAN * (1 - a) - 0.03 * Math.sin(clamp((s - STRAIGHT - 0.8) * 6) * Math.PI);
+  const sw = smooth(SI - 0.45, SI, s); v = lerp(v, -0.16, sw); if (s > SI) v = -0.16 + 0.12 * Math.sin((s - SI) * 8) * Math.exp(-(s - SI) * 3); return v; }
+
+function dunk(t) { const b = Math.max(0, Math.sin(t * 3.5)); ch.armR.rotation.x = -1.2 - b * 0.4; ch.armR.rotation.z = -0.55 + b * 0.25; ch.armL.rotation.x = -1.2; ch.armL.rotation.z = 0.5; }
+
+function draw(t) {
+  const s = WP.tau(t);
+  ch.reset(s); ch.root.position.set(CX, GY, CZ); ch.root.rotation.set(0, 0.3, 0); ch.root.visible = true; cookie.visible = glass.visible = true;
+  tower.rotation.z = leanAt(s); tower.position.x = TB.x + 1.35 * smooth(SI - 0.4, SI, s) - (s > SI ? 0.15 * Math.sin((s - SI) * 8) * Math.exp(-(s - SI) * 3) : 0); dust.hide(); turf.hide(); flag.rotation.y = Math.sin(t * 4) * 0.3;
+  tourists.forEach((tt, i) => { tt.reset(s + i); tt.armL.rotation.x = -1.6; tt.armL.rotation.z = 0.3; tt.armR.rotation.x = -1.3; if (s > STRAIGHT) { tt.scared(); tt.armL.rotation.z = -2.4; tt.armR.rotation.z = 2.4; } });
+  if (t < T.B) { const k = t / T.B; dunk(t);
+    setCam(camera, [CX + lerp(1.3, 0.9, k), 1.7, CZ + lerp(6, 5.2, k)], [CX, 1.45, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); dunk(t);
+    setCam(camera, [CX + lerp(0.6, 0.4, k), 1.75, CZ + lerp(2.6, 2.3, k)], [CX + 0.1, 1.45, CZ]);
+    L.label('MOJA LAS GALLETAS', 540, 1380, t, ws(3) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C); dunk(t);
+    if (s > STRAIGHT && s < STRAIGHT + 0.9) dust.update(s - STRAIGHT, TB.x - TR, 0, TB.z, {spread: 1.5, size: 1.4, rise: 1.5});
+    setCam(camera, [lerp(16, 14, k), lerp(4, 6, k), lerp(30, 27, k)], [-6, 12, -4], s > STRAIGHT && s < STRAIGHT + 0.9 ? 0.15 : 0, t);
+    L.label('TORRE DE PISA', 540, 1520, t, ws(11) - 0.05, ws(15) - 0.1);
+    L.label('¡SE ENDEREZA!', 540, 1520, t, ws(15) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); dunk(t);
+    setCam(camera, [lerp(3, 2.5, k), 1.2, CZ + lerp(9, 8, k)], [-7, 7, -4]);
+    const v = Math.round(100 * clamp((t - ws(22) + 0.05) / 0.6)); L.label(v + ' km/h', 790, 1300, t, ws(22) - 0.1, T.F - 0.02, true, false);
+  } else if (t < T.G) { // the tower swings like a bat
+    if (s < SI) { const look = smooth(SI - 0.6, SI - 0.3, s); if (look < 0.5) dunk(t); else { ch.scared(); ch.head.rotation.y = 1.0; ch.head.rotation.x = -0.4; ch.armL.rotation.z = -2.4; } }
+    else { const q = s - SI; cookie.visible = glass.visible = false; ch.root.position.copy(flightAt(Math.min(q, FLY))); ch.root.rotation.set(q * 6, 0, -q * 12); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; }
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2));
+    const fol = s > SI ? smooth(SI, SI + 0.35, s) : 0, cp = ch.root.position;
+    setCam(camera, [lerp(lerp(-1, -1.6, slowk), cp.x - 6, fol), lerp(lerp(2.5, 1.8, slowk), cp.y + 2, fol), lerp(CZ + lerp(11, 6.0, slowk), cp.z + 12, fol)], [lerp(lerp(-5.5, -5.0, slowk), cp.x, fol), lerp(lerp(3.5, 2.0, slowk), cp.y, fol), lerp(CZ - 1, cp.z, fol)], t > RI ? Math.max(0, 0.25 * (1 - (t - RI) / 0.5)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+    death.update(t, RI, new THREE.Vector3(CX, GY, CZ), {word: '¡TOC!', soulStart: 1e9, ringSize: 1.5});
+  } else { // golf-ball flight into the hole: HOLE IN ONE
+    const q = s - SI;
+    if (q < FLY) { ch.root.position.copy(flightAt(q)); ch.root.rotation.set(q * 6, 0, -q * 12); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; cookie.visible = glass.visible = false; }
+    else { const sink = clamp((q - FLY) / 0.25); ch.root.position.set(HOLE.x, -1.6 * sink + 0.2, HOLE.z); ch.root.rotation.set(Math.PI, 0, 0); ch.legL.rotation.x = Math.sin(t * 12) * 0.5; ch.legR.rotation.x = -Math.sin(t * 12) * 0.5; cookie.visible = glass.visible = false;
+      turf.update(q - FLY, HOLE.x, 0, HOLE.z, {spread: 0.6, size: 0.5, rise: 1}); }
+    const look = q < FLY ? ch.root.position : HOLE; const cq = flightAt(Math.min(q, FLY * 0.75));
+    setCam(camera, [lerp(cq.x - 6, HOLE.x - 5, smooth(FLY * 0.6, FLY + 0.3, q)), lerp(cq.y + 2, 3.2, smooth(FLY * 0.6, FLY + 0.3, q)), lerp(cq.z + 12, HOLE.z + 7, smooth(FLY * 0.6, FLY + 0.3, q))], [look.x, look.y + 0.5, look.z]);
+    if (q > FLY + 0.2) L.label('¡HOYO EN UNO!', 540, 760, t, RL + 0.2, T.END - 0.05, true);
+    death.update(t, RI, new THREE.Vector3(CX, GY, CZ), {word: '¡TOC!', soulStart: 1e9});
+    death2.update(t, RL, HOLE, {word: '¡PLOP!', color: '#7ee06a', soulStart: RL + 0.45, soulPos: HOLE.clone().add(new THREE.Vector3(0, 0.6, 0.3)), ringSize: 2, punch: 0.08});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+  if (t < T.G) death2.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(3) - 0.05, ws(11) - 0.05, ws(15) - 0.05, ws(22) - 0.1, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.14, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/bgm.mp3', t: RL + 0.3, v: 0.12, trim: 4, fadeOut: [2.0, 1.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  {f: 'sfx/creak.wav', t: STRAIGHT, v: 1.0}, {f: 'sfx/thud.wav', t: STRAIGHT + 0.8, v: 1.0}, {f: 'sfx/boom.mp3', t: STRAIGHT + 0.8, v: 0.45},
+  {f: 'sfx/crowd.mp3', t: STRAIGHT + 0.3, v: 0.25, trim: 2, fadeOut: [1.3, 0.7]},
+  {f: 'sfx/creak.wav', t: WP.slowFrom - 0.1, v: 0.6}, {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/swing.wav', t: RI - 0.35, v: 0.9},
+  {f: 'sfx/clack.wav', t: RI - 0.02, v: 1.0}, {f: 'sfx/punch.mp3', t: RI - 0.08, v: 0.8},
+  {f: 'sfx/slide_up.wav', t: RI + 0.25, v: 0.5}, {f: 'sfx/whoosh.mp3', t: RI + 0.2, v: 0.5}, {f: 'sfx/slide_down.wav', t: RL - 0.9, v: 0.5},
+  {f: 'sfx/thud.wav', t: RL - 0.02, v: 0.7}, {f: 'sfx/ding.wav', t: RL + 0.15, v: 0.5},
+  {f: 'sfx/crowd.mp3', t: RL + 0.3, v: 0.4, trim: 2.5, fadeOut: [1.6, 0.9]},
+];
+window.__ready = true;
+</script>
+</body></html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, buildStreet, makeCharacter, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+scene.background = skyTexture([[0, '#0b0730'], [.6, '#2a1258'], [1, '#6a2a78']]);
+scene.fog = new THREE.Fog(0x2a1240, 60, 160); hemi.intensity = 0.55; hemi.color.setHex(0x9a8aff); sun.intensity = 1.2; sun.color.setHex(0xffd8a8);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 33.7 + 1.9) * 43758.5453; return x - Math.floor(x); };
+buildStreet(scene, {sign: 'LAS VEGAS BLVD', signX: 5, extend: true, tall: 14, signBg: '#1f7a3a', colors: [0x3a2a4a, 0x4a3a2a, 0x2a3a4a, 0x5a3a3a, 0x3a3a3a, 0x4a2a3a], awnings: [0xff2d78, 0xffd400, 0x22e6ff, 0xff8a00, 0x8cff3a]});
+const neon = [0xff2d78, 0xffd400, 0x22e6ff, 0x8cff3a, 0xff8a00, 0xc56bff];
+for (let i = 0; i < 46; i++) { const x = -110 + i * 4.8, y = 5 + rnd(i) * 22, w = 2 + rnd(i + 1) * 5, h = 0.5 + rnd(i + 2) * 3;
+  mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({color: 0, emissive: neon[i % 6], emissiveIntensity: 2.2}), x, y, -2.75, scene, false); }
+for (let i = 0; i < 40; i++) mesh(new THREE.SphereGeometry(0.12, 8, 6), M(0xffffff, {e: 0xffe9a0, ei: 2}), -30 + i * 1.5, 3.4, -2.6, scene, false);
+// iconic welcome sign
+{ const g = new THREE.Group(); scene.add(g); g.position.set(-1.5, 0, 1.0); g.rotation.y = 0.2;
+  mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.5, 8), M(0xdddddd), -0.9, 1.75, 0, g); mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.5, 8), M(0xdddddd), 0.9, 1.75, 0, g);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 400; const q = c.getContext('2d');
+  q.fillStyle = '#fff'; q.beginPath(); q.moveTo(256, 10); q.lineTo(502, 200); q.lineTo(256, 390); q.lineTo(10, 200); q.closePath(); q.fill();
+  q.fillStyle = '#d61f1f'; q.font = '800 46px B'; q.textAlign = 'center'; q.fillText('WELCOME TO', 256, 150); q.fillStyle = '#1f4e9c'; q.font = '800 34px B'; q.fillText('FABULOUS', 256, 200);
+  q.fillStyle = '#d61f1f'; q.font = '800 66px B'; q.fillText('LAS VEGAS', 256, 268);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  mesh(new THREE.PlaneGeometry(4.2, 3.3), new THREE.MeshStandardMaterial({map: tx, transparent: true, alphaTest: .5, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.5}), 0, 4.6, 0.02, g, false);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; mesh(new THREE.SphereGeometry(0.07, 8, 6), M(0xffffff, {e: 0xffe08a, ei: 2.5}), Math.cos(a) * 2.05 * Math.abs(Math.cos(a)) ** 0, 4.6 + Math.sin(a) * 1.55, 0.06, g, false); } }
+[[-12, 1.2], [6.5, 1.2], [16, 1.2]].forEach(([x, z]) => { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z);
+  mesh(new THREE.CylinderGeometry(0.15, 0.25, 6, 8), M(0x6a4a2f), 0, 3, 0, g);
+  for (let k = 0; k < 7; k++) { const l = mesh(RB(2.6, 0.06, 0.5, 0.03), M(0x2f8f3a), 0, 6, 0, g); l.geometry.translate(1.2, 0, 0); l.rotation.set(0, k / 7 * Math.PI * 2, -0.35); } });
+
+// ---------- traveller who claps when the plane lands ----------
+const CZ = 6, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x6b4a2a, brows: 0x4a2a14, shirt: 0x2bb3a3, pants: 0xc9b38a, eyes: 0x3a8ee6});
+const pillow = mesh(new THREE.TorusGeometry(0.32, 0.12, 10, 20, Math.PI * 1.5), M(0x7b6fe6, {r: .9}), 0, 1.5, 0, ch.body); pillow.rotation.set(Math.PI / 2, 0, -Math.PI * 0.25);
+mesh(RB(0.62, 0.12, 0.04, 0.03), M(0x111111, {r: .2}), 0, 0.33, 0.33, ch.head, false);
+// ---------- giant slot machine (faces +z, mouth toward the character) ----------
+const slot = new THREE.Group(); scene.add(slot); slot.position.set(-6.5, GY, CZ); slot.rotation.y = Math.PI / 2;
+const red = M(0xc8102e, {r: .35, m: .2}), gold = M(0xffcf3a, {m: .8, r: .25});
+mesh(RB(4.2, 6.2, 3.0, 0.4), red, 0, 3.1, 0, slot);
+mesh(RB(4.4, 0.4, 3.2, 0.15), gold, 0, 6.3, 0, slot); mesh(RB(4.4, 0.4, 3.2, 0.15), gold, 0, 0.2, 0, slot);
+const topSign = mesh(RB(3.6, 1.2, 0.4, 0.2), M(0xffffff, {e: 0xffd400, ei: 1.5}), 0, 7.1, 0, slot);
+{ const tx = textTexture('JACKPOT', {w: 512, h: 160, bg: '#ffd400', fg: '#c8102e', size: 110}); mesh(new THREE.PlaneGeometry(3.4, 1.05), new THREE.MeshStandardMaterial({map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .7}), 0, 7.1, 0.21, slot, false); }
+const symC = document.createElement('canvas'); symC.width = 768; symC.height = 256; const sq = symC.getContext('2d');
+['7', 'BAR', '$', '7', '★', 'BAR'].forEach((s, i) => { sq.fillStyle = i % 2 ? '#ffffff' : '#fff6d8'; sq.fillRect(i * 128, 0, 128, 256); sq.fillStyle = s === '7' ? '#d61f1f' : '#1f4e9c';
+  sq.save(); sq.translate(i * 128 + 64, 128); sq.rotate(-Math.PI / 2); sq.font = s.length > 2 ? '800 70px B' : '800 110px B'; sq.textAlign = 'center'; sq.textBaseline = 'middle'; sq.fillText(s, 0, 6); sq.restore(); });
+const symT = new THREE.CanvasTexture(symC); symT.colorSpace = THREE.SRGBColorSpace; symT.wrapS = symT.wrapT = THREE.RepeatWrapping;
+const reels = [-1, 0, 1].map(k => { const r = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 24, 1, true), new THREE.MeshStandardMaterial({map: symT.clone(), roughness: .4}), k * 1.05, 4.2, 1.2, slot, false); r.rotation.z = Math.PI / 2; r.material.map.needsUpdate = true; return r; });
+mesh(RB(3.6, 1.6, 0.2, 0.08), M(0x111111), 0, 4.2, 1.42, slot, false).position.z = 0.75;
+const lever = new THREE.Group(); slot.add(lever); lever.position.set(2.25, 3.8, 0); mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8), M(0xcfd3d8, {m: .8}), 0, 1.1, 0, lever); mesh(new THREE.SphereGeometry(0.3, 14, 10), M(0xd61f1f, {r: .2}), 0, 2.25, 0, lever);
+const mouth = mesh(RB(2.6, 0.9, 0.4, 0.2), M(0x111111), 0, 1.6, 1.4, slot, false);
+const lights = []; for (let i = 0; i < 20; i++) lights.push(mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0xffffff, {e: neon[i % 6], ei: 2}), -2.0 + (i % 10) * 0.44, i < 10 ? 5.7 : 2.7, 1.52, slot, false));
+// coins
+const NC = 260, coinM = new THREE.MeshStandardMaterial({color: 0xffcf3a, metalness: .85, roughness: .25});
+const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 16), coinM, NC); coins.frustumCulled = false; scene.add(coins); const co = new THREE.Object3D();
+const CB = []; for (let i = 0; i < NC; i++) CB.push({d: rnd(i) * 1.2, a: (rnd(i + 1) - 0.5) * 0.35, b: (rnd(i + 2) - 0.2) * 0.25, s: 18 + rnd(i + 3) * 8, r: rnd(i + 4) * 6});
+const NP = 120, pile = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 16), coinM, NP); pile.frustumCulled = false; scene.add(pile);
+const PB = []; for (let i = 0; i < NP; i++) { const r = Math.sqrt(rnd(i + 50)) * 1.6, a = rnd(i + 51) * 6.28; PB.push([Math.cos(a) * r, (1.6 - r) * 0.55 * rnd(i + 52) + 0.03, Math.sin(a) * r, rnd(i + 53) * 3]); }
+const death = makeDeath(scene, {fx, camera});
+
+const RI = ws(30) + 0.25, WP = makeWarp(RI, {pre: 0.7, slow: 0.25, stop: 0.12, post: 0.45, postRate: 0.4}), SI = WP.SI;
+const MOUTH = new THREE.Vector3(-6.5 + 1.45, GY + 1.6, CZ);
+const LAND = new THREE.Vector3(5.5, GY, CZ + 1.5), FLY = 0.7;
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['aplaudes', 3, 3, O], ['cuando', 4, 4, O], ['aterriza', 5, 5, O], ['el', 6, 6, O], ['avión', 7, 7, O]],
+  [['y', 8], ['te', 9], ['dispara', 10, 10, P], ['monedas', 11, 11, Y], ['una', 12], ['máquina', 13, 13, C], ['tragaperras', 14, 14, C], ['gigante', 15, 15, C]],
+  [['a', 16], ['200', 17, 17, Y], ['km/h', 18, 20, Y], ['en', 21], ['Las', 22, 22, C], ['Vegas,', 23, 23, C]],
+  [['lo', 24], ['más', 25], ['probable', 26], ['es', 27], ['que', 28], ['te', 29], ['mueras?', 30, 30, P]],
+  [['Sígueme', 31, 31, Y], ['para', 32], ['más', 33], ['datos.', 34, 34, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: ws(9) - 0.05, E: ws(16) - 0.05, F: ws(24) - 0.1, G: RI + 0.8, END: we(34) + 0.7};
+let RL = 0; for (let t = RI; t < RI + 4; t += 0.005) if (WP.tau(t) - SI >= FLY) { RL = t; break; }
+
+function clap(t) { const c = Math.abs(Math.sin(t * 9)); ch.armL.rotation.x = -1.3; ch.armR.rotation.x = -1.3; ch.armL.rotation.z = 0.15 + c * 0.35; ch.armR.rotation.z = -0.15 - c * 0.35; ch.smile.scale.set(1.3, 1.3, 1); }
+function spin(s, stopAt) { reels.forEach((r, i) => { const v = s < stopAt + i * 0.25 ? s * (14 + i * 3) : Math.floor((stopAt + i * 0.25) * (14 + i * 3) / 1.0472) * 1.0472; r.rotation.x = 0; r.material.map.offset.x = v / (Math.PI * 2); }); }
+function coinStream(s, on) { CB.forEach((c, i) => { const u = ((s * 1.6 + c.d) % 1.2); let p;
+  if (!on || u < 0) p = new THREE.Vector3(0, -50, 0); else p = new THREE.Vector3(MOUTH.x + u * c.s * Math.cos(c.a), MOUTH.y + u * c.s * c.b - 3 * u * u, MOUTH.z + u * c.s * Math.sin(c.a));
+  co.position.copy(p); co.rotation.set(s * c.r, s * c.r * 0.7, Math.PI / 2); co.updateMatrix(); coins.setMatrixAt(i, co.matrix); }); coins.instanceMatrix.needsUpdate = true; }
+function placePile(show, k) { PB.forEach(([x, y, z, r], i) => { co.position.set(LAND.x + x, show ? GY + y * k + 0.02 : -50, LAND.z + z); co.rotation.set(r, r * 2, r * 0.5); co.updateMatrix(); pile.setMatrixAt(i, co.matrix); }); pile.instanceMatrix.needsUpdate = true; }
+
+function draw(t) {
+  const s = WP.tau(t);
+  ch.reset(s); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); ch.root.visible = true; ch.smile.scale.set(1, 1, 1);
+  lights.forEach((l, i) => l.material.emissiveIntensity = ((Math.floor(s * 6) + i) % 2) ? 2.5 : 0.3);
+  lever.rotation.z = 0; spin(s, 1e9); coinStream(s, false); placePile(false, 0);
+  if (t < T.B) { const k = t / T.B; clap(t);
+    setCam(camera, [lerp(1.3, 0.9, k), 1.7, CZ + lerp(6.2, 5.4, k)], [0, 1.45, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); clap(t);
+    setCam(camera, [lerp(0.6, 0.45, k), 1.9, CZ + lerp(2.9, 2.6, k)], [0.1, 1.7, CZ]);
+    L.label('APLAUDE AL ATERRIZAR', 540, 1380, t, ws(3) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C); clap(t);
+    lever.rotation.z = -1.0 * Math.max(0, Math.sin(clamp((t - ws(10)) / 0.4) * Math.PI)); spin(s, ws(14) + 0.3);
+    setCam(camera, [lerp(2.5, 1.5, k), lerp(4.0, 4.4, k), CZ + lerp(3, 2.5, k)], [-6.5, 4.4, CZ]);
+    L.label('TRAGAPERRAS GIGANTE', 540, 520, t, ws(13) - 0.05, T.E - 0.02);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); clap(t); spin(s, 0);
+    coinStream(s, t > ws(17) - 0.2);
+    setCam(camera, [lerp(5, 4.4, k), 2.6, CZ + lerp(11, 10, k)], [-3.5, 3.4, CZ - 2]);
+    if (t > ws(17) - 0.2) speedLines(fx, t, {alpha: .2});
+    const v = Math.round(200 * clamp((t - ws(17) + 0.05) / 0.6)); L.label(v + ' km/h', 790, 1300, t, ws(17) - 0.1, ws(21) - 0.1, true, false);
+    L.label('LAS VEGAS · NEVADA', 540, 1520, t, ws(22) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { // slow-mo: the coin stream hits
+    spin(s, 0); coinStream(s, true);
+    if (s < SI) { const look = smooth(SI - 0.6, SI - 0.3, s); if (look < 0.5) clap(t); else { ch.scared(); ch.head.rotation.y = -1.2; ch.armL.rotation.z = -2.4; ch.armR.rotation.z = 2.4; } }
+    else { const q = s - SI, u = clamp(q / FLY); ch.root.position.set(lerp(0, LAND.x, u), GY + Math.sin(u * Math.PI) * 2.2, lerp(CZ, LAND.z, u)); ch.root.rotation.set(0, 0, -u * 4); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; }
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.45) / 0.2));
+    const fol = s > SI ? smooth(SI, SI + 0.3, s) : 0, cp = ch.root.position;
+    setCam(camera, [lerp(lerp(1.5, -1.6, slowk), cp.x - 1, fol), lerp(lerp(2.4, 1.8, slowk), cp.y + 2.2, fol), lerp(CZ + lerp(8.5, 4.6, slowk), cp.z + 8, fol)], [lerp(lerp(-1.5, -0.4, slowk), cp.x, fol), lerp(1.7, cp.y + 0.8, fol), CZ], t > RI ? Math.max(0, 0.22 * (1 - (t - RI) / 0.5)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+    death.update(t, RI, new THREE.Vector3(0, GY, CZ), {word: '¡CLINC!', color: '#ffd400', soulStart: 1e9, ringSize: 1.5});
+  } else { // buried under a pile of coins: JACKPOT
+    const q = s - SI; spin(s, 0); coinStream(s, q < FLY + 0.8);
+    if (q < FLY) { const u = clamp(q / FLY); ch.root.position.set(lerp(0, LAND.x, u), GY + Math.sin(u * Math.PI) * 2.2, lerp(CZ, LAND.z, u)); ch.root.rotation.set(0, 0, -u * 4); ch.scared(); }
+    else { ch.root.visible = false; placePile(true, clamp((q - FLY) / 0.6)); }
+    const k = clamp((t - T.G) / (T.END - T.G));
+    setCam(camera, [LAND.x + lerp(-2, -3, k), lerp(3.2, 4.2, k), LAND.z + lerp(7, 7.5, k)], [LAND.x, lerp(0.8, 2.0, k), LAND.z]);
+    if (q > FLY + 0.3) { L.label('¡JACKPOT!', 540, 720, t, RL + 0.3, T.END - 0.05, true); const f = (s * 4) % 1; fx.fillStyle = `rgba(255,212,0,${0.12 * (1 - f)})`; fx.fillRect(0, 0, W, H); }
+    death.update(t, RI, new THREE.Vector3(0, GY, CZ), {word: '¡CLINC!', color: '#ffd400', soulStart: RL + 0.5, soulPos: LAND.clone().add(new THREE.Vector3(0, 1.0, 0.3))});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(3) - 0.05, ws(13) - 0.05, ws(17) - 0.1, ws(22) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.14, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  {f: 'sfx/crowd.mp3', t: 0.1, v: 0.15, trim: 1.5, fadeOut: [1.0, 0.5]},
+  {f: 'sfx/clack.wav', t: ws(10), v: 0.7}, {f: 'sfx/reels.wav', t: ws(10) + 0.1, v: 0.6},
+  {f: 'sfx/ding.wav', t: ws(14) + 0.3, v: 0.4}, {f: 'sfx/ding.wav', t: ws(14) + 0.55, v: 0.4}, {f: 'sfx/ding.wav', t: ws(14) + 0.8, v: 0.4},
+  {f: 'sfx/coins.wav', t: ws(17) - 0.2, v: 0.6}, {f: 'sfx/coins.wav', t: ws(17) + 1.8, v: 0.6},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/coins.wav', t: WP.slowFrom, v: 0.7},
+  {f: 'sfx/punch.mp3', t: RI - 0.1, v: 0.9}, {f: 'sfx/boom.mp3', t: RI, v: 0.4},
+  {f: 'sfx/slide_up.wav', t: RI + 0.2, v: 0.4},
+  {f: 'sfx/coins.wav', t: RL, v: 1.0}, {f: 'sfx/thud.wav', t: RL, v: 0.7},
+  {f: 'sfx/jackpot.wav', t: RL + 0.3, v: 0.6}, {f: 'sfx/crowd.mp3', t: RL + 0.4, v: 0.3, trim: 2.5, fadeOut: [1.6, 0.9]},
+];
+window.__ready = true;
+</script>
+</body></html>

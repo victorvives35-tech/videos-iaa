@@ -21,3 +21,13 @@ $A "anoisesrc=d=0.5:c=white:a=0.8,highpass=f=1500,lowpass=f=6000,volume='0.6+0.4
 $A "anoisesrc=d=0.7:c=pink:a=0.8,lowpass=f=900" -af "afade=t=in:d=0.03,afade=t=out:st=0.15:d=0.55" poof.wav
 # cartoon swing whoosh (fast)
 $A "anoisesrc=d=0.45:c=white:a=0.7,bandpass=f=900:w=1.2" -af "afade=t=in:d=0.2,afade=t=out:st=0.25:d=0.2" swing.wav
+# coins shower (random metallic pings)
+$A "aevalsrc='0.35*sin(2*PI*(3000+1500*sin(floor(t*22)*7.3))*t)*exp(-30*mod(t\,1/22))':d=2.0:s=44100" coins.wav
+# jackpot bells
+$A "aevalsrc='0.3*(sin(2*PI*1568*t)+sin(2*PI*2093*t))*exp(-6*mod(t\,0.18))':d=1.6:s=44100" jackpot.wav
+# slot reels spinning (fast clicks)
+$A "aevalsrc='0.5*(random(0)*2-1)*exp(-120*mod(t\,0.045))':d=1.5:s=44100" reels.wav
+# stone creak / grind
+$A "anoisesrc=d=1.4:c=brown:a=0.9,bandpass=f=220:w=0.6,volume='0.5+0.5*sin(2*PI*7*t)':eval=frame" -af "afade=t=in:d=0.2,afade=t=out:st=1.0:d=0.4" creak.wav
+# wooden clack
+$A "aevalsrc='0.8*sin(2*PI*900*t)*exp(-60*t)+0.4*(random(0)*2-1)*exp(-90*t)':d=0.3:s=44100" clack.wav
