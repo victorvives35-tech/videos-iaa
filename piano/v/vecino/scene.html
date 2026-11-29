@@ -101,7 +101,7 @@ function draw(t) {
   theirs.walls.x1.parts.forEach(p => p.visible = !(s > SI + 0.4));
   if (s > S_GLASS) shards.update(s - S_GLASS, new THREE.Vector3(-5, 1.8, 0), new THREE.Vector3(1, 0, 0));
   // ---- cameras ----
-  if (t < T.B) { const k = t / T.B; setCam(camera, [lerp(-11.0, -10.4, k), 2.5, 3.8], [6, 1.6, -0.5]);
+  if (t < T.B) { const k = t / T.B; setCam(camera, [lerp(-10.0, -9.4, k), 2.3, -0.5], [7, 1.9, 0.3]);
     const p = L.proj(FACE.clone().add(new THREE.Vector3(0, 0.6, 0))); bubble(fx, Math.min(820, p[0] + 140), p[1], '¿Me das sal?', t, ws(6) - 0.1, T.B);
   } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); setCam(camera, [lerp(-8.6, -8.3, k), 1.8, lerp(5.8, 5.2, k)], [-7.5, 1.45, 1.2]);
     L.label('LO RECOMENDABLE: DÁRSELA ✓', 540, 1400, t, ws(13) - 0.05, T.C - 0.02);
@@ -120,7 +120,7 @@ function draw(t) {
     setCam(camera, [lerp(9, 8, k), lerp(2.5, 5, k), lerp(11, 20, k)], [lerp(13, 26, k), lerp(1.5, 22, k), lerp(0, -18, k)]);
   } else { const k = clamp((t - T.G) / (T.END - T.G));
     ch.root.rotation.y = Math.PI / 2; ch.scared(); ch.armL.rotation.z = -1.0;
-    setCam(camera, [lerp(-10.2, -9.8, k), 2.6, 4.6], [6, lerp(1.8, 3.0, k), -0.5]);
+    setCam(camera, [lerp(-9.6, -9.2, k), 2.4, -0.5], [8, lerp(2.0, 3.4, k), 0.3]);
     L.label('SIN SALERO', 540, 1380, t, ws(48) - 0.05, T.END - 0.05, true); L.label('SIN VECINO', 540, 1520, t, ws(51) - 0.05, T.END - 0.05, true);
     if (t > ws(51)) { star.position.set(18, 7, -4); star.scale.setScalar(0.3 + 0.3 * Math.abs(Math.sin(t * 8))); star.rotation.set(t * 3, t * 4, 0); }
   }
