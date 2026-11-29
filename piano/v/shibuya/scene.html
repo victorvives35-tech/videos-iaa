@@ -1,0 +1,123 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {buildPlace} from '/lib/places.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx} = ctx;
+scene.background = skyTexture([[0, '#3a5aa8'], [.55, '#8fb0dc'], [1, '#e2e9f2']]);
+scene.fog = new THREE.Fog(0xd8e2ee, 50, 150);
+buildPlace(scene, 'tokyo', {sign: 'SHIBUYA', signX: 7});
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- tourist with socks and sandals ----------
+const CZ = 9, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0xb07a3a, brows: 0x8a5a2a, shirt: 0xffffff, pants: 0xc9b38a, eyes: 0x3a8ee6, shoes: 0xffffff});
+[ch.legL, ch.legR].forEach(l => { mesh(RB(0.34, 0.05, 0.48, 0.02), M(0x7a4a24), 0, -0.84, 0.06, l, false);
+  [0.12, -0.05].forEach(z => mesh(RB(0.33, 0.04, 0.06, 0.02), M(0x7a4a24), 0, -0.73, z, l, false));
+  [-0.55, -0.45].forEach(y => mesh(RB(0.28, 0.025, 0.32, 0.01), M(0xd03a3a), 0, y + 0.0, 0, l, false)); });
+for (let i = 0; i < 5; i++) mesh(RB(0.12, 0.12, 0.02, 0.03), M([0x2f6fe0, 0xffc928, 0xff4f8b][i % 3]), -0.2 + (i % 3) * 0.2, 0.95 + Math.floor(i / 3) * 0.25, 0.205, ch.body, false);
+const cam = new THREE.Group(); ch.body.add(cam); cam.position.set(0.05, 1.05, 0.25);
+mesh(RB(0.24, 0.15, 0.1, 0.03), M(0x222222), 0, 0, 0, cam, false); mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 12), M(0x111111), 0, 0, 0.07, cam, false).rotation.x = Math.PI / 2;
+const sandal = mesh(RB(0.34, 0.05, 0.48, 0.02), M(0x7a4a24), 0, -50, 0); sandal.visible = false;
+// footprints on the pancake
+const prints = []; for (let i = 0; i < 9; i++) { const p = mesh(RB(0.16, 0.012, 0.32, 0.03), M(0x3a3a3a, {r: 1}), 0, -50, 0, scene, false); prints.push(p); }
+
+// ---------- crowd ----------
+const crowd = [];
+const shirts = [0x222222, 0xffffff, 0x2f5f9f, 0xd0021b, 0x8a8f99, 0xf2c14e, 0x3a7d44, 0xff8fb1, 0x5b3fa0];
+const pantsC = [0x1d2333, 0x3a3a3a, 0x4a5a7a, 0xc9b38a, 0x222222];
+for (let i = 0; i < 90; i++) {
+  const g = new THREE.Group(); scene.add(g); const s = 0.9 + rnd(i) * 0.2;
+  const legs = [-0.12, 0.12].map(x => { const l = new THREE.Group(); g.add(l); l.position.set(0, 0.75, x);
+    mesh(RB(0.2, 0.75, 0.2, 0.06), M(pantsC[i % pantsC.length]), 0, -0.37, 0, l); mesh(RB(0.28, 0.1, 0.22, 0.04), M(0x111111), 0.04, -0.72, 0, l, false); return l; });
+  mesh(RB(0.4, 0.62, 0.55, 0.1), M(shirts[i % shirts.length]), 0, 1.05, 0, g);
+  mesh(RB(0.4, 0.4, 0.4, 0.12), M([0xf2c39b, 0xd9a27a, 0xe8b48c][i % 3]), 0, 1.58, 0, g);
+  mesh(RB(0.44, 0.15, 0.44, 0.07), M([0x111111, 0x2b1d14, 0x5a3a22][i % 3]), -0.02, 1.8, 0, g, false);
+  if (i % 7 === 0) { mesh(new THREE.SphereGeometry(0.55, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), M([0xff4f8b, 0x4fd3ff, 0xffc928][i % 3], {r: .5}), 0, 2.45, 0, g, false);
+    mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 5), M(0x333333), 0, 2.0, 0, g, false); }
+  if (i % 5 === 0) mesh(RB(0.3, 0.35, 0.16, 0.05), M(0x2a2a2a), -0.28, 1.05, 0, g, false);
+  const dir = i % 2 ? 1 : -1; const lane = Math.floor(i / 2);
+  g.scale.setScalar(s);
+  crowd.push({g, legs, dir, x0: dir * -(9 + (lane % 15) * 1.7 + rnd(i + 3) * 1.2), z: 3.4 + ((lane * 7 + i) % 12) * 0.95 + rnd(i + 7) * 0.4, v: 3.0 + rnd(i + 11) * 0.7, ph: rnd(i) * 6});
+}
+// pedestrian signal
+const sig = new THREE.Group(); scene.add(sig); sig.position.set(-9.5, 0, 2.3);
+mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.2, 8), M(0x333333), 0, 1.6, 0, sig);
+mesh(RB(0.5, 0.9, 0.3, 0.05), M(0x1a1a1a), 0, 3.0, 0, sig);
+const red = mesh(new THREE.PlaneGeometry(0.32, 0.32), new THREE.MeshStandardMaterial({color: 0, emissive: 0xff2a2a}), 0, 3.2, 0.16, sig, false);
+const grn = mesh(new THREE.PlaneGeometry(0.32, 0.32), new THREE.MeshStandardMaterial({color: 0, emissive: 0x2aff6a}), 0, 2.8, 0.16, sig, false);
+
+const START = ws(8) - 0.05, IMPACT = ws(29) + 0.05;
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['llevas', 3], ['calcetines', 4, 4, O]],
+  [['con', 5, 5, O], ['sandalias', 6, 6, O], ['y', 7]],
+  [['te', 8], ['arrastra', 9, 9, P], ['una', 10], ['multitud', 11, 11, C], ['de', 12], ['3.000', 13, 14, Y], ['personas', 15, 15, Y]],
+  [['en', 16], ['el', 17], ['cruce', 18, 18, C], ['de', 19, 19, C], ['Shibuya,', 20, 20, C], ['en', 21], ['Tokio,', 22, 22, C]],
+  [['lo', 23], ['más', 24], ['probable', 25], ['es', 26], ['que', 27], ['te', 28], ['mueras?', 29, 29, P]],
+  [['Sígueme', 30, 30, Y], ['para', 31], ['más', 32], ['datos.', 33, 33, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(4) - 0.1, C: ws(8) - 0.05, E: ws(16) - 0.05, F: ws(23) - 0.1, G: ws(30) - 0.1, END: we(33) + 0.55};
+
+function placeCrowd(t) {
+  const go = t >= START; red.material.emissiveIntensity = go ? 0.1 : 1.8; grn.material.emissiveIntensity = go ? 1.8 : 0.1;
+  crowd.forEach(c => { const d = go ? (t - START) * c.v : 0; const x = c.x0 + c.dir * d;
+    c.g.position.set(x, GY + (go ? Math.abs(Math.sin(t * 9 + c.ph)) * 0.05 : 0), c.z); c.g.rotation.y = c.dir > 0 ? 0 : Math.PI;
+    c.legs.forEach((l, k) => l.rotation.z = go ? Math.sin(t * 9 + c.ph + k * Math.PI) * 0.5 : 0); });
+}
+
+function draw(t) {
+  ch.reset(t); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); ch.root.visible = true; sandal.visible = false; prints.forEach(p => p.position.y = -50);
+  placeCrowd(t >= T.G ? t + 9 : t);
+  const tour = () => { ch.armL.rotation.x = -1.6; ch.armL.rotation.z = 0.3; ch.armR.rotation.x = -1.6; ch.armR.rotation.z = -0.3; ch.head.rotation.y = Math.sin(t * 1.2) * 0.3; }; // taking a photo
+  if (t < T.B) { const k = t / T.B; tour();
+    setCam(camera, [lerp(1.3, 0.9, k), 1.6, CZ + lerp(6.6, 5.8, k)], [0, 1.3, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); tour(); ch.legL.rotation.x = Math.sin(t * 6) * 0.15;
+    setCam(camera, [lerp(1.0, 0.7, k), 0.35, CZ + lerp(2.0, 1.7, k)], [0, 0.05, CZ]);
+    L.label('CALCETINES + SANDALIAS', 540, 760, t, ws(4) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C); tour();
+    setCam(camera, [lerp(5, 4.2, k), 2.0, CZ + 1.6], [-14, 1.8, CZ - 0.5]);
+    L.label('MULTITUD', 540, 680, t, ws(11) - 0.05, ws(13) - 0.1);
+    L.label('3.000 personas', 540, 680, t, ws(13) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); tour();
+    if (t > ws(21)) { ch.scared(); ch.head.rotation.y = -0.8 + Math.sin(t * 6) * 0.8; }
+    setCam(camera, [lerp(12, 10, k), lerp(11, 9, k), CZ + lerp(22, 19, k)], [-1, 3, CZ - 3]);
+    L.label('CRUCE DE SHIBUYA · TOKIO', 540, 1500, t, ws(18) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F);
+    let sh = 0;
+    if (t < IMPACT) { const q = smooth(T.F, T.F + 0.5, t); ch.scared(); // crowd-surfing
+      ch.root.position.set(Math.sin(t * 3) * 0.6 + q * 1.2, GY + q * 2.1 + Math.sin(t * 9) * 0.08, CZ + Math.sin(t * 2.3) * 0.4);
+      ch.root.rotation.set(0, t * 2.5 * q, q * Math.PI / 2); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; ch.legL.rotation.x = Math.sin(t * 14) * 0.6; ch.legR.rotation.x = -Math.sin(t * 14) * 0.6;
+    } else { const q = t - IMPACT; ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(1.2, GY + 0.01, CZ);
+      sh = Math.max(0, 0.15 * (1 - q / 0.5)); fx.fillStyle = `rgba(255,255,255,${clamp(0.35 - q * 3)})`; fx.fillRect(0, 0, W, H);
+      prints.forEach((p, i) => { if (q > i * 0.07) p.position.set(1.2 + (rnd(i) - 0.5) * 1.0, GY + 0.05, CZ + (rnd(i + 5) - 0.5) * 2.0); p.rotation.y = (rnd(i + 2) - 0.5) * 1.2; }); }
+    setCam(camera, [lerp(3.5, 4.0, k), lerp(3.2, 3.8, k), CZ + lerp(8.5, 9.5, k)], [0.6, 1.6, CZ], sh, t);
+  } else { const k = (t - T.G) / (T.END - T.G);
+    ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(1.2, GY + 0.01, CZ);
+    prints.forEach((p, i) => { p.position.set(1.2 + (rnd(i) - 0.5) * 1.0, GY + 0.05, CZ + (rnd(i + 5) - 0.5) * 2.0); p.rotation.y = (rnd(i + 2) - 0.5) * 1.2; });
+    sandal.visible = true; sandal.position.set(2.6, GY + 0.03, CZ + 1.4); sandal.rotation.y = 0.8;
+    const a = lerp(-0.3, 0.3, k);
+    setCam(camera, [1.2 + Math.sin(a) * 5, lerp(7.5, 6.6, k), CZ + Math.cos(a) * 5], [1.2, 0, CZ]);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(4) - 0.05, ws(11) - 0.05, ws(13) - 0.05, ws(18) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.5})),
+  {f: 'sfx/crowd.mp3', t: START, v: 0.35, trim: 5, fadeOut: [4.2, 0.8]},
+  {f: 'sfx/crowd.mp3', t: START + 4.6, v: 0.45, trim: 5, fadeOut: [3.5, 1.5]},
+  {f: 'sfx/splat.mp3', t: IMPACT - 0.02, v: 0.8},
+];
+window.__ready = true;
+</script>
+</body></html>

@@ -81,7 +81,7 @@ export function textTexture(text, {w = 512, h = 200, bg = '#1f4e9c', fg = '#fff'
 }
 
 // ---------- Madrid street (sidewalk z<2, road 2..16, facades at z=-3) ----------
-export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, awnings, extend = false, tall = 0} = {}) {
+export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, awnings, extend = false, tall = 0, signBg = '#1f4e9c', signFg = '#fff', signW = 3.0} = {}) {
   const mesh = makeMesh(scene);
   mesh(new THREE.BoxGeometry(200, 0.3, 7), M(0xb9b4ab), 0, -0.15, -1.5);
   mesh(new THREE.BoxGeometry(200, 0.32, 0.35), M(0xe2ded6), 0, -0.14, 2.05);
@@ -123,9 +123,9 @@ export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, aw
   const bars = []; balList.forEach(([x, y]) => { for (let j = 0; j < 7; j++) bars.push([x - 0.85 + j * 0.283, y]); });
   inst(new THREE.BoxGeometry(0.04, 0.9, 0.04), railMat, bars, (o, [x, y]) => o.position.set(x, y - 0.6, -2.38), false);
   if (sign) {
-    const tx = textTexture(sign, {w: 640, size: sign.length > 10 ? 70 : 92});
-    const bm = M(0x1f4e9c);
-    mesh(new THREE.BoxGeometry(3.0, 0.94, 0.06), [bm, bm, bm, bm, new THREE.MeshStandardMaterial({map: tx, roughness: .6}), bm], signX, 4.0, -3.0);
+    const tx = textTexture(sign, {w: 640, size: sign.length > 16 ? 52 : sign.length > 10 ? 70 : 92, bg: signBg, fg: signFg});
+    const bm = M(new THREE.Color(signBg));
+    mesh(new THREE.BoxGeometry(signW, 0.94, 0.06), [bm, bm, bm, bm, new THREE.MeshStandardMaterial({map: tx, roughness: .6}), bm], signX, 4.0, -3.0);
   }
   const lamp = x => { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, 1.4);
     mesh(new THREE.CylinderGeometry(0.08, 0.11, 5, 10), railMat, 0, 2.5, 0, g); mesh(RB(0.9, 0.16, 0.16, 0.05), railMat, -0.35, 5, 0, g);
@@ -135,7 +135,7 @@ export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, aw
     mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.4, 8), M(0x6b4a2f), 0, 1.2, 0, g);
     [[0, 3, 0, 1.2], [0.6, 2.7, 0.2, 0.85], [-0.6, 2.8, -0.1, 0.9], [0, 3.6, 0.1, 0.8]].forEach(([a, b, c, r]) => mesh(new THREE.IcosahedronGeometry(r, 1), M(0x4f9a3f, {f: true}), a, b, c, g)); };
   [-14, 4.5, 15].forEach(tree);
-  return {glassMat, frameMat, railMat, mesh};
+  return {glassMat, frameMat, railMat, mesh, blds};
 }
 
 export function car(scene, x, z, col) {
