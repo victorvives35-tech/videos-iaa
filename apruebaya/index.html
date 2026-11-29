@@ -159,7 +159,8 @@ textarea { width: 100%; min-height: 130px; margin-top: 12px; padding: 12px; bord
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 14px; font-weight: 700; z-index: 30; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
 .empty { text-align: center; padding: 22px 10px; color: var(--muted); }
 .copybox { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 8px 8px 8px 12px; }
-.copybox code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 13px; }
+.copybox code { flex: 1; min-width: 0; font-size: 12px; white-space: normal; word-break: break-all; max-height: 4.6em; overflow-y: auto; user-select: all; -webkit-user-select: all; }
+.stack > * { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 400px) { .question { font-size: 22px; } h1 { font-size: 26px; } .pill { padding: 0 8px; } .word { font-size: 20px; } }
 </style>
@@ -212,6 +213,8 @@ const S = {
   gen: null, game: null, lastResult: null, muted: false,
 };
 try { const m = localStorage.getItem("ay-muted"); if (m) S.muted = m === "1"; } catch {}
+S.nick = ""; S.publicMsg = "";
+try { S.nick = localStorage.getItem("ay-nick") || ""; } catch {}
 try { const st = JSON.parse(localStorage.getItem("ay-stats") || "null"); if (st && typeof st.points === "number") S.stats = Object.assign(S.stats, st); } catch {}
 
 /* ============================================================ utilidades */
@@ -348,6 +351,7 @@ function render() {
     S.view === "retos" ? viewRetos() :
     S.view === "ranking" ? viewRanking() : viewInicio());
   if (S.view === "ranking" || S.view === "retos" || S.screen === "result") fillNames();
+  if (S.screen === "result") refreshPublicLink();
 }
 
 /* ---------- inicio */
@@ -657,7 +661,6 @@ function viewResult() {
   const head = pct >= 90 ? "¡Matrícula de honor!" : pct >= 70 ? "¡Aprobado con nota!" : pct >= 50 ? "¡Aprobado!" : "Aún no… ¡pero casi!";
   const wrong = r.quiz.questions.map((q, i) => ({ q, a: r.answers[i] })).filter(x => x.a && !x.a.ok);
   const board = playBoards[r.quiz.id];
-  const shareUrl = "#reto-" + r.quiz.id;
   return h("div", { class: "stack" },
     h("section", { class: "card score", "aria-labelledby": "res-t" },
       h("p", { class: "eyebrow", text: r.quiz.title }),
@@ -671,10 +674,15 @@ function viewResult() {
       h("div", { class: "row", style: "width:100%;margin-top:12px" },
         h("button", { class: "btn yellow grow", onclick: () => startGame(r.quiz), text: "Jugar otra vez" }),
         h("button", { class: "btn grow", onclick: () => { S.screen = null; S.game = null; go(r.quiz.example ? "inicio" : "retos"); }, text: "Salir" }))),
-    !r.quiz.example ? h("section", { class: "card", "aria-labelledby": "sh-t" },
-      h("h2", { id: "sh-t", text: "Reta a tu clase" }),
-      h("p", { class: "muted small", style: "margin:4px 0 10px", text: "Este juego ya está en Retos para quien abra ApruebaYa. Para mandar el enlace directo, usa Compartir › Copiar enlace en este artefacto: lleva al reto." }),
-      h("div", { class: "copybox" }, h("code", { text: shareUrl }), h("button", { class: "btn", onclick: e => copyText(shareUrl, e.currentTarget), text: "Copiar código" }))) : null,
+    h("section", { class: "card", "aria-labelledby": "sh-t" },
+      h("h2", { id: "sh-t", text: "Compártelo con cualquiera" }),
+      h("p", { class: "muted small", style: "margin:4px 0 10px", text: "Este enlace abre el juego en la web pública de ApruebaYa: tus amigos lo juegan sin cuenta y ven tu puntuación como reto." }),
+      h("label", { for: "nick", class: "small", style: "font-weight:700", text: "Tu nombre en el reto" }),
+      h("input", { id: "nick", maxlength: "24", placeholder: "Ej.: Leo", value: S.nick, autocomplete: "nickname",
+        style: "display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)",
+        oninput: e => { S.nick = e.target.value; try { localStorage.setItem("ay-nick", S.nick); } catch {} refreshPublicLink(); } }),
+      h("button", { class: "btn yellow block", id: "pubcopy", style: "margin-top:10px", onclick: e => copyText(S.publicMsg, e.currentTarget), text: "Copiar enlace para WhatsApp" }),
+      h("div", { class: "copybox", style: "margin-top:10px" }, h("code", { id: "publink", text: "Preparando enlace…" }))),
     board && board.length ? h("section", { class: "card", "aria-labelledby": "lb-t" }, h("h2", { id: "lb-t", style: "margin-bottom:8px", text: "Ranking de este reto" }), rankList(board.map(p => ({ id: p.user, pts: p.score })))) : null,
     wrong.length ? h("section", { class: "review", "aria-labelledby": "rv-t" },
       h("h2", { id: "rv-t", text: `Repasa tus ${wrong.length} ${wrong.length === 1 ? "fallo" : "fallos"}` }),
@@ -684,8 +692,34 @@ function viewResult() {
         q.explain ? h("p", { class: "muted small", text: q.explain }) : null))) : h("p", { class: "empty", text: "Sin fallos. Este tema ya lo dominas." }));
 }
 function copyText(txt, btn) {
-  try { navigator.clipboard.writeText(txt).then(() => { btn.textContent = "Copiado"; }, () => toast("Selecciona el código y cópialo a mano.")); }
-  catch { toast("Selecciona el código y cópialo a mano."); }
+  if (!txt) { toast("Un segundo, se está preparando el enlace."); return; }
+  try { navigator.clipboard.writeText(txt).then(() => { btn.textContent = "¡Copiado! Pégalo en WhatsApp"; }, () => toast("Mantén pulsado el enlace de abajo y cópialo.")); }
+  catch { toast("Mantén pulsado el enlace de abajo y cópialo."); }
+}
+
+/* ---------- enlace a la web pública: el juego viaja comprimido en el #, igual que allí */
+const PUBLIC_URL = "https://victorvives35-tech.github.io/videos-iaa/jugar.html";
+const b64u = buf => { let s = ""; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+async function packChallenge(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (window.CompressionStream) {
+    const cs = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return "z" + b64u(await new Response(cs).arrayBuffer());
+  }
+  return "j" + b64u(bytes);
+}
+let pubSeq = 0;
+async function refreshPublicLink() {
+  const r = S.lastResult; if (!r) return;
+  const seq = ++pubSeq;
+  const name = (S.nick || "").trim().slice(0, 24) || "Alguien";
+  const quiz = { title: r.quiz.title, subject: r.quiz.subject, questions: r.quiz.questions.map(q => ({ q: q.q, options: q.options, answer: q.answer, explain: q.explain || "" })) };
+  try {
+    const url = PUBLIC_URL + "#reto=" + await packChallenge({ name, score: r.score, quiz });
+    if (seq !== pubSeq) return;
+    S.publicMsg = `He sacado ${fmt(r.score)} puntos en «${r.quiz.title}» en ApruebaYa. ¿Me superas? ${url}`;
+    const el = $("#publink"); if (el) el.textContent = url;
+  } catch { const el = $("#publink"); if (el) el.textContent = "No se pudo crear el enlace."; }
 }
 
 /* ---------- retos */
