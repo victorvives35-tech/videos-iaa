@@ -28,7 +28,7 @@ def main():
     sneeze = None
     if cfg.get("gag") == "sneeze":
         sneeze = np.load(os.path.join(work, "sneeze.npy"))
-        gaps[0] = 0.25 + sneeze.size / SR + 0.35
+        gaps[0] = 0.25 + sneeze.size / SR + 0.45
     t = 0.3
     for l, g in zip(L, gaps):
         l["t0"], l["t1"] = t, t + l["dur"]
@@ -42,13 +42,24 @@ def main():
         i0 = int(l["t0"] * SR)
         voice[i0:i0 + a.size] += a[:n - i0]
     Sn = None
+    aah = []
     if sneeze is not None:
         s0 = L[0]["t1"] + 0.25
         i0 = int(s0 * SR); voice[i0:i0 + sneeze.size] += sneeze[:n - i0]
-        e = np.convolve(np.abs(sneeze), np.ones(1200) / 1200, "same")
-        half = int(sneeze.size * 0.55)
-        # el "¡CHÍS!" es el último pico fuerte
-        Sn = s0 + (half + int(np.argmax(e[half:]))) / SR - 0.05
+        segp = os.path.join(work, "sneeze_segs.json")
+        if os.path.exists(segp):  # estornudo por tramos: aah / AAAH / AAAAAH / ¡ACHÍS!
+            st = json.load(open(segp))["starts"]
+            aah = [s0 + x for x in st[:3]]
+            Sn = s0 + st[3] + 0.04
+        else:
+            e = np.convolve(np.abs(sneeze), np.ones(1200) / 1200, "same")
+            half = int(sneeze.size * 0.55)
+            Sn = s0 + (half + int(np.argmax(e[half:]))) / SR - 0.05
+            aah = [s0]
+        sfxp = os.path.join(work, "sneeze_sfx.npy")
+        if os.path.exists(sfxp):
+            sx = np.load(sfxp); j0 = int((Sn - 0.96) * SR)
+            voice[j0:j0 + sx.size] += 0.9 * sx[:max(0, n - j0)]
     hop = SR // FPS
     frames = int(total * FPS) + 2
     env = np.array([math.sqrt(float((voice[f * hop:(f + 1) * hop] ** 2).mean())) if f * hop < n else 0.0
@@ -120,8 +131,11 @@ def main():
     for l in L:
         caps += words_caps(l)
     if Sn is not None:
-        caps.append(dict(text="aaah...", t0=L[0]["t1"] + 0.3, t1=Sn - 0.25))
-        caps.append(dict(text="¡ACHÍS!", t0=Sn - 0.2, t1=Sn + 0.6))
+        words = ["aah...", "¡AAAH...!", "¡¡AAAAAH!!"]
+        for k, t0 in enumerate(aah):
+            t1 = aah[k + 1] if k + 1 < len(aah) else Sn - 0.02
+            caps.append(dict(text=words[min(k, 2)], t0=t0, t1=t1, lvl=k))
+        caps.append(dict(text="¡ACHÍS!", t0=Sn - 0.02, t1=Sn + 1.0, big=True))
     caps.sort(key=lambda c: c["t0"])
     for a, b in zip(caps, caps[1:]):
         a["t1"] = min(a["t1"], b["t0"])
@@ -130,11 +144,11 @@ def main():
     while bt < total:
         blinks.append(bt); bt += rb.uniform(2.0, 3.0)
     tl = dict(gag=cfg.get("gag", "eyes"), fps=FPS, total=total, frames=int(total * FPS), env=[round(float(x), 3) for x in env], blinks=blinks,
-              marks=dict(A=A, D=D, M=M, Mend=Mend, S=S, end=total, A1=L[0]["t1"], Sn=Sn or 0),
+              marks=dict(A=A, D=D, M=M, Mend=Mend, S=S, end=total, A1=L[0]["t1"], Sn=Sn or 0, aah=aah if Sn else []),
               caps=caps, cards=[dict(text=L[1].get("card", "DÍA 1"), t0=D - 0.05, t1=L[1]["t1"] + 0.3)],
               hook_end=L[0]["t1"] + 0.1)
     json.dump(tl, open(os.path.join(work, "timeline.json"), "w"), ensure_ascii=False)
-    print(f"total={total:.2f}s frames={tl['frames']}", {k: round(v, 2) for k, v in tl["marks"].items()})
+    print(f"total={total:.2f}s frames={tl['frames']}", {k: (round(v, 2) if not isinstance(v, list) else [round(x, 2) for x in v]) for k, v in tl["marks"].items()})
 
 
 if __name__ == "__main__":

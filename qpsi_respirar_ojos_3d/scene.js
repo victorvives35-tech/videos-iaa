@@ -318,7 +318,7 @@ const ghostLight = new THREE.PointLight(0x9cc4ff, 0, 2.5, 1.5); ghost.head.add(g
 // burbujas de aire
 const bubMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.45, clearcoat: 1, envMapIntensity: 3, depthWrite: false });
 const bubbles = [];
-{ const r = rng(21); for (let i = 0; i < 26; i++) {
+{ const r = rng(21); for (let i = 0; i < 64; i++) {
   const b = mesh(new THREE.SphereGeometry(1, 20, 14), bubMat, false); scene.add(b);
   bubbles.push({ b, side: i % 2 ? 1 : -1, off: r(), sx: (r() - 0.5) * 0.5, sy: (r() - 0.5) * 0.4, size: 0.008 + r() * 0.012, speed: 0.7 + r() * 0.5 }); } }
 
@@ -439,10 +439,16 @@ window.renderFrame = (t) => {
   const ins = TL.gag === 'ear' ? sstep(A + 0.95, A1 - 0.15, t) : 0;
   const NOSE = TL.gag === 'nose';
   const SN = TL.gag === 'sneeze', Sn = TL.marks.Sn || 0;
-  const pre = SN && t < Sn ? sstep(Sn - 1.25, Sn - 0.06, t) : 0;
+  let pre = 0;
+  if (SN && t < Sn) { // tres fases de "aah" con amagos
+    const ah = TL.marks.aah || [Sn - 1.2]; const w = [0.35, 0.3, 0.35];
+    ah.forEach((a0, k) => { pre += w[k] * sstep(a0, a0 + 0.4, t); if (k < ah.length - 1) pre -= 0.12 * sstep(a0 + 0.75, a0 + 1.0, t) * (1 - sstep(ah[k + 1], ah[k + 1] + 0.2, t)); });
+    pre = clamp(pre + 0.12 * sstep(Sn - 0.35, Sn - 0.05, t), 0, 1.1);
+  }
   const popped = SN && t >= Sn ? 1 : 0, dtp = t - Sn;
   if (SN) pinch = 0;
-  const ext = popped ? 0.19 + 0.1 * Math.exp(-dtp * 3.2) * Math.sin(dtp * 21) : 0;
+  const ext = popped ? 0.26 + 0.15 * Math.exp(-dtp * 3.0) * Math.sin(dtp * 22) : 0;
+  const snap = popped ? Math.exp(-dtp * 4.5) * Math.cos(dtp * 13) : 0;   // latigazo amortiguado
   const drink = NOSE ? sstep(A + 0.95, A1 - 0.05, t) : 0;
   if (NOSE) pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(D - 0.15, D + 0.3, t));
   if (TL.gag === 'ear') pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(A1 - 0.25, A1 + 0.35, t));
@@ -468,10 +474,11 @@ window.renderFrame = (t) => {
   };
   if (EAR) { s.puff *= 0.4; }
   if (SN) {
-    s.headPitch += -0.3 * pre + (popped ? 0.32 * Math.exp(-dtp * 6) * (1 - dead) : 0);
-    s.lean += -0.06 * pre + (popped ? 0.08 * Math.exp(-dtp * 6) * (1 - dead) : 0);
-    if (pre > 0) { s.mouth = 0.25 + 0.55 * pre; s.eyeOpen = 1.05; s.browUp = 0.8 * pre; s.browAng = -0.2 * pre; }
-    if (popped && dtp < 0.35) s.mouth = 0.9 * (1 - dtp / 0.35);
+    s.headPitch += -0.42 * pre + (popped ? 0.55 * snap * (1 - dead) : 0) + 0.02 * pre * Math.sin(t * 40);
+    s.lean += -0.16 * pre + (popped ? 0.3 * snap * (1 - dead) : 0);
+    s.headRoll += 0.08 * pre * Math.sin(t * 3);
+    if (pre > 0) { s.mouth = Math.max(envAt(t), 0.3 + 0.5 * pre); s.eyeOpen = 1.1; s.browUp = 1.0 * pre; s.browAng = -0.3 * pre; s.bulge = 0.35 * pre; s.puff = 0.0; }
+    if (popped && dtp < 0.45) s.mouth = 1.0 * (1 - dtp / 0.45);
     if (popped && !dead) { s.gazeX = 0.5 * Math.sin(t * 7); s.gazeY = 0.3 * Math.sin(t * 5.3); s.cross = 0; }
   }
   if (NOSE) {
@@ -479,6 +486,8 @@ window.renderFrame = (t) => {
     if (pinch > 0.3 && !dead) s.mouth = 0;
   }
   poseCharacter(hero, s, t);
+  if (SN && !dead) { const mo = Math.max(pre, popped ? Math.max(0, 1 - dtp / 0.45) : 0); hero.mouth.scale.set(1 + 0.6 * mo, 1 + 1.4 * mo, 1 + 0.3 * mo); }
+  else hero.mouth.scale.set(1 - s.puff * 0.35, 1, 1);
   for (let i = 0; i < 2; i++) {
     const e = hero.eyes[i].e, sx = i ? 1 : -1;
     const wob = popped ? Math.exp(-dtp * 1.5) : 0;
@@ -576,10 +585,18 @@ window.renderFrame = (t) => {
     for (const sx of [-1, 1]) { const a = hero['arm' + sx]; a.up.rotation.set(-0.3 * k, 0, sx * (0.13 + 1.1 * k)); a.el.rotation.set(-0.1, 0, 0); a.wr.rotation.set(0, 0, 0); }
     for (const sx of [-1, 1]) { hero['leg' + sx].hp.rotation.set(0.05 * k, 0, sx * (0.05 + 0.18 * k)); }
   }
+  if (SN && !dead) { // brazos: se abren al coger aire y salen disparados al estornudar
+    for (const sx of [-1, 1]) { const a = hero['arm' + sx]; const k = 0.5 * pre + (popped ? 0.9 * Math.max(0, snap) : 0);
+      a.up.rotation.set(-0.25 * k, 0, sx * (0.13 + 0.7 * k)); a.el.rotation.set(-0.5 * k - 0.15, 0, 0); }
+  }
   // caída hacia atrás, tieso, con rebote
   hero.root.rotation.x = -(Math.PI / 2 - 0.03) * fall + bounce;
   hero.root.position.y = 0.13 * fall;
   hero.root.position.z = 0.02 * fall;
+  if (SN && popped) { // retroceso + saltito por la fuerza del estornudo
+    hero.root.position.z += -0.18 * (1 - Math.exp(-dtp * 9));
+    if (!dead) hero.root.position.y += 0.07 * Math.max(0, Math.sin(Math.min(dtp * 9, Math.PI)));
+  }
 
   // --- fantasma
   const go = ghostUp;
@@ -622,12 +639,13 @@ window.renderFrame = (t) => {
     const ph = ((t * bb.speed * 0.9 + bb.off) % 1);
     if (SN) { // rociada del estornudo
       if (bb.b.material !== sprayMat) bb.b.material = sprayMat;
-      const age = dtp - bb.off * 0.25;
-      if (!popped || age < 0 || age > 0.9) { bb.b.visible = false; continue; }
-      const src = V(0, -0.06, 0.24).applyMatrix4(hero.head.matrixWorld);
-      const dir = V(bb.sx * 1.6, 0.3 + bb.sy, 1).transformDirection(hero.head.matrixWorld).multiplyScalar(1.6 * bb.speed);
-      const p = src.add(dir.multiplyScalar(age)); p.y -= 2.2 * age * age;
-      bb.b.position.copy(p); const sz = (0.006 + bb.size * 0.5) * (1 - age / 0.9);
+      const age = dtp - bb.off * 0.3;
+      if (!popped || age < 0 || age > 1.1) { bb.b.visible = false; continue; }
+      const fromMouth = bb.off > 0.5;
+      const src = (fromMouth ? V(0, -0.11, 0.2) : V(0, -0.06, 0.24)).applyMatrix4(hero.head.matrixWorld);
+      const dir = V(bb.sx * 2.4, 0.25 + bb.sy * 1.5, 1).transformDirection(hero.head.matrixWorld).multiplyScalar(2.6 * bb.speed);
+      const p = src.add(dir.multiplyScalar(age)); p.y -= 2.0 * age * age;
+      bb.b.position.copy(p); const sz = (0.004 + bb.size * 0.4) * (1 - age / 1.1);
       bb.b.scale.setScalar(Math.max(sz, 1e-4)); bb.b.visible = true;
       continue;
     }
@@ -673,14 +691,15 @@ window.renderFrame = (t) => {
   }
 
   // --- cámara
-  const shakeCam = suffo * (1 - dead) * 0.004 + (popped ? 0.03 * Math.exp(-dtp * 8) : 0);
+  const shakeCam = suffo * (1 - dead) * 0.004 + (popped ? 0.07 * Math.exp(-dtp * 6) : 0) + (SN ? 0.004 * pre : 0);
   // posición final de la cabeza tumbada (para el primer plano del muerto)
   const hp = V(0, 0.14, -1.44);
   const gh = V(0, 1.68, -1.1);
   const camKeys = [
     [0.0, [0.0, 1.0, 4.4, 0, 0.88, 0]],
     [A + 0.2, [0.0, 1.0, 4.2, 0, 0.88, 0]],
-    ...(TL.gag === 'sneeze' ? [[A + 1.0, [0.12, 1.42, 1.75, 0, 1.38, 0]], [Sn - 0.15, [0.06, 1.46, 1.3, 0, 1.44, 0]], [Sn + 0.6, [0.55, 1.5, 1.6, 0, 1.45, 0.08]],
+    ...(TL.gag === 'sneeze' ? [[A + 1.0, [0.12, 1.42, 1.75, 0, 1.38, 0]], [(TL.marks.aah || [Sn - 1])[0], [0.1, 1.42, 1.65, 0, 1.4, 0]],
+      [Sn - 0.12, [0.04, 1.36, 1.15, 0, 1.47, -0.05]], [Sn + 0.07, [0.05, 1.46, 1.22, 0, 1.45, 0]], [Sn + 0.7, [0.55, 1.5, 1.7, 0, 1.45, 0.08]],
       [D - 0.3, [0.5, 1.52, 1.65, 0, 1.44, 0.05]], [Md + 0.1, [0.4, 1.5, 1.4, 0, 1.45, 0.05]]] : []),
     ...(TL.gag === 'nose' ? [[A + 1.0, [0.12, 1.42, 1.5, 0, 1.35, 0]], [D - 0.3, [0.1, 1.45, 1.6, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.25, 0, 1.43, 0]]] : []),
     ...(TL.gag === 'nose' || TL.gag === 'sneeze' ? [] : TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
