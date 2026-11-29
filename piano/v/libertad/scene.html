@@ -1,0 +1,162 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, setLine, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer} = ctx;
+scene.background = skyTexture([[0, '#2c6cc8'], [.55, '#8fc2ec'], [1, '#e8f0f6']]);
+scene.fog = new THREE.Fog(0xe0eaf2, 150, 600); sun.intensity = 2.6; sun.position.set(20, 60, 40);
+Object.assign(sun.shadow.camera, {left: -25, right: 25, top: 60, bottom: -5, far: 200}); sun.target.position.set(0, 25, 0);
+camera.far = 1500; camera.updateProjectionMatrix();
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 19.9 + 2.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- harbour, island, skyline ----------
+mesh(new THREE.BoxGeometry(2000, 0.2, 2000), new THREE.MeshStandardMaterial({color: 0x2a6f9a, roughness: .2, metalness: .3}), 0, -1, 0, scene, false);
+mesh(new THREE.CylinderGeometry(28, 30, 2, 8), M(0x6a8a4a, {r: 1}), 0, 0, 0);
+mesh(new THREE.CylinderGeometry(18, 18, 6, 8), M(0xc8b89a, {r: .9}), 0, 3, 0).rotation.y = Math.PI / 8;
+for (let i = 0; i < 70; i++) { const x = -260 + i * 7.5 + rnd(i) * 3, h = 20 + rnd(i + 1) * 80, w = 5 + rnd(i + 2) * 6;
+  mesh(new THREE.BoxGeometry(w, h, w), M([0x8a96a8, 0x6a7a90, 0xa8b2c0, 0x5a6a80][i % 4], {r: .4, m: .3}), x, h / 2 - 1, -320 - rnd(i + 3) * 40, scene, false); }
+{ const es = new THREE.Group(); scene.add(es); es.position.set(-60, -1, -340); mesh(new THREE.BoxGeometry(14, 120, 14), M(0x9aa4b0), 0, 60, 0, es); mesh(new THREE.BoxGeometry(9, 30, 9), M(0x9aa4b0), 0, 135, 0, es); mesh(new THREE.ConeGeometry(2, 22, 8), M(0xc8d0da), 0, 161, 0, es); }
+
+// ---------- the statue ----------
+const cu = M(0x6fb09a, {r: .7}), cuD = M(0x4f8f7a, {r: .8});
+const st = new THREE.Group(); scene.add(st);
+mesh(new THREE.BoxGeometry(13, 16, 13), M(0xd8ccb2, {r: .9}), 0, 14, 0, st); mesh(new THREE.BoxGeometry(14, 1.2, 14), M(0xc8bca2), 0, 22.4, 0, st);
+const robe = mesh(new THREE.CylinderGeometry(3.0, 5.2, 14, 24), cu, 0, 30, 0, st);
+for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; mesh(new THREE.BoxGeometry(0.3, 13, 0.6), cuD, Math.cos(a) * 4.0, 29.5, Math.sin(a) * 4.0, st, false).rotation.y = -a; }
+mesh(RB(6.6, 3.2, 3.6, 0.8), cu, 0, 37.2, 0, st);
+mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.4, 14), cu, 0, 39.1, 0, st);
+const head = new THREE.Group(); st.add(head); head.position.set(0, 41.2, 0.1);
+mesh(RB(3.2, 3.8, 3.3, 1.0), cu, 0, 0, 0, head);
+mesh(RB(3.4, 1.2, 3.0, 0.5), cuD, 0, 1.4, -0.3, head);
+const eyes = [-0.65, 0.65].map(x => { const e = new THREE.Group(); head.add(e); e.position.set(x, 0.35, 1.62);
+  const w = mesh(new THREE.SphereGeometry(0.42, 16, 12), M(0xffffff), 0, 0, 0, e, false); w.scale.z = 0.35; mesh(new THREE.SphereGeometry(0.2, 12, 8), M(0x1a2a24), 0, 0, 0.13, e, false).scale.z = 0.4;
+  const lid = mesh(new THREE.SphereGeometry(0.44, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), cu, 0, 0, 0, e, false); lid.scale.z = 0.4; lid.rotation.x = -0.4; e.userData.lid = lid; return e; });
+const brows = [-0.65, 0.65].map(x => mesh(RB(0.9, 0.2, 0.25, 0.08), cuD, x, 0.95, 1.6, head, false));
+mesh(RB(0.45, 1.0, 0.5, 0.18), cu, 0, -0.15, 1.75, head);
+const lips = mesh(RB(1.0, 0.22, 0.2, 0.08), cuD, 0, -0.95, 1.62, head, false);
+const crown = new THREE.Group(); head.add(crown); crown.position.set(0, 1.6, 0);
+mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.6, 24), cu, 0, 0, 0, crown);
+for (let k = 0; k < 7; k++) { const a = -Math.PI * 0.45 + k * Math.PI * 0.15; const sp = mesh(new THREE.ConeGeometry(0.3, 2.6, 6), cu, Math.sin(a) * 1.9, 1.0, Math.cos(a) * 1.9, crown); sp.rotation.set(Math.cos(a) * 0.6, 0, -Math.sin(a) * 0.6); }
+// right arm up with torch
+const RS = new THREE.Vector3(3.2, 37.8, 0), RH = new THREE.Vector3(4.6, 47, 0.6);
+setLine(mesh(new THREE.CylinderGeometry(0.75, 0.85, 1, 12), cu, 0, 0, 0, st), RS, RH);
+const torch = new THREE.Group(); st.add(torch); torch.position.copy(RH);
+mesh(new THREE.CylinderGeometry(0.6, 0.35, 2.2, 12), cu, 0, 1.0, 0, torch); mesh(new THREE.CylinderGeometry(1.2, 1.0, 0.5, 16), M(0xc9a040, {m: .7, r: .3}), 0, 2.2, 0, torch);
+const flame = mesh(new THREE.ConeGeometry(0.9, 2.4, 14), M(0xffc040, {e: 0xffa020, ei: 2.2}), 0, 3.5, 0, torch, false);
+// left arm (animated) + tablet
+const LS = new THREE.Vector3(-3.2, 37.8, 0);
+const upper = mesh(new THREE.CylinderGeometry(0.75, 0.85, 1, 12), cu, 0, 0, 0, st);
+const hand = new THREE.Group(); st.add(hand);
+mesh(RB(0.6, 2.2, 1.9, 0.3), cu, 0, 0, 0, hand); [-0.6, -0.2, 0.2, 0.6].forEach(z => mesh(RB(0.45, 1.2, 0.38, 0.17), cu, 0, 1.5, z, hand)); mesh(RB(0.45, 0.9, 0.4, 0.17), cu, 0, 0.2, 1.1, hand).rotation.x = -0.6;
+const tablet = new THREE.Group(); st.add(tablet);
+mesh(RB(2.6, 3.6, 0.6, 0.15), cu, 0, 0, 0, tablet); mesh(new THREE.PlaneGeometry(2.0, 0.8), new THREE.MeshStandardMaterial({map: textTexture('JULY IV', {w: 512, h: 200, bg: '#6fb09a', fg: '#2f5f4a', size: 90})}), 0, 0.3, 0.31, tablet, false);
+
+// ---------- character on her left shoulder ----------
+const CP = new THREE.Vector3(-2.7, 38.8, 1.0);
+const ch = makeCharacter(scene, {hair: 0x6b4a2a, brows: 0x4a2a14, shirt: 0xffffff, pants: 0x2d3e63, eyes: 0x3a8ee6});
+for (let i = 0; i < 3; i++) mesh(RB(0.67, 0.08, 0.41, 0.02), M(0xd61f1f), 0, 0.92 + i * 0.2, 0, ch.body, false);
+mesh(RB(0.3, 0.2, 0.42, 0.05), M(0x1f3b9a), -0.18, 1.32, 0, ch.body, false);
+const camB = new THREE.Group(); ch.handR.add(camB); camB.position.set(0, 0.05, 0.12);
+mesh(RB(0.34, 0.22, 0.14, 0.04), M(0x1a1a1a), 0, 0, 0, camB, false); mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 12), M(0x111111), 0, 0, 0.1, camB, false).rotation.x = Math.PI / 2;
+const flashB = mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0xffffff, {e: 0xffffff, ei: 4}), 0.12, 0.08, 0.08, camB, false);
+const wings = [-1, 1].map(s => { const w = mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: .55}), s * 0.35, 1.35, -0.25, ch.body, false); w.scale.set(1, 0.25, 0.6); w.visible = false; return w; });
+// pancake on the palm
+const palmCake = ch.pancake;
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x4f8f7a});
+
+// ---------- timing ----------
+const RI = ws(28) + 0.2, WP = makeWarp(RI, {pre: 0.75, slow: 0.25, stop: 0.16, post: 0.45, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const FLASHES = [0.6, 1.1, 1.6, 2.1, 2.5];
+const HREST = new THREE.Vector3(-3.4, 33.2, 2.6), HUP = new THREE.Vector3(-8.5, 42.5, 3.5), HHIT = new THREE.Vector3(-2.75, 39.8, 1.5), HSHOW = new THREE.Vector3(-6.5, 38.5, 6.5);
+const S_UP = ws(14) - 0.2;
+function handAt(s) { if (s < S_UP) return {p: HREST, ry: 0, rz: -0.3};
+  if (s < SI - 0.3) { const u = smooth(S_UP, S_UP + 0.7, s); return {p: new THREE.Vector3().lerpVectors(HREST, HUP, u).add(new THREE.Vector3(0, Math.sin(s * 3) * 0.2 * u, 0)), ry: 0, rz: -0.3 + 0.6 * u}; }
+  if (s < SI) { const u = clamp((s - (SI - 0.3)) / 0.3); return {p: new THREE.Vector3().lerpVectors(HUP, HHIT, u * u), ry: 0, rz: 0.3 - 0.3 * u}; }
+  if (s < SI + 0.5) return {p: HHIT, ry: 0, rz: 0};
+  const u = smooth(SI + 0.5, SI + 1.2, s); return {p: new THREE.Vector3().lerpVectors(HHIT, HSHOW, u), ry: -Math.PI / 2 * u, rz: 0}; }
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['molestas', 3, 3, O], ['con', 4, 4, O], ['flash', 5, 5, Y]],
+  [['a', 6], ['la', 7], ['Estatua', 8, 8, C], ['de', 9, 9, C], ['la', 10, 10, C], ['Libertad', 11, 11, C]],
+  [['y', 12], ['te', 13], ['aplasta', 14, 14, P], ['de', 15], ['una', 16], ['palmada', 17, 17, P]],
+  [['como', 18], ['a', 19], ['un', 20], ['mosquito,', 21, 21, O]],
+  [['lo', 22], ['más', 23], ['probable', 24], ['es', 25], ['que', 26], ['te', 27], ['mueras?', 28, 28, P]],
+  [['Sígueme', 29, 29, Y], ['para', 30], ['más', 31], ['datos.', 32, 32, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: FLASHES[0] - 0.1, C: ws(8) - 0.05, D: ws(12) - 0.05, E: ws(22) - 0.1, G: RI + 0.8, END: Math.max(we(32) + 0.6, RI + 4.0)};
+
+function shoot(t) { ch.armR.rotation.x = -1.6; ch.armR.rotation.z = -0.2; ch.root.rotation.y = 2.6; ch.head.rotation.x = -0.35;
+  let fl = 0; FLASHES.forEach(f => { const q = t - f; if (q >= 0 && q < 0.12) fl = 1 - q / 0.12; }); flashB.material.emissiveIntensity = 1 + fl * 8; return fl; }
+
+function draw(t) {
+  const s = tau(t);
+  ch.reset(s); ch.root.position.copy(CP); ch.root.rotation.set(0, 2.6, 0); ch.root.visible = true; wings.forEach(w => w.visible = false); camB.visible = true;
+  const fl = s < SI ? shoot(s) : 0;
+  // statue face: squints at flashes, gets angrier
+  const anger = smooth(0.6, ws(14), s);
+  eyes.forEach(e => e.userData.lid.rotation.x = -0.4 + (fl > 0 ? 1.4 : 0.6 * anger)); brows.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * 0.45 * anger; b.position.y = 0.95 - 0.12 * anger; });
+  lips.scale.set(1 - 0.3 * anger, 1, 1); flame.scale.set(1 + Math.sin(s * 9) * 0.08, 1 + Math.sin(s * 11) * 0.12, 1);
+  head.rotation.set(0, 0, 0);
+  if (s >= SI + 0.5) { lips.scale.set(1.3, 1, 1); brows.forEach(b => { b.rotation.z = 0; b.position.y = 1.05; }); eyes.forEach(e => e.userData.lid.rotation.x = 0.2); head.rotation.z = 0.08; }   // satisfied
+  const h = handAt(s); hand.position.copy(h.p); hand.rotation.set(0, h.ry, h.rz); setLine(upper, LS, h.p.clone().add(new THREE.Vector3(0, -0.9, 0)));
+  // tablet: held, then dropped when she raises the hand
+  if (s < S_UP) { tablet.position.copy(HREST).add(new THREE.Vector3(0.2, 0.6, 1.2)); tablet.rotation.set(0.1, 0.2, 0.2); }
+  else { const q = s - S_UP; const y = Math.max(5.6, 34 - 9.8 * q * q); tablet.position.set(-4.5 - q * 1.5, y, 4.5 + q * 1.2); tablet.rotation.set(q * 3, 0.2, q * 2); if (y <= 5.6) tablet.rotation.set(-Math.PI / 2, 0.4, 0); }
+  // squash
+  if (s >= SI) { ch.root.visible = false; palmCake.visible = true;
+    hand.updateMatrixWorld(true); const pp = new THREE.Vector3(0.34, 0.3, 0); hand.localToWorld(pp); palmCake.position.copy(pp);
+    palmCake.quaternion.copy(hand.quaternion); palmCake.rotateZ(-Math.PI / 2); palmCake.scale.setScalar(0.9); }
+  // ---- cameras ----
+  if (t < T.B) { setCam(camera, [-1.0, 40.2, 9.5], [-2.0, 40.0, 0.5]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B);
+    setCam(camera, [lerp(-1.2, -1.4, k), 40.4, lerp(6.8, 6.0, k)], [-1.6, 40.2, 0.8]);
+    if (fl > 0) { fx.fillStyle = `rgba(255,255,255,${0.8 * fl})`; fx.fillRect(0, 0, W, H); }
+    L.label('FOTOS CON FLASH', 540, 1400, t, ws(5) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C);
+    setCam(camera, [lerp(26, 22, k), lerp(22, 26, k), lerp(70, 62, k)], [0, lerp(28, 32, k), 0]);
+    L.label('ESTATUA DE LA LIBERTAD', 540, 1520, t, ws(8) - 0.05, T.D - 0.02);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D);
+    setCam(camera, [lerp(4, 2, k), lerp(40, 41, k), lerp(20, 17, k)], [-2.5, 40, 0]);
+    if (t > ws(18) - 0.1) { wings.forEach(w => { w.visible = true; w.rotation.x = Math.sin(t * 80) * 0.6; }); }
+    L.label('PALMADA', 540, 600, t, ws(17) - 0.05, ws(18) - 0.1, true);
+    L.label('COMO UN MOSQUITO', 540, 600, t, ws(21) - 0.05, T.E - 0.02, true);
+  } else if (t < T.G) { const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2));
+    if (s < SI) { const look = smooth(SI - 0.6, SI - 0.3, s); if (look > 0.3) { ch.scared(); ch.root.rotation.y = lerp(2.6, -0.8, look); ch.head.rotation.x = -0.4; ch.armL.rotation.z = -2.4; ch.armR.rotation.z = 2.0; } }
+    setCam(camera, [lerp(-0.5, 1.5, slowk), lerp(39.5, 39.8, slowk), lerp(11, 8.5, slowk)], [lerp(-3, -3.5, slowk), lerp(40.5, 40, slowk), 1], t > RI ? Math.max(0, 0.3 * (1 - (t - RI) / 0.6)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+  } else { const k = clamp((t - T.G) / (T.END - T.G));
+    setCam(camera, [HSHOW.x + lerp(0.6, 1.2, k), HSHOW.y + lerp(1.0, 1.8, k), HSHOW.z + lerp(7.5, 8.5, k)], [HSHOW.x, HSHOW.y + lerp(1.0, 1.8, k), HSHOW.z]);
+    if (t > T.G + 0.6) L.label('¡MOSQUITO ELIMINADO!', 540, 1620, t, T.G + 0.6, T.END - 0.05, true);
+  }
+  death.update(t, RI, HHIT, {word: '¡PLAS!', soulStart: T.G + 0.4, soulPos: HSHOW.clone().add(new THREE.Vector3(0.8, 0.8, 0.6)), ringSize: 0.01});
+  death.soul.scale.multiplyScalar(0.9);
+  d2.pre(t, RI, HHIT, {debrisScale: 0.6, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RI)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.13, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/bgm.mp3', t: RI + 1.0, v: 0.11, trim: 4, fadeOut: [2.0, 1.4]},
+  ...FLASHES.map(f => ({f: 'sfx/flash.wav', t: f, v: 0.7})),
+  {f: 'sfx/pop.mp3', t: ws(5) - 0.05, v: 0.4}, {f: 'sfx/pop.mp3', t: ws(8) - 0.05, v: 0.4}, {f: 'sfx/pop.mp3', t: T.END, v: 0.4},
+  {f: 'sfx/rumble.wav', t: ws(12), v: 0.5}, {f: 'sfx/swing.wav', t: ws(14) - 0.1, v: 0.6},
+  {f: 'sfx/thud.wav', t: tau(ws(14)) + 1.75, v: 0.6}, {f: 'sfx/boom.mp3', t: ws(14) + 1.75, v: 0.3},
+  {f: 'sfx/buzz.wav', t: ws(18) - 0.1, v: 0.6}, {f: 'sfx/buzz.wav', t: ws(21), v: 0.6},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/swing.wav', t: RI - 0.35, v: 0.9},
+  {f: 'sfx/punch.mp3', t: RI - 0.08, v: 1.0}, {f: 'sfx/splat.mp3', t: RI, v: 1.0}, {f: 'sfx/boom.mp3', t: RI, v: 0.5},
+  {f: 'sfx/ding.wav', t: T.G + 0.6, v: 0.4}, {f: 'sfx/crowd.mp3', t: T.G + 0.8, v: 0.25, trim: 2.5, fadeOut: [1.6, 0.9]},
+];
+window.__ready = true;
+</script>
+</body></html>
