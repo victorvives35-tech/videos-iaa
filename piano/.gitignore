@@ -3,3 +3,4 @@ frames/
 render.log
 *.wav
 __pycache__/
+*.log
