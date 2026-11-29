@@ -3,7 +3,7 @@ import json, subprocess, sys, os
 d = sys.argv[1]; tl = json.load(open(os.path.join(d, "timeline.json")))
 inp, fl = [], []
 for i, e in enumerate(tl["audio"]):
-    f = e["f"] if os.path.exists(e["f"]) else os.path.join(d, e["f"])
+    f = os.path.join(d, e["f"]) if os.path.exists(os.path.join(d, e["f"])) else e["f"]  # per-video file wins (voice.mp3)
     inp += ["-i", f]; ms = max(0, int(e["t"] * 1000)); extra = ""
     if e.get("trim"): extra += f",atrim={e.get('skip',0)}:{e.get('skip',0)+e['trim']:.2f},asetpts=PTS-STARTPTS"
     if e.get("fadeOut"): extra += f",afade=t=out:st={e['fadeOut'][0]:.2f}:d={e['fadeOut'][1]:.2f}"
