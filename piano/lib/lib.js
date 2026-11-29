@@ -55,6 +55,7 @@ export async function setup() {
   Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 22, bottom: -6, near: 1, far: 80}); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun); scene.add(sun.target); sun.target.position.set(0, 6, 0);
   sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4;
+  const rim = new THREE.DirectionalLight(0xcfe2ff, 1.4); rim.position.set(-14, 18, -22); scene.add(rim);
   const fx = document.getElementById('fx').getContext('2d');
   const hq = makeHQ(renderer, scene, camera, W, H);
   return {renderer, scene, camera, sun, hemi, fx, hq};
@@ -153,7 +154,8 @@ export function car(scene, x, z, col) {
 // ---------- blocky character ----------
 export function makeCharacter(scene, o = {}) {
   const mesh = makeMesh(scene);
-  const skin = M(o.skin ?? 0xf2c39b), hairM = M(o.hair ?? 0xd9531e, {r: .85}), shirt = M(o.shirt ?? 0x2bb3a3), jeans = M(o.pants ?? 0x274b8f), shoeM = M(o.shoes ?? 0xf5f5f5), dark = M(0x1a1a1a, {r: .4});
+  const skin = new THREE.MeshPhysicalMaterial({color: o.skin ?? 0xf2c39b, roughness: .55, sheen: .7, sheenColor: new THREE.Color(0xffc8b8), sheenRoughness: .45}); skin.userData.nodetail = true;
+  const _unused = M(o.skin ?? 0xf2c39b), hairM = M(o.hair ?? 0xd9531e, {r: .85}), shirt = M(o.shirt ?? 0x2bb3a3), jeans = M(o.pants ?? 0x274b8f), shoeM = new THREE.MeshPhysicalMaterial({color: o.shoes ?? 0xf5f5f5, roughness: .35, clearcoat: .6, clearcoatRoughness: .3}), dark = M(0x1a1a1a, {r: .4});
   const root = new THREE.Group(); scene.add(root);
   const body = new THREE.Group(); root.add(body);
   const legL = new THREE.Group(), legR = new THREE.Group(); body.add(legL, legR); legL.position.set(-0.17, 0.82, 0); legR.position.set(0.17, 0.82, 0);
@@ -202,6 +204,9 @@ export function makeCharacter(scene, o = {}) {
     smile.visible = true; mouthO.visible = false; eyes.forEach(e => e.scale.set(1, 1, 1)); brows.forEach(b => { b.position.y = 0.45; b.rotation.z = 0; }); body.position.set(0, 0, 0);
     const blink = (t % 2.7) < 0.12 ? 0.1 : 1; eyes.forEach(e => e.scale.y = blink);
     armL.rotation.x = Math.sin(t * 2.2) * 0.08; armR.rotation.x = -Math.sin(t * 2.2) * 0.06; body.position.y = Math.abs(Math.sin(t * 2.2)) * 0.01;
+    body.scale.set(1 + Math.sin(t * 2.6) * 0.008, 1 + Math.sin(t * 2.6) * 0.014, 1); head.rotation.z = Math.sin(t * 1.1) * 0.025;
+    const sx = Math.round(Math.sin(t * 0.83) * 2) * 0.008, sy = Math.round(Math.sin(t * 0.57 + 1) * 1.5) * 0.006;
+    eyes.forEach(e => { e.children.slice(1).forEach(c => { c.position.x = (c.userData.x0 ??= c.position.x) + sx; c.position.y = (c.userData.y0 ??= c.position.y) + sy; }); });
   };
   ch.scared = function () { smile.visible = false; mouthO.visible = true; brows.forEach(b => b.position.y = 0.5); eyes.forEach(e => e.scale.set(1.25, 1.25, 1)); };
   return ch;
@@ -260,7 +265,11 @@ export function makeLabeler(camera) {
 
 export function setCam(camera, p, l, shake = 0, t = 0) {
   camera.position.set(p[0] + Math.sin(t * 61) * shake, p[1] + Math.sin(t * 47 + 1) * shake, p[2]);
-  camera.lookAt(l[0], l[1], l[2]); camera.updateMatrixWorld(true);
+  camera.lookAt(l[0], l[1], l[2]);
+  const T = window.__t || 0;   // subtle handheld drift (always on)
+  camera.rotateX(Math.sin(T * 1.3) * 0.0035 + Math.sin(T * 3.1) * 0.0015); camera.rotateY(Math.sin(T * 0.9 + 1) * 0.004 + Math.sin(T * 2.3) * 0.0012); camera.rotateZ(Math.sin(T * 0.7) * 0.003);
+  camera.userData.focus = Math.hypot(p[0] - l[0], p[1] - l[1], p[2] - l[2]);
+  camera.updateMatrixWorld(true);
 }
 
 export function speedLines(fx, t, {n = 26, alpha = .55, dir = 1} = {}) {
@@ -273,7 +282,7 @@ export function speedLines(fx, t, {n = 26, alpha = .55, dir = 1} = {}) {
 // frame driver: common chrome (bar, brand, end card) around a per-video draw(t)
 export function driver({renderer, scene, camera, fx, hq}, {END, TOTAL, caption, labeler, draw, after}) {
   return function renderAt(t) {
-    labeler.clear(); fx.clearRect(0, 0, W, H);
+    window.__t = t; labeler.clear(); fx.clearRect(0, 0, W, H);
     document.getElementById('bar').style.width = (clamp(t / END) * W) + 'px';
     const endOn = t >= END; document.getElementById('end').style.display = endOn ? 'flex' : 'none';
     document.getElementById('brand').style.display = endOn ? 'none' : 'flex';

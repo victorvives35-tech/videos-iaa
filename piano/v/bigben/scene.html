@@ -1,0 +1,187 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, setLine, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+scene.background = skyTexture([[0, '#4a6fa8'], [.5, '#a8bed8'], [1, '#e8e4dc']]);
+scene.fog = new THREE.Fog(0xdcdcd8, 90, 330); sun.intensity = 2.4; sun.color.setHex(0xffe6c8); sun.position.set(24, 40, 26);
+Object.assign(sun.shadow.camera, {left: -30, right: 30, top: 60, bottom: -6, far: 160}); sun.target.position.set(-4, 12, -14);
+camera.far = 900; camera.updateProjectionMatrix();
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 33.9 + 1.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- Westminster: river, bridge, palace, Elizabeth Tower ----------
+mesh(new THREE.BoxGeometry(900, 0.2, 900), new THREE.MeshStandardMaterial({color: 0x4a5a52, roughness: .25, metalness: .2}), 0, -2, 0, scene, false);
+mesh(new THREE.BoxGeometry(14, 0.6, 400), M(0x8a8478, {r: .9}), 6, -0.3, 0);                    // bridge deck along z
+mesh(new THREE.BoxGeometry(14.2, 0.05, 400), M(0x5a5c60), 6, 0.01, 0, scene, false);
+for (let z = -200; z < 200; z += 6) mesh(new THREE.BoxGeometry(0.2, 0.02, 2.4), M(0xf2f2f2), 6, 0.04, z, scene, false);
+const green = M(0x2f6a4a, {r: .6});
+[-1, 1].forEach(sd => { mesh(new THREE.BoxGeometry(0.3, 1.1, 400), green, 6 + sd * 7, 0.55, 0); for (let z = -60; z < 60; z += 8) { const lp = new THREE.Group(); scene.add(lp); lp.position.set(6 + sd * 7, 0, z);
+  mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.5, 8), green, 0, 2.25, 0, lp); mesh(new THREE.SphereGeometry(0.3, 10, 8), M(0xfff3c0, {e: 0xffe9a0, ei: .6}), 0, 4.7, 0, lp, false); } });
+const stone = M(0xd6c39a, {r: .85}), stoneD = M(0xb8a47c, {r: .9}), gold = M(0xc9a040, {m: .7, r: .3}), roofM = M(0x3f4a52, {r: .6, m: .2});
+// palace
+const pal = new THREE.Group(); scene.add(pal); pal.position.set(-26, 0, -12);
+mesh(new THREE.BoxGeometry(18, 12, 80), stone, 0, 6, -30, pal); for (let z = -68; z < 8; z += 3) { mesh(new THREE.BoxGeometry(18.4, 0.4, 0.4), stoneD, 0, 12.2, z, pal, false);
+  mesh(new THREE.BoxGeometry(0.4, 3, 0.4), stoneD, 9.1, 13.4, z, pal); mesh(new THREE.ConeGeometry(0.35, 1.2, 4), stoneD, 9.1, 15.4, z, pal); for (let f = 0; f < 3; f++) mesh(new THREE.PlaneGeometry(1.0, 2.2), M(0x3a4048), 9.02, 2 + f * 3.6, z + 1.5, pal, false).rotation.y = Math.PI / 2; }
+mesh(new THREE.BoxGeometry(10, 26, 10), stone, 0, 13, -62, pal); mesh(new THREE.ConeGeometry(7, 6, 4), roofM, 0, 29, -62, pal).rotation.y = Math.PI / 4;
+// Elizabeth Tower (base centre TB)
+const TB = new THREE.Vector3(-8, 0, -6);
+const tower = new THREE.Group(); scene.add(tower); tower.position.copy(TB);
+mesh(new THREE.BoxGeometry(8, 30, 8), stone, 0, 15, 0, tower);
+for (let y = 2; y < 30; y += 3.2) { mesh(new THREE.BoxGeometry(8.3, 0.25, 8.3), stoneD, 0, y, 0, tower, false); [-2.4, 0, 2.4].forEach(x => mesh(new THREE.PlaneGeometry(1.2, 2.2), M(0x3a4048), x, y + 1.4, 4.01, tower, false)); }
+[-3.9, 3.9].forEach(x => [-3.9, 3.9].forEach(z => mesh(new THREE.BoxGeometry(0.7, 42, 0.7), stoneD, x, 21, z, tower)));
+mesh(new THREE.BoxGeometry(9, 8, 9), stone, 0, 34, 0, tower); mesh(new THREE.BoxGeometry(9.4, 0.6, 9.4), gold, 0, 38.2, 0, tower);
+// clock face (front, +z) with moving hands
+const CLK = new THREE.Vector3(0, 34, 4.55);
+mesh(new THREE.CylinderGeometry(3.3, 3.3, 0.2, 40), gold, CLK.x, CLK.y, CLK.z, tower).rotation.x = Math.PI / 2;
+mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.22, 40), M(0xf4efe0, {e: 0xfff2d0, ei: .15}), CLK.x, CLK.y, CLK.z + 0.02, tower).rotation.x = Math.PI / 2;
+for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mesh(RB(0.16, 0.5, 0.05, 0.02), M(0x1a1a1a), Math.sin(a) * 2.55, CLK.y + Math.cos(a) * 2.55, CLK.z + 0.15, tower, false).rotation.z = -a; }
+const hHand = new THREE.Group(); tower.add(hHand); hHand.position.set(0, CLK.y, CLK.z + 0.2); mesh(RB(0.22, 1.5, 0.06, 0.03), M(0x1a1a1a), 0, 0.7, 0, hHand, false);
+const mHand = new THREE.Group(); tower.add(mHand); mHand.position.set(0, CLK.y, CLK.z + 0.25); mesh(RB(0.14, 2.4, 0.06, 0.03), M(0x1a1a1a), 0, 1.1, 0, mHand, false);
+// belfry with arches
+const BELL_Y = 41.5;
+mesh(new THREE.BoxGeometry(8.4, 0.6, 8.4), stone, 0, 38.6, 0, tower); [-3.5, 3.5].forEach(x => [-3.5, 3.5].forEach(z => mesh(new THREE.BoxGeometry(1.2, 6, 1.2), stone, x, 41.8, z, tower)));
+mesh(new THREE.BoxGeometry(8.4, 0.8, 8.4), stone, 0, 45, 0, tower); mesh(new THREE.ConeGeometry(5.6, 12, 4), roofM, 0, 51.4, 0, tower).rotation.y = Math.PI / 4;
+mesh(new THREE.ConeGeometry(0.4, 4, 8), gold, 0, 59, 0, tower);
+
+// ---------- the bell (local origin at the crown, opening down) ----------
+const bell = new THREE.Group(); scene.add(bell); const bIn = new THREE.Group(); bell.add(bIn);
+const bronze = new THREE.MeshPhysicalMaterial({color: 0x8a6a32, metalness: .85, roughness: .32, clearcoat: .3});
+{ const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20; const r = 0.5 + 1.5 * Math.pow(u, 2.2) + (u > 0.85 ? (u - 0.85) * 3 : 0); pts.push(new THREE.Vector2(r, -u * 3.2)); }
+  pts.push(new THREE.Vector2(1.7, -3.2)); const g = new THREE.LatheGeometry(pts, 48); mesh(g, bronze, 0, 0, 0, bIn).material.side = THREE.DoubleSide; }
+mesh(new THREE.TorusGeometry(0.4, 0.15, 10, 20), bronze, 0, 0.3, 0, bIn); mesh(new THREE.TorusGeometry(2.0, 0.12, 8, 40), bronze, 0, -2.9, 0, bIn).rotation.x = Math.PI / 2;
+const clapper = mesh(new THREE.SphereGeometry(0.45, 16, 12), M(0x3a3a3a, {m: .6}), 0, -3.0, 0, bIn); setLine(mesh(new THREE.CylinderGeometry(0.08, 0.08, 1, 8), M(0x3a3a3a), 0, 0, 0, bIn), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -2.8, 0));
+const bFace = new THREE.Group(); bIn.add(bFace); bFace.position.set(0, -1.6, 1.1); bFace.rotation.x = -0.25;
+const bEyes = [-0.42, 0.42].map(x => { const e = new THREE.Group(); bFace.add(e); e.position.set(x, 0.1, 0.12); mesh(new THREE.SphereGeometry(0.26, 16, 12), M(0xffffff, {r: .3}), 0, 0, 0, e, false).scale.z = 0.4;
+  mesh(new THREE.SphereGeometry(0.13, 12, 8), M(0x111111), 0, 0, 0.09, e, false).scale.z = 0.4; const lid = mesh(new THREE.SphereGeometry(0.28, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), bronze, 0, 0, 0, e, false); lid.scale.z = 0.42; e.userData.lid = lid; return e; });
+const bBrows = [-0.42, 0.42].map(x => mesh(RB(0.55, 0.12, 0.12, 0.04), M(0x2a1e10), x, 0.42, 0.18, bFace, false));
+const bMouth = mesh(RB(0.6, 0.12, 0.1, 0.05), M(0x1a1208), 0, -0.45, 0.16, bFace, false);
+const chainM = M(0x4a4a4a, {m: .7, r: .4}); const chain = mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 8), chainM, 0, 0, 0, scene); const links = []; for (let i = 0; i < 26; i++) { const l = mesh(new THREE.TorusGeometry(0.28, 0.08, 6, 12), chainM, 0, -99, 0, scene, false); links.push(l); }
+const steam = makeDust(scene, 16, 0xffffff);
+
+// ---------- character + phone, red phone box behind ----------
+const CP = new THREE.Vector3(3.2, 0, 3.0);
+const ch = makeCharacter(scene, {hair: 0x8b4a1f, brows: 0x6b3412, shirt: 0x5b3fa0, pants: 0x2d3436, eyes: 0x3a8ee6});
+const scarf = mesh(new THREE.TorusGeometry(0.28, 0.1, 8, 16), M(0xd61f1f), 0, 1.47, 0, ch.body, false); scarf.rotation.x = Math.PI / 2;
+const phone = new THREE.Group(); ch.handR.add(phone); phone.position.set(0, 0.05, 0.08);
+mesh(RB(0.18, 0.32, 0.03, 0.03), M(0x1a1a1a), 0, 0, 0, phone, false); const scr = mesh(new THREE.PlaneGeometry(0.15, 0.27), new THREE.MeshStandardMaterial({map: textTexture('12:00', {w: 256, h: 420, bg: '#ff3d6e', fg: '#ffffff', size: 70}), emissive: 0xffffff, emissiveIntensity: .5}), 0, 0, 0.02, phone, false);
+scr.material.emissiveMap = scr.material.map;
+const DIR = new THREE.Vector3(1, 0, -0.12).normalize();       // swing direction at impact (away from the tower)
+const BOX = CP.clone().addScaledVector(DIR, 1.25);
+const pbox = new THREE.Group(); scene.add(pbox); pbox.position.copy(BOX); pbox.rotation.y = Math.atan2(DIR.x, DIR.z);
+const red = M(0xc8102e, {r: .35}); mesh(RB(1.2, 2.7, 1.2, 0.08), red, 0, 1.35, 0.55, pbox); mesh(RB(1.32, 0.3, 1.32, 0.1), red, 0, 2.8, 0.55, pbox);
+{ const tx = textTexture('TELEPHONE', {w: 512, h: 96, bg: '#111111', fg: '#ffffff', size: 64}); mesh(new THREE.PlaneGeometry(1.0, 0.2), new THREE.MeshStandardMaterial({map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: .4}), 0, 2.5, -0.06, pbox, false).rotation.y = Math.PI; }
+for (let k = 0; k < 3; k++) mesh(new THREE.PlaneGeometry(0.85, 0.5), M(0x2f4f72, {r: .1}), 0, 0.8 + k * 0.55, -0.06, pbox, false).rotation.y = Math.PI;
+// accordion-man (replaces the character after the hit): bellows along DIR
+const acc = new THREE.Group(); scene.add(acc); acc.visible = false;
+const accIn = new THREE.Group(); acc.add(accIn);
+const folds = []; for (let i = 0; i < 9; i++) { const f = mesh(RB(0.08, 0.95, 0.6, 0.02), i % 2 ? M(0x4a2f8a) : ch.mats.shirt, 0, 1.1, 0, accIn); folds.push(f); }
+const accHead = new THREE.Group(); accIn.add(accHead); mesh(RB(0.62, 0.6, 0.22, 0.12), ch.mats.skin, 0, 0, 0, accHead); mesh(RB(0.68, 0.2, 0.26, 0.08), ch.mats.hairM, 0, 0.32, 0, accHead);
+[-0.13, 0.13].forEach(x => [0.78, -0.78].forEach(r => { const b = mesh(new THREE.BoxGeometry(0.12, 0.025, 0.02), M(0x111111), x, 0.03, 0.12, accHead, false); b.rotation.z = r; }));
+const tongue = mesh(RB(0.1, 0.16, 0.03, 0.02), M(0xe86a7a), 0.05, -0.18, 0.12, accHead, false);
+const accLegs = [-0.17, 0.17].map(x => { const l = mesh(RB(0.27, 0.8, 0.3, 0.08), ch.mats.jeans, 0, 0.4, x, accIn); return l; });
+const notes = []; for (let i = 0; i < 6; i++) { const n = mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({map: textTexture(i % 2 ? '♪' : '♫', {w: 128, h: 128, bg: '#ffd21a', fg: '#1a1a2e', size: 100}), transparent: true}), 0, -99, 0, scene, false); notes.push(n); }
+const dust = makeDust(scene, 30, 0xe0d8c8);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xc8102e});
+
+// ---------- timing ----------
+const RI = ws(23) + 0.45, WP = makeWarp(RI, {pre: 0.8, slow: 0.22, stop: 0.18, post: 0.45, postRate: 0.35}), SI = WP.SI, tau = WP.tau;
+const S_RING = ws(10) - 0.05, S_ANGRY = ws(17), S_OUT = ws(20) - 0.1;
+const PIV = TB.clone().add(new THREE.Vector3(0, 46.5, 0));                       // chain anchor
+const HIT = CP.clone().add(new THREE.Vector3(0, 1.4, 0)).addScaledVector(DIR, -1.4);   // bell centre at contact
+const vHit = HIT.clone().sub(PIV), Lc = vHit.length();
+const vBack = new THREE.Vector3(-0.75, 0.55, -0.1).normalize().multiplyScalar(Lc);    // pulled back up behind the tower
+const BELFRY = TB.clone().add(new THREE.Vector3(0, BELL_Y + 1.6, 0));
+function bellPos(s) {
+  if (s < S_OUT) return {p: BELFRY.clone(), tilt: 0};
+  const u1 = smooth(S_OUT, S_OUT + 0.6, s);                                    // pops out and is yanked back up
+  if (s < SI - 0.9) { const p = BELFRY.clone().lerp(PIV.clone().add(vBack), u1); return {p, tilt: -0.6 * u1}; }
+  const u = clamp((s - (SI - 0.9)) / 0.9); const e = u * u;                     // swing down (accelerating) to the hit
+  const v = vBack.clone().normalize().lerp(vHit.clone().normalize(), e).normalize().multiplyScalar(Lc);
+  if (s >= SI) { const q = s - SI; const back = Math.sin(Math.min(q, 1.2) * 3.2) * Math.exp(-q * 1.2) * 0.35; const v2 = vHit.clone().normalize().lerp(vBack.clone().normalize(), -back).normalize().multiplyScalar(Lc); return {p: PIV.clone().add(v2), tilt: -back}; }
+  return {p: PIV.clone().add(v), tilt: -0.6 * (1 - e)};
+}
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['pones', 3], ['la', 4], ['alarma', 5, 5, O], ['del', 6, 6, O], ['móvil', 7, 7, O]],
+  [['a', 8], ['las', 9, 9, Y], ['12', 10, 10, Y], ['delante', 11], ['del', 12], ['Big', 13, 13, C], ['Ben', 14, 14, C]],
+  [['y', 15], ['la', 16], ['campana', 17, 17, C], ['se', 18, 18, P], ['pica,', 19, 19, P]],
+  [['te', 20], ['da', 21], ['un', 22], ['campanazo', 23, 23, P]],
+  [['que', 24], ['te', 25], ['deja', 26], ['como', 27], ['un', 28], ['acordeón,', 29, 29, O]],
+  [['lo', 30], ['más', 31], ['probable', 32], ['es', 33], ['que', 34], ['te', 35], ['mueras?', 36, 36, P]],
+  [['Sígueme', 37, 37, Y], ['para', 38], ['más', 39], ['datos.', 40, 40, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(5) - 0.1, C: ws(11) - 0.05, D: ws(15) - 0.05, E: ws(20) - 0.05, F: RI + 0.75, END: we(40) + 0.6};
+
+function placeChain(p) { const top = PIV, a = p.clone().add(new THREE.Vector3(0, 0.4, 0)); setLine(chain, top, a);
+  links.forEach((l, i) => { const u = (i + 0.5) / links.length; l.position.lerpVectors(top, a, u); l.lookAt(a); l.rotateY(i % 2 ? Math.PI / 2 : 0); }); }
+function draw(t) {
+  const s = tau(t);
+  ch.reset(s); ch.root.position.copy(CP); ch.root.rotation.set(0, -0.5, 0); ch.root.visible = true; acc.visible = false; notes.forEach(n => n.position.y = -99); steam.hide(); dust.hide();
+  // clock hands: approach 12, then exactly 12
+  const mins = s < S_RING ? lerp(55, 60, clamp(s / S_RING)) : 60; mHand.rotation.z = -mins / 60 * Math.PI * 2; hHand.rotation.z = -(11 + mins / 60) / 12 * Math.PI * 2;
+  // phone: raised, ringing
+  ch.armR.rotation.x = -1.7; ch.armR.rotation.z = -0.25; ch.head.rotation.x = -0.15; phone.visible = true; if (s > S_RING && s < SI) { phone.rotation.z = Math.sin(s * 60) * 0.12; scr.material.emissiveIntensity = (s * 4) % 1 < 0.5 ? 1.2 : 0.3; }
+  // bell
+  const b = bellPos(s); bell.position.copy(b.p); const dirToPiv = PIV.clone().sub(b.p).normalize();
+  bell.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), s < S_OUT ? new THREE.Vector3(0, 1, 0) : dirToPiv); bell.rotateY(0.25);
+  chain.visible = s >= S_OUT; links.forEach(l => l.visible = s >= S_OUT); if (s >= S_OUT) placeChain(b.p);
+  const angry = smooth(S_ANGRY, S_ANGRY + 0.4, s); bEyes.forEach(e => e.userData.lid.rotation.x = lerp(-1.2, 0.35, angry)); bBrows.forEach((br, i) => br.rotation.z = (i ? -1 : 1) * 0.5 * angry); bMouth.scale.set(1 - 0.3 * angry, 1, 1);
+  clapper.position.x = Math.sin(s * 9) * 0.3 * (s > S_ANGRY ? 1 : 0);
+  if (s > S_ANGRY && s < S_OUT + 0.4) { bIn.position.x = Math.sin(s * 50) * 0.08 * angry; steam.update((s * 1.5) % 1, b.p.x + 1.5, b.p.y - 1, b.p.z + 1, {spread: 0.5, size: 0.8, rise: 1.5}); } else bIn.position.x = 0;
+  // the hit
+  if (s >= SI) { const q = s - SI; ch.root.visible = false; phone.visible = false; acc.visible = true;
+    acc.position.copy(BOX).addScaledVector(DIR, -0.62); acc.rotation.set(0, Math.atan2(DIR.x, DIR.z) - Math.PI / 2, 0);
+    const squeeze = q < 0.15 ? 1 - q / 0.15 * 0.75 : 0.25 + 0.12 * Math.sin((q - 0.15) * 5.5) * (q > 0.8 ? 1 : 0);
+    const len = 1.2 * squeeze; folds.forEach((f, i) => { f.position.set(0, 1.1, 0); f.position.x = (i / (folds.length - 1) - 0.5) * len; f.rotation.y = 0; f.rotation.z = (i % 2 ? 1 : -1) * (0.9 - squeeze * 0.7); });
+    accHead.position.set(0, 1.85, 0); accHead.rotation.set(0, 0.3, Math.sin(q * 3) * 0.1); accLegs.forEach((l, i) => l.position.set(0, 0.4, (i ? 1 : -1) * 0.17));
+    accIn.scale.set(1, 1 - 0.1 * (1 - squeeze), 1); tongue.scale.y = 1 + 0.3 * Math.sin(q * 6);
+    if (q > 0.8) notes.forEach((n, i) => { const u = ((q * 0.5 + i / 6) % 1); n.position.copy(acc.position).add(new THREE.Vector3(Math.sin(i * 2) * 0.6, 2.3 + u * 2.2, Math.cos(i * 2) * 0.6)); n.lookAt(camera.position); n.material.opacity = 1 - u; });
+    if (q < 1) dust.update(q, HIT.x, 0.2, HIT.z, {spread: 0.8, size: 0.8, rise: 1.0}); }
+  // ---- cameras ----
+  if (t < T.B) { const k = t / T.B; setCam(camera, [CP.x + lerp(1.8, 1.3, k), 1.9, CP.z + lerp(5.6, 4.8, k)], [CP.x, 1.6, CP.z]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); setCam(camera, [CP.x + lerp(0.9, 0.7, k), 2.0, CP.z + lerp(2.6, 2.3, k)], [CP.x + 0.15, 1.9, CP.z]);
+    if (s > S_RING) L.label('¡RIIING!', 540, 1300, t, S_RING, T.C, true);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C); setCam(camera, [lerp(14, 12, k), lerp(3, 4, k), lerp(26, 23, k)], [TB.x, lerp(28, 34, k), TB.z]);
+    L.label('BIG BEN · LONDRES', 540, 1520, t, ws(13) - 0.05, T.D - 0.02); if (t > S_RING && t < S_RING + 1.6) L.label('¡BONG!', 540, 760, t, S_RING + 0.2, S_RING + 1.6, true);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D); setCam(camera, [TB.x + lerp(5, 4, k), BELL_Y + 0.3, TB.z + lerp(11, 9, k)], [TB.x, BELL_Y - 0.4, TB.z], s > S_ANGRY ? 0.04 : 0, t);
+    L.label('LA CAMPANA SE PICA', 540, 1500, t, ws(17) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2));
+    if (s < SI - 0.9) { const bp = bell.position; setCam(camera, [bp.x + 12, bp.y - 2, bp.z + 20], [bp.x, bp.y - 2, bp.z]); }
+    else { const look = smooth(SI - 0.5, SI - 0.2, s); if (s < SI && look > 0.3) { ch.scared(); ch.root.rotation.y = lerp(-0.5, -2.3, look); ch.armL.rotation.z = -2.4; ch.armR.rotation.z = 2.4; }
+      setCam(camera, [CP.x + 5.5, lerp(3.5, 2.4, slowk), CP.z + lerp(9, 6.5, slowk)], [CP.x - 1.0, lerp(3.5, 1.8, slowk), CP.z - 0.5], t > RI ? Math.max(0, 0.4 * (1 - (t - RI) / 0.7)) : 0, t);
+      slowmoOverlay(fx, W, H, slowk); }
+    if (s > S_OUT && s < SI) speedLines(fx, t, {alpha: .2});
+  } else { const k = clamp((t - T.F) / (T.END - T.F)); const ap = acc.position;
+    setCam(camera, [ap.x + lerp(3.2, 2.6, k), lerp(2.2, 2.8, k), ap.z + lerp(4.6, 4.0, k)], [ap.x, lerp(1.4, 2.1, k), ap.z]);
+    L.label('¡COMO UN ACORDEÓN!', 540, 1450, t, ws(29) - 0.05, T.END - 0.05, true);
+  }
+  death.update(t, RI, HIT, {word: '¡DOOONG!', color: '#ffd21a', soulStart: ws(35), soulPos: BOX.clone().addScaledVector(DIR, -1.0).add(new THREE.Vector3(0, 1.8, 0)), ringSize: 3});
+  d2.pre(t, RI, HIT, {debrisScale: 0.7, tombAt: ws(35) + 0.2, tombPos: CP.clone().add(new THREE.Vector3(-1.8, 0, 1.2)), tombRotY: -0.3});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RI)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const realOf = sc => { for (let t = 0; t < 40; t += 0.005) if (tau(t) >= sc) return t; return 0; };
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.12, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/alarm.wav', t: S_RING, v: 0.55}, {f: 'sfx/bong.wav', t: S_RING + 0.2, v: 0.8}, {f: 'sfx/bong.wav', t: S_RING + 1.4, v: 0.45},
+  {f: 'sfx/pop.mp3', t: ws(13) - 0.05, v: 0.4}, {f: 'sfx/creak.wav', t: S_ANGRY, v: 0.7}, {f: 'sfx/rumble.wav', t: S_ANGRY + 0.2, v: 0.5},
+  {f: 'sfx/clang.mp3', t: S_OUT, v: 0.7}, {f: 'sfx/slide_up.wav', t: S_OUT + 0.1, v: 0.5}, {f: 'sfx/whoosh.mp3', t: realOf(SI - 0.9), v: 0.7},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9},
+  {f: 'sfx/bong.wav', t: RI - 0.02, v: 1.0}, {f: 'sfx/clang.mp3', t: RI, v: 0.8}, {f: 'sfx/boom.mp3', t: RI, v: 0.6}, {f: 'sfx/crash.mp3', t: RI + 0.05, v: 0.4},
+  {f: 'sfx/accordion2.wav', t: RI + 0.25, v: 0.8}, {f: 'sfx/accordion.wav', t: ws(29) - 0.1, v: 0.7}, {f: 'sfx/accordion2.wav', t: ws(33), v: 0.6},
+  {f: 'sfx/tweet.wav', t: ws(31), v: 0.3}, {f: 'sfx/ding.wav', t: ws(35), v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>

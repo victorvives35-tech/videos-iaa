@@ -5,6 +5,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 
 function noiseTex(size, oct, seed, contrast) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const img = g.createImageData(size, size);
@@ -27,11 +28,12 @@ export function makeHQ(renderer, scene, camera, W, H) {
   ao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12});
   composer.addPass(ao);
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.1, 0.3, 2.2); composer.addPass(bloom);
+  const dof = new BokehPass(scene, camera, {focus: 8, aperture: 0.00045, maxblur: 0.0045}); composer.addPass(dof);
   composer.addPass(new OutputPass());
   const bump = noiseTex(256, 4, 1, 1.0), rough = noiseTex(256, 3, 7, 0.7);
   const seen = new WeakSet();
   function detail() { scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || Array.isArray(m)) return; seen.add(m);
     if (!(m.isMeshStandardMaterial) || m.map || m.transparent || m.userData.nodetail) return;
     m.bumpMap = bump; m.bumpScale = 0.9; m.roughnessMap = rough; m.roughness = Math.min(1, m.roughness * 1.05); m.needsUpdate = true; }); }
-  return {composer, ao, bloom, render() { detail(); composer.render(); }};
+  return {composer, ao, bloom, dof, render() { detail(); const f = camera.userData.focus || 8; dof.uniforms.focus.value = f; dof.uniforms.aperture.value = 0.00045 * Math.min(1.6, 6 / Math.max(2, f)); composer.render(); }};
 }
