@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://victorvives35-tech.github.io/videos-iaa/sitemap.xml

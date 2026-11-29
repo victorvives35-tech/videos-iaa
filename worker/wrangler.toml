@@ -1,0 +1,10 @@
+name = "apruebaya-ia"
+main = "src/index.ts"
+compatibility_date = "2025-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# La web que puede usar este servidor (GitHub Pages). Si compras un dominio, añádelo separado por comas.
+ALLOWED_ORIGIN = "https://victorvives35-tech.github.io"
+MAX_PER_HOUR = "8"
+# MODEL = "claude-opus-5-5"   # opcional: cambia el modelo

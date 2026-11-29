@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jugar · ApruebaYa</title>
+<meta name="description" content="Haz una foto a tus apuntes y conviértelos en un juego de preguntas tipo test. Gratis, sin registro. Reta a tus amigos por WhatsApp.">
+<link rel="canonical" href="https://victorvives35-tech.github.io/videos-iaa/jugar.html">
+<meta name="theme-color" content="#7c4dff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ApruebaYa">
+<meta property="og:title" content="ApruebaYa: tus apuntes convertidos en un juego">
+<meta property="og:description" content="Te reto a superar mi puntuación. Juega gratis, sin registro.">
+<meta property="og:image" content="https://victorvives35-tech.github.io/videos-iaa/og.png">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css">
+<style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="./" aria-label="ApruebaYa, página de inicio">
+      <img class="logo" src="icon.svg" alt="" width="38" height="38">
+      <span class="word">Aprueba<b>Ya</b></span>
+    </a>
+    <div class="hud" aria-label="Tu progreso">
+      <span class="pill" title="Racha de días seguidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff7a1f"/></svg><span id="hud-streak">0</span></span>
+      <span class="pill" title="Puntos totales"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc531"/><path d="M12 6l1.8 3.8 4.2.5-3.1 2.9.8 4.1L12 15.3 8.3 17.3l.8-4.1L6 10.3l4.2-.5z" fill="#9a5b00"/></svg><span id="hud-points">0</span></span>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<script src="config.js"></script>
+<script src="quizzes.js"></script>
+<script>
+"use strict";
+const API = (window.APRUEBAYA_API || "").replace(/\/$/, "");
+const QUIZZES = window.AY_QUIZZES || [];
+const S = {
+  screen: "home",
+  stats: { points: 0, streak: 0, lastDay: "", games: 0, correct: 0, answered: 0 },
+  best: {}, mine: [], name: "",
+  draft: { photos: [], text: "", showText: false, n: 10, level: "normal" },
+  game: null, result: null, challenge: null, muted: false,
+};
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+S.stats = Object.assign(S.stats, load("ay-stats", {}));
+S.best = load("ay-best", {}); S.mine = load("ay-mine", []); S.name = load("ay-name", "");
+
+/* ---------- utilidades */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : document.createTextNode(String(c))); }
+  return el;
+}
+const fmt = n => Math.round(n).toLocaleString("es-ES");
+const day = off => { const d = new Date(Date.now() - off * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const level = p => Math.floor(Math.sqrt(Math.max(0, p) / 150)) + 1;
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join("");
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const COLORS = { historia: "#c2410c", matemáticas: "#2563eb", lengua: "#9333ea", biología: "#15803d", física: "#0e7490", química: "#be185d", inglés: "#b91c1c", geografía: "#0f766e", filosofía: "#6d28d9", economía: "#a16207", tecnología: "#334155", música: "#db2777" };
+function subjColor(s) { const k = String(s || "").toLowerCase(); if (COLORS[k]) return COLORS[k]; let x = 0; for (const c of k) x = (x * 31 + c.charCodeAt(0)) % 360; return `hsl(${x} 62% 42%)`; }
+function toast(m) { const t = h("div", { class: "toast", role: "status", text: m }); document.body.append(t); setTimeout(() => t.remove(), 3000); }
+function validQuiz(q) { return q && typeof q.title === "string" && Array.isArray(q.questions) && q.questions.length > 0 && q.questions.length <= 30 && q.questions.every(x => x && typeof x.q === "string" && Array.isArray(x.options) && x.options.length === 4 && x.options.every(o => typeof o === "string") && Number.isInteger(x.answer) && x.answer >= 0 && x.answer < 4); }
+let AC = null;
+function beep(kind) {
+  if (S.muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = kind === "good" ? [[660, 0], [880, .08], [1320, .16]] : kind === "bad" ? [[220, 0], [165, .12]] : [[523, 0], [659, .1], [784, .2], [1046, .3]];
+    for (const [f, t0] of seq) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = kind === "bad" ? "sawtooth" : "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, AC.currentTime + t0);
+      g.gain.exponentialRampToValueAtTime(kind === "bad" ? 0.06 : 0.12, AC.currentTime + t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + t0 + 0.22);
+      o.connect(g).connect(AC.destination); o.start(AC.currentTime + t0); o.stop(AC.currentTime + t0 + 0.25);
+    }
+  } catch {}
+}
+
+/* ---------- retos dentro del enlace: el juego viaja comprimido en el #, sin servidor */
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function packChallenge(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (window.CompressionStream) {
+    const cs = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return "z" + b64u(await new Response(cs).arrayBuffer());
+  }
+  return "j" + b64u(bytes);
+}
+async function unpackChallenge(s) {
+  const kind = s[0], bytes = unb64u(s.slice(1));
+  let text;
+  if (kind === "z") { const ds = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")); text = await new Response(ds).text(); }
+  else text = new TextDecoder().decode(bytes);
+  return JSON.parse(text);
+}
+async function readHash() {
+  const m = /^#reto=([A-Za-z0-9_-]+)$/.exec(location.hash);
+  if (!m) { const id = location.hash.slice(1); const q = QUIZZES.find(x => x.id === id); if (q) startGame(q); return; }
+  try {
+    const c = await unpackChallenge(m[1]);
+    if (!validQuiz(c.quiz)) throw 0;
+    S.challenge = { name: String(c.name || "Alguien").slice(0, 24), score: Math.max(0, Number(c.score) || 0), quiz: c.quiz };
+    c.quiz.id = c.quiz.id || rid();
+    S.screen = "home"; render();
+  } catch { toast("Ese enlace de reto no funciona. Pide que te lo manden otra vez."); }
+}
+
+/* ---------- render */
+function render() {
+  $("#hud-streak").textContent = fmt(S.stats.streak || 0);
+  $("#hud-points").textContent = fmt(S.stats.points || 0);
+  if (S.screen === "play") return;
+  $("#app").replaceChildren(S.screen === "loading" ? viewLoading() : S.screen === "result" ? viewResult() : viewHome());
+}
+function viewHome() {
+  const d = S.draft, ai = !!API;
+  const kids = [];
+  if (S.challenge) {
+    const c = S.challenge;
+    kids.push(h("section", { class: "banner" },
+      h("p", null, `${c.name} te reta: ha sacado ${fmt(c.score)} puntos en «${c.quiz.title}». ¿Le superas?`),
+      h("button", { class: "btn primary", style: "margin-top:10px", onclick: () => startGame(c.quiz), text: "Aceptar el reto" })));
+  }
+  const hero = h("section", { class: "card hero", "aria-labelledby": "hero-t" },
+    h("p", { class: "eyebrow", style: "color:#fff;opacity:.85", text: "Estudia jugando" }),
+    h("h1", { id: "hero-t", text: ai ? "Haz una foto a tus apuntes" : "Crea tu juego" }),
+    h("p", { style: "margin-top:6px", text: ai ? "La IA te prepara un juego de preguntas tipo test en un minuto." : "Muy pronto podrás convertir tus fotos de apuntes en un juego. Mientras, juega los temas de abajo y reta a tus amigos." }));
+  if (ai) {
+    hero.append(h("button", { class: "shoot", onclick: pickPhotos, disabled: d.photos.length >= 3 },
+      h("span", { class: "cam", "aria-hidden": "true" }, camIcon()),
+      h("span", null, d.photos.length ? "Añadir otra foto" : "Hacer foto a mis apuntes", h("small", { text: "Hasta 3 fotos · que la letra se lea bien" }))));
+    if (d.photos.length) hero.append(h("div", { class: "thumbs" }, d.photos.map((p, i) => h("div", { class: "thumb" },
+      h("img", { src: p.url, alt: `Foto ${i + 1}` }), h("button", { "aria-label": "Quitar foto", text: "×", onclick: () => { URL.revokeObjectURL(p.url); d.photos.splice(i, 1); render(); } })))));
+    if (!d.showText) hero.append(h("button", { class: "alt", text: "O pega el texto de tus apuntes", onclick: () => { d.showText = true; render(); setTimeout(() => $("#notes")?.focus(), 0); } }));
+    else hero.append(h("label", { for: "notes", class: "optlabel", style: "display:block;margin-top:12px", text: "Texto de tus apuntes" }),
+      h("textarea", { id: "notes", placeholder: "Pega aquí el tema…", oninput: e => { d.text = e.target.value; $("#go").disabled = !canCreate(); } }, d.text));
+    hero.append(h("div", { class: "opts" },
+      h("div", null, h("div", { class: "optlabel", id: "n-l", text: "Preguntas" }), h("div", { class: "seg", role: "group", "aria-labelledby": "n-l" }, [5, 10, 15].map(n => h("button", { "aria-pressed": String(d.n === n), text: String(n), onclick: () => { d.n = n; render(); } })))),
+      h("div", null, h("div", { class: "optlabel", id: "l-l", text: "Dificultad" }), h("div", { class: "seg", role: "group", "aria-labelledby": "l-l" }, [["facil", "Fácil"], ["normal", "Normal"], ["dificil", "Difícil"]].map(([k, t]) => h("button", { "aria-pressed": String(d.level === k), text: t, onclick: () => { d.level = k; render(); } }))))),
+      h("button", { class: "go", id: "go", disabled: !canCreate(), onclick: createGame, text: "Crear juego" }));
+  }
+  kids.push(hero);
+  const mine = S.mine.filter(validQuiz).slice(0, 6);
+  if (mine.length) kids.push(h("section", { class: "stack", style: "gap:10px;padding:0" }, h("h2", { text: "Tus juegos" }), h("div", { class: "list" }, mine.map(q => quizCard(q)))));
+  kids.push(h("section", { class: "stack", style: "gap:10px;padding:0", "aria-labelledby": "ex-t" },
+    h("h2", { id: "ex-t", text: "Temas para jugar ya" }), h("div", { class: "list" }, QUIZZES.map(q => quizCard(q, `${q.subject} · ${q.level} · ${q.questions.length} preguntas`)))));
+  kids.push(progressCard());
+  return h("div", { class: "stack" }, kids);
+}
+function canCreate() { const d = S.draft; return !!API && (d.photos.length > 0 || d.text.trim().length >= 80); }
+function camIcon() { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "26"); s.setAttribute("height", "26"); s.innerHTML = '<path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="#ffd400" stroke-width="2"/>'; return s; }
+function quizCard(q, sub) {
+  const best = S.best[q.id];
+  return h("article", { class: "card qcard" },
+    h("div", { class: "subj", style: `background:${subjColor(q.subject)}`, "aria-hidden": "true", text: (q.subject || "?").slice(0, 1).toUpperCase() }),
+    h("div", { class: "grow" }, h("h3", { text: q.title }), h("p", { class: "muted small", text: (sub || `${q.subject || "Tema"} · ${q.questions.length} preguntas`) + (best ? ` · récord ${fmt(best)}` : "") })),
+    h("button", { class: "btn yellow", "aria-label": `Jugar ${q.title}`, text: "Jugar", onclick: () => startGame(q) }));
+}
+function progressCard() {
+  const st = S.stats, lv = level(st.points), next = 150 * lv * lv, prev = 150 * (lv - 1) * (lv - 1);
+  const pct = Math.min(100, Math.round(100 * (st.points - prev) / Math.max(1, next - prev)));
+  const acc = st.answered ? Math.round(100 * st.correct / st.answered) : 0;
+  return h("section", { class: "card", "aria-labelledby": "pr-t" },
+    h("div", { class: "row" }, h("h2", { id: "pr-t", class: "grow", text: `Nivel ${lv}` }), h("span", { class: "muted small", text: `${fmt(st.points)} / ${fmt(next)} pts` })),
+    h("div", { class: "prog", style: "margin:10px 0 14px" }, h("i", { style: `width:${pct}%` })),
+    h("div", { class: "stats3" },
+      h("div", { class: "stat" }, h("b", { text: fmt(st.streak || 0) }), h("span", { text: (st.streak === 1 ? "día" : "días") + " de racha" })),
+      h("div", { class: "stat" }, h("b", { text: fmt(st.games || 0) }), h("span", { text: "juegos" })),
+      h("div", { class: "stat" }, h("b", { text: acc + "%" }), h("span", { text: "aciertos" }))),
+    h("p", { class: "muted small", style: "margin-top:10px", text: "Tu progreso se guarda en este móvil o navegador." }));
+}
+
+/* ---------- fotos */
+function pickPhotos() { const f = $("#file"); f.value = ""; f.click(); }
+$("#file").addEventListener("change", async e => {
+  for (const file of Array.from(e.target.files || [])) {
+    if (S.draft.photos.length >= 3) { toast("Máximo 3 fotos por juego."); break; }
+    try { const blob = await prepImage(file); S.draft.photos.push({ blob, url: URL.createObjectURL(blob) }); }
+    catch { toast("No pude leer esa imagen. Prueba con una foto en JPG o PNG."); }
+  }
+  render();
+});
+async function prepImage(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(0), "image/jpeg", 0.85));
+}
+const blobToB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(b); });
+
+/* ---------- crear juego con IA (servidor propio en worker/) */
+let genCtl = null;
+const GEN_MSGS = ["Leyendo tus apuntes…", "Buscando lo que entra en el examen…", "Inventando respuestas trampa…", "Ordenando las preguntas…", "Casi listo…"];
+async function createGame() {
+  if (!canCreate()) return;
+  const d = S.draft;
+  S.screen = "loading"; render(); beep("start");
+  genCtl = new AbortController();
+  let k = 0; const timer = setInterval(() => { const el = $("#gen-msg"); if (el) el.textContent = GEN_MSGS[++k % GEN_MSGS.length]; }, 2600);
+  try {
+    const images = await Promise.all(d.photos.map(async p => ({ media_type: "image/jpeg", data: await blobToB64(p.blob) })));
+    const r = await fetch(API + "/quiz", { method: "POST", headers: { "content-type": "application/json" }, signal: genCtl.signal,
+      body: JSON.stringify({ images, text: d.text.trim().slice(0, 14000), n: d.n, level: d.level }) });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || out.error) throw new Error(out.error || "Algo ha fallado al crear el juego. Prueba otra vez.");
+    const quiz = normalizeQuiz(out);
+    if (!quiz) throw new Error("La IA respondió algo raro. Dale otra vez.");
+    quiz.id = rid();
+    for (const p of d.photos) URL.revokeObjectURL(p.url);
+    S.draft = { photos: [], text: "", showText: false, n: d.n, level: d.level };
+    S.mine = [quiz, ...S.mine].slice(0, 20); save("ay-mine", S.mine);
+    startGame(quiz);
+  } catch (e) {
+    S.screen = "home"; render();
+    if (e && e.name !== "AbortError") toast(e.message || "No hay conexión. Prueba otra vez.");
+  } finally { clearInterval(timer); }
+}
+function normalizeQuiz(o) {
+  if (!o || !Array.isArray(o.questions)) return null;
+  const qs = [];
+  for (const x of o.questions) {
+    if (!x || typeof x.q !== "string" || !Array.isArray(x.options) || x.options.length !== 4) continue;
+    const a = Number(x.answer); if (!Number.isInteger(a) || a < 0 || a > 3) continue;
+    const order = shuffle([0, 1, 2, 3]);
+    qs.push({ q: x.q.slice(0, 300), options: order.map(i => String(x.options[i]).slice(0, 160)), answer: order.indexOf(a), explain: String(x.explain || "").slice(0, 300) });
+  }
+  return qs.length ? { title: String(o.title || "Mis apuntes").slice(0, 80), subject: String(o.subject || "Repaso").slice(0, 24), questions: qs } : null;
+}
+function viewLoading() {
+  return h("section", { class: "loading", "aria-live": "polite" },
+    h("img", { class: "spin", src: "icon.svg", alt: "" }),
+    h("h2", { text: "Creando tu juego" }), h("p", { class: "muted", id: "gen-msg", text: GEN_MSGS[0] }),
+    h("div", { class: "bar", "aria-hidden": "true" }, h("i")),
+    h("p", { class: "muted small", text: "Suele tardar entre 20 segundos y un minuto." }),
+    h("button", { class: "btn", text: "Cancelar", onclick: () => genCtl && genCtl.abort() }));
+}
+
+/* ---------- juego */
+const QTIME = 20; let raf = 0;
+function stopTimer() { cancelAnimationFrame(raf); raf = 0; }
+const mult = c => c >= 4 ? 2 : c >= 2 ? 1.5 : 1;
+function startGame(quiz) {
+  stopTimer();
+  S.game = { quiz, i: 0, score: 0, combo: 0, maxCombo: 0, correct: 0, answers: [], locked: false };
+  S.screen = "play"; render(); renderQuestion(); window.scrollTo(0, 0);
+}
+function renderQuestion() {
+  const g = S.game, q = g.quiz.questions[g.i], total = g.quiz.questions.length, m = mult(g.combo);
+  g.locked = false; g.t0 = performance.now();
+  $("#app").replaceChildren(h("section", { class: "play", "aria-label": `Pregunta ${g.i + 1} de ${total}` },
+    h("div", { class: "gbar" },
+      h("button", { class: "quit", "aria-label": "Salir del juego", text: "×", onclick: () => { stopTimer(); S.game = null; S.screen = "home"; render(); } }),
+      h("div", { class: "prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(g.i) }, h("i", { style: `width:${100 * g.i / total}%` })),
+      h("span", { class: "combo" + (m > 1 ? "" : " off"), id: "combo", text: m > 1 ? `Racha x${m}` : `${fmt(g.score)} pts` })),
+    h("p", { class: "small muted", text: `${g.quiz.subject || "Tema"} · Pregunta ${g.i + 1} de ${total}` }),
+    h("div", { class: "timer", "aria-hidden": "true" }, h("i", { id: "tbar" })),
+    h("p", { class: "question", id: "qtext", text: q.q }),
+    h("div", { class: "answers", role: "group", "aria-labelledby": "qtext" }, q.options.map((o, k) => h("button", { class: "ans", "data-k": String(k), onclick: () => answer(k) }, h("span", { class: "k", "aria-hidden": "true", text: "ABCD"[k] }), h("span", { text: o })))),
+    h("div", { id: "fb" })));
+  const bar = $("#tbar");
+  const tick = () => {
+    if (S.game !== g || g.locked) return;
+    const left = Math.max(0, QTIME - (performance.now() - g.t0) / 1000);
+    bar.style.width = (100 * left / QTIME) + "%"; bar.style.background = left < 5 ? "var(--bad)" : "var(--brand-c)";
+    if (left <= 0) return answer(-1);
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+function answer(k) {
+  const g = S.game; if (!g || g.locked) return;
+  g.locked = true; stopTimer();
+  const q = g.quiz.questions[g.i], secs = (performance.now() - g.t0) / 1000, ok = k === q.answer;
+  let pts = 0;
+  if (ok) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); g.correct++; pts = Math.round((100 + 50 * Math.max(0, (QTIME - secs) / QTIME)) * mult(g.combo)); g.score += pts; } else g.combo = 0;
+  g.answers.push({ k, ok, pts }); beep(ok ? "good" : "bad");
+  for (const b of document.querySelectorAll(".ans")) { const kk = Number(b.dataset.k); b.disabled = true; b.classList.add(kk === q.answer ? "good" : kk === k ? "bad" : "dim"); }
+  if (ok) { const f = h("div", { class: "float", "aria-hidden": "true", text: "+" + pts }); document.body.append(f); setTimeout(() => f.remove(), 950); }
+  const c = $("#combo"), m = mult(g.combo); c.className = "combo" + (m > 1 ? "" : " off"); c.textContent = m > 1 ? `Racha x${m}` : `${fmt(g.score)} pts`;
+  const last = g.i === g.quiz.questions.length - 1;
+  $("#fb").replaceChildren(h("div", { class: "feedback " + (ok ? "good" : "bad"), role: "status" },
+    h("strong", { text: ok ? (g.combo >= 4 ? "¡Imparable!" : g.combo >= 2 ? "¡En racha!" : "¡Correcto!") : (k < 0 ? "¡Se acabó el tiempo!" : "Casi…") }),
+    ok ? null : h("p", null, "La respuesta era ", h("b", { text: q.options[q.answer] }), "."),
+    q.explain ? h("p", { text: q.explain }) : null),
+    h("button", { class: "btn primary block", style: "margin-top:12px", id: "next", text: last ? "Ver resultado" : "Siguiente", onclick: next }));
+  $("#next").focus({ preventScroll: true });
+  $("#fb").scrollIntoView({ block: "nearest" });
+}
+function next() { const g = S.game; if (g.i < g.quiz.questions.length - 1) { g.i++; renderQuestion(); window.scrollTo(0, 0); } else finish(); }
+document.addEventListener("keydown", e => {
+  if (S.screen !== "play" || !S.game || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT") return;
+  const k = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 }[e.key.toLowerCase()];
+  if (k !== undefined && !S.game.locked) { e.preventDefault(); answer(k); }
+});
+function finish() {
+  const g = S.game, total = g.quiz.questions.length, st = S.stats, t = day(0);
+  if (st.lastDay !== t) st.streak = st.lastDay === day(1) ? (st.streak || 0) + 1 : 1;
+  st.lastDay = t; st.points += g.score; st.games++; st.correct += g.correct; st.answered += total;
+  save("ay-stats", st);
+  const record = g.score > (S.best[g.quiz.id] || 0); if (record) { S.best[g.quiz.id] = g.score; save("ay-best", S.best); }
+  S.result = { quiz: g.quiz, score: g.score, correct: g.correct, total, maxCombo: g.maxCombo, answers: g.answers, record, vs: S.challenge && S.challenge.quiz === g.quiz ? S.challenge : null };
+  S.game = null; S.screen = "result"; beep("start"); render(); window.scrollTo(0, 0);
+}
+function viewResult() {
+  const r = S.result, pct = Math.round(100 * r.correct / r.total);
+  const head = r.vs ? (r.score > r.vs.score ? `¡Has superado a ${r.vs.name}!` : `${r.vs.name} sigue por delante`) : pct >= 90 ? "¡Matrícula de honor!" : pct >= 70 ? "¡Aprobado con nota!" : pct >= 50 ? "¡Aprobado!" : "Aún no… ¡pero casi!";
+  const wrong = r.quiz.questions.map((q, i) => ({ q, a: r.answers[i] })).filter(x => x.a && !x.a.ok);
+  return h("div", { class: "stack" },
+    h("section", { class: "card score", "aria-labelledby": "res-t" },
+      h("p", { class: "eyebrow", text: r.quiz.title }), h("h1", { id: "res-t", text: head }),
+      h("div", { class: "big", text: fmt(r.score) }),
+      h("p", { class: "muted", text: r.vs ? `${r.vs.name}: ${fmt(r.vs.score)} puntos` : r.record ? "¡Nuevo récord!" : "puntos" }),
+      h("div", { class: "stats3", style: "width:100%;margin-top:10px" },
+        h("div", { class: "stat" }, h("b", { text: `${r.correct}/${r.total}` }), h("span", { text: "aciertos" })),
+        h("div", { class: "stat" }, h("b", { text: "x" + mult(r.maxCombo) }), h("span", { text: `racha máx. ${r.maxCombo}` })),
+        h("div", { class: "stat" }, h("b", { text: fmt(S.stats.streak) }), h("span", { text: S.stats.streak === 1 ? "día seguido" : "días seguidos" }))),
+      h("div", { class: "row", style: "width:100%;margin-top:12px" },
+        h("button", { class: "btn yellow grow", text: "Jugar otra vez", onclick: () => startGame(r.quiz) }),
+        h("button", { class: "btn grow", text: "Volver", onclick: () => { S.screen = "home"; S.challenge = null; history.replaceState(null, "", location.pathname); render(); } }))),
+    h("section", { class: "card", "aria-labelledby": "sh-t" },
+      h("h2", { id: "sh-t", text: "Reta a tus amigos" }),
+      h("p", { class: "muted small", style: "margin:4px 0 10px", text: "Mándales este juego con tu puntuación. No necesitan registrarse." }),
+      h("label", { for: "nick", class: "small", style: "font-weight:700", text: "Tu nombre en el reto" }),
+      h("div", { class: "nick", style: "margin-top:6px" },
+        h("input", { id: "nick", maxlength: "24", placeholder: "Ej.: Leo", value: S.name, autocomplete: "nickname" }),
+        h("button", { class: "btn primary", text: "Compartir", onclick: share }))),
+    wrong.length ? h("section", { class: "review", "aria-labelledby": "rv-t" },
+      h("h2", { id: "rv-t", text: `Repasa tus ${wrong.length} ${wrong.length === 1 ? "fallo" : "fallos"}` }),
+      wrong.map(({ q }) => h("article", { class: "card" }, h("h3", { text: q.q }), h("p", null, h("span", { class: "muted", text: "Respuesta: " }), h("b", { text: q.options[q.answer] })), q.explain ? h("p", { class: "muted small", text: q.explain }) : null)))
+      : h("p", { class: "empty", text: "Sin fallos. Este tema ya lo dominas." }));
+}
+async function share() {
+  const r = S.result, name = ($("#nick").value || "").trim().slice(0, 24) || "Alguien";
+  S.name = name; save("ay-name", name);
+  const quiz = { title: r.quiz.title, subject: r.quiz.subject, questions: r.quiz.questions };
+  const url = location.origin + location.pathname + "#reto=" + await packChallenge({ name, score: r.score, quiz });
+  const text = `He sacado ${fmt(r.score)} puntos en «${r.quiz.title}» en ApruebaYa. ¿Me superas?`;
+  if (navigator.share) { try { await navigator.share({ title: "ApruebaYa", text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(text + " " + url); toast("Enlace copiado. Pégalo en WhatsApp."); }
+  catch { window.open("https://wa.me/?text=" + encodeURIComponent(text + " " + url), "_blank", "noopener"); }
+}
+
+window.addEventListener("hashchange", readHash);
+render(); readHash();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
