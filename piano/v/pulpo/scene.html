@@ -1,0 +1,166 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun} = ctx;
+scene.background = skyTexture([[0, '#1e6fd6'], [.55, '#7fc0f2'], [1, '#eaf6fd']]);
+scene.fog = new THREE.Fog(0xdcefff, 90, 400); sun.intensity = 2.9; sun.position.set(14, 30, 16);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 51.3 + 7.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- Santorini ----------
+const white = M(0xfafafa, {r: .8}), blue = M(0x1f5fbf, {r: .4});
+mesh(new THREE.BoxGeometry(60, 0.3, 14), white, 0, -0.15, 4);                               // terrace
+mesh(new THREE.BoxGeometry(60, 1.1, 0.5), white, 0, 0.55, -3.2);                             // low wall
+mesh(new THREE.BoxGeometry(800, 0.2, 800), new THREE.MeshStandardMaterial({color: 0x1a5fa8, roughness: .2, metalness: .25}), 0, -60, -300, scene, false);
+mesh(new THREE.BoxGeometry(200, 60, 30), M(0x8a6a52, {r: 1, f: true}), 0, -30, -18, scene, false); // cliff
+for (let i = 0; i < 70; i++) { const x = -70 + (i * 23) % 140, y = -52 + Math.floor(i / 14) * 9 + rnd(i) * 3, z = -20 - rnd(i + 3) * 6;
+  const w = 3 + rnd(i + 5) * 4, h = 3 + rnd(i + 9) * 3; mesh(RB(w, h, 4, 0.3), white, x, y + h / 2, z, scene, false);
+  if (i % 5 === 0) mesh(new THREE.SphereGeometry(1.4, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), blue, x, y + h, z, scene, false);
+  if (i % 3 === 0) mesh(new THREE.BoxGeometry(0.8, 1.4, 0.1), M([0x1f5fbf, 0x2aa0d8, 0xe8a03a][i % 3]), x, y + 1.2, z + 2.05, scene, false); }
+[[-14, 3], [-9, 7], [14, 6], [20, 2]].forEach(([x, z], i) => { const w = 4 + i, h = 3 + (i % 2) * 2; mesh(RB(w, h, 4, 0.3), white, x, h / 2, z - 10); });
+const DOME = new THREE.Vector3(8.5, 3.0, -1.5), DR = 2.4;
+mesh(new THREE.CylinderGeometry(DR, DR, 3.0, 28), white, DOME.x, 1.5, DOME.z);
+mesh(new THREE.SphereGeometry(DR, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2), blue, DOME.x, DOME.y, DOME.z);
+mesh(new THREE.BoxGeometry(0.15, 1.0, 0.15), M(0xffffff), DOME.x, DOME.y + DR + 0.5, DOME.z); mesh(new THREE.BoxGeometry(0.6, 0.15, 0.15), M(0xffffff), DOME.x, DOME.y + DR + 0.7, DOME.z);
+mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), white, DOME.x + 3.2, 1.2, DOME.z + 0.5);
+[[-6, 1.2], [3.5, 1.0]].forEach(([x, z]) => { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z);
+  mesh(new THREE.CylinderGeometry(0.5, 0.4, 0.8, 14), M(0x2aa0d8), 0, 0.4, 0, g); mesh(new THREE.IcosahedronGeometry(0.7, 1), M(0xe0408a, {f: true}), 0, 1.2, 0, g); });
+
+// ---------- tourist with a phone ----------
+const CZ = 3, GY = 0;
+const ch = makeCharacter(scene, {hair: 0x111111, brows: 0x111111, shirt: 0xff9fc0, pants: 0xf2f2f2, eyes: 0x6b4a2a, skin: 0xe8b48c});
+const sung = mesh(RB(0.62, 0.12, 0.04, 0.03), M(0x111111, {r: .2}), 0, 0.33, 0.33, ch.head, false);
+const phone = new THREE.Group(); ch.handR.add(phone); phone.position.set(0, -0.02, 0.06);
+mesh(RB(0.16, 0.3, 0.03, 0.02), M(0x1a1a1a), 0, 0.05, 0, phone, false);
+const flashL = mesh(new THREE.SphereGeometry(0.03, 8, 6), M(0xffffff, {e: 0xffffff, ei: 3}), 0.04, 0.16, -0.02, phone, false);
+const phoneO = new THREE.Group(); scene.add(phoneO); phoneO.visible = false; mesh(RB(0.16, 0.3, 0.03, 0.02), M(0x1a1a1a), 0, 0, 0, phoneO);
+const flashO = mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0xffffff, {e: 0xffffff, ei: 3}), 0.04, 0.11, 0.03, phoneO, false);
+
+// ---------- giant octopus ----------
+const OCT = new THREE.Vector3(-4.2, 0, -7.5);
+const oct = new THREE.Group(); scene.add(oct);
+const skinO = M(0xc8406a, {r: .5}), spot = M(0xa52f55), suck = M(0xf6c0cf);
+const ohead = mesh(new THREE.SphereGeometry(2.3, 28, 20), skinO, 0, 2.4, 0, oct); ohead.scale.set(1, 1.25, 1);
+for (let i = 0; i < 12; i++) { const a = rnd(i) * Math.PI * 2, b = 0.3 + rnd(i + 4) * 1.0; mesh(new THREE.SphereGeometry(0.25 + rnd(i + 2) * 0.2, 10, 8), spot, Math.cos(a) * Math.cos(b) * 2.28, 2.4 + Math.sin(b) * 2.8, Math.sin(a) * Math.cos(b) * 2.28, oct, false).scale.z = 0.3; }
+const oEyes = [-1, 1].map(s => { const e = new THREE.Group(); oct.add(e); e.position.set(0.6 + s * 0.85, 2.1, 1.95); e.lookAt(new THREE.Vector3(2 + s * 1.5, 2.1, 12));
+  mesh(new THREE.SphereGeometry(0.6, 16, 12), M(0xffffff, {r: .3}), 0, 0, 0, e, false); mesh(new THREE.SphereGeometry(0.3, 12, 10), M(0x111111), 0, 0, 0.4, e, false); mesh(new THREE.SphereGeometry(0.08, 8, 6), M(0xffffff, {e: 0xffffff}), 0.1, 0.1, 0.66, e, false);
+  const lid = mesh(new THREE.SphereGeometry(0.58, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), skinO, 0, 0, 0, e, false); lid.rotation.x = 0.4; e.userData.lid = lid; return e; });
+const NS = 14, tents = [];
+function makeTent() { const segs = []; for (let i = 0; i < NS; i++) { const r = 0.55 * (1 - i / NS) + 0.08; const s = mesh(new THREE.SphereGeometry(r, 12, 10), skinO, 0, -50, 0, scene); segs.push(s);
+    if (i % 2 === 1) { const c = mesh(new THREE.SphereGeometry(r * 0.45, 8, 6), suck, 0, 0, r * 0.85, s, false); c.scale.z = 0.4; } } return segs; }
+for (let k = 0; k < 6; k++) tents.push(makeTent());
+const slapT = makeTent();
+function placeChain(segs, pts) { segs.forEach((s, i) => { const u = i / (NS - 1); const p = new THREE.Vector3(); const n = pts.length - 1, f = u * n, a = Math.floor(f), b = Math.min(n, a + 1);
+  p.lerpVectors(pts[a], pts[b], f - a); s.position.copy(p); }); }
+function bez(a, c, b, u) { return new THREE.Vector3().copy(a).multiplyScalar((1 - u) * (1 - u)).addScaledVector(c, 2 * u * (1 - u)).addScaledVector(b, u * u); }
+function wave(k, t, rise) { const base = new THREE.Vector3(OCT.x + Math.cos(k / 6 * Math.PI * 2) * 1.6, OCT.y + 0.6, OCT.z + Math.sin(k / 6 * Math.PI * 2) * 1.6);
+  const out = new THREE.Vector3(Math.cos(k / 6 * Math.PI * 2 + 0.3), 0, Math.sin(k / 6 * Math.PI * 2 + 0.3));
+  const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push(base.clone().addScaledVector(out, u * 4.5).add(new THREE.Vector3(0, Math.sin(t * 2.5 + k + u * 4) * 1.2 * u + u * 2.5 * rise - 1.0 * u, Math.cos(t * 2 + k * 2 + u * 3) * 0.8 * u))); }
+  placeChain(tents[k], pts); }
+
+const sparkle = makeDust(scene, 18, 0xffffff), splash = makeDust(scene, 20, 0x9ad0ff);
+const death = makeDeath(scene, {fx, camera}), death2 = makeDeath(scene, {fx, camera});
+const RI = ws(27) + 0.25, WP = makeWarp(RI, {pre: 0.7, slow: 0.25, stop: 0.15, post: 0.45, postRate: 0.4}), SI = WP.SI;
+// flight to the dome
+const N = new THREE.Vector3(-0.85, 0.42, 0.33).normalize(), HIT = DOME.clone().addScaledVector(N, DR + 0.05);
+const FLY = 0.6; let RH = 0; for (let t = RI; t < RI + 5; t += 0.005) if (WP.tau(t) - SI >= FLY) { RH = t; break; }
+const START = new THREE.Vector3(0, GY + 0.2, CZ);
+const flightAt = q => { const u = clamp(q / FLY); return new THREE.Vector3(lerp(START.x, HIT.x, u), lerp(START.y, HIT.y, u) + Math.sin(u * Math.PI) * 2.2, lerp(START.z, HIT.z, u)); };
+const FLASHES = [0.35, 0.8, 1.45, 2.0];
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['haces', 4], ['selfies', 5, 5, O], ['con', 6, 6, O], ['flash', 7, 7, O]],
+  [['y', 8], ['te', 9], ['da', 10, 10, P], ['una', 11, 11, P], ['bofetada', 12, 12, P], ['un', 13], ['pulpo', 14, 14, C], ['gigante', 15, 15, C]],
+  [['de', 16], ['300', 17, 17, Y], ['kilos', 18, 18, Y], ['en', 19], ['Santorini,', 20, 20, C]],
+  [['lo', 21], ['más', 22], ['probable', 23], ['es', 24], ['que', 25], ['te', 26], ['mueras?', 27, 27, P]],
+  [['Sígueme', 28, 28, Y], ['para', 29], ['más', 30], ['datos.', 31, 31, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(5) - 0.1, C: ws(9) - 0.05, E: ws(19) - 0.05, F: ws(21) - 0.1, G: RI + 0.7, END: Math.max(we(31) + 0.6, RH + 2.0)};
+
+function selfie(t) { ch.armR.rotation.x = -2.2; ch.armR.rotation.z = -0.35; ch.head.rotation.y = 0.15; ch.armL.rotation.z = -0.4 - Math.max(0, Math.sin(t * 3)) * 0.3; }
+function flashOver(t) { FLASHES.forEach(f => { const q = t - f; if (q >= 0 && q < 0.15) { fx.fillStyle = `rgba(255,255,255,${0.85 * (1 - q / 0.15)})`; fx.fillRect(0, 0, W, H); } }); }
+
+function draw(t) {
+  const s = WP.tau(t);
+  ch.reset(s); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0.35, 0); ch.root.visible = true; phone.visible = true; phoneO.visible = false; sparkle.hide(); splash.hide();
+  const rise = smooth(ws(13) - 0.3, ws(14) + 0.4, t); oct.position.set(OCT.x, lerp(-9, 0, rise) + Math.sin(s * 1.5) * 0.2, OCT.z); oct.rotation.set(0, 0.3, Math.sin(s) * 0.05);
+  oEyes.forEach(e => e.userData.lid.rotation.x = t > ws(15) ? 0.9 : 0.4);   // angry eyelids after the flashes
+  for (let k = 0; k < 6; k++) wave(k, s, rise); tents.forEach(tt => tt.forEach(sg => sg.position.y += (rise - 1) * 9));
+  // the slapping tentacle
+  const SB = new THREE.Vector3(OCT.x + 1.2, 1.2, OCT.z + 1.6);
+  const tipA = new THREE.Vector3(-3.4, 3.2, CZ + 2.6), tipB = new THREE.Vector3(1.4, 1.3, CZ - 0.8);
+  const sw = smooth(SI - 0.5, SI + 0.12, s), wind = smooth(T.F, SI - 0.5, s);
+  const tip = sw > 0 ? bez(tipA, new THREE.Vector3(-1.4, 1.6, CZ + 1.8), tipB, sw) : new THREE.Vector3().lerpVectors(new THREE.Vector3(-3, 4, CZ - 2), tipA, wind);
+  const pts = []; for (let i = 0; i <= 10; i++) pts.push(bez(SB, new THREE.Vector3(SB.x + 1, 5 - rise * 0 + 1, SB.z + 1.5), tip, i / 10));
+  placeChain(slapT, pts); if (rise < 0.5) slapT.forEach(sg => sg.position.y = -50);
+  if (t < T.B) { const k = t / T.B; selfie(t); flashOver(t);
+    setCam(camera, [lerp(1.6, 1.2, k), 1.7, CZ + lerp(6.2, 5.4, k)], [0, 1.45, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); selfie(t); flashOver(t);
+    setCam(camera, [lerp(0.8, 0.6, k), 2.0, CZ + lerp(2.8, 2.5, k)], [0.1, 1.85, CZ]);
+    L.label('SELFIES CON FLASH', 540, 1380, t, ws(5) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C); selfie(t);
+    setCam(camera, [lerp(5, 4, k), lerp(2.0, 3.0, k), CZ + lerp(9, 8, k)], [OCT.x + 1, lerp(1.5, 3.2, rise), OCT.z + 2]);
+    L.label('PULPO GIGANTE', 540, 620, t, ws(14) - 0.05, ws(17) - 0.1);
+    L.label('300 kg', 540, 620, t, ws(17) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); selfie(t);
+    setCam(camera, [lerp(14, 12, k), 6, CZ + lerp(22, 20, k)], [0, 0, -10]);
+    L.label('SANTORINI · GRECIA', 540, 1500, t, ws(20) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { // slow-mo slap
+    if (s < SI) { const look = smooth(SI - 0.6, SI - 0.3, s); if (look < 0.5) selfie(t); else { ch.scared(); ch.head.rotation.y = -0.9; ch.armR.rotation.x = -1.0; } }
+    else { const q = s - SI; phone.visible = false; phoneO.visible = true; phoneO.position.set(q * -2, 2 + q * 5 - 6 * q * q, CZ + q); phoneO.rotation.set(q * 9, q * 4, 0);
+      ch.root.position.copy(flightAt(Math.min(q, FLY))); ch.root.rotation.set(q * 3, 0, -q * 10); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6;
+      ch.head.scale.set(1, 1, 1); ch.body.scale.set(1 + 0.5 * Math.exp(-q * 10), 1, 1); }
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2));
+    const fol = s > SI ? smooth(SI, SI + 0.3, s) : 0, cp = ch.root.position;
+    setCam(camera, [lerp(lerp(2.0, 1.2, slowk), cp.x - 1, fol), lerp(lerp(2.4, 1.9, slowk), cp.y + 2.5, fol), lerp(CZ + lerp(9.5, 6.2, slowk), cp.z + 8, fol)], [lerp(lerp(-1.0, -0.4, slowk), cp.x + 1.5, fol), lerp(1.6, cp.y + 0.5, fol), lerp(CZ, cp.z - 1, fol)], t > RI ? Math.max(0, 0.25 * (1 - (t - RI) / 0.5)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+    death.update(t, RI, new THREE.Vector3(0, GY, CZ), {word: '¡PLAS!', soulStart: 1e9, ringSize: 1.5});
+  } else { // splat on the blue dome, slide, the octopus takes a selfie with your phone
+    const q = s - SI;
+    if (q < FLY) { ch.root.position.copy(flightAt(q)); ch.root.rotation.set(q * 3, 0, -q * 10); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; }
+    else { ch.root.visible = false; ch.pancake.visible = true; const sl = Math.min(0.55, (q - FLY) * 0.22);
+      const n = N.clone().applyAxisAngle(new THREE.Vector3(N.z, 0, -N.x).normalize(), -sl);
+      ch.pancake.position.copy(DOME).addScaledVector(n, DR + 0.03); ch.pancake.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); ch.pancake.rotateY(-Math.PI / 2); }
+    // octopus grabs the phone and takes a selfie
+    const grab = smooth(SI + FLY + 0.3, SI + FLY + 0.9, s); phoneO.visible = true; const tp = slapT[NS - 1].position;
+    phoneO.position.lerpVectors(new THREE.Vector3(-1.5, GY + 0.1, CZ + 0.8), new THREE.Vector3(OCT.x + 2.2, 4.6, OCT.z + 2.5), grab); phoneO.rotation.set(0, 0.6, 0);
+    oEyes.forEach(e => e.userData.lid.rotation.x = grab > 0.8 ? 1.2 : 0.9);
+    const k = clamp((t - T.G) / (T.END - T.G)); const look = q < FLY ? ch.root.position : HIT;
+    setCam(camera, [lerp(2.5, 1.5, k), lerp(4.5, 5.5, k), CZ + lerp(10, 11, k)], [lerp(look.x, 4, k), lerp(look.y, 3.5, k), lerp(look.z, -2, k)]);
+    if (grab > 0.95) { const f = (s * 1.2) % 1; if (f < 0.1) { fx.fillStyle = `rgba(255,255,255,${0.7 * (1 - f / 0.1)})`; fx.fillRect(0, 0, W, H); } L.label('#SELFIE', 540, 760, t, RH + 1.0, T.END - 0.05, true); }
+    death.update(t, RI, new THREE.Vector3(0, GY, CZ), {word: '¡PLAS!', soulStart: 1e9});
+    death2.update(t, RH, HIT, {word: '¡PLOF!', color: '#4fd3ff', soulStart: RH + 0.4, soulPos: HIT.clone().add(new THREE.Vector3(-0.6, 0.2, 0.6)), ringSize: 0.01, punch: 0.08});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+  if (t < T.G) death2.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(5) - 0.05, ws(14) - 0.05, ws(17) - 0.05, ws(20) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.14, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/bgm.mp3', t: RH + 0.3, v: 0.12, trim: 4, fadeOut: [2.0, 1.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  ...FLASHES.map(t => ({f: 'sfx/ding.wav', t, v: 0.25})),
+  {f: 'sfx/splash.mp3', t: ws(13) - 0.2, v: 0.7}, {f: 'sfx/whoomp.wav', t: ws(13), v: 0.4},
+  {f: 'sfx/swing.wav', t: WP.slowFrom + 0.1, v: 0.8}, {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9},
+  {f: 'sfx/punch.mp3', t: RI - 0.1, v: 1.0}, {f: 'sfx/splat.mp3', t: RI, v: 0.6}, {f: 'sfx/boom.mp3', t: RI, v: 0.4},
+  {f: 'sfx/slide_up.wav', t: RI + 0.2, v: 0.5},
+  {f: 'sfx/splat.mp3', t: RH - 0.02, v: 1.0}, {f: 'sfx/thud.wav', t: RH, v: 0.8},
+  {f: 'sfx/slide_down.wav', t: RH + 0.3, v: 0.35},
+  {f: 'sfx/ding.wav', t: RH + 1.0, v: 0.3}, {f: 'sfx/tweet.wav', t: RH + 0.5, v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>
