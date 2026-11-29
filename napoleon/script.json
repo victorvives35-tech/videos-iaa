@@ -1,0 +1,362 @@
+[
+{
+"id": "n01",
+"art": "hook_emperor",
+"text": "Si nacieras como Napoleón, llegarías a gobernar media Europa."
+},
+{
+"id": "n02",
+"art": "hook_list",
+"text": "Coronarías tu propia cabeza, ganarías decenas de batallas... y acabarías muriendo solo, en una isla perdida en mitad del océano."
+},
+{
+"id": "n03",
+"art": "title",
+"text": "Esta es tu vida."
+},
+{
+"id": "n04",
+"art": "ch_age0",
+"text": "Edad cero."
+},
+{
+"id": "n05",
+"art": "birth",
+"text": "Naces el quince de agosto de mil setecientos sesenta y nueve, en Ajaccio, en la isla de Córcega."
+},
+{
+"id": "n06",
+"art": "corsica_map",
+"text": "Un año antes, Córcega era independiente. Pero Francia acaba de quedársela. Así que naces francés... aunque nadie en tu casa se siente francés."
+},
+{
+"id": "n07",
+"art": "family",
+"text": "Tu familia es de la pequeña nobleza, pero no tiene dinero. Tu padre es abogado. Tu madre, Letizia, es dura como una piedra. Y sois ocho hermanos."
+},
+{
+"id": "n08",
+"art": "baby_angry",
+"text": "Desde pequeño eres mandón, peleón y muy cabezota. Dicen que no le tenías miedo a nada... ni a nadie."
+},
+{
+"id": "n09",
+"art": "ch_age9",
+"text": "Edad nueve."
+},
+{
+"id": "n10",
+"art": "ship_france",
+"text": "Tu padre consigue una beca para ti, y te mandan a una escuela militar en Francia. Solo. Lejos de tu familia."
+},
+{
+"id": "n11",
+"art": "school_bullies",
+"text": "Hablas un francés horrible, con acento corso. Eres bajito, pobre y raro. Los otros niños, hijos de aristócratas, se ríen de ti todos los días."
+},
+{
+"id": "n12",
+"art": "school_alone",
+"text": "Así que te encierras en ti mismo. Lees libros de historia, de Alejandro Magno, de Julio César. Y descubres que eres buenísimo en matemáticas."
+},
+{
+"id": "n13",
+"art": "snowball",
+"text": "Cuenta la leyenda que un invierno organizaste una guerra de bolas de nieve. Diseñaste fuertes, trincheras y estrategias... y tu bando arrasó."
+},
+{
+"id": "n14",
+"art": "ch_age16",
+"text": "Edad dieciséis."
+},
+{
+"id": "n15",
+"art": "graduate",
+"text": "Terminas la Escuela Militar de París en un solo año, cuando lo normal eran dos o tres. Te nombran subteniente de artillería."
+},
+{
+"id": "n16",
+"art": "father_dies",
+"text": "Pero ese mismo año, tu padre muere. Y con dieciséis años, te conviertes en el responsable de toda tu familia."
+},
+{
+"id": "n17",
+"art": "ch_age19",
+"text": "Edad diecinueve."
+},
+{
+"id": "n18",
+"art": "revolution",
+"text": "Mil setecientos ochenta y nueve. Estalla la Revolución Francesa. El pueblo asalta la Bastilla. Unos años después, al rey le cortan la cabeza."
+},
+{
+"id": "n19",
+"art": "chaos_opportunity",
+"text": "Para muchos es el caos. Para ti, es una oportunidad. De repente, ya no importa de qué familia vengas. Importa lo que sepas hacer."
+},
+{
+"id": "n20",
+"art": "ch_age24",
+"text": "Edad veinticuatro."
+},
+{
+"id": "n21",
+"art": "toulon",
+"text": "El puerto de Tolón está en manos de los británicos. Los generales no saben qué hacer. Tú, un simple capitán, presentas un plan: colocar los cañones en una colina que domina el puerto."
+},
+{
+"id": "n22",
+"art": "toulon_win",
+"text": "Funciona. Los británicos huyen. Tú recibes un bayonetazo en la pierna... y te ascienden a general. Con veinticuatro años."
+},
+{
+"id": "n23",
+"art": "todo1",
+"text": "Tu lista de tareas va así. Salir de Córcega: hecho. Ser oficial: hecho. Ser general: hecho."
+},
+{
+"id": "n24",
+"art": "ch_age26",
+"text": "Edad veintiséis."
+},
+{
+"id": "n25",
+"art": "vendemiaire",
+"text": "Una multitud armada intenta tomar el gobierno en París. Te llaman a ti. Colocas cañones en las calles y disparas metralla contra la multitud. La revuelta se acaba en minutos."
+},
+{
+"id": "n26",
+"art": "josephine",
+"text": "Ahora todo el mundo te conoce. Y conoces a Josefina, una viuda elegante, seis años mayor que tú. Te enamoras como un loco. Os casáis en marzo de mil setecientos noventa y seis."
+},
+{
+"id": "n27",
+"art": "italy",
+"text": "Dos días después, te vas a la guerra. Te dan el mando de un ejército hambriento y sin botas en Italia. Y lo conviertes en una máquina de ganar."
+},
+{
+"id": "n28",
+"art": "italy_wins",
+"text": "Victoria tras victoria. Lodi. Arcole. Rívoli. Los soldados te adoran. Te llaman el pequeño cabo."
+},
+{
+"id": "n29",
+"art": "height_myth",
+"text": "Por cierto: no eras bajito. Medías alrededor de un metro sesenta y nueve, lo normal en tu época. El mito vino de la propaganda británica, que te dibujaba como un enano rabioso."
+},
+{
+"id": "n30",
+"art": "ch_age28",
+"text": "Edad veintiocho."
+},
+{
+"id": "n31",
+"art": "egypt",
+"text": "Decides conquistar Egipto. Te llevas un ejército... y también a más de cien científicos, ingenieros y artistas."
+},
+{
+"id": "n32",
+"art": "rosetta",
+"text": "Allí, tus soldados encuentran una piedra con tres tipos de escritura. La piedra de Rosetta. Gracias a ella, años después, se descifrarían los jeroglíficos."
+},
+{
+"id": "n33",
+"art": "nile_fleet",
+"text": "Pero la armada británica, con el almirante Nelson, destruye tu flota. Te quedas atrapado en Egipto."
+},
+{
+"id": "n34",
+"art": "escape_egypt",
+"text": "Así que haces algo muy tuyo: abandonas a tu ejército, te subes a un barco en secreto, y vuelves a Francia."
+},
+{
+"id": "n35",
+"art": "ch_age30",
+"text": "Edad treinta."
+},
+{
+"id": "n36",
+"art": "brumaire",
+"text": "Francia está agotada y desordenada. Y tú das un golpe de Estado. Con treinta años, te conviertes en Primer Cónsul. Básicamente, en el jefe de Francia."
+},
+{
+"id": "n37",
+"art": "alps",
+"text": "Cruzas los Alpes con tu ejército para atacar Austria. El famoso cuadro te pinta sobre un caballo encabritado. En realidad, cruzaste en una mula."
+},
+{
+"id": "n38",
+"art": "code",
+"text": "Creas el Código Civil: leyes iguales para todos los ciudadanos. Sigue influyendo en las leyes de medio mundo, incluida España."
+},
+{
+"id": "n39",
+"art": "ch_age35",
+"text": "Edad treinta y cinco."
+},
+{
+"id": "n40",
+"art": "coronation",
+"text": "Dos de diciembre de mil ochocientos cuatro. Catedral de Notre Dame. El Papa ha venido a coronarte. Pero cuando llega el momento, coges tú mismo la corona... y te la pones en la cabeza."
+},
+{
+"id": "n41",
+"art": "emperor",
+"text": "Ya no eres un general. Eres Napoleón primero, emperador de los franceses."
+},
+{
+"id": "n42",
+"art": "todo2",
+"text": "La lista sigue. General: hecho. Jefe de Francia: hecho. Emperador: hecho. Siguiente objetivo: Europa."
+},
+{
+"id": "n43",
+"art": "austerlitz",
+"text": "Un año después, en Austerlitz, te enfrentas a los ejércitos de Austria y Rusia juntos. Finges debilidad, les haces atacar... y los aplastas. Es tu obra maestra."
+},
+{
+"id": "n44",
+"art": "trafalgar",
+"text": "Pero en el mar, no puedes con los británicos. En Trafalgar, Nelson destruye la flota franco española. Gran Bretaña será tu pesadilla para siempre."
+},
+{
+"id": "n45",
+"art": "europe_map",
+"text": "Aun así, en pocos años dominas casi todo el continente. Pones a tus hermanos como reyes. A José, por ejemplo, lo sientas en el trono de España."
+},
+{
+"id": "n46",
+"art": "spain",
+"text": "Error. Los españoles se levantan contra ti. Empieza una guerra de guerrillas que te desangra durante años."
+},
+{
+"id": "n47",
+"art": "ch_age40",
+"text": "Edad cuarenta."
+},
+{
+"id": "n48",
+"art": "divorce",
+"text": "Josefina no puede darte hijos, y tú necesitas un heredero. Así que te divorcias de ella, aunque la sigues queriendo."
+},
+{
+"id": "n49",
+"art": "marie_louise",
+"text": "Te casas con María Luisa, hija del emperador de Austria. Y en mil ochocientos once nace tu hijo. Lo nombras Rey de Roma."
+},
+{
+"id": "n50",
+"art": "ch_age42",
+"text": "Edad cuarenta y dos."
+},
+{
+"id": "n51",
+"art": "russia_invade",
+"text": "Y entonces cometes el mayor error de tu vida. Invades Rusia con más de seiscientos mil soldados. El mayor ejército que Europa había visto."
+},
+{
+"id": "n52",
+"art": "russia_retreat",
+"text": "Los rusos no luchan. Se retiran, y queman todo a su paso. Llegas a Moscú... y la ciudad está vacía. Y en llamas."
+},
+{
+"id": "n53",
+"art": "winter",
+"text": "Tienes que volver. Pero llega el invierno ruso. Hambre, frío, nieve, ataques constantes."
+},
+{
+"id": "n54",
+"art": "russia_stats",
+"text": "De tu enorme ejército, vuelve solo una pequeña parte. Cientos de miles de hombres se quedan en el camino."
+},
+{
+"id": "n55",
+"art": "ch_age44",
+"text": "Edad cuarenta y cuatro."
+},
+{
+"id": "n56",
+"art": "leipzig",
+"text": "Toda Europa se une contra ti. Te derrotan en Leipzig. Entran en París. Y te obligan a abdicar."
+},
+{
+"id": "n57",
+"art": "elba",
+"text": "Te mandan desterrado a Elba, una pequeña isla del Mediterráneo. Te dejan ser emperador... de una isla diminuta."
+},
+{
+"id": "n58",
+"art": "elba_escape",
+"text": "Diez meses aguantas. Y luego te escapas. Desembarcas en Francia con unos pocos cientos de hombres."
+},
+{
+"id": "n59",
+"art": "laffrey",
+"text": "El rey manda un regimiento para detenerte. Te plantas delante de ellos, te abres el abrigo y gritas: soldados, si alguno de vosotros quiere matar a su emperador, aquí estoy."
+},
+{
+"id": "n60",
+"art": "laffrey_join",
+"text": "Nadie dispara. Los soldados gritan viva el emperador... y se unen a ti. Entras en París sin disparar un tiro."
+},
+{
+"id": "n61",
+"art": "ch_age45",
+"text": "Edad cuarenta y cinco."
+},
+{
+"id": "n62",
+"art": "waterloo",
+"text": "Dieciocho de junio de mil ochocientos quince. Waterloo, en Bélgica. Te enfrentas a los británicos de Wellington y a los prusianos de Blücher."
+},
+{
+"id": "n63",
+"art": "waterloo_lost",
+"text": "Durante horas, la batalla está igualada. Pero llegan los prusianos. Tu ejército se derrumba. Lo has perdido todo. Para siempre."
+},
+{
+"id": "n64",
+"art": "todo3",
+"text": "Tu lista, al final, queda así. Emperador: tachado. Europa: tachado. Rusia: tachado."
+},
+{
+"id": "n65",
+"art": "ch_age46",
+"text": "Edad cuarenta y seis."
+},
+{
+"id": "n66",
+"art": "st_helena",
+"text": "Esta vez no se arriesgan. Te mandan a Santa Elena, una isla volcánica en mitad del Atlántico, a casi dos mil kilómetros de la costa más cercana."
+},
+{
+"id": "n67",
+"art": "longwood",
+"text": "Vives en una casa húmeda, vigilado día y noche por soldados británicos. Dictas tus memorias. Paseas. Esperas."
+},
+{
+"id": "n68",
+"art": "ch_age51",
+"text": "Edad cincuenta y uno."
+},
+{
+"id": "n69",
+"art": "death",
+"text": "El cinco de mayo de mil ochocientos veintiuno, mueres en Santa Elena. Lo más probable, de un cáncer de estómago, como tu padre. Tus últimas palabras hablan de Francia, del ejército... y de Josefina."
+},
+{
+"id": "n70",
+"art": "return_paris",
+"text": "Diecinueve años después, Francia trae tus restos de vuelta. Hoy descansas en París, en un enorme sarcófago, bajo la cúpula de los Inválidos."
+},
+{
+"id": "n71",
+"art": "legacy",
+"text": "Naciste en una isla, siendo un niño pobre del que todos se reían. Gobernaste Europa. Y moriste en otra isla, solo."
+},
+{
+"id": "n72",
+"art": "ending",
+"text": "Esa fue tu vida como Napoleón. ¿Y tú? ¿Habrías hecho algo diferente? Te leo en los comentarios."
+}
+]
