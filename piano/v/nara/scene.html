@@ -1,0 +1,166 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer} = ctx;
+scene.background = skyTexture([[0, '#3d7fd6'], [.55, '#a9cff0'], [1, '#f4ecf0']]);
+scene.fog = new THREE.Fog(0xf0e6ee, 60, 220); sun.intensity = 2.6; sun.position.set(-10, 26, 16);
+Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14}); sun.target.position.set(2, 0, 3);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 61.7 + 3.3) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- Nara park ----------
+mesh(new THREE.BoxGeometry(300, 0.4, 300), M(0x6faa4a, {r: 1}), 0, -0.2, -50);
+const PC = new THREE.Vector3(6.0, 0, 4.2), PR = 3.6;
+mesh(new THREE.CylinderGeometry(PR + 0.4, PR + 0.4, 0.42, 40), M(0x8a8278, {r: 1}), PC.x, -0.19, PC.z);
+const water = mesh(new THREE.CylinderGeometry(PR, PR, 0.44, 40), new THREE.MeshStandardMaterial({color: 0x2f7fa0, roughness: .08, metalness: .25, transparent: true, opacity: .9}), PC.x, -0.18, PC.z, scene, false);
+for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; const st = mesh(new THREE.IcosahedronGeometry(0.4 + rnd(i) * 0.2, 0), M(0x9a9488, {f: true}), PC.x + Math.cos(a) * (PR + 0.3), 0.05, PC.z + Math.sin(a) * (PR + 0.3)); st.scale.y = 0.6; }
+for (let i = 0; i < 6; i++) { const lp = mesh(new THREE.CircleGeometry(0.35, 14, 0.3, Math.PI * 1.8), M(0x3f8a3a), PC.x - 2 + rnd(i) * 4, 0.05, PC.z - 2 + rnd(i + 1) * 4, scene, false); lp.rotation.x = -Math.PI / 2; }
+const tree = (x, z, s) => { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z); g.scale.setScalar(s);
+  const tr = mesh(new THREE.CylinderGeometry(0.2, 0.35, 3, 8), M(0x5a3a2a), 0, 1.5, 0, g); tr.rotation.z = 0.1;
+  [[0, 3.6, 0, 1.6], [1, 3.2, 0.4, 1.2], [-1, 3.3, -0.3, 1.3], [0.3, 4.3, -0.4, 1.1], [-0.6, 4.0, 0.6, 1.0]].forEach(([a, b, c, r]) => mesh(new THREE.IcosahedronGeometry(r, 1), M(0xf7b6cc, {f: true}), a, b, c, g)); };
+[[-8, -4, 1.2], [-3, -9, 1.4], [11, -6, 1.3], [14, 2, 1.0], [-11, 6, 1.1], [3, -14, 1.5]].forEach(([x, z, s]) => tree(x, z, s));
+const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.08, 0.06), new THREE.MeshStandardMaterial({color: 0xffc0d4, side: THREE.DoubleSide}), 200); petals.frustumCulled = false; scene.add(petals); const po = new THREE.Object3D();
+// torii + pagoda
+{ const g = new THREE.Group(); scene.add(g); g.position.set(-4, 0, -12); const red = M(0xd8352a, {r: .5});
+  [-3, 3].forEach(x => mesh(new THREE.CylinderGeometry(0.35, 0.4, 7, 12), red, x, 3.5, 0, g)); mesh(RB(9, 0.6, 0.8, 0.2), M(0x1a1a1a), 0, 7.2, 0, g); mesh(RB(8, 0.4, 0.5, 0.1), red, 0, 6.2, 0, g); }
+{ const g = new THREE.Group(); scene.add(g); g.position.set(14, 0, -30);
+  for (let k = 0; k < 5; k++) { const s = 1 - k * 0.14; mesh(new THREE.BoxGeometry(5 * s, 2.4, 5 * s), M(0x8a3a2a), 0, 1.2 + k * 3.2, 0, g); mesh(new THREE.ConeGeometry(4.8 * s, 1.2, 4), M(0x2a2a2a), 0, 2.9 + k * 3.2, 0, g).rotation.y = Math.PI / 4; }
+  mesh(new THREE.CylinderGeometry(0.1, 0.1, 4, 6), M(0xc9a040, {m: .7}), 0, 18, 0, g); }
+
+// ---------- character with shika senbei ----------
+const CP = new THREE.Vector3(0.6, 0, 4.2);
+const ch = makeCharacter(scene, {hair: 0x3b2a20, brows: 0x3b2a20, shirt: 0xff7aa8, pants: 0x2f4a6f, eyes: 0x3a8ee6});
+const cap = new THREE.Group(); ch.head.add(cap); cap.position.set(0, 0.62, 0);
+mesh(new THREE.SphereGeometry(0.37, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffd21a), 0, 0, 0, cap); mesh(RB(0.5, 0.05, 0.35, 0.02), M(0xffd21a), 0, 0.02, 0.4, cap);
+const senbei = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 20), M(0xd8a85a), 0, 0, 0.12, ch.handR, false); senbei.rotation.x = Math.PI / 2;
+const capFly = new THREE.Group(); scene.add(capFly); capFly.visible = false;
+mesh(new THREE.SphereGeometry(0.37, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffd21a), 0, 0, 0, capFly); mesh(RB(0.5, 0.05, 0.35, 0.02), M(0xffd21a), 0, 0.02, 0.4, capFly);
+
+// ---------- Nara deer (faces +x) ----------
+const deer = new THREE.Group(); scene.add(deer); deer.position.set(-2.3, 0, 4.2); const db = new THREE.Group(); deer.add(db); db.scale.setScalar(1.1);
+const fur = M(0xb07a44, {r: .9}), lightF = M(0xe8d2b0, {r: .9});
+mesh(RB(1.5, 0.75, 0.7, 0.3), fur, 0, 1.3, 0, db);
+for (let i = 0; i < 8; i++) mesh(new THREE.SphereGeometry(0.06, 8, 6), lightF, -0.5 + (i % 4) * 0.3, 1.55, (i < 4 ? 0.34 : -0.34), db, false);
+const dNeck = new THREE.Group(); db.add(dNeck); dNeck.position.set(0.6, 1.5, 0);
+mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.9, 10), fur, 0.15, 0.35, 0, dNeck).rotation.z = -0.4;
+const dHead = new THREE.Group(); dNeck.add(dHead); dHead.position.set(0.4, 0.8, 0);
+mesh(RB(0.5, 0.32, 0.3, 0.12), fur, 0.1, 0, 0, dHead); mesh(RB(0.22, 0.2, 0.24, 0.08), lightF, 0.36, -0.05, 0, dHead); mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x111111), 0.48, -0.02, 0, dHead, false);
+[-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.06, 10, 8), M(0x111111), 0.2, 0.06, s * 0.16, dHead, false); const ear = mesh(new THREE.SphereGeometry(0.1, 10, 8), fur, -0.08, 0.12, s * 0.22, dHead); ear.scale.set(0.5, 1, 1.6);
+  const ant = new THREE.Group(); dHead.add(ant); ant.position.set(-0.05, 0.15, s * 0.1); mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5, 6), M(0xe8dcc0), 0, 0.25, 0, ant).rotation.z = 0.3;
+  mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.25, 6), M(0xe8dcc0), 0.08, 0.35, 0, ant).rotation.z = -0.8; });
+const dLegs = [[0.55, 0.22], [0.55, -0.22], [-0.55, 0.22], [-0.55, -0.22]].map(([x, z]) => { const l = new THREE.Group(); db.add(l); l.position.set(x, 1.0, z); mesh(new THREE.CylinderGeometry(0.07, 0.06, 1.0, 8), fur, 0, -0.5, 0, l); mesh(RB(0.1, 0.06, 0.1, 0.02), M(0x222222), 0, -1.0, 0, l); return l; });
+mesh(RB(0.15, 0.2, 0.1, 0.05), lightF, -0.8, 1.5, 0, db);
+
+// ---------- giant koi ----------
+const koi = new THREE.Group(); scene.add(koi); const kb = new THREE.Group(); koi.add(kb);
+const kOr = M(0xff6a1a, {r: .3}), kW = M(0xfaf6ee, {r: .3});
+const kBody = mesh(new THREE.SphereGeometry(1, 28, 20), kOr, 0, 0, 0, kb); kBody.scale.set(1.3, 2.6, 1.1);
+[[0.3, 0.8, 0.9, 0.7], [-0.2, -0.6, 0.95, 0.6], [0.5, -1.4, 0.7, 0.45], [-0.6, 0.3, 0.85, 0.5]].forEach(([x, y, z, r]) => { const sp = mesh(new THREE.SphereGeometry(r, 16, 12), kW, x, y, z * 1.12, kb, false); sp.scale.z = 0.3; });
+const jawU = new THREE.Group(); kb.add(jawU); jawU.position.set(0, 2.3, 0);
+const jawL = new THREE.Group(); kb.add(jawL); jawL.position.set(0, 2.3, 0);
+mesh(new THREE.SphereGeometry(0.95, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), kOr, 0, 0, 0, jawU).scale.set(1.25, 0.9, 1.05);
+mesh(new THREE.SphereGeometry(0.95, 24, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), kW, 0, 0, 0, jawL).scale.set(1.25, 0.6, 1.05);
+mesh(new THREE.CircleGeometry(0.9, 24), M(0x5a1020), 0, 0.01, 0, jawL, false).rotation.x = -Math.PI / 2;
+[-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.22, 12, 10), M(0xffffff), s * 0.85, 0.35, 0.55, jawU, false); mesh(new THREE.SphereGeometry(0.12, 10, 8), M(0x111111), s * 0.95, 0.38, 0.65, jawU, false);
+  const wh = mesh(new THREE.CylinderGeometry(0.03, 0.01, 1.0, 5), kOr, s * 0.7, -0.1, 0.9, jawU, false); wh.rotation.set(0.9, 0, s * 0.9); });
+const tail = new THREE.Group(); kb.add(tail); tail.position.set(0, -2.5, 0);
+[-1, 1].forEach(s => { const f = mesh(new THREE.SphereGeometry(0.8, 14, 10), kOr, s * 0.5, -0.5, 0, tail, false); f.scale.set(0.8, 1.2, 0.15); f.rotation.z = s * 0.5; });
+const bulge = mesh(new THREE.SphereGeometry(0.7, 16, 12), kW, 0, 0.6, 0.6, kb, false); bulge.visible = false;
+koi.position.set(PC.x, -6, PC.z);
+const splash = makeDust(scene, 30, 0xcfeaff), ring = makeDust(scene, 20, 0xffffff);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x8fd0ff});
+
+// ---------- timing ----------
+const RI = ws(12) + 0.15, WP = makeWarp(RI, {pre: 0.6, slow: 0.25, stop: 0.14, post: 0.4, postRate: 0.4}), SI = WP.SI;
+const tau = WP.tau;
+const S_SPL = tau(ws(13) + 0.3), S_RISE = tau(ws(18)), S_GULP = tau(ws(19) + 0.2), RG = ws(19) + 0.2, RM = ws(30) + 0.15;
+const SPL = new THREE.Vector3(PC.x - 0.5, -0.1, PC.z + 0.3);
+const flightAt = s => { const u = clamp((s - SI) / (S_SPL - SI)); return new THREE.Vector3(lerp(CP.x, SPL.x, u), lerp(0.3, SPL.y, u) + Math.sin(u * Math.PI) * 3.0, lerp(CP.z, SPL.z, u)); };
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['le', 3], ['das', 4], ['galletas', 5, 5, O], ['a', 6], ['un', 7], ['ciervo', 8, 8, C], ['de', 9, 9, C], ['Nara,', 10, 10, C]],
+  [['te', 11], ['embiste,', 12, 12, P], ['caes', 13, 13, P], ['a', 14], ['un', 15], ['estanque', 16, 16, C]],
+  [['y', 17], ['te', 18], ['traga', 19, 19, P], ['una', 20], ['carpa', 21, 21, O], ['koi', 22, 22, O], ['gigante,', 23, 23, O]],
+  [['lo', 24], ['más', 25], ['probable', 26], ['es', 27], ['que', 28], ['te', 29], ['mueras?', 30, 30, P]],
+  [['Sígueme', 31, 31, Y], ['para', 32], ['más', 33], ['datos.', 34, 34, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: RI - 0.6, D: RI + 0.8, E: ws(17) - 0.05, F: ws(24) - 0.1, END: we(34) + 0.6};
+
+function offer(t) { ch.armR.rotation.x = -1.45; ch.armR.rotation.z = 0.15; ch.root.rotation.y = -Math.PI / 2 + 0.25; ch.head.rotation.y = 0.5; }
+function bow(s, k) { dNeck.rotation.z = -0.9 * k; dHead.rotation.z = -0.3 * k; db.rotation.z = -0.1 * k; }
+function placePetals(t) { for (let i = 0; i < 200; i++) { const y = 8 - ((t * (0.5 + rnd(i) * 0.4) + rnd(i + 3) * 8) % 8); po.position.set(-6 + rnd(i + 1) * 16 + Math.sin(t + i) * 0.6, y, -2 + rnd(i + 2) * 10); po.rotation.set(t * 2 + i, t + i, 0); po.updateMatrix(); petals.setMatrixAt(i, po.matrix); } petals.instanceMatrix.needsUpdate = true; }
+
+function draw(t) {
+  const s = tau(t);
+  ch.reset(s); ch.root.position.copy(CP); ch.root.rotation.set(0, 0, 0); ch.root.visible = true; senbei.visible = true; cap.visible = true; capFly.visible = false;
+  deer.position.set(-2.3, 0, 4.2); deer.rotation.set(0, 0, 0); db.rotation.set(0, 0, 0); dNeck.rotation.set(0, 0, 0); dHead.rotation.set(0, 0, 0); dLegs.forEach(l => l.rotation.z = 0);
+  koi.position.set(PC.x, -6, PC.z); kb.rotation.set(0, 0, 0); jawU.rotation.x = 0; jawL.rotation.x = 0; bulge.visible = false; tail.rotation.z = 0;
+  splash.hide(); ring.hide(); placePetals(t);
+  // deer: bows (cute) twice, then charges
+  if (s < SI - 0.5) { offer(s); bow(s, Math.max(0, Math.sin(s * 3)) * (s > 0.5 ? 1 : 0)); }
+  else if (s < SI) { offer(s); const c = smooth(SI - 0.5, SI, s); deer.position.x = lerp(-2.3, CP.x - 1.55, c); bow(s, 0.8 + 0.2 * c); dLegs.forEach((l, i) => l.rotation.z = Math.sin(s * 30 + i * 1.6) * 0.6 * c);
+    const look = smooth(SI - 0.4, SI - 0.15, s); if (look > 0.3) { ch.scared(); ch.head.rotation.y = 1.0; } }
+  else { deer.position.x = CP.x - 1.55; bow(s, 1 - smooth(SI + 0.2, SI + 0.8, s)); senbei.visible = false; }
+  // character: flight -> splash -> paddling -> swallowed
+  if (s >= SI && s < S_SPL) { const p = flightAt(s); ch.root.position.copy(p); ch.root.rotation.set(0, -Math.PI / 2, (s - SI) * 9); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; cap.visible = false; capFly.visible = true;
+    capFly.position.copy(p).add(new THREE.Vector3(-0.4, 1.2 + (s - SI) * 1.5, 0)); capFly.rotation.set((s - SI) * 5, 0, (s - SI) * 4); }
+  if (s >= S_SPL) { const q = s - S_SPL; cap.visible = false; ch.scared();
+    ch.root.position.set(SPL.x + Math.sin(q * 2) * 0.15, -1.15 + Math.sin(q * 5) * 0.08, SPL.z); ch.root.rotation.set(0, 0.3, 0); ch.armL.rotation.z = -2.2 + Math.sin(q * 12) * 0.6; ch.armR.rotation.z = 2.2 - Math.sin(q * 12) * 0.6;
+    capFly.visible = true; capFly.position.set(SPL.x + 1.2 + Math.sin(q) * 0.2, 0.0, SPL.z + 0.6); capFly.rotation.set(0, q, 0);
+    splash.update(q, SPL.x, 0, SPL.z, {spread: 0.7, size: 0.7, rise: 2.0}); ring.update(q * 0.6, SPL.x, -0.05, SPL.z, {spread: 1.2, size: 0.4, rise: 0}); }
+  // koi rises from below, opens wide, gulps
+  if (s >= S_RISE - 0.6) { const r = smooth(S_RISE - 0.6, S_GULP - 0.05, s); koi.position.set(SPL.x, lerp(-6, -1.4, r) + (s > S_GULP ? Math.sin((s - S_GULP) * 6) * 0.15 * Math.exp(-(s - S_GULP)) : 0), SPL.z);
+    const open = s < S_GULP ? smooth(S_RISE - 0.3, S_GULP - 0.1, s) : 1 - smooth(S_GULP - 0.05, S_GULP + 0.08, s);
+    jawU.rotation.x = -0.9 * open; jawL.rotation.x = 0.7 * open; tail.rotation.z = Math.sin(s * 8) * 0.3;
+    if (s >= S_GULP) { ch.root.visible = false; bulge.visible = true; bulge.position.set(Math.sin(s * 9) * 0.15, 0.6 + Math.sin(s * 7) * 0.2, 0.65); bulge.scale.setScalar(1 + 0.15 * Math.sin(s * 11)); }
+    if (s >= S_GULP && t > RM + 0.35 && t < RM + 0.7) { jawU.rotation.x = -0.6; jawL.rotation.x = 0.4; }   // burp
+  }
+  // ---- cameras ----
+  if (t < T.B) { const k = t / T.B; setCam(camera, [lerp(0.2, 0.0, k), 1.9, CP.z + lerp(8.5, 7.5, k)], [-0.9, 1.3, CP.z]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); setCam(camera, [lerp(-0.2, -0.4, k), 1.7, CP.z + lerp(5.6, 5.0, k)], [-0.3, 1.5, CP.z]);
+    L.label('GALLETAS PARA CIERVOS', 540, 1380, t, ws(5) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.4) / 0.2)); const fol = s > SI ? smooth(SI, SI + 0.4, s) : 0, cp = ch.root.position;
+    setCam(camera, [lerp(lerp(-0.6, -0.4, slowk), cp.x - 1, fol), lerp(1.7, cp.y + 1.8, fol), lerp(CP.z + lerp(6.5, 4.2, slowk), cp.z + 8, fol)], [lerp(-0.6, cp.x, fol), lerp(1.3, cp.y + 0.3, fol), CP.z], t > RI ? Math.max(0, 0.25 * (1 - (t - RI) / 0.5)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D); const cp = ch.root.position;
+    setCam(camera, [lerp(cp.x - 1, PC.x - 1, k), lerp(cp.y + 2, 3.2, k), lerp(cp.z + 8, PC.z + 9, k)], [lerp(cp.x, SPL.x, k), lerp(cp.y, 0, k), SPL.z]);
+    L.label('ESTANQUE', 540, 640, t, ws(16) - 0.05, T.E - 0.02);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E);
+    setCam(camera, [SPL.x - 1.2, lerp(2.2, 3.4, k), SPL.z + lerp(6.5, 7.5, k)], [SPL.x, lerp(0.0, 1.4, k), SPL.z], t > RG ? Math.max(0, 0.25 * (1 - (t - RG) / 0.6)) : 0, t);
+    L.label('CARPA KOI GIGANTE', 540, 560, t, ws(21) - 0.05, T.F - 0.02);
+  } else { const k = clamp((t - T.F) / (T.END - T.F));
+    setCam(camera, [SPL.x - 2.5, lerp(3.2, 4.0, k), SPL.z + lerp(9, 10, k)], [SPL.x - 0.5, lerp(0.8, 1.8, k), SPL.z]);
+    L.label('NARA · JAPÓN', 540, 1520, t, T.F, RM - 0.1);
+  }
+  death.update(t, RG, new THREE.Vector3(SPL.x, 0.2, SPL.z), {word: '¡ÑAM!', color: '#ff8a3d', soulStart: RM + 0.1, soulPos: new THREE.Vector3(SPL.x, 1.0, SPL.z + 0.4), ringSize: 3});
+  d2.pre(t, RG, new THREE.Vector3(SPL.x, 0, SPL.z), {debrisScale: 0.8, tombAt: RM, tombPos: new THREE.Vector3(PC.x - PR - 1.2, 0, PC.z + 1.6), tombRotY: 0.5});
+  if (t < RI + 0.2) L.label('¡ÑIC!', 540, 900, t, RI - 0.02, RI + 0.35, true);
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RG)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const realOf = sc => { for (let t = 0; t < 40; t += 0.005) if (tau(t) >= sc) return t; return 0; };
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.13, fadeOut: [T.END + 0.3, 1.4]},
+  {f: 'sfx/pop.mp3', t: ws(5) - 0.05, v: 0.4}, {f: 'sfx/pop.mp3', t: ws(16) - 0.05, v: 0.4}, {f: 'sfx/pop.mp3', t: ws(21) - 0.05, v: 0.4}, {f: 'sfx/pop.mp3', t: T.END, v: 0.4},
+  {f: 'sfx/clack.wav', t: 0.6, v: 0.25}, {f: 'sfx/clack.wav', t: 2.6, v: 0.25},
+  {f: 'sfx/run.mp3', t: realOf(SI - 0.5), v: 0.5, trim: 0.7}, {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.8},
+  {f: 'sfx/punch.mp3', t: RI - 0.08, v: 1.0}, {f: 'sfx/boing.wav', t: RI, v: 0.6}, {f: 'sfx/slide_up.wav', t: RI + 0.2, v: 0.5},
+  {f: 'sfx/splash.mp3', t: realOf(S_SPL) - 0.03, v: 1.0}, {f: 'sfx/bubble.wav', t: realOf(S_SPL) + 0.3, v: 0.4},
+  {f: 'sfx/whoomp.wav', t: realOf(S_RISE - 0.6), v: 0.6}, {f: 'sfx/splash.mp3', t: realOf(S_RISE - 0.1), v: 0.6},
+  {f: 'sfx/chomp.mp3', t: RG - 0.06, v: 1.0}, {f: 'sfx/boom.mp3', t: RG, v: 0.5},
+  {f: 'sfx/burp.mp3', t: RM + 0.35, v: 0.9}, {f: 'sfx/boing.wav', t: RM, v: 0.4}, {f: 'sfx/ding.wav', t: RM + 0.2, v: 0.3},
+];
+window.__ready = true;
+</script>
+</body></html>
