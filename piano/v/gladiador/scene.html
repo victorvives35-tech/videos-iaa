@@ -47,14 +47,12 @@ const caption = makeCaptions([
   [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['hablas', 3, 3, O], ['en', 4, 4, O], ['el', 5, 5, O], ['ascensor', 6, 6, O]],
   [['y', 7], ['te', 8], ['reta', 9, 9, P], ['a', 10, 10, P], ['duelo', 11, 11, P], ['un', 12], ['gladiador', 13, 13, C]],
   [['de', 14], ['120', 15, 16, Y], ['kilos', 17, 17, Y]],
-  [['que', 18], ['no', 19], ['sabe', 20], ['que', 21], ['el', 22], ['Imperio', 23, 23, C], ['romano', 24, 24, C], ['ya', 25], ['cayó,', 26, 26, P]],
   [['frente', 27], ['al', 28], ['Coliseo', 29, 29, C], ['de', 30], ['Roma,', 31, 31, C]],
   [['lo', 32], ['más', 33], ['probable', 34], ['es', 35], ['que', 36], ['te', 37], ['mueras?', 38, 38, P]],
-  [['Y', 39], ['encima', 40], ['te', 41], ['cobra', 42, 42, Y], ['la', 43, 43, Y], ['entrada.', 44, 44, Y]],
   [['Sígueme', 45, 45, Y], ['para', 46], ['más', 47], ['datos.', 48, 48, C]],
 ], ws);
 const L = makeLabeler(camera);
-const T = {B: ws(3) - 0.1, C: ws(8) - 0.05, D: ws(18) - 0.05, E: ws(27) - 0.05, F: ws(32) - 0.1, G: ws(39) - 0.1, END: we(48) + 0.55};
+const T = {B: ws(3) - 0.1, C: ws(8) - 0.05, D: ws(27) - 0.05, E: ws(27) - 0.05, F: ws(32) - 0.1, G: ws(38) + 0.95, END: we(48) + 0.55};
 
 function bubble(x, y, text, t, t0) { const p = clamp((t - t0) / 0.2); if (p <= 0) return; fx.save(); fx.translate(x, y); fx.scale(easeOutBack(p), easeOutBack(p));
   fx.font = '800 46px B'; const w = fx.measureText(text).width + 60; fx.fillStyle = '#fff'; fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 6;
@@ -111,10 +109,10 @@ function draw(t) {
     ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, CZ + 0.4);
     shield.position.set(0, GY + 0.1, CZ); shield.rotation.set(-Math.PI / 2, 0, 0.1); gl.body.rotation.x = 0.1;
     // charges the entrance fee: holds out the palm, drops the ticket
-    const give = smooth(ws(42) - 0.2, ws(42) + 0.2, t); gl.armL.rotation.x = -1.3 * give; sword.visible = give < 0.5;
+    const give = smooth(T.G + 0.05, T.G + 0.4, t); gl.armL.rotation.x = -1.3 * give; sword.visible = give < 0.5;
     gl.root.rotation.y = Math.PI / 2 - 0.4 * give;
-    const td = clamp((t - ws(43)) / 0.6); ticket.position.set(-0.3 + td * 0.3, lerp(2.6, GY + 0.22, td * td), CZ + 0.3); ticket.rotation.set(-Math.PI / 2 * td, 0, Math.sin(t * 6) * 0.3 * (1 - td));
-    if (t > ws(44) - 0.05) L.label('ENTRADA: 18 €', 540, 760, t, ws(44) - 0.05, T.END - 0.05, true);
+    const td = clamp((t - (T.G + 0.35)) / 0.6); ticket.position.set(-0.3 + td * 0.3, lerp(2.6, GY + 0.22, td * td), CZ + 0.3); ticket.rotation.set(-Math.PI / 2 * td, 0, Math.sin(t * 6) * 0.3 * (1 - td));
+    L.label('ENTRADA: 18 €', 540, 760, t, T.G + 0.9, T.END - 0.05, true);
     setCam(camera, [lerp(4.5, 4.0, k), lerp(3.6, 4.4, k), CZ + lerp(8.5, 8.0, k)], [-0.8, lerp(1.6, 2.8, k), CZ]);
     death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡ZAS!', soulStart: IMPACT + 0.7, soulPos: new THREE.Vector3(0.9, GY, CZ - 0.6)});
   }
@@ -123,17 +121,16 @@ function draw(t) {
 
 window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
 window.__TOTAL = +(T.END + 2).toFixed(2);
-const pops = [ws(6) - 0.05, ws(13) - 0.05, ws(15) - 0.05, ws(18) - 0.05, ws(23) - 0.05, ws(29) - 0.05, ws(44) - 0.05, T.END];
+const pops = [ws(6) - 0.05, ws(13) - 0.05, ws(15) - 0.05, ws(29) - 0.05, T.G + 0.9, T.END];
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1},
   {f: 'sfx/bgm.mp3', t: 0, v: 0.15, fadeOut: [T.END + 0.3, 1.6]},
-  {f: 'sfx/bgm.mp3', t: 16.0, v: 0.15, fadeOut: [Math.max(0, T.END + 0.3 - 16.0), 1.6]},
   ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
   {f: 'sfx/bell.mp3', t: ws(11) - 0.1, v: 0.5},
   {f: 'sfx/whoosh.mp3', t: IMPACT - 0.25, v: 0.6},
   {f: 'sfx/clang.mp3', t: IMPACT - 0.02, v: 0.8},
   {f: 'sfx/splat.mp3', t: IMPACT, v: 0.7},
-  {f: 'sfx/pop.mp3', t: ws(43) + 0.55, v: 0.4},
+  {f: 'sfx/pop.mp3', t: T.G + 0.9, v: 0.4},
 ];
 window.__ready = true;
 </script>

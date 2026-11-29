@@ -61,11 +61,10 @@ const caption = makeCaptions([
   [['en', 17], ['hora', 18, 18, O], ['punta', 19, 19, O]],
   [['junto', 20], ['a', 21], ['los', 22], ['canales', 23, 23, C], ['de', 24, 24, C], ['Ámsterdam,', 25, 25, C]],
   [['lo', 26], ['más', 27], ['probable', 28], ['es', 29], ['que', 30], ['te', 31], ['mueras?', 32, 32, P]],
-  [['Y', 33], ['encima', 34], ['acabas', 35], ['en', 36, 36, C], ['el', 37, 37, C], ['canal.', 38, 38, C]],
   [['Sígueme', 39, 39, Y], ['para', 40], ['más', 41], ['datos.', 42, 42, C]],
 ], ws);
 const L = makeLabeler(camera);
-const T = {B: ws(3) - 0.1, C: ws(9) - 0.05, D: ws(17) - 0.05, E: ws(20) - 0.05, F: ws(26) - 0.1, G: ws(33) - 0.1, END: we(42) + 0.55};
+const T = {B: ws(3) - 0.1, C: ws(9) - 0.05, D: ws(17) - 0.05, E: ws(20) - 0.05, F: ws(26) - 0.1, G: IMPACT + FLY + 0.5, END: we(42) + 0.55};
 
 function placeRiders(t) { const xf = front(t);
   riders.forEach(r => { const x = xf - r.d; r.g.position.set(x, GY + Math.abs(Math.sin(t * 12 + r.ph)) * 0.02, r.z); r.g.visible = t > START - 0.3 && t < T.G;
@@ -108,7 +107,7 @@ function draw(t) {
     ch.root.visible = false; splash.update(q - FLY, SPL.x, SPL.y, SPL.z, {spread: 1.0, size: 1.0, rise: 2.6});
     myBike.position.set(2.2, -1.7 - Math.min(0.5, (q - 1.5) * 0.2), 12.0); myBike.rotation.set(1.4, 0.3, 0.2); // sinking bike
     duck.position.set(lerp(4.5, 2.6, k), -1.62, lerp(12.8, 13.6, k)); duck.rotation.y = Math.PI * 0.85;
-    L.label('¡AL CANAL!', 540, 760, t, ws(38) - 0.05, T.END - 0.05, true);
+    L.label('¡AL CANAL!', 540, 760, t, IMPACT + FLY + 0.1, T.END - 0.05, true);
     setCam(camera, [lerp(6, 5.5, k), lerp(3.0, 3.8, k), lerp(23, 22.5, k)], [2.0, lerp(0.2, 1.8, k), 13.0]);
     death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡ZASCA!', soulStart: IMPACT + FLY + 0.4, soulPos: SPL.clone().add(new THREE.Vector3(0, 0.3, 0))});
   }
@@ -117,7 +116,7 @@ function draw(t) {
 
 window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
 window.__TOTAL = +(T.END + 2).toFixed(2);
-const pops = [ws(3) - 0.05, ws(12) - 0.05, ws(14) - 0.05, ws(18) - 0.05, ws(23) - 0.05, ws(38) - 0.05, T.END];
+const pops = [ws(3) - 0.05, ws(12) - 0.05, ws(14) - 0.05, ws(18) - 0.05, ws(23) - 0.05, IMPACT + FLY + 0.1, T.END];
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1},
   {f: 'sfx/bgm.mp3', t: 0, v: 0.15, fadeOut: [T.END + 0.3, 1.6]},

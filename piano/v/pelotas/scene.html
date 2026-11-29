@@ -54,7 +54,7 @@ const death = makeDeath(scene, {fx, camera});
 
 const IMPACT = ws(32) + 0.05, W0 = ws(8) - 0.2;
 const front = t => lerp(-46, 0, (t - W0) / (IMPACT - W0)) + Math.max(0, t - IMPACT) * 6;
-const SHOT = ws(36) - 0.25, GOAL = ws(37) + 0.05;
+
 
 const caption = makeCaptions([
   [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['juegas', 3, 3, O], ['al', 4, 4, O], ['tenis', 5, 5, O]],
@@ -62,11 +62,11 @@ const caption = makeCaptions([
   [['de', 11], ['10.000', 12, 13, Y], ['pelotas', 14, 14, Y], ['de', 15, 15, Y], ['fútbol', 16, 16, Y]],
   [['en', 17], ['la', 18], ['playa', 19, 19, C], ['de', 20, 20, C], ['Copacabana,', 21, 21, C], ['en', 22], ['Río', 23, 23, C], ['de', 24, 24, C], ['Janeiro,', 25, 25, C]],
   [['lo', 26], ['más', 27], ['probable', 28], ['es', 29], ['que', 30], ['te', 31], ['mueras?', 32, 32, P]],
-  [['Y', 33], ['encima', 34], ['te', 35], ['meten', 36, 36, Y], ['gol.', 37, 37, Y]],
   [['Sígueme', 38, 38, Y], ['para', 39], ['más', 40], ['datos.', 41, 41, C]],
 ], ws);
 const L = makeLabeler(camera);
-const T = {B: ws(5) - 0.1, C: ws(7) - 0.05, E: ws(17) - 0.05, F: ws(26) - 0.1, G: ws(33) - 0.1, END: we(41) + 0.55};
+const T = {B: ws(5) - 0.1, C: ws(7) - 0.05, E: ws(17) - 0.05, F: ws(26) - 0.1, G: IMPACT + 0.9, END: we(41) + 0.55};
+const SHOT = T.G + 0.15, GOAL = SHOT + 0.55;
 
 function placeWave(t) { const xf = front(t), active = t > W0 - 0.5 && t < T.G;
   WB.forEach((b, i) => { const x = xf - b.d; let y = BR + b.h + Math.abs(Math.sin(t * 7 + b.ph)) * 0.5 * (b.d < 6 ? 1 : 0.5);
