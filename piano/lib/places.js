@@ -171,5 +171,60 @@ export function buildPlace(scene, style, {sign, signX = -6.5, pyr: PY = {x: -9, 
       mesh(new THREE.CylinderGeometry(0.15, 0.2, 3, 8), M(0x6b4a2f), 0, 1.5, 0, g); mesh(new THREE.IcosahedronGeometry(1.6, 1), M(0x4f9a3f, {f: true}), 0, 3.6, 0, g); });
     return {mesh};
   }
+  if (style === 'sf') {
+    const orange = M(0xc0362c, {r: .55});
+    mesh(new THREE.BoxGeometry(600, 0.6, 12), M(0x4a4d52, {r: .9}), 0, -0.3, 1);              // road deck
+    mesh(new THREE.BoxGeometry(600, 0.62, 2.2), M(0x9a9690), 0, -0.29, 5.6);                   // walkway
+    mesh(new THREE.BoxGeometry(600, 2.2, 13.5), orange, 0, -1.7, 1.2);                        // deck truss
+    for (let x = -100; x < 100; x += 6) mesh(new THREE.BoxGeometry(2.5, 0.02, 0.15), M(0xf2f2f2), x, 0.02, 1, scene, false);
+    for (let x = -60; x < 60; x += 1.2) mesh(new THREE.BoxGeometry(0.08, 1.2, 0.08), orange, x, 0.6, 6.7, scene, false);
+    mesh(new THREE.BoxGeometry(400, 0.12, 0.12), orange, 0, 1.2, 6.7, scene, false);
+    mesh(new THREE.BoxGeometry(600, 0.2, 800), new THREE.MeshStandardMaterial({color: 0x2a5f86, roughness: .2, metalness: .3}), 0, -45, -100, scene, false);
+    const tower = x => { const g = new THREE.Group(); scene.add(g); g.position.set(x, -45, 1);
+      [-7, 9].forEach(z => { mesh(new THREE.BoxGeometry(4, 125, 3.5), orange, 0, 62.5, z, g); });
+      [50, 75, 100, 118].forEach(y => mesh(new THREE.BoxGeometry(3.5, 4, 18), orange, 0, y, 1, g));
+      return g; };
+    tower(-40); tower(110);
+    const sag = (x) => { const a = -40, b = 110, m = (a + b) / 2, h = 78, low = 8; const u = (x - m) / ((b - a) / 2); return low + (h - low) * u * u; };
+    [-7, 9].forEach(z => { const pts = []; for (let x = -40; x <= 110; x += 5) pts.push(new THREE.Vector3(x, sag(x), z + 1));
+      for (let x = -40; x >= -120; x -= 10) pts.unshift(new THREE.Vector3(x, 78 - (-40 - x) * 0.8, z + 1));
+      mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.55, 8), orange, 0, 0, 0, scene, false);
+      for (let x = -38; x < 108; x += 4) { const h = sag(x); mesh(new THREE.CylinderGeometry(0.06, 0.06, h, 4), orange, x, h / 2, z + 1, scene, false); } });
+    [[-150, -260, 70, 0x6f7a4a], [-60, -280, 60, 0x7a7a52], [40, -300, 80, 0x5f6f45]].forEach(([x, z, r, c]) => { const m = mesh(new THREE.SphereGeometry(r, 24, 12), M(c, {r: 1, f: true}), x, -45, z, scene, false); m.scale.y = 0.6; });
+    for (let i = 0; i < 26; i++) mesh(new THREE.BoxGeometry(6 + (i % 4) * 2, 10 + (i * 37 % 50), 6), M([0xd8d2c8, 0xbfc6cf, 0xe8e2d6, 0x9aa4b0][i % 4]), 180 + (i % 7) * 9, -45 + (10 + (i * 37 % 50)) / 2, -60 - Math.floor(i / 7) * 14, scene, false);
+    for (let i = 0; i < 9; i++) { const f = mesh(new THREE.SphereGeometry(18, 16, 8), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false}), -120 + i * 35, -40, -60 - (i % 3) * 30, scene, false); f.scale.set(2, 0.25, 1); }
+    // Alcatraz-ish island
+    mesh(new THREE.SphereGeometry(14, 16, 8), M(0x7a6a52, {f: true}), 60, -45, -150, scene, false).scale.y = 0.45;
+    mesh(new THREE.BoxGeometry(16, 5, 7), M(0xd8d2c8), 60, -38, -150, scene, false);
+    return {mesh};
+  }
+  if (style === 'alps') {
+    const snow = M(0xf4f7fb, {r: .85}), SL = 0.36, th = Math.atan(SL);
+    mesh(new THREE.BoxGeometry(80, 0.3, 60), snow, -37, -0.15, 0);                                     // ledge
+    for (let i = 0; i < 18; i++) { const g = mesh(new THREE.CircleGeometry(1 + (i % 4) * 0.6, 10), M(0x7fae5a, {r: 1}), -30 + (i * 7) % 30, 0.01, -12 + (i * 5) % 22, scene, false); g.rotation.x = -Math.PI / 2; }
+    const sl = mesh(new THREE.BoxGeometry(160, 0.3, 60), snow, 0, 0, 0); sl.rotation.z = -th;
+    sl.position.set(3 + 80 * Math.cos(th), -80 * Math.sin(th) - 0.15, 0);
+    const peak = (x, z, r, h, c = 0x8a8a92) => { const m = mesh(new THREE.ConeGeometry(r, h, 5), M(c, {r: .95, f: true}), x, -40 + h / 2, z, scene, false);
+      const cap = mesh(new THREE.ConeGeometry(r * 0.36, h * 0.36, 5), M(0xffffff, {r: .8, f: true}), x, -40 + h - h * 0.18, z, scene, false); cap.rotation.y = m.rotation.y = 0.3; };
+    peak(-60, -200, 45, 150, 0x7f7f88); peak(60, -260, 70, 110); peak(-180, -240, 60, 100); peak(170, -200, 55, 90);
+    for (let i = 0; i < 22; i++) { const x = 8 + (i * 13) % 70, z = -24 + (i * 17) % 48; if (Math.abs(z - 4) < 5) continue; const y = -(x - 3) * SL;
+      const g = new THREE.Group(); scene.add(g); g.position.set(x, y, z);
+      mesh(new THREE.CylinderGeometry(0.15, 0.2, 1.2, 6), M(0x5a3a22), 0, 0.6, 0, g);
+      [[1.4, 2.0, 1.6], [1.1, 1.7, 2.8], [0.8, 1.3, 3.8]].forEach(([r, h, y2]) => mesh(new THREE.ConeGeometry(r, h, 8), M(0x2f5a3a, {f: true}), 0, y2, 0, g)); }
+    for (let i = 0; i < 6; i++) { const x = -20 - i * 6, z = -8 - (i % 3) * 4; const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z);
+      [[1.4, 2.0, 1.6], [1.1, 1.7, 2.8], [0.8, 1.3, 3.8]].forEach(([r, h, y2]) => mesh(new THREE.ConeGeometry(r, h, 8), M(0x2f5a3a, {f: true}), 0, y2, 0, g)); }
+    // chalet at the bottom of the run
+    const cx = 52, cy = -(cx - 3) * SL; const ch = new THREE.Group(); scene.add(ch); ch.position.set(cx, cy, 4);
+    mesh(new THREE.BoxGeometry(7, 5, 8), M(0x8a5a32, {r: .9}), 0, 2.5, 0, ch); mesh(new THREE.BoxGeometry(7.2, 1.2, 8.2), M(0xf4f4f4), 0, 0.6, 0, ch);
+    const rf = new THREE.Shape(); rf.moveTo(-4.6, 0); rf.lineTo(4.6, 0); rf.lineTo(0, 3); rf.lineTo(-4.6, 0);
+    const roof = mesh(new THREE.ExtrudeGeometry(rf, {depth: 9, bevelEnabled: false}), M(0x5a3420), 0, 5, -4.5, ch); 
+    const rs = mesh(new THREE.ExtrudeGeometry(rf, {depth: 9.2, bevelEnabled: false}), snow, 0, 5.25, -4.6, ch); rs.scale.set(0.95, 0.9, 1);
+    [[-1.8, 2.8], [1.8, 2.8]].forEach(([x, y]) => { mesh(new THREE.BoxGeometry(0.1, 1.2, 1.2), M(0xffffff), -3.55, y, x, ch, false); mesh(new THREE.BoxGeometry(0.12, 1.0, 1.0), M(0x243447), -3.56, y, x, ch, false); });
+    { const g = new THREE.Group(); ch.add(g); g.position.set(-4.5, 0, -3.5); mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), M(0xdddddd), 0, 3, 0, g);
+      mesh(new THREE.BoxGeometry(0.05, 1.2, 1.2), M(0xd52b1e), 0.03, 5.4, 0.6, g, false);
+      mesh(new THREE.BoxGeometry(0.06, 0.7, 0.2), M(0xffffff), 0.06, 5.4, 0.6, g, false); mesh(new THREE.BoxGeometry(0.06, 0.2, 0.7), M(0xffffff), 0.06, 5.4, 0.6, g, false); }
+    const rock = mesh(new THREE.IcosahedronGeometry(2.2, 0), M(0x8a8a90, {f: true}), -30, 0.6, -2, scene); rock.scale.y = 0.6;
+    return {mesh, slope: x => (x > 3 ? -(x - 3) * SL : 0), chalet: new THREE.Vector3(cx, cy, 4)};
+  }
   return buildStreet(scene, {sign, signX});
 }
