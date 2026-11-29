@@ -1,0 +1,738 @@
+<title>ApruebaYa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: app de una columna (máx. 560px), cabecera fija con marcador, pantallas que se intercambian. */
+:root {
+  --bg: #f4f0ff; --surface: #ffffff; --surface-2: #efe9ff; --ink: #1b1430; --muted: #675e8a; --line: #ddd4f5;
+  --brand-a: #7c4dff; --brand-b: #ff4fa0; --brand-c: #ffad33;
+  --accent: #ffd400; --on-accent: #1b1430;
+  --good: #0f9f61; --good-bg: #dcf7ea; --bad: #d93b45; --bad-bg: #fde4e6;
+  --shadow: 0 1px 0 rgba(40, 20, 90, .06), 0 8px 24px -12px rgba(60, 30, 140, .28);
+  --f-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r: 18px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #110c22; --surface: #1c1535; --surface-2: #261d47; --ink: #f2eeff; --muted: #a79dcc; --line: #33295e;
+  --good: #3ddc97; --good-bg: #123a2b; --bad: #ff6b72; --bad-bg: #3d1820;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 10px 30px -14px rgba(0, 0, 0, .7);
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #110c22; --surface: #1c1535; --surface-2: #261d47; --ink: #f2eeff; --muted: #a79dcc; --line: #33295e;
+  --good: #3ddc97; --good-bg: #123a2b; --bad: #ff6b72; --bad-bg: #3d1820;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 10px 30px -14px rgba(0, 0, 0, .7);
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--f-body); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brand-a); outline-offset: 2px; border-radius: 10px; }
+.wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+
+/* ---------- cabecera */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.top-in { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 10px; display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); background: none; border: 0; padding: 0; }
+.logo { width: 38px; height: 38px; flex: none; }
+.word { font-family: var(--f-display); font-weight: 800; font-size: 23px; letter-spacing: -.02em; }
+.word b { color: var(--brand-b); font-weight: 800; }
+.hud { margin-left: auto; display: flex; gap: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill svg { width: 16px; height: 16px; }
+.tabs { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tab { border: 0; background: transparent; padding: 9px 6px; border-radius: 12px; font-weight: 700; color: var(--muted); font-size: 15px; }
+.tab[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+/* ---------- bloques */
+.stack { display: grid; gap: 16px; padding-top: 6px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; box-shadow: var(--shadow); }
+h1, h2, h3 { font-family: var(--f-display); letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+h1 { font-size: 30px; line-height: 1.05; font-weight: 800; }
+h2 { font-size: 21px; font-weight: 800; }
+h3 { font-size: 17px; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--brand-a); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+
+/* hero: crear juego */
+.hero { position: relative; overflow: hidden; background: linear-gradient(140deg, var(--brand-a), var(--brand-b) 62%, var(--brand-c)); color: #fff; border: 0; padding: 20px; }
+.hero h1 { color: #fff; }
+.hero p { color: rgba(255, 255, 255, .88); }
+.hero .deco { position: absolute; right: -30px; top: -26px; width: 150px; opacity: .18; pointer-events: none; }
+.shoot { margin-top: 16px; width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; background: #fff; color: #1b1430; border: 0; border-radius: 16px; padding: 14px 16px; font-weight: 800; font-size: 18px; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .45); }
+.shoot .cam { width: 46px; height: 46px; border-radius: 13px; background: #1b1430; display: grid; place-items: center; flex: none; }
+.shoot small { display: block; font-weight: 600; font-size: 13px; color: #675e8a; }
+.alt { margin-top: 10px; background: transparent; border: 0; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; }
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.thumb { position: relative; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(255, 255, 255, .8); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .65); color: #fff; font-size: 14px; line-height: 1; }
+textarea { width: 100%; min-height: 130px; margin-top: 12px; padding: 12px; border-radius: 14px; border: 0; background: rgba(255, 255, 255, .95); color: #1b1430; resize: vertical; }
+.opts { display: grid; gap: 10px; margin-top: 14px; }
+.seg { display: flex; background: rgba(255, 255, 255, .2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; color: #fff; font-weight: 700; padding: 8px 4px; border-radius: 9px; font-size: 14px; }
+.seg button[aria-pressed="true"] { background: #fff; color: #1b1430; }
+.optlabel { font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .9); margin-bottom: 4px; }
+.go { margin-top: 14px; width: 100%; border: 0; border-radius: 14px; padding: 15px; font-weight: 800; font-size: 18px; background: var(--accent); color: var(--on-accent); font-family: var(--f-display); }
+.go:disabled { opacity: .55; cursor: not-allowed; }
+.note { margin-top: 10px; font-size: 13px; color: rgba(255, 255, 255, .9); }
+
+/* botones genéricos */
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 12px 16px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.yellow { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* tarjetas de juego */
+.qcard { display: flex; gap: 14px; align-items: center; }
+.subj { width: 52px; height: 52px; border-radius: 14px; flex: none; display: grid; place-items: center; font-family: var(--f-display); font-weight: 800; font-size: 26px; color: #fff; }
+.tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.list { display: grid; gap: 10px; }
+.list .card { padding: 14px; }
+
+/* ranking */
+.rank { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rank li { display: grid; grid-template-columns: 30px 34px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; }
+.rank li.me { background: var(--surface-2); }
+.rank .pos { font-family: var(--f-display); font-weight: 800; font-size: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.rank .pos.p1 { color: #d99a00; } .rank .pos.p2 { color: #8a8fa3; } .rank .pos.p3 { color: #b8672e; }
+.rank img { width: 34px; height: 34px; border-radius: 50%; }
+.rank .who { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* ---------- juego */
+.play { display: grid; gap: 14px; padding-top: 6px; }
+.gbar { display: flex; align-items: center; gap: 10px; }
+.quit { border: 0; background: var(--surface); border: 1px solid var(--line); width: 38px; height: 38px; border-radius: 12px; font-size: 20px; line-height: 1; }
+.prog { flex: 1; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-a), var(--brand-b)); border-radius: 999px; transition: width .3s; }
+.combo { font-weight: 800; font-size: 14px; padding: 6px 10px; border-radius: 999px; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+.combo.off { background: var(--surface-2); color: var(--muted); }
+.timer { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.timer i { display: block; height: 100%; background: var(--brand-c); width: 100%; }
+.question { font-family: var(--f-display); font-weight: 800; font-size: 25px; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance; padding: 6px 2px; }
+.answers { display: grid; gap: 10px; }
+.ans { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 14px; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); font-weight: 600; font-size: 17px; box-shadow: var(--shadow); transition: transform .08s; }
+.ans:active { transform: scale(.985); }
+.ans .k { width: 32px; height: 32px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; font-size: 15px; }
+.ans.good { border-color: var(--good); background: var(--good-bg); }
+.ans.good .k { background: var(--good); color: #fff; }
+.ans.bad { border-color: var(--bad); background: var(--bad-bg); }
+.ans.bad .k { background: var(--bad); color: #fff; }
+.ans.dim { opacity: .55; }
+.ans:disabled { cursor: default; }
+.feedback { border-radius: 16px; padding: 14px 16px; display: grid; gap: 6px; }
+.feedback.good { background: var(--good-bg); }
+.feedback.bad { background: var(--bad-bg); }
+.feedback strong { font-family: var(--f-display); font-size: 19px; }
+.feedback.good strong { color: var(--good); }
+.feedback.bad strong { color: var(--bad); }
+.float { position: fixed; left: 50%; top: 38%; transform: translate(-50%, 0); font-family: var(--f-display); font-weight: 800; font-size: 44px; color: var(--accent); -webkit-text-stroke: 2px #1b1430; pointer-events: none; z-index: 20; animation: up 900ms ease-out forwards; }
+@keyframes up { from { opacity: 1; transform: translate(-50%, 0) scale(.8); } 30% { transform: translate(-50%, -10px) scale(1.1); } to { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
+
+/* resultados */
+.score { text-align: center; display: grid; gap: 4px; justify-items: center; }
+.big { font-family: var(--f-display); font-weight: 800; font-size: 64px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--surface-2); border-radius: 14px; padding: 10px; text-align: center; }
+.stat b { display: block; font-family: var(--f-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.review { display: grid; gap: 10px; }
+.review .card { padding: 14px; display: grid; gap: 4px; }
+
+/* cargando */
+.loading { display: grid; justify-items: center; gap: 16px; text-align: center; padding: 50px 10px; }
+.spin { width: 72px; height: 72px; animation: spin 1.4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.bar { width: 100%; max-width: 320px; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 40%; border-radius: 999px; background: linear-gradient(90deg, var(--brand-a), var(--brand-b)); animation: slide 1.3s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 14px; font-weight: 700; z-index: 30; max-width: calc(100% - 32px); box-shadow: var(--shadow); }
+.empty { text-align: center; padding: 22px 10px; color: var(--muted); }
+.copybox { display: flex; gap: 8px; align-items: center; background: var(--surface-2); border-radius: 12px; padding: 8px 8px 8px 12px; }
+.copybox code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 400px) { .question { font-size: 22px; } h1 { font-size: 26px; } .pill { padding: 0 8px; } .word { font-size: 20px; } }
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <button class="brand" id="home-btn" aria-label="ApruebaYa, inicio">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cff"/><stop offset=".55" stop-color="#ff4fa0"/><stop offset="1" stop-color="#ffb03b"/></linearGradient></defs><rect width="64" height="64" rx="17" fill="url(#lg)"/><path d="M15 33 L27 45 L49 20" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M44 8 L37 22 L43 22 L38 33 L51 18 L45 18 L49 8 Z" fill="#ffe14a"/></svg>
+      <span class="word">Aprueba<b>Ya</b></span>
+    </button>
+    <div class="hud" aria-label="Tu progreso">
+      <span class="pill" title="Racha de días seguidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff7a1f"/></svg><span id="hud-streak">0</span></span>
+      <span class="pill" title="Puntos totales"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc531"/><path d="M12 6l1.8 3.8 4.2.5-3.1 2.9.8 4.1L12 15.3 8.3 17.3l.8-4.1L6 10.3l4.2-.5z" fill="#9a5b00"/></svg><span id="hud-points">0</span></span>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Secciones">
+    <button class="tab" data-view="inicio">Estudiar</button>
+    <button class="tab" data-view="retos">Retos</button>
+    <button class="tab" data-view="ranking">Ranking</button>
+  </nav>
+</header>
+
+<main class="wrap" id="app"></main>
+<input type="file" id="file" accept="image/*" capture="environment" multiple hidden>
+
+<script>
+"use strict";
+/* ============================================================ estado */
+const SAMPLE_QUIZ = {
+  id: "ejemplo-colon", example: true, title: "El Descubrimiento de América", subject: "Historia",
+  questions: [
+    { q: "¿En qué año llegó Colón a América?", options: ["1453", "1492", "1517", "1588"], answer: 1, explain: "El 12 de octubre de 1492 Colón desembarcó en una isla de las Bahamas." },
+    { q: "¿Quiénes financiaron el primer viaje de Colón?", options: ["Carlos I y Juana", "Los Reyes Católicos", "Felipe II", "Alfonso X el Sabio"], answer: 1, explain: "Isabel de Castilla y Fernando de Aragón apoyaron la expedición tras la toma de Granada." },
+    { q: "¿Cómo se llamaban las tres naves del primer viaje?", options: ["La Victoria, la Trinidad y la Concepción", "La Pinta, la Niña y la Santa María", "La Pinta, la Victoria y la San Antonio", "La Niña, la Trinidad y la Santiago"], answer: 1, explain: "La Victoria y la Trinidad eran naves de la vuelta al mundo de Magallanes, no de Colón." },
+    { q: "¿Desde qué puerto zarpó Colón el 3 de agosto de 1492?", options: ["Cádiz", "Sevilla", "Palos de la Frontera", "Barcelona"], answer: 2, explain: "Salió del puerto de Palos, en Huelva, con tripulación de la zona." },
+    { q: "¿Qué buscaba Colón navegando hacia el oeste?", options: ["Una ruta hacia Asia", "Oro en África", "El Polo Norte", "Un paso hacia Australia"], answer: 0, explain: "Quería llegar a las Indias (Asia) por el oeste; por eso llamó «indios» a los nativos." },
+    { q: "¿Qué acuerdo firmaron Colón y los Reyes antes del viaje?", options: ["El Tratado de Tordesillas", "Las Capitulaciones de Santa Fe", "El Edicto de Granada", "La Paz de Westfalia"], answer: 1, explain: "En abril de 1492 fijaron los títulos y las ganancias que recibiría Colón." },
+    { q: "¿Qué tratado de 1494 repartió las nuevas tierras entre Castilla y Portugal?", options: ["Tratado de Utrecht", "Tratado de Alcáçovas", "Tratado de Tordesillas", "Paz de Westfalia"], answer: 2, explain: "Tordesillas trazó una línea a 370 leguas al oeste de Cabo Verde." },
+    { q: "¿A qué isla llegó primero Colón?", options: ["Cuba", "Guanahaní", "La Española", "Puerto Rico"], answer: 1, explain: "Guanahaní, en las Bahamas, a la que Colón llamó San Salvador." },
+  ],
+};
+
+const S = {
+  view: "inicio", screen: null,
+  sample: null, sampleReady: false, canImages: false, maxImages: 3, imgTypes: ["image/jpeg", "image/png", "image/webp"],
+  db: null, user: null, uid: null, canWrite: null, dbReady: false, dbStale: false,
+  stats: { points: 0, streak: 0, lastDay: "", games: 0, correct: 0, answered: 0, best: 0 },
+  quizzes: [], players: [], plays: {},
+  draft: { photos: [], text: "", showText: false, n: 10, level: "normal" },
+  gen: null, game: null, lastResult: null, muted: false,
+};
+try { const m = localStorage.getItem("ay-muted"); if (m) S.muted = m === "1"; } catch {}
+try { const st = JSON.parse(localStorage.getItem("ay-stats") || "null"); if (st && typeof st.points === "number") S.stats = Object.assign(S.stats, st); } catch {}
+
+/* ============================================================ utilidades */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "style") el.setAttribute("style", v);
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const fmt = n => Math.round(n).toLocaleString("es-ES");
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const yesterday = () => { const d = new Date(Date.now() - 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const level = p => Math.floor(Math.sqrt(Math.max(0, p) / 150)) + 1;
+const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join("");
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const SUBJ_COLORS = { historia: "#c2410c", matemáticas: "#2563eb", lengua: "#9333ea", biología: "#15803d", física: "#0e7490", química: "#be185d", inglés: "#b91c1c", geografía: "#0f766e", filosofía: "#6d28d9", economía: "#a16207", tecnología: "#334155", música: "#db2777" };
+function subjColor(s) { const k = String(s || "").toLowerCase(); if (SUBJ_COLORS[k]) return SUBJ_COLORS[k]; let x = 0; for (const c of k) x = (x * 31 + c.charCodeAt(0)) % 360; return `hsl(${x} 62% 42%)`; }
+function toast(msg) { const t = h("div", { class: "toast", role: "status", text: msg }); document.body.append(t); setTimeout(() => t.remove(), 2800); }
+function saveLocal() { try { localStorage.setItem("ay-stats", JSON.stringify(S.stats)); } catch {} }
+
+/* sonido: tonos cortos generados, solo tras tocar algo */
+let AC = null;
+function beep(kind) {
+  if (S.muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = kind === "good" ? [[660, 0], [880, .08], [1320, .16]] : kind === "bad" ? [[220, 0], [165, .12]] : [[523, 0], [659, .1], [784, .2], [1046, .3]];
+    for (const [f, t0] of seq) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = kind === "bad" ? "sawtooth" : "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, AC.currentTime + t0);
+      g.gain.exponentialRampToValueAtTime(kind === "bad" ? 0.06 : 0.12, AC.currentTime + t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + t0 + 0.22);
+      o.connect(g).connect(AC.destination); o.start(AC.currentTime + t0); o.stop(AC.currentTime + t0 + 0.25);
+    }
+  } catch {}
+}
+
+/* ============================================================ capacidades */
+const CL = window.claude && typeof window.claude.use === "function" ? window.claude : null;
+
+(async () => {
+  if (!CL) { S.sampleReady = true; render(); return; }
+  try { S.sample = await CL.use("sample"); } catch { S.sample = null; }
+  if (S.sample) {
+    try {
+      const lim = await S.sample.limits();
+      S.canImages = !!(lim && lim.images);
+      if (lim && lim.images) { S.maxImages = lim.images.maxCount || 1; S.imgTypes = lim.images.mediaTypes || S.imgTypes; }
+    } catch { S.canImages = false; }
+  }
+  S.sampleReady = true; render();
+})();
+
+(async () => {
+  if (!CL) return;
+  try { S.user = await CL.use("user"); } catch { S.user = null; }
+  if (S.user) { S.uid = await S.user.id(); S.canWrite = await S.user.can("data.write"); }
+  try { S.db = await CL.use("db"); } catch { S.db = null; }
+  if (!S.db) { render(); return; }
+  const timer = setTimeout(() => { S.dbStale = true; render(); }, 10000);
+  const done = () => { clearTimeout(timer); S.dbStale = false; S.dbReady = true; };
+  S.db.collection("quizzes").orderBy("createdAt", "desc").limit(40).onSnapshot(snap => {
+    S.quizzes = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(validQuiz);
+    if (!snap.metadata.fromCache) done();
+    render(); maybeOpenHash();
+  }, () => { done(); render(); });
+  S.db.collection("players").orderBy("points", "desc").limit(50).onSnapshot(snap => {
+    S.players = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    const mine = S.uid && snap.docs.find(d => d.id === S.uid);
+    if (mine) { S.stats = Object.assign({}, S.stats, mine.data()); saveLocal(); }
+    render();
+  }, () => render());
+})();
+
+function validQuiz(q) {
+  return q && typeof q.title === "string" && Array.isArray(q.questions) && q.questions.length > 0 &&
+    q.questions.every(x => x && typeof x.q === "string" && Array.isArray(x.options) && x.options.length === 4 && Number.isInteger(x.answer) && x.answer >= 0 && x.answer < 4);
+}
+
+/* ============================================================ navegación */
+function go(view) {
+  S.view = view; S.screen = null;
+  try { if (location.hash !== "#" + view) history.replaceState(null, "", "#" + view); } catch {}
+  render(); window.scrollTo(0, 0);
+}
+$("#tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) { if (S.game && !S.game.done) { stopTimer(); S.game = null; } go(b.dataset.view); } });
+$("#home-btn").addEventListener("click", () => { if (S.game && !S.game.done) { stopTimer(); S.game = null; } go("inicio"); });
+let hashHandled = false;
+function maybeOpenHash() {
+  if (hashHandled) return;
+  const m = /^#reto-([a-z0-9]{4,20})$/.exec(location.hash);
+  if (!m) { hashHandled = true; return; }
+  const q = S.quizzes.find(x => x.id === m[1]);
+  if (q) { hashHandled = true; startGame(q); return; }
+  if (S.db && S.dbReady) {
+    hashHandled = true;
+    S.db.doc("quizzes/" + m[1]).get().then(d => {
+      if (d.exists && validQuiz(d.data())) startGame(Object.assign({ id: d.id }, d.data()));
+      else toast("Ese reto ya no existe.");
+    }).catch(() => toast("No se pudo abrir el reto."));
+  }
+}
+window.addEventListener("hashchange", () => {
+  const v = location.hash.slice(1);
+  if (["inicio", "retos", "ranking"].includes(v) && v !== S.view && !(S.game && !S.game.done)) { S.view = v; S.screen = null; render(); }
+  else if (v.startsWith("reto-")) { hashHandled = false; maybeOpenHash(); }
+});
+{ const v = location.hash.slice(1); if (["inicio", "retos", "ranking"].includes(v)) S.view = v; }
+
+/* ============================================================ render */
+function render() {
+  $("#hud-streak").textContent = fmt(S.stats.streak || 0);
+  $("#hud-points").textContent = fmt(S.stats.points || 0);
+  const inGame = S.screen === "play" || S.screen === "loading" || S.screen === "result";
+  $("#tabs").hidden = inGame;
+  for (const t of document.querySelectorAll(".tab")) t.setAttribute("aria-current", t.dataset.view === S.view && !inGame ? "page" : "false");
+  const app = $("#app");
+  if (S.screen === "play") return; // la pantalla de juego se actualiza a sí misma
+  app.replaceChildren(
+    S.screen === "loading" ? viewLoading() :
+    S.screen === "result" ? viewResult() :
+    S.view === "retos" ? viewRetos() :
+    S.view === "ranking" ? viewRanking() : viewInicio());
+  if (S.view === "ranking" || S.view === "retos" || S.screen === "result") fillNames();
+}
+
+/* ---------- inicio */
+function viewInicio() {
+  const d = S.draft;
+  const aiOff = S.sampleReady && !S.sample;
+  const hero = h("section", { class: "card hero", "aria-labelledby": "hero-t" },
+    h("p", { class: "eyebrow", style: "color:#fff;opacity:.85", text: "Estudia jugando" }),
+    h("h1", { id: "hero-t", text: "Convierte tus apuntes en un juego" }),
+    h("p", { style: "margin-top:6px", text: "Haz una foto a tus apuntes y la IA te prepara preguntas tipo test en un minuto. Suma puntos, mantén la racha y reta a tu clase." }),
+  );
+  if (aiOff) {
+    hero.append(h("p", { class: "note", text: "Para crear juegos con IA, abre ApruebaYa con tu cuenta de Claude y permite que use Claude cuando te lo pregunte. Mientras tanto puedes jugar el ejemplo y los retos de tu clase." }));
+  } else {
+    if (S.canImages || !S.sampleReady) {
+      hero.append(h("button", { class: "shoot", id: "shoot", onclick: pickPhotos, disabled: !S.sampleReady || d.photos.length >= S.maxImages },
+        h("span", { class: "cam", "aria-hidden": "true" }, camIcon()),
+        h("span", null, d.photos.length ? "Añadir otra foto" : "Hacer foto a mis apuntes",
+          h("small", { text: S.canImages ? `Hasta ${S.maxImages} ${S.maxImages === 1 ? "foto" : "fotos"} por juego · la letra debe leerse bien` : "Cargando…" }))));
+    }
+    if (d.photos.length) {
+      hero.append(h("div", { class: "thumbs" }, d.photos.map((p, i) =>
+        h("div", { class: "thumb" }, h("img", { src: p.url, alt: `Foto ${i + 1} de tus apuntes` }),
+          h("button", { "aria-label": "Quitar foto", onclick: () => { URL.revokeObjectURL(p.url); d.photos.splice(i, 1); render(); }, text: "×" })))));
+    }
+    if (S.sampleReady && !S.canImages && S.sample) d.showText = true;
+    if (!d.showText) hero.append(h("button", { class: "alt", onclick: () => { d.showText = true; render(); setTimeout(() => $("#notes")?.focus(), 0); }, text: "O pega el texto de tus apuntes" }));
+    else hero.append(h("label", { for: "notes", class: "optlabel", style: "display:block;margin-top:12px", text: "Texto de tus apuntes" }),
+      h("textarea", { id: "notes", placeholder: "Pega aquí el tema: definiciones, fechas, fórmulas…", oninput: e => { d.text = e.target.value; const g = $("#go"); if (g) g.disabled = !canCreate(); } }, d.text));
+    hero.append(h("div", { class: "opts" },
+      h("div", null, h("div", { class: "optlabel", id: "n-l", text: "Preguntas" }),
+        h("div", { class: "seg", role: "group", "aria-labelledby": "n-l" }, [5, 10, 15].map(n => h("button", { "aria-pressed": String(d.n === n), onclick: () => { d.n = n; render(); }, text: String(n) })))),
+      h("div", null, h("div", { class: "optlabel", id: "l-l", text: "Dificultad" }),
+        h("div", { class: "seg", role: "group", "aria-labelledby": "l-l" }, [["facil", "Fácil"], ["normal", "Normal"], ["dificil", "Difícil"]].map(([k, t]) => h("button", { "aria-pressed": String(d.level === k), onclick: () => { d.level = k; render(); }, text: t }))))),
+      h("button", { class: "go", id: "go", disabled: !canCreate(), onclick: createGame, text: "Crear juego" }));
+  }
+  const mine = S.uid ? S.quizzes.filter(q => q.createdBy === S.uid).slice(0, 5) : [];
+  return h("div", { class: "stack" },
+    hero,
+    h("section", { class: "stack", style: "gap:10px;padding:0", "aria-labelledby": "ex-t" },
+      h("div", { class: "row" }, h("h2", { id: "ex-t", class: "grow", text: "Prueba ya" }), h("span", { class: "tag", text: "Ejemplo" })),
+      quizCard(SAMPLE_QUIZ, "8 preguntas del Tema 5 de 2º de ESO")),
+    mine.length ? h("section", { class: "stack", style: "gap:10px;padding:0" }, h("h2", { text: "Tus juegos" }), h("div", { class: "list" }, mine.map(q => quizCard(q)))) : null,
+    progressCard());
+}
+function canCreate() { const d = S.draft; return !!S.sample && (d.photos.length > 0 || d.text.trim().length >= 80); }
+function camIcon() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("width", "26"); s.setAttribute("height", "26");
+  s.innerHTML = '<path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="#ffd400" stroke-width="2"/>';
+  return s;
+}
+function quizCard(q, sub) {
+  const n = q.questions.length;
+  const best = S.plays[q.id];
+  return h("article", { class: "card qcard" },
+    h("div", { class: "subj", style: `background:${subjColor(q.subject)}`, "aria-hidden": "true", text: (q.subject || "?").slice(0, 1).toUpperCase() }),
+    h("div", { class: "grow" },
+      h("h3", { text: q.title }),
+      h("p", { class: "muted small", text: sub || `${q.subject || "Tema"} · ${n} preguntas${best ? " · tu récord " + fmt(best) : ""}` })),
+    h("button", { class: "btn yellow", onclick: () => startGame(q), "aria-label": `Jugar ${q.title}`, text: "Jugar" }));
+}
+function progressCard() {
+  const st = S.stats, lv = level(st.points), next = 150 * lv * lv, prev = 150 * (lv - 1) * (lv - 1);
+  const pct = Math.min(100, Math.round(100 * (st.points - prev) / Math.max(1, next - prev)));
+  const acc = st.answered ? Math.round(100 * st.correct / st.answered) : 0;
+  return h("section", { class: "card", "aria-labelledby": "pr-t" },
+    h("div", { class: "row" }, h("h2", { id: "pr-t", class: "grow", text: `Nivel ${lv}` }), h("span", { class: "muted small", text: `${fmt(st.points)} / ${fmt(next)} pts` })),
+    h("div", { class: "prog", style: "margin:10px 0 14px" }, h("i", { style: `width:${pct}%` })),
+    h("div", { class: "stats3" },
+      h("div", { class: "stat" }, h("b", { text: fmt(st.streak || 0) }), h("span", { text: (st.streak === 1 ? "día" : "días") + " de racha" })),
+      h("div", { class: "stat" }, h("b", { text: fmt(st.games || 0) }), h("span", { text: "juegos" })),
+      h("div", { class: "stat" }, h("b", { text: acc + "%" }), h("span", { text: "aciertos" }))),
+    !S.db && S.sampleReady ? h("p", { class: "muted small", style: "margin-top:10px", text: "Tu progreso se guarda en este navegador. Abre ApruebaYa con tu cuenta para guardarlo y salir en el ranking." }) : null);
+}
+
+/* ---------- fotos */
+function pickPhotos() { const f = $("#file"); f.value = ""; f.click(); }
+$("#file").addEventListener("change", async e => {
+  const files = Array.from(e.target.files || []);
+  for (const file of files) {
+    if (S.draft.photos.length >= S.maxImages) { toast(`Máximo ${S.maxImages} ${S.maxImages === 1 ? "foto" : "fotos"} por juego.`); break; }
+    try { const blob = await prepImage(file); S.draft.photos.push({ blob, url: URL.createObjectURL(blob) }); }
+    catch { toast("No pude leer esa imagen. Prueba con una foto en JPG o PNG."); }
+  }
+  render();
+});
+/* reduce y convierte a JPEG: fotos de móvil muy grandes o en formatos raros */
+async function prepImage(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("blob")), "image/jpeg", 0.88));
+}
+
+/* ---------- crear juego con IA */
+const LEVELS = { facil: "fácil (preguntas directas sobre lo más importante)", normal: "normal (mezcla de memoria y comprensión)", dificil: "difícil (relaciones, causas y detalles; distractores muy parecidos)" };
+const ERR = {
+  not_granted: "Has dicho que no a usar Claude. Puedes cambiarlo en los permisos del artefacto.",
+  sampling_disabled: "Claude no está disponible en tu cuenta ahora mismo.",
+  rate_limited: "Has creado muchos juegos seguidos. Espera un poco y vuelve a probar.",
+  image_rejected: "Esa foto no vale. Prueba con otra más nítida en JPG o PNG.",
+  images_unavailable: "Aquí no se pueden enviar fotos. Pega el texto de tus apuntes.",
+  refused: "No he podido crear preguntas con ese contenido. Prueba con otros apuntes.",
+  invalid_json: "La IA respondió algo raro. Dale otra vez.",
+  empty_completion: "La IA no respondió nada. Prueba con menos preguntas.",
+  session_expired: "Tu sesión ha caducado. Vuelve a entrar en Claude.",
+  prompt_too_large: "El texto es demasiado largo. Pega solo un tema.",
+};
+let genCtl = null;
+async function createGame() {
+  if (!canCreate()) return;
+  const d = S.draft;
+  S.screen = "loading"; S.gen = { msg: 0 }; render(); beep("start");
+  genCtl = new AbortController();
+  const prompt = [
+    "Eres el motor de ApruebaYa, una app española que convierte los apuntes de estudiantes de ESO y Bachillerato en un juego de preguntas tipo test.",
+    d.photos.length ? `Te adjunto ${d.photos.length} foto(s) de los apuntes del estudiante (pueden ser manuscritos, del libro o de la pizarra).` : "",
+    d.text.trim() ? "Apuntes del estudiante:\n\"\"\"\n" + d.text.trim().slice(0, 14000) + "\n\"\"\"" : "",
+    `Crea exactamente ${d.n} preguntas en español de dificultad ${LEVELS[d.level]}, basadas SOLO en el contenido de estos apuntes.`,
+    "Reglas:",
+    "- 4 opciones por pregunta y solo una correcta.",
+    "- Distractores plausibles y del mismo tipo que la respuesta (fechas con fechas, personajes con personajes, cifras con cifras).",
+    "- Nada de \"todas las anteriores\", \"ninguna\" ni preguntas trampa. Preguntas cortas y claras.",
+    "- Variedad: conceptos, fechas o datos, causas y consecuencias, relaciones entre ideas.",
+    "- \"explain\": una sola frase que explique por qué es la correcta y ayude a recordarlo.",
+    "- \"title\": el tema en 2-6 palabras. \"subject\": la asignatura en una palabra (Historia, Matemáticas, Biología, Lengua…).",
+    "Si las fotos o el texto no contienen apuntes legibles, responde solo {\"error\": \"motivo breve para el estudiante\"}.",
+    "Responde SOLO con JSON con esta forma:",
+    "{\"title\":\"...\",\"subject\":\"...\",\"questions\":[{\"q\":\"...\",\"options\":[\"...\",\"...\",\"...\",\"...\"],\"answer\":0,\"explain\":\"...\"}]}",
+  ].filter(Boolean).join("\n");
+  const msgTimer = setInterval(() => { if (S.gen) { S.gen.msg++; const el = $("#gen-msg"); if (el) el.textContent = GEN_MSGS[S.gen.msg % GEN_MSGS.length]; } }, 2600);
+  try {
+    const opts = { modelTier: "default", signal: genCtl.signal, cache: false };
+    if (d.photos.length) opts.images = d.photos.map(p => p.blob);
+    const out = await S.sample.json(prompt, opts);
+    if (out && out.error) throw { code: "_content", message: String(out.error) };
+    const quiz = normalizeQuiz(out);
+    if (!quiz) throw { code: "invalid_json" };
+    quiz.id = rid(); quiz.createdAt = Date.now(); quiz.level = d.level;
+    if (S.uid) quiz.createdBy = S.uid;
+    for (const p of d.photos) URL.revokeObjectURL(p.url);
+    S.draft = { photos: [], text: "", showText: false, n: d.n, level: d.level };
+    if (S.db && S.canWrite !== false) {
+      const { id, ...body } = quiz;
+      S.db.doc("quizzes/" + id).set(body).catch(() => {});
+    }
+    startGame(quiz);
+  } catch (e) {
+    S.screen = null;
+    if (e && e.code === "cancelled") { render(); return; }
+    render();
+    toast(e && e.code === "_content" ? e.message : (ERR[e && e.code] || "Algo ha fallado al crear el juego. Prueba otra vez."));
+  } finally { clearInterval(msgTimer); S.gen = null; }
+}
+function normalizeQuiz(o) {
+  if (!o || !Array.isArray(o.questions)) return null;
+  const qs = [];
+  for (const x of o.questions) {
+    if (!x || typeof x.q !== "string" || !Array.isArray(x.options) || x.options.length !== 4) continue;
+    const ans = Number(x.answer); if (!Number.isInteger(ans) || ans < 0 || ans > 3) continue;
+    // barajar opciones para que la correcta no caiga siempre en el mismo sitio
+    const order = shuffle([0, 1, 2, 3]);
+    qs.push({ q: x.q.slice(0, 300), options: order.map(i => String(x.options[i]).slice(0, 160)), answer: order.indexOf(ans), explain: String(x.explain || "").slice(0, 300) });
+  }
+  if (!qs.length) return null;
+  return { title: String(o.title || "Mis apuntes").slice(0, 80), subject: String(o.subject || "Repaso").slice(0, 24), questions: qs };
+}
+const GEN_MSGS = ["Leyendo tus apuntes…", "Buscando lo que entra en el examen…", "Inventando respuestas trampa…", "Ordenando las preguntas…", "Casi listo…"];
+function viewLoading() {
+  return h("section", { class: "loading", "aria-live": "polite" },
+    spinner(),
+    h("h2", { text: "Creando tu juego" }),
+    h("p", { class: "muted", id: "gen-msg", text: GEN_MSGS[0] }),
+    h("div", { class: "bar", "aria-hidden": "true" }, h("i")),
+    h("p", { class: "muted small", text: "Suele tardar entre 20 segundos y un minuto." }),
+    h("button", { class: "btn", onclick: () => genCtl && genCtl.abort(), text: "Cancelar" }));
+}
+function spinner() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 64 64"); s.setAttribute("class", "spin"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = '<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cff"/><stop offset=".55" stop-color="#ff4fa0"/><stop offset="1" stop-color="#ffb03b"/></linearGradient></defs><rect x="6" y="6" width="52" height="52" rx="15" fill="url(#sg)"/><path d="M19 33 L28 42 L45 23" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+  return s;
+}
+
+/* ============================================================ juego */
+const QTIME = 20;
+let raf = 0;
+function stopTimer() { cancelAnimationFrame(raf); raf = 0; }
+function startGame(quiz) {
+  stopTimer();
+  S.game = { quiz, i: 0, score: 0, combo: 0, maxCombo: 0, correct: 0, answers: [], t0: 0, locked: false, done: false };
+  S.screen = "play";
+  try { history.replaceState(null, "", quiz.example ? "#inicio" : "#reto-" + quiz.id); } catch {}
+  render(); renderQuestion(); window.scrollTo(0, 0);
+  if (!quiz.example && S.db) loadPlays(quiz.id);
+}
+function mult(c) { return c >= 4 ? 2 : c >= 2 ? 1.5 : 1; }
+function renderQuestion() {
+  const g = S.game, q = g.quiz.questions[g.i];
+  g.locked = false; g.t0 = performance.now();
+  const total = g.quiz.questions.length;
+  const m = mult(g.combo);
+  const app = $("#app");
+  app.replaceChildren(h("section", { class: "play", "aria-label": `Pregunta ${g.i + 1} de ${total}` },
+    h("div", { class: "gbar" },
+      h("button", { class: "quit", "aria-label": "Salir del juego", onclick: quitGame, text: "×" }),
+      h("div", { class: "prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(g.i) }, h("i", { style: `width:${100 * g.i / total}%` })),
+      h("span", { class: "combo" + (m > 1 ? "" : " off"), id: "combo", text: m > 1 ? `Racha x${m}` : `${fmt(g.score)} pts` })),
+    h("p", { class: "small muted", text: `${g.quiz.subject || "Tema"} · Pregunta ${g.i + 1} de ${total}` }),
+    h("div", { class: "timer", "aria-hidden": "true" }, h("i", { id: "tbar" })),
+    h("p", { class: "question", id: "qtext", text: q.q }),
+    h("div", { class: "answers", role: "group", "aria-labelledby": "qtext" },
+      q.options.map((o, k) => h("button", { class: "ans", "data-k": String(k), onclick: () => answer(k) },
+        h("span", { class: "k", "aria-hidden": "true", text: "ABCD"[k] }), h("span", { text: o })))),
+    h("div", { id: "fb" })));
+  const bar = $("#tbar");
+  const tick = () => {
+    if (!S.game || S.game !== g || g.locked) return;
+    const left = Math.max(0, QTIME - (performance.now() - g.t0) / 1000);
+    if (bar) { bar.style.width = (100 * left / QTIME) + "%"; bar.style.background = left < 5 ? "var(--bad)" : "var(--brand-c)"; }
+    if (left <= 0) { answer(-1); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  app.querySelector(".ans")?.focus({ preventScroll: true });
+}
+function answer(k) {
+  const g = S.game; if (!g || g.locked) return;
+  g.locked = true; stopTimer();
+  const q = g.quiz.questions[g.i];
+  const secs = (performance.now() - g.t0) / 1000;
+  const ok = k === q.answer;
+  let pts = 0;
+  if (ok) { g.combo++; g.maxCombo = Math.max(g.maxCombo, g.combo); g.correct++; pts = Math.round((100 + 50 * Math.max(0, (QTIME - secs) / QTIME)) * mult(g.combo)); g.score += pts; }
+  else g.combo = 0;
+  g.answers.push({ k, ok, pts });
+  beep(ok ? "good" : "bad");
+  for (const b of document.querySelectorAll(".ans")) {
+    const kk = Number(b.dataset.k); b.disabled = true;
+    if (kk === q.answer) b.classList.add("good"); else if (kk === k) b.classList.add("bad"); else b.classList.add("dim");
+  }
+  if (ok) { const f = h("div", { class: "float", "aria-hidden": "true", text: "+" + pts }); document.body.append(f); setTimeout(() => f.remove(), 950); }
+  const c = $("#combo"); if (c) { const m = mult(g.combo); c.className = "combo" + (m > 1 ? "" : " off"); c.textContent = m > 1 ? `Racha x${m}` : `${fmt(g.score)} pts`; }
+  const last = g.i === g.quiz.questions.length - 1;
+  const fb = $("#fb");
+  fb.replaceChildren(h("div", { class: "feedback " + (ok ? "good" : "bad"), role: "status" },
+    h("strong", { text: ok ? (g.combo >= 4 ? "¡Imparable!" : g.combo >= 2 ? "¡En racha!" : "¡Correcto!") : (k < 0 ? "¡Se acabó el tiempo!" : "Casi…") }),
+    !ok ? h("p", null, "La respuesta era ", h("b", { text: q.options[q.answer] }), ".") : null,
+    q.explain ? h("p", { text: q.explain }) : null),
+    h("button", { class: "btn primary block", style: "margin-top:12px", id: "next", onclick: next, text: last ? "Ver resultado" : "Siguiente" }));
+  $("#next").focus({ preventScroll: true });
+  fb.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+function next() {
+  const g = S.game; if (!g) return;
+  if (g.i < g.quiz.questions.length - 1) { g.i++; renderQuestion(); window.scrollTo(0, 0); }
+  else finish();
+}
+function quitGame() { stopTimer(); const ex = S.game && S.game.quiz.example; S.game = null; S.screen = null; go(ex ? "inicio" : S.view); }
+document.addEventListener("keydown", e => {
+  if (S.screen !== "play" || !S.game || e.metaKey || e.ctrlKey || e.altKey) return;
+  const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+  const k = map[e.key.toLowerCase()];
+  if (k !== undefined && !S.game.locked) { e.preventDefault(); answer(k); }
+});
+
+/* ---------- final */
+async function finish() {
+  const g = S.game; g.done = true; stopTimer(); beep("start");
+  const total = g.quiz.questions.length;
+  const st = Object.assign({}, S.stats);
+  const t = today();
+  if (st.lastDay !== t) st.streak = st.lastDay === yesterday() ? (st.streak || 0) + 1 : 1;
+  st.lastDay = t; st.points = (st.points || 0) + g.score; st.games = (st.games || 0) + 1;
+  st.correct = (st.correct || 0) + g.correct; st.answered = (st.answered || 0) + total; st.best = Math.max(st.best || 0, g.score);
+  S.stats = st; saveLocal();
+  S.lastResult = { quiz: g.quiz, score: g.score, correct: g.correct, total, maxCombo: g.maxCombo, answers: g.answers, record: false };
+  S.screen = "result"; render(); window.scrollTo(0, 0);
+  if (S.db && S.uid) {
+    S.db.doc("players/" + S.uid).set({ points: st.points, streak: st.streak, lastDay: st.lastDay, games: st.games, correct: st.correct, answered: st.answered, best: st.best, updatedAt: Date.now() }).catch(() => {});
+    if (!g.quiz.example) {
+      const ref = S.db.doc("plays/" + g.quiz.id + "--" + S.uid);
+      try {
+        const prev = await ref.get();
+        const old = prev.exists ? Number(prev.data().score) || 0 : -1;
+        if (g.score > old) { await ref.set({ quiz: g.quiz.id, user: S.uid, score: g.score, correct: g.correct, total, at: Date.now() }); S.lastResult.record = old >= 0; }
+      } catch {}
+      loadPlays(g.quiz.id);
+    }
+  }
+}
+const playBoards = {};
+async function loadPlays(qid) {
+  if (!S.db) return;
+  try {
+    const snap = await S.db.collection("plays").where("quiz", "==", qid).orderBy("score", "desc").limit(20).get();
+    playBoards[qid] = snap.docs.map(d => d.data());
+    const mine = playBoards[qid].find(p => p.user === S.uid); if (mine) S.plays[qid] = mine.score;
+    if (S.screen === "result") render();
+  } catch {}
+}
+function viewResult() {
+  const r = S.lastResult; if (!r) return h("div");
+  const pct = Math.round(100 * r.correct / r.total);
+  const head = pct >= 90 ? "¡Matrícula de honor!" : pct >= 70 ? "¡Aprobado con nota!" : pct >= 50 ? "¡Aprobado!" : "Aún no… ¡pero casi!";
+  const wrong = r.quiz.questions.map((q, i) => ({ q, a: r.answers[i] })).filter(x => x.a && !x.a.ok);
+  const board = playBoards[r.quiz.id];
+  const shareUrl = "#reto-" + r.quiz.id;
+  return h("div", { class: "stack" },
+    h("section", { class: "card score", "aria-labelledby": "res-t" },
+      h("p", { class: "eyebrow", text: r.quiz.title }),
+      h("h1", { id: "res-t", text: head }),
+      h("div", { class: "big", text: fmt(r.score) }),
+      h("p", { class: "muted", text: r.record ? "¡Nuevo récord en este reto!" : "puntos" }),
+      h("div", { class: "stats3", style: "width:100%;margin-top:10px" },
+        h("div", { class: "stat" }, h("b", { text: `${r.correct}/${r.total}` }), h("span", { text: "aciertos" })),
+        h("div", { class: "stat" }, h("b", { text: "x" + mult(r.maxCombo) }), h("span", { text: `racha máx. ${r.maxCombo}` })),
+        h("div", { class: "stat" }, h("b", { text: fmt(S.stats.streak) }), h("span", { text: S.stats.streak === 1 ? "día seguido" : "días seguidos" }))),
+      h("div", { class: "row", style: "width:100%;margin-top:12px" },
+        h("button", { class: "btn yellow grow", onclick: () => startGame(r.quiz), text: "Jugar otra vez" }),
+        h("button", { class: "btn grow", onclick: () => { S.screen = null; S.game = null; go(r.quiz.example ? "inicio" : "retos"); }, text: "Salir" }))),
+    !r.quiz.example ? h("section", { class: "card", "aria-labelledby": "sh-t" },
+      h("h2", { id: "sh-t", text: "Reta a tu clase" }),
+      h("p", { class: "muted small", style: "margin:4px 0 10px", text: "Este juego ya está en Retos para quien abra ApruebaYa. Para mandar el enlace directo, usa Compartir › Copiar enlace en este artefacto: lleva al reto." }),
+      h("div", { class: "copybox" }, h("code", { text: shareUrl }), h("button", { class: "btn", onclick: e => copyText(shareUrl, e.currentTarget), text: "Copiar código" }))) : null,
+    board && board.length ? h("section", { class: "card", "aria-labelledby": "lb-t" }, h("h2", { id: "lb-t", style: "margin-bottom:8px", text: "Ranking de este reto" }), rankList(board.map(p => ({ id: p.user, pts: p.score })))) : null,
+    wrong.length ? h("section", { class: "review", "aria-labelledby": "rv-t" },
+      h("h2", { id: "rv-t", text: `Repasa tus ${wrong.length} ${wrong.length === 1 ? "fallo" : "fallos"}` }),
+      wrong.map(({ q }) => h("article", { class: "card" },
+        h("h3", { text: q.q }),
+        h("p", null, h("span", { class: "muted", text: "Respuesta: " }), h("b", { text: q.options[q.answer] })),
+        q.explain ? h("p", { class: "muted small", text: q.explain }) : null))) : h("p", { class: "empty", text: "Sin fallos. Este tema ya lo dominas." }));
+}
+function copyText(txt, btn) {
+  try { navigator.clipboard.writeText(txt).then(() => { btn.textContent = "Copiado"; }, () => toast("Selecciona el código y cópialo a mano.")); }
+  catch { toast("Selecciona el código y cópialo a mano."); }
+}
+
+/* ---------- retos */
+function viewRetos() {
+  const list = S.quizzes;
+  return h("div", { class: "stack" },
+    h("div", null, h("h1", { text: "Retos de la clase" }), h("p", { class: "muted", style: "margin-top:6px", text: "Cada juego que alguien crea aparece aquí. Juega, saca más puntos y súbete al ranking del reto." })),
+    !S.db ? h("div", { class: "card empty", text: S.sampleReady ? "Abre ApruebaYa con tu cuenta de Claude para ver y jugar los retos de tu clase." : "Cargando retos…" }) :
+    !S.dbReady && !list.length ? h("div", { class: "card empty", text: S.dbStale ? "No se pueden cargar los retos ahora mismo. Vuelve a intentarlo en un rato." : "Cargando retos…" }) :
+    !list.length ? h("div", { class: "card empty" }, h("p", { text: "Todavía no hay retos." }), h("p", { class: "small", style: "margin-top:6px", text: "Crea el primero desde Estudiar: haz una foto a tus apuntes." })) :
+    h("div", { class: "list" }, list.map(q => h("article", { class: "card qcard" },
+      h("div", { class: "subj", style: `background:${subjColor(q.subject)}`, "aria-hidden": "true", text: (q.subject || "?").slice(0, 1).toUpperCase() }),
+      h("div", { class: "grow" },
+        h("h3", { text: q.title }),
+        h("p", { class: "muted small" }, `${q.subject || "Tema"} · ${q.questions.length} preguntas · de `, h("span", { "data-uid": q.createdBy || "", text: q.createdBy === S.uid ? "ti" : "alguien de clase" }))),
+      h("button", { class: "btn yellow", onclick: () => startGame(q), "aria-label": `Jugar ${q.title}`, text: "Jugar" })))));
+}
+
+/* ---------- ranking */
+function viewRanking() {
+  const rows = S.players.filter(p => (p.points || 0) > 0).map(p => ({ id: p.id, pts: p.points, streak: p.streak }));
+  return h("div", { class: "stack" },
+    h("div", null, h("h1", { text: "Ranking" }), h("p", { class: "muted", style: "margin-top:6px", text: "Puntos totales de todos los juegos. Cada acierto rápido y cada racha suman." })),
+    h("section", { class: "card" },
+      !S.db ? h("p", { class: "empty", text: S.sampleReady ? "Abre ApruebaYa con tu cuenta de Claude para salir en el ranking." : "Cargando ranking…" }) :
+      rows.length ? rankList(rows) : h("p", { class: "empty", text: "Nadie ha puntuado todavía. Juega un reto y estrena el ranking." })));
+}
+function rankList(rows) {
+  return h("ol", { class: "rank" }, rows.map((r, i) => h("li", { class: r.id === S.uid ? "me" : "" },
+    h("span", { class: "pos" + (i < 3 ? " p" + (i + 1) : ""), text: String(i + 1) }),
+    h("img", { alt: "", "data-avatar": r.id, src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><circle cx='17' cy='17' r='17' fill='%23b9addf'/></svg>" }),
+    h("span", { class: "who", "data-uid": r.id, text: r.id === S.uid ? "Tú" : "Estudiante" }),
+    h("span", { class: "pts", text: fmt(r.pts) + " pts" }))));
+}
+/* nombres y avatares: se resuelven en cada render, nunca se guardan */
+async function fillNames() {
+  if (!S.user) return;
+  const ids = [...new Set([...document.querySelectorAll("[data-uid],[data-avatar]")].map(e => e.dataset.uid || e.dataset.avatar).filter(Boolean))];
+  if (!ids.length) return;
+  let ps; try { ps = await S.user.profiles(ids.slice(0, 120)); } catch { return; }
+  for (const el of document.querySelectorAll("[data-uid]")) {
+    const p = ps[el.dataset.uid]; if (!p) continue;
+    if (el.dataset.uid === S.uid) el.textContent = el.closest(".rank") ? (p.name ? p.name + " (tú)" : "Tú") : "ti";
+    else el.textContent = p.name || el.textContent;
+  }
+  for (const el of document.querySelectorAll("[data-avatar]")) { const p = ps[el.dataset.avatar]; if (p && p.avatarUrl) el.src = p.avatarUrl; }
+}
+
+render();
+</script>
