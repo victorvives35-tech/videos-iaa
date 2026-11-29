@@ -90,7 +90,26 @@ def main():
         tone = 0.12 * (np.sin(2 * np.pi * f * sg) + 0.3 * np.sin(4 * np.pi * f * sg)) * np.exp(-sg * 4)
         fx[j0:j0 + sg.size] += tone[:max(0, n - j0)]
     r = random.Random(4)
-    if cfg.get("gag") == "nose":
+    if cfg.get("gag") == "balloon":
+        # chirrido de globo inflándose (tono que sube con vibrato) + "pfff" al desinflarse
+        j0, j1 = int((A + 0.8) * SR), int((M + 0.2) * SR)
+        sg = np.arange(j1 - j0) / SR; f = 300 + 500 * (sg / sg[-1]) + 25 * np.sin(2 * np.pi * 9 * sg)
+        sq = 0.1 * np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.5 + 0.5 * np.sin(2 * np.pi * 3 * sg) ** 2)
+        fx[j0:j1] += np.convolve(sq, np.ones(8) / 8, "same") * np.minimum(1, sg * 5)
+        j0 = int((M + 0.05) * SR); m = int(0.6 * SR); sg = np.arange(m) / SR
+        nz = rngn.standard_normal(m).astype(np.float32)
+        fx[j0:j0 + m] += (0.35 * nz * np.exp(-sg * 3) * (0.6 + 0.4 * np.sin(2 * np.pi * (40 + 60 * sg) * sg)))[:max(0, n - j0)]
+    elif cfg.get("gag") == "chili":
+        # tres mordiscos crujientes + llamarada continua
+        for k in range(3):
+            j0 = int((A + 1.0 + k * 0.27) * SR); m = int(0.1 * SR)
+            nz = np.convolve(rngn.standard_normal(m).astype(np.float32), np.ones(2) / 2, "same") * np.exp(-np.arange(m) / SR * 30)
+            fx[j0:j0 + m] += 0.45 * nz[:max(0, n - j0)]
+        j0, j1 = int((L[0]["t1"] - 0.6) * SR), int((M + 0.35) * SR)
+        m = j1 - j0; sg = np.arange(m) / SR
+        nz = np.convolve(rngn.standard_normal(m).astype(np.float32), np.ones(30) / 30, "same")
+        fx[j0:j1] += 1.4 * nz * (0.7 + 0.3 * np.sin(2 * np.pi * 5 * sg)) * np.minimum(1, sg * 4) * np.minimum(1, (m / SR - sg) * 6)
+    elif cfg.get("gag") == "nose":
         # sorbo por la pajita (ruido con trémolo) + chorros de agua en el día 1
         A1 = L[0]["t1"]
         j0, j1 = int((A + 0.95) * SR), int((A1 - 0.05) * SR)

@@ -369,6 +369,20 @@ const springs = [-1, 1].map(sx => {
   m.position.set(sx * 0.075, 0.025, 0.13); m.visible = false; hero.head.add(m); return m;
 });
 const sprayMat = new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, roughness: 0.05, transparent: true, opacity: 0.75, clearcoat: 1 });
+// guindilla (gag "chili")
+const chili = new THREE.Group(); chili.visible = false;
+{
+  const prof = []; for (let i = 0; i <= 16; i++) { const u = i / 16; prof.push(new THREE.Vector2(Math.max(0.0015, 0.021 * Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u * 0.85)), u * 0.14)); }
+  const g = new THREE.LatheGeometry(prof, 32); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) + 1.6 * (y / 0.14) ** 2 * 0.02); }
+  g.computeVertexNormals();
+  const body = mesh(g, new THREE.MeshPhysicalMaterial({ color: 0xe0161b, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 })); chili.add(body);
+  const stem = mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.03, 12), new THREE.MeshStandardMaterial({ color: 0x3f8f2f, roughness: 0.6 })); stem.position.y = -0.012; chili.add(stem);
+  const cap = ball(0.017, new THREE.MeshStandardMaterial({ color: 0x4aa83a, roughness: 0.6 }), [1, 0.45, 1], [0, 0.002, 0], 16); chili.add(cap);
+  const tip = new THREE.Object3D(); tip.position.set(0.032, 0.14, 0); chili.add(tip); chili.userData.tip = tip; chili.userData.body = body;
+}
+hero['arm1'].wr.add(chili); chili.scale.setScalar(1.5);
+const fireMats = [0xffd23a, 0xff8a1a, 0xff3d12].map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false }));
 const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x5ab8ff, roughness: 0.05, transparent: true, opacity: 0.85, clearcoat: 1, envMapIntensity: 2 });
 const crumbMats = [0xd98b3a, 0x5a2f1a, 0x5cb84a, 0xffc423, 0xe0402f].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
 
@@ -454,6 +468,11 @@ window.renderFrame = (t) => {
   if (TL.gag === 'ear') pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(A1 - 0.25, A1 + 0.35, t));
   const suffo = sstep(D - 0.1, Md + 0.2, t);   // asfixia (día 1)
   const ghostUp = sstep(S - 0.55, S + 0.3, t);
+  const BL = TL.gag === 'balloon', CH = TL.gag === 'chili';
+  const infl = BL ? (0.95 * sstep(A + 0.8, D, t) + 0.35 * suffo) * (1 - sstep(Md + 0.05, fallT + 0.1, t)) : 0;
+  const bite = CH ? sstep(A + 0.95, A + 1.75, t) : 0;
+  const heat = CH ? sstep(A1 - 0.7, A1 - 0.2, t) * (1 - dead) : 0;
+  if (CH) pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(A + 1.85, A + 2.3, t));
 
   // --- protagonista
   const blink = TL.blinks.some(b => t >= b && t < b + 0.16) ? 0.05 : 1;
@@ -481,6 +500,11 @@ window.renderFrame = (t) => {
     if (popped && dtp < 0.45) s.mouth = 1.0 * (1 - dtp / 0.45);
     if (popped && !dead) { s.gazeX = 0.5 * Math.sin(t * 7); s.gazeY = 0.3 * Math.sin(t * 5.3); s.cross = 0; }
   }
+  if (BL) { s.puff = Math.max(s.puff, Math.min(1, infl)); s.bulge = Math.max(s.bulge, 0.45 * infl); if (pinch > 0.3 && !dead) s.mouth = 0; }
+  if (CH && !dead) {
+    if (heat > 0.05) { s.mouth = 0.85; s.bulge = Math.max(s.bulge, 0.8 * heat); s.browUp = heat; s.browAng = -0.3 * heat; s.shake = Math.max(s.shake, heat * 0.7); }
+    else if (pinch > 0.3) s.mouth = bite > 0 && bite < 1 ? 0.25 + 0.5 * Math.abs(Math.sin(t * 11)) : envAt(t);
+  }
   if (NOSE) {
     s.puff = Math.max(s.puff, 0.75 * drink * (1 - dead)); s.cross = Math.max(s.cross, 0.9 * pinch * (1 - dead)); s.gazeY = -0.35 * pinch * (1 - suffo);
     if (pinch > 0.3 && !dead) s.mouth = 0;
@@ -488,6 +512,10 @@ window.renderFrame = (t) => {
   poseCharacter(hero, s, t);
   if (SN && !dead) { const mo = Math.max(pre, popped ? Math.max(0, 1 - dtp / 0.45) : 0); hero.mouth.scale.set(1 + 0.6 * mo, 1 + 1.4 * mo, 1 + 0.3 * mo); }
   else hero.mouth.scale.set(1 - s.puff * 0.35, 1, 1);
+  if (BL) { const k = 1 + infl + 0.03 * Math.sin(t * 30) * infl; hero.head.scale.set(k * 1.05, k, k); }
+  if (CH && heat > 0) hero.mouth.scale.set(1 + 0.6 * heat, 1 + 1.6 * heat, 1 + 0.3 * heat);
+  chili.visible = CH && pinch > 0.02 && !dead;
+  if (CH) chili.userData.body.scale.y = 1 - 0.7 * bite;
   for (let i = 0; i < 2; i++) {
     const e = hero.eyes[i].e, sx = i ? 1 : -1;
     const wob = popped ? Math.exp(-dtp * 1.5) : 0;
@@ -513,6 +541,7 @@ window.renderFrame = (t) => {
   const c = SKIN0.clone();
   if (EAR) { red.set(0x9ccf62); purple.set(0x6fae5a); }
   if (NOSE) { red.set(0x6fb0ec); purple.set(0x7a7fe0); c.lerp(new THREE.Color(0x9fd2f5), 0.45 * drink); }
+  if (CH) c.lerp(new THREE.Color(0xff5a4a), 0.6 * heat);
   c.lerp(red, sstep(D - 0.1, D + 0.4, t) * 0.75).lerp(purple, sstep(D + 0.4, Md + 0.1, t) * 0.8).lerp(pale, sstep(fallT, fallT + 0.3, t));
   M.skin.color.copy(c);
   M.blush.opacity = 0.35 * (1 - dead) * (0.5 + suffo);
@@ -545,6 +574,21 @@ window.renderFrame = (t) => {
         armR.wr.updateWorldMatrix(true, true);
         const B = burger.getWorldPosition(new THREE.Vector3());
         T.add(goal.clone().sub(B).multiplyScalar(pinch));
+      }
+    } else if (CH) {
+      const goal = V(0.0, -0.105, 0.17).applyMatrix4(hero.head.matrixWorld);   // boca
+      const pole = V(0.6, -0.6, -0.2).normalize();
+      let T = goal.clone().add(V(0.05, -0.1, 0.12));
+      for (let it = 0; it < 4; it++) {
+        ik(armR, rest.clone().lerp(T, pinch), pole);
+        armR.wr.rotation.set(0, 0, 0);
+        armR.wr.updateWorldMatrix(true, false);
+        const qh = hero.head.getWorldQuaternion(new THREE.Quaternion()).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -0.5)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2));
+        chili.quaternion.copy(armR.wr.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qh));
+        chili.position.set(0, -0.09, 0.02);
+        armR.wr.updateWorldMatrix(true, true);
+        const tp = chili.userData.tip.getWorldPosition(new THREE.Vector3());
+        T.add(goal.clone().sub(tp).multiplyScalar(pinch));
       }
     } else if (NOSE) {
       const goal = V(0.012, -0.045, 0.235).applyMatrix4(hero.head.matrixWorld);   // fosa nasal
@@ -637,6 +681,26 @@ window.renderFrame = (t) => {
   const burgW = burger.getWorldPosition(new THREE.Vector3());
   for (const bb of bubbles) {
     const ph = ((t * bb.speed * 0.9 + bb.off) % 1);
+    if (BL) { bb.b.visible = false; continue; }
+    if (CH) { // fuego por la boca y humo por las orejas
+      const steam = bb.off > 0.55;
+      const amt = heat * (steam ? 1 : 1 + 0.6 * suffo);
+      if (amt < 0.02) { bb.b.visible = false; continue; }
+      const i = Math.floor(bb.off * 1000) % 3;
+      if (!steam && bb.b.material !== fireMats[i]) bb.b.material = fireMats[i];
+      if (steam && bb.b.material !== sprayMat) bb.b.material = sprayMat;
+      const age = ph;
+      const srcL = steam ? V(bb.side * 0.22, -0.01, 0) : V(0, -0.11, 0.19);
+      const dirL = steam ? V(bb.side * 0.6, 1, 0) : V(bb.sx * 0.5, 0.05 + bb.sy * 0.4, 1);
+      const src = srcL.applyMatrix4(hero.head.matrixWorld);
+      const dir = dirL.transformDirection(hero.head.matrixWorld).multiplyScalar(steam ? 0.35 : 0.75 + 0.4 * suffo);
+      const p = src.add(dir.multiplyScalar(age)); if (!steam) p.y += 0.12 * age * age;
+      p.x += Math.sin(t * 9 + bb.off * 30) * 0.015 * age;
+      bb.b.position.copy(p);
+      const sz = (steam ? 0.018 + 0.05 * age : 0.03 * (1 - age) + 0.012) * amt;
+      bb.b.scale.setScalar(Math.max(sz, 1e-4)); bb.b.visible = true;
+      continue;
+    }
     if (SN) { // rociada del estornudo
       if (bb.b.material !== sprayMat) bb.b.material = sprayMat;
       const age = dtp - bb.off * 0.3;
@@ -702,7 +766,9 @@ window.renderFrame = (t) => {
       [Sn - 0.12, [0.04, 1.36, 1.15, 0, 1.47, -0.05]], [Sn + 0.07, [0.05, 1.46, 1.22, 0, 1.45, 0]], [Sn + 0.7, [0.55, 1.5, 1.7, 0, 1.45, 0.08]],
       [D - 0.3, [0.5, 1.52, 1.65, 0, 1.44, 0.05]], [Md + 0.1, [0.4, 1.5, 1.4, 0, 1.45, 0.05]]] : []),
     ...(TL.gag === 'nose' ? [[A + 1.0, [0.12, 1.42, 1.5, 0, 1.35, 0]], [D - 0.3, [0.1, 1.45, 1.6, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.25, 0, 1.43, 0]]] : []),
-    ...(TL.gag === 'nose' || TL.gag === 'sneeze' ? [] : TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
+    ...(TL.gag === 'balloon' ? [[A + 1.0, [0.12, 1.45, 2.0, 0, 1.42, 0]], [D - 0.3, [0.15, 1.65, 2.35, 0, 1.55, 0]], [Md + 0.1, [0.1, 1.65, 2.2, 0, 1.58, 0]]] : []),
+    ...(TL.gag === 'chili' ? [[A + 1.0, [0.2, 1.45, 1.5, 0, 1.38, 0.05]], [D - 0.3, [0.35, 1.5, 1.75, 0, 1.4, 0.1]], [Md + 0.1, [0.3, 1.5, 1.55, 0, 1.42, 0.1]]] : []),
+    ...(['nose', 'sneeze', 'balloon', 'chili'].includes(TL.gag) ? [] : TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
       : [[D - 0.3, [0.12, 1.5, 1.55, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.05, 0, 1.45, 0]]]),
     [fallT + 0.2, [2.2, 1.25, 0.6, 0, 0.35, -0.75]],
     [Mend + 0.05, [2.1, 1.2, 0.4, 0, 0.32, -0.8]],
@@ -719,5 +785,6 @@ window.renderFrame = (t) => {
   renderer.render(scene, camera);
   return renderer.domElement.toDataURL('image/jpeg', 0.94);
 };
+window.debug2 = () => [chili.visible, chili.parent === hero["arm1"].wr, chili.getWorldPosition(new THREE.Vector3()).toArray(), chili.userData.tip.getWorldPosition(new THREE.Vector3()).toArray(), hero.mouth.getWorldPosition(new THREE.Vector3()).toArray()];
 window.debug = () => { const p = hero.head.getWorldPosition(new THREE.Vector3()); const g = ghost.head.getWorldPosition(new THREE.Vector3()); return [p.toArray(), g.toArray()]; };
 window.ready = true;
