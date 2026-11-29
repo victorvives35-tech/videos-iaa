@@ -1,0 +1,167 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+scene.background = skyTexture([[0, '#7f95b5'], [.6, '#c3cfdd'], [1, '#eef1f5']]);
+scene.fog = new THREE.Fog(0xe6eaf0, 60, 260); sun.intensity = 2.0; hemi.intensity = 1.3;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 29.1 + 4.3) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- Red Square in winter ----------
+mesh(new THREE.BoxGeometry(400, 0.3, 400), M(0x7a6a62, {r: .9}), 0, -0.15, -80);
+for (let x = -60; x < 60; x += 1.2) mesh(new THREE.BoxGeometry(0.04, 0.01, 120), M(0x5a4c46), x, 0.005, -20, scene, false);
+for (let i = 0; i < 60; i++) { const sp = mesh(new THREE.CircleGeometry(1 + rnd(i) * 2.5, 12), M(0xffffff, {r: .9}), -40 + rnd(i + 1) * 80, 0.02, -40 + rnd(i + 2) * 60, scene, false); sp.rotation.x = -Math.PI / 2; }
+// Kremlin wall + Spasskaya tower
+const brick = M(0xa8322a, {r: .9});
+mesh(new THREE.BoxGeometry(200, 9, 3), brick, 0, 4.5, -30); for (let x = -100; x < 100; x += 2.2) mesh(new THREE.BoxGeometry(1.2, 1.4, 3.2), brick, x, 9.6, -30, scene, false);
+{ const g = new THREE.Group(); scene.add(g); g.position.set(-14, 0, -30);
+  mesh(new THREE.BoxGeometry(9, 22, 9), brick, 0, 11, 0, g); mesh(new THREE.BoxGeometry(7, 8, 7), brick, 0, 26, 0, g); mesh(new THREE.BoxGeometry(5, 6, 5), M(0xf2ede2), 0, 33, 0, g);
+  mesh(new THREE.ConeGeometry(3.6, 10, 8), M(0x2f6f4a), 0, 41, 0, g); mesh(new THREE.OctahedronGeometry(1.2), M(0xff2a2a, {e: 0xff0000, ei: .8}), 0, 47, 0, g);
+  const ck = mesh(new THREE.CircleGeometry(2.2, 28), M(0x1a1a1a), 0, 26, 3.55, g, false); mesh(new THREE.CircleGeometry(2.0, 28), M(0xf6e7b5), 0, 26, 3.56, g, false); }
+// Saint Basil's cathedral (onion domes)
+const SB = new THREE.Group(); scene.add(SB); SB.position.set(22, 0, -18);
+const onion = (x, z, y, r, c1, c2) => { mesh(new THREE.CylinderGeometry(r * 0.8, r, y, 12), M(0xe8dcc2), x, y / 2, z, SB); const d = mesh(new THREE.SphereGeometry(r * 1.25, 18, 14), M(c1, {r: .5}), x, y + r * 0.9, z, SB); d.scale.y = 1.15;
+  for (let k = 0; k < 6; k++) { const s = mesh(new THREE.SphereGeometry(r * 1.27, 18, 14, k / 6 * Math.PI * 2, Math.PI / 12), M(c2, {r: .5}), x, y + r * 0.9, z, SB, false); s.scale.y = 1.15; }
+  mesh(new THREE.ConeGeometry(r * 0.45, r * 1.6, 12), M(c1), x, y + r * 2.6, z, SB); mesh(new THREE.SphereGeometry(r * 0.18, 8, 6), M(0xffcf3a, {m: .8}), x, y + r * 3.5, z, SB, false); };
+mesh(new THREE.BoxGeometry(16, 6, 12), M(0xa8322a), 0, 3, 0, SB);
+onion(0, 0, 14, 1.8, 0xe8b23a, 0x2f8f4a); onion(-5, 3, 9, 1.5, 0x2f6fbf, 0xffffff); onion(5, 3, 9, 1.5, 0xd62f2f, 0x2f8f4a); onion(-5, -3, 9, 1.4, 0x2f8f4a, 0xe8b23a); onion(5, -3, 9, 1.4, 0xe8b23a, 0xd62f2f);
+// falling snow
+const NSN = 400, snow = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 4), M(0xffffff, {e: 0xffffff, ei: .3}), NSN); snow.frustumCulled = false; scene.add(snow); const so = new THREE.Object3D();
+function placeSnow(t, cx, cz) { for (let i = 0; i < NSN; i++) { const y = 10 - ((t * (0.8 + rnd(i) * 0.6) + rnd(i + 3) * 10) % 10); so.position.set(cx - 8 + rnd(i + 1) * 16 + Math.sin(t + i) * 0.2, y, cz - 8 + rnd(i + 2) * 14); so.updateMatrix(); snow.setMatrixAt(i, so.matrix); } snow.instanceMatrix.needsUpdate = true; }
+
+// ---------- character in flip-flops, shivering ----------
+const CX = 0, CZ = 3, GY = 0;
+const ch = makeCharacter(scene, {hair: 0xd9a54a, brows: 0xb07a2a, shirt: 0xff9a3d, pants: 0x3fa0d8, eyes: 0x3a8ee6, shoes: 0xf2c39b});
+[ch.legL, ch.legR].forEach(l => { mesh(RB(0.32, 0.04, 0.46, 0.02), M(0x22c0e8), 0, -0.84, 0.06, l, false); });
+for (let i = 0; i < 6; i++) mesh(new THREE.CircleGeometry(0.05, 6), M(0xfff07a), -0.2 + (i % 3) * 0.2, 1.0 + Math.floor(i / 3) * 0.25, 0.205, ch.body, false);   // hawaiian shirt
+const icicle = mesh(new THREE.ConeGeometry(0.03, 0.14, 6), M(0xbfe6ff, {r: .1}), 0.02, 0.18, 0.31, ch.head, false); icicle.rotation.x = Math.PI;
+const blue = new THREE.Color(0x9ec3ff), skinC = ch.mats.skin.color.clone();
+
+// ---------- nesting dolls ----------
+function makeDoll(scale, palette, face) {
+  const g = new THREE.Group(); scene.add(g); g.scale.setScalar(scale);
+  const [c1, c2, c3] = palette;
+  const bottom = new THREE.Group(); g.add(bottom); const top = new THREE.Group(); g.add(top); top.position.y = 1.05;
+  const pts = [new THREE.Vector2(0.001, 0)]; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new THREE.Vector2(0.5 + 0.12 * Math.sin(Math.PI * u * 0.9) - 0.04 * u, u * 1.05)); }
+  mesh(new THREE.LatheGeometry(pts, 32), M(c1, {r: .35}), 0, 0, 0, bottom);
+  mesh(new THREE.TorusGeometry(0.6, 0.04, 6, 32), M(0xffcf3a, {m: .5}), 0, 1.03, 0, bottom, false).rotation.x = Math.PI / 2;
+  const apron = mesh(new THREE.SphereGeometry(0.42, 18, 12, -0.9, 1.8, 0.6, 1.4), M(c2, {r: .35}), 0, 0.55, 0.22, bottom, false);
+  [[0, 0.55], [-0.15, 0.35], [0.15, 0.35]].forEach(([x, y]) => mesh(new THREE.CircleGeometry(0.08, 10), M(c3), x, y, 0.63, bottom, false));
+  const tp = []; for (let i = 0; i <= 12; i++) { const u = i / 12; tp.push(new THREE.Vector2(0.55 * Math.cos(u * Math.PI / 2) + 0.0001, u * 0.95)); }
+  mesh(new THREE.LatheGeometry(tp, 32), M(c1, {r: .35}), 0, 0, 0, top);
+  const faceG = new THREE.Group(); top.add(faceG); faceG.position.set(0, 0.32, 0.5);
+  mesh(new THREE.SphereGeometry(0.3, 20, 14), M(face.skin), 0, 0, -0.04, faceG, false).scale.set(1, 1, 0.25);
+  mesh(new THREE.SphereGeometry(0.33, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(face.hair), 0, 0.02, -0.06, faceG, false).scale.set(1, 0.8, 0.25);
+  faceG.children.forEach(c => c.renderOrder = 1);
+  [-0.1, 0.1].forEach(x => { mesh(new THREE.CircleGeometry(0.04, 10), M(0x111111), x, 0.0, 0.04, faceG, false); mesh(new THREE.CircleGeometry(0.05, 10), M(0xff8aa0), x * 1.7, -0.1, 0.035, faceG, false); });
+  const mouth = mesh(new THREE.CircleGeometry(0.035, 10), M(0xc0202a), 0, -0.13, 0.04, faceG, false);
+  g.userData = {top, bottom, mouth, faceG};
+  return g;
+}
+const pal = [[0xc8202a, 0xf2e2b0, 0x2f6fbf], [0x2f6fbf, 0xf2e2b0, 0xd62f2f], [0x2f8f4a, 0xf2e2b0, 0xe8b23a], [0xe8b23a, 0xf2e2b0, 0xc8202a]];
+const DS = [4.2, 3.0, 2.0, 1.25];
+const dolls = DS.map((s, i) => makeDoll(s, pal[i], {skin: 0xf6dcc6, hair: 0xe8b23a}));
+// the smallest doll has the victim's face
+const tiny = makeDoll(0.6, [0xff9a3d, 0xf2e2b0, 0x3fa0d8], {skin: 0xf2c39b, hair: 0xd9a54a});
+[-0.1, 0.1].forEach(x => [0.78, -0.78].forEach(r => { const b = mesh(new THREE.BoxGeometry(0.11, 0.025, 0.01), M(0x111111), x, 0.0, 0.05, tiny.userData.faceG, false); b.rotation.z = r; }));
+const DX = -4.2, DZ = CZ - 0.3;
+const death = makeDeath(scene, {fx, camera});
+
+const RI = ws(28) + 0.25, WP = makeWarp(RI, {pre: 0.7, slow: 0.25, stop: 0.14, post: 0.4, postRate: 0.4}), SI = WP.SI;
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['llevas', 3], ['chanclas', 4, 4, O], ['en', 5, 5, O], ['invierno', 6, 6, O]],
+  [['y', 7], ['te', 8], ['traga', 9, 9, P], ['una', 10], ['matrioska', 11, 11, C], ['gigante', 12, 12, C]],
+  [['de', 13], ['2', 14, 14, Y], ['toneladas', 15, 15, Y]],
+  [['en', 16], ['la', 17], ['Plaza', 18, 18, C], ['Roja', 19, 19, C], ['de', 20], ['Moscú,', 21, 21, C]],
+  [['lo', 22], ['más', 23], ['probable', 24], ['es', 25], ['que', 26], ['te', 27], ['mueras?', 28, 28, P]],
+  [['Sígueme', 29, 29, Y], ['para', 30], ['más', 31], ['datos.', 32, 32, C]],
+], ws);
+const L = makeLabeler(camera);
+const OPEN0 = SI + 0.9;  // scene time when the unpacking starts
+let RO = 0; for (let t = RI; t < RI + 6; t += 0.005) if (WP.tau(t) >= OPEN0) { RO = t; break; }
+const T = {B: ws(4) - 0.1, C: ws(9) - 0.05, E: ws(16) - 0.05, F: ws(22) - 0.1, G: RI + 0.75, END: Math.max(we(32) + 0.6, RO + 3.2)};
+const OPENS = [0, 0.55, 1.1, 1.6];   // scene-time offsets for each doll opening
+
+function shiver(t) { const j = Math.sin(t * 60) * 0.025; ch.root.position.x = CX + j; ch.armL.rotation.set(-1.1, 0, 0.75); ch.armR.rotation.set(-1.1, 0, -0.75);
+  ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.9, 0.35 + Math.abs(Math.sin(t * 30)) * 0.2, 0.3); ch.mats.skin.color.copy(skinC).lerp(blue, 0.35); }
+function placeDolls(s) {
+  dolls.forEach((d, i) => { d.position.set(DX, GY, DZ); d.rotation.set(0, 0.25, 0); d.userData.top.position.set(0, 1.05, 0); d.userData.top.rotation.set(0, 0, 0); d.visible = i === 0; });
+  tiny.visible = false;
+  // approach: big doll wobbles toward the character
+  const app = smooth(ws(9) - 0.3, SI - 0.6, s), jump = smooth(SI - 0.3, SI, s); dolls[0].position.x = lerp(DX - 2, CX - 2.6, app) + jump * 2.4; dolls[0].position.y = GY + Math.sin(jump * Math.PI) * 1.2; dolls[0].rotation.z = Math.sin(s * 9) * 0.08 * (app > 0 && app < 1 ? 1 : 0);
+  // gulp: lid lifts and slams over the character
+  const lift = smooth(SI - 0.35, SI - 0.15, s) * (1 - smooth(SI - 0.08, SI, s)); dolls[0].userData.top.position.y = 1.05 + lift * 1.5; dolls[0].userData.top.rotation.z = -lift * 0.4;
+  if (s >= SI) { dolls[0].position.x = CX - 0.2; dolls[0].scale.set(DS[0] * (1 + 0.06 * Math.sin((s - SI) * 20) * Math.exp(-(s - SI) * 5)), DS[0] * (1 - 0.06 * Math.sin((s - SI) * 20) * Math.exp(-(s - SI) * 5)), DS[0]); }
+  else dolls[0].scale.setScalar(DS[0]);
+  // unpacking: each doll opens and the next appears
+  for (let i = 0; i < dolls.length; i++) { const o = s - (OPEN0 + OPENS[i]); if (o < 0) break;
+    const d = dolls[i]; d.visible = o < 0.5; const up = smooth(0, 0.35, o); d.userData.top.position.y = 1.05 + up * 1.6; d.userData.top.rotation.z = up * 0.6; d.userData.top.position.x = up * 0.8;
+    const next = i + 1 < dolls.length ? dolls[i + 1] : tiny; next.visible = true; next.position.set(CX - 0.2 + (i + 1) * 0.0, GY, DZ); next.rotation.set(0, 0.25, 0);
+    const pop = clamp(o / 0.25); next.scale.setScalar((i + 1 < dolls.length ? DS[i + 1] : 0.6) * easeOutBack(pop)); next.userData.top.position.set(0, 1.05, 0); next.userData.top.rotation.set(0, 0, 0);
+    if (i > 0) dolls[i - 1].visible = false; }
+}
+
+function draw(t) {
+  const s = WP.tau(t);
+  ch.reset(s); ch.root.position.set(CX, GY, CZ); ch.root.rotation.set(0, 0, 0); ch.root.visible = true; ch.mats.skin.color.copy(skinC);
+  placeDolls(s); placeSnow(t, CX, CZ);
+  if (t < T.B) { const k = t / T.B; shiver(t);
+    setCam(camera, [lerp(1.3, 0.9, k), 1.7, CZ + lerp(6.2, 5.4, k)], [0, 1.4, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); shiver(t);
+    setCam(camera, [lerp(0.9, 0.7, k), 0.4, CZ + lerp(2.2, 1.9, k)], [0, 0.15, CZ]);
+    L.label('CHANCLAS EN INVIERNO', 540, 760, t, ws(4) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C); shiver(t);
+    setCam(camera, [lerp(5, 4, k), lerp(2.6, 3.2, k), CZ + lerp(16, 14, k)], [-2.5, 3.4, CZ]);
+    L.label('MATRIOSKA GIGANTE', 540, 520, t, ws(11) - 0.05, ws(14) - 0.1);
+    L.label('2 toneladas', 540, 520, t, ws(14) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); shiver(t);
+    setCam(camera, [lerp(9, 8, k), 4, CZ + lerp(26, 23, k)], [0, 10, -20]);
+    L.label('PLAZA ROJA · MOSCÚ', 540, 1520, t, ws(18) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { // slow-mo gulp
+    if (s < SI - 0.1) { const look = smooth(SI - 0.6, SI - 0.35, s); shiver(t); if (look > 0.5) { ch.scared(); ch.head.rotation.y = -1.1; ch.head.rotation.x = -0.4; } }
+    else ch.root.visible = false;
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.45) / 0.2));
+    setCam(camera, [lerp(5, 5.5, slowk), lerp(3.0, 3.6, slowk), CZ + lerp(15, 13, slowk)], [-1.2, lerp(2.8, 3.4, slowk), CZ], t > RI ? Math.max(0, 0.25 * (1 - (t - RI) / 0.5)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+    death.update(t, RI, new THREE.Vector3(CX - 0.2, GY, CZ), {word: '¡ÑAM!', soulStart: 1e9, ringSize: 3});
+  } else { // unpack the dolls: the last tiny one has your face, with X eyes
+    ch.root.visible = false; const k = clamp((t - T.G) / (T.END - T.G));
+    const lastDone = s > OPEN0 + OPENS[3] + 0.3;
+    const zoomIn = smooth(OPEN0, OPEN0 + OPENS[3] + 0.5, s);
+    setCam(camera, [lerp(5, 0.8, zoomIn), lerp(3.4, 0.8, zoomIn), CZ + lerp(15, 3.2, zoomIn)], [CX - 0.2, lerp(3.2, 0.55, zoomIn), CZ]);
+    if (lastDone) L.label('¡ERES TÚ!', 540, 720, t, RO + 2.0, T.END - 0.05, true);
+    death.update(t, RI, new THREE.Vector3(CX - 0.2, GY, CZ), {word: '¡ÑAM!', soulStart: RO + 2.0, soulPos: new THREE.Vector3(CX - 0.2, GY + 0.4, CZ + 0.4)});
+    death.soul.scale.multiplyScalar(0.5);
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const realOf = sc => { for (let t = 0; t < T.END + 2; t += 0.005) if (WP.tau(t) >= sc) return t; return T.END; };
+const pops = [ws(4) - 0.05, ws(11) - 0.05, ws(14) - 0.05, ws(18) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.14, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/bgm.mp3', t: RO + 0.4, v: 0.12, trim: 4, fadeOut: [2.0, 1.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  {f: 'sfx/thud.wav', t: ws(9) + 0.1, v: 0.5}, {f: 'sfx/thud.wav', t: ws(9) + 0.6, v: 0.5}, {f: 'sfx/thud.wav', t: ws(9) + 1.1, v: 0.5}, {f: 'sfx/thud.wav', t: ws(9) + 1.6, v: 0.5},
+  {f: 'sfx/clack.wav', t: realOf(SI - 0.35), v: 0.6},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9},
+  {f: 'sfx/chomp.mp3', t: RI - 0.08, v: 1.0}, {f: 'sfx/clack.wav', t: RI, v: 1.0}, {f: 'sfx/boom.mp3', t: RI, v: 0.4},
+  {f: 'sfx/burp.mp3', t: RI + 0.55, v: 0.6},
+  ...OPENS.map(o => ({f: 'sfx/clack.wav', t: realOf(OPEN0 + o), v: 0.8})),
+  ...OPENS.map((o, i) => ({f: 'sfx/boing.wav', t: realOf(OPEN0 + o) + 0.08, v: 0.25 + i * 0.05})),
+  {f: 'sfx/ding.wav', t: realOf(OPEN0 + OPENS[3]) + 0.3, v: 0.4}, {f: 'sfx/slide_down.wav', t: RO + 2.0, v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>
