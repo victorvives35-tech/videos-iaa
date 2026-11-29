@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {makeRoom, makeShards, bubble} from '/lib/room.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+scene.background = skyTexture([[0, '#2f6fd0'], [.55, '#9cc8ee'], [1, '#eef4f8']]);
+scene.fog = new THREE.Fog(0xe2ecf4, 120, 500); sun.intensity = 2.2; sun.position.set(-10, 40, 25); hemi.intensity = 1.35;
+Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14});
+camera.far = 1200; camera.updateProjectionMatrix();
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 27.1 + 5.9) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- office on floor 40 (floor at y=0, ground at y=-160) ----------
+const GROUND = -160;
+const room = makeRoom(scene, {x0: -7, x1: 6, z0: -4.5, z1: 4.5, h: 3.4, wall: 0xeef0f2, floor: 0x6a7480, windowSide: 'x1', wz: 0, ww: 3.4, wh: 2.2, wy: 0.6, wallpaper: 0xe2e6ea});
+mesh(new THREE.BoxGeometry(13, 0.2, 9), M(0xf6f6f6), -0.5, 3.45, 0);
+for (let x = -5; x < 6; x += 2.5) mesh(new THREE.BoxGeometry(1.2, 0.05, 0.4), M(0xffffff, {e: 0xffffff, ei: .8}), x, 3.33, 0, scene, false);
+// tower exterior + city
+mesh(new THREE.BoxGeometry(0.4, 200, 30), M(0x8aa0b8, {r: .2, m: .5}), 6.25, GROUND + 100 - 1.8, 0).visible = true;
+for (let f = -40; f < 6; f++) for (let k = -3; k <= 3; k++) { if (f === 0 && Math.abs(k) <= 1) continue; mesh(new THREE.PlaneGeometry(2.6, 2.4), M(0x2f4f72, {r: .1, m: .5}), 6.47, f * 4 + 1.6, k * 4, scene, false).rotation.y = Math.PI / 2; }
+mesh(new THREE.BoxGeometry(1200, 0.2, 1200), M(0x6a7a6a), 0, GROUND, 0);
+for (let i = 0; i < 80; i++) { const x = 30 + rnd(i) * 250, z = -200 + rnd(i + 1) * 400, h = 30 + rnd(i + 2) * 150, w = 10 + rnd(i + 3) * 18;
+  mesh(new THREE.BoxGeometry(w, h, w), M([0x8a96a8, 0x6a7a90, 0xa8b2c0, 0x9a8a7a][i % 4], {r: .4, m: .3}), x, GROUND + h / 2, z, scene, false); }
+mesh(new THREE.BoxGeometry(14, 0.2, 400), M(0x3a3c40), 18, GROUND + 0.15, 0, scene, false);
+// furniture
+const desk = new THREE.Group(); scene.add(desk); desk.position.set(-4.2, 0, 0);
+mesh(RB(1.8, 0.1, 3.4, 0.03), M(0x3a2a1e), 0, 0.85, 0, desk); [[-0.8, -1.6], [0.8, -1.6], [-0.8, 1.6], [0.8, 1.6]].forEach(([x, z]) => mesh(RB(0.08, 0.85, 0.08, 0.02), M(0x222222), x, 0.42, z, desk));
+mesh(RB(0.08, 0.6, 1.0, 0.03), M(0x111111), -0.4, 1.25, 0.6, desk); mesh(RB(0.5, 0.06, 0.3, 0.02), M(0x222222), 0.2, 0.92, 0.6, desk);
+const nameplate = mesh(RB(0.1, 0.18, 0.7, 0.02), M(0xc9a040, {m: .7}), 0.7, 0.98, -0.8, desk);
+mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 12), M(0xd06a3a), -6.3, 0.25, -3.8); mesh(new THREE.IcosahedronGeometry(0.6, 1), M(0x3f8a3a, {f: true}), -6.3, 0.9, -3.8);
+// office chair (rolling)
+function makeChair(col) { const g = new THREE.Group(); scene.add(g);
+  mesh(RB(0.7, 0.12, 0.7, 0.05), M(col), 0, 0.55, 0, g); mesh(RB(0.12, 0.8, 0.7, 0.05), M(col), -0.33, 1.0, 0, g);
+  mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 8), M(0x777777, {m: .6}), 0, 0.3, 0, g);
+  const wheels = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; mesh(RB(0.35, 0.04, 0.06, 0.02), M(0x333333), Math.cos(a) * 0.17, 0.1, Math.sin(a) * 0.17, g).rotation.y = -a;
+    wheels.push(mesh(new THREE.SphereGeometry(0.06, 8, 6), M(0x111111), Math.cos(a) * 0.33, 0.06, Math.sin(a) * 0.33, g)); }
+  return g; }
+const bossChair = makeChair(0x1a1a1a); bossChair.position.set(-5.5, 0, 0);
+// ---------- people ----------
+const CP = new THREE.Vector3(-1.4, 0, 0.6);
+const ch = makeCharacter(scene, {hair: 0xd9a54a, brows: 0xb07a2a, shirt: 0xbfe0ff, pants: 0x2d3436, eyes: 0x3a8ee6, shoes: 0x3a2a20});
+mesh(RB(0.09, 0.4, 0.02, 0.02), M(0xd61f1f), 0, 1.2, 0.205, ch.body, false);
+const boss = makeCharacter(scene, {hair: 0x777777, brows: 0x555555, shirt: 0x2f3542, pants: 0x2f3542, eyes: 0x5a3a20, shoes: 0x111111});
+boss.root.scale.setScalar(1.1); mesh(RB(0.2, 0.35, 0.02, 0.02), M(0xffffff), 0, 1.22, 0.205, boss.body, false); mesh(RB(0.08, 0.3, 0.02, 0.01), M(0x1f4e9c), 0, 1.2, 0.215, boss.body, false);
+const thumb = mesh(RB(0.06, 0.14, 0.06, 0.02), M(0xf2c39b), 0, 0.08, 0.05, boss.handR, false);
+// trampoline (awning) far below and a truck of pillows
+const shards = makeShards(scene, 46), poof = makeDust(scene, 30, 0xffffff), dust = makeDust(scene, 26, 0xc0b8a8);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x6a6a6a});
+const LAND = new THREE.Vector3(18, GROUND, 6);
+
+// ---------- timing ----------
+const S_FLIP = ws(20) - 0.15, S_SEAT = ws(23) + 0.05, S_ROLL = ws(28), S_GLASS = ws(32) - 0.05;
+const RI = ws(43), WP = makeWarp(RI, {pre: 0.7, slow: 0.3, stop: 0.12, post: 0.4, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const FALL0 = S_GLASS + 0.25;
+const OUT0 = new THREE.Vector3(6.4, 0.3, 0);
+const fallAt = s => { const q = s - FALL0; const u = clamp((s - FALL0) / (SI - FALL0)); return new THREE.Vector3(lerp(OUT0.x, LAND.x, u), lerp(OUT0.y, LAND.y + 0.6, u * u), lerp(OUT0.z, LAND.z, u)); };
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['tu', 3], ['jefe', 4, 4, C], ['te', 5], ['dice', 6], ['buen', 7, 7, G], ['trabajo,', 8, 8, G]],
+  [['lo', 9], ['más', 10], ['recomendable', 11, 11, G], ['es', 12], ['darle', 13, 13, G], ['las', 14, 14, G], ['gracias', 15, 15, G]],
+  [['y', 16], ['no', 17, 17, P], ['hacer', 18], ['un', 19], ['mortal', 20, 20, O], ['hacia', 21, 21, O], ['atrás,', 22, 22, O]],
+  [['aterrizar', 23, 23, P], ['en', 24], ['su', 25], ['silla', 26, 26, C]],
+  [['y', 27], ['salir', 28], ['rodando', 29, 29, P], ['por', 30], ['la', 31], ['ventana', 32, 32, C], ['del', 33], ['piso', 34, 34, Y], ['40,', 35, 35, Y]],
+  [['ya', 36], ['que', 37], ['si', 38], ['no,', 39], ['lo', 40], ['más', 41], ['probable', 42], ['es', 43]],
+  [['que', 44], ['te', 45], ['quedes', 46], ['sin', 47, 47, P], ['trabajo', 48, 48, Y], ['y', 49], ['sin', 50, 50, P], ['silla.', 51, 51, C]],
+  [['Sígueme', 52, 52, Y], ['para', 53], ['más', 54], ['datos.', 55, 55, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(9) - 0.1, C: ws(16) - 0.05, D: ws(27) - 0.05, E: S_GLASS + 0.4, F: RI + 0.6, G: ws(44) - 0.1, END: we(55) + 0.6};
+
+// character path: stand -> backflip onto chair (on boss's desk side) -> chair rolls to the window
+const SEATP = new THREE.Vector3(-3.0, 0, 0.6);
+const chairX = s => s < S_ROLL ? SEATP.x : lerp(SEATP.x, 6.6, ((s - S_ROLL) / (S_GLASS - S_ROLL)) ** 1.6);
+function draw(t) {
+  const s = tau(t);
+  ch.reset(s); ch.root.position.copy(CP); ch.root.rotation.set(0, -Math.PI / 2 + 0.3, 0); ch.root.visible = true; ch.root.scale.set(1, 1, 1);
+  boss.reset(s + 2); boss.root.position.set(-5.3, 0, -1.6); boss.root.rotation.set(0, Math.PI / 2 - 0.2, 0); thumb.visible = s < S_FLIP; boss.armR.rotation.x = s < S_FLIP ? -1.6 : -0.2;
+  bossChair.position.set(-5.5, 0, 1.6); bossChair.rotation.set(0, 0, 0); bossChair.visible = true;
+  room.walls.x1.glass.visible = s < S_GLASS; shards.update(-1); poof.hide(); dust.hide();
+  // flip
+  if (s >= S_FLIP && s < S_SEAT) { const u = (s - S_FLIP) / (S_SEAT - S_FLIP); ch.root.position.lerpVectors(CP, SEATP.clone().add(new THREE.Vector3(0, 0.45, 0)), u); ch.root.position.y += Math.sin(u * Math.PI) * 2.4;
+    ch.root.rotation.set(0, -Math.PI / 2 + 0.3, -u * Math.PI * 2); ch.legL.rotation.x = ch.legR.rotation.x = -1.2 * Math.sin(u * Math.PI); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; boss.scared(); }
+  // the boss's chair is stolen from under him -> it moves to SEATP before landing
+  if (s >= S_FLIP - 0.3) { const u = smooth(S_FLIP - 0.3, S_SEAT - 0.05, s); bossChair.position.lerpVectors(new THREE.Vector3(-5.5, 0, 1.6), new THREE.Vector3(SEATP.x, 0, SEATP.z), u); bossChair.rotation.y = u * Math.PI * 3; boss.scared(); }
+  if (s >= S_SEAT) { const x = chairX(s); bossChair.position.set(x, 0, SEATP.z); bossChair.rotation.set(0, Math.PI + (s - S_SEAT) * (s > S_ROLL ? 9 : 0.5), 0);
+    ch.root.position.set(x, 0.45, SEATP.z); ch.root.rotation.set(0, bossChair.rotation.y + Math.PI / 2, 0); ch.legL.rotation.x = ch.legR.rotation.x = -1.4; ch.body.position.y = 0;
+    if (s < S_ROLL) { ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; ch.smile.scale.set(1.4, 1.4, 1); } else { ch.scared(); ch.armL.rotation.z = -2.2; ch.armR.rotation.z = 2.2; }
+    boss.scared(); boss.armL.rotation.z = -1.8; }
+  if (s >= FALL0) { const p = fallAt(Math.min(s, SI)); bossChair.position.copy(p).add(new THREE.Vector3(0.6, -0.4, 0.4)); bossChair.rotation.set((s - FALL0) * 5, (s - FALL0) * 3, (s - FALL0) * 4);
+    ch.root.position.copy(p); ch.root.rotation.set((s - FALL0) * 3, 0, (s - FALL0) * 7); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; }
+  if (s > S_GLASS) shards.update(s - S_GLASS, new THREE.Vector3(6.2, 1.7, 0), new THREE.Vector3(1, 0.1, 0));
+  if (s >= SI) { ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.copy(LAND).add(new THREE.Vector3(0, 0.03, 0)); ch.pancake.rotation.set(0, 0.5, 0);
+    bossChair.position.copy(LAND).add(new THREE.Vector3(2.0, 0, 1.2)); bossChair.rotation.set(Math.PI / 2, 0.4, 0); dust.update(s - SI, LAND.x, LAND.y, LAND.z, {spread: 1.2, size: 1.3, rise: 1.2}); }
+  // ---- cameras ----
+  if (t < T.B) { const k = t / T.B; setCam(camera, [lerp(0.5, 0.0, k), 1.9, lerp(6.5, 5.8, k)], [-3.0, 1.5, -0.3]);
+    const p = L.proj(new THREE.Vector3(-5.3, 2.6, -1.6)); bubble(fx, Math.max(330, p[0]), p[1], '¡Buen trabajo!', t, ws(6) - 0.1, T.B + 0.4);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); ch.root.rotation.y = -0.25; ch.armR.rotation.x = -0.4; ch.smile.scale.set(1.3, 1.3, 1);
+    setCam(camera, [lerp(-1.0, -1.2, k), 1.9, lerp(3.6, 3.2, k)], [-1.4, 1.7, 0.6]);
+    L.label('LO RECOMENDABLE: «GRACIAS» ✓', 540, 1400, t, ws(11) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C); setCam(camera, [lerp(0, -0.5, k), 2.6, lerp(7.5, 6.5, k)], [-2.6, 1.5, 0.3]);
+    L.label('MORTAL HACIA ATRÁS', 540, 600, t, ws(20) - 0.05, ws(23) - 0.1, true); L.label('EN SU SILLA', 540, 600, t, ws(23) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const x = ch.root.position.x; setCam(camera, [x - 3.5, 2.0, 4.5], [x + 1.5, 1.0, 0.3], 0.02, t); speedLines(fx, t, {alpha: .2});
+    L.label('PISO 40', 540, 600, t, ws(34) - 0.05, T.E, true);
+  } else if (t < T.F) { const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.4) / 0.2)); const p = ch.root.visible ? ch.root.position : LAND;
+    setCam(camera, [p.x - 9, p.y + 5, p.z + 14], [p.x, p.y - 2, p.z], t > RI ? Math.max(0, 0.3 * (1 - (t - RI) / 0.6)) : 0, t);
+    if (s < SI) speedLines(fx, t, {alpha: .3, dir: -1}); slowmoOverlay(fx, W, H, slowk);
+    const alt = Math.max(0, Math.round((ch.root.position.y - GROUND) * 1.0)); if (s < SI) L.label(alt + ' m', 790, 1300, t, T.E, T.F, true, false);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F); setCam(camera, [LAND.x - 6, LAND.y + lerp(5, 7, k), LAND.z + lerp(10, 12, k)], [LAND.x, LAND.y + 0.5, LAND.z]);
+  } else { const k = clamp((t - T.G) / (T.END - T.G)); setCam(camera, [LAND.x - 5, LAND.y + 6, LAND.z + 11], [LAND.x + 0.8, LAND.y + lerp(0.8, 2.0, k), LAND.z]);
+    L.label('SIN TRABAJO', 540, 1380, t, ws(48) - 0.05, T.END - 0.05, true); L.label('SIN SILLA', 540, 1520, t, ws(51) - 0.05, T.END - 0.05, true);
+  }
+  death.update(t, RI, LAND, {word: '¡CATACRAC!', soulStart: T.F + 0.3, soulPos: LAND.clone().add(new THREE.Vector3(0, 0.6, 0.4)), ringSize: 3});
+  d2.pre(t, RI, LAND, {debrisScale: 1.0, tombAt: T.F + 0.1, tombPos: LAND.clone().add(new THREE.Vector3(-1.6, 0, -0.6)), tombRotY: 0.3});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RI)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.13}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.13, fadeOut: [Math.max(0.1, T.END - 15.2), 1.4]},
+  {f: 'sfx/pop.mp3', t: ws(6) - 0.1, v: 0.4}, {f: 'sfx/ding.wav', t: ws(11), v: 0.35},
+  {f: 'sfx/swing.wav', t: S_FLIP, v: 0.7}, {f: 'sfx/slide_up.wav', t: S_FLIP, v: 0.4}, {f: 'sfx/thud.wav', t: S_SEAT, v: 0.7}, {f: 'sfx/boing.wav', t: S_SEAT, v: 0.5},
+  {f: 'sfx/roll.mp3', t: S_ROLL, v: 0.5, trim: S_GLASS - S_ROLL + 0.2}, {f: 'sfx/crash.mp3', t: S_GLASS, v: 0.9},
+  {f: 'sfx/slide_down.wav', t: S_GLASS + 0.3, v: 0.5}, {f: 'sfx/whoosh.mp3', t: S_GLASS + 0.4, v: 0.5}, {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.8},
+  {f: 'sfx/boom.mp3', t: RI - 0.02, v: 1.0}, {f: 'sfx/crash.mp3', t: RI, v: 0.6}, {f: 'sfx/thud.wav', t: RI, v: 1.0},
+  {f: 'sfx/tweet.wav', t: RI + 0.8, v: 0.35}, {f: 'sfx/pop.mp3', t: ws(48) - 0.05, v: 0.45}, {f: 'sfx/pop.mp3', t: ws(51) - 0.05, v: 0.45}, {f: 'sfx/pop.mp3', t: T.END, v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>
