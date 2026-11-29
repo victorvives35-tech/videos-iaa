@@ -148,15 +148,15 @@ function viewHome() {
   hero.append(h("button", { class: "shoot", onclick: pickPhotos, disabled: d.photos.length >= 3 || !!S.ocr },
     h("span", { class: "cam", "aria-hidden": "true" }, camIcon()),
     h("span", null, d.photos.length ? "Añadir otra foto" : "Hacer foto a mis apuntes",
-      h("small", { text: ai ? "Hasta 3 fotos · que la letra se lea bien" : "Mejor con texto impreso: libro o fotocopia" }))));
+      h("small", { text: ai ? "Hasta 3 fotos · que la letra se lea bien" : "El juego se crea solo · mejor con texto impreso" }))));
   if (d.photos.length) hero.append(h("div", { class: "thumbs" }, d.photos.map((p, i) => h("div", { class: "thumb" },
     h("img", { src: p.url, alt: `Foto ${i + 1}` }), h("button", { "aria-label": "Quitar foto", text: "×", onclick: () => { URL.revokeObjectURL(p.url); d.photos.splice(i, 1); d.ocrDone = false; render(); } })))));
   if (!ai && d.photos.length && !d.ocrDone) {
     hero.append(S.ocr
       ? h("div", { class: "note", role: "status" }, h("b", { id: "ocr-msg", text: S.ocr.msg }), h("div", { class: "bar", style: "margin-top:8px;background:rgba(255,255,255,.3)" }, h("i", { id: "ocr-bar", style: `animation:none;width:${S.ocr.pct}%` })))
-      : h("button", { class: "go", onclick: readPhotos, text: "Leer los apuntes" }));
+      : h("button", { class: "go", onclick: readPhotos, text: "Volver a leer la foto" }));
   }
-  if (!ai && d.ocrDone) hero.append(h("p", { class: "note", text: "Revisa el texto leído y corrige lo que esté mal (sobre todo nombres y fechas). Las preguntas salen de aquí." }));
+  if (!ai && d.ocrDone) hero.append(h("p", { class: "note", text: "Con esta foto salen pocas preguntas. Corrige el texto leído, pega más apuntes o añade otra foto, y pulsa Crear juego." }));
   if (!d.showText && !d.ocrDone) hero.append(h("button", { class: "alt", text: "O pega el texto de tus apuntes", onclick: () => { d.showText = true; render(); setTimeout(() => $("#notes")?.focus(), 0); } }));
   else hero.append(h("label", { for: "notes", class: "optlabel", style: "display:block;margin-top:12px", text: d.ocrDone ? "Texto leído de tus fotos" : "Texto de tus apuntes" }),
     h("textarea", { id: "notes", placeholder: "Pega aquí el tema…", oninput: e => { d.text = e.target.value; $("#go").disabled = !canCreate(); } }, d.text));
@@ -204,6 +204,7 @@ $("#file").addEventListener("change", async e => {
     catch { toast("No pude leer esa imagen. Prueba con una foto en JPG o PNG."); }
   }
   render();
+  if (!API && S.draft.photos.length) readPhotos();   // modo automático: foto -> leer -> juego
 });
 async function prepImage(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -246,22 +247,24 @@ async function readPhotos() {
     if (text.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "").length < 60) throw new Error("poco");
     d.text = (d.text.trim() ? d.text.trim() + "\n\n" : "") + text;
     d.ocrDone = true; d.showText = true;
-    S.ocr = null; render(); toast("¡Leído! Revisa el texto y pulsa Crear juego.");
+    S.ocr = null;
+    if (!createLocalGame(true)) { render(); toast("Con esta foto salen pocas preguntas. Revisa el texto, añade otra foto o más apuntes."); }
   } catch (e) {
     S.ocr = null; render();
     toast(e && e.message === "poco" ? "No se lee bien el texto. Prueba con más luz, la hoja recta y sin sombras." : "No se pudo leer la foto. Revisa tu conexión y prueba otra vez.");
   } finally { if (worker) worker.terminate().catch(() => {}); }
 }
-function createLocalGame() {
+function createLocalGame(auto) {
   const d = S.draft;
   const quiz = window.AYGen.generate(d.text, { n: d.n });
-  if (quiz.questions.length < 3) { toast("Hay poco texto para hacer preguntas. Añade otra foto o más apuntes."); return; }
+  if (quiz.questions.length < 3) { if (!auto) toast("Hay poco texto para hacer preguntas. Añade otra foto o más apuntes."); return false; }
   quiz.id = rid();
   if (quiz.questions.length < d.n) toast(`Con este texto salen ${quiz.questions.length} preguntas.`);
   for (const p of d.photos) URL.revokeObjectURL(p.url);
   S.draft = { photos: [], text: "", showText: false, n: d.n, level: d.level, ocrDone: false };
   S.mine = [quiz, ...S.mine].slice(0, 20); save("ay-mine", S.mine);
   startGame(quiz);
+  return true;
 }
 
 /* ---------- crear juego con IA (servidor propio en worker/) */
