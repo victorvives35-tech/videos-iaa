@@ -44,7 +44,7 @@ export async function fallStory(cfg) {
     } else if (phase === 'C') { const k = (t - T.C) / (T.D - T.C); oy = cfg.posC ? cfg.posC(t, k) : lerp(yC0[0], yC0[1], k); at(oy);
       const d = cfg.camC ?? [R * 1.6 + 6, -R * 0.5 - 2, R * 2.2 + 9];
       setCam(camera, [d[0] * lerp(1.1, 0.95, k), oy + d[1] + R * 0.4, d[2] * lerp(1.1, 0.95, k) + CZ], [0, oy + R * 0.4, CZ]);
-      const lp = L.proj(new THREE.Vector3(0, oy + (cfg.H ?? 2) + 1.2, CZ));
+      const lp = L.proj(new THREE.Vector3(0, oy + (cfg.H ?? 2) + 1.2, CZ)); lp[1] = Math.max(lp[1], 600);
       lab('name', lp[0], lp[1], t, T.D - 0.02); lab('mass', lp[0], lp[1], t, T.D - 0.02);
     } else if (phase === 'D') { const k = (t - T.D) / (T.E - T.D); oy = lerp(yD[0], yD[1], k); at(oy);
       const d = cfg.camD ?? [R * 1.3 + 5, -1.5, R * 1.8 + 7];
@@ -84,7 +84,7 @@ export async function fallStory(cfg) {
   pops.push(T.END);
   window.__audio = [
     {f: 'voice.mp3', t: VO, v: 1},
-    {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+    {f: cfg.bgm ?? 'sfx/bgm.mp3', t: 0, v: cfg.bgmVol ?? 0.16, fadeOut: [T.END + 0.3, 1.6]},
     ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.5})),
     {f: 'sfx/whoosh.mp3', t: T.D - 0.05, v: 0.6},
     {f: 'sfx/fall.mp3', t: T.D + 0.3, v: 0.35, trim: IMPACT - T.D - 0.3, fadeOut: [Math.max(0, IMPACT - T.D - 0.8), 0.5]},

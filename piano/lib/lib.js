@@ -81,7 +81,7 @@ export function textTexture(text, {w = 512, h = 200, bg = '#1f4e9c', fg = '#fff'
 }
 
 // ---------- Madrid street (sidewalk z<2, road 2..16, facades at z=-3) ----------
-export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, awnings, extend = false} = {}) {
+export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, awnings, extend = false, tall = 0} = {}) {
   const mesh = makeMesh(scene);
   mesh(new THREE.BoxGeometry(200, 0.3, 7), M(0xb9b4ab), 0, -0.15, -1.5);
   mesh(new THREE.BoxGeometry(200, 0.32, 0.35), M(0xe2ded6), 0, -0.14, 2.05);
@@ -94,7 +94,7 @@ export function buildStreet(scene, {sign = 'GRAN VÍA', signX = -4.3, colors, aw
   const cols = colors || [0xe9d9bd, 0xf0c7b4, 0xeee4cf, 0xd9c7a1, 0xf1d6c8];
   let base = [{x: -23, w: 11, h: 27}, {x: -11.5, w: 12, h: 30}, {x: 0.5, w: 12, h: 28}, {x: 12.5, w: 12, h: 31}, {x: 24, w: 11, h: 26}];
   if (extend) base = [-2, -1, 0, 1].flatMap(o => base.map((b, j) => ({...b, x: b.x + o * 58.5, h: b.h + ((j + o * 2 + 8) % 3) * 2})));
-  const blds = base.map((b, i) => ({...b, c: cols[i % cols.length]}));
+  const blds = base.map((b, i) => ({...b, h: b.h + tall, c: cols[i % cols.length]}));
   const winList = [], balList = [];
   const awnC = awnings || [0x2f8f6f, 0xc2453c, 0x2f5f9f, 0x8a4fa3, 0xd18b2c];
   blds.forEach((b, i) => {

@@ -1,0 +1,116 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, buildStreet, car, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx} = ctx;
+scene.background = skyTexture([[0, '#2f63b8'], [.55, '#7fb1e3'], [1, '#dcecf7']]);
+scene.fog = new THREE.Fog(0xcfe2f2, 50, 140);
+buildStreet(scene, {sign: 'CUESTA DE MOYANO', signX: 5.5, extend: true, colors: [0xeadcc0, 0xd9c2a8, 0xf2ead8, 0xd6c49e, 0xe8cdb9, 0xdfd0b5]});
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- sleepy character in pyjamas with a pillow ----------
+const CZ = 6, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x5a3a22, brows: 0x4a2a14, shirt: 0x8fb8e8, pants: 0x8fb8e8, eyes: 0x3a6ea6, shoes: 0xf28aa0});
+for (let i = 0; i < 4; i++) mesh(RB(0.67, 0.05, 0.41, 0.02), M(0x5d8fd0), 0, 0.92 + i * 0.16, 0, ch.body, false);
+const mask = mesh(RB(0.66, 0.12, 0.6, 0.05), M(0x2b2f6b, {r: .6}), 0, 0.5, 0.01, ch.head, false);
+const pillow = mesh(RB(0.55, 0.18, 0.4, 0.09), M(0xffffff, {r: .8}), 0, -0.05, 0.15, ch.handR, false); pillow.rotation.x = 0.3;
+const pillow2 = mesh(RB(0.55, 0.18, 0.4, 0.09), M(0xffffff, {r: .8}), 0, -50, 0); pillow2.visible = false;
+
+// ---------- giant cheese wheel ----------
+const BR = 1.7;
+const wheel = new THREE.Group(); scene.add(wheel);
+const spin = new THREE.Group(); wheel.add(spin); spin.position.y = BR;
+{ const rind = M(0xe0a338, {r: .55}), face = M(0xf6d36b, {r: .6}), hole = M(0xd29b33, {r: .8});
+  const cyl = mesh(new THREE.CylinderGeometry(BR, BR, 1.2, 40), [rind, face, face], 0, 0, 0, spin); cyl.rotation.x = Math.PI / 2;
+  [[0.4, 0.6, 0.22], [-0.7, 0.3, 0.16], [0.1, -0.8, 0.26], [-0.5, -0.5, 0.12], [0.9, -0.2, 0.14], [-0.2, 1.1, 0.12]].forEach(([x, y, r]) => {
+    [0.605, -0.605].forEach(z => { const h = mesh(new THREE.CircleGeometry(r, 18), hole, x, y, z, spin, false); if (z < 0) h.rotation.y = Math.PI; }); });
+  const lab = mesh(new THREE.CircleGeometry(0.45, 24), M(0xc0392b, {r: .5}), 0, 0, 0.61, spin, false); }
+const dust = makeDust(scene, 20, 0xf3dc8a);
+const VB = 7.5;
+const IMPACT = ws(33) + 0.05;
+const wheelX = t => -0.6 + (t - IMPACT) * VB;
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['duermes', 3, 3, O], ['la', 4, 4, O], ['siesta', 5, 5, O]],
+  [['y', 6], ['te', 7], ['arrolla', 8, 8, P], ['una', 9], ['rueda', 10, 10, C], ['de', 11, 11, C], ['queso', 12, 12, C], ['gigante', 13, 13, C]],
+  [['de', 14], ['2', 15, 15, Y], ['toneladas', 16, 16, Y]],
+  [['a', 17], ['50', 18, 18, Y], ['km/h', 19, 21, Y]],
+  [['por', 22], ['la', 23], ['cuesta', 24, 24, C], ['de', 25, 25, C], ['Moyano,', 26, 26, C]],
+  [['lo', 27], ['más', 28], ['probable', 29], ['es', 30], ['que', 31], ['te', 32], ['mueras?', 33, 33, P]],
+  [['Sígueme', 34, 34, Y], ['para', 35], ['más', 36], ['datos.', 37, 37, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(5) - 0.1, C: ws(7) - 0.05, D: ws(17) - 0.05, E: ws(22) - 0.05, F: ws(27) - 0.1, G: ws(34) - 0.1, END: we(37) + 0.55};
+
+function placeWheel(t) { const x = wheelX(t); wheel.position.set(x, GY, CZ); spin.rotation.z = -x / BR; wheel.position.y = GY + Math.abs(Math.sin(t * 9)) * 0.06; }
+function sleepy(t) { const y = (Math.sin(t * 1.6) + 1) / 2; // slow yawn cycle
+  ch.eyes.forEach(e => e.scale.y = 0.25 + 0.15 * (1 - y)); ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.9, 0.5 + y * 1.1, 0.3);
+  ch.armL.rotation.z = -0.6 - y * 1.8; ch.head.rotation.z = Math.sin(t * 0.9) * 0.08; ch.root.rotation.z = Math.sin(t * 0.7) * 0.03; }
+function zzz(t, x, y, n = 3) { fx.font = '800 64px B'; fx.textAlign = 'center';
+  for (let i = 0; i < n; i++) { const q = ((t * 0.5 + i / n) % 1); fx.fillStyle = `rgba(255,255,255,${(1 - q) * 0.95})`; fx.strokeStyle = `rgba(20,30,60,${(1 - q) * 0.6})`; fx.lineWidth = 8;
+    const s = 0.6 + q * 0.7; fx.save(); fx.translate(x + q * 120 + Math.sin(q * 6) * 20, y - q * 260); fx.scale(s, s); fx.strokeText('Z', 0, 0); fx.fillText('Z', 0, 0); fx.restore(); } }
+
+function draw(t) {
+  ch.reset(t); ch.mouthO.scale.set(0.8, 1.1, 0.3); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); dust.hide(); pillow2.visible = false;
+  placeWheel(t);
+  if (t < T.B) { const k = t / T.B; sleepy(t);
+    setCam(camera, [lerp(1.2, 0.8, k), 1.6, lerp(12.4, 11.6, k)], [0, 1.3, CZ]);
+    const p = L.proj(new THREE.Vector3(0.4, 2.3, CZ)); zzz(t, p[0], p[1]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); sleepy(t);
+    setCam(camera, [lerp(0.45, 0.3, k), 1.9, lerp(9.0, 8.6, k)], [0.05, 1.75, CZ]);
+    L.label('SIESTA', 800, 1380, t, ws(5) - 0.05, T.C - 0.02); zzz(t, 760, 520);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C), x = wheelX(t);
+    setCam(camera, [x + lerp(11.5, 9.5, k), lerp(1.2, 1.6, k), CZ + lerp(7.5, 6.5, k)], [x, BR, CZ]);
+    L.label('RUEDA DE QUESO', 540, 700, t, ws(10) - 0.05, ws(15) - 0.1);
+    L.label('2 t', 540, 700, t, ws(15) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const x = wheelX(t);
+    setCam(camera, [x + 3.6, 0.5, CZ + 4.2], [x + 0.5, 1.2, CZ], 0.03, t);
+    speedLines(fx, t, {alpha: .45});
+    const v = Math.round(50 * clamp((t - ws(18) + 0.05) / 0.6));
+    L.label(v + ' km/h', 790, 1280, t, ws(18) - 0.1, T.E - 0.02, true, false);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); sleepy(t);
+    setCam(camera, [lerp(5.6, 5.0, k), 2.0, lerp(14.5, 13.8, k)], [-12, 1.6, CZ]);
+    L.label('CUESTA DE MOYANO · MADRID', 540, 1500, t, ws(24) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F);
+    const look = smooth(ws(30), ws(30) + 0.3, t);
+    if (t < IMPACT - 0.2) { if (look < 0.4) sleepy(t); else { ch.scared(); ch.head.rotation.y = -1.0 * look; ch.armL.rotation.z = -2.4; ch.armR.rotation.z = 2.0; } }
+    else ch.scared();
+    const sq = clamp((t - (IMPACT - 0.2)) / 0.2); ch.root.scale.set(1 + sq * 0.4, 1 - sq * 0.95, 1 + sq * 0.3);
+    let sh = 0;
+    if (t >= IMPACT) { const q = t - IMPACT; ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, CZ);
+      pillow2.visible = true; pillow2.position.set(-1.2 + q * 0, GY + Math.max(0.09, 2.2 * q - 6 * q * q + 0.09), CZ + 1.6); pillow2.rotation.set(q * 6, 0.4, q * 4);
+      dust.update(q, 0.3, GY, CZ, {spread: 0.8, size: 0.8, rise: 0.8}); sh = Math.max(0, 0.18 * (1 - q / 0.5));
+      fx.fillStyle = `rgba(255,255,255,${clamp(0.5 - q * 3)})`; fx.fillRect(0, 0, W, H); }
+    setCam(camera, [lerp(1.8, 2.4, k), 1.5, lerp(11.5, 12.2, k)], [-0.6, 1.3, CZ], sh, t);
+  } else { const k = (t - T.G) / (T.END - T.G), q = t - IMPACT;
+    ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, CZ);
+    pillow2.visible = true; pillow2.position.set(-1.2, GY + 0.09, CZ + 1.6); pillow2.rotation.set(0, 0.4, 0);
+    wheel.position.x += (t - T.G) * 4;
+    dust.update(q, 0.3, GY, CZ, {spread: 0.8, size: 0.8, rise: 0.8});
+    const a = lerp(-0.25, 0.25, k);
+    setCam(camera, [Math.sin(a) * 4.5 + 0.2, lerp(7.0, 6.2, k), CZ + Math.cos(a) * 4.5], [0.2, 0, CZ]);
+    const p = L.proj(new THREE.Vector3(0, 0.3, CZ - 0.9)); zzz(t, p[0], p[1]);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(5) - 0.05, ws(10) - 0.05, ws(15) - 0.05, ws(18) - 0.1, ws(24) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.5})),
+  {f: 'sfx/roll.mp3', t: T.C, v: 0.4, trim: 5, fadeOut: [4.3, 0.7]},
+  {f: 'sfx/whoosh.mp3', t: T.D - 0.05, v: 0.5},
+  {f: 'sfx/roll.mp3', t: IMPACT - 2.0, v: 0.45, trim: 2.0},
+  {f: 'sfx/splat.mp3', t: IMPACT - 0.02, v: 0.9},
+  {f: 'sfx/crash.mp3', t: IMPACT - 0.02, v: 0.3},
+];
+window.__ready = true;
+</script>
+</body></html>
