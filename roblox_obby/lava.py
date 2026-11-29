@@ -166,7 +166,7 @@ def render():
 
     TY = 145.0
     BANK_ROOF = (-21.5, 42, 10.2)
-    PIZZA_ROOF = (-13.5, 18.5, 5.2)
+    PIZZA_ROOF = (-15.0, 19.0, 5.2)   # sobre el tejado, detrás de la pizza gigante
     # personas subidas a cosas (posición fija durante la lava)
     PERCH = {"n0": ((-4.0, 3.0), 2.45), "n1": ((4.0, 20.0), 2.45), "n2": ((-9.0, 14.0), 1.05), "n3": ((9.0, 14.0), 1.05),
              "n4": ((-6.2, 8.0), 1.27), "n5": ((-4.0, 58.0), 2.45)}
@@ -222,7 +222,7 @@ def render():
                 put(nm, (x, y), face_to(x, y, x + side * 5, y), face="shock", arms="panic", walk=1.7, t=T * 1.8 + i)
             show(alarm, (0, 30, 9), (0, 0, 0))
             for c in alarm.children: c.hide_render = int(T * 6) % 2 == 0
-            put("me", (1, 6), face_cam=True, face="shock", arms="panic", t=T, walk=1.0)
+            put("me", (2.5, 10.5), face_cam=True, face="shock", arms="panic", t=T, walk=1.0)
         elif sc == "cars":
             sky_lava(.4)
             w.look_at(cam, (2.5, -6, 4.5), (-3, 6, 3))
@@ -251,7 +251,7 @@ def render():
         elif sc == "gran_roof":
             sky_lava(.6)
             bx, by, bz = BANK_ROOF
-            w.look_at(cam, lerp((-10, 34, 14), (-11, 36, 13), ease(u)), (bx, by, bz + 2))
+            w.look_at(cam, lerp((-4, 32, 17), (-5, 33, 16), ease(u)), (bx + 2, by, bz + 1.5))
             show(chair, (bx + 2, by, bz), (0, 0, math.radians(-100)))
             put("gran", (bx + 2.2, by - .2), -100, face="smile", arms="down", t=T, z=bz + .55)
             C["gran"].legL.rotation_euler = (math.radians(-90), 0, 0); C["gran"].legR.rotation_euler = (math.radians(-90), 0, 0)
@@ -263,17 +263,17 @@ def render():
             sky_lava(.8)
             px, py, pz = PIZZA_ROOF
             v = ease(min(1, u / .7))
-            w.look_at(cam, lerp((-3, 10, 4), (-4, 11, 6), ease(u)), (px, py, pz))
+            w.look_at(cam, lerp((-4, 27, 7), (-5, 26, 8), ease(u)), (px, py, pz + 1))
             if v < 1:
-                x = -7 + (px + 1.5 + 7) * v; z = .18 + (pz - .18) * min(1, max(0, (v - .4) / .6))
-                put("me", (x, py - 1), face_to(x, py - 1, px, py), face="yell", arms="climb" if v > .4 else "panic", t=T * 1.6,
+                x = -7 + (px + 7) * v; z = .18 + (pz - .18) * min(1, max(0, (v - .4) / .6))
+                put("me", (x, py), face_to(x, py, px, py), face="yell", arms="climb" if v > .4 else "panic", t=T * 1.6,
                     walk=1.4, z=z)
             else:
-                put("me", (px + 1.5, py - 1), face_to(px + 1.5, py - 1, -3, 10), face="laugh", arms="up", t=T, z=pz)
+                put("me", (px, py), face_to(px, py, -3, 10), face="laugh", arms="up", t=T, z=pz)
         elif sc == "gran_calm":
             sky_lava(1); set_floor(4.0, "lava")
             bx, by, bz = BANK_ROOF
-            w.look_at(cam, (-9, 33, 15), (bx, by, bz + 1))
+            w.look_at(cam, (-4, 32, 17), (bx + 2, by, bz + 1.5))
             bubbles_at(T, (-14, 38), (6, 6), 4.0, n=20)
             show(chair, (bx + 2, by, bz), (0, 0, math.radians(-100)))
             put("gran", (bx + 2.2, by - .2), -100, face="laugh", arms="eat", t=T, z=bz + .55)
@@ -293,17 +293,17 @@ def render():
                 bubbles_at(T, (0, 14), (8, 9), lv)
                 perched(T)
             elif sc in ("rise", "rise_b"):
-                w.look_at(cam, lerp((6, 4, 7), (5, 6, 7.5), ease(u)), (-6, 16, 3))
+                w.look_at(cam, lerp((-2, 28, 9), (-3, 27, 9.5), ease(u)), (-10, 18, 4))
                 bubbles_at(T, (-4, 14), (8, 8), lv)
                 perched(T, [n for n in PERCH if PERCH[n][1] > lv - .3], faces="yell", arms="up")
-                put("me", (px + 1.5, py - 1), face_to(px + 1.5, py - 1, 6, 4), face="shock", arms="panic", t=T, z=pz)
+                put("me", (px, py), face_to(px, py, 6, 4), face="shock", arms="panic", t=T, z=pz)
             else:
                 lvk = 4.8 if k < 0 else 4.8
-                eye = shake((-6.5, 13, 8.5), .25 * hit, T)
-                w.look_at(cam, eye, (px + 1.5, py - 1, 6.5))
-                put("me", (px + 1.5, py - 1), face_to(px + 1.5, py - 1, -3, 12), face="yell" if hit > .2 else "flat",
+                eye = shake((-6, 25, 8.5), .25 * hit, T)
+                w.look_at(cam, eye, (px, py, 7.5))
+                put("me", (px, py), face_to(px, py, -3, 12), face="yell" if hit > .2 else "flat",
                     arms="out" if hit > .1 else "down", t=T, z=pz)
-                bubbles_at(T, (px + 3, py - 3), (5, 5), lv, n=20)
+                bubbles_at(T, (px + 5, py + 3), (4, 4), lv, n=20)
                 if k >= 0:  # la lava se va enfriando con cada HUSS
                     cool = (k + 1) / 6
                     floor.data.materials[0] = w.mat(lerp((255, 90, 20), (170, 220, 255), cool), .4 - .35 * cool,
@@ -354,7 +354,7 @@ def render():
             put("gran", (0, 12), face_cam=True, face="laugh", arms="up", t=T, z=1.6, jump=bounce)
             bpy.context.view_layer.update()
             hp = C["gran"].head.matrix_world @ Vector((0, 0, 1.45)); show(helmet, tuple(hp), (0, 0, C["gran"].root.rotation_euler[2]))
-            put("me", (3.5, 9), face_cam=True, face="shock", arms="up", t=T, z=1.0, jump=abs(math.sin(T * 3)) * 2)
+            put("me", (-3.5, 15), face_cam=True, face="shock", arms="up", t=T, z=1.0, jump=abs(math.sin(T * 3)) * 2)
         elif sc == "jelly":
             sky_day(); set_floor(1.0, "jelly", T)
             w.look_at(cam, lerp((0, 0, 4), (0, 2, 4.5), ease(u)), (0, 14, 5))
@@ -362,7 +362,7 @@ def render():
                 x = (-6, 6, -3, 3, -7, 7, 0, 2)[i]; y = 8 + i * 2.5
                 bounce = abs(math.sin(T * 3 + i)) * 4
                 put(nm, (x, y), face_cam=True, face="yell" if bounce > 2 else "laugh", arms="up", t=T + i, z=1.0, jump=bounce)
-            put("me", (0, 6), face_cam=True, face="shock" if u < .5 else "laugh", arms="panic" if u < .5 else "up", t=T, z=1.0,
+            put("me", (1.5, 11), face_cam=True, face="shock" if u < .5 else "laugh", arms="panic" if u < .5 else "up", t=T, z=1.0,
                 jump=abs(math.sin(T * 3)) * 3)
 
         env["scene"].render.filepath = path
