@@ -404,7 +404,10 @@ window.renderFrame = (t) => {
   const fall = sstep(fallT, fallT + fallD, t);
   const bounce = t > fallT + fallD ? Math.exp(-(t - fallT - fallD) * 9) * Math.abs(Math.sin((t - fallT - fallD) * 18)) * 0.08 : 0;
   const dead = t >= fallT ? 1 : 0;
-  const pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(Md + 0.25, Md + 0.45, t));
+  let pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(Md + 0.25, Md + 0.45, t));
+  // gag oreja: progreso de la hamburguesa entrando (0..1) y retirada de la mano
+  const ins = TL.gag === 'ear' ? sstep(A + 0.95, A1 - 0.15, t) : 0;
+  if (TL.gag === 'ear') pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(A1 - 0.25, A1 + 0.35, t));
   const suffo = sstep(D - 0.1, Md + 0.2, t);   // asfixia (día 1)
   const ghostUp = sstep(S - 0.55, S + 0.3, t);
 
@@ -412,7 +415,7 @@ window.renderFrame = (t) => {
   const blink = TL.blinks.some(b => t >= b && t < b + 0.16) ? 0.05 : 1;
   const EAR = TL.gag === 'ear';
   if (EAR && !window._earInit) { window._earInit = 1; burger.visible = true; bubbles.forEach((bb, i) => { bb.b.material = crumbMats[i % crumbMats.length]; }); }
-  if (EAR) burger.visible = !dead;
+  if (EAR) burger.visible = !dead && ins < 0.985 && pinch > 0.02 || (ins > 0 && ins < 0.985);
   const s = {
     lean: -0.04 * suffo, shake: suffo * (1 - dead), puff: suffo * (1 - dead),
     headPitch: -0.03 + 0.04 * Math.sin(t * 1.1), headYaw: 0.06 * Math.sin(t * 0.8) * (1 - suffo),
@@ -425,8 +428,12 @@ window.renderFrame = (t) => {
   if (EAR) { s.puff *= 0.4; }
   poseCharacter(hero, s, t);
   if (EAR) { // la oreja se hincha
-    const sw = 1 + 1.0 * suffo * (1 - dead) + 0.08 * suffo * Math.sin(t * 25) * (1 - dead);
-    hero.ears[1].scale.set(0.45 * sw, 1 * sw, 0.8 * sw);
+    const stretch = Math.sin(Math.PI * ins) * (1 + 0.15 * Math.sin(t * 30));   // la oreja se abre al tragar
+    const sw = 1 + 0.6 * stretch + 0.35 * ins * (1 - dead) + 0.8 * suffo * (1 - dead) + 0.08 * suffo * Math.sin(t * 25) * (1 - dead);
+    hero.ears[1].scale.set(0.45 * sw * (1 + 0.6 * stretch), 1 * sw, 0.8 * sw);
+    // bulto de hamburguesa en la mejilla
+    const lump = sstep(0.85, 1.0, ins) * (1 - dead);
+    hero.cheeks[1].scale.multiplyScalar(1 + 0.45 * lump + 0.04 * lump * Math.sin(t * 9));
   }
   // color de piel: normal -> rojo -> morado -> azul pálido
   const red = new THREE.Color(0xf06a55), purple = new THREE.Color(0xa77cc9), pale = new THREE.Color(0x8fb0e8);
@@ -446,6 +453,7 @@ window.renderFrame = (t) => {
     const rest = sh.clone().add(V(0.06, -0.55, 0.05));
     if (EAR) {
       const push = 0.012 * Math.sin(t * 14) * sstep(A + 0.8, A + 1.0, t);
+      if (burger.parent !== armR.wr) { armR.wr.add(burger); burger.scale.setScalar(1); burger.position.set(0.0, -0.1, 0.06); }
       // objetivo: centro de la hamburguesa pegado a la oreja
       const goal = V(0.275 - push * 3, -0.01, 0.0).applyMatrix4(hero.head.matrixWorld);
       const pole = V(0.5, -0.7, -0.3).normalize();
@@ -471,6 +479,18 @@ window.renderFrame = (t) => {
       armR.wr.rotation.set(-0.4 * pinch, 0.9 * pinch, 0.7 * pinch);
     }
   } else armRest(armR, 1, t, suffo * 0.25);
+  if (EAR) {
+    if (ins > 0) {
+      if (burger.parent !== hero.head) hero.head.add(burger);
+      const wob = 0.12 * Math.sin(t * 28) * (1 - ins);
+      burger.position.set(lerp(0.275, 0.17, ins), -0.01 + 0.006 * Math.sin(t * 21), 0.0);
+      burger.rotation.set(0.25 + wob, 0, -Math.PI / 2 + 0.15 + wob);
+      const sc = lerp(1, 0.1, Math.pow(ins, 2.0));
+      burger.scale.set(sc * (1 + 0.15 * Math.sin(t * 25)), sc * (1 - 0.2 * Math.sin(t * 25)), sc);
+    } else if (burger.parent !== armR.wr) {
+      armR.wr.add(burger); burger.scale.setScalar(1); burger.position.set(0.0, -0.1, 0.06);
+    }
+  }
   if (dead) { // brazos abiertos, rígidos
     const k = fall;
     for (const sx of [-1, 1]) { const a = hero['arm' + sx]; a.up.rotation.set(-0.3 * k, 0, sx * (0.13 + 1.1 * k)); a.el.rotation.set(-0.1, 0, 0); a.wr.rotation.set(0, 0, 0); }
@@ -512,7 +532,8 @@ window.renderFrame = (t) => {
   }
 
   // burbujas: entran por los ojos mientras se tapa la nariz
-  const bAmt = sstep(A + 0.4, A + 0.9, t) * (1 - sstep(Md + 0.1, Md + 0.35, t));
+  const bAmt = TL.gag === 'ear' ? sstep(A + 0.9, A + 1.1, t) * (1 - sstep(A1 - 0.3, A1, t))
+    : sstep(A + 0.4, A + 0.9, t) * (1 - sstep(Md + 0.1, Md + 0.35, t));
   hero.root.updateMatrixWorld(true);
   const eyesW = hero.eyes.map(e => new THREE.Vector3(0, 0, 0.03).applyMatrix4(e.e.matrixWorld));
   const earW = V(0.215, -0.01, 0.0).applyMatrix4(hero.head.matrixWorld);
@@ -545,7 +566,7 @@ window.renderFrame = (t) => {
   const camKeys = [
     [0.0, [0.0, 1.0, 4.4, 0, 0.88, 0]],
     [A + 0.2, [0.0, 1.0, 4.2, 0, 0.88, 0]],
-    ...(TL.gag === 'ear' ? [[D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
+    ...(TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
       : [[D - 0.3, [0.12, 1.5, 1.55, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.05, 0, 1.45, 0]]]),
     [fallT + 0.2, [2.2, 1.25, 0.6, 0, 0.35, -0.75]],
     [Mend + 0.05, [2.1, 1.2, 0.4, 0, 0.32, -0.8]],

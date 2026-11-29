@@ -69,10 +69,15 @@ def main():
     if cfg.get("gag") == "ear":
         # crujidos de comer (ruido filtrado a golpes)
         for _ in range(18):
-            j0 = int(r.uniform(A + 0.7, M) * SR); m = int(r.uniform(0.04, 0.09) * SR)
+            j0 = int(r.uniform(A + 0.9, L[0]["t1"] - 0.2) * SR); m = int(r.uniform(0.04, 0.09) * SR)
             nz = rngn.standard_normal(m).astype(np.float32)
             nz = np.convolve(nz, np.ones(3) / 3, "same") * np.exp(-np.arange(m) / SR * 40)
             fx[j0:j0 + m] += 0.22 * nz[:max(0, n - j0)]
+        # "glup" final cuando la hamburguesa desaparece dentro de la oreja
+        A1 = L[0]["t1"]
+        j0 = int((A1 - 0.2) * SR); sg = np.arange(int(0.35 * SR)) / SR
+        f = 420 * np.exp(-sg * 5) + 90
+        fx[j0:j0 + sg.size] += (0.45 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-sg * 7))[:max(0, n - j0)]
     else:
         # "glup" de burbujas mientras respira por los ojos
         for _ in range(14):
