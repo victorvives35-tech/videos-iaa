@@ -187,7 +187,8 @@ export function makeCharacter(scene, o = {}) {
   const pancake = new THREE.Group(); scene.add(pancake); pancake.visible = false;
   mesh(RB(1.1, 0.05, 1.0, 0.02), shirt, 0, 0.025, 0, pancake); mesh(RB(0.9, 0.05, 0.55, 0.02), skin, 0, 0.022, -0.72, pancake);
   mesh(RB(0.95, 0.055, 0.3, 0.02), hairM, 0, 0.03, -1.08, pancake);
-  [-0.17, 0.17].forEach(x => { mesh(new THREE.SphereGeometry(0.07, 10, 6), M(0xffffff), x, 0.05, -0.72, pancake, false).scale.y = 0.3; });
+  [-0.17, 0.17].forEach(x => { [0.78, -0.78].forEach(r => { const b = mesh(new THREE.BoxGeometry(0.2, 0.03, 0.045), M(0x111111), x, 0.06, -0.72, pancake, false); b.rotation.y = r; }); });
+  { const tg = mesh(RB(0.1, 0.03, 0.14, 0.02), M(0xe86a7a), 0.05, 0.055, -0.5, pancake, false); }
   mesh(RB(0.25, 0.05, 0.7, 0.02), jeans, -0.2, 0.02, 0.75, pancake); mesh(RB(0.25, 0.05, 0.7, 0.02), jeans, 0.22, 0.02, 0.75, pancake);
   mesh(RB(0.3, 0.08, 0.4, 0.03), shoeM, -0.22, 0.04, 1.2, pancake); mesh(RB(0.3, 0.08, 0.4, 0.03), shoeM, 0.24, 0.04, 1.2, pancake);
   mesh(RB(0.25, 0.05, 0.6, 0.02), shirt, -0.75, 0.02, -0.1, pancake).rotation.y = 0.6; mesh(RB(0.25, 0.05, 0.6, 0.02), shirt, 0.78, 0.02, 0.05, pancake).rotation.y = -0.7;

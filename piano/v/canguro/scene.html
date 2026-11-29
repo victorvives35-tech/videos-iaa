@@ -1,0 +1,129 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {buildPlace} from '/lib/places.js';
+import {makeDeath} from '/lib/death.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx} = ctx;
+scene.background = skyTexture([[0, '#1f5fb8'], [.55, '#6fb0e8'], [1, '#dff0fa']]);
+scene.fog = new THREE.Fog(0xd8ecf8, 90, 320);
+buildPlace(scene, 'sydney');
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- padel player ----------
+const CZ = 2, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0xf0c060, brows: 0xc99a2e, shirt: 0x19c2a0, pants: 0xffffff, eyes: 0x3a8ee6, skin: 0xf0b890});
+mesh(RB(0.66, 0.08, 0.42, 0.03), M(0xffffff), 0, 1.38, 0, ch.body, false);
+const band = mesh(RB(0.66, 0.08, 0.6, 0.04), M(0xff4f8b), 0, 0.5, 0, ch.head, false);
+const racket = new THREE.Group(); ch.handR.add(racket); racket.position.set(0, -0.02, 0.06); racket.rotation.x = 1.2;
+mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 8), M(0x222222), 0, 0.1, 0, racket, false);
+const face = mesh(RB(0.34, 0.44, 0.05, 0.15), M(0x1f6fe0, {r: .4}), 0, 0.45, 0, racket, false);
+for (let i = 0; i < 9; i++) mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.06, 6), M(0x0d2a5a), -0.08 + (i % 3) * 0.08, 0.37 + Math.floor(i / 3) * 0.08, 0, racket, false).rotation.x = Math.PI / 2;
+const ball = mesh(new THREE.SphereGeometry(0.07, 14, 10), M(0xd8ff3a, {r: .6}), 0, -50, 0, scene, false);
+
+// ---------- boxing kangaroo (faces +x) ----------
+const kang = new THREE.Group(); scene.add(kang); const kb = new THREE.Group(); kang.add(kb); kb.scale.setScalar(1.15);
+const fur = M(0xb5763c, {r: .9}), belly = M(0xe8c49a, {r: .9}), dk = M(0x1a1a1a), glove = M(0xd61f1f, {r: .3});
+const torso = mesh(new THREE.SphereGeometry(1, 20, 14), fur, 0, 1.75, 0, kb); torso.scale.set(0.62, 0.95, 0.55); torso.rotation.z = -0.2;
+const bel = mesh(new THREE.SphereGeometry(1, 20, 14), belly, 0.18, 1.6, 0, kb, false); bel.scale.set(0.48, 0.75, 0.45); bel.rotation.z = -0.2;
+const head = new THREE.Group(); kb.add(head); head.position.set(0.32, 2.85, 0);
+mesh(new THREE.SphereGeometry(0.33, 16, 12), fur, 0, 0, 0, head); const snout = mesh(new THREE.SphereGeometry(0.2, 14, 10), fur, 0.3, -0.08, 0, head); snout.scale.set(1.4, 0.9, 0.9);
+mesh(new THREE.SphereGeometry(0.06, 8, 6), dk, 0.56, -0.03, 0, head, false);
+[-1, 1].forEach(s => { const e = mesh(new THREE.SphereGeometry(0.15, 10, 8), fur, -0.08, 0.38, s * 0.16, head); e.scale.set(0.5, 1.5, 0.6); e.rotation.x = -s * 0.25;
+  mesh(new THREE.SphereGeometry(0.07, 10, 8), M(0xffffff), 0.22, 0.08, s * 0.17, head, false); mesh(new THREE.SphereGeometry(0.04, 8, 6), dk, 0.27, 0.08, s * 0.18, head, false);
+  const br = mesh(RB(0.14, 0.035, 0.035, 0.01), dk, 0.24, 0.2, s * 0.17, head, false); br.rotation.x = s * 0.4; });
+const arms = [-1, 1].map(s => { const a = new THREE.Group(); kb.add(a); a.position.set(0.3, 2.25, s * 0.42);
+  mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 8), fur, 0.18, -0.15, 0, a).rotation.z = 1.0;
+  mesh(new THREE.SphereGeometry(0.27, 16, 12), glove, 0.42, -0.25, 0, a); return a; });
+[-1, 1].forEach(s => { const h = mesh(new THREE.SphereGeometry(0.42, 14, 10), fur, -0.15, 0.75, s * 0.32, kb); h.scale.set(1.1, 1, 0.7);
+  mesh(RB(0.95, 0.14, 0.22, 0.06), fur, 0.25, 0.08, s * 0.32, kb); });
+const tail = mesh(new THREE.ConeGeometry(0.22, 1.8, 10), fur, -0.95, 0.55, 0, kb); tail.rotation.z = 1.25;
+mesh(RB(0.5, 0.14, 0.62, 0.04), M(0x1f3fb8), -0.05, 1.12, 0, kb, false); // boxing shorts belt
+const splash = makeDust(scene, 26, 0xdff4ff);
+const death = makeDeath(scene, {fx, camera});
+
+const IMPACT = ws(35) + 0.05;
+const kx = t => t < ws(23) ? -9 : lerp(-9, -1.7, smooth(ws(23), IMPACT - 0.35, t));
+const LAND = 1.1, SPL = new THREE.Vector3(-2.0, -1.5, CZ - 26.4);
+const flight = q => new THREE.Vector3(-q * 1.8, GY + 1 + 14.2 * q - 15 * q * q, CZ - q * 24);
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['juegas', 3, 3, O], ['al', 4, 4, O], ['pádel', 5, 5, O]],
+  [['y', 6], ['te', 7], ['noquea', 8, 8, P], ['un', 9], ['canguro', 10, 10, C], ['boxeador', 11, 11, C]],
+  [['de', 12], ['90', 13, 13, Y], ['kilos', 14, 14, Y], ['con', 15], ['un', 16], ['gancho', 17, 17, P]],
+  [['a', 18], ['40', 19, 19, Y], ['km/h', 20, 22, Y]],
+  [['frente', 23], ['a', 24], ['la', 25], ['Ópera', 26, 26, C], ['de', 27, 27, C], ['Sídney,', 28, 28, C]],
+  [['lo', 29], ['más', 30], ['probable', 31], ['es', 32], ['que', 33], ['te', 34], ['mueras?', 35, 35, P]],
+  [['Sígueme', 36, 36, Y], ['para', 37], ['más', 38], ['datos.', 39, 39, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(5) - 0.1, C: ws(7) - 0.05, D: ws(15) - 0.05, E: ws(23) - 0.05, F: ws(29) - 0.1, G: ws(36) - 0.1, END: we(39) + 0.55};
+
+function padel(t) { ch.armR.rotation.x = -0.95 + Math.abs(Math.sin(t * 5)) * 0.12; ch.armR.rotation.z = -0.2;
+  ch.root.updateMatrixWorld(true); const p = new THREE.Vector3(0, 0.5, 0); racket.localToWorld(p); ball.position.set(p.x, p.y + 0.12 + Math.abs(Math.sin(t * 5)) * 0.55, p.z + 0.05); }
+function guard(t, hop = true) { const h = hop ? Math.abs(Math.sin(t * 6)) : 0; kb.position.y = h * 0.5; kb.rotation.z = -0.05 * h;
+  arms.forEach((a, i) => { a.rotation.z = 0.2 + Math.sin(t * 10 + i * 2) * 0.12; a.position.x = 0.3; }); tail.rotation.z = 1.25 + h * 0.1; }
+function jab(t, i, q) { arms[i].position.x = 0.3 + Math.sin(clamp(q) * Math.PI) * 0.6; arms[i].rotation.z = 0.2 + Math.sin(clamp(q) * Math.PI) * 0.6; }
+
+function draw(t) {
+  ch.reset(t); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); ch.root.visible = true; racket.visible = true; ball.position.y = -50; splash.hide();
+  kang.position.set(kx(t), GY, CZ); kang.rotation.y = 0; kb.position.y = 0; arms.forEach(a => { a.position.x = 0.3; a.rotation.z = 0.2; });
+  if (t < T.B) { const k = t / T.B; padel(t); guard(t);
+    setCam(camera, [lerp(1.4, 1.0, k), 1.6, CZ + lerp(6.6, 5.8, k)], [0, 1.35, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); padel(t); guard(t);
+    setCam(camera, [lerp(0.6, 0.45, k), 1.9, CZ + lerp(3.2, 2.9, k)], [0.15, 1.75, CZ]);
+    L.label('PÁDEL', 820, 1350, t, ws(5) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C); guard(t); padel(t);
+    const x = kx(t); setCam(camera, [x + lerp(6.5, 5.5, k), lerp(1.6, 2.0, k), CZ + lerp(6.0, 5.2, k)], [x + 0.4, 2.1, CZ]);
+    L.label('CANGURO BOXEADOR', 540, 640, t, ws(10) - 0.05, ws(13) - 0.1);
+    L.label('90 kg', 540, 640, t, ws(13) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D); guard(t, false);
+    const q = ((t - T.D) * 3.2) % 1; jab(t, Math.floor((t - T.D) * 3.2) % 2, q);
+    const x = kx(t); setCam(camera, [x + 3.2, 2.0, CZ + 3.4], [x + 0.8, 2.3, CZ], 0.03, t);
+    if (t > ws(17) - 0.05) speedLines(fx, t, {alpha: .3});
+    L.label('GANCHO', 540, 680, t, ws(17) - 0.05, ws(19) - 0.1, true);
+    const v = Math.round(40 * clamp((t - ws(19) + 0.05) / 0.6)); L.label(v + ' km/h', 790, 1300, t, ws(19) - 0.1, T.E - 0.02, true, false);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); guard(t); padel(t);
+    setCam(camera, [lerp(9, 8, k), 3.2, CZ + lerp(20, 18, k)], [-6, 4.5, -20]);
+    L.label('ÓPERA DE SÍDNEY · AUSTRALIA', 540, 1500, t, ws(26) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F); let sh = 0;
+    if (t < IMPACT) { guard(t, t < IMPACT - 0.35); const look = smooth(ws(32), ws(32) + 0.25, t); padel(t);
+      if (look > 0.3) { ch.scared(); ch.head.rotation.y = -1.3 * look; }
+      const wind = clamp((t - (IMPACT - 0.35)) / 0.35); arms[1].position.x = 0.3 - wind * 0.3; arms[1].rotation.z = -0.6 * wind; kb.rotation.z = 0.15 * wind; }
+    else { const q = t - IMPACT; arms[1].position.x = 0.3 + 0.7; arms[1].rotation.z = 1.6; kb.rotation.z = -0.25; guard(t, false); arms[1].position.x = 1.0; arms[1].rotation.z = 1.6;
+      ch.scared(); racket.visible = false; const p = flight(Math.min(q, LAND)); ch.root.position.copy(p); ch.root.rotation.set(q * 9, 0, q * 5);
+      ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; sh = Math.max(0, 0.3 * (1 - q / 0.6)); }
+    setCam(camera, [lerp(5.5, 6.5, k), lerp(2.4, 4.0, k), CZ + lerp(7, 8.5, k)], [lerp(-0.5, -1.2, smooth(IMPACT, T.G, t)), lerp(2.2, 4.5, smooth(IMPACT, T.G, t)), lerp(CZ, CZ - 8, smooth(IMPACT, T.G, t))], sh, t);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡K.O.!', soulStart: IMPACT + LAND + 0.4, soulPos: SPL});
+  } else { const k = (t - T.G) / (T.END - T.G), q = t - IMPACT; guard(t, false); arms[1].position.x = 1.0; arms[1].rotation.z = 0.6 + Math.sin(t * 8) * 0.4; // celebrating
+    racket.visible = false;
+    if (q < LAND) { const p = flight(q); ch.root.position.copy(p); ch.root.rotation.set(q * 9, 0, q * 5); ch.scared(); }
+    else { ch.root.visible = false; const sq = q - LAND; splash.update(sq, SPL.x, SPL.y, SPL.z, {spread: 1.2, size: 1.1, rise: 3.5}); }
+    setCam(camera, [lerp(2.5, 2.0, k), lerp(2.6, 3.4, k), lerp(-5, -6, k)], [-2.0, lerp(0.5, 2.6, k), CZ - 26]);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, CZ), {word: '¡K.O.!', soulStart: IMPACT + LAND + 0.4, soulPos: SPL});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(5) - 0.05, ws(10) - 0.05, ws(13) - 0.05, ws(17) - 0.05, ws(19) - 0.1, ws(26) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  {f: 'sfx/bell.mp3', t: ws(11), v: 0.6},
+  {f: 'sfx/whoosh.mp3', t: ws(17) - 0.1, v: 0.4},
+  {f: 'sfx/punch.mp3', t: IMPACT - 0.12, v: 1.0},
+  {f: 'sfx/whoosh.mp3', t: IMPACT + 0.1, v: 0.5},
+  {f: 'sfx/splash.mp3', t: IMPACT + LAND - 0.03, v: 0.8},
+  {f: 'sfx/bell.mp3', t: IMPACT + 0.6, v: 0.45},
+];
+window.__ready = true;
+</script>
+</body></html>
