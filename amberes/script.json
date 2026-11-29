@@ -1,0 +1,402 @@
+[
+{
+"id": "a01",
+"art": "city_night",
+"text": "Amberes, Bélgica. Fin de semana de San Valentín de dos mil tres."
+},
+{
+"id": "a02",
+"art": "district",
+"text": "En unas pocas calles de esta ciudad se compra y se vende la mayor parte de los diamantes del mundo."
+},
+{
+"id": "a02b",
+"art": "briefcase",
+"text": "Cada año pasan por aquí miles de millones de dólares en piedras preciosas. Muchas veces, dentro de un simple maletín."
+},
+{
+"id": "a03",
+"art": "dc_building",
+"text": "Y en el corazón de ese barrio está el Centro del Diamante de Amberes."
+},
+{
+"id": "a04",
+"art": "stairs_down",
+"text": "Dos pisos bajo tierra, el edificio esconde una cámara acorazada que se consideraba imposible de abrir."
+},
+{
+"id": "a05",
+"art": "vault_door_closed",
+"text": "Pero el lunes por la mañana, cuando el guardia abrió la puerta..."
+},
+{
+"id": "a06",
+"art": "floor_diamonds",
+"text": "el suelo estaba cubierto de diamantes, oro y joyas. Y de cientos de cajas de seguridad reventadas."
+},
+{
+"id": "a07",
+"art": "loot_number",
+"text": "Se habían llevado más de cien millones de dólares. Sin disparar un solo tiro. Sin que saltara una sola alarma."
+},
+{
+"id": "a08",
+"art": "title",
+"text": "Esta es la historia real del robo del siglo."
+},
+{
+"id": "a09",
+"art": "sandwich_tease",
+"text": "Y de cómo un sándwich a medio comer lo echó todo a perder."
+},
+{
+"id": "a10",
+"art": "office_rent",
+"text": "Todo empezó dos años y medio antes, cuando un italiano alquiló una pequeña oficina en el edificio."
+},
+{
+"id": "a11",
+"art": "notarbartolo",
+"text": "Se llamaba Leonardo Notarbartolo. Decía ser comerciante de diamantes. Vestía bien, era simpático y pagaba puntual."
+},
+{
+"id": "a12",
+"art": "id_card",
+"text": "Como inquilino, recibió una tarjeta para entrar en el edificio a cualquier hora. Y una caja de seguridad dentro de la cámara."
+},
+{
+"id": "a13",
+"art": "coffee",
+"text": "Durante meses, tomó cafés con los comerciantes y saludó a los guardias cada mañana. Se convirtió en uno más."
+},
+{
+"id": "a14",
+"art": "double_life",
+"text": "Pero en realidad, Notarbartolo era un ladrón profesional. Y llevaba toda la vida preparándose para algo así."
+},
+{
+"id": "a15",
+"art": "gang",
+"text": "Trabajaba con una banda de Turín, a la que llamaban la Escuela de Turín. Y cada uno tenía su especialidad."
+},
+{
+"id": "a16",
+"art": "genius",
+"text": "El Genio: un experto capaz de burlar cualquier sistema de alarma."
+},
+{
+"id": "a17",
+"art": "monster",
+"text": "El Monstruo: un hombre enorme, cerrajero, mecánico y conductor."
+},
+{
+"id": "a18",
+"art": "king",
+"text": "El Rey de las Llaves: un anciano que podía falsificar casi cualquier llave."
+},
+{
+"id": "a19",
+"art": "speedy",
+"text": "Y Speedy, el mejor amigo de Notarbartolo. Nervioso, despistado... y un problema."
+},
+{
+"id": "a20",
+"art": "ten_layers",
+"text": "El gran obstáculo era la cámara. Estaba protegida por diez capas de seguridad."
+},
+{
+"id": "a21",
+"art": "l_cameras",
+"text": "Cámaras en la calle, en la entrada y en los pasillos."
+},
+{
+"id": "a22",
+"art": "l_gate",
+"text": "Una reja de acero cerrada con llave."
+},
+{
+"id": "a23",
+"art": "l_dial",
+"text": "Una puerta de acero de varias toneladas, con una rueda de cien millones de combinaciones posibles."
+},
+{
+"id": "a24",
+"art": "l_key",
+"text": "Además, la puerta necesitaba una llave enorme, de casi treinta centímetros."
+},
+{
+"id": "a25",
+"art": "l_magnetic",
+"text": "Un sensor magnético que daba la alarma si la puerta se abría sin desactivarlo."
+},
+{
+"id": "a26",
+"art": "l_seismic",
+"text": "Un sensor sísmico que detectaba cualquier vibración."
+},
+{
+"id": "a27",
+"art": "l_heat",
+"text": "Y dentro, sensores de calor y de movimiento, y un detector de luz que saltaba si alguien encendía una lámpara."
+},
+{
+"id": "a28",
+"art": "l_police",
+"text": "Y si algo fallaba, la policía estaba a pocos minutos."
+},
+{
+"id": "a29",
+"art": "pen_cam",
+"text": "Notarbartolo empezó a estudiarlo todo. Según la reconstrucción del caso, llegó a grabar la cámara con una cámara oculta."
+},
+{
+"id": "a30",
+"art": "watch_guard",
+"text": "Observó a los guardias. Memorizó sus rutinas. Y se fijó en un detalle que a nadie le había preocupado."
+},
+{
+"id": "a31",
+"art": "key_closet",
+"text": "La llave de la puerta no se la llevaban a casa. La guardaban en un cuartito, justo al lado de la cámara."
+},
+{
+"id": "a32",
+"art": "replica",
+"text": "Con toda esa información, la banda construyó una réplica de la cámara en un almacén. Y practicaron. Una y otra vez."
+},
+{
+"id": "a32b",
+"art": "practice",
+"text": "Ensayaron cada movimiento en la oscuridad, cronometrando cada paso, hasta poder hacerlo casi con los ojos cerrados."
+},
+{
+"id": "a33",
+"art": "plan_board",
+"text": "Tenían una solución para cada capa de seguridad."
+},
+{
+"id": "a34",
+"art": "calendar",
+"text": "Eligieron la noche del sábado quince de febrero. Fin de semana. San Valentín. El barrio estaría vacío."
+},
+{
+"id": "a35",
+"art": "garden",
+"text": "Esa noche no entraron por la calle, llena de cámaras. Entraron por el jardín de un edificio vecino, por la parte de atrás."
+},
+{
+"id": "a36",
+"art": "balcony",
+"text": "Treparon hasta un balcón, y desde ahí se colaron dentro."
+},
+{
+"id": "a37",
+"art": "hairspray",
+"text": "Primero, los sensores de calor. Días antes, Notarbartolo los había rociado con laca para el pelo. La película de laca los dejaba casi ciegos."
+},
+{
+"id": "a38",
+"art": "shield",
+"text": "Por si acaso, el Genio avanzó detrás de un escudo de poliestireno, que bloqueaba el calor de su cuerpo. Y tapó el detector de luz con cinta."
+},
+{
+"id": "a39",
+"art": "dark_stairs",
+"text": "Bajaron las escaleras hasta el sótano, en la más absoluta oscuridad."
+},
+{
+"id": "a40",
+"art": "magnet",
+"text": "Para el sensor magnético, usaron una placa de aluminio y cinta adhesiva, para que los imanes nunca se separaran."
+},
+{
+"id": "a41",
+"art": "key_found",
+"text": "Luego fueron al cuartito. Y allí estaba la llave original."
+},
+{
+"id": "a42",
+"art": "dial_turn",
+"text": "Giraron la rueda con la combinación que habían grabado. Clic. Clic. Clic."
+},
+{
+"id": "a43",
+"art": "door_open",
+"text": "Y la puerta de la cámara más segura de Amberes se abrió."
+},
+{
+"id": "a44",
+"art": "vault_inside",
+"text": "Dentro había ciento sesenta cajas de seguridad, llenas de diamantes, oro, joyas y dinero."
+},
+{
+"id": "a45",
+"art": "drilling",
+"text": "Con una herramienta especial, empezaron a abrirlas. Una por una."
+},
+{
+"id": "a46",
+"art": "counter",
+"text": "Trabajaron durante horas. Abrieron ciento veintitrés de las ciento sesenta cajas."
+},
+{
+"id": "a46b",
+"art": "loot_types",
+"text": "Diamantes sin tallar, lingotes de oro, joyas antiguas, relojes, y dinero en efectivo de medio mundo."
+},
+{
+"id": "a47",
+"art": "bags",
+"text": "Llenaron bolsas de diamantes, oro y joyas. Lo que no les interesaba, lo tiraban al suelo."
+},
+{
+"id": "a48",
+"art": "tapes",
+"text": "Antes de irse, entraron en la sala de vigilancia y se llevaron las cintas de las cámaras."
+},
+{
+"id": "a49",
+"art": "exit",
+"text": "Y salieron por donde habían entrado. Antes del amanecer, ya estaban lejos. Nadie había visto nada."
+},
+{
+"id": "a50",
+"art": "sunday",
+"text": "Pasó el domingo, y nadie notó nada. Hasta el lunes por la mañana."
+},
+{
+"id": "a51",
+"art": "discovery",
+"text": "Cuando el guardia abrió la cámara, se quedó paralizado. Parecía que hubiera explotado una bomba."
+},
+{
+"id": "a52",
+"art": "police",
+"text": "La policía llegó en minutos. Pero no había señales de entrada forzada. Ni una sola alarma registrada."
+},
+{
+"id": "a53",
+"art": "ghost",
+"text": "Nadie entendía nada. Alguien había atravesado diez capas de seguridad... como si fuera un fantasma."
+},
+{
+"id": "a53b",
+"art": "newspapers",
+"text": "La noticia dio la vuelta al mundo. Los periódicos lo llamaron el robo del siglo."
+},
+{
+"id": "a54",
+"art": "highway",
+"text": "Pero mientras tanto, a las afueras de Bruselas, algo estaba saliendo mal."
+},
+{
+"id": "a55",
+"art": "car_inside",
+"text": "Notarbartolo y Speedy llevaban en el coche una bolsa de basura llena de pruebas: cintas, papeles, envoltorios."
+},
+{
+"id": "a56",
+"art": "forest_stop",
+"text": "El plan era quemarla en Francia. Pero Speedy estaba demasiado nervioso. Se pararon junto a un bosque, al lado de la autopista."
+},
+{
+"id": "a57",
+"art": "dump",
+"text": "Y la tiró allí mismo, entre los árboles."
+},
+{
+"id": "a58",
+"art": "owner",
+"text": "Pero ese bosque tenía dueño. Un hombre harto de que la gente tirara basura en sus terrenos. Cuando vio la bolsa, llamó a la policía."
+},
+{
+"id": "a59",
+"art": "contents",
+"text": "Dentro había sobres del Centro del Diamante, cintas de vídeo de seguridad, y un documento con el nombre de Notarbartolo..."
+},
+{
+"id": "a60",
+"art": "sandwich",
+"text": "Y un sándwich de salami a medio comer."
+},
+{
+"id": "a61",
+"art": "dna",
+"text": "La policía analizó el sándwich. Y el ADN coincidió con el de uno de los miembros de la banda: el Monstruo."
+},
+{
+"id": "a62",
+"art": "search",
+"text": "Los investigadores registraron la oficina de Notarbartolo. Y encontraron más pruebas."
+},
+{
+"id": "a63",
+"art": "arrest",
+"text": "Pocos días después, Notarbartolo volvió tranquilamente a Amberes. Y la policía le estaba esperando."
+},
+{
+"id": "a64",
+"art": "mugshots",
+"text": "Uno a uno, fueron cayendo el Genio, el Monstruo y Speedy."
+},
+{
+"id": "a65",
+"art": "trial",
+"text": "En dos mil cinco, Notarbartolo fue condenado a diez años de cárcel. Los demás, a cinco."
+},
+{
+"id": "a66",
+"art": "king_free",
+"text": "Pero al Rey de las Llaves nunca lo encontraron. Nadie sabe quién era."
+},
+{
+"id": "a67",
+"art": "loot_missing",
+"text": "Y el botín... jamás apareció. Ni los diamantes, ni el oro, ni las joyas. Siguen escondidos en algún lugar."
+},
+{
+"id": "a67b",
+"art": "theories",
+"text": "Algunos creen que acabaron en Italia. Otros, que se vendieron poco a poco en el mercado negro. Nadie lo ha podido demostrar."
+},
+{
+"id": "a68",
+"art": "interview",
+"text": "Años después, Notarbartolo contó su versión a un periodista. Y era todavía más extraña."
+},
+{
+"id": "a69",
+"art": "his_version",
+"text": "Según él, un comerciante de diamantes le había encargado el robo. Y la cámara estaba mucho más vacía de lo que se dijo."
+},
+{
+"id": "a70",
+"art": "insurance",
+"text": "Aseguraba que se llevaron unos veinte millones, no cien. Y que el resto era un fraude al seguro, de los propios comerciantes."
+},
+{
+"id": "a71",
+"art": "truth",
+"text": "¿Decía la verdad? Nadie lo sabe. Él nunca ha revelado dónde están los diamantes."
+},
+{
+"id": "a72",
+"art": "parole",
+"text": "Salió en libertad condicional en dos mil nueve."
+},
+{
+"id": "a73",
+"art": "today",
+"text": "Hoy, el Centro del Diamante sigue abierto. Y su seguridad se reforzó por completo."
+},
+{
+"id": "a74",
+"art": "recap",
+"text": "Diez capas de seguridad. Dos años y medio de preparación. El robo perfecto... arruinado por un sándwich de salami."
+},
+{
+"id": "a75",
+"art": "final",
+"text": "¿Y tú? ¿Dónde crees que están los diamantes?"
+}
+]
