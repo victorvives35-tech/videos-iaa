@@ -359,6 +359,16 @@ const glass = new THREE.Group(); glass.visible = false;
   glass.userData.path = [p1, p2];
 }
 hero['arm1'].wr.add(glass);
+// muelles de los ojos (gag "estornudo")
+class Helix extends THREE.Curve {
+  getPoint(u, target = new THREE.Vector3()) { const a = u * Math.PI * 2 * 6; return target.set(Math.cos(a) * 0.016, Math.sin(a) * 0.016, u); }
+}
+const springMat = new THREE.MeshPhysicalMaterial({ color: 0xc9ced6, metalness: 0.9, roughness: 0.25, clearcoat: 0.5 });
+const springs = [-1, 1].map(sx => {
+  const m = mesh(new THREE.TubeGeometry(new Helix(), 160, 0.0035, 8, false), springMat, false);
+  m.position.set(sx * 0.075, 0.025, 0.13); m.visible = false; hero.head.add(m); return m;
+});
+const sprayMat = new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, roughness: 0.05, transparent: true, opacity: 0.75, clearcoat: 1 });
 const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x5ab8ff, roughness: 0.05, transparent: true, opacity: 0.85, clearcoat: 1, envMapIntensity: 2 });
 const crumbMats = [0xd98b3a, 0x5a2f1a, 0x5cb84a, 0xffc423, 0xe0402f].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
 
@@ -428,6 +438,11 @@ window.renderFrame = (t) => {
   // gag oreja: progreso de la hamburguesa entrando (0..1) y retirada de la mano
   const ins = TL.gag === 'ear' ? sstep(A + 0.95, A1 - 0.15, t) : 0;
   const NOSE = TL.gag === 'nose';
+  const SN = TL.gag === 'sneeze', Sn = TL.marks.Sn || 0;
+  const pre = SN && t < Sn ? sstep(Sn - 1.25, Sn - 0.06, t) : 0;
+  const popped = SN && t >= Sn ? 1 : 0, dtp = t - Sn;
+  if (SN) pinch = 0;
+  const ext = popped ? 0.19 + 0.1 * Math.exp(-dtp * 3.2) * Math.sin(dtp * 21) : 0;
   const drink = NOSE ? sstep(A + 0.95, A1 - 0.05, t) : 0;
   if (NOSE) pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(D - 0.15, D + 0.3, t));
   if (TL.gag === 'ear') pinch = sstep(A + 0.15, A + 0.75, t) * (1 - sstep(A1 - 0.25, A1 + 0.35, t));
@@ -452,11 +467,30 @@ window.renderFrame = (t) => {
     mouth: dead ? 0.35 : (suffo > 0.3 ? (EAR ? 0.25 + 0.15 * Math.sin(t * 30) : 0.0) : envAt(t) * (EAR ? 1 : 1 - 0.6 * pinch)), tongue: dead,
   };
   if (EAR) { s.puff *= 0.4; }
+  if (SN) {
+    s.headPitch += -0.3 * pre + (popped ? 0.32 * Math.exp(-dtp * 6) * (1 - dead) : 0);
+    s.lean += -0.06 * pre + (popped ? 0.08 * Math.exp(-dtp * 6) * (1 - dead) : 0);
+    if (pre > 0) { s.mouth = 0.25 + 0.55 * pre; s.eyeOpen = 1.05; s.browUp = 0.8 * pre; s.browAng = -0.2 * pre; }
+    if (popped && dtp < 0.35) s.mouth = 0.9 * (1 - dtp / 0.35);
+    if (popped && !dead) { s.gazeX = 0.5 * Math.sin(t * 7); s.gazeY = 0.3 * Math.sin(t * 5.3); s.cross = 0; }
+  }
   if (NOSE) {
     s.puff = Math.max(s.puff, 0.75 * drink * (1 - dead)); s.cross = Math.max(s.cross, 0.9 * pinch * (1 - dead)); s.gazeY = -0.35 * pinch * (1 - suffo);
     if (pinch > 0.3 && !dead) s.mouth = 0;
   }
   poseCharacter(hero, s, t);
+  for (let i = 0; i < 2; i++) {
+    const e = hero.eyes[i].e, sx = i ? 1 : -1;
+    const wob = popped ? Math.exp(-dtp * 1.5) : 0;
+    e.position.set(sx * 0.075 + (popped ? sx * 0.012 + 0.025 * wob * Math.sin(dtp * 13 + i * 2) : 0),
+      0.025 + (popped ? -0.02 + 0.02 * wob * Math.sin(dtp * 11 + i) - 0.01 * Math.sin(t * 3 + i) : 0), 0.155 + ext);
+    springs[i].visible = popped > 0;
+    if (popped) { // estirar el muelle desde la cuenca hasta el ojo
+      const a = springs[i].position, b = e.position.clone().add(V(0, 0, -0.03));
+      const d = b.clone().sub(a); springs[i].scale.set(1, 1, d.length());
+      springs[i].quaternion.setFromUnitVectors(V(0, 0, 1), d.normalize());
+    }
+  }
   if (EAR) { // la oreja se hincha
     const stretch = Math.sin(Math.PI * ins) * (1 + 0.15 * Math.sin(t * 30));   // la oreja se abre al tragar
     const sw = 1 + 0.6 * stretch + 0.35 * ins * (1 - dead) + 0.8 * suffo * (1 - dead) + 0.08 * suffo * Math.sin(t * 25) * (1 - dead);
@@ -586,6 +620,17 @@ window.renderFrame = (t) => {
   const burgW = burger.getWorldPosition(new THREE.Vector3());
   for (const bb of bubbles) {
     const ph = ((t * bb.speed * 0.9 + bb.off) % 1);
+    if (SN) { // rociada del estornudo
+      if (bb.b.material !== sprayMat) bb.b.material = sprayMat;
+      const age = dtp - bb.off * 0.25;
+      if (!popped || age < 0 || age > 0.9) { bb.b.visible = false; continue; }
+      const src = V(0, -0.06, 0.24).applyMatrix4(hero.head.matrixWorld);
+      const dir = V(bb.sx * 1.6, 0.3 + bb.sy, 1).transformDirection(hero.head.matrixWorld).multiplyScalar(1.6 * bb.speed);
+      const p = src.add(dir.multiplyScalar(age)); p.y -= 2.2 * age * age;
+      bb.b.position.copy(p); const sz = (0.006 + bb.size * 0.5) * (1 - age / 0.9);
+      bb.b.scale.setScalar(Math.max(sz, 1e-4)); bb.b.visible = true;
+      continue;
+    }
     if (NOSE) {
       if (t < D - 0.1) { // gotas subiendo por la pajita
         const a = glass.userData.path[0].clone(), b = glass.userData.tip.position.clone();
@@ -628,15 +673,17 @@ window.renderFrame = (t) => {
   }
 
   // --- cámara
-  const shakeCam = suffo * (1 - dead) * 0.004;
+  const shakeCam = suffo * (1 - dead) * 0.004 + (popped ? 0.03 * Math.exp(-dtp * 8) : 0);
   // posición final de la cabeza tumbada (para el primer plano del muerto)
   const hp = V(0, 0.14, -1.44);
   const gh = V(0, 1.68, -1.1);
   const camKeys = [
     [0.0, [0.0, 1.0, 4.4, 0, 0.88, 0]],
     [A + 0.2, [0.0, 1.0, 4.2, 0, 0.88, 0]],
+    ...(TL.gag === 'sneeze' ? [[A + 1.0, [0.12, 1.42, 1.75, 0, 1.38, 0]], [Sn - 0.15, [0.06, 1.46, 1.3, 0, 1.44, 0]], [Sn + 0.6, [0.55, 1.5, 1.6, 0, 1.45, 0.08]],
+      [D - 0.3, [0.5, 1.52, 1.65, 0, 1.44, 0.05]], [Md + 0.1, [0.4, 1.5, 1.4, 0, 1.45, 0.05]]] : []),
     ...(TL.gag === 'nose' ? [[A + 1.0, [0.12, 1.42, 1.5, 0, 1.35, 0]], [D - 0.3, [0.1, 1.45, 1.6, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.25, 0, 1.43, 0]]] : []),
-    ...(TL.gag === 'nose' ? [] : TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
+    ...(TL.gag === 'nose' || TL.gag === 'sneeze' ? [] : TL.gag === 'ear' ? [[A + 1.0, [0.75, 1.5, 1.5, 0.14, 1.42, 0]], [D - 0.3, [0.6, 1.52, 1.45, 0.12, 1.43, 0]], [Md + 0.1, [0.58, 1.52, 1.05, 0.13, 1.45, 0]]]
       : [[D - 0.3, [0.12, 1.5, 1.55, 0, 1.4, 0]], [Md + 0.1, [0.05, 1.5, 1.05, 0, 1.45, 0]]]),
     [fallT + 0.2, [2.2, 1.25, 0.6, 0, 0.35, -0.75]],
     [Mend + 0.05, [2.1, 1.2, 0.4, 0, 0.32, -0.8]],

@@ -1,0 +1,30 @@
+{
+ "gag": "sneeze",
+ "engine": "elevenlabs",
+ "voice_id": "bIHbv24MWmeRgasZH58o",
+ "voice_name": "Will",
+ "lines": [
+  {
+   "text": "¿Qué pasaría si estornudaras con los ojos abiertos?",
+   "state": "breathe",
+   "gap": 0.35
+  },
+  {
+   "text": "Día uno.",
+   "state": "breathe2",
+   "card": "DÍA 1",
+   "gap": 0.25
+  },
+  {
+   "text": "Te mueres.",
+   "state": "dead",
+   "gap": 1.1
+  },
+  {
+   "text": "Sígueme para más vídeos así.",
+   "state": "end",
+   "gap": 0
+  }
+ ],
+ "sneeze_text": "Aaah... aaaah... ¡ACHÍS!"
+}
