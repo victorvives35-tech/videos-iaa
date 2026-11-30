@@ -570,34 +570,23 @@ def day_label(ctx, t, labels, y=470):
 
 
 def moral_card(ctx, t, t0, title, lines, sub=None):
-    """Tarjeta final con la moraleja."""
+    """Tarjeta final con el aprendizaje (sin título)."""
     if t < t0:
         return
-    a = seg(t, t0, t0 + 1.2)
-    ctx.set_source_rgba(0, 0, 0, 0.82 * a)
+    a = seg(t, t0, t0 + 1.0)
+    ctx.set_source_rgba(0, 0, 0, 0.85 * a)
     ctx.paint()
-    text(ctx, title, W / 2, 640, 44, color=(1, 0.82, 0.45, 1), alpha=seg(t, t0 + 0.4, t0 + 1.2),
-         weight=cairo.FONT_WEIGHT_BOLD)
-    # línea decorativa
-    la = seg(t, t0 + 0.6, t0 + 1.6)
-    ctx.set_source_rgba(1, 0.82, 0.45, 0.8 * la)
-    ctx.set_line_width(3)
-    ctx.move_to(W / 2 - 90 * la, 680)
-    ctx.line_to(W / 2 + 90 * la, 680)
-    ctx.stroke()
-    y = 800
-    t_line = t0 + 1.2
-    for block, dt in lines:
-        ls = wrap(ctx, block, 64, 900)
+    blocks = [(wrap(ctx, b, 66, 900), dt) for b, dt in lines]
+    total_h = sum(len(ls) * 84 + 44 for ls, _ in blocks) - 44
+    y = 960 - total_h / 2 + 50
+    t_line = t0 + 0.6
+    for ls, dt in blocks:
         ba = seg(t, t_line, t_line + 0.8)
         for ln in ls:
-            text(ctx, ln, W / 2, y + (1 - ba) * 20, 64, alpha=ba, shadow=True)
-            y += 82
-        y += 40
+            text(ctx, ln, W / 2, y + (1 - ba) * 20, 66, alpha=ba, shadow=True)
+            y += 84
+        y += 44
         t_line += dt
-    if sub:
-        text(ctx, sub, W / 2, 1640, 34, color=(1, 1, 1, 0.55), alpha=seg(t, t_line, t_line + 1),
-             weight=cairo.FONT_WEIGHT_NORMAL)
 
 
 def vignette(ctx):

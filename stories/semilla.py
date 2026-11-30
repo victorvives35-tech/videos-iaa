@@ -14,7 +14,7 @@ TITLE = "La semilla"
 DURATION = 76.0
 MORAL_T = 63.0
 GY = 1180
-MORAL_TEXT = ("Moraleja. Lo que de verdad vale la pena crece despacio. "
+MORAL_TEXT = ("Lo que de verdad vale la pena crece despacio. "
               "No arranques tu semilla cada día para ver si funciona. "
               "Confía en tus raíces.")
 MOOD = "hopeful"

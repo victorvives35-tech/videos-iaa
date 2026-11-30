@@ -17,7 +17,7 @@ DURATION = 76.0
 MORAL_T = 63.0
 GY = 1300
 MOOD = "determined"
-MORAL_TEXT = ("Moraleja. No necesitas un gran salto para llegar lejos. "
+MORAL_TEXT = ("No necesitas un gran salto para llegar lejos. "
               "Necesitas un pequeño paso, todos los días. "
               "Un ladrillo no cambia nada. Mil ladrillos lo cambian todo.")
 

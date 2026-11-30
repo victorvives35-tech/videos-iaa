@@ -14,7 +14,7 @@ TITLE = "La mochila"
 DURATION = 76.0
 MORAL_T = 63.0
 MOOD = "emotional"
-MORAL_TEXT = ("Moraleja. No es la montaña lo que te frena. "
+MORAL_TEXT = ("No es la montaña lo que te frena. "
               "Es todo lo que te niegas a soltar. "
               "Suelta el miedo, las excusas y el qué dirán. Y sube.")
 
