@@ -2,8 +2,8 @@
 import importlib, os, sys
 from engine.anim import render
 name = sys.argv[1]
-m = importlib.import_module(f"stories.{name}")
+m = importlib.import_module(name if "." in name else f"stories.{name}")
 os.makedirs("output/preview", exist_ok=True)
 ts = [float(x) for x in sys.argv[2:]]
-for p in render(m.draw, m.DURATION, f"output/preview/{name}", preview=ts):
+for p in render(m.draw, m.DURATION, f"output/preview/{name.split('.')[-1]}", preview=ts):
     print(p)

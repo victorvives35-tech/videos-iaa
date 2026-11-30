@@ -170,7 +170,10 @@ def _dir(angle_deg, facing):
 
 
 class Figure:
-    def __init__(self, keys, color="#ECEBE4", feature="#141418", scale=1.0, ground=None):
+    def __init__(self, keys, color="#ECEBE4", feature="#141418", scale=1.0, ground=None,
+                 seed=0.0, alive=False):
+        self.seed = seed
+        self.alive = alive  # respiración + parpadeo + sombra en el suelo
         self.track = Track(keys)
         self.color = hexc(color)
         self.feature = hexc(feature)
@@ -189,7 +192,13 @@ class Figure:
             ph = abs(x) / stride * math.pi
             for k, v in walk_delta(ph, walk, heavy).items():
                 pose[k] = pose.get(k, 0) + v
-        # vibración (risa / esfuerzo)
+        if self.alive:
+            br = math.sin(t * 2.1 + self.seed)
+            pose["lean"] += 1.2 * br
+            pose["head"] += 1.6 * math.sin(t * 2.1 + self.seed + 0.8)
+            pose["ls"] += 2.0 * br
+            pose["rs"] -= 2.0 * br
+        # vibración (risa / esfuerzo / miedo)
         shake = tr.get(t, "shake", 0.0)
         if shake:
             pose["lean"] += shake * 4 * math.sin(t * 40)
@@ -245,6 +254,7 @@ class Figure:
         out = {n: (ox + v[0] * k, oy + v[1] * k) for n, v in pts.items()}
         out["_s"] = s
         out["_hdir"] = hdir
+        out["_g"] = (gx, gy)
         return out
 
     def draw(self, ctx, t, behind=None):
@@ -254,7 +264,22 @@ class Figure:
             return j
         k, f = s["scale"], s["facing"]
         col = self.color[:3] + (s["alpha"],)
+        tint = self.track.get(t, "tint", None)
+        if tint is not None:
+            col = tuple(c * tint for c in col[:3]) + (s["alpha"],)
         ctx.save()
+        if self.alive:
+            gx, gy = j["_g"]
+            ctx.save()
+            ctx.translate(gx, gy + 4)
+            ctx.scale(1, 0.18)
+            gr = cairo.RadialGradient(0, 0, 0, 0, 0, 80 * k)
+            gr.add_color_stop_rgba(0, 0, 0, 0, 0.5 * s["alpha"])
+            gr.add_color_stop_rgba(1, 0, 0, 0, 0)
+            ctx.set_source(gr)
+            ctx.arc(0, 0, 80 * k, 0, 2 * math.pi)
+            ctx.fill()
+            ctx.restore()
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
         ctx.set_line_join(cairo.LINE_JOIN_ROUND)
         ctx.set_line_width(LINE * k)
@@ -280,14 +305,14 @@ class Figure:
         hx, hy = j["head"]
         ctx.arc(hx, hy, HEAD_R * k, 0, 2 * math.pi)
         ctx.fill()
-        self._face(ctx, j, s)
+        self._face(ctx, j, s, t)
         ctx.set_source_rgba(*col)
         ctx.set_line_width(LINE * k)
         poly("sh", "lel", "lha")
         ctx.restore()
         return j
 
-    def _face(self, ctx, j, s):
+    def _face(self, ctx, j, s, t=0.0):
         k, f = s["scale"], s["facing"]
         hx, hy = j["head"]
         hdx, hdy = j["_hdir"]
@@ -298,10 +323,11 @@ class Figure:
         ey = hy + fy * 13 * k
         ctx.set_source_rgba(*self.feature[:3], s["alpha"])
         expr = s["expr"]
+        blink = self.alive and ((t * 0.33 + self.seed * 0.17) % 1.0) < 0.045
         up = (hdx, hdy)  # hacia arriba de la cabeza
         def p(a, b):  # a: hacia delante, b: hacia arriba
             return (hx + fx * a * k + up[0] * b * k, hy + fy * a * k + up[1] * b * k)
-        if expr == "closed":
+        if expr == "closed" or (blink and expr not in ("surprised",)):
             ctx.set_line_width(3 * k)
             x, y = p(13, 6)
             ctx.move_to(x - 5 * k, y)

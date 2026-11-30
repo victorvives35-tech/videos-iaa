@@ -30,6 +30,21 @@ texto ni voz**: la última imagen cuenta el aprendizaje.
 
 Se generan con `python make_short.py` (el montaje de cada uno está en `EDL`).
 
+## Lote 2 — más currados (`output/v2/`)
+
+Cámara con zooms y travellings, iluminación real (oscuridad con focos de luz),
+grano de película, personajes que respiran y parpadean, partículas, **efectos de
+sonido de ElevenLabs** y banda sonora por secciones. Sin texto: la imagen lo cuenta.
+
+| Archivo | Historia | Giro |
+|---|---|---|
+| `output/v2/sombra.mp4` (24 s) | Una sombra de monstruo en la cueva; uno huye, el otro avanza | Es un gatito con una rama detrás, delante de un farol |
+| `output/v2/pozo.mp4` (25 s) | Sequía: uno cava poco en muchos sitios, el otro hondo en uno | El corte bajo tierra muestra que el primero se quedó a un palmo del agua |
+| `output/v2/velas.mp4` (24 s) | Oscuridad: él comparte su llama y la luz se contagia | El viento apaga al egoísta y es él quien vuelve a encenderla |
+
+Se generan con `python make_v2.py` (historias en `stories2/`, efectos en `engine/fx.py`,
+sonidos cacheados en `output/sfx/`).
+
 ## Cómo regenerarlos
 
 ```bash
