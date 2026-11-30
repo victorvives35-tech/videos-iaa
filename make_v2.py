@@ -35,7 +35,12 @@ def build(name):
                     "loudnorm=I=-14:TP=-1.0:LRA=11", "-ar", "44100", wav], check=True)
     os.remove(wav + ".raw.wav")
     out = f"{OUT}/{name}.mp4"
-    render(m.draw, m.DURATION, out, audio_path=wav)
+    render(m.draw, m.DURATION, out + ".tmp.mp4", audio_path=wav)
+    # recomprimir: el grano dispara el peso (50 MB -> ~15 MB)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out + ".tmp.mp4", "-c:v", "libx264",
+                    "-preset", "slow", "-crf", "25", "-tune", "grain", "-pix_fmt", "yuv420p",
+                    "-c:a", "copy", "-movflags", "+faststart", out], check=True)
+    os.remove(out + ".tmp.mp4")
     return f"{out} ({m.DURATION:.1f} s)"
 
 
