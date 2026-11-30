@@ -9,7 +9,7 @@ export function makeDeath2(scene, {fx, renderer, debrisColor = 0x9a8a7a}) {
   function impactFrames(q) {
     const on = q >= 0 && q < 0.16;
     if (on && !saved) { saved = {bg: scene.background, fog: scene.fog}; }
-    if (on) { scene.overrideMaterial = black; scene.fog = null; scene.background = new THREE.Color(q < 0.07 ? 0xffffff : 0xff2340); }
+    if (on) { scene.overrideMaterial = black; scene.fog = saved.fog ? new THREE.Fog(0, 1e8, 1e9) : null; scene.background = new THREE.Color(q < 0.07 ? 0xffffff : 0xff2340); }
     else if (saved) { scene.overrideMaterial = null; scene.background = saved.bg; scene.fog = saved.fog; saved = null; }
   }
   // --- debris (instanced chunks with gravity and a bounce) ---
