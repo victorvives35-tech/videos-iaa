@@ -1,0 +1,344 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner, applyTeaser} from '/lib/promo.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = skyTexture([[0, '#3f7fe0'], [.5, '#8ec2f2'], [1, '#e8f4fc']]);
+const FOG = new THREE.Fog(0xd8eaf8, 120, 900); scene.fog = FOG;
+sun.intensity = 2.3; hemi.intensity = 1.05;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(x, y, z, r = 14) { sun.target.position.set(x, y, z); sun.position.set(x + 14, y + 26, z + 16); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 100}); sun.shadow.camera.updateProjectionMatrix(); }
+const BASEFOV = camera.fov; function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ======================= CORRIDOR (x = CX) =======================
+const CX = 300;
+{ const floorT = canvasTex(512, 512, (g) => { for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { g.fillStyle = (i + k) % 2 ? '#e8e2d6' : '#c9c1b2'; g.fillRect(i * 64, k * 64, 64, 64); } g.strokeStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 512); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(512, i * 64); g.stroke(); } });
+  floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(3, 13);
+  const f = mesh(new THREE.PlaneGeometry(6, 26), new THREE.MeshPhysicalMaterial({map: floorT, roughness: .22, clearcoat: .6, clearcoatRoughness: .2}), CX, 0, -6, scene, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true;
+  const wallM = M(0xf2e6c8, {r: .85}); [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.2, 3.6, 26), wallM, CX + s * 3.1, 1.8, -6));
+  mesh(new THREE.BoxGeometry(6.4, 0.2, 26), M(0xf8f6f0), CX, 3.5, -6); mesh(new THREE.BoxGeometry(6.4, 3.6, 0.2), wallM, CX, 1.8, 7);
+  // end wall with bright windows
+  mesh(new THREE.BoxGeometry(6.4, 3.6, 0.2), wallM, CX, 1.8, -19);
+  [-1.5, 1.5].forEach(x => { mesh(new THREE.PlaneGeometry(2.2, 1.8), new THREE.MeshBasicMaterial({color: 0xe8f6ff}), CX + x, 1.9, -18.88, scene, false); mesh(new THREE.BoxGeometry(2.4, 0.1, 0.15), M(0xffffff), CX + x, 0.98, -18.85); mesh(new THREE.BoxGeometry(0.08, 1.8, 0.12), M(0xffffff), CX + x, 1.9, -18.84); });
+  // lockers
+  const ventT = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#556'; for (let i = 0; i < 5; i++) g.fillRect(30, 20 + i * 14, 68, 6); g.fillRect(30, 180, 68, 3); });
+  const lockCols = [0x2a8ab8, 0x2f97c6, 0x2a8ab8, 0xe05a4a];
+  for (let z = -17.5, i = 0; z < 6; z += 0.64, i++) [-1, 1].forEach(s => { if (s > 0 && z > -6 && z < -3.5) return; const c = lockCols[i % 3];
+    const L = mesh(RB(0.5, 2.1, 0.6, 0.03), new THREE.MeshStandardMaterial({color: c, map: ventT, roughness: .35, metalness: .4}), CX + s * 2.74, 1.15, z); L.rotation.y = -s * Math.PI / 2;
+    mesh(new THREE.BoxGeometry(0.04, 0.22, 0.05), M(0xc8ccd2, {m: .8}), CX + s * 2.48, 1.15, z + 0.18, scene, false); });
+  // notice board on the right wall gap
+  mesh(new THREE.BoxGeometry(0.08, 1.4, 2.3), M(0xb88a5a, {r: 1}), CX + 3.0, 1.7, -4.75);
+  [[0, '#ffd21a', 'FIESTA'], [1, '#ff8ac0', '♥'], [2, '#7ee0ff', 'EXAMEN']].forEach(([k, c, s]) => { const p = mesh(new THREE.PlaneGeometry(0.6, 0.75), new THREE.MeshStandardMaterial({map: textTexture(s, {w: 256, h: 320, bg: c, fg: '#1a1a2e', size: 60})}), CX + 2.95, 1.7 + (k % 2) * 0.1, -5.5 + k * 0.75, scene, false); p.rotation.y = -Math.PI / 2; });
+  for (let z = -16; z < 6; z += 3.2) { mesh(new THREE.BoxGeometry(1.4, 0.05, 0.5), new THREE.MeshBasicMaterial({color: 0xfffbea}), CX, 3.39, z, scene, false); }
+  [-12, -4, 3].forEach(z => { const l = new THREE.PointLight(0xfff2dc, 16, 10, 1.5); l.position.set(CX, 3.1, z); scene.add(l); });
+}
+
+// ======================= SCHOOL COURTYARD (origin) =======================
+{ const tileT = canvasTex(512, 512, (g) => { g.fillStyle = '#cbbfae'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { g.fillStyle = `hsl(32,${12 + rnd(i * 8 + k) * 8}%,${66 + rnd(i + k * 9) * 10}%)`; g.fillRect(i * 64 + 2, k * 64 + 2, 60, 60); } });
+  tileT.wrapS = tileT.wrapT = THREE.RepeatWrapping; tileT.repeat.set(20, 20);
+  const p = mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({map: tileT, roughness: .9}), 0, 0, 0, scene, false); p.rotation.x = -Math.PI / 2; p.receiveShadow = true;
+  const gr = mesh(new THREE.PlaneGeometry(3000, 3000), M(0x6fa84a, {r: 1}), 0, -0.03, 0, scene, false); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; }
+// school building
+const winT = canvasTex(256, 256, (g) => { g.fillStyle = '#d9784a'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = 0; x < 256; x += 32) { g.fillStyle = `rgba(0,0,0,${0.04 + rnd(x + y * 3) * 0.06})`; g.fillRect(x + (y / 16 % 2) * 16, y, 30, 14); }
+  g.fillStyle = '#f2efe8'; g.fillRect(56, 60, 144, 136); g.fillStyle = '#8ac4ec'; g.fillRect(64, 68, 60, 120); g.fillRect(132, 68, 60, 120); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(70, 72, 14, 110); });
+winT.wrapS = winT.wrapT = THREE.RepeatWrapping; winT.repeat.set(12, 3);
+{ const b = mesh(new THREE.BoxGeometry(56, 13, 12), new THREE.MeshStandardMaterial({map: winT, roughness: .85}), 0, 6.5, -22); mesh(new THREE.BoxGeometry(57, 0.6, 13), M(0xeae4d8), 0, 13.2, -22);
+  mesh(RB(6, 5, 1.2, 0.1), M(0xeae4d8), 0, 2.5, -15.6); mesh(new THREE.BoxGeometry(3.6, 3.6, 0.3), M(0x5a3a22), 0, 1.8, -15.0); mesh(new THREE.BoxGeometry(8, 0.3, 3), M(0xbab2a2), 0, 0.15, -14.0); mesh(new THREE.BoxGeometry(7, 0.3, 2), M(0xbab2a2), 0, 0.45, -14.4);
+  const sg = mesh(new THREE.PlaneGeometry(14, 2.2), new THREE.MeshStandardMaterial({map: textTexture('INSTITUTO', {w: 1024, h: 160, bg: '#1f4e9c', fg: '#fff', size: 120})}), 0, 10.6, -15.95, scene, false); }
+// trees + benches around the courtyard
+for (let i = 0; i < 8; i++) { const g = new THREE.Group(); scene.add(g); const a = i / 8 * Math.PI * 2 + 0.3; g.position.set(Math.cos(a) * 17, 0, Math.sin(a) * 12 + 2); if (g.position.z < -10) g.position.z = -10;
+  mesh(new THREE.CylinderGeometry(0.25, 0.35, 3, 10), M(0x6b4a2f), 0, 1.5, 0, g); [[0, 4.2, 0, 1.9], [0.9, 3.6, 0.4, 1.3], [-0.8, 3.7, -0.3, 1.4]].forEach(([x, y, z, r]) => mesh(new THREE.IcosahedronGeometry(r, 2), M(0x4f9a3f, {r: .9}), x, y, z, g)); }
+// fountain
+const FOUNT = v3(0, 0, 0), WATER_Y = 0.78;
+{ const stone = M(0xd8d0c2, {r: .7}); const rim = mesh(new THREE.TorusGeometry(4.1, 0.32, 16, 64), stone, 0, 0.9, 0); rim.rotation.x = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(4.25, 4.35, 0.9, 64, 1, true), stone, 0, 0.45, 0); mesh(new THREE.CylinderGeometry(4.0, 4.0, 0.06, 64), M(0x6a9aa8), 0, 0.03, 0);
+  const water = mesh(new THREE.CylinderGeometry(3.95, 3.95, 0.04, 64), new THREE.MeshPhysicalMaterial({color: 0x5ab4d8, transparent: true, opacity: .72, roughness: .05, transmission: .2, clearcoat: 1}), 0, WATER_Y, 0, scene, false); water.receiveShadow = true;
+  mesh(new THREE.CylinderGeometry(0.4, 0.55, 2.2, 24), stone, 0, 1.1, 0); mesh(new THREE.CylinderGeometry(1.5, 0.4, 0.4, 32), stone, 0, 2.2, 0); mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.9, 16), stone, 0, 2.8, 0); mesh(new THREE.SphereGeometry(0.3, 16, 12), stone, 0, 3.3, 0); }
+const wjets = []; for (let i = 0; i < 40; i++) wjets.push(mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshPhysicalMaterial({color: 0xcfeeff, transparent: true, opacity: .7, roughness: 0}), 0, -50, 0, scene, false));
+function fountainJets(t) { wjets.forEach((j, i) => { const a = i / 40 * Math.PI * 2, q = ((t * 0.8 + i * 0.37) % 1); const r = 0.2 + q * 1.7; j.position.set(Math.cos(a) * r, 3.4 + q * 1.4 - q * q * 3.2, Math.sin(a) * r); }); }
+// measuring ruler (70 cm)
+const ruler = new THREE.Group(); scene.add(ruler); ruler.visible = false; ruler.position.set(-2.6, 0.06, 1.6);
+{ const tx = canvasTex(64, 512, (g, w, h) => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1a2e'; for (let i = 0; i <= 20; i++) g.fillRect(0, i * 25.6, i % 5 ? 20 : 40, 3); }); mesh(new THREE.BoxGeometry(0.16, 1.6, 0.04), new THREE.MeshStandardMaterial({map: tx}), 0, 0.8, 0, ruler);
+  mesh(new THREE.BoxGeometry(0.5, 0.04, 0.06), M(0xff3d6e, {e: 0xff3d6e, ei: .6}), 0, WATER_Y - 0.06, 0.03, ruler, false); }
+
+// ======================= 5-FLOOR BUILDING + BABY POOL =======================
+const BLD = v3(-70, 0, 20);
+const towerT = canvasTex(256, 256, (g) => { g.fillStyle = '#e8d8c0'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#3a5a7a'; g.fillRect(40, 50, 70, 120); g.fillRect(146, 50, 70, 120); g.fillStyle = '#f8f4ec'; g.fillRect(34, 170, 82, 10); g.fillRect(140, 170, 82, 10); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(48, 56, 10, 108); g.fillRect(154, 56, 10, 108); });
+towerT.wrapS = towerT.wrapT = THREE.RepeatWrapping; towerT.repeat.set(3, 5);
+{ mesh(new THREE.BoxGeometry(10, 16, 8), new THREE.MeshStandardMaterial({map: towerT, roughness: .85}), BLD.x, 8, BLD.z); mesh(new THREE.BoxGeometry(10.6, 0.5, 8.6), M(0xb8a890), BLD.x, 16.2, BLD.z);
+  for (let f = 1; f <= 5; f++) { const s = mesh(new THREE.PlaneGeometry(1.4, 0.8), new THREE.MeshStandardMaterial({map: textTexture(f + 'º', {w: 256, h: 140, bg: '#ff3d6e', fg: '#fff', size: 100})}), BLD.x + 5.02, (f - 1) * 3.2 + 2.4, BLD.z + 3.2, scene, false); s.rotation.y = Math.PI / 2; } }
+const POOL = BLD.clone().add(v3(8.5, 0, 0));
+{ [[0.42, 0x4fb0ff], [0.62, 0xffffff]].forEach(([y, c], i) => { const tr = mesh(new THREE.TorusGeometry(1.35, 0.2, 16, 40), M(c, {r: .25}), POOL.x, 0.2 + i * 0.36, POOL.z); tr.rotation.x = Math.PI / 2; });
+  mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.5, 40), new THREE.MeshPhysicalMaterial({color: 0x7ad0f0, transparent: true, opacity: .8, roughness: 0}), POOL.x, 0.28, POOL.z, scene, false);
+  const duck = new THREE.Group(); scene.add(duck); duck.position.set(POOL.x + 0.6, 0.6, POOL.z + 0.4); mesh(new THREE.SphereGeometry(0.2, 16, 12), M(0xffd21a, {r: .3}), 0, 0, 0, duck).scale.set(1.2, 0.9, 1); mesh(new THREE.SphereGeometry(0.13, 14, 10), M(0xffd21a, {r: .3}), 0.15, 0.2, 0, duck); mesh(new THREE.ConeGeometry(0.05, 0.12, 8), M(0xff8a1a), 0.3, 0.19, 0, duck).rotation.z = -Math.PI / 2; }
+
+// ======================= SKY NAME (pink smoke puffs) =======================
+const NAME = new THREE.Group(); scene.add(NAME); NAME.position.set(-150, 108, -440);
+const L1 = 'MARÍA ANTONIA', L2 = 'DE LOS ÁNGELES', CUT = 'DE LOS Á';
+const puffs = [];
+{ const c = document.createElement('canvas'); c.width = 1500; c.height = 440; const g = c.getContext('2d'); g.font = '800 170px B'; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+  const w1 = g.measureText(L1).width, w2 = g.measureText(L2).width, wc = g.measureText(CUT).width; const x1 = (1500 - w1) / 2, x2 = (1500 - w2) / 2; g.fillText(L1, x1, 180); g.fillText(L2, x2, 400);
+  const d = g.getImageData(0, 0, 1500, 440).data; const st = 11;
+  for (let y = 0; y < 440; y += st) for (let x = 0; x < 1500; x += st) { if (d[(y * 1500 + x) * 4 + 3] < 128) continue; const line = y < 220 ? 0 : 1, lx = line ? (x - x2) / w2 : (x - x1) / w1;
+    puffs.push({x: x * 0.2, y: (440 - y) * 0.2, order: line + clamp(lx), s: 1.6 + rnd(puffs.length) * 1.3, ph: rnd(puffs.length + 7) * 6}); }
+  window.__cutOrder = 1 + wc / w2; }
+const CUTO = window.__cutOrder;
+const puffMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({color: 0xff7ab8, emissive: 0xff4f9a, emissiveIntensity: .35, roughness: 1, fog: false}), puffs.length); puffMesh.frustumCulled = false; NAME.add(puffMesh);
+const po = new THREE.Object3D();
+function nameAt(R, t) { let head = null; puffs.forEach((p, i) => { const age = (R - p.order) * 6; let s = 0; if (age > 0) s = p.s * (0.4 + 0.6 * clamp(age)) * (1 + Math.min(age, 6) * 0.05);
+    po.position.set(p.x + Math.sin(t * 0.7 + p.ph) * 0.4, p.y + Math.cos(t * 0.5 + p.ph) * 0.4, Math.sin(p.ph) * 1.5); po.scale.setScalar(s || 0.0001); po.updateMatrix(); puffMesh.setMatrixAt(i, po.matrix);
+    if (age > 0 && age < 0.25) head = p; }); puffMesh.instanceMatrix.needsUpdate = true; return head; }
+function headPos(R) { // world position of the writing head (approx)
+  let best = null, bd = 1e9; for (const p of puffs) { const d = Math.abs(p.order - R); if (d < bd) { bd = d; best = p; } } return best ? NAME.localToWorld(v3(best.x, best.y, 5)) : v3(0, 120, -430); }
+let RN = 0; // current reveal
+
+// ======================= AIRLINER =======================
+const plane = new THREE.Group(); scene.add(plane); plane.visible = false;
+{ const wht = M(0xf6f8fa, {r: .3, m: .1}), blu = M(0x2a6ad8, {r: .4});
+  const fus = mesh(new THREE.CapsuleGeometry(2.2, 26, 12, 32), wht, 0, 0, 0, plane); fus.rotation.z = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(2.23, 2.23, 26, 32, 1, true, Math.PI * 0.85, Math.PI * 0.3), blu, 0, 0, 0, plane, false).rotation.z = Math.PI / 2;
+  [-1, 1].forEach(s => { const w = mesh(new THREE.BoxGeometry(6, 0.35, 15), wht, -1, -0.8, s * 8.5, plane); w.rotation.y = s * 0.35; const e = mesh(new THREE.CylinderGeometry(0.9, 0.8, 3.4, 20), M(0xb8bec8, {m: .6, r: .3}), 0.6, -1.9, s * 6, plane); e.rotation.z = Math.PI / 2;
+    const ts = mesh(new THREE.BoxGeometry(3, 0.25, 6), wht, -14, 0.4, s * 3.2, plane); ts.rotation.y = s * 0.4; });
+  const fin = mesh(new THREE.BoxGeometry(4, 6, 0.3), blu, -14, 3.6, 0, plane); fin.rotation.z = -0.45;
+  for (let i = 0; i < 16; i++) mesh(new THREE.CircleGeometry(0.28, 14), M(0x1a2a3a, {r: .1}), -10 + i * 1.3, 0.6, 2.21, plane, false);
+  const lt = mesh(new THREE.PlaneGeometry(9, 1.3), new THREE.MeshStandardMaterial({map: textTexture('DATO AIR', {w: 1024, h: 150, bg: '#f6f8fa', fg: '#2a6ad8', size: 120}), transparent: true}), -3, 1.6, 2.2, plane, false); lt.rotation.y = 0;
+  const dome = mesh(new THREE.SphereGeometry(1.9, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({color: 0xbfe8ff, transparent: true, opacity: .12, roughness: 0, depthWrite: false}), 11.5, 1.9, 0, plane, false); }
+const pilots = [0, 1].map(i => { const p = makeCharacter2(scene, {hair: 0x2a2a2a, shirt: 0xffffff, pants: 0x1a2a4a, hairStyle: 'short', eyes: 0x3a3a3a, skin: i ? 0xd9a27a : 0xf3c6a0}); plane.add(p.root);
+  const capG = new THREE.Group(); p.head.add(capG); capG.position.set(0, 0.72, 0); mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.22, 24), M(0x1a2a4a), 0, 0, 0, capG, false); mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20, 1, false, -Math.PI / 2, Math.PI), M(0x111111), 0, -0.1, 0.2, capG, false); mesh(new THREE.BoxGeometry(0.2, 0.08, 0.02), M(0xffd21a, {m: .8}), 0, 0.03, 0.41, capG, false); return p; });
+
+// ======================= CHARACTERS =======================
+const boy = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'short', shirt: 0x2b6fd8, pants: 0x2a3550, shoes: 0xf4f4f4, eyes: 0x5a3a20});
+const flyer = new THREE.Group(); scene.add(flyer); flyer.add(boy.root);
+const girl = makeCharacter2(scene, {hair: 0x7a3a1a, hairStyle: 'long', shirt: 0xff8ac0, pants: 0x3a4a8a, shoes: 0xffffff, eyes: 0x3a8a4a});
+{ const bow = mesh(new THREE.TorusGeometry(0.09, 0.04, 8, 16), M(0xff3d6e), 0.2, 0.72, 0.18, girl.head, false); bow.scale.set(1.4, 0.8, 1); }
+const director = makeCharacter2(scene, {hair: 0xe8b890, hairStyle: 'short', shirt: 0xf2f2f2, pants: 0x3a3a44, shoes: 0x1a1a1a, eyes: 0x3a3a3a, skin: 0xe8b890, glasses: true});
+{ mesh(new THREE.BoxGeometry(0.1, 0.38, 0.03), M(0xc8102e), 0, 1.12, 0.24, director.body, false); const mu = mesh(new THREE.CapsuleGeometry(0.04, 0.16, 4, 8), M(0x6a6a6a), 0, 0.245, 0.37, director.head, false); mu.rotation.z = Math.PI / 2;
+  [-1, 1].forEach(s => mesh(new THREE.SphereGeometry(0.12, 12, 10), M(0x9a9a9a), s * 0.36, 0.5, -0.05, director.head, false)); }
+const mug = mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.18, 16), M(0xffffff, {r: .3}), 0, 0, 0, scene);
+const students = [[0xffc928, 'spiky', 0x3a2a1a], [0x7ee06a, 'bun', 0x1a1a1a], [0xc58bff, 'short', 0xd8b048], [0xff8a3d, 'long', 0x2a1a10], [0x4fd3ff, 'short', 0x8a3a1a]].map(([sh, hs, hc], i) => makeCharacter2(scene, {shirt: sh, hairStyle: hs, hair: hc, pants: 0x2a3550, skin: [0xf3c6a0, 0xd9a27a, 0x9a6a44, 0xf8d8c0, 0xe0b090][i]}));
+const STU = [[-1.7, -7.6], [-0.7, -6.6], [0.3, -8.0], [1.2, -6.9], [2.0, -8.4]];
+// jetpack JB-12
+const jp = new THREE.Group(); boy.body.add(jp); jp.position.set(0, 1.12, -0.36); jp.visible = false;
+const flames = [], glows = [];
+{ const pink = new THREE.MeshPhysicalMaterial({color: 0xff4f9a, roughness: .3, clearcoat: .8}), wh = M(0xf4f4f4, {r: .3}), metal = M(0x8a9098, {m: .8, r: .3});
+  mesh(RB(0.5, 0.62, 0.16, 0.05), M(0x2a2a3a), 0, 0, 0.06, jp); [-0.15, 0.15].forEach(x => { mesh(new THREE.CapsuleGeometry(0.14, 0.42, 8, 16), pink, x, 0.02, -0.1, jp); mesh(new THREE.TorusGeometry(0.145, 0.025, 6, 18), wh, x, 0.12, -0.1, jp, false).rotation.x = Math.PI / 2; });
+  [[-0.36, -0.06], [0.36, -0.06], [-0.36, 0.26], [0.36, 0.26]].forEach(([x, y]) => { const tb = mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.34, 18), metal, x, y, -0.06, jp); const gl = mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({color: 0xffa040}), x, y - 0.172, -0.06, jp, false); gl.rotation.x = Math.PI / 2; glows.push(gl);
+    const fl = mesh(new THREE.ConeGeometry(0.085, 0.7, 14, 1, true), new THREE.MeshBasicMaterial({color: 0xffb050, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}), x, y - 0.55, -0.06, jp, false); fl.rotation.x = Math.PI; flames.push(fl);
+    const fl2 = mesh(new THREE.ConeGeometry(0.045, 0.45, 10, 1, true), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false}), 0, 0.1, 0, fl, false); });
+  const plate = mesh(new THREE.PlaneGeometry(0.34, 0.12), new THREE.MeshStandardMaterial({map: textTexture('JB-12', {w: 256, h: 90, bg: '#1a1a2e', fg: '#ffd21a', size: 70})}), 0, -0.22, -0.26, jp, false); plate.rotation.y = Math.PI; }
+const gaugeC = document.createElement('canvas'); gaugeC.width = gaugeC.height = 256; const gg = gaugeC.getContext('2d'); const gaugeT = new THREE.CanvasTexture(gaugeC); gaugeT.colorSpace = THREE.SRGBColorSpace;
+{ const gp = mesh(new THREE.CircleGeometry(0.13, 32), new THREE.MeshStandardMaterial({map: gaugeT, emissive: 0xffffff, emissiveMap: gaugeT, emissiveIntensity: .4}), 0, 0.2, -0.265, jp, false); gp.rotation.y = Math.PI; mesh(new THREE.TorusGeometry(0.13, 0.015, 8, 32), M(0xc8ccd2, {m: .8}), 0, 0.2, -0.262, jp, false); }
+function drawGauge(f) { gg.fillStyle = '#fff8fc'; gg.fillRect(0, 0, 256, 256); gg.lineWidth = 18; gg.strokeStyle = '#e0e0e0'; gg.beginPath(); gg.arc(128, 140, 92, Math.PI, 0); gg.stroke();
+  gg.strokeStyle = f < 0.15 ? '#ff2a2a' : '#ff4f9a'; gg.beginPath(); gg.arc(128, 140, 92, Math.PI, Math.PI + Math.PI * f); gg.stroke(); const a = Math.PI + Math.PI * f; gg.strokeStyle = '#1a1a2e'; gg.lineWidth = 8; gg.beginPath(); gg.moveTo(128, 140); gg.lineTo(128 + Math.cos(a) * 80, 140 + Math.sin(a) * 80); gg.stroke();
+  gg.fillStyle = '#1a1a2e'; gg.font = '800 34px B'; gg.textAlign = 'center'; gg.fillText('HUMO ROSA', 128, 200); gg.fillText(f < 0.02 ? 'VACÍO' : Math.round(f * 80) + ' L', 128, 236); gaugeT.needsUpdate = true; }
+// soot + singe
+const soot = new THREE.Group(); boy.head.add(soot); soot.visible = false;
+[[-0.2, 0.45, 0.33, 0.09], [0.15, 0.5, 0.34, 0.11], [0.02, 0.58, 0.3, 0.08], [-0.28, 0.25, 0.3, 0.07], [0.28, 0.32, 0.31, 0.08]].forEach(([x, y, z, r]) => { const s = mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshStandardMaterial({color: 0x1a1414, roughness: 1, transparent: true, opacity: .75}), x, y, z, soot, false); s.scale.z = 0.25; s.lookAt(soot.localToWorld(v3(x * 3, y, 2))); });
+const singeFire = mesh(new THREE.SphereGeometry(0.8, 20, 14), new THREE.MeshBasicMaterial({color: 0xff8a2a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false}), 0, -50, 0, scene, false);
+const headSmoke = makeDust(scene, 10, 0x555560), launchSmoke = makeDust(scene, 22, 0xe8e2ea), splash = makeDust(scene, 30, 0xcfeeff), poolSplash = makeDust(scene, 22, 0xcfeeff), sputter = makeDust(scene, 10, 0x2a2a2a);
+const hearts = []; for (let i = 0; i < 6; i++) { const hs = new THREE.Shape(); hs.moveTo(0, -0.3); hs.bezierCurveTo(-0.5, 0, -0.35, 0.35, 0, 0.18); hs.bezierCurveTo(0.35, 0.35, 0.5, 0, 0, -0.3);
+  hearts.push(mesh(new THREE.ExtrudeGeometry(hs, {depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3}), M(0xff3d6e, {e: 0xff3d6e, ei: .4, r: .3}), 0, -50, 0, scene, false)); }
+function heartsAt(t, t0, pos) { hearts.forEach((h, i) => { const q = t - t0 - i * 0.18; if (q < 0 || q > 1.6) { h.position.y = -50; return; } h.position.set(pos.x + Math.sin(i * 2.3) * 0.5 + Math.sin(q * 4 + i) * 0.1, pos.y + q * 0.9, pos.z + Math.cos(i * 2.3) * 0.2); h.scale.setScalar(easeOutBack(clamp(q / 0.3)) * (1 - clamp((q - 1.2) / 0.4)) * 0.5); h.rotation.y = Math.sin(q * 3) * 0.4; }); }
+const dSplash = makeDeath(scene, {fx, camera}), dFire = makeDeath(scene, {fx, camera}), dPool = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xbfe8ff});
+
+// ======================= TIMING =======================
+const IGN = ws(30) + 0.05, LIFT = IGN + 0.35, RI = ws(52) + 0.2, WP = makeWarp(RI, {pre: 0.8, slow: 0.25, stop: 0.16, post: 0.55, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const JUMP = ws(158) - 0.1, PLOP = ws(167) + 0.12;
+const T = {B: ws(14) - 0.1, C: ws(20) - 0.05, D: ws(30) - 0.1, E: ws(37) - 0.08, F: ws(47) - 0.1, G: RI + 0.95, G2: ws(66) - 0.1, G3: ws(69) - 0.08, I: ws(71) - 0.05, J: ws(77) - 0.08, K: ws(87) - 0.08, K2: ws(94) - 0.06, K3: ws(96) - 0.08,
+  Lt: ws(101) - 0.08, Mt: ws(115) - 0.08, N: ws(133) - 0.08, O: ws(146) - 0.08, Q: ws(168) - 0.08, END: we(187) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['la', 3], ['chica', 4, 4, P], ['que', 5], ['te', 6], ['gusta', 7, 7, P]],
+  [['te', 8], ['dice', 9], ['"hola"', 10, 10, C], ['en', 11], ['el', 12], ['pasillo,', 13, 13]],
+  [['lo', 14], ['más', 15], ['recomendable', 16, 16, G], ['es', 17], ['decirle', 18, 18, G], ['"hola"', 19, 19, G]],
+  [['y', 20], ['no', 21, 21, P], ['ponerte', 22, 22, P], ['una', 23], ['mochila', 24, 24, O], ['propulsora', 25, 25, O], ['JB-12', 26, 26, Y]],
+  [['de', 27], ['4', 28, 28, Y], ['turbinas,', 29, 29, Y]],
+  [['despegar', 30, 30, O], ['a', 31], ['190', 32, 33, Y], ['km/h,', 34, 36, Y]],
+  [['escribir', 37, 37, P], ['su', 38], ['nombre', 39, 39, P], ['en', 40], ['el', 41], ['cielo', 42, 42, C], ['con', 43], ['humo', 44, 44, P], ['rosa', 45, 45, P]],
+  [['y', 46], ['aterrizar', 47, 47, O], ['de', 48], ['cabeza', 49, 49, O], ['en', 50], ['la', 51], ['fuente', 52, 52, C], ['del', 53], ['instituto,', 54, 54, C]],
+  [['ya', 55], ['que', 56], ['si', 57], ['no,', 58], ['lo', 59], ['más', 60], ['probable', 61], ['es', 62], ['que', 63], ['te', 64], ['quedes', 65]],
+  [['sin', 66, 66, P], ['chica', 67, 67, P], ['y', 68], ['sin', 69, 69, P], ['cejas.', 70, 70, O]],
+  [['Bueno,', 71, 71, Y], ['sin', 72], ['chica', 73, 73, P], ['del', 74], ['todo', 75], ['no.', 76, 76, G]],
+  [['Su', 77], ['nombre', 78, 78, P], ['en', 79], ['el', 80], ['cielo', 81, 81, C], ['se', 82], ['ve', 83], ['desde', 84], ['40', 85, 85, Y], ['km,', 86, 86, Y]],
+  [['así', 87], ['que', 88], ['lo', 89], ['ha', 90], ['visto', 91], ['medio', 92, 92, O], ['instituto,', 93, 93, O]],
+  [['el', 94], ['director', 95, 95, C], ['y', 96], ['dos', 97, 97, Y], ['pilotos', 98, 98, Y], ['de', 99], ['avión.', 100, 100, Y]],
+  [['Y', 101], ['ojo,', 102, 102, P], ['un', 104], ['depósito', 105, 105, C], ['de', 106], ['humo', 107, 107, P], ['rosa', 108, 108, P]],
+  [['solo', 109], ['te', 110], ['da', 111], ['para', 112], ['80', 113, 113, Y], ['letras,', 114, 114, Y]],
+  [['así', 115], ['que', 116], ['si', 117], ['se', 118], ['llama', 119], ['María', 120, 120, P], ['Antonia', 121, 121, P], ['de', 122, 122, P], ['los', 123, 123, P], ['Ángeles,', 124, 124, P]],
+  [['te', 125], ['quedas', 126], ['sin', 127, 127, O], ['gasolina', 128, 128, O], ['a', 129], ['mitad', 130, 130, Y], ['del', 131], ['apellido.', 132, 132, Y]],
+  [['Y', 133], ['lo', 134], ['peor:', 135, 135, P], ['la', 136], ['fuente', 137, 137, C], ['del', 138], ['instituto', 139, 139, C]],
+  [['solo', 140], ['tiene', 141], ['70', 142, 142, Y], ['cm', 143, 143, Y], ['de', 144], ['agua,', 145, 145, C]],
+  [['así', 146], ['que', 147], ['aterrizar', 148, 148, O], ['en', 149], ['ella', 150], ['a', 151], ['190', 152, 153, Y], ['km/h', 154, 155, Y]],
+  [['es', 156], ['como', 157], ['tirarte', 158, 158, O], ['desde', 159], ['un', 160], ['quinto', 161, 161, Y], ['piso', 162, 162, Y]],
+  [['a', 163], ['una', 164], ['piscina', 165, 165, C], ['de', 166, 166, C], ['bebés.', 167, 167, C]],
+  [['Así', 168], ['que', 169], ['ya', 170], ['sabes:', 171, 171, Y], ['"hola",', 172, 172, G]],
+  [['y', 173], ['las', 174], ['cejas,', 175, 175, O], ['en', 176], ['su', 177], ['sitio.', 178, 178, G]],
+  [['Envíaselo', 179, 179, Y], ['a', 180], ['quien', 181], ['no', 182], ['se', 183], ['atreve', 184], ['a', 185], ['decir', 186], ['"hola".', 187, 187, G]],
+], ws);
+const Lb = makeLabeler(camera);
+
+// ======================= HELPERS =======================
+function jets(t, on, k = 1) { jp.visible = true; flames.forEach((f, i) => { f.visible = on; const fl = 0.75 + 0.25 * Math.sin(t * 60 + i * 2) + 0.15 * Math.sin(t * 97 + i); f.scale.set(1, fl * k, 1); });
+  glows.forEach(g => g.material.color.setHex(on ? 0xffd080 : 0x553322)); }
+function flyPose(t) { boy.root.rotation.x = Math.PI / 2 - 0.15; boy.armL.rotation.set(-3.0, 0, 0.15); boy.armR.rotation.set(-2.2, 0, -0.5 + Math.sin(t * 3) * 0.1); boy.legL.rotation.x = 0.1 + Math.sin(t * 8) * 0.08; boy.legR.rotation.x = -0.05 - Math.sin(t * 8) * 0.08; boy.head.rotation.x = -0.9; }
+function placeStudents(on, look) { students.forEach((s, i) => { s.root.visible = on; if (!on) return; s.root.position.set(STU[i][0], 0, STU[i][1]); s.root.rotation.y = Math.PI + (i - 2) * 0.12; if (look) { s.head.rotation.x = -0.55; s.armR.rotation.set(-2.8 + Math.sin(window.__t * 6 + i) * 0.1, 0, 0.2); s.scared(); } }); }
+function ironBoyFountain(t) { // head-first in the fountain, legs kicking
+  flyer.position.set(0, 0, 0); flyer.rotation.set(0, 0, 0); boy.root.position.set(1.7, 2.2, 0.9); boy.root.rotation.set(Math.PI, 0.3, 0); boy.legL.rotation.x = Math.sin(t * 9) * 0.35; boy.legR.rotation.x = -Math.sin(t * 9) * 0.35; boy.armL.rotation.set(0, 0, -0.3); boy.armR.rotation.set(0, 0, 0.3); }
+
+function draw(t) {
+  const s = tau(t); window.__t = t;
+  fov(BASEFOV); scene.fog = FOG;
+  boy.reset(t); girl.reset(t + 0.7); director.reset(t + 1.1); students.forEach((st, i) => st.reset(t + i));
+  flyer.position.set(0, 0, 0); flyer.rotation.set(0, 0, 0); boy.root.position.set(0, 0, 0);
+  jp.visible = false; flames.forEach(f => f.visible = false); boy.brows.forEach(b => b.visible = true); soot.visible = false; singeFire.position.y = -50;
+  girl.root.visible = true; director.root.visible = false; mug.position.y = -50; plane.visible = false; ruler.visible = false; placeStudents(false);
+  headSmoke.hide(); launchSmoke.hide(); splash.hide(); poolSplash.hide(); sputter.hide(); hearts.forEach(h => h.position.y = -50);
+  fountainJets(t);
+  // name reveal
+  RN = t < T.E ? 0 : t < ws(46) ? lerp(0, 1, smooth(T.E + 0.1, ws(46), t)) : t < ws(120) ? 1 : lerp(1, CUTO, clamp((t - ws(120)) / (ws(127) - ws(120))));
+  nameAt(RN, t);
+  // after the blowback (until "en su sitio") no eyebrows + soot
+  const singed = t > IGN + 0.15 && t < ws(176); if (singed) { boy.brows.forEach(b => b.visible = false); soot.visible = true; }
+  const fuel = t < ws(103) ? 1 : t < ws(115) ? lerp(1, 0.45, smooth(ws(103), ws(114), t)) : lerp(0.45, 0, smooth(ws(120), ws(127), t)); drawGauge(fuel);
+
+  if (t < T.D) { // ---------------- corridor: hola / hola / jetpack ----------------
+    sunAt(CX, 0, 0, 8); boy.root.position.set(CX - 0.62, 0, 0); boy.root.rotation.y = Math.PI / 2 - 0.55; girl.root.position.set(CX + 0.62, 0, -0.2); girl.root.rotation.y = -Math.PI / 2 + 0.55;
+    if (t < T.B) { const k = t / T.B; girl.armR.rotation.set(-2.6 + Math.sin(t * 9) * 0.25 * (t > ws(9) ? 1 : 0), 0, 0.3); girl.talk(t, t > ws(9) && t < ws(11) ? 1 : 0);
+      boy.scared(); boy.eyes.forEach(e => e.scale.set(1.3, 1.35, 1)); if (t > ws(10)) heartsAt(t, ws(10), v3(CX - 0.75, 2.45, 0.2));
+      setCam(camera, [CX + lerp(0.15, 0.0, k), 1.95, lerp(5.2, 4.6, k)], [CX, 1.55, -0.5]);
+      const p = Lb.proj(v3(CX + 0.75, 2.7, -0.2)); bubble(fx, clamp(p[0], 260, 820), Math.max(620, p[1] - 40), '¡Hola! 👋', t, ws(9), T.B + 0.3);
+    } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); boy.armR.rotation.set(-2.6 + Math.sin(t * 9) * 0.25, 0, -0.3); boy.talk(t, t > ws(18) && t < ws(19) + 0.4 ? 1 : 0); girl.armR.rotation.set(-0.3, 0, 0.1);
+      setCam(camera, [CX + lerp(1.0, 0.8, k), 1.75, lerp(2.6, 2.3, k)], [CX - 0.8, 1.75, 0]); Lb.label('LO RECOMENDABLE: "HOLA" ✓', 540, 1450, t, ws(16) - 0.05, T.C - 0.02);
+      const p = Lb.proj(v3(CX - 0.8, 2.7, 0)); bubble(fx, clamp(p[0] + 80, 260, 820), Math.max(620, p[1] - 40), '¡Hola!', t, ws(18), T.C + 0.2);
+    } else { const k = (t - T.C) / (T.D - T.C); boy.root.rotation.y = Math.PI * 0.85; jp.visible = true; const drop = smooth(ws(22) - 0.1, ws(23) + 0.1, t); jp.position.set(0, 1.12 + (1 - drop) * 2.5, -0.36);
+      jets(t, false); if (t > ws(28)) glows.forEach(g => g.material.color.setHex(Math.sin(t * 30) > 0 ? 0xffd080 : 0xff6020));
+      boy.armL.rotation.set(0, 0, -0.5); boy.armR.rotation.set(0, 0, 0.5); boy.smile.scale.set(1.3, 1.3, 1); girl.scared();
+      setCam(camera, [CX + 0.3 + k * 0.2, 2.0, lerp(3.4, 3.0, k)], [CX - 0.75, 1.35, 0]);
+      Lb.label('MOCHILA JB-12', 540, 620, t, ws(24) - 0.05, ws(27) - 0.05, true); bigCounter(fx, t, ws(28) - 0.05, T.D - 0.02, 4, 'TURBINAS', {y: 1360, dur: 0.01});
+    }
+  } else if (t < T.E) { // ---------------- courtyard: ignition (blowback!) + takeoff ----------------
+    jp.visible = true; const up = t > LIFT ? Math.pow((t - LIFT) / 1.2, 2) * 40 : 0; boy.root.position.set(0, 0.6 + up, -12.6); boy.root.rotation.y = 0.2;
+    jets(t, t > IGN - 0.05, t < LIFT ? 0.6 : 1.6); girl.root.position.set(-3.5, 0, -8.5); girl.root.rotation.y = 2.6; girl.scared();
+    if (t > IGN && t < IGN + 0.4) { const q = (t - IGN) / 0.4; singeFire.position.copy(boy.root.position).add(v3(0, 1.9, 0.1)); singeFire.scale.setScalar(0.5 + q * 1.3); singeFire.material.opacity = 0.9 * (1 - q); }
+    if (t > IGN) launchSmoke.update(Math.min(t - IGN, 2), 0, 0.6, -12.6, {spread: 1.2, size: 1.6, rise: 0.8});
+    if (t < LIFT + 0.1) { boy.scared(); boy.armL.rotation.set(0, 0, -1.2); boy.armR.rotation.set(0, 0, 1.2); }
+    else { boy.armL.rotation.set(-3.0, 0, 0.1); boy.armR.rotation.set(-3.0, 0, -0.1); boy.legL.rotation.x = 0.2; boy.legR.rotation.x = -0.1; }
+    if (t < LIFT + 0.3) setCam(camera, [1.6, 2.1, -9.0], [0, 1.9, -12.6], t > IGN && t < IGN + 0.5 ? 0.06 : 0, t);
+    else { const by = boy.root.position.y; setCam(camera, [3.5, Math.max(2, by - 3), -5.5], [0, by + 1.4, -12.6]); }
+    sunAt(0, Math.min(boy.root.position.y, 30), -12, 10);
+    bigCounter(fx, t, ws(32) - 0.05, T.E - 0.02, 190, 'km/h', {y: 1360});
+  } else if (t < T.F) { // ---------------- skywriting ----------------
+    jp.visible = true; jets(t, true, 1.4); const hp = headPos(RN); flyer.position.copy(hp).add(v3(-2, Math.sin(t * 3) * 0.6 - 1, 8)); flyer.rotation.y = Math.PI / 2; flyPose(t);
+    const k = (t - T.E) / (T.F - T.E); fov(48);
+    if (t < ws(44) - 0.1) setCam(camera, [flyer.position.x + 9, flyer.position.y + 2, flyer.position.z + 22], [flyer.position.x - 2.5, flyer.position.y - 0.3, flyer.position.z - 2]);
+    else { const c = NAME.localToWorld(v3(150, 44, 0)); fov(50); setCam(camera, [lerp(c.x - 40, c.x - 20, k), c.y - 40, c.z + 480], [c.x, c.y, c.z]); fov(56); }
+    sunAt(flyer.position.x, flyer.position.y - 1, flyer.position.z, 10); Lb.label('HUMO ROSA', 540, 520, t, ws(44) - 0.05, T.F - 0.05, true);
+  } else if (t < T.G) { // ---------------- dive into the fountain (slow-mo) ----------------
+    girl.root.position.set(-2.6, 0, 5.4); girl.root.rotation.y = Math.atan2(1.7 + 2.6, 0.9 - 5.4);
+    jp.visible = true; const u = clamp((s - T.F) / (SI - T.F)); const A = v3(-26, 48, 14), B = v3(1.7, 2.2, 0.9);
+    if (s < SI) { const p = A.clone().lerp(B, u); p.y += Math.sin(u * Math.PI) * 6; boy.root.position.copy(p); boy.root.rotation.set(Math.PI - 0.25 * (1 - u), 0.3, -0.5 * (1 - u)); jets(t, true, 1.2); boy.scared(); boy.armL.rotation.set(0, 0, -0.4); boy.armR.rotation.set(0, 0, 0.4); }
+    else { ironBoyFountain(t); jets(t, false); splash.update(s - SI, 1.7, WATER_Y, 0.9, {spread: 1.0, size: 1.1, rise: 2.4}); }
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.6) / 0.2));
+    if (t < WP.slowFrom) { const bp = boy.root.position; setCam(camera, [10.5, 1.5, 9], bp.clone().lerp(v3(1.7, 1.5, 0.9), 0.3).toArray()); }
+    else setCam(camera, [8, 2.0, 10.5], [1.4, lerp(5.0, 2.4, clamp((s - WP.slowFrom) / (SI - WP.slowFrom))), 0.6], t > RI ? Math.max(0, 0.3 * (1 - (t - RI) / 0.6)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk); sunAt(0, 1, 2, 12);
+  } else if (t < T.J) { // ---------------- sin chica / sin cejas / bueno, sin chica del todo no ----------------
+    sunAt(0, 1, 2, 12);
+    if (t < T.G2) { ironBoyFountain(t); girl.root.position.set(-2.6, 0, 5.4); girl.root.rotation.y = Math.atan2(4.3, -4.5); girl.scared();
+      const k = (t - T.G) / (T.G2 - T.G); setCam(camera, [lerp(7.5, 6.8, k), 3.2, lerp(11, 10, k)], [0.6, 1.4, 1.5]);
+    } else if (t < T.G3) { ironBoyFountain(t); const w = smooth(T.G2, T.G3, t); girl.root.position.set(lerp(-2.6, -4.4, w), 0, lerp(5.4, 8.6, w)); girl.root.rotation.y = lerp(0.8, -0.4, smooth(T.G2, T.G2 + 0.3, t));
+      girl.legL.rotation.x = Math.sin(t * 9) * 0.5; girl.legR.rotation.x = -Math.sin(t * 9) * 0.5; girl.head.rotation.y = 0; girl.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 0.35 : -0.35); });
+      girl.root.rotation.y = -0.51; setCam(camera, [2.5, 2.0, 12], [girl.root.position.x, 1.4, girl.root.position.z]); Lb.label('SIN CHICA', 540, 1450, t, ws(66) - 0.05, T.G3 + 0.6, true);
+    } else { boy.root.position.set(1.7, 0.06, 0.9); boy.root.rotation.y = 0.5; boy.armL.rotation.set(0, 0, -0.25); boy.armR.rotation.set(0, 0, 0.25); boy.smile.visible = false; boy.mouthO.visible = true; boy.mouthO.scale.set(0.7, 0.6, 1);
+      headSmoke.update((t * 0.6) % 1, 1.7, 2.6, 0.9, {spread: 0.15, size: 0.3, rise: 1.2});
+      girl.root.position.set(-4.4, 0, 8.6); const back = smooth(T.I, T.I + 0.5, t); girl.root.rotation.y = lerp(-0.4, 0.61, back);
+      if (t < T.I) { setCam(camera, [1.7 + 1.1, 2.0, 0.9 + 2.2], [1.7, 1.95, 0.9]); Lb.label('SIN CEJAS', 540, 1450, t, ws(69) - 0.05, T.I - 0.05, true); }
+      else { setCam(camera, [-1.6, 2.0, 12.6], [-4.4, 1.8, 8.6]); girl.armR.rotation.set(-2.2, 0, -0.5); girl.smile.scale.set(1.4, 1.4, 1); if (t > ws(76)) heartsAt(t, ws(76) - 0.2, v3(-4.4, 2.9, 8.6));
+        bubble(fx, 360, 760, 'jiji', t, ws(73), T.J + 0.2); }
+    }
+  } else if (t < T.Lt) { // ---------------- name seen from 40 km; half the school, director, 2 pilots ----------------
+    sunAt(0, 1, 0, 14); placeStudents(true, true); girl.root.position.set(-5.8, 0, -8.0); girl.root.rotation.y = Math.PI; girl.head.rotation.x = -0.5;
+    boy.root.position.set(1.7, 0.06, 0.9); boy.root.rotation.y = Math.PI; boy.head.rotation.x = -0.5;
+    if (t < T.K) { const k = smooth(T.J, T.K, t); fov(lerp(46, 55, k)); setCam(camera, [lerp(0, 10, k), lerp(3, 40, k), lerp(14, 200, k)], [0, lerp(60, 70, k), -400]);
+      bigCounter(fx, t, ws(85) - 0.05, T.K - 0.02, 40, 'KM', {y: 1380, sub: 'VISIBLE DESDE'});
+    } else if (t < T.K2) { const k = (t - T.K) / (T.K2 - T.K); fov(60); setCam(camera, [lerp(-0.6, 0.6, k), 1.2, -13.4], [0.1, 3.2, 2]); Lb.label('MEDIO INSTITUTO', 540, 1450, t, ws(92) - 0.05, T.K2, true);
+    } else if (t < T.K3) { director.root.visible = true; director.root.position.set(1.2, 0.6, -13.6); director.root.rotation.y = 0.4; director.head.rotation.x = -0.45; director.scared(); director.eyes.forEach(e => e.scale.set(1.3, 1.4, 1));
+      const fall = clamp((t - T.K - 0.15 - (T.K2 - T.K)) / 0.4); mug.position.set(1.62, lerp(1.95, 0.7, fall * fall), -13.2); mug.rotation.z = fall * 2;
+      setCam(camera, [3.2, 2.2, -9.6], [1.2, 2.2, -13.6]); Lb.label('DIRECTOR', 540, 600, t, ws(95) - 0.05, T.K3, true);
+    } else { plane.visible = true; const k = (t - T.K3) / (T.Lt - T.K3); plane.position.set(lerp(160, 90, k), 128, -360); plane.rotation.y = Math.PI; plane.rotation.z = 0.04;
+      pilots.forEach((p, i) => { p.root.position.set(11.3 + i * 0.1, 1.15, i ? -0.75 : 0.75); p.root.rotation.y = Math.PI; p.root.scale.setScalar(0.85); p.scared(); p.head.rotation.y = i ? 0.3 : -0.3; p.armR.rotation.set(-2.4, 0, 0.3); });
+      const ck = plane.localToWorld(v3(11.5, 2.6, 0)); fov(50); setCam(camera, [ck.x - 3.5, ck.y + 1.2, ck.z + 7.5], [ck.x + 0.5, ck.y, ck.z]); sunAt(ck.x, ck.y - 1, ck.z, 12);
+      Lb.label('2 PILOTOS', 540, 600, t, ws(97) - 0.05, T.Lt, true); }
+  } else if (t < T.N) { // ---------------- 80 letters of smoke; runs out mid-surname ----------------
+    jp.visible = true; const out = t > ws(127) + 0.05; jets(t, !out || Math.sin(t * 40) > 0.6, out ? 0.4 : 1.4); fov(50);
+    if (t < T.Mt) { const hp = headPos(1); flyer.position.copy(hp).add(v3(8, 6, 14)); flyer.rotation.y = Math.PI / 2; flyPose(t); const k = (t - T.Lt) / (T.Mt - T.Lt);
+      flyer.updateMatrixWorld(true); const jw = jp.getWorldPosition(v3(0, 0, 0)); setCam(camera, [jw.x - lerp(1.6, 1.1, k), jw.y + lerp(1.7, 1.2, k), jw.z + 0.7], [jw.x, jw.y, jw.z]); sunAt(jw.x, jw.y, jw.z, 8);
+      Lb.label('DEPÓSITO: HUMO ROSA', 540, 560, t, ws(105) - 0.05, ws(109) - 0.1, true); bigCounter(fx, t, ws(113) - 0.05, T.Mt - 0.02, 80, 'LETRAS', {y: 1380, sub: 'MÁXIMO'});
+    } else { const hp = headPos(RN); const fall = t > ws(127) + 0.4 ? Math.pow(t - ws(127) - 0.4, 2) * 9 : 0; flyer.position.copy(hp).add(v3(-2, -1 - fall, 8)); flyer.rotation.y = Math.PI / 2; flyPose(t);
+      if (fall > 0) { boy.root.rotation.x = Math.PI / 2 + (t - ws(127)) * 4; boy.scared(); boy.armL.rotation.set(0, 0, -2.6); boy.armR.rotation.set(0, 0, 2.6); }
+      if (out) sputter.update(((t - ws(127)) * 1.5) % 1, flyer.position.x - 1, flyer.position.y, flyer.position.z, {spread: 0.4, size: 0.7, rise: 0.5});
+      const c = NAME.localToWorld(v3(150, 44, 0)); const k = (t - T.Mt) / (T.N - T.Mt); if (t < ws(125)) { fov(56); setCam(camera, [lerp(c.x - 30, c.x - 10, k), c.y - 40, c.z + 480], [c.x, c.y, c.z]); } else setCam(camera, [flyer.position.x + 5, flyer.position.y + 1 + fall * 0.5, flyer.position.z + 12], [flyer.position.x - 5, flyer.position.y - fall * 0.2, flyer.position.z - 6]); sunAt(flyer.position.x, flyer.position.y, flyer.position.z, 10);
+      if (t > ws(127)) { Lb.label('SIN GASOLINA', 540, 1450, t, ws(127), T.N - 0.05, true); }
+      const hp2 = Lb.proj(headPos(CUTO)); if (t > ws(129)) { Lb.label('¿...NGELES?', clamp(hp2[0] + 40, 200, 880), hp2[1] - 60, t, ws(130), T.N - 0.05, false); }
+    }
+  } else if (t < T.O) { // ---------------- the fountain only has 70 cm ----------------
+    sunAt(0, 1, 2, 10); ironBoyFountain(t); girl.root.visible = false; ruler.visible = true; const k = (t - T.N) / (T.O - T.N);
+    setCam(camera, [lerp(-4.8, -4.4, k), 2.3, lerp(5.6, 5.0, k)], [-2.0, 0.8, 1.0]); bigCounter(fx, t, ws(142) - 0.05, T.O - 0.02, 70, 'cm', {y: 1360, sub: 'DE AGUA'});
+    Lb.label('FUENTE DEL INSTITUTO', 540, 560, t, ws(137) - 0.05, ws(140), true);
+  } else if (t < T.Q) { // ---------------- 190 km/h = 5th floor into a baby pool ----------------
+    girl.root.visible = false; sunAt(BLD.x + 6, 6, BLD.z, 14);
+    const top = v3(BLD.x + 4.3, 16.45, BLD.z), tgt = v3(POOL.x, 2.0, POOL.z);
+    if (t < JUMP) { boy.root.position.copy(top); boy.root.rotation.y = Math.PI / 2; boy.scared(); boy.armL.rotation.set(0, 0, -0.9 - Math.sin(t * 7) * 0.3); boy.armR.rotation.set(0, 0, 0.9 + Math.sin(t * 7) * 0.3); }
+    else if (t < PLOP) { const u = (t - JUMP) / (PLOP - JUMP); const p = top.clone().lerp(tgt, u); p.y = lerp(top.y, tgt.y, u * u) + Math.sin(u * Math.PI) * 1.5; boy.root.position.copy(p); boy.root.rotation.set(Math.PI * smooth(0, 0.5, u), Math.PI / 2, 0); boy.scared(); boy.armL.rotation.set(0, 0, -2.6); boy.armR.rotation.set(0, 0, 2.6); }
+    else { boy.root.position.copy(tgt); boy.root.rotation.set(Math.PI, Math.PI / 2, 0); boy.legL.rotation.x = Math.sin(t * 9) * 0.35; boy.legR.rotation.x = -Math.sin(t * 9) * 0.35; poolSplash.update(t - PLOP, POOL.x, 0.5, POOL.z, {spread: 0.7, size: 0.9, rise: 2}); }
+    if (t < ws(156)) { fov(46); setCam(camera, [BLD.x + 24, 3.0, BLD.z + 22], [BLD.x + 4, 8.5, BLD.z]); bigCounter(fx, t, ws(152) - 0.05, ws(156) - 0.05, 190, 'km/h', {y: 1360, sub: 'CONTRA 70 cm DE AGUA'}); }
+    else { const by = boy.root.position.y; fov(46); setCam(camera, [BLD.x + 22, 2.4 + by * 0.3, BLD.z + 19], [BLD.x + 6, Math.max(2.5, by * 0.85), BLD.z], t > PLOP ? Math.max(0, 0.3 * (1 - (t - PLOP) / 0.5)) : 0, t); }
+    Lb.label('5º PISO', 540, 520, t, ws(161) - 0.05, ws(163), true); if (t > ws(165) - 0.05) { const pp = Lb.proj(v3(POOL.x, 1.3, POOL.z)); Lb.label('PISCINA DE BEBÉS', pp[0], pp[1] - 30, t, ws(165) - 0.05, T.Q, true); }
+  } else { // ---------------- back in the corridor: hola + eyebrows back ----------------
+    sunAt(CX, 0, 0, 8); boy.root.position.set(CX - 0.62, 0, 0); boy.root.rotation.y = Math.PI / 2 - 0.55; girl.root.position.set(CX + 0.62, 0, -0.2); girl.root.rotation.y = -Math.PI / 2 + 0.55;
+    boy.armR.rotation.set(-2.6 + Math.sin(t * 9) * 0.25, 0, -0.3); girl.armR.rotation.set(-2.6 + Math.sin(t * 9 + 1) * 0.25, 0, 0.3); boy.talk(t, t > ws(172) && t < ws(173) ? 1 : 0);
+    const bk = clamp((t - ws(176)) / 0.35); boy.brows.forEach(b => { b.visible = t > ws(176); b.position.y = 0.52 + (1 - easeOutBack(bk)) * 0.4; });
+    if (t > ws(172)) heartsAt(t, ws(172) + 0.2, v3(CX, 2.6, 0));
+    const k = clamp((t - T.Q) / (T.END - T.Q)); if (t < ws(175) - 0.1 || t > ws(179) - 0.1) setCam(camera, [CX + lerp(0.15, 0.0, k), 1.95, lerp(5.2, 4.7, k)], [CX, 1.55, -0.5]); else setCam(camera, [CX + 0.1, 2.2, 1.5], [CX - 0.75, 2.15, 0]);
+    Lb.label('"HOLA" ✓', 540, 1380, t, ws(172) - 0.05, ws(175) - 0.12, true); Lb.label('CEJAS ✓', 540, 1450, t, ws(176) - 0.05, ws(179) - 0.12, true);
+  }
+  const near = (T0, a = 0.3, b = 1.1) => t > T0 - a && t < T0 + b;
+  if (near(IGN)) dFire.update(t, IGN, boy.root.position.clone().add(v3(0, 1.9, 0)), {word: '¡FWOOSH!', soulStart: 1e9, ringSize: 0.01, punch: 0.08});
+  if (near(RI, 0.9)) dSplash.update(t, RI, v3(1.7, WATER_Y, 0.9), {word: '¡CHOF!', soulStart: 1e9, ringSize: 2.0});
+  if (near(PLOP)) dPool.update(t, PLOP, v3(POOL.x, 0.5, POOL.z), {word: '¡PLAF!', soulStart: 1e9, ringSize: 1.2});
+  d2.pre(t, RI, v3(1.7, WATER_Y, 0.9), {debrisScale: 0.35, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: Lb, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(179), T.END, 'ENVÍASELO A QUIEN NO SE ATREVE A DECIR HOLA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.09}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.09}, {f: 'sfx/bgm.mp3', t: 31.0, v: 0.09}, {f: 'sfx/bgm.mp3', t: 46.5, v: 0.09, fadeOut: [Math.max(0.1, T.END - 46.2), 1.4]},
+  {f: 'sfx/pop.mp3', t: ws(9), v: 0.4}, {f: 'sfx/tweet.wav', t: ws(10) + 0.1, v: 0.3}, {f: 'sfx/pop.mp3', t: ws(18), v: 0.35}, {f: 'sfx/ding.wav', t: ws(16), v: 0.3},
+  {f: 'sfx/whoosh.mp3', t: ws(22) - 0.1, v: 0.4}, {f: 'sfx/clang.mp3', t: ws(23) + 0.1, v: 0.5}, {f: 'sfx/buzz.wav', t: ws(28), v: 0.3},
+  {f: 'sfx/flash.wav', t: IGN - 0.05, v: 0.6}, {f: 'sfx/sizzle.wav', t: IGN + 0.1, v: 0.6}, {f: 'sfx/plane.mp3', t: LIFT, v: 0.55, trim: Math.max(0.5, T.F - LIFT)}, {f: 'sfx/boom.mp3', t: LIFT, v: 0.5},
+  {f: 'sfx/inflate.wav', t: T.E + 0.2, v: 0.3}, {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/splash.mp3', t: RI - 0.02, v: 1.0}, {f: 'sfx/splat.mp3', t: RI, v: 0.6}, {f: 'sfx/bubble.wav', t: RI + 0.5, v: 0.4},
+  {f: 'sfx/pop.mp3', t: ws(66) - 0.05, v: 0.4}, {f: 'sfx/sizzle.wav', t: ws(69) - 0.1, v: 0.35}, {f: 'sfx/pop.mp3', t: ws(69) - 0.05, v: 0.4}, {f: 'sfx/tweet.wav', t: ws(76), v: 0.3},
+  {f: 'sfx/whoosh.mp3', t: T.J + 0.1, v: 0.4}, {f: 'sfx/ding.wav', t: ws(85), v: 0.35}, {f: 'sfx/crowd.mp3', t: T.K, v: 0.25}, {f: 'sfx/clang.mp3', t: T.K3 - 0.2, v: 0.3}, {f: 'sfx/plane.mp3', t: T.K3, v: 0.5},
+  {f: 'sfx/ding.wav', t: ws(113), v: 0.35}, {f: 'sfx/alarm.wav', t: ws(125), v: 0.25}, {f: 'sfx/deflate.wav', t: ws(127), v: 0.5}, {f: 'sfx/fall.mp3', t: ws(128), v: 0.45},
+  {f: 'sfx/ding.wav', t: ws(142), v: 0.35}, {f: 'sfx/whoosh.mp3', t: JUMP, v: 0.5}, {f: 'sfx/fall.mp3', t: JUMP + 0.1, v: 0.4}, {f: 'sfx/splash.mp3', t: PLOP - 0.02, v: 0.9}, {f: 'sfx/splat.mp3', t: PLOP, v: 0.5},
+  {f: 'sfx/pop.mp3', t: ws(172) - 0.05, v: 0.4}, {f: 'sfx/boing.wav', t: ws(176), v: 0.5}, {f: 'sfx/ding.wav', t: ws(179), v: 0.4},
+];
+applyTeaser({climax: RI - 0.55, len: 1.7, hold: 0.9, label: '¿CÓMO HA ACABADO AQUÍ?'});
+window.__ready = true;
+</script>
+</body></html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner, applyTeaser} from '/lib/promo.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = skyTexture([[0, '#3f7fe0'], [.55, '#9ccaf2'], [1, '#eef6fc']]); scene.fog = new THREE.Fog(0xdcecf8, 80, 400);
+sun.intensity = 2.0; hemi.intensity = 0.9;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(x, y, z, r = 14) { sun.target.position.set(x, y, z); sun.position.set(x + 14, y + 26, z + 16); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 100}); sun.shadow.camera.updateProjectionMatrix(); }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ---------- globe texture (stylised continents + Everest marker) ----------
+const CONT = {
+  na: [[-165, 65], [-140, 70], [-95, 72], [-80, 63], [-60, 55], [-65, 45], [-80, 30], [-97, 25], [-105, 20], [-90, 15], [-83, 9], [-100, 18], [-115, 30], [-125, 45], [-140, 58]],
+  sa: [[-80, 10], [-60, 10], [-50, 0], [-35, -7], [-40, -22], [-55, -35], [-65, -55], [-72, -50], [-75, -20], [-81, -5]],
+  eu: [[-10, 36], [0, 43], [-5, 48], [5, 52], [10, 57], [20, 62], [30, 70], [45, 68], [40, 45], [28, 41], [15, 40], [5, 43]],
+  af: [[-17, 15], [-5, 35], [10, 37], [32, 31], [43, 12], [51, 11], [40, -15], [32, -28], [20, -35], [12, -17], [8, 4], [-8, 5]],
+  as: [[40, 45], [45, 68], [70, 73], [110, 76], [140, 72], [170, 66], [160, 55], [140, 50], [130, 40], [122, 30], [110, 20], [105, 10], [100, 15], [90, 22], [80, 8], [72, 20], [60, 25], [50, 30], [45, 38]],
+  au: [[113, -22], [130, -12], [142, -11], [153, -27], [150, -38], [140, -38], [130, -32], [115, -34]],
+  gl: [[-50, 60], [-20, 70], [-25, 82], [-60, 82], [-70, 76]], ar: [[35, 30], [55, 25], [60, 22], [52, 13], [43, 13], [35, 28]], in: [[68, 24], [88, 22], [80, 8], [73, 16]]};
+const globeT = canvasTex(2048, 1024, (g, w, h) => { const X = lo => (lo + 180) / 360 * w, Y_ = la => (90 - la) / 180 * h;
+  const oc = g.createLinearGradient(0, 0, 0, h); oc.addColorStop(0, '#3a8ad8'); oc.addColorStop(.5, '#2a72c8'); oc.addColorStop(1, '#3a8ad8'); g.fillStyle = oc; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; for (let lo = -180; lo <= 180; lo += 30) { g.beginPath(); g.moveTo(X(lo), 0); g.lineTo(X(lo), h); g.stroke(); } for (let la = -60; la <= 60; la += 30) { g.beginPath(); g.moveTo(0, Y_(la)); g.lineTo(w, Y_(la)); g.stroke(); }
+  Object.entries(CONT).forEach(([k, pts], i) => { g.beginPath(); pts.forEach(([lo, la], j) => j ? g.lineTo(X(lo), Y_(la)) : g.moveTo(X(lo), Y_(la))); g.closePath(); g.fillStyle = ['#5fb04a', '#4fa040', '#7ab85a', '#d8b860', '#6aae4a', '#d89a50', '#f2f4f6', '#d8b860', '#7ab85a'][i]; g.fill(); g.lineWidth = 4; g.strokeStyle = 'rgba(30,60,30,.5)'; g.stroke(); });
+  g.fillStyle = '#f2f4f6'; g.fillRect(0, Y_(-70), w, h); // antarctica
+  // Himalaya: brown band + Everest marker
+  g.fillStyle = '#9a7a5a'; g.beginPath(); g.ellipse(X(84), Y_(30), 70, 18, -0.2, 0, 7); g.fill();
+  g.fillStyle = '#ff2a2a'; g.beginPath(); g.moveTo(X(87), Y_(28) - 26); g.lineTo(X(87) - 18, Y_(28) + 8); g.lineTo(X(87) + 18, Y_(28) + 8); g.fill(); g.font = '800 30px B'; g.fillStyle = '#fff'; g.strokeStyle = '#1a1a2e'; g.lineWidth = 6; g.strokeText('EVEREST', X(87) - 62, Y_(28) + 44); g.fillText('EVEREST', X(87) - 62, Y_(28) + 44); });
+const globeMat = new THREE.MeshPhysicalMaterial({map: globeT, roughness: .35, clearcoat: .7, clearcoatRoughness: .2});
+const EV = (() => { const lat = 28 * Math.PI / 180, lon = 87 * Math.PI / 180; // three.js sphere uv: u=0 at -x... compute direction of (lon,lat) for SphereGeometry
+  const phi = (lon + Math.PI), theta = Math.PI / 2 - lat; return v3(-Math.cos(phi) * Math.sin(theta), Math.cos(theta), Math.sin(phi) * Math.sin(theta)).normalize(); })();
+const QEV = new THREE.Quaternion().setFromUnitVectors(EV, v3(0, 1, 0));
+
+// ---------- classroom (x -7..7, z -6..6, h 6) ----------
+const RH = 8;
+{ const floorT = canvasTex(512, 512, (g) => { g.fillStyle = '#b8865a'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 16; i++) { g.fillStyle = `hsl(28,${40 + rnd(i) * 10}%,${46 + rnd(i + 5) * 10}%)`; g.fillRect(0, i * 32 + 1, 512, 30); for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(((i * 97 + k * 131) % 512), i * 32, 2, 32); } } });
+  floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(3, 3);
+  const f = mesh(new THREE.PlaneGeometry(14, 12), new THREE.MeshPhysicalMaterial({map: floorT, roughness: .45, clearcoat: .3}), 0, 0.01, 0, scene, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true;
+  const g2 = mesh(new THREE.PlaneGeometry(600, 600), M(0x6fa84a, {r: 1}), 0, -0.02, 0, scene, false); g2.rotation.x = -Math.PI / 2; g2.receiveShadow = true; }
+const wallIn = M(0xf2ead8, {r: .9}), wallOut = M(0xe8c8a0, {r: .9}), trim = M(0x5a8a6a, {r: .7});
+const walls = new THREE.Group(); scene.add(walls);
+// back wall (blackboard) z=-6, left wall x=-7 (door), right wall x=7 (windows), front wall z=6 (windows, low so cameras can look in? keep a wall with big windows)
+mesh(new THREE.BoxGeometry(14.4, RH, 0.3), wallIn, 0, RH / 2, -6.15, walls);
+mesh(new THREE.BoxGeometry(0.3, RH, 12.6), wallIn, -7.15, RH / 2, 0, walls);
+[[-6.3, -3.3], [-0.9, 2.1], [4.5, 6.3]].forEach(([z0, z1]) => mesh(new THREE.BoxGeometry(0.3, RH, z1 - z0), wallIn, 7.15, RH / 2, (z0 + z1) / 2, walls));
+[[0.9, 0], [RH - 1.2, 1]].forEach(([y, top]) => [[-3.3, -0.9], [2.1, 4.5]].forEach(([z0, z1]) => mesh(new THREE.BoxGeometry(0.3, top ? 2.4 : 1.8, z1 - z0), wallIn, 7.15, top ? RH - 1.2 : 0.9, (z0 + z1) / 2, walls)));
+[[-3.3, -0.9], [2.1, 4.5]].forEach(([z0, z1]) => { const gl = mesh(new THREE.PlaneGeometry(z1 - z0, 2.4), new THREE.MeshPhysicalMaterial({color: 0xcfeaff, transparent: true, opacity: .25, roughness: 0, side: THREE.DoubleSide, depthWrite: false}), 7.15, 3.0, (z0 + z1) / 2, walls, false); gl.rotation.y = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(0.34, 0.1, z1 - z0), M(0xffffff), 7.15, 1.8, (z0 + z1) / 2, walls); mesh(new THREE.BoxGeometry(0.34, 0.1, z1 - z0), M(0xffffff), 7.15, 4.2, (z0 + z1) / 2, walls); mesh(new THREE.BoxGeometry(0.34, 2.4, 0.08), M(0xffffff), 7.15, 3.0, (z0 + z1) / 2, walls); });
+mesh(new THREE.BoxGeometry(14.4, 1.0, 0.1), trim, 0, 0.5, -5.98, walls); mesh(new THREE.BoxGeometry(0.1, 1.0, 12.4), trim, -6.98, 0.5, 0, walls);
+// blackboard
+{ const bb = canvasTex(1024, 400, (g, w, h) => { g.fillStyle = '#1f4a3a'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 30; i++) { g.beginPath(); g.moveTo(rnd(i) * w, rnd(i + 1) * h); g.lineTo(rnd(i + 2) * w, rnd(i + 3) * h); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.font = '700 72px B'; g.fillText('GEOGRAFÍA', 40, 100); g.font = '700 46px B'; g.fillText('Tema 7: Montañas', 40, 180); g.fillText('Everest = 8.848 m', 40, 250);
+    g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(640, 330); g.lineTo(780, 120); g.lineTo(920, 330); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(780, 120); g.lineTo(745, 172); g.lineTo(815, 172); g.fill(); });
+  mesh(RB(6.4, 2.6, 0.12, 0.04), M(0x8a6a4a), -1.5, 3.0, -5.95, walls); mesh(new THREE.PlaneGeometry(6.1, 2.35), new THREE.MeshStandardMaterial({map: bb, roughness: .9}), -1.5, 3.0, -5.88, walls, false); }
+// map poster + clock
+mesh(new THREE.PlaneGeometry(2.4, 1.3), new THREE.MeshStandardMaterial({map: globeT}), 4.4, 3.4, -5.98, walls, false);
+{ const ck = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 32), M(0xffffff), -6.95, 4.4, -2, walls); ck.rotation.z = Math.PI / 2; }
+// door on the left wall
+mesh(RB(0.12, 2.6, 1.3, 0.03), M(0x8a5a3a), -6.95, 1.3, 3.5, walls);
+// ceiling with cracks (canvas so cracks can grow)
+const crackC = document.createElement('canvas'); crackC.width = crackC.height = 512; const cg = crackC.getContext('2d'); const crackT = new THREE.CanvasTexture(crackC); crackT.colorSpace = THREE.SRGBColorSpace;
+const CR = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + rnd(i); let x = 256 + 30, y = 290; const pts = [[x, y]]; for (let k = 0; k < 7; k++) { x += Math.cos(a + (rnd(i * 9 + k) - .5) * 1.2) * 26; y += Math.sin(a + (rnd(i * 7 + k) - .5) * 1.2) * 26; pts.push([x, y]); } CR.push(pts); }
+function drawCeiling(k) { cg.fillStyle = '#f6f3ec'; cg.fillRect(0, 0, 512, 512); cg.strokeStyle = 'rgba(0,0,0,.06)'; for (let i = 0; i <= 8; i++) { cg.beginPath(); cg.moveTo(i * 64, 0); cg.lineTo(i * 64, 512); cg.stroke(); cg.beginPath(); cg.moveTo(0, i * 64); cg.lineTo(512, i * 64); cg.stroke(); }
+  if (k > 0) { cg.strokeStyle = '#3a3028'; cg.lineWidth = 3; CR.forEach(p => { const n = Math.floor(1 + k * (p.length - 1)); cg.beginPath(); p.slice(0, n).forEach(([x, y], j) => j ? cg.lineTo(x, y) : cg.moveTo(x, y)); cg.stroke(); }); } crackT.needsUpdate = true; }
+const ceiling = mesh(new THREE.BoxGeometry(14.6, 0.35, 12.6), [wallIn, wallIn, M(0xb0402a), new THREE.MeshStandardMaterial({map: crackT, roughness: .9}), wallIn, wallIn], 0, RH + 0.17, 0, scene);
+const lamps = []; [[-3, -2], [3, -2], [-3, 3], [3, 3]].forEach(([x, z]) => lamps.push(mesh(new THREE.BoxGeometry(1.8, 0.08, 0.5), new THREE.MeshBasicMaterial({color: 0xfffbea}), x, RH - 0.05, z, scene, false)));
+const roomL = [[-3, 0], [3, 0]].map(([x, z]) => { const l = new THREE.PointLight(0xfff2dc, 40, 18, 1.4); l.position.set(x, RH - 0.6, z); scene.add(l); return l; });
+// roof (exterior) - tiled hip roof
+const roof = new THREE.Group(); scene.add(roof); roof.position.y = RH + 0.35;
+{ const rs = new THREE.Shape(); rs.moveTo(-7.6, 0); rs.lineTo(7.6, 0); rs.lineTo(0, 3.4); rs.lineTo(-7.6, 0); const rg = new THREE.ExtrudeGeometry(rs, {depth: 13.2, bevelEnabled: false}); rg.translate(0, 0, -6.6); mesh(rg, M(0xb04a2e, {r: .8}), 0, 0, 0, roof); }
+// exterior skin (slightly outside)
+mesh(new THREE.BoxGeometry(14.9, RH + 0.4, 0.1), wallOut, 0, RH / 2, -6.35); mesh(new THREE.BoxGeometry(0.1, RH + 0.4, 12.9), wallOut, -7.35, RH / 2, 0);
+mesh(new THREE.PlaneGeometry(6, 1.2), new THREE.MeshStandardMaterial({map: textTexture('AULA 3 · GEOGRAFÍA', {w: 1024, h: 200, bg: '#1f4e9c', fg: '#fff', size: 90})}), 0, RH - 1.2, 6.42, scene, false);
+mesh(new THREE.BoxGeometry(14.9, RH + 0.4, 0.1), wallOut, 0, RH / 2, 6.35);
+for (let i = 0; i < 10; i++) { const g = new THREE.Group(); scene.add(g); const a = i / 10 * Math.PI * 2; g.position.set(Math.cos(a) * 22 + rnd(i) * 4, 0, Math.sin(a) * 20 + rnd(i + 3) * 4);
+  mesh(new THREE.CylinderGeometry(0.3, 0.4, 3.5, 10), M(0x6b4a2f), 0, 1.75, 0, g); [[0, 5, 0, 2.3], [1, 4.2, 0.5, 1.6], [-1, 4.4, -0.3, 1.7]].forEach(([x, y, z, r]) => mesh(new THREE.IcosahedronGeometry(r, 2), M(0x4f9a3f, {r: .9}), x, y, z, g)); }
+// desks
+const deskM = M(0xd8b078, {r: .55}), metal = M(0x5a6a7a, {m: .6, r: .4});
+function desk(x, z, rot = 0) { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z); g.rotation.y = rot; mesh(RB(1.5, 0.08, 0.9, 0.03), deskM, 0, 1.05, 0, g);
+  [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]].forEach(([a, b]) => mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.05, 8), metal, a, 0.52, b, g));
+  const ch = new THREE.Group(); g.add(ch); ch.position.set(0, 0, 0.85); mesh(RB(0.7, 0.07, 0.6, 0.02), M(0x2a6ad8), 0, 0.65, 0, ch); mesh(RB(0.7, 0.6, 0.06, 0.02), M(0x2a6ad8), 0, 1.0, 0.3, ch);
+  [[-0.3, -0.25], [0.3, -0.25], [-0.3, 0.25], [0.3, 0.25]].forEach(([a, b]) => mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 6), metal, a, 0.32, b, ch)); return g; }
+const KDESK = desk(-5.0, 2.6, 0.25), D2 = desk(-5.2, 5.0, 0.2); desk(5.6, 4.9, -0.1);
+const book = mesh(RB(0.5, 0.06, 0.36, 0.02), M(0xff3d6e), -5.0, 1.12, 2.5); book.rotation.y = 0.4;
+// teacher desk + small globe
+const TDESK = v3(-4.6, 0, -4.2);
+{ const g = new THREE.Group(); scene.add(g); g.position.copy(TDESK); mesh(RB(2.4, 0.1, 1.1, 0.03), M(0x8a5a3a), 0, 1.1, 0, g); mesh(RB(2.3, 1.0, 0.06, 0.02), M(0x7a4a2a), 0, 0.55, 0.5, g); [[-1.1], [1.1]].forEach(([a]) => mesh(RB(0.08, 1.05, 1.0, 0.02), M(0x7a4a2a), a, 0.53, 0, g)); }
+const smallGlobe = new THREE.Group(); scene.add(smallGlobe); smallGlobe.position.copy(TDESK).add(v3(0.4, 1.15, 0));
+{ mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.06, 20), M(0xc9a040, {m: .8, r: .3}), 0, 0.03, 0, smallGlobe); mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8), M(0xc9a040, {m: .8}), 0, 0.18, 0, smallGlobe);
+  const arc = mesh(new THREE.TorusGeometry(0.36, 0.015, 8, 40, Math.PI), M(0xc9a040, {m: .8, r: .3}), 0, 0.68, 0, smallGlobe, false); arc.rotation.z = Math.PI / 2 + 0.4;
+  const sg = mesh(new THREE.SphereGeometry(0.33, 48, 32), globeMat, 0, 0.68, 0, smallGlobe); sg.quaternion.copy(QEV).premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -0.4, 0.3))); smallGlobe.userData.sphere = sg; }
+// big globe
+const BG = new THREE.Group(); scene.add(BG); BG.position.set(1.2, 0, -0.8);
+const big = mesh(new THREE.SphereGeometry(1, 96, 64), globeMat, 0, 0, 0, BG); big.quaternion.copy(QEV);
+const pump = new THREE.Group(); scene.add(pump); { mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.9, 12), M(0x2a8ad8, {r: .3}), 0, 0.45, 0, pump); const h = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), M(0x444444), 0, 1.0, 0, pump); h.userData.h = true; mesh(new THREE.BoxGeometry(0.5, 0.05, 0.05), M(0x1a1a1a), 0, 1.25, 0, pump); mesh(new THREE.BoxGeometry(0.5, 0.04, 0.2), M(0x2a2a2a), 0, 0.02, 0, pump); }
+const pumpHandle = pump.children.slice(1);
+
+// ---------- characters ----------
+const kid = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'spiky', shirt: 0xff8a3d, pants: 0x2a3550, shoes: 0x8a2a1a, eyes: 0x5a3a20});
+const prof = makeCharacter2(scene, {hair: 0x6a4a3a, hairStyle: 'bun', shirt: 0x8a5ad8, pants: 0x3a3a4a, shoes: 0x1a1a1a, eyes: 0x3a6a8a, glasses: true, skin: 0xf0c8a8});
+const pointer = mesh(new THREE.CylinderGeometry(0.015, 0.025, 1.1, 8), M(0x8a5a3a), 0, -0.5, 0.1, prof.handR, false); pointer.rotation.x = Math.PI / 2 - 0.4;
+const exam = mesh(new THREE.PlaneGeometry(0.5, 0.66), new THREE.MeshStandardMaterial({side: THREE.DoubleSide, map: canvasTex(300, 400, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1a2e'; g.font = '700 26px B'; g.fillText('EXAMEN', 24, 44); g.font = '600 18px B';
+  for (let i = 0; i < 9; i++) { g.fillStyle = '#9aa'; g.fillRect(24, 80 + i * 28, 180 + rnd(i) * 60, 4); } g.strokeStyle = '#e01b24'; g.lineWidth = 10; g.beginPath(); g.ellipse(200, 300, 70, 80, 0, 0, 7); g.stroke(); g.fillStyle = '#e01b24'; g.font = '800 140px B'; g.textAlign = 'center'; g.fillText('0', 200, 350); })}), 0, -0.3, 0.1, prof.handR, false);
+// crampons under the kid's shoes
+const crampons = [kid.legL, kid.legR].map(l => { const g = new THREE.Group(); l.add(g); g.position.set(0, -0.79, 0.06); mesh(new THREE.BoxGeometry(0.24, 0.025, 0.42), M(0xb8c0c8, {m: .9, r: .2}), 0, 0, 0, g, false);
+  for (let i = 0; i < 10; i++) { const sp = mesh(new THREE.ConeGeometry(0.025, 0.1, 6), M(0xd8dde2, {m: .9, r: .15}), (i % 2 ? 0.1 : -0.1), -0.06, -0.18 + Math.floor(i / 2) * 0.09, g, false); sp.rotation.x = Math.PI; }
+  const fr = mesh(new THREE.ConeGeometry(0.025, 0.12, 6), M(0xd8dde2, {m: .9}), 0, -0.02, 0.24, g, false); fr.rotation.x = Math.PI / 2 + 0.5; [-0.06, 0.06].forEach(x => { const f2 = fr.clone(); f2.position.x = x; g.add(f2); }); return g; });
+const flag = new THREE.Group(); scene.add(flag);
+{ mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 10), M(0xd8dde2, {m: .8}), 0, 1.1, 0, flag); mesh(new THREE.ConeGeometry(0.05, 0.16, 8), M(0xd8dde2, {m: .9}), 0, -0.05, 0, flag).rotation.x = Math.PI;
+  const cl = mesh(new THREE.PlaneGeometry(1.0, 0.65, 12, 4), new THREE.MeshStandardMaterial({side: THREE.DoubleSide, map: textTexture('¡CIMA!', {w: 512, h: 330, bg: '#ff3d6e', fg: '#ffffff', size: 120})}), 0.52, 1.85, 0, flag, false); flag.userData.cloth = cl; flag.userData.base = cl.geometry.attributes.position.array.slice(); }
+function waveFlag(t) { const cl = flag.userData.cloth, pa = cl.geometry.attributes.position, b = flag.userData.base; for (let i = 0; i < pa.count; i++) { const x = b[i * 3]; pa.setZ(i, Math.sin(x * 6 - t * 9) * 0.07 * (x + 0.5)); } pa.needsUpdate = true; }
+const plaster = makeDust(scene, 30, 0xf2ece0), roofBits = makeDust(scene, 26, 0xb04a2e), poof = makeDust(scene, 14, 0xffffff);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xb04a2e});
+const chunks = []; for (let i = 0; i < 16; i++) { const c = mesh(new THREE.BoxGeometry(1.4 + rnd(i) * 1.6, 0.35, 1.2 + rnd(i + 4) * 1.4), i % 2 ? M(0xb04a2e) : wallIn, 0, -50, 0); const a = i / 16 * Math.PI * 2; chunks.push({c, v: v3(Math.cos(a) * (4 + rnd(i) * 5), 10 + rnd(i + 2) * 8, Math.sin(a) * (4 + rnd(i + 1) * 5)), w: v3(rnd(i) * 6, rnd(i + 3) * 6, rnd(i + 6) * 6), p0: v3(Math.cos(a) * 3, RH + 0.2, Math.sin(a) * 3)}); }
+
+// ---------- timing ----------
+const RI = ws(43) + 0.45, WP = makeWarp(RI, {pre: 0.8, slow: 0.25, stop: 0.16, post: 0.55, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(16) - 0.1, C: ws(24) - 0.05, D: ws(33) - 0.05, E: ws(37) - 0.05, F: WP.slowFrom, G: RI + 0.9, H: ws(55) - 0.08, END: we(63) + 0.6};
+const INF0 = ws(26), INF1 = ws(32) + 0.2;
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['la', 3], ['profe', 4, 4, C], ['de', 5], ['geografía', 6, 6, C]],
+  [['te', 7], ['pide', 8], ['señalar', 9], ['el', 10], ['Everest', 11, 11, Y], ['en', 12], ['el', 13], ['globo', 14, 14, C], ['terráqueo,', 15, 15, C]],
+  [['lo', 16], ['más', 17], ['recomendable', 18, 18, G], ['es', 19], ['señalarlo', 20, 20, G], ['con', 21], ['el', 22], ['dedo', 23, 23, G]],
+  [['y', 24], ['no', 25, 25, P], ['traer', 26, 26, P], ['un', 27], ['globo', 28, 28, C], ['terráqueo', 29, 29, C], ['de', 30], ['8', 31, 31, Y], ['metros,', 32, 32, Y]],
+  [['ponerte', 33, 33, P], ['crampones', 34, 34, O], ['Grivel', 35, 35, Y], ['G-12', 36, 36, Y]],
+  [['y', 37], ['escalarlo', 38, 38, O], ['con', 39], ['una', 40], ['bandera', 41, 41, P], ['gritando', 42], ['¡conquistado!', 43, 43, Y]],
+  [['Ya', 44], ['que', 45], ['si', 46], ['no,', 47], ['lo', 48], ['más', 49], ['probable', 50], ['es', 51], ['que', 52], ['te', 53], ['quedes', 54]],
+  [['sin', 55, 55, P], ['nota', 56, 56, C], ['y', 57], ['sin', 58, 58, P], ['techo.', 59, 59, O]],
+  [['Sígueme', 60, 60, Y], ['para', 61], ['más', 62], ['datos.', 63, 63, C]],
+], ws);
+const L = makeLabeler(camera);
+
+// globe shape: inflating (C), squashed against the ceiling, then free sphere r=4 after the roof goes
+function globeShape(t, s) { let rx, ry; if (t < INF0) { rx = ry = 0.0001; } else if (s < SI) { const k = smooth(INF0, INF1, t); rx = lerp(0.35, 4.3, k); ry = Math.min(rx, 3.95) + (rx > 3.95 && t > INF1 ? Math.sin(t * 30) * 0.01 : 0); }
+  else { const q = clamp((s - SI) / 0.3); const e = easeOutBack(q); rx = 4.3; ry = lerp(3.95, 4.3, e); } return {rx, ry, cy: ry}; }
+// point on the (ellipsoid) globe surface + oriented basis for a climber lying on it
+const PHI = Math.PI;
+function surf(th, sh) { const n0 = v3(Math.sin(th) * Math.cos(PHI), Math.cos(th), Math.sin(th) * Math.sin(PHI)); const p = v3(BG.position.x + sh.rx * n0.x, sh.cy + sh.ry * n0.y, BG.position.z + sh.rx * n0.z);
+  const n = v3(n0.x / sh.rx, n0.y / sh.ry, n0.z / sh.rx).normalize(); const up = v3(0, 1, 0).sub(n.clone().multiplyScalar(n.y)).normalize(); return {p, n, up}; }
+function placeClimber(ch, th, sh, t) { const {p, n, up} = surf(th, sh); const z = n.clone().negate(), y = up, x = y.clone().cross(z).normalize(); const m = new THREE.Matrix4().makeBasis(x, y, z);
+  ch.root.quaternion.setFromRotationMatrix(m); ch.root.position.copy(p).addScaledVector(n, 0.3).addScaledVector(up, -0.4); }
+
+function draw(t) {
+  const s = tau(t); const sh = globeShape(t, s); if (camera.fov !== 42) { camera.fov = 42; camera.updateProjectionMatrix(); } KDESK.visible = D2.visible = book.visible = !(t > T.E && t < T.G);
+  BG.scale.set(sh.rx, sh.ry, sh.rx); BG.position.y = sh.cy; BG.visible = sh.rx > 0.01; big.rotation.set(0, 0, 0); big.quaternion.copy(QEV);
+  kid.reset(t); prof.reset(t + 1); kid.root.quaternion.identity(); pointer.visible = true; exam.visible = false; flag.visible = false; pump.visible = false; crampons.forEach(c => c.visible = t > T.D - 0.2);
+  plaster.hide(); roofBits.hide(); poof.hide(); chunks.forEach(c => c.c.position.y = -50);
+  const roofGone = s >= SI; ceiling.visible = !roofGone; roof.visible = !roofGone; lamps.forEach(l => l.visible = !roofGone);
+  drawCeiling(clamp((t - (INF1 - 0.5)) / 1.2) * 0.6 + clamp((s - (SI - 0.6)) / 0.6) * 0.4);
+  if (roofGone) { const q = s - SI; chunks.forEach(c => { const pp = c.p0.clone().add(BG.position.clone().setY(0)).addScaledVector(c.v, q); pp.y -= 7 * q * q; if (pp.y < 0.2) pp.y = 0.2; c.c.position.copy(pp); c.c.rotation.set(c.w.x * q, c.w.y * q, c.w.z * q); });
+    plaster.update(Math.min(q, 2), BG.position.x, RH, BG.position.z, {spread: 2.6, size: 1.8, rise: 1.6}); roofBits.update(Math.min(q, 2), BG.position.x, RH + 1.5, BG.position.z, {spread: 3.0, size: 1.4, rise: 2.0}); }
+  // professor at the blackboard
+  prof.root.position.copy(TDESK).add(v3(-1.0, 0, 0.9)); prof.root.rotation.y = 0.75;
+  kid.root.position.copy(KDESK.position).add(v3(0, 0, 0.75)); kid.root.rotation.y = Math.PI - 0.6;
+
+  if (t < T.B) { // ---- the question ----
+    prof.armR.rotation.set(-1.6, 0, -0.5); prof.talk(t, t > ws(7) && t < ws(15) ? 1 : 0); kid.legL.rotation.x = kid.legR.rotation.x = -1.5; kid.root.position.y = 0.2; kid.root.rotation.y = Math.PI + 0.9 - 1.5; kid.root.position.add(v3(0, 0, 0.15));
+    kid.armL.rotation.set(-1.2, 0, 0.3); kid.armR.rotation.set(-1.2, 0, -0.3);
+    const k = t / T.B; setCam(camera, [lerp(-0.6, -1.1, k), 2.4, lerp(4.4, 3.6, k)], [-4.0, 1.7, -2.2]);
+    const p = L.proj(prof.root.position.clone().add(v3(0, 2.6, 0))); bubble(fx, clamp(p[0] + 60, 300, 800), Math.max(640, p[1] - 30), '¿Dónde está el Everest?', t, ws(7), T.B + 0.3, {size: 40});
+  } else if (t < T.C) { // ---- the sensible answer: point with a finger ----
+    kid.root.position.copy(TDESK).add(v3(0.9, 0, 1.25)); kid.root.rotation.y = Math.PI + 0.35; kid.armR.rotation.set(-1.75, 0, 0.35); kid.smile.scale.set(1.2, 1.2, 1);
+    prof.armR.rotation.set(-0.2, 0, -0.1); prof.smile.scale.set(1.3, 1.3, 1);
+    const sg = smallGlobe.userData.sphere; const k = (t - T.B) / (T.C - T.B); setCam(camera, [TDESK.x + lerp(2.6, 2.3, k), 1.95, TDESK.z + lerp(1.1, 0.9, k)], [TDESK.x + 0.5, 1.8, TDESK.z + 0.3]);
+    L.label('LO RECOMENDABLE: SEÑALARLO ✓', 540, 1450, t, ws(18) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { // ---- the 8 m globe gets inflated ----
+    pump.visible = true; pump.position.set(-1.45, 0, 3.55); kid.root.position.copy(pump.position).add(v3(-0.55, 0, 0.35)); kid.root.rotation.y = 2.0;
+    const pm = Math.abs(Math.sin(t * 7)); pumpHandle.forEach((c, i) => c.position.y = (i === 0 ? 1.0 : 1.25) - pm * 0.4); kid.armL.rotation.set(-1.2 + pm * 0.5, 0, 0.3); kid.armR.rotation.set(-1.2 + pm * 0.5, 0, -0.3); kid.body.position.y = -pm * 0.12;
+    prof.scared(); prof.armR.rotation.set(0, 0, 0.3); prof.armL.rotation.set(0, 0, -2.2);
+    const k = (t - T.C) / (T.D - T.C); setCam(camera, [-6.6, lerp(2.2, 2.8, k), 5.7], [-0.4, lerp(2.2, 3.2, k), 1.8], t > INF1 - 0.3 ? 0.02 : 0, t);
+    L.label('GLOBO TERRÁQUEO XXL', 540, 560, t, ws(28) - 0.05, ws(31) - 0.1, true); bigCounter(fx, t, ws(31) - 0.05, T.D - 0.02, 8, 'METROS', {y: 1380, sub: '¡NO CABE EN CLASE!'});
+  } else if (t < T.E) { // ---- crampons Grivel G-12 ----
+    kid.root.position.set(-3.4, 0, 2.2); kid.root.rotation.y = 0.35; kid.legR.rotation.x = -1.0 + Math.sin(t * 3) * 0.08; kid.smile.scale.set(1.3, 1.3, 1); kid.head.rotation.x = 0.35;
+    kid.armL.rotation.set(-0.5, 0, 0.5); kid.armR.rotation.set(-0.5, 0, -0.5); const k = (t - T.D) / (T.E - T.D);
+    setCam(camera, [-2.9 + k * 0.2, lerp(0.9, 1.1, k), 5.9], [-3.3, lerp(1.0, 1.2, k), 2.2]);
+    L.label('CRAMPONES GRIVEL G-12', 540, 560, t, ws(34) - 0.05, T.E - 0.02, true);
+  } else if (t < T.G) { // ---- climbing, flag into the ceiling, roof bursts ----
+    flag.visible = true; const climb = smooth(T.E, T.F - 0.1, t); let th = lerp(1.55, 1.0, climb);
+    if (s < SI) { placeClimber(kid, th, sh, t); kid.armL.rotation.set(-2.9 + Math.sin(t * 8) * 0.3, 0, 0.2); kid.armR.rotation.set(-2.9 - Math.sin(t * 8) * 0.3, 0, -0.2); kid.legL.rotation.x = Math.sin(t * 8) * 0.4; kid.legR.rotation.x = -Math.sin(t * 8) * 0.4; kid.head.rotation.x = -0.6;
+      kid.root.updateMatrixWorld(true); const hp = kid.handR.getWorldPosition(v3(0, 0, 0)); const {up} = surf(th, sh);
+      const thrust = t > WP.slowFrom ? smooth(WP.slowFrom, RI, t) : 0; flag.position.copy(hp).addScaledVector(up, -0.6 + thrust * 0.4); flag.quaternion.setFromUnitVectors(v3(0, 1, 0), up.clone().lerp(v3(0, 1, 0), thrust).normalize());
+      if (t > WP.slowFrom) { kid.armR.rotation.set(-3.1, 0, -0.1); kid.scared(); }
+    } else { const q = s - SI; const top = v3(BG.position.x, sh.cy + sh.ry, BG.position.z); const st = surf(1.0, sh).p; const u = clamp(q / 0.9); const pp = st.clone().lerp(top, u); pp.y += Math.sin(u * Math.PI) * 4;
+      kid.root.position.copy(pp); kid.root.rotation.set(u * Math.PI * 2, 0, 0); kid.scared(); kid.armL.rotation.set(0, 0, -2.6); kid.armR.rotation.set(-3.0, 0, 0); kid.root.updateMatrixWorld(true);
+      flag.position.copy(kid.handR.getWorldPosition(v3(0, 0, 0))).add(v3(0, -0.8, 0)); flag.quaternion.identity(); }
+    waveFlag(t);
+    const sd = surf(th, sh); const side = sd.up.clone().cross(sd.n).normalize();
+    if (t < T.F) { const k = (t - T.E) / (T.F - T.E); const kp = kid.root.position; const cp = kp.clone().addScaledVector(side, 6.3).addScaledVector(sd.n, 1.4).add(v3(0, 0.2, 0)); camera.fov = 62; camera.updateProjectionMatrix(); cp.x = clamp(cp.x, -6.7, 6.7); cp.z = clamp(cp.z, -5.8, 5.9); cp.y = Math.min(cp.y, 7.4); setCam(camera, cp.toArray(), kp.clone().addScaledVector(sd.up, 1.0).toArray()); }
+    else if (s < SI + 0.25) { const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2)); const kp = surf(1.0, sh).p; const cp = kp.clone().addScaledVector(side, 6.0).addScaledVector(sd.n, 1.2).add(v3(0, -0.6, 0)); camera.fov = 62; camera.updateProjectionMatrix(); cp.x = clamp(cp.x, -6.7, 6.7); cp.z = clamp(cp.z, -5.8, 5.9); cp.y = Math.min(cp.y, 7.4); setCam(camera, cp.toArray(), [kp.x, kp.y + 1.2, kp.z], t > RI ? Math.max(0, 0.35 * (1 - (t - RI) / 0.5)) : 0, t); slowmoOverlay(fx, W, H, slowk); }
+    else { setCam(camera, [-12, 9, 16], [BG.position.x, 8.5, BG.position.z], Math.max(0, 0.25 * (1 - (t - RI) / 0.8)), t); }
+    sunAt(BG.position.x, 3, BG.position.z, 16);
+  } else { // ---- outside: kid on the summit; profe with the exam ----
+    flag.visible = true; waveFlag(t); const top = v3(BG.position.x, sh.cy + sh.ry, BG.position.z); kid.root.position.copy(top).add(v3(0, -0.06, 0)); kid.root.rotation.y = 0.6; kid.armL.rotation.set(0, 0, -2.6 + Math.sin(t * 9) * 0.25); kid.armR.rotation.set(0, 0, 2.4);
+    flag.position.copy(top).add(v3(0.75, -0.1, -0.2)); flag.quaternion.identity(); kid.smile.scale.set(1.4, 1.4, 1);
+    if (t < T.H) { const k = (t - T.G) / (T.H - T.G); setCam(camera, [lerp(-17, -14, k), lerp(10, 11, k), lerp(21, 18, k)], [BG.position.x, 8.0, BG.position.z]); sunAt(BG.position.x, 4, BG.position.z, 16);
+      const p = L.proj(top.clone().add(v3(0, 2.6, 0))); bubble(fx, clamp(p[0] + 60, 300, 780), Math.max(620, p[1] - 20), '¡CONQUISTADO!', t, T.G, T.H + 0.2);
+    } else { exam.visible = true; pointer.visible = false; prof.root.position.set(-4.4, 0, 3.4); prof.root.rotation.y = 0.9; prof.armR.rotation.set(-1.4, 0, 0.1); prof.armL.rotation.set(0, 0, -0.2); prof.head.rotation.x = -0.25;
+      prof.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 0.35 : -0.35); b.position.y = 0.5; }); prof.smile.visible = false; prof.mouthO.visible = true; prof.mouthO.scale.set(0.8, 0.5, 1);
+      const k = clamp((t - T.H) / (T.END - T.H)); if (t < ws(58) - 0.05) setCam(camera, [-1.2, 2.2, 5.6 - k * 0.3], [-4.3, 1.9, 3.4]); else setCam(camera, [-5.4, 1.4, 5.3], [0.8, 8.5, -1.0]);
+      sunAt(-2, 2, 2, 14); L.label('SIN NOTA', 540, 1450, t, ws(56) - 0.05, T.END - 0.05, true); L.label('SIN TECHO', 540, 1590, t, ws(59) - 0.05, T.END - 0.05, true); }
+  }
+  if (t >= RI && t < RI + 1.2) death.update(t, RI, v3(BG.position.x, RH, BG.position.z), {word: '¡CRAAACK!', soulStart: 1e9, ringSize: 0.01, punch: 0.12});
+  d2.pre(t, RI, v3(BG.position.x, RH + 0.5, BG.position.z), {debrisScale: 1.0, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(60), T.END, 'ENVÍASELO A TU PROFE DE GEOGRAFÍA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.1}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.1, fadeOut: [Math.max(0.1, T.END - 15.2), 1.4]},
+  {f: 'sfx/pop.mp3', t: ws(7), v: 0.4}, {f: 'sfx/ding.wav', t: ws(18), v: 0.35},
+  ...Array.from({length: 9}, (_, i) => ({f: 'sfx/inflate.wav', t: INF0 + i * (INF1 - INF0) / 9, v: 0.35})), {f: 'sfx/creak.wav', t: INF1 - 0.4, v: 0.6}, {f: 'sfx/crack.wav', t: INF1, v: 0.45},
+  {f: 'sfx/clang.mp3', t: ws(34), v: 0.35}, {f: 'sfx/snap.mp3', t: ws(35), v: 0.4}, {f: 'sfx/creak.wav', t: T.E + 0.4, v: 0.5},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/crack.wav', t: RI - 0.05, v: 0.9}, {f: 'sfx/crash.mp3', t: RI, v: 1.0}, {f: 'sfx/boom.mp3', t: RI + 0.02, v: 0.8}, {f: 'sfx/rumble.wav', t: RI + 0.2, v: 0.6},
+  {f: 'sfx/trumpet.mp3', t: T.G, v: 0.35}, {f: 'sfx/rip.wav', t: T.H + 0.1, v: 0.35},
+  {f: 'sfx/pop.mp3', t: ws(56) - 0.05, v: 0.45}, {f: 'sfx/pop.mp3', t: ws(59) - 0.05, v: 0.45}, {f: 'sfx/ding.wav', t: ws(60), v: 0.4},
+];
+applyTeaser({climax: RI - 0.55, len: 1.7, hold: 0.9, label: '¿CÓMO HA ACABADO AQUÍ?'});
+window.__ready = true;
+</script>
+</body></html>
