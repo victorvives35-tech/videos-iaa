@@ -1,0 +1,504 @@
+[
+{
+"id": "r01",
+"art": "hook",
+"text": "Si nacieras como Rick Sanchez, serías el ser más inteligente de todo el universo.",
+"shots": [
+"hook",
+"face_smug"
+]
+},
+{
+"id": "r02",
+"art": "hook_list",
+"text": "Podrías viajar a cualquier dimensión, convertirte en un pepinillo... y aun así, serías la persona más triste de todas.",
+"shots": [
+"hook_list",
+"pickle_tease",
+"face_sad"
+]
+},
+{
+"id": "r03",
+"art": "title",
+"text": "Esta es tu vida.",
+"shots": [
+"title"
+]
+},
+{
+"id": "r04",
+"art": "ch_youth",
+"text": "Juventud.",
+"shots": [
+"ch_youth"
+]
+},
+{
+"id": "r05",
+"art": "genius_kid",
+"text": "Desde joven, tu cerebro va mucho más rápido que el de los demás. Inventas cosas que nadie entiende. Y te aburres. Te aburres muchísimo.",
+"shots": [
+"genius_kid",
+"inventions",
+"face_young"
+]
+},
+{
+"id": "r06",
+"art": "flesh_curtains",
+"text": "Así que haces lo que haría cualquiera: montas una banda. Se llama The Flesh Curtains. Contigo tocan Squanchy y tu mejor amigo, Birdperson.",
+"shots": [
+"flesh_curtains",
+"guitar_cu"
+]
+},
+{
+"id": "r07",
+"art": "rebellion",
+"text": "Juntos, os unís a una rebelión contra la Federación Galáctica. Fiestas, peleas y explosiones por toda la galaxia.",
+"shots": [
+"rebellion",
+"space_battle",
+"face_young"
+]
+},
+{
+"id": "r08",
+"art": "birdperson",
+"text": "Birdperson es lo más parecido a un hermano que vas a tener nunca. Y él lo sabe todo de ti.",
+"shots": [
+"birdperson",
+"brothers_photo"
+]
+},
+{
+"id": "r09",
+"art": "ch_family",
+"text": "La familia.",
+"shots": [
+"ch_family"
+]
+},
+{
+"id": "r10",
+"art": "diane",
+"text": "Un día conoces a Diane. Te casas con ella. Y tenéis una hija: Beth.",
+"shots": [
+"diane",
+"baby_beth"
+]
+},
+{
+"id": "r11",
+"art": "normal_life",
+"text": "Por primera vez, eres feliz siendo normal. Trabajas en tu garaje, cuidas de tu hija, y no necesitas nada más.",
+"shots": [
+"normal_life",
+"garage_happy"
+]
+},
+{
+"id": "r12",
+"art": "portal_offer",
+"text": "Hasta que, una noche, se abre un portal en tu garaje. Y por él aparece... otro tú. Otro Rick, de otra dimensión.",
+"shots": [
+"portal_offer",
+"prime_reveal",
+"face_shock"
+]
+},
+{
+"id": "r13",
+"art": "refuse",
+"text": "Te ofrece la tecnología para viajar entre dimensiones. Te dice que te unas a él. Y tú le dices que no. Que tienes una familia.",
+"shots": [
+"refuse",
+"face_angry"
+]
+},
+{
+"id": "r14",
+"art": "bomb",
+"text": "Ese Rick no acepta un no. Poco después, deja caer una bomba en tu casa a través de un portal.",
+"shots": [
+"bomb",
+"explosion"
+]
+},
+{
+"id": "r15",
+"art": "loss",
+"text": "Tú sobrevives. Diane y Beth, no.",
+"shots": [
+"loss",
+"loss_cu"
+]
+},
+{
+"id": "r16",
+"art": "ch_revenge",
+"text": "La venganza.",
+"shots": [
+"ch_revenge"
+]
+},
+{
+"id": "r17",
+"art": "squalor",
+"text": "Durante mucho tiempo, no haces nada. Vives entre escombros, borracho, destrozado.",
+"shots": [
+"squalor",
+"face_drunk"
+]
+},
+{
+"id": "r18",
+"art": "build_gun",
+"text": "Y entonces decides una cosa. Construyes tu propia pistola de portales. Y te juras que vas a encontrar a ese Rick. Al que llamarán Rick Prime.",
+"shots": [
+"build_gun",
+"gun_click",
+"prime_wanted"
+]
+},
+{
+"id": "r19",
+"art": "hunting",
+"text": "Te pasas años saltando de dimensión en dimensión. Matando a una versión de ti mismo tras otra. Buscando al único que importa.",
+"shots": [
+"hunting",
+"many_dead",
+"portal_jump"
+]
+},
+{
+"id": "r20",
+"art": "many_ricks",
+"text": "Descubres que hay infinitos Ricks. Algunos se juntan en una ciudad entera hecha de Ricks: la Ciudadela. Pero tú no encajas ni entre ellos.",
+"shots": [
+"many_ricks",
+"citadel",
+"face_sad"
+]
+},
+{
+"id": "r21",
+"art": "todo1",
+"text": "Tu lista va así. Encontrar a Rick Prime: pendiente. Recuperar a tu familia: imposible. Ser feliz: tachado.",
+"shots": [
+"todo1"
+]
+},
+{
+"id": "r22",
+"art": "give_up",
+"text": "Al final, te rindes. Dejas de buscar. Y haces algo muy raro para ti: buscas una dimensión donde haya otra Beth. Una que lleva veinte años sin su padre.",
+"shots": [
+"give_up",
+"dimension_search",
+"beth_window"
+]
+},
+{
+"id": "r23",
+"art": "ch_age70",
+"text": "Edad setenta.",
+"shots": [
+"ch_age70"
+]
+},
+{
+"id": "r24",
+"art": "knock_door",
+"text": "Llamas a la puerta. Beth, ya adulta, se queda de piedra. Su padre ha vuelto después de veinte años. Y tú te instalas en el garaje.",
+"shots": [
+"knock_door",
+"beth_shock",
+"garage_move"
+]
+},
+{
+"id": "r25",
+"art": "family_smith",
+"text": "La familia Smith: Beth, cirujana de caballos. Jerry, su marido, el hombre más inútil del multiverso. Summer, tu nieta. Y Morty.",
+"shots": [
+"family_smith",
+"jerry_cu",
+"morty_face"
+]
+},
+{
+"id": "r26",
+"art": "morty",
+"text": "Morty tiene catorce años. Es nervioso, inseguro, y no muy listo. Y precisamente por eso, es el compañero perfecto.",
+"shots": [
+"morty",
+"morty_face",
+"face_smug"
+]
+},
+{
+"id": "r27",
+"art": "adventures",
+"text": "Os lo lleváis a cualquier sitio. Planetas alienígenas, dimensiones absurdas, galaxias en guerra. Todo con un clic de tu pistola.",
+"shots": [
+"adventures",
+"adventures",
+"ride"
+]
+},
+{
+"id": "r28",
+"art": "flask",
+"text": "Bebes sin parar. Insultas a todo el mundo. Te ríes de los sentimientos. Y eructas en mitad de cada frase.",
+"shots": [
+"flask",
+"burp",
+"face_drunk"
+]
+},
+{
+"id": "r29",
+"art": "meeseeks",
+"text": "Tus inventos son legendarios. Una caja que crea criaturas azules que cumplen un deseo y desaparecen. Un sistema para meterte en los sueños de la gente. Una nave que habla.",
+"shots": [
+"meeseeks",
+"dream",
+"face_smug"
+]
+},
+{
+"id": "r30",
+"art": "cronenberg_potion",
+"text": "Pero a veces, la cosa sale mal. Una vez, para ayudar a Morty con una chica, creas una poción de amor. Y acabas convirtiendo a toda la humanidad en monstruos deformes.",
+"shots": [
+"cronenberg_potion",
+"cronenberg_world",
+"face_shock"
+]
+},
+{
+"id": "r31",
+"art": "bury",
+"text": "¿Tu solución? Saltar a otra dimensión donde tú y Morty acabáis de morir. Enterráis vuestros propios cadáveres en el jardín. Y seguís con vuestra vida como si nada.",
+"shots": [
+"bury",
+"bury_cu",
+"face_side"
+]
+},
+{
+"id": "r32",
+"art": "morty_trauma",
+"text": "Morty nunca lo olvidará. Tú haces como que no te importa.",
+"shots": [
+"morty_trauma",
+"face_side"
+]
+},
+{
+"id": "r33",
+"art": "wubba",
+"text": "Tu frase famosa es: wubba lubba dub dub. Todos creen que es una tontería. Pero Birdperson revela lo que significa en su idioma: estoy sufriendo mucho, por favor ayúdame.",
+"shots": [
+"wubba",
+"wubba_meaning",
+"face_sad"
+]
+},
+{
+"id": "r34",
+"art": "ch_pickle",
+"text": "Pickle Rick.",
+"shots": [
+"ch_pickle"
+]
+},
+{
+"id": "r35",
+"art": "pickle",
+"text": "Un día, para no ir a terapia familiar, te conviertes en un pepinillo. Sí. Un pepinillo.",
+"shots": [
+"pickle",
+"pickle_cu",
+"face_shock"
+]
+},
+{
+"id": "r36",
+"art": "pickle_rat",
+"text": "Acabas en una alcantarilla, construyes un cuerpo con restos de ratas, y te abres paso a tiros por una embajada. Todo... para no hablar de tus sentimientos.",
+"shots": [
+"pickle_rat",
+"embassy",
+"pickle_cu"
+]
+},
+{
+"id": "r37",
+"art": "therapy",
+"text": "Al final llegas a la terapia igual. Y la psicóloga lo resume perfectamente: eres tan listo que usas tu inteligencia para no tener que cambiar.",
+"shots": [
+"therapy",
+"therapist_quote",
+"face_angry"
+]
+},
+{
+"id": "r38",
+"art": "ch_betrayal",
+"text": "Las pérdidas.",
+"shots": [
+"ch_betrayal"
+]
+},
+{
+"id": "r39",
+"art": "wedding",
+"text": "Birdperson se casa. Vas a la boda. Y la novia resulta ser una agente de la Federación Galáctica. Es una trampa. Para atraparte a ti.",
+"shots": [
+"wedding",
+"tammy",
+"face_shock"
+]
+},
+{
+"id": "r40",
+"art": "birdperson_falls",
+"text": "Birdperson cae en el tiroteo. Tu mejor amigo. Por tu culpa.",
+"shots": [
+"birdperson_falls",
+"face_sad"
+]
+},
+{
+"id": "r41",
+"art": "prison_surrender",
+"text": "Para proteger a tu familia, te entregas. Te encierran en una prisión de máxima seguridad galáctica.",
+"shots": [
+"prison_surrender",
+"prison",
+"face_side"
+]
+},
+{
+"id": "r42",
+"art": "fed_crash",
+"text": "Y desde dentro, hundes a la Federación Galáctica entera, y acabas con el consejo de la Ciudadela de los Ricks. Solo para volver a casa.",
+"shots": [
+"fed_crash",
+"citadel_fall",
+"face_smug"
+]
+},
+{
+"id": "r43",
+"art": "evil_morty",
+"text": "Pero hay alguien todavía más listo de lo que crees: un Morty. Un Morty malvado, que lleva años planeando escapar de los Ricks. Y lo consigue.",
+"shots": [
+"evil_morty",
+"evil_morty",
+"face_shock"
+]
+},
+{
+"id": "r44",
+"art": "ch_prime",
+"text": "Rick Prime.",
+"shots": [
+"ch_prime"
+]
+},
+{
+"id": "r45",
+"art": "prime_found",
+"text": "Después de toda una vida, vuelves a cruzarte con Rick Prime. El hombre que mató a tu familia. Tu propia cara, sonriéndote.",
+"shots": [
+"prime_found",
+"face_evil",
+"face_angry"
+]
+},
+{
+"id": "r46",
+"art": "final_fight",
+"text": "La pelea es brutal. Dos genios iguales, con las mismas armas, la misma mente y el mismo odio.",
+"shots": [
+"final_fight",
+"face_angry",
+"face_evil"
+]
+},
+{
+"id": "r47",
+"art": "victory",
+"text": "Y por fin, lo consigues. Rick Prime muere. Llevas décadas esperando este momento.",
+"shots": [
+"victory",
+"explosion"
+]
+},
+{
+"id": "r48",
+"art": "empty",
+"text": "Y no sientes nada. Ni alegría. Ni paz. Solo un enorme vacío.",
+"shots": [
+"empty",
+"face_sad"
+]
+},
+{
+"id": "r49",
+"art": "todo2",
+"text": "La lista, al final, queda así. Venganza: hecha. Familia: perdida. Paz: pendiente.",
+"shots": [
+"todo2"
+]
+},
+{
+"id": "r50",
+"art": "ch_now",
+"text": "Ahora.",
+"shots": [
+"ch_now"
+]
+},
+{
+"id": "r51",
+"art": "garage_now",
+"text": "Vuelves al garaje. Sin un objetivo, por primera vez en tu vida.",
+"shots": [
+"garage_now",
+"flask_still"
+]
+},
+{
+"id": "r52",
+"art": "morty_hug",
+"text": "Y Morty está ahí. El chaval al que llevas años arrastrando por el universo. El que, a pesar de todo, siempre vuelve.",
+"shots": [
+"morty_hug",
+"hug_cu",
+"morty_face"
+]
+},
+{
+"id": "r53",
+"art": "maybe",
+"text": "Quizá eres el ser más listo del multiverso. Pero lo único que nunca has sabido inventar... es una forma de no estar solo.",
+"shots": [
+"maybe",
+"stars",
+"face_sad"
+]
+},
+{
+"id": "r55",
+"art": "ending",
+"text": "¿Y tú? ¿Habrías hecho algo diferente? Te leo en los comentarios.",
+"shots": [
+"ending"
+]
+}
+]
