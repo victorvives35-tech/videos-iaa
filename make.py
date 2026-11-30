@@ -16,22 +16,34 @@ CLIMAX = {"semilla": (39, 62), "ladrillo": (34, 62), "mochila": (40, 62)}
 os.makedirs("output/audio", exist_ok=True)
 
 
+SPEED = 0.78      # la historia se reproduce más rápida (63 s -> ~49 s)
+MIN_LEN = 60.5    # mínimo 1 minuto, sin alargarlo más de la cuenta
+
+
 def build(name):
     m = importlib.import_module(f"stories.{name}")
     narr = audio.tts(m.MORAL_TEXT, f"output/audio/{name}_moraleja.mp3")
     nlen = len(audio.load_audio(narr)) / audio.SR
-    narr_start = m.MORAL_T + 1.3
-    duration = max(m.DURATION, narr_start + nlen + 3.0)
-    m.DURATION = duration  # la historia usa DURATION para el fundido final
+    moral_real = m.MORAL_T * SPEED           # cuándo aparece la moraleja en el vídeo final
+    narr_start = moral_real + 1.0
+    duration = max(MIN_LEN, narr_start + nlen + 2.2)
+    # DURATION en tiempo de la historia (para el fundido final)
+    m.DURATION = m.MORAL_T + (duration - moral_real)
+
+    def draw(ctx, t):
+        st = t / SPEED if t < moral_real else m.MORAL_T + (t - moral_real)
+        m.draw(ctx, st)
+
     extra = None
     if name == "semilla":
-        extra = audio.rain_noise(duration, 23.0, 27.0)
-    mixed = audio.mix(duration, m.MOOD, narr, narr_start, CLIMAX[name], m.MORAL_T, extra,
-                      seed=STORIES.index(name))
+        extra = audio.rain_noise(duration, 23.0 * SPEED, 27.0 * SPEED)
+    c0, c1 = CLIMAX[name]
+    mixed = audio.mix(duration, m.MOOD, narr, narr_start, (c0 * SPEED, c1 * SPEED), moral_real,
+                      extra, seed=STORIES.index(name))
     wav = f"output/audio/{name}.wav"
     audio.write_wav(wav, mixed)
     out = f"output/{name}.mp4"
-    render(m.draw, duration, out, audio_path=wav)
+    render(draw, duration, out, audio_path=wav)
     return f"{out} ({duration:.1f} s)"
 
 

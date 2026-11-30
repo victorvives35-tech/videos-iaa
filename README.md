@@ -9,9 +9,9 @@ se cuenta con imagen + texto arriba, y al final aparece la **moraleja narrada**
 
 | Archivo | Historia | Moraleja | Duración |
 |---|---|---|---|
-| `output/semilla.mp4` | Dos amigos plantan una semilla; uno la desentierra cada día | Paciencia: lo que vale la pena crece despacio | ~81 s |
-| `output/ladrillo.mp4` | Uno intenta saltar el muro y se rinde; el otro pone un ladrillo al día | Constancia: un pequeño paso cada día | ~79 s |
-| `output/mochila.mp4` | Dos suben una montaña cargando piedras (miedo, excusas, qué dirán…) | Soltar lo que pesa | ~78 s |
+| `output/semilla.mp4` | Dos amigos plantan una semilla; uno la desentierra cada día | Paciencia: lo que vale la pena crece despacio | ~62 s |
+| `output/ladrillo.mp4` | Uno intenta saltar el muro y se rinde; el otro pone un ladrillo al día | Constancia: un pequeño paso cada día | ~64 s |
+| `output/mochila.mp4` | Dos suben una montaña cargando piedras (miedo, excusas, qué dirán…) | Soltar lo que pesa | ~63 s |
 
 Todos duran más de 60 s, por lo que cuentan como vídeo largo en TikTok (monetizable
 con el Creator Rewards Program, que exige más de 1 minuto).

@@ -351,9 +351,9 @@ RAIN = rng_points(3, 260, 0, W, 0, H)
 
 def sky(ctx, day=0.0, warm=0.0):
     """day: 0 noche, 1 día. warm: tinte cálido (atardecer / calor)."""
-    night_top, night_bot = hexc("#05060a"), hexc("#141823")
-    day_top, day_bot = hexc("#2b3a4a"), hexc("#6d7f8c")
-    warm_top, warm_bot = hexc("#3a1e14"), hexc("#b0643a")
+    night_top, night_bot = hexc("#000000"), hexc("#07080b")
+    day_top, day_bot = hexc("#07090c"), hexc("#1b1f25")
+    warm_top, warm_bot = hexc("#0c0604"), hexc("#3d2214")
     top = mix(night_top, day_top, day)
     bot = mix(night_bot, day_bot, day)
     top = mix(top, warm_top, warm)
@@ -403,7 +403,7 @@ def ground(ctx, gy=1180, color="#2a2826", dry=0.0, grass=0.0, t=0.0):
     c = hexc(color)
     bot = min(H, gy + 380)
     g = cairo.LinearGradient(0, gy, 0, bot)
-    g.add_color_stop_rgba(0, *mix(c, hexc("#4a4640"), 0.4))
+    g.add_color_stop_rgba(0, *mix(c, hexc("#3a3835"), 0.35))
     g.add_color_stop_rgba(0.7, *c)
     g.add_color_stop_rgba(1, 0, 0, 0, 1)
     ctx.set_source(g)
@@ -529,7 +529,12 @@ def wrap(ctx, s, size, maxw, weight=cairo.FONT_WEIGHT_BOLD, font=FONT):
     return lines
 
 
+SHOW_TOP_TEXT = False
+
+
 def caption(ctx, t, captions, y=330, size=58):
+    if not SHOW_TOP_TEXT:
+        return
     """captions: lista (t0, t1, texto). Aparece con fundido + leve subida."""
     for t0, t1, s in captions:
         if t0 - 0.01 <= t <= t1:
@@ -554,6 +559,8 @@ def bubble(ctx, t, t0, t1, s, x, y, size=46, wobble=True, color=(1, 1, 1, 1)):
 
 
 def day_label(ctx, t, labels, y=470):
+    if not SHOW_TOP_TEXT:
+        return
     """labels: lista (t0, t1, 'DÍA 1'). Etiqueta pequeña tipo contador."""
     for t0, t1, s in labels:
         if t0 <= t <= t1:
@@ -593,7 +600,16 @@ def moral_card(ctx, t, t0, title, lines, sub=None):
              weight=cairo.FONT_WEIGHT_NORMAL)
 
 
+def vignette(ctx):
+    g = cairo.RadialGradient(W / 2, 1050, 300, W / 2, 1050, 1150)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0)
+    g.add_color_stop_rgba(1, 0, 0, 0, 0.75)
+    ctx.set_source(g)
+    ctx.paint()
+
+
 def fade(ctx, t, duration, fin=0.8, fout=0.0):
+    vignette(ctx)
     a = 0.0
     if t < fin:
         a = 1 - seg(t, 0, fin, lambda u: u)

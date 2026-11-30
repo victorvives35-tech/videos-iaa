@@ -15,8 +15,8 @@ DURATION = 76.0
 MORAL_T = 63.0
 GY = 1180
 MORAL_TEXT = ("Moraleja. Lo que de verdad vale la pena crece despacio. "
-              "Si cada día arrancas tu semilla para ver si funciona, nunca la dejarás crecer. "
-              "Riega, espera, y confía en tus raíces.")
+              "No arranques tu semilla cada día para ver si funciona. "
+              "Confía en tus raíces.")
 MOOD = "hopeful"
 
 gfn = lambda x: GY
@@ -258,7 +258,7 @@ def draw(ctx, t):
     day_label(ctx, t, DAYS)
     moral_card(ctx, t, MORAL_T, "MORALEJA", [
         ("Lo que de verdad vale la pena crece despacio.", 3.0),
-        ("Si cada día arrancas tu semilla para ver si funciona, nunca la dejarás crecer.", 4.5),
-        ("Riega. Espera. Confía en tus raíces.", 2.0),
+        ("No arranques tu semilla cada día para ver si funciona.", 3.6),
+        ("Confía en tus raíces.", 2.0),
     ])
     fade(ctx, t, DURATION, 0.8, 1.2)
