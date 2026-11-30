@@ -18,15 +18,15 @@ con el Creator Rewards Program, que exige más de 1 minuto).
 
 ## Versiones cortas (~20 s)
 
-`output/cortos/` tiene la versión rápida de cada historia (20–22 s): empieza ya en
-plena acción, salta de momento clave en momento clave con cortes rápidos y cierra
-con una sola frase de aprendizaje (texto + voz).
+`output/cortos/` tiene la versión rápida de cada historia: empieza ya en plena
+acción, salta de momento clave en momento clave con cortes rápidos y **termina sin
+texto ni voz**: la última imagen cuenta el aprendizaje.
 
-| Archivo | Duración | Frase final |
+| Archivo | Duración | Final |
 |---|---|---|
-| `output/cortos/semilla.mp4` | 20 s | «Lo que vale la pena crece despacio.» |
-| `output/cortos/ladrillo.mp4` | 22 s | «Un ladrillo no cambia nada. Mil, lo cambian todo.» |
-| `output/cortos/mochila.mp4` | 21 s | «No es la montaña lo que te frena. Es lo que cargas.» |
+| `output/cortos/semilla.mp4` | ~22 s | Los dos sentados a la sombra del árbol |
+| `output/cortos/ladrillo.mp4` | ~20 s | Los dos celebrando encima del muro |
+| `output/cortos/mochila.mp4` | ~19 s | El otro suelta su primera piedra y mira a la cima |
 
 Se generan con `python make_short.py` (el montaje de cada uno está en `EDL`).
 
