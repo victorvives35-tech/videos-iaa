@@ -210,19 +210,27 @@ def hole(ctx, x, depth, w=110, water=None):
         ctx.fill()
 
 
-def shovel(ctx, j, facing):
-    """Pala en las manos: del codo a la mano y sigue."""
-    ex, ey = j["lel"]
+def shovel(ctx, j, facing, ground_y):
+    """Pala con la hoja SIEMPRE hacia abajo, hacia el suelo delante de él."""
     hx, hy = j["lha"]
-    dx, dy = hx - ex, hy - ey
+    tx = j["hip"][0] + facing * 55           # punto donde clava la pala
+    ty = ground_y + 6
+    dx, dy = tx - hx, ty - hy
     n = math.hypot(dx, dy) or 1
     dx, dy = dx / n, dy / n
-    bx, by = hx + dx * 120, hy + dy * 120
+    L = 175
+    top = (hx - dx * 45, hy - dy * 45)       # empuñadura por encima de las manos
+    bx, by = hx + dx * (L - 45), hy + dy * (L - 45)  # arranque de la hoja
     ctx.set_source_rgba(0.55, 0.42, 0.28, 1)
     ctx.set_line_width(7)
     ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-    ctx.move_to(hx - dx * 50, hy - dy * 50)
+    ctx.move_to(*top)
     ctx.line_to(bx, by)
+    ctx.stroke()
+    # mango en T
+    px, py = -dy, dx
+    ctx.move_to(top[0] - px * 14, top[1] - py * 14)
+    ctx.line_to(top[0] + px * 14, top[1] + py * 14)
     ctx.stroke()
     ctx.save()
     ctx.translate(bx, by)
@@ -322,9 +330,9 @@ def draw(ctx, t):
     jh = hero.draw(ctx, t)
     # palas
     if t < 14.6:
-        shovel(ctx, jh, -1)
+        shovel(ctx, jh, -1, jh["_g"][1])
     if t < 11.7:
-        shovel(ctx, jg, 1)
+        shovel(ctx, jg, 1, GY + min(40, hole_depth(t, GREY_HOLES[min(2, sum(1 for h in GREY_HOLES if t >= h[1] - 0.8) - 1 if t >= 2.4 else 0)])))
     else:
         ctx.save()
         ctx.translate(480, GY - 6)

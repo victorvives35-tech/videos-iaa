@@ -1,6 +1,6 @@
 """Lote 2: historias con cámara, luz, SFX de ElevenLabs y banda sonora.
 
-Uso: python make_v2.py [sombra pozo velas]
+Uso: python make_v2.py [hacha pozo velas]
 Salida: output/v2/<historia>.mp4
 """
 import importlib
@@ -12,7 +12,7 @@ from multiprocessing import Pool
 from engine import audio, fx
 from engine.anim import render
 
-STORIES = ["sombra", "pozo", "velas"]
+STORIES = ["hacha", "pozo", "velas"]
 OUT = "output/v2"
 os.makedirs(OUT, exist_ok=True)
 os.makedirs("output/audio", exist_ok=True)

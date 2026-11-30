@@ -38,7 +38,7 @@ sonido de ElevenLabs** y banda sonora por secciones. Sin texto: la imagen lo cue
 
 | Archivo | Historia | Giro |
 |---|---|---|
-| `output/v2/sombra.mp4` (24 s) | Una sombra de monstruo en la cueva; uno huye, el otro avanza | Es un gatito con una rama detrás, delante de un farol |
+| `output/v2/hacha.mp4` (23 s) | Dos leñadores: uno para a afilar el hacha y el otro se ríe y sigue golpeando | El que afiló tumba el árbol en tres golpes; luego le presta la piedra al otro |
 | `output/v2/pozo.mp4` (25 s) | Sequía: uno cava poco en muchos sitios, el otro hondo en uno | El corte bajo tierra muestra que el primero se quedó a un palmo del agua |
 | `output/v2/velas.mp4` (24 s) | Oscuridad: él comparte su llama y la luz se contagia | El viento apaga al egoísta y es él quien vuelve a encenderla |
 
