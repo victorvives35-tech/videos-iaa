@@ -1,0 +1,4 @@
+output/preview/
+output/audio/*.wav
+__pycache__/
+*.pyc
