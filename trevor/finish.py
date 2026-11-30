@@ -64,7 +64,7 @@ for bt in np.arange(hb0, hb1, 1.1):
         hit = np.sin(2 * np.pi * 48 * tt) * np.exp(-tt * 14) * amp * 2.2
         music[i:i + L] += hit[:max(0, N - i)].astype(np.float32)
 # impact booms
-for sid in ('n03',):
+for sid in ('t03', 't48'):
     i = int(sc[sid]['start'] * SR)
     L = int(3 * SR)
     tt = np.arange(L) / SR
