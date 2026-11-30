@@ -46,6 +46,7 @@ for k in range(int(TOTAL / CH) + 2):
             sig += 0.25 * np.sin(2 * np.pi * 2 * (f + det) * tt)
     sig *= env
     a, b = max(i0, 0), min(i0 + seglen, N)
+    if a >= b: continue
     music[a:b] += sig[a - i0:b - i0].astype(np.float32)
 # airy noise bed (lowpassed)
 noise = rng.normal(0, 1, N).astype(np.float32)
