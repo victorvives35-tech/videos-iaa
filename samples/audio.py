@@ -1,0 +1,106 @@
+"""Sonido de las muestras a partir de sus eventos: python3 samples/audio.py <video.mp4> <bed> -> <video>_final.mp4
+
+Sintetiza choques (cristal, metal, golpe), pitidos de salida, etc., y los mezcla con un ambiente de cache/sfx.
+"""
+import json
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+
+SR = 44100
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def decode(p):
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+
+
+def env(n, attack, decay):
+    t = np.arange(n) / SR
+    return np.minimum(1, t / max(attack, 1e-4)) * np.exp(-t / decay)
+
+
+rng = np.random.default_rng(1)
+
+
+def tone(freqs, dur, decay, attack=0.001, noise=0.0):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    s = sum(a * np.sin(2 * np.pi * f * t + rng.random() * 6) for f, a in freqs)
+    if noise:
+        s = s + rng.standard_normal(n) * noise * np.exp(-t / 0.004)
+    return (s * env(n, attack, decay)).astype(np.float32)
+
+
+def glass(v):    # canica contra canica: "clac" de cristal
+    f = 2600 + rng.random() * 1400
+    return tone([(f, 1), (f * 2.76, 0.4), (f * 5.4, 0.15)], 0.12, 0.018, noise=0.6) * (0.25 + 0.6 * v)
+
+
+def peg(v):      # pivote metálico con tono
+    f = rng.choice([1318.5, 1568, 1760, 2093, 2349.3])
+    return tone([(f, 1), (f * 2.01, 0.25), (f * 3.9, 0.08)], 0.35, 0.09, noise=0.25) * (0.15 + 0.4 * v)
+
+
+def thud(v):     # rampa / pared: golpe + rodadura
+    return tone([(180 + rng.random() * 80, 1), (520, 0.3), (1900, 0.15)], 0.15, 0.03, noise=0.8) * (0.2 + 0.55 * v)
+
+
+def beep(go=False):
+    f = 1320 if go else 880
+    n = int((0.6 if go else 0.22) * SR)
+    t = np.arange(n) / SR
+    s = (np.sign(np.sin(2 * np.pi * f * t)) * 0.25 + np.sin(2 * np.pi * f * t) * 0.5)
+    e = np.minimum(1, t / 0.005) * np.minimum(1, (n / SR - t) / 0.03)
+    return (s * e * 0.35).astype(np.float32)
+
+
+def main(video, bed):
+    data = json.loads(Path(video + ".events.json").read_text())
+    n = int(data["dur"] * SR)
+    out = np.zeros(n + SR, np.float32)
+
+    def add(sig, at, g=1.0):
+        i = int(at * SR)
+        j = min(len(out), i + len(sig))
+        out[i:j] += sig[: j - i] * g
+
+    go_t = None
+    for e in data["events"]:
+        k, t = e["type"], e["t"]
+        if k == "hit":
+            v = e.get("v", 0.5)
+            add({"mm": glass, "peg": peg}.get(e.get("kind"), thud)(v), t)
+        elif k == "beep":
+            add(beep(), t)
+        elif k == "go":
+            add(beep(True), t)
+            go_t = t
+    # ambiente de estadio: más bajo en la cuenta atrás, sube al dar la salida
+    crowd = decode(ROOT / "cache" / "sfx" / f"{bed}.mp3")
+    crowd = np.resize(crowd, n)
+    x = np.arange(n) / SR
+    level = np.where(x < (go_t or 0), 0.25, 0.25 + 0.35 * np.clip((x - (go_t or 0)) / 0.6, 0, 1))
+    out[:n] += crowd * level
+    out = out[:n]
+    out[-int(0.4 * SR):] *= np.linspace(1, 0, int(0.4 * SR))
+    out /= max(1.0, float(np.abs(out).max()) / 0.95)
+    wav = video + ".wav"
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((np.clip(out, -1, 1) * 32767).astype(np.int16).tobytes())
+    final = video.replace(".mp4", "_final.mp4")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", video, "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", final], check=True)
+    print("OK ->", final)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
