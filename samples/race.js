@@ -338,7 +338,7 @@ export function frame(g, t, f, st, ev) {
     g.save(); g.translate(W / 2, H * 0.48); g.rotate(pt * 0.2); g.globalAlpha = 0.12 * a; g.fillStyle = '#ffd84a';
     for (let k = 0; k < 12; k++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(-90, -1200); g.lineTo(90, -1200); g.fill(); } g.restore();
     text(g, '¡CAMPEÓN!', W / 2, H * 0.2, { size: 120, weight: 900, italic: true, color: '#ffd84a', stroke: 22, alpha: easeOut(pt / 0.5) });
-    const top = sim.order.slice(0, 3), slots = [[1, 0, 360], [0, -330, 250], [2, 330, 180]];
+    const top = sim.order.slice(0, 3), slots = [[1, -330, 250], [2, 330, 180], [0, 0, 360]];
     for (const [k, dx, h] of slots) {
       const m = sim.ms[top[k]]; if (!m) continue;
       const rise = easeOut((pt - 0.3 - k * 0.25) / 0.6); if (rise <= 0) continue;
