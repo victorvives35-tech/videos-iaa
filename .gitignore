@@ -2,3 +2,4 @@ cache/work/
 cache/samples/
 node_modules/
 __pycache__/
+output/quiz/
