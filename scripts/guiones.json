@@ -1,0 +1,30 @@
+{
+  "earth": [
+    {"id":"hook","text":"What if the Earth stopped spinning… right now?"},
+    {"id":"speed","text":"At the equator, you're moving at about one thousand six hundred seventy kilometers per hour. If the planet stops, you don't."},
+    {"id":"fly","text":"Anything not anchored to bedrock would be flung east. People, cars, buildings… even the atmosphere itself."},
+    {"id":"ocean","text":"Without the spin, water would no longer bulge at the equator. The oceans would drain toward the poles, leaving one giant supercontinent in the middle."},
+    {"id":"day","text":"And one day would last an entire year. Six months of scorching sunlight… then six months of frozen night."},
+    {"id":"mag","text":"Even Earth's magnetic field could weaken, leaving us more exposed to the solar wind."},
+    {"id":"end","text":"Relax. Nothing out there is powerful enough to stop it. Follow for more."}
+  ],
+  "ocean": [
+    {"id":"hook","text":"How deep can you go in the ocean before it crushes you?"},
+    {"id":"d40","text":"At forty meters, the limit for recreational divers, the color red has already vanished."},
+    {"id":"d332","text":"Three hundred thirty-two meters. The world record for scuba diving."},
+    {"id":"d828","text":"At eight hundred twenty-eight meters, the entire Burj Khalifa would fit. And down here, almost no sunlight reaches."},
+    {"id":"d2000","text":"Below two thousand meters, sperm whales hunt giant squid, holding their breath for over an hour."},
+    {"id":"d3800","text":"At three thousand eight hundred meters lies the Titanic."},
+    {"id":"d10900","text":"And at the very bottom, the Mariana Trench. Nearly eleven thousand meters. Mount Everest would fit inside with room to spare. The pressure is over a thousand times what you feel at the surface."},
+    {"id":"end","text":"We've mapped the surface of the Moon in more detail than this place. Follow for more."}
+  ],
+  "scale": [
+    {"id":"hook","text":"This is Earth. It looks huge… until we zoom out."},
+    {"id":"moon","text":"The Moon is just over a quarter of its width."},
+    {"id":"jupiter","text":"Jupiter is eleven times wider than Earth."},
+    {"id":"sun","text":"But the Sun is one hundred and nine times wider. Over a million Earths could fit inside it."},
+    {"id":"betel","text":"And Betelgeuse is roughly seven hundred times wider than the Sun. Put it in the Sun's place, and it would swallow Mercury, Venus, Earth, and Mars."},
+    {"id":"galaxy","text":"Now look at our galaxy. Hundreds of billions of stars, and more than a hundred thousand light years across."},
+    {"id":"end","text":"And it's just one of hundreds of billions of galaxies. Follow for more."}
+  ]
+}
