@@ -136,7 +136,7 @@ const shades = new THREE.Group(); kid.head.add(shades); shades.position.set(0, 0
 const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xf6f6f6});
 
 // ---------- timing ----------
-const SNATCH = ws(6) + 0.05, CHASE0 = ws(22), JUMP0 = ws(35) - 0.25, JUMP1 = ws(42) + 0.35, THROW = ws(44) + 0.1, STOPT = ws(52);
+const SNATCH = ws(6) + 0.05, CHASE0 = ws(22), JUMP0 = ws(35) - 0.25, JUMP1 = ws(42) + 0.35, THROW = ws(46) + 0.05, STOPT = ws(52);
 const RI = ws(94) + 0.12, WP = makeWarp(RI, {pre: 0.9, slow: 0.25, stop: 0.16, post: 0.55, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
 const T = {B: ws(16) - 0.08, C: ws(22) - 0.08, D: ws(35) - 0.08, E: ws(43) - 0.08, F: ws(52) - 0.08, G: ws(68) - 0.08, G2: ws(84) - 0.08, H: WP.slowFrom, I: RI + 0.9, END: we(188) + 0.6};
 const caption = makeCaptions([
@@ -165,9 +165,14 @@ function jsPath(t) { // returns {p, dir(yaw), air}
   if (t < STOPT) { const u = smooth(JUMP1, STOPT, t); return {p: OP.clone().add(v3(lerp(62, 96, 1 - Math.pow(1 - u, 2)), WL, lerp(2, 0, u))), yaw: Math.PI / 2, air: 0}; }
   return {p: STOP.clone().setY(WL), yaw: Math.PI / 2 + 0.0, air: 0}; }
 // boomerang: thrown at THROW forward (+x), loops far, returns from behind (-x) to STOP at SI
-const B0 = OP.clone().add(v3(70, 2.2, 1.5));
-function boomPos(s) { if (s < THROW) return null; if (s <= SI) { const u = (s - THROW) / (SI - THROW); const a = u * Math.PI * 2; // big loop
-    const R = 70; return v3(B0.x + Math.sin(a) * R, 2.2 + Math.sin(u * Math.PI) * 20, B0.z + (1 - Math.cos(a)) * R * 0.6).lerp(STOP.clone().add(v3(-1.5, 1.0, 0)), Math.pow(u, 6)); }
+let B0 = null;
+function releasePoint() { // hand position at the release moment (kid riding the jet ski at THROW)
+  const jp = jsPath(THROW); js.g.position.copy(jp.p); js.g.rotation.set(0, jp.yaw - Math.PI / 2, 0); js.g.updateMatrixWorld(true); const seat = js.g.localToWorld(v3(-0.45, 0.62, 0));
+  kid.reset(THROW); kid.root.position.copy(seat).add(v3(0, -0.78 + 0.25, 0)); kid.root.quaternion.copy(js.g.quaternion); kid.root.rotateY(Math.PI / 2); kid.body.rotation.x = 0.22; kid.armR.rotation.set(-2.0, 0, 0.1); kid.root.updateMatrixWorld(true);
+  return kid.handR.getWorldPosition(v3(0, 0, 0)); }
+function boomPos(s) { if (s < THROW) return null; if (!B0) B0 = releasePoint(); const DEP = 0.7, B1 = B0.clone().add(v3(30, 2.5, -2)); if (s < THROW + DEP) { const q = (s - THROW) / DEP; return B0.clone().lerp(B1, q); }
+  if (s <= SI) { const u = (s - THROW - DEP) / (SI - THROW - DEP); const a = u * Math.PI * 2; // big loop
+    const R = 70; return v3(B1.x + Math.sin(a) * R, B1.y + Math.sin(u * Math.PI) * 20, B1.z + (1 - Math.cos(a)) * R * 0.6).lerp(STOP.clone().add(v3(-1.5, 1.0, 0)), Math.pow(u, 6)); }
   const q = s - SI; return STOP.clone().add(v3(1.5 + q * 30, 1.0 + q * 2, q * 4)); }
 
 function draw(t) {
@@ -209,8 +214,8 @@ function draw(t) {
     fov(52); setCam(camera, [p.x - 12, Math.max(1.5, p.y - 7), p.z + 24], [p.x, p.y + 1, p.z]); sunAt(p, 20); L.label('ÓPERA DE SÍDNEY', 540, 1450, t, ws(40) - 0.05, T.E, true);
   } else if (t < T.F) { // ---- throwing the titanium boomerang ----
     ride(); const p = js.g.position; spray.update((t * 1.6) % 1, p.x - 2, WL + 0.2, p.z, {spread: 0.6, size: 1.0, rise: 1.0});
-    const bp = boomPos(s); if (t < THROW) { kid.armR.rotation.set(-2.9, 0, 0.6); boom.visible = true; kid.root.updateMatrixWorld(true); boom.position.copy(kid.handR.getWorldPosition(v3(0, 0, 0))); boom.rotation.set(0, 0, 1.2); }
-    else { kid.armR.rotation.set(-1.6, 0, -0.4); boom.visible = true; boom.position.copy(bp); boom.rotation.set(-1.35, 0, 0); boomSpin.rotation.y = s * 30; }
+    const bp = boomPos(s); if (t < THROW) { const wind = smooth(T.E, THROW - 0.25, t), fwd = smooth(THROW - 0.25, THROW, t); kid.armR.rotation.set(lerp(-1.35, -3.3, wind) + fwd * 1.3, 0, lerp(-0.15, 0.7, wind) - fwd * 0.6); kid.body.rotation.y = -0.4 * wind + 0.6 * fwd; boom.visible = true; kid.root.updateMatrixWorld(true); boom.position.copy(kid.handR.getWorldPosition(v3(0, 0, 0))); boom.rotation.set(0, 0, 1.2); }
+    else { const ft = smooth(THROW, THROW + 0.35, t); kid.armR.rotation.set(lerp(-2.0, -1.35, ft), 0, lerp(0.1, -0.15, ft)); kid.body.rotation.y = 0.2 * (1 - ft); boom.visible = true; boom.position.copy(bp); boom.rotation.set(-1.35, 0, 0); boomSpin.rotation.y = s * 30; }
     const k = (t - T.E) / (T.F - T.E); fov(46); setCam(camera, [p.x - 1.2, 2.5, p.z + 8], [p.x + 0.6, 1.9, p.z]);
     sunAt(p); L.label('BUMERÁN DE TITANIO', 540, 560, t, ws(46) - 0.05, ws(50) - 0.1, true); bigCounter(fx, t, ws(50) - 0.05, T.F - 0.02, 2, 'METROS', {y: 1380, dur: 0.01});
   } else if (t < T.G) { // ---- the gull eats the sandwich on the buoy; boomerang turning far away ----
