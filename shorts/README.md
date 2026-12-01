@@ -13,4 +13,5 @@ python3 -m engine.render stories/s01_agloe.py --stills   # un PNG por escena en 
 - `engine/tts.py` — ElevenLabs `with-timestamps` (voz George, `eleven_multilingual_v2`), con caché en `build/`.
 - `engine/draw.py` — personajes, expresiones, sombreros, objetos y fondos.
 - `engine/render.py` — línea de tiempo, cámara, subtítulos, mezcla de audio y codificación con ffmpeg.
+- `engine/bggen.py` — fondos estilo render 3D generados en local (DreamShaper 8 LCM, CPU) en `build/bg/`; se regeneran con `python3 -m engine.bggen`.
 - `build/sfx/music.mp3` y `build/sfx/whoosh.mp3` se generaron con la API de efectos de sonido de ElevenLabs.

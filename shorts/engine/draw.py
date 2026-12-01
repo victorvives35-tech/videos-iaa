@@ -816,15 +816,18 @@ def draw_prop(ctx, p, t, st):
         rgb(ctx, (1.0, 0.85, 0.3))
         ctx.fill()
     elif kind == "smoke_fill":
-        a = min(0.85, 0.15 + st * (0.15 if p.get("heavy") else 0.07))
+        a = min(0.95, (0.55 if p.get("heavy") else 0.3) + st * (0.15 if p.get("heavy") else 0.1))
+        ctx.rectangle(-1200, -1400, 2400, 2800)
+        rgb(ctx, (0.5, 0.5, 0.53), a * 0.55)
+        ctx.fill()
         rnd = random.Random(11)
-        for i in range(22):
+        for i in range(30):
             px = rnd.uniform(-700, 700) + math.sin(st * 0.5 + i) * 80
             py = rnd.uniform(-1100, 300) + math.cos(st * 0.4 + i) * 60 - st * 8
             rr = rnd.uniform(160, 340)
             g = cairo.RadialGradient(px, py, 0, px, py, rr)
-            g.add_color_stop_rgba(0, 0.35, 0.35, 0.38, a * 0.8)
-            g.add_color_stop_rgba(1, 0.35, 0.35, 0.38, 0)
+            g.add_color_stop_rgba(0, 0.62, 0.62, 0.66, a * 0.85)
+            g.add_color_stop_rgba(1, 0.62, 0.62, 0.66, 0)
             ctx.set_source(g)
             ctx.arc(px, py, rr, 0, 2 * math.pi)
             ctx.fill()
