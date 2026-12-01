@@ -11,6 +11,10 @@ SFX = {
     "lightsoff": ("power cut, lights shutting off with a heavy electrical clunk", 1.5),
     "heartbeat": ("slow heavy heartbeat, tense, close", 5.0),
     "whoosh": ("quick soft whoosh of a head turning, subtle cloth movement", 0.6),
+    "breath": ("slow raspy creepy breathing very close behind your ear, horror, no music", 4.0),
+    "creak": ("ceiling tile sliding open slowly with creaking and scraping, horror", 2.5),
+    "riser": ("horror tension riser building up, dissonant strings and low drone, ending abruptly", 3.0),
+    "hit": ("sudden loud horror jump scare impact with screeching violins", 2.0),
 }
 out = Path(__file__).resolve().parent.parent / "cache" / "sfx"
 out.mkdir(parents=True, exist_ok=True)

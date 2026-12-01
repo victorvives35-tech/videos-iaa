@@ -9,6 +9,8 @@ const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const [timelinePath, wavPath, outPath] = process.argv.slice(2);
 const stillsArg = process.argv.indexOf('--stills');
 const stills = stillsArg > 0 ? process.argv[stillsArg + 1].split(',').map(Number) : null;
+const rangeArg = process.argv.indexOf('--range');  // --range a:b -> solo vídeo (sin audio) de los fotogramas [a, b)
+const range = rangeArg > 0 ? process.argv[rangeArg + 1].split(':').map(Number) : null;
 const HERE = __dirname;
 const ROUTES = {
   '/': path.join(HERE, 'scene.html'),
@@ -21,6 +23,7 @@ const server = http.createServer((req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   let file = ROUTES[url];
   if (!file && url.startsWith('/three/')) file = path.join(HERE, 'node_modules/three/build', path.basename(url));
+  if (!file && url.startsWith('/addons/')) file = path.join(HERE, 'node_modules/three/examples/jsm', path.normalize(url.slice(8)));
   if (!file && url.startsWith('/fonts/')) file = path.join('/usr/share/fonts/opentype/inter', path.basename(url));
   if (!file || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
@@ -47,15 +50,19 @@ const server = http.createServer((req, res) => {
       console.log('still', s);
     }
   } else {
-    const n = Math.round(tl.total * tl.fps);
-    const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(tl.fps), '-c:v', 'mjpeg', '-i', '-',
-      '-i', wavPath, '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', outPath], { stdio: ['pipe', 'inherit', 'inherit'] });
-    const t0 = Date.now();
-    for (let f = 0; f < n; f++) {
+    const [f0, f1] = range || [0, Math.round(tl.total * tl.fps)];
+    const enc = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p'];
+    const args = range ? ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(tl.fps), '-c:v', 'mjpeg', '-i', '-', ...enc, outPath]
+      : ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(tl.fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavPath, ...enc,
+        '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', outPath];
+    const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });
+    const t0 = Date.now(), n = f1 - f0;
+    // calentar el estado (luces/sombras) con el fotograma anterior al tramo
+    if (f0 > 0) await grab(f0 - 1);
+    for (let f = f0; f < f1; f++) {
       const buf = await grab(f);
       if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
-      if (f % 60 === 0) console.log(`fotograma ${f}/${n}  (${((Date.now() - t0) / 1000 / (f + 1)).toFixed(2)} s/fotograma)`);
+      if ((f - f0) % 60 === 0) console.log(`[${f0}-${f1}] fotograma ${f - f0}/${n}  (${((Date.now() - t0) / 1000 / (f - f0 + 1)).toFixed(2)} s/fotograma)`);
     }
     ff.stdin.end();
     await new Promise(r => ff.on('close', r));

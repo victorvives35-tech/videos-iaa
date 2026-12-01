@@ -127,12 +127,17 @@ def build(story):
         cursor += dur + 0.4
     for i, b in enumerate(beats):
         b["end"] = beats[i + 1]["start"] if i + 1 < len(beats) else cursor
-    choice_start, total = cursor, cursor + 5.0
+    # final: miras hacia arriba despacio... y algo asoma del techo
+    reveal_start = cursor
+    hit_at = reveal_start + 2.3
+    choice_start = hit_at + 0.6
+    total = choice_start + 4.6
     flick = next((b["start"] for b in beats if b["mood"] == "flicker"), None)
     turns = [b["start"] for i, b in enumerate(beats) if i and b["look"] != beats[i - 1]["look"]]
-    blinks = [float(x) for x in np.arange(2.4, choice_start, 3.6) if all(abs(x - c) > 0.7 for c in turns)]
+    blinks = [float(x) for x in np.arange(2.4, beats[-2]["start"], 3.6) if all(abs(x - c) > 0.7 for c in turns)]
     tl = {
         "width": W, "height": H, "fps": FPS, "total": total, "choice_start": choice_start,
+        "reveal_start": reveal_start, "hit_at": hit_at,
         "flicker_at": flick, "lights_off_at": (flick + 1.3) if flick is not None else None,
         "cuts": [0.0], "blinks": blinks, "clock": story.get("clock"), "choice": story["choice"],
         "characters": chars, "beats": [{k: v for k, v in b.items() if not k.startswith("_")} for b in beats],
@@ -164,13 +169,20 @@ def mix(tl, beats, turns):
             add(sfx("sting"), b["start"] + (0.35 if "buzz" in b["sfx"] else 0.05), 0.8)
     for t in turns:
         add(sfx("whoosh"), t, 0.5)
+    # silencio tenso justo antes del susto
+    hit_i = int((tl["hit_at"] - 0.8) * SR)
+    out[hit_i:hit_i + int(0.75 * SR)] *= np.linspace(1, 0.25, int(0.75 * SR), dtype=np.float32)[: len(out[hit_i:hit_i + int(0.75 * SR)])]
     if tl["flicker_at"] is not None:
         add(sfx("flicker"), tl["flicker_at"], 0.7)
         add(sfx("lightsoff"), tl["lights_off_at"] - 0.05, 0.9)
-    cs = tl["choice_start"]
-    add(sfx("whoosh"), cs + 0.4, 0.5)
-    add(sfx("sting"), cs + 0.2, 0.7)
-    add(loop(sfx("heartbeat"), int((tl["total"] - cs) * SR)), cs + 0.3, 0.9)
+    last = beats[-1]
+    add(sfx("breath"), last["voice_start"] + 0.3, 0.8)
+    rs, hit, cs = tl["reveal_start"], tl["hit_at"], tl["choice_start"]
+    add(sfx("riser"), hit - 2.9, 0.75)
+    add(sfx("creak"), rs + 0.5, 0.8)
+    add(sfx("flicker"), hit - 0.5, 0.5)
+    add(sfx("hit"), hit - 0.05, 1.0)
+    add(loop(sfx("heartbeat"), int((tl["total"] - cs) * SR)), cs, 0.9)
     out /= max(1.0, float(np.abs(out).max()) / 0.95)
     return out
 
@@ -197,12 +209,23 @@ def main(path, stills=None):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw_p), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
                     "-ar", str(SR), str(wav_p)], check=True)
 
-    cmd = ["node", str(ROOT / "shortgen3d" / "render.js"), str(tl_p), str(wav_p)]
+    render = ["node", str(ROOT / "shortgen3d" / "render.js"), str(tl_p), str(wav_p)]
     if stills:
-        cmd += [str(work / "still"), "--stills", stills]
+        subprocess.run(render + [str(work / "still"), "--stills", stills], check=True)
     else:
-        cmd += [str(base) + ".mp4"]
-    subprocess.run(cmd, check=True)
+        # render en paralelo por tramos y luego se une con el audio
+        n = int(round(tl["total"] * FPS))
+        workers = int(os.environ.get("WORKERS", "3"))
+        cuts = [round(n * i / workers) for i in range(workers + 1)]
+        segs = [work / f"{base.name}.seg{i}.mp4" for i in range(workers)]
+        procs = [subprocess.Popen(render + [str(segs[i]), "--range", f"{cuts[i]}:{cuts[i + 1]}"]) for i in range(workers)]
+        if any(p.wait() for p in procs):
+            sys.exit("falló el render")
+        lst = work / f"{base.name}.txt"
+        lst.write_text("".join(f"file '{p}'\n" for p in segs))
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(wav_p),
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
+                        str(base) + ".mp4"], check=True)
     if not stills:
         base.with_suffix(".txt").write_text(f"{story['title']}\n\n{' '.join(story['hashtags'])}\n")
         print(f"OK -> {base}.mp4  ({tl['total']:.1f}s)")
