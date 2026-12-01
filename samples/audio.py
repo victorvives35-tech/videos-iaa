@@ -80,6 +80,25 @@ def whoosh():
     return (s * np.sin(np.pi * t / t[-1]) ** 2 * 0.6).astype(np.float32)
 
 
+def pop():
+    n = int(0.5 * SR); t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * (90 + 200 * np.exp(-t * 20)) * t) * np.exp(-t / 0.12) * 0.8 + rng.standard_normal(n) * np.exp(-t / 0.03) * 0.4).astype(np.float32)
+
+
+def boom():
+    n = int(1.4 * SR); t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * (38 + 40 * np.exp(-t * 6)) * t) * np.exp(-t / 0.5) * 0.9).astype(np.float32)
+
+
+def loop(sig, n):
+    fade = int(0.5 * SR); ramp = np.linspace(0, 1, fade, dtype=np.float32)
+    s = sig.copy(); s[:fade] *= ramp; s[-fade:] *= ramp[::-1]
+    step = len(s) - fade; out = np.zeros(n + len(s), np.float32)
+    for i in range(0, n, step):
+        out[i:i + len(s)] += s
+    return out[:n]
+
+
 def beep(go=False):
     f = 1320 if go else 880
     n = int((0.6 if go else 0.22) * SR)
@@ -112,6 +131,15 @@ def main(video, bed):
                 finish_t = t
         elif k == "podium":
             add(fanfare(), t + 0.3)
+            add(decode(ROOT / "cache" / "sfx" / "cheer.mp3"), t, 0.7)
+        elif k == "elim":
+            add(pop(), t)
+            add(decode(ROOT / "cache" / "sfx" / "ooh.mp3"), t + 0.05, 0.8)
+            add(whoosh(), t + 0.02, 0.6)
+        elif k in ("zone", "final", "overtake"):
+            add(whoosh(), t, 0.7)
+        elif k == "slowmo":
+            add(boom(), t)
         elif k == "whoosh":
             add(whoosh(), t)
         elif k == "beep":
@@ -121,7 +149,7 @@ def main(video, bed):
             go_t = t
     # ambiente de estadio: más bajo en la cuenta atrás, sube al dar la salida
     crowd = decode(ROOT / "cache" / "sfx" / f"{bed}.mp3")
-    crowd = np.resize(crowd, n)
+    crowd = loop(crowd, n)
     x = np.arange(n) / SR
     level = np.where(x < (go_t or 0), 0.25, 0.25 + 0.3 * np.clip((x - (go_t or 0)) / 0.6, 0, 1))
     if finish_t is not None:  # el público explota cuando llega el primero
