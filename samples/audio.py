@@ -99,6 +99,59 @@ def loop(sig, n):
     return out[:n]
 
 
+def woodknock(v):
+    return tone([(420 + rng.random() * 120, 1), (980, 0.35), (2100, 0.1)], 0.18, 0.035, noise=0.5) * (0.25 + 0.55 * v)
+
+
+XYLO = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5, 1568.0]
+
+
+def xylo(note):
+    f = XYLO[note % len(XYLO)]
+    return tone([(f, 1), (f * 3.98, 0.35), (f * 9.1, 0.08)], 0.9, 0.25) * 0.55
+
+
+def iceclink(v):
+    f = 3200 + rng.random() * 1800
+    return tone([(f, 1), (f * 1.51, 0.5), (f * 2.3, 0.25)], 0.4, 0.08, noise=0.2) * (0.18 + 0.45 * v)
+
+
+def rockthud(v):
+    return tone([(90 + rng.random() * 40, 1), (230, 0.5)], 0.25, 0.06, noise=1.2) * (0.3 + 0.55 * v)
+
+
+def firewhoosh(v):
+    n = int(0.45 * SR); t = np.arange(n) / SR
+    s = np.convolve(rng.standard_normal(n), np.ones(12) / 12, mode="same")
+    return (s * np.exp(-t / 0.15) * 0.9 + np.sin(2 * np.pi * 70 * t) * np.exp(-t / 0.1) * 0.5).astype(np.float32)
+
+
+def metalclang(v):
+    f = 600 + rng.random() * 500
+    return tone([(f, 1), (f * 2.76, 0.6), (f * 5.4, 0.3), (f * 8.9, 0.15)], 0.5, 0.12, noise=0.3) * (0.15 + 0.4 * v)
+
+
+def neonzap(v):
+    n = int(0.12 * SR); t = np.arange(n) / SR
+    f = 1800 * np.exp(-t * 25) + 300
+    return (np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-t / 0.03) * (0.12 + 0.3 * v)).astype(np.float32)
+
+
+def planethum(v):
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * (220 + 300 * np.exp(-t * 8)) * t) * np.exp(-t / 0.2) * 0.4).astype(np.float32)
+
+
+def geyser():
+    n = int(1.0 * SR); t = np.arange(n) / SR
+    s = np.convolve(rng.standard_normal(n), np.ones(6) / 6, mode="same")
+    return (s * np.minimum(1, t / 0.05) * np.exp(-t / 0.5) * 0.7 + np.sin(2 * np.pi * 55 * t) * np.exp(-t / 0.4) * 0.5).astype(np.float32)
+
+
+SOUNDS = {"mm": glass, "peg": peg, "bumper": boing, "wood": woodknock, "ice": iceclink, "rock": rockthud,
+          "fire": firewhoosh, "metal": metalclang, "neon": neonzap, "planet": planethum}
+
+
 def beep(go=False):
     f = 1320 if go else 880
     n = int((0.6 if go else 0.22) * SR)
@@ -124,7 +177,10 @@ def main(video, bed):
         k, t = e["type"], e["t"]
         if k == "hit":
             v = e.get("v", 0.5)
-            add({"mm": glass, "peg": peg, "bumper": boing}.get(e.get("kind"), thud)(v), t)
+            if e.get("kind") == "xylo":
+                add(xylo(e.get("note", 0)), t)
+            else:
+                add(SOUNDS.get(e.get("kind"), thud)(v), t)
         elif k == "finish":
             add(bell(e["place"]), t)
             if e["place"] == 1:
@@ -140,6 +196,10 @@ def main(video, bed):
             add(whoosh(), t, 0.7)
         elif k == "slowmo":
             add(boom(), t)
+        elif k == "geyser":
+            add(geyser(), t, 0.7)
+        elif k == "world":
+            bed = "amb_" + e["world"]
         elif k == "whoosh":
             add(whoosh(), t)
         elif k == "beep":
@@ -148,8 +208,9 @@ def main(video, bed):
             add(beep(True), t)
             go_t = t
     # ambiente de estadio: más bajo en la cuenta atrás, sube al dar la salida
-    crowd = decode(ROOT / "cache" / "sfx" / f"{bed}.mp3")
-    crowd = loop(crowd, n)
+    crowd = loop(decode(ROOT / "cache" / "sfx" / f"{bed}.mp3"), n)
+    if bed.startswith("amb_"):  # público suave de fondo + ambiente del mundo
+        crowd = crowd * 1.4 + loop(decode(ROOT / "cache" / "sfx" / "crowd.mp3"), n) * 0.35
     x = np.arange(n) / SR
     level = np.where(x < (go_t or 0), 0.25, 0.25 + 0.3 * np.clip((x - (go_t or 0)) / 0.6, 0, 1))
     if finish_t is not None:  # el público explota cuando llega el primero
