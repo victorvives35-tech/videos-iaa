@@ -13,9 +13,11 @@
   const name = new URLSearchParams(location.search).get('s');
   await Promise.all(['600 10px Inter', '800 10px Inter', '900 10px Inter', 'italic 900 10px Inter', '800 10px Mono'].map(f => document.fonts.load(f)));
   const mod = await import(`/${name}.js`);
-  const c = document.getElementById('c'), g = c.getContext('2d');
+  const c = document.getElementById('c');
+  if (mod.W) { c.width = mod.W; c.height = mod.H; }
+  const g = c.getContext('2d');
   window.EVENTS = [];
-  const state = mod.init ? mod.init(g) : {};
+  const state = mod.init ? await mod.init(g, new URLSearchParams(location.search)) : {};
   window.renderFrame = f => { mod.frame(g, f / 30, f, state, window.EVENTS); return c.toDataURL('image/jpeg', 0.93); };
-  window.DUR = mod.DUR; window.ready = true;
+  window.DUR = state.dur ?? mod.DUR; window.ready = true;
 </script></body></html>

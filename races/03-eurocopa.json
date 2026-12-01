@@ -1,0 +1,20 @@
+{
+ "title": "EUROCOPA DE CANICAS",
+ "subtitle": "JORNADA 1",
+ "circuit": "pinball",
+ "seed": 33,
+ "teams": [
+  "ESP",
+  "FRA",
+  "ALE",
+  "ITA",
+  "POR",
+  "ENG",
+  "NED",
+  "BEL",
+  "CRO",
+  "SUI",
+  "DEN",
+  "AUT"
+ ]
+}

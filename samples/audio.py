@@ -51,6 +51,35 @@ def thud(v):     # rampa / pared: golpe + rodadura
     return tone([(180 + rng.random() * 80, 1), (520, 0.3), (1900, 0.15)], 0.15, 0.03, noise=0.8) * (0.2 + 0.55 * v)
 
 
+def boing(v):    # bumper de pinball
+    n = int(0.3 * SR); t = np.arange(n) / SR
+    f = 380 * np.exp(-t * 6) + 220
+    return (np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.08) * 0.5).astype(np.float32)
+
+
+def bell(place):  # llegada a meta
+    f = [1568, 1318.5, 1174.7][min(place, 3) - 1] if place <= 3 else 987.8
+    return tone([(f, 1), (f * 2, 0.5), (f * 3, 0.2)], 1.2, 0.35) * (0.6 if place <= 3 else 0.25)
+
+
+def fanfare():
+    out = np.zeros(int(2.6 * SR), np.float32)
+    notes = [(0.0, 523.3, 0.18), (0.18, 659.3, 0.18), (0.36, 784.0, 0.18), (0.54, 1046.5, 1.6)]
+    for at, f, d in notes:
+        n = int((d + 0.3) * SR); t = np.arange(n) / SR
+        saw = sum(np.sin(2 * np.pi * f * k * t) / k for k in range(1, 7))
+        e = np.minimum(1, t / 0.02) * np.where(t < d, 1, np.exp(-(t - d) / 0.12))
+        i = int(at * SR); out[i:i + n] += (saw * e * 0.18).astype(np.float32)[: len(out) - i]
+    return out
+
+
+def whoosh():
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    s = rng.standard_normal(n)
+    s = np.convolve(s, np.ones(30) / 30, mode="same")
+    return (s * np.sin(np.pi * t / t[-1]) ** 2 * 0.6).astype(np.float32)
+
+
 def beep(go=False):
     f = 1320 if go else 880
     n = int((0.6 if go else 0.22) * SR)
@@ -71,11 +100,20 @@ def main(video, bed):
         out[i:j] += sig[: j - i] * g
 
     go_t = None
+    finish_t = None
     for e in data["events"]:
         k, t = e["type"], e["t"]
         if k == "hit":
             v = e.get("v", 0.5)
-            add({"mm": glass, "peg": peg}.get(e.get("kind"), thud)(v), t)
+            add({"mm": glass, "peg": peg, "bumper": boing}.get(e.get("kind"), thud)(v), t)
+        elif k == "finish":
+            add(bell(e["place"]), t)
+            if e["place"] == 1:
+                finish_t = t
+        elif k == "podium":
+            add(fanfare(), t + 0.3)
+        elif k == "whoosh":
+            add(whoosh(), t)
         elif k == "beep":
             add(beep(), t)
         elif k == "go":
@@ -85,7 +123,9 @@ def main(video, bed):
     crowd = decode(ROOT / "cache" / "sfx" / f"{bed}.mp3")
     crowd = np.resize(crowd, n)
     x = np.arange(n) / SR
-    level = np.where(x < (go_t or 0), 0.25, 0.25 + 0.35 * np.clip((x - (go_t or 0)) / 0.6, 0, 1))
+    level = np.where(x < (go_t or 0), 0.25, 0.25 + 0.3 * np.clip((x - (go_t or 0)) / 0.6, 0, 1))
+    if finish_t is not None:  # el público explota cuando llega el primero
+        level = level + 0.45 * np.clip((x - finish_t) / 0.3, 0, 1) * np.exp(-np.clip(x - finish_t, 0, None) / 4)
     out[:n] += crowd * level
     out = out[:n]
     out[-int(0.4 * SR):] *= np.linspace(1, 0, int(0.4 * SR))

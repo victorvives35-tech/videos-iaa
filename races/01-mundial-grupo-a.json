@@ -1,0 +1,20 @@
+{
+ "title": "MUNDIAL DE CANICAS",
+ "subtitle": "GRUPO A",
+ "circuit": "neon",
+ "seed": 11,
+ "teams": [
+  "ESP",
+  "FRA",
+  "ITA",
+  "ALE",
+  "ARG",
+  "BRA",
+  "POR",
+  "ENG",
+  "NED",
+  "BEL",
+  "COL",
+  "URU"
+ ]
+}

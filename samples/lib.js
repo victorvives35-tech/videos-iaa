@@ -31,6 +31,18 @@ export const FLAGS = {
   SWE: { name: 'Suecia', h: [['#006AA7', 1]], cross: '#FECC00' },
   PER: { name: 'Perú', v: [['#D91023', 1], ['#FFFFFF', 1], ['#D91023', 1]] },
   POL: { name: 'Polonia', h: [['#FFFFFF', 1], ['#DC143C', 1]] },
+  URU: { name: 'Uruguay', h: [['#FFFFFF', 1], ['#0038A8', 1], ['#FFFFFF', 1], ['#0038A8', 1], ['#FFFFFF', 1], ['#0038A8', 1], ['#FFFFFF', 1], ['#0038A8', 1], ['#FFFFFF', 1]], canton: ['#FFFFFF', 0.4, 5 / 9], cantonSun: '#FCD116' },
+  CHI: { name: 'Chile', h: [['#FFFFFF', 1], ['#D52B1E', 1]], canton: ['#0039A6', 1 / 3, 0.5], cantonStar: true },
+  ECU: { name: 'Ecuador', h: [['#FFD100', 2], ['#0072CE', 1], ['#EF3340', 1]], dot: ['#6b4a2b', 0.5, 0.5, 0.13] },
+  ENG: { name: 'Inglaterra', h: [['#FFFFFF', 1]], cross: '#CE1124', crossCenter: true },
+  CRO: { name: 'Croacia', h: [['#FF0000', 1], ['#FFFFFF', 1], ['#171796', 1]], checker: true },
+  SUI: { name: 'Suiza', h: [['#DA291C', 1]], plus: '#FFFFFF' },
+  DEN: { name: 'Dinamarca', h: [['#C8102E', 1]], cross: '#FFFFFF' },
+  AUT: { name: 'Austria', h: [['#ED2939', 1], ['#FFFFFF', 1], ['#ED2939', 1]] },
+  USA: { name: 'EE. UU.', h: Array.from({ length: 13 }, (_, i) => [i % 2 ? '#FFFFFF' : '#B22234', 1]), canton: ['#3C3B6E', 0.4, 7 / 13] },
+  PAR: { name: 'Paraguay', h: [['#D52B1E', 1], ['#FFFFFF', 1], ['#0038A8', 1]], dot: ['#FFFFFF', 0.5, 0.5, 0.12] },
+  VEN: { name: 'Venezuela', h: [['#FFCC00', 1], ['#00247D', 1], ['#CF142B', 1]] },
+  BOL: { name: 'Bolivia', h: [['#D52B1E', 1], ['#F9E300', 1], ['#007934', 1]] },
 };
 
 export function drawFlag(g, code, x, y, w, h) {
@@ -45,7 +57,13 @@ export function drawFlag(g, code, x, y, w, h) {
   }
   if (f.sun) { g.fillStyle = f.sun; g.beginPath(); g.arc(x + w / 2, y + h / 2, h * 0.11, 0, 7); g.fill(); }
   if (f.dot) { const [c, cx, cy, r] = f.dot; g.fillStyle = c; g.beginPath(); g.arc(x + w * cx, y + h * cy, h * r, 0, 7); g.fill(); }
-  if (f.cross) { g.fillStyle = f.cross; g.fillRect(x + w * 0.31, y, w * 0.13, h); g.fillRect(x, y + h * 0.42, w, h * 0.16); }
+  if (f.cross) { g.fillStyle = f.cross; const cx = f.crossCenter ? 0.435 : 0.31; g.fillRect(x + w * cx, y, w * 0.13, h); g.fillRect(x, y + h * 0.42, w, h * 0.16); }
+  if (f.plus) { g.fillStyle = f.plus; g.fillRect(x + w * 0.44, y + h * 0.2, w * 0.12, h * 0.6); g.fillRect(x + w * 0.3, y + h * 0.42, w * 0.4, h * 0.16); }
+  if (f.canton) { const [c, cw, ch] = f.canton; g.fillStyle = c; g.fillRect(x, y, w * cw, h * ch);
+    if (f.cantonSun) { g.fillStyle = f.cantonSun; g.beginPath(); g.arc(x + w * cw / 2, y + h * ch / 2, h * ch * 0.3, 0, 7); g.fill(); }
+    if (f.cantonStar) { g.fillStyle = '#fff'; g.beginPath(); const sx = x + w * cw / 2, sy = y + h * ch / 2, r = h * ch * 0.3;
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.4 : r; g.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } g.fill(); } }
+  if (f.checker) { const s = h * 0.09; for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#FF0000'; g.fillRect(x + w / 2 - 2.5 * s + i * s, y + h * 0.3 + j * s, s, s); } }
   if (f.brazil) {
     g.fillStyle = '#FFDF00'; g.beginPath(); g.moveTo(x + w * 0.08, y + h / 2); g.lineTo(x + w / 2, y + h * 0.1);
     g.lineTo(x + w * 0.92, y + h / 2); g.lineTo(x + w / 2, y + h * 0.9); g.fill();

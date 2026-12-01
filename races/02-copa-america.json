@@ -1,0 +1,20 @@
+{
+ "title": "COPA AMÉRICA",
+ "subtitle": "FASE DE GRUPOS",
+ "circuit": "molinos",
+ "seed": 22,
+ "teams": [
+  "ARG",
+  "BRA",
+  "URU",
+  "COL",
+  "CHI",
+  "PER",
+  "ECU",
+  "MEX",
+  "PAR",
+  "VEN",
+  "BOL",
+  "USA"
+ ]
+}

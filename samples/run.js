@@ -5,6 +5,8 @@ const { spawn } = require('child_process');
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const [name, outPath] = process.argv.slice(2);
 const si = process.argv.indexOf('--stills');
+const ci = process.argv.indexOf('--cfg');
+const cfg = ci > 0 ? process.argv[ci + 1] : '';
 const stills = si > 0 ? process.argv[si + 1].split(',').map(Number) : null;
 const HERE = __dirname;
 const server = http.createServer((req, res) => {
@@ -14,6 +16,7 @@ const server = http.createServer((req, res) => {
     const b = path.basename(url);
     file = b.endsWith('.ttf') ? '/usr/share/fonts/truetype/jetbrains-mono/' + b : '/usr/share/fonts/opentype/inter/' + b;
   }
+  if (!file && url.startsWith('/races/')) file = path.join(HERE, '..', 'races', path.basename(url));
   if (!file) file = path.join(HERE, path.normalize(url));
   if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': file.endsWith('.js') ? 'text/javascript' : file.endsWith('.html') ? 'text/html' : 'application/octet-stream' });
@@ -25,9 +28,9 @@ const server = http.createServer((req, res) => {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => { console.error('[page]', e.message); process.exit(1); });
   page.on('console', m => { if (m.type() === 'error') console.log('[page]', m.text()); });
-  await page.goto(`http://127.0.0.1:${server.address().port}/?s=${name}`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?s=${name}&cfg=${cfg}`);
   await page.waitForFunction('window.ready === true', null, { timeout: 60000 });
-  const dur = await page.evaluate('window.DUR');
+  const dur = await page.evaluate('window.DUR'); console.log('DUR', name, cfg, dur.toFixed(1));
   const n = Math.round(dur * 30);
   const grab = async f => Buffer.from((await page.evaluate(f => window.renderFrame(f), f)).split(',')[1], 'base64');
   if (stills) {
