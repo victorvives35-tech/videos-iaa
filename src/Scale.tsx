@@ -192,7 +192,7 @@ export const ScaleVideo: React.FC = () => {
             {t < S.jupiter.start && px(R.moon) > 2 && px(R.moon) < 260 && <Tag x={sx(X.moon)} y={860 + px(R.moon) + 50} text="MOON" o={interpolate(px(R.moon), [2, 6], [0, 1], clamp)} />}
             {px(R.jup) > 3 && px(R.jup) < 400 && <Tag x={sx(X.jup)} y={860 + px(R.jup) + 50} text="JUPITER" />}
           </>}
-          {betR > R.sun * 50 && <Tag x={sx(0)} y={860 - px(betR) * 0.5} text="BETELGEUSE" o={interpolate(betR, [R.sun * 50, R.sun * 150], [0, 1], clamp)} />}
+          {betR > 2.4e8 && <Tag x={sx(0)} y={860 - px(betR) * 0.55} text="BETELGEUSE" o={interpolate(betR, [2.4e8, 3.4e8], [0, 1], clamp)} />}
         </svg>
         {earthR > 0.4 && <div style={{position: 'absolute', left: sx(X.earth) - earthR * 1.5, top: 860 - earthR * 1.5}}><Globe id="se" size={Math.max(1, earthR * 2)} rot={-20 - frame * 0.4} tilt={20} glow={earthR > 10 ? 1 : 0} /></div>}
       </AbsoluteFill>}

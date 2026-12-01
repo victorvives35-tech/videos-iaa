@@ -184,7 +184,7 @@ const Mag = () => {
   const Rm = R * (1.4 + 2.6 * s);
   const hitBand = 1 - s;
   const parts = new Array(130).fill(0).map((_, i) => {
-    const y0 = cy + (random('py' + i) - 0.5) * 1100;
+    const y0 = cy + (random('py' + i) - 0.5) * 760;
     const x = ((t * (900 + random('pv' + i) * 500) + random('px' + i) * 1400) % 1400) - 200;
     const dy0 = y0 - cy;
     let y = y0, alive = true, hit = false;
