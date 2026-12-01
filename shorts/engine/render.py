@@ -22,7 +22,7 @@ FPS = 30
 W, H = 1080, 1920
 LEAD = 0.25      # silence before the narration starts
 TAIL = 0.9       # hold after the last word
-BEHIND = {"map_sheet", "sign", "tumbleweed", "bin", "coin_stack", "blueprint", "pin", "pencil", "plane", "clock"}
+BEHIND = {"lav_door", "store_sign", "rulebook", "map_sheet", "sign", "tumbleweed", "bin", "coin_stack", "blueprint", "pin", "pencil", "plane", "clock"}
 SR = 44100
 
 
@@ -59,8 +59,61 @@ def build_timeline(story, al):
 
 
 # ---------------------------------------------------------------- frame drawing
+CAMS = {
+    "in": (1.0, 1.1), "out": (1.12, 1.0), "push": (1.0, 1.22), "push_c": (1.0, 1.35), "pull_c": (1.35, 1.0),
+    "pan_r": (1.15, 1.15, 460, 960, 620, 960), "pan_l": (1.15, 1.15, 620, 960, 460, 960),
+    "push_ash": (1.0, 1.35, 540, 960, 680, 1000),
+}
+_BG_CACHE = {}
+
+
+def bg_surface(name):
+    """AI background PNG -> cairo surface at 1080x1920 (cover-fit, Lanczos, light sharpen)."""
+    if name not in _BG_CACHE:
+        from PIL import Image, ImageFilter
+        path = os.path.join("build", "bg", name + ".png")
+        if not os.path.exists(path):  # placeholder while backgrounds are still generating
+            im = Image.new("RGB", (W, H), (70, 70, 80))
+        else:
+            im = Image.open(path).convert("RGB")
+        k = max(W / im.width, H / im.height)
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        l, t = (im.width - W) // 2, (im.height - H) // 2
+        im = im.crop((l, t, l + W, t + H)).filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
+        a = np.asarray(im.convert("RGBA"))[:, :, [2, 1, 0, 3]].copy()
+        surf = cairo.ImageSurface.create_for_data(memoryview(a), cairo.FORMAT_ARGB32, W, H)
+        _BG_CACHE[name] = (surf, a)
+    return _BG_CACHE[name][0]
+
+
+def draw_background(ctx, sc, t, st, dur):
+    name = sc["bg"]
+    from engine.bggen import LOCATIONS
+    if name not in LOCATIONS and name in draw.BACKGROUNDS:
+        draw.BACKGROUNDS[name](ctx, t)
+        return
+    bz, bcx, bcy = sc.get("bgv", (1.0, 540, 960))
+    # slow independent drift of the background for parallax
+    f = draw.ease(st / max(dur, 0.1))
+    bz *= 1.0 + 0.04 * f
+    hw, hh = W / 2 / bz, H / 2 / bz
+    bcx = min(max(bcx, hw), W - hw)
+    bcy = min(max(bcy, hh), H - hh)
+    ctx.save()
+    ctx.translate(W / 2, H / 2)
+    ctx.scale(bz, bz)
+    ctx.translate(-bcx, -bcy)
+    ctx.set_source_surface(bg_surface(name), 0, 0)
+    ctx.get_source().set_filter(cairo.FILTER_GOOD)
+    ctx.rectangle(0, 0, W, H)
+    ctx.fill()
+    ctx.restore()
+
+
 def camera(sc, st):
     cam = sc.get("cam", (1.0, 1.0))
+    if isinstance(cam, str):
+        cam = CAMS[cam]
     z0, z1 = cam[0], cam[1]
     if len(cam) >= 6:
         cx0, cy0, cx1, cy1 = cam[2:6]
@@ -86,7 +139,7 @@ def draw_caption(ctx, cap, t):
     sc = 1.0 + 0.18 * max(0.0, 1 - age / 0.1)
     size = 104 if len(txt) <= 10 else (92 if len(txt) <= 14 else 80)
     ctx.save()
-    ctx.translate(W / 2, 1320)
+    ctx.translate(W / 2, 1390)
     ctx.scale(sc, sc)
     ctx.select_font_face("Inter Black", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
     ctx.set_font_size(size)
@@ -136,7 +189,7 @@ def render_frame(surface, scenes, caps, t):
     ctx.translate(W / 2, H / 2)
     ctx.scale(z, z)
     ctx.translate(-cx, -cy)
-    draw.BACKGROUNDS[sc["bg"]](ctx, t)
+    draw_background(ctx, sc, t, st, dur)
     props = sc.get("props", [])
 
     def prop_t(p):

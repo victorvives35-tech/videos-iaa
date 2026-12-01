@@ -529,7 +529,8 @@ def draw_prop(ctx, p, t, st):
     ctx.save()
     ctx.translate(x, y)
     k = s
-    if kind in ("pin", "exclaim", "question", "bulb", "check", "target", "sparkle", "magnifier", "mini_tower"):
+    if kind in ("pin", "exclaim", "question", "bulb", "check", "target", "sparkle", "magnifier", "mini_tower",
+                "label", "store_sign", "nosmoke", "rulebook"):
         a = pop(st)
         if a <= 0:
             ctx.restore()
@@ -717,8 +718,105 @@ def draw_prop(ctx, p, t, st):
     elif kind == "plane":
         ctx.translate(math.sin(t * 0.8) * 20, math.sin(t * 1.3) * 12)
         plane(ctx, 0, 0, 1.0)
+    elif kind == "label":
+        ctx.select_font_face("Inter Black", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        ctx.set_font_size(70)
+        tw = ctx.text_extents(p["label"]).x_advance
+        ctx.rotate(-0.03 + math.sin(t * 2) * 0.015)
+        rrect(ctx, -tw / 2 - 40 + 8, -62 + 10, tw + 80, 124, 30)
+        rgb(ctx, (0, 0, 0), 0.35)
+        ctx.fill()
+        rrect(ctx, -tw / 2 - 40, -62, tw + 80, 124, 30)
+        fill_stroke(ctx, p.get("bgcolor", (1, 0.97, 0.9)), 8)
+        text(ctx, p["label"], 0, 0, 70, p.get("color", INK), family="Inter Black")
+    elif kind == "store_sign":
+        for sx in (-230, 230):
+            line(ctx, sx, -110, sx, -170, 8)
+        rrect(ctx, -280, -110, 560, 200, 16)
+        fill_stroke(ctx, (0.55, 0.32, 0.18), 10)
+        rrect(ctx, -255, -88, 510, 156, 10)
+        fill_stroke(ctx, (0.98, 0.93, 0.78), 6)
+        text(ctx, "TIENDA GENERAL", 0, -40, 52, (0.6, 0.16, 0.12), family="DejaVu Serif")
+        text(ctx, "AGLOE", 0, 25, 70, (0.6, 0.16, 0.12), family="DejaVu Serif")
+    elif kind == "nosmoke":
+        ctx.arc(0, 0, 130, 0, 2 * math.pi)
+        fill_stroke(ctx, (1, 1, 1), 8)
+        rrect(ctx, -75, -14, 120, 28, 4)
+        fill_stroke(ctx, (0.95, 0.95, 0.95), 5)
+        rrect(ctx, 45, -14, 30, 28, 4)
+        fill_stroke(ctx, (0.95, 0.5, 0.2), 5)
+        for i in range(3):
+            ctx.move_to(60 + i * 8, -30)
+            ctx.curve_to(80 + i * 8, -60, 40 + i * 8, -80, 70 + i * 8, -110)
+            ctx.set_line_width(5)
+            rgb(ctx, (0.6, 0.6, 0.6))
+            ctx.stroke()
+        ctx.arc(0, 0, 112, 0, 2 * math.pi)
+        ctx.set_line_width(26)
+        rgb(ctx, (0.88, 0.12, 0.12))
+        ctx.stroke()
+        line(ctx, -80, -80, 80, 80, 26, (0.88, 0.12, 0.12))
+    elif kind == "lav_door":
+        # door standing on y (bottom), centred on x
+        rrect(ctx, -230, -1150, 460, 1150, 30)
+        rgb(ctx, (0, 0, 0), 0.3)
+        ctx.fill()
+        rrect(ctx, -215, -1140, 430, 1140, 26)
+        ctx.set_source(vgrad(ctx, -1140, 0, (0.96, 0.97, 0.99), (0.82, 0.84, 0.88)))
+        ctx.fill_preserve()
+        ctx.set_line_width(8)
+        rgb(ctx, INK)
+        ctx.stroke()
+        line(ctx, 0, -1120, 0, -20, 4, (0.72, 0.74, 0.78))
+        rrect(ctx, -150, -1080, 300, 90, 12)
+        fill_stroke(ctx, (0.18, 0.2, 0.24), 5)
+        text(ctx, "BAÑO", 0, -1035, 54, (0.4, 0.95, 0.55), family="Inter Black")
+        ctx.save()
+        ctx.translate(0, -840)
+        ctx.scale(0.55, 0.55)
+        draw_prop(ctx, dict(kind="nosmoke", x=0, y=0), t, 9)
+        ctx.restore()
+        # ashtray
+        rrect(ctx, -100, -620, 200, 120, 14)
+        ctx.set_source(vgrad(ctx, -620, -500, (0.85, 0.87, 0.9), (0.6, 0.62, 0.66)))
+        ctx.fill_preserve()
+        ctx.set_line_width(7)
+        rgb(ctx, INK)
+        ctx.stroke()
+        rrect(ctx, -72, -598, 144, 44, 8)
+        fill_stroke(ctx, (0.25, 0.26, 0.3), 5)
+        line(ctx, -60, -530, 60, -530, 5, (0.45, 0.47, 0.5))
+        rrect(ctx, 150, -560, 34, 140, 12)
+        fill_stroke(ctx, (0.65, 0.67, 0.71), 5)
+    elif kind == "rulebook":
+        ctx.rotate(-0.08)
+        rrect(ctx, -170, -220, 340, 440, 14)
+        fill_stroke(ctx, (0.15, 0.3, 0.6), 8)
+        rrect(ctx, -150, -200, 30, 400, 6)
+        rgb(ctx, (0.1, 0.2, 0.45))
+        ctx.fill()
+        text(ctx, "NORMAS", 15, -110, 52, (1, 0.85, 0.3), family="Inter Black")
+        text(ctx, "AVIACIÓN", 15, -50, 40, (1, 1, 1), family="Inter Black")
+        draw_prop(ctx, dict(kind="nosmoke", x=15, y=90, s=0.6), t, 9)
+    elif kind == "fire":
+        for i in range(5):
+            ph = t * 8 + i * 1.3
+            hgt = 150 + 40 * math.sin(ph)
+            ox = (i - 2) * 38
+            ctx.move_to(ox - 45, 0)
+            ctx.curve_to(ox - 50, -hgt * 0.5, ox + math.sin(ph) * 20, -hgt * 0.7, ox + math.sin(ph * 1.3) * 15, -hgt)
+            ctx.curve_to(ox + 30, -hgt * 0.6, ox + 50, -hgt * 0.4, ox + 45, 0)
+            ctx.close_path()
+            rgb(ctx, (1.0, 0.45 + 0.1 * (i % 2), 0.1), 0.9)
+            ctx.fill()
+        ctx.move_to(-60, 0)
+        ctx.curve_to(-50, -70, 0, -90, 0, -110)
+        ctx.curve_to(10, -80, 60, -60, 60, 0)
+        ctx.close_path()
+        rgb(ctx, (1.0, 0.85, 0.3))
+        ctx.fill()
     elif kind == "smoke_fill":
-        a = min(0.85, 0.15 + st * 0.07)
+        a = min(0.85, 0.15 + st * (0.15 if p.get("heavy") else 0.07))
         rnd = random.Random(11)
         for i in range(22):
             px = rnd.uniform(-700, 700) + math.sin(st * 0.5 + i) * 80
