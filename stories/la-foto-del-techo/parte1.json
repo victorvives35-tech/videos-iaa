@@ -1,0 +1,48 @@
+{
+  "series": "La foto desde el techo",
+  "part": 1,
+  "title": "Todos los móviles recibieron la misma foto. ¿Mirarías arriba o saldrías corriendo? (Parte 1)",
+  "hashtags": ["#shorts", "#quéharíastú", "#historiasdemiedo", "#animación", "#pov"],
+  "model": "eleven_multilingual_v2",
+  "characters": {
+    "nora": {
+      "name": "Nora", "voice": "cgSgspJ2msm6clMCkdW9",
+      "caption": "#ff8cc6", "shirt": "#d94a86", "skin": "#c98d63",
+      "hair": "#2b1a12", "hair_style": "long", "pos": "left"
+    },
+    "leo": {
+      "name": "Leo", "voice": "TX3LPaxmHKxFdv7VOQHJ",
+      "caption": "#7fe3ff", "shirt": "#d8492f", "skin": "#7a4a2c",
+      "hair": "#140c08", "hair_style": "curly", "pos": "right"
+    },
+    "profe": {
+      "name": "Profe", "voice": "pNInz6obpgDQGcFmaJgB",
+      "caption": "#ffd84a", "shirt": "#3f5d7a", "skin": "#e0b08a",
+      "hair": "#6b6b6b", "hair_style": "bald", "glasses": true
+    }
+  },
+  "beats": [
+    {"shot": "classroom", "speaker": "nora", "sfx": "buzz", "mood": "normal",
+     "text": "¿A vosotros también os ha llegado?"},
+    {"shot": "phone", "photo": "normal", "speaker": "leo", "mood": "normal",
+     "text": "Es una foto de la clase. Desde arriba."},
+    {"shot": "classroom", "speaker": "nora", "mood": "normal",
+     "text": "Mira la hora. Es de hace cinco segundos."},
+    {"shot": "phone", "photo": "normal", "speaker": "leo", "mood": "normal",
+     "text": "Salimos nosotros... mirando el móvil."},
+    {"shot": "teacher", "speaker": "profe", "sfx": "sting", "mood": "flicker", "shake": true,
+     "text": "Que nadie mire al techo."},
+    {"shot": "classroom", "speaker": "nora", "mood": "dark",
+     "text": "¿Por qué no, profe?"},
+    {"shot": "teacher", "speaker": "profe", "mood": "dark", "push_in": true,
+     "text": "Porque en la foto... hay uno más."},
+    {"shot": "phone", "photo": "extra", "speaker": "leo", "sfx": "buzz_sting", "mood": "dark", "shake": true,
+     "text": "Ha llegado otra. Ahora está justo detrás de ti."}
+  ],
+  "choice": {
+    "question": "¿QUÉ HARÍAS TÚ?",
+    "a": "MIRAR ARRIBA",
+    "b": "SALIR CORRIENDO",
+    "cta": "Comenta A o B · Parte 2 mañana"
+  }
+}
