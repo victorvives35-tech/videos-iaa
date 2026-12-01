@@ -1,0 +1,194 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = skyTexture([[0, '#3f86e0'], [.55, '#9fd0f4'], [1, '#f2f0e4']]); scene.fog = new THREE.Fog(0xe8eef2, 120, 700);
+sun.intensity = 2.5; sun.color.set(0xfff0d8); hemi.intensity = 1.05;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 16, p.y + 28, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 130}); sun.shadow.camera.updateProjectionMatrix(); }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= BATHROOM (x = 200) =======================
+const BX = 200;
+{ const tT = canvasTex(256, 256, (g) => { g.fillStyle = '#f4f8fa'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#b8c8d0'; g.lineWidth = 4; for (let i = 0; i <= 256; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); } });
+  tT.wrapS = tT.wrapT = THREE.RepeatWrapping; tT.repeat.set(4, 2); const wt = new THREE.MeshStandardMaterial({map: tT, roughness: .3});
+  const fT = canvasTex(128, 128, (g) => { for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { g.fillStyle = (i + k) % 2 ? '#2a6ad8' : '#ffffff'; g.fillRect(i * 32, k * 32, 32, 32); } }); fT.wrapS = fT.wrapT = THREE.RepeatWrapping; fT.repeat.set(4, 4);
+  const f = mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshPhysicalMaterial({map: fT, roughness: .2, clearcoat: .8}), BX, 0, 0, scene, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true;
+  mesh(new THREE.BoxGeometry(6, 3.2, 0.2), wt, BX, 1.6, -3); mesh(new THREE.BoxGeometry(0.2, 3.2, 6), wt, BX - 3, 1.6, 0); mesh(new THREE.BoxGeometry(0.2, 3.2, 6), wt, BX + 3, 1.6, 0);
+  const porc = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: .1, clearcoat: 1});
+  // toilet
+  const tl = new THREE.Group(); scene.add(tl); tl.position.set(BX - 1.2, 0, -2.2); mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.45, 24), porc, 0, 0.22, 0.25, tl); const bowl = mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.3, 32, 1, true), porc, 0, 0.55, 0.3, tl); bowl.scale.z = 1.25;
+  const seat = mesh(new THREE.TorusGeometry(0.34, 0.06, 10, 32), porc, 0, 0.71, 0.3, tl); seat.rotation.x = Math.PI / 2; seat.scale.y = 1.25; mesh(RB(0.8, 0.7, 0.3, 0.06), porc, 0, 1.05, -0.2, tl); mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), M(0xc8ccd2, {m: .9}), 0.25, 1.41, -0.2, tl);
+  const wtr = mesh(new THREE.CircleGeometry(0.3, 24), new THREE.MeshPhysicalMaterial({color: 0x8ad0e8, roughness: 0, transparent: true, opacity: .8}), 0, 0.6, 0.3, tl, false); wtr.rotation.x = -Math.PI / 2; wtr.scale.y = 1.25;
+  // sink + mirror
+  mesh(RB(1.2, 0.2, 0.6, 0.06), porc, BX + 1.3, 1.0, -2.6); mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.0, 12), porc, BX + 1.3, 0.5, -2.7); mesh(new THREE.PlaneGeometry(1.2, 1.0), new THREE.MeshPhysicalMaterial({color: 0xdfeaf2, metalness: 1, roughness: .05}), BX + 1.3, 2.0, -2.89, scene, false);
+  const bl = new THREE.PointLight(0xfff4e0, 18, 9, 1.4); bl.position.set(BX, 2.8, 0.5); scene.add(bl); }
+const TOILET = v3(BX - 1.2, 0.6, -1.9);
+const rbowl = new THREE.Group(); scene.add(rbowl); rbowl.position.set(BX + 1.0, 1.12, -2.45); { mesh(new THREE.SphereGeometry(0.22, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshPhysicalMaterial({color: 0xd84a3a, roughness: .3, clearcoat: .8, side: THREE.DoubleSide}), 0, 0.2, 0, rbowl); const rc = mesh(new THREE.CircleGeometry(0.2, 24), M(0xf8f4e8, {r: .9}), 0, 0.17, 0, rbowl, false); rc.rotation.x = -Math.PI / 2; }
+const splashT = makeDust(scene, 14, 0xcfeeff);
+
+// ======================= PLAZA DEL AYUNTAMIENTO, VALENCIA (origin) =======================
+{ const pT = canvasTex(256, 256, (g) => { g.fillStyle = '#d8b8a0'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { g.fillStyle = `hsl(20,${25 + rnd(i * 8 + k) * 10}%,${66 + rnd(i + k * 7) * 10}%)`; g.fillRect(i * 32 + 1, k * 32 + 1, 30, 30); } });
+  pT.wrapS = pT.wrapT = THREE.RepeatWrapping; pT.repeat.set(40, 40); const p = mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({map: pT, roughness: .85}), 0, 0, 0, scene, false); p.rotation.x = -Math.PI / 2; p.receiveShadow = true; }
+const sand = new THREE.MeshStandardMaterial({color: 0xe8c89a, roughness: .8}), cream = new THREE.MeshStandardMaterial({color: 0xf2e2c4, roughness: .8});
+// Ayuntamiento (north side), central clock tower
+{ const ay = new THREE.Group(); scene.add(ay); ay.position.set(0, 0, -48);
+  const winT = canvasTex(256, 256, (g) => { g.fillStyle = '#e8c89a'; g.fillRect(0, 0, 256, 256); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = 18 + c * 60, y = 20 + r * 80; g.fillStyle = '#f2e2c4'; g.fillRect(x - 6, y - 6, 46, 66); g.fillStyle = '#3a3a44'; g.beginPath(); g.moveTo(x, y + 16); g.arc(x + 17, y + 16, 17, Math.PI, 0); g.lineTo(x + 34, y + 54); g.lineTo(x, y + 54); g.fill(); } });
+  winT.wrapS = THREE.RepeatWrapping; winT.repeat.set(10, 1); const wm = new THREE.MeshStandardMaterial({map: winT, roughness: .8});
+  mesh(new THREE.BoxGeometry(110, 22, 14), [sand, sand, sand, sand, wm, sand], 0, 11, 0, ay); mesh(new THREE.BoxGeometry(112, 1.4, 15), cream, 0, 22.4, 0, ay);
+  mesh(new THREE.BoxGeometry(22, 30, 16), [sand, sand, sand, sand, wm, sand], 0, 15, 1.2, ay); for (let i = 0; i < 6; i++) mesh(new THREE.CylinderGeometry(0.6, 0.7, 10, 16), cream, -9 + i * 3.6, 7, 9.4, ay);
+  mesh(new THREE.BoxGeometry(24, 2, 2), cream, 0, 12.5, 9.4, ay); const tw = mesh(new THREE.BoxGeometry(9, 14, 9), sand, 0, 37, 1.2, ay); mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.6, 32), M(0xffffff), 0, 37, 5.75, ay).rotation.x = Math.PI / 2;
+  mesh(new THREE.TorusGeometry(3.2, 0.25, 8, 32), M(0xc9a040, {m: .9}), 0, 37, 5.9, ay, false); [[0, 1.7], [0.8, 1.0]].forEach(([a, l]) => { const h = mesh(new THREE.BoxGeometry(0.2, l * 1.4, 0.1), M(0x1a1a1a), Math.sin(a) * l * 0.7, 37 + Math.cos(a) * l * 0.7, 6.1, ay, false); h.rotation.z = -a; });
+  const dome = mesh(new THREE.SphereGeometry(5.2, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), M(0x4a7aa8, {r: .3, m: .4}), 0, 44, 1.2, ay); dome.scale.y = 1.3; mesh(new THREE.ConeGeometry(0.4, 5, 8), M(0xc9a040, {m: .9}), 0, 53, 1.2, ay);
+  mesh(new THREE.PlaneGeometry(16, 1.6), new THREE.MeshStandardMaterial({map: textTexture('AJUNTAMENT DE VALÈNCIA', {w: 1280, h: 128, bg: '#f2e2c4', fg: '#6a4a2a', size: 80})}), 0, 19.5, 9.25, ay, false); }
+// Edificio de Correos (east side) with glass dome
+{ const co = new THREE.Group(); scene.add(co); co.position.set(52, 0, 0); co.rotation.y = -Math.PI / 2;
+  const winT = canvasTex(256, 256, (g) => { g.fillStyle = '#f2e2c4'; g.fillRect(0, 0, 256, 256); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { g.fillStyle = '#2a3440'; g.fillRect(20 + c * 60, 24 + r * 78, 34, 52); } }); winT.wrapS = THREE.RepeatWrapping; winT.repeat.set(8, 1);
+  mesh(new THREE.BoxGeometry(70, 24, 14), [cream, cream, cream, cream, new THREE.MeshStandardMaterial({map: winT, roughness: .8}), cream], 0, 12, 0, co); const gd = mesh(new THREE.SphereGeometry(9, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({color: 0x9ad0e8, roughness: .1, metalness: .3, clearcoat: 1}), 0, 24, 0, co); gd.scale.y = 0.8;
+  mesh(new THREE.PlaneGeometry(14, 1.6), new THREE.MeshStandardMaterial({map: textTexture('CORREOS Y TELÉGRAFOS', {w: 1280, h: 128, bg: '#f2e2c4', fg: '#2a3a6a', size: 76})}), 0, 21, 7.05, co, false); }
+// west side buildings + palms + flower stalls
+{ for (let i = 0; i < 6; i++) { const h = 18 + rnd(i) * 10; mesh(new THREE.BoxGeometry(14, h, 14), [cream, sand, cream][i % 3], -54, h / 2, -40 + i * 16); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const g = new THREE.Group(); scene.add(g); g.position.set(Math.cos(a) * 34, 0, Math.sin(a) * 30 + 4); if (g.position.z < -30) g.position.z = -30;
+    const tr = mesh(new THREE.CylinderGeometry(0.35, 0.5, 9, 10), M(0x8a6a44), 0, 4.5, 0, g); for (let k = 0; k < 9; k++) { const l = mesh(RB(4.4, 0.08, 0.9, 0.04), M(0x3f8f3a, {r: .8}), 0, 9, 0, g); l.geometry.translate(2.0, 0, 0); l.rotation.set(0, k / 9 * Math.PI * 2, -0.45); } }
+  for (let i = 0; i < 5; i++) { const g = new THREE.Group(); scene.add(g); g.position.set(-30 + i * 4, 0, 30); mesh(RB(3, 1, 1.6, 0.1), M(0x2a6a3a), 0, 0.5, 0, g); for (let k = 0; k < 12; k++) mesh(new THREE.SphereGeometry(0.18, 8, 6), M([0xff3d6e, 0xffd21a, 0xff8a3d, 0xffffff, 0xc58bff][k % 5]), -1.2 + (k % 6) * 0.48, 1.1, -0.4 + Math.floor(k / 6) * 0.8, g, false); } }
+
+// ---- the 20 m paella ----
+const PAN = v3(0, 0, 0), PR = 10, RICE_Y = 2.15;
+const pan = new THREE.Group(); scene.add(pan); pan.position.copy(PAN);
+{ const iron = new THREE.MeshPhysicalMaterial({color: 0x2a2a2e, metalness: .8, roughness: .35, clearcoat: .3});
+  mesh(new THREE.CylinderGeometry(PR, PR - 0.4, 0.55, 96, 1, true), iron, 0, 2.15, 0, pan); mesh(new THREE.CylinderGeometry(PR - 0.4, PR - 0.4, 0.1, 96), iron, 0, 1.88, 0, pan); mesh(new THREE.TorusGeometry(PR, 0.12, 8, 96), iron, 0, 2.42, 0, pan, false).rotation.x = Math.PI / 2;
+  [-1, 1].forEach(s => { const h = mesh(new THREE.TorusGeometry(1.0, 0.12, 8, 24, Math.PI), iron, s * (PR + 0.8), 2.3, 0, pan, false); h.rotation.set(Math.PI / 2, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2); });
+  // supports + burner ring
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mesh(new THREE.BoxGeometry(0.25, 1.9, 0.25), M(0x3a3a3a, {m: .6}), Math.cos(a) * (PR - 1), 0.95, Math.sin(a) * (PR - 1), pan); }
+  // rice surface (saffron)
+  const riceT = canvasTex(1024, 1024, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w / 2); gr.addColorStop(0, '#f0b83a'); gr.addColorStop(.85, '#e8a030'); gr.addColorStop(1, '#a8601a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40000; i++) { const a = rnd(i) * Math.PI * 2, r = Math.sqrt(rnd(i + 1)) * 500; g.fillStyle = `rgba(${255},${220 + rnd(i + 2) * 35},${150 + rnd(i + 3) * 60},.55)`; g.save(); g.translate(512 + Math.cos(a) * r, 512 + Math.sin(a) * r); g.rotate(rnd(i + 4) * 3); g.fillRect(-3, -1.2, 6, 2.4); g.restore(); } });
+  const rice = mesh(new THREE.CircleGeometry(PR - 0.42, 96), new THREE.MeshPhysicalMaterial({map: riceT, roughness: .55, clearcoat: .3}), 0, RICE_Y, 0, pan, false); rice.rotation.x = -Math.PI / 2; rice.receiveShadow = true; pan.userData.rice = rice; }
+const flames = []; for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, r = (i % 3 + 1) * 2.8; const f = mesh(new THREE.ConeGeometry(0.25, 0.9, 10, 1, true), new THREE.MeshBasicMaterial({color: 0x5a9aff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false}), Math.cos(a) * r, 1.2, Math.sin(a) * r, scene, false); flames.push(f); }
+const panGlow = new THREE.PointLight(0xff9a40, 30, 18, 1.4); panGlow.position.set(0, 1.2, 0); scene.add(panGlow);
+// ingredients (instanced)
+const ING = [[new THREE.TorusGeometry(0.22, 0.09, 8, 16, Math.PI * 1.3), 0xff6a3a, 70], [new THREE.CapsuleGeometry(0.06, 0.35, 4, 8), 0x3a9a3a, 160], [new THREE.SphereGeometry(0.28, 12, 8), 0xa8683a, 90], [new THREE.SphereGeometry(0.1, 8, 6), 0xf2f0d8, 140], [new THREE.SphereGeometry(0.35, 12, 8, 0, Math.PI), 0xffe04a, 20]];
+const ingM = [], ingP = []; ING.forEach(([g, c, n], k) => { const im = new THREE.InstancedMesh(g, M(c, {r: .45}), n); im.castShadow = true; im.frustumCulled = false; scene.add(im); ingM.push(im);
+  for (let i = 0; i < n; i++) { const a = rnd(k * 999 + i) * Math.PI * 2, r = Math.sqrt(rnd(k * 777 + i)) * (k === 4 ? 2.5 : PR - 1); if (Math.hypot(Math.cos(a) * r - 2.4, Math.sin(a) * r - 3.0) < 1.6) continue; ingP.push({k, i, p: v3(Math.cos(a) * r, RICE_Y + 0.08, Math.sin(a) * r), rot: rnd(i + k) * 6, v: v3(Math.cos(a) * (6 + rnd(i) * 16), 18 + rnd(i + 3) * 30, Math.sin(a) * (6 + rnd(i + 1) * 16))}); } });
+const io = new THREE.Object3D();
+// rice clumps for the explosion
+const NR = 700, clumps = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.35, 0), new THREE.MeshStandardMaterial({color: 0xf0b83a, roughness: .7}), NR); clumps.castShadow = true; clumps.frustumCulled = false; scene.add(clumps);
+const CL = []; for (let i = 0; i < NR; i++) { const a = rnd(i * 5) * Math.PI * 2, r = Math.sqrt(rnd(i * 5 + 1)) * (PR - 1); CL.push({p: v3(Math.cos(a) * r, RICE_Y, Math.sin(a) * r), v: v3(Math.cos(a) * (8 + rnd(i) * 40), 25 + rnd(i + 2) * 45, Math.sin(a) * (8 + rnd(i + 1) * 40)), s: 0.5 + rnd(i + 3) * 1.6}); }
+function blastAt(q) { // ingredients + clumps ballistic
+  ingP.forEach(o => { if (q < 0) { io.position.copy(o.p); io.rotation.set(0, o.rot, 0); } else { const dr = (1 - Math.exp(-0.5 * q)) / 0.5; io.position.set(o.p.x + o.v.x * dr, Math.max(0.1, o.p.y + o.v.y * q - 4.9 * q * q), o.p.z + o.v.z * dr); io.rotation.set(q * 5, o.rot + q * 3, q * 2); } io.scale.setScalar(1); io.updateMatrix(); ingM[o.k].setMatrixAt(o.i, io.matrix); }); ingM.forEach(m => m.instanceMatrix.needsUpdate = true);
+  CL.forEach((c, i) => { if (q < 0) { io.position.set(0, -60, 0); io.scale.setScalar(0.001); } else { const dr = (1 - Math.exp(-0.4 * q)) / 0.4; io.position.set(c.p.x + c.v.x * dr, Math.max(0.15, c.p.y + c.v.y * q - 4.9 * q * q), c.p.z + c.v.z * dr); io.scale.setScalar(c.s); io.rotation.set(q * 4 + i, q * 3, i); } io.updateMatrix(); clumps.setMatrixAt(i, io.matrix); }); clumps.instanceMatrix.needsUpdate = true; }
+const steam = makeDust(scene, 26, 0xffffff), bubbles = []; for (let i = 0; i < 30; i++) bubbles.push(mesh(new THREE.SphereGeometry(0.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({color: 0xf8c850, roughness: .2, clearcoat: 1, transparent: true, opacity: .85}), 0, -60, 0, scene, false));
+const fire = mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({color: 0xffa040, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false}), 0, -60, 0, scene, false);
+const fireL = new THREE.PointLight(0xffa050, 0, 60, 1.4); scene.add(fireL); const smoke = makeDust(scene, 24, 0x4a4040);
+// crowd + chefs
+const NCR = 260, crB = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.26, 0.6, 4, 10), new THREE.MeshStandardMaterial({roughness: .7}), NCR), crH = new THREE.InstancedMesh(new THREE.SphereGeometry(0.21, 12, 8), new THREE.MeshStandardMaterial({roughness: .6}), NCR);
+crB.frustumCulled = crH.frustumCulled = false; scene.add(crB, crH); const CRW = []; { const cc = new THREE.Color(); for (let i = 0; i < NCR; i++) { const a = rnd(i) * Math.PI * 2, r = PR + 3 + rnd(i + 1) * 9; CRW.push({x: Math.cos(a) * r, z: Math.sin(a) * r, ph: rnd(i + 2) * 6}); crB.setColorAt(i, cc.setHSL(rnd(i + 3), .6, .5)); crH.setColorAt(i, cc.setHex([0xf3c6a0, 0xd9a27a, 0x9a6a44, 0xf8d8c0][i % 4])); } }
+function crowd(t, mode) { CRW.forEach((c, i) => { const j = mode ? Math.max(0, Math.sin(t * 8 + c.ph)) * 0.2 : 0; io.position.set(c.x, 0.85 + j, c.z); io.rotation.set(0, 0, 0); io.scale.setScalar(1); io.updateMatrix(); crB.setMatrixAt(i, io.matrix); io.position.y = 1.55 + j; io.updateMatrix(); crH.setMatrixAt(i, io.matrix); }); crB.instanceMatrix.needsUpdate = crH.instanceMatrix.needsUpdate = true; }
+const chefs = [0, 1, 2].map(i => { const c = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'short', shirt: 0xffffff, pants: 0x2a2a2a, shoes: 0x1a1a1a, eyes: 0x3a3a3a, skin: [0xf3c6a0, 0xd9a27a, 0xe8b890][i]});
+  const hat = new THREE.Group(); c.head.add(hat); hat.position.set(0, 0.75, 0); mesh(new THREE.CylinderGeometry(0.36, 0.33, 0.35, 20), M(0xffffff, {r: .8}), 0, 0, 0, hat, false); mesh(new THREE.SphereGeometry(0.42, 20, 12), M(0xffffff, {r: .8}), 0, 0.3, 0, hat, false).scale.y = 0.6;
+  const oar = new THREE.Group(); c.handR.add(oar); mesh(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 8), M(0x8a6a44), 0, -0.3, 0.3, oar, false).rotation.x = 0.9; mesh(RB(0.4, 0.04, 0.6, 0.02), M(0x8a6a44), 0, -1.3, 1.5, oar, false); c.oar = oar; return c; });
+const CHEFP = [[PR + 0.9, 0, 2.5, -Math.PI / 2], [-PR - 0.9, 0, -2.0, Math.PI / 2], [1.5, 0, PR + 0.9, Math.PI]];
+const riceSplat = []; chefs.forEach(c => { const g = new THREE.Group(); c.head.add(g); g.visible = false; for (let k = 0; k < 6; k++) { const s = mesh(new THREE.SphereGeometry(0.08 + rnd(k) * 0.06, 8, 6), M(0xf0b83a), Math.sin(k * 1.7) * 0.42, 0.2 + rnd(k + 2) * 0.5, Math.cos(k * 1.7) * 0.42, g, false); } riceSplat.push(g); });
+
+// ======================= KID + PHONE =======================
+const kid = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'short', shirt: 0x2bb3a3, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x5a3a20});
+const kidRice = new THREE.Group(); kid.head.add(kidRice); kidRice.visible = false; for (let k = 0; k < 8; k++) mesh(new THREE.SphereGeometry(0.08 + rnd(k) * 0.06, 8, 6), M(0xf0b83a), Math.sin(k * 1.3) * 0.42, 0.15 + rnd(k + 2) * 0.6, Math.cos(k * 1.3) * 0.42, kidRice, false);
+const phC = canvasTex(256, 512); const pg = phC.userData.c.getContext('2d');
+const phone = new THREE.Group(); scene.add(phone); mesh(RB(0.15, 0.3, 0.025, 0.02), M(0x1a1a1a, {m: .5, r: .2}), 0, 0, 0, phone, false); mesh(new THREE.PlaneGeometry(0.135, 0.27), new THREE.MeshStandardMaterial({color: 0, emissive: 0xffffff, emissiveMap: phC, emissiveIntensity: 1.1}), 0, 0, 0.0135, phone, false);
+function drawPhone(temp, warn) { const g = pg; g.fillStyle = warn ? (Math.sin(performance.now()) > 0 ? '#c8102e' : '#5a0010') : '#101828'; g.fillRect(0, 0, 256, 512); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 52px B'; g.fillText(Math.round(temp) + '°C', 128, 220); g.font = '700 30px B'; g.fillText(warn ? '⚠ BATERÍA' : 'TEMP.', 128, 280); if (warn) g.fillText('¡PELIGRO!', 128, 320); phC.needsUpdate = true; }
+const handPhone = new THREE.Group(); kid.handR.add(handPhone); handPhone.position.set(0, -0.12, 0.08);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xf0b83a});
+
+// ======================= TIMING =======================
+const DROP = ws(6), THROWP = ws(26), LANDP = ws(28) + 0.1;
+const RI = ws(65) + 0.2, WP = makeWarp(RI, {pre: 0.9, slow: 0.25, stop: 0.16, post: 0.6, postRate: 0.35}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(10) - 0.08, C: ws(19) - 0.08, D: ws(35) - 0.08, E: ws(41) - 0.08, F: ws(57) - 0.08, G: RI + 0.9, H: ws(76) - 0.08, END: we(84) + 0.6};
+const PH_IN = v3(2.4, RICE_Y + 0.07, 3.0);
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['se', 3], ['te', 4], ['cae', 5, 5, P], ['el', 6], ['móvil', 7, 7, C], ['al', 8], ['váter,', 9, 9, C]],
+  [['lo', 10], ['más', 11], ['recomendable', 12, 12, G], ['es', 13], ['secarlo', 14, 14, G], ['y', 15], ['meterlo', 16], ['en', 17], ['arroz,', 18, 18, G]],
+  [['y', 19], ['no', 20, 20, P], ['meterlo', 21, 21, P], ['en', 22], ['una', 23], ['paella', 24, 24, O], ['de', 25], ['20', 26, 26, Y], ['metros', 27, 27, Y]],
+  [['en', 28], ['la', 29], ['plaza', 30, 30, C], ['del', 31, 31, C], ['Ayuntamiento', 32, 32, C], ['de', 33], ['Valencia,', 34, 34, Y]],
+  [['con', 35], ['6', 36, 36, Y], ['toneladas', 37, 37, Y], ['de', 38], ['arroz', 39, 39, O], ['hirviendo,', 40, 40, P]],
+  [['ya', 41], ['que', 42], ['si', 43], ['no,', 44], ['lo', 45], ['más', 46], ['probable', 47], ['es', 48], ['que', 49], ['te', 50], ['quedes', 51]],
+  [['sin', 52, 52, P], ['móvil', 53, 53, C], ['y', 54], ['sin', 55, 55, P], ['paella.', 56, 56, O]],
+  [['Porque', 57], ['una', 58], ['batería', 59, 59, C], ['de', 60], ['litio', 61, 61, C], ['a', 62], ['100', 63, 63, Y], ['grados', 64, 64, Y], ['explota,', 65, 65, P]],
+  [['y', 66], ['6', 67, 67, Y], ['toneladas', 68, 68, Y], ['de', 69], ['arroz', 70, 70, O], ['salen', 71], ['volando', 72, 72, P], ['por', 73], ['toda', 74], ['Valencia.', 75, 75, Y]],
+  [['Envíaselo', 76, 76, Y], ['a', 77], ['quien', 78], ['siempre', 79], ['lleva', 80], ['el', 81], ['móvil', 82, 82, C], ['al', 83], ['baño.', 84, 84, C]],
+], ws);
+const L = makeLabeler(camera);
+
+function placeChefs(t, mode) { chefs.forEach((c, i) => { c.reset(t + i); const [x, y, z, r] = CHEFP[i]; c.root.position.set(x, y, z); c.root.rotation.y = r; riceSplat[i].visible = mode === 2;
+  if (mode === 0) { c.armR.rotation.set(-1.6 + Math.sin(t * 2.5 + i) * 0.4, Math.sin(t * 2.5 + i) * 0.4, -0.2); c.armL.rotation.set(-1.4, 0, 0.2); c.smile.scale.set(1.2, 1.2, 1); } else if (mode === 1) { c.scared(); c.armL.rotation.set(0, 0, -2.4); c.armR.rotation.set(0, 0, 2.4); } else { c.scared(); c.armL.rotation.set(0, 0, -0.4); c.armR.rotation.set(0, 0, 0.4); c.mouthO.scale.set(0.8, 0.6, 1); } }); }
+
+function draw(t) {
+  const s = tau(t); fov(42);
+  kid.reset(t); kidRice.visible = false; handPhone.children.length && handPhone.remove(phone); phone.visible = true; splashT.hide(); steam.hide(); smoke.hide(); fire.position.y = -60; fireL.intensity = 0; bubbles.forEach(b => b.position.y = -60);
+  const boom = s >= SI, bq = s - SI; flames.forEach((f, i) => { f.scale.set(1, 0.8 + 0.3 * Math.sin(t * 20 + i), 1); f.visible = true; }); panGlow.intensity = 30;
+  blastAt(boom ? Math.min(bq, 4) : -1); pan.userData.rice.visible = !boom; crowd(t, t > T.C && !boom ? 1 : 0); placeChefs(t, boom ? (bq > 1.2 ? 2 : 1) : 0);
+  if (!boom) { steam.update((t * 0.4) % 1, 0, RICE_Y + 0.3, 0, {spread: 3.0, size: 2.2, rise: 2.5}); bubbles.forEach((b, i) => { const q = (t * 1.3 + i / 30) % 1; const a = i * 2.3, r = 1 + (i * 37 % 80) / 10; b.position.set(Math.cos(a) * r, RICE_Y + 0.02, Math.sin(a) * r); b.scale.setScalar(Math.sin(q * Math.PI) * 1.4); }); }
+  let temp = 22, warn = false; if (t > LANDP) temp = t < T.F ? lerp(22, 78, smooth(LANDP, T.F, t)) : lerp(78, 100, clamp((s - T.F) / (SI - T.F))); if (t > ws(59)) warn = true; drawPhone(temp, warn);
+
+  if (t < T.C) { // ---- bathroom: drop + the sensible rice bowl ----
+    sunAt(v3(BX, 0, 0)); if (t < T.B) { kid.root.position.set(BX - 0.2, 0, -2.0); kid.root.rotation.y = -Math.PI / 2 - 0.3; kid.armR.rotation.set(-1.6, 0, -0.3); kid.head.rotation.x = 0.3;
+      if (t < DROP) { handPhone.add(phone); phone.position.set(0, 0, 0); phone.rotation.set(-0.5, 0, 0); } else { const u = clamp((t - DROP) / 0.35); phone.position.copy(v3(BX - 0.65, 1.45, -1.85).lerp(v3(TOILET.x, TOILET.y - 0.1, TOILET.z), u)); phone.position.y += Math.sin(u * Math.PI) * 0.3; phone.rotation.set(u * 6, u * 2, 0); kid.scared(); kid.armR.rotation.set(-1.2, 0, -0.6);
+        if (t > DROP + 0.35) splashT.update(t - DROP - 0.35, TOILET.x, TOILET.y, TOILET.z, {spread: 0.25, size: 0.4, rise: 1.3}); }
+      const k = t / T.B; setCam(camera, [BX + lerp(-0.4, -0.6, k), 1.7, lerp(1.4, 1.0, k)], [BX - 0.8, 1.0, -2.0]); const p = L.proj(v3(TOILET.x, TOILET.y + 0.6, TOILET.z)); if (t > DROP + 0.35) bubble(fx, clamp(p[0] + 60, 300, 800), Math.max(640, p[1] - 30), '¡PLOF!', t, DROP + 0.35, T.B + 0.2); }
+    else { kid.root.position.set(BX + 1.0, 0, -1.6); kid.root.rotation.y = Math.PI + 0.2; const put = smooth(ws(16), ws(18), t); kid.armR.rotation.set(-1.4, 0, -0.2); handPhone.add(phone); phone.position.set(0, 0, 0); phone.rotation.set(-0.5, 0, 0);
+      if (put > 0.5) { handPhone.remove(phone); phone.position.copy(rbowl.position).add(v3(0, 0.32 - put * 0.12, 0)); phone.rotation.set(-1.2, 0.3, 0); } kid.smile.scale.set(1.3, 1.3, 1);
+      const k = (t - T.B) / (T.C - T.B); setCam(camera, [BX + 2.5, 2.1, lerp(1.0, 0.7, k)], [BX + 1.0, 1.3, -2.3]); L.label('LO RECOMENDABLE: SECARLO Y ARROZ ✓', 540, 1450, t, ws(12) - 0.05, T.C - 0.02); }
+  } else if (t < T.D) { // ---- Plaza del Ayuntamiento: throw it into the 20 m paella ----
+    sunAt(v3(0, 0, 6), 18); kid.root.position.set(4, 0, PR + 2.6); kid.root.rotation.y = Math.PI - 0.3;
+    if (t < THROWP) { handPhone.add(phone); phone.position.set(0, 0, 0); kid.armR.rotation.set(-2.8, 0, 0.3); kid.smile.scale.set(1.4, 1.4, 1); } else { const u = clamp((t - THROWP) / (LANDP - THROWP)); phone.position.copy(v3(4.3, 3.0, PR + 2.3).lerp(PH_IN, u)); phone.position.y += Math.sin(u * Math.PI) * 4; phone.rotation.set(u * 9, u * 4, 0); kid.armR.rotation.set(-1.4, 0, -0.2); }
+    if (t > LANDP) { phone.position.copy(PH_IN); phone.rotation.set(-Math.PI / 2, 0, 0.4); }
+    const k = (t - T.C) / (T.D - T.C); fov(52); if (t < ws(28) + 0.3) setCam(camera, [lerp(10, 9, k), 5.2, PR + 12], [3, 2.2, PR - 2]); else setCam(camera, [lerp(-26, -20, k), lerp(14, 18, k), lerp(34, 28, k)], [0, 8, -10]);
+    L.label('PLAZA DEL AYUNTAMIENTO · VALENCIA', 540, 560, t, ws(30) - 0.05, T.D, true); bigCounter(fx, t, ws(26) - 0.05, ws(29), 20, 'METROS', {y: 1380, sub: 'DE PAELLA'});
+  } else if (t < T.F) { // ---- 6 t of boiling rice, phone heating up ----
+    sunAt(PH_IN, 6); phone.position.copy(PH_IN).add(v3(0, -0.02 * smooth(T.D, T.E, t), 0)); phone.rotation.set(-Math.PI / 2 + 0.15, 0, 0.4);
+    const k = (t - T.D) / (T.F - T.D); if (t < T.E) { fov(48); setCam(camera, [PH_IN.x + 2.4, RICE_Y + 1.5, PH_IN.z + 2.6], [PH_IN.x - 0.4, RICE_Y, PH_IN.z - 0.6]); bigCounter(fx, t, ws(36) - 0.05, T.E - 0.02, 6, 'TONELADAS', {y: 1380, sub: 'DE ARROZ HIRVIENDO'}); }
+    else { setCam(camera, [PH_IN.x + 0.55, RICE_Y + 0.75, PH_IN.z + 0.55], [PH_IN.x, RICE_Y + 0.05, PH_IN.z], 0, t); L.label('SIN MÓVIL', 540, 1450, t, ws(53) - 0.05, T.F, true); L.label('SIN PAELLA', 540, 1590, t, ws(56) - 0.05, T.F, true); }
+  } else if (t < T.G) { // ---- lithium battery at 100 ºC ----
+    phone.position.copy(PH_IN).add(v3(0, -0.02, 0)); phone.rotation.set(-Math.PI / 2 + 0.15, 0, 0.4); const sw = smooth(T.F, RI, t); phone.scale.set(1 + sw * 0.08, 1 + sw * 0.08, 1 + sw * 2.2); phone.position.y += sw * 0.02;
+    if (!boom) { const slowk = clamp((t - WP.slowFrom) / 0.15); setCam(camera, [PH_IN.x + 0.5, RICE_Y + 0.65, PH_IN.z + 0.5], [PH_IN.x, RICE_Y + 0.05, PH_IN.z], sw * 0.01, t); slowmoOverlay(fx, W, H, slowk); bigCounter(fx, t, ws(63) - 0.05, RI, 100, '°C', {y: 1380, sub: 'BATERÍA DE LITIO', from: 78}); sunAt(PH_IN, 6); }
+    else { phone.visible = false; fire.position.copy(PH_IN).add(v3(0, 1, 0)); fire.scale.setScalar(1 + bq * 16); fire.material.opacity = Math.max(0, 0.9 - bq * 0.8); fireL.position.copy(fire.position); fireL.intensity = 600 * Math.max(0, 1 - bq); smoke.update(Math.min(bq, 3), PH_IN.x, 3, PH_IN.z, {spread: 4, size: 5, rise: 4});
+      fov(56); setCam(camera, [-30, 10, 38], [0, 12, 0], Math.max(0, 0.5 * (1 - bq / 0.8)), t); sunAt(v3(0, 0, 0), 30); slowmoOverlay(fx, W, H, clamp(1 - (t - RI - 0.6) / 0.2)); }
+  } else { // ---- rice raining over Valencia ----
+    phone.visible = true; phone.position.copy(PH_IN).add(v3(0, -0.35, 0)); phone.rotation.set(-Math.PI / 2, 0, 0.4); phone.scale.set(1.1, 1.1, 2.6); smoke.update(Math.min(bq, 3), PH_IN.x, 3, PH_IN.z, {spread: 4, size: 5, rise: 4});
+    kid.root.position.set(4, 0, PR + 2.6); kid.root.rotation.y = Math.PI - 0.3; kidRice.visible = true; kid.scared(); kid.armL.rotation.set(0, 0, -0.5); kid.armR.rotation.set(0, 0, 0.5);
+    const k = clamp((t - T.G) / (T.END - T.G)); if (t < T.H) { fov(58); setCam(camera, [lerp(40, 46, k * 2), lerp(70, 80, k * 2), lerp(70, 76, k * 2)], [0, 6, -12]); sunAt(v3(0, 0, 0), 60); L.label('6 TONELADAS DE ARROZ', 540, 560, t, ws(67) - 0.05, T.H, true); }
+    else { fov(46); setCam(camera, [lerp(7.8, 8.4, k), 2.6, PR + lerp(7.5, 8.2, k)], [3.2, 1.8, PR + 1.2]); sunAt(v3(3, 0, PR + 2), 12); L.label('SIN MÓVIL', 540, 1450, t, T.H, T.END - 0.05, true); L.label('SIN PAELLA', 540, 1590, t, T.H + 0.15, T.END - 0.05, true); }
+  }
+  if (t >= RI && t < RI + 1.2) death.update(t, RI, PH_IN.clone().add(v3(0, 1, 0)), {word: '¡KABOOM!', soulStart: 1e9, ringSize: 0.01, punch: 0.12});
+  d2.pre(t, RI, PH_IN.clone().add(v3(0, 1, 0)), {debrisScale: 0.6, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(76), T.END, 'ENVÍASELO A QUIEN LLEVA EL MÓVIL AL BAÑO'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.09}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.09, fadeOut: [Math.max(0.1, T.END - 15.2), 1.4]},
+  {f: 'sfx/whoosh.mp3', t: DROP, v: 0.35}, {f: 'sfx/splash.mp3', t: DROP + 0.33, v: 0.5}, {f: 'sfx/ding.wav', t: ws(12), v: 0.3}, {f: 'sfx/clack.wav', t: ws(17), v: 0.3},
+  {f: 'sfx/crowd.mp3', t: T.C, v: 0.3}, {f: 'sfx/sizzle.wav', t: T.C + 0.2, v: 0.3}, {f: 'sfx/swing.wav', t: THROWP, v: 0.5}, {f: 'sfx/splat.mp3', t: LANDP, v: 0.4}, {f: 'sfx/clang.mp3', t: ws(26), v: 0.3},
+  {f: 'sfx/sizzle.wav', t: T.D, v: 0.5}, {f: 'sfx/bubble.wav', t: T.D + 0.3, v: 0.5}, {f: 'sfx/bubble.wav', t: T.E, v: 0.4}, {f: 'sfx/alarm.wav', t: ws(59), v: 0.3}, {f: 'sfx/pop.mp3', t: ws(53) - 0.05, v: 0.4}, {f: 'sfx/pop.mp3', t: ws(56) - 0.05, v: 0.4},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/boom.mp3', t: RI + 0.3, v: 0.5}, {f: 'sfx/crash.mp3', t: RI + 0.35, v: 0.45}, {f: 'sfx/whoosh.mp3', t: RI + 0.7, v: 0.5},
+  {f: 'sfx/rumble.wav', t: T.G, v: 0.4}, {f: 'sfx/splat.mp3', t: T.G + 0.6, v: 0.3}, {f: 'sfx/ding.wav', t: ws(76), v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>
