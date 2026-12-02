@@ -6,17 +6,11 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 L = os.path.join(ROOT, 'long'); OUT = os.path.join(L, 'out'); SEG = os.path.join(OUT, 'seg'); os.makedirs(SEG, exist_ok=True)
 F8 = os.path.join(L, 'fonts/baloo800.ttf'); F7 = os.path.join(L, 'fonts/baloo700.ttf')
-TITLE = '17 MANERAS DE ARRUINAR TUS VACACIONES'
+TITLE = '10 MANERAS DE ARRUINAR TUS VACACIONES'
 # countdown order: #17 first ... #1 last  (dir, what, place)
 LIST = [
-    ('timessquare', 'Enchufar el móvil a la pantalla gigante', 'NUEVA YORK'),
-    ('gaviota', 'Perseguir a la gaviota que te roba el bocadillo', 'SÍDNEY'),
-    ('hamster', 'Buscar a tu hámster con un dron', 'ÁMSTERDAM'),
-    ('armario', 'Ordenar el cuarto con una prensa de 500 t', 'PARÍS'),
-    ('paella', 'Secar el móvil en una paella gigante', 'VALENCIA'),
-    ('shibuya', 'Un despertador de 180 decibelios', 'TOKIO'),
-    ('palomitas', 'Rellenar las palomitas en un IMAX', 'HOLLYWOOD'),
     ('venecia', 'Vaciar el Gran Canal por una gorra', 'VENECIA'),
+    ('palomitas', 'Rellenar las palomitas en un IMAX', 'HOLLYWOOD'),
     ('strokkur', 'Un selfie encima de un géiser', 'ISLANDIA'),
     ('stonehenge', 'Llevarte una piedra de recuerdo', 'INGLATERRA'),
     ('estambul', 'Regatear durante 47 años', 'ESTAMBUL'),
@@ -24,7 +18,6 @@ LIST = [
     ('goldengate', 'Puenting con una goma del pelo', 'SAN FRANCISCO'),
     ('pisa', 'Enderezar la Torre de Pisa', 'PISA'),
     ('giza', 'Aspirar la Gran Pirámide', 'EGIPTO'),
-    ('burj', 'Girar el Burj Khalifa', 'DUBÁI'),
     ('singapur', 'Hacer despegar tu hotel', 'SINGAPUR'),
 ]
 V = os.path.join(ROOT, 'v'); ENC = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2']
