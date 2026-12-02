@@ -102,10 +102,10 @@ function draw(t) {
   tripod.position.set(KIDP.x - 9, 0, KIDP.z - 10); tripod.rotation.y = 0.8; tripod.visible = t < T.C;
 
   if (t < T.C) { // ---- the classic "holding it up" photo ----
-    kid.root.position.set(TX - 10, 0, -26); kid.root.rotation.y = Math.PI * 0.85; kid.armR.rotation.set(-0.5, 0, -1.6); kid.armL.rotation.set(-0.2, 0, 0.4); kid.smile.scale.set(1.6, 1.6, 1);
-    if (t < T.B) { const k = t / T.B; const kp = W2(TX - 10, 0, -26); fov(48); setCam(camera, [kp.x - lerp(4, 6, k), 2.0, kp.z - lerp(7, 10, k)], [kp.x + 6, lerp(3, 18, k), kp.z + 20]); camera.userData.focus = 9; sunAt(kp, 14);
+    kid.root.position.set(TX - 6, 0, -42); kid.root.rotation.y = Math.PI * 0.82; kid.armR.rotation.set(-0.5, 0, -1.6); kid.armL.rotation.set(-0.2, 0, 0.4); kid.smile.scale.set(1.6, 1.6, 1);
+    if (t < T.B) { const k = t / T.B; const kp = W2(TX - 6, 0, -42); fov(46); setCam(camera, [kp.x - lerp(3, 4.5, k), 2.0, kp.z - lerp(6, 8, k)], [kp.x + 2.5, lerp(2.5, 14, k), kp.z + 20]); camera.userData.focus = 9; sunAt(kp, 14);
       L.label('TORRE DE PISA · ITALIA', 540, 560, t, ws(5) - 0.05, T.B, true); if (t > ws(11)) { const fl = clamp(1 - (t - ws(11)) / 0.25); if (fl > 0) { fx.fillStyle = `rgba(255,255,255,${0.6 * fl})`; fx.fillRect(0, 0, W, H); } } }
-    else { const k = (t - T.B) / (T.C - T.B); const kp = W2(TX - 10, 0, -26); fov(40); setCam(camera, [kp.x - 14, 1.8, kp.z - 40], [kp.x + 6, 14, kp.z + 26]); camera.userData.focus = 40; sunAt(kp, 30); L.label('LO RECOMENDABLE: DE LEJOS ✓', 540, 1450, t, ws(15) - 0.05, T.C - 0.02); }
+    else { const k = (t - T.B) / (T.C - T.B); const kp = W2(TX - 6, 0, -42); fov(40); setCam(camera, [kp.x - 8, 1.8, kp.z - 34], [kp.x + 4, 14, kp.z + 26]); camera.userData.focus = 40; sunAt(kp, 30); L.label('LO RECOMENDABLE: DE LEJOS ✓', 540, 1450, t, ws(15) - 0.05, T.C - 0.02); }
   } else if (t < T.G) {
     // jack wedged against the tower with a timber beam
     jack.position.copy(JACKP); jack.rotation.set(0, 0, 0); const pump = t > PUMP0 && t < OVER; jack.getObjectByName('lever').rotation.z = pump ? -1.0 + Math.sin(t * 14) * 0.5 : -1.0; jack.getObjectByName('ram').position.y = 2.4 + smooth(PUMP0, OVER, t) * 1.4;
@@ -127,7 +127,7 @@ function draw(t) {
   } else { // ---- no photo (the phone flew too), no dome ----
     const k = clamp((t - T.G) / (T.END - T.G));
     if (t < T.H) { kid.root.visible = false; const bp = W2(BX, 0, 0); fov(48); setCam(camera, [bp.x + 40, 46, bp.z - 70], [bp.x, 18, bp.z]); camera.userData.focus = 80; sunAt(bp, 40); L.label('SIN CÚPULA', 540, 1450, t, ws(72) - 0.05, T.END - 0.05, true); L.label('SIN FOTO', 540, 1590, t, ws(69) - 0.05, T.END - 0.05, true); }
-    else { const kp = W2(JACKP.x + 2.5, 0, JACKP.z - 3); kid.root.position.set(JACKP.x + 2.5, 0, JACKP.z - 3); kid.root.rotation.y = 0.2; kid.armR.rotation.set(-1.4, 0, 0.1); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1);
+    else { const kp = W2(JACKP.x + 2.5, 0, JACKP.z - 3); kid.root.position.set(JACKP.x + 2.5, 0, JACKP.z - 3); kid.root.rotation.y = Math.PI - 0.3; kid.armR.rotation.set(-1.4, 0, 0.1); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1);
       fov(44); setCam(camera, [kp.x + 2, kp.y + 2.2, kp.z - 6], [kp.x, kp.y + 1.6, kp.z]); camera.userData.focus = 6; sunAt(kp, 10); L.label('SIN FOTO', 540, 1450, t, T.H - 0.2, T.END - 0.05, true); L.label('SIN CÚPULA', 540, 1590, t, T.H - 0.2, T.END - 0.05, true); }
   }
   if (t >= OVER && t < OVER + 1.0) death.update(t, OVER, W2(TX, 40, 0), {word: '¡DONG!', soulStart: 1e9, ringSize: 0.01, punch: 0.08});
