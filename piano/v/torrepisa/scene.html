@@ -1,0 +1,146 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO, speedLines} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: true, rot: 2.6});
+scene.fog = new THREE.Fog(0xdde6ec, 260, 2400);
+sun.intensity = 2.6; sun.color.set(0xfff0d8); hemi.intensity = 0.6;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 20, p.y + 30, p.z + 24); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const marble = M(0xf4f0e6, {r: .45}), marbleD = M(0xd8d2c4, {r: .5}), redRoof = M(0xb86a4a, {r: .8}), lead = M(0x8a8f96, {r: .5, m: .4});
+
+// ======================= PIAZZA DEI MIRACOLI (on a "seesaw" group pivoting at the cathedral) =======================
+const ground = mesh(new THREE.PlaneGeometry(3000, 3000), pbr('leafy_grass', [400, 400], {color: 0x9ab878}), 0, -0.3, 0, scene, false); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+const PIV = v3(-20, 0, 0);
+const plaza = new THREE.Group(); scene.add(plaza); plaza.position.copy(PIV); const P0 = v3(0, 0, 0);
+const lawn = mesh(new THREE.BoxGeometry(220, 1.2, 90), pbr('leafy_grass', [40, 16], {color: 0xa8c880}), 0, -0.6, 0, plaza); lawn.receiveShadow = true;
+const path = mesh(new THREE.BoxGeometry(200, 0.1, 6), M(0xe8dcc4, {r: .9}), 0, 0.05, 14, plaza);
+// cathedral (Duomo): long nave + transept + facade + dome
+{ const g = new THREE.Group(); plaza.add(g); mesh(new THREE.BoxGeometry(80, 22, 22), marble, 0, 11, 0, g); mesh(new THREE.BoxGeometry(80, 12, 34), marbleD, 0, 6, 0, g); mesh(new THREE.BoxGeometry(22, 20, 60), marble, 10, 10, 0, g);
+  const r1 = mesh(new THREE.CylinderGeometry(0.1, 16, 6, 4), redRoof, 0, 25, 0, g); r1.rotation.y = Math.PI / 4; r1.scale.set(2.9, 1, 0.75);
+  mesh(new THREE.CylinderGeometry(8, 8, 6, 16), marble, 10, 25, 0, g); mesh(new THREE.SphereGeometry(8, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), lead, 10, 28, 0, g);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) mesh(new THREE.CylinderGeometry(0.4, 0.4, 3.8, 8), marble, -40.4, 2.5 + r * 5, -9 + c * 2.25, g); }
+// baptistery: round with tall dome (detachable)
+const BX = -70; const bapt = new THREE.Group(); plaza.add(bapt); bapt.position.set(BX, 0, 0);
+{ mesh(new THREE.CylinderGeometry(18, 18, 22, 40), marble, 0, 11, 0, bapt); for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; mesh(new THREE.CylinderGeometry(0.45, 0.45, 9, 8), marble, Math.cos(a) * 18.4, 15, Math.sin(a) * 18.4, bapt); }
+  mesh(new THREE.TorusGeometry(18.3, 0.6, 8, 48), marbleD, 0, 10, 0, bapt).rotation.x = Math.PI / 2; mesh(new THREE.TorusGeometry(18.3, 0.6, 8, 48), marbleD, 0, 20, 0, bapt).rotation.x = Math.PI / 2; }
+const dome = new THREE.Group(); scene.add(dome);
+{ const d1 = mesh(new THREE.SphereGeometry(16, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), M(0xc87a5a, {r: .7}), 0, 0, 0, dome); d1.scale.y = 1.25; const d2 = mesh(new THREE.ConeGeometry(8, 10, 24), lead, 0, 22, 0, dome); mesh(new THREE.CylinderGeometry(2, 2.4, 5, 16), marble, 0, 28, 0, dome); mesh(new THREE.SphereGeometry(1.2, 12, 10), M(0xd8b048, {m: .9}), 0, 31.5, 0, dome); }
+const domeHole = mesh(new THREE.CircleGeometry(16, 32), M(0x3a3a3a), 0, 22.05, 0, bapt, false); domeHole.rotation.x = -Math.PI / 2; domeHole.visible = false;
+// the leaning tower: 8 levels of arcades
+const TX = 45; const towerBase = new THREE.Group(); plaza.add(towerBase); towerBase.position.set(TX, 0, 0);
+const tower = new THREE.Group(); towerBase.add(tower);
+{ mesh(new THREE.CylinderGeometry(7.6, 7.8, 56, 32), marble, 0, 28, 0, tower);
+  for (let lv = 0; lv < 7; lv++) { const y = 8 + lv * 7; mesh(new THREE.TorusGeometry(8.1, 0.45, 6, 40), marbleD, 0, y, 0, tower).rotation.x = Math.PI / 2; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; mesh(new THREE.CylinderGeometry(0.22, 0.22, 5.4, 6), marble, Math.cos(a) * 8.2, y + 3.4, Math.sin(a) * 8.2, tower, false); } }
+  mesh(new THREE.CylinderGeometry(5, 5, 6, 24), marble, 0, 59, 0, tower); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mesh(new THREE.CylinderGeometry(0.25, 0.25, 4.6, 6), marble, Math.cos(a) * 5.3, 59, Math.sin(a) * 5.3, tower, false); } }
+const BELLS = []; for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; const b = new THREE.Group(); tower.add(b); b.position.set(Math.cos(a) * 3, 61, Math.sin(a) * 3); mesh(new THREE.CylinderGeometry(0.5, 1.1, 1.6, 16, 1, true), M(0xb8902a, {m: .9, r: .3}), 0, -0.8, 0, b, false).material.side = THREE.DoubleSide; BELLS.push(b); }
+const LEAN0 = 0.12;   // exaggerated famous lean (toward -z, the camera side)
+// tourists doing the pose
+const TOURS = []; [[0xe63946, 0x1d3557], [0xffb703, 0x2a2a2a], [0x8ecae6, 0x264653], [0xff70a6, 0x333333], [0x90be6d, 0x3a2a1a]].forEach((c, i) => { const ch = makeCharacter2(scene, {hair: [0xe8c07a, 0x111111, 0x8a4a1a, 0xd0d0d0, 0x2b1d14][i], hairStyle: i % 2 ? 'bun' : 'spiky', shirt: c[0], pants: c[1], shoes: 0x333333, skin: [0xf3c6a0, 0xa8714a, 0xf6d5b8, 0xf3c6a0, 0xd9a27a][i]}); plaza.add(ch.root); TOURS.push({ch, p: v3(TX - 18 + i * 6, 0, 34 + (i % 2) * 3)}); });
+
+// ======================= KID, PHONE, JACK =======================
+const kid = makeCharacter2(scene, {hair: 0x111111, hairStyle: 'spiky', shirt: 0x2e9e5b, pants: 0xf2f2f2, shoes: 0xc8102e, eyes: 0x3a2a1a}); plaza.add(kid.root);
+const tripod = new THREE.Group(); plaza.add(tripod); [-1, 0, 1].forEach(k => { const l = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), M(0x2a2a2a), Math.sin(k * 2.1) * 0.25, 0.7, Math.cos(k * 2.1) * 0.25, tripod, false); l.rotation.set(Math.cos(k * 2.1) * 0.3, 0, -Math.sin(k * 2.1) * 0.3); });
+const phone = mesh(RB(0.36, 0.2, 0.04, 0.02), M(0x15151a), 0, 1.55, 0, tripod, false);
+const jack = new THREE.Group(); plaza.add(jack);
+{ mesh(new THREE.CylinderGeometry(0.7, 0.8, 1.6, 20), M(0xc8102e, {m: .5, r: .35}), 0, 0.8, 0, jack); mesh(RB(2.2, 0.3, 1.6, 0.08), M(0xc8102e, {m: .5}), 0, 0.15, 0, jack); const ram = mesh(new THREE.CylinderGeometry(0.35, 0.35, 2.2, 16), M(0xc8ccd2, {m: .9, r: .2}), 0, 2.4, 0, jack); ram.name = 'ram';
+  const lever = mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8), M(0x2a2a2a, {m: .6}), 1.2, 1.2, 0, jack); lever.name = 'lever'; lever.rotation.z = -1.0;
+  mesh(new THREE.PlaneGeometry(1.2, 0.4), new THREE.MeshStandardMaterial({map: textTexture('50 t', {w: 256, h: 90, bg: '#c8102e', fg: '#fff', size: 70})}), 0, 0.9, 0.82, jack, false); }
+const beam = mesh(new THREE.BoxGeometry(0.6, 0.6, 9), M(0x8a5a2a, {r: .8}), 0, -50, 0, plaza);
+const death = makeDeath(scene, {fx, camera}); const dust = makeDust(scene, 30, 0xe8e0d0);
+// ======================= THE SEA (dome lands here) =======================
+const SEA = v3(-1400, 0, 600); const sea = mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshPhysicalMaterial({color: 0x2a7ea0, roughness: .1, clearcoat: 1}), SEA.x - 400, 0.2, SEA.z, scene, false); sea.rotation.x = -Math.PI / 2;
+const beach = mesh(new THREE.PlaneGeometry(60, 1600), pbr('sand_01', [8, 200]), SEA.x + 420, 0.25, SEA.z, scene, false); beach.rotation.x = -Math.PI / 2;
+const splash = []; for (let i = 0; i < 36; i++) splash.push(mesh(new THREE.SphereGeometry(2.5, 10, 8), new THREE.MeshStandardMaterial({color: 0xe8faff, transparent: true, opacity: .85}), 0, -60, 0, scene, false));
+await texReady();
+
+// ======================= TIMING =======================
+const PUMP0 = ws(27), STRAIGHT = ws(35), OVER = ws(39), SEESAW = ws(46), LAUNCH = ws(55), SPLASH = ws(59) + 0.1;
+const T = {B: ws(13) - 0.08, C: ws(20) - 0.08, D: ws(31) - 0.08, E: ws(44) - 0.08, F: ws(50) - 0.08, G: ws(60) - 0.08, H: ws(74) - 0.08, END: we(81) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['la', 4], ['Torre', 5, 5, Y], ['de', 6, 6, Y], ['Pisa', 7, 7, Y]],
+  [['te', 8], ['haces', 9], ['la', 10], ['foto', 11, 11, C], ['sujetándola,', 12, 12, P]],
+  [['lo', 13], ['más', 14], ['recomendable', 15, 15, G], ['es', 16], ['hacerla', 17, 17, G], ['de', 18, 18, G], ['lejos', 19, 19, G]],
+  [['y', 20], ['no', 21, 21, P], ['sujetarla', 22, 22, P], ['de', 23], ['verdad', 24, 24, P]],
+  [['con', 25], ['un', 26], ['gato', 27, 27, O], ['hidráulico', 28, 28, O], ['de', 29], ['camión,', 30, 30, O]],
+  [['porque', 31], ['la', 32], ['torre', 33, 33, Y], ['se', 34], ['endereza', 35, 35, C], ['tanto', 36]],
+  [['que', 37], ['se', 38], ['inclina', 39, 39, P], ['hacia', 40], ['el', 41], ['otro', 42, 42, P], ['lado,', 43, 43, P]],
+  [['la', 44], ['plaza', 45, 45, C], ['entera', 46], ['hace', 47], ['de', 48], ['balancín', 49, 49, O]],
+  [['y', 50], ['la', 51], ['cúpula', 52, 52, Y], ['del', 53], ['baptisterio', 54, 54, Y], ['sale', 55], ['disparada', 56, 56, P], ['hasta', 57], ['el', 58], ['mar.', 59, 59, C]],
+  [['Así', 60], ['que', 61], ['lo', 62], ['más', 63], ['probable', 64, 64, P], ['es', 65], ['que', 66], ['te', 67], ['quedes', 68]],
+  [['sin', 69, 69, P], ['foto', 70, 70, C], ['y', 71], ['sin', 72, 72, P], ['cúpula.', 73, 73, Y]],
+  [['Envíaselo', 74, 74, Y], ['a', 75], ['quien', 76], ['siempre', 77], ['hace', 78], ['la', 79], ['foto', 80, 80, C], ['típica.', 81, 81, C]],
+], ws);
+const L = makeLabeler(camera);
+const W2 = (lx, ly, lz) => plaza.localToWorld(v3(lx, ly, lz));   // plaza-local -> world
+const KIDP = v3(TX - 4, 0, -11), JACKP = v3(TX - 1.5, 0, -10);
+function lean(t) { if (t < STRAIGHT) return LEAN0; if (t < OVER) return lerp(LEAN0, 0, smooth(STRAIGHT, OVER, t)); return lerp(0, -0.3, smooth(OVER, SEESAW, t)) + Math.sin((t - OVER) * 10) * 0.01 * (t < SEESAW ? 1 : 0); }
+const TILT = t => -0.16 * smooth(SEESAW - 0.2, SEESAW + 0.9, t) * (1 + 0.15 * Math.sin((t - SEESAW) * 6) * Math.exp(-(t - SEESAW) * 1.5) * (t > SEESAW ? 1 : 0));
+function domeFlight(t) { const top = W2(BX, 22, 0); if (t < LAUNCH) return {p: top, r: 0}; const u = clamp((t - LAUNCH) / (SPLASH - LAUNCH)); return {p: v3(lerp(top.x, SEA.x, u), lerp(top.y, 0, u) + Math.sin(u * Math.PI) * 420, lerp(top.z, SEA.z, u)), r: u * 9}; }
+
+function draw(t) {
+  fov(46); plaza.rotation.z = TILT(t); tower.rotation.x = -lean(t); plaza.updateMatrixWorld(true);
+  kid.reset(t); kid.root.visible = true; TOURS.forEach((o, i) => { o.ch.reset(t + i); o.ch.root.position.copy(o.p); o.ch.root.rotation.y = Math.PI + 0.25; o.ch.armR.rotation.set(-0.6, 0, -1.4 - (i % 2) * 0.2); o.ch.smile.scale.set(1.4, 1.4, 1); if (t > OVER) { o.ch.scared(); o.ch.armL.rotation.set(-2.6, 0, .3); o.ch.armR.rotation.set(-2.6, 0, -.3); } });
+  BELLS.forEach((b, i) => b.rotation.z = t > STRAIGHT ? Math.sin(t * 9 + i) * 0.6 * smooth(STRAIGHT, STRAIGHT + 0.4, t) : 0);
+  jack.visible = t > T.C && t < T.G; beam.position.y = -50; dust.hide(); splash.forEach(s => s.position.y = -60);
+  const df = domeFlight(t); dome.position.copy(df.p); dome.rotation.set(df.r, df.r * 0.4, TILT(t)); domeHole.visible = t > LAUNCH; dome.visible = t < SPLASH + 0.15;
+  tripod.position.set(KIDP.x - 9, 0, KIDP.z - 10); tripod.rotation.y = 0.8; tripod.visible = t < T.C;
+
+  if (t < T.C) { // ---- the classic "holding it up" photo ----
+    kid.root.position.set(TX - 6, 0, -42); kid.root.rotation.y = Math.PI * 0.82; kid.armR.rotation.set(-0.5, 0, -1.6); kid.armL.rotation.set(-0.2, 0, 0.4); kid.smile.scale.set(1.6, 1.6, 1);
+    if (t < T.B) { const k = t / T.B; const kp = W2(TX - 6, 0, -42); fov(46); setCam(camera, [kp.x - lerp(3, 4.5, k), 2.0, kp.z - lerp(6, 8, k)], [kp.x + 2.5, lerp(2.5, 14, k), kp.z + 20]); camera.userData.focus = 9; sunAt(kp, 14);
+      L.label('TORRE DE PISA · ITALIA', 540, 560, t, ws(5) - 0.05, T.B, true); if (t > ws(11)) { const fl = clamp(1 - (t - ws(11)) / 0.25); if (fl > 0) { fx.fillStyle = `rgba(255,255,255,${0.6 * fl})`; fx.fillRect(0, 0, W, H); } } }
+    else { const k = (t - T.B) / (T.C - T.B); const kp = W2(TX - 6, 0, -42); fov(40); setCam(camera, [kp.x - 8, 1.8, kp.z - 34], [kp.x + 4, 14, kp.z + 26]); camera.userData.focus = 40; sunAt(kp, 30); L.label('LO RECOMENDABLE: DE LEJOS ✓', 540, 1450, t, ws(15) - 0.05, T.C - 0.02); }
+  } else if (t < T.G) {
+    // jack wedged against the tower with a timber beam
+    jack.position.copy(JACKP); jack.rotation.set(0, 0, 0); const pump = t > PUMP0 && t < OVER; jack.getObjectByName('lever').rotation.z = pump ? -1.0 + Math.sin(t * 14) * 0.5 : -1.0; jack.getObjectByName('ram').position.y = 2.4 + smooth(PUMP0, OVER, t) * 1.4;
+    beam.position.set(JACKP.x + 0.4, 3.8 + smooth(PUMP0, OVER, t) * 1.4, JACKP.z + 3.5); beam.rotation.x = -0.5;
+    kid.root.position.set(JACKP.x + 2.3, 0, JACKP.z - 0.5); kid.root.rotation.y = -1.5; kid.armL.rotation.set(-1.2 + (pump ? Math.sin(t * 14) * 0.5 : 0), 0, 0.1); kid.armR.rotation.set(-1.2 + (pump ? Math.sin(t * 14) * 0.5 : 0), 0, -0.1); kid.smile.scale.set(1.5, 1.5, 1);
+    if (t > OVER) { kid.scared(); kid.root.rotation.y = -2.6; }
+    if (t < T.D) { const k = (t - T.C) / (T.D - T.C); const jp = W2(JACKP.x, 0, JACKP.z); fov(46); setCam(camera, [jp.x + 8, 3.2, jp.z - lerp(9, 8, k)], [jp.x - 0.5, 2.4, jp.z + 1.5]); camera.userData.focus = 11; sunAt(jp, 12);
+      L.label('GATO HIDRÁULICO DE CAMIÓN', 540, 560, t, ws(27) - 0.05, T.D, true); }
+    else if (t < T.E) { const k = (t - T.D) / (T.E - T.D); const tp = W2(TX, 0, 0); fov(50); setCam(camera, [tp.x + 70, 22, tp.z - 4], [tp.x, 32, tp.z], t > STRAIGHT ? 0.015 : 0, t); camera.userData.focus = 72; sunAt(tp, 40);
+      if (t > STRAIGHT && t < OVER) L.label('RECTA', 540, 1450, t, STRAIGHT + 0.2, OVER, true); if (t > OVER) L.label('¡AL OTRO LADO!', 540, 1450, t, OVER, T.E, true); }
+    else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); fov(54); setCam(camera, [PIV.x + 10, 60, PIV.z - 230], [PIV.x - 5, 6, PIV.z], 0.02, t); camera.userData.focus = 230; sunAt(PIV, 120); L.label('BALANCÍN', 540, 1450, t, ws(49) - 0.05, T.F, true);
+      dust.update(clamp((t - SEESAW) / 1.5), W2(TX, 0, 0).x, 0.5, 0, {spread: 10, size: 6, rise: 2}); }
+    else { kid.root.visible = false; const p = dome.position; if (t < LAUNCH + 0.3) { fov(50); setCam(camera, [p.x + 70, p.y + 10, p.z - 90], [p.x, p.y + 8, p.z]); camera.userData.focus = 110; sunAt(p, 60); }
+      else { fov(56); setCam(camera, [p.x + 90, p.y + 30, p.z - 120], [p.x, p.y, p.z]); camera.userData.focus = 150; sunAt(p, 60); speedLines(fx, t, {alpha: 0.25}); }
+      L.label('BAPTISTERIO', 540, 560, t, ws(54) - 0.05, ws(57), true); if (t > ws(57)) L.label('HASTA EL MAR', 540, 560, t, ws(57), T.G, true);
+      if (t > SPLASH) { const q = t - SPLASH; splash.forEach((s, i) => { const a = i / 36 * Math.PI * 2; s.position.set(SEA.x + Math.cos(a) * q * 30 * (0.5 + rnd(i)), q * 60 * (0.5 + rnd(i + 1)) - q * q * 50, SEA.z + Math.sin(a) * q * 30 * (0.5 + rnd(i))); s.scale.setScalar(2 + q * 3); s.material.opacity = 0.85 * (1 - q / 1.2); }); }
+      if (t > SPLASH - 0.6) { fov(52); setCam(camera, [SEA.x + 180, 50, SEA.z - 160], [SEA.x, 20, SEA.z]); camera.userData.focus = 240; sunAt(SEA, 80); }
+    }
+  } else { // ---- no photo (the phone flew too), no dome ----
+    const k = clamp((t - T.G) / (T.END - T.G));
+    if (t < T.H) { kid.root.visible = false; const bp = W2(BX, 0, 0); fov(48); setCam(camera, [bp.x + 40, 46, bp.z - 70], [bp.x, 18, bp.z]); camera.userData.focus = 80; sunAt(bp, 40); L.label('SIN CÚPULA', 540, 1450, t, ws(72) - 0.05, T.END - 0.05, true); L.label('SIN FOTO', 540, 1590, t, ws(69) - 0.05, T.END - 0.05, true); }
+    else { const kp = W2(JACKP.x + 2.5, 0, JACKP.z - 3); kid.root.position.set(JACKP.x + 2.5, 0, JACKP.z - 3); kid.root.rotation.y = Math.PI - 0.3; kid.armR.rotation.set(-1.4, 0, 0.1); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1);
+      fov(44); setCam(camera, [kp.x + 2, kp.y + 2.2, kp.z - 6], [kp.x, kp.y + 1.6, kp.z]); camera.userData.focus = 6; sunAt(kp, 10); L.label('SIN FOTO', 540, 1450, t, T.H - 0.2, T.END - 0.05, true); L.label('SIN CÚPULA', 540, 1590, t, T.H - 0.2, T.END - 0.05, true); }
+  }
+  if (t >= OVER && t < OVER + 1.0) death.update(t, OVER, W2(TX, 40, 0), {word: '¡DONG!', soulStart: 1e9, ringSize: 0.01, punch: 0.08});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(74), T.END, 'ENVÍASELO A QUIEN SIEMPRE HACE LA FOTO TÍPICA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/piazza.mp3', t: 0, v: 0.25}, {f: 'sfx/camera.mp3', t: ws(11), v: 0.5}, {f: 'sfx/jack.mp3', t: PUMP0, v: 0.45}, {f: 'sfx/jack.mp3', t: PUMP0 + 1.9, v: 0.4},
+  {f: 'sfx/groan.mp3', t: STRAIGHT - 0.3, v: 0.5}, {f: 'sfx/bells.mp3', t: STRAIGHT + 0.2, v: 0.4}, {f: 'sfx/pigeons.mp3', t: OVER, v: 0.35}, {f: 'sfx/gasp.mp3', t: OVER + 0.5, v: 0.3},
+  {f: 'sfx/seesaw.mp3', t: SEESAW - 0.2, v: 0.55}, {f: 'sfx/launch.mp3', t: LAUNCH - 0.1, v: 0.55}, {f: 'sfx/splash.mp3', t: SPLASH, v: 0.6}, {f: 'sfx/piazza.mp3', t: T.G, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>
