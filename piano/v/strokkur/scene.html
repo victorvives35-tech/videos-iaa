@@ -1,0 +1,147 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.7, bg: false});
+scene.background = skyTexture([[0, '#5f86b8'], [.5, '#a9c4dc'], [1, '#e6ecef']]); scene.fog = new THREE.Fog(0xd8e2e8, 90, 420);
+sun.intensity = 2.0; sun.color.set(0xfff2e0); hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 16, p.y + 26, p.z + 18); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 160}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= ICELANDIC GEOTHERMAL FIELD =======================
+const ground = mesh(new THREE.PlaneGeometry(600, 600, 120, 120), pbr('rocky_terrain_02', [70, 70], {color: 0x9a8f80}), 0, 0, 0, scene, false); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+{ const p = ground.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); p.setZ(i, r < 14 ? 0 : (Math.sin(x * 0.05) * Math.cos(y * 0.04) + 1) * Math.min(1, (r - 14) / 60) * 3); } ground.geometry.computeVertexNormals(); }
+// silica sinter apron around the vent (pale, wet)
+const apron = mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({color: 0x9e9686, roughness: .45, metalness: 0}), 0, 0.03, 0, scene, false); apron.rotation.x = -Math.PI / 2; apron.receiveShadow = true;
+const pool = mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshPhysicalMaterial({color: 0x1fb9d4, emissive: 0x0a5f7a, emissiveIntensity: .6, roughness: .05, clearcoat: 1}), 0, 0.06, 0, scene, false); pool.rotation.x = -Math.PI / 2;
+const vent = mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({color: 0x06303e}), 0, 0.07, 0, scene, false); vent.rotation.x = -Math.PI / 2;
+const lip = mesh(new THREE.TorusGeometry(3.35, 0.28, 10, 64), M(0xe8e2d2, {r: .5}), 0, 0.08, 0); lip.rotation.x = Math.PI / 2; lip.scale.z = 0.5;
+// blue dome that swells before an eruption (the famous Strokkur bubble)
+const dome = mesh(new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({color: 0x37d3ee, emissive: 0x0b6a85, emissiveIntensity: .7, roughness: 0, clearcoat: 1, transparent: true, opacity: .85}), 0, 0.06, 0, scene, false);
+// eruption column
+const colM = new THREE.MeshStandardMaterial({color: 0xf4fbff, emissive: 0x9fb8c8, emissiveIntensity: .35, transparent: true, opacity: .92, roughness: .8, depthWrite: false});
+const COLN = 55, colP = []; for (let i = 0; i < COLN; i++) colP.push({m: mesh(new THREE.SphereGeometry(1, 14, 10), colM.clone(), 0, -80, 0, scene, false), a: rnd(i) * 7, r: rnd(i + 1), h: rnd(i + 2), s: 0.7 + rnd(i + 3) * 0.8});
+function column(t0, t, peak, dur = 2.4) { const q = t - t0; colP.forEach((c, i) => { if (q < 0 || q > dur + 1.0) { c.m.position.y = -80; return; }
+  const grow = clamp(q / 0.35), fall = clamp((q - dur) / 1.0); const h = peak * grow * (1 - fall * 0.85); const y = h * c.h;
+  const wid = 0.5 + c.h * 1.4 + fall * 3; c.m.position.set(Math.cos(c.a + q * 0.5) * c.r * wid, y + Math.sin(q * 9 + i) * 0.3, Math.sin(c.a + q * 0.5) * c.r * wid); c.m.scale.setScalar(c.s * (0.7 + c.h * 1.4) * (0.6 + 0.4 * grow)); c.m.material.opacity = 0.9 * (1 - fall); }); }
+// steam wisps everywhere
+const steamM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .25, depthWrite: false});
+const STEAM = []; for (let i = 0; i < 30; i++) { const m = mesh(new THREE.SphereGeometry(1, 12, 8), steamM.clone(), 0, -80, 0, scene, false); const far = true; STEAM.push({m, x: far ? (rnd(i) - .5) * 160 : (rnd(i) - .5) * 4, z: far ? -40 - rnd(i + 1) * 120 : (rnd(i + 1) - .5) * 4, ph: rnd(i + 2), s: far ? 4 + rnd(i + 3) * 6 : 1 + rnd(i + 3) * 1.5}); }
+function steam(t, k = 1) { STEAM.forEach((s, i) => { const q = (t * 0.18 + s.ph) % 1; s.m.position.set(s.x + q * 2, q * (s.s * 3), s.z); s.m.scale.setScalar(s.s * (0.6 + q)); s.m.material.opacity = 0.28 * Math.sin(q * Math.PI) * k; }); }
+// distant mountains + small hot pools + rope fence
+for (let i = 0; i < 9; i++) { const m = mesh(new THREE.ConeGeometry(40 + rnd(i) * 40, 30 + rnd(i + 1) * 40, 7), M(i % 3 ? 0x5e6a5a : 0x6d6a60, {r: 1, f: true}), -260 + i * 65, 0, -260 - rnd(i + 2) * 60, scene, false); if (i % 2) mesh(new THREE.ConeGeometry(14, 10, 7), M(0xf4f6f8, {f: true}), m.position.x, m.geometry.parameters.height / 2 - 4, m.position.z + 2, scene, false); }
+[[-24, -18, 2.2], [20, -26, 1.6], [30, 12, 2.6]].forEach(([x, z, r]) => { const p = mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshPhysicalMaterial({color: 0x45c6c8, emissive: 0x0a4a50, roughness: 0, clearcoat: 1}), x, 0.05, z, scene, false); p.rotation.x = -Math.PI / 2; });
+const ropeM = M(0xd8b070, {r: .9}); for (let i = 0; i < 20; i++) { const a = -0.9 + i / 19 * 3.6 + Math.PI / 2; mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.0, 8), M(0x6a4a2a), Math.cos(a) * 11, 0.5, Math.sin(a) * 11); }
+{ const pts = []; for (let i = 0; i <= 60; i++) { const a = -0.9 + i / 60 * 3.6 + Math.PI / 2; pts.push(v3(Math.cos(a) * 11, 0.9 - Math.abs(Math.sin(i * Math.PI / 3.16)) * 0.12, Math.sin(a) * 11)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, 0.025, 6), ropeM, 0, 0, 0); }
+const sign = new THREE.Group(); scene.add(sign); sign.position.set(-7, 0, 11.5); mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.6, 8), M(0x5a3a22), 0, 0.8, 0, sign); mesh(new THREE.PlaneGeometry(1.8, 0.9), new THREE.MeshStandardMaterial({map: textTexture('STROKKUR · 100 °C', {w: 512, h: 256, bg: '#c8102e', fg: '#fff', size: 62})}), 0, 1.7, 0.05, sign, false);
+
+// ======================= PEOPLE =======================
+const kid = makeCharacter2(scene, {hair: 0xd8a04a, hairStyle: 'spiky', shirt: 0xff4f2e, pants: 0x2a3550, shoes: 0x1fb9d4, eyes: 0x3a6a8a});
+const beanie = mesh(new THREE.SphereGeometry(0.47, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0x2e8bd8, {r: .9}), 0, 0.3, -0.04, kid.head, false); beanie.scale.set(0.98, 0.75, 0.98); mesh(new THREE.SphereGeometry(0.12, 10, 8), M(0xffffff, {r: 1}), 0, 0.68, -0.04, kid.head, false);
+// telescopic selfie stick (4 sections) + phone
+const stick = new THREE.Group(); kid.handR.add(stick); stick.position.set(0, -0.05, 0.05);
+const SEG = [0.09, 0.075, 0.06, 0.05].map((r, i) => mesh(new THREE.CylinderGeometry(r, r, 1, 10), M([0x222222, 0x9aa0a8, 0xb8bec6, 0xd0d6dc][i], {m: .8, r: .3}), 0, 0, 0, stick, false));
+const phone = new THREE.Group(); stick.add(phone); mesh(RB(0.36, 0.7, 0.05, 0.05), M(0x15151a, {r: .3}), 0, 0, 0, phone, false); const screen = mesh(new THREE.PlaneGeometry(0.31, 0.62), new THREE.MeshBasicMaterial({color: 0x9fd8ff}), 0, 0, 0.03, phone, false); const flash = new THREE.PointLight(0xffffff, 0, 8, 1.5); phone.add(flash); flash.position.set(0, 0, 0.3);
+function setStick(len) { let y = 0; SEG.forEach((s, i) => { const l = len / 4 + (i < 3 ? 0.04 : 0); s.scale.y = l; s.position.y = y + l / 2; y += len / 4; }); phone.position.y = len + 0.3; }
+const TOURS = []; [[0xffc928, 0x2a2a2a], [0x7ac74f, 0x3a2a1a], [0xc77dff, 0x1a1a2a], [0xffffff, 0x2a6f97], [0xff70a6, 0x333333]].forEach((c, i) => { const ch = makeCharacter2(scene, {hair: [0x2b1d14, 0xe8c07a, 0x111111, 0x8a4a1a, 0xd0d0d0][i], hairStyle: i % 2 ? 'bun' : 'spiky', shirt: c[0], pants: c[1], shoes: 0x333333, skin: [0xf3c6a0, 0xd9a27a, 0xa8714a, 0xf6d5b8, 0xf3c6a0][i]});
+  mesh(RB(0.22, 0.4, 0.04, 0.03), M(0x15151a), 0, -0.1, 0.12, ch.handR, false); const a = Math.PI / 2 + (i - 2) * 0.32; TOURS.push({ch, p: v3(Math.cos(a) * 12.2, 0, Math.sin(a) * 12.2), ry: Math.atan2(-Math.cos(a), -Math.sin(a))}); });
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xe8f6ff});
+const splash = makeDust(scene, 26, 0xe8fbff);
+{ const st = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 8), M(0xb8bec6, {m: .8}), 0.55, 1.2, 0.1, death.soul, false); st.rotation.z = -0.4; const ph = mesh(RB(0.16, 0.3, 0.03, 0.02), M(0x15151a), 0.8, 1.78, 0.1, death.soul, false); ph.rotation.y = Math.PI; }
+await texReady();
+
+// ======================= TIMING =======================
+const EXT0 = ws(15), EXT1 = ws(20) + 0.3;                 // stick extends on "palo ... metros"
+const DOME0 = ws(26) - 0.2, ERUPT = ws(31);               // dome swells, first blast on "lanza"
+const APEX = ws(36) + 0.25, ENTRY = ws(43) + 0.1;         // top of the flight, head-first into the crater
+const RI = ws(48) + 0.1;                                  // second blast at 100 °C: "explotar"
+const WP = makeWarp(RI, {pre: 0.7, slow: 0.25, stop: 0.14, post: 0.5, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(13) - 0.08, C: ws(21) - 0.08, D: ws(28) - 0.08, E: ws(37) - 0.08, F: ws(44) - 0.08, G: ws(52) - 0.08, END: we(60) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['haces', 4], ['un', 5], ['selfie', 6, 6, P], ['encima', 7], ['del', 8], ['géiser', 9, 9, C], ['Strokkur', 10, 10, Y], ['de', 11], ['Islandia', 12, 12, C]],
+  [['con', 13], ['un', 14], ['palo', 15, 15, O], ['de', 16], ['selfie', 17, 17, O], ['de', 18], ['cuarenta', 19, 19, Y], ['metros,', 20, 20, Y]],
+  [['lo', 21], ['más', 22], ['probable', 23, 23, P], ['es', 24], ['que', 25], ['te', 26], ['mueras?', 27, 27, P]],
+  [['Porque', 28], ['el', 29], ['chorro', 30, 30, C], ['te', 31], ['lanza', 32, 32, P], ['treinta', 33, 33, Y], ['metros', 34, 34, Y], ['hacia', 35], ['arriba', 36, 36, C]],
+  [['y', 37], ['caes', 38, 38, P], ['de', 39], ['cabeza', 40, 40, O], ['dentro', 41], ['del', 42], ['cráter', 43, 43, C]],
+  [['justo', 44], ['cuando', 45], ['vuelve', 46], ['a', 47], ['explotar', 48, 48, P], ['a', 49], ['cien', 50, 50, Y], ['grados.', 51, 51, Y]],
+  [['Envíaselo', 52, 52, Y], ['a', 53], ['quien', 54], ['se', 55], ['hace', 56], ['selfies', 57, 57, P], ['en', 58], ['todas', 59, 59, C], ['partes.', 60, 60, C]],
+], ws);
+const L = makeLabeler(camera);
+const KID0 = v3(0, 0.12, 3.05);
+function kidFlight(t) { // position of the kid's root during the launch / fall
+  if (t < ERUPT) return KID0.clone();
+  if (t < APEX) { const u = smooth(ERUPT, APEX, t); return v3(lerp(0, 1.2, u), lerp(0.12, 30, 1 - Math.pow(1 - clamp((t - ERUPT) / (APEX - ERUPT)), 2.2)), lerp(3.05, 0.4, u)); }
+  const u = clamp((t - APEX) / (ENTRY - APEX)); return v3(lerp(1.2, 0, u), lerp(30, -0.6, u * u), lerp(0.4, 0, u)); }
+
+function draw(t) {
+  const s = tau(t); fov(46);
+  kid.reset(t); TOURS.forEach((o, i) => { o.ch.reset(t + i); o.ch.root.position.copy(o.p); o.ch.root.rotation.y = o.ry; o.ch.armR.rotation.set(-1.5, 0, 0.1); });
+  kid.root.visible = true; splash.hide(); flash.intensity = 0; dome.scale.set(0.01, 0.01, 0.01); dome.visible = false; steam(t, 1);
+  // stick length
+  const len = t < EXT0 ? 0.8 : lerp(0.8, 40, Math.pow(smooth(EXT0, EXT1, t), 1.3)); setStick(len);
+  // dome + eruptions
+  if (t > DOME0 && t < ERUPT + 0.1) { dome.visible = true; const u = clamp((t - DOME0) / (ERUPT - DOME0)); dome.scale.set(1 + u * 2.4, 0.3 + u * 2.2, 1 + u * 2.4); }
+  column(ERUPT, t, 34, 1.2); if (s >= SI) column(SI, s, 26, 1.8);
+  // tourists react
+  if (t > ERUPT) TOURS.forEach((o, i) => { o.ch.scared(); o.ch.armL.rotation.set(-2.6, 0, 0.3); o.ch.armR.rotation.set(-2.2, 0, -0.3); });
+
+  if (t < T.C) { // ---- selfie on top of Strokkur; the stick grows to 40 m ----
+    kid.root.position.copy(KID0); kid.root.rotation.y = 0.25; kid.armR.rotation.set(-2.6, 0, -0.35); kid.smile.scale.set(1.5, 1.5, 1); stick.rotation.set(-0.25, 0, 0); phone.rotation.set(-0.5, 0, 0);
+    if (t < T.B) { const k = t / T.B; fov(44); setCam(camera, [lerp(3.2, 2.6, k), 2.0, lerp(10.5, 9.5, k)], [0, 1.4, 1.5]); camera.userData.focus = 8; sunAt(v3(0, 0, 2), 12);
+      L.label('GÉISER STROKKUR · ISLANDIA', 540, 560, t, ws(9) - 0.05, T.B, true); [ws(6), ws(9)].forEach(ft => { const q = t - ft; if (q > 0 && q < 0.2) { flash.intensity = 30 * (1 - q / 0.2); fx.fillStyle = `rgba(255,255,255,${0.5 * (1 - q / 0.2)})`; fx.fillRect(0, 0, W, H); } }); }
+    else { const k = (t - T.B) / (T.C - T.B), u = smooth(EXT0, EXT1, t); fov(lerp(48, 62, u)); setCam(camera, [lerp(5, 16, u), lerp(2.0, 3.0, u), lerp(10, 34, u)], [0, lerp(2.2, 20, Math.pow(u, 0.6)), -2]); camera.userData.focus = lerp(10, 34, u); sunAt(v3(0, 0, 0), lerp(12, 30, u));
+      bigCounter(fx, t, ws(19) - 0.05, T.C - 0.02, 40, 'METROS', {y: 1380}); }
+  } else if (t < T.D) { // ---- "you'll probably die": the blue dome swells under his feet ----
+    kid.root.position.copy(KID0); kid.root.rotation.y = 0.25; kid.armR.rotation.set(-2.6, 0, -0.35); stick.rotation.set(-0.25, 0, 0); setStick(40); phone.rotation.set(-0.5, 0, 0); kid.smile.scale.set(1.5, 1.5, 1);
+    const k = (t - T.C) / (T.D - T.C); fov(50); setCam(camera, [lerp(2.6, 2.2, k), 1.3, lerp(9.0, 8.2, k)], [-0.4, 1.0, 1.2], clamp((t - DOME0) / 1) * 0.03, t); camera.userData.focus = 7; sunAt(v3(0, 0, 2), 10);
+    if (t > ws(27) - 0.3) { kid.smile.visible = false; kid.mouthO.visible = true; kid.head.rotation.x = 0.45; }
+    const p = L.proj(KID0.clone().add(v3(0, 2.4, 0))); bubble(fx, clamp(p[0] + 180, 300, 820), Math.max(620, p[1] - 140), '¿Eh...?', t, ws(25), T.D + 0.2);
+  } else if (t < T.F) { // ---- launched 30 m up, then head-first back down ----
+    const kp = kidFlight(t); kid.root.position.copy(kp); const up = t < APEX;
+    kid.root.rotation.set(up ? 0 : Math.PI * smooth(APEX, APEX + 0.5, t), t * (up ? 3 : 1), 0); kid.scared(); kid.armL.rotation.set(-2.8, 0, 0.5); kid.armR.rotation.set(-2.8, 0, -0.5); kid.legL.rotation.x = Math.sin(t * 14) * 0.7; kid.legR.rotation.x = -Math.sin(t * 14) * 0.7; stick.rotation.z = Math.sin(t * 4) * 1.2; setStick(lerp(40, 6, clamp((t - ERUPT) / 0.8)));
+    if (t < T.E) { fov(58); setCam(camera, [14, lerp(4, 24, smooth(ERUPT, APEX, t)), 24], [kp.x, kp.y + 0.5, kp.z], 0.03, t); camera.userData.focus = 22; sunAt(kp, 16);
+      bigCounter(fx, t, ws(33) - 0.05, T.E - 0.02, 30, 'METROS', {y: 1380}); }
+    else { fov(52); setCam(camera, [kp.x + 1.5, kp.y + 6, kp.z + 2.5], [0, 0, 0]); camera.userData.focus = kp.y + 6; sunAt(v3(0, 0, 0), 12);
+      L.label('CRÁTER', 540, 1500, t, ws(43) - 0.05, T.F, true); if (t > ENTRY) { kid.root.visible = false; splash.update((t - ENTRY) / 0.8, 0, 0.1, 0, {spread: 0.6, size: 0.9, rise: 2}); } }
+  } else if (t < T.G) { // ---- second blast at 100 °C ----
+    kid.root.visible = false; const blast = s >= SI, bq = s - SI; const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.6) / 0.2));
+    if (!blast) { dome.visible = true; const u = clamp((t - T.F) / (RI - T.F)); dome.scale.set(1 + u * 2.6, 0.3 + u * 2.6, 1 + u * 2.6); }
+    fov(54); setCam(camera, [6, 2.2, 12], [0, blast ? lerp(2, 9, clamp(bq / 0.8)) : 1.5, 0], blast ? Math.max(0, 0.35 * (1 - bq / 0.7)) : 0.01, t); camera.userData.focus = 12; sunAt(v3(0, 0, 0), 14);
+    slowmoOverlay(fx, W, H, slowk); bigCounter(fx, t, ws(50) - 0.05, T.G - 0.02, 100, '°C', {y: 1420});
+  } else { // ---- the soul keeps taking selfies ----
+    kid.root.visible = false; const k = clamp((t - T.G) / (T.END - T.G)); fov(46); setCam(camera, [3, lerp(4.5, 6.5, k), 11], [0, lerp(3.6, 5.6, k), 0]); camera.userData.focus = 11; sunAt(v3(0, 0, 0), 14);
+  }
+  if (t >= RI) death.update(t, RI, v3(0, 1.2, 0), {word: '¡FSSSHH!', soulStart: RI + 0.6, soulPos: v3(0, 1.5, 0), ringSize: 3, punch: 0.14});
+  d2.pre(t, RI, v3(0, 1.2, 0), {debrisScale: 0.4, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(52), T.END, 'ENVÍASELO A QUIEN SE HACE SELFIES EN TODAS PARTES'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/wind.mp3', t: 0, v: 0.3}, {f: 'sfx/bubble.mp3', t: 0.3, v: 0.25}, {f: 'sfx/shutter.mp3', t: ws(6), v: 0.5}, {f: 'sfx/shutter.mp3', t: ws(9), v: 0.5},
+  {f: 'sfx/extend.mp3', t: EXT0, v: 0.5}, {f: 'sfx/rumble.mp3', t: DOME0 - 0.6, v: 0.6}, {f: 'sfx/erupt.mp3', t: ERUPT - 0.1, v: 0.7}, {f: 'sfx/crowd_gasp.mp3', t: ERUPT + 0.3, v: 0.4},
+  {f: 'sfx/whoosh_up.mp3', t: ERUPT, v: 0.5}, {f: 'sfx/scream.mp3', t: APEX - 0.2, v: 0.5}, {f: 'sfx/plop.mp3', t: ENTRY, v: 0.6}, {f: 'sfx/bubble.mp3', t: ENTRY + 0.4, v: 0.4},
+  {f: 'sfx/rumble.mp3', t: WP.slowFrom - 0.5, v: 0.5}, {f: 'sfx/erupt.mp3', t: RI - 0.05, v: 0.8}, {f: 'sfx/hiss.mp3', t: RI + 0.1, v: 0.5}, {f: 'sfx/sizzle.mp3', t: RI + 0.3, v: 0.5},
+  {f: 'sfx/shutter.mp3', t: T.G + 0.6, v: 0.5}, {f: 'sfx/wind.mp3', t: T.G - 1, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>

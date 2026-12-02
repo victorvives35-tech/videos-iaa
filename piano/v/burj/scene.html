@@ -1,0 +1,174 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+const SKY = skyTexture([[0, '#2f6fc8'], [.55, '#8fc3ec'], [1, '#f4e6cc']]), SPACE = new THREE.Color(0x02030a);
+scene.background = SKY; const FOG = new THREE.Fog(0xe8dcc4, 260, 1400); scene.fog = FOG;
+sun.intensity = 2.6; sun.color.set(0xfff0d8); hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 20, p.y + 30, p.z + 18); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 300}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+
+// ======================= DUBAI: desert, gulf, skyline =======================
+const sand = mesh(new THREE.PlaneGeometry(3000, 3000), pbr('sand_01', [300, 300], {color: 0xe8d2a8}), 0, 0, 0, scene, false); sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true;
+const sea = mesh(new THREE.PlaneGeometry(3000, 900), new THREE.MeshPhysicalMaterial({color: 0x2a8fb0, roughness: .1, clearcoat: 1}), 0, 0.2, -1150, scene, false); sea.rotation.x = -Math.PI / 2;
+const winT = canvasTex(64, 256, g => { g.fillStyle = '#7fa6c0'; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 8) { g.fillStyle = 'rgba(20,40,60,.55)'; g.fillRect(0, y, 64, 2); } for (let x = 0; x < 64; x += 16) { g.fillStyle = 'rgba(230,240,250,.5)'; g.fillRect(x, 0, 2, 256); } });
+winT.wrapS = winT.wrapT = THREE.RepeatWrapping;
+const glassM = (c = 0xbcd6e8) => { const t = winT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({color: c, map: t, metalness: .6, roughness: .2}); };
+for (let i = 0; i < 140; i++) { const a = rnd(i) * Math.PI * 2, r = 70 + rnd(i + 1) * 420; const x = Math.cos(a) * r, z = Math.sin(a) * r * 0.8 - 60; const h = 10 + rnd(i + 2) * (r < 200 ? 55 : 30), w = 8 + rnd(i + 3) * 10;
+  const m = mesh(new THREE.BoxGeometry(w, h, w), glassM([0xbcd6e8, 0xd8c8a8, 0xa8c0d8, 0xe0e0e0][i % 4]), x, h / 2, z, scene, false); m.material.map.repeat.set(w / 6, h / 6); }
+const roads = mesh(new THREE.PlaneGeometry(14, 3000), M(0x3a3a40, {r: .8}), 0, 0.05, 0, scene, false); roads.rotation.x = -Math.PI / 2; roads.rotation.z = 0.4;
+const pool = mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshPhysicalMaterial({color: 0x2fb0d0, roughness: 0, clearcoat: 1}), 40, 0.1, 60, scene, false); pool.rotation.x = -Math.PI / 2;
+
+// ======================= BURJ KHALIFA (built by hand, height 165) =======================
+const burj = new THREE.Group(); scene.add(burj); const spinner = new THREE.Group(); burj.add(spinner);
+const BH = 165, burjGlass = glassM(0xc8dcea); burjGlass.map.repeat.set(2, 40);
+const steel = M(0xd8dde2, {m: .8, r: .25});
+{ const core = mesh(new THREE.CylinderGeometry(3.2, 5, BH * 0.86, 6), burjGlass, 0, BH * 0.43, 0, spinner);
+  for (let w = 0; w < 3; w++) { const a = w * Math.PI * 2 / 3; for (let k = 0; k < 9; k++) { const h = BH * (0.78 - k * 0.075 - w * 0.025), len = 13 - k * 1.25; if (len < 1.5) continue;
+      const b = mesh(new THREE.BoxGeometry(len, h, 5.2 - k * 0.3), burjGlass, Math.cos(a) * (len / 2 + 1.5), h / 2, Math.sin(a) * (len / 2 + 1.5), spinner); b.rotation.y = -a; } }
+  const spire = mesh(new THREE.CylinderGeometry(0.25, 1.6, BH * 0.3, 8), steel, 0, BH * 0.86 + BH * 0.15, 0, spinner);
+  for (let i = 0; i < 6; i++) mesh(new THREE.TorusGeometry(3.4 - i * 0.35, 0.12, 6, 24), steel, 0, BH * 0.5 + i * 18, 0, spinner).rotation.x = Math.PI / 2; }
+const plinth = mesh(new THREE.CylinderGeometry(24, 26, 2, 6), M(0xd8cdb8, {r: .8}), 0, 1, 0, burj);
+const TOP = BH * 0.86;                                    // roof level (floor 163)
+// mini dish on top (for wide shots)
+const miniDish = new THREE.Group(); spinner.add(miniDish); miniDish.position.set(2.2, TOP + 0.5, 0);
+mesh(new THREE.SphereGeometry(2.6, 24, 10, 0, Math.PI * 2, 0, 0.9), M(0xf4f4f4, {r: .4}), 0, 0, 0, miniDish).rotation.x = Math.PI / 2;
+
+// ======================= LOBBY (x = 900) =======================
+const LX = 900;
+const lobbyFloor = mesh(new THREE.PlaneGeometry(30, 30), pbr('marble_01', [4, 4]), LX, 0, 0, scene, false); lobbyFloor.rotation.x = -Math.PI / 2; lobbyFloor.receiveShadow = true;
+{ mesh(new THREE.BoxGeometry(30, 10, 0.4), M(0x2a2420, {r: .4}), LX, 5, -8); mesh(new THREE.BoxGeometry(0.4, 10, 30), M(0xe8e0d0, {r: .6}), LX - 12, 5, 0); mesh(new THREE.BoxGeometry(0.4, 10, 30), M(0xe8e0d0, {r: .6}), LX + 12, 5, 0);
+  mesh(RB(6, 1.15, 1.4, 0.15), M(0x1a1a1a, {r: .2, m: .3}), LX, 0.58, -3); mesh(RB(6.1, 0.08, 1.5, 0.03), M(0xd8b860, {m: .9, r: .2}), LX, 1.18, -3);
+  mesh(new THREE.PlaneGeometry(8, 1.4), new THREE.MeshStandardMaterial({map: textTexture('BURJ KHALIFA', {w: 1024, h: 180, bg: '#2a2420', fg: '#d8b860', size: 120}), emissive: 0x221a0a}), LX, 5.5, -7.78, scene, false);
+  const ll = new THREE.PointLight(0xffe8c0, 40, 20, 1.3); ll.position.set(LX, 6, 2); scene.add(ll); }
+const recep = makeCharacter2(scene, {hair: 0x111111, hairStyle: 'bun', shirt: 0xf2f2f2, pants: 0x1a1a1a, shoes: 0x1a1a1a, skin: 0xc8946a, eyes: 0x2a1a10});
+const tie = mesh(new THREE.BoxGeometry(0.5, 0.12, 0.05), M(0xd8b860, {m: .6}), 0, 1.42, 0.24, recep.body, false);
+
+// ======================= ROOF SET (x = 600): floor 163 =======================
+const RX = 600, RY = 150; const rs = new THREE.Group(); rs.position.y = RY; scene.add(rs);
+const roof = mesh(new THREE.CylinderGeometry(9, 9, 1, 6), M(0xb8bcc2, {r: .6, m: .3}), RX, -0.5, 0, rs); roof.receiveShadow = true;
+{ for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 6), steel, RX + Math.cos(a) * 8.6, 0.55, Math.sin(a) * 8.6, rs); }
+  mesh(new THREE.TorusGeometry(8.6, 0.06, 6, 64), steel, RX, 1.1, 0, rs).rotation.x = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(0.8, 1.5, 40, 8), steel, RX - 3, 20, -3, rs); mesh(new THREE.PlaneGeometry(2.2, 0.8), new THREE.MeshStandardMaterial({map: textTexture('PISO 163', {w: 512, h: 180, bg: '#c8102e', fg: '#fff', size: 100})}), RX - 3, 2.4, -2.1, rs, false); }
+// big 12 m dish
+const dish = new THREE.Group(); rs.add(dish);
+const dishM = new THREE.MeshStandardMaterial({color: 0xf6f6f6, roughness: .35, metalness: .1, side: THREE.DoubleSide});
+const bowl = mesh(new THREE.SphereGeometry(6, 40, 14, 0, Math.PI * 2, 0, 0.75), dishM, 0, 0, 0, dish); bowl.rotation.x = -Math.PI / 2; bowl.position.z = 6;
+mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), steel, 0, 0, 1.6, dish).rotation.x = Math.PI / 2; mesh(new THREE.SphereGeometry(0.35, 12, 10), M(0x2a2a2a), 0, 0, 3.2, dish);
+for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; const st = mesh(new THREE.CylinderGeometry(0.05, 0.05, 6, 6), steel, Math.cos(a) * 2.2, Math.sin(a) * 2.2, 5.6, dish); st.rotation.x = Math.PI / 2; st.position.z = 2.0; st.scale.y = 0.6; }
+mesh(new THREE.PlaneGeometry(3.4, 1.0), new THREE.MeshStandardMaterial({map: textTexture('12 m · 5G · WIFI', {w: 512, h: 150, bg: '#ffffff', fg: '#c8102e', size: 70}), side: THREE.DoubleSide}), 0, -2.8, 1.6, dish, false);
+const kid = makeCharacter2(rs, {hair: 0x2b1d14, hairStyle: 'spiky', shirt: 0x8a3ffc, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x5a3a20, skin: 0xd9a27a});
+const phone = new THREE.Group(); kid.handR.add(phone); phone.position.set(0, -0.08, 0.12); mesh(RB(0.18, 0.34, 0.03, 0.03), M(0x15151a), 0, 0, 0, phone, false);
+const phoneT = canvasTex(128, 240); const phoneScr = mesh(new THREE.PlaneGeometry(0.15, 0.3), new THREE.MeshBasicMaterial({map: phoneT}), 0, 0, 0.02, phone, false);
+function drawPhone(ok, bars) { const g = phoneT.userData.c.getContext('2d'); g.fillStyle = '#101826'; g.fillRect(0, 0, 128, 240); g.strokeStyle = ok ? '#3ddc84' : '#ff4a4a'; g.lineWidth = 10;
+  for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(64, 140, 20 + i * 22, -Math.PI * 0.75, -Math.PI * 0.25); g.globalAlpha = i < bars ? 1 : .2; g.stroke(); } g.globalAlpha = 1; g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(64, 140, 8, 0, 7); g.fill();
+  if (!ok) { g.lineWidth = 9; g.beginPath(); g.moveTo(24, 60); g.lineTo(104, 170); g.stroke(); } phoneT.needsUpdate = true; }
+
+// ======================= SPACE: Russian satellite =======================
+const SX = -2000, SYp = 3000;
+const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({length: 3000}, (_, i) => (rnd(i) - .5) * 800), 3)), new THREE.PointsMaterial({color: 0xffffff, size: 1.4, fog: false}));
+stars.position.set(SX, SYp, 0); scene.add(stars);
+const earth = mesh(new THREE.SphereGeometry(300, 64, 32), new THREE.MeshStandardMaterial({map: canvasTex(512, 256, g => { g.fillStyle = '#1f5fa8'; g.fillRect(0, 0, 512, 256); for (let i = 0; i < 40; i++) { g.fillStyle = i % 3 ? '#c8a868' : '#5a8a3a'; g.beginPath(); g.ellipse(rnd(i) * 512, 60 + rnd(i + 1) * 140, 20 + rnd(i + 2) * 50, 10 + rnd(i + 3) * 30, rnd(i + 4) * 3, 0, 7); g.fill(); } for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(rnd(i + 9) * 512, rnd(i + 8) * 256, 30, 6, 0, 0, 7); g.fill(); } }), roughness: .8, fog: false}), SX, SYp - 340, -80, scene, false);
+const sat = new THREE.Group(); scene.add(sat); sat.position.set(SX, SYp, 0);
+{ const gold = new THREE.MeshStandardMaterial({color: 0xd8a838, metalness: .9, roughness: .35, fog: false}); mesh(new THREE.CylinderGeometry(1.4, 1.4, 4, 12), gold, 0, 0, 0, sat).rotation.z = Math.PI / 2;
+  const panel = new THREE.MeshStandardMaterial({map: canvasTex(256, 64, g => { g.fillStyle = '#1a2a6a'; g.fillRect(0, 0, 256, 64); g.strokeStyle = '#7a8ac8'; for (let x = 0; x < 256; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 64); g.stroke(); } g.beginPath(); g.moveTo(0, 32); g.lineTo(256, 32); g.stroke(); }), metalness: .5, roughness: .3, fog: false});
+  [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(8, 0.1, 2.4), panel, s * 6.5, 0, 0, sat));
+  mesh(new THREE.SphereGeometry(1.2, 16, 8, 0, Math.PI * 2, 0, 1.0), new THREE.MeshStandardMaterial({color: 0xeeeeee, side: THREE.DoubleSide, fog: false}), 0, 1.8, 0, sat);
+  const star = mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({map: textTexture('★', {w: 128, h: 128, bg: '#c8102e', fg: '#ffd21a', size: 110}), fog: false}), 0, 0, 1.42, sat, false);
+  mesh(new THREE.PlaneGeometry(3, 0.7), new THREE.MeshBasicMaterial({map: textTexture('СПУТНИК-7', {w: 512, h: 120, bg: '#c8102e', fg: '#ffffff', size: 80}), fog: false}), 0, -1.45, 0.4, sat, false).rotation.x = -0.5; }
+const beam = mesh(new THREE.CylinderGeometry(0.3, 1.4, 1, 16, 1, true), new THREE.MeshBasicMaterial({color: 0x6affc8, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide}), 0, -60, 0, scene, false);
+const dust = makeDust(scene, 24, 0xd8c8a8);
+await texReady();
+
+// ======================= TIMING =======================
+const T = {B: ws(14) - 0.08, C: ws(21) - 0.08, D: ws(37) - 0.08, E: ws(45) - 0.08, F: ws(52) - 0.08, G: ws(61) - 0.08, H: ws(75) - 0.08, END: we(83) + 0.6};
+const WIND = ws(39), SPIN0 = ws(46) - 0.1, LOCK = ws(57), UNSCREW = ws(65);
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['se', 3], ['te', 4], ['olvida', 5, 5, P], ['la', 6], ['contraseña', 7, 7, C], ['del', 8], ['wifi', 9, 9, C], ['en', 10], ['el', 11], ['Burj', 12, 12, Y], ['Khalifa,', 13, 13, Y]],
+  [['lo', 14], ['más', 15], ['recomendable', 16, 16, G], ['es', 17], ['preguntarla', 18, 18, G], ['en', 19], ['recepción', 20, 20, G]],
+  [['y', 21], ['no', 22, 22, P], ['subir', 23], ['al', 24], ['piso', 25, 25, Y], ['ciento', 26, 26, Y], ['sesenta', 27, 27, Y], ['y', 28, 28, Y], ['tres', 29, 29, Y]],
+  [['con', 30], ['una', 31], ['antena', 32, 32, O], ['parabólica', 33, 33, O], ['de', 34], ['doce', 35, 35, Y], ['metros?', 36, 36, Y]],
+  [['Porque', 37], ['el', 38], ['viento', 39, 39, C], ['la', 40], ['convierte', 41], ['en', 42], ['una', 43], ['vela,', 44, 44, C]],
+  [['el', 45], ['edificio', 46, 46, Y], ['entero', 47], ['gira', 48, 48, P], ['como', 49], ['una', 50], ['veleta', 51, 51, P]],
+  [['y', 52], ['la', 53], ['antena', 54, 54, O], ['acaba', 55], ['apuntando', 56], ['a', 57], ['un', 58], ['satélite', 59, 59, C], ['ruso.', 60, 60, P]],
+  [['Así', 61], ['que', 62], ['lo', 63], ['más', 64], ['probable', 65, 65, P], ['es', 66], ['que', 67], ['te', 68], ['quedes', 69]],
+  [['sin', 70, 70, P], ['wifi', 71, 71, C], ['y', 72], ['sin', 73, 73, P], ['edificio.', 74, 74, Y]],
+  [['Envíaselo', 75, 75, Y], ['a', 76], ['quien', 77], ['siempre', 78], ['pide', 79], ['la', 80], ['contraseña', 81, 81, C], ['del', 82], ['wifi.', 83, 83, C]],
+], ws);
+const L = makeLabeler(camera);
+const spinAng = t => t < SPIN0 ? 0 : Math.pow(t - SPIN0, 1.6) * 0.9;   // accelerating spin
+
+function draw(t) {
+  fov(44); kid.reset(t); recep.reset(t + 1); recep.root.visible = false; kid.root.visible = true; dish.visible = false; beam.position.y = -60; dust.hide();
+  scene.background = SKY; scene.fog = FOG; stars.visible = false; drawPhone(false, 0);
+  spinner.rotation.y = spinAng(t); const lift = t > UNSCREW ? Math.pow(t - UNSCREW, 2) * 16 : 0; spinner.position.y = lift; miniDish.rotation.set(0, 0, t > WIND ? -0.6 : 0);
+
+  if (t < T.B) { // ---- no wifi at the top of the Burj Khalifa ----
+    const k = t / T.B; kid.root.visible = false;
+    if (t < ws(9)) { fov(50); setCam(camera, [70, lerp(20, 120, smooth(0, ws(9), t)), 150], [0, lerp(60, 140, smooth(0, ws(9), t)), 0]); camera.userData.focus = 160; sunAt(v3(0, 80, 0), 120); L.label('BURJ KHALIFA · DUBÁI', 540, 560, t, ws(11) - 0.4, T.B, true); }
+    else { kid.root.visible = true; kid.root.position.set(RX + 2, 0, 3); kid.root.rotation.y = 0.3; kid.armR.rotation.set(-1.5, 0, 0.1); kid.head.rotation.x = 0.35; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1);
+      fov(40); setCam(camera, [RX + 3.8, RY + 2.3, 6.8], [RX + 2.0, RY + 1.5, 3.0]); camera.userData.focus = 4.2; sunAt(v3(RX, RY, 0), 8); const p = L.proj(v3(RX + 2, RY + 2.6, 3)); bubble(fx, clamp(p[0] + 160, 300, 820), Math.max(620, p[1] - 160), 'Sin wifi...', t, ws(9), T.B + 0.2); }
+  } else if (t < T.C) { // ---- ask at reception ----
+    recep.root.visible = true; recep.root.position.set(LX, 0, -4.2); recep.armR.rotation.set(-1.2, 0, 0.2); recep.smile.scale.set(1.3, 1.3, 1);
+    kid.root.position.set(LX + 0.6, -RY, -1.4); kid.root.rotation.y = Math.PI + 0.3; kid.armR.rotation.set(-1.5, 0, 0.1); drawPhone(t > ws(20), t > ws(20) ? 3 : 0); kid.smile.scale.set(1.4, 1.4, 1);
+    const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [LX + lerp(4.2, 3.6, k), 2.3, lerp(3.6, 3.0, k)], [LX - 0.2, 1.4, -2.6]); camera.userData.focus = 5; sunAt(v3(LX, 0, 0), 10);
+    L.label('LO RECOMENDABLE: PREGUNTAR ✓', 540, 1450, t, ws(16) - 0.05, T.C - 0.02); const p = L.proj(v3(LX, 2.6, -4.2)); bubble(fx, clamp(p[0] - 120, 260, 820), Math.max(620, p[1] - 140), 'DUBAI2024', t, ws(19), T.C + 0.2);
+  } else if (t < T.D) { // ---- drags a 12 m dish up to floor 163 ----
+    dish.visible = true; const k = (t - T.C) / (T.D - T.C); const dx = lerp(-4, 1.5, smooth(T.C, ws(33), t));
+    dish.position.set(RX + dx - 6.5, 3.2, -3); dish.rotation.set(-0.35, 0.75, 0); kid.root.position.set(RX + dx + 2.2, 0, 1.8); kid.root.rotation.y = -1.2; kid.armL.rotation.set(-1.4, 0, 0.4); kid.armR.rotation.set(-1.4, 0, -0.4);
+    kid.legL.rotation.x = Math.sin(t * 8) * 0.5; kid.legR.rotation.x = -Math.sin(t * 8) * 0.5; kid.body.rotation.x = -0.15; kid.smile.scale.set(1.5, 1.5, 1);
+    fov(52); setCam(camera, [RX + 15, RY + lerp(6, 7.5, k), 21], [RX - 1, RY + 2.6, 0]); camera.userData.focus = 24; sunAt(v3(RX, RY, 0), 16);
+    bigCounter(fx, t, ws(25) - 0.05, ws(30), 163, 'PISO', {y: 1380}); bigCounter(fx, t, ws(35) - 0.05, T.D - 0.02, 12, 'METROS', {y: 1380});
+  } else if (t < T.E) { // ---- the wind turns it into a sail ----
+    dish.visible = true; const w = smooth(WIND - 0.2, WIND + 0.8, t); dish.position.set(RX - 2.5, 3.2 + w * 1.5, -1); dish.rotation.set(-0.35 + w * 0.5, 0.75 + w * 0.9 + Math.sin(t * 9) * 0.05 * w, w * 0.2);
+    kid.root.position.set(RX + 3.5, 0, 1.8); kid.root.rotation.y = -1.6; kid.armL.rotation.set(-2.2, 0, 0.3); kid.armR.rotation.set(-2.2, 0, -0.3); kid.body.rotation.z = -0.25 * w; kid.scared();
+    dust.update(((t - WIND) * 0.8) % 1, RX + 2, RY + 0.5, 0, {spread: 0.8, size: 0.4, rise: 0.6});
+    fov(52); setCam(camera, [RX + 15, RY + 7, 20], [RX - 1, RY + 3.5, 0], 0.03 * w, t); camera.userData.focus = 24; sunAt(v3(RX, RY, 0), 16); if (t > WIND + 0.2) L.label('VELA DE 12 m', 540, 1450, t, WIND + 0.2, T.E, true);
+  } else if (t < T.F) { // ---- the whole building turns like a weather vane ----
+    kid.root.visible = false; const k = (t - T.E) / (T.F - T.E); fov(48); setCam(camera, [lerp(150, 120, k), 110, lerp(170, 190, k)], [0, 95, 0], 0.02, t); camera.userData.focus = 200; sunAt(v3(0, 80, 0), 120);
+    L.label('828 m GIRANDO', 540, 1450, t, ws(48) - 0.05, T.F, true);
+    { const g = fx; g.save(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 12; g.lineCap = 'round'; const a0 = t * 4; g.beginPath(); g.ellipse(540, 960, 260, 70, 0, a0, a0 + 2.2); g.stroke(); g.restore(); }
+  } else if (t < T.G) { // ---- ...until the dish locks onto a Russian satellite ----
+    kid.root.visible = false;
+    if (t < LOCK - 0.5) { fov(46); setCam(camera, [30, TOP + 6, 40], [0, TOP + 8, 0]); camera.userData.focus = 50; sunAt(v3(0, TOP, 0), 30); miniDish.rotation.set(0, 0, -1.1); beam.position.set(2.2, TOP + 100, 0); beam.scale.set(1, 200, 1); beam.rotation.set(0, 0, 0.05); }
+    else { scene.background = SPACE; scene.fog = null; stars.visible = true; sat.rotation.set(0.3, t * 0.4, 0.2); const k = (t - LOCK + 0.5) / (T.G - LOCK + 0.5);
+      beam.position.set(SX + 4, SYp - 60, 0); beam.scale.set(1, 120, 1); beam.rotation.set(0, 0, 0.06); fov(44); setCam(camera, [SX + lerp(14, 10, k), SYp + 3, 16], [SX, SYp - 1, 0]); camera.userData.focus = 18; sunAt(v3(SX, SYp, 0), 20);
+      L.label('SATÉLITE RUSO', 540, 560, t, ws(59) - 0.05, T.G, true); if (t > LOCK) { const g = fx; const blink = Math.floor(t * 6) % 2; g.save(); g.strokeStyle = blink ? '#ff3d3d' : '#ffd21a'; g.lineWidth = 8; g.strokeRect(300, 760, 480, 420); g.font = '800 54px B'; g.textAlign = 'center'; g.fillStyle = g.strokeStyle; g.fillText('SEÑAL BLOQUEADA', 540, 1240); g.restore(); } }
+  } else { // ---- unscrews and takes off: no wifi, no building ----
+    const k = clamp((t - T.G) / (T.END - T.G));
+    if (t < T.H) { kid.root.visible = false; fov(52); setCam(camera, [140, lerp(60, 120, k), 200], [0, lerp(70, 160, clamp((t - UNSCREW) / 2)), 0], 0.02, t); camera.userData.focus = 220; sunAt(v3(0, 80, 0), 160);
+      dust.update(clamp((t - UNSCREW) / 2), 0, 3, 0, {spread: 14, size: 10, rise: 6});
+      L.label('SIN WIFI', 540, 1450, t, ws(70) - 0.05, T.END - 0.05, true); L.label('SIN EDIFICIO', 540, 1590, t, ws(73) - 0.05, T.END - 0.05, true); }
+    else { kid.root.position.set(0, 2 - RY, 6); kid.root.rotation.y = 0.2; kid.armR.rotation.set(-1.6, 0, 0.1); kid.head.rotation.x = -0.6; kid.smile.visible = false; kid.mouthO.visible = true; drawPhone(false, 0);
+      fov(46); setCam(camera, [5, 3.4, 15], [0, 4.5, 0]); camera.userData.focus = 9; sunAt(v3(0, 0, 6), 12);
+      L.label('SIN WIFI', 540, 1450, t, T.H - 0.2, T.END - 0.05, true); L.label('SIN EDIFICIO', 540, 1590, t, T.H - 0.2, T.END - 0.05, true); }
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(75), T.END, 'ENVÍASELO A QUIEN SIEMPRE PIDE LA CONTRASEÑA DEL WIFI'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/wind_high.mp3', t: 0, v: 0.22}, {f: 'sfx/wifi_fail.mp3', t: ws(9), v: 0.45}, {f: 'sfx/chime.mp3', t: ws(20), v: 0.45}, {f: 'sfx/elevator.mp3', t: T.C + 0.1, v: 0.45},
+  {f: 'sfx/drag.mp3', t: T.C + 0.6, v: 0.45}, {f: 'sfx/drag.mp3', t: ws(31), v: 0.4}, {f: 'sfx/wind_high.mp3', t: WIND - 1.2, v: 0.5}, {f: 'sfx/sail.mp3', t: WIND, v: 0.6},
+  {f: 'sfx/creak.mp3', t: SPIN0 - 0.6, v: 0.55}, {f: 'sfx/rotate.mp3', t: SPIN0, v: 0.6}, {f: 'sfx/lock.mp3', t: LOCK, v: 0.5}, {f: 'sfx/radio_ru.mp3', t: LOCK + 0.9, v: 0.35},
+  {f: 'sfx/rotate.mp3', t: UNSCREW - 0.6, v: 0.6}, {f: 'sfx/gasp.mp3', t: UNSCREW + 0.4, v: 0.4}, {f: 'sfx/wifi_fail.mp3', t: T.H - 0.4, v: 0.4},
+];
+window.__ready = true;
+</script>
