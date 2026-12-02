@@ -1,0 +1,210 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler, setup,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, glb, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'piazza_bologni', {env: 0.9, rot: 0});
+sun.intensity = 1.6; sun.color.set(0xfff0dc); hemi.intensity = 0.35;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 14, p.y + 30, p.z + 16); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 160}); sun.shadow.camera.updateProjectionMatrix(); }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= FONTANA DI TREVI (photogrammetry scan, baked light -> unlit) =======================
+const trevi = await glb('trevi4', {height: 50}); scene.add(trevi);
+const OPEN = [[-30, 30, -2.4, 4.2], [30, 80, -2.4, 1.6]];   // open plaza / street rectangles
+trevi.position.y = 2; trevi.updateMatrixWorld(true);
+const glslRects = OPEN.map(r => `(w.x>${r[0].toFixed(1)}&&w.x<${r[1].toFixed(1)}&&w.z>${r[2].toFixed(1)}&&w.z<${r[3].toFixed(1)})`).join('||');
+trevi.traverse(o => { if (o.isMesh) { const m = o.material; const b = new THREE.MeshBasicMaterial({map: m.map, color: 0xffffff}); if (b.map) b.map.colorSpace = THREE.SRGBColorSpace;
+  b.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('void main() {', 'void main() {\n vec3 w = vW; if (w.y < 1.9 && (' + glslRects + ')) discard;'); };
+  o.material = b; o.castShadow = false; o.receiveShadow = false; } });
+const rc = new THREE.Raycaster();
+function groundAt(x, z, from = 80) { rc.set(v3(x, from, z), v3(0, -1, 0)); const h = rc.intersectObject(trevi, true)[0]; return h ? h.point.y : 0; }
+window.__gA = groundAt; window.__col = (x, z) => { rc.set(v3(x, 80, z), v3(0, -1, 0)); return rc.intersectObject(trevi, true).map(h => +h.point.y.toFixed(2)); };
+const inOpen = (x, z) => OPEN.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]);
+const gY = (x, z) => inOpen(x, z) ? 0 : Math.min(0, groundAt(x, z, 1.5));
+// real cobblestones over the open areas (the scan floor there is dark and lumpy)
+OPEN.forEach(r => { const w = r[1] - r[0], d = r[3] - r[2]; const m = pbr('cobblestone_floor_01', [w / 3, d / 3]);
+  const f = mesh(new THREE.PlaneGeometry(w, d), m, (r[0] + r[1]) / 2, 0.0, (r[2] + r[3]) / 2, scene, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; });
+const WATER = -1.3;                       // water level in the basin (plaza = 0)
+
+// ice / water sheet over the basin (rocks of the scan poke through it)
+const frostT = canvasTex(512, 512, g => { g.fillStyle = '#cfe9f7'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { g.strokeStyle = `rgba(255,255,255,${0.15 + rnd(i) * 0.4})`; g.lineWidth = 1 + rnd(i + 1) * 2; g.beginPath(); const x = rnd(i + 2) * 512, y = rnd(i + 3) * 512, a = rnd(i + 4) * 7, l = 10 + rnd(i + 5) * 50; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
+frostT.wrapS = frostT.wrapT = THREE.RepeatWrapping; frostT.repeat.set(6, 6);
+const iceM = new THREE.MeshPhysicalMaterial({color: 0xbfe6ff, map: frostT, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0});
+iceM.userData.nodetail = true;
+const ice = mesh(new THREE.PlaneGeometry(44, 30), iceM, 7, WATER + 0.02, -17, scene, false); ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true;
+// nitrogen fog over the basin
+const fogM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false});
+const FOG = []; for (let i = 0; i < 60; i++) { const m = mesh(new THREE.SphereGeometry(1, 14, 10), fogM.clone(), 0, -60, 0, scene, false); FOG.push({m, x: -12 + rnd(i) * 38, z: -25 + rnd(i + 1) * 17, s: 2 + rnd(i + 2) * 3.5, ph: rnd(i + 3)}); }
+
+// ======================= GELATO =======================
+const cone = await glb('icecream', {height: 0.42});
+function gelato() { const g = cone.clone(true); return g; }
+const kid = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'spiky', shirt: 0x19a7ce, pants: 0x2a3550, shoes: 0xffd21a, eyes: 0x5a3a20});
+const handG = gelato(); kid.handR.add(handG); handG.position.set(0, -0.08, 0.1); handG.rotation.x = 0.2;
+const dropG = gelato(); scene.add(dropG);
+const splat = mesh(new THREE.CircleGeometry(0.28, 20), M(0x5a2e16, {r: .35}), 0, -60, 0, scene, false); splat.rotation.x = -Math.PI / 2;
+// gelato cart
+const cart = new THREE.Group(); scene.add(cart);
+{ mesh(RB(1.8, 0.9, 0.9, 0.1), M(0xfff4e0, {r: .4}), 0, 0.85, 0, cart); mesh(RB(1.9, 0.08, 1.0, 0.03), M(0x8ac9a8, {r: .4}), 0, 1.34, 0, cart);
+  for (let i = 0; i < 4; i++) mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 18), M([0xf6a5c0, 0xb5e48c, 0x6a3e1e, 0xfff1a8][i], {r: .6}), -0.6 + i * 0.4, 1.4, 0, cart);
+  [-1, 1].forEach(s => { const w = mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 24), M(0x333333), s * 0.7, 0.32, 0.5, cart); w.rotation.x = Math.PI / 2; });
+  mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), M(0xdddddd, {m: .8}), 0, 2.1, 0, cart); const um = mesh(new THREE.ConeGeometry(1.4, 0.6, 16, 1, true), new THREE.MeshStandardMaterial({map: canvasTex(256, 32, g => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#2e9e5b'; g.fillRect(i * 16, 0, 16, 32); } }), side: THREE.DoubleSide}), 0, 3.0, 0, cart);
+  mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshStandardMaterial({map: textTexture('GELATO', {w: 512, h: 128, bg: '#2e9e5b', fg: '#ffffff', size: 90})}), 0, 0.85, 0.46, cart, false); }
+const seller = makeCharacter2(scene, {hair: 0x111111, shirt: 0xffffff, pants: 0x2e9e5b, shoes: 0x222222, eyes: 0x3a2a1a, skin: 0xe2b48a});
+const sellerG = gelato(); seller.handR.add(sellerG); sellerG.position.set(0, -0.08, 0.1);
+
+// ======================= NITROGEN TANKERS (street north of the plaza) =======================
+const tankerSrc = await glb('tanker', {max: 13});
+const TRUCKS = []; for (let i = 0; i < 6; i++) { const t = tankerSrc.clone(true); scene.add(t); const lab = mesh(new THREE.PlaneGeometry(4.2, 1.1), new THREE.MeshStandardMaterial({map: textTexture('N₂ LÍQUIDO −196°C', {w: 768, h: 200, bg: '#e8f4ff', fg: '#0a4a8a', size: 92})}), 0, 0, 0, t, false); TRUCKS.push({t, lab}); }
+const TS = tankerSrc.userData.size; const TRUCK_ALONG_X = TS.x > TS.z; const TRUCK_ROT = +(new URLSearchParams(location.search).get('trot') || 0);
+const hoseM = new THREE.MeshStandardMaterial({color: 0x222428, roughness: .6});
+let hose = null; function setHose(a, b, sag = 2) { if (hose) { scene.remove(hose); hose.geometry.dispose(); } const m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + sag; hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 30, 0.13, 8), hoseM); hose.castShadow = true; scene.add(hose); }
+const jet = []; for (let i = 0; i < 40; i++) jet.push(mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({color: 0xf2fbff, transparent: true, opacity: .8, depthWrite: false}), 0, -60, 0, scene, false));
+
+// ======================= TOURISTS =======================
+const TOURS = []; const tcols = [[0xe63946, 0x1d3557], [0xffb703, 0x3a3a3a], [0x8ecae6, 0x264653], [0xff70a6, 0x2a3550], [0x90be6d, 0x5a3a20], [0xf4a261, 0x1a1a1a], [0xffffff, 0x2a6f97], [0xc77dff, 0x333333]];
+tcols.forEach((c, i) => { const ch = makeCharacter2(scene, {hair: [0x2b1d14, 0xe8c07a, 0x111111, 0x8a4a1a][i % 4], hairStyle: i % 3 === 0 ? 'bun' : 'spiky', shirt: c[0], pants: c[1], shoes: 0xffffff, eyes: 0x3a2a1a, skin: [0xf3c6a0, 0xd9a27a, 0xa8714a, 0xf6d5b8][i % 4]});
+  const cam = mesh(RB(0.22, 0.16, 0.12, 0.03), M(0x222222, {r: .3}), 0, -0.05, 0.12, ch.handR, false); TOURS.push({ch, i}); });
+
+// ======================= COLOSSEO (separate set at x = 600) =======================
+const CX = 600;
+const colo = await glb('colosseum', {height: 46}); scene.add(colo); colo.position.set(CX, 0, -70);
+const road = mesh(new THREE.PlaneGeometry(40, 220), pbr('asphalt_02', [6, 34]), CX, 0, -10, scene, false); road.rotation.x = -Math.PI / 2; road.receiveShadow = true;
+const lawn = mesh(new THREE.PlaneGeometry(400, 400), pbr('cobblestone_floor_01', [80, 80]), CX, -0.02, -60, scene, false); lawn.rotation.x = -Math.PI / 2; lawn.receiveShadow = true;
+const iceTrail = mesh(new THREE.PlaneGeometry(9, 220), new THREE.MeshPhysicalMaterial({color: 0xd8f0ff, map: frostT, roughness: .1, clearcoat: 1, transparent: true, opacity: .85}), CX, 0.03, -10, scene, false); iceTrail.rotation.x = -Math.PI / 2; iceTrail.receiveShadow = true;
+
+// ======================= ICE BLOCK with the gelato inside =======================
+const block = new THREE.Group(); scene.add(block);
+const blockM = new THREE.MeshPhysicalMaterial({color: 0xcdeeff, roughness: 0.08, transparent: true, opacity: 0.55, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide}); blockM.userData.nodetail = true;
+mesh(RB(3, 3, 3, 0.25), blockM, 0, 1.5, 0, block, false);
+const bG = cone.clone(true); block.add(bG); bG.scale.setScalar(4.2); bG.position.set(0, 0.45, 0); bG.rotation.z = 0.35;
+const blockFrost = mesh(RB(3.04, 3.04, 3.04, 0.26), new THREE.MeshStandardMaterial({map: frostT, transparent: true, opacity: 0.22, depthWrite: false}), 0, 1.5, 0, block, false);
+
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xe8f6ff});
+const smoke = makeDust(scene, 26, 0xffffff);
+await texReady();
+
+// ======================= LAYOUT =======================
+const KID = v3(5, 0, 0.6);          // plaza, right in front of the basin rim
+const CART = v3(-14, 0, 0.6);
+const STREET_Z = -0.6;               // east street (trucks come in along -x)
+const BLOCK = v3(8, WATER, -14);
+
+// ======================= TIMING =======================
+const DROP = ws(5), FREEZE = ws(33) + 0.1;
+const WP = makeWarp(FREEZE, {pre: 0.7, slow: 0.25, stop: 0.14, post: 0.5, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(10) - 0.08, C: ws(16) - 0.08, D: ws(29) - 0.08, E: ws(39) - 0.08, F: ws(43) - 0.08, G: ws(46) - 0.08, H: ws(57) - 0.08, I: ws(71) - 0.08, END: we(77) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['se', 3], ['te', 4], ['cae', 5, 5, P], ['el', 6], ['helado', 7, 7, O], ['en', 8], ['Roma,', 9, 9, C]],
+  [['lo', 10], ['más', 11], ['recomendable', 12, 12, G], ['es', 13], ['comprarte', 14, 14, G], ['otro', 15, 15, G]],
+  [['y', 16], ['no', 17, 17, P], ['congelar', 18, 18, C], ['la', 19], ['Fontana', 20, 20, Y], ['di', 21, 21, Y], ['Trevi', 22, 22, Y]],
+  [['con', 23], ['cuarenta', 24, 24, Y], ['camiones', 25, 25, O], ['de', 26], ['nitrógeno', 27, 27, C], ['líquido?', 28, 28, C]],
+  [['Porque', 29], ['la', 30], ['fuente', 31, 31, Y], ['se', 32], ['convierte', 33], ['en', 34], ['una', 35], ['pista', 36, 36, C], ['de', 37, 37, C], ['hielo,', 38, 38, C]],
+  [['los', 39], ['turistas', 40, 40, O], ['salen', 41], ['patinando', 42, 42, P], ['hasta', 43], ['el', 44], ['Coliseo', 45, 45, Y]],
+  [['y', 46], ['tu', 47], ['helado', 48, 48, O], ['queda', 49], ['atrapado', 50, 50, P], ['en', 51], ['un', 52], ['bloque', 53, 53, C], ['de', 54], ['tres', 55, 55, Y], ['toneladas.', 56, 56, Y]],
+  [['Así', 57], ['que', 58], ['lo', 59], ['más', 60], ['probable', 61, 61, P], ['es', 62], ['que', 63], ['te', 64], ['quedes', 65]],
+  [['sin', 66, 66, P], ['helado', 67, 67, O], ['y', 68], ['sin', 69, 69, P], ['vacaciones.', 70, 70, C]],
+  [['Envíaselo', 71, 71, Y], ['a', 72], ['quien', 73], ['siempre', 74], ['tira', 75, 75, P], ['el', 76], ['helado.', 77, 77, O]],
+], ws);
+const L = makeLabeler(camera);
+
+function placeTrucks(t) {
+  TRUCKS.forEach(({t: tr, lab}, i) => { tr.visible = true; const arrive = clamp((t - ws(23) + 0.6 - i * 0.18) / 1.4); const x = 19 + i * 14.5 + (1 - smooth(0, 1, arrive)) * 70;
+    tr.position.set(x, 0, STREET_Z); tr.rotation.y = TRUCK_ALONG_X ? TRUCK_ROT : TRUCK_ROT + Math.PI / 2; lab.position.set(0, TS.y * 0.62, -(TRUCK_ALONG_X ? TS.z : TS.x) / 2 - 0.05); lab.rotation.y = Math.PI; });
+}
+function iceAmt(t) { return clamp((tau(t) - (SI - 0.4)) / 0.5); }
+function setIce(k) { iceM.opacity = 0.96 * k; ice.visible = k > 0; }
+function fogUpdate(t, k) { FOG.forEach((f, i) => { if (k <= 0) { f.m.position.y = -60; return; } const q = (t * 0.25 + f.ph) % 1; f.m.position.set(f.x + Math.sin(t + i) * 0.8, WATER + 0.6 + q * 3, f.z); f.m.scale.set(f.s, f.s * 0.45, f.s); f.m.material.opacity = 0.22 * k * Math.sin(q * Math.PI); }); }
+function stand(ch, p, ry) { ch.root.position.set(p.x, gY(p.x, p.z), p.z); ch.root.rotation.y = ry; }
+
+function draw(t) {
+  const s = tau(t); fov(50);
+  kid.reset(t); seller.reset(t + 2); seller.root.visible = false; cart.visible = false; TRUCKS.forEach(o => o.t.visible = false); if (hose) hose.visible = false;
+  jet.forEach(j => j.position.y = -60); TOURS.forEach(o => { o.ch.reset(t + o.i); o.ch.root.visible = false; }); block.visible = false; dropG.visible = false; splat.position.y = -60; smoke.hide(); handG.visible = false; kid.root.visible = true;
+  const ik = iceAmt(t); setIce(ik); fogUpdate(t, t > ws(27) ? clamp((t - ws(27)) / 0.8) * (t > T.G ? 0.5 : 1) : 0);
+
+  if (t < T.B) { // ---- gelato falls in front of the Trevi fountain ----
+    stand(kid, KID, Math.PI * 0.7); const k = t / T.B;
+    if (t < DROP) { handG.visible = true; kid.armR.rotation.set(-1.5, 0, 0.15); kid.smile.scale.set(1.4, 1.4, 1); }
+    else { const q = clamp((t - DROP) / 0.45); dropG.visible = q < 1; const hp = new THREE.Vector3(); kid.handR.getWorldPosition(hp); dropG.position.set(hp.x, lerp(hp.y, 0.05, q * q), hp.z + 0.1); dropG.rotation.set(q * 3, 0, q * 2); if (q >= 1) splat.position.set(hp.x, gY(hp.x, hp.z + 0.1) + 0.02, hp.z + 0.1);
+      kid.armR.rotation.set(-1.2, 0, 0.15); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.9, 0.7, 1); kid.head.rotation.x = 0.35; kid.brows.forEach((b, i) => b.rotation.z = Math.PI / 2 + (i ? -0.35 : 0.35)); }
+    setCam(camera, [KID.x + lerp(5.0, 4.4, k), 2.3, KID.z + lerp(3.2, 2.9, k)], [KID.x - 0.8, 2.6, KID.z - 10]); camera.userData.focus = 6; sunAt(KID, 10);
+    L.label('FONTANA DI TREVI · ROMA', 540, 560, t, ws(8) - 0.05, T.B, true);
+    if (t > DROP + 0.45) { const p = L.proj(KID.clone().add(v3(0, 2.6, 0))); bubble(fx, clamp(p[0] + 200, 300, 820), Math.max(620, p[1] - 140), '¡Nooo!', t, DROP + 0.45, T.B + 0.2); }
+  } else if (t < T.C) { // ---- buy another one ----
+    cart.visible = true; cart.position.set(CART.x, gY(CART.x, CART.z), CART.z); cart.rotation.y = 0.5;
+    seller.root.visible = true; stand(seller, CART.clone().add(v3(-0.6, 0, -1.2)), 0.5); seller.armR.rotation.set(-1.4, 0, 0.1); seller.smile.scale.set(1.3, 1.3, 1);
+    stand(kid, CART.clone().add(v3(1.0, 0, 1.5)), Math.PI + 0.5); handG.visible = t > ws(15); kid.armR.rotation.set(-1.4, 0, 0.2); kid.smile.scale.set(1.5, 1.5, 1); sellerG.visible = t < ws(15);
+    const k = (t - T.B) / (T.C - T.B); setCam(camera, [CART.x + lerp(5.2, 4.6, k), 2.3, CART.z + lerp(3.2, 2.9, k)], [CART.x - 0.4, 1.5, CART.z - 0.6]); camera.userData.focus = 5; sunAt(CART, 8);
+    L.label('LO RECOMENDABLE: COMPRAR OTRO ✓', 540, 1450, t, ws(12) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { // ---- 40 tankers of liquid nitrogen arrive and hose the fountain ----
+    kid.root.visible = false; placeTrucks(t); const lead = TRUCKS[0].t.position;
+    const nozzle = v3(9, 1.2, -3.0); setHose(v3(lead.x - 5.5, 1.0, STREET_Z + 1.4), v3(nozzle.x, 0.6, nozzle.z + 0.6), 0.4); hose.visible = t > ws(25);
+    const spray = t > ws(27) - 0.2;
+    if (spray) jet.forEach((j, i) => { const q = ((t - ws(27)) * 1.4 + i / 40) % 1; j.position.set(lerp(nozzle.x, 7 + (rnd(i) - .5) * 18, q), lerp(nozzle.y, WATER, q) + Math.sin(q * Math.PI) * 2.5, lerp(nozzle.z, -17 + (rnd(i + 3) - .5) * 8, q)); j.scale.setScalar(0.6 + q * 2.5); j.material.opacity = 0.85 * (1 - q); });
+    if (t < ws(25)) { const k = (t - T.C) / (ws(25) - T.C); fov(48); setCam(camera, [lerp(8, 10, k), 2.6, 3.4], [45, 2.2, STREET_Z]); camera.userData.focus = 18; sunAt(v3(25, 0, 0), 30);
+      L.label('FONTANA DI TREVI', 540, 560, t, ws(20) - 0.05, ws(25) - 0.05, true); bigCounter(fx, t, ws(24) - 0.05, ws(25) + 0.6, 40, 'CAMIONES', {y: 1380}); }
+    else { const k = (t - ws(25)) / (T.D - ws(25)); fov(56); setCam(camera, [lerp(24, 22, k), 5.5, 3.4], [4, -0.5, -14]); camera.userData.focus = 18; sunAt(v3(10, 0, -10), 30);
+      bigCounter(fx, t, ws(25) - 0.05, ws(27) - 0.1, 40, 'CAMIONES', {y: 1380, from: 40, dur: 0.01}); L.label('NITRÓGENO LÍQUIDO −196 °C', 540, 1450, t, ws(27) - 0.05, T.D - 0.02, true); }
+  } else if (t < T.E) { // ---- the fountain freezes into an ice rink ----
+    kid.root.visible = false; const blast = s >= SI, bq = s - SI; const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - FREEZE - 0.6) / 0.2));
+    fov(56); setCam(camera, [lerp(20, 16, clamp((t - T.D) / (T.E - T.D))), 6.5, 3.4], [6, -1, -17], blast ? Math.max(0, 0.25 * (1 - bq / 0.6)) : 0, t); camera.userData.focus = 22; sunAt(v3(7, 0, -16), 30);
+    slowmoOverlay(fx, W, H, slowk); if (t > FREEZE + 0.5) L.label('PISTA DE HIELO', 540, 1450, t, FREEZE + 0.5, T.E - 0.02, true);
+    // tourists already sliding on the new rink
+    if (t > FREEZE + 0.3) TOURS.slice(0, 5).forEach((o, i) => { const ch = o.ch; ch.root.visible = true; const q = t - FREEZE - 0.3; const x = -2 + i * 4.5 + Math.sin(q * 1.5 + i) * 2.5, z = -17 + Math.cos(q * 1.2 + i * 2) * 3; ch.root.position.set(x, WATER + 0.02, z); ch.root.rotation.y = q + i; ch.armL.rotation.z = 1.3; ch.armR.rotation.z = -1.3; ch.legL.rotation.x = 0.5; ch.legR.rotation.x = -0.3; ch.smile.scale.set(1.4, 1.4, 1); });
+  } else if (t < T.F) { // ---- tourists skate out of the plaza ----
+    kid.root.visible = false; const k = (t - T.E) / (T.F - T.E);
+    TOURS.forEach((o, i) => { const ch = o.ch; ch.root.visible = true; const q = t - T.E; const u = clamp(q / 1.7 - i * 0.05); const x = lerp(-1 + i * 2.6, 40 + i * 2, u), z = lerp(-15 + (i % 3) * 2, -1.2 + (i % 3) * 1.0, Math.min(1, u * 1.8)); const y = (inOpen(x, z) ? 0 : WATER) + 0.04; ch.root.position.set(x, y, z); ch.root.rotation.y = Math.PI / 2 - 0.3; ch.armL.rotation.set(-0.3, 0, 1.2); ch.armR.rotation.set(-0.3, 0, -1.2); ch.legL.rotation.x = 0.6 * Math.sin(t * 6 + i); ch.legR.rotation.x = -0.6 * Math.sin(t * 6 + i); ch.body.rotation.z = Math.sin(t * 3 + i) * 0.15; ch.smile.scale.set(1.5, 1.5, 1); });
+    fov(54); setCam(camera, [lerp(26, 29, k), 3.0, 3.2], [4, 0.2, -10]); camera.userData.focus = 18; sunAt(v3(14, 0, -4), 26);
+  } else if (t < T.G) { // ---- ...all the way to the Colosseum ----
+    kid.root.visible = false; const k = (t - T.F) / (T.G - T.F);
+    TOURS.forEach((o, i) => { const ch = o.ch; ch.root.visible = true; const z = 40 - (t - T.F) * 18 - i * 3.5 + 18; ch.root.position.set(CX - 3 + (i % 3) * 3 + Math.sin(t * 2 + i) * 0.6, 0.04, z - 30); ch.root.rotation.y = Math.PI; ch.armL.rotation.set(-0.3, 0, 1.2); ch.armR.rotation.set(-0.3, 0, -1.2); ch.legL.rotation.x = 0.6 * Math.sin(t * 6 + i); ch.legR.rotation.x = -0.6 * Math.sin(t * 6 + i); ch.smile.scale.set(1.5, 1.5, 1); });
+    fov(50); setCam(camera, [CX + 6, lerp(3, 4.5, k), 22], [CX - 2, 6, -40]); camera.userData.focus = 18; sunAt(v3(CX, 0, 0), 40); L.label('COLISEO', 540, 560, t, ws(45) - 0.05, T.G, true);
+  } else if (t < T.H) { // ---- the gelato trapped in a 3-ton ice block ----
+    block.visible = true; block.position.copy(BLOCK); block.rotation.y = 0.5; const k = (t - T.G) / (T.H - T.G); const pop = easeOutBack(clamp((t - T.G) / 0.5)); block.scale.setScalar(Math.max(0.01, pop));
+    stand(kid, v3(BLOCK.x + 2.8, 0, BLOCK.z + 4.5), -2.4); kid.root.position.y = Math.max(WATER, kid.root.position.y); kid.armL.rotation.set(-1.6, 0, 0.3); kid.armR.rotation.set(-1.6, 0, -0.3); kid.root.rotation.y = -2.6; kid.body.rotation.x = 0.25;
+    kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.7, 0.4, 1);
+    fov(48); setCam(camera, [BLOCK.x + lerp(7, 6, k), WATER + 3.2, BLOCK.z + lerp(8, 7, k)], [BLOCK.x, WATER + 1.5, BLOCK.z]); camera.userData.focus = 9; sunAt(BLOCK, 10);
+    bigCounter(fx, t, ws(53) - 0.05, T.H - 0.02, 3, 'TONELADAS', {y: 1380});
+  } else { // ---- no gelato, no holidays ----
+    block.visible = true; block.position.copy(BLOCK); block.rotation.y = 0.5; const k = clamp((t - T.H) / (T.END - T.H));
+    kid.root.position.set(BLOCK.x, BLOCK.y + 3.0, BLOCK.z); kid.root.rotation.y = 0.9; kid.legL.rotation.x = kid.legR.rotation.x = -1.45; kid.root.position.y -= 0.35; kid.head.rotation.x = 0.35; kid.armL.rotation.set(-0.6, 0, 0.2); kid.armR.rotation.set(-0.6, 0, -0.2);
+    kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.3, 1); kid.brows.forEach((b, i) => b.rotation.z = Math.PI / 2 + (i ? -0.4 : 0.4));
+    fov(46); setCam(camera, [BLOCK.x + lerp(6, 7, k), WATER + lerp(4.5, 5.2, k), BLOCK.z + lerp(9, 10, k)], [BLOCK.x - 1, WATER + 3.5, BLOCK.z - 2]); camera.userData.focus = 11; sunAt(BLOCK, 10);
+    L.label('SIN HELADO', 540, 1450, t, ws(66) - 0.05, T.END - 0.05, true); L.label('SIN VACACIONES', 540, 1590, t, ws(69) - 0.05, T.END - 0.05, true);
+  }
+  if (t >= FREEZE && t < FREEZE + 1.2) death.update(t, FREEZE, v3(7, WATER + 1, -16), {word: '¡CRAAAC!', soulStart: 1e9, ringSize: 0.01, punch: 0.1});
+  d2.pre(t, FREEZE, v3(7, WATER + 1, -16), {debrisScale: 0.3, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, FREEZE); ctaBanner(fx, t, ws(71), T.END, 'ENVÍASELO A QUIEN SIEMPRE TIRA EL HELADO'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.09}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.09, fadeOut: [Math.max(0.1, T.END - 15.2), 1.4]},
+  {f: 'sfx/trumpet.mp3', t: 0, v: 0.15}, {f: 'sfx/splat.mp3', t: DROP + 0.45, v: 0.45}, {f: 'sfx/ding.wav', t: ws(12), v: 0.3}, {f: 'sfx/coins.wav', t: ws(14), v: 0.35},
+  {f: 'sfx/engine.mp3', t: ws(23) - 0.3, v: 0.4}, {f: 'sfx/horn.mp3', t: ws(25), v: 0.3}, {f: 'sfx/sizzle.wav', t: ws(27), v: 0.45},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.8}, {f: 'sfx/freeze.wav', t: FREEZE + 0.2, v: 0.5}, {f: 'sfx/crowd.mp3', t: FREEZE + 0.6, v: 0.25},
+  {f: 'sfx/whoosh.mp3', t: T.E + 0.1, v: 0.35}, {f: 'sfx/whoosh.mp3', t: T.F + 0.2, v: 0.35}, {f: 'sfx/thud.wav', t: T.G + 0.1, v: 0.5}, {f: 'sfx/ding.wav', t: ws(71), v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>
