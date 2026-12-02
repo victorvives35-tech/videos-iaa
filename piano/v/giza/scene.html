@@ -163,8 +163,9 @@ function draw(t) {
     }
   } else { // ---- no coin, and the sphinx without its nose ----
     great.visible = false; shell.visible = true; const sp = SPH, k = clamp((t - T.G) / (T.END - T.G));
-    const np = nosePos(SNEEZE + 1.6).p; kid.root.position.set(np.x + 2.5, 0, np.z + 3); kid.root.rotation.y = -0.4; kid.armL.rotation.set(-0.5, 0, 0.6); kid.armR.rotation.set(-0.5, 0, -0.6); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); kid.head.rotation.z = 0.2;
-    fov(46); setCam(camera, [np.x + lerp(4.5, 5.2, k), lerp(2.6, 3.2, k), np.z + 9], [np.x + 1.8, 2.4, np.z + 2]); camera.userData.focus = 14; sunAt(v3(np.x, 0, np.z), 30);
+    const kp = v3(SPH.x + 30, 0, SPH.z + 27); bag.position.y = -80; kid.root.position.copy(kp); kid.root.rotation.y = 0.5; kid.armL.rotation.set(-0.5, 0, 0.6); kid.armR.rotation.set(-0.5, 0, -0.6); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); kid.head.rotation.z = 0.2;
+    flyNose.visible = true; flyNose.position.set(kp.x - 2.2, 0.75, kp.z + 0.6); flyNose.rotation.set(0.3, 0.8, Math.PI / 2);
+    fov(46); setCam(camera, [kp.x + lerp(5, 6, k), lerp(3.2, 3.8, k), kp.z + lerp(8, 9, k)], [lerp(kp.x - 1, SPH.x + 12, 0.45), lerp(1.6, 12, 0.45), lerp(kp.z, SPH.z, 0.45)]); camera.userData.focus = 10; sunAt(kp, 30);
     L.label('SIN MONEDA', 540, 1450, t, ws(68) - 0.05, T.END - 0.05, true); L.label('ESFINGE SIN NARIZ', 540, 1590, t, ws(72) - 0.05, T.END - 0.05, true);
   }
   if (t >= SNEEZE && t < SNEEZE + 1.2) death.update(t, SNEEZE, v3(SPH.x + 12, 15, SPH.z), {word: '¡ACHÍS!', soulStart: 1e9, ringSize: 0.01, punch: 0.1});
