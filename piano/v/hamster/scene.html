@@ -1,0 +1,189 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = skyTexture([[0, '#1a2a6a'], [.5, '#5a6ab8'], [.8, '#e8907a'], [1, '#ffc890']]); scene.fog = new THREE.Fog(0x6a6aa8, 70, 320);
+sun.intensity = 1.0; sun.color.set(0xffb890); hemi.intensity = 0.75; hemi.color.set(0xb8c0ff);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x - 20, p.y + 18, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 140}); sun.shadow.camera.updateProjectionMatrix(); }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const waterN = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const img = g.createImageData(256, 256); const h = (x, y) => Math.sin(x * 0.098) * 0.6 + Math.sin(y * 0.073 + x * 0.04) * 0.5 + Math.sin((x + y) * 0.21) * 0.25;
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const dx = h(x + 1, y) - h(x - 1, y), dy = h(x, y + 1) - h(x, y - 1); const n = v3(-dx, -dy, 1.4).normalize(); const i = (y * 256 + x) * 4; img.data[i] = (n.x * .5 + .5) * 255; img.data[i + 1] = (n.y * .5 + .5) * 255; img.data[i + 2] = (n.z * .5 + .5) * 255; img.data[i + 3] = 255; }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 6); return t; })();
+
+// ======================= AMSTERDAM CANAL (along x; water |z| < 6) =======================
+const WL = -0.9;
+const water = mesh(new THREE.PlaneGeometry(300, 12), new THREE.MeshPhysicalMaterial({color: 0x2a4a5a, roughness: .08, metalness: .2, normalMap: waterN, normalScale: new THREE.Vector2(.5, .5), clearcoat: 1}), 0, WL, 0, scene, false); water.rotation.x = -Math.PI / 2;
+{ const cob = canvasTex(256, 256, (g) => { g.fillStyle = '#6a5048'; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) for (let x = 0; x < 256; x += 32) { g.fillStyle = `hsl(12,${20 + rnd(x + y) * 10}%,${30 + rnd(x * 3 + y) * 10}%)`; g.fillRect(x + (y / 16 % 2) * 16 + 1, y + 1, 30, 14); } });
+  cob.wrapS = cob.wrapT = THREE.RepeatWrapping; cob.repeat.set(60, 3);
+  [-1, 1].forEach(s => { const q = mesh(new THREE.BoxGeometry(300, 1.2, 8), new THREE.MeshStandardMaterial({map: cob, roughness: .9}), 0, -0.6, s * 10); q.receiveShadow = true; mesh(new THREE.BoxGeometry(300, 0.3, 0.4), M(0x8a8278), 0, 0.02, s * 6.2); }); }
+// canal houses with gables
+const brick = [0x5a2a1e, 0x6a3a2a, 0x2a2a2e, 0x7a4a30, 0x8a6a50, 0x4a2a22, 0xe8e0d0];
+const facT = canvasTex(128, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let f = 0; f < 4; f++) for (let k = 0; k < 2; k++) { const x = 18 + k * 56, y = 20 + f * 60; g.fillStyle = '#ffffff'; g.fillRect(x - 4, y - 4, 44, 48); g.fillStyle = rnd(f * 5 + k) > .4 ? '#ffd890' : '#2a3040'; g.fillRect(x, y, 36, 40); g.fillStyle = '#ffffff'; g.fillRect(x + 16, y, 4, 40); g.fillRect(x, y + 18, 36, 4); } });
+function canalRow(z, side, seed) { for (let x = -150, i = 0; x < 150; i++) { const w = 4.5 + rnd(i + seed) * 2.5, h = 11 + rnd(i * 3 + seed) * 5; const c = brick[(i + seed) % brick.length];
+  const bm = M(c, {r: .85}); const fm = new THREE.MeshStandardMaterial({map: facT, transparent: true, emissive: 0xffc070, emissiveMap: facT, emissiveIntensity: .35}); const g = new THREE.Group(); scene.add(g); g.position.set(x + w / 2, 0, z + side * 6);
+  mesh(new THREE.BoxGeometry(w, h, 12), bm, 0, h / 2, 0, g); const f = mesh(new THREE.PlaneGeometry(w - 0.6, h - 1.5), fm, 0, h / 2 - 0.2, -side * 6.01, g, false); if (side > 0) f.rotation.y = Math.PI;
+  const gt = (i + seed) % 3; if (gt === 0) { for (let k = 0; k < 3; k++) mesh(new THREE.BoxGeometry(w * (1 - k * 0.3), 1.2, 0.8), bm, 0, h + 0.6 + k * 1.2, -side * 5.6, g); } else if (gt === 1) { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.quadraticCurveTo(-w / 2, 2.5, -0.6, 3.2); sh.lineTo(0.6, 3.2); sh.quadraticCurveTo(w / 2, 2.5, w / 2, 0); sh.lineTo(-w / 2, 0); const gm = mesh(new THREE.ExtrudeGeometry(sh, {depth: 0.8, bevelEnabled: false}), bm, 0, h, -side * 5.6 - 0.4, g); }
+  else { const r = mesh(new THREE.ConeGeometry(w * 0.72, 3, 4), M(0x3a3a3e), 0, h + 1.5, 0, g); r.rotation.y = Math.PI / 4; r.scale.z = 2.4; }
+  mesh(new THREE.BoxGeometry(0.2, 0.2, 1.2), M(0x1a1a1a), 0, h + 0.2, -side * 6.4, g, false); mesh(new THREE.BoxGeometry(w + 0.1, 0.25, 0.3), M(0xffffff), 0, h - 0.4, -side * 6.05, g, false); x += w; } }
+canalRow(14, 1, 3); canalRow(-14, -1, 9);
+// trees, lamps, houseboats
+for (let i = 0; i < 14; i++) [-1, 1].forEach(s => { const x = -70 + i * 11 + (s > 0 ? 5 : 0); const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, s * 12.5); mesh(new THREE.CylinderGeometry(0.2, 0.3, 4, 8), M(0x4a3a2a), 0, 2, 0, g); mesh(new THREE.IcosahedronGeometry(2.2, 2), M(0x3a6a3a, {r: .9}), 0, 5.2, 0, g);
+  const lp = new THREE.Group(); scene.add(lp); lp.position.set(x + 5.5, 0, s * 6.6); mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.4, 8), M(0x1a2a1a), 0, 1.7, 0, lp); mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({color: 0xffe0a0}), 0, 3.5, 0, lp, false); });
+[-48, 34].forEach((x, i) => { const hb = new THREE.Group(); scene.add(hb); hb.position.set(x, WL, -4.6); mesh(RB(12, 1.2, 3, 0.2), M(0x2a4a3a), 0, 0.3, 0, hb); mesh(RB(8, 2, 2.6, 0.1), M([0xf2e2c0, 0xc8e0f0][i]), -0.5, 1.8, 0, hb); for (let k = 0; k < 5; k++) mesh(new THREE.PlaneGeometry(0.8, 0.7), new THREE.MeshBasicMaterial({color: 0xffd890}), -3.5 + k * 1.6, 1.9, 1.31, hb, false); });
+const streetL = [[-20, 4, 0], [10, 4, 0], [40, 4, 0]].map(([x, y, z]) => { const l = new THREE.PointLight(0xffc888, 40, 30, 1.4); l.position.set(x, y, z); scene.add(l); return l; });
+// arched brick bridge at x = -14
+const BRX = -14;
+{ const br = new THREE.Group(); scene.add(br); br.position.set(BRX, 0, 0); const sh = new THREE.Shape(); sh.moveTo(-3, -1); sh.lineTo(-3, 0.6); sh.lineTo(3, 0.6); sh.lineTo(3, -1); sh.lineTo(2.2, -1); sh.quadraticCurveTo(0, 0.2, -2.2, -1); sh.lineTo(-3, -1);
+  const g = new THREE.ExtrudeGeometry(sh, {depth: 13, bevelEnabled: false, curveSegments: 20}); g.translate(0, 0, -6.5); const m = mesh(g, M(0x7a3a2a, {r: .9}), 0, 0, 0, br); m.rotation.y = Math.PI / 2;
+  [-1, 1].forEach(s => { mesh(new THREE.BoxGeometry(0.2, 0.9, 13), M(0x1a2a1a, {m: .4}), s * 2.9, 1.05, 0, br); }); mesh(new THREE.BoxGeometry(6, 0.1, 13), M(0x6a5048), 0, 0.62, 0, br); }
+
+// ======================= BIKES (instanced, vertex coloured) =======================
+function bikeGeo() { const parts = []; const add = (g, c) => { const n = g.attributes.position.count, col = new Float32Array(n * 3); const cc = new THREE.Color(c); for (let i = 0; i < n; i++) col.set([cc.r, cc.g, cc.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv'); parts.push(g); };
+  [-0.55, 0.55].forEach(z => { const w = new THREE.TorusGeometry(0.34, 0.035, 6, 20); w.rotateY(Math.PI / 2); w.translate(0, 0.36, z); add(w, 0x1a1a1a); });
+  const bar = (a, b, r = 0.025) => { const d = b.clone().sub(a), l = d.length(); const g = new THREE.CylinderGeometry(r, r, l, 6); g.translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); add(g, 0xffffff); };
+  const rear = v3(0, 0.36, -0.55), front = v3(0, 0.36, 0.55), seat = v3(0, 0.85, -0.2), head = v3(0, 0.9, 0.42), bb = v3(0, 0.36, -0.05);
+  bar(rear, seat); bar(seat, bb); bar(bb, head); bar(seat, head); bar(head, front); bar(rear, bb); const hb = new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6); hb.rotateZ(Math.PI / 2); hb.translate(0, 1.0, 0.45); add(hb, 0x1a1a1a);
+  const sd = new THREE.BoxGeometry(0.14, 0.05, 0.25); sd.translate(0, 0.88, -0.22); add(sd, 0x2a1a10); const bk = new THREE.BoxGeometry(0.34, 0.2, 0.28); bk.translate(0, 0.92, 0.68); add(bk, 0xb8864a);
+  return mergeGeometries(parts); }
+const BG = bikeGeo(); const bikeMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .5, metalness: .3});
+const BIKES = []; [[7.2, 1], [-7.2, -1]].forEach(([z, s], row) => { for (let i = 0; i < 230; i++) { const x = -68 + i * 0.6; if (Math.abs(x - BRX) < 3.5) continue; BIKES.push({x, z, s, row, ci: (i * 7 + row * 3) % 8}); } });
+const bikes = new THREE.InstancedMesh(BG, bikeMat, BIKES.length); bikes.castShadow = true; bikes.frustumCulled = false; scene.add(bikes);
+{ const cols = [0xc8102e, 0x2a6ad8, 0x1a1a1a, 0xf2f2f2, 0x3a8a3a, 0xffc400, 0x8a5ad8, 0x6a6a6a]; const cc = new THREE.Color(); BIKES.forEach((b, i) => bikes.setColorAt(i, cc.setHex(cols[b.ci]))); }
+const HB = BIKES.findIndex(b => b.row === 0 && b.x > 17.9);   // the bike with the hamster in its basket
+const DOM_V = 14;                                             // domino speed (m/s)
+const bo = new THREE.Object3D();
+function bikeFall(b, t, RI) { const start = b.row === 0 ? RI + Math.abs(b.x - 0.6) / DOM_V : RI + 1.6 + Math.abs(b.x - BRX) / DOM_V; const q = t - start;
+  bo.position.set(b.x, 0.0, b.z); bo.rotation.set(0, 0, 0); if (q > 0) { const dir = b.row === 0 ? Math.sign(b.x - 0.6 || 1) : Math.sign(b.x - BRX || 1); const tip = clamp(q / 0.35); bo.rotation.z = -dir * tip * 1.35;
+    const sl = clamp((q - 0.35) / 0.7); bo.position.z = b.z - b.s * sl * 3.2; bo.position.y = sl < 0.3 ? 0 : lerp(0, WL - 0.25, (sl - 0.3) / 0.7); bo.rotation.x = b.s * sl * 1.2; } bo.scale.setScalar(1); bo.updateMatrix(); return {m: bo.matrix, q, start}; }
+const splashes = []; for (let i = 0; i < 40; i++) splashes.push(mesh(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshBasicMaterial({color: 0xe8f8ff, transparent: true, depthWrite: false}), 0, -60, 0, scene, false));
+
+// ======================= tour boat, hamster, drone, cyclist =======================
+const boat = new THREE.Group(); scene.add(boat); { mesh(RB(16, 1.2, 3.4, 0.4), M(0x1a2a4a, {r: .4}), 0, 0.3, 0, boat); mesh(RB(13, 1.3, 3.0, 0.6), new THREE.MeshPhysicalMaterial({color: 0xbfe8ff, transparent: true, opacity: .45, roughness: 0, clearcoat: 1}), -0.5, 1.4, 0, boat, false); mesh(RB(13.2, 0.15, 3.1, 0.06), M(0xf2f2f2), -0.5, 2.1, 0, boat);
+  mesh(new THREE.PlaneGeometry(5, 0.6), new THREE.MeshStandardMaterial({map: textTexture('CANAL TOURS', {w: 512, h: 64, bg: '#1a2a4a', fg: '#ffd21a', size: 44})}), 0, 0.4, 1.71, boat, false); }
+const hamster = new THREE.Group(); scene.add(hamster); { const fur = new THREE.MeshPhysicalMaterial({color: 0xe8a050, roughness: .9, sheen: .8, sheenColor: new THREE.Color(0xffe0b0)}); mesh(new THREE.SphereGeometry(0.16, 20, 14), fur, 0, 0.14, 0, hamster).scale.set(1, 0.9, 1.2); mesh(new THREE.SphereGeometry(0.11, 16, 12), M(0xfff2e0, {r: .9}), 0, 0.1, 0.1, hamster).scale.set(1, 0.8, 0.8);
+  [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.05, 10, 8), M(0xffc0b0), s * 0.09, 0.27, 0.06, hamster); mesh(new THREE.SphereGeometry(0.022, 8, 6), M(0x111111), s * 0.06, 0.19, 0.17, hamster, false); }); mesh(new THREE.SphereGeometry(0.018, 8, 6), M(0xff8aa0), 0, 0.15, 0.2, hamster, false); }
+const drone = new THREE.Group(); scene.add(drone); const props = [];
+{ const dg = M(0x3a3e44, {r: .4, m: .5}); mesh(RB(0.9, 0.35, 0.9, 0.1), dg, 0, 0, 0, drone); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => { const arm = mesh(new THREE.BoxGeometry(1.4, 0.08, 0.12), dg, a * 0.5, 0.05, b * 0.5, drone); arm.rotation.y = Math.atan2(-b, a);
+    mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.14, 12), dg, a * 0.95, 0.12, b * 0.95, drone); const p = mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.01, 24), new THREE.MeshBasicMaterial({color: 0x1a1a1a, transparent: true, opacity: .35, depthWrite: false}), a * 0.95, 0.2, b * 0.95, drone, false); props.push(p); });
+  [-1, 1].forEach(s => { mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), dg, s * 0.3, -0.35, 0, drone); mesh(new THREE.BoxGeometry(0.04, 0.04, 0.8), dg, s * 0.3, -0.6, 0, drone); });
+  mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.3, 16), M(0x1a1a1a), 0, -0.3, 0.2, drone); mesh(new THREE.CircleGeometry(0.16, 16), new THREE.MeshBasicMaterial({color: 0xffffff}), 0, -0.46, 0.2, drone, false).rotation.x = Math.PI / 2;
+  mesh(new THREE.PlaneGeometry(0.6, 0.15), new THREE.MeshStandardMaterial({map: textTexture('DJI', {w: 128, h: 32, bg: '#3a3e44', fg: '#ffffff', size: 26})}), 0, 0.18, 0, drone, false).rotation.x = -Math.PI / 2; }
+const beam = mesh(new THREE.ConeGeometry(4, 14, 32, 1, true), new THREE.MeshBasicMaterial({color: 0xfffbe0, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}), 0, 0, 0, scene, false);
+const spot = new THREE.SpotLight(0xffffff, 0, 60, 0.35, 0.4, 1.2); scene.add(spot); scene.add(spot.target);
+const cyc = makeCharacter2(scene, {hair: 0xd8b048, hairStyle: 'short', shirt: 0xff8a3d, pants: 0x2a3550, shoes: 0x1a1a1a, eyes: 0x3a7ed8});
+const cbike = new THREE.Mesh(BG, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .5, metalness: .3, color: 0x2bb3a3})); scene.add(cbike); cbike.castShadow = true;
+
+// ======================= KID'S ROOM (x = 300) =======================
+const RM = v3(300, 0, 0);
+{ const f = mesh(new THREE.PlaneGeometry(8, 8), M(0xb88a5a, {r: .5}), RM.x, 0, RM.z, scene, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; mesh(new THREE.BoxGeometry(8, 3.2, 0.2), M(0xd8e8d0), RM.x, 1.6, RM.z - 4); mesh(new THREE.BoxGeometry(0.2, 3.2, 8), M(0xd8e8d0), RM.x - 4, 1.6, RM.z);
+  mesh(RB(1.6, 0.9, 0.8, 0.04), M(0xf2e2c0), RM.x - 1.6, 0.45, RM.z - 3.4); const cage = mesh(RB(1.2, 0.7, 0.7, 0.04), new THREE.MeshPhysicalMaterial({color: 0xdff0ff, roughness: .05, transparent: true, opacity: .25, depthWrite: false}), RM.x - 1.6, 1.25, RM.z - 3.4, scene, false);
+  mesh(new THREE.BoxGeometry(1.2, 0.08, 0.7), M(0x4fb0ff), RM.x - 1.6, 0.94, RM.z - 3.4); mesh(new THREE.PlaneGeometry(0.4, 0.15), new THREE.MeshStandardMaterial({map: textTexture('BOLITA', {w: 256, h: 96, bg: '#ff8ac0', fg: '#fff', size: 60})}), RM.x - 1.6, 1.3, RM.z - 3.04, scene, false);
+  mesh(RB(2.0, 0.45, 3.0, 0.1), M(0x4fa8d8), RM.x + 2.0, 0.3, RM.z - 1.0); const l = new THREE.PointLight(0xfff0dc, 14, 10, 1.4); l.position.set(RM.x, 2.8, RM.z + 1); scene.add(l); }
+const wheel = mesh(new THREE.TorusGeometry(0.26, 0.03, 6, 24), M(0xff3d6e), RM.x - 1.25, 1.25, RM.z - 3.4, scene, false); wheel.rotation.y = Math.PI / 2;
+const cageDoor = mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshPhysicalMaterial({color: 0xdff0ff, roughness: .05, transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false}), RM.x - 1.9, 1.25, RM.z - 3.04, scene, false);
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0x8a3a1a, hairStyle: 'spiky', shirt: 0x7ee06a, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x3a8a4a});
+const remote = new THREE.Group(); kid.handR.add(remote); remote.position.set(-0.15, -0.1, 0.12); mesh(RB(0.36, 0.08, 0.2, 0.04), M(0x2a2a2e), 0, 0, 0, remote, false); [-0.1, 0.1].forEach(x => mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.1, 8), M(0x1a1a1a), x, 0.08, 0, remote, false));
+const torch = new THREE.Group(); kid.handR.add(torch); torch.position.set(0, -0.12, 0.08); mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.25, 12), M(0xffd21a), 0, 0, 0, torch, false).rotation.x = Math.PI / 2;
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x8a8a8a});
+
+// ======================= TIMING =======================
+const LIFT = ws(22), RI = ws(60) + 0.1, WP = makeWarp(RI, {pre: 0.9, slow: 0.25, stop: 0.16, post: 0.6, postRate: 0.35}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(10) - 0.08, C: ws(17) - 0.08, D: ws(35) - 0.08, E: ws(51) - 0.08, E2: ws(58) - 0.1, F: WP.slowFrom, G: RI + 0.9, H: ws(80) - 0.08, END: we(85) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['se', 3], ['te', 4], ['escapa', 5, 5, P], ['el', 6], ['hámster', 7, 7, O], ['en', 8], ['Ámsterdam,', 9, 9, Y]],
+  [['lo', 10], ['más', 11], ['recomendable', 12, 12, G], ['es', 13], ['buscarlo', 14, 14, G], ['por', 15, 15, G], ['casa', 16, 16, G]],
+  [['y', 17], ['no', 18, 18, P], ['salir', 19], ['a', 20], ['buscarlo', 21, 21, P], ['con', 22], ['un', 23], ['dron', 24, 24, C], ['DJI', 25, 25, Y], ['Matrice', 26, 26, Y]],
+  [['con', 27], ['un', 28], ['foco', 29, 29, C], ['de', 30], ['2', 31, 31, Y], ['millones', 32, 32, Y], ['de', 33], ['lúmenes,', 34, 34, Y]],
+  [['ya', 35], ['que', 36], ['si', 37], ['no,', 38], ['lo', 39], ['más', 40], ['probable', 41], ['es', 42], ['que', 43], ['te', 44], ['quedes', 45]],
+  [['sin', 46, 46, P], ['hámster', 47, 47, O], ['y', 48], ['sin', 49, 49, P], ['bicicletas.', 50, 50, C]],
+  [['Porque', 51], ['el', 52], ['foco', 53, 53, C], ['deslumbra', 54, 54, P], ['a', 55], ['un', 56], ['ciclista,', 57, 57, O]],
+  [['su', 58], ['bici', 59, 59, C], ['tira', 60, 60, P], ['a', 61], ['la', 62], ['de', 63], ['al', 64], ['lado,', 65, 65, C]],
+  [['y', 66], ['en', 67], ['un', 68], ['minuto', 69, 69, Y], ['caen', 70, 70, P], ['al', 71], ['canal', 72, 72, C], ['40.000', 73, 74, Y], ['bicicletas,', 75, 75, Y]],
+  [['una', 76], ['detrás', 77, 77, P], ['de', 78], ['otra.', 79, 79, P]],
+  [['Envíaselo', 80, 80, Y], ['a', 81], ['quien', 82], ['tiene', 83], ['un', 84], ['hámster.', 85, 85, O]],
+], ws);
+const L = makeLabeler(camera);
+
+function draw(t) {
+  const s = tau(t); fov(42); waterN.offset.set(t * 0.01, t * 0.004);
+  kid.reset(t); cyc.reset(t); remote.visible = false; torch.visible = false; splashes.forEach(sp => sp.position.y = -60);
+  // bikes
+  let hbPose = null; BIKES.forEach((b, i) => { const r = bikeFall(b, s, SI); bikes.setMatrixAt(i, r.m); if (i === HB) hbPose = {m: r.m.clone(), q: r.q}; if (r.q > 0.9 && r.q < 1.8 && i % 6 === 0) { const sp = splashes[(i / 6 | 0) % 40]; const k = (r.q - 0.9) / 0.9; sp.position.set(b.x, WL + Math.sin(k * Math.PI) * 1.2, b.z - b.s * 3.4); sp.scale.setScalar(1 + k * 2); sp.material.opacity = 0.8 * (1 - k); } }); bikes.instanceMatrix.needsUpdate = true;
+  // hamster in the basket -> launched -> lands on the tour boat
+  const bx = lerp(-40, 60, clamp((t - T.E) / (T.END - T.E))); boat.position.set(bx, WL, -2.0);
+  if (hbPose && hbPose.q < 0.25) { const p = v3(0, 1.02, 0.68).applyMatrix4(hbPose.m); hamster.position.copy(p); hamster.rotation.set(0, Math.PI / 2 + 0.6, 0); }
+  else if (hbPose) { const q = hbPose.q - 0.25, u = clamp(q / 1.2); const a = v3(0, 1.02, 0.68).applyMatrix4(hbPose.m), b = boat.position.clone().add(v3(1.0, 2.3, 0)); hamster.position.copy(a.lerp(b, u)); hamster.position.y += Math.sin(u * Math.PI) * 3; hamster.rotation.set(u < 1 ? q * 8 : 0, Math.PI / 2, 0); }
+  // drone + spotlight
+  const dOn = t > LIFT; drone.visible = t > T.C - 0.2; let dp = v3(BRX + 1, 0.8, 0.5); if (dOn) { const u = clamp((t - LIFT) / 1.2); dp = v3(lerp(BRX + 1, BRX + 6, u), lerp(0.8, 9, u), lerp(0.5, 3, u)); if (t > T.D) dp = v3(lerp(BRX + 6, 0, smooth(T.D, ws(53), t)) + Math.sin(t * 0.7) * 3, 9, 3 + Math.cos(t * 0.5) * 1.5); }
+  drone.position.copy(dp); drone.rotation.set(Math.sin(t * 2) * 0.05, t * 0.1, Math.cos(t * 1.7) * 0.05); props.forEach((p, i) => p.rotation.y = t * 40 + i);
+  const lit = t > ws(29) - 0.1; beam.visible = lit; spot.intensity = lit ? 600 : 0; const tgt = t > T.E ? v3(lerp(10, 3, smooth(T.E, ws(54), t)), 1.2, 7.6) : v3(dp.x + 2, 0, dp.z + 4 * Math.sin(t)); spot.position.copy(dp).add(v3(0, -0.45, 0.2)); spot.target.position.copy(tgt);
+  if (lit) { const d = tgt.clone().sub(spot.position); const L2 = d.length(); beam.position.copy(spot.position).addScaledVector(d, 0.5); beam.scale.set(L2 / 14 * 0.6, L2 / 14, L2 / 14 * 0.6); beam.quaternion.setFromUnitVectors(v3(0, -1, 0), d.normalize()); }
+  // cyclist riding along the north quay towards -x, blinded, crashes into the row at x ~ 0.6
+  const cx = t < SI ? lerp(14, 1.4, clamp((s - (T.E - 0.5)) / (SI - T.E + 0.5))) : 1.4; const crash = s >= SI; cbike.position.set(cx, 0, crash ? 7.2 : 5.0 + clamp((s - ws(57)) / (SI - ws(57))) * 1.6); cbike.rotation.set(0, crash ? -Math.PI / 2 : -Math.PI / 2 + 0.25 * clamp((s - ws(57)) / (SI - ws(57))), crash ? -1.2 * clamp((s - SI) / 0.3) : Math.sin(t * 6) * 0.04);
+  cyc.root.visible = t > T.E - 0.5 && t < T.H; if (crash) { const q = Math.min(s - SI, 2); cyc.root.position.set(1.4 - q * 1.5, Math.max(-0.2, 1.0 + q * 3 - 4.9 * q * q * 0.6), 6.4 - q * 2.5); cyc.root.rotation.set(q * 4, -Math.PI / 2, q * 2); cyc.scared(); cyc.armL.rotation.set(0, 0, -2.4); cyc.armR.rotation.set(0, 0, 2.4); }
+  else { cyc.root.position.copy(cbike.position).add(v3(0, 0.25, 0)); cyc.root.rotation.set(0, cbike.rotation.y, 0); cyc.legL.rotation.x = -1.2 + Math.sin(t * 9) * 0.4; cyc.legR.rotation.x = -1.2 - Math.sin(t * 9) * 0.4; cyc.armL.rotation.set(-1.2, 0, 0.2); cyc.armR.rotation.set(-1.2, 0, -0.2); if (t > ws(54)) { cyc.scared(); cyc.armL.rotation.set(-2.6, 0, -0.6); cyc.armR.rotation.set(-2.6, 0, 0.6); cyc.eyes.forEach(e => e.scale.y = 0.15); } }
+
+  if (t < T.C) { // ---- the hamster escaped / search at home ----
+    kid.root.position.copy(RM).add(v3(-0.6, 0, -1.4)); wheel.rotation.x = t * 6; cageDoor.rotation.y = 1.2; sunAt(RM, 8);
+    if (t < T.B) { kid.root.position.copy(RM).add(v3(-2.9, 0, -2.3)); kid.root.rotation.y = Math.PI / 2 + 0.5; kid.scared(); kid.armL.rotation.set(0, 0, -2.4); kid.armR.rotation.set(0, 0, 2.4); const k = t / T.B; setCam(camera, [RM.x + lerp(0.9, 0.6, k), 1.9, RM.z + lerp(1.8, 1.5, k)], [RM.x - 2.1, 1.3, RM.z - 2.8]); L.label('AMSTERDAM 🇳🇱', 540, 560, t, ws(9) - 0.05, T.B, true);
+      const p = L.proj(RM.clone().add(v3(-1.6, 2.0, -3.4))); bubble(fx, clamp(p[0], 300, 800), Math.max(640, p[1] - 30), '¡BOLITA!', t, ws(5), T.B + 0.2); }
+    else { kid.root.position.copy(RM).add(v3(1.2, 0, 1.2)); kid.root.rotation.y = 2.6; kid.body.rotation.x = 0.5; torch.visible = true; kid.armR.rotation.set(-1.2, 0, -0.2); setCam(camera, [RM.x - 1.8, 2.3, RM.z + 4.6], [RM.x + 1.4, 0.9, RM.z - 0.2]); L.label('LO RECOMENDABLE: BUSCARLO POR CASA ✓', 540, 1450, t, ws(12) - 0.05, T.C - 0.02); }
+  } else if (t < T.D) { // ---- the DJI Matrice with a 2,000,000 lumen spotlight ----
+    kid.root.position.set(BRX, 0.62, 2.0); kid.root.rotation.y = Math.PI / 2 + 0.4; remote.visible = true; kid.armR.rotation.set(-1.3, 0, -0.2); kid.armL.rotation.set(-1.3, 0, 0.2); kid.head.rotation.x = t > LIFT + 0.4 ? -0.5 : 0.1; kid.smile.scale.set(1.3, 1.3, 1);
+    const k = (t - T.C) / (T.D - T.C); fov(50); setCam(camera, [BRX + lerp(5.5, 6.5, k), lerp(2.0, 3.0, k), lerp(9, 10, k)], [BRX + 2, lerp(1.6, 6, smooth(LIFT, LIFT + 1.2, t)), 2]); sunAt(v3(BRX, 0, 2));
+    L.label('DRON DJI MATRICE', 540, 560, t, ws(25) - 0.05, ws(29) - 0.1, true); bigCounter(fx, t, ws(30) - 0.05, T.D - 0.02, 2000000, 'LÚMENES', {y: 1380, dur: 0.6});
+  } else if (t < T.E) { // ---- the hamster is in a bike basket; the drone sweeps the canal ----
+    kid.root.position.set(BRX, 0.62, 2.0); kid.root.rotation.y = Math.PI / 2 + 0.4; remote.visible = true; kid.armR.rotation.set(-1.3, 0, -0.2); kid.armL.rotation.set(-1.3, 0, 0.2);
+    if (t < ws(44)) { fov(52); setCam(camera, [lerp(-30, -24, (t - T.D) / 3), 7, -16], [5, 3, 4]); sunAt(v3(0, 0, 4), 30); } else { const hp = hamster.position; setCam(camera, [hp.x + 1.4, hp.y + 0.5, hp.z - 1.6], [hp.x, hp.y + 0.1, hp.z]); sunAt(hp, 6); }
+    L.label('SIN HÁMSTER', 540, 1450, t, ws(47) - 0.05, T.E, true); L.label('SIN BICICLETAS', 540, 1590, t, ws(50) - 0.05, T.E, true);
+  } else if (t < T.G) { // ---- blinded cyclist -> first domino ----
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.6) / 0.2));
+    if (t < T.E2) { fov(46); setCam(camera, [cyc.root.position.x - 6, 2.4, 3.2], [cyc.root.position.x, 1.6, 6.0]); } else { fov(48); setCam(camera, [-3.0, 2.0, 2.8], [2.0, 0.8, 7.0], t > RI ? Math.max(0, 0.35 * (1 - (t - RI) / 0.6)) : 0, t); }
+    sunAt(v3(2, 0, 6), 12); slowmoOverlay(fx, W, H, slowk); L.label('¡DESLUMBRADO!', 540, 560, t, ws(54) - 0.05, ws(58), true);
+  } else if (t < T.H) { // ---- 40,000 bikes into the canal, the hamster sails away ----
+    const k = (t - T.G) / (T.H - T.G); fov(56); if (t < ws(76)) setCam(camera, [lerp(-32, -26, k), lerp(11, 13, k), -2.5], [24, 0, 4]); else { const hp = hamster.position; setCam(camera, [hp.x - 4, hp.y + 2.0, hp.z + 5.0], [hp.x + 1, hp.y, hp.z]); }
+    sunAt(v3(10, 0, 0), 40); bigCounter(fx, t, ws(73) - 0.05, ws(76), 40000, 'BICIS', {y: 1380, sub: 'AL CANAL', dur: 0.8});
+  } else { // ---- sad kid on the bridge; boat with the hamster leaves ----
+    kid.root.position.set(BRX, 0.62, 2.0); kid.root.rotation.y = Math.PI / 2 + 0.6; remote.visible = true; kid.armR.rotation.set(-0.6, 0, -0.2); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.8, 0.6, 1); kid.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? -0.3 : 0.3); });
+    const k = clamp((t - T.H) / (T.END - T.H)); fov(50); setCam(camera, [BRX + 3.6 + k * 0.4, 2.5, -2.6 - k * 0.4], [BRX, 1.7, 2.0]); sunAt(v3(BRX + 4, 0, 2), 14);
+    L.label('SIN HÁMSTER', 540, 1450, t, T.H, T.END - 0.05, true); L.label('SIN BICICLETAS', 540, 1590, t, T.H + 0.15, T.END - 0.05, true);
+  }
+  if (t >= RI && t < RI + 1.2) death.update(t, RI, v3(0.6, 1, 7.2), {word: '¡CRASH!', soulStart: 1e9, ringSize: 0.01, punch: 0.1});
+  d2.pre(t, RI, v3(0.6, 0.8, 7.2), {debrisScale: 0.2, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(80), T.END, 'ENVÍASELO A QUIEN TIENE UN HÁMSTER'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.09}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.09, fadeOut: [Math.max(0.1, T.END - 15.2), 1.4]},
+  {f: 'sfx/creak.wav', t: 0.3, v: 0.3}, {f: 'sfx/pop.mp3', t: ws(5), v: 0.4}, {f: 'sfx/ding.wav', t: ws(12), v: 0.3},
+  {f: 'sfx/buzz.wav', t: LIFT, v: 0.45}, {f: 'sfx/whoosh.mp3', t: LIFT + 0.2, v: 0.4}, {f: 'sfx/flash.wav', t: ws(29), v: 0.5}, {f: 'sfx/clang.mp3', t: ws(31), v: 0.3},
+  {f: 'sfx/pop.mp3', t: ws(47) - 0.05, v: 0.4}, {f: 'sfx/pop.mp3', t: ws(50) - 0.05, v: 0.4}, {f: 'sfx/run.mp3', t: T.E, v: 0.3}, {f: 'sfx/flash.wav', t: ws(54), v: 0.5},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.8}, {f: 'sfx/crash.mp3', t: RI + 0.2, v: 0.6}, {f: 'sfx/clang.mp3', t: RI + 0.3, v: 0.5},
+  ...Array.from({length: 18}, (_, i) => ({f: 'sfx/clack.wav', t: RI + 0.6 + i * 0.28, v: 0.25})), {f: 'sfx/splash.mp3', t: RI + 1.4, v: 0.5}, {f: 'sfx/splash.mp3', t: RI + 2.6, v: 0.45}, {f: 'sfx/splash.mp3', t: RI + 4.0, v: 0.45},
+  {f: 'sfx/tweet.wav', t: ws(77), v: 0.35}, {f: 'sfx/ding.wav', t: ws(80), v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>
