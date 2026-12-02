@@ -180,13 +180,13 @@ export function createRenderer(W, H, opts) {
       g.fillStyle = T.col; rrect(g, W - 520, 50, 250, 76, 38); g.fill(); text(g, Q.tier, W - 395, 89, { size: 38, weight: 900 });
       g.fillStyle = 'rgba(0,0,0,0.35)'; rrect(g, W - 255, 50, 195, 76, 38); g.fill(); text(g, `${Q.n}/${plan.count}`, W - 157, 89, { size: 36, weight: 900, font: 'Mono' });
     }
-    const tx = V ? W - 140 : W * 0.86, ty = V ? 475 : 430, tr = V ? 85 : 150;
+    const tx = V ? W / 2 : W * 0.86, ty = V ? 1560 : 430, tr = V ? 130 : 150;
     const frac = rem / Q.time, col = frac > 0.5 ? '#22c55e' : frac > 0.25 ? '#facc15' : '#ef4444';
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(tx, ty, tr + 16, 0, 7); g.fill();
     g.lineWidth = V ? 18 : 24; g.strokeStyle = 'rgba(255,255,255,0.15)'; g.beginPath(); g.arc(tx, ty, tr - 8, 0, 7); g.stroke();
     g.strokeStyle = col; g.lineCap = 'round'; g.beginPath(); g.arc(tx, ty, tr - 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); g.stroke();
-    if (rem > 0) text(g, `${Math.ceil(rem)}`, tx, ty + 6, { size: V ? 90 : 150, weight: 900, font: 'Mono', color: rem <= 3 ? '#fca5a5' : '#fff' });
-    else text(g, '✓', tx, ty + 6, { size: V ? 90 : 150, weight: 900, color: '#4ade80' });
+    if (rem > 0) text(g, `${Math.ceil(rem)}`, tx, ty + 6, { size: V ? 130 : 150, weight: 900, font: 'Mono', color: rem <= 3 ? '#fca5a5' : '#fff' });
+    else text(g, '✓', tx, ty + 6, { size: V ? 130 : 150, weight: 900, color: '#4ade80' });
     if (!V) text(g, T.how, tx, ty + tr + 70, { size: 36, weight: 900, color: '#e9d5ff', stroke: 8 });
     g.restore();
   }
