@@ -1,0 +1,183 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.7, bg: false});
+const SKY = skyTexture([[0, '#3b78c8'], [.6, '#a8cce8'], [1, '#f6e2b8']]); scene.background = SKY; const FOG = new THREE.Fog(0xf0dcb4, 220, 1100); scene.fog = FOG;
+sun.intensity = 2.8; sun.color.set(0xffe6c0); hemi.intensity = 0.6; hemi.groundColor.set(0xc8a060);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 30, p.y + 22, p.z + 12); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+
+// ======================= DESERT =======================
+const sand = mesh(new THREE.PlaneGeometry(3000, 3000, 100, 100), pbr('sand_01', [260, 260], {color: 0xf0d098}), 0, 0, 0, scene, false); sand.rotation.x = -Math.PI / 2; sand.receiveShadow = true;
+{ const p = sand.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); p.setZ(i, r < 300 ? 0 : Math.sin(x * 0.012) * Math.cos(y * 0.01) * 14 * Math.min(1, (r - 300) / 300)); } sand.geometry.computeVertexNormals(); }
+const blockT = canvasTex(512, 512, g => { g.fillStyle = '#d8b47a'; g.fillRect(0, 0, 512, 512); for (let r = 0; r < 32; r++) { const y = r * 16; g.fillStyle = 'rgba(90,60,20,.35)'; g.fillRect(0, y, 512, 3); for (let c = 0; c < 12; c++) { const x = (c * 44 + (r % 2) * 22) % 512; g.fillRect(x, y, 3, 16); } for (let k = 0; k < 20; k++) { g.fillStyle = `rgba(${200 + rnd(r * 20 + k) * 40},${160 + rnd(k) * 30},100,.25)`; g.fillRect(rnd(r + k * 3) * 512, y + 3, 30, 13); } } });
+blockT.wrapS = blockT.wrapT = THREE.RepeatWrapping;
+function pyramid(x, z, b, h, rep) { const t = blockT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep);
+  const m = mesh(new THREE.ConeGeometry(b * 0.707, h, 4, 1), new THREE.MeshStandardMaterial({map: t, roughness: .95, flatShading: true}), x, h / 2, z); m.rotation.y = Math.PI / 4; return m; }
+const PYR = v3(0, 0, -120), PB = 150, PH = 96;
+const great = pyramid(PYR.x, PYR.z, PB, PH, 6); pyramid(-180, -260, 140, 88, 6); pyramid(-300, -380, 70, 44, 3);
+// cutaway pyramid (hollow shell, shown when it's emptied): open front face
+const shell = new THREE.Group(); scene.add(shell); shell.position.copy(PYR); shell.visible = false;
+{ const t = blockT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); const sm = new THREE.MeshStandardMaterial({map: t, roughness: .95, side: THREE.DoubleSide, flatShading: true});
+  const hb = PB / 2, apex = v3(0, PH, 0), cs = [v3(-hb, 0, -hb), v3(hb, 0, -hb), v3(hb, 0, hb), v3(-hb, 0, hb)];
+  [[0, 1], [1, 2], [3, 0]].forEach(([a, b]) => { const g = new THREE.BufferGeometry().setFromPoints([cs[a], cs[b], apex]); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2)); g.computeVertexNormals(); mesh(g, sm, 0, 0, 0, shell); });
+  const inner = mesh(new THREE.PlaneGeometry(PB - 2, PB - 2), M(0x8a6a40, {r: 1}), 0, 0.3, 0, shell, false); inner.rotation.x = -Math.PI / 2;
+  // jagged rim of the broken front face
+  for (let i = 0; i < 16; i++) { const u = i / 15; const p = cs[2].clone().lerp(cs[3], u).lerp(apex, rnd(i) * 0.25); const r = mesh(new THREE.DodecahedronGeometry(2 + rnd(i + 3) * 3, 0), M(0xd8b47a, {f: true}), p.x, p.y, p.z, shell); } }
+const eggHole = mesh(new THREE.CircleGeometry(1, 3), new THREE.MeshBasicMaterial({color: 0x000000}), 0, -60, 0, scene, false);
+// camels
+for (let i = 0; i < 4; i++) { const g = new THREE.Group(); scene.add(g); g.position.set(40 + i * 7, 0, 40 + (i % 2) * 5); g.rotation.y = -0.6; const bm = M(0xc89a5a, {r: .9});
+  mesh(new THREE.CapsuleGeometry(0.9, 1.8, 6, 12), bm, 0, 2.4, 0, g).rotation.z = Math.PI / 2; mesh(new THREE.SphereGeometry(0.7, 12, 10), bm, 0, 3.2, 0, g); [-0.9, 0.9].forEach(x => [-0.4, 0.4].forEach(z => mesh(new THREE.CylinderGeometry(0.14, 0.12, 1.8, 8), bm, x, 0.9, z, g)));
+  const nk = mesh(new THREE.CapsuleGeometry(0.25, 1.2, 6, 10), bm, 1.6, 3.2, 0, g); nk.rotation.z = -0.6; mesh(new THREE.CapsuleGeometry(0.3, 0.6, 6, 10), bm, 2.2, 3.9, 0, g).rotation.z = Math.PI / 2; }
+
+// ======================= SPHINX (built by hand; detachable nose) =======================
+const SPH = v3(70, 0, -10); const sphinx = new THREE.Group(); scene.add(sphinx); sphinx.position.copy(SPH); sphinx.rotation.y = -0.5;
+const stone = M(0xdcb87e, {r: .95});
+const nemesT = canvasTex(256, 256, g => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#d8b070' : '#c09050'; g.fillRect(0, i * 16, 256, 16); } });
+const sphHead = new THREE.Group();
+{ mesh(RB(34, 9, 11, 2), stone, -6, 4.5, 0, sphinx); mesh(RB(8, 6, 13, 2), stone, -20, 6, 0, sphinx);
+  [-3.4, 3.4].forEach(z => { mesh(RB(16, 2.6, 3.4, 1), stone, 16, 1.3, z, sphinx); });
+  mesh(RB(9, 12, 10, 2), stone, 8, 9, 0, sphinx);
+  sphinx.add(sphHead); sphHead.position.set(10, 15.5, 0);
+  const nem = mesh(new THREE.CylinderGeometry(4.5, 7, 10, 4, 1), new THREE.MeshStandardMaterial({map: nemesT, roughness: .9}), -0.6, -0.5, 0, sphHead); nem.rotation.y = Math.PI / 4; nem.scale.set(0.8, 1, 1.15);
+  mesh(RB(5.2, 7, 6.4, 1.5), stone, 1.6, 0, 0, sphHead);
+  [-1.4, 1.4].forEach(z => { mesh(new THREE.BoxGeometry(0.4, 0.5, 1.5), M(0x3a2a1a), 4.25, 1.2, z, sphHead); mesh(new THREE.BoxGeometry(0.3, 0.35, 1.7), M(0x6a4a2a), 4.25, 1.85, z, sphHead); });
+  mesh(new THREE.BoxGeometry(0.4, 0.35, 2.4), M(0x6a4020), 4.25, -1.9, 0, sphHead); }
+const nose = new THREE.Group(); sphHead.add(nose); nose.position.set(4.6, -0.3, 0); mesh(RB(1.6, 2.2, 1.5, 0.4), stone, 0, 0, 0, nose);
+const noseHole = mesh(new THREE.BoxGeometry(0.2, 1.8, 1.2), M(0x4a3a2a, {r: 1}), 4.25, -0.3, 0, sphHead, false); noseHole.visible = false;
+const flyNose = new THREE.Group(); scene.add(flyNose); mesh(RB(1.6, 2.2, 1.5, 0.4), stone, 0, 0, 0, flyNose); flyNose.visible = false;
+
+// ======================= INSIDE: GRAND GALLERY (x = -900) =======================
+const GX = -900; const gal = new THREE.Group(); scene.add(gal); gal.position.set(GX, 0, 0);
+const galT = blockT.clone(); galT.needsUpdate = true; galT.wrapS = galT.wrapT = THREE.RepeatWrapping; galT.repeat.set(2, 6); const galStone = new THREE.MeshStandardMaterial({map: galT, roughness: .95, color: 0xe8c890}); galStone.userData.nodetail = true;
+{ mesh(new THREE.BoxGeometry(6, 0.4, 60), galStone, 0, -0.2, -20, gal); [-1, 1].forEach(s => { for (let k = 0; k < 7; k++) mesh(new THREE.BoxGeometry(1, 1.5, 60), galStone, s * (2.6 - k * 0.22), 0.75 + k * 1.5, -20, gal); });
+  mesh(new THREE.BoxGeometry(2.2, 0.6, 60), galStone, 0, 11, -20, gal);
+  for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffb060, 14, 10, 1.6); l.position.set((i % 2 ? 1 : -1) * 1.8, 2.6, 4 - i * 7); gal.add(l); mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({color: 0xffd080}), l.position.x, l.position.y, l.position.z, gal, false); } }
+const crack = mesh(new THREE.BoxGeometry(1.4, 0.05, 0.12), M(0x0a0604), GX - 0.3, 0.02, -1.2, scene, false);
+const coin = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 24), new THREE.MeshStandardMaterial({color: 0xffc928, metalness: 1, roughness: .2, emissive: 0x332200}), 0, -60, 0, scene, false);
+// industrial vacuum
+const vac = new THREE.Group(); scene.add(vac);
+{ mesh(RB(2.2, 1.8, 1.6, 0.3), M(0xffc928, {r: .4}), 0, 1.1, 0, vac); mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.5, 24), M(0x2a2a2a, {m: .5}), 0, 2.2, 0, vac); [-0.8, 0.8].forEach(x => [-0.6, 0.6].forEach(z => { const w = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 14), M(0x111111), x, 0.22, z, vac); w.rotation.x = Math.PI / 2; }));
+  mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshStandardMaterial({map: textTexture('TURBO 9000', {w: 512, h: 150, bg: '#1a1a1a', fg: '#ffc928', size: 92})}), 0, 1.3, 0.81, vac, false); }
+let hose = null; const hoseM = new THREE.MeshStandardMaterial({color: 0x2a2a2a, roughness: .5});
+function setHose(a, b) { if (hose) { scene.remove(hose); hose.geometry.dispose(); } const m1 = a.clone().lerp(b, 0.33), m2 = a.clone().lerp(b, 0.66); m1.y += 0.9; m2.y += 0.5; hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, m1, m2, b]), 40, 0.22, 10), hoseM); hose.castShadow = true; scene.add(hose); return new THREE.CatmullRomCurve3([b, m2, m1, a]); }
+const nozzle = mesh(new THREE.CylinderGeometry(0.25, 0.55, 0.8, 16), M(0x2a2a2a), 0, -60, 0, scene);
+const NB = 60, flyB = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.35, 0.35), new THREE.MeshStandardMaterial({color: 0xd8b880, roughness: .9}), NB); flyB.frustumCulled = false; scene.add(flyB); const fo = new THREE.Object3D();
+// giant dust bag outside
+const bag = mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshStandardMaterial({color: 0xe8e0d0, roughness: 1, map: canvasTex(256, 128, g => { g.fillStyle = '#e8e0d0'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#a89878'; g.setLineDash([6, 6]); g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(i * 44, 0); g.lineTo(i * 44, 128); g.stroke(); } })}), 0, -80, 0, scene);
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'spiky', shirt: 0x2a9df4, pants: 0x6a5a3a, shoes: 0x5a3a20, eyes: 0x3a2a1a});
+const hat = mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.08, 24), M(0xe8d8a8, {r: .9}), 0, 0.52, 0, kid.head, false); mesh(new THREE.SphereGeometry(0.42, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xe8d8a8, {r: .9}), 0, 0.52, 0, kid.head, false);
+const muffs = [-1, 1].map(s => mesh(new THREE.SphereGeometry(0.17, 14, 10), M(0xff3d3d, {r: .4}), s * 0.47, 0.35, 0, kid.head, false));
+const handCoin = coin.clone(); kid.handR.add(handCoin); handCoin.position.set(0, -0.1, 0.1); handCoin.rotation.x = Math.PI / 2;
+const handNozzle = new THREE.Object3D(); kid.handR.add(handNozzle); handNozzle.position.set(0, -0.2, 0.2);
+const death = makeDeath(scene, {fx, camera});
+const dust = makeDust(scene, 40, 0xe0c890), dust2 = makeDust(scene, 26, 0xd8b880);
+await texReady();
+
+// ======================= TIMING =======================
+const DROP = ws(5), VAC0 = ws(25), SUCK0 = ws(28), HOLLOW = ws(37), INHALE = ws(45), SNEEZE = ws(47) + 0.2;
+const T = {A2: ws(11) - 0.08, B: ws(15) - 0.08, C: ws(20) - 0.08, D: ws(27) - 0.08, E: ws(34) - 0.08, F: ws(44) - 0.08, G: ws(59) - 0.08, H: ws(75) - 0.08, END: we(81) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['se', 3], ['te', 4], ['cae', 5, 5, P], ['una', 6], ['moneda', 7, 7, Y]],
+  [['dentro', 8], ['de', 9], ['la', 10], ['Gran', 11, 11, C], ['Pirámide', 12, 12, C], ['de', 13], ['Guiza,', 14, 14, Y]],
+  [['lo', 15], ['más', 16], ['recomendable', 17, 17, G], ['es', 18], ['dejarla', 19, 19, G]],
+  [['y', 20], ['no', 21, 21, P], ['buscarla', 22, 22, P], ['con', 23], ['una', 24], ['aspiradora', 25, 25, O], ['industrial,', 26, 26, O]],
+  [['porque', 27], ['se', 28], ['traga', 29, 29, P], ['dos', 30, 30, Y], ['millones', 31, 31, Y], ['de', 32], ['bloques,', 33, 33, C]],
+  [['la', 34], ['pirámide', 35, 35, C], ['se', 36], ['queda', 37], ['hueca', 38, 38, P], ['como', 39], ['un', 40], ['huevo', 41, 41, O], ['de', 42, 42, O], ['Pascua', 43, 43, O]],
+  [['y', 44], ['la', 45], ['Esfinge', 46, 46, Y], ['estornuda', 47, 47, P], ['tan', 48], ['fuerte', 49], ['por', 50], ['el', 51], ['polvo', 52, 52, C]],
+  [['que', 53], ['se', 54], ['le', 55], ['cae', 56, 56, P], ['la', 57], ['nariz.', 58, 58, O]],
+  [['Así', 59], ['que', 60], ['lo', 61], ['más', 62], ['probable', 63, 63, P], ['es', 64], ['que', 65], ['te', 66], ['quedes', 67]],
+  [['sin', 68, 68, P], ['moneda', 69, 69, Y], ['y', 70], ['la', 71], ['Esfinge', 72, 72, C], ['sin', 73, 73, P], ['nariz.', 74, 74, O]],
+  [['Envíaselo', 75, 75, Y], ['a', 76], ['quien', 77], ['siempre', 78], ['pierde', 79, 79, P], ['las', 80], ['monedas.', 81, 81, Y]],
+], ws);
+const L = makeLabeler(camera);
+const KIDG = v3(GX + 0.4, 0, 0.4), CRACK = v3(GX - 0.3, 0, -1.2);
+function nosePos(t) { const q = t - SNEEZE; const s0 = new THREE.Vector3(); nose.getWorldPosition(s0); return {p: v3(s0.x + q * 26, Math.max(0.8, s0.y + q * 14 - q * q * 12), s0.z + q * 15), r: q * 9}; }
+
+function draw(t) {
+  fov(46); kid.reset(t); kid.root.visible = true; dust.hide(); dust2.hide(); handCoin.visible = false; coin.position.y = -60; muffs.forEach(m => m.visible = t > VAC0 - 0.5 && t < T.G); vac.visible = false; if (hose) hose.visible = false; nozzle.position.y = -60;
+  flyB.visible = false; bag.position.y = -80; great.visible = true; shell.visible = false; scene.background = SKY; scene.fog = FOG;
+  // sphinx sneeze
+  const inh = smooth(INHALE, SNEEZE - 0.05, t) * (1 - smooth(SNEEZE, SNEEZE + 0.3, t)); sphHead.rotation.z = inh * 0.25 - (t > SNEEZE ? 0.2 * Math.exp(-(t - SNEEZE) * 4) : 0); sphHead.scale.setScalar(1 + inh * 0.06);
+  nose.visible = t < SNEEZE; noseHole.visible = t >= SNEEZE; flyNose.visible = t >= SNEEZE; if (t >= SNEEZE) { const np = nosePos(Math.min(t, SNEEZE + 1.6)); flyNose.position.copy(np.p); flyNose.rotation.set(np.r, np.r * 0.6, 0); if (t > SNEEZE + 1.6) flyNose.rotation.set(0.3, 0.8, Math.PI / 2); }
+  const hollow = t > HOLLOW;
+  // bag inflates while sucking
+  const bagS = smooth(SUCK0, HOLLOW, t) * 26; if (t > SUCK0) { bag.position.set(PYR.x + 95, bagS * 0.95, PYR.z + 40); bag.scale.set(bagS, bagS * 0.9, bagS); }
+
+  if (t < T.A2) { // ---- the coin drops and slides into a crack ----
+    kid.root.position.copy(KIDG); kid.root.rotation.y = 0.35; const q = t - DROP;
+    if (t < DROP) { handCoin.visible = true; kid.armR.rotation.set(-1.2, 0, 0.2); kid.smile.scale.set(1.3, 1.3, 1); }
+    else { const hp = new THREE.Vector3(); kid.handR.getWorldPosition(hp); const u = clamp(q / 1.0); coin.position.set(lerp(hp.x, CRACK.x, u), Math.max(0.03, hp.y - q * 6 + Math.abs(Math.sin(q * 12)) * 0.4 * (1 - u)) - (u >= 1 ? 0.2 : 0), lerp(hp.z, CRACK.z, u)); coin.rotation.set(q * 14, 0, q * 6);
+      kid.scared(); kid.armR.rotation.set(-1.6, 0, 0.3); kid.head.rotation.x = 0.45; }
+    fov(50); setCam(camera, [GX + 1.3, 1.7, 4.6], [GX + 0.0, 0.9, -0.6]); camera.userData.focus = 5; sunAt(KIDG, 8);
+    if (t > DROP + 1.0) { const p = L.proj(v3(KIDG.x, 2.5, KIDG.z)); bubble(fx, clamp(p[0] + 160, 300, 820), Math.max(620, p[1] - 150), '¡Mi moneda!', t, DROP + 1.0, T.A2); }
+  } else if (t < T.B) { // ---- establishing: Giza ----
+    kid.root.visible = false; const k = (t - T.A2) / (T.B - T.A2); fov(50); setCam(camera, [lerp(120, 100, k), lerp(14, 22, k), 150], [PYR.x - 10, 40, PYR.z]); camera.userData.focus = 220; sunAt(v3(0, 30, -60), 160);
+    L.label('GRAN PIRÁMIDE · GUIZA', 540, 560, t, ws(12) - 0.05, T.B, true);
+  } else if (t < T.C) { // ---- the sensible thing: leave it ----
+    kid.root.position.copy(KIDG); kid.root.rotation.y = 0.5; kid.armR.rotation.set(-2.4 + Math.sin(t * 10) * 0.3, 0, -0.4); kid.smile.scale.set(1.4, 1.4, 1); coin.position.set(CRACK.x, -0.05, CRACK.z);
+    const k = (t - T.B) / (T.C - T.B); fov(46); setCam(camera, [GX + 1.2, 1.9, lerp(5.0, 4.5, k)], [GX + 0.2, 1.3, 0]); camera.userData.focus = 5; sunAt(KIDG, 8);
+    L.label('LO RECOMENDABLE: DEJARLA ✓', 540, 1450, t, ws(17) - 0.05, T.C - 0.02); const p = L.proj(v3(KIDG.x, 2.5, KIDG.z)); bubble(fx, clamp(p[0] + 160, 300, 820), Math.max(620, p[1] - 150), 'Adiós, monedita', t, ws(19), T.C + 0.2);
+  } else if (t < T.G) { // ---- vacuum, blocks, hollow, sneeze ----
+    vac.visible = t < HOLLOW + 0.2; vac.position.set(GX - 1.1, 0, 2.6); vac.rotation.y = 0.5;
+    kid.root.position.set(GX + 0.4, 0, 0.3); kid.root.rotation.y = -2.9; kid.armR.rotation.set(-1.1, 0, 0.1); kid.armL.rotation.set(-1.1, 0, -0.1); kid.smile.scale.set(1.6, 1.6, 1); kid.body.rotation.x = 0.2;
+    kid.root.updateMatrixWorld(true); const hn = new THREE.Vector3(); handNozzle.getWorldPosition(hn); const tip = v3(CRACK.x, 0.25, CRACK.z + 0.2);
+    nozzle.position.copy(tip).lerp(hn, 0.5); nozzle.lookAt(tip); nozzle.rotateX(Math.PI / 2);
+    const path = setHose(v3(GX - 1.1, 2.3, 2.6), hn); hose.visible = vac.visible;
+    if (t > SUCK0 && t < HOLLOW) { flyB.visible = true; for (let i = 0; i < NB; i++) { const q = ((t - SUCK0) * 1.3 + i / NB) % 1; const src = v3(GX + (rnd(i) < .5 ? -2.0 : 2.0), 0.6 + rnd(i + 1) * 9, -2 - rnd(i + 2) * 30); const p = q < 0.6 ? src.clone().lerp(tip, q / 0.6) : path.getPointAt(Math.min(1, (q - 0.6) / 0.4)); fo.position.copy(p); fo.rotation.set(q * 9 + i, q * 7, 0); fo.scale.setScalar(q < 0.6 ? 1 : 0.4); fo.updateMatrix(); flyB.setMatrixAt(i, fo.matrix); } flyB.instanceMatrix.needsUpdate = true; }
+    if (t < T.D) { // the industrial vacuum
+      const k = (t - T.C) / (T.D - T.C); fov(52); setCam(camera, [GX + 1.3, 2.4, lerp(7.6, 6.8, k)], [GX - 0.1, 1.1, 0.4]); camera.userData.focus = 7; sunAt(KIDG, 8);
+      L.label('ASPIRADORA INDUSTRIAL', 540, 560, t, ws(25) - 0.05, T.D, true);
+    } else if (t < T.E) { // 2 million blocks
+      const k = (t - T.D) / (T.E - T.D); fov(58); setCam(camera, [GX - 0.6, lerp(3, 4.5, k), lerp(6, 7.5, k)], [GX + 0.2, 3, -14], 0.025, t); camera.userData.focus = 10; sunAt(KIDG, 12);
+      bigCounter(fx, t, ws(30) - 0.05, T.E - 0.02, 2000000, 'BLOQUES', {y: 1400, dur: 1.0, fmt: v => Math.round(v).toLocaleString('es-ES')});
+    } else if (t < T.F) { // hollow like an Easter egg (cut-away)
+      kid.root.visible = false; great.visible = !hollow; shell.visible = hollow; const k = (t - T.E) / (T.F - T.E);
+      fov(50); setCam(camera, [PYR.x + lerp(150, 120, k), lerp(50, 60, k), PYR.z + 190], [PYR.x, 34, PYR.z], hollow ? Math.max(0, 0.2 * (1 - (t - HOLLOW) / 0.6)) : 0, t); camera.userData.focus = 240; sunAt(v3(PYR.x, 30, PYR.z), 160);
+      if (hollow) { L.label('HUECA', 540, 1450, t, HOLLOW + 0.1, T.F, true); const g = fx, q = clamp((t - ws(41)) / 0.3); if (q > 0) { g.save(); g.translate(820, 1180); g.scale(q, q); g.fillStyle = '#6a3a1a'; g.beginPath(); g.ellipse(0, 0, 80, 105, 0, 0, 7); g.fill(); g.strokeStyle = '#ffd21a'; g.lineWidth = 10; g.beginPath(); g.moveTo(-78, -5); for (let i = 0; i < 8; i++) g.lineTo(-78 + i * 22, i % 2 ? 15 : -10); g.stroke(); g.restore(); } }
+    } else { // dust cloud -> sphinx sneezes -> the nose falls off
+      kid.root.visible = false; great.visible = false; shell.visible = true; const sp = SPH; const k = (t - T.F) / (T.G - T.F);
+      dust.update(clamp((t - T.F) / 2.5), sp.x - 30, 2, sp.z - 30, {spread: 14, size: 7, rise: 6});
+      if (t < SNEEZE + 0.2) { fov(46); setCam(camera, [sp.x + 52, 18, sp.z + 40], [sp.x + 8, 14, sp.z], 0, t); camera.userData.focus = 60; sunAt(v3(sp.x, 10, sp.z), 40); }
+      else { const np = flyNose.position; fov(52); setCam(camera, [sp.x + 60, 12, sp.z + 58], [lerp(sp.x + 12, np.x, 0.6), lerp(14, np.y, 0.6), lerp(sp.z, np.z, 0.6)], Math.max(0, 0.3 * (1 - (t - SNEEZE) / 0.6)), t); camera.userData.focus = 70; sunAt(v3(sp.x, 10, sp.z), 50);
+        if (t > SNEEZE + 1.6) dust2.update(clamp((t - SNEEZE - 1.6) / 1), np.x, 0.5, np.z, {spread: 2, size: 2, rise: 1}); L.label('LA NARIZ', 540, 1450, t, ws(58) - 0.05, T.G, true); }
+    }
+  } else { // ---- no coin, and the sphinx without its nose ----
+    great.visible = false; shell.visible = true; const sp = SPH, k = clamp((t - T.G) / (T.END - T.G));
+    const np = nosePos(SNEEZE + 1.6).p; kid.root.position.set(np.x + 2.5, 0, np.z + 3); kid.root.rotation.y = -0.4; kid.armL.rotation.set(-0.5, 0, 0.6); kid.armR.rotation.set(-0.5, 0, -0.6); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); kid.head.rotation.z = 0.2;
+    fov(46); setCam(camera, [np.x + lerp(4.5, 5.2, k), lerp(2.6, 3.2, k), np.z + 9], [np.x + 1.8, 2.4, np.z + 2]); camera.userData.focus = 14; sunAt(v3(np.x, 0, np.z), 30);
+    L.label('SIN MONEDA', 540, 1450, t, ws(68) - 0.05, T.END - 0.05, true); L.label('ESFINGE SIN NARIZ', 540, 1590, t, ws(72) - 0.05, T.END - 0.05, true);
+  }
+  if (t >= SNEEZE && t < SNEEZE + 1.2) death.update(t, SNEEZE, v3(SPH.x + 12, 15, SPH.z), {word: '¡ACHÍS!', soulStart: 1e9, ringSize: 0.01, punch: 0.1});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(75), T.END, 'ENVÍASELO A QUIEN SIEMPRE PIERDE LAS MONEDAS'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/desert.mp3', t: 0, v: 0.25}, {f: 'sfx/coin.mp3', t: DROP + 0.25, v: 0.55}, {f: 'sfx/camel.mp3', t: T.A2 + 0.3, v: 0.35}, {f: 'sfx/ding.mp3', t: ws(19), v: 0.3},
+  {f: 'sfx/vacuum_on.mp3', t: VAC0 - 0.3, v: 0.45}, {f: 'sfx/suck.mp3', t: SUCK0, v: 0.4}, {f: 'sfx/suck.mp3', t: SUCK0 + 2.6, v: 0.35}, {f: 'sfx/hollow.mp3', t: HOLLOW, v: 0.5},
+  {f: 'sfx/inhale.mp3', t: INHALE, v: 0.5}, {f: 'sfx/sneeze.mp3', t: SNEEZE - 0.15, v: 0.65}, {f: 'sfx/stone_fall.mp3', t: SNEEZE + 1.6, v: 0.55}, {f: 'sfx/desert.mp3', t: T.G - 0.5, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>
