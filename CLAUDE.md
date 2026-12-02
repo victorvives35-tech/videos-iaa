@@ -12,3 +12,4 @@
 - Orden del formato alternativo (desde el vídeo 56): la frase "lo más probable es que te quedes sin X y sin Y" va AL FINAL, después de explicar la cadena de locuras, no al principio. Estructura: "¿Sabías que si [situación], lo más recomendable es [respuesta normal] y no [locura]? Porque [cadena causa→efecto]... Así que lo más probable es que te quedes sin X y sin Y." + CTA.
 - Sketchfab: al usuario NO le gusta. No usarlo salvo algo muy puntual. Construir todo a mano (estilo de siempre). Nada de escaneos. Ahorrar tokens: pocas iteraciones.
 - Sonidos: NO repetir siempre los mismos sfx. Generar efectos nuevos a medida para cada vídeo (ElevenLabs sound-generation, python3 sfxgen.py) y guardarlos en v/<nombre>/sfx/.
+- Pausas: NUNCA dejar silencio largo antes de "Porque". En el guion usar coma ("...te mueras, porque..."), no "?". Tras generar la voz, si el hueco antes de "porque" > 0.35 s, recortarlo con splice.py.

@@ -1,0 +1,168 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: true, rot: 2.2});
+scene.fog = new THREE.Fog(0xd8e4ec, 300, 1600);
+sun.intensity = 2.5; sun.color.set(0xfff2dc); hemi.intensity = 0.6;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 20, p.y + 30, p.z + 18); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+
+// ======================= MARINA BAY =======================
+const bay = mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshPhysicalMaterial({color: 0x2a7f9a, roughness: .12, clearcoat: 1}), 0, -0.5, 0, scene, false); bay.rotation.x = -Math.PI / 2;
+const plaza = mesh(new THREE.PlaneGeometry(260, 140), pbr('concrete_floor_02', [60, 32]), 0, 0, 30, scene, false); plaza.rotation.x = -Math.PI / 2; plaza.receiveShadow = true;
+const winT = canvasTex(64, 256, g => { g.fillStyle = '#9ab8cc'; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 6) { g.fillStyle = 'rgba(30,50,70,.5)'; g.fillRect(0, y, 64, 2); } });
+winT.wrapS = winT.wrapT = THREE.RepeatWrapping;
+const glass = (c, rx, ry) => { const t = winT.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({color: c, map: t, metalness: .55, roughness: .2}); };
+// skyline across the bay
+for (let i = 0; i < 40; i++) { const x = -420 + i * 22 + rnd(i) * 8, z = -380 - rnd(i + 1) * 120, h = 40 + rnd(i + 2) * 110, w = 14 + rnd(i + 3) * 8; mesh(new THREE.BoxGeometry(w, h, w), glass([0xb8d0e0, 0xd8d8d0, 0x9ab4c8][i % 3], 2, h / 8), x, h / 2, z, scene, false); }
+// supertrees (Gardens by the Bay)
+for (let i = 0; i < 7; i++) { const g = new THREE.Group(); scene.add(g); g.position.set(120 + (i % 4) * 22, 0, -40 + Math.floor(i / 4) * 30); const h = 30 + rnd(i) * 18;
+  mesh(new THREE.CylinderGeometry(1.2, 2.6, h, 10), M(0x6a4a8a, {r: .7}), 0, h / 2, 0, g); mesh(new THREE.CylinderGeometry(9, 2, 6, 16, 1, true), new THREE.MeshStandardMaterial({color: 0x4a8a3a, side: THREE.DoubleSide, roughness: .8}), 0, h + 1, 0, g); }
+
+// ======================= MARINA BAY SANDS (3 towers + SkyPark) =======================
+const hotel = new THREE.Group(); scene.add(hotel);
+const TH = 110;
+const towerM = glass(0xd8e4ec, 6, 40);
+[-34, 0, 34].forEach((x, i) => { const t = new THREE.Group(); hotel.add(t); t.position.set(x, 0, 0);
+  const a = mesh(new THREE.BoxGeometry(14, TH, 10), towerM, -4, TH / 2, 0, t); a.rotation.z = 0.04; const b = mesh(new THREE.BoxGeometry(14, TH, 10), towerM, 4, TH / 2, 0, t); b.rotation.z = -0.04; mesh(new THREE.BoxGeometry(6, TH * 0.9, 8), M(0x8aa0b0, {m: .5, r: .3}), 0, TH * 0.45, 0, t); });
+const sky = new THREE.Group(); hotel.add(sky); sky.position.set(0, TH + 2, 0);
+{ const deck = mesh(RB(120, 4, 16, 1.5), M(0xeef2f4, {r: .4, m: .2}), 0, 0, 0, sky); const bow = mesh(new THREE.ConeGeometry(8, 22, 4), M(0xeef2f4, {r: .4, m: .2}), 70, 0, 0, sky); bow.rotation.z = -Math.PI / 2; bow.scale.z = 0.5; bow.rotation.x = Math.PI / 4;
+  const pool = mesh(new THREE.BoxGeometry(90, 0.6, 6), new THREE.MeshPhysicalMaterial({color: 0x2fc4e0, roughness: 0, clearcoat: 1, emissive: 0x0a5060, emissiveIntensity: .4}), -10, 2.2, -3.5, sky);
+  for (let i = 0; i < 14; i++) mesh(new THREE.ConeGeometry(1.2, 3, 8), M(0x3a8a3a, {r: .8}), -50 + i * 8, 3.5, 4.5, sky); }
+const lobby = mesh(new THREE.BoxGeometry(100, 9, 18), glass(0xc8dce8, 20, 2), 0, 4.5, 12, hotel);
+// sign
+mesh(new THREE.PlaneGeometry(30, 3.4), new THREE.MeshStandardMaterial({map: textTexture('MARINA BAY SANDS', {w: 1024, h: 120, bg: '#14233b', fg: '#ffffff', size: 90}), emissive: 0x111111}), 0, 10.5, 21.1, hotel, false);
+
+// ======================= REVOLVING DOOR =======================
+const DOOR = v3(0, 0, 23.5);
+const door = new THREE.Group(); hotel.add(door); door.position.copy(DOOR);
+const drum = mesh(new THREE.CylinderGeometry(2.4, 2.4, 3.2, 40, 1, true, -0.9, Math.PI - 1.8), new THREE.MeshPhysicalMaterial({color: 0xdff2ff, transparent: true, opacity: .35, roughness: 0, side: THREE.DoubleSide, depthWrite: false}), 0, 1.6, 0, door, false);
+const drum2 = drum.clone(); drum2.rotation.y = Math.PI; door.add(drum2);
+mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.4, 40), M(0x3a3a40, {m: .7, r: .3}), 0, 3.4, 0, door); mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.06, 40), M(0x2a2a30, {m: .5}), 0, 0.03, 0, door);
+const wings = new THREE.Group(); door.add(wings); const wingM = new THREE.MeshPhysicalMaterial({color: 0xcfe8ff, transparent: true, opacity: .55, roughness: 0, depthWrite: false});
+const WING = []; for (let i = 0; i < 4; i++) { const w = new THREE.Group(); wings.add(w); w.rotation.y = i * Math.PI / 2; const pane = mesh(new THREE.BoxGeometry(2.3, 3.0, 0.06), wingM, 1.15, 1.55, 0, w, false); const frame = mesh(new THREE.BoxGeometry(2.3, 0.1, 0.1), M(0x3a3a40, {m: .7}), 1.15, 3.0, 0, w); WING.push({w, pane, frame}); }
+mesh(new THREE.CylinderGeometry(0.1, 0.1, 3.2, 10), M(0x3a3a40, {m: .7}), 0, 1.6, 0, wings);
+const blurDisc = mesh(new THREE.CylinderGeometry(1, 1, 0.2, 48), new THREE.MeshBasicMaterial({color: 0xdff2ff, transparent: true, opacity: 0, depthWrite: false}), 0, 1.6, 0, door, false);
+
+// ======================= FAN, PEOPLE =======================
+const fan = new THREE.Group(); scene.add(fan);
+{ const ring = mesh(new THREE.TorusGeometry(2.6, 0.18, 10, 48), M(0xffc928, {m: .4, r: .4}), 0, 3.2, 0, fan); for (let i = 0; i < 12; i++) { const g = mesh(new THREE.TorusGeometry(0.4 + i * 0.2, 0.025, 4, 40), M(0x333333, {m: .6}), 0, 3.2, 0.35, fan, false); }
+  mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.6, 20), M(0x2a2a2a, {m: .6}), 0, 3.2, -0.9, fan).rotation.x = Math.PI / 2; mesh(RB(3.2, 0.5, 2.2, 0.1), M(0x2a2a2a), 0, 0.5, -0.6, fan); mesh(new THREE.BoxGeometry(0.3, 2.4, 0.3), M(0x2a2a2a), 0, 1.8, -0.9, fan);
+  [-1.3, 1.3].forEach(x => [-1.4, 0.3].forEach(z => { const w = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16), M(0x111111), x, 0.3, z, fan); w.rotation.z = Math.PI / 2; }));
+  mesh(new THREE.PlaneGeometry(2.2, 0.6), new THREE.MeshStandardMaterial({map: textTexture('2000 CV', {w: 512, h: 140, bg: '#ffc928', fg: '#1a1a1a', size: 100})}), 0, 0.82, 0.52, fan, false); }
+const blades = new THREE.Group(); fan.add(blades); blades.position.set(0, 3.2, 0.1); for (let i = 0; i < 5; i++) { const piv = new THREE.Group(); blades.add(piv); piv.rotation.z = i * Math.PI * 2 / 5; const b = mesh(new THREE.BoxGeometry(0.55, 2.1, 0.05), M(0xd8d8d8, {m: .6, r: .3}), 0, 1.15, 0, piv, false); b.rotation.y = 0.35; }
+const fanBlur = mesh(new THREE.CircleGeometry(2.4, 40), new THREE.MeshBasicMaterial({color: 0xbfbfbf, transparent: true, opacity: 0, depthWrite: false}), 0, 3.2, 0.25, fan, false);
+const kid = makeCharacter2(scene, {hair: 0x111111, hairStyle: 'spiky', shirt: 0xff3d6e, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x3a2a1a, skin: 0xe2b48a});
+const doorman = makeCharacter2(scene, {hair: 0x111111, shirt: 0x14233b, pants: 0x14233b, shoes: 0x111111, skin: 0xc8946a, eyes: 0x2a1a10});
+const hatD = mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.3, 20), M(0x14233b), 0, 0.42, 0, doorman.head, false);
+const dust = makeDust(scene, 30, 0xd8d0c4);
+// water spilling from the pool + a little pool guy
+const spill = []; for (let i = 0; i < 40; i++) spill.push(mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshStandardMaterial({color: 0x7fe0f0, transparent: true, opacity: .8}), 0, -90, 0, scene, false));
+
+// ======================= MALAYSIA (landing site, x = 1400) =======================
+const MX = 1400;
+const jungle = mesh(new THREE.PlaneGeometry(700, 700), pbr('leafy_grass', [120, 120], {color: 0x7aa060}), MX, 0.02, 0, scene, false); jungle.rotation.x = -Math.PI / 2; jungle.receiveShadow = true;
+for (let i = 0; i < 80; i++) { const a = rnd(i) * 7, r = 70 + rnd(i + 1) * 200; const g = new THREE.Group(); scene.add(g); g.position.set(MX + Math.cos(a) * r, 0, Math.sin(a) * r); const h = 10 + rnd(i + 2) * 8; mesh(new THREE.CylinderGeometry(0.35, 0.5, h, 8), M(0x8a6a44), 0, h / 2, 0, g);
+  for (let k = 0; k < 7; k++) { const l = mesh(RB(6, 0.1, 1.4, 0.05), M(0x3f8f3a, {r: .8}), 0, h, 0, g); l.geometry.translate(2.8, 0, 0); l.rotation.set(0, k / 7 * Math.PI * 2, -0.4); } }
+const welcome = new THREE.Group(); scene.add(welcome); welcome.position.set(MX + 22, 0, 70); [-4, 4].forEach(x => mesh(new THREE.CylinderGeometry(0.2, 0.2, 5, 8), M(0x5a3a22), x, 2.5, 0, welcome));
+mesh(new THREE.PlaneGeometry(9.5, 2.6), new THREE.MeshStandardMaterial({map: textTexture('SELAMAT DATANG · MALAYSIA', {w: 1024, h: 260, bg: '#ffd21a', fg: '#0a2a8a', size: 88}), side: THREE.DoubleSide}), 0, 5.2, 0, welcome, false);
+const hole = mesh(new THREE.BoxGeometry(110, 0.2, 26), M(0x2a2420, {r: 1}), 0, 0.05, 4, scene, false); hole.visible = false;
+await texReady();
+
+// ======================= TIMING =======================
+const STUCK = ws(5), FAN0 = ws(29), PUSH = ws(33), HELIX = ws(46), LIFT = ws(48), POOLSPILL = ws(54), LAND = ws(58) + 0.3;
+const T = {B: ws(17) - 0.08, C: ws(25) - 0.08, D: ws(36) - 0.08, E: ws(48) - 0.08, F: ws(57) - 0.08, G: ws(61) - 0.08, H: ws(75) - 0.08, END: we(84) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['quedas', 4], ['atrapado', 5, 5, P], ['en', 6], ['la', 7], ['puerta', 8, 8, C], ['giratoria', 9, 9, C]],
+  [['del', 10], ['hotel', 11], ['Marina', 12, 12, Y], ['Bay', 13, 13, Y], ['Sands', 14, 14, Y], ['de', 15], ['Singapur,', 16, 16, C]],
+  [['lo', 17], ['más', 18], ['recomendable', 19, 19, G], ['es', 20], ['esperar', 21, 21, G], ['a', 22], ['que', 23], ['pare', 24, 24, G]],
+  [['y', 25], ['no', 26, 26, P], ['empujarla', 27, 27, P], ['con', 28], ['un', 29], ['ventilador', 30, 30, O], ['industrial', 31, 31, O]],
+  [['de', 32], ['dos', 33, 33, Y], ['mil', 34, 34, Y], ['caballos,', 35, 35, Y]],
+  [['porque', 36], ['la', 37], ['puerta', 38, 38, C], ['gira', 39, 39, P], ['tan', 40], ['rápido', 41, 41, P], ['que', 42], ['se', 43], ['convierte', 44], ['en', 45], ['una', 46], ['hélice,', 47, 47, O]],
+  [['despega', 48, 48, P], ['el', 49], ['hotel', 50, 50, Y], ['entero', 51], ['con', 52], ['la', 53], ['piscina', 54, 54, C], ['del', 55], ['tejado', 56, 56, C]],
+  [['y', 57], ['aterriza', 58, 58, P], ['en', 59], ['Malasia.', 60, 60, Y]],
+  [['Así', 61], ['que', 62], ['lo', 63], ['más', 64], ['probable', 65, 65, P], ['es', 66], ['que', 67], ['te', 68], ['quedes', 69]],
+  [['sin', 70, 70, P], ['hotel', 71, 71, Y], ['y', 72], ['sin', 73, 73, P], ['país.', 74, 74, C]],
+  [['Envíaselo', 75, 75, Y], ['a', 76], ['quien', 77], ['siempre', 78], ['se', 79], ['atasca', 80, 80, P], ['en', 81], ['las', 82], ['puertas', 83, 83, C], ['giratorias.', 84, 84, C]],
+], ws);
+const L = makeLabeler(camera);
+// door angle: slow, jams, then spun by the fan, accelerating forever
+function doorAng(t) { if (t < STUCK) return t * 0.6; if (t < PUSH) return STUCK * 0.6 + Math.sin(t * 20) * 0.01 * (t < T.B ? 1 : 0); const q = t - PUSH; return STUCK * 0.6 + q * q * 9 + q * 4; }
+function flight(t) { // hotel offset while flying to Malaysia
+  if (t < LIFT) return v3(0, 0, 0); const q = t - LIFT; if (t < LAND) { const u = clamp(q / (LAND - LIFT)); return v3(lerp(0, MX, smooth(0.15, 1, u)), Math.sin(u * Math.PI) * 220 + Math.min(1, q * 2) * 6 * (1 - u), lerp(0, -30, u)); }
+  return v3(MX, 0, -30); }
+
+function draw(t) {
+  fov(46); kid.reset(t); doorman.reset(t + 2); doorman.root.visible = false; kid.root.visible = true; fan.visible = false; dust.hide(); spill.forEach(s => s.position.y = -90);
+  const helix = smooth(HELIX - 0.3, HELIX + 0.6, t); const ang = helix > 0 ? doorAng(HELIX - 0.3) + (t - HELIX) * 5 : doorAng(t); wings.rotation.y = -ang; wingM.opacity = 0.55 + helix * 0.4; wingM.color.setHex(helix > 0.5 ? 0xb8c4cc : 0xcfe8ff); const spd = t > PUSH ? (2 * (t - PUSH) * 9 + 4) : 0; blurDisc.material.opacity = clamp((spd - 6) / 20) * 0.5 * (1 - helix) + helix * 0.25; blurDisc.scale.set(2.3, 1, 2.3);
+  WING.forEach(w => { w.pane.scale.x = 1 + helix * 14; w.pane.position.x = 1.15 * (1 + helix * 14); w.frame.scale.x = w.pane.scale.x; w.frame.position.x = w.pane.position.x; }); blurDisc.scale.set(2.3 * (1 + helix * 14), 1, 2.3 * (1 + helix * 14));
+  const off = flight(t); hotel.position.copy(off); hotel.rotation.z = t > LIFT && t < LAND ? Math.sin(t * 2) * 0.05 : 0;
+  plaza.visible = true; hole.visible = t > LIFT + 0.3;
+
+  if (t < T.B) { // ---- trapped in the revolving door ----
+    const k = t / T.B; const wp = DOOR.clone(); kid.root.position.set(wp.x + 1.1, 0, wp.z + 0.6); kid.root.rotation.y = 0.4;
+    if (t > STUCK) { kid.armL.rotation.set(-1.6, 0, 0.3); kid.armR.rotation.set(-1.6, 0, -0.3); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.8, 0.6, 1); }
+    if (t < ws(10)) { fov(42); setCam(camera, [wp.x + 2.8, 2.1, wp.z + 7.2], [wp.x + 0.6, 1.5, wp.z]); camera.userData.focus = 7; sunAt(wp, 8); }
+    else { fov(50); const u = smooth(ws(10), T.B, t); setCam(camera, [lerp(30, 90, u), lerp(6, 60, u), lerp(70, 210, u)], [0, lerp(8, 70, u), 0]); camera.userData.focus = 160; sunAt(v3(0, 50, 0), 120); L.label('MARINA BAY SANDS · SINGAPUR', 540, 560, t, ws(12) - 0.05, T.B, true); }
+    if (t > STUCK + 0.2 && t < ws(10)) { const p = L.proj(v3(wp.x + 1.1, 2.6, wp.z + 0.6)); bubble(fx, clamp(p[0] + 160, 300, 820), Math.max(620, p[1] - 150), '¡Atascado!', t, STUCK + 0.2, ws(10)); }
+  } else if (t < T.C) { // ---- wait for it to stop ----
+    const wp = DOOR; kid.root.position.set(wp.x + 1.1, 0, wp.z + 0.6); kid.root.rotation.y = 0.4; kid.armR.rotation.set(-0.3, 0, 0.1); kid.armL.rotation.set(-1.9, 0, 0.5); kid.head.rotation.z = 0.15; kid.smile.scale.set(1.2, 1.2, 1);
+    doorman.root.visible = true; doorman.root.position.set(wp.x - 3.2, 0, wp.z + 3); doorman.root.rotation.y = 0.9; doorman.armR.rotation.set(-1.2, 0, -0.3); doorman.smile.scale.set(1.3, 1.3, 1);
+    const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [wp.x - 1.0, 2.2, wp.z + lerp(9.5, 8.8, k)], [wp.x + 0.5, 1.5, wp.z + 0.6]); camera.userData.focus = 8; sunAt(wp, 8);
+    L.label('LO RECOMENDABLE: ESPERAR ✓', 540, 1450, t, ws(19) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { // ---- 2000 hp industrial fan ----
+    fan.visible = true; const wp = DOOR; fan.position.set(wp.x + 2.5, 0, wp.z + 9); fan.rotation.y = Math.PI + 0.25; const fq = t - FAN0; blades.rotation.z = fq > 0 ? fq * fq * 30 : 0; fanBlur.material.opacity = clamp(fq / 1.2) * 0.65;
+    kid.root.position.set(wp.x + 4.4, 0, wp.z + 9.6); kid.root.rotation.y = -0.6; kid.armR.rotation.set(-1.3, 0, -0.2); kid.smile.scale.set(1.6, 1.6, 1);
+    if (t > PUSH) dust.update(((t - PUSH) * 1.2) % 1, wp.x + 1.5, 0.3, wp.z + 5, {spread: 0.7, size: 0.5, rise: 0.6});
+    const k = (t - T.C) / (T.D - T.C); fov(50); setCam(camera, [wp.x + lerp(15, 14, k), 4.2, wp.z + lerp(19, 17.5, k)], [wp.x + 1.6, 2.0, wp.z + 4.5]); camera.userData.focus = 12; sunAt(v3(wp.x, 0, wp.z + 5), 12);
+    bigCounter(fx, t, ws(33) - 0.05, T.D - 0.02, 2000, 'CABALLOS', {y: 1400});
+  } else if (t < T.E) { // ---- spins so fast it becomes a rotor ----
+    kid.root.visible = false; const wp = DOOR; const k = (t - T.D) / (T.E - T.D);
+    if (t < HELIX - 0.2) { fov(46); setCam(camera, [wp.x + 6, 2.6, wp.z + 9], [wp.x, 1.8, wp.z], 0.02, t); camera.userData.focus = 10; sunAt(wp, 10); }
+    else { fov(52); setCam(camera, [70, 22, 120], [0, 10, 10], 0.03, t); camera.userData.focus = 130; sunAt(v3(0, 20, 0), 80); L.label('HÉLICE', 540, 1450, t, ws(47) - 0.05, T.E, true); }
+  } else if (t < T.F) { // ---- the whole hotel (pool included) takes off ----
+    kid.root.visible = false; const k = (t - T.E) / (T.F - T.E); const h = hotel.position;
+    fov(54); setCam(camera, [h.x + 120, h.y + 70, h.z + 230], [h.x, h.y + 70, h.z], 0.02, t); camera.userData.focus = 250; sunAt(v3(h.x, h.y + 60, h.z), 140);
+    if (t < LIFT + 1.2) dust.update(clamp((t - LIFT) / 1.2), 0, 1, 10, {spread: 14, size: 9, rise: 4});
+    if (t > POOLSPILL - 0.4) spill.forEach((s, i) => { const q = ((t - POOLSPILL) * 0.8 + i / 40) % 1; s.position.set(h.x - 40 + (i % 10) * 9, h.y + TH + 4 - q * q * 60, h.z - 3 + q * 4); s.scale.setScalar(1 + q * 1.5); s.material.opacity = 0.8 * (1 - q); });
+    L.label('PISCINA DEL TEJADO', 540, 560, t, ws(54) - 0.05, T.F, true);
+  } else if (t < T.G) { // ---- lands in Malaysia ----
+    kid.root.visible = false; const h = hotel.position; const k = (t - T.F) / (T.G - T.F); fov(54); setCam(camera, [MX + 60, lerp(70, 40, k), 170], [MX, lerp(60, 50, k), -30], t > LAND ? Math.max(0, 0.3 * (1 - (t - LAND) / 0.6)) : 0.01, t); camera.userData.focus = 200; sunAt(v3(MX, 40, -30), 140);
+    if (t > LAND) dust.update(clamp((t - LAND) / 1.2), MX, 1, -10, {spread: 14, size: 9, rise: 3}); L.label('MALASIA', 540, 560, t, ws(60) - 0.05, T.G, true);
+  } else { // ---- no hotel, no country ----
+    const k = clamp((t - T.G) / (T.END - T.G));
+    if (t < T.H) { kid.root.visible = false; fov(50); setCam(camera, [lerp(46, 38, k), 26, 120], [0, 4, 8]); camera.userData.focus = 120; sunAt(v3(0, 20, 0), 120); plaza.visible = true;
+      L.label('SIN HOTEL', 540, 1450, t, ws(70) - 0.05, T.END - 0.05, true); L.label('SIN PAÍS', 540, 1590, t, ws(73) - 0.05, T.END - 0.05, true); }
+    else { const h = hotel.position; kid.root.position.set(h.x + 1.1, 0, h.z + 23.5 + 0.6); kid.root.rotation.y = 0.2; kid.head.rotation.x = -0.3; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.5, 0.3, 1);
+      fov(46); setCam(camera, [h.x + 4, 2.6, h.z + 33], [h.x + 1, 2.4, h.z + 22]); camera.userData.focus = 9; sunAt(v3(h.x, 0, h.z + 24), 12);
+      L.label('SIN HOTEL', 540, 1450, t, T.H - 0.2, T.END - 0.05, true); L.label('SIN PAÍS', 540, 1590, t, T.H - 0.2, T.END - 0.05, true); }
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(75), T.END, 'ENVÍASELO A QUIEN SIEMPRE SE ATASCA EN LAS PUERTAS GIRATORIAS'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/city.mp3', t: 0, v: 0.25}, {f: 'sfx/door_stuck.mp3', t: STUCK, v: 0.5}, {f: 'sfx/tap.mp3', t: T.B + 0.2, v: 0.4}, {f: 'sfx/fan_start.mp3', t: FAN0 - 0.2, v: 0.45},
+  {f: 'sfx/spin.mp3', t: PUSH, v: 0.45}, {f: 'sfx/rotor.mp3', t: HELIX - 0.3, v: 0.5}, {f: 'sfx/takeoff.mp3', t: LIFT - 0.2, v: 0.55}, {f: 'sfx/crowd.mp3', t: LIFT + 0.4, v: 0.35},
+  {f: 'sfx/splash.mp3', t: POOLSPILL, v: 0.45}, {f: 'sfx/rotor.mp3', t: LIFT + 2.5, v: 0.3}, {f: 'sfx/land.mp3', t: LAND, v: 0.6}, {f: 'sfx/jungle.mp3', t: LAND + 0.3, v: 0.3},
+];
+window.__ready = true;
+</script>
+</body></html>

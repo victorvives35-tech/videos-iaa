@@ -1,0 +1,139 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO, car} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.75, bg: true, rot: 1.2});
+scene.fog = new THREE.Fog(0xcfd8de, 160, 700);
+sun.intensity = 2.2; sun.color.set(0xfff0dc); hemi.intensity = 0.55;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 18, p.y + 26, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= SALISBURY PLAIN =======================
+const grass = mesh(new THREE.PlaneGeometry(900, 900, 90, 90), pbr('leafy_grass', [160, 160], {color: 0xa8c088}), 0, 0, 0, scene, false); grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true;
+{ const p = grass.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y + 50); p.setZ(i, r < 140 ? 0 : Math.sin(x * 0.02) * Math.cos(y * 0.015) * 6 * Math.min(1, (r - 140) / 100)); } grass.geometry.computeVertexNormals(); }
+const path = mesh(new THREE.PlaneGeometry(4, 70), pbr('grass_path_2', [1.5, 25]), 0, 0.02, 62, scene, false); path.rotation.x = -Math.PI / 2; path.receiveShadow = true;
+const lot = mesh(new THREE.PlaneGeometry(50, 26), M(0x4a4a50, {r: .85}), 0, 0.03, 110, scene, false); lot.rotation.x = -Math.PI / 2; lot.receiveShadow = true;
+for (let i = 0; i < 9; i++) mesh(new THREE.PlaneGeometry(0.15, 5), M(0xf2f2f2), -20 + i * 5, 0.04, 104, scene, false).rotation.x = -Math.PI / 2;
+const CARS = [0xc8102e, 0x2a6fd8, 0xf2f2f2, 0x3a3a3a, 0xffd21a, 0x2e9e5b, 0x8a3ffc].map((c, i) => { const g = car(scene, -15 + i * 5, 104, c); g.rotation.y = Math.PI / 2; return g; });
+const myCar = CARS[3];   // grey one at x = 0
+const sign = new THREE.Group(); scene.add(sign); sign.position.set(-4, 0, 96); mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8), M(0x2a2a2a), 0, 1.2, 0, sign); mesh(new THREE.PlaneGeometry(2.8, 0.9), new THREE.MeshStandardMaterial({map: textTexture('CAR PARK · P', {w: 512, h: 160, bg: '#1f4e9c', fg: '#fff', size: 80})}), 0, 2.4, 0.05, sign, false);
+
+// ======================= STONEHENGE (sarsen ring, falls like dominoes) =======================
+const stoneM = pbr('rock_face_03', [0.6, 1.2], {color: 0x9aa4a8}); const lintM = pbr('rock_face_03', [1.4, 0.4], {color: 0x949ea2});
+function lumpy(w, h, d, seed) { const g = new THREE.BoxGeometry(w, h, d, 4, 8, 3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = Math.sin(x * 3 + seed) * Math.cos(y * 2.2 + seed * 2) * Math.sin(z * 4 + seed) * 0.12; const taper = 1 - (y / h + 0.5) * 0.12; p.setXYZ(i, x * taper + n, y + n * 0.5, z * taper + n); } g.computeVertexNormals(); return g; }
+const N = 30, R = 15, SW = 2.1, SH = 4.6, SD = 1.2;
+const RING = [];
+for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; const G = new THREE.Group(); scene.add(G); G.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); G.rotation.y = -a - Math.PI / 2;   // local +x = direction of increasing angle
+  const P = new THREE.Group(); G.add(P); P.position.x = SW / 2; const s = mesh(lumpy(SW, SH, SD, i), stoneM, -SW / 2, SH / 2, 0, P); RING.push({G, P, a}); }
+const LINT = []; for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * Math.PI * 2; const l = mesh(lumpy(3.3, 0.8, 1.1, i + 50), lintM, Math.cos(a) * R, SH + 0.4, Math.sin(a) * R); l.rotation.y = -a - Math.PI / 2; LINT.push({m: l, a, i}); }
+// inner trilithons (horseshoe)
+for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + (k - 2) * 0.62, r = 8; [-1, 1].forEach(sd => { const x = Math.cos(a) * r + Math.cos(a + Math.PI / 2) * sd * 1.3, z = Math.sin(a) * r + Math.sin(a + Math.PI / 2) * sd * 1.3; const s = mesh(lumpy(1.8, 6.4, 1.3, k * 7 + sd), stoneM, x, 3.2, z); s.rotation.y = -a; });
+  const l = mesh(lumpy(4.4, 0.9, 1.2, k + 80), lintM, Math.cos(a) * r, 6.85, Math.sin(a) * r); l.rotation.y = -a - Math.PI / 2; }
+// the key stone: a small wedge under ring stone 0's falling edge
+const KEYA = 0; const keyWorld = v3(Math.cos(0) * R, 0, Math.sin(0) * R);
+const wedge = mesh(new THREE.DodecahedronGeometry(0.28, 0), M(0x8a8478, {r: .9, f: true}), 0, 0, 0, scene); wedge.scale.set(1.3, 0.7, 1);
+// heel stone: outside on the avenue toward the car park
+const HEEL0 = v3(0, 0, 34); const heel = new THREE.Group(); scene.add(heel); heel.position.copy(HEEL0); const heelS = mesh(lumpy(3.2, 5.2, 2.6, 99), stoneM, 0, 2.6, 0, heel);
+mesh(new THREE.PlaneGeometry(2.2, 0.7), new THREE.MeshStandardMaterial({map: textTexture('HEEL STONE', {w: 512, h: 160, bg: '#2a2a2a', fg: '#fff', size: 70})}), 1.6, 0.6, 3.0, scene, false).position.set(1.8, 0.8, 34 + 1.8);
+// tourists
+const TOURS = []; [[0xe63946, 0x1d3557], [0x90be6d, 0x3a2a1a], [0xffb703, 0x2a2a2a], [0x8ecae6, 0x264653]].forEach((c, i) => { const ch = makeCharacter2(scene, {hair: [0xe8c07a, 0x111111, 0x8a4a1a, 0xd0d0d0][i], hairStyle: i % 2 ? 'bun' : 'spiky', shirt: c[0], pants: c[1], shoes: 0x333333, skin: [0xf3c6a0, 0xa8714a, 0xf6d5b8, 0xf3c6a0][i]}); TOURS.push({ch, p: v3(-6 + i * 4, 0, 24 + (i % 2) * 2)}); });
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0x8a4a1a, hairStyle: 'spiky', shirt: 0x2e9e5b, pants: 0xc8b48a, shoes: 0x6a4a2a, eyes: 0x3a6a2a});
+const cap = mesh(new THREE.SphereGeometry(0.47, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2.2), M(0xffd21a, {r: .8}), 0, 0.36, -0.03, kid.head, false); cap.scale.set(1, 0.7, 1); const visor = mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 20, 1, false, -Math.PI / 2, Math.PI), M(0xffd21a), 0, 0.38, 0.3, kid.head, false);
+const handStone = wedge.clone(); kid.handR.add(handStone); handStone.position.set(0, -0.1, 0.12); handStone.scale.set(0.5, 0.3, 0.4);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xb0aa9c});
+const dust = makeDust(scene, 30, 0xcfc4ae);
+{ const st = mesh(new THREE.DodecahedronGeometry(0.12, 0), M(0x8a8478, {f: true}), 0.48, 0.62, 0.15, death.soul, false); }
+await texReady();
+
+// ======================= TIMING =======================
+const PICK = ws(6), TILT0 = ws(19), DOM0 = ws(26) - 0.1, DT = 0.085, HEELGO = DOM0 + N * DT, RI = ws(40) + 0.05;
+const WP = makeWarp(RI, {pre: 0.7, slow: 0.25, stop: 0.14, post: 0.5, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(11) - 0.08, C: ws(18) - 0.08, D: ws(26) - 0.08, E: ws(33) - 0.08, F: ws(39) - 0.08, G: ws(44) - 0.08, END: we(52) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['llevas', 4, 4, P], ['de', 5], ['recuerdo', 6, 6, O], ['una', 7], ['piedra', 8, 8, O], ['de', 9], ['Stonehenge,', 10, 10, Y]],
+  [['lo', 11], ['más', 12], ['probable', 13, 13, P], ['es', 14], ['que', 15], ['te', 16], ['mueras,', 17, 17, P]],
+  [['porque', 18], ['era', 19], ['la', 20], ['que', 21], ['sujetaba', 22, 22, C], ['todas', 23, 23, C], ['las', 24], ['demás,', 25, 25, C]],
+  [['caen', 26, 26, P], ['en', 27], ['cadena', 28, 28, O], ['como', 29], ['fichas', 30, 30, Y], ['de', 31, 31, Y], ['dominó', 32, 32, Y]],
+  [['y', 33], ['la', 34], ['última,', 35, 35, C], ['de', 36], ['veinticinco', 37, 37, Y], ['toneladas,', 38, 38, Y]],
+  [['te', 39], ['aplasta', 40, 40, P], ['en', 41], ['el', 42], ['aparcamiento.', 43, 43, C]],
+  [['Envíaselo', 44, 44, Y], ['a', 45], ['quien', 46], ['se', 47], ['lleva', 48], ['recuerdos', 49, 49, O], ['de', 50], ['todas', 51], ['partes.', 52, 52, C]],
+], ws);
+const L = makeLabeler(camera);
+scene.updateMatrixWorld(true); const KEY = new THREE.Vector3(); RING[KEYA].P.getWorldPosition(KEY);   // falling edge of stone 0 = where the wedge sits
+const fallT = i => i === 0 ? TILT0 + 1.3 : DOM0 + 0.25 + i * DT;
+function heelPos(t) { if (t < HEELGO) return {p: HEEL0.clone(), rx: 0};
+  const u = clamp((t - HEELGO) / (SI - 0.02 - HEELGO)); const z = lerp(HEEL0.z, 104.6, u); return {p: v3(0, Math.abs(Math.sin(u * Math.PI * 5)) * 1.6 * (1 - u * 0.6), z), rx: u * Math.PI * 5}; }
+const KIDCAR = v3(1.2, 0, 104 - 2.6);
+
+function draw(t) {
+  const s = tau(t); fov(46); kid.reset(t); kid.root.visible = true; dust.hide(); handStone.visible = false; wedge.visible = true;
+  TOURS.forEach((o, i) => { o.ch.reset(t + i); o.ch.root.position.copy(o.p); o.ch.root.rotation.y = Math.PI; o.ch.armR.rotation.set(-1.5, 0, 0.1); if (t > DOM0) { o.ch.scared(); o.ch.armL.rotation.set(-2.6, 0, .3); o.ch.armR.rotation.set(-2.6, 0, -.3); } });
+  // ring domino state
+  RING.forEach((r, i) => { const t0 = fallT(i); const th = i === 0 ? (t < TILT0 ? 0 : t < t0 ? 0.06 * smooth(TILT0, t0, t) + Math.sin(t * 30) * 0.01 : 0.06 + 1.0 * smooth(t0, t0 + 0.4, t)) : 1.0 * smooth(t0, t0 + 0.35, t); r.P.rotation.z = -th; });
+  LINT.forEach(l => { const t0 = fallT(l.i); const u = smooth(t0, t0 + 0.45, t); l.m.position.y = lerp(SH + 0.4, 0.55, u * u); l.m.rotation.x = u * 0.4; });
+  wedge.position.set(KEY.x + 0.05, 0.18, KEY.z + 0.25); wedge.visible = t < PICK + 0.25;
+  const hp = heelPos(s); heel.position.copy(hp.p); heel.rotation.x = hp.rx;
+  const crushed = s >= SI; myCar.scale.y = crushed ? lerp(1, 0.35, clamp((s - SI) / 0.15)) : 1;
+
+  if (t < T.B) { // ---- picks up the little stone ----
+    kid.root.position.set(KEY.x + 1.3, 0, KEY.z + 1.4); kid.root.rotation.y = t < PICK ? -2.4 : 0.7; const k = t / T.B;
+    if (t < PICK) { kid.body.rotation.x = 0.5 * smooth(PICK - 0.8, PICK, t); kid.armR.rotation.set(-0.6 * smooth(PICK - 0.8, PICK, t), 0, 0); }
+    else { handStone.visible = true; kid.armR.rotation.set(-1.6, 0, 0.2); kid.smile.scale.set(1.5, 1.5, 1); }
+    fov(44); setCam(camera, [KEY.x + lerp(5.2, 4.6, k), 2.3, KEY.z + lerp(6.0, 5.4, k)], [KEY.x + 0.2, 1.6, KEY.z + 0.2]); camera.userData.focus = 7; sunAt(KEY, 10);
+    L.label('STONEHENGE · INGLATERRA', 540, 560, t, ws(10) - 0.05, T.B, true); if (t > PICK) { const p = L.proj(v3(KEY.x + 1.3, 2.7, KEY.z + 1.4)); bubble(fx, clamp(p[0] + 170, 300, 820), Math.max(620, p[1] - 150), '¡De recuerdo!', t, PICK + 0.2, T.B + 0.2); }
+  } else if (t < T.C) { // ---- walks off happily; behind him the stone shivers ----
+    const u = (t - T.B) / (T.C - T.B); kid.root.position.set(lerp(KEY.x + 1.5, KEY.x + 1.0, u), 0, lerp(KEY.z + 3, KEY.z + 8, u)); kid.root.rotation.y = 0.1; handStone.visible = true; kid.armR.rotation.set(-1.2, 0, 0.2); kid.legL.rotation.x = Math.sin(t * 9) * 0.5; kid.legR.rotation.x = -Math.sin(t * 9) * 0.5; kid.smile.scale.set(1.5, 1.5, 1);
+    fov(44); setCam(camera, [KEY.x + 2.2, 1.8, KEY.z + 14], [KEY.x + 0.3, 2.4, KEY.z + 2]); camera.userData.focus = 8; sunAt(KEY, 12);
+  } else if (t < T.D) { // ---- it was holding up all the others ----
+    kid.root.visible = false; const k = (t - T.C) / (T.D - T.C); fov(48); setCam(camera, [KEY.x + 3.2, 1.0, KEY.z + 5.2], [KEY.x - 0.5, 2.2, KEY.z - 0.5], t > TILT0 ? 0.015 : 0, t); camera.userData.focus = 6; sunAt(KEY, 10);
+    L.label('LA PIEDRA CLAVE', 540, 1500, t, ws(22) - 0.05, T.D, true); { const p = L.proj(v3(KEY.x + 0.05, 0.25, KEY.z + 0.25)); const g = fx; g.save(); g.strokeStyle = '#ff3d3d'; g.lineWidth = 9; g.setLineDash([18, 12]); g.beginPath(); g.arc(p[0], p[1], 70, 0, 7); g.stroke(); g.restore(); }
+  } else if (t < T.E) { // ---- dominoes all the way round ----
+    kid.root.visible = false; const k = (t - T.D) / (T.E - T.D); const a = lerp(0.3, 1.6, k); fov(54); setCam(camera, [Math.cos(a) * 34, lerp(26, 22, k), Math.sin(a) * 34], [0, 0, 0], 0.02, t); camera.userData.focus = 38; sunAt(v3(0, 0, 0), 26);
+    dust.update(((t - DOM0) * 0.5) % 1, Math.cos((t - DOM0) / DT / N * Math.PI * 2) * R, 0.3, Math.sin((t - DOM0) / DT / N * Math.PI * 2) * R, {spread: 1.2, size: 1.2, rise: 1});
+  } else if (t < T.F) { // ---- the last one, 25 tonnes, tumbles down the avenue ----
+    kid.root.visible = false; const hp2 = heel.position; fov(50); setCam(camera, [9, 4.5, hp2.z + 14], [0, 2.5, hp2.z - 2], 0.03, t); camera.userData.focus = 16; sunAt(hp2, 14);
+    bigCounter(fx, t, ws(37) - 0.05, T.F - 0.02, 25, 'TONELADAS', {y: 1380}); dust.update(((t) * 0.9) % 1, 0, 0.3, hp2.z, {spread: 1.2, size: 1.0, rise: 0.8});
+  } else if (t < T.G) { // ---- ...right onto him in the car park ----
+    const blast = s >= SI, bq = s - SI; const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.6) / 0.2));
+    kid.root.position.copy(KIDCAR); kid.root.rotation.y = Math.PI; handStone.visible = true; kid.armR.rotation.set(-1.2, 0, 0.2);
+    if (s > SI - 0.5) { kid.scared(); kid.root.rotation.y = 0.3; } if (blast) kid.root.visible = false;
+    fov(46); setCam(camera, [-5, 2.6, 92.5], [1.2, 1.6, 102], blast ? Math.max(0, 0.35 * (1 - bq / 0.6)) : 0, t); camera.userData.focus = 14; sunAt(KIDCAR, 12);
+    slowmoOverlay(fx, W, H, slowk); L.label('APARCAMIENTO', 540, 560, t, ws(43) - 0.05, T.G, true);
+    if (blast) dust.update(clamp(bq / 1.2), 0, 0.4, 104, {spread: 1.6, size: 1.6, rise: 1.2});
+  } else { // ---- soul with his souvenir ----
+    kid.root.visible = false; const k = clamp((t - T.G) / (T.END - T.G)); fov(46); setCam(camera, [7, lerp(3.5, 5.0, k), 92], [0, lerp(3.4, 4.6, k), 104]); camera.userData.focus = 14; sunAt(KIDCAR, 12);
+  }
+  if (t >= RI) death.update(t, RI, v3(0.6, 0.6, 102.5), {word: '¡CRUNCH!', soulStart: RI + 0.6, soulPos: v3(0.6, 2.5, 102.5), ringSize: 3, punch: 0.14});
+  d2.pre(t, RI, v3(0.6, 0.6, 102.5), {debrisScale: 0.5, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(44), T.END, 'ENVÍASELO A QUIEN SE LLEVA RECUERDOS DE TODAS PARTES'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/wind.mp3', t: 0, v: 0.3}, {f: 'sfx/pebble.mp3', t: PICK - 0.1, v: 0.5}, {f: 'sfx/whistle.mp3', t: T.B + 0.2, v: 0.3},
+  {f: 'sfx/creak.mp3', t: TILT0, v: 0.55}, {f: 'sfx/thud.mp3', t: fallT(0) + 0.35, v: 0.45}, {f: 'sfx/domino.mp3', t: DOM0 + 0.2, v: 0.55}, {f: 'sfx/tourists.mp3', t: DOM0 + 0.6, v: 0.35},
+  {f: 'sfx/roll.mp3', t: HEELGO, v: 0.5}, {f: 'sfx/car_beep.mp3', t: T.F + 0.1, v: 0.4}, {f: 'sfx/crunch.mp3', t: RI, v: 0.7}, {f: 'sfx/wind.mp3', t: T.G - 0.5, v: 0.25},
+];
+window.__ready = true;
+</script>
+</body></html>
