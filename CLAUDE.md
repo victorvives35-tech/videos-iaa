@@ -9,3 +9,4 @@
 - Muerte: usar siempre lib/death.js (zoom, líneas cómic, onomatopeya, alma con aureola).
 - Lógica de la muerte: la causa debe ser clara y visible (salir volando NO mata por sí solo: algo debe golpearte, tragarte, aplastarte, quemarte...). Cadena causa→efecto que se entienda.
 - Formato alternativo (además de "lo más probable es que te mueras"): "¿Sabías que si [situación cotidiana], lo más recomendable es [respuesta normal] y no [cadena de locuras], ya que si no, lo más probable es que te quedes sin X y sin Y." (~18-22 s, consecuencia absurda que no tiene por qué ser la muerte).
+- Orden del formato alternativo (desde el vídeo 56): la frase "lo más probable es que te quedes sin X y sin Y" va AL FINAL, después de explicar la cadena de locuras, no al principio. Estructura: "¿Sabías que si [situación], lo más recomendable es [respuesta normal] y no [locura]? Porque [cadena causa→efecto]... Así que lo más probable es que te quedes sin X y sin Y." + CTA.
