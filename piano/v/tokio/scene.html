@@ -1,0 +1,161 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = new THREE.Color(0x141838); scene.environmentIntensity = 0.45; scene.fog = new THREE.Fog(0x0a0c1a, 60, 220);
+sun.intensity = 0.6; sun.color.set(0xffd8b0); hemi.intensity = 0.35; hemi.color.set(0xffe0c8);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 16, p.z + 10); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 80}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+const JP = '"WenQuanYi Zen Hei", sans-serif';
+const sign = (txt, bg, fg, w = 256, h = 512, vert = true) => canvasTex(w, h, g => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${vert ? w * 0.62 : h * 0.6}px ${JP}`;
+  if (vert) [...txt].forEach((ch, i, a) => g.fillText(ch, w / 2, h * (i + 0.5) / a.length)); else g.fillText(txt, w / 2, h / 2); });
+const neon = (txt, c) => new THREE.MeshStandardMaterial({map: sign(txt, '#140a1a', c), emissive: 0xffffff, emissiveMap: sign(txt, '#000000', c), emissiveIntensity: 1.4});
+
+// ======================= IZAKAYA (inside, around origin) =======================
+const floorT = canvasTex(256, 256, g => { g.fillStyle = '#c8a878'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#bc9c6c' : '#d0b080'; g.fillRect(0, i * 32, 256, 30); } g.strokeStyle = 'rgba(80,50,20,.4)'; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(0, i * 32); g.lineTo(256, i * 32); g.stroke(); } });
+floorT.wrapS = floorT.wrapT = THREE.RepeatWrapping; floorT.repeat.set(4, 4);
+const floor = mesh(new THREE.PlaneGeometry(16, 14), new THREE.MeshStandardMaterial({map: floorT, roughness: .8}), 0, 0, 0, scene, false); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+const wood = M(0x6a4024, {r: .7}), woodL = M(0xb8884e, {r: .7});
+mesh(new THREE.BoxGeometry(16, 6, 0.3), woodL, 0, 3, -7); [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.3, 6, 14), woodL, s * 8, 3, 0));
+for (let i = 0; i < 9; i++) mesh(new THREE.BoxGeometry(0.2, 6, 0.2), wood, -8 + i * 2, 3, -6.8, scene, false);
+mesh(new THREE.BoxGeometry(16, 0.3, 14), wood, 0, 6, 0, scene, false);
+// counter + kitchen
+mesh(RB(10, 1.1, 1.0, 0.06), wood, -1, 0.55, -4.6); mesh(RB(10.2, 0.08, 1.2, 0.03), woodL, -1, 1.12, -4.6);
+for (let i = 0; i < 6; i++) { const b = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.25, 12), M([0xf2f2f2, 0x2a4a8a, 0xc8102e][i % 3], {r: .4}), -5 + i * 1.6, 1.28, -4.7); }
+// noren curtain + menu boards + red lanterns
+const noren = mesh(new THREE.PlaneGeometry(3, 1.4), new THREE.MeshStandardMaterial({map: sign('居酒屋', '#1a2a5a', '#ffffff', 512, 220, false), side: THREE.DoubleSide}), 4.5, 5.0, -6.8, scene, false);
+for (let i = 0; i < 6; i++) { const m = mesh(new THREE.PlaneGeometry(0.6, 1.6), new THREE.MeshStandardMaterial({map: sign(['焼鳥', '刺身', '天丼', '寿司', 'ラーメン', '枝豆'][i], '#f2e6cc', '#1a1a1a')}), -6 + i * 0.75, 4.2, -6.8, scene, false); }
+const LANT = []; for (let i = 0; i < 4; i++) { const g = new THREE.Group(); scene.add(g); g.position.set(-5 + i * 3.3, 5.0, -2); mesh(new THREE.SphereGeometry(0.42, 16, 12), new THREE.MeshStandardMaterial({color: 0xd81a1a, emissive: 0xff3a1a, emissiveIntensity: 1.3}), 0, 0, 0, g, false).scale.y = 1.3;
+  const l = new THREE.PointLight(0xffa060, 14, 9, 1.4); g.add(l); LANT.push(l); }
+// low table + cushion + food
+const TBL = v3(-1, 0, 1.4);
+mesh(RB(2.2, 0.12, 1.4, 0.05), wood, TBL.x, 0.75, TBL.z); [-1, 1].forEach(sx => [-1, 1].forEach(sz => mesh(new THREE.BoxGeometry(0.1, 0.72, 0.1), wood, TBL.x + sx * 0.95, 0.36, TBL.z + sz * 0.55)));
+const bowl = mesh(new THREE.CylinderGeometry(0.28, 0.18, 0.2, 20), M(0x1a1a1a, {r: .3}), TBL.x - 0.3, 0.92, TBL.z, scene); const ramen = mesh(new THREE.CircleGeometry(0.26, 20), M(0xe8b060, {r: .5}), TBL.x - 0.3, 1.0, TBL.z, scene, false); ramen.rotation.x = -Math.PI / 2;
+const sushi = mesh(RB(0.6, 0.06, 0.3, 0.02), wood, TBL.x + 0.4, 0.84, TBL.z, scene); for (let i = 0; i < 3; i++) { mesh(RB(0.14, 0.08, 0.1, 0.03), M(0xf8f8f0), TBL.x + 0.25 + i * 0.15, 0.91, TBL.z, scene); mesh(RB(0.15, 0.03, 0.11, 0.015), M(0xff7a50), TBL.x + 0.25 + i * 0.15, 0.96, TBL.z, scene); }
+// shutter for "closing"
+const shutter = mesh(new THREE.PlaneGeometry(16, 6), new THREE.MeshStandardMaterial({map: canvasTex(64, 256, g => { g.fillStyle = '#8a8f96'; g.fillRect(0, 0, 64, 256); for (let y = 0; y < 256; y += 8) { g.fillStyle = '#6a6f76'; g.fillRect(0, y, 64, 2); } }), metalness: .6, roughness: .4, side: THREE.DoubleSide}), 0, 9, 7, scene, false);
+const closed = mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshStandardMaterial({map: sign('閉店 CERRADO', '#ffffff', '#c8102e', 512, 200, false)}), 0, -20, 0, scene, false);
+
+// ======================= STREET (x = 200) at night =======================
+const SX = 200;
+const road = mesh(new THREE.PlaneGeometry(18, 200), M(0x2a2a30, {r: .6, m: .1}), SX, 0, 0, scene, false); road.rotation.x = -Math.PI / 2; road.receiveShadow = true;
+[-1, 1].forEach(s => { const sw = mesh(new THREE.PlaneGeometry(5, 200), M(0x5a5a60, {r: .8}), SX + s * 11.5, 0.02, 0, scene, false); sw.rotation.x = -Math.PI / 2; sw.receiveShadow = true; });
+for (let i = 0; i < 10; i++) mesh(new THREE.BoxGeometry(14, 0.02, 1.2), M(0xf2f2f2), SX, 0.03, -10 + i * 2.2 * 0 - 30 + i * 1.6, scene, false).visible = i < 0;
+const NEONS = ['ラーメン', 'カラオケ', '寿司', '居酒屋', 'ゲーム', '薬', '焼肉', 'ホテル'], NC = ['#ff3d9e', '#3ad8ff', '#ffd21a', '#ff5a3a', '#8aff6a', '#c77dff'];
+for (let i = 0; i < 14; i++) [-1, 1].forEach(s => { const z = -70 + i * 11, h = 14 + rnd(i * 3 + s) * 22; mesh(new THREE.BoxGeometry(10, h, 10), M([0x2a2e3a, 0x3a3240, 0x22303a][(i + (s > 0 ? 1 : 0)) % 3], {r: .7}), SX + s * 19, h / 2, z, scene, false);
+  const n = mesh(new THREE.PlaneGeometry(1.6, 5), neon(NEONS[(i * 2 + (s > 0 ? 1 : 0)) % 8], NC[(i + (s > 0 ? 3 : 0)) % 6]), SX + s * 13.9, 6 + rnd(i) * 4, z + 3, scene, false); n.rotation.y = -s * Math.PI / 2;
+  for (let f = 0; f < 4; f++) mesh(new THREE.PlaneGeometry(8, 0.8), new THREE.MeshBasicMaterial({color: [0xffe8b0, 0x9ad8ff, 0xffffff][(i + f) % 3]}), SX + s * 13.95, 3 + f * 3, z, scene, false).rotation.y = -s * Math.PI / 2; });
+const stLights = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight([0xff3d9e, 0x3ad8ff, 0xffd21a, 0xff5a3a][i], 30, 30, 1.4); l.position.set(SX + (i % 2 ? 9 : -9), 7, -30 + i * 18); scene.add(l); stLights.push(l); }
+const temple = new THREE.Group(); scene.add(temple); temple.position.set(SX, 0, -80);
+{ const red = M(0xc8202a, {r: .6}); [-4, 4].forEach(x => mesh(new THREE.CylinderGeometry(0.5, 0.5, 9, 12), red, x, 4.5, 0, temple)); mesh(new THREE.BoxGeometry(12, 0.8, 1.2), red, 0, 9.2, 0, temple); mesh(new THREE.BoxGeometry(10, 0.6, 1), red, 0, 7.6, 0, temple); }
+const FW = []; for (let i = 0; i < 90; i++) FW.push(mesh(new THREE.SphereGeometry(0.25, 6, 5), new THREE.MeshBasicMaterial({color: [0xff3d6e, 0xffd21a, 0x3ad8ff, 0x8aff6a][i % 4]}), 0, -50, 0, scene, false));
+const PASS = []; for (let i = 0; i < 8; i++) { const ch = makeCharacter2(scene, {hair: [0x111111, 0x2b1d14, 0x8a4a1a][i % 3], hairStyle: i % 2 ? 'bun' : 'short', shirt: [0x2a2a2a, 0xe8e8e8, 0x3a5a8a, 0xc8102e][i % 4], pants: 0x1a1a1a, shoes: 0x111111, skin: 0xf0c8a0}); PASS.push({ch, x: SX + (i % 2 ? 11 : -11) + (rnd(i) - .5) * 2, ph: rnd(i + 3), dir: i % 3 ? 1 : -1}); }
+
+// ======================= THE TWO BOWERS =======================
+const kid = makeCharacter2(scene, {hair: 0xd8a04a, hairStyle: 'spiky', shirt: 0x2ab0a0, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x3a6a8a});
+const waiter = makeCharacter2(scene, {hair: 0x111111, hairStyle: 'short', shirt: 0x1a1a1a, pants: 0x1a1a1a, shoes: 0x111111, skin: 0xf0c8a0, eyes: 0x2a1a10});
+mesh(new THREE.BoxGeometry(0.62, 0.7, 0.05), M(0xf2f2f2, {r: .8}), 0, 1.0, 0.26, waiter.body, false); const hachi = mesh(new THREE.TorusGeometry(0.43, 0.06, 8, 24), M(0xf2f2f2), 0, 0.42, 0, waiter.head, false); hachi.rotation.x = Math.PI / 2;
+function bow(ch, a) { // bend at the hips by a (rad); deep bows kneel down
+  const hip = 0.78, ka = Math.max(0, a - 1.1) / 0.5; ch.body.rotation.x = a; ch.body.position.set(0, hip - hip * Math.cos(a) - ka * 0.55, -hip * Math.sin(a) * 0 + 0); ch.body.position.z = Math.sin(a) * hip * 0; ch.body.position.y = hip * (1 - Math.cos(a)) * 0 - ka * 0.55;
+  // keep hip fixed: rotate around hip pivot
+  const s = Math.sin(a), c = Math.cos(a); ch.body.position.y += hip - (hip * c); ch.body.position.z += -hip * s; ch.body.position.y -= hip - hip * c; ch.body.position.y += hip * (1 - c); ch.body.position.y -= hip * (1 - c);
+  ch.body.position.set(0, hip - hip * c - ka * 0.5, -hip * s);
+  ch.legL.rotation.x = ch.legR.rotation.x = -a; ch.armL.rotation.set(0.05, 0, -0.08); ch.armR.rotation.set(0.05, 0, 0.08); ch.head.rotation.x = 0.1; }
+const death = makeDeath(scene, {fx, camera});
+const steam = makeDust(scene, 10, 0xffffff);
+await texReady();
+
+// ======================= TIMING =======================
+const B0 = ws(10), LOOP = ws(26), FLOOR = ws(41), CLOSE = ws(45), STREET = ws(48), NEWYEAR = ws(56), CRACK = ws(71), GROWL = ws(68);
+const T = {A2: ws(3) - 0.08, B: ws(14) - 0.08, C: ws(21) - 0.08, D: ws(29) - 0.08, E: ws(38) - 0.08, F: ws(45) - 0.08, G: ws(48) - 0.08, H: ws(58) - 0.08, I: ws(72) - 0.08, END: we(77) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['un', 4], ['restaurante', 5, 5, O], ['de', 6], ['Tokio', 7, 7, Y]],
+  [['el', 8], ['camarero', 9, 9, C], ['te', 10], ['hace', 11], ['una', 12], ['reverencia,', 13, 13, P]],
+  [['lo', 14], ['más', 15], ['recomendable', 16, 16, G], ['es', 17], ['devolverle', 18, 18, G], ['una', 19, 19, G], ['pequeña', 20, 20, G]],
+  [['y', 21], ['no', 22, 22, P], ['entrar', 23], ['en', 24], ['un', 25], ['bucle', 26, 26, P], ['de', 27], ['reverencias,', 28, 28, C]],
+  [['porque', 29], ['cada', 30], ['uno', 31], ['se', 32], ['inclina', 33, 33, P], ['más', 34, 34, Y], ['que', 35], ['el', 36], ['otro,', 37, 37, C]],
+  [['acabáis', 38], ['con', 39], ['la', 40], ['frente', 41, 41, O], ['en', 42], ['el', 43], ['suelo,', 44, 44, O]],
+  [['cierran', 45, 45, P], ['el', 46], ['restaurante', 47, 47, C]],
+  [['y', 48], ['seguís', 49], ['haciéndoos', 50], ['reverencias', 51, 51, P], ['por', 52], ['la', 53], ['calle', 54, 54, C], ['hasta', 55], ['Año', 56, 56, Y], ['Nuevo.', 57, 57, Y]],
+  [['Así', 58], ['que', 59], ['lo', 60], ['más', 61], ['probable', 62, 62, P], ['es', 63], ['que', 64], ['te', 65], ['quedes', 66]],
+  [['sin', 67, 67, P], ['cena', 68, 68, O], ['y', 69], ['sin', 70, 70, P], ['espalda.', 71, 71, C]],
+  [['Envíaselo', 72, 72, Y], ['a', 73], ['quien', 74], ['es', 75], ['demasiado', 76], ['educado.', 77, 77, C]],
+], ws);
+const L = makeLabeler(camera);
+// bow angles over time (they alternate, each one deeper)
+function angles(t) {
+  if (t < B0) return [0, 0];
+  if (t < T.C) return [smooth(ws(18), ws(20), t) * 0.25 * (1 - smooth(ws(20) + 0.3, ws(20) + 0.7, t)), 0.45 * Math.sin(Math.min(Math.PI, (t - B0) * 2.2))];
+  if (t < FLOOR) { const u = clamp((t - T.C) / (FLOOR - T.C)); const lvl = 0.3 + u * 1.25; const ph = (t - T.C) * 3.2; return [lvl * (0.75 + 0.25 * Math.sin(ph)), lvl * (0.75 + 0.25 * Math.sin(ph + Math.PI))]; }
+  return [1.5 + Math.sin(t * 3) * 0.03, 1.5 + Math.sin(t * 3 + 1.5) * 0.03];
+}
+const KIDP = v3(TBL.x - 0.2, 0, TBL.z + 1.4), WAITP = v3(TBL.x - 0.2, 0, TBL.z + 2.7);
+
+function draw(t) {
+  fov(44); kid.reset(t); waiter.reset(t + 1); kid.root.visible = true; waiter.root.visible = true; steam.hide(); FW.forEach(f => f.position.y = -50); PASS.forEach(o => o.ch.root.visible = false); closed.position.y = -20;
+  const [ak, aw] = angles(t); const inStreet = t > STREET - 0.05;
+  const base = inStreet ? v3(SX - 11, 0, 2) : v3(0, 0, 0);
+  kid.root.position.copy(inStreet ? base.clone().add(v3(0, 0.02, -0.65)) : KIDP); kid.root.rotation.y = Math.PI; bow(kid, ak);
+  waiter.root.position.copy(inStreet ? base.clone().add(v3(0, 0.02, 0.65)) : WAITP); waiter.root.rotation.y = 0; bow(waiter, aw);
+  shutter.position.y = lerp(9, 3, smooth(CLOSE, CLOSE + 0.8, t)); LANT.forEach(l => l.intensity = t > CLOSE + 0.6 ? 2 : 14);
+  steam.update(((t * 0.5) % 1), TBL.x - 0.3, 1.05, TBL.z, {spread: 0.15, size: 0.25, rise: 0.8});
+
+  if (t < T.B) { // ---- Tokyo; the waiter bows ----
+    if (t < T.A2) { kid.root.visible = false; waiter.root.visible = false; const k = t / T.A2; fov(50); setCam(camera, [SX, lerp(3, 4, k), lerp(40, 30, k)], [SX, 7, -40]); camera.userData.focus = 40; sunAt(v3(SX, 0, 0), 30); L.label('TOKIO', 540, 560, t, 0.3, T.A2 + 0.6, true); }
+    else { fov(44); setCam(camera, [TBL.x + 5.2, 2.4, TBL.z + 4.4], [TBL.x - 0.4, 1.2, TBL.z + 2.0]); camera.userData.focus = 6.5; sunAt(TBL, 8); if (t > ws(13) - 0.1) L.label('REVERENCIA', 540, 1450, t, ws(13) - 0.1, T.B, true); }
+  } else if (t < T.C) { // ---- a small nod back is enough ----
+    const k = (t - T.B) / (T.C - T.B); fov(42); setCam(camera, [TBL.x + 5.0, 2.2, TBL.z + 3.8], [TBL.x - 0.4, 1.2, TBL.z + 2]); camera.userData.focus = 6; sunAt(TBL, 8); kid.smile.scale.set(1.4, 1.4, 1);
+    L.label('LO RECOMENDABLE: UNA PEQUEÑA ✓', 540, 1450, t, ws(16) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { // ---- the bowing loop: deeper and deeper ----
+    fov(46); setCam(camera, [TBL.x + 6.2, 1.7, TBL.z + 2.05], [TBL.x - 0.2, 1.0, TBL.z + 2.05]); camera.userData.focus = 6.4; sunAt(TBL, 8);
+    if (t < T.D) { const g = fx, q = clamp((t - LOOP) / 0.3); if (q > 0) { g.save(); g.translate(540, 1420); g.scale(q, q); g.font = '800 160px B'; g.textAlign = 'center'; g.lineWidth = 16; g.strokeStyle = '#1a1a2e'; g.strokeText('∞', 0, 0); g.fillStyle = '#ffd21a'; g.fillText('∞', 0, 0); g.restore(); } }
+    else { const deg = Math.round(Math.max(ak, aw) * 57.3); bigCounter(fx, t, ws(33) - 0.05, T.E - 0.02, deg, '°', {y: 1420, from: 30, dur: 0.01}); }
+  } else if (t < T.F) { // ---- foreheads on the floor ----
+    fov(44); setCam(camera, [TBL.x + 5.0, 1.6, TBL.z + 2.05], [TBL.x - 0.2, 0.4, TBL.z + 2.05]); camera.userData.focus = 5.4; sunAt(TBL, 8);
+    if (t > FLOOR + 0.3) L.label('FRENTE AL SUELO', 540, 1450, t, FLOOR + 0.3, T.F, true);
+  } else if (t < T.G) { // ---- the restaurant closes on them ----
+    fov(48); setCam(camera, [TBL.x + 4.5, 2.6, TBL.z + 7.5], [TBL.x - 0.2, 1.4, TBL.z + 1.5]); camera.userData.focus = 8; sunAt(TBL, 10);
+    closed.position.set(TBL.x + 1.4, lerp(4, 1.0, smooth(CLOSE + 0.2, CLOSE + 0.7, t)), TBL.z + 3.8); L.label('CERRADO', 540, 560, t, CLOSE + 0.3, T.G, true);
+  } else if (t < T.H) { // ---- still bowing on the street until New Year ----
+    const nq = t - NEWYEAR; PASS.forEach((o, i) => { const ch = o.ch; ch.root.visible = true; ch.reset(t * 3 + i); const z = ((t * 9 * o.dir + o.ph * 60) % 60 + 60) % 60 - 30; ch.root.position.set(o.x, 0, z); ch.root.rotation.y = o.dir > 0 ? 0 : Math.PI; ch.legL.rotation.x = Math.sin(t * 20 + i) * 0.6; ch.legR.rotation.x = -Math.sin(t * 20 + i) * 0.6; });
+    stLights.forEach((l, i) => l.intensity = 30 + Math.sin(t * 20 + i) * 10);
+    if (nq > 0) FW.forEach((f, i) => { const b = Math.floor(i / 30), q = clamp(nq - b * 0.25), a = (i % 30) / 30 * Math.PI * 2, e = rnd(i) * 0.6 + 0.6; f.position.set(SX - 6 + b * 6 + Math.cos(a) * q * 8 * e, 26 + b * 3 + Math.sin(a) * q * 8 * e - q * q * 3, -60); });
+    const k = (t - T.G) / (T.H - T.G); fov(50); setCam(camera, [SX - 5, 2.6, base.z + 8], [SX - 11, 1.6, base.z - 4]); camera.userData.focus = 9; sunAt(base, 12);
+    if (nq > 0) { L.label('AÑO NUEVO 🎆', 540, 560, t, NEWYEAR, T.H, true); const g = fx; g.save(); g.fillStyle = '#ffffff'; g.fillRect(760, 1180, 220, 240); g.fillStyle = '#c8102e'; g.fillRect(760, 1180, 220, 60); g.font = '800 44px B'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('ENERO', 870, 1225); g.font = '800 140px B'; g.fillStyle = '#1a1a2e'; g.fillText('1', 870, 1385); g.restore(); }
+    else { const g = fx; const d = Math.floor((t - T.G) * 60) % 31 + 1; g.save(); g.fillStyle = '#ffffff'; g.fillRect(760, 1180, 220, 240); g.fillStyle = '#c8102e'; g.fillRect(760, 1180, 220, 60); g.font = '800 44px B'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(['OCT', 'NOV', 'DIC'][Math.floor((t - T.G) * 2) % 3], 870, 1225); g.font = '800 140px B'; g.fillStyle = '#1a1a2e'; g.fillText(String(d), 870, 1385); g.restore(); }
+  } else { // ---- no dinner, no back: stuck at 90° ----
+    kid.root.position.copy(base.clone().add(v3(0, 0, -0.65))); bow(kid, 1.4); kid.legL.rotation.x = kid.legR.rotation.x = -1.4; kid.body.position.set(0, 0.78 - 0.78 * Math.cos(1.4), -0.78 * Math.sin(1.4)); kid.head.rotation.x = -0.9; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1);
+    waiter.root.visible = false; const k = clamp((t - T.H) / (T.END - T.H)); fov(42); setCam(camera, [base.x + 3.4, 1.4, base.z + 2.4], [base.x, 1.2, base.z - 0.9]); camera.userData.focus = 4.4; sunAt(base, 8);
+    L.label('SIN CENA', 540, 1450, t, ws(67) - 0.05, T.END - 0.05, true); L.label('SIN ESPALDA', 540, 1590, t, ws(70) - 0.05, T.END - 0.05, true);
+    if (t > CRACK && t < CRACK + 1.0) death.update(t, CRACK, base.clone().add(v3(0, 1.0, -0.65)), {word: '¡CRAC!', soulStart: 1e9, ringSize: 0.01, punch: 0.06});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(72), T.END, 'ENVÍASELO A QUIEN ES DEMASIADO EDUCADO'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/street.mp3', t: 0, v: 0.25}, {f: 'sfx/tokyo.mp3', t: T.A2, v: 0.25}, {f: 'sfx/bow.mp3', t: B0, v: 0.5}, {f: 'sfx/bow2.mp3', t: ws(18), v: 0.4},
+  ...Array.from({length: 7}, (_, i) => ({f: 'sfx/bow2.mp3', t: T.C + 0.2 + i * 0.5, v: 0.35})), {f: 'sfx/thunk.mp3', t: FLOOR + 0.1, v: 0.55}, {f: 'sfx/thunk.mp3', t: FLOOR + 0.35, v: 0.5},
+  {f: 'sfx/shutters.mp3', t: CLOSE, v: 0.5}, {f: 'sfx/street.mp3', t: STREET, v: 0.3}, {f: 'sfx/newyear.mp3', t: NEWYEAR - 0.1, v: 0.45},
+  {f: 'sfx/stomach.mp3', t: GROWL, v: 0.5}, {f: 'sfx/crack.mp3', t: CRACK, v: 0.6},
+];
+window.__ready = true;
+</script>
+</body></html>
