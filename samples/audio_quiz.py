@@ -29,7 +29,8 @@ def loop(sig, n):
 def main(video):
     data = json.loads(Path(video + ".events.json").read_text())
     n = int(data["dur"] * SR)
-    out = loop(decode(SFX / "xmas_bed.mp3"), n) * 0.32
+    bed = sys.argv[2] if len(sys.argv) > 2 else "xmas_bed"
+    out = loop(decode(SFX / f"{bed}.mp3"), n) * 0.32
     S = {k: decode(SFX / f"{k}.mp3") for k in ["tick", "ding", "levelup", "swoosh"]}
 
     def add(sig, t, g=1.0):
