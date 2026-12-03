@@ -89,7 +89,7 @@ function draw(t) {
 
   if (t < T.B) { // ---- badly parked bike on the bridge ----
     myBike.position.set(BAD.x, 0.75, BAD.z); myBike.rotation.set(Math.PI / 2 - 0.1, 0.4, 0); kid.root.position.set(6.6, 0.85, 9.2); kid.root.rotation.y = 0.6; kid.smile.scale.set(1.4, 1.4, 1); kid.armR.rotation.set(-0.4, 0, -0.9);
-    const k = t / T.B; fov(48); setCam(camera, [lerp(12, 11, k), lerp(4, 3.2, k), lerp(23.5, 15, k)], [lerp(8, 8, k), lerp(5, 1.2, k), lerp(-6, 9, k)]); camera.userData.focus = lerp(30, 7, k); sunAt(v3(8, 0, 9), 12);
+    const k = t / T.B; fov(48); setCam(camera, [lerp(11, 9.4, k), lerp(5, 3.6, k), lerp(24, 15.5, k)], [lerp(7.5, 7.0, k), lerp(5, 1.3, k), lerp(-6, 9, k)]); camera.userData.focus = lerp(30, 7, k); sunAt(v3(8, 0, 9), 12);
     L.label('ÁMSTERDAM', 540, 560, t, 0.3, T.B - 0.1, true); L.label('APARCADA FATAL', 540, 1450, t, ws(6), T.B, true);
   } else if (t < T.C) { // ---- the sensible thing: move it to the rack ----
     myBike.position.set(4.8, 0, -2); myBike.rotation.set(0, Math.PI / 2, 0); kid.root.position.set(6.2, 0, -0.6); kid.root.rotation.y = -0.8; kid.smile.scale.set(1.5, 1.5, 1); kid.armR.rotation.set(-2.6, 0, 0.3);
@@ -119,14 +119,14 @@ function draw(t) {
     myBike.visible = false; pile.visible = false; const P0 = dyn.position; const ped = t * 14;
     kid.root.position.set(P0.x - 0.05, 0.55, P0.z); kid.root.rotation.y = Math.PI / 2; kid.body.rotation.x = 0.35; kid.legL.rotation.x = -1.2 + Math.sin(ped) * 0.6; kid.legR.rotation.x = -1.2 - Math.sin(ped) * 0.6; kid.armL.rotation.set(-1.2, 0, 0); kid.armR.rotation.set(-1.2, 0, 0); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.8, 1.0, 1);
     dynWheel.rotation.z = -ped;
-    if (t < LIGHT) { fov(40); setCam(camera, [P0.x + 1.5, 1.6, P0.z + 4.2], [P0.x - 0.4, 1.1, P0.z]); camera.userData.focus = 4.3; shout(fx, t, JUDGE, LIGHT, 540, 780, '¡CULPABLE!', {size: 72}); L.label('CONDENA: PEDALEAR', 540, 1450, t, ws(40), LIGHT, true); }
+    if (t < LIGHT) { fov(40); setCam(camera, [P0.x + 3.6, 2.4, P0.z + 3.8], [P0.x + 0.45, 1.9, P0.z]); camera.userData.focus = 5; shout(fx, t, JUDGE, LIGHT, 540, 780, '¡CULPABLE!', {size: 72}); L.label('CONDENA: PEDALEAR', 540, 1450, t, ws(40), LIGHT, true); }
     else { const k = smooth(LIGHT, T.H, t); fov(52); setCam(camera, [lerp(P0.x + 2, 14, k), lerp(2, 9, k), lerp(P0.z + 6, 18, k)], [lerp(P0.x, 6, k), lerp(1.2, 5, k), lerp(P0.z, -12, k)]); camera.userData.focus = 15; L.label('⚡ LUZ PARA ÁMSTERDAM', 540, 1450, t, LIGHT + 0.1, T.H, true); }
     sunAt(v3(P0.x, 0, P0.z), 8);
   } else { // ---- no bike, no holidays ----
     myBike.visible = false; pile.visible = false; const P0 = dyn.position; const ped = t * 9;
     kid.root.position.set(P0.x - 0.05, 0.55, P0.z); kid.root.rotation.y = Math.PI / 2; kid.body.rotation.x = 0.5; kid.legL.rotation.x = -1.2 + Math.sin(ped) * 0.6; kid.legR.rotation.x = -1.2 - Math.sin(ped) * 0.6; kid.armL.rotation.set(-1.0, 0, 0); kid.armR.rotation.set(-1.0, 0, 0); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); kid.head.rotation.z = 0.2;
     dynWheel.rotation.z = -ped; kid.root.updateMatrixWorld(true); const hp = new THREE.Vector3(); kid.head.getWorldPosition(hp); sweat.forEach((s, i) => { const q = ((t * 1.2) + i / 3) % 1; s.position.set(hp.x + (i - 1) * 0.3, hp.y + 0.2 - q * 0.8, hp.z + 0.3); });
-    const k = clamp((t - T.H) / (T.END - T.H)); fov(42); setCam(camera, [P0.x + lerp(1.2, 1.6, k), lerp(1.7, 1.9, k), P0.z + lerp(3.4, 4.2, k)], [P0.x - 0.2, 1.3, P0.z]); camera.userData.focus = 3.6; sunAt(v3(P0.x, 0, P0.z), 8);
+    const k = clamp((t - T.H) / (T.END - T.H)); fov(42); setCam(camera, [P0.x + lerp(3.4, 3.9, k), lerp(2.5, 2.7, k), P0.z + lerp(3.4, 4.2, k)], [P0.x + 0.45, 2.0, P0.z]); camera.userData.focus = 4.8; sunAt(v3(P0.x, 0, P0.z), 8);
     L.label('SIN BICI', 540, 1450, t, ws(59) - 0.05, T.END, true); L.label('SIN VACACIONES', 540, 1590, t, ws(62) - 0.05, T.END, true);
   }
 }
