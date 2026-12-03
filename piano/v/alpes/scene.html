@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, speedLines, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner} from '/lib/promo.js';
+import {stepPill, stamp, shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#2a7ad8'], [.6, '#9ccaf0'], [1, '#f0f8ff']]); scene.fog = new THREE.Fog(0xe8f0fa, 120, 900);
+sun.intensity = 3; hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8) { sun.target.position.copy(p); sun.position.set(p.x + 14, p.y + 24, p.z + 16); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 150}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const eyes = (parent, x, y, z, s = 1, sep = 0.08) => [-1, 1].map(k => { const e = mesh(new THREE.SphereGeometry(0.05 * s, 12, 10), M(0xffffff, {r: .2}), x + k * sep * s, y, z, parent, false); mesh(new THREE.SphereGeometry(0.028 * s, 10, 8), M(0x111111), 0, 0, 0.035 * s, e, false); return e; });
+
+// ======================= ALPINE MEADOW =======================
+const g0 = mesh(new THREE.PlaneGeometry(600, 600, 60, 60), pbr('leafy_grass', [80, 80], {color: 0xa8d870}), 0, 0, 0, scene, false); g0.rotation.x = -Math.PI / 2; g0.receiveShadow = true;
+{ const p = g0.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const r = Math.hypot(x, y); p.setZ(i, r < 40 ? 0 : (r - 40) * 0.08 * (1 + Math.sin(x * 0.05) * 0.5)); } g0.geometry.computeVertexNormals(); }
+[[-120, -260, 90, 170], [20, -320, 120, 220], [170, -260, 80, 150], [-260, -200, 70, 120], [300, -300, 100, 180]].forEach(([x, z, r, h]) => { mesh(new THREE.ConeGeometry(r, h, 7), M(0x7a8090, {r: 1, f: true}), x, h / 2 - 5, z, scene, false); mesh(new THREE.ConeGeometry(r * 0.42, h * 0.42, 7), M(0xffffff, {r: .8, f: true}), x, h - h * 0.21 - 5 + 0.5, z, scene, false); });
+for (let i = 0; i < 40; i++) { const x = (rnd(i) - .5) * 200, z = -40 - rnd(i + 3) * 60; mesh(new THREE.ConeGeometry(1.5, 5, 7), M(0x2a5a3a, {r: .9}), x, 2.5 + Math.max(0, Math.hypot(x, z) - 40) * 0.08, z, scene); }
+for (let i = 0; i < 80; i++) mesh(new THREE.SphereGeometry(0.08, 6, 5), M([0xffffff, 0xffd020, 0xd04aff][i % 3]), (rnd(i) - .5) * 30, 0.08, (rnd(i + 5) - .5) * 20, scene, false);
+// chalet
+const chalet = new THREE.Group(); scene.add(chalet); chalet.position.set(-6, 0, -8);
+{ const wood = M(0x8a5a30, {r: .8}); mesh(RB(7, 4, 6, 0.1), wood, 0, 2, 0, chalet); mesh(RB(7.2, 0.8, 6.2, 0.1), M(0xf4f0e8), 0, 0.4, 0, chalet); const roof = mesh(new THREE.CylinderGeometry(0.1, 5.2, 3, 4, 1), M(0x5a3a20), 0, 5.4, 0, chalet); roof.rotation.y = Math.PI / 4; roof.scale.set(1.4, 1, 1.2);
+  mesh(new THREE.BoxGeometry(7.6, 0.3, 6.6), M(0xffffff), 0, 4.1, 0, chalet); for (let i = 0; i < 3; i++) { mesh(new THREE.BoxGeometry(1, 1, 0.1), M(0x2a3a4a), -2.2 + i * 2.2, 2.4, 3.02, chalet, false); mesh(new THREE.BoxGeometry(1.2, 0.3, 0.3), M(0xff3d6a), -2.2 + i * 2.2, 1.8, 3.1, chalet); }
+  mesh(new THREE.PlaneGeometry(2.2, 0.6), new THREE.MeshBasicMaterial({map: textTexture('CHALET MUUU', {w: 512, h: 140, bg: '#5a3a20', fg: '#ffe0a0', size: 80})}), 0, 3.4, 3.03, chalet, false); }
+// swiss flag
+mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), M(0xdddddd), 3, 3, -4, scene); mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({map: textTexture('✚', {w: 128, h: 128, bg: '#d8222a', fg: '#fff', size: 100}), side: THREE.DoubleSide}), 3.85, 5.2, -4, scene, false);
+// cow
+const cow = new THREE.Group(); scene.add(cow);
+{ const cT = canvasTex(256, 256, g => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#1a1a1a'; for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(rnd(i) * 256, rnd(i + 3) * 256, 20 + rnd(i + 5) * 30, 15 + rnd(i + 7) * 20, rnd(i) * 3, 0, 7); g.fill(); } }); const cm = new THREE.MeshStandardMaterial({map: cT, roughness: .7});
+  mesh(new THREE.CapsuleGeometry(0.7, 1.4, 8, 16), cm, 0, 1.4, 0, cow).rotation.z = Math.PI / 2; [[-0.7, -0.35], [-0.7, 0.35], [0.7, -0.35], [0.7, 0.35]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.9, 8), cm, x, 0.45, z, cow));
+  const hd = new THREE.Group(); cow.add(hd); hd.position.set(1.5, 1.9, 0); cow.userData.head = hd; mesh(new THREE.SphereGeometry(0.5, 16, 12), cm, 0, 0, 0, hd).scale.set(1, 1, 0.9); mesh(new THREE.SphereGeometry(0.35, 14, 10), M(0xffb0b8), 0.42, -0.2, 0, hd).scale.set(0.8, 0.8, 1.2);
+  [-1, 1].forEach(s => { const h = mesh(new THREE.ConeGeometry(0.07, 0.35, 8), M(0xf0e8d0), 0, 0.5, s * 0.3, hd); h.rotation.x = -s * 0.5; mesh(new THREE.SphereGeometry(0.12, 8, 6), cm, -0.05, 0.25, s * 0.5, hd).scale.set(0.6, 0.4, 1.2); });
+  const ey = eyes(hd, 0.3, 0.15, 0, 2.2, 0.1); ey.forEach((e, i) => { e.position.set(0.36, 0.18, (i ? 1 : -1) * 0.2); e.rotation.y = Math.PI / 2; });
+  const bell = mesh(new THREE.ConeGeometry(0.18, 0.3, 12, 1, true), M(0xffc928, {m: 1, r: .2}), 1.2, 1.15, 0, cow); }
+// cuckoo clock on chalet front
+const cuckoo = new THREE.Group(); scene.add(cuckoo); cuckoo.position.set(-6 + 2.6, 2.2, -8 + 3.12);
+{ mesh(RB(0.9, 1.1, 0.3, 0.05), M(0x6a3a1a), 0, 0, 0, cuckoo); const r = mesh(new THREE.CylinderGeometry(0.1, 0.75, 0.4, 4), M(0x4a2a10), 0, 0.7, 0, cuckoo); r.rotation.y = Math.PI / 4; mesh(new THREE.CircleGeometry(0.3, 24), M(0xf4f0e0), 0, -0.1, 0.16, cuckoo, false);
+  cuckoo.userData.bird = new THREE.Group(); cuckoo.add(cuckoo.userData.bird); mesh(new THREE.SphereGeometry(0.12, 10, 8), M(0xffc928), 0, 0, 0, cuckoo.userData.bird); mesh(new THREE.ConeGeometry(0.04, 0.12, 6), M(0xff8a20), 0, 0, 0.13, cuckoo.userData.bird).rotation.x = Math.PI / 2; cuckoo.userData.bird.position.set(0, 0.32, 0.1);
+  const beret = mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.04, 12), M(0x1a1a2a), 0, 0.1, 0, cuckoo.userData.bird, false); }
+// cheese mountain
+const cheese = new THREE.Group(); scene.add(cheese); cheese.position.set(14, 0, -6); { const cm = M(0xffd040, {r: .5}); mesh(new THREE.ConeGeometry(4, 6, 5, 1), cm, 0, 3, 0, cheese).rotation.y = 0.3; for (let i = 0; i < 14; i++) { const a = rnd(i) * 6.28, h = rnd(i + 2) * 5; mesh(new THREE.SphereGeometry(0.25 + rnd(i + 4) * 0.3, 10, 8), M(0xc89a20), Math.cos(a) * (4 - h * 0.66) * 0.8, h + 0.3, Math.sin(a) * (4 - h * 0.66) * 0.8, cheese, false); } }
+const sandwich = new THREE.Group(); { mesh(RB(0.5, 0.12, 0.3, 0.05), M(0xe0b070), 0, 0, 0, sandwich); mesh(RB(0.48, 0.05, 0.28, 0.02), M(0x7ad050), 0, 0.08, 0, sandwich); mesh(RB(0.5, 0.12, 0.3, 0.05), M(0xe0b070), 0, 0.15, 0, sandwich); mesh(RB(0.62, 0.42, 0.42, 0.05), new THREE.MeshPhysicalMaterial({color: 0xcfeeff, transmission: .4, roughness: .05, transparent: true, opacity: .55}), 0, 0.07, 0, sandwich, false); }
+// ski slope (x = 120): long tilted plane with snow, ironing board
+const SL = v3(120, 0, 0); const slope = mesh(new THREE.PlaneGeometry(40, 200), M(0xf4f8ff, {r: .6}), SL.x, 30, -60, scene, false); slope.rotation.x = -Math.PI / 2 + 0.32; slope.receiveShadow = true;
+for (let i = 0; i < 20; i++) mesh(new THREE.ConeGeometry(1.2, 4, 7), M(0x1a4a2a), SL.x + (i % 2 ? -16 : 16) + (rnd(i) - .5) * 4, 0, -10 - i * 9, scene).position.y = 2 + Math.tan(0.32) * (10 + i * 9) * 1;
+const board = new THREE.Group(); scene.add(board); { mesh(RB(0.5, 0.06, 1.8, 0.05), M(0x6ab0e8, {r: .5}), 0, 0, 0, board); const tip = mesh(new THREE.ConeGeometry(0.25, 0.4, 3), M(0x6ab0e8), 0, 0, 1.05, board); tip.rotation.x = Math.PI / 2; tip.scale.set(1, 1, 0.25); }
+const snowSpray = makeDust(scene, 40, 0xffffff);
+// fondue table
+const fondue = new THREE.Group(); scene.add(fondue); fondue.position.set(-6, 0, -2.5); { mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.08, 24), M(0xd8222a), 0, 1.0, 0, fondue); mesh(new THREE.CylinderGeometry(0.08, 0.1, 1, 8), M(0x5a3a20), 0, 0.5, 0, fondue); const pot = mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.35, 20), M(0x9a2a1a, {r: .3}), 0, 1.22, 0, fondue); mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.02, 20), M(0xffd860, {r: .3}), 0, 1.38, 0, fondue, false); }
+const kid = makeCharacter2(scene, {hair: 0x6a3a1a, hairStyle: 'spiky', shirt: 0xd8222a, pants: 0x2a3550, shoes: 0x5a3a20, eyes: 0x3a6a3a});
+const beanie = mesh(new THREE.SphereGeometry(0.44, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffffff, {r: .9}), 0, 0.22, 0, kid.head, false); mesh(new THREE.SphereGeometry(0.12, 10, 8), M(0xd8222a), 0, 0.66, 0, kid.head, false);
+kid.handR.add(sandwich); sandwich.position.set(0, -0.15, 0.12);
+const notes = [0, 1, 2, 3].map(() => mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({map: canvasTex(128, 128, g => { g.font = '900 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.strokeText('♪', 64, 70); g.fillStyle = '#d8222a'; g.fillText('♪', 64, 70); }), transparent: true, depthWrite: false}), 0, -50, 0, scene, false));
+await texReady();
+
+// ======================= TIMING =======================
+const BITE = ws(18) - 0.1, ERR = ws(21) - 0.05, S1t = ws(25) - 0.08, S2t = ws(33) - 0.08, S3t = ws(46) - 0.08, S4t = ws(55) - 0.08, FIN = ws(65) - 0.08, CTA = ws(77);
+const T = {B: ws(12) - 0.08, END: we(82) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['los', 4], ['Alpes', 5, 5, C], ['suizos', 6, 6, C]],
+  [['se', 7], ['te', 8], ['congela', 9, 9, C], ['el', 10], ['bocadillo,', 11, 11, O]],
+  [['la', 12], ['mayoría', 13, 13, O], ['de', 14], ['la', 15], ['gente', 16], ['se', 17], ['lo', 18], ['come', 19, 19, P], ['igual?', 20]],
+  [['¡Esto', 21], ['es', 22], ['un', 23], ['error!', 24, 24, P]],
+  [['Primero,', 25, 25, Y], ['le', 26], ['cantas', 27], ['un', 28], ['yodel', 29, 29, O], ['a', 30], ['una', 31], ['vaca.', 32, 32, C]],
+  [['Después,', 33, 33, Y], ['un', 34], ['reloj', 35, 35, O], ['de', 36, 36, O], ['cuco', 37, 37, O], ['te', 38], ['tiene', 39], ['que', 40]],
+  [['decir', 41], ['la', 42], ['hora', 43], ['en', 44], ['francés.', 45, 45, C]],
+  [['Luego,', 46, 46, Y], ['cambias', 47], ['tu', 48], ['bocadillo', 49, 49, O], ['por', 50], ['una', 51], ['montaña', 52, 52, Y], ['de', 53, 53, Y], ['queso.', 54, 54, Y]],
+  [['Y', 55], ['por', 56, 56, Y], ['último,', 57, 57, Y], ['bajas', 58], ['esquiando', 59, 59, C], ['en', 60], ['una', 61], ['tabla', 62, 62, P], ['de', 63, 63, P], ['planchar.', 64, 64, P]],
+  [['¡Y', 65], ['así,', 66], ['finalmente,', 67, 67, G], ['la', 68], ['vaca', 69, 69, C], ['te', 70], ['invita', 71], ['a', 72], ['fondue', 73, 73, Y], ['en', 74], ['su', 75], ['chalet!', 76, 76, O]],
+  [['¡Envíaselo', 77, 77, Y], ['a', 78], ['quien', 79], ['siempre', 80], ['tiene', 81], ['hambre!', 82, 82, O]],
+], ws);
+const L = makeLabeler(camera);
+const KP = v3(0, 0, 2);
+function slopeY(z) { return (-z - 0) * Math.tan(0.32) + 30 - 60 * Math.tan(0.32) * 1 + 0; }
+
+function draw(t) {
+  fov(44); kid.reset(t); kid.root.visible = true; kid.root.position.copy(KP); kid.root.rotation.set(0, 0, 0); kid.body.rotation.set(0, 0, 0); cow.position.set(3.2, 0, 0.5); cow.rotation.y = -2.4; cow.userData.head.rotation.set(0, 0, 0);
+  sandwich.visible = t < S3t + 0.6; notes.forEach(n => n.position.y = -50); snowSpray.hide(); cuckoo.userData.bird.position.z = 0.1; sunAt(KP, 8);
+
+  if (t < S1t) { // ---- frozen sandwich; bite -> ERROR ----
+    kid.armR.rotation.set(-1.6, 0, 0.3); kid.body.rotation.z = Math.sin(t * 40) * 0.02; kid.root.rotation.y = 0.3;
+    if (t < T.B) { const k = t / T.B; fov(48); setCam(camera, [lerp(14, 2.2, k), lerp(8, 1.9, k), lerp(22, 4.6, k)], [lerp(0, 0.2, k), lerp(4, 1.5, k), lerp(-30, 1.8, k)]); camera.userData.focus = lerp(30, 4.5, k); L.label('ALPES SUIZOS', 540, 560, t, 0.3, ws(7), true); if (t > ws(9)) L.label('❄ BOCADILLO CONGELADO', 540, 1450, t, ws(9), T.B, true); }
+    else { const bite = t > BITE; if (bite) { kid.armR.rotation.set(-2.2, 0, 0.5); kid.scared(); } else kid.mouthO.visible = true;
+      const k = (t - T.B) / (S1t - T.B); fov(40); setCam(camera, [lerp(2.4, 2.0, k), 2.0, lerp(5.6, 5.0, k)], [0.2, 1.5, 2], t > ERR ? 0.02 * Math.exp(-(t - ERR) * 4) : 0, t); camera.userData.focus = 3;
+      if (bite) shout(fx, t, BITE + 0.05, ERR + 0.3, 780, 780, '¡CRAC! 🦷', {size: 62}); stamp(fx, t, ERR, S1t + 0.15, 'ERROR', 'error'); }
+  } else if (t < S2t) { // ---- ① yodel to a cow ----
+    kid.root.rotation.y = 1.1; kid.armL.rotation.set(-1.6, 0, -0.9); kid.armR.rotation.set(-1.6, 0, 0.9); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(1, 0.5 + Math.abs(Math.sin(t * 9)) * 1, 1);
+    kid.root.updateMatrixWorld(true); const hp = new THREE.Vector3(); kid.head.getWorldPosition(hp); notes.forEach((n, i) => { const q = ((t - S1t) * 0.7 + i / 4) % 1; n.position.set(hp.x + q * 2.6, hp.y + 0.3 + q * 0.7 + Math.sin(q * 8 + i) * 0.15, hp.z - q * 1.0); n.lookAt(camera.position); });
+    cow.userData.head.rotation.z = Math.sin(t * 4) * 0.15; cow.rotation.y = -2.4 + Math.sin(t * 3) * 0.05; const k = (t - S1t) / (S2t - S1t);
+    fov(44); setCam(camera, [lerp(-1.8, -1.4, k), 2.2, lerp(7.4, 6.8, k)], [1.3, 1.4, 1.2]); camera.userData.focus = 6;
+    stepPill(fx, t, S1t + 0.1, S2t, 1, 'YODEL PARA UNA VACA'); if (t > ws(32)) shout(fx, t, ws(32), S2t, 820, 820, '¡MUUU!', {size: 56});
+  } else if (t < S3t) { // ---- ② the cuckoo tells the time in French ----
+    kid.root.position.set(cuckoo.position.x + 1.5, 0, cuckoo.position.z + 1.6); kid.root.rotation.y = Math.PI + 0.7; kid.head.rotation.x = -0.25; kid.armR.rotation.set(-1.0, 0, 0.3);
+    const out = t > ws(41); cuckoo.userData.bird.position.z = out ? 0.1 + Math.min(0.6, (t - ws(41)) * 3) : 0.1; const k = (t - S2t) / (S3t - S2t);
+    fov(40); setCam(camera, [cuckoo.position.x - lerp(0.6, 0.4, k), 2.3, cuckoo.position.z + lerp(4.6, 4.0, k)], [cuckoo.position.x + 0.5, 1.8, cuckoo.position.z]); camera.userData.focus = 3.8; sunAt(cuckoo.position, 6);
+    stepPill(fx, t, S2t + 0.1, S3t, 2, 'CUCO FRANCÉS'); if (out) shout(fx, t, ws(41), S3t, 700, 760, '¡IL EST CUCÚ HEURES!', {size: 40});
+  } else if (t < S4t) { // ---- ③ trade the sandwich for a mountain of cheese ----
+    kid.root.position.set(cheese.position.x - 3.4, 0, cheese.position.z + 3.2); kid.root.rotation.y = 0.8; const swap = t > ws(50); if (!swap) kid.armR.rotation.set(-1.6, 0, 0.2); else { kid.armL.rotation.set(-2.6, 0, -0.3); kid.armR.rotation.set(-2.6, 0, 0.3); kid.smile.scale.set(1.7, 1.7, 1); }
+    cheese.scale.setScalar(easeOutBack(clamp((t - ws(51)) / 0.6)) || 0.001); const k = (t - S3t) / (S4t - S3t);
+    fov(48); setCam(camera, [cheese.position.x + lerp(-6, -5, k), lerp(2.5, 3.5, k), cheese.position.z + lerp(10, 11, k)], [cheese.position.x - 1.2, 2.4, cheese.position.z]); camera.userData.focus = 9; sunAt(cheese.position, 10);
+    stepPill(fx, t, S3t + 0.1, S4t, 3, 'BOCADILLO → QUESO'); if (swap) shout(fx, t, ws(52), S4t, 300, 760, '¡TRATO!', {size: 60});
+  } else if (t < FIN) { // ---- ④ ski down on an ironing board ----
+    const q = smooth(S4t, FIN, t); const z = lerp(-150, -20, q); const y = Math.tan(0.32) * (-60 - z) + 30; board.position.set(SL.x + Math.sin(t * 3) * 3, y + 0.12, z); board.rotation.set(0.32, Math.PI + Math.sin(t * 3) * 0.2, 0);
+    kid.root.position.set(board.position.x, y + 0.18, z); kid.root.rotation.set(0.32, Math.PI + Math.sin(t * 3) * 0.2, 0); kid.legL.rotation.x = -0.3; kid.legR.rotation.x = -0.3; kid.body.rotation.x = 0.2; kid.armL.rotation.set(0, 0, -1.4); kid.armR.rotation.set(0, 0, 1.4); kid.smile.scale.set(1.6, 1.6, 1);
+    snowSpray.update(((t * 2) % 1), board.position.x, y + 0.2, z - 1.2, {spread: 0.8, size: 0.4, rise: 0.6});
+    fov(54); setCam(camera, [board.position.x + 2.5, y + 2.4, z - 5.5], [board.position.x, y + 0.9, z], 0.02, t); camera.userData.focus = 6; sunAt(v3(board.position.x, y, z), 8); speedLines(fx, t, {alpha: 0.35});
+    stepPill(fx, t, S4t + 0.1, FIN, 4, 'ESQUÍ EN TABLA DE PLANCHAR');
+  } else { // ---- finally: fondue with the cow in her chalet ----
+    kid.root.position.set(fondue.position.x - 1.2, 0, fondue.position.z + 0.4); kid.root.rotation.y = 1.4; kid.smile.scale.set(1.6, 1.6, 1); kid.armR.rotation.set(-1.3, 0, 0.4);
+    cow.position.set(fondue.position.x + 1.5, 0, fondue.position.z - 0.3); cow.rotation.y = Math.PI + 0.2; cow.userData.head.rotation.z = -0.3 + Math.sin(t * 3) * 0.1;
+    const k = clamp((t - FIN) / (T.END - FIN)); fov(44); setCam(camera, [fondue.position.x + lerp(0.4, 0.8, k), lerp(2.4, 2.8, k), fondue.position.z + lerp(4.6, 5.6, k)], [fondue.position.x, 1.4, fondue.position.z - 0.5]); camera.userData.focus = 5; sunAt(fondue.position, 8);
+    stamp(fx, t, ws(67) - 0.05, CTA - 0.1, 'FINALMENTE', 'ok', {y: 1250}); if (t > ws(73)) shout(fx, t, ws(73), T.END, 760, 760, '¡MUUU-ndue!', {size: 52});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, CTA, T.END, 'ENVÍASELO A QUIEN SIEMPRE TIENE HAMBRE'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/alps.mp3', t: 0, v: 0.28}, {f: 'sfx/error.mp3', t: ERR, v: 0.45}, {f: 'sfx/yodel.mp3', t: ws(29), v: 0.3}, {f: 'sfx/cuckoo.mp3', t: ws(41), v: 0.4},
+  {f: 'sfx/alps.mp3', t: S3t, v: 0.2}, {f: 'sfx/ski.mp3', t: S4t + 0.2, v: 0.4}, {f: 'sfx/ok.mp3', t: ws(67), v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+const SKY = skyTexture([[0, '#2a8ae0'], [.6, '#9ad8f4'], [1, '#f0fbff']]), DEEP = new THREE.Color(0x0e6a9a);
+const FOGA = new THREE.Fog(0xcfeefa, 80, 600), FOGU = new THREE.Fog(0x1580b0, 3, 55);
+scene.background = SKY; scene.fog = FOGA; sun.intensity = 3; hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 12, p.y + 30, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 150}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ======================= LAGOON =======================
+const waveT = canvasTex(512, 512, g => { g.fillStyle = '#3ad0d8'; g.fillRect(0, 0, 512, 512); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; for (let i = 0; i < 60; i++) { g.beginPath(); const x = rnd(i) * 512, y = rnd(i + 9) * 512; g.ellipse(x, y, 20 + rnd(i + 3) * 30, 6, 0, 0, 7); g.stroke(); } }); waveT.wrapS = waveT.wrapT = THREE.RepeatWrapping; waveT.repeat.set(60, 60);
+const sea = mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({map: waveT, roughness: .15, metalness: .1, transparent: true, opacity: .88, side: THREE.DoubleSide}), 0, 0, 0, scene, false); sea.rotation.x = -Math.PI / 2;
+const floor = mesh(new THREE.PlaneGeometry(400, 400), pbr('sand_01', [60, 60], {color: 0xf8f0d8}), 0, -12, 0, scene, false); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+// bungalows
+for (let i = 0; i < 7; i++) { const g = new THREE.Group(); scene.add(g); g.position.set(-30 + i * 10, 0, -30 - Math.abs(i - 3) * 4); for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) mesh(new THREE.CylinderGeometry(0.15, 0.15, 14, 6), M(0x7a5a3a), x, -5, z, g);
+  mesh(RB(5, 2.4, 5, 0.1), M(0xe8d8b8), 0, 3, 0, g); const roof = mesh(new THREE.ConeGeometry(4.4, 2.4, 4), M(0x9a7a4a, {r: 1}), 0, 5.4, 0, g); roof.rotation.y = Math.PI / 4; mesh(new THREE.BoxGeometry(6, 0.2, 2), M(0x8a6a4a), 0, 1.7, 3.4, g); }
+mesh(new THREE.BoxGeometry(80, 0.3, 1.6), M(0x8a6a4a), 0, 1.6, -18, scene);
+for (let i = 0; i < 5; i++) { const pm = new THREE.Group(); scene.add(pm); pm.position.set(50 + i * 6, 0, -45 + i * 3); mesh(new THREE.CylinderGeometry(0.25, 0.35, 9, 8), M(0x8a6a4a), 0, 4.5, 0, pm).rotation.z = 0.15; for (let k = 0; k < 6; k++) { const l = mesh(new THREE.BoxGeometry(4, 0.05, 0.8), M(0x3a8a3a), Math.cos(k) * 1.6, 9, Math.sin(k) * 1.6, pm); l.rotation.set(0, -k, -0.4); } }
+const island = mesh(new THREE.SphereGeometry(30, 24, 12), M(0xf4ead0, {r: 1}), 65, -27, -50, scene, false);
+// corals
+const CCOL = [0xff6a8a, 0xffa040, 0xd04aff, 0xffe040, 0x40e0c0];
+for (let i = 0; i < 60; i++) { const x = (rnd(i) - .5) * 70, z = (rnd(i + 3) - .5) * 70; const c = mesh(i % 3 ? new THREE.SphereGeometry(0.6 + rnd(i + 5), 10, 8) : new THREE.ConeGeometry(0.4, 2 + rnd(i) * 2, 8), M(CCOL[i % 5], {r: .7}), x, -12 + (i % 3 ? 0.3 : 1.2), z, scene); if (i % 3) c.scale.y = 0.6 + rnd(i + 7); }
+const rays = []; for (let i = 0; i < 8; i++) { const r = mesh(new THREE.PlaneGeometry(1.5, 16), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide}), -8 + i * 2.5, -6, -6 + rnd(i) * 4, scene, false); r.rotation.z = 0.25; rays.push(r); }
+// fish (instanced)
+const fishGeo = (() => { const b = new THREE.SphereGeometry(0.18, 8, 6); b.scale(1.6, 1, 0.5); const t = new THREE.ConeGeometry(0.14, 0.25, 4); t.rotateZ(Math.PI / 2); t.translate(-0.36, 0, 0); return mergeGeometries([b, t].map(g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; })); })();
+const NF = 1000, fish = new THREE.InstancedMesh(fishGeo, new THREE.MeshStandardMaterial({roughness: .4}), NF); fish.frustumCulled = false; scene.add(fish); const fo = new THREE.Object3D();
+const FC = [0xffc928, 0xff6a3d, 0x2a9df4, 0xffffff, 0xff3d9a, 0x40e0c0].map(c => new THREE.Color(c)); for (let i = 0; i < NF; i++) fish.setColorAt(i, FC[i % 6]);
+// whale shark
+const shark = new THREE.Group(); scene.add(shark);
+{ const spT = canvasTex(512, 256, g => { g.fillStyle = '#3a5a7a'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#e8f0f8'; for (let i = 0; i < 160; i++) { g.beginPath(); g.arc(rnd(i) * 512, rnd(i + 4) * 160, 3 + rnd(i + 2) * 5, 0, 7); g.fill(); } g.fillStyle = '#dfe8ee'; g.fillRect(0, 170, 512, 86); });
+  const sm = new THREE.MeshStandardMaterial({map: spT, roughness: .6}); const body = mesh(new THREE.SphereGeometry(3, 32, 20), sm, 0, 0, 0, shark); body.scale.set(3.4, 1, 1.2);
+  const tail = mesh(new THREE.ConeGeometry(1.6, 4, 4), sm, -11, 0.6, 0, shark); tail.rotation.z = Math.PI / 2; tail.scale.set(1, 1, 0.2); mesh(new THREE.ConeGeometry(1.2, 3, 4), sm, -2, 3.2, 0, shark).scale.set(1, 1, 0.2);
+  [-1, 1].forEach(s => { const f = mesh(new THREE.ConeGeometry(1, 4, 4), sm, 1, -1.6, s * 2.6, shark); f.rotation.set(s * 1.2, 0, -0.6); f.scale.set(1, 1, 0.2); });
+  [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.28, 12, 10), M(0xffffff), 8.6, 1.1, s * 2.3, shark, false); mesh(new THREE.SphereGeometry(0.16, 10, 8), M(0x111111), 8.85, 1.1, s * 2.4, shark, false); }); }
+const jaw = mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshBasicMaterial({color: 0x1a0a18}), 9.9, -0.3, 0, shark, false); jaw.scale.set(0.4, 0.5, 2.4);
+const toast = new THREE.Group(); { mesh(RB(0.34, 0.06, 0.3, 0.03), M(0xd8a050), 0, 0, 0, toast); mesh(RB(0.3, 0.02, 0.26, 0.01), M(0xf0c870), 0, 0.035, 0, toast, false); }
+const kid = makeCharacter2(scene, {hair: 0x3a2214, hairStyle: 'spiky', shirt: 0xff6b3d, pants: 0x1eb5a0, shoes: 0xffc928, eyes: 0x3a5a8a});
+kid.handR.add(toast); toast.position.set(0, -0.12, 0.1);
+const mask = new THREE.Group(); kid.head.add(mask); mask.position.set(0, 0.12, 0.38); mesh(RB(0.55, 0.28, 0.12, 0.08), new THREE.MeshPhysicalMaterial({color: 0xbfe8ff, transmission: .5, transparent: true, opacity: .6, roughness: .05}), 0, 0, 0, mask, false); mesh(new THREE.TorusGeometry(0.3, 0.025, 6, 24), M(0xffc928), 0, 0, -0.02, mask, false).scale.set(1, 0.55, 1);
+mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 8), M(0xffc928), 0.3, 0.35, 0.2, kid.head, false);
+const bubbles = makeDust(scene, 30, 0xe8f8ff);
+const death = makeDeath(scene, {fx, camera});
+await texReady();
+
+// ======================= TIMING =======================
+const LOOK = ws(16), SWARM = ws(22), LIFT = ws(28), SERVE = ws(35), IMPACT = ws(44) + 0.05;
+const T = {B: ws(14) - 0.08, C: ws(21) - 0.08, D: ws(28) - 0.08, E: ws(34) - 0.08, END: we(51) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['las', 4], ['Maldivas', 5, 5, C]],
+  [['haces', 6], ['snorkel', 7, 7, C], ['con', 8], ['una', 9], ['tostada', 10, 10, O], ['en', 11], ['la', 12], ['mano,', 13]],
+  [['lo', 14], ['más', 15], ['probable', 16, 16, P], ['es', 17], ['que', 18], ['te', 19], ['mueras,', 20, 20, P]],
+  [['porque', 21], ['mil', 22, 22, Y], ['peces', 23, 23, Y], ['vienen', 24], ['a', 25], ['por', 26], ['ella,', 27, 27, O]],
+  [['te', 28], ['levantan', 29, 29, C], ['como', 30], ['una', 31], ['alfombra', 32, 32, V], ['mágica', 33, 33, V]],
+  [['y', 34], ['te', 35], ['sirven', 36, 36, P], ['directo', 37], ['en', 38], ['la', 39], ['boca', 40, 40, P], ['de', 41], ['un', 42], ['tiburón', 43, 43, C], ['ballena.', 44, 44, C]],
+  [['¡Envíaselo', 45, 45, Y], ['a', 46], ['quien', 47], ['desayuna', 48, 48, O], ['en', 49], ['todas', 50], ['partes!', 51]],
+], ws);
+const L = makeLabeler(camera);
+const K0 = v3(0, -1.45, 0);
+function under(on) { scene.background = on ? DEEP : SKY; scene.fog = on ? FOGU : FOGA; hemi.intensity = on ? 1.0 : 0.7; rays.forEach(r => r.visible = on); }
+function floatPose(t) { kid.root.rotation.set(-1.25, 0, 0); kid.legL.rotation.x = Math.sin(t * 5) * 0.4; kid.legR.rotation.x = -Math.sin(t * 5) * 0.4; kid.armR.rotation.set(-1.5, 0, 0.3); kid.armL.rotation.set(-0.3, 0, -0.9 + Math.sin(t * 3) * 0.2); }
+function swarm(t, center, mode, k) { fish.visible = true; for (let i = 0; i < NF; i++) { const a = rnd(i) * Math.PI * 2, r0 = 8 + rnd(i + 3) * 20, y0 = -2 - rnd(i + 5) * 9; let p;
+    if (mode === 0) p = v3(center.x + Math.cos(a + t * 0.3) * r0, y0, center.z + Math.sin(a + t * 0.3) * r0);
+    else if (mode === 1) { const u = clamp(k * 1.4 - rnd(i + 8) * 0.4); p = v3(lerp(center.x + Math.cos(a) * r0, center.x + Math.cos(a) * (0.3 + rnd(i) * 1.2), u), lerp(y0, center.y - 0.3 - rnd(i + 2) * 1.0, u), lerp(center.z + Math.sin(a) * r0, center.z + Math.sin(a) * (0.3 + rnd(i) * 1.2), u)); }
+    else { const gx = (rnd(i) - .5) * 3.2, gz = (rnd(i + 4) - .5) * 1.6; p = v3(center.x + gx, center.y - 0.35 - rnd(i + 6) * 0.35, center.z + gz); }
+    fo.position.copy(p); fo.rotation.set(0, mode === 2 ? 0 : -a - Math.PI / 2 + (mode === 1 ? Math.PI : 0), Math.sin(t * 12 + i) * 0.2); fo.scale.setScalar(mode === 2 ? 1.2 : 1); fo.updateMatrix(); fish.setMatrixAt(i, fo.matrix); } fish.instanceMatrix.needsUpdate = true; }
+const SH0 = v3(40, -5, -4), SHEND = v3(10.5, -3.2, 0);
+function carpet(t) { const q = smooth(LIFT, IMPACT, t); return v3(lerp(0, 0.4, q), lerp(-3.2, -2.6, q) + Math.sin(t * 3) * 0.15, 0); }
+
+function draw(t) {
+  fov(46); kid.reset(t); kid.root.visible = true; kid.root.scale.set(1, 1, 1); fish.visible = false; bubbles.hide(); toast.visible = t < IMPACT;
+  const sq = smooth(T.E - 1.2, IMPACT - 0.3, t); shark.position.copy(SH0).lerp(SHEND, sq); shark.rotation.y = Math.PI; shark.position.x = lerp(SH0.x, SHEND.x, sq); jaw.scale.set(0.4, lerp(0.5, 1.8, smooth(SERVE, IMPACT - 0.2, t)) * (t > IMPACT ? Math.max(0.3, 1 - (t - IMPACT) * 3) : 1), 2.4);
+  shark.rotation.y = 0; // head toward +x? we flip: shark faces -x so its mouth meets the kid
+  shark.scale.set(-1, 1, 1); shark.position.x = lerp(SH0.x, SHEND.x + 11, sq);
+
+  if (t < T.B) { // ---- snorkel with toast ----
+    under(false); kid.root.position.copy(K0); floatPose(t); kid.root.rotation.x = -0.3; kid.armR.rotation.set(-2.6, 0, 0.2); kid.smile.scale.set(1.5, 1.5, 1);
+    const k = t / T.B; fov(50); setCam(camera, [lerp(-14, 2.4, k), lerp(10, 1.2, k), lerp(26, 4.4, k)], [0, lerp(1, 0.6, k), lerp(-10, 0, k)]); camera.userData.focus = lerp(25, 4.5, k); sunAt(v3(0, 0, 0), 10);
+    L.label('MALDIVAS', 540, 560, t, 0.3, ws(6), true); if (t > ws(10)) shout(fx, t, ws(10), T.B, 760, 820, '¡TOSTADA!', {size: 56});
+  } else if (t < T.C) { // ---- underwater: the fish notice ----
+    under(true); kid.root.position.copy(K0); floatPose(t); swarm(t, v3(0, 0, 0), 0, 0);
+    const k = (t - T.B) / (T.C - T.B); fov(52); setCam(camera, [lerp(3, 2.4, k), -3.0, lerp(5, 4.2, k)], [0, -1.6, 0]); camera.userData.focus = 5; sunAt(v3(0, -3, 0), 10);
+    bubbles.update(clamp((t - T.B) / 3), 0, -1, 0.4, {spread: 0.4, size: 0.12, rise: 2});
+  } else if (t < T.D) { // ---- a thousand fish for the toast ----
+    under(true); kid.root.position.copy(K0); floatPose(t); kid.scared(); kid.root.rotation.x = -1.25; const k = smooth(SWARM - 0.1, T.D, t); swarm(t, v3(0, -1.5, 0), 1, k);
+    fov(56); setCam(camera, [lerp(5, 3.5, k), lerp(-4, -3.4, k), lerp(7, 5, k)], [0, -1.8, 0], 0.01, t); camera.userData.focus = 6; sunAt(v3(0, -3, 0), 10);
+    bigCounter(fx, t, ws(22) - 0.05, T.D - 0.02, 1000, 'PECES', {y: 1400, dur: 0.7});
+  } else if (t < T.E) { // ---- magic fish carpet ----
+    under(true); const c = carpet(t); kid.root.position.copy(c); kid.root.rotation.set(-Math.PI / 2, 0, 0); kid.root.position.y = c.y + 0.25; kid.scared(); kid.armL.rotation.set(0, 0, -1.4); kid.armR.rotation.set(0, 0, 1.4); swarm(t, c, 2, 0);
+    const k = (t - T.D) / (T.E - T.D); fov(50); setCam(camera, [c.x + lerp(-2, 2, k), c.y + 1.6, c.z + 5], [c.x, c.y, c.z]); camera.userData.focus = 5; sunAt(c, 8);
+    L.label('ALFOMBRA MÁGICA', 540, 1450, t, ws(32) - 0.05, T.E, true);
+  } else { // ---- served into the whale shark ----
+    under(true); const c = carpet(Math.min(t, IMPACT)); const mouth = v3(shark.position.x - 9.9, shark.position.y - 0.3, 0);
+    const u = smooth(SERVE + 0.2, IMPACT, t); const kp = c.clone().lerp(mouth, u * 0.85); kid.root.position.copy(kp); kid.root.rotation.set(-Math.PI / 2, 0, 0); kid.scared(); kid.armL.rotation.set(0, 0, -2.8); kid.armR.rotation.set(0, 0, 2.8);
+    if (t < IMPACT) swarm(t, v3(kp.x, kp.y - 0.25, kp.z), 2, 0); kid.root.visible = t < IMPACT;
+    const k = clamp((t - T.E) / (IMPACT - T.E)); fov(56); if (t < IMPACT + 0.1) setCam(camera, [lerp(4, 8, k), lerp(-0.5, -1.5, k), lerp(28, 24, k)], [lerp(8, 12, k), -2.5, 0], 0.01, t); else setCam(camera, [8, -1.0, 21], [12, -1.5, 0]); camera.userData.focus = 22; sunAt(v3(5, -3, 0), 14);
+    L.label('TIBURÓN BALLENA', 540, 560, t, ws(43) - 0.05, IMPACT, true);
+    if (t > IMPACT) bubbles.update(clamp((t - IMPACT) / 1.5), mouth.x, mouth.y + 0.5, 0, {spread: 1, size: 0.25, rise: 3});
+    death.update(t, IMPACT, mouth, {word: '¡GLUP!', soulStart: IMPACT + 0.7, soulPos: v3(mouth.x, mouth.y + 1.4, 0.5), ringSize: 0.01, punch: 0.12});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(45), T.END, 'ENVÍASELO A QUIEN DESAYUNA EN TODAS PARTES'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/ocean.mp3', t: 0, v: 0.28}, {f: 'sfx/splash.mp3', t: T.B - 0.1, v: 0.4}, {f: 'sfx/fish.mp3', t: SWARM - 0.1, v: 0.4}, {f: 'sfx/fish.mp3', t: LIFT, v: 0.3},
+  {f: 'sfx/gulp.mp3', t: IMPACT - 0.1, v: 0.65}, {f: 'sfx/ocean.mp3', t: IMPACT + 1, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>

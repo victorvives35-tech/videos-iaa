@@ -1,0 +1,151 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner} from '/lib/promo.js';
+import {stepPill, stamp, shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#3a96e0'], [.6, '#a8dcf4'], [1, '#fff4dc']]); sun.intensity = 2.4; hemi.intensity = 0.8;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 14, p.z + 12); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 100}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+const eyes = (parent, x, y, z, s = 1, sep = 0.08) => [-1, 1].map(k => { const e = mesh(new THREE.SphereGeometry(0.05 * s, 12, 10), M(0xffffff, {r: .2}), x + k * sep * s, y, z, parent, false); mesh(new THREE.SphereGeometry(0.028 * s, 10, 8), M(0x111111), 0, 0, 0.035 * s, e, false); return e; });
+
+// ======================= HOTEL ROOM (origin) =======================
+// back wall z=-3 with window looking at a brick wall; mural canvas painted progressively over the wall
+const room = new THREE.Group(); scene.add(room);
+mesh(new THREE.BoxGeometry(10, 0.1, 8), M(0xd8b890, {r: .6}), 0, 0, 0.5, room, false).receiveShadow = true;
+const muralT = canvasTex(1024, 512, g => { g.fillStyle = '#f2e6d0'; g.fillRect(0, 0, 1024, 512); }); const muralC = muralT.userData.c.getContext('2d');
+const back = mesh(new THREE.PlaneGeometry(10, 5), new THREE.MeshStandardMaterial({map: muralT, roughness: .9}), 0, 2.5, -3, room, false); back.receiveShadow = true;
+mesh(new THREE.BoxGeometry(0.2, 5, 8), M(0xf2e6d0, {r: .9}), -5, 2.5, 0.5, room); const rightW = mesh(new THREE.BoxGeometry(0.2, 5, 8), M(0xf2e6d0, {r: .9}), 5, 2.5, 0.5, room);
+// window on the right wall + view of a brick wall (later: the sea)
+const winFrame = new THREE.Group(); room.add(winFrame); winFrame.position.set(4.88, 2.2, -0.5); mesh(new THREE.BoxGeometry(0.1, 2, 2.4), M(0xffffff), 0, 0, 0, winFrame);
+const brickT = canvasTex(256, 256, g => { g.fillStyle = '#8a4a3a'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#c8b8a8'; for (let r = 0; r < 16; r++) { g.fillRect(0, r * 16, 256, 2); for (let c = 0; c < 8; c++) g.fillRect(((c * 32) + (r % 2) * 16) % 256, r * 16, 2, 16); } });
+const view = mesh(new THREE.PlaneGeometry(2.2, 1.8), new THREE.MeshBasicMaterial({map: brickT}), -0.06, 0, 0, winFrame, false); view.rotation.y = -Math.PI / 2;
+// bed + tub + sign
+const bed = new THREE.Group(); room.add(bed); bed.position.set(-2.4, 0, -1.2); mesh(RB(2.4, 0.5, 3, 0.1), M(0x8a6a4a), 0, 0.25, 0, bed); mesh(RB(2.3, 0.3, 2.9, 0.15), M(0xffffff, {r: .8}), 0, 0.65, 0, bed); mesh(RB(1.8, 0.25, 0.6, 0.12), M(0xf4f4f4), 0, 0.9, -1.1, bed); mesh(RB(2.35, 0.1, 1.6, 0.05), M(0xff7a5a), 0, 0.82, 0.6, bed);
+const tub = new THREE.Group(); scene.add(tub); tub.position.set(30, 0, 0); { const tm = M(0xffffff, {r: .2}); mesh(RB(3, 1, 1.6, 0.4), tm, 0, 0.5, 0, tub); mesh(RB(2.7, 0.2, 1.3, 0.3), new THREE.MeshStandardMaterial({color: 0x9ad8f0, roughness: .05, transparent: true, opacity: .85}), 0, 0.9, 0, tub, false);
+  const tw = mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshStandardMaterial({map: (() => { const t = canvasTex(256, 256, g => { g.fillStyle = '#c8ecf0'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#fff'; g.lineWidth = 6; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(256, i * 64); g.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3); return t; })()}), 0, 2.5, -1, tub, false);
+  const fl = mesh(new THREE.PlaneGeometry(8, 6), M(0xe0e8ee), 0, 0.01, 1.5, tub, false); fl.rotation.x = -Math.PI / 2; }
+const crabGeo = (() => { const g = new THREE.Group(); const red = M(0xff3d2a, {r: .4}); const b = mesh(new THREE.SphereGeometry(0.12, 12, 8), red, 0, 0, 0, g); b.scale.set(1.3, 0.6, 1); [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.05, 8, 6), red, s * 0.18, 0.04, 0.08, g); }); eyes(g, 0, 0.09, 0.07, 0.8, 0.05); return g; });
+const crabs = []; for (let i = 0; i < 40; i++) { const c = crabGeo(); scene.add(c); crabs.push(c); }
+const partyHats = crabs.map((c, i) => { const h = mesh(new THREE.ConeGeometry(0.04, 0.12, 8), M([0xffc928, 0x2a9df4, 0xd04aff][i % 3]), 0, 0.12, 0, c, false); return h; });
+// reception (x = -30)
+const REC = v3(-30, 0, 0); const rec = new THREE.Group(); scene.add(rec); rec.position.copy(REC);
+{ const f = mesh(new THREE.PlaneGeometry(14, 10), pbr('marble_01', [4, 4]), 0, 0, 0, rec, false); f.rotation.x = -Math.PI / 2; mesh(new THREE.PlaneGeometry(14, 6), M(0xe8d8b8), 0, 3, -3, rec, false);
+  mesh(RB(4, 1.2, 1, 0.1), M(0x7a5a3a), 0, 0.6, -0.6, rec); mesh(RB(4.2, 0.08, 1.2, 0.04), pbr('marble_01', [1, 1]), 0, 1.24, -0.6, rec);
+  mesh(new THREE.PlaneGeometry(3.6, 0.8), new THREE.MeshBasicMaterial({map: textTexture('HOTEL CANCÚN ★★★★★', {w: 900, h: 200, bg: '#14233b', fg: '#ffc928', size: 80})}), 0, 3.6, -2.95, rec, false);
+  mesh(new THREE.SphereGeometry(0.06, 10, 8), M(0xffc928, {m: 1, r: .2}), 1.4, 1.32, -0.4, rec); for (let i = 0; i < 3; i++) { const p = new THREE.Group(); rec.add(p); p.position.set(-5 + i * 0.3, 0, -2.3); mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.6, 12), M(0xd8a060), 0, 0.3, 0, p); for (let k = 0; k < 5; k++) { const l = mesh(new THREE.BoxGeometry(1.2, 0.04, 0.3), M(0x3a9a3a), 0, 1.2 + k * 0.1, 0, p); l.rotation.set(0, k * 1.2, -0.6); } } }
+const staff = makeCharacter2(scene, {skin: 0xc89070, hair: 0x1a1008, shirt: 0xffffff, pants: 0x14233b, shoes: 0x111111});
+mesh(new THREE.BoxGeometry(0.2, 0.12, 0.05), M(0xd8222a), 0, 1.38, 0.24, staff.body, false);
+// seagull with brush
+const gull = new THREE.Group(); scene.add(gull); { const wm = M(0xffffff, {r: .6}); const b = mesh(new THREE.SphereGeometry(0.25, 14, 10), wm, 0, 0, 0, gull); b.scale.set(1.5, 0.9, 0.9); mesh(new THREE.SphereGeometry(0.16, 12, 10), wm, 0.35, 0.18, 0, gull); const bk = mesh(new THREE.ConeGeometry(0.05, 0.2, 8), M(0xffc928), 0.55, 0.15, 0, gull); bk.rotation.z = -Math.PI / 2; eyes(gull, 0.42, 0.24, 0.1, 0.8, 0.12);
+  gull.userData.w = [-1, 1].map(s => { const w = mesh(new THREE.BoxGeometry(0.4, 0.03, 0.6), M(0xd8dce0), 0, 0.1, s * 0.4, gull); return w; });
+  const brush = new THREE.Group(); gull.add(brush); brush.position.set(0.6, 0.1, 0.1); mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), M(0x8a5a3a), 0, -0.2, 0, brush); mesh(RB(0.1, 0.12, 0.05, 0.02), M(0x2a8ad8), 0, -0.48, 0, brush); }
+// vacuum + towel wave
+const vac = new THREE.Group(); scene.add(vac); { mesh(RB(0.6, 0.5, 0.4, 0.1), M(0xd04aff, {r: .3}), 0, 0.3, 0, vac); [-0.2, 0.2].forEach(x => mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12), M(0x111111), x, 0.1, 0.22, vac).rotation.x = Math.PI / 2); eyes(vac, 0, 0.42, 0.21, 1.4, 0.1); }
+const waveCloth = mesh(new THREE.PlaneGeometry(4, 1.2, 40, 6), new THREE.MeshStandardMaterial({color: 0x2a9ad8, roughness: .3, side: THREE.DoubleSide}), 0, 0, 0, scene, false);
+const sign = mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshStandardMaterial({map: canvasTex(280, 200, g => { g.fillStyle = '#fff8e0'; g.fillRect(0, 0, 280, 200); g.strokeStyle = '#14233b'; g.lineWidth = 8; g.strokeRect(6, 6, 268, 188); g.fillStyle = '#d8222a'; g.font = '900 44px sans-serif'; g.textAlign = 'center'; g.fillText('SE BUSCA', 140, 70); g.fillStyle = '#2a8ad8'; g.font = '900 64px sans-serif'; g.fillText('MAR', 140, 140); g.font = '30px sans-serif'; g.fillText('🌊 recompensa', 140, 182); }), side: THREE.DoubleSide}), 0, -50, 0, scene, false);
+// big jealous wave
+const bigWave = new THREE.Group(); scene.add(bigWave); { const wm = new THREE.MeshPhysicalMaterial({color: 0x1a8ad8, roughness: .1, transmission: .2, clearcoat: 1}); const b = mesh(new THREE.SphereGeometry(1.6, 24, 16), wm, 0, 0, 0, bigWave); b.scale.set(1, 1.2, 1.4); mesh(new THREE.TorusGeometry(1.3, 0.35, 10, 24, Math.PI), M(0xffffff, {r: .5}), 0, 1.4, 0, bigWave, false).rotation.y = Math.PI / 2;
+  eyes(bigWave, -1.4, 0.4, 0, 3.4, 0.11).forEach(e => e.rotation.y = -Math.PI / 2); [-0.3, 0.3].forEach(z => { const br = mesh(new THREE.BoxGeometry(0.06, 0.04, 0.35), M(0x111111), -1.55, 0.85, z, bigWave, false); br.rotation.x = z > 0 ? 0.4 : -0.4; }); }
+bigWave.traverse(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.scale.x < 1) o.rotation.y = -Math.PI / 2; });
+const water = mesh(new THREE.PlaneGeometry(10, 8), new THREE.MeshStandardMaterial({color: 0x2a9ad8, roughness: .1, transparent: true, opacity: .8}), 0, -1, 0.5, scene, false); water.rotation.x = -Math.PI / 2;
+const kid = makeCharacter2(scene, {hair: 0x6a3a1a, hairStyle: 'spiky', shirt: 0x2ec8a0, pants: 0xf4e0b0, shoes: 0xf4f4f4, eyes: 0x3a6a3a});
+const sunglasses = new THREE.Group(); kid.head.add(sunglasses); sunglasses.position.set(0, 0.62, 0.15); sunglasses.rotation.x = -0.6; [-0.13, 0.13].forEach(x => mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 16), M(0x111111, {r: .1}), x, 0, 0, sunglasses, false).rotation.x = Math.PI / 2);
+const splash = makeDust(scene, 40, 0xcfeeff);
+await texReady();
+
+// ======================= TIMING =======================
+const COMPLAIN = ws(16), ERR = ws(25) - 0.05, S1t = ws(29) - 0.08, S2t = ws(39) - 0.08, S3t = ws(47) - 0.08, S4t = ws(55) - 0.08, FIN = ws(65) - 0.08, CRASH = ws(74), CTA = ws(78);
+const T = {B: ws(16) - 0.08, END: we(85) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['tu', 4], ['hotel', 5], ['de', 6], ['Cancún', 7, 7, C]],
+  [['te', 8], ['dan', 9], ['una', 10], ['habitación', 11], ['sin', 12, 12, P], ['vistas', 13, 13, P], ['al', 14], ['mar,', 15, 15, C]],
+  [['la', 16], ['mayoría', 17, 17, O], ['de', 18], ['la', 19], ['gente', 20]],
+  [['se', 21], ['queja', 22, 22, P], ['en', 23], ['recepción?', 24, 24, Y]],
+  [['¡Esto', 25], ['es', 26], ['un', 27], ['error!', 28, 28, P]],
+  [['Primero,', 29, 29, Y], ['una', 30], ['gaviota', 31, 31, C], ['te', 32], ['pinta', 33, 33, O], ['el', 34], ['mar', 35, 35, C], ['en', 36], ['la', 37], ['pared.', 38]],
+  [['Después,', 39, 39, Y], ['invitas', 40], ['a', 41], ['cien', 42, 42, P], ['cangrejos', 43, 43, P], ['a', 44], ['tu', 45], ['bañera.', 46, 46, C]],
+  [['Luego,', 47, 47, Y], ['enseñas', 48], ['a', 49], ['la', 50], ['aspiradora', 51, 51, V], ['a', 52], ['hacer', 53], ['olas.', 54, 54, C]],
+  [['Y', 55], ['por', 56, 56, Y], ['último,', 57, 57, Y], ['cuelgas', 58], ['un', 59], ['cartel', 60, 60, O], ['de', 61], ['se', 62], ['busca', 63, 63, P], ['mar.', 64, 64, C]],
+  [['¡Y', 65], ['así,', 66], ['finalmente,', 67, 67, G], ['el', 68], ['mar', 69, 69, C], ['se', 70], ['pone', 71], ['celoso', 72, 72, P]],
+  [['y', 73], ['entra', 74, 74, O], ['por', 75], ['la', 76], ['ventana!', 77, 77, Y]],
+  [['¡Envíaselo', 78, 78, Y], ['a', 79], ['quien', 80], ['siempre', 81], ['se', 82], ['queja', 83, 83, P], ['del', 84], ['hotel!', 85, 85, O]],
+], ws);
+const L = makeLabeler(camera);
+let painted = 0;
+function paintMural(u) { // progressive sea mural
+  const g = muralC; const target = Math.floor(u * 40); while (painted < target) { const i = painted; const y = 250 + (i % 8) * 30, x0 = Math.floor(i / 8) * 205; g.fillStyle = ['#2a8ad8', '#3aa0e8', '#1a6ab8', '#5ac0f0'][i % 4]; g.beginPath(); g.moveTo(x0, 512); for (let x = 0; x <= 210; x += 10) g.lineTo(x0 + x, y + Math.sin((x0 + x) * 0.04 + i) * 14); g.lineTo(x0 + 210, 512); g.fill();
+    if (i % 8 === 0) { g.fillStyle = '#ffd21a'; g.beginPath(); g.arc(820, 120, 60, 0, 7); g.fill(); } painted++; } muralT.needsUpdate = true; }
+
+function draw(t) {
+  fov(44); kid.reset(t); kid.root.visible = true; staff.root.visible = false; kid.root.rotation.set(0, 0, 0); sign.position.y = -50; waveCloth.position.y = -50; vac.position.y = -50; gull.position.y = -50; bigWave.position.y = -50; water.position.y = -1; splash.hide();
+  crabs.forEach(c => c.position.y = -50); sunAt(v3(0, 0, 0), 8);
+  if (t > S1t) paintMural(smooth(ws(32), S2t, t));
+  if (t > S4t - 0.1 && t < CRASH) { sign.position.set(4.7, 2.2, -0.5); sign.rotation.y = -Math.PI / 2; }
+
+  if (t < T.B) { // ---- room without a sea view ----
+    kid.root.position.set(3.2, 0, 0.8); kid.root.rotation.y = Math.PI / 2 + 0.2; const k = t / T.B; if (t > ws(12)) { kid.scared(); kid.root.rotation.y = 0.6; kid.armR.rotation.set(-1.4, 0, -0.6); }
+    fov(46); setCam(camera, [lerp(-3.5, -2.5, k), lerp(2.6, 2.2, k), lerp(5.5, 4.8, k)], [2.6, 1.8, -0.5]); camera.userData.focus = 6;
+    L.label('CANCÚN', 540, 560, t, 0.3, ws(8), true); if (t > ws(12)) L.label('VISTAS: UNA PARED 🧱', 540, 1450, t, ws(12), T.B, true);
+  } else if (t < S1t) { // ---- complaining at reception -> ERROR ----
+    staff.root.visible = true; staff.reset(t); staff.root.position.set(REC.x, 0, REC.z - 1.6); staff.smile.scale.set(1.3, 1.3, 1);
+    kid.root.position.set(REC.x + 0.2, 0, REC.z + 0.5); kid.root.rotation.y = Math.PI; kid.armR.rotation.set(-1.6 + Math.sin(t * 10) * 0.3, 0, 0.2); kid.armL.rotation.set(-1.2 + Math.cos(t * 9) * 0.3, 0, -0.2); kid.talk(t, 0.9);
+    const k = (t - T.B) / (S1t - T.B); fov(44); setCam(camera, [REC.x + lerp(2.4, 2, k), 2.0, lerp(3.5, 3.2, k)], [REC.x, 1.4, -0.6], t > ERR ? 0.02 * Math.exp(-(t - ERR) * 4) : 0, t); camera.userData.focus = 3.8; sunAt(REC, 8);
+    shout(fx, t, COMPLAIN + 0.2, ERR, 780, 760, '¡QUIERO MAR!', {size: 56}); stamp(fx, t, ERR, S1t + 0.15, 'ERROR', 'error');
+  } else if (t < S2t) { // ---- ① a seagull paints the sea ----
+    const q = (t - S1t); gull.position.set(-3.5 + ((q * 1.4) % 7), 1.8 + Math.sin(q * 3) * 0.6, -2.6); gull.rotation.y = 0; gull.userData.w.forEach((w, i) => w.rotation.x = (i ? 1 : -1) * Math.sin(t * 18) * 0.6);
+    kid.root.position.set(1.8, 0, 1.4); kid.root.rotation.y = -0.4; kid.smile.scale.set(1.5, 1.5, 1); kid.armL.rotation.set(-2.6, 0, -0.3);
+    const k = (t - S1t) / (S2t - S1t); fov(50); setCam(camera, [lerp(1.5, 0.5, k), 2.4, lerp(6.5, 6, k)], [0, 2.1, -2.6]); camera.userData.focus = 7;
+    stepPill(fx, t, S1t + 0.1, S2t, 1, 'GAVIOTA PINTORA'); if (t > ws(33)) shout(fx, t, ws(33), S2t, 300, 760, '¡Ñac!', {size: 56});
+  } else if (t < S3t) { // ---- ② 100 crabs in the bathtub ----
+    kid.root.position.set(tub.position.x + 2.0, 0, 1.0); kid.root.rotation.y = -0.9; kid.smile.scale.set(1.5, 1.5, 1); kid.armR.rotation.set(-2.4, 0, 0.3); kid.armL.rotation.set(-2.4, 0, -0.3);
+    crabs.forEach((c, i) => { const ph = t * 6 + i; c.position.set(tub.position.x - 1.2 + (i % 10) * 0.27, 1.02 + Math.abs(Math.sin(ph)) * 0.25 * (t > ws(43) ? 1 : 0.3), -0.45 + Math.floor(i / 10) * 0.3); c.rotation.set(0, Math.sin(ph) * 0.6, 0); });
+    const k = (t - S2t) / (S3t - S2t); fov(46); setCam(camera, [tub.position.x + lerp(1.2, 0.6, k), lerp(2.8, 2.5, k), lerp(4.4, 3.8, k)], [tub.position.x, 1.0, 0]); camera.userData.focus = 4.2; sunAt(tub.position, 6);
+    stepPill(fx, t, S2t + 0.1, S3t, 2, '100 CANGREJOS DE FIESTA');
+  } else if (t < S4t) { // ---- ③ the vacuum learns to make waves ----
+    vac.position.set(-1.6, 0, 1.1); vac.rotation.y = 0.3 + Math.sin(t * 4) * 0.2; const on = t > ws(53);
+    waveCloth.position.set(-0.1, 0.3, 1.0); waveCloth.scale.set(0.6, 1, 1); { const p = waveCloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, (on ? 0.35 : 0.08) * Math.sin(x * 2.4 - t * 7)); } p.needsUpdate = true; waveCloth.geometry.computeVertexNormals(); } waveCloth.rotation.set(-Math.PI / 2 + 0.3, 0, 0);
+    kid.root.position.set(1.6, 0, -0.3); kid.root.rotation.y = -0.5; kid.armR.rotation.set(-1.6, 0, 0.4); kid.talk(t, 0.6); kid.smile.scale.set(1.4, 1.4, 1);
+    const k = (t - S3t) / (S4t - S3t); fov(46); setCam(camera, [lerp(-0.6, -0.9, k), 2.2, lerp(6.8, 6.2, k)], [-0.6, 0.7, 0.8]); camera.userData.focus = 6;
+    stepPill(fx, t, S3t + 0.1, S4t, 3, 'ASPIRADORA SURFERA'); if (on) shout(fx, t, ws(53), S4t, 280, 820, '¡FIUUUU!', {size: 56});
+  } else if (t < FIN) { // ---- ④ "SE BUSCA MAR" sign on the window ----
+    kid.root.position.set(4.2, 0, 0.7); kid.root.rotation.y = Math.PI / 2 + 0.5; kid.armR.rotation.set(-2.2, 0, 0.2); kid.armL.rotation.set(-2.2, 0, -0.2); if (t > ws(63)) { kid.root.rotation.y = -0.4; kid.armR.rotation.set(-0.3, 0, -0.5); kid.smile.scale.set(1.6, 1.6, 1); }
+    const k = (t - S4t) / (FIN - S4t); fov(42); setCam(camera, [lerp(0.8, 1.2, k), 2.0, lerp(2.8, 2.4, k)], [4.6, 1.7, -0.2]); camera.userData.focus = 3.2;
+    stepPill(fx, t, S4t + 0.1, FIN, 4, 'CARTEL: SE BUSCA MAR');
+  } else { // ---- the jealous sea bursts in through the window ----
+    const q = t - CRASH; kid.root.position.set(-0.8, 0, 1.4); kid.root.rotation.y = 0.7;
+    if (t < CRASH) { bigWave.position.set(9.5, 2.2, -0.5); kid.smile.scale.set(1.5, 1.5, 1); kid.armR.rotation.set(-2.6, 0, 0.3); }
+    else { const u = clamp(q / 0.7); bigWave.position.set(lerp(7, 2.4, u), 2.0 - u * 0.4, -0.3); bigWave.scale.setScalar(lerp(0.8, 1.4, u)); water.position.y = lerp(-1, 0.5, clamp(q / 1.2));
+      kid.root.position.y = Math.max(0, water.position.y - 0.25); kid.root.rotation.z = Math.sin(t * 3) * 0.15; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(1, 1.3, 1); kid.armL.rotation.set(0, 0, -2.6); kid.armR.rotation.set(0, 0, 2.6);
+      splash.update(clamp(q / 1.2), 4.4, 2.0, -0.5, {spread: 1.5, size: 0.5, rise: 1.5}); }
+    rightW.visible = t < CRASH + 0.1; winFrame.visible = t < CRASH + 0.1; view.material.map = brickT;
+    const k = clamp((t - FIN) / (T.END - FIN)); fov(50); setCam(camera, [lerp(-3.5, -3.8, k), lerp(2.6, 3.0, k), lerp(5.8, 6.4, k)], [1.6, 1.8, -0.5], t > CRASH && t < CRASH + 0.6 ? 0.15 * (1 - q / 0.6) : 0, t); camera.userData.focus = 6;
+    stamp(fx, t, ws(67) - 0.05, CTA - 0.1, 'FINALMENTE', 'ok', {y: 1250}); if (t > ws(72)) shout(fx, t, ws(72) - 0.1, CRASH, 760, 780, '¿VISTAS? ¡TOMA VISTAS!', {size: 40});
+  }
+  if (t >= FIN && t < CRASH) { bigWave.position.set(lerp(12, 8, smooth(FIN, CRASH, t)), 2.2, -0.5); }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, CTA, T.END, 'ENVÍASELO A QUIEN SIEMPRE SE QUEJA DEL HOTEL'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/hotel.mp3', t: 0, v: 0.25}, {f: 'sfx/error.mp3', t: ERR, v: 0.45}, {f: 'sfx/seagull.mp3', t: ws(31), v: 0.35}, {f: 'sfx/crabs.mp3', t: ws(43), v: 0.35},
+  {f: 'sfx/hotel.mp3', t: S4t, v: 0.15}, {f: 'sfx/wave.mp3', t: CRASH - 0.1, v: 0.55}, {f: 'sfx/ok.mp3', t: ws(67), v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>

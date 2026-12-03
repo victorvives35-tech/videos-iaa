@@ -1,0 +1,139 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {stamp, shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#3a8ad8'], [.6, '#a8d8f0'], [1, '#f8f0d0']]); scene.fog = new THREE.Fog(0xd8ecd8, 80, 500);
+sun.intensity = 2.8; hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8) { sun.target.position.copy(p); sun.position.set(p.x + 12, p.y + 22, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 150}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ======================= JUNGLE RIVERBANK =======================
+const gr = mesh(new THREE.PlaneGeometry(500, 500), pbr('leafy_grass', [70, 70], {color: 0x9ad070}), 0, 0, 0, scene, false); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true;
+const river = mesh(new THREE.PlaneGeometry(500, 14), new THREE.MeshStandardMaterial({color: 0x5a9a8a, roughness: .15, metalness: .2}), 0, 0.05, -9, scene, false); river.rotation.x = -Math.PI / 2;
+function palm(x, z, s = 1) { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z); g.scale.setScalar(s); const tr = mesh(new THREE.CylinderGeometry(0.2, 0.3, 7, 8), M(0x8a6a4a), 0, 3.5, 0, g); tr.rotation.z = 0.12; for (let k = 0; k < 7; k++) { const l = mesh(new THREE.BoxGeometry(3.4, 0.05, 0.7), M(0x3a8a3a), Math.cos(k) * 1.4 + 0.4, 6.9, Math.sin(k) * 1.4, g); l.rotation.set(0, -k, -0.45); } }
+for (let i = 0; i < 26; i++) palm(-60 + i * 5 + rnd(i) * 3, -20 - rnd(i + 3) * 18, 0.9 + rnd(i + 5) * 0.5);
+for (let i = 0; i < 30; i++) mesh(new THREE.SphereGeometry(1 + rnd(i) * 1.4, 10, 8), M(0x2a7a3a, {r: .9}), -50 + i * 4, 0.6, -16 - rnd(i + 2) * 6, scene).scale.y = 0.7;
+// golden temple
+const temple = new THREE.Group(); scene.add(temple); temple.position.set(18, 0, -40); { const gold = M(0xffc928, {m: .8, r: .25}); mesh(new THREE.BoxGeometry(12, 2, 12), M(0xf4f0e8), 0, 1, 0, temple); mesh(new THREE.CylinderGeometry(4, 5, 4, 12), gold, 0, 4, 0, temple); mesh(new THREE.SphereGeometry(3.8, 20, 12), gold, 0, 7, 0, temple); mesh(new THREE.ConeGeometry(1.4, 9, 12), gold, 0, 13.5, 0, temple); }
+// ======================= ELEPHANT =======================
+const ele = new THREE.Group(); scene.add(ele); const eM = M(0x8a8a98, {r: .85});
+mesh(new THREE.SphereGeometry(1.6, 24, 18), eM, 0, 2.6, 0, ele).scale.set(1.5, 1.1, 1.05);
+const legs = [[-1.2, -0.6], [-1.2, 0.6], [1.1, -0.6], [1.1, 0.6]].map(([x, z]) => mesh(new THREE.CylinderGeometry(0.45, 0.42, 2, 12), eM, x, 1, z, ele));
+const eHead = new THREE.Group(); ele.add(eHead); eHead.position.set(2.3, 3.1, 0); mesh(new THREE.SphereGeometry(1.1, 20, 16), eM, 0, 0, 0, eHead);
+[-1, 1].forEach(s => { const ear = mesh(new THREE.CircleGeometry(1.1, 20), new THREE.MeshStandardMaterial({color: 0x9a8a98, roughness: .8, side: THREE.DoubleSide}), -0.3, 0.1, s * 1.05, eHead); ear.rotation.y = s * 0.3; ear.scale.set(0.9, 1.1, 1);
+  mesh(new THREE.SphereGeometry(0.2, 12, 10), M(0xffffff), 0.75, 0.35, s * 0.55, eHead, false); mesh(new THREE.SphereGeometry(0.11, 10, 8), M(0x111111), 0.92, 0.36, s * 0.58, eHead, false); mesh(new THREE.ConeGeometry(0.1, 0.6, 8), M(0xfff8e8), 0.8, -0.6, s * 0.45, eHead).rotation.z = -1.2; });
+const trunk = []; { let par = eHead; for (let i = 0; i < 7; i++) { const sg = new THREE.Group(); par.add(sg); sg.position.set(i ? 0 : 0.95, i ? -0.42 : -0.2, 0); mesh(new THREE.CylinderGeometry(0.3 - i * 0.03, 0.32 - i * 0.03, 0.46, 12), eM, 0, -0.21, 0, sg); trunk.push(sg); par = sg; } }
+const trunkTip = new THREE.Object3D(); trunk[6].add(trunkTip); trunkTip.position.y = -0.45;
+mesh(new THREE.CylinderGeometry(0.06, 0.02, 0.8, 6), eM, -2.5, 2.6, 0, ele).rotation.z = -0.8;
+const foam = []; for (let i = 0; i < 24; i++) foam.push(mesh(new THREE.SphereGeometry(0.4 + rnd(i) * 0.5, 12, 10), M(0xffffff, {r: .5}), 0, -50, 0, scene, false));
+// water jets (instanced drops)
+const ND = 120, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.08, 6, 5), new THREE.MeshStandardMaterial({color: 0xbfe8ff, roughness: .05, transparent: true, opacity: .8}), ND); drops.frustumCulled = false; scene.add(drops); const dO = new THREE.Object3D();
+function jet(t, a, b, k = 1) { drops.visible = true; for (let i = 0; i < ND; i++) { const q = ((t * 2.2 + i / ND)) % 1; const p = a.clone().lerp(b, q); p.y += Math.sin(q * Math.PI) * 1.2 * k; p.x += (rnd(i) - .5) * 0.3 * q; p.z += (rnd(i + 3) - .5) * 0.3 * q; dO.position.copy(p); dO.scale.setScalar(1 + q * 1.5); dO.updateMatrix(); drops.setMatrixAt(i, dO.matrix); } drops.instanceMatrix.needsUpdate = true; }
+// fire hose
+const hose = new THREE.Group(); scene.add(hose); mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.9, 10), M(0xc8a040, {m: .8, r: .3}), 0, 0, 0, hose).rotation.z = Math.PI / 2; const hoseTube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([v3(-0.45, 0, 0), v3(-1.5, -0.6, 0.4), v3(-3, -1.1, 1.5), v3(-6, -1.2, 3)]), 30, 0.12, 8), M(0xd8222a)); hose.add(hoseTube);
+// shop (x=80)
+const SH = v3(80, 0, 0); const shop = new THREE.Group(); scene.add(shop); shop.position.copy(SH);
+{ const f = mesh(new THREE.PlaneGeometry(40, 30), pbr('concrete_floor_02', [8, 6]), 0, 0, 0, shop, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; mesh(RB(10, 5, 6, 0.1), M(0xf4f4f4), 0, 2.5, -4, shop); mesh(new THREE.BoxGeometry(10.2, 1, 0.2), M(0x2ecc71), 0, 4.6, -0.95, shop);
+  mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({map: textTexture('7-ELEFANTE 🐘', {w: 900, h: 140, bg: '#ff6a20', fg: '#fff', size: 90})}), 0, 4.6, -0.84, shop, false); mesh(new THREE.BoxGeometry(3, 3.4, 0.1), M(0x9ad8f0, {r: .1}), 0, 1.7, -0.98, shop); }
+const bottleG = (() => { const g = new THREE.CylinderGeometry(0.15, 0.15, 0.5, 8); return g; })();
+const NBo = 900, bottles = new THREE.InstancedMesh(bottleG, new THREE.MeshStandardMaterial({roughness: .3}), NBo); bottles.frustumCulled = false; bottles.castShadow = true; scene.add(bottles); { const cs = [0xff6ab0, 0x6ab0ff, 0xffd040, 0x6ad880].map(c => new THREE.Color(c)); const o = new THREE.Object3D(); for (let i = 0; i < NBo; i++) { const r = Math.sqrt(rnd(i)) * 7, a = rnd(i + 3) * 6.28, h = (1 - r / 7) * 6 * rnd(i + 5); o.position.set(SH.x + 7 + Math.cos(a) * r, 0.25 + h, Math.sin(a) * r * 0.7 + 2); o.rotation.set(rnd(i) * 3, 0, rnd(i + 1) * 3); o.updateMatrix(); bottles.setMatrixAt(i, o.matrix); bottles.setColorAt(i, cs[i % 4]); } }
+const card = mesh(RB(0.85, 0.55, 0.04, 0.05), new THREE.MeshStandardMaterial({map: textTexture('💳 VISA', {w: 256, h: 160, bg: '#1a4ad8', fg: '#ffc928', size: 60})}), 0, -50, 0, scene, false);
+const receipt = mesh(new THREE.PlaneGeometry(1.4, 1, 1, 1), new THREE.MeshStandardMaterial({map: canvasTex(256, 1024, g => { g.fillStyle = '#fffef4'; g.fillRect(0, 0, 256, 1024); g.fillStyle = '#333'; g.font = 'bold 22px monospace'; for (let i = 0; i < 40; i++) g.fillText(`CHAMPÚ x1000 ....... 75.000€`.slice(0, 26), 10, 40 + i * 24); g.font = 'bold 30px monospace'; g.fillStyle = '#d8222a'; g.fillText('TOTAL: 3.000.000€', 6, 1010); }), side: THREE.DoubleSide}), 0, -50, 0, scene, false);
+const kid = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'spiky', shirt: 0xffc928, pants: 0x2a6a3a, shoes: 0xf4f4f4, eyes: 0x3a5a8a});
+const wallet = mesh(RB(0.4, 0.28, 0.08, 0.04), M(0x6a3a1a), 0, -50, 0, scene, false);
+const sparkle = makeDust(scene, 30, 0xe8f8ff);
+await texReady();
+
+// ======================= TIMING =======================
+const SPRAY = ws(8) - 0.1, WAI = ws(16), HOSE = ws(21), EMPTY = ws(32), SHOP = ws(34), BUY = ws(41), BILL = ws(48);
+const T = {B: ws(12) - 0.08, C: ws(19) - 0.08, D: ws(29) - 0.08, E: ws(34) - 0.08, F: ws(41) - 0.08, G: ws(47) - 0.08, H: ws(55) - 0.08, END: we(74) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['Tailandia', 4, 4, O]],
+  [['un', 5], ['elefante', 6, 6, C], ['te', 7], ['ducha', 8, 8, C], ['con', 9], ['la', 10], ['trompa,', 11, 11, Y]],
+  [['lo', 12], ['más', 13], ['recomendable', 14, 14, G], ['es', 15], ['dar', 16], ['las', 17], ['gracias', 18, 18, G]],
+  [['y', 19], ['no', 20, 20, P], ['devolverle', 21, 21, P], ['la', 22], ['ducha', 23, 23, C]],
+  [['con', 24], ['una', 25], ['manguera', 26, 26, O], ['de', 27], ['bomberos,', 28, 28, O]],
+  [['porque', 29], ['se', 30], ['queda', 31], ['sin', 32, 32, P], ['champú,', 33, 33, C]],
+  [['va', 34], ['a', 35], ['comprar', 36], ['más', 37], ['con', 38], ['tu', 39, 39, P], ['tarjeta,', 40, 40, Y]],
+  [['¡compra', 41], ['todo', 42, 42, P], ['el', 43], ['champú', 44, 44, C], ['de', 45], ['Asia,', 46, 46, O]],
+  [['y', 47], ['te', 48], ['llega', 49], ['una', 50], ['factura', 51, 51, P], ['de', 52], ['tres', 53, 53, Y], ['millones!', 54, 54, Y]],
+  [['Así', 55], ['que', 56], ['lo', 57], ['más', 58], ['probable', 59, 59, P], ['es', 60], ['que', 61], ['te', 62], ['quedes', 63]],
+  [['sin', 64, 64, P], ['dinero', 65, 65, Y], ['y', 66], ['muy', 67, 67, C], ['limpio.', 68, 68, C]],
+  [['¡Envíaselo', 69, 69, Y], ['a', 70], ['quien', 71], ['siempre', 72], ['se', 73], ['moja!', 74, 74, C]],
+], ws);
+const L = makeLabeler(camera);
+const EP = v3(0, 0, 0), KP = v3(5.2, 0, 1.2);
+function trunkPose(curl, t) { trunk.forEach((s, i) => { s.rotation.z = curl * (0.12 + i * 0.05) + Math.sin(t * 3 + i) * 0.04; }); }
+
+function draw(t) {
+  fov(46); kid.reset(t); kid.root.visible = true; kid.root.position.copy(KP); kid.root.rotation.set(0, -Math.PI / 2, 0); ele.visible = true; ele.position.copy(EP); ele.rotation.y = 0; drops.visible = false; hose.visible = false; foam.forEach(f => f.position.y = -50); card.position.y = -50; receipt.position.y = -50; wallet.position.y = -50; sparkle.hide(); bottles.visible = false;
+  trunkPose(-0.6, t); sunAt(v3(2.5, 0, 0), 8); legs.forEach((l, i) => l.rotation.z = 0);
+
+  if (t < T.B) { // ---- the elephant showers you ----
+    if (t > SPRAY) { trunkPose(2.2, t); ele.updateMatrixWorld(true); const tp = new THREE.Vector3(); trunkTip.getWorldPosition(tp); jet(t, tp, KP.clone().add(v3(0, 2.2, 0)), 1); kid.scared(); kid.armL.rotation.set(0, 0, -2.4); kid.armR.rotation.set(0, 0, 2.4); }
+    const k = t / T.B; if (t < SPRAY - 0.1) { fov(50); setCam(camera, [lerp(30, 9, k * 1.6), lerp(16, 4, k * 1.6), lerp(30, 12, k * 1.6)], [3, 2.5, -5]); camera.userData.focus = 20; } else { fov(46); setCam(camera, [6.2, 3.2, 10.5], [3.9, 2.3, 0.5]); camera.userData.focus = 9; }
+    L.label('TAILANDIA', 540, 560, t, 0.3, SPRAY, true); if (t > SPRAY) shout(fx, t, SPRAY + 0.2, T.B, 760, 760, '¡FLUSSSH!', {size: 64});
+  } else if (t < T.C) { // ---- say thank you (wai) ----
+    kid.armL.rotation.set(-1.4, 0.6, -0.2); kid.armR.rotation.set(-1.4, -0.6, 0.2); kid.body.rotation.x = 0.25; kid.smile.scale.set(1.5, 1.5, 1); eHead.rotation.z = Math.sin(t * 3) * 0.08; sparkle.update(0.5 + Math.sin(t) * 0.1, KP.x, 1.5, KP.z, {spread: 0.8, size: 0.15, rise: 0.8});
+    const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [lerp(7.4, 7.0, k), 2.4, lerp(6.6, 6.0, k)], [3.6, 2.0, 0.5]); camera.userData.focus = 6;
+    L.label('LO RECOMENDABLE: GRACIAS 🙏 ✓', 540, 1450, t, ws(14) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { // ---- fire hose back at him ----
+    hose.visible = t > HOSE - 0.4; kid.armL.rotation.set(-1.5, 0, 0); kid.armR.rotation.set(-1.5, 0, 0); kid.body.rotation.x = -0.1; kid.smile.scale.set(1.7, 1.7, 1); kid.root.updateMatrixWorld(true);
+    const hp = new THREE.Vector3(); kid.handR.getWorldPosition(hp); hose.position.copy(hp).add(v3(-0.3, 0, -0.2)); hose.rotation.set(0, 0, 0);
+    if (t > HOSE) { jet(t * 1.8, hose.position.clone().add(v3(-0.5, 0, 0)), v3(2.2, 3.0, 0), 0.4); ele.rotation.z = Math.sin(t * 20) * 0.02; eHead.rotation.z = 0.3; kid.root.position.x = KP.x + Math.sin(t * 30) * 0.05; }
+    const k = (t - T.C) / (T.D - T.C); fov(48); setCam(camera, [lerp(6, 4, k), 2.6, lerp(9, 8, k)], [3, 2.0, 0.4], t > HOSE ? 0.02 : 0, t); camera.userData.focus = 8;
+    stamp(fx, t, ws(20), ws(24), 'NO', 'error', {y: 1250}); L.label('MANGUERA DE BOMBEROS', 540, 560, t, ws(26) - 0.05, T.D, true);
+  } else if (t < T.E) { // ---- covered in foam... out of shampoo ----
+    foam.forEach((f, i) => { const a = rnd(i) * 6.28, b = rnd(i + 3) * 3; f.position.set(EP.x + Math.cos(a) * 2.1, 2.6 + Math.sin(b) * 1.4, Math.sin(a) * 1.4); });
+    eHead.rotation.z = -0.2; trunkPose(1.4, t); const k = (t - T.D) / (T.E - T.D); kid.root.position.x = KP.x + 1; kid.scared();
+    fov(46); setCam(camera, [lerp(4, 3, k), 3.2, lerp(9, 8, k)], [1.6, 2.6, 0]); camera.userData.focus = 8;
+    shout(fx, t, EMPTY - 0.1, T.E, 540, 760, '¿Y EL CHAMPÚ? 🧴', {size: 54});
+  } else if (t < T.F) { // ---- goes shopping with your card ----
+    const q = smooth(SHOP, T.F, t); ele.position.set(SH.x - 8 + q * 6, 0, 1.5); ele.rotation.y = 0; legs.forEach((l, i) => l.rotation.z = Math.sin(t * 8 + i * 1.6) * 0.25); trunkPose(1.8, t);
+    ele.updateMatrixWorld(true); const tp = new THREE.Vector3(); trunkTip.getWorldPosition(tp); card.position.copy(tp); card.rotation.set(0, 0, 0.3); kid.root.visible = false;
+    fov(46); setCam(camera, [SH.x - 2 + q * 3, 3, 12], [ele.position.x + 2, 2.4, 0]); camera.userData.focus = 11; sunAt(SH, 12);
+    L.label('CON TU TARJETA 💳', 540, 1450, t, ws(39) - 0.05, T.F, true);
+  } else if (t < T.G) { // ---- buys ALL the shampoo in Asia ----
+    bottles.visible = true; ele.position.set(SH.x + 1, 0, 3); ele.rotation.y = -0.4; trunkPose(2.4, t); eHead.rotation.z = 0.3 + Math.sin(t * 6) * 0.1; kid.root.visible = false;
+    const k = (t - T.F) / (T.G - T.F); fov(52); setCam(camera, [SH.x + lerp(-6, -9, k), lerp(4, 7, k), lerp(14, 18, k)], [SH.x + 4, 2.5, 1]); camera.userData.focus = 16; sunAt(SH, 14);
+    bigCounter(fx, t, ws(44) - 0.05, T.G - 0.02, 4000000, 'BOTES', {y: 1400, dur: 0.8, fmt: v => Math.round(v).toLocaleString('es-ES')});
+  } else if (t < T.H) { // ---- the bill: 3 million ----
+    ele.visible = false; kid.root.position.set(0, 0, 0); kid.root.rotation.y = 0; kid.scared(); kid.armL.rotation.set(-1.5, 0, -0.2); kid.armR.rotation.set(-1.5, 0, 0.2);
+    const u = smooth(BILL, BILL + 1.6, t); receipt.position.set(0, 1.3 - u * 2.0, 0.75); receipt.scale.set(1, 1 + u * 6, 1); receipt.position.y = 1.3 - (receipt.scale.y - 1) * 0.5 * 1; receipt.rotation.x = -0.15;
+    const k = (t - T.G) / (T.H - T.G); fov(44); setCam(camera, [lerp(1.4, 1.0, k), lerp(1.8, 1.4, k), lerp(4.4, 5.6, k)], [0, lerp(1.4, 0.6, k), 0.4]); camera.userData.focus = 4.6;
+    bigCounter(fx, t, ws(53) - 0.05, T.H - 0.02, 3000000, '€', {y: 1400, dur: 0.8, fmt: v => Math.round(v).toLocaleString('es-ES')});
+  } else { // ---- broke and sparkling clean ----
+    ele.visible = false; kid.root.position.set(0, 0, 0); kid.root.rotation.y = 0.3; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); kid.head.rotation.z = 0.2; kid.armR.rotation.set(-1.3, 0, 0.2);
+    kid.root.updateMatrixWorld(true); const hp = new THREE.Vector3(); kid.handR.getWorldPosition(hp); wallet.position.copy(hp).add(v3(0, -0.1, 0.12)); wallet.rotation.set(0, 0, Math.PI);
+    sparkle.update(0.6 + Math.sin(t * 2) * 0.2, 0, 1.4, 0, {spread: 1, size: 0.15, rise: 1});
+    const k = clamp((t - T.H) / (T.END - T.H)); fov(44); setCam(camera, [lerp(1.4, 1.8, k), lerp(1.8, 2.0, k), lerp(4.0, 4.8, k)], [0, 1.3, 0]); camera.userData.focus = 4.2;
+    L.label('SIN DINERO', 540, 1450, t, ws(64) - 0.05, T.END, true); L.label('MUY LIMPIO ✨', 540, 1590, t, ws(67) - 0.05, T.END, true);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(69), T.END, 'ENVÍASELO A QUIEN SIEMPRE SE MOJA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/jungle.mp3', t: 0, v: 0.28}, {f: 'sfx/trumpet.mp3', t: SPRAY - 0.4, v: 0.35}, {f: 'sfx/hose.mp3', t: HOSE, v: 0.4}, {f: 'sfx/trumpet.mp3', t: EMPTY - 0.2, v: 0.3},
+  {f: 'sfx/register.mp3', t: BUY, v: 0.45}, {f: 'sfx/register.mp3', t: BILL + 0.3, v: 0.45}, {f: 'sfx/jungle.mp3', t: T.H, v: 0.18},
+];
+window.__ready = true;
+</script>
+</body></html>

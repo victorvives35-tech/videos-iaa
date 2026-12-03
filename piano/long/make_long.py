@@ -9,16 +9,16 @@ F8 = os.path.join(L, 'fonts/baloo800.ttf'); F7 = os.path.join(L, 'fonts/baloo700
 TITLE = '10 MANERAS DE ARRUINAR TUS VACACIONES'
 # countdown order: #17 first ... #1 last  (dir, what, place)
 LIST = [
-    ('venecia', 'Vaciar el Gran Canal por una gorra', 'VENECIA'),
-    ('palomitas', 'Rellenar las palomitas en un IMAX', 'HOLLYWOOD'),
-    ('strokkur', 'Un selfie encima de un géiser', 'ISLANDIA'),
-    ('stonehenge', 'Llevarte una piedra de recuerdo', 'INGLATERRA'),
-    ('estambul', 'Regatear durante 47 años', 'ESTAMBUL'),
-    ('trevi', 'Congelar la Fontana di Trevi', 'ROMA'),
-    ('goldengate', 'Puenting con una goma del pelo', 'SAN FRANCISCO'),
-    ('pisa', 'Enderezar la Torre de Pisa', 'PISA'),
-    ('giza', 'Aspirar la Gran Pirámide', 'EGIPTO'),
-    ('singapur', 'Hacer despegar tu hotel', 'SINGAPUR'),
+    ('cancun', 'Pedir vistas al mar', 'CANCÚN'),
+    ('amsterdam', 'Esconder tu bici entre otras', 'ÁMSTERDAM'),
+    ('alpes', 'Comerte el bocadillo congelado', 'SUIZA'),
+    ('tailandia', 'Devolverle la ducha al elefante', 'TAILANDIA'),
+    ('mimo', 'Buscar la puerta del mimo', 'PARÍS'),
+    ('machupicchu', 'Escupirle a una llama', 'PERÚ'),
+    ('santorini', 'Empujar el sol con el palo selfie', 'SANTORINI'),
+    ('maldivas', 'Snorkel con una tostada', 'MALDIVAS'),
+    ('nuevayork', 'Invitar a la Estatua a un perrito', 'NUEVA YORK'),
+    ('muralla', 'Dominó con la Gran Muralla', 'CHINA'),
 ]
 V = os.path.join(ROOT, 'v'); ENC = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2']
 def run(a): subprocess.run(['ffmpeg', '-y', '-v', 'error', *a], check=True)
@@ -82,7 +82,7 @@ N = len(avail)
 title_png = os.path.join(SEG, 'title.png'); im = Image.new('RGBA', (1920, 1080), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
 d.rounded_rectangle([160, 330, 1760, 760], 40, fill=(16, 20, 38, 215)); stroke_text(d, (960, 450), f'{N} MANERAS DE', font(F8, 120), (255, 255, 255), sw=12)
 stroke_text(d, (960, 610), 'ARRUINAR TUS VACACIONES', font(F8, 120), (255, 201, 40), sw=12); im.save(title_png)
-hits = [('singapur', 0.62), ('giza', 0.62), ('pisa', 0.66), ('stonehenge', 0.66), ('trevi', 0.36)]
+hits = [('muralla', 0.5), ('nuevayork', 0.75), ('maldivas', 0.7), ('machupicchu', 0.7), ('santorini', 0.6)]
 iv = os.path.join(L, 'intro/voice.mp3'); idur = dur(iv) + 0.6; parts = []
 for k, (dn, frac) in enumerate([h for h in hits if os.path.exists(os.path.join(V, h[0], h[0] + '.mp4'))]):
     src = os.path.join(V, dn, dn + '.mp4'); t0 = dur(src) * frac; o = os.path.join(SEG, f'intro_{k}.mp4'); segment(src, t0, t0 + idur / 5, title_png, o, mute=True); parts.append(o)

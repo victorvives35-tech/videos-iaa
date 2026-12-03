@@ -1,0 +1,129 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {stamp, shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.5, bg: false});
+const DUSK = skyTexture([[0, '#3a3a8a'], [.45, '#e86a6a'], [.75, '#ffb060'], [1, '#ffe0a0']]), NIGHT = skyTexture([[0, '#05061a'], [.6, '#151a3a'], [1, '#2a2050']]);
+scene.background = DUSK; scene.fog = new THREE.Fog(0xf0a080, 150, 900);
+sun.intensity = 2.2; sun.color.set(0xffb070); hemi.intensity = 0.6;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x - 6, p.y + 14, p.z - 30); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= CALDERA =======================
+const seaM = new THREE.MeshStandardMaterial({color: 0x2a5a9a, roughness: .15, metalness: .2});
+const sea = mesh(new THREE.PlaneGeometry(3000, 3000, 60, 60), seaM, 0, 0, 0, scene, false); sea.rotation.x = -Math.PI / 2;
+const cliff = mesh(new THREE.BoxGeometry(200, 24, 40), M(0x7a5040, {r: 1}), 0, 8, 22, scene); cliff.receiveShadow = true; mesh(new THREE.BoxGeometry(200, 0.5, 40), M(0xe8e0d0), 0, 20.25, 22, scene, false).receiveShadow = true;
+for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(200, 6, 6), M([0x9a5a40, 0x6a3a30, 0xb87050, 0x5a3a2a][k]), 0, 2 + k * 5, 2.5 - k * 0.4, scene);
+const white = M(0xffffff, {r: .7}), blue = M(0x1a5ad8, {r: .4});
+function casita(x, y, z, w, h, dome) { mesh(RB(w, h, w, 0.25), white, x, y + h / 2, z); if (dome) { mesh(new THREE.SphereGeometry(w * 0.4, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), blue, x, y + h, z); mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 6), white, x, y + h + w * 0.4 + 0.4, z); mesh(new THREE.BoxGeometry(0.5, 0.06, 0.06), white, x, y + h + w * 0.4 + 0.6, z); }
+  else { mesh(new THREE.BoxGeometry(w * 0.3, h * 0.45, 0.05), blue, x, y + h * 0.35, z - w / 2 - 0.01, scene, false); } }
+for (let i = 0; i < 26; i++) { const x = -40 + i * 3.2 + rnd(i) * 1.4; if (Math.abs(x - 0) < 7.5) continue; casita(x, 20, 8 + rnd(i + 3) * 10, 2.4 + rnd(i + 5) * 1.4, 2 + rnd(i + 7) * 2.4, i % 4 === 1); }
+for (let i = 0; i < 12; i++) casita(-30 + i * 5.5, 14 + (i % 3), 4.5, 2.2, 2, i % 5 === 2);
+// terrace with railing
+mesh(new THREE.BoxGeometry(6, 0.3, 4), M(0xf4f0e8), 0, 20.15, 2.0, scene); for (let i = 0; i < 9; i++) mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 6), white, -2.8 + i * 0.7, 20.8, 0.15, scene); mesh(new THREE.BoxGeometry(6, 0.1, 0.12), white, 0, 21.3, 0.15, scene);
+const chair = new THREE.Group(); scene.add(chair); chair.position.set(1.5, 20.3, 1.8); mesh(RB(0.7, 0.1, 0.7, 0.04), M(0x1a5ad8), 0, 0.5, 0, chair); mesh(RB(0.7, 0.8, 0.1, 0.04), M(0x1a5ad8), 0, 0.9, 0.35, chair); [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), white, x, 0.25, z, chair));
+// the sun
+const SUN0 = v3(0, 34, -320);
+const sunM = new THREE.MeshBasicMaterial({color: 0xffb030, fog: false}); const sunB = mesh(new THREE.SphereGeometry(22, 32, 20), sunM, SUN0.x, SUN0.y, SUN0.z, scene, false);
+const glow = mesh(new THREE.SphereGeometry(32, 24, 16), new THREE.MeshBasicMaterial({color: 0xffd070, transparent: true, opacity: .25, fog: false, depthWrite: false}), 0, 0, 0, sunB, false);
+// selfie stick (scaled cylinder from hand toward the sun)
+const stick = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), M(0x2a2a2a, {m: .6}), 0, -50, 0, scene, false);
+const phone = mesh(RB(0.12, 0.22, 0.02, 0.02), M(0x111111), 0, -50, 0, scene, false);
+// soup: bubbles + jumping fish + steam
+const NBb = 300, bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({color: 0xffd8a0, roughness: .2, transparent: true, opacity: .8}), NBb); bub.frustumCulled = false; scene.add(bub); const bo = new THREE.Object3D();
+const fishes = []; for (let i = 0; i < 10; i++) { const f = new THREE.Group(); scene.add(f); const b = mesh(new THREE.SphereGeometry(0.9, 12, 8), M(0xff8a5a, {r: .4}), 0, 0, 0, f); b.scale.set(1.6, 1, 0.5); const tl = mesh(new THREE.ConeGeometry(0.7, 1, 4), M(0xff8a5a), -1.7, 0, 0, f); tl.rotation.z = Math.PI / 2; [-0.36, 0.36].forEach(z => { const x = mesh(new THREE.BoxGeometry(0.3, 0.06, 0.02), M(0x111111), 1.0, 0.25, z, f, false); x.rotation.y = 0; const x2 = x.clone(); x2.rotation.z = Math.PI / 2; x.parent.add(x2); x2.position.copy(x.position); x.rotation.z = 0.8; x2.rotation.z = -0.8; }); fishes.push(f); }
+const steam = makeDust(scene, 50, 0xffffff);
+// boat + giant ladle for the chef finale
+const boat = new THREE.Group(); scene.add(boat); { const hull = mesh(new THREE.CylinderGeometry(1.4, 1.0, 0.8, 16, 1, false, 0, Math.PI), M(0x1a5ad8), 0, 0.3, 0, boat); hull.rotation.set(Math.PI, 0, Math.PI / 2); hull.scale.set(1, 2.2, 1); mesh(new THREE.BoxGeometry(2.2, 0.06, 4.6), M(0x9a6a3a), 0, 0.42, 0, boat, false); }
+const ladle = new THREE.Group(); scene.add(ladle); mesh(new THREE.CylinderGeometry(0.06, 0.06, 5, 8), M(0xc8c8d0, {m: 1, r: .25}), 0, 2.5, 0, ladle); mesh(new THREE.SphereGeometry(0.7, 16, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0xc8c8d0, {m: 1, r: .25, side: THREE.DoubleSide}), 0, 0, 0, ladle);
+const kid = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'spiky', shirt: 0xffffff, pants: 0x1a5ad8, shoes: 0xf4f4f4, eyes: 0x3a5a8a});
+const chefHat = new THREE.Group(); kid.head.add(chefHat); chefHat.position.set(0, 0.42, 0); mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.35, 20), M(0xffffff), 0, 0.15, 0, chefHat); mesh(new THREE.SphereGeometry(0.42, 18, 12), M(0xffffff), 0, 0.45, 0, chefHat).scale.set(1, 0.7, 1);
+const medal = new THREE.Group(); kid.body.add(medal); medal.position.set(0, 1.05, 0.27); mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 20), M(0xffc928, {m: 1, r: .2}), 0, 0, 0, medal).rotation.x = Math.PI / 2;
+await texReady();
+
+// ======================= TIMING =======================
+const PUSH = ws(18), DROP = ws(31) - 0.1, BOIL = ws(36), CHEF = ws(46);
+const T = {B: ws(11) - 0.08, C: ws(16) - 0.08, D: ws(28) - 0.08, E: ws(35) - 0.08, F: ws(45) - 0.08, G: ws(52) - 0.08, END: we(73) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['Santorini', 4, 4, C]],
+  [['quieres', 5], ['la', 6], ['foto', 7, 7, Y], ['perfecta', 8, 8, Y], ['del', 9], ['atardecer,', 10, 10, O]],
+  [['lo', 11], ['más', 12], ['recomendable', 13, 13, G], ['es', 14], ['esperar', 15, 15, G]],
+  [['y', 16], ['no', 17, 17, P], ['empujar', 18, 18, P], ['el', 19], ['sol', 20, 20, O], ['un', 21], ['poquito', 22]],
+  [['con', 23], ['el', 24], ['palo', 25, 25, C], ['del', 26], ['selfie,', 27, 27, C]],
+  [['porque', 28], ['el', 29], ['sol', 30, 30, O], ['se', 31], ['cae', 32, 32, P], ['al', 33], ['mar,', 34, 34, C]],
+  [['¡el', 35], ['mar', 36, 36, C], ['hierve,', 37, 37, P], ['haces', 38], ['sopa', 39, 39, O], ['de', 40, 40, O], ['pescado', 41, 41, O]],
+  [['para', 42], ['toda', 43], ['Grecia,', 44, 44, C]],
+  [['y', 45], ['te', 46], ['nombran', 47], ['cocinero', 48, 48, Y], ['oficial', 49, 49, Y], ['del', 50], ['Egeo!', 51, 51, C]],
+  [['Así', 52], ['que', 53], ['lo', 54], ['más', 55], ['probable', 56, 56, P], ['es', 57], ['que', 58], ['te', 59], ['quedes', 60]],
+  [['sin', 61, 61, P], ['atardecer', 62, 62, O], ['y', 63], ['sin', 64, 64, P], ['vacaciones.', 65, 65, C]],
+  [['¡Envíaselo', 66, 66, Y], ['a', 67], ['quien', 68], ['siempre', 69], ['quiere', 70], ['la', 71], ['foto', 72, 72, Y], ['perfecta!', 73, 73, Y]],
+], ws);
+const L = makeLabeler(camera);
+const KT = v3(0, 20.3, 1.0);
+function sunPos(t) { if (t < DROP) return SUN0.clone().add(v3(0, -smooth(PUSH, DROP, t) * 8, 0)); const q = t - DROP; return v3(0, Math.max(-30, SUN0.y - 8 - q * q * 40 - q * 10), SUN0.z); }
+function soup(t, k) { bub.visible = k > 0; for (let i = 0; i < NBb; i++) { const ph = (t * 1.5 + rnd(i)) % 1; bo.position.set((rnd(i + 1) - .5) * 260, ph * 2.2, SUN0.z * 0.4 + (rnd(i + 2) - .5) * 300 * 0.6); bo.scale.setScalar((0.6 + rnd(i + 3) * 2.2) * k * Math.sin(ph * Math.PI)); bo.updateMatrix(); bub.setMatrixAt(i, bo.matrix); } bub.instanceMatrix.needsUpdate = true; }
+
+function draw(t) {
+  fov(46); kid.reset(t); kid.root.visible = true; kid.root.rotation.set(0, Math.PI, 0); stick.position.y = -50; phone.position.y = -50; bub.visible = false; steam.hide(); fishes.forEach(f => f.position.y = -50);
+  chefHat.visible = t > CHEF; medal.visible = t > CHEF; boat.position.y = -50; ladle.position.y = -50;
+  const sp = sunPos(t); sunB.position.copy(sp); sunB.visible = sp.y > -20;
+  const dark = smooth(DROP + 0.3, DROP + 2.0, t); scene.background = dark > 0.5 ? NIGHT : DUSK; scene.fog.color.set(dark > 0.5 ? 0x151a3a : 0xf0a080); sun.intensity = lerp(2.2, 0.25, dark); hemi.intensity = lerp(0.6, 0.25, dark);
+  const boil = smooth(BOIL - 0.3, BOIL + 0.8, t); seaM.color.set(0x2a5a9a).lerp(new THREE.Color(0xe8904a), boil);
+  sunAt(KT, 8);
+
+  if (t < T.C) { // ---- Santorini sunset, the perfect photo ----
+    kid.root.position.copy(KT);
+    if (t < T.B) { const k = t / T.B; kid.armR.rotation.set(-2.2, 0, 0.3); stick.position.set(0.3, 22.2, 0.3); stick.scale.set(1, 1.4, 1); stick.rotation.set(-0.5, 0, 0); phone.position.set(0.3, 22.8, -0.15);
+      fov(48); if (t < 1.7) { const k2 = t / 1.7; setCam(camera, [lerp(16, 10, k2), lerp(27, 25, k2), lerp(-40, -30, k2)], [0, 22, 6]); camera.userData.focus = 35; } else { const k2 = (t - 1.7) / (T.B - 1.7); setCam(camera, [lerp(0.7, 0.5, k2), 22.6, lerp(4.6, 4.0, k2)], [0, 22.0, -40]); camera.userData.focus = 4; } L.label('SANTORINI', 540, 560, t, 0.3, T.B, true); }
+    else { const k = (t - T.B) / (T.C - T.B); kid.root.position.set(1.5, 20.6, 1.8); kid.legL.rotation.x = -1.5; kid.legR.rotation.x = -1.5; kid.root.position.y = 20.55; kid.armL.rotation.set(-0.5, 0, -0.6); kid.armR.rotation.set(-0.5, 0, 0.6); kid.smile.scale.set(1.5, 1.5, 1);
+      fov(46); setCam(camera, [lerp(4.2, 3.9, k), 22.7, lerp(5.8, 5.4, k)], [1.1, 21.3, -1]); camera.userData.focus = 5.2; L.label('LO RECOMENDABLE: ESPERAR ✓', 540, 1450, t, ws(13) - 0.05, T.C - 0.02); }
+  } else if (t < T.D) { // ---- push the sun with the selfie stick ----
+    kid.root.position.copy(KT); kid.body.rotation.x = 0.25; kid.armR.rotation.set(-1.55, 0, 0.1); kid.armL.rotation.set(-1.55, 0, -0.1); kid.root.updateMatrixWorld(true);
+    const hp = new THREE.Vector3(); kid.handR.getWorldPosition(hp); const ext = smooth(ws(19) - 0.3, PUSH + 0.9, t); const tip = hp.clone().lerp(sp.clone().add(v3(0, 0, 22)), ext * 0.999); const len = hp.distanceTo(tip) + 0.01;
+    stick.position.copy(hp).lerp(tip, 0.5); stick.scale.set(1 + ext * 3, len, 1 + ext * 3); stick.lookAt(tip); stick.rotateX(Math.PI / 2);
+    const k = (t - T.C) / (T.D - T.C); if (t < ws(25)) { fov(46); setCam(camera, [1.6, 22.2, 4.4], [0, 21.4, -4]); camera.userData.focus = 4.5; }
+    else { fov(40); setCam(camera, [6, 24, 14], [0, 22, -200]); camera.userData.focus = 60; }
+    stamp(fx, t, ws(17), ws(21), 'NO', 'error', {y: 1250}); if (t > ws(21)) shout(fx, t, ws(21), T.D, 700, 760, '¡UN POQUITO MÁS!', {size: 46});
+  } else if (t < T.E) { // ---- the sun falls into the sea ----
+    kid.root.position.copy(KT); kid.scared(); kid.armL.rotation.set(0, 0, -2.6); kid.armR.rotation.set(0, 0, 2.6);
+    fov(44); setCam(camera, [5, 23.5, 4.5], [0, 10, -280], t > DROP + 0.8 ? 0.06 : 0, t); camera.userData.focus = 200;
+    if (t > DROP + 0.6) { steam.update(clamp((t - DROP - 0.6) / 1.6), 0, 0, SUN0.z, {spread: 30, size: 22, rise: 25}); shout(fx, t, DROP + 0.7, T.E, 540, 760, '¡FSSSSHHH!', {size: 80}); }
+  } else if (t < T.F) { // ---- the sea boils: fish soup for all Greece ----
+    kid.root.position.copy(KT); kid.scared(); soup(t, boil); steam.update(clamp((t - T.E) / 2) * 0.8 + 0.2, 0, 0, -60, {spread: 50, size: 14, rise: 18});
+    fishes.forEach((f, i) => { const ph = ((t - T.E) * 0.7 + i / 10) % 1; f.position.set(-60 + i * 13, Math.sin(ph * Math.PI) * 14 - 1, -80 - (i % 3) * 30); f.rotation.set(0, 0.3, (0.5 - ph) * 2.4); f.scale.setScalar(2); });
+    const k = (t - T.E) / (T.F - T.E); fov(50); setCam(camera, [lerp(-30, 30, k), 30, -12], [0, 4, -110]); camera.userData.focus = 120;
+    L.label('🍲 SOPA DE PESCADO', 540, 560, t, ws(39) - 0.05, T.F, true); bigCounter(fx, t, ws(42) - 0.05, T.F - 0.02, 10000000, 'RACIONES', {y: 1400, dur: 0.8, fmt: v => Math.round(v).toLocaleString('es-ES')});
+  } else { // ---- official chef of the Aegean: stirring the sea forever ----
+    soup(t, 0.6); boat.position.set(0, 0, -20); boat.rotation.y = 0.3 + Math.sin(t) * 0.05; kid.root.position.set(0, 0.45, -20); kid.root.rotation.y = 0.6; const st = t * 2.2;
+    ladle.position.set(Math.cos(st) * 1.2 + 1.4, 0.3, -20 + Math.sin(st) * 1.2); ladle.rotation.set(Math.sin(st) * 0.2, 0, -0.35); kid.armR.rotation.set(-1.1 + Math.sin(st) * 0.3, 0, 0.5); kid.armL.rotation.set(-1.0 + Math.sin(st) * 0.3, 0, -0.3);
+    steam.update(0.6 + Math.sin(t) * 0.1, 0, 0.5, -20, {spread: 6, size: 2.5, rise: 3}); sunAt(v3(0, 0, -20), 8);
+    if (t < T.G) { kid.smile.scale.set(1.6, 1.6, 1); const k = (t - T.F) / (T.G - T.F); fov(44); setCam(camera, [lerp(5.5, 4.2, k), 2.6, -20 + lerp(6.5, 5.5, k)], [0.6, 1.4, -20]); camera.userData.focus = 6; L.label('COCINERO OFICIAL DEL EGEO', 540, 1450, t, ws(47) - 0.05, T.G, true); }
+    else { kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); kid.head.rotation.z = 0.2; const k = clamp((t - T.G) / (T.END - T.G)); fov(44); setCam(camera, [lerp(4.2, 5.2, k), lerp(2.6, 3.4, k), -20 + lerp(5.5, 7, k)], [0.6, 1.3, -20]); camera.userData.focus = 6.5;
+      L.label('SIN ATARDECER', 540, 1450, t, ws(61) - 0.05, T.END, true); L.label('SIN VACACIONES', 540, 1590, t, ws(64) - 0.05, T.END, true); }
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(66), T.END, 'ENVÍASELO A QUIEN SIEMPRE QUIERE LA FOTO PERFECTA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/sea.mp3', t: 0, v: 0.28}, {f: 'sfx/push.mp3', t: PUSH + 0.6, v: 0.5}, {f: 'sfx/sizzle.mp3', t: DROP + 0.6, v: 0.55}, {f: 'sfx/sizzle.mp3', t: BOIL + 0.5, v: 0.3},
+  {f: 'sfx/cheer.mp3', t: CHEF - 0.1, v: 0.35}, {f: 'sfx/sea.mp3', t: T.G, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>

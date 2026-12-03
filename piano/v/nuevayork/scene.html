@@ -1,0 +1,125 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#2a78d0'], [.6, '#a0cdf0'], [1, '#eef6ff']]); scene.fog = new THREE.Fog(0xdde8f4, 150, 1100);
+sun.intensity = 2.8; hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 20, p.y + 30, p.z + 25); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= LIBERTY ISLAND =======================
+const water = mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({color: 0x3a6a8a, roughness: .2, metalness: .2}), 0, 0, 0, scene, false); water.rotation.x = -Math.PI / 2;
+const isl = mesh(new THREE.CylinderGeometry(40, 44, 2, 40), pbr('leafy_grass', [12, 12]), 0, 0.5, 0, scene); isl.receiveShadow = true;
+{ const star = new THREE.Shape(); for (let i = 0; i <= 22; i++) { const a = i / 22 * Math.PI * 2, r = i % 2 ? 14 : 22; star.lineTo(Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(star, {depth: 4, bevelEnabled: false}); g.rotateX(-Math.PI / 2); mesh(g, M(0xc8b898, {r: 1}), 0, 1.5, 0, scene).receiveShadow = true; }
+mesh(new THREE.BoxGeometry(14, 6, 14), M(0xd8c8a8, {r: .9}), 0, 8.5, 0, scene); mesh(new THREE.BoxGeometry(10, 12, 10), M(0xd0c0a0, {r: .9}), 0, 17.5, 0, scene); mesh(new THREE.BoxGeometry(11, 1, 11), M(0xc0b090), 0, 23.8, 0, scene);
+// skyline
+for (let i = 0; i < 40; i++) { const h = 30 + rnd(i) * 120; mesh(new THREE.BoxGeometry(14 + rnd(i + 2) * 12, h, 14), M([0x8a9ab0, 0x6a7a90, 0xa0aab8, 0x7a8898][i % 4], {r: .6}), -260 + i * 13, h / 2, -480 - rnd(i + 5) * 60, scene, false); }
+mesh(new THREE.BoxGeometry(18, 300, 18), M(0x9ab0c8, {m: .4, r: .2}), 60, 150, -500, scene, false);
+// ======================= THE STATUE (built by hand) =======================
+const verd = new THREE.MeshStandardMaterial({color: 0x6ab8a0, roughness: .55, metalness: .15});
+const st = new THREE.Group(); scene.add(st); st.position.set(0, 24.3, 0);
+const robe = mesh(new THREE.CylinderGeometry(2.6, 4.6, 14, 20), verd, 0, 7, 0, st); for (let i = 0; i < 12; i++) { const f = mesh(new THREE.CylinderGeometry(0.25, 0.4, 13, 6), verd, Math.cos(i / 12 * Math.PI * 2) * 3.4, 6.5, Math.sin(i / 12 * Math.PI * 2) * 3.4, st); f.rotation.z = Math.cos(i) * 0.08; }
+mesh(new THREE.CapsuleGeometry(2.4, 3, 8, 16), verd, 0, 15.5, 0, st).scale.set(1, 1, 0.8);
+const head = new THREE.Group(); st.add(head); head.position.set(0, 20.2, 0.2);
+mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.6, 12), verd, 0, -1.4, 0, head); const face = mesh(new THREE.SphereGeometry(1.9, 24, 18), verd, 0, 0.4, 0, head); face.scale.set(1, 1.15, 1);
+mesh(new THREE.TorusGeometry(1.75, 0.2, 8, 24), verd, 0, 1.7, 0, head, false).rotation.x = Math.PI / 2 - 0.1;
+const spikes = []; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.42; const s = mesh(new THREE.ConeGeometry(0.28, 2.4, 6), verd, Math.sin(a + Math.PI / 2) * 1.8, 2.6, Math.cos(a + Math.PI / 2) * 1.8 * -1 + 0.0, head); s.position.set(Math.cos(a) * 1.8 * -1 * 0 + Math.sin((i - 3) * 0.42) * 1.8, 2.8, Math.cos((i - 3) * 0.42) * 1.4 - 0.2); s.rotation.set(Math.cos((i - 3) * 0.42) * 0.6, 0, -Math.sin((i - 3) * 0.42) * 0.9); spikes.push(s); }
+[-0.65, 0.65].forEach(x => { mesh(new THREE.SphereGeometry(0.42, 14, 10), M(0xffffff, {r: .2}), x, 0.8, 1.6, head, false); mesh(new THREE.SphereGeometry(0.22, 12, 8), M(0x111111), x, 0.8, 1.98, head, false); });
+const brows = [-0.65, 0.65].map(x => mesh(new THREE.BoxGeometry(0.6, 0.12, 0.12), M(0x3a6a5a), x, 1.4, 1.75, head, false));
+const smile = mesh(new THREE.TorusGeometry(0.6, 0.12, 8, 20, Math.PI), M(0x1a3a30), 0, -0.2, 1.75, head, false); smile.rotation.z = Math.PI;
+const mouthO = mesh(new THREE.SphereGeometry(0.6, 16, 10), M(0x1a0a10), 0, -0.25, 1.62, head, false); mouthO.scale.set(1, 0.8, 0.4);
+// torch arm (pivot at the shoulder)
+const armT = new THREE.Group(); st.add(armT); armT.position.set(2.2, 17, 0);
+mesh(new THREE.CapsuleGeometry(0.6, 6, 8, 12), verd, 0, 3.5, 0, armT); mesh(new THREE.CylinderGeometry(0.5, 0.35, 1.6, 12), M(0xc8a040, {m: .8, r: .3}), 0, 7.6, 0, armT); mesh(new THREE.CylinderGeometry(0.9, 0.5, 0.6, 16), M(0xc8a040, {m: .8, r: .3}), 0, 8.6, 0, armT);
+const flame = new THREE.Group(); armT.add(flame); flame.position.set(0, 9.5, 0); const flameMats = [0xffd040, 0xff8a20, 0xff4a10].map((c, i) => new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: 0.9 - i * 0.15}));
+const flames = [0, 1, 2].map(i => mesh(new THREE.ConeGeometry(0.9 - i * 0.2 + 0.2 * i, 2.2 + i * 0.5, 12), flameMats[i], 0, 0.6 + i * 0.1, 0, flame, false));
+const fireLight = new THREE.PointLight(0xff8a30, 30, 14, 1.5); flame.add(fireLight);
+// tablet arm
+const armB = new THREE.Group(); st.add(armB); armB.position.set(-2.3, 16.5, 0.4); mesh(new THREE.CapsuleGeometry(0.55, 3, 8, 12), verd, 0, -1.6, 0.6, armB).rotation.x = -0.8; mesh(RB(1.8, 3, 0.5, 0.1), verd, -0.2, -2.0, 2.0, armB);
+// ======================= KID ON THE CROWN =======================
+const kid = makeCharacter2(scene, {hair: 0xd89040, hairStyle: 'spiky', shirt: 0xff3d3d, pants: 0x2a3550, shoes: 0xf4f4f4, eyes: 0x3a6a8a});
+const KP = v3(0, 24.3 + 20.2 + 2.25, 0.3);
+const hotdog = new THREE.Group(); { mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 10), M(0xe0a050, {r: .7}), 0, 0, 0, hotdog).rotation.z = Math.PI / 2; mesh(new THREE.CapsuleGeometry(0.07, 0.62, 6, 10), M(0xc8402a, {r: .4}), 0, 0.07, 0, hotdog).rotation.z = Math.PI / 2; mesh(new THREE.TorusGeometry(0.1, 0.02, 4, 12), M(0xffd020), 0, 0.14, 0, hotdog, false).scale.set(3, 0.6, 1); } scene.add(hotdog);
+const heart = mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({map: textTexture('❤', {w: 128, h: 128, bg: 'rgba(0,0,0,0)', fg: '#ff3d6a', size: 110}), transparent: true, depthWrite: false}), 0, -50, 0, scene, false);
+const death = makeDeath(scene, {fx, camera});
+const smoke = makeDust(scene, 30, 0x555555);
+const orig = Object.fromEntries(Object.entries(kid.mats).map(([k, m]) => [k, m.color.clone()]));
+await texReady();
+
+// ======================= TIMING =======================
+const GIVE = ws(9) - 0.1, CHOMP = ws(11) + 0.1, LOWER = ws(29), IMPACT = ws(37) + 0.05;
+const T = {B: ws(6) - 0.08, C: ws(17) - 0.08, D: ws(24) - 0.08, E: IMPACT - 0.02, END: we(47) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['Nueva', 4, 4, C], ['York', 5, 5, C]],
+  [['le', 6], ['das', 7], ['un', 8], ['perrito', 9, 9, O], ['caliente', 10, 10, O]],
+  [['a', 11], ['la', 12], ['Estatua', 13, 13, G], ['de', 14, 14, G], ['la', 15, 15, G], ['Libertad,', 16, 16, G]],
+  [['lo', 17], ['más', 18], ['probable', 19, 19, P], ['es', 20], ['que', 21], ['te', 22], ['mueras,', 23, 23, P]],
+  [['porque', 24], ['le', 25], ['gusta', 26, 26, Y], ['tanto', 27, 27, Y], ['que', 28], ['baja', 29, 29, P], ['la', 30], ['antorcha', 31, 31, O]],
+  [['para', 32], ['pedirte', 33], ['otro', 34, 34, Y], ['¡y', 35], ['te', 36], ['tuesta', 37, 37, P], ['como', 38], ['un', 39], ['malvavisco!', 40, 40, O]],
+  [['¡Envíaselo', 41, 41, Y], ['a', 42], ['quien', 43], ['siempre', 44], ['comparte', 45, 45, G], ['la', 46], ['comida!', 47, 47, O]],
+], ws);
+const L = makeLabeler(camera);
+const MOUTH = v3(0, 24.3 + 20.2 - 0.25, 2.2);
+
+function draw(t) {
+  fov(46); kid.reset(t); kid.root.visible = true; kid.root.position.copy(KP); kid.root.rotation.set(0, 0, 0); heart.position.y = -50; smoke.hide();
+  Object.entries(kid.mats).forEach(([k, m]) => m.color.copy(orig[k]));
+  // statue face
+  const chew = t > CHOMP && t < CHOMP + 1.6; smile.visible = !chew && t < IMPACT + 5; mouthO.visible = chew || (t > ws(33) && t < IMPACT); mouthO.scale.set(1, chew ? 0.3 + Math.abs(Math.sin(t * 14)) * 0.6 : 0.8, 0.4);
+  head.rotation.x = t > GIVE - 0.4 && t < CHOMP + 0.2 ? -0.35 : t > ws(33) && t < IMPACT ? -0.25 : 0; head.rotation.z = chew ? Math.sin(t * 7) * 0.08 : 0; brows.forEach((b, i) => b.rotation.z = (t > ws(33) && t < IMPACT) ? (i ? -0.3 : 0.3) : 0);
+  // torch lowering towards the crown
+  const lw = smooth(LOWER, IMPACT, t); armT.rotation.z = lerp(-0.22, 0.62, lw); armT.rotation.x = lerp(0, 0.18, lw);
+  flames.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 20 + i) * 0.1, 1 + Math.sin(t * 17 + i * 2) * 0.15 + (t > IMPACT ? 0.4 : 0), 1); });
+  // hot dog
+  hotdog.visible = t < CHOMP; if (t < GIVE) { kid.root.updateMatrixWorld(true); const hp = new THREE.Vector3(); kid.handR.getWorldPosition(hp); hotdog.position.copy(hp).add(v3(0, 0.1, 0.1)); hotdog.rotation.set(0, 0, 0.3); }
+  else { const u = clamp((t - GIVE) / (CHOMP - GIVE)); const hp = KP.clone().add(v3(0.4, 1.6, 0.4)); hotdog.position.copy(hp.lerp(MOUTH, u)); hotdog.position.y += Math.sin(u * Math.PI) * 0.8; hotdog.rotation.set(0, 0, 0.3 + u * 6); }
+  if (t < GIVE + 0.2) { kid.armR.rotation.set(-2.6, 0, 0.3); kid.smile.scale.set(1.5, 1.5, 1); }
+  sunAt(KP, 10);
+
+  if (t < T.B) { // ---- establishing: Liberty Island ----
+    const k = t / T.B; fov(50); setCam(camera, [lerp(90, 60, k), lerp(20, 34, k), lerp(110, 80, k)], [0, lerp(26, 36, k), 0]); camera.userData.focus = 100; sunAt(v3(0, 30, 0), 40);
+    L.label('NUEVA YORK', 540, 560, t, 0.3, T.B, true);
+  } else if (t < T.C) { // ---- the hot dog, from the crown ----
+    const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [lerp(3.8, 4.6, k), KP.y + lerp(1.4, 0.4, k), lerp(9.5, 11, k)], [0.4, KP.y - 0.6, 0.6]); camera.userData.focus = 10;
+    if (t > CHOMP) shout(fx, t, CHOMP, T.C, 760, 820, '¡ÑAM!', {size: 70}); L.label('🌭 PERRITO CALIENTE', 540, 1450, t, ws(9) - 0.05, CHOMP, true);
+  } else if (t < T.D) { // ---- she LOVES it ----
+    kid.smile.scale.set(1.4, 1.4, 1); kid.armL.rotation.set(-0.3, 0, -0.7); const k = (t - T.C) / (T.D - T.C);
+    heart.position.set(1.6, KP.y + 1 + k * 2, 3); heart.lookAt(camera.position); fov(46); setCam(camera, [lerp(-3, -4, k), KP.y + 0.6, lerp(12, 13, k)], [0, KP.y - 1.6, 0.6]); camera.userData.focus = 12;
+  } else if (t < T.E) { // ---- the torch comes down: "another one?" ----
+    kid.scared(); kid.head.rotation.x = -0.5; kid.armL.rotation.set(0, 0, -2.6); kid.armR.rotation.set(0, 0, 2.6); const k = (t - T.D) / (T.E - T.D);
+    fov(50); setCam(camera, [lerp(9, 7, k), KP.y + lerp(3, 2, k), lerp(14, 11, k)], [lerp(2, 0.6, k), KP.y + lerp(3, 1.4, k), 0.3], 0.01 + k * 0.03, t); camera.userData.focus = 13;
+    if (t > ws(33)) shout(fx, t, ws(33), T.E, 300, 760, '¿OTRO? 🌭', {size: 60});
+  } else { // ---- toasted like a marshmallow ----
+    const q = t - IMPACT; const ch = clamp(q / 0.4); Object.values(kid.mats).forEach(m => m.color.lerp(new THREE.Color(0x2a1a10), ch * 0.85)); kid.scared(); kid.armL.rotation.set(0, 0, -2.4); kid.armR.rotation.set(0, 0, 2.4); kid.root.scale.set(1.15, 1.05, 1.15);
+    smoke.update(clamp(q / 1.6), KP.x, KP.y + 2, KP.z, {spread: 0.8, size: 0.6, rise: 2});
+    const k = clamp(q / (T.END - IMPACT)); fov(46); setCam(camera, [lerp(5.5, 7, k), KP.y + lerp(1.6, 2.6, k), lerp(9, 11, k)], [0.4, KP.y + lerp(1.0, 1.8, k), 0.3], q < 0.5 ? 0.2 * (1 - q / 0.5) : 0, t); camera.userData.focus = 10;
+    L.label('MALVAVISCO TOSTADO', 540, 1450, t, ws(40) - 0.05, T.END, true);
+    death.update(t, IMPACT, v3(KP.x, KP.y + 1, KP.z), {word: '¡FLAMB!', color: '#ff8a20', soulStart: IMPACT + 0.8, soulPos: v3(KP.x, KP.y + 1.6, KP.z + 0.5), ringSize: 0.01, punch: 0.14});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(41), T.END, 'ENVÍASELO A QUIEN SIEMPRE COMPARTE LA COMIDA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/city.mp3', t: 0, v: 0.25}, {f: 'sfx/chomp.mp3', t: CHOMP - 0.05, v: 0.55}, {f: 'sfx/fire.mp3', t: LOWER, v: 0.35}, {f: 'sfx/fire.mp3', t: IMPACT - 0.1, v: 0.6}, {f: 'sfx/sizzle.mp3', t: IMPACT + 0.2, v: 0.5}, {f: 'sfx/city.mp3', t: IMPACT + 1.2, v: 0.18},
+];
+window.__ready = true;
+</script>
+</body></html>
