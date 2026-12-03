@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body style="margin:0;background:linear-gradient(#3e3552,#7a5a6e 40%,#e09a72 75%,#f6c99a)">
+<script type="importmap">{"imports":{"three":"../derinkuyu/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {makePerson,animatePerson} from './person.js';
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setSize(1152,1024);R.shadowMap.enabled=true;document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xffe6d0,0x6a4a5a,1.5));const d=new THREE.DirectionalLight(0xffd2a8,2.2);d.position.set(-3,6,5);d.castShadow=true;S.add(d);
+const g=new THREE.Mesh(new THREE.CircleGeometry(12,40),new THREE.MeshLambertMaterial({color:0xd9c29a}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;S.add(g);
+const cam=new THREE.PerspectiveCamera(32,1152/1024,0.1,100);cam.position.set(0,1.7,11.5);cam.lookAt(0,0.95,0);
+const cast=[
+ [{outfit:'casual',shirt:0x3a6ea5,hairStyle:'short'},'walk'],
+ [{outfit:'soldier',shirt:0x4f6b3a,pants:0x4f6b3a,hairStyle:'helmet'},'point'],
+ [{outfit:'tunic',shirt:0xe8dcc0,hairStyle:'greek',beard:true,hair:0x2a1a10,skin:0xc98e62},'idle'],
+ [{outfit:'diver',shirt:0x2b2b2b,pants:0x2b2b2b,hairStyle:'divehelmet'},'wave'],
+ [{outfit:'labcoat',shirt:0x2a5a8a,hairStyle:'bun',hair:0x8a5a2a,skin:0xf0c8a0},'idle'],
+ [{outfit:'suit',shirt:0x2b2f3a,pants:0x2b2f3a,hairStyle:'short',hair:0x9a9a9a,skin:0x8a5a3a},'walk'],
+ [{outfit:'casual',shirt:0xd62828,pants:0x3a4a6a,hairStyle:'long',hair:0x1a1210,skin:0xf2c9a0},'wave']];
+const ps=cast.map(([o,mode],i)=>{const p=makePerson(THREE,o);p.position.x=(i-3)*1.05;p.rotation.y=(i-3)*-0.12+(mode==='walk'?0.5:0);S.add(p);return [p,mode]});
+window.renderAt=t=>{ps.forEach(([p,m])=>animatePerson(p,t,m));R.render(S,cam)};window.READY=true;
+</script></body></html>
