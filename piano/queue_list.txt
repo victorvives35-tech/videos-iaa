@@ -10,3 +10,7 @@ sagrada
 lavadora
 sofa
 sevilla
+canon
+safari
+cepillo
+samba
