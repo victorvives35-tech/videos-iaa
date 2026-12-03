@@ -56,7 +56,7 @@ const armB = new THREE.Group(); st.add(armB); armB.position.set(-2.3, 16.5, 0.4)
 const kid = makeCharacter2(scene, {hair: 0xd89040, hairStyle: 'spiky', shirt: 0xff3d3d, pants: 0x2a3550, shoes: 0xf4f4f4, eyes: 0x3a6a8a});
 const KP = v3(0, 24.3 + 20.2 + 2.25, 0.3);
 const hotdog = new THREE.Group(); { mesh(new THREE.CapsuleGeometry(0.11, 0.5, 6, 10), M(0xe0a050, {r: .7}), 0, 0, 0, hotdog).rotation.z = Math.PI / 2; mesh(new THREE.CapsuleGeometry(0.07, 0.62, 6, 10), M(0xc8402a, {r: .4}), 0, 0.07, 0, hotdog).rotation.z = Math.PI / 2; mesh(new THREE.TorusGeometry(0.1, 0.02, 4, 12), M(0xffd020), 0, 0.14, 0, hotdog, false).scale.set(3, 0.6, 1); } scene.add(hotdog);
-const heart = mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({map: textTexture('❤', {w: 128, h: 128, bg: 'rgba(0,0,0,0)', fg: '#ff3d6a', size: 110}), transparent: true, depthWrite: false}), 0, -50, 0, scene, false);
+const heart = mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ff3d6a'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.moveTo(64, 112); g.bezierCurveTo(10, 72, 6, 40, 26, 24); g.bezierCurveTo(44, 10, 60, 20, 64, 38); g.bezierCurveTo(68, 20, 84, 10, 102, 24); g.bezierCurveTo(122, 40, 118, 72, 64, 112); g.closePath(); g.fill(); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true, depthWrite: false}), 0, -50, 0, scene, false);
 const death = makeDeath(scene, {fx, camera});
 const smoke = makeDust(scene, 30, 0x555555);
 const orig = Object.fromEntries(Object.entries(kid.mats).map(([k, m]) => [k, m.color.clone()]));
@@ -100,7 +100,7 @@ function draw(t) {
     if (t > CHOMP) shout(fx, t, CHOMP, T.C, 760, 820, '¡ÑAM!', {size: 70}); L.label('🌭 PERRITO CALIENTE', 540, 1450, t, ws(9) - 0.05, CHOMP, true);
   } else if (t < T.D) { // ---- she LOVES it ----
     kid.smile.scale.set(1.4, 1.4, 1); kid.armL.rotation.set(-0.3, 0, -0.7); const k = (t - T.C) / (T.D - T.C);
-    heart.position.set(1.6, KP.y + 1 + k * 2, 3); heart.lookAt(camera.position); fov(46); setCam(camera, [lerp(-3, -4, k), KP.y + 0.6, lerp(12, 13, k)], [0, KP.y - 1.6, 0.6]); camera.userData.focus = 12;
+    heart.position.set(1.0, KP.y - 0.9 + k * 1.4, 3.4); heart.scale.setScalar(0.8 + Math.sin(t * 9) * 0.08); heart.lookAt(camera.position); fov(46); setCam(camera, [lerp(-3, -4, k), KP.y + 0.6, lerp(12, 13, k)], [0, KP.y - 1.6, 0.6]); camera.userData.focus = 12;
   } else if (t < T.E) { // ---- the torch comes down: "another one?" ----
     kid.scared(); kid.head.rotation.x = -0.5; kid.armL.rotation.set(0, 0, -2.6); kid.armR.rotation.set(0, 0, 2.6); const k = (t - T.D) / (T.E - T.D);
     fov(50); setCam(camera, [lerp(9, 7, k), KP.y + lerp(3, 2, k), lerp(14, 11, k)], [lerp(2, 0.6, k), KP.y + lerp(3, 1.4, k), 0.3], 0.01 + k * 0.03, t); camera.userData.focus = 13;
