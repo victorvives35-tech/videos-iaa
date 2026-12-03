@@ -5,14 +5,17 @@ d = sys.argv[1]; MAX = float(sys.argv[2]) if len(sys.argv) > 2 else 0.3
 if not os.path.exists(f"{d}/voice_raw.mp3"): shutil.copy(f"{d}/voice.mp3", f"{d}/voice_raw.mp3"); shutil.copy(f"{d}/words.json", f"{d}/words_raw.json")
 w = json.load(open(f"{d}/words_raw.json")); cuts = []
 al = json.load(open(f"{d}/alignment.json")); ch, cs, ce = al['characters'], al['character_start_times_seconds'], al['character_end_times_seconds']
-lastl = {}; k = 0   # end time of the last letter of each word (ignores the long ',' / '?' tail)
-for i, (word, st, en) in enumerate(w):
-    while k < len(ch) and ch[k] == ' ': k += 1
-    end = st
-    for _ in range(len(word)):
-        if k < len(ch) and ch[k].isalnum(): end = ce[k]
-        k += 1
-    lastl[i] = end
+toks, cur, st, en, le = [], '', None, None, None   # rebuild words from the alignment (tags included) to get each word's last-letter time
+for c, t0, t1 in zip(ch, cs, ce):
+    if c == ' ':
+        if cur: toks.append((cur, st, le if le is not None else en)); cur = ''; le = None
+        continue
+    if not cur: st = t0
+    cur += c; en = t1
+    if c.isalnum(): le = t1
+if cur: toks.append((cur, st, le if le is not None else en))
+toks = [x for x in toks if not (x[0].startswith('[') or x[0].endswith(']'))]
+lastl = {i: toks[i][2] if i < len(toks) else w[i][2] for i in range(len(w))}
 for i in range(1, len(w)):
     e, s = lastl[i - 1], w[i][1]; lim = MAX if w[i][0].lower().startswith('porque') else 0.75
     if s - e > lim: cuts.append((e + lim / 2, s - lim / 2))

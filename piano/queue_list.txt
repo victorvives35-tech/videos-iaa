@@ -7,3 +7,6 @@ torrepisa
 nevera
 tostadora
 sagrada
+lavadora
+sofa
+sevilla

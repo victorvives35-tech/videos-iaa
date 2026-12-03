@@ -1,0 +1,148 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.7, bg: true, rot: 2.4});
+const SKY = scene.background; scene.fog = new THREE.Fog(0xe8dcc8, 200, 900);
+sun.intensity = 2.4; sun.color.set(0xfff0d0); hemi.intensity = 0.65;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12) { sun.target.position.copy(p); sun.position.set(p.x + 10, p.y + 22, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+
+// ======================= TAPAS BAR (x = 0) =======================
+const azul = canvasTex(256, 256, g => { for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { g.fillStyle = (i + k) % 2 ? '#f2e6cc' : '#ffffff'; g.fillRect(i * 32, k * 32, 32, 32); g.strokeStyle = '#2a5ad8'; g.lineWidth = 3; g.beginPath(); g.arc(i * 32 + 16, k * 32 + 16, 9, 0, 7); g.stroke(); g.fillStyle = '#ffc928'; g.beginPath(); g.arc(i * 32 + 16, k * 32 + 16, 3, 0, 7); g.fill(); } });
+azul.wrapS = azul.wrapT = THREE.RepeatWrapping; azul.repeat.set(6, 1);
+const barFloor = mesh(new THREE.PlaneGeometry(14, 10), pbr('cobblestone_floor_01', [4, 3], {color: 0xd8b890}), 0, 0, 0, scene, false); barFloor.rotation.x = -Math.PI / 2; barFloor.receiveShadow = true;
+mesh(new THREE.BoxGeometry(14, 1.6, 0.2), new THREE.MeshStandardMaterial({map: azul, roughness: .4}), 0, 0.8, -4.9); mesh(new THREE.BoxGeometry(14, 4.4, 0.2), M(0xf6ecd8, {r: .9}), 0, 3.8, -4.9); [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.2, 6, 10), M(0xf6ecd8, {r: .9}), s * 7, 3, 0));
+mesh(new THREE.BoxGeometry(14, 0.3, 10), M(0x5a3a22), 0, 6, 0, scene, false);
+const counter = mesh(RB(8, 1.1, 1.0, 0.06), M(0x6a3a1a, {r: .6}), 0, 0.55, -2.6); mesh(RB(8.2, 0.08, 1.15, 0.03), M(0x3a2a1a, {r: .3}), 0, 1.14, -2.6);
+for (let i = 0; i < 6; i++) { const h = new THREE.Group(); scene.add(h); h.position.set(-3.5 + i * 1.4, 4.6, -4.2); mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.6, 4), M(0xd8d0c0), 0, 0.3, 0, h, false); const leg = mesh(new THREE.CapsuleGeometry(0.2, 0.7, 6, 12), M(0x8a2a1a, {r: .5}), 0, -0.45, 0, h); leg.scale.set(1, 1, 0.8); mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.3, 8), M(0xe8d8b8), 0, 0.1, 0, h); }
+for (let i = 0; i < 3; i++) { const b = mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 16), M(0x6a3a1a, {r: .7}), -5.5, 0.5, -2 + i * 1.3); mesh(new THREE.TorusGeometry(0.46, 0.04, 6, 20), M(0x3a3a3a, {m: .6}), -5.5, 0.75, -2 + i * 1.3, scene, false).rotation.x = Math.PI / 2; }
+mesh(new THREE.PlaneGeometry(3, 0.8), new THREE.MeshStandardMaterial({map: textTexture('BAR LA GIRALDILLA', {w: 768, h: 200, bg: '#1a3a8a', fg: '#ffc928', size: 80})}), 0, 3.2, -4.78, scene, false);
+const barLights = [-3, 0, 3].map(x => { const l = new THREE.PointLight(0xffd8a0, 14, 10, 1.4); l.position.set(x, 5, -1); scene.add(l); return l; });
+// tapas plates piling up on the counter
+const NPL = 36, plates = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.2, 0.04, 18), M(0xffffff, {r: .3}), NPL); plates.castShadow = true; plates.frustumCulled = false; scene.add(plates);
+const food = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 10, 8), M(0xd8803a, {r: .6}), NPL); food.frustumCulled = false; scene.add(food); const po = new THREE.Object3D();
+function setPlates(n) { for (let i = 0; i < NPL; i++) { const on = i < n; const col = i % 12, row = Math.floor(i / 12); po.position.set(-3.6 + col * 0.65, on ? 1.2 + row * 0.05 : -20, -2.5 + (row % 2) * 0.2); po.rotation.set(0, i, 0); po.scale.setScalar(1); po.updateMatrix(); plates.setMatrixAt(i, po.matrix); po.position.y += 0.08; po.scale.set(1, 0.6, 1); po.updateMatrix(); food.setMatrixAt(i, po.matrix); } plates.instanceMatrix.needsUpdate = true; food.instanceMatrix.needsUpdate = true; }
+
+// ======================= SEVILLA STREET / PLAZA (x = 300) with LA GIRALDA =======================
+const PX = 300;
+const plaza = mesh(new THREE.PlaneGeometry(200, 160), pbr('cobblestone_floor_01', [40, 32], {color: 0xe8d0a8}), PX, 0, 0, scene, false); plaza.rotation.x = -Math.PI / 2; plaza.receiveShadow = true;
+const ochre = [0xf2c850, 0xf6e0b0, 0xe8a060, 0xffffff];
+for (let i = 0; i < 12; i++) [-1, 1].forEach(s => { const h = 9 + rnd(i * 3 + s) * 6; mesh(new THREE.BoxGeometry(10, h, 10), M(ochre[(i + (s > 0 ? 1 : 0)) % 4], {r: .85}), PX + s * 24, h / 2, -60 + i * 11, scene, false); for (let f = 1; f < h / 3.2; f++) for (let k = 0; k < 3; k++) { mesh(new THREE.BoxGeometry(0.3, 1.6, 1.0), M(0x2a5a3a), PX + s * 24 - s * 5.05, f * 3.2, -63 + i * 11 + k * 3, scene, false); mesh(new THREE.BoxGeometry(0.5, 0.1, 1.4), M(0x2a2a2a), PX + s * 24 - s * 5.25, f * 3.2 - 0.9, -63 + i * 11 + k * 3, scene, false); } });
+for (let i = 0; i < 8; i++) { const tr = new THREE.Group(); scene.add(tr); tr.position.set(PX + (i % 2 ? 12 : -12), 0, -40 + i * 10); mesh(new THREE.CylinderGeometry(0.2, 0.3, 3, 8), M(0x6a4a2a), 0, 1.5, 0, tr); mesh(new THREE.SphereGeometry(1.6, 12, 10), M(0x4a8a3a, {r: .9}), 0, 3.8, 0, tr); for (let k = 0; k < 6; k++) mesh(new THREE.SphereGeometry(0.16, 8, 6), M(0xff9a1a), Math.cos(k) * 1.4, 3.6 + Math.sin(k * 2) * 0.6, Math.sin(k) * 1.4, tr, false); }
+function giralda(parent) { const g = new THREE.Group(); parent.add(g); const brick = new THREE.MeshStandardMaterial({map: canvasTex(128, 256, gg => { gg.fillStyle = '#d8a070'; gg.fillRect(0, 0, 128, 256); gg.strokeStyle = 'rgba(120,60,30,.5)'; gg.lineWidth = 2; for (let i = 0; i < 16; i++) { gg.beginPath(); gg.moveTo(64 - 40, i * 16); gg.lineTo(64, i * 16 + 10); gg.lineTo(64 + 40, i * 16); gg.stroke(); } }), roughness: .9});
+  mesh(new THREE.BoxGeometry(14, 70, 14), brick, 0, 35, 0, g); for (let k = 0; k < 6; k++) [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(1.6, 3.2, 0.2), M(0x3a2a1a), s * 3, 12 + k * 10, 7.1, g, false));
+  mesh(new THREE.BoxGeometry(12, 10, 12), M(0xf6ecd8, {r: .8}), 0, 75, 0, g); for (let k = 0; k < 3; k++) mesh(new THREE.BoxGeometry(2, 5, 0.3), M(0x2a2018), -3.5 + k * 3.5, 75, 6.1, g, false); mesh(new THREE.BoxGeometry(9, 7, 9), M(0xf6ecd8, {r: .8}), 0, 83.5, 0, g); mesh(new THREE.BoxGeometry(6, 5, 6), M(0xf2c850, {r: .6}), 0, 89.5, 0, g);
+  mesh(new THREE.SphereGeometry(2.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xd8b048, {m: .6, r: .3}), 0, 92, 0, g); const fig = mesh(new THREE.CapsuleGeometry(0.5, 2.2, 6, 10), M(0xd8b048, {m: .9, r: .2}), 0, 96, 0, g); mesh(new THREE.BoxGeometry(2.4, 2.6, 0.1), M(0xd8b048, {m: .9}), 1.2, 96.5, 0, g, false); return g; }
+const gir = giralda(scene); gir.position.set(PX, 0, -80); gir.scale.setScalar(0.9);
+const bow = new THREE.Group(); scene.add(bow); { const rm = M(0xe63946, {r: .5}); mesh(new THREE.BoxGeometry(14.4, 2.2, 14.4), rm, 0, 30, 0, bow); [-1, 1].forEach(s => { const l = mesh(new THREE.TorusGeometry(4, 1.2, 10, 24), rm, s * 4, 34, 7.4, bow); l.scale.set(1, 0.7, 0.4); }); mesh(new THREE.SphereGeometry(1.8, 14, 10), rm, 0, 33, 7.6, bow); } bow.position.copy(gir.position); bow.scale.setScalar(0.9);
+// balcony of the town hall
+const balc = new THREE.Group(); scene.add(balc); balc.position.set(PX - 18.6, 6, -12); mesh(new THREE.BoxGeometry(3, 0.3, 4), M(0xf6ecd8), 0, 0, 0, balc); for (let k = 0; k < 9; k++) mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 6), M(0x1a1a1a, {m: .6}), 1.4, 0.55, -1.8 + k * 0.45, balc, false); mesh(new THREE.BoxGeometry(0.1, 0.1, 4), M(0x1a1a1a, {m: .6}), 1.4, 1.1, 0, balc, false);
+const banner = mesh(new THREE.PlaneGeometry(3, 1.6), new THREE.MeshStandardMaterial({map: textTexture('HIJO PREDILECTO', {w: 768, h: 300, bg: '#1a3a8a', fg: '#ffc928', size: 92}), side: THREE.DoubleSide}), 1.55, -1.0, 0, balc, false); banner.rotation.y = Math.PI / 2;
+const crowdT = canvasTex(512, 128, g => { g.fillStyle = '#8a7a6a'; g.fillRect(0, 0, 512, 128); for (let i = 0; i < 1500; i++) { g.fillStyle = ['#e63946', '#ffffff', '#ffc928', '#2a5ad8', '#f0c8a0', '#2a2a2a', '#2ecc71'][i % 7]; g.fillRect(rnd(i) * 512, rnd(i + 9) * 128, 4, 4); } });
+const crowd = mesh(new THREE.PlaneGeometry(40, 3), new THREE.MeshStandardMaterial({map: crowdT, roughness: 1, transparent: false}), PX, 1.5, -6, scene, false);
+const confetti = []; for (let i = 0; i < 60; i++) confetti.push(mesh(new THREE.PlaneGeometry(0.3, 0.2), new THREE.MeshBasicMaterial({color: [0xe63946, 0xffc928, 0x2a5ad8, 0xffffff][i % 4], side: THREE.DoubleSide}), 0, -50, 0, scene, false));
+
+// ======================= LIVING ROOM (x = 600): the Giralda in the salón =======================
+const RX = 600;
+const rf = mesh(new THREE.PlaneGeometry(14, 12), pbr('marble_01', [4, 4], {color: 0xe8dcc8}), RX, 0, 0, scene, false); rf.rotation.x = -Math.PI / 2; rf.receiveShadow = true;
+mesh(new THREE.BoxGeometry(14, 6, 0.2), M(0xb8d8c8, {r: .9}), RX, 3, -6); [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.2, 6, 12), M(0xb8d8c8, {r: .9}), RX + s * 7, 3, 0));
+const sofa = mesh(RB(3, 0.9, 1.2, 0.2), M(0xe63946, {r: .8}), RX - 3.5, 0.45, -4.6); mesh(RB(3, 1.2, 0.3, 0.12), M(0xe63946, {r: .8}), RX - 3.5, 1.0, -5.2);
+const gir2 = giralda(scene); gir2.position.set(RX + 1.5, 0, -2.5); gir2.scale.setScalar(0.12);
+const debris = makeDust(scene, 24, 0xd8c8b0);
+const ceilingHole = mesh(new THREE.CircleGeometry(1.4, 16), M(0x2a2a2a), RX + 1.5, 5.98, -2.5, scene, false); ceilingHole.rotation.x = Math.PI / 2;
+mesh(new THREE.BoxGeometry(14, 0.2, 12), M(0xf6f0e6), RX, 6.1, 0, scene, false);
+
+// ======================= PEOPLE =======================
+const kid = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'spiky', shirt: 0x2e9e5b, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x5a3a20, skin: 0xe2b48a});
+const medal = new THREE.Group(); kid.body.add(medal); medal.position.set(0, 1.0, 0.26); mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 18), M(0xffc928, {m: .9, r: .2}), 0, 0, 0, medal).rotation.x = Math.PI / 2; mesh(new THREE.TorusGeometry(0.24, 0.02, 6, 20), M(0xe63946), 0, 0.22, -0.05, medal, false);
+const wallet = new THREE.Group(); kid.handR.add(wallet); wallet.position.set(0, -0.12, 0.12); mesh(RB(0.3, 0.2, 0.04, 0.03), M(0x6a3a1a), 0, 0, 0, wallet); const moth = mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x9a8a7a), 0, 0.2, 0, wallet, false);
+const pals = [[0xffc928, 0x1a1a1a], [0x8ecae6, 0x2a2a2a]].map((c, i) => makeCharacter2(scene, {hair: [0x111111, 0xc8501a][i], hairStyle: i ? 'bun' : 'short', shirt: c[0], pants: c[1], shoes: 0x333333, skin: [0xd9a27a, 0xf3c6a0][i]}));
+const waiter = makeCharacter2(scene, {hair: 0x111111, shirt: 0xffffff, pants: 0x1a1a1a, shoes: 0x111111, skin: 0xd9a27a});
+const mayor = makeCharacter2(scene, {hair: 0xd0d0d0, shirt: 0x1a1a3a, pants: 0x1a1a3a, shoes: 0x111111, skin: 0xf3c6a0, glasses: true});
+await texReady();
+
+// ======================= TIMING =======================
+const R0 = ws(27), NIGHT = ws(35), ALL = ws(40), PRED = ws(47), GIFT = ws(51), CRASH = ws(70);
+const T = {B: ws(13) - 0.08, C: ws(20) - 0.08, D: ws(27) - 0.08, E: ws(35) - 0.08, F: ws(40) - 0.08, G: ws(47) - 0.08, H: ws(51) - 0.08, I: ws(56) - 0.08, J: ws(77) - 0.08, END: we(84) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['un', 4], ['bar', 5, 5, O], ['de', 6], ['Sevilla', 7, 7, Y], ['te', 8], ['invitan', 9, 9, P], ['a', 10], ['una', 11], ['tapa,', 12, 12, O]],
+  [['lo', 13], ['más', 14], ['recomendable', 15, 15, G], ['es', 16], ['dar', 17], ['las', 18], ['gracias', 19, 19, G]],
+  [['y', 20], ['no', 21, 21, P], ['invitar', 22, 22, P], ['tú', 23, 23, P], ['a', 24], ['la', 25], ['siguiente,', 26, 26, C]],
+  [['porque', 27], ['ellos', 28], ['invitan', 29, 29, O], ['a', 30], ['otra,', 31, 31, O], ['tú', 32, 32, P], ['a', 33], ['otra,', 34, 34, P]],
+  [['y', 35], ['así', 36], ['toda', 37], ['la', 38], ['noche,', 39, 39, C]],
+  [['hasta', 40], ['que', 41], ['has', 42], ['invitado', 43, 43, P], ['a', 44], ['toda', 45, 45, Y], ['Sevilla,', 46, 46, Y]],
+  [['te', 47], ['nombran', 48], ['hijo', 49, 49, O], ['predilecto', 50, 50, O]],
+  [['¡y', 51], ['te', 52], ['regalan', 53, 53, P], ['la', 54], ['Giralda!', 55, 55, Y]],
+  [['Así', 56], ['que', 57], ['lo', 58], ['más', 59], ['probable', 60, 60, P], ['es', 61], ['que', 62], ['te', 63], ['quedes', 64]],
+  [['sin', 65, 65, P], ['cartera', 66, 66, O], ['y', 67], ['con', 68], ['una', 69], ['torre', 70, 70, Y], ['de', 71], ['cien', 72, 72, Y], ['metros', 73, 73, Y], ['en', 74], ['el', 75], ['salón.', 76, 76, C]],
+  [['¡Envíaselo', 77, 77, Y], ['a', 78], ['quien', 79], ['siempre', 80], ['invita', 81, 81, O], ['a', 82], ['la', 83], ['siguiente!', 84, 84, C]],
+], ws);
+const L = makeLabeler(camera);
+const KP = v3(0.4, 0, -1.4);
+
+function draw(t) {
+  fov(44); kid.reset(t); [waiter, mayor, ...pals].forEach((c, i) => { c.reset(t + i); c.root.visible = false; }); kid.root.visible = true; medal.visible = t > PRED; wallet.visible = t > T.I; moth.visible = t > ws(66); debris.hide(); confetti.forEach(c => c.position.y = -50);
+  scene.background = SKY; bow.visible = t > GIFT - 0.1 && t < T.I; const rounds = t < T.B ? 1 : t < R0 ? 1 : Math.min(NPL, 1 + Math.floor((t - R0) * 4.5)); setPlates(rounds);
+  const night = smooth(NIGHT - 0.3, NIGHT + 0.6, t) * (1 - smooth(ALL - 0.2, ALL + 0.2, t)); barLights.forEach(l => l.intensity = 14 + night * 10);
+
+  if (t < T.E) { // ---- at the bar: a tapa, thanks... then round after round ----
+    waiter.root.visible = true; waiter.root.position.set(-0.6, 0, -3.5); waiter.root.rotation.y = 0.2; waiter.armR.rotation.set(-1.4, 0, 0.1);
+    pals.forEach((c, i) => { c.root.visible = true; c.root.position.set(KP.x + (i ? 1.6 : -1.4), 0, KP.z + 0.2); c.root.rotation.y = Math.PI + (i ? 0.5 : -0.5); c.armR.rotation.set(-1.8 + (t > R0 ? Math.sin(t * 6 + i) * 0.5 : 0), 0, 0.2); c.smile.scale.set(1.5, 1.5, 1); if (t > R0) c.talk(t + i, 0.8); });
+    kid.root.position.copy(KP); kid.root.rotation.y = Math.PI; kid.smile.scale.set(1.5, 1.5, 1);
+    if (t < T.B) { const k = t / T.B; fov(46); setCam(camera, [lerp(1.8, 1.2, k), 2.3, -4.3], [0.2, 1.5, -0.8]); camera.userData.focus = 3.6; sunAt(v3(0, 0, -2), 8); L.label('BAR · SEVILLA', 540, 560, t, ws(7) - 0.05, T.B, true); if (t > ws(9)) shout(fx, t, ws(9), T.B, 720, 1080, '¡INVITO YO!', {size: 46}); }
+    else if (t < T.D) { kid.armR.rotation.set(-1.2, 0, 0.3); kid.root.rotation.y = Math.PI - 0.4; fov(42); setCam(camera, [1.0, 2.1, -4.3], [0.3, 1.6, -1.2]); camera.userData.focus = 3.2; sunAt(KP, 6);
+      if (t < T.C) L.label('LO RECOMENDABLE: DAR LAS GRACIAS ✓', 540, 1450, t, ws(15) - 0.05, T.C - 0.02); else shout(fx, t, T.C, T.D, 720, 1080, '¡LA SIGUIENTE, MÍA!', {size: 42}); }
+    else { kid.armR.rotation.set(-2.6 + Math.sin(t * 6) * 0.4, 0, -0.3); kid.talk(t, 0.9); const k = (t - T.D) / (T.E - T.D); fov(48); setCam(camera, [lerp(2.2, 1.4, k), 2.8, -4.4], [0.0, 1.3, -1.2]); camera.userData.focus = 3.6; sunAt(v3(0, 0, -2), 8);
+      bigCounter(fx, t, R0, T.E - 0.02, rounds, 'RONDAS', {y: 1420, from: rounds, dur: 0.01}); }
+  } else if (t < T.F) { // ---- all night long ----
+    scene.background = new THREE.Color().lerpColors(new THREE.Color(0x87b8e8), new THREE.Color(0x0e1430), night); kid.root.visible = false;
+    fov(52); setCam(camera, [PX + 18, 14, 26], [PX, 6, -10]); camera.userData.focus = 30; sunAt(v3(PX, 0, -10), 30); const g = fx; g.save(); g.fillStyle = '#ffffff'; g.fillRect(760, 1150, 240, 160); g.fillStyle = '#1a3a8a'; g.fillRect(760, 1150, 240, 56); g.font = '800 40px B'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText('RONDA', 880, 1190); g.font = '800 80px B'; g.fillStyle = '#1a1a2e'; g.fillText(String(36 + Math.floor((t - T.E) * 60)), 880, 1285); g.restore();
+    const hrs = ['22:00', '01:00', '04:00', '06:00'][Math.min(3, Math.floor((t - T.E) / (T.F - T.E) * 4))]; L.label(hrs, 540, 560, t, T.E, T.F, true);
+  } else if (t < T.G) { // ---- the whole of Sevilla is invited ----
+    kid.root.position.set(PX, 0, 4); kid.root.rotation.y = 0; kid.armL.rotation.set(-2.6, 0, 0.4); kid.armR.rotation.set(-2.6, 0, -0.4); kid.smile.scale.set(1.6, 1.6, 1);
+    const k = (t - T.F) / (T.G - T.F); fov(50); setCam(camera, [PX + 3, 3.0, 12], [PX, 2.6, -6]); camera.userData.focus = 9; sunAt(v3(PX, 0, 0), 20); bigCounter(fx, t, ws(45) - 0.05, T.G - 0.02, 690000, 'SEVILLANOS', {y: 1420, dur: 0.8, fmt: v => Math.round(v).toLocaleString('es-ES')});
+  } else if (t < T.H) { // ---- named "hijo predilecto" ----
+    kid.root.position.copy(balc.position).add(v3(0.2, 0.15, 0.4)); kid.root.rotation.y = Math.PI / 2; kid.armR.rotation.set(-2.6 + Math.sin(t * 6) * 0.3, 0, -0.3); kid.smile.scale.set(1.7, 1.7, 1);
+    mayor.root.visible = true; mayor.root.position.copy(balc.position).add(v3(-0.4, 0.15, -0.8)); mayor.root.rotation.y = 1.0; mayor.armR.rotation.set(-1.5, 0, 0.2);
+    confetti.forEach((c, i) => { const q = ((t - T.G) * 0.6 + rnd(i)) % 1; c.position.set(balc.position.x + 4 + (rnd(i + 1) - .5) * 10, 12 - q * 12, balc.position.z + (rnd(i + 2) - .5) * 10); c.rotation.set(t * 3 + i, t * 2, i); });
+    fov(46); setCam(camera, [balc.position.x + 9, 6.5, balc.position.z + 3.5], [balc.position.x, 6.8, balc.position.z]); camera.userData.focus = 9; sunAt(balc.position, 10);
+  } else if (t < T.I) { // ---- and they give you La Giralda ----
+    kid.root.position.set(PX, 0, -60); kid.root.rotation.y = Math.PI * 0.85; kid.scared(); kid.armL.rotation.set(-2.6, 0, 0.4); kid.armR.rotation.set(-2.6, 0, -0.4);
+    const k = (t - T.H) / (T.I - T.H); fov(52); setCam(camera, [PX + 14, 4, -40], [PX, lerp(20, 40, k), -80]); camera.userData.focus = 40; sunAt(v3(PX, 0, -70), 50); L.label('LA GIRALDA', 540, 560, t, ws(55) - 0.05, T.I, true);
+    const p = L.proj(v3(PX, 2.6, -60)); shout(fx, t, GIFT + 0.3, T.I, 760, 1180, '¿PARA MÍ?', {size: 50});
+  } else { // ---- no wallet, and a 100 m tower in the living room ----
+    const cq = smooth(CRASH - 0.3, CRASH + 0.3, t); gir2.position.y = lerp(8, 0, cq); gir2.scale.setScalar(0.12); if (t > CRASH) debris.update(clamp((t - CRASH) / 1.2), RX + 1.5, 3, -2.5, {spread: 1.6, size: 1.2, rise: 2});
+    kid.root.position.set(RX - 1.5, 0, -1.2); kid.root.rotation.y = 0.5; kid.armR.rotation.set(-1.6, 0, 0.2); wallet.rotation.x = -0.4; if (t > CRASH) kid.scared(); else { kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); }
+    moth.position.set(Math.sin(t * 4) * 0.2, 0.2 + ((t * 0.6) % 1) * 0.8, 0.1);
+    const k = clamp((t - T.I) / (T.END - T.I)); fov(50); setCam(camera, [RX + lerp(2.4, 1.8, k), 2.8, 5.5], [RX - 0.9, 2.6, -2.4], t > CRASH && t < CRASH + 0.6 ? 0.25 : 0, t); camera.userData.focus = 7; sunAt(v3(RX, 0, -2), 8);
+    L.label('SIN CARTERA', 540, 1450, t, ws(65) - 0.05, T.END - 0.05, true); L.label('CON LA GIRALDA EN EL SALÓN', 540, 1590, t, ws(70) - 0.05, T.END - 0.05, true);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(77), T.END, 'ENVÍASELO A QUIEN SIEMPRE INVITA A LA SIGUIENTE'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bar.mp3', t: 0, v: 0.22}, {f: 'sfx/plate.mp3', t: ws(11), v: 0.45}, {f: 'sfx/cheers.mp3', t: R0 + 0.2, v: 0.35}, {f: 'sfx/fastbar.mp3', t: ws(31), v: 0.25},
+  {f: 'sfx/crowd.mp3', t: ALL + 0.2, v: 0.3}, {f: 'sfx/fanfare.mp3', t: PRED, v: 0.35}, {f: 'sfx/bells.mp3', t: GIFT + 0.2, v: 0.3}, {f: 'sfx/wallet.mp3', t: ws(66), v: 0.45}, {f: 'sfx/crash.mp3', t: CRASH, v: 0.28},
+];
+window.__ready = true;
+</script>
+</body></html>

@@ -17,5 +17,6 @@ for ch, t0, t1 in zip(a["characters"], a["character_start_times_seconds"], a["ch
     if not cur: st = t0
     cur += ch; en = t1
 if cur: words.append((cur, st, en))
+words = [w for w in words if not (w[0].startswith("[") or w[0].endswith("]"))]   # drop v3 performance tags
 json.dump(words, open(f"{out}/words.json", "w"), ensure_ascii=False)
 print(" ".join(f"{i}:{w[0]}@{w[1]:.2f}" for i, w in enumerate(words)))
