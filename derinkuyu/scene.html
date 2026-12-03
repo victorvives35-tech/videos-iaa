@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:576px;height:1024px;overflow:hidden;font-family:"Liberation Sans","DejaVu Sans",sans-serif}
+#sky{position:absolute;inset:0;background:linear-gradient(#3e3552 0%,#7a5a6e 35%,#d79a78 62%,#f0c49a 100%)}
+canvas{position:absolute;inset:0}
+#dark{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 30%,rgba(10,5,20,.85) 100%);opacity:0}
+#cap{position:absolute;top:76px;left:40px;right:40px;text-align:center;font-size:33px;line-height:1.25;color:rgba(255,255,255,.35);text-shadow:0 2px 6px rgba(0,0,0,.5)}
+#cap b{color:#fff}
+#cap b.hl{color:#fff;background:rgba(255,255,255,.18);border-radius:4px;padding:0 4px}
+.pill{position:absolute;left:50%;top:660px;transform:translateX(-50%);padding:7px 16px;border-radius:10px;color:#fff;font-weight:700;font-size:21px;letter-spacing:.5px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.big{position:absolute;left:0;right:0;top:720px;text-align:center;color:#ffd23f;font-weight:900;font-size:70px;font-stretch:condensed;letter-spacing:-1px;text-shadow:0 4px 0 #8a5a00,0 6px 18px rgba(0,0,0,.6)}
+</style></head><body>
+<div id="sky"></div><div id="dark"></div><div id="cap"></div><div id="ov"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const T = await (await fetch('timing.json')).json();
+const W=576,H=1024;
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.setSize(W,H);R.setPixelRatio(1);R.shadowMap.enabled=true;document.body.insertBefore(R.domElement,document.getElementById('dark'));
+const S=new THREE.Scene();S.fog=new THREE.Fog(0xe0aa88,60,220);
+const cam=new THREE.PerspectiveCamera(50,W/H,0.1,1000);
+S.add(new THREE.HemisphereLight(0xffe6d0,0x6a4a5a,1.4));
+const sun=new THREE.DirectionalLight(0xffd2a8,2.2);sun.position.set(-30,50,40);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40});sun.shadow.mapSize.set(1024,1024);S.add(sun);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const M=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
+const box=(w,h,d,c,x,y,z,p=S)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+
+// ---------- ground (back half always, front half hides for cutaway)
+const front=new THREE.Group();S.add(front);
+const strata=[0xd9c29a,0xb8946a,0xa57f5a,0x8f6b4c,0x7d5c41,0x6a4c36];
+box(400,0.6,400,0xd9c29a,0,-0.3,-200); // far surface
+box(400,0.6,180,0xd9c29a,0,-0.3,110,front);
+strata.forEach((c,i)=>{const h=40/strata.length;box(60,h,40,c,0,-i*h-h/2-0.6,-20);box(60,h,20,c,0,-i*h-h/2-0.6,10,front)});
+// village
+function house(x,z,p){const w=1.2+rnd()*1.5,h=1+rnd()*1.6,d=1.2+rnd()*1.2;const c=[0xf0dcb8,0xe8cfa2,0xdcc09a,0xf3e4c8][Math.floor(rnd()*4)];
+ box(w,h,d,c,x,h/2,z,p);box(w*0.3,0.6,0.08,0x5a3f2e,x,0.3,z+d/2+0.02,p);}
+function chimney(x,z,p){const h=4+rnd()*5;const g=new THREE.Mesh(new THREE.ConeGeometry(1.2+rnd(),h,7),M(0xe6cfa6));g.position.set(x,h/2,z);g.castShadow=true;p.add(g);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(0.7,1,7),M(0x7a5a44));cap.position.set(x,h-0.1,z);p.add(cap);}
+for(let i=0;i<70;i++){const x=(rnd()-.5)*40,z=-2-rnd()*30;house(x,z,S)}
+for(let i=0;i<40;i++){const x=(rnd()-.5)*40,z=1+rnd()*18;house(x,z,front)}
+for(let i=0;i<25;i++){chimney((rnd()-.5)*120,-30-rnd()*60,S)}
+for(let i=0;i<8;i++){chimney(-25+rnd()*50,20+rnd()*20,front)}
+function person(c,p=S){const g=new THREE.Group();box(0.3,0.55,0.2,c,0,0.42,0,g);box(0.22,0.22,0.22,0xe0b48c,0,0.82,0,g);box(0.1,0.15,0.1,0x333333,-0.08,0.07,0,g);box(0.1,0.15,0.1,0x333333,0.08,0.07,0,g);p.add(g);return g}
+const man=person(0x3a6ea5,front);man.position.set(0,0.0,4);man.scale.setScalar(1.6);
+
+// ---------- underground city on the cut face (z=0)
+const city=new THREE.Group();S.add(city);
+const levels=[];const roomList=[];
+const dark=new THREE.MeshLambertMaterial({color:0x2b1d16,emissive:0x5a2c10,emissiveIntensity:0.35});
+for(let l=0;l<18;l++){
+ const g=new THREE.Group();city.add(g);levels.push(g);
+ const y=-2.2-l*2.05; let x=-9+rnd()*1.5;
+ while(x<8.5){const w=1.4+rnd()*2.6;if(x+w>9.5)break;
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,1.25,0.05),dark);m.position.set(x+w/2,y,0.03);g.add(m);roomList.push({x:x+w/2,y:y-0.62,w,l});
+  const gap=0.5+rnd()*1.2; if(x+w+gap<9.5){const t=new THREE.Mesh(new THREE.BoxGeometry(gap,0.5,0.05),dark);t.position.set(x+w+gap/2,y-0.37,0.03);g.add(t)}
+  x+=w+gap;}
+ if(l>0){const sx=-8+rnd()*16;const s=new THREE.Mesh(new THREE.BoxGeometry(0.45,2.05,0.05),dark);s.position.set(sx,y+1,0.03);g.add(s)}
+}
+// entrance from house basement
+const ent=new THREE.Mesh(new THREE.BoxGeometry(0.5,1.6,0.05),dark);ent.position.set(0,-1.2,0.03);city.add(ent);
+// air shaft
+const shaft=new THREE.Mesh(new THREE.BoxGeometry(0.7,38.5,0.05),new THREE.MeshBasicMaterial({color:0x8fd3ff,transparent:true,opacity:.55}));shaft.position.set(9.6,-19.2,0.04);city.add(shaft);
+const air=new THREE.InstancedMesh(new THREE.BoxGeometry(0.12,0.35,0.05),new THREE.MeshBasicMaterial({color:0xffffff}),60);air.position.z=0.08;city.add(air);
+// people
+const NP=900,pg=new THREE.BoxGeometry(0.22,0.44,0.06);const people=new THREE.InstancedMesh(pg,new THREE.MeshLambertMaterial({color:0xffffff}),NP);
+const pc=[0xe63946,0xf1c453,0x4ea8de,0x80ed99,0xf4a261,0xffffff,0xc77dff];const ppos=[];
+for(let i=0;i<NP;i++){const r=roomList[Math.floor(rnd()*roomList.length)];ppos.push([r.x+(rnd()-.5)*(r.w-0.3),r.y+0.2,0.1+rnd()*0.03]);people.setColorAt(i,new THREE.Color(pc[i%pc.length]))}
+people.position.z=0.02;people.frustumCulled=false;air.frustumCulled=false;S.add(people);
+// stone door scene, on level 0 left tunnel
+const door=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,0.3,10),M(0x9a8c7a));door.rotation.x=Math.PI/2;door.castShadow=true;S.add(door);
+const dhole=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.32,8),M(0x4a3a2e));dhole.rotation.x=Math.PI/2;door.add(dhole);dhole.rotation.x=0;
+const enemies=[0,1,2].map(i=>{const p=person(0xb3261e);p.scale.setScalar(0.9);return p});
+const doorRoom=new THREE.Mesh(new THREE.BoxGeometry(7,2.2,0.05),dark);doorRoom.position.set(-30,-6,0.03);S.add(doorRoom);
+const rockD=box(24,12,4,0x8f6b4c,-30,-6,-2.02);
+// ---------- map scene (far away)
+const mapG=new THREE.Group();mapG.position.set(400,0,0);S.add(mapG);
+box(140,0.5,140,0xdcc49c,0,-0.25,0,mapG);
+const city2=(cx)=>{for(let i=0;i<30;i++)house(cx+(rnd()-.5)*12,(rnd()-.5)*12,mapG)};city2(-22);city2(22);
+for(let i=0;i<20;i++)chimney((rnd()-.5)*120,-30-rnd()*30,mapG);
+const tunnel=new THREE.Mesh(new THREE.BoxGeometry(1,0.4,2.2),new THREE.MeshBasicMaterial({color:0xffd23f}));tunnel.position.y=0.4;mapG.add(tunnel);
+const ringA=new THREE.Mesh(new THREE.RingGeometry(7,8,32),new THREE.MeshBasicMaterial({color:0xe63946,side:2}));ringA.rotation.x=-Math.PI/2;ringA.position.set(-22,0.3,0);mapG.add(ringA);
+const ringB=ringA.clone();ringB.position.x=22;mapG.add(ringB);
+
+// ---------- timeline helpers
+const words=T.words, sc=T.scenes, END=T.dur;
+const wt=(w,after=0)=>{const k=words.findIndex(o=>o.s>=after&&o.w.toLowerCase().replace(/[^a-z0-9]/g,'').startsWith(w));return k<0?after:words[k].s};
+const ss=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const V=(a,b,c)=>new THREE.Vector3(a,b,c);
+// camera keys: [time, pos, look]
+const K=[
+ [0,V(0,22,40),V(0,0,0)],[3.6,V(0,4,10),V(0,1.5,3)],[5.2,V(0,2.4,7.5),V(0,1,3)],
+ [5.7,V(0,1,12),V(0,-1.5,0)],[10.3,V(0,-6,20),V(0,-7,0)],
+ [10.6,V(0,-4,24),V(0,-8,0)],[16,V(0,-20,48),V(0,-20,0)],
+ [16.1,V(-2,-5,13),V(-2,-6,0)],[21.5,V(2,-10,28),V(1,-12,0)],
+ [21.7,V(3,-3,16),V(3,-4,0)],[26,V(5,-14,24),V(5,-14,0)],[31.3,V(6,-30,26),V(6,-30,0)],
+ [31.5,V(-34,-5,9),V(-31,-6,0)],[40.2,V(-30,-5.5,7),V(-30,-6,0)],
+ [40.4,V(400,120,70),V(400,0,0)],[48,V(400,80,95),V(400,0,0)],
+ [48.3,V(-14,-8,26),V(0,-16,0)],[54,V(14,-14,26),V(0,-16,0)],
+ [54.3,V(0,-22,52),V(0,-14,0)],[END,V(0,6,62),V(0,-10,0)]];
+function camAt(t){let i=0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[i+1]||a;
+ const cut=b&&b[0]-a[0]<0.35; const f=b===a||cut?0:ss((t-a[0])/(b[0]-a[0]));
+ cam.position.lerpVectors(a[1],b[1],f);cam.lookAt(new THREE.Vector3().lerpVectors(a[2],b[2],f));}
+// overlays [t0,t1,kind,text,color]
+const red='#d62828',blk='rgba(20,20,24,.9)',gold='#c99a1e';
+const OV=[
+ [wt('1963'),sc[1],'pill','CAPPADOCIA, TURKEY',blk],[wt('1963'),wt('knocked'),'big','1963'],
+ [wt('wall'),sc[1],'pill','A WALL IN HIS BASEMENT',red],
+ [wt('down',sc[1]),sc[2],'pill','DOWN... AND DOWN',red],
+ [wt('derinkuyu'),sc[3],'big','DERINKUYU'],[wt('entire'),sc[3],'pill','A WHOLE CITY UNDERGROUND',blk],
+ [sc[3],wt('room'),'big','18 LEVELS'],[wt('twenty'),sc[4],'big','20,000'],[wt('animals'),sc[4],'pill','+ ALL THEIR ANIMALS',gold],
+ [wt('stables'),wt('wine'),'pill','STABLES',blk],[wt('wine'),wt('chapels'),'pill','WINE PRESSES',blk],[wt('chapels'),wt('even'),'pill','CHAPELS',blk],[wt('even'),wt('and',sc[4]+3),'pill','SCHOOLS',blk],
+ [wt('air',sc[4]),sc[5],'pill','AIR SHAFTS',red],[wt('eighty'),sc[5],'big','-85 M'],
+ [wt('giant'),wt('each'),'pill','ROLLING STONE DOORS',red],[wt('half'),sc[6],'big','~500 KG'],[wt('could',sc[5]),sc[6],'pill','ONLY OPENS FROM INSIDE',blk],
+ [wt('connected'),wt('another',sc[6]),'big','8 KM'],[wt('kaymakli'),sc[7],'pill','KAYMAKLI',red],[wt('kaymakli'),sc[7],'big','2 CITIES'],
+ [sc[7],wt('some'),'pill','WHO BUILT IT?',red],[wt('three'),sc[8],'big','~3,000 YEARS'],
+ [wt('without'),wt('follow'),'pill','NOBODY KNEW',red],[wt('follow'),END,'pill','FOLLOW FOR MORE SECRETS',blk]];
+// caption chunks
+const chunks=[];let cur=[];words.forEach((w,i)=>{cur.push(i);if(cur.length>=4||/[.,?!]$/.test(w.w)){chunks.push(cur);cur=[]}});if(cur.length)chunks.push(cur);
+const ov=document.getElementById('ov'),cap=document.getElementById('cap'),dk=document.getElementById('dark');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+window.renderAt=t=>{
+ camAt(t);
+ const cut=t>=sc[1]-0.05&&!(t>=sc[8]+4.5);front.visible=!cut;man.visible=t<sc[1];
+ // levels reveal
+ levels.forEach((g,l)=>{const ta=l<5?sc[1]+0.8*l:sc[2]+0.25*(l-5);const k=ss((t-ta)/0.5);g.visible=k>0;g.scale.set(1,Math.max(k,.001),1)});
+ ent.visible=t>sc[1]-0.1;
+ const ap=ss((t-wt('air',sc[4]))/1);shaft.visible=air.visible=ap>0;shaft.scale.y=Math.max(ap,.001);shaft.position.y=-0.2-19*ap;
+ const m4=new THREE.Matrix4();for(let i=0;i<60;i++){const y=-((t*6+i*0.66)%38.5);m4.makeTranslation(9.6+((i%3)-1)*0.15,y,0);air.setMatrixAt(i,m4)}air.instanceMatrix.needsUpdate=true;
+ const np=Math.floor(NP*ss((t-sc[3])/4));people.count=np;
+ for(let i=0;i<np;i++){const p=ppos[i];m4.makeTranslation(p[0]+Math.sin(t*1.5+i)*0.08,p[1]+Math.abs(Math.sin(t*6+i))*0.03,p[2]);people.setMatrixAt(i,m4)}people.instanceMatrix.needsUpdate=true;
+ // door scene
+ const ds=t>=sc[5]-0.3&&t<sc[6];door.visible=doorRoom.visible=ds;enemies.forEach(e=>e.visible=ds);
+ const roll=ss((t-wt('rolled'))/2.2);door.position.set(-27.6-3.1*roll,-6,0.25);door.rotation.y=roll*3.1;
+ enemies.forEach((e,i)=>e.position.set(-37.5+Math.min(t-sc[5],6)*0.75-i*0.7,-7.1,0.25));
+ // map
+ const tp=ss((t-wt('connected'))/3);tunnel.scale.x=Math.max(44*tp,.001);tunnel.position.x=-22+22*tp;
+ ringA.visible=t>wt('derinkuyu',sc[6]);ringB.visible=t>wt('kaymakli');
+ // mood
+ dk.style.opacity=t>=sc[7]&&t<sc[8]?0.75:t>=sc[8]?0.2:0.05;
+ R.render(S,cam);
+ // overlays
+ let h='';for(const [a,b,k,txt,c] of OV){if(t<a||t>=b)continue;const p=ss((t-a)/0.18);const sc2=0.6+0.4*p+0.08*Math.sin(Math.min(p,1)*Math.PI);
+  h+=k==='pill'?`<div class="pill" style="background:${c};transform:translateX(-50%) scale(${sc2});opacity:${p}">${esc(txt)}</div>`:`<div class="big" style="transform:scale(${sc2});opacity:${p}">${esc(txt)}</div>`}
+ ov.innerHTML=h;
+ let ci=chunks.findIndex((c,j)=>t>=words[c[0]].s-0.05&&(j===chunks.length-1||t<words[chunks[j+1][0]].s-0.05));
+ cap.innerHTML=ci<0?'':chunks[ci].map(i=>words[i].s<=t?`<b${t<words[i].e?' class="hl"':''}>${esc(words[i].w)}</b>`:esc(words[i].w)).join(' ');
+};
+window.READY=true;
+</script></body></html>
