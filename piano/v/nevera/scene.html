@@ -1,0 +1,178 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {stepPill, stamp, shout} from '/lib/steps.js';
+import {pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = new THREE.Color(0x2a3450);
+sun.intensity = 1.6; sun.color.set(0xfff0dc); hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 14, p.z + 10); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 60}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+function room(x, {wall = 0xf2e6d0, floor = 'marble_01', fcol = 0xffffff, w = 12, d = 10} = {}) { const f = mesh(new THREE.PlaneGeometry(w, d), pbr(floor, [w / 3, d / 3], {color: fcol}), x, 0, 0, scene, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true;
+  mesh(new THREE.BoxGeometry(w, 6, 0.2), M(wall, {r: .9}), x, 3, -d / 2); mesh(new THREE.BoxGeometry(0.2, 6, d), M(wall, {r: .9}), x - w / 2, 3, 0); mesh(new THREE.BoxGeometry(0.2, 6, d), M(wall, {r: .9}), x + w / 2, 3, 0); }
+
+// ======================= KITCHEN (x = 0): the snoring fridge =======================
+room(0, {wall: 0xcfe6e0, floor: 'concrete_floor_02', fcol: 0xe8e0d0});
+{ mesh(RB(4, 1.0, 0.9, 0.06), M(0xf2f2f2, {r: .4}), -3.5, 0.5, -4.4); mesh(RB(4.1, 0.08, 1.0, 0.03), M(0x3a3a3a, {r: .3}), -3.5, 1.04, -4.4); for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.9, 0.7, 0.05), M(0xffffff, {r: .4}), -5 + i * 1, 2.6, -4.85);
+  const clock = mesh(new THREE.CircleGeometry(0.4, 24), new THREE.MeshBasicMaterial({map: canvasTex(128, 128, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#222'; g.lineWidth = 6; g.stroke(); g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 20); g.moveTo(64, 64); g.lineTo(96, 70); g.stroke(); })}), 2.5, 4.2, -4.88, scene, false); }
+const fridge = new THREE.Group(); scene.add(fridge); fridge.position.set(0, 0, -3.8);
+const fridgeBody = mesh(RB(2.0, 4.0, 1.6, 0.18), M(0xf4f4f0, {r: .3}), 0, 2.0, 0, fridge);
+mesh(new THREE.BoxGeometry(1.9, 0.04, 0.02), M(0xc8c8c8), 0, 2.9, 0.81, fridge); [1.2, 3.3].forEach(y => mesh(RB(0.08, 0.6, 0.1, 0.03), M(0xb8bcc2, {m: .8}), 0.75, y, 0.86, fridge));
+const fEyes = [-0.4, 0.4].map(x => { const g = new THREE.Group(); fridge.add(g); g.position.set(x, 3.45, 0.82); mesh(new THREE.SphereGeometry(0.22, 18, 14), M(0xffffff, {r: .2}), 0, 0, 0, g, false).scale.z = 0.4; mesh(new THREE.SphereGeometry(0.11, 14, 10), M(0x1a1a1a), 0, 0, 0.07, g, false); const lid = mesh(new THREE.SphereGeometry(0.235, 18, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0xe8e8e2, {r: .4}), 0, 0, 0.0, g, false); lid.scale.z = 0.45; lid.rotation.x = -0.2; return {g, lid}; });
+const fMouth = mesh(new THREE.SphereGeometry(0.3, 20, 14), M(0x4a1018), 0, 2.45, 0.82, fridge, false); fMouth.scale.set(1.2, 0.4, 0.3);
+const beret = mesh(new THREE.CylinderGeometry(0.7, 0.75, 0.22, 24), M(0x1a1a1a, {r: .8}), 0.15, 4.12, 0, fridge, false); beret.rotation.z = -0.15; const stache = [-1, 1].map(s => { const m = mesh(new THREE.CapsuleGeometry(0.06, 0.3, 4, 8), M(0x2a1a10), s * 0.22, 2.78, 0.86, fridge, false); m.rotation.z = s * 1.2; return m; });
+const baguette = mesh(new THREE.CapsuleGeometry(0.1, 1.4, 6, 10), M(0xd8a050, {r: .7}), 1.3, 2.4, 0.5, fridge, false); baguette.rotation.z = 0.5;
+// washing machine + the "most people" character singing to it
+const wash = new THREE.Group(); scene.add(wash); wash.position.set(3.2, 0, -4); mesh(RB(1.4, 1.6, 1.3, 0.1), M(0xf6f6f6, {r: .3}), 0, 0.8, 0, wash);
+const drum = mesh(new THREE.CircleGeometry(0.45, 32), new THREE.MeshStandardMaterial({map: canvasTex(128, 128, g => { g.fillStyle = '#3a7ad8'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(64 + Math.cos(i) * 34, 64 + Math.sin(i) * 34, 12, 0, 7); g.fill(); } g.fillStyle = '#ff5a5a'; g.fillRect(40, 50, 30, 20); }), roughness: .1}), 0, 0.8, 0.66, wash, false);
+mesh(new THREE.TorusGeometry(0.48, 0.06, 8, 32), M(0xb8bcc2, {m: .8}), 0, 0.8, 0.66, wash, false);
+const mom = makeCharacter2(scene, {hair: 0x6a3a1a, hairStyle: 'bun', shirt: 0xff70a6, pants: 0x2a3550, shoes: 0xffffff, skin: 0xf3c6a0});
+
+// ======================= IRONING (x = 100) =======================
+room(100, {wall: 0xf6e0c8, floor: 'marble_01', fcol: 0xd8c8b0});
+const board = new THREE.Group(); scene.add(board); board.position.set(100, 0, -1); mesh(RB(3.2, 0.08, 1.0, 0.04), M(0x6ab0e0, {r: .8}), 0, 1.0, 0, board); [-1, 1].forEach(s => { const l = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 6), M(0xb8bcc2, {m: .8}), s * 0.6, 0.5, 0, board); l.rotation.z = s * 0.5; });
+const melon = new THREE.Group(); scene.add(melon); melon.position.set(99.6, 1.04, -1); const melT = canvasTex(256, 128, g => { g.fillStyle = '#2e7a2e'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#8ad05a'; for (let i = 0; i < 16; i++) { g.beginPath(); g.moveTo(i * 16, 0); for (let y = 0; y < 128; y += 8) g.lineTo(i * 16 + Math.sin(y * 0.2 + i) * 4, y); g.lineTo(i * 16 + 6, 128); g.lineTo(i * 16 + 6, 0); g.fill(); } });
+const melBody = mesh(new THREE.SphereGeometry(0.55, 28, 20), new THREE.MeshStandardMaterial({map: melT, roughness: .4}), 0, 0.5, 0, melon); melBody.scale.set(1.25, 1, 1);
+const iron = new THREE.Group(); scene.add(iron); mesh(new THREE.ConeGeometry(0.4, 0.9, 3), M(0xe8e8ec, {m: .6, r: .2}), 0, 0.1, 0, iron).rotation.set(Math.PI / 2, 0, Math.PI / 2); mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 16, Math.PI), M(0xff3d6e), 0.05, 0.3, 0, iron);
+const steam = []; for (let i = 0; i < 10; i++) steam.push(mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, depthWrite: false}), 0, -50, 0, scene, false));
+const juice = mesh(new THREE.CircleGeometry(0.9, 24), M(0xe83a4a, {r: .2}), 99.6, 1.05, -1, scene, false); juice.rotation.x = -Math.PI / 2; juice.visible = false;
+
+// ======================= CINEMA (x = 200): onion with sunglasses =======================
+const cine = new THREE.Group(); scene.add(cine); cine.position.set(200, 0, 0);
+{ const fl = mesh(new THREE.PlaneGeometry(14, 14), M(0x3a1018, {r: .9}), 0, 0, 0, cine, false); fl.rotation.x = -Math.PI / 2; mesh(new THREE.BoxGeometry(14, 8, 0.2), M(0x1a0a10), 0, 4, -6, cine);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { mesh(RB(1.0, 1.0, 0.9, 0.12), M(0xb8102e, {r: .7}), -2.4 + c * 1.2, 0.5 + r * 0.3, 0.5 + r * 1.6, cine); mesh(RB(1.0, 1.2, 0.2, 0.08), M(0xa80e28, {r: .7}), -2.4 + c * 1.2, 1.2 + r * 0.3, 0.95 + r * 1.6, cine); } }
+const ghostT = canvasTex(512, 256, g => { g.fillStyle = '#0a0a12'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#e8f0ff'; g.beginPath(); g.arc(256, 110, 70, Math.PI, 0); g.lineTo(326, 220); for (let i = 0; i < 6; i++) g.lineTo(326 - i * 28 - 14, i % 2 ? 220 : 196); g.closePath(); g.fill(); g.fillStyle = '#000'; [230, 282].forEach(x => { g.beginPath(); g.ellipse(x, 110, 12, 20, 0, 0, 7); g.fill(); }); g.beginPath(); g.ellipse(256, 160, 18, 24, 0, 0, 7); g.fill(); });
+const screenM = new THREE.MeshBasicMaterial({map: ghostT}); const scr = mesh(new THREE.PlaneGeometry(9, 4.5), screenM, 0, 4, -5.85, cine, false);
+const scrL = new THREE.PointLight(0xb8c8ff, 20, 16, 1.4); scrL.position.set(200, 4, -2); scene.add(scrL);
+const onion = new THREE.Group(); scene.add(onion); onion.position.set(200, 1.15, 0.6);
+{ const om = new THREE.MeshPhysicalMaterial({color: 0xc06aa0, roughness: .3, clearcoat: .6}); const b = mesh(new THREE.SphereGeometry(0.42, 24, 18), om, 0, 0.42, 0, onion); b.scale.y = 1.05; mesh(new THREE.ConeGeometry(0.16, 0.5, 14), om, 0, 0.95, 0, onion); for (let i = 0; i < 5; i++) { const r = mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.2, 4), M(0xd8c8a0), (i - 2) * 0.05, 0.02, 0.05, onion, false); r.rotation.z = (i - 2) * 0.3; }
+  [-0.14, 0.14].forEach(x => mesh(new THREE.CircleGeometry(0.11, 18), M(0x111111, {r: .1, m: .5}), x, 0.52, 0.41, onion, false)); mesh(new THREE.BoxGeometry(0.1, 0.03, 0.02), M(0x111111), 0, 0.53, 0.41, onion, false);
+  mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 12, Math.PI), M(0x3a0a1a), 0, 0.3, 0.41, onion, false).rotation.z = Math.PI; }
+const tears = []; for (let i = 0; i < 12; i++) tears.push(mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshPhysicalMaterial({color: 0x9ad8ff, roughness: 0, transparent: true, opacity: .85}), 0, -50, 0, scene, false));
+
+// ======================= HALLWAY (x = 300): penguin + sneaker =======================
+room(300, {wall: 0xd8e8f8, floor: 'marble_01', fcol: 0xe8f0f8});
+const peng = new THREE.Group(); scene.add(peng); peng.position.set(300.8, 0, -0.8);
+{ mesh(new THREE.CapsuleGeometry(0.42, 0.6, 8, 16), M(0x1a1a22, {r: .5}), 0, 0.75, 0, peng); const belly = mesh(new THREE.SphereGeometry(0.38, 18, 14), M(0xf6f6f6, {r: .6}), 0, 0.7, 0.16, peng); belly.scale.set(0.85, 1.25, 0.6);
+  [-0.15, 0.15].forEach(x => { mesh(new THREE.SphereGeometry(0.08, 12, 10), M(0xffffff), x, 1.25, 0.33, peng, false); mesh(new THREE.SphereGeometry(0.045, 10, 8), M(0x111111), x, 1.25, 0.39, peng, false); });
+  [-1, 1].forEach(s => { const f = mesh(new THREE.SphereGeometry(0.14, 12, 8), M(0xff9a1a), s * 0.17, 0.05, 0.12, peng); f.scale.set(1, 0.35, 1.6); const w = mesh(new THREE.CapsuleGeometry(0.08, 0.5, 6, 10), M(0x1a1a22), s * 0.48, 0.8, 0, peng); w.rotation.z = s * 0.3; w.userData.wing = s; }); }
+const beak = mesh(new THREE.ConeGeometry(0.08, 0.25, 12), M(0xff9a1a), 0, 1.12, 0.45, peng, false); beak.rotation.x = Math.PI / 2;
+const shoe = new THREE.Group(); scene.add(shoe); shoe.position.set(299.6, 0, -0.5);
+{ const sm = M(0xff3d6e, {r: .5}); const s1 = mesh(new THREE.SphereGeometry(0.45, 20, 14), sm, 0, 0.3, 0.2, shoe); s1.scale.set(0.7, 0.55, 1.4); mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.5, 18), sm, 0, 0.45, -0.25, shoe); const sole = mesh(new THREE.BoxGeometry(0.66, 0.1, 1.4), M(0xffffff), 0, 0.05, 0.05, shoe); mesh(new THREE.CircleGeometry(0.26, 18), M(0x111111), 0, 0.71, -0.25, shoe, false).rotation.x = -Math.PI / 2; }
+
+// ======================= ROOFTOP AT NIGHT (x = 400): fold the moon =======================
+const RX = 400;
+const roofF = mesh(new THREE.BoxGeometry(14, 0.4, 10), M(0x8a4a3a, {r: .8}), RX, -0.2, 0); roofF.receiveShadow = true;
+for (let i = 0; i < 10; i++) { const h = 6 + rnd(i) * 10; mesh(new THREE.BoxGeometry(5, h, 5), M(0x1a2238, {r: .8}), RX - 30 + i * 7, -h / 2 - 2, -20 - rnd(i + 3) * 10, scene, false); for (let k = 0; k < 4; k++) mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshBasicMaterial({color: 0xffd890}), RX - 31 + i * 7 + (k % 2), -3 - Math.floor(k / 2) * 2, -17.4 - rnd(i + 3) * 10, scene, false); }
+const starsP = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({length: 1200}, (_, i) => i % 3 === 0 ? RX + (rnd(i) - .5) * 200 : i % 3 === 1 ? 10 + rnd(i) * 60 : -60 - rnd(i) * 30), 3)), new THREE.PointsMaterial({color: 0xffffff, size: 0.35})); scene.add(starsP);
+const moonT = canvasTex(256, 256, g => { g.fillStyle = '#f2ecd8'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(150,140,120,${0.3 + rnd(i) * 0.3})`; g.beginPath(); g.arc(rnd(i + 1) * 256, rnd(i + 2) * 256, 6 + rnd(i + 3) * 22, 0, 7); g.fill(); } });
+const moon = new THREE.Group(); scene.add(moon); const moonD = mesh(new THREE.CircleGeometry(1.4, 40), new THREE.MeshBasicMaterial({map: moonT, side: THREE.DoubleSide}), 0, 0, 0, moon, false); const moonL = new THREE.PointLight(0xf2ecd8, 10, 20, 1.2); moon.add(moonL);
+const doorT = new THREE.Group(); scene.add(doorT); doorT.position.set(RX + 3, 0, -3.5); mesh(new THREE.BoxGeometry(1.6, 3, 0.2), M(0x3a5a8a, {r: .6}), 0, 1.5, -0.2, doorT); mesh(new THREE.BoxGeometry(2.4, 3.4, 0.15), M(0xe8e0d0), 0, 1.7, -0.32, doorT);
+const mat = mesh(new THREE.BoxGeometry(1.4, 0.06, 0.8), new THREE.MeshStandardMaterial({map: textTexture('HOLA', {w: 256, h: 140, bg: '#8a5a2a', fg: '#f2e6cc', size: 80}), roughness: 1}), RX + 3, 0.03, -2.6);
+const glow = new THREE.PointLight(0xf2ecd8, 0, 3, 1.5); glow.position.set(RX + 3, 0.2, -2.6); scene.add(glow);
+const ladder = new THREE.Group(); scene.add(ladder); ladder.position.set(RX - 1, 0, -1.5); [-0.35, 0.35].forEach(x => mesh(new THREE.BoxGeometry(0.08, 5, 0.08), M(0xc8a060), x, 2.5, 0, ladder)); for (let i = 0; i < 9; i++) mesh(new THREE.BoxGeometry(0.7, 0.06, 0.06), M(0xc8a060), 0, 0.4 + i * 0.55, 0, ladder);
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'spiky', shirt: 0x6ab0e0, pants: 0x3a5a8a, shoes: 0xffffff, eyes: 0x5a3a20});
+const cap = mesh(new THREE.ConeGeometry(0.32, 0.6, 14), M(0x6ab0e0), 0.05, 0.85, -0.05, kid.head, false); cap.rotation.z = -0.4; mesh(new THREE.SphereGeometry(0.08, 8, 6), M(0xffffff), 0.28, 1.12, -0.05, kid.head, false); cap.visible = false;
+const handIron = new THREE.Object3D(); kid.handL.add(handIron); handIron.position.set(0, -0.12, 0.1);
+await texReady();
+
+// ======================= TIMING =======================
+const T = {S1: ws(8) - 0.08, S2: ws(20) - 0.08, S3: ws(24) - 0.08, S4: ws(34) - 0.08, S5: ws(53) - 0.08, S6: ws(65) - 0.08, S7: ws(80) - 0.08, S8: ws(92) - 0.08, END: we(95) + 0.6};
+const SQUISH = ws(29), MOVIE = ws(47), SN = [ws(58), ws(59) + 0.2, ws(60) + 0.3], FOLD = ws(68), HIDE = ws(76), BONJ = ws(88);
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['tu', 3], ['nevera', 4, 4, C], ['empieza', 5], ['a', 6], ['roncar,', 7, 7, P]],
+  [['la', 8], ['mayoría', 9], ['de', 10], ['la', 11], ['gente', 12], ['le', 13], ['canta', 14, 14, O], ['una', 15], ['nana', 16, 16, O], ['a', 17], ['la', 18], ['lavadora?', 19, 19, C]],
+  [['Esto', 20], ['es', 21], ['un', 22], ['error.', 23, 23, P]],
+  [['Primero', 24, 24, Y], ['tienes', 25], ['que', 26], ['planchar', 27, 27, O], ['una', 28], ['sandía', 29, 29, G], ['con', 30], ['la', 31], ['mano', 32], ['izquierda.', 33, 33, C]],
+  [['Después', 34, 34, Y], ['le', 35], ['pones', 36], ['gafas', 37, 37, O], ['de', 38, 38, O], ['sol', 39, 39, O], ['a', 40], ['una', 41], ['cebolla', 42, 42, P]],
+  [['y', 43], ['la', 44], ['llevas', 45], ['al', 46], ['cine', 47, 47, C], ['a', 48], ['ver', 49], ['una', 50], ['de', 51], ['miedo.', 52, 52, P]],
+  [['Luego,', 53, 53, Y], ['un', 54], ['pingüino', 55, 55, C], ['tiene', 56], ['que', 57], ['estornudar', 58, 58, O], ['tres', 59, 59, Y], ['veces', 60, 60, Y]],
+  [['dentro', 61], ['de', 62], ['tu', 63], ['zapatilla.', 64, 64, P]],
+  [['Y', 65, 65, Y], ['por', 66, 66, Y], ['último,', 67, 67, Y], ['doblas', 68, 68, O], ['la', 69], ['luna', 70, 70, C], ['por', 71], ['la', 72], ['mitad', 73, 73, O]],
+  [['y', 74], ['la', 75], ['escondes', 76, 76, P], ['debajo', 77], ['del', 78], ['felpudo.', 79, 79, C]],
+  [['Y', 80], ['así,', 81], ['finalmente,', 82, 82, G], ['tu', 83], ['nevera', 84, 84, C], ['te', 85], ['dará', 86], ['los', 87], ['buenos', 88, 88, O], ['días', 89, 89, O], ['en', 90], ['francés.', 91, 91, Y]],
+  [['Sígueme', 92, 92, Y], ['para', 93], ['más', 94], ['datos.', 95, 95, C]],
+], ws);
+const L = makeLabeler(camera);
+function fridgeFace(t, mode) { const br = Math.sin(t * 2.4); fridge.scale.set(1 + (mode === 'snore' ? br * 0.025 : 0), 1 + (mode === 'snore' ? br * 0.035 : 0), 1);
+  fEyes.forEach(e => { e.lid.visible = mode === 'snore'; }); fMouth.scale.set(mode === 'french' ? 1.0 : 1.2, mode === 'snore' ? 0.25 + Math.max(0, br) * 0.35 : mode === 'french' ? 0.55 + Math.abs(Math.sin(t * 12)) * 0.4 : 0.2, 0.3);
+  beret.visible = stache[0].visible = stache[1].visible = baguette.visible = mode === 'french'; }
+function zzz(t, x, y) { for (let i = 0; i < 3; i++) { const q = (t * 0.6 + i / 3) % 1; const g = fx; g.save(); g.globalAlpha = Math.sin(q * Math.PI); g.font = `800 ${50 + q * 50}px B`; g.fillStyle = '#ffffff'; g.strokeStyle = '#14233b'; g.lineWidth = 8; g.strokeText('Z', x + q * 120, y - q * 220); g.fillText('Z', x + q * 120, y - q * 220); g.restore(); } }
+function notes(t, x, y) { for (let i = 0; i < 4; i++) { const q = (t * 0.7 + i / 4) % 1; const g = fx; g.save(); g.globalAlpha = Math.sin(q * Math.PI); g.font = '800 70px B'; g.fillStyle = ['#ff3d6e', '#ffc928', '#3ab8ff', '#8aff6a'][i]; g.strokeStyle = '#14233b'; g.lineWidth = 6; const s = i % 2 ? '♪' : '♫'; g.strokeText(s, x + Math.sin(q * 6 + i) * 60, y - q * 240); g.fillText(s, x + Math.sin(q * 6 + i) * 60, y - q * 240); g.restore(); } }
+
+function draw(t) {
+  fov(44); kid.reset(t); mom.reset(t + 1); mom.root.visible = false; kid.root.visible = true; cap.visible = false; steam.forEach(s => s.position.y = -50); tears.forEach(s => s.position.y = -50);
+  scene.background.set(t > T.S6 && t < T.S7 ? 0x0a1030 : 0x2a3450); starsP.visible = t > T.S6 && t < T.S7;
+
+  if (t < T.S2) { // ---- snoring fridge; most people sing a lullaby to the washing machine ----
+    if (t < T.S1) { fridgeFace(t, 'snore'); kid.root.position.set(2.2, 0, -1.0); kid.root.rotation.y = -1.0; kid.scared(); cap.visible = true; const k = t / T.S1;
+      fov(46); setCam(camera, [lerp(3.4, 2.8, k), 2.6, 4.8], [0.9, 2.2, -2.8]); camera.userData.focus = 7; sunAt(v3(0, 0, -2), 8); const p = L.proj(v3(0.6, 3.6, -3)); zzz(t, p[0] + 60, p[1] + 80); }
+    else { fridgeFace(t, 'snore'); kid.root.visible = false; mom.root.visible = true; mom.root.position.set(1.9, 0, -3.3); mom.root.rotation.y = 1.3; mom.talk(t * 0.6, 0.7); mom.armL.rotation.set(-1.2 + Math.sin(t * 3) * 0.2, 0, 0.3); mom.armR.rotation.set(-1.2 - Math.sin(t * 3) * 0.2, 0, -0.3); mom.head.rotation.z = Math.sin(t * 2) * 0.15; drum.rotation.z = t * 3;
+      const k = (t - T.S1) / (T.S2 - T.S1); fov(44); setCam(camera, [lerp(3.2, 2.9, k), 2.0, 2.6], [2.6, 1.2, -3.6]); camera.userData.focus = 6; sunAt(v3(3, 0, -3), 6); const p = L.proj(v3(2.2, 2.4, -3.3)); notes(t, p[0], p[1] + 40); }
+  } else if (t < T.S3) { // ---- this is a mistake ----
+    fridgeFace(t, 'snore'); kid.root.position.set(1.0, 0, 0.6); kid.root.rotation.y = 0.15; kid.armR.rotation.set(-1.6, 0, 0.1); kid.armL.rotation.set(-0.3, 0, 0.3); kid.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 0.35 : -0.35); b.position.y = 0.5; }); kid.smile.visible = false;
+    fov(36); setCam(camera, [1.6, 2.0, 4.2], [1.0, 1.75, 0.6]); camera.userData.focus = 3.6; sunAt(v3(1, 0, 0), 6); stamp(fx, t, ws(23) - 0.1, T.S3 + 0.2, 'ERROR', 'error');
+  } else if (t < T.S4) { // ---- ① iron a watermelon with your LEFT hand ----
+    kid.root.position.set(100.9, 0, -0.1); kid.root.rotation.y = -0.6; const pr = smooth(ws(27), SQUISH + 0.3, t);
+    const sweep = Math.sin(t * 5) * 0.35; iron.position.set(99.6 + sweep, 1.04 + 1.05 * (1 - pr) + 0.12, -1); iron.rotation.y = 0; kid.armL.rotation.set(-1.0, 0, -0.5 + sweep * 0.3); kid.armR.rotation.set(-0.2, 0, 0.3); kid.smile.scale.set(1.4, 1.4, 1);
+    melBody.scale.set(1.25 + pr * 0.9, 1 - pr * 0.82, 1 + pr * 0.7); melBody.position.y = 0.5 * (1 - pr * 0.82); juice.visible = pr > 0.8; juice.scale.setScalar(clamp((t - SQUISH) / 0.6) * 1.3);
+    steam.forEach((s, i) => { const q = (t * 0.8 + i / 10) % 1; s.position.set(iron.position.x + (rnd(i) - .5) * 0.4, iron.position.y + 0.3 + q * 1.2, -1 + (rnd(i + 1) - .5) * 0.3); s.scale.setScalar(0.6 + q * 1.5); s.material.opacity = 0.5 * (1 - q); });
+    const k = (t - T.S3) / (T.S4 - T.S3); fov(44); setCam(camera, [102.6, 2.8, lerp(4.8, 4.2, k)], [100.1, 1.2, -0.8]); camera.userData.focus = 5.5; sunAt(v3(100, 0, -1), 6);
+    stepPill(fx, t, T.S3 + 0.1, T.S4, 1, 'PLANCHAR UNA SANDÍA'); if (t > ws(32)) { const p = L.proj(v3(100.9, 1.2, -0.1)); shout(fx, t, ws(32), T.S4, p[0] + 170, p[1] - 160, '¡IZQUIERDA!', {size: 44}); }
+  } else if (t < T.S5) { // ---- ② sunglasses on an onion, horror movie ----
+    if (t < MOVIE - 0.1) { onion.rotation.y = 0; kid.root.position.set(101.2, 0, -0.4); kid.root.rotation.y = -1.2; kid.armR.rotation.set(-1.3, 0, 0.1); onion.position.set(99.9, 1.05, -0.9); kid.smile.scale.set(1.5, 1.5, 1);
+      fov(40); setCam(camera, [100.6, 1.8, 3.6], [100.4, 1.3, -0.7]); camera.userData.focus = 4.2; sunAt(v3(100, 0, 0), 6); }
+    else { onion.position.set(200, 1.15, 0.6); onion.rotation.y = Math.PI; kid.root.position.set(201.2, 0.45, 0.6); kid.root.rotation.y = Math.PI; kid.legL.rotation.x = kid.legR.rotation.x = -1.45; kid.scared(); kid.armL.rotation.set(-2.2, 0, 0.3); kid.armR.rotation.set(-2.2, 0, -0.3);
+      const scare = Math.sin(t * 9) > 0.6; screenM.color.setScalar(scare ? 1.5 : 1); onion.rotation.z = Math.sin(t * 20) * 0.05; onion.position.y = 1.15 + (scare ? 0.06 : 0);
+      tears.forEach((d, i) => { const q = (t * 1.6 + i / 12) % 1; d.position.set(200 + (i % 2 ? 0.16 : -0.16), 1.6 - q * 0.6, 1.0 + q * 0.1); });
+      fov(46); setCam(camera, [200.5, 1.9, -2.6], [200.5, 1.4, 0.8]); camera.userData.focus = 3.4; sunAt(v3(200, 0, 0), 6); if (t > ws(51)) shout(fx, t, ws(51), T.S5, 380, 1150, '¡BUAAA!', {size: 56}); }
+    stepPill(fx, t, T.S4 + 0.1, T.S5, 2, 'CEBOLLA CON GAFAS AL CINE');
+  } else if (t < T.S6) { // ---- ③ a penguin sneezes three times inside your sneaker ----
+    kid.root.visible = false; const sneezes = SN.filter(s => t > s).length; const last = SN[Math.max(0, sneezes - 1)], q = t - last;
+    peng.rotation.x = sneezes && q < 0.4 ? Math.sin(q / 0.4 * Math.PI) * 0.5 : (SN.some(s => t > s - 0.5 && t < s) ? -0.25 : 0); peng.position.set(300.8, 0, -0.8); peng.rotation.y = -0.9;
+    shoe.position.set(299.8, sneezes && q < 0.3 ? Math.sin(q / 0.3 * Math.PI) * 0.4 : 0, -0.4); shoe.rotation.y = 0.6;
+    fov(40); setCam(camera, [300.4, 1.4, 3.6], [300.2, 0.7, -0.6]); camera.userData.focus = 4; sunAt(v3(300, 0, -0.5), 6);
+    SN.forEach((s, i) => shout(fx, t, s, s + 0.5, 360 + i * 170, 1080 - i * 60, '¡ACHÍS!', {size: 40}));
+    if (sneezes) { const g = fx; g.save(); g.font = '800 160px B'; g.textAlign = 'center'; g.lineWidth = 16; g.strokeStyle = '#14233b'; g.fillStyle = '#ffc928'; g.strokeText(String(sneezes), 820, 1300); g.fillText(String(sneezes), 820, 1300); g.restore(); }
+    stepPill(fx, t, T.S5 + 0.1, T.S6, 3, 'PINGÜINO ESTORNUDA ×3');
+  } else if (t < T.S7) { // ---- ④ fold the moon in half and hide it under the doormat ----
+    const f = smooth(FOLD, FOLD + 0.8, t), hid = t > HIDE;
+    if (!hid) { kid.root.position.set(RX - 1, 2.6 * smooth(T.S6, FOLD - 0.3, t), -1.2); kid.root.rotation.y = Math.PI; kid.armL.rotation.set(-2.8, 0, 0.3); kid.armR.rotation.set(-2.8, 0, -0.3);
+      moon.position.set(lerp(RX + 2, RX - 1, smooth(T.S6, FOLD, t)), lerp(9, 6.2, smooth(T.S6, FOLD, t)), -3); moonD.scale.set(1, 1 - f * 0.5, 1); moonD.rotation.x = f * Math.PI / 2 * 0.9; moon.scale.setScalar(1 - f * 0.4);
+      fov(48); setCam(camera, [RX + 2.5, 2.5, 7], [RX - 0.5, 4.6, -2]); camera.userData.focus = 9; sunAt(v3(RX, 0, 0), 8); }
+    else { const hq = clamp((t - HIDE) / 0.5); kid.root.position.set(RX + 4.6, 0, -2.0); kid.root.rotation.y = -1.9; kid.body.rotation.x = 0.4 * (1 - hq); kid.smile.scale.set(1.6, 1.6, 1); moon.position.set(RX + 3, 0.05 - hq * 0.1, -2.6); moon.scale.setScalar(0.25 * (1 - hq)); mat.position.y = 0.03 + hq * 0.12; glow.intensity = hq * 6;
+      fov(44); setCam(camera, [RX + 6.0, 2.6, 3.4], [RX + 3, 0.6, -2.4]); camera.userData.focus = 7; sunAt(v3(RX + 3, 0, -2.6), 6); }
+    moonL.intensity = 10; stepPill(fx, t, T.S6 + 0.1, T.S7, 4, 'DOBLAR LA LUNA');
+  } else { // ---- finally: the fridge says good morning in French ----
+    fridgeFace(t, t > ws(84) ? 'french' : 'awake'); kid.root.position.set(2.3, 0, -1.2); kid.root.rotation.y = -1.0; kid.smile.scale.set(1.6, 1.6, 1); kid.armR.rotation.set(-2.4 + Math.sin(t * 8) * 0.3, 0, -0.3); cap.visible = true;
+    const k = clamp((t - T.S7) / (T.END - T.S7)); fov(46); setCam(camera, [lerp(2.8, 2.4, k), 2.6, lerp(5.2, 4.6, k)], [0.9, 2.3, -2.8]); camera.userData.focus = 7; sunAt(v3(0, 0, -2), 8);
+    stamp(fx, t, ws(82) - 0.05, ws(84), 'FINALMENTE', 'ok', {y: 1250}); const p = L.proj(v3(0, 3.0, -3)); shout(fx, t, BONJ - 0.1, T.END, p[0] + 60, p[1] - 330, '¡BONJOUR!', {size: 64});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => {}});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/kitchen.mp3', t: 0, v: 0.25}, {f: 'sfx/snore.mp3', t: 0.1, v: 0.45}, {f: 'sfx/lullaby.mp3', t: T.S1, v: 0.3}, {f: 'sfx/error.mp3', t: ws(23) - 0.1, v: 0.5},
+  {f: 'sfx/iron.mp3', t: T.S3 + 0.2, v: 0.4}, {f: 'sfx/squish.mp3', t: SQUISH, v: 0.5}, {f: 'sfx/cinema.mp3', t: MOVIE, v: 0.35}, {f: 'sfx/cry.mp3', t: ws(51), v: 0.4},
+  ...SN.map(s => ({f: 'sfx/sneeze1.mp3', t: s, v: 0.55})), {f: 'sfx/fold.mp3', t: FOLD, v: 0.5}, {f: 'sfx/doormat.mp3', t: HIDE + 0.3, v: 0.5},
+  {f: 'sfx/ok.mp3', t: ws(82) - 0.05, v: 0.45}, {f: 'sfx/bonjour.mp3', t: BONJ, v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>

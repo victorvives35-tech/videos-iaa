@@ -4,3 +4,6 @@ louvre
 tokio
 londres
 torrepisa
+nevera
+tostadora
+sagrada

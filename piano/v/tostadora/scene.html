@@ -1,0 +1,173 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {stepPill, stamp, shout} from '/lib/steps.js';
+import {pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = new THREE.Color(0xf6d8b0);
+sun.intensity = 1.8; sun.color.set(0xfff0dc); hemi.intensity = 0.75;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 14, p.z + 10); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 60}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+function room(x, {wall = 0xf2e6d0, floor = 'marble_01', fcol = 0xffffff, w = 12, d = 10} = {}) { const f = mesh(new THREE.PlaneGeometry(w, d), pbr(floor, [w / 3, d / 3], {color: fcol}), x, 0, 0, scene, false); f.rotation.x = -Math.PI / 2; f.receiveShadow = true;
+  mesh(new THREE.BoxGeometry(w, 6, 0.2), M(wall, {r: .9}), x, 3, -d / 2); mesh(new THREE.BoxGeometry(0.2, 6, d), M(wall, {r: .9}), x - w / 2, 3, 0); mesh(new THREE.BoxGeometry(0.2, 6, d), M(wall, {r: .9}), x + w / 2, 3, 0); }
+
+// ======================= KITCHEN (x = 0): winking toaster =======================
+room(0, {wall: 0xffe8a8, floor: 'marble_01', fcol: 0xe8dcc8});
+mesh(RB(6, 1.1, 1.2, 0.06), M(0x7ab8a8, {r: .5}), 0, 0.55, -4.2); mesh(RB(6.1, 0.08, 1.3, 0.03), M(0xf2f2f2, {r: .3}), 0, 1.14, -4.2);
+for (let i = 0; i < 3; i++) mesh(RB(1.6, 0.9, 0.6, 0.05), M(0x7ab8a8, {r: .5}), -2 + i * 2, 3.5, -4.55);
+const toaster = new THREE.Group(); scene.add(toaster); toaster.position.set(0, 1.18, -4.0);
+mesh(RB(1.2, 0.8, 0.7, 0.18), M(0xd8dce2, {m: .85, r: .18}), 0, 0.4, 0, toaster); [-0.2, 0.2].forEach(z => mesh(new THREE.BoxGeometry(0.9, 0.05, 0.08), M(0x1a1a1a), 0, 0.81, z, toaster, false));
+const lever = mesh(RB(0.12, 0.12, 0.2, 0.04), M(0x1a1a1a), 0.66, 0.5, 0, toaster);
+const tEyes = [-0.25, 0.25].map(x => { const g = new THREE.Group(); toaster.add(g); g.position.set(x, 0.5, 0.36); mesh(new THREE.SphereGeometry(0.11, 14, 10), M(0xffffff, {r: .2}), 0, 0, 0, g, false).scale.z = 0.4; mesh(new THREE.SphereGeometry(0.055, 10, 8), M(0x111111), 0, 0, 0.04, g, false); return g; });
+const tMouth = mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 18, Math.PI), M(0x1a1a1a), 0, 0.28, 0.36, toaster, false); tMouth.rotation.z = Math.PI;
+const toast = mesh(RB(0.7, 0.6, 0.06, 0.1), M(0xd8a060, {r: .9}), 0, 0.5, -0.2, toaster, false);
+const heartShape = new THREE.Shape(); heartShape.moveTo(0, -0.35); heartShape.bezierCurveTo(-0.6, 0.05, -0.35, 0.45, 0, 0.18); heartShape.bezierCurveTo(0.35, 0.45, 0.6, 0.05, 0, -0.35);
+const heart = mesh(new THREE.ExtrudeGeometry(heartShape, {depth: 0.06, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.02, bevelSegments: 3}), M(0xc87a3a, {r: .9}), 0, 0.5, 0.0, toaster, false); heart.visible = false;
+// melon + keys (what "most people" do)
+const melon = new THREE.Group(); scene.add(melon); melon.position.set(-1.6, 1.18, -4.0);
+const mm = mesh(new THREE.SphereGeometry(0.45, 24, 16), M(0xc8d870, {r: .5}), 0, 0.42, 0, melon); mm.scale.set(1.3, 1, 1); const cut = mesh(new THREE.CircleGeometry(0.4, 20), M(0xf2a860, {r: .6}), 0.585, 0.42, 0, melon, false); cut.rotation.y = Math.PI / 2;
+const keys = new THREE.Group(); scene.add(keys); [0, 1, 2].forEach(i => { const k = mesh(new THREE.BoxGeometry(0.05, 0.2, 0.02), M(0xd8b048, {m: .9}), i * 0.05, 0, 0, keys, false); k.rotation.z = (i - 1) * 0.4; }); mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 14), M(0xb8bcc2, {m: .9}), 0.05, 0.12, 0, keys, false);
+const dad = makeCharacter2(scene, {hair: 0x3a2a1a, hairStyle: 'short', shirt: 0xe63946, pants: 0x2a3550, shoes: 0x333333, skin: 0xd9a27a, glasses: true});
+
+// ======================= BATHROOM (x = 100): teaching a baguette to swim =======================
+room(100, {wall: 0xbfe6e8, floor: 'marble_01', fcol: 0xf2f2f2});
+const tub = new THREE.Group(); scene.add(tub); tub.position.set(100, 0, -2);
+{ const outer = mesh(RB(4, 1.1, 2, 0.4), M(0xffffff, {r: .2}), 0, 0.55, 0, tub); const water = mesh(new THREE.BoxGeometry(3.6, 0.05, 1.6), new THREE.MeshPhysicalMaterial({color: 0x6ad8f0, roughness: 0, transparent: true, opacity: .85, clearcoat: 1}), 0, 0.95, 0, tub, false);
+  for (let i = 0; i < 14; i++) mesh(new THREE.SphereGeometry(0.08 + rnd(i) * 0.08, 10, 8), new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0, transparent: true, opacity: .7}), -1.4 + rnd(i + 1) * 2.8, 1.0, -0.6 + rnd(i + 2) * 1.2, tub, false);
+  const duck = new THREE.Group(); tub.add(duck); duck.position.set(1.3, 1.0, 0.4); mesh(new THREE.SphereGeometry(0.16, 14, 10), M(0xffd21a), 0, 0.08, 0, duck); mesh(new THREE.SphereGeometry(0.1, 12, 10), M(0xffd21a), 0.1, 0.24, 0, duck); mesh(new THREE.ConeGeometry(0.04, 0.1, 8), M(0xff8a1a), 0.2, 0.24, 0, duck).rotation.z = -Math.PI / 2; }
+const bread = new THREE.Group(); scene.add(bread);
+{ const b = mesh(new THREE.CapsuleGeometry(0.16, 1.4, 8, 14), M(0xd8a050, {r: .8}), 0, 0, 0, bread); b.rotation.z = Math.PI / 2; for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.04, 0.02, 0.22), M(0xf2d8a0), -0.45 + i * 0.3, 0.16, 0, bread, false).rotation.y = 0.5;
+  [-0.35, 0.35].forEach(x => { const f = mesh(new THREE.TorusGeometry(0.17, 0.08, 10, 20), M(0xff8a1a, {r: .5}), x, 0, 0, bread); f.rotation.y = Math.PI / 2; });
+  [-0.06, 0.06].forEach(z => { mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 14), M(0x3ab8ff), 0.7, 0.08, z, bread, false).rotation.y = Math.PI / 2; mesh(new THREE.SphereGeometry(0.03, 8, 6), M(0x111111), 0.73, 0.08, z, bread, false); }); }
+
+// ======================= LIVING ROOM (x = 200): happy birthday to a socket at 3:33 =======================
+room(200, {wall: 0xd8c8f0, floor: 'marble_01', fcol: 0xd8c8b0});
+const socket = new THREE.Group(); scene.add(socket); socket.position.set(200, 0.9, -4.88);
+{ mesh(RB(0.6, 0.6, 0.08, 0.08), M(0xffffff, {r: .3}), 0, 0, 0, socket); [-0.1, 0.1].forEach(x => mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 10), M(0x1a1a1a), x, 0.02, 0.05, socket, false).rotation.x = Math.PI / 2);
+  mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 14, Math.PI), M(0x1a1a1a), 0, -0.12, 0.05, socket, false).rotation.z = Math.PI;
+  const hat = mesh(new THREE.ConeGeometry(0.16, 0.4, 16), new THREE.MeshStandardMaterial({map: canvasTex(64, 64, g => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ff3d6e' : '#ffd21a'; g.fillRect(0, i * 8, 64, 8); } })}), 0.05, 0.48, 0.04, socket); hat.rotation.z = -0.2; mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0xffffff), 0.12, 0.68, 0.04, socket); }
+const cake = new THREE.Group(); scene.add(cake); cake.position.set(200.6, 0, -3.9); mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.8, 8), M(0x8a5a3a), 0, 0.4, 0, cake); mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 28), M(0xff9ac0, {r: .6}), 0, 0.97, 0, cake);
+const flames = []; for (let i = 0; i < 3; i++) { mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.25, 8), M(0x3ab8ff), -0.2 + i * 0.2, 1.27, 0, cake); flames.push(mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({color: 0xffc040}), -0.2 + i * 0.2, 1.43, 0, cake, false)); }
+const clockT = canvasTex(256, 96); const clockM = mesh(new THREE.PlaneGeometry(1.2, 0.45), new THREE.MeshBasicMaterial({map: clockT}), 201.8, 2.6, -4.88, scene, false);
+function drawClock(s) { const g = clockT.userData.c.getContext('2d'); g.fillStyle = '#101010'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#ff3a3a'; g.font = 'bold 72px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 128, 52); clockT.needsUpdate = true; }
+
+// ======================= BEDROOM (x = 300): giraffe in pyjamas =======================
+room(300, {wall: 0x2a3a6a, floor: 'marble_01', fcol: 0xb8a888, w: 14});
+const giraffe = new THREE.Group(); scene.add(giraffe); giraffe.position.set(300.5, 0, -2.4); giraffe.rotation.y = 0.3;
+{ const spotT = canvasTex(256, 256, g => { g.fillStyle = '#f2c860'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#a8602a'; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(rnd(i) * 256, rnd(i + 3) * 256, 16 + rnd(i + 5) * 14, 12 + rnd(i + 6) * 12, rnd(i) * 3, 0, 7); g.fill(); } }); const sk = new THREE.MeshStandardMaterial({map: spotT, roughness: .8});
+  const pj = new THREE.MeshStandardMaterial({map: canvasTex(64, 64, g => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#3ab8ff'; g.fillRect(0, i * 8, 64, 8); } }), roughness: .9});
+  const body = mesh(new THREE.CapsuleGeometry(0.6, 1.2, 8, 16), pj, 0, 2.2, 0, giraffe); body.rotation.z = Math.PI / 2;
+  [-0.6, 0.6].forEach(x => [-0.3, 0.3].forEach(z => mesh(new THREE.CylinderGeometry(0.12, 0.1, 1.8, 10), pj, x, 0.9, z, giraffe)));
+  const neck = mesh(new THREE.CylinderGeometry(0.2, 0.3, 2.4, 12), sk, 0.75, 3.6, 0, giraffe); neck.rotation.z = -0.25;
+  const head = new THREE.Group(); giraffe.add(head); head.position.set(1.05, 4.85, 0); head.name = 'head'; mesh(new THREE.CapsuleGeometry(0.25, 0.5, 8, 12), sk, 0.15, 0, 0, head).rotation.z = Math.PI / 2;
+  [-0.15, 0.15].forEach(z => { mesh(new THREE.SphereGeometry(0.08, 10, 8), M(0xffffff), 0, 0.12, z + Math.sign(z) * 0.12, head, false); mesh(new THREE.SphereGeometry(0.045, 8, 6), M(0x111111), 0.02, 0.12, z + Math.sign(z) * 0.18, head, false); mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.25, 6), M(0xa8602a), -0.1, 0.35, z, head); });
+  const nc = mesh(new THREE.ConeGeometry(0.22, 0.6, 14), M(0x3ab8ff), -0.05, 0.42, 0, head); nc.rotation.z = 0.6; mesh(new THREE.SphereGeometry(0.07, 8, 6), M(0xffffff), -0.3, 0.62, 0, head); }
+const bed = new THREE.Group(); scene.add(bed); bed.position.set(297.6, 0, -2.8); mesh(RB(2.4, 0.5, 3.4, 0.1), M(0x8a5a3a), 0, 0.25, 0, bed); mesh(RB(2.3, 0.3, 3.2, 0.12), M(0xf2f2f2), 0, 0.6, 0, bed); mesh(RB(2.4, 0.35, 2.2, 0.12), M(0x3a7ad8), 0, 0.72, 0.5, bed);
+
+// ======================= GARDEN TABLE (x = 400): a cloud in a jar =======================
+const gf = mesh(new THREE.PlaneGeometry(30, 30), pbr('leafy_grass', [8, 8], {color: 0xa8c880}), 400, 0, 0, scene, false); gf.rotation.x = -Math.PI / 2; gf.receiveShadow = true;
+mesh(RB(2.4, 0.1, 1.4, 0.04), M(0xf2f2f2), 400, 1.0, -1); [-1, 1].forEach(sx => [-1, 1].forEach(sz => mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8), M(0xf2f2f2), 400 + sx * 1.0, 0.5, -1 + sz * 0.55)));
+const jar = mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 28, 1, true), new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0, transparent: true, opacity: .25, side: THREE.DoubleSide, depthWrite: false}), 400, 1.55, -1, scene, false);
+mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 28), M(0xd8b048, {m: .8, r: .3}), 400, 2.1, -1);
+const cloud = new THREE.Group(); scene.add(cloud); cloud.position.set(400, 1.5, -1); const cm = M(0xffffff, {r: .9});
+[[0, 0, 0, 0.22], [0.18, 0.04, 0, 0.17], [-0.18, 0.03, 0, 0.17], [0.07, 0.15, 0, 0.16], [-0.08, 0.14, 0, 0.15]].forEach(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 14, 10), cm, x, y, z, cloud));
+[-0.08, 0.08].forEach(x => mesh(new THREE.SphereGeometry(0.03, 8, 6), M(0x111111), x, 0.06, 0.2, cloud, false)); const cMouth = mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 12, Math.PI), M(0x111111), 0, -0.02, 0.21, cloud, false); cMouth.rotation.z = Math.PI;
+const feather = new THREE.Group(); scene.add(feather); { const f = mesh(new THREE.SphereGeometry(0.12, 12, 8), M(0xff70a6, {r: .9}), 0, 0.35, 0, feather); f.scale.set(0.5, 3, 0.2); mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.8, 6), M(0xffffff), 0, 0.2, 0, feather); }
+const drops = []; for (let i = 0; i < 10; i++) drops.push(mesh(new THREE.SphereGeometry(0.025, 6, 5), new THREE.MeshBasicMaterial({color: 0x6ad8f0}), 0, -50, 0, scene, false));
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0xe8c07a, hairStyle: 'spiky', shirt: 0xff9a3a, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x3a6a8a});
+const whistle = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), M(0xd8dce2, {m: .9}), 0, 0.2, 0.42, kid.head, false); whistle.rotation.x = Math.PI / 2; const lanyard = mesh(new THREE.TorusGeometry(0.28, 0.015, 6, 20), M(0xff3d6e), 0, 1.35, 0.05, kid.body, false); lanyard.rotation.x = 1.3;
+const handFeather = new THREE.Object3D(); kid.handR.add(handFeather);
+await texReady();
+
+// ======================= TIMING =======================
+const T = {S1: ws(9) - 0.08, S2: ws(21) - 0.08, S3: ws(25) - 0.08, S4: ws(39) - 0.08, S5: ws(55) - 0.08, S6: ws(66) - 0.08, S7: ws(79) - 0.08, S8: ws(94) - 0.08, END: we(97) + 0.6};
+const WINK = ws(6), SWIM = ws(30), SING = ws(41), CLK = ws(50), JOKE = ws(62), TICKLE = ws(76), POP = ws(86);
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['tu', 3], ['tostadora', 4, 4, C], ['te', 5], ['guiña', 6, 6, P], ['un', 7], ['ojo,', 8, 8, P]],
+  [['la', 9], ['mayoría', 10], ['de', 11], ['la', 12], ['gente', 13], ['esconde', 14, 14, O], ['las', 15], ['llaves', 16, 16, Y], ['dentro', 17], ['de', 18], ['un', 19], ['melón?', 20, 20, G]],
+  [['Esto', 21], ['es', 22], ['un', 23], ['error.', 24, 24, P]],
+  [['Primero', 25, 25, Y], ['tienes', 26], ['que', 27], ['enseñar', 28], ['a', 29], ['nadar', 30, 30, C], ['a', 31], ['una', 32], ['barra', 33, 33, O], ['de', 34, 34, O], ['pan', 35, 35, O], ['en', 36], ['la', 37], ['bañera.', 38, 38, C]],
+  [['Después', 39, 39, Y], ['le', 40], ['cantas', 41, 41, P], ['el', 42], ['cumpleaños', 43, 43, O], ['feliz', 44, 44, O], ['a', 45], ['un', 46], ['enchufe', 47, 47, C]],
+  [['a', 48], ['las', 49], ['tres', 50, 50, Y], ['y', 51, 51, Y], ['treinta', 52, 52, Y], ['y', 53, 53, Y], ['tres.', 54, 54, Y]],
+  [['Luego,', 55, 55, Y], ['una', 56], ['jirafa', 57, 57, O], ['en', 58], ['pijama', 59, 59, C], ['tiene', 60], ['que', 61], ['contarte', 62], ['un', 63], ['chiste', 64, 64, P], ['malo.', 65, 65, P]],
+  [['Y', 66, 66, Y], ['por', 67, 67, Y], ['último,', 68, 68, Y], ['metes', 69], ['una', 70], ['nube', 71, 71, C], ['en', 72], ['un', 73], ['tarro', 74, 74, O], ['y', 75], ['le', 76], ['haces', 77], ['cosquillas.', 78, 78, P]],
+  [['Y', 79], ['así,', 80], ['finalmente,', 81, 81, G], ['la', 82], ['tostadora', 83, 83, C], ['te', 84], ['pedirá', 85], ['perdón', 86, 86, P], ['con', 87], ['una', 88], ['tostada', 89, 89, O], ['en', 90], ['forma', 91], ['de', 92], ['corazón.', 93, 93, P]],
+  [['Sígueme', 94, 94, Y], ['para', 95], ['más', 96], ['datos.', 97, 97, C]],
+], ws);
+const L = makeLabeler(camera);
+
+function draw(t) {
+  fov(44); kid.reset(t); dad.reset(t + 1); dad.root.visible = false; kid.root.visible = true; whistle.visible = lanyard.visible = false; drops.forEach(d => d.position.y = -50); feather.visible = false;
+  heart.visible = false; toast.position.y = 0.5; tEyes[1].scale.y = 1; tMouth.scale.set(1, 1, 1); keys.position.y = -50; scene.background.set(0xf6d8b0);
+
+  if (t < T.S2) {
+    if (t < T.S1) { // ---- the toaster winks at you ----
+      const w = t > WINK && t < WINK + 0.45; tEyes[1].scale.y = w ? 0.12 : 1; tMouth.scale.set(w ? 1.3 : 1, 1, 1); toaster.rotation.z = w ? 0.08 : 0;
+      kid.root.position.set(1.4, 0, -2.4); kid.root.rotation.y = -1.6; if (t > WINK + 0.2) kid.scared();
+      const k = t / T.S1; fov(42); setCam(camera, [lerp(1.0, 0.7, k), 2.0, lerp(-0.6, -1.0, k)], [0.3, 1.6, -4]); camera.userData.focus = 3.6; sunAt(v3(0, 0, -3), 6);
+      if (t > WINK) shout(fx, t, WINK, T.S1, 700, 1180, '¡GUIÑO!', {size: 56});
+    } else { // ---- most people hide their keys inside a melon ----
+      kid.root.visible = false; dad.root.visible = true; dad.root.position.set(-1.6, 0, -3.0); dad.root.rotation.y = Math.PI - 0.7; dad.armR.rotation.set(-1.6, 0, 0.2); dad.armL.rotation.set(-1.4, 0, -0.2);
+      const q = clamp((t - ws(16)) / 0.8); keys.position.set(-1.6 + 0.6 * (1 - q) + 0.5, 1.6 - q * 0.0, -3.8); keys.visible = q < 1; keys.rotation.z = t * 3;
+      const k = (t - T.S1) / (T.S2 - T.S1); fov(44); setCam(camera, [-0.2, 2.3, lerp(0.4, 0.0, k)], [-1.6, 1.5, -3.8]); camera.userData.focus = 4; sunAt(v3(-1.6, 0, -3.5), 6);
+      if (t > ws(19)) { const p = L.proj(v3(-1.6, 2.2, -4)); shout(fx, t, ws(19), T.S2, p[0], p[1] - 100, '¡AL MELÓN!', {size: 50}); }
+    }
+  } else if (t < T.S3) { // ---- this is a mistake ----
+    kid.root.position.set(1.0, 0, 0.6); kid.root.rotation.y = 0.15; kid.armR.rotation.set(-1.6, 0, 0.1); kid.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? 0.35 : -0.35); b.position.y = 0.5; }); kid.smile.visible = false;
+    fov(36); setCam(camera, [1.6, 2.0, 4.2], [1.0, 1.75, 0.6]); camera.userData.focus = 3.6; sunAt(v3(1, 0, 0), 6); stamp(fx, t, ws(24) - 0.1, T.S3 + 0.2, 'ERROR', 'error');
+  } else if (t < T.S4) { // ---- ① teach a baguette to swim in the bathtub ----
+    whistle.visible = lanyard.visible = true; kid.root.position.set(101.3, 0, -0.5); kid.root.rotation.y = -1.0; bread.scale.setScalar(1.5); kid.armL.rotation.set(-2.2 + Math.sin(t * 6) * 0.3, 0, 0.4); kid.armR.rotation.set(-0.8, 0, -0.3); kid.talk(t, 0.6);
+    const sw = smooth(SWIM - 0.3, SWIM + 0.4, t); bread.position.set(99.4 + Math.sin(t * 2) * 0.8 * sw, 1.02 + Math.sin(t * 8) * 0.04, -2 + Math.cos(t * 2) * 0.3 * sw); bread.rotation.set(Math.sin(t * 8) * 0.15, Math.sin(t * 2) * 0.6, 0);
+    const k = (t - T.S3) / (T.S4 - T.S3); fov(46); setCam(camera, [101.6, 2.6, lerp(3.4, 3.0, k)], [100.4, 1.0, -1.8]); camera.userData.focus = 5; sunAt(v3(100, 0, -2), 6);
+    stepPill(fx, t, T.S3 + 0.1, T.S4, 1, 'BARRA DE PAN A NADAR');
+  } else if (t < T.S5) { // ---- ② sing happy birthday to a socket at 3:33 ----
+    kid.root.position.set(199.8, 0, -3.1); kid.root.rotation.y = 0.7; kid.talk(t * 0.8, 0.9); kid.armL.rotation.set(-1.8 + Math.sin(t * 4) * 0.3, 0, 0.3); kid.armR.rotation.set(-1.8 - Math.sin(t * 4) * 0.3, 0, -0.3);
+    flames.forEach((f, i) => f.scale.setScalar(1 + Math.sin(t * 14 + i) * 0.2)); drawClock(t < CLK - 0.2 ? '3:32' : '3:33'); clockM.scale.setScalar(t > CLK - 0.2 && t < CLK + 0.6 ? 1.15 : 1);
+    const k = (t - T.S4) / (T.S5 - T.S4); fov(48); setCam(camera, [lerp(201.6, 201.3, k), 2.0, 1.2], [200.8, 1.7, -4.6]); camera.userData.focus = 4.6; sunAt(v3(200, 0, -4), 6);
+    stepPill(fx, t, T.S4 + 0.1, T.S5, 2, 'CUMPLEAÑOS FELIZ AL ENCHUFE'); const p = L.proj(v3(199.3, 2.4, -3.3)); for (let i = 0; i < 3; i++) { const q = (t * 0.7 + i / 3) % 1; const g = fx; g.save(); g.globalAlpha = Math.sin(q * Math.PI); g.font = '800 64px B'; g.fillStyle = ['#ff3d6e', '#ffc928', '#3ab8ff'][i]; g.strokeStyle = '#14233b'; g.lineWidth = 6; g.strokeText('♪', p[0] - 80 + i * 60, p[1] - q * 200); g.fillText('♪', p[0] - 80 + i * 60, p[1] - q * 200); g.restore(); }
+  } else if (t < T.S6) { // ---- ③ a giraffe in pyjamas tells you a bad joke ----
+    scene.background.set(0x1a2448); kid.root.position.set(298.0, 0.75, -2.0); kid.root.rotation.y = 0.6; kid.legL.rotation.x = kid.legR.rotation.x = -1.45; const groan = t > JOKE + 1.3; if (groan) { kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.8, 0.4, 1); kid.head.rotation.x = 0.3; kid.armL.rotation.set(-2.4, 0, 0.6); }
+    const hd = giraffe.getObjectByName('head'); hd.rotation.z = Math.sin(t * 2) * 0.1 + (t > JOKE && t < JOKE + 1.2 ? Math.sin(t * 14) * 0.08 : 0);
+    const k = (t - T.S5) / (T.S6 - T.S5); fov(52); setCam(camera, [lerp(300.2, 299.8, k), 3.4, 6.5], [299.8, 3.0, -2.2]); camera.userData.focus = 8.5; sunAt(v3(299.5, 0, -2), 8);
+    stepPill(fx, t, T.S5 + 0.1, T.S6, 3, 'JIRAFA EN PIJAMA'); const p = L.proj(v3(301.6, 5.2, -2.2)); shout(fx, t, JOKE, JOKE + 0.9, Math.min(p[0], 700), Math.max(600, p[1]), '¿Qué hace una vaca pensando?', {size: 34}); shout(fx, t, JOKE + 0.9, JOKE + 2.0, Math.min(p[0], 700), Math.max(600, p[1]), '¡Leche concentrada!', {size: 40}); if (groan) shout(fx, t, JOKE + 1.3, T.S6, 330, 1180, '¡AGHH!', {size: 52});
+  } else if (t < T.S7) { // ---- ④ a cloud in a jar, tickled ----
+    scene.background.set(0xa8d8f0); feather.visible = true; kid.root.position.set(401.5, 0, 0.3); kid.root.rotation.y = -1.0; kid.armR.rotation.set(-1.6, 0, 0.2); kid.smile.scale.set(1.5, 1.5, 1);
+    const tick = t > TICKLE - 0.2; feather.position.set(400.25 + (tick ? Math.sin(t * 22) * 0.06 : 0), 2.25, -0.6); feather.rotation.z = 2.4 + (tick ? Math.sin(t * 22) * 0.3 : 0);
+    cloud.rotation.z = tick ? Math.sin(t * 18) * 0.12 : 0; cloud.scale.setScalar(tick ? 1 + Math.abs(Math.sin(t * 9)) * 0.08 : 1); cMouth.scale.set(tick ? 1.4 : 1, tick ? 1.6 : 1, 1);
+    if (tick) drops.forEach((d, i) => { const q = (t * 2 + i / 10) % 1; d.position.set(400 + (rnd(i) - .5) * 0.4, 1.35 - q * 0.3, -1 + (rnd(i + 2) - .5) * 0.3); });
+    const k = (t - T.S6) / (T.S7 - T.S6); fov(42); setCam(camera, [400.2, 2.0, 2.5], [400.2, 1.6, -0.9]); camera.userData.focus = 3.5; sunAt(v3(400, 0, -1), 6);
+    stepPill(fx, t, T.S6 + 0.1, T.S7, 4, 'NUBE EN UN TARRO'); if (tick) shout(fx, t, TICKLE, T.S7, 760, 1120, '¡JIJIJI!', {size: 48});
+  } else { // ---- finally: the toaster apologises with a heart-shaped toast ----
+    kid.root.position.set(1.4, 0, -2.4); kid.root.rotation.y = -1.6; kid.smile.scale.set(1.6, 1.6, 1); const pq = clamp((t - POP) / 0.35); toast.visible = false; heart.visible = t > POP; heart.position.y = 0.5 + easeOutBack(pq) * 0.75; heart.rotation.y = t > POP + 0.4 ? Math.sin(t * 2) * 0.3 : 0;
+    tMouth.scale.set(1.2, 1, 1); toaster.rotation.z = Math.sin(t * 3) * 0.03; lever.position.y = t > POP ? 0.62 : 0.4;
+    const k = clamp((t - T.S7) / (T.END - T.S7)); fov(42); setCam(camera, [lerp(0.9, 0.6, k), 2.2, lerp(-0.4, -0.8, k)], [0.3, 1.9, -4]); camera.userData.focus = 3.8; sunAt(v3(0, 0, -3), 6);
+    stamp(fx, t, ws(81) - 0.05, ws(83), 'FINALMENTE', 'ok', {y: 1260}); shout(fx, t, POP - 0.1, T.END, 560, 760, 'Perdón...', {size: 50});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => {}});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/morning.mp3', t: 0, v: 0.25}, {f: 'sfx/wink.mp3', t: WINK, v: 0.5}, {f: 'sfx/melon.mp3', t: ws(16), v: 0.4}, {f: 'sfx/error.mp3', t: ws(24) - 0.1, v: 0.5},
+  {f: 'sfx/whistle.mp3', t: T.S3 + 0.2, v: 0.45}, {f: 'sfx/splash.mp3', t: SWIM, v: 0.4}, {f: 'sfx/birthday.mp3', t: SING, v: 0.3}, {f: 'sfx/party.mp3', t: CLK + 0.4, v: 0.4},
+  {f: 'sfx/rimshot.mp3', t: JOKE + 1.0, v: 0.45}, {f: 'sfx/groan.mp3', t: JOKE + 1.4, v: 0.35}, {f: 'sfx/giggle.mp3', t: TICKLE, v: 0.45}, {f: 'sfx/thunder.mp3', t: TICKLE + 1.2, v: 0.3},
+  {f: 'sfx/ok.mp3', t: ws(81) - 0.05, v: 0.45}, {f: 'sfx/pop.mp3', t: POP, v: 0.55},
+];
+window.__ready = true;
+</script>
+</body></html>
