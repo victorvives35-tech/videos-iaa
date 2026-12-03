@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:576px;height:1024px;overflow:hidden;font-family:"Liberation Sans","DejaVu Sans",sans-serif;background:#000}
+#sky{position:absolute;inset:0}
+canvas{position:absolute;inset:0}
+#dark{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(0,0,0,.85) 100%);opacity:.3}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#scan{position:absolute;left:0;right:0;height:6px;background:linear-gradient(transparent,#7ff6ff,transparent);box-shadow:0 0 30px 8px rgba(127,246,255,.6);opacity:0}
+#grid{position:absolute;inset:0;opacity:0;background-image:linear-gradient(rgba(127,246,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(127,246,255,.12) 1px,transparent 1px);background-size:32px 32px}
+#tl{position:absolute;left:40px;right:40px;top:430px;height:200px;opacity:0;color:#fff}
+#tl .bar{position:absolute;top:60px;left:0;right:0;height:6px;background:rgba(255,255,255,.35);border-radius:3px}
+#tl .gap{position:absolute;top:56px;height:14px;background:#d62828;border-radius:7px;left:12%;width:0}
+#tl .mk{position:absolute;top:40px;width:20px;height:46px;margin-left:-10px;border-radius:10px;background:#ffd23f;box-shadow:0 0 14px #ffd23f}
+#tl .lb{position:absolute;top:100px;transform:translateX(-50%);font-weight:800;font-size:20px;text-align:center;white-space:nowrap;text-shadow:0 2px 6px #000}
+#cap{position:absolute;top:76px;left:40px;right:40px;text-align:center;font-size:33px;line-height:1.25;color:rgba(255,255,255,.35);text-shadow:0 2px 6px rgba(0,0,0,.7)}
+#cap b{color:#fff}
+#cap b.hl{background:rgba(255,255,255,.18);border-radius:4px;padding:0 4px}
+.pill{position:absolute;left:50%;top:660px;padding:7px 16px;border-radius:10px;color:#fff;font-weight:700;font-size:21px;letter-spacing:.5px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.big{position:absolute;left:0;right:0;top:720px;text-align:center;color:#ffd23f;font-weight:900;font-size:64px;letter-spacing:-1px;text-shadow:0 4px 0 #8a5a00,0 6px 18px rgba(0,0,0,.6)}
+</style></head><body>
+<div id="sky"></div><div id="grid"></div><div id="dark"></div><div id="scan"></div>
+<div id="tl"><div class="bar"></div><div class="gap"></div><div class="mk" style="left:12%"></div><div class="mk" id="mk2" style="left:88%;opacity:0"></div>
+<div class="lb" style="left:12%">~100 BC<br><span style="color:#ffd23f">ANTIKYTHERA</span></div><div class="lb" id="lb2" style="left:88%;opacity:0">1300s AD<br><span style="color:#ffd23f">FIRST CLOCKS</span></div></div>
+<div id="cap"></div><div id="ov"></div><div id="flash"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const T=await (await fetch('timing.json')).json();
+const W=576,H=1024,PI=Math.PI;
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.setSize(W,H);R.setPixelRatio(1);R.shadowMap.enabled=true;document.body.insertBefore(R.domElement,document.getElementById('grid'));
+const S=new THREE.Scene();const fog=new THREE.Fog(0xf0b58a,80,400);S.fog=fog;
+const cam=new THREE.PerspectiveCamera(50,W/H,0.05,3000);
+const hemi=new THREE.HemisphereLight(0xffe6d0,0x5a4a6a,1.4);S.add(hemi);
+const sun=new THREE.DirectionalLight(0xffd2a8,2.2);sun.position.set(-40,60,30);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30});sun.shadow.mapSize.set(1024,1024);S.add(sun);S.add(sun.target);
+let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const M=(c,o={})=>new THREE.MeshLambertMaterial({color:c,flatShading:true,...o});
+const add=(g,m,x,y,z,p=S)=>{const o=new THREE.Mesh(g,m.isMaterial?m:M(m));o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const box=(w,h,d,c,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+const V=(a,b,c)=>new THREE.Vector3(a,b,c);
+const ss=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function person(c,p=S){const g=new THREE.Group();box(0.34,0.55,0.24,c,0,0.42,0,g);box(0.22,0.22,0.22,0xc99a6c,0,0.82,0,g);box(0.1,0.2,0.1,0x222222,-0.08,0.07,0,g);box(0.1,0.2,0.1,0x222222,0.08,0.07,0,g);p.add(g);return g}
+
+// ===== A. sea surface (origin)
+const sea=new THREE.Group();S.add(sea);
+const seaGeo=new THREE.PlaneGeometry(400,400,80,80);seaGeo.rotateX(-PI/2);const seaPos=seaGeo.attributes.position;const seaBase=Float32Array.from(seaPos.array);
+const seaMat=new THREE.MeshLambertMaterial({color:0x2f7fa8,flatShading:true,side:THREE.DoubleSide,transparent:true,opacity:.92});
+const water=add(seaGeo,seaMat,0,0,0,sea);water.castShadow=false;
+function island(x,z,s){const g=new THREE.ConeGeometry(14*s,9*s,7,2);const m=add(g,0xc9a77a,x,3*s,z,sea);m.scale.y=0.8;add(new THREE.ConeGeometry(8*s,5*s,6),0x8aa05a,x,7*s,z,sea)}
+island(-30,-70,1.6);island(40,-110,2.4);island(-80,-150,2);
+const boat=new THREE.Group();sea.add(boat);
+box(5,0.9,1.8,0x8a5a36,0,0.3,0,boat);box(5.2,0.2,2,0x6b4228,0,0.8,0,boat);box(0.15,5,0.15,0x6b4228,0.3,3,0,boat);
+add(new THREE.ConeGeometry(1.6,3.6,3),0xf3ead6,1.0,3.3,0,boat).rotation.y=PI/2;
+const divers=[0,1,2].map(i=>{const p=person(0x2b2b2b,boat);p.position.set(-1.6+i*1.1,0.9,0.3);return p});
+// ===== B. underwater (below)
+const uw=new THREE.Group();uw.position.y=-40;S.add(uw);
+const sandGeo=new THREE.PlaneGeometry(200,200,50,50);sandGeo.rotateX(-PI/2);{const p=sandGeo.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,Math.sin(p.getX(i)*.3)*.4+Math.cos(p.getZ(i)*.25)*.5+rnd()*.3)}
+add(sandGeo,0xd8c28e,0,0,0,uw);
+for(let i=0;i<40;i++){const r=add(new THREE.DodecahedronGeometry(0.6+rnd()*2.4,0),0x7d8a7a,(rnd()-.5)*70,0,-10-rnd()*50,uw);r.scale.y=0.6}
+for(let i=0;i<30;i++){const h=1+rnd()*3;add(new THREE.ConeGeometry(0.15,h,4),0x4f9a5a,(rnd()-.5)*40,h/2,(rnd()-.5)*30,uw)}
+// wreck hull: ribs
+const wreck=new THREE.Group();wreck.position.set(0,0,-4);wreck.rotation.set(0,0.4,0.25);uw.add(wreck);
+box(12,0.5,3.4,0x5a3c26,0,0.3,0,wreck);for(let i=0;i<9;i++){const x=-5.4+i*1.35;box(0.3,2.2+rnd(),0.3,0x5a3c26,x,1.3,1.6,wreck);if(rnd()<.7)box(0.3,1.6+rnd(),0.3,0x5a3c26,x,1.1,-1.6,wreck)}
+box(6,0.25,0.25,0x5a3c26,-2,2.2,1.6,wreck);
+const lathe=new THREE.LatheGeometry([[0,0],[.35,.1],[.55,.6],[.5,1.1],[.2,1.4],[.15,1.8],[.25,1.85]].map(p=>new THREE.Vector2(p[0],p[1])),8);
+const amph=[];for(let i=0;i<14;i++){const a=add(lathe,0xb5643a,-4+rnd()*8,0.2,-1+rnd()*2.4,wreck);a.rotation.set(rnd()*1.6-.8,0,rnd()*1.8-.9);amph.push(a)}
+const statue=new THREE.Group();uw.add(statue);statue.position.set(4.5,0.2,1.5);statue.rotation.z=1.35;
+{const bz=M(0x7a6a3a,{emissive:0x2a2010});box(.8,1.6,.5,bz,0,1.6,0,statue);box(.5,.5,.5,bz,0,2.7,0,statue);box(.25,1.2,.25,bz,-.55,1.8,0,statue);box(.3,1.3,.3,bz,-.2,.65,0,statue);box(.3,1.3,.3,bz,.2,.65,0,statue)}
+const coins=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.12,.03,8),new THREE.MeshLambertMaterial({color:0xffcf40,emissive:0x664400}),40);coins.frustumCulled=false;uw.add(coins);
+{const m=new THREE.Matrix4();for(let i=0;i<40;i++){m.makeRotationX(rnd()*.5);m.setPosition(-2+rnd()*2.5,0.35,2.6+rnd()*1.6);coins.setMatrixAt(i,m)}}
+const glass=[];for(let i=0;i<5;i++)glass.push(add(new THREE.CylinderGeometry(.12,.2,.5,6),new THREE.MeshLambertMaterial({color:0x7fe0d0,transparent:true,opacity:.7,emissive:0x0f4040}),-3.5+i*.4,.4,3,uw));
+const uwDivers=[0,1].map(i=>{const p=person(0x2b2b2b,uw);p.scale.setScalar(1.4);p.rotation.x=-1.2;return p});
+const lumpMat=new THREE.MeshLambertMaterial({color:0x5f7a5a,flatShading:true});
+const lumpGeo=new THREE.DodecahedronGeometry(0.6,1);{const p=lumpGeo.attributes.position;for(let i=0;i<p.count;i++){const k=0.85+((Math.sin(p.getX(i)*13+p.getY(i)*7)+1)*.12);p.setXYZ(i,p.getX(i)*k*1.3,p.getY(i)*k*.55,p.getZ(i)*k)}lumpGeo.computeVertexNormals()}
+const uwLump=add(lumpGeo,lumpMat,1.8,0.45,2.6,uw);
+const NB=80,bub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.08,0),new THREE.MeshBasicMaterial({color:0xdff6ff,transparent:true,opacity:.7}),NB);bub.frustumCulled=false;uw.add(bub);
+const bp=[...Array(NB)].map(()=>[(rnd()-.5)*14,rnd()*20,(rnd()-.5)*10,rnd()]);
+// ===== C. museum (x=300)
+const mus=new THREE.Group();mus.position.x=300;S.add(mus);
+box(40,0.4,40,0x3a2f2a,0,-0.2,0,mus);box(40,20,0.5,0x2a2422,0,10,-6,mus);
+box(1.6,2.4,1.6,0xe9e2d4,0,1.2,0,mus);box(1.9,.12,1.9,0xd9d0c0,0,2.45,0,mus);
+const glassCase=add(new THREE.BoxGeometry(1.7,1.4,1.7),new THREE.MeshLambertMaterial({color:0xcfefff,transparent:true,opacity:.15}),0,3.2,0,mus);
+const mLump=add(lumpGeo,lumpMat,0,2.85,0,mus);mLump.rotation.y=.5;
+const spot=new THREE.SpotLight(0xfff0d0,60,20,0.35,0.5);spot.position.set(0,9,3);spot.target=mLump;mus.add(spot);
+for(let i=0;i<3;i++){box(1.2,1.6,.1,[0x8a5a36,0x4a6a8a,0x7a4a6a][i],-8+i*8,5,-5.7,mus);}
+const visitors=[0,1,2].map(i=>{const p=person([0x6a4a8a,0x8a6a3a,0x3a6a5a][i],mus);p.scale.setScalar(2.4);p.position.set(-6+i*6,0,3+i);return p});
+// ===== gears (shared builder)
+function gearGeo(n,r){const s=new THREE.Shape();const ri=r-0.12,ro=r+0.1;for(let i=0;i<n;i++){const a=i/n*2*PI,d=PI/n;
+ const pts=[[ri,a-d*.5],[ro,a-d*.25],[ro,a+d*.25],[ri,a+d*.5]];pts.forEach(([rr,aa],k)=>{const x=Math.cos(aa)*rr,y=Math.sin(aa)*rr;i===0&&k===0?s.moveTo(x,y):s.lineTo(x,y)})}
+ const h=new THREE.Path();h.absarc(0,0,r*.18,0,2*PI,true);s.holes.push(h);
+ if(r>.6)for(let k=0;k<4;k++){const w=new THREE.Path();const a0=k*PI/2+.25,a1=(k+1)*PI/2-.25;w.absarc(0,0,r*.72,a0,a1,false);w.absarc(0,0,r*.32,a1,a0,true);s.holes.push(w)}
+ const g=new THREE.ExtrudeGeometry(s,{depth:.12,bevelEnabled:false,curveSegments:6});g.translate(0,0,-.06);return g}
+const bronze=new THREE.MeshStandardMaterial({color:0xc8963e,metalness:.75,roughness:.35,flatShading:true});
+const xray=new THREE.MeshBasicMaterial({color:0x7ff6ff,wireframe:true,transparent:true,opacity:.85});
+const GR=new THREE.Group();GR.position.set(600,0,0);S.add(GR);
+GR.add(new THREE.PointLight(0xffd9a0,40,30));const gl2=new THREE.DirectionalLight(0xffffff,1.5);gl2.position.set(3,5,8);GR.add(gl2);GR.add(gl2.target);
+const gears=[];const MOD=0.09;
+function mkGear(n,x,y,z,parent,ratio,phase){const r=n*MOD/2;const m=new THREE.Mesh(gearGeo(n,r),bronze);m.position.set(x,y,z);m.userData={ratio,phase,n};GR.add(m);gears.push(m);return m}
+// chain: each meshes with previous; coaxial jumps via z
+{let x=0,y=0,z=0,ratio=1,phase=0,prevN=48;mkGear(48,0,0,0,null,1,0);
+ const spec=[[24,.6],[60,2.2],[30,-1.9],[40,.9],[18,2.6],[54,-.4],[36,1.8],[22,-2.4],[44,.2],[28,3.0],[50,-1.2],[20,1.3]];
+ for(const [n,ang] of spec){const d=(prevN+n)*MOD/2;const nx=x+Math.cos(ang)*d,ny=y+Math.sin(ang)*d;const nr=-ratio*prevN/n;
+  const nph=-(prevN/n)*(phase-ang)+ang+PI+PI/n;z+=(rnd()<.5?.14:-.14);mkGear(n,nx,ny,z,null,nr,nph);x=nx;y=ny;ratio=nr;phase=nph;prevN=n;
+  if(rnd()<.45){const c=Math.round(n*(.4+rnd()*.3));mkGear(c,x,y,z+.14,null,ratio,phase);prevN=c;z+=.14}}}
+const gearBox=new THREE.Box3().setFromObject(GR);const gc=gearBox.getCenter(new THREE.Vector3()).sub(GR.position);
+gears.forEach(g=>g.position.sub(new THREE.Vector3(gc.x,gc.y,0)));
+// ===== D. device reconstruction (x=900)
+const DV=new THREE.Group();DV.position.x=900;S.add(DV);
+DV.add(new THREE.PointLight(0xffd9a0,30,30));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(-4,6,8);DV.add(dl);DV.add(dl.target);
+box(3.4,4.4,1.2,0x7a4f2c,0,0,-0.65,DV);
+const face=box(3,4,.06,bronze,0,0,0,DV);
+const ring=(r,y,c)=>{const m=add(new THREE.TorusGeometry(r,.035,4,48),new THREE.MeshStandardMaterial({color:c,metalness:.6,roughness:.4}),0,y,.06,DV);return m};
+ring(1.25,.35,0xffe08a);ring(1.0,.35,0xe9c46a);ring(.72,.35,0xd4a24a);
+for(let i=0;i<24;i++){const a=i/24*2*PI;box(.03,.14,.03,0x3a2a1a,Math.cos(a)*1.12,.35+Math.sin(a)*1.12,.08,DV).rotation.z=a+PI/2}
+const ptr=(len,c,w)=>{const g=new THREE.Group();g.position.set(0,.35,.12);DV.add(g);box(w,len,.03,c,0,len/2,0,g);return g};
+const pSun=ptr(1.1,0xffd23f,.07),pMoon=ptr(.85,0xe8e8f0,.06),pPl=ptr(.65,0xd62828,.05);
+const moonBall=add(new THREE.SphereGeometry(.12,10,8),M(0xeeeeee),0,.85,.05,pMoon);
+const crank=new THREE.Group();crank.position.set(1.75,0,-.2);DV.add(crank);crank.rotation.x=0;
+box(.12,.12,.6,0x5a3a20,0,0,0,crank);const arm=box(.1,.8,.1,0x5a3a20,0.12,.4,.3,crank);box(.14,.14,.4,0x3a2a1a,.12,.8,.45,crank);
+for(let i=0;i<3;i++){const s=box(2.6,.06,.02,0x3a2a1a,0,-1.25-i*.25,.06,DV)}
+// ===== E. space orrery (x=1200)
+const SP=new THREE.Group();SP.position.x=1200;S.add(SP);
+const starsG=new THREE.BufferGeometry();const sa=[];for(let i=0;i<1500;i++){const v=new THREE.Vector3(rnd()-.5,rnd()-.5,rnd()-.5).normalize().multiplyScalar(300+rnd()*200);sa.push(v.x,v.y,v.z)}
+starsG.setAttribute('position',new THREE.Float32BufferAttribute(sa,3));const stars=new THREE.Points(starsG,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false}));SP.add(stars);
+const sunM=add(new THREE.IcosahedronGeometry(2.4,2),new THREE.MeshBasicMaterial({color:0xffc83d}),0,0,0,SP);
+const halo=add(new THREE.SphereGeometry(3.4,24,16),new THREE.MeshBasicMaterial({color:0xffa020,transparent:true,opacity:.18}),0,0,0,SP);
+SP.add(new THREE.PointLight(0xfff0d0,600,200,1.6));SP.add(new THREE.AmbientLight(0x404060,1.2));
+const planets=[[5,.35,0xb0a090,1.6],[7.5,.5,0xe8c07a,1.2],[10.5,.55,0x3f7fd0,1],[14,.42,0xd05a3a,.8],[19,1.2,0xd8b48a,.45],[25,1,0xe6d09a,.33]].map(([r,s,c,sp])=>{
+ const m=add(new THREE.IcosahedronGeometry(s,1),new THREE.MeshLambertMaterial({color:c,flatShading:true}),r,0,0,SP);m.userData={r,sp};
+ const o=add(new THREE.TorusGeometry(r,.03,3,96),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18}),0,0,0,SP);o.rotation.x=PI/2;return m});
+const earth=planets[2];const moon=add(new THREE.IcosahedronGeometry(.18,1),M(0xdddddd),0,0,0,SP);
+const sat=add(new THREE.TorusGeometry(1.9,.25,2,32),new THREE.MeshLambertMaterial({color:0xcbb68a}),0,0,0,planets[5]);sat.rotation.x=1.2;
+
+// ===== timeline
+const words=T.words,sc=T.scenes,END=T.dur;
+const wt=(w,after=0)=>{const k=words.findIndex(o=>o.s>=after&&o.w.toLowerCase().replace(/[^a-z0-9]/g,'').startsWith(w));return k<0?after:words[k].s};
+const tDive=wt('more',0)-0.3,tLump=wt('lump'),tGears=wt('gears',sc[3]),tHandle=wt('turn'),tSun=wt('sun',sc[7]),tEcl=wt('eclipses'),tOly=wt('olympic');
+const K=[
+ [0,V(-18,9,26),V(0,1,0)],[tDive-0.2,V(-6,3.2,9),V(0,1,0)],[tDive+0.6,V(-2,0.6,5),V(0,-2,0)],
+ [tDive+0.6,V(-1,-30,8),V(0,-39,0)],[sc[1]-0.05,V(2,-36,8),V(0,-39.5,0)],
+ [sc[1],V(-6,-37,9),V(0,-39.5,0)],[sc[2]-0.05,V(5,-37.5,8),V(2,-39.5,1)],
+ [sc[2],V(3.5,-38.6,4.6),V(1.8,-39.5,2.6)],[tLump-0.05,V(2.6,-39,3.8),V(1.8,-39.5,2.6)],
+ [tLump,V(300,5,12),V(300,2.6,0)],[sc[3]-0.05,V(300.8,3.6,5.5),V(300,2.9,0)],
+ [sc[3],V(294,4,13),V(300,3,0)],[tGears-0.3,V(300.4,3.1,1.6),V(300,2.85,0)],[tGears+0.6,V(300.15,2.95,0.85),V(300,2.85,0)],
+ [sc[4],V(601,-1,7),V(601,0,0)],[sc[5]-0.05,V(601.5,2.5,17),V(600,0,0)],
+ [sc[5],V(600,0,19),V(600,0,0)],[sc[6]-0.05,V(599,1,13),V(600,0,0)],
+ [sc[6],V(902,1,7),V(900,0.2,0)],[tHandle-0.05,V(900,0.4,6.2),V(900,0.2,0)],
+ [tHandle,V(902.8,0.6,2.4),V(901.6,0.1,0)],[tSun-0.25,V(901,0.6,3.4),V(900,0.35,0)],
+ [tSun,V(1200,26,34),V(1200,0,0)],[tEcl-0.05,V(1200,14,30),V(1200,0,0)],
+ [tEcl,V(1200,1.2,22),V(1200,0,0)],[tOly-0.05,V(1200,1.2,20),V(1200,0,0)],
+ [tOly,V(600,1,11),V(600,0,0)],[sc[8]-0.05,V(600,0,13),V(600,0,0)],
+ [sc[8],V(600,0,16),V(600,0,0)],[sc[9]-0.05,V(600,0,19),V(600,0,0)],
+ [sc[9],V(-3,-37,7),V(1,-39.5,0)],[wt('follow')-0.05,V(4,-36,10),V(1,-39.5,0)],
+ [wt('follow'),V(300.2,3.3,3),V(300,2.85,0)],[END,V(300,4,7),V(300,2.9,0)]];
+const cuts=K.filter((k,i)=>i>0&&k[0]-K[i-1][0]<0.35).map(k=>k[0]);
+function camAt(t){let i=0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[i+1]||a;
+ const f=b===a||b[0]-a[0]<0.35?0:ss((t-a[0])/(b[0]-a[0]));
+ cam.position.lerpVectors(a[1],b[1],f);cam.lookAt(new THREE.Vector3().lerpVectors(a[2],b[2],f))}
+const red='#d62828',blk='rgba(20,20,24,.9)',gold='#c99a1e',cy='#0e7c8c';
+const OV=[
+ [wt('1901'),wt('sponge'),'big','1901'],[wt('sponge'),wt('found'),'pill','SPONGE DIVERS',blk],[wt('greek'),sc[1],'pill','ANTIKYTHERA, GREECE',blk],[wt('two',0),sc[1],'big','2,000+ YEARS OLD'],
+ [wt('treasure'),wt('bronze'),'pill','FULL OF TREASURE',gold],[wt('bronze'),wt('glass'),'pill','BRONZE STATUES',blk],[wt('glass'),wt('gold'),'pill','GLASS',blk],[wt('gold'),sc[2],'pill','GOLD COINS',gold],
+ [wt('nothing'),tLump,'pill','LOOKED LIKE NOTHING',red],[tLump,sc[3],'pill','CORRODED BRONZE',blk],[wt('shoebox'),sc[3],'big','SHOEBOX SIZE'],
+ [wt('decades'),tGears,'pill','IGNORED FOR DECADES',blk],[tGears,sc[4],'big','GEARS?!'],
+ [wt('tiny',sc[4]),wt('thirty'),'pill','HAND-CUT BRONZE',blk],[wt('thirty'),sc[5],'big','30+ GEARS'],[wt('perfectly'),sc[5],'pill','PERFECT FIT',gold],
+ [sc[5],wt('scientists'),'big','2005'],[wt('xrays'),sc[6],'pill','X-RAY SCAN',cy],
+ [wt('computer'),sc[7],'pill','AN ANCIENT COMPUTER',red],[wt('analog'),sc[7],'big','2,000 YEARS AGO'],
+ [tHandle,tSun,'pill','TURN THE HANDLE',blk],[tSun,wt('moon',sc[7]),'pill','SUN',gold],[wt('moon',sc[7]),wt('planets'),'pill','MOON',blk],[wt('planets'),tEcl,'pill','PLANETS',blk],
+ [tEcl,tOly,'pill','PREDICTED ECLIPSES',red],[wt('decades',sc[7]),tOly,'big','DECADES AHEAD'],[tOly,sc[8],'pill','OLYMPIC GAMES',gold],[tOly,sc[8],'big','OLYMPICS'],
+ [wt('thousand',sc[8]),sc[9],'big','1,000+ YEARS'],
+ [sc[9],wt('and',sc[9]),'pill','WHO BUILT IT?',red],[wt('forgot'),wt('follow'),'pill','WHAT DID WE FORGET?',red],[wt('follow'),END,'pill','FOLLOW FOR MORE LOST SECRETS',blk]];
+const ENV=[// [t, sky css, fog color, near, far, hemi]
+ [0,'linear-gradient(#3e3552 0%,#7a5a6e 35%,#e09a72 62%,#f6c99a 100%)',0xf0b58a,80,400,1.4],
+ [tDive+0.6,'linear-gradient(#0d5a7a 0%,#0a3550 50%,#061a2c 100%)',0x0a4a66,2,26,0.9],
+ [tLump,'linear-gradient(#1a1513,#2a2220)',0x1a1513,20,60,0.5],
+ [sc[4],'radial-gradient(ellipse at 50% 45%,#3a2a18 0%,#120c08 70%)',0x120c08,8,40,0.7],
+ [sc[5],'linear-gradient(#04121e,#06243a)',0x04121e,8,40,0.7],
+ [sc[6],'radial-gradient(ellipse at 50% 45%,#3a2a18 0%,#120c08 70%)',0x120c08,10,50,0.9],
+ [tSun,'#02030a',0x02030a,1000,3000,0.2],
+ [tOly,'radial-gradient(ellipse at 50% 45%,#3a2a18 0%,#120c08 70%)',0x120c08,8,40,0.7],
+ [sc[9],'linear-gradient(#0d5a7a 0%,#0a3550 50%,#061a2c 100%)',0x0a4a66,4,38,1.1],
+ [wt('follow'),'linear-gradient(#1a1513,#2a2220)',0x1a1513,20,60,0.5]];
+window.OV=OV;window.SC=sc;window.WT={dive:tDive,lump:tLump,gears:tGears,handle:tHandle,sun:tSun,ecl:tEcl,oly:tOly,follow:wt('follow'),xray:wt('xrays'),computer:wt('computer')};window.CUTS=cuts;
+const chunks=[];let cur=[];words.forEach((w,i)=>{cur.push(i);if(cur.length>=4||/[.,?!]$/.test(w.w)){chunks.push(cur);cur=[]}});if(cur.length)chunks.push(cur);
+const $=id=>document.getElementById(id);const ov=$('ov'),cap=$('cap'),skyD=$('sky'),fl=$('flash'),scanD=$('scan'),gridD=$('grid'),tl=$('tl'),dk=$('dark');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');const m4=new THREE.Matrix4();let lastEnv=-1;
+window.renderAt=t=>{
+ camAt(t);
+ let e=0;while(e<ENV.length-1&&ENV[e+1][0]<=t)e++;if(e!==lastEnv){const v=ENV[e];skyD.style.background=v[1];fog.color.set(v[2]);fog.near=v[3];fog.far=v[4];hemi.intensity=v[5];lastEnv=e}
+ // sea waves
+ for(let i=0;i<seaPos.count;i++){const x=seaBase[i*3],z=seaBase[i*3+2];seaPos.setY(i,Math.sin(x*.15+t*1.4)*.35+Math.cos(z*.2+t*1.1)*.3)}seaPos.needsUpdate=true;seaGeo.computeVertexNormals();
+ boat.position.y=Math.sin(t*1.4)*.25;boat.rotation.z=Math.sin(t*1.1)*.05;boat.rotation.x=Math.cos(t*1.3)*.03;
+ divers.forEach((d,i)=>{const j=ss((t-(tDive-1.2+i*.3))/.6);d.position.set(-1.6+i*1.1,0.9+Math.sin(j*PI)*1.2-j*2.5,0.3+j*2.2);d.rotation.x=j*2});
+ // underwater
+ for(let i=0;i<NB;i++){const p=bp[i];m4.makeTranslation(p[0]+Math.sin(t*2+i)*.2,(p[1]+t*(1+p[3]*1.5))%20,p[2]);bub.setMatrixAt(i,m4)}bub.instanceMatrix.needsUpdate=true;
+ uwDivers.forEach((d,i)=>{d.position.set(-4+i*3+Math.sin(t*.5+i)*1.5,3+i+Math.sin(t*.8+i)*.4,3-i*2);d.rotation.y=.6+Math.sin(t*.3+i)*.3});
+ amph.forEach((a,i)=>a.visible=t>wt('treasure')-0.3||t<sc[1]+.5);
+ uwLump.material.emissive.setHex(t>wt('nothing')&&t<tLump?0x223322:0);
+ // museum
+ const gm=ss((t-tGears)/1);mLump.material.opacity=1;
+ // gears
+ const inX=t>=sc[5]&&t<sc[6];gears.forEach((g,i)=>{const sp=t<sc[5]?0.6:inX?0.25:t>=tHandle&&t<tSun?2.2:0.5;g.rotation.z=g.userData.phase+g.userData.ratio*t*sp;g.material=inX?xray:bronze;
+  const rev=ss((t-sc[4]+0.1-i*0.12)/0.4);g.scale.setScalar(t>=sc[4]?Math.max(rev,.001):1);g.visible=!(t>=sc[4]&&rev<=0)});
+ gearPeek.visible=t>=tGears&&t<sc[4];gearPeek.rotation.z=t*0.8;gearPeek.scale.setScalar(.3+.7*gm);
+ // device
+ const tk=t-tHandle;crank.rotation.x=tk>0&&t<tSun?-tk*4:0;pSun.rotation.z=-(Math.max(tk,0))*0.6;pMoon.rotation.z=-(Math.max(tk,0))*8/1.0*0.6;pPl.rotation.z=-(Math.max(tk,0))*0.25;
+ // space
+ const st=t-tSun;planets.forEach((p,i)=>{const a=st*p.userData.sp*0.6+i*1.3;p.position.set(Math.cos(a)*p.userData.r,0,Math.sin(a)*p.userData.r);p.rotation.y=t});
+ const ma=st*6;moon.position.set(earth.position.x+Math.cos(ma)*1.2,Math.sin(ma)*.1,earth.position.z+Math.sin(ma)*1.2);
+ sunM.rotation.y=t*.2;halo.scale.setScalar(1+Math.sin(t*3)*.04);
+ // eclipse: darken during eclipses
+ const ec=t>=tEcl&&t<tOly?Math.sin(ss((t-tEcl)/(tOly-tEcl))*PI):0;sunM.material.color.setRGB(1,.78-.5*ec,.24-.2*ec);
+ // overlays: x-ray, timeline
+ const xs=t>=sc[5]&&t<sc[6];gridD.style.opacity=xs?.8:0;scanD.style.opacity=xs?1:0;scanD.style.top=(((t-sc[5])*380)%1024)+'px';
+ const tlOn=t>=sc[8]&&t<sc[9];tl.style.opacity=tlOn?1:0;const tp=ss((t-sc[8]-0.4)/2.2);tl.querySelector('.gap').style.width=(76*tp)+'%';$('mk2').style.opacity=$('lb2').style.opacity=tp>.95?1:0;
+ dk.style.opacity=tlOn?.85:t>=sc[9]?.55:.3;
+ // flash on cuts
+ let fv=0;for(const c of cuts){const d=t-c;if(d>=0&&d<.25)fv=Math.max(fv,(1-d/.25)*.85)}fl.style.opacity=fv;
+ R.render(S,cam);
+ let h='';for(const [a,b,k,txt,c] of OV){if(t<a||t>=b)continue;const p=ss((t-a)/0.18);const s2=0.6+0.4*p+0.08*Math.sin(Math.min(p,1)*PI);
+  h+=k==='pill'?`<div class="pill" style="background:${c};transform:translateX(-50%) scale(${s2});opacity:${p}">${esc(txt)}</div>`:`<div class="big" style="transform:scale(${s2});opacity:${p}">${esc(txt)}</div>`}
+ ov.innerHTML=h;
+ const ci=chunks.findIndex((c,j)=>t>=words[c[0]].s-0.05&&(j===chunks.length-1||t<words[chunks[j+1][0]].s-0.05));
+ cap.innerHTML=ci<0?'':chunks[ci].map(i=>words[i].s<=t?`<b${t<words[i].e?' class="hl"':''}>${esc(words[i].w)}</b>`:esc(words[i].w)).join(' ');
+};
+// gear peeking out of the museum lump
+const gearPeek=new THREE.Mesh(gearGeo(20,0.25),bronze);gearPeek.position.set(300.1,2.9,0.55);S.add(gearPeek);
+window.READY=true;
+</script></body></html>
