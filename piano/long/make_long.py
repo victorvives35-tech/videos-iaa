@@ -60,13 +60,13 @@ def card(n, what, path):
 def end_of_clip(dname):
     w = json.load(open(os.path.join(V, dname, 'words.json')))
     for word, st, en in w:
-        if word.lower().startswith('envía'): return st + 0.15 - 0.1
+        if word.lower().lstrip('¡¿').startswith('envía'): return st + 0.15 - 0.1
     return dur(os.path.join(V, dname, dname + '.mp4')) - 2.2
 
 def segment(src, t0, t1, overlay, out, mute=False):
     fc = (f"[0:v]trim={t0:.3f}:{t1:.3f},setpts=PTS-STARTPTS,split[a][b];[a]scale=1920:-2,crop=1920:1080,boxblur=28:4,eq=brightness=-0.12:saturation=1.15[bg];"
           f"[b]scale=-2:1080[fg];[bg][fg]overlay=(W-w)/2:0[v1];[v1][1:v]overlay=0:0,format=yuv420p[v];"
-          f"[0:a]atrim={t0:.3f}:{t1:.3f},asetpts=PTS-STARTPTS,volume={0 if mute else 1}[a]")
+          f"[0:a]atrim={t0:.3f}:{t1:.3f},asetpts=PTS-STARTPTS,volume={0 if mute else 1},afade=t=out:st={max(0, t1 - t0 - 0.3):.3f}:d=0.3[a]")
     run(['-i', src, '-i', overlay, '-filter_complex', fc, '-map', '[v]', '-map', '[a]', *ENC, out])
 
 def still(img, secs, audio, out, vol=1.0):
@@ -82,7 +82,7 @@ N = len(avail)
 title_png = os.path.join(SEG, 'title.png'); im = Image.new('RGBA', (1920, 1080), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
 d.rounded_rectangle([160, 330, 1760, 760], 40, fill=(16, 20, 38, 215)); stroke_text(d, (960, 450), f'{N} MANERAS DE', font(F8, 120), (255, 255, 255), sw=12)
 stroke_text(d, (960, 610), 'ARRUINAR TUS VACACIONES', font(F8, 120), (255, 201, 40), sw=12); im.save(title_png)
-hits = [('muralla', 0.5), ('nuevayork', 0.75), ('maldivas', 0.7), ('machupicchu', 0.7), ('santorini', 0.6)]
+hits = [('santorini', 0.327), ('machupicchu', 0.382), ('maldivas', 0.61), ('nuevayork', 0.536), ('muralla', 0.445)]
 iv = os.path.join(L, 'intro/voice.mp3'); idur = dur(iv) + 0.6; parts = []
 for k, (dn, frac) in enumerate([h for h in hits if os.path.exists(os.path.join(V, h[0], h[0] + '.mp4'))]):
     src = os.path.join(V, dn, dn + '.mp4'); t0 = dur(src) * frac; o = os.path.join(SEG, f'intro_{k}.mp4'); segment(src, t0, t0 + idur / 5, title_png, o, mute=True); parts.append(o)
