@@ -60,9 +60,9 @@ const board = new THREE.Group(); scene.add(board); { mesh(RB(0.5, 0.06, 1.8, 0.0
 const snowSpray = makeDust(scene, 40, 0xffffff);
 // fondue table
 const fondue = new THREE.Group(); scene.add(fondue); fondue.position.set(-6, 0, -2.5); { mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.08, 24), M(0xd8222a), 0, 1.0, 0, fondue); mesh(new THREE.CylinderGeometry(0.08, 0.1, 1, 8), M(0x5a3a20), 0, 0.5, 0, fondue); const pot = mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.35, 20), M(0x9a2a1a, {r: .3}), 0, 1.22, 0, fondue); mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.02, 20), M(0xffd860, {r: .3}), 0, 1.38, 0, fondue, false); }
-const kid = makeCharacter2(scene, {hair: 0x6a3a1a, hairStyle: 'spiky', shirt: 0xd8222a, pants: 0x2a3550, shoes: 0x5a3a20, eyes: 0x3a6a3a});
-const beanie = mesh(new THREE.SphereGeometry(0.44, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffffff, {r: .9}), 0, 0.22, 0, kid.head, false); mesh(new THREE.SphereGeometry(0.12, 10, 8), M(0xd8222a), 0, 0.66, 0, kid.head, false);
-kid.handR.add(sandwich); sandwich.position.set(0, -0.15, 0.12);
+const kid = makeCharacter2(scene, {hair: 0x6a3a1a, hairStyle: 'short', shirt: 0xd8222a, pants: 0x2a3550, shoes: 0x5a3a20, eyes: 0x3a6a3a});
+const beanie = mesh(new THREE.SphereGeometry(0.44, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffffff, {r: .9}), 0, 0.5, -0.02, kid.head, false); mesh(new THREE.TorusGeometry(0.43, 0.06, 10, 32), M(0xd8222a), 0, 0.52, -0.02, kid.head, false).rotation.x = Math.PI / 2; mesh(new THREE.SphereGeometry(0.12, 10, 8), M(0xd8222a), 0, 0.96, -0.02, kid.head, false);
+kid.head.traverse(o => { if (o.material === kid.mats.hairM) o.visible = false; }); kid.handR.add(sandwich); sandwich.position.set(0, -0.15, 0.12);
 const notes = [0, 1, 2, 3].map(() => mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({map: canvasTex(128, 128, g => { g.font = '900 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.strokeText('♪', 64, 70); g.fillStyle = '#d8222a'; g.fillText('♪', 64, 70); }), transparent: true, depthWrite: false}), 0, -50, 0, scene, false));
 await texReady();
 
