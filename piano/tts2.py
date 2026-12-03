@@ -1,8 +1,8 @@
 """usage: python3 tts2.py <outdir> "<spoken text>"  -> outdir/voice.mp3, alignment.json, words.json"""
 import json, base64, urllib.request, sys, os
 out, text = sys.argv[1], sys.argv[2]
-voice = os.environ.get("VOICE", "bIHbv24MWmeRgasZH58o")  # Will
-body = json.dumps({"text": text, "model_id": "eleven_v3", "language_code": "es", "voice_settings": {"stability": 0.5}}).encode()
+voice = os.environ.get("VOICE", "SOYHLrjzK2X1ezoPC6cr")  # Harry (desde el vídeo 71; antes Will bIHbv24MWmeRgasZH58o)
+body = json.dumps({"text": text, "model_id": "eleven_v3", "language_code": "es", "voice_settings": {"stability": 0.3}}).encode()
 req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}/with-timestamps?output_format=mp3_44100_128",
                              data=body, headers={"Content-Type": "application/json", "xi-api-key": "dummy"})
 r = json.load(urllib.request.urlopen(req, timeout=300))
