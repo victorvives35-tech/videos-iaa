@@ -2,3 +2,7 @@ node_modules/
 derinkuyu/part*.mp4
 derinkuyu/log*.txt
 derinkuyu/list.txt
+*/part*.mp4
+*/log*.txt
+*/list.txt
+*/mix.wav

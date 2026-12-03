@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;width:576px;height:1024px;overflow:hidden;font-family:"Liberation Sans","DejaVu Sans",sans-serif}
+#sky{position:absolute;inset:0;background:linear-gradient(#141b33 0%,#2f3f6b 35%,#8f9fc4 65%,#e8d6cc 100%)}
+canvas{position:absolute;inset:0}
+#dark{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 30%,rgba(5,8,20,.9) 100%);opacity:0}
+#cap{position:absolute;top:76px;left:40px;right:40px;text-align:center;font-size:33px;line-height:1.25;color:rgba(255,255,255,.35);text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#cap b{color:#fff}
+#cap b.hl{background:rgba(255,255,255,.18);border-radius:4px;padding:0 4px}
+.pill{position:absolute;left:50%;top:660px;transform:translateX(-50%);padding:7px 16px;border-radius:10px;color:#fff;font-weight:700;font-size:21px;letter-spacing:.5px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.big{position:absolute;left:0;right:0;top:720px;text-align:center;color:#ffd23f;font-weight:900;font-size:66px;letter-spacing:-1px;text-shadow:0 4px 0 #8a5a00,0 6px 18px rgba(0,0,0,.6)}
+</style></head><body>
+<div id="sky"></div><div id="dark"></div><div id="cap"></div><div id="ov"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const T=await (await fetch('timing.json')).json();
+const W=576,H=1024;
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.setSize(W,H);R.setPixelRatio(1);R.shadowMap.enabled=true;document.body.insertBefore(R.domElement,document.getElementById('dark'));
+const S=new THREE.Scene();S.fog=new THREE.Fog(0xb9c3dc,60,240);
+const cam=new THREE.PerspectiveCamera(50,W/H,0.1,1000);
+S.add(new THREE.HemisphereLight(0xe8f0ff,0x4a5a80,1.5));
+const sun=new THREE.DirectionalLight(0xffe2cc,2);sun.position.set(-30,40,40);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40});sun.shadow.mapSize.set(1024,1024);S.add(sun);
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const M=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
+const box=(w,h,d,c,x,y,z,p=S)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c.isMaterial?c:M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+const V=(a,b,c)=>new THREE.Vector3(a,b,c);
+function person(c,p=S){const g=new THREE.Group();box(0.34,0.55,0.24,c,0,0.42,0,g);box(0.22,0.22,0.22,0xe0b48c,0,0.82,0,g);box(0.26,0.08,0.26,c,0,0.96,0,g);box(0.1,0.15,0.1,0x222222,-0.08,0.07,0,g);box(0.1,0.15,0.1,0x222222,0.08,0.07,0,g);p.add(g);return g}
+
+// ---------- ice block. pivot at bottom (-16) so we can "melt" it
+const ice=new THREE.Group();ice.position.y=-16;S.add(ice);
+const front=new THREE.Group();ice.add(front);
+const strata=[0xf2f6fb,0xdbe8f4,0xc8dcee,0xb3cfe6,0x9fc1de,0x8ab2d4];
+strata.forEach((c,i)=>{const h=16/strata.length,y=16-i*h-h/2;box(60,h,40,c,0,y,-20,ice);box(60,h,20,c,0,y,10,front)});
+box(400,0.4,400,0xf4f7fb,0,15.8,-220,ice);box(400,0.4,170,0xf4f7fb,0,15.8,105,front);
+// surface stuff (on top group, rides with ice top)
+const top=new THREE.Group();S.add(top);
+for(let i=0;i<6;i++){const x=-14+i*5.5,z=-3-rnd()*8;box(0.15,5+rnd()*3,0.15,0x9aa3ad,x,3,z,top);box(1.6,0.08,0.08,0x9aa3ad,x,5.5,z,top)}
+const flag=box(0.08,4,0.08,0xdddddd,3,2,3,top);box(1.2,0.7,0.03,0x2b4c9b,3.6,3.6,3,top);box(0.6,0.35,0.035,0xffffff,3.3,3.75,3.01,top);
+for(let i=0;i<5;i++){const g=new THREE.Group();box(1.8,0.8,1.1,0xd0452b,0,0.7,0,g);box(1,0.6,1,0xd0452b,-0.3,1.3,0,g);box(2,0.3,1.2,0x333333,0,0.15,0,g);g.position.set(-10+i*4.5,0,4+rnd()*6);g.rotation.y=rnd()*0.6;top.add(g)}
+const soldiers=[];for(let i=0;i<8;i++){const s=person(0x4f6b3a,top);s.position.set(-6+rnd()*12,0,5+rnd()*5);s.scale.setScalar(1.5);soldiers.push(s)}
+const topFront=[...top.children];
+// snow
+const NS=500,snow=new THREE.InstancedMesh(new THREE.BoxGeometry(0.08,0.08,0.08),new THREE.MeshBasicMaterial({color:0xffffff}),NS);snow.frustumCulled=false;S.add(snow);
+const sp=[...Array(NS)].map(()=>[(rnd()-.5)*60,rnd()*30,(rnd()-.5)*40,rnd()]);
+
+// ---------- tunnels on cut face
+const city=new THREE.Group();S.add(city);
+const tunMat=new THREE.MeshLambertMaterial({color:0x34465f,emissive:0x2a3a55,emissiveIntensity:0.6});
+const tunnels=[],huts=[];
+function tunnel(x0,x1,yb,h){const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,1,0.05),tunMat);m.position.set((x0+x1)/2,0,0.03);
+ const g=new THREE.Group();g.position.y=yb;g.add(m);m.position.y=0.5;g.userData.h=h;g.scale.y=h;city.add(g);tunnels.push(g);
+ for(let i=0;i<(x1-x0)/1.6;i++)if(rnd()<.6){const l=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.08,0.06),new THREE.MeshBasicMaterial({color:0xfff2b0}));l.position.set(x0+0.8+i*1.6,0.93,0.03);g.add(l)}
+ return g}
+tunnel(-11,11,-5.2,2.2);tunnel(-11,-1,-9.2,2.2);tunnel(1,11,-9.2,2.2);tunnel(-3,3,-13,2);
+for(const [x,y] of [[-6,-7],[6,-7],[0,-11]]){const s=new THREE.Mesh(new THREE.BoxGeometry(0.8,2.2,0.05),tunMat);s.position.set(x,y,0.03);city.add(s)}
+const hutC=[0x7a5a3a,0x556b3e,0x8a8f96,0xa3472f,0x6d6a8a];
+for(const [x0,x1,yb] of [[-10.5,10.5,-5.2],[-10.5,-1.5,-9.2],[1.5,10.5,-9.2]]){let x=x0;while(x<x1-1){const w=1.2+rnd()*1.3;if(x+w>x1)break;huts.push(box(w,0.95,0.3,hutC[huts.length%5],x+w/2,yb+0.48,0.2));box(0.25,0.4,0.02,0xfff0a0,x+w/2,yb+0.5,0.36);x+=w+0.35}}
+// reactor
+const reactorMat=new THREE.MeshLambertMaterial({color:0x6fdc7a,emissive:0x2fff6a,emissiveIntensity:0.5});
+const reactor=new THREE.Mesh(new THREE.CylinderGeometry(0.8,0.8,1.6,10),reactorMat);reactor.position.set(0,-12.2,0.5);city.add(reactor);
+box(2.2,0.3,1.2,0x555555,0,-12.95,0.5,city);
+const workers=[];for(let i=0;i<14;i++){const p=person([0xf2f2f2,0x4f6b3a,0xd0452b][i%3],city);p.scale.setScalar(0.85);const t=tunnels[i%3];p.position.set(-9+rnd()*18*(i%3==0?1:0.45)+(i%3==2?9:0),t.position.y,0.45);workers.push(p)}
+// waste barrels
+const barrels=[];for(let i=0;i<10;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.65,8),M(0xf2c230));b.position.set(-9.5+i*0.7,-9.2+0.33,0.5);b.castShadow=true;S.add(b);barrels.push(b)}
+// melt water
+const water=new THREE.Mesh(new THREE.BoxGeometry(400,0.3,200),new THREE.MeshLambertMaterial({color:0x4a90c8,transparent:true,opacity:.75}));water.position.z=-100.2;S.add(water);
+
+// ---------- Iceworm grid (far)
+const G=new THREE.Group();G.position.set(400,0,0);S.add(G);
+box(240,0.5,240,0xf4f7fb,0,-0.25,0,G);
+const lines=[];for(let i=-6;i<=6;i++){for(const dir of [0,1]){const m=box(dir?0.9:100,0.06,dir?100:0.9,0x34465f,dir?i*8:0,0.03,dir?0:i*8,G);m.userData={i,dir};lines.push(m)}}
+const missiles=[];for(let i=0;i<26;i++){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,5,8),M(0xf0f0f0));c.rotation.z=Math.PI/2;g.add(c);
+ const n=new THREE.Mesh(new THREE.ConeGeometry(0.45,1.4,8),M(0xd62828));n.rotation.z=-Math.PI/2;n.position.x=3.2;g.add(n);box(5,0.3,1.1,0x444444,0,-0.6,0,g);
+ g.userData={lane:(Math.floor(rnd()*13)-6)*8,off:rnd()*100,sp:3+rnd()*3};g.scale.setScalar(1.8);G.add(g);missiles.push(g)}
+const ussr=new THREE.Mesh(new THREE.ConeGeometry(2,5,4),M(0xd62828));ussr.rotation.z=-Math.PI/2;ussr.position.set(58,3,-40);G.add(ussr);
+
+// ---------- timeline
+const words=T.words,sc=T.scenes,END=T.dur;
+const wt=(w,after=0)=>{const k=words.findIndex(o=>o.s>=after&&o.w.toLowerCase().replace(/[^a-z0-9]/g,'').startsWith(w));return k<0?after:words[k].s};
+const ss=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const K=[
+ [0,V(0,30,48),V(0,0,0)],[5.7,V(2,5,16),V(0,1.5,3)],
+ [sc[1],V(0,-3,16),V(0,-6,0)],[sc[2]-0.1,V(0,-6,24),V(0,-8,0)],
+ [sc[2],V(-2,-10,9),V(0,-12,0)],[wt('portable')-0.5,V(0,-10,14),V(0,-11,0)],[sc[3]-0.1,V(0,-8,24),V(0,-8,0)],
+ [sc[3],V(-7,-4,8),V(-7,-4.5,0)],[sc[4]-0.1,V(7,-6,9),V(7,-7,0)],
+ [sc[4],V(0,-5,30),V(0,-8,0)],[sc[5]-0.1,V(0,-2,40),V(0,-7,0)],
+ [sc[5],V(400,24,40),V(400,0,0)],[sc[6]-0.1,V(400,110,95),V(400,0,-10)],
+ [sc[6],V(-4,-4.5,8),V(-2,-5,0)],[sc[7]-0.1,V(2,-6,13),V(1,-7,0)],
+ [sc[7],V(-8,-8,12),V(-6,-9,0)],[sc[8]-0.1,V(0,-7,26),V(0,-8,0)],
+ [sc[8],V(0,-2,34),V(0,-6,0)],[END,V(0,4,30),V(0,-5,0)]];
+function camAt(t,shake){let i=0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[i+1]||a;
+ const f=b===a||b[0]-a[0]<0.35?0:ss((t-a[0])/(b[0]-a[0]));
+ cam.position.lerpVectors(a[1],b[1],f);cam.position.x+=Math.sin(t*41)*shake;cam.position.y+=Math.cos(t*37)*shake;cam.lookAt(new THREE.Vector3().lerpVectors(a[2],b[2],f))}
+const red='#d62828',blk='rgba(20,22,30,.9)',gold='#c99a1e',grn='#2a9d50';
+const OV=[
+ [wt('1959'),sc[1],'pill','GREENLAND',blk],[wt('1959'),wt('army'),'big','1959'],[wt('army'),sc[1],'pill','U.S. ARMY',red],
+ [wt('camp'),sc[2],'big','CAMP CENTURY'],[wt('officially'),sc[2],'pill','"SCIENCE STATION"',blk],
+ [sc[2],wt('three'),'big','21 TUNNELS'],[wt('three'),wt('all',sc[2]),'big','3 KM'],[wt('nuclear',sc[2]),sc[3],'pill','NUCLEAR REACTOR',grn],
+ [wt('labs'),wt('hospital'),'pill','LABS',blk],[wt('hospital'),wt('church'),'pill','HOSPITAL',blk],[wt('church'),wt('barber'),'pill','CHURCH',blk],[wt('barber'),wt('even',sc[3]),'pill','BARBER SHOP',blk],[wt('even',sc[3]),sc[4],'pill','MOVIE THEATER',gold],
+ [wt('top'),sc[5],'pill','TOP SECRET',red],[wt('iceworm'),sc[5],'big','PROJECT ICEWORM'],
+ [wt('six'),wt('four'),'big','600 MISSILES'],[wt('rails'),wt('four'),'pill','HIDDEN ON RAILS',blk],[wt('four'),sc[6],'big','4,000 KM'],[wt('soviets'),sc[6],'pill','TARGET: USSR',red],
+ [wt('moving'),sc[7],'pill','THE ICE WAS MOVING',red],[wt('crept'),sc[7],'big','CRUSHED'],
+ [sc[7],wt('and',sc[7]),'big','1967'],[sc[7],wt('and',sc[7]),'pill','ABANDONED',blk],[wt('waste'),sc[8],'pill','NUCLEAR WASTE LEFT BEHIND',gold],[wt('forever'),sc[8],'big','FOREVER?'],
+ [wt('melts'),wt('follow'),'pill','THE ICE IS MELTING',red],[wt('coming'),wt('follow'),'big','IT\'S COMING BACK'],[wt('follow'),END,'pill','FOLLOW FOR MORE SECRETS',blk]];
+window.OV=OV;window.SC=sc;window.WT={nuclear:wt('nuclear',sc[2]),rails:wt('rails'),moving:wt('moving'),crept:wt('crept'),melts:wt('melts')};
+const chunks=[];let cur=[];words.forEach((w,i)=>{cur.push(i);if(cur.length>=4||/[.,?!]$/.test(w.w)){chunks.push(cur);cur=[]}});if(cur.length)chunks.push(cur);
+const ov=document.getElementById('ov'),cap=document.getElementById('cap'),dk=document.getElementById('dark');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const m4=new THREE.Matrix4();
+window.renderAt=t=>{
+ const sq=ss((t-wt('walls'))/5);
+ camAt(t,t>=sc[6]&&t<sc[7]?0.05+0.08*sq:0);
+ const cut=t>=sc[1]-0.05;front.visible=!cut;topFront.forEach(o=>o.visible=!cut||o.position.z<0);
+ // melt
+ const mp=ss((t-wt('melts'))/5);ice.scale.y=1-0.23*mp;top.position.y=-3.7*mp;water.position.y=-0.2-3.7*mp;water.visible=mp>0.01;
+ snow.visible=t<sc[1]||t>=sc[8];for(let i=0;i<NS;i++){const p=sp[i];m4.makeTranslation(p[0]+Math.sin(t+p[3]*9)*0.5,((p[1]-t*(2+p[3]*2))%30+30)%30,p[2]);snow.setMatrixAt(i,m4)}snow.instanceMatrix.needsUpdate=true;
+ // tunnels reveal + squeeze
+ tunnels.forEach((g,i)=>{const k=ss((t-sc[1]-i*0.9)/0.6);g.visible=k>0;g.scale.y=Math.max(.001,g.userData.h*k*(1-0.5*sq))});
+ huts.forEach((h,i)=>h.visible=t>sc[1]+1+i*0.06);
+ reactorMat.emissiveIntensity=t>=wt('portable')?0.6+0.4*Math.sin(t*8):0.1;
+ workers.forEach((w,i)=>{w.visible=t>=sc[2]&&t<sc[7];w.position.x+=Math.sin(t*0.8+i)*0.01});
+ barrels.forEach((b,i)=>{b.visible=t>=wt('waste');b.position.y=-9.2+0.33+(t>=sc[8]?ss((t-wt('melts')-1)/5)*0:0)});
+ // grid
+ const gp=t-sc[5];lines.forEach(l=>{const k=ss((gp-1-Math.abs(l.userData.i)*0.25)/0.8);l.scale[l.userData.dir?'z':'x']=Math.max(k,.001)});
+ missiles.forEach((m,i)=>{m.visible=t>=wt('six')+i*0.05;m.position.set(((m.userData.off+t*m.userData.sp)%100)-50,0.9,m.userData.lane)});
+ ussr.visible=t>=wt('soviets');ussr.position.x=58+Math.sin(t*4)*1.5;
+ dk.style.opacity=t>=sc[7]&&t<sc[8]?0.8:t>=sc[6]?0.35:0.05;
+ R.render(S,cam);
+ let h='';for(const [a,b,k,txt,c] of OV){if(t<a||t>=b)continue;const p=ss((t-a)/0.18);const s2=0.6+0.4*p+0.08*Math.sin(Math.min(p,1)*Math.PI);
+  h+=k==='pill'?`<div class="pill" style="background:${c};transform:translateX(-50%) scale(${s2});opacity:${p}">${esc(txt)}</div>`:`<div class="big" style="transform:scale(${s2});opacity:${p}">${esc(txt)}</div>`}
+ ov.innerHTML=h;
+ const ci=chunks.findIndex((c,j)=>t>=words[c[0]].s-0.05&&(j===chunks.length-1||t<words[chunks[j+1][0]].s-0.05));
+ cap.innerHTML=ci<0?'':chunks[ci].map(i=>words[i].s<=t?`<b${t<words[i].e?' class="hl"':''}>${esc(words[i].w)}</b>`:esc(words[i].w)).join(' ');
+};
+window.READY=true;
+</script></body></html>
