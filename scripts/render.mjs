@@ -77,7 +77,7 @@ await Promise.all(chunks.map(async ([a, b], w) => {
   let page = await openPage();
   const seg = path.join(build, `seg_${process.pid}_${w}.mp4`);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), seg], { stdio: ['pipe', 'inherit', 'inherit'] });
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', String(FPS), seg], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = a; i < b; i++) {
     let buf;
     for (let attempt = 0; ; attempt++) {

@@ -387,6 +387,7 @@ export function buildWorld(scene, { seed = 7 } = {}) {
     tufts.visible = !on;
     road.visible = !on;
     scorch.visible = !on;
+    W.explosion.light.visible = !on; W.boom.light.visible = !on;
   };
   return W;
 }
