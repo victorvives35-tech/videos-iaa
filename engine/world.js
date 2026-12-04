@@ -403,7 +403,7 @@ export function makeExplosion(root, at, seed, size = 1) {
     const p = new THREE.Mesh(geos[i % 4], m);
     const a = R() * Math.PI * 2, rr = Math.pow(R(), 0.7) * 2.2 * size;
     p.userData = { off: new THREE.Vector3(Math.cos(a) * rr, (0.8 + R() * 2.8) * size, Math.sin(a) * rr * 0.8), smax: (0.8 + R() * 1.1) * size,
-      core: 1 - rr / (2.4 * size), rise: 0.6 + R() * 1.2, spin: R() * 6 };
+      core: 1 - rr / (2.4 * size), rise: 0.6 + R() * 1.2, spin: R() * 6, mat: m };
     p.castShadow = false;
     g.add(p); puffs.push(p);
   }
@@ -417,6 +417,7 @@ export function makeExplosion(root, at, seed, size = 1) {
   }
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.35, 10, 48), new THREE.MeshStandardMaterial({ color: '#b49a74', transparent: true, opacity: 0.8, roughness: 1 }));
   ring.rotation.x = Math.PI / 2; ring.scale.z = 0.5; g.add(ring);
+  const ringMat = ring.material;
   const light = new THREE.PointLight('#ff8a2a', 0, 40, 1.6);
   light.position.set(0, 2.2 * size, 0); g.add(light);
 
@@ -438,9 +439,10 @@ export function makeExplosion(root, at, seed, size = 1) {
         if (heat > 0.75) tmp.copy(mid).lerp(hot, (heat - 0.75) / 0.25);
         else if (heat > 0.3) tmp.copy(deep).lerp(mid, (heat - 0.3) / 0.45);
         else tmp.copy(ash).lerp(deep, heat / 0.3);
-        p.material.color.copy(tmp);
-        p.material.emissive.copy(tmp);
-        p.material.emissiveIntensity = 0.1 + 3.2 * heat * heat * heat;
+        // write to the puff's own material (in debug mode p.material is a shared gray one)
+        u.mat.color.copy(tmp);
+        u.mat.emissive.copy(tmp);
+        u.mat.emissiveIntensity = 0.1 + 3.2 * heat * heat * heat;
       }
       for (const p of smoke) {
         const u = p.userData; const tt = Math.max(0, tau - u.delay);
@@ -450,7 +452,7 @@ export function makeExplosion(root, at, seed, size = 1) {
       }
       const rr = 7 * (1 - Math.exp(-2.4 * tau)) + 0.3;
       ring.scale.set(rr, rr, 0.5 + rr * 0.08); ring.position.y = 0.2;
-      ring.material.opacity = Math.max(0, 0.8 - tau * 0.25);
+      ringMat.opacity = Math.max(0, 0.8 - tau * 0.25);
       light.intensity = 160 * Math.exp(-1.2 * tau) + 18;
     },
   };
