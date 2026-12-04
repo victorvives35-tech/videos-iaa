@@ -1,19 +1,22 @@
-# Demo "coded short" en español.
-# {cue} = acción en la escena (se ancla a la palabra siguiente) · *texto* = subtítulo en amarillo
+# Demo "coded short" en español (v2).
+# {cue} = acción en la escena (se ancla a la palabra siguiente)
+# *texto* = subtítulo en amarillo · [tag] = indicación solo para la voz (eleven_v4)
 @voice: TX3LPaxmHKxFdv7VOQHJ
-@model: eleven_multilingual_v2
-@speed: 1.08
+@model: eleven_v4
+@lang: es
+@speed: 1.06
 @cta: TIEMPO
 
-{cam:hero}{expr:shock}{freeze}¡*Quieto*!
-{expr:smirk}{pose:point}¿Quieres vídeos como *este*?
-{pose:talk}{cam:crate}Todo es *código*, {pose:tap}así que puedo parar el tiempo {expr:happy}donde quiera.
-{cam:orbit}{rewind}{pose:open}{expr:smirk}Puedo *rebobinarlo*...
-{play}{nograv}{cam:low}{pose:cheer}{expr:happy}o apagar la *gravedad*.
-{grav}{freeze}{debug}{cam:wide}{expr:bored}{pose:shrug}¿Y por debajo?
-{code}{pose:talk}Solo formas, luces y *líneas de código*.
-{nodebug}{nocode}{cam:hero}{expr:smirk}{pose:point}Personaje, cámara, voz y subtítulos:
-{pose:open}{expr:happy}todo sale de un *guion*.
-{cam:close}{comment}{expr:smirk}{pose:point}Comenta *TIEMPO* y te enseño cómo,
-{slip}{expr:shock}{pose:idle}antes de que vuelva a *correr*.
+{cam:hero}{expr:shock}{freeze}[excited] ¡*Quieto*!
+{expr:smirk}{pose:point}{cam:push}[mischievously] ¿Quieres vídeos como *este*?
+{walk}{cam:track!}{pose:talk}{expr:smirk}Todo es *código*, así que me puedo pasear por un segundo *congelado*...
+{stop}{cam:crate}{pose:tap}{spin}{expr:happy}tocar lo que me dé la gana...
+{rewind}{cam:orbit!}{pose:open}{expr:smirk}*rebobinarlo*...
+{play}{nograv}{cam:low!}{pose:cheer}{expr:happy}o apagar la *gravedad*.
+{grav}{freeze}{debug}{cam:wide!}{expr:bored}{pose:shrug}¿Y por debajo?
+{code}{pose:talk}Formas, luces y *líneas de código*.
+{nodebug}{nocode}{cam:under!}{expr:smirk}{pose:point}{card:personaje}Personaje, {card:camara}cámara, {card:voz}voz, {card:subs}subtítulos...
+{doc}{pose:open}{expr:happy}todo sale de *un guion*.
+{nodoc}{cam:close!}{comment}{expr:smirk}{pose:point}Comenta *TIEMPO* y te enseño cómo,
+{slip}{expr:shock}{pose:idle}[whispers] antes de que vuelva a *correr*.
 {play}{boom}{nocomment}{pose:flail}{cam:hero}

@@ -5,9 +5,9 @@ con un personaje cartoon, tiempo que se congela / rebobina / pierde la gravedad,
 subtítulos palabra a palabra, voz en off, música y efectos. **Todo sale de un guion de texto.**
 
 ```
-videos/demo.txt  ──►  voz (ElevenLabs) + tiempos por letra
+videos/demo.txt  ──►  voz (ElevenLabs eleven_v4) + tiempos por letra
                  ──►  escena three.js renderizada fotograma a fotograma (Chromium headless)
-                 ──►  música y efectos sintetizados que siguen al "reloj" de la escena
+                 ──►  música con samples + efectos que siguen al "reloj" de la escena (-14 LUFS)
                  ──►  output/demo.mp4
 ```
 
@@ -20,6 +20,9 @@ scripts/make.sh videos/demo.txt  # → output/demo.mp4
 
 Requisitos: Node 22+, Playwright con Chromium, ffmpeg, Python 3 con numpy, y acceso a la API
 de ElevenLabs (variable `ELEVENLABS_API_KEY` o el proxy del entorno).
+
+La librería de sonidos (`assets/sfx/`: efectos + samples de instrumentos) ya está en el repo; se generó
+una vez con `NODE_USE_ENV_PROXY=1 node scripts/sfx.mjs` (solo crea los que falten).
 
 Borrador más rápido: `Q=0.5 WORKERS=3 scripts/make.sh videos/demo.txt`.
 Fotogramas sueltos para revisar: `node scripts/render.mjs build/demo --stills 1.5,9.6,21`.
@@ -38,6 +41,7 @@ Vista previa en tiempo real: sirve la carpeta y abre `engine/index.html?build=bu
 
 - `*texto*` → palabra resaltada en amarillo en los subtítulos.
 - `{cue}` → acción que ocurre justo cuando empieza la palabra siguiente.
+- `[etiqueta]` → indicación solo para la voz, no sale en subtítulos: `[excited]`, `[mischievously]`, `[whispers]`…
 
 | Cue | Efecto |
 | --- | --- |
@@ -47,7 +51,10 @@ Vista previa en tiempo real: sirve la carpeta y abre `engine/index.html?build=bu
 | `code`, `nocode` | tarjeta de código que se escribe sola |
 | `comment`, `nocomment` | caja de comentario con la palabra de `@cta` |
 | `boom` | explosión final con destello y temblor |
-| `cam:hero\|close\|crate\|low\|wide\|side\|orbit` | plano de cámara |
+| `walk`, `stop` | el personaje camina por el mundo congelado (apartando escombros) |
+| `spin` | el personaje hace girar la caja congelada |
+| `card:personaje\|camara\|voz\|subs`, `doc`, `nodoc` | tarjetas que entran de golpe y se meten en un `guion.txt` |
+| `cam:hero\|push\|track\|close\|crate\|low\|wide\|under\|side\|orbit` | plano de cámara; con `!` al final (`{cam:low!}`) el corte es un barrido con desenfoque |
 | `expr:neutral\|smirk\|shock\|happy\|bored\|angry` | expresión de la cara |
 | `pose:talk\|point\|open\|shrug\|tap\|cheer\|idle\|flail` | gesto de brazos |
 | `hud:off`, `hud:on` | ocultar / mostrar el HUD de tiempo |
@@ -63,5 +70,6 @@ los tiempos por carácter de ElevenLabs.
   `overlay.js` (subtítulos, HUD, tarjetas), `timeline.js` (cues → curvas de tiempo).
 - `scripts/tts.mjs` — guion → `voice.mp3` + `timeline.json`.
 - `scripts/render.mjs` — renderiza fotogramas en paralelo y codifica con ffmpeg.
-- `scripts/audio.py` — música, efectos y mezcla con ducking bajo la voz.
+- `scripts/sfx.mjs` — genera la librería de sonidos con ElevenLabs (una vez).
+- `scripts/audio.py` — música secuenciada con samples, efectos, ducking bajo la voz y normalización a -14 LUFS.
 - `scripts/make.sh` — todo en un comando.

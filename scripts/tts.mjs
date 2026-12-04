@@ -2,7 +2,8 @@
 // Script -> voice-over + timeline.json
 //   node scripts/tts.mjs videos/demo.txt build/demo
 // Script syntax: {cue} or {cue:arg} anchors a scene action to the next word,
-// *text* highlights caption words, "@key: value" lines are settings, "#" lines are comments.
+// *text* highlights caption words, [tag] is a voice-only direction (e.g. [excited], eleven_v3/v4),
+// "@key: value" lines are settings, "#" lines are comments.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -15,7 +16,7 @@ const LEAD = 0.7;   // seconds of action before the first word
 const TAIL = 1.6;   // seconds after the last word (final beat)
 
 // ---------- parse ----------
-const settings = { voice: 'TX3LPaxmHKxFdv7VOQHJ', model: 'eleven_multilingual_v2', speed: 1.05, stability: 0.38, style: 0.45 };
+const settings = { voice: 'TX3LPaxmHKxFdv7VOQHJ', model: 'eleven_v4', lang: 'es', speed: 1.05, stability: 0.5, style: 0.45 };
 const body = [];
 for (const line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
   const l = line.trim();
@@ -25,12 +26,20 @@ for (const line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
   body.push(l);
 }
 const rawText = body.join(' ');
-let clean = '';
+let clean = '';      // what is said and captioned
+let ttsText = '';    // what is sent to the voice model (clean + [tags])
+const map = [];      // clean index -> ttsText index
 const hl = [];
 const cues = [];
 let inHl = false;
 for (let i = 0; i < rawText.length; i++) {
   const ch = rawText[i];
+  if (ch === '[') {
+    const j = rawText.indexOf(']', i);
+    ttsText += rawText.slice(i, j + 1) + ' ';
+    i = j; while (rawText[i + 1] === ' ') i++;
+    continue;
+  }
   if (ch === '{') {
     const j = rawText.indexOf('}', i);
     const [name, arg] = rawText.slice(i + 1, j).split(':');
@@ -39,27 +48,29 @@ for (let i = 0; i < rawText.length; i++) {
   }
   if (ch === '*') { inHl = !inHl; continue; }
   if (/\s/.test(ch) && (clean.length === 0 || /\s$/.test(clean))) continue;
+  if (/\s/.test(ch) && /\s$/.test(ttsText)) { clean += ' '; map.push(ttsText.length - 1); hl.push(inHl); continue; }
+  map.push(ttsText.length);
   clean += /\s/.test(ch) ? ' ' : ch;
+  ttsText += /\s/.test(ch) ? ' ' : ch;
   hl.push(inHl);
 }
-// cues may have been recorded past trailing spaces; normalise
-const trimmed = clean.replace(/\s+$/, '');
-clean = trimmed;
+clean = clean.replace(/\s+$/, '');
+ttsText = ttsText.replace(/\s+$/, '');
 
 // ---------- synthesize (cached) ----------
-const key = crypto.createHash('sha1').update(JSON.stringify([clean, settings.voice, settings.model, settings.speed, settings.stability, settings.style])).digest('hex').slice(0, 12);
+const key = crypto.createHash('sha1').update(JSON.stringify([ttsText, settings.voice, settings.model, settings.lang, settings.speed, settings.stability, settings.style])).digest('hex').slice(0, 12);
 const cacheFile = path.join(out, `tts_${key}.json`);
 let tts;
 if (fs.existsSync(cacheFile)) {
   tts = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
   console.log('tts: cached', cacheFile);
 } else {
-  console.log(`tts: ${clean.length} chars -> ElevenLabs (${settings.model}, voice ${settings.voice})`);
+  console.log(`tts: ${ttsText.length} chars -> ElevenLabs (${settings.model}, voice ${settings.voice})`);
   const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${settings.voice}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'xi-api-key': process.env.ELEVENLABS_API_KEY || 'proxy-injected' },
     body: JSON.stringify({
-      text: clean, model_id: settings.model,
+      text: ttsText, model_id: settings.model, language_code: settings.lang,
       voice_settings: { stability: settings.stability, similarity_boost: 0.8, style: settings.style, use_speaker_boost: true, speed: settings.speed },
     }),
   });
@@ -71,8 +82,11 @@ fs.writeFileSync(path.join(out, 'voice.mp3'), Buffer.from(tts.audio_base64, 'bas
 
 // ---------- align ----------
 const al = tts.alignment;
-let chars = al.characters.map((c, i) => ({ c, start: al.character_start_times_seconds[i] + LEAD, end: al.character_end_times_seconds[i] + LEAD }));
-if (al.characters.join('') !== clean) {
+const ttsChars = al.characters.map((c, i) => ({ c, start: al.character_start_times_seconds[i] + LEAD, end: al.character_end_times_seconds[i] + LEAD }));
+let chars;
+if (al.characters.join('') === ttsText) chars = map.slice(0, clean.length).map((k, i) => ({ ...ttsChars[k], c: clean[i] }));
+else {
+  chars = ttsChars;
   // map by walking both strings; fall back to proportional timing for anything unmatched
   console.warn('tts: alignment text differs from script, re-mapping');
   const mapped = []; let j = 0;

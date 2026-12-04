@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// Generate the sound library once with ElevenLabs sound effects and keep it in assets/sfx/.
+//   NODE_USE_ENV_PROXY=1 node scripts/sfx.mjs          (only creates missing files)
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, 'assets', 'sfx');
+fs.mkdirSync(OUT, { recursive: true });
+
+export const SFX = {
+  // story effects
+  boom: ['Big cinematic cartoon explosion, deep boom with flying debris and crackling fire', 3.0],
+  boom_end: ['Huge explosion impact with a fast whoosh and long rumbling tail', 2.5],
+  freeze: ['Time freeze sound effect: deep sub whoomp that suddenly cuts to silence, with a crystalline magical shimmer', 1.6],
+  rewind: ['VHS tape rewinding fast, warbly reversed audio chirps', 2.0],
+  float: ['Magical levitation whoosh rising upward, airy and sparkly', 1.6],
+  powerdown: ['Retro computer power down glitch, descending electronic tone', 0.8],
+  powerup: ['Retro computer power up glitch, rising electronic tone', 0.8],
+  typing: ['Fast mechanical keyboard typing, close and dry, no background noise', 3.5],
+  whoosh: ['Fast short swoosh transition sound', 0.6],
+  pop: ['Cartoon UI pop bubble sound', 0.5],
+  slam: ['Punchy deep UI impact thud for a title card', 0.6],
+  notify: ['Phone app notification ding, bright and short', 0.7],
+  tick: ['Old clock ticking steadily, close and dry', 4.0],
+  spin: ['Wooden crate spinning fast in the air, rotating whoosh', 1.0],
+  ambience: ['Outdoor autumn village ambience with distant birds and light wind', 5.0],
+  riser: ['Short tension riser building suspense, rising pitch', 2.0],
+  // instrument one-shots for the music
+  kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
+  clap: ['Single snappy hand clap one shot, dry', 0.5],
+  hat: ['Loud crisp closed hi-hat cymbal hit, single drum one shot', 0.5],
+  shaker: ['Single shaker hit one shot, dry', 0.5],
+  pizz: ['Single pizzicato violin pluck note, middle C, dry, one shot', 0.8],
+  marimba: ['Single marimba note C5, one shot, dry', 1.0],
+  bass: ['Single plucked upright double bass note C2, one shot, dry', 1.0],
+};
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  for (const [name, [text, dur]] of Object.entries(SFX)) {
+    const f = path.join(OUT, `${name}.mp3`);
+    if (fs.existsSync(f)) continue;
+    const res = await fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'xi-api-key': process.env.ELEVENLABS_API_KEY || 'proxy-injected' },
+      body: JSON.stringify({ text, duration_seconds: dur, prompt_influence: 0.6 }),
+    });
+    if (!res.ok) { console.error(name, res.status, await res.text()); process.exit(1); }
+    fs.writeFileSync(f, Buffer.from(await res.arrayBuffer()));
+    console.log('sfx:', name);
+  }
+}

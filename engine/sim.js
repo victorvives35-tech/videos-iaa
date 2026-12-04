@@ -100,8 +100,11 @@ export class Sim {
     }
   }
 
-  apply() {
+  // hero = world position of the hero: loose debris is nudged out of the corridor between
+  // the hero's face and the camera, so it never blocks the face in frontal shots.
+  apply(hero = null) {
     const st = this.state, d = this.dummy;
+    const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
     const touched = new Set();
     const sT = this.simT;
     for (let i = 0; i < this.bodies.length; i++) {
@@ -111,6 +114,14 @@ export class Sim {
       if (b.flutter && !st[o + 9]) {
         x += Math.sin(sT * 5 + i) * 0.08; z += Math.cos(sT * 4 + i * 1.3) * 0.06;
         rx += Math.sin(sT * 6 + i) * 0.6;
+      }
+      if (hero && b.inst) {
+        const dx = x - hero.x, dz = z - hero.z;
+        const w = sm(0.1, 0.4, dz) * (1 - sm(3.2, 3.8, dz)) * sm(0.6, 0.9, y) * (1 - sm(2.3, 2.6, y));
+        if (w > 0) {
+          const ax = Math.abs(dx), sg = dx > 0.001 ? 1 : dx < -0.001 ? -1 : (i % 2 ? 1 : -1);
+          if (ax < 0.8) x = hero.x + sg * (ax + (0.8 - ax) * w);
+        }
       }
       if (b.inst) {
         d.position.set(x, y, z); d.rotation.set(rx, ry, rz); d.scale.set(b.s[0], b.s[1], b.s[2]); d.updateMatrix();

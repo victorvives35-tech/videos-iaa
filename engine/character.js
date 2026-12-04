@@ -25,6 +25,8 @@ export const PALETTES = {
   },
 };
 
+export const WALK_W = 8.6; // walk cycle angular speed (rad/s): one step every ~0.37 s
+
 const POSES = {
   // [shoulder rx, shoulder rz, elbow rx] for right and left arm; legs rx; hips bob
   idle:    { R: [0.05, -0.28, -0.35], L: [0.05, 0.28, -0.35] },
@@ -99,12 +101,12 @@ export class Character {
       if (p.phones) {
         // headphones resting around the neck
         const dark = toonMat('#26262b'), accent = toonMat('#ff5a3c');
-        const band = outline(mesh(new THREE.TorusGeometry(0.2, 0.028, 10, 40, Math.PI * 1.15), dark), 0.01);
+        const band = outline(mesh(new THREE.TorusGeometry(0.22, 0.032, 10, 40, Math.PI * 1.15), dark), 0.01);
         band.rotation.set(Math.PI / 2 + 0.25, 0, Math.PI - 0.075 * Math.PI); band.position.set(0, 0.7, -0.02);
         this.torso.add(band);
         for (const s of [-1, 1]) {
-          const cup = outline(mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 24), dark), 0.012);
-          cup.rotation.set(0.35, 0, Math.PI / 2 + s * 0.35); cup.position.set(s * 0.19, 0.64, 0.1);
+          const cup = outline(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 24), dark), 0.012);
+          cup.rotation.set(0.5, 0, Math.PI / 2 + s * 0.5); cup.position.set(s * 0.2, 0.62, 0.16);
           const ring = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.075, 20), accent);
           cup.add(ring);
           this.torso.add(cup);
@@ -132,8 +134,10 @@ export class Character {
       hand.scale.set(1, 1.15, 0.85); hand.position.y = -0.3; el.add(hand);
       const thumb = outline(mesh(new THREE.SphereGeometry(0.032, 10, 8), toonMat(p.glove)), 0.01);
       thumb.position.set(-side * 0.06, 0.02, 0.03); hand.add(thumb);
+      const finger = outline(mesh(new THREE.CapsuleGeometry(0.024, 0.075, 4, 10), toonMat(p.glove)), 0.009);
+      finger.position.set(0, -0.41, 0.012); finger.visible = false; el.add(finger);
       this.torso.add(sh);
-      this.arms.push({ sh, el, side });
+      this.arms.push({ sh, el, side, finger });
     }
 
     // head
@@ -196,7 +200,7 @@ export class Character {
   drawFace({ expr = 'neutral', mouth = 0, blink = 0, look = [0, 0] }) {
     const ctx = this.faceCtx, W = 640, H = 488;
     ctx.clearRect(0, 0, W, H);
-    const cx = W / 2, ey = 150, my = 300, dx = 92;
+    const cx = W / 2, ey = 176, my = 326, dx = 92;
     const LW = 9;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = '#0b0b0b';
@@ -204,7 +208,7 @@ export class Character {
 
     if (this.p.mannequin) {
       ctx.fillStyle = '#111';
-      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + s * 80, ey + 10, 26, 0, Math.PI * 2); ctx.fill(); }
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + s * 80, ey, 26, 0, Math.PI * 2); ctx.fill(); }
       ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx - 40, my); ctx.lineTo(cx + 40, my); ctx.stroke();
       this.faceTex.needsUpdate = true;
       return;
@@ -251,6 +255,23 @@ export class Character {
       ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
     }
 
+    // eyebrows (just under the hat brim)
+    const BROWS = {
+      neutral: [[92, 0.05], [92, -0.05]], smirk: [[76, 0.2], [104, -0.12]], shock: [[70, 0.12], [70, -0.12]],
+      happy: [[80, 0.1], [80, -0.1]], bored: [[114, 0], [114, 0]], angry: [[104, -0.3], [104, 0.3]],
+    };
+    const br = BROWS[expr] || BROWS.neutral;
+    ctx.lineWidth = 15;
+    [-1, 1].forEach((s, k) => {
+      const [y, tilt] = br[k];
+      const x = cx + s * dx;
+      const arch = expr === 'bored' ? 0 : 12;
+      ctx.beginPath();
+      ctx.moveTo(x - 38, y + tilt * 38 * s);
+      ctx.quadraticCurveTo(x, y - arch, x + 38, y - tilt * 38 * s);
+      ctx.stroke();
+    });
+
     // mouth
     const m = clamp(mouth, 0, 1);
     ctx.lineWidth = LW;
@@ -291,7 +312,7 @@ export class Character {
   }
 
   // ---------- pose ----------
-  applyPose(nameA, nameB, k, t, { talk = 0, run = 0, flail = 0 } = {}) {
+  applyPose(nameA, nameB, k, t, { talk = 0, run = 0, flail = 0, walk = 0 } = {}) {
     const A = POSES[nameA] || POSES.idle, B = POSES[nameB] || POSES.idle;
     const arm = (key, i) => lerp(A[key][i], B[key][i], k);
     const wob = (f, ph) => Math.sin(t * f + ph + this.seed);
@@ -300,8 +321,11 @@ export class Character {
       let rx = arm(key, 0), rz = arm(key, 1), ex = arm(key, 2);
       // talking beats
       rx += talk * 0.18 * wob(7.3, a.side) ; ex += talk * 0.25 * wob(5.1, 1 + a.side);
-      // running swing
+      // running / walking swing
       rx += run * 0.9 * Math.sin(t * 13 + (a.side < 0 ? 0 : Math.PI));
+      rx += walk * 0.38 * Math.sin(t * WALK_W + (a.side < 0 ? Math.PI : 0));
+      const pointing = (a.side < 0 && (nameB === 'point')) || (a.side > 0 && nameB === 'tap');
+      a.finger.visible = pointing && k > 0.4;
       rz += flail * 0.4 * wob(9, a.side * 2); rx += flail * 0.5 * wob(11, a.side);
       // idle breathing
       rz += 0.03 * wob(1.7, a.side);
@@ -312,10 +336,13 @@ export class Character {
       const L = this.legs[i];
       const ph = i === 0 ? 0 : Math.PI;
       const sw = Math.sin(t * 13 + ph);
-      L.pivot.rotation.x = run * 0.75 * sw + flail * 0.5 * wob(8, i * 3);
-      L.knee.rotation.x = run * (0.9 + 0.6 * Math.max(0, -Math.cos(t * 13 + ph))) + flail * 0.6;
+      const ws = Math.sin(t * WALK_W + ph);
+      L.pivot.rotation.x = run * 0.75 * sw + flail * 0.5 * wob(8, i * 3) - walk * 0.42 * ws;
+      L.knee.rotation.x = run * (0.9 + 0.6 * Math.max(0, -Math.cos(t * 13 + ph))) + flail * 0.6
+        + walk * (0.12 + 0.55 * Math.max(0, Math.cos(t * WALK_W + ph)));
     }
-    this.hips.position.y = 0.6 + run * 0.06 * Math.abs(Math.sin(t * 13)) + talk * 0.012 * wob(6.2, 0);
+    this.hips.position.y = 0.6 + run * 0.06 * Math.abs(Math.sin(t * 13)) + talk * 0.012 * wob(6.2, 0)
+      + walk * 0.035 * Math.abs(Math.sin(t * WALK_W));
     this.torso.rotation.x = run * 0.18;
     this.torso.rotation.z = 0.025 * wob(1.3, 0) + talk * 0.03 * wob(3.1, 2);
     this.head.rotation.x = -run * 0.15 + talk * 0.05 * wob(4.7, 1);

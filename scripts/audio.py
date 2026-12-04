@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Music, sound effects and voice mix for a coded short, all synthesized from the timeline.
+"""Music, sound effects and voice mix for a coded short, driven by the timeline.
 
-    python3 scripts/audio.py build/demo    -> build/demo/final_audio.wav
+    python3 scripts/audio.py build/demo    -> build/demo/final_audio.wav (-14 LUFS)
 
-The music follows the story's clock: it tape-stops on the first freeze, plays backwards
-during a rewind, gets muffled in debug mode and slows down while time "slips".
+* Music is sequenced from one-shot samples in assets/sfx (generated once with
+  scripts/sfx.mjs) and played through a "tape head" that follows the story clock:
+  it tape-stops on the first freeze, plays backwards during a rewind, is muffled in
+  debug mode and slows down while time slips.
+* Effects come from the same sample library and are placed on the cues.
 """
 import json
 import math
+import os
+import re
 import subprocess
 import sys
 import wave
@@ -15,16 +20,24 @@ import wave
 import numpy as np
 
 SR = 44100
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 build = sys.argv[1]
 tl = json.load(open(f"{build}/timeline.json"))
 DUR = tl["duration"]
-N = int(DUR * SR) + SR // 2
+N = int(DUR * SR) + SR
 cues = sorted(tl["cues"], key=lambda c: c["t"])
+words = tl["words"]
 rng = np.random.default_rng(7)
+tt = np.arange(N) / SR
 
 
-def cue_times(name):
-    return [c["t"] for c in cues if c["name"] == name]
+def times(name, arg=None):
+    return [c["t"] for c in cues if c["name"] == name and (arg is None or c["arg"] == arg)]
+
+
+def nxt(t, names, default):
+    later = [c["t"] for c in cues if c["name"] in names and c["t"] > t + 1e-6]
+    return min(later) if later else default
 
 
 def smooth(x):
@@ -32,37 +45,24 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-# ---------------------------------------------------------------- simulated time (mirror of engine/timeline.js)
-MODES = {"run": (1, 0.2), "play": (1, 0.25), "freeze": (0, 0.14), "rewind": (-0.45, 0.18), "slip": (0.05, 0.5), "slow": (0.25, 0.3)}
-segs = [(0.0, 1.0, 0.2, 1.0)]  # t, target, ramp, from
+def load(name):
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "assets", "sfx", name + ".mp3"),
+                          "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(pcm, dtype=np.float32).astype(np.float64)
+    # trim leading silence and normalise
+    pk = np.max(np.abs(x)) + 1e-9
+    start = np.argmax(np.abs(x) > pk * 0.02)
+    x = x[max(0, start - 64):]
+    return x / pk
 
 
-def scale_at(t):
-    seg = None
-    for s in segs:
-        if s[0] <= t:
-            seg = s
-    if seg is None:
-        return 1.0
-    t0, tgt, ramp, frm = seg
-    k = float(smooth((t - t0) / ramp))
-    return frm + (tgt - frm) * k
+def fade_out(x, sec=0.03):
+    n = min(len(x), int(sec * SR))
+    x = x.copy()
+    x[-n:] *= np.linspace(1, 0, n)
+    return x
 
 
-for c in cues:
-    if c["name"] in MODES:
-        tgt, ramp = MODES[c["name"]]
-        segs.append((c["t"], tgt, ramp, scale_at(c["t"])))
-
-tt = np.arange(N) / SR
-ctl_hz = 1000
-ctl_t = np.arange(int(DUR * ctl_hz) + ctl_hz) / ctl_hz
-scale_ctl = np.array([scale_at(x) for x in ctl_t])
-scale = np.interp(tt, ctl_t, scale_ctl)
-simT = np.cumsum(scale) / SR
-
-
-# ---------------------------------------------------------------- dsp helpers
 def lowpass(x, fc):
     X = np.fft.rfft(x)
     f = np.fft.rfftfreq(len(x), 1 / SR)
@@ -77,300 +77,278 @@ def highpass(x, fc):
     return np.fft.irfft(X, len(x))
 
 
-def bandpass(x, lo, hi):
-    return lowpass(highpass(x, lo), hi)
-
-
-def env(n, attack=0.002, decay=0.2):
-    t = np.arange(n) / SR
-    a = np.clip(t / max(attack, 1e-4), 0, 1)
-    return a * np.exp(-t / decay)
-
-
-def midi(m):
-    return 440 * 2 ** ((m - 69) / 12)
-
-
 def place(buf, x, t, gain=1.0):
-    i = int(t * SR)
-    if i >= len(buf):
-        return
-    j = min(len(buf), i + len(x))
+    i = int(round(t * SR))
     if i < 0:
         x = x[-i:]
         i = 0
-        j = min(len(buf), len(x))
-    buf[i:j] += x[: j - i] * gain
+    j = min(len(buf), i + len(x))
+    if j > i:
+        buf[i:j] += x[: j - i] * gain
 
 
-# ---------------------------------------------------------------- music: 4 bars, F major, 124 bpm
+def pitch(x, semis, length=None):
+    f = 2 ** (semis / 12)
+    n = int(len(x) / f) if length is None else int(length * SR)
+    idx = np.arange(n) * f
+    idx = idx[idx < len(x) - 1]
+    i0 = idx.astype(int)
+    fr = idx - i0
+    return x[i0] * (1 - fr) + x[i0 + 1] * fr
+
+
+S = {n: load(n) for n in ["kick", "clap", "hat", "shaker", "pizz", "marimba", "bass", "boom", "boom_end", "freeze",
+                          "rewind", "float", "powerdown", "powerup", "typing", "whoosh", "pop", "slam", "notify",
+                          "tick", "spin", "ambience", "riser"]}
+BASE = {"pizz": 60, "marimba": 72, "bass": 36}
+
+# ---------------------------------------------------------------- story clock (mirror of engine/timeline.js)
+MODES = {"run": (1, 0.2), "play": (1, 0.25), "freeze": (0, 0.14), "rewind": (-0.45, 0.18), "slip": (0.05, 0.5), "slow": (0.25, 0.3)}
+segs = [(0.0, 1.0, 0.2, 1.0)]
+
+
+def scale_at(t):
+    seg = None
+    for s in segs:
+        if s[0] <= t:
+            seg = s
+    t0, tgt, ramp, frm = seg
+    k = float(smooth((t - t0) / ramp))
+    return frm + (tgt - frm) * k
+
+
+for c in cues:
+    if c["name"] in MODES:
+        tgt, ramp = MODES[c["name"]]
+        segs.append((c["t"], tgt, ramp, scale_at(c["t"])))
+ctl_t = np.arange(int((DUR + 1) * 1000)) / 1000
+scale = np.interp(tt, ctl_t, np.array([scale_at(x) for x in ctl_t]))
+simT = np.cumsum(scale) / SR
+
+# ---------------------------------------------------------------- music stems (8 bars, F major, 124 bpm)
 BPM = 124
 BEAT = 60 / BPM
 BAR = 4 * BEAT
-LOOP = 4 * BAR
+BARS = 8
+LOOP = BARS * BAR
 L = int(LOOP * SR)
-
-
-def kick():
-    n = int(0.4 * SR)
-    t = np.arange(n) / SR
-    f = 45 + 110 * np.exp(-t * 30)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    return np.sin(ph) * np.exp(-t * 9) + 0.3 * rng.standard_normal(n) * np.exp(-t * 400)
-
-
-def clap():
-    n = int(0.25 * SR)
-    t = np.arange(n) / SR
-    x = bandpass(rng.standard_normal(n), 900, 4000)
-    e = np.zeros(n)
-    for d in (0, 0.012, 0.024):
-        e += (t >= d) * np.exp(-np.clip(t - d, 0, None) * (60 if d < 0.02 else 18))
-    return x * e * 0.9
-
-
-def hat(open_=False):
-    n = int((0.25 if open_ else 0.06) * SR)
-    x = highpass(rng.standard_normal(n), 7000)
-    return x * env(n, 0.001, 0.08 if open_ else 0.015)
-
-
-def bass_note(m, length):
-    n = int(length * SR)
-    t = np.arange(n) / SR
-    f = midi(m)
-    x = np.sin(2 * np.pi * f * t) + 0.35 * np.tanh(3 * np.sin(2 * np.pi * f * t))
-    return x * env(n, 0.004, 0.16)
-
-
-def pluck(ms, length=0.22):
-    n = int(length * SR)
-    t = np.arange(n) / SR
-    x = np.zeros(n)
-    for m in ms:
-        f = midi(m)
-        for h in range(1, 7):
-            x += np.sin(2 * np.pi * f * h * t + h) / h * np.exp(-t * (14 + h * 5))
-    return x * env(n, 0.002, 0.5) / len(ms)
-
-
-def marimba(m, length=0.45):
-    n = int(length * SR)
-    t = np.arange(n) / SR
-    f = midi(m)
-    x = np.sin(2 * np.pi * f * t) * np.exp(-t * 9) + 0.3 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 30) \
-        + 0.08 * np.sin(2 * np.pi * f * 9.9 * t) * np.exp(-t * 80)
-    return x * np.clip(t / 0.002, 0, 1)
-
-
 CHORDS = [[53, 57, 60], [52, 55, 60], [53, 57, 62], [50, 53, 58]]  # F C Dm Bb
-ROOTS = [41, 36, 38, 34]
-MELODY = [
-    [81, None, 84, 81, None, 79, 77, None],
-    [79, None, 76, 79, None, 81, 79, None],
-    [77, None, 81, 77, None, 74, 77, None],
-    [74, None, 77, 79, None, 77, 74, 72],
+ROOTS = [29, 36, 26, 34]  # F1 C2 D1 Bb1
+MEL = [
+    [81, None, 84, 81, None, 79, 77, None], [79, None, 76, 79, None, 81, 79, None],
+    [77, None, 81, 77, None, 74, 77, None], [74, None, 77, 79, None, 77, 74, 72],
+    [84, None, 81, 84, None, 86, 84, 81], [79, None, 83, 79, None, 76, 79, None],
+    [81, None, 77, 81, None, 84, 81, None], [82, 81, 79, 77, None, 74, 72, None],
 ]
 
-drums = np.zeros(L + SR)
-bass = np.zeros(L + SR)
-keys = np.zeros(L + SR)
-lead = np.zeros(L + SR)
-K, C, HC, HO = kick(), clap(), hat(), hat(True)
-for b in range(4):
-    t0 = b * BAR
-    for beat in range(4):
-        place(drums, K, t0 + beat * BEAT, 0.9)
-        if beat in (1, 3):
-            place(drums, C, t0 + beat * BEAT, 0.55)
-        for e in range(2):
-            place(drums, HO if (beat == 3 and e == 1) else HC, t0 + beat * BEAT + e * BEAT / 2, 0.22 if e else 0.12)
-    for e in range(8):
-        m = ROOTS[b] + (12 if e % 2 else 0)
-        place(bass, bass_note(m, 0.3), t0 + e * BEAT / 2, 0.5)
-        if e % 2:
-            place(keys, pluck(CHORDS[b]), t0 + e * BEAT / 2, 0.38)
-        n = MELODY[b][e]
-        if n:
-            place(lead, marimba(n), t0 + e * BEAT / 2, 0.26)
-loop = drums[:L] + bass[:L] + keys[:L] + lead[:L]
-# fold tails back to the start so the loop is seamless
-loop[: SR // 2] += (drums + bass + keys + lead)[L:L + SR // 2]
-loop /= np.max(np.abs(loop)) + 1e-9
 
-# music clock: rate follows the story
-freeze1 = cue_times("freeze")[0] if cue_times("freeze") else None
-words = tl["words"]
+def sub_kick():
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    return np.sin(2 * np.pi * np.cumsum(42 + 90 * np.exp(-t * 28)) / SR) * np.exp(-t * 10)
+
+
+stems = {k: np.zeros(L + 2 * SR) for k in ["drums", "bass", "keys", "lead"]}
+kick = S["kick"][: int(0.3 * SR)] * 0.6 + np.pad(sub_kick(), (0, 0))[: int(0.3 * SR)]
+for b in range(BARS):
+    t0 = b * BAR
+    ch = b % 4
+    for beat in range(4):
+        tb = t0 + beat * BEAT
+        place(stems["drums"], kick, tb, 0.95 if beat in (0, 2) else 0.75)
+        if beat in (1, 3):
+            place(stems["drums"], S["clap"][: int(0.3 * SR)], tb, 0.55)
+        for s16 in range(4):
+            place(stems["drums"], S["shaker"][: int(0.12 * SR)], tb + s16 * BEAT / 4, 0.10 if s16 % 2 else 0.05)
+        place(stems["drums"], S["hat"][: int(0.1 * SR)], tb + BEAT / 2, 0.35)
+    for e in range(8):
+        te = t0 + e * BEAT / 2
+        if e in (0, 3, 4, 6):
+            m = ROOTS[ch] + (12 if e in (3, 6) else 0)
+            place(stems["bass"], fade_out(pitch(S["bass"], m - BASE["bass"])[: int(0.34 * SR)]), te, 0.8)
+        if e % 2:
+            for k, m in enumerate(CHORDS[ch]):
+                place(stems["keys"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.28 * SR)]), te + k * 0.006, 0.5)
+        n = MEL[b][e]
+        if n:
+            place(stems["lead"], fade_out(pitch(S["marimba"], n - BASE["marimba"])[: int(0.5 * SR)], 0.1), te, 0.55)
+for k in stems:
+    x = stems[k]
+    x[: 2 * SR] += x[L:L + 2 * SR]  # wrap tails so the loop is seamless
+    stems[k] = x[:L]
+
+# tape head
+freezes = times("freeze")
 rate = np.ones(N)
-jumps = []  # (time, snap_to_next_bar)
-if freeze1 is not None:
-    nxt = next((w["start"] for w in words if w["start"] > freeze1 + 0.05), freeze1 + 0.6)
-    i0, i1, i2 = int(freeze1 * SR), int((freeze1 + 0.42) * SR), int(nxt * SR)
-    rate[i0:i1] = np.linspace(1, 0, i1 - i0) ** 1.4
+restarts = []
+if freezes:
+    f0 = freezes[0]
+    back = next((w["start"] for w in words if w["start"] > f0 + 0.05), f0 + 0.6)
+    i0, i1, i2 = int(f0 * SR), int((f0 + 0.45) * SR), int(back * SR)
+    rate[i0:i1] = np.linspace(1, 0, i1 - i0) ** 1.5
     rate[i1:i2] = 0
-    jumps.append(nxt)
-rew = cue_times("rewind")
-for r0 in rew:
-    r1 = min([t for t in cue_times("play") + cue_times("run") if t > r0] or [r0 + 1.0])
+    restarts.append(back)
+for r0 in times("rewind"):
+    r1 = nxt(r0, ["play", "run"], r0 + 1)
     i0, i1 = int(r0 * SR), int(r1 * SR)
     ramp = int(0.12 * SR)
     rate[i0:i1] = -1.7
     rate[i0:i0 + ramp] = np.linspace(1, -1.7, ramp)
-    jumps.append(r1)
-for s0 in cue_times("slip"):
-    s1 = min([t for t in cue_times("play") if t > s0] or [DUR])
+    restarts.append(r1)
+for s0 in times("slip"):
+    s1 = nxt(s0, ["play"], DUR)
     i0, i1 = int(s0 * SR), int(s1 * SR)
-    rate[i0:i1] = np.linspace(1, 0.82, i1 - i0)
-end_hit = cue_times("boom")[-1] if cue_times("boom") else None
-
+    rate[i0:i1] = np.linspace(1, 0.8, i1 - i0)
+end_hit = times("boom")[-1] if times("boom") else None
 pos = np.cumsum(rate) / SR
-for j in sorted(jumps):
+for j in sorted(restarts):
     i = int(j * SR)
     if i < N:
         p = pos[i]
-        snapped = math.ceil(p / BEAT - 0.01) * BEAT
-        pos[i:] += snapped - p
+        pos[i:] += math.ceil(p / BEAT - 0.02) * BEAT - p
 idx = (pos % LOOP) * SR
 i0 = np.floor(idx).astype(int)
 fr = idx - i0
-music = loop[i0 % L] * (1 - fr) + loop[(i0 + 1) % L] * fr
-# silence while stopped (avoid DC), short fades at the restart
-music *= np.clip(np.abs(rate) * 6, 0, 1)
+gate = np.clip(np.abs(rate) * 6, 0, 1)
+
+
+def read(stem):
+    return (stem[i0 % L] * (1 - fr) + stem[(i0 + 1) % L] * fr) * gate
+
+
+mus = {k: read(v) for k, v in stems.items()}
+
+
+def env_between(a, b, ramp_in=0.05, ramp_out=0.1):
+    return smooth((tt - a) / ramp_in) * (1 - smooth((tt - b) / ramp_out))
+
+
+# arrangement: lead joins after the first restart, drums drop out for the call to action
+lead_gain = np.zeros(N)
+if restarts:
+    lead_gain = smooth((tt - restarts[0]) / 0.05)
+cta = times("comment")
+drum_gain = np.ones(N)
+for c0 in cta:
+    drum_gain *= 1 - 0.85 * env_between(c0, end_hit or DUR, 0.3, 0.05)
+music = mus["drums"] * 0.9 * drum_gain + mus["bass"] * 0.75 + mus["keys"] * 0.55 + mus["lead"] * 0.5 * lead_gain
 if end_hit:
     music[int(end_hit * SR):] = 0
 
-# muffle in debug mode and while time slips
-muffled = lowpass(music, 420)
-mk = np.zeros(N)
-ons = cue_times("debug")
-offs = cue_times("nodebug")
-for a in ons:
-    b = min([t for t in offs if t > a] or [DUR])
-    mk = np.maximum(mk, smooth((tt - a) / 0.08) * (1 - smooth((tt - b) / 0.15)))
-for a in cue_times("slip"):
-    b = min([t for t in cue_times("play") if t > a] or [DUR])
-    mk = np.maximum(mk, 0.75 * smooth((tt - a) / 1.0) * (tt < b))
-music = music * (1 - mk) + muffled * mk * 1.3
+muffle = np.zeros(N)
+for a in times("debug"):
+    muffle = np.maximum(muffle, env_between(a, nxt(a, ["nodebug"], DUR), 0.06, 0.12))
+for a in times("slip"):
+    muffle = np.maximum(muffle, 0.7 * env_between(a, nxt(a, ["play"], DUR), 0.8, 0.02))
+music = music * (1 - muffle) + lowpass(music, 450) * muffle * 1.4
 
-# ---------------------------------------------------------------- sound effects
+# ---------------------------------------------------------------- effects
 sfx = np.zeros(N)
 
-
-def boom_sound(length=2.6, big=1.0):
-    n = int(length * SR)
-    t = np.arange(n) / SR
-    f = 32 + 60 * np.exp(-t * 6)
-    low = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 2.2)
-    noise = lowpass(rng.standard_normal(n), 900) * np.exp(-t * 2.8) * 2.5
-    crackle = (rng.random(n) < 0.004 * np.exp(-t * 1.2)) * rng.standard_normal(n) * 3
-    crackle = bandpass(crackle, 1500, 6000)
-    x = (low * 1.4 + noise + crackle) * np.clip(t / 0.004, 0, 1) * big
-    return x / (np.max(np.abs(x)) + 1e-9)
-
-
-# the opening blast plays on the *simulated* clock: it freezes, rewinds and resumes with the world
-B = boom_sound(4.0)
+# opening blast on the simulated clock: freezes, rewinds and resumes with the world
+B = S["boom"]
 bpos = (simT + 0.38) * SR
+valid = (bpos >= 0) & (bpos < len(B) - 2)
 bi = np.clip(bpos.astype(int), 0, len(B) - 2)
 bf = np.clip(bpos - bi, 0, 1)
-world = (B[bi] * (1 - bf) + B[bi + 1] * bf) * np.clip(np.abs(scale) * 5, 0, 1)
-world[bpos >= len(B) - 2] = 0
-sfx += world * 0.55
+sfx += np.where(valid, B[bi] * (1 - bf) + B[bi + 1] * bf, 0) * np.clip(np.abs(scale) * 5, 0, 1) * 0.7
 
-for f0 in cue_times("freeze"):
-    n = int(1.4 * SR)
-    t = np.arange(n) / SR
-    thump = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 7) + 38) / SR) * np.exp(-t * 7)
-    bell = sum(np.sin(2 * np.pi * 1760 * r * t) * np.exp(-t * d) * a for r, d, a in [(1, 3, 1), (2.76, 5, 0.5), (5.4, 9, 0.25)])
-    swell = highpass(rng.standard_normal(int(0.25 * SR)), 2500) * np.linspace(0, 1, int(0.25 * SR)) ** 3
-    place(sfx, swell, f0 - 0.25, 0.25)
-    place(sfx, thump * 0.9 + bell * 0.12, f0)
+# village ambience while the world runs, clock ticks while it is frozen
+amb = np.tile(S["ambience"], int(N / len(S["ambience"])) + 2)[:N]
+tick = np.tile(S["tick"][: int(3.0 * SR)], int(N / (3.0 * SR)) + 2)[:N]
+frozen = 1 - np.clip(np.abs(scale) * 4, 0, 1)
+debug_on = np.zeros(N)
+for a in times("debug"):
+    debug_on = np.maximum(debug_on, env_between(a, nxt(a, ["nodebug"], DUR), 0.02, 0.05))
+sfx += amb * 0.10 * (1 - frozen) * (1 - debug_on)
+sfx += tick * 0.10 * frozen * (1 - debug_on)
 
-for r0 in rew:
-    r1 = min([t for t in cue_times("play") if t > r0] or [r0 + 1.0])
+for f in freezes:
+    place(sfx, S["freeze"], f - 0.02, 0.8)
+for r0 in times("rewind"):
+    r1 = nxt(r0, ["play"], r0 + 1)
+    x = S["rewind"][int(0.2 * SR):]
     n = int((r1 - r0) * SR)
-    t = np.arange(n) / SR
-    f = 260 + 520 * ((t * 7) % 1) ** 1.5
-    saw = 2 * ((np.cumsum(f) / SR) % 1) - 1
-    x = lowpass(saw, 2500) * 0.5 + bandpass(rng.standard_normal(n), 1200, 5000) * 0.12
-    place(sfx, x * np.clip(t / 0.05, 0, 1) * np.clip((t[-1] - t) / 0.05, 0, 1), r0, 0.28)
+    x = np.tile(x, n // len(x) + 1)[:n]
+    place(sfx, fade_out(x, 0.08), r0, 0.45)
+for g in times("nograv"):
+    place(sfx, S["float"], g - 0.05, 0.7)
+for d in times("debug"):
+    place(sfx, S["powerdown"], d, 0.55)
+for d in times("nodebug"):
+    place(sfx, S["powerup"], d - 0.05, 0.45)
+for s in times("spin"):
+    place(sfx, S["spin"], s + 0.05, 0.6)
+for c0 in times("code"):
+    c1 = nxt(c0, ["nocode"], c0 + 3)
+    x = S["typing"][: int(min(c1 - c0, 3.4) * SR)]
+    place(sfx, fade_out(x, 0.1), c0, 0.5)
+for c in cues:
+    if c["name"] == "cam" and c["arg"] and c["arg"].endswith("!"):
+        place(sfx, S["whoosh"], c["t"] - 0.12, 0.55)
+for c in times("card"):
+    place(sfx, S["slam"], c, 0.6)
+    place(sfx, S["pop"], c + 0.02, 0.35)
+for d in times("doc"):
+    place(sfx, S["slam"], d, 0.8)
+    place(sfx, S["notify"], d + 0.15, 0.4)
+word = str(tl.get("settings", {}).get("cta", "TIEMPO"))
+for c0 in cta:
+    place(sfx, S["pop"], c0, 0.4)
+    for k in range(len(word)):
+        a = int((0.2 + 0.11 * k) * SR) % (len(S["typing"]) - int(0.1 * SR))
+        place(sfx, fade_out(S["typing"][a:a + int(0.09 * SR)], 0.02), c0 + 0.35 + k / 9, 0.6)
+    place(sfx, S["notify"], c0 + 0.35 + len(word) / 9 + 0.1, 0.35)
+for s0 in times("slip"):
+    end = nxt(s0, ["play"], DUR)
+    r = S["riser"]
+    pk = np.argmax(np.abs(r))
+    place(sfx, r, end - pk / SR, 0.6)
+if end_hit:
+    place(sfx, S["boom_end"], end_hit, 1.0)
+    place(sfx, kick, end_hit, 1.0)
 
-for g0 in cue_times("nograv"):
-    n = int(1.1 * SR)
-    t = np.arange(n) / SR
-    glide = np.sin(2 * np.pi * np.cumsum(380 + 900 * (t / t[-1]) ** 2) / SR)
-    air = bandpass(rng.standard_normal(n), 600, 5000) * np.sin(np.pi * t / t[-1]) ** 2
-    place(sfx, (glide * 0.35 + air * 0.6) * np.sin(np.pi * t / t[-1]), g0 - 0.05, 0.35)
-
-for name, up in (("debug", False), ("nodebug", True)):
-    for d0 in cue_times(name):
-        n = int(0.4 * SR)
-        t = np.arange(n) / SR
-        f = 70 * 8 ** (t / t[-1]) if up else 560 * (1 / 8) ** (t / t[-1])
-        sq = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR))
-        x = lowpass(sq, 3000) * np.exp(-t * 4) + rng.standard_normal(n) * np.exp(-t * 300) * 0.5
-        place(sfx, x, d0, 0.22)
-
-
-def tick():
-    n = int(0.03 * SR)
-    return bandpass(rng.standard_normal(n), 2000, 8000) * env(n, 0.0005, 0.006)
-
-
-for c0 in cue_times("code"):
-    c1 = min([t for t in cue_times("nocode") if t > c0] or [c0 + 3])
-    t = c0
-    while t < min(c1, c0 + 3.6):
-        place(sfx, tick(), t, 0.25 + 0.1 * rng.random())
-        t += 0.05 + 0.06 * rng.random()
-
-cta = str(tl.get("settings", {}).get("cta", "TIEMPO"))
-for c0 in cue_times("comment"):
+# footsteps while walking: soft low thuds every half stride
+for w0 in times("walk"):
+    w1 = nxt(w0, ["stop"], w0 + 2)
     n = int(0.12 * SR)
     t = np.arange(n) / SR
-    place(sfx, np.sin(2 * np.pi * np.cumsum(500 + 900 * t / t[-1]) / SR) * env(n, 0.002, 0.04), c0, 0.3)
-    for k in range(len(cta)):
-        place(sfx, tick(), c0 + 0.35 + k / 9 + 0.01, 0.35)
+    step = lowpass(rng.standard_normal(n), 300) * np.exp(-t * 35) * 6 + np.sin(2 * np.pi * 70 * t) * np.exp(-t * 40)
+    tstep = w0 + 0.1
+    while tstep < w1:
+        place(sfx, step, tstep, 0.18 + 0.05 * rng.random())
+        tstep += 0.37
 
-# soft whooshes on camera cuts
-for c in cues:
-    if c["name"] == "cam" and c["t"] > 0.5:
-        n = int(0.28 * SR)
-        t = np.arange(n) / SR
-        x = bandpass(rng.standard_normal(n), 400, 3500) * np.sin(np.pi * t / t[-1]) ** 2
-        place(sfx, x, c["t"] - 0.14, 0.12)
-
-if end_hit:
-    place(sfx, boom_sound(2.0, 1.0), end_hit, 1.0)
-    n = int(1.6 * SR)
-    t = np.arange(n) / SR
-    crash = highpass(rng.standard_normal(n), 4000) * np.exp(-t * 2.2)
-    place(sfx, crash, end_hit, 0.25)
-
-# ---------------------------------------------------------------- voice + ducking
+# ---------------------------------------------------------------- voice, ducking, master
 pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{build}/voice.mp3", "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
                      capture_output=True, check=True).stdout
-voice_raw = np.frombuffer(pcm, dtype=np.float32).astype(np.float64)
 voice = np.zeros(N)
-place(voice, voice_raw, tl["lead"])
-venv = np.abs(voice)
+place(voice, np.frombuffer(pcm, dtype=np.float32).astype(np.float64), tl["lead"])
 win = int(0.08 * SR)
-venv = np.convolve(venv, np.ones(win) / win, mode="same")
+venv = np.convolve(np.abs(voice), np.ones(win) / win, mode="same")
 venv = np.clip(venv / (np.percentile(venv[venv > 1e-4], 90) + 1e-9), 0, 1)
-duck = 1 - 0.5 * venv
+duck = 1 - 0.55 * venv
 
-mix = voice * 1.0 + music * 0.16 * duck + sfx * 0.32
-# fade the very end
-fade_n = int(0.4 * SR)
-mix[N - fade_n - SR // 2:N - SR // 2] *= np.linspace(1, 0, fade_n)
-mix[N - SR // 2:] = 0
-mix = mix[: int(DUR * SR)]
+mix = voice + music * 0.20 * duck + sfx * 0.30 * (1 - 0.3 * venv)
+fade_n = int(0.45 * SR)
+end_i = int(DUR * SR)
+mix[end_i - fade_n:end_i] *= np.linspace(1, 0, fade_n)
+mix = mix[:end_i]
 mix /= np.max(np.abs(mix)) + 1e-9
-mix *= 0.89
+mix *= 0.9
 
-with wave.open(f"{build}/final_audio.wav", "wb") as w:
+raw = f"{build}/mix_raw.wav"
+with wave.open(raw, "wb") as w:
     w.setnchannels(1)
     w.setsampwidth(2)
     w.setframerate(SR)
     w.writeframes((mix * 32767).astype(np.int16).tobytes())
-print(f"audio: {DUR:.2f}s -> {build}/final_audio.wav")
+
+# two-pass loudness normalisation to -14 LUFS (social platforms)
+p1 = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+                     "-f", "null", "-"], capture_output=True, text=True).stderr
+m = json.loads(re.findall(r"\{[^{}]*\}", p1)[-1])
+af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+      f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", af, "-ar", str(SR), f"{build}/final_audio.wav"], check=True)
+print(f"audio: {DUR:.2f}s, measured {m['input_i']} LUFS -> -14 LUFS -> {build}/final_audio.wav")

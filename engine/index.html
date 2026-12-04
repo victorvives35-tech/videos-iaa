@@ -46,6 +46,21 @@
   #caret { display: inline-block; width: 4px; height: 46px; background: #111; margin-left: 4px; }
   #comment .post { color: #fff; background: #1f6feb; padding: 14px 28px; border-radius: 18px; font-weight: 800; font-size: 34px; }
 
+  .card { position: absolute; width: 450px; height: 205px; box-sizing: border-box; display: flex; align-items: center; gap: 18px;
+    padding: 0 26px; border-radius: 34px; background: rgba(9, 20, 48, .95); border: 6px solid #ffd43b; opacity: 0;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45); color: #fff; }
+  .card .ic { font-size: 80px; line-height: 1; font-family: 'Noto Color Emoji', sans-serif; }
+  .card .tx { display: flex; flex-direction: column; gap: 6px; }
+  .card b { font: 900 44px/1 'Inter Display', Inter, sans-serif; letter-spacing: -1px; color: #ffd43b; }
+  .card small { font: 600 27px/1.1 'Inter', sans-serif; color: #c9d3ea; }
+  #doc { position: absolute; left: 50%; top: 330px; width: 700px; transform: translateX(-50%); opacity: 0; transform-origin: 50% 40%;
+    background: #fffdf6; border-radius: 26px; box-shadow: 0 24px 60px rgba(0,0,0,.45); overflow: visible; border: 5px solid #0b0b0b; }
+  #doc .dh { font: 800 40px 'JetBrains Mono', monospace; padding: 22px 30px; border-bottom: 4px dashed #d8cfb8; color: #1a1a1a; display: flex; gap: 14px; align-items: center; }
+  #doc .dh span { font-family: 'Noto Color Emoji'; }
+  #doc .db { margin: 0; padding: 22px 30px 34px; font: 600 33px/1.6 'JetBrains Mono', monospace; color: #333; white-space: pre; }
+  #doc .cue { color: #7c4dff; } #doc .hl { background: #ffd43b; color: #111; padding: 0 6px; border-radius: 6px; }
+  #doc .stamp { position: absolute; right: -36px; bottom: -40px; padding: 16px 30px; border: 8px solid #e0473c; color: #e0473c; border-radius: 20px;
+    font: 900 64px 'Inter Display', Inter, sans-serif; background: rgba(255,253,246,.92); opacity: 0; letter-spacing: -1px; }
   #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
   #fade { position: absolute; inset: 0; background: #000; opacity: 0; }
   #ripples .ring { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 7px solid rgba(255,255,255,.95);

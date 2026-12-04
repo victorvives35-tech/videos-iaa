@@ -43,6 +43,12 @@ export class Timeline {
     this.exprs = this._list('expr', 'shock');
     this.poses = this._list('pose', 'run');
     this.booms = this.cues.filter((c) => c.name === 'boom').map((c) => c.t);
+    this.walkSegs = this._toggle('walk', 'stop', 0);
+    this.docSegs = this._toggle('doc', 'nodoc', 0);
+    this.spins = this.cues.filter((c) => c.name === 'spin').map((c) => c.t);
+    this.cards = this.cues.filter((c) => c.name === 'card').map((c) => ({ t: c.t, key: c.arg }));
+    const w = this.cues.find((c) => c.name === 'walk'), st = this.cues.find((c) => c.name === 'stop');
+    this.walk = w ? { t0: w.t, t1: st ? st.t : w.t + 2 } : null;
     this.firstFreeze = (this.cues.find((c) => c.name === 'freeze') || { t: 0.6 }).t;
 
     // integrate simulated time with a fine fixed step for lookups

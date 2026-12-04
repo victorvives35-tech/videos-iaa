@@ -32,23 +32,26 @@ renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-const FOG_DAY = new THREE.Color('#cfe2ef'), FOG_DEBUG = new THREE.Color('#9e9e9e');
+const FOG_DAY = new THREE.Color('#efd9bd'), FOG_DEBUG = new THREE.Color('#9e9e9e');
 scene.fog = new THREE.Fog(FOG_DAY.clone(), 28, 170);
 scene.background = new THREE.Color('#9e9e9e');
 
 const camera = new THREE.PerspectiveCamera(52, W / H, 0.1, 900);
 
 // ---------- light ----------
-const hemi = new THREE.HemisphereLight('#cfe6ff', '#6b5a3a', 1.15); scene.add(hemi);
-const sun = new THREE.DirectionalLight('#fff1d6', 2.7);
-sun.position.set(14, 22, 16);
+const hemi = new THREE.HemisphereLight('#d6e4ff', '#7a5a3a', 1.05); scene.add(hemi);
+// low golden sun behind the action (long shadows towards camera) + soft front fill for faces
+const sun = new THREE.DirectionalLight('#ffc98a', 3.0);
+const SUN_OFF = new THREE.Vector3(10, 11, -15);
+sun.position.copy(SUN_OFF);
+const fill = new THREE.DirectionalLight('#ffe8cf', 1.25); fill.position.set(2, 4, 10); scene.add(fill);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 70;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 scene.add(sun); scene.add(sun.target);
-const rim = new THREE.DirectionalLight('#ffd9a8', 1.2); rim.position.set(-10, 8, -14); scene.add(rim);
+const rim = new THREE.DirectionalLight('#ffd2a0', 0.8); rim.position.set(-10, 6, -12); scene.add(rim);
 
 // ---------- world + characters ----------
 const world = buildWorld(scene, { seed: 7 });
@@ -68,15 +71,20 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(W * QUALITY / 2, H * QUALITY
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uChroma: { value: 0 }, uSat: { value: 1.12 }, uVig: { value: 0.32 },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uChroma: { value: 0 }, uBlur: { value: 0 }, uSat: { value: 1.12 }, uVig: { value: 0.32 },
     uGrain: { value: 0.03 }, uDesat: { value: 0 }, uWarm: { value: 1 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float uTime, uChroma, uSat, uVig, uGrain, uDesat, uWarm; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uTime, uChroma, uBlur, uSat, uVig, uGrain, uDesat, uWarm; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*13.37)*43758.5453); }
+    vec3 tap(vec2 uv, vec2 d){ return vec3(texture2D(tDiffuse, uv + d*uChroma).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d*uChroma).b); }
     void main(){
       vec2 d = vUv - 0.5; vec3 c;
-      c.r = texture2D(tDiffuse, vUv + d*uChroma).r; c.g = texture2D(tDiffuse, vUv).g; c.b = texture2D(tDiffuse, vUv - d*uChroma).b;
+      if (uBlur > 0.0005) {
+        c = vec3(0.0);
+        for (int i = 0; i < 14; i++) { float f = float(i) / 13.0 - 0.5; c += tap(vUv + vec2(f * uBlur, 0.0), d); }
+        c /= 14.0;
+      } else c = tap(vUv, d);
       float l = dot(c, vec3(0.299,0.587,0.114));
       c = mix(vec3(l), c, uSat); c = mix(c, vec3(l), uDesat);
       c *= vec3(1.0 + uWarm*0.035, 1.0, 1.0 - uWarm*0.05);
@@ -93,26 +101,55 @@ composer.addPass(grade);
 const overlay = new Overlay(document.getElementById('ov'), tl);
 
 // ---------- camera shots (relative to the hero) ----------
+// A trailing "!" on a cam cue (e.g. {cam:orbit!}) makes the cut a whip-pan with motion blur.
 const SHOTS = {
   hero:  { pos: [0.35, 1.08, 3.55], look: [0, 1.28, 0], fov: 50, push: [-0.08, 0.04, -0.5] },
+  push:  { pos: [0.25, 1.15, 3.6], look: [0, 1.35, 0], fov: 50, push: [-0.1, 0.18, -1.35] },
+  track: { pos: [0.75, 0.9, 3.0], look: [0.05, 1.4, 0], fov: 56, push: [-1.3, 0.1, 0.2] },
   close: { pos: [0.38, 1.42, 2.15], look: [0, 1.45, 0], fov: 46, push: [-0.12, 0.02, -0.25] },
-  crate: { pos: [0.3, 1.32, 3.9], look: [0.48, 1.5, 0.1], fov: 50, push: [0.08, 0.04, -0.45] },
+  crate: { pos: [0.3, 1.3, 3.9], look: [0.62, 1.52, 0.1], fov: 50, push: [0.08, 0.04, -0.6] },
   low:   { pos: [-0.85, 0.42, 3.0], look: [0.3, 1.95, -1.2], fov: 62, push: [0.25, 0.15, -0.3] },
   wide:  { pos: [0.75, 2.25, 5.4], look: [0.05, 0.75, -0.6], fov: 56, push: [-0.35, -0.1, -0.5] },
+  under: { pos: [0.3, 0.7, 3.9], look: [0, 2.25, 0], fov: 56, push: [-0.2, 0.05, -0.5] },
   side:  { pos: [2.6, 1.3, 1.6], look: [0, 1.35, 0], fov: 50, push: [-0.2, 0, 0.4] },
 };
 const hn = (t, s) => Math.sin(t * 1.3 + s) * 0.6 + Math.sin(t * 2.9 + s * 2.1) * 0.3 + Math.sin(t * 6.1 + s * 0.7) * 0.1;
+const RUN_FROM = -4.2, WALK_FROM = -2.6;
 
 function heroPos(t) {
-  const tf = tl.firstFreeze;
-  const k = clamp(t / (tf + 0.25), 0, 1);
-  const e = 1 - Math.pow(1 - k, 1.6);
-  return new THREE.Vector3(0, 0, -1.6 * (1 - e));
+  const tf = tl.firstFreeze + 0.25;
+  let z;
+  if (t < tf) { const k = clamp(t / tf, 0, 1); z = lerp(RUN_FROM, WALK_FROM, 1 - Math.pow(1 - k, 1.6)); }
+  else if (tl.walk && t > tl.walk.t0) {
+    const { t0, t1 } = tl.walk;
+    const u = clamp((t - t0) / (t1 - t0), 0, 1);
+    // constant pace with soft start/stop
+    const e = u < 0.08 ? (u * u) / 0.16 : u > 0.92 ? 1 - ((1 - u) * (1 - u)) / 0.16 : u - 0.04;
+    z = lerp(WALK_FROM, 0, clamp(e / 0.92, 0, 1));
+  } else z = WALK_FROM;
+  return new THREE.Vector3(0, 0, z);
+}
+function walkAmount(t) {
+  if (!tl.walk) return 0;
+  return smooth((t - tl.walk.t0) / 0.2) * (1 - smooth((t - tl.walk.t1 + 0.1) / 0.25));
+}
+
+const cutInfo = tl.shots.map((s, i) => ({ t: s.t, whip: String(s.v).endsWith('!'), dir: i % 2 ? 1 : -1 }));
+function whipAt(t) {
+  // yaw offset (radians) and blur amount around whip cuts
+  let yaw = 0;
+  for (const c of cutInfo) {
+    if (!c.whip || c.t < 0.5) continue;
+    const before = c.t - t, after = t - c.t;
+    if (before > 0 && before < 0.12) { const k = 1 - before / 0.12; yaw += c.dir * 0.5 * k * k; }
+    if (after >= 0 && after < 0.18) { const k = 1 - after / 0.18; yaw -= c.dir * 0.5 * k * k * k; }
+  }
+  return { yaw, blur: Math.min(1, Math.abs(yaw) / 0.5) * 0.07 };
 }
 
 function cameraAt(t, hp) {
   const sh = tl.at(tl.shots, t);
-  const name = sh.v;
+  const name = String(sh.v).replace('!', '');
   const dur = (() => { const i = tl.shots.indexOf(sh.seg); const n = tl.shots[i + 1]; return n ? n.t - sh.t0 : 4; })();
   const k = smooth(clamp(sh.since / Math.max(1.5, dur), 0, 1));
   const pos = new THREE.Vector3(), look = new THREE.Vector3();
@@ -127,15 +164,16 @@ function cameraAt(t, hp) {
     look.set(...s.look); fov = s.fov;
   }
   pos.add(hp); look.add(hp);
-  // handheld drift + extra shake on booms and while running
-  let shake = 0.012;
+  // handheld drift + extra shake on booms, while running and walking
+  let shake = 0.012 + 0.012 * walkAmount(t);
   for (const b of tl.booms) if (t > b) shake += 0.12 * Math.exp(-(t - b) * 3.5);
   const runK = 1 - smooth((t - tl.firstFreeze) / 0.3);
   shake += 0.02 * runK;
   pos.x += hn(t, 1) * shake; pos.y += hn(t, 2) * shake; look.x += hn(t, 3) * shake * 0.6; look.y += hn(t, 4) * shake * 0.6;
   // a quick punch-in when time stops
   for (const c of tl.cues) if (c.name === 'freeze' && t > c.t) fov -= 3 * Math.exp(-(t - c.t) * 8) * Math.sin(Math.min(1, (t - c.t) * 8) * Math.PI);
-  return { pos, look, fov, roll: hn(t, 5) * shake * 0.3 };
+  const w = whipAt(t);
+  return { pos, look, fov, roll: hn(t, 5) * shake * 0.3, yaw: w.yaw, blur: w.blur };
 }
 
 function blinkAt(t) {
@@ -153,7 +191,7 @@ let lastDebug = -1;
 function renderAt(t) {
   // simulated world
   sim.advanceTo(t);
-  sim.apply();
+  sim.apply(heroPos(t));
   const simT = sim.simT;
   world.explosion.update(simT + 0.38);
   for (const b of tl.booms) if (t >= b) world.boom.update(simT - tl.simTime(b));
@@ -163,6 +201,14 @@ function renderAt(t) {
     n.drawFace({ expr: 'shock', mouth: 0.7, blink: 0, look: [0, -0.3] });
   }
 
+  // the hero gave the frozen crate a spin
+  for (const ts of tl.spins) if (t > ts) {
+    const u = clamp((t - ts) / 1.1, 0, 1);
+    world.crate.rotation.y += Math.PI * 2.5 * (1 - Math.pow(1 - u, 3));
+    world.crate.rotation.z += 0.25 * Math.sin(u * Math.PI);
+  }
+  world.update(simT, t);
+
   // debug blockout mode
   const dbg = tl.toggle(tl.debugSegs, t, 0.01);
   const dOn = dbg > 0.5;
@@ -170,7 +216,7 @@ function renderAt(t) {
     world.setDebug(dOn);
     scene.fog.color.copy(dOn ? FOG_DEBUG : FOG_DAY);
     scene.fog.near = dOn ? 18 : 28; scene.fog.far = dOn ? 80 : 170;
-    hemi.intensity = dOn ? 1.4 : 1.15; sun.color.set(dOn ? '#ffffff' : '#fff1d6');
+    hemi.intensity = dOn ? 1.4 : 1.05; sun.color.set(dOn ? '#ffffff' : '#ffc98a');
     lastDebug = dOn;
   }
 
@@ -183,9 +229,10 @@ function renderAt(t) {
   const fix = (p) => (p === 'run' ? 'talk' : p);
   const pA = runK > 0.5 ? 'run' : fix(poseSeg.prev), pB = runK > 0.5 ? 'run' : fix(poseSeg.v);
   const speak = tl.speaking(t);
-  hero.applyPose(pA, pB, smooth(poseSeg.since / 0.22), t, { talk: speak * (1 - runK), run: runK, flail: pB === 'flail' ? 1 : 0 });
+  const walkK = walkAmount(t);
+  hero.applyPose(pA, pB, smooth(poseSeg.since / 0.22), t, { talk: speak * (1 - runK) * (1 - walkK * 0.5), run: runK, walk: walkK, flail: pB === 'flail' ? 1 : 0 });
   const toCam = Math.atan2(cam.pos.x - hp.x, cam.pos.z - hp.z);
-  hero.root.rotation.y = toCam * 0.55;
+  hero.root.rotation.y = toCam * (0.55 - 0.35 * walkK);
   hero.head.rotation.y += toCam * 0.25;
   const ex = tl.at(tl.exprs, t);
   const look = pB === 'tap' ? [0.8, -0.1] : [Math.sin(t * 0.7) * 0.1, 0];
@@ -195,10 +242,11 @@ function renderAt(t) {
   camera.position.copy(cam.pos);
   camera.lookAt(cam.look);
   camera.rotateZ(cam.roll);
+  camera.rotateY(cam.yaw);
   camera.fov = cam.fov; camera.updateProjectionMatrix();
 
   // shadows follow the action
-  sun.position.set(hp.x + 14, 22, hp.z + 16); sun.target.position.copy(hp); sun.target.updateMatrixWorld();
+  sun.position.copy(hp).add(SUN_OFF); sun.target.position.copy(hp); sun.target.updateMatrixWorld();
 
   // post
   const headW = hero.head.getWorldPosition(tmpV);
@@ -215,6 +263,7 @@ function renderAt(t) {
   }
   if (tl.scaleAt(t) < -0.05) chroma += 0.003;
   grade.uniforms.uChroma.value = chroma;
+  grade.uniforms.uBlur.value = cam.blur;
   grade.uniforms.uTime.value = t;
   grade.uniforms.uDesat.value = dOn ? 0.05 : 0;
   grade.uniforms.uWarm.value = dOn ? 0 : 1;
