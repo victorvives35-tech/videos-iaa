@@ -1,0 +1,167 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#2f86e0'], [.6, '#a6d4f4'], [1, '#fff3e0']]); scene.fog = new THREE.Fog(0xf0e8dc, 90, 600);
+sun.intensity = 3.0; hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 18, p.y + 30, p.z + 22); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= NAPLES STREET =======================
+const road = mesh(new THREE.PlaneGeometry(12, 200), pbr('cobblestone_floor_01', [4, 60]), 0, 0, 10, scene, false); road.rotation.x = -Math.PI / 2; road.receiveShadow = true;
+[-1, 1].forEach(s => { const sw = mesh(new THREE.BoxGeometry(2, 0.18, 200), M(0xc8c0b0, {r: .9}), s * 7, 0.09, 10, scene); sw.receiveShadow = true; });
+const facade = [0xe8b860, 0xd8704a, 0xf0c8a0, 0xe89a7a, 0xf4dc9a, 0xc8a080];
+for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = -70 + Math.floor(i / 2) * 9.5, h = 12 + rnd(i) * 7, col = facade[i % facade.length];
+  mesh(new THREE.BoxGeometry(6, h, 9.4), M(col, {r: .95}), s * 11, h / 2, z, scene).receiveShadow = true;
+  mesh(new THREE.BoxGeometry(6.3, 0.5, 9.6), M(0xf4ece0), s * 11, h + 0.1, z, scene, false);
+  for (let f = 0; f < 3; f++) for (let w = -1; w <= 1; w += 2) { const y = 3.2 + f * 3.4, wz = z + w * 2.2;
+    mesh(new THREE.BoxGeometry(0.1, 1.9, 1.1), M(0x2a3a3a, {r: .4}), s * 7.97, y, wz, scene, false);
+    [-1, 1].forEach(q => mesh(new THREE.BoxGeometry(0.08, 1.9, 0.55), M(0x2f7a4a, {r: .8}), s * 7.92, y, wz + q * 0.85, scene, false));
+    if (f > 0) { mesh(new THREE.BoxGeometry(0.9, 0.12, 1.6), M(0xe8e0d0), s * 7.6, y - 1.05, wz, scene, false); for (let b = 0; b < 5; b++) mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 5), M(0x222222), s * 7.2, y - 0.65, wz - 0.7 + b * 0.35, scene, false); } } }
+// laundry lines across the street
+const cloth = [0xffffff, 0xff4a5a, 0x4a8ae0, 0xffd21a, 0x7ad06a];
+for (let j = 0; j < 6; j++) { const z = -48 + j * 11, y = 8.6 + (j % 2) * 1.4; const ln = mesh(new THREE.CylinderGeometry(0.015, 0.015, 15.6, 4), M(0x333333), 0, y, z, scene, false); ln.rotation.z = Math.PI / 2;
+  for (let c = 0; c < 6; c++) { const cl = mesh(new THREE.PlaneGeometry(0.8, 1.0), M(cloth[(c + j) % 5], {r: .9}), -5 + c * 2 + rnd(j * 7 + c), y - 0.55, z, scene, false); cl.material.side = THREE.DoubleSide; } }
+mesh(new THREE.ConeGeometry(160, 110, 24), M(0x7a8aa0, {r: 1}), 30, 50, -520, scene, false);
+
+// ======================= TABLES, PIZZA =======================
+function terrace(z) { const g = new THREE.Group(); scene.add(g); g.position.set(0, 0, z);
+  const top = new THREE.Group(); g.add(top); mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 28), M(0xffffff, {r: .4}), 0, 0.76, 0.62, top); mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.74, 8), M(0x444444, {m: .6, r: .4}), 0, 0.38, 0.62, top); mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 16), M(0x444444, {m: .6}), 0, 0.02, 0.62, top);
+  // red-white checked cloth
+  const cc = document.createElement('canvas'); cc.width = cc.height = 64; const cg = cc.getContext('2d'); for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) { cg.fillStyle = (a + b) % 2 ? '#e8303a' : '#ffffff'; cg.fillRect(a * 8, b * 8, 8, 8); } const ct = new THREE.CanvasTexture(cc); ct.colorSpace = THREE.SRGBColorSpace; ct.magFilter = THREE.NearestFilter;
+  mesh(new THREE.CylinderGeometry(0.66, 0.7, 0.12, 28), new THREE.MeshStandardMaterial({map: ct, roughness: .9}), 0, 0.73, 0.62, top);
+  const chair = new THREE.Group(); g.add(chair); mesh(new THREE.BoxGeometry(0.55, 0.06, 0.5), M(0x8a5a2a), 0, 0.48, -0.05, chair); mesh(new THREE.BoxGeometry(0.55, 0.6, 0.05), M(0x8a5a2a), 0, 0.8, -0.3, chair);
+  [[-0.24, 0.17], [0.24, 0.17], [-0.24, -0.27], [0.24, -0.27]].forEach(([x, zz]) => mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.48, 6), M(0x5a3a1a), x, 0.24, zz - 0.05, chair, false));
+  const pizza = new THREE.Group(); top.add(pizza); pizza.position.set(0, 0.8, 0.62);
+  mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 32), M(0xd8d8d8, {m: .5, r: .3}), 0, 0, 0, pizza);
+  mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 32), M(0xe8a040, {r: .8}), 0, 0.02, 0, pizza); mesh(new THREE.TorusGeometry(0.35, 0.04, 8, 32), M(0xd08a30, {r: .8}), 0, 0.04, 0, pizza, false).rotation.x = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.02, 32), M(0xd83a20, {r: .6}), 0, 0.05, 0, pizza, false);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.08 + (i % 3) * 0.08; mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.015, 12), M(0xfff4d0, {r: .5}), Math.cos(a) * r, 0.065, Math.sin(a) * r, pizza, false); }
+  for (let i = 0; i < 12; i++) { const a = i * 1.9 + 0.5, r = 0.06 + (i % 4) * 0.07; const p = mesh(new THREE.BoxGeometry(0.06, 0.04, 0.06), M(0xffd83a, {r: .4}), Math.cos(a) * r, 0.085, Math.sin(a) * r, pizza, false); p.rotation.y = i; }
+  for (let i = 0; i < 6; i++) { const a = i * 1.1 + 0.2, r = 0.12 + (i % 2) * 0.1; mesh(new THREE.BoxGeometry(0.08, 0.012, 0.06), M(0xf08a9a, {r: .6}), Math.cos(a) * r, 0.075, Math.sin(a) * r, pizza, false).rotation.y = i * 0.7; }
+  return {g, top, chair, pizza}; }
+function slice() { const g = new THREE.Group(); const geo = new THREE.CylinderGeometry(0.35, 0.35, 0.03, 12, 1, false, -0.35, 0.7); geo.translate(0, 0, -0.18);
+  mesh(geo, M(0xe8a040, {r: .8}), 0, 0, 0, g, false); const top = new THREE.CylinderGeometry(0.31, 0.31, 0.012, 12, 1, false, -0.33, 0.66); top.translate(0, 0.02, -0.18); mesh(top, M(0xd83a20), 0, 0, 0, g, false);
+  [[0.02, -0.12], [-0.04, -0.22], [0.05, -0.3]].forEach(([x, z]) => mesh(new THREE.BoxGeometry(0.05, 0.035, 0.05), M(0xffd83a, {r: .4}), x, 0.035, z + 0.18 - 0.18, g, false)); return g; }
+const T1 = terrace(0);
+
+// ======================= KIDS =======================
+const kid1 = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'spiky', shirt: 0x2b8ad8, eyes: 0x5a3a20});
+const kid2 = makeCharacter2(scene, {hair: 0xb86a2a, hairStyle: 'long', shirt: 0x48b04a, pants: 0x3a3a50, eyes: 0x3a7ed8});
+const sl1 = slice(); kid1.handR.add(sl1); sl1.position.set(0, -0.1, 0.08); sl1.rotation.set(-0.3, 0, 0);
+
+// ======================= STEAMROLLER (built by hand) =======================
+const roller = new THREE.Group(); scene.add(roller);
+const yel = M(0xffc21a, {r: .45}), steel = M(0x8a9098, {m: .7, r: .35}), blk = M(0x1c1c1c, {r: .9});
+const drum = mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.5, 36), steel, 0, 1.1, 2.2, roller); drum.rotation.z = Math.PI / 2;
+[-1, 1].forEach(s => { mesh(RB(0.18, 1.6, 2.6, 0.06), yel, s * 1.38, 1.55, 2.0, roller); mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.22, 16), M(0x333333), s * 1.42, 1.1, 2.2, roller, false).rotation.z = Math.PI / 2; });
+mesh(RB(2.9, 0.25, 2.4, 0.08), yel, 0, 2.38, 2.0, roller);
+mesh(RB(2.3, 1.4, 3.2, 0.15), yel, 0, 1.75, -0.7, roller); mesh(RB(2.32, 0.18, 3.22, 0.05), blk, 0, 1.12, -0.7, roller, false);
+const tyres = [-1, 1].map(s => { const w = mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.65, 28), blk, s * 1.0, 1.0, -1.5, roller); w.rotation.z = Math.PI / 2; mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.67, 16), yel, s * 1.0, 1.0, -1.5, roller, false).rotation.z = Math.PI / 2; return w; });
+[[-0.95, 0.05], [0.95, 0.05], [-0.95, -1.5], [0.95, -1.5]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8), blk, x, 3.25, z, roller, false));
+mesh(RB(2.3, 0.14, 2.0, 0.05), yel, 0, 4.1, -0.72, roller);
+const beacon = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 12), M(0xff8a00, {e: 0xff6a00, ei: 1.5}), 0.7, 4.3, -0.3, roller, false);
+mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 8), blk, -0.8, 3.0, -1.9, roller, false);
+mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 20), blk, 0, 2.85, 0.15, roller, false).rotation.x = -1.0;
+const drv = makeCharacter2(scene, {hair: 0x3a2a1a, hairStyle: 'short', shirt: 0xff7a1a, eyes: 0x4a3a2a}); roller.add(drv.root); drv.root.position.set(0, 1.62, -0.75);
+mesh(new THREE.SphereGeometry(0.44, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffd21a, {r: .4}), 0, 0.55, 0, drv.head); mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), M(0xffd21a, {r: .4}), 0, 0.56, 0.06, drv.head, false);
+const exhaust = makeDust(scene, 10, 0x707070);
+const SPEED = 7;
+const death1 = makeDeath(scene, {fx, camera}), death2 = makeDeath(scene, {fx, camera});
+await texReady();
+
+// ======================= TIMING =======================
+const IMPACT = we(15) + 0.12, IMPACT2 = ws(23) + 0.08, K2Z = SPEED * (IMPACT2 - IMPACT);
+const T2 = terrace(K2Z);
+const T = {B: ws(9) - 0.05, B2: IMPACT - 0.35, B3: IMPACT + 0.35, C: ws(18) - 0.05, D: IMPACT2 - 0.5, E: IMPACT2 + 0.35, END: we(30) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['gusta', 4], ['la', 5], ['pizza', 6, 6, O], ['con', 7, 7, O], ['piña', 8, 8, Y]],
+  [['y', 9], ['te', 10], ['pasa', 11], ['por', 12], ['encima', 13], ['una', 14], ['apisonadora,', 15, 15, P]],
+  [['te', 16, 16, P], ['mueres?', 17, 17, P]],
+  [['Y', 18], ['si', 19], ['no', 20, 20, G], ['te', 21, 21, G], ['gusta,', 22, 22, G]],
+  [['también.', 23, 23, C]],
+  [['¡Envíaselo', 24, 24, Y], ['a', 25], ['quien', 26], ['come', 27], ['pizza', 28, 28, O], ['con', 29, 29, O], ['piña!', 30, 30, Y]],
+], ws);
+const L = makeLabeler(camera);
+
+function seat(kid, z) { kid.root.position.set(0, -0.3, z); kid.legL.rotation.x = kid.legR.rotation.x = -1.45; }
+function flatten(kid, tr, z, imp, t) { const q = t - imp; if (q < 0) { tr.top.scale.y = tr.chair.scale.y = 1; return; }
+  kid.root.visible = false; kid.pancake.visible = true; kid.pancake.position.set(0, 0.03, z + 0.2); kid.pancake.rotation.set(0, Math.PI, 0);
+  const f = clamp((q - 0.12) / 0.12); tr.top.scale.set(1 + f * 0.4, 1 - f * 0.94, 1 + f * 0.2); tr.chair.scale.set(1 + f * 0.3, 1 - f * 0.93, 1); }
+
+function draw(t) {
+  fov(46); exhaust.hide();
+  [kid1, kid2].forEach(k => k.reset(t)); seat(kid1, 0); seat(kid2, K2Z); kid1.smile.scale.set(1.4, 1.4, 1);
+  const gz = -3.6 + SPEED * (t - IMPACT); roller.position.set(0, 0, gz); drum.rotation.x = -gz / 1.1; tyres.forEach(w => w.rotation.x = -gz / 1.0);
+  roller.position.y = Math.abs(Math.sin(t * 9)) * 0.03; beacon.rotation.y = t * 8; beacon.material.emissiveIntensity = 1 + Math.abs(Math.sin(t * 8)) * 2;
+  drv.reset(t); drv.legL.rotation.x = drv.legR.rotation.x = -1.4; drv.armL.rotation.set(-1.1, 0, 0.2); drv.armR.rotation.set(-1.1, 0, -0.2); drv.head.rotation.y = Math.sin(t * 1.3) * 0.4; drv.smile.scale.set(1.3, 1.3, 1);
+  exhaust.update(((t * 0.8) % 1), -0.8, 3.9 + roller.position.y, gz - 1.9, {spread: 0.3, size: 0.4, rise: 2.5});
+  // kid 1: eating happily, then terrified
+  const chew = Math.abs(Math.sin(t * 11)); kid1.armR.rotation.set(-1.9 - chew * 0.15, 0, -0.35); kid1.armL.rotation.set(-0.5, 0, 0);
+  if (t < ws(11)) { kid1.smile.visible = chew < 0.5; kid1.mouthO.visible = chew >= 0.5; kid1.mouthO.scale.set(0.9, 0.5 + chew * 0.5, 1); kid1.head.rotation.x = 0.12; }
+  else { kid1.scared(); kid1.head.rotation.y = 1.4 * (smooth(ws(11), ws(11) + 0.2, t) - smooth(ws(14), ws(14) + 0.2, t)); kid1.armL.rotation.set(0, 0, -2.5); kid1.armR.rotation.set(0, 0, 2.5); }
+  // kid 2: hates it
+  kid2.armR.rotation.set(-1.4, 0, 0.1); kid2.armL.rotation.set(-0.3, 0, -0.3); kid2.smile.visible = false; kid2.mouthO.visible = true; kid2.mouthO.scale.set(0.8, 0.35, 1);
+  kid2.brows.forEach((b, i) => { b.position.y = 0.55; b.rotation.z = Math.PI / 2 + (i ? 0.35 : -0.35); }); kid2.head.rotation.y = t > ws(20) && t < ws(23) - 0.3 ? Math.sin(t * 16) * 0.35 : 0;
+  T2.pizza.position.z = 0.62 + 0.25 * smooth(ws(20) - 0.1, ws(20) + 0.3, t);
+  if (t > IMPACT2 - 0.55 && t < IMPACT2) { kid2.scared(); kid2.armL.rotation.set(0, 0, -2.5); kid2.armR.rotation.set(0, 0, 2.5); }
+  flatten(kid1, T1, 0, IMPACT, t); flatten(kid2, T2, K2Z, IMPACT2, t);
+  sl1.visible = t < IMPACT;
+  sunAt(v3(0, 0, t < T.C ? 0 : K2Z), 10);
+  const D1 = {word: '¡CHAF!', color: '#ffd21a', soulStart: IMPACT + 0.55, soulPos: v3(0, 0.1, 0.2), ringSize: 2.5};
+  const D2 = {word: '¡PLAF!', color: '#7ee06a', soulStart: IMPACT2 + 0.5, soulPos: v3(0, 0.1, K2Z + 0.2), ringSize: 2.5};
+
+  if (t < T.B) { // ---- pizza with pineapple: from the plate to the happy face ----
+    const k = smooth(0, T.B, t); fov(42); setCam(camera, [lerp(0.45, 0.2, k), lerp(1.25, 1.75, k), lerp(2.0, 2.6, k)], [0, lerp(0.82, 1.45, k), lerp(0.62, 0.1, k)]); camera.userData.focus = lerp(1.6, 2.6, k);
+    L.label('PIZZA CON PIÑA', 540, 1430, t, ws(6) - 0.05, T.B, true);
+  } else if (t < T.B2) { // ---- the steamroller comes down the street ----
+    const k = (t - T.B) / (T.B2 - T.B); fov(50); setCam(camera, [lerp(2.6, 2.0, k), lerp(1.5, 1.4, k), lerp(7.5, 6.5, k)], [-1.1, lerp(1.6, 2.0, k), -6], t > ws(13) ? 0.03 : 0.006, t); camera.userData.focus = 7;
+    L.label('APISONADORA', 540, 560, t, ws(15) - 0.05, T.B2);
+    if (t > ws(11)) shout(fx, t, ws(11), T.B2, 300, 1200, '¡¿PERO QUÉ...?!', {size: 52});
+  } else if (t < T.B3) { // ---- impact ----
+    const k = (t - T.B2) / (T.B3 - T.B2); fov(50); setCam(camera, [lerp(6.6, 6.2, k), 2.3, lerp(4.6, 4.2, k)], [0, 1.4, -0.6], 0.04, t); camera.userData.focus = 8;
+    death1.update(t, IMPACT, v3(0, 0.6, 0), D1);
+  } else if (t < T.C) { // ---- a pancake with pineapple ----
+    const k = (t - T.B3) / (T.C - T.B3); fov(48); setCam(camera, [lerp(2.6, 2.2, k), lerp(4.8, 5.4, k), lerp(-4.6, -5.2, k)], [0, lerp(0.4, 1.0, k), 0.6]); camera.userData.focus = 6.5;
+    death1.update(t, IMPACT, v3(0, 0.6, 0), D1);
+    L.label('PIZZA... Y NIÑO', 540, 1430, t, IMPACT + 0.5, T.C, true);
+  } else if (t < T.D) { // ---- the kid who hates pineapple ----
+    const k = (t - T.C) / (T.D - T.C); fov(46); setCam(camera, [lerp(-0.9, -0.6, k), lerp(1.8, 1.7, k), K2Z + lerp(3.6, 3.0, k)], [0, 1.2, K2Z - 0.6]); camera.userData.focus = 3.4;
+    death1.soul.visible = false;
+    L.label('NO LE GUSTA', 540, 1430, t, ws(20) - 0.05, T.D, true); if (t > ws(21)) shout(fx, t, ws(21), T.D, 760, 560, '¡PUAJ!', {size: 64});
+  } else if (t < T.E) { // ---- the roller keeps going ----
+    const k = (t - T.D) / (T.E - T.D); fov(50); setCam(camera, [lerp(-6.6, -6.2, k), 2.3, K2Z + lerp(4.6, 4.2, k)], [0, 1.4, K2Z - 0.6], 0.04, t); camera.userData.focus = 8;
+    death1.soul.visible = false; death2.update(t, IMPACT2, v3(0, 0.6, K2Z), D2);
+  } else { // ---- two pancakes, two souls ----
+    const k = clamp((t - T.E) / (T.END - T.E)); fov(48); setCam(camera, [lerp(-2.6, -3.2, k), lerp(5.0, 6.0, k), K2Z + lerp(-4.8, -6, k)], [0, lerp(0.6, 1.8, k), K2Z + 0.6]); camera.userData.focus = 7;
+    death1.update(t, IMPACT, v3(0, -50, 0), {...D1, word: '', soulPos: v3(1.2, -2.2, K2Z + 0.6), punch: 0});
+    death2.update(t, IMPACT2, v3(0, 0.6, K2Z), D2);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(24), T.END, 'ENVÍASELO A QUIEN COME PIZZA CON PIÑA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/mandolin.mp3', t: 0, v: 0.35}, {f: 'sfx/roller.mp3', t: ws(9) - 0.3, v: 0.35}, {f: 'sfx/crunch.mp3', t: IMPACT - 0.02, v: 0.7},
+  {f: 'sfx/mandolin.mp3', t: ws(18) - 0.2, v: 0.3}, {f: 'sfx/roller.mp3', t: IMPACT2 - 1.6, v: 0.25}, {f: 'sfx/crunch.mp3', t: IMPACT2 + 0.12, v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>

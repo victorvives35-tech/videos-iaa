@@ -5,3 +5,5 @@ mimo
 machupicchu
 muralla
 calcetines
+pinapizza
+mando
