@@ -1,0 +1,31 @@
+# "La guerra de los emús" (Australia, 1932): historia real contada en segunda persona.
+# Motor de historias: los planos ({cam:...}) y las tarjetas ({card:...}) están en engine/stories/emus.js.
+@engine: story
+@story: emus
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.03
+@stability: 0.5
+@style: 0.4
+@music: march
+
+{cam:cold}{card:title}En 1932, Australia le declaró la *guerra* a unos *pájaros*... {cam:coldface!}[mischievously] y *perdió*.
+{cam:vet}Acabas de volver de la Primera Guerra Mundial, {cam:land}y te dan unas tierras en mitad de la nada para cultivar *trigo*.
+{cam:wheat}Tu cosecha está casi *lista*... {cam:horizon}hasta que ves una nube de *polvo* en el horizonte.
+{cam:flock!}Son *emús*. {card:count}Veinte *mil*.
+{cam:size}Miden casi {card:tall}*dos metros* {cam:speed!}y corren a {card:fast}*cincuenta* kilómetros por hora.
+{cam:eat}Se comen tu *trigo*... {cam:fence!}y te destrozan las *vallas*.
+{cam:office}Así que pedís ayuda al ministro de *Defensa*. {cam:ask}¿Y qué le pedís? {cam:askclose!}[excited] ¡*Ametralladoras*!
+{cam:minister}Y el ministro dice que {card:stamp}*sí*.
+{cam:truck}Llega el comandante *Meredith*, {cam:major}con {card:sold}dos soldados, {card:guns}dos ametralladoras {card:ammo}y diez mil *balas*.
+{cam:dam}Primer plan: {card:plan1}una emboscada en una charca donde beben *mil* emús.
+{cam:ambush}Esperan a tenerlos cerca... {pause:0.3}{cam:fire!}{fire}[excited] ¡y *fuego*!
+{cam:scatter}Pero los emús se separan en *grupitos* {cam:scatter2!}y salen corriendo en todas *direcciones*... {cam:jam!}{jam}y la ametralladora se *atasca*.
+{cam:truckgun}Segundo plan: {card:plan2}la ametralladora, encima de un *camión*.
+{cam:chase}Pero con tanto bache, el camión no los *alcanza*... {cam:bounce}y el soldado no puede *apuntar*.
+{dip}{cam:retreat}A la semana, el ejército se *retira*, {cam:paper}{card:news}y los periódicos se ríen de *ellos*.
+{cam:tally}Lo vuelven a intentar. {cam:tally2}Resultado: {card:bullets}nueve mil ochocientas sesenta *balas*... {card:kills}para novecientos ochenta y seis *emús*. {cam:tallyemu!}{card:ratio}*Diez* balas por pájaro.
+{cam:quote}{card:name}Y el comandante admitió que, con soldados que aguantaran las balas como esos *pájaros*, {cam:army!}podría enfrentarse a cualquier ejército del *mundo*.
+{cam:finale}Así es como Australia perdió una guerra... {cam:finalemu}contra los *emús*.

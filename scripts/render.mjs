@@ -23,7 +23,7 @@ const Q = opt('q', '0.6667');
 const stills = opt('stills', null);
 const extra = opt('extra', '');
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
@@ -31,7 +31,9 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(p).pipe(res);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${server.address().port}/engine/index.html?build=${build}&q=${Q}${extra}`;
+const tl = JSON.parse(fs.readFileSync(path.join(build, 'timeline.json'), 'utf8'));
+const page = tl.settings?.engine === 'story' ? 'story.html' : 'index.html'; // "@engine: story" scripts
+const url = `http://127.0.0.1:${server.address().port}/engine/${page}?build=${build}&q=${Q}${extra}`;
 
 // one browser per worker: each gets its own (software) GPU process
 const browsers = [];
@@ -71,7 +73,6 @@ if (stills) {
   server.close(); process.exit(0);
 }
 
-const tl = JSON.parse(fs.readFileSync(path.join(build, 'timeline.json'), 'utf8'));
 const from = +opt('from', 0), to = +opt('to', tl.duration);
 const N = Math.round((to - from) * FPS);
 console.log(`render: ${N} frames @${FPS}fps, ${WORKERS} workers, q=${Q}`);

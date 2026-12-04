@@ -40,6 +40,12 @@ const POSES = {
   run:     { R: [0, -0.3, -1.4], L: [0, 0.3, -1.4] },
   stiff:   { R: [0.0, -0.12, 0], L: [0.0, 0.12, 0] },
   tpose:   { R: [0.0, -1.5, 0], L: [0.0, 1.5, 0] },
+  aim:     { R: [-1.25, -0.05, -0.35], L: [-1.35, 0.45, -0.55] },
+  hold:    { R: [-0.55, -0.12, -1.05], L: [-0.55, 0.12, -1.05] },
+  salute:  { R: [-0.15, -1.35, -2.35], L: [0.05, 0.28, -0.35] },
+  hips:    { R: [0.25, -0.65, -1.9], L: [0.25, 0.65, -1.9] },
+  facepalm:{ R: [-1.05, -0.25, -2.25], L: [0.05, 0.28, -0.4] },
+  wave:    { R: [-0.2, -2.3, -0.7], L: [0.05, 0.28, -0.35] },
 };
 
 export class Character {
@@ -90,7 +96,9 @@ export class Character {
     body.scale.set(1.0, 1, 0.82); body.position.y = 0.36;
     this.torso.add(body);
     this.bodyMesh = body;
-    if (!p.mannequin) {
+    const outfit = p.outfit || 'hoodie';
+    if (!p.mannequin && outfit !== 'hoodie') this._outfit(outfit);
+    if (!p.mannequin && outfit === 'hoodie') {
       // zipper + pocket + hood
       const zip = mesh(new THREE.BoxGeometry(0.012, 0.42, 0.01), new THREE.MeshBasicMaterial({ color: '#1a1a1a' }), { cast: false });
       zip.position.set(0, 0.38, 0.225); this.torso.add(zip);
@@ -140,8 +148,9 @@ export class Character {
       thumb.position.set(-side * 0.06, 0.02, 0.03); hand.add(thumb);
       const finger = outline(mesh(new THREE.CapsuleGeometry(0.024, 0.075, 4, 10), toonMat(p.glove)), 0.009);
       finger.position.set(0, -0.41, 0.012); finger.visible = false; el.add(finger);
+      const grip = new THREE.Group(); grip.position.y = -0.33; el.add(grip);
       this.torso.add(sh);
-      this.arms.push({ sh, el, side, finger });
+      this.arms.push({ sh, el, side, finger, grip });
     }
 
     // head
@@ -197,7 +206,108 @@ export class Character {
       const band = mesh(new THREE.CylinderGeometry(R * 0.86, R * 0.88, 0.06, 32), toonMat(p.hatTrim));
       band.position.y = 0.27; hatG.add(band);
     }
+    else if (p.hatStyle) this._hat(hatG, p.hatStyle, R);
+    if (p.hair) {
+      // side tufts for the bald and the balding
+      for (const s of [-1, 1]) {
+        const tuft = outline(mesh(new THREE.SphereGeometry(0.13, 16, 12), toonMat(p.hair)), 0.012);
+        tuft.scale.set(0.55, 0.75, 1.1); tuft.position.set(s * 0.37, 0.06, -0.08); this.head.add(tuft);
+      }
+    }
     this.drawFace({ expr: 'neutral', mouth: 0, blink: 0, look: [0, 0] });
+  }
+
+  // clothes other than the hoodie: shirt, uniform, suit
+  _outfit(kind) {
+    const p = this.p, T = this.torso;
+    // front of the torso capsule (radius 0.27, straight part y 0.26..0.46, depth x0.82)
+    const fz = (y) => { const d = y > 0.46 ? y - 0.46 : y < 0.26 ? 0.26 - y : 0; return 0.82 * Math.sqrt(Math.max(0, 0.0729 - d * d)); };
+    const add = (m, x, y, dz = 0, tilt = null) => {
+      m.position.set(x, y, fz(y) + dz);
+      m.rotation.x = tilt ?? -Math.atan2(fz(y + 0.02) - fz(y - 0.02), 0.04) * -1;
+      T.add(m); return m;
+    };
+    const btn = (y, col) => add(mesh(new THREE.SphereGeometry(0.02, 10, 8), toonMat(col), { cast: false }), 0, y, 0.004);
+    const collar = (col) => {
+      for (const s of [-1, 1]) {
+        const c = outline(mesh(new RoundedBoxGeometry(0.15, 0.075, 0.03, 2, 0.012), toonMat(col)), 0.008);
+        c.position.set(s * 0.07, 0.635, fz(0.635) + 0.012); c.rotation.set(-0.75, 0, s * 0.55); T.add(c);
+      }
+    };
+    const pocket = (x, y, col, flap) => {
+      const pk = outline(mesh(new RoundedBoxGeometry(0.12, 0.11, 0.025, 2, 0.01), toonMat(col)), 0.007);
+      add(pk, x, y, 0.004);
+      if (flap) { const f = mesh(new RoundedBoxGeometry(0.13, 0.04, 0.03, 2, 0.01), toonMat(flap)); f.position.set(0, 0.05, 0.008); pk.add(f); }
+    };
+    if (kind === 'shirt') {
+      collar(p.top2);
+      for (const y of [0.52, 0.4, 0.28, 0.16]) btn(y, p.button || '#efe6d2');
+      pocket(0.11, 0.47, p.top2, null);
+    } else if (kind === 'uniform') {
+      collar(p.top2);
+      for (const y of [0.54, 0.42, 0.3]) btn(y, '#d4a72c');
+      pocket(-0.11, 0.47, p.top, p.top2); pocket(0.11, 0.47, p.top, p.top2);
+      const belt = mesh(new THREE.TorusGeometry(0.262, 0.032, 10, 40), toonMat(p.belt || '#5a3a22'));
+      belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.82, 1); belt.position.y = 0.2; T.add(belt);
+      const buckle = outline(mesh(new RoundedBoxGeometry(0.08, 0.07, 0.03, 2, 0.01), toonMat('#d4a72c')), 0.006);
+      buckle.position.set(0, 0.2, 0.225); T.add(buckle);
+    } else if (kind === 'suit') {
+      const shirt = mesh(new THREE.SphereGeometry(0.12, 20, 14), toonMat('#f4f1ea'), { cast: false });
+      shirt.scale.set(0.9, 1.5, 0.3); add(shirt, 0, 0.6, -0.025);
+      const knot = outline(mesh(new THREE.SphereGeometry(0.03, 10, 8), toonMat(p.tie || '#b8322a')), 0.006); add(knot, 0, 0.62, 0.012);
+      const blade = outline(mesh(new THREE.CylinderGeometry(0.045, 0.018, 0.24, 4), toonMat(p.tie || '#b8322a')), 0.006);
+      blade.scale.z = 0.4; add(blade, 0, 0.49, 0.004, 0.25);
+      for (const s of [-1, 1]) {
+        const lap = outline(mesh(new RoundedBoxGeometry(0.06, 0.26, 0.025, 2, 0.01), toonMat(p.top2)), 0.007);
+        lap.position.set(s * 0.085, 0.53, fz(0.53) + 0.006); lap.rotation.set(0.25, 0, s * 0.35); T.add(lap);
+      }
+      btn(0.3, '#222'); btn(0.2, '#222');
+    }
+  }
+
+  _hat(hatG, style, R) {
+    const p = this.p;
+    if (style === 'slouch') {
+      // bush hat: soft crown with a dent, wide brim (army ones pinned up on one side)
+      const crown = outline(mesh(new THREE.CylinderGeometry(R * 0.72, R * 0.86, 0.3, 32), toonMat(p.hat)), 0.016);
+      crown.position.y = 0.36; crown.scale.z = 0.92; hatG.add(crown);
+      const dent = mesh(new THREE.SphereGeometry(R * 0.72, 24, 10, 0, Math.PI * 2, 0, 0.6), toonMat(p.hat));
+      dent.scale.set(1, 0.25, 0.92); dent.position.y = 0.5; hatG.add(dent);
+      const band = mesh(new THREE.CylinderGeometry(R * 0.865, R * 0.875, 0.07, 32), toonMat(p.hatTrim));
+      band.position.y = 0.255; hatG.add(band);
+      const brim = outline(mesh(new THREE.CylinderGeometry(R * 1.62, R * 1.66, 0.03, 40), toonMat(p.hat)), 0.012);
+      brim.position.y = 0.23; hatG.add(brim);
+      if (p.pinned) { brim.rotation.z = 0.32; brim.position.y = 0.25; }
+      else brim.rotation.x = 0.06;
+    } else if (style === 'officer') {
+      const band = outline(mesh(new THREE.CylinderGeometry(R * 0.9, R * 0.88, 0.12, 32), toonMat(p.hatTrim)), 0.012);
+      band.position.y = 0.27; hatG.add(band);
+      const top = outline(mesh(new THREE.CylinderGeometry(R * 1.12, R * 0.92, 0.13, 36), toonMat(p.hat)), 0.016);
+      top.position.y = 0.39; top.rotation.x = -0.08; hatG.add(top);
+      const visor = outline(mesh(new THREE.CylinderGeometry(R * 0.95, R * 0.95, 0.025, 32, 1, false, -Math.PI / 2, Math.PI), toonMat('#1b1b1b')), 0.01);
+      visor.position.set(0, 0.22, 0.12); visor.rotation.x = 0.28; visor.scale.z = 0.75; hatG.add(visor);
+      const badge = outline(mesh(new THREE.SphereGeometry(0.045, 12, 10), toonMat('#e0b437')), 0.006);
+      badge.scale.z = 0.4; badge.position.set(0, 0.3, R * 0.9); hatG.add(badge);
+    } else if (style === 'flatcap') {
+      const cap = outline(mesh(new THREE.SphereGeometry(R * 1.04, 40, 16, 0, Math.PI * 2, 0, 1.05), toonMat(p.hat)), 0.016);
+      cap.scale.set(1.04, 0.85, 1.1); cap.position.set(0, 0.03, 0.02); cap.rotation.x = 0.12; hatG.add(cap);
+      const visor = outline(mesh(new THREE.CylinderGeometry(R * 0.8, R * 0.8, 0.03, 28, 1, false, -Math.PI / 2, Math.PI), toonMat(p.hatTrim)), 0.01);
+      visor.position.set(0, 0.25, 0.18); visor.rotation.x = 0.22; visor.scale.z = 0.7; hatG.add(visor);
+    } else if (style === 'bowler') {
+      const dome = outline(mesh(new THREE.SphereGeometry(R * 0.86, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), toonMat(p.hat)), 0.016);
+      dome.position.y = 0.26; dome.scale.y = 0.95; hatG.add(dome);
+      const brim = outline(mesh(new THREE.CylinderGeometry(R * 1.12, R * 1.15, 0.03, 36), toonMat(p.hat)), 0.012);
+      brim.position.y = 0.26; brim.rotation.x = 0.05; hatG.add(brim);
+      const band = mesh(new THREE.CylinderGeometry(R * 0.87, R * 0.87, 0.06, 32), toonMat(p.hatTrim));
+      band.position.y = 0.29; hatG.add(band);
+    }
+  }
+
+  // hold a prop in a hand (side -1 = right, 1 = left)
+  attach(obj, side = -1) {
+    const a = this.arms.find((x) => x.side === side);
+    a.grip.add(obj);
+    return obj;
   }
 
   // ---------- face ----------
@@ -311,6 +421,19 @@ export class Character {
       ctx.quadraticCurveTo(cx, my + 6, cx + w, my - 4 - lift);
       ctx.bezierCurveTo(cx + w * 0.9, my + h * 1.1, cx - w * 0.9, my + h * 1.1, cx - w, my - 4 + lift);
       ctx.closePath(); ctx.stroke();
+    }
+    if (this.p.mustache) {
+      // bushy handlebar mustache over the top lip
+      ctx.fillStyle = this.p.mustache; ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(cx, my - 30);
+      ctx.bezierCurveTo(cx + 30, my - 52, cx + 92, my - 44, cx + 112, my - 4);
+      ctx.bezierCurveTo(cx + 96, my - 14, cx + 70, my - 4, cx + 44, my - 8);
+      ctx.bezierCurveTo(cx + 24, my - 10, cx + 8, my - 6, cx, my - 12);
+      ctx.bezierCurveTo(cx - 8, my - 6, cx - 24, my - 10, cx - 44, my - 8);
+      ctx.bezierCurveTo(cx - 70, my - 4, cx - 96, my - 14, cx - 112, my - 4);
+      ctx.bezierCurveTo(cx - 92, my - 44, cx - 30, my - 52, cx, my - 30);
+      ctx.fill(); ctx.stroke();
     }
     this.faceTex.needsUpdate = true;
   }

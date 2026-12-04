@@ -91,7 +91,7 @@ export class Overlay {
     } else this.cap.style.opacity = 0;
 
     // ---------- HUD ----------
-    const hudOn = tl.at(tl.hudSegs, t).v !== 'off';
+    const hudOn = tl.settings.hud !== 'off' && tl.at(tl.hudSegs, t).v !== 'off';
     this.hud.style.opacity = hudOn ? 1 : 0;
     const mode = tl.timeMode(t);
     let label = mode.label;

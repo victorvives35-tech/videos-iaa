@@ -34,8 +34,12 @@ export function outlineMat(thickness = 0.018, color = 0x0a0a0a) {
     vertexShader: /* glsl */`
       uniform float thickness;
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vec3 n = normalize(normalMatrix * normal);
+        vec4 p = vec4(position, 1.0); vec3 nn = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;
+        #endif
+        vec4 mv = modelViewMatrix * p;
+        vec3 n = normalize(normalMatrix * nn);
         float d = clamp(-mv.z / 2.6, 0.6, 3.0);
         mv.xyz += n * thickness * d;
         gl_Position = projectionMatrix * mv;

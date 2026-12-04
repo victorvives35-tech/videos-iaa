@@ -5,9 +5,9 @@ import { Character } from './character.js';
 
 export const EXPLOSION_AT = new THREE.Vector3(2.6, 0, -9);
 
-function std(color, o = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, ...o }); }
+export function std(color, o = {}) { return new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0, ...o }); }
 
-function colorize(geo, color) {
+export function colorize(geo, color) {
   const c = new THREE.Color(color);
   const n = geo.attributes.position.count;
   const arr = new Float32Array(n * 3);
@@ -16,7 +16,7 @@ function colorize(geo, color) {
   return geo;
 }
 
-function blobGeo(r, seed, detail = 3, amp = 0.22) {
+export function blobGeo(r, seed, detail = 3, amp = 0.22) {
   let g = new THREE.IcosahedronGeometry(1, detail);
   g.deleteAttribute('uv'); g.deleteAttribute('normal');
   g = mergeVertices(g);

@@ -11,7 +11,9 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const [src, out] = process.argv.slice(2);
+const [src, out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+// --dry: no API call, words timed at a typical narration pace (for blocking out shots)
+const DRY = process.argv.includes('--dry');
 if (!src || !out) { console.error('usage: node scripts/tts.mjs <script.txt> <build-dir>'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 
@@ -46,7 +48,8 @@ for (let i = 0; i < rawText.length; i++) {
   }
   if (ch === '{') {
     const j = rawText.indexOf('}', i);
-    const [name, arg] = rawText.slice(i + 1, j).split(':');
+    const [name, ...rest] = rawText.slice(i + 1, j).split(':');
+    const arg = rest.join(':');
     cues.push({ pos: clean.length, name: name.trim(), arg: arg ? arg.trim() : null });
     i = j; continue;
   }
@@ -65,7 +68,12 @@ ttsText = ttsText.replace(/\s+$/, '');
 const key = crypto.createHash('sha1').update(JSON.stringify([ttsText, settings.voice, settings.model, settings.lang, settings.speed, settings.stability, settings.style])).digest('hex').slice(0, 12);
 const cacheFile = path.join(out, `tts_${key}.json`);
 let tts;
-if (fs.existsSync(cacheFile)) {
+if (DRY) {
+  const chars = [...ttsText]; let t = 0; const st = [], en = [];
+  for (const ch of chars) { st.push(t); t += /[.!?…]/.test(ch) ? 0.32 : /[,:;]/.test(ch) ? 0.16 : 0.062; en.push(t); }
+  tts = { alignment: { characters: chars, character_start_times_seconds: st, character_end_times_seconds: en } };
+  console.log('tts: dry run (no audio)');
+} else if (fs.existsSync(cacheFile)) {
   tts = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
   console.log('tts: cached', cacheFile);
 } else {
@@ -82,7 +90,7 @@ if (fs.existsSync(cacheFile)) {
   tts = await res.json();
   fs.writeFileSync(cacheFile, JSON.stringify(tts));
 }
-fs.writeFileSync(path.join(out, 'voice.mp3'), Buffer.from(tts.audio_base64, 'base64'));
+if (!DRY) fs.writeFileSync(path.join(out, 'voice.mp3'), Buffer.from(tts.audio_base64, 'base64'));
 cues.forEach((c, k) => { c.k = k; });
 
 // ---------- align ----------
@@ -130,6 +138,9 @@ if (pauses.length) {
   chars = chars.map((ch) => ({ ...ch, start: shift(ch.start), end: shift(ch.end) }));
   words = buildWords();
   // voice audio with the silences inserted -> voice.wav
+  if (!DRY) writeVoiceWithPauses();
+}
+function writeVoiceWithPauses() {
   const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(out, 'voice.mp3'), '-f', 'f32le', '-ac', '1', '-ar', '44100', '-'], { maxBuffer: 1 << 30 });
   const src = new Float32Array(dec.stdout.buffer, dec.stdout.byteOffset, dec.stdout.length / 4);
   const parts = []; let from = 0;
@@ -147,7 +158,8 @@ if (pauses.length) {
   let o = 44;
   for (const x of parts) for (let k = 0; k < x.length; k++) { wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x[k])) * 32767), o); o += 2; }
   fs.writeFileSync(path.join(out, 'voice.wav'), wav);
-} else fs.rmSync(path.join(out, 'voice.wav'), { force: true });
+}
+if (!pauses.length) fs.rmSync(path.join(out, 'voice.wav'), { force: true });
 
 const lastEnd = Math.max(words.at(-1).end, ...pauses.map((p) => shift(p.cut)));
 const timedCues = cues.map((c) => {
