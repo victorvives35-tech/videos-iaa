@@ -12,6 +12,7 @@ mkdir -p "$BUILD" output
 echo "== 1/4 voz + línea de tiempo"
 NODE_USE_ENV_PROXY=1 node --no-warnings scripts/tts.mjs "$SCRIPT" "$BUILD"
 echo "== 2/4 render de la escena"
+node scripts/render.mjs "$BUILD" --events | { grep -v "GL Driver" || true; }
 node scripts/render.mjs "$BUILD" --workers "${WORKERS:-3}" --q "${Q:-0.6667}" | { grep -v "GL Driver" || true; }
 echo "== 3/4 música, efectos y mezcla"
 python3 scripts/audio.py "$BUILD"

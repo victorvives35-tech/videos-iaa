@@ -28,7 +28,9 @@ export class Timeline {
     this.timeSegs = [{ t: 0, mode: 'run', ...TIME_MODES.run, from: 1 }];
     for (const c of this.cues) {
       if (TIME_MODES[c.name]) {
-        const m = TIME_MODES[c.name];
+        // a mode can carry its own speed, e.g. {slow:0.1}
+        const m = { ...TIME_MODES[c.name] };
+        if (c.arg && !isNaN(+c.arg)) m.scale = +c.arg;
         const from = this._scaleRaw(c.t);
         this.timeSegs.push({ t: c.t, mode: c.name, ...m, from });
       }
@@ -50,6 +52,15 @@ export class Timeline {
     const w = this.cues.find((c) => c.name === 'walk'), st = this.cues.find((c) => c.name === 'stop');
     this.walk = w ? { t0: w.t, t1: st ? st.t : w.t + 2 } : null;
     this.firstFreeze = (this.cues.find((c) => c.name === 'freeze') || { t: 0.6 }).t;
+    // story overlays: editable guion.txt, viewers chart, white flashes
+    const times = (n) => this.cues.filter((c) => c.name === n).map((c) => c.t);
+    this.docMarks = times('docmark'); this.docDels = times('docdel'); this.docAdds = times('docadd');
+    this.flashes = times('flash');
+    this.retSegs = [{ t: -1, v: null }];
+    for (const c of this.cues) {
+      if (c.name === 'retention') this.retSegs.push({ t: c.t, v: c.arg || 'down' });
+      if (c.name === 'noretention') this.retSegs.push({ t: c.t, v: null });
+    }
 
     // integrate simulated time with a fine fixed step for lookups
     this.HZ = 480;

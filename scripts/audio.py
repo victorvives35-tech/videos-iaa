@@ -99,7 +99,7 @@ def pitch(x, semis, length=None):
 
 S = {n: load(n) for n in ["kick", "clap", "hat", "shaker", "pizz", "marimba", "bass", "boom", "boom_end", "freeze",
                           "rewind", "float", "powerdown", "powerup", "typing", "whoosh", "pop", "slam", "notify",
-                          "tick", "spin", "ambience", "riser"]}
+                          "tick", "spin", "ambience", "riser", "crickets", "sad", "erase", "cheer", "slowmo", "thud"]}
 BASE = {"pizz": 60, "marimba": 72, "bass": 36}
 
 # ---------------------------------------------------------------- story clock (mirror of engine/timeline.js)
@@ -120,6 +120,8 @@ def scale_at(t):
 for c in cues:
     if c["name"] in MODES:
         tgt, ramp = MODES[c["name"]]
+        if c.get("arg") not in (None, "") and re.fullmatch(r"-?[\d.]+", str(c["arg"])):
+            tgt = float(c["arg"])  # e.g. {slow:0.12}
         segs.append((c["t"], tgt, ramp, scale_at(c["t"])))
 ctl_t = np.arange(int((DUR + 1) * 1000)) / 1000
 scale = np.interp(tt, ctl_t, np.array([scale_at(x) for x in ctl_t]))
@@ -177,17 +179,25 @@ for k in stems:
     x[: 2 * SR] += x[L:L + 2 * SR]  # wrap tails so the loop is seamless
     stems[k] = x[:L]
 
-# tape head
+# tape head: every freeze of a running world tape-stops the music, which restarts on the next word
 freezes = times("freeze")
 rate = np.ones(N)
 restarts = []
-if freezes:
-    f0 = freezes[0]
+for f0 in freezes:
+    if scale_at(f0 - 0.01) < 0.5:
+        continue
     back = next((w["start"] for w in words if w["start"] > f0 + 0.05), f0 + 0.6)
     i0, i1, i2 = int(f0 * SR), int((f0 + 0.45) * SR), int(back * SR)
     rate[i0:i1] = np.linspace(1, 0, i1 - i0) ** 1.5
     rate[i1:i2] = 0
     restarts.append(back)
+# slow motion: the music drops to half speed (and an octave down)
+for s0 in times("slow"):
+    s1 = nxt(s0, ["play", "freeze", "rewind", "run"], DUR)
+    i0, i1 = int(s0 * SR), int(s1 * SR)
+    ramp = int(0.3 * SR)
+    rate[i0:i1] = 0.5
+    rate[i0:i0 + ramp] = np.linspace(1, 0.5, ramp)
 for r0 in times("rewind"):
     r1 = nxt(r0, ["play", "run"], r0 + 1)
     i0, i1 = int(r0 * SR), int(r1 * SR)
@@ -198,8 +208,11 @@ for r0 in times("rewind"):
 for s0 in times("slip"):
     s1 = nxt(s0, ["play"], DUR)
     i0, i1 = int(s0 * SR), int(s1 * SR)
-    rate[i0:i1] = np.linspace(1, 0.8, i1 - i0)
-end_hit = times("boom")[-1] if times("boom") else None
+    rate[i0:i1] = np.linspace(1, 0.8, i1 - i0) * rate[max(0, i0 - 1)]
+# the final hit: an explicit {flash}, else the last boom
+end_hit = (times("flash") or times("boom") or [None])[-1]
+for m0 in times("unmute"):
+    restarts.append(m0)
 pos = np.cumsum(rate) / SR
 for j in sorted(restarts):
     i = int(j * SR)
@@ -240,7 +253,14 @@ for a in times("debug"):
     muffle = np.maximum(muffle, env_between(a, nxt(a, ["nodebug"], DUR), 0.06, 0.12))
 for a in times("slip"):
     muffle = np.maximum(muffle, 0.7 * env_between(a, nxt(a, ["play"], DUR), 0.8, 0.02))
+for a in times("slow"):
+    muffle = np.maximum(muffle, 0.55 * env_between(a, nxt(a, ["play", "freeze", "rewind"], DUR), 0.3, 0.05))
 music = music * (1 - muffle) + lowpass(music, 450) * muffle * 1.4
+# {mute} ... {unmute}: the soundtrack stops (awkward silence)
+mute = np.zeros(N)
+for a in times("mute"):
+    mute = np.maximum(mute, env_between(a, nxt(a, ["unmute"], DUR), 0.12, 0.05))
+music *= 1 - mute
 
 # ---------------------------------------------------------------- effects
 sfx = np.zeros(N)
@@ -260,7 +280,7 @@ frozen = 1 - np.clip(np.abs(scale) * 4, 0, 1)
 debug_on = np.zeros(N)
 for a in times("debug"):
     debug_on = np.maximum(debug_on, env_between(a, nxt(a, ["nodebug"], DUR), 0.02, 0.05))
-sfx += amb * 0.10 * (1 - frozen) * (1 - debug_on)
+sfx += amb * 0.10 * (1 - frozen) * (1 - debug_on) * (1 - 0.7 * mute)
 sfx += tick * 0.10 * frozen * (1 - debug_on)
 
 for f in freezes:
@@ -304,9 +324,57 @@ for s0 in times("slip"):
     r = S["riser"]
     pk = np.argmax(np.abs(r))
     place(sfx, r, end - pk / SR, 0.6)
+# booms play on the simulated clock (slow motion stretches them, at least to 30 % speed)
+for b in times("boom"):
+    ib = int(b * SR)
+    r = np.zeros(N)
+    r[ib:] = np.where(scale[ib:] > 0.01, np.maximum(scale[ib:], 0.3), 0)
+    bp = np.cumsum(r)
+    E = S["boom_end"]
+    ok = (bp > 0) & (bp < len(E) - 2)
+    bi = np.clip(bp.astype(int), 0, len(E) - 2)
+    bf = bp - np.floor(bp)
+    sfx += np.where(ok, E[bi] * (1 - bf) + E[bi + 1] * bf, 0) * np.clip(r * 3, 0, 1)
+for s0 in times("slow"):
+    place(sfx, S["slowmo"], s0 - 0.1, 0.7)
 if end_hit:
-    place(sfx, S["boom_end"], end_hit, 1.0)
     place(sfx, kick, end_hit, 1.0)
+    if times("flash"):
+        place(sfx, S["boom"], end_hit, 1.0)
+        place(sfx, S["boom_end"], end_hit + 0.05, 0.8)
+
+# story overlays
+for m0 in times("mute"):
+    m1 = min(nxt(m0, ["unmute"], DUR), nxt(m0, ["retention"], DUR) + 0.4)  # the crickets are a short gag
+    n = int((m1 - m0) * SR)
+    x = np.tile(S["crickets"], n // len(S["crickets"]) + 1)[:n]
+    place(sfx, fade_out(x, 0.3) * smooth(np.arange(n) / (0.4 * SR)), m0, 0.9)
+for c in cues:
+    if c["name"] == "retention" and c["arg"] == "up":
+        place(sfx, S["whoosh"], c["t"], 0.5)
+        place(sfx, S["cheer"], c["t"] + 0.35, 0.55)
+    elif c["name"] == "retention":
+        place(sfx, S["pop"], c["t"], 0.4)
+        place(sfx, S["sad"], c["t"] + 0.4, 0.6)
+for d in times("docmark"):
+    place(sfx, S["pop"], d, 0.5)
+for d in times("docdel"):
+    place(sfx, S["erase"], d, 0.7)
+add_txt = str(tl.get("settings", {}).get("docadd", "{boom}"))
+for d in times("docadd"):
+    for k in range(len(add_txt)):
+        a = int((0.3 + 0.13 * k) * SR) % (len(S["typing"]) - int(0.1 * SR))
+        place(sfx, fade_out(S["typing"][a:a + int(0.08 * SR)], 0.02), d + 0.45 + k / 13, 0.55)
+    place(sfx, S["notify"], d + 0.5 + len(add_txt) / 13, 0.4)
+# impacts recorded by the renderer (scripts/render.mjs --events)
+evf = f"{build}/events.json"
+if os.path.exists(evf):
+    PITCH = {"npc": 0, "crate": 4, "wheel": 6, "truck": -5}
+    for e in json.load(open(evf)):
+        if e["speed"] < 3:
+            continue
+        x = pitch(S["thud"], PITCH.get(e["kind"], 2) + rng.uniform(-1, 1))
+        place(sfx, x, e["t"] - 0.01, min(1.0, e["speed"] / 9) * 0.55)
 
 # footsteps while walking: soft low thuds every half stride
 for w0 in times("walk"):
@@ -320,7 +388,8 @@ for w0 in times("walk"):
         tstep += 0.37
 
 # ---------------------------------------------------------------- voice, ducking, master
-pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{build}/voice.mp3", "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+vfile = f"{build}/voice.wav" if os.path.exists(f"{build}/voice.wav") else f"{build}/voice.mp3"  # wav has the {pause}s
+pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", vfile, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
                      capture_output=True, check=True).stdout
 voice = np.zeros(N)
 place(voice, np.frombuffer(pcm, dtype=np.float32).astype(np.float64), tl["lead"])

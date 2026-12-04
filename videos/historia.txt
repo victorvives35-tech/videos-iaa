@@ -1,0 +1,40 @@
+# "El segundo infinito": historia de algo más de un minuto.
+# Rulo lleva tres días dentro de un segundo congelado para que el pueblo no explote,
+# descubre que su vida es un guion, borra la explosión... y el público se le va.
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@cta: SEGUNDO
+@doc: {freeze} ¡*Quieto*!
+@doc: {walk} Pasear por el segundo
+@doc: {spin} Saludar a *Frágil*
+@doc: {rewind} *Rebobinar*… otra vez
+@doc: {nograv} Flotar un rato
+@doc: {boom}
+@docadd: {slow}{boom}
+
+{cam:hero}{expr:shock}{freeze}[excited] ¡*Quieto*!
+{expr:bored}{pose:shrug}{cam:push}[sighs] Llevo tres días viviendo dentro de *este segundo*.
+{walk}{cam:track!}{pose:talk}{expr:neutral}Cada vez que le doy al play, el pueblo entero salta por los *aires*. {expr:smirk}Así que... no le doy.
+{stop}{cam:crate}{pose:tap}{spin}{expr:happy}Me conozco cada piedra. Esta caja, por ejemplo, se llama *Frágil*. Somos amigos.
+{cam:orbit!}{expr:smirk}{pose:open}He probado de todo. {rewind}*Rebobinar*...
+{play}{expr:shock}{pose:flail}pero vuelve a pasar.
+{freeze}{cam:hero!}[excited] ¡*Quieto*!
+{play}{nograv}{cam:low!}{pose:cheer}{expr:happy}Quitar la *gravedad*... {expr:bored}{pose:shrug}y explota igual, pero *flotando*.
+{grav}{freeze}{debug}{cam:wide!}{expr:shock}{pose:idle}Hasta que un día miré {code}*por debajo*.
+{pose:talk}{expr:smirk}Todo esto es *código*.
+{nocode}{doc}{cam:under!}{pose:point}{expr:shock}Y alguien había escrito *un guion*.
+{expr:angry}{pose:open}Mi vida entera, en un archivo de texto. {cam:below!}{expr:shock}{pose:point}Y en la última línea ponía: {docmark}*boom*.
+{expr:smirk}{pose:tap}[mischievously] Así que hice lo más lógico. {docdel}La *borré*.
+{nodoc}{nodebug}{cam:hero!}{pose:cheer}{expr:happy}Y le di al {play}*play*. {pause:1.6}
+{cam:wide!}{expr:neutral}{pose:idle}Lo que volaba, aterrizó. {cam:ground!}{expr:smirk}Los vecinos, algo doloridos, pero vivos.
+{mute}{pause:0.5}{cam:hero}{expr:happy}[exhales] Silencio. Paz. {pause:0.9}
+{expr:bored}{cam:push!}Y entonces... {retention}{expr:shock}empezasteis a *iros*.
+{cam:close!}{pose:flail}{expr:shock}¡No, no, no! Un vídeo sin explosión no es un *vídeo*.
+{noretention}{debug}{doc}{cam:under!}{expr:smirk}{pose:tap}{docadd}Así que la volví a escribir.
+{unmute}{cam:below!}{pose:point}Pero esta vez, a mi manera...
+{nodoc}{nodebug}{slow:0.12}{boom}{cam:low!}{pose:cheer}{expr:happy}[excited] ¡a *cámara lenta*! {retention:up}{pause:1.4}
+{noretention}{cam:close!}{comment}{expr:smirk}{pose:point}Comenta *SEGUNDO* si quieres ver el día cuatro...
+{slip}{expr:shock}{pose:idle}[whispers] antes de que esto vuelva a *correr*.
+{play}{flash}{nocomment}{pose:flail}{cam:hero}

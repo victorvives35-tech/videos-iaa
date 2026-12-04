@@ -68,7 +68,7 @@ composer.addPass(new RenderPass(scene, camera));
 const bokeh = new BokehPass(scene, camera, { focus: 2.5, aperture: 0.0011, maxblur: 0.0075 });
 if (DOF) composer.addPass(bokeh);
 const bloom = new UnrealBloomPass(new THREE.Vector2(W * QUALITY / 2, H * QUALITY / 2), 0.35, 0.5, 1.7);
-composer.addPass(bloom);
+if (qs.get('bloom') !== '0') composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uChroma: { value: 0 }, uBlur: { value: 0 }, uSat: { value: 1.12 }, uVig: { value: 0.32 },
@@ -112,6 +112,8 @@ const SHOTS = {
   low:   { pos: [-0.85, 0.42, 3.0], look: [0.3, 1.95, -1.2], fov: 62, push: [0.25, 0.15, -0.3] },
   wide:  { pos: [0.75, 2.25, 5.4], look: [0.05, 0.75, -0.6], fov: 56, push: [-0.35, -0.1, -0.5] },
   under: { pos: [0.3, 0.7, 3.9], look: [0, 2.25, 0], fov: 56, push: [-0.2, 0.05, -0.5], cap: 0.495 },
+  below: { pos: [-0.55, 0.6, 3.5], look: [0.15, 2.3, 0], fov: 56, push: [0.25, 0.05, -0.45], cap: 0.495 },
+  ground: { pos: [-1.7, 2.3, 3.1], look: [-2.5, 0.3, 0.7], fov: 56, push: [-0.15, -0.35, -0.3] },
   side:  { pos: [2.6, 1.3, 1.6], look: [0, 1.35, 0], fov: 50, push: [-0.2, 0, 0.4] },
 };
 const hn = (t, s) => Math.sin(t * 1.3 + s) * 0.6 + Math.sin(t * 2.9 + s * 2.1) * 0.3 + Math.sin(t * 6.1 + s * 0.7) * 0.1;
@@ -168,6 +170,7 @@ function cameraAt(t, hp) {
   // handheld drift + extra shake on booms, while running and walking
   let shake = 0.012 + 0.012 * walkAmount(t);
   for (const b of tl.booms) if (t > b) shake += 0.12 * Math.exp(-(t - b) * 3.5);
+  for (const f of tl.flashes) if (t > f) shake += 0.16 * Math.exp(-(t - f) * 3);
   const runK = 1 - smooth((t - tl.firstFreeze) / 0.3);
   shake += 0.02 * runK;
   pos.x += hn(t, 1) * shake; pos.y += hn(t, 2) * shake; look.x += hn(t, 3) * shake * 0.6; look.y += hn(t, 4) * shake * 0.6;
@@ -197,6 +200,10 @@ function renderAt(t) {
   world.explosion.update(simT + 0.38);
   for (const b of tl.booms) if (t >= b) world.boom.update(simT - tl.simTime(b));
   if (!tl.booms.some((b) => t >= b)) world.boom.update(-1);
+  // a hot fireball would bloom the whole frame white (worst in slow motion): hold the bloom back
+  let hot = 0;
+  for (const b of tl.booms) if (t >= b) hot = Math.max(hot, Math.exp(-Math.max(0, simT - tl.simTime(b)) * 0.8));
+  bloom.strength = 0.35 * (1 - 0.85 * hot);
   for (const n of world.npcs) {
     n.applyPose('flail', 'flail', 1, simT * 1.0 + n.seed, { flail: 1 });
     n.drawFace({ expr: 'shock', mouth: 0.7, blink: 0, look: [0, -0.3] });
@@ -260,7 +267,12 @@ function renderAt(t) {
     if (c.name === 'freeze') { chroma += 0.012 * Math.exp(-s * 9); flash += 0.22 * Math.exp(-s * 16); }
     if (c.name === 'rewind') chroma += 0.006 * Math.exp(-s * 3);
     if (c.name === 'debug' || c.name === 'nodebug') flash += 0.5 * Math.exp(-s * 18);
-    if (c.name === 'boom') flash += Math.min(1, s * 16) * Math.exp(-s * 5.5) * 0.9;
+    if (c.name === 'boom') {
+      // on the simulated clock, so a slow-motion boom glows instead of flashing
+      const sb = Math.max(0, simT - tl.simTime(c.t)), k = Math.min(1, Math.abs(tl.scaleAt(t)));
+      flash += Math.min(1, sb * 16) * Math.exp(-sb * 5.5) * 0.9 * k * k;
+    }
+    if (c.name === 'flash') flash += Math.min(1, s * 20) * Math.exp(-s * 3.2);
   }
   if (tl.scaleAt(t) < -0.05) chroma += 0.003;
   grade.uniforms.uChroma.value = chroma;
@@ -285,6 +297,15 @@ function renderAt(t) {
 }
 
 window.renderAt = renderAt;
+// impacts of the big bodies (neighbours, crate, truck) in real time, for the sound mix
+window.collectEvents = () => {
+  const ev = [];
+  sim.onHit = (b, speed) => ev.push({ t: +sim.t.toFixed(3), kind: b.kind || 'prop', speed: +speed.toFixed(2) });
+  sim.reset();
+  for (let t = 0; t <= tl.duration; t += 1 / 60) sim.advanceTo(t);
+  sim.onHit = null; sim.reset();
+  return ev;
+};
 window.dbg = { world, hero, camera, sim, tl };
 window.timeline = { duration: tl.duration, fps: 30 };
 

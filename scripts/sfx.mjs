@@ -27,6 +27,13 @@ export const SFX = {
   spin: ['Wooden crate spinning fast in the air, rotating whoosh', 1.0],
   ambience: ['Outdoor autumn village ambience with distant birds and light wind', 5.0],
   riser: ['Short tension riser building suspense, rising pitch', 2.0],
+  // story effects
+  crickets: ['Crickets chirping in an awkward comedic silence, quiet night, no music', 4.0],
+  sad: ['Sad trombone wah wah wah waaah, comedic fail sound', 2.6],
+  erase: ['Quick digital glitch zap of a line of text being deleted', 0.8],
+  cheer: ['Big crowd cheering and applauding excitedly', 3.0],
+  slowmo: ['Cinematic slow motion transition, deep bass drop with a long stretched whoosh', 2.5],
+  thud: ['Cartoon character falling and landing hard on dirt ground, heavy bonk thud', 0.8],
   // instrument one-shots for the music
   kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
   clap: ['Single snappy hand clap one shot, dry', 0.5],

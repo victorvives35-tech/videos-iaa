@@ -47,6 +47,16 @@ async function openPage() {
 }
 const shot = (page) => page.screenshot({ type: 'jpeg', quality: 93, clip: { x: 0, y: 0, width: 1080, height: 1920 } });
 
+if (process.argv.includes('--events')) {
+  // impacts of the big bodies, for the sound mix (scripts/audio.py reads events.json)
+  const page = await openPage();
+  const ev = await page.evaluate(() => window.collectEvents());
+  fs.writeFileSync(path.join(build, 'events.json'), JSON.stringify(ev));
+  console.log(`events: ${ev.length} impacts -> ${path.join(build, 'events.json')}`);
+  for (const b of browsers) await b.close();
+  server.close(); process.exit(0);
+}
+
 if (stills) {
   const page = await openPage();
   for (const s of stills.split(',').map(Number)) {

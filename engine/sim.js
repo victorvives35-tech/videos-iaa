@@ -12,6 +12,7 @@ export class Sim {
     this.bodies = bodies; this.tl = tl; this.s0 = s0; this.aimAt = aimAt;
     this.dt = 1 / 240;
     this.dummy = new THREE.Object3D();
+    this._q = new THREE.Quaternion(); this._lie = new THREE.Quaternion(); this._e = new THREE.Euler(); this._c = new THREE.Vector3();
     this.reset();
   }
 
@@ -64,7 +65,7 @@ export class Sim {
       if (y < floor) {
         y = floor;
         if (float < 0.01) {
-          if (vy < -2.2) { vy = -vy * 0.28; vx *= 0.55; vz *= 0.55; }
+          if (vy < -2.2) { if (this.onHit && !b.inst) this.onHit(b, -vy); vy = -vy * 0.28; vx *= 0.55; vz *= 0.55; }
           else { vx = vy = vz = 0; rest = 1; }
         } else vy = Math.max(vy, 0);
       }
@@ -126,6 +127,17 @@ export class Sim {
       if (b.inst) {
         d.position.set(x, y, z); d.rotation.set(rx, ry, rz); d.scale.set(b.s[0], b.s[1], b.s[2]); d.updateMatrix();
         b.inst.setMatrixAt(b.index, d.matrix); touched.add(b.inst);
+      } else if (b.kind === 'npc') {
+        // tumble around the body centre; near the ground, ease into lying face up
+        const q = this._q.setFromEuler(this._e.set(rx, ry, rz));
+        const g = 1 - sm(0, 1.4, y - b.r);
+        if (g > 0) {
+          this._lie.setFromEuler(this._e.set(-Math.PI / 2 + 0.12, 0.9 + i * 2.1, 0, 'YXZ')); // lie face up, then turn
+          q.slerp(this._lie, g);
+        }
+        const c = this._c.set(0, b.centerY || 0, 0).applyQuaternion(q);
+        b.obj.quaternion.copy(q);
+        b.obj.position.set(x - c.x, y - g * (b.r - 0.34) - c.y, z - c.z);
       } else {
         b.obj.position.set(x, y - (b.centerY || 0), z); b.obj.rotation.set(rx, ry, rz);
       }

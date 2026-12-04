@@ -57,7 +57,23 @@
     background: #fffdf6; border-radius: 26px; box-shadow: 0 24px 60px rgba(0,0,0,.45); overflow: visible; border: 5px solid #0b0b0b; }
   #doc .dh { font: 800 40px 'JetBrains Mono', monospace; padding: 22px 30px; border-bottom: 4px dashed #d8cfb8; color: #1a1a1a; display: flex; gap: 14px; align-items: center; }
   #doc .dh span { font-family: 'Noto Color Emoji'; }
-  #doc .db { margin: 0; padding: 22px 30px 34px; font: 600 33px/1.6 'JetBrains Mono', monospace; color: #333; white-space: pre; }
+  #doc .db { margin: 0; padding: 22px 30px 34px; font: 600 33px/1.6 'JetBrains Mono', monospace; color: #333; }
+  #doc .ln { white-space: pre; max-height: 53px; overflow: hidden; background-repeat: no-repeat; background-position: 0 55%; transform-origin: 0 50%; }
+  #doc .ln.del { color: #e0473c; } #doc .ln.del .cue { color: #e0473c; }
+  #doc .ln.mark { background: #ffd8d4; border-radius: 8px; box-shadow: 0 0 0 4px #e0473c; display: inline-block; padding: 0 10px; margin-left: -10px; overflow: visible; }
+  #doc .cur { color: #7c4dff; }
+  #ret { position: absolute; left: 50%; top: 340px; width: 640px; box-sizing: border-box; transform: translateX(-50%); opacity: 0;
+    padding: 22px 26px 18px; border-radius: 30px; background: rgba(9, 20, 48, .95); border: 6px solid #ffd43b; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  #ret .rh { display: flex; align-items: center; gap: 14px; color: #c9d3ea; font: 800 30px 'Inter', sans-serif; letter-spacing: 1px; }
+  #ret .eye { font-family: 'Noto Color Emoji'; font-size: 40px; }
+  #ret b { margin-left: auto; font: 900 52px/1 'Inter Display', Inter, sans-serif; color: #ff453a; letter-spacing: -1px; }
+  #ret.up b { color: #34c759; }
+  #ret svg { display: block; width: 100%; height: 200px; margin-top: 12px; overflow: visible; }
+  #ret .grid { stroke: rgba(255,255,255,.12); stroke-width: 2; fill: none; }
+  #retLine { fill: none; stroke: #ff453a; stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+  #retArea { fill: rgba(255, 69, 58, .18); stroke: none; }
+  #retDot { fill: #fff; stroke: #ff453a; stroke-width: 6; }
+  #ret.up #retLine, #ret.up #retDot { stroke: #34c759; } #ret.up #retArea { fill: rgba(52, 199, 89, .18); }
   #doc .cue { color: #7c4dff; } #doc .hl { background: #ffd43b; color: #111; padding: 0 6px; border-radius: 6px; }
   #doc .stamp { position: absolute; right: -36px; bottom: -40px; padding: 16px 30px; border: 8px solid #e0473c; color: #e0473c; border-radius: 20px;
     font: 900 64px 'Inter Display', Inter, sans-serif; background: rgba(255,253,246,.92); opacity: 0; letter-spacing: -1px; }

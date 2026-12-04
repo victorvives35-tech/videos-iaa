@@ -15,7 +15,8 @@ videos/demo.txt  ──►  voz (ElevenLabs eleven_v4) + tiempos por letra
 
 ```bash
 npm install                      # three.js
-scripts/make.sh videos/demo.txt  # → output/demo.mp4
+scripts/make.sh videos/demo.txt      # → output/demo.mp4     (24 s, demo del estilo)
+scripts/make.sh videos/historia.txt  # → output/historia.mp4 (69 s, "El segundo infinito")
 ```
 
 Requisitos: Node 22+, Playwright con Chromium, ffmpeg, Python 3 con numpy, y acceso a la API
@@ -41,11 +42,15 @@ Vista previa en tiempo real: sirve la carpeta y abre `engine/index.html?build=bu
 
 - `*texto*` → palabra resaltada en amarillo en los subtítulos.
 - `{cue}` → acción que ocurre justo cuando empieza la palabra siguiente.
-- `[etiqueta]` → indicación solo para la voz, no sale en subtítulos: `[excited]`, `[mischievously]`, `[whispers]`…
+- `[etiqueta]` → indicación solo para la voz, no sale en subtítulos: `[excited]`, `[mischievously]`, `[whispers]`, `[sighs]`…
+- `{pause:1.5}` → silencio de 1,5 s en la voz para dejar respirar la acción. Los cues escritos *antes* de la
+  pausa ocurren al empezar el silencio; los de *después*, con la palabra siguiente.
+- `@doc: …` (varias líneas) → contenido del `guion.txt` que aparece en pantalla; `@docadd: …` es la línea que
+  se reescribe con `{docadd}`; `@stamp: …` añade un sello.
 
 | Cue | Efecto |
 | --- | --- |
-| `freeze`, `play`, `rewind`, `slip`, `slow` | reloj del mundo: parar, seguir, rebobinar, "se escapa", cámara lenta |
+| `freeze`, `play`, `rewind`, `slip`, `slow` | reloj del mundo: parar, seguir, rebobinar, "se escapa", cámara lenta (`{slow:0.12}` = velocidad propia) |
 | `nograv`, `grav` | quitar / devolver la gravedad (todo flota) |
 | `debug`, `nodebug` | mundo en gris "sin texturas" con maniquíes y rejilla |
 | `code`, `nocode` | tarjeta de código que se escribe sola |
@@ -54,7 +59,11 @@ Vista previa en tiempo real: sirve la carpeta y abre `engine/index.html?build=bu
 | `walk`, `stop` | el personaje camina por el mundo congelado (apartando escombros) |
 | `spin` | el personaje hace girar la caja congelada |
 | `card:personaje\|camara\|voz\|subs`, `doc`, `nodoc` | tarjetas que entran de golpe y se meten en un `guion.txt` |
-| `cam:hero\|push\|track\|close\|crate\|low\|wide\|under\|side\|orbit` | plano de cámara; con `!` al final (`{cam:low!}`) el corte es un barrido con desenfoque |
+| `docmark`, `docdel`, `docadd` | marcar, tachar y borrar, y volver a escribir la última línea del `guion.txt` |
+| `retention`, `retention:up`, `noretention` | gráfico de espectadores que se desploma / se dispara / se va |
+| `mute`, `unmute` | la música se corta (silencio incómodo con grillos) y vuelve |
+| `flash` | golpe final: destello blanco, temblor y explosión a tope |
+| `cam:hero\|push\|track\|close\|crate\|low\|wide\|under\|below\|ground\|side\|orbit` | plano de cámara; con `!` al final (`{cam:low!}`) el corte es un barrido con desenfoque |
 | `expr:neutral\|smirk\|shock\|happy\|bored\|angry` | expresión de la cara |
 | `pose:talk\|point\|open\|shrug\|tap\|cheer\|idle\|flail` | gesto de brazos |
 | `hud:off`, `hud:on` | ocultar / mostrar el HUD de tiempo |
@@ -69,7 +78,8 @@ los tiempos por carácter de ElevenLabs.
   `world.js` (pueblo, explosión, escombros, modo debug), `sim.js` (física con rebobinado exacto),
   `overlay.js` (subtítulos, HUD, tarjetas), `timeline.js` (cues → curvas de tiempo).
 - `scripts/tts.mjs` — guion → `voice.mp3` + `timeline.json`.
-- `scripts/render.mjs` — renderiza fotogramas en paralelo y codifica con ffmpeg.
+- `scripts/render.mjs` — renderiza fotogramas en paralelo y codifica con ffmpeg; con `--events` apunta los
+  golpes contra el suelo (vecinos, caja, furgoneta) para que el audio ponga los porrazos en su sitio.
 - `scripts/sfx.mjs` — genera la librería de sonidos con ElevenLabs (una vez).
 - `scripts/audio.py` — música secuenciada con samples, efectos, ducking bajo la voz y normalización a -14 LUFS.
 - `scripts/make.sh` — todo en un comando.

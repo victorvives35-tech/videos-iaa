@@ -3,8 +3,11 @@
 //   node scripts/tts.mjs videos/demo.txt build/demo
 // Script syntax: {cue} or {cue:arg} anchors a scene action to the next word,
 // *text* highlights caption words, [tag] is a voice-only direction (e.g. [excited], eleven_v3/v4),
-// "@key: value" lines are settings, "#" lines are comments.
+// "@key: value" lines are settings (repeated "@doc:" lines build the on-screen guion.txt),
+// "#" lines are comments. {pause:1.5} inserts 1.5 s of silence in the voice: cues written
+// before it fire when the pause starts, cues after it on the next word.
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
@@ -22,6 +25,7 @@ for (const line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
   const l = line.trim();
   if (!l || l.startsWith('#')) continue;
   const m = l.match(/^@(\w+)\s*:\s*(.*)$/);
+  if (m && m[1] === 'doc') { (settings.doc ||= []).push(m[2]); continue; }
   if (m) { settings[m[1]] = isNaN(+m[2]) ? m[2] : +m[2]; continue; }
   body.push(l);
 }
@@ -79,6 +83,7 @@ if (fs.existsSync(cacheFile)) {
   fs.writeFileSync(cacheFile, JSON.stringify(tts));
 }
 fs.writeFileSync(path.join(out, 'voice.mp3'), Buffer.from(tts.audio_base64, 'base64'));
+cues.forEach((c, k) => { c.k = k; });
 
 // ---------- align ----------
 const al = tts.alignment;
@@ -98,19 +103,57 @@ else {
   chars = mapped;
 }
 
-const words = [];
-let i = 0;
-while (i < clean.length) {
-  if (clean[i] === ' ') { i++; continue; }
-  let j = i; while (j < clean.length && clean[j] !== ' ') j++;
-  const text = clean.slice(i, j);
-  const letters = [...Array(j - i).keys()].map((k) => i + k).filter((k) => /[\p{L}\p{N}]/u.test(clean[k]));
-  const a = letters.length ? letters[0] : i, b = letters.length ? letters.at(-1) : j - 1;
-  words.push({ text, start: chars[a].start, end: chars[b].end, hl: letters.some((k) => hl[k]), i0: i, i1: j });
-  i = j;
+function buildWords() {
+  const out = [];
+  let i = 0;
+  while (i < clean.length) {
+    if (clean[i] === ' ') { i++; continue; }
+    let j = i; while (j < clean.length && clean[j] !== ' ') j++;
+    const text = clean.slice(i, j);
+    const letters = [...Array(j - i).keys()].map((k) => i + k).filter((k) => /[\p{L}\p{N}]/u.test(clean[k]));
+    const a = letters.length ? letters[0] : i, b = letters.length ? letters.at(-1) : j - 1;
+    out.push({ text, start: chars[a].start, end: chars[b].end, hl: letters.some((k) => hl[k]), i0: i, i1: j });
+    i = j;
+  }
+  return out;
 }
-const lastEnd = words.at(-1).end;
+let words = buildWords();
+
+// ---------- pauses: cut the voice between two words and shift everything after ----------
+const pauses = cues.filter((c) => c.name === 'pause').map((c) => {
+  const prev = words.filter((w) => w.i1 <= c.pos).at(-1), next = words.find((w) => w.i0 >= c.pos);
+  const cut = next ? (prev ? (prev.end + next.start) / 2 : next.start - 0.05) : (prev ? prev.end + 0.1 : LEAD);
+  return { ...c, dur: +c.arg || 1, cut, prevEnd: prev ? prev.end : LEAD };
+}).sort((a, b) => a.cut - b.cut);
+const shift = (t) => t + pauses.reduce((acc, p) => acc + (t >= p.cut ? p.dur : 0), 0);
+if (pauses.length) {
+  chars = chars.map((ch) => ({ ...ch, start: shift(ch.start), end: shift(ch.end) }));
+  words = buildWords();
+  // voice audio with the silences inserted -> voice.wav
+  const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(out, 'voice.mp3'), '-f', 'f32le', '-ac', '1', '-ar', '44100', '-'], { maxBuffer: 1 << 30 });
+  const src = new Float32Array(dec.stdout.buffer, dec.stdout.byteOffset, dec.stdout.length / 4);
+  const parts = []; let from = 0;
+  for (const p of pauses) {
+    const at = Math.max(from, Math.min(src.length, Math.round((p.cut - LEAD) * 44100)));
+    parts.push(src.subarray(from, at), new Float32Array(Math.round(p.dur * 44100)));
+    from = at;
+  }
+  parts.push(src.subarray(from));
+  const n = parts.reduce((a, x) => a + x.length, 0);
+  const wav = Buffer.alloc(44 + n * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(44100, 24); wav.writeUInt32LE(88200, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
+  let o = 44;
+  for (const x of parts) for (let k = 0; k < x.length; k++) { wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x[k])) * 32767), o); o += 2; }
+  fs.writeFileSync(path.join(out, 'voice.wav'), wav);
+} else fs.rmSync(path.join(out, 'voice.wav'), { force: true });
+
+const lastEnd = Math.max(words.at(-1).end, ...pauses.map((p) => shift(p.cut)));
 const timedCues = cues.map((c) => {
+  // a cue written before a pause (same position) fires when the pause starts
+  const p = pauses.find((p) => p.pos === c.pos && p.k >= c.k);
+  if (p) return { t: +(shift(p.prevEnd) + 0.08).toFixed(3), name: c.name, arg: c.arg };
   const w = words.find((w) => w.i0 >= c.pos);
   return { t: w ? w.start : lastEnd + 0.12, name: c.name, arg: c.arg };
 });
