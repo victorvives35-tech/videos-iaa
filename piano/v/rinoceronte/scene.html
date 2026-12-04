@@ -1,0 +1,197 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#3a8ae0'], [.6, '#a8d4f4'], [1, '#fff0e4']]); scene.fog = new THREE.Fog(0xe8e4e0, 80, 420);
+sun.intensity = 3.0; hemi.intensity = 0.75;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 18, p.y + 30, p.z + 22); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+
+// ======================= SHIBUYA-STYLE CROSSING =======================
+const SPEED = 9;
+mesh(new THREE.PlaneGeometry(34, 260), pbr('asphalt_02', [6, 46]), 0, 0, 20, scene, false).rotation.x = -Math.PI / 2;
+[-1, 1].forEach(s => mesh(new THREE.BoxGeometry(6, 0.2, 260), M(0xb8b4ac, {r: .9}), s * 20, 0.1, 20, scene));
+const zebra = new THREE.MeshStandardMaterial({color: 0xf4f4f0, roughness: .7});
+function crossing(cz) { for (let i = 0; i < 26; i++) mesh(new THREE.PlaneGeometry(0.55, 5), zebra, -15.5 + i * 1.24, 0.012, cz, scene, false).rotation.x = -Math.PI / 2; }
+crossing(-1); crossing(31);
+for (let i = 0; i < 22; i++) { const p = mesh(new THREE.PlaneGeometry(0.55, 4.5), zebra, -9 + i * 0.85, 0.012, 6 + i * 0.95, scene, false); p.rotation.set(-Math.PI / 2, 0, Math.PI / 4); }
+for (let i = 0; i < 22; i++) { const p = mesh(new THREE.PlaneGeometry(0.55, 4.5), zebra, 9 - i * 0.85, 0.012, 6 + i * 0.95, scene, false); p.rotation.set(-Math.PI / 2, 0, -Math.PI / 4); }
+const winT = canvasTex(128, 128, g => { g.fillStyle = '#5a6472'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) { g.fillStyle = rnd(x * 8 + y) < 0.3 ? '#c8d8e8' : '#8aa0b8'; g.fillRect(4 + x * 21, 4 + y * 16, 16, 10); } });
+winT.wrapS = winT.wrapT = THREE.RepeatWrapping;
+const ADS = [['#ff3a8a', '#ffd21a', 'KARAOKE'], ['#2a8ae8', '#ffffff', 'RAMEN'], ['#14233b', '#ff4f8b', 'TOKYO'], ['#ffd21a', '#e8303a', 'SUSHI'], ['#7a3ad8', '#7ee06a', 'ANIME'], ['#e8303a', '#ffffff', 'MANGA'], ['#1ab8a8', '#ffffff', 'NEON']];
+const adT = ADS.map(([a, b, txt]) => canvasTex(512, 300, g => { const gr = g.createLinearGradient(0, 0, 512, 300); gr.addColorStop(0, a); gr.addColorStop(1, '#14233b'); g.fillStyle = gr; g.fillRect(0, 0, 512, 300);
+  g.fillStyle = b; g.font = 'bold 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, 160); g.strokeStyle = b; g.lineWidth = 10; g.strokeRect(14, 14, 484, 272); }));
+for (let i = 0; i < 24; i++) { const s = i % 2 ? 1 : -1, z = -70 + Math.floor(i / 2) * 15, h = 22 + rnd(i) * 26, w = 10;
+  const m = new THREE.MeshStandardMaterial({map: winT.clone(), roughness: .6, color: [0xffffff, 0xe8d8c8, 0xd8e0f0, 0xf0e0e8][i % 4]}); m.map.repeat.set(2, h / 6); m.map.needsUpdate = true;
+  mesh(new THREE.BoxGeometry(w, h, 14), m, s * (23 + w / 2), h / 2, z, scene);
+  const ad = mesh(new THREE.PlaneGeometry(8.5, 5), new THREE.MeshBasicMaterial({map: adT[i % ADS.length]}), s * 22.95, 9 + rnd(i + 3) * (h - 16), z, scene, false); ad.rotation.y = -s * Math.PI / 2;
+  const sg = mesh(new THREE.BoxGeometry(0.4, 7, 1.4), new THREE.MeshBasicMaterial({color: new THREE.Color().setHSL(rnd(i + 7), 0.9, 0.6)}), s * 22.6, 4.5, z + 5.5, scene, false); }
+// pedestrians (instanced pegs) on the sidewalks + edge of the crossing
+function pegCrowd(n, place, cols) { const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.22, 0.45, 4, 10), M(0xffffff, {r: .8}), n), head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 14, 10), M(0xf0c4a0, {r: .6}), n), hair = new THREE.InstancedMesh(new THREE.SphereGeometry(0.205, 12, 8, 0, 7, 0, 1.3), M(0xffffff, {r: .8}), n);
+  const m4 = new THREE.Matrix4(); for (let i = 0; i < n; i++) { const [x, y, z, ry] = place(i); m4.makeRotationY(ry).setPosition(x, y + 0.45, z); body.setMatrixAt(i, m4); m4.makeRotationY(ry).setPosition(x, y + 0.98, z); head.setMatrixAt(i, m4); hair.setMatrixAt(i, m4);
+    body.setColorAt(i, new THREE.Color(cols[i % cols.length])); hair.setColorAt(i, new THREE.Color([0x1a1a1a, 0x2a1a10, 0x6a4a2a, 0x1a1a1a, 0xd8d8d8][i % 5])); }
+  [body, head, hair].forEach(m => { m.castShadow = true; scene.add(m); }); return [body, head, hair]; }
+pegCrowd(240, i => { const s = i % 2 ? 1 : -1, x = s * (9 + rnd(i) * 9), z = -60 + rnd(i + 99) * 140; return [x, x * s > 17 ? 0.2 : 0, z, rnd(i + 5) * 6]; }, [0x14233b, 0xe8e8e8, 0x8a8a9a, 0xe85a5a, 0x4a8ae0, 0xf0c030, 0x2a2a2a]);
+
+// ======================= TABLE + BREAKFAST =======================
+function table(z) { const g = grp(); g.position.set(0, 0, z); const top = grp(g); top.position.set(0, 0, -0.62);
+  mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.05, 28), M(0xffffff, {r: .4}), 0, 0.76, 0, top); mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.74, 8), M(0x444444, {m: .6, r: .4}), 0, 0.38, 0, top); mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 16), M(0x444444, {m: .6}), 0, 0.02, 0, top);
+  const chair = grp(g); mesh(new THREE.BoxGeometry(0.55, 0.06, 0.5), M(0xe8303a), 0, 0.48, 0.05, chair); mesh(new THREE.BoxGeometry(0.55, 0.6, 0.05), M(0xe8303a), 0, 0.8, 0.3, chair);
+  [[-0.24, -0.17], [0.24, -0.17], [-0.24, 0.27], [0.24, 0.27]].forEach(([x, zz]) => mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.48, 6), M(0x333333), x, 0.24, zz + 0.05, chair, false));
+  const bowl = grp(top); bowl.position.set(0, 1.0, 0); const bw = mesh(new THREE.SphereGeometry(0.22, 28, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0xffffff, {r: .25}), 0, 0, 0, bowl); bw.material.side = THREE.DoubleSide;
+  mesh(new THREE.TorusGeometry(0.218, 0.012, 6, 32), M(0x3a7ad8), 0, 0, 0, bowl, false).rotation.x = Math.PI / 2;
+  const milk = mesh(new THREE.CircleGeometry(1, 32), M(0xfffdf6, {r: .2}), 0, -100, 0, bowl, false); milk.rotation.x = -Math.PI / 2;
+  const cer = new THREE.InstancedMesh(new THREE.TorusGeometry(0.024, 0.011, 6, 12), M(0xffffff, {r: .7}), 46); for (let i = 0; i < 46; i++) cer.setColorAt(i, new THREE.Color([0xf0a020, 0xe8602a, 0xf4d040, 0x9a5a2a][i % 4])); bowl.add(cer);
+  const fin = Array.from({length: 46}, (_, i) => { const a = rnd(i + z) * 7, r = Math.sqrt(rnd(i + 46 + z)) * 0.15; return [Math.cos(a) * r, Math.sin(a) * r, rnd(i + 92) * 6]; });
+  return {g, top, chair, bowl, milk, cer, fin}; }
+function setMilk(T, level) { if (level <= 0) { T.milk.position.y = -100; return; } const y = -0.21 + level * 0.17; T.milk.position.y = y; T.milk.scale.setScalar(Math.sqrt(Math.max(0, 0.22 * 0.22 - y * y))); }
+const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), one = v3(1, 1, 1);
+function setCereal(T, t, t0, surf, mouth) { for (let i = 0; i < 46; i++) { const [fx_, fz, r] = T.fin[i]; const u = clamp((t - t0 - i * 0.012) / 0.32); let p;
+    if (u <= 0) p = v3(0, -100, 0); else { const end = v3(fx_, surf + 0.012 + (i % 3) * 0.012, fz); p = mouth.clone().lerp(end, u); p.y = lerp(mouth.y, end.y, u * u); }
+    qq.setFromEuler(ee.set(r + t * 3 * (1 - u), r * 2, 0)); m4.compose(p, qq, one); T.cer.setMatrixAt(i, m4); } T.cer.instanceMatrix.needsUpdate = true; }
+const stream = mesh(new THREE.CylinderGeometry(0.018, 0.022, 1, 10), M(0xfffdf6, {r: .2}), 0, -100, 0, scene, false);
+const milkTex = canvasTex(128, 256, g => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 256); g.fillStyle = '#2a6ad8'; g.fillRect(0, 150, 128, 106); g.fillStyle = '#14233b'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('LECHE', 64, 120); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 205, 26, 0, 7); g.fill(); });
+const cerTex = canvasTex(192, 256, g => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, 192, 256); g.fillStyle = '#e8303a'; g.fillRect(0, 0, 192, 70); g.fillStyle = '#fff'; g.font = 'bold 32px sans-serif'; g.textAlign = 'center'; g.fillText('CEREALES', 96, 48);
+  [[60, 150], [120, 170], [90, 210], [140, 120]].forEach(([x, y]) => { g.strokeStyle = '#e8802a'; g.lineWidth = 12; g.beginPath(); g.arc(x, y, 18, 0, 7); g.stroke(); }); });
+function carton() { const g = grp(); const b = mesh(new THREE.BoxGeometry(0.16, 0.3, 0.16), new THREE.MeshStandardMaterial({map: milkTex, roughness: .6}), 0, 0, 0, g); const r = mesh(new THREE.CylinderGeometry(0.001, 0.115, 0.08, 4, 1), M(0xffffff, {r: .6}), 0, 0.19, 0, g); r.rotation.y = Math.PI / 4; return g; }
+function cbox() { const g = grp(); mesh(new THREE.BoxGeometry(0.26, 0.36, 0.09), new THREE.MeshStandardMaterial({map: cerTex, roughness: .6}), 0, 0, 0, g); return g; }
+const T1 = table(0);
+const milk1 = carton(), box1 = cbox(), milk2 = carton(), box2 = cbox();
+
+// ======================= KIDS =======================
+const kid1 = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'short', shirt: 0xe8303a, eyes: 0x5a3a20});
+const kid2 = makeCharacter2(scene, {hair: 0xd8a040, hairStyle: 'spiky', shirt: 0x48b04a, pants: 0x3a3a50, eyes: 0x3a7ed8, glasses: true});
+function xEyes(ch) { const g = grp(ch.head); [-0.15, 0.15].forEach(x => [0.78, -0.78].forEach(r => { const k = mesh(new THREE.BoxGeometry(0.2, 0.045, 0.04), M(0x111111), x, 0.38, 0.37, g, false); k.rotation.z = r; })); g.visible = false; return g; }
+const X1 = xEyes(kid1), X2 = xEyes(kid2);
+
+// ======================= RHINO (built by hand) =======================
+const rhino = grp(); const rg = M(0x8e8e96, {r: .85}), rd = M(0x74747c, {r: .85}), hornM = M(0xe0d4b8, {r: .5});
+const rbody = grp(rhino);
+mesh(new THREE.SphereGeometry(1, 28, 20), rg, 0, 1.6, 0, rbody).scale.set(1.08, 0.98, 1.85); mesh(new THREE.SphereGeometry(0.85, 20, 14), rg, 0, 2.15, 0.9, rbody).scale.set(1.05, 0.6, 1.1);
+[0.95, -0.7].forEach(z => { const tr = mesh(new THREE.TorusGeometry(1.0, 0.07, 8, 32), rd, 0, 1.6, z, rbody, false); tr.scale.set(1.06 * (z > 0 ? 0.96 : 0.98), 0.97, 1); });
+const rhead = grp(rbody); rhead.position.set(0, 1.45, 1.9); rhead.rotation.x = 0.3;
+mesh(new THREE.SphereGeometry(0.62, 22, 16), rg, 0, 0, 0, rhead).scale.set(0.9, 0.85, 1.15);
+const snout = mesh(new THREE.CapsuleGeometry(0.42, 0.6, 8, 16), rg, 0, -0.12, 0.62, rhead); snout.rotation.x = Math.PI / 2;
+const horn = mesh(new THREE.ConeGeometry(0.2, 1.25, 18), hornM, 0, 0.42, 0.95, rhead); horn.rotation.x = 0.75;
+mesh(new THREE.ConeGeometry(0.13, 0.45, 12), hornM, 0, 0.36, 0.38, rhead).rotation.x = 0.35;
+const TIP = grp(horn); TIP.position.set(0, 0.6, 0); const MID = grp(horn); MID.position.set(0, 0.05, 0);
+[-1, 1].forEach(s => { const e = mesh(new THREE.ConeGeometry(0.13, 0.36, 10), rg, s * 0.36, 0.5, -0.25, rhead); e.rotation.z = -s * 0.4;
+  mesh(new THREE.SphereGeometry(0.075, 12, 10), M(0xffffff, {r: .3}), s * 0.42, 0.16, 0.3, rhead, false); mesh(new THREE.SphereGeometry(0.042, 10, 8), M(0x111111), s * 0.45, 0.16, 0.35, rhead, false);
+  const b = mesh(new THREE.BoxGeometry(0.2, 0.05, 0.05), M(0x33333a), s * 0.4, 0.27, 0.34, rhead, false); b.rotation.z = s * 0.45;
+  mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0x2a2a2a), s * 0.15, -0.2, 1.1, rhead, false); });
+const rlegs = [[-0.62, 1.05], [0.62, 1.05], [-0.62, -1.05], [0.62, -1.05]].map(([x, z]) => { const l = grp(rhino); l.position.set(x, 1.2, z); mesh(new THREE.CylinderGeometry(0.3, 0.26, 1.1, 14), rg, 0, -0.55, 0, l); mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 14), rd, 0, -1.12, 0.03, l, false); return l; });
+const rtail = grp(rbody); rtail.position.set(0, 1.9, -1.8); mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.6, 6), rd, 0, -0.3, 0, rtail, false);
+const dust = makeDust(scene, 16, 0xc8b8a0), splash = makeDust(scene, 14, 0xfff6e0);
+const death1 = makeDeath(scene, {fx, camera}), death2 = makeDeath(scene, {fx, camera});
+await texReady();
+
+// ======================= TIMING =======================
+const IMPACT = we(14) + 0.05, IMPACT2 = ws(23) + 0.08;
+const R0 = -3.25; // rhino z when its horn reaches kid 1
+const K2Z = SPEED * (IMPACT2 - IMPACT);
+const T2 = table(K2Z);
+const T = {B: ws(10) - 0.05, B2: IMPACT - 0.35, B3: IMPACT + 0.35, C: ws(17) - 0.05, D: IMPACT2 - 0.5, E: IMPACT2 + 0.35, END: we(30) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['echas', 3], ['la', 4], ['leche', 5, 5, C]], [['antes', 6, 6, O], ['que', 7], ['los', 8], ['cereales', 9, 9, Y]],
+  [['y', 10], ['te', 11], ['embiste', 12, 12, P], ['un', 13], ['rinoceronte,', 14, 14, P]],
+  [['te', 15, 15, P], ['mueres?', 16, 16, P]],
+  [['Y', 17], ['si', 18], ['echas', 19], ['los', 20], ['cereales', 21, 21, Y], ['primero,', 22, 22, G]],
+  [['también.', 23, 23, C]],
+  [['¡Envíaselo', 24, 24, Y], ['a', 25], ['quien', 26], ['echa', 27], ['la', 28], ['leche', 29, 29, C], ['primero!', 30, 30, O]],
+], ws);
+const L = makeLabeler(camera);
+
+function seat(kid, z) { kid.root.position.set(0, -0.3, z); kid.root.rotation.y = Math.PI; kid.legL.rotation.x = kid.legR.rotation.x = -1.45; }
+function hooked(kid, X, anchor, t, ph) { const p = new THREE.Vector3(); anchor.getWorldPosition(p); kid.root.position.set(p.x, p.y - 0.85 + Math.sin(t * 14 + ph) * 0.04, p.z); kid.root.rotation.set(0, Math.PI / 2, Math.sin(t * 7 + ph) * 0.12);
+  kid.legL.rotation.x = -0.9 + Math.sin(t * 14 + ph) * 0.3; kid.legR.rotation.x = -0.7 - Math.sin(t * 14 + ph) * 0.3; kid.armL.rotation.set(Math.sin(t * 14 + ph) * 0.3, 0, -0.5); kid.armR.rotation.set(-Math.sin(t * 14 + ph) * 0.3, 0, 0.5);
+  kid.head.rotation.set(0.2, 0, 0.45); kid.eyes.forEach(e => e.visible = false); kid.brows.forEach(b => b.visible = false); X.visible = true; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.5, 0.6, 1); }
+function tossTable(Tb, t, t0, dir) { const q = t - t0; if (q < 0) { Tb.top.position.set(0, 0, -0.62); Tb.top.rotation.set(0, 0, 0); Tb.chair.position.set(0, 0, 0); Tb.chair.rotation.set(0, 0, 0); return; }
+  const y = Math.max(0, 6 * q - 9 * q * q); Tb.top.position.set(dir * 5 * q, y, -0.62 + 6 * q); Tb.top.rotation.set(q * 6, 0, dir * q * 5);
+  const y2 = Math.max(0, 4 * q - 9 * q * q); Tb.chair.position.set(-dir * 3.5 * q, y2, 5 * q); Tb.chair.rotation.set(-q * 5, q * 3, 0); }
+
+function draw(t) {
+  fov(46); dust.hide(); splash.hide(); stream.position.y = -100; sunAt(v3(0, 0, t < T.C ? 0 : K2Z), 12);
+  [kid1, kid2].forEach(k => { k.reset(t); k.eyes.forEach(e => e.visible = true); k.brows.forEach(b => b.visible = true); }); X1.visible = X2.visible = false; seat(kid1, 0); seat(kid2, K2Z);
+  // rhino gallop
+  const rz = R0 + SPEED * (t - IMPACT); rhino.position.set(0, 0, rz); const ph = t * 15;
+  rlegs.forEach((l, j) => l.rotation.x = Math.sin(ph + (j === 0 || j === 3 ? 0 : Math.PI)) * 0.65); rbody.position.y = Math.abs(Math.sin(ph)) * 0.12; rbody.rotation.x = Math.sin(ph) * 0.04; rtail.rotation.x = 0.4 + Math.sin(ph * 2) * 0.4; rhead.rotation.x = 0.3 + Math.sin(ph) * 0.06;
+  dust.update((t * 1.7) % 1, 0, 0.0, rz - 1.4, {spread: 0.8, size: 0.7, rise: 1.0}); rhino.updateMatrixWorld(true);
+  // breakfast 1: milk first (!), then cereal
+  const pm1 = smooth(ws(5) - 0.35, ws(5) - 0.05, t) - smooth(ws(7) + 0.1, ws(7) + 0.4, t), pc1 = smooth(ws(9) - 0.35, ws(9) - 0.05, t) - smooth(ws(10) + 0.2, ws(10) + 0.5, t);
+  milk1.position.set(0.24, 1.42 + (1 - pm1) * 0.1, -0.62); milk1.rotation.set(0, 0, 1.9 * pm1); milk1.visible = t < ws(9) - 0.3;
+  box1.position.set(-0.22, 1.5, -0.62); box1.rotation.set(0, 0, -2.0 * pc1); box1.visible = t > ws(8) - 0.2 && t < IMPACT - 0.1;
+  const lvl1 = clamp((t - ws(5)) / (ws(7) + 0.1 - ws(5))) * 0.85; setMilk(T1, lvl1); setCereal(T1, t, ws(9) - 0.05, -0.21 + lvl1 * 0.17, v3(-0.1, 0.42, 0));
+  if (pm1 > 0.8 && t < ws(7) + 0.15) { const top = v3(0.12, 1.36, -0.62), bot = v3(0.05, 1.0 - 0.21 + lvl1 * 0.17, -0.62); stream.position.copy(top).lerp(bot, 0.5); stream.scale.y = top.distanceTo(bot); stream.quaternion.setFromUnitVectors(v3(0, 1, 0), top.clone().sub(bot).normalize()); }
+  kid1.armR.rotation.set(-1.3 * Math.max(pm1, 0.5), 0, -0.2); kid1.armL.rotation.set(-1.3 * Math.max(pc1, 0.3), 0, 0.2); kid1.smile.scale.set(1.3, 1.3, 1);
+  // breakfast 2: cereal first, then milk
+  const pc2 = smooth(ws(21) - 0.35, ws(21) - 0.05, t) - smooth(ws(22), ws(22) + 0.3, t), pm2 = smooth(ws(22) + 0.05, ws(22) + 0.35, t);
+  box2.position.set(-0.22, 1.5, K2Z - 0.62); box2.rotation.set(0, 0, -2.0 * pc2); box2.visible = t < ws(22) + 0.4; milk2.position.set(0.24, 1.42, K2Z - 0.62); milk2.rotation.set(0, 0, 1.9 * pm2); milk2.visible = t > ws(21) && t < IMPACT2 - 0.1;
+  setCereal(T2, t, ws(21) - 0.1, -0.2, v3(-0.1, 0.42, 0)); const lvl2 = clamp((t - ws(22) - 0.3) / 0.8) * 0.85; setMilk(T2, lvl2);
+  if (pm2 > 0.8 && t < IMPACT2 - 0.15) { const top = v3(0.12, 1.36, K2Z - 0.62), bot = v3(0.05, 0.8, K2Z - 0.62); stream.position.copy(top).lerp(bot, 0.5); stream.scale.y = top.distanceTo(bot); stream.quaternion.setFromUnitVectors(v3(0, 1, 0), top.clone().sub(bot).normalize()); }
+  kid2.armL.rotation.set(-1.3 * Math.max(pc2, 0.3), 0, 0.2); kid2.armR.rotation.set(-1.3 * Math.max(pm2, 0.3), 0, -0.2); kid2.smile.scale.set(1.6, 1.6, 1); kid2.brows.forEach((b, i) => { b.position.y = 0.56; b.rotation.z = Math.PI / 2 + (i ? -0.3 : 0.3); });
+  // panic before each impact
+  if (t > ws(12) && t < IMPACT) { kid1.scared(); kid1.armL.rotation.set(0, 0, -2.5); kid1.armR.rotation.set(0, 0, 2.5); }
+  if (t > IMPACT2 - 0.55 && t < IMPACT2) { kid2.scared(); kid2.armL.rotation.set(0, 0, -2.5); kid2.armR.rotation.set(0, 0, 2.5); }
+  tossTable(T1, t, IMPACT - 0.12, 1); tossTable(T2, t, IMPACT2 - 0.12, -1);
+  if (t > IMPACT - 0.12 && t < IMPACT + 0.9) splash.update(clamp((t - IMPACT + 0.12) / 0.9), 1.2, 0.9, -0.6, {spread: 0.5, size: 0.18, rise: 1.4});
+  if (t > IMPACT2 - 0.12 && t < IMPACT2 + 0.9) splash.update(clamp((t - IMPACT2 + 0.12) / 0.9), -1.2, 0.9, K2Z - 0.6, {spread: 0.5, size: 0.18, rise: 1.4});
+  // hooked on the horn
+  if (t >= IMPACT) hooked(kid1, X1, t >= IMPACT2 ? MID : TIP, t, 0); if (t >= IMPACT2) hooked(kid2, X2, TIP, t, 1.5);
+  const k1p = kid1.root.position.clone().add(v3(0, 0.9, 0)), k2p = kid2.root.position.clone().add(v3(0, 0.9, 0));
+  const D1 = {word: '¡PUMBA!', color: '#ffd21a', soulStart: IMPACT + 0.5, soulPos: k1p, ringSize: 2.5};
+  const D2 = {word: '¡ZAS!', color: '#7ee06a', soulStart: IMPACT2 + 0.45, soulPos: k2p, ringSize: 2.5};
+
+  if (t < T.B) { // ---- milk first, then cereal ----
+    const k = smooth(0, T.B, t); fov(44); setCam(camera, [lerp(0.5, 0.3, k), lerp(1.75, 1.85, k), lerp(-2.7, -3.2, k)], [0, lerp(1.45, 1.55, k), lerp(-0.6, -0.2, k)]); camera.userData.focus = 2.4;
+    L.label('1º LECHE', 330, 1450, t, ws(5) - 0.05, T.B, true); L.label('2º CEREALES', 750, 1450, t, ws(9) - 0.05, T.B, true);
+  } else if (t < T.B2) { // ---- a rhino charges across the crossing ----
+    const k = (t - T.B) / (T.B2 - T.B); fov(50); setCam(camera, [lerp(1.6, 1.3, k), lerp(1.8, 1.7, k), lerp(3.4, 3.0, k)], [-0.3, lerp(2.0, 1.7, k), -14], t > ws(12) ? 0.035 : 0.008, t); camera.userData.focus = 9;
+    L.label('SHIBUYA, TOKIO', 540, 600, t, T.B + 0.1, T.B2, true, false);
+    if (t > ws(12) + 0.1) shout(fx, t, ws(12) + 0.1, T.B2, 330, 1250, '¡¿UN RINOCERONTE?!', {size: 50});
+  } else if (t < T.B3) { // ---- impact 1 ----
+    const k = (t - T.B2) / (T.B3 - T.B2); fov(50); setCam(camera, [lerp(8.6, 8.2, k), 2.4, lerp(-0.4, 0.2, k)], [0, 1.6, -0.6], 0.04, t); camera.userData.focus = 7;
+    death1.update(t, IMPACT, v3(0, 1.0, 0), D1);
+  } else if (t < T.C) { // ---- running off with kid 1 on its horn ----
+    const k = (t - T.B3) / (T.C - T.B3); fov(48); setCam(camera, [lerp(4.6, 4.2, k), 2.3, rz + lerp(6.4, 5.8, k)], [0, 2.0, rz + 2.8]); camera.userData.focus = 6;
+    death1.update(t, IMPACT, v3(0, 1.0, 0), D1);
+  } else if (t < T.D) { // ---- the cereal-first kid ----
+    const k = (t - T.C) / (T.D - T.C); fov(44); setCam(camera, [lerp(-0.5, -0.3, k), lerp(1.6, 1.75, k), K2Z + lerp(-2.4, -2.9, k)], [0, 1.3, K2Z - 0.3]); camera.userData.focus = 2.6;
+    death1.soul.visible = false; L.label('CEREALES PRIMERO', 540, 1450, t, ws(21) - 0.05, T.D, true);
+  } else if (t < T.E) { // ---- impact 2 ----
+    const k = (t - T.D) / (T.E - T.D); fov(50); setCam(camera, [lerp(-8.6, -8.2, k), 2.4, K2Z + lerp(-0.4, 0.2, k)], [0, 1.6, K2Z - 0.6], 0.04, t); camera.userData.focus = 7;
+    death1.soul.visible = false; death2.update(t, IMPACT2, v3(0, 1.0, K2Z), D2);
+  } else { // ---- two breakfasts, two souls ----
+    const k = clamp((t - T.E) / (T.END - T.E)); fov(48); setCam(camera, [lerp(5.4, 6.2, k), lerp(2.8, 3.2, k), rz + lerp(7.8, 8.8, k)], [0, 2.8, rz + 2.6]); camera.userData.focus = 7;
+    death1.update(t, IMPACT, v3(0, -50, 0), {...D1, word: '', punch: 0}); death2.update(t, IMPACT2, v3(0, 1.0, K2Z), D2);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(24), T.END, 'ENVÍASELO A QUIEN ECHA LA LECHE PRIMERO'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/city.mp3', t: 0, v: 0.25}, {f: 'sfx/pour.mp3', t: ws(5) - 0.15, v: 0.4}, {f: 'sfx/cereal.mp3', t: ws(9) - 0.1, v: 0.4},
+  {f: 'sfx/rhino.mp3', t: ws(10) - 0.2, v: 0.4}, {f: 'sfx/thud.mp3', t: IMPACT - 0.02, v: 0.65},
+  {f: 'sfx/cereal.mp3', t: ws(21) - 0.1, v: 0.3}, {f: 'sfx/rhino.mp3', t: IMPACT2 - 1.3, v: 0.22}, {f: 'sfx/thud.mp3', t: IMPACT2 + 0.12, v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>
