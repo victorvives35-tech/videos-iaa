@@ -203,7 +203,7 @@ function renderAt(t) {
   // a hot fireball would bloom the whole frame white (worst in slow motion): hold the bloom back
   let hot = 0;
   for (const b of tl.booms) if (t >= b) hot = Math.max(hot, Math.exp(-Math.max(0, simT - tl.simTime(b)) * 0.8));
-  bloom.strength = 0.35 * (1 - 0.85 * hot);
+  bloom.strength = 0.35 * (1 - hot) * (1 - hot);
   for (const n of world.npcs) {
     n.applyPose('flail', 'flail', 1, simT * 1.0 + n.seed, { flail: 1 });
     n.drawFace({ expr: 'shock', mouth: 0.7, blink: 0, look: [0, -0.3] });
