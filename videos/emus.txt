@@ -27,5 +27,5 @@
 {cam:chase}Pero con tanto bache, el camión no los *alcanza*... {cam:bounce}y el soldado no puede *apuntar*.
 {dip}{cam:retreat}A la semana, el ejército se *retira*, {cam:paper}{card:news}y los periódicos se ríen de *ellos*.
 {cam:tally}Lo vuelven a intentar. {cam:tally2}Resultado: {card:bullets}nueve mil ochocientas sesenta *balas*... {card:kills}para novecientos ochenta y seis *emús*. {cam:tallyemu!}{card:ratio}*Diez* balas por pájaro.
-{cam:quote}{card:name}Y el comandante admitió que, con soldados que aguantaran las balas como esos *pájaros*, {cam:army!}podría enfrentarse a cualquier ejército del *mundo*.
+{cam:quote}{nocard}{card:name}Y el comandante admitió que, con soldados que aguantaran las balas como esos *pájaros*, {cam:army!}podría enfrentarse a cualquier ejército del *mundo*.
 {cam:finale}Así es como Australia perdió una guerra... {cam:finalemu}contra los *emús*.

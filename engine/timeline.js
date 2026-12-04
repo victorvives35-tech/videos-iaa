@@ -48,7 +48,8 @@ export class Timeline {
     this.walkSegs = this._toggle('walk', 'stop', 0);
     this.docSegs = this._toggle('doc', 'nodoc', 0);
     this.spins = this.cues.filter((c) => c.name === 'spin').map((c) => c.t);
-    this.cards = this.cues.filter((c) => c.name === 'card').map((c) => ({ t: c.t, key: c.arg }));
+    // story mode draws its own cards (engine/cards.js)
+    this.cards = this.settings.engine === 'story' ? [] : this.cues.filter((c) => c.name === 'card').map((c) => ({ t: c.t, key: c.arg }));
     const w = this.cues.find((c) => c.name === 'walk'), st = this.cues.find((c) => c.name === 'stop');
     this.walk = w ? { t0: w.t, t1: st ? st.t : w.t + 2 } : null;
     this.firstFreeze = (this.cues.find((c) => c.name === 'freeze') || { t: 0.6 }).t;

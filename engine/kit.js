@@ -91,10 +91,10 @@ function wheatClump() {
   if (_wheatGeo) return _wheatGeo;
   const R = rng(77), parts = [];
   for (let i = 0; i < 6; i++) {
-    const h = 0.85 + R() * 0.3;
-    const st = new THREE.CylinderGeometry(0.008, 0.012, h, 3, 1, true); st.translate(0, h / 2, 0);
-    const hd = new THREE.CylinderGeometry(0.022, 0.012, 0.16, 4); hd.translate(0, h + 0.07, 0);
-    const awn = new THREE.ConeGeometry(0.03, 0.12, 4); awn.translate(0, h + 0.2, 0);
+    const h = 0.62 + R() * 0.22;
+    const st = new THREE.CylinderGeometry(0.007, 0.01, h, 3, 1, true); st.translate(0, h / 2, 0);
+    const hd = new THREE.CylinderGeometry(0.019, 0.012, 0.13, 5); hd.translate(0, h + 0.06, 0);
+    const awn = new THREE.ConeGeometry(0.019, 0.035, 5); awn.translate(0, h + 0.14, 0);
     const g = mergeGeometries([colorize(st.toNonIndexed(), '#b8a050'), colorize(hd.toNonIndexed(), '#e4b85a'), colorize(awn.toNonIndexed(), '#f0cf7a')]
       .map((x) => { x.deleteAttribute('uv'); return x; }));
     g.rotateZ((R() - 0.5) * 0.25); g.rotateX((R() - 0.5) * 0.25);
@@ -413,8 +413,12 @@ export function crate(label = '.303', { w = 0.9, h = 0.5, d = 0.55 } = {}) {
 
 // puffs of dust (instanced). update(list) with { x, y, z, s } per puff
 export class Puffs {
-  constructor(root, max = 300, color = '#c99a6a') {
-    this.m = new THREE.InstancedMesh(blobGeo(1, 21, 2, 0.25), std(color, { roughness: 1 }), max);
+  // soft: lit flat and slightly see-through, for big hazy dust clouds
+  constructor(root, max = 300, color = '#c99a6a', { soft = false } = {}) {
+    const mat = soft
+      ? new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.45, transparent: true, opacity: 0.82, depthWrite: false })
+      : new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.18 });
+    this.m = new THREE.InstancedMesh(blobGeo(1, 21, 3, 0.16), mat, max);
     this.m.frustumCulled = false; this.m.castShadow = false; this.m.receiveShadow = true;
     this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     root.add(this.m);

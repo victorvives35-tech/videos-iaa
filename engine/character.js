@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toonMat, outline, mesh, checkerTex } from './toon.js';
 import { clamp, lerp, smooth } from './timeline.js';
 
@@ -44,7 +45,7 @@ const POSES = {
   hold:    { R: [-0.55, -0.12, -1.05], L: [-0.55, 0.12, -1.05] },
   salute:  { R: [-0.15, -1.35, -2.35], L: [0.05, 0.28, -0.35] },
   hips:    { R: [0.25, -0.65, -1.9], L: [0.25, 0.65, -1.9] },
-  facepalm:{ R: [-1.05, -0.25, -2.25], L: [0.05, 0.28, -0.4] },
+  facepalm:{ R: [-1.45, -0.02, -2.0], L: [0.05, 0.28, -0.4] },
   wave:    { R: [-0.2, -2.3, -0.7], L: [0.05, 0.28, -0.35] },
 };
 
@@ -255,8 +256,10 @@ export class Character {
       const shirt = mesh(new THREE.SphereGeometry(0.12, 20, 14), toonMat('#f4f1ea'), { cast: false });
       shirt.scale.set(0.9, 1.5, 0.3); add(shirt, 0, 0.6, -0.025);
       const knot = outline(mesh(new THREE.SphereGeometry(0.03, 10, 8), toonMat(p.tie || '#b8322a')), 0.006); add(knot, 0, 0.62, 0.012);
-      const blade = outline(mesh(new THREE.CylinderGeometry(0.045, 0.018, 0.24, 4), toonMat(p.tie || '#b8322a')), 0.006);
-      blade.scale.z = 0.4; add(blade, 0, 0.49, 0.004, 0.25);
+      const bg = new THREE.CylinderGeometry(0.03, 0.05, 0.28, 4); bg.rotateY(Math.PI / 4);
+      const tip = new THREE.ConeGeometry(0.05, 0.06, 4); tip.rotateY(Math.PI / 4); tip.rotateX(Math.PI); tip.translate(0, -0.17, 0);
+      const blade = outline(mesh(mergeGeometries([bg, tip]), toonMat(p.tie || '#b8322a')), 0.006);
+      blade.scale.z = 0.35; add(blade, 0, 0.47, 0.004, 0.22);
       for (const s of [-1, 1]) {
         const lap = outline(mesh(new RoundedBoxGeometry(0.06, 0.26, 0.025, 2, 0.01), toonMat(p.top2)), 0.007);
         lap.position.set(s * 0.085, 0.53, fz(0.53) + 0.006); lap.rotation.set(0.25, 0, s * 0.35); T.add(lap);
