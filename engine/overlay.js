@@ -73,6 +73,7 @@ export class Overlay {
       const k = s < 0.07 ? 0.78 + (s / 0.07) * 0.34 : 1.12 - Math.min(1, (s - 0.07) / 0.09) * 0.12;
       this.cap.style.transform = `translate(-50%, -50%) scale(${k.toFixed(3)})`;
       this.cap.style.opacity = 1;
+      this.cap.style.top = `${((info.capY ?? 0.66) * 100).toFixed(1)}%`;
     } else this.cap.style.opacity = 0;
 
     // ---------- HUD ----------

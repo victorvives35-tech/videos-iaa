@@ -100,15 +100,19 @@ export class Character {
       hood.position.set(0, 0.66, -0.06); hood.rotation.x = Math.PI / 2 - 0.35; this.torso.add(hood);
       if (p.phones) {
         // headphones resting around the neck
-        const dark = toonMat('#26262b'), accent = toonMat('#ff5a3c');
+        const dark = toonMat('#3b3d47'), accent = toonMat('#ff5a3c');
         const band = outline(mesh(new THREE.TorusGeometry(0.22, 0.032, 10, 40, Math.PI * 1.15), dark), 0.01);
         band.rotation.set(Math.PI / 2 + 0.25, 0, Math.PI - 0.075 * Math.PI); band.position.set(0, 0.7, -0.02);
         this.torso.add(band);
         for (const s of [-1, 1]) {
-          const cup = outline(mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 24), dark), 0.012);
-          cup.rotation.set(0.5, 0, Math.PI / 2 + s * 0.5); cup.position.set(s * 0.2, 0.62, 0.16);
-          const ring = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.075, 20), accent);
-          cup.add(ring);
+          // rounded pucks (smooth normals keep the outline clean) with an orange cap facing out
+          const cup = outline(mesh(new THREE.SphereGeometry(0.09, 28, 18), dark), 0.011);
+          cup.scale.set(1, 0.5, 1);
+          cup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(s * 0.55, 0.3, 0.78).normalize());
+          cup.position.set(s * 0.215, 0.5, 0.19);
+          const cap = mesh(new THREE.SphereGeometry(0.06, 24, 14), accent);
+          cap.scale.set(1, 0.5, 1); cap.position.y = 0.072; // local units of the squashed cup
+          cup.add(cap);
           this.torso.add(cup);
         }
       }

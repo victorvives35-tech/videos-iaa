@@ -102,6 +102,7 @@ const overlay = new Overlay(document.getElementById('ov'), tl);
 
 // ---------- camera shots (relative to the hero) ----------
 // A trailing "!" on a cam cue (e.g. {cam:orbit!}) makes the cut a whip-pan with motion blur.
+// cap = caption height (fraction of the frame) for shots where the default 0.66 would cover the face.
 const SHOTS = {
   hero:  { pos: [0.35, 1.08, 3.55], look: [0, 1.28, 0], fov: 50, push: [-0.08, 0.04, -0.5] },
   push:  { pos: [0.25, 1.15, 3.6], look: [0, 1.35, 0], fov: 50, push: [-0.1, 0.18, -1.35] },
@@ -110,7 +111,7 @@ const SHOTS = {
   crate: { pos: [0.3, 1.3, 3.9], look: [0.62, 1.52, 0.1], fov: 50, push: [0.08, 0.04, -0.6] },
   low:   { pos: [-0.85, 0.42, 3.0], look: [0.3, 1.95, -1.2], fov: 62, push: [0.25, 0.15, -0.3] },
   wide:  { pos: [0.75, 2.25, 5.4], look: [0.05, 0.75, -0.6], fov: 56, push: [-0.35, -0.1, -0.5] },
-  under: { pos: [0.3, 0.7, 3.9], look: [0, 2.25, 0], fov: 56, push: [-0.2, 0.05, -0.5] },
+  under: { pos: [0.3, 0.7, 3.9], look: [0, 2.25, 0], fov: 56, push: [-0.2, 0.05, -0.5], cap: 0.495 },
   side:  { pos: [2.6, 1.3, 1.6], look: [0, 1.35, 0], fov: 50, push: [-0.2, 0, 0.4] },
 };
 const hn = (t, s) => Math.sin(t * 1.3 + s) * 0.6 + Math.sin(t * 2.9 + s * 2.1) * 0.3 + Math.sin(t * 6.1 + s * 0.7) * 0.1;
@@ -153,7 +154,7 @@ function cameraAt(t, hp) {
   const dur = (() => { const i = tl.shots.indexOf(sh.seg); const n = tl.shots[i + 1]; return n ? n.t - sh.t0 : 4; })();
   const k = smooth(clamp(sh.since / Math.max(1.5, dur), 0, 1));
   const pos = new THREE.Vector3(), look = new THREE.Vector3();
-  let fov = 52;
+  let fov = 52, capY = 0.66;
   if (name === 'orbit') {
     const a = lerp(0.85, -0.7, k);
     pos.set(Math.sin(a) * 3.1, 1.2 + 0.3 * k, Math.cos(a) * 3.1);
@@ -161,7 +162,7 @@ function cameraAt(t, hp) {
   } else {
     const s = SHOTS[name] || SHOTS.hero;
     pos.set(...s.pos).addScaledVector(new THREE.Vector3(...s.push), k);
-    look.set(...s.look); fov = s.fov;
+    look.set(...s.look); fov = s.fov; capY = s.cap ?? capY;
   }
   pos.add(hp); look.add(hp);
   // handheld drift + extra shake on booms, while running and walking
@@ -173,7 +174,7 @@ function cameraAt(t, hp) {
   // a quick punch-in when time stops
   for (const c of tl.cues) if (c.name === 'freeze' && t > c.t) fov -= 3 * Math.exp(-(t - c.t) * 8) * Math.sin(Math.min(1, (t - c.t) * 8) * Math.PI);
   const w = whipAt(t);
-  return { pos, look, fov, roll: hn(t, 5) * shake * 0.3, yaw: w.yaw, blur: w.blur };
+  return { pos, look, fov, capY, roll: hn(t, 5) * shake * 0.3, yaw: w.yaw, blur: w.blur };
 }
 
 function blinkAt(t) {
@@ -279,7 +280,7 @@ function renderAt(t) {
     crateScreen = [(tmpV.x * 0.5 + 0.5) * W, (-tmpV.y * 0.5 + 0.5) * H, r];
   }
   const fade = smooth((t - (tl.duration - 0.4)) / 0.4);
-  overlay.update(t, { simT, debug: dbg, flash: Math.min(1, flash), crateScreen, fade });
+  overlay.update(t, { simT, debug: dbg, flash: Math.min(1, flash), crateScreen, fade, capY: cam.capY });
   return true;
 }
 
