@@ -1,0 +1,25 @@
+{
+  "name": "videos-iaa",
+  "version": "1.0.0",
+  "description": "Coded shorts: vídeos verticales generados por código a partir de un guion",
+  "scripts": {
+    "make": "scripts/make.sh",
+    "tts": "node --no-warnings scripts/tts.mjs",
+    "render": "node scripts/render.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victorvives35-tech/videos-iaa.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/victorvives35-tech/videos-iaa/issues"
+  },
+  "homepage": "https://github.com/victorvives35-tech/videos-iaa#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "private": true
+}

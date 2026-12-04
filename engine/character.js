@@ -1,0 +1,325 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { toonMat, outline, mesh, checkerTex } from './toon.js';
+import { clamp, lerp, smooth } from './timeline.js';
+
+// A cartoon character: white round head with a drawn face, stick limbs,
+// chunky outlined clothes. Everything is driven by update(t, state).
+
+export const PALETTES = {
+  hero: {
+    skin: '#f7f3ec', top: '#2f6fe0', top2: '#2457b5', hat: '#f2b630', hatTrim: '#d9951c',
+    pom: null, glove: '#5a3a26', boot: '#7b4a2b', hatStyle: 'beanie', strings: '#ffffff', phones: true,
+  },
+  soldier: {
+    skin: '#f2efe8', top: '#6f7a4a', top2: '#545d37', hat: '#5d6a3c', hatTrim: '#3f4828',
+    pom: null, glove: '#3a2f25', boot: '#3a2f25', hatStyle: 'helmet', strings: null,
+  },
+  farmer: {
+    skin: '#f2efe8', top: '#3d6fa8', top2: '#2e5684', hat: '#c9a25a', hatTrim: '#8c6a2e',
+    pom: null, glove: '#6b4a2a', boot: '#5b3a22', hatStyle: 'straw', strings: null,
+  },
+  mannequin: {
+    skin: '#d9d9d9', top: '#bdbdbd', top2: '#a9a9a9', hat: null, hatTrim: null,
+    pom: null, glove: '#9a9a9a', boot: '#2a2a2a', hatStyle: null, strings: null, mannequin: true,
+  },
+};
+
+const POSES = {
+  // [shoulder rx, shoulder rz, elbow rx] for right and left arm; legs rx; hips bob
+  idle:    { R: [0.05, -0.28, -0.35], L: [0.05, 0.28, -0.35] },
+  talk:    { R: [-0.75, -0.35, -1.1], L: [0.05, 0.3, -0.4] },
+  point:   { R: [-1.45, -0.2, -0.05], L: [0.1, 0.3, -0.5] },
+  open:    { R: [-0.7, -0.95, -0.55], L: [-0.7, 0.95, -0.55] },
+  shrug:   { R: [-0.35, -0.75, -1.75], L: [-0.35, 0.75, -1.75] },
+  tap:     { R: [0.05, -0.3, -0.4], L: [-0.45, 1.3, -0.3] },
+  cheer:   { R: [-0.3, -2.55, -0.25], L: [-0.3, 2.55, -0.25] },
+  flail:   { R: [-0.6, -2.3, -0.9], L: [-0.2, 2.1, -1.2] },
+  run:     { R: [0, -0.3, -1.4], L: [0, 0.3, -1.4] },
+  stiff:   { R: [0.0, -0.12, 0], L: [0.0, 0.12, 0] },
+  tpose:   { R: [0.0, -1.5, 0], L: [0.0, 1.5, 0] },
+};
+
+export class Character {
+  constructor({ palette = 'hero', seed = 1, scale = 1 } = {}) {
+    this.p = typeof palette === 'string' ? PALETTES[palette] : palette;
+    this.seed = seed;
+    this.root = new THREE.Group();
+    this.root.scale.setScalar(scale);
+    this.root.userData.keepColor = !this.p.mannequin;
+    this.expr = 'neutral';
+    this._build();
+  }
+
+  _build() {
+    const p = this.p;
+    const black = new THREE.MeshBasicMaterial({ color: 0x0b0b0b });
+    const stick = (len, r = 0.024) => {
+      const g = new THREE.CylinderGeometry(r, r, len, 8);
+      g.translate(0, -len / 2, 0);
+      return mesh(g, black);
+    };
+    this.hips = new THREE.Group(); this.hips.position.y = 0.6; this.root.add(this.hips);
+
+    // legs
+    this.legs = [];
+    for (const side of [-1, 1]) {
+      const pivot = new THREE.Group(); pivot.position.set(side * 0.11, 0, 0);
+      const knee = new THREE.Group(); knee.position.y = -0.29;
+      pivot.add(stick(0.3)); knee.add(stick(0.27));
+      const boot = outline(mesh(new RoundedBoxGeometry(0.17, 0.12, 0.27, 3, 0.05), toonMat(p.boot)), 0.012);
+      boot.position.set(0, -0.27, 0.05);
+      // laces
+      const lace = mesh(new THREE.BoxGeometry(0.06, 0.01, 0.1), new THREE.MeshBasicMaterial({ color: '#efe6d2' }), { cast: false });
+      lace.position.set(0, 0.062, 0.03); boot.add(lace);
+      knee.add(boot);
+      pivot.add(knee);
+      this.hips.add(pivot);
+      this.legs.push({ pivot, knee });
+    }
+
+    // torso
+    this.torso = new THREE.Group(); this.hips.add(this.torso);
+    const bodyGeo = new THREE.CapsuleGeometry(0.27, 0.2, 8, 24);
+    const bodyMat = p.mannequin && this.seed % 3 === 0
+      ? toonMat('#ffffff', { map: checkerTex('#ff2bd6', '#141414', 6) })
+      : toonMat(p.top);
+    const body = outline(mesh(bodyGeo, bodyMat), 0.016);
+    body.scale.set(1.0, 1, 0.82); body.position.y = 0.36;
+    this.torso.add(body);
+    this.bodyMesh = body;
+    if (!p.mannequin) {
+      // zipper + pocket + hood
+      const zip = mesh(new THREE.BoxGeometry(0.012, 0.42, 0.01), new THREE.MeshBasicMaterial({ color: '#1a1a1a' }), { cast: false });
+      zip.position.set(0, 0.38, 0.225); this.torso.add(zip);
+      const pocket = outline(mesh(new RoundedBoxGeometry(0.32, 0.12, 0.05, 2, 0.02), toonMat(p.top2)), 0.008);
+      pocket.position.set(0, 0.2, 0.2); pocket.rotation.x = -0.25; this.torso.add(pocket);
+      const hood = outline(mesh(new THREE.TorusGeometry(0.19, 0.075, 12, 32), toonMat(p.top2)), 0.012);
+      hood.position.set(0, 0.66, -0.06); hood.rotation.x = Math.PI / 2 - 0.35; this.torso.add(hood);
+      if (p.phones) {
+        // headphones resting around the neck
+        const dark = toonMat('#26262b'), accent = toonMat('#ff5a3c');
+        const band = outline(mesh(new THREE.TorusGeometry(0.2, 0.028, 10, 40, Math.PI * 1.15), dark), 0.01);
+        band.rotation.set(Math.PI / 2 + 0.25, 0, Math.PI - 0.075 * Math.PI); band.position.set(0, 0.7, -0.02);
+        this.torso.add(band);
+        for (const s of [-1, 1]) {
+          const cup = outline(mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 24), dark), 0.012);
+          cup.rotation.set(0.35, 0, Math.PI / 2 + s * 0.35); cup.position.set(s * 0.19, 0.64, 0.1);
+          const ring = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.075, 20), accent);
+          cup.add(ring);
+          this.torso.add(cup);
+        }
+      }
+      if (p.strings) {
+        for (const s of [-1, 1]) {
+          const st = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), toonMat(p.strings));
+          st.position.set(s * 0.06, 0.56, 0.2); st.rotation.x = 0.25; this.torso.add(st);
+          const tip = mesh(new THREE.SphereGeometry(0.02, 8, 8), toonMat(p.strings));
+          tip.position.set(s * 0.06, 0.45, 0.225); this.torso.add(tip);
+        }
+      }
+    }
+
+    // arms
+    this.arms = [];
+    for (const side of [-1, 1]) { // -1 = character's right (x negative when facing +z)
+      const sh = new THREE.Group(); sh.position.set(side * 0.25, 0.5, 0);
+      sh.add(stick(0.3));
+      const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+      el.add(stick(0.28));
+      const jg = mesh(new THREE.SphereGeometry(0.024, 8, 8), black); el.add(jg);
+      const hand = outline(mesh(new THREE.SphereGeometry(0.075, 16, 12), toonMat(p.glove)), 0.012);
+      hand.scale.set(1, 1.15, 0.85); hand.position.y = -0.3; el.add(hand);
+      const thumb = outline(mesh(new THREE.SphereGeometry(0.032, 10, 8), toonMat(p.glove)), 0.01);
+      thumb.position.set(-side * 0.06, 0.02, 0.03); hand.add(thumb);
+      this.torso.add(sh);
+      this.arms.push({ sh, el, side });
+    }
+
+    // head
+    this.head = new THREE.Group(); this.head.position.y = 0.95; this.torso.add(this.head);
+    const R = 0.42;
+    const skin = toonMat(p.skin);
+    const headM = outline(mesh(new THREE.SphereGeometry(R, 48, 32), skin), 0.02);
+    headM.scale.set(1, 0.97, 0.92);
+    this.head.add(headM);
+    this.headMesh = headM;
+
+    // face: a canvas painted onto a slightly larger sphere patch in front
+    this.faceCanvas = document.createElement('canvas');
+    this.faceCanvas.width = 640; this.faceCanvas.height = 488;
+    this.faceCtx = this.faceCanvas.getContext('2d');
+    this.faceTex = new THREE.CanvasTexture(this.faceCanvas);
+    this.faceTex.colorSpace = THREE.SRGBColorSpace;
+    this.faceTex.anisotropy = 4;
+    const PHI = 1.9, TH0 = 1.25, THL = 1.45;
+    const faceGeo = new THREE.SphereGeometry(R * 1.004, 48, 32, Math.PI / 2 - PHI / 2, PHI, TH0, THL);
+    const faceMat = toonMat('#ffffff', { map: this.faceTex, transparent: true, depthWrite: false });
+    const face = mesh(faceGeo, faceMat, { cast: false });
+    face.renderOrder = 2;
+    face.scale.copy(headM.scale);
+    this.head.add(face);
+    this.face = face;
+
+    // hats
+    const hatG = new THREE.Group(); hatG.scale.copy(headM.scale); this.head.add(hatG);
+    if (p.hatStyle === 'beanie') {
+      const cap = outline(mesh(new THREE.SphereGeometry(R * 1.05, 48, 24, 0, Math.PI * 2, 0, 1.22), toonMat(p.hat)), 0.018);
+      hatG.add(cap);
+      const brim = outline(mesh(new THREE.TorusGeometry(R * 1.02, 0.06, 16, 64), toonMat(p.hatTrim)), 0.014);
+      brim.rotation.x = Math.PI / 2; brim.position.y = 0.155; brim.scale.z = 1.25; hatG.add(brim);
+      if (p.pom) {
+        const pom = outline(mesh(new THREE.IcosahedronGeometry(0.1, 2), toonMat(p.pom)), 0.014);
+        pom.position.y = R * 1.05 + 0.04; hatG.add(pom);
+      }
+      // leather patch on the cuff
+      const patch = outline(mesh(new RoundedBoxGeometry(0.15, 0.09, 0.03, 2, 0.012), toonMat('#7a4a2b')), 0.008);
+      patch.position.set(0.14, 0.16, R * 0.98); patch.rotation.y = 0.33; hatG.add(patch);
+      hatG.rotation.z = 0.12; hatG.rotation.x = -0.05;
+    } else if (p.hatStyle === 'helmet') {
+      const cap = outline(mesh(new THREE.SphereGeometry(R * 1.08, 40, 20, 0, Math.PI * 2, 0, 1.3), toonMat(p.hat)), 0.018);
+      hatG.add(cap);
+      const rim = outline(mesh(new THREE.CylinderGeometry(R * 1.2, R * 1.22, 0.04, 40), toonMat(p.hatTrim)), 0.012);
+      rim.position.y = 0.11; hatG.add(rim);
+    } else if (p.hatStyle === 'straw') {
+      const cap = outline(mesh(new THREE.CylinderGeometry(R * 0.75, R * 0.9, 0.3, 32), toonMat(p.hat)), 0.016);
+      cap.position.y = 0.38; hatG.add(cap);
+      const rim = outline(mesh(new THREE.CylinderGeometry(R * 1.55, R * 1.6, 0.03, 40), toonMat(p.hat)), 0.012);
+      rim.position.y = 0.24; hatG.add(rim);
+      const band = mesh(new THREE.CylinderGeometry(R * 0.86, R * 0.88, 0.06, 32), toonMat(p.hatTrim));
+      band.position.y = 0.27; hatG.add(band);
+    }
+    this.drawFace({ expr: 'neutral', mouth: 0, blink: 0, look: [0, 0] });
+  }
+
+  // ---------- face ----------
+  drawFace({ expr = 'neutral', mouth = 0, blink = 0, look = [0, 0] }) {
+    const ctx = this.faceCtx, W = 640, H = 488;
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, ey = 150, my = 300, dx = 92;
+    const LW = 9;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0b0b0b';
+    const skin = this.p.skin;
+
+    if (this.p.mannequin) {
+      ctx.fillStyle = '#111';
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + s * 80, ey + 10, 26, 0, Math.PI * 2); ctx.fill(); }
+      ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx - 40, my); ctx.lineTo(cx + 40, my); ctx.stroke();
+      this.faceTex.needsUpdate = true;
+      return;
+    }
+
+    const big = expr === 'shock' ? 1.18 : 1;
+    const rx = 58 * big, ry = 64 * big;
+    const pr = expr === 'shock' ? 11 : 17;
+
+    for (const s of [-1, 1]) {
+      const x = cx + s * dx, y = ey;
+      if (expr === 'happy') {
+        ctx.lineWidth = LW + 2;
+        ctx.beginPath(); ctx.arc(x, y + 18, 40, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        continue;
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.clip();
+      // pupil
+      ctx.fillStyle = '#0b0b0b';
+      ctx.beginPath(); ctx.arc(x + look[0] * 22 - s * 4, y + look[1] * 18 + 6, pr, 0, Math.PI * 2); ctx.fill();
+      // lids
+      let lid = 0, tilt = 0;
+      if (expr === 'smirk') { lid = 0.42; tilt = s * 0.12; }
+      if (expr === 'bored') { lid = 0.55; tilt = 0; }
+      if (expr === 'angry') { lid = 0.35; tilt = -s * 0.35; }
+      lid = Math.max(lid, blink);
+      if (lid > 0) {
+        ctx.fillStyle = skin;
+        const ly = y - ry + lid * 2 * ry;
+        ctx.save(); ctx.translate(x, ly); ctx.rotate(tilt);
+        ctx.fillRect(-rx * 1.5, -ry * 3, rx * 3, ry * 3);
+        ctx.restore();
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
+        ctx.translate(x, ly); ctx.rotate(tilt);
+        ctx.lineWidth = LW; ctx.beginPath(); ctx.moveTo(-rx * 1.2, 0); ctx.lineTo(rx * 1.2, 0); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.lineWidth = LW;
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // mouth
+    const m = clamp(mouth, 0, 1);
+    ctx.lineWidth = LW;
+    if (expr === 'shock' && m < 0.15) {
+      ctx.fillStyle = '#3d0f12';
+      ctx.beginPath(); ctx.ellipse(cx, my + 8, 22, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (m < 0.08 && expr !== 'happy') {
+      ctx.beginPath();
+      if (expr === 'bored') { ctx.moveTo(cx - 40, my); ctx.lineTo(cx + 40, my); }
+      else if (expr === 'smirk') { ctx.moveTo(cx - 50, my + 6); ctx.quadraticCurveTo(cx + 5, my + 22, cx + 52, my - 14); }
+      else { ctx.moveTo(cx - 48, my); ctx.quadraticCurveTo(cx, my + 30, cx + 48, my); }
+      ctx.stroke();
+    } else {
+      // open "D" mouth
+      const w = expr === 'shock' ? 40 : 62 + m * 10;
+      const h = (expr === 'happy' ? 40 : 14) + m * 52;
+      const lift = expr === 'smirk' ? 10 : 0;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - w, my - 4 + lift);
+      ctx.quadraticCurveTo(cx, my + 6, cx + w, my - 4 - lift);
+      ctx.bezierCurveTo(cx + w * 0.9, my + h * 1.1, cx - w * 0.9, my + h * 1.1, cx - w, my - 4 + lift);
+      ctx.closePath();
+      ctx.fillStyle = '#4a1416'; ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = '#e8686e';
+      ctx.beginPath(); ctx.ellipse(cx + 6, my + h * 0.95, w * 0.55, h * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - w, my - 30, w * 2, 26 + (h > 30 ? 6 : 0));
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(cx - w, my - 4 + lift);
+      ctx.quadraticCurveTo(cx, my + 6, cx + w, my - 4 - lift);
+      ctx.bezierCurveTo(cx + w * 0.9, my + h * 1.1, cx - w * 0.9, my + h * 1.1, cx - w, my - 4 + lift);
+      ctx.closePath(); ctx.stroke();
+    }
+    this.faceTex.needsUpdate = true;
+  }
+
+  // ---------- pose ----------
+  applyPose(nameA, nameB, k, t, { talk = 0, run = 0, flail = 0 } = {}) {
+    const A = POSES[nameA] || POSES.idle, B = POSES[nameB] || POSES.idle;
+    const arm = (key, i) => lerp(A[key][i], B[key][i], k);
+    const wob = (f, ph) => Math.sin(t * f + ph + this.seed);
+    for (const a of this.arms) {
+      const key = a.side < 0 ? 'R' : 'L';
+      let rx = arm(key, 0), rz = arm(key, 1), ex = arm(key, 2);
+      // talking beats
+      rx += talk * 0.18 * wob(7.3, a.side) ; ex += talk * 0.25 * wob(5.1, 1 + a.side);
+      // running swing
+      rx += run * 0.9 * Math.sin(t * 13 + (a.side < 0 ? 0 : Math.PI));
+      rz += flail * 0.4 * wob(9, a.side * 2); rx += flail * 0.5 * wob(11, a.side);
+      // idle breathing
+      rz += 0.03 * wob(1.7, a.side);
+      a.sh.rotation.set(rx, 0, rz);
+      a.el.rotation.set(ex, 0, 0);
+    }
+    for (let i = 0; i < 2; i++) {
+      const L = this.legs[i];
+      const ph = i === 0 ? 0 : Math.PI;
+      const sw = Math.sin(t * 13 + ph);
+      L.pivot.rotation.x = run * 0.75 * sw + flail * 0.5 * wob(8, i * 3);
+      L.knee.rotation.x = run * (0.9 + 0.6 * Math.max(0, -Math.cos(t * 13 + ph))) + flail * 0.6;
+    }
+    this.hips.position.y = 0.6 + run * 0.06 * Math.abs(Math.sin(t * 13)) + talk * 0.012 * wob(6.2, 0);
+    this.torso.rotation.x = run * 0.18;
+    this.torso.rotation.z = 0.025 * wob(1.3, 0) + talk * 0.03 * wob(3.1, 2);
+    this.head.rotation.x = -run * 0.15 + talk * 0.05 * wob(4.7, 1);
+    this.head.rotation.z = 0.04 * wob(1.1, 3) + talk * 0.05 * wob(2.9, 0);
+    this.head.rotation.y = talk * 0.06 * wob(2.3, 5);
+  }
+}
