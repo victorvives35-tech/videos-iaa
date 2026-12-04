@@ -1,0 +1,165 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.9, bg: false});
+scene.background = skyTexture([[0, '#1f78d8'], [.6, '#8cc8f0'], [1, '#e8f6ff']]); scene.fog = new THREE.Fog(0xcfe6f6, 120, 700);
+sun.intensity = 2.8; hemi.intensity = 0.75;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 20, p.y + 30, p.z + 25); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+
+// ======================= OCEAN =======================
+const waterM = new THREE.MeshStandardMaterial({color: 0x1a6c9c, roughness: .2, metalness: .05});
+const WG = new THREE.PlaneGeometry(120, 120, 110, 110); WG.rotateX(-Math.PI / 2);
+const water = new THREE.Mesh(WG, waterM); water.receiveShadow = true; scene.add(water); water.position.set(6, 0, -2);
+const base = WG.attributes.position.array.slice();
+const wave = (x, z, t) => Math.sin(x * 0.35 + t * 1.6) * 0.12 + Math.sin(z * 0.27 - t * 1.2) * 0.14 + Math.sin((x + z) * 0.8 + t * 2.4) * 0.04;
+function updWater(t) { const p = WG.attributes.position.array; for (let i = 0; i < p.length; i += 3) p[i + 1] = wave(base[i] + 6, base[i + 2] - 2, t); WG.attributes.position.needsUpdate = true; WG.computeVertexNormals(); }
+mesh(new THREE.PlaneGeometry(3000, 3000), waterM, 0, -0.12, 0, scene, false).rotation.x = -Math.PI / 2;
+// far island with palms on the horizon
+mesh(new THREE.SphereGeometry(40, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xe8d8a0, {r: 1}), -120, -6, -420, scene, false).scale.set(2.2, 0.35, 1);
+mesh(new THREE.SphereGeometry(30, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0x3a8a3a, {r: 1}), -120, 0, -420, scene, false).scale.set(2, 0.6, 1);
+
+// ======================= RAFTS + KIDS WITH SOCKS =======================
+const R1 = v3(0, 0, 0), R2 = v3(12, 0, -5);
+function raft(p) { const g = new THREE.Group(); scene.add(g); g.position.copy(p); const wood = M(0xa8743c, {r: .85});
+  for (let i = 0; i < 5; i++) mesh(new THREE.CylinderGeometry(0.19, 0.19, 1.9, 12), wood, -0.76 + i * 0.38, 0.12, 0, g).rotation.x = Math.PI / 2;
+  [-0.6, 0.6].forEach(z => mesh(new THREE.BoxGeometry(1.9, 0.1, 0.22), M(0x7a5028, {r: .9}), 0, 0.33, z, g)); return g; }
+const raft1 = raft(R1), raft2 = raft(R2);
+function stripeTex(cols, n = 8) { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.fillRect(0, i * 128 / n, 64, 128 / n); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function dress(kid, sockMat, shortsCol) { kid.mats.jeans.color.set(0xf3c6a0); const sh = M(shortsCol, {r: .8});
+  mesh(new THREE.CylinderGeometry(0.31, 0.29, 0.28, 24), sh, 0, 0.83, 0, kid.body);
+  [kid.legL, kid.legR].forEach(l => { mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.34, 20), sh, 0, -0.1, 0, l);
+    mesh(new THREE.CylinderGeometry(0.128, 0.122, 0.36, 22, 1, true), sockMat, 0, -0.5, 0, l);
+    mesh(new THREE.TorusGeometry(0.126, 0.025, 8, 22), sockMat, 0, -0.32, 0, l, false).rotation.x = Math.PI / 2; }); }
+const stripes = new THREE.MeshStandardMaterial({map: stripeTex(['#ff3d3d', '#ffffff', '#2b6fd8', '#ffd21a']), roughness: .9});
+const plain = new THREE.MeshStandardMaterial({color: 0xf6f6f6, roughness: .9}); plain.userData.nodetail = true;
+const kid1 = makeCharacter2(scene, {hair: 0xc8602a, hairStyle: 'spiky', shirt: 0xffd21a, eyes: 0x3a7ed8}); dress(kid1, stripes, 0xff7a1a);
+const kid2 = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'short', shirt: 0x7a4ad8, eyes: 0x5a3a20}); dress(kid2, plain, 0x2a6ad0);
+
+// ======================= THE WHALE (built by hand; vertical, mouth on top) =======================
+const whale = new THREE.Group(); scene.add(whale);
+const wSkin = new THREE.MeshPhysicalMaterial({color: 0x2e4f72, roughness: .35, clearcoat: .6, clearcoatRoughness: .3}); wSkin.userData.nodetail = true;
+const belly = M(0xe8eef2, {r: .6}), mouthIn = M(0x9a2a3a, {r: .7}); mouthIn.side = THREE.BackSide;
+mesh(new THREE.CylinderGeometry(2.6, 2.1, 9, 40, 1, true), wSkin, 0, -4.5, 0, whale);
+mesh(new THREE.SphereGeometry(2.1, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), wSkin, 0, -9, 0, whale);
+mesh(new THREE.CylinderGeometry(2.575, 2.135, 7.6, 30, 1, true, -0.85, 1.7), belly, 0, -4.9, 0, whale, false);
+for (let i = -3; i <= 3; i++) { const a = i * 0.22; const gq = mesh(new THREE.CapsuleGeometry(0.045, 6.4, 4, 6), M(0x9aa8b4), Math.sin(a) * 2.4, -4.9, Math.cos(a) * 2.4, whale, false); gq.rotation.x = -0.055; }
+mesh(new THREE.CylinderGeometry(2.55, 2.55, 1.2, 40, 1, true), mouthIn, 0, -0.6, 0, whale, false);
+const tongue = mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.1, 40), M(0xe86a7a, {r: .6}), 0, -1.15, 0, whale, false);
+mesh(new THREE.TorusGeometry(2.58, 0.14, 10, 48), wSkin, 0, 0, 0, whale, false).rotation.x = Math.PI / 2;
+const lid = new THREE.Group(); whale.add(lid); lid.position.set(0, 0, -2.58);
+mesh(new THREE.SphereGeometry(2.62, 40, 18, 0, Math.PI * 2, 0, Math.PI / 2), wSkin, 0, 0, 2.58, lid);
+mesh(new THREE.SphereGeometry(2.5, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), mouthIn, 0, 0.02, 2.58, lid, false);
+for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; const b = mesh(new THREE.BoxGeometry(0.12, 0.45, 0.32), M(0xf0e8d0, {r: .8}), Math.cos(a) * 2.42, -0.18, 2.58 + Math.sin(a) * 2.42, lid, false); b.rotation.y = -a; }
+mesh(new THREE.SphereGeometry(0.22, 12, 8), M(0x101820), 0, 2.58, 2.0, lid, false).scale.set(1.4, 0.4, 1);
+const eyes = [-1, 1].map(s => { const e = new THREE.Group(); whale.add(e); e.position.set(s * 1.85, -1.1, 1.75); e.rotation.y = s * 0.75;
+  mesh(new THREE.SphereGeometry(0.42, 18, 14), M(0xffffff, {r: .2}), 0, 0, 0, e, false).scale.z = 0.5; mesh(new THREE.SphereGeometry(0.22, 14, 10), M(0x111111, {r: .2}), 0, 0, 0.18, e, false); mesh(new THREE.SphereGeometry(0.07, 8, 6), M(0xffffff, {e: 0xffffff, ei: 1}), 0.08, 0.08, 0.3, e, false); return e; });
+[-1, 1].forEach(s => { const f = mesh(new THREE.SphereGeometry(1, 16, 10), wSkin, s * 2.6, -4, 0.4, whale); f.scale.set(0.35, 1.8, 0.8); f.rotation.z = s * 0.5; });
+const spout = new THREE.Group(); scene.add(spout); const spoutM = new THREE.MeshStandardMaterial({color: 0xeaf6ff, transparent: true, opacity: 0.75, roughness: .3, depthWrite: false});
+const spCone = mesh(new THREE.CylinderGeometry(0.7, 0.18, 3, 16, 1, true), spoutM, 0, 1.5, 0, spout, false);
+const drops = []; for (let i = 0; i < 14; i++) drops.push(mesh(new THREE.SphereGeometry(0.18, 8, 6), spoutM, 0, 0, 0, spout, false));
+const shadowM = new THREE.MeshBasicMaterial({color: 0x06203a, transparent: true, opacity: 0, depthWrite: false});
+const wshadow = mesh(new THREE.CircleGeometry(3, 40), shadowM, 0, 0.35, 0, scene, false); wshadow.rotation.x = -Math.PI / 2;
+const foamM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0, depthWrite: false});
+const foam = mesh(new THREE.TorusGeometry(3, 0.35, 8, 40), foamM, 0, 0.2, 0, scene, false); foam.rotation.x = Math.PI / 2;
+const splash = makeDust(scene, 34, 0xf4fbff);
+const death1 = makeDeath(scene, {fx, camera}), death2 = makeDeath(scene, {fx, camera});
+await texReady();
+
+// ======================= TIMING =======================
+const IMPACT = ws(11) + 0.25, L0 = ws(9) - 0.1, IMPACT2 = ws(18) + 0.1, L1 = IMPACT2 - 0.8;
+const T = {B: ws(7) - 0.05, B2: IMPACT + 0.2, C: ws(14) - 0.05, D: L1 - 0.06, E: IMPACT2 + 0.2, END: we(25) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['llevas', 3], ['calcetines', 4, 4, O], ['de', 5, 5, O], ['rayas', 6, 6, O]],
+  [['y', 7], ['te', 8], ['traga', 9, 9, P], ['una', 10], ['ballena,', 11, 11, C]],
+  [['te', 12, 12, P], ['mueres?', 13, 13, P]],
+  [['Y', 14], ['con', 15], ['calcetines', 16, 16, G], ['lisos,', 17, 17, G]],
+  [['también.', 18, 18, Y]],
+  [['¡Envíaselo', 19, 19, Y], ['a', 20], ['quien', 21], ['lleva', 22], ['calcetines', 23, 23, O], ['de', 24, 24, O], ['rayas!', 25, 25, O]],
+], ws);
+const L = makeLabeler(camera);
+
+// whale state for a lunge at raft position R starting at l0, closing at imp; hold = stays at the surface afterwards
+function whaleAt(R, l0, imp, t, hold) {
+  whale.position.set(R.x, -30, R.z); whale.rotation.set(0, Math.atan2(7, 10), 0); whale.visible = t > l0 - 0.05;
+  const up = easeOut(clamp((t - l0) / (imp - l0))); let y = lerp(-11, 2.9, up);
+  if (t > imp) y = 2.9 + Math.sin((t - imp) * 9) * 0.12 * Math.exp(-(t - imp) * 2) + (hold ? Math.sin(t * 1.5) * 0.08 : -16 * Math.pow(clamp((t - imp - 1.0) / 1.3), 2));
+  whale.position.y = y; lid.rotation.x = t < imp - 0.22 ? -1.25 : lerp(-1.25, 0, smooth(imp - 0.22, imp, t));
+  whale.scale.set(t > imp ? 1 + Math.abs(Math.sin((t - imp) * 7)) * 0.05 * Math.exp(-(t - imp)) : 1, 1, 1);
+  eyes.forEach(e => e.scale.y = t > imp + 0.3 && t < imp + 0.9 ? 0.25 : 1);
+  return y; }
+function spoutAt(R, y, t0, t) { const q = t - t0; spout.visible = q > 0 && q < 2.2; if (!spout.visible) return;
+  const top = y + 2.62; spout.position.set(R.x, top, R.z); const s = clamp(q / 0.2) * clamp((2.2 - q) / 0.5); spCone.scale.set(s, s * (1 + Math.sin(t * 20) * 0.08), s);
+  drops.forEach((d, i) => { const a = i / drops.length * Math.PI * 2, r = 0.6 + (i % 3) * 0.35, f = ((q * 1.4 + i * 0.13) % 1); d.position.set(Math.cos(a) * r * f * 1.6, 3 + Math.sin(f * Math.PI) * 0.8 - f * 1.5, Math.sin(a) * r * f * 1.6); d.scale.setScalar(s); }); }
+function kidOn(kid, rf, R, t) { const y = wave(R.x, R.z, t) + 0.02; rf.position.set(R.x, y, R.z); rf.rotation.set(Math.sin(t * 1.3) * 0.04, 0, Math.sin(t * 1.1 + 1) * 0.05); kid.root.position.set(R.x, y + 0.39, R.z); kid.root.rotation.z = rf.rotation.z; return y; }
+
+function draw(t) {
+  fov(46); updWater(t); splash.hide(); foamM.opacity = 0; shadowM.opacity = 0; spout.visible = false;
+  [kid1, kid2].forEach(k => { k.reset(t); k.smile.scale.set(1.4, 1.4, 1); });
+  kidOn(kid1, raft1, R1, t); kidOn(kid2, raft2, R2, t);
+  const first = t < (IMPACT + IMPACT2) / 2 + 0.3, R = first ? R1 : R2, l0 = first ? L0 : L1, imp = first ? IMPACT : IMPACT2;
+  // the raft gets lifted into the mouth
+  const wy = whaleAt(R, l0, imp, t, !first); const kid = first ? kid1 : kid2, rf = first ? raft1 : raft2;
+  if (t > l0) { const ry = Math.max(rf.position.y, wy - 1.1); rf.position.y = ry; kid.root.position.y = ry + 0.39; kid.scared(); kid.armL.rotation.set(0, 0, -2.6); kid.armR.rotation.set(0, 0, 2.6); kid.head.rotation.x = 0.4; }
+  if (t > IMPACT) { kid1.root.visible = false; raft1.visible = false; } else raft1.visible = true;
+  if (t > IMPACT2) { kid2.root.visible = false; raft2.visible = false; } else raft2.visible = true;
+  // shadow under the raft before the lunge, foam + splash when it breaks the surface / falls back
+  shadowM.opacity = 0.65 * smooth(l0 - 1.0, l0, t) * (t < l0 + 0.4 ? 1 : 0); wshadow.position.set(R.x, 0.3, R.z); wshadow.scale.setScalar(0.6 + 0.6 * smooth(l0 - 1.0, l0, t));
+  const sp0 = l0 + 0.25; if (t > sp0 && t < sp0 + 1.4) { splash.update(clamp((t - sp0) / 1.4), R.x, 0.2, R.z, {spread: 2.6, size: 0.9, rise: 3}); foamM.opacity = 0.8 * (1 - (t - sp0) / 1.4); foam.position.set(R.x, 0.25, R.z); foam.scale.setScalar(1 + (t - sp0) * 0.6); }
+  const sp1 = imp + 1.5; if (first && t > sp1 && t < sp1 + 1.2) { splash.update(clamp((t - sp1) / 1.2), R.x, 0.2, R.z, {spread: 2.2, size: 1.0, rise: 4}); foamM.opacity = 0.8 * (1 - (t - sp1) / 1.2); foam.position.set(R.x, 0.25, R.z); foam.scale.setScalar(1 + (t - sp1) * 0.8); }
+  spoutAt(R, wy, imp + 0.45, t);
+  sunAt(v3(R.x, 1, R.z), 12);
+  const K1 = kid1.root.position, K2 = kid2.root.position;
+
+  if (t < T.B) { // ---- the striped socks: feet close-up, tilt up to the face ----
+    const k = smooth(0.15, T.B, t); fov(42); setCam(camera, [lerp(0.5, 0.9, k), K1.y + lerp(0.55, 1.9, k), lerp(1.4, 3.6, k)], [0, K1.y + lerp(0.25, 1.5, k), 0]); camera.userData.focus = lerp(1.4, 3.8, k);
+    L.label('CALCETINES DE RAYAS', 540, 1430, t, ws(4) - 0.05, T.B, true);
+  } else if (t < T.B2) { // ---- open sea: a shadow, then the whale ----
+    const k = (t - T.B) / (T.B2 - T.B); fov(50); setCam(camera, [lerp(6.5, 7.2, k), lerp(4.2, 5.2, k), lerp(9.5, 10.5, k)], [0, lerp(1.0, 2.6, k), 0], t > L0 + 0.2 ? 0.05 : 0, t); camera.userData.focus = 12;
+    death1.update(t, IMPACT, v3(0, 3, 0), {word: '¡GLUP!', color: '#4fd3ff', soulStart: IMPACT + 0.65, soulPos: v3(0, 5.2, 0), ringSize: 0.01});
+  } else if (t < T.C) { // ---- gulp... the soul comes out of the blowhole ----
+    const k = (t - T.B2) / (T.C - T.B2); fov(48); setCam(camera, [lerp(5.5, 7, k), lerp(4.5, 6.5, k), lerp(8, 10.5, k)], [0, lerp(3.4, 4.6, k), 0]); camera.userData.focus = 10;
+    death1.update(t, IMPACT, v3(0, 3, 0), {word: '¡GLUP!', color: '#4fd3ff', soulStart: IMPACT + 0.65, soulPos: v3(0, 5.2, 0), ringSize: 0.01});
+    L.label('TRAGADO', 540, 1430, t, IMPACT + 0.5, T.C, true);
+  } else if (t < T.D) { // ---- plain socks close-up ----
+    const k = smooth(T.C, T.D, t); fov(42); setCam(camera, [R2.x + lerp(-0.5, -0.9, k), K2.y + lerp(0.55, 1.9, k), R2.z + lerp(1.4, 3.6, k)], [R2.x, K2.y + lerp(0.25, 1.5, k), R2.z]); camera.userData.focus = lerp(1.4, 3.8, k);
+    death1.soul.visible = false;
+    L.label('CALCETINES LISOS', 540, 1430, t, ws(16) - 0.05, T.D, true);
+  } else if (t < T.E) { // ---- whale again ----
+    const k = (t - T.D) / (T.E - T.D); fov(50); setCam(camera, [R2.x + lerp(6.5, 7.2, k), lerp(3.6, 4.8, k), R2.z + lerp(9.5, 10.5, k)], [R2.x, lerp(1.2, 2.6, k), R2.z], t > L1 + 0.2 ? 0.05 : 0, t); camera.userData.focus = 12;
+    death2.update(t, IMPACT2, v3(R2.x, 3, R2.z), {word: '¡ÑAM!', color: '#ff8a3d', soulStart: IMPACT2 + 0.65, soulPos: v3(R2.x, 5.2, R2.z), ringSize: 0.01});
+  } else { // ---- both souls ride the spout ----
+    const k = clamp((t - T.E) / (T.END - T.E)); fov(48); setCam(camera, [R2.x + lerp(6.5, 8.5, k), lerp(5.5, 8.5, k), R2.z + lerp(10, 14.5, k)], [R2.x, lerp(5.2, 8.0, k), R2.z]); camera.userData.focus = 10;
+    death1.update(t, IMPACT, v3(0, -50, 0), {word: '', soulStart: IMPACT + 0.65, soulPos: v3(R2.x - 2.0, 2.6, R2.z + 0.4), ringSize: 0.01, punch: 0});
+    death2.update(t, IMPACT2, v3(R2.x, 3, R2.z), {word: '¡ÑAM!', color: '#ff8a3d', soulStart: IMPACT2 + 0.65, soulPos: v3(R2.x, 5.2, R2.z), ringSize: 0.01});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(19), T.END, 'ENVÍASELO A QUIEN LLEVA CALCETINES DE RAYAS'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/ocean.mp3', t: 0, v: 0.3}, {f: 'sfx/ocean.mp3', t: 4, v: 0.3}, {f: 'sfx/ocean.mp3', t: 8, v: 0.25},
+  {f: 'sfx/whale.mp3', t: L0 - 0.2, v: 0.5}, {f: 'sfx/gulp.mp3', t: IMPACT - 0.1, v: 0.75},
+  {f: 'sfx/whale.mp3', t: L1 - 0.2, v: 0.45}, {f: 'sfx/gulp.mp3', t: IMPACT2 - 0.1, v: 0.75},
+];
+window.__ready = true;
+</script>
+</body></html>

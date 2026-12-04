@@ -1,0 +1,159 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#2f7fd8'], [.6, '#a8d2f2'], [1, '#f0f6ff']]); scene.fog = new THREE.Fog(0xdfeaf5, 200, 1200);
+sun.intensity = 2.8; hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 10) { sun.target.position.copy(p); sun.position.set(p.x + 20, p.y + 30, p.z + 25); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= AIRPORT =======================
+const grass = mesh(new THREE.PlaneGeometry(3000, 3000), pbr('leafy_grass', [300, 300]), 0, 0, 0, scene, false); grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true;
+const runway = mesh(new THREE.PlaneGeometry(30, 1800), pbr('asphalt_02', [6, 360]), 0, 0.02, 300, scene, false); runway.rotation.x = -Math.PI / 2; runway.receiveShadow = true;
+const paint = M(0xf4f4f0, {r: .6});
+for (let z = -600; z < 1000; z += 14) mesh(new THREE.BoxGeometry(0.7, 0.02, 7), paint, 0, 0.04, z + 3.5, scene, false).receiveShadow = true;
+[-13.5, 13.5].forEach(x => mesh(new THREE.BoxGeometry(0.5, 0.02, 1800), paint, x, 0.04, 300, scene, false));
+for (let i = 0; i < 10; i++) [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(1.2, 0.02, 12), paint, s * (3 + i * 1.8), 0.04, -70, scene, false));
+const lightM = M(0xffffff, {e: 0xfff2c0, ei: 1.4});
+for (let z = -600; z < 1000; z += 18) [-15.5, 15.5].forEach(x => { mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 6), M(0x777777), x, 0.25, z, scene, false); mesh(new THREE.SphereGeometry(0.2, 8, 6), lightM, x, 0.55, z, scene, false); });
+// control tower + terminal + hills
+mesh(new THREE.CylinderGeometry(4, 5, 46, 16), M(0xe8e4dc, {r: .8}), -45, 23, -260, scene, false);
+mesh(new THREE.CylinderGeometry(9, 6, 8, 16), M(0x2a4a6a, {r: .4, m: .3}), -45, 50, -260, scene, false); mesh(new THREE.CylinderGeometry(9.5, 9.5, 1.2, 16), M(0xdddddd), -45, 54.6, -260, scene, false);
+mesh(new THREE.BoxGeometry(160, 16, 30), M(0xd8dde4, {r: .5}), -110, 8, -180, scene, false); mesh(new THREE.BoxGeometry(160, 6, 30.4), M(0x3a6a90, {r: .4, m: .3}), -110, 10, -180, scene, false);
+for (let i = 0; i < 12; i++) { const h = 40 + rnd(i) * 70; const c = mesh(new THREE.ConeGeometry(90 + rnd(i + 3) * 60, h, 7), M(0x6a8a70, {r: 1, f: true}), -500 + i * 95, h / 2 - 2, -700 - rnd(i + 7) * 120, scene, false); c.rotation.y = i; }
+for (let i = 0; i < 40; i++) { const x = (i % 2 ? 1 : -1) * (40 + rnd(i) * 60), z = -400 + i * 30; mesh(new THREE.SphereGeometry(3 + rnd(i + 1) * 2, 10, 8), M(0x3e6e32, {r: 1}), x, 3, z, scene, false); mesh(new THREE.CylinderGeometry(0.4, 0.5, 3, 6), M(0x5a4030), x, 1, z, scene, false); }
+
+// ======================= JUMBO JET (built by hand) =======================
+const jet = new THREE.Group(); scene.add(jet);
+const white = M(0xf4f6fa, {r: .35}), blueM = M(0x1f5fd0, {r: .4}), greyM = M(0xa8b0bc, {r: .45, m: .3}), darkW = M(0x18202c, {r: .4}), tyre = M(0x1a1a1a, {r: .9});
+blueM.side = white.side = greyM.side = THREE.DoubleSide;
+mesh(new THREE.CylinderGeometry(2.2, 2.2, 28, 32), white, 0, 3.6, -16, jet).rotation.x = Math.PI / 2;
+mesh(new THREE.SphereGeometry(2.2, 32, 22), white, 0, 3.6, -2, jet).scale.set(1, 1, 1.6);
+mesh(new THREE.ConeGeometry(2.2, 7, 32), white, 0, 3.9, -33.5, jet).rotation.x = -Math.PI / 2 - 0.06;
+for (let i = 0; i < 4; i++) { const c = mesh(new THREE.BoxGeometry(0.46, 0.34, 0.2), darkW, -0.78 + i * 0.52, 4.85, 0.75 - Math.abs(i - 1.5) * 0.12, jet, false); c.rotation.set(-0.9, (i - 1.5) * -0.25, 0); }
+[-1, 1].forEach(s => { for (let i = 0; i < 22; i++) { const w = mesh(new THREE.SphereGeometry(0.2, 8, 6), darkW, s * 2.16, 4.15, -5 - i * 1.15, jet, false); w.scale.set(0.35, 1.1, 0.8); }
+  mesh(new THREE.BoxGeometry(0.06, 0.42, 27), blueM, s * 2.19, 3.25, -16.5, jet, false); mesh(new THREE.BoxGeometry(0.06, 0.14, 27), M(0xff3d3d), s * 2.2, 2.9, -16.5, jet, false); });
+function wingGeo(span, r0, r1, t0, t1, th) { const s = new THREE.Shape(); s.moveTo(0, r0); s.lineTo(span, t0); s.lineTo(span, t1); s.lineTo(0, r1); s.closePath(); const g = new THREE.ExtrudeGeometry(s, {depth: th, bevelEnabled: false}); g.rotateX(Math.PI / 2); return g; }
+[-1, 1].forEach(s => { mesh(wingGeo(s * 16, -10.5, -19, -20.5, -23.5, 0.35), greyM, 0, 2.7, 0, jet);
+  mesh(wingGeo(s * 6.5, -29.5, -33.8, -33.5, -35.5, 0.25), greyM, 0, 4.7, 0, jet);
+  const e = mesh(new THREE.CylinderGeometry(1.0, 0.8, 4.2, 24), white, s * 6.5, 1.55, -12.5, jet); e.rotation.x = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.1, 24), darkW, s * 6.5, 1.55, -10.38, jet, false).rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(0.3, 1.0, 3), greyM, s * 6.5, 2.4, -13.5, jet, false);
+  mesh(new THREE.SphereGeometry(0.18, 8, 6), M(s < 0 ? 0xff2020 : 0x20ff40, {e: s < 0 ? 0xff2020 : 0x20ff40, ei: 2}), s * 16, 2.6, -22, jet, false); });
+{ const s = new THREE.Shape(); s.moveTo(-26.5, 0); s.lineTo(-33.8, 0); s.lineTo(-36.2, 8); s.lineTo(-32.2, 8); s.closePath(); const g = new THREE.ExtrudeGeometry(s, {depth: 0.32, bevelEnabled: false}); g.rotateY(-Math.PI / 2); mesh(g, blueM, 0.16, 5.3, 0, jet); }
+{ const tt = textTexture('DATO', {bg: '#1f5fd0', fg: '#ffd21a', size: 120}); [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(4.2, 1.64), new THREE.MeshBasicMaterial({map: tt, transparent: true}), s * 0.2, 9.4, -32.9, jet, false); p.rotation.set(0, s * Math.PI / 2, 0.0); p.scale.x = s; }); }
+const wheels = [];
+function gear(x, z, n) { mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.4, 8), greyM, x, 1.2, z, jet, false); for (let i = 0; i < n; i++) { const w = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.38, 18), tyre, x + (i - (n - 1) / 2) * 0.5, 0.55, z, jet); w.rotation.z = Math.PI / 2; wheels.push(w); } }
+gear(0, -3, 2); gear(-2.6, -16.5, 2); gear(2.6, -16.5, 2);
+mesh(new THREE.SphereGeometry(0.22, 10, 8), M(0xffffff, {e: 0xffffee, ei: 3}), 0, 1.8, -2.6, jet, false);
+const SPEED = 40;
+
+// ======================= KIDS =======================
+const kid1 = makeCharacter2(scene, {hair: 0xf0c050, hairStyle: 'spiky', shirt: 0xff3d3d, pants: 0x2a3550, eyes: 0x1e90ff});
+const kid2 = makeCharacter2(scene, {hair: 0x3a2214, hairStyle: 'short', shirt: 0x3aa04a, pants: 0x3a3a48, eyes: 0x5a3216});
+const death1 = makeDeath(scene, {fx, camera}), death2 = makeDeath(scene, {fx, camera});
+const trackM = new THREE.MeshBasicMaterial({color: 0x111111, transparent: true, opacity: 0.75, depthWrite: false});
+const track1 = mesh(new THREE.PlaneGeometry(0.85, 5), trackM, 0, 0.11, 0, scene, false); track1.rotation.x = -Math.PI / 2;
+const track2 = mesh(new THREE.PlaneGeometry(0.85, 5), trackM, 0, 0.11, 0, scene, false); track2.rotation.x = -Math.PI / 2;
+const dust = makeDust(scene, 30, 0xd8d0c0);
+await texReady();
+
+// ======================= TIMING =======================
+const IMPACT = we(11) + 0.08, IMPACT2 = ws(19) + 0.05, K2Z = SPEED * (IMPACT2 - IMPACT);
+const T = {B: ws(7) - 0.05, B2: IMPACT - 0.3, B3: IMPACT + 0.25, C: ws(14) - 0.05, C1: IMPACT2 - 0.75, C2: IMPACT2 - 0.25, C3: IMPACT2 + 0.25, D: ws(20) - 0.1, END: we(26) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['tienes', 3], ['los', 4], ['ojos', 5, 5, C], ['azules', 6, 6, C]],
+  [['y', 7], ['te', 8], ['atropella', 9, 9, P], ['un', 10], ['avión,', 11, 11, O]],
+  [['te', 12, 12, P], ['mueres?', 13, 13, P]],
+  [['Y', 14], ['con', 15], ['los', 16], ['ojos', 17, 17, O], ['marrones,', 18, 18, O]],
+  [['también.', 19, 19, Y]],
+  [['¡Envíaselo', 20, 20, Y], ['a', 21], ['alguien', 22], ['con', 23], ['los', 24], ['ojos', 25, 25, C], ['azules!', 26, 26, C]],
+], ws);
+const L = makeLabeler(camera);
+
+function sparkle(x, y, s, a) { fx.save(); fx.translate(x, y); fx.rotate(a); fx.scale(s, s); fx.beginPath();
+  for (let i = 0; i < 8; i++) { const r = i % 2 ? 9 : 46, ang = i / 8 * Math.PI * 2; fx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r); } fx.closePath();
+  fx.fillStyle = '#ffffff'; fx.shadowColor = '#7fd0ff'; fx.shadowBlur = 30; fx.fill(); fx.restore(); }
+function eyeSparkles(kid, t, t0) { if (t < t0) return; const q = t - t0; kid.root.updateMatrixWorld(true);
+  kid.eyes.forEach((e, i) => { const p = new THREE.Vector3(); e.getWorldPosition(p); const [x, y] = L.proj(p); const s = easeOutBack(clamp(q / 0.25)) * (0.8 + 0.25 * Math.sin(t * 12 + i));
+    sparkle(x + 60, y - 70, s, q * 2 + i); sparkle(x - 40, y + 40, s * 0.55, -q * 3 + i); }); }
+function runOver(kid, track, z, impact, t) { // kid standing -> pancake with a tyre track
+  if (t < impact) return; kid.root.visible = false; kid.pancake.visible = true; kid.pancake.position.set(0, 0.03, z); kid.pancake.rotation.set(0, Math.PI, 0);
+  track.position.set(0, 0.12, z); track.visible = true; }
+
+function draw(t) {
+  fov(46); smokeOff();
+  const gz = -1.17 + SPEED * (t - IMPACT); jet.position.set(0, 0, gz); wheels.forEach(w => w.rotation.set(-gz / 0.55, 0, Math.PI / 2));
+  [kid1, kid2].forEach(k => k.reset(t)); kid1.root.position.set(0, 0, 0); kid2.root.position.set(0, 0, K2Z);
+  track1.visible = track2.visible = false; death1.soul.visible = death2.soul.visible = false;
+  kid1.smile.scale.set(1.4, 1.4, 1); kid2.smile.scale.set(1.4, 1.4, 1);
+  // kid 1 turns around when he hears the jet
+  if (t > ws(9) - 0.1) { kid1.head.rotation.y = 1.6 * (smooth(ws(9) - 0.1, ws(9) + 0.15, t) - smooth(IMPACT - 0.65, IMPACT - 0.45, t)); kid1.scared(); kid1.armL.rotation.set(0, 0, -2.5); kid1.armR.rotation.set(0, 0, 2.5); }
+  if (t > IMPACT2 - 0.75) { kid2.scared(); kid2.armL.rotation.set(0, 0, -2.5); kid2.armR.rotation.set(0, 0, 2.5); }
+  runOver(kid1, track1, 0, IMPACT, t); runOver(kid2, track2, K2Z, IMPACT2, t);
+  sunAt(v3(0, 0, t < T.C ? 0 : K2Z), 14);
+
+  if (t < T.B) { // ---- blue eyes close-up (the jet is already coming, far behind) ----
+    const k = t / T.B; fov(40); setCam(camera, [lerp(0.5, 0.05, k), lerp(2.3, 1.98, k), lerp(3.6, 1.95, k)], [0, lerp(1.75, 1.88, k), 0]); camera.userData.focus = lerp(3.6, 1.95, k);
+    kid1.head.rotation.y = Math.sin(t * 2) * 0.05; eyeSparkles(kid1, t, ws(6) - 0.12);
+    L.label('OJOS AZULES', 540, 1430, t, ws(5) - 0.05, T.B, true);
+  } else if (t < T.B2) { // ---- on the runway: JUMBO behind ----
+    const k = (t - T.B) / (T.B2 - T.B); fov(50); setCam(camera, [lerp(1.6, 1.3, k), lerp(1.1, 1.3, k), lerp(7.5, 6.6, k)], [0, lerp(2.0, 2.6, k), -8], k * 0.04, t); camera.userData.focus = 7;
+    L.label('PISTA DE ATERRIZAJE', 540, 520, t, T.B + 0.05, ws(9) - 0.1);
+    if (t > ws(9)) shout(fx, t, ws(9), T.B2, 330, 640, '¡¿QUÉ?!', {size: 66});
+  } else if (t < T.B3) { // ---- impact ----
+    const k = (t - T.B2) / (T.B3 - T.B2); fov(50); setCam(camera, [lerp(7.4, 7, k), 2.2, lerp(7, 6.5, k)], [0, 2.0, -2], 0.05, t); camera.userData.focus = 9;
+    if (t > IMPACT) dust.update(clamp((t - IMPACT) / 1.2), 0, 0.4, 0, {spread: 2, size: 0.6, rise: 1});
+    death1.update(t, IMPACT, v3(0, 1, 0), {word: '¡CRASH!', color: '#4fd3ff', soulStart: IMPACT + 0.5, soulPos: v3(0, 0.1, 0), ringSize: 3});
+  } else if (t < T.C) { // ---- pancake with a tyre track, soul rises, jet keeps rolling ----
+    const k = (t - T.B3) / (T.C - T.B3); fov(48); setCam(camera, [lerp(3.5, 3.0, k), lerp(6.5, 6.0, k), lerp(-6, -5, k)], [0, lerp(0.4, 1.2, k), 0.5]); camera.userData.focus = 8;
+    dust.update(clamp((t - IMPACT) / 1.2), 0, 0.4, 0, {spread: 2, size: 0.6, rise: 1});
+    death1.update(t, IMPACT, v3(0, 1, 0), {word: '¡CRASH!', color: '#4fd3ff', soulStart: IMPACT + 0.5, soulPos: v3(0, 0.1, 0), ringSize: 3});
+    L.label('ATROPELLADO', 540, 1430, t, IMPACT + 0.4, T.C, true);
+  } else if (t < T.C1) { // ---- brown eyes close-up (the jet is coming again) ----
+    const k = (t - T.C) / (T.C1 - T.C); fov(40); setCam(camera, [lerp(-0.5, -0.05, k), lerp(2.3, 1.98, k), K2Z + lerp(3.6, 2.0, k)], [0, lerp(1.75, 1.88, k), K2Z]); camera.userData.focus = lerp(3.6, 2.0, k);
+    kid2.head.rotation.y = Math.sin(t * 2) * 0.05;
+    L.label('OJOS MARRONES', 540, 1430, t, ws(17) - 0.05, T.C1, true);
+  } else if (t < T.C2) { // ---- turns around: JUMBO again ----
+    const k = (t - T.C1) / (T.C2 - T.C1); fov(50); setCam(camera, [lerp(-1.6, -1.3, k), 1.2, K2Z + lerp(7, 6.4, k)], [0, 2.4, K2Z - 8], 0.03 + k * 0.03, t); camera.userData.focus = 7;
+  } else if (t < T.C3) { // ---- impact 2 ----
+    const k = (t - T.C2) / (T.C3 - T.C2); fov(50); setCam(camera, [lerp(-7.4, -7, k), 2.2, K2Z + lerp(7, 6.5, k)], [0, 2.0, K2Z - 2], 0.05, t); camera.userData.focus = 9;
+    if (t > IMPACT2) dust.update(clamp((t - IMPACT2) / 1.2), 0, 0.4, K2Z, {spread: 2, size: 0.6, rise: 1});
+    death2.update(t, IMPACT2, v3(0, 1, K2Z), {word: '¡CHOF!', color: '#ff8a3d', soulStart: IMPACT2 + 0.45, soulPos: v3(0, 0.1, K2Z), ringSize: 3});
+  } else { // ---- both souls over the runway, the jet takes off ----
+    const k = clamp((t - T.C3) / (T.END - T.C3)); fov(48);
+    const lift = clamp((t - IMPACT2 - 0.6) / 3); jet.position.y = lift * lift * 30; jet.rotation.x = -lift * 0.25;
+    setCam(camera, [lerp(-3.5, -4.2, k), lerp(6.5, 6.0, k), K2Z + lerp(-6, -7.5, k)], [0, lerp(0.6, 2.2, k), K2Z + 0.5]); camera.userData.focus = 9;
+    dust.update(clamp((t - IMPACT2) / 1.2), 0, 0.4, K2Z, {spread: 2, size: 0.6, rise: 1});
+    death1.update(t, IMPACT, v3(0, -50, 0), {word: '', soulStart: IMPACT + 0.5, soulPos: v3(-1.4, -1.8, K2Z + 0.5), ringSize: 0.01, punch: 0});
+    death2.update(t, IMPACT2, v3(0, 1, K2Z), {word: '¡CHOF!', color: '#ff8a3d', soulStart: IMPACT2 + 0.45, soulPos: v3(0, 0.1, K2Z), ringSize: 3});
+  }
+}
+function smokeOff() { dust.hide(); }
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(20), T.END, 'ENVÍASELO A ALGUIEN CON LOS OJOS AZULES'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/sparkle.mp3', t: ws(6) - 0.15, v: 0.5}, {f: 'sfx/jet.mp3', t: IMPACT - 2.2, v: 0.5}, {f: 'sfx/crunch.mp3', t: IMPACT - 0.03, v: 0.7},
+  {f: 'sfx/jet.mp3', t: IMPACT2 - 1.6, v: 0.18}, {f: 'sfx/crunch.mp3', t: IMPACT2 + 0.12, v: 0.3}, {f: 'sfx/jet.mp3', t: IMPACT2 + 1.2, v: 0.3},
+];
+window.__ready = true;
+</script>
+</body></html>
