@@ -75,7 +75,7 @@ let done = 0;
 await Promise.all(chunks.map(async ([a, b], w) => {
   if (a >= b) return;
   let page = await openPage();
-  const seg = path.join(build, `seg_${w}.mp4`);
+  const seg = path.join(build, `seg_${process.pid}_${w}.mp4`);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), seg], { stdio: ['pipe', 'inherit', 'inherit'] });
   for (let i = a; i < b; i++) {
@@ -107,7 +107,8 @@ for (const b of browsers) await b.close().catch(() => {});
 server.close();
 
 const list = path.join(build, 'segs.txt');
-fs.writeFileSync(list, chunks.map((_, w) => `file 'seg_${w}.mp4'`).filter((_, w) => chunks[w][0] < chunks[w][1]).join('\n'));
-await new Promise((r) => spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', path.join(build, 'video.mp4')], { stdio: 'inherit' }).on('close', r));
-for (let w = 0; w < chunks.length; w++) fs.rmSync(path.join(build, `seg_${w}.mp4`), { force: true });
+fs.writeFileSync(list, chunks.map((_, w) => `file 'seg_${process.pid}_${w}.mp4'`).filter((_, w) => chunks[w][0] < chunks[w][1]).join('\n'));
+const code = await new Promise((r) => spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', path.join(build, 'video.mp4')], { stdio: 'inherit' }).on('close', r));
+if (code !== 0) { console.error('render: concat failed, segments kept in', build); process.exit(1); }
+for (let w = 0; w < chunks.length; w++) fs.rmSync(path.join(build, `seg_${process.pid}_${w}.mp4`), { force: true });
 console.log(`render: done in ${((Date.now() - started) / 1000).toFixed(0)}s -> ${path.join(build, 'video.mp4')}`);
