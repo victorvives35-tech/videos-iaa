@@ -1,0 +1,24 @@
+# "Mike, el pollo sin cabeza" (Fruita, Colorado, 1945-1947): historia real contada en segunda persona. Tú eres el granjero.
+# Motor de historias: los planos ({cam:...}) y las tarjetas ({card:...}) están en engine/stories/mike.js.
+@engine: story
+@story: mike
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.03
+@stability: 0.5
+@style: 0.4
+@music: country
+
+{cam:open}{card:title}En 1945, le cortas la cabeza a un pollo para cenar. {cam:walk!}[surprised] Y el pollo... se levanta y sigue *andando*.
+{cam:suegra}Tu suegra viene a cenar, y le encanta el *cuello*, {cam:aim}así que cortas lo más arriba que puedes. {cam:chop!}Tanto, que el hacha no toca la vena principal... {cam:brain}{card:xray}y deja casi toda la base del *cerebro*.
+{cam:peck}El pollo intenta picotear, {cam:preen}acicalarse... {cam:crow}y hasta *cantar*, con un gorgoteo.
+{cam:morning}{card:day}A la mañana siguiente, sigue *vivo*. {cam:name}{card:name}Y le llamas *Mike*.
+{cam:feed}Le das de comer con un *cuentagotas*, directamente por el cuello.
+{cam:uni}Te lo llevas a la Universidad de Utah, {cam:scientists}y los científicos *no se lo creen*. {cam:copy}Otros granjeros intentan hacer lo mismo con sus pollos... {cam:copyfail}y no les sale *ni uno*.
+{cam:tour}{card:poster}Así que te vas de *gira* con Mike por todo Estados Unidos. {cam:queue}La gente paga *veinticinco centavos* por verle, {cam:money}{card:money}y llegas a ganar *cuatro mil quinientos dólares* al mes.
+{cam:magazine}{card:mag}Sale en las revistas *Time* y *Life*. {cam:weight}Y Mike *engorda*: de poco más de un kilo... {cam:weight2}a casi *cuatro*.
+{cam:months}{card:months}Así vive *dieciocho meses*. {cam:monthsface}Sin *cabeza*.
+{cam:motel}Hasta que una noche, en un motel de Arizona, {cam:choke!}Mike se *atraganta*. {cam:syringe}Y la jeringuilla para salvarle... {cam:syringeface}te la has dejado en la *feria*.
+{cam:heaven}Mike muere en 1947. {cam:festival}{card:festival}Pero hoy su pueblo, Fruita, le dedica una *fiesta*... {cam:statue}y hasta una *estatua*. {cam:finale}Y todo porque *tú*... {cam:finalface}[mischievously] apuntaste *mal*.

@@ -72,6 +72,16 @@ El personaje vive en tiempo real (habla y se mueve aunque el mundo esté congela
 escombros, explosión y NPCs viven en *tiempo simulado*. La boca se sincroniza con la voz usando
 los tiempos por carácter de ElevenLabs.
 
+## Control de calidad
+
+Las normas del canal y la lista de revisión están en [`CLAUDE.md`](CLAUDE.md). Antes de entregar un vídeo:
+
+```bash
+STEMS=1 python3 scripts/audio_story.py build/mike   # mezcla y guarda las pistas para medir
+python3 scripts/qa.py build/mike output/mike.mp4      # voz al empezar, pausas, planos largos, negros,
+                                                      # congelados, voz tapada, -14 LUFS + hoja de contactos
+```
+
 ## Estructura
 
 - `engine/` — la escena (three.js): `character.js` (personaje con cara dibujada en canvas),

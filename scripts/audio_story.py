@@ -709,8 +709,8 @@ def pluck(m, dur=1.4):
     return sum(np.sin(k * ph) / k ** 1.5 * np.exp(-t * (2 + 1.6 * k)) for k in range(1, 7)) * smooth(t / 0.003)
 
 
-def harp_gliss(buf, t0, span=0.9, gain=1.0, lo=53, hi=89):
-    scale = [m for m in range(lo, hi) if m % 12 in (5, 7, 9, 10, 0, 2, 4)]
+def harp_gliss(buf, t0, span=0.9, gain=1.0, lo=53, hi=89, pcs=(5, 7, 9, 10, 0, 2, 4)):
+    scale = [m for m in range(lo, hi) if m % 12 in pcs]
     for i, m in enumerate(scale):
         place(buf, pluck(m), t0 + span * (i / len(scale)) ** 0.85, gain * 0.25)
 
@@ -1306,7 +1306,475 @@ def score_monalisa():
 CRASH_ML = crash()
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa}
+# ---------------------------------------------------------------- Mike: a bluegrass hoedown (G major) and barnyard sounds
+def banjo(m, dur=0.45):
+    """a five-string banjo note: bright, twangy, quick to die"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = mtof(m)
+    x = sum(np.sin(2 * np.pi * f * k * (1 + 0.0008 * k * k) * t) / k ** 0.9 * np.exp(-t * (7 + 4.5 * k)) for k in range(1, 11) if f * k < 9000)
+    x = x + filt(rng.standard_normal(n), lo=2500, hi=8000) * np.exp(-t * 250) * 0.4
+    return norm(x * smooth(t / 0.002))
+
+
+def fiddle(m, dur):
+    """a country fiddle: a bowed sawtooth with a bright body and some bow hair"""
+    n = int(dur * SR)
+    f0 = mtof(m)
+    x = additive(f0, n, 30, 3200, vib=0.007, vib_rate=6.0, vib_delay=0.15)
+    x = x + 0.6 * filt(x, lo=2200, hi=3800) + 0.4 * filt(x, lo=450, hi=700)
+    x = norm(x) + filt(rng.standard_normal(n), lo=f0 * 2, hi=6000) * 0.04
+    return x * ar(n, 0.03, 0.06)
+
+
+def brush():
+    n = int(0.18 * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=1500, hi=7000) * np.exp(-t * 22) * smooth(t / 0.012))
+
+
+def build_hoedown():
+    bpm = 118
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 16
+    loop = bars * bar
+    Lc = int(loop * SR)
+    prog = ["G", "G", "C", "G", "G", "G", "D", "D", "G", "G", "C", "G", "D", "D", "G", "D7"]
+    strum = {"G": [43, 47, 50, 55], "C": [48, 52, 55, 60], "D": [50, 54, 57, 62], "D7": [50, 54, 57, 60]}
+    roll = {"G": [55, 59, 62, 67], "C": [55, 60, 64, 67], "D": [54, 57, 62, 66], "D7": [54, 60, 62, 66]}
+    bass5 = {"G": (43, 38), "C": (36, 43), "D": (38, 45), "D7": (38, 45)}
+    mel = [
+        [67, 71, 74, 71, 79, _, 74, _], [76, 74, 71, 74, 67, _, _, 71], [72, 76, 79, 76, 72, _, 76, _], [74, 71, 67, 71, 74, _, _, _],
+        [67, 69, 71, 74, 76, 74, 71, 69], [67, _, 71, _, 74, _, 79, _], [78, 76, 74, 78, 81, _, 78, _], [74, _, 69, _, 66, 69, 74, _],
+        [79, _, 74, 71, 79, _, 74, 71], [76, 74, 71, 69, 67, _, 71, 74], [76, _, 72, _, 79, _, 76, 72], [74, 71, 74, 79, 83, _, 79, _],
+        [81, _, 78, _, 74, _, 78, 81], [79, 78, 76, 74, 72, _, 69, _], [67, 71, 74, 79, 78, 76, 74, 71], [69, _, 66, _, 62, _, 66, 69],
+    ]
+    st = {k: np.zeros(Lc + 3 * SR) for k in ["bass", "gtr", "banjo", "fiddle", "perc"]}
+    br = brush()
+    pat = [0, 1, 2, 3, 1, 2, 0, 2]  # a forward roll: thumb, index, middle, thumb on the drone string...
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r, f5 = bass5[ch]
+        for bi in range(4):
+            tb = t0 + bi * beat
+            if bi in (0, 2):  # boom
+                place(st["bass"], fade_out(pitch(S["bass"], (r if bi == 0 else f5) - BASE["bass"])[: int(0.35 * SR)], 0.06), tb, 0.95)
+                place(st["perc"], KICK, tb, 0.35)
+            else:  # chick: a muted guitar strum and a brush on the snare
+                for k, m in enumerate(strum[ch]):
+                    place(st["gtr"], filt(pluck(m, 0.26), hi=2600), tb + k * 0.011, 0.45)
+                place(st["perc"], br, tb, 0.45)
+            for e in range(2):
+                place(st["perc"], shaker_tick(1.0 if e else 0.55), tb + e * beat / 2, 0.3)
+        for i in range(16):
+            place(st["banjo"], banjo(roll[ch][pat[i % 8]], 0.4), t0 + i * beat / 4, 0.55 if i % 4 == 0 else 0.38)
+        for e in range(8):
+            n = mel[b][e]
+            if n is None:
+                continue
+            ln = 1
+            while e + ln < 8 and mel[b][e + ln] is None:
+                ln += 1
+            place(st["fiddle"], fiddle(n, ln * beat / 2 * 0.95), t0 + e * beat / 2, 0.6)
+    for k in st:
+        x = st[k]
+        x[: 3 * SR] += x[Lc:Lc + 3 * SR]
+        st[k] = x[:Lc]
+    return {"stems": st, "L": Lc, "LOOP": loop, "BAR": bar}
+
+
+def saw_voice(f, lo1, hi1, lo2, hi2, w2=0.8):
+    """a buzzy source (sawtooth at the pitch curve f) through two formant bands: bird calls"""
+    ph = np.cumsum(f) / SR
+    src = (ph % 1.0) * 2 - 1
+    return filt(src, lo=lo1, hi=hi1) + w2 * filt(src, lo=lo2, hi=hi2) + 0.1 * src
+
+
+def cluck():
+    d = rng.uniform(0.06, 0.1)
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    f = rng.uniform(380, 520) * (1 + 0.25 * smooth(t / d))
+    return norm(saw_voice(f, 600, 1100, 1500, 2600, 0.7) * ar(n, 0.008, 0.03))
+
+
+def clucks(k=3, gap=0.16):
+    buf = np.zeros(int((k * gap + 0.4) * SR))
+    for i in range(k):
+        place(buf, cluck(), i * gap * rng.uniform(0.85, 1.15), rng.uniform(0.7, 1))
+    return norm(buf)
+
+
+def bawk(f0=520, dur=0.4):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 + 0.6 * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 0.7)
+    x = saw_voice(f, 700, 1300, 1700, 3000) * (1 + 0.3 * np.sin(2 * np.pi * 35 * t))
+    return norm(x * ar(n, 0.02, 0.08))
+
+
+def crow(gurgle=0.0, scale=1.0):
+    """a rooster's ki-ki-ri-kiii; with gurgle, the tune comes out wet and bubbly (no head)"""
+    segs = [(0.11, 640, 700), (0.11, 760, 800), (0.16, 720, 780), (0.8, 900, 600)]
+    buf = np.zeros(int((sum(d for d, _, _ in segs) + 0.5) * SR))
+    t0 = 0.0
+    for d, fa, fb in segs:
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f = (fa + (fb - fa) * smooth(t / d)) * (1 + 0.015 * np.sin(2 * np.pi * 9 * t)) * scale
+        x = saw_voice(f, 650, 1400, 1800, 3200, 0.9)
+        if gurgle:
+            am = np.abs(filt(rng.standard_normal(n), hi=28))
+            x *= 1 - gurgle + gurgle * np.clip(am / (am.max() + 1e-9) * 1.6, 0, 1)
+            x = filt(x, hi=2200 - 900 * gurgle)
+        place(buf, norm(x) * ar(n, 0.015, 0.06 if d < 0.5 else 0.25), t0)
+        t0 += d + 0.04
+    return norm(buf)
+
+
+def blup(f0=None, dur=0.05):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f0 = f0 or rng.uniform(250, 500)
+    return np.sin(2 * np.pi * np.cumsum(f0 * (1 + 2.5 * t / dur)) / SR) * np.exp(-t * 60) * smooth(t / 0.003)
+
+
+def bubbles(buf, a, b, rate=12, gain=0.4):
+    t = a
+    while t < b:
+        place(buf, blup(), t, gain * rng.uniform(0.4, 1))
+        t += rng.exponential(1 / rate)
+
+
+def thunk():
+    """the axe biting into the block"""
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    x = np.sin(2 * np.pi * np.cumsum(70 + 90 * np.exp(-t * 30)) / SR) * np.exp(-t * 12)
+    x += filt(rng.standard_normal(n), lo=200, hi=2500) * np.exp(-t * 45) * 0.8
+    return norm(x)
+
+
+def boing(f0=140, dur=0.9):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 + 0.35 * np.exp(-t * 4) * np.sin(2 * np.pi * 11 * t)) * (1 + 0.6 * np.exp(-t * 12))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return norm((np.sin(ph) + 0.3 * np.sin(2 * ph)) * np.exp(-t * 3.5) * smooth(t / 0.003))
+
+
+def page_flip():
+    n = int(0.07 * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=1500, hi=6500) * np.exp(-t * 45) * smooth(t / 0.01))
+
+
+def coin():
+    return bell_tone(rng.uniform(3800, 5200), 0.35, ((1, 1, 10), (1.48, 0.6, 12), (2.3, 0.3, 16)), 0.2)
+
+
+def clink():
+    return bell_tone(rng.uniform(2600, 3600), 0.25, ((1, 1, 18), (2.7, 0.5, 25)), 0.3)
+
+
+def flaps(sec, rate=9):
+    buf = np.zeros(int((sec + 0.2) * SR))
+    n = int(0.07 * SR)
+    tn = np.arange(n) / SR
+    t = 0.0
+    while t < sec:
+        place(buf, filt(rng.standard_normal(n), lo=400, hi=3000) * np.sin(np.pi * tn / 0.07) ** 2, t, rng.uniform(0.6, 1))
+        t += 1 / rate * rng.uniform(0.85, 1.15)
+    return norm(buf)
+
+
+def snore(sec):
+    """a little bird snore: a breathy in, a whistly out"""
+    buf = np.zeros(int((sec + 0.5) * SR))
+    t = 0.0
+    while t < sec:
+        n = int(0.55 * SR)
+        tn = np.arange(n) / SR
+        place(buf, filt(rng.standard_normal(n), lo=300, hi=1200) * np.sin(np.pi * tn / 0.55) ** 2 * 0.5, t)
+        m = int(0.45 * SR)
+        tm = np.arange(m) / SR
+        place(buf, np.sin(2 * np.pi * np.cumsum(950 - 250 * tm / 0.45) / SR) * np.sin(np.pi * tm / 0.45) ** 2 * 0.25, t + 0.65)
+        t += 1.4
+    return buf
+
+
+def slide_whistle(f0, f1, dur):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f0 * (f1 / f0) ** smooth(t / dur) * (1 + 0.01 * np.sin(2 * np.pi * 6 * t))
+    return norm(np.sin(2 * np.pi * np.cumsum(f) / SR) + filt(rng.standard_normal(n), lo=1000, hi=4000) * 0.04) * ar(n, 0.03, 0.08)
+
+
+def zwip(dur=0.32):
+    """a record scratch"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = 220 + 1100 * np.sin(np.pi * np.clip(t / dur * 1.6, 0, 1)) * (t < dur / 1.6) + 260 * (t >= dur / 1.6)
+    x = saw_voice(f, 300, 2500, 1200, 4000, 0.6) + filt(rng.standard_normal(n), lo=800, hi=5000) * 0.6
+    return norm(x * ar(n, 0.005, 0.05))
+
+
+G_MAJOR = (7, 9, 11, 0, 2, 4, 6)
+
+
+def score_mike():
+    H = build_hoedown()
+    FULL = dict(bass=1, gtr=1, banjo=0.8, fiddle=1, perc=1)
+    MAIN = dict(bass=1, gtr=0.9, banjo=0.55, fiddle=0.75, perc=0.8)
+    ROLL = dict(bass=1, gtr=0.85, banjo=0.9, perc=0.8)
+    SOFT = dict(bass=0.8, gtr=0.7, perc=0.45)
+    TENSE = dict(bass=0.7, perc=0.35)
+    arr = {"open": ROLL, "walk": FULL, "suegra": MAIN, "aim": TENSE, "chop": TENSE, "brain": {}, "peck": MAIN, "preen": MAIN,
+           "crow": SOFT, "morning": FULL, "name": FULL, "feed": MAIN, "uni": MAIN, "scientists": MAIN, "copy": ROLL, "copyfail": {},
+           "tour": FULL, "queue": FULL, "money": FULL, "magazine": MAIN, "weight": MAIN, "weight2": FULL, "months": ROLL,
+           "monthsface": MAIN, "motel": SOFT, "choke": {}, "syringe": {}, "syringeface": {}, "heaven": {},
+           "festival": FULL, "statue": FULL, "finale": FULL, "finalface": FULL}
+
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    last_word = words[-1]["start"]
+    t_chop0 = at("open", 0.985)          # the first axe blow lands
+    t_chop = at("chop", 0.14)            # "Tanto": the real blow
+    t_you = word_t("tú", shot("finale")["t0"])
+    plan = [(s["t0"], s["t1"], arr.get(s["name"], MAIN)) for s in SHOTS]
+    plan = [(a, min(b, last_word), v) for a, b, v in plan if a < last_word]
+    stops = [t_chop0 - 0.02, t_chop - 0.02, shot("copyfail")["t0"], shot("choke")["t0"] - 0.05, t_you - 0.05]
+    restarts = [(word_t("andando"), 0), (shot("peck")["t0"], 4), (shot("tour")["t0"], 0), (shot("festival")["t0"], 0)]
+    music = music_track(plan, stops, restarts, M=H)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+
+    def span(*names):
+        return [(shot(a)["t0"], shot(a)["t1"], 1) for a in names]
+
+    # ambiences: the farm by day and at dusk, the kitchen, the lab, the road, the fair, the motel, heaven, Fruita
+    farm = span("open", "walk", "aim", "chop", "peck", "preen", "morning", "name", "copy", "copyfail")
+    sfx += wind(steps(farm, 0.2)) * 0.35
+    for a, b, _ in farm:
+        birds(sfx, a, b, 0.7)
+    t = 0.4
+    for a, b, _ in span("open", "peck", "preen", "name", "copy"):
+        t = max(t, a + 0.2)
+        while t < b - 0.3:
+            place(sfx, clucks(rng.integers(2, 5)), t, rng.uniform(0.25, 0.4))
+            t += rng.uniform(1.0, 1.8)
+    room = norm(filt(rng.standard_normal(N), lo=70, hi=260))
+    sfx += room * steps(span("suegra", "feed", "scientists", "choke", "syringe"), 0.2) * 0.22
+    hum = norm(np.sin(2 * np.pi * 120 * tt) + 0.4 * np.sin(2 * np.pi * 240 * tt))
+    sfx += hum * steps(span("scientists"), 0.2) * 0.05
+    cr = S["crickets"]
+    for a, b, _ in span("crow", "motel", "choke", "syringe", "syringeface"):
+        seg = np.tile(cr, int((b - a) / (len(cr) / SR)) + 2)[: int((b - a) * SR)]
+        place(sfx, seg * ar(len(seg), 0.15, 0.15), a, 0.22)
+    fair = span("queue", "money", "magazine", "weight", "weight2", "months", "monthsface")
+    for a, b, _ in fair:
+        place(sfx, babble(b - a + 0.3, 10), a, 0.3)
+    fe = shot("festival")
+    fruita = (fe["t0"], last_word + 2.0)
+    place(sfx, babble(fruita[1] - fruita[0], 14), fruita[0], 0.3)
+
+    # the opening: hens scratch, you wind up on "cenar", the axe drops on the cut
+    o = shot("open")
+    place(sfx, S["whoosh"], at("open", 0.62), 0.25)
+    place(sfx, S["whoosh"], t_chop0 - 0.2, 0.6)
+    place(sfx, thunk(), t_chop0, 1.0)
+    place(sfx, S["slam"], t_chop0, 0.5)
+    place(sfx, rustle(0.6), t_chop0 + 0.05, 0.5)
+    place(sfx, S["pop"], t_chop0 + 0.02, 0.4)
+    # ...and the bird gets up: a dazed little wing flutter, then strutting feet
+    w_ = shot("walk")
+    place(sfx, flaps(0.5, 11), at("walk", 0.32), 0.35)
+    place(sfx, flaps(0.4, 12), at("walk", 0.5), 0.4)
+    place(sfx, S["thud"], at("walk", 0.6), 0.25)
+    t = at("walk", 0.62)
+    while t < w_["t1"]:
+        place(sfx, click(), t, 0.18)
+        t += 0.17
+    place(sfx, clucks(2, 0.12), at("walk", 0.45), 0.35)
+    place(hits, pluck(74, 0.5), word_t("levanta") + 0.05, 0.6)
+    place(hits, pluck(79, 0.8), word_t("levanta") + 0.2, 0.6)
+    # the mother-in-law drums her knife and fork, then sighs at the thought of the neck
+    sg = shot("suegra")
+    t = sg["t0"] + 0.05
+    while t < at("suegra", 0.45):
+        place(sfx, clink(), t, 0.35)
+        place(sfx, knock()[: int(0.08 * SR)], t + 0.01, 0.2)
+        t += np.pi / 10
+    harp_gliss(hits, word_t("encanta") + 0.1, 0.7, 0.8, 67, 91, G_MAJOR)
+    # aim: the edge creeps up the neck; a held, rising tension tone; a tick on "arriba"
+    ai = shot("aim")
+    n = int((ai["t1"] - ai["t0"]) * SR)
+    tn = np.arange(n) / SR
+    rise = np.sin(2 * np.pi * np.cumsum(330 * 2 ** (tn / (ai["t1"] - ai["t0"]) * 5 / 12)) / SR) * (1 + 0.3 * np.sin(2 * np.pi * 7 * tn))
+    place(hits, filt(rise, hi=1500) * smooth(tn / 0.6) * smooth((n / SR - tn) / 0.15) * 0.5, ai["t0"])
+    place(sfx, metal_clunk()[: int(0.15 * SR)], word_t("arriba"), 0.35)
+    # the real blow: whoosh, thunk, a burst of feathers; then a bewildered gurgle
+    place(sfx, S["whoosh"], t_chop - 0.3, 0.7)
+    place(sfx, thunk(), t_chop, 1.0)
+    place(sfx, S["slam"], t_chop, 0.7)
+    place(sfx, CRASH_ML, t_chop, 0.2)
+    place(sfx, rustle(0.8), t_chop + 0.04, 0.6)
+    place(hits, KICK, t_chop, 0.9)
+    bubbles(sfx, at("chop", 0.45), at("chop", 0.75), 10, 0.25)
+    place(sfx, flaps(0.4, 10), at("chop", 0.55), 0.3)
+    # the X-ray: a scanner sweep and a heart monitor that pulses with the brain stem
+    br_ = shot("brain")
+    place(sfx, S["whoosh"], br_["t0"] - 0.1, 0.4)
+    n = int((br_["t1"] - br_["t0"]) * SR)
+    tn = np.arange(n) / SR
+    scan = filt(rng.standard_normal(n), lo=200, hi=900) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.6 * tn)) + 0.3 * np.sin(2 * np.pi * 60 * tn)
+    place(sfx, norm(scan) * ar(n, 0.2, 0.2), br_["t0"], 0.25)
+    t = br_["t0"] + 0.3
+    while t < br_["t1"] - 0.2:
+        place(hits, bell_tone(1760, 0.18, ((1, 1, 20),), 0.0), t, 0.35)
+        t += 0.62
+    place(sfx, heartbeat(), word_t("cerebro"), 0.8)
+    place(hits, glock(83), word_t("cerebro") + 0.1, 0.4)
+    # pecking (a dry tap per peck) and preening
+    pk = shot("peck")
+    t = at("peck", 0.4)
+    while t < pk["t1"]:
+        place(sfx, click(), t, 0.25)
+        t += 1 / 5.5
+    place(sfx, rustle(0.9), shot("preen")["t0"] + 0.05, 0.45)
+    # the crow: a gurgling ki-ki-ri-ki with bubbles
+    cw = shot("crow")
+    place(sfx, flaps(0.35, 10), at("crow", 0.1), 0.35)
+    place(sfx, crow(0.85), at("crow", 0.12), 0.9)
+    bubbles(sfx, at("crow", 0.45), cw["t1"] - 0.1, 14, 0.35)
+    # the next morning: he snores; he's up and flapping on "vivo"; a proper rooster crows the news
+    mo = shot("morning")
+    place(sfx, snore(at("morning", 0.5) - mo["t0"]), mo["t0"] + 0.1, 0.35)
+    place(sfx, S["whoosh"], cue_t("card", "day") - 0.05, 0.3)
+    place(sfx, flaps(0.6, 10), at("morning", 0.6), 0.5)
+    place(sfx, bawk(560, 0.35), at("morning", 0.58), 0.45)
+    place(sfx, crow(0.0, 1.05), word_t("vivo") + 0.1, 0.4)
+    # the name tag slams on
+    place(sfx, S["slam"], cue_t("card", "name") + 0.5, 0.5)
+    for k, m in enumerate([67, 71, 74, 79]):
+        place(hits, glock(m + 12), word_t("Mike", shot("name")["t0"]) + k * 0.07, 0.35)
+    # the eyedropper: a drip at each drop that lands
+    fd = shot("feed")
+    for i in range(3):
+        for k in range(-2, 4):
+            tl_ = k * 1.65 + 0.4125 - i * 0.55
+            if fd["t0"] + 0.25 * (fd["t1"] - fd["t0"]) < tl_ < fd["t1"]:
+                place(sfx, blup(rng.uniform(900, 1300), 0.06), tl_, 0.45)
+    # the road to Utah: an old truck pulls away; later it rolls through the States
+    eng_g = steps([(shot("uni")["t0"], shot("uni")["t1"], 0.8), (shot("tour")["t0"], shot("tour")["t1"], 1.0)], 0.25)
+    eng_f = 26 + 12 * steps([(shot("uni")["t0"] + 0.4, shot("uni")["t1"], 1), (shot("tour")["t0"], shot("tour")["t1"], 1.2)], 0.8)
+    sfx += engine(eng_f, eng_g, rattle=eng_g) * 0.6
+    place(sfx, honk(), at("tour", 0.15), 0.5)
+    place(sfx, honk(), at("tour", 0.15) + 0.25, 0.45)
+    place(sfx, S["whoosh"], cue_t("card", "poster") - 0.05, 0.3)
+    # the scientists: three "!" stings, a clipboard clatters on the floor
+    t_sh = at("scientists", 0.47)
+    for k in range(3):
+        place(hits, pluck(79 + 4 * k, 0.4), t_sh + k * 0.08, 0.5)
+    place(sfx, S["pop"], t_sh, 0.3)
+    t_cl = at("scientists", 0.5) + 0.585
+    place(sfx, knock(), t_cl, 0.6)
+    place(sfx, click(), t_cl + 0.05, 0.4)
+    place(sfx, knock()[: int(0.1 * SR)], t_cl + 0.16, 0.3)
+    # the copycats: three swings; on the cut, three thunks and a sad trombone
+    cp = shot("copy")
+    for i in range(3):
+        place(sfx, S["whoosh"], at("copy", 0.15 + i * 0.08), 0.2)
+    place(sfx, clucks(4, 0.12), at("copy", 0.4), 0.35)
+    cf = shot("copyfail")
+    for i in range(3):
+        place(sfx, thunk(), cf["t0"] + 0.02 + i * 0.12, 0.7 - 0.1 * i)
+    place(sfx, rustle(0.7), cf["t0"] + 0.05, 0.4)
+    sad_trombone(word_t("ni", cf["t0"]) - 0.1, hits, 0.7)
+    # the queue: a coin flips into the booth; the money pours in
+    t_coin = at("queue", 0.25) + 0.7
+    place(sfx, coin(), at("queue", 0.25), 0.3)
+    place(sfx, coin(), t_coin, 0.6)
+    place(sfx, chaching(), word_t("cuatro", shot("money")["t0"]), 0.7)
+    t = at("money", 0.3)
+    while t < shot("money")["t1"]:
+        place(sfx, coin(), t, rng.uniform(0.15, 0.3))
+        t += rng.uniform(0.08, 0.2)
+    counter_ticks(sfx, word_t("cuatro", shot("money")["t0"]) + 0.1, 1.0, 0.2)
+    # the magazines: a camera flash on "Time" and on "Life"
+    place(sfx, S["whoosh"], cue_t("card", "mag") - 0.05, 0.3)
+    place(sfx, flash_pop(), word_t("Time"), 0.5)
+    place(sfx, flash_pop(), word_t("Life"), 0.5)
+    # the scale: a springy boing on the weigh-in, a bigger one as he goes up to four kilos
+    place(sfx, boing(160, 0.9), shot("weight")["t0"] + 0.15, 0.5)
+    place(sfx, boing(110, 1.2), shot("weight2")["t0"] + 0.05, 0.6)
+    place(hits, glock(91), word_t("cuatro", shot("weight2")["t0"]), 0.45)
+    # eighteen months of calendar pages
+    mn = shot("months")
+    for k in range(1, 18):
+        place(sfx, page_flip(), mn["t0"] + k / 11, 0.35)
+    place(sfx, slide_whistle(1400, 500, 0.5), word_t("cabeza", shot("monthsface")["t0"]) - 0.05, 0.3)
+    # the motel at night: a flickering neon buzz (it follows the sign's flicker)
+    mt = shot("motel")
+    n = int((mt["t1"] - mt["t0"] + 0.2) * SR)
+    tn = np.arange(n) / SR + mt["t0"]
+    on = np.where(np.sin(tn * 37) > 0.85, 0.3, 1.0)
+    buzz = filt(np.sign(np.sin(2 * np.pi * 120 * tn)), hi=2500) * on
+    place(sfx, norm(buzz) * ar(n, 0.2, 0.2), mt["t0"], 0.12)
+    # choking: wet gurgles and frantic flapping; you jump up
+    ck = shot("choke")
+    bubbles(sfx, ck["t0"], ck["t1"], 18, 0.45)
+    place(sfx, fade_out(crow(1.0, 0.8)[: int(0.9 * SR)], 0.15), ck["t0"] + 0.1, 0.4)
+    place(sfx, flaps(ck["t1"] - ck["t0"], 12), ck["t0"], 0.45)
+    place(hits, brass([50, 53, 56, 59], 0.6), word_t("atraganta"), 0.5)
+    # the suitcase: rummaging, clothes flying
+    sy = shot("syringe")
+    for k in range(6):
+        place(sfx, rustle(0.3), sy["t0"] + 0.1 + k * 0.3, 0.45)
+        place(sfx, S["whoosh"][: int(0.3 * SR)], sy["t0"] + 0.2 + k * 0.3, 0.12)
+    place(sfx, S["thud"], sy["t0"] + 0.3, 0.3)
+    place(sfx, S["thud"], sy["t0"] + 1.2, 0.25)
+    # ...the syringe, on the table at the fair: a lonely sting
+    place(hits, brass([43, 50, 55], 1.4, bright=0.6), word_t("feria") + 0.05, 0.45)
+    place(hits, pluck(62, 1.2), word_t("feria") + 0.05, 0.6)
+    # heaven: an "aah" and a harp
+    hv = shot("heaven")
+    place(hits, choir([55, 62, 67, 71], hv["t1"] - hv["t0"] + 0.4), hv["t0"] + 0.05, 0.6)
+    harp_gliss(hits, hv["t0"] + 0.15, 0.9, 0.9, 62, 91, G_MAJOR)
+    place(hits, glock(91), word_t("1947") + 0.3, 0.3)
+    # Fruita today: a crowd, clapping along; a fanfare for the statue
+    place(sfx, load("cheer"), fe["t0"] + 0.1, 0.35)
+    place(sfx, load("clap"), fe["t0"] + 0.5, 0.3)
+    place(sfx, S["whoosh"], cue_t("card", "festival") - 0.05, 0.3)
+    ts = word_t("estatua")
+    place(hits, brass([55, 59, 62, 67, 71], 1.2), ts, 0.7)
+    place(hits, CRASH_ML, ts, 0.35)
+    # "porque tú...": a record scratch; everyone looks at you
+    place(sfx, zwip(), t_you - 0.05, 0.5)
+    # the end: a G major stab on "mal", then Mike pops in with his halo and gargles one last ki-ki-ri-ki
+    place(hits, brass([43, 55, 59, 62, 67, 71], 1.6), last_word, 0.9)
+    place(hits, KICK, last_word, 0.9)
+    place(hits, CRASH_ML, last_word, 0.4)
+    for k, m in enumerate([67, 71, 74, 79]):
+        place(hits, banjo(m + 12, 0.8), last_word + k * 0.05, 0.4)
+    t_pop = at("finalface", 0.45)
+    place(sfx, S["pop"], t_pop, 0.5)
+    harp_gliss(hits, t_pop, 0.5, 0.7, 74, 98, G_MAJOR)
+    place(sfx, fade_out(crow(0.7, 1.1)[: int(1.2 * SR)], 0.2), t_pop + 0.35, 0.5)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master
@@ -1325,9 +1793,35 @@ venv = np.clip(venv / (np.percentile(venv[venv > 1e-4], 90) + 1e-9), 0, 1) if np
 duck = 1 - 0.55 * venv
 
 music = norm(music) if np.max(np.abs(music)) > 0 else music
-mix = voice + (music * 0.22 + hits * 0.2) * duck + sfx * 0.28 * (1 - 0.3 * venv)
-if os.environ.get("STEMS"):  # debugging: the three buses at their mix levels
-    np.savez(f"{build}/buses.npz", music=music * 0.22, hits=hits * 0.2, sfx=sfx * 0.28, voice=voice)
+bed = (music * 0.22 + hits * 0.2) * duck
+fx = sfx * 0.28 * (1 - 0.3 * venv)
+
+
+def voice_priority(bus, gap_db, floor=0.12):
+    """while someone is talking, ride this bus down so it stays at least gap_db under the voice (10 ms blocks,
+    a level held across syllables, look-ahead so the dip starts before the word, then a smooth gain curve)"""
+    blk = int(0.01 * SR)
+    nb = len(voice) // blk
+    rms = lambda x: np.sqrt(np.mean(x[: nb * blk].reshape(nb, blk) ** 2, axis=1))
+    held = lambda r, k: np.max([np.roll(r, d) for d in range(-k, k + 1)], axis=0)
+    vl, bl = held(rms(voice), 12), held(rms(bus), 8)
+    talking = vl > 0.12 * np.percentile(vl[vl > 1e-5], 90)
+    g = np.where(talking, np.clip(vl * 10 ** (-gap_db / 20) / (bl + 1e-9), floor, 1.0), 1.0)
+    g = np.min([np.roll(g, d) for d in range(-6, 7)], axis=0)
+    out, y = np.empty_like(g), 1.0
+    for i, x in enumerate(g):  # fast to dip (~20 ms), slow to come back (~170 ms): no pumping between words
+        y += (0.5 if x < y else 0.06) * (x - y)
+        out[i] = y
+    g = out
+    curve = np.interp(np.arange(len(bus)), np.arange(nb) * blk + blk / 2, g)
+    return bus * curve
+
+
+bed = voice_priority(bed, 15.0)   # music and stings: well under the narration
+fx = voice_priority(fx, 8.0)      # effects can sit closer, but never on top of a word
+mix = voice + bed + fx
+if os.environ.get("STEMS"):  # debugging: the buses at their final mix levels
+    np.savez(f"{build}/buses.npz", bed=bed, sfx=fx, voice=voice)
 end_i = int(DUR * SR)
 fade_n = int(0.4 * SR)
 mix[end_i - fade_n:end_i] *= np.linspace(1, 0, fade_n)
@@ -1336,16 +1830,47 @@ mix /= np.max(np.abs(mix)) + 1e-9
 mix *= 0.9
 
 raw = f"{build}/mix_raw.wav"
-with wave.open(raw, "wb") as w:
-    w.setnchannels(1)
-    w.setsampwidth(2)
-    w.setframerate(SR)
-    w.writeframes((mix * 32767).astype(np.int16).tobytes())
 
-p1 = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
-                     "-f", "null", "-"], capture_output=True, text=True).stderr
-m = json.loads(re.findall(r"\{[^{}]*\}", p1)[-1])
+
+def write_wav(path, x):
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
+def measure(path):
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    return json.loads(re.findall(r"\{[^{}]*\}", err)[-1])
+
+
+def limit(x, ceiling=10 ** (-2.0 / 20)):
+    """a look-ahead peak limiter on 2 ms blocks: the odd axe blow or stinger can no longer hold the whole mix down"""
+    blk = int(0.002 * SR)
+    nb = len(x) // blk + 1
+    pk = np.abs(np.concatenate([x, np.zeros(nb * blk - len(x))])).reshape(nb, blk).max(axis=1)
+    g = np.minimum(1.0, ceiling / (pk + 1e-9))
+    g = np.min([np.roll(g, d) for d in range(-3, 4)], axis=0)
+    out, y = np.empty_like(g), 1.0
+    for k, v in enumerate(g):  # instant attack (the look-ahead already dipped), ~60 ms release
+        y = v if v < y else y + 0.033 * (v - y)
+        out[k] = y
+    return x * np.interp(np.arange(len(x)), np.arange(nb) * blk + blk / 2, out)
+
+
+# bring the mix to about -14 LUFS first, limit the peaks, then the exact two-pass normalisation is a small linear trim
+write_wav(raw, mix)
+m0 = measure(raw)
+m = m0
+for _ in range(3):  # limiting costs a little loudness: aim again
+    mix = limit(mix * 10 ** ((-14.0 - float(m["input_i"])) / 20))
+    write_wav(raw, mix)
+    m = measure(raw)
+    if abs(float(m["input_i"]) + 14) < 0.3:
+        break
 af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
       f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", af, "-ar", str(SR), f"{build}/final_audio.wav"], check=True)
-print(f"audio: {DUR:.2f}s, measured {m['input_i']} LUFS -> -14 LUFS -> {build}/final_audio.wav")
+print(f"audio: {DUR:.2f}s, measured {m0['input_i']} LUFS -> limited {m['input_i']} LUFS -> -14 LUFS -> {build}/final_audio.wav")
