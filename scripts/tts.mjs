@@ -17,7 +17,7 @@ const DRY = process.argv.includes('--dry');
 if (!src || !out) { console.error('usage: node scripts/tts.mjs <script.txt> <build-dir>'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 
-const LEAD = 0.7;   // seconds of action before the first word
+const LEAD = 0.15;  // seconds before the first word: start talking right away
 const TAIL = 1.6;   // seconds after the last word (final beat)
 
 // ---------- parse ----------
