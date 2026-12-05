@@ -1,0 +1,29 @@
+# "La cobaya que no podía estar sola" (Suiza, 2008): historia real contada en segunda persona.
+# Motor de historias: los planos ({cam:...}) y las tarjetas ({card:...}) están en engine/stories/cobayas.js.
+@engine: story
+@story: cobayas
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.03
+@stability: 0.5
+@style: 0.4
+@music: polka
+
+{cam:open}{card:title}En Suiza, tener *una sola* cobaya es *ilegal*. {cam:openface!}[mischievously] Y no es *broma*.
+{cam:street}Imagina que vives en *Zúrich* {cam:shop}y entras en una tienda de animales a por una *cobaya*.
+{cam:pick}Eliges la más *mona*... {cam:clerk!}y el dependiente te dice: [serious] «Una sola, *no*».
+{cam:law}{card:law}Desde *2008*, la ley suiza dice que las cobayas son animales *sociales*... {cam:lawclose}y que tenerlas solas es *cruel*.
+{cam:two}Así que te llevas *dos*: {card:names}Pepa y *Lola*.
+{cam:home}Y durante unos años, todo es *perfecto*.
+{cam:years}{card:years}Hasta que un día... {cam:halo}Lola se va al cielo de las *cobayas*.
+{cam:alone}Y Pepa se queda *sola*. {cam:alonestamp!}{card:illegal}Lo cual es *ilegal*.
+{cam:shop2}Así que vuelves a la tienda {cam:coco}y te llevas a *Coco*, que es más *joven*. {cam:friends}Pepa y Coco se hacen *inseparables*...
+{cam:halo2}hasta que Pepa se muere... {cam:alone2}y la que se queda sola es *Coco*.
+{cam:loop}Compras otra. {cam:loop2!}Y otra. {cam:loop3!}Y *otra*. {cam:loopwide}{card:loop}Es un bucle *infinito*.
+{cam:farm}Hasta que descubres que una mujer suiza tiene la solución: {cam:sign}{card:rent}¡*alquila* cobayas!
+{cam:herd}Tiene un montón, esperando a su próximo *cliente*.
+{cam:rent}Te presta una de compañía {cam:rentpair}para que la tuya no esté *sola*.
+{cam:old}Y cuando la tuya se muere... {cam:back}devuelves la alquilada a su *manada*.
+{cam:finale}Así que en Suiza, ninguna cobaya se queda *sola*... {cam:finalface}ni siquiera la *última*.

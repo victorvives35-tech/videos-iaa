@@ -272,9 +272,11 @@ for k in stems:
     stems[k] = x[:L]
 
 
-def music_track(plan, stops=(), restarts=()):
-    """plan: [(t0, t1, {stem: gain})]; stops: tape-stop times; restarts: [(t, bar)] where the march starts over"""
-    rate = np.ones(N)
+def music_track(plan, stops=(), restarts=(), M=None, speed=None):
+    """plan: [(t0, t1, {stem: gain})]; stops: tape-stop times; restarts: [(t, bar)] where the tune starts over.
+    M: another tune from a build_* function (default: the march); speed: a playback-rate curve (varispeed)"""
+    st, Lm, LOOPm, BARm = (stems, L, LOOP, BAR) if M is None else (M["stems"], M["L"], M["LOOP"], M["BAR"])
+    rate = np.ones(N) if speed is None else speed.copy()
     for s in stops:
         i0, i1 = int(s * SR), int((s + 0.55) * SR)
         rate[i0:i1] = np.linspace(1, 0, i1 - i0) ** 1.6
@@ -284,17 +286,17 @@ def music_track(plan, stops=(), restarts=()):
     for r, bar in sorted(restarts):
         i = int(r * SR)
         if i < N:
-            pos[i:] += bar * BAR - pos[i]
-    idx = (pos % LOOP) * SR
+            pos[i:] += bar * BARm - pos[i]
+    idx = (pos % LOOPm) * SR
     i0 = np.floor(idx).astype(int)
     fr = idx - i0
     gate = np.clip(rate * 4, 0, 1)
     out = np.zeros(N)
-    for k, stem in stems.items():
+    for k, stem in st.items():
         g = steps([(a, b, v.get(k, 0)) for a, b, v in plan], 0.12)
         if np.max(g) <= 0:
             continue
-        out += (stem[i0 % L] * (1 - fr) + stem[(i0 + 1) % L] * fr) * g
+        out += (stem[i0 % Lm] * (1 - fr) + stem[(i0 + 1) % Lm] * fr) * g
     return out * gate
 
 
@@ -606,7 +608,288 @@ def score_emus():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus}
+# ---------------------------------------------------------------- the cavies: an Alpine Ländler (F major, 3/4) and small sounds
+def bell_tone(f0, dur=1.0, partials=((1, 1, 3), (2.76, 0.35, 6), (5.4, 0.15, 10)), click=0.2):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = sum(a * np.sin(2 * np.pi * f0 * r * t) * np.exp(-t * d) for r, a, d in partials)
+    x += filt(rng.standard_normal(n), lo=2000) * np.exp(-t * 300) * click
+    return norm(fade_in(x, 0.001))
+
+
+def glock(m):
+    return bell_tone(mtof(m), 0.9, ((1, 1, 4), (2.76, 0.25, 9), (5.4, 0.08, 16)), 0.05)
+
+
+def accordion(m, dur):
+    """a musette accordion: two reeds a few cents apart beat against each other"""
+    n = int(dur * SR)
+    f = mtof(m)
+    x = additive(f * 2 ** (-8 / 1200), n, 16, 2400) + additive(f * 2 ** (8 / 1200), n, 16, 2400) + 0.5 * additive(f / 2, n, 12, 1500)
+    return norm(x) * ar(n, 0.03, 0.07)
+
+
+def cowbell(f0=420, dur=1.2):
+    """an Alpine cow bell: clangy inharmonic partials"""
+    return bell_tone(f0, dur, ((1, 1, 4), (1.48, 0.7, 5), (2.09, 0.5, 7), (2.71, 0.35, 9), (3.6, 0.2, 12)), 0.5)
+
+
+def chick():
+    n = int(0.07 * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=5000) * np.exp(-t * 70))
+
+
+def build_waltz():
+    bpm = 168
+    beat = 60 / bpm
+    bar = 3 * beat
+    bars = 16
+    loop = bars * bar
+    Lw = int(loop * SR)
+    chords = {"F": [60, 65, 69], "C7": [60, 64, 70], "Bb": [62, 65, 70]}
+    bass5 = {"F": (41, 36), "C7": (36, 43), "Bb": (34, 41)}
+    prog = ["F", "F", "C7", "C7", "C7", "C7", "F", "F", "Bb", "Bb", "F", "F", "C7", "C7", "F", "F"]
+    mel = [
+        [69, _, 72, _, 77, _], [77, 76, 77, _, 81, _], [79, _, 76, _, 72, _], [70, _, 72, 74, 76, _],
+        [79, _, 76, _, 72, _], [76, 77, 79, _, 76, _], [77, _, 72, _, 69, _], [65, _, 69, _, 72, _],
+        [74, _, 77, _, 82, _], [82, 81, 79, _, 77, _], [77, _, 72, _, 69, _], [72, 74, 76, _, 77, _],
+        [79, _, 82, _, 79, _], [76, _, 72, _, 74, 76], [77, _, 81, _, 79, _], [77, _, _, _, _, _],
+    ]
+    st = {k: np.zeros(Lw + 3 * SR) for k in ["bass", "keys", "acc", "glock", "perc", "bell"]}
+    ck = chick()
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r, f5 = bass5[ch]
+        place(st["bass"], fade_out(pitch(S["bass"], (r if b % 2 == 0 else f5) - BASE["bass"])[: int(0.38 * SR)], 0.06), t0, 0.9)
+        place(st["perc"], KICK, t0, 0.3)
+        for bi in (1, 2):
+            tb = t0 + bi * beat
+            for k, m in enumerate(chords[ch]):
+                place(st["keys"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.2 * SR)]), tb + k * 0.004, 0.45)
+            place(st["perc"], ck, tb, 0.45 if bi == 1 else 0.3)
+        if b % 4 == 0:
+            place(st["bell"], cowbell(470), t0, 0.6)
+        for e in range(6):
+            n = mel[b][e]
+            if n is None:
+                continue
+            ln = 1
+            while e + ln < 6 and mel[b][e + ln] is None:
+                ln += 1
+            te = t0 + e * beat / 2
+            place(st["acc"], accordion(n, ln * beat / 2 * 0.95), te, 0.5)
+            place(st["glock"], glock(n + 12), te, 0.3)
+    for k in st:
+        x = st[k]
+        x[: 3 * SR] += x[Lw:Lw + 3 * SR]
+        st[k] = x[:Lw]
+    return {"stems": st, "L": Lw, "LOOP": loop, "BAR": bar}
+
+
+def wheek(f0=1400, n=2, gap=0.17):
+    """a guinea pig's 'wheek': a rising whistle, repeated"""
+    buf = np.zeros(int((n * gap + 0.3) * SR))
+    for i in range(n):
+        d = rng.uniform(0.11, 0.16)
+        k = int(d * SR)
+        t = np.arange(k) / SR
+        f = f0 * rng.uniform(0.95, 1.05) * (1 + 0.8 * smooth(t / (d * 0.7))) * (1 + 0.02 * np.sin(2 * np.pi * 28 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        x = (np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)) * ar(k, 0.012, 0.03)
+        place(buf, x, i * gap, 1.0 - 0.15 * i)
+    return norm(buf)
+
+
+def pluck(m, dur=1.4):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * mtof(m) * t
+    return sum(np.sin(k * ph) / k ** 1.5 * np.exp(-t * (2 + 1.6 * k)) for k in range(1, 7)) * smooth(t / 0.003)
+
+
+def harp_gliss(buf, t0, span=0.9, gain=1.0, lo=53, hi=89):
+    scale = [m for m in range(lo, hi) if m % 12 in (5, 7, 9, 10, 0, 2, 4)]
+    for i, m in enumerate(scale):
+        place(buf, pluck(m), t0 + span * (i / len(scale)) ** 0.85, gain * 0.25)
+
+
+def choir(ms, dur, gain=1.0):
+    """an 'aah' pad: detuned voices through a vowel-ish band"""
+    n = int(dur * SR)
+    x = np.zeros(n)
+    for m in ms:
+        for d in (-6, 0, 6):
+            x += additive(mtof(m) * 2 ** (d / 1200), n, 24, 1300, vib=0.006, vib_rate=5 + d / 10, vib_delay=0.3)
+    x = filt(x, lo=180, hi=3200) + 0.6 * filt(x, lo=600, hi=1300)
+    t = np.arange(n) / SR
+    return norm(x) * smooth(t / 0.35) * smooth((dur - t) / 0.7) * gain
+
+
+def jingle(n=6):
+    """a shop door bell"""
+    buf = np.zeros(int(1.2 * SR))
+    t = 0.0
+    for i in range(n):
+        place(buf, bell_tone(rng.uniform(2700, 4200), 0.5, ((1, 1, 9), (2.4, 0.3, 14)), 0.1), t, 1 - 0.1 * i)
+        t += rng.uniform(0.04, 0.08)
+    return norm(buf)
+
+
+def ding_ding():
+    buf = np.zeros(int(1.4 * SR))
+    for k in range(2):
+        place(buf, bell_tone(1250, 0.9, ((1, 1, 4), (2.0, 0.5, 6), (2.9, 0.3, 8), (4.1, 0.15, 11)), 0.3), k * 0.22)
+    return norm(buf)
+
+
+def chaching():
+    buf = np.zeros(int(1.0 * SR))
+    place(buf, S["tick"][: int(0.06 * SR)], 0, 0.8)
+    place(buf, S["tick"][: int(0.06 * SR)], 0.05, 0.6)
+    place(buf, bell_tone(2093, 0.8, ((1, 1, 5), (1.26, 0.8, 5), (2.76, 0.2, 9)), 0.1), 0.1, 0.9)
+    return norm(buf)
+
+
+def knock():
+    n = int(0.18 * SR)
+    t = np.arange(n) / SR
+    return norm(np.sin(2 * np.pi * 210 * t) * np.exp(-t * 45) + filt(rng.standard_normal(n), lo=400, hi=2600) * np.exp(-t * 90) * 0.7)
+
+
+def score_cobayas():
+    W = build_waltz()
+    FULL = dict(bass=1, keys=1, acc=1, glock=0.6, perc=1, bell=1)
+    MAIN = dict(bass=1, keys=1, acc=0.95, glock=0.25, perc=0.8, bell=0.6)
+    LIGHT = dict(bass=0.75, keys=0.8, glock=0.55, perc=0.35)
+    SOFT = dict(bass=0.45, keys=0.5, glock=0.45)
+    arr = {"open": FULL, "openface": FULL, "street": MAIN, "shop": MAIN, "pick": MAIN, "clerk": MAIN,
+           "law": LIGHT, "lawclose": SOFT, "two": FULL, "home": FULL, "years": LIGHT,
+           "halo": {}, "alone": {}, "alonestamp": {}, "shop2": LIGHT, "coco": MAIN, "friends": FULL,
+           "halo2": {}, "alone2": {}, "loop": MAIN, "loop2": MAIN, "loop3": MAIN, "loopwide": FULL,
+           "farm": FULL, "sign": FULL, "herd": MAIN, "rent": MAIN, "rentpair": MAIN, "old": {}, "back": MAIN,
+           "finale": FULL, "finalface": FULL}
+    last_word = words[-1]["start"]
+    no = next(w["start"] for w in words if w["text"].startswith("«Una"))
+    plan = [(s["t0"], s["t1"], arr.get(s["name"], MAIN)) for s in SHOTS]
+    plan = [(a, min(b, last_word), v) for a, b, v in plan if a < last_word]
+    stops = [no - 0.25, shot("halo")["t0"], shot("halo2")["t0"], shot("old")["t0"]]
+    restarts = [(shot("law")["t0"], 8), (shot("two")["t0"], 0), (shot("shop2")["t0"], 0), (shot("loop")["t0"], 0),
+                (shot("farm")["t0"], 0), (shot("back")["t0"], 8)]
+    # the buying loop speeds up, a little more with every cavy, until "infinito"
+    l0, l1 = shot("loop")["t0"], shot("farm")["t0"]
+    speed = np.ones(N)
+    i0, i1 = int(l0 * SR), int(l1 * SR)
+    speed[i0:i1] = 1 + 0.22 * smooth(np.linspace(0, 1.3, i1 - i0))
+    music = music_track(plan, stops, restarts, M=W, speed=speed)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    # ambience: street and parliament, the shop and home rooms, the farm meadow
+    amb = np.zeros(N)
+    city = norm(filt(rng.standard_normal(N), lo=60, hi=380)) * 0.5 + wind(np.ones(N)) * 0.3
+    outdoor = [(0, shot("shop")["t0"], 1), (shot("law")["t0"], shot("lawclose")["t0"], 1)]
+    amb += city * steps(outdoor, 0.25) * 0.55
+    farm = [(shot("farm")["t0"], shot("old")["t0"], 1), (shot("back")["t0"], DUR, 1)]
+    amb += wind(np.ones(N)) * steps(farm, 0.25) * 0.4
+    birds(sfx, 0.3, shot("shop")["t0"], 0.6)
+    for a, b, _ in farm:
+        birds(sfx, a, b, 1.0)
+        t = a + 0.4
+        while t < b - 0.3:  # cows somewhere on the hillside
+            place(sfx, filt(cowbell(rng.uniform(380, 620), 1.0), hi=3000), t, rng.uniform(0.1, 0.22))
+            t += rng.uniform(0.35, 0.9)
+    sfx += amb
+    # the street: the tram rings its bell
+    place(sfx, ding_ding(), 0.9, 0.4)
+    place(sfx, ding_ding(), shot("street")["t0"] + 0.3, 0.3)
+    # the shop: the door bell, cavies wheeking in their box
+    for nm in ("shop", "shop2"):
+        place(sfx, jingle(), shot(nm)["t0"] + 0.05, 0.45)
+    place(sfx, wheek(1500, 2), shot("shop")["t0"] + 1.4, 0.25)
+    place(sfx, wheek(1600, 2), shot("pick")["t0"] + 0.25, 0.4)
+    place(sfx, wheek(1700, 1), shot("openface")["t0"] + 0.5, 0.5)
+    # "Una sola, no": the music stops; the clerk's finger wags with a little woodblock
+    for k in range(3):
+        place(sfx, knock(), no + 0.55 + k * 0.17, 0.25)
+    # the law: a gavel on the card
+    tl_ = cue_t("card", "law", shot("law")["t0"])
+    place(sfx, knock(), tl_ + 0.25, 0.8)
+    place(sfx, knock(), tl_ + 0.45, 0.9)
+    place(sfx, S["thud"], tl_ + 0.45, 0.4)
+    # Pepa and Lola: two wheeks; the names card pops
+    place(sfx, wheek(1500, 2), shot("two")["t0"] + 0.3, 0.45)
+    place(sfx, wheek(1800, 2), shot("two")["t0"] + 0.75, 0.4)
+    tn = cue_t("card", "names")
+    if tn:
+        place(sfx, S["pop"], tn, 0.5)
+    # hearts: little twinkles
+    for nm in ("home", "friends", "rentpair"):
+        s = shot(nm)
+        for k in range(3):
+            place(hits, glock(84 + [0, 4, 7][k]), s["t0"] + 0.35 + k * (s["t1"] - s["t0"] - 0.5) / 3, 0.5)
+    # the years fly by: a clock in fast-forward, calendar pages flipping
+    y = shot("years")
+    t = y["t0"]
+    while t < y["t1"]:
+        place(sfx, S["tick"][: int(0.05 * SR)], t, 0.35)
+        t += 0.085
+    for k in range(7):
+        place(sfx, rustle(0.14), y["t0"] + (k + 0.6) / 7 * (y["t1"] - y["t0"]), 0.3)
+    # heaven, three times: harp up, a choir 'aah'
+    for nm in ("halo", "halo2", "old"):
+        s = shot(nm)
+        harp_gliss(hits, s["t0"] + 0.05, 0.8, 1.0)
+        place(hits, choir([65, 69, 72, 77], s["t1"] - s["t0"] + 0.6), s["t0"] + 0.1, 0.55)
+    harp_gliss(hits, shot("loop3")["t0"], 0.45, 0.7, 65, 89)
+    # alone: one lonely music-box phrase
+    for nm in ("alone", "alone2"):
+        s = shot(nm)
+        for k, m in enumerate([81, 77, 74, 72]):
+            place(hits, glock(m), s["t0"] + 0.15 + k * 0.38, 0.4)
+    # "ilegal": the stamp
+    ti = cue_t("card", "illegal", shot("alonestamp")["t0"])
+    place(sfx, S["slam"], ti + 0.15, 1.0)
+    place(sfx, S["thud"], ti + 0.15, 0.6)
+    # Coco: a younger, higher wheek
+    place(sfx, wheek(2000, 3, 0.13), shot("coco")["t0"] + 0.3, 0.5)
+    place(sfx, wheek(1500, 2), shot("friends")["t0"] + 0.4, 0.3)
+    place(sfx, wheek(1900, 2), shot("friends")["t0"] + 0.8, 0.3)
+    place(sfx, wheek(1200, 1), shot("alone2")["t0"] + 1.2, 0.25)
+    # the loop: ka-ching, pop, harp; "infinito" spins
+    place(sfx, chaching(), shot("loop")["t0"] + 0.2, 0.55)
+    place(sfx, S["pop"], shot("loop2")["t0"] + 0.1, 0.6)
+    place(sfx, wheek(1800, 1), shot("loop2")["t0"] + 0.2, 0.35)
+    lw = shot("loopwide")
+    for k in range(10):
+        place(sfx, wheek(1300 + 90 * k, 1), lw["t0"] + k * (lw["t1"] - lw["t0"]) / 10, 0.18)
+    # the farm: the sign gets a fanfare and a cow bell; the herd wheeks in chorus
+    tr = cue_t("card", "rent", shot("sign")["t0"])
+    place(hits, brass([65, 69, 72, 77], 0.9), tr + 0.05, 0.6)
+    place(hits, cowbell(470), tr + 0.05, 0.8)
+    h = shot("herd")
+    for k in range(14):
+        place(sfx, wheek(rng.uniform(1200, 2100), rng.integers(1, 3)), h["t0"] + rng.uniform(0, h["t1"] - h["t0"] - 0.3), rng.uniform(0.12, 0.3))
+    for k in range(4):
+        place(sfx, rustle(0.4), h["t0"] + k * 0.7, 0.15)
+    place(sfx, wheek(1700, 2), shot("rent")["t0"] + 0.5, 0.4)
+    b = shot("back")
+    t = b["t0"] + 0.2
+    while t < b["t1"] - 0.2:  # the rented cavy hops back to the herd
+        place(sfx, S["tick"][: int(0.04 * SR)], t, 0.12)
+        t += 0.16
+    place(sfx, wheek(1600, 2), b["t0"] + 1.2, 0.4)
+    # the end: the tune finishes on the last word, a cow bell, and the last cavy has the last word
+    place(hits, brass([53, 60, 65, 69, 72, 77], 1.4), last_word, 0.9)
+    place(hits, KICK, last_word, 0.9)
+    place(hits, cowbell(470, 1.6), last_word, 0.9)
+    place(sfx, wheek(1500, 3, 0.15), last_word + 0.7, 0.6)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master
