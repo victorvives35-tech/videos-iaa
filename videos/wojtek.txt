@@ -1,0 +1,27 @@
+# "Wojtek, el oso soldado" (1942-1963): historia real contada en segunda persona. Tú eres un soldado polaco
+# del 2.º Cuerpo (22.ª Compañía de Suministro de Artillería). Los planos y tarjetas están en engine/stories/wojtek.js.
+@engine: story
+@story: wojtek
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: polka
+
+{cam:hook}{card:hook}Bajo las bombas de Montecassino, {cam:hook2}un soldado de tu compañía carga cajas de obuses... {cam:reveal!}{card:title}[surprised] y es un *oso*.
+{cam:iran!}{card:iran}Dos años antes, en Irán, un niño te vende un osezno *huérfano*... {cam:deal}por unas latas de carne y una navaja.
+{cam:name}{card:name}Le llamas *Wojtek*: {card:alegre}«el guerrero alegre».
+{cam:bottle}Le das leche condensada... en una botella de *vodka*.
+{cam:grow}{card:grow}Y crece. Hasta pesar más de *doscientos kilos*.
+{cam:tent}Duerme en tu tienda cuando hace frío, {cam:wrestle}pelea en broma con los soldados, {cam:beer}bebe *cerveza*... {cam:cig}y se come los cigarrillos. {cam:cigface}[laughs] *Encendidos*.
+{cam:shower}{card:iraq}Cuentan que, en Irak, se cuela en las duchas... {cam:thief!}y pilla a un *ladrón* escondido. {cam:caught}Del susto, el ladrón lo confiesa todo.
+{cam:port}{card:egypt}En 1944 os embarcan hacia Italia. {cam:officer}Pero en el barco británico... [firmly] *animales no*.
+{cam:enlist}Así que alistáis a Wojtek como *soldado*: {cam:papers}{card:papers}con nombre, rango y número.
+{cam:battle!}{card:cassino}Y en Montecassino carga munición como uno más. {cam:shells}Dicen que no se le cae *ni un* obús.
+{cam:emblem}{card:emblem}Vuestra compañía cambia su emblema: un oso cargando un obús. {cam:corporal}{card:rank}Y Wojtek asciende a *cabo*.
+{cam:scotland!}{card:scotland}Al acabar la guerra, acabáis en Escocia, {cam:village}donde los vecinos le adoran. {cam:zoo}{card:zoo}Y se jubila en el zoo de *Edimburgo*.
+{cam:visit}Cuando le visitáis {card:hello}y le habláis en polaco... {cam:visitface}[softly] levanta la cabeza. {cam:fence}Algún compañero hasta salta la valla {cam:fight}para pelear con él, como antes.
+{cam:snow}{card:years}Wojtek muere en 1963. {cam:statue}{card:edin}Hoy tiene estatuas en Edimburgo {cam:krakow!}{card:krak}y en Cracovia. {cam:finale}Porque tú no adoptaste a una mascota... {cam:finalface}[warmly] adoptaste a un *soldado*.

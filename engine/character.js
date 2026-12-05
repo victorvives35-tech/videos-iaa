@@ -296,6 +296,22 @@ export class Character {
       cap.scale.set(1.04, 0.85, 1.1); cap.position.set(0, 0.03, 0.02); cap.rotation.x = 0.12; hatG.add(cap);
       const visor = outline(mesh(new THREE.CylinderGeometry(R * 0.8, R * 0.8, 0.03, 28, 1, false, -Math.PI / 2, Math.PI), toonMat(p.hatTrim)), 0.01);
       visor.position.set(0, 0.25, 0.18); visor.rotation.x = 0.22; visor.scale.z = 0.7; hatG.add(visor);
+    } else if (style === 'rogatywka') {
+      // the Polish four-cornered field cap: a band, a square crown set corner-forward, a visor and the eagle
+      const band = outline(mesh(new THREE.CylinderGeometry(R * 0.88, R * 0.9, 0.12, 32), toonMat(p.hatTrim)), 0.012);
+      band.position.y = 0.27; hatG.add(band);
+      const crown = outline(mesh(new THREE.CylinderGeometry(R * 1.3, R * 0.9, 0.17, 4, 1), toonMat(p.hat)), 0.016);
+      crown.position.y = 0.41; crown.scale.z = 0.92; hatG.add(crown);
+      const visor = outline(mesh(new THREE.CylinderGeometry(R * 0.92, R * 0.92, 0.025, 32, 1, false, -Math.PI / 2, Math.PI), toonMat('#1e1a14')), 0.01);
+      visor.position.set(0, 0.22, 0.12); visor.rotation.x = 0.26; visor.scale.z = 0.7; hatG.add(visor);
+      const eagle = outline(mesh(new THREE.SphereGeometry(0.05, 12, 10), toonMat('#e8e8e0')), 0.006);
+      eagle.scale.set(1.2, 1, 0.35); eagle.position.set(0, 0.3, R * 0.9); hatG.add(eagle);
+    } else if (style === 'beret') {
+      const b = outline(mesh(new THREE.SphereGeometry(R * 1.02, 36, 16), toonMat(p.hat)), 0.016);
+      b.scale.set(1.08, 0.32, 1.08); b.position.set(-0.05, 0.3, 0); b.rotation.z = 0.18; hatG.add(b);
+      const band = mesh(new THREE.TorusGeometry(R * 0.9, 0.03, 8, 32), toonMat(p.hatTrim)); band.rotation.x = Math.PI / 2; band.position.y = 0.24; hatG.add(band);
+      if (p.pom) { const pom = outline(mesh(new THREE.IcosahedronGeometry(0.07, 2), toonMat(p.pom)), 0.01); pom.position.set(-0.1, 0.43, 0); hatG.add(pom); }
+      const badge = outline(mesh(new THREE.SphereGeometry(0.04, 10, 8), toonMat(p.badge || '#d8d8d0')), 0.006); badge.scale.z = 0.4; badge.position.set(0.16, 0.3, R * 0.86); hatG.add(badge);
     } else if (style === 'bowler') {
       const dome = outline(mesh(new THREE.SphereGeometry(R * 0.86, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), toonMat(p.hat)), 0.016);
       dome.position.y = 0.26; dome.scale.y = 0.95; hatG.add(dome);
