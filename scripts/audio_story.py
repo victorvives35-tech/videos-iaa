@@ -889,7 +889,424 @@ def score_cobayas():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas}
+# ---------------------------------------------------------------- the Mona Lisa: a tiptoeing heist tune (D minor, 4/4, swung) and small sounds
+def bassoon(m, dur):
+    """a reedy, nasal woodwind for the sneaky tune"""
+    n = int(dur * SR)
+    x = additive(mtof(m), n, 28, 1800, vib=0.003, vib_delay=0.2)
+    x = x + 0.8 * filt(x, lo=380, hi=1250)
+    return norm(x) * ar(n, 0.012, 0.045)
+
+
+def snap():
+    n = int(0.12 * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=1200, hi=5000) * np.exp(-t * 55) + np.sin(2 * np.pi * 1100 * t) * np.exp(-t * 90) * 0.3)
+
+
+def shaker_tick(accent=1.0):
+    n = int(0.06 * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=5500) * smooth(t / 0.008) * np.exp(-t * 70)) * accent
+
+
+def vibes(m, dur=1.8):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = bell_tone(mtof(m), dur, ((1, 1, 1.4), (4.0, 0.12, 6), (10.0, 0.03, 12)), 0.03)
+    return x * (1 + 0.3 * np.sin(2 * np.pi * 5.2 * t)) / 1.3
+
+
+def build_heist():
+    bpm = 100
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 16
+    loop = bars * bar
+    Lh = int(loop * SR)
+    swing = beat * 0.16
+    prog = ["Dm", "Dm", "Bb", "A7", "Dm", "Dm", "Gm", "A7", "Gm", "Gm", "Dm", "Dm", "Bb", "A7", "Dm", "A7"]
+    chords = {"Dm": [62, 65, 69], "Bb": [62, 65, 70], "A7": [61, 64, 67], "Gm": [62, 67, 70]}
+    roots = {"Dm": 38, "Bb": 34, "A7": 33, "Gm": 31}
+    thirds = {"Dm": 41, "Bb": 38, "A7": 37, "Gm": 34}
+    mel = [
+        [62, _, 65, _, 64, 63, 62, _], [57, _, _, 61, 62, _, _, _], [65, _, 62, _, 58, _, 62, 65], [64, _, 61, _, 57, _, _, _],
+        [62, _, 65, _, 69, _, 68, 67], [65, 64, 65, _, 62, _, _, _], [67, _, 70, _, 67, _, 62, _], [61, _, 64, _, 67, _, 69, _],
+        [70, _, _, 69, 67, _, _, _], [62, _, 65, _, 67, _, 70, _], [69, _, _, 67, 65, _, _, _], [62, _, 65, _, 64, 63, 62, _],
+        [65, _, 62, _, 58, _, 62, _], [61, _, 64, _, 67, _, 64, _], [62, _, _, _, 57, _, 62, _], [_, _, _, _, 57, _, 61, _],
+    ]
+    st = {k: np.zeros(Lh + 3 * SR) for k in ["bass", "keys", "lead", "hat", "vib"]}
+    sn = snap()
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r = roots[ch]
+        nxt = roots[prog[(b + 1) % bars]]
+        walk = [r, thirds[ch], r + 7, nxt - 1 if nxt - 1 != r + 7 else nxt + 1]
+        for i, m in enumerate(walk):  # a tiptoeing walking bass, short and dry
+            place(st["bass"], fade_out(pitch(S["bass"], m - BASE["bass"])[: int(0.3 * SR)], 0.08), t0 + i * beat, 0.9 if i % 2 == 0 else 0.7)
+        for i in (1, 3):  # off-beat pizzicato stabs and finger snaps
+            for k, m in enumerate(chords[ch]):
+                place(st["keys"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.14 * SR)]), t0 + i * beat + beat / 2 + swing + k * 0.004, 0.42)
+            place(st["hat"], sn, t0 + i * beat, 0.6)
+        for e in range(8):
+            place(st["hat"], shaker_tick(1.0 if e % 2 else 0.6), t0 + e * beat / 2 + (swing if e % 2 else 0), 0.3)
+        if b % 4 == 0:
+            for k, m in enumerate(chords[ch]):
+                place(st["vib"], vibes(m + 12, 2.2), t0 + k * 0.06, 0.35)
+        for e in range(8):
+            n = mel[b][e]
+            if n is None:
+                continue
+            ln = 1
+            while e + ln < 8 and mel[b][e + ln] is None and ln < 3:
+                ln += 1
+            te = t0 + e * beat / 2 + (swing if e % 2 else 0)
+            place(st["lead"], bassoon(n, ln * beat / 2 * 0.62), te, 0.75)
+    for k in st:
+        x = st[k]
+        x[: 3 * SR] += x[Lh:Lh + 3 * SR]
+        st[k] = x[:Lh]
+    return {"stems": st, "L": Lh, "LOOP": loop, "BAR": bar}
+
+
+def mandolin(buf, t0, chords, seg, gain=1.0):
+    """an Italian mandolin tremolo: each chord a fast picked roll over two strings"""
+    t = t0
+    for ms in chords:
+        k = 0
+        while k * (1 / 13) < seg:
+            m = ms[k % 2]
+            place(buf, pluck(m, 0.16) * (0.8 + 0.2 * (k % 2)), t + k / 13, gain * 0.3)
+            k += 1
+        place(buf, pluck(ms[0] - 12, 1.2), t, gain * 0.35)
+        t += seg
+
+
+def footstep(bright=1.0, heavy=1.0):
+    n = int(0.1 * SR)
+    t = np.arange(n) / SR
+    x = filt(rng.standard_normal(n), lo=300 * bright, hi=3500 * bright) * np.exp(-t * 60)
+    x += np.sin(2 * np.pi * rng.uniform(85, 130) * t) * np.exp(-t * 38) * 0.8 * heavy
+    return norm(x)
+
+
+def walk(buf, t0, t1, period=0.34, gain=0.5, **kw):
+    t, k = t0, 0
+    while t < t1:
+        place(buf, footstep(**kw), t, gain * (1 if k % 2 else 0.8))
+        t += period * rng.uniform(0.94, 1.06)
+        k += 1
+
+
+def creak(dur=0.9, f0=40, f1=75, res=900):
+    """a door or lid hinge: a slow stick-slip pulse train ringing a wooden resonance"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    rate = f0 + (f1 - f0) * smooth(t / dur) + 9 * np.sin(2 * np.pi * 2.3 * t)
+    ph = np.cumsum(rate) / SR
+    pulses = (np.diff(np.floor(ph), prepend=0) > 0).astype(float) * (0.6 + 0.4 * rng.random(n))
+    k = np.arange(int(0.03 * SR)) / SR
+    ring = np.sin(2 * np.pi * res * k) * np.exp(-k * 110) + 0.5 * np.sin(2 * np.pi * res * 2.3 * k) * np.exp(-k * 160)
+    x = np.convolve(pulses, ring)[:n]
+    return norm(x) * ar(n, 0.06, 0.15)
+
+
+def rattle(sec=0.8):
+    buf = np.zeros(int((sec + 0.2) * SR))
+    t = 0.0
+    while t < sec:
+        place(buf, click(), t, rng.uniform(0.5, 1.0))
+        place(buf, metal_clunk()[: int(0.08 * SR)], t + 0.01, 0.15)
+        t += rng.uniform(0.05, 0.09)
+    return norm(buf)
+
+
+def whistle_tune(notes, gain=1.0):
+    """someone whistling: a pure tone gliding note to note, with a little breath"""
+    total = sum(d for _, d in notes)
+    n = int((total + 0.1) * SR)
+    f = np.zeros(n)
+    env = np.zeros(n)
+    i = 0
+    for m, d in notes:
+        k = int(d * SR)
+        f[i:i + k] = mtof(m) if m else (f[i - 1] if i else 600)
+        env[i:i + k] = ar(k, 0.03, 0.05) if m else 0
+        i += k
+    w = int(0.035 * SR)
+    f = np.convolve(f, np.ones(w) / w, mode="same")
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.012 * np.sin(2 * np.pi * 6 * t))) / SR
+    x = np.sin(ph) + 0.05 * np.sin(2 * ph) + filt(rng.standard_normal(n), lo=1500, hi=5000) * 0.06
+    return x * env * gain
+
+
+def clop():
+    n = int(0.08 * SR)
+    t = np.arange(n) / SR
+    return norm(np.sin(2 * np.pi * 950 * t) * np.exp(-t * 70) + 0.6 * np.sin(2 * np.pi * 2400 * t) * np.exp(-t * 110)
+                + filt(rng.standard_normal(n), lo=800, hi=4000) * np.exp(-t * 120) * 0.5)
+
+
+def carriage(buf, t0, t1, gain=1.0):
+    """a horse and cab passing: clip-clop and wheels, louder in the middle"""
+    mid = (t0 + t1) / 2
+    t = t0
+    while t < t1:
+        g = gain * (0.35 + 0.65 * np.exp(-((t - mid) / ((t1 - t0) / 3)) ** 2))
+        for dt in (0, 0.09):
+            place(buf, clop(), t + dt, g * rng.uniform(0.7, 1.0))
+        t += 0.34
+    n = int((t1 - t0) * SR)
+    tw = np.arange(n) / SR
+    rumble = filt(rng.standard_normal(n), lo=60, hi=400) * np.exp(-((tw - (mid - t0)) / ((t1 - t0) / 3)) ** 2)
+    place(buf, norm(rumble), t0, gain * 0.35)
+
+
+def alarm_bell(sec=2.0):
+    """an electric bell: a clapper hammering a gong twenty times a second"""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    tone = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((2350, 1), (3420, 0.6), (5100, 0.3)))
+    hit = (np.mod(t * 19, 1) < 0.5).astype(float)
+    hit = np.convolve(hit, np.ones(80) / 80, mode="same")
+    return norm(tone * (0.35 + 0.65 * hit)) * ar(n, 0.01, 0.1)
+
+
+def police_whistle(sec=0.7):
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    f = 2900 * (1 + 0.04 * np.sign(np.sin(2 * np.pi * 34 * t)))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) + filt(rng.standard_normal(n), lo=2500, hi=6000) * 0.15
+    return norm(x) * ar(n, 0.02, 0.06)
+
+
+def flash_pop():
+    """a magnesium flash: a click, a pop and a fizz"""
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    x = filt(rng.standard_normal(n), lo=2500) * np.exp(-t * 9) * 0.5 + filt(rng.standard_normal(n), hi=900) * np.exp(-t * 40)
+    x[: int(0.004 * SR)] += 1.5
+    return norm(x)
+
+
+def babble(sec, voices=8, gain=1.0):
+    """a crowd murmuring: band-passed noise with syllable-rate wobbles"""
+    n = int(sec * SR)
+    x = np.zeros(n)
+    for v in range(voices):
+        lo = rng.uniform(250, 500)
+        am = np.abs(filt(rng.standard_normal(n), hi=rng.uniform(4, 7))) ** 1.5
+        x += filt(rng.standard_normal(n), lo=lo, hi=lo * 4) * am
+    return norm(x) * smooth(np.arange(n) / SR / 0.3) * smooth((sec - np.arange(n) / SR) / 0.3) * gain
+
+
+def scratch(sec=1.5, rate=5.0):
+    """a quill on paper"""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    strokes = np.clip(np.sin(2 * np.pi * rate * t + 3 * np.sin(2 * np.pi * 1.3 * t)), 0, 1) ** 2
+    return norm(filt(rng.standard_normal(n), lo=2800, hi=9000) * strokes * (0.6 + 0.4 * rng.random(n))) * ar(n, 0.05, 0.1)
+
+
+def score_monalisa():
+    H = build_heist()
+    FULL = dict(bass=1, keys=1, lead=1, hat=1, vib=0.6)
+    MAIN = dict(bass=1, keys=0.85, lead=0.9, hat=0.8, vib=0.4)
+    SNEAK = dict(bass=1, keys=0.7, hat=0.8, vib=0.5)
+    SOFT = dict(bass=0.6, hat=0.4, vib=0.6)
+    arr = {"open": SNEAK, "openface": FULL, "smock": MAIN, "enter": MAIN, "salon": FULL, "lift": FULL, "stairs": MAIN, "hide": MAIN,
+           "door": MAIN, "plumber": {}, "plumberopen": FULL, "street": FULL, "streetface": FULL,
+           "nextday": SOFT, "guards": SOFT, "alarm": SOFT, "papers": FULL, "suspects": FULL, "picasso": FULL,
+           "queue": MAIN, "wall": SNEAK, "room": SOFT, "trunk": SOFT, "letter": SOFT, "sign": {},
+           "hotel": {}, "check": {}, "checkclose": {}, "arrest": {}, "return": SNEAK, "finale": FULL, "finalface": FULL}
+
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    last_word = words[-1]["start"]
+    plan = [(s["t0"], s["t1"], arr.get(s["name"], MAIN)) for s in SHOTS]
+    plan = [(a, min(b, last_word), v) for a, b, v in plan if a < last_word]
+    t_closed = word_t("cerrada", shot("door")["t0"])
+    t_stolen = word_t("¡La", shot("alarm")["t0"])
+    stops = [t_closed + 0.2, t_stolen - 0.15, shot("sign")["t0"]]
+    restarts = [(shot("openface")["t0"], 0), (shot("plumberopen")["t0"], 8), (shot("papers")["t0"], 0), (shot("return")["t0"], 12)]
+    speed = steps([(shot("papers")["t0"], shot("queue")["t0"], 1.06)], 0.3)
+    speed[speed == 0] = 1.0
+    music = music_track(plan, stops, restarts, M=H, speed=np.maximum(speed, 1.0))
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+
+    def span(*names):
+        return [(shot(a)["t0"], shot(a)["t1"], 1) for a in names]
+
+    # ambiences: the galleries, the street, the stairwell, the attic at night, Florence
+    room_tone = norm(filt(rng.standard_normal(N), lo=70, hi=260))
+    city = norm(filt(rng.standard_normal(N), lo=60, hi=420)) * 0.6 + wind(np.ones(N)) * 0.25
+    gallery = span("open", "openface", "salon", "lift", "nextday", "guards", "alarm", "wall", "return", "finale", "finalface")
+    street = span("smock", "enter", "street", "streetface", "papers", "queue")
+    stair = span("stairs", "hide", "door", "plumber", "plumberopen")
+    night = span("room", "trunk", "letter", "sign")
+    florence = span("hotel", "check", "checkclose", "arrest")
+    sfx += room_tone * steps(gallery, 0.2) * 0.25 + room_tone * steps(stair, 0.2) * 0.2
+    sfx += city * steps(street, 0.25) * 0.5
+    cr = S["crickets"]
+    for a, b, _ in night:
+        seg = np.tile(cr, int((b - a) / (len(cr) / SR)) + 2)[: int((b - a) * SR)]
+        place(sfx, seg * ar(len(seg), 0.15, 0.15), a, 0.25)
+    for a, b, _ in street + florence:
+        birds(sfx, a, b, 0.8)
+    for a, b, _ in gallery[:2]:
+        walk(sfx, a + 0.2, b, 0.45, 0.18, bright=1.3, heavy=0.4)
+
+    # the street: a cab goes by; you and the workmen walk in
+    carriage(sfx, shot("smock")["t0"], shot("smock")["t1"] + 0.6, 0.5)
+    e = shot("enter")
+    walk(sfx, e["t0"] + 0.1, e["t1"] - 0.2, 0.32, 0.45)
+    place(sfx, creak(0.9, 35, 60, 700), e["t0"], 0.4)
+    # the salon: you tiptoe in; the painting comes off its hooks
+    s_ = shot("salon")
+    walk(sfx, s_["t0"] + 0.05, s_["t1"], 0.3, 0.35, bright=1.4, heavy=0.4)
+    l_ = shot("lift")
+    place(sfx, knock(), l_["t0"] + 0.15 * (l_["t1"] - l_["t0"]), 0.5)
+    place(sfx, metal_clunk(), l_["t0"] + 0.18 * (l_["t1"] - l_["t0"]), 0.25)
+    place(sfx, rustle(0.5), l_["t0"] + 0.25 * (l_["t1"] - l_["t0"]), 0.25)
+    # the stairs: the frame pops off and clatters into the corner
+    s_ = shot("stairs")
+    place(sfx, wood_crack(), s_["t0"] + 0.2 * (s_["t1"] - s_["t0"]), 0.6)
+    place(sfx, S["thud"], s_["t0"] + 0.85 * (s_["t1"] - s_["t0"]), 0.5)
+    place(sfx, wood_crack(), s_["t0"] + 0.87 * (s_["t1"] - s_["t0"]), 0.35)
+    h = shot("hide")
+    place(sfx, rustle(0.7), h["t0"] + 0.15 * (h["t1"] - h["t0"]), 0.45)
+    # the locked door: the knob rattles; the music stops dead
+    d = shot("door")
+    place(sfx, rattle(0.55 * (d["t1"] - d["t0"])), d["t0"] + 0.05, 0.55)
+    # a plumber comes down the stairs, whistling
+    p_ = shot("plumber")
+    walk(sfx, p_["t0"] + 0.05, p_["t0"] + 0.8 * (p_["t1"] - p_["t0"]), 0.38, 0.4, bright=0.8)
+    place(sfx, whistle_tune([(79, 0.16), (84, 0.16), (83, 0.16), (79, 0.32), (None, 0.1), (76, 0.16), (77, 0.16), (79, 0.5)]), p_["t0"] + 0.1, 0.22)
+    po = shot("plumberopen")
+    place(sfx, click(), po["t0"] + 0.05, 0.6)
+    place(sfx, creak(0.8, 45, 70, 800), po["t0"] + 0.1, 0.55)
+    place(hits, choir([62, 66, 69, 74], 1.2), po["t0"] + 0.1, 0.5)
+    harp_gliss(hits, po["t0"] + 0.1, 0.6, 0.8, 62, 86)
+    # out on the street: footsteps; a policeman strolls past
+    for nm in ("street", "streetface"):
+        s_ = shot(nm)
+        walk(sfx, s_["t0"] + 0.05, s_["t1"], 0.33, 0.4)
+    walk(sfx, shot("streetface")["t0"] + 0.15, shot("streetface")["t1"], 0.4, 0.3, heavy=1.2)
+    # Tuesday: the card slides in; the painter notices the hooks
+    place(sfx, S["whoosh"], cue_t("card", "day") - 0.05, 0.35)
+    n_ = shot("nextday")
+    place(hits, pluck(69, 0.6), n_["t0"] + 0.45 * (n_["t1"] - n_["t0"]), 0.7)
+    place(hits, pluck(74, 0.9), n_["t0"] + 0.45 * (n_["t1"] - n_["t0"]) + 0.18, 0.7)
+    # the alarm, the whistles, the stamp
+    place(sfx, alarm_bell(shot("alarm")["t1"] - t_stolen + 0.2), t_stolen - 0.05, 0.4)
+    place(sfx, police_whistle(0.6), t_stolen + 0.3, 0.35)
+    place(sfx, police_whistle(0.4), t_stolen + 1.0, 0.3)
+    ts = cue_t("card", "stolen") + 0.85
+    place(sfx, S["slam"], ts + 0.12, 0.9)
+    place(sfx, S["thud"], ts + 0.12, 0.5)
+    place(hits, brass([50, 53, 57, 62], 0.7), ts + 0.12, 0.6)
+    # the papers: the front page drops; the crowd talks
+    tn = cue_t("card", "news")
+    place(sfx, S["thud"], tn + 0.3, 0.6)
+    place(sfx, rustle(0.5), tn + 0.05, 0.4)
+    pa = shot("papers")
+    place(sfx, babble(pa["t1"] - pa["t0"] + 0.3, 6), pa["t0"], 0.25)
+    # the mugshot flash; Picasso's shrug
+    su = shot("suspects")
+    place(sfx, flash_pop(), su["t0"] + 0.5, 0.7)
+    pc = shot("picasso")
+    place(sfx, S["thud"], pc["t0"] + 0.25, 0.35)
+    place(hits, pluck(62, 0.5), pc["t0"] + 0.9, 0.6)
+    place(hits, pluck(61, 0.9), pc["t0"] + 1.08, 0.6)
+    # the queue and the empty wall: murmuring crowds
+    q = shot("queue")
+    place(sfx, babble(q["t1"] - q["t0"] + 0.3, 10), q["t0"], 0.35)
+    walk(sfx, q["t0"], q["t1"], 0.55, 0.15, heavy=0.5)
+    w_ = shot("wall")
+    place(sfx, babble(w_["t1"] - w_["t0"] + 0.2, 10), w_["t0"], 0.4)
+    place(hits, choir([57, 62, 65], w_["t1"] - w_["t0"]), w_["t0"] + 0.1, 0.25)
+    # the attic: a clock; the trunk creaks open and the false bottom lifts onto a glow
+    r_ = shot("room")
+    t = r_["t0"] + 0.3
+    while t < shot("trunk")["t1"]:
+        place(sfx, S["tick"][: int(0.05 * SR)], t, 0.15)
+        t += 1.0
+    tr = shot("trunk")
+    place(sfx, creak(1.0, 30, 55, 500), tr["t0"] + 0.05 * (tr["t1"] - tr["t0"]), 0.55)
+    place(sfx, creak(0.6, 50, 80, 1100), tr["t0"] + 0.35 * (tr["t1"] - tr["t0"]), 0.35)
+    harp_gliss(hits, tr["t0"] + 0.4 * (tr["t1"] - tr["t0"]), 0.7, 0.8, 62, 86)
+    # "+2 años": a clock racing, calendar pages flying
+    ty = cue_t("card", "years") + 2.0
+    place(sfx, S["pop"], ty, 0.5)
+    t = ty + 0.1
+    while t < tr["t1"]:
+        place(sfx, S["tick"][: int(0.05 * SR)], t, 0.3)
+        t += 0.085
+    for k in range(6):
+        place(sfx, rustle(0.14), ty + 0.15 + k * (tr["t1"] - ty) / 6, 0.25)
+    # the letter: the quill scratches; the whispered signature gets a sparkle
+    le = shot("letter")
+    place(sfx, scratch(le["t1"] - le["t0"] - 0.2, 5.5), le["t0"] + 0.1, 0.35)
+    sg = shot("sign")
+    place(sfx, scratch(0.55 * (sg["t1"] - sg["t0"]), 3.5), sg["t0"] + 0.25 * (sg["t1"] - sg["t0"]), 0.35)
+    tl_ = word_t("Leonardo", sg["t0"])
+    for k, m in enumerate([74, 77, 81, 86]):
+        place(hits, glock(m + 12), tl_ + 0.1 + k * 0.08, 0.35)
+    # Florence: a church bell, the door, the visitors; a mandolin
+    ho = shot("hotel")
+    place(sfx, bell_tone(330, 2.5, ((1, 1, 1.5), (2.0, 0.5, 2.5), (2.4, 0.4, 3), (3.0, 0.25, 4)), 0.2), ho["t0"] + 0.05, 0.25)
+    place(sfx, creak(0.8, 40, 70, 750), ho["t0"] + 0.1, 0.45)
+    walk(sfx, ho["t0"] + 0.5, ho["t0"] + 0.85 * (ho["t1"] - ho["t0"]), 0.36, 0.35, bright=1.1)
+    fl0, fl1 = ho["t0"], shot("arrest")["t0"]
+    mandolin(hits, fl0 + 0.05, [[74, 77], [74, 79], [73, 76], [74, 77]], (fl1 - fl0) / 4, 1.0)
+    ta = word_t("auténtica", shot("checkclose")["t0"])
+    place(hits, bell_tone(1568, 1.2, ((1, 1, 3), (2.76, 0.3, 7)), 0.1), ta + 0.25, 0.5)
+    place(hits, glock(86), ta + 0.25, 0.4)
+    # the arrest: knocks on "llama", the door bursts on "puerta", the stamp, a whistle
+    ar_ = shot("arrest")
+    tk = word_t("llama", ar_["t0"])
+    for k in range(3):
+        place(sfx, knock(), tk + k * 0.17, 0.9)
+    tb = ar_["t0"] + 0.71 * (ar_["t1"] - ar_["t0"])
+    place(sfx, S["slam"], tb, 1.0)
+    place(sfx, wood_crack(), tb, 0.7)
+    place(sfx, CRASH_ML, tb, 0.35)
+    place(hits, brass([38, 50, 53, 57], 0.9), tb, 0.9)
+    place(hits, KICK, tb, 0.8)
+    walk(sfx, tb + 0.05, ar_["t1"], 0.22, 0.5, heavy=1.3)
+    place(sfx, police_whistle(0.5), tb + 0.3, 0.3)
+    # back in Paris: the painting goes back on its hooks; then cheers and camera flashes
+    re_ = shot("return")
+    place(sfx, metal_clunk(), re_["t0"] + 0.6 * (re_["t1"] - re_["t0"]), 0.25)
+    place(sfx, knock(), re_["t0"] + 0.6 * (re_["t1"] - re_["t0"]), 0.4)
+    fi = shot("finale")
+    place(sfx, S["whoosh"], cue_t("card", "famous") - 0.05, 0.3)
+    place(sfx, load("cheer"), fi["t0"] + 0.1, 0.4)
+    place(sfx, load("clap"), fi["t0"] + 0.3, 0.35)
+    for k in range(5):
+        place(sfx, flash_pop(), fi["t0"] + 0.4 + k * rng.uniform(0.35, 0.6), 0.35)
+    ff = shot("finalface")
+    place(hits, glock(93), ff["t0"] + 0.55 * (ff["t1"] - ff["t0"]), 0.6)
+    place(hits, bell_tone(3136, 0.6, ((1, 1, 8),), 0.0), ff["t0"] + 0.55 * (ff["t1"] - ff["t0"]) + 0.05, 0.3)
+    # the end: a D major chord on the last word (the heist went well, in the end, for her)
+    place(hits, brass([38, 50, 57, 62, 66, 69, 74], 1.6), last_word, 0.9)
+    for k, m in enumerate([62, 66, 69, 74]):
+        place(hits, vibes(m + 12, 2.0), last_word + k * 0.05, 0.5)
+    place(hits, KICK, last_word, 0.9)
+    place(hits, CRASH_ML, last_word, 0.4)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+CRASH_ML = crash()
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master

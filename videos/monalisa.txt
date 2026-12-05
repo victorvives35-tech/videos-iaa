@@ -1,0 +1,27 @@
+# "El robo de la Mona Lisa" (París, 1911): historia real contada en segunda persona. Tú eres el ladrón.
+# Motor de historias: los planos ({cam:...}) y las tarjetas ({card:...}) están en engine/stories/monalisa.js.
+@engine: story
+@story: monalisa
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.0
+@stability: 0.5
+@style: 0.4
+@music: heist
+
+{cam:open}{card:title}En 1911, la *Mona Lisa* no era tan famosa. {cam:openface!}[mischievously] Hasta que *tú* la robaste.
+{cam:smock}Es lunes, el Louvre está *cerrado*, {cam:enter}y tú entras con la bata blanca de los *obreros*.
+{cam:salon}Llegas a la sala, {cam:lift}descuelgas el cuadro, {cam:stairs}le quitas el marco en una *escalera* {cam:hide}y lo escondes bajo la *bata*.
+{cam:door}Pero la puerta está *cerrada*... {cam:plumber}hasta que un fontanero, muy amable, {cam:plumberopen!}te la *abre*.
+{cam:street}Sales a la calle con la Mona Lisa, {cam:streetface}y *nadie* se da cuenta.
+{cam:nextday}{card:day}Al día siguiente, un pintor ve cuatro *ganchos* en la pared. {cam:guards}Los guardias creen que está en el *fotógrafo*.
+{cam:alarm!}{card:stolen}Pero no. ¡La han *robado*!
+{cam:papers}{card:news}Sale en todos los *periódicos*. {cam:suspects}Detienen al poeta *Apollinaire* {cam:picasso}y hasta interrogan a *Picasso*.
+{cam:queue}Y miles de personas hacen *cola*... {cam:wall}para ver el hueco *vacío* en la pared.
+{cam:room}Mientras, tú la guardas en tu cuarto, {cam:trunk}{card:years}en un baúl con doble fondo. Más de *dos años*.
+{cam:letter}En 1913 escribes a un anticuario de *Florencia*, {cam:sign}y firmas como... [whispers] «*Leonardo*».
+{cam:hotel}Él viene a tu hotel con el director de los *Uffizi*. {cam:check}Miran el sello del Louvre: {cam:checkclose}es *auténtica*.
+{cam:arrest!}{card:arrest}Y poco después, la policía llama a tu *puerta*.
+{cam:return}La Mona Lisa vuelve a *París*... {cam:finale}{card:famous}convertida en el cuadro más famoso del *mundo*. {cam:finalface}Gracias a *ti*.
