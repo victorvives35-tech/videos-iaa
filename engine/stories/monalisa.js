@@ -641,8 +641,8 @@ export async function build(ctx) {
         // knocks on "llama", the door bursts open on "puerta"
         const k = sstep(0.69, 0.74, c.u), w = sstep(0.7, 0.97, c.u), knocking = c.u > 0.5 && c.u < 0.69;
         hotelDoor.leaf.rotation.y = 1.7 * k + (knocking ? 0.015 * Math.sin(c.t * 45) : 0);
-        guy(carA, c.t, 'hotel', lerp(3.4, 1.0, w), lerp(0.1, 0.4, w), { face: [-1.2, 0.7], walk: w > 0 && w < 0.97 ? 1 : 0, pose: w > 0.9 ? 'point' : 'idle', expr: 'angry' });
-        guy(carB, c.t, 'hotel', lerp(4.2, 1.7, w), lerp(-0.1, -0.45, w), { face: [-1.2, 0.7], walk: w > 0 && w < 0.97 ? 1 : 0, expr: 'angry' });
+        guy(carA, c.t, 'hotel', lerp(3.9, 1.0, w), lerp(0.1, 0.4, w), { face: [-1.2, 0.7], walk: w > 0 && w < 0.97 ? 1 : 0, pose: w > 0.9 ? 'point' : 'idle', expr: 'angry' });
+        guy(carB, c.t, 'hotel', lerp(4.6, 1.7, w), lerp(-0.1, -0.45, w), { face: [-1.2, 0.7], walk: w > 0 && w < 0.97 ? 1 : 0, expr: 'angry' });
         guy(you, c.t, 'hotel', -1.2, 0.7, { face: [1.1, 0.0], pose: c.u > 0.72 ? 'cheer' : c.u > 0.5 ? 'idle' : 'hips', expr: c.u > 0.5 ? 'shock' : 'happy' });
         c.shake = 0.03 * sstep(0.69, 0.71, c.u) * (1 - sstep(0.72, 0.9, c.u));
       },
