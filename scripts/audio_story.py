@@ -3581,7 +3581,366 @@ def score_rayos():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos}
+# ================================================================ "Balto" (Nome 1925, Nueva York, Los Ángeles y Cleveland 1927)
+def calliope(m, dur):
+    """a steam calliope pipe: hooty and a little out of tune, with a breathy chiff and a wobble"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = mtof(m) * 2 ** (rng.uniform(-12, 12) / 1200)
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.006 * np.sin(2 * np.pi * 6.3 * t))) / SR
+    x = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)
+    x += filt(rng.standard_normal(n), lo=f, hi=6 * f) * (0.08 + 0.3 * np.exp(-t * 30))
+    return norm(x) * ar(n, 0.02, 0.06)
+
+
+def build_calliope():
+    """the sideshow: a slow, sad A-minor waltz on a wheezing calliope, tuba oom and pizzicato pa-pa, a glockenspiel echo"""
+    bpm = 96
+    beat = 60 / bpm
+    bar = 3 * beat
+    bars = 8
+    loop = bars * bar
+    Lc = int(loop * SR)
+    prog = ["Am", "E7", "Am", "Dm", "Dm", "Am", "E7", "Am"]
+    chord = {"Am": [57, 60, 64], "E7": [56, 62, 64], "Dm": [57, 62, 65]}
+    bass5 = {"Am": (45, 40), "E7": (40, 47), "Dm": (38, 45)}
+    mel = [[76, _, 72, _, 69, _], [68, _, 71, _, 76, _], [76, 77, 76, _, 72, _], [74, _, _, _, 69, _],
+           [74, _, 77, _, 81, _], [76, _, 72, _, 69, _], [71, _, 68, _, 64, _], [69, _, _, _, _, _]]
+    st = {k: np.zeros(Lc + 3 * SR) for k in ["tuba", "pah", "pipe", "glk", "drum"]}
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r, f5 = bass5[ch]
+        place(st["tuba"], tuba(r if b % 2 == 0 else f5, beat * 0.8), t0, 0.9)
+        place(st["drum"], tom(70, 0.5), t0, 0.5)
+        for bi in (1, 2):
+            for k, m in enumerate(chord[ch]):
+                place(st["pah"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.22 * SR)]), t0 + bi * beat + k * 0.005, 0.4)
+        melody(st["pipe"], mel[b], t0, bar, calliope, 0.6, 0.9, 6)
+        for e in range(6):
+            if mel[b][e] is not None and b % 2 == 1:
+                place(st["glk"], glock(mel[b][e] + 12), t0 + e * bar / 6 + 0.04, 0.2)
+    wrap(st, Lc)
+    return {"stems": st, "L": Lc, "LOOP": loop, "BAR": bar}
+
+
+def sniff(k=3):
+    buf = np.zeros(int((0.12 * k + 0.2) * SR))
+    for i in range(k):
+        n = int(0.07 * SR)
+        tn = np.arange(n) / SR
+        place(buf, filt(rng.standard_normal(n), lo=1800, hi=6000) * np.sin(np.pi * tn / 0.07), i * 0.11, rng.uniform(0.7, 1))
+    return norm(buf)
+
+
+def man_snore(sec):
+    """a big man snoring: a rattling low inhale, a soft puff out"""
+    buf = np.zeros(int((sec + 0.8) * SR))
+    t = 0.0
+    while t < sec:
+        n = int(1.0 * SR)
+        tn = np.arange(n) / SR
+        rat = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 28 * tn))
+        place(buf, filt(rng.standard_normal(n), lo=90, hi=700) * rat * np.sin(np.pi * tn / 1.0) ** 2, t)
+        m = int(0.7 * SR)
+        tm = np.arange(m) / SR
+        place(buf, filt(rng.standard_normal(m), lo=400, hi=2500) * np.sin(np.pi * tm / 0.7) ** 2 * 0.35, t + 1.1)
+        t += 2.0
+    return norm(buf)
+
+
+def smash():
+    """a china piggy bank shattering: a crack, then shards tinkling down"""
+    n = int(1.0 * SR)
+    t = np.arange(n) / SR
+    x = filt(rng.standard_normal(n), lo=1500) * np.exp(-t * 35)
+    for _i in range(14):
+        place(x, bell_tone(rng.uniform(2500, 7000), 0.25, ((1, 1, 20), (2.3, 0.4, 30)), 0.3), rng.uniform(0.0, 0.5), rng.uniform(0.15, 0.4))
+    return norm(x)
+
+
+def projector(sec, rate=18):
+    """a hand-cranked film camera: a ratchet of clicks over a little whirr"""
+    buf = np.zeros(int((sec + 0.2) * SR))
+    k = 0
+    while k / rate < sec:
+        place(buf, click(), k / rate, 0.6 if k % 2 == 0 else 0.4)
+        k += 1
+    n = len(buf)
+    buf += filt(rng.standard_normal(n), lo=300, hi=1200) * 0.08
+    return norm(buf)
+
+
+def coins_pour(sec, rate=22):
+    buf = np.zeros(int((sec + 0.4) * SR))
+    t = 0.0
+    while t < sec:
+        place(buf, clink() if rng.uniform() < 0.6 else coin(), t, rng.uniform(0.3, 1.0))
+        t += rng.exponential(1 / rate)
+    return norm(buf)
+
+
+def score_balto():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"storm": build_storm(), "trail": build_trail(), "major": build_trail(True), "pup": build_puppy(), "dread": build_dread(),
+             "news": build_newsreel(), "sad": build_slow(False, 66), "hymn": build_slow(True, 62), "call": build_calliope(), "polka": build_polka()}
+
+    # ---- music: each tune under its own part of the story
+    storm = {"hook": dict(ost16=1, drums=1, brass=1, choir=0.8, high=0.6),
+             "storm": dict(ost16=1, drums=1, choir=0.7, high=0.6), "storm2": dict(ost16=1, drums=0.9, brass=0.8, choir=0.7, high=0.6),
+             "nose": dict(ost16=0.6, choir=0.8, high=0.7), "river": dict(high=0.6, choir=0.5), "river2": dict(high=0.8, choir=0.6),
+             "river3": dict(ost16=0.6, high=0.9, choir=0.7), "river4": dict(ost16=1, drums=0.8, choir=0.6, high=0.5),
+             "gust": dict(ost16=1, drums=1, brass=1, choir=1, high=0.8), "lost": dict(ost16=0.7, drums=0.7, choir=0.9, high=0.8)}
+    call = {"hook2": dict(tuba=0.7, pah=0.6, pipe=1), "hook2b": dict(tuba=0.8, pah=0.7, pipe=1, glk=0.6, drum=0.6),
+            "sold": dict(tuba=0.7, pah=0.6, pipe=0.9), "freak": dict(tuba=0.9, pah=0.8, pipe=1, glk=0.6, drum=0.7),
+            "freak2": dict(tuba=0.6, pipe=0.8), "freak3": dict(tuba=0.9, pah=0.8, pipe=1, glk=0.7, drum=0.7),
+            "kimble": dict(tuba=0.7, pah=0.6, pipe=0.8)}
+    trail = {"title": dict(timp=1, ost=1, horn=1, pad=1, cym=1, sleigh=0.6), "relay": dict(ost=0.8, timp=0.8, pad=0.8, sleigh=0.6),
+             "relay2": dict(ost=1, timp=1, horn=1, pad=0.9, sleigh=0.8, snare=0.8, cym=1), "kaasen": dict(pad=0.9, horn=0.7, timp=0.5),
+             "port": dict(ost=0.6, pad=0.8, timp=0.5), "port2": dict(pad=0.6), "port3": dict(ost=1, timp=1, horn=0.9, pad=0.9, sleigh=0.8)}
+    major = {"pick": dict(timp=1, ost=1, horn=1, pad=0.9, sleigh=1, snare=0.8, cym=1, glk=0.8), "found": dict(pad=1, horn=1, timp=0.8, glk=1),
+             "arrive": dict(timp=1, ost=1, horn=1, pad=1, sleigh=1, snare=0.8, cym=1, glk=1), "arrive2": dict(timp=1, ost=1, horn=1, pad=1, sleigh=1, glk=1),
+             "paws": dict(pad=1, horn=0.6), "kids": dict(pad=1, horn=0.8, glk=0.8)}
+    pup = {"yard": dict(pizz=0.8, bsn=0.7, wood=0.5), "yard2": dict(pizz=0.8, bsn=1, wood=0.6), "yard3": dict(pizz=0.6, bsn=1, wood=0.7, clar=0.5)}
+    dread = {"sick": dict(drone=1, pulse=1, trem=0.6, cel=0.9), "dig": dict(drone=1, pulse=1, trem=0.8), "kimble2": dict(drone=0.8, trem=1)}
+    news = {"fame": dict(tpt=1, low=1, snare=1, cym=1, glk=0.8), "movie": dict(tpt=0.8, low=1, snare=0.8, glk=0.6),
+            "statue": dict(tpt=1, low=1, snare=1, cym=1, glk=1), "statue2": dict(tpt=1, low=1, snare=1, glk=1)}
+    sad = {"fall": dict(pad=1, harp=0.6, bass=0.8, solo=1)}
+    polka = {"fund": dict(tuba=0.9, pah=0.8, clar=0.8, perc=0.6), "piggy": dict(tuba=1, pah=0.9, acc=1, clar=0.6, perc=0.8),
+             "coins": dict(tuba=1, pah=1, acc=1, clar=1, perc=1, glock=1), "parade": dict(tuba=1, pah=1, acc=1, clar=1, perc=1, glock=1)}
+    hymn = {"zoo": dict(pad=0.9, harp=1, bass=0.7, glk=0.6), "zoo2": dict(pad=1, harp=1, bass=0.8, glk=0.8),
+            "park": dict(pad=0.9, harp=1, bass=0.8, glk=0.8), "end2": dict(pad=1, harp=0.8, bass=0.8, solo=0.9),
+            "end3": dict(pad=1, harp=1, bass=0.9, solo=1, glk=0.8)}
+    music = np.zeros(N)
+    lv = {"storm": 1.0, "trail": 1.0, "major": 1.05, "pup": 0.8, "dread": 0.8, "news": 0.85, "sad": 0.8, "hymn": 0.9, "call": 0.8, "polka": 0.85}
+    for name, arrg, restarts in [
+        ("storm", storm, [(0.0, 0), (t0("storm"), 0), (t0("gust"), 2)]),
+        ("call", call, [(t0("hook2"), 0), (t0("sold"), 0)]),
+        ("trail", trail, [(t0("title"), 0), (t0("relay"), 0), (t0("port"), 4)]),
+        ("major", major, [(t0("pick"), 0), (t0("found"), 4), (t0("arrive"), 0), (t0("paws"), 6)]),
+        ("pup", pup, [(t0("yard"), 0)]),
+        ("dread", dread, [(t0("sick"), 0), (t0("dig"), 0), (t0("kimble2"), 0)]),
+        ("news", news, [(t0("fame"), 0)]),
+        ("sad", sad, [(t0("fall"), 0)]),
+        ("polka", polka, [(t0("fund"), 0), (t0("parade"), 8)]),
+        ("hymn", hymn, [(t0("zoo"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    BOOMX = load("boom")
+
+    # ---- ambiences: the blizzard, the team, the tent's murmur, the crowds
+    sfx += blizzard(steps([(0, t1("hook"), 1.0), (t0("yard"), t0("sick"), 0.3), (t0("relay"), t0("pick"), 0.45), (t0("storm"), t0("river"), 1.2),
+                           (t0("river"), t0("gust"), 0.7), (t0("gust"), t0("dig"), 1.3), (t0("dig"), t0("port"), 0.6), (t0("port"), t0("arrive"), 0.5),
+                           (t0("arrive"), t0("fame"), 0.2), (t0("end2"), t0("end3"), 0.15)], 0.3)) * 0.5
+    sfx += runners(steps([(0, t1("hook"), 1.0), (t0("relay2"), t1("relay2"), 1.0), (t0("storm"), t0("river"), 1.0), (t0("river"), at("river", 0.35), 0.8),
+                          (t0("river4"), t0("lost"), 1.0), (t0("port3"), t1("arrive"), 0.9)], 0.25)) * 0.85
+    sfx += engine(np.full(N, 26.0), steps([(t0("parade"), t1("parade"), 1)], 0.2), rattle=steps([(t0("parade"), t1("parade"), 1)], 0.2)) * 0.25
+    for a, b, g in [(t0("hook2"), t0("title"), 0.22), (t0("freak"), t0("kimble2"), 0.25), (t0("fund"), t0("piggy"), 0.2), (t0("statue"), t0("fall"), 0.2)]:
+        place(sfx, babble(b - a, 10), a, g)
+    for a, b, g in [(t0("zoo2"), t1("zoo2"), 0.25), (t0("park"), t1("park"), 0.22), (t0("end3"), at("end3", 0.7), 0.15)]:
+        place(sfx, kids(b - a), a, g)
+    for a, b, g in [(t0("storm2"), t1("storm2"), 0.3), (t0("arrive2"), t1("paws"), 0.3), (at("end3", 0.2), t_end, 0.25)]:
+        place(sfx, pant(b - a), a, g)
+
+    # ---- the hook: a hero in the blizzard... then a cage and a ten-cent ticket
+    place(hits, timpani(38, 2.0), 0.0, 0.9)
+    place(hits, brass([26, 38, 45, 50], 1.6, bright=0.8), 0.0, 0.6)
+    place(hits, CR, 0.0, 0.5)
+    place(sfx, BOOMX, 0.0, 0.45)
+    place(sfx, howl(470, 1.6), 0.5, 0.2)
+    place(sfx, rattle(0.6), t0("hook2") + 0.15, 0.35)
+    place(sfx, whine(0.7, 950), at("hook2", 0.55), 0.3)
+    t_10 = word_t("diez")
+    place(sfx, chaching(), cue_t("card", "price") + 0.1, 0.4)
+    place(hits, tuba(45, 0.3), t_10 + 0.5, 0.45)
+    place(hits, tuba(44, 0.6), t_10 + 0.8, 0.45)
+    # "Eres Balto": the theme lands on his name
+    t_b = word_t("Balto")
+    place(hits, timpani(38, 2.0), t0("title"), 0.8)
+    place(hits, CR, t0("title"), 0.45)
+    place(hits, sleigh(14, 0.15), t0("title"), 0.35)
+    place(sfx, bark(330, 0.2), t_b + 0.55, 0.45)
+
+    # ---- the yard: hauling wood; "lento" gets a sad tuba; logs thud
+    place(hits, church_bell(147), cue_t("card", "nome") + 0.1, 0.25)
+    place(sfx, scratch(t1("yard") - at("yard", 0.15), 3), at("yard", 0.15), 0.25)
+    t_lento = word_t("lento")
+    place(hits, tuba(43, 0.25), t_lento + 0.35, 0.5)
+    place(hits, tuba(42, 0.5), t_lento + 0.6, 0.5)
+    walk(sfx, t0("yard3"), t1("yard3"), 0.5, 0.25, heavy=1.2)
+    for k in range(3):
+        place(sfx, thunk(), at("yard3", 0.35 + 0.2 * k), 0.3)
+    place(sfx, whine(0.5, 900), at("yard3", 0.75), 0.2)
+
+    # ---- diphtheria: coughs; the relay; Kaasen; "¡te elige a ti!"
+    t_dif = word_t("difteria")
+    place(hits, timpani(38, 1.5), t_dif, 0.6)
+    place(hits, strings([50, 51, 57], 1.4, 0.05, 0.8, cut=1400), t_dif, 0.4)
+    for u in (0.55, 0.82):
+        place(sfx, cough(2), at("sick", u), 0.35)
+    place(hits, timpani(45, 1.2), word_t("mil", t0("relay")), 0.5)
+    place(hits, brass([45, 52, 57], 1.0, bright=0.6), cue_t("card", "km"), 0.35)
+    for k in range(3):
+        place(sfx, woof(rng.uniform(320, 400), 1), t0("relay2") + 0.3 + k * 0.6, 0.2)
+    place(hits, brass([50, 57, 62], 0.9, bright=0.6), cue_t("card", "kaasen"), 0.35)
+    t_ti = word_t("ti!", t0("pick"))
+    place(hits, CR, t_ti, 0.45)
+    place(hits, glock(90), t_ti + 0.05, 0.3)
+    place(hits, glock(93), t_ti + 0.15, 0.3)
+    place(sfx, bark(380, 0.2), t_ti + 0.35, 0.45)
+    place(sfx, click(), at("pick", 0.35), 0.4)
+
+    # ---- the storm: wind, the team blind; you follow your nose
+    place(sfx, S["whoosh"], t0("storm") - 0.1, 0.4)
+    place(sfx, howl(500, 1.8), at("storm2", 0.2), 0.15)
+    for u in (0.15, 0.55):
+        place(sfx, sniff(3), at("nose", u), 0.5)
+    place(hits, glock(86), word_t("olfato") + 0.1, 0.25)
+    # the river: a skid, water gurgling under the snow, the ice groans, another way
+    place(sfx, scratch(0.5, 12), word_t("frenas") + 0.05, 0.45)
+    place(sfx, S["thud"], word_t("seco") + 0.1, 0.3)
+    place(hits, strings([62, 63], 1.6, 0.05, 0.6, cut=2600), word_t("seco"), 0.3)
+    bubbles(sfx, t0("river2"), t1("river3"), 8, 0.3)
+    place(sfx, ice_groan(1.4), at("river2", 0.4), 0.35)
+    place(sfx, ice_crack(), word_t("congeláis") + 0.05, 0.45)
+    place(hits, timpani(38, 1.2), word_t("congeláis"), 0.45)
+    place(sfx, whine(0.5, 1000), at("river4", 0.15), 0.2)
+    # the gust: the sled flips; the box falls in the snow
+    t_v = word_t("vuelca")
+    place(sfx, blizzard(np.ones(N))[: int(1.6 * SR)] * ar(int(1.6 * SR), 0.1, 0.6), t_v - 0.4, 0.9)
+    place(sfx, S["slam"], t_v + 0.1, 0.5)
+    place(sfx, S["thud"], t_v + 0.25, 0.5)
+    place(sfx, bark(700, 0.12), t_v + 0.2, 0.3)
+    place(sfx, bark(760, 0.1), t_v + 0.4, 0.25)
+    place(hits, timpani(38, 1.8), t_v, 0.8)
+    place(hits, brass([26, 38, 44, 50], 1.4, bright=0.9), t_v, 0.5)
+    place(hits, CR, t_v, 0.45)
+    place(sfx, S["thud"], word_t("cae", t0("lost")) + 0.1, 0.45)
+    place(sfx, filt(rustle(0.4), hi=2500), word_t("cae", t0("lost")) + 0.15, 0.3)
+    # digging blind with bare hands: a heartbeat, snow scraped away; "¡y la encuentra!"
+    for k in range(4):
+        place(hits, heartbeat(), t0("dig") + 0.15 + k * 0.85, 0.35)
+    for u in (0.15, 0.35, 0.55, 0.75):
+        place(sfx, filt(crunch(0.35, 18), hi=4000), at("dig", u), 0.3)
+    harp_gliss(hits, word_t("encuentra") - 0.05, 0.6, 0.7, 62, 93, D_MAJOR)
+    place(hits, brass([50, 57, 62, 66], 1.0, bright=0.7), word_t("encuentra") + 0.2, 0.4)
+
+    # ---- Port Safety: lights out, a snore; you go on
+    place(hits, brass([50, 57], 0.8, bright=0.4), cue_t("card", "port"), 0.3)
+    place(sfx, man_snore(t1("port2") - t0("port2") + 0.6), t0("port2") + 0.05, 0.4)
+    place(hits, tuba(38, 0.6), word_t("dormido") + 0.4, 0.35)
+    place(sfx, bark(350, 0.2), at("port3", 0.55), 0.35)
+
+    # ---- Nome at dawn: 5:30, the bell; the team pulls in; ice chipped from your paws; the serum
+    t_530 = cue_t("card", "time")
+    for k in range(3):
+        place(hits, church_bell(196), t_530 + 0.1 + k * 0.5, 0.25)
+    place(sfx, howl(480, 1.6), at("arrive2", 0.3), 0.15)
+    place(sfx, creak(0.6), at("arrive2", 0.6), 0.25)
+    for u in (0.3, 0.5, 0.7):
+        place(sfx, crunch(0.25, 16), at("paws", u), 0.4)
+    place(sfx, whine(0.6, 900), at("paws", 0.85), 0.2)
+    place(sfx, clink(), at("kids", 0.25), 0.4)
+    place(sfx, kids(t1("kids") - at("kids", 0.4)), at("kids", 0.4), 0.15)
+    harp_gliss(hits, word_t("tiempo", t0("kids")), 0.8, 0.8, 62, 93, D_MAJOR)
+
+    # ---- fame: flashbulbs and applause; a hand-cranked camera; a drum roll and the bronze
+    place(sfx, load("clap"), t0("fame") + 0.1, 0.5)
+    place(sfx, load("cheer"), word_t("famoso") + 0.1, 0.35)
+    for k in range(6):
+        place(sfx, flash_pop(), at("fame", 0.25 + 0.12 * k), 0.3)
+    place(sfx, projector(t1("movie") - t0("movie")), t0("movie"), 0.4)
+    for s in range(int((t1("statue") - t0("statue")) / 0.05)):
+        place(hits, SN, t0("statue") + s * 0.05, 0.08 + 0.15 * s / ((t1("statue") - t0("statue")) / 0.05))
+    place(hits, CR, word_t("estatua", t0("statue")), 0.45)
+    place(hits, brass([60, 64, 67, 72], 1.2), word_t("estatua", t0("statue")), 0.45)
+    place(sfx, bark(380, 0.18), word_t("verla") + 0.2, 0.4)
+    place(sfx, babble(0.8, 6), at("statue2", 0.5), 0.25)
+
+    # ---- the fall: the spotlight clunks off; sold; chained in a sideshow; people pay to stare
+    t_ap = word_t("apaga")
+    place(sfx, metal_clunk(), t_ap + 0.1, 0.45)
+    place(sfx, load("powerdown"), t_ap - 0.1, 0.3)
+    place(hits, tuba(40, 0.4), t_ap + 0.3, 0.4)
+    place(hits, tuba(39, 0.8), t_ap + 0.65, 0.4)
+    place(sfx, chaching(), word_t("venden") + 0.2, 0.35)
+    place(sfx, rattle(0.5), at("sold", 0.6), 0.3)
+    place(hits, brass([45, 52], 0.8, bright=0.4), cue_t("card", "la"), 0.3)
+    place(sfx, rattle(0.8), t0("freak2") + 0.1, 0.4)
+    place(sfx, whine(0.8, 850), at("freak2", 0.5), 0.3)
+    for k in range(3):
+        place(sfx, coin(), at("freak3", 0.2 + 0.2 * k), 0.4)
+    place(sfx, babble(1.0, 4), at("freak3", 0.4), 0.25)
+
+    # ---- 1927: peanuts crunch; he freezes: a tremolo sting; the bag drops
+    place(hits, brass([45, 52, 57], 0.8, bright=0.4), cue_t("card", "y1927"), 0.3)
+    for u in (0.2, 0.5, 0.8):
+        place(sfx, crunch(0.2, 20), at("kimble", u), 0.25)
+    t_rec = word_t("reconoce")
+    place(hits, tremolo([69, 70, 76], 1.0, rate=13), t0("kimble2"), 0.4)
+    place(hits, timpani(45, 1.0), t0("kimble2") + 0.1, 0.5)
+    place(sfx, S["thud"], at("kimble2", 0.6), 0.3)
+    place(sfx, whine(0.5, 1100), t_rec + 0.4, 0.25)
+
+    # ---- Cleveland: the fund; the children smash their piggy banks; coins pour; two thousand dollars
+    place(sfx, page_flip(), at("fund", 0.2), 0.35)
+    place(sfx, coins_pour(0.6, 18), at("fund", 0.6), 0.3)
+    t_h = word_t("huchas")
+    for k in range(3):
+        place(sfx, smash(), at("piggy", 0.42) + k * 0.18, 0.45)
+    place(sfx, coins_pour(0.9, 26), at("piggy", 0.48), 0.35)
+    place(hits, CR, t_h, 0.35)
+    place(sfx, kids(t1("piggy") - at("piggy", 0.5)), at("piggy", 0.5), 0.2)
+    place(sfx, coins_pour(t1("coins") - t0("coins"), 24), t0("coins"), 0.3)
+    t_usd = cue_t("card", "usd")
+    counter_ticks(sfx, t_usd, 0.8, 0.3)
+    place(sfx, chaching(), t_usd + 0.85, 0.45)
+    place(hits, brass([60, 64, 67, 72], 1.2, bright=0.9), t_usd + 0.85, 0.45)
+    place(hits, CR, t_usd + 0.85, 0.4)
+    # the parade: cheers, the truck horn, you bark from the pedestal
+    place(sfx, load("cheer"), t0("parade"), 0.45)
+    place(sfx, honk(), at("parade", 0.35), 0.3)
+    place(sfx, bark(360, 0.2), word_t("desfile") + 0.1, 0.4)
+
+    # ---- the zoo; the children; Central Park; the ending
+    place(sfx, clink(), at("zoo", 0.5), 0.3)
+    birds(sfx, t0("zoo"), t1("zoo2"), 0.4)
+    for u in (0.3, 0.6):
+        place(sfx, woof(380, 1), at("zoo2", u), 0.25)
+    harp_gliss(hits, cue_t("card", "today"), 0.7, 0.6, 62, 93, D_MAJOR)
+    place(sfx, click(), at("park", 0.6), 0.35)
+    place(hits, glock(90), word_t("Nome", t0("end2")) + 0.05, 0.25)
+    place(hits, brass([38, 50, 57, 62], DUR - t0("end3") + 0.2, bright=0.35, swell=True), t0("end3"), 0.2)
+    place(hits, timpani(38, 2.0), word_t("ti.", t0("end3")), 0.4)
+    harp_gliss(hits, t_end + 0.05, 0.9, 0.7, 62, 98, D_MAJOR)
+    place(hits, sleigh(8, 0.2), t_end + 0.1, 0.2)
+    place(sfx, bark(400, 0.18), t_end + 0.55, 0.35)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master

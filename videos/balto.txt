@@ -1,0 +1,27 @@
+# "Balto, el perro que salvó a Nome... y al que salvaron los niños" (Alaska 1925, Nueva York, Los Ángeles y
+# Cleveland 1927): contado en segunda persona, tú eres Balto. Basado en hechos reales, dramatizado.
+# Los planos y tarjetas están en engine/stories/balto.js.
+@engine: story
+@story: balto
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{cam:hook}{card:hook}Salvas a un pueblo *entero*... {cam:hook2}y un año después te exhiben {cam:hook2b}en una barraca de feria {card:price}por *diez centavos*. {cam:title!}{card:title}Eres *Balto*.
+{cam:yard!}{card:nome}Nome, Alaska, 1925. {cam:yard2}Tu dueño dice que eres *lento* {cam:yard3}y te usa para arrastrar leña.
+{cam:sick!}Pero ese invierno, la {card:diph}*difteria* se extiende entre los niños. {cam:relay}La medicina viaja en un relevo de trineos {cam:relay2}{card:km}de más de mil kilómetros... {cam:kaasen}y el penúltimo tramo le toca a {card:kaasen}Gunnar Kaasen. {cam:pick}[surprised] ¡Y como perro guía te elige a *ti*!
+{cam:storm!}{card:night}Es de noche y hay ventisca. {cam:storm2}Kaasen no ve ni a sus propios perros... {cam:nose}así que tú sigues el camino con el *olfato*.
+{cam:river!}De repente, te frenas en seco: {cam:river2}bajo la nieve del río hay *agua*. {cam:river3}Si entráis, os congeláis. {cam:river4}Buscas otro paso... y seguís.
+{cam:gust!}Una ráfaga *vuelca* el trineo {cam:lost}y la caja del suero cae en la nieve. {cam:dig}[whispers] Kaasen la busca a ciegas, con las manos desnudas... {cam:found}[excited] ¡y la encuentra!
+{cam:port!}{card:port}En Port Safety espera el último relevo... {cam:port2}pero está *dormido*. {cam:port3}Así que seguís vosotros.
+{cam:arrive!}{card:time}A las cinco y media de la mañana {cam:arrive2}entráis en Nome. {cam:paws}Kaasen se arrodilla y te quita el hielo de las patas. {cam:kids}El suero ha llegado *a tiempo*.
+{cam:fame!}De pronto eres el perro más *famoso* del mundo. {cam:movie}Ruedas una película en Hollywood... {cam:statue}{card:ny}y en Nueva York te hacen una *estatua*. {cam:statue2}¡Y vas a verla!
+{cam:fall!}Pero la fama se apaga. {cam:sold}Os venden a ti y a tus compañeros {cam:freak}a una barraca de {card:la}Los Ángeles. {cam:freak2}[softly] Encadenados y mal comidos... {cam:freak3}y la gente paga por mirarte.
+{cam:kimble!}{card:y1927}En 1927, un hombre de Cleveland {cam:kimble2}te reconoce. {cam:fund}Su ciudad abre una colecta para comprarte... {cam:piggy}y los niños rompen sus *huchas*. {cam:coins}En diez días juntan {card:usd}*dos mil* dólares.
+{cam:parade!}Llegas a Cleveland con un *desfile*, {cam:zoo}y vives tus últimos años en el zoo, {cam:zoo2}rodeado de niños.
+{cam:park!}{card:today}Hoy, en Central Park, los niños se suben a tu estatua. {cam:end2}Tú salvaste a los niños de Nome... {cam:end3}[warmly] y luego, otros niños te salvaron *a ti*.
