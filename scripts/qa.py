@@ -38,8 +38,17 @@ for name, a, b in shots:
         notes.append(f"plano '{name}' dura solo {b - a:.2f} s")
 lens = [b - a for _, a, b in shots]
 notes.append(f"{len(shots)} planos, media {np.mean(lens):.2f} s, máx {max(lens):.2f} s; duración {DUR:.1f} s")
-gaps = [(w["start"] - p["end"], p["text"]) for p, w in zip(words, words[1:]) if w["start"] - p["end"] > 0.9]
-for g, txt in gaps:
+gaps = [(w["start"] - p["end"], p["text"], p["end"]) for p, w in zip(words, words[1:]) if w["start"] - p["end"] > 0.9]
+vbus = np.load(f"{build}/buses.npz")["voice"] if os.path.exists(f"{build}/buses.npz") else None
+for g, txt, t0 in gaps:
+    if vbus is not None:  # a laugh, a gasp or a sigh ([laughs], [sighs]...) fills the gap: that is acting, not dead air
+        blk = 2205
+        seg = vbus[int(t0 * 44100):int((t0 + g) * 44100)]
+        lv = np.sqrt(np.mean(seg[: len(seg) // blk * blk].reshape(-1, blk) ** 2, axis=1))
+        ref = np.percentile(np.abs(vbus[vbus != 0]), 99)
+        if np.mean(lv > ref * 0.03) > 0.5:
+            notes.append(f"hueco de {g:.1f} s tras «{txt}» ocupado por la voz (risa o respiración)")
+            continue
     problems.append(f"pausa de {g:.1f} s en la voz después de «{txt}»")
 
 # 4. picture and sound faults in the final file

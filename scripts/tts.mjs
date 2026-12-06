@@ -5,7 +5,8 @@
 // *text* highlights caption words, [tag] is a voice-only direction (e.g. [excited], eleven_v3/v4),
 // "@key: value" lines are settings (repeated "@doc:" lines build the on-screen guion.txt),
 // "#" lines are comments. {pause:1.5} inserts 1.5 s of silence in the voice: cues written
-// before it fire when the pause starts, cues after it on the next word.
+// before it fire when the pause starts, cues after it on the next word. {cam:x@-0.8} fires 0.8 s
+// before its word (a cut on a laugh or a breath, which have no word of their own).
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -50,7 +51,9 @@ for (let i = 0; i < rawText.length; i++) {
     const j = rawText.indexOf('}', i);
     const [name, ...rest] = rawText.slice(i + 1, j).split(':');
     const arg = rest.join(':');
-    cues.push({ pos: clean.length, name: name.trim(), arg: arg ? arg.trim() : null });
+    // {cam:shot@-0.8}: fire 0.8 s before the next word (e.g. on a laugh that has no word of its own)
+    const m = arg.match(/^(.*)@(-?\d+(?:\.\d+)?)$/);
+    cues.push({ pos: clean.length, name: name.trim(), arg: (m ? m[1] : arg).trim() || null, off: m ? +m[2] : 0 });
     i = j; continue;
   }
   if (ch === '*') { inHl = !inHl; continue; }
@@ -167,7 +170,7 @@ const timedCues = cues.map((c) => {
   const p = pauses.find((p) => p.pos === c.pos && p.k >= c.k);
   if (p) return { t: +(shift(p.prevEnd) + 0.08).toFixed(3), name: c.name, arg: c.arg };
   const w = words.find((w) => w.i0 >= c.pos);
-  return { t: w ? w.start : lastEnd + 0.12, name: c.name, arg: c.arg };
+  return { t: +((w ? w.start : lastEnd + 0.12) + c.off).toFixed(3), name: c.name, arg: c.arg };
 });
 
 const timeline = {

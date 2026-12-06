@@ -16,7 +16,7 @@
 {cam:name}{card:name}Le llamas *Wojtek*: {card:alegre}«el guerrero alegre».
 {cam:bottle}Le das leche condensada... en una botella de *vodka*.
 {cam:grow}{card:grow}Y crece. Hasta pesar más de *doscientos kilos*.
-{cam:tent}Duerme en tu tienda cuando hace frío, {cam:wrestle}pelea en broma con los soldados, {cam:beer}bebe *cerveza*... {cam:cig}y se come los cigarrillos. {cam:cigface}[laughs] *Encendidos*.
+{cam:tent}Duerme en tu tienda cuando hace frío, {cam:wrestle}pelea en broma con los soldados, {cam:beer}bebe *cerveza*... {cam:cig}y se come los cigarrillos. {cam:cigface@-0.84}[laughs] *Encendidos*.
 {cam:shower}{card:iraq}Cuentan que, en Irak, se cuela en las duchas... {cam:thief!}y pilla a un *ladrón* escondido. {cam:caught}Del susto, el ladrón lo confiesa todo.
 {cam:port}{card:egypt}En 1944 os embarcan hacia Italia. {cam:officer}Pero en el barco británico... [firmly] *animales no*.
 {cam:enlist}Así que alistáis a Wojtek como *soldado*: {cam:papers}{card:papers}con nombre, rango y número.

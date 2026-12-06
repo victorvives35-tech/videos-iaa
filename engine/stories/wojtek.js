@@ -727,7 +727,7 @@ export async function build(ctx) {
     },
     // 6.63-10.59 "Dos años antes, en Irán, un niño te vende un osezno huérfano...": down from the convoy to the boy and his sack
     iran: {
-      set: 'iran', dof: 0.0008, focus: W3('iran', 0.02, 0.95, 3.05),
+      set: 'iran', dof: 0.0008, cap: 0.86, focus: W3('iran', 0.02, 0.95, 3.05),
       cam: (c) => { const k = sstep(0, 0.8, c.u); return { pos: at('iran', lerp(5.5, 0.12, k), lerp(6.8, 1.1, k), lerp(17, 5.55, k)), look: at('iran', lerp(0.5, 0.04, k), lerp(2.2, 0.95, k), lerp(-4, 3.05, k)), fov: 46 }; },
       act(c) {
         const pop = sstep(0.69, 0.75, c.u), sad = c.u > 0.8;
@@ -812,7 +812,7 @@ export async function build(ctx) {
     },
     // 22.15-24.11 "Duerme en tu tienda cuando hace frío,": he sleeps beside your cot; you shiver, then snuggle
     tent: {
-      set: 'tent', dof: 0.0012, focus: W3('tent', 0.4, 0.7, -0.1), shadow: { at: [-3000, 3000], size: 6 }, cap: 0.86,
+      set: 'tent', dof: 0.0012, focus: W3('tent', 0.4, 0.7, -0.1), shadow: { at: [-3000, 3000], size: 6 }, cap: 0.45,
       cam: { pos: at('tent', 0.25, 1.05, 2.85), to: at('tent', 0.27, 1.0, 2.6), look: at('tent', 0.3, 0.6, -0.4), fov: 48 },
       act(c) {
         const cold = sstep(0.45, 0.55, c.u), warm = sstep(0.72, 0.88, c.u);
