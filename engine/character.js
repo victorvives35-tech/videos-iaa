@@ -180,7 +180,7 @@ export class Character {
     this.face = face;
 
     // hats
-    const hatG = new THREE.Group(); hatG.scale.copy(headM.scale); this.head.add(hatG);
+    const hatG = new THREE.Group(); hatG.scale.copy(headM.scale); this.head.add(hatG); this.hatG = hatG;
     if (p.hatStyle === 'beanie') {
       const cap = outline(mesh(new THREE.SphereGeometry(R * 1.05, 48, 24, 0, Math.PI * 2, 0, 1.22), toonMat(p.hat)), 0.018);
       hatG.add(cap);
@@ -208,6 +208,22 @@ export class Character {
       band.position.y = 0.27; hatG.add(band);
     }
     else if (p.hatStyle) this._hat(hatG, p.hatStyle, R);
+    if (p.mop) {
+      const hm = toonMat(p.mop);
+      const cap = outline(mesh(new THREE.SphereGeometry(R * 1.035, 40, 20, 0, Math.PI * 2, 0, 1.12), hm), 0.014);
+      cap.position.set(0, 0.02, -0.035); this.head.add(cap); this.mop = cap;
+      this.spikes = new THREE.Group(); this.spikes.visible = false; this.head.add(this.spikes);
+      const up = new THREE.Vector3(0, 1, 0);
+      for (let i = 0; i < 19; i++) {
+        const ring = i < 1 ? 0 : i < 7 ? 1 : 2, k = ring === 0 ? 0 : ring === 1 ? i - 1 : i - 7, n = ring === 1 ? 6 : 12;
+        const el = [0, 0.42, 0.85][ring], az = (k / n) * Math.PI * 2 + ring * 0.3;
+        const dir = new THREE.Vector3(Math.sin(el) * Math.sin(az), Math.cos(el), Math.sin(el) * Math.cos(az) * 0.9 - 0.12).normalize();
+        const g = new THREE.ConeGeometry(0.075, 0.34 - ring * 0.05, 6); g.translate(0, 0.15, 0);
+        const sp = outline(mesh(g, hm), 0.01);
+        sp.position.copy(dir).multiplyScalar(R * 0.92); sp.position.y += 0.02; sp.quaternion.setFromUnitVectors(up, dir);
+        this.spikes.add(sp);
+      }
+    }
     if (p.hair) {
       // side tufts for the bald and the balding
       for (const s of [-1, 1]) {
@@ -267,6 +283,11 @@ export class Character {
       belt.rotation.x = Math.PI / 2; belt.scale.set(1, 0.82, 1); belt.position.y = 0.2; T.add(belt);
       const buckle = outline(mesh(new RoundedBoxGeometry(0.08, 0.07, 0.03, 2, 0.01), toonMat('#d4a72c')), 0.006);
       buckle.position.set(0, 0.2, 0.225); T.add(buckle);
+      if (p.badge) {
+        const sh = new THREE.Shape(); sh.moveTo(0, 0.055); sh.quadraticCurveTo(0.05, 0.05, 0.045, 0.0); sh.quadraticCurveTo(0.03, -0.045, 0, -0.06); sh.quadraticCurveTo(-0.03, -0.045, -0.045, 0.0); sh.quadraticCurveTo(-0.05, 0.05, 0, 0.055);
+        const b = outline(mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: false }), toonMat(p.badge)), 0.005);
+        add(b, 0.11, 0.56, 0.006);
+      }
     } else if (kind === 'parka') {
       // a fur-trimmed parka: a decorated band across the chest and fur round the bottom of the body
       const band = mesh(new THREE.TorusGeometry(0.268, 0.03, 8, 40), toonMat(p.top2)); band.rotation.x = Math.PI / 2; band.scale.set(1, 0.82, 1); band.position.y = 0.3; T.add(band);
@@ -376,6 +397,26 @@ export class Character {
       const capM = outline(mesh(new THREE.SphereGeometry(R * 1.05, 40, 16, 0, Math.PI * 2, 0, 1.2), toonMat(p.hat)), 0.016); capM.position.y = 0.02; hatG.add(capM);
       const visor = outline(mesh(new THREE.CylinderGeometry(R * 0.85, R * 0.85, 0.03, 28, 1, false, -Math.PI / 2, Math.PI), toonMat(p.hatTrim)), 0.01);
       visor.position.set(0, 0.17, 0.26); visor.rotation.x = 0.12; visor.scale.z = 0.9; hatG.add(visor);
+    } else if (style === 'ranger') {
+      const cg = new THREE.CylinderGeometry(R * 0.5, R * 0.86, 0.36, 32, 4);
+      const pp = cg.attributes.position;
+      for (let i = 0; i < pp.count; i++) {
+        const y = pp.getY(i) / 0.36 + 0.5, a = Math.atan2(pp.getX(i), pp.getZ(i)), dent = Math.pow(Math.abs(Math.cos(2 * (a - Math.PI / 4))), 2);
+        const k = 1 - 0.32 * y * y * dent; pp.setX(i, pp.getX(i) * k); pp.setZ(i, pp.getZ(i) * k);
+        pp.setY(i, pp.getY(i) + 0.05 * y * y * (1 - dent));
+      }
+      cg.computeVertexNormals();
+      const crown = outline(mesh(cg, toonMat(p.hat)), 0.016); crown.position.y = 0.4; crown.scale.z = 0.92; hatG.add(crown);
+      const band = mesh(new THREE.CylinderGeometry(R * 0.865, R * 0.875, 0.06, 32), toonMat(p.hatTrim)); band.position.y = 0.255; band.scale.z = 0.93; hatG.add(band);
+      for (const s of [-1, 1]) { const acorn = outline(mesh(new THREE.SphereGeometry(0.03, 10, 8), toonMat('#d4a72c')), 0.005); acorn.position.set(s * 0.05, 0.25, -R * 0.86); hatG.add(acorn); }
+      const brim = outline(mesh(new THREE.CylinderGeometry(R * 1.72, R * 1.76, 0.03, 48), toonMat(p.hat)), 0.012); brim.position.y = 0.23; hatG.add(brim);
+      if (p.scorch) {
+        // a lightning-struck hat: charred patches and a burnt hole in the crown
+        const ch = toonMat('#1e1612');
+        for (const [x, y, z, r] of [[0.16, 0.48, 0.2, 0.08], [-0.2, 0.36, 0.26, 0.06], [0.35, 0.235, 0.45, 0.12], [-0.5, 0.235, -0.2, 0.1]]) {
+          const m = mesh(new THREE.SphereGeometry(r, 12, 8), ch, { cast: false }); m.scale.set(1, 0.35, 1); m.position.set(x, y, z); hatG.add(m);
+        }
+      }
     } else if (style === 'bowler') {
       const dome = outline(mesh(new THREE.SphereGeometry(R * 0.86, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), toonMat(p.hat)), 0.016);
       dome.position.y = 0.26; dome.scale.y = 0.95; hatG.add(dome);
@@ -386,6 +427,40 @@ export class Character {
     }
   }
 
+  xray(on) {
+    on = !!on;
+    if (on === !!this._xr) return;
+    this._xr = on;
+    if (!this._xlist) {
+      this._xlist = [];
+      this.root.traverse((o) => { if (o.isMesh) this._xlist.push([o, o.material]); });
+      const bone = new THREE.MeshBasicMaterial({ color: '#f4f8ff' }), hole = new THREE.MeshBasicMaterial({ color: '#0a1030' });
+      const sk = new THREE.Group(); sk.visible = false;
+      const skull = mesh(new THREE.SphereGeometry(0.3, 24, 18), bone, { cast: false }); skull.scale.set(1, 1.05, 0.95); skull.position.set(0, 0.02, 0.02); this.head.add(skull);
+      for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(0.085, 14, 10), hole, { cast: false }); e.position.set(s * 0.11, 0.05, 0.24); e.scale.z = 0.6; skull.add(e); }
+      const nose = mesh(new THREE.ConeGeometry(0.035, 0.07, 3), hole, { cast: false }); nose.position.set(0, -0.06, 0.28); nose.rotation.x = Math.PI; skull.add(nose);
+      const jaw = mesh(new THREE.BoxGeometry(0.24, 0.1, 0.22), bone, { cast: false }); jaw.position.set(0, -0.22, 0.12); this.head.add(jaw);
+      for (let i = 0; i < 5; i++) { const t = mesh(new THREE.BoxGeometry(0.008, 0.07, 0.02), hole, { cast: false }); t.position.set(-0.1 + i * 0.05, -0.2, 0.235); this.head.add(t); this._xteeth = (this._xteeth || []).concat(t); }
+      const spine = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), bone, { cast: false }); spine.position.set(0, 0.42, -0.08); this.torso.add(spine);
+      for (let i = 0; i < 4; i++) { const r = mesh(new THREE.TorusGeometry(0.19 - i * 0.012, 0.02, 6, 24, Math.PI * 1.5), bone, { cast: false }); r.rotation.set(Math.PI / 2, 0, Math.PI * 0.25 - Math.PI / 2); r.scale.set(1, 0.82, 1); r.position.set(0, 0.6 - i * 0.09, -0.02); this.torso.add(r); }
+      const pelvis = mesh(new THREE.TorusGeometry(0.12, 0.03, 6, 18), bone, { cast: false }); pelvis.rotation.x = Math.PI / 2; pelvis.position.y = 0.12; this.torso.add(pelvis);
+      this._xparts = [skull, jaw, spine, pelvis, ...this._xteeth, ...this.torso.children.filter((o) => o.geometry && o.geometry.type === 'TorusGeometry' && o.material === bone)];
+      this._xmat = new THREE.MeshBasicMaterial({ color: '#1c3a9a', transparent: true, opacity: 0.5, depthWrite: false });
+      this._xbone = bone;
+      this._xglow = new Map();
+      for (const p of this._xparts) p.visible = false;
+    }
+    for (const [o, m0] of this._xlist) {
+      if (o === this.face) { o.visible = !on; continue; }
+      if (o.userData.outline) {
+        if (on && !this._xglow.has(m0)) { const g = m0.clone(); g.uniforms = { thickness: { value: m0.uniforms.thickness.value * 1.6 }, color: { value: new THREE.Color('#a8f0ff') } }; this._xglow.set(m0, g); }
+        o.material = on ? this._xglow.get(m0) : m0;
+      } else if (m0.isMeshBasicMaterial && m0.color.getHex() === 0x0b0b0b) o.material = on ? this._xbone : m0;
+      else o.material = on ? this._xmat : m0;
+    }
+    for (const p of this._xparts) p.visible = on;
+  }
+
   // hold a prop in a hand (side -1 = right, 1 = left)
   attach(obj, side = -1) {
     const a = this.arms.find((x) => x.side === side);
@@ -394,7 +469,7 @@ export class Character {
   }
 
   // ---------- face ----------
-  drawFace({ expr = 'neutral', mouth = 0, blink = 0, look = [0, 0] }) {
+  drawFace({ expr = 'neutral', mouth = 0, blink = 0, look = [0, 0], brows = true, soot = 0 }) {
     const ctx = this.faceCtx, W = 640, H = 488;
     ctx.clearRect(0, 0, W, H);
     const cx = W / 2, ey = 176, my = 326, dx = 92;
@@ -417,6 +492,13 @@ export class Character {
 
     for (const s of [-1, 1]) {
       const x = cx + s * dx, y = ey;
+      if (expr === 'dizzy') {
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.beginPath();
+        for (let a = 0; a < Math.PI * 5; a += 0.2) { const r = 4 + a * 3.4; ctx.lineTo(x + Math.cos(a * s) * r, y + Math.sin(a * s) * r); }
+        ctx.stroke(); ctx.lineWidth = LW; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        continue;
+      }
       if (expr === 'happy') {
         ctx.lineWidth = LW + 2;
         ctx.beginPath(); ctx.arc(x, y + 18, 40, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
@@ -461,6 +543,7 @@ export class Character {
       sad: [[86, 0.32], [86, -0.32]], tired: [[100, 0.15], [100, -0.15]],
     };
     const br = BROWS[expr] || BROWS.neutral;
+    if (brows) {
     ctx.lineWidth = 15;
     [-1, 1].forEach((s, k) => {
       const [y, tilt] = br[k];
@@ -472,6 +555,7 @@ export class Character {
       ctx.stroke();
     });
 
+    }
     // mouth
     const m = clamp(mouth, 0, 1);
     ctx.lineWidth = LW;
@@ -521,6 +605,12 @@ export class Character {
       ctx.bezierCurveTo(cx - 70, my - 4, cx - 96, my - 14, cx - 112, my - 4);
       ctx.bezierCurveTo(cx - 92, my - 44, cx - 30, my - 52, cx, my - 30);
       ctx.fill(); ctx.stroke();
+    }
+    if (soot > 0) {
+      // soot smudges from a lightning strike
+      ctx.fillStyle = '#2a2420'; ctx.globalAlpha = 0.55 * Math.min(1, soot);
+      for (const [x, y, r] of [[cx - 170, my - 70, 46], [cx + 160, my - 40, 38], [cx + 40, 60, 54], [cx - 60, my + 70, 30], [cx + 110, 110, 26]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, 0.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
     }
     if (this.p.blush) {
       ctx.fillStyle = this.p.blush; ctx.globalAlpha = 0.55;

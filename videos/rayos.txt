@@ -1,0 +1,23 @@
+# "El hombre pararrayos" (Virginia, 1942-1977): Roy Sullivan, el guardabosques de Shenandoah al que le cayeron siete
+# rayos, contado en segunda persona. Los planos y tarjetas están en engine/stories/rayos.js.
+@engine: story
+@story: rayos
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: tormenta
+
+{cam:hook}{card:hook}¡Te cae un {cam:hookb}*rayo*! {cam:hook2}Se te prende el pelo... {cam:hook3}[mischievously] y es el {card:n7}*séptimo* de tu vida.
+{cam:intro!}{card:title}Eres Roy Sullivan, {cam:intro2}{card:park}guardabosques en las montañas de Virginia... {cam:sky}y el cielo te tiene *manía*.
+{cam:tower!}{card:y1942}1942. {cam:towerB}Te refugias de una tormenta en una {cam:towerC}torre de vigilancia... {cam:tower2}[whispers] sin pararrayos. {cam:fire}La torre se incendia, sales corriendo... {cam:bolt1}y ¡zas! {card:n1}*Primer* rayo: {cam:shoe}te deja un agujero en el zapato.
+{cam:truck!}{card:y1969}Veintisiete años después, {cam:truck2}conduces por la montaña con la ventanilla bajada. {cam:bolt2}Un rayo cae en un árbol... {cam:bolt2b}{card:n2}y se te mete en el camión. {cam:brows}Te quedas sin cejas y sin sentido... {cam:cliff}y el camión sigue solo hasta el borde de un *barranco*.
+{cam:yard!}{card:y1970}Al año siguiente, en tu jardín, {cam:bolt3}{card:n3}un rayo cae en el transformador... {cam:shoulder}y te salta al *hombro*.
+{cam:cabin!}{card:y1972}En 1972, dentro de la caseta, {cam:bolt4}{card:n4}[surprised] ¡te arde el *pelo*! {cam:towel}Lo apagas con una toalla mojada.
+{cam:cloud!}{card:y1973}En 1973 ves una nube negra {cam:flee}y huyes en el camión... {cam:chase}pero la nube te *persigue*. {cam:stop}Crees que la has despistado, te bajas... {cam:bolt5}{card:n5}y ¡zas!: el pelo en llamas {cam:shoe2}y un zapato por los aires.
+{cam:boss!}Ya nadie quiere estar a tu lado cuando truena. {cam:boss2}Un día, paseando con tu jefe, cae un rayo a lo lejos... {cam:boss3}y él te suelta: [mischievously] «Luego nos vemos».
+{cam:six!}En 1976, {card:n6}el sexto. {cam:pond!}{card:y1977}Y en 1977, pescando, {cam:pond2}el séptimo: el del principio. {cam:bear}Pero falta lo mejor: un oso {cam:bear2}viene a robarte las *truchas*... {cam:branch}[excited] y tú le atizas con una rama.
+{cam:record!}Sobreviviste a los siete. {cam:hats}Dos de tus sombreros, chamuscados, acabaron en {card:guinness}museos Guinness. {cam:odds}La probabilidad de que te caiga un rayo en la vida {cam:odds2}es de {card:odds}una entre quince mil... {cam:final}[softly] y a ti te tocó {card:x7}*siete* veces.

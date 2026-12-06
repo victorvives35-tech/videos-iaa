@@ -21,7 +21,7 @@ export function sky(root, { top = '#3a73c9', mid = '#a9c9e6', hor = '#ffe0b3', r
   });
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), mat);
   m.frustumCulled = false; m.renderOrder = -10;
-  m.onBeforeRender = (renderer, scene, camera) => m.position.copy(camera.position);
+  m.onBeforeRender = (renderer, scene, camera) => { m.position.copy(camera.position); m.updateMatrixWorld(); };
   root.add(m);
   m.setColors = (t, md, h) => { mat.uniforms.top.value.set(t); mat.uniforms.mid.value.set(md); mat.uniforms.hor.value.set(h); };
   return m;

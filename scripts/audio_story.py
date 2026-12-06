@@ -3100,16 +3100,529 @@ def score_togo():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo}
+# ================================================================ "El hombre pararrayos" (Roy Sullivan, Virginia 1942-1977)
+def harmonica(m, dur):
+    """a blues harp: a bright free reed with a breathy attack and a little vibrato"""
+    n = int(dur * SR)
+    f = mtof(m)
+    x = additive(f, n, 26, 2600, vib=0.006, vib_rate=5.2, vib_delay=0.18)
+    x = x + 0.7 * filt(x, lo=900, hi=2800) + filt(rng.standard_normal(n), lo=f, hi=f * 4) * 0.05
+    return norm(x) * ar(n, 0.035, 0.07)
+
+
+def build_ranger(bpm=124, chase=False):
+    """Roy's theme: Blue Ridge bluegrass in A major, banjo rolls, boom-chick bass and guitar, a harmonica tune
+    (chase=True: faster, with a driving snare)"""
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 16
+    loop = bars * bar
+    Lr = int(loop * SR)
+    prog = ["A", "A", "D", "A", "A", "A", "E", "E", "A", "A", "D", "A", "E", "E", "A", "E"]
+    strum = {"A": [45, 52, 57, 61], "D": [50, 57, 62, 66], "E": [40, 47, 52, 56]}
+    roll = {"A": [57, 61, 64, 69], "D": [57, 62, 66, 69], "E": [56, 59, 64, 68]}
+    bass5 = {"A": (33, 40), "D": (38, 45), "E": (40, 35)}
+    mel = [
+        [69, _, 73, 76, 81, _, 76, 73], [74, 73, 71, 69, 73, _, _, _], [74, _, 78, 81, 78, _, 74, _], [76, 73, 69, 73, 76, _, _, _],
+        [69, 71, 73, 76, 78, 76, 73, 71], [69, _, 73, _, 76, _, 81, _], [80, _, 76, _, 71, _, 76, 80], [83, _, 80, 76, 71, _, _, _],
+        [81, _, 76, 73, 81, _, 76, 73], [78, 76, 73, 71, 69, _, 73, 76], [78, _, 74, _, 81, _, 78, 74], [76, 73, 76, 81, 85, _, 81, _],
+        [83, _, 80, _, 76, _, 80, 83], [81, 80, 78, 76, 74, _, 71, _], [69, 73, 76, 81, 80, 78, 76, 73], [71, _, 68, _, 64, _, 68, 71],
+    ]
+    st = {k: np.zeros(Lr + 3 * SR) for k in ["bass", "gtr", "banjo", "harp", "perc", "snare"]}
+    br = brush()
+    pat = [0, 1, 2, 3, 1, 2, 0, 2]
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r, f5 = bass5[ch]
+        for bi in range(4):
+            tb = t0 + bi * beat
+            if bi in (0, 2):
+                place(st["bass"], fade_out(pitch(S["bass"], (r if bi == 0 else f5) - BASE["bass"])[: int(0.33 * SR)], 0.06), tb, 0.95)
+                place(st["perc"], KICK, tb, 0.3)
+            else:
+                for k, m in enumerate(strum[ch]):
+                    place(st["gtr"], filt(pluck(m, 0.24), hi=2800), tb + k * 0.01, 0.45)
+                place(st["perc"], br, tb, 0.4)
+            for e in range(2):
+                place(st["perc"], shaker_tick(1.0 if e else 0.5), tb + e * beat / 2, 0.28)
+            if chase:
+                for e in range(2):
+                    place(st["snare"], SN, tb + e * beat / 2, 0.55 if (bi % 2 and not e) else 0.22)
+        for i in range(16):
+            place(st["banjo"], banjo(roll[ch][pat[i % 8]], 0.36), t0 + i * beat / 4, 0.52 if i % 4 == 0 else 0.36)
+        melody(st["harp"], mel[b], t0, bar, harmonica, 0.6, legato=0.9)
+    if chase:
+        place(st["snare"], CR, 0, 0.5)
+    wrap(st, Lr)
+    return {"stems": st, "L": Lr, "LOOP": loop, "BAR": bar}
+
+
+def build_thunder():
+    """the storm: low strings churning in triplets (E minor), timpani, swelling low brass, trembling violins"""
+    bpm = 92
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 8
+    loop = bars * bar
+    Lt = int(loop * SR)
+    prog = ["Em", "Em", "C", "C", "Am", "Am", "B", "B"]
+    cells = {"Em": [40, 47, 52], "C": [36, 43, 48], "Am": [45, 48, 52], "B": [35, 42, 47]}
+    chord = {"Em": [64, 67, 71], "C": [64, 67, 72], "Am": [64, 69, 72], "B": [63, 66, 71]}
+    root = {"Em": 40, "C": 36, "Am": 33, "B": 35}
+    st = {k: np.zeros(Lt + 3 * SR) for k in ["ost", "timp", "brass", "trem"]}
+    notes = {m: spicc(m, 0.14) for c in cells.values() for m in c}
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        for s in range(12):
+            place(st["ost"], notes[cells[ch][s % 3]], t0 + s * beat / 3, 0.62 if s % 3 == 0 else 0.36)
+        place(st["timp"], timpani(root[ch] + 12 if root[ch] < 38 else root[ch], 1.6), t0, 0.9)
+        place(st["timp"], timpani(root[ch] + 12 if root[ch] < 38 else root[ch], 1.0), t0 + 2.67 * beat, 0.5)
+        if b % 2 == 0:
+            r = root[ch]
+            place(st["brass"], brass([r + 12, r + 19, r + 24], 2 * bar, bright=0.65, swell=True), t0, 0.5)
+            place(st["trem"], tremolo([chord[ch][1] + 12, chord[ch][2] + 12], 2 * bar + 0.3, rate=12), t0, 0.35)
+    wrap(st, Lt)
+    return {"stems": st, "L": Lt, "LOOP": loop, "BAR": bar}
+
+
+def build_sneak():
+    """the cloud's tiptoe: C minor, pizzicato on the beat, a chromatic bassoon, celesta twinkles, finger snaps"""
+    bpm = 108
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 8
+    loop = bars * bar
+    Lk = int(loop * SR)
+    swing = beat * 0.14
+    prog = ["Cm", "Cm", "Ab", "G", "Cm", "Cm", "Fm", "G"]
+    chords = {"Cm": [60, 63, 67], "Ab": [60, 63, 68], "G": [59, 62, 67], "Fm": [60, 65, 68]}
+    roots = {"Cm": 36, "Ab": 32, "G": 31, "Fm": 29}
+    mel = [[60, _, 63, _, 67, 66, 67, _], [_, _, 63, _, 62, 61, 60, _], [68, _, 67, _, 65, _, 63, _], [62, _, _, 59, 55, _, _, _],
+           [60, _, 63, _, 67, _, 72, _], [71, _, 70, _, 69, 68, 67, _], [65, _, 68, _, 72, _, 68, 65], [67, _, 66, _, 65, _, 62, 59]]
+    st = {k: np.zeros(Lk + 3 * SR) for k in ["pizz", "bsn", "glk", "snap"]}
+    sn = snap()
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r = roots[ch]
+        for i, m in enumerate([r, r + 7, r + 12, r + 7]):
+            place(st["pizz"], fade_out(pitch(S["pizz"], m + 12 - BASE["pizz"])[: int(0.2 * SR)]), t0 + i * beat, 0.8 if i % 2 == 0 else 0.55)
+        for i in (1, 3):
+            for k, m in enumerate(chords[ch]):
+                place(st["pizz"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.12 * SR)]), t0 + i * beat + beat / 2 + swing + k * 0.004, 0.35)
+            place(st["snap"], sn, t0 + i * beat, 0.55)
+        if b % 2 == 0:
+            for k, m in enumerate(chords[ch] + [chords[ch][0] + 12]):
+                place(st["glk"], glock(m + 24), t0 + beat * 2 + k * beat / 4, 0.28)
+        for e in range(8):
+            n = mel[b][e]
+            if n is None:
+                continue
+            ln = 1
+            while e + ln < 8 and mel[b][e + ln] is None and ln < 3:
+                ln += 1
+            place(st["bsn"], bassoon(n, ln * beat / 2 * 0.6), t0 + e * beat / 2 + (swing if e % 2 else 0), 0.75)
+    wrap(st, Lk)
+    return {"stems": st, "L": Lk, "LOOP": loop, "BAR": bar}
+
+
+def build_sunset():
+    """the record: A major, slow strings, harp arpeggios, a harmonica singing Roy's theme, glockenspiel"""
+    bpm = 72
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 8
+    loop = bars * bar
+    Lu = int(loop * SR)
+    prog = ["A", "E", "F#m", "D", "A", "E", "D", "E"]
+    chords = {"A": [57, 61, 64, 69], "E": [56, 59, 64, 68], "F#m": [57, 61, 66, 69], "D": [57, 62, 66, 69]}
+    roots = {"A": 33, "E": 40, "F#m": 42, "D": 38}
+    mel = [[76, _, _, _, 73, _, 76, _], [80, _, _, _, 76, _, _, _], [78, _, 81, _, 80, _, 78, _], [76, _, _, _, 74, _, 73, _],
+           [73, _, 76, _, 81, _, _, _], [83, _, _, _, 80, _, 76, _], [78, _, _, _, 81, _, 78, _], [76, _, _, _, _, _, _, _]]
+    st = {k: np.zeros(Lu + 3 * SR) for k in ["pad", "harp", "bass", "solo", "glk"]}
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        place(st["pad"], strings([m - 12 for m in chords[ch][:3]] + [chords[ch][3]], bar + 0.5, 0.4, 0.5, cut=1500), t0, 0.5)
+        place(st["bass"], fade_out(pitch(S["bass"], roots[ch] - BASE["bass"])[: int(bar * SR)], 0.3), t0, 0.8)
+        arp = chords[ch] + [chords[ch][1] + 12, chords[ch][2] + 12, chords[ch][3] + 12, chords[ch][2] + 12]
+        for i, m in enumerate(arp):
+            place(st["harp"], pluck(m, 1.2), t0 + i * beat / 2, 0.42)
+        if b % 2 == 1:
+            place(st["glk"], glock(chords[ch][3] + 12), t0 + 3 * beat, 0.3)
+        melody(st["solo"], mel[b], t0, bar, harmonica, 0.6, legato=0.97)
+    wrap(st, Lu)
+    return {"stems": st, "L": Lu, "LOOP": loop, "BAR": bar}
+
+
+def thunder(close=1.0, dur=3.2):
+    """a lightning strike: the tearing crack (sharper the closer it is), a spray of sub-cracks, then the rolling rumble"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    crack = filt(rng.standard_normal(n), lo=1000, hi=9000) * np.exp(-t * (40 - 20 * close))
+    for _k in range(7):
+        k = int(0.03 * SR)
+        place(crack, filt(rng.standard_normal(k), lo=700) * np.exp(-np.arange(k) / SR * 110), rng.uniform(0, 0.3), rng.uniform(0.3, 0.9))
+    rumble = filt(rng.standard_normal(n), hi=170) * (0.55 + 0.45 * np.abs(filt(rng.standard_normal(n), hi=3)) * 5)
+    rumble *= (1 - np.exp(-t * (30 * close + 3))) * np.exp(-t * 1.1)
+    boom = np.zeros(n)
+    b_ = filt(pitch(BOOMX, -5), hi=400)[:n]
+    boom[: len(b_)] = b_
+    x = norm(crack) * 0.9 * close ** 1.5 + norm(rumble) + norm(boom) * 0.5
+    x = x if close > 0.6 else filt(x, hi=900 + 4000 * close)
+    return norm(x) * ar(n, 0.002, 0.6)
+
+
+def zap(dur=0.5, f0=105):
+    """an electric arc: a buzzing sawtooth that flickers on and off, with fizzing sparks"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    saw = additive(f0, n, 50, 5000) * (1 + 0.3 * np.sin(2 * np.pi * 23 * t))
+    fl = np.repeat(rng.random(n // 220 + 1) > 0.35, 220)[:n].astype(float)
+    fl = np.convolve(fl, np.ones(40) / 40, mode="same")
+    x = norm(saw) * fl + filt(rng.standard_normal(n), lo=3000) * 0.45 * fl
+    return norm(x) * ar(n, 0.003, 0.1)
+
+
+def buzzer(dur=0.4):
+    """a game-show 'wrong': two low square-ish tones a little apart"""
+    n = int(dur * SR)
+    x = sum(additive(f, n, 30, 2500) for f in (92.0, 98.0))
+    return norm(x) * ar(n, 0.005, 0.05)
+
+
+def fwoosh(dur=0.6):
+    """something catching fire: a rising breathy roar"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = filt(rng.standard_normal(n), lo=150, hi=2500) * smooth(t / (dur * 0.35)) * np.exp(-np.maximum(0, t - dur * 0.35) * 5)
+    return norm(x + 0.3 * crackle(dur, 40)[:n])
+
+
+def flames(sec):
+    """a fire burning: crackle over a low roar"""
+    n = int(sec * SR)
+    return norm(crackle(sec, 32)[:n] * 0.8 + norm(filt(rng.standard_normal(n), lo=70, hi=600)) * 0.5) * ar(n, 0.15, 0.4)
+
+
+def score_rayos():
+    global BOOMX
+    BOOMX = load("boom")
+
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    W = {k: word_t(*v) if isinstance(v, tuple) else word_t(v) for k, v in {
+        "rayo": "rayo", "prende": "prende", "septimo": "séptimo", "mania": "manía", "para": "pararrayos", "incendia": "incendia",
+        "sales": "sales", "zas1": "zas", "arbol": "árbol", "mete": "mete", "cejas": "cejas", "sentido": ("sentido", 33), "barranco": "barranco",
+        "transf": "transformador", "salta": "salta", "arde": "arde", "toalla": "toalla", "nube": "nube", "persigue": "persigue",
+        "zas2": ("zas", 50), "llamas": "llamas", "zapato2": ("zapato", 58), "truena": "truena", "lejos": "lejos", "luego": "Luego",
+        "sexto": "sexto", "septimo2": ("séptimo", 72), "oso": "oso", "truchas": "truchas", "atizas": "atizas", "guinness": "Guinness",
+        "una": ("una", 89), "siete": ("siete", 91), "pelo_a": ("pelo", 45)}.items()}
+    print("rayos words:", {k: round(v, 2) for k, v in W.items()})
+
+    tunes = {"ranger": build_ranger(), "chase": build_ranger(150, True), "storm": build_thunder(), "sneak": build_sneak(), "sunset": build_sunset()}
+    full_r = dict(bass=1, gtr=1, banjo=1, harp=1, perc=1)
+    ranger = {"intro": full_r, "intro2": full_r, "truck": dict(bass=1, gtr=1, banjo=1, perc=1), "truck2": dict(bass=1, gtr=1, banjo=0.8, perc=0.8),
+              "yard": dict(bass=0.8, gtr=1, harp=0.8, perc=0.5), "cabin": dict(gtr=0.9, harp=0.7, bass=0.6),
+              "boss": dict(bass=1, gtr=1, banjo=1, harp=1, perc=0.8), "boss2": dict(bass=0.8, gtr=1, banjo=0.6, perc=0.5)}
+    chase = {"flee": dict(bass=1, gtr=1, banjo=1, perc=1, snare=1, harp=0.8), "chase": dict(bass=1, gtr=1, banjo=1, perc=1, snare=1, harp=1)}
+    storm = {"hook": dict(ost=1, trem=0.9, timp=0.6), "hookb": dict(ost=1, timp=1, brass=1, trem=1), "hook2": dict(ost=0.9, timp=0.8, brass=0.8, trem=0.8),
+             "hook3": dict(trem=0.5, ost=0.35),
+             "tower": dict(ost=1, timp=1, brass=1, trem=0.8), "towerB": dict(ost=1, timp=0.8, trem=0.8), "towerC": dict(ost=1, timp=1, brass=0.9, trem=0.9),
+             "tower2": dict(trem=0.6), "fire": dict(ost=1, timp=1, brass=1, trem=1), "bolt1": dict(ost=1, timp=1, brass=1, trem=0.8),
+             "bolt2": dict(ost=1, timp=1, trem=0.9), "bolt2b": dict(ost=1, timp=1, brass=1, trem=1), "cliff": dict(ost=1, trem=1, timp=0.6),
+             "bolt3": dict(ost=1, timp=1, brass=0.8, trem=0.8), "shoulder": dict(ost=1, timp=1, brass=1, trem=1), "bolt4": dict(ost=1, timp=1, brass=1, trem=1),
+             "bolt5": dict(ost=1, timp=1, brass=1, trem=1), "six": dict(ost=1, timp=1, trem=0.9, brass=0.7), "pond": dict(ost=0.6, trem=0.8),
+             "pond2": dict(ost=1, timp=1, brass=1, trem=1), "odds2": dict(trem=0.8, timp=0.5), "final": dict(ost=1, timp=1, brass=1, trem=1)}
+    sneak = {"sky": dict(pizz=1, bsn=1, snap=0.8), "shoe": dict(pizz=0.8, glk=1), "brows": dict(pizz=0.8, bsn=0.8, glk=0.8),
+             "towel": dict(pizz=1, bsn=0.8, snap=0.7), "cloud": dict(pizz=1, bsn=1, glk=1, snap=0.8), "stop": dict(pizz=0.9, bsn=1, glk=0.6),
+             "shoe2": dict(pizz=1, glk=1, snap=0.8), "boss3": dict(pizz=0.8, bsn=0.9), "bear": dict(pizz=0.8, bsn=1), "bear2": dict(pizz=1, bsn=1, snap=1, glk=0.6),
+             "branch": dict(pizz=1, bsn=1, snap=1)}
+    sunset = {"record": dict(pad=1, harp=1, bass=0.9, solo=1, glk=0.8), "hats": dict(pad=1, harp=1, bass=0.8, solo=0.8, glk=1),
+              "odds": dict(pad=0.8, harp=0.8, bass=0.6)}
+    music = np.zeros(N)
+    lv = {"ranger": 1.0, "chase": 1.05, "storm": 1.0, "sneak": 0.85, "sunset": 0.9}
+    tails = {"storm": [(W["siete"], DUR, dict(ost=1, timp=1, brass=1, trem=1))]}
+    for name, arrg, restarts in [
+        ("ranger", ranger, [(t0("intro"), 0), (t0("truck"), 0), (t0("yard"), 8), (t0("cabin"), 4), (t0("boss"), 0)]),
+        ("chase", chase, [(t0("flee"), 0)]),
+        ("storm", storm, [(0.0, 0), (t0("tower"), 0), (t0("fire"), 4), (t0("bolt2"), 2), (t0("cliff"), 6), (t0("bolt3"), 0), (t0("bolt4"), 4),
+                          (t0("bolt5"), 0), (t0("six"), 6), (t0("pond2"), 0), (t0("odds2"), 6), (t0("final"), 0)]),
+        ("sneak", sneak, [(t0("sky"), 0), (t0("shoe"), 4), (t0("brows"), 2), (t0("towel"), 0), (t0("cloud"), 0), (t0("stop"), 2), (t0("shoe2"), 4),
+                          (t0("boss3"), 0), (t0("bear"), 0)]),
+        ("sunset", sunset, [(t0("record"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS] + tails.get(name, [])
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+
+    def strike(t, close=1.0, xray=True, hat=True, g=1.0):
+        """a bolt on you: the crack and rumble, the arc's buzz (x-ray), a timpani and brass stab, the hat whistling up"""
+        place(sfx, thunder(close, 3.0), t - 0.02, 0.9 * g)
+        if xray:
+            place(sfx, zap(0.5), t, 0.45 * g)
+        place(hits, timpani(40, 1.6), t, 0.8 * g)
+        place(hits, brass([40, 47, 52, 55], 0.9, bright=1.0), t, 0.5 * g)
+        place(hits, CR, t, 0.4 * g)
+        if hat:
+            place(sfx, slide_whistle(500, 1700, 0.45), t + 0.06, 0.22 * g)
+
+    # ---- ambiences: rain in the storms, birds and breeze on fine days, the pond, the crowds
+    storms = [(0, t0("intro"), 1.0), (t0("tower"), t0("truck"), 1.1), (t0("truck"), t0("yard"), 0.55), (t0("yard"), t0("cabin"), 0.35),
+              (t0("cabin"), t0("cloud"), 0.35), (t0("chase"), t0("stop"), 0.7), (t0("six"), t0("record"), 0.9), (t0("final"), DUR, 0.15)]
+    sfx += rain(steps(storms, 0.25)) * 0.42
+    sfx += wind(steps([(t0("intro"), t0("tower"), 0.7), (t0("cloud"), t0("six"), 0.6), (t0("record"), t0("hats"), 0.6), (t0("final"), DUR, 0.9)], 0.3)) * 0.35
+    for a, b in [(t0("intro"), at("sky", 0.4)), (t0("cloud"), at("cloud", 0.6)), (t0("stop"), at("stop", 0.5)), (t0("boss2"), t0("six")), (t0("record"), t0("hats"))]:
+        birds(sfx, a, b, 0.6)
+    for k in range(6):  # thunder rolling in the distance between strikes
+        for a, b in [(0.3, 5.0), (t0("tower"), t0("truck")), (t0("six"), t0("bear"))]:
+            if k < 2:
+                place(sfx, thunder(0.25, 3.5), a + (b - a) * (0.3 + 0.4 * k) + rng.uniform(-0.4, 0.4), 0.35)
+    lap = norm(filt(rng.standard_normal(N), lo=150, hi=900)) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.4 * tt))
+    sfx += lap * steps([(0, t0("intro"), 1), (t0("pond"), t0("record"), 1)], 0.3) * 0.12
+
+    # ---- the hook: the leader crackles down; the strike; x-ray; the hat flies; the hair catches; the hat drops back on
+    place(sfx, zap(0.95, 70) * np.linspace(0.2, 1, int(0.95 * SR)), 0.0, 0.25)
+    place(hits, timp_roll(40, 0.9), 0.0, 0.35)
+    strike(W["rayo"], 1.0, g=0.6)
+    rw = next(w for w in words if w["start"] >= W["rayo"] - 1e-6)["end"]
+    place(sfx, thunder(0.9, 2.6), rw + 0.02, 0.6)  # the full roar lands in the breath after "¡rayo!"
+    place(hits, brass([40, 52, 55, 59, 64], 1.4, bright=1.0), W["rayo"], 0.35)
+    place(sfx, fwoosh(0.6), W["prende"], 0.55)
+    place(sfx, flames(4.62 - W["prende"]), W["prende"] + 0.2, 0.35)
+    place(hits, fade_out(pitch(S["pizz"], 64 - BASE["pizz"])[: int(0.25 * SR)]), W["septimo"], 0.6)
+    place(hits, fade_out(pitch(S["pizz"], 71 - BASE["pizz"])[: int(0.25 * SR)]), W["septimo"] + 0.18, 0.6)
+    place(hits, glock(88), W["septimo"] + 0.4, 0.35)
+    place(sfx, slide_whistle(1600, 600, 0.45), 4.15, 0.18)  # the hat falls back...
+    place(sfx, S["pop"], 4.62, 0.45)                         # ...plop
+    place(sfx, hiss(0.9, 1200, 6000), 4.64, 0.35)             # and the fire goes out: pssshh
+
+    # ---- the ranger; the sky has it in for you
+    place(hits, harmonica(81, 0.5), t0("intro") + 0.05, 0.4)
+    walk(sfx, at("intro2", 0.05), at("intro2", 0.3), 0.36, 0.25)
+    place(sfx, thunder(0.35, 2.5), W["mania"] - 0.02, 0.5)
+    place(sfx, zap(0.3, 140), W["mania"], 0.25)
+    place(hits, bassoon(43, 0.5), W["mania"] + 0.05, 0.6)
+
+    # ---- 1942: the tower
+    place(sfx, thunder(0.6, 3.0), 11.55, 0.6)
+    walk(sfx, t0("towerB"), t0("towerC") + 0.6, 0.17, 0.4, bright=0.6, heavy=1.4)
+    place(sfx, thunder(0.6, 2.8), 15.2, 0.55)
+    walk(sfx, t0("towerC") + 0.1, at("towerC", 0.75), 0.2, 0.35, bright=0.7)
+    place(sfx, S["slam"], at("towerC", 0.8), 0.35)
+    place(hits, glock(93), t0("tower2") + 0.08, 0.25)
+    place(sfx, buzzer(0.42), W["para"] + 0.05, 0.35)
+    place(sfx, thunder(1.0, 3.0), W["incendia"] - 0.08, 0.8)
+    place(sfx, fwoosh(0.8), W["incendia"], 0.5)
+    place(sfx, flames(t0("truck") - W["incendia"] - 0.2), W["incendia"] + 0.3, 0.4)
+    place(sfx, S["slam"], W["sales"] + 0.05, 0.4)
+    walk(sfx, W["sales"] + 0.1, t0("bolt1") + 0.36, 0.16, 0.4, bright=0.8)
+    strike(W["zas1"], 1.0)
+    # the shoe: a hole pops open, a puff of smoke, a toe wiggles (a little squeak)
+    place(sfx, S["pop"], 22.5, 0.4)
+    place(sfx, hiss(0.7, 2000, 7000), 22.52, 0.18)
+    place(sfx, slide_whistle(900, 1400, 0.12), 22.75, 0.15)
+    place(sfx, slide_whistle(1400, 900, 0.12), 22.9, 0.15)
+    place(hits, glock(96), 22.8, 0.25)
+
+    # ---- 1969: the pickup on Skyline Drive
+    tr0, tr1 = t0("truck"), t0("cliff")
+    f0 = steps([(tr0, tr1, 26), (tr1, W["barranco"], 12)], 0.4)
+    eng_g = steps([(tr0, t0("truck2"), 0.8), (t0("truck2"), t0("bolt2"), 0.5), (t0("bolt2"), W["sentido"], 0.6), (W["sentido"], W["barranco"], 0.35)], 0.3)
+    sfx += engine(f0, eng_g, rattle=eng_g) * 0.35
+    whistle = [(81, 0.24), (None, 0.06), (76, 0.24), (73, 0.24), (81, 0.36), (None, 0.12), (78, 0.24), (76, 0.24), (73, 0.48)]
+    place(sfx, whistle_tune(whistle, 1.0), at("truck2", 0.2), 0.22)
+    strike(W["arbol"] - 0.1, 0.95, xray=False, hat=False)
+    place(sfx, wood_crack(), W["arbol"] - 0.05, 0.6)
+    place(sfx, flames(t0("bolt2b") - W["arbol"] + 1.2), W["arbol"] + 0.2, 0.25)
+    place(sfx, zap(0.4, 160) * np.linspace(0.2, 1, int(0.4 * SR)), W["mete"] - 0.4, 0.25)
+    strike(W["mete"], 0.8, hat=False)
+    for k in range(2):  # the eyebrows: poof, poof
+        place(sfx, S["pop"], W["cejas"] + 0.05 + k * 0.14, 0.35)
+    for k, m in enumerate([93, 98, 96]):  # dizzy stars
+        place(hits, glock(m), W["sentido"] + 0.1 + k * 0.12, 0.22)
+    # the cliff: the pickup rolls on alone over the gravel... creaks to a stop at the brink; pebbles drop away
+    cl = shot("cliff")
+    place(sfx, crunch(W["barranco"] - cl["t0"], 18), cl["t0"], 0.35)
+    place(hits, timp_roll(40, W["barranco"] - cl["t0"] - 0.1), cl["t0"], 0.4)
+    place(sfx, creak(0.7, 30, 55, 600), W["barranco"] - 0.2, 0.45)
+    place(sfx, metal_clunk(), W["barranco"] + 0.05, 0.4)
+    place(hits, brass([40, 46, 52], 0.8, bright=0.9), W["barranco"], 0.45)
+    for k in range(4):
+        place(sfx, clink(), W["barranco"] + 0.35 + k * 0.18 + rng.uniform(0, 0.05), 0.2 * (1 - k * 0.2))
+
+    # ---- 1970: the yard, the transformer, your shoulder
+    walk(sfx, t0("yard") + 0.1, at("yard", 0.92), 0.4, 0.25)
+    place(sfx, creak(0.5, 50, 90, 1100), at("yard", 0.85), 0.25)
+    place(sfx, thunder(1.0, 3.0), W["transf"] - 0.1, 0.8)
+    place(sfx, zap(1.0, 60), W["transf"] - 0.05, 0.45)
+    place(sfx, sizzle(1.2), W["transf"] + 0.1, 0.3)
+    place(sfx, zap(t0("shoulder") - W["transf"] + 0.3, 120), W["transf"] + 0.5, 0.18)
+    strike(W["salta"], 0.7, g=0.65)
+    place(sfx, rustle(0.6), W["salta"] + 0.1, 0.4)  # the letters fly
+
+    # ---- 1972: the ranger station; the radio crackles; your hair; the wet towel
+    cb = shot("cabin")
+    place(sfx, filt(crackle(t0("bolt4") - cb["t0"] + 0.2, 18), lo=600, hi=4500), cb["t0"], 0.18)
+    place(sfx, hiss(t0("bolt4") - cb["t0"], 800, 5000), cb["t0"], 0.08)
+    for k in range(int((t0("bolt4") - cb["t0"]) / 0.5)):
+        place(sfx, S["tick"][: int(0.05 * SR)], cb["t0"] + 0.2 + k * 0.5, 0.15)
+    strike(45.2, 0.65, hat=False, g=0.6)
+    place(sfx, zap(0.6, 90), 45.2, 0.2)
+    place(sfx, fwoosh(0.6), W["arde"], 0.3)
+    place(sfx, flames(W["toalla"] - W["arde"]), W["arde"] + 0.15, 0.35)
+    for k in range(3):  # slap, slap, slap
+        place(sfx, filt(load("clap"), hi=2200), 46.57 + k * 0.7, 0.5)
+    place(sfx, hiss(1.4, 1000, 7000), W["toalla"], 0.5)  # steam
+    place(hits, tuba(43, 0.3), W["toalla"] + 0.6, 0.45)
+
+    # ---- 1973: the cloud with a face; flight; chase; the ambush; the shoe
+    place(hits, brass([36, 43, 48], 0.6, bright=0.8), W["nube"], 0.5)
+    place(hits, brass([35, 42, 47], 0.9, bright=0.8), W["nube"] + 0.35, 0.5)
+    place(hits, glock(91), W["nube"] + 0.15, 0.3)
+    fl = shot("flee")
+    walk(sfx, fl["t0"], 51.45, 0.15, 0.35)
+    place(sfx, S["slam"], 51.4, 0.4)
+    f1 = steps([(51.45, t0("stop") + 0.1, 46), (t0("stop") + 0.1, t0("stop") + 0.5, 20)], 0.25)
+    g1 = steps([(51.45, t0("chase"), 0.9), (t0("chase"), t0("stop"), 1.0), (t0("stop"), t0("stop") + 0.4, 0.4)], 0.2)
+    sfx += engine(f1, g1, rattle=g1) * 0.35
+    place(sfx, filt(rng.standard_normal(int(0.5 * SR)), lo=2500, hi=6000) * ar(int(0.5 * SR), 0.02, 0.3), 51.5, 0.25)  # tyres
+    place(sfx, thunder(0.6, 2.5), W["persigue"] - 0.02, 0.6)
+    place(sfx, S["slam"], 54.45, 0.35)
+    walk(sfx, 54.5, 55.4, 0.38, 0.25)
+    place(hits, bassoon(36, 1.2), 55.1, 0.5)
+    place(hits, bassoon(35, 0.9), 55.9, 0.5)
+    strike(W["zas2"], 1.0)
+    place(sfx, fwoosh(0.6), W["llamas"], 0.5)
+    place(sfx, flames(t0("boss") - W["llamas"]), W["llamas"] + 0.15, 0.3)
+    place(sfx, S["pop"], t0("shoe2") + 0.02, 0.4)
+    place(sfx, slide_whistle(400, 1800, 0.7), t0("shoe2") + 0.05, 0.25)
+    place(sfx, slide_whistle(1800, 500, 0.8), t0("shoe2") + 0.85, 0.2)
+    for k in range(4):  # you hop on one foot
+        place(sfx, footstep(), t0("shoe2") + 0.2 + k * 0.45, 0.25)
+
+    # ---- nobody stands next to you any more; the chief; "luego nos vemos"
+    bs = shot("boss")
+    place(sfx, babble(W["truena"] - bs["t0"] + 0.1, 6), bs["t0"], 0.3)
+    place(sfx, thunder(0.5, 2.8), W["truena"] - 0.35, 0.6)
+    for k in range(6):
+        walk(sfx, W["truena"] + 0.05 * k, bs["t1"] - 0.1, 0.13 + 0.01 * k, 0.12)
+    place(sfx, zwip(0.3), W["truena"] + 0.1, 0.25)
+    walk(sfx, t0("boss2"), W["lejos"], 0.46, 0.22)
+    walk(sfx, t0("boss2") + 0.2, W["lejos"], 0.5, 0.18, bright=0.8)
+    place(sfx, thunder(0.3, 3.0), W["lejos"] - 0.02, 0.5)
+    place(hits, brass([40, 46, 52], 0.7, bright=0.8), W["lejos"] + 0.1, 0.4)
+    walk(sfx, 67.95, shot("boss3")["t1"], 0.12, 0.35)
+    place(sfx, S["whoosh"][: int(0.4 * SR)], 68.0, 0.3)
+    place(hits, tuba(45, 0.25), 68.15, 0.5)
+    place(hits, tuba(44, 0.45), 68.4, 0.5)
+
+    # ---- 1976, 1977: the sixth; the seventh; the bear
+    walk(sfx, t0("six"), W["sexto"], 0.4, 0.25, bright=0.6)
+    strike(W["sexto"], 1.0)
+    place(sfx, S["tick"][: int(0.05 * SR)], at("pond", 0.3), 0.2)  # the reel
+    place(sfx, S["tick"][: int(0.05 * SR)], at("pond", 0.35), 0.2)
+    strike(W["septimo2"], 1.0)
+    place(sfx, fwoosh(0.6), W["septimo2"] + 0.35, 0.45)
+    place(sfx, flames(t0("bear") + 1.0 - W["septimo2"]), W["septimo2"] + 0.5, 0.3)
+    for k in range(4):  # patting the fire out
+        place(sfx, S["thud"], t0("bear") + 0.15 + k * 0.31, 0.2)
+    place(sfx, rustle(0.8), 77.0, 0.4)
+    place(sfx, grunt(130, 0.4), W["oso"], 0.4)
+    walk(sfx, t0("bear2"), 78.6, 0.3, 0.2, bright=0.5, heavy=1.6)
+    place(sfx, S["pop"], W["truchas"] - 0.05, 0.3)
+    place(sfx, grunt(170, 0.3), W["truchas"] + 0.2, 0.3)
+    place(sfx, S["whoosh"][: int(0.3 * SR)], 79.75, 0.35)
+    place(sfx, thunk(), W["atizas"], 0.6)
+    place(sfx, boing(150, 0.7), W["atizas"] + 0.02, 0.35)
+    place(sfx, squeak(700, 2), W["atizas"] + 0.2, 0.3)
+    place(hits, CR, W["atizas"], 0.3)
+    walk(sfx, W["atizas"] + 0.3, shot("branch")["t1"], 0.14, 0.3, bright=0.5, heavy=1.6)
+
+    # ---- the record, the hats, the odds, the seven
+    harp_gliss(hits, t0("record") + 0.05, 0.8, 0.5, 57, 88, (9, 11, 1, 2, 4, 6, 8))
+    hs = shot("hats")
+    place(sfx, babble(hs["t1"] - hs["t0"], 4) * 0.5, hs["t0"], 0.15)
+    for k, m in enumerate([81, 85, 88, 93]):
+        place(hits, glock(m), W["guinness"] + k * 0.08, 0.3)
+    od = shot("odds")
+    place(sfx, babble(shot("odds2")["t1"] - od["t0"], 14), od["t0"], 0.3)
+    place(hits, timp_roll(40, 90.25 - shot("odds2")["t0"]), shot("odds2")["t0"], 0.35)
+    place(sfx, thunder(0.8, 2.8), 90.23, 0.6)
+    place(sfx, zap(0.4), 90.25, 0.25)
+    end_w = words[-1]["end"]
+    for i in range(7):  # seven dry cracks under "siete veces" (one per bolt on screen), the big roll once the voice is done
+        n_ = int(0.35 * SR)
+        place(sfx, filt(rng.standard_normal(n_), lo=900, hi=8000) * np.exp(-np.arange(n_) / SR * 22), W["siete"] + i * 0.17, 0.3)
+        place(hits, timpani(40 if i % 2 == 0 else 47, 0.6), W["siete"] + i * 0.17, 0.3)
+    place(sfx, thunder(0.9, 3.0), end_w + 0.02, 0.8)
+    place(hits, brass([33, 45, 52, 57, 61, 64], DUR - end_w + 0.2, bright=0.8, swell=True), end_w + 0.02, 0.5)
+    place(hits, CR, end_w + 0.04, 0.35)
+    place(sfx, zap(0.25, 200), 93.95, 0.18)
+    place(hits, harmonica(81, 0.9), end_w + 0.3, 0.35)
+    for k, m in enumerate([81, 85, 88, 93]):
+        place(hits, glock(m), 93.95 + k * 0.06, 0.25)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master
 vfile = f"{build}/voice.wav" if os.path.exists(f"{build}/voice.wav") else f"{build}/voice.mp3"
+def level_voice(v, ws, max_up_db=10.0):
+    """lift whispered or trailing-off narration so every word stays clear over the music: each phrase toward the
+    median phrase level (-2 dB) and no word more than 8 dB under the median word, by at most max_up_db; nothing is
+    turned down, so the delivery keeps its shape. The gain glides between words (10 ms steps, 50 ms smoothing)."""
+    if not ws:
+        return v
+    seg = lambda w: v[int(w["start"] * SR):max(int(w["end"] * SR), int(w["start"] * SR) + int(0.04 * SR))]
+    rms = lambda x: np.sqrt(np.mean(x ** 2)) + 1e-9
+    wr = np.array([rms(seg(w)) for w in ws])
+    phrases, cur = [], [0]
+    for i in range(1, len(ws)):
+        if ws[i]["start"] - ws[i - 1]["end"] > 0.25 or ws[i - 1]["text"].rstrip()[-1:] in ".!?…,:;»":
+            phrases.append(cur)
+            cur = []
+        cur.append(i)
+    phrases.append(cur)
+    pl = np.zeros(len(ws))
+    for ph in phrases:
+        pl[ph] = rms(np.concatenate([seg(ws[i]) for i in ph]))
+    p_med = np.median([pl[ph[0]] for ph in phrases])
+    w_med = np.median(wr)
+    g = np.clip(np.maximum(p_med * 10 ** (-2 / 20) / pl, w_med * 10 ** (-8 / 20) / wr), 1, 10 ** (max_up_db / 20))
+    xs = np.maximum.accumulate(np.ravel([[w["start"] - 0.04, w["end"] + 0.04] for w in ws]))
+    grid = np.arange(0, len(v) / SR, 0.01)
+    curve = np.convolve(np.interp(grid, xs, np.repeat(g, 2)), np.ones(5) / 5, mode="same")
+    lifted = np.sum(g > 1.12)
+    if lifted:
+        print(f"audio: voice levelled, {lifted} quiet words lifted (up to +{20 * np.log10(g.max()):.1f} dB)")
+    return v * np.interp(np.arange(len(v)) / SR, grid, curve)
+
+
 voice = np.zeros(N)
 if os.path.exists(vfile):
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", vfile, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
                          capture_output=True, check=True).stdout
     place(voice, np.frombuffer(pcm, dtype=np.float32).astype(np.float64), tl["lead"])
+    voice = level_voice(voice, words)
 else:  # dry run: no narration yet
     print("audio: no voice file, mixing music and effects only")
 win = int(0.08 * SR)
