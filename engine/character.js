@@ -231,6 +231,16 @@ export class Character {
         tuft.scale.set(0.55, 0.75, 1.1); tuft.position.set(s * 0.37, 0.06, -0.08); this.head.add(tuft);
       }
     }
+    if (p.beard) {
+      // a big white Father Christmas beard over the chin and cheeks, with a curly moustache
+      const bm = toonMat(p.beard);
+      const b = outline(mesh(new THREE.SphereGeometry(0.27, 28, 18), bm), 0.014);
+      b.scale.set(1.3, 1.05, 0.72); b.position.set(0, -0.36, 0.2); this.head.add(b);
+      for (const s of [-1, 1]) {
+        const m = outline(mesh(new THREE.SphereGeometry(0.1, 16, 12), bm), 0.01);
+        m.scale.set(1.25, 0.6, 0.7); m.position.set(s * 0.1, -0.15, R * 0.86); m.rotation.z = s * 0.35; this.head.add(m);
+      }
+    }
     if (p.bob) {
       // a 1920s bob: a shell of hair set back from the face, with a fringe and curls down to the jaw
       const hm = toonMat(p.bob);
@@ -417,6 +427,15 @@ export class Character {
           const m = mesh(new THREE.SphereGeometry(r, 12, 8), ch, { cast: false }); m.scale.set(1, 0.35, 1); m.position.set(x, y, z); hatG.add(m);
         }
       }
+    } else if (style === 'santa') {
+      // a floppy red stocking cap with a white fur band and a pom-pom hanging off the back
+      const band = outline(mesh(new THREE.TorusGeometry(R * 0.98, 0.075, 12, 40), toonMat(p.hatTrim)), 0.012);
+      band.rotation.x = Math.PI / 2; band.position.y = 0.2; band.scale.z = 1.05; hatG.add(band);
+      const top = new THREE.Group(); top.position.y = 0.2; top.rotation.set(-0.55, 0, 0.18); hatG.add(top);
+      const cone = outline(mesh(new THREE.ConeGeometry(R * 0.97, 0.72, 32), toonMat(p.hat)), 0.016);
+      cone.position.y = 0.33; top.add(cone);
+      const pom = outline(mesh(new THREE.IcosahedronGeometry(0.085, 2), toonMat(p.pom || p.hatTrim)), 0.012);
+      pom.position.y = 0.72; top.add(pom);
     } else if (style === 'bowler') {
       const dome = outline(mesh(new THREE.SphereGeometry(R * 0.86, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2), toonMat(p.hat)), 0.016);
       dome.position.y = 0.26; dome.scale.y = 0.95; hatG.add(dome);

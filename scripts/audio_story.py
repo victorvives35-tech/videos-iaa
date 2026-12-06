@@ -3940,7 +3940,391 @@ def score_balto():
 
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto}
+# ================================================================ NOEL: the colonel who answered Santa's line
+C_MAJOR = (0, 2, 4, 5, 7, 9, 11)
+
+
+def build_jingle(bpm=132, modern=False):
+    """the 1857 sleigh-ride chorus (public domain), C major: tuba and pizzicato oom-pah, sleigh bells on the beat, clarinet and
+    glockenspiel tune, a celesta arpeggio, brass on the big bars; modern=True swaps in a drum kit, a synth bass and plucked keys"""
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 16
+    loop = bars * bar
+    Lj = int(loop * SR)
+    mel = [[64, _, 64, _, 64, _, _, _], [64, _, 64, _, 64, _, _, _], [64, _, 67, _, 60, _, _, 62], [64, _, _, _, _, _, _, _],
+           [65, _, 65, _, 65, _, _, 65], [65, _, 64, _, 64, _, 64, 64], [64, _, 62, _, 62, _, 64, _], [62, _, _, _, 67, _, _, _],
+           [64, _, 64, _, 64, _, _, _], [64, _, 64, _, 64, _, _, _], [64, _, 67, _, 60, _, _, 62], [64, _, _, _, _, _, _, _],
+           [65, _, 65, _, 65, _, _, 65], [65, _, 64, _, 64, _, 64, 64], [67, _, 67, _, 65, _, 62, _], [60, _, _, _, _, _, _, _]]
+    prog = ["C", "C", "C", "C", "F", "C", "D7", "G7", "C", "C", "C", "C", "F", "C", "G7", "C"]
+    chord = {"C": [60, 64, 67], "F": [60, 65, 69], "D7": [60, 62, 66], "G7": [59, 62, 65]}
+    root = {"C": (36, 43), "F": (41, 36), "D7": (38, 45), "G7": (43, 38)}
+    st = {k: np.zeros(Lj + 3 * SR) for k in ["bass", "pah", "bells", "mel", "glk", "cel", "brass", "drums"]}
+    kick, sn = kick_drum(), snare(1.1)
+    hat = fade_out(filt(rng.standard_normal(int(0.05 * SR)), lo=7000) * np.exp(-np.arange(int(0.05 * SR)) / SR * 90), 0.01)
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r, f5 = root[ch]
+        for k in range(4):
+            if modern:
+                place(st["bass"], norm(filt(additive(mtof(r if k % 2 == 0 else f5), int(beat * 0.9 * SR), 12, 900), hi=1200)) * ar(int(beat * 0.9 * SR), 0.005, 0.08), t0 + k * beat, 0.7)
+            elif k % 2 == 0:
+                place(st["bass"], tuba(r if k == 0 else f5, beat * 0.8), t0 + k * beat, 0.85)
+            else:
+                for j, m in enumerate(chord[ch]):
+                    if modern:
+                        place(st["pah"], pluck(m + 12, 0.5), t0 + k * beat + j * 0.004, 0.25)
+                    else:
+                        place(st["pah"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.22 * SR)]), t0 + k * beat + j * 0.005, 0.4)
+            place(st["bells"], sleigh(7, 0.05), t0 + k * beat, 0.5 if k % 2 == 0 else 0.35)
+            place(st["bells"], sleigh(3, 0.03), t0 + k * beat + beat / 2, 0.2)
+        for e in range(8):
+            m = chord[ch][e % 3] + (12 if e >= 3 else 0) + 12
+            place(st["cel"], musicbox(m), t0 + e * bar / 8, 0.18)
+        melody(st["mel"], mel[b], t0, bar, (lambda n, d: vibes(n + 12, d + 0.3)) if modern else clarinet, 0.55, 0.9)
+        for e in range(8):
+            if mel[b][e] is not None:
+                place(st["glk"], glock(mel[b][e] + 24), t0 + e * bar / 8, 0.25)
+        if b % 4 == 0:
+            place(st["brass"], brass([m - 12 for m in chord[ch]], bar * 1.8, bright=0.7, swell=True), t0, 0.35)
+        if modern:
+            for k in range(4):
+                place(st["drums"], kick, t0 + k * beat, 0.7)
+                if k % 2 == 1:
+                    place(st["drums"], sn, t0 + k * beat, 0.45)
+            for e in range(8):
+                place(st["drums"], hat, t0 + e * beat / 2, 0.25 if e % 2 else 0.12)
+        else:
+            place(st["drums"], sn, t0 + beat, 0.25)
+            place(st["drums"], sn, t0 + 3 * beat, 0.25)
+    wrap(st, Lj)
+    return {"stems": st, "L": Lj, "LOOP": loop, "BAR": bar}
+
+
+def build_silent():
+    """the 1818 carol (public domain) in C, 6/8: a music box tune over harp arpeggios, a string pad, a soft choir and glockenspiel"""
+    bar = 2.7
+    bars = 8
+    loop = bars * bar
+    Ls = int(loop * SR)
+    mel = [[67, _, _, 69, 67, _, 64, _, _, _, _, _], [67, _, _, 69, 67, _, 64, _, _, _, _, _], [74, _, _, _, 74, _, 71, _, _, _, _, _], [72, _, _, _, 72, _, 67, _, _, _, _, _],
+           [69, _, _, _, 69, _, 72, _, _, 71, 69, _], [67, _, _, 69, 67, _, 64, _, _, _, _, _], [69, _, _, _, 69, _, 72, _, _, 71, 69, _], [67, _, _, 69, 67, _, 64, _, _, _, _, _]]
+    prog = ["C", "C", "G7", "C", "F", "C", "F", "C"]
+    chord = {"C": [60, 64, 67], "F": [60, 65, 69], "G7": [59, 62, 65]}
+    root = {"C": 36, "F": 41, "G7": 43}
+    st = {k: np.zeros(Ls + 3 * SR) for k in ["box", "harp", "pad", "bass", "choir", "glk"]}
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        melody(st["box"], mel[b], t0, bar, lambda n, d: musicbox(n + 12), 0.5, 1.0, 12)
+        for e in range(12):
+            if mel[b][e] is not None:
+                place(st["glk"], glock(mel[b][e] + 24), t0 + e * bar / 12, 0.18)
+        arp = [chord[ch][0] - 12, chord[ch][1] - 12, chord[ch][2] - 12, chord[ch][0], chord[ch][2] - 12, chord[ch][1] - 12]
+        for e, m in enumerate(arp):
+            place(st["harp"], pluck(m + 12, 1.6), t0 + e * bar / 6, 0.3)
+        place(st["pad"], strings([m - 12 for m in chord[ch]] + [chord[ch][1]], bar + 0.6, 0.8, 0.7), t0, 0.55)
+        place(st["bass"], strings([root[ch] + 12], bar + 0.4, 0.5, 0.5, cut=700), t0, 0.5)
+        place(st["choir"], choir([m for m in chord[ch]], bar + 0.4), t0, 0.4)
+    wrap(st, Ls)
+    return {"stems": st, "L": Ls, "LOOP": loop, "BAR": bar}
+
+
+def build_magic():
+    """Christmas Eve in the bunker: a twinkling celesta and harp over strings and a hushed choir, C - Am - F - G (and back)"""
+    bpm = 84
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Lm = int(loop * SR)
+    prog = ["C", "Am", "F", "G"]
+    chord = {"C": [60, 64, 67], "Am": [57, 60, 64], "F": [57, 60, 65], "G": [55, 59, 62]}
+    root = {"C": 36, "Am": 33, "F": 41, "G": 43}
+    st = {k: np.zeros(Lm + 3 * SR) for k in ["cel", "harp", "pad", "bass", "choir", "bells"]}
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        for e in range(16):
+            m = chord[ch][[0, 1, 2, 1][e % 4]] + 24 + (12 if (e // 4) % 2 else 0)
+            place(st["cel"], musicbox(m), t0 + e * bar / 16, 0.15)
+        for e in range(8):
+            place(st["harp"], pluck(chord[ch][e % 3] + (0 if e < 4 else 12), 1.4), t0 + e * bar / 8, 0.25)
+        place(st["pad"], strings([m - 12 for m in chord[ch]] + [chord[ch][2]], bar + 0.6, 0.6, 0.6), t0, 0.55)
+        place(st["bass"], strings([root[ch] + 12], bar + 0.4, 0.4, 0.5, cut=700), t0, 0.5)
+        place(st["choir"], choir(chord[ch], bar + 0.4), t0, 0.4)
+        place(st["bells"], sleigh(5, 0.08), t0, 0.3)
+        place(st["bells"], sleigh(4, 0.06), t0 + 2 * beat, 0.2)
+    wrap(st, Lm)
+    return {"stems": st, "L": Lm, "LOOP": loop, "BAR": bar}
+
+
+def phone_bell(sec=0.9, f=(1180, 1470)):
+    """a 1950s desk telephone: a clapper hammering two little gongs, twenty times a second"""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for k, f0 in enumerate(f):
+        hits = np.zeros(n)
+        for h in np.arange(k * 0.025, sec, 0.05):
+            i = int(h * SR)
+            m = min(n - i, int(0.06 * SR))
+            tk = np.arange(m) / SR
+            hits[i:i + m] += np.exp(-tk * 55)
+        tone = np.sin(2 * np.pi * f0 * t) + 0.5 * np.sin(2 * np.pi * f0 * 2.7 * t) + 0.25 * np.sin(2 * np.pi * f0 * 4.1 * t)
+        out += tone * np.convolve(hits, np.ones(24) / 24, mode="same")
+    return norm(out) * ar(n, 0.003, 0.08)
+
+
+def ringing(buf, t0, t1, gain=1.0, on=0.85, off=0.45, f=(1180, 1470)):
+    t = t0
+    while t < t1 - 0.2:
+        d = min(on, t1 - t)
+        place(buf, phone_bell(d, f), t, gain)
+        t += on + off
+
+
+def pickup():
+    """the receiver lifted off the cradle: a clack and a little bell tick"""
+    buf = np.zeros(int(0.3 * SR))
+    place(buf, click(), 0, 1.0)
+    place(buf, filt(metal_clunk(), lo=800)[: int(0.2 * SR)], 0.02, 0.4)
+    place(buf, phone_bell(0.05), 0.03, 0.15)
+    return norm(buf)
+
+
+def hangup():
+    buf = np.zeros(int(0.35 * SR))
+    place(buf, S["thud"][: int(0.25 * SR)], 0, 0.7)
+    place(buf, click(), 0.01, 0.8)
+    place(buf, phone_bell(0.04), 0.02, 0.2)
+    return norm(buf)
+
+
+def siren(sec=3.0, top=620):
+    """an air-raid siren winding up and down"""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    f = 180 + (top - 180) * np.sin(np.pi * np.clip(t / sec, 0, 1)) ** 0.7
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) + 0.5 * np.sin(2 * ph + 0.3) + 0.3 * np.sin(3 * ph)
+    return norm(filt(x, hi=3000)) * ar(n, 0.3, 0.6)
+
+
+def static(sec, gain_wobble=0.4):
+    """AM radio crackle: band-limited hiss with pops"""
+    n = int(sec * SR)
+    x = filt(rng.standard_normal(n), lo=400, hi=3500) * 0.4
+    for _i in range(int(sec * 30)):
+        i = rng.integers(0, max(1, n - 200))
+        x[i:i + 60] += rng.uniform(-1, 1) * np.exp(-np.arange(60) / 10)
+    t = np.arange(n) / SR
+    return norm(x * (1 - gain_wobble + gain_wobble * np.sin(2 * np.pi * 0.7 * t) ** 2)) * ar(n, 0.05, 0.1)
+
+
+def hum(gain_curve):
+    """a bunker's room tone: mains hum and ventilation"""
+    x = 0.5 * np.sin(2 * np.pi * 60 * tt) + 0.25 * np.sin(2 * np.pi * 120 * tt) + filt(rng.standard_normal(N), lo=60, hi=400) * 0.8
+    return norm(x) * gain_curve
+
+
+def blips(buf, t0, t1, rate=1.1, gain=0.3, f0=1320):
+    """radar scope returns: soft pings, pitched a little apart"""
+    t = t0
+    while t < t1:
+        place(buf, bell_tone(f0 * rng.uniform(0.97, 1.03), 0.6, ((1, 1, 8), (2.01, 0.2, 14)), 0.05), t, gain)
+        t += 1 / rate
+
+
+def cell_ring(sec=0.6):
+    """a modern phone: a two-tone electronic trill"""
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    f = np.where(np.mod(t * 16, 1) < 0.5, 1400, 1750)
+    return norm(np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.3 + np.sin(2 * np.pi * np.cumsum(f) / SR)) * ar(n, 0.005, 0.04) * (np.mod(t, 0.3) < 0.22)
+
+
+def score_noel():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"war": build_war(), "jingle": build_jingle(), "pop": build_jingle(124, True), "magic": build_magic(), "silent": build_silent()}
+
+    # ---- music: cold-war drums for the bunker, the sleigh-ride chorus for the comedy, a hush for Christmas Eve, a pop version for today,
+    # and the carol at the end
+    war = {"hook": dict(drums=0.8, low=1), "hook1b": dict(drums=1, low=1, brass=1, snare=0.8), "hook2": dict(low=0.6),
+           "base": dict(low=0.8, brass=0.9, drums=0.6), "base2": dict(low=1, drums=0.8, snare=0.5), "radar": dict(low=1, drums=1, brass=1, snare=1),
+           "phone": dict(low=0.55, brass=0.4)}
+    silent = {"hook3": dict(box=0.8, glk=0.4), "end": dict(box=1, harp=0.7, pad=0.6), "end2": dict(box=1, harp=0.9, pad=0.9, bass=0.7, glk=0.6),
+              "end3": dict(box=1, harp=1, pad=1, bass=0.9, choir=0.8, glk=0.8)}
+    jingle = {"title": dict(bass=1, pah=1, bells=1, mel=1, glk=0.8, brass=1, drums=0.6),
+              "ad": dict(bass=0.7, pah=0.8, bells=0.5, cel=0.7), "ad2": dict(bass=0.8, pah=0.8, bells=0.7, mel=0.9, glk=0.7, cel=0.5),
+              "typo": dict(bass=0.5, cel=0.4), "kid": dict(cel=0.9, pah=0.6, glk=0.6), "angry": dict(bass=0.5),
+              "hoho": dict(bass=0.7, pah=0.8, cel=0.8, glk=0.5), "hoho2": dict(bass=1, pah=1, bells=1, mel=1, glk=0.8, brass=0.8, drums=0.6),
+              "ring": dict(bass=0.9, pah=0.9, bells=0.9, mel=0.9, glk=0.7), "ring2": dict(bass=0.9, pah=0.9, bells=0.9, mel=0.9, glk=0.7),
+              "ring3": dict(bass=1, pah=1, bells=1, mel=1, glk=0.9, brass=1, drums=0.8), "crew": dict(bass=1, pah=1, bells=1, mel=1, glk=0.8, cel=0.6, drums=0.7),
+              "sleigh": dict(bass=1, pah=1, bells=1, mel=1, glk=1, brass=1, drums=0.8, cel=0.6), "homes": dict(bass=0.9, pah=0.9, bells=0.8, mel=1, glk=0.7),
+              "homes2": dict(bass=0.9, pah=0.9, bells=0.9, mel=0.9, cel=0.7, glk=0.6)}
+    magic = {"eve": dict(cel=1, harp=0.8, pad=0.8, bells=0.6), "idea": dict(cel=1, harp=0.9, pad=0.9, bass=0.6, bells=0.6),
+             "radio": dict(pad=0.7, bass=0.7, harp=0.6), "radio2": dict(cel=1, harp=1, pad=1, bass=0.9, choir=1, bells=0.8)}
+    pop = {"today": dict(drums=1, bass=1, pah=1, bells=0.8, mel=1, brass=0.7), "today2": dict(drums=1, bass=1, pah=1, bells=0.8, mel=1, glk=0.6),
+           "today3": dict(drums=0.7, bass=0.9, pah=0.9, bells=0.6, mel=0.8, cel=0.6)}
+    music = np.zeros(N)
+    lv = {"war": 0.9, "jingle": 0.95, "pop": 0.9, "magic": 0.85, "silent": 0.9}
+    for name, arrg, restarts in [
+        ("war", war, [(0.0, 0), (t0("base"), 2)]),
+        ("silent", silent, [(t0("hook3"), 0), (t0("end"), 0)]),
+        ("jingle", jingle, [(t0("title"), 0), (t0("ad"), 4), (t0("hoho2"), 0), (t0("ring"), 8), (t0("sleigh"), 0), (t0("homes"), 4)]),
+        ("magic", magic, [(t0("eve"), 0)]),
+        ("pop", pop, [(t0("today"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        if name == "jingle":  # "todo el país lo escucha": the tune comes out of the radio set
+            a, b = int(t0("homes") * SR), int(t1("homes") * SR)
+            x[a:b] = filt(x[a:b], lo=350, hi=2800) * 1.6
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    BOOMX = load("boom")
+
+    # ---- ambiences: the bunker's hum, the snowy night outside, the living room's fire, today's call centre
+    bunker_shots = [s for s in SHOTS if s["name"] in ("hook", "hook1b", "hook2", "title", "base2", "radar", "phone", "typo2", "angry", "hoho", "hoho2", "ring", "crew",
+                                                      "eve", "idea", "radio2", "homes2", "end", "end2", "end3")]
+    sfx += hum(steps([(s["t0"], s["t1"], 1.0) for s in bunker_shots], 0.1)) * 0.06
+    sfx += wind(steps([(t0("base"), t1("base"), 1.0), (t0("ring2"), t1("ring3"), 0.7)], 0.2)) * 0.25
+    for a, b, g in [(t0("base2"), t1("radar"), 0.12), (t0("crew"), t1("crew"), 0.3), (t0("today"), t1("today2"), 0.22)]:
+        place(sfx, babble(b - a, 10), a, g)
+    place(sfx, load("typing")[: int((t1("today2") - t0("today")) * SR)], t0("today"), 0.15)
+
+    # ---- the hook: the red phone rings; an air-raid wail; you lift the receiver; a small voice
+    ringing(sfx, 0.0, t0("hook2") + 0.2, 0.6)
+    place(hits, timpani(38, 2.0), 0.0, 0.8)
+    place(sfx, BOOMX, 0.0, 0.35)
+    place(sfx, siren(3.2), t0("hook1b") - 0.1, 0.22)
+    place(hits, brass([26, 38, 45, 50], 1.4, bright=0.8), word_t("nuclear"), 0.45)
+    place(hits, CR, word_t("nuclear"), 0.4)
+    place(sfx, pickup(), at("hook2", 0.3), 0.6)
+    place(hits, glock(84), word_t("Noel") + 0.05, 0.25)
+    place(hits, glock(88), word_t("Noel") + 0.2, 0.25)
+    # "Eres el coronel Harry Shoup": the sleigh-ride chorus lands with a cymbal and bells
+    place(hits, CR, t0("title"), 0.45)
+    place(hits, sleigh(14, 0.15), t0("title"), 0.4)
+    place(hits, timpani(36, 1.5), word_t("Shoup"), 0.6)
+
+    # ---- Colorado, 1955: the dish turning, the room's murmur, scope returns; bombers; the red phone, silent
+    place(hits, brass([36, 43, 48], 1.0, bright=0.5), cue_t("card", "where"), 0.35)
+    place(sfx, metal_clunk(), at("base", 0.4), 0.15)
+    walk(sfx, t0("base2"), t1("base2"), 0.42, 0.35, heavy=1.1)
+    blips(sfx, t0("base2") + 0.3, t1("radar"), 1.2, 0.18)
+    t_sov = word_t("soviéticos")
+    place(hits, timpani(38, 1.6), t_sov, 0.6)
+    place(hits, brass([38, 45, 50, 53], 1.2, bright=0.9), t_sov, 0.4)
+    place(sfx, siren(1.6, 520), t_sov + 0.1, 0.1)
+    for k in range(6):
+        place(sfx, S["tick"], t0("phone") + 0.2 + k * 0.5, 0.25)
+    place(hits, strings([50, 51, 57], 1.6, 0.05, 0.8, cut=1400), word_t("guerra"), 0.35)
+
+    # ---- the ad: the paper rustles; "¡llamad a Papá Noel!" with bells; the misprint: a buzzer, the circle drawn; it's your number
+    place(sfx, page_flip(), at("ad", 0.1), 0.4)
+    place(sfx, page_flip(), at("ad", 0.55), 0.3)
+    place(hits, sleigh(10, 0.1), word_t("Noel", t0("ad2")) + 0.05, 0.35)
+    harp_gliss(hits, word_t("Noel", t0("ad2")) - 0.1, 0.5, 0.5, 72, 96, C_MAJOR)
+    t_err = cue_t("card", "typo")
+    place(sfx, buzzer(0.45), t_err + 0.05, 0.35)
+    place(hits, tuba(40, 0.3), t_err + 0.5, 0.5)
+    place(hits, tuba(39, 0.6), t_err + 0.8, 0.5)
+    place(sfx, scratch(0.8, 9), at("typo", 0.12), 0.35)
+    place(hits, timpani(38, 1.5), t0("typo2"), 0.7)
+    place(hits, CR, t0("typo2"), 0.35)
+    ringing(sfx, t0("typo2") + 0.1, t1("typo2"), 0.35)
+
+    # ---- the first call: the list unrolls (a long slide down); you frown (tuba); you play along: "¡Jo, jo, jo!"
+    place(sfx, slide_whistle(1700, 500, 1.6), at("kid", 0.1), 0.18)
+    place(sfx, rustle(1.4), at("kid", 0.15), 0.2)
+    place(hits, tuba(38, 0.5), t0("angry") + 0.2, 0.5)
+    place(hits, tuba(37, 0.9), t0("angry") + 0.6, 0.5)
+    place(hits, CR, word_t("Jo,"), 0.4)
+    place(hits, sleigh(14, 0.12), word_t("Jo,"), 0.45)
+    place(hits, glock(84), word_t("yo»") + 0.1, 0.3)
+    place(hits, glock(88), word_t("yo»") + 0.2, 0.3)
+    place(hits, glock(91), word_t("yo»") + 0.3, 0.3)
+
+    # ---- more calls: hang up, ring; another bell; a street of ringing; the crew answers in Santa hats
+    place(sfx, hangup(), at("ring", 0.15), 0.5)
+    ringing(sfx, at("ring", 0.35), t1("ring"), 0.5)
+    ringing(sfx, t0("ring2"), t1("ring2"), 0.35, 0.5, 0.25, (1320, 1640))
+    for k in range(8):
+        ringing(sfx, t0("ring3") + rng.uniform(0, 0.6), t1("ring3"), 0.12, 0.6, 0.3, (rng.uniform(1000, 1500), rng.uniform(1500, 1900)))
+    place(sfx, kids(t1("ring3") - t0("ring3")), t0("ring3"), 0.25)
+    place(hits, CR, word_t("decenas"), 0.35)
+    for k in range(4):
+        place(sfx, pickup(), at("crew", 0.1 + 0.2 * k), 0.3)
+    place(sfx, load("cheer"), at("crew", 0.6), 0.15)
+
+    # ---- Christmas Eve: grease pencil on glass; the idea (ding); the radio station's phone; the blip leaves the Pole; the sleigh flies past
+    harp_gliss(hits, cue_t("card", "eve"), 0.8, 0.6, 72, 96, C_MAJOR)
+    place(sfx, scratch(t1("eve") - at("eve", 0.12) - 0.4, 6), at("eve", 0.12), 0.3)
+    place(hits, glock(91), at("idea", 0.3), 0.4)
+    place(hits, glock(96), at("idea", 0.3) + 0.12, 0.35)
+    ringing(sfx, t0("radio"), at("radio", 0.3), 0.4, 0.5, 0.2, (1250, 1560))
+    place(sfx, pickup(), at("radio", 0.3), 0.45)
+    place(sfx, static(t1("radio2") - at("radio", 0.4)), at("radio", 0.4), 0.06)
+    blips(sfx, t0("radio2") + 0.2, t1("radio2"), 1.4, 0.35, 990)
+    place(hits, timpani(36, 1.4), word_t("Norte"), 0.5)
+    t_tr = word_t("trineo!")
+    place(sfx, S["whoosh"], t0("sleigh") + 0.1, 0.6)
+    place(sfx, S["whoosh"], at("sleigh", 0.6), 0.4)
+    place(hits, sleigh(18, 0.3), t0("sleigh"), 0.5)
+    place(hits, sleigh(18, 0.3), at("sleigh", 0.5), 0.45)
+    place(hits, CR, t_tr, 0.4)
+    harp_gliss(hits, t_tr + 0.2, 0.8, 0.6, 72, 101, C_MAJOR)
+
+    # ---- the country listens: radio crackle, a child's cheer; every hour, the marker hops on
+    place(sfx, static(t1("homes") - t0("homes")), t0("homes"), 0.12)
+    place(sfx, kids(0.9), at("homes", 0.3), 0.18)
+    for k in range(3):
+        place(sfx, metal_clunk(), at("homes2", (k + 0.1) / 3), 0.12)
+        place(hits, glock(84 + 3 * k), at("homes2", (k + 0.1) / 3) + 0.05, 0.2)
+
+    # ---- today: phones trilling, the counter racing, the tracker
+    place(hits, CR, t0("today"), 0.4)
+    for k in range(10):
+        place(sfx, cell_ring(0.6), t0("today") + 0.2 + k * 0.62 + rng.uniform(0, 0.2), 0.08)
+    t_calls = cue_t("card", "calls")
+    counter_ticks(sfx, t_calls, 1.0, 0.3)
+    place(sfx, chaching(), t_calls + 1.05, 0.4)
+    place(hits, brass([48, 52, 55, 60], 1.0, bright=0.8), t_calls + 1.05, 0.35)
+    place(sfx, S["pop"], at("today3", 0.55), 0.3)
+    place(sfx, kids(0.8), at("today3", 0.6), 0.15)
+
+    # ---- the ending: back in 1955, a clock ticking by the red phone; the carol; the last chord and bells after "no colgar"
+    for k in range(4):
+        place(sfx, S["tick"], t0("end") + 0.2 + k * 0.5, 0.2)
+    place(hits, brass([36, 48, 55, 60], DUR - t0("end3") + 0.3, bright=0.35, swell=True), t0("end3"), 0.22)
+    place(hits, timpani(36, 2.0), word_t("colgar"), 0.35)
+    harp_gliss(hits, t_end + 0.05, 1.0, 0.7, 72, 101, C_MAJOR)
+    place(hits, sleigh(10, 0.25), t_end + 0.15, 0.3)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master

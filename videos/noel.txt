@@ -1,0 +1,24 @@
+# "El coronel que contestó a Papá Noel" (Colorado Springs, Navidad de 1955): una errata en un anuncio hace que
+# los niños llamen a la línea secreta del mando de defensa aérea, y así nace el seguimiento de Papá Noel del NORAD.
+# Contado en segunda persona: tú eres el coronel Harry Shoup. Basado en hechos reales, dramatizado.
+# Los planos y tarjetas están en engine/stories/noel.js.
+@engine: story
+@story: noel
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{cam:hook}{card:hook}Suena el *teléfono rojo*: {cam:hook1b}la línea secreta para avisar de un *ataque nuclear*. {cam:hook2}Contestas... {cam:hook3}[whispers] y una vocecita pregunta: «¿Eres *Papá Noel*?». {cam:title!}{card:title}Eres el coronel *Harry Shoup*.
+{cam:base!}{card:where}Colorado, 1955: {cam:base2}diriges el búnker que vigila el cielo de Estados Unidos {cam:radar}por si llegan bombarderos *soviéticos*. {cam:phone}Y ese teléfono solo suena si empieza una guerra.
+{cam:ad!}Pero unos grandes almacenes publican un anuncio: {cam:ad2}«Niños, ¡llamad a *Papá Noel*!». {cam:typo}{card:typo}Y el número tiene una *errata*: {cam:typo2}es el tuyo.
+{cam:kid!}El niño te lee su *lista* de regalos. {cam:angry}Al principio crees que es una broma... {cam:hoho}pero le sigues el juego: {cam:hoho2}[mischievously] «¡Jo, jo, jo! Sí, soy yo».
+{cam:ring!}Y el teléfono vuelve a sonar. {cam:ring2}Y otra vez. {cam:ring3}[surprised] ¡Llaman *decenas* de niños! {cam:crew}Así que pones a tus soldados a contestar... como Papá Noel.
+{cam:eve!}{card:eve}En Nochebuena, alguien dibuja un *trineo* en el gran mapa del radar. {cam:idea}Y se te ocurre algo: {cam:radio}llamas a una radio y anuncias: {cam:radio2}«Hemos detectado un objeto que sale del *Polo Norte*... {cam:sleigh}¡y parece un trineo!».
+{cam:homes!}Todo el país lo escucha. {cam:homes2}Y cada hora das la nueva posición de Papá Noel.
+{cam:today!}{card:today}Hoy el NORAD lo sigue haciendo: {cam:today2}cientos de voluntarios contestan {card:calls}más de *cien mil* llamadas... {cam:today3}y millones de niños siguen el trineo en directo.
+{cam:end!}Todo empezó con un número equivocado... {cam:end2}[warmly] y un coronel que decidió {cam:end3}*no colgar*.
