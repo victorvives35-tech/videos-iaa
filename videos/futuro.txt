@@ -1,0 +1,32 @@
+# "La nevera del tiempo" (1980-1985, y 2008): Regreso al futuro estuvo a punto de no existir tres veces. En los primeros
+# guiones la máquina del tiempo era una nevera que necesitaba una explosión nuclear; se cambió por un DeLorean por miedo a
+# que los niños se encerraran en neveras. El jefe del estudio quiso titularla «Spaceman from Pluto» y Spielberg le contestó
+# dándole las gracias por la «nota tan graciosa». Tras unas cinco semanas de rodaje se cambió al protagonista y Michael J. Fox
+# rodó la serie de día y la película de noche durante meses. Fue la película más taquillera de 1985, y en 2008 una película
+# de Indiana Jones usó la idea de la nevera y la bomba atómica. Contado en segunda persona: tú eres Bob Zemeckis.
+# Basado en hechos reales, dramatizado. No se muestra nada de la película (ni personajes, ni la máquina del tiempo, ni el
+# reloj de la plaza, ni logotipos): solo la gente, sus despachos, el garaje, la granja, el plató, el rodaje y un DeLorean de serie.
+# Los planos y tarjetas están en engine/stories/futuro.js.
+@engine: story
+@story: futuro
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{pause:-0.03}{cam:hook}{card:hook}[shouting] ¡La máquina del tiempo de *Regreso al futuro*... {cam:hookb}iba a ser una *nevera*!{pause:-0.2} {cam:hook2}[whispers] Y la película estuvo a punto de no existir... {cam:hook3}{card:three}¡*tres veces*!{pause:-0.3}
+{cam:title!}{card:title}Eres *Bob Zemeckis*. {cam:write}En 1980, con tu amigo *Bob Gale*, {cam:write2}escribes la historia de un chaval que viaja al *pasado*.
+{cam:fridge!}Tu máquina del tiempo: una nevera vieja... {cam:blast}que solo funciona dentro de una *explosión nuclear*.
+{cam:kids!}{card:s1}Pero los niños podrían imitarlo... {cam:kids2}[whispers] y quedarse encerrados en neveras de verdad.
+{cam:car!}Así que la nevera se convierte en un *coche*: {cam:car2}un *DeLorean*. {cam:farm}Con las puertas abiertas, {card:y1955}en 1955 parece... {cam:farm2}[surprised] ¡un *platillo volante*!
+{cam:boss!}{card:s2}Segundo susto: al jefe del estudio no le gusta el *título*. {cam:memo}Exige cambiarlo por... {cam:memo2}[mischievously] «*El astronauta de Plutón*».
+{cam:reply!}Tu productor, *Steven Spielberg*, le contesta: {cam:reply2}[laughs] «¡Gracias por tu nota tan *graciosa*, nos hemos reído mucho!». {cam:blush}El jefe, por no admitir que iba en serio... {cam:blush2}no vuelve a mencionarlo.
+{cam:shoot!}{card:s3}Pero el tercer susto es el peor. {cam:screen}Tras cinco semanas de rodaje, ves lo grabado... {cam:screen2}y tu protagonista no tiene la *chispa* de comedia que buscas.
+{cam:bin!}Lo cambias y repites todas sus escenas: {cam:bin2}*millones* de dólares tirados.
+{cam:fox!}{card:fox}El elegido es *Michael J. Fox*... {cam:tv}pero ya protagoniza una *serie* de televisión. {cam:day}Así que, durante meses, graba la serie de *día*... {cam:night!}y tu película de *noche*. {cam:sleep}Duerme apenas unas horas.
+{cam:queue!}Funciona: es la película {cam:queueb}{card:record}más taquillera de *1985*.
+{cam:end!}¿Y la nevera? {cam:end2}{card:y2008}Veintitrés años después, en una película de *Indiana Jones*, {cam:end3}el héroe sobrevive a una bomba atómica... {cam:end4}escondido en una *nevera*. {cam:end5}[warmly] Tu idea también regresó... {cam:end6}al futuro.

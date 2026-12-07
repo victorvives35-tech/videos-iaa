@@ -42,9 +42,9 @@ async function openPage() {
   browsers.push(browser);
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
-  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  page.on('pageerror', (e) => console.log('[pageerror]', e.stack || e.message));
   await page.goto(url);
-  await page.waitForFunction(() => window.ready === true, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.ready === true, null, { timeout: +(process.env.READY_MS || 120000) });
   return page;
 }
 const shot = (page) => page.screenshot({ type: 'jpeg', quality: 93, clip: { x: 0, y: 0, width: 1080, height: 1920 } });

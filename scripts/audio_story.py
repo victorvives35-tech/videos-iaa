@@ -5117,7 +5117,279 @@ def score_caja():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja}
+def score_futuro():
+    global BOOM, BOOMX
+    BOOM = load("boom")
+    BOOMX = BOOM
+
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"dread": build_dread(), "storm": build_storm(), "heist": build_heist(), "sneak": build_sneak(), "puppy": build_puppy(),
+             "thunder": build_thunder(), "trail": build_trail(True), "lull": build_lullaby(), "news": build_newsreel(), "slow": build_slow(True, 60)}
+
+    # ---- music: a humming drone round the fridge, the churning storm for the bomb, an 80s groove in the writers' room and for the car,
+    # a tiptoe for the farm and the boss, a busy romp for the joke letter, the dark ostinato for the third scare, galloping horns for
+    # the double life, a music box in the van, the newsreel for the record, the storm again in 2008, warm strings to close
+    dread = {"hook": dict(drone=1, trem=0.8, pulse=0.7), "hookb": dict(drone=1, trem=0.9, pulse=0.8, cel=0.7),
+             "kids": dict(drone=0.6, cel=0.8), "kids2": dict(drone=1, trem=0.8, pulse=0.9),
+             "end": dict(drone=0.7, cel=1, trem=0.5), "end2": dict(drone=0.8, cel=0.8, pulse=0.6)}
+    storm = {"hook2": dict(ost16=1, drums=1, brass=1, choir=0.8, high=0.6), "hook3": dict(ost16=1, drums=1, brass=1, high=0.9),
+             "blast": dict(ost16=0.8, drums=1, brass=1, choir=0.6),
+             "end3": dict(ost16=1, drums=1, brass=1, choir=0.8, high=0.6), "end4": dict(ost16=1, drums=1, brass=1, choir=1, high=0.9)}
+    heist = {"title": dict(bass=1, keys=1, lead=1, hat=1, vib=1), "write": dict(bass=1, keys=1, lead=0.9, hat=1),
+             "write2": dict(bass=1, keys=1, lead=1, hat=1, vib=0.8), "fridge": dict(bass=0.9, keys=0.8, hat=0.8, vib=1),
+             "car": dict(bass=1, keys=1, lead=1, hat=1, vib=0.8), "car2": dict(bass=1, keys=1, lead=1, hat=1, vib=1)}
+    sneak = {"farm": dict(pizz=1, bsn=1, snap=0.8), "farm2": dict(pizz=1, bsn=1, glk=0.9),
+             "boss": dict(pizz=1, bsn=1, snap=1), "memo": dict(pizz=1, bsn=1, snap=1), "memo2": dict(pizz=1, bsn=1, snap=1, glk=0.8)}
+    puppy = {"reply": dict(pizz=1, xylo=0.8, clar=0.8, wood=0.6), "reply2": dict(pizz=1, xylo=1, bsn=0.8, clar=1, wood=1),
+             "blush": dict(pizz=1, bsn=1, clar=0.8), "blush2": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=1)}
+    thund = {"shoot": dict(ost=1, timp=1, trem=1, brass=0.8), "screen": dict(ost=0.8, trem=0.8, timp=0.6),
+               "screen2": dict(ost=0.5, trem=0.6), "bin": dict(ost=1, timp=1, brass=1, trem=0.8), "bin2": dict(ost=1, timp=0.8, brass=0.8, trem=1)}
+    trail = {"fox": dict(horn=1, pad=1, timp=0.6, glk=0.8), "tv": dict(horn=1, ost=0.8, pad=0.9, glk=0.8, snare=0.6),
+             "day": dict(horn=1, ost=1, timp=1, pad=1, snare=1, cym=0.6), "night": dict(horn=1, ost=1, timp=1, pad=1, snare=0.8)}
+    lull = {"sleep": dict(box=1, harp=0.9, pad=0.8)}
+    news = {"queue": dict(tpt=1, low=1, snare=1, glk=0.8), "queueb": dict(tpt=1, low=1, snare=1, cym=1, glk=1)}
+    slow = {"end5": dict(pad=1, harp=1, bass=0.9, solo=1, glk=0.6), "end6": dict(pad=1, harp=1, bass=1, solo=1, glk=0.9)}
+    music = np.zeros(N)
+    lv = {"dread": 0.9, "storm": 0.95, "heist": 0.9, "sneak": 0.9, "puppy": 0.9, "thunder": 0.95, "trail": 0.9, "lull": 0.8, "news": 0.9, "slow": 0.85}
+    for name, arrg, restarts in [
+        ("dread", dread, [(0.0, 0), (t0("kids"), 0), (t0("end"), 0)]),
+        ("storm", storm, [(t0("hook2"), 0), (t0("blast"), 0), (t0("end3"), 0)]),
+        ("heist", heist, [(t0("title"), 0), (t0("car"), 4)]),
+        ("sneak", sneak, [(t0("farm"), 0), (t0("boss"), 0)]),
+        ("puppy", puppy, [(t0("reply"), 0)]),
+        ("thunder", thund, [(t0("shoot"), 0), (t0("bin"), 0)]),
+        ("trail", trail, [(t0("fox"), 0)]),
+        ("lull", lull, [(t0("sleep"), 0)]),
+        ("news", news, [(t0("queue"), 0)]),
+        ("slow", slow, [(t0("end5"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    CLAP = load("clap")
+    CHEER = load("cheer")
+    TYPE = load("typing")
+    REW = load("rewind")
+    RISE = load("riser")
+
+    def zaps(buf, a, b, gain=0.12, every=0.55):
+        k = 0
+        while a + k * every < b:
+            place(buf, zap(rng.uniform(0.12, 0.3), rng.uniform(90, 140)), a + k * every + rng.uniform(0, 0.15), gain)
+            k += 1
+
+    def bomb(T, gain=1.0):
+        place(hits, timpani(26, 2.6), T, 0.8 * gain)
+        place(sfx, BOOM, T, 0.6 * gain)
+        place(sfx, boom_far(1.0), T + 0.25, 0.5 * gain)
+        place(sfx, thunder(0.3, 3.6), T + 0.1, 0.35 * gain)
+
+    # ---- ambiences: desert wind, the room tones, crickets on the farm and the night lot, the van on the road, crowds
+    sfx += wind(steps([(0.0, t1("hook3"), 0.6), (t0("blast"), t1("blast"), 0.8), (t0("end2"), t1("end4"), 0.9), (t0("end6"), DUR, 0.5)], 0.25)) * 0.35
+    sfx += hum(steps([(t0("title"), t1("write2"), 1.0), (t0("boss"), t1("blush2"), 0.8), (t0("screen"), t1("screen2"), 0.7)], 0.15)) * 0.05
+    for a, b in [(t0("farm"), t1("farm2")), (t0("night"), t1("night"))]:
+        cr = S["crickets"]
+        k = 0
+        while a + k * (len(cr) / SR - 0.3) < b:
+            seg = cr[: int(min(len(cr) / SR, b - a - k * (len(cr) / SR - 0.3)) * SR)]
+            place(sfx, fade_out(seg, 0.2), a + k * (len(cr) / SR - 0.3), 0.18)
+            k += 1
+    van = steps([(t0("sleep"), t1("sleep"), 1.0)], 0.1)
+    sfx += engine(np.full(N, 32.0), van * 0.25)
+    place(sfx, babble(t1("queueb") - t0("queue"), 14), t0("queue"), 0.22)
+    place(sfx, babble(t1("tv") - t0("tv"), 8), t0("tv"), 0.1)
+    place(sfx, babble(t1("end2") - t0("end2"), 6), t0("end2"), 0.06)
+
+    # ---- the hook: the card slams; the fridge crackles and hums blue; the door bursts open on "¡nevera!"
+    place(sfx, S["slam"], cue_t("card", "hook"), 0.45)
+    place(hits, CR, 0.2, 0.35)
+    zaps(sfx, 0.25, 3.25, 0.13, 0.45)
+    place(sfx, RISE, 0.6, 0.18)
+    place(sfx, S["slam"], 3.26, 0.5)
+    place(sfx, metal_clunk(), 3.27, 0.35)
+    place(sfx, zap(0.8, 80), 3.3, 0.3)
+    place(hits, brass([38, 45, 50], 1.2, bright=0.9), word_t("nevera!"), 0.4)
+    place(hits, timpani(38, 1.4), word_t("nevera!"), 0.5)
+    # the bomb on the horizon; the shock wave; three slams for "¡tres veces!"
+    bomb(4.95)
+    place(sfx, fwoosh(1.4), 6.0, 0.35)
+    for k, w in enumerate(("tres", "veces")):
+        place(hits, timpani(31 + k * 2, 0.9), word_t(w, 6.9), 0.55)
+        place(hits, brass([43 + k * 2, 50 + k * 2], 0.5, bright=1.0), word_t(w, 6.9), 0.3)
+    place(hits, CR, word_t("veces", 6.9), 0.35)
+
+    # ---- 1980: the title card, typing, the calendar, the door, your friend; the page; the clock spins backwards
+    place(hits, CR, t0("title"), 0.4)
+    place(sfx, S["slam"], cue_t("card", "title"), 0.3)
+    place(sfx, TYPE[: int(1.3 * SR)], t0("title"), 0.3)
+    place(sfx, S["pop"], 9.9, 0.25)
+    place(sfx, creak(0.7, 50, 80, 1000), 11.2, 0.18)
+    place(sfx, knock(), 11.05, 0.35)
+    place(sfx, knock(), 11.22, 0.3)
+    place(sfx, TYPE[: int(1.6 * SR)], t0("write2"), 0.3)
+    place(sfx, bell_tone(2100, 0.8), 14.3, 0.22)
+    place(sfx, REW, word_t("pasado") - 0.05, 0.3)
+    place(sfx, zap(0.6, 120), word_t("pasado"), 0.15)
+    sc = [m for m in range(60, 85) if m % 12 in C_MAJOR]
+    for i, m in enumerate(sc[::-1]):
+        place(hits, pluck(m), word_t("pasado") + 0.1 + 0.6 * (i / len(sc)) ** 0.85, 0.09)
+
+    # ---- the garage: the fridge's door, the blue light; the test tower; the flash, the cloud
+    zaps(sfx, t0("fridge") + 0.1, 17.2, 0.08, 0.5)
+    place(sfx, creak(0.8, 40, 70, 800), 17.15, 0.25)
+    place(sfx, load("powerup"), 17.25, 0.2)
+    place(hits, glock(91), word_t("vieja") + 0.05, 0.25)
+    place(sfx, RISE, 18.5, 0.15)
+    bomb(19.72)
+    place(hits, CR, 19.72, 0.4)
+
+    # ---- the children: footsteps, a giggle, the door opens; inside the fridge the door swings shut, a heartbeat
+    walk(sfx, 21.0, 22.2, 0.3, 0.2)
+    place(sfx, kids(1.0), 21.4, 0.12)
+    place(sfx, creak(0.6, 55, 85, 1200), 22.25, 0.2)
+    place(sfx, creak(2.0, 35, 22, 700), 23.6, 0.3)
+    for k in range(3):
+        place(sfx, heartbeat(), 24.0 + 0.75 * k, 0.35)
+    place(sfx, thunk(), 25.55, 0.2)
+
+    # ---- poof: the fridge becomes the car; the gull-wing doors hiss up
+    place(sfx, S["pop"], 26.7, 0.5)
+    place(sfx, fwoosh(0.6), 26.62, 0.3)
+    harp_gliss(hits, 26.75, 0.5, 0.4, 72, 96)
+    place(hits, CR, 26.72, 0.3)
+    place(sfx, click(), 27.24, 0.4)
+    place(sfx, hiss(0.7, 800, 6000) * 0.6, 27.95, 0.25)
+    place(sfx, hiss(0.7, 800, 6000) * 0.6, 28.05, 0.2)
+    place(hits, glock(96), 28.2, 0.2)
+    place(hits, brass([41, 48, 53, 57], 0.7, bright=1.0), word_t("DeLorean"), 0.3)
+
+    # ---- 1955: the card; the car's hum in the fog; the family stares; the saucer
+    place(sfx, S["pop"], cue_t("card", "y1955"), 0.25)
+    sfx += engine(np.full(N, 26.0), steps([(t0("farm"), t1("farm2"), 1.0)], 0.2) * 0.12)
+    place(hits, bassoon(45, 0.35), 31.05, 0.4)
+    place(hits, bassoon(44, 0.5), 31.4, 0.35)
+    place(sfx, zap(1.2, 70), 32.7, 0.12)
+    place(sfx, slide_whistle(600, 1600, 0.6), word_t("platillo"), 0.14)
+    for k, m in enumerate((84, 88, 91, 96)):
+        place(hits, glock(m), word_t("volante") + 0.05 * k, 0.22)
+
+    # ---- the second scare: the card; the boss crosses out the title; the memo; "the spaceman from Pluto"
+    place(hits, CR, t0("boss"), 0.4)
+    place(sfx, S["slam"], cue_t("card", "s2"), 0.35)
+    place(sfx, scratch(0.8, 7), word_t("título") - 0.1, 0.35)
+    place(hits, tuba(33, 0.5), word_t("título") + 0.3, 0.4)
+    place(sfx, thunk(), word_t("Exige"), 0.35)
+    place(sfx, page_flip(), t0("memo2") + 0.05, 0.3)
+    place(sfx, slide_whistle(500, 1400, 0.8), word_t("astronauta"), 0.14)
+    place(sfx, boing(220, 0.6), word_t("Plutón"), 0.14)
+    place(hits, bassoon(50, 0.25), word_t("Plutón") + 0.35, 0.35)
+
+    # ---- Spielberg's answer: typing, the bell; the boss blushes; crumples it; into the bin
+    place(sfx, TYPE[: int(2.0 * SR)], 42.0, 0.28)
+    place(sfx, TYPE[: int(1.8 * SR)], t0("reply2") + 0.05, 0.28)
+    place(sfx, bell_tone(2100, 0.8), 46.0, 0.22)
+    place(sfx, laugh(1.4, 200, 6.8), word_t("reído") + 0.2, 0.12)
+    place(sfx, page_flip(), t0("blush") + 0.1, 0.25)
+    place(sfx, slide_whistle(400, 1300, 0.9), 48.3, 0.13)
+    place(hits, bassoon(46, 0.5), word_t("admitir"), 0.3)
+    place(sfx, crunch(0.6, 18), 50.25, 0.3)
+    place(sfx, S["whoosh"], 50.75, 0.3)
+    place(sfx, metal_clunk(), 51.04, 0.45)
+    place(hits, glock(84), 51.1, 0.2)
+
+    # ---- the third scare: the card, a low hit; the calendar crossed off; the projector; the spark that fizzles; the dailies
+    place(hits, CR, t0("shoot"), 0.4)
+    place(sfx, S["slam"], cue_t("card", "s3"), 0.35)
+    place(hits, timpani(31, 1.6), word_t("peor"), 0.6)
+    for k in range(5):
+        place(sfx, scratch(0.18, 12), 54.0 + 0.2 * k, 0.25)
+    place(sfx, projector(t1("screen2") - 55.3, 18), 55.3, 0.12)
+    place(sfx, zap(0.35, 160), word_t("chispa"), 0.12)
+    sad_trombone(word_t("buscas") + 0.2, hits, 0.25)
+
+    # ---- you recast and reshoot: gasps; the clapper; the film cans into the dumpster, clang after clang
+    place(hits, timpani(33, 1.2), word_t("cambias"), 0.5)
+    place(sfx, CLAP[: int(0.25 * SR)], 61.94, 0.0)
+    place(sfx, woodblock(1050), 61.94, 0.6)
+    place(sfx, woodblock(780), 61.95, 0.4)
+    for i in range(6):
+        place(sfx, S["whoosh"], 62.9 + i * 0.3, 0.12)
+        place(sfx, metal_clunk(), 62.9 + i * 0.3 + 0.42, 0.3)
+    place(sfx, rustle(1.4), 63.3, 0.2)
+    place(hits, brass([36, 43], 0.9, bright=0.6), word_t("millones"), 0.3)
+
+    # ---- the new lead: the card; the sitcom audience laughs and claps; day and night: pages fly, he runs; the clapper at night
+    place(hits, CR, t0("fox"), 0.4)
+    place(sfx, S["slam"], cue_t("card", "fox"), 0.35)
+    place(sfx, laugh(1.6, 190), 65.6, 0.08)
+    place(sfx, CLAP, 68.3, 0.18)
+    place(sfx, laugh(1.3, 240, 7.0), 68.35, 0.1)
+    place(sfx, S["whoosh"], 69.5, 0.25)
+    for k in range(6):
+        place(sfx, page_flip(), 69.9 + 0.22 * k, 0.18)
+    walk(sfx, 70.5, 72.2, 0.2, 0.18)
+    place(sfx, woodblock(1050), 72.42, 0.5)
+    place(sfx, woodblock(780), 72.43, 0.35)
+    place(hits, glock(79), word_t("noche"), 0.18)
+    # asleep in the van
+    place(sfx, snore(1.4), 74.6, 0.1)
+
+    # ---- it works: the queue, the card slams, the cheer
+    place(hits, CR, t0("queue"), 0.4)
+    place(sfx, S["slam"], cue_t("card", "record"), 0.4)
+    place(hits, timpani(36, 1.4), cue_t("card", "record"), 0.5)
+    place(sfx, CHEER, word_t("1985"), 0.25)
+    place(hits, brass([48, 52, 55, 60], 1.2, bright=0.9), word_t("1985"), 0.35)
+
+    # ---- and the fridge? the sheet whips off; 2008; the clapper; the door slams, the bomb; the fridge flies and lands
+    place(sfx, S["whoosh"], 80.42, 0.4)
+    place(hits, glock(84), word_t("nevera?") + 0.1, 0.18)
+    place(hits, glock(91), word_t("nevera?") + 0.25, 0.15)
+    place(sfx, S["slam"], cue_t("card", "y2008"), 0.35)
+    place(hits, CR, t0("end2"), 0.3)
+    place(sfx, woodblock(1050), 83.85, 0.55)
+    place(sfx, woodblock(780), 83.86, 0.4)
+    place(sfx, S["slam"], 84.72, 0.45)
+    place(sfx, metal_clunk(), 84.73, 0.3)
+    bomb(85.15, 1.1)
+    place(sfx, crunch(0.6, 20), 86.1, 0.3)
+    place(sfx, fwoosh(0.9), 86.7, 0.35)
+    place(sfx, S["whoosh"], 86.9, 0.35)
+    place(sfx, S["thud"], 87.55, 0.6)
+    place(sfx, metal_clunk(), 87.56, 0.4)
+    place(hits, timpani(31, 1.2), 87.55, 0.5)
+
+    # ---- 2008, the cinema: the projector, popcorn, a laugh; the ending: the door opens on blue light, a swell, a harp after the last word
+    place(sfx, projector(t1("end5") - t0("end5"), 18), t0("end5"), 0.08)
+    place(sfx, laugh(1.2, 200), 88.7, 0.06)
+    place(sfx, load("powerup"), 90.55, 0.18)
+    place(sfx, creak(0.9, 45, 75, 900), 90.55, 0.15)
+    place(hits, brass([38, 50, 57, 62], DUR - t0("end6") + 0.3, bright=0.35, swell=True), t0("end6"), 0.2)
+    harp_gliss(hits, t_end + 0.15, 1.0, 0.6, 72, 101, (2, 4, 6, 7, 9, 11, 1))
+    place(hits, glock(86), t_end + 0.3, 0.2)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master
