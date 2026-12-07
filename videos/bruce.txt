@@ -17,7 +17,7 @@
 {cam:island!}{card:where}Es 1974, en una isla de Estados Unidos. {cam:shop}Tu tiburón es una máquina de *casi ocho metros*... {cam:bruce}y el equipo lo llama *Bruce*, {cam:lawyer}[mischievously] como tu abogado.
 {cam:tank!}Lo probaron en *agua dulce*... {cam:salt}pero el mar es *salado*, {cam:rust}y la sal se come sus motores.
 {cam:broken!}Un día le revientan *las mangueras*. {cam:broken2}Otro, se le *estropea la piel*. {cam:broken3}Y otro, se queda *varado*.
-{cam:wait!}Mientras, los actores esperan en el barco... {cam:wait2}[sighs] horas y horas. {cam:days}{card:days}El rodaje iba a durar *55 días*... {cam:days2}{card:days2}y dura *159*. {cam:money}{card:money}El presupuesto se dispara: *más del doble*.
+{cam:wait!}Mientras, los actores esperan en el barco... {pause:-0.45}{cam:wait2}[sighs] horas y horas. {cam:days}{card:days}El rodaje iba a durar *55 días*... {cam:days2}{card:days2}y dura *159*. {cam:money}{card:money}El presupuesto se dispara: *más del doble*.
 {cam:night!}En Hollywood ya hablan de *desastre*. {cam:night2}[whispers] Y tú crees que nunca volverás a dirigir.
 {cam:idea!}Entonces decides algo: {cam:idea2}si el tiburón no funciona... {cam:idea3}*no lo enseñarás*. {cam:fin}Solo una aleta... {cam:pov}{card:rec}una cámara bajo el agua... {cam:audience}y el público imagina *lo peor*.
 {cam:lastday!}El último día, te escapas en una lancha antes de la última toma... {cam:lastday2}[mischievously] por si el equipo te tira al agua.

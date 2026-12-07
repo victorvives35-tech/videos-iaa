@@ -4,7 +4,8 @@
 // Script syntax: {cue} or {cue:arg} anchors a scene action to the next word,
 // *text* highlights caption words, [tag] is a voice-only direction (e.g. [excited], eleven_v3/v4),
 // "@key: value" lines are settings (repeated "@doc:" lines build the on-screen guion.txt),
-// "#" lines are comments. {pause:1.5} inserts 1.5 s of silence in the voice: cues written
+// "#" lines are comments. {pause:1.5} inserts 1.5 s of silence in the voice ({pause:-0.4} cuts 0.4 s of a silence
+// that follows the previous word, e.g. a gap before a sigh): cues written
 // before it fire when the pause starts, cues after it on the next word. {cam:x@-0.8} fires 0.8 s
 // before its word (a cut on a laugh or a breath, which have no word of their own).
 import fs from 'node:fs';
@@ -133,8 +134,11 @@ let words = buildWords();
 // ---------- pauses: cut the voice between two words and shift everything after ----------
 const pauses = cues.filter((c) => c.name === 'pause').map((c) => {
   const prev = words.filter((w) => w.i1 <= c.pos).at(-1), next = words.find((w) => w.i0 >= c.pos);
-  const cut = next ? (prev ? (prev.end + next.start) / 2 : next.start - 0.05) : (prev ? prev.end + 0.1 : LEAD);
-  return { ...c, dur: +c.arg || 1, cut, prevEnd: prev ? prev.end : LEAD };
+  const dur = +c.arg || 1;
+  // a negative pause removes silence starting just after the previous word (whatever breath or sigh follows it stays)
+  const cut = dur < 0 && prev ? prev.end + 0.06 : next ? (prev ? (prev.end + next.start) / 2 : next.start - 0.05) : (prev ? prev.end + 0.1 : LEAD);
+  if (dur < 0 && next && cut - dur > next.start) throw new Error(`pause ${dur}: there are only ${(next.start - cut).toFixed(2)} s to cut before "${next.text}"`);
+  return { ...c, dur, cut, prevEnd: prev ? prev.end : LEAD };
 }).sort((a, b) => a.cut - b.cut);
 const shift = (t) => t + pauses.reduce((acc, p) => acc + (t >= p.cut ? p.dur : 0), 0);
 if (pauses.length) {
@@ -149,6 +153,7 @@ function writeVoiceWithPauses() {
   const parts = []; let from = 0;
   for (const p of pauses) {
     const at = Math.max(from, Math.min(src.length, Math.round((p.cut - LEAD) * 44100)));
+    if (p.dur < 0) { parts.push(src.subarray(from, at)); from = Math.min(src.length, at + Math.round(-p.dur * 44100)); continue; }
     parts.push(src.subarray(from, at), new Float32Array(Math.round(p.dur * 44100)));
     from = at;
   }
