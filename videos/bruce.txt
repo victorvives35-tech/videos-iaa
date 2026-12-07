@@ -1,0 +1,25 @@
+# "El tiburón que no funcionaba" (Martha's Vineyard, 1974; estreno en 1975): el tiburón mecánico del rodaje se
+# hunde, se oxida y se rompe, y el joven director decide no enseñarlo... y la película da más miedo.
+# Contado en segunda persona: tú eres Steven Spielberg. Basado en hechos reales, dramatizado.
+# Los planos y tarjetas están en engine/stories/bruce.js.
+@engine: story
+@story: bruce
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{cam:hook}{card:hook}Tu tiburón gigante *se hunde* hasta el fondo del mar... {cam:hook2}[surprised] ¡en su primera prueba {cam:hook2b}en el mar! {cam:title!}{card:title}Eres *Steven Spielberg*, tienes 27 años {cam:title2}y estás rodando una película sobre un *tiburón asesino*.
+{cam:island!}{card:where}Es 1974, en una isla de Estados Unidos. {cam:shop}Tu tiburón es una máquina de *casi ocho metros*... {cam:bruce}y el equipo lo llama *Bruce*, {cam:lawyer}[mischievously] como tu abogado.
+{cam:tank!}Lo probaron en *agua dulce*... {cam:salt}pero el mar es *salado*, {cam:rust}y la sal se come sus motores.
+{cam:broken!}Un día le revientan *las mangueras*. {cam:broken2}Otro, se le *estropea la piel*. {cam:broken3}Y otro, se queda *varado*.
+{cam:wait!}Mientras, los actores esperan en el barco... {cam:wait2}[sighs] horas y horas. {cam:days}{card:days}El rodaje iba a durar *55 días*... {cam:days2}{card:days2}y dura *159*. {cam:money}{card:money}El presupuesto se dispara: *más del doble*.
+{cam:night!}En Hollywood ya hablan de *desastre*. {cam:night2}[whispers] Y tú crees que nunca volverás a dirigir.
+{cam:idea!}Entonces decides algo: {cam:idea2}si el tiburón no funciona... {cam:idea3}*no lo enseñarás*. {cam:fin}Solo una aleta... {cam:pov}{card:rec}una cámara bajo el agua... {cam:audience}y el público imagina *lo peor*.
+{cam:lastday!}El último día, te escapas en una lancha antes de la última toma... {cam:lastday2}[mischievously] por si el equipo te tira al agua.
+{cam:premiere!}{card:premiere}Verano de 1975: {cam:premiere2}hay colas que dan la vuelta a la manzana. {cam:beach}Mucha gente no se atreve a bañarse en el mar. {cam:record}{card:record}Y es la primera película en recaudar *100 millones* de dólares.
+{cam:end!}Años después lo dijiste tú mismo: {cam:end2}[warmly] si el tiburón hubiera funcionado... {cam:end3}la película habría dado *la mitad de miedo*.

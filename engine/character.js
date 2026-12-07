@@ -241,6 +241,17 @@ export class Character {
         m.scale.set(1.25, 0.6, 0.7); m.position.set(s * 0.1, -0.15, R * 0.86); m.rotation.z = s * 0.35; this.head.add(m);
       }
     }
+    if (p.shortBeard) {
+      // a short, close-trimmed beard along the jaw and chin, joined to a moustache
+      const bm = toonMat(p.shortBeard);
+      // the sides and the jawline leave the front open so the mouth stays readable; the chin piece sits under the mouth
+      const sides = outline(mesh(new THREE.SphereGeometry(R * 0.98, 36, 18, Math.PI / 2 + 0.62, Math.PI * 2 - 1.24, Math.PI * 0.6, Math.PI * 0.32), bm), 0.012);
+      sides.position.set(0, 0.0, 0.03); sides.scale.set(1.02, 1.02, 1.0); this.head.add(sides);
+      const jaw = outline(mesh(new THREE.SphereGeometry(R * 0.98, 36, 18, 0, Math.PI * 2, Math.PI * 0.76, Math.PI * 0.18), bm), 0.012);
+      jaw.position.set(0, 0.0, 0.03); jaw.scale.set(1.02, 1.02, 1.0); this.head.add(jaw);
+      const chin = outline(mesh(new THREE.SphereGeometry(0.15, 18, 12), bm), 0.01); chin.scale.set(1.3, 0.6, 0.7); chin.position.set(0, -0.41, 0.22); this.head.add(chin);
+      for (const sx of [-1, 1]) { const m = outline(mesh(new THREE.SphereGeometry(0.07, 12, 10), bm), 0.008); m.scale.set(1.5, 0.45, 0.6); m.position.set(sx * 0.07, -0.165, R * 0.9); m.rotation.z = sx * 0.2; this.head.add(m); }
+    }
     if (p.bob) {
       // a 1920s bob: a shell of hair set back from the face, with a fringe and curls down to the jaw
       const hm = toonMat(p.bob);

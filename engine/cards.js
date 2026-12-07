@@ -2,7 +2,7 @@
 //   {card:key}     shows card `key` (it leaves at the next {cam} cut unless the card has hold: true)
 //   {nocard}       hides every card,  {nocard:key} hides one
 // A card definition: { html, style (CSS for the positioned box), cls, anim: pop|slam|spin|slide|drop|rise, hold, dur, delay }
-// Inside a card, <span data-count="9860"> counts up from 0 (data-dur seconds, data-delay seconds).
+// Inside a card, <span data-count="9860"> counts up from 0 (or data-from; data-dur seconds, data-delay seconds).
 
 const easeOut = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const backOut = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
@@ -48,8 +48,8 @@ export class Cards {
       if (out > 0) { const u = out / 0.2; op *= 1 - u; tf += ` translateY(${(-60 * u * u).toFixed(1)}px) scale(${(1 - 0.15 * u).toFixed(3)})`; }
       it.el.style.transform = tf; it.el.style.opacity = op.toFixed(3);
       for (const c of it.counts) {
-        const target = +c.dataset.count, dur = +(c.dataset.dur || 1), d = +(c.dataset.delay || 0);
-        const v = target * easeOut((s - d) / dur);
+        const target = +c.dataset.count, dur = +(c.dataset.dur || 1), d = +(c.dataset.delay || 0), from = +(c.dataset.from || 0);
+        const v = from + (target - from) * easeOut((s - d) / dur);
         c.textContent = (c.dataset.prefix || '') + Math.round(v).toLocaleString('es-ES', { useGrouping: 'always' }) + (c.dataset.suffix || '');
       }
     }

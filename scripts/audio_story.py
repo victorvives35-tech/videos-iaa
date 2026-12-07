@@ -4324,7 +4324,262 @@ def score_noel():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel}
+def surf(gain_curve):
+    """the open sea: slow swells of low wash, a fizzing crest on each wave"""
+    x = filt(rng.standard_normal(N), lo=110, hi=850)
+    sw = np.clip(0.5 + 0.5 * np.sin(2 * np.pi * 0.14 * tt) * np.sin(2 * np.pi * 0.067 * tt + 0.7), 0, 1) ** 1.4
+    fizz = filt(rng.standard_normal(N), lo=2400, hi=8000) * 0.4 * sw ** 2
+    return norm(x * (0.35 + 0.65 * sw) + fizz) * gain_curve
+
+
+def splash(size=1.0):
+    """something hitting the water: a slap, a spray, then drips"""
+    n = int((0.45 + 0.6 * size) * SR)
+    t = np.arange(n) / SR
+    slap = filt(rng.standard_normal(n), lo=120, hi=900) * np.exp(-t * 22)
+    spray = filt(rng.standard_normal(n), lo=900, hi=6500) * np.exp(-t * 5.5 / size) * smooth(t / 0.01)
+    x = slap * 0.9 + spray
+    for k in range(int(6 * size)):
+        place(x, blup(rng.uniform(500, 1100), 0.04), rng.uniform(0.15, 0.4 + 0.5 * size), rng.uniform(0.1, 0.3))
+    return norm(x * smooth(t / 0.003))
+
+
+def burst(dur=1.4):
+    """a hydraulic hose letting go: a bang, then a screaming spray"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    bang = filt(rng.standard_normal(n), lo=80, hi=1800) * np.exp(-t * 30)
+    jet = filt(rng.standard_normal(n), lo=1200, hi=9000) * (0.6 + 0.4 * np.sin(2 * np.pi * 13 * t)) * smooth(t / 0.03) * (1 - smooth((t - dur + 0.5) / 0.5))
+    return norm(bang * 1.2 + jet * 0.7)
+
+
+def rip(dur=0.6):
+    """latex skin tearing: a fast irregular crackle"""
+    out = np.zeros(int((dur + 0.1) * SR))
+    t = 0.0
+    while t < dur:
+        place(out, click(), t, rng.uniform(0.3, 1.0))
+        t += rng.exponential(1 / 70)
+    return norm(filt(out, lo=600, hi=6000) + filt(rng.standard_normal(len(out)), lo=1500, hi=5000) * 0.15 * np.exp(-np.arange(len(out)) / SR * 4))
+
+
+def score_bruce():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"dread": build_dread(), "heist": build_heist(), "sneak": build_sneak(), "calliope": build_calliope(), "magic": build_magic(),
+             "thunder": build_thunder(), "puppy": build_puppy(), "news": build_newsreel(), "slow": build_slow(True, 60)}
+
+    # ---- music: a dark drone under the sea, a 70s jazzy walk for the shoot, pizzicato mishaps, a seasick waltz for the waiting,
+    # strings for the idea, the churning ostinato once the shark hides, a romp for the escape, brass for the premiere, a calm close
+    dread = {"hook": dict(drone=1, trem=0.8, pulse=0.8), "hook2": dict(drone=0.8, trem=0.7, pulse=0.5), "hook2b": dict(drone=0.7, trem=0.6),
+             "rust": dict(drone=1, trem=0.8, pulse=0.7), "night": dict(drone=0.9, pulse=0.8, trem=0.6), "night2": dict(drone=0.7, cel=0.9)}
+    heist = {"title": dict(bass=1, keys=1, lead=1, hat=1, vib=1), "title2": dict(bass=1, keys=1, lead=1, hat=1),
+             "island": dict(bass=0.9, keys=0.8, hat=0.7, vib=1), "shop": dict(bass=1, keys=1, lead=1, hat=1),
+             "bruce": dict(bass=1, keys=1, lead=1, hat=1, vib=0.8), "lawyer": dict(bass=0.8, lead=1, hat=0.6),
+             "tank": dict(bass=1, keys=1, lead=1, hat=1, vib=1), "salt": dict(bass=0.7, keys=0.5, vib=0.6)}
+    sneak = {"broken": dict(pizz=1, bsn=1, snap=1, glk=0.6), "broken2": dict(pizz=1, bsn=1, snap=1), "broken3": dict(pizz=1, bsn=1, snap=1, glk=0.7),
+             "days": dict(pizz=0.9, snap=1, glk=0.5), "days2": dict(pizz=1, bsn=1, snap=1), "money": dict(pizz=1, bsn=1, snap=1, glk=0.9)}
+    calliope = {"wait": dict(tuba=0.9, pah=0.8, pipe=1, glk=0.4), "wait2": dict(tuba=0.8, pah=0.7, pipe=0.8)}
+    magic = {"idea": dict(cel=1, harp=0.8, pad=0.7), "idea2": dict(cel=1, harp=1, pad=0.9, bass=0.7), "idea3": dict(cel=1, harp=1, pad=1, bass=0.9, choir=0.8)}
+    thunder = {"fin": dict(ost=1, timp=0.7, trem=0.6), "pov": dict(ost=1, timp=0.9, trem=0.8, brass=0.6), "audience": dict(ost=1, timp=1, brass=1, trem=1),
+               "beach": dict(ost=0.6, trem=0.7)}
+    puppy = {"lastday": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=1), "lastday2": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=0.8)}
+    news = {"premiere": dict(tpt=1, low=1, snare=1, cym=1, glk=0.8), "premiere2": dict(tpt=1, low=1, snare=1, glk=0.7),
+            "record": dict(tpt=1, low=1, snare=1, cym=1, glk=1)}
+    slow = {"end": dict(pad=0.8, harp=1, bass=0.7), "end2": dict(pad=1, harp=1, bass=0.9, solo=0.9, glk=0.6), "end3": dict(pad=1, harp=1, bass=1, solo=1, glk=0.8)}
+    music = np.zeros(N)
+    lv = {"dread": 0.9, "heist": 0.9, "sneak": 0.9, "calliope": 0.85, "magic": 0.85, "thunder": 0.95, "puppy": 0.9, "news": 0.9, "slow": 0.85}
+    for name, arrg, restarts in [
+        ("dread", dread, [(0.0, 0), (t0("rust"), 0), (t0("night"), 0), (t0("night2"), 2)]),
+        ("heist", heist, [(t0("title"), 0), (t0("tank"), 4)]),
+        ("sneak", sneak, [(t0("broken"), 0), (t0("days"), 4)]),
+        ("calliope", calliope, [(t0("wait"), 0)]),
+        ("magic", magic, [(t0("idea"), 0)]),
+        ("thunder", thunder, [(t0("fin"), 0), (t0("beach"), 4)]),
+        ("puppy", puppy, [(t0("lastday"), 0)]),
+        ("news", news, [(t0("premiere"), 0), (t0("record"), 0)]),
+        ("slow", slow, [(t0("end"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        if name == "thunder":  # under the water with the camera: muffled
+            a, b = int(t0("pov") * SR), int(t1("pov") * SR)
+            x[a:b] = filt(x[a:b], hi=900) * 1.5
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    BOOMX = load("boom")
+
+    # ---- ambiences: the sea on every shot out on the water, gulls over the island and the beach, the workshop's room tone,
+    # the underwater hush, the queue's murmur
+    sea_shots = ["hook2", "hook2b", "title", "title2", "island", "salt", "rust", "broken", "broken2", "broken3", "wait", "wait2", "idea", "idea2",
+                 "idea3", "fin", "lastday", "lastday2", "beach", "end", "end2", "end3"]
+    sfx += surf(steps([(t0(n), t1(n), 0.35 if n in ("rust",) else 1.0) for n in sea_shots], 0.15)) * 0.22
+    under = steps([(0.0, t1("hook"), 1.0), (t0("pov"), t1("pov"), 1.0)], 0.1)
+    sfx += norm(filt(rng.standard_normal(N), lo=40, hi=260)) * under * 0.2
+    sfx += hum(steps([(t0("shop"), t1("lawyer"), 1.0), (t0("days"), t1("money"), 0.6)], 0.15)) * 0.05
+    for a, g in [(at("island", 0.3), 0.25), (at("island", 0.7), 0.2), (at("title2", 0.5), 0.12), (at("wait", 0.6), 0.12), (at("beach", 0.2), 0.25),
+                 (at("beach", 0.6), 0.2), (at("end", 0.4), 0.15), (at("end3", 0.3), 0.12)]:
+        place(sfx, gull(), a, g)
+    place(sfx, babble(t1("premiere2") - t0("premiere"), 12), t0("premiere"), 0.22)
+    place(sfx, kids(t1("beach") - t0("beach")), t0("beach"), 0.1)
+
+    # ---- the hook: down it goes, trailing bubbles, and hits the sand; at the surface, bubbles boil up and the crew shout
+    place(hits, timpani(31, 2.4), 0.0, 0.7)
+    place(sfx, BOOMX, 0.0, 0.3)
+    bubbles(sfx, 0.05, t1("hook"), 14, 0.35)
+    place(sfx, glugs(2.4, 5), 0.3, 0.35)
+    place(sfx, filt(BOOMX, hi=300), at("hook", 0.82), 0.55)
+    place(sfx, thunk(), at("hook", 0.82), 0.4)
+    place(hits, brass([31, 38, 43], 1.6, bright=0.4), word_t("fondo"), 0.4)
+    bubbles(sfx, t0("hook2"), t1("hook2b"), 26, 0.4)
+    place(sfx, babble(t1("hook2") - t0("hook2"), 5), t0("hook2"), 0.3)
+    place(hits, tuba(31, 0.35), word_t("mar!") + 0.25, 0.5)
+    place(hits, tuba(30, 0.8), word_t("mar!") + 0.6, 0.5)
+
+    # ---- you, the young director: a cymbal and the groove; the storyboard flips
+    place(hits, CR, t0("title"), 0.45)
+    place(hits, timpani(38, 1.4), word_t("Spielberg"), 0.5)
+    place(sfx, page_flip(), at("title2", 0.25), 0.35)
+    place(sfx, page_flip(), at("title2", 0.45), 0.3)
+    place(hits, brass([38, 45, 50, 53], 1.0, bright=0.9), word_t("asesino"), 0.35)
+
+    # ---- the island: a far church bell; the workshop: the tape measure runs out, the sign pops up; the brush; a cheer
+    place(hits, brass([38, 45, 50], 1.0, bright=0.5), cue_t("card", "where"), 0.3)
+    place(sfx, church_bell(220), at("island", 0.55), 0.12)
+    place(sfx, slide_whistle(600, 1900, 1.4), at("shop", 0.08), 0.1)
+    walk(sfx, at("shop", 0.08), at("shop", 0.7), 0.36, 0.3)
+    counter_ticks(sfx, at("shop", 0.1), 1.5, 0.15)
+    place(sfx, S["pop"], at("shop", 0.72), 0.45)
+    place(hits, glock(86), at("shop", 0.72) + 0.05, 0.25)
+    for k in range(5):
+        place(sfx, brush(), at("bruce", 0.05 + 0.11 * k), 0.4)
+    place(sfx, load("cheer"), at("bruce", 0.66), 0.22)
+    place(hits, glock(81), word_t("Bruce") + 0.05, 0.25)
+    place(hits, glock(86), word_t("Bruce") + 0.18, 0.25)
+    # "como tu abogado": a sly bassoon shrug
+    place(hits, bassoon(50, 0.18), word_t("abogado") + 0.35, 0.45)
+    place(hits, bassoon(45, 0.4), word_t("abogado") + 0.6, 0.45)
+
+    # ---- the tank: it rises and splashes; the sea is salty (crystals tinkle); the salt eats the motors: grinding, sparks, a cough
+    place(sfx, splash(1.4), at("tank", 0.15), 0.5)
+    place(sfx, load("cheer"), at("tank", 0.45), 0.18)
+    place(sfx, splash(0.8), at("salt", 0.1), 0.35)
+    for k in range(6):
+        place(hits, glock(91 + (k % 3) * 2), word_t("salado") + 0.05 + 0.08 * k, 0.12)
+    place(sfx, crunch(1.3, 10), at("rust", 0.1), 0.3)
+    place(sfx, rattle(1.0), at("rust", 0.3), 0.25)
+    place(sfx, zap(0.45), at("rust", 0.45), 0.25)
+    place(sfx, zap(0.35, 90), at("rust", 0.7), 0.2)
+    place(sfx, sputter(3), at("rust", 0.62), 0.25)
+    place(hits, timpani(33, 1.4), word_t("motores"), 0.5)
+
+    # ---- the breakdowns: the hose bursts; the skin tears and flops into the sea; stranded, the crew shove
+    t_b = at("broken", 0.3)
+    place(sfx, burst(1.6), t_b, 0.55)
+    place(hits, CR, t_b, 0.3)
+    place(sfx, babble(0.9, 4), t_b + 0.3, 0.25)
+    place(sfx, rip(0.7), at("broken2", 0.2), 0.45)
+    place(sfx, splash(0.9), at("broken2", 0.9), 0.4)
+    place(hits, tuba(36, 0.3), word_t("piel") + 0.2, 0.45)
+    place(hits, tuba(35, 0.6), word_t("piel") + 0.5, 0.45)
+    for k in range(4):
+        place(sfx, grunt(140 + 25 * k, 0.3), at("broken3", 0.12 + 0.2 * k), 0.12)
+        place(sfx, creak(0.5, 30, 55, 600), at("broken3", 0.15 + 0.2 * k), 0.15)
+    sad_trombone(word_t("varado") + 0.35, hits, 0.35)
+
+    # ---- the actors wait: cards slapped down, a snore, a seasick groan; the hours tick by
+    for k in range(4):
+        place(sfx, page_flip(), at("wait", 0.15 + 0.12 * k), 0.3)
+    place(sfx, burp(0.5), at("wait", 0.75), 0.15)
+    place(sfx, man_snore(1.4), t0("wait2"), 0.2)
+    for k in range(int((t1("wait2") - t0("wait2")) / 0.5)):
+        place(sfx, S["tick"], t0("wait2") + 0.1 + 0.5 * k, 0.22)
+
+    # ---- 55 days... 159: the calendar flies; the budget doubles: the safe coughs up bills
+    for k in range(10):
+        place(sfx, page_flip(), at("days", 0.2) + 0.13 * k, 0.3)
+    counter_ticks(sfx, cue_t("card", "days2"), 1.1, 0.3)
+    place(sfx, buzzer(0.4), word_t("159") + 0.5, 0.3)
+    place(hits, timpani(38, 1.2), word_t("159") + 0.5, 0.5)
+    place(sfx, creak(0.7), at("money", 0.12), 0.25)
+    place(sfx, rustle(1.6), at("money", 0.3), 0.35)
+    place(sfx, chaching(), word_t("doble"), 0.45)
+    place(hits, brass([41, 48, 53, 56], 0.9, bright=0.9), word_t("doble"), 0.3)
+
+    # ---- bad press: the newspaper, the office phone; the hotel at night: crickets and a clock
+    place(sfx, page_flip(), at("night", 0.1), 0.4)
+    ringing(sfx, at("night", 0.2), t1("night") - 0.2, 0.15, 0.6, 0.3, (1250, 1560))
+    place(hits, brass([38, 44, 50], 1.4, bright=0.7), word_t("desastre"), 0.4)
+    place(sfx, load("crickets")[: int((t1("night2") - t0("night2")) * SR)], t0("night2"), 0.12)
+    for k in range(6):
+        place(sfx, S["tick"], t0("night2") + 0.2 + 0.5 * k, 0.12)
+
+    # ---- the idea: a bulb pings on; "no lo enseñarás" with a harp sweep
+    place(hits, glock(91), at("idea", 0.35), 0.4)
+    place(hits, glock(98), at("idea", 0.35) + 0.12, 0.35)
+    place(sfx, zap(0.15, 220), at("idea", 0.33), 0.1)
+    harp_gliss(hits, word_t("enseñarás") - 0.1, 0.8, 0.6, 60, 91, C_MAJOR)
+
+    # ---- only a fin cutting the water; the underwater camera hums and beeps; the audience screams
+    hs = hiss(t1("fin") - t0("fin"), 700, 4000)
+    place(sfx, hs * np.linspace(0.3, 1, len(hs)), t0("fin"), 0.12)
+    place(sfx, projector(t1("pov") - t0("pov"), 24), t0("pov"), 0.08)
+    place(hits, glock(96), cue_t("card", "rec") + 0.15, 0.25)
+    bubbles(sfx, t0("pov"), t1("pov"), 8, 0.25)
+    place(hits, timpani(40, 1.4), at("audience", 0.25), 0.6)
+    place(hits, CR, at("audience", 0.25), 0.4)
+    place(sfx, pitch(load("cheer"), 6), at("audience", 0.25), 0.35)
+    place(sfx, BOOMX, at("audience", 0.25), 0.2)
+
+    # ---- the escape: the speedboat's outboard roars off; a splash and laughter behind you
+    a, b = t0("lastday"), t1("lastday2")
+    f0c = 30 + 45 * smooth((tt - a - 0.3) / 1.2)
+    gc = steps([(a, b, 1.0)], 0.2) * (0.55 + 0.45 * smooth((tt - a - 0.3) / 1.0))
+    sfx += engine(f0c, gc) * 0.16
+    place(sfx, S["whoosh"], at("lastday", 0.55), 0.4)
+    place(sfx, splash(0.7), at("lastday2", 0.55), 0.3)
+    place(hits, glock(86), word_t("agua.", t0("lastday2")) + 0.25, 0.3)
+
+    # ---- summer 1975: the fanfare, the projector; the queues; nobody swims; the record: the till rings and the coins pour
+    place(hits, CR, t0("premiere"), 0.45)
+    place(sfx, projector(t1("premiere") - at("premiere", 0.2), 20), at("premiere", 0.2), 0.07)
+    place(hits, timpani(36, 1.4), word_t("1975"), 0.5)
+    place(hits, tuba(33, 0.4), word_t("bañarse") + 0.3, 0.4)
+    place(hits, tuba(32, 0.8), word_t("bañarse") + 0.7, 0.4)
+    t_rec = cue_t("card", "record")
+    place(hits, CR, t_rec, 0.4)
+    counter_ticks(sfx, word_t("100") - 0.2, 1.0, 0.3)
+    place(sfx, chaching(), word_t("millones"), 0.45)
+    place(sfx, coins_pour(1.6), word_t("millones") + 0.25, 0.25)
+    place(sfx, load("cheer"), word_t("dólares"), 0.22)
+    place(hits, brass([48, 52, 55, 60], 1.2, bright=0.9), word_t("dólares"), 0.35)
+
+    # ---- the ending: the calm sea at dusk; a low swell and a harp under "la mitad de miedo"; the fin slips away
+    place(hits, brass([38, 45, 50, 54], DUR - t0("end3") + 0.3, bright=0.3, swell=True), t0("end3"), 0.2)
+    place(hits, timpani(38, 2.0), word_t("miedo"), 0.35)
+    harp_gliss(hits, t_end + 0.1, 1.0, 0.6, 62, 98, (2, 4, 6, 7, 9, 11, 1))
+    place(sfx, splash(0.5), t_end + 0.9, 0.12)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master
