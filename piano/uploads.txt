@@ -1,4 +1,4 @@
-# Subidas a YouTube (Windsor upload_video, cuenta 146968, private + publish_at). Huecos: 10:00, 14:00, 18:00, 21:00 (+01:00)
+# Subidas a YouTube (Windsor upload_video, cuenta 146968, private + publish_at). Huecos: 10:00 y 18:00 (+01:00), dos al día (desde 2026-12-07)
 2026-12-02T18:00:00+01:00 pulpo
 2026-12-16T10:00:00+01:00 hambre
 2026-12-16T14:00:00+01:00 mando
