@@ -5640,7 +5640,404 @@ def score_jurassic():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic}
+def ep(m, dur=0.5):
+    """a 70s electric piano: a soft tine over a mellow body"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = additive(mtof(m), n, 6, 1400) * np.exp(-t * 3.5) + np.sin(2 * np.pi * mtof(m) * 4.0 * t) * np.exp(-t * 18) * 0.25
+    return norm(x) * ar(n, 0.003, 0.06)
+
+
+def hat(open_=False):
+    n = int((0.22 if open_ else 0.05) * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=6500) * np.exp(-t * (14 if open_ else 70)))
+
+
+def build_philly(major=False):
+    """Philadelphia, 1975: an original soul-funk groove at 108 bpm, a 16th-note hi-hat, a jumping octave bass, electric piano
+    stabs, strings and brass; A minor for the struggle, C major (a soaring trumpet tune) for the triumphs"""
+    bpm = 108
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 8
+    loop = bars * bar
+    Lp = int(loop * SR)
+    s16 = beat / 4
+    if major:
+        prog = ["C", "Am", "F", "G", "C", "Em", "F", "G"]
+        mel = [[67, _, 72, _, 74, 76, _, _], [76, _, 74, 72, 69, _, _, _], [69, _, 72, 74, 77, _, 76, _], [74, _, _, _, 71, 72, 74, _],
+               [76, _, 79, _, 81, _, 79, 76], [79, _, 76, _, 71, _, _, _], [72, _, 74, _, 77, 76, 74, 72], [74, _, _, _, _, _, _, _]]
+    else:
+        prog = ["Am7", "Dm7", "G", "Cmaj7", "Fmaj7", "Dm7", "E7", "E7"]
+        mel = [[69, _, 72, 69, 67, _, 64, _], [65, _, 69, _, 67, 65, 64, _], [62, _, 67, _, 71, _, 69, 67], [64, _, _, _, _, _, 67, 69],
+               [72, _, 69, _, 65, _, 69, 72], [74, _, 72, _, 69, _, 65, _], [68, _, 71, _, 74, _, 71, 68], [64, _, _, _, _, _, _, _]]
+    chord = {"Am7": [57, 60, 64, 67], "Dm7": [57, 60, 62, 65], "G": [55, 59, 62, 67], "Cmaj7": [55, 59, 60, 64], "Fmaj7": [57, 60, 64, 65],
+             "E7": [56, 59, 62, 64], "C": [55, 60, 64, 67], "Am": [57, 60, 64, 69], "F": [57, 60, 65, 69], "Em": [55, 59, 64, 67]}
+    root = {"Am7": 33, "Dm7": 38, "G": 31, "Cmaj7": 36, "Fmaj7": 29, "E7": 28, "C": 36, "Am": 33, "F": 29, "Em": 28}
+    st = {k: np.zeros(Lp + 3 * SR) for k in ["drums", "bass", "keys", "strings", "brass", "lead"]}
+    hc, ho = hat(), hat(True)
+    bass_pat = [(0, 0, 0.95), (3, 0, 0.6), (6, 12, 0.7), (8, 7, 0.8), (11, 0, 0.55), (14, 12, 0.7)]
+    kicks = (0, 7, 8, 10) if not major else (0, 6, 8, 11)
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r = root[ch]
+        for i in range(16):
+            tb = t0 + i * s16
+            if i in kicks:
+                place(st["drums"], KICK, tb, 0.85 if i in (0, 8) else 0.55)
+            if i in (4, 12):
+                place(st["drums"], SN, tb, 0.6)
+            if i == 14:
+                place(st["drums"], ho, tb, 0.22)
+            else:
+                place(st["drums"], hc, tb, 0.2 if i % 2 == 0 else 0.11)
+        for i, off, g in bass_pat:
+            place(st["bass"], fade_out(pitch(S["bass"], r + off - BASE["bass"])[: int(0.2 * SR)], 0.05), t0 + i * s16, g)
+        for i in (2, 6, 10, 13):
+            for k, m in enumerate(chord[ch]):
+                place(st["keys"], ep(m + 12, 0.28 if i != 13 else 0.5), t0 + i * s16 + k * 0.004, 0.35)
+        place(st["strings"], strings([m for m in chord[ch]], bar + 0.4, 0.35, 0.5, 2200), t0, 0.45)
+        if b % 4 == 0:
+            place(st["brass"], brass([m + 12 for m in chord[ch][1:]], 0.35, bright=1.0), t0, 0.5)
+            place(st["drums"], CR, t0, 0.3)
+        if b % 4 == 3:
+            nx = chord[prog[(b + 1) % bars]]
+            for k, (i, d) in enumerate(((10, 0.12), (12, 0.12), (14, 0.25))):
+                place(st["brass"], brass([m + 12 for m in nx[1:]], d, bright=0.9), t0 + i * s16, 0.4 + 0.05 * k)
+        melody(st["lead"], mel[b], t0, bar, (lambda n, d: brass([n, n - 12], d, bright=0.8)) if major else (lambda n, d: filt(brass([n], d, bright=0.6), hi=2600)), 0.6, legato=0.9)
+    wrap(st, Lp)
+    return {"stems": st, "L": Lp, "LOOP": loop, "BAR": bar}
+
+
+def punch(heavy=1.0):
+    """a cartoon glove landing: a slap of air and a low thump"""
+    n = int(0.3 * SR)
+    t = np.arange(n) / SR
+    x = filt(rng.standard_normal(n), lo=400, hi=3500) * np.exp(-t * 45) + np.sin(2 * np.pi * np.cumsum(90 + 120 * np.exp(-t * 40)) / SR) * np.exp(-t * 14) * heavy
+    return norm(x)
+
+
+def typewriter(buf, t0, t1, gain=0.4, rate=9.0, bell=True):
+    """a manual typewriter: uneven key clacks, a ding at the end of the line and the carriage return"""
+    t = t0
+    k = 0
+    while t < t1:
+        n = int(0.05 * SR)
+        tk = np.arange(n) / SR
+        x = filt(rng.standard_normal(n), lo=1200, hi=6000) * np.exp(-tk * 110) + np.sin(2 * np.pi * rng.uniform(160, 220) * tk) * np.exp(-tk * 70) * 0.6
+        place(buf, norm(x), t, gain * rng.uniform(0.6, 1.0))
+        t += rng.uniform(0.6, 1.4) / rate
+        k += 1
+        if bell and k % 26 == 0 and t < t1 - 0.4:
+            place(buf, bell_tone(2400, 0.6, ((1, 1, 6), (2.7, 0.3, 10)), 0.1), t, gain * 0.6)
+            place(buf, filt(rng.standard_normal(int(0.25 * SR)), lo=800, hi=4000) * np.linspace(1, 0, int(0.25 * SR)), t + 0.12, gain * 0.25)
+            t += 0.35
+
+
+def score_rocky():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"thunder": build_thunder(), "dread": build_dread(), "philM": build_philly(True), "phil": build_philly(False),
+             "slow": build_slow(False, 66), "slowM": build_slow(True, 66), "sneak": build_sneak(), "puppy": build_puppy()}
+
+    # ---- music: a churning hit for the hook, a hush for the whisper, the soul brass for "fifteen thousand"; slow strings for the
+    # broke flat; a dark pulse at the shop; the clarinet alone in the rain; the soul groove for the fight on TV and the three days of
+    # typing; the brass when he lasts and when you say it's you; a tiptoe in the office; a romp for the tiny budget and the poster;
+    # warm strings for the dog on set; the full brass for the premiere and the Oscar; strings again for the end, the brass up the steps
+    thund = {"hook": dict(ost=1, timp=1, brass=0.9, trem=0.8), "hookb": dict(ost=1, timp=0.7, trem=1)}
+    dread = {"hook2": dict(drone=1, trem=0.8, cel=0.8), "store": dict(drone=1, pulse=1, trem=0.5), "store2": dict(drone=1, pulse=1, trem=0.8, cel=0.6),
+             "tv": dict(drone=0.6, pulse=0.8)}
+    philM = {"hook3": dict(drums=1, bass=1, brass=1, lead=1, strings=1), "tv5": dict(drums=1, bass=1, brass=1, lead=1, strings=1, keys=0.7),
+             "no3": dict(drums=1, bass=1, brass=1, strings=1, lead=0.8), "back3": dict(drums=1, bass=1, brass=1, strings=1, lead=1, keys=0.6),
+             "premiere": dict(drums=1, bass=1, keys=1, strings=1, lead=1), "premiere2": dict(drums=1, bass=1, keys=1, strings=1, lead=1, brass=1),
+             "oscar": dict(drums=1, bass=1, keys=0.8, strings=1, lead=1, brass=1), "oscar2": dict(drums=1, bass=1, keys=0.8, strings=1, lead=1, brass=1),
+             "end2": dict(strings=1, bass=0.8, drums=0.7, lead=1, brass=0.8), "end3": dict(strings=1, bass=1, drums=0.8, lead=1, brass=1, keys=0.6)}
+    phil = {"tv2": dict(drums=1, bass=1, keys=1), "tv3": dict(drums=1, bass=1, keys=1, strings=0.7), "tv4": dict(drums=1, bass=1, keys=1, brass=1, lead=0.8),
+            "write": dict(drums=1, bass=1, keys=1), "write2": dict(drums=1, bass=1, keys=1, lead=1, strings=0.7), "write3": dict(drums=1, bass=1, keys=1, lead=1, strings=1, brass=0.8),
+            "back": dict(drums=1, bass=1, keys=1, strings=0.6)}
+    slow = {"title": dict(pad=1, harp=1), "flat": dict(pad=1, harp=1, bass=1), "flat2": dict(pad=1, harp=1, bass=1, solo=1),
+            "flat3": dict(pad=1, harp=1, bass=1, solo=1), "store3": dict(pad=1, harp=0.7, bass=0.8, solo=1), "poster4": dict(pad=1, solo=1, bass=0.7)}
+    slowM = {"dog": dict(pad=1, harp=1, bass=0.8, glk=0.8), "dog2": dict(pad=1, harp=1, bass=1, solo=1, glk=1), "end": dict(pad=1, harp=1),
+             "end4": dict(pad=1, harp=1, bass=1, solo=1, glk=1)}
+    sneak = {"office": dict(pizz=1, bsn=1, snap=0.8), "office2": dict(pizz=1, bsn=1, glk=1, snap=1), "office3": dict(pizz=1, bsn=1, glk=0.8, snap=1),
+             "no": dict(pizz=0.8, bsn=0.7), "back2": dict(pizz=1, bsn=1), "poster3": dict(pizz=1, bsn=1, snap=1)}
+    puppy = {"deal": dict(pizz=1, bsn=1), "deal2": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=1), "poster": dict(pizz=1, bsn=1),
+             "poster2": dict(pizz=1, xylo=1, bsn=0.8, wood=1), "poster5": dict(pizz=1, xylo=1, bsn=1, clar=1), "poster6": dict(pizz=1, bsn=1, wood=1, clar=0.8),
+             "poster7": dict(pizz=1, bsn=1, xylo=0.8)}
+    music = np.zeros(N)
+    lv = {"thunder": 0.95, "dread": 0.85, "philM": 0.95, "phil": 0.9, "slow": 0.85, "slowM": 0.85, "sneak": 0.9, "puppy": 0.9}
+    for name, arrg, restarts in [
+        ("thunder", thund, [(0.0, 0)]),
+        ("dread", dread, [(t0("hook2"), 0), (t0("store"), 0), (t0("tv"), 2)]),
+        ("philM", philM, [(t0("hook3"), 0), (t0("tv5"), 0), (t0("no3"), 0), (t0("back3"), 0), (t0("premiere"), 0), (t0("end2"), 4)]),
+        ("phil", phil, [(t0("tv2"), 0), (t0("write"), 0), (t0("back"), 4)]),
+        ("slow", slow, [(t0("title"), 0), (t0("store3"), 4), (t0("poster4"), 2)]),
+        ("slowM", slowM, [(t0("dog"), 0), (t0("end"), 0), (t0("end4"), 4)]),
+        ("sneak", sneak, [(t0("office"), 0), (t0("back2"), 4), (t0("poster3"), 0)]),
+        ("puppy", puppy, [(t0("deal"), 0), (t0("poster"), 0), (t0("poster5"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    # the music breathes out under the last words and lets the final chord ring
+    music *= 1 - 0.5 * smooth((tt - t1("end3")) / 0.4) * (1 - smooth((tt - (t_end - 0.1)) / 0.3))
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    CLAP = load("clap")
+    CHEER = load("cheer")
+    RISE = load("riser")
+
+    def paws(a, b, every=0.21, gain=0.18):
+        t = a
+        while t < b:
+            place(sfx, paw(), t, gain * rng.uniform(0.6, 1.0))
+            t += every * rng.uniform(0.85, 1.15)
+
+    # ---- ambiences: the street at night (traffic, the neon), the rain, the TV, the arena crowd, the office, the cinema queue
+    night = steps([(0.0, t1("hookb"), 1.0), (t0("store"), t1("store3"), 1.0)], 0.15)
+    sfx += filt(rng.standard_normal(N), lo=80, hi=500) * night * 0.035
+    sfx += hum(steps([(0.0, t1("hookb"), 1.0), (t0("store"), t1("store3"), 1.0)], 0.15)) * 0.02
+    sfx += hum(steps([(t0("title"), t1("flat3"), 0.6), (t0("tv"), t1("tv"), 0.6), (t0("write"), t1("write3"), 0.6)], 0.15)) * 0.025
+    sfx += rain(steps([(t0("store3"), t1("store3"), 1.0)], 0.25)) * 0.09
+    place(sfx, babble(t1("hook3") - t0("hook2"), 4), t0("hook2"), 0.03)
+    place(sfx, babble(t1("back3") - t0("back"), 5), t0("back"), 0.035)
+    # the fight: a tinny crowd through the TV speaker, then the real arena roar
+    place(sfx, filt(babble(t1("tv") - t0("tv"), 14), lo=500, hi=2600), t0("tv"), 0.06)
+    place(sfx, filt(static(t1("tv") - t0("tv"), 0.2), lo=1500), t0("tv"), 0.02)
+    place(sfx, babble(t1("tv5") - t0("tv2"), 18), t0("tv2"), 0.09)
+    for k in range(10):
+        place(sfx, flash_pop(), t0("tv2") + 0.45 + k * 0.85 + rng.uniform(-0.2, 0.2), 0.05)
+    place(sfx, babble(t1("deal2") - t0("office"), 3), t0("office"), 0.015)
+    place(sfx, babble(t1("dog2") - t0("dog"), 6), t0("dog"), 0.03)
+    place(sfx, babble(t1("premiere2") - t0("premiere"), 14), t0("premiere"), 0.1)
+    place(sfx, babble(t1("oscar2") - t0("oscar"), 16), t0("oscar"), 0.06)
+    # an empty hall: a cold room tone and an echo for the poster scenes
+    sfx += filt(rng.standard_normal(N), lo=100, hi=700) * steps([(t0("poster"), t1("poster7"), 1.0)], 0.2) * 0.02
+
+    # ---- the hook: the card slams, a hit; the stranger takes the leash and Butkus whines; two bills slap into your hand; he walks
+    # off with your dog, who looks back at you
+    place(sfx, S["slam"], cue_t("card", "hook"), 0.45)
+    place(hits, CR, 0.28, 0.35)
+    place(hits, timpani(33, 1.4), 0.28, 0.55)
+    place(hits, brass([45, 52, 57], 0.8, bright=1.0), 0.3, 0.3)
+    place(sfx, rustle(0.3), 1.05, 0.15)
+    place(sfx, whine(0.9, 1050), 1.3, 0.16)
+    place(sfx, rustle(0.25), 2.28, 0.25)
+    place(sfx, S["pop"], 2.44, 0.18)
+    place(hits, glock(76), word_t("40"), 0.14)
+    place(hits, glock(71), word_t("40") + 0.12, 0.12)
+    walk(sfx, 2.85, 3.85, 0.36, 0.2)
+    paws(2.95, 3.85)
+    place(sfx, whine(0.6, 1200), 3.35, 0.14)
+    # ...and to get him back: a hush; you paid fifteen thousand! the card slams, the bills shower, the till rings
+    place(sfx, S["whoosh"], t0("hook2") - 0.08, 0.2)
+    place(sfx, S["slam"], cue_t("card", "15k"), 0.45)
+    place(hits, CR, t0("hook3"), 0.4)
+    place(hits, timpani(36, 1.2), t0("hook3"), 0.45)
+    place(sfx, chaching(), 5.45, 0.3)
+    counter_ticks(sfx, 5.42, 0.6, 0.18)
+    for k in range(8):
+        place(sfx, rustle(0.2), 5.45 + 0.12 * k, 0.06)
+
+    # ---- you: the title; Butkus asleep wakes and sighs; the calendar; your empty pockets; a moth flutters out
+    place(hits, CR, t0("title"), 0.35)
+    place(sfx, S["pop"], cue_t("card", "title"), 0.3)
+    place(sfx, whine(0.5, 760), 8.0, 0.08)
+    place(sfx, page_flip(), t0("flat") + 0.1, 0.3)
+    place(hits, timpani(38, 0.8), word_t("1975"), 0.3)
+    place(sfx, rustle(0.35), 10.2, 0.22)
+    place(sfx, slide_whistle(900, 1500, 0.35), 10.48, 0.05)
+    place(hits, glock(84), 10.5, 0.1)
+    place(hits, glock(79), 10.65, 0.08)
+    # nobody gives you a part: the voice on the phone, then the receiver goes down
+    place(sfx, filt(babble(0.6, 1), lo=600, hi=2400), 11.55, 0.06)
+    place(sfx, hangup(), 12.28, 0.35)
+    # can't even feed Butkus: the empty bag rustles, crumbs; he pushes his bowl to you and whines
+    place(sfx, rustle(1.0), 13.0, 0.25)
+    for k in range(4):
+        place(sfx, S["tick"][: int(0.03 * SR)], 13.2 + 0.18 * k, 0.08)
+    place(sfx, filt(rng.standard_normal(int(0.6 * SR)), lo=700, hi=2600) * np.linspace(0.3, 1, int(0.6 * SR)) * np.linspace(1, 0, int(0.6 * SR)), 14.0, 0.08)
+    place(sfx, S["tick"][: int(0.05 * SR)], 14.6, 0.2)
+    place(sfx, whine(0.8, 950), 14.75, 0.14)
+
+    # ---- the shop: footsteps and paws on the sidewalk, the neon flickers on; the shop bell; the bills; the leash changes hands
+    place(sfx, S["whoosh"], t0("store") - 0.1, 0.25)
+    walk(sfx, t0("store"), 17.3, 0.38, 0.22)
+    paws(t0("store") + 0.1, 17.3)
+    for k in range(3):
+        place(sfx, zap(0.08, 120), 16.86 + 0.08 * k, 0.05)
+    place(sfx, jingle(5), 17.45, 0.12)
+    place(sfx, rustle(0.3), 18.4, 0.2)
+    place(sfx, whine(0.8, 1000), 18.95, 0.15)
+    # and you walk home alone: the rain; behind you he whimpers
+    walk(sfx, t0("store3"), t1("store3"), 0.42, 0.18, bright=1.4)
+    place(sfx, whine(0.9, 1150), 20.2, 0.13)
+    place(hits, glock(69), 20.18, 0.08)
+
+    # ---- the TV: you lean in; the bell rings, you're in the arena; the champion; the unknown boxer and the crowd laughs
+    place(sfx, S["whoosh"], 22.6, 0.3)
+    place(sfx, ding_ding(), t0("tv2") - 0.02, 0.3)
+    place(hits, CR, t0("tv2"), 0.3)
+    place(sfx, S["whoosh"], cue_t("card", "live"), 0.12)
+    place(sfx, CHEER, 23.0, 0.12)
+    for k in range(5):
+        place(sfx, filt(rng.standard_normal(int(0.08 * SR)), lo=2000, hi=7000) * np.exp(-np.arange(int(0.08 * SR)) / SR * 50), 23.1 + 0.32 * k, 0.05)
+    for k, (f0, a) in enumerate(((190, 26.5), (240, 26.62), (160, 26.75), (210, 26.9))):
+        place(sfx, laugh(1.1, f0, 6.0 + k * 0.4), a, 0.06)
+    # everyone thinks he'll fall at once: four punches, the big one shakes the ring; he raises his gloves: the crowd erupts
+    for k, h in enumerate((28.05, 28.5, 28.75, 29.25)):
+        place(sfx, punch(1.3 if k == 1 else 0.9), h, 0.42 if k == 1 else 0.3)
+        place(sfx, babble(0.5, 6), h + 0.02, 0.05)
+    place(hits, timpani(31, 1.0), 28.5, 0.4)
+    place(sfx, ding_ding(), 30.22, 0.25)
+    place(sfx, CHEER, 30.6, 0.3)
+    place(hits, CR, 30.6, 0.3)
+    place(hits, brass([48, 52, 55, 60], 1.1, bright=1.0), word_t("asaltos"), 0.3)
+    place(hits, timpani(36, 1.2), word_t("asaltos"), 0.4)
+
+    # ---- you write without stopping: the typewriter clatters; pages fly; the days flip; the bulb, the finished script
+    place(sfx, S["whoosh"], t0("write") - 0.1, 0.25)
+    typewriter(sfx, t0("write") + 0.05, t1("write2") - 0.1, 0.3, 11.0)
+    place(sfx, rustle(0.5), 32.6, 0.18)
+    place(sfx, S["slam"], cue_t("card", "3days"), 0.4)
+    for k in range(3):
+        place(sfx, page_flip(), t0("write2") + 0.67 * k, 0.2)
+        place(hits, glock(79 + 5 * k), t0("write2") + 0.67 * k + 0.02, 0.1)
+    place(sfx, rustle(0.4), 35.7, 0.2)
+    for i, m in enumerate((79, 84, 88, 91)):
+        place(hits, glock(m), 37.35 + 0.06 * i, 0.16)
+
+    # ---- the producers love it: they laugh and bang the desk; the cheque slides, the number counts up; your eyes pop; the star photo
+    place(sfx, S["whoosh"], t0("office") - 0.1, 0.22)
+    place(sfx, laugh(1.0, 170, 6.0), 39.52, 0.12)
+    place(sfx, laugh(1.0, 220, 6.6), 39.6, 0.1)
+    for k in range(3):
+        place(sfx, knock(), 39.62 + 0.31 * k, 0.12)
+    place(sfx, S["slam"], cue_t("card", "offer"), 0.4)
+    counter_ticks(sfx, 40.5, 0.9, 0.18)
+    place(sfx, filt(rng.standard_normal(int(0.7 * SR)), lo=900, hi=3500) * np.linspace(1, 0.2, int(0.7 * SR)), 40.58, 0.05)
+    place(sfx, boing(260, 0.5), 41.62, 0.1)
+    place(hits, glock(91), 41.65, 0.16)
+    harp_gliss(hits, 43.6, 0.5, 0.3, 72, 96)
+    place(hits, glock(96), 44.12, 0.12)
+    # you haven't even got enough to eat: your stomach grumbles; and you say no: the hand slams the desk; it's you!
+    place(sfx, filt(growl(0.8), hi=500), 45.7, 0.2)
+    place(sfx, S["slam"], 47.31, 0.45)
+    place(sfx, S["thud"], 47.32, 0.4)
+    place(hits, timpani(31, 1.2), 47.32, 0.5)
+    place(hits, brass([43, 50], 0.6, bright=1.0), 47.33, 0.25)
+    place(sfx, filt(rng.standard_normal(int(0.35 * SR)), lo=150, hi=900) * np.linspace(1, 0, int(0.35 * SR)), 47.85, 0.15)
+    place(hits, CR, word_t("tú!", 48.0), 0.35)
+    place(hits, timpani(36, 1.3), word_t("tú!", 48.0), 0.45)
+    place(hits, brass([48, 52, 55, 60], 1.0, bright=1.0), word_t("tú!", 48.0), 0.3)
+
+    # ---- they give in: a sigh, a shrug; the budget: a tiny bag of money drops with a puff of dust; you grab it anyway
+    place(sfx, slide_whistle(700, 350, 0.45), 50.05, 0.06)
+    place(sfx, S["slam"], cue_t("card", "budget"), 0.38)
+    place(sfx, S["thud"], 50.95, 0.3)
+    place(sfx, clink(), 50.97, 0.18)
+    place(sfx, rustle(0.3), 52.9, 0.2)
+    place(hits, glock(84), 53.25, 0.14)
+    place(hits, glock(88), 53.37, 0.12)
+
+    # ---- back for Butkus: you run up the street with the cheque; he sees you and barks; the new owner says no; fifteen thousand:
+    # the till rings, his eyes turn to dollars; the dog leaps into your arms
+    place(sfx, S["whoosh"], t0("back") - 0.1, 0.25)
+    walk(sfx, t0("back"), 55.4, 0.24, 0.25, heavy=0.8)
+    place(sfx, woof(380, 2, 0.22), 55.78, 0.3)
+    place(sfx, yips(3, 900, 0.15), 56.7, 0.12)
+    place(sfx, filt(laugh(0.9, 120, 5.0), hi=900), 57.15, 0.05)
+    place(sfx, rustle(0.4), 58.8, 0.2)
+    place(sfx, chaching(), 59.42, 0.3)
+    place(hits, timpani(33, 1.0), word_t("quince", 58.6), 0.4)
+    place(hits, brass([45, 52, 57], 0.7, bright=1.0), word_t("quince", 58.6), 0.22)
+    place(sfx, bark(420, 0.18), 60.2, 0.3)
+    place(sfx, boing(180, 0.6), 60.22, 0.08)
+    place(sfx, S["thud"], 60.55, 0.25)
+    for i, m in enumerate((84, 88, 91)):
+        place(hits, glock(m), 60.6 + 0.08 * i, 0.14)
+
+    # ---- he's in Rocky: the film set, you and the dog walk in; the clapperboard snaps; he barks on his own chair; hearts
+    walk(sfx, t0("dog"), 62.7, 0.4, 0.18)
+    paws(t0("dog") + 0.05, 62.7, 0.22, 0.14)
+    place(sfx, woodblock(1050), 62.12, 0.55)
+    place(sfx, woodblock(780), 62.13, 0.4)
+    place(sfx, woof(400, 1), 62.92, 0.3)
+    place(sfx, pant(1.2, 3.4), 63.1, 0.06)
+    place(hits, glock(88), 63.55, 0.14)
+    place(hits, glock(91), 63.67, 0.12)
+
+    # ---- but no money for more: the producer's empty money box, a moth; the painter's brush; the colours the wrong way: a buzzer
+    place(sfx, S["whoosh"], t0("poster") - 0.1, 0.22)
+    place(sfx, creak(0.5, 60, 95, 1100), 64.6, 0.15)
+    place(sfx, slide_whistle(900, 1500, 0.35), 65.0, 0.05)
+    for k in range(5):
+        place(sfx, filt(rng.standard_normal(int(0.35 * SR)), lo=500, hi=3000) * np.sin(np.pi * np.linspace(0, 1, int(0.35 * SR))), 66.3 + 0.52 * k, 0.06)
+    place(sfx, buzzer(0.45), 69.5, 0.16)
+    place(hits, tuba(31, 0.5), 69.52, 0.25)
+    # no money to repaint it: empty pockets, another moth; so you add a scene: the bulb, your pencil scratches
+    place(sfx, rustle(0.3), 71.0, 0.2)
+    place(sfx, slide_whistle(900, 1500, 0.35), 71.32, 0.05)
+    place(hits, glock(91), 72.62, 0.16)
+    place(hits, glock(96), 72.74, 0.12)
+    place(sfx, scratch(1.0, 6.0), 72.9, 0.08)
+    # the boxer complains; they tell him it doesn't matter: a shrug, and your glove meets your face
+    place(sfx, projector(t1("poster6") - t0("poster6"), 24), t0("poster6"), 0.04)
+    place(sfx, slide_whistle(650, 300, 0.4), 76.62, 0.06)
+    place(sfx, S["thud"], 77.02, 0.25)
+    place(hits, tuba(29, 0.6), 77.05, 0.25)
+
+    # ---- 1976: the premiere: the queue in the snow, the marquee; the record: tickets burst, the crowd cheers; the Oscar: applause
+    place(hits, CR, t0("premiere"), 0.4)
+    place(hits, timpani(36, 1.2), word_t("Rocky", 79.0), 0.35)
+    place(sfx, S["slam"], cue_t("card", "record"), 0.4)
+    for k in range(10):
+        place(sfx, S["pop"], 80.75 + 0.05 * k, 0.06)
+    place(sfx, rustle(0.6), 80.8, 0.12)
+    place(sfx, CHEER, 81.6, 0.3)
+    place(hits, CR, t0("oscar"), 0.35)
+    place(sfx, S["pop"], cue_t("card", "oscar") + 0.3, 0.3)
+    harp_gliss(hits, 83.25, 0.5, 0.35, 72, 101)
+    place(hits, brass([48, 52, 55, 60], 1.3, bright=1.0), word_t("Óscar", 83.0), 0.35)
+    place(hits, timpani(36, 1.4), word_t("Óscar", 83.0), 0.4)
+    place(sfx, CLAP, 83.45, 0.3)
+    place(sfx, CHEER, 83.9, 0.18)
+    for k in range(6):
+        place(sfx, rustle(0.25), 84.0 + 0.2 * k, 0.04)
+
+    # ---- and Butkus? dawn at the bottom of the steps, a curious whimper; you run up together; the card; at the top, the hug, a lick
+    place(sfx, whine(0.4, 1250), 85.62, 0.12)
+    place(hits, glock(84), 85.62, 0.1)
+    walk(sfx, t0("end2"), t1("end3") - 0.15, 0.24, 0.18, heavy=0.8)
+    paws(t0("end2"), t1("end3") - 0.1, 0.16, 0.12)
+    place(sfx, pant(t1("end3") - t0("end2"), 3.6), t0("end2"), 0.05)
+    place(sfx, S["pop"], cue_t("card", "two"), 0.25)
+    place(sfx, rustle(0.4), 90.75, 0.12)
+    place(sfx, filt(rng.standard_normal(int(0.3 * SR)), lo=1500, hi=5000) * np.sin(np.pi * np.linspace(0, 1, int(0.3 * SR))) ** 2, 91.35, 0.08)
+    place(sfx, laugh(0.9, 200, 6.5), 91.45, 0.08)
+    place(hits, timpani(36, 1.4), t_end + 0.02, 0.35)
+    place(hits, brass([48, 52, 55, 60, 64], 1.6, bright=0.9, swell=False), t_end + 0.05, 0.25)
+    harp_gliss(hits, t_end + 0.4, 0.8, 0.35, 72, 101)
+    for i, m in enumerate((84, 88, 91, 96)):
+        place(hits, glock(m), t_end + 0.9 + 0.1 * i, 0.12)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master

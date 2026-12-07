@@ -147,6 +147,8 @@ export class Character {
       hand.scale.set(1, 1.15, 0.85); hand.position.y = -0.3; el.add(hand);
       const thumb = outline(mesh(new THREE.SphereGeometry(0.032, 10, 8), toonMat(p.glove)), 0.01);
       thumb.position.set(-side * 0.06, 0.02, 0.03); hand.add(thumb);
+      // boxing gloves: big padded mitts with a white cuff
+      if (p.boxGloves) { hand.scale.set(1.6, 1.75, 1.5); hand.position.y = -0.33; thumb.position.set(-side * 0.055, 0.01, 0.035); const cuff = outline(mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.05, 14), toonMat(p.cuff || '#f4f0e8')), 0.008); cuff.position.y = 0.06; hand.add(cuff); }
       const finger = outline(mesh(new THREE.CapsuleGeometry(0.024, 0.075, 4, 10), toonMat(p.glove)), 0.009);
       finger.position.set(0, -0.41, 0.012); finger.visible = false; el.add(finger);
       const grip = new THREE.Group(); grip.position.y = -0.33; el.add(grip);
@@ -315,6 +317,15 @@ export class Character {
       const dots = toonMat(p.trim || '#c8322a');
       for (let i = 0; i < 9; i++) { const a = -1.2 + i * 0.3, d = mesh(new THREE.BoxGeometry(0.035, 0.035, 0.02), dots, { cast: false }); d.position.set(Math.sin(a) * 0.272, 0.3, Math.cos(a) * 0.272 * 0.82); d.rotation.y = a; d.rotation.z = Math.PI / 4; T.add(d); }
       if (p.pocket !== false) pocket(0, 0.2, p.top2, null);
+    } else if (kind === 'boxer') {
+      // bare chest and boxing trunks: baggy shorts with a waistband and side stripes
+      const sm = toonMat(p.shorts || '#f4f1ea'), st = toonMat(p.stripe || '#c8322a');
+      const sh = outline(mesh(new THREE.CylinderGeometry(0.288, 0.31, 0.27, 28), sm), 0.012); sh.scale.z = 0.86; sh.position.y = 0.1; T.add(sh);
+      const band = outline(mesh(new THREE.TorusGeometry(0.284, 0.032, 8, 40), st), 0.006); band.rotation.x = Math.PI / 2; band.scale.set(1, 0.86, 1); band.position.y = 0.235; T.add(band);
+      for (const s of [-1, 1]) { const ss = mesh(new THREE.BoxGeometry(0.03, 0.25, 0.1), st, { cast: false }); ss.position.set(s * 0.3, 0.1, 0); ss.rotation.z = -s * 0.08; T.add(ss); }
+      const ink = new THREE.MeshBasicMaterial({ color: p.ink || '#a88a78' });
+      for (const s of [-1, 1]) { const pc = mesh(new THREE.TorusGeometry(0.075, 0.007, 4, 12, Math.PI * 0.75), ink, { cast: false }); pc.position.set(s * 0.095, 0.5, fz(0.5) + 0.003); pc.rotation.z = Math.PI + Math.PI * 0.125; T.add(pc); }
+      const nv = mesh(new THREE.SphereGeometry(0.012, 8, 6), ink, { cast: false }); nv.position.set(0, 0.3, fz(0.3) + 0.002); T.add(nv);
     } else if (kind === 'suit') {
       const shirt = mesh(new THREE.SphereGeometry(0.12, 20, 14), toonMat('#f4f1ea'), { cast: false });
       shirt.scale.set(0.9, 1.5, 0.3); add(shirt, 0, 0.6, -0.025);

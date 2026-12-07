@@ -27,6 +27,9 @@ export const DOG = {
     nose: '#3a2a20', eye: '#4a2a14', inner: '#ecc0b4', tongue: '#e8707a', mouth: '#4a1c1a', paw: '#f6f0e4', brow: '#fbf8f0' },
   wolf: { coat: '#6e665e', saddle: '#4a443e', side: '#9a9086', legs: '#d8ccb8', cream: '#ece4d4', cheek: '#ece4d4', muzzle: '#ece4d4', top: '#4a443e',
     nose: '#1a1616', eye: '#7a5a1a', inner: '#d8a8a0', tongue: '#e8707a', mouth: '#4a1c1a', paw: '#d8ccb8', brow: '#ece4d4' },
+  // a fawn bullmastiff (Butkus): a black mask and black ears
+  fawn: { coat: '#c8945a', saddle: '#bc8850', side: '#d2a066', legs: '#c8945a', cream: '#dcb07a', cheek: '#3a2a22', muzzle: '#4a3628', top: '#2e221c',
+    nose: '#141010', eye: '#4a2a14', inner: '#c88a7a', tongue: '#e8707a', mouth: '#3a1414', paw: '#c08a50', brow: '#c8945a' },
   bronze: { coat: '#6a4a26', saddle: '#5a3e1e', side: '#7a5830', legs: '#7a5830', cream: '#8a6a3a', cheek: '#7a5830', muzzle: '#8a6a3a', top: '#5a3e1e',
     nose: '#4a3418', eye: '#3a2810', inner: '#6a4a26', tongue: '#6a4a26', mouth: '#3a2810', paw: '#7a5830', brow: '#8a6a3a', metal: true },
 };
@@ -39,7 +42,8 @@ const sph = (r, w = 20, h = 14) => geo(`s${r}|${w}|${h}`, () => new THREE.Sphere
 const cap = (r, len) => geo(`c${r}|${len}`, () => { const g = new THREE.CapsuleGeometry(r, len, 5, 12); g.translate(0, -len / 2, 0); return g; });
 
 export class Dog {
-  constructor({ palette = 'togo', seed = 1, scale = 1, pup = false, lite = false } = {}) {
+  constructor({ palette = 'togo', seed = 1, scale = 1, pup = false, lite = false, breed = 'husky' } = {}) {
+    this.breed = breed;
     this.p = typeof palette === 'string' ? DOG[palette] : palette;
     this.seed = seed; this.pup = pup; this.lite = lite; this.size = scale;
     this.root = new THREE.Group(); this.root.scale.setScalar(scale);
@@ -55,6 +59,9 @@ export class Dog {
 
   _build() {
     const p = this.p, pup = this.pup;
+    // breed 'mastiff' (a bullmastiff): a broad head, a short muzzle with a dark mask, hanging jowls, floppy ears,
+    // a thin tail that hangs down, thicker legs
+    const M = this.breed === 'mastiff', LW = M ? 1.25 : 1;
     this.hip = new THREE.Group(); this.hip.position.y = 0.5; this.root.add(this.hip);
     this.spine = new THREE.Group(); this.hip.add(this.spine);
 
@@ -71,8 +78,8 @@ export class Dog {
     const nT = this.lite ? 4 : 6;
     for (let i = 0; i < nT; i++) {
       const g = new THREE.Group(); g.position.y = i === 0 ? 0 : 0.065 * (6 / nT); parent.add(g);
-      const r = 0.072 - i * 0.004 * (6 / nT);
-      const b = this._part(sph(+r.toFixed(3), 12, 10), i >= nT - 2 ? p.cream : p.coat, g, 0.01); b.scale.set(1, 1.15, 0.95);
+      const r = M ? 0.042 - i * 0.004 * (6 / nT) : 0.072 - i * 0.004 * (6 / nT);
+      const b = this._part(sph(+r.toFixed(3), 12, 10), i >= nT - 2 && !M ? p.cream : p.coat, g, 0.01); b.scale.set(1, M ? 1.5 : 1.15, 0.95);
       this.tailSegs.push(g); parent = g;
     }
 
@@ -87,7 +94,7 @@ export class Dog {
 
     // upright chest frame at the front of the spine: shoulders, front legs, neck and head
     this.chest = new THREE.Group(); this.chest.position.set(0, 0.03, 0.5); this.spine.add(this.chest);
-    const chestM = this._part(sph(0.2), p.coat, this.chest); chestM.scale.set(0.92, 1.05, 0.9);
+    const chestM = this._part(sph(0.2), p.coat, this.chest); chestM.scale.set(M ? 1.08 : 0.92, 1.05, 0.9);
     const bib = this._part(sph(0.15), p.cream, this.chest, 0.008); bib.position.set(0, -0.02, 0.1); bib.scale.set(0.85, 1.2, 0.62);
     this.collar = this._part(geo('collar', () => new THREE.TorusGeometry(0.13, 0.024, 6, 20)), hm, this.chest, 0.006); this.collar.position.set(0, 0.17, 0.06); this.collar.rotation.x = Math.PI / 2 + 0.6;
     this.collar.visible = false;
@@ -98,25 +105,26 @@ export class Dog {
     this.head = new THREE.Group(); this.head.position.set(0, 0.15, 0.08); this.neck.add(this.head);
     if (pup) this.head.scale.setScalar(1.4);
     const H = this.head;
-    const skull = this._part(sph(0.17, 24, 18), p.coat, H, 0.012); skull.scale.set(1.0, 0.9, 1.0);
+    const skull = this._part(sph(0.17, 24, 18), p.coat, H, 0.012); if (M) skull.scale.set(1.2, 0.98, 0.95); else skull.scale.set(1.0, 0.9, 1.0);
     // the husky mask: cream cheeks and a cream muzzle with a dark stripe up the nose
-    for (const s of [-1, 1]) { const ch = this._part(sph(0.08), p.cheek, H, 0.008); ch.position.set(s * 0.072, -0.06, 0.07); ch.scale.set(0.9, 0.85, 0.95); }
+    for (const s of [-1, 1]) { const ch = this._part(sph(0.08), p.cheek, H, 0.008); if (M) { ch.position.set(s * 0.078, -0.1, 0.13); ch.scale.set(0.95, 1.05, 0.95); } else { ch.position.set(s * 0.072, -0.06, 0.07); ch.scale.set(0.9, 0.85, 0.95); } }
     const mask = this._part(sph(0.12), p.cheek, H, 0); mask.position.set(0, -0.035, 0.07); mask.scale.set(1.05, 0.75, 0.9);
     const mz = pup ? 0.75 : 1;
-    const muzzle = this._part(sph(0.085), p.muzzle, H, 0.01); muzzle.position.set(0, -0.065, 0.17 + 0.03 * mz); muzzle.scale.set(0.78, 0.74, 1.0 + 0.6 * mz);
-    const stripe = this._part(sph(0.06), p.top, H, 0); stripe.position.set(0, -0.005, 0.17 + 0.02 * mz); stripe.scale.set(0.55, 0.45, 1.2 + 0.5 * mz); stripe.rotation.x = 0.3;
-    this.nose = this._part(sph(0.03, 14, 10), p.nose, H, 0.006); this.nose.position.set(0, -0.042, 0.275 + 0.07 * mz); this.nose.scale.set(1.3, 0.85, 0.9);
+    const muzzle = this._part(sph(0.085), p.muzzle, H, 0.01); if (M) { muzzle.position.set(0, -0.07, 0.17); muzzle.scale.set(1.3, 0.95, 0.85); } else { muzzle.position.set(0, -0.065, 0.17 + 0.03 * mz); muzzle.scale.set(0.78, 0.74, 1.0 + 0.6 * mz); }
+    const stripe = this._part(sph(0.06), p.top, H, 0); if (M) { stripe.position.set(0, 0.0, 0.15); stripe.scale.set(0.9, 0.5, 0.9); } else { stripe.position.set(0, -0.005, 0.17 + 0.02 * mz); stripe.scale.set(0.55, 0.45, 1.2 + 0.5 * mz); } stripe.rotation.x = 0.3;
+    if (M) for (let k = 0; k < 2; k++) { const w = mesh(geo('wrinkle', () => new THREE.TorusGeometry(0.05, 0.006, 4, 12, Math.PI)), mat(p.top), { cast: false }); w.position.set(0, 0.075 + k * 0.028, 0.145 - k * 0.01); w.rotation.x = -0.45; w.scale.set(1 + k * 0.2, 0.5, 1); H.add(w); }
+    this.nose = this._part(sph(0.03, 14, 10), p.nose, H, 0.006); this.nose.position.set(0, -0.042, M ? 0.245 : 0.275 + 0.07 * mz); this.nose.scale.set(M ? 1.7 : 1.3, 0.85, 0.9);
     if (!this.lite) { const sh = mesh(sph(0.01, 8, 6), toonMat('#ffffff'), { cast: false }); sh.position.set(-0.015, 0.014, 0.028); this.nose.add(sh); }
     // mouth: a dark gap, a lower jaw and a tongue that hangs out when panting
-    this.mouthIn = mesh(sph(0.06, 14, 10), mat(p.mouth), { cast: false }); this.mouthIn.position.set(0, -0.11, 0.22 + 0.05 * mz); this.mouthIn.scale.set(1.0, 0.25, 1.0); H.add(this.mouthIn);
+    this.mouthIn = mesh(sph(0.06, 14, 10), mat(p.mouth), { cast: false }); this.mouthIn.position.set(0, -0.11, M ? 0.2 : 0.22 + 0.05 * mz); this.mouthIn.scale.set(1.0, 0.25, 1.0); H.add(this.mouthIn);
     this.jaw = new THREE.Group(); this.jaw.position.set(0, -0.1, 0.1); H.add(this.jaw);
-    const chin = this._part(sph(0.07), p.muzzle, this.jaw, 0.008); chin.position.set(0, -0.025, 0.1 + 0.05 * mz); chin.scale.set(0.85, 0.5, 1.2 + 0.4 * mz);
+    const chin = this._part(sph(0.07), p.muzzle, this.jaw, 0.008); chin.position.set(0, -0.025, 0.1 + 0.05 * mz); if (M) chin.scale.set(1.15, 0.6, 1.0); else chin.scale.set(0.85, 0.5, 1.2 + 0.4 * mz);
     this.tongue = new THREE.Group(); this.tongue.position.set(0, -0.01, 0.12 + 0.06 * mz); this.jaw.add(this.tongue);
     if (!this.lite) { const tg = this._part(geo('tongue', () => { const g = new THREE.CapsuleGeometry(0.032, 0.07, 4, 10); g.translate(0, -0.035, 0); return g; }), p.tongue, this.tongue, 0.006); tg.scale.set(1.2, 1, 0.4); tg.rotation.x = -1.2; }
     // eyes: glossy brown, happy arcs or shut lines; the husky eyebrow spots move as brows
     this.eyes = [];
     for (const s of [-1, 1]) {
-      const g = new THREE.Group(); g.position.set(s * 0.074, 0.02, 0.135); g.rotation.y = s * 0.42; H.add(g);
+      const g = new THREE.Group(); g.position.set(s * (M ? 0.085 : 0.074), 0.02, M ? 0.13 : 0.135); g.rotation.y = s * 0.42; H.add(g);
       const open = mesh(sph(0.036, 14, 10), mat(p.eye), { cast: false }); open.scale.z = 0.55; g.add(open);
       const pupil = mesh(sph(0.02, 10, 8), mat('#0a0806'), { cast: false }); pupil.position.z = 0.012; pupil.scale.z = 0.5; open.add(pupil);
       const hl = mesh(sph(0.011, 8, 6), toonMat('#ffffff'), { cast: false }); hl.position.set(s * -0.008 + 0.008, 0.014, 0.022); open.add(hl);
@@ -129,6 +137,9 @@ export class Dog {
     // pointed ears, set high and a little apart
     this.ears = [];
     for (const s of [-1, 1]) {
+      if (M) { const piv = new THREE.Group(); piv.position.set(s * 0.13, 0.08, 0.0); H.add(piv);
+        const e = this._part(sph(0.07), p.top, piv, 0.008); e.position.set(s * 0.025, -0.055, 0.015); e.scale.set(0.32, 1.0, 0.78); e.rotation.z = s * 0.3;
+        this.ears.push({ piv, s, flop: true }); continue; }
       const piv = new THREE.Group(); piv.position.set(s * 0.085, 0.12, -0.02); H.add(piv);
       const e = this._part(geo('ear', () => { const g = new THREE.ConeGeometry(0.06, 0.15, 12); g.translate(0, 0.075, 0); return g; }), p.coat, piv, 0.01); e.scale.set(1, 1, 0.42);
       const inn = mesh(geo('earIn', () => { const g = new THREE.ConeGeometry(0.038, 0.1, 10); g.translate(0, 0.05, 0); return g; }), mat(p.inner), { cast: false }); inn.position.set(0, 0.008, 0.016); inn.scale.set(1, 1, 0.3); piv.add(inn);
@@ -148,9 +159,9 @@ export class Dog {
     this.arms = [];
     for (const s of [-1, 1]) { // -1 = the dog's right (x negative when facing +z)
       const sh = new THREE.Group(); sh.position.set(s * 0.1, -0.06, 0.03); this.chest.add(sh);
-      const up = this._part(cap(0.058, 0.17), p.coat, sh); up.scale.set(1, 1, 1.1);
+      const up = this._part(cap(+(0.058 * LW).toFixed(3), 0.17), p.coat, sh); up.scale.set(1, 1, 1.1);
       const el = new THREE.Group(); el.position.y = -0.2; sh.add(el);
-      this._part(cap(0.045, 0.17), p.legs, el);
+      this._part(cap(+(0.045 * LW).toFixed(3), 0.17), p.legs, el);
       const paw = new THREE.Group(); paw.position.y = -0.215; el.add(paw);
       const pm = this._part(sph(0.052, 14, 10), p.paw, paw, 0.008); pm.scale.set(1.05, 0.62, 1.35); pm.position.z = 0.025;
       this.arms.push({ sh, el, paw, s, side: s });
@@ -162,9 +173,9 @@ export class Dog {
       const thigh = new THREE.Group(); thigh.rotation.x = -0.35; piv.add(thigh);
       const haunch = this._part(sph(0.12), p.coat, thigh); haunch.position.set(0, -0.06, -0.01); haunch.scale.set(0.8, 1.15, 1.1);
       const knee = new THREE.Group(); knee.position.y = -0.2; knee.rotation.x = 1.1; thigh.add(knee);
-      this._part(cap(0.05, 0.19), p.legs, knee);
+      this._part(cap(+(0.05 * LW).toFixed(3), 0.19), p.legs, knee);
       const hock = new THREE.Group(); hock.position.y = -0.2; hock.rotation.x = -0.75; knee.add(hock);
-      this._part(cap(0.042, 0.12), p.legs, hock);
+      this._part(cap(+(0.042 * LW).toFixed(3), 0.12), p.legs, hock);
       const paw = new THREE.Group(); paw.position.y = -0.135; hock.add(paw);
       const pm = this._part(sph(0.05, 14, 10), p.paw, paw, 0.008); pm.scale.set(1.05, 0.62, 1.35); pm.position.z = 0.025;
       this.legs.push({ piv, thigh, knee, hock, paw, s });
@@ -235,8 +246,13 @@ export class Dog {
     const down = Math.max(o.tailDown ?? sad, 0);
     const wag = (o.wag ?? (o.expr === 'happy' ? 1 : 0.25)) * (1 - down * 0.7);
     const curl = (o.tail ?? 1) * (1 - down) * (1 - run * 0.55);
+    if (this.breed === 'mastiff') {
+      this.tail.rotation.set(lerp(-2.15, -2.75, down) + run * 0.9 + walk * 0.3 + sit * 0.55 + lie * 0.3, 0, wag * 0.6 * Math.sin(t * 13 + this.seed) + run * 0.08 * Math.sin(ph));
+      this.tailSegs.forEach((g, i) => { if (i) g.rotation.set(0.06 - run * 0.04, 0, wag * 0.1 * Math.sin(t * 13 + this.seed - i * 0.6)); });
+    } else {
     this.tail.rotation.set(lerp(-0.55, -2.55, down) + run * -0.55 + lie * -0.9 + sit * 0.4, 0, wag * 0.55 * Math.sin(t * 13 + this.seed) + run * 0.08 * Math.sin(ph));
     this.tailSegs.forEach((g, i) => { if (i) g.rotation.set(0.12 + 0.36 * curl + run * 0.02 * Math.sin(ph * 2 - i), 0, wag * 0.12 * Math.sin(t * 13 + this.seed - i * 0.6)); });
+    }
 
     // face
     const ex = o.expr || 'neutral';
@@ -261,7 +277,8 @@ export class Dog {
     }
     // ears: up and forward when alert, flat back when sad, running into the wind or pulling hard
     const earsBack = o.ears ?? (sad ? 1 : ex === 'alert' || ex === 'shock' ? -0.3 : ex === 'determined' ? 0.25 : 0) + run * 0.35;
-    for (const E of this.ears) E.piv.rotation.set(-earsBack * 0.9, 0, -E.s * (0.22 + 0.25 * Math.max(0, earsBack)) + (this.pup ? E.s * 0.05 * Math.sin(t * 9 + E.s) * move : 0));
+    for (const E of this.ears) { if (E.flop) { E.piv.rotation.set(-earsBack * 0.35 + 0.08 * Math.sin(t * 9 + E.s) * (move + run), 0, E.s * (0.12 * Math.max(0, -earsBack) + 0.06 * Math.sin(t * 7 + E.s) * (move + run))); continue; }
+      E.piv.rotation.set(-earsBack * 0.9, 0, -E.s * (0.22 + 0.25 * Math.max(0, earsBack)) + (this.pup ? E.s * 0.05 * Math.sin(t * 9 + E.s) * move : 0)); }
 
     this.harnessG.visible = !!o.harness; this.collar.visible = !!(o.harness || o.collar);
     this.frostG.visible = !!o.frost;

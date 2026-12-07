@@ -1,0 +1,35 @@
+# «El perro de 40 dólares» (1975-1977): Sylvester Stallone, actor sin papeles y arruinado, no podía dar de comer a su
+# perro Butkus (un bullmastiff) y lo vendió a un desconocido a la puerta de una tienda por 40 dólares (versión de su
+# Instagram de 2017; en 2013 habló de 50). Tras ver por la tele a Chuck Wepner, un desconocido, aguantar casi los quince
+# asaltos contra Muhammad Ali (marzo de 1975), escribió el guion de Rocky en unos tres días. Los productores le
+# ofrecieron hasta 360.000 dólares para que lo protagonizara una estrella; él se negó si no era el protagonista y el
+# estudio lo aceptó con un presupuesto de alrededor de un millón. Con el primer dinero recuperó a Butkus: según contó
+# él, el nuevo dueño le pidió 15.000 dólares. Butkus sale en Rocky y en Rocky II. El cartel del combate se pintó con
+# los colores del pantalón al revés; sin dinero para repetirlo, se añadió una escena en la que el boxeador lo comenta
+# y le dicen que da igual. Rocky fue la película más taquillera de 1976 y ganó el Óscar a la mejor película (1977).
+# Contado en segunda persona: tú eres Stallone. Basado en hechos reales, dramatizado. No se muestra nada de la
+# película (ni su música, ni su vestuario, ni su cartel, ni parecidos con actores): gente toon genérica, el piso, la
+# tienda, la tele, el despacho, el gimnasio, el pabellón, el cine y la gala.
+# Los planos y tarjetas están en engine/stories/rocky.js.
+@engine: story
+@story: rocky
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{pause:-0.03}{cam:hook}{card:hook}[shouting] ¡Antes de *Rocky*, vendiste a tu *perro* {cam:hookb}por *40 dólares*!{pause:-0.2} {cam:hook2}[whispers] Y para recuperarlo... {cam:hook3}{card:15k}¡pagaste *quince mil*!{pause:-0.3}
+{cam:title!}{card:title}Eres *Sylvester Stallone*. {cam:flat}Es 1975 y estás *arruinado*: {cam:flat2}nadie te da un papel... {cam:flat3}y no puedes ni dar de comer a *Butkus*, tu perro.
+{cam:store!}Así que lo llevas a la puerta de una tienda {cam:store2}y se lo vendes a un *desconocido*. {cam:store3}[sad] Y vuelves a casa *solo*.{pause:-0.3}
+{cam:tv!}Un día ves un combate en la tele: {cam:tv2}{card:live}*Muhammad Ali*, el campeón, {cam:tv3}contra *Chuck Wepner*, un boxeador al que nadie conoce. {cam:tv4}Todos creen que caerá enseguida... {cam:tv5}[surprised] ¡y aguanta casi *quince asaltos*!
+{cam:write!}Te pones a escribir sin parar {cam:write2}{card:3days}y en *tres días* tienes un guion: {cam:write3}un boxeador sin suerte que recibe *una oportunidad*.
+{cam:office!}A los productores les *encanta*. {cam:office2}{card:offer}Te ofrecen hasta *360.000 dólares*... {cam:office3}si el boxeador lo hace una *estrella*. {cam:no}Tú no tienes ni para comer... {cam:no2}[shouting] y dices que *no*: {cam:no3}¡el boxeador eres *tú*!
+{cam:deal!}Al final ceden, {cam:deal2}{card:budget}pero con un presupuesto ridículo: *un millón de dólares*.
+{cam:back!}Con el primer cheque, vas a buscar a *Butkus*. {cam:back2}Su nuevo dueño no quiere devolverlo... {cam:back3}[surprised] y acabas pagando *quince mil dólares*. {cam:dog}Butkus sale en *Rocky*: {cam:dog2}es el perro del boxeador.
+{cam:poster!}Pero el dinero no llega para más: {cam:poster2}en el cartel del combate pintan el pantalón del boxeador {cam:poster3}con los colores *al revés*. {cam:poster4}No hay dinero para repetirlo... {cam:poster5}[mischievously] así que añades una escena: {cam:poster6}el boxeador se queja del error... {cam:poster7}y le contestan que *da igual*.
+{cam:premiere!}En 1976, *Rocky* llega a los cines {cam:premiere2}{card:record}y es la película más taquillera del año. {cam:oscar!}{card:oscar}Gana el *Óscar* {cam:oscar2!}a la *mejor película*.
+{cam:end!}¿Y Butkus? {cam:end2}El perro que vendiste por 40 dólares {cam:end3}{card:two}acabó saliendo en *dos películas*... {cam:end4}[mischievously] y una ganó el *Óscar*.
