@@ -1,0 +1,32 @@
+# "Me he extinguido" (1991-1994): los dinosaurios de Jurassic Park iban a hacerse con muñecos animados fotograma a
+# fotograma (go-motion) por Phil Tippett, el gran animador de muñecos de Hollywood. En ILM, Steve Williams y Mark Dippé
+# hicieron por su cuenta un T-rex por ordenador: primero un esqueleto que caminaba, luego con piel. Spielberg lo vio y
+# cambió de idea; Tippett dijo «I think I'm extinct». Spielberg no lo despidió: lo puso a supervisar cómo se movían los
+# dinosaurios, y su estudio convirtió un muñeco articulado con sensores (el Dinosaur Input Device) en un mando para
+# animar el dinosaurio del ordenador. Jurassic Park (1993) fue la película más taquillera de la historia hasta entonces y
+# Tippett ganó el Óscar a los efectos visuales. Spielberg metió su frase en la película («I think we're out of a job» /
+# «Don't you mean extinct?»). Contado en segunda persona: tú eres Phil Tippett. Basado en hechos reales, dramatizado.
+# No se muestra nada de la película (ni sus dinosaurios, ni personajes, ni logotipos): un T-rex toon genérico, la gente,
+# sus estudios, los ordenadores, la sala de proyección, el cine y la gala.
+# Los planos y tarjetas están en engine/stories/jurassic.js.
+@engine: story
+@story: jurassic
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{pause:-0.03}{cam:hook}{card:hook}[shouting] ¡Los dinosaurios de *Jurassic Park* {cam:hookb}iban a ser *muñecos*!{pause:-0.2} {cam:hook2}[whispers] Y su creador se quedó sin trabajo... {cam:hook3}{card:oneday}¡en *un solo día*!{pause:-0.3}
+{cam:title!}{card:title}Eres *Phil Tippett*, {cam:studio}el mejor animador de muñecos de Hollywood. {cam:frames}Mueves la figura un milímetro, haces una foto... {cam:frames2}y repites: {cam:frames3}{card:24}*veinticuatro* fotos por cada segundo de película.
+{cam:hire!}Por eso *Steven Spielberg* te encarga los dinosaurios de *Jurassic Park*. {cam:puppet}Construyes un *T-rex* con esqueleto de metal {cam:puppet2}y lo ensayas durante meses.
+{cam:ilm!}{card:ilm}Pero en *ILM*, la empresa de efectos de *Star Wars*, {cam:ilm2}dos animadores hacen algo que nadie les ha pedido: {cam:wire}un T-rex... {cam:wire2}dentro de un *ordenador*.
+{cam:bones!}Primero, un *esqueleto* que camina. {cam:skin}Luego, con piel... {cam:skin2}[whispers] y se mueve como un animal *de verdad*.
+{cam:screen!}Spielberg lo ve {cam:screen2}y se queda con la boca *abierta*. {cam:sad}Tú también lo ves... {cam:sad2}[sad] «Creo que me he *extinguido*».
+{cam:fire!}Tus muñecos ya no sirven. {cam:fire2}Pero Spielberg no te despide: {cam:twist}te pide que enseñes al ordenador a *moverse*.
+{cam:did!}{card:did}Así que conviertes tu muñeco en un *mando*: {cam:did2}tú le mueves una pata... {cam:did3}[surprised] ¡y el dinosaurio del ordenador mueve *la suya*!
+{cam:premiere!}En 1993, {cam:premiere2}{card:record}*Jurassic Park* es la película más taquillera de la *historia*. {cam:oscar!}{card:oscar}Y tú ganas el *Óscar*.
+{cam:end!}¿Y tu frase? {cam:end2}Spielberg la metió en la película: {cam:end3}un científico dice «nos hemos quedado sin trabajo»... {cam:end4}[mischievously] y otro le contesta: {cam:end5}«*Extinguidos*, querrás decir».

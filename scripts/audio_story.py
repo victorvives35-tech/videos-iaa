@@ -5389,7 +5389,258 @@ def score_futuro():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro}
+def score_jurassic():
+    global BOOM, BOOMX
+    BOOM = load("boom")
+    BOOMX = BOOM
+
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"trail": build_trail(True), "dread": build_dread(), "thunder": build_thunder(), "puppy": build_puppy(), "heist": build_heist(),
+             "sneak": build_sneak(), "magic": build_magic(), "storm": build_storm(), "slow": build_slow(False, 66), "slowM": build_slow(True, 66),
+             "news": build_newsreel()}
+
+    # ---- music: the adventure horns for the hook and the hiring, a hush when you lose your job, the stop-motion pizzicato romp for
+    # the frame-by-frame work, a 90s groove for the computers, a tiptoe for the secret, a celesta and choir for the creature in the
+    # computer, the churning storm when it runs at you, slow strings in the screening room, a lift when he keeps you on, the
+    # newsreel fanfare for the record and the Oscar, the tiptoe again for the joke and the horns for the last laugh
+    trail = {"hook": dict(horn=1, ost=1, timp=1, pad=1, snare=0.8, cym=0.6), "hookb": dict(horn=1, ost=1, timp=0.8, pad=1, snare=0.8),
+             "title": dict(horn=1, pad=1, glk=0.9, timp=0.6), "studio": dict(horn=1, pad=1, glk=1),
+             "hire": dict(horn=1, ost=1, timp=0.8, pad=1, snare=0.8, glk=0.6), "end5": dict(horn=1, pad=1, glk=1, timp=0.7, ost=0.6)}
+    dread = {"hook2": dict(drone=1, trem=0.8, cel=0.8)}
+    thund = {"hook3": dict(ost=1, timp=1, trem=1, brass=1)}
+    puppy = {"frames": dict(pizz=1, xylo=1, wood=0.8), "frames2": dict(pizz=1, xylo=1, wood=1, clar=0.8), "frames3": dict(pizz=1, xylo=0.9, bsn=0.8, clar=1),
+             "puppet": dict(pizz=1, bsn=1, clar=0.9, wood=0.8), "puppet2": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=1),
+             "twist": dict(pizz=1, bsn=1, xylo=0.8)}
+    heist = {"ilm": dict(bass=1, keys=1, hat=1, vib=1), "did": dict(bass=1, keys=1, lead=0.9, hat=1),
+             "did2": dict(bass=1, keys=1, lead=1, hat=1, vib=0.8), "did3": dict(bass=1, keys=1, lead=1, hat=1, vib=1)}
+    sneak = {"ilm2": dict(pizz=1, bsn=1, snap=1), "end": dict(pizz=0.8, glk=1), "end2": dict(pizz=1, bsn=1, snap=0.8),
+             "end3": dict(pizz=1, bsn=1, snap=1), "end4": dict(pizz=1, bsn=1, snap=1, glk=0.8)}
+    magic = {"wire": dict(cel=1, pad=0.8, choir=0.6), "wire2": dict(cel=1, harp=1, pad=1, choir=0.8, bass=0.8),
+             "bones": dict(cel=1, harp=1, pad=1, bass=1), "skin": dict(cel=1, harp=1, pad=1, choir=1, bass=1)}
+    storm = {"skin2": dict(ost16=1, drums=1, brass=1, choir=0.8, high=0.7)}
+    slow = {"screen": dict(pad=1, harp=1), "screen2": dict(pad=1, harp=1, bass=0.8), "sad": dict(pad=1, harp=1, bass=1, solo=1),
+            "sad2": dict(pad=1, harp=1, bass=1, solo=1), "fire": dict(pad=1, harp=0.8, bass=1, solo=0.9)}
+    slowM = {"fire2": dict(pad=1, harp=1, bass=1, solo=1, glk=0.8)}
+    news = {"premiere": dict(tpt=1, low=1, snare=1, glk=0.8), "premiere2": dict(tpt=1, low=1, snare=1, cym=1, glk=1),
+            "oscar": dict(tpt=1, low=1, snare=1, cym=1, glk=1), "end": dict(low=0.6, glk=0.5)}
+    music = np.zeros(N)
+    lv = {"trail": 0.9, "dread": 0.85, "thunder": 0.95, "puppy": 0.9, "heist": 0.9, "sneak": 0.9, "magic": 0.85, "storm": 0.95, "slow": 0.85,
+          "slowM": 0.85, "news": 0.9}
+    for name, arrg, restarts in [
+        ("trail", trail, [(0.0, 0), (t0("title"), 0), (t0("hire"), 0), (t0("end5"), 0)]),
+        ("dread", dread, [(t0("hook2"), 0)]),
+        ("thunder", thund, [(t0("hook3"), 0)]),
+        ("puppy", puppy, [(t0("frames"), 0), (t0("puppet"), 0), (t0("twist"), 0)]),
+        ("heist", heist, [(t0("ilm"), 0), (t0("did"), 0)]),
+        ("sneak", sneak, [(t0("ilm2"), 0), (t0("end"), 0)]),
+        ("magic", magic, [(t0("wire"), 0)]),
+        ("storm", storm, [(t0("skin2"), 0)]),
+        ("slow", slow, [(t0("screen"), 0)]),
+        ("slowM", slowM, [(t0("fire2"), 0)]),
+        ("news", news, [(t0("premiere"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    CLAP = load("clap")
+    CHEER = load("cheer")
+    TYPE = load("typing")
+    RISE = load("riser")
+
+    def steps_at(buf, a, every, n, fn, gain):
+        for k in range(n):
+            place(buf, fn(), a + k * every, gain)
+
+    def stomp(T, gain=1.0):
+        place(sfx, S["thud"], T, 0.55 * gain)
+        place(hits, timpani(26, 0.9), T, 0.45 * gain)
+
+    # ---- ambiences: the workshop's room tone, the computer room's hum, the jungle's birds, the crowds
+    sfx += hum(steps([(t0("ilm"), t1("wire"), 1.0), (t0("twist"), t1("twist"), 1.0)], 0.15)) * 0.05
+    sfx += hum(steps([(t0("title"), t1("puppet2"), 0.5), (t0("did"), t1("did3"), 0.5)], 0.15)) * 0.03
+    birds(sfx, t0("skin2"), t1("skin2"), 1.2)
+    birds(sfx, t0("end2"), DUR, 0.8)
+    place(sfx, babble(t1("premiere2") - t0("premiere"), 14), t0("premiere"), 0.16)
+    place(sfx, babble(t1("end") - t0("oscar"), 12), t0("oscar"), 0.08)
+    place(sfx, babble(t1("end4") - t0("end2"), 5), t0("end2"), 0.04)
+
+    # ---- the hook: the card slams; the T-rex roars at you; the camera pulls back: it is a puppet, and your hand on its leg
+    place(sfx, S["slam"], cue_t("card", "hook"), 0.45)
+    place(hits, CR, 0.2, 0.35)
+    place(sfx, roar(1.3, 72, 1.3), 0.33, 0.6)
+    place(sfx, boom_far(0.6), 0.4, 0.4)
+    place(hits, timpani(31, 1.4), 0.36, 0.5)
+    place(sfx, click(), 1.97, 0.3)
+    place(sfx, boing(170, 0.7), word_t("muñecos!") + 0.05, 0.12)
+    place(hits, glock(84), word_t("muñecos!") + 0.1, 0.2)
+    # ...and lost his job: the lights go down; "in a single day!": three hits, the puppet drops
+    place(sfx, load("powerdown"), t0("hook2") - 0.05, 0.25)
+    place(sfx, S["slam"], cue_t("card", "oneday"), 0.45)
+    for k, w in enumerate(("un", "solo", "día!")):
+        place(hits, timpani(31 + k * 2, 0.9), word_t(w, 5.7), 0.55)
+        place(hits, brass([43 + k * 2, 50 + k * 2], 0.5, bright=1.0), word_t(w, 5.7), 0.28)
+    place(sfx, S["whoosh"], 5.95, 0.2)
+    place(sfx, S["thud"], 6.42, 0.45)
+
+    # ---- you: the title; the shelves of puppets, Hollywood through the window
+    place(hits, CR, t0("title"), 0.4)
+    place(sfx, S["pop"], cue_t("card", "title"), 0.3)
+    place(hits, glock(88), word_t("Hollywood") + 0.05, 0.2)
+    place(hits, glock(93), word_t("Hollywood") + 0.2, 0.16)
+    # a millimetre at a time: little clicks; the shutter and the flash; again and again; the film strip runs on the light box
+    for k in range(3):
+        place(sfx, pitch(S["tick"][: int(0.05 * SR)], 6), 11.6 + k / 2.2, 0.25)
+    place(hits, glock(96), word_t("milímetro") + 0.1, 0.12)
+    place(sfx, click(), word_t("foto") - 0.02, 0.45)
+    place(sfx, flash_pop(), word_t("foto"), 0.18)
+    for k in range(5):
+        place(sfx, click(), t0("frames2") + 0.2 * k, 0.3)
+        place(sfx, flash_pop(), t0("frames2") + 0.2 * k + 0.01, 0.06)
+    place(sfx, S["slam"], cue_t("card", "24"), 0.4)
+    place(hits, timpani(36, 1.0), word_t("veinticuatro"), 0.45)
+    place(sfx, projector(t1("frames3") - t0("frames3") - 0.2, 24), t0("frames3") + 0.1, 0.1)
+
+    # ---- Spielberg: footsteps, a handshake, the sketches
+    walk(sfx, t0("hire") + 0.02, 18.95, 0.32, 0.25)
+    place(sfx, rustle(0.4), 19.05, 0.15)
+    place(sfx, page_flip(), 19.62, 0.35)
+    place(hits, brass([41, 48, 53, 57], 0.9, bright=0.9), word_t("Jurassic", 20.0), 0.25)
+    # the metal skeleton: the wrench clinks and sparks; months: the calendar flips, the cups pile up
+    for k in range(3):
+        place(sfx, clink(), 21.63 + 0.7 * k, 0.25)
+        place(sfx, metal_clunk(), 21.64 + 0.7 * k, 0.1)
+    place(hits, glock(91), 22.7, 0.18)
+    place(hits, glock(96), 22.85, 0.14)
+    for k in range(13):
+        place(sfx, page_flip(), t0("puppet2") + 0.154 * k, 0.12)
+    for k in range(2):
+        place(sfx, clink(), 24.22 + 0.6 * k, 0.2)
+
+    # ---- ILM: the card; the room hums and clicks with keyboards; the ship; two animators sneak; then type like mad
+    place(sfx, S["whoosh"], cue_t("card", "ilm"), 0.2)
+    place(sfx, S["pop"], cue_t("card", "ilm") + 0.15, 0.2)
+    place(sfx, TYPE[: int(2.8 * SR)], t0("ilm") + 0.2, 0.12)
+    blips(sfx, t0("ilm") + 0.3, t1("ilm"), 1.4, 0.06, 1500)
+    place(hits, brass([45, 52, 57], 0.8, bright=0.8), word_t("Star"), 0.22)
+    place(sfx, TYPE[: int(1.3 * SR)], t0("ilm2") + 0.05, 0.25)
+    place(sfx, TYPE[: int(0.6 * SR)], 31.3, 0.3)
+    # a T-rex... inside a computer: beeps; you fly into the screen; it walks on the green grid
+    blips(sfx, t0("wire") + 0.05, t1("wire"), 4.0, 0.12, 1700)
+    place(sfx, RISE, t0("wire2") - 0.5, 0.15)
+    place(sfx, S["whoosh"], t0("wire2") - 0.05, 0.35)
+    place(sfx, zap(0.4, 160), t0("wire2"), 0.12)
+    for k in range(3):
+        place(sfx, tom(55, 0.4), 33.1 + 0.5 * k, 0.22)
+    blips(sfx, t0("wire2") + 0.3, t1("wire2"), 2.5, 0.06, 2100)
+    # a skeleton that walks: a flash, bones clacking; then skin: a shimmer sweeps over it
+    place(sfx, zap(0.3, 140), 35.06, 0.15)
+    place(hits, CR, 35.06, 0.2)
+    for k in range(3):
+        place(sfx, woodblock(1300 - 120 * k), 35.35 + 0.42 * k, 0.2)
+        place(sfx, woodblock(900), 35.42 + 0.42 * k, 0.12)
+    harp_gliss(hits, 36.95, 0.6, 0.45, 72, 101)
+    place(sfx, fwoosh(0.8), 36.95, 0.25)
+    place(hits, glock(96), 37.15, 0.2)
+    # like a real animal: the ground shakes, then it turns and roars at you
+    for k in range(3):
+        stomp(t0("skin2") + 0.507 * k)
+    place(sfx, roar(1.3, 66, 1.4), 39.52, 0.75)
+    place(sfx, boom_far(0.7), 39.55, 0.35)
+    place(hits, timpani(26, 1.6), 39.55, 0.5)
+
+    # ---- the screening room: the projector; the popcorn flies; you watch; a little rain cloud
+    place(sfx, projector(t1("sad2") - t0("screen"), 18), t0("screen"), 0.07)
+    place(sfx, tom(60, 0.3), 40.7, 0.12)
+    place(sfx, tom(55, 0.3), 41.2, 0.12)
+    for k in range(6):
+        place(sfx, S["pop"], 42.32 + 0.05 * k, 0.12)
+    place(hits, glock(86), 42.32, 0.18)
+    sfx += rain(steps([(45.0, t1("sad2"), 1.0)], 0.2)) * 0.06
+    place(hits, tuba(36, 0.4), 46.05, 0.35)
+    place(hits, tuba(31, 0.7), 46.3, 0.35)
+
+    # ---- the puppets go in the box: rustle, the flaps, a thud, dust; Spielberg's footsteps; a hand on your shoulder; a heart
+    place(sfx, rustle(0.5), 46.85, 0.2)
+    place(sfx, thunk(), 47.42, 0.15)
+    place(sfx, thunk(), 47.52, 0.15)
+    place(sfx, S["thud"], 47.62, 0.4)
+    walk(sfx, t0("fire2") + 0.02, 48.95, 0.32, 0.22)
+    place(sfx, rustle(0.3), 49.0, 0.15)
+    place(hits, glock(84), 49.38, 0.2)
+    place(hits, glock(88), 49.5, 0.18)
+
+    # ---- teach the computer to move: the T-rex on the screen falls flat; ERROR; a light bulb
+    place(sfx, slide_whistle(1500, 400, 0.4), 51.5, 0.13)
+    place(sfx, tom(70, 0.35), 51.9, 0.3)
+    place(sfx, buzzer(0.45), 52.0, 0.2)
+    place(hits, glock(96), 52.08, 0.22)
+    place(hits, glock(100), 52.2, 0.16)
+
+    # ---- the Dinosaur Input Device: the card; the sensors pop on; the switch, the current runs down the cable; the leg; the screen
+    place(sfx, S["slam"], cue_t("card", "did"), 0.4)
+    for k in range(4):
+        place(sfx, S["pop"], 52.85 + 0.25 * k, 0.14)
+        place(sfx, click(), 52.86 + 0.25 * k, 0.15)
+    place(sfx, load("powerup"), 54.0, 0.25)
+    place(sfx, zap(0.5, 150), 54.02, 0.15)
+    place(sfx, zap(0.5, 240), 54.95, 0.07)
+    blips(sfx, 54.3, t1("did"), 3.0, 0.06, 1800)
+    blips(sfx, 55.0, 55.5, 6.0, 0.08, 2300)
+    place(sfx, zap(0.4, 240), 56.2, 0.06)
+    place(sfx, zap(0.35, 260), 57.5, 0.08)
+    place(hits, timpani(36, 1.2), word_t("suya!"), 0.45)
+    place(hits, brass([48, 52, 55, 60], 1.0, bright=1.0), word_t("suya!") + 0.05, 0.3)
+    for i, m in enumerate((84, 88, 91, 96)):
+        place(hits, glock(m), 57.85 + 0.06 * i, 0.18)
+
+    # ---- 1993: the premiere; the record: the card, SOLD OUT, a cheer, the money rains; the Oscar: fanfare and applause
+    place(hits, CR, t0("premiere"), 0.4)
+    place(sfx, S["slam"], cue_t("card", "record"), 0.4)
+    place(hits, timpani(36, 1.4), cue_t("card", "record"), 0.45)
+    place(sfx, S["slam"], 62.02, 0.3)
+    place(sfx, metal_clunk(), 62.03, 0.2)
+    place(sfx, CHEER, 62.1, 0.3)
+    place(sfx, coins_pour(0.9, 20), 62.85, 0.08)
+    place(hits, CR, t0("oscar"), 0.35)
+    place(sfx, S["pop"], cue_t("card", "oscar"), 0.3)
+    place(hits, brass([48, 52, 55, 60], 1.3, bright=1.0), word_t("Óscar"), 0.35)
+    place(hits, timpani(36, 1.4), word_t("Óscar"), 0.4)
+    place(sfx, CLAP, 64.55, 0.25)
+    place(sfx, CHEER, 64.6, 0.12)
+
+    # ---- and your line? a question; the set: the clapperboard; the actors; the joke lands, you and Spielberg laugh, the T-rex roars
+    place(hits, glock(84), 65.4, 0.2)
+    place(hits, glock(79), 65.55, 0.16)
+    place(sfx, woodblock(1050), 67.15, 0.55)
+    place(sfx, woodblock(780), 67.16, 0.4)
+    place(sfx, slide_whistle(500, 900, 0.3), 71.35, 0.06)
+    place(sfx, S["whoosh"], 73.95, 0.3)
+    place(hits, timpani(38, 1.0), t_end + 0.02, 0.4)
+    place(hits, brass([50, 54, 57, 62], 0.9, bright=1.0), t_end + 0.05, 0.25)
+    place(sfx, laugh(1.6, 200, 6.8), 74.05, 0.12)
+    place(sfx, laugh(1.4, 150, 6.0), 74.2, 0.12)
+    place(sfx, roar(0.8, 210, 0.6), 74.62, 0.28)
+    harp_gliss(hits, 75.0, 0.6, 0.4, 72, 101, (2, 4, 6, 7, 9, 11, 1))
+    place(hits, glock(86), 75.25, 0.18)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master

@@ -4,6 +4,8 @@ Canal de curiosidades: historia, animales y sucesos sorprendentes, contados en e
 persona («tú»), con el estilo toon de este repo (three.js, contornos, personajes de cabeza grande, tarjetas y
 subtítulos palabra a palabra). No cambiar la identidad ni el estilo: perfeccionarlo. Cada vídeo debe parecer
 una pequeña película animada. Calidad y retención por encima de la velocidad.
+**Temas ahora: películas muy conocidas** (historias reales de su rodaje que casi nadie sabe), cada Short pensado
+también como capítulo de un vídeo largo.
 
 ## Guion y ritmo
 - **Gancho en el primer segundo**: la voz empieza a la vez que la imagen (sin pausa al principio) y la primera
@@ -45,7 +47,7 @@ una pequeña película animada. Calidad y retención por encima de la velocidad.
    - personajes con animación natural · escenarios variados y detallados · subtítulos sincronizados y sin tapar
    - sonido claro · sin negros ni errores visuales · transiciones fluidas · final bien desarrollado
 3. Corregir con renders parciales (`--from/--to` + empalme) y volver a pasar el QA.
-4. Entrega: título + hashtags juntos en una línea de **95 caracteres como máximo** (máx. 5 hashtags).
+4. Entrega: título + **exactamente 5 hashtags** juntos en una línea de **95 caracteres como máximo**.
 
 ## Cosas técnicas aprendidas
 - `scripts/render.mjs build/X --stills "t1,t2"` para revisar encuadres antes del render completo.
