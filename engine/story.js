@@ -15,7 +15,7 @@ import { Cards } from './cards.js';
 //
 // story module: export async function build(ctx) -> {
 //   sets:  { name: { group?, env: { fog, hemi, sun, fill, rim, exposure, sat, warm, vig, bloom, shadow }, apply?() } },
-//   shots: { name: { set, cam: { pos, to, look, lookTo, fov, fovTo, ease } | (c) => ({ pos, look, fov, roll }),
+//   shots: { name: { set (a name, or (c) => name to change set inside a shot), cam: { pos, to, look, lookTo, fov, fovTo, ease } | (c) => ({ pos, look, fov, roll }),
 //                    act?(c), focus?, dof?, hand?, cap?, shadow?: { at: [x, z], size } } },
 //   cards: { key: card definition (see cards.js) }, css?: string, frame?(t) }
 // act(c) gets c = { t, s, u, dur, since(cue), cue(cue) } and may set c.shake, c.flash, c.chroma, c.focus, c.blur.
@@ -179,7 +179,7 @@ function renderAt(t) {
     since: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x && t >= x.t ? t - x.t : -1; },
     shake: 0, flash: 0, chroma: 0, blur: 0, focus: null, fade: 0,
   };
-  applySet(def.set);
+  applySet(typeof def.set === 'function' ? def.set(c) : def.set);
   for (const a of ctx.actors) a.visible = false;
   if (story.frame) story.frame(t, c);
   if (def.act) def.act(c);

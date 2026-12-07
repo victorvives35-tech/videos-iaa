@@ -4856,7 +4856,268 @@ def score_borrado():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado}
+def laugh(dur=1.6, f0=180, rate=6.5):
+    """a toon belly laugh: buzzy "ha" syllables with a breathy edge, slowly falling"""
+    n = int(dur * SR)
+    out = np.zeros(n)
+    t = 0.0
+    while t < dur - 0.15:
+        m = int(0.11 * SR)
+        tm = np.arange(m) / SR
+        f = f0 * (1.15 - 0.25 * t / dur) * (1 + 0.06 * np.sin(2 * np.pi * 30 * tm))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        v = filt(np.sin(ph) + 0.3 * np.sign(np.sin(ph)), lo=350, hi=1500) + filt(rng.standard_normal(m), lo=800, hi=3200) * 0.35
+        place(out, v * np.sin(np.pi * np.clip(tm / 0.11, 0, 1)) ** 1.5, t, rng.uniform(0.7, 1.0))
+        t += 1 / rate + rng.uniform(-0.015, 0.015)
+    return norm(out * ar(n, 0.02, 0.2))
+
+
+def score_caja():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"jingle": build_jingle(), "dread": build_dread(), "heist": build_heist(), "sneak": build_sneak(), "thunder": build_thunder(),
+             "sunset": build_sunset(), "news": build_newsreel(), "puppy": build_puppy(), "magic": build_magic(), "slow": build_slow(True, 60)}
+
+    # ---- music: the carol on Christmas morning, a drone when the box is empty, a 70s groove for the deal, pizzicato when they laugh,
+    # the churning ostinato for the storm, a beach sunset, the newsreel fanfare for the premiere and the record, a busy romp in the
+    # factory, celesta for the certificate, the carol again in spring, the groove for the money, a calm close at the auction
+    jingle = {"hook": dict(bass=1, pah=1, bells=1, mel=1, glk=0.8, cel=0.6, drums=0.5), "hookb": dict(bass=1, pah=1, bells=1, mel=1, glk=0.8, cel=0.6, drums=0.6),
+              "spring": dict(bass=1, pah=1, bells=0.9, mel=1, glk=0.8, brass=0.8, drums=0.7), "springb": dict(bass=1, pah=1, bells=1, mel=1, glk=0.9, brass=0.9, drums=0.8)}
+    dread = {"hook2": dict(drone=1, trem=0.8, pulse=0.6), "hook3": dict(drone=0.9, trem=0.7, pulse=0.8, cel=0.5)}
+    heist = {"title": dict(bass=1, keys=1, lead=1, hat=1, vib=1), "reject": dict(bass=0.9, keys=0.8, hat=0.8, vib=0.8),
+             "reject2": dict(bass=1, keys=0.8, hat=1), "yes": dict(bass=1, keys=1, lead=1, hat=1), "deal": dict(bass=0.9, keys=0.8, hat=0.8, vib=1),
+             "deal2": dict(bass=1, keys=1, lead=0.8, hat=1), "rights": dict(bass=1, keys=1, lead=1, hat=1, vib=0.8),
+             "toys": dict(bass=1, keys=1, lead=1, hat=1, vib=1), "money": dict(bass=1, keys=1, lead=1, hat=1, vib=1),
+             "sale": dict(bass=1, keys=1, lead=1, hat=1), "saleb": dict(bass=1, keys=1, lead=1, hat=1, vib=1)}
+    sneak = {"laugh": dict(pizz=1, bsn=1, snap=1, glk=0.6), "laughb": dict(pizz=1, bsn=1, snap=1), "laughc": dict(pizz=1, bsn=1, snap=1, glk=0.6),
+             "box": dict(pizz=1, bsn=1, snap=1, glk=0.8)}
+    thunder = {"shoot": dict(ost=1, timp=1, trem=1, brass=0.8), "shoot2": dict(ost=0.5, trem=0.6)}
+    sunset = {"hawaii": dict(pad=1, harp=1, bass=0.8, solo=0.9, glk=0.7), "phone": dict(pad=0.8, harp=0.7, bass=0.6)}
+    news = {"premiere": dict(tpt=1, low=1, snare=1, cym=1, glk=0.8), "premiereb": dict(tpt=0.8, low=1, snare=0.8, glk=0.8), "queue": dict(tpt=1, low=1, snare=1, glk=0.8),
+            "record": dict(tpt=1, low=1, snare=1, cym=1, glk=1)}
+    puppy = {"kids": dict(pizz=1, xylo=0.8, clar=0.8, wood=0.6), "factory": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=1)}
+    magic = {"cert": dict(cel=1, harp=0.9, pad=0.8, bells=0.5)}
+    slow = {"end": dict(pad=0.8, harp=0.9, bass=0.6), "end2": dict(pad=1, harp=1, bass=0.9, solo=0.9, glk=0.6),
+            "end3": dict(pad=1, harp=1, bass=1, solo=1, glk=0.8)}
+    music = np.zeros(N)
+    lv = {"jingle": 0.95, "dread": 0.9, "heist": 0.9, "sneak": 0.9, "thunder": 0.95, "sunset": 0.9, "news": 0.9, "puppy": 0.9, "magic": 0.85, "slow": 0.85}
+    for name, arrg, restarts in [
+        ("jingle", jingle, [(0.0, 0), (t0("spring"), 0)]),
+        ("dread", dread, [(t0("hook2"), 0)]),
+        ("heist", heist, [(t0("title"), 0), (t0("yes"), 4), (t0("money"), 0)]),
+        ("sneak", sneak, [(t0("laugh"), 0), (t0("box"), 0)]),
+        ("thunder", thunder, [(t0("shoot"), 0)]),
+        ("sunset", sunset, [(t0("hawaii"), 0), (t0("phone"), 4)]),
+        ("news", news, [(t0("premiere"), 0), (t0("record"), 0)]),
+        ("puppy", puppy, [(t0("kids"), 0)]),
+        ("magic", magic, [(t0("cert"), 0)]),
+        ("slow", slow, [(t0("end"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    BOOMX = load("boom")
+    CLAP = load("clap")
+    CHEER = load("cheer")
+
+    # ---- ambiences: the living room full of children, the offices' hum, the desert wind, the beach, the crowds, the factory floor
+    place(sfx, kids(t1("hook3") - 0.0), 0.0, 0.1)
+    place(sfx, kids(t1("cert") - at("cert", 0.5)), at("cert", 0.5), 0.05)
+    sfx += hum(steps([(t0("reject"), t1("laughc"), 1.0), (t0("sale"), t1("saleb"), 0.7), (t0("factory"), at("cert", 0.5), 1.2)], 0.15)) * 0.05
+    sfx += wind(steps([(t0("shoot"), t1("shoot"), 1.0), (t0("shoot2"), t1("shoot2"), 0.35)], 0.2)) * 0.4
+    sfx += surf(steps([(t0("hawaii"), t1("hawaii"), 1.0), (t0("phone"), t1("record"), 0.6)], 0.15)) * 0.2
+    for a, g in [(at("hawaii", 0.2), 0.22), (at("hawaii", 0.75), 0.2), (at("phone", 0.3), 0.12), (at("record", 0.6), 0.15)]:
+        place(sfx, gull(), a, g)
+    place(sfx, babble(t1("queue") - t0("premiere"), 14), t0("premiere"), 0.2)
+    place(sfx, kids(t1("queue") - t0("queue")), t0("queue"), 0.1)
+    place(sfx, babble(t1("end3") - t0("end2") + 0.5, 10), t0("end2"), 0.1)
+    birds(sfx, t0("spring"), at("spring", 0.5), 1.4)
+
+    # ---- the hook: the card slams, sleigh bells; the paper tears; every child rips theirs open; the flaps open on nothing
+    place(sfx, S["slam"], cue_t("card", "hook"), 0.5)
+    place(hits, CR, 0.31, 0.4)
+    place(hits, sleigh(12, 0.12), 0.31, 0.4)
+    place(sfx, rip(0.4), 0.6, 0.7)
+    place(sfx, rustle(0.5), 0.9, 0.35)
+    for tt_ in (2.55, 2.95, 3.4):
+        place(sfx, rip(0.3), tt_ - 0.05, 0.35)
+    place(sfx, kids(1.2), 2.4, 0.18)
+    place(sfx, creak(0.9, 60, 95, 1400), 3.6, 0.12)
+    # "y la caja está vacía": the music drops out, a low hit, the question marks pop
+    place(hits, timpani(31, 2.2), word_t("vacía!") - 0.03, 0.75)
+    place(sfx, BOOMX, word_t("vacía!") - 0.03, 0.25)
+    place(hits, brass([31, 38, 43], 1.6, bright=0.5), word_t("vacía!"), 0.4)
+    for k in range(3):
+        place(sfx, S["pop"], 5.9 + 0.08 * k, 0.2)
+    # "y la culpa... es tuya": the kid lifts the box, points at you
+    place(hits, tuba(36, 0.5), word_t("culpa") + 0.4, 0.4)
+    place(hits, timpani(38, 1.4), word_t("tuya."), 0.6)
+    place(hits, brass([38, 45, 50, 53], 0.9, bright=0.9), word_t("tuya."), 0.35)
+
+    # ---- you, typing the script; the carriage bell when you look up
+    place(hits, CR, t0("title"), 0.45)
+    place(sfx, load("typing")[: int(0.8 * SR)], t0("title"), 0.35)
+    place(sfx, bell_tone(2100, 0.8), 9.72, 0.25)
+
+    # ---- the boardroom: a clock, a snore; your toy rocket swoops; then three stamps, three noes
+    for k in range(4):
+        place(sfx, S["tick"], t0("reject") + 0.2 + 0.5 * k, 0.15)
+    place(sfx, man_snore(1.6), at("reject", 0.15), 0.12)
+    place(sfx, slide_whistle(700, 1700, 0.7), 12.7, 0.12)
+    place(sfx, zwip(0.4), 13.4, 0.25)
+    for th in (14.45, 15.12, 15.83):
+        place(sfx, S["slam"], th, 0.55)
+        place(sfx, thunk(), th, 0.4)
+    place(hits, tuba(33, 0.35), word_t("no.") + 0.15, 0.45)
+    place(hits, tuba(32, 0.7), word_t("no.") + 0.45, 0.45)
+
+    # ---- at last a yes: the chair, the handshake; the money slides over; you push it back; "¡otra cosa!"
+    place(sfx, creak(0.5, 45, 70, 700), 16.5, 0.2)
+    place(hits, CR, word_t("acepta."), 0.35)
+    place(hits, brass([41, 48, 53, 57], 0.9, bright=0.9), word_t("acepta."), 0.3)
+    place(sfx, CLAP[: int(0.3 * SR)], 17.25, 0.3)
+    place(sfx, rustle(1.2), 18.35, 0.35)
+    place(sfx, coins_pour(0.9), word_t("dinero") + 0.05, 0.18)
+    place(sfx, rustle(0.7), 20.2, 0.35)
+    place(hits, glock(91), 20.62, 0.35)
+    place(hits, glock(96), 20.74, 0.3)
+    # the pen writes "Secuelas"... and the toy pops up: "¡juguetes!"
+    place(sfx, scratch(0.95, 7), 21.65, 0.35)
+    place(sfx, S["pop"], 23.25, 0.4)
+    place(sfx, boing(300, 0.5), 23.3, 0.12)
+    for k, m in enumerate((84, 88, 91, 96)):
+        place(hits, glock(m), word_t("juguetes!") + 0.04 * k, 0.25)
+    place(hits, CR, word_t("juguetes!"), 0.3)
+
+    # ---- the studio laughs; "¿juguetes?"; into the bin it goes
+    place(sfx, laugh(1.9, 170), 24.55, 0.35)
+    place(sfx, laugh(1.7, 230, 7.2), 24.7, 0.28)
+    place(sfx, laugh(1.5, 140, 5.8), 24.9, 0.25)
+    place(hits, bassoon(50, 0.2), word_t("¿juguetes?") + 0.1, 0.4)
+    place(hits, bassoon(57, 0.3), word_t("¿juguetes?") + 0.3, 0.4)
+    place(sfx, S["whoosh"], 27.88, 0.35)
+    place(sfx, metal_clunk(), 28.3, 0.5)
+    place(sfx, laugh(0.9, 190), 28.4, 0.2)
+    place(hits, tuba(31, 0.6), word_t("nada!") + 0.35, 0.4)
+
+    # ---- the shoot: a sandstorm, the canvas flaps, the camera crashes over; the clapper; you, sure it will fail
+    place(hits, CR, t0("shoot"), 0.45)
+    place(hits, timpani(38, 1.4), word_t("caos"), 0.55)
+    for k in range(6):
+        place(sfx, filt(rng.standard_normal(int(0.12 * SR)), lo=300, hi=2500) * ar(int(0.12 * SR), 0.005, 0.08), t0("shoot") + 0.1 + 0.22 * k, 0.12)
+    place(sfx, smash(), 30.25, 0.45)
+    place(sfx, S["thud"], 30.3, 0.5)
+    place(sfx, woodblock(950), 30.8, 0.6)
+    place(sfx, woodblock(700), 30.81, 0.4)
+    sad_trombone(word_t("fracaso") + 0.25, hits, 0.3)
+
+    # ---- Hawaii: waves, gulls, the flag in the sandcastle
+    place(sfx, S["pop"], 33.45, 0.25)
+    place(hits, glock(88), word_t("Hawái.") + 0.1, 0.2)
+    place(hits, glock(93), word_t("Hawái.") + 0.25, 0.2)
+
+    # ---- the premiere: the card, the marquee, the projector rolls; the queues round the block
+    place(hits, CR, t0("premiere"), 0.45)
+    place(sfx, S["slam"], t0("premiere") + 0.05, 0.3)
+    place(sfx, projector(t1("premiereb") - 37.7, 20), 37.7, 0.12)
+    place(hits, timpani(36, 1.4), word_t("32"), 0.5)
+    place(sfx, honk(), at("queue", 0.6), 0.12)
+
+    # ---- the phone rings by the beach bar; "¡pon las noticias!": the TV clicks on
+    ringing(sfx, t0("phone"), 42.6, 0.45, 0.5, 0.2, (1200, 1500))
+    place(sfx, pickup(), 42.6, 0.5)
+    place(sfx, static(0.5), 43.52, 0.15)
+    place(sfx, click(), 43.5, 0.4)
+    place(hits, brass([48, 55, 60], 0.5, bright=0.9), 43.6, 0.12)
+
+    # ---- the record: the fanfare, cheers; the sandcastle flattens as you jump
+    place(hits, CR, t0("record"), 0.45)
+    place(sfx, S["slam"], t0("record"), 0.3)
+    place(sfx, CHEER, t0("record") + 0.1, 0.25)
+    place(sfx, crunch(0.5, 18), 46.2, 0.3)
+    place(hits, brass([48, 52, 55, 60], 1.2, bright=0.9), word_t("historia."), 0.35)
+
+    # ---- the empty shelves: "AGOTADO"; the factory races: presses, the belt, the clock spinning, the calendar flying
+    place(hits, tuba(36, 0.4), word_t("muñecos...") + 0.5, 0.4)
+    place(sfx, press_clatter(t1("factory") - t0("factory"), 4.5), t0("factory"), 0.2)
+    for k in range(int((t1("factory") - t0("factory")) / 0.18)):
+        place(sfx, S["tick"], t0("factory") + 0.18 * k, 0.12)
+    for k in range(6):
+        place(sfx, page_flip(), 51.15 + 0.05 * k, 0.25)
+    place(hits, brass([37, 43, 49], 0.8, bright=1.0), word_t("Navidad.", 50.0), 0.35)
+    place(hits, timpani(37, 1.2), word_t("Navidad.", 50.0), 0.5)
+
+    # ---- the idea: a bulb pings over the boss; "una caja vacía"
+    place(hits, glock(91), 52.42, 0.4)
+    place(hits, glock(98), 52.54, 0.35)
+    place(sfx, zap(0.15, 220), 52.4, 0.1)
+    place(hits, bassoon(45, 0.4), word_t("vacía...") + 0.2, 0.45)
+    place(sfx, boing(180, 0.6), 53.65, 0.15)
+
+    # ---- the certificate floats down into the box, the flaps close; at home, a child reads it
+    harp_gliss(hits, word_t("certificado:") - 0.1, 0.7, 0.5, 72, 96, C_MAJOR)
+    place(sfx, rustle(0.5), 54.95, 0.25)
+    place(sfx, thunk(), 56.3, 0.35)
+    place(hits, glock(96), 57.55, 0.15)
+
+    # ---- spring 1978: the postman, the parcel, the shout; the counter races; the tills ring and ring
+    place(hits, CR, t0("spring"), 0.45)
+    walk(sfx, t0("spring"), 59.25, 0.36, 0.25)
+    place(sfx, CHEER, 59.3, 0.2)
+    counter_ticks(sfx, cue_t("card", "sold"), 2.2, 0.3)
+    for k in range(3):
+        place(sfx, chaching(), 60.9 + 0.7 * k, 0.35)
+    place(sfx, coins_pour(1.4), 61.0, 0.15)
+    place(hits, brass([48, 52, 55, 60], 1.0, bright=0.9), word_t("juguetes.", 60.0), 0.3)
+
+    # ---- the rights worth nothing: it rains money; multimillionaire
+    place(sfx, rustle(1.6), t0("money") + 0.2, 0.25)
+    place(sfx, rustle(1.6), at("money", 0.5), 0.25)
+    place(hits, CR, word_t("multimillonario"), 0.4)
+    place(sfx, CHEER, word_t("multimillonario"), 0.18)
+    place(sfx, chaching(), word_t("multimillonario") + 0.1, 0.35)
+
+    # ---- 2012: the card counts up, the pen signs, the handshake, the camera flashes
+    place(sfx, S["slam"], cue_t("card", "sale"), 0.25)
+    counter_ticks(sfx, cue_t("card", "sale"), 2.2, 0.3)
+    place(sfx, scratch(1.2, 6), 66.4, 0.25)
+    for tf in (68.9, 69.45, 70.1):
+        place(sfx, flash_pop(), tf, 0.3)
+    place(sfx, chaching(), word_t("dólares."), 0.35)
+    place(hits, brass([48, 52, 55, 60], 1.0, bright=0.9), word_t("dólares."), 0.3)
+
+    # ---- the ending: the spotlight clunks on; the auction murmurs; paddles; the gavel; a calm swell and a harp after the last word
+    place(sfx, metal_clunk(), t0("end") + 0.05, 0.2)
+    place(hits, glock(84), word_t("vacía?") + 0.15, 0.15)
+    for k in range(4):
+        place(sfx, rustle(0.3), 73.3 + 0.17 * k, 0.15)
+    place(sfx, knock(), 74.28, 0.7)
+    place(sfx, thunk(), 74.29, 0.5)
+    place(hits, brass([36, 48, 55, 60], DUR - t0("end3") + 0.3, bright=0.35, swell=True), t0("end3"), 0.2)
+    place(hits, timpani(36, 2.0), word_t("dólares.", 73.0), 0.35)
+    harp_gliss(hits, t_end + 0.15, 1.0, 0.6, 72, 101, C_MAJOR)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master

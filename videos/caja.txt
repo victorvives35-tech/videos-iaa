@@ -1,0 +1,25 @@
+# "La caja vacía" (1973-1978): George Lucas renuncia a pedir más dinero por su película de naves espaciales a cambio de los
+# derechos de las secuelas y de los juguetes; nadie cree en ella, arrasa, y la juguetera, sin tiempo para fabricar los muñecos,
+# vende por Navidad de 1977 una caja vacía con un certificado. Contado en segunda persona: tú eres George Lucas.
+# Basado en hechos reales, dramatizado. No se muestra nada de la película (ni personajes, ni naves, ni logotipos):
+# solo los despachos, el rodaje, la playa, el cine, la fábrica, la juguetería, la caja con su certificado y la subasta.
+# Los planos y tarjetas están en engine/stories/caja.js.
+@engine: story
+@story: caja
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{pause:-0.03}{cam:hook}{card:hook}[shouting] ¡Navidad de 1977: {cam:hookb@-0.6}miles de niños abren su regalo... {cam:hook2}y la caja está *vacía*! {cam:hook3}[mischievously] Y la culpa... es *tuya*.
+{cam:title!}{card:title}Eres *George Lucas*. {cam:reject}Años antes, nadie quiere tu película de *naves espaciales*: {cam:reject2}un estudio tras otro te dice que *no*.
+{cam:yes!}Por fin, uno acepta. {cam:deal}Podrías pedir mucho más dinero... {cam:deal2}pero pides otra cosa: {cam:rights}los derechos de las *secuelas*... {cam:toys}¡y de los *juguetes*! {cam:laugh}En el estudio se ríen: [laughs] {cam:laughb@-0.09}¿juguetes? ¡Eso no vale {cam:laughc@-0.17}*nada*!
+{cam:shoot!}El rodaje es un *caos*, {cam:shoot2}y estás tan seguro del fracaso {cam:hawaii}que el día del estreno te vas de vacaciones a *Hawái*.
+{cam:premiere!}{card:premiere}Pero en mayo de 1977 se estrena {cam:premiereb@-0.29}en solo *32 cines*... {cam:queue}y las colas dan la vuelta a la manzana. {cam:phone}Allí te llaman: [excited] «¡Pon las *noticias*!». {cam:record}{card:record}Se convierte en la película más taquillera de la *historia*.
+{cam:kids!}Todos los niños quieren los muñecos... {cam:factory}pero la juguetera no llega a tiempo para *Navidad*. {cam:box}Su solución: vender una *caja vacía*... {cam:cert}con un certificado: [whispers] «tus muñecos llegarán en primavera».
+{cam:spring!}{card:sold}En 1978 vende más {cam:springb@0.05}de *40 millones* de juguetes. {cam:money}Esos derechos que no valían nada te hacen *multimillonario*, {cam:sale}{card:sale}y en 2012 vendes tu compañía por más de {cam:saleb@-0.11}*4.000 millones* de dólares.
+{cam:end!}¿Y aquella caja vacía? {cam:end2}[warmly] Hoy se subasta {cam:end3}por *miles de dólares*.
