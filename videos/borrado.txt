@@ -1,0 +1,26 @@
+# "La película que se borró" (Pixar, Point Richmond, 1998): un comando lanzado por error borra casi toda Toy Story 2,
+# las copias de seguridad llevaban semanas fallando, y la salva la copia que una técnica, recién madre, tenía en casa.
+# Contado en segunda persona: tú eres Oren Jacob, director técnico asociado. Basado en hechos reales, dramatizado.
+# No se muestran personajes ni escenas de la película: solo el estudio, sus pantallas, el equipo, la casa, el coche y el estreno.
+# Los planos y tarjetas están en engine/stories/borrado.js.
+@engine: story
+@story: borrado
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{cam:hook}{card:hook}[shouting] ¡Tu película se está *borrando*... {cam:hook2}delante de tus ojos! {cam:hook3}Escenas, personajes, decorados... {cam:hook3b}¡todo *desaparece*! {cam:plug!}[urgent] «¡Desenchufad el *servidor*!».
+{cam:title!}{card:title}Eres *Oren Jacob*, de Pixar. {cam:title2}{card:where}Es 1998 y {cam:title3}estáis haciendo *Toy Story 2*.
+{cam:cmd!}Alguien ha lanzado por error un comando {cam:cmd2}que *lo borra todo*. {cam:lost}Y cuando por fin se para... {cam:lost2}{card:lost}falta el *90%* de la película.
+{cam:backup!}Tranquilo: hay copias de seguridad... {cam:backup2}[nervous] que llevaban semanas *fallando*.
+{cam:galyn!}{card:galyn}Pero tu compañera *Galyn Susman* {cam:baby}acaba de tener un *bebé*, {cam:home}y trabaja desde casa... {cam:copy}¡con *una copia* de la película!
+{cam:drive!}Vais corriendo a su casa: {cam:wrap}envolvéis el ordenador en *mantas*, {cam:belt}le ponéis el *cinturón*... {cam:road}{card:speed}y volvéis a *55 por hora*, {cam:road2}con las luces de emergencia.
+{cam:weekend!}{card:weekend}Durante un fin de semana revisáis *30.000 archivos*, {cam:weekend2}uno a uno. {cam:saved}[excited] ¡Y la película *se salva*!
+{cam:screen!}Pero meses después, tus jefes la ven... {cam:screen2}[sighs] y deciden que *no es buena*. {cam:redo}Así que la rehacéis casi entera {cam:redo2}{card:redo}en solo *nueve meses*.
+{cam:premiere!}{card:premiere}Se estrena en 1999... {cam:box}{card:box}y recauda unos *500 millones* de dólares.
+{cam:end!}La película que un comando casi borró... {cam:end2}[warmly] la salvó una madre {cam:end3}que *trabajaba desde casa*.

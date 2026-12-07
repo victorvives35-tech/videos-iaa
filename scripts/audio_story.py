@@ -4579,7 +4579,284 @@ def score_bruce():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce}
+def screech(dur=0.7, f0=2300):
+    """tyres squealing round a corner"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 + 0.035 * np.sin(2 * np.pi * 23 * t)) * (1 - 0.12 * t / dur)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = 0.5 * np.sin(ph) + 0.25 * np.sin(2.01 * ph) + filt(rng.standard_normal(n), lo=1500, hi=5000) * 0.6
+    return norm(x * ar(n, 0.04, 0.25))
+
+
+def coo(dur=0.5, f0=520):
+    """a baby's coo"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f0 * (1 + 0.28 * np.sin(np.pi * t / dur))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.15 * np.sin(3 * ph)
+    return norm(filt(x, lo=300, hi=2600) * ar(n, 0.06, 0.2))
+
+
+def printer(sec, rate=36):
+    """a dot-matrix printer chattering out a long list"""
+    out = np.zeros(int((sec + 0.2) * SR))
+    m = int(0.012 * SR)
+    tm = np.arange(m) / SR
+    hit = np.sin(2 * np.pi * 1450 * tm) * np.exp(-tm * 300) + filt(rng.standard_normal(m), lo=1500, hi=6000) * np.exp(-tm * 400) * 0.6
+    k = 0
+    while k / rate < sec:
+        line = (k // 18) % 2
+        place(out, hit, k / rate, 0.45 + 0.4 * rng.random() if line == 0 else 0.25)
+        k += 1
+    feed = filt(rng.standard_normal(len(out)), lo=200, hi=900) * 0.15
+    return norm(out + feed)
+
+
+def glitch(dur=0.35):
+    """digital break-up: a bit-crushed buzz that stutters"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = rng.uniform(180, 420)
+    x = np.sign(np.sin(2 * np.pi * f * t)) * 0.5 + filt(rng.standard_normal(n), lo=2000, hi=8000) * 0.5
+    gate = (np.floor(t * rng.uniform(25, 45)) % 2 == 0).astype(float)
+    x = np.round(x * 6) / 6
+    return norm(x * gate * ar(n, 0.002, 0.04))
+
+
+def score_borrado():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def at(name, u):
+        s_ = shot(name)
+        return s_["t0"] + u * (s_["t1"] - s_["t0"])
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    yank = 7.72
+    tunes = {"storm": build_storm(), "dread": build_dread(), "heist": build_heist(), "thunder": build_thunder(), "sneak": build_sneak(),
+             "magic": build_magic(), "puppy": build_puppy(), "sad": build_slow(False, 62), "news": build_newsreel(), "slow": build_slow(True, 60)}
+
+    # ---- music: the storm for the deletion, the drone once the power is cut, an office groove for 1998, a pounding ostinato for the
+    # command, pizzicato hope at the backups, celesta for Galyn's copy, a comic romp for the drive, the groove again for the weekend,
+    # a magic swell when it's saved, a minor lament at the screening, the ostinato for the redo, the fanfare for the premiere, a calm close
+    storm = {"hook": dict(ost16=1, drums=1, brass=1, high=0.8), "hook2": dict(ost16=1, drums=1, brass=1, choir=0.8, high=1),
+             "hook3": dict(ost16=1, drums=1, brass=1, choir=1, high=1), "hook3b": dict(ost16=1, drums=1, brass=1, choir=1, high=1),
+             "plug": dict(ost16=1, drums=1, high=0.8)}
+    dread = {"title": dict(drone=0.8, cel=0.8), "lost": dict(drone=1, trem=0.5), "lost2": dict(drone=1, trem=0.8, pulse=0.7),
+             "backup2": dict(drone=0.9, pulse=0.8, trem=0.6)}
+    heist = {"title2": dict(bass=1, keys=1, hat=1, vib=1), "title3": dict(bass=1, keys=1, lead=1, hat=1, vib=0.8),
+             "weekend": dict(bass=1, keys=1, lead=1, hat=1), "weekend2": dict(bass=1, keys=0.8, hat=1, vib=0.8)}
+    thunder = {"cmd": dict(ost=1, trem=0.6), "cmd2": dict(ost=1, timp=1, trem=1, brass=0.8),
+               "redo": dict(ost=1, timp=0.6), "redo2": dict(ost=1, timp=0.9, brass=0.7)}
+    sneak = {"backup": dict(pizz=1, glk=0.6)}
+    magic = {"galyn": dict(cel=1, harp=0.8, pad=0.7), "baby": dict(cel=1, harp=0.9, pad=0.8, bells=0.5), "home": dict(cel=1, harp=1, pad=0.8, bass=0.6),
+             "copy": dict(cel=1, harp=1, pad=1, bass=0.9, choir=1, bells=0.8), "saved": dict(cel=1, harp=1, pad=1, bass=1, choir=1, bells=1)}
+    puppy = {"drive": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=1), "wrap": dict(pizz=1, xylo=0.8, clar=1, wood=0.8),
+             "belt": dict(pizz=1, xylo=1, bsn=1, clar=0.8), "road": dict(pizz=0.9, bsn=1, wood=0.7), "road2": dict(pizz=1, xylo=0.8, bsn=1, clar=1, wood=0.8)}
+    sad = {"screen": dict(pad=0.9, harp=0.6, bass=0.7), "screen2": dict(pad=1, harp=0.8, bass=0.9, solo=1)}
+    news = {"premiere": dict(tpt=1, low=1, snare=1, cym=1, glk=0.8), "box": dict(tpt=1, low=1, snare=1, cym=1, glk=1)}
+    slow = {"end": dict(pad=0.8, harp=1, bass=0.6), "end2": dict(pad=1, harp=1, bass=0.9, solo=0.9, glk=0.6), "end3": dict(pad=1, harp=1, bass=1, solo=1, glk=0.8)}
+    music = np.zeros(N)
+    lv = {"storm": 1.0, "dread": 0.85, "heist": 0.9, "thunder": 0.95, "sneak": 0.85, "magic": 0.85, "puppy": 0.9, "sad": 0.8, "news": 0.9, "slow": 0.85}
+    for name, arrg, restarts in [
+        ("storm", storm, [(0.0, 0)]),
+        ("dread", dread, [(t0("title"), 0), (t0("lost"), 0), (t0("backup2"), 2)]),
+        ("heist", heist, [(t0("title2"), 0), (t0("weekend"), 0)]),
+        ("thunder", thunder, [(t0("cmd"), 0), (t0("redo"), 0)]),
+        ("sneak", sneak, [(t0("backup"), 0)]),
+        ("magic", magic, [(t0("galyn"), 0), (t0("saved"), 4)]),
+        ("puppy", puppy, [(t0("drive"), 0)]),
+        ("sad", sad, [(t0("screen"), 0)]),
+        ("news", news, [(t0("premiere"), 0)]),
+        ("slow", slow, [(t0("end"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        if name == "storm":  # the plug comes out: the music dies with the machines
+            a, b = int(yank * SR), int((yank + 0.25) * SR)
+            x[a:b] *= np.linspace(1, 0, b - a) ** 2
+            x[b:] = 0
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    # the tape goes slack as the power dies
+    a = int(yank * SR)
+    music[a:a + int(0.6 * SR)] *= np.linspace(1, 0, int(0.6 * SR))
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    BOOMX = load("boom")
+    ERASE, POWD, TYPE = load("erase"), load("powerdown"), load("typing")
+
+    # ---- ambiences: the studio's room tone and air-con, the machine room's fans, birds in her street, the evening crickets
+    studio = ["hook", "hook2", "hook3", "hook3b", "title", "title3", "cmd", "cmd2", "lost", "lost2", "weekend", "weekend2", "saved", "redo", "redo2", "end"]
+    sfx += hum(steps([(t0(n), t1(n), 0.5 if n in ("lost", "lost2", "title", "end") else 1.0) for n in studio], 0.12)) * 0.04
+    sfx += norm(filt(rng.standard_normal(N), lo=150, hi=1800)) * steps([(t0("plug"), yank, 1.0), (t0("backup"), t1("backup2"), 0.5)], 0.1) * 0.06
+    birds(sfx, t0("title2"), t1("title2"), 1.5)
+    birds(sfx, t0("drive"), t1("drive"), 1.2)
+    birds(sfx, t0("road"), t1("road2"), 0.8)
+    place(sfx, load("crickets")[: int((DUR - t0("end3")) * SR)], t0("end3"), 0.1)
+
+    # ---- the hook: the film breaks up on the screen: a boom, glitches, blocks flying; the room panics
+    place(hits, timpani(31, 2.0), 0.0, 0.7)
+    place(sfx, BOOMX, 0.0, 0.35)
+    place(sfx, ERASE, 0.02, 0.4)
+    for k, tg in enumerate([0.15, 0.45, 0.8, 1.2, 1.55, 2.2, 2.9, 4.3, 5.2, 6.1]):
+        place(sfx, glitch(0.22 + 0.1 * (k % 3)), tg, 0.22)
+    place(sfx, static(1.9), 0.05, 0.12)
+    place(sfx, babble(t1("hook2") - t0("hook2"), 8), t0("hook2"), 0.3)
+    place(sfx, load("whoosh"), at("hook", 0.48), 0.35)
+    for wd, m in (("Escenas", 79), ("personajes", 74), ("decorados", 69)):
+        tw = word_t(wd)
+        place(sfx, ERASE, tw, 0.3)
+        place(hits, glock(m), tw + 0.02, 0.3)
+    place(sfx, POWD, word_t("desaparece") + 0.1, 0.4)
+    place(hits, brass([31, 38, 43], 1.4, bright=0.6), word_t("desaparece"), 0.45)
+    for k in range(6):
+        place(sfx, page_flip(), at("hook3b", 0.1 + 0.12 * k), 0.2)
+
+    # ---- the plug: running feet, the yank, sparks; the racks die one after another
+    walk(sfx, t0("plug"), 7.5, 0.17, 0.4)
+    place(sfx, thunk(), yank, 0.5)
+    place(sfx, zap(0.4, 140), yank, 0.4)
+    place(sfx, crunch(0.35, 30), yank + 0.02, 0.3)
+    place(sfx, POWD, yank + 0.05, 0.55)
+    place(sfx, filt(BOOMX, hi=250), yank, 0.4)
+    for k in range(10):
+        place(sfx, click(), yank + 0.12 + 0.05 * k, 0.25)
+
+    # ---- you, Oren: a low hit; 1998, the street; the whiteboard: a marker squeaks
+    place(hits, timpani(26, 2.2), t0("title") + 0.05, 0.55)
+    place(hits, glock(74), word_t("Oren") + 0.05, 0.2)
+    place(hits, brass([38, 45, 50], 0.9, bright=0.6), cue_t("card", "where"), 0.3)
+    walk(sfx, t0("title2"), t1("title2"), 0.4, 0.25)
+    place(sfx, scratch(0.9, 6), at("title3", 0.15), 0.18)
+    place(hits, glock(86), word_t("Story") + 0.05, 0.25)
+    place(hits, glock(91), word_t("Story") + 0.18, 0.25)
+
+    # ---- the command: typed, and Enter; then the terminal floods, error beeps
+    place(sfx, TYPE[: int(0.95 * SR)], 14.95, 0.35)
+    t_enter = word_t("comando")
+    place(sfx, click(), t_enter, 0.6)
+    place(sfx, thunk(), t_enter, 0.35)
+    place(hits, timpani(33, 1.6), t_enter, 0.55)
+    blips(sfx, t0("cmd2"), t1("cmd2"), 9, 0.12, 1760)
+    for k in range(3):
+        place(sfx, buzzer(0.2), at("cmd2", 0.2 + 0.25 * k), 0.18)
+    place(hits, brass([33, 40, 45], 1.1, bright=0.8), word_t("borra", t0("cmd2")), 0.4)
+
+    # ---- it stops: silence, a heartbeat, the clock; 90% gone; a mug slips and smashes
+    place(sfx, heartbeat(), at("lost", 0.15), 0.45)
+    place(sfx, heartbeat(), at("lost", 0.6), 0.4)
+    for k in range(3):
+        place(sfx, S["tick"], t0("lost") + 0.1 + 0.5 * k, 0.15)
+    place(hits, brass([29, 36, 41], 1.6, bright=0.5), word_t("90"), 0.5)
+    place(hits, timpani(29, 1.8), word_t("90"), 0.55)
+    place(sfx, smash(), 20.97, 0.3)
+
+    # ---- the backups: footsteps, a pat on the machine; then the red error, the alarm, the printer's endless list
+    walk(sfx, t0("backup"), at("backup", 0.35), 0.38, 0.3)
+    for k in range(3):
+        place(sfx, knock(), at("backup", 0.55) + 0.11 * k, 0.2)
+    place(hits, glock(84), word_t("Tranquilo") + 0.1, 0.2)
+    for k in range(4):
+        place(sfx, buzzer(0.25), 24.3 + 0.33 * k, 0.22)
+    place(sfx, printer(1.5), 24.35, 0.22)
+    sad_trombone(word_t("fallando") + 0.3, hits, 0.3)
+
+    # ---- Galyn: a harp, the phone; the baby coos and grabs her finger; she types at home; the copy: a chime and a choir
+    harp_gliss(hits, word_t("Galyn") - 0.1, 0.8, 0.5, 60, 91, C_MAJOR)
+    place(sfx, coo(0.45, 560), at("baby", 0.25), 0.3)
+    place(sfx, coo(0.6, 640), word_t("bebé") + 0.1, 0.3)
+    place(hits, glock(88), word_t("bebé") + 0.05, 0.25)
+    place(sfx, TYPE[: int((t1("home") - t0("home") - 0.2) * SR)], t0("home") + 0.1, 0.18)
+    place(sfx, coo(0.4, 600), at("home", 0.7), 0.18)
+    place(sfx, load("notify"), word_t("copia", t0("copy")) - 0.05, 0.4)
+    place(hits, glock(91), word_t("copia", t0("copy")) + 0.05, 0.3)
+    place(hits, glock(96), word_t("copia", t0("copy")) + 0.17, 0.3)
+    place(hits, choir([60, 64, 67, 72], 1.6), word_t("copia", t0("copy")), 0.35)
+
+    # ---- the drive: the old wagon screeches round the corner; blankets; the seatbelt clicks; 55 with the hazards ticking; a honk
+    a, b = t0("drive"), t1("drive")
+    sfx += engine(38 + 18 * smooth((tt - a) / 0.6) * (1 - smooth((tt - b + 0.4) / 0.4)), steps([(a, b, 1.0)], 0.1)) * 0.16
+    place(sfx, screech(0.8), at("drive", 0.35), 0.3)
+    place(sfx, screech(0.5, 2000), at("drive", 0.85), 0.22)
+    place(sfx, rustle(0.9), at("wrap", 0.15), 0.4)
+    place(sfx, rustle(0.7), at("wrap", 0.5), 0.35)
+    place(hits, glock(86), word_t("mantas") + 0.05, 0.25)
+    place(sfx, click(), word_t("cinturón") + 0.05, 0.55)
+    place(sfx, S["pop"], word_t("cinturón") + 0.08, 0.25)
+    a, b = t0("road"), t1("road2")
+    sfx += engine(24 + 0 * tt, steps([(a, b, 1.0)], 0.2), rattle=0.3) * 0.12
+    k = 0
+    while a + k / 2.4 < b:
+        place(sfx, S["tick"][: int(0.08 * SR)], a + k / 2.4, 0.18 if k % 2 == 0 else 0.12)
+        k += 1
+    place(hits, bassoon(45, 0.25), word_t("55") + 0.1, 0.45)
+    place(hits, bassoon(40, 0.5), word_t("55") + 0.35, 0.45)
+    place(sfx, load("whoosh"), at("road2", 0.45), 0.35)
+    place(sfx, honk(), at("road2", 0.5), 0.4)
+    place(sfx, honk(), at("road2", 0.62), 0.35)
+
+    # ---- the weekend: the clock races, the counter climbs; file after file ticks off; it's saved: a crash, a cheer, applause
+    for k in range(int((t1("weekend") - t0("weekend")) / 0.12)):
+        place(sfx, S["tick"][: int(0.06 * SR)], t0("weekend") + 0.12 * k, 0.12)
+    counter_ticks(sfx, cue_t("card", "weekend") + 0.2, 2.4, 0.2)
+    place(sfx, TYPE[: int(1.0 * SR)], t0("weekend2"), 0.15)
+    for k in range(6):
+        place(hits, glock(84 + (k % 3) * 2), word_t("uno") + 0.15 * k, 0.12)
+    t_sv = word_t("salva")
+    place(hits, CR, t_sv, 0.45)
+    place(hits, brass([41, 48, 53, 57], 1.3, bright=0.9), t_sv, 0.35)
+    place(sfx, load("cheer"), t_sv - 0.1, 0.3)
+    place(sfx, load("clap"), t_sv + 0.3, 0.2)
+
+    # ---- the screening: the projector runs; "no es buena": the needle scratches off
+    place(sfx, projector(t1("screen2") - t0("screen"), 20), t0("screen"), 0.07)
+    place(sfx, load("rewind")[: int(0.5 * SR)], word_t("buena") + 0.35, 0.25)
+    place(hits, timpani(31, 1.6), word_t("buena") + 0.2, 0.45)
+
+    # ---- the redo: markers and pages; the calendar flies; 9 months
+    place(sfx, scratch(1.2, 7), at("redo", 0.1), 0.15)
+    for k in range(9):
+        place(sfx, page_flip(), 52.25 + 0.145 * k, 0.3)
+    counter_ticks(sfx, cue_t("card", "redo") + 0.1, 1.2, 0.2)
+    place(hits, timpani(36, 1.2), word_t("nueve"), 0.45)
+
+    # ---- the premiere: a cymbal, the crowd, the camera flashes; the box office: the till, coins, a cheer
+    place(hits, CR, t0("premiere"), 0.45)
+    place(sfx, babble(t1("premiere") - t0("premiere"), 14), t0("premiere"), 0.22)
+    for k in range(5):
+        place(sfx, flash_pop(), at("premiere", 0.15 + 0.17 * k), 0.15)
+    place(hits, timpani(36, 1.4), word_t("1999"), 0.45)
+    counter_ticks(sfx, cue_t("card", "box") + 0.2, 1.2, 0.25)
+    place(sfx, chaching(), word_t("millones"), 0.45)
+    place(sfx, coins_pour(1.5), word_t("millones") + 0.2, 0.25)
+    place(sfx, load("cheer"), word_t("dólares"), 0.25)
+    place(hits, brass([48, 52, 55, 60], 1.2, bright=0.9), word_t("dólares"), 0.35)
+
+    # ---- the ending: the empty studio at dusk; the rocking chair, a coo; a swell and a harp on "trabajaba desde casa"
+    for k in range(4):
+        place(sfx, S["tick"], t0("end") + 0.3 + 0.55 * k, 0.1)
+    for k in range(2):
+        place(sfx, creak(0.5, 40, 60, 700), t0("end2") + 0.45 * k, 0.12)
+    place(sfx, coo(0.5, 600), at("end2", 0.45), 0.2)
+    place(hits, brass([38, 45, 50, 54], DUR - t0("end3") + 0.3, bright=0.3, swell=True), t0("end3"), 0.2)
+    harp_gliss(hits, word_t("casa", t0("end3")) + 0.4, 1.0, 0.6, 62, 98, C_MAJOR)
+    place(hits, glock(96), t_end + 0.5, 0.2)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master
