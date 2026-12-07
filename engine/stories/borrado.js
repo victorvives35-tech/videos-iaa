@@ -114,6 +114,8 @@ function spriteTex(kind) {
     else if (kind === 'anger') { c.strokeStyle = '#e8322a'; c.lineWidth = 16; for (const [a, b] of [[[30, 50], [54, 54]], [[50, 30], [54, 54]], [[98, 50], [74, 54]], [[78, 30], [74, 54]], [[30, 78], [54, 74]], [[50, 98], [54, 74]], [[98, 78], [74, 74]], [[78, 98], [74, 74]]]) { c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } }
     else if (kind === 'sweat') { c.fillStyle = '#8ad0ff'; c.beginPath(); c.moveTo(64, 14); c.quadraticCurveTo(104, 74, 64, 112); c.quadraticCurveTo(24, 74, 64, 14); c.fill(); c.stroke(); }
     else if (kind === 'bulb') { c.fillStyle = '#ffe04a'; c.beginPath(); c.arc(64, 52, 36, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#b8b8c0'; c.fillRect(46, 84, 36, 24); c.strokeRect(46, 84, 36, 24); c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(56, 46, 14, 3.4, 4.6); c.stroke(); }
+    else if (kind === 'drop') { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(64, 14); c.bezierCurveTo(64, 14, 104, 66, 100, 84); c.arc(64, 84, 36, 0, Math.PI); c.bezierCurveTo(24, 66, 64, 14, 64, 14); c.closePath(); c.fill(); }
+    else if (kind === 'ray') { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); const v = c.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(0.15, 'rgba(0,0,0,0)'); v.addColorStop(0.85, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = v; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
     else if (kind === 'glow') { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     else if (kind === 'spark') { c.fillStyle = '#fff6c8'; c.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 12 : 56; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.closePath(); c.fill(); }
     else if (kind === 'bubble') { c.strokeStyle = 'rgba(235,250,255,0.95)'; c.lineWidth = 7; c.beginPath(); c.arc(64, 64, 50, 0, 7); c.stroke(); c.fillStyle = 'rgba(200,240,255,0.25)'; c.fill(); c.fillStyle = 'rgba(255,255,255,0.95)'; c.beginPath(); c.arc(46, 44, 12, 0, 7); c.fill(); }
@@ -332,7 +334,7 @@ export async function build(ctx) {
     s.onBeforeRender = (r, sc, cam) => s.position.copy(cam.position); scene.add(s); return s;
   })();
   const follow = (o, off, face = false) => { o.onBeforeRender = (r, sc, cam) => { o.position.set(cam.position.x + off[0], cam.position.y + off[1], cam.position.z + off[2]); if (face) o.lookAt(cam.position); o.updateMatrixWorld(); }; o.frustumCulled = false; return o; };
-  const TEX = Object.fromEntries(['heart', 'star', 'q', 'excl', 'note', 'zz', 'anger', 'sweat', 'bulb', 'glow', 'spark', 'smoke', 'bill', 'popcorn', 'page', 'clock', 'check', 'cross', 'file', 'folder', 'conf', 'pixel'].map((k) => [k, spriteTex(k)]));
+  const TEX = Object.fromEntries(['heart', 'star', 'q', 'excl', 'note', 'zz', 'anger', 'sweat', 'bulb', 'glow', 'spark', 'smoke', 'bill', 'popcorn', 'page', 'clock', 'check', 'cross', 'file', 'folder', 'conf', 'pixel', 'drop', 'ray'].map((k) => [k, spriteTex(k)]));
   const sun = follow(mesh(new THREE.CircleGeometry(14, 32), new THREE.MeshBasicMaterial({ color: '#fff4d0', fog: false }), { cast: false }), [120, 70, -300], true); scene.add(sun);
   const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: '#ffe0a0', transparent: true, opacity: 0.6, depthWrite: false, fog: false })); sunGlow.scale.setScalar(110); follow(sunGlow, [120, 70, -299]); scene.add(sunGlow);
   const moon = follow(mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: '#fff6d8', fog: false }), { cast: false }), [-80, 90, -250], true); scene.add(moon);
@@ -343,7 +345,7 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- effects
   const sprites = Array.from({ length: 120 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.heart, depthWrite: false })); s.visible = false; scene.add(s); return s; });
   let nSpr = 0;
-  const spr = (kind, pos, size = 0.2, o = {}) => { const s = sprites[nSpr++ % sprites.length]; s.visible = true; s.material.map = TEX[kind]; s.material.rotation = o.rot || 0; s.material.opacity = o.op ?? 1; s.material.transparent = true; s.material.depthTest = o.depthTest ?? true; s.position.copy(pos); s.scale.setScalar(size); if (o.sy) s.scale.y = size * o.sy; if (o.col) s.material.color.set(o.col); return s; };
+  const spr = (kind, pos, size = 0.2, o = {}) => { const s = sprites[nSpr++ % sprites.length]; s.visible = true; s.material.map = TEX[kind] || TEX.glow; s.material.rotation = o.rot || 0; s.material.opacity = o.op ?? 1; s.material.transparent = true; s.material.depthTest = o.depthTest ?? true; s.position.copy(pos); s.scale.setScalar(size); if (o.sy) s.scale.y = size * o.sy; if (o.col) s.material.color.set(o.col); return s; };
   const LIGHTS = Array.from({ length: 6 }, () => { const L = new THREE.PointLight('#ffb060', 0, 60, 1.2); scene.add(L); return L; });
   let nLight = 0;
   const light = (pos, col, I, dist = 30, decay = 1.2) => { const L = LIGHTS[nLight++ % LIGHTS.length]; L.position.copy(pos); L.color.set(col); L.intensity = I; L.distance = dist; L.decay = decay; return L; };
@@ -828,7 +830,7 @@ export async function build(ctx) {
           hand = gp.clone().lerp(W3('server', 4.35, 1.15, -1.55), back); reach(sysadmin, -1, hand); reach(sysadmin, 1, hand.clone().add(V(-0.05, -0.05, 0.12))); }
         const plugP = c.t < yank ? gp : hand; place(plug, plugP, Math.PI / 2 + (c.t > yank ? (c.t - yank) * 4 : 0), { rz: c.t > yank ? (c.t - yank) * 3 : 0 });
         hose(plugP, W3('server', 0.72, 0.4, -2.9), 0.35, 0.03, '#1a1a1e', 7);
-        if (c.t > yank && c.t < yank + 0.45) { const a = (c.t - yank) / 0.45; for (let i = 0; i < 14; i++) spr('spark', W3('server', SOCKET.x - 0.1 - a * 0.8 * hash(i, 1), SOCKET.y + (hash(i, 2) - 0.3) * a * 0.9, SOCKET.z + (hash(i, 3) - 0.5) * a), 0.18 * (1 - a), { col: '#fff0a0' }); c.flash = 0.25 * (1 - a); c.shake = 0.02 * (1 - a); light(W3('server', SOCKET.x - 0.3, SOCKET.y, SOCKET.z), '#fff0c0', 6 * (1 - a), 5, 1.5); }
+        if (c.t > yank && c.t < yank + 0.45) { const a = (c.t - yank) / 0.45; for (let i = 0; i < 14; i++) spr('spark', W3('server', SOCKET.x - 0.1 - a * 0.8 * hash(i, 1), SOCKET.y + (hash(i, 2) - 0.3) * a * 0.9, SOCKET.z + (hash(i, 3) - 0.5) * a), 0.18 * (1 - a), { col: '#fff0a0' }); c.flash = 0.08 * (1 - a); c.shake = 0.02 * (1 - a); light(W3('server', SOCKET.x - 0.3, SOCKET.y, SOCKET.z), '#fff0c0', 0.9 * (1 - a), 3, 2); }
         ledMats.forEach((m, i) => { m.map = c.t > yank + 0.12 + i * 0.05 ? ledOff : m.userData.m0; });
       },
     },
