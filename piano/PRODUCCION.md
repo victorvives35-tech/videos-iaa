@@ -1,0 +1,67 @@
+# Producción de un vídeo (guía para quien construye la escena)
+
+Todo se ejecuta desde `piano/`. Un vídeo = carpeta `v/<nombre>/` con `scene.html` (escena three.js hecha a mano),
+`voice.mp3`, `words.json`, `sfx/*.mp3`. El render es headless (Chromium + SwiftShader), 1080x1920 a 30 fps.
+
+**Referencia obligatoria:** lee entera `v/praga/scene.html` (el último vídeo publicado, ~52 KB) antes de escribir nada:
+estructura, helpers, densidad de detalle y nivel de acabado que se espera. Copia su esqueleto (cabecera HTML/importmap,
+helpers `expr/walk/flail`, cadena de planos, `overlays`, `window.__audio`, final con `window.__ready`).
+`v/praga/scene_pbr.html` enseña el uso de texturas Poly Haven.
+
+## Qué NO hacer
+- No editar `lib/*.js` ni ningún archivo fuera de `v/<nombre>/` (hay otros vídeos en producción a la vez). Si falta algo, escríbelo dentro de tu `scene.html`.
+- Nada de git (ni add, ni commit). Nada de render completo (`make.sh`, `resume.sh`, `render.js`): solo capturas con `snap.js`.
+- No Sketchfab, no modelos descargados, no escaneos: todo a mano con primitivas three.js, como siempre.
+- No tocar el diseño de los personajes (`lib/char2.js`): se pueden vestir, añadir accesorios y posar, no rediseñar.
+- No logos ni interfaces de marcas reales (YouTube, Loterías...). Todo genérico.
+
+## Flujo
+1. **Guion y voces.** Escribe `v/<nombre>/lines.json` y ejecuta `python3 tts_multi.py v/<nombre>` (lee su docstring).
+   Devuelve `voice.mp3`, `words.json` (`[palabra, t0, t1, línea]`) y `lines_out.json` (inicio/fin e índices de palabra de cada línea).
+   Cada línea se cachea: recolocar (`gap`/`at`) es gratis; cambiar el texto o subir `take` vuelve a gastar créditos.
+   Etiquetas de actuación de eleven_v3 entre corchetes (`[shouting]`, `[whispers]`, `[gasps]`, `[laughs]`, `[sighs]`, `[excited]`, `[bored]`...): no aparecen en `words.json`.
+   Escucha no puedes, así que comprueba con `python3 stt_local.py v/<nombre>/voice.mp3` que se entiende lo que escribiste (las exclamaciones sueltas a veces salen raras: si una frase no se transcribe ni parecida, sube `take` de ESA línea, una sola vez).
+   Ritmo: sin silencios muertos. Deja hueco solo donde haya un gag visual o un golpe de sonido que lo llene.
+2. **Sonido.** `python3 sfxgen.py v/<nombre>/sfx nombre:segundos:"prompt en inglés" ...` (ElevenLabs sound effects; 0.5-22 s).
+   Efectos nuevos y a medida para este vídeo (no copiar de otros vídeos), cada golpe visual con su sonido sincronizado.
+   Música de fondo: también con sfxgen (`bed:22:"playful sneaky pizzicato comedy underscore, loopable, no melody lead"`),
+   a volumen 0.12-0.18; si el vídeo dura más de 22 s, pon el bed dos veces solapando 0.5 s con `fadeOut`, o dos beds distintos (calma / tensión).
+3. **Escena.** `v/<nombre>/scene.html`. Los tiempos salen SIEMPRE de las palabras: `const {ws, we} = wordTimes(WORDS)` → `ws(i)`/`we(i)` ya incluyen el desfase `VO`.
+   Define los cortes de plano como constantes derivadas de `ws(i)` (como `S7`, `CLONK`, `IMPACT` en praga), nunca números mágicos sueltos.
+4. **Capturas.** `node snap.js v/<nombre>/scene.html v/<nombre>/words.json /tmp/<nombre>_snaps 0 0.5 1.2 ...` → `t<t>.jpg` (imprime errores de página).
+   `python3 sheet.py /tmp/<nombre>_snaps/sheet.jpg /tmp/<nombre>_snaps/t*.jpg --cols 6` hace una hoja de contactos. Mira las imágenes con Read.
+   Revisa TODOS los planos (al menos 2 capturas por plano + cada golpe/gag), corrige y repite. Mide el coste: `time node snap.js ... 8 capturas`
+   debe salir a ≲ 2.3 s por captura (sin contar ~6 s de arranque); si no, simplifica (menos luces/sombras/transparencias, instancing).
+
+## API (lee las firmas en el código si dudas)
+- `lib/lib.js`: `setup()` → `{renderer, scene, camera, sun, hemi, fx, hq}`; `skyTexture(stops)`; `M(color,{r,m,f,e,ei,t,o})` material; `RB(w,h,d,r)` caja redondeada;
+  `makeMesh(scene)` → `mesh(geo, mat, x, y, z, parent, shadow)`; `textTexture`; `wordTimes`; `COL {Y,C,P,O,G,V}`;
+  `makeCaptions(segs, ws)` con `segs = [[texto, palabraA, palabraB, color], ...]` (subtítulos grandes, 2-4 palabras por segmento, palabra clave en color);
+  `makeLabeler(camera)`; `setCam(camera, pos, look, shake, t)`; `speedLines(fx, t, opts)`; `driver(ctx, {END, TOTAL, caption, labeler, draw, after})`.
+  `W=1080, H=1920`. `fx` es un canvas 2D a pantalla completa para overlays (flashes, onomatopeyas, tarjetas, bocadillos, círculos, cuenta atrás).
+- `lib/char2.js`: `makeCharacter2(scene, {skin, hair, hairStyle:'short'|'long'|'bun'|'spiky', shirt, pants, shoes, eyes, glasses})` →
+  `{root, body, head, armL, armR, legL, legR, handL, handR, eyes, brows, smile, mouthO, mats, reset(t), scared(), talk(t, amt)}`. Mide ~2.0; `reset(t)` restablece escala y rotación del root (vuelve a ponerlas después).
+  La cabeza es un grupo (`head`): se le pueden colgar accesorios (gafas de buceo, peluca, bigote) y se puede re-emparentar.
+- `lib/death.js`: `makeDeath(scene, {fx, camera}).update(t, IMPACT, pos, {word, color, soulStart, soulPos, ringSize, punch})` — TODA muerte pasa por aquí (zoom, líneas cómic, onomatopeya, alma con aureola).
+- `lib/promo.js`: `ctaBanner(fx, t, t0, t1, texto)` para el CTA final. `lib/steps.js`: `stamp`, `shout`, `stepPill`.
+- `lib/assets.js` (ver `HERRAMIENTAS.md`): `await hdri(ctx, id, {env, bg:false})`; `pbr(id, repeat, extra, {ao, normal, match:'#hex', contrast})`; `pbrDetail(mat, id, repeat, opts)`; `await texReady()`.
+  Texturas ya descargadas en `assets/tex/`: `ls assets/tex assets/hdri`. Para otras: `python3 polyhaven.py search tex <palabra>` y `python3 polyhaven.py tex <id>` (1k, CC0).
+  **Regla:** suelos, muros y tejados con PBR de Poly Haven manteniendo la paleta (`match`), `contrast` 0.5-0.8 en piedra/ladrillo para que no quede recargado; personajes y objetos toon NO se texturizan.
+  `repeat` = tamaño del objeto / tamaño real de la textura (~2-3 m).
+- Final de la escena, siempre: `await texReady(); await document.fonts.ready; window.__ready = true;` y `window.__TOTAL`, `window.__audio = [{f:'voice.mp3', t: VO, v: 1}, {f:'sfx/x.mp3', t, v, trim, skip, fadeOut:[inicio, dur]}, ...]`.
+
+## Listón de calidad (el usuario lo exige; se revisa con capturas)
+- **Gancho en el primer segundo**: acción directa en el fotograma 0, sin intro. La captura de `t=0` ya tiene que ser un fotograma que pare el dedo.
+- **Planos**: mínimo 14-18 planos distintos en ~25-30 s: primerísimos planos, generales, dron, persecución, contrapicados, zooms, whip-pans. Ningún plano fijo de más de ~2.5 s sin que pase algo.
+- **Personajes nunca quietos y con expresión clara** (miedo, sorpresa, desesperación, alegría): cejas, ojos, boca, postura. Anticipación y exageración.
+- **Escenarios** ricos y reconocibles, objetos gigantes, exageración; profundidad (primer término, medio, fondo); iluminación con intención.
+- **Subtítulos grandes** con palabras clave en color, que no tapen la acción ni queden tapados por la UI (zona útil: evita el 22 % inferior y la columna derecha de botones).
+- **Sonido**: voz + música + sfx sincronizados al fotograma con cada golpe.
+- **Historia**: tensión creciente, giro, lo más espectacular al final, y final que enlaza con el primer fotograma (bucle).
+- **Causa→efecto clara** en la muerte: se ve QUÉ lo mata.
+- Defectos típicos a cazar en las capturas: personaje flotando o hundido en el suelo, miembros atravesando objetos, cámara dentro de geometría, texto cortado o ilegible,
+  subtítulo encima de la cara o de un texto 3D, objetos importantes fuera de cuadro, planos vacíos o planos, z-fighting, sombras rotas, colores lavados, un plano que no se entiende sin audio.
+
+## Presupuesto de créditos ElevenLabs (cuenta gratuita, compartida entre 3 vídeos)
+Por vídeo: **≤ 800 caracteres de voz en total** (etiquetas incluidas, repeticiones incluidas) y **≤ 50 s de efectos en total** (música incluida; un bed de 22 s se puede usar dos veces con `skip`/`trim`).
+Planifica antes de generar: escribe el guion definitivo, genera una vez. No generes variantes "por probar".
