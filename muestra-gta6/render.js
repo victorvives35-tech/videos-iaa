@@ -8,10 +8,10 @@ const FPS=30,DUR=30.4,dir=__dirname;
   await p.goto('file://'+path.join(dir,'escena.html'));
   await p.evaluate(w=>{setWords(w);return document.fonts.load('900 100px "Inter Display"')},JSON.parse(fs.readFileSync(path.join(dir,'build/words.json'))));
   await p.evaluate(()=>document.fonts.ready);
-  // imágenes opcionales: todo lo que haya en imagenes/ se usa de fondo, una por escena
+  // imágenes opcionales: todo lo que haya en imagenes/ se usa de fondo, el número inicial del nombre es la escena
   const idir=path.join(dir,'imagenes'),mime={'.jpg':'jpeg','.jpeg':'jpeg','.png':'png','.webp':'webp'};
-  const imgs=fs.readdirSync(idir).filter(f=>mime[path.extname(f).toLowerCase()]).sort()
-    .map(f=>`data:image/${mime[path.extname(f).toLowerCase()]};base64,`+fs.readFileSync(path.join(idir,f)).toString('base64'));
+  const imgs=fs.readdirSync(idir).filter(f=>mime[path.extname(f).toLowerCase()]&&/^\d/.test(f))
+    .map(f=>[parseInt(f),`data:image/${mime[path.extname(f).toLowerCase()]};base64,`+fs.readFileSync(path.join(idir,f)).toString('base64')]);
   await p.evaluate(L=>setImages(L),imgs);
   const stills=process.argv.slice(2).map(Number);
   if(stills.length){for(const t of stills){await p.evaluate(t=>render(t),t);await p.locator('canvas').screenshot({path:path.join(dir,`build/f_${t}.png`)})}await b.close();return}

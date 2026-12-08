@@ -142,14 +142,14 @@ function scene(t){
 }
 
 const CUTS=[3.1,9.0,12.05,16.35,18.25,23.25,27.15],HITS=[3.17,13.76,18.29,27.16];
-let IMGS=[];window.setImages=async L=>{IMGS=await Promise.all(L.map(u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=u})))};
-function photo(t){ // imágenes de imagenes/: una por escena, con zoom lento y oscurecido
-  if(!IMGS.length)return false;let k=0;for(const c of CUTS)if(t>=c)k++;
-  const im=IMGS[k%IMGS.length],t0=k?CUTS[k-1]:0,z=1.08+.05*(t-t0),dir=k%2?1:-1;
+let IMGS={};window.setImages=async L=>{for(const [k,u] of L)IMGS[k]=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=u})};
+function photo(t){ // imagen de la escena actual (si existe), con zoom lento y oscurecido
+  let k=0;for(const c of CUTS)if(t>=c)k++;const im=IMGS[k];if(!im)return false;
+  const t0=k?CUTS[k-1]:0,z=1.06+.035*(t-t0),dir=k%2?1:-1;
   const s=Math.max(W/im.width,H/im.height)*z,w=im.width*s,h=im.height*s;
-  g.drawImage(im,(W-w)/2+dir*18*(t-t0),(H-h)/2,w,h);
-  g.fillStyle='rgba(8,3,22,.62)';g.fillRect(0,0,W,H);
-  const v=g.createRadialGradient(W/2,H/2,200,W/2,H/2,1100);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.8)');
+  g.drawImage(im,(W-w)/2+dir*14*(t-t0),(H-h)/2,w,h);
+  g.fillStyle='rgba(8,3,22,.56)';g.fillRect(0,0,W,H);
+  const v=g.createRadialGradient(W/2,H/2,200,W/2,H/2,1100);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.75)');
   g.fillStyle=v;g.fillRect(0,0,W,H);return true}
 function particles(t){g.save();for(let i=0;i<70;i++){const sp=.05+.12*rnd(i+7),y=H-((t*sp+rnd(i))%1)*H*1.1,x=rnd(i+40)*W+Math.sin(t+i)*30;
   g.globalAlpha=.15+.5*rnd(i+3);g.fillStyle=i%3?PINK:'#ffd35c';g.fillRect(x,y,3,3+sp*90)}g.restore()}
@@ -169,11 +169,12 @@ window.render=function(t){
   let t0=0;for(const c of CUTS)if(t>=c)t0=c;let z=1+.01*(t-t0),sx=0,sy=0;
   for(const h of HITS){const d=t-h;if(d>=0&&d<.5){const k=Math.pow(1-d/.5,2),f=Math.floor(t*30);sx+=(rnd(f)-.5)*46*k;sy+=(rnd(f+9)-.5)*46*k;z+=.05*k}}
   g.translate(W/2+sx,H/2+sy);g.scale(z,z);g.translate(-W/2,-H/2);
-  if(!photo(t))bg(t);particles(t);
+  const ph=photo(t);if(!ph)bg(t);particles(t);
   speed(t,3.1,5.2);speed(t,13.7,15.8);speed(t,18.25,20.6);speed(t,27.1,28.4);
   scene(t);
   g.setTransform(1,0,0,1,0,0);
   wipe(t);glitch(t);subtitles(t);
+  if(ph)txt('Imágenes: Rockstar Games',60,H-36,F(500,22),'rgba(255,246,238,.55)',{align:'left'});
   txt('MUESTRA',60,60,F(700,24),'rgba(255,246,238,.45)',{align:'left'});
   if(t>29.8){g.fillStyle=`rgba(0,0,0,${cl((t-29.8)/.6)})`;g.fillRect(0,0,W,H)}
 };

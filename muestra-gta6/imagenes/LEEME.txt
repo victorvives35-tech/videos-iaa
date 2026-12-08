@@ -1,1 +1,4 @@
-Pon aquí capturas oficiales (jpg/png/webp). Se usan de fondo, una por escena, en orden alfabético.
+Imágenes de fondo del vídeo. El número inicial del nombre indica la escena (0 a 7).
+Las escenas sin imagen usan el fondo animado.
+Origen: miniaturas de los tráilers oficiales 1 y 2 de Grand Theft Auto VI en el canal
+de YouTube de Rockstar Games. Son propiedad de Rockstar Games / Take-Two.
