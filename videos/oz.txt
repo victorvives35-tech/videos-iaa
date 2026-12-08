@@ -1,0 +1,38 @@
+# «El Hombre de Hojalata que no pudo respirar» (1938): Buddy Ebsen iba a ser el Espantapájaros; Ray Bolger quería ese
+# papel y MGM se los cambió. Para el Hombre de Hojalata le ponían base blanca de payaso y polvo de aluminio por encima,
+# retocado varias veces al día. A los nueve o diez días de rodaje (octubre de 1938), una noche no podía respirar y creyó
+# que se moría; lo metieron en una tienda de oxígeno (no un pulmón de acero). Según él, tenía los pulmones cubiertos del
+# polvo. Contaba que en el estudio no se creían que estuviera enfermo hasta que una enfermera paró la orden de volver.
+# MGM trajo a Jack Haley (no le explicaron el motivo) y le aplicaron el aluminio en pasta. Lo rodado con Ebsen se
+# descartó (solo quedan fotos de pruebas), pero su voz sigue en una parte de «We're Off to See the Wizard» (grabación de
+# grupo que no se repitió; Haley mueve los labios). Luego triunfó en The Beverly Hillbillies y Barnaby Jones; murió en
+# 2003 con 95 años, más que todos los protagonistas (Haley †1979, Bolger †1987).
+# Fuentes: Snopes, American Cinematographer (ASC), CBS News (2003), AOL/People (hija de Ebsen), Wikipedia (canción).
+# No se muestra nada de la película (ni su música, ni su vestuario, ni parecidos con actores): toons genéricos con un
+# traje plateado inventado, el estudio de 1938, el hospital y la tele de los 60.
+@engine: story
+@story: oz
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{pause:-0.03}{cam:hook}{card:hook}[whispers] El maquillaje del *Hombre de Hojalata* dejó a su actor sin respiración... {cam:hookb}[surprised] y luego lo borraron de la película.
+{cam:title!}{card:title}Eres *Buddy Ebsen*, bailarín, y es 1938. {cam:mgm}El estudio MGM te ficha para *El mago de Oz*... {cam:scare}como el *Espantapájaros*.
+{cam:swap!}Pero otro actor, Ray Bolger, quiere ese papel, {cam:swap2}y el estudio os los *cambia*. {cam:tin}Tú serás el *Hombre de Hojalata*.
+{cam:makeup!}Para que parezcas de metal, te pintan la cara de blanco {cam:powder}y encima te *espolvorean aluminio*. {cam:powder2}Varias veces al día. {cam:breathe}Y tú lo *respiras*.
+{cam:night!}{card:night}A los diez días de rodaje, una noche, {cam:gasp}de repente *no puedes respirar*. {cam:gasp2}Crees que te mueres.
+{cam:hosp!}Acabas en el hospital, {cam:tent}metido en una *tienda de oxígeno*. {cam:lungs}Años después contarías que tenías los pulmones cubiertos de *aluminio*.
+{cam:suits!}En el estudio no se creen que estés enfermo... {cam:nurse}hasta que una enfermera, furiosa, les para los pies.
+{cam:haley!}Mientras te recuperas, traen a otro actor: *Jack Haley*. {cam:haley2}Nadie le cuenta por qué. {cam:paste}A él el aluminio ya no se lo echan en polvo: {cam:paste2}se lo pintan en *pasta*.
+{cam:scrap!}Todo lo que habías rodado, a la *basura*. {cam:photos}De ti con el traje solo quedan unas fotos.
+{cam:voice!}{card:voice}Pero hay algo que no pudieron borrar. {cam:song}En una parte de la canción *We're Off to See the Wizard*, {cam:song2}el que canta... *eres tú*. {cam:lips}Haley solo mueve los labios.
+{cam:later!}Y tú no te hundes: {cam:jed}triunfas en la tele con *The Beverly Hillbillies* {cam:barnaby}y luego como el detective *Barnaby Jones*.
+{cam:end!}{card:end}Vives hasta los *95 años*. {cam:end2}Más que Haley, más que Bolger... {cam:end3}[softly] más que todos los protagonistas de la película que te dejó sin aire.

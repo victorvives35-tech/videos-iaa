@@ -14,15 +14,34 @@ import { Cards } from './cards.js';
 // shots; the script cuts between them with {cam:shot} ({cam:shot!} = whip pan).
 //
 // story module: export async function build(ctx) -> {
-//   sets:  { name: { group?, env: { fog, hemi, sun, fill, rim, exposure, sat, warm, vig, bloom, shadow }, apply?() } },
+//   sets:  { name: { group?, env: { fog, hemi, sun, fill, rim, exposure, sat, warm, vig, bloom, shadow }, apply?(), floorY?(x, z) } },
 //   shots: { name: { set (a name, or (c) => name to change set inside a shot), cam: { pos, to, look, lookTo, fov, fovTo, ease } | (c) => ({ pos, look, fov, roll }),
 //                    act?(c), focus?, dof?, hand?, cap?, shadow?: { at: [x, z], size } } },
-//   cards: { key: card definition (see cards.js) }, css?: string, frame?(t) }
-// act(c) gets c = { t, s, u, dur, since(cue), cue(cue) } and may set c.shake, c.flash, c.chroma, c.focus, c.blur.
+//   cards: { key: card definition (see cards.js) }, css?: string, frame?(t), cine?: { ... see below } }
+// act(c) gets c = { t, s, u, dur, since(cue), cue(cue), word(text, n), wordEnd(text, n) } and may set c.shake, c.flash,
+// c.chroma, c.focus, c.blur.
+//
+// OPT-IN (new stories; nothing below changes a story that does not use it):
+//   env (per set): grade: { lift, gamma, gain (number or [r,g,b]), contrast (1.05), split: { shadow, high, amt, balance } },
+//     warm < 0 (cool), bloomThreshold (1.6), bloomRadius (0.5), shadowRadius (1), shadowIntensity (1), shadowSize (18),
+//     contact (0..1 contact shadows under every actor, C1 registry), floor (number: floor height for contact shadows),
+//     sun/fill/rim: [colour, intensity, 'cam', side, role?] = placed relative to the camera every frame (role key|fill|rim),
+//     flicker: { sun|fill|rim: { amt, hz, seed } } (pure function of t). engine/rig.js builds whole envs.
+//   shot def: dof: 'auto' (aperture from the shot size) | number, maxblur (0.008), dofAware (depth-aware bokeh),
+//     fg: { kind: 'leaves'|'jamb'|'shoulder'|'crowd'|'bars'|'curtain'|'branch', side: 'left'|'right'|'both', depth, slide, color } | [..],
+//     hand: number | 'locked'|'calm'|'operator'|'run'.
+//   story.cine = { whip: 'yaw' (whip direction from the yaw change), sway: 'shot' | seed (per-shot hand-held curves),
+//     snapShadows (texel-snapped sun frustum), twoPass (pose every frame twice so code reading the camera/actors sees this
+//     frame), dof ('auto' default for every shot), contact (default for every set), endFade (seconds, default 0.45),
+//     cap (default caption height), check (warn about monotone shot grammar; default on when shots come from shot.js) }.
+//   script settings: "@endfade: 0" (no fade at the end), "@cap: 0.72" (default caption height).
+//   window.probe(t, { post }) -> { t, shot, actors: [{ name, x, y, r, onScreen }], cap: { y, box, text }, cards: [{ id, box }], cam }
+//   window.shotList() -> [{ t0, t1, name, whip, cuts: [internal cut times] }]
 
 const qs = new URLSearchParams(location.search);
 const BUILD = qs.get('build') || 'build/emus';
 const QUALITY = parseFloat(qs.get('q') || '0.6667');
+const HIQ = QUALITY > 0.7; // native resolution: the compensation pack below keeps the q 0.6667 look, only sharper
 const W = 1080, H = 1920;
 const V3 = (a) => (a.isVector3 ? a.clone() : new THREE.Vector3(...a));
 
@@ -60,16 +79,41 @@ const composer = new EffectComposer(renderer, rt);
 composer.setPixelRatio(QUALITY); composer.setSize(W, H);
 composer.addPass(new RenderPass(scene, camera));
 const bokeh = new BokehPass(scene, camera, { focus: 6, aperture: 0.0008, maxblur: 0.008 });
+bokeh.uniforms.uAware = { value: 0 };
 if (qs.get('dof') !== '0') composer.addPass(bokeh);
 const bloom = new UnrealBloomPass(new THREE.Vector2(W * QUALITY / 2, H * QUALITY / 2), 0.3, 0.5, 1.6);
 if (qs.get('bloom') !== '0') composer.addPass(bloom);
+if (HIQ) {
+  // q > 0.7: keep the bloom mip chain at its q 0.6667 size (360x640 base) so the glow keeps its radius and energy, and
+  // prefilter the bright pass with a tent over the whole source block (at 3:1 a single bilinear tap would skip pixels and
+  // small practicals would flicker). At q 0.6667 none of this runs, so old renders stay bit-identical.
+  bloom.setSize(W * 0.6667, H * 0.6667);
+  const k = (W * QUALITY) / Math.round(W * 0.6667 / 2); // source texels per bright-pass texel (3 at q 1)
+  bloom.highPassUniforms.uOff = { value: new THREE.Vector2(Math.max(0, (k - 2) / 2) / (W * QUALITY), Math.max(0, (k - 2) / 2) / (H * QUALITY)) };
+  bloom.materialHighPassFilter.fragmentShader = `
+    uniform sampler2D tDiffuse; uniform vec3 defaultColor; uniform float defaultOpacity, luminosityThreshold, smoothWidth; uniform vec2 uOff;
+    varying vec2 vUv;
+    void main() {
+      vec4 texel = 0.25 * (texture2D(tDiffuse, vUv + vec2(-uOff.x, -uOff.y)) + texture2D(tDiffuse, vUv + vec2(uOff.x, -uOff.y))
+                         + texture2D(tDiffuse, vUv + vec2(-uOff.x, uOff.y)) + texture2D(tDiffuse, vUv + vec2(uOff.x, uOff.y)));
+      float v = luminance(texel.xyz);
+      vec4 outputColor = vec4(defaultColor.rgb, defaultOpacity);
+      float alpha = smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, v);
+      gl_FragColor = mix(outputColor, texel, alpha);
+    }`;
+  bloom.materialHighPassFilter.needsUpdate = true;
+}
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uChroma: { value: 0 }, uBlur: { value: 0 }, uSat: { value: 1.1 }, uVig: { value: 0.3 },
-    uGrain: { value: 0.025 }, uDesat: { value: 0 }, uWarm: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+    uGrain: { value: 0.025 }, uDesat: { value: 0 }, uWarm: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
+    uContrast: { value: 1.05 }, uGrainRes: { value: new THREE.Vector2(720, 1280) }, uGrainSmooth: { value: HIQ ? 1 : 0 },
+    uGradeOn: { value: 0 }, uLift: { value: new THREE.Vector3(0, 0, 0) }, uGamma: { value: new THREE.Vector3(1, 1, 1) }, uGain: { value: new THREE.Vector3(1, 1, 1) },
+    uSplitShadow: { value: new THREE.Color(0.5, 0.5, 0.5) }, uSplitHigh: { value: new THREE.Color(0.5, 0.5, 0.5) }, uSplitAmt: { value: 0 }, uSplitBal: { value: 0.5 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float uTime, uChroma, uBlur, uSat, uVig, uGrain, uDesat, uWarm; uniform vec3 uTint; varying vec2 vUv;
+    uniform float uContrast, uGrainSmooth, uGradeOn, uSplitAmt, uSplitBal; uniform vec2 uGrainRes; uniform vec3 uLift, uGamma, uGain, uSplitShadow, uSplitHigh;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*13.37)*43758.5453); }
     vec3 tap(vec2 uv, vec2 d){ return vec3(texture2D(tDiffuse, uv + d*uChroma).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - d*uChroma).b); }
     void main(){
@@ -79,21 +123,104 @@ const grade = new ShaderPass({
       float l = dot(c, vec3(0.299,0.587,0.114));
       c = mix(vec3(l), c, uSat); c = mix(c, vec3(l), uDesat);
       c *= vec3(1.0 + uWarm*0.035, 1.0, 1.0 - uWarm*0.05) * uTint;
-      c = (c - 0.5)*1.05 + 0.5;
+      if (uGradeOn > 0.5) {
+        c = uGain * (c + uLift * (1.0 - c));
+        c = pow(max(c, vec3(0.0)), 1.0 / uGamma);
+        float L = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        float hw = smoothstep(uSplitBal - 0.35, uSplitBal + 0.35, L);
+        vec3 sh = uSplitShadow - dot(uSplitShadow, vec3(0.2126, 0.7152, 0.0722)), hi = uSplitHigh - dot(uSplitHigh, vec3(0.2126, 0.7152, 0.0722));
+        c += uSplitAmt * mix(sh, hi, hw);
+      }
+      c = (c - 0.5)*uContrast + 0.5;
       float v = smoothstep(0.95, 0.25, length(d*vec2(1.0, 1.15)));
       c *= mix(1.0 - uVig, 1.0, v);
-      c += (hash(floor(vUv*vec2(720.,1280.)))-0.5)*uGrain;
+      if (uGrainSmooth > 0.5) {
+        // native resolution: the 720x1280 grain grid, bilinearly interpolated exactly as the q 0.6667 upscale did it
+        vec2 g = vUv * uGrainRes - 0.5; vec2 i0 = floor(g), f = g - i0;
+        float n = mix(mix(hash(i0), hash(i0 + vec2(1.0, 0.0)), f.x), mix(hash(i0 + vec2(0.0, 1.0)), hash(i0 + vec2(1.0, 1.0)), f.x), f.y);
+        c += (n - 0.5)*uGrain;
+      } else c += (hash(floor(vUv*uGrainRes))-0.5)*uGrain;
       gl_FragColor = vec4(c, 1.0);
     }`,
 });
 composer.addPass(grade);
 
+// Dense bokeh (same uniforms as three's BokehShader): 64 taps on a golden-angle spiral with the same radius (0.4 x CoC)
+// and the same ring-heavy radial weighting (r = 0.4 u^0.25 matches the 41-tap kernel's second moment), so the blur has the
+// same size without the tap rings that show at native resolution. uAware = 1 switches to a depth-aware gather: sharp
+// subjects do not halo onto a blurred background and a blurred foreground spills over the subject behind it.
+const DENSE_BOKEH = `
+  #include <common>
+  varying vec2 vUv;
+  uniform sampler2D tColor; uniform sampler2D tDepth;
+  uniform float maxblur; uniform float aperture; uniform float nearClip; uniform float farClip; uniform float focus; uniform float aspect;
+  uniform float uAware;
+  #include <packing>
+  float getDepth(const in vec2 p) {
+    #if DEPTH_PACKING == 1
+    return unpackRGBAToDepth(texture2D(tDepth, p));
+    #else
+    return texture2D(tDepth, p).x;
+    #endif
+  }
+  float getViewZ(const in float depth) {
+    #if PERSPECTIVE_CAMERA == 1
+    return perspectiveDepthToViewZ(depth, nearClip, farClip);
+    #else
+    return orthographicDepthToViewZ(depth, nearClip, farClip);
+    #endif
+  }
+  float coc(float z) { return clamp((focus + z) * aperture, -maxblur, maxblur); }
+  void main() {
+    vec2 ac = vec2(1.0, aspect);
+    float zc = getViewZ(getDepth(vUv));
+    float cc = coc(zc);
+    vec4 col = texture2D(tColor, vUv);
+    float wsum = 1.0;
+    if (uAware < 0.5) {
+      for (int i = 0; i < 64; i++) {
+        float fi = float(i) + 0.5, r = 0.4 * pow(fi / 64.0, 0.25), a = fi * 2.39996323;
+        col += texture2D(tColor, vUv + vec2(cos(a), sin(a)) * r * ac * cc);
+      }
+      wsum += 64.0;
+    } else {
+      float px = 1.0 / float(textureSize(tColor, 0).x);
+      float ra = 0.4 * abs(cc);
+      for (int i = 0; i < 48; i++) {
+        float fi = float(i) + 0.5, rho = ra * sqrt(fi / 48.0), a = fi * 2.39996323;
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * rho * ac;
+        float zt = getViewZ(getDepth(uv));
+        float w = zt > zc + 0.02 ? clamp((0.4 * abs(coc(zt)) - rho) / px + 0.5, 0.0, 1.0) : 1.0;
+        col += texture2D(tColor, uv) * w; wsum += w;
+      }
+      float R = 0.4 * maxblur;
+      for (int i = 0; i < 16; i++) {
+        float fi = float(i) + 0.5, rho = R * sqrt(fi / 16.0), a = fi * 2.39996323 + 1.1;
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * rho * ac;
+        float zt = getViewZ(getDepth(uv));
+        float w = zt > zc + 0.02 ? 0.6 * clamp((0.4 * abs(coc(zt)) - rho) / px + 0.5, 0.0, 1.0) : 0.0;
+        col += texture2D(tColor, uv) * w; wsum += w;
+      }
+    }
+    gl_FragColor = col / wsum;
+    gl_FragColor.a = 1.0;
+  }`;
+
 // ---------- story ----------
-const ctx = { THREE, scene, camera, renderer, tl, W, H, lights: { hemi, sun, fill, rim }, actors: new Set() };
+const ctx = { THREE, scene, camera, renderer, tl, W, H, quality: QUALITY, lights: { hemi, sun, fill, rim }, actors: new Set() };
 ctx.actor = (o) => { ctx.actors.add(o); o.visible = false; return o; };
 ctx.show = (o) => { o.visible = true; return o; };
 const mod = await import(`./stories/${tl.settings.story}.js`);
 const story = await mod.build(ctx);
+const cine = story.cine || {};
+const NEW = !!story.cine;
+
+let DENSE = false;
+if (HIQ || NEW || qs.get('bokeh') === 'dense') {
+  DENSE = true;
+  bokeh.materialBokeh.fragmentShader = DENSE_BOKEH;
+  bokeh.materialBokeh.needsUpdate = true;
+}
 
 const ov = document.getElementById('ov');
 const overlay = new Overlay(ov, tl);
@@ -105,8 +232,9 @@ const segs = camCues.map((c, i) => {
   const whip = String(c.arg).endsWith('!');
   const name = String(c.arg).replace('!', '');
   if (!story.shots[name]) console.warn('story: unknown shot', name);
-  return { t0: i === 0 ? 0 : c.t, t1: camCues[i + 1] ? camCues[i + 1].t : tl.duration, name, whip, dir: i % 2 ? 1 : -1, def: story.shots[name] || {} };
+  return { idx: i, t0: i === 0 ? 0 : c.t, t1: camCues[i + 1] ? camCues[i + 1].t : tl.duration, name, whip, dir: i % 2 ? 1 : -1, def: story.shots[name] || {} };
 });
+if (!segs.length) segs.push({ idx: 0, t0: 0, t1: tl.duration, name: null, whip: false, dir: -1, def: {} });
 const segAt = (t) => { let s = segs[0]; for (const x of segs) if (x.t0 <= t) s = x; return s; };
 
 function whipAt(t) {
@@ -120,11 +248,17 @@ function whipAt(t) {
   return { yaw, blur: Math.min(1, Math.abs(yaw) / 0.5) * 0.07 };
 }
 
+// cut-in-motion eases (engine/shot.js has the same set) for object cams that name them
+const hermite = (v0, v1) => (u) => { const u2 = u * u, u3 = u2 * u; return v0 * u + (3 - 2 * v0 - v1) * u2 + (v0 + v1 - 2) * u3; };
+const cutInBase = hermite(1.5, 0);
 const EASE = {
   linear: (x) => x, io: (x) => 0.5 - 0.5 * Math.cos(Math.PI * x), out: (x) => 1 - Math.pow(1 - x, 3),
   in: (x) => x * x * x, smooth,
+  lin: (x) => x, drift: (x) => x, cutIn: (x) => cutInBase(x) + 2.5 * x * x * x * (1 - x) * (1 - x), cutOut: (x) => 1 - cutInBase(1 - x), glide: hermite(0.6, 0.6),
 };
 const hn = (t, s) => Math.sin(t * 1.3 + s) * 0.6 + Math.sin(t * 2.9 + s * 2.1) * 0.3 + Math.sin(t * 6.1 + s * 0.7) * 0.1;
+const HAND = { locked: 0, calm: 0.006, operator: 0.012, run: 0.03 };
+const handAmp = (h) => (typeof h === 'string' ? HAND[h] ?? 0.012 : h ?? 0.012);
 
 function evalCam(def, c) {
   const cam = def.cam || { pos: [0, 2, 8], look: [0, 1, 0] };
@@ -132,53 +266,294 @@ function evalCam(def, c) {
     const r = cam(c);
     return { pos: V3(r.pos), look: V3(r.look), fov: r.fov ?? 40, roll: r.roll || 0 };
   }
-  const k = (EASE[cam.ease || 'io'])(clamp(c.u, 0, 1));
+  const k = (EASE[cam.ease || 'io'] || EASE.io)(clamp(c.u, 0, 1));
   const pos = V3(cam.pos).lerp(V3(cam.to || cam.pos), k);
   const look = V3(cam.look).lerp(V3(cam.lookTo || cam.look), k);
   return { pos, look, fov: lerp(cam.fov ?? 40, cam.fovTo ?? cam.fov ?? 40, k), roll: cam.roll || 0 };
 }
 
-let curSet = null;
+// ---------- word anchors: c.word('disparo') = time the word starts inside this shot ----------
+const normW = (s) => String(s).toLowerCase().replace(/[¡!¿?.,;:…"«»()[\]{}*'’‘“”—–-]/g, '').trim();
+const stripW = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const wordCache = new Map(), warned = new Set();
+function findWord(text, n, t0, t1, end) {
+  const key = `${text}|${n}|${t0}|${t1}|${end}`;
+  if (wordCache.has(key)) return wordCache.get(key);
+  const q = normW(text).split(/\s+/).filter(Boolean), Wd = tl.words || [];
+  let res = null;
+  for (let pass = 0; pass < 2 && res == null && q.length; pass++) {
+    const f = pass ? (x) => stripW(normW(x)) : normW, qq = pass ? q.map(stripW) : q;
+    let hit = 0;
+    for (let i = 0; i + qq.length <= Wd.length; i++) {
+      if (Wd[i].start < t0 - 0.05 || Wd[i].start >= t1) continue;
+      let ok = true; for (let k = 0; k < qq.length; k++) if (f(Wd[i + k].text) !== qq[k]) { ok = false; break; }
+      if (ok && hit++ === n) { res = end ? Wd[i + qq.length - 1].end : Wd[i].start; break; }
+    }
+  }
+  if (res == null) { if (!warned.has(key)) { warned.add(key); console.warn(`story: word "${text}"${n ? ' #' + n : ''} not found in shot ${t0.toFixed(2)}-${t1.toFixed(2)}`); } res = t0; }
+  wordCache.set(key, res);
+  return res;
+}
+
+const firstCue = (name, a, b) => tl.cues.find((x) => x.name === name && x.t >= a - 1e-6 && x.t < b);
+function makeC(t, seg) {
+  const dur = Math.max(0.5, seg.t1 - seg.t0);
+  return {
+    t, s: t - seg.t0, u: (t - seg.t0) / dur, dur, shot: seg.name,
+    cue: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x ? x.t : null; },
+    since: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x && t >= x.t ? t - x.t : -1; },
+    word: (text, n = 0, o = {}) => (o.any ? findWord(text, n, 0, Infinity, false) : findWord(text, n, seg.t0, seg.t1, false)),
+    wordEnd: (text, n = 0, o = {}) => (o.any ? findWord(text, n, 0, Infinity, true) : findWord(text, n, seg.t0, seg.t1, true)),
+    shake: 0, flash: 0, chroma: 0, blur: 0, focus: null, fade: 0,
+  };
+}
+
+// ---------- whip direction from the yaw change (story.cine.whip = 'yaw'), computed once at load ----------
+if (cine.whip === 'yaw') {
+  const fwdAt = (seg, t) => { const c = makeC(t, seg); const r = evalCam(seg.def, c); return r.look.sub(r.pos).setY(0).normalize(); };
+  for (let i = 1; i < segs.length; i++) {
+    const s = segs[i]; if (!s.whip) continue;
+    try {
+      const f0 = fwdAt(segs[i - 1], s.t0 - 1 / 60), f1 = fwdAt(s, s.t0 + 1 / 60);
+      const cr = f0.z * f1.x - f0.x * f1.z; // +: the new view is to the left (camera turns left = +yaw)
+      if (Math.abs(cr) > 0.02) s.dir = cr > 0 ? 1 : -1;
+    } catch (e) { /* keep the alternating fallback */ }
+  }
+}
+// hand-held phase per shot (story.cine.sway = 'shot' or a numeric story seed); 0 = the shared curve old stories use
+const swaySeed = (seg) => (cine.sway == null || cine.sway === false ? 0 : 10 + seg.idx * 7.31 + (typeof cine.sway === 'number' ? cine.sway * 3.17 : 0));
+
+// ---------- sets ----------
+let curSet = null, curEnv = {}, curSetDef = {};
+const v3 = (x) => (Array.isArray(x) ? new THREE.Vector3(...x) : new THREE.Vector3(x, x, x));
+const ROLE = { key: [-0.55, 0.85, 0.75], fill: [-1.0, 0.3, 0.55], rim: [1.0, 0.75, 0.45] };
+function setLight(L, e, role) {
+  const [col, I, d, side, r] = e;
+  L.color.set(col); L.intensity = I; L.userData.base = I;
+  if (d === 'cam') { const w = Array.isArray(r) ? r : ROLE[r || role]; L.userData.cam = [w[0], w[1], w[2] * (side ?? 1)]; L.userData.dir = new THREE.Vector3(0, 1, 0); }
+  else { L.userData.cam = null; L.userData.dir = new THREE.Vector3(...d).normalize(); }
+}
 function applySet(name) {
   if (name === curSet) return;
   curSet = name;
   const set = story.sets[name] || {};
+  curSetDef = set;
   for (const s of Object.values(story.sets)) if (s.group) s.group.visible = false;
   if (set.group) set.group.visible = true;
   const e = set.env || {};
+  curEnv = e;
   const [fc, fn, ff] = e.fog || ['#e8cfae', 60, 420];
   scene.fog.color.set(fc); scene.fog.near = fn; scene.fog.far = ff;
   scene.background.set(e.bg || fc);
   const [hs, hg, hi] = e.hemi || ['#d6e4ff', '#7a5a3a', 1.0];
   hemi.color.set(hs); hemi.groundColor.set(hg); hemi.intensity = hi;
-  const [sc, si, sd] = e.sun || ['#ffd7a0', 3.0, [20, 26, -30]];
-  sun.color.set(sc); sun.intensity = si; sun.userData.dir = new THREE.Vector3(...sd).normalize();
-  sun.castShadow = si > 0.05 && e.shadows !== false;
-  const [fcol, fi, fd] = e.fill || ['#ffe8cf', 1.1, [4, 8, 20]];
-  fill.color.set(fcol); fill.intensity = fi; fill.userData.dir = new THREE.Vector3(...fd).normalize();
-  const [rcol, ri, rd] = e.rim || ['#ffd2a0', 0.7, [-20, 12, -24]];
-  rim.color.set(rcol); rim.intensity = ri; rim.userData.dir = new THREE.Vector3(...rd).normalize();
+  setLight(sun, e.sun || ['#ffd7a0', 3.0, [20, 26, -30]], 'key');
+  sun.castShadow = sun.intensity > 0.05 && e.shadows !== false;
+  setLight(fill, e.fill || ['#ffe8cf', 1.1, [4, 8, 20]], 'fill');
+  setLight(rim, e.rim || ['#ffd2a0', 0.7, [-20, 12, -24]], 'rim');
   renderer.toneMappingExposure = e.exposure ?? 1.05;
   grade.uniforms.uSat.value = e.sat ?? 1.1;
   grade.uniforms.uWarm.value = e.warm ?? 1;
   grade.uniforms.uVig.value = e.vig ?? 0.3;
   grade.uniforms.uTint.value.set(e.tint || '#ffffff');
   bloom.strength = e.bloom ?? 0.3;
+  bloom.threshold = e.bloomThreshold ?? 1.6;
+  bloom.radius = e.bloomRadius ?? 0.5;
+  sun.shadow.radius = e.shadowRadius ?? 1;
+  sun.shadow.intensity = e.shadowIntensity ?? 1;
+  // grade: lift/gamma/gain, contrast, split-toning (all neutral unless env.grade is set)
+  const g = e.grade, U = grade.uniforms;
+  U.uContrast.value = g?.contrast ?? 1.05;
+  U.uGradeOn.value = g ? 1 : 0;
+  U.uLift.value.copy(v3(g?.lift ?? 0)); U.uGamma.value.copy(v3(g?.gamma ?? 1)); U.uGain.value.copy(v3(g?.gain ?? 1));
+  U.uSplitShadow.value.set(g?.split?.shadow || '#808080'); U.uSplitHigh.value.set(g?.split?.high || '#808080');
+  U.uSplitAmt.value = g?.split?.amt ?? 0; U.uSplitBal.value = g?.split?.balance ?? 0.5;
   if (set.apply) set.apply();
 }
 
-const firstCue = (name, a, b) => tl.cues.find((x) => x.name === name && x.t >= a - 1e-6 && x.t < b);
+// ---------- lights relative to the camera, flicker, texel-snapped shadows ----------
+const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(0, 1, 0);
+function lightDir(L) {
+  if (!L.userData.cam) return L.userData.dir || new THREE.Vector3(0, 1, 0);
+  const [kf, ku, kr] = L.userData.cam;
+  camera.getWorldDirection(_f); _r.crossVectors(_f, _u).normalize();
+  return new THREE.Vector3().addScaledVector(_f, kf).addScaledVector(_u, ku).addScaledVector(_r, kr).normalize();
+}
+const fnoise = (x, s) => Math.sin(x * 1.7 + s) * 0.5 + Math.sin(x * 3.1 + s * 1.9) * 0.3 + Math.sin(x * 7.3 + s * 2.7) * 0.2;
+function snapToTexel(at, dir, size) {
+  const z = dir.clone().normalize(); if (Math.abs(z.y) > 0.999) return at;
+  const x = new THREE.Vector3().crossVectors(_u, z).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+  const tx = 2 * size / sun.shadow.mapSize.x, ax = at.dot(x), ay = at.dot(y);
+  return at.clone().addScaledVector(x, Math.round(ax / tx) * tx - ax).addScaledVector(y, Math.round(ay / tx) * tx - ay);
+}
 
-function renderAt(t) {
-  const seg = segAt(t);
+// ---------- actors (contract C1: root.userData.actor = { head, R, char }) ----------
+function actorRoots() {
+  const out = [];
+  scene.traverseVisible((o) => { if (o.userData && (o.userData.actor || o.userData.char || o.userData.contact)) out.push(o); });
+  return out;
+}
+const actorInfo = (o) => {
+  const A = o.userData.actor;
+  if (A && A.head) return A;
+  const ch = o.userData.char;
+  if (ch && ch.head) return { head: ch.head, R: 0.42 * o.getWorldScale(new THREE.Vector3()).x, char: ch };
+  return null;
+};
+
+// ---------- contact shadows: soft dark blobs under every visible actor (env.contact > 0) ----------
+const CS = { pool: [], tex: null, ray: new THREE.Raycaster(), lists: new Map(), used: 0 };
+const DOWN = new THREE.Vector3(0, -1, 0);
+function csBlob() {
+  if (CS.used >= 64) return null;
+  if (!CS.tex) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#d8d8d8'); gr.addColorStop(0.7, '#5a5a5a'); gr.addColorStop(1, '#000000');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    CS.tex = new THREE.CanvasTexture(c);
+  }
+  let m = CS.pool[CS.used];
+  if (!m) {
+    m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: CS.tex, transparent: true, depthWrite: false, fog: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    m.rotation.order = 'YXZ'; m.renderOrder = 1; m.castShadow = false; m.receiveShadow = false; m.userData.noProbe = true;
+    scene.add(m); CS.pool.push(m);
+  }
+  CS.used++; m.visible = true;
+  return m;
+}
+function rayList(name) {
+  if (CS.lists.has(name)) return CS.lists.get(name);
+  const list = [], grp = story.sets[name]?.group;
+  if (grp) grp.traverse((o) => {
+    if (!o.isMesh || o.userData.outline || o.isSprite) return;
+    const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!mt || (mt.transparent && (mt.blending === THREE.AdditiveBlending || (mt.opacity ?? 1) < 0.5 || mt.depthWrite === false))) return;
+    if (mt.isShaderMaterial && mt.depthWrite === false) return;
+    list.push(o);
+  });
+  CS.lists.set(name, list);
+  return list;
+}
+const visibleChain = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+function floorAt(x, y, z) {
+  if (typeof curSetDef.floorY === 'function') return curSetDef.floorY(x, z);
+  if (typeof curEnv.floor === 'number') return curEnv.floor;
+  const list = rayList(curSet);
+  if (!list.length) return null;
+  CS.ray.set(new THREE.Vector3(x, y, z), DOWN); CS.ray.far = 6;
+  for (const h of CS.ray.intersectObjects(list, false)) if (visibleChain(h.object)) return h.point.y;
+  return null;
+}
+const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _box = new THREE.Box3();
+function placeBlob(x, y, z, sx, sz, yaw, op) {
+  if (op <= 0.003) return;
+  const m = csBlob(); if (!m) return;
+  const d = camera.position.distanceTo(_p.set(x, y, z));
+  const fogK = scene.fog ? 1 - smooth((d - scene.fog.near) / Math.max(1e-3, scene.fog.far - scene.fog.near)) : 1;
+  m.position.set(x, y + 0.004, z); m.rotation.set(-Math.PI / 2, yaw, 0); m.scale.set(sx, sz, 1);
+  m.material.opacity = Math.min(1, op * fogK);
+}
+function updateContacts(k) {
+  CS.used = 0;
+  if (k > 0) for (const root of actorRoots()) {
+    if (root.userData.contact === false) continue;
+    root.updateMatrixWorld(true);
+    root.getWorldPosition(_p); root.getWorldScale(_s); const s = _s.x;
+    root.getWorldQuaternion(_q); _e.setFromQuaternion(_q, 'YXZ'); const yaw = _e.y;
+    const A = actorInfo(root), legs = A?.char?.legs;
+    if (legs && legs.length && legs.every((L) => L.knee || L.pivot)) {
+      const feet = legs.map((L) => (L.knee || L.pivot).localToWorld(new THREE.Vector3(0, -0.33, 0.05)));
+      let hMin = Infinity, cx = 0, cz = 0, fy = null;
+      for (const f of feet) {
+        const fl = floorAt(f.x, f.y + 0.25 * s, f.z) ?? _p.y;
+        const h = Math.max(0, f.y - fl); hMin = Math.min(hMin, h); cx += f.x / feet.length; cz += f.z / feet.length; fy = fy == null ? fl : Math.max(fy, fl);
+        const fa = Math.pow(clamp(1 - h / (0.7 * s), 0, 1), 1.5), g = 1 + h / s * 0.8;
+        placeBlob(f.x, fl, f.z, 0.3 * s * g, 0.42 * s * g, yaw, k * 0.62 * fa);
+      }
+      const fa = Math.pow(clamp(1 - hMin / (0.9 * s), 0, 1), 1.5), g = 1 + hMin / s * 0.6;
+      placeBlob(cx, fy, cz, 1.0 * s * g, 0.78 * s * g, yaw, k * 0.5 * fa);
+    } else {
+      _box.setFromObject(root);
+      if (_box.isEmpty()) continue;
+      const cx = (_box.min.x + _box.max.x) / 2, cz = (_box.min.z + _box.max.z) / 2, sx = (_box.max.x - _box.min.x) * 0.9, sz = (_box.max.z - _box.min.z) * 0.9;
+      const fl = floorAt(cx, _box.min.y + 0.3, cz) ?? _box.min.y, h = Math.max(0, _box.min.y - fl), ref = Math.max(0.2, Math.min(sx, sz));
+      const fa = Math.pow(clamp(1 - h / ref, 0, 1), 1.5), r = typeof root.userData.contact === 'number' ? root.userData.contact : null;
+      placeBlob(cx, fl, cz, r ? r * 2 : sx * (1 + h / ref), r ? r * 2 : sz * (1 + h / ref), 0, k * 0.55 * fa);
+    }
+  }
+  for (let i = CS.used; i < CS.pool.length; i++) CS.pool[i].visible = false;
+}
+
+// ---------- foreground framing layers (def.fg): dark silhouettes in camera space, blurred by DOF ----------
+const FG = new Map();
+const tm = (col) => new THREE.MeshToonMaterial({ color: col, fog: false });
+function fgBuild(kind, color) {
+  // built for the LEFT edge in frame units: y in [-1, 1] = frame height at the layer depth, x in [-0.5625, 0.5625]
+  const g = new THREE.Group(), X0 = -0.5625;
+  const add = (geo, col, x, y, z = 0, rz = 0, sx = 1, sy = 1) => { const m = new THREE.Mesh(geo, tm(col)); m.position.set(x, y, z); m.rotation.z = rz; m.scale.set(sx, sy, 1); m.castShadow = false; m.receiveShadow = false; g.add(m); return m; };
+  const R = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  if (kind === 'jamb') { add(new THREE.BoxGeometry(0.2, 2.6, 0.1), color || '#2a1c14', X0 + 0.04, 0); add(new THREE.BoxGeometry(0.035, 2.6, 0.12), '#1a120c', X0 + 0.15, 0); }
+  else if (kind === 'curtain') { const geo = new THREE.PlaneGeometry(0.34, 2.6, 16, 1); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 48) * 0.03); geo.computeVertexNormals();
+    const m = add(geo, color || '#5a1018', X0 + 0.08, 0); m.material.side = THREE.DoubleSide; }
+  else if (kind === 'shoulder') { const s = add(new THREE.SphereGeometry(0.5, 24, 16), color || '#22222c', X0 + 0.12, -1.02); s.scale.set(1.0, 0.62, 0.5);
+    const hd = add(new THREE.SphereGeometry(0.3, 24, 16), color || '#1c1c24', X0 + 0.05, -0.42); hd.scale.set(1, 1.05, 0.8); }
+  else if (kind === 'crowd') { for (let i = 0; i < 6; i++) { const x = -0.62 + i * 0.25 + (R(i, 1) - 0.5) * 0.08, y = -1.05 + R(i, 2) * 0.12;
+    const b = add(new THREE.SphereGeometry(0.17, 18, 12), color || '#16161e', x, y - 0.12); b.scale.set(1.15, 0.7, 0.5);
+    add(new THREE.SphereGeometry(0.1, 16, 12), color || '#1a1a22', x + (R(i, 3) - 0.5) * 0.04, y + 0.06); } }
+  else if (kind === 'bars') { for (const x of [-0.42, -0.14, 0.14, 0.42]) add(new THREE.CylinderGeometry(0.022, 0.022, 2.6, 10), color || '#26262c', x, 0); }
+  else if (kind === 'leaves' || kind === 'branch') {
+    const leaf = new THREE.SphereGeometry(0.06, 10, 6);
+    if (kind === 'branch') add(new THREE.CylinderGeometry(0.012, 0.02, 1.3, 6), '#2a1e14', X0 + 0.25, 0.75, 0, -0.9);
+    const n = kind === 'branch' ? 22 : 30;
+    for (let i = 0; i < n; i++) { const a = R(i, 5), x = kind === 'branch' ? X0 + 0.05 + a * 0.75 : X0 + R(i, 6) * 0.5, y = kind === 'branch' ? 1.02 - a * 0.55 + (R(i, 7) - 0.5) * 0.18 : 1.05 - R(i, 7) * 0.55 * (1 - (x - X0) * 1.3);
+      const l = add(leaf, ['#1e3a1c', '#244a20', '#183016'][i % 3], x, y, (R(i, 8) - 0.5) * 0.04, R(i, 9) * 6.28); l.scale.set(0.9 + R(i, 10) * 0.5, 2.0 + R(i, 11), 0.4); }
+  }
+  g.traverse((o) => { o.frustumCulled = false; o.userData.noProbe = true; });
+  g.visible = false; scene.add(g);
+  return g;
+}
+function updateFg(spec, c) {
+  for (const g of FG.values()) g.visible = false;
+  if (!spec) return;
+  const list = Array.isArray(spec) ? spec : [spec];
+  camera.updateMatrixWorld(); camera.getWorldDirection(_f);
+  for (const s of list) {
+    const sides = s.side === 'both' ? ['left', 'right'] : [s.side || 'left'];
+    for (const side of sides) {
+      const key = `${s.kind}|${s.color || ''}|${side}`;
+      let g = FG.get(key); if (!g) { g = fgBuild(s.kind, s.color); FG.set(key, g); }
+      const depth = s.depth ?? 0.9, hh = depth * Math.tan(camera.fov * Math.PI / 360);
+      g.visible = true;
+      g.quaternion.copy(camera.quaternion);
+      g.position.copy(camera.position).addScaledVector(_f, depth);
+      const slide = (s.slide ?? 0) * (c.u - 0.5) * hh * (side === 'right' ? -1 : 1), sway = s.sway ?? (s.kind === 'leaves' || s.kind === 'branch' ? 0.015 : 0);
+      g.translateX(slide + (s.x ?? 0) * hh * (side === 'right' ? -1 : 1)); g.translateY((s.y ?? 0) * hh + Math.sin(c.t * 1.3 + depth * 7) * sway * hh);
+      g.scale.set(side === 'right' ? -hh : hh, hh, hh);
+      g.updateMatrixWorld(true);
+    }
+  }
+}
+
+// ---------- DOF by shot size (def.dof = 'auto') ----------
+// head radius on screen in px for a 0.42 m head at the focus distance -> aperture / maxblur
+const DOF_TABLE = [[60, 0.0006, 0.006], [120, 0.0012, 0.008], [200, 0.0022, 0.010], [300, 0.0045, 0.013], [420, 0.0075, 0.016], [600, 0.011, 0.02]];
+function autoDof(dist, fov, scale = 1) {
+  const r = 960 * 0.42 / (Math.max(0.05, dist) * Math.tan(fov * Math.PI / 360));
+  let lo = DOF_TABLE[0], hi = DOF_TABLE[DOF_TABLE.length - 1];
+  if (r <= lo[0]) return { ap: lo[1] * scale, mb: lo[2], r };
+  if (r >= hi[0]) return { ap: hi[1] * scale, mb: hi[2], r };
+  for (let i = 0; i < DOF_TABLE.length - 1; i++) if (r >= DOF_TABLE[i][0] && r < DOF_TABLE[i + 1][0]) { lo = DOF_TABLE[i]; hi = DOF_TABLE[i + 1]; break; }
+  const k = (r - lo[0]) / (hi[0] - lo[0]);
+  return { ap: lerp(lo[1], hi[1], k) * scale, mb: lerp(lo[2], hi[2], k), r };
+}
+
+// ---------- the frame ----------
+let lastCam = null;
+function poseScene(t, seg) {
   const def = seg.def;
-  const dur = Math.max(0.5, seg.t1 - seg.t0);
-  const c = {
-    t, s: t - seg.t0, u: (t - seg.t0) / dur, dur, shot: seg.name,
-    cue: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x ? x.t : null; },
-    since: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x && t >= x.t ? t - x.t : -1; },
-    shake: 0, flash: 0, chroma: 0, blur: 0, focus: null, fade: 0,
-  };
+  const c = makeC(t, seg);
   applySet(typeof def.set === 'function' ? def.set(c) : def.set);
   for (const a of ctx.actors) a.visible = false;
   if (story.frame) story.frame(t, c);
@@ -187,43 +562,152 @@ function renderAt(t) {
 
   // camera
   const cam = evalCam(def, c);
-  const hand = (def.hand ?? 0.012) + c.shake;
-  cam.pos.x += hn(t, 1) * hand; cam.pos.y += hn(t, 2) * hand;
-  cam.look.x += hn(t, 3) * hand * 0.6; cam.look.y += hn(t, 4) * hand * 0.6;
+  const hand = handAmp(def.hand) + c.shake, sd = swaySeed(seg);
+  cam.pos.x += hn(t, 1 + sd) * hand; cam.pos.y += hn(t, 2 + sd) * hand;
+  cam.look.x += hn(t, 3 + sd) * hand * 0.6; cam.look.y += hn(t, 4 + sd) * hand * 0.6;
   camera.position.copy(cam.pos); camera.lookAt(cam.look);
   const w = whipAt(t);
-  camera.rotateZ(cam.roll + hn(t, 5) * hand * 0.3); camera.rotateY(w.yaw);
+  camera.rotateZ(cam.roll + hn(t, 5 + sd) * hand * 0.3); camera.rotateY(w.yaw);
   camera.fov = cam.fov; camera.updateProjectionMatrix();
+  return { c, cam, w };
+}
+
+function renderAt(t, opt = {}) {
+  const seg = segAt(t);
+  const def = seg.def;
+  let P = poseScene(t, seg);
+  if (cine.twoPass || qs.get('twopass') === '1') { scene.updateMatrixWorld(); camera.updateMatrixWorld(); P = poseScene(t, seg); }
+  const { c, cam, w } = P;
+  lastCam = { pos: cam.pos.toArray(), look: cam.look.toArray(), fov: cam.fov };
+
+  // per-frame tickers of kit helpers (dust, flickering lights): new stories only, pure functions of t
+  if (NEW) scene.traverseVisible((o) => { if (typeof o.userData.tick === 'function') o.userData.tick(t); });
 
   // lights follow the shot
-  const at = def.shadow?.at ? new THREE.Vector3(def.shadow.at[0], 0, def.shadow.at[1]) : cam.look.clone().setY(0);
-  const size = def.shadow?.size ?? 18;
+  let at = def.shadow?.at ? new THREE.Vector3(def.shadow.at[0], 0, def.shadow.at[1]) : cam.look.clone().setY(0);
+  const size = def.shadow?.size ?? curEnv.shadowSize ?? 18;
   const sc = sun.shadow.camera;
   if (sc.right !== size) { sc.left = -size; sc.right = size; sc.top = size; sc.bottom = -size; sc.updateProjectionMatrix(); }
-  for (const L of [sun, fill, rim]) { const d = L.userData.dir || new THREE.Vector3(0, 1, 0); L.position.copy(at).addScaledVector(d, 60); L.target.position.copy(at); L.target.updateMatrixWorld(); }
+  const camRel = sun.userData.cam || fill.userData.cam || rim.userData.cam;
+  if (camRel) camera.updateMatrixWorld();
+  if ((cine.snapShadows || curEnv.shadowSnap) && !sun.userData.cam) at = snapToTexel(at, sun.userData.dir, size);
+  for (const L of [sun, fill, rim]) { const d = lightDir(L); L.position.copy(at).addScaledVector(d, 60); L.target.position.copy(at); L.target.updateMatrixWorld(); }
+  if (curEnv.flicker) for (const [name, f] of Object.entries(curEnv.flicker)) {
+    const L = { sun, fill, rim, hemi }[name]; if (!L) continue;
+    if (L.userData.base == null) L.userData.base = L.intensity;
+    L.intensity = L.userData.base * Math.max(0, 1 + (f.amt ?? 0.2) * fnoise(t * (f.hz ?? 6), f.seed ?? 1));
+  }
+
+  // contact shadows and foreground layers
+  const ck = curEnv.contact ?? cine.contact ?? 0;
+  if (ck > 0 || CS.pool.length) updateContacts(ck);
+  if (def.fg || FG.size) updateFg(def.fg, c);
 
   // post
   const focus = c.focus || (def.focus ? V3(typeof def.focus === 'function' ? def.focus(c) : def.focus) : cam.look);
-  bokeh.uniforms.focus.value = camera.position.distanceTo(focus);
-  bokeh.uniforms.aperture.value = def.dof ?? 0.0008;
+  let ap = def.dof ?? cine.dof ?? 0.0008, mb = def.maxblur ?? cine.maxblur ?? 0.008, aware = def.dofAware ?? cine.dofAware ?? false;
+  let fd = camera.position.distanceTo(focus);
+  if (ap === 'auto') {
+    camera.getWorldDirection(_f); fd = Math.max(0.1, _f.dot(_p.copy(focus).sub(camera.position))); // depth along the axis, as the shader measures it
+    const a = autoDof(fd, camera.fov, def.dofScale ?? 1); ap = a.ap; mb = def.maxblur ?? a.mb; aware = def.dofAware ?? true;
+  }
+  bokeh.uniforms.focus.value = fd;
+  bokeh.uniforms.aperture.value = ap;
+  bokeh.uniforms.maxblur.value = mb;
+  bokeh.uniforms.uAware.value = aware && DENSE ? 1 : 0;
   let flash = c.flash;
   for (const f of tl.flashes) if (t > f) flash += Math.min(1, (t - f) * 20) * Math.exp(-(t - f) * 3.2);
   grade.uniforms.uChroma.value = c.chroma + w.blur * 0.05;
   grade.uniforms.uBlur.value = w.blur + c.blur;
   grade.uniforms.uTime.value = t;
   grade.uniforms.uDesat.value = def.desat || 0;
-  composer.render();
+  if (opt.post !== false) composer.render();
 
   // overlays
-  let fade = smooth((t - (tl.duration - 0.45)) / 0.45);
+  const endFade = tl.settings.endfade ?? cine.endFade ?? 0.45;
+  let fade = endFade > 0 ? smooth((t - (tl.duration - endFade)) / endFade) : 0;
   for (const d of tl.cues) if (d.name === 'dip') { const x = Math.abs(t - d.t); fade = Math.max(fade, 1 - smooth((x - 0.08) / 0.3)); }
   fade = Math.max(fade, c.fade);
-  overlay.update(t, { simT: t, debug: 0, flash: Math.min(1, flash), crateScreen: null, fade, capY: def.cap ?? 0.7 });
+  overlay.update(t, { simT: t, debug: 0, flash: Math.min(1, flash), crateScreen: null, fade, capY: def.cap ?? tl.settings.cap ?? cine.cap ?? 0.7 });
   cards.update(t);
   return true;
 }
 
+// ---------- probe (contract C2): what is on screen at t, normalised to the 1080x1920 frame (y down) ----------
+const stageEl = document.getElementById('stage');
+function boxOf(el) {
+  const r = el.getBoundingClientRect(), s = stageEl.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const sx = s.width / W, sy = s.height / H;
+  return [(r.left - s.left) / sx / W, (r.top - s.top) / sy / H, (r.right - s.left) / sx / W, (r.bottom - s.top) / sy / H].map((v) => +v.toFixed(4));
+}
+function probe(t, o = {}) {
+  renderAt(t, { post: o.post });
+  camera.updateMatrixWorld();
+  const seg = segAt(t), actors = [], th = Math.tan(camera.fov * Math.PI / 360), names = new Map();
+  for (const root of actorRoots()) {
+    const A = actorInfo(root); if (!A) continue;
+    A.head.getWorldPosition(_p);
+    const vz = -_p.clone().applyMatrix4(camera.matrixWorldInverse).z;
+    const ndc = _p.clone().project(camera), x = (ndc.x + 1) / 2, y = (1 - ndc.y) / 2;
+    const r = vz > 0 ? A.R / (vz * th) / 2 : 0, rx = r * H / W;
+    let name = A.name || root.name || A.char?.name || 'actor';
+    const k = names.get(name) || 0; names.set(name, k + 1); if (k) name += '#' + k;
+    actors.push({ name, x: +x.toFixed(4), y: +y.toFixed(4), r: +r.toFixed(4), onScreen: vz > camera.near && x + rx > 0 && x - rx < 1 && y + r > 0 && y - r < 1 });
+  }
+  const capEl = overlay.cap, capOn = capEl && +getComputedStyle(capEl).opacity > 0.01 && capEl.textContent.trim().length > 0;
+  const capY = seg.def.cap ?? tl.settings.cap ?? cine.cap ?? 0.7;
+  const cardsOut = [];
+  const items = Array.isArray(cards.items) ? cards.items : null;
+  if (items) for (const it of items) {
+    if (!it.pos || it.pos.style.display === 'none') continue;
+    if (+(it.el.style.opacity || 1) < 0.05) continue;
+    const b = boxOf(it.el); if (b) cardsOut.push({ id: it.key, box: b });
+  } else for (const el of document.querySelectorAll('#scards .sc-pos')) {
+    if (el.style.display === 'none') continue;
+    const b = boxOf(el.firstElementChild || el); if (b) cardsOut.push({ id: el.dataset.key || null, box: b });
+  }
+  return { t, shot: seg.name ?? null, actors, cap: { y: capY, box: capOn ? boxOf(capEl) : null, text: capOn ? capEl.textContent.trim() : '' }, cards: cardsOut, cam: lastCam };
+}
+
+// ---------- shot list with internal cuts (shot.js cams parts flagged cut: true) ----------
+function shotList() {
+  return segs.map((s) => {
+    let cuts = [];
+    const cam = s.def.cam;
+    if (typeof cam === 'function' && typeof cam.cutTimes === 'function') { try { cuts = cam.cutTimes(makeC(s.t0, s)).filter((x) => x > s.t0 && x < s.t1); } catch (e) { cuts = []; } }
+    return { t0: s.t0, t1: s.t1, name: s.name, whip: s.whip, cuts };
+  });
+}
+
+// ---------- shot grammar check (shots built with engine/shot.js carry meta) ----------
+function checkGrammar() {
+  const metas = segs.map((s) => (typeof s.def.cam === 'function' && s.def.cam.meta ? s.def.cam.meta : null));
+  const n = metas.filter(Boolean).length;
+  if (!n || cine.check === false) return;
+  const warn = (m) => console.warn('shots: ' + m);
+  for (let i = 1; i < segs.length; i++) {
+    const a = metas[i - 1], b = metas[i];
+    if (a && b && a.size && a.size === b.size && a.move && a.move === b.move) warn(`${segs[i - 1].name} -> ${segs[i].name}: same size (${a.size}) and move (${a.move}) back to back`);
+  }
+  const moves = metas.filter(Boolean).flatMap((m) => m.moves || [m.move]).filter(Boolean);
+  const pushes = moves.filter((m) => m === 'push').length;
+  if (moves.length >= 4 && pushes / moves.length > 0.5) warn(`push-ins are ${pushes}/${moves.length} of the moves (keep them under half)`);
+  const angles = new Set(metas.filter(Boolean).map((m) => m.angle).filter(Boolean));
+  if (n >= 5 && angles.size < 2) warn(`only one camera angle (${[...angles][0]}): add low/high angles`);
+  if (n >= 5 && !metas.some((m) => m && m.offCentre)) warn('every framing is centred (sx 0.5): place subjects off-centre sometimes');
+  let prevSet = null;
+  segs.forEach((s, i) => {
+    const set = typeof s.def.set === 'string' ? s.def.set : null, m = metas[i];
+    if (set && set !== prevSet && m && m.size && !['ews', 'ws', 'fs'].includes(m.size)) warn(`${s.name}: first shot in set "${set}" is ${m.size}, no wide/establishing shot`);
+    if (set) prevSet = set;
+  });
+}
+checkGrammar();
+
 window.renderAt = renderAt;
+window.probe = probe;
+window.shotList = shotList;
 window.collectEvents = () => [];
 window.dbg = { scene, camera, tl, story, ctx };
 window.timeline = { duration: tl.duration, fps: 30 };

@@ -185,7 +185,7 @@ export class Timeline {
     for (let i = 0; i < n; i++) {
       const vis = this.visemes[i];
       // the mouth shape leads the sound by ~30 ms
-      let o = env ? Math.pow(envAt(i / this.VHZ + 0.03), 0.7) * (0.45 + 0.55 * Math.min(1, vis * 1.4)) : vis;
+      let o = env ? Math.max(0, Math.pow(envAt(i / this.VHZ + 0.03), 0.7) - 0.14) / 0.86 * (0.45 + 0.55 * Math.min(1, vis * 1.4)) : vis;
       if (shut[i]) o = Math.min(o, 0.02);
       open[i] = clamp(o, 0, 1);
     }

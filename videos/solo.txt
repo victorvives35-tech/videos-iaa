@@ -1,0 +1,38 @@
+# «La tarántula de Solo en casa» (1990): la tarántula que le ponen a Marv (Daniel Stern) en la cara era real y estaba
+# viva; según Stern había una araña de goma, pero rodaron con la de verdad. Pidió que le quitaran el veneno y le dijeron
+# que no, que la araña moriría. Un cuidador se la presentó y se la paseó por la mano y la cabeza antes de rodar. Mucha
+# gente (incluidos el director y Culkin) dice que gritó en silencio y que el grito se añadió después; Stern insiste en que
+# el grito fue real (le dijeron que las tarántulas no oyen). Culkin cuenta que en un ensayo Joe Pesci le mordió el dedo de
+# verdad y que aún tiene la cicatriz. Rodaje en el invierno de 1990 en las afueras de Chicago (la casa está en Winnetka);
+# muchos interiores eran un decorado en el gimnasio de un instituto cerrado (New Trier West, Northfield). Costó unos
+# 18 millones de dólares; Fox esperaba 70-80; hizo 285 en EE. UU. y fue número uno doce fines de semana seguidos. Hoy
+# Stern es escultor y ha hecho en bronce a Marv con la tarántula en la cara.
+# Fuentes: The Hollywood Reporter (Stern, 2016), catálogo AFI, Variety (Culkin, 2024), NME (Pesci), UPI (1991).
+# No se muestra nada de la película (ni su música, ni su casa exacta, ni parecidos con actores): toons genéricos.
+@engine: story
+@story: solo
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: comedia
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{pause:-0.03}{cam:hook}{card:hook}[whispers] La tarántula de *Solo en casa*... {cam:hookb}[surprised] ¡era *de verdad*!
+{cam:title!}{card:title}Eres *Daniel Stern*: Marv, el ladrón alto. {cam:winter}Es el invierno de 1990, a las afueras de *Chicago*.
+{cam:gym!}La casa existe, pero muchos interiores son un decorado {cam:gym2}montado dentro del *gimnasio* de un instituto.
+{cam:scene!}Hoy toca la escena más temida: {cam:scene2}el niño te pone una *tarántula* en la cara.
+{cam:rubber!}Hay una araña de *goma*... {cam:real}pero van a rodar con una *de verdad*. {cam:real2}*Viva*.
+{cam:venom!}Pides que le quiten el *veneno*. {cam:venom2}Te dicen que no: sin él, la araña moriría. {cam:venom3}[deadpan] Y tú piensas: entonces el que muere soy yo.
+{cam:wrangler!}Un cuidador te la presenta. {cam:walk}Te la pasea por la mano... {cam:walk2}por la cabeza... {cam:action}y: *¡acción!*
+{cam:face!}La araña, sobre tu cara. {cam:scream}Tú, con la boca abierta... {cam:scream2}*gritando*.
+{cam:myth!}{card:myth}¿O no? {cam:myth2}Hasta el director cuenta que gritaste *en silencio*, {cam:myth3}para no asustar a la araña, {cam:myth4}y que el grito se añadió después.
+{cam:real3}Pero tú lo tienes claro: {cam:real4}el grito fue *real*. {cam:ears}Te habían dicho que las tarántulas no oyen.
+{cam:pesci!}Y no eres el único que lo pasa mal: {cam:pesci2}según el niño, en un ensayo Joe Pesci le mordió el dedo *de verdad*. {cam:scar}Aún tiene la cicatriz.
+{cam:box!}{card:box}La película costó unos *18 millones* de dólares. {cam:box2}El estudio esperaba 70 u 80. {cam:box3}Solo en Estados Unidos hizo *285*, {cam:weeks}y fue número uno doce fines de semana seguidos.
+{cam:end!}Hoy eres *escultor*. {cam:end2}Y has hecho en bronce a Marv... {cam:end3}con la tarántula en la cara. {cam:end4}[mischievously] Esta vez, sin gritar.
