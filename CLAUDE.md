@@ -48,6 +48,12 @@ también como capítulo de un vídeo largo.
    - sonido claro · sin negros ni errores visuales · transiciones fluidas · final bien desarrollado
 3. Corregir con renders parciales (`--from/--to` + empalme) y volver a pasar el QA.
 4. Entrega: título + **exactamente 5 hashtags** juntos en una línea de **95 caracteres como máximo**.
+5. **Programar en YouTube (canal VYROSTUDIO)** al terminar cada vídeo, en el siguiente hueco libre del calendario
+   (hora de Madrid: 13/12/2026 a las 18:00 y, desde el 14/12/2026, cada día a las 10:00 y a las 18:00):
+   `scripts/publish.py slot` → `prep X` → `host X` → acción `upload_video` del conector de YouTube con
+   `privacy_status: private`, `publish_at` = hueco, título (línea de entrega), descripción con fuentes,
+   `made_for_kids: false` → `unhost X` → `book X HUECO ID` (queda en `publish/schedule.json`). Solo en la cuenta
+   VYROSTUDIO: si no aparece entre las cuentas conectadas, no subir a otra; pedir que se conecte.
 
 ## Cosas técnicas aprendidas
 - `scripts/render.mjs build/X --stills "t1,t2"` para revisar encuadres antes del render completo.
