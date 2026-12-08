@@ -53,7 +53,7 @@ también como capítulo de un vídeo largo.
    `scripts/publish.py slot` → `prep X` → `host X` → acción `upload_video` del conector de YouTube con
    `privacy_status: private`, `publish_at` = hueco, título (línea de entrega), descripción con fuentes,
    `made_for_kids: false` → `unhost X` → `book X HUECO ID` (queda en `publish/schedule.json`). Solo en la cuenta
-   VYROSTUDIO: si no aparece entre las cuentas conectadas, no subir a otra; pedir que se conecte.
+   VYROSTUDIO (conector `youtube`, cuenta `171793`): si no aparece entre las cuentas conectadas, no subir a otra; pedir que se conecte.
 
 ## Cosas técnicas aprendidas
 - `scripts/render.mjs build/X --stills "t1,t2"` para revisar encuadres antes del render completo.
