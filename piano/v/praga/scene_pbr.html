@@ -34,7 +34,7 @@ const stoneT = (base, rep) => { const t = canvasTex(256, 256, g => { g.fillStyle
     for (let y = 0; y < 8; y++) { g.beginPath(); g.moveTo(0, y * 32); g.lineTo(256, y * 32); g.stroke(); for (let x = 0; x < 4; x++) { const xx = x * 64 + (y % 2) * 32; g.beginPath(); g.moveTo(xx, y * 32); g.lineTo(xx, y * 32 + 32); g.stroke(); } }
     for (let i = 0; i < 500; i++) { g.fillStyle = rnd(i) > .5 ? 'rgba(255,245,225,.07)' : 'rgba(40,30,20,.07)'; g.fillRect(rnd(i + 3) * 256, rnd(i + 7) * 256, 7, 7); } });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); return t; };
-const towerM = pbr('medieval_blocks_03', [5, 16.7], {roughness: 1}, {ao: 1, match: '#b8aa94'}), housM = pbr('medieval_blocks_03', [3, 5], {roughness: 1}, {ao: 1, match: '#a99b85'});
+const towerM = pbr('medieval_blocks_03', [5, 16.7], {roughness: 1}, {ao: 1, match: '#b8aa94', contrast: 0.5, normal: 0.8}), housM = pbr('medieval_blocks_03', [3, 5], {roughness: 1}, {ao: 1, match: '#a99b85', contrast: 0.5, normal: 0.8});
 const slate = M(0x3b3f4a, {r: .7}), darkM = M(0x16130f, {r: .9});
 const gold = new THREE.MeshStandardMaterial({color: 0xe8b84a, metalness: .85, roughness: .28}); gold.side = THREE.DoubleSide;
 
@@ -42,7 +42,7 @@ const gold = new THREE.MeshStandardMaterial({color: 0xe8b84a, metalness: .85, ro
 const cob = canvasTex(512, 512, g => { g.fillStyle = '#6a625a'; g.fillRect(0, 0, 512, 512);
   for (let y = 0; y < 32; y++) for (let x = 0; x < 33; x++) { const v = 118 + rnd(x * 31 + y * 7) * 34 | 0, w = rnd(x * 7 + y * 3) * 14 - 7; g.fillStyle = `rgb(${v + w},${v - 6},${v - 14 - w})`; g.beginPath(); g.ellipse(x * 16 - 8 + (y % 2) * 8, y * 16 + 8, 7.8, 7.4, rnd(x + y * 13), 0, 7); g.fill(); } });
 cob.wrapS = cob.wrapT = THREE.RepeatWrapping; cob.repeat.set(60, 60);
-const cobM = pbr('cobblestone_floor_04', [213, 213], {roughness: 1}, {ao: 1}); cobM.color.setRGB(1.05, 1.0, 0.95);
+const cobM = pbr('cobblestone_floor_04', [213, 213], {roughness: 1}, {ao: 1, contrast: 0.8}); cobM.color.setRGB(1.05, 1.0, 0.95);
 const ground = mesh(new THREE.PlaneGeometry(320, 320), cobM, 0, 0, 30, scene, false); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
 
 // Old Town Hall tower + astronomical clock housing (front face at z = 0, clock faces +z)
@@ -163,7 +163,7 @@ for (let x = -20; x <= 20; x += 8.2) house(x, 54, 8, 14 + rnd(hi) * 4, 10, Math.
 for (let x = -11.6; x > -40; x -= 8.2) house(x, 0.6, 8, 16 + rnd(hi) * 4, 12, 0, hi++);
 for (let x = 11.6; x < 40; x += 8.2) house(x, 0.6, 8, 15 + rnd(hi) * 4, 12, 0, hi++);
 // Týn church: twin gothic spires across the square
-{ const T = grp(); T.position.set(0, 0, 82); const tm = pbr('medieval_blocks_03', [6, 9], {roughness: 1}, {ao: 1, match: '#cbbfa8'});
+{ const T = grp(); T.position.set(0, 0, 82); const tm = pbr('medieval_blocks_03', [6, 9], {roughness: 1}, {ao: 1, match: '#cbbfa8', contrast: 0.5, normal: 0.8});
   box(18, 26, 14, tm, 0, 13, 6, T); cone4(13, 12, slate, 0, 32, 6, T);
   [-1, 1].forEach(s => { box(5, 40, 5, tm, s * 6.5, 20, 0, T); cone4(4.4, 24, slate, s * 6.5, 52, 0, T); mesh(new THREE.SphereGeometry(0.6, 12, 8), gold, s * 6.5, 64.5, 0, T);
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { mesh(new THREE.ConeGeometry(0.7, 7, 8), slate, s * 6.5 + a * 2.4, 44, b * 2.4, T); mesh(new THREE.SphereGeometry(0.25, 8, 6), gold, s * 6.5 + a * 2.4, 47.8, b * 2.4, T); }); }); }
@@ -190,7 +190,7 @@ function gearGeo(r, n, th, d = 0.7) { const s = new THREE.Shape(), Pp = Math.PI 
   s.closePath(); const nh = n > 14 ? 6 : 4;
   for (let i = 0; i < nh; i++) { const a = i / nh * Math.PI * 2 + 0.3, h = new THREE.Path(); h.absarc(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.19, 0, Math.PI * 2, true); s.holes.push(h); }
   const g = new THREE.ExtrudeGeometry(s, {depth: th, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 2, curveSegments: 6}); g.translate(0, 0, -th / 2); return g; }
-[[brass, .55], [copper, .6], [steel, .55]].forEach(([m, r]) => pbrDetail(m, 'metal_plate_02', [0.35, 0.35], {normal: 0, roughMul: r}));
+[[brass, .55], [copper, .6], [steel, .55]].forEach(([m, r]) => pbrDetail(m, 'metal_plate_02', [0.15, 0.15], {normal: 0, roughMul: r, roughContrast: 0.45}));
 const gears = [];
 function gear(x, y, z, r, n, th, w, ph, mat) { const m = mesh(gearGeo(r, n, th), mat, IN.x + x, IN.y + y, IN.z + z, scene, true); gears.push({m, w, ph});
   const hub = mesh(new THREE.CylinderGeometry(r * 0.16, r * 0.16, th + 0.5, 20), steel, IN.x + x, IN.y + y, IN.z + z, scene, false); hub.rotation.x = Math.PI / 2;
