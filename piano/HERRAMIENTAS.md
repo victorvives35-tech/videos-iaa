@@ -15,16 +15,23 @@ En la escena (`lib/assets.js`):
 import {hdri, pbr, pbrDetail, texReady} from '/lib/assets.js';
 // textura real pero con el MISMO color medio que el material plano original (mantiene la paleta)
 const suelo = pbr('cobblestone_floor_04', [213, 213], {roughness: 1}, {ao: 1});
-const torre = pbr('medieval_blocks_03', [5, 16.7], {roughness: 1}, {ao: 1, match: '#b8aa94'});
+const torre = pbr('medieval_blocks_03', [5, 16.7], {roughness: 1}, {ao: 1, match: '#b8aa94', contrast: 0.5, normal: 0.8});
 // solo relieve + rugosidad sobre un material existente (conserva su color / textura canvas)
 pbrDetail(fachada, 'plastered_wall_04', [w / 3.2, h / 3.2], {normal: 1.2});
-pbrDetail(laton, 'metal_plate_02', [0.35, 0.35], {normal: 0, roughMul: .55});
 ...
 await texReady(); await document.fonts.ready; window.__ready = true;
 ```
 - repeat = tamaño del objeto / tamaño real de la textura (`api.polyhaven.com/info/<id>` → dimensions en mm).
 - ExtrudeGeometry usa UV en metros: repeat = 1 / tamaño (p. ej. tejas de 2,5 m → 0.4). Si las tejas salen giradas: `.rotation = Math.PI / 2` en sus mapas.
+- `contrast` (< 1) calma texturas de foto muy cargadas. Úsalo en paredes detrás de personajes o subtítulos: piedra 0.5, adoquín 0.8.
 - Coste medido en Praga: 1,21 → 1,41 s por fotograma (+16 %).
+- Resultado de la prueba a ciegas en Praga (2 revisores × 2 rondas, sin saber cuál era cuál):
+  - Suelo de adoquín: gana el PBR 4/4.
+  - Torre en plano general (con contrast 0.5): gana 2/2.
+  - Pared en primer plano: gana 3/4.
+  - Desgaste de metal en engranajes: empate 2/2, así que se descarta y se quedan como estaban.
+  - Diseño de personajes: sin cambios en ningún plano.
+- Regla práctica: PBR en suelo, muros y tejados del escenario. Personajes y objetos "toon" (calaveras, relojes, metales de color) siempre con sus materiales.
 
 ## 2. Blender 4.0 (apt) — para fotogramas sueltos, no para vídeos enteros
 - Instalación (no persiste entre sesiones): `apt-get install -y --no-install-recommends blender python3-numpy`. Son unos 120 MB.
@@ -35,6 +42,8 @@ await texReady(); await document.fonts.ready; window.__ready = true;
   2. `blender -b --factory-startup --python blender/cycles_frame.py -- <dir> 48 100`: renderiza con CPU y guarda los pases color, albedo y normal.
   3. `<dir>/bin/python -I blender/post_frame.py <dir>`: denoise con OIDN, tone mapping ACES idéntico al de three.js y subtítulos encima → `<dir>/cycles.png`.
 - Coste: unos 150 s por fotograma a 1080×1920 con 4 CPU. Un vídeo de 20 s serían unas 25 h, así que no sirve para el render final.
+- En la prueba a ciegas quedó 1-1 frente a three.js con PBR en un plano. En el otro perdió 2-0: la conversión de materiales hizo la piel vidriosa y con halos blancos (el sheen de Blender es distinto).
+- Usos que sí valen la pena: modelar props complejos a mano con bpy (biseles, subdivisión) y exportarlos a .glb, o una imagen fija puntual.
 
 ## 3. Blender MCP (mcp-for-blender, antes blender-mcp) — solo en un ordenador con Blender abierto
 - El addon se niega a arrancar en modo headless (`blender -b`): necesita la interfaz gráfica, así que no funciona en este contenedor.
