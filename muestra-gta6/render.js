@@ -8,11 +8,16 @@ const FPS=30,DUR=30.4,dir=__dirname;
   await p.goto('file://'+path.join(dir,'escena.html'));
   await p.evaluate(w=>{setWords(w);return document.fonts.load('900 100px "Inter Display"')},JSON.parse(fs.readFileSync(path.join(dir,'build/words.json'))));
   await p.evaluate(()=>document.fonts.ready);
+  // imágenes opcionales: todo lo que haya en imagenes/ se usa de fondo, una por escena
+  const idir=path.join(dir,'imagenes'),mime={'.jpg':'jpeg','.jpeg':'jpeg','.png':'png','.webp':'webp'};
+  const imgs=fs.readdirSync(idir).filter(f=>mime[path.extname(f).toLowerCase()]).sort()
+    .map(f=>`data:image/${mime[path.extname(f).toLowerCase()]};base64,`+fs.readFileSync(path.join(idir,f)).toString('base64'));
+  await p.evaluate(L=>setImages(L),imgs);
   const stills=process.argv.slice(2).map(Number);
   if(stills.length){for(const t of stills){await p.evaluate(t=>render(t),t);await p.locator('canvas').screenshot({path:path.join(dir,`build/f_${t}.png`)})}await b.close();return}
   const ff=spawn('ffmpeg',['-y','-loglevel','error','-f','image2pipe','-framerate',FPS,'-c:v','mjpeg','-i','-',
     '-i','audio/voz.mp3','-i','audio/musica.wav',
-    '-filter_complex','[1:a]adelay=150|150,volume=1.6[v];[2:a]volume=0.32[m];[v][m]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]',
+    '-filter_complex','[1:a]adelay=150|150,volume=1.6[v];[2:a]volume=0.38[m];[v][m]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]',
     '-map','0:v','-map','[a]','-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-t',DUR,'-movflags','+faststart','muestra-gta6.mp4'],{cwd:dir,stdio:['pipe','inherit','inherit']});
   const N=Math.round(DUR*FPS);
   for(let i=0;i<N;i++){

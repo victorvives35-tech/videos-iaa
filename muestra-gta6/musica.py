@@ -22,10 +22,19 @@ for i in range(int(dur/bar)+1):
     # bombo a partir de 12 s
     for k in range(4):
         ks=s+k*beat
-        if ks<11.9: continue
         seg=(t>=ks)&(t<ks+0.3); x=t[seg]-ks
         out[seg]+=0.5*np.sin(2*np.pi*(45*x+ 60*0.05*(1-np.exp(-x/0.05))))*np.exp(-x/0.12)
 rng=np.random.default_rng(1)
+# charles en semicorcheas y caja en 2 y 4 (la caja entra en el segundo 12)
+k=0
+while k*beat/4<dur:
+    hs=k*beat/4; seg=(t>=hs)&(t<hs+0.05); x=t[seg]-hs
+    nz=rng.standard_normal(x.size); nz=nz-np.convolve(nz,np.ones(4)/4,'same')
+    out[seg]+=(0.10 if k%4==2 else 0.045)*nz*np.exp(-x/0.012)
+    if k%8==4 and hs>=11.9:
+        seg=(t>=hs)&(t<hs+0.25); x=t[seg]-hs
+        out[seg]+=0.22*rng.standard_normal(x.size)*np.exp(-x/0.06)+0.2*np.sin(2*np.pi*190*x)*np.exp(-x/0.04)
+    k+=1
 def impact(at,g=0.5):
     seg=(t>=at)&(t<at+1.5); x=t[seg]-at
     out[seg]+=g*(np.sin(2*np.pi*(38*x+40*0.15*(1-np.exp(-x/0.15))))*np.exp(-x/0.5)+0.25*rng.standard_normal(x.size)*np.exp(-x/0.08))
