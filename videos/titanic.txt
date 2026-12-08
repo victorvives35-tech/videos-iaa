@@ -1,0 +1,42 @@
+# «La sopa de Titanic» (1996): la noche del 8 al 9 de agosto de 1996, en Dartmouth (Nueva Escocia, Canadá), durante el
+# rodaje nocturno de las escenas actuales de Titanic junto al barco científico ruso Akademik Mstislav Keldysh, alguien
+# echó PCP («polvo de ángel») en la sopa de marisco del catering (de langosta, según la policía). Mucha gente repitió.
+# Unas 80 personas acabaron en urgencias del Dartmouth General a la una de la madrugada (cifra de la policía; otras
+# fuentes dicen 50 u 85). Cameron se mareó, pensó que era el marisco y se provocó el vómito; acabó en urgencias igual.
+# En el hospital: el director de fotografía (Caleb Deschanel) encabezó una conga, los maquinistas hacían caballitos con
+# sillas de ruedas, Bill Paxton dijo que aquello era un manicomio y se fue; según contó Cameron, alguien le clavó un
+# bolígrafo en la cara y él se quedó «sangrando y riéndose». Sanidad confirmó el PCP semanas después (carta del
+# 27/8/1996). Investigó la Policía Regional de Halifax; el rodaje ya estaba en México. Caso cerrado en febrero de 1999
+# sin cargos ni culpable. Titanic (estreno 19/12/1997) fue la primera película en superar los mil millones de dólares y
+# ganó 11 Óscar (23/3/1998), entre ellos el de mejor director. DiCaprio y Winslet no estaban en Canadá.
+# Fuentes: CTV News (2024), Global News (2024), CBC Q con James Cameron (2023), Snopes, Vice (2017), Vulture (2022).
+# No se muestra nada de la película (ni su música, ni el barco del rodaje, ni parecidos con actores): gente toon genérica.
+# Los planos están en engine/stories/titanic.js y el plan en videos/titanic.plan.md.
+@engine: story
+@story: titanic
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{pause:-0.03}{cam:hook}{card:hook}[whispers] Alguien drogó la sopa del equipo de *Titanic*... {cam:hookb}[surprised] y nadie sabe quién fue.
+{cam:title!}{card:title}Eres *James Cameron*. {cam:port}Es agosto de 1996 y ruedas en *Canadá*, {cam:ship}junto a un barco científico ruso.
+{cam:night!}Ruedas de *noche*, {cam:soup}y a medianoche toca cenar: {cam:soup2}una *sopa de marisco*. {cam:seconds}Está tan buena que muchos *repiten*.
+{cam:dizzy!}Al poco rato, todo empieza a dar vueltas. {cam:laugh}Unos se *ríen* sin parar, {cam:cry}otros *lloran*, {cam:vomit}otros vomitan.
+{cam:you!}Tú también te *mareas*. {cam:you2}Crees que es el marisco y te obligas a vomitar. {cam:nope}No sirve de nada.
+{cam:er!}{card:er}A la una de la madrugada, urgencias está vacía... {cam:flood}y de pronto entran *unas 80 personas* de tu equipo.
+{cam:conga!}Tu director de fotografía encabeza una *conga* por el pasillo. {cam:wheel}Hay caballitos con *sillas de ruedas*.
+{cam:pax}Bill Paxton, uno de tus actores, mira a su alrededor: {cam:pax2}[mischievously] «Esto es un *manicomio*». {cam:pax3}Y se larga.
+{cam:pen!}Y a ti, según contaste tú mismo, alguien te clava un *bolígrafo* en la cara. {cam:pen2}Tú, sangrando... *te ríes*.
+{cam:lab!}{card:lab}Semanas después llega el análisis: {cam:lab2}la sopa llevaba *PCP*, el «polvo de ángel».
+{cam:police!}La policía de Halifax investiga, {cam:police2}pero el rodaje ya se ha ido a *México*, {cam:police3}y casi todos los testigos con él.
+{cam:closed!}{card:closed}En 1999 cierran el caso. {cam:closed2}Sin *cargos*. Sin *culpable*.
+{cam:cinema!}{card:cinema}En diciembre de 1997 se estrena *Titanic*. {cam:record}Es la primera película que supera los *mil millones* de dólares {cam:oscar}y gana *11 Óscar*. {cam:podium}Y el hombre que se reía sangrando en urgencias sube a recoger el de *mejor director*.
+{cam:end!}[whispers] ¿Y quién echó el polvo en la olla? {cam:end2}Casi treinta años después... nadie lo sabe.
