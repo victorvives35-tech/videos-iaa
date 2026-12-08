@@ -155,6 +155,42 @@ export class Timeline {
     for (const w of this.words) if (t >= w.start - 0.05 && t <= w.end + 0.1) return 1;
     return 0;
   }
+  // C3 lip sync: { open 0..1, round 0..1 } at time t. With raw.env (the voice amplitude, 100 Hz uint8 on the timeline
+  // clock, written by scripts/tts.mjs) the opening follows the real voice, shaped by the visemes; m/b/p close the lips
+  // and o/u round them. Without env it falls back to the visemes (tl.mouth). Built on first use; tl.mouth is unchanged.
+  lips(t) {
+    if (!this._lips) this._lipsInit();
+    const L = this._lips, x = t * this.VHZ, i = Math.floor(x);
+    if (i < 0 || i + 1 >= L.open.length) return { open: 0, round: 0 };
+    const f = x - i;
+    return { open: lerp(L.open[i], L.open[i + 1], f), round: lerp(L.round[i], L.round[i + 1], f) };
+  }
+  _lipsInit() {
+    const n = this.visemes.length, open = new Float32Array(n), round = new Float32Array(n), shut = new Uint8Array(n), rr = new Float32Array(n);
+    for (const ch of this.chars) {
+      const c = (ch.c || '').toLowerCase(), i0 = Math.floor(ch.start * this.VHZ), i1 = Math.ceil(ch.end * this.VHZ);
+      const r = 'oó'.includes(c) ? 0.6 : 'uú'.includes(c) ? 1 : 0, m = 'mbp'.includes(c);
+      // a bilabial closes the lips over the middle of its span
+      const a = m ? Math.round(lerp(i0, i1, 0.2)) : i0, b = m ? Math.round(lerp(i0, i1, 0.8)) : i1;
+      for (let i = Math.max(0, a); i <= b && i < n; i++) { if (m) shut[i] = 1; if (r) rr[i] = Math.max(rr[i], r); }
+    }
+    for (let i = 0; i < n; i++) {
+      let acc = 0, w = 0;
+      for (let k = -4; k <= 4; k++) { const j = i + k; if (j < 0 || j >= n) continue; const ww = 1 - Math.abs(k) / 5; acc += rr[j] * ww; w += ww; }
+      round[i] = acc / w;
+    }
+    const env = this.raw.env && Array.isArray(this.raw.env.data) && this.raw.env.data.length ? this.raw.env : null;
+    const er = env ? (env.rate || 100) : 100;
+    const envAt = (tt) => { const x = tt * er, j = Math.floor(x); if (j < 0 || j + 1 >= env.data.length) return 0; return lerp(env.data[j], env.data[j + 1], x - j) / 255; };
+    for (let i = 0; i < n; i++) {
+      const vis = this.visemes[i];
+      // the mouth shape leads the sound by ~30 ms
+      let o = env ? Math.pow(envAt(i / this.VHZ + 0.03), 0.7) * (0.45 + 0.55 * Math.min(1, vis * 1.4)) : vis;
+      if (shut[i]) o = Math.min(o, 0.02);
+      open[i] = clamp(o, 0, 1);
+    }
+    this._lips = { open, round };
+  }
   caption(t) {
     let cur = null;
     for (const c of this.captions) { if (c.start <= t && t < c.until) cur = c; }

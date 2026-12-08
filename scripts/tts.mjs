@@ -13,6 +13,40 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
+// ---------- voice envelope (C3): the mouths of the characters follow the real voice ----------
+// env = { rate: 100, data: [0..255] } on the timeline clock (index i = time i/100 s; the voice starts at `lead`),
+// 20 ms RMS every 10 ms, normalised at the 95th percentile of the voiced frames. engine/timeline.js lips(t) reads it.
+function voiceEnv(x, sr, lead, duration) {
+  const rate = 100, n = Math.ceil((duration + 0.5) * rate), raw = new Float32Array(n), half = Math.round(sr * 0.01);
+  for (let i = 0; i < n; i++) {
+    const c = Math.round((i / rate - lead) * sr);
+    let acc = 0, m = 0;
+    for (let k = Math.max(0, c - half); k < Math.min(x.length, c + half); k++) { acc += x[k] * x[k]; m++; }
+    raw[i] = m ? Math.sqrt(acc / m) : 0;
+  }
+  const voiced = [...raw].filter((v) => v > 1e-3).sort((a, b) => a - b);
+  const ref = voiced.length ? voiced[Math.floor(voiced.length * 0.95)] : 1;
+  return { rate, data: [...raw].map((v) => Math.round(255 * Math.min(1, v / (ref || 1)))) };
+}
+function decodeVoice(file) {
+  const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', '44100', '-'], { maxBuffer: 1 << 30 });
+  if (dec.status !== 0) throw new Error(`ffmpeg could not decode ${file}`);
+  return new Float32Array(dec.stdout.buffer, dec.stdout.byteOffset, dec.stdout.length / 4);
+}
+// backfill an existing build without calling the TTS API: node scripts/tts.mjs --env build/X
+if (process.argv.includes('--env')) {
+  const dir = process.argv[process.argv.indexOf('--env') + 1];
+  const tf = path.join(dir || '', 'timeline.json');
+  if (!dir || !fs.existsSync(tf)) { console.error('usage: node scripts/tts.mjs --env <build-dir>  (needs timeline.json and voice.wav or voice.mp3)'); process.exit(1); }
+  const vf = ['voice.wav', 'voice.mp3'].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
+  if (!vf) { console.error(`tts --env: no voice.wav or voice.mp3 in ${dir}`); process.exit(1); }
+  const tl = JSON.parse(fs.readFileSync(tf, 'utf8'));
+  tl.env = voiceEnv(decodeVoice(vf), 44100, tl.lead ?? 0.15, tl.duration);
+  fs.writeFileSync(tf + '.tmp', JSON.stringify(tl, null, 1)); fs.renameSync(tf + '.tmp', tf);
+  console.log(`tts --env: ${tl.env.data.length} envelope frames from ${path.basename(vf)} -> ${tf}`);
+  process.exit(0);
+}
+
 const [src, out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 // --dry: no API call, words timed at a typical narration pace (for blocking out shots)
 const DRY = process.argv.includes('--dry');
@@ -132,6 +166,7 @@ function buildWords() {
 let words = buildWords();
 
 // ---------- pauses: cut the voice between two words and shift everything after ----------
+let finalVoice = null; // the voice as heard (with the pauses), for the envelope
 const pauses = cues.filter((c) => c.name === 'pause').map((c) => {
   const prev = words.filter((w) => w.i1 <= c.pos).at(-1), next = words.find((w) => w.i0 >= c.pos);
   const dur = +c.arg || 1;
@@ -159,6 +194,7 @@ function writeVoiceWithPauses() {
   }
   parts.push(src.subarray(from));
   const n = parts.reduce((a, x) => a + x.length, 0);
+  finalVoice = new Float32Array(n); { let o2 = 0; for (const x of parts) { finalVoice.set(x, o2); o2 += x.length; } }
   const wav = Buffer.alloc(44 + n * 2);
   wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
   wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(44100, 24); wav.writeUInt32LE(88200, 28);
@@ -182,5 +218,9 @@ const timeline = {
   duration: +(lastEnd + TAIL).toFixed(3), lead: LEAD, voiceDuration: lastEnd - LEAD,
   settings, words, cues: timedCues, chars, text: clean,
 };
+if (!DRY) {
+  try { timeline.env = voiceEnv(finalVoice || decodeVoice(path.join(out, 'voice.mp3')), 44100, LEAD, timeline.duration); }
+  catch (e) { console.warn('tts: no voice envelope:', e.message); }
+}
 fs.writeFileSync(path.join(out, 'timeline.json'), JSON.stringify(timeline, null, 1));
 console.log(`timeline: ${words.length} words, ${timedCues.length} cues, ${timeline.duration.toFixed(2)}s -> ${path.join(out, 'timeline.json')}`);

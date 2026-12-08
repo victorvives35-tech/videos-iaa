@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toonMat, outline, mesh, checkerTex } from './toon.js';
 import { clamp, lerp, smooth } from './timeline.js';
+import { hash as lh, ev, evT, spring, fbm, pulse, beatEnv, wobble, babble, persona as makePersona, wrap, TAU } from './life.js';
 
 // A cartoon character: white round head with a drawn face, stick limbs,
 // chunky outlined clothes. Everything is driven by update(t, state).
@@ -28,7 +29,7 @@ export const PALETTES = {
 
 export const WALK_W = 8.6; // walk cycle angular speed (rad/s): one step every ~0.37 s
 
-const POSES = {
+export const POSES = {
   // [shoulder rx, shoulder rz, elbow rx] for right and left arm; legs rx; hips bob
   idle:    { R: [0.05, -0.28, -0.35], L: [0.05, 0.28, -0.35] },
   talk:    { R: [-0.75, -0.35, -1.1], L: [0.05, 0.3, -0.4] },
@@ -48,8 +49,29 @@ const POSES = {
   facepalm:{ R: [-1.45, -0.02, -2.0], L: [0.05, 0.28, -0.4] },
   wave:    { R: [-0.2, -2.3, -0.7], L: [0.05, 0.28, -0.35] },
 };
+// extra poses, only seen by characters with the life layer on (old stories never reach this table)
+export const LIFE_POSES = {
+  ...POSES,
+  think:   { R: [-0.95, -0.05, -2.35], L: [-0.35, 0.45, -1.75] },  // hand to the chin, the other arm across the belly
+  pocket:  { R: [0.5, -0.12, -0.95], L: [0.5, 0.12, -0.95] },     // hands behind the back
+  cower:   { R: [-1.15, -0.25, -2.3], L: [-1.15, 0.25, -2.3] },    // forearms up in front of the face
+  present: { R: [-0.6, -0.75, -0.3], L: [0.05, 0.28, -0.35] },     // one open arm out to the side, showing something
+  scratch: { R: [-0.9, -1.05, -2.45], L: [0.05, 0.28, -0.4] },     // a hand at the side of the head
+  fist:    { R: [-0.15, -1.25, -2.15], L: [0.05, 0.28, -0.35] },   // a fist raised (fist pump)
+  belly:   { R: [-0.35, -0.2, -1.5], L: [-0.35, 0.2, -1.5] },      // both hands on the belly (laughing)
+  armsUp:  { R: [-0.6, -2.7, -0.15], L: [-0.6, 2.7, -0.15] },      // both arms straight up
+};
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m1 = new THREE.Matrix4(), _q1 = new THREE.Quaternion(), _e1 = new THREE.Euler(), _e2 = new THREE.Euler();
 
 export class Character {
+  // The life layer (breathing, weight shift, blinks, saccades, gaze, gesture beats, gait, dangles) is OPT-IN:
+  // Character.life = 1 turns it on for every character, c.life = true | { listen, weight, beats, gaze, sacc, blink, dangle }
+  // (false to switch a key off) turns it on for one. With it off, applyPose/drawFace run exactly the old code.
+  static life = 0;
+  static all = [];   // every character built on this page (registry)
+  static tl = null;  // the Timeline, for word beats and lips (engine/people.js sets it)
+  static _frame = 0; static _rendered = false; static _hooked = false;
+
   constructor({ palette = 'hero', seed = 1, scale = 1 } = {}) {
     this.p = typeof palette === 'string' ? PALETTES[palette] : palette;
     this.seed = seed;
@@ -57,7 +79,16 @@ export class Character {
     this.root.scale.setScalar(scale);
     this.root.userData.keepColor = !this.p.mannequin;
     this.expr = 'neutral';
+    this.dangles = [];
+    this._painting = true; // the constructor always paints the neutral face
     this._build();
+    this._painting = false;
+    this.persona = makePersona(seed);
+    Character.all.push(this);
+    // C1 actor registry (non-enumerable, so cloning/serialising userData never walks into it)
+    const self = this;
+    Object.defineProperty(this.root.userData, 'actor', { configurable: true, writable: true, enumerable: false,
+      value: { head: this.head, get R() { return 0.42 * self.root.scale.x * self.head.scale.x; }, char: this, kind: 'person' } });
   }
 
   _build() {
@@ -84,7 +115,7 @@ export class Character {
       knee.add(boot);
       pivot.add(knee);
       this.hips.add(pivot);
-      this.legs.push({ pivot, knee });
+      this.legs.push({ pivot, knee, boot });
     }
 
     // torso
@@ -190,7 +221,7 @@ export class Character {
       brim.rotation.x = Math.PI / 2; brim.position.y = 0.155; brim.scale.z = 1.25; hatG.add(brim);
       if (p.pom) {
         const pom = outline(mesh(new THREE.IcosahedronGeometry(0.1, 2), toonMat(p.pom)), 0.014);
-        pom.position.y = R * 1.05 + 0.04; hatG.add(pom);
+        pom.position.y = R * 1.05 + 0.04; hatG.add(pom); this._dangle(pom, 'pom');
       }
       // leather patch on the cuff
       const patch = outline(mesh(new RoundedBoxGeometry(0.15, 0.09, 0.03, 2, 0.012), toonMat('#7a4a2b')), 0.008);
@@ -265,8 +296,8 @@ export class Character {
       // a skirt or the long hem of a parka, hanging from the hips (open at the bottom)
       const len = p.skirtLen ?? 0.38, top = 0.2, rt = 0.27, rb = p.skirtFlare ?? 0.36;
       const g = new THREE.CylinderGeometry(rt, rb, len, 28, 1, true); g.translate(0, top - len / 2, 0);
-      const sk = outline(mesh(g, toonMat(p.skirt, { side: THREE.DoubleSide })), 0.014); sk.scale.z = 0.86; this.hips.add(sk);
-      if (p.hem) { const h = outline(mesh(new THREE.TorusGeometry(rb, 0.05, 8, 32), toonMat(p.hem)), 0.012); h.rotation.x = Math.PI / 2; h.position.y = top - len; h.scale.set(1, 0.86, 1.2); this.hips.add(h); }
+      const sk = outline(mesh(g, toonMat(p.skirt, { side: THREE.DoubleSide })), 0.014); sk.scale.z = 0.86; this.hips.add(sk); this._dangle(sk, 'skirt');
+      if (p.hem) { const h = outline(mesh(new THREE.TorusGeometry(rb, 0.05, 8, 32), toonMat(p.hem)), 0.012); h.rotation.x = Math.PI / 2; h.position.y = top - len; h.scale.set(1, 0.86, 1.2); this.hips.add(h); this._dangle(h, 'hem'); }
     }
     if (p.cuffs) for (const a of this.arms) { const c = outline(mesh(new THREE.SphereGeometry(0.085, 14, 10), toonMat(p.cuffs)), 0.01); c.scale.set(1, 0.7, 1); c.position.y = -0.22; a.el.add(c); }
     this.drawFace({ expr: 'neutral', mouth: 0, blink: 0, look: [0, 0] });
@@ -384,7 +415,7 @@ export class Character {
       const b = outline(mesh(new THREE.SphereGeometry(R * 1.02, 36, 16), toonMat(p.hat)), 0.016);
       b.scale.set(1.08, 0.32, 1.08); b.position.set(-0.05, 0.3, 0); b.rotation.z = 0.18; hatG.add(b);
       const band = mesh(new THREE.TorusGeometry(R * 0.9, 0.03, 8, 32), toonMat(p.hatTrim)); band.rotation.x = Math.PI / 2; band.position.y = 0.24; hatG.add(band);
-      if (p.pom) { const pom = outline(mesh(new THREE.IcosahedronGeometry(0.07, 2), toonMat(p.pom)), 0.01); pom.position.set(-0.1, 0.43, 0); hatG.add(pom); }
+      if (p.pom) { const pom = outline(mesh(new THREE.IcosahedronGeometry(0.07, 2), toonMat(p.pom)), 0.01); pom.position.set(-0.1, 0.43, 0); hatG.add(pom); this._dangle(pom, 'pom'); }
       const badge = outline(mesh(new THREE.SphereGeometry(0.04, 10, 8), toonMat(p.badge || '#d8d8d0')), 0.006); badge.scale.z = 0.4; badge.position.set(0.16, 0.3, R * 0.86); hatG.add(badge);
     } else if (style === 'furhood') {
       // a parka hood pushed over the head, framed by a thick fur ruff around the face
@@ -453,7 +484,7 @@ export class Character {
       // a floppy red stocking cap with a white fur band and a pom-pom hanging off the back
       const band = outline(mesh(new THREE.TorusGeometry(R * 0.98, 0.075, 12, 40), toonMat(p.hatTrim)), 0.012);
       band.rotation.x = Math.PI / 2; band.position.y = 0.2; band.scale.z = 1.05; hatG.add(band);
-      const top = new THREE.Group(); top.position.y = 0.2; top.rotation.set(-0.55, 0, 0.18); hatG.add(top);
+      const top = new THREE.Group(); top.position.y = 0.2; top.rotation.set(-0.55, 0, 0.18); hatG.add(top); this._dangle(top, 'cone');
       const cone = outline(mesh(new THREE.ConeGeometry(R * 0.97, 0.72, 32), toonMat(p.hat)), 0.016);
       cone.position.y = 0.33; top.add(cone);
       const pom = outline(mesh(new THREE.IcosahedronGeometry(0.085, 2), toonMat(p.pom || p.hatTrim)), 0.012);
@@ -480,14 +511,14 @@ export class Character {
       const hood = outline(mesh(new THREE.SphereGeometry(R * 1.08, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), toonMat(p.hat)), 0.016);
       hood.position.set(0, 0.03, -0.04); hatG.add(hood);
       const back = outline(mesh(new THREE.CylinderGeometry(R * 0.8, R * 1.0, 0.5, 24, 1, true, Math.PI * 0.62, Math.PI * 0.76), toonMat(p.hat, { side: THREE.DoubleSide })), 0.012);
-      back.position.set(0, -0.24, -0.06); hatG.add(back);
+      back.position.set(0, -0.24, -0.06); hatG.add(back); this._dangle(back, 'cloth');
       const band = mesh(new THREE.TorusGeometry(R * 1.07, 0.035, 8, 32, Math.PI), toonMat(p.hatTrim));
       band.rotation.set(Math.PI / 2 + 0.3, 0, 0); band.position.set(0, 0.16, -0.03); hatG.add(band);
     } else if (style === 'fez') {
       const fez = outline(mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.66, 0.36, 28), toonMat(p.hat)), 0.016);
       fez.position.y = 0.42; fez.rotation.x = -0.08; hatG.add(fez);
       const tassel = mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.26, 6), toonMat(p.hatTrim));
-      tassel.position.set(0.17, 0.5, -0.06); tassel.rotation.z = -0.35; hatG.add(tassel);
+      tassel.position.set(0.17, 0.5, -0.06); tassel.rotation.z = -0.35; hatG.add(tassel); this._dangle(tassel, 'tassel');
     }
   }
 
@@ -533,7 +564,11 @@ export class Character {
   }
 
   // ---------- face ----------
-  drawFace({ expr = 'neutral', mouth = 0, blink = 0, look = [0, 0], brows = true, soot = 0 }) {
+  // round (0..1) narrows the open mouth for o/u, browLift (px) raises the brows: both default to 0 (the old drawing).
+  // With the life layer on, a call from the story is only stored; finish() paints once per frame with blinks/saccades added.
+  drawFace(args) {
+    if ((this.life ?? Character.life) && !this._painting) { this._req = { ...args, direct: true }; return; }
+    const { expr = 'neutral', mouth = 0, blink = 0, look = [0, 0], brows = true, soot = 0, round = 0, browLift = 0 } = args;
     const ctx = this.faceCtx, W = 640, H = 488;
     ctx.clearRect(0, 0, W, H);
     const cx = W / 2, ey = 176, my = 326, dx = 92;
@@ -613,9 +648,10 @@ export class Character {
       const [y, tilt] = br[k];
       const x = cx + s * dx;
       const arch = expr === 'bored' ? 0 : 12;
+      const by = y - browLift;
       ctx.beginPath();
-      ctx.moveTo(x - 38, y + tilt * 38 * s);
-      ctx.quadraticCurveTo(x, y - arch, x + 38, y - tilt * 38 * s);
+      ctx.moveTo(x - 38, by + tilt * 38 * s);
+      ctx.quadraticCurveTo(x, by - arch, x + 38, by - tilt * 38 * s);
       ctx.stroke();
     });
 
@@ -635,7 +671,7 @@ export class Character {
       ctx.stroke();
     } else {
       // open "D" mouth
-      const w = expr === 'shock' ? 40 : 62 + m * 10;
+      const w = (expr === 'shock' ? 40 : 62 + m * 10) * (1 - 0.35 * round);
       const h = (expr === 'happy' ? 40 : 14) + m * 52;
       const lift = expr === 'smirk' ? 10 : 0;
       ctx.save();
@@ -691,7 +727,10 @@ export class Character {
   }
 
   // ---------- pose ----------
-  applyPose(nameA, nameB, k, t, { talk = 0, run = 0, flail = 0, walk = 0 } = {}) {
+  applyPose(nameA, nameB, k, t, opts = {}) {
+    if (this.life ?? Character.life) return this._poseLife(nameA, nameB, k, t, opts);
+    if (this._lifeUsed) this._unlife();
+    const { talk = 0, run = 0, flail = 0, walk = 0 } = opts;
     const A = POSES[nameA] || POSES.idle, B = POSES[nameB] || POSES.idle;
     const arm = (key, i) => lerp(A[key][i], B[key][i], k);
     const wob = (f, ph) => Math.sin(t * f + ph + this.seed);
@@ -727,5 +766,374 @@ export class Character {
     this.head.rotation.x = -run * 0.15 + talk * 0.05 * wob(4.7, 1);
     this.head.rotation.z = 0.04 * wob(1.1, 3) + talk * 0.05 * wob(2.9, 0);
     this.head.rotation.y = talk * 0.06 * wob(2.3, 5);
+  }
+
+  // ======================================================================= life layer (opt-in)
+  _dangle(obj, kind) { this.dangles.push({ obj, kind, r0: obj.rotation.clone(), p0: obj.position.clone() }); }
+  _lopt(k) { const l = this.life ?? Character.life; return !(l && typeof l === 'object' && l[k] === false); }
+  _shown() { for (let o = this.root; o; o = o.parent) if (!o.visible) return false; return true; }
+  _poseOf(n) { return n && typeof n === 'object' && n.R ? n : LIFE_POSES[n] || POSES.idle; }
+
+  // back to the rest values of everything only the life layer moves (a character that leaves life mode)
+  _unlife() {
+    this._lifeUsed = false; this._req = null; this._gait = null; this._talkW = 0;
+    this.head.position.y = 0.95; this.hips.position.set(0, 0.6, 0); this.hips.rotation.set(0, 0, 0); this.torso.rotation.y = 0;
+    for (const a of this.arms) a.sh.position.y = 0.5;
+    for (const L of this.legs) { L.pivot.rotation.set(0, 0, 0); L.knee.rotation.set(0, 0, 0); L.boot.rotation.set(0, 0, 0); }
+    for (const d of this.dangles) { d.obj.rotation.copy(d.r0); d.obj.position.copy(d.p0); }
+  }
+
+  // Phase 2 runs at render time from scene.onBeforeRender, when this frame's camera is known (gaze 'cam', LOD).
+  // It is idempotent per frame: the composer renders the scene more than once, finish() runs on the first pass only.
+  static install(scene) {
+    if (!scene || !scene.isScene || scene.userData.__life) return;
+    Object.defineProperty(scene.userData, '__life', { value: true, enumerable: false, configurable: true });
+    const prev = scene.onBeforeRender;
+    scene.onBeforeRender = function (renderer, sc, camera, target) {
+      if (typeof prev === 'function') prev.call(this, renderer, sc, camera, target);
+      Character.finishAll(camera);
+    };
+    Character._hooked = true;
+  }
+  static finishAll(camera) {
+    const f = Character._frame;
+    Character._rendered = true;
+    for (const c of Character.all) {
+      if (c._stamp !== f || c._fin === f || !(c.life ?? Character.life)) continue;
+      c._fin = f;
+      if (c._shown()) c.finish(camera);
+    }
+  }
+  _autoInstall() { let o = this.root; while (o.parent) o = o.parent; if (o.isScene) Character.install(o); }
+
+  // Phase 1 (inside applyPose): the pose blend plus breathing, weight shift, head drift and gesture beats.
+  // Everything is a function of t, the seed and the options: rigid transforms of the existing groups only.
+  _poseLife(nameA, nameB, k, t, o) {
+    if (Character._rendered) { Character._frame++; Character._rendered = false; }
+    this._stamp = Character._frame; this._lifeUsed = true;
+    if (!Character._hooked) this._autoInstall();
+    const P = this.persona, S = this.seed;
+    const talk = o.talk || 0, run = o.run || 0, flail = o.flail || 0, walk = o.walk || 0;
+    this._lt = t; this._gait = null; this._talkW = o.talkW ?? talk;
+    const A = o.mix || this._poseOf(nameA), B = o.mix || this._poseOf(nameB), kk = o.mix ? 1 : k;
+    const arm = (key, i) => lerp(A[key][i], B[key][i], kk);
+    const wob = (f, ph) => Math.sin(t * f + ph + S);
+    const tt = t * P.tempo;
+    // breathing: an asymmetric cycle at the persona period, deeper when talking or running
+    const bx = TAU * t / P.breathP + P.ph;
+    const b = this._lopt('breathe') ? Math.sin(bx + 0.35 * Math.sin(bx)) * (1 + 0.6 * Math.min(1, talk + run)) : 0;
+    // weight shift from one leg to the other (standing only; o.weight 0..1 or false)
+    const still = Math.min(clamp(1 - 2 * (walk + run + flail), 0, 1), o.weight === false ? 0 : (o.weight ?? 1)) * (this._lopt('weight') ? 1 : 0);
+    let w = 0;
+    if (still > 0) { const W = ev(t, S, P.shiftP, 0.7, 21), sd = (j) => (lh(S, j, 22) < 0.5 ? -1 : 1); w = lerp(sd(W.i - 1), sd(W.i), smooth(W.a / 0.9)) * still; }
+    this._breath = b; this._w = w;
+    // gesture beats while talking (word stresses for the narrated speaker, a persona rhythm for chatter)
+    let hx = 0, hz = 0;
+    const add = { '-1': [0, 0, 0, 0], 1: [0, 0, 0, 0] };
+    if (talk > 0 && this._lopt('beats')) for (const Bt of this._beatsAt(t, o.beats)) {
+      const e = beatEnv(Bt.x, 0.17) * talk * P.gest; if (!e) continue;
+      const type = Math.floor(lh(S, Bt.j, 33) * 5), hand = lh(S, Bt.j, 34) < 0.72 ? P.hand : -P.hand, H = add[hand];
+      hx += 0.03 * e;
+      if (type === 0) { H[2] -= 0.4 * e; H[0] -= 0.1 * e; }                                   // forearm flick
+      else if (type === 1) { H[1] += hand * 0.42 * e; H[0] -= 0.16 * e; H[2] += 0.1 * e; }    // open-palm sweep
+      else if (type === 2) { hx += 0.07 * e; hz += 0.04 * hand * e; }                          // head nod
+      else if (type === 3) { for (const s of [-1, 1]) { add[s][3] += 0.028 * e; add[s][2] -= 0.22 * e; add[s][1] += s * 0.12 * e; } hz += 0.05 * P.hand * e; } // shrug
+      else for (const s of [-1, 1]) { add[s][2] -= 0.28 * e; add[s][0] -= 0.09 * e; }        // two-hand beat
+    }
+    const pt = o.point ?? nameB, pk = o.mix ? (o.pointK ?? 1) : k;
+    for (const a of this.arms) {
+      const key = a.side < 0 ? 'R' : 'L', ad = add[a.side];
+      let rx = arm(key, 0), rz = arm(key, 1), ex = arm(key, 2);
+      rx += ad[0] + talk * 0.07 * fbm(t * 1.1, S * 3 + a.side + 5); ex += ad[2] + talk * 0.1 * fbm(t * 0.9, S * 5 + a.side + 5); rz += ad[1];
+      rx += run * 0.9 * Math.sin(t * 13 + (a.side < 0 ? 0 : Math.PI));
+      rx += walk * 0.38 * Math.sin(t * WALK_W + (a.side < 0 ? Math.PI : 0));
+      a.finger.visible = ((a.side < 0 && pt === 'point') || (a.side > 0 && pt === 'tap')) && pk > 0.4;
+      rz += flail * 0.4 * wob(9, a.side * 2); rx += flail * 0.5 * wob(11, a.side);
+      // idle: a slow sway (never a metronome) and the arms ride the breath
+      rz += 0.035 * fbm(tt * 0.35, S * 7 + a.side) + a.side * 0.01 * b; rx += 0.03 * fbm(tt * 0.3, S * 11 + a.side);
+      a.sh.rotation.set(rx, 0, rz); a.el.rotation.set(ex, 0, 0);
+      a.sh.position.y = 0.5 + 0.005 * b + ad[3];
+    }
+    for (let i = 0; i < 2; i++) {
+      const L = this.legs[i], side = i ? 1 : -1, ph = i ? Math.PI : 0;
+      const sw = Math.sin(t * 13 + ph), ws = Math.sin(t * WALK_W + ph);
+      const free = Math.max(0, -side * w); // the leg without the weight bends a little
+      L.pivot.rotation.set(run * 0.75 * sw + flail * 0.5 * wob(8, i * 3) - walk * 0.42 * ws - 0.07 * free, 0,
+        side * P.stance * still - 0.03 * w - Math.asin(clamp(0.022 * w / 0.57, -1, 1)));
+      L.knee.rotation.set(run * (0.9 + 0.6 * Math.max(0, -Math.cos(t * 13 + ph))) + flail * 0.6 + walk * (0.12 + 0.55 * Math.max(0, Math.cos(t * WALK_W + ph))) + 0.17 * free, 0, 0);
+      L.boot.rotation.set(0, 0, 0);
+    }
+    // hips: the old walk flag bobs the right way round here (lowest at contact); the weight shift moves the pelvis over one foot
+    this.hips.position.set(0.022 * w, 0.6 + run * 0.06 * Math.abs(Math.sin(t * 13)) - walk * 0.045 * Math.abs(Math.sin(t * WALK_W)) - 0.004 * Math.abs(w), 0);
+    this.hips.rotation.set(0, 0, 0.03 * w);
+    this.torso.rotation.set(run * 0.18 - 0.012 * b + 0.012 * fbm(tt * 0.2, S + 31), 0, -0.045 * w + 0.022 * fbm(tt * 0.27, S + 3));
+    const dr = this._lopt('drift') ? 1 : 0;
+    this.head.position.y = 0.95 + 0.006 * b;
+    this.head.rotation.set(-run * 0.15 + hx + dr * 0.035 * fbm(tt * 0.32, S + 21) - 0.008 * b,
+      dr * 0.07 * fbm(tt * 0.22, S + 23),
+      dr * (P.tilt + 0.04 * fbm(tt * 0.27, S + 22)) + hz + 0.02 * w);
+  }
+
+  // the last three gesture beats: explicit times (word starts) or the persona's jittered rhythm
+  _beatsAt(t, list) {
+    const out = [];
+    if (Array.isArray(list)) {
+      let lo = 0, hi = list.length - 1, i = -1;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (list[m] <= t + 0.1) { i = m; lo = m + 1; } else hi = m - 1; }
+      for (let j = i; j >= 0 && j > i - 3; j--) out.push({ x: t - list[j], j: Math.round(list[j] * 100) });
+    } else {
+      const P = this.persona.beatP / this.persona.tempo, E = ev(t + 0.1, this.seed, P, 0.8, 31);
+      for (let j = E.i; j > E.i - 3; j--) out.push({ x: t - evT(j, this.seed, P, 0.8, 31), j });
+    }
+    return out;
+  }
+
+  // Distance-driven walk/run: g = { p (stride phase, cycles), L (step length, m), vn (speed 0..1), lift (0..1), run (0..1) },
+  // usually from people.walkPath. The stance foot stays planted (its offset follows the distance walked), the hips are
+  // lowest at contact, the pelvis sways over the stance foot, the shoulders counter-twist, the arms swing against the legs
+  // and the head stays level. Call after applyPose and before any arm IK.
+  gait(t, g) {
+    if (!g) return;
+    const sc = this.root.scale.x || 1, run = clamp(g.run || 0, 0, 1);
+    const vn = clamp(g.vn ?? 1, 0, 1), lift = clamp(g.lift ?? vn, 0, 1), gw = smooth(vn * 2.5);
+    const L = (g.L || 0.37) / sc, D = lerp(0.62, 0.36, run), zc = D * L, p = g.p || 0;
+    const hsw = lerp(0.075, 0.14, run) * lift;
+    const feet = [];
+    for (let i = 0; i < 2; i++) {
+      const side = i ? 1 : -1, q = (((p + (i ? 0.5 : 0)) % 1) + 1) % 1, stance = q < D;
+      let z, y = 0, pitch;
+      if (stance) { const u = q / D; z = zc * (1 - 2 * u); pitch = vn * (-0.28 * (1 - smooth(u / 0.2)) + 0.4 * smooth((u - 0.7) / 0.3)); }
+      else { const u = (q - D) / (1 - D); z = lerp(-zc, zc, smooth(u)); y = hsw * Math.sin(Math.PI * u); pitch = vn * (0.4 * (1 - smooth(u / 0.35)) - 0.28 * smooth((u - 0.6) / 0.4)); }
+      y += 0.12 * Math.sin(Math.abs(pitch)); // roll on the heel or the toe instead of digging in
+      feet.push({ side, z, y, pitch, stance });
+    }
+    let hyW = 0.6;
+    for (const f of feet) if (f.stance) hyW = Math.min(hyW, 0.04 + f.y + Math.sqrt(Math.max(0, 0.556 * 0.556 - f.z * f.z)));
+    const hyR = 0.535 - 0.03 * Math.cos(TAU * 2 * (p - D / 2));
+    const hy = lerp(0.6, lerp(hyW, hyR, run), gw);
+    const c2 = Math.cos(TAU * (p - D / 2)), cp = Math.cos(TAU * p);
+    const hx = -0.016 * gw * (1 - 0.5 * run) * c2, roll = -0.03 * gw * (1 - 0.4 * run) * c2, yawP = 0.06 * gw * cp;
+    this.hips.position.set(hx, hy, 0); this.hips.rotation.set(0, yawP, roll);
+    this.torso.rotation.x += lerp(0.04, 0.2, run) * gw;
+    this.torso.rotation.y = -0.13 * gw * cp;
+    this.torso.rotation.z = -0.5 * roll;
+    this.head.rotation.y += 0.07 * gw * cp;
+    this.head.rotation.z -= 0.5 * roll;
+    this.head.rotation.x -= lerp(0.02, 0.12, run) * gw;
+    const amp = gw * lerp(0.36, 0.85, run);
+    for (const a of this.arms) {
+      const s = a.side < 0 ? 1 : -1; // the right arm swings back while the right leg is forward
+      a.sh.rotation.x += amp * s * cp;
+      a.sh.rotation.z += a.side * 0.05 * gw;
+      a.el.rotation.x -= gw * (lerp(0.12, 0.3, run) + lerp(0.15, 0.25, run) * Math.max(0, -s * Math.cos(TAU * (p - 0.07))));
+    }
+    this.hips.updateMatrix();
+    const inv = _m1.copy(this.hips.matrix).invert();
+    for (let i = 0; i < 2; i++) {
+      const f = feet[i], T = _v1.set(f.side * 0.11, 0.04 + f.y, f.z).applyMatrix4(inv);
+      T.x -= f.side * 0.11;
+      this._legIK(this.legs[i], T, f.pitch, roll, yawP);
+    }
+    this._gait = { p, vn, run };
+  }
+
+  // bend the knees with the feet planted where they are now (k 0..1 lowers the hips by up to 0.22 m): crouches, landings, squats
+  crouch(k, o = {}) {
+    if (!k) return;
+    const feet = this.legs.map((L, i) => { this.root.updateMatrixWorld(true); return L.boot.localToWorld(_v2.set(0, 0, -0.05)).clone(); });
+    this.hips.position.y -= 0.22 * k; this.torso.rotation.x += (o.lean ?? 0.3) * k; this.head.rotation.x -= 0.15 * k;
+    this.root.updateMatrixWorld(true);
+    for (let i = 0; i < 2; i++) {
+      const L = this.legs[i], T = L.pivot.parent.worldToLocal(feet[i]);
+      T.x -= (i ? 1 : -1) * 0.11;
+      this._legIK(L, T, 0, this.hips.rotation.z, this.hips.rotation.y);
+    }
+  }
+
+  // two-bone leg IK in the hips frame (T relative to the hip pivot), the boot kept level (plus a heel/toe pitch)
+  _legIK(Lg, T, pitch = 0, roll = 0, yaw = 0) {
+    const a = 0.29, b = 0.27;
+    const D = clamp(T.length(), 0.1, (a + b) * 0.999);
+    const tz = Math.asin(clamp(T.x / D, -1, 1)), tx = Math.atan2(-T.z, -T.y);
+    const gam = Math.acos(clamp((a * a + D * D - b * b) / (2 * a * D), -1, 1));
+    const beta = Math.PI - Math.acos(clamp((a * a + b * b - D * D) / (2 * a * b), -1, 1));
+    Lg.pivot.rotation.set(tx - gam, 0, tz);
+    Lg.knee.rotation.set(beta, 0, 0);
+    Lg.boot.rotation.set(-(tx - gam) - beta + pitch, -yaw, -tz - roll);
+  }
+
+  _blinkAt(t) {
+    const P = this.persona, S = this.seed;
+    const shape = (x) => (x < 0 ? 0 : x < 0.06 ? smooth(x / 0.06) : x < 0.085 ? 1 : x < 0.19 ? 1 - smooth((x - 0.085) / 0.105) : 0);
+    const E = ev(t, S * 7 + 3, P.blinkP, 0.6, 41);
+    let b = shape(E.a);
+    if (lh(S, E.i, 42) < 0.12) b = Math.max(b, shape(E.a - 0.24)); // a double blink now and then
+    return b;
+  }
+
+  // a gaze target to a world position: 'cam', a Vector3, [x, y, z], a Character, an animal or any Object3D (its actor head if it has one)
+  _targetW(T, camera) {
+    if (T == null || T === false) return null;
+    if (T === 'cam') return camera.position.clone();
+    if (T.isVector3) return T.clone();
+    if (T instanceof Character) { T.root.updateMatrixWorld(true); return T.head.getWorldPosition(new THREE.Vector3()); }
+    if (T.isObject3D) { const a = T.userData && T.userData.actor; T.updateMatrixWorld(true); return (a && a.head ? a.head : T).getWorldPosition(new THREE.Vector3()); }
+    if (T.root && T.root.isObject3D) return this._targetW(T.root, camera);
+    if (Array.isArray(T) && T.length === 3 && typeof T[0] === 'number') return new THREE.Vector3(T[0], T[1], T[2]);
+    if (typeof T.x === 'number' && typeof T.y === 'number') return new THREE.Vector3(T.x, T.y, T.z || 0);
+    return null;
+  }
+
+  // Gaze: eyes lead, the head takes 60% of the turn (clamped) and lags ~0.1 s. req.at = a target, or keys [[t, target], ...]
+  // (null = free). Free gaze: listen to whoever talks within ~4 m, otherwise look around now and then.
+  _gaze(t, camera, req) {
+    const P = this.persona, S = this.seed, hd = this.head, bx = hd.rotation.x, by = hd.rotation.y;
+    this.torso.updateWorldMatrix(true, false);
+    const inv = _m1.copy(this.torso.matrixWorld).invert(), H0 = hd.position;
+    const aimOf = (T) => {
+      const w = this._targetW(T, camera); if (!w) return null;
+      const d = w.applyMatrix4(inv).sub(H0), h = Math.hypot(d.x, d.z);
+      if (h < 1e-4 && Math.abs(d.y) < 1e-4) return null;
+      return { yaw: Math.atan2(d.x, d.z), pitch: Math.atan2(d.y, h) };
+    };
+    const shape = (x) => (x < 0 ? 0 : x < 0.06 ? smooth(x / 0.06) : x < 0.085 ? 1 : x < 0.19 ? 1 - smooth((x - 0.085) / 0.105) : 0);
+    let blink = 0, turnWob = 0;
+    const talk = clamp(this._talkW || 0, 0, 1);
+    let freeCache = null;
+    const free = () => {
+      if (freeCache) return freeCache;
+      // idle look-around: offsets that spring in at jittered times (the eyes first)
+      let ey = 0, ep = 0, hy = 0, hp = 0;
+      if (this._lopt('look') && req.free !== false) {
+        const LP = P.lookP / P.tempo, E = ev(t, S + 202, LP, 0.8, 51), A = 1 - 0.6 * talk;
+        const off = (j) => (lh(S, j, 52) < 0.35 ? [0, 0] : [(lh(S, j, 53) - 0.5) * 0.75 * A, (lh(S, j, 54) - 0.5) * 0.16 * A]);
+        let o0 = off(E.i - 2);
+        ey = hy = o0[0]; ep = hp = o0[1];
+        for (let j = E.i - 1; j <= E.i; j++) {
+          const a = off(j - 1), b = off(j), Tj = evT(j, S + 202, LP, 0.8, 51), ke = spring(t - Tj, 6, 0.9), kh = spring(t - Tj - 0.08, 1.7, 0.78);
+          ey += (b[0] - a[0]) * ke; ep += (b[1] - a[1]) * ke; hy += (b[0] - a[0]) * kh; hp += (b[1] - a[1]) * kh;
+          if (Math.abs(b[0] - a[0]) > 0.35) blink = Math.max(blink, shape(t - Tj + 0.02));
+        }
+      }
+      // listen: the head and eyes go to whoever is talking nearby (weighted by how much they talk)
+      let ws = 0, ly = 0, lp = 0;
+      if (this._lopt('listen') && req.free !== false) {
+        const me = hd.getWorldPosition(_v2);
+        for (const c of Character.all) {
+          if (c === this || c._stamp !== Character._frame || !(c._talkW > 0.02) || !c._shown()) continue;
+          const sp = c.head.getWorldPosition(_v3), dd = sp.distanceTo(me);
+          if (dd > 4.5) continue;
+          const a = aimOf(sp.clone()); if (!a) continue;
+          const wg = clamp(c._talkW, 0, 1) * (1 - smooth((dd - 3) / 1.5));
+          ws += wg; ly += wg * wrap(a.yaw - by); lp += wg * (a.pitch + bx);
+        }
+      }
+      const W = clamp(ws * 1.5, 0, 1) * (1 - 0.7 * talk);
+      if (ws > 0) { ly = ly / ws + P.gaze[0]; lp = lp / ws + P.gaze[1]; }
+      freeCache = { E: { yaw: by + lerp(ey, ly, W), pitch: -bx + lerp(ep, lp, W) }, H: { yaw: by + lerp(hy, ly, W), pitch: -bx + lerp(hp, lp, W) } };
+      return freeCache;
+    };
+    const both = (a) => (a ? { E: a, H: a } : free());
+    const at = req.at;
+    let E, H;
+    if (at === undefined || at === null) {
+      if (req.free === false) return null;
+      ({ E, H } = free());
+    } else if (Array.isArray(at) && Array.isArray(at[0]) && typeof at[0][0] === 'number' && at[0].length === 2) {
+      // keys [[t0, target0], [t1, target1], ...]
+      const A0 = both(aimOf(at[0][1]));
+      E = { ...A0.E }; H = { ...A0.H };
+      let prev = A0;
+      for (let i = 1; i < at.length; i++) {
+        const u = t - at[i][0];
+        const Ai = both(aimOf(at[i][1]));
+        if (u > -0.1) {
+          const dyE = wrap(Ai.E.yaw - prev.E.yaw), dpE = Ai.E.pitch - prev.E.pitch, dyH = wrap(Ai.H.yaw - prev.H.yaw), dpH = Ai.H.pitch - prev.H.pitch;
+          const ke = spring(u, 6.5, 0.9), kh = spring(u - 0.07, 2.0, 0.72);
+          E.yaw += dyE * ke; E.pitch += dpE * ke; H.yaw += dyH * kh; H.pitch += dpH * kh;
+          if (Math.abs(dyE) > 0.5) blink = Math.max(blink, shape(u + 0.02));
+          turnWob += -dyH * 0.5 * wobble(u - 0.12, 2.2, 0.3);
+        }
+        prev = Ai;
+      }
+    } else ({ E, H } = both(aimOf(at)));
+    this._turnWob = turnWob;
+    const hk = req.headFollow ?? 0.6;
+    const dy = clamp(hk * wrap(H.yaw - by), -0.75, 0.75), dp = clamp(hk * (H.pitch + bx), -0.35, 0.35);
+    hd.rotation.y = by + dy; hd.rotation.x = bx - dp;
+    const ey = wrap(E.yaw - (by + dy)), ep = E.pitch + (bx - dp);
+    return { lx: clamp(ey / 0.5, -1.15, 1.15), ly: clamp(-ep / 0.45, -0.9, 0.9), blink };
+  }
+
+  // Phase 2: gaze, blinks, saccades, the mouth (number | 'voice' | 'babble'), the expression take and the face painting,
+  // then the secondary motion of hats, tassels and skirts. Called by finishAll(); callable by hand with a camera.
+  finish(camera) {
+    const t = this._lt ?? 0, P = this.persona, S = this.seed, req = this._req || {};
+    const direct = !!req.direct;
+    this.root.updateMatrixWorld(true);
+    const hp = this.head.getWorldPosition(_v1), hs = this.head.getWorldScale(_v2).x;
+    const dist = Math.max(0.05, hp.distanceTo(camera.position));
+    const px = camera.isPerspectiveCamera ? (0.42 * hs) / (dist * Math.tan(camera.fov * Math.PI / 360)) * 960 : 120;
+    const lod = px < 40;
+    this._px = px;
+    let lx = 0, ly = 0, gblink = 0;
+    const g = this._lopt('gaze') && !direct ? this._gaze(t, camera, req) : null;
+    if (g) { lx = g.lx; ly = g.ly; gblink = g.blink; }
+    // expression take: a blink across the switch, a brow pop and a small head take
+    let browLift = req.browLift || 0, eblink = 0;
+    if (req.exprSince != null && isFinite(req.exprSince)) {
+      const s = req.exprSince, nx = req.exprNext ?? Infinity;
+      if (req.exprTake !== false) { browLift += 16 * pulse(s, 0.09); this.head.rotation.x -= 0.05 * pulse(s, 0.1); }
+      eblink = Math.max(1 - smooth(s / 0.07), isFinite(nx) ? 1 - smooth(nx / 0.07) : 0);
+    }
+    let blink = req.blinkFixed ? (req.blink || 0) : Math.max(req.blink || 0, this._lopt('blink') ? this._blinkAt(t) : 0, gblink, eblink);
+    let sx = 0, sy = 0;
+    if (!lod && this._lopt('sacc')) {
+      const E = ev(t, S + 101, P.saccP, 0.9, 61), off = (j) => [(lh(S, j, 62) - 0.5) * 0.42, (lh(S, j, 63) - 0.5) * 0.2];
+      const a = off(E.i - 1), b = off(E.i), k = smooth(E.a / 0.045), amp = req.fixate ? 0.3 : 1;
+      sx = lerp(a[0], b[0], k) * amp; sy = lerp(a[1], b[1], k) * amp;
+    }
+    let mouth = req.mouth ?? 0, round = req.round || 0;
+    if (mouth === 'voice') {
+      const tl = Character.tl, L = tl && tl.lips ? tl.lips(t) : { open: tl ? tl.mouth(t) : 0, round: 0 };
+      mouth = L.open; round = L.round || 0;
+    } else if (mouth === 'babble') mouth = babble(t, S * 13 + 1, req.talk ?? 1);
+    if (typeof mouth !== 'number' || !isFinite(mouth)) mouth = 0;
+    const expr = req.expr || 'neutral';
+    if (expr === 'shock' && !direct) mouth = Math.min(0.12, mouth);
+    if (lod) { mouth = Math.round(mouth * 10) / 10; round = Math.round(round * 4) / 4; }
+    const look0 = req.look || [0, 0], look = [look0[0] + lx + sx, look0[1] + ly + sy];
+    const key = `${expr}|${mouth.toFixed(2)}|${blink.toFixed(2)}|${look[0].toFixed(2)},${look[1].toFixed(2)}|${round.toFixed(2)}|${browLift.toFixed(1)}|${req.soot || 0}|${req.brows ?? true}`;
+    if (this._fk2 !== key) {
+      this._painting = true;
+      try { this.drawFace({ expr, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift }); } finally { this._painting = false; }
+      this._fk2 = key;
+    }
+    if (this.dangles.length && this._lopt('dangle')) this._dangles(t, req);
+    this.root.updateMatrixWorld(true);
+  }
+
+  // secondary motion: phase-lagged copies of the analytic motions (gait bounce and sway, breath, takes, head turns)
+  _dangles(t, req) {
+    const g = this._gait, b = this._breath || 0, vn = g ? g.vn : 0, p = g ? g.p : 0;
+    const bounce = vn * Math.sin(TAU * 2 * p - 0.9), sway = vn * Math.sin(TAU * p - 0.9);
+    let kick = 0;
+    for (const r of req.reacts || []) kick += wobble(t - r - 0.04, 3.2, 0.28);
+    const breeze = fbm(t * 0.6, this.seed + 77), turn = this._turnWob || 0;
+    for (const d of this.dangles) {
+      const o = d.obj, r0 = d.r0, p0 = d.p0;
+      if (d.kind === 'skirt' || d.kind === 'hem') {
+        // the skirt and its hem tilt together about the hips: against the legs' mean swing, behind the pelvis sway
+        const th = 0.5 * (this.legs[0].pivot.rotation.x + this.legs[1].pivot.rotation.x);
+        _q1.setFromEuler(_e1.set(-0.35 * th + 0.03 * bounce + 0.02 * kick, 0, -0.6 * this.hips.rotation.z + 0.04 * sway));
+        o.position.copy(p0).applyQuaternion(_q1);
+        o.quaternion.setFromEuler(_e2.copy(r0)).premultiply(_q1);
+      } else if (d.kind === 'pom') {
+        o.position.set(p0.x + 0.03 * sway + 0.02 * kick + 0.006 * breeze, p0.y - 0.012 * Math.abs(bounce), p0.z - 0.025 * bounce - 0.015 * kick);
+      } else {
+        const amp = d.kind === 'cone' ? 0.6 : d.kind === 'cloth' ? 0.3 : 1;
+        o.rotation.set(r0.x + amp * (0.2 * bounce + 0.04 * breeze + 0.25 * kick + 0.015 * b), r0.y, r0.z + amp * (0.16 * sway + 0.05 * breeze + 0.12 * kick + 0.4 * turn));
+      }
+    }
   }
 }
