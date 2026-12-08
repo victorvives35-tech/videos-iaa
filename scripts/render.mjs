@@ -2,7 +2,7 @@
 // Render the engine frame by frame with headless Chromium and pipe it into ffmpeg.
 //   node scripts/render.mjs build/demo                 -> build/demo/video.mp4 (no audio)
 //   node scripts/render.mjs build/demo --stills 1,5.2  -> build/demo/still_1.00.jpg ...
-//   options: --fps 30 --workers 2 --q 0.6667 --from 0 --to <sec>
+//   options: --fps 30 --workers 2 --q 0.6667 --from 0 --to <sec> --outdir <dir> (stills)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +22,7 @@ const WORKERS = +opt('workers', 2);
 const Q = opt('q', '0.6667');
 const stills = opt('stills', null);
 const extra = opt('extra', '');
+const OUTDIR = opt('outdir', null); // --stills: write the stills here instead of build/X
 
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const server = http.createServer((req, res) => {
@@ -65,7 +66,8 @@ if (stills) {
     const t0 = Date.now();
     await page.evaluate((t) => window.renderAt(t), s);
     const buf = await shot(page);
-    const f = path.join(build, `still_${s.toFixed(2)}.jpg`);
+    if (OUTDIR) fs.mkdirSync(OUTDIR, { recursive: true });
+    const f = path.join(OUTDIR || build, `still_${s.toFixed(2)}.jpg`);
     fs.writeFileSync(f, buf);
     console.log(f, `${Date.now() - t0}ms`);
   }
