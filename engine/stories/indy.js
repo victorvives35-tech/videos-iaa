@@ -620,9 +620,9 @@ export async function build(ctx) {
     return ford;
   }
   const muzzle = () => { ford.root.updateMatrixWorld(true); return gunR.localToWorld(V(0, -0.26, 0.05)); };
-  function bang(t, t0) { const a = t - t0; if (a < 0) return 0; const M = muzzle();
-    if (a < 0.12) { spr('flash', M, 0.55 * (1 - a / 0.12) + 0.2, { rot: a * 9 }); spr('glow', M, 1.6, { col: '#ffd080', add: true, op: 1 - a / 0.12 }); light(M, '#ffb060', 8 * (1 - a / 0.12), 8); }
-    if (a < 0.45) spr('pum', M.clone().add(V(0, 0.42, 0)).addScaledVector(fwd(ford.root), -0.12), 0.5 * sstep(0, 0.06, a) * (1 - sstep(0.3, 0.45, a)), { rot: -0.2 });
+  function bang(t, t0, o = {}) { const a = t - t0; if (a < 0) return 0; const M = muzzle();
+    if (a < 0.12) { spr('flash', M, 0.55 * (1 - a / 0.12) + 0.2, { rot: a * 9 }); spr('glow', M, 0.9, { col: '#ffd080', add: true, op: 0.8 * (1 - a / 0.12) }); light(M, '#ffb060', 2.2 * (1 - a / 0.12), 3); }
+    if (a < 0.45) spr('pum', M.clone().add(V(0, 0.34 + (o.dy || 0), 0)).addScaledVector(fwd(ford.root), -0.3), 0.42 * sstep(0, 0.06, a) * (1 - sstep(0.3, 0.45, a)), { rot: -0.2, depthTest: false });
     for (let i = 0; i < 4; i++) { const u = a - 0.05 - i * 0.08; if (u < 0 || u > 1.4) continue; spr('smoke', M.clone().add(V(0.05 * i, 0.25 * u + 0.02 * i, 0)), 0.12 + 0.18 * u, { op: 0.7 * (1 - u / 1.4), col: '#e8e4dc', rot: i }); }
     return a < 0.15 ? 1 - a / 0.15 : 0; }
   // the whip: from the hand to a tip that rolls out (k 0 hanging, 1 straight to E)
@@ -741,9 +741,9 @@ export async function build(ctx) {
         market(t, { mood: t > 20.5 ? 'cheer' : 'watch' }); c.focus = t < 20.2 ? headW(spiel) : headW(swd); } },
     // and you have to disarm him with your whip: your hand on the handle... then the lash wraps the blade and yanks it away (rehearsal)
     whip: { set: 'souk', cap: 0.86, cam: cams('souk', [{ t1: 22.85, ...mv([0, 1.3, 1.0], { d: 2.0, yaw: pi - 0.5, pitch: 0.0, fov: 44, sy: 0.38 }, [0, 1.3, 1.0], { d: 1.75, yaw: pi - 0.4 }), ease: 'out' },
-      { t1: 24.4, ...mv([0, 1.15, 0], { d: 5.5, yaw: pi / 2, pitch: 0.05, fov: 60, sy: 0.5 }, [0, 1.15, 0], { d: 5.2, yaw: pi / 2 - 0.08 }), ease: 'io' }]),
+      { t1: 24.4, ...mv([0, 1.3, -0.25], { d: 6.4, yaw: pi / 2 + 0.36, pitch: 0.06, fov: 46, sy: 0.46 }, [0, 1.3, -0.2], { d: 6.0, yaw: pi / 2 + 0.26 }), ease: 'io' }]),
       act(c) { const t = c.t, wind = sstep(22.95, 23.25, t), lash = sstep(23.25, 23.52, t), yank = sstep(23.52, 23.75, t);
-        you(t, 'souk', 0, 0.9, { yaw: pi, whip: true, expr: t < 22.85 ? 'smirk' : 'angry', sick: 0.3, headPitch: t < 22.85 ? 0.1 : 0 });
+        you(t, 'souk', 0, 0.9, { yaw: pi, whip: true, expr: t < 22.85 ? 'smirk' : 'angry', sick: 0.3, headPitch: t < 22.85 ? 0.1 : 0, headYaw: t < 22.85 ? 0 : -0.25 });
         let hand = front(ford, 0.4, 0.15, -0.45); if (t > 22.9) hand = front(ford, 0.4, 0.15, -0.45).lerp(front(ford, -0.15, 0.3, 0.1), wind).lerp(front(ford, 0.55, 0.2, -0.5), lash).lerp(front(ford, 0.15, 0.25, -0.45), yank);
         reach(ford, -1, hand); const H = (() => { ford.root.updateMatrixWorld(true); return whipH.localToWorld(V(0, -0.17, 0)); })();
         const held = t < 23.53; swordsman(swd, swordS, t, 'souk', 0, -0.9, { expr: held ? 'smirk' : 'shock', mouth: 0, speed: held ? 2 : 0, k: 0.3, sword: held, free: 'hip', headPitch: held ? 0 : 0.2 });
@@ -817,7 +817,7 @@ export async function build(ctx) {
       act(c) { const t = c.t, dr = sstep(37.6, 37.85, t), rec = pulse(t, 37.97, 38.2, 0.05);
         you(t, 'souk', ...FORD, { yaw: pi, expr: t < 37.55 ? 'bored' : 'smirk', sick: 0.45, gun: dr > 0.4, headYaw: t < 37.5 ? 0.25 : 0, look: [t < 37.5 ? 0.3 : 0, 0] });
         reach(ford, -1, front(ford, 0.05, 0.32, -1.0).lerp(W3('souk', 0.38, 1.08 + 0.2 * rec, 1.45), dr)); reach(ford, 1, bellyW(ford, -0.06));
-        const k = bang(t, 37.97); if (k > 0) c.shake = 0.022 * k;
+        const k = bang(t, 37.97, { dy: 0.2 * (1 - rec) }); if (k > 0) c.shake = 0.022 * k;
         crewCorner(t); spielSit(t, { expr: 'happy' }); c.focus = headW(ford); } },
     // one shot and it's over: the swordsman topples like a tree, the sword sticks in the ground; you blow on the barrel and hurry off
     fall: { set: 'souk', cap: 0.86, cam: cams('souk', [{ t1: 39.55, ...mv([0, 1.2, -2.4], { d: 4.7, yaw: 1.0, pitch: 0.06, fov: 46, sy: 0.5 }, [0, 1.0, -2.6], { d: 4.3, yaw: 0.9 }), ease: 'out' },
