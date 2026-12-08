@@ -7,3 +7,9 @@
 /tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/dish.glb Realistic 3D Satellite Dish | foxb56239 | CC Attribution | https://sketchfab.com/3d-models/realistic-3d-satellite-dish-f27854825eab4e9ca72a4d928c622770
 /tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/satellite.glb Satellite Comms | Duane's Mind | CC Attribution | https://sketchfab.com/3d-models/satellite-comms-4be56951da39429a963ee12140bbff57
 /tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/selfie.glb Selfie Stick | Mason | CC Attribution | https://sketchfab.com/3d-models/selfie-stick-4b5cf17b53f94f87a23770f6df2ec7e1
+Poly Haven texture cobblestone_floor_04 | CC0 | https://polyhaven.com/a/cobblestone_floor_04
+Poly Haven texture medieval_blocks_03 | CC0 | https://polyhaven.com/a/medieval_blocks_03
+Poly Haven texture clay_roof_tiles_02 | CC0 | https://polyhaven.com/a/clay_roof_tiles_02
+Poly Haven texture metal_plate_02 | CC0 | https://polyhaven.com/a/metal_plate_02
+Poly Haven hdri quattro_canti | CC0 | https://polyhaven.com/a/quattro_canti
+Poly Haven texture plastered_wall_04 | CC0 | https://polyhaven.com/a/plastered_wall_04

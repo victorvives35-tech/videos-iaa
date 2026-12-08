@@ -1,0 +1,50 @@
+# Herramientas visuales (gratuitas, sin suscripción)
+
+El sistema de siempre no cambia: three.js → render.js (Playwright + SwiftShader, CPU) → mix2.py → ffmpeg.
+Personajes (char2.js), calavera, reloj, etc. NO se tocan: las mejoras van al entorno.
+
+## 1. Poly Haven (CC0) — en uso
+- `python3 polyhaven.py search tex roof` / `search hdri night` → lista recursos.
+- `python3 polyhaven.py tex clay_roof_tiles_02` → `assets/tex/<id>/{diff,nor,rough,ao}.jpg` (1k, ~2-3 MB por set).
+- `python3 polyhaven.py hdri quattro_canti` → `assets/hdri/<id>.hdr`.
+- Solo texturas y HDRI. Los modelos de Poly Haven son escaneos: no se usan.
+- Cada descarga se apunta en `assets/CREDITS.txt`.
+
+En la escena (`lib/assets.js`):
+```js
+import {hdri, pbr, pbrDetail, texReady} from '/lib/assets.js';
+// textura real pero con el MISMO color medio que el material plano original (mantiene la paleta)
+const suelo = pbr('cobblestone_floor_04', [213, 213], {roughness: 1}, {ao: 1});
+const torre = pbr('medieval_blocks_03', [5, 16.7], {roughness: 1}, {ao: 1, match: '#b8aa94'});
+// solo relieve + rugosidad sobre un material existente (conserva su color / textura canvas)
+pbrDetail(fachada, 'plastered_wall_04', [w / 3.2, h / 3.2], {normal: 1.2});
+pbrDetail(laton, 'metal_plate_02', [0.35, 0.35], {normal: 0, roughMul: .55});
+...
+await texReady(); await document.fonts.ready; window.__ready = true;
+```
+- repeat = tamaño del objeto / tamaño real de la textura (`api.polyhaven.com/info/<id>` → dimensions en mm).
+- ExtrudeGeometry usa UV en metros: repeat = 1 / tamaño (p. ej. tejas de 2,5 m → 0.4). Si las tejas salen giradas: `.rotation = Math.PI / 2` en sus mapas.
+- Coste medido en Praga: 1,21 → 1,41 s por fotograma (+16 %).
+
+## 2. Blender 4.0 (apt) — para fotogramas sueltos, no para vídeos enteros
+- Instalación (no persiste entre sesiones): `apt-get install -y --no-install-recommends blender python3-numpy`. Son unos 120 MB.
+- El Blender de Ubuntu no trae OpenImageDenoise. El denoiser va aparte:
+  `uv venv <dir> --python /usr/local/bin/python3.13 && uv pip install --python <dir>/bin/python oidn numpy pillow` (44 MB).
+- Fotograma con Cycles (path tracing):
+  1. `node blender/export_glb.js v/X/scene.html v/X/words.json <dir> <t>`: exporta la escena three.js en ese instante (glTF + cámara + luces + subtítulos).
+  2. `blender -b --factory-startup --python blender/cycles_frame.py -- <dir> 48 100`: renderiza con CPU y guarda los pases color, albedo y normal.
+  3. `<dir>/bin/python -I blender/post_frame.py <dir>`: denoise con OIDN, tone mapping ACES idéntico al de three.js y subtítulos encima → `<dir>/cycles.png`.
+- Coste: unos 150 s por fotograma a 1080×1920 con 4 CPU. Un vídeo de 20 s serían unas 25 h, así que no sirve para el render final.
+
+## 3. Blender MCP (mcp-for-blender, antes blender-mcp) — solo en un ordenador con Blender abierto
+- El addon se niega a arrancar en modo headless (`blender -b`): necesita la interfaz gráfica, así que no funciona en este contenedor.
+- Aquí se controla Blender directamente con scripts bpy (misma capacidad).
+- En un PC propio con Blender abierto, configuración MCP:
+  `{"mcpServers": {"blender": {"command": "uvx", "args": ["mcp-for-blender"], "env": {"DISABLE_TELEMETRY": "true"}}}}`
+- Envía telemetría anónima mínima salvo `DISABLE_TELEMETRY=true`.
+- Sus funciones "Premium" (generación IA) son de pago: no usarlas.
+
+## 4. ComfyUI — no instalado
+- Necesita GPU y modelos de 2 a 7 GB. Aquí no hay GPU: con 4 CPU, SD 1.5 tarda minutos por imagen.
+- Procesar fotogramas con IA (img2img) parpadea entre frames y cambia el diseño de los personajes.
+- Solo tendría sentido en un PC con GPU para imágenes sueltas (carteles o fondos lejanos), y Poly Haven ya cubre texturas y cielos.

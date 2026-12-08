@@ -25,10 +25,26 @@ export async function glb(name, {height, max, shadow = true, center = true} = {}
   const g = new THREE.Group(); g.add(inner); inner.scale.setScalar(k); g.userData.size = size.clone().multiplyScalar(k); return g;
 }
 
-// Poly Haven PBR texture set (diff / nor_gl / rough jpg in /assets/tex/<name>/).
+// Poly Haven PBR texture set (diff / nor / rough [/ ao] jpg in /assets/tex/<name>/, fetched with polyhaven.py).
+// `extra` goes to the material (e.g. color: tint multiplied over the photo albedo); opt.ao > 0 also loads ao.jpg.
 const tl = new THREE.TextureLoader(), pending = [];
-export function pbr(name, repeat = [1, 1], extra = {}) {
-  const ld = (f, srgb) => { const t = new THREE.Texture(); pending.push(tl.loadAsync(`/assets/tex/${name}/${f}.jpg`).then(x => { t.image = x.image; t.needsUpdate = true; })); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const m = new THREE.MeshStandardMaterial({map: ld('diff', true), normalMap: ld('nor', false), roughnessMap: ld('rough', false), ...extra}); m.userData.nodetail = true; return m;
+const ld = (name, f, repeat, srgb) => { const t = new THREE.Texture(); t.userData.p = tl.loadAsync(`/assets/tex/${name}/${f}.jpg`).then(x => { t.image = x.image; t.needsUpdate = true; return x.image; }); pending.push(t.userData.p); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+// mean albedo of an image in linear RGB (8x8 downsample)
+function meanLinear(img) { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data, m = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) { const c = d[i + k] / 255; m[k] += (c < 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) / 64; } return m; }
+// opt.match: '#hex' -> tint so the texture's average colour equals the scene's original flat colour (keeps the palette, adds real detail)
+export function pbr(name, repeat = [1, 1], extra = {}, {ao = 0, normal = 1, match = null} = {}) {
+  const m = new THREE.MeshStandardMaterial({map: ld(name, 'diff', repeat, true), normalMap: ld(name, 'nor', repeat, false), roughnessMap: ld(name, 'rough', repeat, false), ...extra});
+  m.normalScale.set(normal, normal); if (ao) { m.aoMap = ld(name, 'ao', repeat, false); m.aoMapIntensity = ao; } m.userData.nodetail = true;
+  if (match) pending.push(m.map.userData.p.then(img => { const avg = meanLinear(img), t = new THREE.Color(match); m.color.setRGB(t.r / avg[0], t.g / avg[1], t.b / avg[2]); }));
+  return m;
+}
+// Surface detail only (normal + roughness [+ ao]) from a Poly Haven set, on top of an existing material: keeps its own colour / canvas map,
+// so stylised designs stay the same and only the light response becomes physical (plaster relief, tile bumps, worn metal).
+export function pbrDetail(mat, name, repeat = [1, 1], {normal = 1, ao = 0, rough = true, roughMul = 1} = {}) {
+  if (normal) { mat.normalMap = ld(name, 'nor', repeat, false); mat.normalScale.set(normal, normal); }
+  if (rough) { mat.roughnessMap = ld(name, 'rough', repeat, false); mat.roughness = roughMul; }
+  if (ao) { mat.aoMap = ld(name, 'ao', repeat, false); mat.aoMapIntensity = ao; }
+  mat.userData.nodetail = true; mat.needsUpdate = true; return mat;
 }
 export async function texReady() { await Promise.all(pending); }
