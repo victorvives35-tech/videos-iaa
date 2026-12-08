@@ -10,3 +10,4 @@ mando
 ducha
 papel
 chicle
+praga
