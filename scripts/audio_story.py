@@ -6037,7 +6037,437 @@ def score_rocky():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky}
+def ney(m, dur):
+    """a reed flute: a breathy, slightly wavering tone"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = mtof(m)
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.008 * np.sin(2 * np.pi * 5.2 * t) * smooth(t / 0.25))) / SR
+    x = np.sin(ph) + 0.25 * np.sin(2 * ph) + 0.08 * np.sin(3 * ph)
+    return norm(x + filt(rng.standard_normal(n), lo=f * 0.8, hi=min(f * 4, 9000)) * 0.22) * ar(n, 0.06, 0.08)
+
+
+def oud(m, dur=0.5):
+    """a plucked fretless lute: a dark pluck that dies quickly, with a little buzz"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * mtof(m) * t
+    x = sum(np.sin(k * ph) / k ** 1.2 * np.exp(-t * (4 + 2.2 * k)) for k in range(1, 9))
+    x += filt(rng.standard_normal(n), lo=1500, hi=5000) * np.exp(-t * 120) * 0.3
+    return norm(x) * smooth(t / 0.002)
+
+
+def doum():
+    """the low stroke of a goblet drum"""
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    return norm(np.sin(2 * np.pi * np.cumsum(95 + 60 * np.exp(-t * 35)) / SR) * np.exp(-t * 9) + filt(rng.standard_normal(n), lo=200, hi=1200) * np.exp(-t * 60) * 0.3)
+
+
+def tek(bright=1.0):
+    """the sharp rim stroke of a goblet drum"""
+    n = int(0.08 * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=2500 * bright, hi=9000) * np.exp(-t * 90) + np.sin(2 * np.pi * 780 * t) * np.exp(-t * 70) * 0.5)
+
+
+def build_souk():
+    """the market in Tunisia: an original tune in a Hijaz-like mode on D, a reed flute over a lute ostinato, a goblet drum, a
+    tambourine and a low drone"""
+    bpm = 104
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Ls = int(loop * SR)
+    mel = [[62, 63, 66, _, 67, 66, 63, 62], [66, _, 67, 69, _, 67, 66, 63], [69, 70, 72, 70, 69, _, 67, 66], [67, 66, 63, _, 62, _, _, _]]
+    riffs = [[50, _, 57, 50, 54, 55, 54, 51], [50, _, 57, 50, 54, 55, 54, 51], [50, _, 57, 50, 55, 57, 58, 57], [55, 54, 51, _, 50, _, 50, _]]
+    st = {k: np.zeros(Ls + 3 * SR) for k in ["doum", "tek", "oud", "ney", "drone", "riq"]}
+    D, T = doum(), tek()
+    sh = [sleigh(5, 0.05) for _i in range(3)]
+    pat = [("D", 0.9), ("T", 0.5), (None, 0), ("T", 0.45), ("D", 0.8), (None, 0), ("T", 0.55), ("T", 0.3)]
+    for b in range(bars):
+        t0 = b * bar
+        for i, (kind, g) in enumerate(pat):
+            te = t0 + i * beat / 2
+            if kind == "D":
+                place(st["doum"], D, te, g)
+            elif kind == "T":
+                place(st["tek"], T, te, g)
+            place(st["riq"], sh[i % 3], te + beat / 4, 0.18 if i % 2 else 0.3)
+        melody(st["oud"], riffs[b], t0, bar, lambda n, d: oud(n, max(0.3, d)), 0.6, legato=1.0)
+        melody(st["ney"], mel[b], t0, bar, lambda n, d: ney(n + 12, d), 0.5)
+        place(st["drone"], strings([38, 45, 50], bar + 0.4, 0.4, 0.5, cut=800), t0, 0.5)
+    wrap(st, Ls)
+    return {"stems": st, "L": Ls, "LOOP": loop, "BAR": bar}
+
+
+def build_quest(major=False):
+    """an original adventure march: a trumpet tune over a snare march, timpani, a dotted low-brass bass, a string ostinato and
+    horn swells (G minor for the fight and the danger, B-flat major for the heroics)"""
+    bpm = 118
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 8
+    loop = bars * bar
+    Lq = int(loop * SR)
+    if major:
+        prog = ["Bb", "Gm", "Eb", "F", "Bb", "Gm", "Cm", "F"]
+        mel = [[65, _, 70, _, _, 72, 74, _], [74, _, 72, 70, 67, _, _, _], [67, _, 70, _, _, 75, 74, 72], [72, _, _, _, 69, _, 65, _],
+               [65, _, 70, _, _, 72, 74, _], [77, _, 74, _, 70, _, 67, _], [72, _, 75, _, 74, 72, 69, 72], [70, _, _, _, _, _, _, _]]
+    else:
+        prog = ["Gm", "Eb", "Cm", "D", "Gm", "Bb", "Cm", "D"]
+        mel = [[62, _, 67, _, _, 69, 70, _], [70, _, 69, 67, 63, _, _, _], [63, _, 67, _, _, 72, 70, 69], [69, _, _, _, 66, _, 62, _],
+               [62, _, 67, _, _, 69, 70, _], [74, _, 70, _, 65, _, 62, _], [63, _, 67, _, 72, 70, 69, 67], [66, _, _, _, 62, _, 66, _]]
+    chord = {"Bb": [62, 65, 70], "Gm": [62, 67, 70], "Eb": [63, 67, 70], "F": [60, 65, 69], "Cm": [60, 63, 67], "D": [62, 66, 69]}
+    root = {"Bb": 34, "Gm": 31, "Eb": 39, "F": 29, "Cm": 36, "D": 38}
+    st = {k: np.zeros(Lq + 3 * SR) for k in ["snare", "timp", "low", "ost", "tpt", "horn", "pad", "cym", "glk"]}
+    sn = snare(1.2)
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r = root[ch]
+        for i, g in ((0, 0.5), (2, 0.25), (3, 0.3), (4, 0.45), (6, 0.25), (7, 0.3)):
+            place(st["snare"], sn, t0 + i * beat / 2, g)
+        if b % 4 == 3:
+            for s in range(8):
+                place(st["snare"], sn, t0 + 3 * beat + s * beat / 8, 0.12 + 0.05 * s)
+        tp = r if r >= 36 else r + 12
+        place(st["timp"], timpani(tp, 1.0), t0, 0.8)
+        place(st["timp"], timpani(tp + 7 if tp + 7 <= 50 else tp - 5, 0.8), t0 + 2 * beat, 0.5)
+        lo_ = r + 12 if r < 36 else r
+        for bi in range(4):
+            place(st["low"], tuba(lo_, beat * 0.6), t0 + bi * beat, 0.6)
+            place(st["low"], tuba(lo_ + 7, beat * 0.2), t0 + (bi + 0.75) * beat, 0.35)
+        for e in range(8):
+            place(st["ost"], spicc(chord[ch][e % 3] - 12, 0.14), t0 + e * beat / 2, 0.5 if e % 2 == 0 else 0.35)
+        melody(st["tpt"], mel[b], t0, bar, lambda n, d: brass([n, n - 12], d * 0.9, bright=1.0 if major else 0.8), 0.6)
+        if b % 2 == 0:
+            place(st["horn"], brass([m - 12 for m in chord[ch]], bar * 1.9, bright=0.5, swell=True), t0, 0.35)
+        place(st["pad"], strings(chord[ch], bar + 0.3, 0.3, 0.4), t0, 0.4)
+        if b % 4 == 0:
+            place(st["cym"], CR, t0, 0.4)
+        if major and b >= 4:
+            melody(st["glk"], mel[b], t0, bar, lambda n, d: glock(n + 12), 0.25)
+    wrap(st, Lq)
+    return {"stems": st, "L": Lq, "LOOP": loop, "BAR": bar}
+
+
+def swish(dur=0.28, lo=600, hi=4000):
+    """a blade cutting the air"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=lo, hi=hi) * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 3)
+
+
+def shing():
+    """a blade ringing"""
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    x = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * d) * a for f, d, a in [(2350, 5, 1), (3480, 7, 0.6), (5150, 9, 0.4)])
+    return norm(x + filt(rng.standard_normal(n), lo=3000) * np.exp(-t * 25) * 0.5 * np.clip(t / 0.04, 0, 1))
+
+
+def whip_crack():
+    n = int(0.4 * SR)
+    t = np.arange(n) / SR
+    crack = filt(rng.standard_normal(n), lo=2500) * np.exp(-t * 160)
+    zing = np.sin(2 * np.pi * np.cumsum(400 + 3200 * np.exp(-t * 30)) / SR) * np.exp(-t * 90) * 0.5
+    return norm(crack + zing + filt(rng.standard_normal(n), lo=600, hi=3000) * np.exp(-t * 18) * 0.25)
+
+
+def fly_buzz(sec):
+    n = int(sec * SR)
+    t = np.arange(n) / SR
+    f = 210 * (1 + 0.08 * np.sin(2 * np.pi * 1.7 * t) + 0.05 * np.sin(2 * np.pi * 3.1 * t + 1))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = filt(np.sign(np.sin(ph)) * 0.5 + np.sin(2 * ph) * 0.3, lo=180, hi=2500)
+    return norm(x * (0.6 + 0.4 * np.sin(2 * np.pi * 0.9 * t) ** 2)) * ar(n, 0.1, 0.2)
+
+
+def tummy(dur=0.9):
+    """a stomach rumble: a low wobbling growl with bubbles"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(70 + 25 * np.sin(2 * np.pi * 2.3 * t) + 15 * np.sin(2 * np.pi * 5.1 * t)) / SR
+    x = filt(np.sin(ph) + 0.5 * np.sign(np.sin(ph)), hi=420) * (0.5 + 0.5 * np.sin(np.pi * t / dur))
+    b = np.zeros(n)
+    k = 0.05
+    while k < dur - 0.1:
+        place(b, blup(rng.uniform(120, 240), 0.08), k, rng.uniform(0.3, 0.8))
+        k += rng.uniform(0.07, 0.16)
+    return norm(x + b * 0.6) * ar(n, 0.05, 0.15)
+
+
+def gasp(dur=0.35):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    return norm(filt(rng.standard_normal(n), lo=700, hi=3500) * np.sin(np.pi * t / dur) ** 2 * (1 + 0.5 * t / dur))
+
+
+def gulp():
+    n = int(0.3 * SR)
+    t = np.arange(n) / SR
+    g = np.exp(-((t - 0.12) / 0.05) ** 2)
+    return norm(np.sin(2 * np.pi * np.cumsum(260 - 140 * t / 0.3) / SR) * g + filt(rng.standard_normal(n), lo=300, hi=1200) * np.exp(-((t - 0.12) / 0.04) ** 2) * 0.4)
+
+
+def score_indy():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"qm": build_quest(False), "qM": build_quest(True), "souk": build_souk(), "sneak": build_sneak(), "puppy": build_puppy(), "dread": build_dread()}
+
+    # ---- music: the adventure march (minor) for the famous fight; a comic deflation on "diarrhoea"; the march in major for the
+    # title; the market tune for Tunisia; pizzicato comedy for the sick crew and the tins; the market drums for the big day; the
+    # march again for the swordsman and the whip; a sneaky bassoon for your dysentery and your idea; the drums for the show, cut
+    # dead for the shot; a comic romp for the fall; the major march for the cinemas and the record; dread in the temple; the
+    # sneak again, cut on the empty holster; the march rises for the fight to come
+    qm = {"hook": dict(snare=1, timp=1, low=1, ost=1, tpt=1, horn=1, pad=1, cym=1), "hookb": dict(ost=1, timp=0.8, low=0.8, snare=0.5),
+          "sword": dict(ost=1, timp=1, low=1, snare=0.8, horn=1), "whip": dict(ost=1, timp=1, low=1, snare=1, tpt=1, horn=1, pad=1, cym=1),
+          "days": dict(ost=0.8, pad=1, timp=0.7), "end2": dict(ost=1, timp=1, low=1, snare=1, horn=1, tpt=1, cym=1)}
+    qM = {"title": dict(tpt=1, horn=1, pad=1, timp=1, low=1, snare=0.7, cym=1), "cinema": dict(ost=1, pad=1, glk=1, low=0.8, timp=0.6),
+          "cinema2": dict(ost=1, pad=1, glk=1, low=1, timp=0.8, tpt=0.8), "record": dict(snare=1, timp=1, low=1, ost=1, tpt=1, horn=1, pad=1, cym=1, glk=1)}
+    souk = {"tun": dict(drone=1, oud=1, ney=1, riq=0.7, doum=0.6), "tun2": dict(drone=1, ney=1, riq=0.5), "plan": dict(doum=1, tek=1, riq=1, oud=1, drone=1),
+            "take": dict(doum=1, tek=1, riq=1, drone=0.6), "twirl": dict(doum=1, tek=1, riq=1, oud=1, ney=1, drone=1), "bang": dict(doum=0.7, tek=0.7, drone=0.6)}
+    sneak = {"sick": dict(pizz=1, bsn=1, snap=0.8), "you": dict(bsn=1, pizz=0.7), "you2": dict(bsn=1, pizz=1), "idea": dict(pizz=1, bsn=1, glk=0.7),
+             "idea2": dict(pizz=1, bsn=1, glk=1, snap=1), "temple3": dict(pizz=0.8, bsn=1, snap=0.6), "end": dict(pizz=0.8, bsn=1)}
+    puppy = {"spiel": dict(pizz=1, xylo=1, clar=1), "spiel2": dict(pizz=1, xylo=0.8, bsn=1, wood=1), "yes": dict(pizz=1, xylo=1, bsn=1, clar=1, wood=1),
+             "fall": dict(pizz=1, bsn=1, wood=1)}
+    dread = {"temple": dict(drone=1, trem=0.8, pulse=0.7), "temple2": dict(drone=1, trem=1, pulse=1, cel=0.7)}
+    music = np.zeros(N)
+    lv = {"qm": 0.95, "qM": 0.95, "souk": 0.9, "sneak": 0.85, "puppy": 0.85, "dread": 0.85}
+    for name, arrg, restarts in [
+        ("qm", qm, [(0.0, 0), (t0("sword"), 0), (t0("end2"), 4)]),
+        ("qM", qM, [(t0("title"), 0), (t0("cinema"), 4), (t0("record"), 0)]),
+        ("souk", souk, [(t0("tun"), 0), (t0("plan"), 0), (t0("take"), 0)]),
+        ("sneak", sneak, [(t0("sick"), 0), (t0("you"), 0), (t0("temple3"), 0)]),
+        ("puppy", puppy, [(t0("spiel"), 0), (t0("yes"), 0), (39.4, 0)]),
+        ("dread", dread, [(t0("temple"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    # the comic deflation on "diarrhoea"; silence for the shot and the fall; silence on the empty holster
+    d_t = word_t("diarrea")
+    music *= 1 - 0.75 * smooth((tt - (d_t - 0.05)) / 0.12) * (1 - smooth((tt - (t0("title") - 0.1)) / 0.1))
+    music *= 1 - smooth((tt - 37.8) / 0.08) * (1 - smooth((tt - 39.4) / 0.12))
+    music *= 1 - 0.92 * smooth((tt - 56.15) / 0.06) * (1 - smooth((tt - (t0("end2") - 0.05)) / 0.15))
+    music *= 1 - 0.45 * smooth((tt - (t_end - 0.6)) / 0.5)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    CLAP = load("clap")
+    CHEER = load("cheer")
+
+    def swishes(a, b, every=0.42, gain=0.12):
+        t = a
+        while t < b:
+            place(sfx, swish(rng.uniform(0.22, 0.32)), t, gain * rng.uniform(0.7, 1.0))
+            t += every * rng.uniform(0.9, 1.1)
+
+    def loop_at(x, a, b, gain):
+        n = int((b - a) * SR)
+        y = np.tile(x, n // len(x) + 1)[:n] * ar(n, 0.15, 0.2)
+        place(sfx, y, a, gain)
+
+    # ---- ambiences: the market (voices, hens), the hot camp (cicadas, flies), the cinema (projector), the jungle temple at night
+    loop_at(babble(4.0, 10), 0.0, t1("hookb"), 0.05)
+    loop_at(babble(4.0, 8), t0("tun"), t1("tun2"), 0.035)
+    loop_at(babble(4.0, 10), t0("plan"), t1("days"), 0.04)
+    loop_at(babble(4.0, 8), t0("you"), t1("yes"), 0.025)
+    loop_at(babble(4.0, 10), t0("take"), t1("fall"), 0.04)
+    sfx += wind(steps([(t0("tun"), t1("tun2"), 1.0), (t0("sick"), t1("spiel2"), 0.6)], 0.2)) * 0.025
+    loop_at(S["crickets"], t0("tun2"), t1("tun2"), 0.05)
+    loop_at(S["crickets"], t0("sick"), t1("spiel2"), 0.03)
+    for a in (6.0, 7.3, 17.2, 19.4, 27.2):
+        place(sfx, clucks(3, 0.16), a, 0.06)
+    place(sfx, fly_buzz(t1("sick") - t0("sick")), t0("sick"), 0.05)
+    place(sfx, fly_buzz(t1("you") - t0("you")), t0("you"), 0.05)
+    place(sfx, projector(t1("cinema2") - t0("cinema"), 20), t0("cinema"), 0.035)
+    loop_at(babble(4.0, 12), t0("record"), t1("record"), 0.06)
+    loop_at(S["crickets"], t0("temple"), t1("end2"), 0.06)
+    place(sfx, crackle(t1("end2") - t0("temple"), 18), t0("temple"), 0.05)
+
+    # ---- the hook: the card slams; the swordsman's blade whistles round, the crowd roars; you grab your belly, it gurgles
+    place(sfx, S["slam"], cue_t("card", "hook"), 0.45)
+    place(hits, CR, 0.24, 0.35)
+    place(hits, timpani(31, 1.4), 0.24, 0.5)
+    place(sfx, CHEER, 0.35, 0.2)
+    swishes(0.45, 2.2, 0.38, 0.13)
+    place(sfx, shing(), 0.9, 0.08)
+    place(sfx, tummy(0.6), 2.5, 0.25)
+    place(sfx, tummy(0.8), 2.98, 0.35)
+    place(sfx, slide_whistle(900, 300, 0.5), d_t + 0.05, 0.07)
+    place(hits, tuba(34, 0.35), d_t + 0.1, 0.3)
+    place(hits, tuba(29, 0.6), d_t + 0.45, 0.3)
+
+    # ---- you are Harrison Ford: the trailer door bangs open, steps on the metal stairs, the hat tip twinkles
+    place(sfx, creak(0.35, 70, 110, 1300), 3.8, 0.12)
+    place(sfx, S["thud"], 4.08, 0.2)
+    place(sfx, S["pop"], cue_t("card", "title"), 0.25)
+    walk(sfx, 4.2, 4.65, 0.22, 0.2, bright=1.6)
+    place(hits, glock(86), 4.95, 0.12)
+    place(hits, glock(91), 5.07, 0.1)
+    # 1980, Tunisia: the crane over the town; the slate claps
+    place(hits, timpani(38, 1.0), word_t("1980"), 0.25)
+    place(sfx, woodblock(1050), 8.3, 0.5)
+    place(sfx, woodblock(780), 8.31, 0.35)
+    # the blazing sun: the thermometer climbs (a rising whistle) and pings; fanning
+    place(sfx, slide_whistle(500, 1700, 0.9), 9.1, 0.05)
+    place(hits, glock(96), 9.95, 0.14)
+    for k in range(4):
+        place(sfx, swish(0.18, 300, 1500), 10.15 + 0.13 * k, 0.05)
+
+    # ---- the crew falls ill: tummies rumble down the queue; the door bangs open, one staggers out, the next rushes in, slam
+    for k, a in enumerate((10.95, 11.25, 11.6, 12.3)):
+        place(sfx, tummy(0.7), a, 0.18 - 0.02 * k)
+    place(sfx, S["thud"], 11.78, 0.3)
+    place(sfx, creak(0.3, 60, 90, 1200), 11.8, 0.1)
+    walk(sfx, 11.9, 12.6, 0.2, 0.15)
+    walk(sfx, 12.1, 12.7, 0.15, 0.18)
+    place(sfx, S["slam"], 12.78, 0.3)
+    # ...except Spielberg: he hums a little tune; the tin, the fork, the crunch; the crate with the flag
+    place(sfx, filt(whistle_tune([(64, 0.16), (67, 0.16), (72, 0.3), (71, 0.16), (69, 0.16), (67, 0.4)], 1.0), hi=1400), 13.32, 0.06)
+    place(sfx, clink(), 14.2, 0.1)
+    place(sfx, crunch(0.45, 12), 14.55, 0.1)
+    place(sfx, clink(), 15.95, 0.12)
+    place(sfx, flaps(0.6, 6), 15.6, 0.04)
+    place(hits, glock(84), word_t("Inglaterra"), 0.1)
+
+    # ---- the big fight: the market drums; the master swordsman: his blade sings, the crowd gasps and cheers
+    place(hits, CR, t0("plan"), 0.25)
+    place(sfx, shing(), 20.42, 0.14)
+    swishes(20.45, 21.6, 0.3, 0.14)
+    place(sfx, CHEER, 20.6, 0.18)
+    place(hits, timpani(31, 1.2), word_t("espadachín"), 0.35)
+    # the whip: the handle creaks, the lash whistles back and cracks round the blade; the sword flies and clangs in the sand
+    place(sfx, creak(0.3, 90, 140, 1600), 22.0, 0.06)
+    place(sfx, swish(0.3, 400, 2500), 22.95, 0.14)
+    place(sfx, swish(0.25, 800, 5000), 23.27, 0.16)
+    place(sfx, whip_crack(), 23.5, 0.42)
+    place(sfx, swish(0.4, 500, 3000), 23.56, 0.12)
+    place(sfx, metal_clunk(), 23.96, 0.22)
+    place(sfx, S["thud"], 23.96, 0.15)
+    place(sfx, CHEER, 23.7, 0.16)
+    # three days: the card; the pencil taps the third panel
+    place(sfx, S["slam"], cue_t("card", "days"), 0.4)
+    for k in range(3):
+        place(sfx, knock(), 25.27 + 0.11 * k, 0.1)
+    place(hits, timpani(38, 0.9), word_t("tres"), 0.25)
+
+    # ---- but you have dysentery: the rumble, the flies; you get up, wobble, grab the pole, your knees give
+    place(sfx, tummy(0.8), 26.35, 0.3)
+    place(sfx, tummy(1.0), 27.0, 0.35)
+    place(sfx, creak(0.5, 50, 80, 900), 27.8, 0.12)
+    place(sfx, knock(), 28.78, 0.12)
+    place(sfx, S["thud"], 29.0, 0.18)
+    place(sfx, tummy(0.6), 28.4, 0.22)
+    for i, m in enumerate((84, 88, 84, 88)):
+        place(hits, glock(m), 29.05 + 0.12 * i, 0.06)
+    # so you tell Spielberg: footsteps, a tap tap on his shoulder
+    walk(sfx, 29.7, 30.22, 0.26, 0.15)
+    place(sfx, knock(), 30.4, 0.08)
+    place(sfx, knock(), 30.55, 0.08)
+    # "what if I just shoot him?": the revolver comes out with a click; his face: a question
+    place(sfx, rustle(0.25), 31.55, 0.15)
+    place(sfx, click(), 31.86, 0.25)
+    place(sfx, click(), 31.95, 0.18)
+    place(hits, glock(79), 32.72, 0.1)
+    place(hits, glock(84), 32.84, 0.08)
+    # he loves it: the chair creaks, he laughs, the bulb pings
+    place(sfx, creak(0.3, 60, 100, 1100), 33.45, 0.1)
+    place(sfx, laugh(1.0, 190, 6.5), 33.55, 0.12)
+    place(hits, glock(91), 33.72, 0.14)
+    place(hits, glock(96), 33.84, 0.12)
+
+    # ---- action: the slate; the swordsman's show: his blade whistles, he throws it up, catches it, the crowd cheers
+    place(sfx, S["slam"], cue_t("card", "take"), 0.4)
+    place(sfx, woodblock(1050), 34.82, 0.55)
+    place(sfx, woodblock(780), 34.83, 0.4)
+    swishes(35.5, 36.0, 0.22, 0.14)
+    place(sfx, swish(0.6, 400, 2500), 36.05, 0.12)
+    place(sfx, shing(), 36.66, 0.16)
+    swishes(36.7, 37.3, 0.24, 0.12)
+    place(sfx, CHEER, 36.75, 0.2)
+    # ...and you: the gun out, one shot that echoes round the square; silence
+    place(sfx, rustle(0.2), 37.6, 0.15)
+    place(sfx, click(), 37.85, 0.2)
+    place(sfx, gunshot(), 37.97, 0.75)
+    place(sfx, filt(gunshot(), hi=1200), 38.17, 0.12)
+    place(sfx, filt(gunshot(), hi=800), 38.42, 0.06)
+    place(hits, timpani(31, 1.6), 37.98, 0.35)
+    # he topples like a tree, the sword sticks in the sand; the crowd laughs; you blow on the barrel and hurry off
+    place(sfx, gasp(0.4), 38.6, 0.1)
+    place(sfx, slide_whistle(1100, 300, 0.5), 38.85, 0.06)
+    place(sfx, thunk(), 39.3, 0.2)
+    place(sfx, S["thud"], 39.35, 0.5)
+    place(hits, timpani(29, 1.4), 39.36, 0.45)
+    place(sfx, filt(rng.standard_normal(int(0.6 * SR)), lo=150, hi=1500) * np.linspace(1, 0, int(0.6 * SR)), 39.36, 0.12)
+    for k, (f0, a) in enumerate(((190, 39.5), (240, 39.6), (160, 39.75), (210, 39.9))):
+        place(sfx, laugh(1.0, f0, 6.0 + k * 0.4), a, 0.07)
+    place(sfx, filt(rng.standard_normal(int(0.35 * SR)), lo=500, hi=2500) * np.sin(np.pi * np.linspace(0, 1, int(0.35 * SR))), 39.6, 0.06)
+    walk(sfx, 40.0, 40.36, 0.15, 0.15)
+
+    # ---- the cinemas: a tiny bang from the screen; the whole room bursts out laughing, popcorn flies
+    place(sfx, filt(gunshot(), lo=300, hi=2500), 40.77, 0.12)
+    for k, (f0, a) in enumerate(((180, 41.6), (230, 41.7), (150, 41.85), (260, 41.95), (200, 42.1), (170, 42.3))):
+        place(sfx, laugh(1.5, f0, 6.0 + 0.3 * k), a, 0.08)
+    for k in range(10):
+        place(sfx, S["pop"], 41.85 + 0.04 * k, 0.04)
+    place(sfx, gasp(0.45), 42.95, 0.1)
+    for k, (f0, a) in enumerate(((200, 43.25), (250, 43.32), (160, 43.4))):
+        place(sfx, laugh(1.0, f0, 6.5), a, 0.1)
+    for k in range(12):
+        place(sfx, S["pop"], 43.45 + 0.03 * k, 0.05)
+    # the record: the card, the marquee, the crowd cheers and claps
+    place(sfx, S["slam"], cue_t("card", "record"), 0.4)
+    place(hits, CR, word_t("1981"), 0.3)
+    place(hits, timpani(34, 1.2), word_t("1981"), 0.35)
+    place(sfx, CHEER, 45.3, 0.2)
+    place(sfx, CLAP, 45.5, 0.2)
+
+    # ---- the temple, three years later: the card; footsteps on stone; two blades step out and sing together
+    place(sfx, S["slam"], cue_t("card", "temple"), 0.35)
+    place(hits, timpani(31, 1.6), t0("temple"), 0.4)
+    walk(sfx, 48.0, 50.1, 0.48, 0.12, heavy=0.6)
+    walk(sfx, 50.15, 50.85, 0.3, 0.12)
+    place(sfx, shing(), 50.9, 0.14)
+    place(sfx, shing(), 50.95, 0.12)
+    swishes(51.0, 52.3, 0.28, 0.12)
+    place(hits, timpani(31, 1.0), word_t("dos"), 0.3)
+    # you smile, like last time: a twinkle; the hand goes for the holster
+    place(hits, glock(88), 52.9, 0.1)
+    swishes(53.0, 55.5, 0.32, 0.06)
+    place(sfx, rustle(0.4), 54.5, 0.12)
+    # ...and the holster is empty: pat pat pat on leather, a moth flutters out; your face
+    for k in range(3):
+        place(sfx, knock(), 55.65 + 0.14 * k, 0.08)
+    place(sfx, flaps(0.8, 10), 55.85, 0.04)
+    place(sfx, slide_whistle(800, 380, 0.45), word_t("vacía"), 0.07)
+    place(hits, tuba(29, 0.7), word_t("vacía") + 0.05, 0.32)
+    place(sfx, gulp(), 57.5, 0.3)
+    # this time... you'll have to fight: fists up, the blades whistle, the march rises; the final chord
+    place(sfx, rustle(0.3), 58.55, 0.15)
+    swishes(58.6, 60.3, 0.3, 0.09)
+    place(hits, timpani(31, 1.6), word_t("pelear"), 0.4)
+    place(hits, CR, t_end + 0.05, 0.4)
+    place(hits, brass([43, 50, 55, 59, 62], 1.6, bright=0.9, swell=False), t_end + 0.05, 0.3)
+    place(hits, timpani(31, 1.4), t_end + 0.05, 0.4)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy}
 music, hits, sfx = SCORES[STORY]()
 
 # ---------------------------------------------------------------- voice, ducking, master

@@ -465,6 +465,29 @@ export class Character {
       brim.position.y = 0.26; brim.rotation.x = 0.05; hatG.add(brim);
       const band = mesh(new THREE.CylinderGeometry(R * 0.87, R * 0.87, 0.06, 32), toonMat(p.hatTrim));
       band.position.y = 0.29; hatG.add(band);
+    } else if (style === 'turban') {
+      // wrapped cloth: a puffy dome plus a few wraps around the head
+      const dome = outline(mesh(new THREE.SphereGeometry(R * 0.98, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), toonMat(p.hat)), 0.016);
+      dome.position.y = 0.16; dome.scale.set(1, 0.95, 0.96); hatG.add(dome);
+      for (let i = 0; i < 3; i++) {
+        const w = outline(mesh(new THREE.TorusGeometry(R * (0.93 - i * 0.12), 0.075, 10, 32), toonMat(i === 1 ? p.hatTrim : p.hat)), 0.01);
+        w.rotation.x = Math.PI / 2 + 0.18 - i * 0.12; w.position.set(0, 0.2 + i * 0.13, 0.02); hatG.add(w);
+      }
+      const gem = mesh(new THREE.SphereGeometry(0.05, 12, 8), toonMat(p.hatTrim));
+      gem.position.set(0, 0.32, R * 0.92); hatG.add(gem);
+    } else if (style === 'scarf') {
+      // a headscarf: cloth over the head and down the back of the neck, a band over the brow
+      const hood = outline(mesh(new THREE.SphereGeometry(R * 1.08, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), toonMat(p.hat)), 0.016);
+      hood.position.set(0, 0.03, -0.04); hatG.add(hood);
+      const back = outline(mesh(new THREE.CylinderGeometry(R * 0.8, R * 1.0, 0.5, 24, 1, true, Math.PI * 0.62, Math.PI * 0.76), toonMat(p.hat, { side: THREE.DoubleSide })), 0.012);
+      back.position.set(0, -0.24, -0.06); hatG.add(back);
+      const band = mesh(new THREE.TorusGeometry(R * 1.07, 0.035, 8, 32, Math.PI), toonMat(p.hatTrim));
+      band.rotation.set(Math.PI / 2 + 0.3, 0, 0); band.position.set(0, 0.16, -0.03); hatG.add(band);
+    } else if (style === 'fez') {
+      const fez = outline(mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.66, 0.36, 28), toonMat(p.hat)), 0.016);
+      fez.position.y = 0.42; fez.rotation.x = -0.08; hatG.add(fez);
+      const tassel = mesh(new THREE.CylinderGeometry(0.018, 0.03, 0.26, 6), toonMat(p.hatTrim));
+      tassel.position.set(0.17, 0.5, -0.06); tassel.rotation.z = -0.35; hatG.add(tassel);
     }
   }
 

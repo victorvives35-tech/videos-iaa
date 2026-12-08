@@ -1,0 +1,28 @@
+# «El tiro más famoso» (1980-1984): en el verano de 1980, el rodaje de En busca del arca perdida en Túnez se llenó de
+# enfermos del estómago; Harrison Ford tenía disentería. Spielberg se libró, según contó Ford, porque solo comía latas que
+# se había traído de Inglaterra. La pelea del mercado (Indiana con su látigo contra un espadachín, Terry Richards, que la
+# había preparado a fondo; Ford contó que Spielberg buscó al mejor espadachín del mundo) estaba escrita para rodarse en unos tres días; Ford, enfermo, propuso dispararle sin más y
+# Spielberg aceptó. El público se partía de risa con la escena y la película fue la más taquillera de 1981. En Indiana
+# Jones y el templo maldito (1984) repitieron la broma: dos espadachines, Indiana va a por la pistola... y la funda está
+# vacía. Contado en segunda persona: tú eres Ford. Basado en hechos reales, dramatizado. No se muestra nada de la película
+# (ni su música, ni su vestuario, ni parecidos con actores): gente toon genérica, el zoco, el campamento, el cine y el templo.
+# Los planos y tarjetas están en engine/stories/indy.js.
+@engine: story
+@story: indy
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: aventura
+
+{pause:-0.03}{cam:hook}{card:hook}[shouting] ¡La escena más famosa de *Indiana Jones* {cam:hookb}nació de una *diarrea*!{pause:-0.2}
+{cam:title!}{card:title}Eres *Harrison Ford*. {cam:tun}Es 1980 y ruedas *En busca del arca perdida* en *Túnez*, {cam:tun2}bajo un sol abrasador.
+{cam:sick!}Casi todo el equipo cae *enfermo* del estómago... {cam:spiel}menos *Spielberg*, {cam:spiel2}que solo come *latas* traídas de Inglaterra.
+{cam:plan!}Ese día toca la gran pelea del mercado. {cam:sword}Spielberg ha buscado al mejor *espadachín* del mundo, {cam:whip}y tú tienes que desarmarlo con tu *látigo*. {cam:days}{card:days}Rodarla llevaría *tres días*.
+{cam:you!}Pero tú tienes *disentería* {cam:you2}y casi no te tienes en pie. {cam:idea}Así que le dices a Spielberg: {cam:idea2}[mischievously] «¿Y si le *disparo* y ya está?».
+{cam:yes}Le *encanta*. {cam:take!}{card:take}Se rueda: {cam:twirl}el espadachín hace su exhibición... {cam:bang}y tú, *¡pum!* {cam:fall}Un tiro y se acabó.
+{cam:cinema!}En los cines, el público se *parte de risa*: {cam:cinema2}nadie se lo esperaba. {cam:record}{card:record}Y es la película más taquillera de 1981.
+{cam:temple!}{card:temple}Tres años después, en *El templo maldito*, {cam:temple2}te ponen delante a *dos* espadachines. {cam:temple3}Sonríes, como la otra vez, y vas a por la pistola... {cam:end}[surprised] ¡y la funda está *vacía*! {cam:end2}[mischievously] Esta vez... te toca pelear.
