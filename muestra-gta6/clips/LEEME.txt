@@ -1,0 +1,3 @@
+Clips de vídeo de fondo (mp4, mov o webm). El número inicial del nombre indica la escena (0 a 7),
+por ejemplo "3_trailer.mp4". Si una escena tiene clip, se usa en lugar de la imagen de imagenes/.
+Cada clip debe durar al menos lo que dura su escena (unos 2 a 5 segundos); se usa sin sonido.
