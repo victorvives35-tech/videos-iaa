@@ -16,7 +16,7 @@ Output:
   words.json     [[word, t0, t1, lineIndex], ...] global times, performance tags removed -> window.WORDS, ws(i)/we(i) as always
   lines_out.json [{i, v, text, t0, t1, w0, w1}]  t0/t1 = line start/end, w0..w1 = its word index range (for mouths / who speaks)
 """
-import base64, hashlib, json, os, re, subprocess, sys, urllib.request
+import base64, hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 VOICES = {  # premade voices available on this account (all speak Spanish with eleven_v3 + language_code es)
     'harry': 'SOYHLrjzK2X1ezoPC6cr',    # channel narrator: young, rough, very expressive (default)
@@ -48,7 +48,11 @@ def gen(line):
         body = json.dumps({'text': line['text'], 'model_id': 'eleven_v3', 'language_code': 'es', 'voice_settings': {'stability': stab}}).encode()
         req = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{vid}/with-timestamps?output_format=mp3_44100_128',
                                      data=body, headers={'Content-Type': 'application/json', 'xi-api-key': 'dummy'})
-        r = json.load(urllib.request.urlopen(req, timeout=300))
+        for attempt in range(5):   # the free tier allows few concurrent requests: back off and retry on 429/5xx
+            try: r = json.load(urllib.request.urlopen(req, timeout=300)); break
+            except urllib.error.HTTPError as e:
+                if e.code not in (429, 500, 502, 503) or attempt == 4: sys.exit(f'TTS failed: HTTP {e.code} {e.read()[:300]}')
+                time.sleep(4 * (attempt + 1))
         open(mp3, 'wb').write(base64.b64decode(r['audio_base64'])); json.dump(r['alignment'], open(meta, 'w'), ensure_ascii=False)
         print(f'  generated ({len(line["text"])} credits): {line["text"][:60]}')
     a = json.load(open(meta, encoding='utf8')); words, cur, st, en, tag = [], '', None, None, 0
