@@ -145,6 +145,9 @@ box(32.7, 0.4, 0.5, M(0xf6f1e6, {r: .8}), 6.2, 10.2, -4.3, scene, false); box(32
 // gable side: the plaster above the holed gable wall is part of `upper`; a drain pipe for scale
 cyl(0.07, 0.07, 10.2, M(0x9aa3ad, {m: .4, r: .4}), 22.55, 5.1, -3.6, scene, 10, false);
 
+const skyCard = (() => { const t = canvasTex(512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5fa8ec'); gr.addColorStop(1, '#bfe3fb'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffffff'; [[282, 238, 16], [300, 230, 20], [318, 240, 15], [170, 150, 40], [205, 140, 48], [240, 152, 36], [340, 360, 44], [380, 350, 52]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({map: t, fog: false})); m.rotation.y = -Math.PI / 2; m.position.set(56, GY - 0.3, GZ); m.visible = false; scene.add(m); return m; })();
 // ---- street (in front of the facade) + perpendicular street the tank comes down
 const roadM = pbr('asphalt_02', [26, 60], {roughness: 1}, {match: '#62666e', contrast: 0.6, normal: 0.6});
 { const r = mesh(new THREE.PlaneGeometry(120, 260), roadM, 0, -0.01, -110, scene, false); r.rotation.x = -Math.PI / 2; r.receiveShadow = true; }
@@ -205,7 +208,7 @@ const lamp = grp(); lamp.position.set(LX, 0, LZ);
 { const met = M(0xc9a35a, {m: .6, r: .3}); cyl(0.2, 0.24, 0.05, met, 0, 0.025, 0, lamp, 24); cyl(0.018, 0.018, 1.5, met, 0, 0.78, 0, lamp, 10);
   const shade = mesh(new THREE.CylinderGeometry(0.17, 0.3, 0.38, 28, 1, true), new THREE.MeshStandardMaterial({color: 0xfff1cf, emissive: 0xffd98a, emissiveIntensity: 0.35, side: THREE.DoubleSide, roughness: .9}), 0, 1.63, 0, lamp);
   const trim = M(0xe2685a, {r: .6}); mesh(new THREE.TorusGeometry(0.3, 0.012, 6, 32), trim, 0, 1.44, 0, lamp, false).rotation.x = Math.PI / 2; mesh(new THREE.TorusGeometry(0.17, 0.012, 6, 32), trim, 0, 1.82, 0, lamp, false).rotation.x = Math.PI / 2;
-  cyl(0.008, 0.008, 0.06, met, 0, 1.845, 0, lamp, 6, false); sph(0.024, met, 0, FT - 0.024, 0, lamp); }
+  cyl(0.008, 0.008, 0.06, met, 0, 1.845, 0, lamp, 6, false); sph(0.024, met, 0, FT - 0.04, 0, lamp); cyl(0.042, 0.036, 0.014, met, 0, FT - 0.007, 0, lamp, 24, false); }
 // sofa
 const sofaM = M(0x3f78b5, {r: .85});
 const sofa = grp(); sofa.position.set(1.0, 0, 3.4);
@@ -277,7 +280,8 @@ const gun = grp(turret); gun.position.set(0, GY - TY0, 1.25);
 const barrel = grp(gun);
 mesh(RB(0.95, 0.6, 0.5, 0.1), oliveD, 0, 0, 0.0, gun);
 { const LB = GL - 1.25 - 0.3; const b = cyl(0.1, 0.12, LB, olive, 0, 0, 0.15 + LB / 2, barrel, 18); b.rotation.x = Math.PI / 2; const fe = cyl(0.16, 0.16, 0.5, oliveD, 0, 0, 1.3, barrel, 18); fe.rotation.x = Math.PI / 2;
-  const mb = mesh(RB(0.32, 0.28, 0.36, 0.04), darkM, 0, 0, GL - 1.25 - 0.18, barrel); [-1, 1].forEach(s => box(0.04, 0.16, 0.08, M(0x111111), s * 0.16, 0, GL - 1.25 - 0.2, barrel, false));
+  const mb = mesh(RB(0.32, 0.28, 0.36, 0.04), oliveD, 0, 0, GL - 1.25 - 0.18, barrel); const lip = mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 24), olive, 0, 0, GL - 1.25 + 0.005, barrel, false);
+  const stripe = cyl(0.125, 0.125, 0.08, M(0xf5f1df, {r: .7}), 0, 0, 0.8, barrel, 18, false); stripe.rotation.x = Math.PI / 2; [-1, 1].forEach(s => box(0.04, 0.16, 0.08, M(0x111111), s * 0.16, 0, GL - 1.25 - 0.2, barrel, false));
   const bore = mesh(new THREE.CircleGeometry(0.07, 18), M(0x050505, {r: 1}), 0, 0, GL - 1.25 + 0.002, barrel, false); }
 tank.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
 const tankAt = (hz, yaw) => { tank.position.set(TX, 0, hz); turret.rotation.y = yaw; };
@@ -316,17 +320,17 @@ const fSmile = mesh(new THREE.TorusGeometry(0.008, 0.0022, 6, 14, Math.PI), M(0x
 const fMouthO = mesh(new THREE.SphereGeometry(0.006, 10, 8), M(0x3a0a0a), 0, -0.013, 0.025, fHead, false);
 const legM = M(0x15181f, {r: .5});
 const fLegs = [];
-[-1, 1].forEach(s => [0.018, -0.006, -0.03].forEach((z, i) => { const a = v3(s * 0.016, 0.028, z), b = v3(s * (0.05 + (i === 1 ? 0.01 : 0)), 0.0, z + (i - 1) * 0.022);
-  const k = a.clone().lerp(b, 0.5).add(v3(s * 0.012, 0.022, 0)); const l1 = mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 1, 5), legM, 0, 0, 0, flyB, false), l2 = mesh(new THREE.CylinderGeometry(0.0024, 0.0024, 1, 5), legM, 0, 0, 0, flyB, false);
+[-1, 1].forEach(s => [0.016, -0.006, -0.026].forEach((z, i) => { const a = v3(s * 0.016, 0.026, z), b = v3(s * (0.034 + (i === 1 ? 0.004 : 0)), 0.0, z + (i - 1) * 0.012);
+  const k = a.clone().lerp(b, 0.5).add(v3(s * 0.008, 0.006, 0)); const l1 = mesh(new THREE.CylinderGeometry(0.0048, 0.0048, 1, 6), legM, 0, 0, 0, flyB, false), l2 = mesh(new THREE.CylinderGeometry(0.0042, 0.0036, 1, 6), legM, 0, 0, 0, flyB, false);
   setSeg(l1, a, k); setSeg(l2, k, b); fLegs.push({s, i, a, k, b, l1, l2}); }));
 const wingShape = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.03, 0.01, 0.034, 0.045); s.quadraticCurveTo(0.03, 0.08, 0.01, 0.078); s.quadraticCurveTo(-0.004, 0.05, 0, 0); return s; })();
-const wingM = new THREE.MeshStandardMaterial({color: 0xd8f0ff, emissive: 0x9fd8ff, emissiveIntensity: 0.25, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, roughness: .1});
+const wingM = new THREE.MeshStandardMaterial({color: 0xd8f0ff, emissive: 0x9fd8ff, emissiveIntensity: 0.25, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, roughness: .1});
 const wingEdge = new THREE.LineBasicMaterial({color: 0x6a8aa0});
 const fWings = [-1, 1].map(s => { const piv = grp(flyB); piv.position.set(s * 0.012, 0.064, -0.008); const w = new THREE.Mesh(new THREE.ShapeGeometry(wingShape, 10), wingM); w.rotation.x = -Math.PI / 2; w.scale.x = s;
-  w.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(wingShape.getPoints(14).map(p => v3(p.x, p.y, 0))), wingEdge)); w.position.z = 0; w.rotation.z = Math.PI; piv.add(w); return piv; });
+  w.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(wingShape.getPoints(14).map(p => v3(p.x, p.y, 0))), wingEdge)); w.position.z = 0; w.rotation.z = Math.PI; piv.add(w); piv.scale.setScalar(1.3); return piv; });
 // wings rest swept back over the abdomen: pivot yaw
 function flyPose(t, {flying = false, rub = 0, scare = 0, look = 0} = {}) {
-  fWings.forEach((w, i) => { const s = i ? 1 : -1; if (flying) { const f = Math.sin(t * 95 + i * 0.2); w.rotation.set(0, s * 0.3, s * (0.3 + f * 0.9)); } else w.rotation.set(0.12, s * 0.38, s * (0.18 + Math.sin(t * 3 + i) * 0.03)); });
+  fWings.forEach((w, i) => { const s = i ? 1 : -1; if (flying) { const f = Math.sin(t * 95 + i * 0.2); w.rotation.set(0, s * 0.3, s * (0.3 + f * 0.9)); } else w.rotation.set(0.3, s * 0.62, s * (0.28 + Math.sin(t * 3 + i) * 0.04)); });
   flyB.position.y = flying ? Math.sin(t * 30) * 0.004 : 0; fHead.rotation.set(0, look, 0);
   fEyes.forEach(e => e.scale.setScalar(1 + scare * 0.35)); fSmile.visible = scare < 0.5; fMouthO.visible = scare >= 0.5; fMouthO.scale.setScalar(1 + scare * 0.5);
   fLegs.forEach((L, j) => { let a = L.a, k = L.k, b = L.b;
@@ -421,7 +425,7 @@ function tankPose(t) { // [hullZ, turretYaw, recoil] or null
   if (t < S2) return [HULLZ, Math.PI / 2, 0];
   if (t < S5) return null;
   if (t < S6) return [lerp(-36, -15.5, (t - S5) / (S6 - S5)), 0, 0];
-  if (t < BREAK) { const k = 1 - Math.pow(1 - clamp((t - S6) / 0.35), 3); let z = lerp(-11.5, -8.6, k); if (t > NOFIT - 0.25) z += Math.max(0, Math.sin((t - NOFIT + 0.25) * 11)) * 0.22; return [z, 0, 0]; }
+  if (t < BREAK) { if (t >= S7) return [-8.6, 0, 0]; const k = 1 - Math.pow(1 - clamp((t - S6) / 0.35), 3); let z = lerp(-10.6, -9.19, k); if (t > NOFIT - 0.25) z += Math.max(0, Math.sin((t - NOFIT + 0.25) * 11)) * 0.22; return [z, 0, 0]; }
   const k = clamp((t - BREAK) / 0.55), z = lerp(-8.6, HULLZ, 1 - Math.pow(1 - k, 3));
   const yaw = Math.PI / 2 * smooth(TURN0, TURN1, t) + (t > TURN1 ? Math.sin((t - TURN1) * 20) * 0.03 * Math.exp(-(t - TURN1) * 6) : 0);
   const rec = t > FIRE ? Math.exp(-(t - FIRE) * 5) * Math.min(1, (t - FIRE) / 0.03) : 0;
@@ -441,9 +445,9 @@ function flyState(t) { // {p, yaw, flying, rub, scare, look}
   if (t < PASS + 0.5) { const k = smooth(DODGE, DODGE + 0.14, t), back = smooth(PASS + 0.15, PASS + 0.5, t); return {p: FINIAL.clone().add(v3(0, 0.06 * k * (1 - back), 0.2 * k * (1 - back))), yaw: 0.4, flying: k > 0.05 && back < 0.95, rub: 0, scare: 0.4, look: -0.6 * (1 - k)}; }
   if (t < S16) return sit(0.4 - smooth(PASS + 0.5, S15, t) * 1.3, {rub: t > S15 ? 1 : 0});
   if (t < S17) return {p: RIM.clone(), yaw: -Math.PI / 2, flying: false, rub: 1, scare: 0, look: Math.sin(t * 2) * 0.25};
-  if (t < LAND1) { const q = smooth(S17, LAND1, t); const p = RIM.clone().lerp(MUZZ, q); p.y += Math.sin(q * Math.PI) * 0.25; return {p, yaw: -Math.PI / 2 - 0.4, flying: true, rub: 0, scare: 0, look: 0}; }
+  if (t < LAND1) { const q = smooth(S17, LAND1, t); const p = MUZZ.clone().add(v3(0.04, 0.2, 0.05)).lerp(MUZZ, q); p.y += Math.sin(q * Math.PI) * 0.1; return {p, yaw: -Math.PI / 2 - 0.4, flying: true, rub: 0, scare: 0, look: 0}; }
   if (t < S19 + 0.1) return {p: MUZZ.clone(), yaw: 0.6, flying: false, rub: 1, scare: 0, look: Math.sin(t * 2) * 0.2};
-  if (t < LAND2) { const q = clamp((t - S19 - 0.1) / (LAND2 - S19 - 0.1)); const a = q * Math.PI * 2; const p = MUZZ.clone().lerp(FINIAL, smooth(0, 1, q)); p.add(v3(Math.sin(a) * 0.5 * (1 - q), Math.sin(q * Math.PI) * 0.6, Math.cos(a) * 0.4 * (1 - q) - 0.4 * (1 - q) * 0 )); return {p, yaw: lerp(1.5, HOOKYAW, q), flying: q < 0.97, rub: 0, scare: 0, look: 0}; }
+  if (t < LAND2) { const q = clamp((t - S19 - 0.1) / (LAND2 - S19 - 0.1)); const a = q * Math.PI * 2; const p = MUZZ.clone().lerp(FINIAL, smooth(0, 1, q)); p.add(v3(Math.sin(a) * 0.22 * (1 - q), Math.sin(q * Math.PI) * 0.16, Math.cos(a) * 0.4 * (1 - q) - 0.4 * (1 - q) * 0 )); return {p, yaw: lerp(1.5, HOOKYAW, q), flying: q < 0.97, rub: 0, scare: 0, look: 0}; }
   return sit(HOOKYAW, {rub: 1, look: Math.sin(t * 2) * 0.2});
 }
 function shellX(t) { if (t < FIRE) return null; if (t < PASS) { const q = (t - FIRE) / (PASS - FIRE); return TIPX + 0.02 + (LX - TIPX - 0.02) * Math.pow(q, 0.8); } return LX + (t - PASS) * VS; }
@@ -452,14 +456,15 @@ function shellX(t) { if (t < FIRE) return null; if (t < PASS) { const q = (t - F
 const hw = ch => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(v3(0, 0.36, 0)); };
 const faceCam = (ch, d, sd = 0, up = -0.1) => { const h = hw(ch), y = ch.root.rotation.y, fd = v3(Math.sin(y), 0, Math.cos(y)), rt = v3(fd.z, 0, -fd.x); return [h.clone().addScaledVector(fd, d).addScaledVector(rt, sd).add(v3(0, up, 0)), h]; };
 let shotNow = 0;
+const MOMX = 1.95, MOMY = -0.15, SONX = 2.78, ARMX = -3.05, ARMDX = 0.0, ARMDZ = 0.4;
 function draw(t) {
   camera.up.set(0, 1, 0); scene.background = SKY; sun.intensity = SUN0; hemi.intensity = HEMI0; scene.environmentIntensity = 0.8;
   // ---- tank
   const tp = tankPose(t); tank.visible = !!tp;
-  if (tp) { tankAt(tp[0], tp[1]); barrel.position.z = -0.45 * tp[2]; hull.rotation.x = -0.03 * tp[2] * Math.sin((t - FIRE) * 18); tank.position.y = 0;
+  if (tp) { tankAt(tp[0], tp[1]); tank.scale.setScalar(t >= S5 && t < S6 ? 1.35 : t >= S6 && t < S7 ? 1.15 : 1); barrel.position.z = -0.45 * tp[2]; hull.rotation.x = -0.03 * tp[2] * Math.sin((t - FIRE) * 18); tank.position.y = 0;
     const moving = (t >= S5 && t < S6) || (t >= BREAK && t < BREAK + 0.6) || (t >= S6 && t < S6 + 0.35); wheels.forEach(w => w.rotation.x = moving ? t * 8 : 0); tank.position.y = moving ? Math.abs(Math.sin(t * 23)) * 0.03 : 0;
     if (t >= S6 && t < BREAK && t > NOFIT - 0.25) hull.rotation.x = Math.sin(t * 22) * 0.01; }
-  updateParked(tp && t >= S5 && t < S6 ? tp[0] + 4 : -1e3, t);
+  updateParked(tp && t >= S5 && t < S6 ? tp[0] + 5.4 : -1e3, t);
   // ---- facade
   const af = after(t); intact.forEach(m => m.visible = !af); broken.forEach(m => m.visible = af);
   pic.rotation.z = af ? -0.22 : (t > NOFIT - 0.2 && t < BREAK ? Math.sin(t * 30) * 0.03 : 0);
@@ -488,7 +493,8 @@ function draw(t) {
     const q = (t - t0) / life; if (q < 0 || q > 1 || t < S2) { d.position.y = -100; return; }
     d.position.copy(base).add(v3(i >= 22 ? Math.sin(q * 6 + i) * 0.04 : 0, q * (i < 8 ? 1.2 : 0.4), 0)); d.scale.setScalar((i < 8 ? 0.5 : i >= 22 ? 0.04 : 0.1) + q * grow); d.material.opacity = op * (1 - q); });
   // ---- fly
-  { const f = flyState(t); fly.position.copy(f.p); fly.rotation.set(0, f.yaw, f.roll || 0); flyPose(t, f); }
+  { const f = flyState(t); fly.position.copy(f.p); fly.rotation.set(0, f.yaw, f.roll || 0); flyPose(t, f); fly.scale.setScalar(t >= S2 && t < S3 ? 1.6 : t >= S3 && t < S4 ? 2.2 : t >= S16 && t < S17 ? 2.3 : 1); }
+  lamp.visible = !(t >= S16 && t < S17); skyCard.visible = t >= S16 && t < S17; if (t >= S16 && t < S17) tank.visible = false;
 
   // ---- characters
   [mom, son, nb1, nb2, nb3].forEach(c => resetCh(c, t)); curlers.visible = true; curlers.position.set(0, 0, 0); curlers.rotation.set(0, 0, 0); slipper.visible = true; remote.visible = false; robe.visible = true;
@@ -523,10 +529,12 @@ function draw(t) {
       else if (k > 0.02) { expr(n, 'scream', t); duck(n, k, t); }
       else { expr(n, 'uhoh', t); n.head.rotation.x = -0.1; n.head.rotation.y = 0.6; n.armL.rotation.set(-0.3, 0, -0.5); n.armR.rotation.set(-0.3, 0, 0.5); } }); }
   if (t >= S17 && t < S19) { // "y con mosca" -> slipper on the son's head
-    place(mom, 1.72, 2.3, 0.3); place(son, 2.74, 2.25, -0.3);
+    place(mom, MOMX, 2.32, MOMY); place(son, SONX, 2.18, -0.3); mom.head.rotation.y = 0.45;
     if (t < S18) { expr(mom, 'sad', t); expr(son, 'uhoh', t); mom.armR.rotation.set(-0.2, 0, 0.2); son.head.rotation.x = -0.2; }
-    else { const up = smooth(S18, BONK - 0.1, t), hit = smooth(BONK - 0.1, BONK, t); expr(mom, 'angry', t); mom.armR.rotation.set(lerp(-0.3, -3.05, up) + 0.4 * hit, 0, lerp(0.15, -0.1, up) + 0.55 * hit); mom.body.rotation.z = -0.1 * hit;
-      if (t < BONK) { expr(son, 'grin', t); son.armR.rotation.set(-0.4, 0, 0.6); } else { expr(son, 'dizzy', t); son.body.rotation.z = Math.sin((t - BONK) * 6) * 0.08; son.head.rotation.z = Math.sin((t - BONK) * 5) * 0.2; son.root.position.y = -Math.min(0.08, (t - BONK) * 0.6); } } }
+    else { const up = smooth(S18, BONK - 0.1, t), hit = smooth(BONK - 0.1, BONK, t); expr(mom, 'angry', t); const reb = smooth(BONK + 0.1, BONK + 0.4, t); mom.armR.rotation.set(lerp(-0.3, ARMX, up) + ARMDX * hit, 0, lerp(0.15, -0.15, up) + ARMDZ * hit * (1 - 0.8 * reb)); mom.body.rotation.z = -0.12 * hit; mom.root.position.y += 0.14 * Math.sin(up * Math.PI * 0.5) * (t < BONK + 0.3 ? 1 : 0);
+      if (t > BONK - 0.02 && t < BONK + 0.2) son.head.scale.set(1.08, 0.86, 1.08); else son.head.scale.set(1, 1, 1);
+      if (t < BONK) { expr(son, 'grin', t); son.armR.rotation.set(-0.4, 0, 0.6); } else { expr(son, 'dizzy', t); son.body.rotation.z = Math.sin((t - BONK) * 6) * 0.08; son.head.rotation.z = Math.sin((t - BONK) * 5) * 0.2; son.root.position.y = -Math.min(0.1, (t - BONK) * 0.8); } } }
+  slipper.scale.setScalar(t >= S18 && t < S19 ? 1.4 : 1);
   if (t >= S19 && t < S20) { // chase around the table
     const a = (t - S19) * 3.2; const R = 0.95; place(son, TABLE.x + Math.cos(a) * R, TABLE.z + Math.sin(a) * R, Math.atan2(-Math.sin(a), Math.cos(a)) + 0); son.root.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
     const b = a - 1.5; place(mom, TABLE.x + Math.cos(b) * R, TABLE.z + Math.sin(b) * R, Math.atan2(-Math.sin(b), Math.cos(b)));
@@ -535,26 +543,26 @@ function draw(t) {
   // ---- shots
   let cp, lk, f = 44, shake = 0; backWall.visible = true; skB.visible = true; ceiling.visible = true; upper.visible = true;
   const F0 = FINIAL.clone().add(v3(0, 0.035, 0));
-  const hookCam = () => { cp = F0.clone().add(v3(0.56, 0.11, 0.12)); lk = F0.clone().add(v3(-0.9, -0.14, -0.12)); f = 50; sunAt(v3(1, 1, -2), 7); };
+  const hookCam = () => { cp = F0.clone().add(v3(0.52, 0.12, 0.3)); lk = F0.clone().add(v3(-0.24, -0.06, 0.0)); f = 54; sunAt(v3(1, 1, -2), 7); };
   if (t < S2) { hookCam(); shotNow = 1; }
   else if (t < S3) { // mom, slipper up — seen from the fly's side
-    const k = (t - S2) / (S3 - S2); const h = hw(mom); cp = v3(lerp(3.3, 3.26, k), 2.25, lerp(-2.75, -2.67, k)); lk = h.clone().add(v3(0.1, -0.42, 0)); f = 52; sunAt(MOMA, 5); shotNow = 2;
+    const k = (t - S2) / (S3 - S2); const h = hw(mom); cp = v3(lerp(3.64, 3.6, k), 2.5, lerp(-2.84, -2.78, k)); lk = v3(2.42, 1.98, -1.62); f = 60; sunAt(MOMA, 5); shotNow = 2;
   } else if (t < S4) { // side two-shot: the slap and the corkscrew
     const k = (t - S3) / (S4 - S3); cp = v3(lerp(0.8, 0.7, k), 1.6, lerp(-3.72, -3.78, k)); lk = v3(2.95, 1.55, -1.7); f = 56; sunAt(MOMA, 5); shake = t > SLAP && t < SLAP + 0.25 ? 0.03 : 0; shotNow = 3;
   } else if (t < S5) { // son ECU with the remote
-    const k = (t - S4) / (S5 - S4), h = hw(son); cp = v3(lerp(0.75, 0.85, k), 1.55, lerp(1.25, 1.45, k)); lk = h.clone().add(v3(0.1, -0.45, 0)); f = 46; sunAt(h, 4); shake = t > RUMBLE ? 0.02 : 0; shotNow = 4;
+    const k = (t - S4) / (S5 - S4), h = hw(son); son.root.updateMatrixWorld(true); const rw = remote.getWorldPosition(v3(0, 0, 0)); cp = v3(lerp(0.75, 0.85, k), 1.55, lerp(1.15, 1.35, k)); lk = h.clone().add(v3(0.1, -0.55, 0)).lerp(rw, 0.3); f = 54; sunAt(h, 4); shake = t > RUMBLE ? 0.02 : 0; shotNow = 4;
   } else if (t < S6) { // street, worm's eye: the tank charging at camera, cars bouncing
     const k = (t - S5) / (S6 - S5); cp = v3(lerp(1.1, 1.05, k), 0.5, lerp(-8.0, -8.2, k)); lk = v3(-1.2, lerp(2.0, 2.9, k), -26); f = 54; sunAt(v3(-1, 0, -28), 22); shake = 0.04; shotNow = 5;
   } else if (t < S7) { // at the door: NO CABE
-    const k = (t - S6) / (S7 - S6); cp = v3(lerp(7.6, 7.2, k), 1.1, lerp(-13.2, -12.8, k)); lk = v3(-1.0, 1.7, -5.0); f = 50; sunAt(v3(-1.5, 0, -7), 12); shake = t > NOFIT - 0.25 ? 0.015 : 0; shotNow = 6;
+    const k = (t - S6) / (S7 - S6); cp = v3(lerp(7.6, 7.2, k), 1.1, lerp(-13.2, -12.8, k)); lk = v3(-1.4, 2.0, -7.0); f = 56; sunAt(v3(-1.5, 0, -7), 12); shake = t > NOFIT - 0.25 ? 0.015 : 0; shotNow = 6;
   } else if (t < S8) { // inside: the wall explodes
     const k = (t - S7) / (S8 - S7); cp = v3(lerp(2.4, 2.6, k), 1.5, lerp(3.6, 3.8, k)); lk = v3(-0.5, 1.3, -3.8); f = 58; sunAt(v3(0, 0, -1), 8); shake = t > BREAK ? 0.08 * Math.exp(-(t - BREAK) * 2.5) : 0; shotNow = 7; backWall.visible = false;
   } else if (t < S9) { // high corner: the turret swings round to the lamp
     const k = (t - S8) / (S9 - S8); cp = v3(lerp(3.55, 3.4, k), 3.05, lerp(-3.65, -3.6, k)); lk = v3(0.2, 1.3, 0.0); f = 56; sunAt(v3(0, 0, -1), 8); shotNow = 8;
   } else if (t < S10) { // muzzle ECU + fly cleaning its legs
-    const k = (t - S9) / (S10 - S9); cp = v3(lerp(3.05, 3.0, k), GY + 0.16, lerp(GZ + 1.35, GZ + 1.2, k)); lk = v3(2.86, GY - 0.03, GZ); f = 40; sunAt(v3(3, 1, -2), 4); shotNow = 9;
+    const k = (t - S9) / (S10 - S9); cp = v3(lerp(1.95, 2.02, k), GY + 0.42, GZ + 0.48); lk = v3(3.0, GY + 0.0, GZ); f = 36; sunAt(v3(3, 1, -2), 4); shotNow = 9;
   } else if (t < S11) { // wide: BUUUM
-    const k = (t - S10) / (S11 - S10); cp = v3(lerp(1.0, 1.1, k), 3.3, lerp(4.4, 4.7, k)); lk = v3(1.75, 1.0, -1.4); f = 60; sunAt(v3(0, 0, 0), 8); shake = t > FIRE ? 0.12 * Math.exp(-(t - FIRE) * 3) : 0; shotNow = 10; backWall.visible = false; skB.visible = false;
+    const k = (t - S10) / (S11 - S10); cp = v3(lerp(1.5, 1.6, k), 3.3, lerp(4.5, 4.8, k)); lk = v3(2.2, 1.0, -1.2); f = 62; sunAt(v3(0, 0, 0), 8); shake = t > FIRE ? 0.12 * Math.exp(-(t - FIRE) * 3) : 0; shotNow = 10; backWall.visible = false; skB.visible = false;
   } else if (t < S12) { // bullet time: the shell creeps out of the muzzle
     const k = (t - S11) / (S12 - S11), x = shellX(t); cp = v3(x + lerp(0.05, 0.0, k), GY + 0.2, GZ + lerp(1.5, 1.35, k)); lk = v3(x - 0.05, GY, GZ); f = 40; sunAt(v3(3, 1, -2), 4); shotNow = 11;
   } else if (t < S13) { // fly ECU, the shell behind it
@@ -566,13 +574,13 @@ function draw(t) {
   } else if (t < S16) { // outside: the broken facade and the gable hole
     const k = (t - S15) / (S16 - S15); cp = v3(lerp(6.2, 5.8, k), lerp(2.2, 2.5, k), lerp(-13.8, -13.4, k)); lk = v3(-0.8, 1.9, -4.5); f = 50; sunAt(v3(10, 0, -4), 26); shotNow = 15;
   } else if (t < S17) { // through the four aligned holes to the sky
-    const k = (t - S16) / (S16 + 1.7 - S16); cp = v3(lerp(2.72, 2.8, clamp(k)), GY + 0.12, GZ + 0.0); lk = v3(WX[3], GY + 0.02, GZ); f = 46; sunAt(v3(10, 0, -2), 14); shotNow = 16;
+    const k = clamp((t - S16) / (S17 - S16)); cp = v3(-3.75, GY + 0.2, GZ); lk = v3(WX[3], GY - 0.6, GZ); f = lerp(12.5, 10.5, smooth(0, 1, k)); sunAt(v3(10, 0, -2), 14); shotNow = 16;
   } else if (t < S18) { // "y con mosca": the fly lands on the smoking muzzle
-    const k = (t - S17) / (S18 - S17); cp = v3(TIPX + 0.05, GY + 0.32, GZ + lerp(1.55, 1.4, k)); lk = v3(TIPX + 0.1, GY + 0.04, GZ); f = 44; sunAt(v3(3, 1, -2), 5); shotNow = 17;
+    const k = (t - S17) / (S18 - S17); cp = v3(TIPX + 0.35, GY + 0.4, GZ + lerp(1.7, 1.55, k)); lk = v3(TIPX - 0.3, GY + 0.08, GZ); f = 46; sunAt(v3(3, 1, -2), 5); shotNow = 17;
   } else if (t < S19) { // the slipper lands on the son
     const k = (t - S18) / (S19 - S18); cp = v3(lerp(2.35, 2.3, k), 2.2, lerp(6.6, 6.4, k)); lk = v3(2.3, 1.5, 2.2); f = 46; backWall.visible = false; skB.visible = false; sunAt(v3(2, 0, 1), 5); shake = t > BONK && t < BONK + 0.25 ? 0.03 : 0; shotNow = 18;
   } else if (t < S20) { // CTA wide: chase round the table
-    const k = (t - S19) / (S20 - S19); cp = v3(lerp(2.8, 2.6, k), 3.2, lerp(7.4, 7.1, k)); lk = v3(1.5, 0.9, 0.0); f = 52; sunAt(v3(1, 0, 0), 8); shotNow = 19; backWall.visible = false; skB.visible = false;
+    const k = (t - S19) / (S20 - S19); cp = v3(lerp(2.5, 2.3, k), 3.6, lerp(5.6, 5.4, k)); lk = v3(2.3, 1.45, 0.2); f = 54; upper.visible = false; ceiling.visible = false; sunAt(v3(1, 0, 0), 8); shotNow = 19; backWall.visible = false; skB.visible = false;
   } else { hookCam(); shotNow = 20; }
   fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
 }
@@ -592,7 +600,7 @@ function overlays(t) {
   topShade();
   [S3, S5, S7, S9, S11, S13, S15, S17, S19].forEach((s, i) => whip(t - s, i % 2 ? -1 : 1));
   if (t > SLAP - 0.02 && t < S4) { boom('¡ZAS!', t - SLAP, 330, 1300, {col: '#ff8a3d', size: 0.55}); flash(t - SLAP, 0.06); }
-  stamp(fx, t, SLAP + 0.25, S4, 'LA ZAPATILLA', 'ok', {y: 1360});
+  stamp(fx, t, SLAP + 0.25, S4, 'LA ZAPATILLA', 'ok', {y: 1470});
   if (t > CLICK && t < S5) shout(fx, t, CLICK, S5, 300, 1330, '¡CLIC!', {size: 56});
   bigCounter(fx, t, ws(19), S6, 62, 't', {y: 1380, sub: 'DE TANQUE', from: 0});
   stamp(fx, t, NOFIT, S7, 'NO CABE', 'error', {y: 1380});
@@ -608,7 +616,7 @@ function overlays(t) {
   stamp(fx, t, ws(60), S17, 'SIN 3 PISOS', 'error', {y: 1420});
   stamp(fx, t, ws(67), S18 + 0.2, 'CON MOSCA', 'ok', {y: 1380});
   if (t > BONK && t < S19) boom('¡PLAF!', t - BONK, 800, 640, {col: '#ff4f8b', size: 0.48});
-  ctaBanner(fx, t, S19 + 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
+  ctaBanner(fx, t, S19 + 0.05, S20 + 0.05, 'SÍGUEME PARA MÁS DATOS RAROS');
 }
 
 window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});

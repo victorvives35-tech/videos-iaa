@@ -48,3 +48,22 @@ Niveles medidos (volumedetect, media) → con la `v` usada: voz −19.9 · bed �
 - S4: el mando queda cortado en el borde derecho; S8 y S10 dejan a la madre fuera de cuadro.
 - Las patas de la mosca son finas y largas (algo «arácnidas»).
 - El último fotograma lleva el CTA (que el primero no tiene).
+
+## Review (revisor independiente)
+Cambios (solo `scene.html`; voz, sfx, guion y tiempos sin tocar; TOTAL sigue en 25.85 s: los `gap` de lines.json ya son 0-0.2 s, el tiempo muerto está dentro de las líneas, así que no se re-ensambló):
+- Mosca: patas más cortas, más gruesas y con la rodilla baja (ya no parece araña); alas un 30 % más grandes, más opacas y abiertas (asoman a los lados). Remate de la lámpara con plato plano para que se vea posada.
+- Cañón: el freno de boca pasa de caja negra a verde oliva con labio y ánima negra + franja crema en el tubo → se lee como cañón (antes parecía un altavoz).
+- S1/S20 (gancho y bucle): encuadre 3/4 con la boca del cañón apuntando y la mosca entera; el CTA termina en S20+0.05 → el último fotograma coincide con el 0.
+- S2: contrapicado desde detrás de la mosca: madre enfadada CON la zapatilla en alto (antes no se veía).
+- S3: mosca ×2.2 en ese plano (se ve el tirabuzón); sello ✓ LA ZAPATILLA bajado a y 1470 (ya no tapa el brazo).
+- S4: encuadre reajustado hacia el mando (entra entero, cara visible).
+- S5/S6: tanque ×1.35 en la calle y ×1.15 ante el portal (posiciones recalculadas) → enano el portal y los coches; S6 reencuadrado para ver tanque entero + portal nº 3.
+- S9: plano por encima del cañón con la mosca delante.
+- S10: encuadre algo más a la derecha (madre e hijo en cuadro).
+- S16: rehecho: teleobjetivo (fov 12.5→10.5) desde el fondo del salón en el eje del disparo; lámpara y tanque ocultos solo en ese plano; cartón de cielo con nube tras el hastial → túnel de 4 agujeros concéntricos con cielo y el proyectil alejándose; mosca ×2.3 en el borde del 1.º.
+- S17: la mosca empieza ya en cuadro encima del cañón; cámara más abierta (se ve tubo + freno).
+- S18: madre se acerca, salta y la zapatilla (×1.4) cae SOBRE la cabeza del hijo (aplastamiento de cabeza 0.2 s) y rebota; luego se ve la cara mareada.
+- S19: cámara más alta (techo y bloque superior ocultos en ese plano): persecución completa y el banner CTA ya no cruza ninguna cara.
+Comprobado: barrido completo previo (review1) + barrido de todos los planos tocados (review2); snap.js sin errores de página.
+Sigue flojo: S6 el portal queda medio tapado por el tanque (el sello NO CABE hace el trabajo); S9 el freno de boca en primer término se lee como bloque verde; S2 la mosca en primer término tapa la boca de la madre; dura 25.85 s (sobre el objetivo de 20-24).
+No re-capturados tras los cambios: S7, S8, S11, S14, S15 (no se tocaron; solo cambió el aspecto de la mosca y del freno de boca, que en S11 se ve en primer plano).
