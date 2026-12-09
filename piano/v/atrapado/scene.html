@@ -197,7 +197,7 @@ const WD = [['¡SUBO', Y, 0.9, 1.5], ['POR', '#ffffff', -1.7, 2.9], ['LOS', '#ff
 const CASI = word3D('¡CASI!', '#d2000e', 1.2, 0.1);
 
 // ---------------- pigeons ----------------
-const pigeons = [[1.6, 2.4, 0.4], [2.3, 3.1, 2.1], [3.4, 1.9, -1.2], [-2.8, 2.2, 1.0], [-2.5, 2.3, 2.4], [-1.7, 3.1, -0.6], [6.4, 3.0, 2.6]].map(([x, z, r], i) => { const g = grp(GT), m = M(i % 3 ? 0x8d96a8 : 0xb9bfcc, {r: .8}); g.position.set(x, 0, z); g.rotation.y = r;
+const pigeons = [[1.6, 2.4, 0.4], [2.3, 3.1, 2.1], [3.4, 1.9, -1.2], [-0.6, 3.5, 1.0], [-2.5, 2.3, 2.4], [-1.7, 3.1, -0.6], [6.4, 3.0, 2.6]].map(([x, z, r], i) => { const g = grp(GT), m = M(i % 3 ? 0x8d96a8 : 0xb9bfcc, {r: .8}); g.position.set(x, 0, z); g.rotation.y = r;
   const b = sph(0.15, m, 0, 0.17, 0, g, true, 12, 8); b.scale.set(0.9, 0.85, 1.5); const hd = grp(g); hd.position.set(0, 0.3, 0.17); sph(0.075, M(0x5d7a8a, {r: .5}), 0, 0, 0, hd, false, 10, 8); const bk = mesh(new THREE.ConeGeometry(0.022, 0.07, 6), M(0xe8a23a), 0, -0.01, 0.09, hd, false); bk.rotation.x = Math.PI / 2;
   box(0.12, 0.02, 0.2, m, 0, 0.17, -0.27, g, false).rotation.x = 0.3; const wl = [-1, 1].map(s => { const w = grp(g); w.position.set(s * 0.1, 0.22, 0); box(0.3, 0.02, 0.2, m, s * 0.15, 0, 0, w, false); w.visible = false; return w; });
   g.userData = {x, z, r, hd, wl}; return g; });
@@ -252,6 +252,13 @@ const press = (() => { const g = GH, steel = M(0x3a4656, {r: .45, m: .6}), chrom
   // console + lever
   const con = grp(g); con.position.set(5.6, 0, 2.6); con.rotation.y = -0.55; mesh(RB(1.7, 1.25, 1.0, 0.08), M(0x4d5b6c, {r: .5, m: .4}), 0, 0.625, 0, con); const top = mesh(RB(1.8, 0.14, 1.1, 0.05), M(0x2c3644, {r: .5, m: .4}), 0, 1.3, 0, con);
   [[-0.5, 0x39d353], [-0.2, 0xff3b30]].forEach(([x, c]) => sph(0.085, emis(c, 2), x, 1.42, 0.25, con, false)); mesh(new THREE.PlaneGeometry(1.5, 0.3), hazT(4), 0, 0.3, 0.505, con, false);
+  const panT = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#2c3644'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8fa0b4'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12);
+    c.fillStyle = '#f4f1e6'; c.beginPath(); c.arc(128, 128, 92, 0, 7); c.fill(); c.strokeStyle = '#16181d'; c.lineWidth = 8; c.stroke(); c.strokeStyle = '#e63946'; c.lineWidth = 14; c.beginPath(); c.arc(128, 128, 70, -0.9, 0.3); c.stroke();
+    c.strokeStyle = '#16181d'; c.lineWidth = 4; for (let i = 0; i < 9; i++) { const a = Math.PI * (0.85 + i * 0.16); c.beginPath(); c.moveTo(128 + Math.cos(a) * 58, 128 + Math.sin(a) * 58); c.lineTo(128 + Math.cos(a) * 80, 128 + Math.sin(a) * 80); c.stroke(); }
+    c.lineWidth = 9; c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.cos(-0.35) * 70, 128 + Math.sin(-0.35) * 70); c.stroke(); c.fillStyle = '#16181d'; c.beginPath(); c.arc(128, 128, 12, 0, 7); c.fill();
+    c.fillStyle = '#ffd21e'; c.fillRect(250, 34, 236, 88); c.fillStyle = '#16181d'; c.font = '800 44px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PRENSA', 368, 62); c.font = '800 25px B'; c.fillText('200 TONELADAS', 368, 100);
+    [['#39d353', 290], ['#ffb21a', 368], ['#ff3b30', 446]].forEach(([col, x]) => { c.fillStyle = '#16181d'; c.beginPath(); c.arc(x, 186, 34, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, 186, 26, 0, 7); c.fill(); }); });
+  mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshStandardMaterial({map: panT, roughness: .6}), 0, 0.85, 0.506, con, false);
   const lev = grp(con); lev.position.set(0.42, 1.36, 0); cyl(0.045, 0.045, 1.35, chrome, 0, 0.67, 0, lev, 10); sph(0.17, M(0xff2a2a, {r: .3}), 0, 1.4, 0, lev); cyl(0.16, 0.16, 0.12, darkM, 0, 0.02, 0, lev, 14);
   // "today" easel with an arrow pointing at the anvil
   const eas = grp(g); eas.position.set(-4.3, 0, 2.9); eas.rotation.y = 0.3; [-0.75, 0.75].forEach(x => { const l = box(0.09, 3.4, 0.09, M(0x8a6a44, {r: .8}), x, 1.65, -0.05, eas); l.rotation.z = -x * 0.09; }); box(0.09, 3.2, 0.09, M(0x8a6a44, {r: .8}), 0, 1.5, -0.55, eas).rotation.x = 0.3;
@@ -419,8 +426,8 @@ function draw(t) {
   // the presenter
   { const b = boss; b.reset(t); b.root.visible = wd === 'H'; const bp = press.con.localToWorld(v3(-0.05, 0, -0.85)); b.root.position.copy(bp); b.root.rotation.y = -0.55; const knob = press.lev.localToWorld(v3(0, 1.4, 0)); b.clip.rotation.x = -1.2;
     if (t < S24) { b.head.rotation.set(0.38, 0.35, 0); b.armL.rotation.set(-1.15, 0, 0.35); aim(b, b.armR, knob); expr(b, 'bored', t >= ws(32) && t < we(40) ? t : 0); b.body.rotation.z = Math.sin(t * 1.1) * 0.02; if (t > LEV1 - 0.1 && t < LEV1 + 0.3) b.head.rotation.x = 0.45; }
-    else if (t < ws(46)) { const k = smooth(S24, S24 + 0.14, t); b.head.rotation.set(lerp(0.38, -0.12, k), lerp(0.35, 0.75, k), 0); b.armL.rotation.set(lerp(-1.15, -0.3, k), 0, 0.3); aim(b, b.armR, knob); expr(b, 'wow', t); b.body.position.y = Math.sin(k * Math.PI) * 0.08; }
-    else { const k = smooth(ws(46), ws(46) + 0.2, t); b.head.rotation.set(-0.1, lerp(0.75, 0.35, k), Math.sin(t * 9) * 0.05); aim(b, b.armR, knob); b.armL.rotation.set(-0.4 * k, 0, (-2.5 + Math.sin(t * 14) * 0.15) * k); expr(b, 'grin', t); b.body.position.y = Math.abs(Math.sin(t * 9)) * 0.05 * k; b.body.rotation.x = 0.12 * smooth(LEV2, LEV2 + 0.1, t); b.clip.rotation.x = -1.2 + 1.2 * k; } }
+    else if (t < ws(46)) { const k = smooth(S24, S24 + 0.14, t); b.head.rotation.set(lerp(0.38, -0.12, k), lerp(0.35, -0.9, k), 0); b.armL.rotation.set(lerp(-1.15, -0.3, k), 0, 0.3); aim(b, b.armR, knob); expr(b, 'wow', t); b.body.position.y = Math.sin(k * Math.PI) * 0.08; }
+    else { const k = smooth(ws(46), ws(46) + 0.2, t); b.head.rotation.set(-0.1, lerp(-0.9, 0.0, k), Math.sin(t * 9) * 0.05); aim(b, b.armR, knob); b.armL.rotation.set(-0.4 * k, 0, (-2.5 + Math.sin(t * 14) * 0.15) * k); expr(b, 'grin', t); b.body.position.y = Math.abs(Math.sin(t * 9)) * 0.05 * k; b.body.rotation.x = 0.12 * smooth(LEV2, LEV2 + 0.1, t); b.clip.rotation.x = -1.2 + 1.2 * k; } }
   // ---------------- hero ----------------
   h.reset(t); h.mats.skin.color.copy(skin0); drops.forEach(d => d.visible = false); h.head.scale.set(1, 1, 1); h.handL.scale.set(1, 1, 1); h.handR.scale.set(1, 1, 1); h.teeth.visible = false; h.mouthO.rotation.z = 0; chalk.visible = false;
   if (h.nose) { h.nose.scale.set(1, 1, 1); h.nose.position.z = 0.385; } h.pancake.visible = false; stars.forEach(s => s.position.y = -50); st.glass = 0; st.glitch = 0;
@@ -555,7 +562,7 @@ function draw(t) {
   } else if (t < S19) { // 18 the hydraulic press video: he lands where the duck was
     const k = (t - SW3) / (S19 - SW3); cp = PR.clone().add(v3(-1.5 + k * 0.4, 2.6, 17.6 - k * 0.9)); lk = PR.clone().add(v3(0.2, 6.0, 0)); f = 50; shake = t > LAND ? 0.05 * Math.exp(-(t - LAND) * 7) : 0; sunAt(PR.clone().add(v3(0, 3, 1)), 11);
   } else if (t < S20) { // 19 low angle: tilt up the giant press
-    const k = smooth(S19, S19 + 1.2, t); cp = PR.clone().add(v3(2.4, 0.7, 7.0)); lk = PR.clone().add(v3(0.3, lerp(3.05, 4.3, k), 0)); f = 56; sunAt(PR.clone().add(v3(0, 3, 1)), 11);
+    const k = smooth(S19, S19 + 1.2, t); cp = PR.clone().add(v3(2.4, 0.7, 7.0)); lk = PR.clone().add(v3(0.3, lerp(3.45, 4.3, k), 0)); f = 56; sunAt(PR.clone().add(v3(0, 3, 1)), 11);
   } else if (t < S21) { // 20 "today: a rubber duck" -> the arrow points at him
     const k = (t - S20) / (S21 - S20), pn = smooth(PAN20, PAN20 + 0.26, t); cp = PR.clone().add(v3(lerp(-4.0, -0.5, pn), lerp(2.7, 2.5, pn), lerp(8.8, 6.9, pn) - k * 0.3)); lk = PR.clone().add(v3(lerp(-4.3, -0.15, pn), lerp(2.7, 2.25, pn), lerp(2.9, 0.1, pn))); f = 42; sunAt(PR.clone().add(v3(-1, 2, 1)), 9);
   } else if (t < S22) { // 21 ECU from above: his eyes looking up
@@ -565,7 +572,7 @@ function draw(t) {
   } else if (t < S24) { // 23 side: he holds the platen up
     const k = (t - S23) / (S24 - S23); cp = PR.clone().add(v3(1.3 - k * 0.3, 1.7, 6.6)); lk = PR.clone().add(v3(-0.1, 2.55, 0.1)); f = 44; shake = 0.012; sunAt(AN, 7);
   } else if (t < S25) { // 24 the presenter: "¡Uy! Mejor." and slams the lever
-    const bw = headW(boss), k = (t - S24) / (S25 - S24); cp = bw.clone().add(v3(-1.9, -0.1, 3.3 - k * 0.3)); lk = bw.clone().add(v3(0.2, -0.5, 0)); f = 40; shake = t > LEV2 ? 0.03 * Math.exp(-(t - LEV2) * 9) : 0; sunAt(bw, 6);
+    const bw = headW(boss), k = (t - S24) / (S25 - S24); cp = bw.clone().add(v3(-1.9, -0.15, 3.3 - k * 0.3)); lk = bw.clone().add(v3(0.2, -0.45, 0)); f = 40; shake = t > LEV2 ? 0.03 * Math.exp(-(t - LEV2) * 9) : 0; sunAt(bw, 6);
   } else if (t < S27) { // 25 CRONCH + the soul
     cp = PR.clone().add(v3(-0.9, 2.4, 8.6)); lk = PR.clone().add(v3(0, 2.5, 0)); f = 42; shake = t > IMPACT ? 0.1 * Math.exp(-(t - IMPACT) * 5) : 0.01; sunAt(AN, 8);
   } else if (t < S28) { // 27 the soul sighs to camera
@@ -657,7 +664,7 @@ function overlays(t) {
   if (t >= LAND && t < S19) boom('¡CUAC!', t - LAND, 300, 1330, {col: '#ffd21a', size: 0.6, rot: 0.1});
   if (t >= DUCKT && t < S21) boom('¡CUAC!', t - DUCKT, 230, 1180, {col: '#ffd21a', size: 0.5, rot: -0.1});
   if (t >= S22 && t < S23) speedLines(fx, t, {n: 14, alpha: .3, dir: -1});
-  if (t >= LEV2 && t < S25) boom('¡CLAC!', t - LEV2, 760, 1320, {col: '#7ee06a', size: 0.6});
+  if (t >= LEV2 && t < S25) boom('¡CLAC!', t - LEV2, 420, 1130, {col: '#7ee06a', size: 0.6});
   if (t >= SOUL + 0.3 && t < S27) boom('¡POP!', t - SOUL - 0.3, 780, 1250, {col: '#c58bff', size: 0.5, rot: 0.12});
   if (t >= S29) { burstLines(t, 0.5 * smooth(S29, S29 + 0.3, t)); const q = t - SWAP; if (q >= 0) { flash(q, 0.1, 'rgba(255,255,255,', 0.9); } }
   if (t >= S2 + 0.95 && t < S3 - 0.05) L.label('TROCADERO · PARÍS', 540, 600, t, S2 + 0.95, S3 - 0.05, true, false);
@@ -684,7 +691,7 @@ window.__audio = [
   {f: 'sfx/swipe.mp3', t: SW3 - 0.08, v: 0.3},
   {f: 'sfx/bed2.mp3', t: SW3, v: 0.16, trim: IMPACT - SW3, fadeOut: [IMPACT - SW3 - 0.12, 0.12]},
   {f: 'sfx/duck.mp3', t: LAND - 0.02, v: 0.55}, {f: 'sfx/duck.mp3', t: DUCKT, v: 0.4},
-  {f: 'sfx/lever.mp3', t: LEV1 - 0.03, v: 0.35}, {f: 'sfx/lever.mp3', t: LEV2 - 0.03, v: 0.6},
+  {f: 'sfx/swipe.mp3', t: PAN20 - 0.02, v: 0.16}, {f: 'sfx/lever.mp3', t: LEV1 - 0.03, v: 0.35}, {f: 'sfx/lever.mp3', t: LEV2 - 0.03, v: 0.6},
   {f: 'sfx/press.mp3', t: IMPACT - 3.0, v: 1.3},
   {f: 'sfx/cronch.mp3', t: IMPACT - 0.03, v: 0.65},
   {f: 'sfx/pop.mp3', t: SOUL + 0.29, v: 4},

@@ -19,5 +19,10 @@
 - No sfx generated (0 s), no voice generated (0 chars) in sessions 2-3.
 - Vertical-format lesson: over-the-shoulder 3-shots do not fit; the montage alternates "Toni 3/4 + shark behind (scr)" with "Paco single".
 
+- Session 3 (cont.): first full review pass done on every shot (contact sheets in scratchpad). Reframed everything with `onT/onP` (the first cameras were far too tight), S2 = one profile shot of Toni + anemone (camera beyond the anemone did not work: the anemone hides him), S20 = Paco's POV of the shark, fin "salute" built with an explicit basis (flat side to camera, in FRONT of the face: z 1.5..1.85 shark-local), CTA only in S21 (y 1390).
+- Measured: ~1.55 s per snapshot (12 snaps 30.0 s, 8 snaps 23.8 s; ~11 s startup).
+- Anemone pinnacle AN was moved to (4.4, 4.2, 3.8) so it does not block the +z cameras.
+
 ## Left / ideas
-- Polish pass per shot with snapshots (framing, arms covering faces, shark size), check S17..S21 and loop frame.
+- Second review pass (every shot twice), exact gag frames, loop frame vs frame 0.
+- Nice to have: more visible eyebrows through the masks, IMPACT framing (the ¡ÑAM! star of death.js sits at screen centre and hides the shark's eye).
