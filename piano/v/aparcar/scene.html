@@ -84,7 +84,7 @@ const lamps = [];
   mesh(new THREE.CylinderGeometry(0.08, 0.12, 5, 8), lampM, 0, 2.5, 0, g); const arm = box(0.08, 0.08, 1.2, lampM, 0, 0, 0, g); arm.position.set(-s * 0.5, 4.95, 0); arm.rotation.y = Math.PI / 2;
   mesh(new THREE.SphereGeometry(0.24, 12, 8), bulbM, -s * 1.0, 4.85, 0, g, false).scale.set(1.3, 0.6, 1); lamps.push({g, s, z: g.position.z}); } });
 // bins + a tree pit near the hero spot
-[[-9.9, 15.6, 0x3f8a4f], [-9.9, 17.0, 0xe9c23a]].forEach(([x, z, c]) => { box(1.0, 1.3, 1.2, M(c, {r: .6}), x, SW + 0.65, z); box(1.06, 0.12, 1.26, M(0x2a2a2a), x, SW + 1.33, z); });
+const bins = grp(); [[-9.9, 15.6, 0x3f8a4f], [-9.9, 17.0, 0xe9c23a]].forEach(([x, z, c]) => { box(1.0, 1.3, 1.2, M(c, {r: .6}), x, SW + 0.65, z, bins); box(1.06, 0.12, 1.26, M(0x2a2a2a), x, SW + 1.33, z, bins); });
 
 // ============================================================ CARS ============================================================
 const glassM = new THREE.MeshStandardMaterial({color: 0x24374a, roughness: .15, metalness: .3});
@@ -118,7 +118,7 @@ const PARTS = [[pBody, v3(0, 0.64, 0)], [pCab, v3(0, 1.22, -0.3)], [pRoof, v3(0,
 const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _V = new THREE.Vector3(), _S = new THREE.Vector3(1, 1, 1);
 function updateParked(reach, shove = 0) { parked.forEach((p, i) => { const f = clamp((reach - p.z0 + 3) / 5), e = f < 1 ? f * f * (3 - 2 * f) : 1, r = rnd(p.k + 5) - 0.5;
   const pos = v3(p.s * (p.x0 * p.s + 3.0 * e), Math.sin(f * Math.PI) * 1.6 + e * 0.95, p.z0 + e * 2.5 * (r + 0.6)); _E.set(r * 0.4 * e, r * 0.8 * e, -p.s * 1.2 * e); _Q.setFromEuler(_E);
-  if (p.s < 0 && p.z0 === 5.6 && shove > 0) { const q = shove, hop = Math.sin(q * Math.PI) * 0.9; pos.set(-5.8 + 3.0 * q, 0.95 * q + hop, 5.6 + 1.8 * q); _Q.setFromEuler(_E.set(0, 0.5 * q, -1.45 * q)); }
+  if (p.s < 0 && p.z0 === 5.6 && shove > 0) { const q = shove, hop = Math.sin(q * Math.PI) * 0.9; pos.set(-5.8 - 2.7 * q, SW * q + 0.95 * q + hop, 5.6 + 1.2 * q); _Q.setFromEuler(_E.set(0, -0.35 * q, 1.4 * q)); }
   PARTS.forEach(([m, off]) => { _V.copy(off).applyQuaternion(_Q).add(pos); _M.compose(_V, _Q, _S); m.setMatrixAt(i, _M); });
   [[-0.92, -1.38], [0.92, -1.38], [-0.92, 1.38], [0.92, 1.38]].forEach(([wx, wz], j) => { _V.set(wx, 0.36, wz).applyQuaternion(_Q).add(pos); _M.compose(_V, _Q, _S); pWheel.setMatrixAt(i * 4 + j, _M); }); });
   [pBody, pCab, pRoof, pWheel].forEach(m => m.instanceMatrix.needsUpdate = true);
@@ -203,7 +203,9 @@ const nei = makeCharacter2(scene, {skin: 0xe8b890, hair: 0xd8d8d8, hairStyle: 'b
 const whistle = grp(son.handR); whistle.position.set(-0.02, -0.06, 0.2); whistle.rotation.x = -0.4;
 { const wm = M(0xffd21a, {r: .3, m: .2}); const b = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 14), wm, 0, 0, 0, whistle, false); b.rotation.x = Math.PI / 2; box(0.07, 0.06, 0.16, wm, 0, 0.02, 0.12, whistle, false);
   const r = mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12), M(0xe63946), 0, 0.02, -0.08, whistle, false); }
-const whistleM = whistle.clone(); son.head.add(whistleM); whistleM.position.set(0.12, 0.17, 0.5); whistleM.rotation.set(0, Math.PI + 1.0, 0); whistleM.scale.setScalar(1.4);
+const whistleM = grp(son.head); whistleM.position.set(0.02, 0.17, 0.47); whistleM.scale.setScalar(1.4);
+{ const wm = M(0xffd21a, {r: .3, m: .2}); box(0.1, 0.07, 0.2, wm, 0, 0, 0.06, whistleM, false); const b = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.15, 18), wm, 0.05, -0.02, 0.2, whistleM, false); b.rotation.z = Math.PI / 2;
+  box(0.05, 0.04, 0.06, M(0x1a1a1a), 0, 0.04, 0.16, whistleM, false); const r = mesh(new THREE.TorusGeometry(0.05, 0.014, 6, 12), M(0xe63946), 0.14, -0.06, 0.24, whistleM, false); r.rotation.y = Math.PI / 2; }
 // keys in dad's hand
 const keys = grp(dad.handL); keys.position.set(0, -0.12, 0.06); { mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12), chromeM, 0, 0.04, 0, keys, false); box(0.07, 0.11, 0.03, M(0x222222), 0, -0.04, 0, keys, false); }
 keys.visible = false;
@@ -253,8 +255,8 @@ const caption = makeCaptions([
 
 // ship pose per time: [tipX, tipZ, yaw, pitch] or null (hidden)
 function shipPose(t) {
-  if (t < S2) return [-1.0, -9, 0, 0];
-  if (t >= S18) return [-2.0, -3.5, 0, 0];
+  if (t < S2) return [-4.3, lerp(-38, -31, t / S2), 0, 0];
+  if (t >= S18) return [-5.0, lerp(-40, -34, (t - S18) / (END - S18)), 0, 0];
   if (t < S6) return null;
   if (t < S7) { const k = (t - S6) / (S7 - S6); return [0, lerp(-175, -140, k), 0, 0]; }
   if (t < S8) { const k = (t - S7) / (S8 - S7); return [0, lerp(-140, -96, k), 0, 0]; }
@@ -272,7 +274,7 @@ function draw(t) {
   camera.up.set(0, 1, 0); fov(46); scene.background = SKY; sun.intensity = SUN0; hemi.intensity = HEMI0; scene.environmentIntensity = 0.8;
   // ---------------- ship ----------------
   const sp = shipPose(t); ship.visible = !!sp; if (sp) placeShip(sp[0], sp[1], sp[2], sp[3]);
-  const reach = t < S2 ? -9 : t < S6 ? -1e3 : sp[1];
+  const reach = t < S6 && t >= S2 ? -1e3 : sp[1];
   updateParked(reach, smooth(S10 + 0.12, S10 + 0.55, t));
   const wedged = t >= S10 && t < S18;
   // ---------------- dad's car ----------------
@@ -294,9 +296,9 @@ function draw(t) {
   // dad
   const cw = dc.g.position; // (crushed) car position, for S14
   if (t < PARK1 + 0.1) { // in the car, leaning out of the sidewalk-side window
-    const lean = 0.5; seatIn(dad, dc, t, {lean, look: t < S2 ? -0.25 + Math.sin(t * 9) * 0.12 : (t < S4 ? -0.6 : -2.2)});
+    const lean = t < S2 ? 0.85 : 0.5; seatIn(dad, dc, t, {lean, look: t < S2 ? -0.25 + Math.sin(t * 9) * 0.12 : (t < S4 ? -0.6 : -2.2)});
     dad.armL.rotation.set(-1.25, 0, -0.1); dad.armR.rotation.set(-1.25, 0, 0.1);
-    if (t < S2) { expr(dad, 'uhoh', t); sweat(dadDrops, t); dad.head.rotation.x = -0.2; dad.armL.rotation.set(-0.4, 0, -1.2 + Math.sin(t * 14) * 0.2); }
+    if (t < S2) { expr(dad, 'uhoh', t); sweat(dadDrops, t); dad.head.rotation.x = -0.2; dad.head.rotation.z = -0.4; dad.armL.rotation.set(-0.4, 0, -1.2 + Math.sin(t * 14) * 0.2); }
     else if (t < S4) { expr(dad, 'talk', t); dad.armL.rotation.set(-0.5, 0, -1.3 + Math.sin(t * 8) * 0.3); }
     else { expr(dad, 'uhoh', t); sweat(dadDrops, t); }
   } else if (t < S8) { dad.root.position.set(-8.3, SW, 2.0); dad.root.rotation.y = 0.9; expr(dad, 'happy', t); dad.armR.rotation.set(-2.6, 0, 0.4); }
@@ -319,12 +321,13 @@ function draw(t) {
   else if (t < S11) { son.root.position.set(-8.6, SW, 5.2); son.root.rotation.y = 0.5; expr(son, 'uhoh', t); son.armL.rotation.set(-2.2, 0, 0.2); son.armR.rotation.set(-2.2, 0, -0.2); son.head.rotation.x = -0.3; }
   else if (t < S13) { son.root.position.set(-9.5, SW, 9.2); son.root.rotation.y = 1.2; expr(son, 'uhoh', t); son.armL.rotation.set(-2.2, 0, 0.2); son.armR.rotation.set(-2.2, 0, -0.2); }
   else if (t < S14) { son.root.position.set(-7.45, SW + 0.12 - 0.78, 11.9); son.root.rotation.y = Math.PI / 2; son.legL.rotation.x = son.legR.rotation.x = -1.15; son.armL.rotation.set(-1.2, 0, 0.3); son.armR.rotation.set(-1.2, 0, -0.3);
-    son.head.rotation.set(-0.35, -0.55, -0.1); expr(son, 'sad', t); }
+    son.head.rotation.set(-0.35, -0.55, -0.1); expr(son, 'sad', t);
+    if (t >= S13b) { son.head.rotation.set(-0.45 + Math.sin(t * 3) * 0.04, 0.55, 0); dad.head.rotation.set(-0.5, 0.65 + Math.sin(t * 2) * 0.05, 0.05); son.armR.rotation.set(-2.4, 0, -0.3); } }
   else if (t < S16) { son.root.position.set(-9.4, SW, 7.4); son.root.rotation.y = 2.2; expr(son, 'sad', t); }
   else { son.root.position.set(-8.7, SW, 13.0); son.root.rotation.y = 1.7; if (t < S17) expr(son, 'wonder', t); else { expr(son, 'grin', t); whistle.visible = true; if (t > S17 + 0.28) { whistleM.visible = true; whistle.visible = false; son.smile.visible = false; son.mouthO.visible = true; son.mouthO.scale.set(0.55, 0.55, 1); } const k = smooth(S17, S17 + 0.3, t); son.armR.rotation.set(lerp(-0.3, -2.62, k), 0, lerp(0.15, -0.72, k)); } }
   // mom
-  if (t >= S16) { seatIn(mom, mc, t, {lean: 0.5 * smooth(S16 + 0.35, S16 + 0.6, t), look: t < S18 ? -1.1 : -0.3 + Math.sin(t * 9) * 0.12}); mom.armL.rotation.set(-0.5, 0, -1.3 + Math.sin(t * 9) * 0.3); mom.armR.rotation.set(-1.25, 0, 0.1);
-    if (t < S18) expr(mom, 'talk', t); else { expr(mom, 'uhoh', t); sweat(momDrops, t); } }
+  if (t >= S16) { seatIn(mom, mc, t, {lean: t >= S18 ? 0.85 : 0.5 * smooth(S16 + 0.35, S16 + 0.6, t), look: t < S18 ? -1.1 : -0.3 + Math.sin(t * 9) * 0.12}); mom.armL.rotation.set(-0.5, 0, -1.3 + Math.sin(t * 9) * 0.3); mom.armR.rotation.set(-1.25, 0, 0.1);
+    if (t < S18) expr(mom, 'talk', t); else { expr(mom, 'uhoh', t); sweat(momDrops, t); mom.head.rotation.z = -0.4; } }
   // neighbour hanging laundry on the anchor chain
   let chainTop, chainBot;
   if (wedged) { chainTop = shipW(HAWSE[1]); chainBot = shipW(v3(7.4, -0.3, 49)); }
@@ -342,7 +345,7 @@ function draw(t) {
   dust.forEach((d, i) => { const t0 = i < 5 ? CRUSH + i * 0.05 : S10 + 0.1 + (i - 5) * 0.07, q = (t - t0) / 1.2; if (q < 0 || q > 1 || t >= S11 + 0.5) { d.position.y = -100; return; }
     const base = i < 5 ? dc.g.position.clone().add(v3(rnd(i) * 3 - 1.5, 0.5, rnd(i + 1) * 3 - 1.5)) : v3(-10.8 + rnd(i) * 0.8, 1 + rnd(i + 2) * 8, -16 + (i - 5) * 2); d.position.copy(base).add(v3(0, q * 2, 0)); d.scale.setScalar(0.8 + q * 2.5); d.material.opacity = 0.75 * (1 - q); });
   // excavator
-  exc.g.visible = t >= S11 && t < S16 && !(t >= S13b && t < S14); lamps.forEach(l => l.g.visible = !(l.s < 0 && l.z === 10 && t >= S13)); if (exc.g.visible) { exc.g.position.set(-3.2, 0, 2.6); exc.g.rotation.y = -1.93; exc.top.rotation.y = Math.sin(t * 2.2) * 0.15; exc.boom.rotation.x = 0.25 + Math.sin(t * 6) * 0.12; exc.stick.rotation.x = 0.7 + Math.sin(t * 6 + 1) * 0.25; exc.bucket.rotation.x = 0.6 + Math.sin(t * 6 + 2) * 0.4; exc.g.position.y = Math.abs(Math.sin(t * 25)) * 0.03; }
+  exc.g.visible = t >= S11 && t < S16 && !(t >= S13b && t < S14); lamps.forEach(l => l.g.visible = !(l.s < 0 && l.z === 10 && t >= S13)); bins.visible = !((t >= S13b && t < S14) || (t >= S17 && t < S18)); if (exc.g.visible) { exc.g.position.set(-3.2, 0, 2.6); exc.g.rotation.y = -1.93; exc.top.rotation.y = Math.sin(t * 2.2) * 0.15; exc.boom.rotation.x = 0.25 + Math.sin(t * 6) * 0.12; exc.stick.rotation.x = 0.7 + Math.sin(t * 6 + 1) * 0.25; exc.bucket.rotation.x = 0.6 + Math.sin(t * 6 + 2) * 0.4; exc.g.position.y = Math.abs(Math.sin(t * 25)) * 0.03; }
 
   // ---------------- shots ----------------
   let cp, lk, f = 46, shake = 0;
@@ -350,7 +353,7 @@ function draw(t) {
   // camera in front of a character's face: d = distance, sd = sideways, up = height offset
   const faceCam = (ch, d, sd = 0, up = -0.1) => { const h = hw(ch), y = ch.root.rotation.y, fd = v3(Math.sin(y), 0, Math.cos(y)), rt = v3(fd.z, 0, -fd.x); return [h.clone().addScaledVector(fd, d).addScaledVector(rt, sd).add(v3(0, up, 0)), h]; };
   if (t < S2) { // S1 HOOK: dad ECU leaning out of the car, the bow towering behind
-    const h = hw(dad), k = t / S2; cp = h.clone().add(v3(lerp(-1.35, -1.2, k), lerp(-0.4, -0.35, k), lerp(2.7, 2.3, k))); lk = h.clone().add(v3(0.6, 1.9, -5)); f = 56; sunAt(h, 10); shake = 0.025 * Math.exp(-t * 3);
+    const h = hw(dad), k = t / S2; cp = h.clone().add(v3(-0.55, 0.05, lerp(3.7, 3.4, k))); lk = cp.clone().add(v3(4.5, 11.8, -65)); f = 40; sunAt(h, 10); shake = 0.012 * Math.exp(-t * 3);
   } else if (t < S3) { // S2: dad asks for help (OTS from the sidewalk, past the son)
     const k = (t - S2) / (S3 - S2); cp = [lerp(-7.7, -7.3, k), 1.65, lerp(14.6, 14.1, k)]; lk = hw(dad).add(v3(0.3, -0.35, 0)); f = 42; sunAt(CAR0, 8);
   } else if (t < S4) { // S3: the son, confident
@@ -358,7 +361,7 @@ function draw(t) {
   } else if (t < S5) { // S4: high angle — dale dale dale, parks perfectly
     const k = (t - S4) / (S5 - S4); cp = [lerp(3.0, 2.2, k), lerp(11.5, 10.5, k), lerp(13, 11, k)]; lk = [-5.4, 0.5, 2.5]; f = 48; sunAt(v3(-5, 0, 4), 12);
   } else if (t < S6) { // S5: son ECU pulls the whistle
-    const [c, h] = faceCam(son, lerp(3.0, 2.6, (t - S5) / (S6 - S5)), 1.55, -0.05); cp = c; lk = h.clone().add(v3(0, -0.2, 0)); f = 40; sunAt(h, 5); shake = t > WHISTLE ? 0.012 : 0;
+    const [c, h] = faceCam(son, lerp(3.0, 2.6, (t - S5) / (S6 - S5)), 2.0, -0.05); cp = c; lk = h.clone().add(v3(0, -0.2, 0)); f = 40; sunAt(h, 5); shake = t > WHISTLE ? 0.012 : 0;
   } else if (t < S7) { // S6: drone — the ship coming down the avenue over the rooftops
     const k = (t - S6) / (S7 - S6); cp = [lerp(26, 22, k), lerp(36, 32, k), lerp(-92, -100, k)]; lk = [0, 8, lerp(-175, -160, k)]; f = 54; sunAt(v3(0, 0, -150), 60);
   } else if (t < S8) { // S7: low on the sidewalk, the hull slides past ("400 m")
@@ -380,17 +383,17 @@ function draw(t) {
   } else if (t < S13b) { // S13a: dad and son sitting on the curb
     const k = (t - S13) / (S13b - S13); cp = [lerp(-3.4, -3.8, k), 1.05, lerp(14.8, 14.3, k)]; lk = [-7.6, 1.6, 10.6]; f = 46; sunAt(v3(-7, 0, 4), 8);
   } else if (t < S14) { // S13b: from behind, the hull towering over them
-    const k = (t - S13b) / (S14 - S13b); cp = [lerp(-10.1, -9.9, k), lerp(0.95, 1.05, k), lerp(14.8, 14.3, k)]; lk = [lerp(-3.2, -2.8, k), lerp(6.5, 7.6, k), 0]; f = 58; sunAt(v3(-7, 0, 2), 16);
+    const k = (t - S13b) / (S14 - S13b); cp = [lerp(-6.6, -6.4, k), lerp(0.8, 0.9, k), lerp(16.0, 15.0, k)]; lk = [-6.0, lerp(7.5, 8.5, k), -6]; f = 58; sunAt(v3(-7, 0, 2), 16);
   } else if (t < S15) { // S14: the flattened car, dad beeps the key
-    const k = (t - S14) / (S15 - S14), c = dc.g.position; cp = c.clone().add(v3(lerp(3.9, 3.5, k), 1.25, lerp(5.4, 4.9, k))); lk = c.clone().add(v3(1.0, 0.6, 0.3)); f = 46; sunAt(c, 10);
+    const k = (t - S14) / (S15 - S14), c = dc.g.position; cp = c.clone().add(v3(lerp(3.3, 3.0, k), 1.7, lerp(7.8, 7.2, k))); lk = c.clone().add(v3(1.4, 0.75, 0.5)); f = 46; sunAt(c, 10);
   } else if (t < S16) { // S15: drone general — no street left
     const k = (t - S15) / (S16 - S15); cp = [lerp(24, 22, k), lerp(58, 62, k), lerp(46, 44, k)]; lk = [-4, 4, -32]; f = 52; sunAt(v3(0, 0, -30), 60);
   } else if (t < S17) { // S16: mom reverses in and asks for help
     const k = (t - S16) / (S17 - S16); cp = [lerp(4.4, 3.8, k), 3.0, lerp(14.8, 14.2, k)]; lk = [-7.6, 1.1, 11.9]; f = 44; sunAt(v3(-5, 0, 12), 10);
   } else if (t < S18) { // S17: son ECU, the whistle again
-    const [c, h] = faceCam(son, lerp(2.9, 2.6, (t - S17) / (S18 - S17)), 1.55, -0.05); cp = c; lk = h.clone().add(v3(0, -0.2, 0)); f = 40; sunAt(h, 5);
+    const [c, h] = faceCam(son, lerp(2.9, 2.6, (t - S17) / (S18 - S17)), 2.0, -0.05); cp = c; lk = h.clone().add(v3(0, 0.17, 0)); f = 40; sunAt(h, 5);
   } else { // S18 loop: mom ECU leaning out, the wedged bow behind (mirror of S1)
-    const h = hw(mom), k = (t - S18) / (END - S18); cp = h.clone().add(v3(lerp(-1.35, -1.2, k), lerp(-0.4, -0.35, k), lerp(2.7, 2.3, k))); lk = h.clone().add(v3(0.6, 1.9, -5)); f = 56; sunAt(h, 10);
+    const h = hw(mom), k = (t - S18) / (END - S18); cp = h.clone().add(v3(-0.55, 0.05, lerp(3.7, 3.4, k))); lk = cp.clone().add(v3(4.5, 11.8, -65)); f = 40; sunAt(h, 10);
   }
   fov(f); setCam(camera, Array.isArray(cp) ? cp : [cp.x, cp.y, cp.z], Array.isArray(lk) ? lk : [lk.x, lk.y, lk.z], shake, t);
 }
@@ -414,11 +417,11 @@ function overlays(t) {
   bigCounter(fx, t, ws(25), S8, 400, 'm', {y: 1260, sub: 'DE ESLORA'});
   bigCounter(fx, t, ws(28), S9, 220000, 't', {y: 740, sub: 'DE PESO', dur: 1.2});
   stamp(fx, t, NOFIT, S10, 'NO CABE', 'error', {y: 1230});
-  if (t > CRUSH && t < S11) boom('¡CRUNCH!', t - CRUSH, 540, 1340, {col: '#ff8a3d', size: 0.7}); flash(t - CRUSH, 0.08);
-  bigCounter(fx, t, ws(45) - 0.1, S12, 'COMO EN SUEZ', null, {y: 1290, sub: 'CANAL · 2021 · 6 DÍAS'});
+  if (t > CRUSH && t < S11) boom('¡CRUNCH!', t - CRUSH, 760, 1060, {col: '#ff8a3d', size: 0.62}); flash(t - CRUSH, 0.08);
+  stamp(fx, t, ws(45) - 0.1, S12, 'COMO EN SUEZ', 'error', {y: 660});
   if (t > D0 - 0.1 && t < S13) { const n = 1 + Math.min(5, Math.floor(clamp((t - D0) / (D1 - D0)) * 7)); bigCounter(fx, t, D0 - 0.1, S13, 'DÍA ' + n, null, {y: 1260}); }
   if (t > S14 && t < S15 && t > BEEP) { const b = (t - BEEP) % 0.5; if (b < 0.25) shout(fx, t, BEEP + Math.floor((t - BEEP) / 0.5) * 0.5, BEEP + Math.floor((t - BEEP) / 0.5) * 0.5 + 0.25, 640, 1040, '¡BIP BIP!', {size: 52}); }
-  stamp(fx, t, ws(64) + 0.15, S15, 'SIN COCHE', 'error', {y: 1250});
+  stamp(fx, t, ws(64) + 0.15, S15, 'SIN COCHE', 'error', {y: 800});
   stamp(fx, t, CALLE, S16, 'SIN CALLE', 'error', {y: 1250});
   if (t > S16 + 0.45 && t < S17) shout(fx, t, S16 + 0.45, S17, 540, 820, '«¿ME AYUDAS A APARCAR?»', {size: 50});
   if (t > S18) boom('¡BUUUUM!', t - S18 - 0.05, 330, 980, {col: '#4fd3ff', size: 0.55});

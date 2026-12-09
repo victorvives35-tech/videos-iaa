@@ -15,3 +15,24 @@
   hull/navy/red/white nodetail + no shadow receive (blotches), whistle in mouth = whistleM on son.head.
 - Snapshot cost ~1.7 s/frame, no page errors.
 - Left to improve: S7 balcony shot cluttered at bottom right; S13b shows faces not backs; S14 car-lata small; whistle ECU end-on; mom's car shot busy.
+## Review (independent reviewer, 9-dic-2026)
+Full sweep 0–25.13 s every 0.4 s + targeted re-snaps; snap.js: no page errors, TOTAL 25.13 unchanged; script, audio and word timings untouched.
+Changed (scene.html only):
+- S1 hook 0–0.97 / S18 loop 24.3–25.13: bow re-posed much closer (hook tip (-4,-5.5), loop (-4.6,-2) = same ship head-on behind mom), wider lens (66), camera left of the face so the car pillar no longer covers dad/mom. The wedged state (chain, laundry, crushed car) is hidden in S18.
+- S2 1.0–2.9: closer on dad's face; «¿ME AYUDAS?» bubble moved up (y 700).
+- S3 3.0–4.6: son alive (chest thump, hand on hip, head bob, sway); faceCam now ignores head yaw so head moves read.
+- S4 4.6–6.2: dad's head poked through the car roof while parking -> he keeps leaning out of the window.
+- S5 6.4–7.4 / S17 23.9–24.3: whistle rebuilt (mouthpiece into the mouth, barrel sideways, red ring) and camera 3/4 (sd 2.0): reads as a whistle.
+- Hull paint: «400 m» moved to the bow (local z 22), «MUY GRANDE» aft: «400 m» now big and legible in S7 and visible in the crush/drone shots.
+- S7 8.5–10.2: camera off the balcony railing, between lamp posts.
+- S9 12.3–13.7: camera stepped back, dad's face no longer cut.
+- S10 13.7–14.8: camera from the middle of the road (no beige parked car filling the foreground); ¡CRUNCH! moved off the crush point.
+- Parked car z=5.6: no longer vanishes — shoved onto its side against the left facade during the swing.
+- Dad's crushed car: rests beside the bulb (was hidden under the same-red sphere), less pancaked, wheels splayed, on the sidewalk level.
+- S11: «COMO EN SUEZ» is now a big red stamp (was a tiny label), placed over the hull mid-section so the wedged bow stays clear.
+- S12b: DÍA counter reaches DÍA 6 earlier (holds ~0.35 s longer).
+- S13 18.3–20.8: lamp post that stood between dad and son hidden; S13b: excavator and bins hidden, both look up at the hull.
+- S14 20.8–21.9: camera reframed (car-can + dad whole); «SIN COCHE» stamp moved up (y 800) so it no longer covers the car.
+- S16 22.6–23.9: camera across the street above the car roof: dad and son clearly on the curb, mom's car reverses in with body yaw + steered front wheels.
+- Rubble bricks lie on the sidewalk (some floated mid-air).
+Still weak: S13b only shows the backs of their heads at bottom-left; S16 mom is on the far side of her car (only the bubble says it's her); S17 has the green bin at frame left; S1 dad's right eye grazes the dark car pillar.
