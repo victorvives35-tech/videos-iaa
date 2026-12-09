@@ -723,7 +723,7 @@ export async function build(ctx) {
   const shots = {
     // ---------------------------------------------------------------- the hook: from your hair, a tarantula walks down onto your face
     hook: { set: 'gym', cap: 0.84,
-      cam: S.cams('gym', [S.push(null, PL([1.3, 2.15, -4.25], [1.3, 0.42, -5.4], 50), 0.84)]),
+      cam: S.cams('gym', [S.push(null, PL([1.3, 2.96, -3.84], [1.3, 0.42, -4.92], 50), 0.91)]),
       act(c) { const t = c.t;
         lieYou(t, { expr: [[0, 'neutral'], [0.85, 'shock']], at: spider, mouth: 0.06 });
         const el = lerp(1.3, 0.16, sstep(0.0, 2.6, t)), az = 0.14 * Math.sin(t * 1.3);
@@ -731,7 +731,7 @@ export async function build(ctx) {
         if (t > 1.3) spr('sweat', headW(you).add(V(0.45, 0.2, -0.05)), 0.13, { op: pulse(t, 1.3, 2.75) });
         c.focus = spider.position; } },
     hookb: { set: 'gym', cap: 0.86,
-      cam: S.cams('gym', [S.push(null, PL([2.4, 1.2, -4.5], [1.3, 0.95, -5.05], 40), 0.72)]),
+      cam: S.cams('gym', [S.push(null, PL([1.62, 1.0, -4.12], [1.3, 1.0, -5.2], 40, -0.08), 0.87)]),
       act(c) { const t = c.t;
         lieYou(t, { expr: 'shock', at: spider, mouth: 0.1 });
         onHead(spider, you, 0.06, 0.16, t, { lift: sstep(2.8, 3.1, t), s: 1.05, head: V(0.2, 0, 1) });
@@ -770,12 +770,13 @@ export async function build(ctx) {
         c.focus = W3('town', 0, 2.6, -9.5); } },
     // ...but inside it's a set built in a school gym: pull back and up from the stairs to the whole gym
     gym2: { set: 'gym', cap: 0.88,
-      cam: S.cams('gym', [S.move(PL([2.6, 1.5, -1.4], [0.4, 1.45, -6.4], 48), PL([7.2, 7.6, 10.6], [-0.6, 1.4, -6.0], 58), { ease: 'io' })]),
+      cam: S.cams('gym', [S.move(PL([-2.6, 1.62, -1.95], [0.3, 1.4, -5.9], 48), PL([3.2, 7.6, 9.8], [-0.6, 1.9, -6.0], 54), { ease: 'io' })]),
       act(c) { const t = c.t;
         guy(kid, t, 'gym', -0.35, -6.35, { yaw: 0.25, sit: 1, y: seatY(kid, 0.63), expr: 'happy', pose: 'talk', mouth: 'babble' });
-        guy(you, t, 'gym', 1.15, -4.7, { face: [-0.35, -6.35], expr: 'happy', pose: 'talk', mouth: 'babble', at: headW(kid) });
-        guy(partner, t, 'gym', 2.2, -3.6, { face: [1.15, -4.7], pose: 'hips', expr: 'smirk' });
-        gymCrew(t, { t0: 13.96 }); guy(crew[2], t, 'gym', 2.6, -5.7, { face: [1.3, -5.0], pose: 'hold' });
+        guy(you, t, 'gym', 0.9, -5.4, { face: [-0.35, -6.35], expr: 'happy', pose: 'talk', mouth: 'babble', at: headW(kid) });
+        guy(director, t, 'gym', 5.0, -3.4, { face: [1.15, -4.7], pose: 'think', expr: 'neutral' });
+        guy(crew[3], t, 'gym', CAMP[0] + 0.55, CAMP[1] + 0.55, { face: [1.3, -4.6], pose: 'hold' });
+        guy(wrangler, t, 'gym', TERR[0], TERR[2] - 0.85, { yaw: 0, pose: 'idle', expr: 'happy', at: terrG }); guy(propsM, t, 'gym', TERR[0] + 1.3, TERR[2] + 1.1, { yaw: -0.8, pose: 'talk', mouth: 'babble' }); guy(crew[2], t, 'gym', 2.6, -5.7, { face: [1.3, -5.0], pose: 'hold' });
         c.focus = W3('gym', 0.6, 1.4, -5.4); } },
 
     // ---------------------------------------------------------------- today: the scene everybody fears (the call sheet)
@@ -805,7 +806,7 @@ export async function build(ctx) {
 
     // ---------------------------------------------------------------- the rubber one, the real one
     rubber: { set: 'gym', cap: 0.8,
-      cam: S.cams('gym', [S.orbit([8.45, 1.35, -1.95], S.mcu([8.45, 1.45, -1.95], { yaw: -0.85, pitch: 0.02, fov: 42, sx: 0.5, sy: 0.42 }), 0.25, { ease: 'io' })]),
+      cam: S.cams('gym', [S.orbit([8.55, 1.4, -1.92], S.mcu([8.56, 1.5, -1.91], { yaw: -0.85, pitch: 0.02, fov: 44, sx: 0.5, sy: 0.4 }), 0.25, { ease: 'io' })]),
       act(c) { const t = c.t;
         guy(propsM, t, 'gym', 8.6, -1.9, { yaw: -0.8, expr: 'happy', at: rubberP, react: [21.85, 'laugh', { dur: 0.7 }] });
         const q = front(propsM, 0.42, 0.3, -0.62 + 0.06 * Math.sin(t * 9)); place(rubberP, q.clone().add(V(0, -0.1, 0)), -0.8 + 0.25 * Math.sin(t * 6), { rz: 0.35 * Math.sin(t * 7) }); rubberP.userData.pose(t, { flop: 1, twitch: 0 }); reach(propsM, -1, q);
@@ -838,7 +839,7 @@ export async function build(ctx) {
         gymCrew(t, { t0: 25.48, noProps: true });
         c.focus = headW(you); } },
     venom2: { set: 'gym', cap: 0.82,
-      cam: S.cams('gym', [{ t1: 28.55, ...S.push(null, S.ots(HS, HWR, { size: 'mcu', side: 1, fov: 42 }), 0.92) }, { cut: true, ...S.push(null, S.mcu([7.0, 1.42, -2.0], { yaw: -0.75, pitch: 0.06, fov: 42, sx: 0.5, sy: 0.42 }), 0.92) }]),
+      cam: S.cams('gym', [{ t1: 28.55, ...S.handheld(S.mcu(HWR, S.low({ yaw: -1.85, fov: 44, sx: 0.5, sy: 0.42 })), 'calm', 4) }, { cut: true, ...S.push(null, S.aim([6.72, 1.12, -1.82], { d: 1.2, yaw: -0.5, pitch: -0.28, fov: 44, sx: 0.5, sy: 0.43 }), 0.9) }]),
       act(c) { const t = c.t;
         guy(you, t, 'gym', YOU_S[0], YOU_S[1], { yaw: YAW_YW, expr: 'sad', at: headW(wrangler) });
         guy(wrangler, t, 'gym', WR_S[0], WR_S[1], { yaw: YAW_WY, expr: t < 28.6 ? 'neutral' : 'happy', at: t < 28.6 ? headW(you) : spider, react: [27.45, 'shake'], headPitch: t > 28.6 ? 0.3 : 0 });
@@ -905,14 +906,14 @@ export async function build(ctx) {
         gymCrew(t, { t0: 38.68, noProps: true });
         c.focus = headW(you); } },
     scream: { set: 'gym', cap: 0.86,
-      cam: S.cams('gym', [S.push(null, PL([1.98, 1.55, -4.28], [1.3, 0.6, -5.12], 40), 0.84)]),
+      cam: S.cams('gym', [S.push(null, S.aim([1.3, 0.6, -5.1], { d: 2.3, yaw: 0.69, pitch: 0.79, fov: 40, sx: 0.5, sy: 0.4 }), 0.88)]),
       act(c) { const t = c.t;
         lieYou(t, { expr: 'shock', at: spider, mouth: 0.95 * sstep(40.6, 41.5, t) });
         onHead(spider, you, 0.08, 0.2, t, { s: 1.0, head: V(0, 0, 1), twitch: 1.5 });
         guy(kid, t, 'gym', 0.72, -4.85, { y: 0.25, yaw: PI / 2, kneel: 1, expr: 'happy', at: spider });
         c.focus = spider.position; } },
     scream2: { set: 'gym', cap: 0.86,
-      cam: S.cams('gym', [S.handheld(S.push(null, PL([2.75, 1.6, -2.3], [1.35, 0.6, -4.95], 46, -0.12), 0.88), 'operator', 6)]),
+      cam: S.cams('gym', [S.handheld(S.push(null, PL([2.75, 1.6, -2.3], [1.3, 0.62, -4.95], 52, -0.12), 0.88), 'operator', 6)]),
       act(c) { const t = c.t;
         lieYou(t, { expr: 'shock', at: spider, mouth: 1 }); boomOver(t, 42.05);
         onHead(spider, you, 0.08, 0.2, t, { s: 1.0, head: V(0, 0, 1), lift: 0.6, twitch: 2 });
@@ -928,12 +929,12 @@ export async function build(ctx) {
         spr('q', headTop(director, 0.7).add(V(0.3, 0.1, 0)), 0.3 * sstep(43.15, 43.3, t), { rot: 0.2 * Math.sin(t * 5) });
         c.focus = headW(director); } },
     myth2: { set: 'gym', cap: 0.86,
-      cam: S.cams('gym', [S.truck(null, PL([-0.6, 1.75, -3.3], [1.75, 0.8, -4.85], 48), 0.45)]),
+      cam: S.cams('gym', [S.truck(null, S.two([0.42, 1.25, -4.55], [1.3, 0.6, -5.1], { yaw: 1.3, pitch: 0.32, fov: 60, sy: 0.42, m: 0.06 }), 0.35)]),
       act(c) { const t = c.t; G.gym.userData.tree.visible = false;
         lieYou(t, { expr: 'shock', at: spider, mouth: 0.95 }); boomOver(t);
         onHead(spider, you, 0.08, 0.2, t, { s: 1.0, head: V(0, 0, 1) });
         const M = front(you, 0.5, 0, -0.18); spr('mute', M.clone().add(V(0.45, 0.35, 0.1)), 0.32 * sstep(44.3, 44.5, t));
-        guy(director, t, 'gym', 2.35, -4.3, { face: [1.3, -5.1], kneel: 1, expr: 'neutral', at: headW(you), react: [45.5, 'nod'] });
+        guy(director, t, 'gym', 0.42, -4.55, { face: [1.3, -5.1], kneel: 1, expr: 'neutral', at: t < 44.6 ? headW(you) : 'cam', react: [45.5, 'nod'] });
         if (t > 45.3) { reach(director, -1, front(director, 0.42, 0, -0.2), { toFace: true }); spr('shh', headTop(director, 0.65).add(V(0.25, 0.05, 0.2)), 0.3 * sstep(45.55, 45.75, t)); }
         c.focus = headW(you); } },
     myth3: { set: 'gym', cap: 0.86,
@@ -944,12 +945,12 @@ export async function build(ctx) {
         for (let i = 0; i < 3; i++) { const u = ((t - 46.44) * 0.7 + i / 3) % 1; spr('zzz', spider.position.clone().add(V(0.12 + 0.1 * u, 0.15 + 0.35 * u, 0.05)), 0.07 + 0.06 * u, { op: Math.sin(u * PI) }); }
         c.focus = spider.position; } },
     myth4: { set: 'post', cap: 0.8,
-      cam: S.cams('post', [S.move(PL([0.78, 1.8, 1.95], [-0.05, 1.45, -2.3], 50), PL([1.2, 1.6, 0.75], [-0.3, 1.25, -1.35], 46), { ease: 'io' })]),
+      cam: S.cams('post', [{ t1: 48.6, ...S.push(null, PL([1.05, 1.45, 0.1], [0.42, 1.12, -1.8], 46), 0.9) }, { cut: true, ...S.truck(null, S.aim([0.01, 1.48, 0.18], { d: 2.1, yaw: 2.35, pitch: 0.06, fov: 52, sx: 0.5, sy: 0.42 }), 0.25) }]),
       act(c) { const t = c.t;
-        guy(sound, t, 'post', 0, 0.18, { yaw: PI, sit: 1, y: seatY(sound, 0.53), expr: t < 48.6 ? 'neutral' : 'happy', at: W3('post', 0, 1.2, -1.32) });
+        guy(sound, t, 'post', 0, 0.18, { yaw: PI, sit: 1, y: seatY(sound, 0.53), expr: t < 48.6 ? 'neutral' : 'happy', at: W3('post', 0, 1.2, -1.32), react: [48.75, 'nod'] });
         reach(sound, -1, W3('post', 0.25 + 0.15 * sstep(48.0, 48.55, t), 0.86, -0.85)); reach(sound, 1, W3('post', -0.35, 0.86 - 0.04 * pulse(t, 48.55, 48.75, 0.05), -0.9));
         if (t > 48.65) for (const s of [-1, 1]) shout(W3('post', s * 1.68, 1.36, -1.48), t, 48.65, 2, '#9ad0ff');
-        c.focus = W3('post', -0.3, 1.2, -1.3); } },
+        c.focus = t < 48.6 ? W3('post', 0.3, 1.2, -1.4) : headW(sound); } },
 
     // ---------------------------------------------------------------- but you're sure: the scream was real; they told you tarantulas can't hear
     real3: { set: 'studio', cap: 0.8,
@@ -1008,15 +1009,15 @@ export async function build(ctx) {
 
     // ---------------------------------------------------------------- the box office: 18 million; they hoped for 70 or 80; it made 285; twelve weekends at number one
     box: { set: 'office', cap: 0.8,
-      cam: S.cams('office', [S.push(null, PL([2.85, 1.6, 0.9], [1.3, 1.38, -0.85], 48), 0.9)]),
+      cam: S.cams('office', [S.push(null, S.two([1.4, 1.57, -0.78], [2.0, 1.35, -1.2], { yaw: 0.35, fov: 54, sy: 0.42, m: 0.04 }), 0.94)]),
       act(c) { const t = c.t; chartD.draw('1', chartDraw(1, 1));
-        guy(exec, t, 'office', 1.15, -0.65, { yaw: 0.88, expr: 'smirk', at: t < 63.9 ? 'cam' : chartPt(0.25, 0.8), pose: 'talk', mouth: 'babble' });
+        guy(exec, t, 'office', 1.4, -0.78, { yaw: 0.88, expr: 'smirk', at: 'cam', pose: 'talk', mouth: 'babble' });
         if (t > 63.8) reach(exec, 1, chartPt(0.25, 0.78 + 0.01 * Math.sin(t * 8)));
         c.focus = headW(exec); } },
     box2: { set: 'office', cap: 0.8,
-      cam: S.cams('office', [{ t1: 67.0, ...S.push(null, PL([1.5, 1.65, -0.25], [2.06, 1.62, -1.17], 40), 0.88) }, { cut: true, ...S.push(null, S.mcu([1.15, 1.58, -0.65], { yaw: 0.35, pitch: 0.02, fov: 42, sx: 0.5, sy: 0.43 }), 0.92) }]),
+      cam: S.cams('office', [{ t1: 67.0, ...S.push(null, S.aim([2.04, 1.5, -1.18], { d: 3.0, yaw: -0.1, pitch: 0.02, fov: 44, sx: 0.5, sy: 0.45 }), 0.92) }, { cut: true, ...S.push(null, S.mcu([1.15, 1.58, -0.65], { yaw: 0.35, pitch: 0.02, fov: 42, sx: 0.5, sy: 0.43 }), 0.92) }]),
       act(c) { const t = c.t; chartD.draw(t > 66.8 ? '2' : '1b', chartDraw(1, t > 66.8 ? 2 : 1));
-        guy(exec, t, 'office', 1.15, -0.65, { yaw: t < 67 ? 1.6 : 0.35, expr: 'happy', at: t < 67 ? chartPt(0.6, 0.3) : 'cam', headPitch: t > 67 ? -0.12 : 0, react: [67.6, 'nod'] });
+        guy(exec, t, 'office', t < 67 ? 0.55 : 1.15, t < 67 ? -0.2 : -0.65, { yaw: t < 67 ? 1.6 : 0.35, expr: 'happy', at: t < 67 ? chartPt(0.6, 0.3) : 'cam', headPitch: t > 67 ? -0.12 : 0, react: [67.6, 'nod'] });
         if (t > 67.0) for (const s of [-1, 1]) reach(exec, s, front(exec, 0.34, s * 0.03, -0.42), { toFace: true });
         c.focus = t < 67 ? chartPt(0.5, 0.35) : headW(exec); } },
     box3: { set: 'office', cap: 0.8,

@@ -409,6 +409,10 @@ if probe:
         if cuts:
             notes.append(f"{cuts} corte(s) dentro de planos (shot.js): la hoja de contactos los muestra por separado")
     band = TH["banda_subtitulo"]
+    # the whip-in of a {cam:x!} cut swings the frame on purpose (engine/story.js whipAt: 0.18 s, motion-blurred):
+    # heads sliding in from the side there are not framing errors
+    whips = [s["t0"] for s in probe.get("shots") or [] if s.get("whip")]
+    in_whip = lambda t: any(0 <= t - w < 0.2 for w in whips)
     events = {}  # (code, actor, shot) -> [sev, t0, t1, worst value, name]
 
     def ev(code, sev, A, t, val, s):
@@ -460,7 +464,7 @@ if probe:
                 if cv2 >= TH["cara_tapada_aviso"]:
                     big = r >= TH["cara_r_problema"] and cv2 >= TH["cara_tapada_problema"]
                     ev("TARJ/CARA", "problema" if big else "aviso", A, t, cv2, sname)
-            if r >= TH["borde_r_aviso"] and r >= 0.6 * rmax:  # the leads only: extras at the edge of a crowd are fine
+            if r >= TH["borde_r_aviso"] and r >= 0.6 * rmax and not in_whip(t):  # the leads only: extras at the edge of a crowd are fine
                 o = disc_out(x, y, r)
                 if o >= TH["borde_fuera_aviso"]:
                     big = r >= TH["borde_r_problema"] and o >= TH["borde_fuera_problema"]
