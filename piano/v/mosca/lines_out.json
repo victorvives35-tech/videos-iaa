@@ -1,0 +1,56 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Para matar una mosca, lo más recomendable es usar la zapatilla de tu madre...",
+  "t0": 0.0,
+  "t1": 4.347,
+  "w0": 0,
+  "w1": 13
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "y no un tanque de sesenta y dos toneladas,",
+  "t0": 4.407,
+  "t1": 6.679,
+  "w0": 14,
+  "w1": 22
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "porque no cabe por la puerta, su cañón de ciento veinte milímetros dispara a mil setecientos metros por segundo... [laughs] y la mosca se aparta.",
+  "t0": 6.729,
+  "t1": 16.29,
+  "w0": 23,
+  "w1": 46
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin pared, sin los tres pisos de al lado...",
+  "t0": 16.41,
+  "t1": 20.694,
+  "w0": 47,
+  "w1": 64
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[whispers] y con mosca.",
+  "t0": 20.794,
+  "t1": 23.124,
+  "w0": 65,
+  "w1": 67
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 23.324,
+  "t1": 25.44,
+  "w0": 68,
+  "w1": 72
+ }
+]
