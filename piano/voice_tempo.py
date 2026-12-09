@@ -32,7 +32,8 @@ def load(line):
 ow, ol, inp, filt, cur = [], [], [], [], 0.0
 for i, line in enumerate(lines):
     mp3, words, dur = load(line); k = line.get('tempo', 1.0)
-    lead = max(0.0, words[0][1] - 0.04); tail = min(dur, words[-1][2] + 0.12)
+    lead = line.get('lead', max(0.0, words[0][1] - 0.04)); tail = min(dur, words[-1][2] + 0.12)  # "lead" (s) in lines.json overrides the trim start when the alignment clips the first syllable
+    if 'lead' in line: words[0][1] = min(words[0][1], lead + 0.02)
     t0 = line['at'] if 'at' in line else cur + line.get('gap', 0.15)
     w0 = len(ow)
     for w, a, b in words: ow.append([w, round(t0 + (a - lead) / k, 3), round(t0 + (b - lead) / k, 3), i])

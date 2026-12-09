@@ -138,3 +138,16 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
 - **Un rótulo cada vez:** bocadillo, contador y sello del mismo plano se suceden en el tiempo (uno sale antes de que entre el otro), no se apilan.
 - **Gafas, viseras y sombreros** no pueden tapar los ojos: si la expresión entorna los ojos, comprueba en captura que se siguen viendo.
 - **Planos de «qué grande es»** (submarino, tique por la calle): cámara baja y cercana con el objeto en diagonal y un `bigCounter` con la cifra; desde muy lejos o muy rasante no se entiende.
+
+## Lecciones de los vídeos 110-113 (aplicar siempre)
+- **Plantilla**: `v/guardo/scene.html` (aspecto limpio, reparto, bocadillos, contadores) sirve mejor de esqueleto que `v/aparcar`.
+- **Cabezas enormes**: la cabeza del personaje mide ~1,1 m de ancho; a menos de ~2,3 m con fov 40-48 llena todo el ancho y se corta. Primer plano = 2,3-3 m; plano medio = 3-4 m.
+- **Gestos contra una pared** (interruptor, botón): el personaje mira a cámara y pulsa de lado o hacia atrás; de perfil la pared queda de canto y de frente a la pared solo se ve la espalda.
+- **Noche**: bajar la luz de la tele o del foco cuando el personaje está a menos de 2 m (la piel se quema a blanco); «a oscuras» = `hemi` ≈ 0,55 + vela (PointLight cálida 1,5-7 según distancia) y la vela VISIBLE en cuadro.
+- **Cartel final (`ctaBanner`, y 560)**: cortarlo antes del plano de bucle si cae sobre el pelo o la cara; el último medio segundo debe ser igual que el fotograma 0.
+- **Objetos sobre la cabeza** (examen, cartel): en contrapicado tapan la cara; subirlos y subir el punto de mira.
+- **Cosas que salen de la cabeza** (letras, ideas): por los lados, no hacia arriba, que ahí está el subtítulo.
+- **Dentro de un coche**: personaje a escala 0,76 (el pelo atraviesa el techo), y ocultar los asientos delanteros en el plano interior.
+- **Voz**: `voice_tempo.py` admite `"lead"` por línea en `lines.json` (segundos) si la alineación se come la primera sílaba; si aun así pasa de 30 s, recortar pausas internas > 0,3 s (ver `v/chuleta/tighten.py`). Susurros ≤ 1,15× o no se entienden.
+- **Revisión**: tres renders a la vez en 4 núcleos van a ~1,7-1,9 s/fotograma (uno solo, ~0,65); compensa igualmente lanzarlos en paralelo.
+
