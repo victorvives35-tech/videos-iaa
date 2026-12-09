@@ -101,7 +101,8 @@ export async function build(ctx) {
   const phoneP = pp(phone()), potP = pp(flowerPot()), shards = Array.from({ length: 8 }, (_, i) => pp(shard(i)));
   // the balcony of the falling pot: the first back-row block with a first-floor balcony between x -24 and -11
   let BAL = null;
-  for (const b of city.rows) { if (b.rotation.y !== 0 || b.position.z > 0) continue; const L = b.userData.o._L; for (const w of L.wins) { const x = b.position.x + w.x; if (w.f === 1 && w.bal && x > -24 && x < -11 && !BAL) BAL = { x, y: 0.15 + w.y - 0.05, z: -C.facade + 0.5 }; } }
+  const BALS = []; for (const b of city.rows) { if (b.rotation.y !== 0 || b.position.z > 0) continue; const L = b.userData.o._L; for (const w of L.wins) { const x = b.position.x + w.x; if (w.f === 1 && w.bal) BALS.push({ x, y: 0.15 + w.y - 0.05, z: -C.facade + 0.5 }); } }
+  BAL = BALS.filter((q) => q.x > -21.8 && q.x < -16.2).sort((a, b) => Math.abs(a.x + 19) - Math.abs(b.x + 19))[0] || null;
   BAL = BAL || { x: -16, y: 4.2, z: -8.0 };
   // your portal: a 3D door on the front row (z = +8.5, facing -z) between x -32 and -20
   let PORT = null;
@@ -131,8 +132,8 @@ export async function build(ctx) {
     hp.push(part(G_BOX, [5.6, 1.0, -3.6], [0, 0, 0], [1.4, 2.0, 0.6], '#d8e4e8'), part(G_BOX, [-6.0, 0.5, 2.6], [0, 0, 0], [0.8, 1.0, 1.4], '#d8e4e8'));
     G.hosp.add(merged(hp, 0.006)); }
   const tubes = []; for (let i = 0; i < 6; i++) { const tb = new THREE.Group(); tb.position.set(HB[0] + 1.37 + i * 0.07, 1.0, HB[1] - 0.6); G.hosp.add(tb);
-    tb.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 10), new THREE.MeshBasicMaterial({ color: '#e8f4ff', transparent: true, opacity: 0.5 }), { cast: false }));
-    const fill = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 10), toonMat('#c8102a'), { cast: false }); fill.position.y = -0.01; tb.add(fill); tb.add(cylM(0.02, 0.02, 0.025, ['#c83a2a', '#3a8ac8', '#e8b830'][i % 3], 0, 0.085, 0, 0.002, 10)); tubes.push(fill); }
+    tb.add(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 10), new THREE.MeshBasicMaterial({ color: '#e8f4ff', transparent: true, opacity: 0.22, depthWrite: false }), { cast: false }));
+    const fill = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 10), K.emissive('#c01020', 1.0), { cast: false }); fill.position.y = -0.01; tb.add(fill); tb.add(cylM(0.02, 0.02, 0.025, ['#c83a2a', '#3a8ac8', '#e8b830'][i % 3], 0, 0.085, 0, 0.002, 10)); tubes.push(fill); }
   // the lightbox and the X-ray of your skeleton (a perfect one, with a golden glow)
   const XR = [0.9, 1.75, -3.92];
   const xrT = tex(256, 384, (c, Wd, Hd) => { c.fillStyle = '#0a1420'; c.fillRect(0, 0, Wd, Hd); c.strokeStyle = 'rgba(230,245,255,0.95)'; c.fillStyle = 'rgba(230,245,255,0.95)'; c.lineCap = 'round';
@@ -165,7 +166,7 @@ export async function build(ctx) {
     for (let i = 0; i < 40; i++) { const x = hash(i, 201) * Wd, y = hash(i, 202) * Wd, r = 10 + 40 * hash(i, 203); const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, 'rgba(255,120,160,0.18)'); rg.addColorStop(1, 'rgba(255,120,160,0)'); c.fillStyle = rg; c.fillRect(x - r, y - r, 2 * r, 2 * r); } }) }));
   G.micro.add(microBg);
   const motes = IK.cosmicDust(G.micro, { center: [0, 0, 0], size: [16, 16, 16], n: 260, cols: ['#a8f0ff', '#ffb8d8'], s: 0.06, speed: 0.01, op: 0.6 });
-  const bgCells = []; for (let i = 0; i < 26; i++) { const cc = cell({ col: ['#e86a8a', '#e8808a', '#d85a7a'][i % 3] }); const a = hash(i, 211) * PI * 2, d = 4 + 9 * hash(i, 212); cc.position.set(Math.cos(a) * d, (hash(i, 213) - 0.5) * 9, -2 - Math.abs(Math.sin(a)) * d * 0.8 - 2 * hash(i, 214)); cc.scale.setScalar(0.8 + 0.8 * hash(i, 215)); G.micro.add(cc); bgCells.push(cc); }
+  const bgCells = []; for (let i = 0; i < 40; i++) { const cc = cell({ col: ['#e86a8a', '#e8808a', '#d85a7a'][i % 3] }); cc.position.set((hash(i, 211) - 0.5) * 7, (hash(i, 213) - 0.5) * 10, -1.5 - 12 * hash(i, 212)); cc.scale.setScalar(0.8 + 0.8 * hash(i, 215)); G.micro.add(cc); bgCells.push(cc); }
   const yourCells = []; for (let i = 0; i < 9; i++) { const cc = cell({ col: '#ff7a5a', nuc: '#c83a2a', hair: true }); G.micro.add(cc); yourCells.push(cc); }
   const normCell = cell({ col: '#7ac8e8', nuc: '#3a7aa8' }); G.micro.add(normCell);
   const normKids = Array.from({ length: 4 }, () => { const cc = cell({ col: '#7ac8e8', nuc: '#3a7aa8' }); G.micro.add(cc); return cc; });
@@ -203,7 +204,7 @@ export async function build(ctx) {
   const fish = []; const fishMk = (col) => { const g = new THREE.Group(); const b = outline(mesh(new THREE.SphereGeometry(0.5, 18, 12), toonMat(col)), 0.012); b.scale.set(1.6, 1, 0.6); g.add(b); const tail = outline(mesh(new THREE.ConeGeometry(0.4, 0.6, 4), toonMat(IK.shade(col, -0.1))), 0.01); tail.rotation.z = PI / 2; tail.position.x = -0.95; tail.scale.z = 0.3; g.add(tail);
     const e = ball(0.12, '#ffffff', 0.55, 0.12, 0.22, 0.006, 10); g.add(e); g.add(ball(0.06, '#111111', 0.6, 0.12, 0.3, 0, 8)); g.userData.tail = tail; return g; };
   for (let i = 0; i < 5; i++) { const f = fishMk(['#ffb03a', '#3ab0ff', '#ff5a8a', '#ffd43b', '#5ae8b0'][i]); G.sea.add(f); fish.push(f); }
-  const nibbler = fishMk('#ffd43b'); G.sea.add(nibbler); nibbler.scale.setScalar(0.32);
+  const nibbler = fishMk('#ffd43b'); G.sea.add(nibbler); nibbler.scale.setScalar(0.12);
 
   // ================================================================ ARCTIC (the Greenland shark under the ice)
   const arcBg = mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, map: tex(64, 512, (c) => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#9ad0e8'); g.addColorStop(0.25, '#2a5a7a'); g.addColorStop(0.55, '#0c2238'); g.addColorStop(1, '#040c18'); c.fillStyle = g; c.fillRect(0, 0, 64, 512); }) }));
@@ -275,7 +276,7 @@ export async function build(ctx) {
   const proom = K.room({ w: 9, d: 7, h: 3, wall: 'wallpaper', wallColor: '#3a3a6a', floor: 'boards', floorColor: '#6a4a30', window: { wall: 'left', x: 0.5, y: 1.55, w: 1.6, h: 1.5, view: 'golden', light: 1.4, curtains: '#c83a5a' }, seed: 61 }); G.party.add(proom.group);
   K.wallDecor(proom.decor('back'), { w: 9, h: 3, frames: 2, posters: ['FIESTA', 'ROCK'], seed: 63 });
   const disco = new THREE.Group(); disco.position.set(0, 2.55, -0.5); G.party.add(disco); disco.add(cylM(0.01, 0.01, 0.4, '#2a2a2a', 0, 0.2, 0, 0, 4));
-  { const db = mesh(new THREE.IcosahedronGeometry(0.28, 2), new THREE.MeshToonMaterial({ color: '#d8e0ff', emissive: new THREE.Color('#5a6aa8'), emissiveIntensity: 0.6, flatShading: true, gradientMap: IK.PLANET_GRAD() })); disco.add(outline(db, 0.005)); disco.userData.ball = db; }
+  { const db = mesh(new THREE.IcosahedronGeometry(0.28, 2), new THREE.MeshToonMaterial({ color: '#d8e0ff', emissive: new THREE.Color('#5a6aa8'), emissiveIntensity: 0.6, gradientMap: IK.PLANET_GRAD() })); disco.add(outline(db, 0.005)); disco.userData.ball = db; }
   stringLights(G.party, [V(-4.4, 2.8, -3.4), V(0, 2.5, -3.3), V(4.4, 2.8, -3.4)], { n: 18 }); stringLights(G.party, [V(-4.4, 2.75, -3.3), V(-4.4, 2.5, 0), V(-4.4, 2.75, 3.2)], { n: 14 });
   bunting(G.party, [V(-4.3, 2.6, -1.5), V(4.3, 2.6, -1.5)], { n: 14 });
   const balloons = []; for (let i = 0; i < 12; i++) { const b = new THREE.Group(); const x = -4 + hash(i, 301) * 8, z = -3.2 + hash(i, 302) * 2.8; b.position.set(x, 2.3 + 0.4 * hash(i, 303), z); G.party.add(b);
@@ -288,7 +289,7 @@ export async function build(ctx) {
     pt.push(part(G_BOX, [-0.9, 0.79, -1.4], [0, 0.3, 0], [0.42, 0.05, 0.42], '#e8d8b0'), part(G_BOX, [-0.2, 0.06, 1.2], [0, 0.4, 0], [0.42, 0.05, 0.42], '#e8d8b0'), part(G_BOX, [-3.2, 0.06, 2.2], [0, -0.3, 0], [0.42, 0.05, 0.42], '#e8d8b0'));
     G.party.add(merged(pt, 0.007)); }
   const confetti = IK.cosmicDust(G.party, { center: [0, 1.6, 0], size: [8, 3.2, 6], n: 260, cols: ['#ff4a6a', '#ffd43b', '#3ab0ff', '#5ae87a'], s: 0.05, speed: 0.06, op: 0.9 });
-  const burgerP = pp(burger(1)), bigBurger = pp(burger(1.9)), cakeA = pp(cake('#f4b8c8', 1.3)), cakeB = pp(cake('#8a5a3a', 1.1)), fries = pp(new THREE.Group());
+  const burgerP = pp(burger(1)), bigBurger = pp(burger(1.35)), cakeA = pp(cake('#f4b8c8', 1.3)), cakeB = pp(cake('#8a5a3a', 1.1)), fries = pp(new THREE.Group());
   { const fb = box(0.2, 0.22, 0.12, '#d8302a', 0, 0.11, 0, 0.004); fries.add(fb); for (let i = 0; i < 9; i++) fries.add(box(0.02, 0.2, 0.02, '#ffd43b', -0.07 + (i % 5) * 0.035, 0.26 + 0.03 * hash(i, 4), -0.03 + Math.floor(i / 5) * 0.05, 0.002)); }
 
   // ================================================================ SKY and FIELD (the jump without a parachute; the crater)
@@ -323,7 +324,7 @@ export async function build(ctx) {
     bt.push(part(G_BOX, [-2.8, 0.25, 1.4], [0, 0, 0], [1.6, 0.5, 2.2], '#3a5a9a'), part(G_BOX, [-2.8, 0.52, 1.4], [0, 0, 0], [1.5, 0.08, 2.1], '#f4f4f0'), part(G_BOX, [-2.8, 0.6, 0.5], [0, 0, 0], [1.2, 0.12, 0.4], '#ffffff'));
     bt.push(part(G_BOX, [3.6, 1.0, 0.8], [0, 0, 0], [0.4, 2.0, 1.4], '#8a6a4a')); for (let i = 0; i < 4; i++) for (let k = 0; k < 7; k++) bt.push(part(G_BOX, [3.55, 0.45 + i * 0.45, 0.25 + k * 0.17], [0, 0, (hash(i, k) - 0.5) * 0.1], [0.28, 0.32, 0.12], ['#c83a2a', '#3a6ac8', '#e8b830', '#3a8a5a', '#8a3a8a'][(i + k) % 5]));
     G.bed.add(merged(bt, 0.006)); }
-  const langBooks = new THREE.Group(); langBooks.position.set(2.6, 0.78, -2.3); G.bed.add(langBooks);
+  const langBooks = new THREE.Group(); langBooks.position.set(2.0, 0.78, -2.3); G.bed.add(langBooks);
   ['INGLÉS', 'CHINO', 'ÁRABE', 'RUSO', 'JAPONÉS', 'SUAJILI'].forEach((t, i) => { const bt = tex(256, 48, (c) => { c.fillStyle = ['#c83a2a', '#e8b830', '#3a8a5a', '#3a6ac8', '#f4f0e6', '#8a3a8a'][i]; c.fillRect(0, 0, 256, 48); letter(c, t, 128, 26, 28, i === 4 ? '#c83a2a' : '#ffffff'); });
     const b = mesh(new THREE.BoxGeometry(0.62, 0.1, 0.44), [toonMat('#f4f0e0'), toonMat('#ffffff', { map: bt }), toonMat(['#c83a2a', '#e8b830', '#3a8a5a', '#3a6ac8', '#f4f0e6', '#8a3a8a'][i]), toonMat('#f4f0e0'), toonMat('#f4f0e0'), toonMat('#f4f0e0')]);
     b.position.set(-0.4 + (hash(i, 1) - 0.5) * 0.06, 0.05 + i * 0.1, 0.05); b.rotation.y = (hash(i, 2) - 0.5) * 0.3 + PI / 2; langBooks.add(outline(b, 0.004)); });
@@ -337,7 +338,7 @@ export async function build(ctx) {
   const flyBooks = Array.from({ length: 6 }, (_, i) => pp(box(0.34, 0.08, 0.26, ['#c83a2a', '#3a6ac8', '#e8b830', '#3a8a5a', '#8a3a8a', '#ff8a3a'][i], 0, 0, 0, 0.004)));
   const readBook = pp(new THREE.Group()); { const cv = box(0.44, 0.04, 0.32, '#3a6ac8', 0, 0, 0, 0.004); readBook.add(cv); const pg = mesh(new THREE.PlaneGeometry(0.4, 0.28), toonMat('#ffffff', { map: tex(128, 96, (c) => { c.fillStyle = '#fbf8ee'; c.fillRect(0, 0, 128, 96); c.fillStyle = '#8a8a9a'; for (let i = 0; i < 10; i++) { c.fillRect(8, 8 + i * 8, 52, 3); c.fillRect(68, 8 + i * 8, 52, 3); } }) }), { cast: false }); pg.rotation.x = -PI / 2; pg.position.y = 0.025; readBook.add(pg); }
   // the globe with pins, the passport
-  const globe = new THREE.Group(); globe.position.set(2.2, 0.78, -2.25); G.bed.add(globe);
+  const globe = new THREE.Group(); globe.position.set(3.15, 0.78, -2.25); G.bed.add(globe);
   { globe.add(cylM(0.14, 0.18, 0.05, '#5a3a24', 0, 0.025, 0, 0.004, 16)); globe.add(cylM(0.015, 0.015, 0.28, '#c8a050', 0, 0.16, 0, 0.002, 6)); const arc = mesh(new THREE.TorusGeometry(0.33, 0.012, 6, 32, PI), toonMat('#c8a050')); arc.position.y = 0.6; arc.rotation.z = PI / 2 + 0.4; globe.add(outline(arc, 0.002));
     const e = IK.planet({ kind: 'earth', tex: 'hoy', r: 0.3, clouds: false, atmo: false, face: -20, spin: 0.6 }); e.position.y = 0.6; e.rotation.z = 0.4; globe.add(e); globe.userData.earth = e; }
   const pins = Array.from({ length: 12 }, (_, i) => { const p = new THREE.Group(); p.add(cylM(0.004, 0.004, 0.06, '#d8d8d8', 0, 0.03, 0, 0, 4)); p.add(ball(0.016, ['#e8302a', '#3a8ae8', '#ffd43b', '#3ac85a'][i % 4], 0, 0.065, 0, 0.002, 8)); globe.userData.earth.userData.body.add(p);
@@ -352,13 +353,13 @@ export async function build(ctx) {
 
   // ================================================================ ROOFTOP (sunset) and DINING ROOM (the family dinner, the clock)
   const roof = IK.rooftop(G.roof, {});
-  const din = IK.diningRoom(G.din, { open: [] });
+  const din = IK.diningRoom(G.din, { open: [], muntins: false });
   void sunCore;
 
   // ================================================================ anchors
   const Y0 = C.walkY, HYs = 1.6; // pavement height; your head centre over your feet
   const HD = (x, z, y0 = 0, h = HYs) => [x, y0 + h, z];
-  const YH = [-0.9, -6.7]; // the hook spot on the back pavement, near the crossing
+  const YH = [-0.4, -4.4]; // the hook spot: on the zebra crossing, clear of the bollards
   const SH = C.shop, SHX = (SH.x0 + SH.x1) / 2; SH.glass.material.side = THREE.DoubleSide; SH.streak.material.side = THREE.DoubleSide;
   const KY = [[9.95, 0.4, -1.4], [11.85, 0.4, 1.5]]; // you on the crossing until the bus
   const busX = (t) => (t < 11.85 ? -5.9 + 10 * (t - 11.85) : -5.9 + 10 * Math.min(t - 11.85, 0.75) - 6.67 * Math.min(t - 11.85, 0.75) ** 2);
@@ -385,7 +386,7 @@ export async function build(ctx) {
   const sunCoreS = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(128, 128, (c) => { const g = c.createRadialGradient(64, 64, 40, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), color: '#ffe8b0', fog: false, depthWrite: false, transparent: true, toneMapped: false }));
   sunCoreS.visible = false; scene.add(sunCoreS);
   const sunAt = (set, x, y, z, s = 30, col = '#ffb060', core = '#fff0c0') => { const p = W3(set, x, y, z); sunDisc.visible = true; sunDisc.position.copy(p); sunDisc.scale.setScalar(s * 5); sunDisc.material.color.set(col); sunCoreS.visible = true; sunCoreS.position.copy(p); sunCoreS.scale.setScalar(s); sunCoreS.material.color.set(core); };
-  const dawnShaft = K.shaft(G.party, { from: [-4.55, 2.15, 0.5], to: [-1.2, 0.0, 1.6], w: 1.5, h: 1.4, color: '#ffe4b0', opacity: 0.3 }); dawnShaft.visible = false;
+  const dawnShaft = K.shaft(G.party, { from: [-4.55, 2.15, 0.5], to: [-1.2, 0.0, 1.6], w: 1.5, h: 1.4, color: '#ffe4b0', opacity: 0.18 }); dawnShaft.visible = false;
   const gEarth = globe.userData.earth; gEarth.userData.tick = null;
   const dance = (c, t, ph = 0, o = {}) => { const b = (t * 2.1 + ph) % 1, beat = Math.floor(t * 2.1 + ph); const P0 = ['cheer', 'armsUp', 'point', 'cheer', 'wave', 'fist'][(beat + Math.round(ph * 7)) % 6];
     return { pose: [[t - b / 2.1 - 0.4, ['cheer', 'armsUp', 'point', 'cheer', 'wave', 'fist'][(beat + 5 + Math.round(ph * 7)) % 6]], [t - b / 2.1, P0, { dur: 0.18 }]], y: (o.y ?? 0) + 0.06 * Math.abs(Math.sin(PI * (t * 2.1 + ph))), headRoll: 0.18 * Math.sin(PI * (t * 2.1 + ph)), lean: 0.08 * Math.sin(2 * PI * (t * 1.05 + ph)), expr: o.expr || 'happy', mouth: o.mouth ?? 0.35 }; };
@@ -393,86 +394,86 @@ export async function build(ctx) {
   // ================================================================ shots
   const shots = {
     // ---------------------------------------------------------------- the hook: a golden shimmer runs over your skin («inmortal»)
-    hook: { set: 'city', cap: 0.88,
-      cam: S.cams('city', [S.push(null, S.cu(HD(YH[0], YH[1], Y0), { yaw: 0.62, pitch: 0.02, sy: 0.5, r: 430 }), 0.8, { ease: 'io' })]),
+    hook: { set: 'city', cap: 0.86,
+      cam: S.cams('city', [S.push(null, S.aim(HD(YH[0], YH[1], Y0), { r: 330, yaw: 0.62, pitch: 0.02, sy: 0.56, sx: 0.47 }), 0.84, { ease: 'io' })]),
       act(c) { const t = c.t, ti = c.word('inmortal'), k = sstep(ti - 0.25, ti + 0.5, t);
-        guy(you, t, 'city', YH[0], YH[1], { y: Y0, yaw: 0.62, expr: [[0, 'tired'], [ti - 0.05, 'shock'], [ti + 0.6, 'smirk']], at: 'cam', headPitch: [[0, 0.12], [ti, -0.04, { dur: 0.3 }]], pose: 'pocket' });
-        IK.glow(you, 0.25 + 0.75 * Math.sin(PI * k) + 0.25 * k);
+        guy(you, t, 'city', YH[0], YH[1], { y: Y0, yaw: 0.62, expr: [[0, 'tired'], [ti - 0.05, 'shock'], [ti + 0.6, 'smirk']], at: 'cam', headPitch: [[0, 0.12], [ti, -0.04, { dur: 0.3 }]], pose: [[0, 'pocket'], [ti + 0.1, 'open', { dur: 0.3 }]] });
+        IK.glow(you, 0.1 + 0.28 * Math.sin(PI * k) + 0.08 * k);
         const H = headW(you); for (let i = 0; i < 18; i++) { const u = (k * 1.4 - i / 18 * 0.4); if (u < 0 || u > 1) continue; const a = i * 2.39; spr('gold', H.clone().add(V(Math.cos(a) * 0.46, -0.9 + u * 1.6, Math.sin(a) * 0.46 + 0.1)), 0.16 * Math.sin(PI * u), { add: true, rot: t * 3 + i }); }
         if (t > ti) { const u = clamp01((t - ti) / 0.7); spr('ring', H.clone().add(V(0, 0, 0.1)), 0.4 + u * 2.2, { add: true, op: (1 - u) * 0.8, col: '#ffd060' }); }
-        light(H.clone().add(V(0.6, 0.3, 0.9)), '#ffc040', 3 * k, 6);
+        light(H.clone().add(V(0.6, 0.3, 0.9)), '#ffc040', 1.1 * k, 6);
         city.lights('g', 'r'); c.focus = H; } },
-    // ...and it is the worst thing that could happen to you: low angle, the sky races into night behind you
-    hookb: { set: 'cityEve', cap: 0.74,
-      cam: S.cams('cityEve', [S.move(S.aim(HD(YH[0], YH[1], Y0), { d: 3.3, yaw: 1.25, pitch: -0.42, sy: 0.46, fov: 44 }), S.aim(HD(YH[0], YH[1], Y0), { d: 2.7, yaw: 1.05, pitch: -0.5, sy: 0.48, fov: 44 }), { ease: 'io' })]),
+    // ...and it is the worst thing that could happen to you: low angle, the camera sinks, the sky races into night behind you
+    hookb: { set: 'cityEve', cap: 0.82,
+      cam: S.cams('cityEve', [S.crane(HD(YH[0], YH[1], Y0), { d: 3.4, yaw: 1.42, pitch: -0.12, sy: 0.58, sx: 0.42, fov: 46 }, -0.85, { ease: 'io' })]),
       act(c) { const t = c.t, u = sstep(2.55, 5.0, t);
-        IK.timelapse(sky, 0.1 + 0.36 * u, { storm: 0.25 * u }); tlClouds.at(t, 0.35, '#' + new THREE.Color('#fff2e0').lerp(new THREE.Color('#3a3e5a'), u).getHexString());
-        city.setLit(sstep(0.45, 0.85, u));
-        guy(you, t, 'cityEve', YH[0], YH[1], { y: Y0, yaw: 0.9, expr: [[0, 'smirk'], [3.6, 'happy'], [4.3, 'smirk']], at: 'cam', pose: [[2.55, 'pocket'], [3.5, 'shrug', { dur: 0.35 }], [4.4, 'hips', { dur: 0.4 }]], headRoll: 0.12, react: [[3.1, 'laugh']] });
+        IK.timelapse(sky, 0.12 + 0.36 * u, { storm: 0.25 * u }); tlClouds.at(t * 30, 0.012, '#' + new THREE.Color('#fff2e0').lerp(new THREE.Color('#3a3e5a'), u).getHexString());
+        city.setLit(sstep(0.35, 0.8, u)); city.lights('r', 'g');
+        guy(you, t, 'cityEve', YH[0], YH[1], { y: Y0, yaw: 1.05, expr: [[0, 'smirk'], [3.6, 'happy'], [4.3, 'smirk']], at: 'cam', pose: [[2.55, 'pocket'], [3.5, 'shrug', { dur: 0.35 }], [4.4, 'hips', { dur: 0.4 }]], headRoll: 0.12, react: [[3.1, 'laugh']] });
         IK.glow(you, 0.12 * (1 - u));
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- the title. You never age (an instant old in the shop window); you never get ill (the sneeze)
-    title: { set: 'city', cap: 0.74,
-      cam: S.cams('city', [{ t1: 6.0, ...S.push(null, S.aim(HD(SHX, -7.55, Y0), { d: 2.0, yaw: PI, pitch: 0.0, sy: 0.5, fov: 42 }), 0.88, { ease: 'io' }) },
-        S.move(S.aim(HD(SHX, -7.55, Y0), { d: 1.76, yaw: PI, pitch: 0.0, sy: 0.5, fov: 42 }), S.aim(HD(SHX + 0.55, -7.5, Y0), { d: 2.7, yaw: PI - 0.25, pitch: 0.02, sy: 0.5, fov: 42 }), { ease: 'io' })]),
+    title: { set: 'city', cap: 0.86,
+      cam: S.cams('city', [{ t1: 6.05, ...S.truck(HD(SHX, -7.55, Y0), { r: 250, yaw: PI, pitch: 0.0, sy: 0.5, fov: 42 }, 0.5, { ease: 'io' }) },
+        { cut: true, ...S.move(S.aim([SHX - 0.5, 1.72, -7.3], { d: 4.8, yaw: 0.32, pitch: 0.02, sy: 0.5, fov: 42 }), S.aim([SHX - 0.45, 1.72, -7.3], { d: 4.4, yaw: 0.2, pitch: 0.02, sy: 0.5, fov: 42 }), { ease: 'io' }) }]),
       act(c) { const t = c.t, te = c.word('envejeces'), tn = c.word('enfermas');
-        const old = pulse(t, te + 0.1, te + 0.95, 0.12);
-        IK.setAge(you, old > 0.5 ? 1 : 0);
-        guy(you, t, 'city', SHX, -7.55, IK.aged(you, { y: Y0, yaw: PI, expr: old > 0.5 ? 'shock' : t < tn ? 'neutral' : 'smirk', at: t < tn ? 'cam' : t < tn + 0.8 ? W3('city', SHX + 1, 1.7, -7.4) : 'cam', pose: old > 0.5 ? 'stiff' : 'idle', react: [[te + 0.95, 'take']] }));
-        if (old > 0.5) IK.cane(you, P, { groundY: Y0 });
-        if (t > te + 0.95 && t < te + 1.4) sparkles(headW(you), t, 6, 0.5);
-        handsToFace(you, pulse(t, te + 0.25, te + 0.95, 0.15) * 0.9);
-        // the sneeze: the neighbour walks in, ¡ACHÍS!, the germs bounce off you
-        const wv = walkPath(t, [[5.4, SHX + 3.6, -7.0], [6.1, SHX + 1.05, -7.25]], { face: [SHX, -7.55] });
-        guy(vecino, t, 'city', null, null, { y: Y0, walk: wv, expr: t < tn - 0.1 ? 'neutral' : t < tn + 0.5 ? 'tired' : 'shock', mouth: t > tn - 0.25 && t < tn + 0.3 ? 0.9 : 0, headPitch: [[tn - 0.35, -0.25], [tn, 0.3, { dur: 0.1 }], [tn + 0.4, 0, { dur: 0.3 }]] });
-        if (t > tn) { const H = headW(vecino), Y = headW(you), a = t - tn;
-          spr(fx.word('¡ACHÍS!', { bg: '#d8ffb0', fg: '#3a8a2a' }), H.clone().add(V(0.1, 0.55, 0.2)), 0.7 * sstep(0, 0.12, a) * (1 - sstep(0.7, 0.9, a)), { rot: -0.15 });
-          for (let i = 0; i < 9; i++) { const d = clamp01(a / 0.35 - i * 0.04), back = clamp01((a - 0.35 - i * 0.02) / 0.6), Pg = H.clone().lerp(Y, 0.85 * d).add(V(0, (hash(i, 1) - 0.5) * 0.5, (hash(i, 2) - 0.5) * 0.4));
-            if (back > 0) Pg.add(V(0.9 * back + hash(i, 3) * 0.4 * back, 0.8 * back * (hash(i, 4) - 0.3), 0.7 * back)); if (d > 0) spr('germ', Pg, 0.17 * (1 - sstep(0.7, 1, back)), { rot: t * 4 + i });
-            if (back > 0 && back < 0.2) spr('spark', Y.clone().lerp(H, 0.15).add(V(0, (hash(i, 1) - 0.5) * 0.4, 0.1)), 0.2, { add: true }); }
-          if (a > 0.4) spr('check', Y.clone().add(V(0.35, 0.55, 0.1)), 0.24 * sstep(0.4, 0.55, a), {}); }
-        c.focus = headW(you); } },
+        if (t < 6.05) { const old = pulse(t, te + 0.1, te + 0.85, 0.12);
+          IK.setAge(you, old > 0.5 ? 1 : 0);
+          guy(you, t, 'city', SHX, -7.55, IK.aged(you, { y: Y0, yaw: PI, expr: old > 0.5 ? 'shock' : t < te ? 'neutral' : 'smirk', at: 'cam', pose: old > 0.5 ? 'stiff' : 'idle', react: [[te + 0.85, 'take']] }));
+          if (old > 0.5) IK.cane(you, P, { groundY: Y0 });
+          if (t > te + 0.85 && t < te + 1.3) sparkles(headW(you), t, 6, 0.5);
+          handsToFace(you, pulse(t, te + 0.2, te + 0.85, 0.12) * 0.9);
+          c.focus = headW(you); }
+        else { // the sneeze: the neighbour behind you, ¡ACHÍS!, the germs bounce off you
+          guy(you, t, 'city', SHX, -7.0, { y: Y0, yaw: 0.25, expr: t < tn + 0.45 ? 'neutral' : 'smirk', at: 'cam', pose: [[0, 'pocket'], [tn + 0.5, 'shrug', { dur: 0.3 }]], react: [[tn + 0.05, 'flinch', { amp: 0.4 }]] });
+          guy(vecino, t, 'city', SHX - 1.0, -7.65, { y: Y0, face: [SHX, -7.0], expr: t < tn - 0.1 ? 'neutral' : t < tn + 0.5 ? 'tired' : 'shock', mouth: t > tn - 0.25 && t < tn + 0.3 ? 0.9 : 0, at: headW(you), headPitch: [[0, -0.1], [tn - 0.3, -0.3], [tn, 0.3, { dur: 0.1 }], [tn + 0.4, 0, { dur: 0.3 }]], react: [[tn + 0.6, 'take']] });
+          if (t > tn - 0.3 && t < tn) handsToFace(vecino, 0.5);
+          if (t > tn) { const H = headW(vecino).add(V(0.25, -0.1, 0.2)), Y = headW(you), a = t - tn;
+            spr(fx.word('¡ACHÍS!', { bg: '#d8ffb0', fg: '#3a8a2a' }), headW(vecino).add(V(-0.1, 0.62, 0.2)), 0.7 * sstep(0, 0.12, a) * (1 - sstep(0.7, 0.9, a)), { rot: -0.15 });
+            for (let i = 0; i < 9; i++) { const d = clamp01(a / 0.35 - i * 0.04), back = clamp01((a - 0.35 - i * 0.02) / 0.6), Pg = H.clone().lerp(Y, 0.8 * d).add(V(0, (hash(i, 1) - 0.5) * 0.5, (hash(i, 2) - 0.5) * 0.4));
+              if (back > 0) Pg.add(V(-0.9 * back - hash(i, 3) * 0.4 * back, 0.8 * back * (hash(i, 4) - 0.3), 0.5 * back)); if (d > 0) spr('germ', Pg, 0.17 * (1 - sstep(0.7, 1, back)), { rot: t * 4 + i });
+              if (back > 0 && back < 0.2) spr('spark', Y.clone().lerp(H, 0.3).add(V(0, (hash(i, 1) - 0.5) * 0.4, 0.1)), 0.2, { add: true }); }
+            if (a > 0.5) spr('check', Y.clone().add(V(0.45, 0.5, 0.1)), 0.26 * sstep(0.5, 0.65, a), {}); }
+          c.focus = headW(you); } } },
     // nothing can kill you: the flowerpot falls from the balcony on your head, smashes; you do not even blink. Never.
-    title2: { set: 'city', cap: 0.74,
-      cam: S.cams('city', [{ t1: 8.45, ...S.move(S.aimFrom([BAL.x + 1.9, 0.45, -4.6], [BAL.x - 0.1, 3.9, -7.9], { fov: 46, sy: 0.45 }), S.aimFrom([BAL.x + 1.9, 0.5, -4.7], [BAL.x - 0.05, 2.7, -7.8], { fov: 46, sy: 0.45 }), { ease: 'io' }) },
-        { cut: true, ...S.push(null, S.mcu(HD(BAL.x, -7.75, Y0), { yaw: 0.35, pitch: -0.12, sy: 0.46 }), 0.86, { ease: 'io' }) }]),
-      act(c) { const t = c.t, tm = c.word('matarte'), tn = c.word('nunca'), th = tm + 0.25, t0 = th - 0.78;
-        const H = (() => { guy(you, t, 'city', BAL.x, -7.75, { y: Y0, yaw: 0.25, expr: t < th ? 'happy' : t < tn ? 'bored' : 'smirk', at: t < th ? W3('city', BAL.x + 3, 1.6, -3) : t < tn ? W3('city', BAL.x, 6, -7.9) : 'cam', pose: t < tn ? 'pocket' : 'shrug', blink: t > th - 0.2 && t < tn ? 0 : undefined, react: [[th, 'flinch', { amp: 0.25 }]] }); return headW(you); })();
-        const top = H.clone().add(V(0, 0.46, 0));
-        if (t < th) { const a = Math.max(0, t - t0), y = BAL.y + 1.05 - 4.9 * a * a; place(potP, W3('city', BAL.x - 0.02, Math.max(top.y - O.city.y, y), -7.97 + Math.min(0.24, a * 0.3)), 0.3, { rx: a * 2.5 }); if (a > 0 && a < 0.1) dust(W3('city', BAL.x, BAL.y + 1.0, -7.97), t, t0, 4, 0.2); }
+    title2: { set: 'city', cap: 0.82,
+      cam: S.cams('city', [{ t1: 8.4, ...S.move(S.aimFrom([BAL.x + 1.4, 0.5, -4.8], [BAL.x + 0.1, 4.6, -7.9], { fov: 48, sy: 0.4 }), S.aimFrom([BAL.x + 1.4, 0.55, -4.8], [BAL.x + 0.5, 1.85, -7.3], { fov: 48, sy: 0.46 }), { ease: 'io' }) },
+        { cut: true, ...S.pull(null, S.aim(HD(BAL.x + 0.5, -7.3, Y0), { size: 'mcu', yaw: 0.4, pitch: -0.1, sy: 0.5, sx: 0.55 }), 1.3, { ease: 'out' }) }]),
+      act(c) { shots.title2.cap = c.t < c.word('matarte') - 0.03 ? 0.2 : 0.82; const t = c.t, tm = c.word('matarte'), tn = c.word('nunca'), th = tm + 0.25, tf = 0.8, t0 = th - tf;
+        guy(you, t, 'city', BAL.x + 0.5, -7.3, { y: Y0, yaw: 0.3, expr: t < th ? 'happy' : t < tn ? 'bored' : 'smirk', at: t < th ? W3('city', BAL.x + 3, 1.6, -3) : t < tn ? W3('city', BAL.x, 6, -7.9) : 'cam', pose: t < tn ? 'pocket' : 'shrug', react: [[th, 'flinch', { amp: 0.25 }]] });
+        const H = headW(you), top = H.clone().add(V(0, 0.46, 0)), S0 = W3('city', BAL.x - 0.05, BAL.y + 1.1, -7.95);
+        if (t < th) { const a = Math.max(0, t - t0), u = a / tf; place(potP, V(lerp(S0.x, top.x, u), S0.y - (S0.y - top.y) * u * u, lerp(S0.z, top.z, u)), 0.3, { rx: a * 2.5 }); if (a > 0 && a < 0.15) dust(S0, t, t0, 4, 0.2); }
         else { const a = t - th; shards.forEach((sh, i) => { const ang = i / 8 * PI * 2, v = 1.5 + hash(i, 1) * 1.5; place(sh, top.clone().add(V(Math.cos(ang) * v * a, Math.max(-top.y + 0.05, 2.2 * a - 4.9 * a * a), Math.sin(ang) * v * a * 0.6)), a * 6 + i, { rx: a * 9 }); });
           if (a < 0.5) { spr('impact', top.clone().add(V(0, 0.1, 0.3)), 0.9 * (1 - a * 2), { rot: a }); dust(top, t, th, 10, 0.35, '#8a5a3a'); }
           spr(fx.word('¡CRAC!'), top.clone().add(V(0.6, 0.45, 0.3)), 0.75 * sstep(0, 0.1, a) * (1 - sstep(0.6, 0.8, a)), { rot: 0.2 });
-          // the flower stays on your head
-          place(flowerP, top.clone().add(V(0.06, -0.06, 0.02)), 0.4, { rz: -0.35 }); c.shake = 0.02 * (1 - sstep(th, th + 0.3, t)); }
-        guy(vecina, t, 'city', BAL.x - 3.0, -6.0, { y: Y0, yaw: 0.6, expr: t < th ? 'neutral' : 'shock', at: H, pose: t < th + 0.1 ? 'idle' : 'open', react: [[th + 0.05, 'take']] });
+          place(flowerP, top.clone().add(V(0.06, -0.08, 0.02)), 0.4, { rz: -0.35, s: 1.6 }); c.shake = 0.02 * (1 - sstep(th, th + 0.3, t)); }
+        guy(vecina, t, 'city', BAL.x + 2.4, -6.3, { y: Y0, face: [BAL.x + 0.5, -7.3], expr: t < th ? 'neutral' : 'shock', at: H, pose: t < th + 0.1 ? 'idle' : 'open', mouth: t > th + 0.1 ? 0.7 : 0, react: [[th + 0.05, 'take']] });
         c.focus = t < th ? potP.position : H; } },
-    // ---------------------------------------------------------------- a Monday: your phone says LUNES; the bus 27 runs you over (toon: you fly, stars)
-    bus: { set: 'city', cap: 0.74,
-      cam: S.cams('city', [{ t1: 10.35, ...S.move(S.aim(HD(0.4, -0.6, 0), { d: 3.0, yaw: 0.15, pitch: 0.05, sy: 0.44 }), S.aim(HD(0.4, -0.3, 0), { d: 2.6, yaw: 0.2, pitch: 0.02, sy: 0.44 }), { ease: 'lin' }) },
-        { t1: 11.15, cut: true, fn: (u, c) => { const w = walkPath(c.t, KY); return { pos: [w.x + 0.12, 2.02, w.z - 0.1], look: [w.x - 0.3, 1.08, w.z + 0.42], fov: 40 }; }, meta: { move: 'follow', size: 'ecu' } },
+    // ---------------------------------------------------------------- a Monday: you cross reading your phone (LUNES), the bus 27 runs you over (toon: you fly, stars)
+    bus: { set: 'city', cap: 0.8,
+      cam: S.cams('city', [{ t1: 10.55, ...S.follow((t) => { const w = walkPath(t, KY); return [w.x, 1.55, w.z]; }, { size: 'mcu', yaw: 1.15, pitch: 0.0, sy: 0.48, sx: 0.55, fov: 42 }) },
+        { t1: 11.15, cut: true, ...S.follow((t) => { const w = walkPath(t, KY); return [w.x, 1.5, w.z]; }, { size: 'mcu', yaw: 0.3, pitch: -0.16, sy: 0.46, fov: 40 }) },
         { cut: true, ...S.move(S.aimFrom([8.2, 0.55, 5.6], [-0.5, 1.6, 0.6], { fov: 44, sy: 0.5 }), S.aimFrom([8.4, 0.6, 5.7], [3.0, 2.4, 1.0], { fov: 44, sy: 0.5 }), { ease: 'io' }) }]),
       act(c) { const t = c.t, ta = c.word('autobús'), hit = 11.85;
         const bx = busX(t); IK.busAt(bus, bx, t, { z: C.busZ, v: t < hit ? 10 : 10 * (1 - clamp01((t - hit) / 0.75)), brake: pulse(t, hit, hit + 0.9, 0.1) });
         guy(driver, t, 'city', bx + 4.75, C.busZ - 0.7, { y: 0.75, yaw: PI / 2, sit: 1, expr: t < hit - 0.4 ? 'neutral' : 'shock', mouth: t > hit - 0.4 ? 0.8 : 0 });
-        if (t < hit) { const w = walkPath(t, KY); guy(you, t, 'city', null, null, { walk: w, expr: 'happy', at: phoneP.position, headPitch: 0.35, pose: 'hold' });
-          holdIn(you, phoneP, -1, { f: 0.4, r: 0.22, dy: -0.5, rx: -0.55, yaw: PI }); }
+        if (t < hit) { const w = walkPath(t, KY); guy(you, t, 'city', null, null, { walk: w, expr: 'happy', at: phoneP.position, headPitch: 0.22, pose: 'hold' });
+          holdIn(you, phoneP, 1, { f: 0.42, r: 0.16, dy: -0.42, rx: -0.75, toFace: true }); spr('glow', phoneP.position.clone().add(V(0, 0.02, 0)), 0.12, { add: true, col: '#bfe0ff', op: 0.6 }); }
         else { const F = FLY(t); guy(you, t, 'city', F.x, F.z, { y: F.y, yaw: 0.2, expr: 'dizzy', pose: 'flail', flail: 1 }); you.root.rotation.order = 'YXZ'; you.root.rotation.x = -F.u * 2.6; you.root.rotation.z = F.u * 0.8;
           const H = headW(you); stars(H, t, 5, 0.5, 0.2); const a = t - hit;
           if (a < 0.45) { spr('impact', W3('city', 0.5, 1.4, 1.6), 1.6 * (1 - a * 2), { rot: a * 3 }); spr(fx.word('¡BAM!'), W3('city', 0.2, 2.7, 1.9), 1.1 * sstep(0, 0.08, a) * (1 - sstep(0.35, 0.45, a)), { rot: -0.12 }); }
           c.shake = 0.05 * (1 - sstep(hit, hit + 0.45, t)); c.flash = 0.35 * (1 - sstep(hit, hit + 0.12, t)); }
-        if (t > ta - 0.4 && t < hit) spr(fx.word('¡MOC!', { bg: '#ffe0a0' }), W3('city', bx + 6.6, 3.2, C.busZ + 0.2), 0.7 * pulse(t, ta - 0.4, hit, 0.1), { rot: 0.1 });
+        if (t > ta - 0.4 && t < hit) spr(fx.word('¡MOC!', { bg: '#ffe0a0' }), W3('city', bx + 6.6, 3.2, C.busZ + 0.2), 0.9 * pulse(t, ta - 0.4, hit, 0.1), { rot: 0.1 });
         guy(vecina, t, 'city', -3.2, 6.3, { y: Y0, yaw: PI, expr: t < hit ? 'neutral' : 'shock', at: t < hit ? undefined : headW(you), react: [[hit + 0.05, 'take']] });
-        city.lights('g', 'r'); c.focus = t < 10.35 ? headW(you) : t < 11.15 ? phoneP.position : t < hit ? W3('city', 0.4, 1.4, 1.0) : headW(you); } },
+        city.lights('g', 'r'); c.focus = t < 10.55 ? headW(you) : t < 11.15 ? phoneP.position : t < hit ? W3('city', 0.4, 1.4, 1.0) : headW(you); } },
     // you get up without a scratch: the driver and the passers-by open-mouthed
-    bus2: { set: 'city', cap: 0.74,
-      cam: S.cams('city', [S.move(S.aimFrom([12.4, 0.75, 4.6], [7.6, 1.2, 0.8], { fov: 44, sy: 0.52 }), S.aimFrom([11.9, 1.0, 4.3], [7.8, 1.65, 1.2], { fov: 44, sy: 0.48 }), { ease: 'io' })]),
+    bus2: { set: 'city', cap: 0.82,
+      cam: S.cams('city', [S.follow(() => headW(you).sub(O.city).toArray(), { d: 3.4, yaw: 1.05, pitch: -0.08, sy: 0.5, sx: 0.45, fov: 46 })]),
       act(c) { const t = c.t, tl0 = c.word('levantas'), tr = c.word('rasguño'), k = sstep(tl0, tl0 + 0.55, t);
         IK.busAt(bus, busX(t), t, { z: C.busZ, v: 0 });
-        guy(you, t, 'city', LIE[0], LIE[1], { y: 0.3 * (1 - k), yaw: -PI / 2 + 0.9 * k, expr: t < tl0 + 0.3 ? 'dizzy' : t < tr ? 'neutral' : 'happy', at: t < tr - 0.2 ? undefined : 'cam', pose: t < tr ? 'idle' : 'present', react: [[tr - 0.1, 'nod']] });
+        guy(you, t, 'city', LIE[0], LIE[1], { y: 0.3 * (1 - k), yaw: -PI / 2 + 1.25 * k, expr: t < tl0 + 0.3 ? 'dizzy' : t < tr ? 'neutral' : 'happy', at: t < tr - 0.2 ? undefined : 'cam', pose: t < tr ? 'idle' : 'present', react: [[tr - 0.1, 'nod']] });
         you.root.rotation.order = 'YXZ'; you.root.rotation.x = -(1 - k) * PI / 2;
         if (t < tl0 + 0.4) stars(headW(you), t, 4, 0.45, 0.16);
-        // patting the dust off
         const pat = pulse(t, tl0 + 0.55, tr - 0.05, 0.08); if (pat > 0) { const s = Math.sin(t * 22) > 0 ? -1 : 1; reach(you, s, front(you, 0.32, s * -0.2, -0.95)); dust(front(you, 0.3, 0, -1.0), t, tl0 + 0.6, 6, 0.3, '#c8b8a0'); }
         if (t > tr) { spr('check', headW(you).add(V(0.45, 0.55, 0.2)), 0.3 * sstep(tr, tr + 0.15, t)); sparkles(headW(you).add(V(0, -0.8, 0)), t, 6, 0.6); }
         guy(driver, t, 'city', busX(t) + 4.75, C.busZ - 0.7, { y: 0.75, yaw: PI / 2, sit: 1, expr: 'shock', mouth: 0.9, at: headW(you) }); handsToFace(driver, sstep(tl0, tl0 + 0.4, t));
@@ -480,19 +481,19 @@ export async function build(ctx) {
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- the hospital: four doctors round you on the exam bed
     hosp: { set: 'hosp', cap: 0.8,
-      cam: S.shot('hosp', S.orbit([-3.5, 1.25, -0.35], { r: 150, yaw: -0.62, pitch: 0.24, sy: 0.5, fov: 50 }, 0.5, { ease: 'io' })),
+      cam: S.shot('hosp', S.orbit([-3.5, 1.25, -0.35], { r: 175, yaw: -0.62, pitch: 0.24, sy: 0.5, fov: 50 }, 0.5, { ease: 'io' })),
       act(c) { const t = c.t, td = c.word('todo'), F = [-3.6, -0.42];
-        guy(doc3, t, 'hosp', -2.9, 0.25, { face: F, expr: 'neutral', at: W3('hosp', -3.6, 1.3, -0.2), pose: 'idle' });
+        guy(doc3, t, 'hosp', -2.75, -0.95, { face: F, expr: 'neutral', at: W3('hosp', -3.6, 1.3, -0.2), pose: 'idle' });
         const pl = front(you, 0.3, 0.12, 0.06); reach(doc3, -1, pl); spr('glow', handOf(doc3, -1), 0.14, { add: true, col: '#e8f4ff' });
         guy(doc1, t, 'hosp', -2.35, -1.55, { face: F, expr: 'neutral', at: W3('hosp', -3.6, 1.3, -0.4), mouth: 'babble' }); holdIn(doc1, clipP, 1, { f: 0.4, r: 0.16, dy: -0.55, rx: -0.9 });
-        guy(doc2, t, 'hosp', -4.75, -1.5, { face: F, expr: 'happy', at: W3('hosp', -3.6, 1.3, -0.4), react: [[15.2, 'nod']] }); holdIn(doc2, hsyr, -1, { f: 0.42, r: 0.24, dy: -0.22, rx: PI / 2 });
-        guy(doc4, t, 'hosp', -4.85, 0.3, { face: F, expr: 'happy', at: W3('hosp', -3.6, 1.3, -0.4), pose: 'think' }); holdIn(doc4, noteP[0], 1, { f: 0.36, r: 0.18, dy: -0.6, rx: -0.6 });
+        guy(doc2, t, 'hosp', -4.45, -1.6, { face: F, expr: 'happy', at: W3('hosp', -3.6, 1.3, -0.4), react: [[15.2, 'nod']] }); holdIn(doc2, hsyr, -1, { f: 0.42, r: 0.24, dy: -0.22, rx: PI / 2 });
+        guy(doc4, t, 'hosp', -3.6, -2.2, { face: F, expr: 'happy', at: W3('hosp', -3.6, 1.3, -0.4), pose: 'think' }); holdIn(doc4, noteP[0], 1, { f: 0.36, r: 0.18, dy: -0.6, rx: -0.6 });
         guy(you, t, 'hosp', F[0], F[1], { y: P.seatY(you, 0.8), sit: 1, yaw: 0.15, expr: [[0, 'neutral'], [td - 0.15, 'happy']], at: [[0, pl], [td - 0.25, 'cam']], pose: [[0, 'idle'], [td - 0.1, 'shrug', { dur: 0.3 }]], react: [[td + 0.15, 'nod']] });
         c.focus = headW(you); } },
     // blood tests, X-rays, the scanner (three inserts on the words)
     hosp2: { set: 'hosp', cap: 0.8,
       cam: S.cams('hosp', [{ t1: 'rayos', ...S.move(S.aimFrom([-1.72, 1.2, -0.45], [-2.05, 0.99, -1.2], { fov: 46, sy: 0.44 }), S.aimFrom([-1.85, 1.15, -0.62], [-2.05, 0.99, -1.2], { fov: 46, sy: 0.44 }), { ease: 'io' }) },
-        { t1: 'escáner', cut: true, ...S.move(S.aimFrom([1.75, 1.45, -1.0], [1.1, 1.72, -3.7], { fov: 44, sy: 0.42 }), S.aimFrom([1.62, 1.55, -1.5], [1.05, 1.75, -3.8], { fov: 44, sy: 0.42 }), { ease: 'io' }) },
+        { t1: 'escáner', cut: true, ...S.move(S.aimFrom([1.9, 1.5, 0.2], [1.45, 1.75, -3.7], { fov: 46, sy: 0.42 }), S.aimFrom([1.8, 1.55, -0.3], [1.45, 1.78, -3.75], { fov: 46, sy: 0.42 }), { ease: 'io' }) },
         { cut: true, ...S.move(S.aimFrom([2.25, 1.05, 1.35], [3.55, 1.25, -0.6], { fov: 46, sy: 0.48 }), S.aimFrom([2.65, 1.1, 1.45], [4.0, 1.3, -0.6], { fov: 46, sy: 0.48 }), { ease: 'io' }) }]),
       act(c) { const t = c.t, tr = c.word('rayos'), te = c.word('escáner');
         if (t < tr) { tubes.forEach((f, i) => { const k = sstep(16.45 + i * 0.11, 16.78 + i * 0.11, t); f.scale.y = Math.max(0.03, k); f.position.y = -0.01 - 0.07 * (1 - k);
@@ -502,7 +503,7 @@ export async function build(ctx) {
           guy(doc2, t, 'hosp', HB[0] + 1.75, HB[1] - 1.25, { face: [HB[0] + 1.55, HB[1] - 0.6], expr: 'neutral', at: W3('hosp', sx, 1.05, HB[1] - 0.6), lean: 0.2 }); reach(doc2, -1, W3('hosp', sx, 1.27, HB[1] - 0.6));
           c.focus = W3('hosp', -2.05, 1.0, -1.2); }
         else if (t < te) { const on = sstep(tr, tr + 0.06, t) * (t < tr + 0.22 ? (Math.sin(t * 95) > 0 ? 1 : 0.35) : 1); xrGlow.color.set('#ffffff').multiplyScalar(0.15 + 1.05 * on);
-          guy(doc1, t, 'hosp', 1.55, -3.2, { face: [0.9, -3.92], expr: [[0, 'neutral'], [tr + 0.38, 'shock']], at: [[0, W3('hosp', 0.9, 1.85, -3.92)], [tr + 0.42, 'cam']], pose: [[0, 'idle'], [tr + 0.05, 'point', { dur: 0.25 }]], react: [[tr + 0.42, 'take']], mouth: t > tr + 0.42 ? 0.6 : 0 });
+          guy(doc1, t, 'hosp', 1.85, -3.2, { face: [2.6, -1.4], expr: [[0, 'neutral'], [tr + 0.38, 'shock']], at: [[0, W3('hosp', 0.9, 1.85, -3.92)], [tr + 0.42, 'cam']], pose: [[0, 'idle'], [tr + 0.05, 'point', { dur: 0.25 }]], react: [[tr + 0.42, 'take']], mouth: t > tr + 0.42 ? 0.6 : 0 });
           reach(doc1, -1, W3('hosp', 1.12, 1.95, -3.75));
           if (t > tr + 0.1) sparkles(W3('hosp', 0.9, 1.75, -3.82), t, 10, 0.42, '#ffe08a', 0.07);
           c.focus = W3('hosp', 0.95, 1.75, -3.9); }
@@ -531,13 +532,14 @@ export async function build(ctx) {
         void sh; c.focus = headW(doc2); } },
     // ---------------------------------------------------------------- cells: the microscope (match cut on the lens) and 330,000 million new cells a day
     cells: { set: (c) => (c.t < T.fab ? 'hosp' : 'micro'), cap: 0.8,
-      cam: S.cams('hosp', [{ t1: T.fab - 0.5, ...S.move(S.aim([-0.3, 1.45, -2.65], { d: 3.6, yaw: 0.42, pitch: 0.06, sy: 0.48, fov: 44 }), S.aim([-0.4, 1.4, -2.75], { d: 3.0, yaw: 0.34, pitch: 0.1, sy: 0.48, fov: 44 }), { ease: 'io' }) },
-        { t1: T.fab, ...S.move(S.aim([-0.4, 1.4, -2.75], { d: 3.0, yaw: 0.34, pitch: 0.1, sy: 0.48, fov: 44 }), S.aimFrom([-0.68, 1.22, -3.0], [-0.9, 1.14, -3.42], { fov: 40 }), { ease: 'in' }) },
+      cam: S.cams('hosp', [{ t1: T.fab - 0.5, ...S.move(S.aim([-1.05, 1.5, -2.9], { d: 3.7, yaw: 1.75, pitch: 0.05, sy: 0.48, fov: 44 }), S.aim([-1.05, 1.45, -2.95], { d: 3.2, yaw: 1.45, pitch: 0.08, sy: 0.48, fov: 44 }), { ease: 'io' }) },
+        { t1: T.fab, cut: true, ...S.move(S.aimFrom([-0.45, 1.75, -2.8], [-0.9, 1.14, -3.42], { fov: 40, sy: 0.5 }), S.aimFrom([-0.8, 1.28, -3.25], [-0.9, 1.14, -3.42], { fov: 40, sy: 0.5 }), { ease: 'in' }) },
         { set: 'micro', cut: true, ...S.orbit([0, 0.2, -6], { d: 8.5, yaw: -0.25, pitch: 0.06, sy: 0.5, fov: 46 }, 0.45, { ease: 'io' }) }]),
       act(c) { const t = c.t;
         if (t < T.fab) { const tc = c.word('cuerpo');
-          guy(doc4, t, 'hosp', -0.9, -2.58, { yaw: PI, lean: 0.32, headPitch: 0.42, expr: 'happy', pose: 'idle' }); reach(doc4, 1, W3('hosp', -0.78, 1.13, -3.38)); reach(doc4, -1, W3('hosp', -1.02, 1.13, -3.38));
-          guy(you, t, 'hosp', 0.42, -2.45, { yaw: -1.25, expr: [[0, 'neutral'], [tc - 0.1, 'happy']], at: [[0, W3('hosp', -0.9, 1.2, -3.4)], [tc - 0.2, 'cam']], pose: [[0, 'idle'], [tc - 0.1, 'present', { dur: 0.3 }]], react: [[tc, 'nod']] });
+          const up = sstep(tc - 0.35, tc + 0.1, t);
+          guy(you, t, 'hosp', -1.25, -2.6, { yaw: PI - 1.05 * up, lean: 0.22 * (1 - up), headPitch: 0.24 * (1 - up), expr: [[0, 'neutral'], [tc - 0.1, 'happy']], at: t < tc - 0.2 ? undefined : 'cam', pose: [[0, 'idle'], [tc - 0.1, 'present', { dur: 0.3 }]], react: [[tc + 0.1, 'nod']] });
+          if (up < 0.5) { reach(you, 1, W3('hosp', -0.8, 1.13, -3.3)); reach(you, -1, W3('hosp', -1.0, 1.13, -3.3)); }
           if (t > T.fab - 0.35) spr('glow', W3('hosp', -0.9, 1.15, -3.4), 0.5 * sstep(T.fab - 0.35, T.fab, t), { add: true, col: '#bff0ff' });
           c.focus = t < T.fab - 0.5 ? headW(you) : W3('hosp', -0.9, 1.15, -3.42); }
         else { bgCells.forEach((cc) => { cc.visible = true; }); cellsDivide(bgCells, t, { per: 1.25, face: 'happy' });
@@ -545,22 +547,22 @@ export async function build(ctx) {
           c.focus = W3('micro', 0, 0.2, -6); } } },
     // a normal cell can only divide about 50 times (it tires with every division)
     cells2: { set: 'micro', cap: 0.8,
-      cam: S.shot('micro', S.push(null, S.aim([0, 0, 0], { d: 4.4, yaw: 0.12, pitch: 0.05, sy: 0.53, fov: 42 }), 0.82, { ease: 'io' })),
+      cam: S.shot('micro', S.orbit([0, 0, 0], { d: 5.2, yaw: -0.3, pitch: 0.05, sy: 0.53, fov: 42 }, 0.5, { ease: 'io' })),
       act(c) { const t = c.t, D = [c.word('normal'), c.word('dividirse'), c.word('50'), c.word('veces'), c.word('veces') + 0.35];
         bgCells.forEach((cc) => { cc.visible = true; cc.userData.set(0, 'neutral'); });
-        normCell.visible = true; normCell.position.set(0, 0, 0); normCell.scale.setScalar(1.55);
+        normCell.visible = true; normCell.position.set(0, 0, 0); normCell.scale.setScalar(1.15);
         let n = 0, k = 0, axis = 0.3; for (let i = 0; i < D.length; i++) { if (t > D[i] + 0.42) n = i + 1; else if (t > D[i]) { k = (t - D[i]) / 0.42; axis = 0.3 + i * 1.1; } }
         const face = n < 1 ? 'happy' : n < 3 ? 'neutral' : 'tired'; normCell.userData.set(k, face, axis); IK.grey(normCell, n * 0.14);
         normKids.forEach((kd, i) => { if (n <= i) { kd.visible = false; return; } const a = t - D[i] - 0.42, ax = 0.3 + i * 1.1, dir = V(Math.cos(ax), Math.sin(ax), -0.6).normalize();
-          kd.visible = true; kd.position.copy(dir.multiplyScalar(0.55 + 1.4 * a)); kd.scale.setScalar(1.25); kd.userData.set(0, 'happy'); IK.grey(kd, 0); });
+          kd.visible = true; kd.position.copy(dir.multiplyScalar(0.55 + 1.4 * a)); kd.scale.setScalar(0.95); kd.userData.set(0, 'happy'); IK.grey(kd, 0); });
         if (k > 0.85) spr('spark', W3('micro', 0, 0.75, 0.3), 0.5, { add: true });
         c.focus = W3('micro', 0, 0, 0); } },
     // then it runs out
     cells3: { set: 'micro', cap: 0.8,
-      cam: S.shot('micro', S.push(null, S.aim([0, -0.1, 0], { d: 3.4, yaw: 0.05, pitch: 0.12, sy: 0.5, fov: 42 }), 0.78, { ease: 'io' })),
+      cam: S.shot('micro', S.push(null, S.aim([0, -0.1, 0], { d: 4.2, yaw: 0.05, pitch: 0.12, sy: 0.5, fov: 42 }), 0.78, { ease: 'io' })),
       act(c) { const t = c.t, ta = c.word('agota'), k = sstep(ta - 0.1, ta + 0.5, t);
         bgCells.forEach((cc) => { cc.visible = true; cc.userData.set(0, 'neutral'); });
-        normCell.visible = true; normCell.position.set(0, -0.35 * k, 0); normCell.scale.set(1.55 * (1 + 0.06 * k), 1.55 * (1 - 0.2 * k), 1.55 * (1 + 0.06 * k));
+        normCell.visible = true; normCell.position.set(0, -0.35 * k, 0); normCell.scale.set(1.15 * (1 + 0.06 * k), 1.15 * (1 - 0.2 * k), 1.15 * (1 + 0.06 * k));
         normCell.userData.set(0, t < ta ? 'tired' : 'dead'); IK.grey(normCell, 0.5 + 0.5 * k);
         if (t > ta) { spr('smoke', W3('micro', 0, 0.9 + 0.5 * (t - ta), 0.2), 0.5 + 0.4 * (t - ta), { op: 0.5 * (1 - sstep(ta, ta + 0.8, t)), col: '#9a9a9a' }); }
         if (t < ta) spr('sweat', W3('micro', 0.55, 0.55, 0.5), 0.22, { rot: 0.4 });
@@ -624,9 +626,9 @@ export async function build(ctx) {
         c.focus = W3('sea', -0.75, 1.15, -1.55); } },
     // ---------------------------------------------------------------- the Greenland shark: 400 years under the ice
     shark: { set: 'arctic', cap: 0.82,
-      cam: S.shot('arctic', S.follow((t) => [-4.6 + 0.5 * (t - 44.87) + 1.6, 2.6, 0], { d: 8.2, yaw: 0.62, pitch: -0.2, sy: 0.52, fov: 44 })),
+      cam: S.shot('arctic', S.follow((t) => [-4.6 + 0.5 * (t - 44.87) + 2.2, 2.6, 0], { d: 9.5, yaw: 0.95, pitch: -0.12, sy: 0.52, fov: 44 })),
       act(c) { const t = c.t, x = -4.6 + 0.5 * (t - 44.87);
-        shark.position.set(x, 2.5 + 0.15 * Math.sin(t * 0.7), 0); shark.rotation.set(0.03 * Math.sin(t * 0.9), 0.06 * Math.sin(t * 0.6), 0.02 * Math.sin(t * 0.8)); shark.userData.tail.rotation.y = 0.3 * Math.sin(t * 1.5);
+        shark.position.set(x, 2.5 + 0.15 * Math.sin(t * 0.7), 0); shark.rotation.set(0.03 * Math.sin(t * 0.9), 0.06 * Math.sin(t * 0.6), 0.02 * Math.sin(t * 0.8)); shark.userData.tail.rotation.y = 0.3 * Math.sin(t * 1.5); light(W3('arctic', x + 2.2, 4.6, 2.2), '#cfeaff', 9, 9);
         c.focus = W3('arctic', x + 2.4, 2.6, 0); } },
     // ---------------------------------------------------------------- the bristlecone pine (California): dawn arc
     pine: { set: 'pine', cap: 0.8,
@@ -645,54 +647,56 @@ export async function build(ctx) {
         c.focus = W3('pine', 1.0, 3.2, 0); } },
     // ---------------------------------------------------------------- «Tú, no.»: back in the street, low angle, the finger wag
     you: { set: 'city', cap: 0.8,
-      cam: S.shot('city', S.push(null, S.aim(HD(-10.3, -6.3, Y0), { size: 'mcu', yaw: 0.42, pitch: -0.24, sy: 0.47, fov: 40 }), 0.86, { ease: 'io' })),
+      cam: S.shot('city', S.push(null, S.aim(HD(-10.3, -6.3, Y0), { size: 'mcu', yaw: -0.7, pitch: -0.24, sy: 0.47, sx: 0.45, fov: 40 }), 0.86, { ease: 'io' })),
       act(c) { const t = c.t, tn = c.word('no');
-        guy(you, t, 'city', -10.3, -6.3, { y: Y0, yaw: 0.35, expr: [[0, 'neutral'], [53.35, 'smirk']], at: 'cam', pose: [[0, 'pocket'], [tn - 0.25, 'idle']], react: [[tn, 'shake', { dur: 0.7 }]] });
-        const k = sstep(tn - 0.3, tn - 0.05, t) * (1 - sstep(tn + 0.75, tn + 0.95, t)); if (k > 0) { const P1 = front(you, 0.42, -0.1 + 0.07 * Math.sin((t - tn) * 18), -0.22); reach(you, -1, P1, { toFace: true }); }
+        guy(you, t, 'city', -10.3, -6.3, { y: Y0, yaw: -0.55, expr: [[0, 'neutral'], [53.35, 'smirk']], at: 'cam', pose: [[0, 'pocket'], [tn - 0.25, 'idle']], react: [[tn, 'shake', { dur: 0.7 }]] });
+        const k = sstep(tn - 0.3, tn - 0.05, t) * (1 - sstep(tn + 0.75, tn + 0.95, t)); if (k > 0) { const P1 = front(you, 0.32, 0.4 + 0.07 * Math.sin((t - tn) * 18), -0.02); reach(you, -1, P1, { toFace: true }); }
         IK.glow(you, 0.18 + 0.15 * Math.sin(t * 3)); sparkles(headW(you), t, 6, 0.55, '#ffe08a', 0.08);
         city.lights('r', 'g'); c.focus = headW(you); } },
-    // ---------------------------------------------------------------- the news (the graphic slams in on «noticias»)
+    // ---------------------------------------------------------------- the news: the anchor (MS, off-centre), whip to the graphic on «noticias»
     news: { set: 'studio', cap: 0.8,
-      cam: S.cams('studio', [{ t1: 55.45, ...S.move(S.aimFrom([3.4, 1.9, 4.6], [-0.2, 2.0, -2.6], { fov: 48, sy: 0.5 }), S.aimFrom([2.9, 1.85, 3.6], [-0.1, 1.95, -2.6], { fov: 48, sy: 0.5 }), { ease: 'io' }) },
-        S.move(S.aimFrom([2.6, 1.85, 3.1], [0.2, 2.05, -3.0], { fov: 48, sy: 0.5 }), S.aimFrom([1.9, 1.95, 1.3], [0.7, 2.25, -4.3], { fov: 46, sy: 0.5 }), { ease: 'out' })]),
+      cam: (() => { const NA = S.push(HD(-1.25, -2.45, 0), { size: 'ms', yaw: 0.3, pitch: 0.02, sy: 0.5, sx: 0.4, fov: 44 }, 0.88, { ease: 'io' }), GR = S.aimFrom([2.3, 1.9, 1.7], [0.85, 2.3, -4.3], { fov: 46, sy: 0.5 });
+        return S.cams('studio', [{ t1: 55.5, ...NA }, { t1: 55.8, ...S.whip({ pos: NA.to, look: NA.lookTo, fov: NA.fovTo, meta: NA.meta }, GR) }, S.move(GR, S.aimFrom([1.9, 1.95, 1.1], [0.75, 2.3, -4.3], { fov: 46, sy: 0.5 }), { ease: 'out' })]); })(),
       act(c) { const t = c.t, tn = c.word('noticias'), on = t > tn;
         scr.draw(on ? 'a1' : 'a0', scrDraw(on ? 1 : 0));
-        guy(anchor, t, 'studio', -1.25, -2.45, { yaw: 0.25, expr: on ? 'shock' : 'happy', at: on ? W3('studio', 1.5, 2.6, -4.3) : 'cam', mouth: 'babble', pose: on ? 'present' : 'talk', react: [[tn + 0.05, 'take']] });
+        guy(anchor, t, 'studio', -1.25, -2.45, { yaw: 0.25, expr: on ? 'shock' : 'happy', at: on ? W3('studio', 1.5, 2.6, -4.3) : 'cam', mouth: 'babble', pose: on ? 'present' : [[0, 'talk'], [54.95, 'open', { dur: 0.3 }], [55.3, 'talk', { dur: 0.3 }]], react: [[tn + 0.05, 'take']], headRoll: 0.08 * Math.sin(t * 2.3) });
         if (on) { const a = t - tn; c.flash = 0.25 * (1 - sstep(0, 0.15, a)); spr('ring', W3('studio', 1.7, 2.9, -4.2), 1 + 3 * a, { add: true, op: 0.7 * (1 - sstep(0, 0.6, a)), col: '#ffd43b' }); }
         c.focus = on ? W3('studio', 1.3, 2.6, -4.3) : headW(anchor); } },
-    // the scientists queue at your door to study you (and a magnifier in your face)
+    // the scientists queue at your door to study you: your POV from the doorway (the queue waves), then the magnifier in your face
     news2: { set: 'city', cap: 0.8,
-      cam: S.cams('city', [{ t1: 57.7, ...S.move(S.aimFrom([PORT.x + 2.3, 1.3, 4.0], [PORT.x - 1.8, 1.65, 7.7], { fov: 46, sy: 0.48 }), S.aimFrom([PORT.x + 1.9, 1.35, 4.5], [PORT.x - 1.2, 1.65, 7.8], { fov: 46, sy: 0.48 }), { ease: 'io' }) },
-        S.move(S.aimFrom([PORT.x + 1.5, 1.6, 5.6], [PORT.x - 0.25, 1.75, 7.95], { fov: 44, sy: 0.46 }), S.aimFrom([PORT.x + 1.25, 1.65, 6.0], [PORT.x - 0.25, 1.75, 7.95], { fov: 44, sy: 0.46 }), { ease: 'out' })]),
-      act(c) { const t = c.t, ts = c.word('estudiarte'), od = sstep(56.6, 57.1, t), Z = C.facade;
-        portal.userData.leaf.rotation.y = 1.5 * od;
-        guy(you, t, 'city', PORT.x + 0.05, Z - 0.5 + 0.25 * (1 - od), { y: Y0, yaw: PI + 0.35, expr: t < ts ? 'neutral' : t < ts + 0.6 ? 'shock' : 'smirk', at: t < ts ? W3('city', PORT.x - 2.5, 1.6, Z - 1.2) : magP.position, lean: -0.18 * sstep(ts, ts + 0.2, t), react: [[ts + 0.05, 'take']] });
+      cam: S.cams('city', [{ t1: 57.7, ...S.move(S.aimFrom([PORT.x + 0.05, 1.72, C.facade - 0.3], [PORT.x + 2.52, 1.5, C.facade - 2.77], { fov: 58, sy: 0.48 }), S.aimFrom([PORT.x + 0.1, 1.7, C.facade - 0.45], [PORT.x + 2.45, 1.52, C.facade - 2.85], { fov: 56, sy: 0.48 }), { ease: 'io' }) },
+        { cut: true, ...S.move(S.aimFrom([PORT.x - 1.78, 1.55, C.facade - 3.37], [PORT.x + 0.05, 1.72, C.facade - 0.5], { fov: 46, sy: 0.47, sx: 0.6 }), S.aimFrom([PORT.x - 1.55, 1.6, C.facade - 3.1], [PORT.x + 0.05, 1.74, C.facade - 0.5], { fov: 46, sy: 0.47, sx: 0.6 }), { ease: 'out' }) }]),
+      act(c) { const t = c.t, ts = c.word('estudiarte'), od = sstep(56.5, 56.9, t), Z = C.facade, pov = t < 57.7;
+        portal.userData.leaf.rotation.y = 1.5;
+        if (!pov) guy(you, t, 'city', PORT.x + 0.05, Z - 0.5, { y: Y0, yaw: PI - 0.5, expr: t < ts ? 'neutral' : t < ts + 0.6 ? 'shock' : 'smirk', at: t < ts ? headW(sci[1]) : magP.position, lean: -0.18 * sstep(ts, ts + 0.2, t), react: [[ts + 0.05, 'take']] });
+        if (pov) c.flash = 0.18 * (1 - sstep(56.39, 56.55, t)); // the door swings open on the bright street
         const pr = [magP, syrP[0], noteP[0], syrP[1], clipP, noteP[1], syrP[2]];
-        sci.forEach((d, i) => { const x = PORT.x - 1.0 - i * 0.82, z = Z - 1.2 - 0.12 * (i % 2), k = i === 0 ? sstep(ts - 0.15, ts + 0.1, t) : 0;
-          guy(d, t, 'city', x + 0.35 * k, z + 0.25 * k, { y: Y0, face: [PORT.x, Z - 0.5], expr: i === 0 && t > ts ? 'happy' : ['happy', 'neutral', 'happy', 'smirk', 'neutral', 'happy', 'neutral'][i], mouth: 'babble', react: [[57.35 + 0.05 * i, 'nod']] });
+        sci.forEach((d, i) => { const x = PORT.x + 1.2 + i * 0.8, z = Z - 1.9 - 0.12 * i, k = i === 0 ? sstep(ts - 0.15, ts + 0.1, t) : 0;
+          guy(d, t, 'city', x - 0.3 * k, z + 0.35 * k, { y: Y0, face: [PORT.x + 0.05, Z - 0.5], at: pov ? 'cam' : i === 0 ? headW(you) : undefined, expr: i === 0 && t > ts ? 'happy' : ['happy', 'neutral', 'happy', 'smirk', 'neutral', 'happy', 'neutral'][i], mouth: 'babble',
+            pose: pov && i % 2 === 1 ? [[0, 'idle'], [56.55 + 0.08 * i, 'wave', { dur: 0.25 }]] : undefined, react: [[56.6 + 0.06 * i, 'take'], [57.35 + 0.05 * i, 'nod']] });
           if (i === 0) { if (k > 0) holdIn(d, magP, -1, { f: 0.35 + 0.35 * k, r: 0.1 + 0.1 * k, dy: -0.35 + 0.35 * k, rx: -PI / 2 + 0.2, yaw: 0.2, toFace: true }); else holdIn(d, magP, -1, { f: 0.4, r: 0.2, dy: -0.5, rx: -0.4 }); }
           else if (pr[i] === syrP[0] || pr[i] === syrP[1] || pr[i] === syrP[2]) holdIn(d, pr[i], -1, { f: 0.45, r: 0.24, dy: -0.15, rx: 0, toFace: true });
-          else holdIn(d, pr[i], 1, { f: 0.4, r: 0.18, dy: -0.58, rx: -0.6 }); });
+          else if (!(pov && i % 2 === 1)) holdIn(d, pr[i], 1, { f: 0.4, r: 0.18, dy: -0.58, rx: -0.6 }); });
         if (t > ts) spr('spark', magP.position.clone().add(V(0, 0.16, 0)), 0.2 * pulse(t, ts, ts + 0.3, 0.05), { add: true });
-        c.focus = t < 57.7 ? headW(sci[1]) : headW(you); } },
-    // millions for a drop of your blood: the case opens (gold), the vial insert
-    news3: { set: 'city', cap: 0.8,
-      cam: S.cams('city', [{ t1: T.gota - 0.12, ...S.move(S.aim([PORT.x - 0.45, 1.5, C.facade - 0.85], { d: 3.6, yaw: PI - 0.3, pitch: 0.02, sy: 0.5, fov: 42 }), S.aim([PORT.x - 0.45, 1.45, C.facade - 0.85], { d: 3.0, yaw: PI - 0.15, pitch: 0.04, sy: 0.5, fov: 42 }), { ease: 'io' }) },
-        { cut: true, ...S.move(S.aimFrom([PORT.x - 0.25, 1.32, C.facade - 1.55], [PORT.x - 0.4, 1.22, C.facade - 0.95], { fov: 40, sy: 0.48 }), S.aimFrom([PORT.x - 0.27, 1.3, C.facade - 1.45], [PORT.x - 0.4, 1.22, C.facade - 0.95], { fov: 40, sy: 0.48 }), { ease: 'io' }) }]),
-      act(c) { const t = c.t, tm = c.word('millones'), tg = c.word('gota'), ts = c.word('sangre'), Z = C.facade, od = sstep(tm - 0.1, tm + 0.35, t);
+        void od; c.focus = pov ? headW(sci[1]) : headW(you); } },
+    // millions for a drop of your blood: side two-shot in profile, the case opens (gold), the vial insert
+    news3: { set: 'city', cap: 0.82,
+      cam: S.cams('city', [{ t1: T.gota - 0.12, ...S.push([PORT.x + 0.45, 1.55, C.facade - 0.85], { d: 5.3, yaw: -2.6, pitch: 0.03, sy: 0.5, fov: 42 }, 0.86, { ease: 'io' }) },
+        { cut: true, fn: () => { const p = vialP.position.clone().sub(O.city); return { pos: p.clone().add(V(-0.32, 0.14, 0.26)).toArray(), look: p.clone().add(V(0, 0.03, 0)).toArray(), fov: 38 }; }, meta: { move: 'static', size: 'ecu' } }]),
+      act(c) { const t = c.t, tm = c.word('millones'), tg = c.word('gota'), ts = c.word('sangre'), Z = C.facade, od = sstep(tm - 0.1, tm + 0.35, t), BX = PORT.x + 0.95, BZ = Z - 1.15;
         portal.userData.leaf.rotation.y = 1.5;
-        guy(you, t, 'city', PORT.x + 0.05, Z - 0.5, { y: Y0, yaw: PI + 0.45, expr: t < tm + 0.1 ? 'neutral' : t < tg ? 'shock' : 'smirk', at: t < tm ? headW(boss) : t < tg ? caseP.position : vialP.position, react: [[tm + 0.1, 'take']] });
-        guy(boss, t, 'city', PORT.x - 0.95, Z - 1.15, { y: Y0, face: [PORT.x, Z - 0.5], expr: 'smirk', mouth: t < tm + 0.5 ? 'babble' : 0, at: headW(you) });
+        guy(you, t, 'city', PORT.x + 0.05, Z - 0.5, { y: Y0, face: [BX, BZ], expr: t < tm + 0.1 ? 'neutral' : t < tg ? 'shock' : 'smirk', at: t < tm ? headW(boss) : t < tg ? caseP.position : vialP.position, react: [[tm + 0.1, 'take']] });
+        guy(boss, t, 'city', BX, BZ, { y: Y0, face: [PORT.x + 0.05, Z - 0.5], expr: 'smirk', mouth: t < tm + 0.5 ? 'babble' : 0, at: headW(you), react: [[tg + 0.5, 'nod']] });
         if (t < tg - 0.12) { holdBoth(boss, caseP, { f: 0.5, dy: -0.72, rx: 0, yaw: 0 }); caseP.userData.lid && (caseP.userData.lid.rotation.x = -1.7 * od);
           if (od > 0.1) { const G0 = caseP.position.clone().add(V(0, 0.2, 0)); light(G0.clone().add(V(0, 0.3, 0)), '#ffd060', 2.5 * od, 3); sparkles(G0, t, 10, 0.3, '#ffe08a', 0.07); spr('glow', G0, 0.6 * od, { add: true, col: '#ffd060', op: 0.6 }); } }
-        else { holdIn(boss, vialP, -1, { f: 0.5, r: 0.12, dy: -0.4, rx: 0 }); const V0 = vialP.position.clone(), F1 = V0.clone().add(V(0.02, 0.2, 0.02)); reach(you, -1, F1, { toFace: true });
+        else { holdIn(boss, vialP, -1, { f: 0.5, r: 0.12, dy: -0.4, rx: 0 }); vialP.scale.setScalar(1.8); vialP.position.y += 0.13; const V0 = vialP.position.clone(), F1 = V0.clone().add(V(0.02, 0.2, 0.02)); reach(you, -1, F1, { toFace: true });
           const a = t - tg; if (a > 0 && a < 0.4) spr('drop', F1.clone().add(V(0, 0.02 - 1.5 * a * a * 4, 0)), 0.035, { col: '#d0102a' });
           if (a > 0.35) { spr('glow', V0.clone().add(V(0, -0.03, 0)), 0.12 + 0.04 * Math.sin(t * 9), { add: true, col: t > ts ? '#ffd060' : '#ff3040' }); if (t > ts) sparkles(V0, t, 8, 0.1, '#ffe08a', 0.025); } }
-        sci.forEach((d, i) => { if (i > 3) return; guy(d, t, 'city', PORT.x - 2.0 - i * 0.8, Z - 1.3 - 0.1 * (i % 2), { y: Y0, face: [PORT.x - 0.9, Z - 1.15], expr: t > tm ? 'shock' : 'neutral', react: [[tm + 0.1 + i * 0.05, 'take']] }); });
+        sci.forEach((d, i) => { if (i > 3) return; guy(d, t, 'city', PORT.x + 2.05 + i * 0.8, Z - 1.3 - 0.1 * (i % 2), { y: Y0, face: [BX, BZ], expr: t > tm ? 'shock' : 'neutral', react: [[tm + 0.1 + i * 0.05, 'take']] }); });
         c.focus = t < tg - 0.12 ? caseP.position : vialP.position; } },
     // ---------------------------------------------------------------- the party
     fun: { set: 'party', cap: 0.8,
-      cam: S.shot('party', S.handheld(S.push(null, S.aim([0.1, 1.45, -0.8], { d: 5.6, yaw: 0.22, pitch: -0.14, sy: 0.5, fov: 50 }), 0.72, { ease: 'io' }), 'operator', 11)),
+      cam: S.shot('party', S.handheld(S.truck([0.1, 1.45, -0.8], { d: 5.4, yaw: -0.35, pitch: -0.14, sy: 0.5, fov: 50 }, 1.2, { ease: 'io' }), 'operator', 11)),
       act(c) { const t = c.t, tf = c.word('fiesta');
         guy(you, t, 'party', 0.1, -0.6, { ...dance(you, t, 0, {}), at: 'cam', jump: [tf - 0.05, { h: 0.55, dur: 0.62 }], ...(t > tf - 0.1 ? { pose: 'cheer', mouth: 0.6 } : {}) });
         const pos = [[-1.5, -0.2], [1.6, -0.4], [-0.75, -1.9], [0.95, -2.05]];
@@ -704,14 +708,14 @@ export async function build(ctx) {
         c.focus = headW(you); } },
     // you jump from a plane without a parachute (Luis holds it, aghast)... and climb out of the crater, thumbs up
     fun2: { set: (c) => (c.t < T.para + 0.05 ? 'sky' : 'field'), cap: 0.8,
-      cam: S.cams('sky', [{ t1: T.para + 0.05, ...S.move(S.aimFrom([0.6, -0.6, 7.6], [-0.85, -0.4, 1.8], { fov: 48, sy: 0.45 }), S.aimFrom([0.9, -1.4, 7.9], [-0.4, -2.6, 2.6], { fov: 48, sy: 0.45 }), { ease: 'io' }) },
+      cam: S.cams('sky', [{ t1: T.para + 0.05, ...S.move(S.aimFrom([2.5, -2.5, 9.0], [-0.6, -0.5, 1.8], { fov: 50, sy: 0.45 }), S.aimFrom([2.7, -3.3, 9.3], [-0.4, -2.2, 2.4], { fov: 50, sy: 0.45 }), { ease: 'io' }) },
         { set: 'field', cut: true, fn: (u, c) => { const y = fallY(c.t); return { pos: [0.6, 0.9, 7.4], look: [0, c.t < T.hit2 ? Math.max(1.3, y + 0.9) : 1.25 + 0.1 * Math.sin(c.t * 20) * (1 - sstep(T.hit2, T.hit2 + 0.3, c.t)), 0], fov: 46 }; }, meta: { move: 'pan', size: 'fs' } }]),
       act(c) { const t = c.t, ta = c.word('saltas');
         if (t < T.para + 0.05) { const a = Math.max(0, t - ta + 0.05), D0 = [-0.9, -1.2, 1.75];
           deck.position.set(-30 * (t - 60), 0, 0); plane.userData.prop.rotation.x = t * 45; plane.position.y = 0.1 * Math.sin(t * 2);
           guy(you, t, 'sky', D0[0] + 0.5 * a, D0[2] + 2.2 * a, { y: D0[1] + 1.2 * a - 4.9 * a * a, yaw: 0.2, expr: 'happy', pose: [[0, 'cheer'], [ta + 0.3, 'armsUp']], at: 'cam', mouth: 0.6 });
           you.root.rotation.order = 'YXZ'; you.root.rotation.x = Math.min(1.1, a * 1.6);
-          guy(fam.luis, t, 'sky', -0.35, 1.25, { y: -1.2, yaw: 0.15, expr: 'shock', mouth: 0.8, at: headW(you), pose: 'hold', react: [[ta + 0.25, 'take']] }); holdBoth(fam.luis, packP, { f: 0.42, dy: -0.6 });
+          guy(fam.luis, t, 'sky', -0.35, 1.45, { y: -1.2, yaw: 0.15, expr: 'shock', mouth: 0.8, at: headW(you), pose: 'hold', react: [[ta + 0.25, 'take']] }); holdBoth(fam.luis, packP, { f: 0.42, dy: -0.6 });
           for (let i = 0; i < 12; i++) { const u = (t * 3 + hash(i, 1)) % 1; spr('wave', W3('sky', 4 - 9 * u, -3 + 5 * hash(i, 2), 1 + 4 * hash(i, 3)), 0.5, { op: 0.35 * Math.sin(PI * u), rot: PI / 2 }); }
           c.focus = headW(you); }
         else { const y = fallY(t), hit = T.hit2, up = sstep(hit + 0.42, hit + 0.75, t);
@@ -723,37 +727,37 @@ export async function build(ctx) {
           c.focus = W3('field', 0, 1.2, 0); } } },
     // you eat whatever you want (the giant burger, the cakes)
     fun3: { set: 'party', cap: 0.8,
-      cam: S.shot('party', S.push(null, S.aim(HD(-1.6, -2.35, 0), { size: 'mcu', yaw: 0.28, pitch: -0.04, sy: 0.44, fov: 40 }), 0.85, { ease: 'io' })),
+      cam: S.shot('party', S.push(null, S.aim(HD(-1.6, -0.6, 0), { size: 'mcu', yaw: -0.15, pitch: -0.04, sy: 0.46, fov: 40 }), 0.85, { ease: 'io' })),
       act(c) { const t = c.t, tg = c.word('gana'), b1 = 66.05, chew = t > b1 ? 0.25 + 0.25 * Math.abs(Math.sin((t - b1) * 11)) : 0.15;
-        guy(you, t, 'party', -1.6, -2.35, { yaw: 0.1, expr: t < tg ? 'happy' : 'happy', mouth: t < b1 - 0.15 ? 0.75 : chew, at: t < b1 ? bigBurger.position : 'cam', react: [[tg, 'laugh', { dur: 0.6 }]] });
-        const toM = pulse(t, b1 - 0.3, b1 + 0.25, 0.18); holdBoth(you, bigBurger, { f: 0.42 + 0.0 * toM, dy: lerp(-0.55, -0.18, toM), w: 0.26, toFace: true });
+        guy(you, t, 'party', -1.6, -0.6, { yaw: 0.1, expr: t < tg ? 'happy' : 'happy', mouth: t < b1 - 0.15 ? 0.75 : chew, at: t < b1 ? bigBurger.position : 'cam', react: [[tg, 'laugh', { dur: 0.6 }]] });
+        const toM = pulse(t, b1 - 0.3, b1 + 0.25, 0.18); holdBoth(you, bigBurger, { f: 0.44, dy: lerp(-0.8, -0.55, toM), w: 0.24, toFace: true });
         if (t > b1) { const a = t - b1; for (let i = 0; i < 6; i++) spr('dust', headW(you).add(V((hash(i, 1) - 0.5) * 0.3 + 0.3 * a * (hash(i, 2) - 0.5), -0.35 - 1.2 * a * a, 0.35)), 0.06, { col: '#e8a850', op: 1 - sstep(0.3, 0.6, a) }); }
         place(cakeA, W3('party', -2.35, 0.77, -1.4), 0.3); place(cakeB, W3('party', -0.9, 0.77, -1.45), -0.4); place(fries, W3('party', -1.25, 0.77, -1.2), 0.2); place(burgerP, W3('party', -2.0, 0.77, -1.15), 0.5);
-        guy(friends[1], t, 'party', -0.05, -2.05, { face: [-1.6, -2.35], expr: t < b1 ? 'happy' : 'shock', at: headW(you), react: [[b1 + 0.1, 'take'], [tg + 0.1, 'laugh']] });
+        guy(friends[1], t, 'party', -0.35, -0.85, { face: [-1.6, -0.6], expr: t < b1 ? 'happy' : 'shock', at: headW(you), react: [[b1 + 0.1, 'take'], [tg + 0.1, 'laugh']] });
         c.focus = headW(you); } },
     // ...and you never get a hangover: the morning after, the friends wrecked, you open the curtains, fresh
     fun4: { set: 'partyDawn', cap: 0.8,
-      cam: S.shot('partyDawn', S.move(S.aimFrom([0.9, 1.35, 1.9], [-2.4, 1.15, -0.2], { fov: 48, sy: 0.5 }), S.aimFrom([0.3, 1.4, 1.6], [-2.8, 1.25, 0.1], { fov: 48, sy: 0.5 }), { ease: 'io' })),
-      act(c) { const t = c.t, tr = c.word('resaca'), op = sstep(tr - 0.35, tr + 0.05, t);
-        guy(you, t, 'partyDawn', -3.75, 0.45, { yaw: t < tr + 0.25 ? -PI / 2 : -PI / 2 + 1.9 * sstep(tr + 0.25, tr + 0.65, t), expr: 'happy', at: t < tr + 0.3 ? undefined : 'cam', pose: t < tr - 0.4 ? 'idle' : t < tr + 0.35 ? 'open' : 'armsUp', react: [[tr + 0.7, 'nod']] });
-        if (t > tr - 0.4 && t < tr + 0.3) { reach(you, -1, front(you, 0.5, 0.5 + 0.3 * op, -0.25), { toFace: true }); reach(you, 1, front(you, 0.5, -0.5 - 0.3 * op, -0.25), { toFace: true }); }
-        dawnShaft.visible = op > 0.02; light(W3('partyDawn', -3.6, 1.6, 0.5), '#ffe0b0', 6 * op, 8);
-        const zz = (cc, o) => { if (t < tr + 0.1) spr('zzz', headW(cc).add(V(0.25, 0.45 + 0.1 * Math.sin(t * 2 + o), 0)), 0.22, { rot: 0.2 }); };
-        guy(fam.luis, t, 'partyDawn', -1.1, -0.9, { y: P.seatY(fam.luis, 0.12), sit: 1, flat: true, yaw: 0.5, expr: t < tr ? 'tired' : 'shock', headRoll: t < tr ? 0.45 : 0.1, headPitch: t < tr ? 0.35 : 0, react: [[tr + 0.1, 'wince']] }); zz(fam.luis, 0);
-        if (t > tr + 0.1) handsToFace(fam.luis, sstep(tr + 0.1, tr + 0.4, t));
+      cam: S.shot('partyDawn', S.move(S.aimFrom([-0.6, 1.5, 2.6], [-3.4, 1.25, 0.2], { fov: 48, sy: 0.5 }), S.aimFrom([-0.9, 1.55, 2.4], [-3.6, 1.3, 0.3], { fov: 48, sy: 0.5 }), { ease: 'io' })),
+      act(c) { const t = c.t, tr = c.word('resaca'), op = sstep(67.3, 67.7, t);
+        guy(you, t, 'partyDawn', -3.75, 0.45, { yaw: -PI / 2 + 1.9 * sstep(67.72, 68.05, t), expr: 'happy', at: t < 67.8 ? undefined : 'cam', pose: t < 67.25 ? 'idle' : t < 67.85 ? 'open' : [[67.85, 'present'], [tr, 'armsUp', { dur: 0.25 }]], react: [[tr + 0.5, 'nod']] });
+        if (t > 67.25 && t < 67.8) { reach(you, -1, front(you, 0.5, 0.5 + 0.3 * op, -0.25), { toFace: true }); reach(you, 1, front(you, 0.5, -0.5 - 0.3 * op, -0.25), { toFace: true }); }
+        dawnShaft.visible = op > 0.02; light(W3('partyDawn', -4.3, 2.0, 0.6), '#ffe0b0', 1.3 * op, 6);
+        const zz = (cc, o) => { if (t < 67.75) spr('zzz', headW(cc).add(V(0.25, 0.45 + 0.1 * Math.sin(t * 2 + o), 0)), 0.22, { rot: 0.2 }); };
+        guy(fam.luis, t, 'partyDawn', -1.1, -0.9, { y: P.seatY(fam.luis, 0.12), sit: 1, flat: true, yaw: 0.5, expr: t < 67.7 ? 'tired' : 'shock', headRoll: t < 67.7 ? 0.45 : 0.1, headPitch: t < 67.7 ? 0.35 : 0, react: [[67.75, 'wince']] }); zz(fam.luis, 0);
+        if (t > 67.75) handsToFace(fam.luis, sstep(67.75, 68.05, t));
         guy(friends[1], t, 'partyDawn', -2.3, 1.55, { y: 0.15, yaw: PI / 2, expr: 'tired', pose: 'idle' }); friends[1].root.rotation.order = 'YXZ'; friends[1].root.rotation.x = -PI / 2; zz(friends[1], 1);
-        guy(friends[2], t, 'partyDawn', -0.1, -0.35, { y: P.seatY(friends[2], 0.12), sit: 1, flat: true, yaw: -0.3, expr: t < tr ? 'dizzy' : 'tired', headRoll: -0.4, lean: 0.35, react: [[tr + 0.2, 'wince']] }); zz(friends[2], 2);
-        if (t > tr + 0.2) handsToFace(friends[2], sstep(tr + 0.2, tr + 0.5, t));
+        guy(friends[2], t, 'partyDawn', -0.1, -0.35, { y: P.seatY(friends[2], 0.12), sit: 1, flat: true, yaw: -0.3, expr: t < 67.7 ? 'dizzy' : 'tired', headRoll: -0.4, lean: 0.35, react: [[67.85, 'wince']] }); zz(friends[2], 2);
+        if (t > 67.85) handsToFace(friends[2], sstep(67.85, 68.15, t));
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- huge plans: the list (ECU on the marker, pull back to its size)
     plan: { set: 'bed', cap: 0.82,
-      cam: S.cams('bed', [{ t1: 69.8, ...S.move(S.aimFrom([0.35, 1.5, -1.75], [0.15, 1.45, -2.92], { fov: 40, sy: 0.45 }), S.aimFrom([0.4, 1.52, -1.55], [0.05, 1.5, -2.92], { fov: 40, sy: 0.45 }), { ease: 'io' }) },
-        S.move(S.aimFrom([0.4, 1.52, -1.55], [0.05, 1.5, -2.92], { fov: 40, sy: 0.45 }), S.aimFrom([0.9, 1.55, 2.6], [-0.3, 1.5, -2.9], { fov: 48, sy: 0.46 }), { ease: 'io' })]),
+      cam: S.cams('bed', [{ t1: 69.8, ...S.move(S.aimFrom([-0.15, 1.85, -0.5], [0.45, 1.85, -2.9], { fov: 44, sy: 0.45 }), S.aimFrom([-0.2, 1.85, -0.2], [0.4, 1.8, -2.9], { fov: 44, sy: 0.45 }), { ease: 'io' }) },
+        { cut: true, ...S.move(S.aimFrom([1.0, 1.55, 2.9], [0.75, 1.5, -2.9], { fov: 48, sy: 0.46 }), S.aimFrom([0.9, 1.55, 2.4], [0.8, 1.5, -2.9], { fov: 48, sy: 0.46 }), { ease: 'io' }) }]),
       act(c) { const t = c.t, te = c.word('enormes'), n = 3 + Math.floor(sstep(69.2, 70.6, t) * 11.99);
         listT.draw('l' + n, listDraw(n));
-        const wx = -1.85 + 1.6 * ((t * 1.3) % 1), wy = 2.38 - n * 0.155;
-        guy(you, t, 'bed', 0.15, -2.3, { yaw: t < te + 0.15 ? PI + 0.25 : PI + 0.25 - 2.6 * sstep(te + 0.15, te + 0.55, t), expr: t < te ? 'neutral' : 'happy', at: t < te ? W3('bed', wx, wy, -2.9) : 'cam', pose: t < te + 0.4 ? 'idle' : 'present' });
-        if (t < te + 0.2) { const Hn = W3('bed', Math.max(-0.75, Math.min(0.6, wx + 1.2)), wy, -2.86); reach(you, -1, Hn, { toFace: true }); place(penP, handOf(you, -1).add(V(0, 0, -0.04)), 0, { rx: 0.6 }); }
+        const wx = 0.3 + 0.6 * ((t * 1.3) % 1), wy = 2.356 - 0.153 * (n - 1);
+        guy(you, t, 'bed', 1.1, -2.3, { yaw: t < te + 0.15 ? PI + 0.25 : PI + 0.25 - 2.6 * sstep(te + 0.15, te + 0.55, t), expr: t < te ? 'neutral' : 'happy', at: t < te ? W3('bed', wx, wy, -2.9) : 'cam', pose: t < te + 0.4 ? 'idle' : 'present' });
+        if (t < te + 0.2) { const Hn = W3('bed', wx, wy, -2.86); reach(you, 1, Hn, { toFace: true }); place(penP, handOf(you, 1).add(V(0, 0, -0.04)), 0, { rx: 0.6 }); }
         c.focus = t < 69.8 ? W3('bed', 0.1, 1.5, -2.9) : headW(you); } },
     // all the languages: the bubbles pop round your head
     plan2: { set: 'bed', cap: 0.82,
@@ -770,26 +774,26 @@ export async function build(ctx) {
       cam: S.shot('bed', S.move(S.aimFrom([-0.4, 0.55, 1.6], [-2.05, 2.05, -1.25], { fov: 46, sy: 0.42 }), S.aimFrom([-0.75, 0.75, 1.35], [-2.1, 2.15, -1.3], { fov: 46, sy: 0.42 }), { ease: 'io' })),
       act(c) { const t = c.t, tl1 = c.word('libros');
         guy(you, t, 'bed', BM[0], BM[1], { y: P.seatY(you, 1.42), sit: 1, yaw: 0.55, expr: 'happy', at: t < tl1 ? readBook.position : 'cam', headPitch: t < tl1 ? 0.3 : 0, react: [[tl1, 'cheer', { dur: 0.6 }]] });
-        holdBoth(you, readBook, { f: 0.42, dy: -0.55, rx: -0.8 });
+        holdBoth(you, readBook, { f: 0.45, dy: -0.88, rx: -0.9 });
         flyBooks.forEach((b, i) => { const a = t * 1.1 + i * 1.05, r = 1.1 + 0.25 * Math.sin(i), y = 1.0 + 0.9 * ((i * 0.37 + t * 0.25) % 1);
           place(b, W3('bed', BM[0] + Math.cos(a) * r, y + 0.1 * Math.sin(t * 6 + i), BM[1] + Math.sin(a) * r * 0.8), -a, { rz: 0.4 * Math.sin(t * 9 + i) }); });
         c.focus = headW(you); } },
     // all the countries: the globe spins, the pins pop; the passport fills with stamps
     plan4: { set: 'bed', cap: 0.82,
-      cam: S.cams('bed', [{ t1: 75.3, ...S.move(S.aimFrom([2.05, 1.6, -1.2], [2.2, 1.36, -2.25], { fov: 42, sy: 0.48 }), S.aimFrom([2.1, 1.55, -1.4], [2.2, 1.37, -2.25], { fov: 42, sy: 0.48 }), { ease: 'io' }) },
-        { cut: true, ...S.move(S.aimFrom([2.68, 1.42, -1.35], [2.97, 0.8, -1.98], { fov: 40, sy: 0.5 }), S.aimFrom([2.75, 1.32, -1.5], [2.97, 0.8, -1.98], { fov: 40, sy: 0.5 }), { ease: 'io' }) }]),
+      cam: S.cams('bed', [{ t1: 75.3, ...S.move(S.aimFrom([3.25, 1.75, -0.25], [3.05, 1.35, -2.25], { fov: 42, sy: 0.5 }), S.aimFrom([3.2, 1.7, -0.6], [3.05, 1.36, -2.25], { fov: 42, sy: 0.5 }), { ease: 'io' }) },
+        { cut: true, ...S.move(S.aimFrom([2.4, 1.42, -1.35], [2.7, 0.8, -1.98], { fov: 40, sy: 0.5 }), S.aimFrom([2.45, 1.32, -1.5], [2.7, 0.8, -1.98], { fov: 40, sy: 0.5 }), { ease: 'io' }) }]),
       act(c) { const t = c.t;
         const sp = 0.8 + 9 * Math.exp(-Math.max(0, t - 74.15) * 1.6); gEarth.userData.body.rotation.y = -0.35 + (t - 74.07) * sp * 0.5;
         pins.forEach((p, i) => { const t0 = 74.5 + i * 0.065; p.visible = t > t0; p.scale.setScalar(sstep(t0, t0 + 0.08, t) * (1 + 0.3 * pulse(t, t0, t0 + 0.15, 0.05))); });
-        if (t < 75.3) { guy(you, t, 'bed', 1.35, -1.9, { yaw: 0.9, expr: 'happy', at: W3('bed', 2.2, 1.38, -2.25), mouth: 'babble' }); reach(you, -1, W3('bed', 2.0 + 0.1 * Math.sin(Math.min(t, 74.4) * 12), 1.45, -2.05));
-          c.focus = W3('bed', 2.2, 1.38, -2.25); }
-        else { passport.visible = true; passport.position.set(2.97, 0.79, -1.98); passport.rotation.set(0, 0.15, 0); passport.userData.left.rotation.z = 0;
+        if (t < 75.3) { guy(you, t, 'bed', 2.35, -1.75, { yaw: 2.2, expr: 'happy', at: W3('bed', 3.15, 1.38, -2.25), mouth: 'babble' }); reach(you, 1, W3('bed', 2.95 + 0.1 * Math.sin(Math.min(t, 74.4) * 12), 1.45, -2.05));
+          c.focus = W3('bed', 3.15, 1.38, -2.25); }
+        else { passport.visible = true; passport.position.set(2.7, 0.79, -1.98); passport.rotation.set(0, 0.15, 0); passport.userData.left.rotation.z = 0;
           const ST = [75.35, 75.55, 75.72, 75.88, 76.02, 76.14], n = ST.filter((x) => t > x).length; passport.userData.pg.draw('s' + n, stampDraw(n));
           const last = ST[Math.max(0, n - 1)], ph = n ? t - last : 1, nx = ST[Math.min(ST.length - 1, n)], up = n < ST.length ? Math.min(1, ph / Math.max(0.05, nx - last - 0.05)) : 1;
-          const SP = W3('bed', 3.07, 0.8 + 0.18 * Math.sin(PI * Math.min(1, up)) * (n < ST.length ? 1 : 0.6), -1.98);
-          place(stampP, SP, 0.2); guy(you, t, 'bed', 3.55, -1.45, { yaw: -2.3, expr: 'happy', at: SP }); reach(you, -1, SP.clone().add(V(0, 0.14, 0)));
-          if (n && ph < 0.14) { spr('impact', W3('bed', 3.07, 0.82, -1.98), 0.15 * (1 - ph * 7), { rot: n }); c.shake = 0.008; }
-          c.focus = W3('bed', 2.97, 0.8, -1.98); } } },
+          const SP = W3('bed', 2.8, 0.8 + 0.18 * Math.sin(PI * Math.min(1, up)) * (n < ST.length ? 1 : 0.6), -1.98);
+          place(stampP, SP, 0.2); guy(you, t, 'bed', 3.3, -1.45, { yaw: -2.3, expr: 'happy', at: SP }); reach(you, -1, SP.clone().add(V(0, 0.14, 0)));
+          if (n && ph < 0.14) { spr('impact', W3('bed', 2.8, 0.82, -1.98), 0.15 * (1 - ph * 7), { rot: n }); c.shake = 0.008; }
+          c.focus = W3('bed', 2.7, 0.8, -1.98); } } },
     // ---------------------------------------------------------------- all the time in the world: the rooftop at sunset
     end: { set: 'roof', cap: 0.82,
       cam: S.path('roof', [{ t: 76.31, ...S.aim(HD(0, roof.edge, 0.47), { r: 95, yaw: 0.62, pitch: 0.14, sy: 0.56, fov: 44 }) }, { t: 77.6, ...S.aim(HD(0, roof.edge, 0.47), { r: 150, yaw: 1.45, pitch: 0.06, sy: 0.52, fov: 44 }) }, { t: 78.78, ...S.aim(HD(0, roof.edge, 0.47), { r: 205, yaw: 2.2, pitch: 0.03, sy: 0.5, fov: 44 }) }]),
@@ -804,22 +808,26 @@ export async function build(ctx) {
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- the family dinner seen through the window, from the cold street
     end3: { set: 'dinOut', cap: 0.8,
-      cam: S.shot('dinOut', S.push(null, S.aimFrom([-1.35, 1.5, -5.6], [-0.85, 1.2, 0.6], { fov: 38, sy: 0.5 }), 0.62, { ease: 'io' })),
+      cam: S.shot('dinOut', S.push(null, S.aimFrom([-2.6, 1.8, -5.6], [0.0, 1.3, 1.0], { fov: 38, sy: 0.5 }), 0.85, { ease: 'io' })),
       act(c) { const t = c.t; din.at(t); diner(t, { laugh: true }); for (let i = 0; i < 10; i++) { const u = ((t * 0.15 + hash(i, 6)) % 1); spr('dust', W3('din', -1.2 + (hash(i, 1) - 0.5) * 3, 3 - 3.5 * u, -3.0 - hash(i, 2)), 0.05, { op: 0.4 * Math.sin(PI * u), col: '#c8d8ff' }); }
         c.focus = W3('din', -0.75, 1.3, 1.15); } },
     // «...es para todos los demás»: inside, along the faces (they age as the camera passes), then the clock
     end4: { set: 'din', cap: 0.82,
-      cam: S.path('din', [{ t: 83.41, pos: [-0.5, 1.4, -0.62], look: [-1.65, 1.25, 0.1], fov: 40 }, { t: 83.95, pos: [0.05, 1.42, -0.62], look: [0.7, 1.28, 1.15], fov: 40 }, { t: 84.5, pos: [0.62, 1.42, -0.58], look: [1.65, 1.26, 0.1], fov: 40 },
-        { t: 85.2, pos: [1.6, 1.8, -0.62], look: [3.19, 1.92, -0.6], fov: 40 }, { t: 86.31, pos: [2.3, 1.92, -0.6], look: [3.19, 1.93, -0.6], fov: 38 }]),
+      cam: S.cams('din', [{ t1: 83.85, ...S.move({ pos: [-0.45, 1.5, -2.2], look: [-1.65, 1.35, 0.1], fov: 40 }, { pos: [-0.55, 1.5, -2.0], look: [-1.65, 1.36, 0.1], fov: 40 }, { ease: 'lin' }) },
+        { t1: 84.2, cut: true, ...S.move({ pos: [-0.6, 1.5, -2.1], look: [-0.75, 1.42, 1.15], fov: 40 }, { pos: [-0.62, 1.5, -1.9], look: [-0.75, 1.42, 1.15], fov: 40 }, { ease: 'lin' }) },
+        { t1: 84.65, cut: true, ...S.move({ pos: [0.6, 1.5, -2.1], look: [0.75, 1.42, 1.15], fov: 40 }, { pos: [0.62, 1.5, -1.9], look: [0.75, 1.42, 1.15], fov: 40 }, { ease: 'lin' }) },
+        { t1: 85.3, cut: true, ...S.move({ pos: [0.3, 1.55, -2.15], look: [1.6, 1.42, 0.1], fov: 40 }, { pos: [0.42, 1.55, -1.95], look: [1.6, 1.44, 0.1], fov: 40 }, { ease: 'lin' }) },
+        { cut: true, ...S.move({ pos: [1.5, 1.75, -1.85], look: [3.19, 1.93, -0.6], fov: 40 }, { pos: [2.45, 1.92, -0.85], look: [3.19, 1.93, -0.6], fov: 38 }, { ease: 'io' }) }]),
       act(c) { const t = c.t; din.at(t); const fk = (a, b) => sstep(a, b, t);
-        IK.setAge(fam.madre, 0.85 * fk(83.85, 84.45)); IK.setAge(fam.padre, 0.9 * fk(84.35, 84.95)); IK.setAge(fam.abuela, 0.6 * fk(83.5, 84.0));
-        diner(t, { laugh: true, aged: true });
-        c.focus = t < 83.9 ? headW(fam.abuela) : t < 84.45 ? headW(fam.madre) : t < 84.95 ? headW(fam.padre) : W3('din', 3.19, 1.95, -0.6); } },
+        IK.setAge(fam.abuela, 0.6 * fk(83.45, 83.8)); IK.setAge(fam.madre, 0.85 * fk(84.25, 84.6)); IK.setAge(fam.padre, 0.9 * fk(84.75, 85.2));
+        diner(t, { laugh: true, aged: true, cam: (cc) => (cc === fam.abuela && t < 83.85) || (cc === you && t > 83.8 && t < 84.25) || (cc === fam.madre && t > 84.15 && t < 84.7) || (cc === fam.padre && t > 84.6 && t < 85.35) });
+        c.focus = t < 83.85 ? headW(fam.abuela) : t < 84.2 ? headW(you) : t < 84.65 ? headW(fam.madre) : t < 85.3 ? headW(fam.padre) : W3('din', 3.19, 1.95, -0.6); } },
   };
   // the dinner: abuela (left end), you and madre (facing the window), padre (right end); laughing
   function diner(t, o = {}) { const S0 = din.seats, at = (k) => { const [x, z, yaw] = S0[k]; return { x, z, yaw }; };
     const seat = (cc, k, ph, ex = {}) => { const s = at(k); guy(cc, t, 'din', s.x, s.z, { ...(o.aged ? IK.aged(cc, {}) : {}), y: P.seatY(cc, 0.5), sit: 1, yaw: s.yaw, expr: 'happy', mouth: 'babble', react: o.laugh ? [[80.4 + ph, 'laugh', { dur: 1.2 }], [82.6 + ph * 0.7, 'laugh', { dur: 1.0 }]] : undefined, ...ex }); };
-    seat(fam.abuela, 2, 0.3, { at: headW(you) }); seat(you, 4, 0.0, { at: headW(fam.madre) }); seat(fam.madre, 5, 0.5, { at: headW(you) }); seat(fam.padre, 3, 0.15, { at: headW(fam.abuela) }); }
+    const L = (cc, other) => (o.cam && o.cam(cc) ? 'cam' : headW(other));
+    seat(fam.abuela, 2, 0.3, { at: L(fam.abuela, you) }); seat(you, 4, 0.0, { at: L(you, fam.madre) }); seat(fam.madre, 5, 0.5, { at: L(fam.madre, you) }); seat(fam.padre, 3, 0.15, { at: L(fam.padre, fam.abuela) }); }
   function fallY(t) { const a = T.hit2 - t; return a > 0 ? 0.0 + 3.2 * a + 9 * a * a : 0; }
   let pineGrey = 0;
 
@@ -847,7 +855,7 @@ export async function build(ctx) {
     sea: { group: G.sea, env: SEA, apply: indoor },
     arctic: { group: G.arctic, env: ARC, apply: indoor },
     pine: { group: G.pine, env: DAWN, apply: skyOf({ top: '#3a4a8a', mid: '#e89a8a', hor: '#ffc890' }) },
-    studio: { group: G.studio, env: RIG.screenGlow({ color: '#9ac8ff', side: 1, exposure: 1.2 }), apply: indoor },
+    studio: { group: G.studio, env: { ...RIG.screenGlow({ color: '#9ac8ff', side: 1, exposure: 1.05 }), bloom: 0.45, bloomThreshold: 1.15 }, apply: indoor },
     party: { group: G.party, env: PARTY, apply: indoor },
     partyDawn: { group: G.party, env: RIG.interior({ window: proom.window }), apply: indoor },
     sky: { group: G.sky, env: SKYE, apply: skyOf({ top: '#1e5ab8', mid: '#7ab8ec', hor: '#d8ecf8' }) },
@@ -864,10 +872,10 @@ export async function build(ctx) {
     title: IK.card.title('¿Y SI FUERAS', 'INMORTAL?', 'VERSIÓN EXTREMA'),
     n330: IK.card.count(330000, 'MILLONES AL DÍA', { size: 'm', cdur: 0.9 }),
     n50: IK.card.count(0, 'DIVISIONES', { from: 50, cdur: 1.2, cdelay: 0.35 }),
-    inf: IK.card.fact('∞', 'SIN LÍMITE', { gold: true, size: 'm' }),
+    inf: IK.card.fact('∞', 'SIN LÍMITE', { gold: true, size: 'inf' }),
     cm: IK.card.fact('&lt; 0,5 cm', 'MEDUSA INMORTAL', { size: 's' }),
-    n400: IK.card.count(400, 'AÑOS', { pill: 'GROENLANDIA', pillCls: 'blue', cdelay: 1.3, cdur: 0.7 }),
-    n5000: IK.card.count(5000, 'AÑOS', { pill: 'CALIFORNIA', prefix: '≈', cdelay: 1.35, cdur: 0.6 }),
+    n400: IK.card.count(400, 'AÑOS', { pill: 'GROENLANDIA', pillCls: 'blue', cdelay: 0.55, cdur: 0.8 }),
+    n5000: IK.card.count(5000, 'AÑOS', { pill: 'CALIFORNIA', prefix: '≈', cdelay: 0.45, cdur: 0.95 }),
     money: IK.card.count(1000000, '€', { size: 'm', gold: true, cdur: 0.8 }),
   };
   IK.cue(tl, 'n330', wT('330.000')); IK.cue(tl, 'n50', wT('50')); IK.cue(tl, 'inf', wT('límite')); IK.cue(tl, 'cm', wT('medio'));
@@ -875,7 +883,7 @@ export async function build(ctx) {
   tl.cues.sort((a, b) => a.t - b.t);
 
   return {
-    sets, shots, cards: CARDS, css: IK.CSS, dbg: { O, you, fam, C, BAL, PORT, T },
+    sets, shots, cards: CARDS, css: IK.CSS + '.sc .ik-big.inf { font-size: 300px; line-height: 0.8; -webkit-text-stroke-width: 26px; }', dbg: { O, you, fam, C, BAL, BALS, PORT, T, vialP, boss, sci },
     cine: { whip: 'yaw', sway: 'shot', snapShadows: true, dof: 'auto' },
     frame(t) {
       fx.reset();

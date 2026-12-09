@@ -1084,10 +1084,11 @@ export function wallClock(o = {}) {
 // for six (top at y = 0.76) with the cloth, the dinner and candles, the pendant lamp, a sideboard with photos and the wall
 // clock on the right wall; o.xmas adds the tree, garlands and a red runner. Outside the window: the facade, so the camera can
 // look in from the street (z < -2.6). Returns { group, room, table: { x, z, y }, seats: [[x, z, yaw] x6], clock, xmas,
-// win: { x, y, z }, at(t) }. o.open: the walls left open (default ['front']; [] closes the room so the camera can look at +z)
+// win: { x, y, z }, at(t) }. o.open: the walls left open (default ['front']; [] closes the room so the camera can look at +z);
+// o.muntins: false removes the window cross (for shots through the glass)
 export function diningRoom(root, o = {}) {
   const g = new THREE.Group(); root.add(g); const w = 6.4, d = 5, h = 2.85;
-  const room = K.room({ w, d, h, wall: 'wallpaper', wallColor: o.wall || '#e8d8b0', floor: 'boards', floorColor: '#8a5a38', window: { wall: 'back', x: -1.2, y: 1.45, w: 1.4, h: 1.5, view: 'night', light: 1.2, curtains: '#a83a32' }, door: { wall: 'left', x: 1.2 }, wainscot: { color: '#8a5a38' }, seed: 31, open: o.open });
+  const room = K.room({ w, d, h, wall: 'wallpaper', wallColor: o.wall || '#e8d8b0', floor: 'boards', floorColor: '#8a5a38', window: { wall: 'back', x: -1.2, y: 1.45, w: 1.4, h: 1.5, view: 'night', light: 1.2, curtains: '#a83a32', muntins: o.muntins }, door: { wall: 'left', x: 1.2 }, wainscot: { color: '#8a5a38' }, seed: 31, open: o.open });
   g.add(room.group);
   if (o.open && !o.open.includes('front')) K.wallDecor(room.decor('front'), { w, h, frames: 2, seed: 35 });
   K.wallDecor(room.decor('back'), { w, h, frames: 3, avoid: [[-2.0, 0.6, -0.4, 2.3]], seed: 33 });
@@ -1131,7 +1132,7 @@ export function diningRoom(root, o = {}) {
   // outside: the facade round the window (the camera can look in from the street)
   const ext = new THREE.Group(); g.add(ext); const fcol = '#e3b49a';
   const fT = tex(512, 512, (c, W) => { c.fillStyle = fcol; c.fillRect(0, 0, W, W); for (let i = 0; i < 2500; i++) { c.fillStyle = hash(i, 71) > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(60,30,10,0.07)'; c.fillRect(hash(i, 72) * W, hash(i, 73) * W, 4, 3); } });
-  for (const [x, y, ww, hh] of [[-3.8, 1.6, 5.2, 5.6], [2.7, 1.6, 6.6, 5.6], [-1.2, 3.8, 1.4, 1.2], [-1.2, -0.6, 1.4, 1.2]]) { const pnl = mesh(new THREE.PlaneGeometry(ww, hh), toonMat('#ffffff', { map: fT }), { cast: false }); pnl.position.set(x - (x < -1.2 ? -0.1 : 0), y, -d / 2 - 0.14); pnl.rotation.y = PI; ext.add(pnl); }
+  for (const [x, y, ww, hh] of [[-4.5, 1.6, 5.2, 5.6], [2.8, 1.6, 6.6, 5.6], [-1.2, 3.8, 1.4, 1.2], [-1.2, -0.6, 1.4, 1.2]]) { const pnl = mesh(new THREE.PlaneGeometry(ww, hh), toonMat('#ffffff', { map: fT }), { cast: false }); pnl.position.set(x, y, -d / 2 - 0.14); pnl.rotation.y = PI; ext.add(pnl); }
   ext.add(box(1.75, 0.08, 0.35, '#f4efe4', -1.2, 0.62, -d / 2 - 0.25, 0.006));
   for (const s of [-1, 1]) { const sh = box(0.75, 1.6, 0.04, '#3e6e4e', -1.2 + s * 1.12, 1.45, -d / 2 - 0.2, 0.006); sh.rotation.y = s * 0.5; ext.add(sh); }
   for (let j = 0; j < 4; j++) ext.add(ball(0.09, j % 2 ? '#4a8a3a' : '#e8304a', -1.5 + j * 0.2, 0.78, -d / 2 - 0.3, 0.004, 8));
