@@ -284,8 +284,8 @@ function hookShot(t, t0) { // frame 0 and the loop: eye at the eyepiece, giant g
   son.head.rotation.z = Math.sin(t * 7) * 0.025; son.body.position.y = Math.sin(t * 13) * 0.004; placeGrainOnStage(t);
   const s = stageW(); // macro foreground grain in tweezers, near the camera
   const cp = v3(e.x - 0.62, e.y + 0.12, e.z + 2.1 - k * 0.06), lk = v3(e.x - 0.04, e.y + 0.16, e.z + 0.1);
-  const fw = lk.clone().sub(cp).normalize(), rt = fw.clone().cross(v3(0, 1, 0)).normalize(), up = rt.clone().cross(fw); const fg = cp.clone().addScaledVector(fw, 0.55).addScaledVector(rt, 0.06).addScaledVector(up, -0.085); grain.position.copy(fg); grain.rotation.set(0.25, 0.4, 1.25 + Math.sin(t * 2) * 0.05); grain.scale.set(0.075 * 0.42, 0.075, 0.075 * 0.42);
-  twz.position.copy(fg).addScaledVector(rt, 0.15).addScaledVector(up, 0.06); twz.rotation.set(0.2, 0.4, -1.15); brush.visible = false;
+  const fw = lk.clone().sub(cp).normalize(), rt = fw.clone().cross(v3(0, 1, 0)).normalize(), up = rt.clone().cross(fw); const fg = cp.clone().addScaledVector(fw, 0.55).addScaledVector(rt, 0.055).addScaledVector(up, -0.095); grain.position.copy(fg); grain.rotation.set(0.25, 0.4, 1.25 + Math.sin(t * 2) * 0.05); grain.scale.set(0.108 * 0.42, 0.108, 0.108 * 0.42);
+  twz.position.copy(fg).addScaledVector(rt, 0.17).addScaledVector(up, 0.065); twz.rotation.set(0.2, 0.4, -1.15); brush.visible = false;
   return [cp, lk]; }
 function draw(t) {
   camera.up.set(0, 1, 0); scene.background.set(0xb9b0ff);
@@ -347,7 +347,7 @@ function draw(t) {
       const k = (t - A22) / (A23 - A22); calM.map = calT[1]; place(son, 0, -0.2, 0); sit(son); expr(son, 'sly', t); son.head.rotation.set(0, 0.35, 0.05); son.armR.rotation.set(-1.4, 0, -0.35);
       ojeras.forEach(o => { o.visible = true; o.scale.set(0.95, 0.7, 0.6); }); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.05, 0.05)); twz.visible = true; twz.position.copy(hp); twz.rotation.set(-0.6, 0, 0.3);
       grain.visible = true; grain.position.copy(twz.localToWorld(v3(0, -0.27, 0))); grain.scale.set(0.05 * 0.42, 0.05, 0.05 * 0.42);
-      cp = v3(lerp(1.05, 0.95, k), 2.2, lerp(2.9, 2.7, k)); lk = v3(0.42, 1.78, -0.8); f = 42; sunAt(v3(0, 1, 0.3), 3);
+      cp = v3(lerp(1.0, 0.9, k), 1.95, lerp(2.95, 2.75, k)); lk = v3(0.28, 1.45, -0.8); f = 42; sunAt(v3(0, 1, 0.3), 3);
     } else if (t >= A23) { [cp, lk] = hookShot(t, A23 - 0.6); f = 40; calM.map = calT[1]; sunAt(v3(0, 1.2, 0.3), 3); }
   }
   // ---------------------------------------------------------------- POV through the microscope
@@ -401,7 +401,7 @@ function draw(t) {
       son.body.rotation.x = 0.1; son.head.rotation.set(0.25, 0, 0); son.armL.rotation.set(-1.0, 0, 0.2);
       son.armR.rotation.set(-1.0 + (wr ? Math.sin(t * 55) * 0.08 : 0), (wr ? Math.sin(t * 37) * 0.25 : 0), -0.3); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.06, 0.06));
       pen.visible = true; pen.position.copy(hp); pen.rotation.set(-0.5, 0, 0.3); const h = hw(son);
-      if (wr) glyphs.forEach((g, i) => { const q = ((t - WRITE0) * 1.6 + i / glyphs.length) % 1; g.visible = true; const a = h.clone().add(v3(0, 0.5, 0)), b = hp.clone(), c = h.clone().add(v3((rnd(i) - 0.5) * 1.2, 0.9, -0.2));
+      if (wr) glyphs.forEach((g, i) => { const q = ((t - WRITE0) * 1.6 + i / glyphs.length) % 1; g.visible = true; const sd = i % 2 ? 1 : -1, a = h.clone().add(v3(sd * 0.5, 0.05, 0.1)), b = hp.clone(), c = h.clone().add(v3(sd * (0.75 + rnd(i) * 0.35), -0.25, 0.3));
         g.position.copy(bez(a, c, b, q)); const s = Math.sin(q * Math.PI); g.scale.set(0.2 * s + 0.02, 0.1 * s + 0.01, 1); });
       cp = v3(CX - 0.3 + lerp(0.35, 0.3, k), 1.72, lerp(-2.6, -2.45, k)); lk = v3(CX - 0.3, 1.32, -0.6); f = 44; sunAt(h, 3); shake = wr ? 0.004 : 0;
     } else if (t < A17) { // S17: "te lo sabes" — astonished ECU looking at his own hand
@@ -421,9 +421,9 @@ function draw(t) {
       mag.visible = true; const hs = son.head.localToWorld(v3(-0.5, 0.3, 0.05)); mag.position.copy(hs).add(v3(0.05, Math.sin(t * 6) * 0.03, -0.05)); mag.lookAt(cp); mag.rotation.z += 0.4;
     } else if (t < A20) { // S20: he lifts the exam over his head — 10! — low angle, classmates applaud
       const k = (t - A19) / (A20 - A19); place(son, SON_C.x, SON_C.z + 0.25, Math.PI); examDraw(1, 1); expr(son, 'proud', t); son.body.position.y = Math.abs(Math.sin(t * 9)) * 0.08; son.armL.rotation.set(-2.55, 0, -0.3); son.armR.rotation.set(-2.55, 0, 0.3);
-      son.root.updateMatrixWorld(true); examDesk.visible = false; examHand.position.copy(son.handL.localToWorld(v3(0, 0, 0)).lerp(son.handR.localToWorld(v3(0, 0, 0)), 0.5).add(v3(0, 0.42, -0.1))); examHand.rotation.set(0.2, Math.PI, 0);
+      son.root.updateMatrixWorld(true); examDesk.visible = false; examHand.position.copy(son.handL.localToWorld(v3(0, 0, 0)).lerp(son.handR.localToWorld(v3(0, 0, 0)), 0.5).add(v3(0, 0.62, -0.1))); examHand.rotation.set(0.3, Math.PI, 0);
       [kid1, kid2].forEach((c, i) => { expr(c, 'clap', t); const cl = Math.sin(t * 18 + i) * 0.25; c.armL.rotation.set(-1.4, 0, -0.35 + cl); c.armR.rotation.set(-1.4, 0, 0.35 - cl); c.head.rotation.x = -0.1; });
-      const h = hw(son); cp = v3(SON_C.x + lerp(0.45, 0.35, k), 0.95, lerp(-2.75, -2.6, k)); lk = v3(SON_C.x, 1.95, -0.1); f = 46; sunAt(h, 4);
+      const h = hw(son); cp = v3(SON_C.x + lerp(0.45, 0.35, k), 0.95, lerp(-2.75, -2.6, k)); lk = v3(SON_C.x, 2.15, -0.1); f = 46; sunAt(h, 4);
     } else if (t < A21) { // S21: close — exam next to his face, ✓ APROBADO
       const k = (t - A20) / (A21 - A20); place(son, SON_C.x, SON_C.z + 0.25, Math.PI); examDraw(1, 1); expr(son, 'proud', t); son.armR.rotation.set(-2.2, 0, -0.1); son.head.rotation.set(0, -0.2, -0.1); examDesk.visible = false;
       son.root.updateMatrixWorld(true); examHand.position.copy(son.handR.localToWorld(v3(0, 0.05, 0.05))).add(v3(-0.25, 0.1, -0.05)); examHand.rotation.set(0, Math.PI + 0.15, 0.06);
