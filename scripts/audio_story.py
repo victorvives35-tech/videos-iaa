@@ -7122,17 +7122,17 @@ def score_oz():
     # strings in the hospital; the cool bass for the studio men and the nurse; the bassoon again for Haley; slow harp for the
     # bin and the photos; bells for what they couldn't erase; the vaudeville again for the song; a lead for "you don't sink",
     # a hoedown for the country comedy, the cool bass for the detective; slow strings to the end
-    dread = {"hook": dict(drone=1, cel=0.8), "hookb": dict(drone=1, cel=1, trem=0.6), "breathe": dict(drone=0.8, cel=1),
+    dread = {"hook": dict(drone=1, cel=0.8), "hook2": dict(drone=1, cel=1, trem=0.5), "hookb": dict(drone=1, cel=1, trem=0.6), "breathe": dict(drone=0.8, cel=1),
              "night": dict(drone=1, cel=0.7), "gasp": dict(drone=1, trem=1, pulse=1), "gasp2": dict(drone=1, trem=1, pulse=0.7),
-             "lungs": dict(drone=1, cel=1, pulse=0.6)}
-    puppy = {"title": dict(pizz=1, xylo=1, clar=1, wood=1), "mgm": dict(pizz=1, clar=1, wood=0.7), "scare": dict(pizz=1, xylo=1, clar=1, wood=1, bsn=0.6),
+             "lungs": dict(drone=1, cel=1, pulse=0.6), "lungs2": dict(drone=1, cel=1, pulse=0.6)}
+    puppy = {"title": dict(pizz=1, xylo=1, clar=1, wood=1), "title2": dict(pizz=1, xylo=1, clar=1, wood=1), "mgm": dict(pizz=1, clar=1, wood=0.7), "scare": dict(pizz=1, xylo=1, clar=1, wood=1, bsn=0.6),
              "song": dict(pizz=1, xylo=1, clar=1, wood=0.8), "song2": dict(pizz=1, xylo=1, clar=1, wood=1), "lips": dict(pizz=1, clar=0.8, wood=0.6)}
     sneak = {"swap": dict(bsn=1, pizz=0.8), "swap2": dict(bsn=1, pizz=1, snap=0.8), "tin": dict(bsn=1, pizz=1, glk=1),
              "makeup": dict(pizz=1, glk=0.8), "powder": dict(pizz=1, bsn=0.8, glk=1), "powder2": dict(pizz=1, bsn=1, glk=0.7, snap=0.6),
              "haley": dict(bsn=1, pizz=1), "haley2": dict(bsn=1, pizz=0.7, snap=0.8), "paste": dict(bsn=1, pizz=1, glk=0.7), "paste2": dict(pizz=1, glk=1)}
     slow = {"hosp": dict(pad=1, bass=0.8, harp=0.6), "tent": dict(pad=1, harp=1, bass=0.8, solo=0.8),
             "scrap": dict(pad=1, harp=1, bass=0.7), "photos": dict(pad=1, harp=1, glk=0.7, solo=0.8),
-            "end": dict(pad=1, harp=1, bass=1, glk=0.7), "end2": dict(pad=1, harp=1, bass=0.8, solo=1), "end3": dict(pad=1, harp=1, solo=1, bass=0.6)}
+            "end": dict(pad=1, harp=1, bass=1, glk=0.7), "end2": dict(pad=1, harp=1, bass=0.8, solo=1), "end3": dict(pad=1, harp=1, solo=1, bass=0.6), "end4": dict(pad=1, harp=1, solo=1, bass=0.6)}
     heist = {"suits": dict(bass=1, keys=0.8, vib=0.7), "nurse": dict(bass=1, hat=1, keys=1, lead=0.8),
              "later": dict(bass=1, hat=0.8, keys=1, lead=1), "barnaby": dict(bass=1, hat=1, vib=1, keys=0.6)}
     polka = {"jed": dict(acc=1, tuba=1, pah=1, clar=0.8, perc=0.8)}
@@ -7195,9 +7195,9 @@ def score_oz():
             k += 1
 
     # ---- ambiences: the studio hum on the stage, a room tone in the offices, crickets at night, the hospital hum
-    sfx += hum(steps([(t0("hosp"), t1("lungs"), 1.0)], 0.2)) * 0.02
+    sfx += hum(steps([(t0("hosp"), t1("lungs2"), 1.0)], 0.2)) * 0.02
     loop_at(S["crickets"], t0("night"), t1("gasp2"), 0.03)
-    loop_at(babble(4.0, 6), t0("title"), t1("title"), 0.025)
+    loop_at(babble(4.0, 6), t0("title"), t1("title2"), 0.025)
     loop_at(babble(4.0, 6), t0("scare"), t1("scare"), 0.03)
     loop_at(babble(4.0, 6), t0("haley"), t1("haley2"), 0.025)
 

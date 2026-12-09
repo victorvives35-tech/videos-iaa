@@ -24,15 +24,15 @@
 @captions: v2
 @endfade: 0
 
-{pause:-0.03}{cam:hook}{card:hook}[whispers] El maquillaje del *Hombre de Hojalata* dejó a su actor sin respiración... {cam:hookb}[surprised] y luego lo borraron de la película.
-{cam:title!}{card:title}Eres *Buddy Ebsen*, bailarín, y es 1938. {cam:mgm}El estudio MGM te ficha para *El mago de Oz*... {cam:scare}como el *Espantapájaros*.
+{pause:-0.03}{cam:hook}{card:hook}[whispers] El maquillaje del *Hombre de Hojalata* {cam:hook2}dejó a su actor sin respiración... {cam:hookb}[surprised] y luego lo borraron de la película.
+{cam:title!}{card:title}Eres *Buddy Ebsen*, bailarín, {cam:title2}y es 1938. {cam:mgm}El estudio MGM te ficha para *El mago de Oz*... {cam:scare}como el *Espantapájaros*.
 {cam:swap!}Pero otro actor, Ray Bolger, quiere ese papel, {cam:swap2}y el estudio os los *cambia*. {cam:tin}Tú serás el *Hombre de Hojalata*.
 {cam:makeup!}Para que parezcas de metal, te pintan la cara de blanco {cam:powder}y encima te *espolvorean aluminio*. {cam:powder2}Varias veces al día. {cam:breathe}Y tú lo *respiras*.
 {cam:night!}{card:night}A los diez días de rodaje, una noche, {cam:gasp}de repente *no puedes respirar*. {cam:gasp2}Crees que te mueres.
-{cam:hosp!}Acabas en el hospital, {cam:tent}metido en una *tienda de oxígeno*. {cam:lungs}Años después contarías que tenías los pulmones cubiertos de *aluminio*.
+{cam:hosp!}Acabas en el hospital, {cam:tent}metido en una *tienda de oxígeno*. {cam:lungs}Años después contarías que tenías los pulmones {cam:lungs2}cubiertos de *aluminio*.
 {cam:suits!}En el estudio no se creen que estés enfermo... {cam:nurse}hasta que una enfermera, furiosa, les para los pies.
 {cam:haley!}Mientras te recuperas, traen a otro actor: *Jack Haley*. {cam:haley2}Nadie le cuenta por qué. {cam:paste}A él el aluminio ya no se lo echan en polvo: {cam:paste2}se lo pintan en *pasta*.
 {cam:scrap!}Todo lo que habías rodado, a la *basura*. {cam:photos}De ti con el traje solo quedan unas fotos.
 {cam:voice!}{card:voice}Pero hay algo que no pudieron borrar. {cam:song}En una parte de la canción *We're Off to See the Wizard*, {cam:song2}el que canta... *eres tú*. {cam:lips}Haley solo mueve los labios.
 {cam:later!}Y tú no te hundes: {cam:jed}triunfas en la tele con *The Beverly Hillbillies* {cam:barnaby}y luego como el detective *Barnaby Jones*.
-{cam:end!}{card:end}Vives hasta los *95 años*. {cam:end2}Más que Haley, más que Bolger... {cam:end3}[softly] más que todos los protagonistas de la película que te dejó sin aire.
+{cam:end!}{card:end}Vives hasta los *95 años*. {cam:end2}Más que Haley, más que Bolger... {cam:end3}[softly] más que todos los protagonistas de la película {cam:end4}que te dejó sin aire.
