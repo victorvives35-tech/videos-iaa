@@ -4,7 +4,7 @@
   "v": "harry",
   "text": "[excited] Te dejas la luz del baño encendida y, a doce metros, el bigote de tu padre lo detecta.",
   "t0": 0,
-  "t1": 4.679,
+  "t1": 4.499,
   "w0": 0,
   "w1": 17
  },
@@ -12,8 +12,8 @@
   "i": 1,
   "v": "roger",
   "text": "[shouting] ¿Quién se ha dejado la luz?",
-  "t0": 4.879,
-  "t1": 6.56,
+  "t0": 4.699,
+  "t1": 6.307,
   "w0": 18,
   "w1": 23
  },
@@ -21,8 +21,8 @@
   "i": 2,
   "v": "harry",
   "text": "Cuatro segundos. Y eso que la bombilla gasta dos milésimas de euro a la hora.",
-  "t0": 6.66,
-  "t1": 10.985,
+  "t0": 6.407,
+  "t1": 10.566,
   "w0": 24,
   "w1": 38
  },
@@ -30,8 +30,8 @@
   "i": 3,
   "v": "roger",
   "text": "[angry] ¿Tú te crees que soy el dueño de la compañía de la luz?",
-  "t0": 11.185,
-  "t1": 13.78,
+  "t0": 10.766,
+  "t1": 13.293,
   "w0": 39,
   "w1": 51
  },
@@ -39,8 +39,8 @@
   "i": 4,
   "v": "harry",
   "text": "[laughs] Esa noche se duerme con la tele de cincuenta y cinco pulgadas puesta. Intentas apagarla...",
-  "t0": 13.88,
-  "t1": 19.054,
+  "t0": 13.393,
+  "t1": 18.368,
   "w0": 52,
   "w1": 66
  },
@@ -48,8 +48,8 @@
   "i": 5,
   "v": "roger",
   "text": "[sleepy] No la quites... que la estoy viendo.",
-  "t0": 19.304,
-  "t1": 21.989,
+  "t0": 18.618,
+  "t1": 21.228,
   "w0": 67,
   "w1": 73
  },
@@ -57,8 +57,8 @@
   "i": 6,
   "v": "harry",
   "text": "Así que lo más probable es que te quedes sin luz en el baño...",
-  "t0": 22.109,
-  "t1": 24.7,
+  "t0": 21.348,
+  "t1": 23.84,
   "w0": 74,
   "w1": 87
  },
@@ -66,8 +66,8 @@
   "i": 7,
   "v": "harry",
   "text": "[whispers] y con ñus hasta las seis de la mañana.",
-  "t0": 24.78,
-  "t1": 27.191,
+  "t0": 23.92,
+  "t1": 26.235,
   "w0": 88,
   "w1": 96
  },
@@ -75,8 +75,8 @@
   "i": 8,
   "v": "harry",
   "text": "Sígueme para más datos raros.",
-  "t0": 27.311,
-  "t1": 28.816,
+  "t0": 26.355,
+  "t1": 27.801,
   "w0": 97,
   "w1": 101
  }
