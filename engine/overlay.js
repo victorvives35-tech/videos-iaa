@@ -81,10 +81,14 @@ export class Overlay {
     if (c !== this.lastCap) {
       this.cap.innerHTML = c ? c.words.map((w) => `<span class="${w.hl ? 'hl' : ''}">${escapeHtml(w.text)}</span>`).join(' ') : '';
       this.lastCap = c;
+      // "@captions: v2": a chunk wider than the safe width (clear of the Shorts/TikTok side buttons) is scaled down
+      // to fit instead of running off the frame; same font and colours, only smaller for long chunks.
+      this.capFit = 1;
+      if (c && tl.settings.captions === 'v2') { const w = this.cap.scrollWidth; if (w > 0) this.capFit = Math.min(1, 800 / w); }
     }
     if (c) {
-      const s = t - c.start;
-      const k = s < 0.07 ? 0.78 + (s / 0.07) * 0.34 : 1.12 - Math.min(1, (s - 0.07) / 0.09) * 0.12;
+      const s = t - c.start, fit = this.capFit ?? 1, over = fit < 1 ? 0.06 : 0.12;
+      const k = (s < 0.07 ? 0.78 + (s / 0.07) * (0.22 + over) : 1 + over - Math.min(1, (s - 0.07) / 0.09) * over) * fit;
       this.cap.style.transform = `translate(-50%, -50%) scale(${k.toFixed(3)})`;
       this.cap.style.opacity = 1;
       this.cap.style.top = `${((info.capY ?? 0.66) * 100).toFixed(1)}%`;

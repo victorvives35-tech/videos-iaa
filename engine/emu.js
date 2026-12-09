@@ -183,8 +183,28 @@ export class EmuFlock {
     this.helmet.count = this.nh; this.helmet.userData.outline.count = this.nh; this.helmet.instanceMatrix.needsUpdate = true;
     if (this.body.instanceColor) { this.body.instanceColor.needsUpdate = true; this.neck.instanceColor.needsUpdate = true; }
     this.group.visible = this.n > 0;
+    this._actors();
+  }
+
+  // C1 actor registry: one empty Object3D per emu drawn this frame (made on demand, never more than were added), placed
+  // at its head centre, with userData.actor = { head, R, char: flock, index } (non-enumerable). No geometry: no pixels.
+  _actors() {
+    const P = this._proxies || (this._proxies = []);
+    while (P.length < this.n) {
+      const o = new THREE.Object3D(), i = P.length, flock = this;
+      o.matrixAutoUpdate = false; o.name = `emu${i}`;
+      Object.defineProperty(o.userData, 'actor', { configurable: true, writable: true, enumerable: false,
+        value: { head: o, char: flock, index: i, kind: 'emu', get R() { return 0.12 * _ws.setFromMatrixScale(o.matrixWorld).x; } } });
+      this.group.add(o); P.push(o);
+    }
+    for (let i = 0; i < P.length; i++) {
+      const o = P[i]; o.visible = i < this.n;
+      if (!o.visible) continue;
+      this.head.getMatrixAt(i, o.matrix); o.matrix.multiply(_hc); o.matrixWorldNeedsUpdate = true;
+    }
   }
 }
+const _ws = new THREE.Vector3(), _hc = new THREE.Matrix4().makeTranslation(0, 0.05, 0.03);
 
 // stride phase for an emu that has covered `dist` units (no foot sliding): ~2.6 units per stride
 export const stride = (dist, len = 2.6) => (dist / len) * Math.PI * 2;

@@ -179,7 +179,7 @@ const DENSE_BOKEH = `
     float wsum = 1.0;
     if (uAware < 0.5) {
       for (int i = 0; i < 64; i++) {
-        float fi = float(i) + 0.5, r = 0.4 * pow(fi / 64.0, 0.25), a = fi * 2.39996323;
+        float fi = float(i) + 0.5, r = BK_R * pow(fi / 64.0, BK_P), a = fi * 2.39996323;
         col += texture2D(tColor, vUv + vec2(cos(a), sin(a)) * r * ac * cc);
       }
       wsum += 64.0;
@@ -218,7 +218,7 @@ const NEW = !!story.cine;
 let DENSE = false;
 if (HIQ || NEW || qs.get('bokeh') === 'dense') {
   DENSE = true;
-  bokeh.materialBokeh.fragmentShader = DENSE_BOKEH;
+  bokeh.materialBokeh.fragmentShader = DENSE_BOKEH.replace('BK_R', qs.get('bkr') || '0.4').replace('BK_P', qs.get('bkp') || '0.25');
   bokeh.materialBokeh.needsUpdate = true;
 }
 

@@ -27,12 +27,19 @@ const POSE = {
   paws: { R: [-1.15, 0.05, -0.55], L: [-1.15, 0.05, -0.55] },
 };
 
+
+// C1 actor registry: root.userData.actor = { head, R (world head radius), char } (non-enumerable: userData stays JSON-clonable)
+const _ws = new THREE.Vector3();
+function actorOf(char, head, r, kind) { return { head, char, kind, get R() { return r * _ws.setFromMatrixScale(head.matrixWorld).x; } }; }
+function setActor(root, a) { Object.defineProperty(root.userData, 'actor', { value: a, configurable: true, writable: true, enumerable: false }); }
+
 export class Bear {
   constructor({ palette = 'wojtek', seed = 1, scale = 1, cub = false } = {}) {
     this.p = typeof palette === 'string' ? BEAR[palette] : palette;
     this.seed = seed; this.cub = cub; this.size = scale;
     this.root = new THREE.Group(); this.root.scale.setScalar(scale);
     this._build();
+    setActor(this.root, actorOf(this, this.head, 0.3, 'bear'));
   }
 
   _part(geo, col, parent, th = 0.014) {

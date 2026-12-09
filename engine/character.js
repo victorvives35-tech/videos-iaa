@@ -61,6 +61,7 @@ export const LIFE_POSES = {
   belly:   { R: [-0.35, -0.2, -1.5], L: [-0.35, 0.2, -1.5] },      // both hands on the belly (laughing)
   armsUp:  { R: [-0.6, -2.7, -0.15], L: [-0.6, 2.7, -0.15] },      // both arms straight up
 };
+const _vR = new THREE.Vector3();
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m1 = new THREE.Matrix4(), _q1 = new THREE.Quaternion(), _e1 = new THREE.Euler(), _e2 = new THREE.Euler();
 
 export class Character {
@@ -88,7 +89,7 @@ export class Character {
     // C1 actor registry (non-enumerable, so cloning/serialising userData never walks into it)
     const self = this;
     Object.defineProperty(this.root.userData, 'actor', { configurable: true, writable: true, enumerable: false,
-      value: { head: this.head, get R() { return 0.42 * self.root.scale.x * self.head.scale.x; }, char: this, kind: 'person' } });
+      value: { head: this.head, get R() { return 0.42 * _vR.setFromMatrixScale(self.head.matrixWorld).x; }, char: this, kind: 'person' } });
   }
 
   _build() {

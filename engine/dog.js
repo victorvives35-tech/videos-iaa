@@ -41,6 +41,12 @@ const mat = (col, metal) => { const k = col + (metal ? 'm' : ''); if (!MAT.has(k
 const sph = (r, w = 20, h = 14) => geo(`s${r}|${w}|${h}`, () => new THREE.SphereGeometry(r, w, h));
 const cap = (r, len) => geo(`c${r}|${len}`, () => { const g = new THREE.CapsuleGeometry(r, len, 5, 12); g.translate(0, -len / 2, 0); return g; });
 
+
+// C1 actor registry: root.userData.actor = { head, R (world head radius), char } (non-enumerable: userData stays JSON-clonable)
+const _ws = new THREE.Vector3();
+function actorOf(char, head, r, kind) { return { head, char, kind, get R() { return r * _ws.setFromMatrixScale(head.matrixWorld).x; } }; }
+function setActor(root, a) { Object.defineProperty(root.userData, 'actor', { value: a, configurable: true, writable: true, enumerable: false }); }
+
 export class Dog {
   constructor({ palette = 'togo', seed = 1, scale = 1, pup = false, lite = false, breed = 'husky' } = {}) {
     this.breed = breed;
@@ -48,6 +54,7 @@ export class Dog {
     this.seed = seed; this.pup = pup; this.lite = lite; this.size = scale;
     this.root = new THREE.Group(); this.root.scale.setScalar(scale);
     this._build();
+    setActor(this.root, actorOf(this, this.head, 0.18, 'dog'));
   }
 
   _part(g, col, parent, th = 0.012) {

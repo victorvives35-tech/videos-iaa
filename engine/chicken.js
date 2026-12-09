@@ -19,6 +19,12 @@ export const CHICK = {
 const XRAY = () => new THREE.MeshBasicMaterial({ color: '#7fd8ff', transparent: true, opacity: 0.16, depthWrite: false });
 const XRAY_EDGE = () => outlineMat(0.009, 0x9fe8ff);
 
+
+// C1 actor registry: root.userData.actor = { head, R (world head radius), char } (non-enumerable: userData stays JSON-clonable)
+const _ws = new THREE.Vector3();
+function actorOf(char, head, r, kind) { return { head, char, kind, get R() { return r * _ws.setFromMatrixScale(head.matrixWorld).x; } }; }
+function setActor(root, a) { Object.defineProperty(root.userData, 'actor', { value: a, configurable: true, writable: true, enumerable: false }); }
+
 export class Chicken {
   constructor({ palette = 'mike', headless = false, rooster = true, xray = false, seed = 1, scale = 1 } = {}) {
     this.p = typeof palette === 'string' ? CHICK[palette] : palette;
@@ -26,6 +32,7 @@ export class Chicken {
     this.size = scale;
     this.root = new THREE.Group(); this.root.scale.setScalar(scale);
     this._build();
+    setActor(this.root, actorOf(this, this.head || this.neckTip, this.head ? 0.09 : 0.06, 'chicken'));
   }
 
   _part(geo, col, parent, th = 0.008, o = {}) {
