@@ -48,6 +48,7 @@ const S9 = ws(30) - 0.1;            // "el otro tres por ciento… iba dentro de
 const LOOK = ws(31), SHRUG = ws(34) + 0.1, SLURP = ws(34) + 0.75, INSIDE = ws(35), LOOK2 = ws(38);
 const S10 = ws(39) - 0.08;          // CTA + loop (same camera as frame 0)
 const END = we(43) + 0.3;
+const SNAP1 = 0.08, SNAP2 = END - 0.6;   // selfie shutter flashes (hook and loop)
 
 // ============================================================ WORLD ============================================================
 const Y0 = 0.61;                    // sleeper top (feet)
@@ -262,7 +263,7 @@ const caption = makeCaptions([
 // ============================================================ DRAW ============================================================
 const PHY = window.PHY ?? -0.6;
 const CAM0 = (window.CAM0 || [1.8, 1.1, 6.2, 0.0, 2.62, -2, 36]);
-let heroScreen = null, starScreen = null;
+let heroScreen = null, starScreen = null, phoneScreen = null;
 function draw(t) {
   camera.up.set(0, 1, 0); scene.background = SKY; sun.intensity = SUN0; hemi.intensity = HEMI0;
   const tz = tipZ(t); train.visible = tz !== null; if (tz !== null) train.position.set(0, 0, tz);
@@ -312,9 +313,11 @@ function draw(t) {
   petals(t, v3(0, Y0, 0));
 
   // ---------------- shots ----------------
-  let cp, lk, f = 48, shake = 0; heroScreen = null; starScreen = null;
+  let cp, lk, f = 48, shake = 0; heroScreen = null; starScreen = null; phoneScreen = null;
   if (t < S2 || t >= S10) { // S1 / S10 HOOK + LOOP: low angle, selfie with the LEFT hand, the nose looming behind, Fuji
-    cp = [CAM0[0], CAM0[1], CAM0[2]]; lk = [CAM0[3], CAM0[4], CAM0[5]]; f = CAM0[6]; sunAt(v3(0, 1, -5), 14); shake = 0.006;
+    const dv = v3(CAM0[0] - CAM0[3], CAM0[1] - CAM0[4], CAM0[2] - CAM0[5]).normalize(), off = t >= S10 ? 1.0 * (END - t) / (END - S10) : -0.35 * t / S2; // slow push-in that loops
+    cp = [CAM0[0] + dv.x * off, CAM0[1] + dv.y * off, CAM0[2] + dv.z * off]; lk = [CAM0[3], CAM0[4], CAM0[5]]; f = CAM0[6];
+    phoneScreen = L.proj(phone.getWorldPosition(v3(0, 0, 0))); sunAt(v3(0, 1, -5), 14); shake = 0.006;
   } else if (t < S3) { // S2: CU of the LEFT hand waving
     const k = (t - S2) / (S3 - S2); cp = [lerp(1.55, 1.45, k), 2.05, lerp(2.55, 2.3, k)]; lk = [0.25, 2.15, -0.2]; f = 44; sunAt(v3(0, 2, 0), 6);
   } else if (t < S4) { // S3: drone — the train racing toward the tiny lefty, Fuji behind
@@ -358,6 +361,7 @@ function overlays(t) {
   bigCounter(fx, t, ws(12) - 0.02, S5, 320, 'km/h', {y: 1420, sub: 'TREN BALA'});
   bigCounter(fx, t, ws(19) - 0.05, S9 - 0.02, 97, '%', {y: 1420, sub: 'DE PROBABILIDADES', from: 0, dur: 0.75});
   if (starScreen) { twinkle(starScreen[0], starScreen[1], t - TW); }
+  if (phoneScreen) [SNAP1, SNAP2].forEach(ts => { const q = t - ts; if (q >= 0 && q < 0.35) { fx.save(); fx.translate(phoneScreen[0], phoneScreen[1]); fx.scale(0.55, 0.55); fx.translate(-phoneScreen[0], -phoneScreen[1]); twinkle(phoneScreen[0], phoneScreen[1], q * 2.4); fx.restore(); } });
   bigCounter(fx, t, ws(32) - 0.03, INSIDE + 0.05, 3, '%', {y: 1440, sub: 'EL OTRO', from: 0, dur: 0.35});
   stamp(fx, t, INSIDE, S10, 'IBA DENTRO', 'ok', {y: 1400});
   ctaBanner(fx, t, S10 + 0.1, END - 0.4, 'SÍGUEME PARA MÁS DATOS RAROS');
@@ -369,7 +373,7 @@ window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1},
   {f: 'sfx/bed.mp3', t: 0.0, v: 0.19, trim: S10 + 0.3, fadeOut: [S10 - 0.4, 0.7]},
   {f: 'sfx/approach.mp3', t: 0.0, v: 3.0, trim: S4, fadeOut: [S4 - 0.4, 0.4]},
-  {f: 'sfx/shutter.mp3', t: 0.08, v: 3.1},
+  {f: 'sfx/shutter.mp3', t: SNAP1, v: 3.1},
   {f: 'sfx/stamp.mp3', t: ZST, v: 1.3},
   {f: 'sfx/swish.mp3', t: S3 - 0.06, v: 0.15},
   {f: 'sfx/passby.mp3', t: S4 - 0.05, v: 0.33, trim: S5 - S4 + 0.1, fadeOut: [S5 - S4 - 0.2, 0.3]},
@@ -382,7 +386,7 @@ window.__audio = [
   {f: 'sfx/slurp.mp3', t: SLURP - 0.2, v: 0.4},
   {f: 'sfx/stamp.mp3', t: INSIDE, v: 1.3},
   {f: 'sfx/jingle.mp3', t: S10 - 0.1, v: 0.17, trim: END - S10 + 0.1, fadeOut: [END - S10 - 0.4, 0.5]},
-  {f: 'sfx/shutter.mp3', t: END - 0.25, v: 3.1},
+  {f: 'sfx/shutter.mp3', t: SNAP2, v: 3.1},
 ];
 await texReady(); await document.fonts.ready;
 window.__ready = true;
