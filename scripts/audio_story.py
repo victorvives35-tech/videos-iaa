@@ -7975,6 +7975,8 @@ def score_et():
 
 def _inm_kit():
     """helpers for the 9 chapters of «¿Y si fueras inmortal?» (videos/inm1..inm9)"""
+    global BOOM, BOOMX
+    BOOM = BOOMX = load("boom")   # boom_far() and thunder() read these globals (set by older scores)
     word_t, t0, t1, mix_tunes = _score_kit()
     names = {s["name"] for s in SHOTS}
 
