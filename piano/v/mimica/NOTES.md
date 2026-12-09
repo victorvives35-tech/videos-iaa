@@ -26,3 +26,14 @@
 ## Left / ideas
 - Second review pass (every shot twice), exact gag frames, loop frame vs frame 0.
 - Nice to have: more visible eyebrows through the masks, IMPACT framing (the ¡ÑAM! star of death.js sits at screen centre and hides the shark's eye).
+
+## Review (independent reviewer, session 4)
+- Full sweep: 91 frames (every 0.4 s + gag/cut frames), no page errors, TOTAL 29.6, ~2.1 s/snap (incl. startup).
+- Fixed:
+  - Death (25.34-26.16): the ¡ÑAM! star (fixed at screen centre in death.js) hid the swallow and the camera cut the shark off; a death ring seen edge-on drew a white band. Now: wider 3/4 shot (cp [-1.6,5.2,8.6] -> lk [0.4,5.3,0], f 56) with Paco on the left and Toni's legs sticking out of the jaws; death.update is drawn under fx.translate(0,-400) so the star sits above the shark (extra flash strip fills the bottom 400 px); the ring (grabbed as dRing) faces the camera at the jaw tip, ringSize 1.5; impact bubble burst reduced (34, spread 1.0).
+  - Shark escalation: S4 and S6 showed the shark bigger than the first montage cut. Distances now S3 22 -> S4 19..17.5 -> S6 15.5..14.5 -> G1 13..12.4 -> G2 11 -> G3 8.4.
+  - Jaws mime (S8b, I1): arms opened too little and too fast (read as "zombie"). Now mimeJaws(11/12 rad/s, amp 0.7).
+  - Throat signal (S5): blade hand raised to the neck (y 1.56, z 0.43) with a wider swipe.
+  - Fin salute (S20 "Te toca"): fin now lies flat across the forehead above both eyes (root (1.55,0.95,1.7), dir (-0.97,0.12,0.2)) instead of sticking up behind the head.
+  - Audio: first music bed asked for trim 22.76 s from a 22.05 s file (hard cut at 24.06 under "Ah, vale"); now trim 22.0 with a 1.2 s fade from 20.8.
+- Left as is: Toni waves instead of a mirrored forehead salute in S2 (card "¡HOLA!" carries it); soul's thumbs-up is small (card "SEÑAL: SUBIR" carries it); Paco is seen in profile in the impact shot.
