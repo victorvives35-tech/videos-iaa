@@ -50,7 +50,7 @@ const wallM = pbrDetail(new THREE.MeshStandardMaterial({map: wallT}), 'plastered
 const wallM2 = pbrDetail(new THREE.MeshStandardMaterial({map: rep(wallT.clone(), 3.5, 1.6)}), 'plastered_wall_04', [3, 1.2], {normal: 0.6, roughMul: 1}); wallM2.map.needsUpdate = true;
 const FAC = '#f4b6a6';
 const facM = pbrDetail(M(new THREE.Color(FAC).getHex(), {r: .9}), 'plastered_wall_04', [3, 1.5], {normal: 1.1, roughMul: 1});
-const ceilM = M(0xfff8ee, {r: .95});
+const ceilM = M(0xfff8ee, {r: .95, e: 0xfff0dc, ei: .35});
 const plank = canvasTex(256, 256, g => { g.fillStyle = '#c8935e'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(90,50,20,${0.12 + rnd(i) * 0.12})`; g.fillRect(0, i * 32, 256, 2); g.fillStyle = `rgba(255,220,170,${rnd(i + 9) * 0.1})`; g.fillRect(0, i * 32 + 4, 256, 24); g.fillStyle = 'rgba(90,50,20,.18)'; g.fillRect((rnd(i + 3) * 256) | 0, i * 32, 2, 32); } });
 rep(plank, 3, 3);
 const floorM = pbrDetail(new THREE.MeshStandardMaterial({map: plank}), 'concrete_floor_02', [3, 3], {normal: 0.35, roughMul: 0.85});
@@ -236,6 +236,11 @@ const twFloor = pbr('large_floor_tiles_02', [2, 2], {roughness: 1}, {match: '#8a
   box(10, 3.6, 0.2, M(0x4a5a70, {r: .8}), TW.x, TW.y + 1.8, TW.z - 4.6, scene, false); [-1, 1].forEach(s => box(0.2, 3.6, 10, M(0x4a5a70, {r: .8}), TW.x + s * 5, TW.y + 1.8, TW.z, scene, false));
   mesh(RB(6, 0.9, 1.3, 0.08), M(0x2d3646, {r: .5}), TW.x, TW.y + 0.45, TW.z + 3.4, scene); const top = box(6, 0.06, 1.4, M(0x1e2530, {r: .3}), TW.x, TW.y + 0.93, TW.z + 3.35, scene, false); top.rotation.x = 0.12;
   for (let i = 0; i < 14; i++) mesh(new THREE.BoxGeometry(0.06, 0.03, 0.06), M([0xff4f5a, 0x7ee06a, 0xffc928][i % 3], {e: [0xff4f5a, 0x7ee06a, 0xffc928][i % 3], ei: 1.2}), TW.x - 2.6 + i * 0.4, TW.y + 0.97, TW.z + 3.0 + (i % 2) * 0.2, scene, false); }
+{ const apT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#9cc58a'; g.fillRect(0, 0, w, h); g.fillStyle = '#b4d49e'; for (let i = 0; i < 8; i++) g.fillRect(0, i * 64, w, 30);
+    g.fillStyle = '#5d6470'; g.fillRect(0, 300, w, 46); g.fillStyle = '#ffffff'; for (let x = 6; x < w; x += 40) g.fillRect(x, 321, 22, 4); g.fillStyle = '#7d8490'; g.fillRect(250, 0, 22, 300); });
+  const ap = mesh(new THREE.PlaneGeometry(640, 640), new THREE.MeshStandardMaterial({map: apT, roughness: 1}), -380, -0.05, 200, scene, false); ap.rotation.x = -Math.PI / 2;
+  [[-330, 150, 40, 10, 18, 0xe8eef5], [-270, 160, 24, 14, 20, 0xdfe7f0], [-300, 120, 6, 40, 6, 0x6a7a90]].forEach(([x, z, w, h, d, c]) => box(w, h, d, M(c, {r: .7}), x, h / 2, z, scene, false));
+  mesh(new THREE.CylinderGeometry(2.2, 3.2, 40, 16), M(0xe8eef5, {r: .7}), TW.x, 20, TW.z, scene, false); }
 const radarC = document.createElement('canvas'); radarC.width = radarC.height = 512; const radarG = radarC.getContext('2d');
 const radarT = new THREE.CanvasTexture(radarC); radarT.colorSpace = THREE.SRGBColorSpace;
 const RADAR = mesh(new THREE.CircleGeometry(0.55, 40), new THREE.MeshBasicMaterial({map: radarT}), TW.x + 0.6, TW.y + 1.08, TW.z + 3.2, scene, false); RADAR.rotation.x = -1.2;
@@ -338,7 +343,8 @@ const SH13 = ws(45) - 0.06, SH14 = ws(48) - 0.06, SNIP = ws(48) + 0.4, SH15 = ws
 const SH17 = ws(55) - 0.06, CROSS = ws(56) + 0.15, SH17b = ws(59) - 0.1, SH18 = ws(61) - 0.06, SH18b = ws(64) - 0.05, SH19 = ws(68) - 0.06, CATUP = ws(70);
 const END = we(72) + 0.45;
 const NAN0 = v3(0.4, 1.32, -0.5);   // granny pressed to the ceiling (hook)
-const NIE0 = v3(2.25, 0, 1.0), NIE_RY = -0.4;
+const NIE0 = v3(1.0, 0, -1.6), NIE_RY = 0.3;
+const NAN_HI = NAN0.clone().add(v3(0, 0.12, 0));   // hook/loop: pressed right against the ceiling
 
 const caption = makeCaptions([
   [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2]], [['tu', 3], ['abuela', 4, 4, P]], [['empieza', 5], ['a', 6], ['flotar', 7, 7, C]], [['durante', 8], ['la', 9], ['siesta,', 10, 10, V]],
@@ -360,14 +366,14 @@ function draw(t) {
   DRONE.visible = false; PLANE.visible = false; META.visible = t > SH16; confIM.visible = false; HB.forEach(b => b.visible = false);
   yarnSeg.forEach(m => m.position.y = -300); ankleKnot.visible = t > TIE - 0.05; trophy.visible = false; ballLap.visible = t < SH7;
   headset.visible = false; remote.visible = false; scissors.visible = false; plate.visible = false; eatCroq.visible = false; ballHand.visible = false;
-  CAT.visible = true; CAT.position.set(0.9, 0.012, 0.9); CAT.rotation.set(0, -0.6, 0); CAT.userData.tail.rotation.z = Math.sin(t * 2) * 0.2;
+  CAT.visible = true; CAT.position.set(0.7, 0.012, -0.3); CAT.rotation.set(0, -1.1, 0); CAT.userData.tail.rotation.z = Math.sin(t * 2) * 0.2;
   nan.mats.skin.color.copy(skinN); lids.forEach(l => l.visible = false);
   let cp, lk, f = 46, shake = 0;
   const nk = nan, ni = nie; ni.reset(t + 3); ni.root.position.set(0, -200, 0); nan.root.visible = false;
   // ------------------------------------------------ SALON: hook ------------------------------------------------
   if (t < SH2) { // S1 HOOK: low angle, granny stuck to the ceiling knitting asleep, grandson gaping below
-    floatPose(t, NAN0, 0.5, {lean: 0.2}); ni.root.position.copy(NIE0); ni.root.rotation.set(0, NIE_RY, 0); ni.head.rotation.x = -0.6; ni.head.rotation.y = -0.45; expr(ni, 'wonder', t); ni.armR.rotation.set(-0.5 + Math.sin(t * 7) * 0.1, 0, 0.9); ni.armL.rotation.set(-0.5 - Math.sin(t * 7) * 0.1, 0, -0.9); ni.body.rotation.x = -0.12;
-    const k = t / SH2; cp = [lerp(2.95, 2.85, k), lerp(0.9, 0.95, k), lerp(3.4, 3.2, k)]; lk = [0.75, lerp(1.65, 1.75, k), -0.3]; f = 64; sunAt(v3(0, 1.5, 0), 6); ZZ.push([nanHead(), 1]);
+    floatPose(t, NAN_HI, 0.5, {lean: 0.2}); ni.root.position.copy(NIE0); ni.root.rotation.set(0, NIE_RY, 0); ni.head.rotation.x = -0.55; ni.head.rotation.y = -0.3; expr(ni, 'wonder', t); ni.armR.rotation.set(-0.5 + Math.sin(t * 7) * 0.1, 0, 0.9); ni.armL.rotation.set(-0.5 - Math.sin(t * 7) * 0.1, 0, -0.9); ni.body.rotation.x = -0.12;
+    const k = t / SH2; cp = [lerp(2.3, 2.2, k), lerp(0.45, 0.5, k), lerp(2.8, 2.6, k)]; lk = [0.7, 1.85, -0.9]; f = 60; sunAt(v3(0, 1.5, 0), 6); ZZ.push([nanHead(), 1]);
   } else if (t < SH3) { // S2 ECU face: asleep, snoring, knitting needles clicking
     floatPose(t, NAN0, 0.5, {lean: 0.2}); ni.root.position.copy(NIE0); const hw = nanHead(), k = (t - SH2) / (SH3 - SH2);
     cp = hw.clone().add(v3(lerp(1.55, 1.3, k), lerp(-0.6, -0.5, k), lerp(1.75, 1.45, k))); lk = hw.clone().add(v3(0, -0.15, 0)); f = 40; sunAt(hw, 4); ZZ.push([hw, 1.3]);
@@ -396,18 +402,18 @@ function draw(t) {
     const a = nanAnkle(); const w = clamp((t - SH7) / (TIE - SH7)); ankleKnot.visible = true; ankleKnot.scale.setScalar(lerp(1.8, 1, smooth(0, 1, w))); ankleKnot.rotation.y = (1 - w) * 6;
     ni.root.position.set(8.6, 0, 2.6); ni.root.rotation.set(0, -2.6, 0); ballHand.visible = true; ni.armL.rotation.set(-1.8, 0, -0.2); ni.armR.rotation.set(-2.4, 0, 0.3); expr(ni, 'focus', t);
     const hb = wpos(ballHand); yarn([a, sag(a, hb, 0.4), hb]);
-    const k = (t - SH7) / (SH8 - SH7); cp = a.clone().add(v3(lerp(0.7, 0.5, k), lerp(-0.25, -0.15, k), lerp(2.3, 2.0, k))); lk = a.clone().add(v3(-0.25, 0.25, 0)); f = 44; sunAt(a, 4);
+    const k = (t - SH7) / (SH8 - SH7); cp = a.clone().add(v3(lerp(1.6, 1.3, k), lerp(-0.9, -0.8, k), lerp(3.6, 3.2, k))); lk = a.clone().add(v3(-0.1, 0.15, 0)); f = 48; sunAt(a, 4);
   } else if (t < SH9) { // S8 drone shot over the rooftops: granny like a kite, grandson in the street holding the yarn. 300 m
-    env('day'); const u = (t - SH8) / (SH9 - SH8); const p = v3(9.5, lerp(11.5, 13.2, u), lerp(-1, -2, u)); floatPose(t, p, Math.PI / 2 + 0.4, {lean: 0.15});
+    env('day'); const u = (t - SH8) / (SH9 - SH8); const p = v3(9.5, lerp(9.0, 10.0, u), lerp(-1, -2, u)); floatPose(t, p, Math.PI / 2 + 0.4, {lean: 0.15});
     ni.root.position.set(12, 0.0, 4); ni.root.rotation.set(0, -2.2, 0); ballHand.visible = true; ni.armL.rotation.set(-2.3 + Math.sin(t * 5) * 0.2, 0, -0.2); ni.armR.rotation.set(-2.6, 0, 0.4); ni.head.rotation.x = -0.6; expr(ni, 'focus', t);
     ni.body.rotation.x = -0.15; const a = nanAnkle(), hb = wpos(ballHand); yarn([a, sag(a, hb, 1.5), hb], 0.05);
-    cp = [lerp(21, 20, u), lerp(17, 16.5, u), lerp(14, 12, u)]; lk = [10.5, lerp(7, 7.8, u), lerp(0.5, 0, u)]; f = 50; sunAt(v3(10, 6, 0), 16); ZZ.push([nanHead(), 0.6]);
+    cp = [lerp(27, 26, u), lerp(6.5, 7, u), lerp(14, 13, u)]; lk = [10.5, lerp(5.0, 5.4, u), lerp(1, 0.5, u)]; f = 50; sunAt(v3(10, 6, 0), 16); ZZ.push([nanHead(), 0.6]);
   // ------------------------------------------------ STEP 2: drone with croquetas ------------------------------------------------
   } else if (t < SH10) { // S9 low hero shot: the drone lifts off from the street with a steaming tray
-    env('day'); const u = (t - SH9) / (SH10 - SH9); ni.root.position.set(10.0, 0, 4.0); ni.root.rotation.set(0, -2.4, 0); remote.visible = true; ni.armR.rotation.set(-1.1, 0, 0.1); ni.armL.rotation.set(-1.0, 0, -0.2);
-    ni.head.rotation.x = lerp(0, -0.5, smooth(LIFT, LIFT + 0.6, t)); expr(ni, 'focus', t);
-    const lift = smooth(LIFT, SH10 + 0.2, t); const dp = v3(11.9, 0.75 + lift * 3.5, 2.0); drone(t, dp, 0.05);
-    cp = [lerp(13.8, 13.6, u), lerp(0.5, 0.7, u), lerp(-0.6, -0.3, u)]; lk = [10.8, lerp(1.5, 2.6, u), 2.9]; f = 50; sunAt(v3(11, 1, 2), 6); shake = 0.006;
+    env('day'); const u = (t - SH9) / (SH10 - SH9); ni.root.position.set(10.0, 0, 4.0); ni.root.rotation.set(0, 2.0, 0); remote.visible = true; ni.armR.rotation.set(-1.1, 0, 0.1); ni.armL.rotation.set(-1.0, 0, -0.2);
+    ni.head.rotation.x = lerp(0, -0.5, smooth(LIFT, LIFT + 0.6, t)); ni.head.rotation.y = -0.25; expr(ni, t > LIFT ? 'wonder' : 'focus', t);
+    const lift = smooth(LIFT, SH10 + 0.2, t); const dp = v3(12.6, 0.75 + lift * 3.5, 3.8); drone(t, dp, 0.05);
+    cp = [lerp(14.7, 14.5, u), lerp(0.55, 0.75, u), lerp(-1.7, -1.4, u)]; lk = [11.3, lerp(1.4, 2.5, u), 3.9]; f = 50; sunAt(v3(11, 1, 2), 6); shake = 0.006;
   } else if (t < SH10b) { // S10 above the clouds: drone rises next to the sleeping granny. 1.200 m
     env('hi'); const u = (t - SH10) / (SH10b - SH10); const gp = CL.clone().add(v3(0, 2.2, 0)); floatPose(t, gp, 0.4, {lean: 0.2});
     const dp = gp.clone().add(v3(2.3, lerp(-3.0, 1.45, smooth(0, 0.9, u)), 0.9)); drone(t, dp, -0.08);
@@ -418,19 +424,19 @@ function draw(t) {
     const g = smooth(GRAB - 0.15, GRAB + 0.1, t), back = smooth(GRAB + 0.25, GRAB + 0.65, t); nk.armR.rotation.set(-1.0 - 0.9 * g + 0.6 * back, -0.2, -0.42 - 0.6 * g + 0.9 * back);
     const c0 = DRONE.userData.cro[0]; c0.visible = t < GRAB; eatCroqN.visible = t >= GRAB && t < GRAB + 1.1; eatCroqN.scale.setScalar(t > GRAB + 0.7 ? 0.6 : 1);
     if (t > GRAB + 0.55) { nk.mouthO.visible = true; nk.smile.visible = false; nk.mouthO.scale.set(0.7, 0.5 + Math.abs(Math.sin(t * 14)) * 0.5, 1); }
-    const hw = nanHead(), u = (t - SH10b) / (SH11 - SH10b); cp = hw.clone().add(v3(lerp(1.7, 1.4, u), lerp(0.2, 0.1, u), lerp(1.6, 1.35, u))); lk = hw.clone().add(v3(0.35, -0.2, 0)); f = 44; sunAt(hw, 5); ZZ.push([hw, 1]);
+    const hw = nanHead(), u = (t - SH10b) / (SH11 - SH10b); cp = hw.clone().add(v3(lerp(2.6, 2.3, u), lerp(0.0, -0.1, u), lerp(2.6, 2.3, u))); lk = hw.clone().add(v3(0.7, -0.45, 0.2)); f = 46; sunAt(hw, 5); ZZ.push([hw, 1]);
   // ------------------------------------------------ STEP 3: control tower ------------------------------------------------
   } else if (t < SH12) { // S11 the grandson as air traffic controller (headset, console)
     env('day'); scene.fog = null; const u = (t - SH11) / (SH12 - SH11); headset.visible = true;
     ni.root.position.set(TW.x - 0.2, TW.y, TW.z + 2.5); ni.root.rotation.set(0, 0, 0); ni.talk(t, 1); ni.brows.forEach((b, i) => { b.rotation.z = Math.PI / 2 + (i ? -0.3 : 0.3); b.position.y = 0.52; });
     ni.armR.rotation.set(-1.9 + Math.sin(t * 8) * 0.15, 0, 0.5); ni.armL.rotation.set(-1.0, 0, -0.3); ni.head.rotation.y = Math.sin(t * 2) * 0.15;
-    const hw = nieHead(); cp = hw.clone().add(v3(lerp(-1.4, -1.2, u), lerp(-0.1, 0.0, u), lerp(2.0, 1.7, u))); lk = hw.clone().add(v3(0.3, -0.15, 0)); f = 48; sunAt(TW, 6);
+    const hw = nieHead(); cp = hw.clone().add(v3(lerp(-2.0, -1.8, u), lerp(0.05, 0.1, u), lerp(1.4, 1.2, u))); lk = hw.clone().add(v3(0.7, -0.25, 1.0)); f = 50; sunAt(TW, 6);
     PLANE.visible = false; floatPose(t, TW.clone().add(v3(-4, 4, 26)), Math.PI, {lean: 0.2});
   } else if (t < SH13) { // S12 over the shoulder: radar "ABUELA 01" + the airliner swerving around granny outside. TRÁFICO: 1 ABUELA
     env('day'); scene.fog = null; const u = (t - SH12) / (SH13 - SH12); headset.visible = true;
     ni.root.position.set(TW.x - 0.2, TW.y, TW.z + 2.5); ni.root.rotation.set(0, 0, 0); ni.armR.rotation.set(-1.3, 0, 0.6); ni.armL.rotation.set(-1.9, 0, -0.5); ni.head.rotation.y = -0.2; expr(ni, 'panic', t);
-    const gp = TW.clone().add(v3(-1.0, 1.6, 15)); floatPose(t, gp, Math.PI + 0.2, {lean: 0.2}); ZZ.push([nanHead(), 0.7]);
-    PLANE.visible = true; const pu = (t - SH12) / (SH13 - SH12 + 0.4); PLANE.position.copy(TW).add(v3(lerp(26, -30, pu), 4 + Math.sin(pu * Math.PI) * 6, 34)); PLANE.rotation.set(0, Math.PI, Math.sin(pu * Math.PI) * 0.55); PLANE.scale.setScalar(0.9);
+    const gp = TW.clone().add(v3(-0.6, 1.9, 9.5)); floatPose(t, gp, Math.PI + 0.2, {lean: 0.2}); ZZ.push([nanHead(), 0.7]);
+    PLANE.visible = true; const pu = (t - SH12) / (SH13 - SH12 + 0.4); PLANE.position.copy(TW).add(v3(lerp(24, -26, pu), 3.5 + Math.sin(pu * Math.PI) * 5, 22)); PLANE.rotation.set(0, Math.PI, Math.sin(pu * Math.PI) * 0.6); PLANE.scale.setScalar(1.0);
     PLANE.userData.wins.forEach((w, i) => w.material.emissiveIntensity = (Math.floor(t * 12 + i * 7) % 9 === 0) ? 3 : 0);
     cp = TW.clone().add(v3(lerp(-1.6, -1.3, u), lerp(2.35, 2.2, u), lerp(0.4, 0.9, u))).toArray(); lk = TW.clone().add(v3(-0.3, 1.9, 8)).toArray(); f = 54; sunAt(TW.clone().add(v3(0, 0, 10)), 12);
   // ------------------------------------------------ STEP 4: CAPPADOCIA ------------------------------------------------
@@ -438,18 +444,18 @@ function draw(t) {
     env('dawn'); const u = (t - SH13) / (SH14 - SH13); heroes(t, 0);
     ni.root.position.copy(CA).add(v3(0, 0, 0)); ni.root.rotation.set(0, 0.3, 0); ballHand.visible = true; ni.armL.rotation.set(-2.4, 0, -0.2); expr(ni, 'happy', t);
     floatPose(t, CA.clone().add(v3(0.2, 4.0, -0.6)), 0.3, {lean: 0.15}); const a = nanAnkle(), hb = wpos(ballHand); yarn([a, sag(a, hb, 0.2), hb]);
-    cp = CA.clone().add(v3(lerp(-8, -3, u), lerp(26, 18, u), lerp(42, 30, u))).toArray(); lk = CA.clone().add(v3(0, lerp(16, 10, u), -60)).toArray(); f = 58; sunAt(CA, 30);
+    cp = CA.clone().add(v3(lerp(-8, -3, u), lerp(26, 18, u), lerp(42, 30, u))).toArray(); lk = CA.clone().add(v3(0, lerp(5, 1, u), -60)).toArray(); f = 58; sunAt(CA, 30);
   } else if (t < SH15) { // S14 ECU: sewing scissors snip the yarn (¡TRIS!)
-    env('dawn'); heroes(t, 0); ni.root.position.copy(CA); ni.root.rotation.set(0, 0.3, 0); ballHand.visible = true; scissors.visible = true; ni.armL.rotation.set(-2.2, 0, -0.1); ni.armR.rotation.set(-2.1, 0, 0.35);
+    env('dawn'); heroes(t, 0); ni.root.position.copy(CA); ni.root.rotation.set(0, 0.3, 0); ballHand.visible = true; scissors.visible = true; ni.armL.rotation.set(-1.3, 0, -0.1); ni.armR.rotation.set(-2.5, 0, 0.25); ni.head.rotation.x = -0.45;
     const sn = t > SNIP ? 1 : (Math.sin(t * 18) * 0.5 + 0.5) * 0.6; bladeA.rotation.z = 0.35 * (1 - sn); bladeB.rotation.z = -0.35 * (1 - sn); expr(ni, 'focus', t);
     const up = smooth(SNIP, SNIP + 0.8, t); floatPose(t, CA.clone().add(v3(0.2, 4.0 + up * 2, -0.6)), 0.3, {lean: 0.15});
-    const a = nanAnkle(), hb = wpos(ballHand), sp = wpos(scissors).add(v3(0, 0.15, 0)); if (t < SNIP) yarn([a, sag(a, sp, 0.1), sp, hb]); else { yarn([a, a.clone().lerp(sp, 0.3).add(v3(0, -0.2, 0)), a.clone().lerp(sp, 0.5).add(v3(0.1, -0.6 - up, 0))]); }
-    cp = sp.clone().add(v3(0.9, -0.55, 1.7)).toArray(); lk = sp.clone().add(v3(-0.1, -0.35, 0)).toArray(); f = 44; sunAt(sp, 4); shake = t > SNIP && t < SNIP + 0.2 ? 0.01 : 0;
+    const a = nanAnkle(), hb = wpos(ballHand), sp = wpos(scissors).add(v3(0, 0.18, 0)); if (t < SNIP) yarn([a, a.clone().lerp(sp, 0.5), sp, hb]); else { yarn([a, a.clone().lerp(sp, 0.3).add(v3(0.05, -0.1, 0)), a.clone().lerp(sp, 0.6).add(v3(0.15, -0.3 - up, 0))]); }
+    cp = sp.clone().add(v3(1.3, -1.0, 1.7)).toArray(); lk = sp.clone().lerp(a, 0.4).toArray(); f = 56; sunAt(sp, 5); shake = t > SNIP && t < SNIP + 0.2 ? 0.01 : 0;
   } else if (t < SH16) { // S15 low angle: granny rises among the balloons, knitting asleep
     env('dawn'); const u = (t - SH15) / (SH16 - SH15); heroes(t, 0);
     const gp = CA.clone().add(v3(0.2, lerp(7, 13, u), -0.6)); floatPose(t, gp, 0.3, {lean: 0.15}); const a = nanAnkle(); yarn([a, a.clone().add(v3(0.1, -0.5, 0)), a.clone().add(v3(0.25, -1.2, 0.05))]);
     ni.root.position.copy(CA); ni.root.rotation.set(0, 0.3, 0); expr(ni, 'wonder', t); ni.armR.rotation.set(-2.9, 0, 0.4); ni.armL.rotation.set(-0.3, 0, -0.3); ni.head.rotation.x = -0.6; scissors.visible = true;
-    cp = CA.clone().add(v3(2.2, 0.9, 4.2)).toArray(); lk = gp.clone().add(v3(0, 1, 0)).toArray(); f = 64; sunAt(gp, 12); ZZ.push([nanHead(), 0.6]);
+    cp = gp.clone().add(v3(2.4, -3.4, 4.6)).toArray(); lk = gp.clone().add(v3(0, 0.6, 0)).toArray(); f = 60; sunAt(gp, 12); ZZ.push([nanHead(), 0.6]);
   // ------------------------------------------------ FINALE: the race ------------------------------------------------
   } else if (t < SH17) { // S16 tracking alongside: she overtakes the balloons. ✓ FINALMENTE
     env('dawn'); const u = (t - SH16) / (SH17 - SH16); const race = SH16 + u;
@@ -457,8 +463,8 @@ function draw(t) {
     cp = gp.clone().add(v3(lerp(-4.5, -2.5, u), 1.0, 7.5)).toArray(); lk = gp.clone().add(v3(1.0, 0.4, 0)).toArray(); f = 54; sunAt(gp, 16); ZZ.push([nanHead(), 0.8]);
   } else if (t < SH17b) { // S17 the finish: META banner, she crosses first, confetti
     env('dawn'); const u = (t - SH17) / (SH17b - SH17); const cx = META_P.x;
-    const gp = v3(lerp(cx - 10, cx + 6, u), META_P.y - 1.4, META_P.z); floatPose(t, gp, Math.PI / 2, {lean: 0.05, roll: -0.1}); heroes(t, 2, gp, u); confetti(t, CROSS, META_P);
-    cp = META_P.clone().add(v3(lerp(3, 1, u), -1.2, 15)).toArray(); lk = META_P.clone().add(v3(0, -0.8, 0)).toArray(); f = 56; sunAt(META_P, 16);
+    const gp = v3(lerp(cx - 6, cx + 5, u), META_P.y - 3.0, META_P.z + 1.5); floatPose(t, gp, Math.PI / 2, {lean: 0.05, roll: -0.1}); heroes(t, 2, gp, u); confetti(t, CROSS, META_P);
+    cp = META_P.clone().add(v3(lerp(1.5, 0.5, u), -2.4, 12.5)).toArray(); lk = META_P.clone().add(v3(0, -1.4, 0)).toArray(); f = 56; sunAt(META_P, 16);
   } else if (t < SH18) { // S17b CU: trophy hung from her ankle, she smiles in her sleep
     env('dawn'); const gp = META_P.clone().add(v3(9, -1.4, 0)); floatPose(t, gp, Math.PI / 2 - 0.5, {lean: 0.05}); trophy.visible = true; trophy.rotation.z = Math.sin(t * 2.5) * 0.25; heroes(t, 0); confetti(t, CROSS, META_P);
     nk.smile.scale.set(1.6, 1.4, 1); const a = nanAnkle(), hw = nanHead(), u = (t - SH17b) / (SH18 - SH17b), mid = a.clone().lerp(hw, 0.45);
@@ -471,12 +477,12 @@ function draw(t) {
   } else if (t < SH19) { // S18b CU: whispering mouth full, smug wink to camera
     env('dawn'); heroes(t, 0); ni.root.position.copy(CA).add(v3(3, -0.2, 6)); ni.root.rotation.set(0, -0.4, 0); ni.legL.rotation.x = -1.4; ni.legR.rotation.x = -1.3; plate.visible = true; eatCroq.visible = true;
     ni.armL.rotation.set(-1.0, 0, -0.1); ni.armR.rotation.set(-2.3, 0, -0.7); expr(ni, 'smug', t); ni.head.rotation.z = 0.15; const hw = nieHead(), u = (t - SH18b) / (SH19 - SH18b);
-    cp = hw.clone().add(v3(lerp(-0.5, -0.4, u), -0.05, lerp(1.9, 1.5, u))).toArray(); lk = hw.clone().add(v3(0, -0.15, 0)).toArray(); f = 44; sunAt(hw, 4);
+    cp = hw.clone().add(v3(lerp(-0.8, -0.6, u), -0.35, lerp(2.8, 2.4, u))).toArray(); lk = hw.clone().add(v3(0, -0.5, 0)).toArray(); f = 44; sunAt(hw, 4);
   // ------------------------------------------------ LOOP: back in the living room, the cat takes off ------------------------------------------------
   } else { const u = (t - SH19) / (END - SH19); nk.root.visible = false;
-    ni.root.position.copy(NIE0); ni.root.rotation.set(0, NIE_RY, 0); ni.head.rotation.x = -0.6; ni.head.rotation.y = -0.45; ni.body.rotation.x = -0.12; plate.visible = true; ni.armL.rotation.set(-1.0, 0, -0.1); ni.armR.rotation.set(-0.2, 0, 0.6); expr(ni, t > CATUP ? 'panic' : 'wonder', t);
-    trophy.visible = false; TROPHY_CHAIR.visible = true; const up = smooth(CATUP, END, t); CAT.position.set(0.9 - up * 0.4, 0.012 + up * 2.1, 0.9 - up * 1.2); CAT.rotation.set(0, -0.6 + up * 0.6, up * 0.3); CAT.userData.tail.rotation.z = Math.sin(t * 5) * 0.4;
-    cp = [lerp(2.75, 2.95, u), lerp(1.0, 0.9, u), lerp(3.0, 3.4, u)]; lk = [0.75, lerp(1.45, 1.65, u), -0.3]; f = 64; sunAt(v3(0, 1.5, 0), 6); ZZ.push([CAT.position.clone().add(v3(0.4, 0.5, 0)), 0.7]);
+    ni.root.position.copy(NIE0); ni.root.rotation.set(0, NIE_RY, 0); ni.head.rotation.x = -0.55; ni.head.rotation.y = -0.3; ni.body.rotation.x = -0.12; plate.visible = true; ni.armL.rotation.set(-1.0, 0, -0.1); ni.armR.rotation.set(-0.2, 0, 0.6); expr(ni, t > CATUP ? 'panic' : 'wonder', t);
+    trophy.visible = false; TROPHY_CHAIR.visible = true; const up = smooth(CATUP, END, t); CAT.position.set(0.7 - up * 0.25, 0.012 + up * 2.35, -0.3 - up * 0.2); CAT.rotation.set(0, -1.1 + up * 0.8, up * 0.4); CAT.userData.tail.rotation.z = Math.sin(t * 5) * 0.4;
+    cp = [lerp(2.1, 2.3, u), lerp(0.55, 0.45, u), lerp(2.4, 2.8, u)]; lk = [0.7, lerp(1.6, 1.85, u), -0.9]; f = 60; sunAt(v3(0, 1.5, 0), 6); ZZ.push([CAT.position.clone().add(v3(0.4, 0.5, 0)), 0.7]);
   }
   if (t < SH19) TROPHY_CHAIR.visible = false;
   if (t >= SH19) nan.root.visible = false;
@@ -487,16 +493,17 @@ function draw(t) {
 // eaten croqueta in granny's hand
 const eatCroqN = croq(nan.handR, 0, -0.12, 0.08, 1.4); eatCroqN.visible = false;
 // trophy on the armchair (loop shot)
-const TROPHY_CHAIR = trophy.clone(); scene.add(TROPHY_CHAIR); TROPHY_CHAIR.position.set(-2.05, 1.32, -1.5); TROPHY_CHAIR.scale.setScalar(1.6); TROPHY_CHAIR.children.slice(-1)[0].visible = false;
+const TROPHY_CHAIR = trophy.clone(); scene.add(TROPHY_CHAIR); TROPHY_CHAIR.position.set(1.0, 1.47, -3.12); TROPHY_CHAIR.scale.setScalar(1.6); TROPHY_CHAIR.children.slice(-1)[0].visible = false;
 mesh(RB(1.4, 0.55, 1.0, 0.25), rockM, CA.x + 3, 0.27, CA.z + 6, scene);
 // racers: mode 0 = scattered around the valley, 1 = race line next to granny, 2 = around the finish banner
 const HB_HOME = [[-14, 16, -18], [12, 22, -26], [-6, 30, -40], [20, 12, -12], [-22, 26, -30], [4, 40, -55]];
 function heroes(t, mode, gp, u = 0) { HB.forEach((b, i) => { b.visible = true; const fl = b.userData.fl; fl.scale.setScalar(0.7 + Math.abs(Math.sin(t * 13 + i)) * 0.6);
   if (mode === 0) { const h = HB_HOME[i]; b.position.set(CA.x + h[0] + t * 0.4, h[1] + Math.sin(t * 0.6 + i) * 0.8 + (t - SH13) * 0.6, CA.z + h[2]); }
-  else if (mode === 1) { const lane = [-10, -13, -17, -9, -21, -15][i], lag = [4, 7, 10, 2, 13, 9][i]; b.position.set(gp.x + lag * (u - 0.3) - 2, gp.y - 4 + (i % 3) * 2.5, gp.z + lane); }
+  else if (mode === 1) { const lane = [-6, -9, -13, -7, -16, -11][i], wx = [-26, -21, -16, -11, -6, -1][i]; b.position.set(CA.x + wx + t * 0.5, gp.y - 5.5 + (i % 3) * 2.0, gp.z + lane); }
   else { const lane = [-6, -11, -16, -9, -21, -14][i]; b.position.set(META_P.x - 9 - i * 2.5 + u * 3, META_P.y - 5 + (i % 3) * 2.5, META_P.z + lane); }
   b.rotation.y = t * 0.1 + i; });
-  if (mode === 2) { [HB[0], HB[1]].forEach((b, s) => { b.position.set(META_P.x + (s ? 7.2 : -7.2), META_P.y - 2.0, META_P.z); }); } }
+  if (mode === 2) { [HB[0], HB[1]].forEach((b, s) => { b.position.set(META_P.x + (s ? 7.4 : -7.4), META_P.y - 2.0, META_P.z); }); } }
+META.scale.set(0.7, 0.75, 1);
 
 // ============================================================ OVERLAYS ============================================================
 function boom(text, q, x, y, {col = '#ffd21a', size = 1} = {}) { const p = clamp(q / 0.16), out = clamp((0.75 - q) / 0.2); if (q < 0 || out <= 0) return; const s = easeOutBack(p) * out * size;
@@ -524,10 +531,10 @@ function overlays(t) {
   stamp(fx, t, TRAF, SH13 - 0.02, 'TRÁFICO: 1 ABUELA', 'error', {y: 1160});
   bigCounter(fx, t, SH13 + 0.35, SH14 - 0.05, 150, 'globos', {y: 1180, sub: 'CADA AMANECER'});
   L.label('CAPADOCIA, TURQUÍA', 540, 560, t, SH13 + 0.05, SH14, true, false);
-  if (t > SNIP && t < SH15) boom('¡TRIS!', t - SNIP, 540, 1150, {col: '#ff4f8b', size: 0.55});
+  if (t > SNIP && t < SH15) boom('¡TRIS!', t - SNIP, 330, 1180, {col: '#ff4f8b', size: 0.5});
   stamp(fx, t, FIN, SH17 - 0.02, 'FINALMENTE', 'ok', {y: 1150});
   if (t > SH16 && t < SH17) speedLines(fx, t, {n: 16, alpha: .35, dir: 1});
-  flash(t - CROSS, 0.12, 'rgba(255,240,200,'); if (t > CROSS && t < SH17b) boom('¡1ª!', t - CROSS, 540, 1150, {col: '#ffd21a', size: 0.6});
+  flash(t - CROSS, 0.12, 'rgba(255,240,200,'); if (t > CROSS && t < SH17b) boom('¡1ª!', t - CROSS, 540, 1390, {col: '#ffd21a', size: 0.6});
   if (t > SH18 && t < SH19) shout(fx, t, SH18b, SH19, 800, 880, '¡ÑAM!', {size: 64});
   ctaBanner(fx, t, SH19 + 0.1, END, 'SÍGUEME PARA MÁS DATOS RAROS');
 }
@@ -539,11 +546,11 @@ window.__audio = [
   {f: 'sfx/bed.mp3', t: 0.1, v: 0.3, trim: 10, fadeOut: [9.4, 0.6]},
   {f: 'sfx/bed.mp3', t: 9.6, v: 0.3, trim: 10, fadeOut: [9.4, 0.6]},
   {f: 'sfx/bed.mp3', t: 19.1, v: 0.3, trim: END - 19.1, fadeOut: [END - 19.1 - 0.9, 0.9]},
-  {f: 'sfx/snore.mp3', t: 0.0, v: 1.0},
+  {f: 'sfx/snore.mp3', t: 0.0, v: 2.5},
   {f: 'sfx/boing.wav', t: BONK - 0.02, v: 0.3},
   {f: 'sfx/window.mp3', t: OPEN - 0.05, v: 0.7},
   {f: 'sfx/whoosh.mp3', t: OUT, v: 0.28},
-  {f: 'sfx/stamp.mp3', t: ERR, v: 0.6},
+  {f: 'sfx/stamp.mp3', t: ERR, v: 1.0},
   {f: 'sfx/pop.mp3', t: SH7, v: 0.6}, {f: 'sfx/pop.mp3', t: SH9, v: 0.6}, {f: 'sfx/pop.mp3', t: SH11, v: 0.6}, {f: 'sfx/pop.mp3', t: SH13, v: 0.6},
   {f: 'sfx/rope.mp3', t: TIE - 0.1, v: 0.55},
   {f: 'sfx/rope.mp3', t: SH8 + 0.3, v: 0.35, skip: 0.2},
@@ -554,16 +561,16 @@ window.__audio = [
   {f: 'sfx/chomp.mp3', t: GRAB + 0.5, v: 0.35},
   {f: 'sfx/radar.mp3', t: SH11 + 0.05, v: 0.7},
   {f: 'sfx/whoosh.mp3', t: SH12 + 0.25, v: 0.35},
-  {f: 'sfx/stamp.mp3', t: TRAF, v: 0.6},
+  {f: 'sfx/stamp.mp3', t: TRAF, v: 1.0},
   {f: 'sfx/whoosh.mp3', t: SH13 - 0.05, v: 0.2},
   {f: 'sfx/ding.wav', t: SH13 + 0.35, v: 0.45},
   {f: 'sfx/snap.mp3', t: SNIP - 0.02, v: 0.7},
   {f: 'sfx/burner.mp3', t: SH15, v: 0.28},
-  {f: 'sfx/stamp.mp3', t: FIN, v: 0.6},
+  {f: 'sfx/stamp.mp3', t: FIN, v: 1.0},
   {f: 'sfx/burner.mp3', t: SH16 + 0.4, v: 0.2, skip: 0.3},
   {f: 'sfx/pop.mp3', t: CROSS - 0.02, v: 0.7},
   {f: 'sfx/cheer.mp3', t: CROSS - 0.05, v: 0.35},
-  {f: 'sfx/snore.mp3', t: SH17b + 0.1, v: 0.9, trim: 1.4, fadeOut: [1.0, 0.4]},
+  {f: 'sfx/snore.mp3', t: SH17b + 0.1, v: 2.0, trim: 1.4, fadeOut: [1.0, 0.4]},
   {f: 'sfx/chomp.mp3', t: SH18 + 0.25, v: 0.3},
   {f: 'sfx/chomp.mp3', t: SH18b + 0.2, v: 0.25},
   {f: 'sfx/meow.wav', t: CATUP + 0.3, v: 0.3},
