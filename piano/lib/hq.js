@@ -19,7 +19,7 @@ function noiseTex(size, oct, seed, contrast) {
   g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-export function makeHQ(renderer, scene, camera, W, H) {
+export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const rt = new THREE.WebGLRenderTarget(W, H, {type: THREE.HalfFloatType, samples: 4});
   const composer = new EffectComposer(renderer, rt); composer.setSize(W, H);
@@ -37,9 +37,10 @@ export function makeHQ(renderer, scene, camera, W, H) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.1, 0.3, 2.2); composer.addPass(bloom);
   const dof = new BokehPass(scene, camera, {focus: 8, aperture: 0.00045, maxblur: 0.0045}); composer.addPass(dof);
   composer.addPass(new OutputPass());
+  if (o.clean) { bloom.enabled = false; dof.enabled = false; ao.blendIntensity = 0.6; } // clean look: crisp flat image, only soft contact shadows
   const bump = noiseTex(256, 4, 1, 1.0), rough = noiseTex(256, 3, 7, 0.7);
   const seen = new WeakSet();
-  function detail() { scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || Array.isArray(m)) return; seen.add(m);
+  function detail() { if (o.clean) return; scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || Array.isArray(m)) return; seen.add(m);
     if (!(m.isMeshStandardMaterial) || m.map || m.transparent || m.userData.nodetail) return;
     m.bumpMap = bump; m.bumpScale = 0.9; m.roughnessMap = rough; m.roughness = Math.min(1, m.roughness * 1.05); m.needsUpdate = true; }); }
   return {composer, ao, bloom, dof, render() { detail(); const f = camera.userData.focus || 8; dof.uniforms.focus.value = f; dof.uniforms.aperture.value = 0.00045 * Math.min(1.6, 6 / Math.max(2, f)); composer.render(); }};

@@ -89,3 +89,42 @@ sus chistes concretos, sus muñecos ni su marca: las premisas son nuestras, los 
   (F) **Súper simple** (el formato original nuestro): «Si [rasgo irrelevante] y te atropella [algo enorme]… te mueres» («…leche antes que los cereales y te atropella un A400M» 278 K; «pizza con piña… camión de bomberos» 147 K). ~12-15 s, un golpe, un dato y un remate.
   Lo que NO les funciona: serie diaria «El último pueblo en pie» (5-27 K) y «¿Sabías que [famoso] nunca…?» (8-34 K).
 
+
+## Aspecto limpio (desde el vídeo 108) — manda sobre todo lo anterior cuando choque
+El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres, poco originales y malas ideas» y señaló dos fallos: las ideas/guion y el aspecto visual
+(quiere seguir con el estilo «Lo Que Pasa»). Comparando con el canal de referencia, lo que hacía cutre la imagen era: materiales brillantes de plástico, texturas de foto
+(asfalto, yeso), techos y calles grises, neblina de bloom y personajes pequeños en plano. El canal de referencia es mate, plano, pastel saturado y con los personajes grandes.
+- **Arranque:** `const ctx = await setup({look: 'clean'})`. Con eso `M()` sale mate (para vidrio, pantallas, agua o cromo pasa `{g: 1}` y conserva el brillo que pidas),
+  los personajes (`char2`) salen mate, no hay bloom, desenfoque ni viñeta, la luz es alta y uniforme y el subtítulo sube a 84 px.
+- **Sin texturas de foto:** no uses `pbr()`, `pbrDetail()` ni `hdri()` (ni `polyhaven.py`). En su lugar `import {pat} from '/lib/pat.js'`:
+  `pat.dots(bg, fg)`, `pat.stripes(a, b, {n})`, `pat.checker(a, b)`, `pat.tiles(base, junta, {n})`, `pat.planks(a, b, linea)`, `pat.bricks(base, mortero)`, `pat.flowers(bg, petalo, centro)`,
+  `pat.diamonds(a, b)`, `pat.custom(w, h, draw)` → CanvasTexture; úsala con `new THREE.MeshStandardMaterial({map: t, roughness: 1})` y `t.repeat.set(ancho / 1.2, alto / 1.2)` (un motivo cada ~1,2 m).
+- **Paleta:** 3-4 colores dominantes por plano, pastel SATURADO (rosa chicle, menta, lila, amarillo mantequilla, melocotón, azul cielo). Prohibido el gris asfalto, el beige sucio y los techos oscuros.
+  La ropa del personaje contrasta con el fondo que tiene detrás (si el papel pintado es rosa, jersey verde o azul).
+- **Composición:** plano medio o primer plano casi siempre: el personaje principal ocupa ≥ 45 % de la altura del cuadro. Los planos generales, breves y con motivo (enseñar el tamaño de algo).
+  Pocas cosas pero grandes; fondo simple detrás de las caras; un plano = una idea.
+- **Decorado:** suelo de damero, tablones o baldosa lisa; paredes con papel pintado de motivo grande; zócalo y marcos blancos; muebles y props de formas redondeadas (`RB`, cápsulas) y color plano.
+  Exterior: cielo azul liso con 2-3 nubes redondas, césped verde menta, casas de colores; de noche, azul lavanda claro con los personajes igual de legibles (nunca escenas oscuras).
+- **Datos y sellos** igual que antes (`bigCounter`, `stamp`, `stepPill`), y las frases de los personajes en bocadillo grande (`shout`).
+- La escena de referencia para el ESQUELETO sigue siendo `v/aparcar/scene.html`, pero con `setup({look: 'clean'})`, `pat` en vez de `pbr` y estas reglas de color y composición.
+
+## Ideas (desde el vídeo 108)
+- Lo que le gusta al usuario: situaciones de casa que todo el mundo ha vivido (frases de madre y padre, colegio, piscina) llevadas al absurdo con cifras, y un giro final que le da la vuelta.
+- Lo que NO le gustó: «cosa normal → máquina gigante» sin más (mosca/tanque, crush/mariachis, zurdo/tren bala). La máquina o el dato gigante solo como escalada de una situación reconocible.
+- Antes de construir una tanda se le enseñan los titulares de las ideas (pregunta de selección múltiple) y solo se hacen las que marca.
+- **Aprobadas el 9-dic-2026** (estado al lado; actualizar al entregar):
+  1. `encuentro` — «¿A que voy yo y lo encuentro?»: 20 min buscando / tu madre 3 s; la Armada la llama para un submarino perdido; lo único que no encuentra son sus gafas. — en producción (#108)
+  2. `guardo` — «Te lo guardo yo»: el dinero de la comunión en el Banco de Mamá (0 % de interés, 0 retiradas) y la factura de 18 años. — en producción (#109)
+  3. `despedida` — la despedida de 2 horas en la puerta: «bueno, pues nada, nos vamos» ×14; tú esperando en el coche ya tienes barba. — pendiente
+  4. `luz` — te dejas una luz encendida y tu padre lo detecta como un radar militar; luego se duerme con la tele puesta: «no la quites, que la estoy viendo». — pendiente
+  5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — pendiente
+  6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — pendiente
+  No marcadas (no hacer): la isla de los calcetines, el táper de tu madre.
+
+## Reparto fijo de la familia (desde el vídeo 108; mismos personajes en todos los vídeos de casa)
+- **TÚ / el hijo** (adolescente): `makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8})` — sudadera amarilla con capucha y cordones blancos.
+- **LA MADRE**: `{hair: 0x6b3f2a, hairStyle: 'bun', shirt: 0xff6f91, pants: 0x4b5f9e, shoes: 0xffffff, eyes: 0x5a3a22}` + delantal blanco corto y gafas rojas grandes (colgadas a `head`). Brazos en jarra, ceja levantada.
+  Su voz en `tts_multi.py` es `alice` (mujer madura, clara); el narrador sigue siendo `harry`.
+- **EL PADRE**: `{hair: 0x4a3526, hairStyle: 'short', shirt: 0x4fbf8f, pants: 0x6b5a4a, shoes: 0x5a4030, eyes: 0x4a3a2a}` + bigote (cápsula del color del pelo) y zapatillas de andar por casa de cuadros. Voz `roger`.
+- **LA ABUELA**: `{hair: 0xe6e6ee, hairStyle: 'bun', shirt: 0xb48be0, pants: 0x7a6a9a, eyes: 0x5a3a22, glasses: true}` + rebeca y bolso. Voz `lily`.
+- Las frases de los personajes las dicen SUS voces (no el narrador imitándolos) y salen en bocadillo grande con «comillas».

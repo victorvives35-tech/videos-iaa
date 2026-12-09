@@ -28,6 +28,8 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000;fo
 .pill{padding:10px 30px 4px;border-radius:999px;background:#14233b;border:4px solid #fff;color:#fff;font-weight:800;font-size:40px;letter-spacing:1px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .pill.num{color:#ffc928;font-size:56px;padding:6px 34px 0}
 .stem{width:5px;height:46px;background:#fff;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+body.clean #cap{font-size:84px;top:205px;left:56px;right:56px}
+body.clean #cap span{-webkit-text-stroke:10px rgba(18,22,46,.82);text-shadow:0 7px 0 rgba(10,15,35,.5)}
 #end{position:absolute;inset:0;background:#101426;display:none;flex-direction:column;align-items:center;color:#fff}
 #end .logo{margin-top:560px;width:190px;height:190px;border-radius:50%;background:#ffc928;color:#101426;font-weight:800;font-size:84px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(255,201,40,.18),0 0 60px rgba(255,201,40,.35)}
 #end .t1{margin-top:60px;font-size:66px;font-weight:800;text-align:center;line-height:1.05}
@@ -37,7 +39,10 @@ const HTML = `<canvas id="gl" width="1080" height="1920"></canvas><canvas id="fx
 <div id="vig" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.28) 100%)"></div><div id="ui"><div id="bar"></div><div id="brand"><div class="dot">DR</div>DATO RARO</div><div id="cap"></div><div id="labs"></div>
 <div id="end"><div class="logo">DR</div><div class="t1">Datos que no<br>necesitabas saber</div><div class="t2">nuevos cada día</div><div class="btn">SÍGUEME</div></div></div>`;
 
-export async function setup() {
+// LOOK.clean (setup({look: 'clean'}), videos 108+): matte flat-colour materials, bright even light, no bloom / depth-of-field haze, no vignette.
+export const LOOK = {clean: false};
+export async function setup(opt = {}) {
+  LOOK.clean = opt.look === 'clean';
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', HTML);
   await document.fonts.load('800 92px B'); await document.fonts.load('700 40px B');
@@ -57,7 +62,9 @@ export async function setup() {
   sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4;
   const rim = new THREE.DirectionalLight(0xcfe2ff, 1.4); rim.position.set(-14, 18, -22); scene.add(rim);
   const fx = document.getElementById('fx').getContext('2d');
-  const hq = makeHQ(renderer, scene, camera, W, H); window.__scene = scene; window.__camera = camera; window.__hq = hq; window.__renderer = renderer;
+  if (LOOK.clean) { scene.environmentIntensity = 0.06; hemi.color.set(0xffffff); hemi.groundColor.set(0xcfc6ba); hemi.intensity = 1.7; sun.color.set(0xfff6e8); sun.intensity = 1.9; rim.intensity = 0.55;
+    renderer.toneMappingExposure = 1.05; document.getElementById('vig').style.display = 'none'; document.body.classList.add('clean'); }
+  const hq = makeHQ(renderer, scene, camera, W, H, {clean: LOOK.clean}); window.__scene = scene; window.__camera = camera; window.__hq = hq; window.__renderer = renderer;
   return {renderer, scene, camera, sun, hemi, fx, hq};
 }
 
@@ -67,7 +74,7 @@ export function skyTexture(stops) {
   g.fillStyle = gr; g.fillRect(0, 0, 4, 512); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
 }
 
-export const M = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: o.r ?? 0.75, metalness: o.m ?? 0, flatShading: o.f ?? false, ...(o.e !== undefined ? {emissive: o.e, emissiveIntensity: o.ei ?? 1} : {}), ...(o.t ? {transparent: true, opacity: o.o ?? 1, depthWrite: false} : {})});
+export const M = (c, o = {}) => new THREE.MeshStandardMaterial({color: c, roughness: LOOK.clean && !o.g && (o.m ?? 0) < 0.4 ? Math.max(o.r ?? 0.75, 0.92) : o.r ?? 0.75, metalness: o.m ?? 0, flatShading: o.f ?? false, ...(o.e !== undefined ? {emissive: o.e, emissiveIntensity: o.ei ?? 1} : {}), ...(o.t ? {transparent: true, opacity: o.o ?? 1, depthWrite: false} : {})});
 export const RB = (w, h, d, r = 0.06, s = 3) => new RoundedBoxGeometry(w, h, d, s, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
 export function makeMesh(scene) {
   return function mesh(geo, mat, x = 0, y = 0, z = 0, parent = scene, shadow = true) {

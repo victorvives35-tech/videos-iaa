@@ -1,10 +1,11 @@
 // Rounded "vinyl toy" character (same interface as lib.makeCharacter): big spherical head, capsule limbs,
 // glossy eyes with iris + highlight, sculpted hair cap, mitten hands, rounded shoes. Height ~2.0 units.
-import {THREE, makeMesh, M, RB} from '/lib/lib.js';
+import {THREE, makeMesh, M, RB, LOOK} from '/lib/lib.js';
 
 export function makeCharacter2(scene, o = {}) {
   const mesh = makeMesh(scene);
-  const phys = (c, r = .5, extra = {}) => { const m = new THREE.MeshPhysicalMaterial({color: c, roughness: r, ...extra}); return m; };
+  const phys = (c, r = .5, extra = {}) => LOOK.clean ? new THREE.MeshStandardMaterial({color: c, roughness: Math.max(r, c === 0xffffff && r < .2 ? .55 : .9)}) // clean look: matte toy, no sheen / clearcoat
+    : new THREE.MeshPhysicalMaterial({color: c, roughness: r, ...extra});
   const skin = phys(o.skin ?? 0xf3c6a0, .48, {sheen: .8, sheenColor: new THREE.Color(0xffd0c0), sheenRoughness: .4}); skin.userData.nodetail = true;
   const hairM = phys(o.hair ?? 0x5a3a22, .55, {sheen: .6, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .3}); hairM.userData.nodetail = true;
   const shirt = phys(o.shirt ?? 0x2b6fd8, .7, {sheen: .5, sheenColor: new THREE.Color(0xffffff), sheenRoughness: .8});
