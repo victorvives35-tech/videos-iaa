@@ -814,16 +814,16 @@ export async function build(ctx) {
         c.focus = rubberP.position; } },
     real: { set: 'gym', cap: 0.8,
       cam: S.cams('gym', [S.move(PL([7.45, 1.95, -0.6], [7.3, 1.0, -3.0], 44), PL([7.38, 1.45, -1.75], [7.28, 0.98, -3.0], 42), { ease: 'io' })]),
-      act(c) { const t = c.t, a = -1.75 * sstep(22.6, 23.3, t); terrG.userData.lid.rotation.x = a;
+      act(c) { const t = c.t, u = sstep(22.6, 23.4, t), lid = terrG.userData.lid; lid.rotation.x = -0.3 * Math.sin(u * PI); lid.position.set(0.95 * u, 0.42 + 0.14 * Math.sin(u * PI), -0.21);
         guy(wrangler, t, 'gym', TERR[0], TERR[2] - 0.85, { yaw: 0, expr: 'happy', at: spider });
-        if (t < 23.5) reach(wrangler, -1, lidEdge(a));
+        if (t < 23.5) reach(wrangler, 1, W3('gym', TERR[0] + 0.95 * u - 0.2, 1.22 + 0.14 * Math.sin(u * PI), TERR[2] - 0.2));
         guy(propsM, t, 'gym', 8.6, -1.9, { yaw: -0.8, expr: 'happy', at: spider, react: [22.55, 'point', { dur: 0.4 }] });
         { const u = clamp01((t - 22.55) / 0.7); if (u < 1) { const h = handOf(propsM, -1); place(rubberP, h.clone().add(V(0.6 * u, 1.2 * u - 1.6 * u * u + 0.05, 0.8 * u)), t * 9, { rx: t * 7 }); rubberP.userData.pose(t, { flop: 1, twitch: 0 }); } }
         walkTo(spider, W3('gym', 7.12, SUB, -3.08), W3('gym', 7.34, SUB, -2.96), t, 22.7, 23.6, { s: 0.8, lift: sstep(23.8, 24.1, t) * 0.5 });
         c.focus = spider.position; } },
     real2: { set: 'gym', cap: 0.82,
       cam: S.cams('gym', [S.push(null, PL([7.58, 1.06, -2.38], [7.33, 0.97, -2.96], 38), 0.78)]),
-      act(c) { const t = c.t; terrG.userData.lid.rotation.x = -1.75;
+      act(c) { const t = c.t; terrG.userData.lid.rotation.x = 0; terrG.userData.lid.position.set(0.95, 0.42, -0.21);
         onSurf(spider, W3('gym', 7.34, SUB, -2.96), V(0, 1, 0), V(0.5, 0, 1), 0.8, t, { lift: sstep(24.7, 24.95, t), twitch: 2 });
         const e = spider.userData.eyes.getWorldPosition(V()); spr('spark', e.add(V(0.01, 0.02, 0.02)), 0.05, { add: true, op: pulse(t, 24.75, 25.4), rot: t * 5 });
         guy(wrangler, t, 'gym', TERR[0], TERR[2] - 0.85, { yaw: 0, expr: 'happy', at: spider });
@@ -1095,7 +1095,7 @@ export async function build(ctx) {
       for (const L of LIGHTS) L.intensity = 0;
       for (const p of props) { p.visible = false; p.rotation.set(0, 0, 0); p.quaternion.identity(); p.scale.setScalar(p.userData.s0 || 1); }
       for (const c of everyone) { c.root.rotation.order = 'XYZ'; c.root.rotation.set(0, c.root.rotation.y, 0); c.torso.rotation.x = 0; c.torso.scale.set(1, 1, 1); c.headMesh.material.color.set(c.p.skin); }
-      boomG.visible = false; G.gym.userData.tree.visible = true; terrG.userData.lid.rotation.x = 0; slateP.userData.stick.rotation.z = 0.5;
+      boomG.visible = false; G.gym.userData.tree.visible = true; terrG.userData.lid.rotation.x = 0; terrG.userData.lid.position.set(0, 0.42, -0.21); slateP.userData.stick.rotation.z = 0.5;
       place(rubberP, W3('gym', TERR[0] + 0.66, TERR[1] + 0.02, TERR[2] + 0.14), -0.6); rubberP.userData.pose(0, { twitch: 0 });
       if (t < 22.6 || t > 26) onSurf(spider, W3('gym', 7.2, SUB, -3.02), V(0, 1, 0), V(0.4, 0, 1), 0.8, t, { twitch: 1 });
       // the snow is a pure function of t

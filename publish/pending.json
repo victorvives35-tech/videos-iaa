@@ -5,7 +5,7 @@
    "story": "solo",
    "upload_day": "2026-12-12",
    "slot": "2026-12-14T18:00:00+01:00",
-   "hosted": false,
+   "hosted": true,
    "params": {
     "video_url": "https://huggingface.co/datasets/victorrrhdhdjs/vyro-uploads/resolve/main/solo.mp4",
     "title": "La tarántula de Solo en casa era de verdad #soloencasa #cine #curiosidades #peliculas #shorts",
