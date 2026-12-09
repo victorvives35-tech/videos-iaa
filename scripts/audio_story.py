@@ -7973,7 +7973,772 @@ def score_et():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et}
+def _inm_kit():
+    """helpers for the 9 chapters of «¿Y si fueras inmortal?» (videos/inm1..inm9)"""
+    word_t, t0, t1, mix_tunes = _score_kit()
+    names = {s["name"] for s in SHOTS}
+
+    def W(sub, sh, off=0.0):
+        """the word containing sub inside shot sh (else the shot start + 0.3 s)"""
+        a, b = t0(sh), t1(sh) + 0.6
+        for w in words:
+            if a - 1e-6 <= w["start"] <= b and sub.lower() in w["text"].lower():
+                return w["start"] + off
+        return a + 0.3 + off
+
+    def has(sh):
+        return sh in names
+
+    def bed(sfx, x, a, b, gain):
+        if b <= a:
+            return
+        if MIX >= 2:
+            return bed_loop(sfx, x, a, b, gain, width=0.7)
+        n = int((b - a) * SR)
+        y = np.tile(x, n // len(x) + 1)[:n] * ar(n, 0.15, 0.2)
+        place(sfx, y, a, gain)
+
+    def card(sfx, name, gain=0.34):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["slam"], t, gain)
+
+    def rooms(default, **over):
+        if MIX >= 2:
+            ROOMS.update({s["name"]: default for s in SHOTS})
+            for room, shots in over.items():
+                ROOMS.update({k: room for k in shots.split()})
+            swell_gaps(5.0)
+
+    def tail(hits, t_end, ms=(62, 69), timp=26):
+        place(hits, vibes(ms[0], 2.6), t_end + 0.1, 0.2)
+        place(hits, vibes(ms[1], 2.6), t_end + 0.1, 0.14)
+        place(hits, timpani(timp, 1.8), t_end + 0.1, 0.16)
+
+    def ticks(buf, a, n, step=0.5, gain=0.06):
+        for k in range(n):
+            place(buf, S["tick"], a + step * k, gain)
+
+    return word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks
+
+
+def _inm_mix(spec, lv):
+    """spec: [(tune name, builder, {shot: arrangement}, [restart shots])]"""
+    word_t, t0, t1, mix_tunes, *_ = _inm_kit()
+    music = np.zeros(N)
+    tunes = {name: b for name, b, _, _ in spec}
+    mix_tunes(music, tunes, lv, [(name, arr, [(t0(r), 0) for r in rs]) for name, _, arr, rs in spec])
+    return music
+
+
+def score_inm1():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    # ---- music: a dark hush for the gift; the thunder for "nothing can kill you"; a comic romp for the bus; the sneaky
+    # bassoon in the hospital; wonder for the cells and the jellyfish; a slow lament for the old shark and the pine; the
+    # cool bass for the star of the news; a party groove; an adventure fanfare for the plans; a music box for the family
+    music = _inm_mix([
+        ("dread", build_dread(), {"hook": dict(drone=1, cel=1), "hookb": dict(drone=1, pulse=1, cel=1, trem=0.7)}, ["hook"]),
+        ("thunder", build_thunder(), {"title": dict(ost=1, trem=0.8), "title2": dict(ost=1, timp=1, brass=1, trem=1)}, ["title"]),
+        ("puppy", build_puppy(), {"bus": dict(pizz=1, xylo=1, wood=1), "bus2": dict(pizz=1, xylo=1, clar=1, wood=1, bsn=1)}, ["bus"]),
+        ("sneak", build_sneak(), {"hosp": dict(pizz=1, bsn=1), "hosp2": dict(pizz=1, bsn=1, glk=0.7), "hosp3": dict(pizz=1, bsn=1, snap=1)}, ["hosp"]),
+        ("magic", build_magic(), {"cells": dict(cel=1, harp=0.8, pad=0.7), "cells2": dict(cel=1, pad=0.8, bass=0.6),
+                                   "cells3": dict(pad=0.8, bass=0.6), "cells4": dict(cel=1, harp=1, pad=1, bells=1, choir=0.7),
+                                   "jelly": dict(harp=1, pad=1, cel=0.8), "jelly2": dict(harp=1, pad=1, cel=1, bells=0.6),
+                                   "jelly3": dict(pad=1, bass=0.7), "jelly4": dict(harp=1, pad=1, cel=1, bells=1, choir=0.8)}, ["cells", "jelly"]),
+        ("slow", build_slow(False), {"shark": dict(pad=1, bass=0.8, solo=0.8), "pine": dict(pad=1, harp=0.8, solo=1, bass=0.8),
+                                      "pine2": dict(pad=1, solo=1, bass=0.6)}, ["shark"]),
+        ("heist", build_heist(), {"you": dict(bass=1, vib=1), "news": dict(bass=1, keys=1, hat=1, vib=0.7),
+                                   "news2": dict(bass=1, keys=1, lead=1, hat=1), "news3": dict(bass=1, keys=1, lead=1, hat=1, vib=1)}, ["you"]),
+        ("philly", build_philly(True), {"fun": dict(drums=1, bass=1, keys=1), "fun2": dict(drums=1, bass=1, keys=1, strings=1, brass=1),
+                                         "fun3": dict(drums=1, bass=1, keys=1, strings=1, brass=1, lead=1), "fun4": dict(bass=1, keys=1, strings=0.8)}, ["fun"]),
+        ("quest", build_quest(True), {"plan": dict(pad=1, horn=1, ost=0.8), "plan2": dict(ost=1, horn=1, pad=1, glk=0.8, timp=0.6),
+                                       "plan3": dict(ost=1, horn=1, tpt=0.8, snare=0.8, low=1, glk=1),
+                                       "plan4": dict(ost=1, horn=1, tpt=1, snare=1, low=1, timp=1, cym=1, glk=1)}, ["plan"]),
+        ("lullaby", build_lullaby(), {"end": dict(pad=1, harp=0.8), "end2": dict(box=0.8, pad=0.8), "end3": dict(box=1, harp=1, pad=1),
+                                       "end4": dict(box=1, harp=0.8, pad=0.8, bass=0.6)}, ["end"]),
+    ], {"dread": 0.9, "thunder": 0.85, "puppy": 0.85, "sneak": 0.85, "magic": 0.85, "slow": 0.9, "heist": 0.85, "philly": 0.8,
+        "quest": 0.9, "lullaby": 0.9})
+    # the bus: the music stops dead on the impact; «o eso crees»: the bed thins to a whisper
+    drop(music, W("autobús", "bus") + 0.3, t0("bus2") + 0.2, 0.95, fin=0.03, fout=0.2)
+    drop(music, t0("end2") - 0.05, t0("end3"), 0.7, fin=0.1, fout=0.3)
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("outdoor", room="hosp hosp2 hosp3 news news2 news3 fun3 fun4 plan plan2 plan3 plan4 end3 end4",
+          hall="cells cells2 cells3 cells4")
+    whoosh_all(sfx)
+    CHEER, CLAP, TYPING, REWIND = load("cheer"), load("clap"), load("typing"), load("rewind")
+    # ---- the city at dawn under it all
+    sfx += hum(steps([(0.0, t1("title2"), 0.6), (t0("bus"), t1("bus2"), 0.9), (t0("end"), t1("end2"), 0.5)], 0.3)) * 0.015
+    bed(sfx, babble(4.0, 6), t0("bus"), t1("bus2"), 0.025)
+    # ---- the hook: a golden shimmer runs over your skin; the card lands; the sky darkens on a low drum
+    harp_gliss(hits, 0.18, 1.0, 0.14)
+    place(hits, glock(96), 0.3, 0.06)
+    place(hits, glock(100), 0.55, 0.05)
+    card(sfx, "hook")
+    place(hits, timpani(26, 2.0), t0("hookb") + 0.05, 0.16)
+    place(sfx, heartbeat(), t0("hookb") + 0.4, 0.12)
+    # ---- the title: the card; "no envejeces" (a quick age-whoosh and back); "no enfermas" (a sneeze, germs boing off);
+    # "nada puede matarte": a flowerpot shatters on your head
+    card(sfx, "title")
+    place(hits, CR, t0("title"), 0.16)
+    place(sfx, zwip(0.25), W("envejeces", "title"), 0.06)
+    place(sfx, boing(420, 0.4), W("enfermas", "title") + 0.2, 0.05)
+    place(sfx, boing(520, 0.35), W("enfermas", "title") + 0.45, 0.04)
+    t_pot = W("matarte", "title2")
+    place(sfx, zwip(0.4), t_pot - 0.45, 0.05)
+    place(sfx, crunch(0.35, 18), t_pot, 0.2)
+    place(sfx, thunk(), t_pot + 0.02, 0.16)
+    stinger(hits, W("Nunca", "title2"), "hit", 0.35)
+    # ---- the bus: horn, brakes, the hit (you fly off with a whoosh), the thud; you get up: a boing, the crowd gasps
+    t_bus = W("autobús", "bus")
+    place(sfx, honk(), t_bus - 0.6, 0.12)
+    place(sfx, screech(0.6), t_bus - 0.3, 0.08)
+    hero(crash(), t_bus + 0.3, 0.3, drop_music=0.6)
+    place(sfx, thunk(), t_bus + 0.32, 0.25)
+    place(sfx, S["whoosh"], t_bus + 0.4, 0.12)
+    place(sfx, S["thud"], t_bus + 1.1, 0.22)
+    place(sfx, boing(300, 0.5), t0("bus2") + 0.3, 0.06)
+    place(sfx, gasp(0.35), W("levantas", "bus2"), 0.1)
+    place(sfx, gasp(0.3), W("levantas", "bus2") + 0.15, 0.07)
+    stinger(hits, W("rasguño", "bus2"), "comic", 0.35)
+    # ---- the hospital: monitors beep; the X-ray clicks on, the scanner hums; the doctors' clipboard drops
+    blips(sfx, t0("hosp"), t1("hosp3"), 1.0, 0.04)
+    place(sfx, click(), W("rayos", "hosp2"), 0.14)
+    place(sfx, hum(steps([(W("escáner", "hosp2"), t1("hosp2"), 1.0)], 0.2)) * 0.05, 0.0, 1.0)
+    place(sfx, thunk(), t0("hosp3") + 0.9, 0.12)
+    place(sfx, page_flip(), t0("hosp3") + 1.0, 0.06)
+    # ---- the cells: they split with soft pops; the counter ticks down 50→0 and the cell powers down; yours: ∞ sparkle
+    for k in range(6):
+        place(sfx, blup(), t0("cells") + 0.5 + 0.55 * k, 0.12)
+    place(hits, glock(91), W("330", "cells"), 0.07)
+    counter_ticks(sfx, t0("cells2") + 0.2, max(0.4, t1("cells2") - t0("cells2") - 0.4), 0.25)
+    place(sfx, load("powerdown"), t0("cells3") + 0.1, 0.06)
+    stinger(hits, W("límite", "cells4"), "magic", 0.4)
+    for k in range(5):
+        place(sfx, blup(), t0("cells4") + 0.3 + 0.3 * k, 0.1)
+    # ---- the sea: bubbles; the jellyfish rewinds to a polyp and grows again
+    bubbles(sfx, t0("jelly"), t1("jelly4"), 8, 0.12)
+    place(sfx, REWIND, W("joven", "jelly4") - 0.2, 0.1)
+    harp_gliss(hits, W("empieza", "jelly4"), 0.8, 0.1)
+    # ---- the arctic deep (a low drone) and the mountain wind round the old pine; the pine sheds its needles
+    drone(t0("shark"), t1("shark"), sfx, 0.06, base=41.2)
+    bubbles(sfx, t0("shark"), t1("shark"), 3, 0.06)
+    place(hits, timpani(28, 1.6), W("400", "shark"), 0.12)
+    sfx += wind(steps([(t0("pine"), t1("pine2"), 1.0)], 0.3)) * 0.04
+    place(sfx, rustle(0.8), t0("pine2") + 0.4, 0.06)
+    # ---- "Tú, no": a hit; the news jingle, the typing newsroom; the queue of scientists; the case of cash
+    stinger(hits, t0("you") + 0.05, "hit", 0.32)
+    place(sfx, ding_ding(), t0("news") + 0.15, 0.07)
+    bed(sfx, TYPING, t0("news"), t1("news"), 0.04)
+    bed(sfx, babble(4.0, 8), t0("news2"), t1("news2"), 0.04)
+    place(sfx, knock(), t0("news2") + 0.5, 0.08)
+    place(sfx, click(), t0("news3") + 0.3, 0.12)
+    place(sfx, chaching(), W("millones", "news3"), 0.1)
+    # ---- the party: cheers; the jump (plane drone, the fall, the landing, a cheer); the feast (laughs, munching);
+    # the morning after: birds, a snore from your friends
+    place(sfx, CHEER, t0("fun") + 0.1, 0.1)
+    sfx += engine(np.full(N, 120.0), steps([(t0("fun2"), t0("fun2") + 1.4, 1.0)], 0.3)) * 0.03
+    place(sfx, S["whoosh"], W("paracaídas", "fun2") - 0.3, 0.12)
+    place(sfx, S["thud"], t1("fun2") - 0.35, 0.22)
+    place(sfx, laugh(1.6, 190, 6.5), t0("fun3") + 0.2, 0.06)
+    place(sfx, crunch(0.3, 14), t0("fun3") + 0.8, 0.08)
+    place(sfx, crunch(0.3, 14), t0("fun3") + 1.4, 0.07)
+    birds(sfx, t0("fun4"), t1("fun4"), 0.9)
+    place(sfx, snore(1.6), t0("fun4") + 0.4, 0.05)
+    # ---- the plans: the marker squeaks down the list; languages (hellos); books thump; passport stamps
+    for k in range(3):
+        place(sfx, page_flip(), t0("plan") + 0.3 + 0.4 * k, 0.06)
+    for k in range(4):
+        place(sfx, S["pop"], t0("plan2") + 0.2 + 0.35 * k, 0.06)
+    for k in range(4):
+        place(sfx, thunk(), t0("plan3") + 0.2 + 0.3 * k, 0.07)
+    for k in range(3):
+        place(sfx, thunk(), W("países", "plan4") + 0.25 * k, 0.1)
+    # ---- the rooftop at sunset; the family dinner (glasses, laughter); the clock starts ticking
+    birds(sfx, t0("end"), t1("end2"), 0.5)
+    bed(sfx, babble(4.0, 5), t0("end3"), t1("end4"), 0.025)
+    place(sfx, laugh(1.6, 170, 6.0), t0("end3") + 0.4, 0.05)
+    place(sfx, clink(), t0("end3") + 1.0, 0.07)
+    ticks(sfx, t0("end4") + 0.1, int((t_end + 1.4 - t0("end4")) / 0.5), 0.5, 0.06)
+    tail(hits, t_end)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm2():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("slow", build_slow(False), {"c2": dict(pad=1, harp=1), "c2b": dict(pad=1, harp=1, solo=0.8), "c2c": dict(pad=1, harp=1, solo=1, bass=0.7),
+                                      "sci": dict(pad=1, solo=1, bass=0.7), "sci2": dict(pad=1, solo=0.8)}, ["c2"]),
+        ("puppy", build_puppy(), {"photo": dict(pizz=1, xylo=1, clar=1), "photo2": dict(pizz=1, xylo=1, clar=1, wood=1, bsn=1)}, ["photo"]),
+        ("lullaby", build_lullaby(), {"table": dict(box=1, harp=1, pad=0.8), "table2": dict(box=1, pad=0.8), "avg": dict(box=1, harp=0.8, pad=1, bass=0.7),
+                                       "avg2": dict(box=1, harp=1, pad=1, bass=0.8), "avg3": dict(box=1, harp=1, pad=1, bass=0.8, horn=0.7)}, ["table"]),
+        ("sunset", build_sunset(), {"love": dict(pad=1, harp=1), "love2": dict(pad=1, harp=1, solo=1, bass=0.8), "love3": dict(pad=1, solo=1, glk=1),
+                                     "bury": dict(pad=1, solo=1, bass=0.8), "bury2": dict(pad=1, solo=1, bass=0.8, harp=0.6),
+                                     "bury3": dict(pad=0.8, harp=0.8), "bury4": dict(pad=1, harp=1, glk=1)}, ["love", "bury"]),
+        ("quest", build_quest(True), {"record": dict(tpt=1, horn=1, ost=1, timp=1, cym=1, glk=1, snare=0.8), "record2": dict(pad=1, horn=0.8, glk=0.8),
+                                       "record3": dict(pad=1, horn=1, ost=0.8)}, ["record"]),
+        ("sneak", build_sneak(), {"docs": dict(pizz=1, bsn=1), "docs2": dict(pizz=1, bsn=1, snap=1), "docs3": dict(pizz=1, bsn=1, glk=0.8),
+                                   "docs4": dict(pizz=1, bsn=1, snap=0.8)}, ["docs"]),
+        ("heist", build_heist(), {"hide": dict(bass=1, vib=1), "hide2": dict(bass=1, keys=1, hat=1), "hide3": dict(bass=1, keys=1, hat=1, lead=1),
+                                   "hide4": dict(bass=1, keys=1, hat=1, lead=1, vib=1)}, ["hide"]),
+        ("dread", build_dread(), {"city": dict(drone=1, cel=1), "city2": dict(drone=1, cel=1, pulse=0.6), "end": dict(drone=1, trem=1, cel=1),
+                                   "end2": dict(drone=1, pulse=1, trem=1)}, ["city"]),
+    ], {"slow": 0.9, "puppy": 0.85, "lullaby": 0.9, "sunset": 0.9, "quest": 0.85, "sneak": 0.85, "heist": 0.85, "dread": 0.9})
+    drop(music, t0("table2") + 0.1, t0("avg") - 0.05, 0.5, fin=0.2, fout=0.3)
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("room", outdoor="bury bury2 bury3 bury4 hide3 city city2 end end2 love2", hall="record record2 record3 docs docs2 docs3 docs4")
+    whoosh_all(sfx)
+    CHEER, CLAP, TYPING = load("cheer"), load("clap"), load("typing")
+    # ---- 50 years later: the card; the old friends' party (a blower, the candles blown, slow claps)
+    card(sfx, "c2")
+    place(hits, timpani(28, 1.6), t0("c2") + 0.05, 0.14)
+    bed(sfx, babble(4.0, 5), t0("c2"), t1("c2c"), 0.025)
+    place(sfx, fwoosh(0.5), W("setenta", "c2b") + 0.2, 0.06)
+    place(sfx, CLAP, W("setenta", "c2b") + 0.5, 0.07)
+    place(sfx, cough(), t0("c2c") + 0.6, 0.05)
+    # ---- the scientists retire (a little applause) and the file gathers dust
+    place(sfx, CLAP, t0("sci") + 0.4, 0.06)
+    place(sfx, hiss(0.9, 1500, 5000), t0("sci2") + 0.3, 0.03)
+    place(hits, timpani(26, 1.4), W("mueren", "sci2"), 0.1)
+    # ---- the family photo: the flash; the wink: a glockenspiel
+    place(sfx, flash_pop(), W("fotos", "photo"), 0.12)
+    place(sfx, flash_pop(), W("nieto", "photo") + 0.1, 0.1)
+    place(hits, glock(96), W("abuelo", "photo2"), 0.07)
+    stinger(hits, W("abuelo", "photo2") + 0.15, "comic", 0.3)
+    # ---- Christmas: glasses, laughter, then a chair scrapes and the table goes quiet
+    bed(sfx, babble(4.0, 7), t0("table"), t1("table"), 0.03)
+    place(sfx, clink(), t0("table") + 0.4, 0.07)
+    place(sfx, clink(), t0("table") + 0.7, 0.05)
+    place(sfx, creak(0.7, 60, 90), W("vacía", "table2"), 0.08)
+    ticks(sfx, t0("table2") + 0.6, 4, 0.5, 0.05)
+    # ---- 73 years: the card; doors closing, footsteps going away
+    card(sfx, "avg")
+    place(hits, timpani(26, 1.6), t0("avg") + 0.05, 0.12)
+    place(sfx, thunk(), t0("avg2") + 0.4, 0.08)
+    place(sfx, thunk(), t0("avg3") + 0.3, 0.08)
+    walk(sfx, t0("avg3") + 0.5, t1("avg3"), 0.4, 0.06)
+    # ---- love: the café, cups; the park bench (birds, years go by); the mirror: a bright ping
+    bed(sfx, babble(4.0, 6), t0("love"), t1("love"), 0.025)
+    place(sfx, clink(), t0("love") + 0.5, 0.07)
+    birds(sfx, t0("love2"), t1("love2"), 0.7)
+    place(sfx, zwip(0.4), t0("love2") + 0.8, 0.04)
+    place(hits, glock(98), W("arruga", "love3"), 0.06)
+    # ---- the funeral: rain, a far thunder, the bell; you refuse a hand (a whoosh); the puppy barks and you laugh
+    sfx += rain(steps([(t0("bury"), t1("bury2"), 1.0)], 0.4)) * 0.05
+    place(sfx, thunder(0.3, 3.0), t0("bury") + 0.3, 0.06)
+    place(sfx, church_bell(196), t0("bury2") + 0.2, 0.06)
+    place(sfx, swish(), t0("bury3") + 0.5, 0.06)
+    place(sfx, woof(), t0("bury4") + 0.25, 0.1)
+    place(sfx, woof(), t0("bury4") + 0.6, 0.08)
+    place(sfx, laugh(1.2, 200, 6.5), t0("bury4") + 0.9, 0.05)
+    # ---- the record: cheers, applause, party pops; the portrait (a page turn); 122 years
+    place(sfx, CHEER, t0("record") + 0.1, 0.1)
+    place(sfx, CLAP, t0("record") + 0.3, 0.12)
+    for k in range(5):
+        place(sfx, S["pop"], W("123", "record") + 0.1 + 0.15 * k, 0.05)
+    place(sfx, page_flip(), t0("record2") + 0.2, 0.06)
+    place(hits, glock(91), W("122", "record3"), 0.06)
+    # ---- the papers: the office (typing), a stamp, the clerk's buzzer: rejected
+    bed(sfx, TYPING, t0("docs"), t1("docs4"), 0.035)
+    place(sfx, thunk(), t0("docs2") + 0.4, 0.1)
+    place(sfx, thunk(), t0("docs2") + 0.75, 0.08)
+    place(sfx, buzzer(0.4), t0("docs4") + 0.6, 0.06)
+    # ---- hiding: sneaky steps; name tags ripped and stuck; the train station; the calendar flips by twenties
+    walk(sfx, t0("hide"), t1("hide"), 0.3, 0.06)
+    place(sfx, rip(0.25), t0("hide2") + 0.3, 0.07)
+    place(sfx, S["pop"], t0("hide2") + 0.7, 0.05)
+    place(sfx, S["notify"], t0("hide3") + 0.2, 0.05)
+    for k in range(4):
+        place(sfx, page_flip(), t0("hide4") + 0.2 + 0.35 * k, 0.07)
+    # ---- the city grows (whooshes); the old song through cracked headphones; the ghost: a breath of choir; 100: a hit
+    for k in range(3):
+        place(sfx, S["whoosh"], t0("city") + 0.2 + 0.5 * k, 0.05)
+    place(sfx, static(1.2), t0("city2") + 0.3, 0.012)
+    place(hits, choir([62, 69], 2.2, 0.08), t0("end") + 0.2, 1.0)
+    place(hits, timpani(26, 1.8), W("siglo", "end2"), 0.14)
+    tail(hits, t_end)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm3():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("magic", build_magic(), {"c3": dict(cel=1, harp=1, pad=1), "c3b": dict(cel=1, harp=1, pad=1, bells=0.8), "c3c": dict(cel=1, pad=1, bass=0.6),
+                                   "lang": dict(cel=1, pad=1, choir=0.6), "lang2": dict(cel=1, pad=1, harp=0.8), "lang3": dict(harp=1, pad=1, choir=0.8),
+                                   "lang4": dict(harp=1, pad=1, choir=1), "lang5": dict(cel=1, pad=0.8)}, ["c3", "lang"]),
+        ("slow", build_slow(False), {"mem": dict(pad=1, harp=1), "mem2": dict(pad=1, harp=1, solo=0.8), "mem3": dict(pad=1, solo=1, bass=0.8)}, ["mem"]),
+        ("lullaby", build_lullaby(), {"mem4": dict(box=1, pad=0.6)}, ["mem4"]),
+        ("sneak", build_sneak(), {"diary": dict(pizz=1, bsn=1, glk=0.7), "diary2": dict(pizz=1, bsn=1, glk=1)}, ["diary"]),
+        ("heist", build_heist(), {"money": dict(bass=1, vib=1), "money2": dict(bass=1, keys=1, hat=1), "money3": dict(bass=1, keys=1, hat=1, lead=0.8),
+                                   "money4": dict(bass=1, keys=1, hat=1, lead=1, vib=1)}, ["money"]),
+        ("waltz", build_waltz(), {"franklin": dict(acc=1, bass=1, keys=0.8), "franklin2": dict(acc=1, bass=1, keys=1, perc=1),
+                                   "franklin3": dict(acc=1, bass=1, keys=1, perc=1, bell=1, glock=1)}, ["franklin"]),
+        ("puppy", build_puppy(), {"learn": dict(pizz=1, xylo=1), "learn2": dict(pizz=1, xylo=1, clar=1), "learn3": dict(pizz=1, xylo=1, clar=1, wood=1)}, ["learn"]),
+        ("quest", build_quest(False), {"gen": dict(pad=1, horn=1, timp=0.8), "gen2": dict(pad=1, horn=1, ost=1, low=0.8),
+                                        "gen3": dict(ost=1, horn=1, low=1, snare=0.8), "gen4": dict(ost=1, horn=1, low=1, pad=1),
+                                        "end": dict(pad=1, horn=1, glk=0.8)}, ["gen"]),
+        ("dread", build_dread(), {"end2": dict(drone=1, cel=1, pulse=0.7)}, ["end2"]),
+    ], {"magic": 0.85, "slow": 0.9, "lullaby": 0.9, "sneak": 0.85, "heist": 0.85, "waltz": 0.8, "puppy": 0.85, "quest": 0.85, "dread": 0.9})
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("room", hall="diary2 lang3 lang4", outdoor="lang lang2 gen gen2 end end2 franklin")
+    whoosh_all(sfx)
+    ERASE, TYPING = load("erase"), load("typing")
+    # ---- year 300: the card; the day counter rolls; a century of snoring
+    card(sfx, "c3")
+    place(hits, timpani(28, 1.6), t0("c3") + 0.05, 0.12)
+    counter_ticks(sfx, t0("c3b") + 0.2, max(0.4, t1("c3b") - t0("c3b") - 0.6), 0.25)
+    place(sfx, snore(1.8), t0("c3c") + 0.3, 0.07)
+    # ---- memory: photos fly away; the blackboard wipes itself; the faces blur; mother's tape: a click and hiss
+    for k in range(3):
+        place(sfx, swish(), t0("mem") + 0.4 + 0.45 * k, 0.06)
+    place(sfx, ERASE, t0("mem2") + 0.3, 0.1)
+    place(sfx, page_flip(), t0("mem3") + 0.3, 0.06)
+    place(sfx, page_flip(), t0("mem3") + 0.9, 0.05)
+    place(sfx, click(), t0("mem4") + 0.2, 0.14)
+    place(sfx, static(max(0.5, t1("mem4") - t0("mem4") - 0.4)), t0("mem4") + 0.3, 0.012)
+    # ---- the diaries: writing, page turns; the library of your life: a hall shimmer
+    for k in range(3):
+        place(sfx, page_flip(), t0("diary") + 0.3 + 0.5 * k, 0.06)
+    harp_gliss(hits, W("biblioteca", "diary2"), 0.8, 0.1)
+    # ---- compound interest: coins clink, then pour, then the till; the money mountain: a hit
+    place(sfx, coin(), t0("money") + 0.4, 0.08)
+    place(sfx, coins_pour(1.4), t0("money2") + 0.3, 0.05)
+    place(sfx, coins_pour(2.0), t0("money4") + 0.1, 0.07)
+    place(sfx, chaching(), W("2.000", "money4"), 0.1)
+    stinger(hits, W("millones", "money4"), "hit", 0.32)
+    # ---- 1790: a quill scratches the will, the chest's lid; 200 years: ticks; the modern counter: ka-ching
+    place(sfx, scratch(0.8), t0("franklin") + 0.6, 0.05)
+    place(sfx, creak(0.5, 60, 100), t0("franklin2") + 0.3, 0.07)
+    place(sfx, thunk(), t0("franklin2") + 0.9, 0.08)
+    ticks(sfx, W("200", "franklin2"), 5, 0.3, 0.05)
+    place(sfx, chaching(), W("millones", "franklin3"), 0.1)
+    # ---- year 800: strange speech; the manuscript (a page, a choir breath); you squint
+    card(sfx, "lang")
+    bed(sfx, babble(4.0, 8), t0("lang"), t1("lang2"), 0.035)
+    place(sfx, page_flip(), t0("lang3") + 0.3, 0.08)
+    place(hits, choir([57, 64], 1.8, 0.07), t0("lang4") + 0.1, 1.0)
+    place(sfx, boing(360, 0.4), t0("lang5") + 0.4, 0.04)
+    # ---- school again: kids' classroom, blocks clack
+    place(sfx, kids(max(0.5, t1("learn3") - t0("learn"))), t0("learn"), 0.03)
+    for k in range(4):
+        place(sfx, knock(), t0("learn2") + 0.2 + 0.3 * k, 0.05)
+    # ---- year 1000: the card, forty generations march past, borders shift; the legend by the fire; the blink
+    card(sfx, "gen")
+    place(hits, timpani(28, 1.6), t0("gen") + 0.05, 0.14)
+    walk(sfx, t0("gen2"), t1("gen2"), 0.32, 0.05)
+    place(sfx, S["whoosh"], t0("gen3") + 0.3, 0.06)
+    place(sfx, page_flip(), t0("gen4") + 0.3, 0.07)
+    place(sfx, crackle(max(0.5, t1("end") - t0("end"))), t0("end"), 0.03)
+    place(sfx, kids(1.6), t0("end") + 0.3, 0.025)
+    for k in range(5):
+        place(sfx, swish(), t0("end2") + 0.15 + 0.22 * k, 0.04)
+    place(hits, timpani(26, 1.8), W("parpadeo", "end2"), 0.14)
+    tail(hits, t_end)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm4():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("magic", build_magic(), {"c4": dict(cel=1, pad=1, harp=0.8), "c4b": dict(cel=1, pad=1, harp=1), "c4c": dict(cel=1, pad=1, harp=1, bells=0.8),
+                                   "sky": dict(cel=1, harp=1, pad=1, bells=1), "sky2": dict(cel=1, harp=1, pad=1, bass=0.7), "sky3": dict(cel=1, harp=1, pad=1, bells=1, choir=0.8),
+                                   "dipper": dict(cel=1, harp=1, pad=1), "dipper2": dict(cel=1, harp=1, pad=1, bells=1)}, ["c4"]),
+        ("storm", build_storm(), {"ice": dict(ost16=0.8, high=0.7), "ice2": dict(ost16=1, high=1, choir=0.7), "ice3": dict(ost16=1, drums=0.8, brass=0.8, choir=1),
+                                   "ice4": dict(ost16=1, drums=1, brass=1, choir=1, high=0.8)}, ["ice"]),
+        ("slow", build_slow(False), {"niag": dict(pad=1, harp=1, bass=0.8), "niag2": dict(pad=1, solo=1, bass=0.8)}, ["niag"]),
+        ("dread", build_dread(), {"voy": dict(drone=1, cel=1), "voy2": dict(drone=1, cel=1, pulse=0.7), "voy3": dict(drone=1, cel=1, trem=0.6),
+                                   "alone": dict(drone=1, pulse=0.7), "alone2": dict(drone=1, pulse=1, cel=0.8), "alone3": dict(drone=1, pulse=1, cel=1),
+                                   "alone4": dict(drone=1, pulse=1, trem=0.8), "end": dict(drone=1, trem=0.8), "end2": dict(drone=1, cel=1),
+                                   "end3": dict(drone=1, cel=1, trem=1, pulse=1)}, ["voy", "alone"]),
+        ("thunder", build_thunder(), {"betel": dict(ost=0.8, trem=0.8), "betel2": dict(ost=1, trem=1), "betel3": dict(ost=1, timp=1, brass=1, trem=1),
+                                       "betel4": dict(ost=1, brass=1, trem=1), "betel5": dict(ost=1, trem=0.8)}, ["betel"]),
+    ], {"magic": 0.85, "storm": 0.8, "slow": 0.9, "dread": 0.9, "thunder": 0.85})
+    drop(music, W("explota", "betel3") - 0.1, W("explota", "betel3") + 0.35, 0.8, fin=0.03, fout=0.3)
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("outdoor", hall="alone4")
+    whoosh_all(sfx)
+    # ---- year 10,000: the card; night crickets on the hill
+    card(sfx, "c4")
+    place(hits, timpani(28, 1.6), t0("c4") + 0.05, 0.12)
+    bed(sfx, S["crickets"], t0("c4"), t1("dipper2"), 0.04)
+    # ---- the sky turns: a slow whoosh; Polaris pings; Vega takes over with a brighter ping; the Dipper bends
+    place(sfx, S["whoosh"], t0("sky") + 0.3, 0.05)
+    place(hits, glock(91), W("Polar", "sky2"), 0.07)
+    place(hits, glock(98), W("Vega", "sky3"), 0.08)
+    harp_gliss(hits, t0("dipper2") + 0.2, 0.9, 0.1)
+    # ---- the ice age: wind, the ice groans and cracks under your boots
+    sfx += blizzard(steps([(t0("ice"), t1("ice4"), 1.0)], 0.4)) * 0.05
+    place(sfx, ice_groan(1.5), t0("ice2") + 0.3, 0.08)
+    place(sfx, ice_crack(), W("glaciares", "ice3"), 0.12)
+    walk(sfx, t0("ice4"), t1("ice4"), 0.42, 0.07)
+    # ---- the falls: a roar that dries up
+    sfx += surf(steps([(t0("niag"), t1("niag"), 1.0), (t0("niag2"), t0("niag2") + 0.6, 0.3)], 0.4)) * 0.06
+    place(sfx, S["thud"], t0("niag") + 1.2, 0.08)
+    sfx += wind(steps([(t0("niag2") + 0.4, t1("niag2"), 1.0)], 0.3)) * 0.03
+    # ---- deep space: the old probe beeps; 1977: a radio crackle; another star: a ping
+    blips(sfx, t0("voy"), t1("voy3"), 0.8, 0.03, 990)
+    place(sfx, static(0.8), W("1977", "voy"), 0.02)
+    place(hits, glock(96), W("estrella", "voy2"), 0.06)
+    # ---- Betelgeuse: daylight birds; a second light (a rising shimmer); the boom; the double shadows
+    birds(sfx, t0("betel"), t1("betel2"), 0.7)
+    riser(hits, W("explota", "betel3"), 1.2, 0.3)
+    hero(boom_far(1.0), W("explota", "betel3"), 0.5, drop_music=0.5)
+    place(sfx, thunder(0.6, 3.0), W("explota", "betel3") + 0.1, 0.1)
+    place(hits, choir([57, 64, 69], 2.6, 0.08), t0("betel5") + 0.1, 1.0)
+    # ---- the future humans: strange chatter; the museum: hush, a camera flash at the "living fossil"
+    bed(sfx, babble(4.0, 8), t0("alone2"), t1("alone3"), 0.035)
+    place(sfx, boing(250, 0.5), t0("alone3") + 0.6, 0.04)
+    place(sfx, flash_pop(), W("fósil", "alone4"), 0.1)
+    place(sfx, flash_pop(), W("fósil", "alone4") + 0.4, 0.07)
+    # ---- the cliff: wind; the last word: a low drum
+    sfx += wind(steps([(t0("end"), t_end + 1.4, 1.0)], 0.4)) * 0.04
+    place(hits, timpani(26, 2.0), W("último", "end3"), 0.16)
+    tail(hits, t_end, (57, 64))
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm5():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("quest", build_quest(False), {"c5": dict(pad=1, horn=1, timp=1, low=0.8), "c5b": dict(pad=1, horn=1, ost=1, low=1),
+                                        "c5c": dict(ost=1, horn=1, low=1, snare=0.8), "c5d": dict(ost=1, horn=1, low=1, pad=1, glk=0.8),
+                                        "plates": dict(pad=1, low=1, ost=0.8), "plates2": dict(ost=1, low=1, horn=1, timp=0.8), "plates3": dict(ost=1, low=1, horn=1, glk=1),
+                                        "pangea": dict(ost=1, low=1, horn=1, pad=1), "pangea2": dict(ost=1, low=1, horn=1, tpt=0.8, snare=1),
+                                        "pangea3": dict(ost=1, low=1, horn=1, tpt=1, snare=1, timp=1, cym=1)}, ["c5", "plates"]),
+        ("dread", build_dread(), {"last": dict(drone=1, cel=1), "last2": dict(drone=1, cel=1, pulse=0.7), "last3": dict(drone=1, pulse=1, cel=1),
+                                   "last4": dict(drone=1, pulse=1, trem=1), "end": dict(drone=1, cel=1), "end2": dict(drone=1, pulse=1),
+                                   "end3": dict(drone=1, pulse=1, trem=1), "end4": dict(drone=1, pulse=1, trem=1, cel=1)}, ["last", "end"]),
+        ("hoedown", build_hoedown(), {"new": dict(banjo=1, bass=1, perc=1), "new2": dict(banjo=1, bass=1, perc=1, fiddle=1, gtr=1)}, ["new"]),
+        ("magic", build_magic(), {"mars": dict(cel=1, harp=1, pad=1, bass=0.7), "mars2": dict(cel=1, harp=1, pad=1, bells=1, choir=0.8)}, ["mars"]),
+        ("slow", build_slow(True), {"moon": dict(pad=1, harp=1), "moon2": dict(pad=1, harp=1, solo=1), "moon3": dict(pad=1, solo=1, bass=0.8),
+                                     "moon4": dict(pad=1, solo=1, bass=0.8, glk=1)}, ["moon"]),
+        ("war", build_war(), {"rock": dict(drums=1, low=1), "rock2": dict(drums=1, low=1, brass=1, snare=1), "rock3": dict(low=1, brass=0.8),
+                               "rock4": dict(drums=0.8, low=1, snare=0.8)}, ["rock"]),
+    ], {"quest": 0.85, "dread": 0.9, "hoedown": 0.8, "magic": 0.85, "slow": 0.9, "war": 0.85})
+    drop(music, W("Bum", "rock2") - 0.05, W("Bum", "rock2") + 0.6, 0.85, fin=0.03, fout=0.35)
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("outdoor")
+    whoosh_all(sfx)
+    # ---- a million years: the card; the extinct species file past (roars fading); the humans' short line: a ping
+    card(sfx, "c5")
+    place(hits, timpani(28, 1.6), t0("c5") + 0.05, 0.14)
+    place(sfx, roar(), t0("c5b") + 0.4, 0.05)
+    place(hits, glock(96), W("300", "c5d"), 0.06)
+    # ---- the overgrown city: jungle birds, wind on the broken highway; your last word: a low drum
+    birds(sfx, t0("last"), t1("last2"), 1.2)
+    sfx += wind(steps([(t0("last3"), t1("last4"), 1.0)], 0.4)) * 0.04
+    place(hits, timpani(26, 1.8), W("último", "last4"), 0.14)
+    # ---- the new creatures: silly calls
+    place(sfx, bawk(), t0("new") + 0.4, 0.06)
+    place(sfx, squeak(), t0("new") + 0.9, 0.05)
+    place(sfx, grunt(), t0("new2") + 0.3, 0.06)
+    place(sfx, coo(), t0("new2") + 0.8, 0.05)
+    # ---- Phobos breaks up: a deep crunch, the rubble spreads into a ring (a shimmer)
+    place(sfx, boom_far(0.8), W("rompe", "mars"), 0.1)
+    place(sfx, crunch(0.6, 10), W("rompe", "mars") + 0.1, 0.08)
+    harp_gliss(hits, W("anillo", "mars2"), 0.9, 0.12)
+    # ---- the ground moves: a crack opens, the rock grinds; the nails: a tiny ping; Pangea locks together: a hit
+    place(sfx, ice_crack(), t0("plates") + 0.4, 0.1)
+    place(sfx, thunder(0.5, 2.5), t0("plates") + 0.5, 0.06)
+    place(hits, glock(100), W("uñas", "plates3"), 0.05)
+    place(sfx, S["thud"], W("supercontinente", "pangea3"), 0.18)
+    stinger(hits, W("supercontinente", "pangea3"), "hit", 0.3)
+    # ---- the Moon drifts off; the long sunset; 25 hours: a clock
+    place(sfx, S["whoosh"], t0("moon") + 0.4, 0.04)
+    ticks(sfx, t0("moon4") + 0.1, 5, 0.4, 0.06)
+    place(hits, glock(91), W("25", "moon4"), 0.06)
+    # ---- the asteroid: the burn-in, BOOM, rubble falls; you climb out coughing and dust yourself off
+    place(sfx, fwoosh(1.2), t0("rock") + 0.5, 0.1)
+    riser(hits, W("Bum", "rock2"), 1.4, 0.3)
+    hero(boom_far(1.0), W("Bum", "rock2"), 0.6, drop_music=0.6)
+    place(sfx, thunder(1.0, 3.2), W("Bum", "rock2") + 0.05, 0.12)
+    place(sfx, crunch(0.5, 12), t0("rock3") + 0.3, 0.08)
+    place(sfx, cough(), t0("rock3") + 0.9, 0.06)
+    place(sfx, rustle(0.6), t0("rock4") + 0.3, 0.07)
+    # ---- the Sun: a low sizzle, the drum
+    place(sfx, sizzle(1.6), t0("end4") + 0.1, 0.03)
+    place(hits, timpani(26, 2.0), W("Sol", "end4"), 0.16)
+    tail(hits, t_end, (57, 64))
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm6():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("dread", build_dread(), {"c6": dict(drone=1, pulse=0.8), "c6b": dict(drone=1, pulse=1, cel=0.8), "c6c": dict(drone=1, pulse=1, trem=1),
+                                   "animals": dict(drone=1, cel=1), "animals2": dict(drone=1, cel=1, pulse=0.7),
+                                   "dry": dict(drone=1, cel=0.8), "dry2": dict(drone=1, cel=1), "dry3": dict(drone=1, cel=1, trem=0.8)}, ["c6", "animals", "dry"]),
+        ("slow", build_slow(False), {"plants": dict(pad=1, harp=1), "plants2": dict(pad=1, harp=1, solo=0.8), "plants3": dict(pad=1, solo=1, bass=0.8),
+                                      "tree": dict(pad=1, harp=1, solo=1), "tree2": dict(pad=1, harp=1, solo=1, bass=0.8), "tree3": dict(pad=1, solo=1, bass=0.8),
+                                      "end": dict(pad=1, bass=0.8), "end2": dict(pad=1, solo=1), "end3": dict(pad=1, solo=1, bass=1)}, ["plants", "end"]),
+        ("storm", build_storm(), {"ocean": dict(ost16=1, high=0.8), "ocean2": dict(ost16=1, high=1, brass=0.8), "ocean3": dict(ost16=1, drums=1, brass=1, choir=1)}, ["ocean"]),
+        ("lullaby", build_lullaby(), {"bottle": dict(box=1, harp=0.8), "bottle2": dict(box=1, pad=0.8),
+                                       "microbe": dict(box=1, pad=1), "microbe2": dict(box=1, harp=1, pad=1),
+                                       "talk": dict(box=1, harp=1, pad=1), "talk2": dict(box=1, pad=1), "talk3": dict(box=0.8, pad=0.8)}, ["bottle", "microbe"]),
+        ("thunder", build_thunder(), {"venus": dict(ost=1, trem=1), "venus2": dict(ost=1, timp=1, trem=1), "venus3": dict(ost=1, timp=1, brass=1, trem=1)}, ["venus"]),
+    ], {"dread": 0.9, "slow": 0.9, "storm": 0.8, "lullaby": 0.9, "thunder": 0.85})
+    drop(music, W("apagan", "talk3") + 0.2, t0("end") + 0.1, 0.6, fin=0.3, fout=0.3)
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("outdoor")
+    whoosh_all(sfx)
+    # ---- 600 million years: the card; the heat hums and shimmers
+    card(sfx, "c6")
+    place(hits, timpani(28, 1.6), t0("c6") + 0.05, 0.12)
+    sfx += hum(steps([(t0("c6"), t1("c6c"), 1.0)], 0.3)) * 0.02
+    place(sfx, sizzle(1.4), t0("c6c") + 0.2, 0.03)
+    # ---- the plants: CO2 drifts away (a breath), dry leaves rustle and fall
+    place(sfx, S["whoosh"], t0("plants") + 0.3, 0.04)
+    place(sfx, rustle(0.9), t0("plants2") + 0.4, 0.08)
+    place(sfx, rustle(0.9), t0("plants3") + 0.3, 0.07)
+    sfx += wind(steps([(t0("plants3"), t1("tree3"), 1.0)], 0.4)) * 0.025
+    # ---- the tree: the watering can glugs; the last leaf drops
+    place(sfx, glugs(1.2), W("riegas", "tree2") - 0.1, 0.07)
+    place(sfx, rustle(0.5), W("seca", "tree3"), 0.06)
+    place(hits, timpani(26, 1.4), W("seca", "tree3"), 0.1)
+    # ---- the animals go: a far call, then dry wind and bones
+    place(sfx, roar(), t0("animals") + 0.5, 0.03)
+    place(sfx, crow(), t0("animals2") + 0.2, 0.05)
+    # ---- a billion years: the card; the sea hisses into steam and retreats
+    card(sfx, "ocean")
+    place(hits, timpani(28, 1.6), t0("ocean") + 0.05, 0.12)
+    sfx += surf(steps([(t0("ocean"), t1("ocean3"), 1.0)], 0.4)) * 0.05
+    place(sfx, hiss(max(0.5, t1("ocean3") - t0("ocean3")), 1200, 7000), t0("ocean3"), 0.03)
+    # ---- the bottle: water glugs in, the cork pops in
+    place(sfx, glugs(1.0), t0("bottle") + 0.3, 0.08)
+    place(sfx, S["pop"], t0("bottle2") + 0.2, 0.1)
+    # ---- the dry seabed: crunching steps, the old wreck creaks
+    walk(sfx, t0("dry"), t1("dry2"), 0.4, 0.06)
+    place(sfx, creak(1.0, 40, 70), t0("dry3") + 0.3, 0.08)
+    # ---- the oven: steam, far thunder, the hiss of heat; Venus side by side: a dark hit
+    sfx += hum(steps([(t0("venus"), t1("venus3"), 1.0)], 0.3)) * 0.03
+    place(sfx, thunder(0.4, 3.0), t0("venus") + 0.2, 0.08)
+    place(sfx, sizzle(1.4), t0("venus2") + 0.2, 0.04)
+    stinger(hits, W("Venus", "venus3"), "dark", 0.35)
+    # ---- the microbes: soft blips; you talk to them; their lights go out (powerdown)
+    blips(sfx, t0("microbe"), t1("talk2"), 0.9, 0.025, 1660)
+    place(sfx, load("powerdown"), W("apagan", "talk3"), 0.06)
+    # ---- the dead Earth from space: a low drone; the last words
+    drone(t0("end"), t_end + 1.5, sfx, 0.05, base=41.2)
+    place(hits, timpani(26, 2.0), W("miles", "end3"), 0.14)
+    tail(hits, t_end, (57, 64))
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm7():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("storm", build_storm(), {"c7": dict(ost16=0.8, high=0.7), "c7b": dict(ost16=1, high=1), "c7c": dict(ost16=1, high=1, brass=0.8, drums=0.8),
+                                   "giant": dict(ost16=1, drums=1, brass=1, choir=0.8), "giant2": dict(ost16=1, drums=1, brass=1, choir=1, high=1),
+                                   "giant3": dict(ost16=1, drums=1, brass=1, choir=1, high=1)}, ["c7"]),
+        ("thunder", build_thunder(), {"merc": dict(ost=1, timp=1, trem=1), "venus": dict(ost=1, timp=1, brass=1, trem=1),
+                                       "earth": dict(ost=1, trem=1), "earth2": dict(ost=1, timp=1, brass=1, trem=1)}, ["merc"]),
+        ("slow", build_slow(False), {"float": dict(pad=1, harp=0.8), "float2": dict(pad=1, solo=1), "float3": dict(pad=1, solo=1, bass=0.8),
+                                      "end": dict(pad=1, harp=1), "end2": dict(pad=1, harp=1, solo=1), "end3": dict(pad=1, solo=1, bass=0.8),
+                                      "end4": dict(pad=1, solo=1, bass=1, glk=0.8)}, ["float", "end"]),
+        ("lullaby", build_lullaby(), {"dwarf": dict(box=1, pad=1), "dwarf2": dict(box=1, harp=1, pad=1), "dwarf3": dict(box=1, harp=1, pad=1, bass=0.7),
+                                       "dwarf4": dict(box=1, harp=1, pad=1, bass=0.8, horn=0.7)}, ["dwarf"]),
+        ("magic", build_magic(), {"andro": dict(cel=1, harp=1, pad=1), "andro1": dict(cel=1, harp=1, pad=1, bass=0.7),
+                                   "andro2": dict(cel=1, harp=1, pad=1, bells=0.8), "andro3": dict(cel=1, harp=1, pad=1, bells=1, choir=0.8)}, ["andro"]),
+        ("quest", build_quest(True), {"miss": dict(pad=1, horn=1, glk=1), "miss2": dict(pad=1, horn=1, ost=1, glk=1),
+                                       "miss3": dict(pad=1, horn=1, ost=1, tpt=0.8, glk=1, timp=0.8)}, ["miss"]),
+    ], {"storm": 0.8, "thunder": 0.85, "slow": 0.9, "lullaby": 0.9, "magic": 0.85, "quest": 0.85})
+    drop(music, W("Tierra", "earth2") + 0.4, t0("float") + 0.4, 0.9, fin=0.05, fout=0.6)
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("outdoor")
+    whoosh_all(sfx)
+    # ---- 5 billion years: the card; the Sun flickers (crackles) and swells (a rising rumble)
+    card(sfx, "c7")
+    place(hits, timpani(28, 1.6), t0("c7") + 0.05, 0.12)
+    place(sfx, crackle(1.2, 30), t0("c7b") + 0.2, 0.04)
+    riser(hits, t0("giant"), 1.4, 0.25)
+    drone(t0("c7c"), t1("giant3"), sfx, 0.06, base=36.7)
+    place(sfx, boom_far(0.8), t0("giant"), 0.1)
+    place(sfx, sizzle(1.6), t0("giant3") + 0.2, 0.04)
+    # ---- swallowed one by one: a fiery whoosh and a boom each
+    for sh, w in (("merc", "Mercurio"), ("venus", "Venus"), ("earth2", "Tierra")):
+        place(sfx, fwoosh(0.8), W(w, sh) - 0.2, 0.1)
+        place(sfx, boom_far(0.9), W(w, sh) + 0.25, 0.12)
+    hero(boom_far(1.0), W("Tierra", "earth2") + 0.3, 0.45, drop_music=0.5)
+    # ---- floating: near silence, a slow breath of air in your hood; "sin nadie": a heartbeat
+    place(sfx, S["whoosh"], t0("float") + 0.4, 0.03)
+    place(sfx, heartbeat(), W("nadie", "float3"), 0.1)
+    # ---- the white dwarf: it shrinks with a falling tone; your hands by its glow like a campfire (crackle)
+    place(sfx, load("powerdown"), t0("dwarf") + 0.3, 0.05)
+    place(hits, glock(96), W("blanca", "dwarf2"), 0.06)
+    place(sfx, crackle(max(0.6, t1("dwarf4") - t0("dwarf4")), 18), t0("dwarf4"), 0.04)
+    # ---- Andromeda: a choir; 2.5 million light years: a ping; 50 %: a coin-flip spin and ping
+    place(hits, choir([57, 64, 69], 2.4, 0.07), t0("andro") + 0.1, 1.0)
+    place(hits, glock(91), W("2,5", "andro1"), 0.06)
+    place(sfx, load("spin"), W("50", "andro2") - 0.2, 0.05)
+    place(hits, glock(98), W("50", "andro2") + 0.3, 0.06)
+    # ---- the merger: stars slide past (whooshes), the galaxies melt together (a swell)
+    for k in range(3):
+        place(sfx, swish(), t0("miss") + 0.3 + 0.5 * k, 0.05)
+    harp_gliss(hits, W("fundirse", "miss3"), 1.0, 0.12)
+    # ---- 13.8 billion: the bar fills (ticks) then runs to infinity
+    ticks(sfx, t0("end2") + 0.2, 5, 0.25, 0.05)
+    place(sfx, S["whoosh"], t0("end4") + 0.2, 0.05)
+    place(hits, timpani(26, 2.0), W("empezado", "end4"), 0.14)
+    tail(hits, t_end)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm8():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("magic", build_magic(), {"c8": dict(cel=1, pad=1, harp=0.8), "c8b": dict(cel=1, pad=1, harp=1), "c8c": dict(cel=1, pad=1, harp=1, bass=0.7),
+                                   "red": dict(cel=1, pad=1, harp=1), "red2": dict(cel=1, pad=1, harp=1, bells=0.8), "red3": dict(cel=1, pad=1, harp=1, bells=1),
+                                   "red4": dict(cel=1, pad=1, harp=1, bells=1, choir=0.7), "gas": dict(cel=1, pad=1, bass=0.7),
+                                   "gas2": dict(cel=1, pad=1, bass=0.8), "gas3": dict(cel=1, pad=1, bells=1, choir=0.8)}, ["c8"]),
+        ("dread", build_dread(), {"off": dict(drone=1, cel=1), "off2": dict(drone=1, cel=1, pulse=0.7), "dark": dict(drone=1, pulse=1),
+                                   "dark2": dict(drone=1, pulse=1, cel=1), "dark3": dict(drone=1, pulse=1, trem=1), "cold": dict(drone=1, cel=1),
+                                   "cold2": dict(drone=1, cel=1, trem=0.6), "drift": dict(drone=1, cel=0.8), "drift2": dict(drone=1, cel=1),
+                                   "drift3": dict(drone=1, cel=1), "bh": dict(drone=1, pulse=1, trem=1), "bh2": dict(drone=0.6), "bh3": dict(drone=0.6),
+                                   "end": dict(drone=1, cel=1), "end2": dict(drone=1, cel=1, pulse=0.7), "end3": dict(drone=1, pulse=1, trem=1, cel=1)}, ["off", "end"]),
+        ("storm", build_storm(), {"atoms": dict(ost16=0.8, high=0.7), "atoms2": dict(ost16=1, high=1), "atoms3": dict(ost16=1, high=1, choir=0.8, brass=0.7),
+                                   "atoms4": dict(ost16=1, high=1, choir=1, brass=1, drums=0.8), "atoms5": dict(choir=1, high=0.6)}, ["atoms"]),
+    ], {"magic": 0.85, "dread": 0.9, "storm": 0.8})
+    # "sin un ruido": everything goes quiet
+    drop(music, t0("bh2") - 0.05, t0("end") - 0.1, 0.8, fin=0.15, fout=0.4)
+    music *= 1 - 0.45 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("outdoor")
+    whoosh_all(sfx)
+    # ---- a trillion years: the card; the far galaxies slip away (soft whooshes)
+    card(sfx, "c8")
+    place(hits, timpani(28, 1.6), t0("c8") + 0.05, 0.12)
+    for k in range(3):
+        place(sfx, S["whoosh"], t0("c8c") + 0.2 + 0.6 * k, 0.03)
+    # ---- the big stars burn out (a fizz); the red dwarfs keep glowing (pings); Proxima: a ping
+    place(sfx, sizzle(0.8), t0("red") + 0.4, 0.04)
+    place(hits, glock(89), t0("red2") + 0.3, 0.05)
+    place(hits, glock(93), W("Próxima", "red4"), 0.06)
+    # ---- the gas runs out; the last ones light (a shimmer); one by one they switch off (clicks)
+    place(sfx, hiss(1.0, 800, 3000), t0("gas") + 0.2, 0.025)
+    harp_gliss(hits, W("últimas", "gas3"), 0.8, 0.1)
+    for k in range(5):
+        place(sfx, click(), t0("off") + 0.3 + 0.45 * k, 0.1 - 0.012 * k)
+    place(sfx, load("powerdown"), W("apagan", "off2"), 0.06)
+    # ---- the dark: a low drone; the cold: ice cracks; −273: a thin ping
+    drone(t0("dark"), t1("dark3"), sfx, 0.06, base=36.7)
+    place(sfx, ice_crack(), t0("cold") + 0.4, 0.08)
+    place(hits, glock(100), W("273", "cold2"), 0.05)
+    # ---- drifting past the dead world: wind-like hiss, an old creak
+    place(sfx, hiss(max(0.6, t1("drift3") - t0("drift")), 300, 1500), t0("drift"), 0.012)
+    place(sfx, creak(1.2, 30, 50), t0("drift2") + 0.4, 0.05)
+    # ---- matter crumbles: crackle and sizzle into dust; "menos tú": a heartbeat
+    place(sfx, crackle(max(0.6, t1("atoms4") - t0("atoms")), 40), t0("atoms"), 0.05)
+    place(sfx, sizzle(1.2), t0("atoms3") + 0.3, 0.05)
+    riser(hits, t0("atoms5"), 1.0, 0.2)
+    place(sfx, heartbeat(), t0("atoms5") + 0.2, 0.12)
+    # ---- the black hole: a deep suck, then nothing at all
+    place(sfx, S["whoosh"], t0("bh") + 0.4, 0.08)
+    drone(t0("bh"), t1("bh"), sfx, 0.08, base=32.7)
+    drop(sfx, t0("bh2") - 0.05, t0("end") - 0.1, 0.9, fin=0.15, fout=0.4)
+    # ---- "lo peor todavía no ha llegado": the drum
+    place(hits, timpani(24, 2.2), W("llegado", "end3"), 0.16)
+    tail(hits, t_end, (57, 64), 24)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+def score_inm9():
+    word_t, t0, t1, mix_tunes, W, has, bed, card, rooms, tail, ticks = _inm_kit()
+    t_end = words[-1]["end"]
+    music = _inm_mix([
+        ("dread", build_dread(), {"c9": dict(drone=1, cel=1), "c9b": dict(drone=1, cel=1, pulse=0.7), "c9c": dict(drone=1, cel=1, pulse=1),
+                                   "pop": dict(drone=1, trem=1), "pop2": dict(drone=1, trem=0.8, cel=0.8), "heat": dict(drone=0.6),
+                                   "heat2": dict(drone=0.5), "heat3": dict(drone=0.5, cel=0.5)}, ["c9", "pop"]),
+        ("magic", build_magic(), {"sun": dict(cel=1, pad=1, bass=0.7), "big": dict(cel=1, pad=1, harp=1, bass=0.8),
+                                   "big2": dict(cel=1, pad=1, harp=1, bells=1), "big3": dict(cel=1, pad=1, harp=1, bells=1, choir=0.8),
+                                   "spec": dict(cel=0.8, pad=0.8), "spec2": dict(cel=1, pad=1, harp=0.8)}, ["sun", "spec"]),
+        ("slow", build_slow(False), {"you": dict(pad=1, solo=0.8), "you2": dict(pad=1, solo=1), "you3": dict(pad=1, solo=1, bass=0.8),
+                                      "you4": dict(pad=1, solo=1, bass=1)}, ["you"]),
+        ("lullaby", build_lullaby(), {"mem": dict(box=1), "mem2": dict(box=1, harp=0.8, pad=0.6), "mem3": dict(box=0.8, pad=0.6),
+                                       "end": dict(box=1, pad=0.8), "end2": dict(box=1, harp=1, pad=1), "end3": dict(box=1, harp=1, pad=1, bass=0.8),
+                                       "end4": dict(box=1, harp=1, pad=1, bass=0.8, horn=0.8), "end5": dict(box=1, harp=1, pad=1, bass=1, horn=1)}, ["mem", "end"]),
+        ("quest", build_quest(True), {"spec3": dict(tpt=1, horn=1, ost=1, timp=1, cym=1, glk=1, low=1, snare=1),
+                                       "loop": dict(ost=1, horn=1, pad=1, glk=1, low=0.8), "loop2": dict(ost=1, horn=1, pad=1, glk=1)}, ["spec3"]),
+        ("puppy", build_puppy(), {"loop3": dict(pizz=1, xylo=1, clar=1, wood=1, bsn=1)}, ["loop3"]),
+    ], {"dread": 0.9, "magic": 0.85, "slow": 0.9, "lullaby": 0.9, "quest": 0.9, "puppy": 0.85})
+    # the evaporation flash: a hole; the heat death: the bed sinks to a breath; the bus: cut off on the impact
+    drop(music, W("destello", "pop2") - 0.05, t0("heat") + 0.2, 0.6, fin=0.05, fout=0.5)
+    drop(music, W("autobús", "loop3") + 0.2, t0("end") + 0.05, 0.95, fin=0.03, fout=0.25)
+    music *= 1 - 0.5 * smooth((tt - (t_end + 0.8)) / 1.2)
+
+    sfx, hits = np.zeros(N), np.zeros(N)
+    rooms("outdoor", room="end2 end3 end4 end5")
+    whoosh_all(sfx)
+    # ---- Hawking radiation: particles fizz off the black hole; the card
+    card(sfx, "c9")
+    place(hits, timpani(24, 1.8), t0("c9") + 0.05, 0.12)
+    place(sfx, crackle(max(0.6, t1("c9c") - t0("c9b")), 22), t0("c9b"), 0.03)
+    # ---- 1 followed by 67 zeros: typed out fast; a googol: the card, a ping; more than all the atoms: a shimmer
+    typewriter(sfx, t0("sun") + 0.6, t1("sun") - 0.2, 0.05, 14.0, False)
+    typewriter(sfx, t0("big") + 0.3, t1("big") - 0.2, 0.05, 18.0, True)
+    place(hits, glock(98), W("gúgol", "big2"), 0.07)
+    harp_gliss(hits, W("átomos", "big3"), 0.9, 0.1)
+    # ---- the last black hole: a riser, the flash pops, then silence
+    riser(hits, W("destello", "pop2"), 1.4, 0.25)
+    place(sfx, burst(1.4), W("destello", "pop2"), 0.1)
+    place(hits, glock(103), W("destello", "pop2") + 0.05, 0.05)
+    # ---- heat death: a near-silent hiss; you alone: a slow heartbeat
+    place(sfx, hiss(max(0.6, t1("heat3") - t0("heat")), 200, 900), t0("heat"), 0.008)
+    place(sfx, heartbeat(), t0("you2") + 0.1, 0.08)
+    place(sfx, heartbeat(), t0("you4") + 0.1, 0.07)
+    # ---- the memories: polaroid flashes (the bus horn far away, a laugh from that Christmas), then they fade
+    place(sfx, flash_pop(), t0("mem") + 0.3, 0.06)
+    place(sfx, honk(), W("autobús", "mem2"), 0.025)
+    place(sfx, laugh(1.2, 170, 6.0), W("Navidad", "mem2"), 0.03)
+    place(sfx, load("erase"), t0("mem3") + 0.4, 0.05)
+    # ---- a spark: a tiny ping; the new Big Bang: riser, boom, crash
+    place(hits, glock(108), t0("spec") + 0.4, 0.04)
+    riser(hits, W("Big", "spec3"), 1.4, 0.35)
+    hero(boom_far(1.0), W("Big", "spec3"), 0.5, drop_music=0.4)
+    place(hits, CR, W("Big", "spec3"), 0.25)
+    place(hits, timpani(31, 1.4), W("Big", "spec3"), 0.22)
+    # ---- it all begins again: whooshes; the same Monday street: birds, the bus horn and brakes — cut
+    for k in range(4):
+        place(sfx, S["whoosh"], t0("loop") + 0.2 + 0.5 * k, 0.05)
+    birds(sfx, t0("loop3"), t1("loop3"), 0.8)
+    place(sfx, honk(), W("autobús", "loop3") - 0.5, 0.12)
+    place(sfx, screech(0.6), W("autobús", "loop3") - 0.2, 0.08)
+    stinger(hits, W("autobús", "loop3") + 0.25, "comic", 0.3)
+    # ---- the end: the rooftop sunset (birds); the Christmas table (laughter, glasses); the clock ticks to the last frame
+    birds(sfx, t0("end"), t1("end"), 0.5)
+    bed(sfx, babble(4.0, 6), t0("end2"), t_end + 1.4, 0.02)
+    place(sfx, laugh(1.6, 170, 6.0), t0("end3") + 0.3, 0.05)
+    place(sfx, clink(), t0("end3") + 0.8, 0.07)
+    ticks(sfx, t0("end4") + 0.1, int((t_end + 1.5 - t0("end4")) / 0.5), 0.5, 0.05)
+    place(hits, vibes(62, 3.0), t_end + 0.15, 0.22)
+    place(hits, vibes(66, 3.0), t_end + 0.15, 0.16)
+    place(hits, vibes(69, 3.0), t_end + 0.15, 0.14)
+    place(hits, timpani(26, 2.2), t_end + 0.15, 0.14)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
