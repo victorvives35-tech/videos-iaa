@@ -57,7 +57,7 @@ export async function setup() {
   sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4;
   const rim = new THREE.DirectionalLight(0xcfe2ff, 1.4); rim.position.set(-14, 18, -22); scene.add(rim);
   const fx = document.getElementById('fx').getContext('2d');
-  const hq = makeHQ(renderer, scene, camera, W, H); window.__scene = scene; window.__camera = camera;
+  const hq = makeHQ(renderer, scene, camera, W, H); window.__scene = scene; window.__camera = camera; window.__hq = hq; window.__renderer = renderer;
   return {renderer, scene, camera, sun, hemi, fx, hq};
 }
 
