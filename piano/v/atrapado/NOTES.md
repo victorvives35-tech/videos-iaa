@@ -30,3 +30,13 @@ caption blocks re-laid right of the pedestal (WD/JP/XTOP), ¡CASI! k=1.2 follows
 duck lands on the press bed, POV shot looks up with camera.up=+z (disc text upright), sign of the press kept below the caption zone, soul path in shots 28/29
 inside the frame, blimp only visible in the tug/rewind shots (S12..SW1), clouds reset after S28 so the last frame matches frame 0.
 Left: second look at every shot at full size, 13b insert, small overlaps.
+
+## Review (independent reviewer, session 4)
+Full sweep (129 frames, 0.4 s step + every cut/hit), no page errors, __TOTAL 29.71, ~1.6 s/snapshot. Fixed in scene.html:
+- 2.4-3.3 begging pose read as a half-sunk torso (legs folded back out of sight) -> sits on his bottom, legs forward and splayed.
+- 10.2 / 15.6 scattering pigeons showed big grey wing slabs in front of the lens -> pigeons 4/5 moved off the impact line, scatter recedes fast in depth, wing flap halved.
+- 16.0 blimp sat on his head like a hat -> blimp starts right of the tower during the tug shot.
+- 17.17-17.57 shot 13b (bar stretches) was an unreadable blur of arm + rail -> new angle from the progress-car side: strained face, hands on the sparking tip, the red band stretched to the car.
+- 24.97 presenter's face hidden by the hard hat / console -> camera higher and he turns his head 0.16 s before the cut.
+- glitch on "desaparezco" had no sound -> rewind.mp3 snippet (0.65 s, v 0.22) at ws(4)+0.2.
+Not changed: no music bed between IMPACT and S28 (death + sigh play on sfx/voice only; deliberate), small white pigeon wing still visible next to him at 15.6 (minor).
