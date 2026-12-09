@@ -116,7 +116,7 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
   1. `encuentro` — «¿A que voy yo y lo encuentro?»: 20 min buscando / tu madre 3 s; la Armada la llama para un submarino perdido; lo único que no encuentra son sus gafas. — ENTREGADO (#108, 31,1 s)
   2. `guardo` — «Te lo guardo yo»: el dinero de la comunión en el Banco de Mamá (0 % de interés, 0 retiradas) y la factura de 18 años. — ENTREGADO (#109, 31,4 s)
   3. `despedida` — la despedida de 2 horas en la puerta: «bueno, pues nada, nos vamos» ×14; tú esperando en el coche ya tienes barba. — ENTREGADO (#110, 28,2 s)
-  4. `luz` — te dejas una luz encendida y tu padre lo detecta como un radar militar; luego se duerme con la tele puesta: «no la quites, que la estoy viendo». — en producción (#111)
+  4. `luz` — te dejas una luz encendida y tu padre lo detecta como un radar militar; luego se duerme con la tele puesta: «no la quites, que la estoy viendo». — ENTREGADO (#111, 28,3 s)
   5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — guion escrito (#112)
   6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — guion escrito (#113)
   No marcadas (no hacer): la isla de los calcetines, el táper de tu madre.
