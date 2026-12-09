@@ -97,7 +97,7 @@ const CARDS = {
   hook: { html: `<i class="grn">SHREK · 2001</i><b class="sm">LA OTRA VOZ</b>`, cls: 'loc', style: 'left:56px; top:100px', anim: 'slam', rot: -4, hold: true, dur: 3.7 },
   title: { html: `<div class="yr">1997</div><div class="tt">CHRIS FARLEY<b>LA PRIMERA VOZ DEL OGRO</b></div>`, cls: 'title', style: 'left:0; top:96px; width:1080px', anim: 'pop', delay: 0.05, dur: 3.2 },
   screen: { html: `<i>PASE PRIVADO</i><b class="sm">EL MONTAJE</b>`, cls: 'loc', style: 'left:56px; top:100px', anim: 'slide' },
-  boss: { html: `<b><span data-count="4" data-dur="0.6">0</span></b><small>MILLONES DE $</small>`, cls: 'big', style: 'left:0; top:120px; width:1080px', anim: 'drop', delay: 0.95 },
+  boss: { html: `<b><span data-count="4" data-dur="0.3">0</span></b><small>MILLONES DE $</small>`, cls: 'big', style: 'left:0; top:120px; width:1080px', anim: 'drop', delay: 0.85 },
   oscar: { html: `<i class="red">MAYO 2001</i><b class="sm">EL ESTRENO</b>`, cls: 'loc', style: 'left:56px; top:100px', anim: 'slam', rot: -3 },
 };
 
@@ -696,7 +696,7 @@ export async function build(ctx) {
     offRoom = K.room({ open: [], w: 6.5, d: 5.5, h: 3.1, wall: 'plaster', wallColor: '#d8cdb8', floor: 'carpet', floorColor: '#5a4a46', seed: 81, window: { wall: 'back', x: -1.25, y: 1.7, w: 2.6, h: 1.9, view: 'day', light: 1.4 } }); of.add(offRoom.group);
     of.add(rbox(2.2, 0.08, 1.0, 0.03, '#5a3422', DESK[0], 0.75, DESK[1], 0.008)); of.add(box(2.1, 0.72, 0.9, '#4a2c1c', DESK[0], 0.36, DESK[1], 0.008));
     { const ch = new THREE.Group(); ch.position.set(DESK[0], 0, DESK[1] - 0.8); of.add(ch); ch.add(rbox(0.7, 0.16, 0.62, 0.06, '#2a1a14', 0, 0.5, 0, 0.004)); ch.add(rbox(0.7, 0.9, 0.16, 0.08, '#2a1a14', 0, 1.0, -0.26, 0.004)); ch.add(cylM(0.04, 0.04, 0.4, '#3a3a40', 0, 0.22, 0, 0.003)); }
-    { const c = calculator(lcdD.tex); c.position.set(CALC[0], CALC[1], CALC[2]); c.rotation.y = 0.15; of.add(c); }
+    { const c = calculator(lcdD.tex); c.position.set(CALC[0], CALC[1], CALC[2]); c.rotation.y = PI + 0.15; of.add(c); }
     K.clutter(of, { x0: DESK[0] + 0.2, z0: DESK[1] - 0.35, x1: DESK[0] + 0.95, z1: DESK[1] + 0.3, y: 0.79 }, ['papers', 'pencils', 'mug'], { seed: 6 });
     { const ph = new THREE.Group(); ph.position.set(DESK[0] - 0.75, 0.79, DESK[1] - 0.2); of.add(ph); ph.add(rbox(0.22, 0.07, 0.2, 0.02, '#1a1a1e', 0, 0.035, 0, 0.003)); ph.add(rbox(0.06, 0.04, 0.22, 0.015, '#1a1a1e', 0, 0.09, 0, 0.003)); }
     { const wb = wastebasket('#3a3a42'); wb.position.set(BIN[0], 0, BIN[1]); of.add(wb); }
@@ -739,7 +739,7 @@ export async function build(ctx) {
   // ================================================================ the gala, 2002: a stage with red curtains, a gold proscenium, a starry backdrop, a lectern,
   // spotlights, the audience below
   const ga = G.gala;
-  const GY = 0.8;
+  const GY = 0.8, galaBeams = [];
   // (the statuette is a prop, below)
   {
     ga.add(flat(30, 30, '#2a1418', 0, 0.005, 4)); ga.add(box(14, GY, 6, '#4a2a1e', 0, GY / 2, -1.2, 0.01)); ga.add(box(14.1, 0.08, 0.1, '#e8c040', 0, GY, 1.8, 0.004));
@@ -756,8 +756,8 @@ export async function build(ctx) {
     for (const s of [-1, 1]) { const r = cylM(1.2, 1.2, 0.12, '#e8c040', s * 2.9, GY + 4.4, -3.9, 0.01, 40); r.rotation.x = PI / 2; ga.add(r); for (let k = 0; k < 5; k++) { const h = mesh(new THREE.CircleGeometry(0.28, 20), toonMat('#5a3a8a'), { cast: false }); h.position.set(s * 2.9 + Math.cos(k * 1.257) * 0.66, GY + 4.4 + Math.sin(k * 1.257) * 0.66, -3.83); ga.add(h); } }
     const lec = new THREE.Group(); lec.position.set(2.4, GY, 0.2); lec.rotation.y = -0.4; ga.add(lec); lec.add(box(0.7, 1.1, 0.5, '#3a2418', 0, 0.55, 0, 0.008)); lec.add(box(0.6, 0.06, 0.06, '#e8c040', 0, 0.8, 0.26, 0)); lec.add(rod([0, 1.1, 0.1], [0, 1.45, 0.2], 0.012, '#2a2a2e')); lec.add(ball(0.04, '#1a1a1a', 0, 1.48, 0.21, 0.003));
     for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) { const s = new THREE.Group(); s.position.set(-4 + k * 1.0, 0, 4.2 + r * 1.3); ga.add(s); s.add(box(0.7, 0.12, 0.6, '#8a1a22', 0, 0.45, 0, 0.004)); s.add(box(0.7, 0.75, 0.12, '#8a1a22', 0, 0.85, 0.3, 0.004)); }
-    for (const s of [-1, 1]) { const b = beam(12, 1.4, '#fff4d8', 0.08); b.position.set(s * 4, 11, 7); b.lookAt(W3('gala', 0, GY, 0.2).sub(O.gala).add(V(0, 0, 0))); b.rotateX(-PI / 2); ga.add(b); }
-    ptLight(ga, [0, GY + 3.0, 3.5], '#fff0d0', 1.1, 10); ptLight(ga, [-3, GY + 2.5, -1.5], '#ff9ab0', 1.0, 6);
+    for (const s of [-1, 1]) { const b = beam(12, 1.4, '#fff4d8', 0.045); galaBeams.push(b); b.position.set(s * 4, 11, 7); b.lookAt(W3('gala', 0, GY, 0.2).sub(O.gala).add(V(0, 0, 0))); b.rotateX(-PI / 2); ga.add(b); }
+    ptLight(ga, [0, GY + 3.4, 4.5], '#fff0d0', 0.8, 10); ptLight(ga, [-3, GY + 2.5, -1.5], '#ff9ab0', 1.0, 6);
   }
 
   // ================================================================ a room in 2015 (and later): a podcast corner (a dynamic mic on an arm, headphones, a neon
@@ -778,7 +778,7 @@ export async function build(ctx) {
     { const lp = laptop(tex(256, 160, (c, W, H) => { c.fillStyle = '#1e2228'; c.fillRect(0, 0, W, H); for (let i = 0; i < 4; i++) { c.fillStyle = ['#ff5a4a', '#5ae08a', '#4ab0ff', '#ffd43b'][i]; c.fillRect(W * 0.08, H * (0.15 + i * 0.2), W * (0.3 + 0.5 * hash(i, 2)), H * 0.1); } })); lp.position.set(SPADE[0] - 0.45, 0.77, SPADE[1] + 0.55); lp.rotation.y = PI + 0.3; md.add(lp); }
     { const ns = plane(1.4, 0.4, glowMat('#ffffff', { map: tex(512, 146, glowSign('EN EL AIRE', '#ff3a4a', '#200a10')) }), SPADE[0], 2.0, -2.69); md.add(ns); md.add(box(1.5, 0.5, 0.05, '#1a0a10', SPADE[0], 2.0, -2.72, 0.004)); }
     for (let i = 0; i < 7; i++) { const hx = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 6), toonMat(['#2a8a8a', '#e8a03a', '#3a3a5a'][i % 3])); hx.rotation.x = PI / 2; hx.rotation.y = PI / 6; hx.position.set(SPADE[0] - 1.05 + (i % 4) * 0.36 + (Math.floor(i / 4) % 2) * 0.18, 1.3 + Math.floor(i / 4) * 0.32, -2.7); md.add(outline(hx, 0.004)); }
-    { const led = ptLight(md, [SPADE[0] - 0.6, 1.6, SPADE[1] + 1.0], '#b8b0ff', 0.4, 4); void led; }
+    { const led = ptLight(md, [SPADE[0] - 0.6, 1.6, SPADE[1] + 1.0], '#ffe2c8', 0.5, 4); void led; }
     // the sofa corner with the laptop on the coffee table (screen towards the sofa)
     { const so = sofa('#4a6a7a', 2.0); so.position.set(SOFA[0], 0, SOFA[1]); md.add(so); }
     { const ct = new THREE.Group(); ct.position.set(LAP[0], 0, LAP[2] - 0.05); md.add(ct); ct.add(box(1.0, 0.05, 0.55, '#c8a878', 0, 0.42, 0, 0.004)); for (const x of [-1, 1]) for (const z of [-1, 1]) ct.add(cylM(0.02, 0.02, 0.4, '#2a2a2a', x * 0.44, 0.2, z * 0.22, 0.002)); ct.add(cylM(0.045, 0.04, 0.1, '#e8e4dc', -0.35, 0.5, 0.12, 0.002)); }
@@ -895,7 +895,7 @@ export async function build(ctx) {
     // ---------------------------------------------------------------- 1997: Farley at the mic, the engineer in stitches
     title: { set: 'studio', cap: 0.86,
       cam: S.cams('studio', [
-        { t1: 6.6, ...S.push(null, PL([-0.78, 1.32, 2.6], [0.05, 1.6, -1.85], 36), 0.92) },
+        { t1: 6.6, ...S.truck(null, PL([-0.78, 1.32, 2.6], [0.05, 1.6, -1.85], 36), 0.3) },
         { t1: 7.55, cut: true, ...S.push(null, PL([-0.58, 1.5, -0.55], [0.05, 1.42, 1.95], 44), 0.94) },
         { cut: true, ...S.push(null, PL([0.5, 1.36, -0.3], [0.02, 1.66, -1.85], 60), 0.9) }]),
       act(c) { const t = c.t; lamp(recMat, true); studioLights(0.9, 0.3);
@@ -930,7 +930,7 @@ export async function build(ctx) {
         c.focus = headW(farley); } },
     // more than 80 %: the bar on the board fills up
     booth3: { set: 'studio', cap: 0.86,
-      cam: S.cams('studio', [S.push(null, PL([2.05, 1.38, 0.6], [3.12, 1.16, 2.2], 44), 0.82)]),
+      cam: S.cams('studio', [S.truck(null, PL([2.05, 1.38, 0.6], [3.12, 1.16, 2.2], 42), -0.3)]),
       act(c) { const t = c.t; const b = boardState(t), end = boardPt(0.05 + 0.9 * b.bar, 0.825, 0.02);
         guy(tech, t, 'studio', 2.55, 3.4, { face: [3.1, 2.5], pose: [[12.32, 'idle'], [13.75, 'fist'], [14.8, 'idle']], expr: [[12.32, 'neutral'], [13.7, 'happy']], at: t < 13.9 ? end : 'cam', react: [13.72, 'cheer', { dur: 0.9 }] });
         if (t > 13.6) spr('spark', end, 0.28 * pulse(t, 13.66, 14.6), { add: true, rot: t * 5 });
@@ -996,7 +996,7 @@ export async function build(ctx) {
 
     // ---------------------------------------------------------------- you record it all again, Canadian accent (the maple-leaf mug)
     rec: { set: 'studio', cap: 0.86,
-      cam: S.cams('studio', [{ t1: 30.5, ...S.push(null, PL([-1.55, 2.32, -0.3], [-0.05, 1.3, -1.85], 50), 0.88) },
+      cam: S.cams('studio', [{ t1: 30.5, ...S.push(null, PL([1.25, 2.1, -0.3], [0.05, 1.22, -1.85], 50), 0.94) },
         { cut: true, ...S.push(null, PL([-0.45, 1.05, -1.35], [-0.74, 0.8, -2.05], 42), 0.8) }]),
       act(c) { const t = c.t; lamp(recMat, true); studioLights(0.9, 0.3);
         atMic(you, t, { pose: [[28.68, 'talk'], [29.1, 'open'], [29.8, 'talk']], mouth: 'babble', expr: 'happy', react: [29.75, 'nod'], headRoll: 0.06 * Math.sin(t * 3) });
@@ -1027,7 +1027,7 @@ export async function build(ctx) {
         c.focus = headW(you); } },
     // you ask for the unthinkable: you stand up
     ask: { set: 'screen', cap: 0.84,
-      cam: S.cams('screen', [S.push(null, PL([0.0, 1.35, -2.4], [0.0, 1.85, 0.5], 40), 0.88)]),
+      cam: S.cams('screen', [S.truck(null, PL([0.0, 1.35, -2.4], [0.0, 1.85, 0.5], 40), 0.3)]),
       act(c) { const t = c.t; screening(t, { stand: 39.3, turn: 39.75, you: { pose: [[39.08, 'idle'], [39.85, 'point'], [40.6, 'open']], mouth: t > 39.6 ? 'babble' : 0, expr: [[39.08, 'neutral'], [39.7, 'smirk']],
           at: t > 39.85 ? W3('screen', 0.45, 1.4, -0.7) : W3('screen', 0, 2.0, -4.37), react: [40.2, 'nod'] } });
         if (t > 39.9) spr('excl', headTop(you).add(V(0.35, 0.05, -0.1)), 0.26 * pulse(t, 39.95, 40.8), {});
@@ -1069,17 +1069,17 @@ export async function build(ctx) {
 
     // ---------------------------------------------------------------- scenes already animated: the tapes, the monitors
     boss: { set: 'anim', cap: 0.84,
-      cam: S.cams('anim', [{ t1: 50.55, ...S.truck(null, PL([-2.6, 1.65, 1.6], [-3.75, 1.4, -1.2], 42), 0.5) },
+      cam: S.cams('anim', [{ t1: 50.55, ...S.push(null, PL([-3.25, 1.65, 1.75], [-3.7, 1.45, -1.3], 46), 0.92) },
         { cut: true, ...S.push(null, PL([1.25, 1.5, -1.2], [1.7, 1.38, -3.3], 46), 0.84) }]),
       act(c) { const t = c.t; animFloor(t, { noA2: true });
         const pull = sstep(49.3, 49.8, t);
-        guy(anim2, t, 'anim', -3.55, -1.2, { yaw: [[48.84, -PI / 2 + 0.25], [49.85, 0.55, { dur: 0.5 }]], pose: 'idle', at: t < 49.85 ? W3('anim', -4.16, 1.72, -1.25) : 'cam', expr: [[48.84, 'neutral'], [50.0, 'tired']], react: [50.15, 'shake'] });
-        if (t < 49.85) { const P0 = W3('anim', -4.16 + 0.32 * pull, 1.72 - 0.05 * pull, -1.25); place(tapeP, P0, -PI / 2 + 0.3, {}); reach(anim2, -1, P0); }
+        guy(anim2, t, 'anim', -3.55, -1.2, { yaw: [[48.84, -PI / 2 + 0.75], [49.85, 0.1, { dur: 0.5 }]], pose: 'idle', at: t < 49.85 ? W3('anim', -4.16, 1.72, -0.65) : 'cam', expr: [[48.84, 'neutral'], [50.0, 'tired']], react: [50.15, 'shake'] });
+        if (t < 49.85) { const P0 = W3('anim', -4.16 + 0.32 * pull, 1.72 - 0.05 * pull, -0.65); place(tapeP, P0, -PI / 2 + 0.3, {}); reach(anim2, -1, P0); }
         else holdIn(anim2, tapeP, -1, { f: 0.42, r: 0.2, dy: -0.5, rx: -0.3 });
         c.focus = t < 50.55 ? headW(anim2) : W3('anim', 1.7, 1.35, -3.2); } },
     // they have to be redone so the mouth fits the new voice
     boss2: { set: 'anim', cap: 0.84,
-      cam: S.cams('anim', [{ t1: 53.3, ...S.push(null, PL([-1.3, 1.45, -0.9], [0.0, 1.28, 0.05], 46), 0.9) },
+      cam: S.cams('anim', [{ t1: 53.3, ...S.push(null, PL([-1.6, 1.38, -1.45], [-0.05, 1.3, 0.08], 46), 0.92) },
         { cut: true, ...S.move(PL([0.3, 1.22, -0.25], [0.02, 1.0, -0.575], 36), PL([0.22, 1.16, -0.3], [0.03, 1.0, -0.575], 34), { ease: 'io' }) }]),
       act(c) { const t = c.t; animFloor(t);
         const thr = sstep(52.6, 52.95, t);
@@ -1097,11 +1097,11 @@ export async function build(ctx) {
         c.focus = headW(boss); } },
     // ...put it at 4 million dollars: the calculator, money in the bin
     boss3b: { set: 'office', cap: 0.84,
-      cam: S.cams('office', [{ t1: 58.72, ...S.push(null, PL([0.62, 1.32, -0.3], [0.52, 0.84, -0.88], 40), 0.88) },
+      cam: S.cams('office', [{ t1: 58.72, ...S.push(null, PL([0.42, 1.32, 1.5], [0.62, 1.25, -1.0], 42), 0.94) },
         { cut: true, ...S.move(PL([1.3, 1.45, 0.8], [1.74, 0.55, -0.05], 44), PL([1.32, 1.25, 0.72], [1.75, 0.38, -0.05], 44)) }]),
       act(c) { const t = c.t;
         guy(boss, t, 'office', DESK[0], DESK[1] - 0.78, { yaw: 0, sit: 1, y: seat(boss, 0.58), pose: 'idle', expr: [[57.6, 'neutral'], [58.6, 'shock'], [59.0, 'tired']], at: t < 58.55 ? W3('office', CALC[0], CALC[1] + 0.05, CALC[2]) : 'cam', react: [58.62, 'take', { dur: 0.8 }] });
-        for (const s of [-1, 1]) reach(boss, s, W3('office', CALC[0] - s * 0.06, CALC[1] + 0.07 + 0.04 * tap(t + (s > 0 ? 0.1 : 0), 57.6, 0.13) * (t < 58.55 ? 1 : 0), CALC[2] + 0.02));
+        for (const s of [-1, 1]) reach(boss, s, W3('office', CALC[0] - s * 0.06, CALC[1] + 0.06 + 0.035 * tap(t + (s > 0 ? 0.1 : 0), 57.6, 0.13) * (t < 58.55 ? 1 : 0), CALC[2] - 0.14));
         if (t > 58.72) { light(W3('office', BIN[0] - 0.2, 1.5, BIN[1] + 0.5), '#fff0d0', 1.6, 3.5, 1.4);
           bricks.forEach((b, i) => { const t0 = 58.8 + i * 0.2, a = t - t0; if (a < 0) return; const y = Math.max(0.12 + i * 0.012, 1.7 - 4.9 * a * a);
             place(b, W3('office', BIN[0] + (hash(i, 1) - 0.5) * 0.12, y, BIN[1] + (hash(i, 2) - 0.5) * 0.12), hash(i, 3) * 6, { rx: y > 0.4 ? a * 5 : 0.2 }); });
@@ -1109,7 +1109,7 @@ export async function build(ctx) {
         c.focus = t < 58.72 ? W3('office', CALC[0], CALC[1] + 0.05, CALC[2] - 0.1) : W3('office', BIN[0], 0.35, BIN[1]); } },
     // you say it wasn't that much
     boss4: { set: 'studio', cap: 0.86,
-      cam: S.cams('studio', [S.push(null, PL([1.55, 1.42, 2.15], [0.42, 1.36, 3.62], 46), 0.9)]),
+      cam: S.cams('studio', [S.move(PL([1.8, 1.48, 1.9], [0.42, 1.3, 3.64], 44), PL([2.0, 1.52, 1.62], [0.42, 1.28, 3.64], 46), { ease: 'io' })]),
       act(c) { const t = c.t; studioLights(0.85, 0.6, 1);
         guy(you, t, 'studio', 0.42, 3.64, { yaw: PI, sit: 1, y: seat(you, 0.55), pose: [[60.51, 'idle'], [60.85, 'shrug'], [61.95, 'idle']], expr: 'smirk', at: 'cam', mouth: t > 60.9 && t < 61.7 ? 'babble' : 0,
           headRoll: [[60.5, 0], [60.9, 0.18], [61.9, 0.04]], react: [61.6, 'nod'] });
@@ -1122,17 +1122,17 @@ export async function build(ctx) {
         crowdC.forEach((m, i) => { const q = QUEUE[i], s = 0.25 + 0.35 * hash(i, 4), d = Math.min(1, 0.45 * sstep(62.6 + hash(i, 5) * 0.5, 64.4, t));
           guy(m, t, 'street', q[0] + d * (1.05 + s * 0.1), q[1] - d * 0.1, { face: [q[0] + 3, q[1] - 0.6], walk: d > 0.02 && d < 0.44 ? 1 : 0, pose: hash(i, 6) < 0.4 ? 'talk' : 'idle', mouth: hash(i, 6) < 0.4 ? 'babble' : 0, at: hash(i, 7) < 0.5 ? W3('street', 0, 4.4, -1.4) : null }); });
         c.focus = W3('street', 0, 3.0, 0.0); } },
-    oscar2: { set: 'gala', cap: 0.64,
-      cam: S.cams('gala', [{ t1: 66.5, ...S.push(null, PL([-0.6, 3.6, 9.5], [0.4, 1.95, 0.0], 40), 0.88) },
-        { cut: true, ...S.push(null, PL([1.15, 1.35, 3.1], [1.05, 2.72, 0.3], 46), 0.92) }]),
-      act(c) { const t = c.t; const up = sstep(64.95, 65.25, t);
-        const team = [[exec1, 1.3, 0.25], [exec2, 2.15, -0.05], [anim1, 0.35, 0.1], [anim2, -0.5, -0.05], [boss, -1.35, 0.05], [you, 0.6, 0.65]];
-        team.forEach(([m, x, z], i) => { if (m === exec1) return; guy(m, t, 'gala', x, z, { y: GY, face: [x * 0.3, 6], react: [65.1 + hash(i, 3) * 0.3, i % 2 ? 'cheer' : 'clap', { dur: 9 }], expr: 'happy', at: t > 65 ? statP : null }); });
+    oscar2: { set: 'gala', cap: 0.8,
+      cam: S.cams('gala', [{ t1: 66.5, ...S.push(null, PL([-0.6, 3.6, 9.5], [0.4, 1.95, 0.0], 40), 0.92) },
+        { cut: true, ...S.push(null, PL([1.35, 2.0, 4.1], [1.02, 2.3, 0.3], 46), 0.95) }]),
+      act(c) { const t = c.t; const up = sstep(64.95, 65.25, t); for (const b of galaBeams) b.material.opacity = t > 66.5 ? 0.012 : 0.045;
+        const team = [[exec1, 1.3, 0.25], [exec2, 2.0, -0.05], [anim1, 0.35, 0.1], [anim2, -0.4, -0.05], [boss, -1.15, 0.05], [you, 0.6, 0.65]];
+        team.forEach(([m, x, z], i) => { if (m === exec1) return; if (m === exec2 && t >= 66.45) { x = 2.6; z = -0.2; } guy(m, t, 'gala', x, z, { y: GY, face: [x * 0.3, 6], react: [65.1 + hash(i, 3) * 0.3, i % 2 && m !== you ? 'cheer' : 'clap', { dur: 9 }], expr: 'happy', at: t > 65 ? statP : null }); });
         guy(exec1, t, 'gala', 1.3, 0.25, { y: GY, face: [0.6, 6], pose: [[64.56, 'idle'], [65.0, 'fist']], expr: 'happy', mouth: t > 65.3 ? 'babble' : 0, at: t > 65.2 ? statP : 'cam' });
-        { const P0 = front(exec1, 0.15, -0.3, -0.55 + 1.25 * up); place(statP, P0, exec1.root.rotation.y, {}); reach(exec1, -1, P0.clone().add(V(0, 0.04, 0))); }
-        crowdC.forEach((m, i) => { const x = -3.5 + (i % 4) * 1.0 + (i > 3 ? 4.6 : 0), z = 4.25; guy(m, t, 'gala', x, z + (i > 3 ? 1.3 : 0), { face: [x * 0.5, 0], react: [65.1 + hash(i, 9) * 0.4, ['cheer', 'clap', 'fist'][i % 3], { dur: 9 }], expr: 'happy' }); });
+        holdIn(exec1, statP, 1, { f: 0.42, r: 0.38, dy: -0.8 + 0.32 * up, s: 1.45 });
+        crowdC.forEach((m, i) => { const x = -3.5 + (i % 4) * 1.0 + (i > 3 ? 4.6 : 0), z = 4.25; if (i === 3 && t < 66.5) return; guy(m, t, 'gala', x, z + (i > 3 ? 1.3 : 0), { face: [x * 0.5, 0], react: [65.1 + hash(i, 9) * 0.4, ['cheer', 'clap', 'fist'][i % 3], { dur: 9 }], expr: 'happy' }); });
         confetti(W3('gala', 0.8, GY + 1.2, 0.3), t, 65.08, 60, 6, 3.6);
-        if (t > 65.1) spr('glow', statP.position.clone().add(V(0, 0.35, 0)), 0.5, { add: true, op: 0.45 * up, col: '#ffe08a' });
+        if (t > 65.1) spr('glow', statP.position.clone().add(V(0, 0.5, 0)), 0.5, { add: true, op: 0.45 * up, col: '#ffe08a' });
         c.focus = t < 66.5 ? headW(exec1) : statP.position; } },
 
     // ---------------------------------------------------------------- Farley's voice: only a scrap, heard in 2015
@@ -1141,15 +1141,15 @@ export async function build(ctx) {
       act(c) { const t = c.t; studioLights(0.05, 1.15, 0); hangPh.userData.swing.rotation.z = 0.04 * Math.sin(t * 1.7);
         motes(W3('studio', 0.05, 1.5, -1.4), t, 14, 0.6, 1.3); c.focus = W3('studio', 0.0, 1.53, -1.22); } },
     end2: { set: 'studioDark', cap: 0.8,
-      cam: S.cams('studio', [S.push(null, PL([-1.2, 1.2, 3.75], [-1.82, 0.78, 2.47], 40), 0.7)]),
+      cam: S.cams('studio', [S.truck(null, PL([-1.35, 1.12, 3.5], [-1.82, 0.78, 2.47], 40), 0.3)]),
       act(c) { const t = c.t; studioLights(0.06, 0.4, 1.2); notes(W3('studio', -1.62, 0.98, 2.56), t, 69.95, 4); c.focus = W3('studio', -1.77, 0.81, 2.56); } },
     end3: { set: 'modern', cap: 0.62,
-      cam: S.cams('modern', [{ t1: 72.9, ...S.push(null, PL([1.55, 1.45, 2.5], [1.55, 1.15, -1.6], 42), 0.9) },
-        { cut: true, ...S.push(null, PL([1.55, 1.0, -1.42], [1.55, 0.64, -0.6], 40), 0.85) }]),
+      cam: S.cams('modern', [{ t1: 72.9, ...S.push(null, PL([1.55, 1.45, 2.5], [1.55, 1.15, -1.6], 48), 0.94) },
+        { cut: true, ...S.truck(null, PL([1.55, 1.0, -1.42], [1.55, 0.64, -0.6], 38), 0.22) }]),
       act(c) { const t = c.t;
-        guy(listen1, t, 'modern', SOFA[0] - 0.4, SOFA[1] + 0.12, { yaw: 0.12, sit: 1, y: seat(listen1, 0.55), expr: [[71.6, 'neutral'], [72.2, 'shock'], [72.8, 'sad']], at: W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]), lean: 0.12 });
+        guy(listen1, t, 'modern', SOFA[0] - 0.33, SOFA[1] + 0.12, { yaw: 0.12, sit: 1, y: seat(listen1, 0.55), expr: [[71.6, 'neutral'], [72.2, 'shock'], [72.8, 'sad']], at: W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]), lean: 0.12 });
         handsToFace(listen1, sstep(72.1, 72.5, t));
-        guy(listen2, t, 'modern', SOFA[0] + 0.42, SOFA[1] + 0.12, { yaw: -0.12, sit: 1, y: seat(listen2, 0.55), expr: [[71.6, 'neutral'], [72.4, 'happy']], at: t < 72.3 ? W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]) : headW(listen1), lean: 0.1, react: [72.6, 'nod'] });
+        guy(listen2, t, 'modern', SOFA[0] + 0.33, SOFA[1] + 0.12, { yaw: -0.12, sit: 1, y: seat(listen2, 0.55), expr: [[71.6, 'neutral'], [72.4, 'happy']], at: t < 72.3 ? W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]) : headW(listen1), lean: 0.1, react: [72.6, 'nod'] });
         if (t > 72.5) spr('tear', headW(listen1).add(V(0.12, -0.1, 0.35)), 0.08, { op: pulse(t, 72.6, 73.6) });
         notes(W3('modern', LAP[0] + 0.1, LAP[1] + 0.25, LAP[2] - 0.05), t, 71.7, 3);
         c.focus = t < 72.9 ? W3('modern', SOFA[0], 1.35, SOFA[1]) : W3('modern', LAP[0], 0.62, LAP[2] + 0.2); } },
@@ -1174,7 +1174,7 @@ export async function build(ctx) {
   }
 
   // ================================================================ sets
-  const STUDIO = RIG.interior({ az: 35, el: 62, warm: 0.45, practical: '#ffd8a8', fog: ['#2a2026', 9, 40], bg: '#1c1418' });
+  const STUDIO = RIG.interior({ az: 35, el: 62, warm: 0.45, practical: '#ffd8a8', fog: ['#2a2026', 9, 40], bg: '#1c1418', sun: ['#fff0d8', 1.7, RIG.dir(35, 62)], hemi: ['#ffeedd', '#5a4434', 0.75], shadowIntensity: 0.7 });
   const DARK = RIG.interior({ night: true, az: 20, el: 70, practical: '#ffc890', fog: ['#0c0a12', 5, 26], bg: '#0a0810', hemi: ['#2e3050', '#080608', 0.24],
     sun: ['#8090c0', 0.35, RIG.dir(20, 70)], fill: ['#ffc080', 0.22, 'cam', -1], rim: ['#9ab8ff', 0.8, 'cam', 1], exposure: 1.04, vig: 0.56 });
   const { sky: _s1, ...TV } = RIG.night({ practical: '#ff9ad8', fog: ['#120c22', 10, 60], bg: '#0e0a1c', hemi: ['#6a5a9a', '#140a1a', 0.55], sun: ['#ffe8d0', 1.25, RIG.dir(10, 55)], exposure: 1.05 });
@@ -1184,7 +1184,7 @@ export async function build(ctx) {
   const SCREEN = RIG.screenGlow({ color: '#a8d0ff', side: 1 });
   const OFFICE = RIG.interior({ window: offRoom.window, warm: 0.3 });
   const { sky: _s2, ...STREET } = RIG.night({ practical: '#ffc880', fog: ['#1a1830', 16, 110], exposure: 1.22 });
-  const { sky: _s3, ...GALA } = RIG.night({ practical: '#ffd890', fog: ['#1a0c14', 12, 70], bg: '#120810', hemi: ['#8a5a7a', '#1a0a10', 0.5], sun: ['#fff0d8', 1.05, RIG.dir(0, 50)], exposure: 1.0, bloomThreshold: 2.2 });
+  const { sky: _s3, ...GALA } = RIG.night({ practical: '#ffd890', fog: ['#1a0c14', 12, 70], bg: '#120810', hemi: ['#8a5a7a', '#1a0a10', 0.5], sun: ['#fff0d8', 0.9, RIG.dir(0, 50)], exposure: 1.0, bloomThreshold: 2.2 });
   const MODERN = RIG.interior({ night: true, window: modRoom.window, practical: '#ffc890' });
   const sets = {
     studio: { group: G.studio, env: STUDIO, apply: indoor },
@@ -1203,7 +1203,7 @@ export async function build(ctx) {
 
   const fmt = (n) => Math.round(n).toLocaleString('es-ES').replace(/\s/g, '.');
   return {
-    sets, shots, cards: CARDS, css: CSS, dbg: { O, farley, you, spade, boss, tech },
+    sets, shots, cards: CARDS, css: CSS, dbg: { O, farley, you, spade, boss, tech, anim1, anim2, exec1, exec2, statP },
     cine: { whip: 'yaw', sway: 'shot', snapShadows: true, dof: 'auto' },
     frame(t) {
       nSpr = 0; nLight = 0;
