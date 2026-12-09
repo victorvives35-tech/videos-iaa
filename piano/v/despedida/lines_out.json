@@ -1,0 +1,92 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si tu madre dice:",
+  "t0": 0,
+  "t1": 0.905,
+  "w0": 0,
+  "w1": 3
+ },
+ {
+  "i": 1,
+  "v": "alice",
+  "text": "[cheerful] Bueno, pues nada, nos vamos.",
+  "t0": 1.105,
+  "t1": 3.223,
+  "w0": 4,
+  "w1": 8
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "la mayoría se pone el abrigo. [serious] Error.",
+  "t0": 3.343,
+  "t1": 6.311,
+  "w0": 9,
+  "w1": 15
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Faltan catorce «pues nada», tres «a ver si nos vemos más»...",
+  "t0": 6.391,
+  "t1": 11.281,
+  "w0": 16,
+  "w1": 26
+ },
+ {
+  "i": 4,
+  "v": "alice",
+  "text": "[gasps] ¡Uy! ¿Y tu cuñada qué tal?",
+  "t0": 11.501,
+  "t1": 13.538,
+  "w0": 27,
+  "w1": 32
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[sighs] y vuelta a empezar. Una despedida en la puerta dura, de media, una hora y cuarenta y siete minutos.",
+  "t0": 13.658,
+  "t1": 19.96,
+  "w0": 33,
+  "w1": 51
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "Tu padre lleva desde las seis con el coche en marcha.",
+  "t0": 20.04,
+  "t1": 22.381,
+  "w0": 52,
+  "w1": 62
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Así que lo más probable es que llegues a casa con barba...",
+  "t0": 22.461,
+  "t1": 24.676,
+  "w0": 63,
+  "w1": 74
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "[whispers] y sin gasolina.",
+  "t0": 24.776,
+  "t1": 26.927,
+  "w0": 75,
+  "w1": 77
+ },
+ {
+  "i": 9,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 27.077,
+  "t1": 28.769,
+  "w0": 78,
+  "w1": 82
+ }
+]

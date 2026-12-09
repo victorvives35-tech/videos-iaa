@@ -1,0 +1,11 @@
+[
+ {"v": "harry", "text": "[excited] Te dejas la luz del baño encendida y, a doce metros, el bigote de tu padre lo detecta.", "at": 0, "tempo": 1.25},
+ {"v": "roger", "text": "[shouting] ¿Quién se ha dejado la luz?", "gap": 0.2, "tempo": 1.1},
+ {"v": "harry", "text": "Cuatro segundos. Y eso que la bombilla gasta dos milésimas de euro a la hora.", "gap": 0.1, "tempo": 1.25},
+ {"v": "roger", "text": "[angry] ¿Tú te crees que soy el dueño de la compañía de la luz?", "gap": 0.2, "tempo": 1.12},
+ {"v": "harry", "text": "[laughs] Esa noche se duerme con la tele de cincuenta y cinco pulgadas puesta. Intentas apagarla...", "gap": 0.1, "tempo": 1.25},
+ {"v": "roger", "text": "[sleepy] No la quites... que la estoy viendo.", "gap": 0.25, "tempo": 1.05},
+ {"v": "harry", "text": "Así que lo más probable es que te quedes sin luz en el baño...", "gap": 0.12, "tempo": 1.25},
+ {"v": "harry", "text": "[whispers] y con ñus hasta las seis de la mañana.", "gap": 0.08, "tempo": 1.2},
+ {"v": "harry", "text": "Sígueme para más datos raros.", "gap": 0.12, "tempo": 1.25}
+]
