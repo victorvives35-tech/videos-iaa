@@ -48,9 +48,9 @@ const wallT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#cdebd9'; g.fill
 rep(wallT, 4, 1.6);
 const wallM = pbrDetail(new THREE.MeshStandardMaterial({map: wallT}), 'plastered_wall_04', [3, 1.2], {normal: 0.6, roughMul: 1});
 const wallM2 = pbrDetail(new THREE.MeshStandardMaterial({map: rep(wallT.clone(), 3.5, 1.6)}), 'plastered_wall_04', [3, 1.2], {normal: 0.6, roughMul: 1}); wallM2.map.needsUpdate = true;
-const FAC = '#f4b6a6';
+const FAC = '#86cdbb';
 const facM = pbrDetail(M(new THREE.Color(FAC).getHex(), {r: .9}), 'plastered_wall_04', [3, 1.5], {normal: 1.1, roughMul: 1});
-const ceilM = M(0xfff8ee, {r: .95, e: 0xfff0dc, ei: .35});
+const ceilM = M(0x5fb0bd, {r: .95, e: 0x5fb0bd, ei: .55});
 const plank = canvasTex(256, 256, g => { g.fillStyle = '#c8935e'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(90,50,20,${0.12 + rnd(i) * 0.12})`; g.fillRect(0, i * 32, 256, 2); g.fillStyle = `rgba(255,220,170,${rnd(i + 9) * 0.1})`; g.fillRect(0, i * 32 + 4, 256, 24); g.fillStyle = 'rgba(90,50,20,.18)'; g.fillRect((rnd(i + 3) * 256) | 0, i * 32, 2, 32); } });
 rep(plank, 3, 3);
 const floorM = pbrDetail(new THREE.MeshStandardMaterial({map: plank}), 'concrete_floor_02', [3, 3], {normal: 0.35, roughMul: 0.85});
@@ -67,6 +67,7 @@ shell(0.2, 1.8, 2.8, 4.1, 1.8, -2.3, [facM, wallM2, facM, facM, facM, facM]); sh
 const woodM = M(0x8a5a36, {r: .6}), creamM = M(0xfff4e0, {r: .7});
 [[-3.99, 0, 0.04, 7.2], [3.99, 0, 0.04, 7.2]].forEach(([x]) => box(0.04, 0.16, 7.2, creamM, x, 0.08, 0, scene, false));
 [-3.49, 3.49].forEach(z => box(8, 0.16, 0.04, creamM, 0, 0.08, z, scene, false));
+[-3.44, 3.44].forEach(z => box(8, 0.16, 0.12, creamM, 0, 3.12, z, scene, false)); [-3.94, 3.94].forEach(x => box(0.12, 0.16, 7, creamM, x, 3.12, 0, scene, false));
 // upper floors: bottom face = ceiling, outer faces = facade with windows
 const upT = canvasTex(512, 384, (g, w, h) => { g.fillStyle = FAC; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(0, h / 2 - 4, w, 8);
   for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) { const x = 70 + i * 150, y = 40 + f * 190; g.fillStyle = '#fff'; g.fillRect(x - 8, y - 8, 96, 136); g.fillStyle = '#4b6b8f'; g.fillRect(x, y, 80, 120); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x + 38, y, 4, 120); g.fillRect(x, y + 56, 80, 4);
@@ -377,31 +378,31 @@ function draw(t) {
   CAT.visible = true; CAT.position.set(0.7, 0.012, -0.3); CAT.rotation.set(0, -1.1, 0); CAT.userData.tail.rotation.z = Math.sin(t * 2) * 0.2;
   nan.mats.skin.color.copy(skinN); lids.forEach(l => l.visible = false);
   let cp, lk, f = 46, shake = 0;
-  const nk = nan, ni = nie; ni.reset(t + 3); ni.root.position.set(0, -200, 0); nan.root.visible = false;
+  const nk = nan, ni = nie; nan.root.scale.setScalar(1); ni.reset(t + 3); ni.root.position.set(0, -200, 0); nan.root.visible = false;
   // ------------------------------------------------ SALON: hook ------------------------------------------------
   if (t < SH2) { // S1 HOOK: low angle, granny stuck to the ceiling knitting asleep, grandson gaping below
-    floatPose(t, NAN_HI, -0.3, {lean: -0.05}); ni.root.position.copy(NIE0); ni.root.rotation.set(0, NIE_RY, 0); ni.head.rotation.x = -0.55; ni.head.rotation.y = -0.3; expr(ni, 'wonder', t); ni.armR.rotation.set(-0.5 + Math.sin(t * 7) * 0.1, 0, 0.9); ni.armL.rotation.set(-0.5 - Math.sin(t * 7) * 0.1, 0, -0.9); ni.body.rotation.x = -0.12;
-    const k = t / SH2; cp = [lerp(2.3, 2.2, k), lerp(0.45, 0.5, k), lerp(2.8, 2.6, k)]; lk = [0.7, 1.85, -0.9]; f = 60; sunAt(v3(0, 1.5, 0), 6); ZZ.push([nanHead(), 1]);
+    floatPose(t, NAN_HI, 0.8, {lean: -0.3}); ni.root.position.copy(NIE0); ni.root.rotation.set(0, NIE_RY, 0); ni.head.rotation.x = -0.55; ni.head.rotation.y = -0.3; expr(ni, 'wonder', t); ni.armR.rotation.set(-0.5 + Math.sin(t * 7) * 0.1, 0, 0.9); ni.armL.rotation.set(-0.5 - Math.sin(t * 7) * 0.1, 0, -0.9); ni.body.rotation.x = -0.12;
+    const k = t / SH2; cp = [lerp(2.5, 2.4, k), lerp(0.4, 0.45, k), lerp(3.3, 3.1, k)]; lk = [0.8, 2.2, -0.9]; f = 62; sunAt(v3(0, 1.5, 0), 6); ZZ.push([nanHead(), 1]);
   } else if (t < SH3) { // S2 ECU face: asleep, snoring, knitting needles clicking
     floatPose(t, NAN0, 0.5, {lean: 0.2}); ni.root.position.copy(NIE0); const hw = nanHead(), k = (t - SH2) / (SH3 - SH2);
     cp = hw.clone().add(v3(lerp(1.55, 1.3, k), lerp(-0.6, -0.5, k), lerp(1.75, 1.45, k))); lk = hw.clone().add(v3(0, -0.15, 0)); f = 40; sunAt(hw, 4); ZZ.push([hw, 1.3]);
   } else if (t < SH4) { // S3 side wide: she drifts and bonks the ceiling lamp, a slipper... stays (she is tidy)
-    const k = (t - SH3) / (SH4 - SH3); const p = NAN0.clone().add(v3(lerp(0.3, -0.5, k), 0, 0)); floatPose(t, p, 0.9, {lean: 0.2});
-    const hit = clamp((t - BONK) / 1.2); CLAMP.rotation.z = t > BONK ? Math.sin((t - BONK) * 9) * 0.35 * (1 - hit) : 0;
+    const k = (t - SH3) / (SH4 - SH3); const bx = t < BONK ? lerp(0.6, -0.3, smooth(SH3, BONK, t)) : -0.3 + 0.45 * (1 - Math.exp(-(t - BONK) * 5)); const p = v3(bx, 1.32, 0.5); floatPose(t, p, -0.45, {lean: 0.1});
+    const hit = clamp((t - BONK) / 1.2); CLAMP.rotation.z = t > BONK ? -Math.sin((t - BONK) * 9) * 0.35 * (1 - hit) : 0;
     ni.root.position.copy(NIE0); ni.root.rotation.set(0, -0.6, 0); ni.head.rotation.x = -0.5; ni.head.rotation.y = Math.sin(t * 3) * 0.2; expr(ni, t > BONK ? 'panic' : 'wonder', t); if (t > BONK) { ni.armL.rotation.set(-2.6, 0, -0.3); ni.armR.rotation.set(-2.6, 0, 0.3); }
-    cp = [lerp(-3.4, -3.2, k), lerp(0.7, 0.8, k), lerp(2.5, 2.3, k)]; lk = [0.4, 2.2, -0.5]; f = 62; sunAt(v3(0, 1.5, 0), 6); ZZ.push([nanHead(), 1]);
+    cp = [lerp(-3.4, -3.2, k), lerp(0.7, 0.8, k), lerp(2.5, 2.3, k)]; lk = [-0.2, 2.1, 0.1]; f = 62; sunAt(v3(0, 1.5, 0), 6); ZZ.push([nanHead(), 1]);
   } else if (t < SH5) { // S4 grandson rushes to the window (tracking)
-    const k = (t - SH4) / (SH5 - SH4); floatPose(t, v3(0.2 + k * 1.2, 1.32, -0.3 + k * 0.3), 1.2, {lean: 0.2});
+    const k = (t - SH4) / (SH5 - SH4); floatPose(t, v3(0.2 + k * 1.2, 1.32, -0.3 + k * 0.3), 1.2, {lean: 0.2}); nan.root.visible = false;
     ni.root.position.set(lerp(0.4, 3.35, smooth(0, 0.85, k)), 0, lerp(1.6, 0.55, smooth(0, 0.85, k))); ni.root.rotation.set(0, Math.PI / 2 + 0.3, 0); if (k < 0.85) walk(ni, t, 0.8, 13); else { ni.armR.rotation.set(-2.0, 0, 0.2); ni.armL.rotation.set(-2.0, 0, -0.2); }
     expr(ni, 'focus', t); const nw = ni.root.position; cp = [3.7, 1.55, -2.4]; lk = [nw.x - 0.3, 1.75, nw.z]; f = 54; sunAt(v3(2, 1, 0), 6);
   // ------------------------------------------------ STREET: window ------------------------------------------------
   } else if (t < SH6) { // S5 exterior: the window bursts open, granny drifts out like a balloon, grandson grabs at her slipper
     env('day'); const o = smooth(OPEN, OPEN + 0.18, t); setLeaves(o, t); setCurtains(o, t);
-    const u = clamp((t - OUT) / (SH6 - OUT + 0.6)); const p = v3(lerp(2.6, 6.6, u), 1.32 + u * u * 2.2, lerp(-0.1, 0.4, u)); floatPose(t, p, Math.PI / 2 + 0.2, {lean: 0.15, roll: -0.15 * u});
+    const u = clamp((t - OUT) / (SH6 - OUT + 0.6)); const p = v3(lerp(2.6, 6.6, u), 0.62 + smooth(0.46, 1, u) * 2.9, lerp(-0.35, 0.35, u)); floatPose(t, p, Math.PI / 2 + 0.2, {lean: 0.15, roll: -0.15 * u});
     ni.root.position.set(3.4, 0, 0.55); ni.root.rotation.set(0, Math.PI / 2, 0); expr(ni, u > 0 ? 'panic' : 'focus', t); ni.armR.rotation.set(-2.2 - u * 0.5, 0, 0.2); ni.armL.rotation.set(-2.0, 0, -0.4); ni.body.rotation.y = 0;
     const k = (t - SH5) / (SH6 - SH5); cp = [lerp(8.6, 8.2, k), lerp(1.9, 2.3, k), lerp(3.4, 2.9, k)]; lk = [4.9, lerp(2.3, 2.8, k), 0]; f = 50; sunAt(v3(5, 2, 0), 8); shake = t > OPEN && t < OPEN + 0.3 ? 0.03 : 0; ZZ.push([nanHead(), 0.9]);
   } else if (t < SH7) { // S6 wide exterior: she floats away above the house, grandson in the window. ✗ ERROR
-    env('day'); setLeaves(1, t); setCurtains(0.8, t); const u = (t - SH6) / (SH7 - SH6); floatPose(t, v3(lerp(7.2, 8.0, u), lerp(4.4, 10.5, u), lerp(0.4, 1.0, u)), Math.PI / 2, {lean: 0.15});
+    env('day'); setLeaves(1, t); setCurtains(0.8, t); const u = (t - SH6) / (SH7 - SH6); floatPose(t, v3(lerp(7.2, 8.0, u), lerp(4.4, 9.2, u), lerp(0.4, 1.0, u)), Math.PI / 2 - 0.5, {lean: 0.15}); nan.root.scale.setScalar(1.5);
     ni.root.position.set(3.75, 0.6, 0.3); ni.root.rotation.set(0, Math.PI / 2, 0); ni.body.rotation.x = 0.3; expr(ni, 'panic', t); ni.armR.rotation.set(-2.9, 0, 0.3); ni.armL.rotation.set(-2.6 + Math.sin(t * 14) * 0.3, 0, -0.4);
     cp = [lerp(21.5, 22.0, u), lerp(2.0, 2.2, u), lerp(11.5, 12.5, u)]; lk = [5.5, lerp(5.2, 6.2, u), 0]; f = 50; sunAt(v3(5, 5, 0), 14); ZZ.push([nanHead(), 0.6]);
   // ------------------------------------------------ STEP 1: yarn on the ankle ------------------------------------------------
@@ -490,7 +491,7 @@ function draw(t) {
   } else { const u = (t - SH19) / (END - SH19); nk.root.visible = false;
     ni.root.position.copy(NIE0); ni.root.rotation.set(0, NIE_RY, 0); ni.head.rotation.x = -0.55; ni.head.rotation.y = -0.3; ni.body.rotation.x = -0.12; plate.visible = true; ni.armL.rotation.set(-1.0, 0, -0.1); ni.armR.rotation.set(-0.2, 0, 0.6); expr(ni, t > CATUP ? 'panic' : 'wonder', t);
     trophy.visible = false; TROPHY_CHAIR.visible = true; const up = smooth(CATUP, END, t); CAT.position.set(0.7 + up * 0.15, 0.012 + up * 2.35, -0.3 - up * 0.2); CAT.rotation.set(0, -1.1 + up * 0.8, up * 0.4); CAT.userData.tail.rotation.z = Math.sin(t * 5) * 0.4;
-    cp = [lerp(2.1, 2.3, u), lerp(0.55, 0.45, u), lerp(2.4, 2.8, u)]; lk = [0.7, lerp(1.6, 1.85, u), -0.9]; f = 60; sunAt(v3(0, 1.5, 0), 6); ZZ.push([CAT.position.clone().add(v3(0.4, 0.5, 0)), 0.7]);
+    cp = [lerp(2.3, 2.5, u), lerp(0.5, 0.4, u), lerp(2.9, 3.3, u)]; lk = [0.8, lerp(1.85, 2.2, u), -0.9]; f = 62; sunAt(v3(0, 1.5, 0), 6); ZZ.push([CAT.position.clone().add(v3(0.4, 0.5, 0)), 0.7]);
   }
   if (t < SH19) TROPHY_CHAIR.visible = false;
   if (t >= SH19) nan.root.visible = false;
@@ -531,7 +532,7 @@ const PY = 1370;
 function overlays(t) {
   topShade(); ZZ.forEach(([p, s]) => zzz(t, p, s));
   [SH2, SH4, SH6, SH8, SH10, SH11, SH13, SH15, SH17, SH18, SH19].forEach((s, i) => whip(t - s, i % 2 ? -1 : 1));
-  if (t > BONK && t < SH4) boom('¡CLONC!', t - BONK, 540, 1180, {col: '#ffd21a', size: 0.6});
+  if (t > BONK && t < SH4) boom('¡CLONC!', t - BONK, 300, 800, {col: '#ffd21a', size: 0.6});
   if (t > OPEN && t < SH6) boom('¡FIUUU!', t - OPEN, 540, 1200, {col: '#4fd3ff', size: 0.6});
   stamp(fx, t, ERR, SH7 - 0.02, 'ERROR', 'error', {y: 960});
   stepPill(fx, t, SH7, SH9 - 0.05, 1, 'HILO DE LANA', {y: PY}); stepPill(fx, t, SH9, SH11 - 0.05, 2, 'CROQUETAS CON DRON', {y: PY});
