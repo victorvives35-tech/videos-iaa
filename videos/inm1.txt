@@ -1,0 +1,38 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 1 de 9: Día 1
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+# Fuentes (verificadas el 9/12/2026): medusa Turritopsis dohrnii (Piraino et al. 1996); tiburón de Groenlandia 392±120 años
+# (Nielsen et al., Science 2016); pino Matusalén ~4.850 años; límite de Hayflick ~50 divisiones; ~330.000 millones de células
+# nuevas al día (Sender y Milo, Nature Medicine 2021); esperanza de vida mundial ~73 años (OMS 2023); Jeanne Calment 122 años
+# y 164 días; curva del olvido de Ebbinghaus; fondo de Franklin (Boston ~4,5 M$ en 1990-91); 1.000 € al 5 % 300 años = 2.274 M€;
+# Cantar de mio Cid (~1200, copia de 1207); Vega polar hacia 13.700; próxima glaciación ~50.000 años o más (Ganopolski 2016);
+# Voyager 1 y Gliese 445 en ~40.000 años (NASA); Betelgeuse en <100.000 años; especie de mamífero 1-2 Ma; continentes 2-5 cm/año
+# (USGS); supercontinente en 200-300 Ma; Luna 3,8 cm/año (LLR); Fobos se romperá en 20-40 Ma (Black y Mittal 2015); Sol +10 %
+# cada 1.000 Ma; plantas C3 sin CO2 en ~600 Ma; Andrómeda ~50 % en 10.000 Ma (Sawala et al., Nature Astronomy 2025); gigante
+# roja ~200 radios; enana blanca del tamaño de la Tierra; universo 13.787 Ma (Planck); enanas rojas hasta ~10^13 años; fin de
+# la formación estelar ~10^14 años; evaporación de agujeros negros 10^67-10^100 años (Hawking, Page 1976); desintegración del
+# protón (hipotética, >10^34 años); muerte térmica.
+@engine: story
+@story: inm1
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:hook}{card:hook}[whispers] Hoy te vuelves *inmortal*... {cam:hookb}[mischievously] y es lo peor que te podía pasar.
+{cam:title!}{card:title}No envejeces. No enfermas. {cam:title2}Nada puede *matarte*. Nunca.
+{cam:bus!}Lo descubres un lunes: te atropella un *autobús*... {cam:bus2}[surprised] ¡y te levantas sin un rasguño!
+{cam:hosp!}En el hospital te hacen de todo: {cam:hosp2}análisis, *rayos X*, escáner... {cam:hosp3}y los médicos se quedan mudos.
+{cam:cells!}Cada día, tu cuerpo fabrica unos *330.000 millones* de células nuevas. {cam:cells2}Pero una célula normal solo puede dividirse unas *50 veces*. {cam:cells3}Después, se agota. {cam:cells4}Las tuyas *no tienen límite*.
+{cam:jelly!}En la naturaleza ya existe algo parecido: {cam:jelly2}la *medusa inmortal*. Mide menos de medio centímetro. {cam:jelly3}Cuando se hace vieja o se hiere, {cam:jelly4}vuelve a ser joven... y empieza otra vez.
+{cam:shark!}El *tiburón de Groenlandia* puede vivir unos *400 años*. {cam:pine!}Y en California hay un *pino* de casi *5.000*. {cam:pine2}Pero hasta ellos acaban muriendo.
+{cam:you!}Tú, no. {cam:news!}Sales en todas las *noticias*. {cam:news2}Los científicos hacen cola para estudiarte. {cam:news3}Te ofrecen *millones* por una gota de tu sangre.
+{cam:fun!}Al principio, es una fiesta: {cam:fun2}saltas de un avión *sin paracaídas*, {cam:fun3}[laughs] comes lo que te da la gana... {cam:fun4}y jamás tienes *resaca*.
+{cam:plan!}Haces planes enormes: {cam:plan2}aprender *todos los idiomas*, {cam:plan3}leer *todos los libros*, {cam:plan4}pisar *todos los países* del mundo.
+{cam:end!}Tienes todo el tiempo del mundo. {cam:end2}[whispers] O eso crees. {cam:end3}Porque la primera mala noticia no es para ti... {cam:end4}[softly] es para *todos los demás*.

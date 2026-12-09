@@ -1,0 +1,25 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 4 de 9: Miles de años
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm4
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c4!}{card:c4}Año *10.000*. {cam:c4b}Has visto tantas cosas... {cam:c4c}que empiezas a mirar al *cielo*.
+{cam:sky!}Y descubres que hasta las estrellas *se mueven*. {cam:sky2}La *Estrella Polar* deja de marcar el norte: {cam:sky3}hacia el año *14.000*, ese puesto es para *Vega*.
+{cam:dipper!}Y en unos *100.000 años*, {cam:dipper2}ni la *Osa Mayor* tiene ya la misma forma.
+{cam:ice!}La Tierra también cambia. {cam:ice2}Tarde o temprano, llega otra *edad de hielo*: {cam:ice3}el norte de Europa, bajo los *glaciares*. {cam:ice4}Tú cruzas el hielo andando.
+{cam:niag!}Las *cataratas del Niágara* se comen la roca poco a poco: {cam:niag2}en unos *50.000 años*, habrán desaparecido.
+{cam:voy!}Muy lejos, la sonda *Voyager 1*, lanzada en *1977*, {cam:voy2}pasa por fin cerca de *otra estrella*. {cam:voy3}Ha tardado unos *40.000 años*.
+{cam:betel!}Y un día, a plena luz del día, {cam:betel2}aparece una *segunda luz* en el cielo. {cam:betel3}[surprised] Es *Betelgeuse*, que explota. {cam:betel4}Puede pasar en cualquier momento de los próximos *100.000 años*. {cam:betel5}Durante semanas, brilla incluso *de día*.
+{cam:alone!}Abajo, en la Tierra, {cam:alone2}la humanidad ya no se parece a ti. {cam:alone3}Hablan, visten y piensan de forma *extraña*. {cam:alone4}Para ellos, eres un *fósil viviente*.
+{cam:end!}Y empiezas a pensar algo terrible: {cam:end2}[whispers] quizá un día... {cam:end3}seas el *último*.

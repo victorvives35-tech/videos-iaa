@@ -1,0 +1,24 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 7 de 9: El Sol
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm7
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: epica
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c7!}{card:c7}*5.000 millones de años*. {cam:c7b}El Sol se queda sin *combustible*... {cam:c7c}y empieza a *hincharse*.
+{cam:giant!}Se convierte en una *gigante roja*: {cam:giant2}unas *200 veces* más grande que ahora. {cam:giant3}Desde la Tierra, ocupa medio cielo.
+{cam:merc!}Se traga a *Mercurio*. {cam:venus!}Se traga a *Venus*. {cam:earth!}Y probablemente... {cam:earth2}a la *Tierra*.
+{cam:float!}Tú no puedes morir, así que acabas *flotando* en el espacio. {cam:float2}Sin aire. Sin suelo. {cam:float3}Sin *nadie*.
+{cam:dwarf!}Con el tiempo, el Sol se encoge {cam:dwarf2}y se queda en una *enana blanca*: {cam:dwarf3}una brasa del tamaño de la *Tierra*. {cam:dwarf4}Te calientas las manos en lo que queda de él.
+{cam:andro!}Mientras tanto, se acerca la galaxia de *Andrómeda*, {cam:andro1}que hoy está a *2,5 millones* de años luz. {cam:andro2}Según un estudio de 2025, hay un *50 %* de probabilidades {cam:andro3}de que choque con la nuestra en los próximos *10.000 millones de años*.
+{cam:miss!}Pero las estrellas están tan separadas {cam:miss2}que casi *ninguna* choca. {cam:miss3}Ves las dos galaxias *fundirse*, como dos nubes de luz.
+{cam:end!}El universo tiene *13.800 millones* de años. {cam:end2}Tú ya llevas vividos más de *un tercio*. {cam:end3}[whispers] Y lo que te queda... {cam:end4}ni siquiera ha *empezado*.

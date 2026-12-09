@@ -1,0 +1,24 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 3 de 9: Siglos
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm3
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c3!}{card:c3}Año *300* de tu vida. {cam:c3b}Llevas unos *110.000 días* vivo... {cam:c3c}y has pasado *cien años* durmiendo.
+{cam:mem!}Pero tu memoria no da para tanto. {cam:mem2}En pocos días olvidas *la mayor parte* de lo que aprendes. {cam:mem3}Con siglos encima, se te borran caras, nombres... {cam:mem4}[softly] hasta la voz de tu *madre*.
+{cam:diary!}Así que lo apuntas todo. {cam:diary2}Llenas una *biblioteca* entera con tu propia vida.
+{cam:money!}Pero el tiempo también juega a tu favor: {cam:money2}el *interés compuesto*. {cam:money3}Si guardas *mil euros* al 5 % anual... {cam:money4}[surprised] en 300 años tienes más de *2.000 millones*.
+{cam:franklin!}*Benjamin Franklin* lo intentó: {cam:franklin2}en 1790 dejó *mil libras* a la ciudad de Boston para que crecieran *200 años*. {cam:franklin3}Al final eran unos *4 millones y medio* de dólares.
+{cam:lang!}Año *800*. {cam:lang2}Ya no entiendes cómo habla la gente. {cam:lang3}Piensa en el *Cantar de mio Cid*: {cam:lang4}tiene más de 800 años... {cam:lang5}y hoy cuesta *leerlo*.
+{cam:learn!}Así que aprendes a hablar *otra vez*. {cam:learn2}Como un niño. {cam:learn3}Una y otra vez.
+{cam:gen!}Año *1.000*. {cam:gen2}Has visto pasar unas *40 generaciones* de humanos. {cam:gen3}Países que parecían eternos {cam:gen4}ya solo salen en los libros de historia. {cam:end!}Para la gente, eres una *leyenda*... {cam:end2}[whispers] y para ti, ellos son un *parpadeo*.

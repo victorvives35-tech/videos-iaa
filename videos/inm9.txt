@@ -1,0 +1,25 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 9 de 9: El final
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm9
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: emocion
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c9!}{card:c9}Hasta los *agujeros negros* mueren. {cam:c9b}Pierden energía, muy despacio: {cam:c9c}es la *radiación de Hawking*.
+{cam:sun!}Uno como el Sol tardaría un 1 seguido de *67 ceros* en evaporarse. {cam:big!}Los más grandes, un 1 seguido de *100 ceros*: {cam:big2}un *gúgol* de años. {cam:big3}Un número mayor que todos los *átomos* del universo.
+{cam:pop!}Y al final, el último agujero negro *se evapora*... {cam:pop2}[whispers] con un último destello.
+{cam:heat!}Después, ya no pasa *nada*. {cam:heat2}Ni luz, ni calor, ni movimiento. {cam:heat3}Es la *muerte térmica* del universo.
+{cam:you!}Y ahí sigues tú. {cam:you2}Solo. {cam:you3}En la oscuridad. {cam:you4}[softly] *Para siempre*.
+{cam:mem!}Intentas recordar tu primer día: {cam:mem2}el autobús, el hospital, aquella *Navidad*... {cam:mem3}[softly] pero ya no recuerdas *nada*.
+{cam:spec!}Algunos físicos especulan que, con tiempo infinito, {cam:spec2}hasta lo más improbable acaba pasando: {cam:spec3}[surprised] incluso un *nuevo Big Bang*.
+{cam:loop!}Quizá, después de una eternidad, {cam:loop2}todo vuelve a empezar... {cam:loop3}y un lunes cualquiera, otra vez, te atropella un *autobús*.
+{cam:end!}[softly] Así que piénsalo: {cam:end2}vivir para siempre no es tener todo el tiempo del mundo. {cam:end3}Es *sobrevivir* al mundo. {cam:end4}Quizá lo que hace valiosa tu vida... {cam:end5}es justo que *se acaba*.

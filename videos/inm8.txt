@@ -1,0 +1,26 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 8 de 9: El apagón
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm8
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c8!}{card:c8}*Un billón de años*. {cam:c8b}Hace mucho que no ves *otras galaxias*: {cam:c8c}el universo se ha estirado tanto que su luz ya no te llega.
+{cam:red!}Las estrellas grandes viven poco. {cam:red2}Las más pequeñas, las *enanas rojas*, {cam:red3}pueden brillar *billones* de años. {cam:red4}Como *Próxima Centauri*, la vecina más cercana del Sol.
+{cam:gas!}Pero el gas para formar estrellas nuevas *se acaba*. {cam:gas2}Dentro de unos *100 billones de años*, {cam:gas3}se encienden las *últimas*.
+{cam:off!}Y una a una... {cam:off2}se *apagan*.
+{cam:dark!}El universo se queda *a oscuras*. {cam:dark2}Solo quedan estrellas muertas, planetas helados {cam:dark3}y *agujeros negros*.
+{cam:cold!}Todo se enfría hacia el *cero absoluto*: {cam:cold2}273 grados bajo cero.
+{cam:drift!}Durante una eternidad, vagas entre restos *fríos*. {cam:drift2}A veces pasas junto a un planeta muerto... {cam:drift3}[whispers] y te preguntas quién vivió allí.
+{cam:bh!}Ves a un agujero negro tragarse una estrella *muerta*. {cam:bh2}Sin un ruido. {cam:bh3}Sin dejar *nada*.
+{cam:atoms!}Y puede que hasta la materia se deshaga: {cam:atoms2}algunos físicos creen que los *protones*, con el tiempo, se desintegran. {cam:atoms3}Planetas, rocas, estrellas muertas... {cam:atoms4}todo se convertiría en *polvo* de partículas. {cam:atoms5}Todo... menos tú.
+{cam:end!}Sin luz. Sin calor. {cam:end2}Y aun así... {cam:end3}lo peor *todavía no ha llegado*.

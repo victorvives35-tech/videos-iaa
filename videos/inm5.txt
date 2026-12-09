@@ -1,0 +1,25 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 5 de 9: Millones de años
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm5
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: epica
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c5!}{card:c5}*Un millón de años*. {cam:c5b}Una especie de mamífero dura, de media, {cam:c5c}*uno o dos millones* de años. {cam:c5d}Los humanos llevamos aquí unos *300.000*.
+{cam:last!}Quizá los humanos desaparecen. {cam:last2}Quizá evolucionan en *otra cosa*. {cam:last3}Sea como sea, un día... {cam:last4}[whispers] eres el *último* como tú.
+{cam:new!}Nuevos animales ocupan el planeta: {cam:new2}criaturas que nadie ha visto *nunca*.
+{cam:mars!}En *Marte*, su luna *Fobos* se acerca demasiado, se rompe en pedazos {cam:mars2}y le forma un *anillo*.
+{cam:plates!}Y el suelo que pisas *se mueve*. {cam:plates2}Los continentes avanzan unos centímetros al año, {cam:plates3}más o menos lo que te crecen las *uñas*.
+{cam:pangea!}Pero tú tienes tiempo. {cam:pangea2}Dentro de unos *200 o 300 millones de años*, {cam:pangea3}se juntan en un nuevo *supercontinente*.
+{cam:moon!}La *Luna* se aleja casi *4 centímetros* cada año. {cam:moon2}Y los días se van haciendo *más largos*: {cam:moon3}dentro de unos 200 millones de años, {cam:moon4}un día dura unas *25 horas*.
+{cam:rock!}De vez en cuando cae un *asteroide* gigante, como el de los dinosaurios. {cam:rock2}[surprised] ¡Bum! {cam:rock3}Tú sales del cráter... {cam:rock4}y te sacudes el polvo.
+{cam:end!}Has vivido más que *especies enteras*. {cam:end2}Pero el verdadero problema... {cam:end3}está ahí arriba: {cam:end4}el *Sol*.

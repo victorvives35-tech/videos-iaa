@@ -1,0 +1,27 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 6 de 9: La Tierra muere
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm6
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: tension
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c6!}{card:c6}*600 millones de años*. {cam:c6b}El *Sol* brilla cada vez más fuerte, {cam:c6c}y la Tierra no lo aguanta.
+{cam:plants!}El *CO2* del aire baja tanto {cam:plants2}que la mayoría de las *plantas* ya no puede hacer la fotosíntesis. {cam:plants3}Los bosques se *secan*.
+{cam:tree!}Intentas salvar *un árbol*. {cam:tree2}Lo riegas cada día... {cam:tree3}pero se seca igual.
+{cam:animals!}Sin plantas, baja el *oxígeno*, y los animales se quedan sin comida. {cam:animals2}Uno a uno, *desaparecen*.
+{cam:ocean!}*Mil millones de años*. {cam:ocean2}El Sol ya brilla un *10 %* más que hoy. {cam:ocean3}Y los *océanos* empiezan a evaporarse.
+{cam:bottle!}Llenas una botella con el último *agua de mar*. {cam:bottle2}Por si acaso.
+{cam:dry!}Caminas por el fondo del océano, {cam:dry2}entre montañas que antes estaban *bajo el agua*. {cam:dry3}Encuentras barcos hundidos hace millones de años.
+{cam:venus!}El cielo se llena de vapor. {cam:venus2}La Tierra se convierte en un horno, {cam:venus3}cada vez más parecida a *Venus*.
+{cam:microbe!}Al final, solo quedan algunos *microbios* escondidos bajo tierra. {cam:microbe2}Y tú.
+{cam:talk!}Les hablas. {cam:talk2}[softly] No te contestan. {cam:talk3}Hasta que un día, ellos también se apagan.
+{cam:end!}Eres lo *único vivo* del planeta. {cam:end2}[whispers] Y aún te quedan... {cam:end3}*miles de millones* de años.

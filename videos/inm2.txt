@@ -1,0 +1,27 @@
+# ¿Qué pasaría si fueras inmortal? (versión extrema) — capítulo 2 de 9: Los primeros 100 años
+# Vídeo largo (>10 min) hecho de 9 capítulos que se empalman con scripts/longcut.py; cada capítulo funciona también como clip.
+@engine: story
+@story: inm2
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: emocion
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:c2!}{card:c2}[softly] Pasan *50 años*. {cam:c2b}Tus amigos cumplen *setenta*... {cam:c2c}tú sigues aparentando *veinticinco*.
+{cam:sci!}Los científicos que te estudiaban se jubilan. {cam:sci2}Y se mueren *antes* de entenderte.
+{cam:photo!}En las fotos de familia pareces el *nieto*... {cam:photo2}[mischievously] cuando en realidad eres el *abuelo*.
+{cam:table!}Cada *Navidad*, en la misma mesa, {cam:table2}hay una silla *vacía* más.
+{cam:avg!}La esperanza de vida en el mundo ronda los *73 años*. {cam:avg2}Así que, uno a uno, {cam:avg3}despides a *todas* las personas que conoces.
+{cam:love!}Te enamoras. {cam:love2}Tu pareja envejece a tu lado... {cam:love3}y a ti no te sale ni una *arruga*.
+{cam:bury!}[sad] Hasta que un día, también la despides. {cam:bury2}Y entiendes que esto te va a pasar *siempre*. {cam:bury3}Intentas no encariñarte con nadie. {cam:bury4}No funciona.
+{cam:record!}Con *123 años* ya eres la persona más vieja de la historia. {cam:record2}El récord era de la francesa *Jeanne Calment*: {cam:record3}122 años y 164 días.
+{cam:docs!}Y llega un problema que no esperabas: {cam:docs2}los *papeles*. {cam:docs3}¿Cómo demuestras quién eres {cam:docs4}si ya no queda nadie que te conociera?
+{cam:hide!}Empiezas a *esconderte*. {cam:hide2}Cambias de nombre. {cam:hide3}De ciudad. {cam:hide4}De vida... cada *veinte años*.
+{cam:city!}Las ciudades cambian. {cam:city2}Tus canciones favoritas ya no las conoce *nadie*. {cam:end!}Te conviertes en un *fantasma* que salta de vida en vida... {cam:end2}[whispers] y solo llevas *un siglo*.
