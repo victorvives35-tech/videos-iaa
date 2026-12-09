@@ -1,0 +1,57 @@
+[
+ {
+  "v": "harry",
+  "text": "[excited] Acabas de comerte el bocadillo en la piscina y tu madre activa el protocolo:",
+  "at": 0,
+  "tempo": 1.2
+ },
+ {
+  "v": "alice",
+  "text": "[stern] Dos horas de digestión.",
+  "gap": 0.2,
+  "tempo": 1.1,
+  "lead": 0.06
+ },
+ {
+  "v": "harry",
+  "text": "Ciento veinte minutos mirando el agua a treinta y ocho grados.",
+  "gap": 0.1,
+  "tempo": 1.2
+ },
+ {
+  "v": "harry",
+  "text": "[whispers] En el minuto ciento dieciocho metes un dedo del pie...",
+  "gap": 0.12,
+  "tempo": 1.1
+ },
+ {
+  "v": "alice",
+  "text": "[shouting] ¡Que te da un corte de digestión!",
+  "gap": 0.15,
+  "tempo": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "[laughs] Contador a cero. Por fin: dos horas exactas. Corres hacia el agua y...",
+  "gap": 0.12,
+  "tempo": 1.2
+ },
+ {
+  "v": "alice",
+  "text": "[cheerful] ¡Recoge, que nos vamos!",
+  "gap": 0.15,
+  "tempo": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin baño... [whispers] y con el bocadillo muy bien digerido.",
+  "gap": 0.12,
+  "tempo": 1.2
+ },
+ {
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "gap": 0.1,
+  "tempo": 1.2
+ }
+]

@@ -50,7 +50,7 @@ const collar = grp(son.body); collar.position.set(0, 1.44, 0.0);
 const zipPull = box(0.06, 0.09, 0.03, M(0xffd23f), 0, 1.4, 0.34, son.body, false);
 function zip(k) { const h = lerp(0.02, 0.075, k); collar.children[0].scale.y = h; collar.children[0].position.y = h / 2; collar.children[1].position.y = h; zipPull.position.set(0, 1.42 + h * 0.4, 0.4); }
 // beard + moustache on the son's head (length grows)
-const beard = grp(son.head); const beardM = M(0x6a4632);
+const beard = grp(son.head); const beardM = M(0xffffff); beardM.map = pat.stripes('#74503a', '#5a3826', {n: 4, ratio: 0.5}); beardM.map.repeat.set(5, 1);
 { const b = mesh(new THREE.SphereGeometry(1, 24, 18), beardM, 0, -0.5, 0, beard); [-1, 1].forEach(s => { const w = mesh(new THREE.SphereGeometry(0.1, 14, 10), beardM, s * 0.21, -0.08, -0.1, beard); w.scale.set(1, 1.3, 0.6); }); }
 beard.position.set(0, 0.2, 0.36);
 const sonMust = mesh(new THREE.CapsuleGeometry(0.03, 0.16, 4, 10), beardM, 0, 0.245, 0.4, son.head, false); sonMust.rotation.z = Math.PI / 2;
@@ -357,17 +357,17 @@ function draw(t) {
       wheels.forEach(w => w.rotation.z = -go * 3);
       exhaust(t, t < DEAD + 0.5, {big: t > STALL ? 0.9 : 0, rate: 1.8}); expr(dad, t > STALL ? 'uhoh' : 'sleep', t); if (t > STALL) { dad.body.rotation.x = 0; }
       seatCh(dad, 'driver'); seatCh(son, 'back', 0.82); setBeard(1.25); nest.visible = true; expr(son, 'uhoh', t); seatCh(mom, 'pass'); expr(mom, 'happy', t);
-      cp = v3(lerp(5.8, 5.6, k), 1.3, S0 + lerp(6.0, 5.7, k)); lk = v3(1.6, 0.95, S0 + 1.0); f = 44; shake = dead && t < DEAD + 0.2 ? 0.02 : 0;
+      cp = v3(car.position.x + lerp(5.3, 5.0, k), 1.4, S0 + lerp(6.2, 5.9, k)); lk = v3(car.position.x + 0.2, 0.95, S0 + 1.1); f = 50; shake = dead && t < DEAD + 0.2 ? 0.02 : 0;
     } else if (t < C18) { // S17: over the aunt's curlers: mum leans out of the car window and starts all over again
       const k = (t - C17) / (C18 - C17); car.position.x = -0.3; seatCh(dad, 'driver'); expr(dad, 'sad', t);
       seatCh(mom, 'pass'); mom.root.rotation.y = Math.PI; mom.root.position.z -= 0.12; mom.body.rotation.x = 0.22; gab(mom, t); expr(mom, 'happy', t); mom.talk(t, 1); mom.armR.rotation.set(-1.2 + Math.sin(t * 8) * 0.3, 0, -0.5); mom.legL.rotation.set(0, 0, 1.45); mom.legR.rotation.set(0, 0, 1.45);
       const mh = hw(mom); place(aunt, mh.x - 0.8, S0 - 0.75, 0.45); gab(aunt, t, 1.1); expr(aunt, 'happy', t); aunt.talk(t + 0.3, 1); aunt.armR.rotation.set(-0.4, 0, 0.3); aunt.armL.rotation.set(-0.3 + Math.sin(t * 6) * 0.2, 0, -0.3);
-      cp = v3(mh.x + 0.1, 1.65, S0 - lerp(2.3, 2.2, k)); lk = mh.clone().add(v3(-0.12, -0.25, 0)); f = 50;
+      cp = v3(mh.x + 0.1, 1.65, S0 - lerp(2.3, 2.2, k)); lk = mh.clone().add(v3(-0.12, -0.08, 0)); f = 50;
     } else { // S18: you and dad look at the camera through the windscreen
       const k = (t - C18) / (LOOP - C18); car.position.x = -0.3; seatCh(dad, 'driver'); expr(dad, 'bored', t); dad.head.rotation.set(0, 0.25, 0); dad.armL.rotation.set(-1.25, 0, -0.1); dad.armR.rotation.set(-1.25, 0, 0.1);
       seatCh(son, 'back', 0.9); car.updateMatrixWorld(true); { const sp = car.localToWorld(v3(-0.45, 0, 0.06)); son.root.position.x = sp.x; son.root.position.z = sp.z; } son.body.rotation.x = 0.12; expr(son, 'bored', t); setBeard(1.25); nest.visible = true; son.head.rotation.set(0, -0.2, 0.05); son.root.updateMatrixWorld(true); bird.visible = true; bird.position.copy(nest.localToWorld(v3(0, 0.12, 0))); bird.rotation.set(0, -1.4, 0);
       seatCh(mom, 'pass'); mom.root.rotation.y = Math.PI; mom.root.position.z -= 0.35; gab(mom, t);
-      car.updateMatrixWorld(true); const c0 = car.localToWorld(v3(-0.25, 1.55, -0.16)); cp = c0.clone().add(v3(lerp(-3.3, -3.0, k), 0.15, 0.0)); lk = c0.clone().add(v3(0, 0.0, 0)); f = 40;
+      car.updateMatrixWorld(true); const c0 = car.localToWorld(v3(-0.25, 1.55, -0.16)); cp = c0.clone().add(v3(lerp(-3.3, -3.0, k), 0.4, 0.0)); lk = c0.clone().add(v3(0, 0.3, 0)); f = 40;
     }
     sunAt(v3(0, 0, S0 + 1), 7);
   }
@@ -399,11 +399,11 @@ function overlays(t) {
   bubble(t, ws(27) - 0.08, C8 - 0.02, 540, 1430, ['«¡Uy! ¿Y tu', 'cuñada qué tal?»'], {size: 68, tx: 0, tail: 'up'});
   bigCounter(fx, t, ws(34), C9 - 0.02, 1, null, {y: 1470, from: 14, dur: 0.45, sub: '«PUES NADA» · VUELTA A EMPEZAR', fmt: times});
   bigCounter(fx, t, ws(45), C12 - 0.02, '1 h 47', 'min', {y: 1470, sub: 'DESPEDIDA EN LA PUERTA, DE MEDIA'});
-  bigCounter(fx, t, ws(56), C14 - 0.02, '18:00', null, {y: 1470, sub: 'MOTOR EN MARCHA DESDE LAS'});
+  bigCounter(fx, t, ws(56), C14 - 0.02, '18:00', null, {y: 1470, sub: 'HORA A LA QUE ARRANCÓ EL COCHE'});
   bigCounter(fx, t, ws(70), C16 - 0.02, 38, 'cm', {y: 1470, from: 0, dur: 0.5, sub: 'DE BARBA'});
   stamp(fx, t, DEAD - 0.1, C17 - 0.02, 'SIN GASOLINA', 'error', {y: 1380});
   flash(t - DEAD, 0.08);
-  ctaBanner(fx, t, ws(78) - 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
+  ctaBanner(fx, t, ws(78) - 0.05, LOOP, 'SÍGUEME PARA MÁS DATOS RAROS');
 }
 
 window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});

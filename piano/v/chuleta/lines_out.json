@@ -1,0 +1,83 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Mañana tienes examen y no has estudiado nada, así que haces una chuleta.",
+  "t0": 0,
+  "t1": 3.724,
+  "w0": 0,
+  "w1": 12
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "Pero no una normal: las catorce páginas del tema... en un grano de arroz.",
+  "t0": 3.804,
+  "t1": 8.7,
+  "w0": 13,
+  "w1": 26
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Necesitas un microscopio, un pincel de un solo pelo y nueve horas sin pestañear.",
+  "t0": 8.78,
+  "t1": 13.482,
+  "w0": 27,
+  "w1": 40
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[whispers] Llega el examen. Sacas el grano...",
+  "t0": 13.582,
+  "t1": 16.235,
+  "w0": 41,
+  "w1": 46
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[gasps] y estornudas.",
+  "t0": 16.285,
+  "t1": 18.228,
+  "w0": 47,
+  "w1": 48
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[laughs] Pero da igual: después de copiar el tema entero, letra a letra... te lo sabes.",
+  "t0": 18.578,
+  "t1": 23.28,
+  "w0": 49,
+  "w1": 63
+ },
+ {
+  "i": 6,
+  "v": "matilda",
+  "text": "[suspicious] Un diez. ¿Has copiado?",
+  "t0": 23.5,
+  "t1": 25.274,
+  "w0": 64,
+  "w1": 67
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Así que lo más probable es que apruebes... [whispers] y que acabes de inventar estudiar.",
+  "t0": 25.394,
+  "t1": 30.369,
+  "w0": 68,
+  "w1": 81
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 30.469,
+  "t1": 32.101,
+  "w0": 82,
+  "w1": 86
+ }
+]
