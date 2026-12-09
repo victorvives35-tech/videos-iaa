@@ -1084,11 +1084,12 @@ export function wallClock(o = {}) {
 // for six (top at y = 0.76) with the cloth, the dinner and candles, the pendant lamp, a sideboard with photos and the wall
 // clock on the right wall; o.xmas adds the tree, garlands and a red runner. Outside the window: the facade, so the camera can
 // look in from the street (z < -2.6). Returns { group, room, table: { x, z, y }, seats: [[x, z, yaw] x6], clock, xmas,
-// win: { x, y, z }, at(t) }
+// win: { x, y, z }, at(t) }. o.open: the walls left open (default ['front']; [] closes the room so the camera can look at +z)
 export function diningRoom(root, o = {}) {
   const g = new THREE.Group(); root.add(g); const w = 6.4, d = 5, h = 2.85;
-  const room = K.room({ w, d, h, wall: 'wallpaper', wallColor: o.wall || '#e8d8b0', floor: 'boards', floorColor: '#8a5a38', window: { wall: 'back', x: -1.2, y: 1.45, w: 1.4, h: 1.5, view: 'night', light: 1.2, curtains: '#a83a32' }, door: { wall: 'left', x: 1.2 }, wainscot: { color: '#8a5a38' }, seed: 31 });
+  const room = K.room({ w, d, h, wall: 'wallpaper', wallColor: o.wall || '#e8d8b0', floor: 'boards', floorColor: '#8a5a38', window: { wall: 'back', x: -1.2, y: 1.45, w: 1.4, h: 1.5, view: 'night', light: 1.2, curtains: '#a83a32' }, door: { wall: 'left', x: 1.2 }, wainscot: { color: '#8a5a38' }, seed: 31, open: o.open });
   g.add(room.group);
+  if (o.open && !o.open.includes('front')) K.wallDecor(room.decor('front'), { w, h, frames: 2, seed: 35 });
   K.wallDecor(room.decor('back'), { w, h, frames: 3, avoid: [[-2.0, 0.6, -0.4, 2.3]], seed: 33 });
   const T = { x: 0, z: 0.1, y: 0.76 }, P = [];
   // table and chairs
