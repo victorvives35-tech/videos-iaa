@@ -31,7 +31,7 @@ const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600
 // ============================================================ TIMING (all from word times) ============================================================
 const S2 = ws(4) - 0.05, GULP = ws(5), S3 = ws(8) - 0.05, S4 = ws(11) - 0.05, SB_ON = ws(12), S5 = ws(14) - 0.08, S6 = ws(18) - 0.05, S7 = ws(21) - 0.05;
 const S8 = ws(25) - 0.05, S9 = ws(29) - 0.05, S10 = ws(33) - 0.05, S11 = ws(36) - 0.05, TOUCH = ws(38) + 0.12, S12 = ws(39) - 0.12, S13 = ws(45) - 0.05;
-const S14 = ws(46) - 0.05, CLONC = ws(48), S15 = ws(49) - 0.05, S16 = ws(51) - 0.05, ZERO = ws(53), S17 = ws(53) - 0.02, S18 = ws(54) - 0.05;
+const S14 = ws(46) - 0.05, CLONC = ws(46) + 0.2, S15 = ws(49) - 0.05, S16 = ws(51) - 0.05, ZERO = ws(53), S17 = ws(53) - 0.02, S18 = ws(54) - 0.05;
 const S19 = ws(57) - 0.05, S20 = ws(59) - 0.1, S21 = ws(61) - 0.05, S22 = ws(63) - 0.05, S23 = ws(68) - 0.05, S24 = ws(74) - 0.05, S25 = ws(81) - 0.1;
 const END = we(85) + 0.3, PRESS = END - 0.35;
 const CUTS = [S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25];
@@ -106,8 +106,9 @@ const momC = [[0x3a2a24, 'bun', 0x7ec8ff, 0x4b5f9e], [0xd9a066, 'long', 0xffd23f
 const moms = momC.map(([h, s, c, p]) => makeCharacter2(scene, {hair: h, hairStyle: s, shirt: c, pants: p, shoes: 0xffffff, eyes: 0x5a3a22}));
 const ALL = [son, mom, ...kids, ...moms];
 // bare feet: hide the dark soles; add a big toe on the son's right foot
-[son, ...kids].forEach(ch => [ch.legL, ch.legR].forEach(l => l.children.forEach(m => { if (m.geometry && m.geometry.type === 'CylinderGeometry') m.visible = false; })));
-const toe = mesh(new THREE.SphereGeometry(0.055, 12, 10), son.mats.skin, -0.03, -0.69, 0.3, son.legR, false);
+[son, mom, ...kids].forEach(ch => [ch.legL, ch.legR].forEach(l => l.children.forEach(m => { if (m.geometry && m.geometry.type === 'CylinderGeometry') m.visible = false; })));
+const toe = mesh(new THREE.SphereGeometry(0.05, 12, 10), son.mats.skin, -0.075, -0.7, 0.28, son.legR, false);
+[[-0.02, 0.04], [0.025, 0.036], [0.065, 0.032], [0.1, 0.028]].forEach(([x, r]) => mesh(new THREE.SphereGeometry(r, 10, 8), son.mats.skin, x, -0.71, 0.27 - Math.abs(x) * 0.25, son.legR, false));
 // swim trunks
 function trunks(ch, col, stripe = 0xffffff) { const tm = M(col); const t = mesh(new THREE.CylinderGeometry(0.3, 0.315, 0.2, 28), tm, 0, 0.84, 0, ch.body, false); t.scale.z = 0.8;
   [ch.legL, ch.legR].forEach(l => { const c = mesh(new THREE.CylinderGeometry(0.145, 0.14, 0.2, 18), tm, 0, -0.1, 0, l, false); });
@@ -139,7 +140,7 @@ const bulge = mesh(new THREE.SphereGeometry(0.075, 12, 10), son.mats.skin, 0, 1.
 // mother: red glasses low on the nose, yellow sun hat (brim high), whistle
 const momGl = grp(mom.head); { const rm = M(0xe8202f); [-0.15, 0.15].forEach(x => mesh(new THREE.TorusGeometry(0.13, 0.026, 10, 28), rm, x, 0, 0, momGl, false));
   mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 8), rm, 0, 0.02, 0, momGl, false).rotation.z = Math.PI / 2; [-1, 1].forEach(s => box(0.03, 0.03, 0.3, rm, s * 0.29, 0.02, -0.15, momGl, false)); }
-momGl.position.set(0, 0.22, 0.46); momGl.scale.setScalar(0.92);
+momGl.position.set(0, 0.29, 0.44); momGl.scale.setScalar(0.7);
 const hat = grp(mom.head); hat.position.set(0, 0.7, -0.04); hat.rotation.x = -0.32;
 { const hy = M(0xffd23f); const crown = mesh(new THREE.SphereGeometry(0.42, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2), hy, 0, -0.02, 0, hat, false); crown.scale.set(1, 0.75, 1);
   const brim = mesh(new THREE.CylinderGeometry(0.78, 0.8, 0.03, 40), hy, 0, -0.02, 0, hat, false);
@@ -221,8 +222,8 @@ const water = mesh(new THREE.PlaneGeometry(26, 22), new THREE.MeshBasicMaterial(
   [[-40, 34, -160], [30, 42, -170], [5, 52, -200], [-35, 36, 160], [38, 44, 170], [0, 58, 200]].forEach(([x, y, z]) => { const cg = grp(pool); cg.position.set(x, y, z); [[0, 0, 7], [6.5, -1.5, 5], [-6.5, -1.5, 5], [2.6, 3, 5]].forEach(([a, b, r]) => mesh(new THREE.SphereGeometry(r, 18, 14), white, a, b, 0, cg, false).scale.set(1, 0.85, 0.6)); });
 }
 // sun disc (moves in the time-lapse)
-const sunDisc = mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({color: 0xffe066}), 0, 60, 200, scene, false);
-const sunHalo = mesh(new THREE.CircleGeometry(13, 40), new THREE.MeshBasicMaterial({color: 0xfff3b0, transparent: true, opacity: 0.6}), 0, 60, 201, scene, false);
+const sunDisc = mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({color: 0xffe066, side: THREE.DoubleSide}), 0, 60, 200, scene, false);
+const sunHalo = mesh(new THREE.CircleGeometry(13, 40), new THREE.MeshBasicMaterial({color: 0xfff3b0, transparent: true, opacity: 0.6, side: THREE.DoubleSide}), 0, 60, 201, scene, false);
 // lifeguard chair (mum's watchtower)
 const CHX = 1.6, CHZ = -23.7, SEAT = 2.3;
 const chair = grp(pool); chair.position.set(CHX, 0, CHZ);
@@ -233,17 +234,18 @@ const chair = grp(pool); chair.position.set(CHX, 0, CHZ);
   mesh(new THREE.PlaneGeometry(0.9, 0.28), new THREE.MeshBasicMaterial({map: sgT, transparent: true}), 0, SEAT - 0.35, -0.52, chair, false).rotation.y = Math.PI; }
 chair.rotation.y = Math.PI;
 // stadium scoreboard behind the pool
-const SBX = 0, SBZ = -25.8, SBY = 7.7;
+const SBX = 0, SBZ = -25.8, SBY = 6.6;
 const board = grp(pool); board.position.set(SBX, SBY, SBZ);
-{ const nv = M(0x2a3a7a); [-1, 1].forEach(s => box(0.5, SBY + 1, 0.5, nv, s * 4.2, -(SBY + 1) / 2 + 0.5, -0.3, board));
+board.scale.setScalar(0.6);
+{ const nv = M(0x2a3a7a); [-1, 1].forEach(s => box(0.5, (SBY + 1) / 0.6, 0.5, nv, s * 4.2, -(SBY + 1) / 0.6 / 2 + 0.5, -0.3, board));
   box(10.4, 5.9, 0.5, nv, 0, 0, -0.3, board); mesh(new THREE.PlaneGeometry(10, 5.47), new THREE.MeshBasicMaterial({map: SB.tx}), 0, 0, 0.0, board, false);
   for (let i = 0; i < 6; i++) { const l = mesh(new THREE.SphereGeometry(0.22, 12, 10), M(0xffd23f, {e: 0xffc000, ei: 0.6}), -4.2 + i * 1.68, 3.15, 0, board, false); l.name = 'bulb' + i; } }
 const bulbs = [0, 1, 2, 3, 4, 5].map(i => board.getObjectByName('bulb' + i));
 // giant thermometer
 const thermo = grp(pool); thermo.position.set(-1.5, 0, 1.1);
 const thermoCol = grp(thermo);
-{ mesh(RB(0.62, 3.0, 0.18, 0.12), white, 0, 1.6, -0.05, thermo); const tube = mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.3, 16), M(0xe9f6ff), 0, 1.75, 0.08, thermo, false);
-  mesh(new THREE.SphereGeometry(0.2, 18, 14), M(0xe8203a), 0, 0.45, 0.08, thermo, false); thermoCol.position.set(0, 0.55, 0.08); mesh(new THREE.CylinderGeometry(0.065, 0.065, 1, 12).translate(0, 0.5, 0), M(0xe8203a), 0, 0, 0.01, thermoCol, false);
+{ mesh(RB(0.62, 3.0, 0.18, 0.12), white, 0, 1.6, -0.05, thermo); const tube = mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.3, 16), M(0xe9f6ff), 0, 1.75, 0.06, thermo, false);
+  mesh(new THREE.SphereGeometry(0.2, 18, 14), M(0xe8203a), 0, 0.45, 0.08, thermo, false); thermoCol.position.set(0, 0.55, 0.08); mesh(new THREE.CylinderGeometry(0.095, 0.095, 1, 12).translate(0, 0.5, 0), M(0xe8203a), 0, 0, 0.01, thermoCol, false);
   const tT = canvasTex(128, 512, (g, w, h) => { g.fillStyle = '#23305e'; g.font = '800 30px B'; g.textAlign = 'left'; for (let i = 0; i <= 4; i++) { const y = h - 40 - i * 105; g.fillRect(8, y, 26, 5); g.fillText((i * 10) + '°', 40, y + 10); } });
   mesh(new THREE.PlaneGeometry(0.4, 2.3), new THREE.MeshBasicMaterial({map: tT, transparent: true}), 0.2, 1.75, 0.05, thermo, false); }
 // beach towel on the deck (landing spot) + bag
@@ -282,7 +284,7 @@ const car = grp(park);
   mesh(RB(0.45, 0.9, 0.6, 0.12), seat, 0.55, 1.45, 0.4, car); mesh(RB(0.45, 0.9, 0.6, 0.12), seat, 0.55, 1.45, -0.4, car); // front seats
   box(0.1, 0.5, 1.7, cd, 1.65, 1.42, 0, car, false); }
 const towelWrap = grp(son.body); { const tw = flat(pat.stripes('#4fd3c0', '#ffffff', {n: 3, horizontal: true}), 1, 2); const c = mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.8, 24, 1, true), tw, 0, 1.05, 0, towelWrap, false); c.material.side = THREE.DoubleSide;
-  const hood = mesh(new THREE.SphereGeometry(0.5, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), tw, 0, 1.86, -0.08, towelWrap, false); hood.scale.set(1, 1.0, 1); hood.rotation.x = -0.5; }
+  const hood = mesh(new THREE.SphereGeometry(0.5, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), tw, 0, 1.86, -0.08, towelWrap, false); hood.scale.set(1, 1.0, 1); hood.rotation.x = -0.95; }
 towelWrap.visible = false;
 
 // ============================================================ CAPTIONS ============================================================
@@ -309,8 +311,8 @@ function hook(t, ice) { // frame 0 and the loop: thumb on the stopwatch in the f
   expr(son, ice ? 'wonder' : 'chew', t); if (ice) { son.eyes.forEach(e => e.scale.set(1.2, 1.25, 1)); }
   place(mom, 1.9, 2.6, -0.6); expr(mom, 'stern', t); // (behind the camera, for shadows/consistency)
   mom.root.visible = false;
-  const h = hw(son); cp = h.clone().add(v3(0.45, -0.15, 3.9)); lk = h.clone().add(v3(0.15, -0.8, 0)); f = 42; sunAt(h, 4);
-  sw.visible = true; sw.position.set(0.1, -0.36, -1.15); sw.rotation.set(0.12, -0.2, 0.06); sw.scale.setScalar(0.46);
+  const h = hw(son); cp = h.clone().add(v3(0.45, -0.1, 3.9)); lk = h.clone().add(v3(0.15, 0.1, 0)); f = 42; sunAt(h, 4);
+  sw.visible = true; sw.position.set(0.03, -0.37, -1.15); sw.rotation.set(0.12, -0.2, 0.06); sw.scale.setScalar(0.46);
 }
 let cp, lk, f;
 function draw(t) {
@@ -340,29 +342,29 @@ function draw(t) {
   } else if (t < S3) { // ---- S2 gulp + lunge for the water
     const k = (t - S2) / (S3 - S2); place(son, SON0.x, 0.6, -Math.PI / 2 + 0.25, 0.92); bocata.visible = k < 0.25; son.armR.rotation.set(-2.1 * (1 - smooth(0.2, 0.4, k)), 0, 0.3);
     bulge.visible = t > GULP && t < GULP + 0.45; bulge.position.y = lerp(1.47, 1.18, clamp((t - GULP) / 0.45));
-    const lunge = smooth(0.45, 0.75, k); son.body.rotation.x = 0.0; son.root.rotation.y = lerp(-Math.PI / 2 + 0.25, Math.PI - 0.3, lunge); son.legR.rotation.x = -0.9 * lunge; son.armL.rotation.set(-1.6 * lunge, 0, -0.3); son.armR.rotation.x -= 1.2 * lunge;
+    const lunge = smooth(0.45, 0.75, k); son.body.rotation.x = 0.0; son.body.rotation.x = 0.3 * lunge; son.legR.rotation.x = -0.9 * lunge; son.armL.rotation.set(-1.6 * lunge, 0, -0.3); son.armR.rotation.x -= 1.2 * lunge;
     expr(son, lunge > 0.1 ? 'glory' : (bulge.visible ? 'wonder' : 'chew'), t); son.head.rotation.x = bulge.visible ? -0.25 : 0;
-    const h = hw(son); cp = v3(h.x + 2.4, h.y - 0.2, h.z + 1.4); lk = h.clone().add(v3(0, -0.45, 0)); f = 40; sunAt(h, 4);
+    const h = hw(son); cp = v3(h.x - 2.0, h.y - 0.25, h.z + 1.7); lk = h.clone().add(v3(0.1, -0.5, 0)); f = 42; sunAt(h, 4);
   } else if (t < S4) { // ---- S3 "y tu madre": she grabs him by the trunks, glasses down, eyebrow up
     const k = (t - S3) / (S4 - S3); place(mom, 0.95, 1.55, -0.35); expr(mom, 'sus', t); mom.armR.rotation.set(-1.25, 0, 0.35); mom.armL.rotation.set(0, 0, -0.2); mom.head.rotation.set(0.05, -0.2, 0.1);
     place(son, 0.2, 0.55, Math.PI - 0.3, 0.92); son.body.rotation.x = 0.25; son.legR.rotation.x = -0.7; son.armL.rotation.set(-1.8, 0, -0.3); son.armR.rotation.set(-1.6, 0, 0.3); expr(son, 'uhoh', t); son.head.rotation.y = 0.5;
-    const [c, h] = faceCam(mom, lerp(2.5, 2.25, k), 0.35, -0.15); cp = c; lk = h.clone().add(v3(-0.1, -0.35, 0)); f = 44; sunAt(h, 4);
+    const [c, h] = faceCam(mom, lerp(2.9, 2.6, k), 0.7, -0.05); cp = c; lk = h.clone().add(v3(-0.15, -0.5, 0)); f = 44; sunAt(h, 4);
   } else if (t < S5) { // ---- S4 low angle: mum on the lifeguard chair, scoreboard switches on behind her
-    const k = (t - S4) / (S5 - S4); const sx = CHX, sz = CHZ; place(mom, sx, sz, -0.5 + Math.PI, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -1.45; mom.armR.rotation.set(-2.6 + Math.sin(t * 6) * 0.1, 0, 0.2); mom.armL.rotation.set(-0.3, 0, -0.4);
+    const k = (t - S4) / (S5 - S4); const sx = CHX, sz = CHZ; place(mom, sx, sz, 0, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -1.45; mom.armR.rotation.set(-2.6 + Math.sin(t * 6) * 0.1, 0, 0.2); mom.armL.rotation.set(-0.3, 0, -0.4);
     expr(mom, 'stern', t); mom.head.rotation.set(-0.1, 0, 0);
-    const h = hw(mom); cp = v3(sx - 2.0, 0.6, sz - 3.4); lk = h.clone().add(v3(-0.6, 0.2, 0)); f = 50; sunAt(h, 5);
+    mom.legL.rotation.x = mom.legR.rotation.x = -0.35; mom.root.position.z += 0.42; const h = hw(mom); cp = v3(0.5, 0.3, sz + lerp(9.0, 8.2, k)); lk = v3(0.35, 4.9, sz); f = 46; sunAt(h, 5);
     place(son, 0.2, 0.4, Math.PI, 0.92); sit(son, 0.2, 0.3, Math.PI, 0.92);
   } else if (t < S6) { // ---- S5 "Dos horas de digestión" (alice) — closer, whistle on the chest
-    const k = (t - S5) / (S6 - S5); place(mom, CHX, CHZ, -0.5 + Math.PI, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -1.45; expr(mom, 'stern', t);
+    const k = (t - S5) / (S6 - S5); place(mom, CHX, CHZ, 0.15, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -1.45; expr(mom, 'stern', t);
     if (t < we(17)) mom.talk(t, 0.9); mom.armR.rotation.set(-1.3, 0, -0.3 + Math.sin(t * 5) * 0.15); mom.armL.rotation.set(-0.5, 0, -0.5); mom.head.rotation.set(0.05, 0.15, Math.sin(t * 3) * 0.06);
     // two fingers up: "DOS"
-    const [c, h] = faceCam(mom, lerp(2.6, 2.2, k), -0.3, -0.75, -0.25); cp = c; lk = h.clone().add(v3(0, -0.35, 0)); f = 42; sunAt(h, 4);
+    mom.legL.rotation.x = mom.legR.rotation.x = -0.35; mom.root.position.z += 0.42; const [c, h] = faceCam(mom, lerp(3.4, 3.0, k), -0.3, -0.45, 0); cp = c; lk = h.clone().add(v3(0, -0.6, 0)); f = 44; sunAt(h, 4);
   } else if (t < S7) { // ---- S6 the row of kids on the kerb, each with its mum and her stopwatch, staring at the empty water
     const k = (t - S6) / (S7 - S6);
     [[-1.3, 0], [-2.6, 1], [-3.9, 2]].forEach(([x, i]) => { sit(kids[i], x, 0.3, Math.PI, 0.78); expr(kids[i], i === 1 ? 'sad' : 'longing', t + i); kids[i].head.rotation.set(0.15, 0, Math.sin(t * 2 + i) * 0.08); kids[i].armL.rotation.set(-0.3, 0, -0.3); kids[i].armR.rotation.set(-0.3, 0, 0.3);
       place(moms[i], x + 0.15, 1.2, Math.PI - 0.15, 0.98); expr(moms[i], 'stern', t); moms[i].armR.rotation.set(-1.3, 0, 0.2 + Math.sin(t * 3 + i) * 0.05); moms[i].head.rotation.x = 0.35; });
     sit(son, 0.0, 0.3, Math.PI, 0.92); expr(son, 'longing', t); son.head.rotation.set(0.1, 0, Math.sin(t * 2) * 0.06);
-    place(mom, CHX, CHZ, -0.5 + Math.PI, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -1.45; expr(mom, 'stern', t);
+    place(mom, CHX, CHZ, 0, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -1.45; expr(mom, 'stern', t);
     cp = v3(lerp(-3.6, -3.1, k), 0.55, -3.6); lk = v3(-1.6, 0.85, 0.5); f = 48; sunAt(v3(-2, 0, 0.5), 6);
   } else if (t < S8) { // ---- S7 his longing face; the water flirts with him (sparkles)
     sit(son, 0.0, 0.3, Math.PI, 0.92); expr(son, 'longing', t); son.head.rotation.set(0.25, 0, Math.sin(t * 3) * 0.08); son.armL.rotation.set(-0.6, 0, -0.2); son.armR.rotation.set(-0.6, 0, 0.2);
@@ -372,51 +374,52 @@ function draw(t) {
     const k = (t - S8) / (S9 - S8); sit(son, 0.0, 0.3, Math.PI, 0.92); expr(son, 'uhoh', t); sweat(sonDrops, t); son.head.rotation.set(-0.1, 0.25, 0); son.armL.rotation.set(-0.4, 0, -0.6 + Math.sin(t * 12) * 0.25);
     son.mats.skin.color.copy(skins.get(son)).lerp(new THREE.Color(0xff8c7a), 0.45 * k);
     const melt = smooth(0.1, 1, k); float.scale.set(1 + 0.12 * melt, 1 - 0.45 * melt, 1 + 0.12 * melt); float.position.y = 0.98 - 0.12 * melt; float.rotation.z = 0.15 * melt; floatM.color.set(0xffd23f).lerp(new THREE.Color(0xffb020), melt * 0.5);
-    thermoCol.scale.y = lerp(0.95, 1.95, smooth(0, 0.7, k)); thermo.position.set(-1.0, 0, 0.75); thermo.rotation.y = Math.PI - 0.35;
-    const h = hw(son); cp = v3(-0.35, 0.45, -1.9); lk = v3(-0.5, 1.15, 0.5); f = 50; sunAt(h, 4);
+    thermoCol.scale.y = lerp(0.95, 1.95, smooth(0, 0.7, k)); thermo.position.set(-0.8, 0, 0.75); thermo.rotation.y = Math.PI - 0.35;
+    const h = hw(son); cp = v3(-0.3, 0.5, -2.5); lk = v3(-0.38, 1.2, 0.5); f = 50; sunAt(h, 4);
   } else if (t < S10) { // ---- S9 scoreboard races down to 0:02:14; his head in the foreground
     sit(son, 0.0, 0.3, Math.PI, 0.92); expr(son, 'wonder', t); son.head.rotation.set(-0.35, 0, 0);
-    const h = hw(son), k = (t - S9) / (S10 - S9); cp = h.clone().add(v3(0.75, 0.0, 1.3)); lk = v3(SBX, SBY - 0.4, SBZ); f = lerp(30, 26, k); sunAt(h, 4);
+    const h = hw(son), k = (t - S9) / (S10 - S9); cp = h.clone().add(v3(0.3, 0.42, 1.4)); lk = v3(SBX, SBY - 1.0, SBZ); f = 44; sunAt(h, 4);
   } else if (t < S11) { // ---- S10 sneaky hope: he glances at mum (distracted on her chair) and lowers a foot
     const k = (t - S10) / (S11 - S10); sit(son, 0.0, 0.3, Math.PI, 0.92); expr(son, 'sus', t); son.head.rotation.set(0.05, 0.75 * (1 - smooth(0.6, 1, k)), 0); son.armL.rotation.set(-0.3, 0, -0.4); son.body.rotation.y = 0.15;
     son.brows[1].position.y = 0.66;
-    const h = hw(son); cp = h.clone().add(v3(-1.0, -0.15, -1.6)); lk = h.clone().add(v3(0.1, -0.25, 0)); f = 42; sunAt(h, 4);
+    const h = hw(son); cp = h.clone().add(v3(-1.2, -0.1, -2.4)); lk = h.clone().add(v3(0.1, -0.3, 0)); f = 42; sunAt(h, 4);
   } else if (t < S12) { // ---- S11 ECU: the big toe approaches the water... touches: a tiny ripple
-    const k = (t - S11) / (S12 - S11); sit(son, 0.0, 0.3, Math.PI, 0.92, -1.45); const dip = smooth(S11, TOUCH, t); son.legR.rotation.x = lerp(-1.45, -0.95, dip); son.legL.rotation.x = -1.5;
+    const k = (t - S11) / (S12 - S11); sit(son, 0.0, -0.05, Math.PI, 0.92, -1.45); const dip = smooth(S11, TOUCH, t); son.legR.rotation.x = lerp(-1.45, -0.8, dip); son.legL.rotation.x = -1.5;
     son.root.updateMatrixWorld(true); const tp = toe.getWorldPosition(v3(0, 0, 0)); son.root.position.y += Math.min(0, (WY + 0.02) - tp.y) * 0;
-    const tw = toe.getWorldPosition(v3(0, 0, 0)); cp = v3(tw.x + 0.55, WY + 0.12, tw.z - 0.9); lk = v3(tw.x - 0.05, tw.y - 0.02, tw.z); f = 36; sunAt(tw, 2);
+    const tw = toe.getWorldPosition(v3(0, 0, 0)); cp = v3(tw.x + 0.45, WY + 0.22, tw.z - 0.95); lk = v3(tw.x + 0.02, WY + 0.12, tw.z + 0.05); f = 40; sunAt(tw, 2);
     // ripple rings
     if (t > TOUCH) { const q = t - TOUCH; STARS.slice(0, 1).forEach(s => s.position.y = -50); DROPS.slice(0, 3).forEach((d, i) => { const r = q * (0.35 + i * 0.12); d.position.set(tw.x + Math.cos(i * 2.1) * r, WY + 0.03, tw.z + Math.sin(i * 2.1) * r); d.scale.set(1.3, 0.25, 1.3); }); }
     ripple.visible = t > TOUCH; if (ripple.visible) { const q = t - TOUCH; ripple.position.set(tw.x, WY + 0.01, tw.z); ripple.scale.setScalar(0.2 + q * 1.4); ripple.material.opacity = clamp(1 - q * 0.9); }
   } else if (t < S13) { // ---- S12 ALARM: mum on the chair blows the whistle and shouts; the board turns red
-    const k = (t - S12) / (S13 - S12); place(mom, CHX, CHZ, -0.5 + Math.PI - 0.4, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -1.45; mom.body.rotation.x = 0.15;
+    const k = (t - S12) / (S13 - S12); place(mom, CHX, CHZ, -0.25, 1, SEAT - 0.62); mom.legL.rotation.x = mom.legR.rotation.x = -0.35; mom.root.position.z += 0.42; mom.body.rotation.x = 0.15;
     const blow = t < ws(39) + 0.05; whistleMouth.visible = blow; whistleChest.visible = !blow; expr(mom, 'scream', t, 1.1); if (blow) { mom.smile.visible = false; mom.mouthO.visible = false; }
     mom.armR.rotation.set(-2.2, 0, 0.6 + Math.sin(t * 18) * 0.2); mom.armL.rotation.set(-1.6, 0, -0.4); mom.head.rotation.set(0.1, -0.1, Math.sin(t * 30) * 0.04);
-    const h = hw(mom); cp = v3(h.x - 1.6, h.y - 1.3, h.z - 2.6); lk = h.clone().add(v3(0, -0.35, 0)); f = 46; sunAt(h, 5); shake = 0.02;
+    const h = hw(mom); cp = v3(h.x - 1.1, h.y - 1.7, h.z + 2.9); lk = h.clone().add(v3(0.1, 0.2, 0)); f = 48; sunAt(h, 5); shake = 0.02;
   } else if (t < S14) { // ---- S13 the shout blows him back to the towel
     const k = (t - S13) / (S14 - S13), q = smooth(0, 0.65, k); const p0 = v3(0, 0.45, 0.3), p1 = v3(TWX, 0.12, TWZ);
     place(son, lerp(p0.x, p1.x, q), lerp(p0.z, p1.z, q), Math.PI, 0.92, lerp(p0.y, p1.y, q) + Math.sin(q * Math.PI) * 1.4); son.root.rotation.x = -lerp(0, 1.4, q); expr(son, 'scream', t);
     son.armL.rotation.set(-2.6, 0, -0.5); son.armR.rotation.set(-2.6, 0, 0.5); son.legL.rotation.x = -0.6; son.legR.rotation.x = -0.9;
     if (k > 0.65) { son.root.rotation.x = -1.45; son.root.position.y = 0.2 + Math.abs(Math.sin((k - 0.65) * 20)) * 0.08 * (1 - k); expr(son, 'sad', t); }
-    cp = v3(3.6, 1.5, 3.4); lk = v3(lerp(0, TWX, q) * 0.8, 0.7, lerp(0.3, TWZ, q) * 0.9); f = 48; sunAt(v3(-0.6, 0, 2.4), 6);
+    const hh = hw(son); cp = v3(hh.x + 3.4, hh.y + 0.3, hh.z + 0.6); lk = hh.clone().add(v3(0, -0.35, 0)); f = 50; sunAt(v3(-0.6, 0, 2.4), 6);
   } else if (t < S15) { // ---- S14 CLONC: the board flips back to 2:00:00; his despair in the foreground
-    son.root.visible = true; place(son, TWX + 0.1, TWZ - 0.3, Math.PI + 0.25, 0.92); sit(son, TWX + 0.1, TWZ - 0.3, Math.PI + 0.25, 0.92, -1.5); son.root.position.y = 0.02 - 0.0; son.root.position.y = -0.62;
+    son.root.visible = true; place(son, TWX + 0.1, TWZ - 0.3, Math.PI + 0.25, 0.92); sit(son, TWX + 0.1, TWZ - 0.3, Math.PI + 0.25, 0.92, -1.5); son.root.position.y = -0.6;
     expr(son, t > CLONC ? 'scream' : 'uhoh', t, 1.1); son.armL.rotation.set(-2.7, 0, -0.4); son.armR.rotation.set(-2.7, 0, 0.4); son.head.rotation.set(-0.3, 0, 0);
-    const h = hw(son); cp = h.clone().add(v3(-0.9, -0.55, 1.4)); lk = v3(SBX, SBY - 1.2, SBZ); f = 34; sunAt(h, 4); shake = t > CLONC && t < CLONC + 0.2 ? 0.025 : 0;
+    const h = hw(son), sw2 = smooth(CLONC + 0.35, CLONC + 0.5, t); if (sw2 < 0.5) { cp = h.clone().add(v3(0.3, 0.42, 1.4)); lk = v3(SBX, SBY - 1.0, SBZ); f = 44; } else { const [c] = faceCam(son, 2.8, 0.2, -0.05); cp = c; lk = h.clone().add(v3(0, -0.32, 0)); f = 42; son.head.rotation.set(0.05, 0, Math.sin(t * 20) * 0.05); son.armL.rotation.set(-2.9, 0, 0.3); son.armR.rotation.set(-2.9, 0, -0.3); }
+    sunAt(h, 4); shake = t > CLONC && t < CLONC + 0.2 ? 0.025 : 0;
   } else if (t < S16) { // ---- S15 time-lapse: the sun crosses the sky, cobwebs grow on him and the float
     const k = (t - S15) / (S16 - S15); sit(son, 0.0, 0.3, Math.PI, 0.92); expr(son, 'sad', t); son.body.rotation.x = 0.2; son.head.rotation.set(0.35, 0, 0.2); son.armL.rotation.set(0, 0, -0.1); son.armR.rotation.set(0, 0, 0.1);
-    web1.visible = web2.visible = true; web1.scale.setScalar(0.2 + k); web2.scale.setScalar(0.2 + k);
-    cp = v3(1.6, 0.35, -2.6); lk = v3(0.1, 1.35, 0.6); f = 54; sunAt(v3(0, 0, 0), 5);
+    web1.visible = web2.visible = true; web1.scale.setScalar(0.3 + 1.3 * k); web2.scale.setScalar(0.3 + 1.2 * k);
+    cp = v3(0.5, 0.3, -2.7); lk = v3(0.05, 1.3, 0.4); f = 56; sunAt(v3(0, 0, 0), 5);
     const a = lerp(-1.2, 1.2, k); sun.position.set(Math.sin(a) * 16, 14, Math.cos(a) * 16); sun.target.position.set(0, 0, 0);
   } else if (t < S17) { // ---- S16 the board rolls to 0:00:00 (son's head in the foreground, hopeful)
     sit(son, 0.0, 0.3, Math.PI, 0.92); expr(son, t > ZERO ? 'glory' : 'wonder', t); son.head.rotation.set(-0.35, 0, 0);
-    const h = hw(son), k = (t - S16) / (S17 - S16); cp = h.clone().add(v3(-0.7, 0.0, 1.2)); lk = v3(SBX, SBY - 0.6, SBZ); f = lerp(28, 24, k); sunAt(h, 4);
+    const h = hw(son), k = (t - S16) / (S17 - S16); cp = h.clone().add(v3(0.3, 0.42, 1.4)); lk = v3(SBX, SBY - 1.0, SBZ); f = 44; sunAt(h, 4);
   } else if (t < S18) { // ---- S17 glory: he jumps up, confetti
     const k = (t - S17) / (S18 - S17); const j = Math.abs(Math.sin(k * Math.PI * 2)) * 0.35; place(son, 0, 0.5, 0.15, 0.92, j); expr(son, 'glory', t); son.armL.rotation.set(0, 0, -2.6); son.armR.rotation.set(0, 0, 2.6); son.legL.rotation.x = -0.3 * j; son.legR.rotation.x = 0.3 * j;
     const h = hw(son); cp = h.clone().add(v3(0.2, -0.5, 2.6)); lk = h.clone().add(v3(0, -0.4, 0)); f = 44; sunAt(h, 4); confetti(t, S17, h.clone().add(v3(0, 0.6, 0.9)), {w: 2.6, h: 2.6});
   } else if (t < S19) { // ---- S18 slow-motion run toward the water (tracking from the front, over the water)
     const k = (t - S18) / (S19 - S18); place(son, -0.2 + k * 0.4, lerp(3.0, 0.6, k), Math.PI, 0.92); walk(son, t, 0.9, 7); son.armL.rotation.x = -1.2 + Math.sin(t * 7) * 0.5; son.armR.rotation.x = -1.2 - Math.sin(t * 7) * 0.5; expr(son, 'glory', t);
-    const h = hw(son); cp = h.clone().add(v3(0.6, -0.35, -2.4)); lk = h.clone().add(v3(0, -0.4, 0)); f = 44; sunAt(h, 4);
+    const h = hw(son); cp = h.clone().add(v3(0.6, -0.3, -2.9)); lk = h.clone().add(v3(0, -0.65, 0)); f = 44; sunAt(h, 4);
   } else if (t < S20) { // ---- S19 the heroic jump, from below: against the sky and the sun, drops flying
     const k = (t - S19) / (S20 - S19); place(son, 0, lerp(0.2, -1.6, k), Math.PI, 0.92, lerp(0.6, 2.0, smooth(0, 1, k))); son.root.rotation.x = -0.9; expr(son, 'glory', t);
     son.armL.rotation.set(-2.9, 0, -0.25); son.armR.rotation.set(-2.9, 0, 0.25); son.legL.rotation.x = 0.4; son.legR.rotation.x = 0.1;
@@ -424,27 +427,27 @@ function draw(t) {
     sunDisc.position.copy(h).add(v3(-8, 25, -60)); sunHalo.position.copy(sunDisc.position).add(v3(0, 0, -1)); sunDisc.lookAt(cp); sunHalo.lookAt(cp);
     DROPS.forEach((d, i) => { d.scale.set(1, 1.4, 1); d.position.copy(h).add(v3((rnd(i) - 0.5) * 1.6, -0.6 - rnd(i + 3) * 0.9 - k * 0.3, (rnd(i + 7) - 0.5) * 0.8)); });
   } else if (t < S21) { // ---- S20 FREEZE in mid-air (record scratch): his face turns to camera
-    place(son, 0, -1.2, Math.PI - 0.7, 0.92, 1.8); son.root.rotation.x = -0.6; expr(son, 'uhoh', t); son.armL.rotation.set(-2.9, 0, -0.25); son.armR.rotation.set(-2.9, 0, 0.25); son.head.rotation.set(0.35, -0.6, 0);
-    const h = hw(son), k = (t - S20) / (S21 - S20); cp = h.clone().add(v3(-2.3 + k * 0.3, 0.1, -0.8)); lk = h.clone().add(v3(0, -0.45, 0)); f = 44; sunAt(h, 4);
+    place(son, 0, -1.2, Math.PI - 0.5, 0.92, 1.8); son.root.rotation.z = 0.25; expr(son, 'uhoh', t, 1.2); son.armL.rotation.set(-2.9, 0, -0.25); son.armR.rotation.set(-2.9, 0, 0.25); son.legL.rotation.x = 0.5; son.legR.rotation.x = -0.4;
+    const k = (t - S20) / (S21 - S20); const [c, h] = faceCam(son, lerp(2.6, 2.4, k), 0.3, 0.1); cp = c; lk = h.clone().add(v3(0, -0.55, 0)); f = 44; sunAt(h, 4);
     DROPS.forEach((d, i) => { d.position.copy(h).add(v3((rnd(i) - 0.5) * 1.6, -0.9 - rnd(i + 3) * 0.9, (rnd(i + 7) - 0.5) * 0.8)); });
   } else if (t < S22) { // ---- S21 mum, everything already packed, cheerful; the sun sets at once
-    const k = (t - S21) / (S22 - S21); place(mom, 0.6, 1.8, 0.35); expr(mom, 'happy', t); if (t < we(62)) mom.talk(t, 0.9); mom.head.rotation.set(0.05, 0, Math.sin(t * 4) * 0.08); mom.body.position.y = Math.abs(Math.sin(t * 6)) * 0.03;
+    const k = (t - S21) / (S22 - S21); place(mom, 0.6, 1.8, 0.35); expr(mom, 'happy', t); mom.eyes.forEach(e => e.scale.set(1.1, 0.85, 1)); mom.brows.forEach(b => b.position.y = 0.64); if (t < we(62)) mom.talk(t, 0.9); mom.head.rotation.set(0.05, 0, Math.sin(t * 4) * 0.08); mom.body.position.y = Math.abs(Math.sin(t * 6)) * 0.03;
     pack.visible = true; mom.root.updateMatrixWorld(true); cooler.position.copy(mom.handL.localToWorld(v3(0, -0.28, 0))); cooler.rotation.set(0, 0.35, 0); mom.armL.rotation.set(0, 0, -0.25);
     parasolC.position.copy(mom.body.localToWorld(v3(0.42, 1.05, -0.05))); parasolC.rotation.set(0.15, 0, -0.35); mom.armR.rotation.set(-0.5, 0, 0.5);
     towelP.position.copy(mom.body.localToWorld(v3(-0.2, 1.38, -0.1))); towelP.rotation.set(0.1, 0.35, 0.25);
-    const [c, h] = faceCam(mom, lerp(3.4, 3.1, k), 0.1, -0.3); cp = c; lk = h.clone().add(v3(0, -0.55, 0)); f = 44; sunAt(h, 4);
+    const [c, h] = faceCam(mom, lerp(3.9, 3.6, k), 0.1, -0.15); cp = c; lk = h.clone().add(v3(0, -0.8, 0)); f = 44; sunAt(h, 4);
     const dusk = smooth(S21 + 0.2, S22, t); skyC.copy(SKY).lerp(SUNSET, dusk); sun.color.set(0xfff6e8).lerp(new THREE.Color(0xffc49a), dusk);
   } else if (t < S23) { // ---- S22 dragged out by the trunks, dry, the pool behind
     const k = (t - S22) / (S23 - S22); skyC.copy(SUNSET); sun.color.set(0xffc49a);
     place(mom, lerp(0.8, 2.6, k), 2.8, Math.PI / 2 + 0.15); walk(mom, t, 0.5, 9); expr(mom, 'happy', t); pack.visible = true; mom.root.updateMatrixWorld(true); cooler.position.copy(mom.handL.localToWorld(v3(0, -0.28, 0))); cooler.rotation.set(0, Math.PI / 2, 0);
     parasolC.position.copy(mom.body.localToWorld(v3(0.42, 1.05, -0.05))); parasolC.rotation.set(0.15, Math.PI / 2, -0.35); towelP.position.set(0, -50, 0);
     mom.armR.rotation.set(-1.0, 0, 0.6);
-    place(son, lerp(-0.4, 1.4, k), 2.85, Math.PI / 2 + 0.6, 0.92); son.root.rotation.z = -0.35; walk(son, t, 0.3, 9); expr(son, 'sad', t); son.armL.rotation.set(-1.8, 0, -0.3); son.armR.rotation.set(-1.3, 0, 0.3); son.head.rotation.set(0, -1.0, 0);
-    const h = hw(son); cp = v3(h.x + 0.6, 1.25, h.z + 3.0); lk = v3(h.x + 0.6, 1.25, h.z - 0.5); f = 46; sunAt(h, 5);
+    mom.armR.rotation.set(0.9, 0, 0.3); place(son, lerp(-0.6, 1.2, k), 2.75, Math.PI / 2 + 0.25, 0.92); son.root.rotation.z = 0.3; walk(son, t, 0.3, 9); expr(son, 'sad', t); son.armL.rotation.set(-0.6, 0, -0.9); son.armR.rotation.set(-0.6, 0, 0.9); son.head.rotation.set(0, -0.7, 0.1);
+    const h = hw(son), mx = mom.root.position.x; cp = v3(mx + 3.4, 1.4, 4.8); lk = v3((mx + h.x) / 2 + 0.2, 1.05, 2.8); f = 48; sunAt(h, 5);
   } else if (t < S24) { // ---- S23 outside the car window: his sad face, the pool sliding away behind
     skyC.copy(SUNSET).lerp(new THREE.Color(0xff9fb0), 0.3); sun.color.set(0xffc49a);
     const k = (t - S23) / (S24 - S23); car.position.set(PX - 4 + (t - S23) * 4.5, 0, 0); car.rotation.y = 0;
-    car.updateMatrixWorld(true); const seatP = car.localToWorld(v3(-0.75, 0.82, 0.25)); place(son, seatP.x, seatP.z, Math.PI / 2 + 0.95, 0.85, seatP.y - 0.72 * 0.85); son.legL.rotation.x = son.legR.rotation.x = -1.45; float.visible = false; towelWrap.visible = true;
+    car.updateMatrixWorld(true); const seatP = car.localToWorld(v3(-0.75, 0.82, 0.25)); place(son, seatP.x, seatP.z, 0.25, 0.85, seatP.y - 0.72 * 0.85); son.legL.rotation.x = son.legR.rotation.x = -1.45; float.visible = false; towelWrap.visible = true;
     expr(son, 'sad', t); son.head.rotation.set(0.05, 0.2, 0.08); son.armL.rotation.set(-0.4, 0, 0); son.armR.rotation.set(-0.4, 0, 0);
     const h = hw(son); cp = h.clone().add(v3(0.25, 0.05, 2.3)); lk = h.clone().add(v3(0.05, -0.35, 0)); f = 40; sunAt(h, 4); shake = 0.004;
   } else { // ---- S24 inside the car: wrapped in the towel, "digestion 100 %"; through the rear window the pool goes away
@@ -453,7 +456,7 @@ function draw(t) {
     car.updateMatrixWorld(true); const seatP = car.localToWorld(v3(-0.75, 0.82, 0)); place(son, seatP.x, seatP.z, Math.PI / 2, 0.85, seatP.y - 0.72 * 0.85); son.legL.rotation.x = son.legR.rotation.x = -1.45; float.visible = false; towelWrap.visible = true;
     expr(son, k < 0.55 ? 'sad' : 'deadpanX', t); if (k >= 0.55) { son.smile.visible = true; son.smile.scale.set(1.3, 0.15, 1); son.eyes.forEach(e => e.scale.set(1, 0.55, 1)); }
     son.head.rotation.set(0, 0, Math.sin(t * 9) * 0.03); son.armL.rotation.set(-0.3, 0, 0); son.armR.rotation.set(-0.3, 0, 0);
-    const h = hw(son); cp = h.clone().add(v3(1.45, 0.0, 0.25)); lk = h.clone().add(v3(0, -0.3, 0)); f = 46; sunAt(h, 4); shake = 0.004;
+    const h = hw(son); cp = h.clone().add(v3(2.05, 0.08, 0.0)); lk = h.clone().add(v3(0, -0.35, 0)); f = 50; sunAt(h, 4); shake = 0.004;
   }
   scene.background = skyC;
   fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
@@ -473,7 +476,7 @@ function bubble(t, t0, t1, x, y, lines, {size = 62, tx = -60, tail = 'down'} = {
 // red alarm vignette pulses
 function alarmGlow(t) { if (!ALARM(t) || t < S12 || t >= S14) return; const a = 0.18 + 0.12 * Math.sin(t * 20); const g = fx.createRadialGradient(W / 2, H / 2, 500, W / 2, H / 2, 1200); g.addColorStop(0, 'rgba(255,40,60,0)'); g.addColorStop(1, `rgba(255,40,60,${a})`); fx.fillStyle = g; fx.fillRect(0, 0, W, H); }
 // time-lapse clock badge (top-right of the action, under the captions)
-function lapseClock(t) { if (t < S15 || t >= S16) return; const k = (t - S15) / (S16 - S15), s = easeOutBack(clamp(k / 0.15)) * clamp((S16 - t) / 0.1); const g = fx; g.save(); g.translate(W / 2, 1330); g.scale(s, s);
+function lapseClock(t) { if (t < S15 || t >= S16) return; const k = (t - S15) / (S16 - S15), s = easeOutBack(clamp(k / 0.15)) * clamp((S16 - t) / 0.1); const g = fx; g.save(); g.translate(W / 2 + 300, 1400); g.scale(s, s);
   g.fillStyle = '#ffffff'; g.strokeStyle = '#1b2147'; g.lineWidth = 10; g.beginPath(); g.arc(0, 0, 110, 0, 7); g.fill(); g.stroke();
   g.lineCap = 'round'; g.lineWidth = 12; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(k * 40) * 80, -Math.cos(k * 40) * 80); g.stroke(); g.lineWidth = 14; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(k * 4) * 52, -Math.cos(k * 4) * 52); g.stroke(); g.restore(); }
 function freezeFrame(t) { if (t < S20 || t >= S21) return; fx.save(); fx.fillStyle = 'rgba(40,30,90,.10)'; fx.fillRect(0, 0, W, H); fx.strokeStyle = 'rgba(255,255,255,.85)'; fx.lineWidth = 14; fx.strokeRect(40, 40, W - 80, H - 80); fx.restore(); }
@@ -486,7 +489,7 @@ function overlays(t) {
   bigCounter(fx, t, ws(25) - 0.05, S9 - 0.02, 38, '°C', {y: 1460, from: 24, dur: 0.6, sub: 'AL SOL'});
   bigCounter(fx, t, ws(31) - 0.05, S11 - 0.02, 'MINUTO 118', null, {y: 1460, sub: 'QUEDAN 2'});
   bubble(t, ws(39) - 0.05, S14 - 0.02, 540, 1420, ['«¡Que te da un corte', 'de digestión!»'], {size: 66, tx: -120, tail: 'up'});
-  stamp(fx, t, CLONC + 0.05, S15 - 0.02, 'CONTADOR A CERO', 'error', {y: 1380});
+  stamp(fx, t, ws(48), S15 - 0.02, 'CONTADOR A CERO', 'error', {y: 1380});
   lapseClock(t);
   stamp(fx, t, ZERO + 0.05, S18 - 0.02, '2 HORAS EXACTAS', 'ok', {y: 1400});
   freezeFrame(t);
@@ -499,8 +502,26 @@ function overlays(t) {
 window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
 window.__TOTAL = +END.toFixed(2);
 window.__CUTS = CUTS;
+// levels: ffmpeg volumedetect mean of each file + 20*log10(v) (see NOTES.md); effects over speech <= -26 dB, bed about -38 dB
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.09, trim: 21.9, fadeOut: [21.3, 0.6]},
+  {f: 'sfx/bed.mp3', t: 21.6, v: 0.09, trim: ws(81) - 21.6 - 0.05, fadeOut: [ws(81) - 21.6 - 0.9, 0.85]},
+  {f: 'sfx/pool.mp3', t: 0.0, v: 0.42, fadeOut: [S3 - 0.6, 0.6], trim: S3},
+  {f: 'sfx/click.mp3', t: 0.0, v: 2.5},
+  {f: 'sfx/gulp.mp3', t: GULP - 0.05, v: 0.55},
+  {f: 'sfx/buzz.mp3', t: SB_ON - 0.05, v: 0.085},
+  {f: 'sfx/cicadas.mp3', t: S8, v: 0.17, trim: S9 - S8 + 0.1, fadeOut: [S9 - S8 - 0.25, 0.35]},
+  {f: 'sfx/tick.mp3', t: S9, v: 0.15, trim: ws(32) - S9 - 0.05, fadeOut: [ws(32) - S9 - 0.3, 0.25]},
+  {f: 'sfx/drip.mp3', t: TOUCH - 0.02, v: 5.0},
+  {f: 'sfx/alarm.mp3', t: S12, v: 0.22, trim: S13 - S12 + 0.2, fadeOut: [S13 - S12 - 0.2, 0.4]},
+  {f: 'sfx/clonc.mp3', t: CLONC - 0.03, v: 0.9},
+  {f: 'sfx/tick.mp3', t: S15, v: 0.35, trim: ZERO - S15, fadeOut: [ZERO - S15 - 0.2, 0.2]},
+  {f: 'sfx/fanfare.mp3', t: ZERO - 0.05, v: 0.28},
+  {f: 'sfx/jump.mp3', t: S19 - 0.45, v: 0.95},
+  {f: 'sfx/scratch.mp3', t: S20, v: 0.32},
+  {f: 'sfx/cardoor.mp3', t: S23 - 0.03, v: 0.31},
+  {f: 'sfx/click.mp3', t: PRESS - 0.03, v: 2.5},
 ];
 await document.fonts.ready;
 window.__ready = true;
