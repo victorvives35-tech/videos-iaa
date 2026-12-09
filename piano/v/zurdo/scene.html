@@ -70,7 +70,7 @@ const POLE = 50, NPO = Math.floor(TLEN / POLE);
 { const pm = M(0x9aa3ad, {m: .5, r: .45}); const pi = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.16, 7.4, 8), pm, NPO), ai = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 0.12, 0.12), pm, NPO);
   for (let i = 0; i < NPO; i++) { const z = ZMIN + i * POLE + 13; _M.makeTranslation(-3.3, 3.7, z); pi.setMatrixAt(i, _M); _M.makeTranslation(-1.6, 6.1, z); ai.setMatrixAt(i, _M); }
   pi.castShadow = ai.castShadow = true; scene.add(pi, ai); }
-box(0.03, 0.03, TLEN, M(0x30343a), 0, 5.75, TZC, scene, false); box(0.02, 0.02, TLEN, M(0x30343a), 0, 6.1, TZC, scene, false);
+const WIRES = [box(0.03, 0.03, TLEN, M(0x30343a), 0, 5.75, TZC, scene, false), box(0.02, 0.02, TLEN, M(0x30343a), 0, 6.1, TZC, scene, false)]; // hidden in the shots where they would cross the caption
 // cherry trees (instanced) — keep a clear corridor along the track
 const crownCols = ['#f9c9da', '#f4b2c9', '#fcdbe7', '#f19bbb', '#ffe4ee'].map(c => new THREE.Color(c));
 const trees = [];
@@ -327,7 +327,7 @@ function draw(t) {
   } else if (t < S6) { // S5: he turns — 3/4 CU, the nose filling the background
     const k = (t - S5) / (S6 - S5); cp = [lerp(1.05, 0.95, k), 2.35, lerp(2.6, 2.3, k)]; lk = [-0.5, 2.35, -3.0]; f = 46; sunAt(v3(0, 2, -2), 8); shake = 0.01 + 0.02 * k;
   } else if (t < S7) { // S6: side view — the nose hits him
-    cp = [5.5, 1.1, 5.5]; lk = [-0.6, 3.3, -3.0]; f = 54; sunAt(v3(0, 1, 0), 12); shake = t > IMPACT ? 0.08 * Math.exp(-(t - IMPACT) * 4) : 0.01;
+    cp = [5.5, 1.1, 5.5]; lk = [-0.6, 3.25, -2.5]; f = 48; sunAt(v3(0, 1, 0), 12); shake = t > IMPACT ? 0.08 * Math.exp(-(t - IMPACT) * 4) : 0.01;
   } else if (t < S8) { // S7: the soul rises over the speeding roof, Fuji behind
     const k = (t - S7) / (S8 - S7), sy = SOULP.y + 0.4 + (t - SOUL) * 0.95; cp = [lerp(1.6, 1.4, k), sy + 0.7, lerp(6.4, 5.8, k)]; lk = [SOULP.x - 0.3, sy + 0.1, -3]; f = 48; sunAt(v3(0, 4, 0), 14); shake = 0.012;
   } else if (t < S9) { // S8: from the track — the train recedes, he becomes a star
@@ -337,6 +337,7 @@ function draw(t) {
     const k = smooth(S9, S10, t); cp = IO.clone().add(v3(lerp(0.55, 0.8, k), lerp(1.65, 1.68, k), lerp(2.3, 1.55, k))); lk = IO.clone().add(v3(lerp(1.3, 1.3, k), lerp(1.3, 1.42, k), 0)); f = 48; sunAt(IO.clone().add(v3(1, 1, 0)), 5);
     scrollT.offset.x = t * 1.8; }
   if (!(t >= IMPACT - 0.02 && t < S8)) death.update(-10, 0, HITP); // keep the ring/soul hidden outside the death window (scrubbing-safe)
+  WIRES.forEach(w => w.visible = (t >= S3 && t < S5) || (t >= S7 && t < S8));
   fov(f); setCam(camera, Array.isArray(cp) ? cp : [cp.x, cp.y, cp.z], Array.isArray(lk) ? lk : [lk.x, lk.y, lk.z], shake, t);
   if (t >= IMPACT - 0.02 && t < S8) death.update(t, IMPACT, HITP, {word: '¡PAM!', color: '#ffd21a', soulStart: SOUL, soulPos: SOULP, ringSize: 2.2, punch: 0.14});
 }
