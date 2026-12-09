@@ -65,7 +65,7 @@ const railM = M(0xb8bcc4, {m: .8, r: .3});
 // catenary poles + wire
 const POLE = 50, NPO = Math.floor(TLEN / POLE);
 { const pm = M(0x9aa3ad, {m: .5, r: .45}); const pi = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.16, 7.4, 8), pm, NPO), ai = new THREE.InstancedMesh(new THREE.BoxGeometry(3.6, 0.12, 0.12), pm, NPO);
-  for (let i = 0; i < NPO; i++) { const z = ZMIN + i * POLE + 13; _M.makeTranslation(3.3, 3.7, z); pi.setMatrixAt(i, _M); _M.makeTranslation(1.6, 6.1, z); ai.setMatrixAt(i, _M); }
+  for (let i = 0; i < NPO; i++) { const z = ZMIN + i * POLE + 13; _M.makeTranslation(-3.3, 3.7, z); pi.setMatrixAt(i, _M); _M.makeTranslation(-1.6, 6.1, z); ai.setMatrixAt(i, _M); }
   pi.castShadow = ai.castShadow = true; scene.add(pi, ai); }
 box(0.03, 0.03, TLEN, M(0x30343a), 0, 5.75, TZC, scene, false); box(0.02, 0.02, TLEN, M(0x30343a), 0, 6.1, TZC, scene, false);
 // cherry trees (instanced) — keep a clear corridor along the track
@@ -139,9 +139,9 @@ const bodyTex = (L, text) => canvasTex(2048, 1024, (g, w, h) => { g.fillStyle = 
   for (let m = 1.9; m < L - 1.6; m += 1.05) band(g, (m + 0.06) * pm, (m + 0.2) * pm, 3.2, 3.4, TB, TCY, h, 'rgba(170,205,240,.35)');
   [0.5, L - 1.4].forEach(m => { band(g, m * pm, (m + 0.9) * pm, 1.4, 3.6, TB, TCY, h, '#d9dbe0'); band(g, (m + 0.06) * pm, (m + 0.84) * pm, 1.45, 3.55, TB, TCY, h, '#f0f0ec'); band(g, (m + 0.25) * pm, (m + 0.65) * pm, 3.0, 3.4, TB, TCY, h, '#26324a'); });
   if (text) { // painted numbers on the +x side, row-mapped onto the curved flank
-    const src = document.createElement('canvas'); src.width = w; src.height = 200; const s = src.getContext('2d'); s.fillStyle = NAVY; s.font = '800 150px B'; s.textBaseline = 'middle'; s.textAlign = 'left';
+    const src = document.createElement('canvas'); src.width = w; src.height = 200; const s = src.getContext('2d'); s.fillStyle = NAVY; s.font = '800 172px B'; s.textBaseline = 'middle'; s.textAlign = 'left';
     s.fillText(text, 2.4 * pm, 108);
-    const y0 = 1.28, y1 = 1.92; for (let r = 0; r < 200; r++) { const y = y1 - (r + 0.5) / 200 * (y1 - y0); const row = rowOf(thY(y, TB, TCY), h); g.drawImage(src, 0, r, w, 1, 0, row, w, 1.6); } } });
+    const y0 = 1.12, y1 = 1.98; for (let r = 0; r < 200; r++) { const y = y1 - (r + 0.5) / 200 * (y1 - y0); const row = rowOf(thY(y, TB, TCY), h); g.drawImage(src, 0, r, w, 1, 0, row, w, 1.6); } } });
 const trainM = (map) => new THREE.MeshPhysicalMaterial({map, roughness: .32, clearcoat: .8, clearcoatRoughness: .15, side: THREE.DoubleSide});
 const noseM = trainM(noseTex);
 const LB = 14, LM = 25, GAP = 0.5, NMID = 14;
@@ -166,7 +166,7 @@ function tipZ(t) {
   if (t < S5) return -150 + (t - S4) * 89;
   if (t < S6) return -5.2 + (t - S5) * 4.5;
   if (t < S8) return -0.3 + (t - IMPACT) * 28;
-  if (t < S9) return TL + 9 + (t - S8) * 25;
+  if (t < S9) return TL + 6 + (t - S8) * 8;
   if (t < S10) return null;
   return -1.6 - (END - t) * 0.5;
 }
@@ -256,8 +256,8 @@ const caption = makeCaptions([
 ], ws);
 
 // ============================================================ DRAW ============================================================
-const PHY = window.PHY ?? 0.7;
-const CAM0 = (window.CAM0 || [1.8, 1.12, 6.4, 0.15, 2.75, -2, 38]);
+const PHY = window.PHY ?? -0.6;
+const CAM0 = (window.CAM0 || [1.8, 1.1, 6.2, 0.0, 2.62, -2, 36]);
 let heroScreen = null, starScreen = null;
 function draw(t) {
   camera.up.set(0, 1, 0); scene.background = SKY; sun.intensity = SUN0; hemi.intensity = HEMI0;
@@ -271,12 +271,12 @@ function draw(t) {
   else if (t < S3) { hero.root.position.set(0, Y0, 0); hero.root.rotation.y = 0.15; expr(hero, 'happy', t); hero.mouthO.visible = Math.sin(t * 15) > 0.3; hero.smile.visible = !hero.mouthO.visible;
     hero.armR.rotation.set(-0.15, 0, 2.45 + Math.sin(t * 16) * 0.4); hero.armL.rotation.set(0.1, 0, -0.3); hero.head.rotation.set(0, 0.15, -0.1); hero.body.rotation.z = -0.06; }
   else if (t < S5) selfie(t);
-  else if (t < S6) { hero.root.position.set(0, Y0, 0); hero.root.rotation.y = 0.15; const k = smooth(S5, S5 + 0.22, t); hero.head.rotation.set(-0.05, lerp(0.3, 1.25, k), 0); hero.body.rotation.y = 0.25 * k;
+  else if (t < S6) { hero.root.position.set(0, Y0, 0); hero.root.rotation.y = 0.15; const k = smooth(S5, S5 + 0.22, t); hero.head.rotation.set(-0.05, lerp(0.3, 0.9, k), 0); hero.body.rotation.y = 0.25 * k;
     expr(hero, k > 0.5 ? 'scream' : 'grin', t, 1.15); hero.armR.rotation.set(lerp(-2.55, -0.5, k), 0, lerp(0.55, 2.5, k) + Math.sin(t * 26) * 0.15 * k); hero.armL.rotation.set(-0.5 * k, 0, -0.3 - 2.2 * k - Math.sin(t * 26) * 0.15 * k); }
   else if (t < IMPACT) { hero.root.position.set(0, Y0, 0); hero.root.rotation.y = Math.PI - 0.35; expr(hero, 'scream', t, 1.2); hero.armR.rotation.set(-0.3, 0, 2.6 + Math.sin(t * 30) * 0.2); hero.armL.rotation.set(-0.3, 0, -2.6 - Math.sin(t * 30) * 0.2); hero.body.rotation.x = 0.15; }
   else if (t < S7) { const q = t - IMPACT; hero.root.position.set(-6 * q, Y0 + 0.8 + 13 * q - 5 * q * q, 0.3 + 34 * q); hero.root.rotation.set(-q * 16, Math.PI - 0.35, q * 7); expr(hero, 'scream', t, 1.3);
     hero.armR.rotation.set(-0.6, 0, 2.2); hero.armL.rotation.set(-0.6, 0, -2.2); hero.legL.rotation.x = 0.8; hero.legR.rotation.x = -0.6; }
-  else if (t < S9) { const k = clamp((t - S8) / (TW - S8)); hero.root.visible = t >= S8 && t < TW; hero.root.position.set(lerp(-3, -11, k), lerp(6, 15, k) + Math.sin(k * Math.PI) * 6, lerp(18, 170, Math.pow(k, 0.85))); hero.root.rotation.set(-t * 14, 0, t * 5); hero.root.scale.setScalar(2.0);
+  else if (t < S9) { const k = clamp((t - S8) / (TW - S8)); hero.root.visible = t >= S8 && t < TW; hero.root.position.set(lerp(-2, -9, k), lerp(5, 13, k) + Math.sin(k * Math.PI) * 5, lerp(14, 95, Math.pow(k, 0.85))); hero.root.rotation.set(-t * 14, 0, t * 5); hero.root.scale.setScalar(2.6);
     expr(hero, 'scream', t, 1.3); hero.armR.rotation.set(-0.6, 0, 2.2); hero.armL.rotation.set(-0.6, 0, -2.2); }
   // phone in the LEFT hand (handR), screen facing his face
   if (t < IMPACT || t >= S10) { const hp = handW(hero.handR); phone.position.copy(hp).add(v3(0.04, 0.1, 0.05)); phone.lookAt(hw(hero)); phone.rotateY(PHY); phone.rotateZ(0.2); }
@@ -312,21 +312,22 @@ function draw(t) {
   } else if (t < S3) { // S2: CU of the LEFT hand waving
     const k = (t - S2) / (S3 - S2); cp = [lerp(1.55, 1.45, k), 2.05, lerp(2.55, 2.3, k)]; lk = [0.25, 2.15, -0.2]; f = 44; sunAt(v3(0, 2, 0), 6);
   } else if (t < S4) { // S3: drone — the train racing toward the tiny lefty, Fuji behind
-    const k = (t - S3) / (S4 - S3), tp = tipZ(t); cp = [lerp(15, 12, k), lerp(7.5, 6, k), tp + lerp(30, 20, k)]; lk = [-1.5, 2.5, tp - 25]; f = 46; sunAt(v3(0, 0, tp - 30), 60);
+    const k = (t - S3) / (S4 - S3), tp = tipZ(t); cp = [lerp(15, 12, k), lerp(7.5, 6, k), tp + lerp(30, 20, k)]; lk = [-1.5, 7.0, tp - 25]; f = 46; sunAt(v3(0, 0, tp - 30), 60);
   } else if (t < S5) { // S4: chase — riding beside the nose (320 km/h)
-    const k = (t - S4) / (S5 - S4), tp = tipZ(t); cp = [7.6, 2.0, tp + lerp(3.6, 1.8, k)]; lk = [-0.5, 2.4, tp - 14]; f = 50; sunAt(v3(0, 2, tp - 12), 30); shake = 0.03;
+    const k = (t - S4) / (S5 - S4), tp = tipZ(t); cp = [5.6, 2.0, tp + lerp(1.6, -0.2, k)]; lk = [-0.5, 2.4, tp - 14]; f = 50; sunAt(v3(0, 2, tp - 12), 30); shake = 0.03;
   } else if (t < S6) { // S5: he turns — 3/4 CU, the nose filling the background
-    const k = (t - S5) / (S6 - S5); cp = [lerp(1.7, 1.55, k), 2.45, lerp(2.05, 1.85, k)]; lk = [-0.55, 2.45, -2.5]; f = 46; sunAt(v3(0, 2, -2), 8); shake = 0.01 + 0.02 * k;
+    const k = (t - S5) / (S6 - S5); cp = [lerp(1.05, 0.95, k), 2.35, lerp(2.6, 2.3, k)]; lk = [-0.5, 2.35, -3.0]; f = 46; sunAt(v3(0, 2, -2), 8); shake = 0.01 + 0.02 * k;
   } else if (t < S7) { // S6: side view — the nose hits him
-    cp = [6.5, 1.4, 3.8]; lk = [0, 2.1, -1.8]; f = 50; sunAt(v3(0, 1, 0), 12); shake = t > IMPACT ? 0.08 * Math.exp(-(t - IMPACT) * 4) : 0.01;
+    cp = [5.5, 1.1, 5.5]; lk = [-0.6, 3.3, -3.0]; f = 54; sunAt(v3(0, 1, 0), 12); shake = t > IMPACT ? 0.08 * Math.exp(-(t - IMPACT) * 4) : 0.01;
   } else if (t < S8) { // S7: the soul rises over the speeding roof, Fuji behind
     const k = (t - S7) / (S8 - S7), sy = SOULP.y + 0.4 + (t - SOUL) * 0.95; cp = [lerp(1.6, 1.4, k), sy + 0.7, lerp(6.4, 5.8, k)]; lk = [SOULP.x - 0.3, sy + 0.1, -3]; f = 48; sunAt(v3(0, 4, 0), 14); shake = 0.012;
   } else if (t < S9) { // S8: from the track — the train recedes, he becomes a star
     const k = (t - S8) / (S9 - S8); cp = [1.5, 1.25, lerp(-2, -3, k)]; lk = [-1.6, lerp(5, 6.5, k), 120]; f = 50; sunAt(v3(0, 2, 40), 60);
-    if (t >= TW - 0.05) starScreen = L.proj(v3(-11, 15, 170));
+    if (t >= TW - 0.05) starScreen = L.proj(v3(-9, 13, 95));
   } else { // S9: inside the train — the other 3 %
     const k = smooth(S9, S10, t); cp = IO.clone().add(v3(lerp(0.55, 0.8, k), lerp(1.65, 1.68, k), lerp(2.3, 1.55, k))); lk = IO.clone().add(v3(lerp(1.3, 1.3, k), lerp(1.3, 1.42, k), 0)); f = 48; sunAt(IO.clone().add(v3(1, 1, 0)), 5);
     scrollT.offset.x = t * 1.8; }
+  if (!(t >= IMPACT - 0.02 && t < S8)) death.update(-10, 0, HITP); // keep the ring/soul hidden outside the death window (scrubbing-safe)
   fov(f); setCam(camera, Array.isArray(cp) ? cp : [cp.x, cp.y, cp.z], Array.isArray(lk) ? lk : [lk.x, lk.y, lk.z], shake, t);
   if (t >= IMPACT - 0.02 && t < S8) death.update(t, IMPACT, HITP, {word: '¡PAM!', color: '#ffd21a', soulStart: SOUL, soulPos: SOULP, ringSize: 2.2, punch: 0.14});
 }
@@ -351,8 +352,8 @@ function overlays(t) {
   bigCounter(fx, t, ws(12) - 0.02, S5, 320, 'km/h', {y: 1420, sub: 'TREN BALA'});
   bigCounter(fx, t, ws(19) - 0.05, S9 - 0.02, 97, '%', {y: 1420, sub: 'DE PROBABILIDADES', from: 0, dur: 0.75});
   if (starScreen) { twinkle(starScreen[0], starScreen[1], t - TW); }
-  bigCounter(fx, t, ws(32) - 0.03, S10 - 0.02, 3, '%', {y: 1440, sub: 'EL OTRO', from: 0, dur: 0.35});
-  stamp(fx, t, INSIDE, S10, 'IBA DENTRO', 'ok', {y: 1215});
+  bigCounter(fx, t, ws(32) - 0.03, INSIDE + 0.05, 3, '%', {y: 1440, sub: 'EL OTRO', from: 0, dur: 0.35});
+  stamp(fx, t, INSIDE, S10, 'IBA DENTRO', 'ok', {y: 1400});
   ctaBanner(fx, t, S10 + 0.1, END - 0.4, 'SÍGUEME PARA MÁS DATOS RAROS');
 }
 
