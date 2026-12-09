@@ -1,0 +1,526 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #109 GUARDO — «Te lo guardo yo»: the communion money in the Banco de Mamá (0 % interest, 0 withdrawals) and the 18-year invoice.
+// Hook: communion boy ECU, coin eyes, under a rain of colourful notes and envelopes. Loop: grandma slips him 20 €, mum's palm comes back in -> same framing as frame 0.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner, bigCounter} from '/lib/promo.js';
+import {stamp} from '/lib/steps.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR, V} = COL;
+const ctx = await setup({look: 'clean'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#7cc4ff'], [.6, '#b9e2ff'], [1, '#e6f6ff']]);
+scene.background = SKY; camera.far = 800; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 6) { sun.target.position.copy(p); sun.position.set(p.x + 8, p.y + 16, p.z + 12); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 120}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const flat = (tex, rx, ry) => { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const white = M(0xffffff), gold = M(0xffc83d, {m: .5, r: .35, g: 1});
+
+// ============================================================ PROPS: notes + envelopes ============================================================
+const NOTE = [['10', '#ffd95e'], ['20', '#ff9ec4'], ['50', '#7ee0b0'], ['100', '#b9a3ff']].map(([v, c]) => new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: 1, map: canvasTex(256, 128, (g, w, h) => {
+  g.fillStyle = c; rr(g, 0, 0, w, h, 14); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 7; rr(g, 9, 9, w - 18, h - 18, 10); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(200, 64, 34, 0, 7); g.fill();
+  g.fillStyle = '#25305a'; g.font = '800 70px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v + ' €', 104, 70); g.font = '800 34px B'; g.fillText('€', 200, 68); })}));
+const ENV = ['#ffffff', '#ffe3ef', '#e3f1ff'].map(c => new THREE.MeshStandardMaterial({side: THREE.DoubleSide, roughness: 1, map: canvasTex(256, 170, (g, w, h) => {
+  g.fillStyle = c; rr(g, 0, 0, w, h, 10); g.fill(); g.strokeStyle = '#d7c7e6'; g.lineWidth = 6; g.beginPath(); g.moveTo(8, 10); g.lineTo(w / 2, h * 0.58); g.lineTo(w - 8, 10); g.stroke();
+  g.fillStyle = '#ff4f7b'; g.beginPath(); g.arc(w / 2, h * 0.58, 17, 0, 7); g.fill(); g.fillStyle = '#7a5aa8'; g.font = '700 26px B'; g.textAlign = 'center'; g.fillText('para el niño', w / 2, h - 18); })}));
+const noteGeo = new THREE.PlaneGeometry(0.34, 0.17), envGeo = new THREE.PlaneGeometry(0.34, 0.225);
+const mkNote = (k, parent = scene) => mesh(noteGeo, NOTE[k % 4], 0, -50, 0, parent, false);
+const mkEnv = (k, parent = scene) => mesh(envGeo, ENV[k % 3], 0, -50, 0, parent, false);
+// falling rain pool
+const RAIN = Array.from({length: 40}, (_, i) => ({m: i % 4 === 3 ? mkEnv(i) : mkNote(i), r: [0, 1, 2, 3, 4, 5].map(k => rnd(i * 7 + k))}));
+function rainAt(t, c, on, {w = 2.0, h = 2.6, d = 1.8, speed = 0.9, avoid = 0.34} = {}) {
+  RAIN.forEach(({m, r}, i) => { m.visible = on; if (!on) return;
+    const sp = speed * (0.7 + 0.6 * r[0]), y = c.y + h * 0.55 - ((t * sp + r[1] * h) % h); let x = c.x + (r[2] - 0.5) * w; const z = c.z + (r[3] - 0.3) * d;
+    if (z > c.z + 0.15 && Math.abs(x - c.x) < avoid) x = c.x + Math.sign(x - c.x || 1) * (avoid + Math.abs(x - c.x) * 0.5); // keep the face clear
+    m.position.set(x + Math.sin(t * 2.2 + i) * 0.08, y, z); m.rotation.set(1.1 + Math.sin(t * 3 + i) * 0.7, t * (1 + r[4]) * 1.6 + i, Math.sin(t * 2.3 + i * 1.7) * 0.6); });
+}
+// coin-eyes decal
+const coinT = canvasTex(128, 128, (g, w) => { g.fillStyle = '#ffc928'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.strokeStyle = '#fff3a0'; g.lineWidth = 8; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.stroke();
+  g.fillStyle = '#8a5a00'; g.font = '800 74px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('€', 64, 70); });
+const coinM = new THREE.MeshBasicMaterial({map: coinT, transparent: true});
+
+// ============================================================ CHARACTERS ============================================================
+const son = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8});
+const boy = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'flat', shirt: 0xffffff, pants: 0x2d58b8, shoes: 0xffffff, eyes: 0x3a7ed8});
+const mom = makeCharacter2(scene, {hair: 0x6b3f2a, hairStyle: 'bun', shirt: 0xff6f91, pants: 0x4b5f9e, shoes: 0xffffff, eyes: 0x5a3a22});
+const gran = makeCharacter2(scene, {hair: 0xe6e6ee, hairStyle: 'bun', shirt: 0xb48be0, pants: 0x7a6a9a, eyes: 0x5a3a22, glasses: true});
+const aunt1 = makeCharacter2(scene, {hair: 0xc0603a, hairStyle: 'bun', shirt: 0x4fc3a1, pants: 0x5a6aa8, shoes: 0xffffff, eyes: 0x4a3a2a});
+const aunt2 = makeCharacter2(scene, {hair: 0x3a2a24, hairStyle: 'long', shirt: 0xffa24a, pants: 0x7a5aa8, shoes: 0xffffff, eyes: 0x3a6a4a});
+const ALL = [son, boy, mom, gran, aunt1, aunt2];
+// son: hoodie + strings
+{ const hood = mesh(new THREE.TorusGeometry(0.24, 0.11, 10, 24), son.mats.shirt, 0, 1.42, -0.12, son.body, false); hood.rotation.x = Math.PI / 2 - 0.5; hood.scale.set(1, 1.2, 1);
+  [-1, 1].forEach(s => mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 5), white, s * 0.07, 1.26, 0.25, son.body, false)); box(0.4, 0.16, 0.05, M(0xf0b400), 0, 0.98, 0.24, son.body, false); }
+// boy: flat combed hair with a side parting + sailor collar and blue neckerchief
+{ const hm = boy.mats.hairM; const fr = mesh(new THREE.SphereGeometry(0.2, 18, 12), hm, -0.1, 0.66, 0.2, boy.head, false); fr.scale.set(1.5, 0.42, 0.9); fr.rotation.z = 0.25;
+  const fr2 = mesh(new THREE.SphereGeometry(0.16, 16, 10), hm, 0.2, 0.64, 0.2, boy.head, false); fr2.scale.set(1.0, 0.4, 0.85); fr2.rotation.z = -0.2;
+  const part = mesh(new THREE.CapsuleGeometry(0.013, 0.32, 4, 8), boy.mats.skin, 0.12, 0.8, 0.0, boy.head, false); part.rotation.x = Math.PI / 2; part.rotation.z = 0.05;
+  const blue = M(0x2d58b8), stripeT = canvasTex(128, 96, (g, w, h) => { g.fillStyle = '#2d58b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(8, 8, w - 16, 6); g.fillRect(8, h - 14, w - 16, 6); g.fillRect(8, 8, 6, h - 16); g.fillRect(w - 14, 8, 6, h - 16); });
+  box(0.62, 0.42, 0.02, new THREE.MeshStandardMaterial({map: stripeT, roughness: 1}), 0, 1.25, -0.25, boy.body, false).rotation.x = 0.12;
+  [-1, 1].forEach(s => { const l = box(0.06, 0.22, 0.03, blue, s * 0.09, 1.3, 0.235, boy.body, false); l.rotation.z = s * 0.6; l.rotation.x = -0.25; });
+  const knot = mesh(new THREE.SphereGeometry(0.06, 12, 10), blue, 0, 1.18, 0.27, boy.body, false); knot.scale.set(1.2, 0.8, 0.6);
+  [-1, 1].forEach(s => { const tl = mesh(new THREE.ConeGeometry(0.06, 0.2, 8), blue, s * 0.04, 1.06, 0.26, boy.body, false); tl.rotation.z = Math.PI + s * 0.3; });
+  box(0.16, 0.13, 0.03, white, -0.15, 1.02, 0.235, boy.body, false); }
+// boy's coin eyes
+const coins = boy.eyes.map(e => { const c = mesh(new THREE.CircleGeometry(0.06, 24), coinM, 0, -0.005, 0.07, e, false); c.visible = false; return c; });
+// mother: apron, big red glasses (at the eyes, or at the nose tip in the bank), green accountant visor
+const momGl = grp(mom.head); { const rm = M(0xe8202f); [-0.15, 0.15].forEach(x => { const r = mesh(new THREE.TorusGeometry(0.13, 0.026, 10, 28), rm, x, 0, 0, momGl, false); });
+  mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 8), rm, 0, 0.02, 0, momGl, false).rotation.z = Math.PI / 2; [-1, 1].forEach(s => box(0.03, 0.03, 0.3, rm, s * 0.29, 0.02, -0.15, momGl, false)); }
+{ const ap = M(0xffffff); box(0.52, 0.5, 0.04, ap, 0, 0.82, 0.25, mom.body, false); box(0.3, 0.2, 0.04, ap, 0, 1.18, 0.27, mom.body, false); box(0.16, 0.08, 0.05, M(0xff6f91), 0, 0.82, 0.275, mom.body, false); }
+const visor = grp(mom.head); { const gm = M(0x33c27a, {g: 1, r: .4, t: true, o: .85}); const band = mesh(new THREE.TorusGeometry(0.41, 0.03, 8, 30), M(0x1f9a5c), 0, 0.56, 0, visor, false); band.rotation.x = Math.PI / 2 + 0.12;
+  const brim = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 30, 1, false, -Math.PI / 2, Math.PI), gm, 0, 0.6, 0.06, visor, false); brim.rotation.x = 0.28; brim.scale.set(1, 1, 1.2); }
+// mother's handbag (world object, placed at her hand)
+const bag = grp(); const bagFlap = grp(bag);
+{ const bm = M(0x26b8b0); mesh(RB(0.5, 0.36, 0.2, 0.06), bm, 0, 0, 0, bag); bagFlap.position.set(0, 0.18, -0.1); const fl = mesh(RB(0.52, 0.04, 0.24, 0.02), M(0x1e9d96), 0, 0, 0.12, bagFlap);
+  mesh(new THREE.SphereGeometry(0.035, 10, 8), gold, 0, -0.02, 0.24, bagFlap, false); const h = mesh(new THREE.TorusGeometry(0.16, 0.022, 8, 20, Math.PI), M(0x1e9d96), 0, 0.18, 0, bag, false); }
+// grandma: cardigan panels + purse
+{ const cm = M(0xd9c4f5); [-1, 1].forEach(s => box(0.22, 0.6, 0.05, cm, s * 0.17, 1.05, 0.22, gran.body, false)); [-1, 1].forEach(s => mesh(new THREE.SphereGeometry(0.025, 8, 6), white, s * 0.07, 1.1 - 0.0, 0.25, gran.body, false));
+  const pb = grp(gran.handL); pb.position.set(0, -0.2, 0.02); mesh(RB(0.3, 0.24, 0.12, 0.05), M(0xc0396b), 0, 0, 0, pb); }
+const granNote = mkNote(1, gran.handR); granNote.position.set(0.02, -0.12, 0.08); granNote.rotation.set(0, 0, Math.PI / 2);
+// fan of notes in the boy's hand (S3-S6)
+const fan = grp(boy.handR); fan.position.set(0, -0.1, 0.06);
+const fanN = [0, 1, 2, 3, 4].map(i => { const n = mkNote(i + 1, fan); n.position.set(0, 0.12, 0.01 * i); n.rotation.set(0, 0, (i - 2) * 0.28); n.geometry = noteGeo; return n; });
+fanN.forEach(n => { n.geometry = new THREE.PlaneGeometry(0.34, 0.17).translate(0, 0.07, 0); });
+const flyN = Array.from({length: 11}, (_, i) => i < 7 ? mkNote(i) : mkEnv(i));
+// the mother's foreground hand, palm up (child of the camera)
+const momHand = grp(camera);
+{ const sk = mom.mats.skin, sl = M(0xff6f91); const arm = mesh(new THREE.CapsuleGeometry(0.11, 0.6, 8, 16), sl, 0, 0, 0.42, momHand); arm.rotation.x = Math.PI / 2;
+  mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 20), white, 0, 0, 0.1, momHand, false);
+  const palm = mesh(new THREE.SphereGeometry(0.15, 20, 14), sk, 0, 0, -0.08, momHand); palm.scale.set(1.0, 0.42, 1.1);
+  [-0.09, -0.03, 0.03, 0.09].forEach((x, i) => { const f = mesh(new THREE.CapsuleGeometry(0.032, 0.13 - Math.abs(i - 1.5) * 0.02, 4, 10), sk, x, 0.02, -0.27 + Math.abs(i - 1.5) * 0.015, momHand); f.rotation.x = Math.PI / 2 + 0.25; });
+  const th = mesh(new THREE.CapsuleGeometry(0.035, 0.1, 4, 10), sk, -0.15, 0.03, -0.1, momHand); th.rotation.set(Math.PI / 2, 0, 0.9); }
+momHand.visible = false;
+
+const skins = new Map(ALL.map(c => [c, c.mats.skin.color.clone()]));
+function mkDrops(ch) { const dm = M(0x8fd3ff, {g: 1, r: .1}); return [-1, 1, 0.5].map(s => { const d = mesh(new THREE.SphereGeometry(0.05, 12, 10), dm, s * 0.4, 0.5, 0.15, ch.head, false); d.scale.set(1, 1.5, 1); d.visible = false; return d; }); }
+const sonDrops = mkDrops(son);
+function sweat(drops, t) { drops.forEach((d, i) => { d.visible = true; const q = (t * 1.5 + i * 0.37) % 1, s = i === 1 ? 1 : -1; d.position.set(s * (0.43 - q * 0.05) * (i === 2 ? 0.6 : 1), 0.62 - q * 0.5, i === 2 ? 0.3 : 0.12); }); }
+function expr(ch, mode, t, k = 1) {
+  const b = ch.brows, e = ch.eyes;
+  if (mode === 'talk') { ch.talk(t, 1); b.forEach(x => x.position.y = 0.56); }
+  if (mode === 'wonder') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.1, 1.3, 1); b.forEach(x => x.position.y = 0.62); e.forEach(x => x.scale.set(1.3 * k, 1.35 * k, 1)); }
+  if (mode === 'happy') { ch.smile.visible = true; ch.smile.scale.set(1.7, 1.7, 1); e.forEach(x => x.scale.set(1.05, 0.16, 1)); b.forEach(x => x.position.y = 0.6); }
+  if (mode === 'grin') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.9, 1.3, 1); e.forEach(x => x.scale.set(1.05, 0.55, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.45 : 0.45); x.position.y = 0.5; }); }
+  if (mode === 'sweet') { ch.smile.visible = true; ch.smile.scale.set(1.5, 1.2, 1); e.forEach(x => x.scale.set(1.05, 0.3, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.25 : -0.25); x.position.y = 0.6; }); }
+  if (mode === 'sus') { ch.smile.visible = true; ch.smile.scale.set(1.1, 0.25, 1); ch.smile.rotation.z = Math.PI + 0.15; e.forEach((x, i) => x.scale.set(1, i ? 1.05 : 0.5, 1)); b[0].position.y = 0.48; b[0].rotation.z = Math.PI / 2 + 0.35; b[1].position.y = 0.64; b[1].rotation.z = Math.PI / 2 + 0.35; }
+  if (mode === 'deadpan') { ch.smile.visible = true; ch.smile.scale.set(1.2, 0.12, 1); e.forEach(x => x.scale.set(1, 0.45, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2; x.position.y = 0.5; }); }
+  if (mode === 'sad') { ch.smile.visible = true; ch.smile.scale.set(1.2, -0.9, 1); ch.smile.position.y = 0.16; e.forEach(x => x.scale.set(1, 0.75, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.4 : -0.4); x.position.y = 0.55; }); }
+  if (mode === 'uhoh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.2, 0.35, 1); ch.mouthO.rotation.z = Math.sin(t * 7) * 0.15; b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.25, 1.3, 1)); }
+  if (mode === 'scream') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.6, 2.1 + Math.sin(t * 22) * 0.15, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.38 : -0.38); x.position.y = 0.61; }); e.forEach(x => x.scale.set(1.45 * k, 1.5 * k, 1)); }
+}
+function resetCh(ch, t) { ch.reset(t); ch.smile.position.y = 0.2; ch.smile.rotation.z = Math.PI; ch.mouthO.rotation.z = 0; ch.head.scale.set(1, 1, 1); ch.mats.skin.color.copy(skins.get(ch)); ch.root.visible = false; }
+function walk(ch, t, amp = 0.6, rate = 9) { const s = Math.sin(t * rate); ch.legL.rotation.x = s * amp; ch.legR.rotation.x = -s * amp; ch.armL.rotation.x = -s * amp * 0.8; ch.armR.rotation.x = s * amp * 0.8; ch.body.position.y = Math.abs(Math.cos(t * rate)) * 0.05; }
+const place = (ch, x, z, ry, s = 1, y = 0) => { ch.root.visible = true; ch.root.position.set(x, y, z); ch.root.rotation.y = ry; ch.root.scale.setScalar(s); };
+const hw = ch => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(v3(0, 0.36, 0)); };
+const faceCam = (ch, d, sd = 0, up = 0, lookUp = 0) => { const h = hw(ch), y = ch.root.rotation.y, fd = v3(Math.sin(y), 0, Math.cos(y)), rt = v3(fd.z, 0, -fd.x); return [h.clone().addScaledVector(fd, d).addScaledVector(rt, sd).add(v3(0, up, 0)), h.clone().add(v3(0, lookUp, 0))]; };
+
+// ============================================================ SET 1: communion party room (origin) ============================================================
+const room = grp();
+{ const wallT = pat.flowers('#ffc0d6', '#ffffff', '#ffd95e', {r: 0.075}), flT = pat.planks('#ffdca8', '#ffd194', '#e9b878');
+  const fl = mesh(new THREE.PlaneGeometry(12, 12), flat(flT, 6, 6), 0, 0, 1.5, room, false); fl.rotation.x = -Math.PI / 2;
+  const wall = (w, x, z, ry) => { const m = mesh(new THREE.PlaneGeometry(w, 5), flat(wallT, w / 1.4, 5 / 1.4), x, 2.5, z, room, false); m.rotation.y = ry; box(w, 0.16, 0.05, white, x + Math.sin(ry) * 0.02, 0.08, z + Math.cos(ry) * 0.02, room, false).rotation.y = ry; };
+  wall(12, 0, -3, 0); wall(12, 0, 7, Math.PI); wall(10, -5, 2, Math.PI / 2); wall(10, 5, 2, -Math.PI / 2);
+  { const ce = mesh(new THREE.PlaneGeometry(12, 12), M(0xfff4f8), 0, 3.6, 1.5, room, false); ce.rotation.x = Math.PI / 2; }
+  // garland of pennants on the back wall
+  const pc = ['#ff5f8f', '#ffd23f', '#4fd3c0', '#b48be0', '#ff9a4a'];
+  for (let i = 0; i < 22; i++) { const x = -5 + i * 0.47, y = 2.75 - Math.sin(i / 21 * Math.PI) * 0.45; const s = new THREE.Shape(); s.moveTo(-0.17, 0); s.lineTo(0.17, 0); s.lineTo(0, -0.34); s.closePath();
+    mesh(new THREE.ShapeGeometry(s), M(new THREE.Color(pc[i % 5]).getHex()), x, y, -2.96, room, false); }
+  // table + 3-tier cake
+  const tb = grp(room); tb.position.set(1.75, 0, -1.7); mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.07, 32), white, 0, 0.9, 0, tb); mesh(new THREE.CylinderGeometry(0.9, 0.86, 0.3, 32), M(0x9be7ff), 0, 0.78, 0, tb, false);
+  mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.86, 12), white, 0, 0.43, 0, tb);
+  [[0.42, 0.22, 0xffffff], [0.32, 0.2, 0xffc0d6], [0.22, 0.18, 0xffffff]].reduce((y, [r, h, c]) => { mesh(new THREE.CylinderGeometry(r, r, h, 28), M(c), 0, y + h / 2, 0, tb); mesh(new THREE.TorusGeometry(r, 0.025, 6, 28), M(0xff8fb8), 0, y + h, 0, tb, false).rotation.x = Math.PI / 2; return y + h; }, 0.935);
+  mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), M(0x7fd0ff), 0, 1.6, 0, tb, false); mesh(new THREE.SphereGeometry(0.03, 8, 6), M(0xffd23f, {e: 0xffb000, ei: 1}), 0, 1.7, 0, tb, false);
+  // balloons
+  [[-2.4, 2.3, -2.3, 0xff5f8f], [-1.8, 2.7, -2.6, 0xffd23f], [-2.9, 2.0, -2.0, 0x7ec8ff], [2.9, 2.5, -2.3, 0xb48be0], [3.5, 2.1, -1.8, 0x4fd3c0], [-3.6, 2.5, 3.5, 0xff9a4a], [3.6, 2.4, 4.6, 0xff5f8f]].forEach(([x, y, z, c]) => {
+    const b = mesh(new THREE.SphereGeometry(0.32, 22, 16), M(c), x, y, z, room); b.scale.set(1, 1.18, 1); mesh(new THREE.ConeGeometry(0.05, 0.08, 8), M(c), x, y - 0.4, z, room, false).rotation.x = Math.PI;
+    mesh(new THREE.CylinderGeometry(0.006, 0.006, y - 0.4, 4), white, x, (y - 0.4) / 2, z, room, false); });
+  // side cabinet with presents (front wall, behind mum)
+  const cab = grp(room); cab.position.set(2.6, 0, 6.6); box(2.2, 0.9, 0.6, M(0x8fd8ff), 0, 0.45, 0, cab); [[-0.6, 0xffd23f], [0.1, 0xb48be0], [0.65, 0x4fd3c0]].forEach(([x, c], i) => { box(0.42, 0.34 + i * 0.06, 0.38, M(c), x, 1.08 + i * 0.03, 0, cab); box(0.08, 0.36 + i * 0.06, 0.4, M(0xff5f8f), x, 1.08 + i * 0.03, 0, cab, false); });
+  // framed picture on the side wall
+  box(0.05, 0.8, 1.1, white, 4.96, 1.9, 4.2, room, false); box(0.06, 0.64, 0.94, M(0x9be7ff), 4.95, 1.9, 4.2, room, false);
+}
+
+// ============================================================ SET 2: hallway turned into the BANCO DE MAMÁ (x = HX) ============================================================
+const HX = 60, CZ = -3; // counter wall plane
+const hall = grp(); let SIGN;
+const stripeT = pat.stripes('#bff0d6', '#9fe5c2', {n: 2}), checkT = pat.checker('#ffffff', '#ffb6cb'), kitT = pat.tiles('#fff3a6', '#ffffff', {n: 2});
+{ const fl = mesh(new THREE.PlaneGeometry(9, 14), flat(checkT, 9 / 1.1, 14 / 1.1), HX, 0, 3, hall, false); fl.rotation.x = -Math.PI / 2;
+  const wm = (w, h) => flat(stripeT, w / 1.2, h / 1.2);
+  // back wall with the counter opening x∈[-1.1,1.1], y∈[1.05,2.25]
+  const pc = (w, h, x, y) => box(w, h, 0.12, wm(w, h), HX + x, y, CZ, hall, false);
+  pc(2.9, 6, -2.55, 3); pc(2.9, 6, 2.55, 3); pc(2.2, 1.05, 0, 0.525); pc(2.2, 3.75, 0, 2.25 + 3.75 / 2);
+  // side walls
+  [-1, 1].forEach(s => { const m = mesh(new THREE.PlaneGeometry(14, 6), wm(14, 6), HX + s * 4, 3, 3, hall, false); m.rotation.y = -s * Math.PI / 2; box(0.05, 0.16, 14, white, HX + s * 3.97, 0.08, 3, hall, false); });
+  box(8, 0.16, 0.05, white, HX, 0.08, CZ + 0.07, hall, false);
+  // front wall with the front door (open)
+  pc; { const fw = (w, x) => { const m = box(w, 6, 0.12, wm(w, 6), HX + x, 3, 9.6, hall, false); }; fw(3.3, -2.35); fw(3.3, 2.35); box(1.4, 3.6, 0.12, wm(1.4, 3.6), HX, 2.3 + 2.4, 9.6, hall, false);
+    box(1.5, 0.1, 0.2, white, HX, 2.35, 9.55, hall, false); [-1, 1].forEach(s => box(0.1, 2.4, 0.2, white, HX + s * 0.72, 1.2, 9.55, hall, false));
+    const dr = grp(hall); dr.position.set(HX - 0.7, 0, 9.6); dr.rotation.y = 1.7; box(1.36, 2.3, 0.07, M(0xff8fb8), 0.68, 1.15, 0, dr); mesh(new THREE.SphereGeometry(0.05, 10, 8), gold, 1.2, 1.1, 0.06, dr, false);
+    const land = mesh(new THREE.PlaneGeometry(4, 4), M(0xd9ccff), HX, 0, 11.6, hall, false); land.rotation.x = -Math.PI / 2; box(4, 6, 0.1, M(0xc5b4ff), HX, 3, 13.4, hall, false);
+    for (let i = 0; i < 5; i++) box(1.6, 0.18, 0.3, M(0xffffff), HX + 1.4, -0.09 - i * 0.18, 10.6 + i * 0.3, hall, false); }
+  { const ce = mesh(new THREE.PlaneGeometry(9, 18), M(0xffffff), HX, 3.8, 3, hall, false); ce.rotation.x = Math.PI / 2; }
+  // counter: white frame, ledge, glass, speaking hole, little sign
+  box(2.5, 0.12, 0.95, white, HX, 1.0, CZ, hall); [-1, 1].forEach(s => box(0.14, 1.32, 0.2, white, HX + s * 1.16, 1.68, CZ, hall, false)); box(2.46, 0.14, 0.2, white, HX, 2.3, CZ, hall, false);
+  const glass = mesh(new THREE.PlaneGeometry(2.2, 1.1), M(0xd8f4ff, {g: 1, r: .05, t: true, o: .06}), HX, 1.7, CZ, hall, false);
+  [[-0.55, 0.12], [-0.32, 0.05], [0.62, 0.1]].forEach(([x, w]) => { const st = mesh(new THREE.PlaneGeometry(w, 1.3), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false}), HX + x, 1.68, CZ + 0.01, hall, false); st.rotation.z = -0.5; st.scale.y = 0.85; });
+  mesh(new THREE.CircleGeometry(0.12, 24), M(0xffffff, {t: true, o: .55}), HX, 1.32, CZ + 0.005, hall, false);
+  const cajaT = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#ff5f8f'; rr(g, 0, 0, w, h, 18); g.fill(); g.fillStyle = '#fff'; g.font = '800 58px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CAJA 1', w / 2, h / 2 + 4); });
+  mesh(new THREE.PlaneGeometry(0.6, 0.22), new THREE.MeshStandardMaterial({map: cajaT, transparent: true, roughness: 1}), HX + 0.7, 2.1, CZ + 0.01, hall, false);
+  // BANCO DE MAMÁ sign
+  const signT = canvasTex(1024, 300, (g, w, h) => { g.fillStyle = '#ffc83d'; rr(g, 0, 0, w, h, 40); g.fill(); g.fillStyle = '#ff4f7b'; rr(g, 14, 14, w - 28, h - 28, 30); g.fill();
+    g.fillStyle = '#fff'; g.font = '800 128px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BANCO DE MAMÁ', w / 2, h / 2 + 10); });
+  SIGN = mesh(new THREE.PlaneGeometry(3.4, 1.0), new THREE.MeshStandardMaterial({map: signT, transparent: true, roughness: 1}), HX, 2.95, CZ + 0.08, hall, false);
+  // turn display on the back wall
+}
+const turnT = canvasTex(640, 300, (g, w, h) => { g.fillStyle = '#23305e'; rr(g, 0, 0, w, h, 30); g.fill(); g.fillStyle = '#ffffff'; g.font = '800 58px B'; g.textAlign = 'center'; g.fillText('SU TURNO', w / 2, 74);
+  g.fillStyle = '#ff5f8f'; g.font = '800 140px B'; g.fillText('0001', w / 2, 200); g.fillStyle = '#ffd23f'; g.font = '800 52px B'; g.fillText('ESPERE', w / 2, 268); });
+const turn = mesh(new THREE.PlaneGeometry(1.5, 0.7), new THREE.MeshStandardMaterial({map: turnT, transparent: true, roughness: 1}), HX + 2.55, 1.95, CZ + 0.08, hall, false);
+const turnBg = box(1.6, 0.8, 0.06, white, HX + 2.55, 1.95, CZ + 0.04, hall, false);
+// ticket dispenser
+const disp = grp(hall); disp.position.set(HX + 1.95, 0, 2.0);
+{ const red = M(0xff4f6a); mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 12), red, 0, 0.55, 0, disp); mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.05, 20), red, 0, 0.025, 0, disp); mesh(RB(0.36, 0.42, 0.3, 0.08), red, 0, 1.25, 0, disp);
+  box(0.16, 0.08, 0.01, white, 0, 1.2, 0.155, disp, false); box(0.12, 0.14, 0.01, white, 0, 1.12, 0.16, disp, false); }
+// stanchions with rope
+const posts = []; [-0.9, 0.9].forEach(x => [0.0, 1.7, 3.4].forEach(z => { const p = grp(hall); p.position.set(HX + x, 0, z); mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 12), gold, 0, 0.475, 0, p); mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.04, 20), gold, 0, 0.02, 0, p); mesh(new THREE.SphereGeometry(0.06, 12, 10), gold, 0, 0.97, 0, p, false); posts.push(v3(HX + x, 0.92, z)); }));
+{ const rope = M(0xd62f5a); [0, 1, 3, 4].forEach(i => { const a = posts[i], b = posts[i + 1]; const c = new THREE.QuadraticBezierCurve3(a, a.clone().lerp(b, 0.5).add(v3(0, -0.28, 0)), b); mesh(new THREE.TubeGeometry(c, 16, 0.025, 6), rope, 0, 0, 0, hall, false); }); }
+// kitchen behind the counter
+{ const fl = mesh(new THREE.PlaneGeometry(6, 3), flat(pat.checker('#ffffff', '#ffe08a'), 6 / 0.9, 3 / 0.9), HX, 0, CZ - 1.5, hall, false); fl.rotation.x = -Math.PI / 2;
+  const kw = mesh(new THREE.PlaneGeometry(6, 5), flat(kitT, 6 / 0.7, 5 / 0.7), HX, 2.5, CZ - 2.6, hall, false); [-1, 1].forEach(s => { const m = mesh(new THREE.PlaneGeometry(3, 5), flat(kitT, 3 / 0.7, 5 / 0.7), HX + s * 2.4, 2.5, CZ - 1.4, hall, false); m.rotation.y = -s * Math.PI / 2; });
+  box(1.4, 0.9, 0.6, M(0x7ec8ff), HX + 1.4, 0.45, CZ - 2.25, hall); box(1.44, 0.06, 0.64, white, HX + 1.4, 0.93, CZ - 2.25, hall, false); mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.18, 16), M(0xff5f8f), HX + 1.2, 1.05, CZ - 2.2, hall); }
+// cash register (kitchen side of the ledge) with a crank
+const reg = grp(hall); reg.position.set(HX - 0.62, 1.06, CZ - 0.3);
+const crank = grp(reg);
+{ const rm = M(0x4fd3c0); mesh(RB(0.56, 0.34, 0.46, 0.06), rm, 0, 0.17, 0, reg); const top = mesh(RB(0.4, 0.22, 0.18, 0.05), rm, 0, 0.42, -0.08, reg);
+  const regT = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#23305e'; rr(g, 0, 0, w, h, 12); g.fill(); g.fillStyle = '#7ee06a'; g.font = '800 60px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('€ € €', w / 2, h / 2 + 4); });
+  mesh(new THREE.PlaneGeometry(0.34, 0.13), new THREE.MeshBasicMaterial({map: regT}), 0, 0.44, 0.012, reg, false);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 10), white, -0.12 + i * 0.12, 0.35, 0.08 + j * 0.06, reg, false);
+  crank.position.set(-0.3, 0.2, 0); box(0.04, 0.04, 0.24, M(0xffc83d), -0.02, 0, 0.12, crank, false); const kn = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 10), M(0xff4f7b), -0.06, 0, 0.24, crank, false); kn.rotation.z = Math.PI / 2; }
+// linen closet with the pink vault door (left wall)
+const VZ = 2.4, VX = HX - 4 + 0.7, VY = 1.3;
+const vaultP = grp(hall); vaultP.position.set(VX + 0.02, VY, VZ + 0.88);
+{ const cw = M(0xffffff); const s = new THREE.Shape(); s.moveTo(-1.25, -1.3); s.lineTo(1.25, -1.3); s.lineTo(1.25, 1.3); s.lineTo(-1.25, 1.3); s.closePath(); const hp = new THREE.Path(); hp.absarc(0, 0, 0.86, 0, Math.PI * 2, true); s.holes.push(hp);
+  const front = mesh(new THREE.ExtrudeGeometry(s, {depth: 0.08, bevelEnabled: false, curveSegments: 40}), cw, VX - 0.08, VY, VZ, hall); front.rotation.y = Math.PI / 2;
+  box(0.7, 2.6, 0.06, cw, VX - 0.35, VY, VZ - 1.25, hall); box(0.7, 2.6, 0.06, cw, VX - 0.35, VY, VZ + 1.25, hall); box(0.7, 0.06, 2.5, cw, VX - 0.35, VY + 1.3, VZ, hall);
+  box(0.05, 2.6, 2.5, M(0xffe0ec), VX - 0.68, VY, VZ, hall, false);
+  // linen shelf above: folded sheets
+  box(0.72, 1.4, 2.5, cw, VX - 0.35, VY + 2.0, VZ, hall); [0xffb6cb, 0x9fd8ff, 0xfff3a6, 0xc9b6ff].forEach((c, i) => box(0.5, 0.16, 0.6, M(c), VX + 0.02, VY + 1.5 + (i % 2) * 0.17, VZ - 0.7 + Math.floor(i / 2) * 1.4, hall));
+  // interior: shelf, the communion money with cobwebs, Danish cookie tin, the tooth
+  box(0.6, 0.05, 1.6, M(0xffd1e0), VX - 0.38, VY - 0.45, VZ, hall, false);
+  const stk = grp(hall); stk.position.set(VX - 0.3, VY - 0.42, VZ - 0.2); [[0, 0.09, 2], [0, 0.27, 0], [0.02, 0.45, 3]].forEach(([x, y, c]) => { const side = M(0xffffff); const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.17, 0.34), [NOTE[c], NOTE[c], side, side, side, side]); b.position.set(x, y, 0); stk.add(b); box(0.13, 0.175, 0.03, M(0xff4f7b), x, y, 0.0, stk, false); });
+  for (let i = 0; i < 3; i++) { const e = mkEnv(i, stk); e.rotation.set(0, Math.PI / 2, 0.25 - i * 0.12); e.position.set(-0.1 + i * 0.04, 0.16, -0.38 - i * 0.05); }
+  const tin = grp(hall); tin.position.set(VX - 0.4, VY - 0.42, VZ + 0.4); mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 28), M(0x2f62c8), 0, 0.07, 0, tin); mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.04, 28), M(0x2f62c8), 0, 0.15, 0, tin); mesh(new THREE.TorusGeometry(0.205, 0.012, 6, 28), M(0xffd23f), 0, 0.15, 0, tin, false).rotation.x = Math.PI / 2;
+  const tinT = canvasTex(128, 128, (g, w) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.fill(); g.fillStyle = '#2f62c8'; g.font = '800 30px B'; g.textAlign = 'center'; g.fillText('GALLETAS', 64, 72); });
+  mesh(new THREE.CircleGeometry(0.14, 24), new THREE.MeshBasicMaterial({map: tinT}), 0, 0.172, 0, tin, false).rotation.x = -Math.PI / 2;
+  const cush = mesh(new THREE.SphereGeometry(0.12, 14, 10), M(0xe8304f), VX - 0.3, VY - 0.4, VZ + 0.0, hall); cush.scale.set(1, 0.35, 1);
+  const tooth = grp(hall); tooth.position.set(VX - 0.3, VY - 0.33, VZ + 0.0); mesh(RB(0.09, 0.08, 0.08, 0.035), white, 0, 0.03, 0, tooth); [-1, 1].forEach(s => mesh(new THREE.ConeGeometry(0.022, 0.06, 8), white, s * 0.025, -0.02, 0, tooth).rotation.x = Math.PI);
+  const webT = canvasTex(256, 256, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3; for (let a = 0; a < 6; a++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a * 0.3) * 260, Math.sin(a * 0.3) * 260); g.stroke(); }
+    for (let r = 40; r < 250; r += 42) { g.beginPath(); for (let a = 0; a <= 5; a++) { const x = Math.cos(a * 0.3) * r, y = Math.sin(a * 0.3) * r; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } });
+  const webM = new THREE.MeshBasicMaterial({map: webT, transparent: true, side: THREE.DoubleSide, depthWrite: false});
+  [[VY + 0.55, VZ - 0.75, 0], [VY - 0.35, VZ + 0.0, Math.PI / 2]].forEach(([y, z, r]) => { const wbm = mesh(new THREE.PlaneGeometry(0.6, 0.6), webM, VX - 0.3, y, z, hall, false); wbm.rotation.set(0, Math.PI / 2, r); });
+  const wb2 = mesh(new THREE.PlaneGeometry(0.45, 0.45), webM, VX - 0.36, VY - 0.25, VZ - 0.3, hall, false); wb2.rotation.set(0, Math.PI / 2, -Math.PI / 2);
+  // inside back light-pink
+}
+const vaultDoor = grp(vaultP);
+{ const pm = M(0xff8fb8), pd = M(0xff6fa0); const d = mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.2, 48), pm, 0, 0, -0.85, vaultDoor); d.rotation.z = Math.PI / 2; d.position.x = 0.1;
+  const ring = mesh(new THREE.TorusGeometry(0.72, 0.05, 10, 40), pd, 0.21, 0, -0.85, vaultDoor, false); ring.rotation.y = Math.PI / 2;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const b = mesh(new THREE.SphereGeometry(0.04, 8, 6), gold, 0.21, Math.sin(a) * 0.62, -0.85 + Math.cos(a) * 0.62, vaultDoor, false); }
+  const wh = grp(vaultDoor); wh.position.set(0.28, 0, -0.85); wh.name = 'wheel'; const wr = mesh(new THREE.TorusGeometry(0.3, 0.035, 8, 28), gold, 0, 0, 0, wh, false); wr.rotation.y = Math.PI / 2;
+  for (let i = 0; i < 3; i++) { const s = box(0.04, 0.6, 0.04, gold, 0, 0, 0, wh, false); s.rotation.x = i * Math.PI / 3; } mesh(new THREE.SphereGeometry(0.07, 12, 10), gold, 0.02, 0, 0, wh, false);
+  [-0.5, 0.5].forEach(y => box(0.12, 0.2, 0.12, gold, 0.06, y, 0, vaultDoor)); }
+const vaultWheel = vaultDoor.getObjectByName('wheel');
+// the form "SOLICITUD DE RETIRADA" (son's hands)
+const formT = canvasTex(512, 680, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff4f7b'; g.fillRect(0, 0, w, 150); g.fillStyle = '#fff'; g.font = '800 64px B'; g.textAlign = 'center'; g.fillText('SOLICITUD', w / 2, 70); g.fillText('DE RETIRADA', w / 2, 132);
+  g.fillStyle = '#23305e'; g.font = '700 40px B'; g.textAlign = 'left'; g.fillText('Importe: 850 €', 40, 230); g.fillText('Motivo: es mío', 40, 300); g.fillStyle = '#c5cbe0'; for (let i = 0; i < 4; i++) g.fillRect(40, 360 + i * 70, w - 80, 6);
+  g.fillStyle = '#23305e'; g.fillText('Firma:', 40, 640); });
+const form = mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshStandardMaterial({map: formT, roughness: 1, side: THREE.DoubleSide}), 0, -50, 0, scene, false);
+// wallet + moth
+const wallet = grp(); const walL = grp(wallet), walR = grp(wallet);
+{ const wm = M(0x8a5cf0); mesh(RB(0.26, 0.2, 0.03, 0.02), wm, -0.13, 0, 0, walL); mesh(RB(0.26, 0.2, 0.03, 0.02), wm, 0.13, 0, 0, walR); box(0.2, 0.14, 0.01, M(0xc9b6ff), 0.13, 0, 0.018, walR, false); }
+const moth = grp(); const mWing = [];
+{ const mb = M(0x9b8fb0); const b = mesh(new THREE.CapsuleGeometry(0.025, 0.07, 4, 8), mb, 0, 0, 0, moth, false); b.rotation.x = Math.PI / 2;
+  const wingS = new THREE.Shape(); wingS.moveTo(0, 0); wingS.quadraticCurveTo(0.12, 0.09, 0.16, 0.0); wingS.quadraticCurveTo(0.12, -0.08, 0, -0.02);
+  [-1, 1].forEach(s => { const w = grp(moth); const m = mesh(new THREE.ShapeGeometry(wingS), new THREE.MeshStandardMaterial({color: 0xf3e6c4, side: THREE.DoubleSide, roughness: 1}), 0, 0, 0, w, false); m.rotation.x = -Math.PI / 2; w.scale.x = s; mWing.push(w); });
+  [-1, 1].forEach(s => { const e = mesh(new THREE.SphereGeometry(0.012, 8, 6), M(0x111111), s * 0.015, 0.012, 0.045, moth, false); }); }
+moth.scale.setScalar(1.05);
+
+// ============================================================ RECEIPT ============================================================
+// legible close-up strip (texture scrolls as it prints)
+const RC = ['BANCO DE MAMÁ', 'FACTURA · 18 AÑOS', ['CROQUETAS ×14.600', '29.200 €'], ['LUZ (la que te dejas', 'encendida)  11.430 €'], ['WIFI', '8.760 €'], ['«¿ME LLEVAS?» ×2.300', '23.000 €'],
+  ['TÁPERS NO DEVUELTOS ×312', '3.120 €'], ['LAVADORAS ×4.380', '17.520 €'], ['«¡YA VOY!» ×9.000', '9.000 €']];
+const rcT = canvasTex(768, 2048, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); let y = 90;
+  const item = (a, b) => { g.fillStyle = '#23305e'; g.font = '800 54px B'; g.textAlign = 'left'; g.fillText(a, 40, y); y += 62; g.fillStyle = '#ff3d6e'; g.font = '800 54px B'; g.textAlign = 'right'; g.fillText(b, w - 40, y); y += 46; g.fillStyle = '#d5d9ea'; for (let x = 40; x < w - 40; x += 24) g.fillRect(x, y - 18, 12, 4); y += 40; };
+  for (let rep = 0; rep < 2; rep++) RC.forEach(r => { if (typeof r === 'string') { g.fillStyle = r.startsWith('BANCO') ? '#ff4f7b' : '#23305e'; g.font = '800 62px B'; g.textAlign = 'center'; g.fillText(r, w / 2, y); y += 90; } else item(r[0], r[1]); }); });
+rcT.wrapT = THREE.RepeatWrapping;
+const rcHead = grp(); { const rm = M(0x4fd3c0); mesh(RB(1.25, 0.32, 0.5, 0.1), rm, 0, 0, 0, rcHead); box(1.0, 0.04, 0.05, M(0x23305e), 0, -0.15, 0.24, rcHead, false); const tx = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '800 64px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FACTURA', w / 2, h / 2 + 4); }); mesh(new THREE.PlaneGeometry(0.62, 0.12), new THREE.MeshBasicMaterial({map: tx, transparent: true}), 0, 0.03, 0.252, rcHead, false); }
+rcHead.position.set(HX - 0.45, 2.07, CZ + 1.4); rcHead.visible = false;
+const rcCU = mesh(new THREE.PlaneGeometry(0.9, 1.2, 1, 16), new THREE.MeshStandardMaterial({map: rcT, roughness: 1, side: THREE.DoubleSide}), 0, -50, 0, scene, false);
+{ const p = rcCU.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * 3.5) * 0.03); p.needsUpdate = true; rcCU.geometry.computeVertexNormals(); }
+// long ribbon along a path (hallway floor / street): rebuilt each frame up to length len
+const ribT = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#9aa3c8'; for (let y = 10; y < h; y += 22) g.fillRect(6, y, 20 + ((y * 7) % 26), 5); g.fillStyle = '#ff7aa0'; for (let y = 10; y < h; y += 22) g.fillRect(w - 18, y, 12, 5); });
+ribT.wrapS = ribT.wrapT = THREE.RepeatWrapping;
+function makeRibbon(pts, wdt, tile) { const curve = new THREE.CatmullRomCurve3(pts), N = 400, P = curve.getSpacedPoints(N), L = curve.getLength();
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * 2 * 3), uv = new Float32Array((N + 1) * 2 * 2), idx = [];
+  for (let i = 0; i <= N; i++) { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], d = b.clone().sub(a).setY(0).normalize(), sd = v3(-d.z, 0, d.x).multiplyScalar(wdt / 2);
+    const p = P[i]; [p.clone().add(sd), p.clone().sub(sd)].forEach((q, k) => { pos.set([q.x, q.y, q.z], (i * 2 + k) * 3); uv.set([k, i / N * L / tile], (i * 2 + k) * 2); }); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = mesh(geo, new THREE.MeshStandardMaterial({map: ribT, roughness: 1, side: THREE.DoubleSide}), 0, 0, 0, scene, false); m.receiveShadow = true;
+  return {m, N, L, set(len) { m.geometry.setDrawRange(0, Math.round(clamp(len / L) * N) * 6); }}; }
+const ribHall = makeRibbon([v3(HX - 0.5, 1.075, CZ - 0.25), v3(HX - 0.5, 1.075, CZ + 0.47), v3(HX - 0.48, 0.6, CZ + 0.53), v3(HX - 0.45, 0.012, CZ + 0.8), v3(HX - 0.3, 0.012, 0.5), v3(HX - 0.42, 0.012, 3.5), v3(HX - 0.2, 0.012, 6.5), v3(HX - 0.3, 0.012, 9.6), v3(HX + 0.2, 0.012, 11.4), v3(HX + 1.4, -0.5, 12.2)], 0.24, 0.6);
+
+// ============================================================ SET 3: the street (z = SZ) ============================================================
+const SZ = -400, street = grp();
+{ const lawn = mesh(new THREE.PlaneGeometry(400, 400), M(0x9fe8c0), 0, -0.02, SZ - 120, street, false); lawn.rotation.x = -Math.PI / 2;
+  const road = mesh(new THREE.PlaneGeometry(9, 300), M(0xa99cf0), 0, 0, SZ - 130, street, false); road.rotation.x = -Math.PI / 2;
+  for (let z = SZ + 10; z > SZ - 280; z -= 7) { const d = mesh(new THREE.PlaneGeometry(0.25, 3), white, 0, 0.01, z, street, false); d.rotation.x = -Math.PI / 2; }
+  [-1, 1].forEach(s => { const sw = mesh(new THREE.PlaneGeometry(3, 300), M(0xffd9b8), s * 6, 0.006, SZ - 130, street, false); sw.rotation.x = -Math.PI / 2; });
+  const HC = ['#ffb6cb', '#fff0a0', '#b8e6ff', '#c9b6ff', '#ffc89a', '#a8f0d0'];
+  const facT = HC.map(c => canvasTex(256, 256, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = '#ffffff'; g.fillRect(40 + i * 120, 30 + j * 110, 56, 70); g.fillStyle = '#7fb8ff'; g.fillRect(48 + i * 120, 38 + j * 110, 40, 54); } }));
+  const roofM = M(0xff8a7a);
+  let k = 0; [-1, 1].forEach(s => { for (let z = SZ - 4; z > SZ - 280; z -= 11) { const w = 9, h = 7 + rnd(k) * 5, ci = k % 6; const fm = new THREE.MeshStandardMaterial({map: facT[ci], roughness: 1}); fm.map = facT[ci].clone(); fm.map.needsUpdate = true; fm.map.wrapS = fm.map.wrapT = THREE.RepeatWrapping; fm.map.repeat.set(w / 4.5, h / 4.5);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(8, h, w), fm); b.position.set(s * 12, h / 2, z); b.castShadow = b.receiveShadow = true; street.add(b);
+      const rf = mesh(new THREE.ConeGeometry(6.2, 2.6, 4), roofM, s * 12, h + 1.3, z, street); rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, 1.2);
+      if (k % 2) { const tr = grp(street); tr.position.set(s * 7.8, 0, z - 5); mesh(new THREE.CylinderGeometry(0.15, 0.2, 2, 8), M(0xb07a4a), 0, 1, 0, tr); mesh(new THREE.SphereGeometry(1.3, 16, 12), M(0x5fd38f), 0, 2.6, 0, tr); }
+      k++; } });
+  // home building (pink) at the start, with its portal
+  const hb = box(10, 12, 12, new THREE.MeshStandardMaterial({map: facT[0].clone(), roughness: 1}), -12, 6, SZ + 9, street); hb.material.map.needsUpdate = true; hb.material.map.wrapS = hb.material.map.wrapT = THREE.RepeatWrapping; hb.material.map.repeat.set(2.5, 2.6);
+  box(0.3, 3, 2.4, M(0xff5f8f), -6.9, 1.5, SZ + 9, street); box(0.32, 2.6, 1.8, M(0x23305e), -6.85, 1.3, SZ + 9, street, false);
+  // clouds
+  [[-30, 40, SZ - 150], [25, 46, SZ - 190], [5, 52, SZ - 260], [-20, 36, SZ - 90]].forEach(([x, y, z]) => { const cg = grp(street); cg.position.set(x, y, z); [[0, 0, 4], [3.8, -0.8, 3], [-3.8, -0.8, 3], [1.6, 1.6, 3]].forEach(([a, b, r]) => mesh(new THREE.SphereGeometry(r, 16, 12), white, a, b, 0, cg, false).scale.set(1, 0.8, 0.7)); });
+}
+const ribPts = [v3(-6.8, 0.03, SZ + 9), v3(-5, 0.03, SZ + 9), v3(-1.0, 0.03, SZ + 6)]; for (let i = 1; i <= 26; i++) ribPts.push(v3(Math.sin(i * 0.7) * 1.6, 0.03, SZ + 6 - i * 10));
+const ribStreet = makeRibbon(ribPts, 3.0, 3.5);
+// a neighbour stepping over it + a dog, for scale
+const nei = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'short', shirt: 0x7ec8ff, pants: 0x4b5f9e, shoes: 0xffffff}); ALL.push(nei); skins.set(nei, nei.mats.skin.color.clone());
+
+// ============================================================ TIMING ============================================================
+const A1 = ws(5) - 0.05, A2 = ws(9) - 0.05, A3 = ws(10) - 0.05, A4 = ws(14) - 0.08, A5 = ws(17) - 0.05, SUCK0 = A5 + 0.08, LAST = ws(19) - 0.05, CLAC = LAST + 0.34;
+const A6 = ws(20) - 0.05, A7 = ws(24) - 0.05, A8 = ws(29) - 0.06, VAULT0 = A8 + 0.2, A9 = ws(33) - 0.05, BELL = A9 + 0.35, A10 = ws(35) - 0.05;
+const A11 = ws(36) - 0.25, A12 = ws(41) - 0.05, DENY = ws(43) + 0.25, A13 = ws(45) - 0.05, PRINT = A13 + 0.35, A14 = ws(48) - 0.2, A15 = ws(53) - 0.08, A16 = ws(56) + 0.05;
+const A17 = ws(59) - 0.05, A18 = ws(70) - 0.05, A19 = ws(72) - 0.05, DROP0 = ws(74), DROP1 = ws(80) + 0.3, A20 = ws(78) - 0.05, THUD = A20 + 0.5, A21 = ws(81) - 0.1, A22 = ws(83) + 0.1, END = we(85) + 0.3;
+const CUTS = [A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['El', 0], ['día', 1], ['de', 2], ['tu', 3]], [['comunión', 4, 4, C], ['te', 5], ['dieron', 6]], [['ochocientos', 7, 7, Y], ['cincuenta', 8, 8, Y], ['euros...', 9, 9, Y]],
+  [['y', 10], ['tu', 11], ['madre', 12, 12, P], ['dijo:', 13]], [['«Dámelos,', 14, 14, P], ['que', 15], ['te', 16]], [['los', 17], ['guardo', 18, 18, P], ['yo.»', 19]],
+  [['Once', 20, 20, Y], ['años', 21, 21, Y], ['después', 22]], [['intentas', 23], ['sacarlos', 24, 24, O]], [['del', 25], ['Banco', 26, 26, C], ['de', 27, 27, C], ['Mamá.', 28, 28, C]],
+  [['Intereses:', 29, 29, O]], [['cero', 30, 30, Y], ['por', 31, 31, Y], ['ciento.', 32, 32, Y]], [['Retiradas', 33, 33, O], ['permitidas:', 34]], [['ninguna.', 35, 35, P]],
+  [['«¿Y', 36], ['para', 37], ['qué', 38]], [['los', 39], ['quieres?»', 40, 40, P]], [['Y', 41], ['si', 42], ['insistes,', 43, 43, O]], [['te', 44], ['saca', 45], ['la', 46], ['factura:', 47, 47, C]],
+  [['dieciocho', 48, 48, Y], ['años', 49, 49, Y]], [['de', 50], ['comida,', 51, 51, O], ['luz', 52, 52, Y]], [['y', 53], ['wifi.', 54, 54, C]],
+  [['«Doscientos', 55, 55, Y], ['cuarenta', 56, 56, Y]], [['mil', 57, 57, Y], ['euros.»', 58, 58, Y]],
+  [['Así', 59], ['que', 60], ['lo', 61], ['más', 62]], [['probable', 63, 63, Y], ['es', 64], ['que', 65]], [['te', 66], ['quedes', 67], ['sin', 68]], [['los', 69], ['ochocientos', 70, 70, P], ['cincuenta...', 71, 71, P]],
+  [['y', 72], ['debiendo', 73, 73, P]], [['doscientos', 74, 74, P], ['treinta', 75, 75, P]], [['y', 76], ['nueve', 77, 77, P], ['mil', 78, 78, P]], [['ciento', 79, 79, P], ['cincuenta.', 80, 80, P]],
+  [['Sígueme', 81, 81, Y], ['para', 82], ['más', 83]], [['datos', 84, 84, C], ['raros.', 85, 85, C]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+const BOY = v3(0, 0, 0), MOM1 = v3(1.75, 0, 1.45);
+const _a = v3(0, 0, 0);
+function draw(t) {
+  camera.up.set(0, 1, 0); scene.background = SKY;
+  ALL.forEach(c => resetCh(c, t)); coins.forEach(c => c.visible = false); sonDrops.forEach(d => d.visible = false);
+  momHand.visible = false; bag.visible = false; form.position.y = -50; wallet.visible = false; moth.visible = false; rcCU.position.y = -50; rcHead.visible = false; granNote.visible = false; fan.visible = false;
+  flyN.forEach(n => n.position.y = -50); momGl.position.set(0, 0.38, 0.4); momGl.scale.setScalar(1); visor.visible = false;
+  const inRoom = t < A6 || t >= A21, inHall = t >= A6 && t < A21 && !(t >= A15 && t < A16), inStreet = t >= A15 && t < A16;
+  room.visible = inRoom; hall.visible = inHall; street.visible = inStreet; ribStreet.m.visible = inStreet; ribHall.m.visible = inHall;
+  let cp, lk, f = 40, shake = 0;
+  // ---------------------------------------------------------------- party room
+  if (inRoom) {
+    place(boy, 0, 0, 0, 0.74); const fin = t >= A22;
+    if (t < A1 || fin) { // HOOK / loop: ECU, coin eyes, rain of notes
+      expr(boy, 'wonder', t, 1.12); coins.forEach(c => c.visible = true); boy.head.rotation.x = -0.12; boy.head.rotation.z = Math.sin(t * 5) * 0.05;
+      boy.armL.rotation.set(-0.5, 0, -1.9 + Math.sin(t * 9) * 0.25); boy.armR.rotation.set(-0.5, 0, 1.9 - Math.sin(t * 9 + 1) * 0.25); boy.body.position.y = Math.abs(Math.sin(t * 9)) * 0.04;
+      const h = hw(boy); rainAt(t, h.clone().add(v3(0, 0.3, 0)), true);
+      cp = h.clone().add(v3(0.0, 0.0, 2.25)); lk = h.clone().add(v3(0, 0.0, 0)); f = 40; sunAt(h, 3);
+      if (fin) { const q = smooth(A22, A22 + 0.5, t); momHand.visible = true; momHand.position.set(lerp(0.6, 0.2, q), lerp(-0.95, -0.44, q), -1.45); momHand.rotation.set(0.35, -0.35, 0.12); granNote.visible = false; place(gran, -0.95, 0.35, 1.2);
+        boy.armR.rotation.set(-1.1, 0, 0.3); const n = flyN[0]; n.position.copy(boy.handR.localToWorld(v3(0, -0.12, 0.08))); n.rotation.set(0.2, 0, 1.2); }
+    } else rainAt(t, _a, false);
+    if (t >= A1 && t < A2) { // S2: aunts pinch his cheeks and stuff envelopes in his pocket
+      const k = (t - A1) / (A2 - A1); place(aunt1, -0.72, 0.2, Math.PI / 2 - 0.45); place(aunt2, 0.72, 0.2, -Math.PI / 2 + 0.45);
+      [aunt1, aunt2].forEach((a, i) => { expr(a, 'happy', t + i); a.body.rotation.x = 0.1; a.head.rotation.set(0.15, (i ? -1 : 1) * 0.3, 0); });
+      const pz = Math.sin(t * 16) * 0.5 + 0.5; aunt1.armR.rotation.set(-1.62 + pz * 0.08, 0, -0.5); aunt2.armL.rotation.set(-1.62 + (1 - pz) * 0.08, 0, 0.5);
+      aunt2.armR.rotation.set(-0.9 - Math.sin(k * Math.PI) * 0.4, 0, 0.6); const env = flyN[8]; env.position.copy(aunt2.handR.localToWorld(v3(0, -0.12, 0.05))); env.rotation.set(0, -Math.PI / 2, Math.PI / 2);
+      boy.head.scale.set(1 + 0.1 * pz, 1 - 0.07 * pz, 1); expr(boy, 'uhoh', t); boy.armL.rotation.set(0, 0, -0.3); boy.armR.rotation.set(0, 0, 0.3); boy.head.rotation.z = Math.sin(t * 16) * 0.08;
+      const h = hw(boy); cp = v3(lerp(0.15, -0.1, k), 1.85, lerp(4.0, 3.7, k)); lk = v3(0, 1.72, 0); f = 44; sunAt(h, 3);
+    }
+    if (t >= A2 && t < A3) { // S3: proud with the fan of notes, low angle, cake behind
+      const k = (t - A2) / (A3 - A2); fan.visible = true; fanN.forEach(n => n.visible = true); expr(boy, 'grin', t); boy.armR.rotation.set(-2.3 + Math.sin(t * 8) * 0.1, 0, 0.35); boy.armL.rotation.set(0, 0, -0.9); boy.body.rotation.z = Math.sin(t * 6) * 0.05;
+      const h = hw(boy); cp = h.clone().add(v3(lerp(-1.0, -0.85, k), -0.7, lerp(2.5, 2.3, k))); lk = h.clone().add(v3(0.15, 0.2, 0)); f = 44; sunAt(h, 3);
+    }
+    if (t >= A3 && t < A4) { // S4: the mother's hand enters the foreground, palm up
+      const k = (t - A3) / (A4 - A3); fan.visible = true; fanN.forEach(n => n.visible = true); boy.armR.rotation.set(-1.6, 0, 0.3); boy.root.rotation.y = 0.65; expr(boy, k < 0.45 ? 'grin' : 'uhoh', t); boy.head.rotation.x = -0.15;
+      const h = hw(boy); cp = v3(1.45, 1.75, 2.05); lk = h.clone().add(v3(0, -0.02, 0)); f = 42; sunAt(h, 3);
+      momHand.visible = true; const q = easeOutBack(clamp((t - A3 - 0.1) / 0.45)); momHand.position.set(lerp(0.9, 0.12, q), lerp(-1.3, -0.62, q), -1.45); momHand.rotation.set(0.3, -0.2, 0.08);
+    }
+    if (t >= A4 && t < A5) { // S5: mum, sweetly
+      boy.root.visible = false; place(mom, MOM1.x, MOM1.z, -2.3); expr(mom, 'sweet', t); mom.talk(t, 0.8); mom.head.rotation.z = 0.18 + Math.sin(t * 3) * 0.04; mom.head.rotation.x = 0.06; mom.armR.rotation.set(-1.35, 0, 0.25);
+      bag.visible = true; mom.root.updateMatrixWorld(true); bag.position.copy(mom.handL.localToWorld(v3(0, -0.25, 0))); bag.rotation.set(0, -2.3, 0); bagFlap.rotation.x = 0;
+      const [c, h] = faceCam(mom, lerp(3.1, 2.8, (t - A4) / (A5 - A4)), 0.55, -0.1); cp = c; lk = h.clone().add(v3(0, -0.12, 0)); f = 40; sunAt(h, 3);
+    }
+    if (t >= A5 && t < A6) { // S6: notes sucked into the bag, CLAC, last note goes too
+      place(mom, 1.05, 0.2, -1.1); boy.root.rotation.y = 0.9; expr(mom, t < CLAC ? 'grin' : 'happy', t); mom.armR.rotation.set(-1.0, 0, 0.1); mom.head.rotation.y = 0.2;
+      mom.root.updateMatrixWorld(true); bag.visible = true; bag.position.copy(mom.handR.localToWorld(v3(0, -0.24, 0.05))); bag.rotation.set(0, -0.6, 0); bagFlap.rotation.x = t < CLAC ? -1.9 : -1.9 * (1 - smooth(CLAC - 0.06, CLAC, t));
+      fan.visible = true; boy.armR.rotation.set(-1.5, 0, 0.2); boy.root.updateMatrixWorld(true); bag.updateMatrixWorld(true); const mouth = bag.localToWorld(v3(0, 0.15, 0));
+      flyN.forEach((n, i) => { const t0 = i === 4 ? LAST : SUCK0 + (i < 4 ? i * 0.09 : (i - 1) * 0.08); const q = clamp((t - t0) / 0.34);
+        const src = i < 5 ? fanN[i] : null; if (src) src.visible = t < t0;
+        if (q <= 0 || q >= 1) return; const a = src ? src.getWorldPosition(v3(0, 0, 0)) : boy.body.localToWorld(v3(-0.15 + (i % 3) * 0.08, 1.02, 0.25)); boy.root.updateMatrixWorld(true);
+        const e = q * q, c = a.clone().lerp(mouth, 0.5).add(v3(0, 0.45, 0)); n.position.copy(a).multiplyScalar((1 - e) * (1 - e)).addScaledVector(c, 2 * e * (1 - e)).addScaledVector(mouth, e * e); n.rotation.set(t * 9 + i, t * 7, t * 5); n.scale.setScalar(1 - 0.6 * e); });
+      if (t >= LAST) { expr(boy, 'scream', t); boy.armR.rotation.set(-1.9, 0, 0.2); } else expr(boy, 'uhoh', t);
+      cp = v3(0.5, 1.5, 3.9); lk = v3(0.5, 1.3, 0.2); f = 46; sunAt(v3(0.9, 0, 0.6), 3); shake = t > CLAC && t < CLAC + 0.2 ? 0.02 : 0;
+    }
+    if (t >= A21 && t < A22) { // S21: grandma slips him 20 € behind mum's back
+      const k = (t - A21) / (A22 - A21); place(gran, -0.62, -0.4, 0.45); expr(gran, 'grin', t); gran.armR.rotation.set(-1.2, 0, -0.35); granNote.visible = true; gran.head.rotation.set(-0.05, 0.1, 0.15); gran.body.rotation.x = 0.1;
+      gran.armL.rotation.set(-2.45, 0, 0.9); boy.armL.rotation.set(-0.9, 0, -0.4); expr(boy, 'wonder', t); boy.root.rotation.y = -0.35; coins.forEach(c => c.visible = k > 0.5);
+      const h = hw(boy); cp = h.clone().add(v3(lerp(0.0, -0.1, k), 0.52, 3.4)); lk = h.clone().add(v3(-0.3, 0.5, 0)); f = 42; sunAt(h, 3);
+    }
+    if (t < A1 || (t >= A2 && t < A6) || t >= A21) { }
+  }
+  // ---------------------------------------------------------------- hallway / bank
+  if (inHall) {
+    const MOMB = v3(HX, 0, CZ - 0.8); ribHall.set(0); disp.visible = true; SIGN.visible = true;
+    // vault state
+    const vOpen = t >= A8 ? smooth(VAULT0 + 0.25, VAULT0 + 0.95, t) * (t < A9 ? 1 : 1) : 0; vaultDoor.rotation.y = vOpen * 1.75; vaultWheel.rotation.x = smooth(VAULT0 - 0.1, VAULT0 + 0.3, t) * Math.PI * 1.5;
+    if (t >= A9) vaultDoor.rotation.y = 0;
+    turn.material.opacity = 1;
+    if (t < A7) { // S7: 11 years later — the teenager walks up the hallway (tracking back)
+      const k = (t - A6) / (A7 - A6); place(son, HX + 0.05, lerp(5.8, 3.6, k), Math.PI); walk(son, t, 0.55, 9); expr(son, 'grin', t); son.head.rotation.x = -0.05;
+      const [c, h] = faceCam(son, 3.0, 0.3, -0.1); cp = c; lk = h.clone().add(v3(0, -0.12, 0)); f = 42; sunAt(h, 4);
+    } else if (t < A8) { // S8: general — BANCO DE MAMÁ, he takes ticket 0001 (alone in the queue)
+      const k = (t - A7) / (A8 - A7); place(son, HX + lerp(0.9, 1.2, smooth(0, 0.4, k)), lerp(2.6, 2.3, k), Math.PI / 2 + 0.35); expr(son, 'grin', t); son.armR.rotation.set(-1.4 * smooth(0.3, 0.6, k), 0, 0.2);
+      cp = v3(lerp(HX + 0.5, HX + 0.7, k), 1.9, lerp(7.4, 6.9, k)); lk = v3(HX + 0.55, 1.75, CZ); f = 48; sunAt(v3(HX, 0, 2), 8);
+    } else if (t < A9) { // S9: the vault in the linen closet opens
+      const k = (t - A8) / (A9 - A8); place(son, VX + 1.05, VZ + 1.75, -Math.PI / 2 - 0.55); expr(son, vOpen > 0.5 ? 'wonder' : 'grin', t); son.body.rotation.x = 0.12; son.head.rotation.y = -0.2;
+      cp = v3(VX + lerp(3.4, 3.1, k), 1.6, VZ - 0.55); lk = v3(VX + 0.1, 1.3, VZ + 0.55); f = 46; sunAt(v3(VX, 0, VZ), 4);
+    } else if (t < A10) { // S10: alone at the counter, rings... nobody. Through the glass.
+      place(son, HX + 0.1, CZ + 0.85, Math.PI); expr(son, 'grin', t); const k = (t - A9) / (A10 - A9);
+      const ring = t > BELL && t < BELL + 0.25; son.armR.rotation.set(-1.25, 0, 0.1 + (ring ? 0.0 : 0.1)); son.body.position.y = ring ? -0.02 : 0; son.head.rotation.x = 0.05;
+      const [c, h] = faceCam(son, lerp(3.0, 2.8, k), 0.15, -0.1); cp = c; lk = h.clone().add(v3(0, -0.12, 0)); f = 42; sunAt(h, 4);
+    } else if (t < A11) { // S10b: turn display "0001 · ESPERE" with the empty queue
+      place(son, HX + 0.1, CZ + 0.85, Math.PI); expr(son, 'sad', t); turn.material.opacity = (Math.floor((t - A10) * 4) % 2) ? 1 : 0.65;
+      const k = (t - A10) / (A11 - A10); cp = v3(HX + lerp(1.55, 1.7, k), 1.6, CZ + lerp(3.4, 3.1, k)); lk = v3(HX + 2.35, 1.6, CZ); f = 44; sunAt(v3(HX + 2, 0, CZ), 4);
+    } else if (t < A12) { // S11: mum appears behind the glass: visor, glasses at the nose tip, eyebrow up
+      place(mom, MOMB.x, MOMB.z, 0); visor.visible = true; momGl.position.set(0, 0.2, 0.47); momGl.scale.setScalar(0.92); expr(mom, 'sus', t); mom.talk(t, ws(36) < t && t < we(40) ? 0.8 : 0); mom.brows[1].position.y = 0.66;
+      const pop = easeOutBack(clamp((t - A11) / 0.3)); mom.root.position.y = lerp(-0.9, 0, pop); mom.body.rotation.x = 0.12; mom.head.rotation.x = -0.05; mom.head.rotation.z = Math.sin(t * 2) * 0.05;
+            const h = hw(mom), k = (t - A11) / (A12 - A11); cp = v3(HX + lerp(0.22, 0.12, k), h.y - 0.1, CZ + lerp(2.1, 1.85, k)); lk = h.clone().add(v3(0, -0.1, 0)); f = 40; sunAt(h, 4);
+    } else if (t < A13) { // S12: he insists with the form -> DENEGADA
+      place(son, HX + 0.1, CZ + 0.85, Math.PI); expr(son, t < DENY ? 'uhoh' : 'sad', t); sweat(sonDrops, t); son.armL.rotation.set(-1.35, 0, 0.25); son.armR.rotation.set(-1.35, 0, -0.25); son.head.rotation.x = 0.08;
+      son.root.updateMatrixWorld(true); const fp = son.body.localToWorld(v3(0, 1.1, 0.62)); form.position.copy(fp); form.rotation.set(0, 0, Math.sin(t * 20) * 0.02); form.rotation.y = 0; form.lookAt(fp.clone().add(v3(0, 0.1, -1)));
+      place(mom, MOMB.x - 0.75, MOMB.z - 0.2, 0.3); visor.visible = true; momGl.position.set(0, 0.2, 0.47); momGl.scale.setScalar(0.92); expr(mom, 'sus', t);
+      const h = hw(son); cp = v3(HX + 0.25, 1.68, CZ - 2.2); lk = h.clone().add(v3(0, -0.32, 0)); f = 40; sunAt(h, 4); shake = t > DENY && t < DENY + 0.15 ? 0.015 : 0;
+    } else if (t < A14) { // S13: she cranks the register, the receipt shoots out under the glass
+      place(mom, MOMB.x - 0.1, MOMB.z, 0.2); visor.visible = true; momGl.position.set(0, 0.2, 0.47); momGl.scale.setScalar(0.92); expr(mom, 'deadpan', t); mom.armR.rotation.set(-0.8, 0, -0.1);
+      mom.armL.rotation.set(-1.2 + Math.sin((t - A13) * 16) * 0.35, 0, 0.35); crank.rotation.x = -(t - A13) * 16; ribHall.set(Math.max(0, t - PRINT) * 9);
+      const k = (t - A13) / (A14 - A13); cp = v3(HX - lerp(0.75, 0.9, k), 1.35, CZ + lerp(2.6, 2.35, k)); lk = v3(HX - 0.3, 1.5, CZ - 0.4); f = 42; sunAt(v3(HX, 0, CZ), 4); shake = 0.006;
+    } else if (t < A15) { // S14: legible close-up of the never-ending receipt
+      place(mom, MOMB.x - 0.1, MOMB.z, 0.2); visor.visible = true; ribHall.set(12 + (t - A14) * 9);
+      const k = (t - A14) / (A15 - A14); rcCU.position.set(HX - 0.45, 1.3, CZ + 1.4); rcCU.rotation.set(-0.05, 0.0, 0.0); rcT.offset.y = 0.392; rcT.repeat.y = 0.5; rcHead.visible = true; SIGN.visible = false;
+      cp = v3(HX - 0.45 + Math.sin(t * 1.3) * 0.04, 1.6, CZ + lerp(4.6, 4.4, k)); lk = v3(HX - 0.45, 1.6, CZ + 1.4); f = 34; sunAt(v3(HX, 0, CZ + 1), 4);
+    } else if (t < A17) { // S16: deadpan — "doscientos cuarenta mil euros"
+      place(mom, MOMB.x, MOMB.z, 0); visor.visible = true; momGl.position.set(0, 0.2, 0.47); momGl.scale.setScalar(0.92); expr(mom, 'deadpan', t); if (t < we(58)) mom.talk(t, 0.5); mom.head.rotation.x = -0.08; ribHall.set(40);
+      const h = hw(mom), k = (t - A16) / (A17 - A16); cp = v3(HX + 0.05, h.y - 0.1, CZ + lerp(2.5, 2.0, k)); lk = h.clone().add(v3(0, -0.12, 0)); f = 40; sunAt(h, 4);
+    } else if (t < A18) { // S17: he checks his wallet — balance 850 €
+      place(son, HX + 1.7, 0.6, Math.PI - 0.25); expr(son, 'uhoh', t); ribHall.set(40); son.armL.rotation.set(-1.1, 0, 0.35); son.armR.rotation.set(-1.1, 0, -0.35); son.head.rotation.x = 0.25;
+      son.root.updateMatrixWorld(true); wallet.visible = true; wallet.position.copy(son.body.localToWorld(v3(0, 1.0, 0.5))); wallet.rotation.set(-0.7, Math.PI - 0.25, 0); walL.rotation.y = 1.2; walR.rotation.y = -1.2;
+      const [c, h] = faceCam(son, lerp(3.1, 2.9, (t - A17) / (A18 - A17)), 0.25, 0.05); cp = c; lk = h.clone().add(v3(0, -0.3, 0)); f = 44; sunAt(h, 4);
+    } else if (t < A19) { // S18: close-up — he opens the wallet and a moth flies out
+      place(son, HX + 1.7, 0.6, Math.PI - 0.25); son.root.updateMatrixWorld(true); wallet.visible = true; const wp = son.body.localToWorld(v3(0, 1.0, 0.5)); wallet.position.copy(wp); wallet.rotation.set(-0.1, Math.PI - 0.25, 0);
+      const o = smooth(A18, A18 + 0.3, t); walL.rotation.y = 1.2 * (1 - o) + 0.12; walR.rotation.y = -1.2 * (1 - o) - 0.12; son.armL.rotation.set(-1.1, 0, 0.35 + o * 0.3); son.armR.rotation.set(-1.1, 0, -0.35 - o * 0.3); ribHall.set(40);
+      const q = clamp((t - A18 - 0.25) / 1.0); moth.visible = q > 0; moth.position.copy(wp).add(v3(Math.sin(q * 9) * 0.08 + q * 0.04, 0.08 + q * 0.3, -q * 0.32)); moth.rotation.set(-0.4, Math.PI - 0.25 + Math.sin(q * 6) * 0.5, 0); mWing.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(t * 40) * 0.9);
+      cp = wp.clone().add(v3(0.26, 0.12, -1.0)); lk = wp.clone().add(v3(0.0, 0.14, 0)); f = 42; sunAt(wp, 3);
+    } else if (t < A20) { // S19: face ECU — balance falls to -239.150 €
+      place(son, HX + 1.7, 0.6, Math.PI - 0.25); expr(son, 'scream', t, 1 + 0.2 * smooth(DROP0, DROP1, t)); son.head.rotation.x = -0.1; sweat(sonDrops, t); ribHall.set(40);
+      son.mats.skin.color.copy(skins.get(son)).lerp(new THREE.Color(0xc9e6ff), 0.5 * smooth(DROP0, DROP1, t));
+      const [c, h] = faceCam(son, lerp(2.8, 2.45, (t - A19) / (A20 - A19)), 0.05, -0.05); cp = c; lk = h.clone().add(v3(0, -0.1, 0)); f = 40; sunAt(h, 3); shake = 0.004;
+    } else { // S20: he faints backwards, mum unmoved behind the glass
+      disp.visible = false; place(son, HX + 1.7, 0.6, Math.PI); const q = smooth(A20 + 0.05, THUD, t), b = t > THUD ? Math.sin((t - THUD) * 22) * 0.06 * Math.exp(-(t - THUD) * 6) : 0;
+      son.root.rotation.set(q * 1.5 + b, Math.PI, 0); son.root.position.y = 0.12 * q; expr(son, 'scream', t); son.armL.rotation.set(0, 0, -1.2 * q); son.armR.rotation.set(0, 0, 1.2 * q); son.eyes.forEach(e => e.scale.set(1, t > THUD ? 0.1 : 1, 1)); son.mats.skin.color.copy(skins.get(son)).lerp(new THREE.Color(0xc9e6ff), 0.5);
+      place(mom, MOMB.x, MOMB.z, 0); visor.visible = true; momGl.position.set(0, 0.2, 0.47); momGl.scale.setScalar(0.92); expr(mom, 'deadpan', t); ribHall.set(40);
+      const k = (t - A20) / (A21 - A20); cp = v3(HX + lerp(2.5, 2.35, k), 1.65, lerp(-1.85, -1.7, k)); lk = v3(HX + 1.6, 0.75, 1.2); f = 46; sunAt(v3(HX, 0, 1), 5); shake = t > THUD && t < THUD + 0.2 ? 0.025 : 0;
+    }
+  }
+  // ---------------------------------------------------------------- street drone
+  if (inStreet) {
+    const k = (t - A15) / (A16 - A15); ribStreet.set(lerp(30, 280, smooth(0, 1, k * 0.85 + 0.15)));
+    place(nei, 0.9, SZ - 60, -0.4); expr(nei, 'scream', t); nei.armL.rotation.set(0, 0, -2.4); nei.armR.rotation.set(0, 0, 2.4);
+    cp = v3(lerp(6, 5, k), lerp(11, 15, k), SZ + 19 - k * 3); lk = v3(-1.5, 0, SZ - 40); f = 55; sunAt(v3(0, 0, SZ - 60), 90);
+  }
+  fov(f); setCam(camera, Array.isArray(cp) ? cp : [cp.x, cp.y, cp.z], Array.isArray(lk) ? lk : [lk.x, lk.y, lk.z], shake, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.5 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe0ee'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function flash(q, d = 0.1) { if (q < 0 || q > d) return; fx.fillStyle = `rgba(255,255,255,${0.8 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,24,70,.42)'); g.addColorStop(0.65, 'rgba(30,24,70,.16)'); g.addColorStop(1, 'rgba(30,24,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+// big speech bubble with «quotes», several lines; tail: 'down' | 'up', tx = tail x offset
+function bubble(t, t0, t1, x, y, lines, {size = 62, tx = -60, tail = 'down'} = {}) {
+  if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.25)) * clamp((t1 - t) / 0.12); const g = fx; g.save(); g.translate(x, y); g.scale(s, s); g.font = `800 ${size}px B`;
+  const w = Math.max(...lines.map(l => g.measureText(l).width)) + 90, lh = size * 1.08, h = lines.length * lh + 50;
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#1b2147'; g.lineWidth = 9; rr(g, -w / 2, -h / 2, w, h, 44); g.fill(); g.stroke();
+  const sy = tail === 'down' ? 1 : -1; g.beginPath(); g.moveTo(tx - 26, sy * (h / 2 - 5)); g.lineTo(tx - 50, sy * (h / 2 + 60)); g.lineTo(tx + 26, sy * (h / 2 - 5)); g.closePath(); g.fill(); g.stroke(); g.fillRect(tx - 30, sy > 0 ? h / 2 - 16 : -h / 2 + 2, 60, 14);
+  g.fillStyle = '#ff3d6e'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, 0, -h / 2 + 25 + lh * (i + 0.5) + 4)); g.restore(); }
+// balance counter: green while positive, red when negative
+function saldo(t, t0, t1, y) { if (t < t0 || t > t1) return; const p = easeOutBack(clamp((t - t0) / 0.25)) * clamp((t1 - t) / 0.15), k = smooth(DROP0, DROP1, t), v = Math.round(850 + (-239150 - 850) * (1 - Math.pow(1 - k, 2)));
+  const txt = (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('es-ES').replace(/\s/g, '.').replace(/,/g, '.') + ' €'; const g = fx; g.save(); g.translate(W / 2, y); g.scale(p, p);
+  g.font = '800 120px B'; const w = Math.max(640, g.measureText(txt).width + 110), h = 210; g.fillStyle = '#ffffff'; g.strokeStyle = '#1b2147'; g.lineWidth = 9; rr(g, -w / 2, -h / 2, w, h, 40); g.fill(); g.stroke();
+  g.fillStyle = '#1b2147'; rr(g, -150, -h / 2 - 34, 300, 64, 20); g.fill(); g.fillStyle = '#fff'; g.font = '800 44px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TU SALDO', 0, -h / 2 - 1);
+  g.fillStyle = v < 0 ? '#e8203a' : '#20b85a'; g.font = '800 120px B'; g.fillText(txt, 0, 26); g.restore(); }
+function card(t, t0, t1) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.28)) * clamp((t1 - t) / 0.15), g = fx; g.save(); g.translate(W / 2, 1440); g.rotate(-0.05); g.scale(s, s);
+  g.fillStyle = '#1b2147'; rr(g, -400, -105, 800, 210, 40); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 10; rr(g, -385, -90, 770, 180, 32); g.stroke();
+  g.fillStyle = '#ffd23f'; g.font = '800 120px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('11 AÑOS', 0, -12); g.fillStyle = '#fff'; g.font = '800 50px B'; g.fillText('DESPUÉS', 0, 62);
+  g.save(); g.translate(-300, -10); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 52, 0, 7); g.fill(); g.strokeStyle = '#1b2147'; g.lineWidth = 8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -38); g.stroke(); g.rotate((t - t0) * 14); g.beginPath(); g.moveTo(0, 0); g.lineTo(30, 0); g.stroke(); g.restore(); g.restore(); }
+function overlays(t) {
+  topShade();
+  [A1, A3, A6, A8, A10, A12, A14, A15, A16, A18, A20, A21].forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
+  bigCounter(fx, t, -0.3, A3, 850, '€', {y: 1600, from: 850, sub: 'DE LA COMUNIÓN'});
+  bubble(t, ws(14) - 0.05, A6 - 0.02, 540, 1480, ['«Dámelos, que te', 'los guardo yo»'], {size: 66, tx: 120});
+  flash(t - CLAC, 0.08);
+  card(t, A6 + 0.02, A7 - 0.05);
+  bigCounter(fx, t, ws(30) - 0.1, A9, '0,00', '%', {y: 1640, sub: 'INTERESES'});
+  bigCounter(fx, t, ws(34) - 0.2, A11, '0', null, {y: 1640, sub: 'RETIRADAS PERMITIDAS'});
+  bubble(t, ws(36) - 0.05, A12 - 0.02, 540, 1500, ['«¿Y para qué', 'los quieres?»'], {size: 72, tx: 0, tail: 'up'});
+  stamp(fx, t, DENY, A13, 'DENEGADA', 'error', {y: 1330});
+  bubble(t, ws(55) - 0.05, A17 - 0.02, 540, 1330, ['«Doscientos cuarenta', 'mil euros.»'], {size: 62, tx: 0, tail: 'up'});
+  bigCounter(fx, t, ws(57), A17, 240000, '€', {y: 1680, from: 10000, dur: 0.8, sub: 'LA FACTURA'});
+  saldo(t, A17 + 0.25, A18, 1560); saldo(t, A19, A21, 1560);
+  stamp(fx, t, ws(70) + 0.05, A19, 'SIN LOS 850 €', 'error', {y: 640});
+  ctaBanner(fx, t, ws(81) - 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
+}
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+// levels (ffmpeg volumedetect mean of each file + 20*log10(v)) are listed in NOTES.md; everything over speech <= -26 dB
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.2, trim: 21.9, fadeOut: [21.3, 0.6]},
+  {f: 'sfx/bed.mp3', t: 21.6, v: 0.2, trim: ws(81) - 21.6 - 0.05, fadeOut: [ws(81) - 21.6 - 0.9, 0.85]},
+  {f: 'sfx/rain.mp3', t: 0.0, v: 0.8},
+  {f: 'sfx/pinch.mp3', t: A1 + 0.12, v: 0.42},
+  {f: 'sfx/whoosh.mp3', t: A3 + 0.05, v: 0.3},
+  {f: 'sfx/suck.mp3', t: SUCK0, v: 0.33},
+  {f: 'sfx/clac.mp3', t: CLAC - 0.04, v: 1.0},
+  {f: 'sfx/clock.mp3', t: A6, v: 1.0},
+  {f: 'sfx/vault.mp3', t: VAULT0 - 0.1, v: 0.6},
+  {f: 'sfx/ding.mp3', t: BELL, v: 3.0},
+  {f: 'sfx/stamp.mp3', t: DENY - 0.02, v: 0.6},
+  {f: 'sfx/crank.mp3', t: A13 + 0.02, v: 0.4},
+  {f: 'sfx/unroll.mp3', t: PRINT, v: 0.55},
+  {f: 'sfx/whoosh.mp3', t: A15 - 0.08, v: 0.3},
+  {f: 'sfx/faint.mp3', t: A18 + 0.3, v: 0.3, trim: 0.75, fadeOut: [0.6, 0.15]},
+  {f: 'sfx/stamp.mp3', t: ws(70) + 0.03, v: 0.6},
+  {f: 'sfx/drop.mp3', t: DROP0, v: 0.16},
+  {f: 'sfx/faint.mp3', t: THUD - 0.06, v: 0.23, skip: 0.75, trim: 0.75},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
