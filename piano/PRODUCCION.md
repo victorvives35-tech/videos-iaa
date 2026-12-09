@@ -128,3 +128,13 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
 - **EL PADRE**: `{hair: 0x4a3526, hairStyle: 'short', shirt: 0x4fbf8f, pants: 0x6b5a4a, shoes: 0x5a4030, eyes: 0x4a3a2a}` + bigote (cápsula del color del pelo) y zapatillas de andar por casa de cuadros. Voz `roger`.
 - **LA ABUELA**: `{hair: 0xe6e6ee, hairStyle: 'bun', shirt: 0xb48be0, pants: 0x7a6a9a, eyes: 0x5a3a22, glasses: true}` + rebeca y bolso. Voz `lily`.
 - Las frases de los personajes las dicen SUS voces (no el narrador imitándolos) y salen en bocadillo grande con «comillas».
+
+## Lecciones de los vídeos 108-109 (aplicar siempre)
+- **Ritmo de la voz:** Harry al natural va lento (~0,065 s por carácter: 500 caracteres ≈ 31 s). Objetivo: vídeo de 24-30 s. Si la voz pasa de ~27 s, pon `"tempo"` por línea en `lines.json`
+  (narrador hasta 1.3, personajes hasta 1.15) y huecos cortos (`"gap"`: 0.08 narrador, 0.2-0.3 antes de la frase de un personaje) y ejecuta `python3 voice_tempo.py v/<nombre>`
+  (recoloca las tomas ya generadas, no gasta créditos; hay que volver a ejecutarlo si se relanza `tts_multi.py`).
+- **Zona inferior:** contadores, píldoras y sellos con `y ≤ 1490` (el 22 % de abajo lo tapa la interfaz de Shorts).
+- **Sombreado superior** (`topShade`): suave, `rgba(30,26,70,.24)` arriba y `.08` a 0.65; más oscuro ensucia los fondos pastel.
+- **Un rótulo cada vez:** bocadillo, contador y sello del mismo plano se suceden en el tiempo (uno sale antes de que entre el otro), no se apilan.
+- **Gafas, viseras y sombreros** no pueden tapar los ojos: si la expresión entorna los ojos, comprueba en captura que se siguen viendo.
+- **Planos de «qué grande es»** (submarino, tique por la calle): cámara baja y cercana con el objeto en diagonal y un `bigCounter` con la cifra; desde muy lejos o muy rasante no se entiende.

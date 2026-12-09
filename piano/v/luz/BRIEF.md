@@ -6,12 +6,12 @@ El chiste: tu padre detecta una bombilla encendida como un radar militar y monta
 ## Guion (definitivo; `tts_multi.py`, narrador `harry`, padre `roger`)
 1. harry: `[excited] Te dejas la luz del baño encendida y, a doce metros, el bigote de tu padre lo detecta.`
 2. roger: `[shouting] ¿Quién se ha dejado la luz?`
-3. harry: `Tiempo de respuesta: cuatro segundos. Coste de esa bombilla: dos milésimas de euro a la hora.`
+3. harry: `Cuatro segundos. Y eso que la bombilla gasta dos milésimas de euro a la hora.`
 4. roger: `[angry] ¿Tú te crees que soy el dueño de la compañía de la luz?`
-5. harry: `[laughs] Esa misma noche se duerme en el sofá con la tele de cincuenta y cinco pulgadas puesta. Intentas apagarla...`
+5. harry: `[laughs] Esa noche se duerme con la tele de cincuenta y cinco pulgadas puesta. Intentas apagarla...`
 6. roger: `[sleepy] No la quites... que la estoy viendo.`
 7. harry: `Así que lo más probable es que te quedes sin luz en el baño...`
-8. harry: `[whispers] y con el documental de ñus hasta las seis de la mañana.`
+8. harry: `[whispers] y con ñus hasta las seis de la mañana.`
 9. harry: `Sígueme para más datos raros.`
 Sin silencios muertos: huecos ≤ 0,15 s salvo antes de las frases del padre (0,2-0,3 s con su gesto).
 Cuenta: bombilla LED de 9 W × 1 h = 0,009 kWh × ~0,20 €/kWh ≈ 0,002 €.
