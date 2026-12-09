@@ -43,7 +43,7 @@ const night = {on: false};
 const tvLight = new THREE.PointLight(0xaef2ff, 0, 14, 1.0); scene.add(tvLight);
 const candleL = new THREE.PointLight(0xffb45a, 0, 5, 1.2); scene.add(candleL);
 function setNight(on) { night.on = on; SWAP.forEach(s => { s.m.map = on ? s.night : s.day; }); scene.background = on ? BG.night : BG.day;
-  if (on) { hemi.color.set(0xc4b4ff); hemi.groundColor.set(0x5a4ab0); hemi.intensity = 1.55; sun.color.set(0x9fb2ff); sun.intensity = 0.8; tvLight.intensity = 14; }
+  if (on) { hemi.color.set(0xd9ccff); hemi.groundColor.set(0x5a4ab0); hemi.intensity = 1.3; sun.color.set(0xb4c0ff); sun.intensity = 0.8; tvLight.intensity = 4.5; }
   else { hemi.color.set(0xffffff); hemi.groundColor.set(0xcfc6ba); hemi.intensity = 1.7; sun.color.set(0xfff6e8); sun.intensity = 1.9; tvLight.intensity = 0; }
   candleL.intensity = 0; }
 
@@ -205,6 +205,9 @@ const checkT = pat.checker('#d9473a', '#ffe1b0'); checkT.repeat.set(3, 3);
 // index fingers (shown when pointing/pressing)
 const finger = ch => { const f = mesh(new THREE.CapsuleGeometry(0.03, 0.12, 4, 8), ch.mats.skin, 0, -0.15, 0.03, ch.handR, false); f.visible = false; return f; };
 const dadF = finger(dad), sonF = finger(son);
+const dadFL = mesh(new THREE.CapsuleGeometry(0.03, 0.12, 4, 8), dad.mats.skin, 0, -0.15, 0.03, dad.handL, false); dadFL.visible = false;
+const candle2 = grp(); { mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 14), M(0xffffff), 0, 0.13, 0, candle2, false); mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 18), M(0xff8fb8), 0, 0, 0, candle2, false); const fl2 = mesh(new THREE.SphereGeometry(0.045, 10, 8), basic(0xffd24a), 0, 0.33, 0, candle2, false); fl2.scale.set(1, 1.9, 1); mesh(new THREE.SphereGeometry(0.11, 12, 10), basic(0xffb84a, {transparent: true, opacity: 0.35, depthWrite: false}), 0, 0.33, 0, candle2, false); } candle2.visible = false;
+const sock2 = grp(); { mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.6, 6), M(0x2a2540), 0, 0.92, 0, sock2, false); mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.16, 18), M(0xffffff), 0, 0.06, 0, sock2, false); mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 18), M(0xd8c36a), 0, -0.04, 0, sock2, false); } sock2.visible = false;
 // dad: closed-eye arcs
 const mkArcs = ch => ch.eyes.map(e => { const a = mesh(new THREE.TorusGeometry(0.075, 0.017, 8, 20, Math.PI), M(0x2a1e18), e.position.x, e.position.y - 0.01, e.position.z + 0.06, ch.head, false); a.rotation.z = Math.PI; a.visible = false; return a; });
 const dadArcs = mkArcs(dad);
@@ -299,10 +302,11 @@ let tvLast = -1;
 function draw(t) {
   camera.up.set(0, 1, 0);
   ALL.forEach(c => resetCh(c, t)); dadArcs.forEach(a => a.visible = false); bags.forEach(b => b.visible = false); sonDrops.forEach(d => d.visible = false); foam.forEach(f => f.visible = false);
-  dadF.visible = sonF.visible = false; armP.visible = false; mag.visible = false; remote.visible = false; candle.visible = false; brush.visible = false; zz.forEach(z => z.visible = false);
+  dadF.visible = sonF.visible = false; dadFL.visible = false; sock2.visible = false; candle2.visible = false; armP.visible = false; mag.visible = false; remote.visible = false; candle.visible = false; brush.visible = false; zz.forEach(z => z.visible = false);
   rings.forEach(r => r.visible = false); radar.visible = false; sirenDome.visible = false; stacheBuzz(t, 0); stache.rotation.z = 0; stache.scale.set(1, 1, 1); stache.position.y = 0.255;
   socketCap.visible = true; socketCap.scale.setScalar(1); bulb.visible = true; tape.visible = false; hLampM.emissiveIntensity = 0; SWH.rk.rotation.x = 0.25; SWB.rk.rotation.x = 0.25; tvBtn.position.z = -0.07;
   const isNight = t >= A13 && t < A24; if (isNight !== night.on || tvLast < 0) setNight(isNight);
+  if (night.on) { hemi.intensity = 1.3; sun.intensity = 0.8; tvLight.intensity = 4.5; } candleL.intensity = 0;
   bulbState(t < CLICK ? 1 : 0); if (t >= CLICK) SWB.rk.rotation.x = -0.25;
   clock.visible = t >= A23 && t < A24; if (isNight) { drawTV(t); } tvLast = t; tvScreen.material.color.set(isNight ? 0xffffff : 0x5a6aa0); if (!isNight) { tvG.fillStyle = '#2b3160'; tvG.fillRect(0, 0, 640, 360); tvG.fillStyle = 'rgba(255,255,255,.12)'; tvG.fillRect(60, 0, 120, 360); tvTex.needsUpdate = true; }
   tvLight.position.set(TVP.x, 1.6, TVP.z - 1.2);
@@ -350,9 +354,9 @@ function draw(t) {
     cp = v3(HC + 0.55, 0.6, z + 3.4); lk = v3(HC, 0.55, z - 0.2); f = 55; sunAt(v3(HC, 0, z), 4); shake = 0.01;
   }
   // ---------------------------------------------------------------- S8: skid + finger to the switch in slow motion — CLIC
-  else if (t < A8) { const k = (t - A7) / (A8 - A7), sk = smooth(0, 0.25, (t - A7)); place(dad, HX0 + 0.6, HZ1 + 0.8 + (1 - sk) * 0.6, Math.PI); dad.body.rotation.x = (1 - sk) * -0.3; expr(dad, t < CLICK ? 'alert' : 'deadpan', t, 1.1);
-    dad.armR.rotation.set(-lerp(0.9, 1.5, smooth(A7 + 0.15, CLICK, t)), 0, 0.05); dadF.visible = true; dad.head.rotation.y = -0.35;
-    const sw = SWB.s.getWorldPosition(v3(0, 0, 0)); cp = v3(HX1 - 0.06, 1.62, HZ1 + lerp(0.45, 0.38, k)); lk = v3(sw.x + 0.45, 1.6, sw.z + 0.42); f = 56; sunAt(sw, 3); shake = t > CLICK && t < CLICK + 0.15 ? 0.012 : 0;
+  else if (t < A8) { const k = (t - A7) / (A8 - A7), sk = smooth(0, 0.25, (t - A7)); place(dad, HX0 + 0.92 + (1 - sk) * 0.5, HZ1 + 0.5, 0.12); dad.body.rotation.z = (1 - sk) * 0.3; expr(dad, t < CLICK ? 'alert' : 'deadpan', t, 1.1);
+    const rch = smooth(A7 + 0.12, CLICK, t); dad.armL.rotation.set(0, -0.8 * rch, -0.15 - 1.5 * rch); dadFL.visible = true; dad.armR.rotation.set(0, 0, 0.45); dad.head.rotation.set(0, 0.08, t > CLICK ? 0.06 : 0);
+    const sw = SWB.s.getWorldPosition(v3(0, 0, 0)); cp = v3(HX0 + 0.95, 1.5, HZ1 + lerp(2.9, 2.65, k)); lk = v3(HX0 + 0.7, 1.45, HZ1 + 0.3); f = 52; sunAt(sw, 3); shake = t > CLICK && t < CLICK + 0.15 ? 0.012 : 0;
   }
   // ---------------------------------------------------------------- S9: the bulb, now off — "9 W" — sad face
   else if (t < A9) { const k = (t - A8) / (A9 - A8); const bp = bulb.getWorldPosition(v3(0, 0, 0)); bulb.rotation.z = Math.sin(t * 3) * 0.08;
@@ -389,17 +393,17 @@ function draw(t) {
   }
   // S16: the 55" TV, low and close past his slippers
   else if (t < A16) { const k = (t - A15) / (A16 - A15); dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true;
-    cp = v3(SOFA.x + lerp(0.75, 0.6, k), 0.85, 0.3); lk = v3(TVP.x - 0.1, 1.6, TVP.z); f = 58; sunAt(v3(0.4, 0, 2.5), 5);
+    cp = v3(SOFA.x + lerp(0.5, 0.35, k), 1.95, -1.02); lk = v3(TVP.x, 1.55, TVP.z); f = 64; sunAt(v3(0.4, 0, 2.5), 5);
   }
   // S17: you tiptoe to the TV with your finger out (the sleeping dad behind you)
   else if (t < A17) { const k = (t - A16) / (A17 - A16); dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true;
     place(son, lerp(-0.5, -0.7, k), lerp(1.7, 2.6, k), 0.1); tiptoe(son, t, 8); son.armR.rotation.set(-1.45, 0, 0.1); sonF.visible = true; expr(son, 'uhoh', t); son.head.rotation.set(0, -0.6, 0);
-    const h = hw(son); cp = v3(h.x + 0.4, h.y - 0.1, 4.35); lk = v3(h.x + 0.05, h.y - 0.28, h.z); f = 50; sunAt(h, 4);
+    tvLight.intensity = 1.5; const h = hw(son); cp = v3(h.x + 0.4, h.y - 0.1, 4.35); lk = v3(h.x + 0.05, h.y - 0.28, h.z); f = 50; sunAt(h, 4);
   }
   // S18: ECU — finger 1 cm from the red power button
   else if (t < A18) { const k = (t - A17) / (A18 - A17); const bp = tvBtn.getWorldPosition(v3(0, 0, 0)); armP.visible = true;
     const gap = lerp(0.18, 0.012, smooth(0, 0.85, k)); armP.position.copy(bp).add(v3(Math.sin(t * 40) * 0.003, Math.sin(t * 33) * 0.003, -0.03 - gap)); armP.rotation.set(0.15, 0.6, 0);
-    cp = bp.clone().add(v3(0.34, 0.1, -0.45)); lk = bp.clone().add(v3(-0.04, 0.0, -0.06)); f = 42; sunAt(bp, 3);
+    tvLight.intensity = 1.2; cp = bp.clone().add(v3(0.34, 0.1, -0.45)); lk = bp.clone().add(v3(-0.04, 0.0, -0.06)); f = 42; sunAt(bp, 3);
   }
   // S19: ECU dad, eyes shut... one snaps open, moustache twitches: «No la quites...»
   else if (t < A19) { dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true; const op = t > EYE;
@@ -411,20 +415,21 @@ function draw(t) {
   else if (t < A20) { dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true; dad.eyes[1].visible = true; dadArcs[1].visible = false; dad.eyes[1].scale.setScalar(1.3); dad.head.rotation.y = -0.3;
     if (t < we(73)) dad.mouthO.scale.set(1.0, 0.5 + Math.abs(Math.sin(t * 9)) * 0.7, 1);
     place(son, -0.25, 2.0, 0.45); son.legL.rotation.x = 0.4; son.legR.rotation.x = -0.25; son.body.position.y = 0.07; son.armR.rotation.set(-1.4, 0, 0.1); son.armL.rotation.set(-0.7, 0, -0.9); sonF.visible = true; expr(son, 'scream', t, 1.05); son.head.rotation.set(0, -0.1, 0);
-    son.mats.skin.color.copy(skins.get(son)).lerp(new THREE.Color(0xbfe6ff), 0.45); sweat(sonDrops, 0.3);
-    cp = v3(0.75, 1.6, 4.4); lk = v3(-0.12, 1.3, 1.0); f = 46; sunAt(v3(0, 0, 1.5), 4); shake = t < A19 + 0.12 ? 0.015 : 0;
+    son.mats.skin.color.copy(skins.get(son)).lerp(new THREE.Color(0xbfe6ff), 0.22); sweat(sonDrops, 0.3);
+    tvLight.intensity = 2.2; cp = v3(0.75, 1.6, 4.4); lk = v3(-0.12, 1.3, 1.0); f = 46; sunAt(v3(0, 0, 1.5), 4); shake = t < A19 + 0.12 ? 0.015 : 0;
   }
   // S21: bathroom at night: candle, you flip the switch... the bulb is gone (dad took it)
-  else if (t < A21) { const k = (t - A20) / (A21 - A20); bulb.visible = false; place(son, HC - 0.3, HZ1 - 0.55, Math.PI - 0.2); candle.visible = true; son.armL.rotation.set(-1.3, 0, 0.1); son.armR.rotation.set(-1.1, 0, -0.5);
+  else if (t < A21) { const k = (t - A20) / (A21 - A20); bulb.visible = false; place(son, HC - 0.3, HZ1 - 0.55, Math.PI - 0.2); candle.visible = true; son.armL.rotation.set(-1.75, 0, -0.25); son.armR.rotation.set(-1.1, 0, -0.5);
     const look = smooth(NOCLICK, NOCLICK + 0.25, t); son.head.rotation.set(-0.55 * look, 0.2, 0); expr(son, t > NOCLICK + 0.2 ? 'uhoh' : 'deadpan', t);
     const fp = flame.getWorldPosition(v3(0, 0, 0)); candleL.position.copy(fp).add(v3(0, 0.2, 0.2)); candleL.intensity = 4 + Math.sin(t * 30) * 0.6;
-    const h = hw(son); cp = v3(h.x + 0.25, 0.8, BZ + 0.35); lk = v3(h.x, h.y + 0.75, h.z - 0.6); socketCap.scale.setScalar(1.8); f = 52; sunAt(h, 3);
+    const h = hw(son); hemi.intensity = 0.55; sun.intensity = 0.1; candleL.intensity = 7 + Math.sin(t * 30) * 0.8; sock2.visible = true; sock2.position.set(h.x - 0.3, h.y + 0.5, h.z - 0.35); candle.visible = false; candle2.visible = true; candle2.position.set(h.x + 0.42, h.y - 0.58, h.z - 0.5); candleL.position.set(h.x + 0.4, h.y - 0.15, h.z - 0.75); sock2.rotation.z = Math.sin(t * 2.5) * 0.06;
+    cp = v3(h.x + 0.35, h.y - 0.15, h.z - 2.1); lk = v3(h.x + 0.02, h.y + 0.2, h.z); f = 50; sunAt(h, 3);
   }
   // S22: from the mirror: brushing your teeth by candlelight
   else if (t < A22) { const k = (t - A21) / (A22 - A21); bulb.visible = false; place(son, HC - 0.1, BZ + 1.45, Math.PI); candle.visible = true; brush.visible = true; foam.forEach(f => f.visible = true);
-    son.armL.rotation.set(-1.2, 0, 0.25); son.armR.rotation.set(-1.6 + Math.sin(t * 22) * 0.08, 0, -0.75); expr(son, 'deadpan', t); son.head.rotation.set(0, 0, Math.sin(t * 22) * 0.03);
-    const fp = flame.getWorldPosition(v3(0, 0, 0)); candleL.position.copy(fp).add(v3(0, 0.1, -0.25)); candleL.intensity = 4 + Math.sin(t * 30) * 0.6;
-    const h = hw(son); cp = v3(h.x + 0.1, h.y - 0.05, BZ + 0.15 + 2.6 * 0 + lerp(0.0, 0.05, k) + 0.0); cp.z = BZ + 0.14; lk = h.clone().add(v3(0, -0.3, 0)); f = lerp(66, 62, k); sunAt(h, 3);
+    son.armL.rotation.set(-0.2, 0, -0.2); son.armR.rotation.set(-1.6 + Math.sin(t * 22) * 0.08, 0, -0.75); expr(son, 'deadpan', t); hemi.intensity = 0.55; sun.intensity = 0.1; son.head.rotation.set(0, 0, Math.sin(t * 22) * 0.03);
+    const fp = flame.getWorldPosition(v3(0, 0, 0)); candle.visible = false; candle2.visible = true; { const hh = hw(son); candle2.position.set(hh.x + 0.33, hh.y - 0.64, hh.z - 0.41); candleL.position.set(hh.x + 0.6, hh.y - 0.45, hh.z - 0.7); } candleL.intensity = 1.5 + Math.sin(t * 30) * 0.2;
+    const h = hw(son); cp = v3(h.x + 0.1, h.y - 0.05, BZ + 0.15 + 2.6 * 0 + lerp(0.0, 0.05, k) + 0.0); cp.z = BZ + 0.14; lk = h.clone().add(v3(0, -0.1, 0)); f = lerp(66, 62, k); sunAt(h, 3);
   }
   // S23: «y con ñus»: the TV fills the frame
   else if (t < A23) { const k = (t - A22) / (A23 - A22); cp = v3(TVP.x + 0.2, TVP.y - 0.05, TVP.z - lerp(3.0, 2.6, k)); lk = v3(TVP.x + 0.2, TVP.y - 0.1, TVP.z); f = 44; sunAt(TVP, 4);
@@ -440,7 +445,7 @@ function draw(t) {
   // S25: morning: you switch on the hallway light (yawning)
   else if (t < A25) { drawClock('06:01'); const on = t > HCLICK; hLampM.emissiveIntensity = on ? 1.4 : 0; SWH.rk.rotation.x = on ? -0.25 : 0.25;
     place(son, HX0 + 0.62, -2.0, -Math.PI / 2); son.head.rotation.y = 0.85; son.armR.rotation.set(-1.45, 0, 0.0); sonF.visible = true; expr(son, 'wonder', t, 0.9); bags.forEach(b => b.visible = true); son.armL.rotation.set(-2.6, 0, -0.4);
-    const h = hw(son); cp = v3(h.x + 0.35, h.y - 0.05, h.z + 2.1); lk = v3(h.x - 0.1, h.y - 0.05, h.z - 0.2); f = 48; sunAt(h, 3);
+    const h = hw(son); cp = v3(h.x + 0.7, h.y + 0.2, h.z + 3.0); lk = v3(h.x - 0.12, h.y - 0.02, h.z); f = 44; sunAt(h, 3);
   }
   if (!cp) return;
   fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
@@ -477,7 +482,7 @@ function overlays(t) {
   stamp(fx, t, ws(84) - 0.05, A22 - 0.05, 'SIN LUZ EN EL BAÑO', 'error', {y: 1380});
   stamp(fx, t, ws(92) - 0.05, A24 - 0.05, 'ÑUS HASTA LAS 6:00', 'error', {y: 1400});
   flash(t - HCLICK, 0.12, '255,240,170');
-  ctaBanner(fx, t, ws(97) - 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
+  ctaBanner(fx, t, ws(97) - 0.05, A25 + 0.45, 'SÍGUEME PARA MÁS DATOS RAROS');
 }
 
 window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
