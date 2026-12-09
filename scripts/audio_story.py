@@ -7340,7 +7340,213 @@ def score_oz():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz}
+def score_solo():
+    def word_t(sub, after=0.0):
+        return next(w["start"] for w in words if w["start"] >= after - 1e-6 and sub.lower() in w["text"].lower())
+
+    def t0(name):
+        return shot(name)["t0"]
+
+    def t1(name):
+        return shot(name)["t1"]
+
+    t_end = words[-1]["end"]
+    tunes = {"dread": build_dread(), "jingle": build_jingle(), "sneak": build_sneak(), "puppy": build_puppy(),
+             "heist": build_heist(), "slow": build_slow(True)}
+
+    # ---- music: a whispered dread under the hook; sleigh-bell Christmas for the suburbs in winter; the sneaky bassoon for
+    # the gym set, the rubber spider and the venom; dread again from the wrangler to the scream; the "or not?" twist in
+    # pizzicato comedy (with a hole of silence on "in silence"); the cool bass for your side of it; pizzicato for the bite;
+    # Christmas brass for the box office; slow strings and harp for the sculptor
+    dread = {"hook": dict(drone=1, cel=0.8, trem=0.5), "hookb": dict(drone=1, trem=1, pulse=0.8, cel=0.6),
+             "real": dict(drone=1, cel=1), "real2": dict(drone=1, trem=1, pulse=0.7),
+             "wrangler": dict(drone=0.8, cel=0.8), "walk": dict(drone=1, cel=1, pulse=0.5), "walk2": dict(drone=1, cel=0.8, pulse=0.8),
+             "action": dict(drone=1, trem=0.8, pulse=1), "face": dict(drone=1, trem=1, pulse=1), "scream": dict(drone=1, trem=1, pulse=1, cel=0.6),
+             "scream2": dict(drone=1, trem=1, pulse=1)}
+    jingle = {"title": dict(bass=1, pah=1, bells=1, mel=1, glk=0.8, brass=1, drums=0.6), "winter": dict(bass=0.8, pah=0.8, bells=1, mel=0.9, cel=0.7, glk=0.6),
+              "gym": dict(bass=0.8, pah=0.8, bells=0.8, mel=1, glk=0.6, drums=0.4),
+              "box": dict(bass=1, pah=1, bells=0.8, mel=0.8, glk=0.6), "box2": dict(bass=1, pah=1, bells=0.8, mel=1, glk=0.8, drums=0.5),
+              "box3": dict(bass=1, pah=1, bells=1, mel=1, glk=0.8, brass=1, drums=0.7), "weeks": dict(bass=1, pah=1, bells=1, mel=1, glk=1, brass=1, drums=0.8)}
+    sneak = {"gym2": dict(bsn=1, pizz=0.8), "scene": dict(bsn=1, pizz=1, snap=0.6), "scene2": dict(bsn=1, pizz=1, glk=0.6, snap=0.8),
+             "rubber": dict(pizz=1, glk=1), "venom": dict(bsn=1, pizz=1), "venom2": dict(bsn=1, pizz=0.8, snap=0.8), "venom3": dict(bsn=0.8, pizz=0.6)}
+    puppy = {"myth": dict(pizz=1, xylo=1, clar=1, wood=1), "myth2": dict(pizz=1, clar=0.8, wood=0.6), "myth3": dict(pizz=0.6, xylo=0.8),
+             "myth4": dict(pizz=1, xylo=1, clar=1, wood=0.8), "pesci": dict(pizz=1, xylo=1, clar=1, wood=1, bsn=0.6),
+             "pesci2": dict(pizz=1, xylo=1, clar=1, wood=1), "scar": dict(pizz=0.8, xylo=0.8)}
+    heist = {"real3": dict(bass=1, keys=0.8, vib=0.7), "real4": dict(bass=1, hat=1, keys=1, lead=0.9), "ears": dict(bass=1, hat=0.8, vib=1, keys=0.6)}
+    slow = {"end": dict(pad=1, harp=1, bass=0.8, glk=0.7), "end2": dict(pad=1, harp=1, bass=1, solo=0.8),
+            "end3": dict(pad=1, harp=1, solo=1, bass=0.8, glk=0.6), "end4": dict(pad=1, harp=1, solo=1, bass=0.6, glk=0.8)}
+    music = np.zeros(N)
+    lv = {"dread": 0.85, "jingle": 0.8, "sneak": 0.85, "puppy": 0.85, "heist": 0.85, "slow": 0.9}
+    for name, arrg, restarts in [
+        ("dread", dread, [(0.0, 0), (t0("real"), 0), (t0("wrangler"), 0)]),
+        ("jingle", jingle, [(t0("title"), 0), (t0("box"), 0)]),
+        ("sneak", sneak, [(t0("gym2"), 0), (t0("venom"), 0)]),
+        ("puppy", puppy, [(t0("myth"), 0), (t0("pesci"), 0)]),
+        ("heist", heist, [(t0("real3"), 0)]),
+        ("slow", slow, [(t0("end"), 0)]),
+    ]:
+        plan = [(s["t0"], s["t1"], arrg.get(s["name"], {})) for s in SHOTS]
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    # "or not?": the record stops; "in silence": the music holds its breath (the mute icon) until the "shh"; the end thins out
+    drop(music, t0("myth") - 0.02, t0("myth") + 0.55, 0.9, fin=0.05, fout=0.3)
+    drop(music, 44.3, 45.95, 0.8, fin=0.12, fout=0.4)
+    music *= 1 - 0.45 * smooth((tt - (t_end - 0.6)) / 0.5)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({k: "hall" for k in ("hook", "hookb", "gym2", "scene", "scene2", "rubber", "real", "real2", "venom", "venom2", "venom3",
+                                          "wrangler", "walk", "walk2", "action", "face", "scream", "scream2", "myth", "myth2", "myth3",
+                                          "real4", "ears", "pesci", "pesci2")})
+        ROOMS.update({"title": "hall", "winter": "outdoor", "gym": "outdoor", "myth4": "room", "real3": "room", "scar": "room",
+                      "box": "room", "end": "room"})
+        swell_gaps(5.0)
+    whoosh_all(sfx)
+    CLAP = load("clap")
+
+    def loop_at(x, a, b, gain):
+        if MIX >= 2:
+            return bed_loop(sfx, x, a, b, gain, width=0.7)
+        n = int((b - a) * SR)
+        y = np.tile(x, n // len(x) + 1)[:n] * ar(n, 0.15, 0.2)
+        place(sfx, y, a, gain)
+
+    def skitter(a, b, rate=16.0, gain=0.05, key=1):  # eight hairy legs on skin or wood: tiny dry ticks, uneven
+        r = np.random.default_rng(int(a * 100) + key)
+        t = a
+        while t < b:
+            place(sfx, filt(r.standard_normal(int(0.012 * SR)), lo=2500, hi=9000) * np.linspace(1, 0, int(0.012 * SR)), t, gain * (0.5 + 0.5 * r.random()))
+            t += (0.5 + r.random()) / rate
+
+    def shh(t, sec=0.9, gain=0.12):  # a long "shhh"
+        n = int(sec * SR)
+        place(sfx, filt(rng.standard_normal(n), lo=1800, hi=6500) * ar(n, 0.08, 0.3), t, gain)
+
+    def scream(t, sec=1.4, gain=0.12):  # a stylised cartoon scream: a buzzy voice gliding up and wobbling (no real voice)
+        n = int(sec * SR)
+        tt_ = np.arange(n) / SR
+        f = 420 + 380 * np.minimum(tt_ / 0.25, 1) + 25 * np.sin(2 * np.pi * 7 * tt_)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        x = sum(np.sin(k * ph) / k for k in range(1, 9)) * (0.6 + 0.4 * np.sin(2 * np.pi * 5.5 * tt_))
+        x = filt(x, lo=300, hi=3800) * ar(n, 0.03, 0.4)
+        place(sfx, x / (np.max(np.abs(x)) + 1e-9), t, gain)
+
+    # ---- ambiences: winter wind outside; the big gym (crew murmur, hall tone); the mixing room hum; the office; the studio
+    sfx += wind(steps([(t0("winter"), t1("gym"), 1.0)], 0.3)) * 0.05
+    loop_at(babble(4.0, 7), t0("gym2"), t1("venom3"), 0.018)
+    loop_at(babble(4.0, 6), t0("wrangler"), t1("myth3"), 0.012)
+    loop_at(babble(4.0, 6), t0("real4"), t1("pesci2"), 0.015)
+    sfx += hum(steps([(t0("myth4"), t1("myth4"), 1.0), (t0("scar"), t1("scar"), 1.0)], 0.2)) * 0.025
+
+    # ---- the hook: legs tickle down your hair; the card; "for real!": a sting
+    skitter(0.25, 2.6, 14, 0.035)
+    place(sfx, S["slam"], cue_t("card", "hook"), 0.35)
+    place(hits, timpani(31, 1.4), 0.22, 0.22)
+    place(sfx, gulp(), 1.7, 0.12)
+    stinger(hits, t0("hookb") + 0.05, "dark", 0.5)
+    skitter(t0("hookb"), t1("hookb"), 22, 0.05, 2)
+    # ---- Marv; winter 1990 near Chicago: sleigh bells, the snow crunches under your boots
+    place(sfx, S["slam"], cue_t("card", "title"), 0.4)
+    place(hits, CR, t0("title"), 0.2)
+    place(sfx, sleigh(10), t0("winter") + 0.1, 0.08)
+    place(sfx, sleigh(8), word_t("Chicago") - 0.1, 0.06)
+    for k in range(8):
+        place(sfx, crunch(0.22, 20), t0("gym") + 0.15 + 0.38 * k, 0.05)
+    # ---- the set inside the gym: the crane up, a hammer in the distance, a whistle
+    place(sfx, S["whoosh"], t0("gym2") + 0.1, 0.1)
+    for k in range(3):
+        place(sfx, knock(), t0("gym2") + 0.9 + 0.32 * k, 0.05)
+    # ---- the scariest scene: the paper of the call sheet; you gulp; the kid smirks
+    place(sfx, page_flip(), t0("scene") + 0.15, 0.12)
+    place(sfx, gulp(), 17.95, 0.16)
+    place(hits, glock(84), 18.0, 0.05)
+    place(sfx, laugh(0.7, 330, 7.5), 19.7, 0.04)
+    skitter(20.1, 21.1, 18, 0.04, 3)
+    # ---- the rubber one: a squeaky toy, the props man laughs; the real one: the lid creaks open; "alive": a sting
+    place(sfx, squeak(1300, 2, 0.14), t0("rubber") + 0.25, 0.09)
+    place(sfx, laugh(0.8, 160, 6.0), 21.85, 0.07)
+    place(sfx, creak(0.7, 60, 110), 22.6, 0.12)
+    skitter(23.2, 24.5, 15, 0.04, 4)
+    stinger(hits, word_t("Viva", 24.0), "dark", 0.45)
+    # ---- the venom: "no": a buzzer; the deadpan: a sad trombone on the skull
+    place(sfx, buzzer(0.35), word_t("no", 27.0) + 0.05, 0.07)
+    sad_trombone(31.65, hits, 0.18)
+    # ---- the wrangler: the spider walks on your hand, then your head; your heart races
+    skitter(t0("walk") + 0.15, t1("walk"), 15, 0.05, 5)
+    skitter(t0("walk2"), t1("walk2"), 15, 0.05, 6)
+    for k in range(4):
+        place(sfx, heartbeat(), t0("walk2") + 0.1 + 0.5 * k, 0.12)
+    # ---- action! the slate claps; the spider lands on your face; the scream
+    place(sfx, woodblock(1050), word_t("acción", 37.5), 0.5)
+    place(sfx, woodblock(760), word_t("acción", 37.5) + 0.012, 0.3)
+    for k in range(5):
+        place(sfx, heartbeat(), t0("face") + 0.1 + 0.42 * k, 0.14)
+    riser(hits, t0("scream2"), 1.4, 0.35)
+    scream(t0("scream2") + 0.02, 1.2, 0.1)
+    place(hits, CR, t0("scream2"), 0.25)
+    place(hits, timpani(29, 1.4), t0("scream2"), 0.3)
+    # ---- or not? a record scratch; the director: "shh"; the calm spider snores; in post, the scream is slid in: a click, a whoosh
+    place(sfx, scratch(0.5, 12.0), t0("myth") + 0.02, 0.12)
+    place(sfx, S["pop"], 44.3, 0.1)
+    shh(45.5, 0.9, 0.09)
+    place(sfx, snore(1.2), t0("myth3") + 0.1, 0.04)
+    for k in range(3):
+        place(sfx, click(), 47.95 + 0.22 * k, 0.15)
+    place(sfx, zwip(0.4), 48.1, 0.1)
+    place(sfx, click(), 48.55, 0.3)
+    scream(48.62, 1.0, 0.07)
+    # ---- the real scream: a crash, the crew flinches, the REAL stamp
+    scream(t0("real4") + 0.03, 1.0, 0.09)
+    place(hits, CR, t0("real4") + 0.03, 0.2)
+    place(sfx, S["thud"], 52.15, 0.28)
+    place(hits, timpani(31, 0.9), 52.15, 0.25)
+    # ---- tarantulas can't hear: a pop on the ear; a question boing
+    place(sfx, S["pop"], 53.72, 0.12)
+    place(sfx, boing(180, 0.6), 54.42, 0.06)
+    # ---- the rehearsal: scripts rustle; the bite: a crunch, a yelp-whistle, the boy whimpers
+    place(sfx, page_flip(), t0("pesci") + 0.4, 0.08)
+    place(sfx, crunch(0.25, 30), 59.72, 0.22)
+    place(sfx, punch(0.5), 59.72, 0.15)
+    place(sfx, slide_whistle(1400, 2200, 0.25), 59.85, 0.05)
+    place(sfx, slide_whistle(900, 500, 0.7), 60.2, 0.04)
+    # ---- the scar: a glint
+    place(hits, glock(96), word_t("cicatriz", 61.0), 0.06)
+    place(hits, glock(103), word_t("cicatriz", 61.0) + 0.12, 0.05)
+    # ---- the box office: the card; 18; 70-80: a register; the bar shoots up to 285: riser, crash, cheers; twelve No.1 stamps
+    place(sfx, S["slam"], cue_t("card", "box"), 0.35)
+    place(sfx, chaching(), word_t("18", 63.5), 0.1)
+    place(sfx, chaching(), word_t("80", 67.0), 0.08)
+    riser(hits, 69.96, 1.0, 0.4)
+    place(hits, CR, 69.96, 0.28)
+    place(hits, timpani(31, 1.2), 69.96, 0.3)
+    place(sfx, CLAP, 70.1, 0.14)
+    for k in range(6):
+        place(sfx, S["pop"], 70.0 + 0.11 * k, 0.05)
+    for i in range(12):
+        a = 72.0 + i * (1.85 / 12)
+        place(sfx, S["thud"], a, 0.12)
+        place(sfx, click(), a + 0.01, 0.1)
+    place(sfx, CLAP, 73.9, 0.16)
+    place(hits, CR, 73.88, 0.18)
+    # ---- today, a sculptor: the chisel rings; the bronze: a harp; the glint on the spider; "this time, no scream": a wink
+    for k in range(7):
+        place(sfx, clink(), 75.0 + 0.22 * k, 0.07)
+        place(sfx, thunk(), 75.0 + 0.22 * k, 0.04)
+    harp_gliss(hits, t0("end2") + 0.1, 0.9, 0.18)
+    place(hits, glock(96), 78.95, 0.06)
+    place(hits, glock(103), 79.08, 0.05)
+    place(hits, glock(108), 80.95, 0.06)
+    skitter(80.0, 81.2, 10, 0.03, 7)
+    place(hits, timpani(29, 1.8), t_end + 0.05, 0.28)
+    place(hits, vibes(60, 2.4), t_end + 0.05, 0.22)
+    place(hits, vibes(67, 2.4), t_end + 0.05, 0.18)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
