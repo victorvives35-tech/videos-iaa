@@ -1,12 +1,63 @@
 [
- {"v": "harry", "text": "[excited] Si tu madre dice:", "at": 0, "tempo": 1.25},
- {"v": "alice", "text": "[cheerful] Bueno, pues nada, nos vamos.", "gap": 0.2, "tempo": 1.1},
- {"v": "harry", "text": "la mayoría se pone el abrigo. [serious] Error.", "gap": 0.12, "tempo": 1.25},
- {"v": "harry", "text": "Faltan catorce «pues nada», tres «a ver si nos vemos más»...", "gap": 0.08, "tempo": 1.25},
- {"v": "alice", "text": "[gasps] ¡Uy! ¿Y tu cuñada qué tal?", "gap": 0.22, "tempo": 1.1},
- {"v": "harry", "text": "[sighs] y vuelta a empezar. Una despedida en la puerta dura, de media, una hora y cuarenta y siete minutos.", "gap": 0.12, "tempo": 1.25},
- {"v": "harry", "text": "Tu padre lleva desde las seis con el coche en marcha.", "gap": 0.08, "tempo": 1.25},
- {"v": "harry", "text": "Así que lo más probable es que llegues a casa con barba...", "gap": 0.08, "tempo": 1.25},
- {"v": "harry", "text": "[whispers] y sin gasolina.", "gap": 0.1, "tempo": 1.2},
- {"v": "harry", "text": "Sígueme para más datos raros.", "gap": 0.15, "tempo": 1.25}
+ {
+  "v": "harry",
+  "text": "[excited] Si tu madre dice:",
+  "at": 0,
+  "tempo": 1.25
+ },
+ {
+  "v": "alice",
+  "text": "[cheerful] Bueno, pues nada, nos vamos.",
+  "gap": 0.2,
+  "tempo": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "la mayoría se pone el abrigo. [serious] Error.",
+  "gap": 0.12,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "Faltan catorce «pues nada», tres «a ver si nos vemos más»...",
+  "gap": 0.08,
+  "tempo": 1.25
+ },
+ {
+  "v": "alice",
+  "text": "[gasps] ¡Uy! ¿Y tu cuñada qué tal?",
+  "gap": 0.22,
+  "tempo": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "[sighs] y vuelta a empezar. Una despedida en la puerta dura, de media, una hora y cuarenta y siete minutos.",
+  "gap": 0.12,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "Tu padre lleva desde las seis con el coche en marcha.",
+  "gap": 0.08,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "Así que lo más probable es que llegues a casa con barba...",
+  "gap": 0.08,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "[whispers] y sin gasolina.",
+  "gap": 0.1,
+  "tempo": 1.2,
+  "take": 1
+ },
+ {
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "gap": 0.15,
+  "tempo": 1.25
+ }
 ]
