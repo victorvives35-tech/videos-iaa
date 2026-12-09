@@ -7,9 +7,12 @@ Este script prepara todo lo demás:
 
   python3 scripts/publish.py slot              # siguiente hueco libre del calendario
   python3 scripts/publish.py prep X            # build/X/upload.mp4 (<= 95 MB, 1080x1920)
-  python3 scripts/publish.py host X            # lo sube como asset de una release temporal -> URL pública
+  python3 scripts/publish.py host X            # lo sube a un repo temporal de Hugging Face -> URL pública
   python3 scripts/publish.py book X SLOT ID    # apunta el vídeo de YouTube en publish/schedule.json
-  python3 scripts/publish.py unhost X          # borra la release y su tag en cuanto YouTube lo ha descargado
+  python3 scripts/publish.py unhost X          # borra la copia de Hugging Face en cuanto YouTube la ha descargado
+
+`host`/`unhost` necesitan `pip install huggingface_hub hf_xet` y el token de escritura de Hugging Face
+guardado como secreto de red del entorno (huggingface.co): el proxy lo inyecta, aquí no se guarda ninguno.
 
 Calendario (hora de Madrid): 13/12/2026 a las 18:00 y, desde el 14/12/2026, cada día a las 10:00 y 18:00.
 """
@@ -21,7 +24,6 @@ import sys
 from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = 'victorvives35-tech/videos-iaa'
 TZ = ZoneInfo('Europe/Madrid')
 SCHEDULE = os.path.join(ROOT, 'publish', 'schedule.json')
 MAX_BYTES = 95 * 1024 * 1024  # el conector admite 100 MB; dejamos margen
@@ -94,24 +96,33 @@ def prep(story):
                       'seconds': round(dur2, 2)}))
 
 
+HF_REPO = 'vyro-uploads'  # repo de datos público y temporal en la cuenta del token
+
+
+def hf():
+    os.environ.setdefault('HF_TOKEN', 'proxy-injected')  # el proxy pone el token real
+    from huggingface_hub import HfApi
+    api = HfApi()
+    return api, f"{api.whoami()['name']}/{HF_REPO}"
+
+
 def host(story):
     path = os.path.join(ROOT, 'build', story, 'upload.mp4')
-    tag = f'upload-{story}'
-    rel = json.loads(run(['gh', 'api', f'repos/{REPO}/releases', '-f', f'tag_name={tag}',
-                          '-f', f'name=Subida temporal {story}', '-F', 'prerelease=true',
-                          '-f', 'body=Copia temporal para la subida a YouTube; se borra al terminar.']))
-    asset = json.loads(run(['gh', 'api', '--method', 'POST', '-H', 'Content-Type: video/mp4',
-                            f'https://uploads.github.com/repos/{REPO}/releases/{rel["id"]}/assets?name={story}.mp4',
-                            '--input', path]))
-    print(json.dumps({'release_id': rel['id'], 'url': asset['browser_download_url'], 'size': asset['size']}))
+    api, repo = hf()
+    api.create_repo(repo, repo_type='dataset', private=False, exist_ok=True)
+    api.upload_file(path_or_fileobj=path, path_in_repo=f'{story}.mp4', repo_id=repo, repo_type='dataset',
+                    commit_message=f'Copia temporal de {story} para YouTube')
+    url = f'https://huggingface.co/datasets/{repo}/resolve/main/{story}.mp4'
+    print(json.dumps({'url': url, 'mb': round(os.path.getsize(path) / 2**20, 1)}))
 
 
 def unhost(story):
-    tag = f'upload-{story}'
-    rel = json.loads(run(['gh', 'api', f'repos/{REPO}/releases/tags/{tag}']))
-    run(['gh', 'api', '-X', 'DELETE', f'repos/{REPO}/releases/{rel["id"]}'])
-    run(['gh', 'api', '-X', 'DELETE', f'repos/{REPO}/git/refs/tags/{tag}'])
-    print(json.dumps({'deleted': tag}))
+    api, repo = hf()
+    api.delete_file(f'{story}.mp4', repo_id=repo, repo_type='dataset', commit_message=f'Borra {story}')
+    left = [f for f in api.list_repo_files(repo, repo_type='dataset') if f.endswith('.mp4')]
+    if not left:  # sin vídeos pendientes: fuera el repo entero (y su historial)
+        api.delete_repo(repo, repo_type='dataset')
+    print(json.dumps({'deleted': f'{repo}/{story}.mp4', 'repo_deleted': not left}))
 
 
 def book(story, slot, video_id):
