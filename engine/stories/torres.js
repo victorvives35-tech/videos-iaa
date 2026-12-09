@@ -47,9 +47,9 @@ const YSK = '#f0d6bc';
 // you: a generic ranger (dark hair to the shoulders, a few days' beard, a green-brown cape, leather, boots); twenty years
 // later: grey hair, a cowboy hat, a long coat. Your friends: a blond archer and a short warrior with a red beard (generic).
 const PAL = {
-  you: pal({ skin: YSK, top: '#5e4a36', top2: '#3a3024', glove: '#ecd0b4', boot: '#3a2a1e', outfit: 'tunic', mop: '#2a1d15', shortBeard: '#35281e', skirt: '#4c4a38', skirtLen: 0.34, skirtFlare: 0.4, cuffs: '#3a2a1e', blush: '#e0a088' }),
+  you: pal({ skin: YSK, top: '#5e4a36', top2: '#3a3024', glove: '#ecd0b4', boot: '#3a2a1e', outfit: 'tunic', bob: '#4a3222', skirt: '#4c4a38', skirtLen: 0.34, skirtFlare: 0.4, cuffs: '#3a2a1e', blush: '#e0a088' }),
   youOld: pal({ skin: YSK, top: '#7a5a3c', top2: '#3a3430', glove: '#ecd0b4', boot: '#4a3020', button: '#2a2016', mop: '#c8c6c0', shortBeard: '#d8d6d0', hatStyle: 'ranger', hat: '#8a6a44', hatTrim: '#3a2a1e', skirt: '#6a5038', skirtLen: 0.55, skirtFlare: 0.42 }),
-  archer: pal({ skin: '#f4e2d0', top: '#6a7486', top2: '#465060', outfit: 'tunic', mop: '#ead48e', skirt: '#525e70', skirtLen: 0.32, cuffs: '#6a5a44', boot: '#5a4632', glove: '#f2dfcc' }),
+  archer: pal({ skin: '#f4e2d0', top: '#6a7486', top2: '#465060', outfit: 'tunic', bob: '#ead48e', skirt: '#525e70', skirtLen: 0.32, cuffs: '#6a5a44', boot: '#5a4632', glove: '#f2dfcc' }),
   warrior: pal({ skin: '#f2d8c0', top: '#7a3a2a', top2: '#4a2a1e', outfit: 'tunic', mop: '#c4602a', beard: '#d0682c', skirt: '#5a3a2a', skirtLen: 0.28, cuffs: '#6a6a72', boot: '#3a2a1e', glove: '#f0d4bc' }),
   director: pal({ top: '#4a5a7a', top2: '#2e3644', mop: '#4a3424', shortBeard: '#4a3424', glasses: '#2a2a2a', boot: '#6a5a4a', button: '#e8e4dc' }),
   dentist: pal({ top: '#f6f6f2', top2: '#d8e4e8', mop: '#8a8a8a', glasses: '#3a4a5a', button: '#b8c8d0', boot: '#e8e8e8' }),
@@ -232,7 +232,7 @@ function glueTube(t) { const g = new THREE.Group(); const b = outline(mesh(new T
   g.add(box(0.06, 0.02, 0.018, '#d8d8d8', 0, -0.09, 0, 0.003)); g.add(cylM(0.012, 0.018, 0.03, '#d8d8d8', 0, 0.095, 0, 0.003)); g.add(cylM(0.014, 0.014, 0.04, '#c8322a', 0, 0.125, 0, 0.003)); return g; }
 function drill() { const g = new THREE.Group(); const h = cylM(0.016, 0.02, 0.18, '#e8ecf0', 0, 0, 0, 0.004); g.add(h); g.add(cylM(0.022, 0.022, 0.03, '#b8c0c8', 0, 0.1, 0, 0.003));
   const hd = cylM(0.012, 0.012, 0.04, '#b8c0c8', 0, 0.12, 0.02, 0.003); hd.rotation.x = PI / 2; g.add(hd); const hose = cylM(0.012, 0.012, 0.5, '#4a4a52', 0, -0.33, 0, 0.003); g.add(hose); return g; }
-function megaphone() { const g = new THREE.Group(); const c = mesh(new THREE.CylinderGeometry(0.11, 0.035, 0.3, 16, 1, true), toonMat('#e8e4dc', { side: THREE.DoubleSide })); c.rotation.x = -PI / 2; c.position.z = 0.15; g.add(outline(c, 0.004)); g.add(cylM(0.02, 0.02, 0.1, '#2a2a30', 0, -0.06, 0.02, 0.002)); return g; }
+function megaphone() { const g = new THREE.Group(); const c = mesh(new THREE.CylinderGeometry(0.11, 0.035, 0.3, 16, 1, true), toonMat('#e8e4dc', { side: THREE.DoubleSide })); c.rotation.x = PI / 2; c.position.z = 0.15; g.add(outline(c, 0.004)); g.add(cylM(0.02, 0.02, 0.1, '#2a2a30', 0, -0.06, 0.02, 0.002)); return g; }
 function clapper(t) { const g = new THREE.Group(); g.add(box(0.34, 0.26, 0.016, toonMat('#ffffff', { map: t }), 0, 0.13, 0, 0.004)); const stick = new THREE.Group(); stick.position.set(-0.17, 0.27, 0); g.add(stick); stick.add(box(0.34, 0.048, 0.017, '#f4f0e8', 0.17, 0.024, 0, 0.004)); for (let i = 0; i < 4; i++) stick.add(box(0.038, 0.049, 0.018, '#1a1a1a', 0.045 + i * 0.085, 0.024, 0, 0)); g.add(box(0.34, 0.024, 0.017, '#f4f0e8', 0, 0.272 - 0.012, 0, 0.003)); g.userData.stick = stick; return g; }
 // the insert hands (a sleeve, a palm, four fingers and a thumb)
 function handInsert(sleeve, skin) { const g = new THREE.Group(); const sl = cylM(0.075, 0.07, 0.6, sleeve, 0, 0, -0.32, 0.006); sl.rotation.x = PI / 2; g.add(sl);
@@ -262,7 +262,7 @@ function dollyCam(magT) {
   head.add(box(0.28, 0.28, 0.5, '#26262c', 0, 0.06, -0.02, 0.008));
   const lens = cylM(0.075, 0.07, 0.22, '#141418', 0, 0.06, 0.32, 0.006); lens.rotation.x = PI / 2; head.add(lens);
   const glass = mesh(new THREE.CircleGeometry(0.06, 24), toonMat('#2a3a5a', { emissive: '#1a2a4a' }), { cast: false }); glass.position.set(0, 0.06, 0.435); head.add(glass); g.userData.glass = glass;
-  head.add(box(0.3, 0.24, 0.04, '#1a1a1e', 0, 0.07, 0.48, 0.004));
+  for (const [w, h, x, y] of [[0.3, 0.03, 0, 0.175], [0.3, 0.03, 0, -0.035], [0.03, 0.24, -0.135, 0.07], [0.03, 0.24, 0.135, 0.07]]) head.add(box(w, h, 0.05, '#1a1a1e', x, y, 0.48, 0.004));
   for (const z of [-0.14, 0.12]) { const r = cylM(0.16, 0.16, 0.06, '#3a3a40', 0, 0.34, z, 0.006); r.rotation.z = PI / 2; head.add(r); }
   const rec = mesh(new THREE.SphereGeometry(0.02, 8, 6), glowMat('#ff3a2a'), { cast: false }); rec.position.set(0.15, 0.16, 0.1); head.add(rec); g.userData.rec = rec;
   head.add(box(0.12, 0.1, 0.16, '#2a2a30', -0.2, 0.1, -0.2, 0.004)); { const vf = cylM(0.03, 0.03, 0.2, '#1a1a1e', -0.2, 0.12, -0.36, 0.003); vf.rotation.x = PI / 2; head.add(vf); }
@@ -352,6 +352,25 @@ function addGear(c, o = {}) {
   if (o.shield) { const sh = new THREE.Group(); sh.position.set(0, 0.36, -0.27); T.add(sh); const d = outline(mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.05, 28), toonMat('#7a5432')), 0.01); d.rotation.x = PI / 2; sh.add(d);
     const r = mesh(new THREE.TorusGeometry(0.33, 0.025, 8, 28), toonMat('#6a6a72')); sh.add(r); sh.add(ball(0.07, '#8a8a92', 0, 0, -0.04, 0.005)); for (let i = 0; i < 4; i++) { const b = box(0.62, 0.02, 0.01, '#5a3a22', 0, 0, -0.03, 0); b.rotation.z = i * PI / 4; sh.add(b); } }
 }
+function addScream(c) {
+  const R = 0.42, cv = mkCanvas(256, 256, (g, W, H) => { g.clearRect(0, 0, W, H); g.lineJoin = 'round';
+    const el = () => { g.beginPath(); g.ellipse(W / 2, H * 0.47, W * 0.34, H * 0.4, 0, 0, 7); };
+    g.fillStyle = '#3a0c10'; el(); g.fill(); g.save(); el(); g.clip(); g.fillStyle = '#e8686e'; g.beginPath(); g.ellipse(W / 2, H * 0.84, W * 0.24, H * 0.17, 0, 0, 7); g.fill();
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H * 0.17); g.restore(); g.strokeStyle = '#111'; g.lineWidth = 11; el(); g.stroke(); });
+  const m = mesh(new THREE.SphereGeometry(R * 1.018, 24, 16, PI / 2 - 0.45, 0.9, 1.9, 0.8), toonMat('#ffffff', { map: texOf(cv), transparent: true, depthWrite: false }), { cast: false });
+  m.renderOrder = 3; m.scale.copy(c.headMesh.scale); c.head.add(m); m.visible = false; c.scream = m; return m;
+}
+const screamOn = (c, t, k = 1) => { if (!c.scream || k < 0.5) return; c.scream.visible = true; };
+function addGrit(c) {
+  const R = 0.42, cv = mkCanvas(256, 256, (g, W, H) => { g.clearRect(0, 0, W, H); g.lineJoin = 'round';
+    const sh = () => { g.beginPath(); g.moveTo(W * 0.12, H * 0.5); g.quadraticCurveTo(W * 0.5, H * 0.22, W * 0.88, H * 0.5); g.quadraticCurveTo(W * 0.5, H * 0.78, W * 0.12, H * 0.5); g.closePath(); };
+    g.fillStyle = '#ffffff'; sh(); g.fill(); g.save(); sh(); g.clip(); g.strokeStyle = '#222'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(0, H * 0.5); g.lineTo(W, H * 0.5); for (let i = 1; i < 6; i++) { const x = W * (0.12 + 0.76 * i / 6); g.moveTo(x, 0); g.lineTo(x, H); } g.stroke(); g.restore();
+    g.strokeStyle = '#111'; g.lineWidth = 11; sh(); g.stroke(); });
+  const m = mesh(new THREE.SphereGeometry(R * 1.02, 24, 16, PI / 2 - 0.45, 0.9, 1.9, 0.8), toonMat('#ffffff', { map: texOf(cv), transparent: true, depthWrite: false }), { cast: false });
+  m.renderOrder = 3; m.scale.copy(c.headMesh.scale); c.head.add(m); m.visible = false; c.grit = m; return m;
+}
+const gritOn = (c, t, k = 1) => { if (!c.grit || k < 0.5) return; c.grit.visible = true; };
 function addShorts(c, col) { for (const L of c.legs) { const s = outline(mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.2, 14), toonMat(col)), 0.008); s.position.y = -0.08; L.pivot.add(s); }
   const h = outline(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 20), toonMat(col)), 0.008); h.scale.z = 0.8; h.position.y = 0.0; c.hips.add(h); }
 function addMask(c, col) { const m = mesh(new THREE.SphereGeometry(0.43, 24, 12, PI / 2 - 0.75, 1.5, PI * 0.56, PI * 0.2), toonMat(col, { side: THREE.DoubleSide })); m.scale.set(1, 0.97, 0.95); c.head.add(outline(m, 0.006)); }
@@ -413,7 +432,7 @@ export async function build(ctx) {
   // edge the smoking pyre of logs with helmets and broken spears; the crew (the camera on its dolly and tracks, the boom, a
   // reflector, the video village under a tent); further on the film camp (trucks, marquees, catering, 4x4s)
   const nz = G.nz;
-  const PYC = [0, -2.6], YK = [0, 0.1], HELM0 = [-0.14, 0.62], FLANK = [-2.4, -1.6], DOLLY = [0.4, 5.2], VIL = [4.4, 6.75], DIRV = [4.4, 7.5], CAMPC = [16, 16], BOOTP = [1.9, -0.5], PT = [-4.8, -10.4], WRAP = [6.0, 12.0];
+  const PYC = [0, -2.6], YK = [0, 0.1], HELM0 = [-0.14, 0.62], FLANK = [-2.4, -1.6], DOLLY = [0.4, 5.2], VIL = [4.4, 6.75], DIRV = [4.4, 7.5], CAMPC = [16, 16], BOOTP = [1.9, -0.5], PT = [-5.0, -7.3], WRAP = [-8.0, 9.5];
   const villageD = dyn(384, 288), slateD = dyn(320, 240);
   let dolly, helmetsStatic = [];
   {
@@ -443,10 +462,10 @@ export async function build(ctx) {
         for (let i = 0; i < 6; i++) { const y = h * (0.42 + 0.55 * i / 5), r = 1.7 + 1.2 * hash(s, i + 3) - i * 0.13, a = hash(s, i + 9) * 6.28, off = 0.5 + 0.8 * hash(s, i + 15);
           const b = K.blobGeo(r, s * 13 + i + 1, 1, 0.25); b.scale(1, 0.42, 1); b.translate(Math.cos(a) * off, y, Math.sin(a) * off); parts.push(K.colorize(b.toNonIndexed(), ['#2e4a2a', '#36542e', '#283e24', '#3e5a32'][(i + s) % 4])); }
         const g = mergeGeometries(parts.map((p) => { if (p.attributes.uv) p.deleteAttribute('uv'); return p; })); return g; });
-      const lists = [[], [], [], []], clear = [[-4.0, -7.4, 1.5], [-3.3, -8.4, 1.4], [PT[0], PT[1], 1.6], [-2.6, -6.6, 1.0], [-5.0, -6.8, 1.1]];
+      const lists = [[], [], [], []], clear = [[PT[0], PT[1], 1.7], [-3.9, -6.6, 1.0], [-6.2, -6.6, 0.9]];
       for (let i = 0; i < 520; i++) { const x = -70 + 140 * hash(i, 21), z = -6.3 - 70 * Math.pow(hash(i, 22), 1.4); if (clear.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r)) continue;
         lists[i % 4].push({ x, z, s: 0.8 + 0.5 * hash(i, 23), rot: hash(i, 24) * 6.28 }); }
-      lists[0].push({ x: PT[0], z: PT[1], s: 1.35, rot: 0.4 });
+      lists[0].push({ x: PT[0], z: PT[1], s: 0.8, rot: 0.4 });
       vars.forEach((g, i) => scatterOut(nz, g, vcol, lists[i], 0.02));
       // ferns and logs under the trees, mossy boulders at the edge
       const fern = mergeGeometries([0, 1, 2, 3, 4, 5, 6].map((i) => { const c = new THREE.ConeGeometry(0.09, 0.7, 3); c.translate(0, 0.35, 0); c.scale(1, 1, 0.3); c.rotateX(0.9); c.rotateY(i * 0.9); const n = c.toNonIndexed(); n.deleteAttribute('uv'); return K.colorize(n, ['#3a6a2e', '#4a7a34', '#2e5a26'][i % 3]); }));
@@ -456,7 +475,7 @@ export async function build(ctx) {
       for (const [x, z, a, L] of [[-7.5, -9.0, 0.4, 3.5], [3.8, -11, -0.6, 4.2], [-1.2, -14, 1.2, 3.0]]) { const lg = cylM(0.25, 0.3, L, '#5a4a3a', x, 0.25, z, 0.01, 10); lg.rotation.set(PI / 2, 0, a); nz.add(lg); } }
     // the tussock: golden tufts everywhere except the trampled clearing and the marks
     { const tus = mergeGeometries([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => { const h = 0.42 + 0.3 * hash(i, 2), c = new THREE.ConeGeometry(0.032, h, 3); c.translate(0, h / 2, 0); c.rotateX((hash(i, 3) - 0.3) * 0.7); c.rotateY(hash(i, 4) * 6.28); const n = c.toNonIndexed(); n.deleteAttribute('uv'); return K.colorize(n, ['#dcbc6a', '#c8a456', '#b8944a', '#e8cc7c'][i % 4]); }));
-      const spots = [[PYC[0], PYC[1], 3.4], [YK[0], YK[1], 1.8], [FLANK[0], FLANK[1], 1.6], [DOLLY[0], DOLLY[1], 2.4], [VIL[0], VIL[1] + 0.4, 2.6], [-2.2, 2.4, 1.0], [2.6, 1.6, 1.0], [WRAP[0], WRAP[1], 3.6], [CAMPC[0], CAMPC[1], 9], [BOOTP[0], BOOTP[1], 1.0]];
+      const spots = [[PYC[0], PYC[1], 3.4], [YK[0], YK[1], 1.8], [FLANK[0], FLANK[1], 1.6], [DOLLY[0], DOLLY[1], 2.4], [VIL[0], VIL[1] + 0.4, 2.6], [-2.2, 2.4, 1.0], [-3.1, -0.5, 1.0], [WRAP[0], WRAP[1], 3.6], [CAMPC[0], CAMPC[1], 9], [-2.9, -2.9, 1.1], [BOOTP[0], BOOTP[1], 1.0], [1.6, 2.0, 1.1], [2.9, 3.2, 0.9]];
       const L = []; for (let i = 0; i < 5200; i++) { const x = -45 + 90 * hash(i, 41), z = -5.8 + 46 * hash(i, 42); if (spots.some(([a, b, r]) => Math.hypot(x - a, z - b) < r)) continue;
         if (z > -1.0 && z < 2.2 && x < 0 && x > -14) continue; if (Math.abs(x) < 6 && z < 9 && hash(i, 43) < 0.7) continue; if (Math.hypot(x - 10, z - 75) < 44) continue;
         L.push({ x, z, s: 0.8 + 0.6 * hash(i, 44), rot: hash(i, 45) * 6.28 }); }
@@ -477,7 +496,7 @@ export async function build(ctx) {
       const mc = monitorCart(villageD.tex); mc.position.set(VIL[0], 0, VIL[1]); mc.rotation.y = 0; nz.add(mc);
       const ch = directorChair(tex(256, 96, chairDraw('DIRECTOR'))); ch.position.set(VIL[0] + 0.9, 0, VIL[1] + 1.0); ch.rotation.y = PI - 0.3; nz.add(ch);
       const ch2 = directorChair(tex(256, 96, chairDraw('GUION'))); ch2.position.set(VIL[0] - 1.0, 0, VIL[1] + 1.1); ch2.rotation.y = PI + 0.4; nz.add(ch2);
-      const rf = reflector(); rf.position.set(2.9, 0, 1.3); rf.rotation.y = Math.atan2(-2.9, -1.2); nz.add(rf);
+      const rf = reflector(); rf.position.set(6.5, 0, 2.0); rf.rotation.y = Math.atan2(-6.5, -1.9); nz.add(rf);
       for (const [x, z, c2] of [[-1.6, 6.0, '#2a2a30'], [-1.2, 6.3, '#c8a040'], [2.0, 6.4, '#2a2a30'], [2.4, 6.1, '#3a5a8a'], [5.9, 6.0, '#2a2a30']]) nz.add(rbox(0.6, 0.3, 0.4, 0.04, c2, x, 0.15, z, 0.006));
       for (let i = 0; i < 6; i++) { const cb = mesh(new THREE.TorusGeometry(0.28 + 0.06 * hash(i, 2), 0.022, 6, 24), toonMat('#141414')); cb.rotation.x = PI / 2; cb.position.set(-1 + 6 * hash(i, 3), 0.025, 5.6 + 2 * hash(i, 4)); nz.add(cb); }
       for (const [x, z] of [[-2.8, 5.8], [3.4, 5.4]]) { nz.add(rbox(0.5, 0.26, 0.34, 0.06, '#c8a878', x, 0.13, z, 0.004)); nz.add(rbox(0.5, 0.26, 0.34, 0.06, '#c8a878', x + 0.05, 0.39, z, 0.004)); }
@@ -491,7 +510,7 @@ export async function build(ctx) {
       cg.add(box(1.6, 1.0, 1.0, '#c8a040', -6, 0.5, -6, 0.01)); cg.add(cylM(0.06, 0.06, 0.6, '#3a3a40', -5.6, 1.3, -6.2, 0.004));
       for (const [x, z, ry, p] of [[-9, -6, 0.5, '#e8e8e4'], [9, -4, -0.6, '#3a4a5a'], [-11, -1, 1.2, '#7a2a2a']]) { const c4 = fourByFour(p); c4.position.set(x, 0, z); c4.rotation.y = ry; cg.add(c4); } }
     // wrap day: a banner on two poles near the camp
-    { const bn = new THREE.Group(); bn.position.set(WRAP[0], 0, WRAP[1] + 3.4); nz.add(bn); for (const s of [-1, 1]) bn.add(cylM(0.05, 0.05, 3.4, '#6a4a2e', s * 2.2, 1.7, 0, 0.006, 8)); bn.add(plane(4.2, 0.9, toonMat('#ffffff', { map: tex(1024, 220, bannerDraw), side: THREE.DoubleSide }), 0, 2.85, 0)); nz.userData.banner = bn; }
+    { const bn = new THREE.Group(); bn.position.set(WRAP[0], 0, WRAP[1] + 3.4); nz.add(bn); for (const s of [-1, 1]) bn.add(cylM(0.05, 0.05, 3.4, '#6a4a2e', s * 2.2, 1.7, 0, 0.006, 8)); bn.add(plane(4.2, 0.9, toonMat('#ffffff', { map: tex(1024, 220, bannerDraw), side: THREE.DoubleSide }), 0, 2.85, 0)); bn.children.at(-1).rotation.y = PI; nz.userData.banner = bn; }
   }
 
   // ================================================================ the editing room, 2002: dark walls, a long desk with three monitors (the frozen scream in the
@@ -508,7 +527,7 @@ export async function build(ctx) {
     { const sh = new THREE.Group(); sh.position.set(-2.92, 0, 0.3); sh.rotation.y = PI / 2; ed.add(sh); for (let r = 0; r < 4; r++) { sh.add(box(2.0, 0.04, 0.3, '#4a3a2e', 0, 0.5 + r * 0.45, 0, 0.004)); for (let i = 0; i < 12; i++) sh.add(box(0.12, 0.3, 0.2, ['#1a1a1e', '#2a2a6a', '#3a3a40'][(i + r) % 3], -0.9 + i * 0.16, 0.68 + r * 0.45, 0.02, 0.002)); } }
     { const cb = new THREE.Group(); cb.position.set(2.92, 1.55, -0.4); cb.rotation.y = -PI / 2; ed.add(cb); cb.add(box(1.8, 1.1, 0.04, '#6a4a2e', 0, 0, 0, 0.006)); cb.add(plane(1.7, 1.0, toonMat('#ffffff', { map: tex(512, 300, cardsDraw) }), 0, 0, 0.025)); }
     for (let i = 0; i < 3; i++) { const r = cylM(0.22, 0.22, 0.04, '#7a7a82', -1.6 + i * 0.5, 2.1, -2.42, 0.004); r.rotation.x = PI / 2; ed.add(r); ed.add(cylM(0.05, 0.05, 0.05, '#2a2a30', -1.6 + i * 0.5, 2.1, -2.4, 0)); ed.children.at(-1).rotation.x = PI / 2; }
-    { const ch = new THREE.Group(); ch.position.set(-0.75, 0, -0.95); ed.add(ch); ch.add(cylM(0.04, 0.04, 0.45, '#2a2a30', 0, 0.23, 0, 0.003)); ch.add(rbox(0.5, 0.1, 0.48, 0.04, '#1a1a20', 0, 0.48, 0, 0.004)); ch.add(rbox(0.48, 0.55, 0.08, 0.04, '#1a1a20', 0, 0.8, 0.26, 0.004)); }
+    { const ch = new THREE.Group(); ch.position.set(-1.35, 0, -1.25); ed.add(ch); ch.add(cylM(0.04, 0.04, 0.45, '#2a2a30', 0, 0.23, 0, 0.003)); ch.add(rbox(0.5, 0.1, 0.48, 0.04, '#1a1a20', 0, 0.48, 0, 0.004)); ch.add(rbox(0.48, 0.55, 0.08, 0.04, '#1a1a20', 0, 0.8, 0.26, 0.004)); }
     K.lamp(ed, { kind: 'desk', x: -1.35, y: 0.79, z: -1.8, light: { intensity: 0.7, distance: 4 } });
     ptLight(ed, [0, 1.4, -1.2], '#8ab0ff', 1.6, 5); ptLight(ed, [1.2, 2.3, 0.8], '#ffd8b0', 0.4, 6);
   }
@@ -520,8 +539,8 @@ export async function build(ctx) {
   {
     cin.add(flat(14, 14, '#2a1a20', 0, 0.005, 0));
     for (let r = 0; r < 4; r++) { const z = r * 1.2, y = r * 0.3; cin.add(box(10, y + 0.02, 1.2, '#3a2228', 0, y / 2, z, r ? 0.006 : 0));
-      for (let i = 0; i < 8; i++) { const x = -3.5 + i * 0.95, sg = new THREE.Group(); sg.position.set(x, y, z); cin.add(sg); sg.add(rbox(0.62, 0.14, 0.55, 0.05, '#a8262e', 0, 0.45, 0, 0.004)); sg.add(rbox(0.62, 0.7, 0.14, 0.05, '#a8262e', 0, 0.8, 0.28, 0.004)); for (const s of [-1, 1]) sg.add(box(0.06, 0.55, 0.5, '#2a1a1e', s * 0.34, 0.3, 0.02, 0.003));
-        if ((r === 0 && i > 1 && i < 6) || (r === 1 && i > 2 && i < 6) || (r === 2 && (i === 2 || i === 4))) AUDP.push([x, z, y]); } }
+      for (let i = 0; i < 8; i++) { const x = -3.5 + i * 0.95 + (r % 2) * 0.475, sg = new THREE.Group(); sg.position.set(x, y, z); cin.add(sg); sg.add(rbox(0.62, 0.14, 0.55, 0.05, '#a8262e', 0, 0.45, 0, 0.004)); sg.add(rbox(0.62, 0.7, 0.14, 0.05, '#a8262e', 0, 0.8, 0.28, 0.004)); for (const s of [-1, 1]) sg.add(box(0.06, 0.55, 0.5, '#2a1a1e', s * 0.34, 0.3, 0.02, 0.003));
+        if ((r === 0 && (i === 3 || i === 4)) || (r === 1 && i > 1 && i < 5) || (r === 2 && (i === 3 || i === 4))) AUDP.push([x, z, y]); } }
     for (const s of [-1, 1]) { const w = box(0.2, 5, 12, '#4a1e26', s * 5.2, 2.5, 2, 0.01); cin.add(w); for (let i = 0; i < 4; i++) { const l = mesh(new THREE.SphereGeometry(0.1, 10, 8), K.emissive('#ffb070', 1.8), { cast: false }); l.position.set(s * 5.05, 2.4, -1 + i * 2); cin.add(l); } }
     cin.add(box(10.6, 5, 0.2, '#2a141a', 0, 2.5, 6.2, 0.01)); cin.add(plane(0.6, 0.4, glowMat('#fff8e0'), 0, 3.6, 6.09)); cin.children.at(-1).rotation.y = PI;
     K.shaft(cin, { from: [0, 3.6, 6.0], to: [0, 2.2, -6], r0: 0.2, r1: 2.6, color: '#dfe8ff', opacity: 0.12 });
@@ -558,7 +577,8 @@ export async function build(ctx) {
     { const cn = canopy('#2a3a5a', 3.0, 2.6, 2.4); cn.position.set(CAN[0], 0, CAN[1]); bt.add(cn);
       const mr = new THREE.Group(); mr.position.set(CAN[0] + 1.0, 0, CAN[1] - 0.9); mr.rotation.y = -0.5; bt.add(mr); mr.add(foldTable(1.0, 0.5, 0.74, '#3a3a40')); mr.add(box(0.8, 0.6, 0.04, '#2a2a30', 0, 1.15, -0.2, 0.006)); mr.add(plane(0.66, 0.46, K.std('#9ab0c8', { roughness: 0.1, metalness: 0.7 }), 0, 1.15, -0.175));
       for (let i = 0; i < 10; i++) { const a = i / 10, x = a < 0.5 ? -0.38 + a * 1.52 : 0.38, y = a < 0.5 ? 1.47 : 1.47 - (a - 0.5) * 1.3; const b = mesh(new THREE.SphereGeometry(0.03, 8, 6), K.emissive('#fff0c8', 2.6), { cast: false }); b.position.set(x, y, -0.17); mr.add(b); }
-      mr.add(rbox(0.36, 0.22, 0.26, 0.03, '#8a2a3a', -0.2, 0.87, 0.0, 0.004)); ptLight(bt, [CAN[0] + 0.6, 1.6, CAN[1] - 0.4], '#ffe2b8', 1.5, 5); }
+      mr.add(rbox(0.36, 0.22, 0.26, 0.03, '#8a2a3a', -0.2, 0.87, 0.0, 0.004)); ptLight(bt, [CAN[0] + 0.6, 1.6, CAN[1] - 0.4], '#ffe2b8', 1.5, 5); ptLight(bt, [CAN[0] + 0.2, 1.9, CAN[1] + 1.8], '#ffe8c8', 3.2, 6);
+      const bulb = mesh(new THREE.SphereGeometry(0.05, 10, 8), K.emissive('#fff0c8', 1.5), { cast: false }); bulb.position.set(CAN[0], 2.38, CAN[1] - 0.6); bt.add(bulb); }
     // rain: streaks around the camera (placed every frame from the shot's camera)
     const RN = 2600, rg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(RN * 6), 3));
     rainL = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: '#c8d8f0', transparent: true, opacity: 0.45, fog: false })); rainL.frustumCulled = false; rainL.visible = false; scene.add(rainL);
@@ -575,8 +595,8 @@ export async function build(ctx) {
     ch.add(rbox(0.66, 0.14, 0.7, 0.06, '#4a9a9a', 0, 0.5, 0.05, 0.008)); const bk = rbox(0.62, 0.9, 0.14, 0.06, '#4a9a9a', 0, 0.9, -0.36, 0.008); bk.rotation.x = -0.45; ch.add(bk); const hr = rbox(0.34, 0.2, 0.12, 0.05, '#4a9a9a', 0, 1.42, -0.62, 0.006); hr.rotation.x = -0.45; ch.add(hr);
     const lr = rbox(0.56, 0.12, 0.7, 0.05, '#4a9a9a', 0, 0.42, 0.62, 0.008); lr.rotation.x = 0.35; ch.add(lr); for (const s of [-1, 1]) ch.add(rbox(0.1, 0.06, 0.5, 0.03, '#3a3a40', s * 0.38, 0.72, 0.0, 0.004));
     const arm = new THREE.Group(); arm.position.set(0.55, 0, -0.9); dn.add(arm); arm.add(cylM(0.05, 0.05, 2.0, '#d8dce0', 0, 1.0, 0, 0.004)); const a2 = cylM(0.035, 0.035, 0.9, '#d8dce0', -0.3, 1.95, 0.25, 0.004); a2.rotation.set(0.5, 0, 0.9); arm.add(a2);
-    const lh = new THREE.Group(); lh.position.set(-0.6, 1.88, 0.55); lh.rotation.x = 0.9; arm.add(lh); lh.add(rbox(0.34, 0.12, 0.2, 0.05, '#e8ecf0', 0, 0, 0, 0.006)); lh.add(plane(0.26, 0.12, K.emissive('#fffbe8', 4), 0, -0.065, 0)); lh.children.at(-1).rotation.x = PI / 2;
-    ptLight(dn, [0, 1.6, 0.0], '#fffbe8', 1.2, 4);
+    const lh = new THREE.Group(); lh.position.set(-0.6, 1.88, 0.55); lh.rotation.x = 0.9; arm.add(lh); lh.add(rbox(0.34, 0.12, 0.2, 0.05, '#e8ecf0', 0, 0, 0, 0.006)); lh.add(plane(0.26, 0.12, K.emissive('#fffbe8', 1.4), 0, -0.065, 0)); lh.children.at(-1).rotation.x = PI / 2;
+    ptLight(dn, [-0.7, 2.1, 0.8], '#fffbe8', 0.7, 4);
     const tr = new THREE.Group(); tr.position.set(0.85, 0, 0.1); dn.add(tr); tr.add(cylM(0.03, 0.03, 0.95, '#c8ccd0', 0, 0.47, 0, 0.004)); tr.add(box(0.5, 0.03, 0.34, '#e8ecf0', 0, 0.96, 0, 0.004)); for (let i = 0; i < 5; i++) { const ins = cylM(0.006, 0.006, 0.18, '#a8b0b8', -0.15 + i * 0.07, 0.985, 0, 0, 6); ins.rotation.x = PI / 2; tr.add(ins); }
     { const sp = new THREE.Group(); sp.position.set(-0.6, 0, -0.5); dn.add(sp); sp.add(cylM(0.04, 0.04, 0.8, '#d8dce0', 0, 0.4, 0, 0.004)); sp.add(cylM(0.14, 0.08, 0.12, '#f4f6f8', 0, 0.86, 0, 0.006)); sp.add(cylM(0.035, 0.035, 0.1, '#7ac8e8', 0.06, 0.95, 0, 0)); }
     { const cab = new THREE.Group(); cab.position.set(1.4, 0, -1.9); dn.add(cab); cab.add(box(1.6, 0.9, 0.55, '#f4f4f0', 0, 0.45, 0, 0.008)); for (let i = 0; i < 4; i++) cab.add(box(0.36, 0.02, 0.02, '#8a8a92', -0.6 + i * 0.4, 0.75, 0.28, 0)); cab.add(box(1.6, 0.04, 0.58, '#dfe4e8', 0, 0.92, 0, 0.004));
@@ -626,9 +646,9 @@ export async function build(ctx) {
   crew.forEach((c, i) => cast({ ['crew' + i]: c })); extras.forEach((c, i) => cast({ ['extra' + i]: c })); aud.forEach((c, i) => cast({ ['aud' + i]: c }));
   const everyone = [you, youOld, archer, warrior, director, dentist, makeup, editor, hob1, hob2, ...crew, ...extras, ...aud];
   // costumes
-  addHair(you, '#2a1d15', { len: 0.56 }); addCape(you, '#4a5236', { len: 0.95, clasp: '#a8a8b0' }); addGear(you, { scabbard: true });
-  addHair(youOld, '#c8c6c0', { len: 0.42 }); addGear(youOld, { belt: '#3a2a1e' });
-  addHair(archer, '#ead48e', { len: 0.6, flare: 1.0 }); addGear(archer, { quiver: true, belt: '#5a4632' });
+  addScream(you); addGrit(you); addHair(you, '#4a3222', { len: 0.62, a0: 0.7, top: -0.02 }); addCape(you, '#4a5236', { len: 0.95, clasp: '#a8a8b0' }); addGear(you, { scabbard: true });
+  addHair(youOld, '#c8c6c0', { len: 0.42, a0: 0.7 }); addGear(youOld, { belt: '#3a2a1e' });
+  addHair(archer, '#ead48e', { len: 0.66, flare: 1.0, a0: 0.7, top: -0.02 }); addGear(archer, { quiver: true, belt: '#5a4632' });
   addHair(warrior, '#c4602a', { len: 0.32 }); addGear(warrior, { shield: true, belt: '#3a2a1e' });
   addShorts(director, '#b8a47a'); addMask(dentist, '#9ad0d8');
   addCape(hob1, '#3a5a36', { len: 0.62, w0: 0.3, w1: 0.4, top: 0.66 }); addCape(hob2, '#6a6a5a', { len: 0.6, w0: 0.3, w1: 0.4, top: 0.66 });
@@ -686,46 +706,53 @@ export async function build(ctx) {
   function battleFX(t, k = 1) { for (const [x, y, z, L] of TORCH) { const P0 = W3('battle', x, y, z); for (let i = 0; i < 3; i++) spr('flame', P0.clone().add(V(0.04 * Math.sin(t * 13 + i * 2 + x), 0.12 * i, 0)), (0.42 - 0.08 * i) * (0.9 + 0.15 * Math.sin(t * 17 + i + z)), { add: true, op: 0.95 });
     spr('glow', P0, 1.2, { add: true, col: '#ff8a30', op: 0.35 }); L.intensity = 2.2 * (0.8 + 0.2 * Math.sin(t * 11 + x) * Math.sin(t * 7.3 + z)); } rainOn = k; }
   // the slate in front of the lens, held by two hands (take n, snaps at ts)
-  function slateAt(P0, yaw, t, take, ts, o = {}) { slateD.draw(take, slateDraw(take)); place(slateP, P0, yaw, { rx: o.rx || 0, rz: o.rz || 0 }); slateP.userData.stick.rotation.z = t < ts - 0.32 ? 0.55 : t < ts ? 0.55 * (1 - sstep(ts - 0.12, ts, t)) + 0.0 : 0;
+  function slateAt(P0, yaw, t, take, ts, o = {}) { slateD.draw(take, slateDraw(take)); const r0 = V(Math.cos(yaw), 0, -Math.sin(yaw)), ex = o.exit ? sstep(ts + 0.1, ts + 0.38, t) : 0;
+    P0 = P0.clone().addScaledVector(r0, -0.7 * ex).add(V(0, -0.55 * ex, 0)); place(slateP, P0, yaw, { rx: o.rx || 0, rz: (o.rz || 0) + 0.5 * ex }); slateP.userData.stick.rotation.z = t < ts - 0.32 ? 0.55 : t < ts ? 0.55 * (1 - sstep(ts - 0.12, ts, t)) + 0.0 : 0;
     const r = V(Math.cos(yaw), 0, -Math.sin(yaw)), f = V(Math.sin(yaw), 0, Math.cos(yaw));
-    place(handA, P0.clone().addScaledVector(r, -0.2).add(V(0, 0.07, 0)).addScaledVector(f, -0.03), yaw - PI / 2, { rz: 0.2, rx: -0.3 });
-    place(handB, P0.clone().addScaledVector(r, 0.19).add(V(0, 0.29 + 0.05 * pulse(t, ts - 0.4, ts - 0.05, 0.1), 0)).addScaledVector(f, 0.02), yaw + PI / 2, { rz: -0.4, rx: 0.2 }); }
-  // hands on the hips, arms crossed: little helpers on top of guy()
+    place(handA, P0.clone().addScaledVector(r, -0.2).add(V(0, 0.07, 0)).addScaledVector(f, -0.03), yaw + PI / 2, { rz: 0.2, rx: -0.3 });
+    if (o.two) place(handB, P0.clone().addScaledVector(r, 0.25).add(V(0, 0.31 + 0.05 * pulse(t, ts - 0.4, ts - 0.05, 0.1), 0)).addScaledVector(f, 0.02), yaw - PI / 2, { rz: -0.4, rx: 0.2 }); }
+  const inFront = (set, F, dist, dx = 0, dy = 0) => { const p = V(...F.pos), l = V(...F.look), f = l.clone().sub(p).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(), u = r.clone().cross(f);
+    return W3(set, 0, 0, 0).add(p.addScaledVector(f, dist).addScaledVector(r, dx).addScaledVector(u, dy)); };
+  const yawToward = (P, F, set) => { const p = W3(set, ...F.pos); return Math.atan2(p.x - P.x, p.z - P.z); };
   const tapFoot = (c, t) => { const L = c.legs[1]; L.knee.rotation.x = 0.25 * Math.max(0, Math.sin(t * 9)); };
 
   // ================================================================ shots
   const HK = [0, 1.38, 0.1], HS = [0, 1.71, 0.1];                     // your head kneeling / standing at the kick mark
   const TY = [-1.35, 0.7], YAW_T = -2.775;                            // the title: you facing the camera, the crew behind you
-  const FLH = [FLANK[0], 1.38, FLANK[1]];
+  const FLH = [FLANK[0], 1.38, FLANK[1]], YEND = 1.75;                 // kneeling at the flank of the pyre, facing it
+  const KY = [[12.23, -9.4, 0.85], [13.95, -1.8, 0.4]];
+  const BOOTF = S.aimFrom([BOOTP[0] + 0.3, 1.15, BOOTP[1] + 0.75], [BOOTP[0] + 0.03, 0.12, BOOTP[1] + 0.1], { fov: 40, sy: 0.4 });                 // your run to the pyre
+  const SLATE_F = PL([-0.12, 1.42, 4.98], [0.02, 1.3, 3.9], 42);         // the slate in front of the lens
+  const TK = [PL([0.95, 1.25, 4.25], [0.0, 1.0, 0.4], 40), PL([0.35, 1.05, 3.95], [-0.15, 1.05, 0.5], 42), PL([1.25, 1.35, 4.05], [0.1, 1.05, 0.35], 38)];
   const shots = {
     // ---------------------------------------------------------------- the hook: on your knees by the smoking pyre, screaming at the sky; the crane comes down
     hook: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.move(S.aim(HK, { d: 5.2, yaw: 0.34, pitch: 0.36, fov: 40, sy: 0.44 }), S.aim(HK, { d: 4.5, yaw: 0.16, pitch: -0.24, fov: 40, sy: 0.42 }), { ease: 'io' })]),
+      cam: S.cams('pyre', [S.move(S.aim(HK, { d: 5.0, yaw: 0.34, pitch: 0.06, fov: 40, sy: 0.44 }), S.aim(HK, { d: 4.3, yaw: 0.16, pitch: -0.24, fov: 40, sy: 0.42 }), { ease: 'io' })]),
       act(c) { const t = c.t;
-        guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: 1, expr: 'angry', mouth: 0.85 + 0.1 * Math.sin(t * 7), at: W3('pyre', 0.3, 9, -1), headPitch: -0.22, pose: 'open', lean: -0.06 });
+        guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: 1, expr: 'angry', mouth: 0.4, at: W3('pyre', 0.3, 9, 4), headPitch: -0.12, pose: 'open', lean: -0.06 }); screamOn(you, t, 1);
         capeAt(you, t, { wind: 0.35, drape: 1 }); shout(you, t, 0.3, 3, 0.8); pyreFX(t);
         c.focus = headW(you); } },
     // ...it carries real pain: the boot, throbbing
     hookb: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.push(null, PL([BOOTP[0] + 0.62, 0.2, BOOTP[1] + 0.72], [BOOTP[0] + 0.04, 0.14, BOOTP[1] + 0.12], 40), 0.72)]),
+      cam: S.cams('pyre', [S.push(null, S.aimFrom([BOOTP[0] + 1.3, 0.55, BOOTP[1] + 0.55], [BOOTP[0] + 0.05, 0.2, BOOTP[1] + 0.05], { fov: 40, sy: 0.4 }), 0.72)]),
       act(c) { const t = c.t, t0 = c.word('dolor');
         const th = Math.pow(Math.max(0, Math.sin(2 * PI * 2.3 * (t - t0))), 3) * (t > t0 ? 1 : 0);
         place(bootP, W3('pyre', BOOTP[0], 0, BOOTP[1]), 0.75, { s: 1 + 0.07 * th }); bootP.userData.xr.forEach((m) => { m.visible = true; });
-        const toe = bootP.localToWorld(bootP.userData.toe.clone()); painAt(toe, t, t0, 1, 1); c.chroma = 0.012 * th; pyreFX(t, { n: 14, embers: 14 });
-        if (t > t0) spr('excl', toe.clone().add(V(0.12, 0.32, 0)), 0.22 * sstep(t0, t0 + 0.15, t), { rot: 0.2 });
+        const toe = bootP.localToWorld(bootP.userData.toe.clone()); painAt(toe, t, t0, 1, 0.65); c.chroma = 0.012 * th; pyreFX(t, { n: 14, embers: 14 });
+        if (t > t0) spr('excl', toe.clone().add(V(0.05, 0.36, 0.05)), 0.2 * sstep(t0, t0 + 0.15, t), { rot: 0.2 });
         c.focus = toe; } },
 
     // ---------------------------------------------------------------- you, the ranger: the cape in the wind, the sword; the crew behind you
     title: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.push(null, S.aim([TY[0], 1.62, TY[1]], { d: 6.2, yaw: YAW_T, pitch: -0.07, fov: 40, sy: 0.42 }), 0.84)]),
-      act(c) { const t = c.t, tr = c.word('aragorn'), k = sstep(tr - 0.1, tr + 0.45, t);
-        guy(you, t, 'pyre', TY[0], TY[1], { yaw: YAW_T + 0.12, expr: [[4.63, 'neutral'], [5.05, 'smirk']], at: [[4.63, W3('pyre', 3, 1.7, 4)], [5.0, 'cam']], headPitch: [[4.63, 0.2], [5.0, 0, { dur: 0.4 }]], pose: 'hold' });
-        const f = V(Math.sin(YAW_T + 0.12), 0, Math.cos(YAW_T + 0.12)), base = W3('pyre', TY[0], 0, TY[1]).addScaledVector(f, 0.42);
-        const hand = base.clone().add(V(0, lerp(0.86, 1.32, k), 0)), dir = V(0, -1, 0).lerp(V(0, 1, 0).addScaledVector(f, 0.15), k);
-        if (k < 0.5) dir.addScaledVector(f, Math.sin(PI * k) * 1.2); holdSword(you, -1, hand, dir); reach(you, 1, hand.clone().add(V(0, 0.08 - 0.05 * k, 0)));
+      cam: S.cams('pyre', [S.orbit([TY[0], 1.62, TY[1]], S.aim([TY[0], 1.62, TY[1]], { d: 5.6, yaw: YAW_T - 0.18, pitch: -0.06, fov: 40, sy: 0.42 }), 0.34, { ease: 'io' })]),
+      act(c) { const t = c.t, tr = c.word('aragorn'), k = sstep(tr - 0.1, tr + 0.45, t), yw = YAW_T + 0.12;
+        guy(you, t, 'pyre', TY[0], TY[1], { yaw: yw, expr: [[4.63, 'neutral'], [5.05, 'smirk']], at: [[4.63, W3('pyre', 3, 1.7, 4)], [5.0, 'cam']], headPitch: [[4.63, 0.2], [5.0, 0, { dur: 0.4 }]], pose: 'hips' });
+        const f = V(Math.sin(yw), 0, Math.cos(yw)), rt = V(-f.z, 0, f.x), base = W3('pyre', TY[0], 0, TY[1]).addScaledVector(f, 0.32).addScaledVector(rt, 0.36);
+        const hand = base.clone().add(V(0, lerp(0.82, 1.42, k), 0)), dir = V(0, -1, 0).addScaledVector(rt, 0.12).lerp(V(0, 1, 0).addScaledVector(rt, 0.3).addScaledVector(f, 0.12), k);
+        if (k > 0 && k < 1) dir.addScaledVector(f, Math.sin(PI * k) * 1.1); holdSword(you, -1, hand, dir);
         if (k > 0.85) spr('spark', swordP.localToWorld(V(0, 0.75, 0)), 0.22 * pulse(t, tr + 0.4, tr + 0.9), { add: true, rot: t * 4 });
         capeAt(you, t, { wind: 0.6 });
-        crewWork(t, {}); guy(crew[1], t, 'pyre', 1.3, 5.6, { yaw: PI - 0.4, pose: 'hold', expr: 'happy', mouth: 'babble' });
+        crewWork(t, { noBoom: true }); guy(crew[1], t, 'pyre', 1.3, 5.6, { yaw: PI - 0.4, pose: 'hold', expr: 'happy', mouth: 'babble' });
         guy(archer, t, 'pyre', 1.9, 3.2, { face: [TY[0], TY[1]], expr: 'neutral', pose: 'hold' }); guy(warrior, t, 'pyre', 2.6, 3.6, { face: [TY[0], TY[1]], expr: 'happy', pose: 'hips' });
         pyreFX(t, { n: 16 });
         c.focus = headW(you); } },
@@ -745,41 +772,43 @@ export async function build(ctx) {
 
     // ---------------------------------------------------------------- today: a hard scene. The slate; the director calls it
     pyre: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [{ t1: 11.42, ...S.push(null, PL([-0.12, 1.42, 4.98], [0.02, 1.3, 3.9], 42), 0.86) },
-        { cut: true, ...S.push(null, S.mcu([1.55, 1.555, 4.55], { yaw: PI - 0.5, pitch: -0.02, fov: 40, sx: 0.5, sy: 0.42 }), 0.9) }]),
+      cam: S.cams('pyre', [{ ...S.handheld(S.hold(SLATE_F), 'calm', 2), t1: 11.42 },
+        { cut: true, ...S.push(null, S.mcu([1.55, 1.555, 4.55], { yaw: PI + 0.62, pitch: -0.02, fov: 40, sx: 0.5, sy: 0.42 }), 0.9) }]),
       act(c) { const t = c.t, te = c.word('escena');
-        if (t < 11.42) slateAt(W3('pyre', 0.0, 1.18, 4.05), 0, t, 1, te + 0.05);
-        guy(director, t, 'pyre', 1.55, 4.55, { yaw: PI - 0.15, expr: t < 11.6 ? 'neutral' : 'happy', mouth: t > 11.5 ? 'babble' : 0, pose: [[10.5, 'hold'], [11.55, 'point', { f: 4 }]], at: W3('pyre', -4, 1.4, 0.6) });
-        if (t > 11.42) { const q = front(director, 0.3, -0.18, -0.2); place(megaP, q, director.root.rotation.y, { rx: -0.1 }); reach(director, 1, q.clone().add(V(0, -0.06, 0)), { toFace: true }); }
+        if (t < 11.42) { const P0 = inFront('pyre', SLATE_F, 1.0, 0, -0.02); slateAt(P0, yawToward(P0, SLATE_F, 'pyre'), t, 1, te + 0.05); }
+        guy(director, t, 'pyre', 1.55, 4.55, { yaw: PI - 0.15, expr: t < 11.6 ? 'neutral' : 'angry', mouth: t > 11.5 ? 'babble' : 0, pose: 'idle', at: W3('pyre', -4, 1.4, 0.6) });
+        holdIn(director, megaP, -1, { f: 0.22, r: 0.34, dy: -0.88, rx: 0.5 });
+        { const h = headW(director), d = W3('pyre', -4, 1.5, 0.6).sub(h).normalize(), k = sstep(11.5, 11.75, t); reach(director, 1, h.clone().addScaledVector(d, 0.35 + 0.4 * k).add(V(0, -0.55 + 0.2 * k, 0))); }
         crewWork(t, { noDir: true }); pyreFX(t);
         guy(you, t, 'pyre', -6.0, 0.8, { face: [0, -2.6], expr: 'neutral' }); capeAt(you, t, { wind: 0.3 }); guy(archer, t, 'pyre', -6.8, 1.5, { face: [0, -2.6] }); guy(warrior, t, 'pyre', -6.9, 0.2, { face: [0, -2.6] });
         c.focus = t < 11.42 ? slateP.position : headW(director); } },
     // you and your friends arrive at the pyre at a run (tracking); the burnt pile, the helmets
     pyre2: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [{ t1: 'orcos', fn: (u) => { const e = 1 - Math.pow(1 - u, 1.6); return PL([lerp(-9.4, -2.3, e), 1.22, 5.3], [lerp(-8.6, 0.0, e), 1.05, lerp(0.6, -1.2, e)], 40); }, meta: { move: 'truck' } },
+      cam: S.cams('pyre', [{ t1: 'hoguera', fn: (u, c) => { const w = walkPath(c.t, KY, { run: true, face: [0, -2.6] }); return PL([Math.min(w.x + 4.2, 1.2), 1.3, 2.7], [w.x - 0.2, 1.1, 0.7], 40); }, meta: { move: 'truck', size: 'ms' } },
         { cut: true, ...S.push(null, PL([1.25, 0.95, -0.55], [0.45, 0.6, -1.75], 40), 0.8) }]),
       act(c) { const t = c.t;
-        const Wy = walkPath(t, [[12.23, -9.4, 0.85], [13.95, -1.8, 0.4]], { run: true, face: [0, -2.6] }), Wa = walkPath(t, [[12.23, -10.5, 1.7], [14.05, -2.9, 1.35]], { run: true, face: [0, -2.6] }), Ww = walkPath(t, [[12.23, -10.9, 0.1], [14.15, -3.0, -0.3]], { run: true, scale: 0.84, face: [0, -2.6] });
+        const Wy = walkPath(t, KY, { run: true, face: [0, -2.6] }), Wa = walkPath(t, [[12.23, -9.0, 1.45], [14.05, -2.6, 1.35]], { run: true, face: [0, -2.6] }), Ww = walkPath(t, [[12.23, -10.0, -0.25], [14.15, -2.8, -0.35]], { run: true, scale: 0.84, face: [0, -2.6] });
         guy(you, t, 'pyre', null, null, { walk: Wy, expr: t < 13.9 ? 'neutral' : 'shock', at: W3('pyre', 0, 0.8, -2.6) }); capeAt(you, t, { wind: Wy.vn * 0.8 + 0.2 });
         guy(archer, t, 'pyre', null, null, { walk: Wa, expr: t < 14 ? 'neutral' : 'shock', at: W3('pyre', 0, 0.8, -2.6) }); guy(warrior, t, 'pyre', null, null, { walk: Ww, expr: t < 14.1 ? 'angry' : 'shock', at: W3('pyre', 0, 0.8, -2.6) });
         pyreFX(t);
-        c.focus = t < 14.23 ? headW(you) : W3('pyre', 0.45, 0.6, -1.75); } },
+        c.focus = t < 13.75 ? headW(you) : W3('pyre', 0.45, 0.6, -1.75); } },
     // a small belt in the ash: you think your friends are dead
-    pyre3: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [{ t1: 'muerto', ...S.push(null, PL([-1.15, 2.6, -1.0], [-2.3, 0.85, -1.95], 44), 0.88) },
-        { cut: true, ...S.push(null, S.two([-3.55, 1.63, -1.05], [-3.4, 1.28, -2.35], { yaw: PI / 2 + 0.65, pitch: -0.18, fov: 40, m: 0.1 }), 0.92) }]),
+    pyre3: { set: 'pyre', cap: 0.88,
+      cam: S.cams('pyre', [{ t1: 'muerto', ...S.push(null, S.aim([-2.0, 0.95, -1.95], { d: 3.8, yaw: 0.95, pitch: -0.1, fov: 40, sy: 0.45 }), 0.9) },
+        { cut: true, ...S.truck(null, S.aim([-2.85, 1.2, -2.15], { d: 6.2, yaw: 1.25, pitch: 0.1, fov: 40, sy: 0.44 }), 0.5, { ease: 'linear' }) }]),
       act(c) { const t = c.t, th = c.word('hobbits'), k = sstep(th - 0.2, th + 0.5, t);
         guy(you, t, 'pyre', -2.3, -1.95, { yaw: PI / 2, kneel: 1, lean: 0.32 * (1 - 0.5 * k), headPitch: 0.3, expr: t < th ? 'neutral' : 'sad', at: beltP });
         const A = W3('pyre', -1.72, 0.12, -1.95), B = front(you, 0.5, 0, -0.5); place(beltP, A.clone().lerp(B, k), PI / 2, { rx: 0.3 * k, rz: 0.4 });
         for (const s of [-1, 1]) reach(you, s, beltP.position.clone().add(V(0, 0.02, s * 0.07)));
         if (t > th - 0.1) for (let i = 0; i < 5; i++) { const u = clamp01((t - th + 0.1) / 0.9); spr('smoke', A.clone().add(V((hash(i, 1) - 0.5) * 0.4, 0.1 + u * 0.4, (hash(i, 2) - 0.5) * 0.4)), 0.25 + 0.3 * u, { op: 0.6 * (1 - u), col: '#8a8680' }); }
-        guy(archer, t, 'pyre', -3.55, -1.05, { face: [-2.3, -1.95], expr: 'sad', headPitch: 0.35 }); guy(warrior, t, 'pyre', -3.4, -2.35, { face: [-2.3, -1.95], expr: 'sad', headPitch: 0.3 });
+        guy(archer, t, 'pyre', -3.3, -1.35, { face: [-1.72, -1.95], expr: 'sad', headPitch: 0.35, at: beltP }); guy(warrior, t, 'pyre', -3.25, -3.35, { face: [-1.72, -1.95], expr: 'sad', headPitch: 0.3, at: beltP });
+        if (t > 17.15) { handsToFace(archer, 0.6 * sstep(17.3, 17.8, t)); }
         capeAt(you, t, { wind: 0.25, drape: 1 }); pyreFX(t);
         c.focus = t < 17.15 ? beltP.position : headW(archer); } },
 
     // ---------------------------------------------------------------- the plan: with rage, a kick at a helmet (it rolls), down on your knees
-    plan: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.truck(null, PL([-5.4, 1.05, 2.4], [0.2, 0.95, 0.2], 40), 0.7, { ease: 'io' })]),
+    plan: { set: 'pyre', cap: 0.88,
+      cam: S.cams('pyre', [S.truck(null, PL([3.4, 0.75, 3.7], [0.05, 0.95, 0.3], 40), 0.7, { ease: 'io' })]),
       act(c) { const t = c.t, tk = c.word('patada'), u = t - tk;
         guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, expr: 'angry', mouth: u > -0.05 && u < 0.4 ? 0.6 : 0.1, at: helmP, pose: [[18.2, 'idle'], [18.4, 'fist'], [tk - 0.3, 'open']], lean: -0.1 * pulse(t, tk - 0.3, tk + 0.4) });
         const wind = sstep(tk - 0.45, tk - 0.1, t) * (1 - sstep(tk - 0.1, tk + 0.05, t)), sw = sstep(tk - 0.1, tk + 0.12, t) * (1 - sstep(tk + 0.35, tk + 0.8, t));
@@ -791,10 +820,10 @@ export async function build(ctx) {
         guy(archer, t, 'pyre', -1.7, -0.7, { face: [0, 0.1], expr: 'sad', headPitch: 0.25 }); guy(warrior, t, 'pyre', 1.5, -0.55, { face: [0, 0.1], expr: 'sad', headPitch: 0.2 });
         c.focus = headW(you); } },
     plan2: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.push(null, S.aim([0, 1.45, 0.1], { d: 4.2, yaw: -0.38, pitch: 0.56, fov: 42, sy: 0.44 }), 0.86)]),
+      cam: S.cams('pyre', [S.push(null, S.aim([0, 1.45, 0.1], { d: 4.2, yaw: 0.12, pitch: 0.45, fov: 42, sy: 0.44 }), 0.86)]),
       act(c) { const t = c.t, tc = c.word('caes');
         guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: [[20.5, 0], [tc, 1, { dur: 0.32 }]], expr: t < tc + 0.3 ? 'angry' : 'sad', mouth: t > tc + 0.35 ? 0.85 : 0.2, headPitch: [[20.5, 0], [tc + 0.3, -0.3, { dur: 0.4 }]], at: t > tc + 0.3 ? W3('pyre', 0, 9, -1) : null, pose: [[20.5, 'idle'], [tc + 0.25, 'open']] });
-        capeAt(you, t, { wind: 0.3, drape: sstep(tc, tc + 0.35, t) }); shout(you, t, tc + 0.4, 3, 0.7);
+        capeAt(you, t, { wind: 0.3, drape: sstep(tc, tc + 0.35, t) }); screamOn(you, t, sstep(tc + 0.3, tc + 0.45, t)); shout(you, t, tc + 0.4, 3, 0.7);
         place(helmP, W3('pyre', HELM0[0] + 0.5, 0.17, HELM0[1] + 2.4), 9, { rx: 7 });
         guy(archer, t, 'pyre', -1.7, -0.7, { face: [0, 0.1], expr: 'sad', headPitch: 0.25 }); guy(warrior, t, 'pyre', 1.5, -0.55, { face: [0, 0.1], expr: 'sad', headPitch: 0.25 });
         pyreFX(t); c.focus = headW(you); } },
@@ -802,113 +831,114 @@ export async function build(ctx) {
     // ---------------------------------------------------------------- the director wants the helmet flying at the camera; the lens
     takes: { set: 'pyre', cap: 0.72,
       cam: S.cams('pyre', [{ t1: 'cámara', ...S.push(null, S.two([1.45, 1.55, 4.5], [0.4, 1.3, 4.95], { yaw: PI - 0.45, pitch: 0.0, fov: 40, sy: 0.42, m: 0.06 }), 0.92) },
-        { cut: true, ...S.push(null, PL([0.43, 1.34, 3.85], [0.4, 1.3, 4.72], 40), 0.82) }]),
+        { cut: true, ...S.push(null, PL([0.22, 1.3, 3.55], [0.4, 1.22, 4.8], 40), 0.8) }]),
       act(c) { const t = c.t, tcs = c.word('casco'), tv = c.word('volando');
-        guy(director, t, 'pyre', 1.45, 4.5, { yaw: PI - 0.25, expr: 'happy', mouth: 'voice', pose: [[22.4, 'talk'], [tcs - 0.1, 'point']], at: [[22.4, 'cam'], [tcs - 0.1, helmP], [tv + 0.2, W3('pyre', 0.4, 1.3, 4.75)]] });
-        if (t > tcs - 0.1) { const H = helmP.position.clone().add(V(0, 0.3, 0)), L = W3('pyre', 0.42, 1.36, 4.55), k = sstep(tv - 0.05, tv + 0.6, t), sh = W3('pyre', 1.45, 1.55, 4.5);
-          const aim = H.clone().lerp(L, k).add(V(0, 0.5 * Math.sin(PI * k), 0)), dir = aim.sub(sh).normalize(); reach(director, -1, sh.clone().addScaledVector(dir, 0.62).add(V(0, -0.12, 0))); }
+        guy(director, t, 'pyre', 1.45, 4.5, { yaw: PI - 0.25, expr: 'happy', mouth: 'voice', pose: [[22.4, 'talk'], [tv - 0.05, 'point']], at: [[22.4, 'cam'], [tcs - 0.1, helmP], [tv + 0.2, W3('pyre', 0.4, 1.3, 4.75)]] });
+        if (t > tv - 0.05) { const L = W3('pyre', 0.4, 1.42, 4.95), k = sstep(tv - 0.05, tv + 0.45, t), sh = W3('pyre', 1.45, 1.55, 4.5), dir = L.sub(sh).normalize();
+          reach(director, -1, sh.clone().addScaledVector(dir, 0.3 + 0.32 * k).add(V(0, -0.32 + 0.2 * k, 0))); }
         place(helmP, W3('pyre', HELM0[0], 0.17, HELM0[1]), 0.3);
         crewWork(t, { noDir: true }); guy(crew[1], t, 'pyre', -0.6, 5.7, { yaw: PI + 0.3, pose: 'hold', expr: 'neutral', at: director });
         guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, expr: 'neutral', at: director, pose: 'hips' }); capeAt(you, t, { wind: 0.3 });
-        if (t > 25.03) { const g = dolly.userData.glass.getWorldPosition(V()); spr('spark', g.add(V(0.02, 0.03, -0.02)), 0.12 * pulse(t, 25.2, 25.8), { add: true, rot: t * 3 }); dolly.userData.rec.visible = Math.sin(t * 8) > 0; }
+        if (t > 25.03) { const g = dolly.userData.glass.getWorldPosition(V()); spr('glow', g.clone().add(V(0, 0, -0.03)), 0.2, { add: true, col: '#6a9aff', op: 0.5 }); spr('spark', g.add(V(0.02, 0.03, -0.03)), 0.16 * pulse(t, 25.15, 25.9), { add: true, rot: t * 3 }); dolly.userData.rec.visible = Math.sin(t * 8) > 0; }
         pyreFX(t, { n: 12 }); c.focus = t < 25.03 ? headW(director) : dolly.userData.glass.getWorldPosition(V()); } },
     // you repeat it several times: take 2, 3, 4 (jump cuts); props puts the helmet back
     takes2: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [{ t1: 26.42, ...S.push(null, PL([0.95, 1.25, 4.25], [0.0, 1.0, 0.4], 40), 0.95) }, { t1: 27.02, cut: true, ...S.push(null, PL([0.35, 1.05, 3.95], [-0.15, 1.05, 0.5], 42), 0.95) },
-        { cut: true, ...S.push(null, PL([1.25, 1.35, 4.05], [0.1, 1.05, 0.35], 38), 0.95) }]),
+      cam: S.cams('pyre', [{ t1: 26.42, ...S.push(null, TK[0], 0.95) }, { ...S.handheld(S.hold(TK[1]), 'calm', 4), t1: 27.02, cut: true },
+        { cut: true, ...S.truck(null, TK[2], 0.25, { ease: 'linear' }) }]),
       act(c) { const t = c.t, part = t < 26.42 ? 0 : t < 27.02 ? 1 : 2, t0 = [25.83, 26.42, 27.02][part];
-        slateAt(W3('pyre', [0.55, 0.05, 0.85][part], [1.0, 0.98, 1.1][part], [3.45, 3.25, 3.4][part]), [-0.25, -0.2, -0.3][part], t, part + 2, t0 + 0.28);
+        { const F = TK[part], P0 = inFront('pyre', F, 1.25, [-0.12, 0.1, -0.08][part], 0.02); slateAt(P0, yawToward(P0, F, 'pyre'), t, part + 2, t0 + 0.22, { exit: true, rz: [0.06, -0.08, 0.1][part] }); }
         guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, expr: ['bored', 'neutral', 'angry'][part], at: part < 2 ? crew[3] : helmP, pose: ['hips', 'idle', 'fist'][part] }); if (part === 0) crossArms(you, 1); if (part === 1) tapFoot(you, t);
         capeAt(you, t, { wind: 0.3 });
         const hp = [[-0.3, 0.75], [-0.12, 0.66], [-0.14, 0.62]][part]; place(helmP, W3('pyre', hp[0], 0.17, hp[1]), 0.3 + part);
-        if (part < 2) { guy(crew[3], t, 'pyre', 0.45 + 0.35 * part, 1.05 + 0.2 * part, { face: [hp[0], hp[1]], crouch: 0.6, pose: 'hold', expr: 'neutral', lean: 0.35 - 0.25 * part, at: helmP }); if (part === 0) for (const s of [-1, 1]) reach(crew[3], s, helmP.position.clone().add(V(s * 0.16, 0.1, 0))); }
+        if (part < 2) { guy(crew[3], t, 'pyre', 0.55 + 0.3 * part, 1.05 + 0.2 * part, { face: [hp[0], hp[1]], pose: 'hold', expr: 'neutral', lean: 0.3 - 0.2 * part, at: helmP }); if (part === 0) { crew[3].crouch(0.55); for (const s of [-1, 1]) reach(crew[3], s, helmP.position.clone().add(V(s * 0.16, 0.12, 0.05))); } }
         guy(archer, t, 'pyre', -1.7, -0.7, { face: [0, 0.1], expr: 'neutral', pose: part === 1 ? 'shrug' : 'idle' }); guy(warrior, t, 'pyre', 1.5, -0.55, { face: [0, 0.1], expr: part === 2 ? 'neutral' : 'bored' });
         pyreFX(t, { n: 14 }); c.focus = headW(you); } },
 
     // ---------------------------------------------------------------- the take: low angle, slow motion, you load the kick...
-    kick: { set: 'pyre', cap: 0.74,
-      cam: S.cams('pyre', [S.push(null, PL([-0.62, 0.22, 1.75], [-0.02, 1.32, 0.05], 50, 0.07), 0.86, { ease: 'linear' })]),
+    kick: { set: 'pyre', cap: 0.86,
+      cam: S.cams('pyre', [S.push(null, S.aimFrom([-2.2, 1.0, 4.3], [0, 1.1, 0.2], { fov: 40, sy: 0.5, roll: 0.05 }), 0.88, { ease: 'linear' })]),
       act(c) { const t = c.t, tt = c.word('todo'), w = sstep(28.1, 29.3, t), s = sstep(tt, 30.74, t);
-        guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, expr: 'angry', mouth: 0.2 + 0.5 * sstep(tt, 30.6, t), at: helmP, headPitch: 0.25, lean: -0.12 * w + 0.1 * s, pose: [[27.6, 'idle'], [28.3, 'open', { dur: 1.2 }]] });
+        guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, expr: 'angry', mouth: 0.2 + 0.5 * sstep(tt, 30.6, t), at: W3('pyre', HELM0[0], 1.15, HELM0[1] + 1.5), headPitch: 0, lean: -0.12 * w + 0.1 * s, pose: [[27.6, 'idle'], [28.3, 'open', { dur: 1.2 }]] });
         kickLeg(you, 0.75 * w * (1 - s) - 0.75 * s, 1.35 * w * (1 - s) + 0.2 * s);
         place(helmP, W3('pyre', HELM0[0], 0.17, HELM0[1]), 0.3);
-        capeAt(you, t, { wind: 0.4, slow: 0.25 }); pyreFX(t, { slow: 0.2 });
+        capeAt(you, t, { wind: 0.4, slow: 0.25 }); pyreFX(t, { slow: 0.2 }); if (t < 30.45) gritOn(you, t, 1); else screamOn(you, t, 1);
         guy(archer, t, 'pyre', -1.7, -0.7, { face: [0, 0.1], expr: 'sad', headPitch: 0.2 });
         c.focus = headW(you); } },
     // ...crack! The helmet flies at the lens
     crack: { set: 'pyre', cap: 0.72,
       cam: S.cams('pyre', [S.push(null, PL([0.5, 1.22, 4.35], [-0.05, 0.85, 0.3], 38), 0.96)]),
-      act(c) { const t = c.t, t0 = c.cue('cam') ?? 30.737, a = t - t0, hu = clamp01((a - 0.02) / 0.62);
+      act(c) { const t = c.t, t0 = c.t - c.s, a = t - t0, hu = clamp01((a - 0.02) / 0.45);
         const kn = sstep(0.28, 0.8, a);
         guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: kn * 0.7, expr: a < 0.12 ? 'angry' : 'shock', mouth: 0.3 + 0.5 * sstep(0.1, 0.4, a), at: a < 0.25 ? helmP : 'cam', pose: 'open', lean: 0.1 * (1 - kn) });
         kickLeg(you, -0.8 * (1 - sstep(0.1, 0.45, a)) - 0.1 * kn, 0.2 + 1.3 * kn);
-        if (hu < 1) { const A = W3('pyre', HELM0[0], 0.2, HELM0[1]), B = W3('pyre', 0.72, 1.32, 4.25); place(helmP, A.clone().lerp(B, Math.pow(hu, 1.3)).add(V(0, 0.4 * Math.sin(PI * hu), 0)), hu * 11, { rx: hu * 8, s: 1 }); }
-        const toe = toeOf(you); spr('crac', toe.clone().add(V(0.18, 0.32, 0.1)), 0.62 * pulse(t, t0, t0 + 0.75, 0.05), { rot: -0.15 }); painAt(toe, t, t0 + 0.05, 0.9, 1.2);
+        if (hu < 1) { const A = W3('pyre', HELM0[0], 0.2, HELM0[1]), B = W3('pyre', 1.75, 1.6, 4.7); place(helmP, A.clone().lerp(B, Math.pow(hu, 1.3)).add(V(0, 0.4 * Math.sin(PI * hu), 0)), hu * 11, { rx: hu * 8, s: 1 }); }
+        const toe = toeOf(you); spr('crac', toe.clone().add(V(0.35, 0.85, 0.2)), 0.62 * pulse(t, t0, t0 + 0.75, 0.05), { rot: -0.15 }); painAt(toe, t, t0 + 0.05, 0.9, 1.2);
         c.flash = Math.max(0, 0.8 * (1 - a / 0.12)) * (a >= 0 ? 1 : 0); c.shake = 0.05 * Math.exp(-a * 5); c.chroma = 0.02 * Math.exp(-a * 4);
         capeAt(you, t, { wind: 0.5, drape: kn }); pyreFX(t);
         c.focus = hu < 0.8 ? helmP.position : headW(you); } },
     // the scream you let out...
     scream: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.handheld(S.push(null, S.aim(HK, { d: 3.2, yaw: 0.95, pitch: -0.3, fov: 42, sy: 0.38 }), 0.9), 'operator', 5)]),
+      cam: S.cams('pyre', [S.handheld(S.push(null, S.aim(HK, { d: 3.2, yaw: 0.5, pitch: -0.3, fov: 42, sy: 0.38 }), 0.9), 'operator', 5)]),
       act(c) { const t = c.t;
-        guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: [[31.5, 0.7], [31.6, 1, { dur: 0.18 }]], expr: 'angry', mouth: 0.9 + 0.08 * Math.sin(t * 9), headPitch: -0.3, at: W3('pyre', 0.6, 9, -1.5), pose: 'open', lean: -0.08 });
-        capeAt(you, t, { wind: 0.35, drape: 1 }); shout(you, t, 31.65, 3, 0.8); painAt(toeOf(you), t, 31.6, 0.6, 1.0); pyreFX(t);
+        guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: [[31.5, 0.7], [31.6, 1, { dur: 0.18 }]], expr: 'angry', mouth: 0.4, headPitch: -0.22, at: W3('pyre', 0.6, 9, 4), pose: 'open', lean: -0.08 });
+        capeAt(you, t, { wind: 0.35, drape: 1 }); screamOn(you, t, sstep(31.6, 31.75, t)); shout(you, t, 31.65, 3, 0.8); painAt(toeOf(you), t, 31.6, 0.6, 1.0); pyreFX(t);
         guy(archer, t, 'pyre', -1.7, -0.7, { face: [0, 0.1], expr: 'sad', headPitch: 0.25 }); guy(warrior, t, 'pyre', 1.5, -0.55, { face: [0, 0.1], expr: 'sad', headPitch: 0.25 });
         c.focus = headW(you); } },
     // ...is half acting, half real pain
     scream2: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [{ t1: 'dolor', ...S.push(null, S.cu(HK, { yaw: -0.32, pitch: 0.06, fov: 40, sx: 0.5, sy: 0.4 }), 0.88) },
-        { cut: true, ...S.push(null, PL([BOOTP[0] - 0.1, 1.0, BOOTP[1] + 0.42], [BOOTP[0] + 0.05, 0.08, BOOTP[1] + 0.1], 40), 0.82) }]),
+      cam: S.cams('pyre', [{ t1: 'dolor', ...S.orbit(HK, S.cu(HK, { yaw: -0.45, pitch: 0.04, fov: 40, sx: 0.5, sy: 0.42 }), 0.4, { ease: 'io' }) },
+        { cut: true, ...S.push(null, BOOTF, 0.85) }]),
       act(c) { const t = c.t, td = c.word('dolor'), tr = c.word('real');
-        if (t < td) { guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: 1, expr: [[32.7, 'sad'], [34.15, 'angry']], mouth: t < 34.15 ? 0.75 + 0.1 * Math.sin(t * 6) : 0.5, headPitch: [[32.7, -0.3], [33.6, -0.12, { dur: 0.5 }]], at: t < 33.6 ? W3('pyre', 0.6, 9, -1.5) : 'cam', pose: 'open' });
-          capeAt(you, t, { wind: 0.3, drape: 1 }); if (t > 33.19 && t < 34.1) spr('sweat', headW(you).add(V(-0.48, 0.28, 0.2)), 0.14, { op: pulse(t, 33.2, 34.1) }); }
-        else { place(bootP, W3('pyre', BOOTP[0], 0, BOOTP[1]), 0.75); bootP.userData.xr.forEach((m) => { m.visible = true; }); const toe = bootP.localToWorld(bootP.userData.toe.clone()); const th = painAt(toe, t, td, 1, 1.1); bootP.scale.setScalar(1 + 0.06 * th);
-          spr('real', toe.clone().add(V(-0.05, 0.42, 0.12)), 0.42 * sstep(tr, tr + 0.12, t), { rot: 0 }); c.chroma = 0.01 * th; }
+        if (t < td) { guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: 1, expr: 'sad', mouth: t < 34.15 ? 0.75 + 0.1 * Math.sin(t * 6) : 0, round: t < 34.15 ? 0.8 : 0, headPitch: [[32.7, -0.3], [33.6, -0.12, { dur: 0.5 }]], at: t < 33.6 ? W3('pyre', 0.6, 9, 4) : 'cam', pose: 'open' });
+          capeAt(you, t, { wind: 0.3, drape: 1 }); screamOn(you, t, 1 - sstep(34.05, 34.15, t)); gritOn(you, t, sstep(34.05, 34.15, t)); if (t > 34.1) spr('sweat', headW(you).add(V(-0.48, 0.28, 0.2)), 0.14, { op: pulse(t, 34.12, 34.6) }); }
+        else { place(bootP, W3('pyre', BOOTP[0], 0, BOOTP[1]), 0.75); bootP.userData.xr.forEach((m) => { m.visible = true; }); const toe = bootP.localToWorld(bootP.userData.toe.clone()); const th = painAt(toe, t, td, 1, 0.75); bootP.scale.setScalar(1 + 0.06 * th);
+          spr('real', inFront('pyre', BOOTF, 0.75, 0.05, 0.1), 0.13 * sstep(tr, tr + 0.12, t) * (1 + 0.3 * pulse(t, tr, tr + 0.2, 0.05)), { rot: 0 }); c.chroma = 0.01 * th; }
         pyreFX(t, { n: 16 });
         c.focus = t < td ? headW(you) : W3('pyre', BOOTP[0], 0.1, BOOTP[1] + 0.1); } },
     // as the story is told, two broken toes: the boot turns to x-ray
     toes: { set: 'pyre', cap: 0.82,
-      cam: S.cams('pyre', [S.orbit([BOOTP[0], 0.12, BOOTP[1] + 0.12], S.aim([BOOTP[0], 0.12, BOOTP[1] + 0.12], { d: 0.95, yaw: 0.25, pitch: 0.32, fov: 40, sx: 0.5, sy: 0.58 }), 0.55, { ease: 'io' })]),
+      cam: S.cams('pyre', [S.orbit([BOOTP[0], 0.12, BOOTP[1] + 0.12], S.aim([BOOTP[0], 0.12, BOOTP[1] + 0.12], { d: 1.45, yaw: 0.35, pitch: 0.42, fov: 40, sx: 0.5, sy: 0.5 }), 0.5, { ease: 'io' })]),
       act(c) { const t = c.t, td = c.word('dos'), k = sstep(td - 0.1, td + 0.3, t);
         place(bootP, W3('pyre', BOOTP[0], 0, BOOTP[1]), 0.75); const U = bootP.userData;
         U.mats.forEach((m) => { m.opacity = 1 - 0.75 * k; m.depthWrite = k < 0.5; }); U.xr.forEach((m) => { m.children.forEach((o) => { if (o.userData.outline) o.visible = k < 0.3; }); });
-        U.toes.forEach((m, i) => { m.visible = k > 0.05; m.material = m.material; if (i >= 3) { const g = m.getWorldPosition(V()); spr('glow', g, (0.12 + 0.06 * Math.sin(t * 14)) * k, { add: true, col: '#ff2a1a', op: k }); } });
-        const toe = bootP.localToWorld(U.toe.clone()); painAt(toe.clone().add(V(0, 0.08, 0)), t, 35.7, 0.7 * (1 - 0.4 * k), 1.0);
+        U.toes.forEach((m, i) => { m.visible = k > 0.05; m.material = m.material; if (i >= 3) { const g = m.getWorldPosition(V()); spr('glow', g, (0.09 + 0.04 * Math.sin(t * 14)) * k, { add: true, col: '#ff2a1a', op: k }); spr('pain', g, 0.11 * k, { op: k, rot: t }); } });
+        const toe = bootP.localToWorld(U.toe.clone()); painAt(toe.clone().add(V(0, 0.08, 0)), t, 35.7, 0.7 * (1 - 0.4 * k), 0.6);
         pyreFX(t, { n: 14 }); c.focus = toe; } },
 
     // ---------------------------------------------------------------- but you don't cut: the director at the monitor, the crew holds its breath
     stay: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.push(null, S.mcu([DIRV[0], 1.555, DIRV[1]], { yaw: PI + 0.42, pitch: 0.02, fov: 40, sx: 0.5, sy: 0.4 }), 0.9)]),
-      act(c) { const t = c.t, tn = c.word('no');
+      cam: S.cams('pyre', [S.truck(null, S.mcu([DIRV[0], 1.555, DIRV[1]], { yaw: PI + 0.95, pitch: 0.03, fov: 40, sx: 0.45, sy: 0.4 }), 0.3, { ease: 'linear' })]),
+      act(c) { const t = c.t, tn = c.word('no'), k = sstep(tn, tn + 0.22, t);
         villageD.draw('rec' + (Math.sin(t * 6) > 0 ? 1 : 0), screamDraw({ rec: Math.sin(t * 6) > 0, tc: '01:14:22:08' }));
-        guy(director, t, 'pyre', DIRV[0], DIRV[1], { yaw: PI, expr: [[38.6, 'shock'], [39.2, 'neutral']], at: W3('pyre', VIL[0], 1.07, VIL[1]), headPitch: 0.1 });
-        reach(director, -1, front(director, 0.32, 0.38, 0.02 + 0.03 * Math.sin(t * 3)), { toFace: true }); if (t > tn) { const k = sstep(tn, tn + 0.2, t); void k; }
+        guy(director, t, 'pyre', DIRV[0], DIRV[1], { yaw: PI + 0.45, expr: [[38.6, 'shock'], [39.2, 'neutral']], at: W3('pyre', VIL[0] - 0.45, 1.1, VIL[1] + 0.1), headPitch: 0.1, mouth: t > tn ? 'babble' : 0 });
+        reach(director, -1, W3('pyre', VIL[0] - 0.05, 1.14 + 0.03 * Math.sin(t * 5), VIL[1] + 0.3));
+        reach(director, 1, front(director, lerp(0.3, 0.45, k), lerp(-0.32, -0.55, k), lerp(-0.7, -0.3, k)));
         guy(crew[5], t, 'pyre', VIL[0] - 0.75, VIL[1] + 1.55, { face: [VIL[0], VIL[1]], expr: 'shock' }); handsToFace(crew[5], 1);
         guy(crew[1], t, 'pyre', VIL[0] + 0.8, VIL[1] + 1.45, { face: [VIL[0], VIL[1]], expr: 'shock' }); crossArms(crew[1], 1);
         c.focus = headW(director); } },
     // you stay in character to the end
     stay2: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.truck(null, S.aim([0, 1.15, -0.25], { d: 5.0, yaw: -0.55, pitch: -0.06, fov: 40, sy: 0.43 }), 1.1, { ease: 'linear' })]),
+      cam: S.cams('pyre', [S.truck(null, S.aim([0, 1.15, -0.25], { d: 5.0, yaw: -0.55, pitch: -0.06, fov: 40, sy: 0.43 }), 0.6, { ease: 'linear' })]),
       act(c) { const t = c.t;
         guy(you, t, 'pyre', YK[0], YK[1], { yaw: 0, kneel: 1, expr: 'sad', headPitch: 0.42, lean: 0.12 + 0.03 * Math.sin(t * 1.6), blink: t > 40.4 ? 0.9 : undefined, pose: 'idle' });
         capeAt(you, t, { wind: 0.25, drape: 1 }); painAt(toeOf(you), t, 39.7, 0.35, 0.9);
-        guy(archer, t, 'pyre', -1.45, -0.6, { face: [0, 0.1], expr: 'sad', headPitch: 0.35 }); guy(warrior, t, 'pyre', 1.35, -0.5, { face: [0, 0.1], expr: 'sad', headPitch: 0.3 });
+        guy(archer, t, 'pyre', -0.5, -0.8, { face: [0, 0.1], expr: 'sad', headPitch: 0.35 }); guy(warrior, t, 'pyre', 0.62, -0.6, { face: [0, 0.1], expr: 'sad', headPitch: 0.3 });
         pyreFX(t); c.focus = headW(you); } },
 
     // ---------------------------------------------------------------- and the director chooses that take (the editing room)
     edit: { set: 'edit', cap: 0.72,
-      cam: S.cams('edit', [S.push(null, PL([0.55, 1.5, 1.6], [0.3, 1.3, -1.8], 40), 0.86)]),
+      cam: S.cams('edit', [S.orbit([0.4, 1.4, -1.7], S.two([MON[0], MON[1], MON[2]], [0.8, 1.555, -1.45], { fov: 40, pitch: 0.05, sy: 0.45, m: 0.04 }), 0.18, { ease: 'io' })]),
       act(c) { const t = c.t, te = c.word('esa');
         edBig.draw('s' + (t > te ? 1 : 0), (c2, W, H) => { screamDraw({ tc: '01:14:22:08' })(c2, W, H); if (t > te) { c2.strokeStyle = '#3ac85a'; c2.lineWidth = 12; c2.strokeRect(8, 8, W - 16, H - 16); } });
         edTl.draw('t' + Math.round(clamp01((t - 42.1) / 2) * 40) + (t > te ? 'm' : ''), timelineDraw(0.45 + 0.1 * clamp01((t - 42.1) / 2), t > te));
-        guy(director, t, 'edit', 1.0, -1.45, { yaw: -0.55, expr: t < te ? 'neutral' : 'happy', mouth: 'voice', at: t < te - 0.3 ? W3('edit', MON[0], MON[1], MON[2]) : 'cam', pose: [[42, 'think'], [te - 0.35, 'point']] });
-        if (t > te - 0.35) { const k = sstep(te - 0.35, te, t), tg = W3('edit', MON[0] + 0.3, MON[1] + 0.05, MON[2] + 0.05); reach(director, -1, front(director, 0.6, 0.3, -0.35).lerp(tg, k)); }
-        guy(editor, t, 'edit', -0.75, -0.95, { yaw: PI + 0.6, sit: 1, y: seatY(editor, 0.53), expr: t < te ? 'neutral' : 'happy', at: director, react: [te + 0.1, 'nod'] });
-        if (t > te) { spr('check', W3('edit', MON[0] + 0.36, MON[1] + 0.25, MON[2] + 0.12), 0.24 * sstep(te, te + 0.12, t)); for (let i = 0; i < 4; i++) { const a = (t - te) * 3 + i * 1.6; spr('star', W3('edit', MON[0] + 0.36 + 0.22 * Math.cos(a), MON[1] + 0.25 + 0.18 * Math.sin(a), MON[2] + 0.15), 0.06, { rot: a }); } }
-        c.focus = W3('edit', 0.5, 1.4, -1.6); } },
+        guy(director, t, 'edit', 0.8, -1.45, { yaw: -0.45, expr: t < te ? 'neutral' : 'happy', mouth: 'voice', at: t < te - 0.3 ? W3('edit', MON[0], MON[1], MON[2]) : 'cam', pose: 'idle' });
+        { const k = sstep(te - 0.35, te, t), tg = W3('edit', MON[0] + 0.25, MON[1] + 0.05, MON[2] + 0.05); reach(director, 1, front(director, 0.5, -0.3, -0.5).lerp(tg, k)); if (t < te) reach(director, -1, front(director, 0.38, 0.05, -0.38), { toFace: true }); }
+        guy(editor, t, 'edit', -1.35, -1.25, { yaw: PI + 0.45, sit: 1, y: seatY(editor, 0.53), expr: t < te ? 'neutral' : 'happy', at: director, react: [te + 0.1, 'nod'] });
+        if (t > te) { spr('check', W3('edit', MON[0] - 0.3, MON[1] + 0.22, MON[2] + 0.12), 0.24 * sstep(te, te + 0.12, t)); for (let i = 0; i < 4; i++) { const a = (t - te) * 3 + i * 1.6; spr('star', W3('edit', MON[0] - 0.3 + 0.22 * Math.cos(a), MON[1] + 0.22 + 0.18 * Math.sin(a), MON[2] + 0.15), 0.06, { rot: a }); } }
+        c.focus = W3('edit', 0.4, 1.4, -1.5); } },
     // it's the one you see in the film: the cinema
     edit2: { set: 'cinema', cap: 0.72,
-      cam: S.cams('cinema', [S.push(null, PL([0.35, 1.05, -2.6], [0.0, 1.35, 1.3], 46), 0.88)]),
+      cam: S.cams('cinema', [S.truck(null, PL([-0.1, 1.4, -5.0], [-0.17, 1.32, 1.2], 40), 0.5, { ease: 'linear' })]),
       act(c) { const t = c.t, tp = c.word('película');
         aud.forEach((a, i) => { const [x, z, y] = AUDP[i % AUDP.length]; guy(a, t, 'cinema', x, z, { yaw: PI, sit: 1, y: y + seatY(a, 0.52), expr: t < tp ? 'neutral' : ['shock', 'sad', 'shock', 'shock', 'sad', 'shock'][i], at: W3('cinema', 0, 2.2, -7), react: [tp + 0.05 * i, 'take', { dur: 2 }] });
           if (i === 1 || i === 4) handsToFace(a, sstep(tp, tp + 0.3, t)); });
@@ -926,30 +956,30 @@ export async function build(ctx) {
         c.focus = headW(you); } },
     // the fight on the wall; a sword breaks a tooth
     tooth2: { set: 'battle', cap: 0.72,
-      cam: S.cams('battle', [{ t1: 'espada', ...S.handheld(S.push(null, S.two([-0.85, WALLY + 1.71, 0.3], [0.45, WALLY + 1.6, 0.3], { yaw: 0.12, pitch: 0.05, fov: 42, sy: 0.42, m: 0.08 }), 0.92), 'operator', 3) },
-        { cut: true, ...S.handheld(S.push(null, S.aim([-0.55, WALLY + 1.68, 0.3], { d: 2.7, yaw: 0.62, pitch: -0.12, fov: 42, sx: 0.42, sy: 0.42 }), 0.9), 'calm', 6) }]),
+      cam: S.cams('battle', [{ ...S.handheld(S.push(null, S.two([-0.85, WALLY + 1.71, 0.3], [0.45, WALLY + 1.6, 0.3], { yaw: 0.12, pitch: 0.05, fov: 42, sy: 0.42, m: 0.08 }), 0.92), 'operator', 3), t1: 'espada' },
+        { ...S.handheld(S.push(null, S.aim([-0.55, WALLY + 1.68, 0.3], { d: 2.7, yaw: 0.62, pitch: -0.12, fov: 42, sx: 0.42, sy: 0.42 }), 0.9), 'calm', 6), cut: true }]),
       act(c) { const t = c.t; battleFX(t); fight(t, 1, c);
         c.focus = headW(you); } },
     // you ask for glue to keep shooting
     tooth3: { set: 'battle', cap: 0.72,
-      cam: S.cams('battle', [S.push(null, S.two([CAN[0] - 0.5, 1.71, CAN[1]], [CAN[0] + 0.55, 1.48, CAN[1]], { yaw: 0.25, pitch: 0.02, fov: 40, sy: 0.42, m: 0.1 }), 0.9)]),
+      cam: S.cams('battle', [S.orbit([CAN[0], 1.55, CAN[1]], S.two([CAN[0] - 0.5, 1.71, CAN[1]], [CAN[0] + 0.55, 1.48, CAN[1]], { yaw: 0.12, pitch: 0.04, fov: 40, sy: 0.42, m: 0.1 }), 0.25, { ease: 'io' })]),
       act(c) { const t = c.t, tg = c.word('pegamento'), tr = c.word('rodando'); battleFX(t);
-        guy(you, t, 'battle', CAN[0] - 0.5, CAN[1], { yaw: PI / 2 - 0.35, expr: 'smirk', mouth: 'voice', at: [[51, toothP], [tg, makeup], [tg + 0.8, 'cam']], pose: 'idle', react: [tr + 0.1, 'laugh', { dur: 1.2 }] });
-        const q = holdIn(you, toothP, -1, { f: 0.42, r: 0.2, dy: -0.12 + 0.03 * Math.sin(t * 3), toFace: true, s: 1.4 });
-        if (t > tg) reach(you, 1, mouthOf(you).add(V(0.05, -0.02, 0)), { toFace: true });
+        guy(you, t, 'battle', CAN[0] - 0.5, CAN[1], { yaw: PI / 2 - 0.75, expr: 'smirk', mouth: 'voice', at: [[51, toothP], [tg, W3('battle', CAN[0] + 0.55, 1.5, CAN[1] + 1.0)], [tg + 0.8, 'cam']], pose: 'idle', react: [tr + 0.1, 'laugh', { dur: 1.2 }] });
+        const q = holdIn(you, toothP, -1, { f: 0.5, r: 0.22, dy: -0.42 + 0.03 * Math.sin(t * 3), toFace: true, s: 1.5 });
+        if (t > tg) reach(you, 1, front(you, 0.5, -0.12, -0.3 + 0.1 * pulse(t, tg, tg + 0.8)), { toFace: true });
         spr('spark', q.clone().add(V(0.03, 0.06, 0.03)), 0.08 * pulse(t, 51.1, 51.6), { add: true, rot: t * 4 });
-        guy(makeup, t, 'battle', CAN[0] + 0.55, CAN[1], { yaw: -PI / 2 + 0.35, expr: t < tg ? 'neutral' : t < tr ? 'shock' : 'happy', at: t < tg ? toothP : headW(you), react: [[tg, 'take', { dur: 0.9 }], [tr + 0.2, 'laugh', { dur: 1.3 }]] });
+        guy(makeup, t, 'battle', CAN[0] + 0.55, CAN[1], { yaw: -0.3, expr: t < tg ? 'neutral' : t < tr ? 'shock' : 'happy', at: t < tg ? toothP : headW(you), react: [[tg, 'take', { dur: 0.9 }], [tr + 0.2, 'laugh', { dur: 1.3 }]] });
         if (t > tg - 0.1) holdIn(makeup, glueP, 1, { f: 0.42, r: 0.24, dy: lerp(-0.6, -0.15, sstep(tg - 0.1, tg + 0.25, t)), toFace: true });
         guy(extras[1], t, 'battle', CAN[0] - 2.2, CAN[1] - 1.6, { face: [CAN[0], CAN[1]], pose: 'idle', expr: 'happy' });
         c.focus = toothP.position; } },
     // they send you to the dentist
     tooth4: { set: 'dentist', cap: 0.72,
-      cam: S.cams('dentist', [S.push(null, S.aim([0.25, 1.28, -0.35], { d: 3.3, yaw: 0.38, pitch: 0.1, fov: 42, sy: 0.42 }), 0.84)]),
+      cam: S.cams('dentist', [S.orbit([0.2, 1.15, -0.35], S.aim([0.2, 1.15, -0.35], { d: 3.9, yaw: -0.62, pitch: 0.14, fov: 42, sy: 0.44 }), 0.28, { ease: 'io' })]),
       act(c) { const t = c.t, td = c.word('dentista');
         guy(you, t, 'dentist', 0, -0.42, { yaw: 0, sit: 1, y: seatY(you, 0.57), lean: -0.42, expr: t < td ? 'neutral' : 'shock', mouth: t > td ? 0.55 : 0.2, at: t < td ? 'cam' : drillP, headPitch: -0.1 });
         for (const s of [-1, 1]) reach(you, s, W3('dentist', s * 0.38, 0.78, -0.25));
         capeAt(you, t, { wind: 0, drape: 0.6 });
-        guy(dentist, t, 'dentist', 0.72, -0.1, { yaw: -PI / 2 - 0.25, lean: 0.25, expr: 'happy', at: mouthOf(you), mouth: 'babble' });
+        guy(dentist, t, 'dentist', 0.72, -0.1, { yaw: -PI / 2 + 0.4, lean: 0.25, expr: 'happy', at: mouthOf(you), mouth: 'babble' });
         const D = mouthOf(you).add(V(0.12 + 0.02 * Math.sin(t * 40), 0.02, 0.1)); place(drillP, D, -PI / 2, { rz: 1.1, s: 1.2 }); reach(dentist, -1, D.clone().add(V(0.12, -0.08, 0)));
         if (t > td - 0.1) spr('bzz', D.clone().add(V(0.25, 0.32, 0.1)), 0.42 * pulse(t, td - 0.1, 55.2, 0.08), { rot: 0.1 * Math.sin(t * 30) });
         if (t > td) spr('sweat', headW(you).add(V(-0.45, 0.25, 0.2)), 0.13, { op: pulse(t, td, 55.2) });
@@ -958,11 +988,11 @@ export async function build(ctx) {
     // ---------------------------------------------------------------- the last day: you keep the sword (the crew applauds)
     sword: { set: 'wrap', cap: 0.72,
       cam: S.cams('wrap', [{ t1: 'espada', ...S.push(null, S.aim([WRAP[0], 1.55, WRAP[1] + 0.6], { d: 7.0, yaw: PI + 0.22, pitch: 0.05, fov: 40, sy: 0.42 }), 0.88) },
-        { cut: true, ...S.push(null, S.aim([WRAP[0], 1.75, WRAP[1]], { d: 2.7, yaw: PI - 0.3, pitch: -0.36, fov: 42, sy: 0.47 }), 0.92) }]),
+        { cut: true, ...S.push(null, S.aim([WRAP[0], 1.75, WRAP[1]], { d: 2.8, yaw: PI - 0.3, pitch: -0.14, fov: 42, sy: 0.45 }), 0.92) }]),
       act(c) { const t = c.t, te = c.word('espada'), k = sstep(te - 0.05, te + 0.6, t);
-        guy(you, t, 'wrap', WRAP[0], WRAP[1], { yaw: PI, expr: 'happy', at: k > 0.3 ? swordP.localToWorld(V(0, 0.7, 0)) : 'cam', headPitch: -0.25 * k, pose: 'idle' });
-        const f = V(0, 0, -1), base = W3('wrap', WRAP[0], 0, WRAP[1]).addScaledVector(f, 0.3), hand = base.clone().add(V(0.0, lerp(0.95, 2.0, k), 0)).addScaledVector(f, -0.15 * k);
-        holdSword(you, -1, hand, V(0, -1, 0).addScaledVector(f, 0.3).lerp(V(0, 1, 0), k)); reach(you, 1, hand.clone().add(V(0, -0.1 * k, 0)));
+        guy(you, t, 'wrap', WRAP[0], WRAP[1], { yaw: PI, expr: 'happy', at: 'cam', headPitch: -0.08 * k, pose: 'idle' });
+        const f = V(0, 0, -1), rt = V(1, 0, 0), base = W3('wrap', WRAP[0], 0, WRAP[1]).addScaledVector(f, 0.3).addScaledVector(rt, 0.36), hand = base.clone().add(V(0.0, lerp(0.95, 1.95, k), 0)).addScaledVector(f, -0.12 * k).addScaledVector(rt, 0.12 * k);
+        holdSword(you, -1, hand, V(0, -1, 0).addScaledVector(f, 0.3).lerp(V(0, 1, 0).addScaledVector(rt, 0.25), k));
         if (k > 0.8) { const g = swordP.localToWorld(V(0, 0.2 + 0.7 * ((t * 1.4) % 1), 0)); spr('spark', g, 0.22, { add: true, rot: t * 5 }); }
         capeAt(you, t, { wind: 0.45 });
         const ring = [[director, -2.2, 2.0], [crew[0], -1.0, 2.6], [crew[1], 0.2, 2.9], [crew[2], 1.4, 2.6], [crew[4], 2.5, 1.9], [crew[5], -3.0, 1.0], [makeup, 3.2, 0.9], [archer, -1.6, 1.0], [warrior, 1.6, 1.1]];
@@ -971,12 +1001,12 @@ export async function build(ctx) {
         c.focus = k > 0.3 ? headW(you) : headW(you); } },
     // twenty years later: your own western (crane down the street)
     sword2: { set: 'west', cap: 0.72,
-      cam: S.cams('west', [{ t1: 60.1, ...S.move(PL([1.6, 8.6, 13.5], [0.3, 3.2, -6], 44), PL([1.15, 1.42, 5.5], [0.45, 1.6, 1.0], 42), { ease: 'io' }) }, S.push(null, PL([1.15, 1.42, 5.5], [0.45, 1.6, 1.0], 42), 0.9)]),
+      cam: S.cams('west', [{ t1: 60.1, fn: (u) => { const e = 0.5 - 0.5 * Math.cos(PI * u), p = [lerp(1.6, 1.15, e), lerp(8.6, 1.42, e), lerp(13.5, 5.5, e)]; return S.aimFrom(p, [0.5, 1.62, 1.0], { fov: lerp(44, 42, e), sy: lerp(0.3, 0.42, e) }); }, meta: { move: 'crane', size: 'ws' } }, S.push(null, PL([1.15, 1.42, 5.5], [0.45, 1.6, 1.0], 42), 0.9)]),
       act(c) { const t = c.t, tw = c.word('western'), k = sstep(tw - 0.1, tw + 0.5, t);
         guy(youOld, t, 'west', 0.5, 1.0, { yaw: 0.15, expr: t < tw ? 'neutral' : 'smirk', at: 'cam', pose: 'idle', react: [tw + 0.1, 'nod'] });
-        const f = V(Math.sin(0.15), 0, Math.cos(0.15)), base = W3('west', 0.5, 0, 1.0).addScaledVector(f, 0.35).add(V(-0.25, 0, 0)), hand = base.clone().add(V(0, lerp(0.85, 1.25, k), 0));
-        holdSword(youOld, -1, hand, V(0, -1, 0).addScaledVector(f, 0.25).lerp(V(0.1, 1, 0.2), k));
-        if (t > tw) reach(youOld, 1, headTop(youOld, 0.3).addScaledVector(f, 0.38).add(V(0.25, 0, 0)), { toFace: true });
+        const f = V(Math.sin(0.15), 0, Math.cos(0.15)), rt = V(-f.z, 0, f.x), base = W3('west', 0.5, 0, 1.0).addScaledVector(f, 0.3).addScaledVector(rt, 0.42), hand = base.clone().add(V(0, lerp(0.85, 1.2, k), 0));
+        holdSword(youOld, -1, hand, V(0, -1, 0).addScaledVector(f, 0.2).addScaledVector(rt, 0.1).lerp(V(0, 1, 0).addScaledVector(rt, 0.45).addScaledVector(f, 0.15), k));
+        if (t > tw) reach(youOld, 1, headTop(youOld, 0.25).addScaledVector(f, 0.36).addScaledVector(rt, -0.22).add(V(0, 0.06 * pulse(t, tw + 0.1, tw + 0.8), 0)), { toFace: true });
         if (k > 0.8) spr('spark', swordP.localToWorld(V(0, 0.85, 0)), 0.25 * pulse(t, tw + 0.4, 61.2), { add: true, rot: t * 4 });
         const hs = horseG.userData; hs.tail.rotation.z = 0.35 * Math.sin(t * 2.3); hs.neck.rotation.x = 0.06 * Math.sin(t * 1.1);
         guy(editor, t, 'west', 3.05, 7.15, { face: [0.5, 1.0], pose: 'hold', expr: 'neutral', at: youOld }); guy(makeup, t, 'west', 4.5, 7.5, { face: [4.4, 6.9], pose: 'think', expr: 'happy' });
@@ -984,38 +1014,40 @@ export async function build(ctx) {
         c.focus = headW(youOld); } },
 
     // ---------------------------------------------------------------- the strangest part: back to the smoking pyre (seen from the forest)
-    end: { set: 'pyre', cap: 0.72, fg: { kind: 'leaves', side: 'both', depth: 0.7, slide: 0.15 },
-      cam: S.cams('pyre', [S.push(null, PL([-4.0, 1.05, -7.4], [-2.4, 1.2, -1.6], 40), 0.88)]),
+    end: { set: 'pyre', cap: 0.72, fg: { kind: 'leaves', side: 'right', depth: 0.6, slide: 0.1 },
+      cam: S.cams('pyre', [S.handheld(S.hold(PL([1.5, 1.7, -4.6], [-2.3, 1.15, -1.6], 40)), 'calm', 9)]),
       act(c) { const t = c.t;
-        guy(you, t, 'pyre', FLANK[0], FLANK[1], { yaw: 0.2, kneel: 1, expr: 'sad', headPitch: 0.35 }); capeAt(you, t, { wind: 0.25, drape: 1 });
+        guy(you, t, 'pyre', FLANK[0], FLANK[1], { yaw: YEND, kneel: 1, expr: 'sad', headPitch: 0.35, at: W3('pyre', 0, 0.6, -2.6) }); capeAt(you, t, { wind: 0.25, drape: 1 });
         pyreFX(t); c.focus = headW(you); } },
     // in the story, your friends were alive: two little figures peek out from behind a tree
     end2: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.push(null, PL([-3.2, 0.64, -7.6], [-4.85, 0.72, -10.45], 40), 0.82)]),
-      act(c) { const t = c.t, th = c.word('hobbits'), tv = c.word('vivos'), k = sstep(th - 0.15, th + 0.3, t);
-        const d = V(-1.65, 0, -2.85).normalize(), pr = V(-d.z, 0, d.x), C = V(PT[0], 0, PT[1]).addScaledVector(d, 0.75);
-        const p1 = C.clone().addScaledVector(pr, -(0.22 + 0.42 * k)), p2 = C.clone().addScaledVector(pr, 0.22 + 0.42 * k);
-        guy(hob1, t, 'pyre', p1.x, p1.z, { face: [-3.2, -7.6], roll: 0.22 * k * (1 - sstep(tv, tv + 0.3, t)), expr: t < th ? 'neutral' : 'happy', at: 'cam', react: [tv, 'cheer', { dur: 1.2 }], jump: [tv + 0.05, { h: 0.12, dur: 0.4 }] });
-        guy(hob2, t, 'pyre', p2.x, p2.z, { face: [-3.2, -7.6], roll: -0.22 * k * (1 - sstep(tv, tv + 0.3, t)), expr: t < th ? 'neutral' : 'happy', at: 'cam', pose: t > tv ? 'wave' : 'idle', react: [th + 0.1, 'laugh', { dur: 1.0 }] });
+      cam: S.cams('pyre', [S.push(null, S.aim([PT[0] + 0.41, 0.72, PT[1] - 0.18], { d: 5.4, yaw: 0.42, pitch: 0.03, fov: 40, sy: 0.45 }), 0.8)]),
+      act(c) { const t = c.t, th = c.word('hobbits'), tv = c.word('vivos'), k = sstep(th - 0.15, th + 0.3, t), out = sstep(tv - 0.05, tv + 0.35, t);
+        const d = V(Math.sin(0.42), 0, Math.cos(0.42)), pr = V(d.z, 0, -d.x), C = V(PT[0], 0, PT[1]).addScaledVector(d, -0.15);
+        const p1 = C.clone().addScaledVector(pr, 0.2 + 0.38 * k + 0.25 * out), p2 = C.clone().addScaledVector(pr, 0.18 + 0.34 * k + 0.55 * out).addScaledVector(d, 0.35 * out);
+        guy(hob1, t, 'pyre', p1.x, p1.z, { face: [PT[0] + 2.5, PT[1] + 3.7], roll: -0.25 * k * (1 - out), expr: t < th ? 'neutral' : 'happy', at: 'cam', react: [tv, 'cheer', { dur: 1.2 }] });
+        guy(hob2, t, 'pyre', p2.x, p2.z, { face: [PT[0] + 2.5, PT[1] + 3.7], roll: -0.3 * k * (1 - out), expr: t < th ? 'neutral' : 'happy', at: 'cam', pose: t > tv ? 'wave' : 'idle', react: [th + 0.1, 'laugh', { dur: 1.0 }], jump: [tv + 0.05, { h: 0.12, dur: 0.4 }] });
+        if (t < tv) hob2.crouch(0.45 * k);
         capeAt(hob1, t, { wind: 0.1 }); capeAt(hob2, t, { wind: 0.1 });
-        if (t > tv) for (let i = 0; i < 3; i++) { const a = (t - tv) * 2 + i * 2.1; spr('heart', V(PT[0], 1.25 + 0.1 * Math.sin(a), PT[1]).addScaledVector(d, 0.6).addScaledVector(pr, 0.4 * Math.cos(a)), 0.1 * sstep(tv, tv + 0.2, t), { rot: 0.2 * Math.sin(a) }); }
-        for (let i = 0; i < 12; i++) { const u = (t * 0.05 + hash(i, 1)) % 1; spr('glow', W3('pyre', PT[0] + (hash(i, 2) - 0.5) * 3, 0.3 + 2.5 * u, PT[1] + 1 + (hash(i, 3) - 0.5) * 3), 0.05, { add: true, col: '#fff0c0', op: 0.6 * Math.sin(PI * u) }); }
+        if (t > tv) for (let i = 0; i < 3; i++) { const a = (t - tv) * 2 + i * 2.1; spr('heart', headW(hob1).lerp(headW(hob2), 0.5).add(V(0, 0.45 + 0.08 * Math.sin(a), 0)).addScaledVector(pr, 0.35 * Math.cos(a)), 0.1 * sstep(tv, tv + 0.2, t), { rot: 0.2 * Math.sin(a) }); }
+        for (let i = 0; i < 12; i++) { const u = (t * 0.05 + hash(i, 1)) % 1; spr('glow', W3('pyre', PT[0] + (hash(i, 2) - 0.5) * 3, 0.3 + 2.5 * u, PT[1] + 0.5 + (hash(i, 3) - 0.5) * 2), 0.05, { add: true, col: '#fff0c0', op: 0.6 * Math.sin(PI * u) }); }
+        light(W3('pyre', PT[0] + 1.2, 1.6, PT[1] + 1.6), '#fff0d0', 1.6, 5);
         c.focus = headW(hob1); } },
     // you broke your foot screaming...
     end3: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.push(null, S.mcu(FLH, { yaw: 0.28, pitch: 0.02, fov: 40, sx: 0.5, sy: 0.4 }), 0.88, { ease: 'linear' })]),
+      cam: S.cams('pyre', [S.push(null, S.mcu(FLH, { yaw: YEND - 0.45, pitch: 0.02, fov: 40, sx: 0.5, sy: 0.4 }), 0.88, { ease: 'linear' })]),
       act(c) { const t = c.t;
-        guy(you, t, 'pyre', FLANK[0], FLANK[1], { yaw: 0.2, kneel: 1, expr: 'tired', headPitch: 0.15 + 0.05 * Math.sin(t * 1.2), lean: 0.05 + 0.02 * Math.sin(t * 1.6), at: W3('pyre', -1.5, 0.6, 1.5) });
-        capeAt(you, t, { wind: 0.22, drape: 1 }); painAt(toeOf(you), t, 66.0, 0.3, 0.8); pyreFX(t);
+        guy(you, t, 'pyre', FLANK[0], FLANK[1], { yaw: YEND, kneel: 1, expr: 'tired', headPitch: 0.15 + 0.05 * Math.sin(t * 1.2), lean: 0.05 + 0.02 * Math.sin(t * 1.6), at: W3('pyre', 0, 0.6, -1.5) });
+        capeAt(you, t, { wind: 0.22, drape: 1 }); painAt(toeOf(you), t, 66.0, 0.3, 0.6); pyreFX(t);
         c.focus = headW(you); } },
     // ...for a death that never happened (the crane rises: you, the pyre, the two little ones waving at the forest edge)
     end4: { set: 'pyre', cap: 0.72,
-      cam: S.cams('pyre', [S.move(PL([-2.0, 1.5, 0.9], [-2.4, 1.3, -1.6], 40), PL([1.4, 8.2, 9.0], [-3.4, 0.6, -5.2], 40), { ease: 'io' })]),
+      cam: S.path('pyre', [{ t: 67.31, ...PL([0.25, 1.6, -0.45], [-2.4, 1.2, -1.6], 40) }, { t: 68.7, ...PL([0.9, 3.4, 2.0], [-2.6, 0.95, -2.5], 40) }, { t: 70.63, ...PL([1.8, 8.6, 7.4], [-3.2, 0.6, -4.6], 40) }], { start: 'still' }),
       act(c) { const t = c.t;
-        guy(you, t, 'pyre', FLANK[0], FLANK[1], { yaw: 0.2, kneel: 1, expr: 'tired', headPitch: 0.3, at: W3('pyre', -1.5, 0.4, 1.5) }); capeAt(you, t, { wind: 0.2, drape: 1 });
-        guy(hob1, t, 'pyre', -4.55, -6.55, { face: [-2.4, -1.6], expr: 'happy', pose: 'wave', at: you }); guy(hob2, t, 'pyre', -5.25, -6.75, { face: [-2.4, -1.6], expr: 'happy', pose: t > 68.3 ? 'cheer' : 'idle', at: you });
+        guy(you, t, 'pyre', FLANK[0], FLANK[1], { yaw: YEND, kneel: 1, expr: 'tired', headPitch: 0.3, at: W3('pyre', 0, 0.4, -2.0) }); capeAt(you, t, { wind: 0.2, drape: 1 });
+        guy(hob1, t, 'pyre', PT[0] + 0.7, PT[1] + 0.6, { face: [-2.4, -1.6], expr: 'happy', pose: 'wave', at: you }); guy(hob2, t, 'pyre', PT[0] + 1.25, PT[1] + 0.45, { face: [-2.4, -1.6], expr: 'happy', pose: t > 68.3 ? 'cheer' : 'idle', at: you });
         capeAt(hob1, t, { wind: 0.1 }); capeAt(hob2, t, { wind: 0.1 });
-        spr('glow', W3('pyre', -4.9, 0.6, -6.6), 1.1, { add: true, col: '#fff0b0', op: 0.35 * sstep(68.0, 69.0, t) });
+        spr('glow', W3('pyre', PT[0] + 1.0, 0.6, PT[1] + 0.5), 1.1, { add: true, col: '#fff0b0', op: 0.35 * sstep(68.0, 69.0, t) });
         pyreFX(t); c.focus = headW(you); } },
   };
   // the fight on the wall walkway: you against two masked extras; part 1 = the trade of blows, part 2 = the tooth
@@ -1025,9 +1057,9 @@ export async function build(ctx) {
     const beats = [47.55, 48.1, 48.65, 49.55, 49.95], hit = c ? c.word('diente') : 50.19;
     const swing = (b, a, d = 0.18) => pulse(t, b - d, b + 0.12, 0.08);
     const sw = beats.reduce((s, b) => Math.max(s, swing(b)), 0);
-    guy(you, t, 'battle', -0.85, 0.3, { yaw: PI / 2, y: Y, expr: t < hit ? 'angry' : 'shock', mouth: t < hit ? 0.3 : 0.6, at: headW(extras[0]), pose: [[45, 'aim'], [47.4, 'salute'], [47.6, 'aim'], [47.95, 'salute'], [48.15, 'aim'], [48.5, 'salute'], [48.7, 'aim'], [49.4, 'salute'], [49.6, 'aim']], lean: 0.08 * sw,
+    guy(you, t, 'battle', -0.85, 0.3, { yaw: PI / 2 - 0.7, y: Y, expr: t < hit ? 'angry' : 'shock', mouth: t < hit ? 0.3 : 0.6, at: W3('battle', 0.45, Y + 1.55, 1.2), pose: [[45, 'aim'], [47.4, 'salute'], [47.6, 'aim'], [47.95, 'salute'], [48.15, 'aim'], [48.5, 'salute'], [48.7, 'aim'], [49.4, 'salute'], [49.6, 'aim']], lean: 0.08 * sw,
       react: [hit, 'take', { dur: 0.9 }] });
-    guy(extras[0], t, 'battle', 0.45, 0.3, { yaw: -PI / 2, y: Y, expr: t < hit + 0.05 ? 'angry' : 'shock', at: headW(you), pose: [[45, 'aim'], [47.3, 'cheer'], [47.55, 'aim'], [47.9, 'cheer'], [48.1, 'aim'], [48.45, 'cheer'], [48.65, 'aim'], [49.7, 'cheer'], [hit - 0.08, 'aim', { f: 6 }]], react: t > hit + 0.05 ? [hit + 0.1, 'take', { dur: 1.2, pose: 'cower' }] : null });
+    guy(extras[0], t, 'battle', 0.45, 0.3, { yaw: -PI / 2 + 0.7, y: Y, expr: t < hit + 0.05 ? 'angry' : 'shock', at: W3('battle', -0.85, Y + 1.6, 1.2), pose: [[45, 'aim'], [47.3, 'cheer'], [47.55, 'aim'], [47.9, 'cheer'], [48.1, 'aim'], [48.45, 'cheer'], [48.65, 'aim'], [49.7, 'cheer'], [hit - 0.08, 'aim', { f: 6 }]], react: t > hit + 0.05 ? [hit + 0.1, 'take', { dur: 1.2, pose: 'cower' }] : null });
     guy(extras[1], t, 'battle', 1.6, -0.35, { yaw: -PI / 2 - 0.3, y: Y, expr: 'angry', at: headW(you), pose: [[45, 'aim'], [48.0, 'cheer'], [48.9, 'aim']] });
     for (const b of beats) if (t > b - 0.02 && t < b + 0.3) { const P0 = headW(you).lerp(headW(extras[0]), 0.5).add(V(0, 0.25, 0)); spr('spark', P0, 0.4 * pulse(t, b, b + 0.28, 0.04), { add: true, rot: b }); spr('impact', P0, 0.25 * pulse(t, b, b + 0.2, 0.04)); }
     if (t > hit) { const m = mouthOf(you), u = clamp01((t - hit) / 0.85); spr('clonc', m.clone().add(V(0.1, 0.35, 0.25)), 0.55 * pulse(t, hit, hit + 0.75, 0.05), { rot: 0.1 });
@@ -1068,7 +1100,7 @@ export async function build(ctx) {
       for (const s of sprites) { s.visible = false; s.material.color.set('#ffffff'); s.scale.set(1, 1, 1); }
       for (const L of LIGHTS) L.intensity = 0;
       for (const p of props) { p.visible = false; p.rotation.set(0, 0, 0); p.quaternion.identity(); p.scale.setScalar(p.userData.s0 || 1); }
-      for (const c of everyone) { c.root.rotation.order = 'XYZ'; c.root.rotation.set(0, c.root.rotation.y, 0); c.torso.rotation.x = 0; c.torso.scale.set(1, 1, 1); if (c.sword) c.sword.visible = false; if (c.hilt) c.hilt.visible = true; }
+      for (const c of everyone) { c.root.rotation.order = 'XYZ'; c.root.rotation.set(0, c.root.rotation.y, 0); c.torso.rotation.x = 0; c.torso.scale.set(1, 1, 1); if (c.sword) c.sword.visible = false; if (c.hilt) c.hilt.visible = true; if (c.scream) c.scream.visible = false; if (c.grit) c.grit.visible = false; }
       boomP.visible = false; slateP.userData.stick.rotation.z = 0.5; dolly.userData.rec.visible = true;
       { const U = bootP.userData; U.mats.forEach((m) => { m.opacity = 1; m.depthWrite = true; }); U.xr.forEach((m) => m.children.forEach((o) => { if (o.userData.outline) o.visible = true; })); U.toes.forEach((m) => { m.visible = false; }); }
       villageD.draw('rec1', screamDraw({ rec: true, tc: '01:14:22:08' }));
