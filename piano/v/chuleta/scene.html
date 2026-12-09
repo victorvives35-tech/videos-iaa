@@ -115,7 +115,7 @@ const ALL = [son, prof, kid1, kid2];
 // teacher: green cardigan panels + pearl buttons
 { const cm = M(0x3fae7c); [-1, 1].forEach(s => box(0.2, 0.6, 0.05, cm, s * 0.18, 1.05, 0.22, prof.body, false)); [0, 1, 2].forEach(i => mesh(new THREE.SphereGeometry(0.022, 8, 6), white, -0.09, 1.25 - i * 0.14, 0.255, prof.body, false)); }
 // son face extras: dark circles, bloodshot veins, tongue
-const ojM = M(0xb48be0); const ojeras = [-0.15, 0.15].map(x => { const o = mesh(new THREE.TorusGeometry(0.085, 0.022, 6, 18, Math.PI), ojM, x, 0.29, 0.345, son.head, false); o.rotation.z = Math.PI; o.scale.set(1, 0.6, 0.6); o.visible = false; return o; });
+const ojM = M(0xc4a2ee); const ojeras = [-0.15, 0.15].map(x => { const o = mesh(new THREE.TorusGeometry(0.09, 0.011, 6, 18, Math.PI), ojM, x, 0.335, 0.355, son.head, false); o.rotation.z = Math.PI; o.scale.set(1, 0.75, 0.6); o.visible = false; return o; });
 const veinT = canvasTex(256, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ff3355'; g.lineWidth = 2.2; for (let i = 0; i < 26; i++) { const a = rnd(i) * 7, cx = w * 0.25, cy = h / 2; let x = cx + Math.cos(a) * 60, y = cy + Math.sin(a) * 34; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += Math.cos(a + (rnd(i * 5 + k) - 0.5)) * 12; y += Math.sin(a + (rnd(i * 7 + k) - 0.5)) * 8; g.lineTo(x, y); } g.stroke(); } });
 const veinM = new THREE.MeshBasicMaterial({map: veinT, transparent: true, depthWrite: false});
 const veins = son.eyes.map(e => { const m = mesh(new THREE.SphereGeometry(0.1065, 24, 18), veinM, 0, 0, 0.0, e, false); m.scale.set(0.9, 1.08, 0.55); m.visible = false; return m; });
@@ -124,7 +124,7 @@ const skins = new Map(ALL.map(c => [c, c.mats.skin.color.clone()]));
 function mkDrops(ch) { const dm = M(0x8fd3ff, {g: 1, r: .1}); return [-1, 1, 0.5].map(s => { const d = mesh(new THREE.SphereGeometry(0.045, 12, 10), dm, s * 0.4, 0.5, 0.15, ch.head, false); d.scale.set(1, 1.5, 1); d.visible = false; return d; }); }
 const sonNose = son.head.children.find(c => c.geometry && c.geometry.parameters && c.geometry.parameters.radius === 0.045);
 const sonDrops = mkDrops(son);
-function sweat(drops, t) { drops.forEach((d, i) => { d.visible = true; const q = (t * 1.5 + i * 0.37) % 1, s = i === 1 ? 1 : -1; d.position.set(s * (0.43 - q * 0.05) * (i === 2 ? 0.6 : 1), 0.62 - q * 0.5, i === 2 ? 0.3 : 0.12); }); }
+function sweat(drops, t) { drops.forEach((d, i) => { d.visible = true; const q = (t * 1.5 + i * 0.37) % 1, s = i === 1 ? 1 : -1; d.position.set(s * (0.44 - q * 0.04) * (i === 2 ? 0.75 : 1), 0.45 - q * 0.4, i === 2 ? 0.28 : 0.14); }); }
 function expr(ch, mode, t, k = 1) {
   const b = ch.brows, e = ch.eyes; const br = (l, r, yl = 0.58, yr = yl) => { b[0].rotation.z = Math.PI / 2 + l; b[1].rotation.z = Math.PI / 2 + r; b[0].position.y = yl; b[1].position.y = yr; };
   if (mode === 'smug') { ch.smile.visible = true; ch.smile.scale.set(1.7, 1.1, 1); ch.smile.rotation.z = Math.PI - 0.18; e.forEach(x => x.scale.set(1.05, 0.62, 1)); br(0.3, 0.1, 0.5, 0.62); }
@@ -280,10 +280,10 @@ const stageW = () => mic.localToWorld(v3(0, 0.25, 0.05));
 function placeGrainOnStage(t) { mic.updateMatrixWorld(true); const s = stageW(); grain.visible = true; grain.position.copy(s).add(v3(0, 0.01, 0)); grain.rotation.set(Math.PI / 2, 0, 0.3); grain.scale.set(0.05 * 0.42, 0.05, 0.05 * 0.42);
   twz.visible = true; twz.position.copy(s).add(v3(-0.18, 0.08, 0.02)); twz.rotation.set(0.2, 0, 1.25); brush.visible = true; brush.position.copy(s).add(v3(0.015 + Math.sin(t * 40) * 0.006, 0.02, 0.0 + Math.cos(t * 33) * 0.004)); brush.rotation.set(0.3, 0, -0.5); }
 function hookShot(t, t0) { // frame 0 and the loop: eye at the eyepiece, giant grain in tweezers in the foreground
-  const k = t - t0; const e = atMicro(t); expr(son, 'manic', t, 1.08); veins.forEach(v => v.visible = true); ojeras.forEach(o => { o.visible = true; o.scale.set(1.15, 0.8, 0.6); });
+  const k = t - t0; const e = atMicro(t); expr(son, 'manic', t, 1.08); veins.forEach(v => v.visible = true); ojeras.forEach(o => { o.visible = true; o.scale.set(1.05, 0.85, 0.6); });
   son.head.rotation.z = Math.sin(t * 7) * 0.025; son.body.position.y = Math.sin(t * 13) * 0.004; placeGrainOnStage(t);
   const s = stageW(); // macro foreground grain in tweezers, near the camera
-  const cp = v3(e.x - 0.62, e.y + 0.12, e.z + 2.1 - k * 0.06), lk = v3(e.x + 0.1, e.y + 0.16, e.z + 0.1);
+  const cp = v3(e.x - 0.62, e.y + 0.12, e.z + 2.1 - k * 0.06), lk = v3(e.x - 0.04, e.y + 0.16, e.z + 0.1);
   const fw = lk.clone().sub(cp).normalize(), rt = fw.clone().cross(v3(0, 1, 0)).normalize(), up = rt.clone().cross(fw); const fg = cp.clone().addScaledVector(fw, 0.55).addScaledVector(rt, 0.06).addScaledVector(up, -0.085); grain.position.copy(fg); grain.rotation.set(0.25, 0.4, 1.25 + Math.sin(t * 2) * 0.05); grain.scale.set(0.075 * 0.42, 0.075, 0.075 * 0.42);
   twz.position.copy(fg).addScaledVector(rt, 0.15).addScaledVector(up, 0.06); twz.rotation.set(0.2, 0.4, -1.15); brush.visible = false;
   return [cp, lk]; }
@@ -321,11 +321,11 @@ function draw(t) {
       const h = hw(son); cp = v3(lerp(0.75, 0.65, k), DH + 0.45, lerp(2.85, 2.65, k)); lk = v3(-0.12, 1.5, 0.3); f = 44; sunAt(h, 3);
     } else if (t < A6) { // S6: the tiny grain next to the towering stack — shot low at desk level
       const k = (t - A5) / (A6 - A5); place(son, 0, -0.2, 0); sit(son); son.body.rotation.x = 0.2; expr(son, 'manic', t, 1.0); son.head.rotation.x = 0.3; son.armR.rotation.set(-1.0, 0, 0.3);
-      pages.forEach((p, i) => { p.position.set(-0.22 + (rnd(i) - 0.5) * 0.06, DH + 0.006 + i * 0.022, 0.78 + (rnd(i + 3) - 0.5) * 0.05); p.rotation.set(-Math.PI / 2, 0, (rnd(i + 7) - 0.5) * 0.3); });
-      stackBox.position.set(-0.22, DH + 14 * 0.011, 0.78); stackBox.rotation.set(0, 0, 0);
+      pages.forEach((p, i) => { p.position.set(-0.5 + (rnd(i) - 0.5) * 0.02, DH + 0.006 + i * 0.022, 0.8); p.rotation.set(-Math.PI / 2, 0, 0); });
+      stackBox.position.set(-0.5, DH + 14 * 0.011, 0.8); stackBox.rotation.set(0, 0, 0);
       grain.visible = true; grain.position.set(0.18, DH + 0.014, 1.45); grain.rotation.set(Math.PI / 2, 0, 0.5); grain.scale.set(0.06 * 0.42, 0.06, 0.06 * 0.42);
       son.armR.rotation.set(-1.35, 0, 0.1);
-      const h = hw(son); cp = v3(lerp(0.55, 0.48, k), DH + 0.1, lerp(2.35, 2.25, k)); lk = v3(-0.05, DH + 0.45, 0.3); f = 46; sunAt(h, 3);
+      const h = hw(son); cp = v3(lerp(0.55, 0.48, k), DH + 0.1, lerp(2.35, 2.25, k)); lk = v3(-0.14, DH + 0.45, 0.3); f = 46; sunAt(h, 3);
     } else if (t < A7) { // S7: the giant microscope lands on the desk (pages fly), he hugs the air
       const k = (t - A6) / (A7 - A6); place(son, 0, -0.2, 0); sit(son); son.root.updateMatrixWorld(true); const e = eyeW(son, 1); mic.visible = true; mic.position.set(0.6, DH + Math.max(0, 1.4 * (1 - smooth(A6, MICLAND, t) ** 0.6) * (t < MICLAND ? 1 : 0)), 0.62);
       mic.position.y = t < MICLAND ? DH + 1.3 * (1 - ((t - A6) / (MICLAND - A6)) ** 2) : DH + Math.abs(Math.sin((t - MICLAND) * 16)) * 0.05 * Math.exp(-(t - MICLAND) * 7); mic.rotation.set(0, -0.35, 0);
@@ -337,15 +337,15 @@ function draw(t) {
       const h = hw(son); brush.visible = true; brush.scale.setScalar(1.3); brush.position.copy(h).add(v3(0.42, -0.1, 0.3)); brush.rotation.set(0.2, 0, -0.35 + Math.sin(t * 4) * 0.05);
       cp = h.clone().add(v3(lerp(0.95, 0.85, k), 0.0, lerp(2.2, 2.05, k))); lk = h.clone().add(v3(0.22, -0.08, 0.1)); f = 40; sunAt(h, 3);
     } else if (t < A9) { // S9: time-lapse — 21:00 -> 06:00, mugs pile up, dark circles grow, dawn in the window
-      const k = (t - A8) / (A9 - A8); const e = atMicro(t * 3); expr(son, k < 0.5 ? 'manic' : 'tired', t); ojeras.forEach(o => { o.visible = true; o.scale.set(0.6 + 0.6 * k, 0.4 + 0.45 * k, 0.6); }); placeGrainOnStage(t * 2);
+      const k = (t - A8) / (A9 - A8); const e = atMicro(t * 3); expr(son, k < 0.5 ? 'manic' : 'tired', t); ojeras.forEach(o => { o.visible = true; o.scale.set(0.7 + 0.35 * k, 0.4 + 0.45 * k, 0.6); }); placeGrainOnStage(t * 2);
       son.armR.rotation.set(-1.25 + Math.sin(t * 60) * 0.06, 0, 0.35); son.head.rotation.z = Math.sin(t * 20) * 0.03;
-      mugs.forEach((m, i) => { m.visible = k > i / 7; m.position.set(-0.42 + (rnd(i) - 0.5) * 0.04, DH + i * 0.15, 1.0); m.rotation.y = rnd(i) * 3; });
+      const PYR = [[-0.16, 0, 0], [0, 0, 0], [0.16, 0, 0], [-0.08, 1, 0], [0.08, 1, 0], [0, 2, 0]]; mugs.forEach((m, i) => { if (i >= PYR.length) return; m.visible = k > i / 6.5; const [x, r] = PYR[i]; m.position.set(-0.72 + x, DH + r * 0.15, 1.05); m.rotation.y = rnd(i) * 3; });
       clockH.rotation.z = -Math.PI * 2 * ((9 + 9 * k) / 12); clockM.rotation.z = -Math.PI * 2 * 9 * k;
       winSky.material.color.set(0x8f88f0).lerp(new THREE.Color(0xffc3a0), smooth(0.45, 1, k)); moon.visible = k < 0.6; sunDisc.visible = k > 0.55; sunDisc.position.y = 1.55 + 0.25 * smooth(0.55, 1, k);
       cp = v3(-1.2, 1.85, 3.0); lk = v3(0.2, 1.6, -0.2); f = 46; sunAt(v3(0, 1, 0.3), 3);
     } else if (t >= A22 && t < A23) { // S23: OTRO EXAMEN: MAÑANA — he grabs another grain from the 1 kg bag
       const k = (t - A22) / (A23 - A22); calM.map = calT[1]; place(son, 0, -0.2, 0); sit(son); expr(son, 'sly', t); son.head.rotation.set(0, 0.35, 0.05); son.armR.rotation.set(-1.4, 0, -0.35);
-      ojeras.forEach(o => { o.visible = true; o.scale.set(0.8, 0.55, 0.6); }); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.05, 0.05)); twz.visible = true; twz.position.copy(hp); twz.rotation.set(-0.6, 0, 0.3);
+      ojeras.forEach(o => { o.visible = true; o.scale.set(0.95, 0.7, 0.6); }); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.05, 0.05)); twz.visible = true; twz.position.copy(hp); twz.rotation.set(-0.6, 0, 0.3);
       grain.visible = true; grain.position.copy(twz.localToWorld(v3(0, -0.27, 0))); grain.scale.set(0.05 * 0.42, 0.05, 0.05 * 0.42);
       cp = v3(lerp(1.05, 0.95, k), 2.2, lerp(2.9, 2.7, k)); lk = v3(0.42, 1.78, -0.8); f = 42; sunAt(v3(0, 1, 0.3), 3);
     } else if (t >= A23) { [cp, lk] = hookShot(t, A23 - 0.6); f = 40; calM.map = calT[1]; sunAt(v3(0, 1.2, 0.3), 3); }
@@ -360,18 +360,18 @@ function draw(t) {
     place(kid1, CX - 1.9, 2.05, Math.PI); sit(kid1); place(kid2, CX + 1.5, 2.25, Math.PI); sit(kid2); [kid1, kid2].forEach((c, i) => { c.armL.rotation.set(-1.2, 0, 0.2); c.armR.rotation.set(-1.25 + Math.sin(t * 14 + i) * 0.08, 0, -0.2); c.head.rotation.x = 0.35; });
     const write = clamp((t - WRITE0) / (A16 - WRITE0)); examDraw(t < WRITE0 ? 0 : write, 0);
     if (t < A11) { // S11: wide — the exam arrives: teacher strolling with hands behind back, he sweats at the front desk
-      const k = (t - A10) / (A11 - A10); sonDesk(); expr(son, 'tired', t); ojeras.forEach(o => { o.visible = true; o.scale.set(1.2, 0.85, 0.6); }); sweat(sonDrops, t); son.head.rotation.set(0.05, Math.sin(t * 3) * 0.2, 0); son.armL.rotation.set(-1.1, 0, 0.25); son.armR.rotation.set(-1.1, 0, -0.25);
+      const k = (t - A10) / (A11 - A10); sonDesk(); expr(son, 'tired', t); ojeras.forEach(o => { o.visible = true; o.scale.set(1.05, 0.85, 0.6); }); sweat(sonDrops, t); son.head.rotation.set(0.05, Math.sin(t * 3) * 0.2, 0); son.armL.rotation.set(-1.1, 0, 0.25); son.armR.rotation.set(-1.1, 0, -0.25);
       place(prof, CX + lerp(0.6, 0.42, k), -1.65, -Math.PI / 2 - 0.6, 1.04); walk(prof, t, 0.35, 6); expr(prof, 'sus', t); prof.armL.rotation.set(0.5, 0, 0.35); prof.armR.rotation.set(0.5, 0, -0.35); prof.head.rotation.y = -0.35;
       cp = v3(CX + lerp(-0.05, 0.1, k), 1.85, lerp(-3.45, -3.35, k)); lk = v3(CX + 0.2, 1.5, -1.0); f = 46; sunAt(v3(CX, 0, -1), 5);
     } else if (t < A12) { // S12: he sneaks the grain out of the pencil case with the tweezers, eyes darting
-      const k = (t - A11) / (A12 - A11); sonDesk(); expr(son, 'sly', t); ojeras.forEach(o => { o.visible = true; o.scale.set(1.2, 0.85, 0.6); }); sweat(sonDrops, t); son.head.rotation.set(0.15, Math.sin(t * 9) * 0.35, 0);
+      const k = (t - A11) / (A12 - A11); sonDesk(); expr(son, 'sly', t); ojeras.forEach(o => { o.visible = true; o.scale.set(1.05, 0.85, 0.6); }); sweat(sonDrops, t); son.head.rotation.set(0.15, Math.sin(t * 9) * 0.35, 0);
       son.eyes.forEach(e => e.children.slice(1).forEach(c => c.position.x = (c.userData.x0 ?? c.position.x) + Math.sign(Math.sin(t * 9)) * 0.025));
-      son.armR.rotation.set(-1.2 - 0.8 * smooth(0.1, 0.6, k), 0, 0.25); son.armL.rotation.set(-1.1, 0, -0.2); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.02, 0.05));
-      twz.visible = true; twz.position.copy(hp).add(v3(0, 0.28, -0.05)); twz.rotation.set(-0.2, 0, 0.15);
+      son.armR.rotation.set(-1.2 - 0.6 * smooth(0.1, 0.6, k), 0, -0.05); son.armL.rotation.set(-1.1, 0, -0.2); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.02, 0.05));
+      twz.visible = true; twz.position.copy(hp).add(v3(0, -0.02, -0.08)); twz.rotation.set(0, 0, Math.PI - 0.2);
       grain.visible = true; grain.position.copy(twz.localToWorld(v3(0, -0.27, 0))); grain.scale.set(0.06 * 0.42, 0.06, 0.06 * 0.42); grain.rotation.set(0, 0, 0.3); pcase.position.y = DH;
       const [c, h] = faceCam(son, lerp(2.5, 2.35, k), -0.3, -0.1); cp = c; lk = h.clone().add(v3(0, -0.18, 0)); f = 42; sunAt(h, 3);
     } else if (t < ACHOO) { // S13: tickle — grain under his nose, ah... ah...
-      const k = (t - A12) / (ACHOO - A12); sonDesk(); expr(son, 'tickle', t, k); ojeras.forEach(o => { o.visible = true; o.scale.set(1.2, 0.85, 0.6); }); son.head.rotation.set(-0.3 * k, 0, Math.sin(t * 9) * 0.04);
+      const k = (t - A12) / (ACHOO - A12); sonDesk(); expr(son, 'tickle', t, k); ojeras.forEach(o => { o.visible = true; o.scale.set(1.05, 0.85, 0.6); }); son.head.rotation.set(-0.3 * k, 0, Math.sin(t * 9) * 0.04);
       son.root.updateMatrixWorld(true); const h = hw(son); const nose = son.head.localToWorld(v3(0, 0.3, 0.42)); twz.visible = true; twz.position.copy(nose).add(v3(0.26, -0.13, -0.04)); twz.rotation.set(0, 0, -1.83); son.armL.rotation.set(-1.7, 0, -0.35);
       grain.visible = true; grain.position.copy(twz.localToWorld(v3(0, -0.27, 0))); grain.scale.set(0.05 * 0.42, 0.05, 0.05 * 0.42); grain.rotation.set(0, 0, 0.3 + Math.sin(t * 20) * 0.1);
       sonNose.scale.setScalar(1 + 0.3 * Math.abs(Math.sin(t * 11)) * k);
@@ -397,7 +397,7 @@ function draw(t) {
         cofRing.position.copy(top).add(v3(0, 0.005, 0)); cofRing.scale.setScalar(0.5 + sq * 1.4); }
       const h = hw(prof); cp = v3(MUG.x - 0.4, 1.45, MUG.z + lerp(2.85, 2.7, k)); lk = v3(MUG.x + 0.25, 1.62, MUG.z); f = 42; sunAt(h, 3);
     } else if (t < A16) { // S16: horror... then the hand writes by itself, knowledge pours out of his head
-      const k = (t - A15) / (A16 - A15); sonDesk(); const wr = t >= WRITE0; expr(son, wr ? 'wow' : 'horror', t, 1.0); ojeras.forEach(o => { o.visible = true; o.scale.set(1.2, 0.85, 0.6); });
+      const k = (t - A15) / (A16 - A15); sonDesk(); const wr = t >= WRITE0; expr(son, wr ? 'wow' : 'horror', t, 1.0); ojeras.forEach(o => { o.visible = true; o.scale.set(1.05, 0.85, 0.6); });
       son.body.rotation.x = 0.1; son.head.rotation.set(0.25, 0, 0); son.armL.rotation.set(-1.0, 0, 0.2);
       son.armR.rotation.set(-1.0 + (wr ? Math.sin(t * 55) * 0.08 : 0), (wr ? Math.sin(t * 37) * 0.25 : 0), -0.3); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.06, 0.06));
       pen.visible = true; pen.position.copy(hp); pen.rotation.set(-0.5, 0, 0.3); const h = hw(son);
@@ -405,7 +405,7 @@ function draw(t) {
         g.position.copy(bez(a, c, b, q)); const s = Math.sin(q * Math.PI); g.scale.set(0.2 * s + 0.02, 0.1 * s + 0.01, 1); });
       cp = v3(CX - 0.3 + lerp(0.35, 0.3, k), 1.72, lerp(-2.6, -2.45, k)); lk = v3(CX - 0.3, 1.32, -0.6); f = 44; sunAt(h, 3); shake = wr ? 0.004 : 0;
     } else if (t < A17) { // S17: "te lo sabes" — astonished ECU looking at his own hand
-      const k = (t - A16) / (A17 - A16); sonDesk(); examDraw(1, 0); expr(son, 'wow', t, 1.08); ojeras.forEach(o => { o.visible = true; o.scale.set(1.2, 0.85, 0.6); }); son.head.rotation.set(0.12, 0.35, 0.08);
+      const k = (t - A16) / (A17 - A16); sonDesk(); examDraw(1, 0); expr(son, 'wow', t, 1.08); ojeras.forEach(o => { o.visible = true; o.scale.set(1.05, 0.85, 0.6); }); son.head.rotation.set(0.12, 0.35, 0.08);
       son.armR.rotation.set(-1.85, -0.3, -0.2); son.root.updateMatrixWorld(true); const hp = son.handR.localToWorld(v3(0, -0.06, 0.06)); pen.visible = true; pen.position.copy(hp); pen.rotation.set(-0.2, 0, 0.6);
       glyphs.forEach((g, i) => { if (i > 7) return; const h = hw(son); const a = i / 8 * Math.PI * 2 + t * 2; g.visible = true; g.position.copy(h).add(v3(Math.cos(a) * 0.55, 0.45 + Math.sin(a * 2) * 0.08, Math.sin(a) * 0.3)); g.scale.set(0.16, 0.08, 1); });
       const [c, h] = faceCam(son, lerp(2.2, 2.0, k), -0.35, -0.02); cp = c; lk = h.clone().add(v3(-0.1, 0.1, 0)); f = 40; sunAt(h, 3);
@@ -466,7 +466,7 @@ function overlays(t) {
   topShade(); povMask(t);
   [A3, A5, A7, A10, A15, A19, A22].forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
   flash(t - MICLAND, 0.06); flash(t - ACHOO, 0.1); flash(t - A9, 0.08);
-  sparkle(t, BULB, A3);
+  sparkle(t, BULB, A3); sparkle(t, A11 + 0.35, A12 - 0.05);
   bigCounter(fx, t, ws(18) - 0.05, A5 - 0.02, 14, 'PÁGINAS', {y: 1470, from: 1, dur: 0.9, sub: 'DEL TEMA 7'});
   bigCounter(fx, t, ws(24) - 0.05, A6 - 0.02, '6', 'mm', {y: 1470, sub: '1 GRANO DE ARROZ'});
   bigCounter(fx, t, ws(29) - 0.05, A7 - 0.02, '×400', null, {y: 1470, sub: 'AUMENTOS'});

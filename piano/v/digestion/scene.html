@@ -283,6 +283,7 @@ const car = grp(park);
   mesh(RB(0.5, 1.0, 1.6, 0.12), seat, -1.05, 1.5, 0, car); mesh(RB(0.8, 0.25, 1.6, 0.1), seat, -0.65, 1.12, 0, car); // rear bench
   mesh(RB(0.45, 0.9, 0.6, 0.12), seat, 0.55, 1.45, 0.4, car); mesh(RB(0.45, 0.9, 0.6, 0.12), seat, 0.55, 1.45, -0.4, car); // front seats
   box(0.1, 0.5, 1.7, cd, 1.65, 1.42, 0, car, false); }
+const frontSeats = car.children.filter(c => Math.abs(c.position.x - 0.55) < 0.01 && Math.abs(c.position.y - 1.45) < 0.01);
 const towelWrap = grp(son.body); { const tw = flat(pat.stripes('#4fd3c0', '#ffffff', {n: 3, horizontal: true}), 1, 2); const c = mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.8, 24, 1, true), tw, 0, 1.05, 0, towelWrap, false); c.material.side = THREE.DoubleSide;
   const hood = mesh(new THREE.SphereGeometry(0.5, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), tw, 0, 1.86, -0.08, towelWrap, false); hood.scale.set(1, 1.0, 1); hood.rotation.x = -0.95; }
 towelWrap.visible = false;
@@ -311,8 +312,8 @@ function hook(t, ice) { // frame 0 and the loop: thumb on the stopwatch in the f
   expr(son, ice ? 'wonder' : 'chew', t); if (ice) { son.eyes.forEach(e => e.scale.set(1.2, 1.25, 1)); }
   place(mom, 1.9, 2.6, -0.6); expr(mom, 'stern', t); // (behind the camera, for shadows/consistency)
   mom.root.visible = false;
-  const h = hw(son); cp = h.clone().add(v3(0.45, -0.1, 3.9)); lk = h.clone().add(v3(0.15, 0.1, 0)); f = 42; sunAt(h, 4);
-  sw.visible = true; sw.position.set(0.03, -0.37, -1.15); sw.rotation.set(0.12, -0.2, 0.06); sw.scale.setScalar(0.46);
+  const h = hw(son); cp = h.clone().add(v3(0.45, -0.1, 3.9)); lk = h.clone().add(v3(0.15, 0.0, 0)); f = 42; sunAt(h, 4);
+  sw.visible = true; sw.position.set(0.03, -0.31, -1.15); sw.rotation.set(0.12, -0.2, 0.06); sw.scale.setScalar(0.43);
 }
 let cp, lk, f;
 function draw(t) {
@@ -322,7 +323,7 @@ function draw(t) {
   whistleMouth.visible = false; whistleChest.visible = true; pack.visible = false; towelWrap.visible = false; toe.visible = true;
   DROPS.forEach(d => d.position.y = -50); STARS.forEach(s => s.position.y = -50); CONF.forEach(c => c.m.position.y = -50);
   thermoCol.scale.y = 0.6; thermo.visible = t >= S8 && t < S9; floatM.color.set(0xffd23f);
-  const inPark = t >= S23 && t < S25; pool.visible = !inPark; park.visible = inPark; chair.visible = true;
+  frontSeats.forEach(m => m.visible = true); const inPark = t >= S23 && t < S25; pool.visible = !inPark; park.visible = inPark; chair.visible = true;
   // scoreboard
   const L_ = left(t), mode = ALARM(t) ? (Math.floor(t * 6) % 2 ? 'alarm' : 'alarm2') : (t >= ZERO && t < S25 ? 'zero' : 'run');
   const on = t >= SB_ON || t < S4 ? 1 : 0; SB.set(hms(L_) + mode, hms(L_), mode === 'alarm2' ? 'alarm' : mode);
@@ -400,7 +401,7 @@ function draw(t) {
     place(son, lerp(p0.x, p1.x, q), lerp(p0.z, p1.z, q), Math.PI, 0.92, lerp(p0.y, p1.y, q) + Math.sin(q * Math.PI) * 1.4); son.root.rotation.x = -lerp(0, 1.4, q); expr(son, 'scream', t);
     son.armL.rotation.set(-2.6, 0, -0.5); son.armR.rotation.set(-2.6, 0, 0.5); son.legL.rotation.x = -0.6; son.legR.rotation.x = -0.9;
     if (k > 0.65) { son.root.rotation.x = -1.45; son.root.position.y = 0.2 + Math.abs(Math.sin((k - 0.65) * 20)) * 0.08 * (1 - k); expr(son, 'sad', t); }
-    const hh = hw(son); cp = v3(hh.x + 3.4, hh.y + 0.3, hh.z + 0.6); lk = hh.clone().add(v3(0, -0.35, 0)); f = 50; sunAt(v3(-0.6, 0, 2.4), 6);
+    const hh = hw(son), q2 = smooth(0.4, 0.8, k); cp = v3(hh.x + 3.4, hh.y + 0.3, hh.z + 0.6).lerp(v3(TWX + 4.5, 1.6, TWZ - 0.85), q2); lk = hh.clone().add(v3(0, -0.35, 0)).lerp(v3(TWX, 0.3, TWZ - 1.05), q2); f = 50; sunAt(v3(-0.6, 0, 2.4), 6);
   } else if (t < S15) { // ---- S14 CLONC: the board flips back to 2:00:00; his despair in the foreground
     son.root.visible = true; place(son, TWX + 0.1, TWZ - 0.3, Math.PI + 0.25, 0.92); sit(son, TWX + 0.1, TWZ - 0.3, Math.PI + 0.25, 0.92, -1.5); son.root.position.y = -0.6;
     expr(son, t > CLONC ? 'scream' : 'uhoh', t, 1.1); son.armL.rotation.set(-2.7, 0, -0.4); son.armR.rotation.set(-2.7, 0, 0.4); son.head.rotation.set(-0.3, 0, 0);
@@ -447,16 +448,16 @@ function draw(t) {
   } else if (t < S24) { // ---- S23 outside the car window: his sad face, the pool sliding away behind
     skyC.copy(SUNSET).lerp(new THREE.Color(0xff9fb0), 0.3); sun.color.set(0xffc49a);
     const k = (t - S23) / (S24 - S23); car.position.set(PX - 4 + (t - S23) * 4.5, 0, 0); car.rotation.y = 0;
-    car.updateMatrixWorld(true); const seatP = car.localToWorld(v3(-0.75, 0.82, 0.25)); place(son, seatP.x, seatP.z, 0.25, 0.85, seatP.y - 0.72 * 0.85); son.legL.rotation.x = son.legR.rotation.x = -1.45; float.visible = false; towelWrap.visible = true;
+    car.updateMatrixWorld(true); const seatP = car.localToWorld(v3(-0.75, 0.82, 0.25)); place(son, seatP.x, seatP.z, 0.25, 0.76, seatP.y - 0.72 * 0.76); son.legL.rotation.x = son.legR.rotation.x = -1.45; float.visible = false; towelWrap.visible = true;
     expr(son, 'sad', t); son.head.rotation.set(0.05, 0.2, 0.08); son.armL.rotation.set(-0.4, 0, 0); son.armR.rotation.set(-0.4, 0, 0);
-    const h = hw(son); cp = h.clone().add(v3(0.25, 0.05, 2.3)); lk = h.clone().add(v3(0.05, -0.35, 0)); f = 40; sunAt(h, 4); shake = 0.004;
+    const h = hw(son); cp = h.clone().add(v3(0.2, 0.05, 1.75)); lk = h.clone().add(v3(0.03, -0.12, 0)); f = 40; sunAt(h, 4); shake = 0.004;
   } else { // ---- S24 inside the car: wrapped in the towel, "digestion 100 %"; through the rear window the pool goes away
     skyC.copy(SUNSET).lerp(new THREE.Color(0xff9fb0), 0.3); sun.color.set(0xffc49a);
     const k = (t - S24) / (S25 - S24); car.position.set(PX - 4 + (t - S23) * 4.5, 0, 0);
-    car.updateMatrixWorld(true); const seatP = car.localToWorld(v3(-0.75, 0.82, 0)); place(son, seatP.x, seatP.z, Math.PI / 2, 0.85, seatP.y - 0.72 * 0.85); son.legL.rotation.x = son.legR.rotation.x = -1.45; float.visible = false; towelWrap.visible = true;
+    car.updateMatrixWorld(true); const seatP = car.localToWorld(v3(-0.75, 0.82, 0)); place(son, seatP.x, seatP.z, Math.PI / 2, 0.76, seatP.y - 0.72 * 0.76); frontSeats.forEach(m => m.visible = false); son.legL.rotation.x = son.legR.rotation.x = -1.45; float.visible = false; towelWrap.visible = true;
     expr(son, k < 0.55 ? 'sad' : 'deadpanX', t); if (k >= 0.55) { son.smile.visible = true; son.smile.scale.set(1.3, 0.15, 1); son.eyes.forEach(e => e.scale.set(1, 0.55, 1)); }
     son.head.rotation.set(0, 0, Math.sin(t * 9) * 0.03); son.armL.rotation.set(-0.3, 0, 0); son.armR.rotation.set(-0.3, 0, 0);
-    const h = hw(son); cp = h.clone().add(v3(2.05, 0.08, 0.0)); lk = h.clone().add(v3(0, -0.35, 0)); f = 50; sunAt(h, 4); shake = 0.004;
+    const h = hw(son); cp = h.clone().add(v3(2.2, 0.12, 0.0)); lk = h.clone().add(v3(0, -0.22, 0)); f = 46; sunAt(h, 4); shake = 0.004;
   }
   scene.background = skyC;
   fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
