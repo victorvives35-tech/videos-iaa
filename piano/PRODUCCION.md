@@ -113,12 +113,12 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
 - Lo que NO le gustó: «cosa normal → máquina gigante» sin más (mosca/tanque, crush/mariachis, zurdo/tren bala). La máquina o el dato gigante solo como escalada de una situación reconocible.
 - Antes de construir una tanda se le enseñan los titulares de las ideas (pregunta de selección múltiple) y solo se hacen las que marca.
 - **Aprobadas el 9-dic-2026** (estado al lado; actualizar al entregar):
-  1. `encuentro` — «¿A que voy yo y lo encuentro?»: 20 min buscando / tu madre 3 s; la Armada la llama para un submarino perdido; lo único que no encuentra son sus gafas. — en producción (#108)
+  1. `encuentro` — «¿A que voy yo y lo encuentro?»: 20 min buscando / tu madre 3 s; la Armada la llama para un submarino perdido; lo único que no encuentra son sus gafas. — ENTREGADO (#108, 31,1 s)
   2. `guardo` — «Te lo guardo yo»: el dinero de la comunión en el Banco de Mamá (0 % de interés, 0 retiradas) y la factura de 18 años. — en producción (#109)
-  3. `despedida` — la despedida de 2 horas en la puerta: «bueno, pues nada, nos vamos» ×14; tú esperando en el coche ya tienes barba. — pendiente
-  4. `luz` — te dejas una luz encendida y tu padre lo detecta como un radar militar; luego se duerme con la tele puesta: «no la quites, que la estoy viendo». — pendiente
-  5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — pendiente
-  6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — pendiente
+  3. `despedida` — la despedida de 2 horas en la puerta: «bueno, pues nada, nos vamos» ×14; tú esperando en el coche ya tienes barba. — en producción (#110)
+  4. `luz` — te dejas una luz encendida y tu padre lo detecta como un radar militar; luego se duerme con la tele puesta: «no la quites, que la estoy viendo». — en producción (#111)
+  5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — guion escrito (#112)
+  6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — guion escrito (#113)
   No marcadas (no hacer): la isla de los calcetines, el táper de tu madre.
 
 ## Reparto fijo de la familia (desde el vídeo 108; mismos personajes en todos los vídeos de casa)
