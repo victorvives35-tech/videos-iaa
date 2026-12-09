@@ -1,0 +1,36 @@
+# «La patada de Las dos torres» (2002): en la escena de la pira de orcos en el lindero de Fangorn, Aragorn (Viggo
+# Mortensen) cree muertos a Merry y Pippin, patea un casco de orco y cae de rodillas gritando. Según la versión más
+# repetida en prensa (sin fuente primaria localizada), Jackson quería el casco volando hacia la cámara, se repitió
+# varias veces y en una toma Mortensen se rompió dos dedos del pie; el grito es mezcla de actuación y dolor real y esa
+# toma quedó en la película. El lindero de Fangorn se rodó en Mavora Lakes (Southland, Nueva Zelanda; DOC). En la
+# batalla del Abismo de Helm una espada de orco le partió un diente y pidió pegamento para seguir rodando; lo mandaron
+# al dentista (Peter Jackson, 2002, citado por SlashFilm). Se quedó la espada de Aragorn y la usó en su western The
+# Dead Don't Hurt (2023-2024) (GQ). En la historia, los hobbits estaban vivos.
+# Fuentes: No Film School, CheatSheet, Koimoi, Mental Floss, SlashFilm (2002/2022), Departamento de Conservación de NZ, GQ.
+# Por la trazabilidad débil, la lesión se cuenta como «según se cuenta». No se muestra nada de la película (ni su
+# vestuario, ni sus criaturas, ni su música, ni parecidos con actores): toons genéricos.
+@engine: story
+@story: torres
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: epica
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:hook}{card:hook}El grito más famoso de *Las dos torres*... {cam:hookb}[surprised] ¡lleva dolor *de verdad*!
+{cam:title!}{card:title}Eres *Viggo Mortensen*: Aragorn. {cam:nz}Estás en *Nueva Zelanda*, rodando *El Señor de los Anillos*.
+{cam:pyre!}Hoy toca una escena dura: {cam:pyre2}llegas con tus compañeros a una *hoguera* de orcos quemados... {cam:pyre3}y crees que tus amigos *hobbits* han muerto ahí.
+{cam:plan!}Con rabia, das una *patada* a un casco de orco {cam:plan2}y caes de rodillas.
+{cam:takes!}Peter Jackson quiere que el casco salga volando hacia la *cámara*. {cam:takes2}Lo repetís *varias veces*.
+{cam:kick!}En una de las tomas, le das con *todo*... {cam:crack}[gasps] ¡crac! {cam:scream}El grito que sueltas {cam:scream2}es mitad *actuación*... mitad *dolor real*.
+{cam:toes!}{card:toes}Según se cuenta, te has roto *dos dedos* del pie. {cam:stay}Pero no cortas: {cam:stay2}aguantas en el personaje hasta el final.
+{cam:edit!}Y Jackson elige *esa* toma. {cam:edit2}Es la que ves en la película.
+{cam:tooth!}No es tu única herida. {cam:tooth2}En la batalla del *Abismo de Helm*, una espada te parte un *diente*... {cam:tooth3}[mischievously] y pides *pegamento* para seguir rodando. {cam:tooth4}Te mandan al dentista.
+{cam:sword!}Al terminar, te quedas la *espada* de Aragorn. {cam:sword2}Veinte años después, la usas en tu propio *western*.
+{cam:end!}Lo más curioso: {cam:end2}en la historia, los hobbits estaban *vivos*. {cam:end3}[softly] Te rompiste el pie gritando... {cam:end4}por una muerte que nunca ocurrió.

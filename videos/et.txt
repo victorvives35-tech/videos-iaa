@@ -1,0 +1,35 @@
+# «Los caramelos de E.T.» (1982): rodada en otoño de 1981. Para la escena en que el niño atrae al extraterrestre con un
+# rastro de golosinas, la producción (Amblin) propuso a Mars usar M&M's y Mars dijo que no; el motivo no está claro
+# (Kathleen Kennedy: querían ver el guion y Spielberg no quería enseñarlo; otras versiones: temían que el extraterrestre
+# asustara a los niños). La oferta pasó a Hershey, que aceptó con Reese's Pieces (caramelos de crema de cacahuete): no
+# pagó por aparecer, pero se comprometió a apoyar la película con alrededor de un millón de dólares en publicidad
+# (Hershey Archives, Snopes). Estreno el 11/6/1982. Según Time (1982), las ventas subieron un 65 % tras el estreno;
+# otras fuentes (People) dicen que se triplicaron. En la novela de la película (William Kotzwinkle, 1982) siguen siendo
+# M&M's.
+# Fuentes: Time (1982), Hershey Archives, Snopes, Time (2012, Kathleen Kennedy), The Dissolve, Mashed/People.
+# No se muestra nada de la película (ni el extraterrestre, ni su música, ni parecidos con actores, ni logotipos): toons
+# genéricos y bolsas de caramelos sin marca.
+@engine: story
+@story: et
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:hook}{card:hook}Los caramelos de *E.T.*... {cam:hookb}[surprised] ¡iban a ser *otros*!
+{cam:title!}{card:title}Es 1981. *Spielberg* rueda la historia {cam:kid}de un niño que esconde a un *extraterrestre*. {cam:trail}Para atraerlo, el niño le deja un rastro de *caramelos*.
+{cam:mars!}La idea era usar *M&M's*. {cam:mars2}Los productores llaman a la empresa que los fabrica, *Mars*... {cam:no}[deadpan] y Mars dice que *no*.
+{cam:why!}¿Por qué? {cam:why2}Nadie lo sabe seguro. {cam:why3}Unos dicen que querían leer el guion antes... {cam:why4}y Spielberg no quería enseñarlo. {cam:why5}Otros, que temían que el extraterrestre asustara a los niños.
+{cam:you!}Entonces suena el teléfono en *Hershey*, {cam:you2}y lo coges *tú*: eres uno de sus directivos. {cam:you3}Te ofrecen sacar tus caramelos de cacahuete: *Reese's Pieces*.
+{cam:deal!}{card:deal}No pagas por salir. {cam:deal2}A cambio, prometes cerca de *un millón de dólares* {cam:deal3}en anuncios con la película.
+{cam:premiere!}En junio de 1982, E.T. se estrena... {cam:premiere2}y arrasa en todo el mundo.
+{cam:sales!}{card:sales}Las ventas de Reese's Pieces *se disparan*: {cam:sales2}según la revista *Time*, un *65 %*. {cam:sales3}Otros hablan de ventas *triplicadas*.
+{cam:book!}¿Y los M&M's? {cam:book2}Sí salen... {cam:book3}en el *libro* de la película. {cam:book4}[mischievously] Ahí, el niño usa M&M's.
+{cam:end!}Un simple *no* {cam:end2}le regaló a su rival un éxito enorme. {cam:end3}[softly] Y aún hoy, {cam:end4}nadie sabe del todo por qué lo dijeron.

@@ -1,0 +1,35 @@
+# «La otra voz de Shrek» (2001): el papel se escribió pensando en Chris Farley (estrella de la comedia en la tele, en
+# Saturday Night Live con Mike Myers), que grabó la mayor parte de sus diálogos (80-90 % según Time/Wikipedia; las
+# cifras varían) y murió el 18/12/1997 con 33 años. Según David Spade, le faltaban cinco días de grabación. DreamWorks
+# fichó a Mike Myers, que grabó todo su papel con su acento canadiense; después pidió repetirlo con acento escocés
+# (dijo que a la versión canadiense le faltaba chispa; el ogro, de clase trabajadora, frente a un lord estirado). Ya
+# había escenas animadas que hubo que reanimar para el movimiento de la boca. Katzenberg (The Guardian): «quitamos unos
+# 4 millones de dólares de animación y la volvimos a hacer»; Myers lo discute (dice que fue sobre todo repetir sus
+# sesiones). Estreno en mayo de 2001; primer Óscar a la mejor película de animación (24/3/2002). En 2015 salió a la luz
+# una grabación de prueba con la voz de Farley.
+# Fuentes: Time (2015), CNN (2015), CBR, GamesRadar, Vanity Fair vía Nerdist (2022), SlashFilm, Yahoo/AOL, Oscars.org.
+# No se muestra nada de la película (ni el ogro, ni su música, ni parecidos con actores): toons genéricos.
+@engine: story
+@story: shrek
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: emocion
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{pause:-0.03}{cam:hook}{card:hook}[whispers] *Shrek* tenía otra voz... {cam:hookb}[surprised] ¡y estaba casi terminada!
+{cam:title!}{card:title}Es 1997. Al ogro le pone voz *Chris Farley*, {cam:booth}estrella de la comedia en la tele. {cam:booth2}Graba casi todo el papel: {cam:booth3}según las fuentes, más del *80 %*.
+{cam:news!}Pero en diciembre, con solo 33 años, *muere*. {cam:spade}Según su amigo David Spade, le faltaban *cinco días* de grabación.
+{cam:call!}El estudio busca otra voz... {cam:you}y te llama a *ti*: eres *Mike Myers*, {cam:you2}su antiguo compañero de la tele.
+{cam:rec!}Grabas *todo* desde cero, con tu acento *canadiense*. {cam:rec2}Y los animadores ponen tu voz en la boca del ogro.
+{cam:screen!}{card:screen}Pero un día ves la película montada... {cam:screen2}[sighs] y le falta *chispa*. {cam:ask}Así que pides lo impensable: {cam:ask2}*repetirlo todo*... {cam:ask3}con acento *escocés*.
+{cam:why!}Para ti, el ogro es un tipo de *clase trabajadora*, {cam:why2}frente a un noble muy estirado.
+{cam:boss!}El problema: muchas escenas ya estaban *animadas*. {cam:boss2}Hay que rehacerlas para que la boca encaje con la voz nueva. {cam:boss3}El jefe del estudio, Jeffrey Katzenberg, {cam:boss3b}{card:boss}lo cifró en unos *4 millones* de dólares. {cam:boss4}[mischievously] Tú dices que no fue para tanto.
+{cam:oscar!}{card:oscar}La película se estrena en 2001... {cam:oscar2}y gana el *primer Óscar* de la historia a la mejor película de animación.
+{cam:end!}¿Y la voz de Farley? {cam:end2}Solo se ha oído un trocito, {cam:end3}en una grabación que salió a la luz en *2015*. {cam:end4}[softly] Hubo dos Shreks... {cam:end5}pero solo uno llegó al cine.
