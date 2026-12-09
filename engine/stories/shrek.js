@@ -499,6 +499,7 @@ export async function build(ctx) {
     st.add(cylM(0.014, 0.014, 1.4, '#1a1a1e', STAND[0], 0.78, STAND[1], 0.003)); st.add(cylM(0.024, 0.024, 0.05, '#3a3a40', STAND[0], 1.47, STAND[1], 0.003));
     boomM = cylM(0.011, 0.011, 1, '#1a1a1e', 0, 0, 0, 0.003, 8); st.add(boomM); goose = cylM(0.006, 0.006, 1, '#1a1a1e', 0, 0, 0, 0.002, 6); st.add(goose);
     micG = condMic(); st.add(micG); popG = popFilter(); st.add(popG);
+    for (const o of [boomM, goose, micG, popG]) o.traverse((m) => { m.castShadow = false; });
     hangPh = phonesHang(); hangPh.position.set(STAND[0] - 0.03, 1.32, STAND[1] + 0.02); hangPh.rotation.y = 0.6; st.add(hangPh);
     { const ms = musicStand(tex(256, 340, scriptDraw)); ms.position.set(-0.62, 0, -1.3); ms.rotation.y = Math.atan2(FAR[0] + 0.62, FAR[1] + 1.3); st.add(ms); }
     // a little side table: a pile of scripts, water, the mug
@@ -516,8 +517,8 @@ export async function build(ctx) {
     maq = ogreMaq(0); maq.scale.setScalar(1.15); maq.position.set(MAQ[0], 1.04, MAQ[1]); maq.rotation.y = -0.45; st.add(maq);
     maq2 = ogreMaq(1); maq2.scale.setScalar(1.15); st.add(maq2); maq2.visible = false;
     // the pendant over the mic (bulb + glowing shade), its light and a soft beam
-    { const pl = K.lamp(st, { kind: 'pendant', x: 0.05, y: 2.55, z: -1.4, drop: 0.2, shade: '#2a2a30', power: 2.2, light: { intensity: 0.85, distance: 4 } }); pendant = pl.light; boothBulb = pl.bulb;
-      pendantBeam = beam(2.3, 0.75, '#ffe8c0', 0.05); pendantBeam.position.set(0.05, 2.43, -1.4); st.add(pendantBeam); }
+    { const pl = K.lamp(st, { kind: 'pendant', x: 0.05, y: 2.58, z: -1.05, drop: 0.18, shade: '#2a2a30', power: 2.2, light: { intensity: 0.5, distance: 3.5 } }); pendant = pl.light; boothBulb = pl.bulb;
+      pendantBeam = beam(2.3, 0.75, '#ffe8c0', 0.05); pendantBeam.position.set(0.05, 2.46, -1.05); st.add(pendantBeam); }
     for (const s of [0, 1]) { const b = beam(1.4, 0.42, '#ffe0b0', 0.0); st.add(b); maqSpot.push(b); }
     // a tartan blanket hung on the back wall (the Scottish take only)
     blanket = plane(1.7, 1.25, toonMat('#ffffff', { map: (() => { const t = tex(256, 256, tartanDraw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.5); return t; })(), side: THREE.DoubleSide }), 0, 1.55, -2.45); st.add(blanket); blanket.visible = false;
@@ -542,7 +543,7 @@ export async function build(ctx) {
     { const pl = new THREE.Group(); pl.position.set(2.75, 0, 0.45); st.add(pl); pl.add(cylM(0.18, 0.14, 0.36, '#8a5a3a', 0, 0.18, 0, 0.004)); for (let i = 0; i < 6; i++) { const l = mesh(new THREE.ConeGeometry(0.12, 0.8, 6), toonMat('#3a7a3a')); l.position.set(Math.cos(i) * 0.1, 0.72, Math.sin(i) * 0.1); l.rotation.set(Math.cos(i) * 0.5, 0, -Math.sin(i) * 0.5); pl.add(l); } }
     // the red sign over the window: GRABANDO
     recMat = switchable('#ffffff', '#5a3a3a'); recMat.map = tex(320, 80, glowSign('GRABANDO', '#ff4a3a')); { st.add(box(0.86, 0.26, 0.1, '#1a1a1a', 0, 2.38, 0.16, 0.004)); st.add(plane(0.8, 0.2, recMat, 0, 2.38, 0.215)); }
-    ptLight(st, [0, 2.3, 2.0], '#ffd8a8', 1.2, 6); ptLight(st, [0, 1.0, 0.6], '#9ab8ff', 0.4, 3);
+    ptLight(st, [-0.9, 2.5, 2.9], '#ffd8a8', 0.9, 6); ptLight(st, [0, 1.0, 0.6], '#9ab8ff', 0.4, 3);
   }
   // put the mic in front of a mouth at height y (the grille at the mouth, the pop filter between)
   function micAt(y, z = MIC[1]) {
@@ -878,18 +879,18 @@ export async function build(ctx) {
 
   // ================================================================ shots
   const shots = {
-    // ---------------------------------------------------------------- the hook: the dark booth, the mic in its light, the ogre beside it
+    // ---------------------------------------------------------------- the hook: the dark booth, the mic in its light, the ogre maquette behind it
     hook: { set: 'studioDark', cap: 0.8,
-      cam: S.cams('studio', [S.push(null, PL([0.5, 1.56, 1.55], [0.38, 1.47, -1.6], 47), 0.78)]),
-      act(c) { const t = c.t; studioLights(0.03, 1.3, 0); spot(0, MAQ[0], 1.04, MAQ[1], 1);
+      cam: S.cams('studio', [S.push(null, PL([-0.98, 1.5, -0.33], [0.6, 1.42, -1.6], 46), 0.84)]),
+      act(c) { const t = c.t; studioLights(0.03, 1.3, 0); spot(0, MAQ[0], 1.04, MAQ[1], 1); maq.rotation.y = -0.6 + 0.18 * Math.sin(t * 0.7);
         motes(W3('studio', 0.05, 1.45, -1.45), t, 16, 0.6, 1.4); hangPh.userData.swing.rotation.z = 0.05 * Math.sin(t * 1.9);
-        c.focus = W3('studio', 0.4, 1.5, -1.5); } },
-    // ...almost finished: the session board, the days crossed out one by one
+        c.focus = W3('studio', 0.0, 1.5, -1.25); } },
+    // ...almost finished: the session board, the days crossed out one by one, five still blank
     hookb: { set: 'studio', cap: 0.8,
-      cam: S.cams('studio', [S.move(PL([2.38, 1.7, 0.95], [3.1, 1.42, 2.3], 40), PL([2.3, 1.58, 1.3], [3.1, 1.38, 2.55], 40), { ease: 'io' })]),
+      cam: S.cams('studio', [S.push(null, PL([-0.3, 1.6, 2.25], [3.12, 1.52, 2.25], 48), 0.88)]),
       act(c) { const t = c.t; const k = sstep(2.5, 3.05, t), [u, v] = strokeTip(24, k), lift = (1 - sstep(2.3, 2.5, t)) + sstep(3.12, 3.5, t);
-        markerAt(boardPt(u, v, 0.004), t, lift);
-        c.focus = boardPt(0.3, 0.57); } },
+        markerAt(boardPt(u, v, 0.004), t, lift, V(-0.5, -0.55, -0.65));
+        c.focus = boardPt(0.5, 0.45); } },
 
     // ---------------------------------------------------------------- 1997: Farley at the mic, the engineer in stitches
     title: { set: 'studio', cap: 0.86,
@@ -897,7 +898,7 @@ export async function build(ctx) {
         { t1: 6.6, ...S.push(null, PL([-0.78, 1.32, 2.6], [0.05, 1.6, -1.85], 36), 0.92) },
         { t1: 7.55, cut: true, ...S.push(null, PL([-0.58, 1.5, -0.55], [0.05, 1.42, 1.95], 44), 0.94) },
         { cut: true, ...S.push(null, PL([0.5, 1.36, -0.3], [0.02, 1.66, -1.85], 60), 0.9) }]),
-      act(c) { const t = c.t; lamp(recMat, true);
+      act(c) { const t = c.t; lamp(recMat, true); studioLights(0.9, 0.3);
         atMic(farley, t, { pose: [[4.28, 'open'], [4.85, 'flail'], [5.5, 'talk'], [6.05, 'armsUp'], [6.7, 'flail'], [7.6, 'open'], [8.1, 'talk']], mouth: 'babble',
           expr: [[4.28, 'happy'], [5.6, 'smirk'], [7.6, 'shock'], [7.95, 'happy']], react: [[7.62, 'take'], [8.05, 'laugh', { dur: 1 }]], lean: 0.07 * Math.sin(t * 5), headRoll: 0.12 * Math.sin(t * 3.3), at: t > 7.55 ? 'cam' : null });
         guy(tech, t, 'studio', TECH[0], TECH[1], { yaw: PI, sit: 1, y: seat(tech, 0.5), at: headW(farley), react: [6.62, 'laugh', { dur: 2.2 }], expr: 'happy' });
@@ -908,24 +909,24 @@ export async function build(ctx) {
     booth: { set: 'tv', cap: 0.86,
       cam: S.cams('tv', [
         { t1: 9.62, ...S.truck(null, PL([3.0, 1.85, 2.3], [0.15, 1.95, -1.5], 40), -0.6) },
-        { cut: true, ...S.push(null, PL([0.9, 1.55, 0.3], [-0.2, 1.8, 3.3], 46), 0.9) }]),
+        { cut: true, ...S.push(null, PL([0.0, 2.15, -2.5], [0.0, 1.45, 3.0], 52), 0.95) }]),
       act(c) { const t = c.t; lamp(applause, t > 9.72 || (t > 9.4 && Math.floor(t * 6) % 2 === 0));
-        guy(farley, t, 'tv', FTV[0], FTV[1], { y: TVY, yaw: 0.3, pose: [[8.6, 'flail'], [9.15, 'open'], [9.5, 'cheer']], mouth: 'babble', expr: [[8.6, 'happy'], [9.2, 'shock'], [9.45, 'happy']],
+        if (t < 9.62) guy(farley, t, 'tv', FTV[0], FTV[1], { y: TVY, yaw: 0.3, pose: [[8.6, 'flail'], [9.15, 'open'], [9.5, 'cheer']], mouth: 'babble', expr: [[8.6, 'happy'], [9.2, 'shock'], [9.45, 'happy']],
           jump: [9.0, { h: 0.22 }], lean: 0.1 * Math.sin(t * 6), at: 'cam' });
         crowdC.forEach((m, i) => { const [x, r] = i < 5 ? [-2 + i, 0] : [[-1, 1, 3][i - 5], 1], o0 = hash(i, 7) * 0.3;
-          guy(m, t, 'tv', x, 2.55 + r * 0.9, { yaw: PI, sit: 1, y: seat(m, 0.42 + r * 0.3), at: headW(farley), react: [[8.45 + o0, 'laugh', { dur: 1.2 + o0 }], [9.74 + o0 * 0.5, 'clap', { dur: 9 }]] }); });
-        if (t > 9.62) for (let i = 0; i < 3; i++) spr('haha', W3('tv', -1.8 + i * 1.7, 2.3 + 0.2 * Math.sin(t * 5 + i), 3.0), 0.3, { op: pulse(t, 9.66 + i * 0.1, 10.6) });
-        c.focus = t < 9.62 ? headW(farley) : W3('tv', 0, 1.3, 3.0); } },
-    // he records almost the whole part: the read pages pile up
+          guy(m, t, 'tv', x, 2.55 + r * 0.9, { yaw: PI, sit: 1, y: seat(m, 0.42 + r * 0.3), at: W3('tv', 0, 2.1, -1.9), react: [[8.45 + o0, 'laugh', { dur: 1.2 + o0 }], [9.74 + o0 * 0.5, 'clap', { dur: 9 }]] }); });
+        if (t > 9.62) for (let i = 0; i < 3; i++) spr('haha', W3('tv', -1.5 + i * 1.4, 2.25 + 0.2 * Math.sin(t * 5 + i), 2.9), 0.3, { op: pulse(t, 9.66 + i * 0.1, 10.6) });
+        c.focus = t < 9.62 ? headW(farley) : W3('tv', 0, 1.4, 2.6); } },
+    // he records almost the whole part: the read pages fly off the stand
     booth2: { set: 'studio', cap: 0.86,
-      cam: S.cams('studio', [S.push(null, PL([-1.5, 1.5, -0.45], [-0.35, 1.32, -1.98], 56), 0.9)]),
-      act(c) { const t = c.t; lamp(recMat, true);
+      cam: S.cams('studio', [S.push(null, PL([-1.6, 1.5, -0.5], [0.0, 1.55, -1.9], 56), 0.92)]),
+      act(c) { const t = c.t; lamp(recMat, true); studioLights(0.9, 0.3);
         const turn = pulse(t, 10.95, 11.45, 0.15);
         atMic(farley, t, { yaw: -0.18, pose: [[10.6, 'talk'], [11.5, 'open'], [11.95, 'talk']], mouth: t > 10.95 && t < 11.4 ? 0.1 : 'babble', expr: [[10.6, 'happy'], [11.5, 'smirk']],
           at: turn > 0.3 ? W3('studio', -0.62, 1.12, -1.3) : null, headPitch: 0.12 * turn });
         if (turn > 0) reach(farley, -1, W3('studio', -0.6 + 0.1 * Math.sin((t - 10.95) * 6), 1.2, -1.36));
-        { const u = sstep(11.2, 11.7, t); if (u > 0 && u < 1) spr('page', W3('studio', lerp(-0.6, -0.92, u), 1.2 + 0.25 * Math.sin(PI * u) - 0.45 * u, lerp(-1.32, -2.22, u)), 0.2, { rot: u * 5 }); }
-        place(pileP, W3('studio', -0.92, 0.712, -2.22), 0.3); pileP.scale.set(1, 0.06 + 0.07 * sstep(11.5, 11.75, t) + 0.03 * sstep(10.6, 12.3, t), 1);
+        for (let i = 0; i < 2; i++) { const u = sstep(11.2 + i * 0.35, 11.75 + i * 0.35, t); if (u > 0 && u < 1) spr('page', W3('studio', lerp(-0.6, -0.92, u), 1.2 + 0.3 * Math.sin(PI * u) - 0.45 * u, lerp(-1.32, -2.22, u)), 0.2, { rot: u * 5 + i }); }
+        place(pileP, W3('studio', -0.92, 0.712, -2.22), 0.3); pileP.scale.set(1, 0.06 + 0.07 * sstep(11.5, 12.2, t) + 0.03 * sstep(10.6, 12.3, t), 1);
         c.focus = headW(farley); } },
     // more than 80 %: the bar on the board fills up
     booth3: { set: 'studio', cap: 0.86,
@@ -935,14 +936,14 @@ export async function build(ctx) {
         if (t > 13.6) spr('spark', end, 0.28 * pulse(t, 13.66, 14.6), { add: true, rot: t * 5 });
         c.focus = boardPt(0.5, 0.82); } },
 
-    // ---------------------------------------------------------------- December 1997: the empty booth, the light goes down
+    // ---------------------------------------------------------------- December 1997: the calendar, then the empty mic, the light goes down
     news: { set: 'studio', cap: 0.8, desat: 0.35,
       cam: S.cams('studio', [
         { t1: 16.12, ...S.push(null, PL([-1.1, 1.62, -0.4], [-1.93, 1.6, -0.72], 40), 0.86) },
-        { cut: true, ...S.move(PL([0.12, 1.4, -0.42], [0.57, 1.16, -0.92], 46), PL([-0.5, 1.52, -0.2], [0.42, 1.3, -1.45], 48), { ease: 'io' }) }]),
+        { cut: true, ...S.move(PL([-0.35, 1.45, -2.35], [0.35, 1.35, -0.9], 52), PL([-0.2, 1.47, -2.12], [0.36, 1.33, -0.9], 50), { ease: 'io' }) }]),
       act(c) { const t = c.t; const k = 1 - 0.78 * sstep(17.6, 18.45, t); studioLights(0.5 * k, k, 0.4 * k);
         hangPh.userData.swing.rotation.z = 0.2 * Math.sin((t - 15.0) * 2.3) * Math.exp(-(t - 15.0) * 0.22);
-        c.focus = t < 16.12 ? W3('studio', -1.93, 1.6, -0.72) : W3('studio', 0.57, 1.15, -0.9); } },
+        c.focus = t < 16.12 ? W3('studio', -1.93, 1.6, -0.72) : W3('studio', 0.0, 1.5, -1.22); } },
     // his friend: five days of recording were left
     spade: { set: (c) => (c.t < 20.7 ? 'modern' : 'studio'), cap: 0.84,
       cam: S.cams('modern', [
@@ -954,66 +955,69 @@ export async function build(ctx) {
             expr: [[18.68, 'neutral'], [19.45, 'sad'], [20.2, 'neutral']], at: 'cam', react: [19.7, 'nod'], headRoll: 0.06 * Math.sin(t * 1.7) });
           c.focus = headW(spade);
         } else {
-          const b = boardState(t), ci = Math.min(4, Math.floor(b.circ / 0.667 * 0.667 + 1e-6)), cur = Math.min(4, Math.floor(b.circ)), u = clampN((b.circ - cur) * 1.5, 0, 1);
-          const [uu, vv] = circleTip(cur, u), lift = 1 - sstep(20.55, 20.76, t) + sstep(21.6, 21.9, t); void ci;
-          markerAt(boardPt(uu, vv, 0.004), t, lift);
+          const b = boardState(t), cur = Math.min(4, Math.floor(b.circ)), u = clampN((b.circ - cur) * 1.5, 0, 1);
+          const [uu, vv] = circleTip(cur, u), lift = 1 - sstep(20.55, 20.76, t) + sstep(21.6, 21.9, t);
+          markerAt(boardPt(uu, vv, 0.004), t, lift, V(-0.5, -0.6, 0.6));
           c.focus = boardPt(0.62, 0.6);
         } } },
 
-    // ---------------------------------------------------------------- the studio looks for another voice
+    // ---------------------------------------------------------------- the studio looks for another voice: the casting board, the phone rings
     call: { set: 'meet', cap: 0.86,
-      cam: S.cams('meet', [S.push(null, PL([-0.95, 2.1, 2.45], [0.5, 1.42, -1.5], 44), 0.88)]),
-      act(c) { const t = c.t; const pick = sstep(23.1, 23.45, t);
-        guy(exec1, t, 'meet', 0.45, -0.68, { yaw: 0.1, sit: 1, y: seat(exec1, 0.5), mouth: t > 23.6 ? 'babble' : 0, expr: [[22.56, 'neutral'], [23.55, 'happy']], at: t < 23.0 ? W3('meet', 0.6, 1.8, -2.67) : 'cam', headYaw: t < 23.0 ? 0.0 : 0 });
-        const base = W3('meet', 0.95, 0.85, -0.17), ear = front(exec1, 0.05, -0.4, -0.02);
+      cam: S.cams('meet', [S.push(null, PL([0.45, 1.95, 2.6], [0.5, 1.48, -1.3], 50), 0.93)]),
+      act(c) { const t = c.t; const pick = sstep(23.1, 23.45, t), base = W3('meet', 0.95, 0.85, -0.17);
+        guy(exec1, t, 'meet', 0.4, -0.68, { yaw: 0.1, sit: 1, y: seat(exec1, 0.5), mouth: t > 23.6 ? 'babble' : 0, expr: [[22.56, 'tired'], [22.95, 'neutral'], [23.55, 'happy']],
+          at: t < 22.9 ? W3('meet', 0.1, 0.8, 0.25) : t < 23.3 ? base : 'cam', react: [23.62, 'nod'] });
+        const ear = front(exec1, 0.05, -0.4, -0.02);
         if (t < 23.1) place(handset2P, base, 0.4, { rx: -PI / 2 + 0.1 }); else { const P0 = base.clone().lerp(ear, pick); place(handset2P, P0, exec1.root.rotation.y, { rx: -0.2 * pick }); reach(exec1, 1, P0.clone().add(V(0, -0.05, 0)), { toFace: pick > 0.7 }); }
         if (t > 22.56 && t < 23.12) rings(base.clone().add(V(0, 0.06, 0)), t, 22.56, 23.12, '#ffe08a', 0.8);
-        guy(exec2, t, 'meet', -0.65, -0.68, { yaw: -0.1, sit: 1, y: seat(exec2, 0.5), pose: 'think', at: t < 23.35 ? W3('meet', 0.6, 1.8, -2.67) : headW(exec1), expr: 'neutral' });
-        guy(exec3, t, 'meet', 1.95, -2.15, { face: [-0.5, 1.5], pose: [[22.56, 'present'], [23.5, 'hips']], mouth: t < 23.4 ? 'babble' : 0, at: t < 23.3 ? W3('meet', 1.2, 1.7, -2.67) : headW(exec1) });
+        guy(exec2, t, 'meet', 1.25, -2.0, { face: [0.5, 0.4], pose: [[22.56, 'think'], [23.4, 'hips']], expr: [[22.56, 'neutral'], [23.5, 'happy']], at: t < 22.85 ? W3('meet', 0.5, 0.8, 0.2) : t < 23.35 ? base : headW(exec1) });
+        guy(exec3, t, 'meet', -0.25, -2.25, { face: [0.5, 0.6], pose: [[22.56, 'present'], [23.25, 'idle']], mouth: t < 23.0 ? 'babble' : 0, expr: [[22.56, 'neutral'], [23.4, 'happy']], at: t < 22.95 ? 'cam' : headW(exec1) });
         c.focus = headW(exec1); } },
     // ...and calls you: you are Mike Myers
     you: { set: 'home', cap: 0.84,
-      cam: S.cams('home', [{ t1: 24.95, ...S.move(PL([2.62, 0.92, -1.02], [1.97, 0.66, -1.79], 40), PL([2.55, 1.3, 0.55], [1.3, 1.25, -1.6], 42), { ease: 'io' }) },
-        S.push(null, PL([2.55, 1.3, 0.55], [1.3, 1.25, -1.6], 42), 0.86)]),
-      act(c) { const t = c.t; const pick = sstep(24.55, 24.95, t);
-        guy(you, t, 'home', 1.18, -1.62, { yaw: 0, sit: 1, y: seat(you, 0.55), pose: 'idle', mouth: t > 25.5 ? 'babble' : 0, expr: [[24.32, 'neutral'], [24.95, 'shock'], [25.6, 'happy']],
-          at: t < 24.5 ? null : t < 24.9 ? W3('home', 1.97, 0.7, -1.79) : 'cam', react: [[24.95, 'take', { dur: 0.8 }], [25.9, 'nod']], headPitch: t < 24.45 ? 0.3 : 0 });
+      cam: S.cams('home', [{ t1: 24.84, ...S.push(null, PL([2.62, 0.92, -1.02], [1.97, 0.66, -1.79], 40), 0.85) },
+        { cut: true, ...S.push(null, PL([2.55, 1.3, 0.55], [1.3, 1.25, -1.6], 42), 0.86) }]),
+      act(c) { const t = c.t; const pick = sstep(24.5, 24.82, t);
         const base = W3('home', 1.97, 0.66, -1.75);
-        if (t < 24.45) { holdBoth(you, magP, { f: 0.44, dy: -0.72, rx: 0.95, w: 0.13 }); rings(base.clone().add(V(0, 0.08, 0)), t, 24.32, 24.6, '#ffe08a', 0.9); place(handsetP, base.clone().add(V(-0.02, 0.0, 0.02)), -0.4, { rx: -PI / 2 }); }
+        guy(you, t, 'home', 1.18, -1.62, { yaw: 0, sit: 1, y: seat(you, 0.55), pose: 'idle', mouth: t > 25.5 ? 'babble' : 0, expr: [[24.32, 'neutral'], [24.84, 'shock'], [25.6, 'happy']],
+          at: t < 24.45 ? null : t < 24.84 ? base : 'cam', react: [[24.86, 'take', { dur: 0.8 }], [25.9, 'nod']], headPitch: t < 24.45 ? 0.3 : 0 });
+        if (t < 24.45) { holdBoth(you, magP, { f: 0.44, dy: -0.72, rx: 0.95, w: 0.13 }); place(handsetP, base.clone().add(V(-0.02, 0.0, 0.02)), -0.4, { rx: -PI / 2 }); }
         else { place(magP, W3('home', 0.75, 0.6, -1.55), 0.4, { rx: -PI / 2 });
           const ear = front(you, 0.06, -0.42, -0.04), P0 = base.clone().lerp(ear, pick); place(handsetP, P0, you.root.rotation.y, { rx: -0.25 * pick }); reach(you, 1, P0.clone().add(V(0, -0.05, 0)), { toFace: pick > 0.6 }); }
-        if (t > 24.95) spr('excl', headTop(you).add(V(0.35, 0.05, 0.1)), 0.3 * pulse(t, 24.98, 25.8), {});
-        c.focus = t < 24.7 ? base : headW(you); } },
+        if (t < 24.62) rings(base.clone().add(V(0, 0.08, 0)), t, 24.32, 24.62, '#ffe08a', 0.9);
+        if (t > 24.86) spr('excl', headTop(you).add(V(0.35, 0.05, 0.1)), 0.3 * pulse(t, 24.88, 25.8), {});
+        c.focus = t < 24.84 ? base : headW(you); } },
     // ...his old partner on TV: the framed photo on your shelf
     you2: { set: 'home', cap: 0.8,
-      cam: S.cams('home', [S.push(null, PL([-1.62, 1.55, -0.12], [-2.74, 1.5, -0.25], 40), 0.72)]),
+      cam: S.cams('home', [S.push(null, PL([-1.35, 1.52, -0.05], [-2.76, 1.48, -0.25], 40), 0.8)]),
       act(c) { const t = c.t; const u = sstep(26.9, 28.2, t);
-        spr('glow', W3('home', -2.72, 1.62 - 0.25 * u, -0.45 + 0.4 * u), 0.22, { add: true, op: 0.5 * Math.sin(PI * u), col: '#fff4d0' });
-        c.focus = W3('home', -2.74, 1.5, -0.25); } },
+        spr('glow', W3('home', -2.7, 1.6 - 0.2 * u, -0.42 + 0.34 * u), 0.2, { add: true, op: 0.45 * Math.sin(PI * u), col: '#fff4d0' });
+        c.focus = W3('home', -2.76, 1.5, -0.25); } },
 
     // ---------------------------------------------------------------- you record it all again, Canadian accent (the maple-leaf mug)
     rec: { set: 'studio', cap: 0.86,
-      cam: S.cams('studio', [{ t1: 30.45, ...S.push(null, PL([-1.55, 2.32, -0.3], [-0.05, 1.3, -1.85], 50), 0.88) },
-        { cut: true, ...S.push(null, PL([0.32, 1.46, -0.35], [0.0, 1.5, -1.85], 52), 0.92) }]),
-      act(c) { const t = c.t; lamp(recMat, true); const sip = t > 30.45;
-        atMic(you, t, { pose: sip ? 'idle' : [[28.68, 'talk'], [29.1, 'open'], [29.8, 'talk']], mouth: sip ? 0 : 'babble', expr: sip ? [[30.45, 'neutral'], [31.0, 'happy']] : 'happy', micZ: sip ? -1.0 : undefined, at: sip ? 'cam' : null });
-        if (sip) { const up = pulse(t, 30.55, 31.35, 0.25); holdIn(you, mugP, -1, { f: 0.38 + 0.08 * up, r: 0.16 - 0.14 * up, dy: -0.62 + 0.42 * up, rx: -0.55 * up }); if (t > 31.0) spr('heart', headTop(you).add(V(0.35, 0, 0.1)), 0.18 * pulse(t, 31.05, 31.64), {}); }
-        else place(mugP, W3('studio', ...mugP0), 0.25);
-        spr('puff', mugP.position.clone().add(V(0, 0.16 + 0.05 * Math.sin(t * 3), 0)), 0.1, { op: 0.35 });
-        c.focus = headW(you); } },
+      cam: S.cams('studio', [{ t1: 30.5, ...S.push(null, PL([-1.55, 2.32, -0.3], [-0.05, 1.3, -1.85], 50), 0.88) },
+        { cut: true, ...S.push(null, PL([-0.45, 1.05, -1.35], [-0.74, 0.8, -2.05], 42), 0.8) }]),
+      act(c) { const t = c.t; lamp(recMat, true); studioLights(0.9, 0.3);
+        atMic(you, t, { pose: [[28.68, 'talk'], [29.1, 'open'], [29.8, 'talk']], mouth: 'babble', expr: 'happy', react: [29.75, 'nod'], headRoll: 0.06 * Math.sin(t * 3) });
+        place(mugP, W3('studio', ...mugP0), 0.25);
+        for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1; spr('puff', W3('studio', mugP0[0] + 0.025 * Math.sin(t * 2 + i * 2), mugP0[1] + 0.15 + 0.22 * u, mugP0[2]), 0.04 + 0.05 * u, { op: 0.5 * Math.sin(PI * u) }); }
+        c.focus = t < 30.5 ? headW(you) : W3('studio', ...mugP0); } },
     // the animators put your voice in the ogre's mouth
     rec2: { set: 'anim', cap: 0.84,
-      cam: S.cams('anim', [{ t1: 33.25, ...S.truck(null, PL([1.3, 1.38, 0.55], [0.0, 1.12, -0.6], 46), 0.35) },
+      cam: S.cams('anim', [{ t1: 33.25, ...S.truck(null, PL([1.3, 1.85, -2.3], [-0.05, 1.25, 0.05], 44), 0.3) },
         { cut: true, ...S.push(null, PL([0.36, 1.22, -0.2], [0.05, 1.05, -0.575], 42), 0.8) }]),
       act(c) { const t = c.t; animFloor(t);
-        guy(anim1, t, 'anim', -0.05, 0.08, { yaw: PI, sit: 1, y: seat(anim1, 0.5), expr: [[31.64, 'neutral'], [32.6, 'happy']], at: W3('anim', 0.05, 1.05, -0.575), headPitch: 0.08 });
+        guy(anim1, t, 'anim', -0.05, 0.08, { yaw: PI, sit: 1, y: seat(anim1, 0.5), expr: [[31.64, 'neutral'], [32.6, 'happy']], at: W3('anim', 0.05, 1.05, -0.575), headPitch: 0.08, react: [32.7, 'nod'] });
         for (const s of [-1, 1]) reach(anim1, s, W3('anim', 0.05 - s * 0.12, 0.79 + 0.025 * tap(t + s * 0.13, 31.6, 0.12), -0.4));
         c.focus = t < 33.25 ? headW(anim1) : W3('anim', 0.05, 1.05, -0.575); } },
 
     // ---------------------------------------------------------------- the screening: the cut is missing a spark
     screen: { set: 'screen', cap: 0.84,
-      cam: S.cams('screen', [S.truck(null, PL([3.0, 2.3, 2.7], [-0.7, 1.35, -2.4], 46), -0.8)]),
-      act(c) { const t = c.t; screening(t, { you: { expr: 'neutral', at: W3('screen', 0, 2.0, -4.37) } }); c.focus = headW(you); } },
+      cam: S.cams('screen', [{ t1: 36.0, ...S.push(null, PL([0.6, 1.45, -2.2], [0.27, 2.15, -4.37], 46), 0.9) },
+        { cut: true, ...S.push(null, PL([0.2, 2.9, -3.4], [0.0, 1.5, 0.5], 32), 0.93) }]),
+      act(c) { const t = c.t; screening(t, { you: { expr: [[34.65, 'happy'], [36.5, 'neutral']], at: W3('screen', 0.27, 2.17, -4.37), react: [36.9, 'nod'] } });
+        c.focus = t < 36.0 ? W3('screen', 0.27, 2.17, -4.37) : headW(you); } },
     screen2: { set: 'screen', cap: 0.88,
       cam: S.cams('screen', [S.push(null, PL([0.06, 1.8, -1.45], [0.0, 1.62, 0.6], 46), 0.9)]),
       act(c) { const t = c.t;
@@ -1021,23 +1025,26 @@ export async function build(ctx) {
         spr('sigh', front(you, 0.6, 0.05, -0.25), 0.3, { op: pulse(t, 37.85, 38.6) });
         const sp = 1 - sstep(38.25, 38.75, t); if (t > 37.95) spr('spark', headTop(you, 0.75).add(V(0.15 * Math.sin(t * 20), 0, 0)), 0.24 * sp, { add: true, rot: t * 9, op: sp * (0.6 + 0.4 * Math.sin(t * 40)) });
         c.focus = headW(you); } },
-    // you ask for the unthinkable: the executives turn round
+    // you ask for the unthinkable: you stand up
     ask: { set: 'screen', cap: 0.84,
-      cam: S.cams('screen', [S.push(null, PL([2.2, 1.45, -2.15], [0.05, 1.65, 0.1], 44), 0.9)]),
-      act(c) { const t = c.t; screening(t, { stand: 39.3, turn: 39.75, you: { pose: [[39.08, 'idle'], [39.9, 'point']], mouth: t > 39.6 ? 'babble' : 0, expr: [[39.08, 'neutral'], [39.7, 'smirk']], at: t > 39.9 ? headW(exec2) : W3('screen', 0, 2.0, -4.37) } });
+      cam: S.cams('screen', [S.push(null, PL([0.0, 1.35, -2.4], [0.0, 1.85, 0.5], 40), 0.88)]),
+      act(c) { const t = c.t; screening(t, { stand: 39.3, turn: 39.75, you: { pose: [[39.08, 'idle'], [39.85, 'point'], [40.6, 'open']], mouth: t > 39.6 ? 'babble' : 0, expr: [[39.08, 'neutral'], [39.7, 'smirk']],
+          at: t > 39.85 ? W3('screen', 0.45, 1.4, -0.7) : W3('screen', 0, 2.0, -4.37), react: [40.2, 'nod'] } });
+        if (t > 39.9) spr('excl', headTop(you).add(V(0.35, 0.05, -0.1)), 0.26 * pulse(t, 39.95, 40.8), {});
         c.focus = headW(you); } },
-    // ...redo it all: horror, the coffee falls
+    // ...redo it all: horror, the coffee falls (your point of view)
     ask2: { set: 'screen', cap: 0.88,
-      cam: S.cams('screen', [S.push(null, PL([0.28, 1.66, 0.42], [0.88, 1.42, -0.6], 52), 0.88)]),
-      act(c) { const t = c.t; screening(t, { noYou: true, turn: 38.5, shock: 41.0, e2: { at: W3('screen', 0.2, 1.62, 0.5), react: [41.05, 'take', { dur: 9 }], expr: 'shock' } });
-        const hand = handOf(exec2, -1), fall = sstep(41.35, 41.75, t);
-        if (t < 41.35) { place(coffeeP, hand.clone().add(V(0, -0.06, 0)), 0.3); } else { const g = 4.9 * (t - 41.35) ** 2; place(coffeeP, hand.clone().add(V(0.05 * (t - 41.35), -0.06 - Math.min(g, 0.9), 0.1 * (t - 41.35))), 0.3, { rx: fall * 1.9 }); }
-        if (t > 41.4) for (let i = 0; i < 5; i++) { const u = clampN((t - 41.4 - i * 0.05) / 0.5, 0, 1); if (u > 0 && u < 1) spr('drop', hand.clone().add(V((hash(i, 2) - 0.5) * 0.2, 0.1 - u * 0.7, 0.1)), 0.08, { col: '#8a5a32', op: 1 - u }); }
+      cam: S.cams('screen', [S.push(null, PL([0.12, 2.05, 0.95], [0.85, 1.25, -0.65], 46), 0.92)]),
+      act(c) { const t = c.t; screening(t, { noYou: true, turn: 38.5, shock: 41.0, e2: { at: W3('screen', 0.12, 2.0, 0.9), react: [41.05, 'take', { dur: 9 }], expr: 'shock' } });
+        const fall = t - 41.35;
+        if (fall < 0) holdIn(exec2, coffeeP, -1, { f: 0.42, r: 0.2, dy: -0.3, toFace: true });
+        else { const P0 = front(exec2, 0.42, 0.2, -0.3); place(coffeeP, P0.add(V(0.05 * fall, -Math.min(4.9 * fall * fall, 0.9), 0.1 * fall)), exec2.root.rotation.y, { rx: sstep(0, 0.4, fall) * 1.9 }); }
+        if (t > 41.4) for (let i = 0; i < 5; i++) { const u = clampN((t - 41.4 - i * 0.05) / 0.5, 0, 1); if (u > 0 && u < 1) spr('drop', coffeeP.position.clone().add(V((hash(i, 2) - 0.5) * 0.2, 0.12 - u * 0.4, 0.05)), 0.07, { col: '#8a5a32', op: 1 - u }); }
         c.focus = headW(exec2); } },
     // ...with a Scottish accent
     ask3: { set: 'studio', cap: 0.86,
-      cam: S.cams('studio', [S.push(null, PL([-0.42, 1.34, -0.42], [0.0, 1.6, -1.95], 50), 0.88)]),
-      act(c) { const t = c.t; lamp(recMat, true); scarf.visible = true; blanket.visible = true; place(mugP, W3('studio', ...mugP0), 0.25);
+      cam: S.cams('studio', [S.push(null, PL([-1.25, 1.68, 0.15], [0.0, 1.45, -1.95], 46), 0.9)]),
+      act(c) { const t = c.t; lamp(recMat, true); studioLights(0.9, 0.3); scarf.visible = true; blanket.visible = true; place(mugP, W3('studio', ...mugP0), 0.25);
         atMic(you, t, { pose: [[42.44, 'talk'], [43.0, 'fist'], [43.6, 'talk']], mouth: 'babble', expr: [[42.44, 'happy'], [43.0, 'smirk']], react: [43.02, 'nod'], headRoll: 0.1 * Math.sin(t * 4) });
         for (let i = 0; i < 4; i++) spr('star', headW(you).add(V(Math.cos(i * 1.6 + t) * 0.55, 0.35 + Math.sin(i * 1.6 + t) * 0.25, 0.1)), 0.14 * pulse(t, 43.04 + i * 0.05, 43.9), { rot: t * 4 + i, col: ['#ffd43b', '#ff5a4a', '#5a9aff', '#ffffff'][i] });
         c.focus = headW(you); } },
@@ -1051,50 +1058,55 @@ export async function build(ctx) {
         if (t > 45.3) reach(you, -1, W3('meet', -3.28, 1.55, 0.78).lerp(W3('meet', -2.9, 1.3, 0.55), 1 - sstep(45.3, 45.6, t)));
         guy(exec3, t, 'meet', -0.6, 1.1, { yaw: PI + 0.35, sit: 1, y: seat(exec3, 0.5), at: headW(you), pose: 'think', expr: 'neutral' });
         c.focus = t < 45.35 ? headW(you) : W3('meet', -3.41, 1.6, 0.85); } },
+    // ...next to a very stiff nobleman: you take his pose beside the sketch
     why2: { set: 'meet', cap: 0.84,
-      cam: S.cams('meet', [S.push(null, PL([-1.75, 1.62, -1.55], [-3.3, 1.55, -0.3], 44), 0.88)]),
+      cam: S.cams('meet', [S.push(null, PL([0.3, 1.75, -0.55], [-3.2, 1.5, -0.85], 46), 0.9)]),
       act(c) { const t = c.t;
-        guy(you, t, 'meet', -2.75, -0.95, { face: [-1.75, -1.55], pose: [[46.64, 'idle'], [47.1, 'stiff'], [47.85, 'pocket']], expr: [[46.64, 'smirk'], [47.2, 'bored']], headPitch: [[46.64, 0], [47.2, -0.28, { dur: 0.4 }]], mouth: 0, at: t < 47.1 ? W3('meet', -3.41, 1.6, -0.45) : null });
-        if (t > 47.6) reach(you, -1, front(you, 0.3, 0.15, 0.05).add(V(0, 0.02 * Math.sin(t * 3), 0)), { toFace: true });
-        c.focus = W3('meet', -3.2, 1.6, -0.6); } },
+        guy(you, t, 'meet', -2.95, -1.12, { face: [0.3, -0.35], pose: [[46.64, 'idle'], [47.0, 'stiff'], [48.3, 'stiff']], expr: [[46.64, 'smirk'], [47.1, 'bored']], headPitch: [[46.64, 0], [47.1, -0.28, { dur: 0.4 }]],
+          mouth: t > 47.0 && t < 47.9 ? 'babble' : 0, at: t < 46.95 ? W3('meet', -3.41, 1.6, -0.45) : null });
+        if (t > 47.4) reach(you, -1, front(you, 0.3, 0.15, 0.05).add(V(0, 0.02 * Math.sin(t * 3), 0)), { toFace: true });
+        c.focus = W3('meet', -3.2, 1.6, -0.8); } },
 
     // ---------------------------------------------------------------- scenes already animated: the tapes, the monitors
     boss: { set: 'anim', cap: 0.84,
-      cam: S.cams('anim', [{ t1: 50.55, ...S.truck(null, PL([-3.2, 1.48, 1.0], [-4.19, 1.3, 0.1], 46), 1.1) },
+      cam: S.cams('anim', [{ t1: 50.55, ...S.truck(null, PL([-2.6, 1.65, 1.6], [-3.75, 1.4, -1.2], 42), 0.5) },
         { cut: true, ...S.push(null, PL([1.25, 1.5, -1.2], [1.7, 1.38, -3.3], 46), 0.84) }]),
-      act(c) { const t = c.t; animFloor(t);
-        guy(anim2, t, 'anim', -3.62, -0.95, { yaw: -PI / 2 + 0.35, pose: 'idle', at: W3('anim', -4.19, 1.72, -0.9), expr: [[48.84, 'neutral'], [49.9, 'tired']] });
-        { const pull = sstep(49.3, 49.8, t), P0 = W3('anim', -4.16 + 0.32 * pull, 1.72 - 0.05 * pull, -0.98); place(tapeP, P0, -PI / 2 + 0.3, {}); reach(anim2, -1, P0); }
+      act(c) { const t = c.t; animFloor(t, { noA2: true });
+        const pull = sstep(49.3, 49.8, t);
+        guy(anim2, t, 'anim', -3.55, -1.2, { yaw: [[48.84, -PI / 2 + 0.25], [49.85, 0.55, { dur: 0.5 }]], pose: 'idle', at: t < 49.85 ? W3('anim', -4.16, 1.72, -1.25) : 'cam', expr: [[48.84, 'neutral'], [50.0, 'tired']], react: [50.15, 'shake'] });
+        if (t < 49.85) { const P0 = W3('anim', -4.16 + 0.32 * pull, 1.72 - 0.05 * pull, -1.25); place(tapeP, P0, -PI / 2 + 0.3, {}); reach(anim2, -1, P0); }
+        else holdIn(anim2, tapeP, -1, { f: 0.42, r: 0.2, dy: -0.5, rx: -0.3 });
         c.focus = t < 50.55 ? headW(anim2) : W3('anim', 1.7, 1.35, -3.2); } },
     // they have to be redone so the mouth fits the new voice
     boss2: { set: 'anim', cap: 0.84,
-      cam: S.cams('anim', [{ t1: 53.3, ...S.push(null, PL([1.55, 1.32, 0.78], [0.3, 1.02, -0.35], 48), 0.9) },
-        { cut: true, ...S.push(null, PL([0.12, 1.12, -0.18], [0.05, 1.04, -0.575], 38), 0.84) }]),
+      cam: S.cams('anim', [{ t1: 53.3, ...S.push(null, PL([-1.3, 1.45, -0.9], [0.0, 1.28, 0.05], 46), 0.9) },
+        { cut: true, ...S.move(PL([0.3, 1.22, -0.25], [0.02, 1.0, -0.575], 36), PL([0.22, 1.16, -0.3], [0.03, 1.0, -0.575], 34), { ease: 'io' }) }]),
       act(c) { const t = c.t; animFloor(t);
-        const thr = sstep(52.55, 52.95, t);
-        guy(anim1, t, 'anim', -0.05, 0.08, { yaw: PI + 0.35 * thr, sit: 1, y: seat(anim1, 0.5), expr: [[51.96, 'angry'], [53.0, 'tired']], at: t < 52.6 ? W3('anim', 0.05, 1.0, -0.2) : W3('anim', 0.85, 0.4, -0.35), mouth: 0.05,
-          pose: [[51.96, 'hold'], [52.45, 'hold'], [52.6, 'point']] });
-        if (t < 52.55) { const P0 = front(anim1, 0.38, 0, -0.55 + 0.02 * Math.sin(t * 30)); place(paperP, P0, t * 6, {}); reach(anim1, -1, P0.clone().add(V(0.05, 0, 0))); reach(anim1, 1, P0.clone().add(V(-0.05, 0, 0))); }
-        else if (t < 53.0) { const A = front(anim1, 0.38, -0.25, -0.3), B = W3('anim', 0.85, 0.42, -0.35), u = sstep(52.6, 52.98, t); place(paperP, A.clone().lerp(B, u).add(V(0, 0.4 * Math.sin(PI * u), 0)), t * 9, {}); }
-        else place(paperP, W3('anim', 0.86, 0.36, -0.33), 0.5, {});
-        c.focus = t < 53.3 ? headW(anim1) : W3('anim', 0.05, 1.05, -0.575); } },
+        const thr = sstep(52.6, 52.95, t);
+        guy(anim1, t, 'anim', -0.05, 0.08, { yaw: PI - 0.3 * thr, sit: 1, y: seat(anim1, 0.5), expr: [[51.96, 'angry'], [53.0, 'tired']], at: t < 52.6 ? W3('anim', 0.05, 1.0, -0.2) : W3('anim', -0.8, 2.2, 0.6), mouth: 0.05,
+          pose: [[51.96, 'hold'], [52.55, 'hold'], [52.65, 'cheer']], headPitch: -0.1 * thr });
+        if (t < 52.6) { const P0 = front(anim1, 0.38, 0, -0.55 + 0.02 * Math.sin(t * 30)); place(paperP, P0, t * 6, {}); reach(anim1, -1, P0.clone().add(V(0.05, 0, 0))); reach(anim1, 1, P0.clone().add(V(-0.05, 0, 0))); }
+        else if (t < 53.3) { const A = front(anim1, 0.38, 0, -0.3), u = sstep(52.6, 53.2, t); place(paperP, A.clone().add(V(-0.9 * u, 1.1 * Math.sin(PI * 0.8 * u) + 0.4 * u, 0.5 * u)), t * 9, {}); }
+        if (t > 53.3) { for (const s of [-1, 1]) reach(anim1, s, W3('anim', 0.05 - s * 0.12, 0.79 + 0.025 * tap(t + s * 0.13, 53.3, 0.12), -0.4)); }
+        c.focus = t < 53.3 ? headW(anim1) : W3('anim', 0.03, 0.98, -0.575); } },
     // the studio head
     boss3: { set: 'office', cap: 0.84,
       cam: S.cams('office', [S.push(null, PL([1.0, 1.64, 1.5], [-1.1, 1.62, -1.85], 40), 0.82)]),
       act(c) { const t = c.t;
-        guy(boss, t, 'office', BOSSW[0], BOSSW[1], { yaw: [[55.4, PI - 0.3], [56.4, 0.55, { dur: 0.7 }]], pose: [[55.4, 'pocket'], [56.5, 'idle'], [56.9, 'hips']], expr: [[55.4, 'neutral'], [56.85, 'smirk']], at: t > 56.5 ? 'cam' : null });
+        guy(boss, t, 'office', BOSSW[0], BOSSW[1], { yaw: [[55.4, 2.25], [55.7, 0.55, { dur: 0.6 }]], pose: [[55.4, 'pocket'], [56.2, 'idle'], [56.85, 'hips']], expr: [[55.4, 'neutral'], [56.8, 'smirk']], at: t > 55.75 ? 'cam' : null, react: [56.9, 'nod'] });
         c.focus = headW(boss); } },
     // ...put it at 4 million dollars: the calculator, money in the bin
     boss3b: { set: 'office', cap: 0.84,
-      cam: S.cams('office', [{ t1: 59.0, ...S.push(null, PL([0.32, 1.0, 0.3], [0.62, 1.26, -1.15], 50), 0.9) },
-        { cut: true, ...S.move(PL([1.3, 1.45, 0.8], [1.74, 0.5, -0.05], 44), PL([1.32, 1.2, 0.72], [1.75, 0.32, -0.05], 44)) }]),
+      cam: S.cams('office', [{ t1: 58.72, ...S.push(null, PL([0.62, 1.32, -0.3], [0.52, 0.84, -0.88], 40), 0.88) },
+        { cut: true, ...S.move(PL([1.3, 1.45, 0.8], [1.74, 0.55, -0.05], 44), PL([1.32, 1.25, 0.72], [1.75, 0.38, -0.05], 44)) }]),
       act(c) { const t = c.t;
         guy(boss, t, 'office', DESK[0], DESK[1] - 0.78, { yaw: 0, sit: 1, y: seat(boss, 0.58), pose: 'idle', expr: [[57.6, 'neutral'], [58.6, 'shock'], [59.0, 'tired']], at: t < 58.55 ? W3('office', CALC[0], CALC[1] + 0.05, CALC[2]) : 'cam', react: [58.62, 'take', { dur: 0.8 }] });
         for (const s of [-1, 1]) reach(boss, s, W3('office', CALC[0] - s * 0.06, CALC[1] + 0.07 + 0.04 * tap(t + (s > 0 ? 0.1 : 0), 57.6, 0.13) * (t < 58.55 ? 1 : 0), CALC[2] + 0.02));
-        if (t > 58.95) bricks.forEach((b, i) => { const t0 = 59.0 + i * 0.22, a = t - t0; if (a < 0) return; const y = Math.max(0.12 + i * 0.012, 1.9 - 4.9 * a * a);
-          place(b, W3('office', BIN[0] + (hash(i, 1) - 0.5) * 0.12, y, BIN[1] + (hash(i, 2) - 0.5) * 0.12), hash(i, 3) * 6, { rx: y > 0.4 ? a * 5 : 0.2 }); });
-        if (t > 58.95) for (let i = 0; i < 10; i++) { const u = ((t - 58.95) * 0.7 + hash(i, 5)) % 1; spr('bill', W3('office', BIN[0] + 0.35 * Math.sin(u * 6 + i), 1.6 - u * 1.3, BIN[1] + 0.3 * Math.cos(u * 5 + i)), 0.12, { rot: u * 8 + i, op: Math.sin(PI * u) }); }
-        c.focus = t < 59.0 ? W3('office', CALC[0], CALC[1] + 0.05, CALC[2]) : W3('office', BIN[0], 0.35, BIN[1]); } },
+        if (t > 58.72) { light(W3('office', BIN[0] - 0.2, 1.5, BIN[1] + 0.5), '#fff0d0', 1.6, 3.5, 1.4);
+          bricks.forEach((b, i) => { const t0 = 58.8 + i * 0.2, a = t - t0; if (a < 0) return; const y = Math.max(0.12 + i * 0.012, 1.7 - 4.9 * a * a);
+            place(b, W3('office', BIN[0] + (hash(i, 1) - 0.5) * 0.12, y, BIN[1] + (hash(i, 2) - 0.5) * 0.12), hash(i, 3) * 6, { rx: y > 0.4 ? a * 5 : 0.2 }); });
+          for (let i = 0; i < 10; i++) { const u = ((t - 58.72) * 0.7 + hash(i, 5)) % 1; spr('bill', W3('office', BIN[0] + 0.35 * Math.sin(u * 6 + i), 1.5 - u * 1.2, BIN[1] + 0.3 * Math.cos(u * 5 + i)), 0.12, { rot: u * 8 + i, op: Math.sin(PI * u) }); } }
+        c.focus = t < 58.72 ? W3('office', CALC[0], CALC[1] + 0.05, CALC[2] - 0.1) : W3('office', BIN[0], 0.35, BIN[1]); } },
     // you say it wasn't that much
     boss4: { set: 'studio', cap: 0.86,
       cam: S.cams('studio', [S.push(null, PL([1.55, 1.42, 2.15], [0.42, 1.36, 3.62], 46), 0.9)]),
@@ -1104,23 +1116,23 @@ export async function build(ctx) {
         c.focus = headW(you); } },
 
     // ---------------------------------------------------------------- 2001: the premiere; the first Oscar for an animated feature
-    oscar: { set: 'street', cap: 0.86,
-      cam: S.cams('street', [S.move(PL([4.3, 0.95, 7.4], [0.4, 2.1, -1.0], 44), PL([3.4, 2.5, 7.8], [0.0, 4.2, -1.4], 44), { ease: 'io' })]),
+    oscar: { set: 'street', cap: 0.6,
+      cam: S.cams('street', [S.truck(null, PL([2.2, 2.3, 8.5], [0.3, 3.2, -0.5], 44), -1.2)]),
       act(c) { const t = c.t;
         crowdC.forEach((m, i) => { const q = QUEUE[i], s = 0.25 + 0.35 * hash(i, 4), d = Math.min(1, 0.45 * sstep(62.6 + hash(i, 5) * 0.5, 64.4, t));
           guy(m, t, 'street', q[0] + d * (1.05 + s * 0.1), q[1] - d * 0.1, { face: [q[0] + 3, q[1] - 0.6], walk: d > 0.02 && d < 0.44 ? 1 : 0, pose: hash(i, 6) < 0.4 ? 'talk' : 'idle', mouth: hash(i, 6) < 0.4 ? 'babble' : 0, at: hash(i, 7) < 0.5 ? W3('street', 0, 4.4, -1.4) : null }); });
-        c.focus = W3('street', 0, 2.5, 0.5); } },
-    oscar2: { set: 'gala', cap: 0.86,
-      cam: S.cams('gala', [{ t1: 66.5, ...S.push(null, PL([-1.6, 2.25, 7.6], [0.6, 2.05, 0.0], 40), 0.88) },
+        c.focus = W3('street', 0, 3.0, 0.0); } },
+    oscar2: { set: 'gala', cap: 0.64,
+      cam: S.cams('gala', [{ t1: 66.5, ...S.push(null, PL([-0.6, 3.6, 9.5], [0.4, 1.95, 0.0], 40), 0.88) },
         { cut: true, ...S.push(null, PL([1.15, 1.35, 3.1], [1.05, 2.72, 0.3], 46), 0.92) }]),
       act(c) { const t = c.t; const up = sstep(64.95, 65.25, t);
         const team = [[exec1, 1.3, 0.25], [exec2, 2.15, -0.05], [anim1, 0.35, 0.1], [anim2, -0.5, -0.05], [boss, -1.35, 0.05], [you, 0.6, 0.65]];
         team.forEach(([m, x, z], i) => { if (m === exec1) return; guy(m, t, 'gala', x, z, { y: GY, face: [x * 0.3, 6], react: [65.1 + hash(i, 3) * 0.3, i % 2 ? 'cheer' : 'clap', { dur: 9 }], expr: 'happy', at: t > 65 ? statP : null }); });
         guy(exec1, t, 'gala', 1.3, 0.25, { y: GY, face: [0.6, 6], pose: [[64.56, 'idle'], [65.0, 'fist']], expr: 'happy', mouth: t > 65.3 ? 'babble' : 0, at: t > 65.2 ? statP : 'cam' });
         { const P0 = front(exec1, 0.15, -0.3, -0.55 + 1.25 * up); place(statP, P0, exec1.root.rotation.y, {}); reach(exec1, -1, P0.clone().add(V(0, 0.04, 0))); }
-        crowdC.forEach((m, i) => { const x = -3.5 + (i % 4) * 1.0 + (i > 3 ? 4.6 : 0), z = 4.25 + Math.floor((i % 4) / 2) * 0; guy(m, t, 'gala', x, z + (i > 3 ? 1.3 : 0), { face: [x * 0.5, 0], react: [65.1 + hash(i, 9) * 0.4, ['cheer', 'clap', 'fist'][i % 3], { dur: 9 }], expr: 'happy' }); });
+        crowdC.forEach((m, i) => { const x = -3.5 + (i % 4) * 1.0 + (i > 3 ? 4.6 : 0), z = 4.25; guy(m, t, 'gala', x, z + (i > 3 ? 1.3 : 0), { face: [x * 0.5, 0], react: [65.1 + hash(i, 9) * 0.4, ['cheer', 'clap', 'fist'][i % 3], { dur: 9 }], expr: 'happy' }); });
         confetti(W3('gala', 0.8, GY + 1.2, 0.3), t, 65.08, 60, 6, 3.6);
-        if (t > 65.1) spr('glow', statP.position.clone().add(V(0, 0.35, 0)), 0.6, { add: true, op: 0.6 * up, col: '#ffe08a' });
+        if (t > 65.1) spr('glow', statP.position.clone().add(V(0, 0.35, 0)), 0.5, { add: true, op: 0.45 * up, col: '#ffe08a' });
         c.focus = t < 66.5 ? headW(exec1) : statP.position; } },
 
     // ---------------------------------------------------------------- Farley's voice: only a scrap, heard in 2015
@@ -1129,26 +1141,28 @@ export async function build(ctx) {
       act(c) { const t = c.t; studioLights(0.05, 1.15, 0); hangPh.userData.swing.rotation.z = 0.04 * Math.sin(t * 1.7);
         motes(W3('studio', 0.05, 1.5, -1.4), t, 14, 0.6, 1.3); c.focus = W3('studio', 0.0, 1.53, -1.22); } },
     end2: { set: 'studioDark', cap: 0.8,
-      cam: S.cams('studio', [S.push(null, PL([-1.55, 0.96, 3.16], [-1.79, 0.8, 2.5], 40), 0.86)]),
+      cam: S.cams('studio', [S.push(null, PL([-1.2, 1.2, 3.75], [-1.82, 0.78, 2.47], 40), 0.7)]),
       act(c) { const t = c.t; studioLights(0.06, 0.4, 1.2); notes(W3('studio', -1.62, 0.98, 2.56), t, 69.95, 4); c.focus = W3('studio', -1.77, 0.81, 2.56); } },
-    end3: { set: 'modern', cap: 0.86,
-      cam: S.cams('modern', [{ t1: 72.9, ...S.push(null, PL([1.55, 0.98, -0.12], [1.55, 1.22, -1.75], 46), 0.9) },
+    end3: { set: 'modern', cap: 0.62,
+      cam: S.cams('modern', [{ t1: 72.9, ...S.push(null, PL([1.55, 1.45, 2.5], [1.55, 1.15, -1.6], 42), 0.9) },
         { cut: true, ...S.push(null, PL([1.55, 1.0, -1.42], [1.55, 0.64, -0.6], 40), 0.85) }]),
       act(c) { const t = c.t;
-        guy(listen1, t, 'modern', SOFA[0] - 0.48, SOFA[1] + 0.12, { yaw: 0.12, sit: 1, y: seat(listen1, 0.55), expr: [[71.6, 'neutral'], [72.2, 'shock'], [72.8, 'sad']], at: W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]), lean: 0.12 });
+        guy(listen1, t, 'modern', SOFA[0] - 0.4, SOFA[1] + 0.12, { yaw: 0.12, sit: 1, y: seat(listen1, 0.55), expr: [[71.6, 'neutral'], [72.2, 'shock'], [72.8, 'sad']], at: W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]), lean: 0.12 });
         handsToFace(listen1, sstep(72.1, 72.5, t));
-        guy(listen2, t, 'modern', SOFA[0] + 0.5, SOFA[1] + 0.12, { yaw: -0.12, sit: 1, y: seat(listen2, 0.55), expr: [[71.6, 'neutral'], [72.4, 'happy']], at: W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]), lean: 0.1, react: [72.6, 'nod'] });
+        guy(listen2, t, 'modern', SOFA[0] + 0.42, SOFA[1] + 0.12, { yaw: -0.12, sit: 1, y: seat(listen2, 0.55), expr: [[71.6, 'neutral'], [72.4, 'happy']], at: t < 72.3 ? W3('modern', LAP[0], LAP[1] + 0.15, LAP[2]) : headW(listen1), lean: 0.1, react: [72.6, 'nod'] });
         if (t > 72.5) spr('tear', headW(listen1).add(V(0.12, -0.1, 0.35)), 0.08, { op: pulse(t, 72.6, 73.6) });
         notes(W3('modern', LAP[0] + 0.1, LAP[1] + 0.25, LAP[2] - 0.05), t, 71.7, 3);
         c.focus = t < 72.9 ? W3('modern', SOFA[0], 1.35, SOFA[1]) : W3('modern', LAP[0], 0.62, LAP[2] + 0.2); } },
     // two Shreks... but only one reached the cinema
     end4: { set: 'studioDark', cap: 0.8,
       cam: S.cams('studio', [S.push(null, PL([-0.25, 1.5, -0.42], [1.15, 1.42, -1.95], 40), 0.9)]),
-      act(c) { const t = c.t; studioLights(0.04, 0.25, 0); twoMaq(t, 1, 1); c.focus = W3('studio', 1.15, 1.5, -1.95); } },
+      act(c) { const t = c.t; studioLights(0.04, 0.25, 0); hideMic(); twoMaq(t, 1, 1); c.focus = W3('studio', 1.15, 1.5, -1.95); } },
     end5: { set: 'studioDark', cap: 0.8,
-      cam: S.cams('studio', [S.move(PL([-0.05, 1.5, -0.6], [1.15, 1.42, -1.95], 40), PL([-1.45, 1.8, -0.25], [0.85, 1.32, -1.9], 46), { ease: 'io' })]),
-      act(c) { const t = c.t; studioLights(0.04, 0.25 * (1 - sstep(76.4, 77.2, t)), 0); twoMaq(t, 1 - sstep(76.45, 77.25, t), 1); c.focus = W3('studio', 1.3, 1.5, -1.8); } },
+      cam: S.cams('studio', [S.move(PL([-0.05, 1.5, -0.6], [1.15, 1.42, -1.95], 40), PL([-1.1, 1.75, -0.3], [0.95, 1.36, -1.9], 46), { ease: 'io' })]),
+      act(c) { const t = c.t; studioLights(0.04, 0.25 * (1 - sstep(76.4, 77.2, t)), 0); hideMic(); twoMaq(t, 1 - sstep(76.45, 77.25, t), 1); c.focus = W3('studio', 1.3, 1.5, -1.8); } },
   };
+  // the mic, its boom, the pop filter and the hanging headphones out of the way (the two maquettes at the end)
+  function hideMic() { for (const o of [micG, popG, boomM, goose, hangPh]) o.visible = false; }
   // the two maquettes side by side on a board on the pedestal, across the camera's view (kA: the light on the first one)
   function twoMaq(t, kA, kB) {
     const C = V(MAQ[0], 0, MAQ[1]), cam = V(-0.25, 0, -0.42), f = C.clone().sub(cam).normalize(), r = V(-f.z, 0, f.x), yaw = Math.atan2(-f.x, -f.z);
@@ -1202,6 +1216,7 @@ export async function build(ctx) {
       for (const m of swapMats) lamp(m, false);
       studioLights(1, 1, 1); for (const b of maqSpot) b.material.opacity = 0;
       maq.position.set(MAQ[0], 1.04, MAQ[1]); maq.rotation.y = -0.45; maq2.visible = false;
+      for (const o of [micG, popG, boomM, goose, hangPh]) o.visible = true;
       micAt(1.53); hangPh.userData.swing.rotation.z = 0.04 * Math.sin(t * 1.3);
       // tapes and reels turn; the marquee bulbs chase; the searchlights sweep
       for (const [i, r] of tapeM.userData.reels.entries()) r.rotation.z = -t * (2.2 + i * 0.6);
