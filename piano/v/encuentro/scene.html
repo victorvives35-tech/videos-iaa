@@ -379,7 +379,7 @@ function draw(t) {
       const k = (t - SI2) / (SJ - SI2); cp = v3(NX + lerp(0.5, 0.75, k), 1.75, -0.35); lk = v3(NX + 3.6, 1.6, -0.35); f = 46; shake = 0.006;
     } else if (t < SK) { // J the sub through the window — 81 m · 3.000 t
       SHOT = 'J'; navy.visible = false; sunAt(v3(NX + 20, 0, -16), 40);
-      const k = (t - SJ) / (SK - SJ); cp = v3(NX + lerp(54, 52, k), lerp(1.4, 2.2, k), -10.6); lk = v3(NX - 6, 2.6, -16); f = 44;
+      const k = (t - SJ) / (SK - SJ); cp = v3(NX + lerp(66, 61, k), lerp(4.5, 6, k), lerp(-5, -4, k)); lk = v3(NX + lerp(10, 4, k), 1.5, -16.5); f = 36;
     } else if (t < SL) { // K mom walks in with the trolley, checking her watch
       SHOT = 'K'; mom.root.visible = true; cart.visible = true; const k = smooth(SK, SK + 0.75, t); place(mom, NX + lerp(-3.9, -2.8, k), lerp(2.0, 1.3, k), lerp(1.2, 0.75, k)); if (k < 1) walk(mom, t, 0.5, 10);
       expr(mom, 'bored', t); mom.armL.rotation.set(-1.55, 0, 0.75); mom.head.rotation.set(0.35, 0.4, 0); mom.armR.rotation.set(0.35, 0, 0.35);
@@ -423,7 +423,7 @@ function draw(t) {
 
 // ============================================================ OVERLAYS ============================================================
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
-function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,26,70,.42)'); g.addColorStop(0.65, 'rgba(30,26,70,.14)'); g.addColorStop(1, 'rgba(30,26,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,26,70,.24)'); g.addColorStop(0.65, 'rgba(30,26,70,.08)'); g.addColorStop(1, 'rgba(30,26,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
 function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.55 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe4f0'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
 function flash(q, d = 0.12) { if (q < 0 || q > d) return; fx.fillStyle = `rgba(255,255,255,${0.8 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
 // stopwatch pill: dark navy pill, round clock icon, big yellow digits
@@ -469,8 +469,8 @@ function overlays(t) {
     [[-1.0, 0], [-0.6, -1], [-1.4, 1]].forEach(([a, b]) => { const ang = -0.3 + b * 0.45; fx.beginPath(); fx.moveTo(ex + Math.cos(ang) * 150 + j, ey - 160 + Math.sin(ang) * 40); fx.lineTo(ex + Math.cos(ang) * 210 + j, ey - 200 + Math.sin(ang) * 60); fx.stroke(); }); fx.restore(); }
   // comparison
   if (SHOT === 'H' || SHOT === 'H2') { const [sx, sy] = proj(v3(SX - 1.05, POD_S * 0.5, 0.5)), [mx, my] = proj(v3(SX + 0.95, POD_H * 0.45, 0.1));
-    pill(t, ws(28) - 0.05, SI, sx, Math.min(sy, 1440), '20 min', {sub: 'TÚ', subBg: '#3a7ed8'}); pill(t, ws(29) - 0.05, SI, mx, Math.min(my, 1440), '3 s', {fg: '#7ee06a', sub: 'TU MADRE', subBg: '#ff3d6e'}); }
-  if (t > X400 - 0.05 && t < SI) bigCounter(fx, t, X400 - 0.05, SI, '×400', null, {y: 1180, sub: 'MÁS RÁPIDA'});
+    pill(t, ws(28) - 0.05, X400 - 0.1, sx, Math.min(sy, 1440), '20 min', {sub: 'TÚ', subBg: '#3a7ed8'}); pill(t, ws(29) - 0.05, X400 - 0.1, mx, Math.min(my, 1440), '3 s', {fg: '#7ee06a', sub: 'TU MADRE', subBg: '#ff3d6e'}); }
+  if (t > X400 - 0.05 && t < SI) bigCounter(fx, t, X400 - 0.05, SI, '×400', null, {y: 1430, sub: 'MÁS RÁPIDA'});
   // navy
   if (SHOT === 'I' && t > PHONE0) { const [px, py] = [150, 1330]; ringLines(px, py, t); boom('¡RIIING!', ((t - PHONE0) % 0.9), 230, 1340, {col: '#ff6f91', size: 0.38, rot: -0.15}); }
   if (SHOT === 'I2') { const [px, py] = proj(wpos(phoneHand)); ringLines(px, py, t); }
