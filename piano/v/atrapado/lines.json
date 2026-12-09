@@ -1,0 +1,64 @@
+[
+ {
+  "v": "harry",
+  "text": "[shouting] ¡NO DESLICES! ¡Si deslizas, desaparezco!",
+  "take": "t",
+  "at": 0.0
+ },
+ {
+  "v": "harry",
+  "text": "[whispers] Cuando esa barra roja llega al final... [gulps] me pasa algo horrible.",
+  "take": "t",
+  "at": 3.25
+ },
+ {
+  "v": "harry",
+  "text": "[excited] ¡Pero hoy me escapo!",
+  "at": 8.1
+ },
+ {
+  "v": "harry",
+  "text": "[groans] Vale... por ahí no.",
+  "take": "t",
+  "at": 10.45
+ },
+ {
+  "v": "harry",
+  "text": "[excited] ¡Subo por los subtítulos!",
+  "at": 12.3
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] ¡CASI!",
+  "at": 14.15
+ },
+ {
+  "v": "harry",
+  "text": "[straining] ¡Atrás, barra... ATRÁS!",
+  "at": 15.6
+ },
+ {
+  "v": "daniel",
+  "text": "[monotone] Hoy, en la prensa hidráulica... un patito de goma.",
+  "stability": 0.7,
+  "take": "t",
+  "at": 19.55
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] ¡No, no, no, NO!",
+  "at": 23.15
+ },
+ {
+  "v": "daniel",
+  "text": "[excited] ¡Uy! Mejor.",
+  "stability": 0.4,
+  "at": 24.8
+ },
+ {
+  "v": "harry",
+  "text": "[sighs] Bueno... otra vez desde el principio.",
+  "take": "t",
+  "at": 26.75
+ }
+]

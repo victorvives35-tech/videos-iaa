@@ -1,0 +1,18 @@
+[
+ {"v": "harry", "text": "[whispers] Tiburón..."},
+ {"v": "harry", "text": "[shouting] ¡TIBURÓN!", "gap": 0.2},
+ {"v": "liam", "text": "[excited] ¡Anda! ¡Hola, Paco!", "gap": 0.5},
+ {"v": "harry", "text": "[shouting] ¡Detrás de ti!", "gap": 0.2},
+ {"v": "liam", "text": "[curious] ¿Tengo algo en los dientes?", "gap": 0.2},
+ {"v": "harry", "text": "[shouting] ¡Que te mueres!", "gap": 0.2},
+ {"v": "liam", "text": "[gasps] ¡Se ha quedado sin aire! ¡Toma!", "gap": 0.2},
+ {"v": "harry", "text": "[frustrated] ¡Que no!", "gap": 0.4},
+ {"v": "liam", "text": "[excited] ¡Ah, mímica! ¿Cocodrilo?... ¿Una grapadora?... ¿Mi cuñado?", "gap": 0.8},
+ {"v": "liam", "text": "[excited] ¡TIBURÓN! ¡La peli! ¡Me toca!", "gap": 0.8},
+ {"v": "liam", "text": "Película... tres palabras...", "gap": 0.3},
+ {"v": "brian", "text": "[clears throat] Disculpe... ¿primera palabra...? ¿Come?", "gap": 0.2, "stability": 0.5},
+ {"v": "liam", "text": "[excited] ¡Sí! ¡COME!", "gap": 0.15},
+ {"v": "brian", "text": "[happy] Ah, vale.", "gap": 0.25, "stability": 0.5},
+ {"v": "brian", "text": "[mischievously] Te toca.", "gap": 4.0, "stability": 0.5},
+ {"v": "harry", "text": "[whispers] ...Tiburón.", "gap": 0.5}
+]

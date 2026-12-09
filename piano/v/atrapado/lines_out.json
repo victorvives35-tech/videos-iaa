@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[shouting] ¡NO DESLICES! ¡Si deslizas, desaparezco!",
+  "t0": 0.0,
+  "t1": 3.155,
+  "w0": 0,
+  "w1": 4
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[whispers] Cuando esa barra roja llega al final... [gulps] me pasa algo horrible.",
+  "t0": 3.25,
+  "t1": 7.53,
+  "w0": 5,
+  "w1": 15
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[excited] ¡Pero hoy me escapo!",
+  "t0": 8.1,
+  "t1": 9.918,
+  "w0": 16,
+  "w1": 19
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[groans] Vale... por ahí no.",
+  "t0": 10.45,
+  "t1": 12.2,
+  "w0": 20,
+  "w1": 23
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[excited] ¡Subo por los subtítulos!",
+  "t0": 12.3,
+  "t1": 14.228,
+  "w0": 24,
+  "w1": 27
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[shouting] ¡CASI!",
+  "t0": 14.15,
+  "t1": 14.894,
+  "w0": 28,
+  "w1": 28
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[straining] ¡Atrás, barra... ATRÁS!",
+  "t0": 15.6,
+  "t1": 18.307,
+  "w0": 29,
+  "w1": 31
+ },
+ {
+  "i": 7,
+  "v": "daniel",
+  "text": "[monotone] Hoy, en la prensa hidráulica... un patito de goma.",
+  "t0": 19.55,
+  "t1": 23.116,
+  "w0": 32,
+  "w1": 40
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "[shouting] ¡No, no, no, NO!",
+  "t0": 23.15,
+  "t1": 25.0,
+  "w0": 41,
+  "w1": 44
+ },
+ {
+  "i": 9,
+  "v": "daniel",
+  "text": "[excited] ¡Uy! Mejor.",
+  "t0": 24.8,
+  "t1": 26.316,
+  "w0": 45,
+  "w1": 46
+ },
+ {
+  "i": 10,
+  "v": "harry",
+  "text": "[sighs] Bueno... otra vez desde el principio.",
+  "t0": 26.75,
+  "t1": 29.469,
+  "w0": 47,
+  "w1": 52
+ }
+]

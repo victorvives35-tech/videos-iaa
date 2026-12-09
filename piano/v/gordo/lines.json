@@ -1,0 +1,18 @@
+[
+ {"v": "harry", "text": "[shouting] ¡Tres segundos! ¡Memoriza esta mesa!", "at": 0.0},
+ {"v": "harry", "text": "[excited] ¿Qué ha cambiado?", "at": 3.15},
+ {"v": "bill",  "text": "[shouting] ¡Mi langostino!", "at": 4.75},
+ {"v": "harry", "text": "[laughs] ¡Fácil! Otra.", "at": 5.95, "cut": [[0.82, 1.07]]},
+ {"v": "lily",  "text": "[gasps] ¡Mi peluca!", "at": 8.45},
+ {"v": "harry", "text": "Otra.", "at": 9.85},
+ {"v": "alice", "text": "[shouting] ¡Ay! ¿¡Y estos brazos tan peludos!?", "at": 11.45},
+ {"v": "harry", "text": "[whispers] Última... ¿Y ahora?", "at": 13.9},
+ {"v": "harry", "text": "[whispers] Nada... ¿Seguro?", "at": 16.6, "cut": [[0.95, 1.15]]},
+ {"v": "bill",  "text": "[gasps] ¡Setenta y dos mil cuatrocientos dieciocho! ¡¡Es nuestro número!!", "at": 18.7},
+ {"v": "bill",  "text": "[shouting] ¡¡Nos ha tocado el Gordo!!", "at": 23.6, "vol": 0.85},
+ {"v": "lily",  "text": "[shouting] ¡¡Nos ha tocado el Gordo!!", "at": 23.64, "vol": 0.8},
+ {"v": "alice", "text": "[shouting] ¡¡Nos ha tocado el Gordo!!", "at": 23.6, "vol": 0.8},
+ {"v": "harry", "text": "[shouting] ¡¡Nos ha tocado el Gordo!!", "at": 23.68, "vol": 0.8},
+ {"v": "harry", "text": "[laughs] Pues sí... les ha tocado el Gordo.", "at": 26.9, "cut": [[0.0, 0.26], [0.8, 1.08]]},
+ {"v": "harry", "text": "[whispers] Ahora vuelve al principio... y mira la ventana.", "at": 28.85, "cut": [[1.25, 1.85]]}
+]

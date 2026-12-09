@@ -13,3 +13,8 @@ Poly Haven texture clay_roof_tiles_02 | CC0 | https://polyhaven.com/a/clay_roof_
 Poly Haven texture metal_plate_02 | CC0 | https://polyhaven.com/a/metal_plate_02
 Poly Haven hdri quattro_canti | CC0 | https://polyhaven.com/a/quattro_canti
 Poly Haven texture plastered_wall_04 | CC0 | https://polyhaven.com/a/plastered_wall_04
+Poly Haven hdri belfast_sunset_puresky | CC0 | https://polyhaven.com/a/belfast_sunset_puresky
+Poly Haven hdri empty_warehouse_01 | CC0 | https://polyhaven.com/a/empty_warehouse_01
+Poly Haven texture large_floor_tiles_02 | CC0 | https://polyhaven.com/a/large_floor_tiles_02
+Poly Haven texture large_square_pattern_01 | CC0 | https://polyhaven.com/a/large_square_pattern_01
+Poly Haven texture factory_wall | CC0 | https://polyhaven.com/a/factory_wall
