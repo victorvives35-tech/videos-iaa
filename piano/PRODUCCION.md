@@ -3,10 +3,9 @@
 Todo se ejecuta desde `piano/`. Un vídeo = carpeta `v/<nombre>/` con `scene.html` (escena three.js hecha a mano),
 `voice.mp3`, `words.json`, `sfx/*.mp3`. El render es headless (Chromium + SwiftShader), 1080x1920 a 30 fps.
 
-**Referencia obligatoria:** lee entera `v/praga/scene.html` (el último vídeo publicado, ~52 KB) antes de escribir nada:
+**Referencia obligatoria:** lee entera `v/aparcar/scene.html` (vídeo 103, ya en el estilo de referencia, ~55 KB; para vídeos con muerte mira además cómo usa `lib/death.js` `v/praga/scene.html`) antes de escribir nada:
 estructura, helpers, densidad de detalle y nivel de acabado que se espera. Copia su esqueleto (cabecera HTML/importmap,
 helpers `expr/walk/flail`, cadena de planos, `overlays`, `window.__audio`, final con `window.__ready`).
-`v/praga/scene_pbr.html` enseña el uso de texturas Poly Haven.
 
 ## Qué NO hacer
 - No editar `lib/*.js` ni ningún archivo fuera de `v/<nombre>/` (hay otros vídeos en producción a la vez). Si falta algo, escríbelo dentro de tu `scene.html`.
@@ -62,8 +61,8 @@ helpers `expr/walk/flail`, cadena de planos, `overlays`, `window.__audio`, final
 - Defectos típicos a cazar en las capturas: personaje flotando o hundido en el suelo, miembros atravesando objetos, cámara dentro de geometría, texto cortado o ilegible,
   subtítulo encima de la cara o de un texto 3D, objetos importantes fuera de cuadro, planos vacíos o planos, z-fighting, sombras rotas, colores lavados, un plano que no se entiende sin audio.
 
-## Presupuesto de créditos ElevenLabs (cuenta gratuita, compartida entre 3 vídeos)
-Por vídeo: **≤ 800 caracteres de voz en total** (etiquetas incluidas, repeticiones incluidas) y **≤ 50 s de efectos en total** (música incluida; un bed de 22 s se puede usar dos veces con `skip`/`trim`).
+## Presupuesto de créditos ElevenLabs (plan Creator desde el 9-dic-2026: ~119.000 créditos hasta el 9-ene-2027)
+Por vídeo: **≤ 900 caracteres de voz en total** (etiquetas y repeticiones incluidas) y **≤ 60 s de efectos en total** (música incluida; 1 s de efecto ≈ 20 créditos).
 Planifica antes de generar: escribe el guion definitivo, genera una vez. No generes variantes "por probar".
 
 ## Estilo de referencia: canal «Lo Que Pasa» (@LoQuePasa-Hoy) — el usuario quiere los vídeos de ese estilo (desde el vídeo 103)
@@ -83,3 +82,10 @@ sus chistes concretos, sus muñecos ni su marca: las premisas son nuestras, los 
   El PBR de Poly Haven se usa SUTIL (suelos con `match`, `pbrDetail` en paredes): debe seguir pareciendo un dibujo limpio, no una foto.
 - **Título**: hueco de curiosidad, sin destripar la locura, con 1-2 emojis que la insinúan: «Si tu padre te pide X, NUNCA hagas esto 🚢» + 5 hashtags (≤ 100 caracteres en total).
 - **Duración**: formato A 18-22 s; formato B 25-30 s.
+- **Más formatos del canal (estudiados el 9-dic-2026; el usuario NO quiere que todos empiecen por «¿Sabías que»)**. Visitas entre paréntesis:
+  (C) **«Para [tarea cotidiana], NO uses esto»**: «Para darle de comer al bebé, NO uses esto 🚒🍼» (265 K), «Para apagar las velas, NO hagas esto» (157 K), «Antes del examen, NO hagas esto» (246 K). Apertura imperativa: «Para X, lo más recomendable es [lo normal]… y no [máquina gigante con sus cifras]».
+  (D) **Ligar/pareja con «cringe» y cifras**: «Si tu novia te dice "te quiero"… NO le digas…» (950 K, su mejor vídeo), «Si te pregunta qué haces hoy… NO le digas…» (586 K), «Si te cruzas con tu crush, NO hagas esto» (580 K). Escalada de comportamientos ridículos, cada uno con su píldora de dato («1:30 MIN», «5.500 AURA», «270°»), remate «te quedas sin crush».
+  (E) **«¿A qué edad te diste cuenta de esto?»** (322 K): una observación tonta llevada al extremo con contador gigante («2.278.055 LITROS»).
+  (F) **Súper simple** (el formato original nuestro): «Si [rasgo irrelevante] y te atropella [algo enorme]… te mueres» («…leche antes que los cereales y te atropella un A400M» 278 K; «pizza con piña… camión de bomberos» 147 K). ~12-15 s, un golpe, un dato y un remate.
+  Lo que NO les funciona: serie diaria «El último pueblo en pie» (5-27 K) y «¿Sabías que [famoso] nunca…?» (8-34 K).
+
