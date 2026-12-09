@@ -114,7 +114,7 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
 - Antes de construir una tanda se le enseñan los titulares de las ideas (pregunta de selección múltiple) y solo se hacen las que marca.
 - **Aprobadas el 9-dic-2026** (estado al lado; actualizar al entregar):
   1. `encuentro` — «¿A que voy yo y lo encuentro?»: 20 min buscando / tu madre 3 s; la Armada la llama para un submarino perdido; lo único que no encuentra son sus gafas. — ENTREGADO (#108, 31,1 s)
-  2. `guardo` — «Te lo guardo yo»: el dinero de la comunión en el Banco de Mamá (0 % de interés, 0 retiradas) y la factura de 18 años. — en producción (#109)
+  2. `guardo` — «Te lo guardo yo»: el dinero de la comunión en el Banco de Mamá (0 % de interés, 0 retiradas) y la factura de 18 años. — ENTREGADO (#109, 31,4 s)
   3. `despedida` — la despedida de 2 horas en la puerta: «bueno, pues nada, nos vamos» ×14; tú esperando en el coche ya tienes barba. — en producción (#110)
   4. `luz` — te dejas una luz encendida y tu padre lo detecta como un radar militar; luego se duerme con la tele puesta: «no la quites, que la estoy viendo». — en producción (#111)
   5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — guion escrito (#112)

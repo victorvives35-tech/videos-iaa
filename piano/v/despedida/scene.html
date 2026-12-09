@@ -1,0 +1,438 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #110 DESPEDIDA — «Bueno, pues nada, nos vamos»: the 1 h 47 min goodbye at the door. You age in your puffer coat, dad sleeps on the horn, the car runs dry.
+// Hook: mum with her hand on the knob of the open door, you zipped to the nose. Loop: the last shot returns to that exact framing (the goodbye never ends).
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner, bigCounter} from '/lib/promo.js';
+import {stamp} from '/lib/steps.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR, V} = COL;
+const ctx = await setup({look: 'clean'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#7cc4ff'], [.6, '#b9e2ff'], [1, '#e6f6ff']]);
+const DUSK = skyTexture([[0, '#9d8cff'], [.5, '#ffb3c7'], [1, '#ffd9a8']]);
+scene.background = SKY; camera.far = 800; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 6) { sun.target.position.copy(p); sun.position.set(p.x + 8, p.y + 16, p.z + 12); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 120}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const flat = (tex, rx, ry) => { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const white = M(0xffffff), gold = M(0xffc83d, {m: .5, r: .35, g: 1});
+const webT = canvasTex(256, 256, (g, w) => { g.clearRect(0, 0, w, w); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 4; for (let a = 0; a < 6; a++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a * 0.3) * 260, Math.sin(a * 0.3) * 260); g.stroke(); }
+  for (let r = 40; r < 250; r += 42) { g.beginPath(); for (let a = 0; a <= 5; a++) { const x = Math.cos(a * 0.3) * r, y = Math.sin(a * 0.3) * r; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } });
+const webM = new THREE.MeshBasicMaterial({map: webT, transparent: true, side: THREE.DoubleSide, depthWrite: false});
+
+// ============================================================ CHARACTERS (fixed family cast) ============================================================
+const son = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8});
+const mom = makeCharacter2(scene, {hair: 0x6b3f2a, hairStyle: 'bun', shirt: 0xff6f91, pants: 0x4b5f9e, shoes: 0xffffff, eyes: 0x5a3a22});
+const dad = makeCharacter2(scene, {hair: 0x4a3526, hairStyle: 'short', shirt: 0x4fbf8f, pants: 0x6b5a4a, shoes: 0x5a4030, eyes: 0x4a3a2a});
+const aunt = makeCharacter2(scene, {hair: 0xc9b3ea, hairStyle: 'short', shirt: 0x8ce8c4, pants: 0x7a6a9a, shoes: 0xffffff, eyes: 0x4a3a2a});
+const ALL = [son, mom, dad, aunt];
+// son: big sky-blue puffer coat over the yellow hoodie; the collar zips up to the nose
+const COAT = M(0x58b6ff), COAT2 = M(0x3f9cf0);
+const coat = grp(son.body);
+{ [[1.28, 0.36], [1.1, 0.4], [0.92, 0.38]].forEach(([y, r]) => { const ring = mesh(new THREE.SphereGeometry(r, 28, 18), COAT, 0, y, 0, coat); ring.scale.set(1, 0.42, 0.82); });
+  mesh(new THREE.CapsuleGeometry(0.36, 0.3, 10, 24), COAT2, 0, 1.08, 0, coat).scale.set(1, 1, 0.78);
+  box(0.035, 0.6, 0.04, M(0xffffff), 0, 1.08, 0.3, coat, false);
+  [son.armL, son.armR].forEach(a => { [-0.1, -0.3].forEach(y => { const p = mesh(new THREE.SphereGeometry(0.15, 18, 12), COAT, 0, y, 0, a); p.scale.set(1, 0.9, 1); }); }); }
+const collar = grp(son.body); collar.position.set(0, 1.44, 0.0);
+{ const cm = new THREE.CylinderGeometry(0.345, 0.34, 1, 28, 1, true); const c = mesh(cm, new THREE.MeshStandardMaterial({color: 0x58b6ff, roughness: 1, side: THREE.DoubleSide}), 0, 0.5, 0.02, collar); c.scale.set(1, 1, 0.92);
+  const rim = mesh(new THREE.TorusGeometry(0.345, 0.05, 8, 28), COAT2, 0, 1, 0.02, collar, false); rim.rotation.x = Math.PI / 2; rim.scale.y = 0.92; rim.name = 'rim'; }
+const zipPull = box(0.06, 0.09, 0.03, M(0xffd23f), 0, 1.4, 0.34, son.body, false);
+function zip(k) { const h = lerp(0.02, 0.075, k); collar.children[0].scale.y = h; collar.children[0].position.y = h / 2; collar.children[1].position.y = h; zipPull.position.set(0, 1.42 + h * 0.4, 0.4); }
+// beard + moustache on the son's head (length grows)
+const beard = grp(son.head); const beardM = M(0x6a4632);
+{ const b = mesh(new THREE.SphereGeometry(1, 24, 18), beardM, 0, -0.5, 0, beard); [-1, 1].forEach(s => { const w = mesh(new THREE.SphereGeometry(0.1, 14, 10), beardM, s * 0.21, -0.08, -0.1, beard); w.scale.set(1, 1.3, 0.6); }); }
+beard.position.set(0, 0.2, 0.36);
+const sonMust = mesh(new THREE.CapsuleGeometry(0.03, 0.16, 4, 10), beardM, 0, 0.245, 0.4, son.head, false); sonMust.rotation.z = Math.PI / 2;
+function setBeard(L) { beard.visible = L > 0.02; sonMust.visible = L > 0.02; beard.children[0].scale.set(0.26 + 0.06 * Math.min(1, L), 0.12 + L * 0.6, 0.12); beard.children[0].position.z = 0.06 * Math.min(1, L * 3); beard.children[0].position.y = -(0.12 + L * 0.6) - 0.08; sonMust.scale.setScalar(Math.min(1, 0.3 + L * 2)); }
+// bird + nest on the son's head
+const nest = grp(son.head); nest.position.set(0, 0.86, -0.02);
+{ const nm = M(0xc98a4a); const n = mesh(new THREE.TorusGeometry(0.2, 0.08, 10, 24), nm, 0, 0, 0, nest, false); n.rotation.x = Math.PI / 2; mesh(new THREE.CircleGeometry(0.2, 20), M(0xa86e36), 0, -0.02, 0, nest, false).rotation.x = -Math.PI / 2;
+  [0, 1, 2].forEach(i => mesh(new THREE.SphereGeometry(0.05, 10, 8), M(0xbfe8ff), -0.07 + i * 0.07, 0.02, 0.02 * i - 0.02, nest, false).scale.set(1, 1.2, 1)); }
+const bird = grp(scene); const bWing = [];
+{ const bm = M(0xff9a3c); mesh(new THREE.SphereGeometry(0.11, 18, 14), bm, 0, 0, 0, bird).scale.set(1, 0.9, 1.25); mesh(new THREE.SphereGeometry(0.075, 14, 10), bm, 0, 0.1, 0.09, bird);
+  mesh(new THREE.ConeGeometry(0.025, 0.07, 8), M(0xffd23f), 0, 0.09, 0.19, bird, false).rotation.x = Math.PI / 2;
+  [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.018, 8, 6), M(0x15151a), s * 0.04, 0.12, 0.155, bird, false); const w = grp(bird); w.position.set(s * 0.09, 0.03, 0); const wm = mesh(new THREE.SphereGeometry(0.07, 10, 8), M(0xff7a2a), s * 0.04, 0, 0, w, false); wm.scale.set(1, 0.35, 1.4); bWing.push(w); });
+  const tl = mesh(new THREE.ConeGeometry(0.05, 0.14, 8), M(0xff7a2a), 0, 0.03, -0.15, bird, false); tl.rotation.x = -Math.PI / 2 - 0.4; }
+bird.visible = false;
+// cobwebs hanging from the son (shoulders / head)
+const webs = [[-0.42, 1.55, 0.0, 0.5, 0.9], [0.45, 1.95, 0.05, 0.45, -0.6], [0.0, 2.35, -0.1, 0.4, 0.2]].map(([x, y, z, s, r]) => { const m = mesh(new THREE.PlaneGeometry(s, s), webM, x, y, z, son.body, false); m.rotation.set(0, 0, r); m.visible = false; return m; });
+// steam puffs out of the collar + sweat drops
+const steamM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false});
+const steam = Array.from({length: 6}, () => { const s = mesh(new THREE.SphereGeometry(0.09, 12, 10), steamM.clone(), 0, -50, 0, scene, false); return s; });
+function mkDrops(ch) { const dm = M(0x8fd3ff, {g: 1, r: .1}); return [-1, 1, 0.5].map(s => { const d = mesh(new THREE.SphereGeometry(0.05, 12, 10), dm, s * 0.4, 0.5, 0.15, ch.head, false); d.scale.set(1, 1.5, 1); d.visible = false; return d; }); }
+const sonDrops = mkDrops(son);
+function sweat(drops, t) { drops.forEach((d, i) => { d.visible = true; const q = (t * 1.5 + i * 0.37) % 1, s = i === 1 ? 1 : -1; d.position.set(s * (0.43 - q * 0.05) * (i === 2 ? 0.6 : 1), 0.62 - q * 0.5, i === 2 ? 0.3 : 0.12); }); }
+// mother: big red glasses + teal handbag on the shoulder
+const momGl = grp(mom.head); { const rm = M(0xe8202f); [-0.15, 0.15].forEach(x => mesh(new THREE.TorusGeometry(0.13, 0.026, 10, 28), rm, x, 0, 0, momGl, false));
+  mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 8), rm, 0, 0.02, 0, momGl, false).rotation.z = Math.PI / 2; [-1, 1].forEach(s => box(0.03, 0.03, 0.3, rm, s * 0.29, 0.02, -0.15, momGl, false)); }
+momGl.position.set(0, 0.38, 0.4);
+{ const bm = M(0x26b8b0); const bg = grp(mom.body); bg.position.set(-0.46, 0.92, 0.05); mesh(RB(0.2, 0.34, 0.42, 0.06), bm, 0, 0, 0, bg); mesh(new THREE.SphereGeometry(0.035, 10, 8), gold, -0.11, 0.06, 0, bg, false);
+  const st = box(0.035, 0.5, 0.035, M(0x1e9d96), 0.07, 0.4, 0, bg, false); st.rotation.z = -0.25; }
+// father: moustache (same material as the hair so it greys with him) + checked slippers
+const dadMust = mesh(new THREE.CapsuleGeometry(0.035, 0.16, 4, 10), dad.mats.hairM, 0, 0.25, 0.385, dad.head, false); dadMust.rotation.z = Math.PI / 2;
+{ const ck = flat(pat.checker('#e85a5a', '#ffffff'), 2, 2); [dad.legL, dad.legR].forEach(l => { const s = mesh(new THREE.SphereGeometry(0.16, 16, 10), ck, 0, -0.69, 0.07, l, false); s.scale.set(1.05, 0.6, 1.5); }); }
+// aunt (hostess): mint cardigan panels + pink curlers
+{ const cm = M(0x5fcf9f); [-1, 1].forEach(s => box(0.22, 0.6, 0.05, cm, s * 0.17, 1.05, 0.22, aunt.body, false)); [-1, 1].forEach(s => mesh(new THREE.SphereGeometry(0.025, 8, 6), white, s * 0.07, 1.1, 0.25, aunt.body, false));
+  const rm = M(0xff8fc0); [[-0.22, 0.74, 0.12], [0, 0.8, 0.12], [0.22, 0.74, 0.12], [-0.12, 0.78, -0.12], [0.12, 0.78, -0.12]].forEach(([x, y, z]) => { const r = mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.18, 12), rm, x, y, z, aunt.head, false); r.rotation.z = Math.PI / 2; }); }
+
+const skins = new Map(ALL.map(c => [c, c.mats.skin.color.clone()]));
+const dadHair0 = dad.mats.hairM.color.clone();
+function expr(ch, mode, t, k = 1) {
+  const b = ch.brows, e = ch.eyes;
+  if (mode === 'talk') { ch.talk(t, 1); b.forEach(x => x.position.y = 0.56); }
+  if (mode === 'wonder') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.1, 1.3, 1); b.forEach(x => x.position.y = 0.62); e.forEach(x => x.scale.set(1.3 * k, 1.35 * k, 1)); }
+  if (mode === 'happy') { ch.smile.visible = true; ch.smile.scale.set(1.7, 1.7, 1); e.forEach(x => x.scale.set(1.08, 0.62, 1)); b.forEach(x => x.position.y = 0.6); }
+  if (mode === 'grin') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.9, 1.3, 1); e.forEach(x => x.scale.set(1.05, 0.75, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.45 : 0.45); x.position.y = 0.52; }); }
+  if (mode === 'sweet') { ch.smile.visible = true; ch.smile.scale.set(1.5, 1.2, 1); e.forEach(x => x.scale.set(1.05, 0.7, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.25 : -0.25); x.position.y = 0.6; }); }
+  if (mode === 'bored') { ch.smile.visible = true; ch.smile.scale.set(1.1, 0.12, 1); e.forEach(x => x.scale.set(1, 0.7, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.12 : -0.12); x.position.y = 0.49; }); }
+  if (mode === 'sad') { ch.smile.visible = true; ch.smile.scale.set(1.2, -0.9, 1); ch.smile.position.y = 0.16; e.forEach(x => x.scale.set(1, 0.85, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.45 : -0.45); x.position.y = 0.56; }); }
+  if (mode === 'uhoh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.2, 0.35, 1); ch.mouthO.rotation.z = Math.sin(t * 7) * 0.15; b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.25, 1.3, 1)); }
+  if (mode === 'gasp') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.3, 1.7, 1); b.forEach(x => { x.position.y = 0.64; }); e.forEach(x => x.scale.set(1.3, 1.35, 1)); }
+  if (mode === 'scream') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.6, 2.1 + Math.sin(t * 22) * 0.15, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.38 : -0.38); x.position.y = 0.61; }); e.forEach(x => x.scale.set(1.45 * k, 1.5 * k, 1)); }
+  if (mode === 'sleep') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.7, 0.6 + Math.sin(t * 4) * 0.2, 1); e.forEach(x => x.scale.set(1.05, 0.08, 1)); b.forEach(x => x.position.y = 0.49); }
+}
+function resetCh(ch, t) { ch.reset(t); ch.smile.position.y = 0.2; ch.smile.rotation.z = Math.PI; ch.mouthO.rotation.z = 0; ch.head.scale.set(1, 1, 1); ch.mats.skin.color.copy(skins.get(ch)); ch.root.visible = false; ch.body.scale.set(1, 1, 1); }
+function walk(ch, t, amp = 0.6, rate = 9) { const s = Math.sin(t * rate); ch.legL.rotation.x = s * amp; ch.legR.rotation.x = -s * amp; ch.armL.rotation.x = -s * amp * 0.8; ch.armR.rotation.x = s * amp * 0.8; ch.body.position.y = Math.abs(Math.cos(t * rate)) * 0.05; }
+function gab(ch, t, ph = 0) { ch.talk(t + ph, 1); ch.armR.rotation.set(-1.0 + Math.sin(t * 7 + ph) * 0.45, 0, 0.3 + Math.sin(t * 5 + ph) * 0.2); ch.armL.rotation.set(-0.5 + Math.sin(t * 6 + ph + 2) * 0.35, 0, -0.35); ch.head.rotation.z = Math.sin(t * 4 + ph) * 0.1; ch.head.rotation.x = Math.sin(t * 6 + ph) * 0.05; ch.body.position.y = Math.abs(Math.sin(t * 7 + ph)) * 0.025; }
+function sit(ch) { ch.legL.rotation.x = -1.45; ch.legR.rotation.x = -1.45; }
+const place = (ch, x, z, ry, s = 1, y = 0) => { ch.root.visible = true; ch.root.position.set(x, y, z); ch.root.rotation.y = ry; ch.root.scale.setScalar(s); };
+const hw = ch => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(v3(0, 0.36, 0)); };
+const faceCam = (ch, d, sd = 0, up = 0, lookUp = 0) => { const h = hw(ch), y = ch.root.rotation.y, fd = v3(Math.sin(y), 0, Math.cos(y)), rt = v3(fd.z, 0, -fd.x); return [h.clone().addScaledVector(fd, d).addScaledVector(rt, sd).add(v3(0, up, 0)), h.clone().add(v3(0, lookUp, 0))]; };
+
+// ============================================================ SET 1: the aunt's hallway (origin); front door in the back wall z = -3 ============================================================
+const hall = grp(); const BZ = -3;
+const wallT = pat.flowers('#ffc9a8', '#ffffff', '#ff8fb8', {r: 0.075});
+const wm = (w, h) => flat(wallT, w / 1.3, h / 1.3);
+{ const fl = mesh(new THREE.PlaneGeometry(9, 9), flat(pat.checker('#ffffff', '#9fe5c8'), 9 / 1.0, 9 / 1.0), 0, 0, 1.0, hall, false); fl.rotation.x = -Math.PI / 2;
+  // back wall pieces around the door (x∈[-0.6,0.6], h 2.3) and the window (x∈[-2.6,-1.4], y∈[1.0,2.3])
+  const pc = (x0, x1, y0, y1) => box(x1 - x0, y1 - y0, 0.14, wm(x1 - x0, y1 - y0), (x0 + x1) / 2, (y0 + y1) / 2, BZ, hall, false);
+  pc(-4.5, -2.6, 0, 3.4); pc(-2.6, -1.4, 0, 1.0); pc(-2.6, -1.4, 2.3, 3.4); pc(-1.4, -0.6, 0, 3.4); pc(-0.6, 0.6, 2.3, 3.4); pc(0.6, 4.5, 0, 3.4);
+  box(9, 0.16, 0.05, white, 0, 0.08, BZ + 0.09, hall, false);
+  [-1, 1].forEach(s => { const m = mesh(new THREE.PlaneGeometry(9, 3.4), wm(9, 3.4), s * 4.0, 1.7, 1.5, hall, false); m.rotation.y = -s * Math.PI / 2; });
+  { const ce = mesh(new THREE.PlaneGeometry(9, 9), M(0xfff6ee), 0, 3.4, 1.0, hall, false); ce.rotation.x = Math.PI / 2; }
+  // door frame + window frame (white)
+  box(1.44, 0.12, 0.22, white, 0, 2.36, BZ, hall, false); [-1, 1].forEach(s => box(0.12, 2.36, 0.22, white, s * 0.66, 1.18, BZ, hall, false));
+  box(1.36, 0.1, 0.24, white, -2.0, 2.33, BZ, hall, false); box(1.46, 0.1, 0.34, white, -2.0, 0.97, BZ + 0.06, hall, false); [-1, 1].forEach(s => box(0.1, 1.36, 0.22, white, -2.0 + s * 0.63, 1.65, BZ, hall, false));
+  box(0.05, 1.3, 0.06, white, -2.0, 1.65, BZ - 0.04, hall, false); box(1.2, 0.05, 0.06, white, -2.0, 1.7, BZ - 0.04, hall, false);
+  // pot plant on the windowsill
+  mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.16, 14), M(0xff8a5c), -2.35, 1.1, BZ + 0.1, hall); [0, 1, 2].forEach(i => mesh(new THREE.SphereGeometry(0.09, 12, 10), M(0x5fd38f), -2.35 + (i - 1) * 0.07, 1.25 + (i % 2) * 0.05, BZ + 0.1, hall, false));
+  // coat rack with coats (right)
+  const cr = grp(hall); cr.position.set(2.4, 0, BZ + 0.35); mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.9, 10), M(0xc98a4a), 0, 0.95, 0, cr); mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.05, 16), M(0xc98a4a), 0, 0.025, 0, cr);
+  [[0xff9ec4, -0.15], [0xb48be0, 0.12], [0xffd23f, 0.0]].forEach(([c, x], i) => { const k = mesh(new THREE.CapsuleGeometry(0.17, 0.6, 8, 14), M(c), x, 1.35 - i * 0.05, 0.12 + i * 0.04, cr); k.scale.set(1, 1, 0.5); });
+  mesh(new THREE.SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xff6f91), 0, 1.92, 0, cr);
+  // little console table + bowl of keys (left)
+  box(0.9, 0.06, 0.4, M(0xffffff), -3.3, 0.9, BZ + 0.25, hall); [-1, 1].forEach(s => box(0.05, 0.88, 0.05, M(0xffffff), -3.3 + s * 0.4, 0.44, BZ + 0.25, hall));
+  mesh(new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M(0x4fd3c0), -3.3, 1.08, BZ + 0.25, hall);
+  // framed photo on the right
+  box(0.7, 0.55, 0.05, white, 1.3, 1.65, BZ + 0.09, hall, false); box(0.56, 0.42, 0.06, M(0x9be7ff), 1.3, 1.65, BZ + 0.1, hall, false); mesh(new THREE.SphereGeometry(0.1, 12, 10), M(0xffd23f), 1.2, 1.7, BZ + 0.14, hall, false);
+  // landing beyond the door (lilac)
+  const lf = mesh(new THREE.PlaneGeometry(4, 4.6), M(0xd9ccff), 0, 0.002, BZ - 2.3, hall, false); lf.rotation.x = -Math.PI / 2;
+  box(4, 3.4, 0.1, flat(pat.stripes('#c9b6ff', '#bba4fb', {n: 2}), 4 / 0.8, 3.4 / 0.8), 0, 1.7, BZ - 4.4, hall, false);
+  [-1, 1].forEach(s => box(0.1, 3.4, 4.4, M(0xc5b4ff), s * 1.6, 1.7, BZ - 2.2, hall, false));
+  box(0.9, 2.1, 0.06, M(0x7ee0b0), 0.3, 1.05, BZ - 4.33, hall, false); mesh(new THREE.SphereGeometry(0.045, 10, 8), gold, 0.65, 1.0, BZ - 4.28, hall, false);
+  const lamp = mesh(new THREE.SphereGeometry(0.16, 16, 10), M(0xfff3a0, {e: 0xffe27a, ei: 0.6}), -0.8, 2.6, BZ - 4.3, hall, false); lamp.scale.set(1, 0.7, 0.6);
+}
+// door leaf (hinged on the right jamb, open into the hall)
+const leaf = grp(hall); leaf.position.set(0.6, 0, BZ);
+{ const dm = M(0x8fd0ff); box(1.18, 2.28, 0.06, dm, -0.6, 1.14, 0, leaf); [[1.65, 0.7], [0.6, 0.85]].forEach(([y, h]) => [-1, 1].forEach(s => box(0.9, h, 0.02, M(0xb4e2ff), -0.6, y, s * 0.035, leaf, false)));
+  [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.055, 12, 10), gold, -1.06, 1.0, s * 0.08, leaf, false); box(0.04, 0.14, 0.03, gold, -1.06, 1.0, s * 0.045, leaf, false); }); }
+const KNOB = v3(-1.06, 1.0, 0.08);
+// wall clock (big) on the back wall, right of the door
+const clock = grp(hall); clock.position.set(1.35, 2.55, BZ + 0.12);
+{ const fT = canvasTex(512, 512, (g, w) => { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill(); g.fillStyle = '#23305e'; g.font = '800 70px B'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    [[12, 0], [3, 1], [6, 2], [9, 3]].forEach(([n, i]) => { const a = i * Math.PI / 2; g.fillText(n, 256 + Math.sin(a) * 185, 262 - Math.cos(a) * 185); });
+    for (let i = 0; i < 12; i++) if (i % 3) { const a = i * Math.PI / 6; g.beginPath(); g.arc(256 + Math.sin(a) * 195, 256 - Math.cos(a) * 195, 13, 0, 7); g.fill(); } });
+  mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 40), M(0xff6f91), 0, 0, 0, clock, false).rotation.x = Math.PI / 2;
+  mesh(new THREE.CircleGeometry(0.44, 40), new THREE.MeshStandardMaterial({map: fT, roughness: 1}), 0, 0, 0.045, clock, false); }
+const hHand = grp(clock), mHand = grp(clock); hHand.position.z = mHand.position.z = 0.055;
+box(0.05, 0.22, 0.015, M(0x23305e), 0, 0.1, 0, hHand, false); box(0.035, 0.34, 0.015, M(0xff3d6e), 0, 0.16, 0.012, mHand, false); mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 12), M(0x23305e), 0, 0, 0.02, clock, false).rotation.x = Math.PI / 2;
+function setClock(min) { mHand.rotation.z = -min / 60 * Math.PI * 2; hHand.rotation.z = -(6 + min / 60) / 12 * Math.PI * 2; }
+// outdoors behind the window: season backdrop + tree + falling flakes/petals/leaves
+const seasonM = new THREE.MeshBasicMaterial({color: 0xbfe6ff}); const sb = mesh(new THREE.PlaneGeometry(3, 3), seasonM, -2.0, 1.6, BZ - 0.9, hall, false);
+const treeTop = mesh(new THREE.SphereGeometry(0.55, 18, 14), M(0x5fd38f), -1.75, 1.95, BZ - 0.75, hall, false); mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.4, 8), M(0xb07a4a), -1.75, 1.1, BZ - 0.75, hall, false);
+const SEAS = [[0xd8ecff, 0xffffff, 0xffffff], [0xbff0d6, 0xff9ec4, 0xff9ec4], [0x9fdcff, 0x5fd38f, 0xffd23f], [0xffe0b8, 0xff9a3c, 0xff7a2a]]; // [sky, tree, particle]
+const flakeM = M(0xffffff); const flakes = Array.from({length: 16}, (_, i) => { const f = mesh(new THREE.SphereGeometry(0.035, 8, 6), flakeM, 0, -50, 0, hall, false); f.scale.set(1.4, 0.6, 1); return f; });
+const _ca = new THREE.Color(), _cb = new THREE.Color();
+function seasons(t, k) { // k = continuous season index (0 winter, 1 spring, 2 summer, 3 autumn, 4 winter...)
+  const i = Math.floor(k) % 4, j = (i + 1) % 4, f = smooth(0.7, 1, k - Math.floor(k));
+  seasonM.color.copy(_ca.setHex(SEAS[i][0]).lerp(_cb.setHex(SEAS[j][0]), f)); treeTop.material.color.copy(_ca.setHex(SEAS[i][1]).lerp(_cb.setHex(SEAS[j][1]), f)); flakeM.color.copy(_ca.setHex(SEAS[i][2]).lerp(_cb.setHex(SEAS[j][2]), f));
+  flakes.forEach((m, n) => { const y = 2.4 - ((t * (0.9 + rnd(n) * 0.6) + rnd(n + 9) * 1.4) % 1.4); m.position.set(-2.55 + rnd(n + 3) * 1.1 + Math.sin(t * 3 + n) * 0.05, y, BZ - 0.35 - rnd(n + 5) * 0.3); m.rotation.set(t * 3 + n, t * 2, n); });
+}
+
+// ============================================================ SET 2: the street at dusk (z = S0) ============================================================
+const S0 = -300, street = grp();
+{ const lawn = mesh(new THREE.PlaneGeometry(300, 300), M(0x9fe8c0), 0, -0.02, S0, street, false); lawn.rotation.x = -Math.PI / 2;
+  const road = mesh(new THREE.PlaneGeometry(200, 6), M(0xb4a8f4), 0, 0, S0 + 3.2, street, false); road.rotation.x = -Math.PI / 2;
+  for (let x = -60; x < 60; x += 4) { const d = mesh(new THREE.PlaneGeometry(2, 0.18), white, x, 0.01, S0 + 3.2, street, false); d.rotation.x = -Math.PI / 2; }
+  const sw = mesh(new THREE.PlaneGeometry(200, 2.4), flat(pat.tiles('#ffe0c4', '#ffffff', {n: 2}), 200 / 1.0, 2.4 / 1.0), 0, 0.06, S0 - 1.2, street, false); sw.rotation.x = -Math.PI / 2;
+  box(200, 0.12, 0.16, white, 0, 0.06, S0 + 0.02, street, false);
+  // the aunt's building (pink) with the portal
+  const fac = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ffb6cb'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.fillRect(70, 50, 116, 150); g.fillStyle = '#9fd8ff'; g.fillRect(84, 64, 88, 122); g.fillStyle = '#ffffff'; g.fillRect(126, 64, 4, 122); g.fillStyle = '#ff8fb8'; g.fillRect(60, 196, 136, 16); });
+  const fm = new THREE.MeshStandardMaterial({map: fac, roughness: 1}); fac.wrapS = fac.wrapT = THREE.RepeatWrapping; fac.repeat.set(4, 3.2);
+  const bld = box(10, 10, 4, fm, -0.5, 5, S0 - 4.4, street, false);
+  box(1.8, 2.8, 0.2, white, -1.0, 1.4, S0 - 2.36, street, false); box(1.4, 2.5, 0.12, M(0x7ee0b0), -1.0, 1.25, S0 - 2.3, street, false); box(1.0, 1.1, 0.04, M(0xbff0ff), -1.0, 1.55, S0 - 2.23, street, false);
+  box(2.2, 0.12, 0.6, M(0xff6f91), -1.0, 2.9, S0 - 2.1, street, false);
+  // houses across the road + other buildings along the street
+  const HC = [0xfff0a0, 0xb8e6ff, 0xc9b6ff, 0xffc89a, 0xa8f0d0, 0xffb6cb];
+  for (let i = 0; i < 12; i++) { const x = -30 + i * 6, h = 5 + rnd(i) * 4; box(5, h, 5, M(HC[i % 6]), x, h / 2, S0 + 11, street, false); const rf = mesh(new THREE.ConeGeometry(4, 2, 4), M(0xff8a7a), x, h + 1, S0 + 11, street, false); rf.rotation.y = Math.PI / 4;
+    [-1, 1].forEach(s => box(1, 1.2, 0.05, white, x + s * 1.2, h - 1.6, S0 + 8.48, street, false)); }
+  [[-8, 0xb8e6ff], [8, 0xfff0a0], [-15, 0xc9b6ff], [15, 0xa8f0d0]].forEach(([x, c]) => box(5.6, 9, 4, M(c), x, 4.5, S0 - 4.4, street, false));
+  [[-4.5, S0 - 0.4], [4.5, S0 - 0.4], [9.5, S0 + 7.5]].forEach(([x, z]) => { mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.6, 8), M(0xb07a4a), x, 0.8, z, street, false); mesh(new THREE.SphereGeometry(0.9, 16, 12), M(0x5fd38f), x, 2.2, z, street, false); });
+  // street lamp
+  mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 10), M(0x5a5fa8), 3.2, 1.8, S0 - 0.3, street, false); mesh(new THREE.SphereGeometry(0.22, 14, 10), M(0xfff3a0, {e: 0xffe27a, ei: 0.8}), 3.2, 3.7, S0 - 0.3, street, false);
+  [[-25, 26, S0 - 60], [18, 30, S0 - 70], [0, 34, S0 - 90]].forEach(([x, y, z]) => { const cg = grp(street); cg.position.set(x, y, z); [[0, 0, 4], [3.8, -0.8, 3], [-3.8, -0.8, 3], [1.6, 1.6, 3]].forEach(([a, b, r]) => mesh(new THREE.SphereGeometry(r, 16, 12), white, a, b, 0, cg, false).scale.set(1, 0.8, 0.7)); });
+  const sunDisc = mesh(new THREE.CircleGeometry(5, 32), new THREE.MeshBasicMaterial({color: 0xffd27a}), 30, 14, S0 - 120, street, false); sunDisc.name = 'sun';
+}
+const sunDisc = street.getObjectByName('sun');
+// the family car (red), built facing local +x; parked facing -x so the passenger side looks at the kerb (z-)
+const car = grp(street); car.position.set(0.4, 0, S0 + 1.1); car.rotation.y = Math.PI;
+const carBody = grp(car); const wheels = [];
+{ const red = M(0xff4f5e), red2 = M(0xe23a4c), tyre = M(0x3a335a), seat = M(0xffd9a8);
+  mesh(RB(3.7, 0.72, 1.78, 0.3), red, 0, 0.78, 0, carBody);
+  mesh(RB(3.74, 0.12, 1.8, 0.05), red2, 0, 0.5, 0, carBody, false);
+  // cabin frame: roof + pillars, open windows (we see inside)
+  mesh(RB(2.05, 0.1, 1.6, 0.05), red, -0.25, 2.25, 0, carBody);
+  [[0.72, 0.35], [-0.2, 0], [-1.2, -0.2]].forEach(([x, lean]) => [-1, 1].forEach(s => { const p = box(0.1, 1.12, 0.08, red, x, 1.7, s * 0.78, carBody, false); p.rotation.z = lean; }));
+  box(0.08, 0.1, 1.6, red, 0.92, 1.13, 0, carBody, false);
+  // headlights, tail lights, grille, plate
+  [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.14, 14, 10), M(0xfff3a0, {e: 0xffe27a, ei: 0.5}), 1.84, 0.88, s * 0.6, carBody, false).scale.set(0.4, 1, 1); box(0.06, 0.16, 0.3, M(0xffb3c7, {e: 0xff6f91, ei: 0.3}), -1.86, 0.92, s * 0.62, carBody, false); });
+  box(0.04, 0.16, 0.5, white, -1.87, 0.66, 0, carBody, false); box(0.04, 0.2, 0.7, M(0xffffff), 1.87, 0.66, 0, carBody, false);
+  box(0.05, 0.03, 0.18, white, 0.2, 1.02, 0.9, carBody, false); box(0.05, 0.03, 0.18, white, -0.8, 1.02, 0.9, carBody, false); box(0.05, 0.03, 0.18, white, 0.2, 1.02, -0.9, carBody, false);
+  // inside: seats, dashboard, steering wheel
+  [[0.15, -0.42], [0.15, 0.42], [-0.85, -0.42], [-0.85, 0.42], [-0.85, 0]].forEach(([x, z]) => { box(0.5, 0.12, 0.5, seat, x, 0.64, z, carBody, false); mesh(RB(0.12, 0.9, 0.48, 0.05), seat, x - 0.28, 1.1, z, carBody, false); });
+  mesh(RB(0.36, 0.22, 1.56, 0.06), M(0x7ee0b0), 0.86, 1.18, 0, carBody, false);
+  const sw = mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 24), M(0x3a335a), 0.62, 1.3, -0.42, carBody, false); sw.rotation.y = Math.PI / 2; sw.rotation.x = 0.4; sw.name = 'wheel';
+  [[1.15, 1], [-1.15, 1], [1.15, -1], [-1.15, -1]].forEach(([x, s]) => { const w = grp(carBody); w.position.set(x, 0.4, s * 0.86); const ty = mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.28, 24), tyre, 0, 0, 0, w); ty.rotation.x = Math.PI / 2; const hb = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 16), white, 0, 0, 0, w, false); hb.rotation.x = Math.PI / 2; wheels.push(w); });
+}
+const exM = new THREE.MeshBasicMaterial({color: 0xe8e2ff, transparent: true, opacity: 0.85, depthWrite: false});
+const puffs = Array.from({length: 8}, () => mesh(new THREE.SphereGeometry(0.16, 12, 10), exM.clone(), 0, -50, 0, scene, false));
+function exhaust(t, on, {big = 0, rate = 1} = {}) { car.updateMatrixWorld(true); const pipe = car.localToWorld(v3(-1.95, 0.35, 0.55));
+  puffs.forEach((p, i) => { if (!on) { p.position.y = -50; return; } const q = ((t * 1.4 * rate + i / puffs.length) % 1); p.position.copy(pipe).add(v3(q * (0.9 + big), q * (0.5 + big * 0.6), Math.sin(i * 2 + t) * 0.1 * q));
+    p.scale.setScalar((0.5 + q * 1.4) * (1 + big)); p.material.opacity = 0.85 * (1 - q); p.material.color.setHex(big > 0.3 ? 0xb7a8e0 : 0xeeeaff); }); }
+const SEAT = {driver: v3(0.15, 0.72, -0.42), pass: v3(0.15, 0.72, 0.42), back: v3(-0.85, 0.72, 0)};
+function seatCh(ch, which, s = 0.9) { car.updateMatrixWorld(true); const p = car.localToWorld(SEAT[which].clone()); place(ch, p.x, p.z, -Math.PI / 2, s, p.y - 0.78 * s); sit(ch); }
+
+// ============================================================ SET 3: dashboard insert (x = DX) ============================================================
+const DX = 60, dash = grp();
+const gaugeT = canvasTex(512, 512, (g, w) => { g.fillStyle = '#23305e'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill(); g.lineWidth = 34; g.lineCap = 'butt';
+  g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(256, 300, 180, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.strokeStyle = '#ff3d6e'; g.beginPath(); g.arc(256, 300, 180, Math.PI * 1.15, Math.PI * 1.3); g.stroke();
+  g.fillStyle = '#ffffff'; g.font = '800 72px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('E', 256 + Math.cos(Math.PI * 1.15) * 120, 300 + Math.sin(Math.PI * 1.15) * 120 + 6); g.fillText('F', 256 + Math.cos(Math.PI * 1.85) * 120, 300 + Math.sin(Math.PI * 1.85) * 120 + 6);
+  g.fillText('½', 256, 175); g.fillStyle = '#ffd23f'; g.fillRect(226, 330, 44, 64); g.fillRect(270, 345, 18, 10); g.fillRect(282, 345, 8, 40); g.fillStyle = '#23305e'; g.fillRect(234, 340, 28, 18); });
+const needle = grp(dash); let resLight;
+{ mesh(RB(3.2, 0.8, 1.2, 0.3), M(0x7ee0b0), DX, 1.0, 0, dash); const hood = mesh(RB(1.4, 0.2, 0.4, 0.1), M(0x5fcf9f), DX, 1.45, 0.25, dash);
+  const g = mesh(new THREE.CircleGeometry(0.32, 40), new THREE.MeshStandardMaterial({map: gaugeT, roughness: 1}), DX, 1.22, 0.62, dash, false); const rim = mesh(new THREE.TorusGeometry(0.33, 0.035, 8, 40), white, DX, 1.22, 0.62, dash, false);
+  needle.position.set(DX, 1.22 - 0.055, 0.64); box(0.03, 0.27, 0.015, M(0xff7a2a), 0, 0.12, 0, needle, false); mesh(new THREE.CircleGeometry(0.045, 16), M(0xffffff), 0, 0, 0.012, needle, false);
+  resLight = mesh(new THREE.CircleGeometry(0.06, 20), new THREE.MeshBasicMaterial({color: 0xff9a3c}), DX + 0.5, 1.12, 0.62, dash, false);
+  const sw = mesh(new THREE.TorusGeometry(0.55, 0.06, 10, 40), M(0x3a335a), DX - 0.75, 0.55, 1.2, dash, false); sw.rotation.x = -0.3;
+  const sky = mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({map: DUSK}), DX, 2.4, -2.5, dash, false);
+  box(0.12, 2.2, 0.12, M(0xff4f5e), DX - 1.4, 2.2, -0.4, dash, false); box(0.12, 2.2, 0.12, M(0xff4f5e), DX + 1.4, 2.2, -0.4, dash, false); box(3.0, 0.14, 0.14, M(0xff4f5e), DX, 3.2, -0.4, dash, false); }
+function setNeedle(k) { needle.rotation.z = lerp(1.1, -1.1, k); } // k = 1 full, 0 empty
+
+// ============================================================ TIMING (all from word times) ============================================================
+const C2 = ws(4) - 0.12, C3 = ws(9) - 0.05, ZIP = ws(12), C4 = ws(15) - 0.05, C5 = ws(16) - 0.05, C6 = ws(20) - 0.05, C7 = ws(27) - 0.3, C8 = ws(33) - 0.05;
+const C9 = ws(37) - 0.05, C10 = ws(42) - 0.05, C11 = ws(45) - 0.05, BIRD = ws(48), C12 = ws(52) - 0.05, HONK = ws(53), C13 = ws(56) - 0.05, SLEEP = ws(59), C14 = ws(63) - 0.05;
+const C15 = ws(67) - 0.05, C16 = ws(75) - 0.05, STALL = ws(76), DEAD = ws(77) + 0.35, C17 = ws(78) - 0.05, C18 = ws(81) - 0.05, LOOP = we(82) - 0.25, END = we(82) + 0.3;
+const CUTS = [C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, LOOP];
+const AGE0 = C9, AGE1 = C12; // time-lapse window (clock spin, seasons, beard)
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Si', 0], ['tu', 1], ['madre', 2, 2, P], ['dice:', 3]], [['«Bueno,', 4], ['pues', 5, 5, Y], ['nada,', 6, 6, Y]], [['nos', 7], ['vamos.»', 8, 8, Y]],
+  [['la', 9], ['mayoría', 10], ['se', 11]], [['pone', 12], ['el', 13], ['abrigo.', 14, 14, C]], [['Error.', 15, 15, P]],
+  [['Faltan', 16], ['catorce', 17, 17, Y]], [['«pues', 18, 18, Y], ['nada»,', 19, 19, Y]], [['tres', 20, 20, Y], ['«a', 21], ['ver', 22]], [['si', 23], ['nos', 24], ['vemos', 25], ['más»...', 26]],
+  [['«¡Uy!', 27, 27, P], ['¿Y', 28], ['tu', 29]], [['cuñada', 30, 30, P], ['qué', 31], ['tal?»', 32]],
+  [['y', 33], ['vuelta', 34, 34, O], ['a', 35], ['empezar.', 36, 36, O]], [['Una', 37], ['despedida', 38, 38, C]], [['en', 39], ['la', 40], ['puerta', 41, 41, C]], [['dura,', 42], ['de', 43], ['media,', 44]],
+  [['una', 45, 45, Y], ['hora', 46, 46, Y], ['y', 47]], [['cuarenta', 48, 48, Y], ['y', 49, 49, Y], ['siete', 50, 50, Y]], [['minutos.', 51, 51, Y]],
+  [['Tu', 52], ['padre', 53, 53, C], ['lleva', 54]], [['desde', 55], ['las', 56], ['seis', 57, 57, Y]], [['con', 58], ['el', 59], ['coche', 60]], [['en', 61], ['marcha.', 62, 62, O]],
+  [['Así', 63], ['que', 64], ['lo', 65], ['más', 66]], [['probable', 67, 67, Y], ['es', 68], ['que', 69]], [['llegues', 70], ['a', 71], ['casa', 72]], [['con', 73], ['barba...', 74, 74, P]],
+  [['y', 75], ['sin', 76, 76, P], ['gasolina.', 77, 77, P]],
+  [['Sígueme', 78, 78, Y], ['para', 79], ['más', 80]], [['datos', 81, 81, C], ['raros.', 82, 82, C]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+const MOMD = v3(0.2, 0, BZ + 0.55), SOND = v3(-0.32, 0, BZ + 1.05), AUNTD = v3(0.95, 0, BZ + 1.25);
+function knobTo(ch) { // nudge the door leaf so its knob sits in the hand
+  leaf.position.set(0.6, 0, BZ); leaf.updateMatrixWorld(true); ch.root.updateMatrixWorld(true);
+  const hand = ch.handR.localToWorld(v3(0, -0.06, 0)), kn = leaf.localToWorld(KNOB.clone()); leaf.position.add(hand.sub(kn)); }
+// HOOK / LOOP pose; u = time relative to the hook start (negative in the loop shot, reaching 0 at END)
+function hook(u, t) {
+  leaf.rotation.y = 1.7 + Math.sin(u * 3) * 0.05;
+  place(mom, MOMD.x, MOMD.z, -0.15); expr(mom, 'happy', t); mom.talk(t, 0.6); mom.armR.rotation.set(-0.75, 0, 0.75); mom.head.rotation.set(0.04, 0.25 + Math.sin(t * 2.3) * 0.05, -0.08 + Math.sin(t * 3) * 0.05); mom.body.rotation.y = 0.15;
+  mom.armL.rotation.set(-0.3, 0, -0.5 - Math.abs(Math.sin(t * 6)) * 0.5);
+  place(son, SOND.x, SOND.z, 0.2); zip(1); expr(son, 'happy', t); son.body.position.y = Math.abs(Math.sin(t * 7)) * 0.07; son.head.rotation.z = Math.sin(t * 7) * 0.06; son.armL.rotation.set(0, 0, -0.35); son.armR.rotation.set(-0.3, 0, 0.5 + Math.sin(t * 7) * 0.2);
+  knobTo(mom); setClock(0);
+  return [v3(0.12 + u * 0.02, 1.6, 2.2 - u * 0.12), v3(0.12, 1.38, BZ + 0.6), 42];
+}
+const ageK = t => clamp((t - AGE0) / (AGE1 - AGE0));
+function draw(t) {
+  camera.up.set(0, 1, 0); scene.background = SKY;
+  ALL.forEach(c => resetCh(c, t)); sonDrops.forEach(d => d.visible = false); steam.forEach(s => s.position.y = -50); bird.visible = false; nest.visible = false; webs.forEach(w => w.visible = false);
+  coat.visible = true; collar.visible = true; zipPull.visible = true; zip(1); setBeard(0); leaf.position.set(0.6, 0, BZ); leaf.rotation.y = 1.7; dad.mats.hairM.color.copy(dadHair0); seasons(t, 2.2); setClock(Math.min(4, t * 0.05));
+  const inHall = t < C12 || t >= LOOP, inStreet = t >= C12 && t < LOOP && !(t >= C14 && t < C15), inDash = t >= C14 && t < C15;
+  hall.visible = inHall; street.visible = inStreet; dash.visible = inDash; car.visible = inStreet; exhaust(t, false);
+  let cp, lk, f = 40, shake = 0;
+  if (inHall) {
+    if (t < C2 || t >= LOOP) { [cp, lk, f] = hook(t >= LOOP ? t - END : t, t); }
+    else if (t < C3) { // S2: mum CU in the doorway — «Bueno, pues nada, nos vamos.»
+      const k = (t - C2) / (C3 - C2); place(mom, MOMD.x, MOMD.z, 0.1); expr(mom, 'sweet', t); mom.talk(t, ws(4) < t && t < we(8) ? 0.9 : 0); mom.armR.rotation.set(-0.75, 0, 0.75); knobTo(mom);
+      mom.armL.rotation.set(-2.5 + Math.sin(t * 10) * 0.25, 0, -0.3 + Math.sin(t * 10) * 0.35); mom.head.rotation.z = 0.12 + Math.sin(t * 3) * 0.05;
+      const [c, h] = faceCam(mom, lerp(2.6, 2.35, k), -0.05, -0.15); cp = c; lk = h.clone().add(v3(0, -0.22, 0)); f = 40;
+    } else if (t < C4) { // S3: low CU — you zip the puffer up to the nose, delighted
+      const k = (t - C3) / (C4 - C3); place(son, SOND.x, SOND.z, 0.1); const zk = smooth(ZIP - 0.25, ZIP + 0.55, t); zip(zk); zipPull.position.y = lerp(0.95, 1.45, zk);
+      expr(son, zk < 0.6 ? 'grin' : 'happy', t); son.armR.rotation.set(lerp(-0.7, -1.7, zk), 0, -0.45); son.armL.rotation.set(-0.4, 0, -0.2); son.body.position.y = zk > 0.95 ? Math.abs(Math.sin(t * 8)) * 0.06 : 0;
+      if (t > ZIP + 0.75) { son.armR.rotation.set(-2.7, 0, 0.2); son.head.rotation.z = Math.sin(t * 6) * 0.08; }
+      const h = hw(son); cp = h.clone().add(v3(0.2, lerp(-0.55, -0.25, zk), lerp(2.6, 2.4, k))); lk = h.clone().add(v3(0, lerp(-0.25, -0.05, zk), 0)); f = 40;
+    } else if (t < C5) { // S4: ERROR — wide: you march to the door, mum and the aunt still chatting in it
+      const k = (t - C4) / (C5 - C4); place(son, lerp(-1.1, -0.9, k), BZ + 1.7, 2.6); walk(son, t, 0.5, 10); expr(son, 'happy', t);
+      place(mom, 0.0, BZ + 0.45, 0.6); gab(mom, t); place(aunt, 0.85, BZ + 1.05, -2.2); gab(aunt, t, 1.3);
+      cp = v3(-0.3, 1.55, 2.6); lk = v3(-0.1, 1.2, BZ + 1.0); f = 44;
+    } else if (t < C6) { // S5: low two-shot in the doorway: they chat non-stop, nobody crosses the threshold — PUES NADA ×14
+      const k = (t - C5) / (C6 - C5); place(mom, 0.0, BZ + 0.4, 0.75); gab(mom, t); expr(mom, 'happy', t); mom.talk(t, 1);
+      place(aunt, 0.95, BZ + 1.1, -0.95); gab(aunt, t, 1.3); expr(aunt, 'happy', t); aunt.talk(t + 0.2, 1);
+      cp = v3(lerp(0.3, 0.55, k), 1.25, lerp(1.0, 0.85, k)); lk = v3(0.48, 1.62, BZ + 0.75); f = 44;
+    } else if (t < C7) { // S6: you, inside the puffer: boiling, red, steam out of the collar
+      const k = (t - C6) / (C7 - C6); place(son, -0.9, BZ + 1.6, 0.35); expr(son, 'uhoh', t); sweat(sonDrops, t); son.mats.skin.color.copy(skins.get(son)).lerp(new THREE.Color(0xff6a5a), 0.35 + 0.35 * k);
+      son.armL.rotation.set(-0.2, 0, -0.5 - Math.sin(t * 9) * 0.15); son.armR.rotation.set(-2.4, 0, -0.2 + Math.sin(t * 16) * 0.45); son.head.rotation.z = Math.sin(t * 5) * 0.08; son.body.scale.set(1 + Math.sin(t * 5) * 0.02, 1, 1);
+      son.root.updateMatrixWorld(true); steam.forEach((s, i) => { const q = (t * 1.2 + i / 6) % 1, sd = i % 2 ? 1 : -1; const top = son.body.localToWorld(v3(sd * 0.36, 1.74, 0.12)); s.position.copy(top).add(v3(sd * q * 0.35, q * 0.75, 0.05)); s.scale.setScalar(0.6 + q * 1.5); s.material.opacity = 0.85 * (1 - q); });
+      zip(0.72); const [c, h] = faceCam(son, lerp(2.7, 2.4, k), 0.1, -0.1); cp = c; lk = h.clone().add(v3(0, -0.05, 0)); f = 40;
+    } else if (t < C8) { // S7: on the landing: mum is finally leaving... ¡Uy! — turns back
+      const k = (t - C7) / (C8 - C7), stop = ws(27) - 0.05; const wq = clamp((t - C7) / (stop - C7));
+      place(mom, 0.05, lerp(BZ + 0.1, BZ - 0.45, wq), Math.PI); if (t < stop) { walk(mom, t, 0.5, 9); expr(mom, 'happy', t); } else { expr(mom, 'gasp', t); if (t > ws(28)) mom.talk(t, 0.9); mom.armR.rotation.set(-2.7, 0, 0.1); mom.armL.rotation.set(-0.3, 0, -0.3); mom.head.rotation.y = Math.sin(clamp((t - ws(29)) / 0.4) * 1.57) * 0.35; mom.body.rotation.y = clamp((t - ws(31)) / 0.5) * 0.35; }
+      place(aunt, 0.75, BZ + 0.4, Math.PI + 0.3); expr(aunt, 'happy', t); aunt.armR.rotation.set(-2.6 + Math.sin(t * 9) * 0.3, 0, 0.3); aunt.root.visible = true;
+      place(son, -0.25, BZ + 0.55, Math.PI - 0.1); expr(son, t < stop + 0.2 ? 'grin' : 'uhoh', t); son.root.visible = true;
+      const h = hw(mom); cp = v3(lerp(-0.2, -0.3, k), 1.45, BZ - 3.95); lk = v3(0.15, 1.4, BZ); f = 46;
+    } else if (t < C9) { // S8: «y vuelta a empezar» — you slide down the wall in despair; counter back to ×1
+      const k = (t - C8) / (C9 - C8), q = smooth(C8 + 0.1, C8 + 0.9, t); zip(0.72); place(son, -1.0, BZ + 0.42, 0, 1, -q * 0.62); son.root.rotation.x = -q * 0.12; expr(son, 'sad', t);
+      son.legL.rotation.set(-q * 1.5, 0, -q * 0.25); son.legR.rotation.set(-q * 1.5, 0, q * 0.25); son.armL.rotation.set(0, 0, -0.25 - q * 0.6); son.armR.rotation.set(0, 0, 0.25 + q * 0.6); son.head.rotation.set(-0.05, 0, Math.sin(t * 2) * 0.08);
+      const h = hw(son); cp = v3(-0.85, h.y + 0.1, BZ + 2.9); lk = h.clone().add(v3(0, -0.4, 0)); f = 42;
+    } else if (t < C10) { // S9: time-lapse ECU of the wall clock, hands whirling
+      const a = ageK(t); setClock(Math.pow(a, 1.6) * (60 * 40) + 0); const k = (t - C9) / (C10 - C9);
+      cp = v3(1.35 + Math.sin(t * 20) * 0.01, 2.5, BZ + lerp(2.15, 1.65, k)); lk = v3(1.35, 2.55, BZ); f = 40; shake = 0.006;
+    } else if (t < C11) { // S10: you by the window: winter, spring, summer, autumn fly past; the beard starts growing
+      const a = ageK(t), k = (t - C10) / (C11 - C10); seasons(t, a * 8); setBeard(a * 0.9);
+      place(son, -1.15, BZ + 0.75, 0.25); expr(son, 'bored', t); son.head.rotation.set(0, -0.35, 0.08); son.body.rotation.z = Math.sin(t * 1.5) * 0.03; son.armL.rotation.set(0, 0, -0.2); son.armR.rotation.set(0, 0, 0.2);
+      cp = v3(lerp(-1.4, -1.5, k), 1.85, BZ + lerp(3.6, 3.3, k)); lk = v3(-1.45, 1.6, BZ); f = 40;
+    } else { // S11: ECU — the beard, cobwebs and a bird nesting on your head · 1 h 47 min
+      const a = ageK(t), k = (t - C11) / (C12 - C11); setBeard(lerp(0.9, 1.25, k)); seasons(t, a * 8);
+      place(son, -1.05, BZ + 0.75, 0.15); expr(son, 'bored', t); son.head.rotation.set(0.02, 0, Math.sin(t * 1.3) * 0.05); webs.forEach(w => w.visible = true); son.eyes.forEach(e => e.scale.y = 0.75);
+      nest.visible = true; son.root.updateMatrixWorld(true); const np = nest.localToWorld(v3(0, 0.12, 0)); const bq = smooth(BIRD - 0.6, BIRD, t);
+      bird.visible = true; bird.position.copy(np).add(v3(lerp(1.4, 0, bq), lerp(0.9, 0, bq) + (bq < 1 ? Math.sin(bq * 9) * 0.06 : Math.abs(Math.sin(t * 9)) * 0.02), lerp(0.5, 0, bq))); bird.rotation.set(0, bq < 1 ? -1.2 : 0.4 + Math.sin(t * 2) * 0.3, 0);
+      bWing.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (bq < 1 ? Math.sin(t * 50) * 0.9 : 0.1));
+      if (t > BIRD + 0.15) { son.eyes.forEach(e => e.scale.set(1.1, 1.05, 1)); son.brows.forEach(b => b.position.y = 0.6); }
+      const h = hw(son); cp = h.clone().add(v3(0.12, 0.12, lerp(3.1, 2.85, k))); lk = h.clone().add(v3(0, 0.02, 0)); f = 40;
+    }
+    sunAt(v3(0, 0, BZ + 1), 5);
+  }
+  if (inStreet) {
+    scene.background = DUSK; const dusk = smooth(C12, C18, t); sunDisc.position.y = lerp(16, 2, dusk); car.position.x = 0.4; carBody.position.set(0, 0, 0); carBody.rotation.set(0, 0, 0);
+    dad.mats.hairM.color.copy(dadHair0).lerp(new THREE.Color(0xe8e8f0), smooth(C12, C14, t));
+    seatCh(dad, 'driver'); expr(dad, 'bored', t); dad.armL.rotation.set(-1.25, 0, -0.1); dad.armR.rotation.set(-1.25, 0, 0.1);
+    if (t < C13) { // S12: drone down onto the street at dusk: the red car, engine running, exhaust puffing
+      const k = (t - C12) / (C13 - C12); exhaust(t, true); carBody.position.y = Math.sin(t * 40) * 0.008; if (t > HONK && t < HONK + 0.2) dad.body.position.y = 0.03;
+      cp = v3(lerp(-4.6, -3.9, k), lerp(5.2, 3.6, k), S0 + lerp(7.4, 6.4, k)); lk = v3(0.7, 0.9, S0 + 0.6); f = 46;
+    } else if (t < C14) { // S13: through the windscreen: dad (greying) honks... and falls asleep on the horn
+      const k = (t - C13) / (C14 - C13); exhaust(t, true); carBody.position.y = Math.sin(t * 40) * 0.006;
+      const sl = smooth(SLEEP - 0.25, SLEEP + 0.15, t); expr(dad, sl > 0.5 ? 'sleep' : 'bored', t); dad.body.rotation.z = 0; dad.body.rotation.x = sl * 0.3; dad.head.rotation.x = sl * 0.12; dad.head.rotation.z = sl * 0.25;
+      if (t < SLEEP - 0.3) { const hk = Math.sin((t - C13) * 18) > 0.3; dad.armR.rotation.set(-1.0 - (hk ? 0.12 : 0), 0, 0.1); }
+      const h = hw(dad); cp = h.clone().add(v3(lerp(-2.3, -2.05, k), -0.2, 0.3)); lk = h.clone().add(v3(0, -0.12, 0)); f = 40; shake = sl > 0.9 ? 0.004 : 0;
+    } else if (t < C16) { // S15: they finally come out: you with a beard to the waist, mum chatting backwards
+      const k = (t - C15) / (C16 - C15); exhaust(t, true); expr(dad, 'sleep', t); dad.body.rotation.x = 0.55; dad.head.rotation.x = 0.35;
+      place(son, lerp(-2.2, -1.5, k), S0 - 1.05, Math.PI / 2 - 0.25); walk(son, t, 0.4, 7); expr(son, 'bored', t); setBeard(1.25); nest.visible = true; webs.forEach(w => w.visible = true); son.eyes.forEach(e => e.scale.y = 0.75);
+      son.root.updateMatrixWorld(true); bird.visible = true; bird.position.copy(nest.localToWorld(v3(0, 0.12, 0))); bird.rotation.set(0, 0.4, 0); bWing.forEach(w => w.rotation.z = 0.1);
+      place(mom, lerp(-3.5, -2.9, k), S0 - 1.75, -Math.PI / 2 + 0.6); gab(mom, t); expr(mom, 'happy', t); mom.legL.rotation.x = Math.sin(t * 8) * 0.3; mom.legR.rotation.x = -Math.sin(t * 8) * 0.3;
+      const h = hw(son); cp = v3(h.x + 2.9, 1.3, h.z - 0.45); lk = h.clone().add(v3(0.5, -0.2, -0.2)); f = 44;
+    } else if (t < C17) { // S16: the car lurches, coughs and dies — SIN GASOLINA
+      const k = (t - C16) / (C17 - C16); const go = smooth(STALL - 0.1, STALL + 0.35, t), dead = t > DEAD;
+      car.position.x = 0.4 - go * 0.7; const jerk = t > STALL && t < DEAD + 0.3 ? Math.sin((t - STALL) * 32) * 0.03 * (1 - clamp((t - DEAD) / 0.3)) : 0; carBody.position.y = jerk; carBody.rotation.z = dead ? Math.sin((t - DEAD) * 14) * 0.02 * Math.exp(-(t - DEAD) * 5) : jerk * 0.5;
+      wheels.forEach(w => w.rotation.z = -go * 3);
+      exhaust(t, t < DEAD + 0.5, {big: t > STALL ? 0.9 : 0, rate: 1.8}); expr(dad, t > STALL ? 'uhoh' : 'sleep', t); if (t > STALL) { dad.body.rotation.x = 0; }
+      seatCh(dad, 'driver'); seatCh(son, 'back', 0.82); setBeard(1.25); nest.visible = true; expr(son, 'uhoh', t); seatCh(mom, 'pass'); expr(mom, 'happy', t);
+      cp = v3(lerp(5.8, 5.6, k), 1.3, S0 + lerp(6.0, 5.7, k)); lk = v3(1.6, 0.95, S0 + 1.0); f = 44; shake = dead && t < DEAD + 0.2 ? 0.02 : 0;
+    } else if (t < C18) { // S17: over the aunt's curlers: mum leans out of the car window and starts all over again
+      const k = (t - C17) / (C18 - C17); car.position.x = -0.3; seatCh(dad, 'driver'); expr(dad, 'sad', t);
+      seatCh(mom, 'pass'); mom.root.rotation.y = Math.PI; mom.root.position.z -= 0.12; mom.body.rotation.x = 0.22; gab(mom, t); expr(mom, 'happy', t); mom.talk(t, 1); mom.armR.rotation.set(-1.2 + Math.sin(t * 8) * 0.3, 0, -0.5); mom.legL.rotation.set(0, 0, 1.45); mom.legR.rotation.set(0, 0, 1.45);
+      const mh = hw(mom); place(aunt, mh.x - 0.8, S0 - 0.75, 0.45); gab(aunt, t, 1.1); expr(aunt, 'happy', t); aunt.talk(t + 0.3, 1); aunt.armR.rotation.set(-0.4, 0, 0.3); aunt.armL.rotation.set(-0.3 + Math.sin(t * 6) * 0.2, 0, -0.3);
+      cp = v3(mh.x + 0.1, 1.65, S0 - lerp(2.3, 2.2, k)); lk = mh.clone().add(v3(-0.12, -0.25, 0)); f = 50;
+    } else { // S18: you and dad look at the camera through the windscreen
+      const k = (t - C18) / (LOOP - C18); car.position.x = -0.3; seatCh(dad, 'driver'); expr(dad, 'bored', t); dad.head.rotation.set(0, 0.25, 0); dad.armL.rotation.set(-1.25, 0, -0.1); dad.armR.rotation.set(-1.25, 0, 0.1);
+      seatCh(son, 'back', 0.9); car.updateMatrixWorld(true); { const sp = car.localToWorld(v3(-0.45, 0, 0.06)); son.root.position.x = sp.x; son.root.position.z = sp.z; } son.body.rotation.x = 0.12; expr(son, 'bored', t); setBeard(1.25); nest.visible = true; son.head.rotation.set(0, -0.2, 0.05); son.root.updateMatrixWorld(true); bird.visible = true; bird.position.copy(nest.localToWorld(v3(0, 0.12, 0))); bird.rotation.set(0, -1.4, 0);
+      seatCh(mom, 'pass'); mom.root.rotation.y = Math.PI; mom.root.position.z -= 0.35; gab(mom, t);
+      car.updateMatrixWorld(true); const c0 = car.localToWorld(v3(-0.25, 1.55, -0.16)); cp = c0.clone().add(v3(lerp(-3.3, -3.0, k), 0.15, 0.0)); lk = c0.clone().add(v3(0, 0.0, 0)); f = 40;
+    }
+    sunAt(v3(0, 0, S0 + 1), 7);
+  }
+  if (inDash) { // S14: the fuel gauge plunges to reserve
+    const k = (t - C14) / (C15 - C14); setNeedle(lerp(0.55, 0.04, smooth(0.05, 0.85, k))); resLight.material.color.setHex(k > 0.6 && Math.floor(t * 8) % 2 ? 0xff9a3c : 0x7a5a3a);
+    cp = v3(DX + 0.02, 1.28, lerp(2.0, 1.8, k)); lk = v3(DX + 0.02, 1.17, 0.6); f = 40; scene.background = DUSK; sunAt(v3(DX, 0, 0), 4); shake = 0.004;
+  }
+  fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.5 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe8d8'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function flash(q, d = 0.1) { if (q < 0 || q > d) return; fx.fillStyle = `rgba(255,255,255,${0.8 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,26,70,.24)'); g.addColorStop(0.65, 'rgba(30,26,70,.08)'); g.addColorStop(1, 'rgba(30,26,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+function bubble(t, t0, t1, x, y, lines, {size = 62, tx = -60, tail = 'down'} = {}) {
+  if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.25)) * clamp((t1 - t) / 0.12); const g = fx; g.save(); g.translate(x, y); g.scale(s, s); g.font = `800 ${size}px B`;
+  const w = Math.max(...lines.map(l => g.measureText(l).width)) + 90, lh = size * 1.08, h = lines.length * lh + 50;
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#1b2147'; g.lineWidth = 9; rr(g, -w / 2, -h / 2, w, h, 44); g.fill(); g.stroke();
+  const sy = tail === 'down' ? 1 : -1; g.beginPath(); g.moveTo(tx - 26, sy * (h / 2 - 5)); g.lineTo(tx - 50, sy * (h / 2 + 60)); g.lineTo(tx + 26, sy * (h / 2 - 5)); g.closePath(); g.fill(); g.stroke(); g.fillRect(tx - 30, sy > 0 ? h / 2 - 16 : -h / 2 + 2, 60, 14);
+  g.fillStyle = '#ff3d6e'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, 0, -h / 2 + 25 + lh * (i + 0.5) + 4)); g.restore(); }
+const times = n => '×' + n;
+function overlays(t) {
+  topShade();
+  CUTS.forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
+  bubble(t, ws(4) - 0.08, C3 - 0.02, 540, 1420, ['«Bueno, pues nada,', 'nos vamos.»'], {size: 68, tx: -60, tail: 'up'});
+  stamp(fx, t, ws(15), C5 + 0.15, 'ERROR', 'error', {y: 1380});
+  bigCounter(fx, t, ws(17), C6 - 0.02, 14, null, {y: 1470, from: 1, dur: C6 - ws(17) - 0.25, sub: '«PUES NADA»', fmt: times});
+  bigCounter(fx, t, ws(20) + 0.05, C7 - 0.02, '×3', null, {y: 1470, sub: '«A VER SI NOS VEMOS MÁS»'});
+  bubble(t, ws(27) - 0.08, C8 - 0.02, 540, 1430, ['«¡Uy! ¿Y tu', 'cuñada qué tal?»'], {size: 68, tx: 0, tail: 'up'});
+  bigCounter(fx, t, ws(34), C9 - 0.02, 1, null, {y: 1470, from: 14, dur: 0.45, sub: '«PUES NADA» · VUELTA A EMPEZAR', fmt: times});
+  bigCounter(fx, t, ws(45), C12 - 0.02, '1 h 47', 'min', {y: 1470, sub: 'DESPEDIDA EN LA PUERTA, DE MEDIA'});
+  bigCounter(fx, t, ws(56), C14 - 0.02, '18:00', null, {y: 1470, sub: 'MOTOR EN MARCHA DESDE LAS'});
+  bigCounter(fx, t, ws(70), C16 - 0.02, 38, 'cm', {y: 1470, from: 0, dur: 0.5, sub: 'DE BARBA'});
+  stamp(fx, t, DEAD - 0.1, C17 - 0.02, 'SIN GASOLINA', 'error', {y: 1380});
+  flash(t - DEAD, 0.08);
+  ctaBanner(fx, t, ws(78) - 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
+}
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed1.mp3', t: 0.0, v: 0.09, trim: C9 + 0.3, fadeOut: [C9 - 0.2, 0.5]},
+  {f: 'sfx/bed2.mp3', t: C9 - 0.2, v: 0.17, trim: ws(78) - C9 + 0.1, fadeOut: [ws(75) - C9, ws(78) - ws(75) + 0.15]},
+  {f: 'sfx/knob.mp3', t: 0.0, v: 2.6},
+  {f: 'sfx/whoosh.mp3', t: C2 - 0.08, v: 0.24},
+  {f: 'sfx/zip.mp3', t: ZIP - 0.1, v: 0.7},
+  {f: 'sfx/stamp.mp3', t: ws(15) - 0.02, v: 2.7},
+  {f: 'sfx/chatter.mp3', t: C5, v: 0.3},
+  {f: 'sfx/steam.mp3', t: C6 + 0.2, v: 0.3},
+  {f: 'sfx/whoosh.mp3', t: C7 - 0.08, v: 0.24},
+  {f: 'sfx/slide.mp3', t: C8 + 0.05, v: 0.22},
+  {f: 'sfx/tick.mp3', t: C9, v: 0.7},
+  {f: 'sfx/wind.mp3', t: C10 - 0.1, v: 0.3},
+  {f: 'sfx/bird.mp3', t: BIRD - 0.1, v: 0.34},
+  {f: 'sfx/idle.mp3', t: C12, v: 0.14},
+  {f: 'sfx/horn.mp3', t: HONK - 0.02, v: 0.13, trim: 0.25},
+  {f: 'sfx/horn.mp3', t: SLEEP + 0.05, v: 0.15, skip: 0.9, trim: C14 - SLEEP + 0.1, fadeOut: [C14 - SLEEP - 0.1, 0.2]},
+  {f: 'sfx/gauge.mp3', t: C14, v: 0.09},
+  {f: 'sfx/whoosh.mp3', t: C15 - 0.08, v: 0.24},
+  {f: 'sfx/stall.mp3', t: STALL - 0.05, v: 0.16},
+  {f: 'sfx/stamp.mp3', t: DEAD - 0.12, v: 2.7},
+  {f: 'sfx/knob.mp3', t: LOOP, v: 2.0},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

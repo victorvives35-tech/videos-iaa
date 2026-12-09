@@ -1,0 +1,521 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #111 LUZ — «¿Quién se ha dejado la luz?»: dad's moustache detects a 9 W bulb 12 m away like a military radar (4 s, 0,002 €/h)... and that night he sleeps with the 55" TV on: «No la quites, que la estoy viendo».
+// Hook: ECU of dad on the sofa, moustache vibrating like an antenna, green radar rings, one eye snapping open, lit bathroom door at the end of the hallway. Loop: 6:00, you switch on a light -> same framing as frame 0.
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner, bigCounter} from '/lib/promo.js';
+import {stamp} from '/lib/steps.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR, V} = COL;
+const ctx = await setup({look: 'clean'}); const {scene, camera, fx, sun, hemi} = ctx;
+camera.far = 200; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 6) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 14, p.z + 10); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 80}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const white = M(0xffffff);
+const basic = (c, o = {}) => new THREE.MeshBasicMaterial({color: c, ...o});
+
+// ============================================================ DAY / NIGHT PATTERN MATERIALS ============================================================
+const SWAP = []; // {m, day, night}
+function pm(dayT, nightT, rx, ry) { const d = dayT.clone(), n = nightT.clone(); [d, n].forEach(t => { t.needsUpdate = true; t.repeat.set(rx, ry); });
+  const m = new THREE.MeshStandardMaterial({map: d, roughness: 1}); SWAP.push({m, day: d, night: n}); return m; }
+const T = {
+  lrWall: [pat.diamonds('#ffe7a0', '#ffd666'), pat.diamonds('#6a58d6', '#5a47c4')],
+  lrFloor: [pat.planks('#ffc9a8', '#ffbb94', '#eaa27c'), pat.planks('#9a86e8', '#8e78e0', '#7a64cc')],
+  hWall: [pat.stripes('#c6f2dc', '#a8e8c8', {n: 2}), pat.stripes('#5f6fd6', '#5462c8', {n: 2})],
+  hFloor: [pat.planks('#ffd9a0', '#ffcf8c', '#e9b674'), pat.planks('#8f84de', '#8478d6', '#6f62c4')],
+  bWall: [pat.tiles('#bfe8ff', '#ffffff', {n: 3}), pat.tiles('#4a58c8', '#6c7ae0', {n: 3})],
+  bFloor: [pat.checker('#ffffff', '#ffb6cb'), pat.checker('#7a74d8', '#c27ad0')],
+  rug: [pat.dots('#ff8fb8', '#ffffff', {r: 0.09}), pat.dots('#c66cc8', '#e6a8f0', {r: 0.09})],
+};
+const BG = {day: new THREE.Color(0xfff2c8), night: new THREE.Color(0x4a3caa)};
+const night = {on: false};
+const tvLight = new THREE.PointLight(0xaef2ff, 0, 14, 1.0); scene.add(tvLight);
+const candleL = new THREE.PointLight(0xffb45a, 0, 5, 1.2); scene.add(candleL);
+function setNight(on) { night.on = on; SWAP.forEach(s => { s.m.map = on ? s.night : s.day; }); scene.background = on ? BG.night : BG.day;
+  if (on) { hemi.color.set(0xc4b4ff); hemi.groundColor.set(0x5a4ab0); hemi.intensity = 1.55; sun.color.set(0x9fb2ff); sun.intensity = 0.8; tvLight.intensity = 14; }
+  else { hemi.color.set(0xffffff); hemi.groundColor.set(0xcfc6ba); hemi.intensity = 1.7; sun.color.set(0xfff6e8); sun.intensity = 1.9; tvLight.intensity = 0; }
+  candleL.intensity = 0; }
+
+// ============================================================ THE FLAT ============================================================
+// living room: x∈[-4,4], z∈[-1.2, 4.6]; sofa at z≈-0.2 facing +z; TV on the front wall z=4.6.
+// hallway: x∈[HX0,HX1], z from -1.2 to -13.2 (12 m); bathroom beyond the door, z∈[-16,-13.2].
+const HX0 = -2.6, HX1 = -1.0, HC = (HX0 + HX1) / 2, HZ0 = -1.2, HZ1 = -13.2, BZ = -16;
+const flat = grp();
+{ // living room
+  const fl = mesh(new THREE.PlaneGeometry(8, 5.8), pm(...T.lrFloor, 8 / 1.4, 5.8 / 1.4), 0, 0, 1.7, flat, false); fl.rotation.x = -Math.PI / 2;
+  const wm = (w, h) => pm(...T.lrWall, w / 1.2, h / 1.2);
+  // back wall with the hallway opening x∈[HX0,HX1], h 2.4
+  const bw = (w, h, x, y) => box(w, h, 0.12, wm(w, h), x, y, HZ0, flat, false);
+  bw(4 + HX1, 3.6, (HX1 + 4) / 2, 1.8); bw(HX0 + 4, 3.6, (HX0 - 4) / 2, 1.8); bw(HX1 - HX0, 1.2, HC, 3.0);
+  box(HX1 - HX0 + 0.3, 0.14, 0.16, white, HC, 2.42, HZ0 + 0.02, flat, false); [HX0, HX1].forEach(x => box(0.14, 2.42, 0.16, white, x, 1.21, HZ0 + 0.02, flat, false));
+  [-1, 1].forEach(s => { const m = mesh(new THREE.PlaneGeometry(5.8, 3.6), wm(5.8, 3.6), s * 4, 1.8, 1.7, flat, false); m.rotation.y = -s * Math.PI / 2; box(0.05, 0.16, 5.8, white, s * 3.97, 0.08, 1.7, flat, false); });
+  box(8, 3.6, 0.12, wm(8, 3.6), 0, 1.8, 4.6, flat, false); box(8, 0.16, 0.05, white, 0, 0.08, 4.53, flat, false);
+  box(4 + HX1, 0.16, 0.05, white, (HX1 + 4) / 2, 0.08, HZ0 + 0.07, flat, false); box(HX0 + 4, 0.16, 0.05, white, (HX0 - 4) / 2, 0.08, HZ0 + 0.07, flat, false);
+  // round rug
+  const rug = mesh(new THREE.CircleGeometry(1.6, 40), pm(...T.rug, 2.2, 2.2), 0.4, 0.006, 1.6, flat, false); rug.rotation.x = -Math.PI / 2;
+  // picture frames on the back wall (right of the sofa)
+  box(0.9, 0.7, 0.05, white, 2.6, 2.0, HZ0 + 0.08, flat, false); box(0.76, 0.56, 0.06, M(0x7fd8ff), 2.6, 2.0, HZ0 + 0.09, flat, false);
+  const sunP = mesh(new THREE.CircleGeometry(0.12, 20), M(0xffd23f), 2.75, 2.08, HZ0 + 0.13, flat, false);
+  const hill = mesh(new THREE.CircleGeometry(0.3, 20, 0, Math.PI), M(0x5fd38f), 2.5, 1.72, HZ0 + 0.13, flat, false);
+}
+// sofa (blue) + cushions + pouffe
+const SOFA = v3(0.4, 0, -0.25);
+{ const sb = M(0x4f86e8), sd = M(0x3f72d6); const s = grp(flat); s.position.copy(SOFA);
+  mesh(RB(2.7, 0.42, 1.05, 0.1), sd, 0, 0.21, 0, s); mesh(RB(2.5, 0.2, 0.95, 0.1), sb, 0, 0.5, 0.06, s);
+  mesh(RB(2.7, 0.85, 0.32, 0.14), sb, 0, 0.8, -0.42, s); [-1, 1].forEach(k => mesh(RB(0.32, 0.72, 1.05, 0.14), sb, k * 1.35, 0.42, 0, s));
+  [[-0.95, 0xffd23f], [0.95, 0xff8fb8]].forEach(([x, c]) => { const cu = mesh(RB(0.5, 0.45, 0.16, 0.08), M(c), x, 0.82, -0.2, s); cu.rotation.set(-0.25, 0, x > 0 ? -0.15 : 0.15); });
+  const pf = grp(flat); pf.position.set(SOFA.x + 0.05, 0, 0.95); mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.4, 28), M(0xff9a4a), 0, 0.2, 0, pf); mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 28), M(0xffffff), 0, 0.4, 0, pf, false).rotation.x = Math.PI / 2;
+}
+// floor lamp with the siren on top
+const lamp = grp(flat); lamp.position.set(2.35, 0, -0.55); const sirenBeam = grp(lamp);
+{ mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.05, 24), M(0xffffff), 0, 0.025, 0, lamp); mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 10), M(0xffffff), 0, 0.8, 0, lamp);
+  mesh(new THREE.CylinderGeometry(0.22, 0.36, 0.38, 24, 1, true), M(0xff8fb8, {}), 0, 1.72, 0, lamp).material.side = THREE.DoubleSide;
+  sirenBeam.position.set(0, 2.03, 0); mesh(new THREE.SphereGeometry(0.16, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0xff2d4a, {e: 0xff1030, ei: 0.8}), 0, 0, 0, sirenBeam, false);
+  mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 20), M(0x333355), 0, -0.02, 0, sirenBeam, false);
+  [-1, 1].forEach(s => { const b = mesh(new THREE.ConeGeometry(0.3, 1.2, 20, 1, true), basic(0xff3050, {transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide}), s * 0.62, 0.05, 0, sirenBeam, false); b.rotation.z = s * Math.PI / 2; }); }
+const sirenDome = sirenBeam; sirenDome.visible = false;
+// TV wall: cabinet + giant TV (ñus documentary) + power button
+const TVP = v3(0.4, 1.75, 4.5), TVW = 3.4, TVH = 1.92;
+const tvC = document.createElement('canvas'); tvC.width = 640; tvC.height = 360; const tvG = tvC.getContext('2d'); const tvTex = new THREE.CanvasTexture(tvC); tvTex.colorSpace = THREE.SRGBColorSpace;
+const tv = grp(flat); tv.position.copy(TVP); let tvScreen, tvBtn;
+{ mesh(RB(TVW + 0.16, TVH + 0.16, 0.12, 0.05), M(0x23284a), 0, 0, 0, tv); tvScreen = mesh(new THREE.PlaneGeometry(TVW, TVH), new THREE.MeshBasicMaterial({map: tvTex}), 0, 0, -0.065, tv, false); tvScreen.rotation.y = Math.PI;
+  tvBtn = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 20), M(0xff2d4a, {e: 0xff2040, ei: 0.4}), -(TVW / 2 - 0.12), -(TVH / 2 + 0.035), -0.07, tv, false); tvBtn.rotation.x = Math.PI / 2;
+  const cab = grp(flat); cab.position.set(TVP.x, 0, 4.25); mesh(RB(3.8, 0.55, 0.6, 0.06), M(0xffffff), 0, 0.3, 0, cab); [-1, 0, 1].forEach(k => box(1.1, 0.36, 0.02, M(0x8fe0d0), k * 1.22, 0.3, -0.31, cab, false));
+  const pl = grp(flat); pl.position.set(-2.6, 0, 3.9); mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 20), M(0xff8fb8), 0, 0.25, 0, pl); [[0, 1.0, 0.45], [-0.25, 0.8, 0.32], [0.22, 0.85, 0.3]].forEach(([x, y, r]) => mesh(new THREE.SphereGeometry(r, 16, 12), M(0x4fcf8a), x, y, 0, pl)); }
+// tv screen drawing: flat savanna, river, a herd of gnus crossing
+function drawTV(t) { const g = tvG, w = 640, h = 360; let gr = g.createLinearGradient(0, 0, 0, 170); gr.addColorStop(0, '#ff9e6e'); gr.addColorStop(1, '#ffe29a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(470, 90, 44, 0, 7); g.fill();
+  g.fillStyle = '#e9a65e'; g.beginPath(); g.moveTo(0, 170); for (let x = 0; x <= w; x += 40) g.lineTo(x, 150 + Math.sin(x * 0.02) * 14); g.lineTo(w, 190); g.lineTo(0, 190); g.fill();
+  g.fillStyle = '#c8de72'; g.fillRect(0, 176, w, 34); g.fillStyle = '#4ab4ec'; g.fillRect(0, 205, w, 105); g.fillStyle = '#b8d866'; g.fillRect(0, 305, w, 55);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 4; for (let i = 0; i < 9; i++) { const x = ((i * 83 - t * 60) % 720 + 720) % 720 - 40, y = 222 + (i % 4) * 22; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 15, y - 7, x + 30, y); g.stroke(); }
+  // tree
+  g.fillStyle = '#7a4f2e'; g.fillRect(82, 110, 10, 70); g.fillStyle = '#4fae5a'; g.beginPath(); g.ellipse(87, 108, 60, 18, 0, 0, 7); g.fill();
+  for (let i = 0; i < 9; i++) { const x = ((t * 70 + i * 88) % 760) - 60, row = i % 3, y = 222 + row * 26 + Math.sin(t * 9 + i) * 3, s = 0.9 + row * 0.15;
+    g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#4b3b33'; g.beginPath(); g.ellipse(0, 0, 30, 15, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(30, -10, 13, 10, -0.5, 0, 7); g.fill(); g.fillStyle = '#2d221d'; g.fillRect(-6, -14, 22, 6);
+    g.strokeStyle = '#fff4dc'; g.lineWidth = 3.5; g.beginPath(); g.arc(30, -20, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-22, 12, 6 + Math.sin(t * 12 + i) * 2, 0, 7); g.arc(14, 13, 5, 0, 7); g.fill(); g.restore(); }
+  tvTex.needsUpdate = true; }
+// wall clock (digital) above the hallway opening
+const clkC = document.createElement('canvas'); clkC.width = 256; clkC.height = 112; const clkTex = new THREE.CanvasTexture(clkC); clkTex.colorSpace = THREE.SRGBColorSpace;
+let clkTxt = ''; function drawClock(txt) { if (txt === clkTxt) return; clkTxt = txt; const g = clkC.getContext('2d'); g.fillStyle = '#23284a'; rr(g, 0, 0, 256, 112, 22); g.fill(); g.fillStyle = '#ff3d6e'; g.font = '800 84px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 62); clkTex.needsUpdate = true; }
+drawClock('23:47');
+const clock = mesh(new THREE.PlaneGeometry(0.86, 0.38), new THREE.MeshBasicMaterial({map: clkTex}), -0.15, 2.55, HZ0 + 0.11, flat, false);
+box(0.94, 0.46, 0.04, white, -0.15, 2.55, HZ0 + 0.06, flat, false);
+
+// hallway
+const hall = grp();
+{ const L = HZ0 - HZ1; const fl = mesh(new THREE.PlaneGeometry(HX1 - HX0, L), pm(...T.hFloor, (HX1 - HX0) / 1.4, L / 1.4), HC, 0.002, (HZ0 + HZ1) / 2, hall, false); fl.rotation.x = -Math.PI / 2;
+  [[HX0, 1], [HX1, -1]].forEach(([x, s]) => { const m = mesh(new THREE.PlaneGeometry(L, 3.4), pm(...T.hWall, L / 1.2, 3.4 / 1.2), x, 1.7, (HZ0 + HZ1) / 2, hall, false); m.rotation.y = s * Math.PI / 2; box(0.05, 0.14, L, white, x + s * 0.03, 0.07, (HZ0 + HZ1) / 2, hall, false); });
+  // end wall with the bathroom door opening x∈[DX0,DX1]
+  const ew = (w, h, x, y) => box(w, h, 0.12, pm(...T.hWall, w / 1.2, h / 1.2), x, y, HZ1, hall, false);
+  ew(0.35, 3.4, HX0 + 0.175, 1.7); ew(0.45, 3.4, HX1 - 0.225, 1.7); ew(0.8, 1.3, HC - 0.1, 2.75);
+  box(0.96, 0.1, 0.18, white, HC - 0.1, 2.1, HZ1 + 0.02, hall, false); [-1, 1].forEach(s => box(0.08, 2.1, 0.18, white, HC - 0.1 + s * 0.44, 1.05, HZ1 + 0.02, hall, false));
+  // pink door swung open into the bathroom
+  const dr = grp(hall); dr.position.set(HC - 0.5, 0, HZ1 - 0.06); dr.rotation.y = 1.9; box(0.8, 2.05, 0.05, M(0xff8fb8), 0.4, 1.025, 0, dr); mesh(new THREE.SphereGeometry(0.04, 10, 8), M(0xffd23f), 0.7, 1.0, -0.05, dr, false);
+  // framed pictures along the hallway for depth
+  [-3.5, -6.5, -9.5].forEach((z, i) => { box(0.04, 0.6, 0.8, white, HX0 + 0.03, 1.75, z, hall, false); box(0.05, 0.48, 0.68, M([0xffb6cb, 0xfff0a0, 0xc9b6ff][i]), HX0 + 0.04, 1.75, z, hall, false); });
+  [-5, -8, -11].forEach((z, i) => { box(0.04, 0.5, 0.5, white, HX1 - 0.03, 1.8, z, hall, false); box(0.05, 0.38, 0.38, M([0x9fe0ff, 0xff9a4a, 0x9fe8c0][i]), HX1 - 0.04, 1.8, z, hall, false); });
+}
+// hallway ceiling lamp (used in the loop) — a globe hanging from the ceiling near the living room
+const hLampM = M(0xfff7d6, {e: 0xffe9a0, ei: 0}); const hLamp = mesh(new THREE.SphereGeometry(0.2, 20, 14), hLampM, HC, 2.9, -2.6, hall, false); mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 6), M(0x333333), HC, 3.25, -2.6, hall, false);
+// switches: bathroom (beside the door, end wall) and hallway (near the living room, right wall)
+function mkSwitch(parent, x, y, z, ry) { const s = grp(parent); s.position.set(x, y, z); s.rotation.y = ry; mesh(RB(0.16, 0.22, 0.03, 0.02), M(0xffffff), 0, 0, 0, s, false);
+  const rk = grp(s); rk.position.z = 0.02; mesh(RB(0.08, 0.13, 0.03, 0.015), M(0xf4f0ff), 0, 0, 0, rk, false); return {s, rk}; }
+const SWB = mkSwitch(hall, HX0 + 0.19, 1.25, HZ1 + 0.075, 0);
+const SWH = mkSwitch(hall, HX0 + 0.02, 1.25, -2.0, Math.PI / 2);
+// electricity meter cabinet on the hallway's left wall (z = MZ)
+const MZ = -3.0, MY = 1.6; const meter = grp(hall); meter.position.set(HX0 + 0.06, MY, MZ); meter.rotation.y = Math.PI / 2; let meterWheel, meterDigits;
+const mdC = document.createElement('canvas'); mdC.width = 512; mdC.height = 128; const mdTex = new THREE.CanvasTexture(mdC); mdTex.colorSpace = THREE.SRGBColorSpace;
+function drawMeter(v) { const g = mdC.getContext('2d'); g.fillStyle = '#23284a'; g.fillRect(0, 0, 512, 128); const s = v.toFixed(4).padStart(10, '0');
+  g.font = '800 86px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...s].forEach((ch, i) => { const x = 30 + i * 50; if (ch === '.') { g.fillStyle = '#ffd23f'; g.fillText('.', x, 70); return; } g.fillStyle = i > 5 ? '#ff5f8f' : '#ffffff'; g.fillRect(x - 21, 14, 42, 100); g.fillStyle = i > 5 ? '#ffffff' : '#23284a'; g.fillText(ch, x, 70); }); mdTex.needsUpdate = true; }
+{ mesh(RB(0.7, 0.86, 0.1, 0.04), M(0xffffff), 0, 0, 0, meter); mesh(RB(0.56, 0.6, 0.04, 0.03), M(0xd8f4ff), 0, 0.04, 0.055, meter, false);
+  meterDigits = mesh(new THREE.PlaneGeometry(0.46, 0.115), new THREE.MeshBasicMaterial({map: mdTex}), 0, 0.2, 0.08, meter, false); drawMeter(1234.56);
+  meterWheel = grp(meter); meterWheel.position.set(0, -0.06, 0.08); const wd = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 40), M(0xc9ccd8), 0, 0, 0, meterWheel, false); wd.rotation.x = Math.PI / 2;
+  const mk = box(0.06, 0.04, 0.025, M(0xff2d4a), 0.15, 0, 0.0, meterWheel, false);
+  const lblT = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ffd23f'; rr(g, 0, 0, w, h, 12); g.fill(); g.fillStyle = '#23284a'; g.font = '800 40px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('kWh', w / 2, h / 2 + 3); });
+  mesh(new THREE.PlaneGeometry(0.2, 0.05), new THREE.MeshBasicMaterial({map: lblT}), 0, -0.33, 0.08, meter, false); }
+// bathroom
+const bath = grp(); let bulb, bulbFace = {}, socketCap;
+{ const bw = 3.4, bx = HC - 0.1; const fl = mesh(new THREE.PlaneGeometry(bw, 2.8), pm(...T.bFloor, bw / 0.9, 2.8 / 0.9), bx, 0.003, (HZ1 + BZ) / 2, bath, false); fl.rotation.x = -Math.PI / 2;
+  const bwm = (w, h) => pm(...T.bWall, w / 1.0, h / 1.0);
+  box(bw, 3.4, 0.1, bwm(bw, 3.4), bx, 1.7, BZ, bath, false); [-1, 1].forEach(s => { const m = mesh(new THREE.PlaneGeometry(2.8, 3.4), bwm(2.8, 3.4), bx + s * bw / 2, 1.7, (HZ1 + BZ) / 2, bath, false); m.rotation.y = -s * Math.PI / 2; });
+  // back side of the end wall (inside the bathroom)
+  const ib = (w, x) => box(w, 3.4, 0.05, bwm(w, 3.4), x, 1.7, HZ1 - 0.09, bath, false); ib(1.35, bx - 1.02 - 0.0); ib(1.35, bx + 1.02);
+  const ce = mesh(new THREE.PlaneGeometry(bw, 2.8), M(0xffffff), bx, 3.0, (HZ1 + BZ) / 2, bath, false); ce.rotation.x = Math.PI / 2;
+  // sink + mirror on the back wall
+  const sk = grp(bath); sk.position.set(bx, 0, BZ + 0.3); mesh(RB(0.8, 0.22, 0.5, 0.08), M(0xffffff), 0, 0.88, 0, sk); mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.85, 14), M(0xffffff), 0, 0.42, -0.05, sk);
+  mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.2, 10), M(0xb8c8ff, {g: 1, r: .3, m: .6}), 0, 1.06, -0.18, sk, false);
+  box(0.9, 1.0, 0.04, M(0xffffff), bx, 1.75, BZ + 0.06, bath, false); box(0.8, 0.9, 0.04, M(0xd6f2ff, {g: 1, r: .1}), bx, 1.75, BZ + 0.08, bath, false);
+  // toilet on the right
+  const wc = grp(bath); wc.position.set(bx + 1.2, 0, BZ + 1.4); wc.rotation.y = -Math.PI / 2; mesh(RB(0.42, 0.42, 0.55, 0.15), M(0xffffff), 0, 0.21, 0, wc); mesh(RB(0.48, 0.07, 0.6, 0.03), M(0xff8fb8), 0, 0.45, 0.02, wc); mesh(RB(0.48, 0.5, 0.2, 0.06), M(0xffffff), 0, 0.7, -0.28, wc);
+  // towel
+  box(0.04, 0.6, 0.4, M(0xffd23f), bx - 1.67, 1.3, BZ + 1.2, bath, false);
+  // the bulb with a face, hanging from the ceiling
+  const BP = v3(bx, 2.45, (HZ1 + BZ) / 2 - 0.2); mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.45, 6), M(0x333333), BP.x, BP.y + 0.38, BP.z, bath, false);
+  socketCap = mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.12, 16), M(0xffffff), BP.x, BP.y + 0.16, BP.z, bath, false);
+  bulb = grp(bath); bulb.position.copy(BP);
+  bulbFace.glass = mesh(new THREE.SphereGeometry(0.16, 24, 18), basic(0xfff27a), 0, 0, 0, bulb, false); bulbFace.glass.scale.set(1, 1.1, 1);
+  bulbFace.halo = mesh(new THREE.SphereGeometry(0.3, 20, 14), basic(0xfff27a, {transparent: true, opacity: 0.28, depthWrite: false}), 0, 0, 0, bulb, false);
+  const lblT = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#ff3d6e'; rr(g, 0, 0, w, h, 14); g.fill(); g.fillStyle = '#fff'; g.font = '800 44px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('9 W', w / 2, h / 2 + 3); });
+  const neck = mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.1, 16), M(0xc9ccd8), 0, 0.17, 0, bulb, false);
+  bulbFace.lbl = mesh(new THREE.PlaneGeometry(0.11, 0.055), new THREE.MeshBasicMaterial({map: lblT}), 0, 0.17, 0.093, bulb, false);
+  const dk = basic(0x2a2440); bulbFace.eyes = [-1, 1].map(s => { const e = mesh(new THREE.SphereGeometry(0.022, 10, 8), dk, s * 0.055, 0.02, 0.152, bulb, false); return e; });
+  bulbFace.smile = mesh(new THREE.TorusGeometry(0.04, 0.009, 6, 16, Math.PI), dk, 0, -0.04, 0.155, bulb, false); bulbFace.smile.rotation.z = Math.PI;
+  bulbFace.cheeks = [-1, 1].map(s => mesh(new THREE.CircleGeometry(0.02, 12), basic(0xff9ab0), s * 0.09, -0.02, 0.14, bulb, false));
+}
+// yellow light spilling on the hallway floor from the bathroom door
+const spill = mesh(new THREE.PlaneGeometry(1.0, 2.6), basic(0xfff07a, {transparent: true, opacity: 0.55, depthWrite: false}), HC - 0.1, 0.01, HZ1 + 1.3, hall, false); spill.rotation.x = -Math.PI / 2;
+const doorGlow = mesh(new THREE.PlaneGeometry(0.8, 2.0), basic(0xfff3a0, {transparent: true, opacity: 0.35, depthWrite: false}), HC - 0.1, 1.0, HZ1 - 0.2, hall, false);
+function bulbState(k) { // 1 = on (yellow, smiling), 0 = off
+  bulbFace.glass.material.color.set(0xfff27a).lerp(new THREE.Color(0xd8d4f0), 1 - k); bulbFace.halo.visible = k > 0.5; spill.visible = k > 0.5; doorGlow.visible = k > 0.5;
+  bulbFace.smile.rotation.z = k > 0.5 ? Math.PI : 0; bulbFace.smile.position.y = k > 0.5 ? -0.04 : -0.07; }
+
+// tape measure on the hallway floor (S3): yellow strip with ticks, from the bathroom door to the sofa
+const tapeT = canvasTex(64, 1024, (g, w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, h); g.fillStyle = '#23284a'; for (let i = 0; i < 48; i++) { const y = i * h / 48; g.fillRect(0, y, i % 4 ? 18 : 36, 4); } });
+tapeT.wrapT = THREE.RepeatWrapping; tapeT.repeat.set(1, 6);
+const tape = mesh(new THREE.PlaneGeometry(0.22, 12.4), new THREE.MeshBasicMaterial({map: tapeT}), HC + 0.35, 0.012, (HZ0 + HZ1) / 2 + 0.2, hall, false); tape.rotation.x = -Math.PI / 2;
+
+// ============================================================ CHARACTERS ============================================================
+const son = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8});
+const dad = makeCharacter2(scene, {hair: 0x4a3526, hairStyle: 'short', shirt: 0x4fbf8f, pants: 0x6b5a4a, shoes: 0x5a4030, eyes: 0x4a3a2a});
+const ALL = [son, dad];
+// son: hoodie + strings
+{ const hood = mesh(new THREE.TorusGeometry(0.24, 0.11, 10, 24), son.mats.shirt, 0, 1.42, -0.12, son.body, false); hood.rotation.x = Math.PI / 2 - 0.5; hood.scale.set(1, 1.2, 1);
+  [-1, 1].forEach(s => mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 5), white, s * 0.07, 1.26, 0.25, son.body, false)); box(0.4, 0.16, 0.05, M(0xf0b400), 0, 0.98, 0.24, son.body, false); }
+// dad: moustache (with radar antennas), checked slippers
+const stache = grp(dad.head); stache.position.set(0, 0.255, 0.375); const antennas = [];
+{ const hm = dad.mats.hairM; [-1, 1].forEach(s => { const h = mesh(new THREE.CapsuleGeometry(0.05, 0.13, 6, 12), hm, s * 0.085, 0, 0.0, stache, false); h.rotation.z = s * (Math.PI / 2 - 0.32); h.scale.set(1, 1, 0.7);
+    const tip = mesh(new THREE.SphereGeometry(0.035, 10, 8), hm, s * 0.19, 0.035, -0.01, stache, false);
+    const an = grp(stache); an.position.set(s * 0.19, 0.04, -0.01); antennas.push(an);
+    const rod = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 6), hm, 0, 0.21, 0, an, false); mesh(new THREE.SphereGeometry(0.045, 12, 10), basic(0x3cff9a), 0, 0.44, 0, an, false); an.rotation.z = -s * 0.5; an.visible = false; }); }
+const checkT = pat.checker('#d9473a', '#ffe1b0'); checkT.repeat.set(3, 3);
+[dad.legL, dad.legR].forEach(l => { const sl = mesh(RB(0.34, 0.17, 0.5, 0.07), new THREE.MeshStandardMaterial({map: checkT, roughness: 1}), 0, -0.69, 0.08, l); });
+// index fingers (shown when pointing/pressing)
+const finger = ch => { const f = mesh(new THREE.CapsuleGeometry(0.03, 0.12, 4, 8), ch.mats.skin, 0, -0.15, 0.03, ch.handR, false); f.visible = false; return f; };
+const dadF = finger(dad), sonF = finger(son);
+// dad: closed-eye arcs
+const mkArcs = ch => ch.eyes.map(e => { const a = mesh(new THREE.TorusGeometry(0.075, 0.017, 8, 20, Math.PI), M(0x2a1e18), e.position.x, e.position.y - 0.01, e.position.z + 0.06, ch.head, false); a.rotation.z = Math.PI; a.visible = false; return a; });
+const dadArcs = mkArcs(dad);
+// son: eye bags (6:00)
+const bags = son.eyes.map(e => { const b = mesh(new THREE.CircleGeometry(0.075, 16), basic(0x8a6ac8), e.position.x, e.position.y - 0.1, e.position.z + 0.05, son.head, false); b.scale.set(1, 0.45, 1); b.visible = false; return b; });
+// props: magnifier (child of dad's head), remote (dad's left hand), candle + toothbrush (son), Zzz
+const mag = grp(dad.head); mag.position.set(-0.15, 0.38, 0.5); mag.scale.x = -1;
+{ const rm = M(0xff6f3a); const r = mesh(new THREE.TorusGeometry(0.17, 0.025, 10, 32), rm, 0, 0, 0, mag, false); mesh(new THREE.CircleGeometry(0.16, 28), M(0xcff2ff, {g: 1, r: .1, t: true, o: .22}), 0, 0, 0, mag, false);
+  const hd = mesh(new THREE.CapsuleGeometry(0.03, 0.28, 4, 8), M(0x6b3f2a), 0.12, -0.28, 0, mag, false); hd.rotation.z = 0.45; } mag.visible = false;
+const remote = grp(dad.handL); remote.position.set(0, -0.12, 0.06); { mesh(RB(0.08, 0.26, 0.04, 0.015), M(0x23284a), 0, 0, 0, remote, false); mesh(new THREE.SphereGeometry(0.015, 8, 6), M(0xff2d4a), 0, 0.09, 0.022, remote, false); } remote.rotation.x = -1.2;
+const candle = grp(son.handL); candle.position.set(0, -0.1, 0.08);
+const flame = mesh(new THREE.SphereGeometry(0.035, 10, 8), basic(0xffd24a), 0, 0.2, 0, candle, false); flame.scale.set(1, 1.8, 1);
+{ mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 14), M(0xffffff), 0, 0.06, 0, candle, false); mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 18), M(0xff8fb8), 0, -0.04, 0, candle, false);
+  mesh(new THREE.SphereGeometry(0.07, 12, 10), basic(0xffb84a, {transparent: true, opacity: 0.35, depthWrite: false}), 0, 0.2, 0, candle, false); } candle.visible = false;
+const brush = grp(son.handR); brush.position.set(0, -0.1, 0.06); { box(0.03, 0.03, 0.3, M(0x4fd3c0), 0, 0, 0.12, brush, false); box(0.035, 0.05, 0.06, white, 0, 0.03, 0.26, brush, false); } brush.visible = false;
+const foam = [0, 1, 2, 3].map(i => { const f = mesh(new THREE.SphereGeometry(0.035, 10, 8), white, -0.07 + i * 0.045, 0.16 + (i % 2) * 0.015, 0.37, son.head, false); f.visible = false; return f; });
+// close-up arm of the son (S18): fingertip at the group origin, arm along -z
+const armP = grp(); { const sl = mesh(new THREE.CapsuleGeometry(0.1, 0.55, 6, 14), son.mats.shirt, 0, 0, -0.62, armP, false); sl.rotation.x = Math.PI / 2;
+  mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 20), M(0xf0b400), 0, 0, -0.32, armP, false);
+  const hd = mesh(new THREE.SphereGeometry(0.11, 16, 12), son.mats.skin, 0, -0.01, -0.2, armP, false); hd.scale.set(0.95, 0.85, 1.05);
+  const fi = mesh(new THREE.CapsuleGeometry(0.032, 0.1, 4, 10), son.mats.skin, 0, 0.01, -0.07, armP, false); fi.rotation.x = Math.PI / 2;
+  [-1, 1].forEach(s2 => { const kn = mesh(new THREE.SphereGeometry(0.04, 10, 8), son.mats.skin, s2 * 0.045, -0.06, -0.13, armP, false); }); } armP.visible = false;
+const zzT = canvasTex(128, 128, (g, w) => { g.font = '800 110px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#23284a'; g.strokeText('Z', 64, 70); g.fillStyle = '#ffffff'; g.fillText('Z', 64, 70); });
+const zz = [0, 1, 2].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: zzT, transparent: true, depthWrite: false})); scene.add(s); s.visible = false; return s; });
+// radar rings + radar screen
+const ringM = basic(0x3cff9a, {transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide});
+const rings = [0, 1, 2].map(() => { const r = mesh(new THREE.TorusGeometry(1, 0.035, 6, 48), ringM.clone(), 0, -50, 0, scene, false); return r; });
+const rdC = document.createElement('canvas'); rdC.width = rdC.height = 768; const rdTex = new THREE.CanvasTexture(rdC); rdTex.colorSpace = THREE.SRGBColorSpace;
+const radar = mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({map: rdTex, transparent: true}), 0, -50, 0, scene, false);
+function drawRadar(t) { const g = rdC.getContext('2d'), w = 768, c = w / 2, R = 370; g.clearRect(0, 0, w, w);
+  g.fillStyle = '#0c4a36'; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill(); g.strokeStyle = '#3cff9a'; g.lineWidth = 14; g.stroke();
+  g.lineWidth = 3; g.strokeStyle = 'rgba(60,255,154,.55)'; [0.25, 0.5, 0.75].forEach(k => { g.beginPath(); g.arc(c, c, R * k, 0, 7); g.stroke(); }); g.beginPath(); g.moveTo(c - R, c); g.lineTo(c + R, c); g.moveTo(c, c - R); g.lineTo(c, c + R); g.stroke();
+  const a = t * 4.2; const sw = g.createConicGradient ? g.createConicGradient(a - 0.9, c, c) : null; if (sw) { sw.addColorStop(0, 'rgba(60,255,154,0)'); sw.addColorStop(0.14, 'rgba(60,255,154,.55)'); sw.addColorStop(0.15, 'rgba(60,255,154,0)'); g.fillStyle = sw; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill(); }
+  g.fillStyle = '#ffffff'; g.font = '800 40px B'; g.textAlign = 'center'; g.fillText('SOFÁ', c, c + 60); g.fillStyle = '#3cff9a'; g.beginPath(); g.arc(c, c, 12, 0, 7); g.fill();
+  g.fillStyle = 'rgba(60,255,154,.9)'; g.font = '800 34px B'; g.fillText('12 m', c + R * 0.75 - 10, c - 14);
+  const bx = c - 150, by = c - 250, p = 0.5 + 0.5 * Math.sin(t * 14); g.fillStyle = `rgba(255,214,40,${0.35 + 0.4 * p})`; g.beginPath(); g.arc(bx, by, 34 + p * 16, 0, 7); g.fill(); g.fillStyle = '#ffd628'; g.beginPath(); g.arc(bx, by, 20, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; rr(g, bx + 40 - 10, by - 62, 300, 124, 18); g.fill(); g.fillStyle = '#e8203a'; g.font = '800 46px B'; g.textAlign = 'left'; g.fillText('BAÑO', bx + 48, by - 12); g.fillStyle = '#23284a'; g.font = '800 34px B'; g.fillText('1 BOMBILLA · 9 W', bx + 44, by + 36);
+  rdTex.needsUpdate = true; }
+
+const skins = new Map(ALL.map(c => [c, c.mats.skin.color.clone()]));
+const sonDrops = (() => { const dm = M(0x8fd3ff, {g: 1, r: .1}); return [-1, 1, 0.5].map(s => { const d = mesh(new THREE.SphereGeometry(0.05, 12, 10), dm, s * 0.4, 0.5, 0.15, son.head, false); d.scale.set(1, 1.5, 1); d.visible = false; return d; }); })();
+function sweat(drops, t) { drops.forEach((d, i) => { d.visible = true; const q = (t * 1.5 + i * 0.37) % 1, s = i === 1 ? 1 : -1; d.position.set(s * (0.43 - q * 0.05) * (i === 2 ? 0.6 : 1), 0.62 - q * 0.5, i === 2 ? 0.3 : 0.12); }); }
+function expr(ch, mode, t, k = 1) {
+  const b = ch.brows, e = ch.eyes;
+  if (mode === 'wonder') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.1, 1.3, 1); b.forEach(x => x.position.y = 0.62); e.forEach(x => x.scale.set(1.3 * k, 1.35 * k, 1)); }
+  if (mode === 'happy') { ch.smile.visible = true; ch.smile.scale.set(1.7, 1.7, 1); e.forEach(x => x.scale.set(1.05, 0.5, 1)); b.forEach(x => x.position.y = 0.6); }
+  if (mode === 'whistle') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.45, 0.5, 1); ch.mouthO.position.x = 0.04; e.forEach(x => x.scale.set(1.05, 0.55, 1)); b.forEach(x => x.position.y = 0.6); }
+  if (mode === 'angry') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.5, 1.2 + Math.abs(Math.sin(t * 15)) * 0.6, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.5 : 0.5); x.position.y = 0.5; }); e.forEach(x => x.scale.set(1.15 * k, 1.05 * k, 1)); }
+  if (mode === 'alert') { ch.smile.visible = true; ch.smile.scale.set(1.2, 0.2, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.4 : 0.4); x.position.y = 0.52; }); e.forEach(x => x.scale.set(1.25 * k, 1.25 * k, 1)); }
+  if (mode === 'deadpan') { ch.smile.visible = true; ch.smile.scale.set(1.2, 0.12, 1); e.forEach(x => x.scale.set(1, 0.6, 1)); b.forEach(x => { x.rotation.z = Math.PI / 2; x.position.y = 0.48; }); }
+  if (mode === 'uhoh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.2, 0.35, 1); ch.mouthO.rotation.z = Math.sin(t * 7) * 0.15; b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.25 * k, 1.3 * k, 1)); }
+  if (mode === 'scream') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.6, 2.1 + Math.sin(t * 22) * 0.15, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.38 : -0.38); x.position.y = 0.61; }); e.forEach(x => x.scale.set(1.45 * k, 1.5 * k, 1)); }
+  if (mode === 'sleep') { ch.smile.visible = false; ch.mouthO.visible = true; const br = 0.5 + 0.5 * Math.sin(t * 3.2); ch.mouthO.scale.set(1.0, 0.9 + br * 0.9, 1); e.forEach(x => x.visible = false); dadArcs.forEach(a => a.visible = true); b.forEach(x => { x.position.y = 0.5; x.rotation.z = Math.PI / 2; }); }
+}
+function resetCh(ch, t) { ch.reset(t); ch.smile.position.y = 0.2; ch.smile.rotation.z = Math.PI; ch.mouthO.rotation.z = 0; ch.mouthO.position.x = 0; ch.head.scale.set(1, 1, 1); ch.mats.skin.color.copy(skins.get(ch)); ch.eyes.forEach(e => e.visible = true); ch.root.visible = false; }
+function walk(ch, t, amp = 0.6, rate = 9) { const s = Math.sin(t * rate); ch.legL.rotation.x = s * amp; ch.legR.rotation.x = -s * amp; ch.armL.rotation.x = -s * amp * 0.8; ch.armR.rotation.x = s * amp * 0.8; ch.body.position.y = Math.abs(Math.cos(t * rate)) * 0.05; }
+function tiptoe(ch, t, rate = 7) { const s = Math.sin(t * rate); ch.legL.rotation.x = s * 0.35; ch.legR.rotation.x = -s * 0.35; ch.body.position.y = 0.06 + Math.abs(Math.cos(t * rate)) * 0.05; ch.armL.rotation.set(-0.9, 0, -0.5); ch.armR.rotation.set(-0.9, 0, 0.5); ch.body.rotation.x = 0.12; }
+const place = (ch, x, z, ry, s = 1, y = 0) => { ch.root.visible = true; ch.root.position.set(x, y, z); ch.root.rotation.y = ry; ch.root.scale.setScalar(s); };
+const hw = ch => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(v3(0, 0.36, 0)); };
+const faceCam = (ch, d, sd = 0, up = 0, lookUp = 0) => { const h = hw(ch), y = ch.root.rotation.y, fd = v3(Math.sin(y), 0, Math.cos(y)), rt = v3(fd.z, 0, -fd.x); return [h.clone().addScaledVector(fd, d).addScaledVector(rt, sd).add(v3(0, up, 0)), h.clone().add(v3(0, lookUp, 0))]; };
+// dad seated on the sofa (awake or asleep)
+function dadSofa(t, sleep = false) { place(dad, SOFA.x, SOFA.z + 0.05, 0, 1, -0.2); dad.legL.rotation.x = -1.42; dad.legR.rotation.x = -1.42; dad.body.rotation.x = sleep ? -0.3 : -0.12;
+  dad.armL.rotation.set(-0.5, 0, -0.35); dad.armR.rotation.set(-0.3, 0, 0.45); if (sleep) { dad.head.rotation.set(-0.12, 0.05, 0.22); dad.body.scale.y = 1 + Math.sin(t * 3.2) * 0.015; } }
+function stacheBuzz(t, k = 1) { stache.rotation.z = Math.sin(t * 46) * 0.12 * k; stache.scale.set(1 + Math.abs(Math.sin(t * 23)) * 0.12 * k, 1, 1); stache.position.y = 0.255 + Math.sin(t * 31) * 0.008 * k;
+  antennas.forEach((a, i) => { a.visible = k > 0; a.scale.setScalar(k); a.rotation.z = (i ? -1 : 1) * (0.45 + Math.sin(t * 38 + i) * 0.25); }); }
+function ringsAt(t, src, k = 1, size = 1.2) { const cp = camera.position; rings.forEach((r, i) => { const q = ((t * 1.3 + i / 3) % 1); r.visible = k > 0; r.position.copy(src); r.lookAt(cp); r.scale.setScalar((0.08 + q * size) * k); r.material.opacity = 0.85 * (1 - q); }); }
+
+// ============================================================ TIMING (all from word times) ============================================================
+const A1 = ws(4) - 0.05, A2 = ws(7) - 0.05, A3 = ws(11) - 0.05, A4 = ws(16) - 0.1, A5 = ws(18) - 0.12, A6 = ws(21) - 0.05;
+const A7 = ws(24) - 0.08, CLICK = ws(25) + 0.05, A8 = ws(26) - 0.1, A9 = ws(31) - 0.05, A10 = ws(33) - 0.05;
+const A11 = ws(39) - 0.15, A12 = ws(45) - 0.05, A13 = ws(52) - 0.1, A14 = ws(55) - 0.05, A15 = ws(60) - 0.05, A16 = ws(65) - 0.05, A17 = ws(66);
+const A18 = ws(67) - 0.15, EYE = ws(67) - 0.05, A19 = ws(70) - 0.02, A20 = ws(74) - 0.1, NOCLICK = A20 + 0.45, A21 = ws(80), A22 = ws(88) - 0.08, A23 = ws(91) - 0.05, ALARM = ws(93);
+const A24 = ws(97) - 0.1, HCLICK = A24 + 0.3, A25 = ws(99), END = we(101) + 0.3;
+const CUTS = [A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Te', 0], ['dejas', 1], ['la', 2], ['luz', 3, 3, Y]], [['del', 4], ['baño', 5, 5, Y], ['encendida', 6, 6, Y]], [['y,', 7], ['a', 8], ['doce', 9, 9, C], ['metros,', 10, 10, C]],
+  [['el', 11], ['bigote', 12, 12, O], ['de', 13], ['tu', 14], ['padre', 15, 15, O]], [['lo', 16], ['detecta.', 17, 17, GR]],
+  [['«¿Quién', 18], ['se', 19], ['ha', 20]], [['dejado', 21], ['la', 22], ['luz?»', 23, 23, Y]],
+  [['Cuatro', 24, 24, C], ['segundos.', 25, 25, C]], [['Y', 26], ['eso', 27], ['que', 28], ['la', 29]], [['bombilla', 30, 30, Y], ['gasta', 31]], [['dos', 32, 32, GR], ['milésimas', 33, 33, GR]], [['de', 34], ['euro', 35, 35, GR], ['a', 36], ['la', 37], ['hora.', 38]],
+  [['«¿Tú', 39], ['te', 40], ['crees', 41]], [['que', 42], ['soy', 43], ['el', 44], ['dueño', 45, 45, O]], [['de', 46], ['la', 47], ['compañía', 48, 48, O]], [['de', 49], ['la', 50], ['luz?»', 51, 51, Y]],
+  [['Esa', 52, 52, P], ['noche', 53, 53, P]], [['se', 54], ['duerme', 55, 55, C]], [['con', 56], ['la', 57], ['tele', 58, 58, C]], [['de', 59], ['cincuenta', 60, 60, Y], ['y', 61], ['cinco', 62, 62, Y]], [['pulgadas', 63, 63, Y], ['puesta.', 64]],
+  [['Intentas', 65], ['apagarla...', 66, 66, O]],
+  [['«No', 67], ['la', 68], ['quites...', 69, 69, P]], [['que', 70], ['la', 71], ['estoy', 72], ['viendo.»', 73, 73, P]],
+  [['Así', 74], ['que', 75], ['lo', 76], ['más', 77]], [['probable', 78, 78, Y], ['es', 79], ['que', 80]], [['te', 81], ['quedes', 82], ['sin', 83, 83, O]], [['luz', 84, 84, Y], ['en', 85], ['el', 86], ['baño...', 87, 87, Y]],
+  [['y', 88], ['con', 89], ['ñus', 90, 90, O]], [['hasta', 91], ['las', 92], ['seis', 93, 93, P]], [['de', 94], ['la', 95], ['mañana.', 96, 96, P]],
+  [['Sígueme', 97, 97, Y], ['para', 98], ['más', 99]], [['datos', 100, 100, C], ['raros.', 101, 101, C]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+let tvLast = -1;
+function draw(t) {
+  camera.up.set(0, 1, 0);
+  ALL.forEach(c => resetCh(c, t)); dadArcs.forEach(a => a.visible = false); bags.forEach(b => b.visible = false); sonDrops.forEach(d => d.visible = false); foam.forEach(f => f.visible = false);
+  dadF.visible = sonF.visible = false; armP.visible = false; mag.visible = false; remote.visible = false; candle.visible = false; brush.visible = false; zz.forEach(z => z.visible = false);
+  rings.forEach(r => r.visible = false); radar.visible = false; sirenDome.visible = false; stacheBuzz(t, 0); stache.rotation.z = 0; stache.scale.set(1, 1, 1); stache.position.y = 0.255;
+  socketCap.visible = true; socketCap.scale.setScalar(1); bulb.visible = true; tape.visible = false; hLampM.emissiveIntensity = 0; SWH.rk.rotation.x = 0.25; SWB.rk.rotation.x = 0.25; tvBtn.position.z = -0.07;
+  const isNight = t >= A13 && t < A24; if (isNight !== night.on || tvLast < 0) setNight(isNight);
+  bulbState(t < CLICK ? 1 : 0); if (t >= CLICK) SWB.rk.rotation.x = -0.25;
+  clock.visible = t >= A23 && t < A24; if (isNight) { drawTV(t); } tvLast = t; tvScreen.material.color.set(isNight ? 0xffffff : 0x5a6aa0); if (!isNight) { tvG.fillStyle = '#2b3160'; tvG.fillRect(0, 0, 640, 360); tvG.fillStyle = 'rgba(255,255,255,.12)'; tvG.fillRect(60, 0, 120, 360); tvTex.needsUpdate = true; }
+  tvLight.position.set(TVP.x, 1.6, TVP.z - 1.2);
+  let cp, lk, f = 40, shake = 0;
+  const loop = t >= A25;
+  // ---------------------------------------------------------------- S1 HOOK / S26 LOOP: ECU dad on the sofa, moustache radar, one eye snapping open
+  if (t < A1 || loop) {
+    const t0 = loop ? A25 : 0, q = t - t0; dadSofa(t); const open = q > 0.22;
+    expr(dad, 'alert', t, 1.1); if (!open) { dad.eyes.forEach(e => e.visible = false); dadArcs.forEach(a => a.visible = true); } else { dad.eyes[0].visible = q > 0.45; dadArcs[0].visible = q <= 0.45; dad.eyes[1].scale.setScalar(1.25 + 0.25 * Math.exp(-(q - 0.22) * 8)); }
+    dad.head.rotation.set(0.04, -0.12 + Math.sin(t * 30) * 0.015, 0.03); stacheBuzz(t, 1); sirenDome.visible = false;
+    const h = hw(dad), D = v3(HC - 0.1, 1.1, HZ1), P = h.clone().add(v3(-0.44, -0.1, 0)), dir = P.clone().sub(D).normalize();
+    cp = P.clone().addScaledVector(dir, 2.5); lk = h.clone().lerp(P, 0.5).add(v3(0, 0.0, 0)); f = 40; sunAt(h, 3);
+    setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], 0, t); ringsAt(t, stache.localToWorld(v3(0, 0, 0.05)), 1, 0.65);
+  }
+  // ---------------------------------------------------------------- S2: you leave the bathroom whistling on tiptoe, the bulb on behind you
+  else if (t < A2) { const k = (t - A1) / (A2 - A1); place(son, HC - 0.1, lerp(HZ1 - 0.2, HZ1 + 1.0, k), 0); tiptoe(son, t, 9); expr(son, 'whistle', t); son.head.rotation.set(-0.05, 0.25, 0.1);
+    const h = hw(son); cp = v3(HC + 0.45, 1.2, h.z + 2.3); lk = v3(HC - 0.05, 1.85, h.z - 0.8); f = 48; sunAt(h, 4);
+  }
+  // ---------------------------------------------------------------- S3: 12 metres — low and close along the tape measure, dad tiny at the far end
+  else if (t < A3) { const k = (t - A2) / (A3 - A2); tape.visible = true;
+    dadSofa(t); expr(dad, 'alert', t); stacheBuzz(t, 1);
+    cp = v3(HC + 0.55, lerp(0.32, 0.4, k), HZ1 + lerp(2.6, 3.0, k)); lk = v3(HC + 0.1, 0.95, HZ0 + 1.0); f = 50; sunAt(v3(HC, 0, -7), 9);
+  }
+  // ---------------------------------------------------------------- S4: profile ECU — the moustache sprouts radar antennas
+  else if (t < A4) { const k = (t - A3) / (A4 - A3); dadSofa(t); expr(dad, 'alert', t, 1.15); dad.head.rotation.y = -0.35; stacheBuzz(t, smooth(0, 0.25, k));
+    const h = hw(dad); cp = h.clone().add(v3(lerp(-1.0, -0.85, k), -0.05, lerp(1.05, 0.9, k))); lk = h.clone().add(v3(-0.02, 0.05, 0.3)); f = 40; sunAt(h, 3);
+    setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], 0, t); ringsAt(t, stache.localToWorld(v3(0, 0.05, 0)), 1, 1.6);
+  }
+  // ---------------------------------------------------------------- S5: radar screen over the living room, siren on the lamp
+  else if (t < A5) { const k = (t - A4) / (A5 - A4); dadSofa(t); expr(dad, 'alert', t, 1.2); stacheBuzz(t, 1); sirenDome.visible = true; sirenDome.rotation.y = t * 9;
+    dad.head.rotation.x = 0.18; const h = hw(dad); cp = h.clone().add(v3(0.25, 0.25, 3.3)); lk = h.clone().add(v3(0.25, -0.55, 0)); f = 46; sunAt(h, 4);
+    setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], 0, t); drawRadar(t); radar.visible = true; const rp = camera.localToWorld(v3(0, -0.55, -2.4)); radar.position.copy(rp); radar.quaternion.copy(camera.quaternion);
+    radar.rotateX(-0.25); radar.scale.setScalar(0.62 * easeOutBack(clamp(k / 0.25)));
+  }
+  // ---------------------------------------------------------------- S6: he springs up from the sofa (low angle), siren spinning
+  else if (t < A6) { const k = (t - A5) / (A6 - A5), j = smooth(0, 0.35, k); place(dad, SOFA.x, SOFA.z + 0.05 + j * 0.75, 0, 1, lerp(-0.2, 0, j) + Math.sin(clamp(k / 0.5) * Math.PI) * 0.35);
+    dad.legL.rotation.x = lerp(-1.42, 0.2, j); dad.legR.rotation.x = lerp(-1.42, -0.2, j); dad.armL.rotation.set(-2.6 * j, 0, -0.5); dad.armR.rotation.set(-1.2, 0, 0.3 + 0.3 * Math.sin(t * 18)); expr(dad, 'angry', t, 1.1); stacheBuzz(t, 0.6);
+    sirenDome.visible = true; sirenDome.rotation.y = t * 9; dad.head.rotation.x = -0.1;
+    const h = hw(dad); cp = v3(SOFA.x - 0.5, 0.95, 2.9); lk = v3(SOFA.x - 0.1, h.y - 0.25, SOFA.z + 0.6); f = 48; sunAt(h, 4); shake = k < 0.3 ? 0.02 : 0;
+  }
+  // ---------------------------------------------------------------- S7: commando roll down the hallway (checked slippers), tracking low
+  else if (t < A7) { const k = (t - A6) / (A7 - A6); const z = lerp(-3.0, -9.5, k); place(dad, HC, z, Math.PI); const roll = smooth(0.1, 0.8, k) * Math.PI * 2, tuck = Math.sin(clamp((k - 0.05) / 0.8) * Math.PI);
+    dad.body.rotation.x = roll; dad.body.position.set(0, 0.9 - 0.9 * Math.cos(roll), -0.9 * Math.sin(roll)); dad.root.position.y = -0.38 * tuck;
+    dad.legL.rotation.x = -2.1 * tuck; dad.legR.rotation.x = -2.0 * tuck; dad.armL.rotation.set(-2.0 * tuck, 0, -0.3); dad.armR.rotation.set(-2.0 * tuck, 0, 0.3); dad.head.rotation.x = 0.4 * tuck; expr(dad, 'angry', t); if (k > 0.86) { dad.body.rotation.x = -0.3; dad.body.position.set(0, 0, 0.25); dad.armL.rotation.set(-0.4, 0, -1.3); dad.armR.rotation.set(-0.4, 0, 1.3); dad.legL.rotation.x = -0.5; dad.legR.rotation.x = 0.3; }
+    cp = v3(HC + 0.55, 0.6, z + 3.4); lk = v3(HC, 0.55, z - 0.2); f = 55; sunAt(v3(HC, 0, z), 4); shake = 0.01;
+  }
+  // ---------------------------------------------------------------- S8: skid + finger to the switch in slow motion — CLIC
+  else if (t < A8) { const k = (t - A7) / (A8 - A7), sk = smooth(0, 0.25, (t - A7)); place(dad, HX0 + 0.6, HZ1 + 0.8 + (1 - sk) * 0.6, Math.PI); dad.body.rotation.x = (1 - sk) * -0.3; expr(dad, t < CLICK ? 'alert' : 'deadpan', t, 1.1);
+    dad.armR.rotation.set(-lerp(0.9, 1.5, smooth(A7 + 0.15, CLICK, t)), 0, 0.05); dadF.visible = true; dad.head.rotation.y = -0.35;
+    const sw = SWB.s.getWorldPosition(v3(0, 0, 0)); cp = v3(HX1 - 0.06, 1.62, HZ1 + lerp(0.45, 0.38, k)); lk = v3(sw.x + 0.45, 1.6, sw.z + 0.42); f = 56; sunAt(sw, 3); shake = t > CLICK && t < CLICK + 0.15 ? 0.012 : 0;
+  }
+  // ---------------------------------------------------------------- S9: the bulb, now off — "9 W" — sad face
+  else if (t < A9) { const k = (t - A8) / (A9 - A8); const bp = bulb.getWorldPosition(v3(0, 0, 0)); bulb.rotation.z = Math.sin(t * 3) * 0.08;
+    cp = bp.clone().add(v3(0.05, -0.08, lerp(1.25, 1.05, k))); lk = bp.clone().add(v3(0, 0.0, 0)); f = 40; sunAt(bp, 3);
+  }
+  // ---------------------------------------------------------------- S10: the electricity meter turning very slowly
+  else if (t < A10) { const k = (t - A9) / (A10 - A9); meterWheel.rotation.z = -(t - A9) * 0.5; drawMeter(1234.5600 + (t - A9) * 0.0003);
+    const mp = meter.getWorldPosition(v3(0, 0, 0)); cp = mp.clone().add(v3(lerp(1.35, 1.15, k), 0.08, 0.12)); lk = mp.clone().add(v3(0, 0.0, 0)); f = 42; sunAt(mp, 3);
+    
+  }
+  // ---------------------------------------------------------------- S11: dad with a magnifying glass, horrified (camera = the meter)
+  else if (t < A11) { const k = (t - A10) / (A11 - A10); place(dad, HX0 + 1.45, MZ, -Math.PI / 2); expr(dad, 'scream', t, 0.95); mag.visible = true; dad.eyes[0].scale.setScalar(1.7);
+    dad.armL.rotation.set(-1.9, 0, 0.35); dad.head.rotation.set(0.05, 0, Math.sin(t * 5) * 0.05); dad.body.rotation.x = 0.15; stacheBuzz(t, 0); stache.rotation.z = Math.sin(t * 30) * 0.06;
+    const h = hw(dad); cp = v3(HX0 + 0.13, h.y + 0.02, MZ - lerp(0.6, 0.5, k)); lk = h.clone().add(v3(0, -0.15, 0)); f = lerp(48, 44, k); sunAt(h, 3);
+  }
+  // ---------------------------------------------------------------- S12: dad points at you: «¿Tú te crees que soy el dueño...?»
+  else if (t < A12) { place(dad, 0.9, 1.2, -1.25); expr(dad, 'angry', t); dad.armR.rotation.set(-1.55, 0, 0.0); dadF.visible = true; dad.armL.rotation.set(-0.3, 0, -0.9); dad.body.rotation.x = 0.1; dad.head.rotation.set(0.0, 0.25, -0.08); stacheBuzz(t, 0); stache.rotation.z = Math.sin(t * 25) * 0.08;
+    const [c, h] = faceCam(dad, 2.4, -0.55, -0.15); cp = c; lk = h.clone().add(v3(0, -0.28, 0)); f = 42; sunAt(h, 3);
+  }
+  // ---------------------------------------------------------------- S13: you, getting smaller and smaller (high angle)
+  else if (t < A13) { const k = (t - A12) / (A13 - A12); const s = lerp(1, 0.55, smooth(0, 1, k)); place(son, -1.0, 1.7, 1.3, s); expr(son, 'uhoh', t, 1.1); sweat(sonDrops, t);
+    son.body.rotation.x = 0.25; son.armL.rotation.set(-0.6, 0, 0.5); son.armR.rotation.set(-0.6, 0, -0.5); son.head.rotation.set(-0.35, 0, 0);
+    const h = hw(son); cp = v3(-1.0 + 2.0, 2.65, 1.7 + 0.4); lk = h.clone().add(v3(0, -0.25, 0)); f = 44; sunAt(h, 3);
+  }
+  // ---------------------------------------------------------------- NIGHT
+  // S14: «ESA NOCHE»: wide living room, lavender, the TV glowing
+  else if (t < A14) { const k = (t - A13) / (A14 - A13); dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true;
+    cp = v3(lerp(1.9, 1.7, k), 2.9, 3.9); lk = v3(0.35, 0.9, -0.1); f = 56; sunAt(v3(0, 0, 1.5), 5);
+  }
+  // S15: asleep: mouth open, arcs, remote slipping, Zzz
+  else if (t < A15) { const k = (t - A14) / (A15 - A14); dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true; dad.armL.rotation.set(-0.2, 0, -0.6);
+    const h = hw(dad); zz.forEach((z, i) => { const q = ((t - A14) * 0.8 + i / 3) % 1; z.visible = true; z.position.copy(h).add(v3(0.35 + q * 0.4, 0.35 + q * 0.6, 0.1)); z.scale.setScalar(0.12 + q * 0.14); z.material.opacity = 1 - q; });
+    cp = h.clone().add(v3(0.35, 0.05, lerp(2.3, 2.0, k))); lk = h.clone().add(v3(0.1, -0.2, 0)); f = 42; sunAt(h, 3);
+  }
+  // S16: the 55" TV, low and close past his slippers
+  else if (t < A16) { const k = (t - A15) / (A16 - A15); dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true;
+    cp = v3(SOFA.x + lerp(0.75, 0.6, k), 0.85, 0.3); lk = v3(TVP.x - 0.1, 1.6, TVP.z); f = 58; sunAt(v3(0.4, 0, 2.5), 5);
+  }
+  // S17: you tiptoe to the TV with your finger out (the sleeping dad behind you)
+  else if (t < A17) { const k = (t - A16) / (A17 - A16); dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true;
+    place(son, lerp(-0.5, -0.7, k), lerp(1.7, 2.6, k), 0.1); tiptoe(son, t, 8); son.armR.rotation.set(-1.45, 0, 0.1); sonF.visible = true; expr(son, 'uhoh', t); son.head.rotation.set(0, -0.6, 0);
+    const h = hw(son); cp = v3(h.x + 0.4, h.y - 0.1, 4.35); lk = v3(h.x + 0.05, h.y - 0.28, h.z); f = 50; sunAt(h, 4);
+  }
+  // S18: ECU — finger 1 cm from the red power button
+  else if (t < A18) { const k = (t - A17) / (A18 - A17); const bp = tvBtn.getWorldPosition(v3(0, 0, 0)); armP.visible = true;
+    const gap = lerp(0.18, 0.012, smooth(0, 0.85, k)); armP.position.copy(bp).add(v3(Math.sin(t * 40) * 0.003, Math.sin(t * 33) * 0.003, -0.03 - gap)); armP.rotation.set(0.15, 0.6, 0);
+    cp = bp.clone().add(v3(0.34, 0.1, -0.45)); lk = bp.clone().add(v3(-0.04, 0.0, -0.06)); f = 42; sunAt(bp, 3);
+  }
+  // S19: ECU dad, eyes shut... one snaps open, moustache twitches: «No la quites...»
+  else if (t < A19) { dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true; const op = t > EYE;
+    if (op) { dad.eyes[1].visible = true; dadArcs[1].visible = false; dad.eyes[1].scale.setScalar(1.3); dad.brows[1].position.y = 0.6; dad.brows[1].rotation.z = Math.PI / 2 - 0.4; }
+    if (t > ws(67) && t < we(69)) dad.mouthO.scale.set(1.0, 0.5 + Math.abs(Math.sin(t * 9)) * 0.7, 1); stacheBuzz(t, op ? 0.6 : 0);
+    const h = hw(dad); cp = h.clone().add(v3(0.2, 0.1, 1.95)); lk = h.clone().add(v3(0.05, 0.12, 0)); f = 42; sunAt(h, 3);
+  }
+  // S20: two-shot: you frozen mid-tiptoe, dad's one eye open, TV glow
+  else if (t < A20) { dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true; dad.eyes[1].visible = true; dadArcs[1].visible = false; dad.eyes[1].scale.setScalar(1.3); dad.head.rotation.y = -0.3;
+    if (t < we(73)) dad.mouthO.scale.set(1.0, 0.5 + Math.abs(Math.sin(t * 9)) * 0.7, 1);
+    place(son, -0.25, 2.0, 0.45); son.legL.rotation.x = 0.4; son.legR.rotation.x = -0.25; son.body.position.y = 0.07; son.armR.rotation.set(-1.4, 0, 0.1); son.armL.rotation.set(-0.7, 0, -0.9); sonF.visible = true; expr(son, 'scream', t, 1.05); son.head.rotation.set(0, -0.1, 0);
+    son.mats.skin.color.copy(skins.get(son)).lerp(new THREE.Color(0xbfe6ff), 0.45); sweat(sonDrops, 0.3);
+    cp = v3(0.75, 1.6, 4.4); lk = v3(-0.12, 1.3, 1.0); f = 46; sunAt(v3(0, 0, 1.5), 4); shake = t < A19 + 0.12 ? 0.015 : 0;
+  }
+  // S21: bathroom at night: candle, you flip the switch... the bulb is gone (dad took it)
+  else if (t < A21) { const k = (t - A20) / (A21 - A20); bulb.visible = false; place(son, HC - 0.3, HZ1 - 0.55, Math.PI - 0.2); candle.visible = true; son.armL.rotation.set(-1.3, 0, 0.1); son.armR.rotation.set(-1.1, 0, -0.5);
+    const look = smooth(NOCLICK, NOCLICK + 0.25, t); son.head.rotation.set(-0.55 * look, 0.2, 0); expr(son, t > NOCLICK + 0.2 ? 'uhoh' : 'deadpan', t);
+    const fp = flame.getWorldPosition(v3(0, 0, 0)); candleL.position.copy(fp).add(v3(0, 0.2, 0.2)); candleL.intensity = 4 + Math.sin(t * 30) * 0.6;
+    const h = hw(son); cp = v3(h.x + 0.25, 0.8, BZ + 0.35); lk = v3(h.x, h.y + 0.75, h.z - 0.6); socketCap.scale.setScalar(1.8); f = 52; sunAt(h, 3);
+  }
+  // S22: from the mirror: brushing your teeth by candlelight
+  else if (t < A22) { const k = (t - A21) / (A22 - A21); bulb.visible = false; place(son, HC - 0.1, BZ + 1.45, Math.PI); candle.visible = true; brush.visible = true; foam.forEach(f => f.visible = true);
+    son.armL.rotation.set(-1.2, 0, 0.25); son.armR.rotation.set(-1.6 + Math.sin(t * 22) * 0.08, 0, -0.75); expr(son, 'deadpan', t); son.head.rotation.set(0, 0, Math.sin(t * 22) * 0.03);
+    const fp = flame.getWorldPosition(v3(0, 0, 0)); candleL.position.copy(fp).add(v3(0, 0.1, -0.25)); candleL.intensity = 4 + Math.sin(t * 30) * 0.6;
+    const h = hw(son); cp = v3(h.x + 0.1, h.y - 0.05, BZ + 0.15 + 2.6 * 0 + lerp(0.0, 0.05, k) + 0.0); cp.z = BZ + 0.14; lk = h.clone().add(v3(0, -0.3, 0)); f = lerp(66, 62, k); sunAt(h, 3);
+  }
+  // S23: «y con ñus»: the TV fills the frame
+  else if (t < A23) { const k = (t - A22) / (A23 - A22); cp = v3(TVP.x + 0.2, TVP.y - 0.05, TVP.z - lerp(3.0, 2.6, k)); lk = v3(TVP.x + 0.2, TVP.y - 0.1, TVP.z); f = 44; sunAt(TVP, 4);
+  }
+  // S24: 6:00 — dad snoring, you beside him with eye bags, ñus still on
+  else if (t < A24) { const k = (t - A23) / (A24 - A23); dadSofa(t, true); expr(dad, 'sleep', t); remote.visible = true;
+    place(son, SOFA.x - 0.9, SOFA.z + 0.05, 0.15, 1, -0.2); son.legL.rotation.x = -1.42; son.legR.rotation.x = -1.42; son.body.rotation.x = -0.05; son.armL.rotation.set(-0.3, 0, -0.2); son.armR.rotation.set(-0.3, 0, 0.2);
+    expr(son, 'deadpan', t); son.eyes.forEach(e => e.scale.set(1.15, 0.85, 1)); bags.forEach(b => b.visible = true); son.head.rotation.set(-0.05, 0, Math.sin(t * 2) * 0.06);
+    drawClock(t > ALARM - 0.05 ? '06:00' : '05:59'); const h = hw(dad);
+    zz.forEach((z, i) => { const q = ((t - A23) * 0.8 + i / 3) % 1; z.visible = true; z.position.copy(h).add(v3(0.55 + q * 0.35, 0.2 + q * 0.4, 0.1)); z.scale.setScalar(0.12 + q * 0.14); z.material.opacity = 1 - q; });
+    cp = v3(SOFA.x - 0.4, 1.7, lerp(3.35, 3.1, k)); lk = v3(SOFA.x - 0.4, 1.55, -0.6); f = 48; sunAt(v3(0, 0, 0), 4);
+  }
+  // S25: morning: you switch on the hallway light (yawning)
+  else if (t < A25) { drawClock('06:01'); const on = t > HCLICK; hLampM.emissiveIntensity = on ? 1.4 : 0; SWH.rk.rotation.x = on ? -0.25 : 0.25;
+    place(son, HX0 + 0.62, -2.0, -Math.PI / 2); son.head.rotation.y = 0.85; son.armR.rotation.set(-1.45, 0, 0.0); sonF.visible = true; expr(son, 'wonder', t, 0.9); bags.forEach(b => b.visible = true); son.armL.rotation.set(-2.6, 0, -0.4);
+    const h = hw(son); cp = v3(h.x + 0.35, h.y - 0.05, h.z + 2.1); lk = v3(h.x - 0.1, h.y - 0.05, h.z - 0.2); f = 48; sunAt(h, 3);
+  }
+  if (!cp) return;
+  fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.5 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#fff2b0'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function flash(q, d = 0.1, c = '255,255,255') { if (q < 0 || q > d) return; fx.fillStyle = `rgba(${c},${0.75 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,26,70,.24)'); g.addColorStop(0.65, 'rgba(30,26,70,.08)'); g.addColorStop(1, 'rgba(30,26,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+function bubble(t, t0, t1, x, y, lines, {size = 62, tx = -60, tail = 'down', fg = '#ff3d6e'} = {}) {
+  if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.25)) * clamp((t1 - t) / 0.12); const g = fx; g.save(); g.translate(x, y); g.scale(s, s); g.font = `800 ${size}px B`;
+  const w = Math.max(...lines.map(l => g.measureText(l).width)) + 90, lh = size * 1.08, h = lines.length * lh + 50;
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#1b2147'; g.lineWidth = 9; rr(g, -w / 2, -h / 2, w, h, 44); g.fill(); g.stroke();
+  const sy = tail === 'down' ? 1 : -1; g.beginPath(); g.moveTo(tx - 26, sy * (h / 2 - 5)); g.lineTo(tx - 50, sy * (h / 2 + 60)); g.lineTo(tx + 26, sy * (h / 2 - 5)); g.closePath(); g.fill(); g.stroke(); g.fillRect(tx - 30, sy > 0 ? h / 2 - 16 : -h / 2 + 2, 60, 14);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, 0, -h / 2 + 25 + lh * (i + 0.5) + 4)); g.restore(); }
+function card(t, t0, t1) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.28)) * clamp((t1 - t) / 0.15), g = fx; g.save(); g.translate(W / 2, 1430); g.rotate(-0.05); g.scale(s, s);
+  g.fillStyle = '#1b2147'; rr(g, -380, -100, 760, 200, 40); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 10; rr(g, -365, -85, 730, 170, 32); g.stroke();
+  g.fillStyle = '#ffd23f'; g.font = '800 104px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ESA NOCHE', 40, -10); g.fillStyle = '#fff'; g.font = '800 44px B'; g.fillText('23:47', 40, 60);
+  g.save(); g.translate(-290, 0); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, 56, 0, 7); g.fill(); g.fillStyle = '#1b2147'; g.beginPath(); g.arc(22, -16, 52, 0, 7); g.fill(); g.restore(); g.restore(); }
+// stopwatch counter 00:01 -> 00:04
+const stopwatch = n => '00:0' + Math.max(1, Math.min(4, n));
+function overlays(t) {
+  topShade();
+  [A2, A3, A6, A7, A9, A11, A13, A16, A20, A22, A24, A25].forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
+  bigCounter(fx, t, A2 + 0.05, A3 - 0.03, 12, 'm', {y: 1450, from: 0, dur: 0.6, sub: 'DEL SOFÁ AL BAÑO'});
+  bubble(t, ws(18) - 0.06, we(23) + 0.12, 540, 1400, ['«¿Quién se ha', 'dejado la luz?»'], {size: 76, tx: 60, tail: 'up'});
+  bigCounter(fx, t, A7 + 0.02, CLICK - 0.02, 4, null, {y: 1450, from: 1, dur: CLICK - A7 - 0.1, sub: 'CRONÓMETRO', fmt: stopwatch});
+  flash(t - CLICK, 0.08); stamp(fx, t, CLICK, A9 - 0.08, '4 SEGUNDOS', 'ok', {y: 1480});
+  bigCounter(fx, t, A9 + 0.05, A11 - 0.05, '0,002', '€ / hora', {y: 1460, sub: 'LO QUE GASTA LA BOMBILLA'});
+  bubble(t, ws(39) - 0.06, Math.min(we(51) + 0.1, A13 - 0.02), 540, 1390, ['«¿Tú te crees que soy', 'el dueño de la', 'compañía de la luz?»'], {size: 62, tx: -120, tail: 'up'});
+  card(t, A13 + 0.02, A14 - 0.05);
+  bigCounter(fx, t, A15 + 0.08, A16 - 0.05, '55', '″', {y: 1460, sub: 'PULGADAS'});
+  bubble(t, ws(67) - 0.06, Math.min(we(73) + 0.12, A20 - 0.02), 540, 1400, ['«No la quites...', 'que la estoy viendo.»'], {size: 70, tx: 80, tail: 'up', fg: '#6a4ad8'});
+  stamp(fx, t, ws(84) - 0.05, A22 - 0.05, 'SIN LUZ EN EL BAÑO', 'error', {y: 1380});
+  stamp(fx, t, ws(92) - 0.05, A24 - 0.05, 'ÑUS HASTA LAS 6:00', 'error', {y: 1400});
+  flash(t - HCLICK, 0.12, '255,240,170');
+  ctaBanner(fx, t, ws(97) - 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
+}
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.18, trim: A13 + 0.4, fadeOut: [A13 - 0.2, 0.6]},
+  {f: 'sfx/nana.mp3', t: A13 - 0.05, v: 0.2, trim: 12.0, fadeOut: [11.4, 0.6]},
+  {f: 'sfx/bed.mp3', t: A24 - 0.05, v: 0.16, trim: END - A24 + 0.05, fadeOut: [END - A24 - 0.5, 0.5]},
+  {f: 'sfx/boing.mp3', t: 0.0, v: 0.5},
+  {f: 'sfx/radar.mp3', t: 0.12, v: 0.75},
+  {f: 'sfx/tiptoe.mp3', t: A1, v: 1.4},
+  {f: 'sfx/whoosh.mp3', t: A2 - 0.05, v: 0.28},
+  {f: 'sfx/boing.mp3', t: A3 + 0.05, v: 0.5},
+  {f: 'sfx/radar.mp3', t: A4, v: 1.0},
+  {f: 'sfx/siren.mp3', t: A4 + 0.35, v: 0.1},
+  {f: 'sfx/roll.mp3', t: A6 - 0.05, v: 0.45},
+  {f: 'sfx/click.mp3', t: CLICK - 0.03, v: 0.8},
+  {f: 'sfx/stamp.mp3', t: CLICK + 0.12, v: 0.6},
+  {f: 'sfx/meter.mp3', t: A9, v: 1.5},
+  {f: 'sfx/whoosh.mp3', t: A11 - 0.05, v: 0.28},
+  {f: 'sfx/tv.mp3', t: A13, v: 0.3},
+  {f: 'sfx/snore.mp3', t: A14 + 0.05, v: 0.24},
+  {f: 'sfx/tiptoe.mp3', t: A16, v: 1.4},
+  {f: 'sfx/boing.mp3', t: EYE, v: 0.45},
+  {f: 'sfx/freeze.mp3', t: A19 - 0.02, v: 0.22},
+  {f: 'sfx/click.mp3', t: NOCLICK - 0.03, v: 0.8},
+  {f: 'sfx/brush.mp3', t: A21 + 0.05, v: 0.7},
+  {f: 'sfx/stamp.mp3', t: ws(84) - 0.03, v: 0.6},
+  {f: 'sfx/tv.mp3', t: A22 - 0.05, v: 0.4, trim: 1.0, fadeOut: [0.7, 0.3]},
+  {f: 'sfx/snore.mp3', t: A23 + 0.05, v: 0.22, trim: 1.6, fadeOut: [1.3, 0.3]},
+  {f: 'sfx/alarm.mp3', t: ALARM - 0.05, v: 0.25},
+  {f: 'sfx/stamp.mp3', t: ws(92) - 0.03, v: 0.6},
+  {f: 'sfx/click.mp3', t: HCLICK - 0.03, v: 0.8},
+  {f: 'sfx/boing.mp3', t: A25, v: 0.45},
+  {f: 'sfx/radar.mp3', t: A25 + 0.1, v: 0.6},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
