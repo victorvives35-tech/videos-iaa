@@ -179,8 +179,8 @@ const TIX = mesh(new THREE.PlaneGeometry(0.36, 0.18), tixM, 0, 0, 0, scene, fals
 // ============================================================ CALLE ARENAL (outside) + TEATRO REAL ============================================================
 const SL = 0.012, streetY = z => -0.2 + Math.max(0, -z - 5) * SL;
 const SZ0 = -2.9, SZ1 = -160, SLEN = SZ0 - SZ1, SANG = Math.atan(SL);
-{ const st = mesh(new THREE.PlaneGeometry(8, SLEN), cobM, 0, 0, 0, scene, false); st.rotation.x = -Math.PI / 2 - SANG; st.position.set(0, (streetY(SZ0) + streetY(SZ1)) / 2 - 0.05, (SZ0 + SZ1) / 2);
-  [-1, 1].forEach(s => { const w = mesh(new THREE.BoxGeometry(2.2, 0.2, SLEN), walkM, s * 5.1, 0, (SZ0 + SZ1) / 2, scene, false); w.rotation.x = -SANG; w.position.y = (streetY(SZ0) + streetY(SZ1)) / 2 + 0.02; }); }
+const STREET = []; { const st = mesh(new THREE.PlaneGeometry(8, SLEN), cobM, 0, 0, 0, scene, false); STREET.push(st); st.rotation.x = -Math.PI / 2 - SANG; st.position.set(0, (streetY(SZ0) + streetY(SZ1)) / 2 - 0.05, (SZ0 + SZ1) / 2);
+  [-1, 1].forEach(s => { const w = mesh(new THREE.BoxGeometry(2.2, 0.2, SLEN), walkM, s * 5.1, 0, (SZ0 + SZ1) / 2, scene, false); w.rotation.x = -SANG; STREET.push(w); w.position.y = (streetY(SZ0) + streetY(SZ1)) / 2 + 0.02; }); }
 const PAST = ['#f2d27a', '#f4b6a6', '#a9d6c8', '#f7e7c4', '#e0b48a', '#f6c28b', '#d8c4e8', '#e8a0a0'];
 function facadeT(col, seed) { return canvasTex(256, 512, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(0, h - 90, w, 90);
   for (let f = 0; f < 5; f++) for (let i = 0; i < 3; i++) { const x = 30 + i * 76, y = 30 + f * 82; g.fillStyle = '#fff8ec'; g.fillRect(x - 6, y - 6, 48, 70); g.fillStyle = '#26323e'; g.fillRect(x, y, 36, 58); g.fillStyle = '#2a2a2a'; g.fillRect(x - 8, y + 54, 52, 5); for (let k = 0; k < 6; k++) g.fillRect(x - 6 + k * 9, y + 40, 2, 16); }
@@ -204,9 +204,29 @@ const PED = Array.from({length: 10}, (_, i) => { const g = grp(); const c = [0xd
   const lg = [-1, 1].map(s => { const l = grp(g); l.position.set(s * 0.1, 0.55, 0); cyl(0.07, 0.07, 0.55, M(0x2a2a3a), 0, -0.27, 0, l, false, 6); return l; });
   const ar = [-1, 1].map(s => { const a = grp(g); a.position.set(s * 0.27, 1.12, 0); cyl(0.05, 0.05, 0.45, M(c), 0, -0.22, 0, a, false, 6); a.rotation.z = s * 2.6; return a; }); return {g, lg, ar}; });
 // our building's outside: windows + balconies on the facade
-{ const wm = M(0x26323e, {r: .3}); [[-6.2, 1.9], [4.8, 1.9], [-6.2, 6.2], [-0.4, 6.2], [4.8, 6.2], [-6.2, 10.2], [-0.4, 10.2], [4.8, 10.2]].forEach(([x, y]) => {
+const OLDF = []; { const wm = M(0x26323e, {r: .3}); const n0 = scene.children.length; [[-6.2, 1.9], [4.8, 1.9], [-6.2, 6.2], [-0.4, 6.2], [4.8, 6.2], [-6.2, 10.2], [-0.4, 10.2], [4.8, 10.2]].forEach(([x, y]) => {
     mesh(new THREE.PlaneGeometry(1.4, 2.2), wm, x, y, WZ - WT - 0.01, scene, false).rotation.y = Math.PI; box(1.7, 0.12, 0.12, whiteM, x, y + 1.15, WZ - WT - 0.06, scene, false);
-    if (y > 3) { box(2.0, 0.1, 0.6, M(0x3a3a3a, {m: .6, r: .4}), x, y - 1.1, WZ - WT - 0.3, scene, false); box(2.0, 0.7, 0.03, M(0x2a2a2a, {m: .6}), x, y - 0.7, WZ - WT - 0.6, scene, false); } }); }
+    if (y > 3) { box(2.0, 0.1, 0.6, M(0x3a3a3a, {m: .6, r: .4}), x, y - 1.1, WZ - WT - 0.3, scene, false); box(2.0, 0.7, 0.03, M(0x2a2a2a, {m: .6}), x, y - 0.7, WZ - WT - 0.6, scene, false); } }); OLDF.push(...scene.children.slice(n0)); }
+// STREET-SHOT facade dressing (only visible in the drone shot): balconies with railings + shutters, cornice, plinth, jagged hole edges, debris, dust, contact shadow
+const EXT = grp(); EXT.visible = false;
+{ const wm = M(0x2a3644, {r: .25, m: .2}), shM = M(0x3f6a3a, {r: .7}), irM = M(0x26262a, {m: .6, r: .4}), fz = WZ - WT;
+  const win = (x, y, bal) => { mesh(new THREE.PlaneGeometry(1.3, 2.1), wm, x, y, fz - 0.012, EXT, false).rotation.y = Math.PI; box(1.6, 0.14, 0.14, whiteM, x, y + 1.12, fz - 0.07, EXT, false); box(1.5, 0.08, 0.12, whiteM, x, y - 1.08, fz - 0.06, EXT, false);
+    [-1, 1].forEach(sd => { const sh = box(0.62, 2.15, 0.05, shM, x + sd * 1.0, y, fz - 0.05, EXT, false); sh.rotation.y = sd * 0.25; });
+    if (bal) { box(2.1, 0.12, 0.65, M(0x8a7a66, {r: .8}), x, y - 1.12, fz - 0.33, EXT, true); box(2.1, 0.05, 0.05, irM, x, y - 0.38, fz - 0.63, EXT, false);
+      for (let i = 0; i < 12; i++) box(0.03, 0.72, 0.03, irM, x - 1.0 + i * 0.18, y - 0.72, fz - 0.63, EXT, false); [-1, 1].forEach(sd => { box(0.05, 0.05, 0.6, irM, x + sd * 1.03, y - 0.38, fz - 0.33, EXT, false); for (let i = 0; i < 3; i++) box(0.03, 0.72, 0.03, irM, x + sd * 1.03, y - 0.72, fz - 0.15 - i * 0.18, EXT, false); });
+      [0.7, 0.3].forEach((u, i) => { cyl(0.13, 0.1, 0.22, M(0xb5562c, {r: .9}), x - 0.75 + i * 1.5, y - 0.95, fz - 0.45, EXT, false, 10); sph(0.16, M(i ? 0xd92c2c : 0x2e8b57, {r: .9}), x - 0.75 + i * 1.5, y - 0.75, fz - 0.45, EXT, false, 10); }); } };
+  [6.2, 10.2].forEach(y => [-6.2, -3.3, -0.4, 2.2, 4.8].forEach(x => win(x, y, true))); [-6.2, 4.8].forEach(x => win(x, 1.9, false));
+  box(20.4, 0.45, 0.7, M(0xe9dcc0, {r: .8}), -0.4, 13.0, fz - 0.3, EXT, false); box(20.4, 0.2, 0.5, M(0xe9dcc0, {r: .8}), -0.4, 12.65, fz - 0.2, EXT, false);
+  box(20.4, 0.25, 0.35, M(0xe9dcc0, {r: .8}), -0.4, 8.0, fz - 0.15, EXT, false);
+  [[-10.1, -3.1], [2.3, 9.3]].forEach(([a, b]) => box(b - a, 0.9, 0.12, M(0x8f7a62, {r: .95}), (a + b) / 2, 0.2, fz - 0.06, EXT, false)); }
+const SHARDS = grp(EXT);
+{ const e = []; for (let x = -2.9; x < 2.2; x += 0.55) e.push([x, RH + 1.0, 1]); for (let y = 0.35; y < 4.5; y += 0.55) { e.push([-3.1, y, 0]); e.push([2.3, y, 0]); }
+  e.forEach(([x, y, top], i) => { const sz = 0.45 + rnd(i + 40) * 0.5; const m = mesh(new THREE.BoxGeometry(sz, sz, WT + 0.04), wallMats, x + (top ? 0 : (x < 0 ? 0.05 : -0.05)), y - (top ? sz * 0.2 : 0), WZ - WT / 2, SHARDS, false); m.rotation.z = Math.PI / 4 + (rnd(i + 60) - .5) * 0.6; }); }
+const DEB = Array.from({length: 22}, (_, i) => { const sz = 0.2 + rnd(i + 80) * 0.5; const m = mesh(new THREE.BoxGeometry(sz, sz * (0.6 + rnd(i + 81) * 0.6), sz * 0.7), plasterOut, 0, -50, 0, EXT, true);
+  return {m, p0: v3(-0.4 + (rnd(i + 82) - .5) * 4.5, 0.6 + rnd(i + 83) * 3.6, WZ - WT - 0.2), v: v3((rnd(i + 84) - .5) * 11, 2 + rnd(i + 85) * 6, -(1.5 + rnd(i + 86) * 6)), w: v3(rnd(i + 87) * 10 - 5, rnd(i + 88) * 10 - 5, rnd(i + 89) * 10 - 5)}; });
+const dustM = M(0xdcc9a6, {r: 1, t: 1, o: .6}); const DUST = Array.from({length: 16}, (_, i) => ({m: sph(0.55, dustM, 0, -50, 0, EXT, false, 10), d: v3((rnd(i + 100) - .5) * 2.4, rnd(i + 101) * 1.4 + 0.1, -rnd(i + 102) * 0.8 - 0.2).normalize()}));
+const blobT = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.6, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const BLOB = mesh(new THREE.PlaneGeometry(5.6, 5.6), new THREE.MeshBasicMaterial({map: blobT, transparent: true, depthWrite: false}), 0, 0, 0, EXT, false); BLOB.rotation.x = -Math.PI / 2;
 const SIGN = mesh(new THREE.PlaneGeometry(3.2, 0.7), new THREE.MeshStandardMaterial({map: canvasTex(512, 112, (g, w, h) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1f4e9c'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12); g.fillStyle = '#1f4e9c'; g.font = '800 58px B'; g.textAlign = 'center'; g.fillText('CALLE DEL ARENAL', w / 2, 76); })}), -4.5, 4.6, WZ - WT - 0.02, scene, false);
 SIGN.rotation.y = Math.PI;
 
@@ -279,7 +299,7 @@ const B2 = we(11) + 0.06, C2 = B2 + 0.8, S_TCU = ws(13) + 0.15, S_PCU = we(13) +
 const B3 = we(14) + 0.06, C3 = B3 + 0.8, S_SCU = ws(16) - 0.05, S_KCU = ws(19) - 0.08, S_TV = ws(21) - 0.1;
 const B4 = we(21) + 0.15, S_GL = ws(24) - 0.1, S_PUSH = ws(25) - 0.42, C4 = ws(25) + 0.02, WHIP = we(25) + 0.05;
 const CRACK = ws(26) + 0.25, S_TIX = ws(30) - 0.12, S_EYE = we(31) - 0.4, S_JUMP = ws(32) - 0.15, S_CHEER = ws(35) - 0.08;
-const DRONE = ws(39) - 0.05, FAC = DRONE + 0.22, S_DEATH = FAC + 0.32, IMPACT = S_DEATH + 0.4, S_SOUL = IMPACT + 1.0;
+const FAC = ws(39) - 0.05 + 0.22, DRONE = FAC - 0.55, S_DEATH = FAC + 0.32, IMPACT = S_DEATH + 0.4, S_SOUL = IMPACT + 1.0;
 const S_RUIN = ws(57) - 0.1, REW = ws(62) - 0.12, LOOP = REW + 0.45, END = we(69) + 0.45, POP2 = END - 0.34;
 const RS = [W0, B1, B2, B3, B4], BLINKS = [B1, B2, B3, B4], BZ = [-143, -85, -45, -20, -(2.9 + R)];
 const BX = -1.6;
@@ -337,7 +357,9 @@ function draw(t) {
   foam.forEach(f => f.position.y = -50); CONF.forEach(c => c.position.y = -50); PAN.forEach(p => p.visible = false); PED.forEach(p => p.g.visible = false);
   CORK.visible = false; CORK.scale.setScalar(1); ceil.visible = true;
   // ---------- ball ----------
-  let bz = BZ[r];
+  let bz = BZ[r]; BALL.scale.set(1, 1, 1); EXT.visible = false; OLDF.forEach(o => o.visible = true);
+  STREET.forEach((m, i) => m.rotation.x = i ? -SANG : -Math.PI / 2 - SANG);
+  if (t >= DRONE && t < FAC - 0.12) bz = lerp(-17, BZ[4], (t - DRONE) / (FAC - 0.12 - DRONE));
   if (ts >= FAC - 0.12 && t < LOOP) bz = lerp(BZ[4], TCZ - 0.3, Math.pow(clamp((ts - FAC + 0.12) / (IMPACT - FAC + 0.12)), 1.6));
   const inRoom = bz > WZ - WT; let by = inRoom ? R : streetY(bz) + R;
   if (ts >= IMPACT && t < LOOP) by = R + Math.sin(Math.min(ts - IMPACT, 0.3) / 0.3 * Math.PI) * 0.25 * Math.exp(-(ts - IMPACT) * 3);
@@ -420,9 +442,20 @@ function draw(t) {
     if (!ch) { const k = (t - S_JUMP) / (S_CHEER - S_JUMP); cp = [lerp(1.3, 1.1, k), 1.15, lerp(4.4, 4.0, k)]; lk = [-0.3, 1.9, -2.0]; f = 58; sunAt(v3(0, 1, -0.8), 4); }
     else { const k = (t - S_CHEER) / (DRONE - S_CHEER); cp = [lerp(-0.1, -0.25, k), lerp(2.85, 2.95, k), lerp(2.5, 2.0, k)]; lk = [-0.35, 1.85, -2.4]; f = 60; shake = 0.012 + 0.02 * k; sunAt(v3(0, 1, -1), 5); }
   } else if (t < S_DEATH) { // DRONE from the street: the ball smashes through the facade
-    FAM.forEach((c, i) => { c.reset(t); });
-    const k = (t - DRONE) / (S_DEATH - DRONE); cp = [lerp(2.6, 2.2, k), lerp(6.5, 5.8, k), lerp(-17, -15, k)]; lk = [-0.4, 2.4, -3.5]; f = 56; shake = t > FAC ? 0.12 * Math.exp(-(t - FAC) * 4) : 0;
-    sunAt(v3(-0.4, 2, -6), 10, v3(-8, 14, -16));
+    EXT.visible = true; OLDF.forEach(o => o.visible = false); STREET.forEach((m, i) => m.rotation.x = i ? SANG : -Math.PI / 2 + SANG); // correct street slope for this exterior view
+    // family turned towards the window, screaming, arms up
+    [ab, cu, ti, su, aba].forEach((c, i) => { c.root.rotation.y = Math.PI; c.armL.rotation.set(-2.7, 0, -0.4 + Math.sin(t * 20 + i) * 0.2); c.armR.rotation.set(-2.7, 0, 0.4 - Math.sin(t * 19 + i) * 0.2); c.head.rotation.set(0.1, 0, Math.sin(t * 25 + i) * 0.1); expr(c, 'scream', t); });
+    LANG.visible = false; WIG.visible = true;
+    const k = smooth(DRONE, S_DEATH, t); cp = [lerp(3.6, 2.9, k), lerp(8.4, 6.9, k), lerp(-24, -19.5, k)]; lk = [-0.5, lerp(2.6, 2.2, k), -3.2]; f = 50; shake = t > FAC ? 0.14 * Math.exp(-(t - FAC) * 5) : 0.01;
+    sunAt(v3(-0.4, 1, -8), 11, v3(-8, 14, -16));
+    // squash on impact, contact shadow, debris + dust outwards, fleeing pedestrians
+    const q = t - FAC, sq = q > 0 ? Math.sin(clamp(q / 0.28) * Math.PI) * 0.16 : 0; BALL.scale.set(1 + sq * 0.45, 1 + sq * 0.25, 1 - sq);
+    BLOB.position.set(BALL.position.x, streetY(BALL.position.z) + 0.03, BALL.position.z + 0.2); BLOB.visible = BALL.position.z < WZ - WT - 0.5;
+    SHARDS.visible = q > 0;
+    DEB.forEach((d, i) => { if (q <= 0) { d.m.position.y = -50; return; } const p = d.p0.clone().addScaledVector(d.v, q); p.y -= 4.9 * q * q; d.m.position.copy(p); d.m.rotation.set(d.w.x * q, d.w.y * q, d.w.z * q); });
+    dustM.opacity = 0.65 * clamp(1 - q / 0.5); DUST.forEach((d, i) => { if (q <= 0) { d.m.position.y = -50; return; } d.m.position.set(BALL.position.x, 1.6, WZ - WT - 0.3).addScaledVector(d.d, 0.6 + q * (5 + rnd(i + 110) * 4)); d.m.scale.setScalar(1 + q * 5); });
+    [[-4.0, -7.0, -1], [-3.4, -10.5, -1], [3.0, -8.0, 1], [3.8, -5.6, 1]].forEach(([x, z, sd], i) => { const p = PED[i]; p.g.visible = true; const zz = z + (t - DRONE) * 1.5; p.g.position.set(x + sd * (t - DRONE) * 5, streetY(zz), zz); p.g.rotation.y = sd * Math.PI / 2;
+      const sw = Math.sin(t * 16 + i); p.lg[0].rotation.x = sw * 0.9; p.lg[1].rotation.x = -sw * 0.9; p.ar[0].rotation.x = sw; p.ar[1].rotation.x = -sw; });
     CONF.forEach((c, i) => { const qq = Math.max(0, t - FAC); c.position.set(-0.4 + (rnd(i) - .5) * 6 * qq * 2, 2.5 + qq * (3 + rnd(i + 3) * 5) - 4 * qq * qq, WZ - WT - 0.5 - qq * (2 + rnd(i + 7) * 5)); c.rotation.set(t * 9 + i, t * 7, i); if (t < FAC) c.position.y = -50; });
   } else if (t < S_SOUL) { // DEATH: the ball bursts in and crushes the table
     const pre = ts < IMPACT;
@@ -517,7 +550,7 @@ function overlays(t) {
   if (t >= S_JUMP && t < DRONE) { whip(t - S_JUMP, -1); whip(t - S_CHEER, 1); }
   if (t >= S_CHEER && t < DRONE) crack(proj(v3(-0.4, 2.0, -2.7))[0], proj(v3(-0.4, 2.0, -2.7))[1], 700, 0.9, 11);
   whip(t - DRONE, -1);
-  if (t >= FAC && t < S_DEATH + 0.1) { boom('¡BUUUM!', t - FAC, 540, 1300, {col: '#ff8a3d', size: 0.75}); flash(t - FAC, 0.08); }
+  if (t >= FAC && t < S_DEATH + 0.1) { boom('¡BUUUM!', t - FAC, 700, 560, {col: '#ff8a3d', size: 0.62}); flash(t - FAC, 0.08); }
   if (t > S_DEATH && t < IMPACT) speedLines(fx, t, {n: 20, alpha: .4, dir: -1});
   if (t >= S_SOUL && t < REW) whip(t - S_SOUL, 1); whip(t - S_RUIN, -1);
   if (t >= REW && t < LOOP) rewindFx(t);
