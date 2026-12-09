@@ -8,3 +8,4 @@
 2026-12-17T14:00:00+01:00 chicle UBdsRWF9V94
 2026-12-17T18:00:00+01:00 praga _wAomuD6sOM
 2026-12-18T10:00:00+01:00 atrapado MQnxWjz0oKU
+# 2026-12-09: el usuario pide NO subir ni programar más vídeos (ver CLAUDE.md). Sin subir: mimica, gordo, aparcar, flota. Avisos de subida de mimica y gordo desactivados.
