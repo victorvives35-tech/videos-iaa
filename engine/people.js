@@ -14,7 +14,7 @@
 //   mouth: number | 'voice' (lip sync to the narration, C3) | 'babble' (chatter that never syncs)
 //   at: 'cam' | Vector3 | [x, y, z] | Character | Object3D | keys [[t, target], [t1, null]] (null = free gaze)
 //   walk: walkPath(...) result (distance-driven gait; x/z may then be null to take the path position and heading)
-//   react: [t0, 'take' | 'laugh' | 'cheer' | 'wince' | 'slump' | 'nod' | 'shake' | 'point' | 'fist' | 'clap' | 'flinch', opts]
+//   react: [t0, 'take' | 'laugh' | 'cheer' | 'wince' | 'slump' | 'nod' | 'shake' | 'point' | 'fist' | 'clap' | 'flinch' | 'fall', opts]
 //          or a list of them;  jump: [t0, { h, dur }]
 //   life: false (old behaviour for this character) | { listen, weight, beats, gaze, look, sacc, blink, dangle, drift: false }
 // Every value is a pure function of t (frames are rendered in parallel).
@@ -65,7 +65,7 @@ export function exprAt(t, keys) {
 // ------------------------------------------------------------------ reactions
 // Closed-form envelopes of a = t - t0: anticipation (a small opposite move), a spring main action, a damped settle.
 // Each returns offsets { headPitch, headRoll, headYaw, lean, side, y, crouch, pose, k, browLift, expr, mouth, ik }.
-const R0 = () => ({ headPitch: 0, headRoll: 0, headYaw: 0, lean: 0, side: 0, y: 0, crouch: 0, pose: null, k: 0, browLift: 0, expr: null, mouth: null, ik: null, ikA: 0 });
+const R0 = () => ({ headPitch: 0, headRoll: 0, headYaw: 0, lean: 0, side: 0, y: 0, crouch: 0, tilt: 0, pose: null, k: 0, browLift: 0, expr: null, mouth: null, ik: null, ikA: 0 });
 const REACT = {
   // the cartoon shock-take: squash down, pop up and back with the arms flung open, settle into a held shock
   take(a, o) {
@@ -108,6 +108,16 @@ const REACT = {
   // a startled flinch (quick, small)
   flinch(a) { const e = pulse(a, 0.07) * (a < 0.8 ? 1 : 0); return { crouch: 0.2 * e, headPitch: 0.1 * e, lean: -0.08 * e, pose: 'cower', k: 0.4 * e, browLift: 10 * e }; },
   // clapping (IK, see clap())
+  // a fall (o.dir -1 backwards, 1 forwards): the knees buckle and the arms fly up, then the body tips over rigidly,
+  // accelerating, lands at 0.6 s with a small bounce and stays down (until o.dur, then it gets back up over 0.8 s)
+  fall(a, o) {
+    const d = o.dur ?? 99, dir = o.dir ?? -1, up = 1 - smooth((a - d) / 0.8);
+    const buckle = smooth(a / 0.15) * (1 - smooth((a - 0.15) / 0.3)), x = clamp((a - 0.12) / 0.48, 0, 1);
+    const hit = a - 0.6, bounce = hit > 0 ? 0.16 * Math.exp(-hit / 0.12) * Math.abs(Math.sin(TAU * 2.6 * hit)) : 0;
+    const tip = (1.42 * x * x - bounce) * up;
+    return { crouch: 0.45 * buckle, tilt: dir * tip, y: 0.2 * Math.sin(Math.abs(tip)), headPitch: dir * -0.25 * x * up, pose: 'open', k: (0.9 * smooth(a / 0.12) - 0.4 * smooth(hit / 0.3)) * up,
+      expr: 'shock', browLift: 12 * smooth(a / 0.1) * up, mouth: 0.15 * up };
+  },
   clap(a, o) { const d = o.dur ?? 1.6, e = sstep(0, 0.15, a) * (1 - sstep(d - 0.3, d, a)); return { ik: 'clap', ikA: e, expr: 'happy', mouth: 0.35 * e, headPitch: -0.05 * e }; },
 };
 export const REACTIONS = Object.keys(REACT);
@@ -127,7 +137,7 @@ function reactSum(t, spec) {
     if (t0 == null) continue;
     const r = react(t, t0, kind, o);
     if (t >= t0 - 0.2) out.t0s.push(t0);
-    for (const k of ['headPitch', 'headRoll', 'headYaw', 'lean', 'side', 'y', 'crouch', 'browLift']) out[k] += r[k] || 0;
+    for (const k of ['headPitch', 'headRoll', 'headYaw', 'lean', 'side', 'y', 'crouch', 'tilt', 'browLift']) out[k] += r[k] || 0;
     if (r.pose && Math.abs(r.k) > bestK) { bestK = Math.abs(r.k); out.pose = r.pose; out.k = r.k; }
     if (r.ik) { out.ik = r.ik; out.ikA = Math.max(out.ikA, r.ikA); out.ikT0 = t0; }
     if (t >= t0 && t0 >= lastT) { lastT = t0; if (r.expr) out.expr = r.expr; if (r.mouth != null) out.mouth = r.mouth; }
@@ -154,7 +164,7 @@ export function people(ctx, opts = {}) {
   const W3 = opts.W3 || ((s, x, y, z) => V(x, y, z).add(orig(s)));
   const LIFE = opts.life ?? (tl && tl.settings && tl.settings.life === 'off' ? false : true);
   Character.tl = tl || Character.tl;
-  if (scene) Character.install(scene);
+  if (scene) Character.install(scene, ctx.camera);
 
   // ---- voice helpers (the narrated speaker): speaking activity, word beats and brow lifts from tl.words
   let act = null, beatList = null, hlList = null;
@@ -266,6 +276,8 @@ export function people(ctx, opts = {}) {
     const sc = o.size || c.root.userData.s0 || 1;
     const P0 = orig(set);
     c.root.position.set(P0.x + px, val(o.y, t) + P0.y + (R.y + (J ? J.y : 0)) * sc, P0.z + pz);
+    // a fall tips the body about its own right axis (Y then X); otherwise the old order
+    if (life) c.root.rotation.order = R.tilt ? 'YXZ' : 'XYZ';
     c.root.rotation.set(0, o.face ? yawTo(px, pz, o.face[0], o.face[1]) : o.yaw != null ? val(o.yaw, t) : path ? path.yaw : 0, 0);
     c.root.scale.setScalar(sc);
     // pose
@@ -302,7 +314,7 @@ export function people(ctx, opts = {}) {
     const crouch = R.crouch + (J ? J.crouch : 0);
     if (life && crouch > 0 && !sitK && !kneelK) c.crouch(Math.min(1, crouch));
     if (o.roll) c.root.rotation.z = val(o.roll, t);
-    if (o.tilt) c.root.rotation.x = val(o.tilt, t);
+    if (o.tilt || R.tilt) c.root.rotation.x = val(o.tilt, t) + R.tilt;
     if (life && R.ik === 'clap') clap(c, t, R.ikA, { t0: R.ikT0 });
     // face
     let expr = o.expr, exprSince = null, exprNext = null;
@@ -364,7 +376,9 @@ export function people(ctx, opts = {}) {
     const s = (I(t + w / 2) - I(t - w / 2)) / w, v = (sl(t + w / 2) - sl(t - w / 2)) / w;
     const poly = (ss) => { ss = clamp(ss, 0, S[n - 1]); for (let i = 0; i < n - 1; i++) if (ss <= S[i + 1] && S[i + 1] > S[i]) { const u = (ss - S[i]) / (S[i + 1] - S[i]); return [lerp(X[i], X[i + 1], u), lerp(Z[i], Z[i + 1], u)]; } return [X[n - 1], Z[n - 1]]; };
     const smoothP = (ss, r) => { const rr = Math.max(0, Math.min(d.R, ss - r.s0, r.s1 - ss)); if (rr < 1e-4) return poly(ss); let ax = 0, az = 0; for (let k = -2; k <= 2; k++) { const q = poly(ss + rr * k / 2); ax += q[0]; az += q[1]; } return [ax / 5, az / 5]; };
-    const heading = (ss, r) => { const a = smoothP(Math.max(r.s0, ss - 0.04), r), b = smoothP(Math.min(r.s1, ss + 0.04), r); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
+    // the heading is the chord of the polyline across the rounding window (the derivative of its box-filtered average): it
+    // turns smoothly through a corner instead of in steps
+    const heading = (ss, r) => { const rr = Math.max(0.04, Math.min(d.R, ss - r.s0, r.s1 - ss)), a = poly(Math.max(r.s0, ss - rr)), b = poly(Math.min(r.s1, ss + rr)); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
     const hs = (r) => heading(r.s0 + 0.03, r), he = (r) => heading(r.s1 - 0.03, r);
     const faceYaw = (P) => (o.face == null ? null : Array.isArray(o.face) ? Math.atan2(o.face[0] - P[0], o.face[1] - P[1]) : o.face);
     const yaw0 = o.yaw0 ?? (runs.length ? hs(runs[0]) : (faceYaw([X[0], Z[0]]) ?? 0));
@@ -376,10 +390,11 @@ export function people(ctx, opts = {}) {
       const pos = prev ? [X[prev.i1], Z[prev.i1]] : [X[0], Z[0]];
       const fy = faceYaw(pos);
       const target = next ? hs(next) : (fy ?? from);
-      const dl = wrap(target - from), lead = 0.2 + 0.3 * Math.abs(dl) / Math.PI;
-      const tT = next ? next.tA - lead : (prev ? prev.tB : -1e9) + 0.05;
-      const k = spring(tt - tT, 2.2, 0.85), kd = (spring(tt - tT + 0.01, 2.2, 0.85) - spring(tt - tT - 0.01, 2.2, 0.85)) / 0.02;
-      const arc = Math.abs(dl) * 0.22 * d.sc;
+      // a bigger turn takes longer (0.35 s for a glance over the shoulder, 0.95 s to turn right round) and starts earlier
+      const dl = wrap(target - from), ad = Math.abs(dl), Td = 0.35 + 0.6 * ad / Math.PI, f = 4 / (0.85 * Td * TAU), lead = 0.6 * Td;
+      const tT = next ? next.tA - lead : (prev ? prev.tB : -1e9) + 0.05, sp = (x) => spring(x, f, 0.85);
+      const k = sp(tt - tT), kd = (sp(tt - tT + 0.01) - sp(tt - tT - 0.01)) / 0.02;
+      const arc = ad * 0.13 * d.sc;
       return { yaw: from + dl * k, arc, k, vt: arc * kd };
     };
     let cur = null;
@@ -394,7 +409,7 @@ export function people(ctx, opts = {}) {
     } else {
       const P = poly(s), dw = dwell(t);
       out.x = P[0]; out.z = P[1]; out.yaw = dw.yaw;
-      if (dw.arc > 0.01 && dw.k > 0 && dw.k < 0.999) { out.turning = true; out.L = 0.11 * d.sc; out.p = 0.3 + dw.arc * dw.k / (2 * out.L); out.lift = clamp(dw.vt / 0.35, 0, 1); }
+      if (dw.arc > 0.01 && dw.k > 0 && dw.k < 0.999) { out.turning = true; out.L = 0.14 * d.sc; out.p = 0.3 + dw.arc * dw.k / (2 * out.L); out.lift = clamp(dw.vt / 0.35, 0, 1); }
     }
     return out;
   }

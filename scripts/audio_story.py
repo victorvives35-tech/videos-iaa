@@ -1,12 +1,30 @@
 #!/usr/bin/env python3
 """Music, effects and voice mix for story-mode videos (@engine: story).
 
-    python3 scripts/audio_story.py build/emus   -> build/emus/final_audio.wav (-14 LUFS)
+    python3 scripts/audio_story.py build/emus   -> build/emus/final_audio.wav (-14 LUFS, <= -1 dBTP after AAC,
+                                                   48 kHz, 24-bit, stereo) + build/emus/mix_stats.json
+    STEMS=1 ...        also writes buses.npz (mono bed/sfx/voice for qa.py, side_bed/side_sfx when stereo)
+    AUDIO_MIX=2 ...    the film mix for this run (same as "@mix: 2" in the script); AUDIO_PLACES=1 logs placements
+
+Mux the WAV untouched: -c:a aac -b:a 256k -ar 48000 -ac 2 (see the master section at the end).
 
 Almost everything is synthesised here (only a few one-shot samples come from
 assets/sfx), so a story costs no sound-effect credits. The score is a 16-bar
 march built from those samples plus synthetic snare, piccolo and brass; each
 story has a score function that arranges it shot by shot and places its effects.
+
+Tools for scores (times in seconds, gains linear, pan -1 left .. 1 right; all optional, old scores need none):
+    place(buf, x, t, gain=1.0, pan=0.0)       pan / stereo samples go to an M/S side channel: mono fold-down unchanged
+    load(name, stereo=True)                   a library sample as (2, n): place() splits it into mid and side
+    vary(x, key)                              deterministic pitch/gain/tilt variant (no machine-gun repeats)
+    bed_loop(buf, x_or_fn, a, b, gain, xfade=0.4, width=0.0)   seamless (and stereo) ambience bed
+    ROOMS.update({"temple": "temple", "street": ("outdoor", 0.15)})   per-location reverb on effects (shot-name prefixes)
+    hero(x, t, gain, pan, drop_music=0.0)     a story-defining impact that really hits (1-3 per video)
+    riser(buf, t_hit, dur=1.2) / stinger(buf, t, "hit"|"dark"|"comic"|"magic") / drop(music, t0, t1, depth)
+    swell_gaps(db=5.0)                        the music breathes in narration gaps and the tail ("@swell: 5" too)
+The film mix (@mix: 2) adds on top: wide music, panned/varied whooshes, repeat variation of library samples,
+seamless stereo loop_at in indy, speech-band ducking (music keeps its low end under the voice) and a voice
+high-pass + light de-esser.
 """
 import json
 import os
@@ -14,6 +32,7 @@ import re
 import subprocess
 import sys
 import wave
+import zlib
 
 import numpy as np
 
@@ -26,6 +45,17 @@ N = int(DUR * SR) + SR
 cues = sorted(tl["cues"], key=lambda c: c["t"])
 words = tl["words"]
 STORY = tl["settings"].get("story")
+# mix level: 1 = the classic mix (only the stereo true-peak master is new); 2 (@mix: 2 in the script, or AUDIO_MIX=2) adds
+# the film mix: wide music, stereo ambiences, seamless loops, varied repeats, panned whooshes, speech-band ducking and the
+# voice clean-up. Panning (place(..., pan=)), ROOMS, the hero lane and the riser/stinger/drop/swell helpers work at any level.
+def _num(v, default):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return default
+
+
+MIX = int(_num(os.environ.get("AUDIO_MIX") or tl["settings"].get("mix"), 1))
 rng = np.random.default_rng(11)
 tt = np.arange(N) / SR
 
@@ -56,13 +86,29 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-def load(name):
+def load(name, stereo=False):
+    """a library one-shot from assets/sfx, leading silence trimmed, peak 1. stereo=True keeps both channels: (2, n),
+    which place() splits into mid and side"""
+    ch = 2 if stereo else 1
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "assets", "sfx", name + ".mp3"),
-                          "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+                          "-f", "f32le", "-ac", str(ch), "-ar", str(SR), "-"], capture_output=True, check=True).stdout
     x = np.frombuffer(pcm, dtype=np.float32).astype(np.float64)
-    pk = np.max(np.abs(x)) + 1e-9
-    start = np.argmax(np.abs(x) > pk * 0.02)
-    return x[max(0, start - 64):] / pk
+    if stereo:
+        x = x.reshape(-1, 2).T
+    a = np.max(np.abs(x), axis=0) if stereo else np.abs(x)
+    pk = np.max(a) + 1e-9
+    start = np.argmax(a > pk * 0.02)
+    x = x[..., max(0, start - 64):] / pk
+    _LIB[id(x)] = (name, x)
+    return x
+
+
+_LIB = {}  # id -> (name, array) of every library sample loaded: repeats of these get varied in the film mix (vary())
+
+
+def seeded(*key):
+    """a local random generator from a stable key (story + key): sounds that use it never shift the global rng stream"""
+    return np.random.default_rng(zlib.crc32(repr((STORY,) + key).encode()))
 
 
 def norm(x, peak=1.0):
@@ -93,14 +139,53 @@ def filt(x, lo=None, hi=None, order=4):
     return np.fft.irfft(X, len(x))
 
 
-def place(buf, x, t, gain=1.0):
+SIDE = {}  # id(buffer) -> [buffer, side]: the M/S side channel of every buffer something was panned into
+
+
+def side_of(buf):
+    """the side channel (S = (R - L) / 2) that goes with buf; created empty on first use"""
+    e = SIDE.get(id(buf))
+    if e is None or e[0] is not buf:
+        e = SIDE[id(buf)] = [buf, np.zeros(len(buf))]
+    return e[1]
+
+
+def place(buf, x, t, gain=1.0, pan=0.0):
+    """add x into buf at t seconds. pan (-1 left .. 1 right) also writes pan/2 of it into buf's side channel, so
+    L = M - S and R = M + S while the mono fold-down stays exactly M (|pan| = 1: about 9.5 dB between the channels).
+    A stereo sample (2, n) from load(..., stereo=True) puts its mid into buf and its side into the side channel."""
     i = int(round(t * SR))
+    two = np.ndim(x) == 2
+    if MIX >= 2 and _SCORING and not two and len(buf) == N and id(x) in _LIB and _LIB[id(x)][1] is x:
+        x = _repeat_vary(x, t)
     if i < 0:
-        x = x[-i:]
+        x = x[..., -i:]
         i = 0
-    j = min(len(buf), i + len(x))
-    if j > i:
-        buf[i:j] += x[: j - i] * gain
+    j = min(len(buf), i + x.shape[-1])
+    if j <= i:
+        return
+    mid = (x[0] + x[1]) * 0.5 if two else x
+    buf[i:j] += mid[: j - i] * gain
+    if _PLOG is not None and _SCORING and len(buf) == N:  # AUDIO_PLACES=1: log every placement (repeat check)
+        _PLOG.append([round(t, 3), j - i, zlib.crc32(np.ascontiguousarray(mid[: j - i] * gain).tobytes())])
+    if two or pan:
+        s = side_of(buf)
+        if two:
+            s[i:j] += (x[1, : j - i] - x[0, : j - i]) * (0.5 * gain)
+        if pan:
+            s[i:j] += mid[: j - i] * (0.5 * gain * float(np.clip(pan, -1, 1)))
+
+
+_SCORING = False  # True while the story's score runs (repeat variation only touches the score's own placements)
+_SEEN = {}
+_PLOG = [] if os.environ.get("AUDIO_PLACES") else None
+
+
+def _repeat_vary(x, t):
+    """film mix: the 2nd, 3rd... placement of the same library sample gets a deterministic variation (no machine gun)"""
+    name = _LIB[id(x)][0]
+    k = _SEEN[name] = _SEEN.get(name, 0) + 1
+    return x if k == 1 else vary(x, (name, k))
 
 
 def pitch(x, semis):
@@ -134,6 +219,186 @@ def steps(segs, ramp=0.15):
     w = max(1, int(ramp * SR))
     c = np.cumsum(np.concatenate([np.zeros(w), y]))
     return (c[w:] - c[:-w]) / w
+
+
+def vary(x, key, semis=0.7, db=1.5, tilt=2.0):
+    """a deterministic variation of a one-shot (mono or (2, n)): pitch +-semis, gain +-db, a tilt EQ of +-tilt dB
+    around 1 kHz and, for sounds over 0.5 s, a 0-10 ms trim of the start. Same key -> same variant (local seed)."""
+    u = seeded("vary", key).uniform(-1, 1, 4)
+
+    def one(c):
+        y = pitch(c, u[0] * semis) if semis else np.array(c, dtype=np.float64)
+        if tilt:
+            n = len(y)
+            lp = filt(np.concatenate([y, np.zeros(2048)]), hi=1000, order=2)[:n]
+            y = lp * 10 ** (-u[2] * tilt / 40) + (y - lp) * 10 ** (u[2] * tilt / 40)
+        return y
+
+    y = np.stack([one(c) for c in x]) if np.ndim(x) == 2 else one(x)
+    if y.shape[-1] > 0.5 * SR:
+        y = y[..., int(abs(u[3]) * 0.01 * SR):].copy()
+        y[..., :132] *= np.linspace(0, 1, 132)
+    return y * 10 ** (u[1] * db / 20)
+
+
+def widen(x, width=0.3, lo=300, key="widen", smear=0.02):
+    """a decorrelated copy of x for the side channel (random phase that changes every 1/smear Hz, so transients spread
+    over about smear seconds; high-passed at lo so the bass stays centred). It cancels in the mono fold-down."""
+    n = len(x)
+    if n == 0 or not np.any(x):
+        return np.zeros(n)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    knots = np.arange(0, SR / 2 + 2 / smear, 1 / smear)
+    ph = np.interp(f, knots, seeded("widen", key).uniform(-np.pi, np.pi, len(knots)))
+    return filt(np.fft.irfft(np.fft.rfft(x) * np.exp(1j * ph), n), lo=lo) * width
+
+
+# rooms: a score opts in with ROOMS.update({shot-name prefix: preset or (preset, send)}). The effects (and 0.3 x the
+# music) of those shots go to a synthetic stereo reverb; the narrator stays dry (a voice-over, not in the room).
+ROOMS = {}
+ROOM_PRESETS = {  # rt60 s, pre-delay s, send (amplitude of the dry signal sent to a unit-energy IR)
+    "outdoor": (0.4, 0.012, 0.12), "room": (0.6, 0.008, 0.18), "hall": (1.1, 0.02, 0.24), "cinema": (1.1, 0.02, 0.24),
+    "stone": (2.2, 0.03, 0.32), "temple": (2.4, 0.03, 0.32), "cave": (3.0, 0.04, 0.34)}
+
+
+def ir(rt60, predelay=0.02, lo=200, hi=6000, key="ir"):
+    """a synthetic stereo impulse response (2, n): independent L/R noise decaying exponentially to -60 dB at rt60
+    after the pre-delay, band-limited lo..hi, highs fading faster than lows; unit energy per channel"""
+    r = seeded("ir", key)
+    n = int((predelay + rt60 * 1.1) * SR)
+    t = np.arange(n) / SR - predelay
+    env = np.where(t >= 0, 10 ** (-3 * np.maximum(t, 0) / (rt60 * 1.09)), 0.0) * smooth(t / 0.004)  # 1.09: the darkening
+    w = np.clip(t / rt60, 0, 1)
+    out = []
+    for _ in range(2):
+        nz = r.standard_normal(n) * env
+        y = filt(nz, lo=lo, hi=hi) * (1 - w) + filt(nz, lo=lo, hi=hi / 3) * w
+        out.append(y / np.sqrt(np.sum(y ** 2) + 1e-20))
+    return np.stack(out)
+
+
+def conv(x, h):
+    """FFT convolution of mono x with h (n,) or (2, n), cut to len(x)"""
+    nf = 1 << int(np.ceil(np.log2(len(x) + h.shape[-1])))
+    return np.fft.irfft(np.fft.rfft(x, nf) * np.fft.rfft(h, nf, axis=-1), nf, axis=-1)[..., : len(x)]
+
+
+def room_returns(src):
+    """(mid, side) of the ROOMS reverbs fed by src (mono, N): one convolution per preset, send curves follow the shots"""
+    sends = {}
+    for prefix, spec in ROOMS.items():
+        preset, send = (spec, None) if isinstance(spec, str) else spec
+        rt60, pre, s0 = ROOM_PRESETS[preset]
+        spans = [(s["t0"], s["t1"], s0 if send is None else send) for s in SHOTS if s["name"].startswith(prefix)]
+        if spans:
+            sends[preset] = sends.get(preset, 0) + steps(spans, 0.25)
+    mid, sd = np.zeros(N), np.zeros(N)
+    for preset, curve in sends.items():
+        rt60, pre, _ = ROOM_PRESETS[preset]
+        w = conv(src * curve, ir(rt60, pre, key=preset))
+        mid += (w[0] + w[1]) * 0.5
+        sd += (w[1] - w[0]) * 0.5
+    return mid, sd
+
+
+SPEECH = (300, 5000)  # the band where music and effects mask the narration (film-mix ducking measures here)
+
+
+def split_apply(x, g, f=250):
+    """apply gain curve g above f Hz and only half its dB below (complementary split: with g = 1 it returns x)"""
+    lo = filt(x, hi=f)
+    return lo * np.sqrt(g) + (x - lo) * g
+
+
+def voice_clean(v):
+    """film mix, voice decode only: a 70 Hz high-pass and a light split-band de-esser. The 4.5-10 kHz band is pulled
+    down (80 % of the excess, at most 12 dB, 5 ms blocks, ~40 ms release) only where it rises above the median vowel
+    level - 6 dB, so normal consonants are untouched and only hot 's' sounds are tamed"""
+    v = filt(v, lo=70)
+    band = filt(v, lo=4500, hi=10000, order=8)
+    rest = v - band
+    blk = int(0.005 * SR)
+    nb = len(v) // blk
+    if nb < 10:
+        return v
+    rms = lambda x: np.sqrt(np.mean(x[: nb * blk].reshape(nb, blk) ** 2, axis=1))
+    rb, rr = rms(band), rms(rest)
+    rb = np.max([np.roll(rb, d) for d in (-1, 0, 1)], axis=0)
+    talk = rr > 0.1 * np.percentile(rr, 90)
+    if talk.sum() < 10:
+        return v
+    thr = np.median(rr[talk]) * 10 ** (-6 / 20)
+    red = np.minimum(np.maximum(20 * np.log10((rb + 1e-12) / thr), 0) * 0.8, 12.0)
+    out, y = np.empty(nb), 0.0
+    for i, x in enumerate(red):  # instant attack, ~40 ms release
+        y = x if x > y else y + 0.12 * (x - y)
+        out[i] = y
+    g = 10 ** (-np.interp(np.arange(len(v)), np.arange(nb) * blk + blk / 2, out) / 20)
+    return rest + band * g
+
+
+def with_rng(key, fn, *args, **kw):
+    """run a generator that draws from the global rng (babble, wind, noise...) on its own seed instead, so it can be
+    rendered at any length without shifting every random sound after it"""
+    global rng
+    old, rng = rng, seeded("rng", key)
+    try:
+        return fn(*args, **kw)
+    finally:
+        rng = old
+
+
+def trim_quiet(x, win=0.05, thr=0.7):
+    """cut the faded-in / faded-out ends of a loop buffer (50 ms blocks under thr x the median level)"""
+    blk = int(win * SR)
+    nb = len(x) // blk
+    if nb < 4:
+        return x
+    r = np.sqrt(np.mean(x[: nb * blk].reshape(nb, blk) ** 2, axis=1))
+    ok = r >= thr * np.median(r)
+    a, b = int(np.argmax(ok)), nb - int(np.argmax(ok[::-1]))
+    return x[a * blk:b * blk] if b - a >= 4 else x
+
+
+def bed_loop(buf, x, a, b, gain=1.0, xfade=0.4, key=None, width=0.0):
+    """an ambience bed over [a, b] seconds. x is a short buffer (looped: copies of 3/4 of it from random offsets, joined
+    by equal-power crossfades of xfade s after its own faded ends are trimmed, so no pulse or step at the seams) or a
+    generator fn(sec) -> buffer (rendered once at full length on its own seed: no loop at all). 0.15 s / 0.2 s fades at
+    the ends. width > 0 also puts a decorrelated copy in the side channel: a stereo bed that cancels in mono."""
+    n = int(round((b - a) * SR))
+    if n <= 0:
+        return
+    key = ("bed", round(a, 3), round(b, 3)) if key is None else key
+    if callable(x):
+        y = np.asarray(with_rng(key, x, b - a), dtype=np.float64)[:n]
+        y = np.concatenate([y, np.zeros(n - len(y))])
+    else:
+        x = trim_quiet(np.asarray(x, dtype=np.float64))
+        lx = len(x)
+        xf = max(1, int(min(xfade, lx / SR / 4) * SR))
+        seg = min(lx, max(2 * xf + 1, int(lx * 0.75)))
+        fi, fo = np.sin(np.linspace(0, np.pi / 2, xf)), np.cos(np.linspace(0, np.pi / 2, xf))
+        r = seeded("bed_loop", key)
+        y = np.zeros(n + seg)
+        pos = k = 0
+        while pos < n:
+            o = int(r.integers(0, lx - seg + 1))
+            c = x[o:o + seg].copy()
+            if k:
+                c[:xf] *= fi
+            c[-xf:] *= fo
+            y[pos:pos + seg] += c
+            pos += seg - xf
+            k += 1
+        y = y[:n]
+    y = y * ar(n, 0.15, 0.2)
+    place(buf, y, a, gain)
+    if width:
+        i = int(round(a * SR))
+        sd = side_of(buf)
+        j = min(len(sd), i + n)
+        if j > i:
+            sd[i:j] += widen(y, width, 200, ("bed", key))[: j - i] * gain
 
 
 # ---------------------------------------------------------------- instruments
@@ -234,6 +499,7 @@ BASE = {"pizz": 60, "marimba": 72, "bass": 36}
 
 stems = {k: np.zeros(L + 3 * SR) for k in ["kick", "snare", "bass", "keys", "lead", "pic", "cym"]}
 KICK, SN, CR = kick_drum(), snare(), crash()
+_LIB[id(CR)] = ("crash", CR)  # the shared crash: varied when a film-mix score repeats it on a full-length bus
 for b in range(BARS):
     t0 = b * BAR
     ch = PROG[b]
@@ -301,10 +567,115 @@ def music_track(plan, stops=(), restarts=(), M=None, speed=None):
 
 
 # ---------------------------------------------------------------- sound effects
+_WHOOSH2 = []
+
+
 def whoosh_all(buf):
+    """a whoosh before every whip-pan (cam cue ending in !). Film mix: the stereo sample, varied per whip and swinging
+    left/right"""
+    k = 0
     for s in SHOTS:
         if s["whip"] and s["t0"] > 0.3:
-            place(buf, S["whoosh"], s["t0"] - 0.12, 0.5)
+            if MIX < 2:
+                place(buf, S["whoosh"], s["t0"] - 0.12, 0.5)
+                continue
+            if not _WHOOSH2:
+                _WHOOSH2.append(load("whoosh", stereo=True))
+            k += 1
+            place(buf, vary(_WHOOSH2[0], ("whoosh", k)), s["t0"] - 0.12, 0.5, pan=0.5 if k % 2 else -0.5)
+
+
+# ---------------------------------------------------------------- dynamics helpers (any score, any mix level)
+_RISER = []
+
+
+def riser(buf, t_hit, dur=1.2, gain=1.0, sample=False, pan=0.0, key=None):
+    """a build-up that lands exactly on t_hit (s): a synthesized sweep (noise bands climbing from ~300 Hz to ~10 kHz
+    and a tone gliding up an octave, swelling to the hit and cut there, dur s long) or, sample=True, the library riser
+    (varied per key) with its loudest point on t_hit. Seeded locally: it never shifts the global rng."""
+    key = ("riser", round(t_hit, 3)) if key is None else key
+    if sample:
+        if not _RISER:
+            _RISER.append(load("riser"))
+        x = vary(_RISER[0], key)
+        pk = int(np.argmax(np.convolve(np.abs(x), np.ones(441) / 441, "same")))
+        place(buf, fade_out(x[: pk + int(0.01 * SR)], 0.01), t_hit - pk / SR, gain, pan)
+        return
+    n = int(dur * SR)
+    u = np.arange(n) / n
+    nz = seeded("riser", key).standard_normal(n)
+    y = np.zeros(n)
+    for c in 300 * 2 ** np.arange(0, 5.5, 0.5):
+        y += filt(nz, lo=c / 1.3, hi=c * 1.3) * np.exp(-((u - np.log2(c / 300) / 5) / 0.2) ** 2)
+    ph = 2 * np.pi * np.cumsum(220 * 2 ** u) / SR
+    y = norm(y) + 0.25 * (np.sin(ph) + 0.3 * np.sin(2 * ph))
+    y *= u ** 2
+    y[-int(0.006 * SR):] *= np.linspace(1, 0, int(0.006 * SR))
+    place(buf, norm(y), t_hit - dur, gain, pan)
+
+
+def _stinger_parts(kind, key):
+    if kind == "dark":
+        return [(timpani(29, 2.0), 0.0, 0.6), (brass([36, 43, 48, 51], 1.8, bright=0.5), 0.0, 0.45)]
+    if kind == "comic":
+        return [(slide_whistle(500, 1400, 0.3), -0.3, 0.35), (woodblock(), 0.0, 0.4), (vary(CR, key), 0.0, 0.2)]
+    if kind == "magic":
+        return [(glock(m), 0.06 * i, 0.3) for i, m in enumerate((84, 88, 91, 96, 100))] + [(vary(CR, key), 0.0, 0.15)]
+    return [(vary(CR, key), 0.0, 0.5), (timpani(31, 1.6), 0.0, 0.55), (brass([43, 50, 55, 59, 62], 1.6, bright=0.9), 0.0, 0.4)]
+
+
+def stinger(buf, t, kind="hit", gain=1.0, key=None):
+    """an orchestral accent at t (s) from the score's own instruments: 'hit' (crash + timpani + bright brass chord),
+    'dark' (low timpani + dark low brass), 'comic' (slide whistle up into a woodblock), 'magic' (glockenspiel
+    sparkle); varied per key, seeded locally. Put it on the hits bus (music level) or the HERO lane."""
+    key = ("stinger", kind, round(t, 3)) if key is None else key
+    for x, dt, g in with_rng(key, _stinger_parts, kind, key):
+        place(buf, x, t + dt, g * gain)
+
+
+def drop(buf, t0, t1, depth=1.0, fin=0.06, fout=0.25):
+    """take a bus out (depth 1 = silence, 0.5 = -6 dB) from t0 (reached after fin s) until t1 (back over fout s), in
+    place, side channel included; returns buf. Replaces the hand-written 'music *= 1 - smooth(...)' lines."""
+    c = 1 - depth * smooth((tt[: len(buf)] - t0) / max(fin, 1e-3)) * (1 - smooth((tt[: len(buf)] - t1) / max(fout, 1e-3)))
+    buf *= c
+    e = SIDE.get(id(buf))
+    if e is not None and e[0] is buf:
+        e[1] *= c
+    return buf
+
+
+MIXOPT = {"swell": _num(tl["settings"].get("swell"), 0.0)}
+
+
+def swell_gaps(db=5.0):
+    """let the music bed rise up to db dB in narration gaps of 0.6 s or more and in the final tail (ramps finish
+    before the next word, so the voice rule while talking is untouched). Call it once from a score, or @swell: 5."""
+    MIXOPT["swell"] = float(db)
+
+
+def gap_curve(db, min_gap=0.6, ramp=0.2):
+    """the swell_gaps gain curve: +db dB inside narration gaps >= min_gap s and after the last word, 1 elsewhere
+    (steps() ramps lag by `ramp`, so each rise starts 50 ms after a word and the fall ends 20 ms before the next)"""
+    if not words or db <= 0:
+        return np.ones(N)
+    segs = [(p["end"] + 0.05, w["start"] - ramp - 0.02, 1.0) for p, w in zip(words, words[1:]) if w["start"] - p["end"] >= min_gap]
+    segs.append((words[-1]["end"] + 0.05, DUR + 1, 1.0))
+    segs = [(a, b, v) for a, b, v in segs if b > a]
+    return 1 + (10 ** (db / 20) - 1) * steps(segs, ramp)
+
+
+# the hero lane: 1-3 story-defining impacts per video (the gunshot, the slam) that must hit. Their first 60 ms may come
+# level with the voice (a transient exemption from the 8 dB effects rule, at most 4.4 dB of ducking); the body after
+# that is ducked like any effect.
+HERO = np.zeros(N)
+HERO_T = []
+
+
+def hero(x, t, gain=1.0, pan=0.0, drop_music=0.0):
+    """place a hero impact x at t (s). drop_music > 0 takes the music out by that depth from 0.15 s before the hit
+    until 0.4 s after it, so the hit lands in a hole"""
+    place(HERO, x, t, gain, pan)
+    HERO_T.append((t, drop_music))
 
 
 def wind(gain_curve):
@@ -6266,6 +6637,11 @@ def score_indy():
 
     sfx = np.zeros(N)
     hits = np.zeros(N)
+    if MIX >= 2:  # film mix: the market and the camp outdoors, the cinema hall, the stone temple
+        ROOMS.update({"hook": "outdoor", "tun": "outdoor", "plan": "outdoor", "sword": "outdoor", "whip": "outdoor",
+                      "take": "outdoor", "twirl": "outdoor", "bang": "outdoor", "fall": "outdoor", "sick": "room",
+                      "cinema": "cinema", "record": "cinema", "temple": "temple", "end": "temple"})
+        swell_gaps(5.0)
     whoosh_all(sfx)
     CLAP = load("clap")
     CHEER = load("cheer")
@@ -6277,6 +6653,8 @@ def score_indy():
             t += every * rng.uniform(0.9, 1.1)
 
     def loop_at(x, a, b, gain):
+        if MIX >= 2:  # film mix: seamless, stereo
+            return bed_loop(sfx, x, a, b, gain, width=0.7)
         n = int((b - a) * SR)
         y = np.tile(x, n // len(x) + 1)[:n] * ar(n, 0.15, 0.2)
         place(sfx, y, a, gain)
@@ -6403,7 +6781,10 @@ def score_indy():
     # ...and you: the gun out, one shot that echoes round the square; silence
     place(sfx, rustle(0.2), 37.6, 0.15)
     place(sfx, click(), 37.85, 0.2)
-    place(sfx, gunshot(), 37.97, 0.75)
+    if MIX >= 2:  # film mix: the shot that ends the fight is the story's hero impact
+        hero(gunshot(), 37.97, 1.3)
+    else:
+        place(sfx, gunshot(), 37.97, 0.75)
     place(sfx, filt(gunshot(), hi=1200), 38.17, 0.12)
     place(sfx, filt(gunshot(), hi=800), 38.42, 0.06)
     place(hits, timpani(31, 1.6), 37.98, 0.35)
@@ -6468,7 +6849,12 @@ def score_indy():
 
 
 SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy}
+_SCORING = True
 music, hits, sfx = SCORES[STORY]()
+_SCORING = False
+if _PLOG is not None:
+    json.dump({"placements": len(_PLOG), "exact_repeats": len(_PLOG) - len({(p[1], p[2]) for p in _PLOG}),
+               "log": _PLOG}, open(f"{build}/places.json", "w"))
 
 # ---------------------------------------------------------------- voice, ducking, master
 vfile = f"{build}/voice.wav" if os.path.exists(f"{build}/voice.wav") else f"{build}/voice.mp3"
@@ -6507,7 +6893,8 @@ voice = np.zeros(N)
 if os.path.exists(vfile):
     pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", vfile, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
                          capture_output=True, check=True).stdout
-    place(voice, np.frombuffer(pcm, dtype=np.float32).astype(np.float64), tl["lead"])
+    v0 = np.frombuffer(pcm, dtype=np.float32).astype(np.float64)
+    place(voice, voice_clean(v0) if MIX >= 2 else v0, tl["lead"])
     voice = level_voice(voice, words)
 else:  # dry run: no narration yet
     print("audio: no voice file, mixing music and effects only")
@@ -6517,19 +6904,56 @@ venv = (c[win:] - c[:-win]) / win
 venv = np.clip(venv / (np.percentile(venv[venv > 1e-4], 90) + 1e-9), 0, 1) if np.any(venv > 1e-4) else venv * 0
 duck = 1 - 0.55 * venv
 
-music = norm(music) if np.max(np.abs(music)) > 0 else music
-bed = (music * 0.22 + hits * 0.2) * duck
+
+
+def bus_side(b):
+    e = SIDE.get(id(b))
+    return e[1] if e is not None and e[0] is b else np.zeros(N)
+
+
+# the side channels of the three buses; a side panned into a temporary buffer that the score later summed into a bus
+# (or a bus the score replaced, e.g. np.tanh(sfx)) goes with the effects
+s_music, s_hits, s_sfx = bus_side(music), bus_side(hits), bus_side(sfx)
+for e in SIDE.values():
+    if len(e[1]) == N and not any(e[0] is b for b in (music, hits, sfx, HERO)):
+        s_sfx = s_sfx + e[1]
+mpk = np.max(np.abs(music))
+if mpk > 0:
+    music, s_music = norm(music), s_music * (1.0 / (mpk + 1e-9))
+for t_h, d_h in HERO_T:  # the music makes a hole for each hero hit that asks for one
+    if d_h:
+        c = 1 - d_h * smooth((tt - (t_h - 0.15)) / 0.06) * (1 - smooth((tt - (t_h + 0.4)) / 0.3))
+        music, s_music = music * c, s_music * c
+if MIXOPT["swell"] > 0:  # the bed breathes in the narration gaps and the tail
+    c = gap_curve(MIXOPT["swell"])
+    music, s_music = music * c, s_music * c
+if MIX >= 2:  # film mix: the music opens out (a decorrelated copy above 300 Hz in the side; it cancels in mono)
+    s_music = s_music + widen(music, 0.3, 300, "music")
+if MIX >= 2:  # film mix: the first-stage duck takes only half its dB below 250 Hz (bass and drums hardly mask speech)
+    bed, s_bed = split_apply(music * 0.22 + hits * 0.2, duck), split_apply(s_music * 0.22 + s_hits * 0.2, duck)
+else:
+    bed = (music * 0.22 + hits * 0.2) * duck
+    s_bed = (s_music * 0.22 + s_hits * 0.2) * duck
 fx = sfx * 0.28 * (1 - 0.3 * venv)
+s_fx = s_sfx * 0.28 * (1 - 0.3 * venv)
+if ROOMS:  # the score's rooms: effects and a little music into each location's reverb, returned with the effects
+    wm, ws = room_returns(sfx * 0.28 + 0.3 * (music * 0.22 + hits * 0.2))
+    fx, s_fx = fx + wm, s_fx + ws
 
 
-def voice_priority(bus, gap_db, floor=0.12):
-    """while someone is talking, ride this bus down so it stays at least gap_db under the voice (10 ms blocks,
-    a level held across syllables, look-ahead so the dip starts before the word, then a smooth gain curve)"""
+def vp_gain(bus, gap_db, floor=0.12, side=None, band=None):
+    """the gain curve voice_priority applies (see there); with a side channel the louder of L and R is measured;
+    band=(lo, hi) measures voice and bus only in that band (e.g. SPEECH)"""
     blk = int(0.01 * SR)
     nb = len(voice) // blk
     rms = lambda x: np.sqrt(np.mean(x[: nb * blk].reshape(nb, blk) ** 2, axis=1))
     held = lambda r, k: np.max([np.roll(r, d) for d in range(-k, k + 1)], axis=0)
-    vl, bl = held(rms(voice), 12), held(rms(bus), 8)
+    v = voice
+    if band:
+        v, bus = filt(voice, *band), filt(bus, *band)
+        side = filt(side, *band) if side is not None and np.any(side) else None
+    vl = held(rms(v), 12)
+    bl = held(rms(bus) if side is None or not np.any(side) else np.maximum(rms(bus - side), rms(bus + side)), 8)
     talking = vl > 0.12 * np.percentile(vl[vl > 1e-5], 90)
     g = np.where(talking, np.clip(vl * 10 ** (-gap_db / 20) / (bl + 1e-9), floor, 1.0), 1.0)
     g = np.min([np.roll(g, d) for d in range(-6, 7)], axis=0)
@@ -6538,64 +6962,238 @@ def voice_priority(bus, gap_db, floor=0.12):
         y += (0.5 if x < y else 0.06) * (x - y)
         out[i] = y
     g = out
-    curve = np.interp(np.arange(len(bus)), np.arange(nb) * blk + blk / 2, g)
-    return bus * curve
+    return np.interp(np.arange(len(bus)), np.arange(nb) * blk + blk / 2, g)
 
 
-bed = voice_priority(bed, 15.0)   # music and stings: well under the narration
-fx = voice_priority(fx, 8.0)      # effects can sit closer, but never on top of a word
+def voice_priority(bus, gap_db, floor=0.12):
+    """while someone is talking, ride this bus down so it stays at least gap_db under the voice (10 ms blocks,
+    a level held across syllables, look-ahead so the dip starts before the word, then a smooth gain curve)"""
+    return bus * vp_gain(bus, gap_db, floor)
+
+
+if MIX >= 2:
+    # film mix: the rule is kept where speech lives (music >= 15 dB and effects >= 8 dB under the voice in 300-5000 Hz),
+    # the gain goes fully above 250 Hz and half below, then a broadband backstop keeps qa.py's rule (music >= 12 dB,
+    # effects >= 8 dB under the voice in every 10 ms block) so the low end can never cover a word either
+    g = vp_gain(bed, 15.0, side=s_bed, band=SPEECH)
+    bed, s_bed = split_apply(bed, g), split_apply(s_bed, g)
+    g = vp_gain(fx, 8.0, side=s_fx, band=SPEECH)
+    fx, s_fx = split_apply(fx, g), split_apply(s_fx, g)
+    g = vp_gain(bed, 12.5, side=s_bed)
+    bed, s_bed = bed * g, s_bed * g
+    g = vp_gain(bed + fx, 8.0, side=s_bed + s_fx)  # and music + effects together >= 8 dB under (qa: >= 7 per shot)
+    bed, s_bed, fx, s_fx = bed * g, s_bed * g, fx * g, s_fx * g
+g = vp_gain(bed, 15.0, side=s_bed) if MIX < 2 else 1.0   # music and stings: well under the narration
+bed, s_bed = bed * g, s_bed * g
+g = vp_gain(fx, 8.0, side=s_fx)      # effects can sit closer, but never on top of a word
+fx, s_fx = fx * g, s_fx * g
+if HERO_T:  # hero impacts: the attack (60 ms) level with the voice (at most -4.4 dB), the body ducked like effects
+    hb, s_hb = HERO * 0.28, bus_side(HERO) * 0.28
+    att = np.zeros(N)
+    for t_h, _ in HERO_T:
+        i = int(round(t_h * SR))
+        att[max(0, i - int(0.005 * SR)):i + int(0.06 * SR)] = 1.0
+    att = np.minimum(1.0, np.convolve(att, np.ones(int(0.04 * SR)) / int(0.04 * SR))[:N] + att)  # 40 ms release
+    g = att * vp_gain(hb, 0.0, floor=0.6, side=s_hb) + (1 - att) * vp_gain(hb, 8.0, side=s_hb)
+    fx, s_fx = fx + hb * g, s_fx + s_hb * g
 mix = voice + bed + fx
-if os.environ.get("STEMS"):  # debugging: the buses at their final mix levels
-    np.savez(f"{build}/buses.npz", bed=bed, sfx=fx, voice=voice)
+side = s_bed + s_fx  # the stereo side channel: L = mix - side, R = mix + side (all zero unless something was panned)
+if os.environ.get("STEMS"):  # debugging: the buses at their final mix levels (mono keys for qa.py, side_* for stereo)
+    extra = {k: v for k, v in (("side_bed", s_bed), ("side_sfx", s_fx)) if np.any(v)}
+    np.savez(f"{build}/buses.npz", bed=bed, sfx=fx, voice=voice, **extra)
 end_i = int(DUR * SR)
 fade_n = int(0.4 * SR)
-mix[end_i - fade_n:end_i] *= np.linspace(1, 0, fade_n)
-mix = mix[:end_i]
-mix /= np.max(np.abs(mix)) + 1e-9
-mix *= 0.9
+fade = np.ones(end_i)
+fade[end_i - fade_n:] = np.linspace(1, 0, fade_n)
+mix, side = mix[:end_i] * fade, side[:end_i] * fade
+pk = np.max(np.abs(np.concatenate([mix - side, mix + side]))) + 1e-9
+st = np.stack([mix - side, mix + side]) * (0.9 / pk)
 
-raw = f"{build}/mix_raw.wav"
+# ---------------------------------------------------------------- master: stereo, true peak, 48 kHz
+# The master is the delivered stereo file itself (L = R when nothing is panned), measured and limited as stereo at
+# 48 kHz: -14 LUFS integrated (BS.1770-4) and a linked, 4x-oversampled true-peak limiter (-1.5 dBTP in the WAV, so the
+# AAC stays under -1 dBTP). The old mono master was normalised as a mono file and ffmpeg's mono->stereo upmix then
+# dropped each channel 3 dB, so the limiter worked ~3.5 dB harder than needed (up to 11-14 dB on stressed syllables),
+# and its loudnorm "linear" pass silently fell back to dynamic mode. Intermediates are float32, final_audio.wav is
+# 24-bit / 48 kHz / 2 ch. MUX IT UNTOUCHED: ffmpeg -i video.mp4 -i final_audio.wav -c:v copy
+#   -c:a aac -b:a 256k -ar 48000 -ac 2 -shortest ...   (a 44.1 kHz or mono re-encode throws the headroom away again)
+OUT_SR = 48000
+TARGET_I, CEIL_TP = -14.0, -1.0  # the delivered (AAC) file: -14 LUFS, true peak <= -1 dBTP
 
 
-def write_wav(path, x):
-    with wave.open(path, "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+def write_wav(path, x, sr=SR, codec="pcm_f32le"):
+    """x: mono (n,) or (channels, n) floats; codec pcm_f32le (intermediates), pcm_s24le or pcm_s16le"""
+    x = np.atleast_2d(np.asarray(x, dtype=np.float64))
+    if not codec.startswith("pcm_f"):
+        x = np.clip(x, -1, 1)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", str(len(x)), "-i", "-",
+                    "-c:a", codec, path], input=np.ascontiguousarray(x.T.astype(np.float32)).tobytes(), check=True)
+
+
+def resample(x, sr_in, sr_out):
+    """(channels, n) -> (channels, m) with ffmpeg's SoX resampler"""
+    x = np.atleast_2d(np.asarray(x, dtype=np.float64))
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(sr_in), "-ac", str(len(x)), "-i", "-",
+                          "-af", f"aresample={sr_out}:resampler=soxr:precision=28", "-f", "f32le", "-"],
+                         input=np.ascontiguousarray(x.T.astype(np.float32)).tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(pcm, dtype=np.float32).reshape(-1, len(x)).T.astype(np.float64)
 
 
 def measure(path):
-    err = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    """ffmpeg's EBU R128 scanner with true peak: {'I': LUFS, 'LRA': LU, 'TP': dBTP}"""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true:framelog=quiet",
                           "-f", "null", "-"], capture_output=True, text=True).stderr
-    return json.loads(re.findall(r"\{[^{}]*\}", err)[-1])
+    s = err[err.rfind("Summary:"):]
+    get = lambda k: float(re.search(k + r":\s+(-?[\d.]+|-inf)", s).group(1).replace("-inf", "-200"))
+    return {"I": get("I"), "LRA": get("LRA"), "TP": get("Peak")}
 
 
-def limit(x, ceiling=10 ** (-2.0 / 20)):
-    """a look-ahead peak limiter on 2 ms blocks: the odd axe blow or stinger can no longer hold the whole mix down"""
-    blk = int(0.002 * SR)
-    nb = len(x) // blk + 1
-    pk = np.abs(np.concatenate([x, np.zeros(nb * blk - len(x))])).reshape(nb, blk).max(axis=1)
+def k_weight(x, sr):
+    """BS.1770 K-weighting (pre-filter shelf + RLB high-pass) applied in the frequency domain, zero-padded"""
+    x = np.atleast_2d(x)
+    nf = 1 << int(np.ceil(np.log2(x.shape[1] + sr // 2)))
+    z = np.exp(-2j * np.pi * np.fft.rfftfreq(nf, 1 / sr) / sr)
+    K = np.tan(np.pi * 1681.974450955533 / sr)
+    Q, Vh = 0.7071752369554196, 10 ** (3.999843853973347 / 20)
+    Vb = Vh ** 0.4996667741545416
+    a0 = 1 + K / Q + K * K
+    shelf = ((Vh + Vb * K / Q + K * K) + 2 * (K * K - Vh) * z + (Vh - Vb * K / Q + K * K) * z * z) / (a0 + 2 * (K * K - 1) * z + (1 - K / Q + K * K) * z * z)
+    K, Q = np.tan(np.pi * 38.13547087602444 / sr), 0.5003270373238773
+    hp = (1 - 2 * z + z * z) / ((1 + K / Q + K * K) + 2 * (K * K - 1) * z + (1 - K / Q + K * K) * z * z)
+    return np.fft.irfft(np.fft.rfft(x, nf, axis=1) * shelf * hp, nf, axis=1)[:, : x.shape[1]]
+
+
+def lufs(x, sr=OUT_SR):
+    """BS.1770-4 integrated loudness (LUFS) of mono (n,) or (channels, n): 400 ms blocks, 75 % overlap, -70/-10 gates"""
+    y = k_weight(x, sr)
+    blk, hop = int(0.4 * sr), int(0.1 * sr)
+    c = np.concatenate([[0.0], np.cumsum(np.sum(y * y, axis=0))])
+    st0 = np.arange(0, max(1, y.shape[1] - blk + 1), hop)
+    zb = (c[np.minimum(st0 + blk, len(c) - 1)] - c[st0]) / blk
+    lb = -0.691 + 10 * np.log10(zb + 1e-20)
+    zb = zb[lb > -70]
+    if not len(zb):
+        return -70.0
+    rel = -0.691 + 10 * np.log10(np.mean(zb)) - 10
+    zb = zb[-0.691 + 10 * np.log10(zb) > rel]
+    return float(-0.691 + 10 * np.log10(np.mean(zb)))
+
+
+def _tp_taps(K=16, up=4, beta=9.0):
+    """polyphase windowed-sinc taps for the 3 in-between points of a 4x oversampled true-peak meter"""
+    out = []
+    for p in range(1, up):
+        u = np.arange(-K, K + 1) + p / up
+        out.append(np.sinc(u) * np.i0(beta * np.sqrt(np.clip(1 - (u / (K + 1)) ** 2, 0, 1))) / np.i0(beta))
+    return out
+
+
+TP_TAPS = _tp_taps()
+
+
+def tp_env(x):
+    """per-sample |x| including the 4x-oversampled inter-sample peaks that follow each sample (same shape as x)"""
+    if np.ndim(x) == 2:
+        return np.stack([tp_env(c) for c in x])
+    e = np.abs(x)
+    K = (len(TP_TAPS[0]) - 1) // 2
+    for h in TP_TAPS:
+        e = np.maximum(e, np.abs(np.convolve(x, h)[K:K + len(x)]))
+    return e
+
+
+def limit(x, ceiling=10 ** (-2.0 / 20), tp=False, ret_gain=False, sr=SR):
+    """a look-ahead peak limiter on 2 ms blocks: the odd axe blow or stinger can no longer hold the whole mix down.
+    x: mono (n,) or stereo (2, n) with one linked gain; tp=True limits 4x-oversampled true peaks instead of samples;
+    ret_gain=True also returns the per-sample gain curve"""
+    blk = int(0.002 * sr)
+    det = tp_env(x) if tp else np.abs(x)
+    if det.ndim == 2:
+        det = det.max(axis=0)
+    n = len(det)
+    nb = n // blk + 1
+    pk = np.concatenate([det, np.zeros(nb * blk - n)]).reshape(nb, blk).max(axis=1)
     g = np.minimum(1.0, ceiling / (pk + 1e-9))
     g = np.min([np.roll(g, d) for d in range(-3, 4)], axis=0)
     out, y = np.empty_like(g), 1.0
     for k, v in enumerate(g):  # instant attack (the look-ahead already dipped), ~60 ms release
         y = v if v < y else y + 0.033 * (v - y)
         out[k] = y
-    return x * np.interp(np.arange(len(x)), np.arange(nb) * blk + blk / 2, out)
+    gain = np.interp(np.arange(n), np.arange(nb) * blk + blk / 2, out)
+    return (x * gain, gain) if ret_gain else x * gain
 
 
-# bring the mix to about -14 LUFS first, limit the peaks, then the exact two-pass normalisation is a small linear trim
-write_wav(raw, mix)
-m0 = measure(raw)
-m = m0
-for _ in range(3):  # limiting costs a little loudness: aim again
-    mix = limit(mix * 10 ** ((-14.0 - float(m["input_i"])) / 20))
-    write_wav(raw, mix)
-    m = measure(raw)
-    if abs(float(m["input_i"]) + 14) < 0.3:
-        break
-af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-      f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-af", af, "-ar", str(SR), f"{build}/final_audio.wav"], check=True)
-print(f"audio: {DUR:.2f}s, measured {m0['input_i']} LUFS -> limited {m['input_i']} LUFS -> -14 LUFS -> {build}/final_audio.wav")
+def master(x, sr):
+    """linear gain to TARGET_I, then the linked true-peak limiter; iterated because limiting costs a little loudness"""
+    ceil = 10 ** ((CEIL_TP - 0.5) / 20)  # -1.5 dBTP in the WAV: AAC adds up to ~0.4 dB of overshoot on wide stereo
+    i0 = lufs(x, sr)
+    gdb = TARGET_I - i0
+    for it in range(1, 7):
+        y, g = limit(x * 10 ** (gdb / 20), ceil, tp=True, ret_gain=True, sr=sr)
+        i = lufs(y, sr)
+        if abs(i - TARGET_I) < 0.05:
+            break
+        gdb += TARGET_I - i
+    return y, g, {"measured_lufs": round(i0, 2), "makeup_db": round(gdb, 2), "iterations": it, "lufs": round(i, 2)}
+
+
+def gr_stats(g, sr, spans):
+    """limiter gain reduction (dB, 10 ms blocks) inside the given [(t0, t1)] spans"""
+    blk = int(0.01 * sr)
+    nb = len(g) // blk
+    gr = -20 * np.log10(g[: nb * blk].reshape(nb, blk).min(axis=1))
+    m = np.zeros(nb, bool)
+    for a, b in spans:
+        m[int(a * 100):int(np.ceil(b * 100))] = True
+    v = gr[m] if m.any() else np.zeros(1)
+    return {"p50": round(float(np.percentile(v, 50)), 2), "p95": round(float(np.percentile(v, 95)), 2),
+            "max": round(float(v.max()), 2), "over_3db_pct": round(float(np.mean(v > 3) * 100), 1)}
+
+
+def gap_stats(v, bgs, band=None, win=0.4):
+    """voice minus each background (dB) over 400 ms windows while talking (qa.py's talking rule)"""
+    if band:
+        v, bgs = filt(v, *band), {k: filt(x, *band) for k, x in bgs.items()}
+    blk = int(0.01 * SR)
+    nb = len(v) // blk
+    rms = lambda x: np.sqrt(np.mean(x[: nb * blk].reshape(nb, blk) ** 2, axis=1))
+    vl = rms(v)
+    if not np.any(vl > 1e-5):
+        return {}
+    talking = vl > 0.25 * np.percentile(vl[vl > 1e-5], 90)
+    k = int(win * 100)
+    out = {}
+    for name, x in bgs.items():
+        bl = rms(x)
+        d = []
+        for i in range(0, nb - k, k // 2):
+            m = talking[i:i + k]
+            if m.sum() >= k // 2:
+                d.append(10 * np.log10(np.mean(vl[i:i + k][m] ** 2) / (np.mean(bl[i:i + k][m] ** 2) + 1e-20)))
+        d = np.array(d) if d else np.zeros(1)
+        out[name] = {"p5": round(float(np.percentile(d, 5)), 1), "p50": round(float(np.median(d)), 1),
+                     "under_15db_pct": round(float(np.mean(d < 15) * 100), 1), "under_8db_pct": round(float(np.mean(d < 8) * 100), 1)}
+    return out
+
+
+raw = f"{build}/mix_raw.wav"
+write_wav(raw, st)  # the stereo mix before mastering (float32, 44.1 kHz)
+x48 = resample(st, SR, OUT_SR)
+y48, gain48, info = master(x48, OUT_SR)
+write_wav(f"{build}/final_audio.wav", y48, OUT_SR, "pcm_s24le")
+m = measure(f"{build}/final_audio.wav")
+lr = np.corrcoef(y48[0], y48[1])[0, 1] if np.std(y48[0] - y48[1]) > 1e-9 else 1.0
+stats = {"sample_rate": OUT_SR, "channels": 2, "mix_level": globals().get("MIX", 1), **info,
+         "final": {"I": m["I"], "LRA": m["LRA"], "TP": m["TP"]},
+         "limiter_gr_db": {"words": gr_stats(gain48, OUT_SR, [(w["start"], w["end"]) for w in words]),
+                           "all": gr_stats(gain48, OUT_SR, [(0, DUR)])},
+         "stereo": {"lr_corr": round(float(lr), 4),
+                    "side_to_mid_db": round(float(10 * np.log10(np.mean(side ** 2) / np.mean(mix ** 2))), 1) if np.any(side) else None},
+         "rooms": sorted({(v if isinstance(v, str) else v[0]) for v in ROOMS.values()}), "hero_hits": len(HERO_T),
+         "swell_db": MIXOPT["swell"],
+         "gaps_db": gap_stats(voice, {"bed": bed, "sfx": fx}),
+         "gaps_speech_band_db": gap_stats(voice, {"bed": bed, "sfx": fx}, band=(300, 5000))}
+json.dump(stats, open(f"{build}/mix_stats.json", "w"), indent=1)
+print(f"audio: {DUR:.2f}s, mix {MIX}, side {stats['stereo']['side_to_mid_db']} dB, measured {info['measured_lufs']} LUFS -> "
+      f"{m['I']} LUFS, TP {m['TP']} dBTP, LRA {m['LRA']} LU (limiter on words p95 {stats['limiter_gr_db']['words']['p95']} dB) "
+      f"-> {build}/final_audio.wav (48 kHz, 24-bit, stereo)")

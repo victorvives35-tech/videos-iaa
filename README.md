@@ -25,8 +25,10 @@ de ElevenLabs (variable `ELEVENLABS_API_KEY` o el proxy del entorno).
 La librería de sonidos (`assets/sfx/`: efectos + samples de instrumentos) ya está en el repo; se generó
 una vez con `NODE_USE_ENV_PROXY=1 node scripts/sfx.mjs` (solo crea los que falten).
 
-Borrador más rápido: `Q=0.5 WORKERS=3 scripts/make.sh videos/demo.txt`.
-Fotogramas sueltos para revisar: `node scripts/render.mjs build/demo --stills 1.5,9.6,21`.
+Por defecto se renderiza a resolución real (`--q 1`, 1080×1920, 4 procesos). Borrador más rápido:
+`PHASE=draft scripts/make.sh videos/demo.txt` (q 0.5; o `Q=0.6667`). Solo repetir el control de calidad sobre el
+vídeo ya montado: `PHASE=qa scripts/make.sh videos/demo.txt`.
+Fotogramas sueltos para revisar: `node scripts/render.mjs build/demo --stills 1.5,9.6,21 --outdir /tmp/stills`.
 Vista previa en tiempo real: sirve la carpeta y abre `engine/index.html?build=build/demo&play=1` (clic para empezar).
 
 ## Escribir un guion
@@ -74,13 +76,38 @@ los tiempos por carácter de ElevenLabs.
 
 ## Control de calidad
 
-Las normas del canal y la lista de revisión están en [`CLAUDE.md`](CLAUDE.md). Antes de entregar un vídeo:
+Las normas del canal y la lista de revisión están en [`CLAUDE.md`](CLAUDE.md). `scripts/make.sh` hace todo el
+ciclo y termina con el control de calidad (sale con error si hay problemas; `FORCE=1` para terminar igualmente):
+
+1. voz + línea de tiempo (`tts.mjs`) → 2. render a q 1 → 3. `STEMS=1 audio_story.py` (siempre con pistas, para medir
+   la voz contra la música) → 4. montaje AAC 256 kb/s, 48 kHz, estéreo; el `output/X.mp4` anterior se guarda en
+   `build/X/prev.mp4` → 5. `render.mjs --probe` + `qa.py` + `compare.py` (si hay versión anterior).
+
+A mano, sobre un vídeo ya montado:
 
 ```bash
-STEMS=1 python3 scripts/audio_story.py build/mike   # mezcla y guarda las pistas para medir
-python3 scripts/qa.py build/mike output/mike.mp4      # voz al empezar, pausas, planos largos, negros,
-                                                      # congelados, voz tapada, -14 LUFS + hoja de contactos
+node scripts/render.mjs build/mike --probe          # qué hay en pantalla (cabezas, subtítulo, tarjetas): segundos
+python3 scripts/qa.py build/mike output/mike.mp4    # informe + qa_sheet.jpg, qa_faces.jpg y qa.json
+python3 scripts/qa.py --umbrales                    # todos los umbrales (están juntos al principio de qa.py)
+python3 scripts/compare.py build/mike               # prev.mp4 contra output/mike.mp4: qué planos cambiaron
 ```
+
+- **✗ problema** (sale con código 1): voz tarde, pausas, planos de más de 4,2 s, negros, congelados, fotogramas
+  sueltos rotos (negro, vacío, repetido o distinto a sus vecinos), silencios, voz tapada, sonoridad fuera de
+  -14 ±1 LUFS, pico real por encima de -1 dBTP, formato (1080×1920, h264 yuv420p, 30/1 constante, fotogramas =
+  duración, audio AAC 48 kHz estéreo ≥ 256 kb/s), y con `probe.json` caras grandes tapadas por el subtítulo o
+  una tarjeta o cortadas por un lado del encuadre.
+- **⚠ aviso** (mirar): etiquetas de color que no son BT.709, mono duplicado (L = R), render de borrador (q < 1),
+  caras pequeñas tapadas, cara en la franja del subtítulo, personaje que no se mueve nada ≥ 2 s mientras habla
+  la voz, avisos del motor (planos repetidos, nombres desconocidos).
+- **Hojas**: `qa_sheet.jpg` = un fotograma por plano real (cues `cam` y cortes internos de shot.js) + 0,05/0,5/1/2/3 s
+  y los 2,5/1,2 s finales, en orden, con tiempo y nombre del plano; los planos marcados van con borde rojo y su
+  código (CARA/SUBT, TARJ/CARA, BORDE, QUIETO, GLITCH, LARGO…). `qa_faces.jpg` = las caras a resolución real
+  (recortes de 384 px sin escalar; en rojo las marcadas). `compare.jpg` = antes | después de los planos que más
+  cambiaron.
+- **Renders parciales**: `node scripts/render.mjs build/X --from 20 --to 23 --out build/X/parche.mp4` no pisa
+  `video.mp4`. Cada fotograma es independiente del orden de render (antes del primer fotograma de cada proceso,
+  tras reabrir el navegador y en cada `--stills` se renderizan los 3 anteriores sin capturarlos).
 
 ## Estructura
 
@@ -88,8 +115,12 @@ python3 scripts/qa.py build/mike output/mike.mp4      # voz al empezar, pausas, 
   `world.js` (pueblo, explosión, escombros, modo debug), `sim.js` (física con rebobinado exacto),
   `overlay.js` (subtítulos, HUD, tarjetas), `timeline.js` (cues → curvas de tiempo).
 - `scripts/tts.mjs` — guion → `voice.mp3` + `timeline.json`.
-- `scripts/render.mjs` — renderiza fotogramas en paralelo y codifica con ffmpeg; con `--events` apunta los
-  golpes contra el suelo (vecinos, caja, furgoneta) para que el audio ponga los porrazos en su sitio.
+- `scripts/render.mjs` — renderiza fotogramas en paralelo (`--workers 4 --q 1`), los captura en PNG sin pérdidas y
+  hace una sola codificación por proceso (x264 slow, crf 16, tune animation, yuv420p, BT.709, 30 fps constantes);
+  deja `build/X/render.json` (q, tiempos por fotograma, commit). `--probe` escribe `build/X/probe.json` para el QA;
+  con `--events` apunta los golpes contra el suelo (vecinos, caja, furgoneta) para que el audio ponga los porrazos
+  en su sitio.
+- `scripts/qa.py` — control de calidad (ver arriba); `scripts/compare.py` — antes/después plano a plano.
 - `scripts/sfx.mjs` — genera la librería de sonidos con ElevenLabs (una vez).
 - `scripts/audio.py` — música secuenciada con samples, efectos, ducking bajo la voz y normalización a -14 LUFS.
 - `scripts/make.sh` — todo en un comando.

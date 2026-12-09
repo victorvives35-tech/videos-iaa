@@ -69,9 +69,9 @@ export function night(o = {}) {
   const az = o.az ?? 140, el = o.el ?? 38, moon = o.moon ?? true, prac = o.practical ?? '#ffb060';
   return strip(merge({
     fog: ['#0b1224', 8, 70], bg: '#0b1224', hemi: ['#3a4a7a', '#0a0a14', 0.38],
-    sun: ['#9ab8ff', moon ? 0.85 : 0.15, dir(az, el)], fill: [prac, 0.45, 'cam', -1], rim: ['#a8c8ff', 1.35, 'cam', 1],
+    sun: ['#9ab8ff', moon ? 0.85 : 0.15, dir(az, el)], fill: [prac, 0.3, 'cam', -1], rim: ['#a8c8ff', 1.35, 'cam', 1],
     exposure: 1.12, sat: 0.96, warm: -0.8, vig: 0.48, bloom: 0.75, bloomThreshold: 0.95, bloomRadius: 0.55,
-    grade: { contrast: 1.1, lift: [0.0, 0.01, 0.035], gamma: [1.0, 1.0, 1.04], gain: [0.96, 0.98, 1.04], split: { shadow: '#1e3a70', high: '#ffb070', amt: 0.3 } },
+    grade: { contrast: 1.1, lift: [0.0, 0.01, 0.035], gamma: [1.0, 1.0, 1.04], gain: [0.96, 0.98, 1.04], split: { shadow: '#1e3a70', high: '#ffd0a0', amt: 0.18 } },
     shadowRadius: 2, shadowIntensity: 0.8, contact: 0.9,
     sky: { top: '#070b1e', mid: '#14204a', hor: '#2a3460' },
   }, o));

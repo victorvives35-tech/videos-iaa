@@ -37,6 +37,7 @@ import { Cards } from './cards.js';
 //   script settings: "@endfade: 0" (no fade at the end), "@cap: 0.72" (default caption height).
 //   window.probe(t, { post }) -> { t, shot, actors: [{ name, x, y, r, onScreen }], cap: { y, box, text }, cards: [{ id, box }], cam }
 //   window.shotList() -> [{ t0, t1, name, whip, cuts: [internal cut times] }]
+//   URL debug flags: &contact=0 (no contact shadows, for A/B), &bokeh=dense (dense DOF at q 0.6667 too), &twopass=1.
 
 const qs = new URLSearchParams(location.search);
 const BUILD = qs.get('build') || 'build/emus';
@@ -599,7 +600,7 @@ function renderAt(t, opt = {}) {
   }
 
   // contact shadows and foreground layers
-  const ck = curEnv.contact ?? cine.contact ?? 0;
+  const ck = qs.get('contact') === '0' ? 0 : curEnv.contact ?? cine.contact ?? 0; // ?contact=0: A/B without contact shadows
   if (ck > 0 || CS.pool.length) updateContacts(ck);
   if (def.fg || FG.size) updateFg(def.fg, c);
 
@@ -651,7 +652,7 @@ function probe(t, o = {}) {
     const vz = -_p.clone().applyMatrix4(camera.matrixWorldInverse).z;
     const ndc = _p.clone().project(camera), x = (ndc.x + 1) / 2, y = (1 - ndc.y) / 2;
     const r = vz > 0 ? A.R / (vz * th) / 2 : 0, rx = r * H / W;
-    let name = A.name || root.name || A.char?.name || 'actor';
+    let name = A.name || root.name || A.char?.name || A.kind || 'actor';
     const k = names.get(name) || 0; names.set(name, k + 1); if (k) name += '#' + k;
     actors.push({ name, x: +x.toFixed(4), y: +y.toFixed(4), r: +r.toFixed(4), onScreen: vz > camera.near && x + rx > 0 && x - rx < 1 && y + r > 0 && y - r < 1 });
   }

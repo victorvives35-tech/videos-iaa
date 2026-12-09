@@ -55,6 +55,17 @@ también como capítulo de un vídeo largo.
    `made_for_kids: false` → `unhost X` → `book X HUECO ID` (queda en `publish/schedule.json`). Solo en la cuenta
    VYROSTUDIO (conector `youtube`, cuenta `171793`): si no aparece entre las cuentas conectadas, no subir a otra; pedir que se conecte.
 
+## Consumo (mínimo posible sin bajar la calidad)
+- Como máximo **2 agentes a la vez**, y solo si el trabajo es de verdad paralelo; lo que pueda hacer uno, lo hace uno
+  (o la conversación principal). Ningún agente en segundo plano si no hace falta.
+- Antes de una tarea larga, decir qué se va a hacer y cuántos agentes se usarán.
+- Tareas sencillas o mecánicas → modelo económico (sonnet/haiku); Opus solo para lo complejo.
+- No repetir análisis completos del proyecto (la estructura ya se conoce: este archivo, README y `engine/*.js`).
+- Pruebas solo de lo que se ha tocado: si se cambia un archivo del motor, fotogramas de 2 historias antiguas antes/después;
+  nada de regresiones completas tras cada cambio pequeño.
+- Un render completo por vídeo; las correcciones se hacen con renders parciales de los planos afectados + empalme.
+- La calidad visual no se recorta para ahorrar: se ahorra en proceso, no en el resultado.
+
 ## Cosas técnicas aprendidas
 - `scripts/render.mjs build/X --stills "t1,t2"` para revisar encuadres antes del render completo.
 - Encuadres: comprobar con proyección (cabezas dentro, sujeto fuera de la franja del subtítulo ~y 0.62-0.78).

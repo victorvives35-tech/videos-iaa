@@ -158,10 +158,24 @@ export function makeCamera(ctx, W3, opts = {}) {
   // follow a moving target: fn(t, c) -> local [x, y, z]; o = aim options (the camera keeps that offset)
   function follow(target, o = {}, x = {}) { return { ...x, fn: (u, c) => aim(target(c.t, c), o), meta: { ...aim([0, 0, 0], o).meta, move: x.move || 'follow' } }; }
   // over the shoulder: camera behind A's shoulder (A = local head centre) looking at B, B at sx (0.62) and A soft at the edge
+  // The big heads need distance: by default the camera sits on the far side of A at the distance that gives B the shot
+  // size (o.size 'ms' or o.r px), shifted sideways (o.side +1 = A on the left of the frame) until A's head centre lands at
+  // screen x o.sxA (0.1: half of it out of frame). o.back / o.shoulder (metres behind A / sideways) override the solve.
   function ots(A, B, o = {}) { const a = toV(A), b = toV(B), f = b.clone().sub(a).setY(0).normalize(), side = o.side ?? 1;
-    const R = V(-f.z, 0, f.x).multiplyScalar(side);
-    const p = a.clone().addScaledVector(f, -(o.back ?? 0.75)).addScaledVector(R, o.shoulder ?? 0.42).add(V(0, o.lift ?? 0.1, 0));
-    const r = aimFrom(p, b, { fov: o.fov ?? 38, sx: o.sx ?? (0.5 + 0.12 * side), sy: o.sy ?? 0.38, roll: o.roll });
+    const R = V(-f.z, 0, f.x).multiplyScalar(side), fov = o.fov ?? 38, th = Math.tan(fov * Math.PI / 360), hr = o.R ?? 0.42;
+    const sxB = o.sx ?? (0.5 + 0.12 * side), sxA = o.sxA ?? (0.5 - 0.4 * side), sy = o.sy ?? 0.4, lift = o.lift ?? 0.1;
+    const dAB = Math.hypot(b.x - a.x, b.z - a.z);
+    const back = o.back ?? Math.max(1.2 * hr, 960 * hr / ((o.r ?? SIZES[o.size || 'ms']) * th) - dAB);
+    const at = (s) => a.clone().addScaledVector(f, -back).addScaledVector(R, s).add(V(0, lift, 0));
+    const sxOf = (fr, P) => { const p = toV(fr.pos), l = toV(fr.look), fw = l.sub(p).normalize(), rt = fw.clone().cross(V(0, 1, 0)).normalize(), q = toV(P).sub(p);
+      return 0.5 + 0.5 * (q.dot(rt) / Math.max(1e-3, q.dot(fw))) / (th * 0.5625); };
+    let s = o.shoulder;
+    if (s == null) { // bisection: a larger sideways offset pushes A further towards its frame edge
+      let lo = 0.2 * hr, hi = 4 * hr + back;
+      for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2, x = sxOf(aimFrom(at(m), b, { fov, sx: sxB, sy }), a); if ((x - sxA) * side > 0) lo = m; else hi = m; }
+      s = (lo + hi) / 2;
+    }
+    const r = aimFrom(at(s), b, { fov, sx: sxB, sy, roll: o.roll });
     r.meta = { ...r.meta, move: 'static', ots: true }; return r; }
   // two-shot: frames A and B together (local points), centred between them, with margin m (fraction of the width)
   function two(A, B, o = {}) { const a = toV(A), b = toV(B), C = a.clone().lerp(b, 0.5), span = a.distanceTo(b) + 2 * (o.R ?? 0.42);

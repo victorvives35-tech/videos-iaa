@@ -71,7 +71,7 @@ export class Character {
   static life = 0;
   static all = [];   // every character built on this page (registry)
   static tl = null;  // the Timeline, for word beats and lips (engine/people.js sets it)
-  static _frame = 0; static _rendered = false; static _hooked = false;
+  static _frame = 0; static _rendered = false; static _hooked = false; static cam = null;
 
   constructor({ palette = 'hero', seed = 1, scale = 1 } = {}) {
     this.p = typeof palette === 'string' ? PALETTES[palette] : palette;
@@ -786,13 +786,16 @@ export class Character {
 
   // Phase 2 runs at render time from scene.onBeforeRender, when this frame's camera is known (gaze 'cam', LOD).
   // It is idempotent per frame: the composer renders the scene more than once, finish() runs on the first pass only.
-  static install(scene) {
+  // cam (optional): the story camera; renders of the scene through any other camera (a screen in the set drawn into a
+  // render target) then never run phase 2.
+  static install(scene, cam) {
+    if (cam && cam.isCamera) Character.cam = cam;
     if (!scene || !scene.isScene || scene.userData.__life) return;
     Object.defineProperty(scene.userData, '__life', { value: true, enumerable: false, configurable: true });
     const prev = scene.onBeforeRender;
     scene.onBeforeRender = function (renderer, sc, camera, target) {
       if (typeof prev === 'function') prev.call(this, renderer, sc, camera, target);
-      Character.finishAll(camera);
+      if (!Character.cam || camera === Character.cam) Character.finishAll(camera);
     };
     Character._hooked = true;
   }

@@ -1,31 +1,63 @@
 #!/usr/bin/env bash
-# One command: script -> finished vertical video.
-#   scripts/make.sh videos/demo.txt            (full quality)
-#   WORKERS=3 Q=0.5 scripts/make.sh videos/demo.txt   (faster draft)
+# One command: script -> finished vertical video, checked.
+#   scripts/make.sh videos/demo.txt                 final: q 1 (native 1080x1920), 4 workers, STEMS, probe + QA
+#   PHASE=draft scripts/make.sh videos/demo.txt     fast draft: q 0.5 (override with Q=), same steps
+#   PHASE=qa scripts/make.sh videos/demo.txt        only probe + QA (+ compare) on the existing output/demo.mp4
+#   WORKERS=3 Q=0.6667 FORCE=1 ...                  workers, quality; FORCE=1 = exit 0 even if the QA finds problems
+# The previous output/X.mp4 is kept as build/X/prev.mp4, and scripts/compare.py shows what changed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SCRIPT="$1"
 NAME="$(basename "${SCRIPT%.*}")"
 BUILD="build/$NAME"
+OUT="output/$NAME.mp4"
+PHASE="${PHASE:-final}"
+case "$PHASE" in
+  final) Q="${Q:-1}" ;;
+  draft) Q="${Q:-0.5}" ;;
+  qa) ;;
+  *) echo "PHASE debe ser final, draft o qa (no '$PHASE')" >&2; exit 2 ;;
+esac
 mkdir -p "$BUILD" output
 
-echo "== 1/4 voz + línea de tiempo"
-NODE_USE_ENV_PROXY=1 node --no-warnings scripts/tts.mjs "$SCRIPT" "$BUILD"
+if [ "$PHASE" != "qa" ]; then
+  echo "== 1/5 voz + línea de tiempo"
+  NODE_USE_ENV_PROXY=1 node --no-warnings scripts/tts.mjs "$SCRIPT" "$BUILD"
+fi
 # @engine: story -> story mode (engine/story.html, scripts/audio_story.py)
 ENGINE="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['settings'].get('engine', ''))" "$BUILD/timeline.json")"
-echo "== 2/4 render de la escena"
-if [ "$ENGINE" != "story" ]; then
-  node scripts/render.mjs "$BUILD" --events | { grep -v "GL Driver" || true; }
+
+if [ "$PHASE" != "qa" ]; then
+  echo "== 2/5 render de la escena (q $Q, fase $PHASE)"
+  if [ "$ENGINE" != "story" ]; then
+    node scripts/render.mjs "$BUILD" --events | { grep -v "GL Driver" || true; }
+  fi
+  node scripts/render.mjs "$BUILD" --workers "${WORKERS:-4}" --q "$Q" | { grep -v "GL Driver" || true; }
+  echo "== 3/5 música, efectos y mezcla"
+  if [ "$ENGINE" = "story" ]; then
+    STEMS=1 python3 scripts/audio_story.py "$BUILD"   # STEMS: buses.npz, so the QA can measure voice vs music
+  else
+    python3 scripts/audio.py "$BUILD"
+  fi
+  echo "== 4/5 montaje final"   # the mix is already at -14 LUFS
+  if [ -f "$OUT" ]; then cp -p "$OUT" "$BUILD/prev.mp4"; echo "   versión anterior -> $BUILD/prev.mp4"; fi
+  ffmpeg -v error -y -i "$BUILD/video.mp4" -i "$BUILD/final_audio.wav" \
+    -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -ac 2 -shortest -movflags +faststart \
+    "$OUT"
+  echo "listo -> $OUT"
 fi
-node scripts/render.mjs "$BUILD" --workers "${WORKERS:-3}" --q "${Q:-0.6667}" | { grep -v "GL Driver" || true; }
-echo "== 3/4 música, efectos y mezcla"
+
+echo "== 5/5 control de calidad"
+[ -f "$OUT" ] || { echo "no existe $OUT" >&2; exit 1; }
 if [ "$ENGINE" = "story" ]; then
-  python3 scripts/audio_story.py "$BUILD"
-else
-  python3 scripts/audio.py "$BUILD"
+  node scripts/render.mjs "$BUILD" --probe | { grep -v "GL Driver" || true; }
 fi
-echo "== 4/4 montaje final"   # audio.py ya deja la mezcla a -14 LUFS
-ffmpeg -v error -y -i "$BUILD/video.mp4" -i "$BUILD/final_audio.wav" \
-  -c:v copy -c:a aac -b:a 192k -ar 44100 -ac 2 -shortest -movflags +faststart \
-  "output/$NAME.mp4"
-echo "listo -> output/$NAME.mp4"
+QA=0
+python3 scripts/qa.py "$BUILD" "$OUT" || QA=$?
+if [ -f "$BUILD/prev.mp4" ]; then
+  python3 scripts/compare.py "$BUILD" "$BUILD/prev.mp4" "$OUT" || true
+fi
+if [ "$QA" != 0 ] && [ "${FORCE:-0}" != 1 ]; then
+  echo "QA: hay problemas que corregir (FORCE=1 para terminar igualmente)"; exit "$QA"
+fi
+echo "hecho -> $OUT   (mira $BUILD/qa_sheet.jpg entera)"

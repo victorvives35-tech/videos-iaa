@@ -185,7 +185,7 @@ export async function build(ctx) {
     const floor = mesh(new THREE.PlaneGeometry(3.4, 7), toonMat('#ffffff', { map: P.tileTex('#8a847a', '#7a746a', [4, 8]) }), { cast: false }); floor.rotation.x = -Math.PI / 2; floor.position.z = 1.8; sw.add(floor);
     const wall = (w, h, d, x, y, z, m = plaster) => { const o = mesh(new THREE.BoxGeometry(w, h, d), m, { cast: false }); o.position.set(x, y, z); sw.add(o); };
     wall(3.6, 6, 0.2, 0, 3, -1.7); wall(0.2, 6, 7.4, -1.7, 3, 1.8); wall(0.2, 6, 7.4, 1.7, 3, 1.8); wall(3.6, 6, 0.2, 0, 3, 5.5);
-    wall(0.06, 1.0, 7.4, -1.58, 0.5, 1.8, lower); wall(0.06, 1.0, 7.4, 1.58, 0.5, 1.8, lower); wall(3.3, 1.0, 0.06, 0, 0.5, -1.58, lower);
+    wall(0.06, 1.0, 7.4, -1.58, 0.5, 1.8, lower); wall(0.06, 1.0, 7.4, 1.58, 0.5, 1.8, lower); wall(3.3, 1.0, 0.02, 0, 0.5, -1.6, lower); // back wainscot 3 cm behind the closed door's face (was coplanar: z-fighting at q 1)
     // stone steps climbing towards +z on the right half
     for (let i = 0; i < 15; i++) sw.add(box(1.4, 0.18 * (i + 1), 0.28, i % 2 ? '#b8b0a2' : '#c2baac', 0.85, 0.09 * (i + 1), 0.4 + i * 0.28, 0.008, { cast: false }));
     const rail = outline(mesh(new THREE.CylinderGeometry(0.025, 0.025, 4.8, 8), toonMat('#3a2a1e')), 0.006); rail.position.set(0.12, 2.15, 2.4); rail.rotation.x = -Math.atan2(0.18, 0.28) + Math.PI / 2; sw.add(rail);

@@ -612,7 +612,6 @@ export function room(o = {}) {
     ceiling.position.set(0, h + 0.05, open.has('front') ? -T / 2 : 0); g.add(ceiling);
     ceiling.castShadow = o.ceilingCast ?? !!win;
   }
-  // a short ledge above the open front keeps a low key from flooding in where the camera stands (it never shows in frame)
   const decor = (name) => { const wg = frames[name]; if (!wg) return null; const q = new THREE.Group(); q.position.z = 0.002; wg.add(q); return q; };
   g.traverse((m) => { if (m.isMesh && m !== floor) m.receiveShadow = true; });
   return { group: g, floor, walls, ceiling, window: winOut, decor, size: { w, d, h } };
