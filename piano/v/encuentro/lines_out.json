@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Llevas veinte minutos buscando el cargador...",
+  "t0": 0.0,
+  "t1": 2.277,
+  "w0": 0,
+  "w1": 5
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "y entonces tu madre suelta la frase:",
+  "t0": 2.377,
+  "t1": 4.728,
+  "w0": 6,
+  "w1": 12
+ },
+ {
+  "i": 2,
+  "v": "alice",
+  "text": "[annoyed] ¿A que voy yo y lo encuentro?",
+  "t0": 4.978,
+  "t1": 6.994,
+  "w0": 13,
+  "w1": 19
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[excited] Tres segundos. [laughs] Estaba delante de tus narices.",
+  "t0": 7.114,
+  "t1": 10.983,
+  "w0": 20,
+  "w1": 26
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Una madre encuentra cosas cuatrocientas veces más rápido que tú,",
+  "t0": 11.103,
+  "t1": 14.734,
+  "w0": 27,
+  "w1": 36
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "por eso, cuando la Armada perdió un submarino de ochenta y un metros, la llamaron a ella.",
+  "t0": 14.834,
+  "t1": 20.085,
+  "w0": 37,
+  "w1": 53
+ },
+ {
+  "i": 6,
+  "v": "alice",
+  "text": "[sighs] Está donde lo dejasteis.",
+  "t0": 20.335,
+  "t1": 22.283,
+  "w0": 54,
+  "w1": 57
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "[serious] Y estaba.",
+  "t0": 22.403,
+  "t1": 23.609,
+  "w0": 58,
+  "w1": 59
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "Lo único que una madre no encuentra nunca...",
+  "t0": 23.959,
+  "t1": 26.388,
+  "w0": 60,
+  "w1": 67
+ },
+ {
+  "i": 9,
+  "v": "alice",
+  "text": "[shouting] ¿Alguien ha visto mis gafas?",
+  "t0": 26.608,
+  "t1": 28.457,
+  "w0": 68,
+  "w1": 72
+ },
+ {
+  "i": 10,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 28.607,
+  "t1": 30.645,
+  "w0": 73,
+  "w1": 77
+ }
+]

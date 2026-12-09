@@ -1,0 +1,13 @@
+[
+ {"v": "harry", "text": "[excited] Llevas veinte minutos buscando el cargador...", "at": 0.0},
+ {"v": "harry", "text": "y entonces tu madre suelta la frase:", "gap": 0.1},
+ {"v": "alice", "text": "[annoyed] ¿A que voy yo y lo encuentro?", "gap": 0.25},
+ {"v": "harry", "text": "[excited] Tres segundos. [laughs] Estaba delante de tus narices.", "gap": 0.12},
+ {"v": "harry", "text": "Una madre encuentra cosas cuatrocientas veces más rápido que tú,", "gap": 0.12},
+ {"v": "harry", "text": "por eso, cuando la Armada perdió un submarino de ochenta y un metros, la llamaron a ella.", "gap": 0.1},
+ {"v": "alice", "text": "[sighs] Está donde lo dejasteis.", "gap": 0.25},
+ {"v": "harry", "text": "[serious] Y estaba.", "gap": 0.12},
+ {"v": "harry", "text": "Lo único que una madre no encuentra nunca...", "gap": 0.35},
+ {"v": "alice", "text": "[shouting] ¿Alguien ha visto mis gafas?", "gap": 0.22},
+ {"v": "harry", "text": "Sígueme para más datos raros.", "gap": 0.15}
+]

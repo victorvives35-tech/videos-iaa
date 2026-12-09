@@ -1,0 +1,523 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #108 ENCUENTRO — «¿A que voy yo y lo encuentro?» 👀🔍
+// Hook: son ECU in a tornado of clothes, the charger huge and in plain sight in the foreground. Mom finds it in 3 s; the Navy calls her for a lost submarine
+// (parked right behind the admirals). Twist: she can't find her glasses (red, on her head the whole video). Loop: the son back in the tornado, same camera as frame 0.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner, bigCounter} from '/lib/promo.js';
+import {stamp} from '/lib/steps.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR, V} = COL;
+const ctx = await setup({look: 'clean'}); const {scene, camera, fx, sun, hemi} = ctx;
+if (ctx.hq && ctx.hq.ao) ctx.hq.ao.enabled = false;
+sun.shadow.mapSize.set(2048, 2048);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 16, p.z + 12); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 80}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const rbox = (w, h, d, r, mat, x, y, z, parent = scene, sh = true) => mesh(RB(w, h, d, r), mat, x, y, z, parent, sh);
+const patM = (tex, w, h) => { tex.repeat.set(w / 1.2, h / 1.2); return new THREE.MeshStandardMaterial({map: tex, roughness: 1}); };
+// wall plane: w x h, centred at (x, y, z), facing rotY
+function wall(w, h, mat, x, y, z, rotY, parent = scene) { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent, false); m.rotation.y = rotY; m.receiveShadow = true; return m; }
+function floor(w, d, mat, x, z, parent = scene, y = 0) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, parent, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const WHITE = M(0xffffff), GOLD = M(0xffc42e, {g: 1, r: .35, m: .3});
+
+// ============================================================ SON'S ROOM (origin) ============================================================
+const room = grp();
+const RW = 9, RH = 4.2, BZ = -4.5, DX = 2.6, DW = 1.3, DH = 2.6; // back wall z, door centre x / width / height
+floor(RW, RW + 4, patM(pat.planks('#ffd3b0', '#ffc69e', '#eaa57c'), RW, RW + 4), 0, -0.5, room);
+const wallT = () => patM(pat.dots('#7fcbff', '#c9ebff', {r: 0.1}), 1, 1);
+{ // back wall with a door hole
+  const L = (DX - DW / 2) - (-RW / 2), R = RW / 2 - (DX + DW / 2);
+  const m1 = wallT(); m1.map.repeat.set(L / 1.2, RH / 1.2); wall(L, RH, m1, -RW / 2 + L / 2, RH / 2, BZ, 0, room);
+  const m2 = wallT(); m2.map.repeat.set(R / 1.2, RH / 1.2); wall(R, RH, m2, RW / 2 - R / 2, RH / 2, BZ, 0, room);
+  const m3 = wallT(); m3.map.repeat.set(DW / 1.2, (RH - DH) / 1.2); wall(DW, RH - DH, m3, DX, DH + (RH - DH) / 2, BZ, 0, room);
+  const ml = wallT(); ml.map.repeat.set((RW + 4) / 1.2, RH / 1.2); wall(RW + 4, RH, ml, -RW / 2, RH / 2, -0.5, Math.PI / 2, room);
+  const mr = wallT(); mr.map.repeat.set((RW + 4) / 1.2, RH / 1.2); wall(RW + 4, RH, mr, RW / 2, RH / 2, -0.5, -Math.PI / 2, room);
+  // skirting + door frame (white)
+  box(L, 0.16, 0.04, WHITE, -RW / 2 + L / 2, 0.08, BZ + 0.02, room, false); box(R, 0.16, 0.04, WHITE, RW / 2 - R / 2, 0.08, BZ + 0.02, room, false);
+  box(0.04, 0.16, RW + 4, WHITE, -RW / 2 + 0.02, 0.08, -0.5, room, false); box(0.04, 0.16, RW + 4, WHITE, RW / 2 - 0.02, 0.08, -0.5, room, false);
+  [-1, 1].forEach(s => rbox(0.14, DH + 0.1, 0.18, 0.03, WHITE, DX + s * (DW / 2 + 0.05), DH / 2, BZ, room)); rbox(DW + 0.24, 0.14, 0.18, 0.03, WHITE, DX, DH + 0.05, BZ, room);
+  // hallway behind the door: mint stripes
+  const hm = patM(pat.stripes('#8fe8c4', '#b9f4dc', {n: 2}), 4, RH); wall(4, RH, hm, DX, RH / 2, BZ - 2.4, 0, room);
+  [-1, 1].forEach(s => { const sm = patM(pat.stripes('#8fe8c4', '#b9f4dc', {n: 2}), 2.4, RH); wall(2.4, RH, sm, DX + s * 1.25, RH / 2, BZ - 1.2, -s * Math.PI / 2, room); });
+  floor(2.6, 2.6, patM(pat.checker('#ffffff', '#ffd1e3'), 2.6, 2.6), DX, BZ - 1.2, room, 0.002);
+  // open door leaf (lilac)
+  const door = grp(room); door.position.set(DX + DW / 2, 0, BZ - 0.05); door.rotation.y = 1.9; rbox(DW - 0.06, DH - 0.06, 0.06, 0.02, M(0xc9a8ff), -(DW - 0.06) / 2, DH / 2, 0, door);
+  mesh(new THREE.SphereGeometry(0.05, 10, 8), GOLD, -(DW - 0.2), 1.1, 0.06, door, false);
+}
+// bed (high legs so you can hide under it), lilac base + pink striped duvet
+const BED = {x0: -4.4, x1: -2.4, z0: -4.4, z1: -1.4};
+{ const cx = (BED.x0 + BED.x1) / 2, cz = (BED.z0 + BED.z1) / 2, bw = BED.x1 - BED.x0, bd = BED.z1 - BED.z0;
+  [[BED.x0 + 0.12, BED.z0 + 0.12], [BED.x1 - 0.12, BED.z0 + 0.12], [BED.x0 + 0.12, BED.z1 - 0.12], [BED.x1 - 0.12, BED.z1 - 0.12]].forEach(([x, z]) => mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 10), WHITE, x, 0.45, z, room));
+  rbox(bw, 0.16, bd, 0.05, M(0xb994ff), cx, 0.98, cz, room);
+  const duv = patM(pat.stripes('#ff8fbf', '#ffc2dc', {n: 3}), bw, bd); rbox(bw + 0.06, 0.34, bd - 0.5, 0.12, duv, cx, 1.23, cz + 0.25, room);
+  rbox(1.3, 0.22, 0.55, 0.1, WHITE, cx, 1.42, BED.z0 + 0.45, room); rbox(bw, 1.6, 0.14, 0.06, M(0xb994ff), cx, 1.0, BED.z0 - 0.02, room); }
+// dust bunnies under the bed
+const fluffM = M(0xe9e2f4);
+for (let i = 0; i < 7; i++) { const b = mesh(new THREE.SphereGeometry(0.09 + rnd(i) * 0.06, 10, 8), fluffM, -3.9 + rnd(i + 3) * 1.4, 0.07, -3.9 + rnd(i + 7) * 2.2, room); b.scale.y = 0.6; }
+// desk (front right) with lamp and books
+const DESK = {x: 0.9, z: 2.4, top: 0.95};
+{ rbox(2.4, 0.08, 1.0, 0.03, WHITE, DESK.x, DESK.top - 0.04, DESK.z, room); [-1, 1].forEach(s => [-1, 1].forEach(e => box(0.07, DESK.top - 0.08, 0.07, WHITE, DESK.x + s * 1.1, (DESK.top - 0.08) / 2, DESK.z + e * 0.42, room)));
+  rbox(0.7, 0.6, 0.9, 0.04, M(0x6fe0c0), DESK.x + 0.75, DESK.top - 0.4, DESK.z, room); [0, 1].forEach(k => mesh(new THREE.SphereGeometry(0.035, 8, 6), GOLD, DESK.x + 0.75, DESK.top - 0.25 - k * 0.27, DESK.z + 0.46, room, false));
+  const lamp = grp(room); lamp.position.set(DESK.x + 0.95, DESK.top, DESK.z - 0.25); mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.05, 16), M(0xffd23f), 0, 0.025, 0, lamp); const arm = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 8), M(0xffd23f), 0, 0.3, 0, lamp); mesh(new THREE.ConeGeometry(0.2, 0.25, 18, 1, true), M(0xffd23f), 0.08, 0.62, 0.05, lamp).rotation.z = 0.7;
+  [[0xff6f91, 0.12], [0x7fcbff, 0.1], [0xb994ff, 0.14]].forEach(([c, h], i) => rbox(0.5, h, 0.36, 0.02, M(c), DESK.x - 0.85, DESK.top + 0.06 + i * 0.13, DESK.z - 0.2, room)); }
+// round table + giant fishbowl
+const BOWL = v3(-1.2, 1.62, -2.2);
+const bowl = grp(room);
+{ mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 24), M(0xffd23f), BOWL.x, 1.07, BOWL.z, room); mesh(new THREE.CylinderGeometry(0.06, 0.1, 1.05, 10), M(0xffd23f), BOWL.x, 0.53, BOWL.z, room); mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.04, 20), M(0xffd23f), BOWL.x, 0.02, BOWL.z, room);
+  const glass = new THREE.MeshStandardMaterial({color: 0xe8fbff, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide});
+  mesh(new THREE.SphereGeometry(0.55, 32, 22, 0, Math.PI * 2, 0.55, Math.PI - 0.55), glass, BOWL.x, BOWL.y, BOWL.z, room, false);
+  const water = new THREE.MeshStandardMaterial({color: 0x6fd6ff, roughness: 0.1, transparent: true, opacity: 0.22, depthWrite: false});
+  mesh(new THREE.SphereGeometry(0.53, 28, 18, 0, Math.PI * 2, 1.25, Math.PI - 1.25), water, BOWL.x, BOWL.y, BOWL.z, room, false);
+  mesh(new THREE.TorusGeometry(0.29, 0.03, 8, 28), glass, BOWL.x, BOWL.y + 0.46, BOWL.z, room, false).rotation.x = Math.PI / 2; }
+const fishes = [0, 1].map(i => { const f = grp(room); const fm = M(i ? 0xffd23f : 0xff8a3d); const b = mesh(new THREE.SphereGeometry(0.11, 16, 12), fm, 0, 0, 0, f); b.scale.set(1.3, 0.9, 0.6);
+  const tl = mesh(new THREE.ConeGeometry(0.08, 0.14, 10), fm, -0.17, 0, 0, f); tl.rotation.z = Math.PI / 2;
+  [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.035, 10, 8), WHITE, 0.08, 0.03, s * 0.05, f, false); mesh(new THREE.SphereGeometry(0.018, 8, 6), M(0x15151a), 0.1, 0.03, s * 0.07, f, false); }); return f; });
+// poster (generic rocket) + window-ish frame on the left wall
+{ const pt = canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff6f91'; g.beginPath(); g.moveTo(128, 50); g.quadraticCurveTo(190, 130, 170, 250); g.lineTo(86, 250); g.quadraticCurveTo(66, 130, 128, 50); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 150, 26, 0, 7); g.fill(); g.fillStyle = '#ff8a3d'; g.beginPath(); g.moveTo(96, 250); g.lineTo(128, 330); g.lineTo(160, 250); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16); });
+  wall(1.0, 1.4, new THREE.MeshStandardMaterial({map: pt, roughness: 1}), 0.3, 2.3, BZ + 0.02, 0, room); }
+// floor mess (static clothes)
+const CLOTH = [0xff6f91, 0x7fcbff, 0xffd23f, 0x6fe0c0, 0xb994ff, 0xff8a3d, 0xffffff];
+function tee(col) { const s = new THREE.Shape(); s.moveTo(-0.22, -0.3); s.lineTo(0.22, -0.3); s.lineTo(0.22, 0.12); s.lineTo(0.36, 0.05); s.lineTo(0.42, 0.18); s.lineTo(0.2, 0.3); s.lineTo(0.08, 0.28); s.quadraticCurveTo(0, 0.2, -0.08, 0.28);
+  s.lineTo(-0.2, 0.3); s.lineTo(-0.42, 0.18); s.lineTo(-0.36, 0.05); s.lineTo(-0.22, 0.12); s.closePath(); const g = new THREE.ExtrudeGeometry(s, {depth: 0.03, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2}); g.translate(0, 0, -0.015); return new THREE.Mesh(g, M(col)); }
+const sockMat = c => patM(pat.stripes(new THREE.Color(c).getStyle(), '#ffd23f', {n: 3, horizontal: true}), 0.4, 0.4);
+function sock(col) { const g = new THREE.Group(); const m = sockMat(col); const a = mesh(new THREE.CapsuleGeometry(0.075, 0.32, 6, 12), m, 0, 0.1, 0, g); const b = mesh(new THREE.CapsuleGeometry(0.075, 0.16, 6, 12), m, 0, -0.12, 0.09, g); b.rotation.x = Math.PI / 2; return g; }
+[[-0.6, 0.6, 0.3, 0], [1.6, -1.2, 1.2, 1], [-1.9, 0.4, 2.2, 2], [0.2, -3.2, 0.6, 3], [2.8, 0.4, 1.9, 4]].forEach(([x, z, r, i]) => { const m = tee(CLOTH[i]); m.position.set(x, 0.03, z); m.rotation.set(-Math.PI / 2, 0, r); m.castShadow = true; room.add(m); });
+[[1.2, -0.3], [-0.4, -1.4], [3.4, -2.3]].forEach(([x, z], i) => { const s = sock(CLOTH[i + 2]); s.position.set(x, 0.08, z); s.rotation.set(Math.PI / 2, 0, i * 1.3); room.add(s); });
+
+// THE CHARGER (white brick + coiled cable)
+const charger = grp(room);
+{ rbox(0.34, 0.2, 0.42, 0.07, WHITE, 0, 0.1, 0, charger); [-1, 1].forEach(s => box(0.035, 0.035, 0.16, M(0xdcdcdc, {g: 1, r: .3, m: .6}), s * 0.07, 0.1, -0.28, charger, false));
+  mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 12), WHITE, 0, 0.1, 0.23, charger, false).rotation.x = Math.PI / 2; }
+const deskCable = (() => { const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40, a = u * Math.PI * 3.2; pts.push(v3(Math.sin(a) * (0.18 + u * 0.12) + u * 0.25, 0.035, 0.26 + u * 0.35 - Math.cos(a) * 0.15)); }
+  const m = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.022, 8), WHITE, 0, 0, 0, charger); rbox(0.07, 0.04, 0.14, 0.015, WHITE, pts[40].x, 0.035, pts[40].z + 0.06, charger); return m; })();
+const hangCable = mesh(new THREE.CylinderGeometry(0.022, 0.022, 3, 8), WHITE, 0, 1.7, 0, charger, false); hangCable.visible = false;
+const CH0 = v3(DESK.x - 0.2, DESK.top, DESK.z - 0.38); // charger on the desk (giant)
+charger.scale.setScalar(1.5);
+const deskSock = sock(0xff3d6e); room.add(deskSock); deskSock.scale.setScalar(1.6);
+// mom's hand + sleeve (holds the dangling charger in shot G)
+const momHand = grp(room); { const hm = mesh(new THREE.SphereGeometry(0.105, 16, 12), mom0skin(), 0, 0, 0, momHand); hm.scale.set(0.9, 1.05, 0.8); const sl = mesh(new THREE.CapsuleGeometry(0.1, 1.4, 6, 12), M(0xff6f91), 0.8, 0.06, 0, momHand); sl.rotation.z = Math.PI / 2 + 0.05; }
+function mom0skin() { return M(0xf3c6a0); }
+const sparkle = []; for (let i = 0; i < 8; i++) { const s = mesh(new THREE.OctahedronGeometry(0.06, 0), M(0xfff27a, {e: 0xffe24a, ei: 1}), 0, -10, 0, scene, false); s.scale.set(0.5, 1.6, 0.5); sparkle.push(s); }
+
+// TORNADO of clothes, socks and drawers
+const torn = grp(); const tItems = [];
+for (let i = 0; i < 26; i++) { let m; const k = i % 4;
+  if (k === 0) m = tee(CLOTH[i % 7]); else if (k === 1) m = sock(CLOTH[(i + 3) % 7]); else if (k === 2) { m = new THREE.Group(); rbox(0.5, 0.22, 0.4, 0.04, M(CLOTH[(i + 1) % 7]), 0, 0, 0, m); mesh(new THREE.SphereGeometry(0.04, 8, 6), GOLD, 0, 0, 0.21, m, false); }
+  else { m = new THREE.Group(); rbox(0.32, 0.42, 0.08, 0.02, M(CLOTH[(i + 5) % 7]), 0, 0, 0, m); }
+  m.traverse(o => { if (o.isMesh) o.castShadow = false; }); torn.add(m); tItems.push({m, a0: rnd(i) * 6.28, h: 0.3 + rnd(i + 9) * 2.6, r0: 0.9 + rnd(i + 4) * 0.5, w: 4 + rnd(i + 2) * 2.5, sp: rnd(i + 5) * 6}); }
+const TSKIP = p => (p.z > 1.25 && Math.abs(p.x - 0.45) < 0.85 && p.y > 0.9) || p.z > 1.9;
+function tornado(c, t, on, {rx = 1, skip = null} = {}) { torn.visible = on; if (!on) return; tItems.forEach((o, i) => { const a = o.a0 + t * o.w, r = (o.r0 + o.h * 0.22) * rx, y = o.h + Math.sin(t * 3 + i) * 0.15;
+  o.m.position.set(c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r * 0.85); o.m.rotation.set(t * 3 + o.sp, t * 4 + i, t * 2.5); o.m.visible = !(skip && skip(o.m.position)); }); }
+
+// ============================================================ NAVY CONTROL ROOM (x = 100) ============================================================
+const NX = 100, navy = grp(); navy.position.set(NX, 0, 0);
+const NB = -5, NH = 4.6; // window wall z, ceiling
+floor(12, 12, patM(pat.checker('#ffffff', '#a8f0d8'), 12, 12), 0, 0, navy);
+{ const wm = () => patM(pat.stripes('#9cc4ff', '#b7d5ff', {n: 2}), 12, NH);
+  wall(12, NH, wm(), 0, NH / 2, 6, Math.PI, navy); wall(12, NH, wm(), -6, NH / 2, 0.5, Math.PI / 2, navy); wall(12, NH, wm(), 6, NH / 2, 0.5, -Math.PI / 2, navy);
+  floor(12, 12, M(0xffffff), 0, 0.5, navy, NH).rotation.x = Math.PI / 2;
+  // window wall: sill + header + mullions (white), big glass
+  box(12, 0.6, 0.3, M(0x9cc4ff), 0, 0.3, NB, navy); box(12, 0.35, 0.3, M(0x9cc4ff), 0, NH - 0.17, NB, navy);
+  for (let i = -3; i <= 3; i++) box(0.14, NH, 0.24, WHITE, i * 1.9, NH / 2, NB, navy, false); box(12, 0.12, 0.26, WHITE, 0, 0.62, NB, navy, false);
+  const glass = new THREE.MeshStandardMaterial({color: 0xdff6ff, roughness: 0.05, transparent: true, opacity: 0.05, depthWrite: false}); wall(12, NH, glass, 0, NH / 2, NB + 0.01, 0, navy);
+  // side door (left wall) — mint
+  rbox(0.1, 2.5, 1.4, 0.03, M(0x6fe0c0), -5.95, 1.25, 2.6, navy); [-1, 1].forEach(s => rbox(0.14, 2.6, 0.14, 0.03, WHITE, -5.93, 1.3, 2.6 + s * 0.75, navy)); rbox(0.14, 0.14, 1.64, 0.03, WHITE, -5.93, 2.6, 2.6, navy);
+  // wall map (generic: blue sea, mint blobs)
+  const mt = canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#7fcbff'; g.fillRect(0, 0, w, h); g.fillStyle = '#b9f4c8'; [[120, 120, 90, 60], [340, 90, 70, 50], [300, 220, 110, 45]].forEach(([x, y, a, b]) => { g.beginPath(); g.ellipse(x, y, a, b, 0.3, 0, 7); g.fill(); });
+    g.strokeStyle = '#fff'; g.lineWidth = 3; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(i * w / 6, 0); g.lineTo(i * w / 6, h); g.stroke(); } g.strokeStyle = '#ff4f6e'; g.lineWidth = 6; g.beginPath(); g.arc(250, 160, 26, 0, 7); g.stroke(); g.font = '800 40px B'; g.fillStyle = '#ff4f6e'; g.fillText('?', 240, 175);
+    g.strokeStyle = '#ffffff'; g.lineWidth = 14; g.strokeRect(0, 0, w, h); });
+  wall(2.6, 1.5, new THREE.MeshStandardMaterial({map: mt, roughness: 1}), 5.98, 2.4, -1.0, -Math.PI / 2, navy); }
+// sonar console (faces -z, towards the admirals) + red phone
+const SON = v3(3.6, 0, -0.5);
+const sonarCv = document.createElement('canvas'); sonarCv.width = sonarCv.height = 512; const sonarG = sonarCv.getContext('2d'); const sonarT = new THREE.CanvasTexture(sonarCv); sonarT.colorSpace = THREE.SRGBColorSpace;
+function drawSonar(t) { const g = sonarG, w = 512; g.fillStyle = '#7ff5d0'; g.fillRect(0, 0, w, w); g.strokeStyle = '#2bb894'; g.lineWidth = 5; for (let r = 60; r < 260; r += 60) { g.beginPath(); g.arc(256, 256, r, 0, 7); g.stroke(); }
+  g.beginPath(); g.moveTo(256, 10); g.lineTo(256, 502); g.moveTo(10, 256); g.lineTo(502, 256); g.stroke(); const a = t * 3; g.fillStyle = 'rgba(30,160,120,.45)'; g.beginPath(); g.moveTo(256, 256); g.arc(256, 256, 250, a, a + 0.7); g.closePath(); g.fill();
+  g.fillStyle = '#16304f'; g.font = '800 54px B'; g.textAlign = 'center'; g.fillText('SUBMARINO:', 256, 230); g.fillStyle = '#ff3d6e'; g.font = '800 120px B'; g.fillText('???', 256, 345); sonarT.needsUpdate = true; }
+drawSonar(0);
+const sonarG3 = grp(navy); sonarG3.position.copy(SON); sonarG3.rotation.y = Math.PI / 2;
+{ rbox(2.6, 1.0, 0.9, 0.08, M(0xf0f4ff), 0, 0.5, 0, sonarG3); rbox(2.8, 0.1, 1.0, 0.04, M(0x9cc4ff), 0, 1.02, 0, sonarG3); const scr = grp(sonarG3); scr.position.set(0, 1.75, 0.15); scr.rotation.x = 0.15;
+  rbox(1.6, 1.6, 0.25, 0.12, M(0xf0f4ff), 0, 0, 0, scr); const s = mesh(new THREE.CircleGeometry(0.66, 40), new THREE.MeshBasicMaterial({map: sonarT}), 0, 0, -0.13, scr, false); s.rotation.y = Math.PI;
+  [-0.9, -0.6, 0.6, 0.9].forEach((x, i) => mesh(new THREE.SphereGeometry(0.06, 10, 8), M([0xff4f6e, 0xffd23f, 0x6fe0c0, 0x7fcbff][i]), x, 1.08, -0.35, sonarG3, false)); }
+const phone = grp(sonarG3); phone.position.set(-0.6, 1.07, -0.2);
+const phoneHand = grp(phone);
+{ const rm = M(0xff2e4d); rbox(0.42, 0.18, 0.34, 0.06, rm, 0, 0.09, 0, phone); mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16), WHITE, 0, 0.19, -0.04, phone, false);
+  phoneHand.position.set(0, 0.24, 0); const hb = mesh(new THREE.CapsuleGeometry(0.05, 0.34, 6, 10), rm, 0, 0, 0, phoneHand); hb.rotation.z = Math.PI / 2; [-1, 1].forEach(s => mesh(new THREE.SphereGeometry(0.075, 12, 8), rm, s * 0.2, -0.02, 0, phoneHand)); }
+// swivel chairs
+[[-2.4, -1.2], [2.4, -1.0]].forEach(([x, z]) => { const c = grp(navy); c.position.set(x, 0, z); mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8), WHITE, 0, 0.25, 0, c); rbox(0.6, 0.12, 0.6, 0.05, M(0xff8fbf), 0, 0.55, 0, c); rbox(0.6, 0.7, 0.1, 0.05, M(0xff8fbf), 0, 0.95, -0.28, c); });
+
+// HARBOUR outside the window: sky, sea, quay, THE SUBMARINE
+const harbour = grp(); harbour.position.set(NX, 0, 0);
+const SKY = skyTexture([[0, '#5fb6ff'], [0.6, '#9fd6ff'], [1, '#d8f0ff']]);
+{ const sea = mesh(new THREE.PlaneGeometry(400, 300), M(0x3fc3e8, {g: 1, r: 0.25}), 0, -2.0, -150, harbour, false); sea.rotation.x = -Math.PI / 2;
+  rbox(60, 2.0, 6, 0.2, M(0xffe08a), 0, -1.0, -8.2, harbour); // quay just outside the window
+  [-6, 0, 6].forEach(x => mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.6, 12), M(0xff6f91), x, 0.3, -10.6, harbour));
+  // round clouds
+  [[-30, 40, -160], [25, 55, -170], [70, 35, -150]].forEach(([x, y, z], i) => { const c = grp(harbour); c.position.set(x, y, z); [[0, 0, 7], [7, -1, 5.5], [-7, -1, 5.5], [3, 4, 5]].forEach(([a, b, r]) => mesh(new THREE.SphereGeometry(r, 18, 12), M(0xffffff), a, b, 0, c, false)); });
+  // far hills
+  [[-60, -190, 30], [10, -200, 40], [80, -190, 28]].forEach(([x, z, r]) => mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0x8fe8a8), x, -2, z, harbour, false).scale.set(1.6, 0.45, 1)); }
+const sub = grp(harbour); sub.position.set(8, -2.4, -16);
+const subM = M(0x1d2c5e), subRed = M(0xff4f6e);
+{ const hull = mesh(new THREE.CapsuleGeometry(3.6, 74, 12, 32), subM, 0, 0, 0, sub); hull.rotation.z = Math.PI / 2; hull.scale.set(1, 1, 0.95);
+  const sail = grp(sub); sail.position.set(-8, 3.0, 0); rbox(9, 6, 3.4, 1.2, subM, 0, 3, 0, sail);
+  [-1, 1].forEach(s => { rbox(4, 0.4, 0.3, 0.1, subM, 0, 4.2, s * 1.85, sail); });
+  const nt = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '800 170px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('S-00', w / 2, h / 2 + 10); });
+  const lab = mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshStandardMaterial({map: nt, transparent: true, roughness: 1, depthWrite: false}), 0, 4.0, 1.72, sail, false);
+  const big = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '800 200px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('81 m', w / 2, h / 2 + 10); });
+  mesh(new THREE.PlaneGeometry(14, 3.5), new THREE.MeshStandardMaterial({map: big, transparent: true, roughness: 1, depthWrite: false}), 18, 1.4, 3.45, sub, false).rotation.y = 0.12;
+  // periscope + yellow parking ticket
+  mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.2, 10), subM, 1.6, 7.4, 0, sail); rbox(0.9, 0.35, 0.35, 0.1, subM, 1.95, 9.0, 0, sail);
+  const tt = canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#ffe14d'; g.fillRect(0, 0, w, h); g.fillStyle = '#16304f'; g.font = '800 66px B'; g.textAlign = 'center'; g.fillText('MULTA', w / 2, 90); g.fillRect(30, 130, w - 60, 14); g.fillRect(30, 180, w - 90, 14); g.fillRect(30, 230, w - 60, 14); g.fillStyle = '#ff3d6e'; g.font = '800 60px B'; g.fillText('90 €', w / 2, 330); });
+  const tk = mesh(new THREE.PlaneGeometry(1.1, 1.55), new THREE.MeshStandardMaterial({map: tt, roughness: 1, side: THREE.DoubleSide}), 1.6, 7.0, 0.2, sail, false); tk.rotation.z = 0.12;
+  // tail fins + red waterline stripe
+  [-1, 1].forEach(s => { const f = rbox(3.5, 0.4, 2.8, 0.15, subM, 38, 0, s * 4.6, sub); }); rbox(0.4, 5.5, 3, 0.15, subM, 38, 2.4, 0, sub);
+  const band = mesh(new THREE.CylinderGeometry(3.66, 3.66, 70, 32, 1, true, Math.PI * 0.6, Math.PI * 0.8), subRed, 0, 0, 0, sub, false); band.rotation.z = Math.PI / 2; band.scale.set(1, 1, 0.95); band.rotation.y = 0; }
+// seagull on the sail
+const gull = grp(sub); gull.position.set(-9.5, 9.25, 0.4); gull.scale.setScalar(2.2);
+{ const gw = M(0xffffff); const b = mesh(new THREE.SphereGeometry(0.3, 16, 12), gw, 0, 0.3, 0, gull); b.scale.set(1.5, 1, 1); mesh(new THREE.SphereGeometry(0.2, 14, 10), gw, 0.42, 0.55, 0, gull);
+  const bk = mesh(new THREE.ConeGeometry(0.06, 0.24, 8), M(0xffc42e), 0.66, 0.53, 0, gull, false); bk.rotation.z = -Math.PI / 2; [-1, 1].forEach(s => mesh(new THREE.SphereGeometry(0.035, 8, 6), M(0x15151a), 0.52, 0.62, s * 0.12, gull, false));
+  [-1, 1].forEach(s => { const w = mesh(new THREE.SphereGeometry(0.25, 12, 8), M(0xbfd3ea), -0.05, 0.38, s * 0.26, gull); w.scale.set(1.4, 0.35, 0.6); });
+  [-1, 1].forEach(s => mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), M(0xffc42e), 0, 0.05, s * 0.1, gull, false)); }
+
+// ============================================================ STUDIO (x = 200): the comparison ============================================================
+const SX = 200, studio = grp(); studio.position.set(SX, 0, 0);
+floor(14, 12, patM(pat.checker('#ffffff', '#ffc2dc'), 14, 12), 0, 0, studio);
+wall(14, 8, patM(pat.diamonds('#c4a8ff', '#d8c6ff'), 14, 8), 0, 4, -3, 0, studio);
+const podMom = grp(studio), podSon = grp(studio); podMom.position.set(0.95, 0, -0.6); podSon.position.set(-1.05, 0, -0.2);
+const POD_H = 1.5, POD_S = 0.3;
+{ rbox(1.5, POD_H, 1.3, 0.1, M(0xffd23f), 0, POD_H / 2, 0, podMom); rbox(1.5, POD_S, 1.3, 0.08, M(0x6fe0c0), 0, POD_S / 2, 0, podSon);
+  const n1 = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '800 200px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', w / 2, h / 2 + 12); });
+  mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshStandardMaterial({map: n1, transparent: true, roughness: 1, depthWrite: false}), 0, POD_H - 0.6, 0.66, podMom, false); }
+// trophy stopwatch held by mom
+const swatch = grp(scene); { rbox(0.05, 0.05, 0.05, 0.01, GOLD, 0, 0, 0, swatch); const c = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 28), GOLD, 0, 0.18, 0, swatch); c.rotation.x = Math.PI / 2;
+  mesh(new THREE.CircleGeometry(0.16, 28), WHITE, 0, 0.18, 0.045, swatch, false); const hand = box(0.02, 0.13, 0.01, M(0xff3d6e), 0, 0.23, 0.05, swatch, false); swatch.userData.hand = hand; box(0.06, 0.08, 0.06, GOLD, 0, 0.42, 0, swatch); }
+// hourglass for the son (20 minutes)
+const hourglass = grp(scene); { const gm = new THREE.MeshStandardMaterial({color: 0xe8fbff, roughness: .1, transparent: true, opacity: .4, depthWrite: false});
+  [-1, 1].forEach(s => { rbox(0.36, 0.05, 0.36, 0.02, M(0xb994ff), 0, s * 0.3, 0, hourglass); const c = mesh(new THREE.ConeGeometry(0.15, 0.28, 18, 1, true), gm, 0, s * 0.14, 0, hourglass, false); c.rotation.x = s > 0 ? 0 : Math.PI; });
+  mesh(new THREE.ConeGeometry(0.12, 0.12, 16), M(0xffd23f), 0, -0.22, 0, hourglass, false); }
+
+// ============================================================ CHARACTERS ============================================================
+const son = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8});
+const mom = makeCharacter2(scene, {hair: 0x6b3f2a, hairStyle: 'bun', shirt: 0xff6f91, pants: 0x4b5f9e, shoes: 0xffffff, eyes: 0x5a3a22});
+// son: hoodie + white cords
+{ const hm = son.mats.shirt; const hood = mesh(new THREE.TorusGeometry(0.24, 0.11, 10, 24), hm, 0, 1.42, -0.12, son.body, false); hood.rotation.x = Math.PI / 2 - 0.5; hood.scale.set(1, 1.2, 1);
+  [-1, 1].forEach(s => mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 5), WHITE, s * 0.07, 1.26, 0.25, son.body, false)); box(0.4, 0.16, 0.05, M(0xffb800), 0, 0.98, 0.24, son.body, false); }
+// mom: short white apron + BIG RED GLASSES pushed up on the head
+const apron = grp(mom.body);
+{ rbox(0.5, 0.42, 0.04, 0.03, WHITE, 0, 0.82, 0.245, apron); rbox(0.32, 0.26, 0.04, 0.03, WHITE, 0, 1.13, 0.255, apron); rbox(0.22, 0.12, 0.02, 0.02, M(0xffc2dc), 0.08, 0.78, 0.27, apron, false); }
+const apronFlap = apron.children[0];
+const glasses = grp(mom.head);
+{ const rm = M(0xff1f3d); [-1, 1].forEach(s => { mesh(new THREE.TorusGeometry(0.13, 0.03, 10, 28), rm, s * 0.16, 0, 0, glasses, false); mesh(new THREE.CircleGeometry(0.12, 24), new THREE.MeshStandardMaterial({color: 0xcff3ff, roughness: .05, transparent: true, opacity: .55}), s * 0.16, 0, -0.005, glasses, false);
+    const tp = box(0.03, 0.03, 0.34, rm, s * 0.3, 0, -0.17, glasses, false); });
+  const br = mesh(new THREE.CapsuleGeometry(0.02, 0.04, 4, 8), rm, 0, 0.02, 0, glasses, false); br.rotation.z = Math.PI / 2; }
+glasses.position.set(0, 0.8, 0.12); glasses.rotation.x = -1.05;
+// giant medal (hung on mom in the navy room)
+const medal = grp(mom.body); medal.position.set(0, 1.0, 0.33); medal.visible = false;
+{ const rib = M(0x3f7fff); [-1, 1].forEach(s => { const r = box(0.08, 0.42, 0.02, rib, s * 0.12, 0.3, -0.02, medal, false); r.rotation.z = s * 0.35; }); const d = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 30), GOLD, 0, 0, 0, medal, false); d.rotation.x = Math.PI / 2;
+  const st = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 22 : 52; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill(); });
+  mesh(new THREE.CircleGeometry(0.16, 24), new THREE.MeshStandardMaterial({map: st, transparent: true, roughness: 1}), 0, 0, 0.03, medal, false); }
+// shopping trolley (tartan bag on two wheels)
+const cart = grp(scene);
+{ const tart = patM(pat.custom(256, 256, (g, w) => { g.fillStyle = '#ff6f91'; g.fillRect(0, 0, w, w); g.fillStyle = 'rgba(80,40,140,.35)'; [0, 128].forEach(o => { g.fillRect(o + 20, 0, 40, w); g.fillRect(0, o + 20, w, 40); }); g.fillStyle = 'rgba(255,255,255,.6)'; [0, 128].forEach(o => { g.fillRect(o + 90, 0, 8, w); g.fillRect(0, o + 90, w, 8); }); }), 0.6, 0.6);
+  rbox(0.46, 0.72, 0.32, 0.08, tart, 0, 0.55, 0, cart); rbox(0.48, 0.06, 0.34, 0.03, M(0x3355aa), 0, 0.93, 0, cart);
+  [-1, 1].forEach(s => { const w = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 18), M(0x2c3352), s * 0.27, 0.13, -0.08, cart); w.rotation.z = Math.PI / 2; mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), M(0xdfe6f0, {g: 1, r: .3, m: .5}), s * 0.2, 0.62, -0.18, cart, false); });
+  rbox(0.46, 0.05, 0.05, 0.02, M(0x2c3352), 0, 1.12, -0.18, cart, false); const leek = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), M(0x7ee06a), 0.1, 1.05, 0.05, cart, false); leek.rotation.z = 0.2; }
+// THREE ADMIRALS (generic toon uniforms: navy jacket, white peaked cap, gold epaulettes)
+const ADM = [{skin: 0xf3c6a0, hair: 0x8a8a96, eyes: 0x3a5a8a, tache: true}, {skin: 0xd9a27a, hair: 0x2a2220, eyes: 0x4a3a2a}, {skin: 0xf6d2b4, hair: 0xd9d9e0, eyes: 0x3a7ed8, tache: true}].map(o => {
+  const c = makeCharacter2(scene, {skin: o.skin, hair: o.hair, hairStyle: 'short', shirt: 0x2b4c9c, pants: 0x2b4c9c, shoes: 0x22263a, eyes: o.eyes});
+  const capG = grp(c.head); capG.position.set(0, 0.74, 0.02); capG.rotation.x = -0.12;
+  mesh(new THREE.CylinderGeometry(0.47, 0.44, 0.14, 28), WHITE, 0, 0.1, 0, capG); mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.12, 28), M(0x22263a), 0, -0.01, 0, capG, false);
+  const vz = mesh(new THREE.SphereGeometry(0.3, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x15151a), 0, -0.05, 0.3, capG, false); vz.scale.set(1, 0.18, 0.7); box(0.16, 0.1, 0.02, GOLD, 0, 0.0, 0.42, capG, false);
+  [c.armL, c.armR].forEach(a => { const e = rbox(0.26, 0.05, 0.2, 0.02, GOLD, 0, 0.12, 0, a, false); });
+  [1.2, 1.05, 0.9].forEach(y => mesh(new THREE.SphereGeometry(0.03, 8, 6), GOLD, 0.08, y, 0.235, c.body, false));
+  [0, 1, 2].forEach(k => rbox(0.05, 0.08, 0.02, 0.01, M([0xff4f6e, 0x6fe0c0, 0xffd23f][k]), -0.18 + k * 0.06, 1.22, 0.22, c.body, false));
+  if (o.tache) [-1, 1].forEach(s => { const m = mesh(new THREE.CapsuleGeometry(0.045, 0.13, 4, 10), c.mats.hairM, s * 0.085, 0.245, 0.385, c.head, false); m.rotation.z = Math.PI / 2 + s * 0.35; });
+  return c; });
+const ALL = [son, mom, ...ADM];
+const skins = new Map(ALL.map(c => [c, c.mats.skin.color.clone()]));
+function mkDrops(ch) { const dm = new THREE.MeshStandardMaterial({color: 0x9fe0ff, roughness: .05, transparent: true, opacity: .85});
+  return [-1, 1, 0.5].map(s => { const d = mesh(new THREE.SphereGeometry(0.05, 12, 10), dm, s * 0.4, 0.5, 0.15, ch.head, false); d.scale.set(1, 1.5, 1); d.visible = false; return d; }); }
+const drops = new Map(ALL.map(c => [c, mkDrops(c)]));
+function sweat(ch, t) { drops.get(ch).forEach((d, i) => { d.visible = true; const q = (t * 1.5 + i * 0.37) % 1, s = i === 1 ? 1 : -1; d.position.set(s * (0.43 - q * 0.05) * (i === 2 ? 0.6 : 1), 0.62 - q * 0.5, i === 2 ? 0.3 : 0.12); d.material.opacity = 0.9 * (1 - q); }); }
+// dust bunnies stuck on the son's hair
+const fluffHead = grp(son.head); [[-0.2, 0.8, 0.1], [0.15, 0.85, 0.15], [0.32, 0.7, 0.05], [-0.05, 0.92, -0.05]].forEach(([x, y, z], i) => { const b = mesh(new THREE.SphereGeometry(0.09 + i * 0.01, 10, 8), fluffM, x, y, z, fluffHead, false); b.scale.y = 0.7; });
+
+function expr(ch, mode, t, k = 1) {
+  const b = ch.brows, e = ch.eyes;
+  if (mode === 'talk') { ch.talk(t, 1); b.forEach(x => x.position.y = 0.56); }
+  if (mode === 'happy') { ch.smile.visible = true; ch.smile.scale.set(1.7, 1.7, 1); e.forEach(x => x.scale.set(1.05, 0.16, 1)); b.forEach(x => x.position.y = 0.6); }
+  if (mode === 'grin') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.9, 1.3, 1); e.forEach(x => x.scale.set(1.05, 0.55, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.45 : 0.45); x.position.y = 0.5; }); }
+  if (mode === 'smug') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.3, 0.7, 1); ch.smile.rotation.z = Math.PI + 0.25; e.forEach(x => x.scale.set(1.05, 0.62, 1));
+    b[0].rotation.z = Math.PI / 2 + 0.3; b[0].position.y = 0.48; b[1].rotation.z = Math.PI / 2 - 0.35; b[1].position.y = 0.64; }
+  if (mode === 'bored') { ch.smile.visible = true; ch.smile.scale.set(1.1, 0.25, 1); e.forEach(x => x.scale.set(1.05, 0.5, 1)); b.forEach(x => { x.position.y = 0.47; }); }
+  if (mode === 'uhoh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.2, 0.35, 1); ch.mouthO.rotation.z = Math.sin(t * 7) * 0.15; b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.25, 1.3, 1)); }
+  if (mode === 'wonder') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.1, 1.4, 1); b.forEach(x => x.position.y = 0.62); e.forEach(x => x.scale.set(1.25, 1.3, 1)); }
+  if (mode === 'scream') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.6, 2.1 + Math.sin(t * 22) * 0.15, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.38 : -0.38); x.position.y = 0.61; }); e.forEach(x => x.scale.set(1.45 * k, 1.5 * k, 1)); }
+  if (mode === 'shout') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.7, 1.6 + Math.abs(Math.sin(t * 16)) * 0.8, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.35 : 0.35); x.position.y = 0.5; }); e.forEach(x => x.scale.set(1.15, 1.1, 1)); }
+  if (mode === 'sad') { ch.smile.visible = true; ch.smile.scale.set(1.2, -0.9, 1); ch.smile.position.y = 0.16; e.forEach(x => x.scale.set(1, 0.75, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.4 : -0.4); x.position.y = 0.55; }); }
+}
+function cross(ch, amt = 0.035) { ch.eyes.forEach((e, i) => e.children.slice(1).forEach(c => { c.position.x = c.userData.x0 + (i ? -amt : amt); })); }
+function resetCh(ch, t) { ch.reset(t); ch.smile.position.y = 0.2; ch.smile.rotation.z = Math.PI; ch.mouthO.rotation.z = 0; ch.mats.skin.color.copy(skins.get(ch)); ch.root.rotation.order = 'XYZ'; drops.get(ch).forEach(d => d.visible = false); }
+function walk(ch, t, amp = 0.6, rate = 9) { const s = Math.sin(t * rate); ch.legL.rotation.x = s * amp; ch.legR.rotation.x = -s * amp; ch.armL.rotation.x = -s * amp * 0.8; ch.armR.rotation.x = s * amp * 0.8; ch.body.position.y = Math.abs(Math.cos(t * rate)) * 0.06; }
+function flail(ch, t) { ch.armL.rotation.set(Math.sin(t * 13) * 0.7, 0, -2.0 + Math.sin(t * 11) * 0.6); ch.armR.rotation.set(Math.sin(t * 12 + 1) * 0.7, 0, 2.0 + Math.sin(t * 10 + 2) * 0.6); }
+function akimbo(ch, t) { ch.armL.rotation.set(0.55, 0.3, -0.8 + Math.sin(t * 2) * 0.03); ch.armR.rotation.set(0.55, -0.3, 0.8 - Math.sin(t * 2) * 0.03); }
+function place(ch, x, z, ry, y = 0) { ch.root.position.set(x, y, z); ch.root.rotation.y = ry; }
+
+// ============================================================ TIMING (all from word times) ============================================================
+const SB = ws(3) - 0.05, SC = ws(5) + 0.2, SD = ws(8) - 0.08, SD2 = ws(13) - 0.1, SE = ws(18) - 0.04, SF = ws(20) - 0.08, SF2 = ws(21) + 0.3, SG = ws(22) - 0.1;
+const SH = ws(27) - 0.08, SH2 = ws(31) - 0.08, SI = ws(37) - 0.06, SI2 = ws(42) - 0.06, SJ = ws(45) - 0.06, SK = ws(50) - 0.06, SL = ws(54) - 0.15;
+const SM = ws(58) - 0.06, SM2 = ws(59) + 0.15, SN = we(59) + 0.12, SO = ws(64) - 0.06, SP = ws(68) - 0.06, SQ = ws(73) - 0.06, SR = ws(76) - 0.06, END = we(77) + 0.3;
+const T1 = ws(20), T2 = ws(21), T3 = ws(21) + 0.5, FOUND = T3, TWITCH = ws(26) - 0.05, GLUP = SE + 0.25, X400 = ws(31), GLASSES = ws(72) - 0.1, FOUNDSUB = SM2 + 0.12;
+const K1 = SK + 0.35, PHONE0 = SI + 0.3;
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Llevas', 0], ['veinte', 1, 1, Y], ['minutos', 2, 2, Y]], [['buscando', 3], ['el', 4], ['cargador...', 5, 5, C]],
+  [['y', 6], ['entonces', 7], ['tu', 8], ['madre', 9, 9, P]], [['suelta', 10], ['la', 11], ['frase:', 12, 12, O]],
+  [['«¿A', 13, 13, Y], ['que', 14, 14, Y], ['voy', 15, 15, Y], ['yo', 16, 16, Y]], [['y', 17, 17, Y], ['lo', 18, 18, Y], ['encuentro?»', 19, 19, Y]],
+  [['Tres', 20, 20, GR], ['segundos.', 21, 21, GR]], [['Estaba', 22], ['delante', 23]], [['de', 24], ['tus', 25], ['narices.', 26, 26, O]],
+  [['Una', 27], ['madre', 28, 28, P], ['encuentra', 29], ['cosas', 30]], [['cuatrocientas', 31, 31, Y], ['veces', 32, 32, Y]], [['más', 33], ['rápido', 34, 34, C], ['que', 35], ['tú,', 36]],
+  [['por', 37], ['eso,', 38], ['cuando', 39], ['la', 40], ['Armada', 41, 41, C]], [['perdió', 42, 42, P], ['un', 43], ['submarino', 44, 44, C]], [['de', 45], ['ochenta', 46, 46, Y], ['y', 47, 47, Y], ['un', 48, 48, Y], ['metros,', 49]],
+  [['la', 50], ['llamaron', 51], ['a', 52], ['ella.', 53, 53, P]], [['«Está', 54, 54, Y], ['donde', 55, 55, Y]], [['lo', 56, 56, Y], ['dejasteis.»', 57, 57, Y]],
+  [['Y', 58], ['estaba.', 59, 59, GR]], [['Lo', 60], ['único', 61, 61, O], ['que', 62], ['una', 63], ['madre', 64, 64, P]], [['no', 65, 65, P], ['encuentra', 66], ['nunca...', 67, 67, P]],
+  [['«¿Alguien', 68, 68, Y], ['ha', 69, 69, Y], ['visto', 70, 70, Y]], [['mis', 71, 71, Y], ['gafas?»', 72, 72, O]],
+  [['Sígueme', 73, 73, Y], ['para', 74], ['más', 75]], [['datos', 76, 76, C], ['raros.', 77, 77, C]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+const hw = ch => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(v3(0, 0.36, 0)); };
+const wpos = o => { o.updateMatrixWorld(true); return o.getWorldPosition(v3(0, 0, 0)); };
+// camera in front of a character's face: d = distance, sd = sideways, up = height offset; look = head + lk
+const faceCam = (ch, d, sd = 0, up = -0.1) => { const h = hw(ch), y = ch.root.rotation.y, fd = v3(Math.sin(y), 0, Math.cos(y)), rt = v3(fd.z, 0, -fd.x); return [h.clone().addScaledVector(fd, d).addScaledVector(rt, sd).add(v3(0, up, 0)), h]; };
+const HOOK = v3(0.45, 0, 1.05); // the son's spot in the hook (and loop)
+let SHOT = '';
+function hookCam(ch, k) { return [v3(0.72, 1.62, lerp(4.25, 4.12, k)), v3(0.5, 1.72, HOOK.z)]; }
+
+function draw(t) {
+  camera.up.set(0, 1, 0); scene.background = new THREE.Color(0xfff2e0);
+  ALL.forEach(c => resetCh(c, t)); ALL.forEach(c => c.root.visible = false);
+  fluffHead.visible = false; medal.visible = t >= SN; cart.visible = false; swatch.visible = false; hourglass.visible = false;
+  room.visible = navy.visible = harbour.visible = studio.visible = false; torn.visible = false;
+  sparkle.forEach(s => s.position.y = -10);
+  charger.position.copy(CH0); charger.rotation.set(0, Math.PI + 0.55, 0); charger.scale.setScalar(1.5); hangCable.scale.y = 1; hangCable.position.y = 1.7; momHand.visible = false; deskCable.visible = true; hangCable.visible = false; charger.visible = true;
+  deskSock.visible = false; fishes.forEach((f, i) => { const a = t * (1.6 + i * 0.5) + i * 2; f.position.set(BOWL.x + Math.cos(a) * 0.28, BOWL.y - 0.08 + Math.sin(t * 2 + i) * 0.06, BOWL.z + Math.sin(a) * 0.28); f.rotation.y = -a - Math.PI / 2; });
+  glasses.visible = true;
+  let cp, lk, f = 42, shake = 0;
+  const inRoom = t < SH || (t >= SO);
+  if (inRoom) { room.visible = true; sunAt(v3(0, 0, 0), 7); }
+
+  if (t < SB) { // A HOOK: son ECU in the clothes tornado; the charger huge in the foreground, in plain sight
+    SHOT = 'A'; son.root.visible = true; place(son, HOOK.x, HOOK.z, 0.08); expr(son, 'scream', t, 1.1); flail(son, t); son.head.rotation.set(-0.08, Math.sin(t * 9) * 0.25, Math.sin(t * 7) * 0.1); sweat(son, t);
+    son.body.position.y = Math.abs(Math.sin(t * 11)) * 0.05; tornado(HOOK, t, true, {rx: 0.62, skip: TSKIP});
+    [cp, lk] = hookCam(son, t / SB); f = 50;
+  } else if (t < SC) { // B the fishbowl: face pressed behind the glass, arm in the water
+    SHOT = 'B'; son.root.visible = true; place(son, BOWL.x + 0.78, BOWL.z - 0.1, -0.35); son.body.rotation.z = 0.14; expr(son, 'uhoh', t); son.armL.rotation.set(-0.3, 0, -2.35 + Math.sin(t * 9) * 0.1); son.armR.rotation.set(-0.4, 0, 0.6 + Math.sin(t * 7) * 0.2);
+    son.head.rotation.set(0.05, -0.22 + Math.sin(t * 6) * 0.1, 0.12); sweat(son, t);
+    const k = (t - SB) / (SC - SB); cp = v3(BOWL.x + 0.55, 1.68, BOWL.z + lerp(2.6, 2.35, k)); lk = v3(BOWL.x + 0.45, 1.88, BOWL.z); f = 44;
+  } else if (t < SD) { // C under the bed: crawls out with dust bunnies on his hair
+    SHOT = 'C'; son.root.visible = true; fluffHead.visible = true; const k = (t - SC) / (SD - SC), out = smooth(0, 0.5, k);
+    son.root.rotation.order = 'YXZ'; son.root.rotation.set(Math.PI / 2, Math.PI / 2, 0); son.root.position.set(-4.35 + out * 0.45, 0.26, -2.75); son.head.rotation.x = -1.15; son.head.rotation.z = Math.sin(t * 5) * 0.08;
+    son.armL.rotation.set(-2.8 + Math.sin(t * 8) * 0.3, 0, 0.2); son.armR.rotation.set(-2.8 - Math.sin(t * 8) * 0.3, 0, -0.2); expr(son, 'sad', t);
+    cp = v3(0.0, 0.72, -3.45); lk = v3(-2.0, 0.85, -2.8); f = 46;
+  } else if (t < SD2) { // D mom in the doorway: heroic low angle, arms akimbo, brow up, RED GLASSES on her head
+    SHOT = 'D'; mom.root.visible = true; place(mom, DX, BZ - 0.35, Math.sin(t * 1.5) * 0.08); akimbo(mom, t); expr(mom, 'smug', t); const bq = smooth(SD + 0.6, SD + 0.9, t); mom.brows[1].position.y = 0.6 + 0.06 * bq; mom.head.rotation.set(0.12, Math.sin(t * 1.7) * 0.1, -0.1 * bq + Math.sin(t * 2) * 0.04);
+    const k = (t - SD) / (SD2 - SD); cp = v3(DX - 0.3, 0.38, lerp(-1.55, -1.95, k)); lk = v3(DX, 1.7, BZ - 0.3); f = 56;
+  } else if (t < SE) { // D2 mom MCU: «¿A que voy yo y lo encuentro?»
+    SHOT = 'D2'; mom.root.visible = true; place(mom, DX, BZ - 0.35, 0); akimbo(mom, t); expr(mom, 'talk', t); mom.brows[1].position.y = 0.63; mom.brows[1].rotation.z = Math.PI / 2 - 0.35; mom.head.rotation.set(0.05, Math.sin(t * 3) * 0.12, Math.sin(t * 4) * 0.06);
+    const k = (t - SD2) / (SE - SD2), h = hw(mom); cp = v3(DX - 0.25, h.y - 0.7, h.z + lerp(3.1, 2.8, k)); lk = v3(DX - 0.05, h.y + 0.12, h.z); f = 44;
+  } else if (t < SF) { // E son gulps
+    SHOT = 'E'; son.root.visible = true; place(son, -1.3, -0.4, 0.45); expr(son, 'uhoh', t); son.eyes.forEach(e => e.scale.set(1.3, 1.35, 1)); sweat(son, t);
+    const g = clamp((t - GLUP) / 0.3); son.head.rotation.x = Math.sin(g * Math.PI) * 0.25; son.armL.rotation.set(-0.3, 0, -0.25); son.armR.rotation.set(-0.3, 0, 0.25);
+    const [c, h] = faceCam(son, lerp(2.15, 1.9, (t - SE) / (SF - SE)), 0.25, -0.05); cp = c; lk = h.clone().add(v3(0, 0.3, 0)); f = 42;
+  } else if (t < SF2) { // F western slow-mo walk-in (wind in the apron)
+    SHOT = 'F'; mom.root.visible = true; const k = (t - SF) / (SF2 - SF); place(mom, lerp(2.3, 1.7, k), lerp(-3.3, -2.3, k), -0.25); walk(mom, t * 0.35 + 2, 0.45, 9); expr(mom, 'smug', t); mom.head.rotation.x = 0.08;
+    apronFlap.rotation.x = -0.35 + Math.sin(t * 9) * 0.15;
+    cp = v3(1.15, 0.35, 0.4); lk = v3(1.95, 1.75, -2.8); f = 50;
+    deskSock.visible = false;
+  } else if (t < SG) { // F2 over the desk: she lifts ONE sock — the charger was right there
+    SHOT = 'F2'; mom.root.visible = true; place(mom, CH0.x + 0.05, DESK.z - 0.85, 0); expr(mom, 'bored', t); mom.head.rotation.x = 0.3;
+    const g = smooth(SF2, FOUND - 0.08, t), up = smooth(FOUND - 0.08, FOUND + 0.3, t); mom.armR.rotation.set(lerp(-0.2, -1.05, g) - up * 1.4, 0, lerp(0.15, 0.05, g)); mom.body.rotation.x = 0.12 * g * (1 - up); akimbo(mom, t); mom.armR.rotation.set(lerp(-0.2, -1.05, g) - up * 1.4, 0, 0.05);
+    deskSock.visible = true;
+    if (t < FOUND - 0.08) { deskSock.position.copy(CH0).add(v3(0.0, 0.22, 0.0)); deskSock.rotation.set(Math.PI / 2, 0, 0.6); }
+    else { const hp = wpos(mom.handR); deskSock.position.copy(hp).add(v3(0, -0.2, 0)); deskSock.rotation.set(0.2, 0, 0.3); }
+    if (t > FOUND) sparkle.forEach((s, i) => { const a = i / 8 * Math.PI * 2 + t, r = 0.35 + 0.1 * Math.sin(t * 9 + i); s.position.set(CH0.x + Math.cos(a) * r, CH0.y + 0.15 + Math.sin(a) * r * 0.6, CH0.z + 0.2); s.rotation.y = t * 4; });
+    const k = (t - SF2) / (SG - SF2); cp = v3(CH0.x + 0.25, 1.62, lerp(4.3, 4.15, k)); lk = v3(CH0.x + 0.15, 1.72, DESK.z - 0.9); f = 50;
+  } else if (t < SH) { // G «delante de tus narices»: charger dangling in front of his nose, cross-eyed, eye twitch
+    SHOT = 'G'; son.root.visible = true; place(son, HOOK.x, HOOK.z, 0); expr(son, 'wonder', t); cross(son, 0.04);
+    if (t > TWITCH) { const q = t - TWITCH; son.eyes[1].scale.y = 0.35 + 0.65 * Math.abs(Math.sin(q * 38)); son.brows[1].position.y = 0.56 + 0.05 * Math.abs(Math.sin(q * 38)); son.mouthO.scale.set(0.8, 0.5, 1); }
+    const h = hw(son); room.attach(charger); const sw = Math.sin(t * 2.6) * 0.06; charger.scale.setScalar(0.85); charger.position.set(h.x + 0.3 + sw, h.y - 0.3, h.z + 0.72); charger.rotation.set(0.1, Math.PI + Math.sin(t * 2.2) * 0.35, -sw); deskCable.visible = false; hangCable.visible = true; hangCable.scale.y = 0.23; hangCable.position.y = 0.21 + 0.345;
+    momHand.visible = true; momHand.position.set(h.x + 0.3, h.y + 0.42, h.z + 0.72);
+    const k = (t - SG) / (SH - SG); cp = v3(h.x + 0.25, h.y - 0.05, h.z + lerp(3.0, 2.6, smooth(0, 1, k))); lk = v3(h.x + 0.12, h.y + 0.16, h.z); f = 42;
+  } else if (t < SI) { // H / H2 studio comparison: TÚ 20 min vs TU MADRE 3 s — ×400
+    SHOT = t < SH2 ? 'H' : 'H2'; studio.visible = true; scene.background = new THREE.Color(0xd8c6ff); sunAt(v3(SX, 0, 0), 6);
+    son.root.visible = mom.root.visible = true; place(son, SX - 1.05, -0.2, 0.25, POD_S); place(mom, SX + 0.95, -0.6, -0.2, POD_H);
+    expr(son, 'sad', t); son.head.rotation.set(-0.25, 0.45, 0.1); son.body.rotation.z = 0.04; hourglass.visible = true; son.armR.rotation.set(-0.7, 0, 0.2); hourglass.position.copy(wpos(son.handR)).add(v3(0, 0.12, 0.12)); hourglass.rotation.z = 0;
+    expr(mom, t < X400 ? 'smug' : 'happy', t); mom.armR.rotation.set(-2.7, 0, 0.35 + Math.sin(t * 5) * 0.1); mom.armL.rotation.set(0.45, 0, -0.55); swatch.visible = true; swatch.position.copy(wpos(mom.handR)).add(v3(0, 0.06, 0.05)); swatch.rotation.set(0, 0, 0); swatch.userData.hand.rotation.z = -t * 6;
+    mom.body.position.y = Math.abs(Math.sin(t * 5)) * 0.05;
+    if (t < SH2) { const k = (t - SH) / (SH2 - SH); cp = v3(SX + lerp(-0.2, 0.0, k), 2.15, lerp(6.6, 6.2, k)); lk = v3(SX - 0.05, 2.55, -0.4); f = 46; }
+    else { const k = smooth(SH2, SH2 + 0.6, t), h = hw(mom); cp = v3(SX + lerp(0.6, 0.85, k), lerp(2.4, 2.6, k), lerp(5.4, 3.6, k)); lk = v3(SX + lerp(0.3, 0.85, k), lerp(2.75, h.y + 0.05, k), -0.5); f = 46; }
+  } else if (t < SO) { // NAVY
+    navy.visible = harbour.visible = true; scene.background = SKY; sunAt(v3(NX, 0, 0), 8);
+    const ring = t > PHONE0 && t < SK; phoneHand.position.y = 0.24 + (ring ? Math.abs(Math.sin(t * 40)) * 0.05 : 0); phoneHand.rotation.z = ring ? Math.sin(t * 50) * 0.08 : 0;
+    gull.rotation.y = Math.sin(t * 1.3) * 0.4; gull.children[1].rotation.z = Math.sin(t * 6) * 0.2;
+    if (t < SI2) { // I three admirals sweating, the sub parked right behind them
+      SHOT = 'I'; ADM.forEach((a, i) => { a.root.visible = true; place(a, NX - 0.98 + i * 0.98, i === 1 ? -1.7 : -0.9, (i - 1) * -0.3); expr(a, i === 1 ? 'scream' : 'uhoh', t + i); sweat(a, t + i * 0.3);
+        a.head.rotation.set(-0.1, Math.sin(t * 4 + i * 2) * 0.35, 0); a.armL.rotation.set(-0.4, 0, -0.9 + Math.sin(t * 9 + i) * 0.3); a.armR.rotation.set(-0.4, 0, 0.9 - Math.sin(t * 8 + i) * 0.3); });
+      const k = (t - SI) / (SI2 - SI); cp = v3(NX + lerp(0.15, 0.0, k), 2.25, lerp(4.2, 3.9, k)); lk = v3(NX, 2.2, -3.0); f = 50;
+    } else if (t < SJ) { // I2 sonar «SUBMARINO: ???» + red phone ringing
+      SHOT = 'I2'; drawSonar(t);
+      const k = (t - SI2) / (SJ - SI2); cp = v3(NX + lerp(0.5, 0.75, k), 1.75, -0.35); lk = v3(NX + 3.6, 1.6, -0.35); f = 46; shake = 0.006;
+    } else if (t < SK) { // J the sub through the window — 81 m · 3.000 t
+      SHOT = 'J'; navy.visible = false; sunAt(v3(NX + 20, 0, -16), 40);
+      const k = (t - SJ) / (SK - SJ); cp = v3(NX + lerp(54, 52, k), lerp(1.4, 2.2, k), -10.6); lk = v3(NX - 6, 2.6, -16); f = 44;
+    } else if (t < SL) { // K mom walks in with the trolley, checking her watch
+      SHOT = 'K'; mom.root.visible = true; cart.visible = true; const k = smooth(SK, SK + 0.75, t); place(mom, NX + lerp(-3.9, -2.8, k), lerp(2.0, 1.3, k), lerp(1.2, 0.75, k)); if (k < 1) walk(mom, t, 0.5, 10);
+      expr(mom, 'bored', t); mom.armL.rotation.set(-1.55, 0, 0.75); mom.head.rotation.set(0.35, 0.4, 0); mom.armR.rotation.set(0.35, 0, 0.35);
+      const hp = wpos(mom.handR), ry = mom.root.rotation.y; cart.position.set(hp.x - Math.sin(ry) * 0.25 + Math.cos(ry) * 0.05, 0, hp.z - Math.cos(ry) * 0.5); cart.rotation.set(-0.35, ry, 0);
+      ADM.forEach((a, i) => { a.root.visible = true; place(a, NX + 0.2 + i * 0.95, -1.0 + i * 0.3, -1.0); expr(a, 'wonder', t); });
+      cp = v3(NX - 0.7, 1.6, 5.4); lk = v3(NX - 3.0, 1.45, 1.4); f = 46;
+    } else if (t < SM) { // L «Está donde lo dejasteis.» — thumb over the shoulder, without looking
+      SHOT = 'L'; mom.root.visible = true; place(mom, NX + 0.3, -2.6, 0.15); expr(mom, 'bored', t); if (t > ws(54) - 0.05 && t < we(57)) mom.talk(t, 0.8); mom.head.rotation.set(0.08, -0.15, 0.05);
+      const pt = smooth(SL + 0.1, SL + 0.45, t); mom.armR.rotation.set(-0.3 - pt * 0.2, 0, lerp(0.15, 1.9, pt)); mom.armL.rotation.set(0.45, 0, -0.55);
+      cart.visible = true; cart.position.set(NX - 0.55, 0, -2.4); cart.rotation.set(-0.3, 0.4, 0);
+      const k = (t - SL) / (SM - SL), h = hw(mom); cp = v3(h.x - 0.15, h.y - 0.35, h.z + lerp(3.2, 2.8, k)); lk = v3(h.x + 0.35, h.y + 0.45, h.z); f = 46;
+    } else if (t < SM2) { // M the admirals turn round at once
+      SHOT = 'M'; ADM.forEach((a, i) => { a.root.visible = true; const s = smooth(SM + 0.02, SM + 0.18, t); place(a, NX - 1.0 + i * 1.0, 0.2 + (i === 1 ? 0.25 : 0), lerp(Math.PI, 0, s) + Math.PI); expr(a, 'scream', t, 1.2); a.armL.rotation.set(-0.3, 0, -1.2); a.armR.rotation.set(-0.3, 0, 1.2); });
+      cp = v3(NX, 1.8, -3.6); lk = v3(NX, 2.35, 0.5); f = 48;
+    } else if (t < SN) { // M2 the sub fills the window (seagull + parking ticket)
+      SHOT = 'M2'; ADM.forEach((a, i) => { a.root.visible = true; place(a, NX - 1.6 + i * 1.0, -3.9 + (i === 1 ? 0.2 : 0), Math.PI); a.armL.rotation.set(-0.3, 0, -1.2); a.armR.rotation.set(-0.3, 0, 1.2); });
+      const k = (t - SM2) / (SN - SM2); cp = v3(NX + 0.95, 1.4, lerp(-3.6, -4.3, k)); lk = v3(NX + 0.2, 5.2, -16); f = 56;
+    } else { // N medal; she's already leaving with the trolley (lentils on the stove)
+      SHOT = 'N'; mom.root.visible = true; cart.visible = true; const k = (t - SN) / (SO - SN); place(mom, NX + 0.1 - k * 0.45, -0.3 + k * 0.4, -0.75); walk(mom, t, 0.4, 10); expr(mom, 'bored', t); mom.head.rotation.set(0.0, 0.7, 0);
+      mom.armR.rotation.set(0.4, 0, 0.3); const hp = wpos(mom.handR), ry = mom.root.rotation.y; cart.position.set(hp.x - Math.sin(ry) * 0.5, 0, hp.z - Math.cos(ry) * 0.5); cart.rotation.set(-0.35, ry, 0);
+      const a = ADM[0]; a.root.visible = true; place(a, NX + 0.95, -0.55, -1.35); expr(a, 'happy', t); a.armL.rotation.set(-1.6, 0, 0.3); a.armR.rotation.set(-1.6, 0, -0.3);
+      [ADM[1], ADM[2]].forEach((b, i) => { b.root.visible = true; place(b, NX + 1.55 + i * 0.55, -1.5 - i * 0.5, -0.5); expr(b, 'happy', t); b.armR.rotation.set(-2.9 + Math.sin(t * 12 + i) * 0.2, 0, -0.2); b.armL.rotation.set(-2.9 - Math.sin(t * 12 + i) * 0.2, 0, 0.2); });
+      cp = v3(NX + 0.55, 1.75, 4.6); lk = v3(NX + 0.5, 1.6, -0.5); f = 46;
+    }
+  } else if (t < SP) { // O home: mom ransacking the room in her own tornado
+    SHOT = 'O'; mom.root.visible = true; place(mom, HOOK.x, HOOK.z, Math.sin(t * 5) * 0.3); flail(mom, t); expr(mom, 'scream', t); mom.head.rotation.set(-0.05, Math.sin(t * 8) * 0.3, 0); sweat(mom, t);
+    tornado(HOOK, t, true, {rx: 0.62, skip: TSKIP}); const k = (t - SO) / (SP - SO); const h = hw(mom); cp = v3(0.6, 1.9, lerp(5.2, 4.7, k)); lk = v3(0.5, h.y - 0.1, h.z); f = 46;
+  } else if (t < SQ) { // P «¿Alguien ha visto mis gafas?» — zoom to the glasses ON HER HEAD
+    SHOT = 'P'; mom.root.visible = true; place(mom, HOOK.x, HOOK.z, 0.1); expr(mom, 'shout', t); mom.armL.rotation.set(-0.3, 0, -1.6 + Math.sin(t * 9) * 0.2); mom.armR.rotation.set(-0.3, 0, 1.6 - Math.sin(t * 9) * 0.2); mom.head.rotation.set(-0.12, Math.sin(t * 6) * 0.1, 0);
+    tornado(HOOK, t * 0.5, true, {skip: p => p.z > 2.0}); const z = smooth(GLASSES - 0.2, GLASSES + 0.25, t), h = hw(mom); cp = v3(h.x + 0.1, h.y + lerp(-0.1, 0.12, z), h.z + lerp(3.2, 2.55, z)); lk = v3(h.x, h.y + lerp(0.12, 0.3, z), h.z); f = 44;
+  } else if (t < SR) { // Q the son in the doorway: same low angle, same pose — «¿A que voy yo y las encuentro?»
+    SHOT = 'Q'; son.root.visible = true; place(son, DX, BZ - 0.35, 0); akimbo(son, t); expr(son, 'smug', t); son.head.rotation.x = 0.12;
+    const k = (t - SQ) / (SR - SQ); cp = v3(DX - 0.3, 0.42, lerp(-0.9, -1.2, k)); lk = v3(DX, 1.55, BZ - 0.3); f = 52;
+  } else { // R LOOP: same camera as frame 0 — and now HE can't find them
+    SHOT = 'R'; son.root.visible = true; place(son, HOOK.x, HOOK.z, 0.08); expr(son, 'scream', t, 1.1); flail(son, t); son.head.rotation.set(-0.08, Math.sin(t * 9) * 0.25, Math.sin(t * 7) * 0.1); sweat(son, t);
+    son.body.position.y = Math.abs(Math.sin(t * 11)) * 0.05; tornado(HOOK, t, true, {rx: 0.62, skip: TSKIP});
+    [cp, lk] = hookCam(son, 0); f = 50;
+  }
+  fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,26,70,.42)'); g.addColorStop(0.65, 'rgba(30,26,70,.14)'); g.addColorStop(1, 'rgba(30,26,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.55 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe4f0'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function flash(q, d = 0.12) { if (q < 0 || q > d) return; fx.fillStyle = `rgba(255,255,255,${0.8 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
+// stopwatch pill: dark navy pill, round clock icon, big yellow digits
+function timer(x, y, s, txt, {col = '#ffd21a', pulse = 0} = {}) { fx.save(); fx.translate(x, y); fx.scale(s * (1 + pulse), s * (1 + pulse)); fx.font = '800 96px B'; const tw = fx.measureText(txt).width, w = tw + 170, h = 140;
+  fx.fillStyle = '#16233f'; rr(fx, -w / 2, -h / 2, w, h, 70); fx.fill(); fx.lineWidth = 7; fx.strokeStyle = '#fff'; fx.stroke();
+  const cx = -w / 2 + 72; fx.fillStyle = '#fff'; fx.beginPath(); fx.arc(cx, 6, 40, 0, 7); fx.fill(); fx.fillRect(cx - 10, -48, 20, 16); fx.strokeStyle = '#16233f'; fx.lineWidth = 7; fx.beginPath(); fx.moveTo(cx, 6); fx.lineTo(cx, -22); fx.moveTo(cx, 6); fx.lineTo(cx + 18, 14); fx.stroke();
+  fx.fillStyle = col; fx.textAlign = 'left'; fx.textBaseline = 'middle'; fx.fillText(txt, cx + 56, 8); fx.restore(); }
+// speech bubble with «quotes», 1-2 lines, tail towards (tx, ty)
+function bubble(t, t0, t1, x, y, lines, tx, ty, {size = 64, bg = '#ffffff', fg = '#14233b'} = {}) {
+  if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.22)) * clamp((t1 - t) / 0.12); if (s <= 0) return;
+  fx.save(); fx.translate(x, y); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = Math.max(...lines.map(l => fx.measureText(l).width)) + 80, lh = size * 1.12, h = lines.length * lh + 46;
+  fx.fillStyle = bg; fx.strokeStyle = '#14233b'; fx.lineWidth = 8; const dx = (tx - x) / s, dy = (ty - y) / s, ang = Math.atan2(dy, dx), bx = Math.cos(ang) * Math.min(w * 0.3, 120), by = h / 2 * Math.sign(dy || 1) * 0.9;
+  fx.beginPath(); fx.moveTo(bx - 34, by - Math.sign(dy) * 6); fx.lineTo(bx + Math.cos(ang) * 70, by + Math.sign(dy) * 70); fx.lineTo(bx + 34, by - Math.sign(dy) * 6); fx.closePath(); fx.fill(); fx.stroke();
+  rr(fx, -w / 2, -h / 2, w, h, 44); fx.fill(); fx.stroke(); fx.beginPath(); fx.moveTo(bx - 30, by - Math.sign(dy) * 10); fx.lineTo(bx + Math.cos(ang) * 62, by + Math.sign(dy) * 62); fx.lineTo(bx + 30, by - Math.sign(dy) * 10); fx.closePath(); fx.fill();
+  fx.fillStyle = fg; fx.textAlign = 'center'; fx.textBaseline = 'middle'; lines.forEach((l, i) => fx.fillText(l, 0, -h / 2 + 23 + lh * (i + 0.5) + 4)); fx.restore(); }
+function pill(t, t0, t1, x, y, txt, {bg = '#16233f', fg = '#ffd21a', size = 58, sub = null, subBg = '#ff3d6e'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.2)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(txt).width + 70, h = size * 1.5; fx.fillStyle = bg; rr(fx, -w / 2, -h / 2, w, h, h / 2); fx.fill(); fx.lineWidth = 6; fx.strokeStyle = '#fff'; fx.stroke();
+  fx.fillStyle = fg; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(txt, 0, 4);
+  if (sub) { fx.font = '800 34px B'; const sw = fx.measureText(sub).width + 40; fx.fillStyle = subBg; rr(fx, -sw / 2, -h / 2 - 50, sw, 52, 12); fx.fill(); fx.fillStyle = '#fff'; fx.fillText(sub, 0, -h / 2 - 22); } fx.restore(); }
+function boom(text, q, x, y, {col = '#ffd21a', size = 1, rot = -0.1} = {}) { const p = clamp(q / 0.16), out = clamp((0.75 - q) / 0.2); if (q < 0 || out <= 0) return; const s = easeOutBack(p) * out * size;
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, r = i % 2 ? 160 : 230; fx.lineTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 0.7); }
+  fx.closePath(); fx.fillStyle = '#1a1a2e'; fx.fill(); fx.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2 + 0.05, r = i % 2 ? 140 : 205; fx.lineTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 0.7); } fx.closePath(); fx.fillStyle = col; fx.fill();
+  fx.font = '800 104px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = 16; fx.strokeStyle = '#1a1a2e'; fx.strokeText(text, 0, 8); fx.fillStyle = '#fff'; fx.fillText(text, 0, 8); fx.restore(); }
+function arrowTo(t, t0, x, y, fromX, fromY) { if (t < t0) return; const p = easeOutBack(clamp((t - t0) / 0.25)), bob = Math.sin((t - t0) * 12) * 10; const ang = Math.atan2(y - fromY, x - fromX), L0 = Math.hypot(x - fromX, y - fromY);
+  fx.save(); fx.translate(x - Math.cos(ang) * (60 + bob), y - Math.sin(ang) * (60 + bob)); fx.rotate(ang); fx.scale(p, p); fx.fillStyle = '#ffd21a'; fx.strokeStyle = '#14233b'; fx.lineWidth = 9; fx.lineJoin = 'round';
+  fx.beginPath(); fx.moveTo(0, 0); fx.lineTo(-80, -60); fx.lineTo(-80, -26); fx.lineTo(-L0 * 0.55, -26); fx.lineTo(-L0 * 0.55, 26); fx.lineTo(-80, 26); fx.lineTo(-80, 60); fx.closePath(); fx.stroke(); fx.fill(); fx.restore();
+  fx.save(); fx.strokeStyle = '#ffd21a'; fx.lineWidth = 12; fx.beginPath(); fx.ellipse(x, y, 150 * p, 95 * p, -0.1, 0, 7); fx.stroke(); fx.restore(); }
+function ringLines(x, y, t) { fx.save(); fx.strokeStyle = '#ff2e4d'; fx.lineWidth = 9; fx.lineCap = 'round'; for (let k = 0; k < 3; k++) { const r = 60 + k * 34 + (t * 120) % 34; [-1, 1].forEach(s => { fx.beginPath(); fx.arc(x, y, r, s > 0 ? -0.6 : Math.PI - 0.6 + 0, s > 0 ? 0.6 : Math.PI + 0.6); fx.stroke(); }); } fx.restore(); }
+
+function overlays(t) {
+  topShade();
+  [SB, SC, SD, SE, SF, SG, SH, SI, SJ, SL, SM, SO, SQ, SR].forEach((x, i) => whip(t - x, i % 2 ? -1 : 1));
+  const proj = v => L.proj(v);
+  // stopwatch of shame: 19:58 → 20:00 during the search
+  if (t < SD) { const sec = Math.min(2, Math.floor(t / 0.6)), txt = sec >= 2 ? '20:00' : '19:5' + (8 + sec); timer(W - 250, 520, 0.62, txt, {col: sec >= 2 ? '#ff4f6e' : '#ffd21a', pulse: sec >= 2 ? 0.04 * Math.sin(t * 18) : 0}); }
+  // mom: «¿A que voy yo y lo encuentro?»
+  if (SHOT === 'D2' || SHOT === 'E') { const h = hw(mom), [hx, hy] = proj(h); if (SHOT === 'D2') bubble(t, SD2 + 0.05, SE, W / 2, 1450, ['«¿A que voy yo', 'y lo encuentro?»'], hx, hy + 150, {size: 66}); }
+  if (SHOT === 'E' && t > GLUP) boom('GLUP', t - GLUP, 820, 1350, {col: '#7fcbff', size: 0.42, rot: 0.12});
+  // 3-second stopwatch
+  if (t >= T1 - 0.05 && t < (SHOT === 'F2' ? FOUND + 0.1 : SG)) { const n = t < T2 ? 1 : t < T3 ? 2 : 3; timer(W / 2, SHOT === 'F2' ? 1180 : 1530, 0.9, '00:0' + n, {col: n === 3 ? '#7ee06a' : '#ffd21a', pulse: 0.06 * Math.max(0, 1 - ((t - [T1, T2, T3][n - 1]) / 0.15))}); }
+  if (SHOT === 'F2') { flash(t - FOUND, 0.1); stamp(fx, t, FOUND + 0.1, SG, '3 SEGUNDOS', 'ok', {y: 1180}); }
+  if (SHOT === 'G' && t > TWITCH) { const [ex, ey] = proj(son.eyes[1].getWorldPosition(v3(0, 0, 0))); fx.save(); fx.strokeStyle = '#ff4f6e'; fx.lineWidth = 10; fx.lineCap = 'round'; const j = Math.sin((t - TWITCH) * 40) * 8;
+    [[-1.0, 0], [-0.6, -1], [-1.4, 1]].forEach(([a, b]) => { const ang = -0.3 + b * 0.45; fx.beginPath(); fx.moveTo(ex + Math.cos(ang) * 150 + j, ey - 160 + Math.sin(ang) * 40); fx.lineTo(ex + Math.cos(ang) * 210 + j, ey - 200 + Math.sin(ang) * 60); fx.stroke(); }); fx.restore(); }
+  // comparison
+  if (SHOT === 'H' || SHOT === 'H2') { const [sx, sy] = proj(v3(SX - 1.05, POD_S * 0.5, 0.5)), [mx, my] = proj(v3(SX + 0.95, POD_H * 0.45, 0.1));
+    pill(t, ws(28) - 0.05, SI, sx, Math.min(sy, 1440), '20 min', {sub: 'TÚ', subBg: '#3a7ed8'}); pill(t, ws(29) - 0.05, SI, mx, Math.min(my, 1440), '3 s', {fg: '#7ee06a', sub: 'TU MADRE', subBg: '#ff3d6e'}); }
+  if (t > X400 - 0.05 && t < SI) bigCounter(fx, t, X400 - 0.05, SI, '×400', null, {y: 1180, sub: 'MÁS RÁPIDA'});
+  // navy
+  if (SHOT === 'I' && t > PHONE0) { const [px, py] = [150, 1330]; ringLines(px, py, t); boom('¡RIIING!', ((t - PHONE0) % 0.9), 230, 1340, {col: '#ff6f91', size: 0.38, rot: -0.15}); }
+  if (SHOT === 'I2') { const [px, py] = proj(wpos(phoneHand)); ringLines(px, py, t); }
+  if (SHOT === 'J') { bigCounter(fx, t, ws(46) - 0.05, SK, 81, 'm', {y: 1330, from: 0, sub: '3.000 TONELADAS'}); }
+  if (SHOT === 'K') { const n = t < K1 + 0.35 ? 1 : t < K1 + 0.7 ? 2 : 3; if (t > K1) timer(W - 235, 560, 0.7, '00:0' + n, {col: n === 3 ? '#7ee06a' : '#ffd21a'}); }
+  if (SHOT === 'L') { const h = hw(mom), [hx, hy] = proj(h); bubble(t, ws(54) - 0.05, SM, W / 2 + 30, 1480, ['«Está donde', 'lo dejasteis.»'], hx, hy + 160, {size: 66}); }
+  if (SHOT === 'M') boom('¡¿?!', t - SM - 0.05, 540, 1480, {col: '#ffd21a', size: 0.45});
+  if (SHOT === 'M2') { stamp(fx, t, FOUNDSUB, SN, 'ENCONTRADO', 'ok', {y: 1220}); }
+  if (SHOT === 'N') boom('¡HÉROE!', t - SN - 0.05, 780, 1380, {col: '#ffd21a', size: 0.42, rot: 0.1});
+  // twist
+  if (SHOT === 'P') { const h = hw(mom), [hx, hy] = proj(h); bubble(t, ws(68) - 0.08, SQ, W / 2, 1615, ['«¿Alguien ha visto', 'mis gafas?»'], hx, hy + 200, {size: 56});
+    const [gx, gy] = proj(glasses.getWorldPosition(v3(0, 0, 0))); arrowTo(t, GLASSES, gx, gy, gx + 380, gy + 260); }
+  if (SHOT === 'Q') { const h = hw(son), [hx, hy] = proj(h); bubble(t, SQ + 0.1, SR, W / 2, 1500, ['«¿A que voy yo', 'y las encuentro?»'], hx, hy + 150, {size: 60}); }
+  if (SHOT === 'M2') { fx.save(); fx.globalAlpha = 0.16; fx.fillStyle = '#ffffff'; [[120, 90], [330, 40]].forEach(([x, w]) => { fx.beginPath(); fx.moveTo(x, H); fx.lineTo(x + w, H); fx.lineTo(x + w + 700, 600); fx.lineTo(x + 700, 600); fx.closePath(); fx.fill(); }); fx.restore(); }
+  if (SHOT === 'A' || SHOT === 'R') { const [cx, cy] = proj(charger.localToWorld(v3(0, 0.25, 0))); const b = Math.sin(t * 9) * 10, y0 = cy - 150 + b; pill(t, SHOT === 'A' ? -0.5 : SR - 0.3, SHOT === 'A' ? SB : END, cx, y0, '¡ESTÁ AHÍ!', {fg: '#ffffff', bg: '#ff3d6e', size: 50});
+    fx.save(); fx.fillStyle = '#ff3d6e'; fx.strokeStyle = '#fff'; fx.lineWidth = 6; fx.beginPath(); fx.moveTo(cx - 26, y0 + 34); fx.lineTo(cx, y0 + 78); fx.lineTo(cx + 26, y0 + 34); fx.closePath(); fx.fill(); fx.stroke(); fx.restore(); }
+  ctaBanner(fx, t, ws(73) - 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
+}
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__SHOTS = {SB, SC, SD, SD2, SE, SF, SF2, SG, SH, SH2, SI, SI2, SJ, SK, SL, SM, SM2, SN, SO, SP, SQ, SR, END};
+const WH = [SB, SC, SD, SF, SG, SH, SI, SJ, SL, SM, SO].map(x => ({f: 'sfx/whoosh.mp3', t: x - 0.08, v: 0.3}));
+const BED2 = ws(73) - 0.25 - 21.5;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.15, fadeOut: [21.5, 0.5]},
+  {f: 'sfx/bed.mp3', t: 21.5, v: 0.15, trim: BED2, fadeOut: [BED2 - 0.6, 0.6]},
+  {f: 'sfx/ticktock.mp3', t: 0.0, v: 0.9, trim: SD, fadeOut: [SD - 0.3, 0.3]},
+  {f: 'sfx/tornado.mp3', t: 0.0, v: 0.5, trim: SB + 0.15, fadeOut: [SB - 0.15, 0.3]},
+  {f: 'sfx/gulp.mp3', t: GLUP, v: 0.15},
+  {f: 'sfx/western.mp3', t: SF - 0.05, v: 0.4},
+  {f: 'sfx/tick.mp3', t: T1, v: 2}, {f: 'sfx/tick.mp3', t: T2, v: 2}, {f: 'sfx/tick.mp3', t: T3, v: 2},
+  {f: 'sfx/ding.mp3', t: FOUND, v: 0.75},
+  {f: 'sfx/stamp.mp3', t: FOUND + 0.1, v: 0.39},
+  {f: 'sfx/twitch.mp3', t: TWITCH, v: 0.6},
+  {f: 'sfx/phone.mp3', t: PHONE0, v: 0.13},
+  {f: 'sfx/sonar.mp3', t: SI2, v: 0.4},
+  {f: 'sfx/cart.mp3', t: SK, v: 0.7},
+  {f: 'sfx/tick.mp3', t: K1, v: 2}, {f: 'sfx/tick.mp3', t: K1 + 0.35, v: 2}, {f: 'sfx/tick.mp3', t: K1 + 0.7, v: 2},
+  {f: 'sfx/gull.mp3', t: SM2, v: 0.36},
+  {f: 'sfx/stamp.mp3', t: FOUNDSUB, v: 0.39},
+  {f: 'sfx/fanfare.mp3', t: we(59), v: 0.6, trim: ws(60) - we(59), fadeOut: [ws(60) - we(59) - 0.12, 0.12]},
+  {f: 'sfx/tornado.mp3', t: SO, v: 0.5, trim: SP - SO + 0.1, fadeOut: [SP - SO - 0.2, 0.3]},
+  {f: 'sfx/whoosh.mp3', t: GLASSES - 0.2, v: 0.3},
+  ...WH,
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
