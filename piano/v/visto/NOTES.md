@@ -49,3 +49,16 @@ Efectos: 16 archivos generados en sfx/ (44 s en total, música incluida).
 - En el plano 14 (zapatilla) el guitarrón de un mariachi queda pegado al chico.
 - Los mariachis del bucle salen recortados por los bordes (a propósito, pero sólo se les ve media cara).
 - El tinte morado del plano 15 tarda en notarse (llega al máximo hacia 16.9 s, ya en el plano de la pantalla).
+
+## Review (revisor independiente, 9-dic-2026)
+Barrido completo cada 0.4 s (0-26.4) + capturas solo de los planos tocados. snap.js sin errores de página; TOTAL 26.72 s (sin cambios).
+Cambios:
+- Plano 2 (1.7-3.1): el edredón se sube y le tapa piernas y barriga (solo en ese plano; se restaura en cada fotograma). Ya se lee «tumbado en la cama».
+- Plano 6 (5.4-7.2): revelado del humo con ease-out (`writeR`, también mueve la avioneta) y cámara más atrás (z TZ+82..92, lk PP.x-13): «¿H…» se ve formarse desde ~5.6 s en vez de ~6.8 s.
+- Plano 10 (10.6-11.7): dron más alto y lejano mirando más arriba: menos sombreros en primer término, la ventana/persiana de ella y el chico mandan.
+- Plano 11 (11.7-12.7): ahora es un POV real desde su ventana mirando abajo: el chico canta hacia arriba con los brazos abiertos, cara clara, mariachis alrededor; «3:07 AM» queda bajo la cara.
+- Plano 14 (14.2-14.8): el mariachi del guitarrón (mar[10]) se desplaza 1.4 m hacia atrás solo en ese plano; ya no toca al chico.
+- Plano 15 (14.8-15.9): morado inmediato (25 % al corte, 85 % en 0.9 s) y cara centrada (lk h+(0.02,-0.18,0)).
+- Bucle (25.65-fin): los dos mariachis son ahora guitarra (sentado en la cama) y violín, un poco más atrás, con cara de «wonder»; desaparece la trompeta que cruzaba la cabeza del chico. Mismo encuadre que el fotograma 0.
+Timing: no se re-ensambla la voz (huecos ya de 0.1-0.2 s; como mucho se ganarían ~0.5 s).
+Queda flojo: plano 6 sigue con mitad inferior de bruma vacía; plano 10 se lee poco «de noche» (fachada clara, sin cielo); en 13.5-14.1 la píldora «12 mariachis» cae sobre el cuerpo (no la cara) del chico, que es diminuto en ese plano; el edredón del plano 2 es un bloque liso.
