@@ -1,0 +1,69 @@
+name: Daily video
+
+on:
+  schedule:
+    - cron: "17 14 * * *" # every day at 14:17 UTC
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Publish to YouTube
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency: daily-video
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      # Optional repository variables (Settings > Secrets and variables > Actions > Variables)
+      CHANNEL_NICHE: ${{ vars.CHANNEL_NICHE }}
+      NICHE_QUERIES: ${{ vars.NICHE_QUERIES }}
+      TARGET_MINUTES: ${{ vars.TARGET_MINUTES }}
+      VOICE: ${{ vars.VOICE }}
+      YT_PRIVACY: ${{ vars.YT_PRIVACY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ffmpeg and fonts
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-inter
+      - run: pip install -r requirements.txt
+      - name: Cache voice model
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: kokoro-v1.0
+      - name: Make and publish the video
+        run: python -m autotube ${{ (github.event_name == 'workflow_dispatch' && !inputs.upload) && '--no-upload' || '' }}
+      - name: Keep the video as a build artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_id }}
+          retention-days: 7
+          path: |
+            out/video.mp4
+            out/thumbnail.jpg
+            out/script.json
+            out/brief.md
+            out/description.txt
+            out/candidates.json
+      - name: Record the topic so it is never repeated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history.json
+          git diff --cached --quiet || (git commit -m "Record published video" && git push)

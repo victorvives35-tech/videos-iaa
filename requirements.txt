@@ -1,0 +1,9 @@
+anthropic>=2.19
+kokoro-onnx>=0.6
+soundfile
+numpy
+pillow
+requests
+google-api-python-client
+google-auth
+google-auth-oauthlib

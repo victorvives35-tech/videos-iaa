@@ -1,0 +1,176 @@
+{
+ "topic": "NASA Roman Space Telescope first images",
+ "title": "NASA's New Telescope Just Photographed 300 Million Stars in One Shot",
+ "description": "NASA has released the first images from the Nancy Grace Roman Space Telescope, including a ten gigapixel view of the heart of the Milky Way. Here is what the pictures show, how a telescope the size of Hubble can see a hundred times more sky, and why this mission almost never flew.",
+ "tags": ["Roman Space Telescope", "NASA", "first images", "Nancy Grace Roman", "Milky Way", "space telescope", "astronomy", "dark energy", "exoplanets", "space news"],
+ "thumbnail_text": "300 Million Stars",
+ "inspired_by": [],
+ "sources": [
+  "https://www.space.com/astronomy/nasa-unveils-first-photos-nancy-grace-roman-space-telescope-stunning-images",
+  "https://phys.org/news/2026-12-pictures-nasa-roman-space-telescope.html",
+  "https://www.dpreview.com/news/nasa-nancy-grace-roman-telescope-first-images/",
+  "https://en.wikipedia.org/wiki/Nancy_Grace_Roman_Space_Telescope"
+ ],
+ "chapters": [
+  {
+   "title": "One picture, 300 million stars",
+   "scenes": [
+    {
+     "narration": "A few days ago, NASA released a single photograph that contains more than three hundred million stars. It is a view into the crowded heart of our own galaxy, and it holds ten billion pixels. The telescope that took it needed less than a day.",
+     "on_screen_text": "300 million stars. One image.",
+     "broll_query": "milky way night sky"
+    },
+    {
+     "narration": "That telescope is called Roman, and these are the very first pictures it has ever shown the public. In this video, we will look at what those images reveal, how this machine sees so much sky at once, and why it very nearly never left the ground.",
+     "on_screen_text": "Meet the Roman Space Telescope",
+     "broll_query": "space telescope orbit"
+    },
+    {
+     "narration": "And by the end, you will understand why astronomers believe this is not just a prettier camera. It may be the tool that finally explains what most of the universe is made of.",
+     "on_screen_text": "More than a prettier camera",
+     "broll_query": "galaxy stars deep space"
+    }
+   ]
+  },
+  {
+   "title": "What NASA actually released",
+   "scenes": [
+    {
+     "narration": "On Monday, the seventh of December, at a major science meeting in San Francisco, NASA unveiled seven debut images. Six of them came from Roman's main camera, called the Wide Field Instrument.",
+     "on_screen_text": "Seven debut images",
+     "broll_query": "conference audience presentation"
+    },
+    {
+     "narration": "The headline image is the core of the Milky Way. It is not one exposure, but a mosaic of twenty eight neighboring fields stitched together. Roman's senior project scientist, Julie McEnery, put it simply. In under a day, the team captured a ten gigapixel image containing over three hundred million stars.",
+     "on_screen_text": "A mosaic of 28 fields",
+     "broll_query": "stars night sky timelapse"
+    },
+    {
+     "narration": "The other targets read like a greatest hits list of the southern sky. The Orion Nebula and the Carina Nebula, where new stars are forming right now. The Large Magellanic Cloud, a small galaxy that orbits our own.",
+     "on_screen_text": "Orion. Carina. The Magellanic Cloud.",
+     "broll_query": "nebula space colorful"
+    },
+    {
+     "narration": "Then Roman looked much farther out, to a galaxy called Fornax A, and to a cluster of galaxies known as Abell thirty one twenty eight. Several of these portraits took only nine or ten hours to capture. For images this wide and this deep, that is astonishingly fast.",
+     "on_screen_text": "Captured in 9 to 10 hours",
+     "broll_query": "galaxy cluster space"
+    }
+   ]
+  },
+  {
+   "title": "Hubble's mirror, 100 times the view",
+   "scenes": [
+    {
+     "narration": "Here is the strange part. Roman's main mirror is two point four meters across. That is exactly the same size as the mirror on the Hubble Space Telescope, which launched more than thirty years ago.",
+     "on_screen_text": "The same size mirror as Hubble",
+     "broll_query": "telescope mirror reflection"
+    },
+    {
+     "narration": "So Roman does not see sharper than Hubble. What it does is see wider. Every single snapshot covers at least a hundred times more sky than Hubble's infrared camera can.",
+     "on_screen_text": "100 times more sky per shot",
+     "broll_query": "wide landscape starry sky"
+    },
+    {
+     "narration": "Think of Hubble as looking at the universe through a drinking straw, in exquisite detail. Roman keeps that detail, but swaps the straw for a picture window. A survey that would take Hubble centuries, Roman can finish in months.",
+     "on_screen_text": "From a straw to a picture window",
+     "broll_query": "window view night sky"
+    },
+    {
+     "narration": "The secret is the camera. The Wide Field Instrument is built from eighteen separate detectors working as one, for a total of about three hundred megapixels. It sees in visible and near infrared light, which lets it peer through the dust that hides so much of our galaxy.",
+     "on_screen_text": "18 detectors. 300 megapixels.",
+     "broll_query": "camera sensor technology closeup"
+    }
+   ]
+  },
+  {
+   "title": "The telescope that almost didn't exist",
+   "scenes": [
+    {
+     "narration": "Roman's story is full of near misses. Its mirror was not even built for NASA. In twenty twelve, a United States intelligence agency revealed that it had spare telescope hardware it no longer needed, and it handed that hardware to NASA for free.",
+     "on_screen_text": "A mirror donated by a spy agency",
+     "broll_query": "satellite earth orbit"
+    },
+    {
+     "narration": "Even with that gift, the project was repeatedly proposed for cancellation in federal budget plans. Each time, Congress decided to keep paying for it. For years, the people building this telescope could not be sure it would ever fly.",
+     "on_screen_text": "Nearly cancelled, more than once",
+     "broll_query": "capitol building washington"
+    },
+    {
+     "narration": "It was first known by a clumsy acronym. In twenty twenty, NASA renamed it for Nancy Grace Roman, the agency's first chief of astronomy. She fought for a large telescope in space back when many thought it was impossible, and she is often called the mother of Hubble.",
+     "on_screen_text": "Named for the mother of Hubble",
+     "broll_query": "vintage observatory astronomer"
+    },
+    {
+     "narration": "Then came the surprise ending. NASA had promised a launch by May of twenty twenty seven. Instead, Roman lifted off on the thirtieth of August, twenty twenty six, on a SpaceX Falcon Heavy from Kennedy Space Center. That is about eight months early, which almost never happens with a flagship space telescope.",
+     "on_screen_text": "Launched eight months early",
+     "broll_query": "rocket launch"
+    }
+   ]
+  },
+  {
+   "title": "The real mission: the invisible universe",
+   "scenes": [
+    {
+     "narration": "Pretty pictures are not why this telescope cost more than four billion dollars. Roman was designed to go after things we cannot see at all.",
+     "on_screen_text": "Hunting what we cannot see",
+     "broll_query": "dark space abstract"
+    },
+    {
+     "narration": "The first is dark energy. The expansion of the universe is speeding up, and nobody knows why. By mapping the positions and shapes of hundreds of millions of galaxies, Roman will measure how that expansion has changed across cosmic history.",
+     "on_screen_text": "Why is the universe speeding up?",
+     "broll_query": "universe expansion galaxies"
+    },
+    {
+     "narration": "The second is planets. Remember that crowded picture of the galaxy's core? Roman will return to fields like that again and again, watching hundreds of millions of stars at once.",
+     "on_screen_text": "Staring at the galactic core",
+     "broll_query": "stars timelapse rotating sky"
+    },
+    {
+     "narration": "When a planet drifts in front of a distant star, its gravity briefly bends and brightens the starlight. This effect is called microlensing. It can reveal planets that other methods miss, including worlds far from their stars, and even lonely planets drifting through space with no star at all.",
+     "on_screen_text": "Gravity as a magnifying glass",
+     "broll_query": "planet space sunrise"
+    },
+    {
+     "narration": "So that first image is more than a postcard. It is a rehearsal. It shows that Roman can do the exact kind of observation its planet hunt depends on.",
+     "on_screen_text": "Not a postcard. A rehearsal.",
+     "broll_query": "scientist computer data screens"
+    },
+    {
+     "narration": "Roman also carries a second instrument, a coronagraph. It is a technology demonstration that blocks the glare of a star in order to photograph the faint planets beside it. If it works, it paves the way for future telescopes that could image worlds like Earth.",
+     "on_screen_text": "Blocking a star to see its planets",
+     "broll_query": "solar eclipse corona"
+    }
+   ]
+  },
+  {
+   "title": "What happens next",
+   "scenes": [
+    {
+     "narration": "Right now, Roman is still being tested and tuned, a phase engineers call commissioning. NASA expects full science operations to begin by the first of January, twenty twenty seven.",
+     "on_screen_text": "Science begins in January",
+     "broll_query": "mission control room"
+    },
+    {
+     "narration": "And here is something that makes this mission unusual. NASA says Roman's data will be released to the public as soon as it has been processed. No waiting period. Anyone on Earth, from a professor to a curious teenager, gets the same view at the same time.",
+     "on_screen_text": "All data public, right away",
+     "broll_query": "student laptop night"
+    },
+    {
+     "narration": "The flood will be enormous. A telescope that can capture three hundred million stars in a day will soon be doing that kind of work every day, for years.",
+     "on_screen_text": "A flood of data, every day",
+     "broll_query": "data center servers"
+    },
+    {
+     "narration": "So the next time you see one of these images, remember what you are really looking at. A donated mirror, a mission that survived cancellation, a launch that came early, and a camera wide enough to take the measure of the universe.",
+     "on_screen_text": "The measure of the universe",
+     "broll_query": "person looking at stars"
+    },
+    {
+     "narration": "If you want to follow what Roman discovers once the science begins, subscribe, and we will explore it together. Thanks for watching.",
+     "on_screen_text": "Subscribe for what Roman finds next",
+     "broll_query": "milky way mountains night"
+    }
+   ]
+  }
+ ]
+}
