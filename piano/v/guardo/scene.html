@@ -114,7 +114,7 @@ function expr(ch, mode, t, k = 1) {
   if (mode === 'grin') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.9, 1.3, 1); e.forEach(x => x.scale.set(1.05, 0.55, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.45 : 0.45); x.position.y = 0.5; }); }
   if (mode === 'sweet') { ch.smile.visible = true; ch.smile.scale.set(1.5, 1.2, 1); e.forEach(x => x.scale.set(1.05, 0.3, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.25 : -0.25); x.position.y = 0.6; }); }
   if (mode === 'sus') { ch.smile.visible = true; ch.smile.scale.set(1.1, 0.25, 1); ch.smile.rotation.z = Math.PI + 0.15; e.forEach((x, i) => x.scale.set(1, i ? 1.05 : 0.5, 1)); b[0].position.y = 0.48; b[0].rotation.z = Math.PI / 2 + 0.35; b[1].position.y = 0.64; b[1].rotation.z = Math.PI / 2 + 0.35; }
-  if (mode === 'deadpan') { ch.smile.visible = true; ch.smile.scale.set(1.2, 0.12, 1); e.forEach(x => x.scale.set(1, 0.45, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2; x.position.y = 0.5; }); }
+  if (mode === 'deadpan') { ch.smile.visible = true; ch.smile.scale.set(1.2, 0.12, 1); e.forEach(x => x.scale.set(1, 0.78, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2; x.position.y = 0.5; }); }
   if (mode === 'sad') { ch.smile.visible = true; ch.smile.scale.set(1.2, -0.9, 1); ch.smile.position.y = 0.16; e.forEach(x => x.scale.set(1, 0.75, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.4 : -0.4); x.position.y = 0.55; }); }
   if (mode === 'uhoh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.2, 0.35, 1); ch.mouthO.rotation.z = Math.sin(t * 7) * 0.15; b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.25, 1.3, 1)); }
   if (mode === 'scream') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.6, 2.1 + Math.sin(t * 22) * 0.15, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.38 : -0.38); x.position.y = 0.61; }); e.forEach(x => x.scale.set(1.45 * k, 1.5 * k, 1)); }
@@ -452,7 +452,7 @@ function draw(t) {
   if (inStreet) {
     const k = (t - A15) / (A16 - A15); ribStreet.set(lerp(30, 280, smooth(0, 1, k * 0.85 + 0.15)));
     place(nei, 0.9, SZ - 60, -0.4); expr(nei, 'scream', t); nei.armL.rotation.set(0, 0, -2.4); nei.armR.rotation.set(0, 0, 2.4);
-    cp = v3(lerp(6, 5, k), lerp(11, 15, k), SZ + 19 - k * 3); lk = v3(-1.5, 0, SZ - 40); f = 55; sunAt(v3(0, 0, SZ - 60), 90);
+    cp = v3(lerp(3.6, 3.0, k), lerp(5.5, 9, k), SZ + 15 - k * 3); lk = v3(-0.3, 0, SZ - 34); f = 46; sunAt(v3(0, 0, SZ - 60), 90);
   }
   fov(f); setCam(camera, Array.isArray(cp) ? cp : [cp.x, cp.y, cp.z], Array.isArray(lk) ? lk : [lk.x, lk.y, lk.z], shake, t);
 }
@@ -460,7 +460,7 @@ function draw(t) {
 // ============================================================ OVERLAYS ============================================================
 function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.5 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe0ee'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
 function flash(q, d = 0.1) { if (q < 0 || q > d) return; fx.fillStyle = `rgba(255,255,255,${0.8 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
-function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,24,70,.42)'); g.addColorStop(0.65, 'rgba(30,24,70,.16)'); g.addColorStop(1, 'rgba(30,24,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,24,70,.24)'); g.addColorStop(0.65, 'rgba(30,24,70,.08)'); g.addColorStop(1, 'rgba(30,24,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
 // big speech bubble with «quotes», several lines; tail: 'down' | 'up', tx = tail x offset
 function bubble(t, t0, t1, x, y, lines, {size = 62, tx = -60, tail = 'down'} = {}) {
   if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.25)) * clamp((t1 - t) / 0.12); const g = fx; g.save(); g.translate(x, y); g.scale(s, s); g.font = `800 ${size}px B`;
@@ -481,17 +481,18 @@ function card(t, t0, t1) { if (t < t0 || t > t1) return; const s = easeOutBack(c
 function overlays(t) {
   topShade();
   [A1, A3, A6, A8, A10, A12, A14, A15, A16, A18, A20, A21].forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
-  bigCounter(fx, t, -0.3, A3, 850, '€', {y: 1600, from: 850, sub: 'DE LA COMUNIÓN'});
+  bigCounter(fx, t, -0.3, A3, 850, '€', {y: 1480, from: 850, sub: 'DE LA COMUNIÓN'});
   bubble(t, ws(14) - 0.05, A6 - 0.02, 540, 1480, ['«Dámelos, que te', 'los guardo yo»'], {size: 66, tx: 120});
   flash(t - CLAC, 0.08);
   card(t, A6 + 0.02, A7 - 0.05);
-  bigCounter(fx, t, ws(30) - 0.1, A9, '0,00', '%', {y: 1640, sub: 'INTERESES'});
-  bigCounter(fx, t, ws(34) - 0.2, A11, '0', null, {y: 1640, sub: 'RETIRADAS PERMITIDAS'});
+  bigCounter(fx, t, ws(30) - 0.1, A9, '0,00', '%', {y: 1480, sub: 'INTERESES'});
+  bigCounter(fx, t, ws(34) - 0.2, A11, '0', null, {y: 1480, sub: 'RETIRADAS PERMITIDAS'});
   bubble(t, ws(36) - 0.05, A12 - 0.02, 540, 1500, ['«¿Y para qué', 'los quieres?»'], {size: 72, tx: 0, tail: 'up'});
   stamp(fx, t, DENY, A13, 'DENEGADA', 'error', {y: 1330});
-  bubble(t, ws(55) - 0.05, A17 - 0.02, 540, 1330, ['«Doscientos cuarenta', 'mil euros.»'], {size: 62, tx: 0, tail: 'up'});
-  bigCounter(fx, t, ws(57), A17, 240000, '€', {y: 1680, from: 10000, dur: 0.8, sub: 'LA FACTURA'});
-  saldo(t, A17 + 0.25, A18, 1560); saldo(t, A19, A21, 1560);
+  bubble(t, ws(55) - 0.05, ws(57) - 0.05, 540, 1330, ['«Doscientos cuarenta', 'mil euros.»'], {size: 62, tx: 0, tail: 'up'}); // gone before the 240.000 € counter comes in
+  bigCounter(fx, t, ws(57), A17, 240000, '€', {y: 1490, from: 10000, dur: 0.8, sub: 'LA FACTURA'});
+  bigCounter(fx, t, A15 + 0.12, ws(55) - 0.09, '2,4', 'km', {y: 1470, sub: 'DE FACTURA'});
+  saldo(t, A17 + 0.25, A18, 1500); saldo(t, A19, A21, 1500);
   stamp(fx, t, ws(70) + 0.05, A19, 'SIN LOS 850 €', 'error', {y: 640});
   ctaBanner(fx, t, ws(81) - 0.05, END, 'SÍGUEME PARA MÁS DATOS RAROS');
 }
