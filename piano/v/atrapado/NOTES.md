@@ -22,3 +22,11 @@ hero line z=RZ=0.6; frame-0 camera C0 / glass plane z=GZ; invisible frame edge X
 word blocks WD[] (+CASI) are layered alpha-test planes (word3D); press: BEDY anvil top, platenY(t).
 Captions: [['', n]] segments blank the overlay (wsC maps pseudo-words >= 100 to times in EXTRA).
 Round 1 of fixes in progress (framing per shot, washed colours, beret too big, sign under captions, POV mirrored, easel shot broken).
+
+## Round 1 of polish applied (session 3) — saved in scene.html
+Done: darker floor/lighting (no more washed look), neon materials (black base + emissive) so reds stay red, smaller beret, V strap, frame-0 glass
+(flat nose patch, 2D palm prints with fingers, fog rings, sheen + corner glint), lateral run moved to x in [1.7 .. XW=-3.3] (tower behind, pedestal out),
+caption blocks re-laid right of the pedestal (WD/JP/XTOP), ¡CASI! k=1.2 follows the squash, S11 = BONK+0.3, shot 20 = easel -> whip-pan -> hero (PAN20),
+duck lands on the press bed, POV shot looks up with camera.up=+z (disc text upright), sign of the press kept below the caption zone, soul path in shots 28/29
+inside the frame, blimp only visible in the tug/rewind shots (S12..SW1), clouds reset after S28 so the last frame matches frame 0.
+Left: second look at every shot at full size, 13b insert, small overlaps.
