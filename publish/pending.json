@@ -1,0 +1,75 @@
+{
+ "note": "Subidas pendientes a YouTube (VYROSTUDIO, conector youtube, cuenta 171793). Windsor gratis: 1 subida al día (se renueva a las 9:00 de Madrid). Al subir: execute_action upload_video con params, luego publish.py unhost X y book X SLOT ID, y quitar la fila de aquí.",
+ "pending": [
+  {
+   "story": "titanic",
+   "upload_day": "2026-12-10",
+   "slot": "2026-12-13T18:00:00+01:00",
+   "params": {
+    "video_url": "https://huggingface.co/datasets/victorrrhdhdjs/vyro-uploads/resolve/main/titanic.mp4",
+    "title": "Alguien drogó la sopa en el rodaje de Titanic #titanic #cine #curiosidades #peliculas #shorts",
+    "made_for_kids": false,
+    "privacy_status": "private",
+    "publish_at": "2026-12-13T18:00:00+01:00",
+    "category_id": "24",
+    "tags": [
+     "titanic",
+     "james cameron",
+     "cine",
+     "curiosidades",
+     "peliculas",
+     "rodaje",
+     "shorts"
+    ],
+    "description": "Agosto de 1996. Durante el rodaje nocturno de Titanic en Dartmouth (Nueva Escocia, Canadá), alguien echó PCP en la sopa de marisco del equipo. Unas 80 personas acabaron en urgencias, James Cameron incluido. La policía cerró el caso en 1999 sin encontrar al culpable.\n\nAnimación toon con personajes genéricos: no se usan imágenes, música ni personajes de la película.\n\nFuentes:\n- CTV News (2024)\n- Global News (2024)\n- CBC Q, entrevista a James Cameron (2023)\n- Snopes\n- Vice (2017)\n- Vulture (2022)\n\n#titanic #cine #curiosidades #peliculas #shorts"
+   }
+  },
+  {
+   "story": "oz",
+   "upload_day": "2026-12-11",
+   "slot": "2026-12-14T10:00:00+01:00",
+   "params": {
+    "video_url": "https://huggingface.co/datasets/victorrrhdhdjs/vyro-uploads/resolve/main/oz.mp4",
+    "title": "El Hombre de Hojalata que no podía respirar #elmagodeoz #cine #curiosidades #peliculas #shorts",
+    "made_for_kids": false,
+    "privacy_status": "private",
+    "publish_at": "2026-12-14T10:00:00+01:00",
+    "category_id": "24",
+    "tags": [
+     "el mago de oz",
+     "buddy ebsen",
+     "hombre de hojalata",
+     "cine",
+     "curiosidades",
+     "peliculas",
+     "shorts"
+    ],
+    "description": "1938. Buddy Ebsen iba a ser el Hombre de Hojalata en El mago de Oz, pero el maquillaje de polvo de aluminio le dejó sin respiración: acabó en el hospital, en una tienda de oxígeno. El estudio lo sustituyó por Jack Haley y descartó lo rodado... aunque su voz sigue en una de las canciones. Ebsen murió en 2003, con 95 años: sobrevivió a todos los protagonistas.\n\nAnimación toon con personajes genéricos: no se usan imágenes, música ni personajes de la película.\n\nFuentes:\n- Snopes\n- American Cinematographer (ASC)\n- CBS News (2003)\n- AOL / People (testimonio de la hija de Ebsen)\n- Wikipedia («We're Off to See the Wizard»)\n\n#elmagodeoz #cine #curiosidades #peliculas #shorts"
+   }
+  },
+  {
+   "story": "solo",
+   "upload_day": "2026-12-12",
+   "slot": "2026-12-14T18:00:00+01:00",
+   "hosted": false,
+   "params": {
+    "video_url": "https://huggingface.co/datasets/victorrrhdhdjs/vyro-uploads/resolve/main/solo.mp4",
+    "title": "La tarántula de Solo en casa era de verdad #soloencasa #cine #curiosidades #peliculas #shorts",
+    "made_for_kids": false,
+    "privacy_status": "private",
+    "publish_at": "2026-12-14T18:00:00+01:00",
+    "category_id": "24",
+    "tags": [
+     "solo en casa",
+     "daniel stern",
+     "tarantula",
+     "cine",
+     "curiosidades",
+     "peliculas",
+     "shorts"
+    ],
+    "description": "Invierno de 1990, a las afueras de Chicago. En la escena de la tarántula de Solo en casa, la araña que le ponen a Daniel Stern en la cara era real y estaba viva. Él pidió que le quitaran el veneno; le dijeron que no. Y aún se discute si su grito fue de verdad. Hoy Stern es escultor... y ha hecho la escena en bronce.\n\nAnimación toon con personajes genéricos: no se usan imágenes, música ni personajes de la película.\n\nFuentes:\n- The Hollywood Reporter (Daniel Stern, 2016)\n- Catálogo AFI\n- Variety (Macaulay Culkin, 2024)\n- NME (Joe Pesci)\n- UPI (1991)\n\n#soloencasa #cine #curiosidades #peliculas #shorts"
+   }
+  }
+ ]
+}
