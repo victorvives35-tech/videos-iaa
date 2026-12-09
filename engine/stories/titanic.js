@@ -864,8 +864,8 @@ export async function build(ctx) {
           expr: [[5.2, 'neutral'], [5.85, 'happy']], pose: [[5.2, 'idle'], [5.75, 'talk']] });
         P.holdIn(you, walkieP, -1, { f: 0.34, r: 0.22, dy: -0.5 }); } },
     // August 1996, Canada: a crane up from the dining tables over the quay to the flag, the harbour and the lights of Halifax
-    port: { set: 'dock', cap: 0.72,
-      cam: S.path('dock', [{ t: 6.71, ...PL([1.6, 1.9, 0.2], [-1.2, 1.5, 6.4], 42) }, { t: 8.5, ...PL([1.9, 3.4, 0.6], [-1.4, 3.2, 8.6], 44) }, { t: 10.09, ...PL([1.1, 5.2, 0.1], [-2.3, 4.6, 6.6], 42) }]),
+    port: { set: 'dock', cap: 0.36,
+      cam: S.path('dock', [{ t: 6.71, ...PL([1.6, 1.9, 0.2], [-1.2, 1.5, 6.4], 42) }, { t: 8.5, ...PL([1.9, 2.9, 0.6], [-1.4, 2.4, 8.6], 44) }, { t: 10.09, ...PL([1.1, 4.0, 0.1], [-2.1, 3.0, 7.6], 42) }]),
       act(c) { const t = c.t; dockAmb(t); crewWork(t);
         const W = walkPath(t, [[6.71, 0.6, 4.2], [9.2, -1.3, 5.5], [10.1, -1.3, 5.5]], { face: [-2.5, 9] });
         guy(you, t, 'dock', null, null, { walk: W, mouth: 'babble', expr: 'happy', at: null }); P.holdIn(you, walkieP, -1, { f: 0.3, r: 0.18, dy: -0.3, toFace: true });
@@ -905,9 +905,9 @@ export async function build(ctx) {
         if (up > 0.6) for (let i = 0; i < 3; i++) { const ph = (t * 1.4 + i * 0.33) % 1; spr('sweat', tip.clone().add(V((i - 1) * 0.03, -0.08 - ph * 0.3, 0)), 0.04 * (1 - ph), { col: '#f0e0b8' }); }
         c.focus = tip; } },
     // so good that many go back for more
-    seconds: { set: 'dock', cap: 0.74,
+    seconds: { set: 'dock', cap: 0.87,
       cam: S.cams('dock', [{ t1: 17.64, ...S.truck([0, 1.3, 1.5], S.aim([0, 1.2, 1.5], { r: 200, yaw: 1.57, pitch: 0.5, fov: 44 }), 0.8) },
-        { cut: true, ...S.move(PL([4.6, 2.2, 0.3], [-0.2, 1.35, -0.45], 40), PL([4.35, 2.15, 0.15], [-0.25, 1.35, -0.45], 38)) }]),
+        { cut: true, ...S.move(PL([4.6, 2.2, 0.3], [-0.62, 1.35, -0.3], 40), PL([4.35, 2.15, 0.15], [-0.67, 1.35, -0.3], 38)) }]),
       act(c) { const t = c.t; dockAmb(t); diners(t, { mood: 'eat', skip: [1] });
         if (t > 17.0 && t < 17.64) for (const i of [0, 2]) { const k = clamp01((t - 17.05 - i * 0.08) / 0.5); spr('heart', headTop(crew[i], 0.5 + 0.3 * k), 0.22 * Math.sin(k * PI)); }
         const Q = [[-0.1, -0.45], [-0.62, 0.05], [-1.12, 0.48]];
@@ -918,7 +918,7 @@ export async function build(ctx) {
           const tip = W3('dock', POT[0], POT[1] + 0.35, POT[2]).lerp(b.clone().add(V(0, 0.16, 0)), u); place(ladleP, tip.clone().add(V(0, 0.06, 0)), 0, { rz: -1.2 * sstep(18.45, 18.7, t) }); reach(cook, -1, tip.clone().add(V(0, 0.42, -0.05))); }
         c.focus = t < 17.64 ? headW(crew[2]) : headW(crew[1]); } },
     // soon everything starts to spin: an orbit round the table, the frame tilting
-    dizzy: { set: 'dock', cap: 0.74,
+    dizzy: { set: 'dock', cap: 0.88,
       cam: rollCam(S.cams('dock', [S.orbit([0, 1.25, 1.5], S.aim([0, 1.25, 1.5], { r: 170, yaw: -0.8, pitch: 0.38 }), 1.5, { ease: 'io' })]), (t) => 0.2 * sstep(19.4, 20.8, t) * Math.sin((t - 19.0) * 2.6)),
       act(c) { const t = c.t; dockAmb(t); diners(t, { mood: 'dizzy', t0: 19.25 });
         for (const [k, i, x, z] of [[0, 12, -2.9, 0.3], [1, 13, 2.9, 2.6]]) guy(crew[i], t, 'dock', x + 0.1 * Math.sin(t * 1.8 + k), z, { face: [0, 1.5], expr: 'dizzy', lean: 0.15 * Math.sin(t * 2 + k), headRoll: 0.3 * Math.sin(t * 1.4 + k), pose: 'shrug' });
@@ -971,7 +971,7 @@ export async function build(ctx) {
     nope: { set: 'dock', cap: 0.74,
       cam: S.cams('dock', [S.pull(null, S.ms([7.3, 1.55, -1.2], S.low({ yaw: -0.35 })), 1.12)]),
       act(c) { const t = c.t; dockAmb(t);
-        const W = walkPath(t, [[28.92, 9.2, -2.6], [29.9, 7.6, -1.3], [30.36, 7.2, -1.15]], { face: [5, 2] });
+        const W = walkPath(t, [[28.92, 8.5, -2.05], [29.9, 7.6, -1.3], [30.36, 7.2, -1.15]], { face: [5, 2] });
         guy(you, t, 'dock', null, null, { walk: W, expr: 'dizzy', pose: [[28.9, 'idle'], [29.4, 'shrug']], headRoll: 0.3 * Math.sin(t * 2.2), lean: 0.1 * Math.sin(t * 3), mouth: 0.1 });
         if (t < 29.4) reach(you, 1, front(you, 0.3, -0.18, 0.14), { toFace: true });
         dizzyStars(you, t, 1.2, 5); c.focus = headW(you); } },
@@ -1033,7 +1033,7 @@ export async function build(ctx) {
     // and you, as you told it yourself: on the edge of a gurney, then someone jabs a pen into your face
     pen: { set: 'er', cap: 0.74,
       cam: S.cams('er', [{ t1: 49.64, ...S.orbit([1.4, 1.75, -2.55], S.ms([1.4, 1.85, -2.6], { yaw: -0.35, sx: 0.48 }), 0.3, { ease: 'io' }) },
-        { cut: true, ...S.push(null, S.ms([1.7, 1.8, -2.45], { yaw: -0.55, sx: 0.5, sy: 0.42 }), 0.86) }]),
+        { cut: true, ...S.push(null, S.aim([1.78, 1.75, -2.33], { r: 230, yaw: -0.65, pitch: -0.1, fov: 50, sx: 0.5, sy: 0.46 }), 0.88) }]),
       act(c) { const t = c.t; erAmb(t); erDoorsOpen(t, 0);
         const jab = sstep(49.9, 50.12, t) * (1 - sstep(50.3, 50.6, t)), hit = t > 50.12;
         guy(you, t, 'er', 1.4, -2.62, { yaw: 0, sit: 1, y: seatY(you, 0.93), expr: [[47.6, 'dizzy'], [48.4, 'happy'], [50.1, 'shock'], [50.6, 'dizzy']], mouth: t < 49.64 ? 'babble' : 0,
@@ -1121,7 +1121,7 @@ export async function build(ctx) {
         c.focus = headW(det); } },
     // ---------------------------------------------------------------- the premiere, the record, the Oscars
     // December 1997: a crane from the queue in the snow up to the marquee
-    cinema: { set: 'cinema', cap: 0.74,
+    cinema: { set: 'cinema', cap: 0.88,
       cam: S.path('cinema', [{ t: 70.84, ...PL([2.3, 1.3, 3.7], [-0.7, 1.5, 1.0], 44) }, { t: 72.5, ...PL([1.3, 2.6, 6.4], [-0.3, 2.7, -0.5], 48) }, { t: 74.44, ...PL([0.0, 3.0, 9.4], [0.0, 4.3, -1.7], 50) }]),
       act(c) { const t = c.t; cinAmb(t); queue(t); c.focus = t < 72.4 ? headW(pub[3]) : W3('cinema', 0, 4.6, -1.7); } },
     // the first film to pass a thousand million dollars: the board rolls up, then the crowd cheers
