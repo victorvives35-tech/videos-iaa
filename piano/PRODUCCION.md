@@ -65,3 +65,21 @@ helpers `expr/walk/flail`, cadena de planos, `overlays`, `window.__audio`, final
 ## Presupuesto de créditos ElevenLabs (cuenta gratuita, compartida entre 3 vídeos)
 Por vídeo: **≤ 800 caracteres de voz en total** (etiquetas incluidas, repeticiones incluidas) y **≤ 50 s de efectos en total** (música incluida; un bed de 22 s se puede usar dos veces con `skip`/`trim`).
 Planifica antes de generar: escribe el guion definitivo, genera una vez. No generes variantes "por probar".
+
+## Estilo de referencia: canal «Lo Que Pasa» (@LoQuePasa-Hoy) — el usuario quiere los vídeos de ese estilo (desde el vídeo 103)
+Estudiado el 9-dic-2026 a partir de títulos, visitas, descripciones y miniaturas públicas. Se imita el FORMATO y el TONO, nunca sus premisas,
+sus chistes concretos, sus muñecos ni su marca: las premisas son nuestras, los personajes son los nuestros (char2) y la marca es DATO RARO.
+- **Qué les funciona** (visitas): «Si tu abuela te pide que la lleves a misa, NUNCA hagas esto» 291 K · «Si tu pez te mira desde fuera de la pecera, la mayoría lo hace MAL ❌» 141 K ·
+  «Tu abuela te da 20 € y tú…» 126 K · «Si es el cumpleaños de tu padre, NUNCA hagas esto» 124 K. Peor: famosos históricos (6-28 K), parejas (14 K).
+  → Situación familiar y cotidiana muy reconocible (abuela, padre, madre, casa) + alternativa absurdamente sobredimensionada.
+- **Dos formatos**: (A) «¿Sabías que si [situación familiar], lo más recomendable es [lo normal]… y no [locura con una máquina real gigante], porque [cadena causa→efecto]. Así que lo más probable es que te quedes sin X y sin Y.»
+  (B) «¿Sabías que si [situación surrealista en casa], la mayoría de la gente [reacción]? Esto es un error. Primero… Después… Luego… Y por último… Y así, finalmente…»
+- **El chiste son los DATOS**: cifras reales y absurdamente precisas de la máquina o del lugar (modelo, metros, toneladas, caballos, días), dichas por el narrador con total seriedad
+  y mostradas en pantalla: píldora oscura con número grande amarillo y unidad pequeña (`bigCounter` de lib/promo.js) y sellos rojos inclinados (`stamp` de lib/steps.js) tipo «NO CABE», «DÍA 6».
+  La máquina se modela con cariño y lleva su cifra pintada encima.
+- **Narrador** serio y rápido, sin pausas muertas; las frases de los personajes van entre «comillas» en el subtítulo. Remate: se pierde una cosa seria y otra ridícula. Cierre: «Sígueme para más datos raros.»
+- **Imagen**: limpia y clara, colores planos y pastel, pocas cosas pero grandes; interiores con papel pintado de patrón (flores, rayas) y 3-4 muebles; un plano = una idea, compuesto alrededor de 1-2 personajes
+  y del objeto gigante; degradado oscuro suave arriba para que el subtítulo (2 líneas, tercio superior, palabra clave en color) se lea siempre. Nada de ruido visual.
+  El PBR de Poly Haven se usa SUTIL (suelos con `match`, `pbrDetail` en paredes): debe seguir pareciendo un dibujo limpio, no una foto.
+- **Título**: hueco de curiosidad, sin destripar la locura, con 1-2 emojis que la insinúan: «Si tu padre te pide X, NUNCA hagas esto 🚢» + 5 hashtags (≤ 100 caracteres en total).
+- **Duración**: formato A 18-22 s; formato B 25-30 s.

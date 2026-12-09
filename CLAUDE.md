@@ -29,3 +29,4 @@
   - No repetir el render completo si solo cambia un tramo: `node render.js v/X/frames 30 <t0> <t1> v/X/scene.html v/X/words.json` re-renderiza ese rango; luego mix2.py + ffmpeg. Si solo cambia el audio, solo mix2.py + ffmpeg.
   - No dejar agentes ni monitores en segundo plano si no hacen falta; no sondear, esperar a la notificación.
   - No recortar calidad visual para ahorrar (PBR, variedad de planos, sonido a medida y revisión con capturas se mantienen).
+- Estilo (desde el vídeo 103, petición del usuario del 9-dic-2026): hacer los vídeos al estilo del canal «Lo Que Pasa» (@LoQuePasa-Hoy): situación familiar cotidiana + alternativa absurda con máquina real gigante y DATOS precisos en pantalla (píldoras y sellos), formatos «NUNCA hagas esto» y «la mayoría lo hace MAL», imagen limpia y pastel, cierre «Sígueme para más datos raros». Premisas, personajes y marca propios: no copiar sus chistes. Detalle en piano/PRODUCCION.md (sección «Estilo de referencia»).
