@@ -22,3 +22,16 @@
 ## Pendiente / mejorable
 - Plano de copas (S_GL) algo lavado (el cristal transparente aclara el cava).
 - En el plano de salto (S_JUMP) la ventana queda tapada por las cabezas; la bola se ve en CHEER, en el ECU de ventana y en el dron.
+
+## Review (revisor independiente)
+Barrido completo (101 capturas, sin errores de página, ~1.9-2.0 s/captura) y arreglos en scene.html:
+- Ronda 1 injusta: el langostino estaba en el plato del abuelo, TAPADO por el pollo en el plano general (solo asomaban las antenas). Ahora el abuelo lo sostiene en alto en la mano derecha (LANG sigue a ab.handR, escala 1.6, fase bloqueada a tl); el círculo rojo apunta a wpos(LANG). Oculto en el plano del beso (tapaba la cara).
+- Antenas del cuñado: más gruesas + medio langostino asomando por la boca (se lee en el general y en el primer plano).
+- Peluca: naranja = mismo color que el pollo (el pollo con peluca no se leía). Ahora violeta (encaja con el rótulo «peluca» en V). Afecta también al alma del pollo.
+- Primer plano de la cabeza de la suegra: se ocultan las antenas del cuñado (cruzaban la cara) y se abre un poco el encuadre.
+- Copas (16.7-17.6): de cenital lavado a picado de 45°, cava más dorado y cristal menos blanco; se ven las ondas.
+- Salto de alegría (22.2-23.7): la lámpara (y su luz) ya no se ocultan → el techo/fondo dejó de verse marrón oscuro.
+- Muerte: los cascotes ya no vuelan hasta la cámara (z ≤ 2), el impacto y las tortitas se ven detrás de ¡CATAPLOF!.
+- CTA: banner propio a y=1300 sobre la bola (antes, a y=560, tapaba las almas).
+- Audio: pop en HIT-0.03 (el transitorio del archivo está a 0.03 s); smash 0.75→0.6; tension 0.17→0.22; ding 0.45→0.6/0.65.
+Pendiente menor: en el salto la ventana sigue tapada por las cabezas (la bola se ve en el plano siguiente); el moño de la suegra queda algo cortado bajo el subtítulo en 12.1-13.0.

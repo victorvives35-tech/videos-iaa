@@ -47,9 +47,9 @@ const stoneM = pbr('medieval_blocks_03', [8, 4], {roughness: 1}, {ao: 1, match: 
 const woodM = M(0x6a3d22, {r: .55}), woodD = M(0x4a2816, {r: .6}), whiteM = M(0xf6f2ea, {r: .5}), darkM = M(0x16130f, {r: .9});
 const goldM = new THREE.MeshStandardMaterial({color: 0xe9b949, metalness: .85, roughness: .26});
 const redM = M(0xc8202a, {r: .6}), greenM = M(0x1f6b3a, {r: .8});
-const glassM = new THREE.MeshStandardMaterial({color: 0xeaf6ff, roughness: .05, metalness: .2, transparent: true, opacity: .28, depthWrite: false});
+const glassM = new THREE.MeshStandardMaterial({color: 0xcfe2ee, roughness: .05, metalness: .3, transparent: true, opacity: .2, depthWrite: false});
 const paneM = new THREE.MeshStandardMaterial({color: 0xdff0ff, roughness: .05, metalness: .1, transparent: true, opacity: .07, depthWrite: false});
-const cavaM = new THREE.MeshStandardMaterial({color: 0xf3d36a, roughness: .2, emissive: 0x6a4a10, emissiveIntensity: .3, transparent: true, opacity: .85});
+const cavaM = new THREE.MeshStandardMaterial({color: 0xe8b83a, roughness: .2, emissive: 0x5a3a08, emissiveIntensity: .3, transparent: true, opacity: .92});
 
 // ============================================================ DINING ROOM ============================================================
 const RH = 3.6, WZ = -2.6, WT = 0.3, WX0 = -1.5, WX1 = 0.7, WY0 = 0.95, WY1 = 3.1;
@@ -136,7 +136,7 @@ const glasses = [];
 function plate(x, z) { cyl(0.17, 0.12, 0.025, whiteM, x, TY + 0.013, z, scene, false, 24); cyl(0.19, 0.19, 0.006, M(0xd8b04a, {m: .6, r: .3}), x, TY + 0.003, z, scene, false, 24); }
 function flute(x, z, fill = 0.7) { const g = grp(); g.position.set(x, TY, z); cyl(0.05, 0.05, 0.008, glassM, 0, 0.004, 0, g, false, 14); cyl(0.008, 0.008, 0.12, glassM, 0, 0.065, 0, g, false, 6);
   cyl(0.045, 0.02, 0.2, glassM, 0, 0.225, 0, g, false, 14); const liq = cyl(0.04 * (0.55 + 0.45 * fill), 0.02, 0.18 * fill, cavaM, 0, 0.13 + 0.09 * fill + 0.005, 0, g, false, 14);
-  const top = cyl(0.04 * (0.55 + 0.45 * fill), 0.04 * (0.55 + 0.45 * fill), 0.003, new THREE.MeshStandardMaterial({color: 0xf2b630, roughness: .15, emissive: 0x7a4a08, emissiveIntensity: .5}), 0, 0.13 + 0.18 * fill + 0.006, 0, g, false, 14);
+  const top = cyl(0.04 * (0.55 + 0.45 * fill), 0.04 * (0.55 + 0.45 * fill), 0.003, new THREE.MeshStandardMaterial({color: 0xd9951a, roughness: .15, emissive: 0x5a3204, emissiveIntensity: .4}), 0, 0.13 + 0.18 * fill + 0.006, 0, g, false, 14);
   const rip = [0, 1, 2].map(() => { const r = mesh(new THREE.TorusGeometry(0.02, 0.0035, 4, 20), M(0xffffff, {e: 0xffffff, ei: .8, t: 1}), 0, top.position.y + 0.003, 0, g, false); r.rotation.x = Math.PI / 2; r.visible = false; return r; });
   glasses.push({g, top, rip, x, z}); return g; }
 [[-0.8, -0.85], [0, -0.85], [0.8, -0.85], [1.0, -0.42]].forEach(([x, z]) => plate(x, z));
@@ -230,7 +230,9 @@ const hairDark = M(0x1a1410, {r: .9});
   for (let i = 0; i < 6; i++) sph(0.03, hairDark, -0.06 + (i % 3) * 0.06, 1.36 - (i / 3 | 0) * 0.05, 0.2, cu.body, false, 6); }
 // antennae + tail sticking out of the cuñado's mouth (round 1+)
 const ANT = grp(cu.head); ANT.position.set(0, 0.17, 0.37);
-{ const lm = M(0xff4a2a, {r: .35}); [-1, 1].forEach(s => { const a = cyl(0.006, 0.003, 0.5, lm, s * 0.12, 0.18, 0.18, ANT, false, 4); a.rotation.set(0.9, 0, -s * 0.6); }); const tf = sph(0.05, lm, 0.03, -0.01, 0.03, ANT, false, 8); tf.scale.set(1.2, 0.5, 0.8); }
+{ const lm = M(0xff4a2a, {r: .35}), lm2 = M(0xffa070, {r: .4}); [-1, 1].forEach(s => { const a = cyl(0.016, 0.006, 0.5, lm, s * 0.12, 0.18, 0.18, ANT, false, 6); a.rotation.set(0.9, 0, -s * 0.6); });
+  [0, 1, 2].forEach(i => { const sg = sph(0.075 - i * 0.012, i % 2 ? lm2 : lm, 0.02 + i * 0.07, -0.03 - i * 0.02, 0.06 + i * 0.03, ANT, false, 12); sg.scale.set(1, 0.8, 1); });
+  const tf = sph(0.07, lm, 0.24, -0.1, 0.16, ANT, false, 10); tf.scale.set(0.5, 1.3, 0.4); }
 // suegra: apron
 { const apT = canvasTex(128, 128, g => { g.fillStyle = '#fbf6ee'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#d83a4a'; for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { g.beginPath(); g.arc(10 + x * 22 + (y % 2) * 11, 10 + y * 22, 5, 0, 7); g.fill(); } });
   const am = new THREE.MeshStandardMaterial({map: apT, roughness: .8}); const ap = mesh(RB(0.44, 0.55, 0.04, 0.02), am, 0, 0.98, 0.24, su.body, false); box(0.6, 0.04, 0.42, am, 0, 0.87, 0.02, su.body, false);
@@ -238,7 +240,7 @@ const ANT = grp(cu.head); ANT.position.set(0, 0.17, 0.37);
 // tía: bald under a curly wig; earrings
 ti.head.children.forEach(m => { if (m.material === ti.mats.hairM) m.visible = false; }); const browM = M(0x5a3a2a, {r: .8}); ti.brows.forEach(b => { b.visible = true; b.material = browM; });
 [-1, 1].forEach(s => sph(0.04, goldM, s * 0.39, 0.2, 0.02, ti.head, false, 8));
-const WIG = grp(ti.head); const wigM = M(0xe0702a, {r: .75});
+const WIG = grp(ti.head); const wigM = M(0xa84fd8, {r: .75});
 for (let i = 0; i < 26; i++) { const a = i * 2.4, el = i < 12 ? 0.75 + (i % 3) * 0.25 : i < 20 ? 0.25 + (i % 2) * 0.2 : -0.1 + (i % 2) * 0.1; const r = 0.47;
   const s = sph(0.15 - (i > 19 ? 0.02 : 0), wigM, Math.cos(a) * Math.cos(el) * r, 0.36 + Math.sin(el) * r, Math.sin(a) * Math.cos(el) * r * (Math.sin(a) > 0.4 && el < 0.9 ? 0.55 : 1) - 0.03, WIG, true, 10); }
 // family cava bottle (abuela)
@@ -308,7 +310,7 @@ function idle(tl, r) {
   FAM.forEach(c => c.reset(tl + 0.3));
   seat(ab, 'ab'); seat(cu, 'cu'); seat(su, 'su'); seat(ti, 'ti'); stand(aba, -1.5, -0.3, Math.PI / 2 - 0.45);
   // abuelo admires the langostino, ticket under his left hand
-  ab.head.rotation.x = 0.32; ab.armL.rotation.set(-1.15, 0, 0.25); ab.armR.rotation.set(-1.05 + Math.sin(tl * 3) * 0.06, 0, -0.15); expr(ab, 'grin', tl);
+  ab.head.rotation.x = 0.22; ab.armL.rotation.set(-1.15, 0, 0.25); ab.armR.rotation.set(-1.95 + Math.sin(tl * 3) * 0.06, 0, -0.5); expr(ab, 'grin', tl);
   // cuñado waves his fork and talks
   cu.armR.rotation.set(-1.7 + Math.sin(tl * 5.2) * 0.35, 0, 0.25 + Math.sin(tl * 2.6) * 0.15); cu.armL.rotation.set(-1.0, 0, -0.1); cu.head.rotation.y = -0.25 + Math.sin(tl * 1.6) * 0.1;
   if (r >= 1) expr(cu, 'chew', tl); else cu.talk(tl, 1);
@@ -321,6 +323,7 @@ function idle(tl, r) {
   ANT.visible = r >= 1; LANG.visible = r < 1;
   WIG.position.set(0, 0, 0); WIG.rotation.set(0, 0, 0); WIG.scale.setScalar(1); if (r >= 2) { CHK.add(WIG); WIG.position.set(-0.02, -0.02, 0); WIG.scale.setScalar(0.45); } else ti.head.add(WIG);
   swap(r >= 3);
+  { const hp = wpos(ab.handR); LANG.position.set(hp.x - 0.02, hp.y + 0.1, hp.z + 0.06); LANG.rotation.set(0, 0.35, -0.25 + Math.sin(tl * 3) * 0.05); LANG.scale.setScalar(1.6); }
   TIX.position.set(-0.32, TY + 0.012, -0.78); TIX.rotation.set(-Math.PI / 2, 0, 0.3); TIX.scale.setScalar(1);
 }
 function bottleAt(ch, tilt = -0.5) { const p = wpos(ch.handR, v3(0, -0.06, 0)); BOT.position.copy(p).add(v3(0, -0.15, 0)); BOT.rotation.set(0, 0, 0); BOT.rotateOnWorldAxis(v3(0, 0, 1), tilt); BOT.updateMatrixWorld(true); return BOT.localToWorld(v3(0, 0.6, 0)); }
@@ -345,7 +348,7 @@ function draw(t) {
   // ---------- wall chunks ----------
   const broken = ts >= FAC && t < LOOP, q = ts - FAC;
   CH.forEach((c, i) => { if (!broken) { c.m.position.copy(c.p0); c.m.rotation.set(0, 0, 0); return; } const qq = Math.min(q, 1.6), p = c.p0.clone().addScaledVector(c.v, qq); p.y -= 4.9 * qq * qq;
-    if (p.y < c.hh) { p.y = c.hh; } c.m.position.copy(p); c.m.rotation.set(c.w.x * qq, c.w.y * qq, c.w.z * qq); });
+    if (p.y < c.hh) { p.y = c.hh; } p.z = Math.min(p.z, 2.0); c.m.position.copy(p); c.m.rotation.set(c.w.x * qq, c.w.y * qq, c.w.z * qq); });
   WIN.visible = !broken; skirt.visible = !broken;
   TVG.position.set(1.45, 2.35, WZ + 0.3); TVG.rotation.set(0, -0.12, 0);
   if (broken) { const qq = Math.min(q, 1.2); TVG.position.set(1.45 + qq * 1.5, Math.max(0.3, 2.35 + qq * 2 - 4.9 * qq * qq), WZ + 0.3 + qq * 3); TVG.rotation.set(qq * 3, 0, qq * 2); }
@@ -367,7 +370,7 @@ function draw(t) {
     cp = CAM; lk = mouthP.clone().add(v3(0.05, 0.05, 0)); f = 50; shake = t > HIT ? 0.04 * Math.exp(-(t - HIT) * 6) : 0; sunAt(mouthP, 3);
   } else if (t < W0) { // S2: abuelo kisses the ticket, 72418 HUGE
     const k = (t - S_KISS) / (W0 - S_KISS), kiss = Math.sin(clamp((t - S_KISS - 0.12) / 0.45) * Math.PI);
-    ab.head.rotation.set(-0.05 + kiss * 0.15, 0, Math.sin(t * 5) * 0.05); ab.armL.rotation.set(-1.7, 0, 0.12); ab.armR.rotation.set(-1.7, 0, -0.12); expr(ab, kiss > 0.3 ? 'wonder' : 'happy', t); TIX.scale.setScalar(1.25); ab.mouthO.scale.set(0.6, 0.6, 1);
+    ab.head.rotation.set(-0.05 + kiss * 0.15, 0, Math.sin(t * 5) * 0.05); ab.armL.rotation.set(-1.7, 0, 0.12); ab.armR.rotation.set(-1.7, 0, -0.12); expr(ab, kiss > 0.3 ? 'wonder' : 'happy', t); TIX.scale.setScalar(1.25); ab.mouthO.scale.set(0.6, 0.6, 1); LANG.visible = false;
     const hw = headW(ab); TIX.position.set(hw.x, hw.y - 0.42 + kiss * 0.06, hw.z + 0.62 - kiss * 0.05); TIX.rotation.set(-0.1 + kiss * 0.2, 0, Math.sin(t * 4) * 0.05);
     cp = [hw.x + lerp(0.12, 0.04, k), hw.y - 0.1, hw.z + lerp(1.75, 1.55, k)]; lk = [hw.x, hw.y - 0.22, hw.z + 0.3]; f = 44; sunAt(hw, 3);
   } else if (t < B1) { // S3 WIDE reference (countdown)
@@ -387,8 +390,8 @@ function draw(t) {
     cp = [c.x + 0.55, c.y + lerp(0.62, 0.55, k), c.z + lerp(1.35, 1.15, k)]; lk = [c.x, c.y + 0.2, c.z]; f = 44; sunAt(c, 2);
   } else if (t < S_SCU) { // R3 wide
   } else if (t < S_KCU) { // R3: suegra's head on the cuñado's hairy body
-    const k = (t - S_SCU) / (S_KCU - S_SCU); cu.armL.rotation.set(-1.6, 0, 0.4 + Math.sin(t * 9) * 0.1); cu.armR.rotation.set(-1.6, 0, -0.4 - Math.sin(t * 9) * 0.1); su.head.rotation.set(0.55, Math.sin(t * 4) * 0.25, 0); expr(su, 'scream', t);
-    const hw = headW(su); cp = [hw.x + 0.35, hw.y + 0.1, hw.z + lerp(2.3, 2.0, k)]; lk = [hw.x, hw.y - 0.4, hw.z + 0.2]; f = 50; sunAt(hw, 3);
+    const k = (t - S_SCU) / (S_KCU - S_SCU); cu.armL.rotation.set(-1.6, 0, 0.4 + Math.sin(t * 9) * 0.1); cu.armR.rotation.set(-1.6, 0, -0.4 - Math.sin(t * 9) * 0.1); su.head.rotation.set(0.55, Math.sin(t * 4) * 0.25, 0); expr(su, 'scream', t); ANT.visible = false;
+    const hw = headW(su); cp = [hw.x + 0.35, hw.y + 0.1, hw.z + lerp(2.6, 2.3, k)]; lk = [hw.x, hw.y - 0.5, hw.z + 0.2]; f = 50; sunAt(hw, 3);
   } else if (t < S_TV) { // R3: cuñado's head on the suegra's apron body
     const k = (t - S_KCU) / (S_TV - S_KCU); cu.head.rotation.set(0.45, 0.4 * Math.sin(t * 5), 0); expr(cu, 'uhoh', t); su.armL.rotation.set(-1.0, 0, -0.5); su.armR.rotation.set(-1.0, 0, 0.5);
     const hw = headW(cu); cp = [hw.x - lerp(2.3, 2.0, k), hw.y + 0.05, hw.z + 0.6]; lk = [hw.x, hw.y - 0.35, hw.z]; f = 48; sunAt(hw, 3);
@@ -396,7 +399,7 @@ function draw(t) {
     const k = (t - S_TV) / (B4 - S_TV); const p = wpos(TVG); cp = [p.x - 0.35, p.y - 0.15, p.z + lerp(2.4, 2.1, k)]; lk = [p.x - 0.05, p.y - 0.02, p.z]; f = 40; sunAt(p, 2);
   } else if (t < S_GL) { // R4 wide (nothing changed? ...)
   } else if (t < S_PUSH) { // R4: cava glasses trembling, ripples
-    const k = (t - S_GL) / (S_PUSH - S_GL); const g = glasses[0]; cp = [g.x + 0.02, TY + lerp(0.7, 0.6, k), g.z + 0.16]; lk = [g.x, TY + 0.2, g.z]; f = 40; shake = 0.004; sunAt(v3(g.x, TY, g.z), 2);
+    const k = (t - S_GL) / (S_PUSH - S_GL); const g = glasses[0]; cp = [g.x + lerp(0.12, 0.08, k), TY + lerp(0.62, 0.55, k), g.z + lerp(0.5, 0.42, k)]; lk = [g.x, TY + 0.2, g.z]; f = 40; shake = 0.004; sunAt(v3(g.x, TY, g.z), 2);
   } else if (t < WHIP) { // R4: slow push towards the golden window
     const k = smooth(S_PUSH, WHIP, t); cp = [lerp(0, -0.3, k), lerp(2.75, 2.4, k), lerp(5.6, 3.0, k)]; lk = [lerp(-0.1, -0.4, k), lerp(1.5, 2.0, k), -1.0 - k * 1.5]; f = 56; shake = 0.006 * k;
   } else if (t < S_TIX) { // window ECU: 72418 pressed against the glass, crack
@@ -414,7 +417,6 @@ function draw(t) {
       c.armL.rotation.set(-0.3, 0, -2.6 + Math.sin(t * 9 + i) * 0.3); c.armR.rotation.set(-0.3, 0, 2.6 - Math.sin(t * 9 + i) * 0.3); c.legL.rotation.x = Math.sin(t * 9 + i) * 0.3; c.legR.rotation.x = -Math.sin(t * 9 + i) * 0.3; expr(c, 'joy', t + i); });
     aba.armR.rotation.set(-2.6, 0, 0.3); mouthP = bottleAt(aba, -0.2);
     foam.forEach((fo, i) => { const qq = ((t * 1.3 + rnd(i)) % 1); fo.position.copy(mouthP).add(v3((rnd(i + 1) - .5) * 0.6 * qq, qq * 1.8 - qq * qq * 1.4, qq * 0.6)); });
-    LAMP.visible = false;
     if (!ch) { const k = (t - S_JUMP) / (S_CHEER - S_JUMP); cp = [lerp(1.3, 1.1, k), 1.15, lerp(4.4, 4.0, k)]; lk = [-0.3, 1.9, -2.0]; f = 58; sunAt(v3(0, 1, -0.8), 4); }
     else { const k = (t - S_CHEER) / (DRONE - S_CHEER); cp = [lerp(-0.1, -0.25, k), lerp(2.85, 2.95, k), lerp(2.5, 2.0, k)]; lk = [-0.35, 1.85, -2.4]; f = 60; shake = 0.012 + 0.02 * k; sunAt(v3(0, 1, -1), 5); }
   } else if (t < S_DEATH) { // DRONE from the street: the ball smashes through the facade
@@ -502,7 +504,7 @@ function overlays(t) {
   // rounds: "¿LO VES?" then the red circle
   const look = [[B1, C1, 'RONDA 1'], [B2, C2, 'RONDA 2'], [B3, C3, 'RONDA 3'], [B4, S_GL, 'RONDA 4']];
   look.forEach(([a, b, n]) => { if (t > a + 0.12 && t < b) pill(n + ' · ¿LO VES?', 540, 1440, (t - a - 0.12) / 0.2, {bg: '#1f4e9c', size: 50}); });
-  if (t >= C1 && t < S_GCU) { const [x, y] = proj(v3(0.72, 1.58, -1.25)), [x2, y2] = proj(v3(0, TY + 0.06, -0.85)); ring(x2, y2, 120, 70, t - C1); ring(x, y, 110, 120, t - C1 - 0.15, '¡SE LO HA COMIDO!'); }
+  if (t >= C1 && t < S_GCU) { const [x, y] = proj(v3(0.72, 1.58, -1.25)), [x2, y2] = proj(wpos(LANG)); ring(x2, y2, 140, 110, t - C1); ring(x, y, 110, 120, t - C1 - 0.15, '¡SE LO HA COMIDO!'); }
   if (t >= C2 && t < S_TCU) { const [x, y] = proj(v3(0.05, TY + 0.3, -0.5)), [x2, y2] = proj(v3(-0.8, 1.55, -1.45)); ring(x, y, 150, 110, t - C2, '¡LA PELUCA!'); ring(x2, y2, 100, 110, t - C2 - 0.15); }
   if (t >= C3 && t < S_SCU) { const [x, y] = proj(v3(0.8, 1.6, -1.5)), [x2, y2] = proj(v3(1.5, 1.6, -0.42)); ring(x, y, 105, 120, t - C3); ring(x2, y2, 105, 120, t - C3 - 0.1, '¡CABEZAS CAMBIADAS!'); }
   if (t >= C4 && t < WHIP) { const [x, y] = proj(v3(-0.4, 2.05, -2.7)); ring(x, y, 260, 230, t - C4, '¡LA VENTANA!'); }
@@ -520,7 +522,9 @@ function overlays(t) {
   if (t >= S_SOUL && t < REW) whip(t - S_SOUL, 1); whip(t - S_RUIN, -1);
   if (t >= REW && t < LOOP) rewindFx(t);
   if (t >= LOOP) { flash(t - LOOP, 0.1); const k = smooth(ws(67) - 0.1, ws(67) + 0.2, t); if (k > 0) { const [x, y] = proj(v3(-0.4, 2.05, -2.7)); ring(x, y, 250, 220, t - ws(67) + 0.1); } }
-  ctaBanner(fx, t, S_RUIN + 0.1, REW, 'ENVÍASELO A QUIEN JUEGA AL GORDO');
+  if (t >= S_RUIN + 0.1 && t <= REW) { const p = clamp((t - S_RUIN - 0.1) / 0.25), s = easeOutBack(p) * clamp((REW - t) / 0.15), text = 'ENVÍASELO A QUIEN JUEGA AL GORDO';
+    fx.save(); fx.translate(W / 2, 1300); fx.scale(s, s); fx.font = '800 46px B'; const w = fx.measureText(text).width + 120; fx.fillStyle = '#ff3d6e'; fx.strokeStyle = '#fff'; fx.lineWidth = 6; fx.beginPath(); fx.roundRect(-w / 2, -48, w, 96, 48); fx.fill(); fx.stroke();
+    fx.fillStyle = '#fff'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('➤  ' + text, 0, 2); fx.restore(); }
 }
 
 window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
@@ -530,20 +534,20 @@ const A = (f, t, v, o = {}) => ({f: 'sfx/' + f + '.mp3', t: +Math.max(0, t).toFi
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1},
   A('bed', 0.25, 0.15, {trim: B4 - 0.1, fadeOut: [B4 - 0.75, 0.6]}),
-  A('tension', B4 - 0.15, 0.17, {trim: S_JUMP - B4 + 0.15, fadeOut: [S_JUMP - B4 - 0.45, 0.6]}),
+  A('tension', B4 - 0.15, 0.22, {trim: S_JUMP - B4 + 0.15, fadeOut: [S_JUMP - B4 - 0.45, 0.6]}),
   A('bed', S_JUMP, 0.15, {skip: 2.0, trim: FAC - S_JUMP + 0.1, fadeOut: [FAC - S_JUMP - 0.2, 0.3]}),
   A('bed', LOOP - 0.15, 0.14, {skip: 6.0, trim: END - LOOP + 0.15, fadeOut: [END - LOOP - 0.45, 0.6]}),
-  A('pop', 0, 0.6), A('whoosh', S_KISS - 0.06, 0.25), A('whoosh', W0 - 0.06, 0.22),
+  A('pop', HIT - 0.03, 0.7), A('whoosh', S_KISS - 0.06, 0.25), A('whoosh', W0 - 0.06, 0.22),
   ...BLINKS.map(b => A('blink', b - 0.17, 0.55)),
   ...[[B1, C1], [B2, C2], [B3, C3]].map(([a, b]) => A('tick', a + 0.12, 0.38, {trim: b - a - 0.12})),
-  ...[C1, C2, C3].map(c => A('ding', c - 0.02, 0.45)), A('ding', C4 - 0.02, 0.5),
+  ...[C1, C2, C3].map(c => A('ding', c - 0.02, 0.6)), A('ding', C4 - 0.02, 0.65),
   A('whoosh', S_GCU - 0.05, 0.2), A('chew', S_CCU, 0.45), A('whoosh', S_TCU - 0.05, 0.2), A('whoosh', S_SCU - 0.05, 0.2),
   A('rumble', B3 + 0.3, 0.12), A('tick', B4 + 0.12, 0.42), A('tick', B4 + 3.1, 0.42, {trim: WHIP - B4 - 3.1}),
   A('rumble', B4 + 0.2, 0.22), A('rattle', S_GL - 0.25, 0.38), A('rumble', S_PUSH, 0.32),
   A('whoosh', WHIP - 0.06, 0.3), A('crack', CRACK - 0.05, 0.6), A('whoosh', S_TIX - 0.05, 0.18),
   A('spray', S_JUMP + 0.05, 0.4), A('cheer', S_JUMP + 0.15, 0.32), A('cheer', S_CHEER + 0.2, 0.3, {skip: 0.4, trim: DRONE - S_CHEER}),
   A('rumble', S_CHEER - 0.4, 0.45, {trim: FAC - S_CHEER + 0.4}), A('crack', S_CHEER + 0.15, 0.35), A('rattle', S_CHEER, 0.3, {trim: FAC - S_CHEER}),
-  A('whoosh', DRONE - 0.06, 0.3), A('smash', FAC - 0.05, 0.75), A('smash', IMPACT - 0.04, 0.6, {skip: 0.25}),
+  A('whoosh', DRONE - 0.06, 0.3), A('smash', FAC - 0.05, 0.6), A('smash', IMPACT - 0.04, 0.6, {skip: 0.25}),
   A('angel', IMPACT + 0.5, 0.35), A('rewind', REW, 0.45), A('pop', POP2 - 0.02, 0.5, {trim: END - POP2 + 0.02}),
 ];
 await texReady(); await document.fonts.ready;
