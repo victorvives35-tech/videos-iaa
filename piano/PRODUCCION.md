@@ -121,7 +121,7 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
   6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — ENTREGADO (#113, 29,0 s)
   No marcadas (no hacer): la isla de los calcetines, el táper de tu madre.
 - **Aprobadas el 10-dic-2026** (tanda 114-119; guion definitivo en `v/<nombre>/BRIEF.md`; actualizar el estado al entregar):
-  7. `puente` — «¿Y si tus amigos se tiran por un puente, tú también?»: 16 años vigilando el puente, 0 amigos se han tirado… salvo tu madre y sus amigas en 1992. — PENDIENTE (#114)
+  7. `puente` — «¿Y si tus amigos se tiran por un puente, tú también?»: 16 años vigilando el puente, 0 amigos se han tirado… salvo tu madre y sus amigas en 1992. — ENTREGADO (#114, 26,4 s)
   8. `alarma` — «Cinco minutitos más»: duran 0,3 s; protocolo de tu madre en 3 fases (voz, persiana, manta). Giro: era sábado y ella se queda tu cama. — PENDIENTE (#115)
   9. `silla` — la silla de la ropa: 3,20 m de ropa en estratos, arqueólogos y la sudadera de 2019. Giro: tu madre lo lava todo justo hoy. — PENDIENTE (#116)
   10. `croqueta` — la croqueta de la vergüenza: 3 horas de negociación, interviene la ONU. Giro: llega tu padre y se la come. — PENDIENTE (#117)
