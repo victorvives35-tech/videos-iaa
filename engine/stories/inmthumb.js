@@ -42,30 +42,30 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- framings
   const HY = 1.42; // head height of a standing TÚ
   const FR = {
-    a: A([0, HY, 0], { d: 2.5, yaw: 0.32, pitch: 0.06, sx: 0.3, sy: 0.55, fov: 38 }),
-    b1: A([2.5, C.walkY + HY, C.curb + 1.2], { d: 2.1, yaw: -0.38, pitch: 0.05, sx: 0.5, sy: 0.5, fov: 40 }),
-    b2: A([0, HY, 0], { d: 2.3, yaw: 0.3, pitch: 0.05, sx: 0.4, sy: 0.56, fov: 40 }),
+    a: A([0, HY, 0], { d: 2.2, yaw: 0.32, pitch: 0.06, sx: 0.3, sy: 0.56, fov: 38 }),
+    b1: A([1.0, C.walkY + HY, C.curb + 1.2], { d: 2.1, yaw: -0.38, pitch: 0.05, sx: 0.5, sy: 0.5, fov: 40 }),
+    b2: A([0, HY, 0], { d: 2.3, yaw: 0.3, pitch: 0.05, sx: 0.4, sy: 0.64, fov: 40 }),
   };
   const still = (set, fr) => S.cams(set, [S.move(fr, fr, { ease: 'io' })]);
   const placeHole = (fr, sx, sy, d) => { bh.position.copy(spot(fr, sx, sy, d)); bh.lookAt(V(...fr.pos)); bh.visible = true; }; // disk edge-on to the camera ray (no seam off-axis)
 
   const shots = {
-    a: { set: 'bh', cam: still('bh', FR.a), dofAware: false, dofScale: 0.5,
-      act(c) { const t = c.t; placeHole(FR.a, 0.7, 0.6, 46);
-        guy(you, t, 'bh', 0, 0, { yaw: 0.32, expr: 'smirk', at: 'cam', free: false, pose: 'pocket', headPitch: -0.04 });
+    a: { set: 'bh', cam: still('bh', FR.a), dofAware: false, dof: 0.00025, maxblur: 0.003,
+      act(c) { const t = c.t; placeHole(FR.a, 0.74, 0.69, 40);
+        guy(you, t, 'bh', 0, 0, { yaw: 0.32, expr: 'sad', at: 'cam', free: false, pose: 'pocket', headPitch: -0.04 });
         c.focus = headW(you); } },
     b1: { set: 'city', cam: still('city', FR.b1),
       act(c) { const t = c.t; IK.busAt(bus, -1.5, t, { z: C.busZ, v: 0 });
-        guy(youH, t, 'city', 2.5, C.curb + 1.2, { y: C.walkY, yaw: -0.38, expr: 'happy', at: 'cam', free: false, pose: 'wave' }); c.focus = headW(youH); } },
-    b2: { set: 'bh', cam: still('bh', FR.b2), dofAware: false, dofScale: 0.5,
-      act(c) { const t = c.t; placeHole(FR.b2, 0.63, 0.3, 48);
+        guy(youH, t, 'city', 1.0, C.curb + 1.2, { y: C.walkY, yaw: -0.38, expr: 'happy', at: 'cam', free: false, pose: 'cheer' }); c.focus = headW(youH); } },
+    b2: { set: 'bh', cam: still('bh', FR.b2), dofAware: false, dof: 0.00025, maxblur: 0.003,
+      act(c) { const t = c.t; placeHole(FR.b2, 0.62, 0.25, 46);
         guy(you, t, 'bh', 0, 0, { yaw: 0.3, expr: 'tired', at: 'cam', free: false, pose: 'pocket' });
         c.focus = headW(you); } },
   };
 
   const CITY = (() => { const { sky: _s, ...r } = RIG.day({ az: 110, el: 30, fog: ['#d8e4ee', 40, 260] }); return r; })();
   const sets = {
-    bh: { group: G.bh, env: IK.spaceEnv({ sunDir: [0.8, 0.25, -1], key: '#ffa060', I: 2.2, rimCol: '#ffb070', rim: 1.8, fill: 0.55, bloom: 0.75, warm: 0.1 }), apply: spaceOn },
+    bh: { group: G.bh, env: IK.spaceEnv({ sunDir: [0.8, 0.25, -1], key: '#ffa060', I: 2.2, rimCol: '#b8d4ff', rim: 1.9, fill: 0.5, bloom: 0.75, warm: 0.1 }), apply: spaceOn },
     city: { group: G.city, env: CITY, apply: skyOf('#3a78d0', '#a8cdee', '#f4ead8') },
   };
 
