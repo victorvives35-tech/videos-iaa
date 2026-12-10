@@ -188,3 +188,13 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Puertas y paredes (`lib/kit.js`):** `door({hinge, hall, glow})` para elegir el lado de la bisagra y un pasillo iluminado detrás; `room({frontWall: true})` da `room.front` (cuarta pared, oculta salvo en contraplanos); `room.ceiling.material.emissiveIntensity` se baja de noche.
 - **Render:** el aspecto profundo con decorados amueblados (~2.000 mallas) va a ~1,9 s/fotograma en solitario; contar ~25 min por vídeo y más si hay dos a la vez.
 
+
+## Lecciones de los vídeos 116-117 (aplicar siempre)
+- **Texto en planos de doble cara:** un `PlaneGeometry` con `side: DoubleSide` se lee en espejo por detrás (la cinta «NO PASAR» de la croqueta). Para cintas, carteles y etiquetas que se ven por los dos lados: dos planos de una cara, espalda con espalda (`rotation.y` y `rotation.y + Math.PI`).
+- **Techo en decorados altos:** si el plano necesita contrapicado (una torre de 3 m), el techo crema ocupa el tercio superior. Dale al techo un tono claro del color de la pared (`room({ceiling: '#b9a2ee'})` en el cuarto `plum`), no crema.
+- **Zonas pálidas:** puerta, pasillo (`door({color, hall})`), zócalo (`dado`) y suelo cuentan como pared: si quedan crema detrás de un personaje, el plano se ve lavado. Puerta de color saturado, pasillo naranja cálido, zócalo de madera, baldosa terracota.
+- **Comida:** amarillo pálido bajo un foco parece plástico. Dorados y marrones profundos (`#c06f22` con migas `#e6a244`), sin adornos de otro color que confundan (una hoja verde encima parecía un fideo de colores).
+- **El momento clave, dentro del cuadro:** en un primer plano la mano queda fuera; si el chiste es «se la come», el objeto tiene que viajar hasta la boca dentro del encuadre (interpolar su posición de la mano a `head.localToWorld(...)`) y durar al menos 0,4 s antes del golpe.
+- **Prendas y objetos apilados:** rollos de colores no se leen como ropa. Añade siluetas inequívocas colgando por delante (camiseta plana con mangas y cuello, perneras de vaquero, calcetines).
+- **Efectos que tapan palabras:** tras el render, si `stt_local.py` falla en una palabra corta (un número, un nombre) y la pista de voz sola está bien, hay un efecto encima: adelántalo o bájalo en `window.__audio` y en `timeline.json`, y repite solo `mix2.py` + ffmpeg.
+- **Límite de uso:** los constructores (Opus) comparten el límite de 5 horas; si se cortan, su trabajo queda guardado y se reanudan con un mensaje al mismo agente cuando el límite se restablece, sin lanzar otro.
