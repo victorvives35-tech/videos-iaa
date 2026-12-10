@@ -29,6 +29,10 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   ao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12});
   ao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); const m = o.material;
     if (o.isPoints || o.isLine || (m && !Array.isArray(m) && (m.transparent || m.blending === THREE.AdditiveBlending))) o.visible = false; }); };
+  // With a texture as scene.background three.js draws an internal 2x2 m plane (no normals) through the override material: in the G-buffer it became a black quad at the
+  // world origin facing +z, i.e. a dark translucent rectangle in the final image whenever the origin was in view. Render the G-buffer without the background.
+  const renderOverride = ao.renderOverride.bind(ao);
+  ao.renderOverride = function (r, mat, target, cc, ca) { const bg = scene.background; scene.background = null; try { renderOverride(r, mat, target, cc, ca); } finally { scene.background = bg; } };
   composer.addPass(ao);
   // clamp: a single NaN/Inf pixel (half-float overflow from a sharp sun highlight) would otherwise bloom into a white haze over the whole frame
   const clampPass = new ShaderPass({uniforms: {tDiffuse: {value: null}}, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
