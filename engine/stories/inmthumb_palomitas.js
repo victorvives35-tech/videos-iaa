@@ -254,6 +254,7 @@ export async function build(ctx) {
       spr(i % 4 ? 'spark' : 'gold', p, d * (0.011 + 0.02 * hash(i, 24)), { add: true, col: ['#ffb040', '#ff7a2a', '#ffe08a'][i % 3], rot: hash(i, 25) * 6, op: 0.95 }); }
     for (let i = 0; i < 18; i++) { const sx = hash(i, 31), sy = 0.06 + hash(i, 32) * 0.9, d = 2 + 6 * hash(i, 33);
       if (sx < 0.52 && sx > 0.04 && sy < 0.85) continue;
+      if (sx > 0.36 && sy < 0.32) continue; // nothing under the title (a streak there reads as an accent on a letter)
       const ang = Math.atan2(sy - 0.34, (sx - 0.6) * 16 / 9); spr('glow', spot(fr, sx, sy, d), d * 0.01, { add: true, col: '#ffb060', sy: 8, rot: -ang + PI / 2, op: 0.85 }); }
     void cam;
   }
