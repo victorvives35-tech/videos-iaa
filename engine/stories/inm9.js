@@ -232,15 +232,15 @@ export async function build(ctx) {
     capM.position.set(0, -0.4, 0.004); g.add(capM);
     const blank = mesh(new THREE.PlaneGeometry(0.75, 0.75), new THREE.MeshBasicMaterial({ color: '#fbf8f0', transparent: true, opacity: 0, toneMapped: false }), { cast: false }); blank.position.set(0, 0.08, 0.006); g.add(blank);
     const back = mesh(new THREE.PlaneGeometry(0.86, 1.02), toonMat('#e8e4d8'), { cast: false }); back.rotation.y = PI; back.position.z = -0.002; g.add(back);
-    g.userData = { blank, ph, capM }; G.void.add(g); return g; };
+    g.userData = { blank, ph, capM }; scene.add(g); return g; }; // world positions (W3): a child of the scene, not of G.void
   const polas = [polaroid('bus', 'Día 1: el bus'), polaroid('hosp', 'El hospital'), polaroid('xmas', 'Navidad')];
-  const POLA = [[-1.95, 1.72, 0.95, 0.42, 0.06], [0, 2.32, 1.15, 0, -0.05], [1.95, 1.72, 0.95, -0.42, 0.05]]; // x, y, z, yaw, roll
+  const POLA = [[-1.95, 1.72, 0.95, 0.42, 0.06], [0, 2.9, 1.15, 0, -0.05], [1.95, 1.72, 0.95, -0.42, 0.05]]; // x, y, z, yaw, roll
   // chalk equations in the air (the physicists' idea): revealed as they are «written»
   const chalk = (txt, w = 2.4, size = 96) => { const d = IK.dyn(768, 240); const m = mesh(new THREE.PlaneGeometry(w, w * 240 / 768), new THREE.MeshBasicMaterial({ map: d.tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), { cast: false });
     m.userData = { set: (k) => { const q = Math.round(clamp01(k) * 24); d.draw(txt + q, (c, W, H) => { c.clearRect(0, 0, W, H); if (!q) return; c.save(); c.beginPath(); c.rect(0, 0, W * q / 24, H); c.clip();
       c.font = `italic 700 ${size}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = 'rgba(200,220,255,0.9)'; c.shadowBlur = 18; c.fillStyle = '#f6f2e6'; c.fillText(txt, W / 2, H / 2); c.shadowBlur = 0;
       c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(0,0,0,${0.25 + 0.5 * hash(i, 7)})`; c.fillRect(hash(i, 8) * W, hash(i, 9) * H, 3 + 5 * hash(i, 10), 2); } c.restore(); }); } };
-    m.userData.set(0); G.void.add(m); return m; };
+    m.userData.set(0); scene.add(m); return m; };
   const eqs = [chalk('S = k · ln W', 2.6, 92), chalk('P > 0', 1.6, 110), chalk('t → ∞', 2.2, 120)];
   const EQ = [[-0.6, 2.75, 2.6], [0.9, 0.85, 3.3], [0.2, 1.85, 4.6]];
   const SPARK = V(0.6, 1.9, 34); // the spark of the next universe, far ahead of you (local)
@@ -250,7 +250,7 @@ export async function build(ctx) {
     c.fillStyle = n === 1 ? '#d8302a' : '#1a1a1a'; for (const [x, y] of PP[n]) { c.beginPath(); c.arc(x, y, n === 1 ? 17 : 12, 0, 7); c.fill(); } });
   const dieMats = [3, 4, 2, 5, 6, 1].map((n) => toonMat('#ffffff', { map: pipT(n) }));
   const dieGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
-  const dice = Array.from({ length: 5 }, () => { const d = outline(new THREE.Mesh(dieGeo, dieMats), 0.008); d.visible = false; G.void.add(d); return d; });
+  const dice = Array.from({ length: 5 }, () => { const d = outline(new THREE.Mesh(dieGeo, dieMats), 0.008); d.visible = false; scene.add(d); return d; });
 
   // ================================================================ COS: a new universe (galaxies spin up) and the new Earth
   const gals = [IK.galaxy({ kind: 'espiral', r: 26, tilt: 0.9, spin: 0.4, seed: 17 }), IK.galaxy({ kind: 'espiral', r: 40, tilt: 0.5, spin: 0.3, seed: 23, arms: 2 }), IK.galaxy({ kind: 'andromeda', r: 34, spin: 0.3 })];
@@ -341,7 +341,7 @@ export async function build(ctx) {
         c.focus = headW(you); } },
     // «Pierden energía, muy despacio:»: one mote crawls out of the black hole towards you; you follow it with your eyes and yawn
     c9b: { set: 'bh',
-      cam: S.cams('bh', [S.truck(null, FR_C9B0, 0.7, { ease: 'io' })]),
+      cam: S.cams('bh', [S.truck(null, FR_C9B0, 0.3, { ease: 'io' })]),
       act(c) { const t = c.t, td = T.despacio; bhBig.visible = true; bhBig.position.set(0, 0, 0); bhBig.scale.setScalar(1); bhBig.userData.setOp(0.92);
         const BW = W3('bh', 0, 0, 0); hawk(BW, 4, t, { n: 30, size: 0.8, reach: 2.4, life: 3.4 });
         const u = clamp01((t - CT.c9b + 0.4) / 3.0), MP = BW.clone().lerp(W3('bh', HC9B.x + 0.9, HC9B.y + 0.25, HC9B.z - 1.3), E3(u) * 0.97);
@@ -397,7 +397,7 @@ export async function build(ctx) {
         c.focus = t < 14.4 ? bhHuge.getWorldPosition(V()) : W3('num', WX - 10, 0, 0); } },
     // «un gúgol de años»: from below, you float in front of the wall, looking up at it
     big2: { set: 'num',
-      cam: S.cams('num', [S.move(A([WX - 9.5, -7.0, 13], { yaw: 0.35, pitch: -0.5, d: 3.2, sx: 0.3, sy: 0.6, fov: 46 }), A([WX - 9.5, -7.0, 13], { yaw: 0.22, pitch: -0.56, d: 2.9, sx: 0.3, sy: 0.6, fov: 46 }), { ease: 'io' })]),
+      cam: S.cams('num', [S.move(A([WX - 9.5, -6.9, 13], { yaw: 1.95, pitch: -0.38, d: 3.4, sx: 0.32, sy: 0.5, fov: 46 }), A([WX - 9.5, -6.9, 13], { yaw: 1.8, pitch: -0.44, d: 3.1, sx: 0.32, sy: 0.5, fov: 46 }), { ease: 'io' })]),
       act(c) { const t = c.t; bhHuge.visible = true; bhHuge.scale.setScalar(1); wallDigits.forEach((d) => { d.visible = true; d.scale.setScalar(DS); });
         hawk(bhHuge.getWorldPosition(V()), 30, t, { n: 24, size: 4, reach: 1.6, life: 3 });
         floatYou(you, t, 'num', [WX - 9.5, -7.6, 13], { expr: [[0, 'shock'], [T.gugol + 0.35, 'happy']], mouth: [[0, 0.5], [T.gugol + 0.3, 0.2]], at: W3('num', WX - 6, 2, 0), headPitch: -0.25,
@@ -405,7 +405,7 @@ export async function build(ctx) {
         rimGlow(you, 0.6, '#ffd8a0'); c.focus = headW(you); } },
     // ---------------------------------------------------------------- «Un número mayor que todos los átomos del universo»: an atom in your palm, then the camera flies back through all of them
     big3: { set: 'atom',
-      cam: S.cams('atom', [camFn((t) => { const [d, yaw, pit, sy] = herm(t, [[CT.big3, 1.5, 0.42, 0.05, 0.5], [T.todos - 0.15, 1.75, 0.38, 0.05, 0.5], [T.universo + 0.1, 30, 0.12, 0.18, 0.5], [CT.pop, 42, 0.08, 0.2, 0.5]]);
+      cam: S.cams('atom', [camFn((t) => { const L = Math.log, [ld, yaw, pit, sy] = herm(t, [[CT.big3, L(2.5), 0.22, 0.08, 0.5], [T.todos - 0.15, L(2.8), 0.18, 0.06, 0.5], [T.todos + 0.25, L(3.6), 0.17, 0.07, 0.5], [T.universo + 0.1, L(30), 0.12, 0.18, 0.5], [CT.pop, L(42), 0.08, 0.2, 0.5]]), d = Math.exp(ld); // log distance: no dip before the pull-back
         const fr = A([0.25, 1.2, 0], { d, yaw, pitch: pit, sx: lerp(0.56, 0.5, clamp01(d / 10)), sy, fov: 42 }); return { pos: fr.pos, look: fr.look, fov: 42 }; }, { move: 'pull', size: 'mcu' })]),
       act(c) { const t = c.t; floatYou(you, t, 'atom', [-0.35, 0.55, 0], { expr: [[0, 'happy'], [T.todos, 'shock']], at: [[0, handAtom], [T.todos + 0.2, 'cam']], pose: 'present', react: [[T.atomos, 'take']],
           rx: 0.04, ry: (tt) => 0.35 + 0.05 * Math.sin(tt), rz: (tt) => 0.05 * Math.sin(tt * 0.8) });
@@ -426,7 +426,7 @@ export async function build(ctx) {
     // «...con un último destello»: the white point flares and is gone; you shield your eyes, then lower your arms in the dark
     pop2: { set: 'bhPop',
       cam: S.cams('bhPop', [S.push(null, A(HPOP.toArray(), { yaw: -0.95, pitch: 0.04, d: 2.4, sx: 0.36, sy: 0.44, fov: 40 }), 0.86, { ease: 'io' })]),
-      act(c) { const t = c.t, td = T.destello, fl = pulse(t, td - 0.05, td + 0.9, 0.08), after = sstep(td + 0.2, td + 1.1, t), BW = W3('bhPop', 0, 0, 0);
+      act(c) { const t = c.t, td = T.destello, fl = pulse(t, td - 0.05, td + 0.28, 0.06) + 0.35 * pulse(t, td + 0.28, td + 0.8, 0.25), after = sstep(td + 0.2, td + 1.1, t), BW = W3('bhPop', 0, 0, 0);
         const k = 1 - after; spr('glow', BW, 6 + 50 * fl, { add: true, col: '#f4f8ff', op: Math.max(0.15 * k, fl), fog: false }); spr('spark', BW, 4 + 30 * fl, { add: true, col: '#ffffff', op: fl, fog: false, rot: t });
         if (t > td) { const a = clamp01((t - td) / 1.2); spr('ring', BW, 4 + 70 * a, { add: true, col: '#cfe4ff', op: 0.8 * (1 - a), fog: false }); }
         light(BW, '#e0ecff', 1.5 * k + 30 * fl, 80, 1);
@@ -464,7 +464,7 @@ export async function build(ctx) {
         rimGlow(you, 0.9); c.focus = headW(you); } },
     // «Solo.»: from straight above, you hug your knees in the middle of nothing
     you2: { set: 'void',
-      cam: S.cams('void', [S.orbit([0, 1.0, 0], { d: 5.2, yaw: 0.6, pitch: 1.28, sx: SX(0.5), sy: 0.5, fov: 40 }, 0.35, { ease: 'lin' })]),
+      cam: S.cams('void', [S.orbit([0, 1.0, 0], { d: 6.4, yaw: 0.85, pitch: 0.16, sx: SX(0.34), sy: 0.5, fov: 40 }, 0.18, { ease: 'lin' })]),
       act(c) { const t = c.t; sitVoid(t, { yaw: 0.1, expr: 'sad', pose: 'hold', headPitch: 0.3, lean: 0.25, at: W3('void', 0, 0, 2) });
         rimGlow(you, 1); c.focus = headW(you); } },
     // «En la oscuridad.»: the camera flies back and you shrink to a dot
@@ -484,7 +484,7 @@ export async function build(ctx) {
         polasAt(t, [T.recordar - 0.05, T.recordar + 0.3, T.dia - 0.2]); rimGlow(you, 0.8); c.focus = headW(you); } },
     // «el autobús, el hospital, aquella Navidad...»: a travelling along the three photos, each one on its word
     mem2: { set: 'void',
-      cam: S.cams('void', [camFn((t) => { const [x, y, yaw] = herm(t, [[CT.mem2, -2.6, 1.72, 0.3], [T.autobus + 0.15, -1.95, 1.76, 0.36], [T.hospital - 0.35, -1.0, 2.05, 0.12], [T.hospital + 0.2, 0, 2.3, 0], [T.navidad - 0.3, 1.2, 2.0, -0.2], [T.navidad + 0.3, 1.95, 1.74, -0.36], [CT.mem3, 2.25, 1.72, -0.42]]);
+      cam: S.cams('void', [camFn((t) => { const [x, y, yaw] = herm(t, [[CT.mem2, -2.6, 1.72, 0.3], [T.autobus + 0.15, -1.95, 1.76, 0.36], [T.hospital - 0.35, -1.0, 2.5, 0.12], [T.hospital + 0.2, 0, 2.97, 0], [T.navidad - 0.3, 1.2, 2.0, -0.2], [T.navidad + 0.3, 1.95, 1.74, -0.36], [CT.mem3, 2.25, 1.72, -0.42]]);
         const fr = A([x, y, x === 0 ? 1.15 : 1.0], { d: 1.95, yaw, pitch: 0.02, sx: 0.5, sy: 0.47, fov: 40 }); return { pos: fr.pos, look: fr.look, fov: 40 }; }, { move: 'truck', size: 'ms' })]),
       act(c) { const t = c.t; sitVoid(t, { yaw: 0, expr: 'happy', at: [[0, polas[0]], [T.hospital - 0.2, polas[1]], [T.navidad - 0.2, polas[2]]], pose: 'idle', mouth: [[0, 0], [T.navidad, 0.3]] });
         polasAt(t, [0, 0, 0], [T.autobus, T.hospital, T.navidad]); rimGlow(you, 0.6); c.focus = polas[t < T.hospital - 0.2 ? 0 : t < T.navidad - 0.2 ? 1 : 2].getWorldPosition(V()); } },
@@ -528,7 +528,7 @@ export async function build(ctx) {
         c.focus = t < LOOP_CUT ? W3('cos', ...GALP[0]) : W3('cos', EARTH.x, EARTH.y, EARTH.z); } },
     // «todo vuelve a empezar...»: over the street, the sky races from night to morning
     loop2: { set: 'cityLapse',
-      cam: S.cams('cityLapse', [S.move({ pos: [-26, 24, 15], look: [8, 2, -2], fov: 44 }, { pos: [-17, 11, 9.5], look: [6, 2.4, -1], fov: 44 }, { ease: 'io' })]),
+      cam: S.cams('cityLapse', [S.move({ pos: [-34, 15, C.busZ + 0.6], look: [10, 2, C.busZ - 1.5], fov: 46 }, { pos: [-22, 8.5, C.busZ + 0.4], look: [8, 2.4, C.busZ - 1.2], fov: 46 }, { ease: 'io' })]),
       act(c) { const t = c.t, u = lerp(0.6, 0.98, sstep(CT.loop2, CT.loop3 - 0.1, t)); IK.timelapse(sky, u); tlClouds.at(t * 40, 0.02);
         city.setLit(1 - sstep(0.72, 0.84, u)); city.lights(Math.floor(t * 6) % 2 ? 'g' : 'r', 'r');
         const L = ctx.lights.sun; L.intensity = 0.6 + 2.0 * sstep(0.7, 0.9, u); L.color.set(u < 0.85 ? '#ffb080' : '#fff1d8'); ctx.lights.hemi.intensity = 0.35 + 0.45 * sstep(0.68, 0.9, u);
@@ -574,7 +574,7 @@ export async function build(ctx) {
       act(c) { const t = c.t; din.at(t); dinner(t, { laugh: [[T.valiosa + 0.3, 1.2]], youAt: [[0, 'cam'], [T.valiosa + 0.35, fam.madre]], youExpr: 'happy' }); c.focus = t < END4_CUT ? W3('din', 3.1, 1.95, -0.6) : headW(youH); } },
     // «es justo que se acaba.»: a toast; everyone laughs; the camera pulls back slowly
     end5: { set: 'din',
-      cam: S.cams('din', [S.move({ pos: [2.55, 2.2, 1.95], look: [-0.7, 1.05, -0.35], fov: 44 }, { pos: [2.85, 2.38, 2.2], look: [-0.7, 1.0, -0.35], fov: 50 }, { ease: 'out' })]),
+      cam: S.cams('din', [S.move({ pos: [2.5, 2.3, 0.2], look: [-0.9, 0.95, 0.05], fov: 50 }, { pos: [2.95, 2.55, 0.3], look: [-0.9, 0.9, 0.05], fov: 54 }, { ease: 'out' })]),
       act(c) { const t = c.t; din.at(t); dinner(t, { toast: T.acaba - 0.35, laugh: [[T.acaba + 0.25, 1.6]] }); c.focus = W3('din', -0.3, 1.2, -0.3); } },
   };
 
