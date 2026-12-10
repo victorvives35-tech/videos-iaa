@@ -324,7 +324,7 @@ export async function build(ctx) {
   const cityGlowP = dirAE(60, 2).multiplyScalar(280);
   // the night sky that turns with the precession (skyRot), the star trails, the named stars
   const skyRot = new THREE.Group(); G.hill.add(skyRot);
-  const nightSky = IK.spaceSky(skyRot, { top: '#04071a', mid: '#16244e', bottom: '#0a1024', nebula: ['#3a2a6a', '#1a3a6a'], seed: 41, stars: 3000 });
+  const nightSky = IK.spaceSky(skyRot, { top: '#10204a', mid: '#1e3466', bottom: '#121c3c', nebula: ['#3a2a6a', '#1a3a6a'], seed: 41, stars: 3000 });
   const trails = trailSky(G.hill);
   const snowHill = IK.cosmicDust(G.hill, { center: [0, 0, 0], size: [40, 26, 40], n: 900, cols: ['#ffffff', '#e8f4ff'], s: 0.09, speed: 0.05, op: 0.9 }); snowHill.rotation.z = -PI / 2;
   // the pole of today (Polaris), the precession circle around the pole of the ecliptic E, Vega
@@ -458,7 +458,7 @@ export async function build(ctx) {
   }
 
   // ================================================================ SPACE (the probe, the red star, the Sun far away; Orion; Betelgeuse close)
-  const spaceSky = IK.spaceSky(scene, { seed: 23, nebula: ['#4a2a7a', '#1a4a7a', '#7a2a5a'], stars: 3200 });
+  const spaceSky = IK.spaceSky(scene, { top: '#2e3478', mid: '#343c80', bottom: '#3a3478', seed: 23, nebula: ['#4a2a7a', '#1a4a7a', '#7a2a5a'], stars: 3200 });
   const probe = probeModel(); G.space.add(probe);
   const sunFar = IK.sun({ kind: 'normal', r: 3 }); G.space.add(sunFar);
   const redStar = IK.sun({ kind: 'normal', r: 20 }); G.space.add(redStar);
@@ -698,7 +698,8 @@ export async function build(ctx) {
         c.focus = pr; } },
     // ---------------------------------------------------------------- one day, in broad daylight (the far future city): from the Sun down to you
     betel: { set: 'plaza', cap: 0.84,
-      cam: S.cams('plaza', [S.move({ pos: [6, 2.4, -21], look: V(6, 2.4, -21).addScaledVector(SUNP, 60).toArray(), fov: 50 }, { pos: [1.0, 1.15, -8.6], look: [2.6, 1.35, -12.2], fov: 46 }, { ease: 'io' })]),
+      cam: S.cams('plaza', [{ t1: 44.85, ...S.move({ pos: [6, 2.4, -21], look: V(6, 2.4, -21).addScaledVector(SUNP, 60).toArray(), fov: 50 }, { pos: [5.2, 2.9, -17.5], look: V(5.2, 2.9, -17.5).addScaledVector(offDir(SUNP, 0, -14), 60).toArray(), fov: 48 }, { ease: 'io' }) },
+        { cut: true, ...S.move({ pos: [1.35, 1.3, -7.9], look: [2.6, 1.35, -12.2], fov: 50 }, { pos: [1.0, 1.15, -8.6], look: [2.6, 1.35, -12.2], fov: 46 }, { ease: 'out' }) }]),
       act(c) { const t = c.t; plazaAt(t, {}); crowdA(t);
         guy(you, t, 'plaza', BENCH[0], BENCH[1], { y: P.seatY(you, 0.49), sit: 1, yaw: -0.2, expr: [[0, 'happy'], [45.0, 'neutral']], pose: [[0, 'idle'], [44.9, 'talk']], at: [[0, headW(fut[2])], [45.5, W3('plaza', -10, 4, 20)]], mouth: t < 45.4 ? 'babble' : 0 });
         fguy(fut[2], t, 'plaza', BENCH[0] + 1.5, BENCH[1] + 0.5, { yaw: -1.2, expr: 'happy', at: headW(you), pose: 'talk', mouth: t > 45.0 ? 'babble' : 0 });

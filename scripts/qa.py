@@ -121,9 +121,17 @@ tail = DUR - words[-1]["end"]
 lo, hi = TH["cola_s"]
 if not lo <= tail <= hi:
     flag("problema", "FINAL", f"final: {tail:.2f} s tras la última palabra (lo bueno es {lo:g}-{hi:g} s)", words[-1]["end"])
+_cuts = {}  # shot.js internal cuts (probe.json): a cue shot with cuts is several compositions
+try:
+    for s in json.load(open(f"{build}/probe.json")).get("shots", []):
+        _cuts[s["name"]] = s.get("cuts") or []
+except Exception:  # noqa: BLE001
+    pass
 for name, a, b in shots:
-    if b - a > TH["plano_max_s"]:
-        flag("problema", "LARGO", f"plano '{name}' dura {b - a:.1f} s: demasiado tiempo con la misma composición", a, b, name)
+    bnd = [a, *[c for c in _cuts.get(name, []) if a < c < b], b]
+    seg = max(bnd[k + 1] - bnd[k] for k in range(len(bnd) - 1))
+    if seg > TH["plano_max_s"]:
+        flag("problema", "LARGO", f"plano '{name}' dura {seg:.1f} s: demasiado tiempo con la misma composición", a, b, name)
     if b - a < TH["plano_min_s"]:
         notes.append(f"plano '{name}' dura solo {b - a:.2f} s")
 lens = [b - a for _, a, b in shots]

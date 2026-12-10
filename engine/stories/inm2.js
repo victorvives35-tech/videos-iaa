@@ -838,11 +838,11 @@ export async function build(ctx) {
           for (let i = 0; i < 6; i++) { const ph = (t * 1.7 + hash(i, 1)) % 1; if (ph < 0.12) spr('glow', W3('gala', -6 + 12 * hash(i, 2) + i, 1.6 + 0.4 * hash(i, 3), 3.5 + 2.5 * hash(i, 4)), 0.6, { add: true, col: '#ffffff', op: 1 - ph / 0.12 }); }
           if (t > th) { const a = t - th; for (let i = 0; i < 30; i++) { const u = clamp01(a / 1.3 - i * 0.01), s = i % 2 ? 1 : -1; spr('spark', W3('gala', s * (5.5 - u * 3.5 * hash(i, 5)), STG + 0.3 + u * 4.2 - u * u * 3.2, -1.0 + (hash(i, 6) - 0.5) * 2), 0.1, { add: true, col: ['#ffd43b', '#ff4a6a', '#3ab0ff', '#ffffff'][i % 4], op: 1 - u * 0.7, rot: t * 4 + i }); } c.flash = 0.2 * (1 - sstep(th, th + 0.2, t)); }
           c.focus = headW(you); }
-        beams.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * (0.32 + 0.12 * Math.sin(t * 1.3 + i)); }); } },
+        beams.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * (0.32 + 0.12 * Math.sin(t * 1.3 + i)); b.material.opacity = 0.12; }); } },
     // the previous record: a Frenchwoman (the board on the easel)
     record2: { set: 'gala', cap: 0.84,
       cam: S.cams('gala', [S.move(AF([1.0, STG + 1.5, 2.5], [0.6, STG + 1.5, -1.25], { sx: 0.4, sy: 0.47, fov: 40 }), AF([1.4, STG + 1.45, 2.6], [2.0, STG + 1.38, -1.05], { sx: 0.52, sy: 0.48, fov: 40 }), { ease: 'io' })]),
-      act(c) { const t = c.t, tf = c.word('francesa'), tj = c.word('Jeanne');
+      act(c) { const t = c.t, tf = c.word('francesa'), tj = c.word('Jeanne'); beams.forEach((bm) => { bm.material.opacity = 0.12; });
         guy(you, t, 'gala', 0.6, -1.25, { y: STG, face: [1.6, 1.4], expr: [[0, 'neutral'], [tj, 'smirk']], at: W3('gala', 2.4, STG + 1.4, -0.85), pose: 'idle', headPitch: 0.05 });
         holdIn(you, troph, 1, { f: 0.32, r: 0.26, dy: -0.85 });
         guy(host, t, 'gala', 3.75, -1.75, { y: STG, face: [2.4, 1.2], expr: 'happy', at: t < tf - 0.2 ? 'cam' : W3('gala', 2.4, STG + 1.4, -0.85), mouth: 'babble', pose: t < tf - 0.2 ? 'present' : 'point' });
@@ -854,6 +854,7 @@ export async function build(ctx) {
       cam: S.cams('gala', [{ t1: '164', ...S.push(null, A([3.7, STG + 1.75, -1.9], { d: 6.0, yaw: -0.12, pitch: 0.0, sx: 0.5, sy: 0.48, fov: 40 }), 0.88, { ease: 'io' }) },
         { cut: true, ...S.orbit(null, A(HD(3.4, -1.2, STG, 1.55), { d: 2.6, yaw: -0.3, pitch: -0.04, sx: 0.4, sy: 0.48, fov: 38 }), 0.18, { ease: 'io' }) }]),
       act(c) { const t = c.t, t164 = c.word('164'), tdd = c.word('días'), nw = t > tdd + 0.35;
+        beams.forEach((bm) => { bm.material.opacity = t < t164 ? 0.12 : 0.0; }); // the close-up: the beam must not wash the face
         scoreT.draw(nw ? 'n' : t < t164 ? 'a' : 'b', scoreDraw(nw ? 123 : 122, nw ? 'AÑOS · ¡TÚ!' : 'AÑOS Y 164 DÍAS', nw));
         guy(you, t, 'gala', 3.4, -1.2, { y: STG, yaw: -0.12, expr: [[0, 'neutral'], [t164, 'shock'], [tdd + 0.4, 'happy']], at: t < t164 ? W3('gala', 1.0, STG + 1.6, 1.5) : 'cam', pose: [[0, 'idle'], [t164 + 0.1, 'think', { dur: 0.3 }], [tdd + 0.4, 'cheer', { dur: 0.3 }]], headRoll: [[0, 0], [t164 + 0.1, 0.15, { dur: 0.3 }], [tdd + 0.4, 0, { dur: 0.3 }]] });
         if (!(t > tdd + 0.4)) holdIn(you, troph, 1, { f: 0.32, r: 0.26, dy: -0.85 }); else holdIn(you, troph, -1, { f: 0.3, r: 0.32, dy: 0.25, toFace: true });
@@ -894,9 +895,8 @@ export async function build(ctx) {
         place(dni, W3('office', 0.3, 1.152, -2.3), 0.4, { rx: -PI / 2 });
         clerk(t, { shake: tn + 0.1 });
         if (t < tn) { const ph = oldPhotos[Math.min(4, Math.max(0, Math.floor((t - 55.62) / 0.12)))]; guy(you, t, 'office', 0.15, -1.62, { yaw: PI, pose: 'idle' }); if (ph) reach(you, -1, ph.position.clone().add(V(0.05, 0.04, 0.08))); }
-        else guy(you, t, 'office', 0.1, -1.62, { yaw: lerp(1.0, 0.15, sstep(tn, tn + 0.35, t)), expr: [[0, 'sad'], [tn + 0.6, 'tired']], at: t > tn + 0.3 ? W3('office', -1.2, 1.0, 2.0) : undefined, pose: 'idle', headPitch: 0.1 });
-        if (t > tn) { const fl = Math.sin(t * 37) > 0.6 ? 0.06 : 0; c.flash = fl; }
-        c.focus = t < tn ? W3('office', 0, 1.15, -2.45) : headW(you); } },
+        else guy(you, t, 'office', lerp(0.15, 0.1, sstep(tn, tn + 0.5, t)), -1.62, { yaw: lerp(PI, 0.15, sstep(tn, tn + 0.5, t)), expr: [[0, 'sad'], [tn + 0.6, 'tired']], look: [0, 0.15], free: false, pose: 'idle', headPitch: 0.1 });
+                c.focus = t < tn ? W3('office', 0, 1.15, -2.45) : headW(you); } },
     // ---------------------------------------------------------------- you start hiding: coat, hat, sunglasses, the newspaper at the bus stop
     hide: { set: 'city', cap: 0.84,
       cam: S.cams('city', [S.push(null, AF([12.1, 1.35, 3.4], [12.85, 1.3, 7.05], { sx: 0.56, sy: 0.46, fov: 38 }), 0.85, { ease: 'io' })]),
@@ -937,7 +937,7 @@ export async function build(ctx) {
       act(c) { const t = c.t, u = (t - 63.75) / 1.36, tl2 = 0.05 + 1.6 * u, day = IK.skyAt(tl2 % 1);
         IK.timelapse(sky, tl2 % 1); tlClouds.at(t * 40, 0.02); setFuture(sstep(0.15, 0.95, u)); city.setLit(1 - day.day); for (const tw of towers) tw.userData.m.emissiveIntensity = 1.4 * (1 - day.day);
         guy(you, t, 'cityTL', 0.0, -0.9, { yaw: -PI / 2 + 0.2, expr: [[0, 'neutral'], [c.word('cambian'), 'shock']], at: 'cam', pose: 'pocket', headYaw: 0.25 * Math.sin(t * 3) });
-        for (let i = 0; i < 16; i++) { const v = (t * 1.8 + hash(i, 1)) % 1, s = i % 2 ? 1 : -1; spr('glow', W3('city', s * (-40 + 80 * v), 0.6, s * 1.6 + (hash(i, 2) - 0.5)), 0.35, { add: true, sx: 9, col: s > 0 ? '#ff5a3a' : '#fff0c0', op: 0.7 }); }
+        for (let i = 0; i < 16; i++) { const v = (t * 1.8 + hash(i, 1)) % 1, s = i % 2 ? 1 : -1, x = s * (-40 + 80 * v); spr('glow', W3('city', x, 0.6, s * 1.6 + (hash(i, 2) - 0.5)), 0.35, { add: true, sx: 9, col: s > 0 ? '#ff5a3a' : '#fff0c0', op: 0.7 * clamp01((Math.abs(x + 9.5) - 2) / 4) }); } // no light streak through the lens
         c.focus = headW(you); } },
     city2: { set: 'cityFut', cap: 0.84,
       cam: S.cams('cityFut', [S.push(null, A([4.1, Y0 + 1.42, -6.2], { d: 4.9, yaw: 0.06, pitch: 0.05, sx: 0.5, sy: 0.47, fov: 40 }), 0.88, { ease: 'io' })]),
@@ -1050,7 +1050,7 @@ export async function build(ctx) {
     c2: IK.card.chapter('50 AÑOS DESPUÉS', 'CAPÍTULO 2', { size: 'm', dur: 1.85 }),
     n73: IK.card.count(73, 'AÑOS', { pill: 'ESPERANZA DE VIDA', pillCls: 'blue', cdelay: 0.0, cdur: 1.0 }),
     n123: IK.card.count(123, 'AÑOS', { from: 100, cdur: 0.25, gold: true, pill: 'RÉCORD', pillCls: 'red' }),
-    n122: IK.card.count(122, 'AÑOS', { from: 115, cdur: 0.3, size: 'm' }),
+    n122: IK.card.count(122, 'AÑOS', { from: 115, cdur: 0.3, size: 'm', x: 0.8 }),
     d164: IK.card.tag('+ 164 DÍAS', { top: 560, x: 0.72 }),
     n100: IK.card.count(100, 'AÑOS', { pill: 'UN SIGLO', pillCls: 'dark', cdelay: 0.13, cdur: 1.0, hold: true }),
   };
