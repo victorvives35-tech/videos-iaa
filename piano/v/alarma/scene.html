@@ -315,11 +315,11 @@ function draw(t) {
       cp = v3(lerp(-1.0, -1.25, k), 1.25, lerp(4.4, 4.1, k)); lk = v3(-3.35, 1.85, 1.35); f = 42; sunAt(v3(-3, 0, 1.4), 4);
     }
     // ------------------------------------------------ S8: "¡ARRIBA!" — sound rings fly across the room: hair blown, pictures tilt, lamp flies
-    else if (t < S9) { const k = (t - S8) / (S9 - S8); place(mom, MOMDOOR.x + 0.25, MOMDOOR.z, 0.95); expr(mom, 'scream', t, 0.9); mom.body.rotation.x = 0.15; mom.armL.rotation.set(0, 0, -1.2); mom.armR.rotation.set(0, 0, 1.2);
+    else if (t < S9) { const k = (t - S8) / (S9 - S8); place(mom, MOMDOOR.x + 1.5, MOMDOOR.z + 1.15, 1.05); expr(mom, 'scream', t, 0.9); mom.body.rotation.x = 0.15; mom.armL.rotation.set(0, 0, -1.2); mom.armR.rotation.set(0, 0, 1.2);
       lie(pj, t); expr(pj, 'scream', t, 1.1); pj.head.rotation.x = 0.35; pj.head.position.z = -Math.abs(Math.sin(t * 50)) * 0.03;
       const from = hw(mom).add(v3(0.35, -0.2, -0.15)), to = hw(pj);
       RINGS.forEach((r, i) => { const q = 0.18 + ((t - ws(28)) * 1.5 - i * 0.2); if (q < 0.18 || q > 1 || i > 3) return; r.position.copy(from).lerp(to, q); r.lookAt(to); const s = 0.5 + q * 1.8; r.scale.set(s, s, s); r.material.opacity = 0.7 * (1 - q * 0.5); });
-      ceil.visible = false; cLamp.visible = false; cp = v3(lerp(0.5, 0.3, k), lerp(6.6, 6.9, k), lerp(6.4, 6.2, k)); lk = v3(-2.6, 0.95, -0.2); f = 44; sunAt(v3(-2, 0, -0.5), 6); shake = 0.012;
+      ceil.visible = false; cLamp.visible = false; cp = v3(lerp(0.5, 0.3, k), lerp(6.0, 6.2, k), lerp(6.6, 6.4, k)); lk = v3(-2.1, 1.05, 0.2); f = 42; sunAt(v3(-2, 0, -0.5), 6); shake = 0.012;
     }
     // ------------------------------------------------ S9: FASE 2 — mum pulls the strap; the blind shoots up like a rocket; the room floods with warm light
     else if (t < S10) { const k = (t - S9) / (S10 - S9); lie(pj, t); expr(pj, day ? 'uhoh' : 'sleep', t);
@@ -426,7 +426,7 @@ function overlays(t) {
   if (t >= S3 && t < S4 || t >= S5 && t < S6) { pj.root.updateMatrixWorld(true); zzz(t, L.proj(hw(pj)), t >= S5 ? S5 + 0.3 : S3, t >= S5 ? S6 : S4); }
   darkPill(fx, t, ws(21) - 0.05, S7 - 0.02, 'PROTOCOLO MAMÁ', {y: 1440, dot: '#ff4d5e'});
   ono(t, BANG, BANG + 0.35, 760, 760, '¡BAM!', {size: 120, rot: 0.1, col: '#ff6b6b'});
-  darkPill(fx, t, S7 + 0.05, S9 - 0.02, 'FASE 1 · LA VOZ', {y: 1440});
+  darkPill(fx, t, S7 + 0.05, S9 - 0.02, 'FASE 1 · LA VOZ', t < S8 ? {y: 1440} : {x: 520, y: 1700});
   if (t >= S8 && t < S9) { mom.root.updateMatrixWorld(true); const p = L.proj(hw(mom).add(v3(0, 0.75, 0))); shout(fx, t, ws(28) - 0.04, S9 - 0.02, Math.min(Math.max(p[0] + 250, 330), 740), Math.max(p[1] - 60, 600), '«¡ARRIBA!»', {size: 96, fg: '#e8203a'}); }
   darkPill(fx, t, S9 + 0.05, S10 - 0.04, 'FASE 2 · LA PERSIANA', {y: 1440});
   flash(t - BLIND, 0.25, '255,236,170', 0.7);
