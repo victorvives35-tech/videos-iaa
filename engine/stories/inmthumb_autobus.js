@@ -69,7 +69,7 @@ function roundedGrid(Lx, H, W, r, nx, ny, nz) {
 }
 function crackTex() {
   return tex(1024, 1024, (c, W, H) => {
-    const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(74,110,146,0.8)'); gr.addColorStop(0.55, 'rgba(38,56,78,0.6)'); gr.addColorStop(1, 'rgba(20,28,40,0.75)'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#4a6e92'); gr.addColorStop(0.55, '#26384e'); gr.addColorStop(1, '#141c28'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
     c.fillStyle = 'rgba(210,236,255,0.16)'; c.beginPath(); c.moveTo(W * 0.62, 0); c.lineTo(W * 0.82, 0); c.lineTo(W * 0.42, H); c.lineTo(W * 0.22, H); c.fill();
     c.fillStyle = 'rgba(210,236,255,0.1)'; c.beginPath(); c.moveTo(W * 0.88, 0); c.lineTo(W * 0.93, 0); c.lineTo(W * 0.55, H); c.lineTo(W * 0.5, H); c.fill();
     const cx = W * (0.5 - ZC / (WD - 0.2)), cy = H * 0.8, n = 22, rays = [];
@@ -100,33 +100,40 @@ function crashBus() {
   for (const s of [-1, 1]) { const band = mesh(new THREE.PlaneGeometry(L - 1.0, 1.15, 90, 6), glassM, { cast: false }); band.position.set(-0.35, 2.15, s * (WD / 2 + 0.03)); band.rotation.y = s > 0 ? 0 : PI; D(band);
     for (let i = 0; i <= 7; i++) Rg(box(0.12, 1.2, 0.05, '#1a1a1e', -0.35 - (L - 1.0) / 2 + i * (L - 1.0) / 7, 2.15, s * (WD / 2 + 0.04), 0)); }
   // windscreen: cracked like a spider web around the impact
-  const ws = mesh(new THREE.PlaneGeometry(WD - 0.2, 1.9, 48, 40), toonMat('#ffffff', { map: crackTex(), transparent: true }), { cast: false }); ws.position.set(FR + 0.022, 2.05, 0); ws.rotation.y = PI / 2; D(ws);
+  const ws = mesh(new THREE.PlaneGeometry(WD - 0.2, 1.9, 48, 40), toonMat('#ffffff', { map: crackTex() }), { cast: false }); ws.position.set(FR + 0.022, 2.05, 0); ws.rotation.y = PI / 2; D(ws);
   const bar = mesh(new THREE.BoxGeometry(0.05, 1.9, 0.06, 1, 24, 1), toonMat('#1a1a1e')); bar.position.set(FR + 0.035, 2.05, 0); D(bar);
   for (const y of [1.08, 3.0]) { const fr = mesh(new THREE.BoxGeometry(0.06, 0.07, WD - 0.16, 1, 1, 40), toonMat('#1a1a1e')); fr.position.set(FR + 0.03, y, 0); D(fr); }
   // destination sign
-  const signT = IK.dyn(512, 96); signT.draw('27', (c, W, H) => { c.fillStyle = '#120a04'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffb020'; c.font = `900 64px ${IK.MONO}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('27 CENTRO', W / 2, H / 2 + 3);
-    c.fillStyle = 'rgba(0,0,0,0.45)'; for (let x = 0; x < W; x += 6) c.fillRect(x, 0, 2, H); for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2); });
+  const signT = IK.dyn(1024, 192); signT.draw('27', (c, W, H) => { c.fillStyle = '#120a04'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffb020'; c.font = `bold 128px ${IK.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('27  CENTRO', W / 2, H / 2 + 6);
+    c.fillStyle = 'rgba(0,0,0,0.3)'; for (let x = 0; x < W; x += 5) c.fillRect(x, 0, 1, H); for (let y = 0; y < H; y += 5) c.fillRect(0, y, W, 1); });
   const sign = mesh(new THREE.PlaneGeometry(WD - 0.5, 0.42, 30, 3), K.emissive('#ffffff', 1.3, { map: signT.tex }), { cast: false }); sign.position.set(FR + 0.04, 2.9, 0); sign.rotation.y = PI / 2; D(sign);
   for (const s of [-1, 1]) { const ss = mesh(new THREE.PlaneGeometry(1.7, 0.32, 12, 2), K.emissive('#ffffff', 1.3, { map: signT.tex }), { cast: false }); ss.position.set(-1.2, 2.95, s * (WD / 2 + 0.05)); ss.rotation.y = s > 0 ? 0 : PI; D(ss); }
   // headlights (the right one smashed), bumper, wipers, mirrors
   const heads = [];
   for (const s of [-1, 1]) { const lit = s < 0;
     const hl = mesh(new THREE.CircleGeometry(0.12, 24), lit ? K.emissive('#fff2c8', 1.6) : toonMat('#3a3e44'), { cast: false }); hl.position.set(FR + 0.035, 0.78, s * 0.86); hl.rotation.y = PI / 2; D(hl); heads.push(hl);
-    const bez = mesh(new THREE.TorusGeometry(0.13, 0.026, 8, 24), toonMat('#c8ccd2')); bez.position.set(FR + 0.04, 0.78, s * 0.86); bez.rotation.y = PI / 2; D(outline(bez, 0.006));
+    const bez = mesh(new THREE.TorusGeometry(0.13, 0.026, 8, 24), toonMat('#3a3c42')); bez.position.set(FR + 0.04, 0.78, s * 0.86); bez.rotation.y = PI / 2; D(outline(bez, 0.006));
     const arm = cylM(0.025, 0.025, 0.7, '#1a1a1e', FR + 0.25, 2.75, s * 1.35, 0.004, 6); arm.rotation.x = s * 0.9; Rg(arm);
     if (s < 0) Rg(box(0.06, 0.4, 0.22, '#1a1a1e', FR + 0.45, 2.45, s * 1.55, 0.005));
     const wp = box(0.03, 0.75, 0.04, '#111114', FR + 0.06, 1.45, s * 0.45, 0); wp.rotation.x = s * 0.5; Rg(wp); }
   const bump = mesh(new THREE.BoxGeometry(0.22, 0.3, WD, 1, 2, 48), toonMat('#2a2a2e')); bump.position.set(FR + 0.07, 0.5, 0); D(outline(bump, 0.008));
+  const lowF = mesh(new THREE.PlaneGeometry(WD - 0.08, 0.7, 40, 8), toonMat('#26282e'), { cast: false }); lowF.position.set(FR + 0.018, 0.72, 0); lowF.rotation.y = PI / 2; D(lowF); // dark lower front: the hoodie stands out
   const grille = mesh(new THREE.PlaneGeometry(1.0, 0.16, 20, 2), toonMat('#1a1a1e'), { cast: false }); grille.position.set(FR + 0.03, 0.98, 0); grille.rotation.y = PI / 2; D(grille);
   // doors and seats (seen through the side glass), wheels
-  for (const dx of [4.6, -0.6]) for (const s of [-1, 1]) Rg(box(0.56, 2.45, 0.05, '#1a1a1e', dx + s * 0.27, 1.55, WD / 2 + 0.04, 0.004));
+  const Z = WD / 2 + 0.035, FRM_ = '#141418';
+  const doorM = new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: IK.PLANET_GRAD(), map: tex(128, 512, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#a4c6e0'); g.addColorStop(0.45, '#4c6c8e'); g.addColorStop(1, '#1e2c40'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(235,246,255,0.32)'; c.beginPath(); c.moveTo(0, 150); c.lineTo(W, 40); c.lineTo(W, 120); c.lineTo(0, 230); c.fill(); }) });
+  for (const [x0, x1] of [[4.0, 5.1], [-1.15, -0.05]]) { // door openings: two glass leaves with dark frames
+    for (const k of [0, 1]) { const xa = x0 + (x1 - x0) * k / 2, xb = x0 + (x1 - x0) * (k + 1) / 2, xm = (xa + xb) / 2, w = xb - xa;
+      const gl = mesh(new THREE.PlaneGeometry(w - 0.08, 2.0, 8, 20), doorM, { cast: false }); gl.position.set(xm, 1.75, Z + 0.004); D(gl);
+      for (const xx of [xa + 0.03, xb - 0.03]) { const p_ = mesh(new THREE.BoxGeometry(0.06, 2.3, 0.05, 1, 20, 1), toonMat(FRM_)); p_.position.set(xx, 1.68, Z + 0.01); D(p_); }
+      const mid = mesh(new THREE.BoxGeometry(w - 0.06, 0.05, 0.05, 6, 1, 1), toonMat(FRM_)); mid.position.set(xm, 1.45, Z + 0.012); D(mid); } }
+  { const cw = mesh(new THREE.PlaneGeometry(0.62, 1.75, 8, 18), doorM, { cast: false }); cw.position.set(5.55, 2.05, Z + 0.004); D(cw);
+    const cp = mesh(new THREE.BoxGeometry(0.07, 1.9, 0.05, 1, 18, 1), toonMat(FRM_)); cp.position.set(5.2, 2.05, Z + 0.012); D(cp); }
   for (let i = 0; i < 8; i++) for (const s of [-1, 1]) Rg(box(0.5, 0.6, 0.9, '#3a4a6a', 3.3 - i * 1.15, 1.25, s * 0.72, 0));
   for (const wx of [FR - 2.3, -FR + 2.8]) for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(wx, 0.52, s * (WD / 2 - 0.12)); g.add(w);
     const ty = mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.34, 22), toonMat('#1a1a1c')); ty.rotation.x = PI / 2; w.add(outline(ty, 0.01));
     const hub = mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.36, 10), toonMat('#c8c8cc')); hub.rotation.x = PI / 2; w.add(hub); }
-  const inner = mesh(new THREE.BoxGeometry(L - 1.2, 2.45, WD - 0.2), toonMat('#262c3a', { side: THREE.BackSide }), { cast: false }); inner.position.set(-0.6, 1.8, 0); body.add(inner);
-  Rg(box(0.55, 0.75, 0.6, '#2a2a2e', 4.3, 1.05, -0.62, 0.006));
-  const wheelS = mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 24), toonMat('#1a1a1e')); wheelS.position.set(5.2, 1.55, -0.62); wheelS.rotation.set(0, PI / 2, 0); wheelS.rotateX(0.6); body.add(outline(wheelS, 0.005));
   g.userData = { body, heads };
   return g;
 }
@@ -171,10 +178,12 @@ export async function build(ctx) {
     return f.addScaledVector(r, (sx - 0.5) * 2 * th * 16 / 9).addScaledVector(u, (0.5 - sy) * 2 * th).normalize(); };
   const spot = (fr, sx, sy, d) => V(...fr.pos).addScaledVector(dirAt(fr, sx, sy), d);
   const proj = (fr, w) => { const p = V(...fr.pos), f = V(...fr.look).sub(p).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(), u = r.clone().cross(f), th = TAN(fr.fov ?? 40), q = w.clone().sub(p), z = q.dot(f);
-    return [0.5 + q.dot(r) / z / (2 * th * 16 / 9), 0.5 - q.dot(u) / z / (2 * th), z]; };
+    const X = q.dot(r) / z / (2 * th), Y = q.dot(u) / z / (2 * th), cr = Math.cos(fr.roll || 0), sr = Math.sin(fr.roll || 0); // camera.rotateZ(roll)
+    return [0.5 + (X * cr + Y * sr) * 9 / 16, 0.5 - (-X * sr + Y * cr), z]; };
 
   // ---------------------------------------------------------------- cast and places
   const you = IK.makeYou(ctx, 'hoy');
+  you.torso.children.forEach((m) => { if (m.geometry?.type === 'CylinderGeometry' && Math.abs((m.geometry.parameters.height ?? 0) - 0.2) < 1e-6 && m.geometry.parameters.radiusTop === 0.012) m.visible = false; });
   K.sky(G.city, { top: '#1a52c4', mid: '#6aa8ec', hor: '#f2e8d6' });
   const city = IK.city(G.city, { seed: 4 }); const C = city.C;
   const clouds = IK.clouds(G.city, { n: 16, r: 150, y: 46, size: 13 });
@@ -202,8 +211,6 @@ export async function build(ctx) {
     FIST.position.copy(hp); FIST.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, toCam)); FIST.rotateZ(-IN * 0.1); FIST.scale.setScalar(s);
   }
 
-  // the driver, horrified behind the glass (only in the shots that ask for him)
-  const driver = IK.makePerson(ctx, 'conductor'); driver.root.visible = false;
   // debris pool
   const debris = [];
   for (let i = 0; i < 24; i++) debris.push({ o: shard(i, 0.04 + 0.04 * hash(i, 75)), kind: 'shard' });
@@ -218,9 +225,9 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- framings (camera on the +z side: the bus runs off to screen left)
   const T = [GX, HY, GZ];
   const FRM = {
-    a: A(T, { d: 1.3, yaw: PI / 2 - 0.95, pitch: -0.4, sx: 0.6, sy: 0.57, fov: 78 }),
+    a: A(T, { d: 1.3, yaw: PI / 2 - 1.0, pitch: -0.4, sx: 0.62, sy: 0.57, fov: 80, roll: 0.085 }),
     b: A(T, { d: 1.35, yaw: PI / 2 - 0.62, pitch: -0.42, sx: 0.56, sy: 0.58, fov: 80 }),
-    c: A(T, { d: 1.25, yaw: PI / 2 - 0.85, pitch: -0.36, sx: 0.58, sy: 0.57, fov: 76 }),
+    c: A(T, { d: 1.26, yaw: PI / 2 - 1.08, pitch: -0.38, sx: 0.62, sy: 0.57, fov: 80, roll: 0.085 }),
   };
   const still = (fr) => S.cams('city', [S.move(fr, fr, { ease: 'io' })]);
 
@@ -229,7 +236,7 @@ export async function build(ctx) {
     const face = proj(fr, V(GX, HY, GZ)), hr = 0.44 / (face[2] * TAN(fr.fov) * 2), imp = proj(fr, V(GX - 0.3, 1.2, GZ));
     const inBox = (sx, sy, B) => B && sx > B[0] && sx < B[2] && sy > B[1] && sy < B[3];
     const fp = proj(fr, FIST.position.clone().add(V(0, 0.12, 0))); o = { ...o, fist: [fp[0], fp[1]] };
-    const ok = (sx, sy, d) => { const ex = (sx - face[0]) * 16 / 9 / (hr * 1.25), ey = (sy - face[1] + 0.02) / (hr * 1.2); if (ex * ex + ey * ey < 1) return false;
+    const ok = (sx, sy, d) => { const ex = (sx - face[0]) * 16 / 9 / (hr * 1.3), ey = (sy - face[1] + 0.07) / (hr * 1.55); if (ex * ex + ey * ey < 1) return false;
       if (sx > 0.8 && sy > 0.78) return false; if (o.fist) { const fx_ = (sx - o.fist[0]) * 16 / 9 / 0.2, fy_ = (sy - o.fist[1]) / 0.24; if (fx_ * fx_ + fy_ * fy_ < 1) return false; }
       if (inBox(sx, sy, o.textBox) && d < 1.4) return false; return sx > -0.05 && sx < 1.05 && sy > -0.05 && sy < 1.05; };
     debris.forEach((dd, i) => { let placed = false;
@@ -269,15 +276,12 @@ export async function build(ctx) {
     TA.sh.rotation.set(ar[0], 0, ar[1] * (CS > 0 ? 1 : -1)); TA.el.rotation.set(ar[2], 0, 0);
     OA.sh.rotation.set(al[0], 0, al[1] * (CS > 0 ? 1 : -1)); OA.el.rotation.set(al[2], 0, 0);
     placeThumb(V(...fr.pos));
-    if (v.driver) { bus.updateMatrixWorld(true); const dp = bus.localToWorld(V(4.7, 0.62, -0.62));
-      guy(driver, t, 'city', dp.x, dp.z, { y: dp.y, yaw: PI / 2, sit: 1, expr: 'shock', mouth: 0.9, at: 'cam', free: false, blink: 0, life: { sacc: false, drift: false, beats: false } });
-      P.handsToFace(driver, 1); }
   }
 
   const mk = (fr, v = {}) => ({ set: 'city', cam: still(fr), dofAware: false, dof: 0.00025, maxblur: 0.003,
     act(c) { const t = c.t; for (const d of debris) d.o.visible = false; cap.visible = mir.visible = false; hero(t, fr, v); if (v.fx !== false) scatter(fr, t, v); c.focus = headW(you); } });
   const TB = [0.0, 0.0, 0.46, 0.33];
-  const shots = { a: mk(FRM.a, { yaw: -0.7, textBox: TB, fist: [0.82, 0.5] }), b: mk(FRM.b, { yaw: -0.45, textBox: TB, driver: true }), c: mk(FRM.c, { yaw: -0.6, textBox: TB, mouth: 0.35, driver: true }) };
+  const shots = { a: mk(FRM.a, { yaw: -0.7, textBox: TB, fist: [0.82, 0.5] }), b: mk(FRM.b, { yaw: -0.45, textBox: TB }), c: mk(FRM.c, { yaw: -0.6, textBox: TB, mouth: 0.35 }) };
 
   const CITY = (() => { const { sky: _s, ...r } = RIG.day({ az: 78, el: 34, fog: ['#d8e4ee', 50, 300], rim: ['#ffe2b0', 2.4, 'cam', 1], bloom: 0.3, bloomThreshold: 1.3, vig: 0.3, sat: 1.18 }); return r; })();
   const sets = { city: { group: G.city, env: CITY } };
@@ -285,6 +289,6 @@ export async function build(ctx) {
   return {
     sets, shots, cards: {}, css: IK.CSS,
     cine: { whip: 'yaw', sway: 'off', snapShadows: true, dof: 'auto' },
-    frame(t) { fx.reset(); clouds.at(2, 0.01); city.lights('r', 'g'); driver.root.visible = false; },
+    frame(t) { fx.reset(); clouds.at(2, 0.01); city.lights('r', 'g'); },
   };
 }
