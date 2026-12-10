@@ -1,0 +1,503 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #114 PUENTE — «¿Y si tus amigos se tiran por un puente, tú también?»: 16 years watching the bridge, 0 friends jumped... except mum and her friends in 1992.
+// Deep look pilot (kit.js furnished sets + card.js overlays). Hook: kitchen low-angle two-shot, son pleading with two concert tickets, stern mum. Loop: same shot at the end.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner} from '/lib/promo.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+const {Y, C, P, O, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#3f9bf2'], [.6, '#9fd6ff'], [1, '#e8f7ff']]);
+const SUNSET = skyTexture([[0, '#5b3f9a'], [.45, '#ff7a59'], [.8, '#ffb347'], [1, '#ffd98a']]);
+scene.background = SKY; camera.far = 900; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 7) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 12, p.z + 10); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 120}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const put = (o, x, y, z, ry = 0, parent = scene) => { o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
+const texM = (t, rx, ry, o = {}) => { const c = t.clone(); c.needsUpdate = true; c.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: c, roughness: 1, ...o}); };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const white = M(0xffffff), cream = M(0xfff1dc), redM = M(0xe8202f), woodM = M(0xd9a15c);
+const SC = 1.45;
+
+// ============================================================ TEXTURES ============================================================
+const ticketT = canvasTex(320, 140, (g, w, h) => { g.fillStyle = '#ffc928'; rr(g, 0, 0, w, h, 14); g.fill(); g.fillStyle = '#ff3d6e'; g.fillRect(0, 0, 70, h);
+  g.fillStyle = '#fff'; for (let y = 8; y < h; y += 18) { g.beginPath(); g.arc(70, y, 4, 0, 7); g.fill(); }
+  g.save(); g.translate(36, h / 2); g.rotate(-Math.PI / 2); g.font = '800 30px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VIP', 0, 2); g.restore();
+  g.fillStyle = '#1b2147'; g.font = '800 44px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CONCIERTO', 195, 56); g.font = '700 26px B'; g.fillStyle = '#ff3d6e'; g.fillText('★ SÁBADO 22:00 ★', 195, 102); });
+// the 1992 photo (white border, polaroid style): four girls in the air holding hands over the bridge
+function drawGirl(g, x, y, s, suit, hair, glasses) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = suit; rr(g, -26, 30, 52, 70, 22); g.fill(); g.fillRect(-58, 36, 34, 16); g.fillRect(24, 36, 34, 16); // body + arms out
+  g.fillStyle = '#fff'; g.fillRect(-58, 40, 34, 4); g.fillRect(24, 40, 34, 4);
+  g.fillStyle = suit; g.save(); g.translate(-12, 96); g.rotate(0.5); rr(g, -9, 0, 18, 48, 9); g.fill(); g.restore(); g.save(); g.translate(12, 96); g.rotate(-0.7); rr(g, -9, 0, 18, 48, 9); g.fill(); g.restore();
+  g.fillStyle = '#ff5d7a'; g.beginPath(); g.ellipse(0, 76, 44, 14, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(-10, 63, 20, 26);
+  g.fillStyle = hair; for (let i = 0; i < 9; i++) { const a = -Math.PI * 0.1 - i / 8 * Math.PI * 0.8; g.beginPath(); g.arc(Math.cos(a) * 34, -6 + Math.sin(a) * 34, 20, 0, 7); g.fill(); }
+  g.beginPath(); g.arc(-34, 14, 18, 0, 7); g.fill(); g.beginPath(); g.arc(34, 14, 18, 0, 7); g.fill();
+  g.fillStyle = '#f3c6a0'; g.beginPath(); g.arc(0, 2, 30, 0, 7); g.fill();
+  g.fillStyle = '#1b1b22'; g.beginPath(); g.arc(-10, 0, 4, 0, 7); g.fill(); g.beginPath(); g.arc(10, 0, 4, 0, 7); g.fill();
+  g.fillStyle = '#4a1018'; g.beginPath(); g.ellipse(0, 16, 9, 10, 0, 0, 7); g.fill();
+  if (glasses) { g.strokeStyle = '#e8202f'; g.lineWidth = 5; g.beginPath(); g.arc(-11, 0, 10, 0, 7); g.stroke(); g.beginPath(); g.arc(11, 0, 10, 0, 7); g.stroke(); }
+  g.restore();
+}
+const photoT = canvasTex(520, 600, (g, w, h) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h);
+  const X = 26, Yp = 26, PW = w - 52, PH = 470; g.save(); g.beginPath(); g.rect(X, Yp, PW, PH); g.clip();
+  const gr = g.createLinearGradient(0, Yp, 0, Yp + PH); gr.addColorStop(0, '#7a4fb0'); gr.addColorStop(0.45, '#ff7a59'); gr.addColorStop(0.75, '#ffc35a'); gr.addColorStop(1, '#ffe39a'); g.fillStyle = gr; g.fillRect(X, Yp, PW, PH);
+  g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(400, 300, 46, 0, 7); g.fill();
+  g.fillStyle = '#2ec4c9'; g.fillRect(X, 410, PW, 90); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(60 + i * 70, 430 + (i % 2) * 22, 34, 5);
+  g.fillStyle = '#e6a66e'; g.fillRect(X, 350, PW, 46); g.fillStyle = '#f4c08a'; g.fillRect(X, 336, PW, 18); g.fillStyle = '#c98a55'; for (let i = 0; i < 10; i++) g.fillRect(30 + i * 52, 360 + (i % 2) * 14, 40, 4);
+  [[110, 170, '#ff2fa0', '#6b3f2a', true], [215, 150, '#4dff7a', '#f2d16b', false], [320, 165, '#f5ff3a', '#1a1a1a', false], [425, 150, '#2ef0ff', '#c0603a', false]].forEach(([x, y, s, hc, gl]) => drawGirl(g, x, y, 1.12, s, hc, gl));
+  g.restore(); g.fillStyle = '#5a4a3a'; g.font = '700 38px B'; g.textAlign = 'center'; g.fillText('Verano 92 ♥', w / 2, 552); });
+const albumT = canvasTex(300, 360, (g, w, h) => { g.fillStyle = '#7a3b2a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffc928'; g.lineWidth = 8; rr(g, 18, 18, w - 36, h - 36, 14); g.stroke();
+  g.fillStyle = '#ffc928'; g.font = '800 46px B'; g.textAlign = 'center'; g.fillText('FOTOS', w / 2, 120); g.font = '800 92px B'; g.fillText('1992', w / 2, 230);
+  g.fillStyle = 'rgba(230,220,200,.35)'; for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(rnd(i) * w, rnd(i + 7) * h, 3 + rnd(i + 3) * 8, 0, 7); g.fill(); } });
+const pageT = canvasTex(300, 360, (g, w, h) => { g.fillStyle = '#2b2540'; g.fillRect(0, 0, w, h); });
+// window view for the kitchen: the bridge seen from home
+const viewT = canvasTex(256, 288, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3f9bf2'); gr.addColorStop(0.7, '#9fd6ff'); gr.addColorStop(1, '#e8f7ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff'; [[50, 60], [190, 40]].forEach(([x, y]) => { [[0, 0, 18], [20, -6, 22], [42, 0, 16]].forEach(([a, b, r]) => { g.beginPath(); g.arc(x + a, y + b, r, 0, 7); g.fill(); }); });
+  g.fillStyle = '#3fa757'; g.fillRect(0, 170, w, 120); g.fillStyle = '#2ec4c9'; g.beginPath(); g.moveTo(90, 288); g.lineTo(110, 170); g.lineTo(150, 170); g.lineTo(190, 288); g.fill();
+  g.fillStyle = '#e6a66e'; g.fillRect(40, 150, 180, 26); g.fillStyle = '#2ec4c9'; g.beginPath(); g.arc(130, 190, 26, Math.PI, 0); g.fill(); g.fillStyle = '#ffffff'; g.font = '800 20px B'; g.textAlign = 'center'; g.fillText('EL PUENTE', 130, 140); });
+const waterT = pat.custom(256, 256, (g, w) => { g.fillStyle = '#1fb5c2'; g.fillRect(0, 0, w, w); g.strokeStyle = '#7fe3ea'; g.lineWidth = 6; g.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { const x = rnd(i) * w, y = rnd(i + 20) * w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 20, y - 12, x + 40, y); g.quadraticCurveTo(x + 60, y + 12, x + 80, y); g.stroke(); } });
+const stoneT = pat.bricks('#e6a66e', '#c98a55', {rows: 4});
+
+// ============================================================ CHARACTERS ============================================================
+const son = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8});
+const mom = makeCharacter2(scene, {hair: 0x6b3f2a, hairStyle: 'bun', shirt: 0xff6f91, pants: 0x4b5f9e, shoes: 0xffffff, eyes: 0x5a3a22});
+const f1 = makeCharacter2(scene, {hair: 0x1a1a1a, hairStyle: 'short', shirt: 0x3b6fd6, pants: 0x2b2540, shoes: 0xff5d7a, eyes: 0x3a2a1a});
+const f2 = makeCharacter2(scene, {hair: 0xc0603a, hairStyle: 'long', shirt: 0x3fbf6f, pants: 0x5a3a8a, shoes: 0xffffff, eyes: 0x3a6a4a});
+const f3 = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0x8e5bd6, pants: 0x2d58b8, shoes: 0xffc928, eyes: 0x3a2a1a, skin: 0xc98d62});
+const momY = makeCharacter2(scene, {hair: 0x6b3f2a, hairStyle: 'bun', shirt: 0xff2fa0, pants: 0xff2fa0, shoes: 0xffffff, eyes: 0x5a3a22});
+const g1 = makeCharacter2(scene, {hair: 0xf2d16b, hairStyle: 'long', shirt: 0x38f06a, pants: 0x38f06a, shoes: 0xffffff, eyes: 0x3a7ed8});
+const g2 = makeCharacter2(scene, {hair: 0x1a1a1a, hairStyle: 'long', shirt: 0xf5ff3a, pants: 0xf5ff3a, shoes: 0xffffff, eyes: 0x3a2a1a, skin: 0xc98d62});
+const g3 = makeCharacter2(scene, {hair: 0xc0603a, hairStyle: 'long', shirt: 0x2ef0ff, pants: 0x2ef0ff, shoes: 0xffffff, eyes: 0x3a6a4a});
+const GIRLS = [momY, g1, g2, g3], FRIENDS = [f1, f2, f3];
+const ALL = [son, mom, ...FRIENDS, ...GIRLS];
+// son: hoodie + strings
+{ const hood = mesh(new THREE.TorusGeometry(0.24, 0.11, 10, 24), son.mats.shirt, 0, 1.42, -0.12, son.body, false); hood.rotation.x = Math.PI / 2 - 0.5; hood.scale.set(1, 1.2, 1);
+  [-1, 1].forEach(s => mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 5), white, s * 0.07, 1.26, 0.25, son.body, false)); box(0.4, 0.16, 0.05, M(0xf0b400), 0, 0.98, 0.24, son.body, false); }
+// red glasses (with fog lenses) for mum and young mum
+function redGlasses(ch) { const g = grp(ch.head); g.position.set(0, 0.38, 0.4); const lens = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0, depthWrite: false});
+  [-0.15, 0.15].forEach(x => { mesh(new THREE.TorusGeometry(0.13, 0.026, 10, 28), redM, x, 0, 0, g, false); mesh(new THREE.CircleGeometry(0.125, 24), lens, x, 0, -0.005, g, false); });
+  mesh(new THREE.CapsuleGeometry(0.018, 0.05, 4, 8), redM, 0, 0.02, 0, g, false).rotation.z = Math.PI / 2; [-1, 1].forEach(s => box(0.03, 0.03, 0.3, redM, s * 0.29, 0.02, -0.15, g, false)); g.lens = lens; return g; }
+const momGl = redGlasses(mom), momYGl = redGlasses(momY);
+{ const ap = M(0xffffff); box(0.52, 0.5, 0.04, ap, 0, 0.82, 0.25, mom.body, false); box(0.3, 0.2, 0.04, ap, 0, 1.18, 0.27, mom.body, false); box(0.16, 0.08, 0.05, M(0xff6f91), 0, 0.82, 0.275, mom.body, false); }
+// wooden spoon in mum's right hand
+const spoon = grp(mom.handR); spoon.position.set(0, -0.06, 0.04);
+{ const h = mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.62, 8), woodM, 0, 0.3, 0, spoon, false); const b = mesh(new THREE.SphereGeometry(0.09, 14, 10), woodM, 0, 0.66, 0, spoon, false); b.scale.set(1, 1.3, 0.45); }
+// tickets (world objects, follow the hands, face the camera)
+const tickets = [0, 1].map(() => { const m = mesh(new THREE.PlaneGeometry(0.5, 0.22), new THREE.MeshStandardMaterial({map: ticketT, roughness: 1, side: THREE.DoubleSide}), 0, -50, 0, scene, false); return m; });
+// perm hair + tracksuit stripes + rubber rings for the 1992 girls
+const ringT = pat.stripes('#ff5d7a', '#ffffff', {n: 4}); ringT.repeat.set(2, 1);
+const rings = [];
+GIRLS.forEach((g, gi) => { const hm = g.mats.hairM;
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const r = 0.42 + (i % 2) * 0.06; const s = mesh(new THREE.SphereGeometry(0.2, 12, 10), hm, Math.cos(a) * r, 0.5 + Math.sin(a) * r * 0.75, -0.08 - (i % 3) * 0.04, g.head, false); if (Math.sin(a) < -0.5) s.visible = false; }
+  for (let i = 0; i < 6; i++) mesh(new THREE.SphereGeometry(0.22, 12, 10), hm, -0.3 + i * 0.12, 0.82 + (i % 2) * 0.06, -0.05, g.head, false);
+  [g.armL, g.armR].forEach((a, i) => box(0.04, 0.5, 0.04, white, (i ? 1 : -1) * 0.09, -0.3, 0, a, false)); [g.legL, g.legR].forEach((l, i) => box(0.04, 0.5, 0.04, white, (i ? 1 : -1) * 0.12, -0.35, 0, l, false));
+  box(0.05, 0.42, 0.03, white, 0, 1.12, 0.24, g.body, false);
+  const rt = ringT.clone(); rt.needsUpdate = true; rt.repeat.set(4, 1); const ringM = new THREE.MeshStandardMaterial({map: rt, roughness: 1, color: [0xffffff, 0xfff0a0, 0xc0f0ff, 0xffd0f0][gi]});
+  const ring = mesh(new THREE.TorusGeometry(0.48, 0.15, 12, 28), ringM, 0, 0.92, 0, g.body, false); ring.rotation.x = Math.PI / 2; rings.push(ring); });
+
+const skins = new Map(ALL.map(c => [c, c.mats.skin.color.clone()]));
+function expr(ch, mode, t, k = 1) {
+  const b = ch.brows, e = ch.eyes;
+  if (mode === 'talk') { ch.talk(t, 1); }
+  if (mode === 'happy') { ch.smile.visible = true; ch.smile.scale.set(1.7, 1.7, 1); e.forEach(x => x.scale.set(1.05, 0.16, 1)); b.forEach(x => x.position.y = 0.6); }
+  if (mode === 'laugh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.5, 1.5 + Math.sin(t * 20) * 0.2, 1); e.forEach(x => x.scale.set(1.05, 0.16, 1)); b.forEach(x => x.position.y = 0.62); }
+  if (mode === 'grin') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.9, 1.3, 1); e.forEach(x => x.scale.set(1.05, 0.55, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.45 : 0.45); x.position.y = 0.5; }); }
+  if (mode === 'plead') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.7, 0.55 + Math.sin(t * 9) * 0.08, 1); e.forEach(x => x.scale.set(1.35 * k, 1.4 * k, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.5 : -0.5); x.position.y = 0.6; }); }
+  if (mode === 'stern') { ch.smile.visible = true; ch.smile.scale.set(1.1, 0.15, 1); e.forEach(x => x.scale.set(1, 0.7, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.4 : 0.4); x.position.y = 0.49; }); }
+  if (mode === 'sus') { ch.smile.visible = true; ch.smile.scale.set(1.1, 0.25, 1); ch.smile.rotation.z = Math.PI + 0.15; e.forEach((x, i) => x.scale.set(1, i ? 1.05 : 0.5, 1)); b[0].position.y = 0.48; b[0].rotation.z = Math.PI / 2 + 0.35; b[1].position.y = 0.66; b[1].rotation.z = Math.PI / 2 + 0.35; }
+  if (mode === 'bored') { ch.smile.visible = true; ch.smile.scale.set(1.0, 0.12, 1); e.forEach(x => x.scale.set(1, 0.5, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2; x.position.y = 0.48; }); }
+  if (mode === 'sad') { ch.smile.visible = true; ch.smile.scale.set(1.2, -0.9, 1); ch.smile.position.y = 0.16; e.forEach(x => x.scale.set(1, 0.75, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.4 : -0.4); x.position.y = 0.55; }); }
+  if (mode === 'wonder') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.1, 1.3, 1); b.forEach(x => x.position.y = 0.62); e.forEach(x => x.scale.set(1.3 * k, 1.35 * k, 1)); }
+  if (mode === 'uhoh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.2, 0.35, 1); ch.mouthO.rotation.z = Math.sin(t * 7) * 0.15; b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.25, 1.3, 1)); }
+  if (mode === 'scream') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.6, 2.1 + Math.sin(t * 22) * 0.15, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.38 : -0.38); x.position.y = 0.61; }); e.forEach(x => x.scale.set(1.45 * k, 1.5 * k, 1)); }
+  if (mode === 'whee') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.5, 1.7 + Math.sin(t * 18) * 0.15, 1); b.forEach(x => x.position.y = 0.64); e.forEach(x => x.scale.set(1.05, 0.2, 1)); }
+}
+function resetCh(ch, t) { ch.reset(t); ch.smile.position.y = 0.2; ch.smile.rotation.z = Math.PI; ch.mouthO.rotation.z = 0; ch.head.scale.set(1, 1, 1); ch.mats.skin.color.copy(skins.get(ch)); ch.root.visible = false; }
+function walk(ch, t, amp = 0.6, rate = 9) { const s = Math.sin(t * rate); ch.legL.rotation.x = s * amp; ch.legR.rotation.x = -s * amp; ch.armL.rotation.x = -s * amp * 0.8; ch.armR.rotation.x = s * amp * 0.8; ch.body.position.y = Math.abs(Math.cos(t * rate)) * 0.06; }
+function breathe(ch, t, k = 1) { const b = Math.sin(t * 2.6) * 0.012 * k; ch.body.scale.set(1 + b, 1 - b * 0.4, 1 + b); }
+const place = (ch, x, z, ry, s = 1, y = 0) => { ch.root.visible = true; ch.root.position.set(x, y, z); ch.root.rotation.y = ry; ch.root.scale.setScalar(s); };
+const hw = ch => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(v3(0, 0.36, 0)); };
+const handW = (h, o = v3(0, -0.1, 0.06)) => { h.parent.updateMatrixWorld(true); return h.localToWorld(o.clone()); };
+
+// ============================================================ SET 1: KITCHEN (teal) at origin ============================================================
+const kitchen = grp(); kitchen.scale.setScalar(SC);
+{ const T = K.theme('teal'), g = kitchen;
+  put(K.room({w: 6, d: 4.4, h: 2.9, wall: T.wall, wallTile: T.wallTile, floor: T.floor, floorTile: T.floorTile, skirt: T.skirt, ceiling: '#fff1dc'}), 0, 0, 0, 0, g);
+  put(K.counter({w: 3.0, body: '#fff1dc', handle: '#ffc928', sink: -0.7, hob: 0.7, uppers: true, splash: pat.tiles('#fff1dc', '#e2cfb0', {n: 2})}), -1.2, 0, -1.89, 0, g);
+  put(K.fridge({color: '#e8455f'}), 1.25, 0, -1.84, 0, g);
+  put(K.win({w: 1.1, h: 1.0, view: viewT, curtain: T.curtain}), 2.99, 1.75, -0.35, -Math.PI / 2, g);
+  put(K.clock({rim: '#e8455f'}), 2.35, 2.25, -2.2, 0, g); put(K.picture({w: 0.42, h: 0.52, art: 'sun', frame: '#ffc928'}), 2.35, 1.45, -2.2, 0, g);
+  put(K.table({w: 1.0, d: 1.0, round: true, cloth: pat.checker('#e8455f', '#fff1dc'), clothTile: 0.24}), -1.75, 0, 0.75, 0, g);
+  put(K.chair({color: T.wood}), -1.75, 0, 0.05, 0, g); put(K.chair({color: T.wood}), -2.5, 0, 0.75, Math.PI / 2, g);
+  put(K.mug({color: '#ffc928'}), -1.6, 0.762, 0.8, 0, g); put(K.vase({color: '#ff5d7a'}), -1.9, 0.762, 0.6, 0, g);
+  put(K.plant({h: 1.15}), 2.55, 0, -1.75, 0, g); put(K.plant({h: 0.45, pot: '#fff1dc'}), -2.45, 0.9, -1.9, 0, g);
+  put(K.ceilingLamp({shade: '#ffc928'}), 0, 2.9, -0.2, 0, g); put(K.rug({w: 1.8, d: 1.1, color: T.rug}), 0.2, 0, -0.4, 0, g);
+  put(K.wallShelf({w: 0.9}), -2.99, 1.75, -0.4, Math.PI / 2, g); put(K.picture({w: 0.5, h: 0.62, art: 'hills', frame: '#ff5d7a'}), -2.99, 1.9, 1.0, Math.PI / 2, g);
+  put(K.radiator({w: 0.8}), 2.99, 0, -0.35, -Math.PI / 2, g); }
+
+// ============================================================ SET 2: LIVING ROOM (burgundy) at x = LX ============================================================
+const LX = 60, living = grp(); living.position.x = LX; living.scale.setScalar(SC);
+const lv = (x, z) => v3(LX + x * SC, 0, z * SC);
+{ const T = K.theme('burgundy'), g = living;
+  put(K.room({w: 6.4, d: 4.6, h: 2.95, wall: T.wall, wallTile: T.wallTile, floor: T.floor, floorTile: T.floorTile, dado: T.dado, skirt: T.skirt, ceiling: '#fff1dc'}), 0, 0, 0, 0, g);
+  put(K.rug({w: 3.0, d: 2.0, color: pat.stripes(T.rug, '#2d5d84', {n: 2}), tile: 0.4}), 0.2, 0, 0.3, 0, g);
+  put(K.sofa({w: 2.2, color: T.fabric}), 0.2, 0, -0.5, 0, g);
+  put(K.win({w: 1.3, h: 1.2, curtain: T.curtain}), 0.2, 1.95, -2.3, 0, g);
+  put(K.bookcase({w: 1.1, h: 1.9, color: T.skirt}), -2.35, 0, -2.12, 0, g);
+  put(K.floorLamp({shade: T.accent}), 1.75, 0, -1.9, 0, g); put(K.picture({art: 'portrait', frame: T.accent}), 2.45, 1.95, -2.3, 0, g);
+  put(K.clock({rim: T.accent2}), -1.05, 2.35, -2.3, 0, g); put(K.plant({h: 1.2}), 2.85, 0, -1.95, 0, g);
+  put(K.dresser({w: 1.3, h: 0.6, color: T.wood, drawers: 2, cols: 2, knob: T.accent}), 2.95, 0, 0.7, -Math.PI / 2, g); put(K.tv({w: 1.1}), 2.95, 0.6, 0.7, -Math.PI / 2, g);
+  put(K.sideTable(), -1.3, 0, -0.55, 0, g); put(K.vase({color: T.accent2}), -1.3, 0.5, -0.55, 0, g);
+  put(K.door({color: T.dado}), -3.19, 0, 0.9, Math.PI / 2, g); put(K.ceilingLamp({shade: T.accent}), 0.2, 2.95, 0.2, 0, g);
+  put(K.armchair({color: '#ffb238'}), -2.4, 0, 0.9, Math.PI / 2 - 0.35, g); put(K.picture({w: 0.5, h: 0.5, art: 'sun', frame: '#fff1dc'}), -3.19, 1.95, -0.6, Math.PI / 2, g); }
+// album (world object): cover with "1992", inner page with the photo
+const album = grp(); const albumCover = grp(album);
+{ const cm = new THREE.MeshStandardMaterial({map: albumT, roughness: 1}), sideM = M(0x6a3020);
+  mesh(new THREE.BoxGeometry(0.62, 0.74, 0.07), [sideM, sideM, sideM, sideM, cm, sideM], 0, 0, 0, album); box(0.58, 0.7, 0.02, cream, 0, 0, 0.045, album, false);
+  const pg = mesh(new THREE.PlaneGeometry(0.5, 0.58), new THREE.MeshStandardMaterial({map: photoT, roughness: 1}), 0, 0, 0.058, album, false); pg.name = 'photo';
+  albumCover.position.set(-0.31, 0, 0.06); mesh(new THREE.BoxGeometry(0.62, 0.74, 0.03), [sideM, sideM, sideM, sideM, cm, sideM], 0.31, 0, 0.015, albumCover); }
+const albumPhoto = album.getObjectByName('photo');
+// loose photo (S16: held up in front of mum)
+const photo = mesh(new THREE.PlaneGeometry(0.55, 0.64), new THREE.MeshStandardMaterial({map: photoT, roughness: 1, side: THREE.DoubleSide}), 0, -50, 0, scene, false);
+// dust puffs
+const dustM = new THREE.MeshBasicMaterial({color: 0xe9dcc6, transparent: true, opacity: 0.7, depthWrite: false});
+const dust = Array.from({length: 12}, (_, i) => mesh(new THREE.SphereGeometry(0.12, 10, 8), dustM, 0, -50, 0, scene, false));
+// steam puffs (mum embarrassed)
+const steamM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false});
+const steam = Array.from({length: 6}, () => mesh(new THREE.SphereGeometry(0.13, 10, 8), steamM, 0, -50, 0, scene, false));
+
+// ============================================================ SET 3: THE BRIDGE at x = BX ============================================================
+const BX = -200, DY = 5, DW = DY + 0.15, bridge = grp();
+const PZ = 1.65; // parapet centre (± z)
+{ const stM = texM(stoneT, 0.4, 0.4); const stM2 = texM(stoneT, 0.4, 0.4, {color: 0xf6d2b0});
+  const s = new THREE.Shape(); s.moveTo(-9.5, -1.5); s.lineTo(-5.4, -1.5); s.absarc(0, -1.5, 5.4, Math.PI, 0, true); s.lineTo(9.5, -1.5); s.lineTo(9.5, DY); s.lineTo(-9.5, DY); s.closePath();
+  const arch = mesh(new THREE.ExtrudeGeometry(s, {depth: 3.6, bevelEnabled: false, curveSegments: 40}), stM, BX, 0, -1.8, bridge); arch.receiveShadow = true;
+  box(19, 0.3, 3.6, M(0xf1dcc0), BX, DY + 0.0, 0, bridge, false);
+  [-1, 1].forEach(sd => { mesh(RB(19, 0.95, 0.34, 0.08), stM2, BX, DY + 0.6, sd * PZ, bridge); mesh(RB(19.3, 0.14, 0.5, 0.05), cream, BX, DY + 1.12, sd * PZ, bridge, false); });
+  // keystone arch trim
+  const kt = new THREE.Mesh(new THREE.TorusGeometry(5.55, 0.22, 8, 40, Math.PI), cream); kt.position.set(BX, -1.5, 1.82); bridge.add(kt); const kt2 = kt.clone(); kt2.position.z = -1.82; bridge.add(kt2);
+  // banks
+  [-1, 1].forEach(sd => { const bk = box(60, DW + 1, 120, stM, BX + sd * 37, (DW - 1) / 2, 0, bridge, false); bk.receiveShadow = true;
+    const gr = box(60, 0.12, 120, M(0x4fc06a), BX + sd * 37, DW + 0.0, 0, bridge, false); gr.receiveShadow = true;
+    const path = box(60, 0.13, 3.6, M(0xf1dcc0), BX + sd * 37, DW + 0.005, 0, bridge, false); path.receiveShadow = true; });
+  // river
+  const wm = texM(waterT, 4, 30, {color: 0xffffff}); const river = mesh(new THREE.PlaneGeometry(16, 240), wm, BX, 0.4, 0, bridge, false); river.rotation.x = -Math.PI / 2; river.receiveShadow = true; river.name = 'river';
+  // greenery and houses
+  [[-11, -6], [-16, -9], [12, -7], [17, -12], [11, 9], [-21, 8], [22, 6], [-13, -18], [14, -20]].forEach(([x, z], i) => put(K.tree({h: 4.5 + rnd(i) * 2}), BX + x, DW, z, 0, bridge).scale.setScalar(1.5));
+  [[-8.5, 4], [8.6, -4], [9, 5], [-9, -5.5]].forEach(([x, z], i) => put(K.bush({r: 0.6}), BX + x, DW, z, 0, bridge));
+  [[-24, -26, '#e2573f'], [-16, -28, '#2f8f8a'], [16, -27, '#d99a1c'], [25, -25, '#8e5bd6'], [6, -34, '#3b6fd6'], [-6, -36, '#ff8a3d']].forEach(([x, z, c], i) => put(K.building({w: 6, h: 9 + rnd(i) * 5, color: c, seed: i}), BX + x, DW, z, 0, bridge).scale.setScalar(1.3));
+  [[-20, 26, -60], [10, 30, -70], [30, 22, -50], [-5, 24, 40]].forEach(([x, y, z], i) => put(K.cloud({s: 4 + i}), BX + x, y, z, 0, bridge));
+  put(K.streetLamp(), BX - 9.6, DW, -2.3, 0, bridge).scale.setScalar(1.4); put(K.streetLamp(), BX + 9.6, DW, 2.3, Math.PI, bridge).scale.setScalar(1.4);
+  put(K.bench({}), BX - 13, DW, -3.2, 0, bridge).scale.setScalar(1.4); }
+// sign arch "PUENTE OFICIAL DE LOS AMIGOS"
+const signT = canvasTex(1024, 260, (g, w, h) => { g.fillStyle = '#263a7a'; rr(g, 0, 0, w, h, 40); g.fill(); g.strokeStyle = '#ffc928'; g.lineWidth = 14; rr(g, 12, 12, w - 24, h - 24, 30); g.stroke();
+  g.fillStyle = '#ffc928'; g.font = '800 84px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PUENTE OFICIAL', w / 2, 90); g.fillStyle = '#fff'; g.font = '800 70px B'; g.fillText('DE LOS AMIGOS', w / 2, 180); });
+{ const pm = M(0x263a7a); [-1, 1].forEach(sd => { mesh(new THREE.CylinderGeometry(0.13, 0.15, 4.4, 12), pm, BX - 9.8, DW + 2.2, sd * 2.0, bridge); mesh(new THREE.SphereGeometry(0.2, 12, 10), M(0xffc928), BX - 9.8, DW + 4.45, sd * 2.0, bridge, false); });
+  const sg = mesh(new THREE.PlaneGeometry(4.4, 1.12), new THREE.MeshStandardMaterial({map: signT, roughness: 1, side: THREE.DoubleSide}), BX - 9.8, DW + 3.75, 0, bridge, false); sg.rotation.y = Math.PI / 2; }
+// turn machine "SU TURNO 000" + turnstile + queue posts
+const turnT = canvasTex(400, 300, (g, w, h) => { g.fillStyle = '#1b2147'; rr(g, 0, 0, w, h, 30); g.fill(); g.fillStyle = '#fff'; g.font = '800 54px B'; g.textAlign = 'center'; g.fillText('SU TURNO', w / 2, 76);
+  g.fillStyle = '#ff3d6e'; g.font = '800 150px B'; g.fillText('000', w / 2, 236); });
+const turnM = grp(bridge); turnM.position.set(BX - 11.2, DW, 2.6); turnM.rotation.y = 0.5;
+let turnScreen;
+{ const r = M(0xff3d6e); mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.6, 12), r, 0, 0.8, 0, turnM); mesh(new THREE.CylinderGeometry(0.35, 0.4, 0.08, 20), r, 0, 0.04, 0, turnM);
+  mesh(RB(1.0, 0.8, 0.3, 0.1), r, 0, 1.95, 0, turnM); turnScreen = mesh(new THREE.PlaneGeometry(0.84, 0.63), new THREE.MeshBasicMaterial({map: turnT}), 0, 1.95, 0.156, turnM, false);
+  box(0.3, 0.05, 0.05, white, 0, 1.45, 0.16, turnM, false); const tk = box(0.16, 0.2, 0.01, white, 0, 1.33, 0.17, turnM, false); }
+const turnstile = grp(bridge); turnstile.position.set(BX - 10.6, DW, -0.9); const tsArms = grp(turnstile);
+{ const sm = M(0xc9cfe0, {m: .4, r: .4}); mesh(RB(0.4, 1.0, 0.4, 0.08), M(0x263a7a), 0, 0.5, 0, turnstile); tsArms.position.set(0, 0.95, 0.25);
+  for (let i = 0; i < 3; i++) { const a = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 8), sm, 0, 0.375, 0, grp(tsArms)); a.parent.rotation.z = i * 2.094; } }
+{ const gold = M(0xffc83d); const rope = M(0xd62f5a); const pts = [];
+  [[-12.2, -1.4], [-14.0, -1.4], [-15.8, -1.4], [-12.2, 0.5], [-14.0, 0.5], [-15.8, 0.5]].forEach(([x, z]) => { mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 10), gold, BX + x, DW + 0.5, z, bridge); mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 16), gold, BX + x, DW + 0.03, z, bridge); pts.push(v3(BX + x, DW + 0.96, z)); });
+  [0, 1, 3, 4].forEach(i => { const a = pts[i], b = pts[i + 1]; mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, a.clone().lerp(b, 0.5).add(v3(0, -0.3, 0)), b), 12, 0.03, 6), rope, 0, 0, 0, bridge, false); }); }
+// watch booth "VIGILANCIA" with calendar
+const BOOTH = v3(BX - 15.5, DW, 5.2), booth = grp(bridge); booth.position.copy(BOOTH); booth.rotation.y = 0.55;
+const calT = canvasTex(256, 300, (g, w, h) => { g.fillStyle = '#fff'; rr(g, 0, 0, w, h, 16); g.fill(); g.fillStyle = '#e8202f'; rr(g, 0, 0, w, 80, 16); g.fill(); g.fillRect(0, 50, w, 30);
+  g.fillStyle = '#fff'; g.font = '800 44px B'; g.textAlign = 'center'; g.fillText('AÑO 1', w / 2, 58); g.fillStyle = '#1b2147'; g.font = '800 130px B'; g.fillText('365', w / 2, 210); g.font = '700 34px B'; g.fillText('DÍAS', w / 2, 262); });
+const pageM = new THREE.MeshStandardMaterial({map: calT, roughness: 1, side: THREE.DoubleSide});
+const calPages = Array.from({length: 12}, () => mesh(new THREE.PlaneGeometry(0.5, 0.6), pageM, 0, -50, 0, scene, false));
+{ const wm = M(0xff5d7a), tm = M(0xfff1dc), rf = M(0x3b6fd6);
+  box(2.8, 3.0, 0.14, wm, 0, 1.5, -1.1, booth); [-1, 1].forEach(sd => box(0.14, 3.0, 2.2, wm, sd * 1.4, 1.5, 0, booth)); box(2.8, 1.0, 0.14, wm, 0, 0.5, 1.1, booth);
+  mesh(RB(3.0, 0.1, 0.5, 0.04), tm, 0, 1.05, 1.15, booth); [-1, 1].forEach(sd => box(0.18, 3.0, 0.18, tm, sd * 1.36, 1.5, 1.1, booth));
+  mesh(RB(3.4, 0.28, 2.8, 0.1), rf, 0, 3.12, 0.05, booth); const aw = pat.stripes('#ffffff', '#3b6fd6', {n: 6}); box(3.4, 0.4, 0.06, texM(aw, 2, 1), 0, 2.8, 1.42, booth, false);
+  const vT = canvasTex(512, 120, (g, w, h) => { g.fillStyle = '#ffc928'; rr(g, 0, 0, w, h, 24); g.fill(); g.fillStyle = '#1b2147'; g.font = '800 72px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VIGILANCIA', w / 2, h / 2 + 4); });
+  mesh(new THREE.PlaneGeometry(2.2, 0.52), new THREE.MeshStandardMaterial({map: vT, roughness: 1}), 0, 3.55, 0.6, booth, false);
+  mesh(new THREE.PlaneGeometry(0.62, 0.72), pageM, 0.75, 2.0, -1.02, booth, false); // calendar on the back wall
+  box(0.05, 0.05, 0.05, tm, 0, 0, 0, booth, false); }
+const binoc = grp(son.head); { const bm = M(0x2b2540); [-0.12, 0.12].forEach(x => { const c = mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.26, 14), bm, x, 0, 0, binoc, false); c.rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 14), M(0x8fd3ff, {g: 1}), x, 0, 0.13, binoc, false).rotation.x = Math.PI / 2; }); box(0.12, 0.06, 0.08, bm, 0, 0, 0, binoc, false); }
+// seed bags for the friends
+const seedBags = FRIENDS.map((f, i) => { const g = grp(f.handL); g.position.set(0, -0.1, 0.05); const c = mesh(new THREE.ConeGeometry(0.1, 0.26, 10, 1, true), M([0xffc928, 0xff5d7a, 0x5ed0c0][i]), 0, 0, 0, g, false); c.rotation.x = Math.PI; return g; });
+// duck
+const duck = grp(); const duckWing = [];
+{ const y = M(0xffd23f), o = M(0xff8a3d); const b = mesh(new THREE.SphereGeometry(0.28, 18, 14), y, 0, 0.26, 0, duck); b.scale.set(1, 0.8, 1.3); mesh(new THREE.SphereGeometry(0.18, 16, 12), y, 0, 0.6, 0.26, duck);
+  const bk = mesh(new THREE.SphereGeometry(0.09, 12, 10), o, 0, 0.56, 0.44, duck, false); bk.scale.set(1.2, 0.45, 1.2); [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.035, 8, 6), M(0x111111), s * 0.08, 0.66, 0.4, duck, false);
+    const w = grp(duck); w.position.set(s * 0.25, 0.32, 0); const wm = mesh(new THREE.SphereGeometry(0.15, 12, 10), y, s * 0.05, 0, -0.05, w); wm.scale.set(0.4, 0.7, 1.1); duckWing.push(w); });
+  mesh(new THREE.ConeGeometry(0.1, 0.18, 8), y, 0, 0.36, -0.36, duck).rotation.x = -2.2; }
+duck.scale.setScalar(1.3);
+// 1992 extras: cassette radio on the parapet, floats on the river
+const cassette = grp(bridge); cassette.position.set(BX + 3.2, DY + 1.19, PZ); cassette.rotation.y = -0.25;
+{ mesh(RB(0.9, 0.5, 0.26, 0.06), M(0x2b2540), 0, 0.25, 0, cassette); [-0.25, 0.25].forEach(x => { mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 20), M(0x8a8fa8), x, 0.24, 0.13, cassette, false).rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14), M(0x1b1b22), x, 0.24, 0.14, cassette, false).rotation.x = Math.PI / 2; });
+  box(0.22, 0.12, 0.02, M(0xff5d7a), 0, 0.33, 0.135, cassette, false); const hd = mesh(new THREE.TorusGeometry(0.3, 0.03, 8, 20, Math.PI), M(0xc9cfe0), 0, 0.5, 0, cassette, false); }
+const floats = [[-3.5, 7], [2.5, 9], [-1, 11], [4.5, 5.5], [-5, 12], [1, 4.5]].map(([x, z], i) => { const rt = ringT.clone(); rt.needsUpdate = true; rt.repeat.set(4, 1);
+  const f = mesh(new THREE.TorusGeometry(0.5, 0.17, 12, 28), new THREE.MeshStandardMaterial({map: rt, roughness: 1, color: [0xffffff, 0xfff0a0, 0xc0f0ff, 0xffd0f0, 0xd0ffd0, 0xffe0c0][i]}), BX + x, 0.45, z, bridge, false); f.rotation.x = Math.PI / 2; return f; });
+// splashes
+const splM = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 1, transparent: true, opacity: 0.95});
+const splashes = Array.from({length: 4}, () => { const g = grp(); const parts = [];
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const s = mesh(new THREE.SphereGeometry(0.28, 10, 8), splM, 0, 0, 0, g, false); s.userData.a = a; parts.push(s); }
+  const col = mesh(new THREE.CylinderGeometry(0.25, 0.6, 2.4, 14), splM, 0, 1.2, 0, g, false); col.name = 'col';
+  for (let i = 0; i < 8; i++) { const d = mesh(new THREE.SphereGeometry(0.11, 8, 6), splM, 0, 0, 0, g, false); d.userData.d = i; parts.push(d); }
+  g.parts = parts; g.col = col; g.visible = false; return g; });
+function splashAt(sp, p, q) { sp.visible = q > 0 && q < 1; if (!sp.visible) return; sp.position.copy(p); const e = Math.sin(q * Math.PI);
+  sp.col.scale.set(1.3 - q * 0.4, e * 0.75 + 0.05, 1.3 - q * 0.4); sp.col.position.y = e * 0.7;
+  sp.parts.forEach(s => { if (s.userData.a !== undefined) { const r = 0.4 + q * 1.1; s.position.set(Math.cos(s.userData.a) * r, e * 0.8, Math.sin(s.userData.a) * r); s.scale.setScalar(0.9 - q * 0.5); }
+    else { const i = s.userData.d, a = i * 0.785, sp2 = 1.2 + rnd(i) * 1.2; s.position.set(Math.cos(a) * q * sp2, 3.2 * q * (1 - q) * (2 + rnd(i + 3)) , Math.sin(a) * q * sp2); } }); }
+
+// ============================================================ TIMING (all from word times) ============================================================
+const K1 = ws(6) - 0.05, K2 = ws(14) - 0.05, K3 = ws(17) - 0.06, K4 = ws(25) - 0.08, K5 = ws(28) - 0.06, K6 = ws(30) - 0.2, K7 = ws(35) - 0.05, K8 = ws(40) - 0.12, K9 = ws(41) - 0.05;
+const K10 = ws(48) - 0.05, K11 = ws(50) - 0.05, K12 = ws(53) - 0.05, K13 = ws(55) - 0.08, K14 = ws(59) - 0.08, K15 = ws(64) - 0.1, K16 = ws(68) - 0.05, K17 = ws(72) - 0.05;
+const K18 = ws(77) - 0.06, K19 = ws(79) - 0.1, K20 = ws(83) - 0.1, END = we(87) + 0.45;
+const DUCKJ = K8 + 0.15, J0 = K14 + 0.12, JD = 1.1, SPL = J0 + JD * 0.93, POP = SPL + 0.32;
+const CUTS = [K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Le', 0], ['pides', 1], ['permiso', 2]], [['a', 3], ['tu', 4], ['madre', 5, 5, P]], [['para', 6], ['ir', 7], ['a', 8], ['un', 9]], [['concierto', 10, 10, Y]], [['con', 11], ['tus', 12], ['amigos,', 13, 13, C]], [['y', 14], ['ella', 15], ['responde:', 16]],
+  [['«¿Y', 17], ['si', 18], ['tus', 19]], [['amigos', 20, 20, C], ['se', 21], ['tiran', 22, 22, O]], [['por', 23], ['un', 24], ['puente,', 25, 25, O]], [['tú', 26, 26, P], ['también?»', 27, 27, P]],
+  [['Dato:', 28, 28, Y], ['llevas', 29]], [['dieciséis', 30, 30, Y], ['años', 31, 31, Y]], [['vigilando', 32], ['ese', 33], ['puente.', 34, 34, O]], [['Amigos', 35, 35, C], ['que', 36], ['se', 37]], [['han', 38], ['tirado:', 39, 39, C]], [['cero.', 40, 40, Y]],
+  [['Pero', 41], ['en', 42], ['el', 43]], [['álbum', 44, 44, O], ['de', 45], ['fotos', 46, 46, O]], [['de', 47], ['mil', 48, 48, Y], ['novecientos', 49, 49, Y]], [['noventa', 50, 50, Y], ['y', 51, 51, Y], ['dos...', 52, 52, Y]],
+  [['¡Tu', 53, 53, P], ['madre!', 54, 54, P]], [['¡Tirándose', 55, 55, O], ['de', 56]], [['un', 57], ['puente', 58, 58, O]], [['con', 59], ['todas', 60]], [['sus', 61], ['amigas!', 62, 62, C]],
+  [['«Eso...', 63], ['eso', 64]], [['era', 65], ['otra', 66], ['época.»', 67, 67, P]],
+  [['Así', 68], ['que', 69], ['lo', 70], ['más', 71]], [['probable', 72, 72, Y], ['es', 73], ['que', 74]], [['te', 75], ['quedes', 76]], [['sin', 77, 77, P], ['concierto...', 78, 78, P]], [['y', 79], ['ella', 80]], [['sin', 81, 81, C], ['argumentos.', 82, 82, C]],
+  [['Sígueme', 83, 83, Y], ['para', 84], ['más', 85]], [['datos', 86, 86, C], ['raros.', 87, 87, C]],
+], ws);
+const momTalks = t => (t >= ws(17) && t <= we(27)) || (t >= ws(63) && t <= we(67));
+
+// ============================================================ DRAW ============================================================
+const MK = v3(0.85, 0, -1.0), SK = v3(-0.95, 0, 0.55);
+const HOOKCAM = [[0.05, 1.25, 6.9], [0.0, 1.95, -0.6], 42];
+let ticketsOn = false, photoOn = false;
+function hookPose(t, fin) { // shared by frame 0 and the loop shot
+  place(mom, MK.x, MK.z, -0.35); expr(mom, 'stern', t); breathe(mom, t, 2.2); mom.armL.rotation.set(0.25, 0, -0.62); mom.armR.rotation.set(-0.35 - Math.sin(t * 3) * 0.08, 0, 0.75);
+  mom.head.rotation.set(-0.06, 0.15, Math.sin(t * 2) * 0.04); mom.body.rotation.x = -0.04;
+  if (fin) { const q = smooth(K20 + 0.2, K20 + 0.9, t); mom.body.scale.set(1 + 0.05 * q, 1 + 0.02 * q, 1 + 0.06 * q); mom.head.rotation.x = -0.06 - 0.12 * q; mom.mouthO.visible = q > 0.3; mom.smile.visible = q <= 0.3; mom.mouthO.scale.set(0.8, 0.9 * q, 1); }
+  place(son, SK.x, SK.z, 0.55); expr(son, 'plead', t, 1.05); son.body.rotation.x = 0.12; son.body.position.y = -0.04 + Math.abs(Math.sin(t * 7)) * 0.04;
+  son.armL.rotation.set(-2.0 + Math.sin(t * 14) * 0.12, 0, -0.35); son.armR.rotation.set(-2.0 + Math.sin(t * 14 + 1.4) * 0.12, 0, 0.35); son.head.rotation.set(-0.12, 0.25, Math.sin(t * 5) * 0.06);
+  ticketsOn = true;
+}
+function draw(t) {
+  camera.up.set(0, 1, 0); scene.background = SKY; hemi.intensity = 1.18; sun.intensity = 2.6; hemi.color.set(0xf1eeff); sun.color.set(0xffecd0);
+  ALL.forEach(c => { resetCh(c, t); c.body.scale.set(1, 1, 1); }); ticketsOn = false; photoOn = false; photo.position.y = -50;
+  spoon.visible = false; binoc.visible = false; seedBags.forEach(b => b.visible = false); duck.visible = false; album.visible = false; albumCover.rotation.y = 0;
+  dust.forEach(d => d.position.y = -50); steam.forEach(d => d.position.y = -50); calPages.forEach(p => p.position.y = -50); splashes.forEach(s => s.visible = false);
+  momGl.lens.opacity = 0; rings.forEach(r => r.visible = true); turnScreen.material.color.set(0xffffff);
+  const inK = t < K5 || t >= K20, inB = t >= K5 && t < K9 || t >= K13 && t < K15, inL = t >= K9 && t < K13 || t >= K15 && t < K20, y92 = t >= K13 && t < K15;
+  kitchen.visible = inK; bridge.visible = inB; living.visible = inL; cassette.visible = y92; floats.forEach(f => f.visible = y92);
+  let cp, lk, f = 42, shake = 0;
+  // ---------------------------------------------------------------- kitchen
+  if (inK) {
+    sunAt(v3(0, 1, 0), 7); spoon.visible = true;
+    if (t < K1 || t >= K20) { // S1 HOOK / S21 LOOP: low-angle two-shot
+      hookPose(t, t >= K20); [cp, lk, f] = HOOKCAM; const d = t >= K20 ? 0 : 0; cp = [cp[0], cp[1], cp[2] - Math.min(t, 1.2) * 0.12 * (t < K1 ? 1 : 0)];
+    } else if (t < K2) { // S2: son pleading, three-quarter, counter and plant behind
+      const k = (t - K1) / (K2 - K1); place(son, SK.x, SK.z, 0.7); expr(son, 'plead', t, 1.15); son.body.rotation.x = 0.1; son.head.rotation.set(-0.08, 0.3, Math.sin(t * 4) * 0.08);
+      son.armL.rotation.set(-1.7 + Math.sin(t * 12) * 0.15, 0, -0.25); son.armR.rotation.set(-1.7 + Math.sin(t * 12 + 1) * 0.15, 0, 0.25); ticketsOn = true; breathe(son, t, 2);
+      place(mom, MK.x, MK.z, -0.35); expr(mom, 'stern', t); mom.armL.rotation.set(0.25, 0, -0.62); mom.armR.rotation.set(-0.35, 0, 0.75);
+      cp = v3(lerp(2.6, 2.3, k), 2.0, lerp(5.6, 5.2, k)); lk = v3(-1.1, 1.55, -0.6); f = 42;
+    } else if (t < K3) { // S3: CLOSE-UP mum, eyebrow up, leaning in
+      const k = (t - K2) / (K3 - K2); place(mom, MK.x, MK.z, -0.2); expr(mom, 'sus', t); breathe(mom, t, 2); mom.body.rotation.x = 0.06 + 0.06 * k; mom.head.rotation.set(0.04, 0.1, 0.12 + Math.sin(t * 2.5) * 0.04);
+      mom.armL.rotation.set(0.25, 0, -0.62); mom.armR.rotation.set(-0.35, 0, 0.75);
+      const h = hw(mom); cp = h.clone().add(v3(lerp(-0.85, -0.7, k), -0.05, lerp(3.1, 2.75, k))); lk = h.clone().add(v3(0, -0.2, 0)); f = 40;
+    } else if (t < K4) { // S4: high-angle medium, mum points the spoon at the window and says it
+      const k = (t - K3) / (K4 - K3); place(mom, MK.x, MK.z, -0.2); expr(mom, 'stern', t); mom.talk(t, 0.9); mom.armR.rotation.set(-0.3, 0, 1.75 + Math.sin(t * 6) * 0.08); mom.armL.rotation.set(0.25, 0, -0.62); mom.head.rotation.set(0.05, 0.2, 0);
+      place(son, SK.x - 0.3, SK.z + 0.3, 0.6); expr(son, 'uhoh', t); son.armL.rotation.set(-0.9, 0, -0.2); son.armR.rotation.set(-0.9, 0, 0.2); ticketsOn = true; son.head.rotation.set(0.05, 0.4, 0);
+      cp = v3(lerp(-2.3, -2.0, k), 4.0, 6.0); lk = v3(0.1, 1.3, -0.9); f = 42;
+    } else { // S5: from behind them toward the window (the bridge in the view), push-in then whip
+      const k = (t - K4) / (K5 - K4); place(mom, MK.x + 0.3, MK.z + 0.4, -1.1); expr(mom, 'stern', t); mom.talk(t, 0.9); mom.armR.rotation.set(-1.9, 0, 0.3); mom.armL.rotation.set(0.25, 0, -0.62);
+      place(son, SK.x + 0.6, SK.z + 0.5, -1.3); expr(son, 'wonder', t); ticketsOn = true; son.armL.rotation.set(-0.7, 0, -0.2); son.armR.rotation.set(-0.7, 0, 0.2);
+      const push = smooth(0, 1, k); cp = v3(lerp(-2.6, -0.6, push), 2.2, lerp(3.6, 2.2, push)); lk = v3(4.3, lerp(2.0, 2.4, push), -0.44); f = lerp(44, 34, push);
+      if (k > 0.82) { const w = (k - 0.82) / 0.18; lk = v3(4.3, 2.4 + w * 2, -0.44 - w * 6); }
+    }
+  }
+  // ---------------------------------------------------------------- bridge (present day + 1992)
+  if (inB && !y92) {
+    sunAt(v3(BX - 5, DW, 0), 22);
+    turnScreen.material.color.setScalar(t > K5 + 0.3 && Math.floor((t - K5) * 6) % 2 ? 0.7 : 1);
+    tsArms.rotation.x = 0;
+    if (t < K6) { // S6: general — the bridge, the official sign, the turn machine "000"
+      const k = (t - K5) / (K6 - K5); place(f1, BX - 13.5, -0.4, Math.PI / 2); expr(f1, 'bored', t); // nobody in the queue? one bored guard? -> keep empty: hide
+      f1.root.visible = false;
+      cp = v3(BX + lerp(11.5, 10.5, k), lerp(8.8, 8.3, k), lerp(13.5, 12.5, k)); lk = v3(BX - 4.5, DW + 0.6, -0.5); f = 44;
+    } else if (t < K7) { // S7: the booth — he grows up watching with binoculars, calendar pages fly away
+      const k = (t - K6) / (K7 - K6), grow = smooth(0.1, 0.85, k); booth.updateMatrixWorld(true);
+      const p = booth.localToWorld(v3(-0.2, -0.0, -0.1)); place(son, p.x, p.z, 0.55, lerp(0.62, 1.0, grow), DW + 0.4 * (1 - grow)); binoc.visible = true;
+      const up = k < 0.45; binoc.position.set(0, up ? 0.37 : 0.0, up ? 0.5 : 0.55); binoc.rotation.x = up ? 0 : 0.5;
+      son.armL.rotation.set(up ? -2.5 : -1.2, 0, -0.35); son.armR.rotation.set(up ? -2.5 : -1.2, 0, 0.35); expr(son, up ? 'happy' : 'bored', t); son.head.rotation.set(0, Math.sin(t * 1.5) * 0.25, 0); breathe(son, t);
+      calPages.forEach((pg, i) => { const t0 = K6 + 0.05 + i * 0.14, q = (t - t0) / 0.9; if (q < 0 || q > 1) return; const s = booth.localToWorld(v3(0.75, 2.0, -0.95));
+        pg.position.copy(s).add(v3((rnd(i) - 0.3) * 4 * q, q * 2.5 + Math.sin(q * 6 + i) * 0.3, (0.6 + rnd(i + 3)) * 3 * q)); pg.rotation.set(q * 6 + i, q * 5, q * 3); });
+      const c = booth.localToWorld(v3(0, 1.7, 0)); cp = c.clone().add(v3(lerp(4.6, 4.1, k), -0.1, lerp(8.6, 8.0, k))); lk = c.clone().add(v3(0, 0.35, 0)); f = 40;
+    } else if (t < K8) { // S8: lateral travelling — friends cross the bridge eating seeds; one waves
+      const k = (t - K7) / (K8 - K7); [f1, f2, f3].forEach((fr, i) => { place(fr, BX - 5.2 + k * 3.2 + i * 1.05, [-0.6, 0.5, -0.2][i], Math.PI / 2 - 0.35, 1, DW); walk(fr, t + i, 0.45, 8); seedBags[i].visible = true;
+        fr.armL.rotation.set(-0.9, 0, 0.2); expr(fr, i === 1 ? 'happy' : 'bored', t + i); fr.head.rotation.y = -0.6;
+        const eat = (Math.sin(t * 5 + i * 2) > 0.3); fr.armR.rotation.set(eat ? -2.1 : -0.3, 0, eat ? -0.3 : 0.1); if (eat && i !== 1) { fr.smile.visible = false; fr.mouthO.visible = true; fr.mouthO.scale.set(0.6, 0.6, 1); } });
+      f2.armR.rotation.set(0, 0, 2.5 + Math.sin(t * 14) * 0.35); // waves at us
+      cp = v3(BX - 2.6 + k * 2.2, DW + 1.4, 10.2); lk = v3(BX - 3.2 + k * 2.2, DW + 1.4, 0); f = 40;
+    } else { // S9: the duck is the only one that jumps (chof)
+      const k = (t - K8) / (K9 - K8); [f1, f2, f3].forEach((fr, i) => { place(fr, BX - 2.0 + (t - K8) * 2.4 + i * 1.05, [-0.6, 0.5, -0.2][i], Math.PI / 2 - 0.2, 1, DW); walk(fr, t + i, 0.45, 8); seedBags[i].visible = true; fr.armL.rotation.set(-0.9, 0, 0.2); expr(fr, 'bored', t + i); });
+      duck.visible = true; const q = clamp((t - DUCKJ) / 0.62); const P0 = v3(BX + 1.2, DY + 1.19, PZ + 0.05);
+      duck.position.set(P0.x + q * 0.3, P0.y + (q < 1 ? 1.0 * Math.sin(Math.min(q, 0.25) / 0.25 * Math.PI / 2) * (1 - q) : 0) - q * q * (P0.y - 0.4) , P0.z + q * 2.6); duck.rotation.set(q * 0.9, 0.4, 0);
+      duckWing.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * (q > 0 && q < 1 ? 0.6 + Math.sin(t * 40) * 0.5 : 0)); if (q >= 1) duck.visible = false;
+      splashAt(splashes[0], v3(P0.x + 0.3, 0.4, P0.z + 2.6), (t - DUCKJ - 0.62) / 0.6); splashes[0].scale.setScalar(0.55);
+      cp = v3(BX + 6.5, DW + 0.9, 12.0); lk = v3(BX + 1.3, DW - 0.3, PZ + 1.0); f = 42;
+    }
+  }
+  if (y92) { // 1992: sunset palette
+    scene.background = SUNSET; hemi.color.set(0xffe2c8); hemi.intensity = 1.15; sun.color.set(0xffb87a); sun.intensity = 2.5; sunAt(v3(BX, DW, 2), 14);
+    if (t < K14) { // S14: they run along the bridge towards us, cassette on the parapet
+      const k = (t - K13) / (K14 - K13); GIRLS.forEach((g, i) => { place(g, BX - 4.0 + k * 3.2 + [0, -0.9, -1.9, -2.6][i], [0.45, -0.4, 0.15, -0.75][i], Math.PI / 2, 1, DW); walk(g, t * 1.3 + i, 0.75, 11); expr(g, 'whee', t + i); g.head.rotation.y = -0.5; });
+      momY.armR.rotation.set(-0.2, 0, 2.4 + Math.sin(t * 16) * 0.3);
+      cp = v3(BX + lerp(4.6, 4.0, k), DW + 1.75, 0.3); lk = v3(BX - 2.5 + k * 2, DW + 1.35, -0.1); f = 44;
+    } else { // S15: THE JUMP seen from the water (low angle), slow-mo at the top, big splash, they pop up in their floats
+      const x = clamp((t - J0) / JD), u = x + 0.75 * Math.sin(2 * Math.PI * x) / (2 * Math.PI), A = 12.79, B = 20.44;
+      GIRLS.forEach((g, i) => { const gx = BX - 2.85 + i * 1.9 + 1.5; g.root.visible = true;
+        if (t < J0) { place(g, gx, 0.3 - (J0 - t) * 2.5, 0, 1, DW); walk(g, t * 1.3 + i, 0.6, 11); expr(g, 'whee', t + i); }
+        else if (t < POP) { const y = DW + A * u - B * u * u, z = lerp(0.3, 6.5, u); place(g, gx, z, 0, 1, y); g.root.rotation.x = -0.15 + u * 0.35;
+          g.armL.rotation.set(0, 0, -1.45 + Math.sin(t * 9 + i) * 0.06); g.armR.rotation.set(0, 0, 1.45 - Math.sin(t * 9 + i) * 0.06); g.legL.rotation.x = -0.9; g.legR.rotation.x = 0.4; expr(g, 'whee', t + i);
+          if (y < -1.9) g.root.visible = false; }
+        else { const b = Math.sin((t - POP) * 6 + i) * 0.06; place(g, gx + (rnd(i) - 0.5) * 0.6, 6.5, -0.1 + i * 0.07, 1, -1.05 + b + Math.min(1, (t - POP) / 0.2) * 0.1 - 0.1); expr(g, 'laugh', t + i);
+          g.armL.rotation.set(0, 0, -2.4 + Math.sin(t * 8 + i) * 0.2); g.armR.rotation.set(0, 0, 2.4 - Math.sin(t * 8 + i) * 0.2); }
+        splashAt(splashes[i], v3(gx, 0.4, 6.5), (t - SPL - i * 0.04) / 0.6); splashes[i].scale.setScalar(0.62); });
+      const kk = clamp((t - K14) / (K15 - K14)); cp = v3(BX + lerp(6.2, 5.5, kk), 0.9, lerp(11.6, 11.0, kk)); lk = v3(BX + 0.6, t < SPL ? lerp(6.6, 5.0, clamp((t - J0) / JD)) : 3.2, 3.0); f = 44; shake = t > SPL && t < SPL + 0.25 ? 0.06 : 0;
+    }
+  }
+  // ---------------------------------------------------------------- living room
+  if (inL) {
+    sunAt(lv(0, 0), 8);
+    const BK = lv(-2.35, -2.12);
+    if (t < K10) { // S10: pulls the dusty album out of the bookcase
+      const k = (t - K9) / (K10 - K9); place(son, BK.x + 1.55, BK.z + 1.0, -0.35); expr(son, k < 0.5 ? 'sus' : 'wonder', t); son.head.rotation.set(0, -0.35, 0); breathe(son, t);
+      const pull = smooth(0.15, 0.55, k); son.armL.rotation.set(-0.3 - pull * 0.9, 0, -1.25 + pull * 0.6); son.armR.rotation.set(-0.3, 0, 0.3);
+      album.visible = true; const from = v3(BK.x + 0.3, 1.9, BK.z + 0.1), to = handW(son.handL, v3(0, -0.12, 0.15)); album.position.copy(from.clone().lerp(to, pull)); album.rotation.set(0, -0.35 + (1 - pull) * 1.2, (1 - pull) * 1.5);
+      dust.forEach((d, i) => { const q = (t - K9 - 0.25 - i * 0.03) / 0.9; if (q < 0 || q > 1) return; d.position.copy(album.position).add(v3((rnd(i) - 0.5) * 1.6 * q, (rnd(i + 5) - 0.2) * 1.2 * q, (rnd(i + 9)) * 0.8 * q)); d.scale.setScalar(0.6 + q * 2); });
+      dustM.opacity = 0.7;
+      cp = v3(LX - 0.2, 2.3, 4.6); lk = v3(BK.x + 1.0, 1.55, BK.z + 0.6); f = 42;
+    } else if (t < K11) { // S11: detail — the cover "1992", he blows the dust off
+      const k = (t - K10) / (K11 - K10); place(son, BK.x + 1.8, BK.z + 1.6, 0.2); expr(son, 'wonder', t); son.mouthO.scale.set(0.5, 0.5, 1);
+      son.armL.rotation.set(-1.2, 0, 0.15); son.armR.rotation.set(-1.2, 0, -0.15); son.head.rotation.x = 0.25;
+      album.visible = true; son.root.updateMatrixWorld(true); album.position.copy(son.body.localToWorld(v3(0, 1.15, 0.62))); album.rotation.set(-0.35, 0.2, 0);
+      dust.forEach((d, i) => { const q = (t - K10 - i * 0.03) / 0.6; if (q < 0 || q > 1) return; d.position.copy(album.position).add(v3((rnd(i) - 0.5) * 1.4 * q, 0.2 + q * 0.4, 0.1 + q * 0.5)); d.scale.setScalar(0.4 + q * 1.4); });
+      const a = album.position; cp = a.clone().add(v3(0.25, 0.75, 1.55 - k * 0.15)); lk = a.clone().add(v3(0, 0.1, 0)); f = 40;
+    } else if (t < K12) { // S12: the album opens on THE photo (over the shoulder push-in)
+      const k = (t - K11) / (K12 - K11); place(son, BK.x + 1.8, BK.z + 1.6, 0.2); expr(son, 'wonder', t, 1.1);
+      son.armL.rotation.set(-1.2, 0, 0.15); son.armR.rotation.set(-1.2, 0, -0.15); son.head.rotation.x = 0.3;
+      album.visible = true; son.root.updateMatrixWorld(true); album.position.copy(son.body.localToWorld(v3(0, 1.15, 0.62))); album.rotation.set(-0.35, 0.2, 0); albumCover.rotation.y = -smooth(0.0, 0.35, k) * 2.9;
+      album.updateMatrixWorld(true); const pc = albumPhoto.getWorldPosition(v3(0, 0, 0)), n = v3(0, 0, 1).applyQuaternion(album.quaternion);
+      cp = pc.clone().addScaledVector(n, lerp(1.9, 1.25, smooth(0.3, 1, k))).add(v3(0.0, 0.05, 0)); lk = pc; f = 40;
+    } else if (t < K15 + 0.0 && t < K13) { // S13: push into the first girl (red glasses) — "¡Tu madre!"
+      const k = (t - K12) / (K13 - K12); place(son, BK.x + 1.8, BK.z + 1.6, 0.2); son.armL.rotation.set(-1.2, 0, 0.15); son.armR.rotation.set(-1.2, 0, -0.15);
+      album.visible = true; son.root.updateMatrixWorld(true); album.position.copy(son.body.localToWorld(v3(0, 1.15, 0.62))); album.rotation.set(-0.35, 0.2, 0); albumCover.rotation.y = -2.9;
+      album.updateMatrixWorld(true); const tg = albumPhoto.localToWorld(v3(-0.144, 0.12, 0)), n = v3(0, 0, 1).applyQuaternion(album.quaternion);
+      const pc = albumPhoto.getWorldPosition(v3(0, 0, 0)); const z = smooth(0, 0.8, k); cp = pc.clone().lerp(tg, z).addScaledVector(n, lerp(1.25, 0.72, z)); lk = pc.clone().lerp(tg, z); f = 40; shake = k > 0.1 ? 0.004 : 0;
+    } else if (t >= K15 && t < K16) { // S16: CLOSE-UP mum — he holds the photo up, her glasses fog, she blushes
+      const k = (t - K15) / (K16 - K15); place(mom, LX + 1.1, 1.2, -0.25); expr(mom, k < 0.25 ? 'wonder' : 'uhoh', t); if (momTalks(t)) mom.talk(t, 0.7); breathe(mom, t, 3);
+      momGl.lens.opacity = 0.85 * smooth(0.15, 0.55, k); mom.mats.skin.color.copy(skins.get(mom)).lerp(new THREE.Color(0xff6a6a), 0.55 * smooth(0.1, 0.6, k)); mom.head.rotation.set(0.05, 0.15, Math.sin(t * 9) * 0.05);
+      mom.armL.rotation.set(-1.0, 0, -0.25 + Math.sin(t * 10) * 0.1); mom.armR.rotation.set(-1.0, 0, 0.25 - Math.sin(t * 10) * 0.1);
+      const h = hw(mom); steam.forEach((s, i) => { const q = ((t - K15) * 1.4 + i / 6) % 1, sd = i % 2 ? 1 : -1; if (k < 0.3) return; s.position.copy(h).add(v3(sd * (0.55 + q * 0.6), 0.2 + q * 0.3, 0)); s.scale.setScalar(0.6 + q * 1.4); });
+      steamM.opacity = 0.8;
+      photoOn = true; const fwd = v3(Math.sin(-0.25), 0, Math.cos(-0.25)); photo.position.copy(h).addScaledVector(fwd, 1.2).add(v3(-0.55, -0.75, 0)); photo.rotation.set(0.1, -0.25 + Math.PI, Math.sin(t * 3) * 0.05);
+      cp = h.clone().addScaledVector(fwd, lerp(3.0, 2.75, k)).add(v3(-0.35, -0.05, 0)); lk = h.clone().add(v3(-0.2, -0.3, 0)); f = 40;
+    } else if (t >= K16 && t < K17) { // S17: she lunges for the album, he holds it out of reach
+      const k = (t - K16) / (K17 - K16); place(mom, LX + 0.6 + k * 0.2, 1.3, -1.2); expr(mom, 'uhoh', t); mom.mats.skin.color.copy(skins.get(mom)).lerp(new THREE.Color(0xff6a6a), 0.4); momGl.lens.opacity = 0.4;
+      mom.armR.rotation.set(-1.5 + Math.sin(t * 12) * 0.25, 0, 0.5); mom.armL.rotation.set(-1.6, 0, -0.1); mom.body.rotation.x = 0.2;
+      place(son, LX - 0.9, 1.0, 0.9); expr(son, 'grin', t); son.armR.rotation.set(0, 0, 2.3 + Math.sin(t * 6) * 0.1); son.armL.rotation.set(0, 0, -0.8); son.body.rotation.z = 0.12;
+      album.visible = true; album.position.copy(handW(son.handR, v3(0, -0.15, 0.05))); album.rotation.set(0.1, 0.9, 0.4); albumCover.rotation.y = -0.6;
+      cp = v3(LX + lerp(0.6, 0.3, k), 2.0, 7.6); lk = v3(LX - 0.2, 1.75, 0.6); f = 42;
+    } else if (t >= K17 && t < K19) { // S18 (high-angle general) + S19 (low tracking): chase around the sofa
+      const C0 = lv(0.2, -0.5), rx = 2.55, rz = 1.45, w = -2.7, a0 = t < K18 ? 3.7 + (t - K17) * w : 2.5 + (t - K18) * -2.2;
+      [[son, a0], [mom, a0 - 0.95]].forEach(([ch, a]) => { const x = C0.x + Math.cos(a) * rx, z = C0.z + Math.sin(a) * rz, ta = Math.atan2(-Math.sin(a) * rx * w, Math.cos(a) * rz * w);
+        place(ch, x, z, Math.atan2(Math.sin(a) * rx * (w < 0 ? 1 : -1), -Math.cos(a) * rz * (w < 0 ? 1 : -1))); walk(ch, t * 1.4, 0.85, 12); ch.body.rotation.x = 0.18; });
+      expr(son, 'grin', t); expr(mom, 'scream', t, 0.9); mom.mats.skin.color.copy(skins.get(mom)).lerp(new THREE.Color(0xff6a6a), 0.35); son.armR.rotation.set(0, 0, 2.4); mom.armR.rotation.set(-1.7, 0, 0.2); mom.armL.rotation.set(-1.7, 0, -0.2);
+      album.visible = true; album.position.copy(handW(son.handR, v3(0, -0.15, 0.05))); album.rotation.set(0.1, 0.9, 0.4); albumCover.rotation.y = -0.6;
+      if (t < K18) { const k = (t - K17) / (K18 - K17); cp = v3(LX + lerp(1.8, 1.2, k), 3.85, 6.9); lk = v3(LX + 0.3, 0.6, -0.9); f = 44; }
+      else { const sp = son.root.position; cp = v3(lerp(sp.x, LX + 0.3, 0.5), 1.1, 7.6); lk = v3(lerp(sp.x, LX + 0.3, 0.5), 1.5, sp.z - 0.5); f = 42; }
+    } else if (t >= K19 && t < K20) { // S20: she stops, out of breath and out of arguments; he hugs the album
+      const k = (t - K19) / (K20 - K19); place(mom, LX + 1.6, 0.6, -0.75); expr(mom, 'uhoh', t); mom.mouthO.scale.set(1.0, 0.8 + Math.sin(t * 12) * 0.3, 1); mom.body.rotation.x = 0.35; breathe(mom, t * 2.5, 4);
+      mom.armL.rotation.set(-0.6, 0, -0.1); mom.armR.rotation.set(-1.0 + Math.sin(t * 2) * 0.3, 0, 0.6); mom.head.rotation.set(-0.15, 0.1, Math.sin(t * 3) * 0.1);
+      mom.mats.skin.color.copy(skins.get(mom)).lerp(new THREE.Color(0xff6a6a), 0.3);
+      place(son, LX - 1.0, 0.9, 0.55); expr(son, 'sad', t); son.armL.rotation.set(-1.2, 0, 0.3); son.armR.rotation.set(-1.2, 0, -0.3);
+      album.visible = true; son.root.updateMatrixWorld(true); album.position.copy(son.body.localToWorld(v3(0, 1.05, 0.5))); album.rotation.set(0.0, 0.55, 0); albumCover.rotation.y = 0;
+      cp = v3(LX + lerp(-2.6, -2.2, k), 2.2, 6.6); lk = v3(LX + 0.4, 1.4, 0.2); f = 42;
+    }
+  }
+  fov(f); const P = Array.isArray(cp) ? cp : [cp.x, cp.y, cp.z]; setCam(camera, P, Array.isArray(lk) ? lk : [lk.x, lk.y, lk.z], shake, t);
+  // tickets follow the son's hands and face the camera
+  tickets.forEach((tk, i) => { tk.visible = ticketsOn; if (!ticketsOn) { tk.position.y = -50; return; } const h = i ? son.handR : son.handL; tk.position.copy(handW(h, v3(0, -0.05, 0.12))).add(v3(0, 0.14, 0)); tk.lookAt(camera.position); tk.rotateZ((i ? -1 : 1) * 0.25 + Math.sin(t * 14 + i) * 0.08); });
+  if (photoOn) photo.lookAt(camera.position);
+}
+function cp0x(x) { return x; }
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.55 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe0b0'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function flash(q, d = 0.12, c = '255,255,255') { if (q < 0 || q > d) return; fx.fillStyle = `rgba(${c},${0.85 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, 'rgba(20,12,50,.32)'); g.addColorStop(0.65, 'rgba(20,12,50,.1)'); g.addColorStop(1, 'rgba(20,12,50,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 600); }
+function bubble(t, t0, t1, x, y, lines, {size = 62, tx = -60, tail = 'down'} = {}) {
+  if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.25)) * clamp((t1 - t) / 0.12); const g = fx; g.save(); g.translate(x, y); g.scale(s, s); g.font = `800 ${size}px B`;
+  const w = Math.max(...lines.map(l => g.measureText(l).width)) + 90, lh = size * 1.08, h = lines.length * lh + 50;
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#1b2147'; g.lineWidth = 9; rr(g, -w / 2, -h / 2, w, h, 44); g.fill(); g.stroke();
+  const sy = tail === 'down' ? 1 : -1; g.beginPath(); g.moveTo(tx - 26, sy * (h / 2 - 5)); g.lineTo(tx - 50, sy * (h / 2 + 60)); g.lineTo(tx + 26, sy * (h / 2 - 5)); g.closePath(); g.fill(); g.stroke(); g.fillRect(tx - 30, sy > 0 ? h / 2 - 16 : -h / 2 + 2, 60, 14);
+  g.fillStyle = '#ff3d6e'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, 0, -h / 2 + 25 + lh * (i + 0.5) + 4)); g.restore(); }
+function notes(t, t0, t1, x, y) { if (t < t0 || t > t1) return; fx.save(); fx.font = '800 80px B'; fx.textAlign = 'center'; for (let i = 0; i < 4; i++) { const q = ((t - t0) * 0.9 + i * 0.25) % 1; fx.globalAlpha = Math.sin(q * Math.PI); fx.fillStyle = ['#ffc928', '#ff5d7a', '#5ed0c0', '#ffffff'][i]; fx.fillText(i % 2 ? '♫' : '♪', x + Math.sin(q * 6 + i) * 40 - 60 + i * 30, y - q * 260); } fx.restore(); }
+function ring(t, t0, t1, p) { if (t < t0 || t > t1) return; const [x, y] = L.proj(p); const q = clamp((t - t0) / 0.3); fx.save(); fx.strokeStyle = '#ff3d6e'; fx.lineWidth = 20; fx.beginPath(); fx.ellipse(x, y, 230, 260, 0, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2); fx.stroke(); fx.restore();
+  darkPill(fx, t, t0 + 0.12, t1, 'TU MADRE', {x: clamp(x - 150, 40, W - 380), y: y + 330, dot: '#ff3d6e', size: 52}); }
+function overlays(t) {
+  topShade();
+  [K2, K4, K6, K8, K10, K12, K14, K16, K17, K18, K19].forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
+  whip(t - K5, 1); whip(t - K9, -1); flash(t - K13, 0.16, '255,236,200'); flash(t - K15, 0.1); flash(t - SPL, 0.08); flash(t - K20, 0.06);
+  bubble(t, ws(17) - 0.05, K5 - 0.03, 540, 1420, ['«¿Y si tus amigos se tiran', 'por un puente, tú también?»'], {size: 56, tx: 150, tail: 'up'});
+  darkPill(fx, t, K5 + 0.05, K6 - 0.02, 'PUENTE OFICIAL · TU BARRIO', {x: 60, y: 1330, dot: '#ffc928'});
+  dataCard(fx, t, ws(30) - 0.08, K7 - 0.03, 16, {label: 'VIGILANDO EL PUENTE', unit: 'AÑOS', y: 1360, from: 0, dur: 1.1});
+  dataCard(fx, t, ws(35) - 0.08, K9 - 0.03, t < ws(40) - 0.04 ? '¿?' : '0', {label: 'AMIGOS QUE SE HAN TIRADO', y: 1380, color: t < ws(40) - 0.04 ? '#ffffff' : '#ffd21a'});
+  if (t >= K12 && t < K13) { album.updateMatrixWorld(true); ring(t, K12 + 0.05, K13 - 0.02, albumPhoto.localToWorld(v3(-0.144, 0.12, 0))); }
+  notes(t, K13, K14, 860, 1150);
+  darkStamp(fx, t, K13 + 0.12, K14 - 0.04, 'VERANO 1992', 'info', {y: 1380});
+  bubble(t, K15 - 0.02, K16 - 0.04, 540, 1400, ['«Eso... eso era', 'otra época.»'], {size: 70, tx: 120, tail: 'up'});
+  darkStamp(fx, t, ws(78) - 0.05, K19 - 0.03, 'SIN CONCIERTO', 'bad', {y: 1380});
+  darkStamp(fx, t, ws(81) - 0.05, K20 - 0.03, 'MADRE: SIN ARGUMENTOS', 'good', {y: 1380, size: 66});
+  ctaBanner(fx, t, K20 + 0.05, END - 0.55, 'SÍGUEME PARA MÁS DATOS RAROS');
+}
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.18, trim: K13, fadeOut: [K13 - 0.3, 0.3]},
+  {f: 'sfx/cassette.mp3', t: K13 + 0.02, v: 0.42, trim: K15 - K13 - 0.02, fadeOut: [K15 - K13 - 0.5, 0.45]},
+  {f: 'sfx/bed.mp3', t: K15, v: 0.18, skip: 4, trim: END - K15, fadeOut: [END - K15 - 0.6, 0.55]},
+  {f: 'sfx/tickets.mp3', t: 0.0, v: 1.6},
+  {f: 'sfx/whoosh.mp3', t: K5 - 0.18, v: 0.35},
+  {f: 'sfx/beep.mp3', t: K5 + 0.35, v: 0.3},
+  {f: 'sfx/years.mp3', t: K6, v: 1.6, trim: K7 - K6 + 0.05, fadeOut: [K7 - K6 - 0.3, 0.3]},
+  {f: 'sfx/quack.mp3', t: DUCKJ - 0.25, v: 0.7},
+  {f: 'sfx/whoosh.mp3', t: K9 - 0.12, v: 0.3},
+  {f: 'sfx/dust.mp3', t: K9 + 0.15, v: 0.7},
+  {f: 'sfx/cheer.mp3', t: SPL - 1.32, v: 0.5},
+  {f: 'sfx/fog.mp3', t: K15 + 0.2, v: 0.6},
+  {f: 'sfx/chase.mp3', t: K17, v: 1.5, trim: K19 - K17, fadeOut: [K19 - K17 - 0.3, 0.3]},
+  {f: 'sfx/stamp.mp3', t: ws(78) - 0.05, v: 1.1},
+  {f: 'sfx/stamp.mp3', t: ws(81) - 0.05, v: 1.1},
+  {f: 'sfx/tickets.mp3', t: K20, v: 1.6},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
