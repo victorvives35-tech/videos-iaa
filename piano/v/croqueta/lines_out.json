@@ -1,0 +1,74 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si en el plato queda la última croqueta, nunca la cojas. Se llama «la de la vergüenza», y nadie la toca.",
+  "t0": 0,
+  "t1": 6.524,
+  "w0": 0,
+  "w1": 20
+ },
+ {
+  "i": 1,
+  "v": "alice",
+  "text": "[cheerful] Cógela tú, que yo ya no puedo más.",
+  "t0": 6.724,
+  "t1": 9.006,
+  "w0": 21,
+  "w1": 28
+ },
+ {
+  "i": 2,
+  "v": "lily",
+  "text": "[sweet] No, no, para el niño.",
+  "t0": 9.156,
+  "t1": 10.785,
+  "w0": 29,
+  "w1": 33
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Tres horas de negociación. [whispers] Interviene la ONU.",
+  "t0": 10.8,
+  "t1": 13.768,
+  "w0": 34,
+  "w1": 40
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[excited] Y entonces llega tu padre de trabajar...",
+  "t0": 13.816,
+  "t1": 15.696,
+  "w0": 41,
+  "w1": 47
+ },
+ {
+  "i": 5,
+  "v": "roger",
+  "text": "[cheerful] ¡Anda, una croqueta!",
+  "t0": 16.146,
+  "t1": 17.785,
+  "w0": 48,
+  "w1": 50
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[laughs] Y se la come. Así que lo más probable es que te quedes sin croqueta... [whispers] y tu padre sin saber por qué nadie le habla.",
+  "t0": 18.505,
+  "t1": 24.143,
+  "w0": 51,
+  "w1": 75
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 24.223,
+  "t1": 25.853,
+  "w0": 76,
+  "w1": 80
+ }
+]
