@@ -48,7 +48,7 @@ export async function build(ctx) {
   const sky = K.sky(scene, {}); sky.visible = false;
   const space = IK.spaceSky(scene, { seed: 27, nebula: ['#5a2a8a', '#2a4a9a', '#a8304a', '#1a6a7a'] }); space.visible = false;
   // the empty space between the stars: a lighter navy so the near-empty frames never read as black
-  const spaceX = IK.spaceSky(scene, { seed: 33, top: '#232a66', mid: '#2c3474', bottom: '#2a2462', nebula: ['#6a3a9a', '#3a5aaa', '#a84a6a', '#2a7a8a'] }); spaceX.visible = false;
+  const spaceX = IK.spaceSky(scene, { seed: 33, top: '#3c4696', mid: '#46509e', bottom: '#4a4294', nebula: ['#6a3a9a', '#3a5aaa', '#a84a6a', '#2a7a8a'] }); spaceX.visible = false;
   const skyOf = (top, mid, hor) => () => { sky.visible = true; space.visible = false; spaceX.visible = false; sky.setColors(top, mid, hor); };
   const spaceOn = () => { sky.visible = false; space.visible = true; spaceX.visible = false; };
   const spaceXOn = () => { sky.visible = false; space.visible = false; spaceX.visible = true; };
