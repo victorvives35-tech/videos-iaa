@@ -9,6 +9,7 @@ Este script prepara todo lo demás:
   python3 scripts/publish.py prep X            # build/X/upload.mp4 (<= 95 MB, 1080x1920)
   python3 scripts/publish.py host X            # lo sube a un repo temporal de Hugging Face -> URL pública
   python3 scripts/publish.py book X SLOT ID    # apunta el vídeo de YouTube en publish/schedule.json
+                                               # (vídeo largo: book X SLOT ID long; su hueco va aparte del calendario)
   python3 scripts/publish.py unhost X          # borra la copia de Hugging Face en cuanto YouTube la ha descargado
 
 `host`/`unhost` necesitan `pip install huggingface_hub hf_xet` y el token de escritura de Hugging Face
@@ -125,11 +126,11 @@ def unhost(story):
     print(json.dumps({'deleted': f'{repo}/{story}.mp4', 'repo_deleted': not left}))
 
 
-def book(story, slot, video_id):
+def book(story, slot, video_id, kind='short'):
     rows = [r for r in load() if r['story'] != story]
     assert slot not in {r['slot'] for r in rows}, f'el hueco {slot} ya está ocupado'
-    rows.append({'slot': slot, 'story': story, 'video_id': video_id,
-                 'url': f'https://youtube.com/shorts/{video_id}'})
+    url = f'https://youtube.com/watch?v={video_id}' if kind == 'long' else f'https://youtube.com/shorts/{video_id}'
+    rows.append({'slot': slot, 'story': story, 'video_id': video_id, 'kind': kind, 'url': url})
     save(rows)
     print(json.dumps(rows[-1] if rows[-1]['story'] == story else [r for r in rows if r['story'] == story][0]))
 
