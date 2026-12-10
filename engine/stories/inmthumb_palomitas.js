@@ -159,6 +159,8 @@ export async function build(ctx) {
       const k = kernel(i, 0.004); k.scale.setScalar(0.05 + 0.012 * hash(i, 84)); k.position.set(Math.cos(a) * rr, h, Math.sin(a) * rr); k.rotation.set(hash(i, 85) * 6, hash(i, 86) * 6, 0); bucket.add(k); }
   }
   const flying = Array.from({ length: 18 }, (_, i) => { const k = kernel(i + 7); R.add(k); return k; });
+  // the hoodie zipper reads as a straw from below: off
+  for (const m of [...you.torso.children]) if (m.isMesh && m.geometry?.parameters?.width === 0.012 && m.geometry.parameters.height === 0.42) m.visible = false;
   const held = kernel(4, 0.005); held.scale.setScalar(0.05); held.position.set(0, -0.06, 0.05); you.arms.find((a) => a.side === -1).grip.add(held);
 
   // ---------------------------------------------------------------- debris (near camera) and the cracked Earth (far)
@@ -265,7 +267,7 @@ export async function build(ctx) {
 
   const shots = {};
   for (const k of ['a', 'b', 'c']) shots[k] = { set: 's', cam: still(FR[k]), hand: 'locked', dofAware: false, dof: 0.00025, maxblur: 0.003,
-    act(c) { const t = c.t; pose(t, { fr: FR[k], arm: { b: 'mouth', c: 'hide' }[k] }); cosmos(FR[k], t); nearFx(FR[k], t); c.focus = headW(you); } };
+    act(c) { const t = c.t; pose(t, { fr: FR[k] }); cosmos(FR[k], t); nearFx(FR[k], t); c.focus = headW(you); } };
 
   const env = IK.spaceEnv({ sunDir: [0.6, 0.4, -1], key: '#ffd0a8', I: 2.0, rimCol: '#ff8a3a', rim: 3.2, fill: 0.55, bloom: 0.7, bloomThreshold: 0.9, warm: 0.1, exposure: 1.1 });
   env.sun = ['#ffe0c4', 2.5, 'cam', -1]; env.rim = ['#ff7a30', 4.0, 'cam', 1]; env.fill = ['#8a7ae8', 0.75, 'cam', 1];
