@@ -1,0 +1,50 @@
+{
+  "titulo": "TU CUERPO A LAS 3:00 AM",
+  "serie": "LOS DE DENTRO",
+  "episodio": 1,
+  "voces": {
+    "cerebro":  { "voice_id": "9ZO1spxvhrxOOrY16KSJ", "pitch": 1.04, "color": "#ff7eb6" },
+    "ojo":      { "voice_id": "xIAbv0BYZ5cojoDC3CXk", "pitch": 1.10, "color": "#6fd3ff" },
+    "corazon":  { "voice_id": "CAUZuxZlJAKTgeXNvW7T", "pitch": 1.05, "color": "#ff4d5e" },
+    "estomago": { "voice_id": "iQXWnPwmu2KxbSS9c8R6", "pitch": 0.93, "color": "#ffb347" },
+    "humano":   { "voice_id": "1MxuWc12WPRxDkgfT3kj", "pitch": 1.0,  "color": "#ffffff", "fx": "fuera" }
+  },
+  "musica": {
+    "prompt": "Instrumental only, no vocals. Playful sneaky cartoon comedy underscore: pizzicato strings, marimba, light bassoon and soft shaker, mischievous tiptoe feeling, 112 bpm, clean and minimal so dialogue stays clear, loopable.",
+    "ms": 60000
+  },
+  "sfx": {
+    "alarma":     { "text": "Cartoon emergency alarm klaxon siren, urgent, short", "dur": 1.6 },
+    "latido":     { "text": "Fast pounding cartoon heartbeat, thumping, accelerating", "dur": 3.0 },
+    "tripas":     { "text": "Funny loud stomach growl rumble, cartoon", "dur": 1.5 },
+    "palanca":    { "text": "Big mechanical lever pulled with a heavy metal clunk", "dur": 1.0 },
+    "error":      { "text": "Sad cartoon power down failure sound, descending wah wah", "dur": 1.6 },
+    "ding":       { "text": "Bright idea bell ding, single cartoon lightbulb chime", "dur": 1.0 },
+    "whoosh":     { "text": "Quick airy whoosh swipe transition", "dur": 0.6 },
+    "despertador":{ "text": "Annoying digital alarm clock beeping in the morning", "dur": 2.0 },
+    "pop":        { "text": "Cartoon pop boing, short and cute", "dur": 0.5 },
+    "apagado":    { "text": "Machine powering off, short electric shutdown click and hum fading", "dur": 1.2 }
+  },
+  "pistas": [
+    { "id": "l01", "tipo": "linea", "quien": "humano",   "texto": "[sleepy, mumbling] Un vídeo más... y me duermo.", "antes": 0.35 },
+    { "id": "b01", "tipo": "pausa", "dur": 0.9, "sfx": "alarma", "evento": "alarma" },
+    { "id": "l02", "tipo": "linea", "quien": "cerebro",  "texto": "[shouting, panicked] ¡Alerta! ¡Ha dicho «un vídeo más»! ¡Por cuarta vez!", "antes": 0.0 },
+    { "id": "l03", "tipo": "linea", "quien": "ojo",      "texto": "[whining, dramatic] ¡Llevo dieciocho horas abierto! ¡Me estoy secando!", "antes": 0.12 },
+    { "id": "l04", "tipo": "linea", "quien": "corazon",  "texto": "[nervous, fast] ¡Mañana hay examen a las ocho! ¡Yo acelero por si acaso!", "antes": 0.12, "sfx": "latido" },
+    { "id": "b02", "tipo": "pausa", "dur": 0.9, "sfx": "tripas", "evento": "tripas" },
+    { "id": "l05", "tipo": "linea", "quien": "estomago", "texto": "[casual, sly] Oye... ya que estamos despiertos... ¿pizza?", "antes": 0.0, "sfxFin": "pop" },
+    { "id": "l06", "tipo": "coro",  "quien": ["cerebro", "ojo", "corazon"], "texto": "[shouting] ¡NO!", "antes": 0.25 },
+    { "id": "l07", "tipo": "linea", "quien": "cerebro",  "texto": "[confident, heroic] Tranquilos. Activo el protocolo sueño.", "antes": 0.3 },
+    { "id": "b03", "tipo": "pausa", "dur": 1.7, "sfx": "palanca", "sfx2": "error", "sfx2En": 0.45, "evento": "palanca" },
+    { "id": "l08", "tipo": "linea", "quien": "cerebro",  "texto": "[deadpan, flat] Melatonina... agotada.", "antes": 0.0 },
+    { "id": "l09", "tipo": "linea", "quien": "cerebro",  "texto": "[mischievous] Plan B: le recuerdo la vergüenza de dos mil dieciséis.", "antes": 0.3, "sfx": "ding" },
+    { "id": "l10", "tipo": "linea", "quien": "corazon",  "texto": "[outraged] ¡¿Y eso cómo ayuda?!", "antes": 0.1 },
+    { "id": "l11", "tipo": "linea", "quien": "cerebro",  "texto": "[smug, chuckling] No ayuda. Pero me encanta.", "antes": 0.12 },
+    { "id": "l12", "tipo": "linea", "quien": "humano",   "texto": "[groaning, embarrassed] ¿Por qué le dije «igualmente» al camarero...?", "antes": 0.35, "sfx": "whoosh", "evento": "recuerdo" },
+    { "id": "l13", "tipo": "linea", "quien": "ojo",      "texto": "[crying, desperate] ¡Ahora no duerme nadie!", "antes": 0.15 },
+    { "id": "b04", "tipo": "pausa", "dur": 1.5, "sfx": "despertador", "evento": "manana" },
+    { "id": "l14", "tipo": "linea", "quien": "humano",   "texto": "[exhausted, yawning] Esta noche... me acuesto pronto.", "antes": 0.0 },
+    { "id": "l15", "tipo": "linea", "quien": "cerebro",  "texto": "[deadpan] Mentira.", "antes": 0.25 },
+    { "id": "b05", "tipo": "pausa", "dur": 1.6, "sfx": "apagado", "evento": "fin" }
+  ]
+}

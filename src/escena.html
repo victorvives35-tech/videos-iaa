@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Baloo"; font-weight: 800; src: url("/node_modules/@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Baloo"; font-weight: 700; src: url("/node_modules/@fontsource/baloo-2/files/baloo-2-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Bangers"; src: url("/node_modules/@fontsource/bangers/files/bangers-latin-400-normal.woff2") format("woff2"); }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; transform-origin: 0 0; }
+  canvas#gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+  .capa { position: absolute; left: 0; width: 1080px; text-align: center; pointer-events: none; }
+
+  #sub { top: 1235px; font: 800 104px/1.02 "Baloo"; color: #fff; text-transform: uppercase; letter-spacing: 1px; }
+  #sub .w { display: inline-block; margin: 0 13px; -webkit-text-stroke: 22px #0d0618; paint-order: stroke fill;
+            text-shadow: 0 12px 0 rgba(13,6,24,.55); transform-origin: 50% 70%; }
+  #quien { top: 1150px; }
+  #quien span { display: inline-block; font: 800 44px/1 "Baloo"; padding: 12px 30px 8px; border-radius: 40px; color: #0d0618;
+                background: #fff; box-shadow: 0 6px 0 rgba(13,6,24,.6); letter-spacing: 2px; }
+
+  #titulo { top: 150px; font: 400 150px/0.95 "Bangers"; color: #fff; letter-spacing: 4px; transform-origin: 50% 50%; }
+  #titulo .l { display: block; -webkit-text-stroke: 26px #0d0618; paint-order: stroke fill; text-shadow: 0 14px 0 #0d0618; }
+  #titulo .l2 { color: #ffe14d; font-size: 215px; margin-top: 8px; }
+
+  #chapa { top: 56px; font: 800 34px/1 "Baloo"; color: #fff; letter-spacing: 5px; opacity: .92; }
+  #chapa span { background: rgba(13,6,24,.62); padding: 12px 26px 8px; border-radius: 30px; border: 3px solid rgba(255,255,255,.35); }
+
+  #fin { top: 0; height: 1920px; display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; }
+  #fin .q { font: 400 148px/0.98 "Bangers"; color: #fff; letter-spacing: 4px; -webkit-text-stroke: 24px #0d0618; paint-order: stroke fill;
+            text-shadow: 0 14px 0 #0d0618; max-width: 940px; }
+  #fin .q b { color: #ffe14d; font-weight: 400; }
+  #fin .s { margin-top: 70px; font: 800 58px/1 "Baloo"; color: #0d0618; background: #ffe14d; padding: 26px 48px 18px; border-radius: 60px;
+            box-shadow: 0 10px 0 #0d0618; letter-spacing: 2px; }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="flash"></div>
+  <div id="chapa" class="capa"><span></span></div>
+  <div id="titulo" class="capa"><span class="l l1"></span><span class="l l2"></span></div>
+  <div id="quien" class="capa"><span></span></div>
+  <div id="sub" class="capa"></div>
+  <div id="fin" class="capa">
+    <div class="q">¿Y TÚ A QUÉ HORA<br>TE <b>DUERMES</b>?</div>
+    <div class="s">SÍGUENOS · EP. 2: LUNES 7:00</div>
+  </div>
+</div>
+<script type="module" src="/src/escena.js"></script>
+</body>
+</html>
