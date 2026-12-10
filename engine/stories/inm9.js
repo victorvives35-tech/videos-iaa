@@ -487,7 +487,8 @@ export async function build(ctx) {
       cam: S.cams('void', [camFn((t) => { const [x, y, yaw] = herm(t, [[CT.mem2, -2.6, 1.72, 0.3], [T.autobus + 0.15, -1.95, 1.76, 0.36], [T.hospital - 0.35, -1.0, 2.5, 0.12], [T.hospital + 0.2, 0, 2.97, 0], [T.navidad - 0.3, 1.2, 2.0, -0.2], [T.navidad + 0.3, 1.95, 1.74, -0.36], [CT.mem3, 2.25, 1.72, -0.42]]);
         const fr = A([x, y, x === 0 ? 1.15 : 1.0], { d: 1.95, yaw, pitch: 0.02, sx: 0.5, sy: 0.47, fov: 40 }); return { pos: fr.pos, look: fr.look, fov: 40 }; }, { move: 'truck', size: 'ms' })]),
       act(c) { const t = c.t; sitVoid(t, { yaw: 0, expr: 'happy', at: [[0, polas[0]], [T.hospital - 0.2, polas[1]], [T.navidad - 0.2, polas[2]]], pose: 'idle', mouth: [[0, 0], [T.navidad, 0.3]] });
-        polasAt(t, [0, 0, 0], [T.autobus, T.hospital, T.navidad]); rimGlow(you, 0.6); c.focus = polas[t < T.hospital - 0.2 ? 0 : t < T.navidad - 0.2 ? 1 : 2].getWorldPosition(V()); } },
+        you.root.visible = false; // only the photos: your head only peeked in cut at the frame edges
+        polasAt(t, [0, 0, 0], [T.autobus, T.hospital, T.navidad]); c.focus = polas[t < T.hospital - 0.2 ? 0 : t < T.navidad - 0.2 ? 1 : 2].getWorldPosition(V()); } },
     // «...pero ya no recuerdas nada»: the photos bleach to white and crumble; your face
     mem3: { set: 'void',
       cam: S.cams('void', [S.push(null, A([0.05, 1.45, 0], { yaw: 0.5, pitch: 0.06, d: 3.0, sx: 0.6, sy: 0.47, fov: 40 }), 0.86, { ease: 'io' })]),
