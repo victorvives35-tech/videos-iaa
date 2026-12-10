@@ -1,0 +1,515 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #118 DELGADO — «Estás muy delgado»: grandma scans you at the door, three courses, «un poquito más» x9, you leave rolling with +4 kg and 6 tuppers.
+// Hook: grandma in the hall with scanner glasses sweeping you in the doorway (HUD «DELGADEZ 98 %»). Loop: next Sunday the door opens and the scanner switches on again.
+// Deep look: setup({look:'clean', grade:'deep'}), furnished sets from lib/kit.js (x1.45), dark cards from lib/card.js.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#3f9bf2'], [.6, '#9fd6ff'], [1, '#e8f7ff']]);
+scene.background = SKY; camera.far = 600; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 6) { sun.target.position.copy(p); sun.position.set(p.x + 7, p.y + 14, p.z + 11); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 90}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const put = (o, x, y, z, ry = 0, parent = scene) => { o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const wallMat = (T, w, h) => { const t = T.wall.clone(); t.needsUpdate = true; t.repeat.set(w / T.wallTile, h / T.wallTile); return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+const white = M(0xffffff), SC = 1.45;
+
+// ============================================================ SET 1: grandma's hallway (coral) at the origin ============================================================
+const TH = K.theme('coral'), hall = grp();
+const hallRoom = put(K.room({w: 4.4, d: 4.0, h: 2.8, wall: TH.wall, wallTile: TH.wallTile, floor: TH.floor, floorTile: TH.floorTile, dado: '#8a4a2a', dadoH: 0.9, skirt: TH.skirt, ceiling: '#f3a894'}), 0, 0, 0, 0, hall);
+const outsideTex = canvasTex(256, 512, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h * 0.6); gr.addColorStop(0, '#3f9bf2'); gr.addColorStop(1, '#bfe6ff'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#ffc928'; c.fillRect(30, 120, 200, 260); c.fillStyle = '#fff1dc'; for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) c.fillRect(52 + i * 100, 150 + j * 75, 56, 48); c.fillStyle = '#3b8fd6'; for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) c.fillRect(58 + i * 100, 156 + j * 75, 44, 36);
+  c.fillStyle = '#3fa757'; c.beginPath(); c.arc(40, 250, 60, 0, 7); c.fill(); c.fillStyle = '#7a4a2a'; c.fillRect(32, 280, 16, 110);
+  c.fillStyle = '#d9603f'; c.fillRect(0, 380, w, h); c.fillStyle = '#b84a2e'; for (let i = 0; i < 6; i++) c.fillRect(0, 380 + i * 24, w, 3); });
+const hDoor = put(K.door({color: '#263a7a', frame: '#ffc928', knob: '#ffc928', hinge: 'right'}), -2.2, 0, -0.3, Math.PI / 2, hall);
+hDoor.hall.material = new THREE.MeshBasicMaterial({map: outsideTex});
+put(K.coatRack({coat: '#3b6fd6', hat: '#ffc928'}), -1.85, 0, -1.6, 0.5, hall);
+put(K.mirror({w: 0.5, h: 1.0, frame: '#ffc928'}), -2.2, 1.55, 1.0, Math.PI / 2, hall);
+put(K.dresser({w: 1.0, h: 0.8, drawers: 3, color: '#2f8f8a', knob: '#ffc928'}), 0.4, 0, -1.78, 0, hall);
+put(K.vase({h: 0.32, color: '#ffc928'}), 0.6, 0.8, -1.8, 0, hall); put(K.bookStack({n: 3, seed: 5}), 0.15, 0.8, -1.8, 0, hall);
+put(K.picture({art: 'hills', frame: '#ffc928', w: 0.6, h: 0.5}), 0.4, 1.75, -2.0, 0, hall);
+put(K.picture({art: 'portrait', frame: '#fff1dc', w: 0.36, h: 0.46, seed: 2}), -0.65, 1.95, -2.0, 0, hall);
+put(K.picture({art: 'sun', frame: '#ffc928', w: 0.34, h: 0.34}), 1.2, 2.0, -2.0, 0, hall);
+put(K.plant({h: 1.25}), 1.75, 0, -1.6, 0, hall);
+put(K.rug({w: 2.4, d: 1.1, color: pat.diamonds('#263a7a', '#2f4690'), tile: 0.35, border: '#ffc928'}), -0.7, 0, -0.3, 0, hall);
+put(K.ceilingLamp({shade: '#ffc928'}), -0.3, 2.8, -0.2, 0, hall);
+put(K.basket({color: '#d9a15c'}), -1.85, 0, 0.55, 0, hall);
+put(K.wallShelf({w: 0.8, seed: 6}), 2.2, 1.55, -0.6, -Math.PI / 2, hall);
+put(K.clock({rim: '#263a7a'}), 2.2, 2.2, 0.5, -Math.PI / 2, hall);
+put(K.radiator({w: 0.8, color: '#ffc928'}), 2.17, 0, 0.9, -Math.PI / 2, hall);
+hall.scale.setScalar(SC);
+const DOORP = v3(-2.75, 0, -0.43); // the doorway (world): where you stand at the hook
+// bathroom scale (hand-built) in the hall
+const scaleTex = {}; ['0', '+4'].forEach(k => scaleTex[k] = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#171a45'; rr(g, 0, 0, w, h, 20); g.fill(); g.fillStyle = '#ff4d5e'; g.font = '800 84px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k === '0' ? '0,0' : '+4 kg', w / 2, h / 2 + 4); }));
+const bscale = grp(); { mesh(RB(1.0, 0.14, 1.0, 0.06), M('#2fb3a8'), 0, 0.07, 0, bscale); bscale.disp = mesh(new THREE.PlaneGeometry(0.44, 0.22), new THREE.MeshBasicMaterial({map: scaleTex['0']}), 0, 0.145, 0.3, bscale, false); bscale.disp.rotation.x = -Math.PI / 2; }
+const SCALEP = v3(-1.55, 0, 0.75); bscale.position.copy(SCALEP);
+
+// ============================================================ SET 2: dining room (burgundy) + kitchen glimpse (teal), x = DX ============================================================
+const DX = 40, TB = K.theme('burgundy'), TK = K.theme('teal'), dining = grp(); dining.position.x = DX;
+const dRoom = put(K.room({w: 5.6, d: 4.6, h: 2.9, wall: TB.wall, wallTile: TB.wallTile, floor: TB.floor, floorTile: TB.floorTile, dado: '#6b3f26', dadoH: 0.9, skirt: TB.skirt, ceiling: '#d99ab0', right: false}), 0, 0, 0, 0, dining);
+{ const xw = 2.87; [[-1.65, 1.3], [1.35, 1.9]].forEach(([z, l]) => { box(0.14, 2.9, l, wallMat(TB, l, 2.9), xw, 1.45, z, dining, false); box(0.02, 0.9, l, M('#6b3f26'), xw - 0.08, 0.45, z, dining, false); box(0.05, 0.06, l, M('#5a341f'), xw - 0.09, 0.9, z, dining, false); });
+  box(0.14, 0.7, 1.4, wallMat(TB, 1.4, 0.7), xw, 2.55, -0.3, dining, false); [-1.0, 0.4].forEach(z => box(0.2, 2.2, 0.08, M('#ffc928'), xw - 0.02, 1.1, z, dining, false)); box(0.2, 0.08, 1.48, M('#ffc928'), xw - 0.02, 2.2, -0.3, dining, false); }
+const kRoom = put(K.room({w: 3.0, d: 4.6, h: 2.9, wall: TK.wall, wallTile: TK.wallTile, floor: pat.tiles('#d9603f', '#b84a2e', {n: 2}), floorTile: 0.8, skirt: TK.skirt, ceiling: '#9fd8d2', left: false}), 4.44, 0, 0, 0, dining);
+put(K.counter({w: 1.9, body: '#ff7a59', top: '#ffc928', hob: 0.1, uppers: false, splash: pat.tiles('#ffc928', '#e0a81c', {n: 2})}), 5.63, 0, -0.35, -Math.PI / 2, dining);
+put(K.fridge({color: '#ff8fa8'}), 5.45, 0, -1.9, 0, dining);
+put(K.win({w: 0.9, h: 0.8, curtain: '#e8455f', open: 0.2}), 4.3, 1.85, -2.3, 0, dining);
+// the tower of steaming pots on the hob (to the ceiling)
+const POTS = grp(dining); POTS.position.set(5.55, 0.9, -0.45);
+{ let y = 0; [[0.3, 0.32, '#e8455f'], [0.27, 0.3, '#2fb3a8'], [0.25, 0.3, '#ffc928'], [0.24, 0.28, '#3b6fd6'], [0.22, 0.28, '#ff7a59'], [0.2, 0.26, '#8e5bd6']].forEach(([r, h, c], i) => {
+    mesh(new THREE.CylinderGeometry(r, r * 0.95, h, 24), M(c), (i % 2 ? 0.03 : -0.03), y + h / 2, 0, POTS); mesh(new THREE.TorusGeometry(r, 0.025, 6, 24), M('#2b2540'), (i % 2 ? 0.03 : -0.03), y + h, 0, POTS, false).rotation.x = Math.PI / 2;
+    [-1, 1].forEach(s => box(0.1, 0.04, 0.05, M('#2b2540'), s * (r + 0.05), y + h * 0.75, 0, POTS, false)); y += h + 0.02; }); }
+put(K.table({w: 1.8, d: 1.0, top: '#6b3f26', cloth: pat.flowers('#e8a21c', '#ff7a3d', '#7c2242', {r: 0.07}), clothTile: 0.35}), 0, 0, 0.1, 0, dining);
+const sonChair = put(K.chair({color: '#2fb3a8'}), 0, 0, -0.62, 0, dining);
+put(K.chair({color: '#2fb3a8'}), -1.15, 0, 0.1, Math.PI / 2, dining); put(K.chair({color: '#2fb3a8'}), 1.2, 0, 0.35, -Math.PI / 2, dining);
+put(K.dresser({w: 1.6, h: 0.85, drawers: 2, cols: 2, color: '#2f6f8f', knob: '#ffc928'}), -1.7, 0, -2.05, 0, dining);
+// figurines on the sideboard (hand-built): ballerina, dog, bell, little vase
+{ const f = grp(dining); f.position.set(-1.7, 0.85, -2.05);
+  mesh(new THREE.ConeGeometry(0.07, 0.12, 16), M('#ff8fa8'), -0.6, 0.1, 0, f); mesh(new THREE.SphereGeometry(0.035, 12, 10), M('#ffe0c4'), -0.6, 0.19, 0, f); mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.04, 16), M('#fff1dc'), -0.6, 0.02, 0, f);
+  mesh(new THREE.SphereGeometry(0.06, 12, 10), M('#c98f5a'), -0.3, 0.06, 0, f).scale.set(1.4, 1, 1); mesh(new THREE.SphereGeometry(0.045, 12, 10), M('#c98f5a'), -0.22, 0.12, 0, f); [-1, 1].forEach(s => mesh(new THREE.SphereGeometry(0.02, 8, 6), M('#6b3f26'), -0.22, 0.15, s * 0.03, f));
+  mesh(new THREE.SphereGeometry(0.07, 16, 10, 0, 7, 0, Math.PI / 2), M('#ffc928'), 0.25, 0.0, 0, f); mesh(new THREE.SphereGeometry(0.02, 8, 6), M('#ffc928'), 0.25, 0.09, 0, f);
+  const v = K.vase({h: 0.26, color: '#ff5d7a'}); v.position.set(0.55, 0, 0); f.add(v); }
+// grandpa's portrait (hand-built frame, face changes: smile / grimace)
+const gpFace = k => canvasTex(256, 320, (g, w, h) => { g.fillStyle = '#2f6f8f'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a3a8a'; g.beginPath(); g.ellipse(w / 2, h * 1.02, w * 0.42, h * 0.32, 0, 0, 7); g.fill();
+  g.fillStyle = '#fff1dc'; g.beginPath(); g.moveTo(w / 2 - 30, h * 0.72); g.lineTo(w / 2, h * 0.84); g.lineTo(w / 2 + 30, h * 0.72); g.fill();
+  g.fillStyle = '#f3c6a0'; g.beginPath(); g.ellipse(w / 2, h * 0.44, w * 0.24, h * 0.22, 0, 0, 7); g.fill(); g.fillStyle = '#e9e6f2'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(w / 2 + s * w * 0.22, h * 0.38, 18, 30, 0, 0, 7); g.fill(); });
+  g.fillStyle = '#e9e6f2'; g.beginPath(); g.ellipse(w / 2, h * 0.55, 52, 16, 0, 0, 7); g.fill(); g.strokeStyle = '#2b2540'; g.lineWidth = 5; g.lineCap = 'round';
+  if (k === 'ok') { [-1, 1].forEach(s => { g.beginPath(); g.arc(w / 2 + s * 26, h * 0.42, 14, 0, 7); g.stroke(); g.fillStyle = '#2b2540'; g.beginPath(); g.arc(w / 2 + s * 26, h * 0.42, 5, 0, 7); g.fill(); }); g.beginPath(); g.arc(w / 2, h * 0.6, 18, 0.2, Math.PI - 0.2); g.stroke(); }
+  else { [-1, 1].forEach(s => { g.beginPath(); g.moveTo(w / 2 + s * 14, h * 0.38); g.lineTo(w / 2 + s * 38, h * 0.42); g.lineTo(w / 2 + s * 14, h * 0.46); g.stroke(); }); g.beginPath(); g.moveTo(w / 2 - 26, h * 0.63);
+    for (let i = 0; i <= 6; i++) g.lineTo(w / 2 - 26 + i * 8.7, h * 0.63 + (i % 2 ? -7 : 7)); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(w * 0.7, h * 0.08); g.lineTo(w * 0.62, h * 0.22); g.lineTo(w * 0.72, h * 0.3); g.stroke(); } });
+const GPF = {ok: gpFace('ok'), ouch: gpFace('ouch')};
+const portrait = grp(dining); portrait.position.set(-1.7, 1.85, -2.3);
+mesh(RB(0.82, 0.98, 0.06, 0.03), M('#ffc928'), 0, 0, 0.03, portrait); mesh(RB(0.7, 0.86, 0.065, 0.02), M('#c98f1c'), 0, 0, 0.035, portrait, false);
+const gpPic = mesh(new THREE.PlaneGeometry(0.6, 0.75), new THREE.MeshStandardMaterial({map: GPF.ok, roughness: 1}), 0, 0, 0.07, portrait, false);
+const gpBuckle = grp(portrait); gpBuckle.position.set(0.12, 0.2, 0.09); gpBuckle.rotation.z = 0.4;
+const gpBelt = grp(portrait); { const bm = M('#6b3f26'); box(0.08, 0.7, 0.02, bm, 0.36, -0.25, 0.08, gpBelt, false).rotation.z = 0.15; box(0.08, 0.5, 0.02, bm, -0.33, -0.2, 0.08, gpBelt, false).rotation.z = -0.2; box(0.75, 0.08, 0.02, bm, 0, 0.47, 0.08, gpBelt, false); }
+const dClock = put(K.clock({rim: '#ffc928'}), 0.2, 2.35, -2.3, 0, dining); dClock.set(14, 5);
+put(K.win({w: 1.0, h: 1.1, curtain: TB.curtain, open: 0.3}), 1.65, 1.75, -2.3, 0, dining);
+const dLamp = put(K.ceilingLamp({shade: '#ffc928', r: 0.3}), 0, 2.9, 0.1, 0, dining);
+put(K.rug({w: 3.0, d: 2.3, color: pat.stripes(TB.rug, '#2d5d84', {n: 2}), tile: 0.45}), 0, 0, 0.0, 0, dining);
+put(K.plant({h: 1.2}), 2.45, 0, -1.95, 0, dining);
+put(K.picture({art: 'hills', frame: '#ffc928', w: 0.7, h: 0.55}), -2.8, 1.85, 0.4, Math.PI / 2, dining);
+put(K.wallShelf({w: 0.8, seed: 2}), -2.8, 1.6, -1.2, Math.PI / 2, dining);
+put(K.sideTable({top: '#ffc928'}), -2.4, 0, 1.2, 0, dining);
+dining.scale.setScalar(SC);
+const dw = (x, y, z) => v3(DX + x * SC, y * SC, z * SC);
+const PLATE = dw(0, 0.762, -0.2), SEAT = dw(0, 0, -0.62), GRANSERVE = dw(0.78, 0, -0.62);
+const POTW = dw(5.55, 0.9, -0.45), PORTW = dw(-1.7, 1.85, -2.25);
+
+// ============================================================ SET 3: the street (x = SX): grandma's house + a sloping pavement ============================================================
+const SX = -60, street = grp(); street.position.x = SX; const SLOPE = 0.16, X0 = 2.0; // slope starts at local x = X0, goes down to +x
+const gy = x => x <= X0 ? 0 : -(x - X0) * Math.tan(SLOPE); // ground height (local x)
+{ const swT = pat.tiles('#e07a4a', '#c45f35', {n: 2}); swT.repeat.set(16 / 1.2, 4 / 1.2); const swM = new THREE.MeshStandardMaterial({map: swT, roughness: 1});
+  box(16, 0.2, 4, swM, -6, -0.1, 0.5, street, false); box(16, 0.2, 10, M('#6f6aa8'), -6, -0.3, 7.5, street, false);
+  const hill = grp(street); hill.position.set(X0, 0, 0); hill.rotation.z = -SLOPE; const swT2 = swT.clone(); swT2.needsUpdate = true; swT2.repeat.set(24 / 1.2, 4 / 1.2);
+  box(24, 0.2, 4, new THREE.MeshStandardMaterial({map: swT2, roughness: 1}), 12, -0.1, 0.5, hill, false); box(24, 0.2, 10, M('#6f6aa8'), 12, -0.3, 7.5, hill, false);
+  for (let x = 1; x < 24; x += 3) box(1.6, 0.02, 0.2, M('#fff4e6'), x, -0.19, 7.0, hill, false); box(24, 0.24, 0.24, M('#fff4e6'), 12, 0.0, 2.5, hill, false); box(16, 0.24, 0.24, M('#fff4e6'), -6, 0.0, 2.5, street, false);
+  // grandma's house facade (coral), with an open window upstairs
+  const fM = M('#e2573f'), tr = M('#fff1dc'), WX = -4.5, WY = 4.3, WW = 1.7, WH = 1.5, HX0 = -11, HX1 = 1.6, HT = 8;
+  box(WX - WW / 2 - HX0, HT, 0.4, fM, (HX0 + WX - WW / 2) / 2, HT / 2, -1.7, street); box(HX1 - WX - WW / 2, HT, 0.4, fM, (HX1 + WX + WW / 2) / 2, HT / 2, -1.7, street);
+  box(WW, WY - WH / 2, 0.4, fM, WX, (WY - WH / 2) / 2, -1.7, street); box(WW, HT - WY - WH / 2, 0.4, fM, WX, (HT + WY + WH / 2) / 2, -1.7, street);
+  rr; box(WW + 0.3, 0.14, 0.6, tr, WX, WY - WH / 2 - 0.07, -1.45, street); [-1, 1].forEach(s => box(0.12, WH, 0.1, tr, WX + s * (WW / 2 + 0.06), WY, -1.47, street, false)); box(WW + 0.24, 0.12, 0.1, tr, WX, WY + WH / 2 + 0.06, -1.47, street, false);
+  [-1, 1].forEach(s => { const sh = box(0.75, WH + 0.1, 0.06, M('#263a7a'), WX + s * (WW / 2 + 0.5), WY, -1.45, street, false); for (let i = 0; i < 5; i++) box(0.6, 0.04, 0.03, M('#3b5aa0'), WX + s * (WW / 2 + 0.5), WY - 0.6 + i * 0.3, -1.41, street, false); });
+  const inT = TB.wall.clone(); inT.needsUpdate = true; inT.repeat.set(3, 3); box(3, 3, 0.1, new THREE.MeshStandardMaterial({map: inT, roughness: 1}), WX, WY, -3.0, street, false); box(3, 0.1, 1.4, M('#6b3f26'), WX, WY - 1.0, -2.3, street, false);
+  box(HX1 - HX0 + 0.4, 0.4, 0.8, tr, (HX0 + HX1) / 2, HT + 0.2, -1.6, street); box(HX1 - HX0, 0.5, 0.1, M('#b8442f'), (HX0 + HX1) / 2, 0.25, -1.48, street, false);
+  for (const x of [-9, -7.3]) { box(1.0, 1.1, 0.1, tr, x, WY, -1.48, street, false); box(0.84, 0.94, 0.1, M('#8fd3ff'), x, WY, -1.45, street, false); box(1.0, 1.1, 0.1, tr, x, 1.8, -1.48, street, false); box(0.84, 0.94, 0.1, M('#8fd3ff'), x, 1.8, -1.45, street, false); }
+  box(0.8, 0.8, 0.5, M('#e8455f'), -0.1, 1.2, -1.3, street); box(0.6, 0.6, 0.5, M('#ff8fa8'), -0.1, 1.2, -1.28, street, false); // letterbox
+  // the front door (navy, gold frame) + doorbell
+  box(1.7, 3.1, 0.2, M('#ffc928'), -2.2, 1.55, -1.5, street); box(1.4, 2.9, 0.22, M('#263a7a'), -2.2, 1.45, -1.45, street);
+  [[0.5, 0.9], [-0.6, 0.9]].forEach(([y, h]) => box(1.0, h, 0.05, M('#2f4690'), -2.2, 1.45 + y, -1.33, street, false)); mesh(new THREE.SphereGeometry(0.07, 12, 10), M('#ffc928'), -1.75, 1.4, -1.3, street);
+  box(0.24, 0.32, 0.06, M('#fff1dc'), -0.95, 1.6, -1.47, street, false); mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 16), M('#ff4d5e'), -0.95, 1.6, -1.42, street, false).rotation.x = Math.PI / 2;
+  box(2.2, 0.16, 1.0, M('#c45f35'), -2.2, 0.08, -1.0, street); put(K.plant({h: 1.4, pot: '#ffc928'}), -3.6, 0, -1.1, 0, street); put(K.plant({h: 1.2, pot: '#2fb3a8'}), -0.6, 0, -1.1, 0, street);
+  // more houses down the slope + trees, lamps, fences
+  const cols = ['#2f8f8a', '#d99a1c', '#8e5bd6', '#3b6fd6', '#ff8a5c', '#1f6b4a', '#e8455f'];
+  let x = 2.0; for (let i = 0; x < 26; i++) { const w = 4 + rnd(i) * 1.5, h = 7 + rnd(i + 5) * 3; put(K.building({w, h: h + 1.5, color: cols[i % 7], door: ['#ffc928', '#263a7a', '#7c2242'][i % 3], seed: i * 3 + 1}), x + w / 2, gy(x + w) - 1.5, -1.5, 0, street); x += w + 0.05; }
+  for (let i = 0; i < 6; i++) { const tx = 3.5 + i * 4; put(i % 2 ? K.streetLamp() : K.tree({h: 3.4}), tx, gy(tx), i % 2 ? -0.9 : -0.6, 0, street); }
+  put(K.tree({h: 3.6}), -9.5, 0, -0.6, 0, street); put(K.streetLamp(), -6.5, 0, -0.9, 0, street);
+  [[-6, 12, -16, 2], [6, 13, -18, 1.8], [18, 10, -16, 2]].forEach(([cx, cy, cz, s]) => put(K.cloud({s}), cx, cy, cz, 0, street)); }
+const SW = (x, z = 0.3) => v3(SX + x, gy(x), z); // world point on the pavement
+
+// ============================================================ CHARACTERS ============================================================
+const son = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8});
+const gran = makeCharacter2(scene, {hair: 0xe6e6ee, hairStyle: 'bun', shirt: 0xb48be0, pants: 0x7a6a9a, eyes: 0x5a3a22, glasses: true});
+const ALL = [son, gran];
+const rollG = grp(); rollG.add(son.root); // pivot for the rolling exit (identity unless rolling)
+// son: hoodie (hood + strings), belt with buckle, pocket and buttons on a spinning belly group
+const hoodG = grp(son.body); { const hood = mesh(new THREE.TorusGeometry(0.24, 0.11, 10, 24), son.mats.shirt, 0, 1.42, -0.12, hoodG, false); hood.rotation.x = Math.PI / 2 - 0.5; hood.scale.set(1, 1.2, 1);
+  [-1, 1].forEach(s => mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 5), white, s * 0.07, 1.26, 0.25, hoodG, false)); }
+const torso = son.body.children.find(c => c.geometry && c.geometry.type === 'CapsuleGeometry' && Math.abs(c.position.y - 1.08) < 1e-3);
+const waist = son.body.children.find(c => c.geometry && c.geometry.type === 'TorusGeometry' && Math.abs(c.position.y - 0.86) < 1e-3);
+const collar = son.body.children.find(c => c.geometry && c.geometry.type === 'TorusGeometry' && Math.abs(c.position.y - 1.43) < 1e-3);
+const belly = grp(son.body); const pocket = mesh(RB(0.46, 0.22, 0.06, 0.05), M('#e8b520'), 0, 0, 0, belly, false);
+const buttons = [0, 1, 2].map(i => mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 14), M('#fff4e6'), 0, 0, 0, belly, false));
+const belt = mesh(new THREE.TorusGeometry(1, 0.05, 8, 40), M('#6b3f26'), 0, 0, 0, son.body, false); belt.rotation.x = Math.PI / 2;
+const buckleM = M('#ffc928');
+const makeBuckle = parent => { const b = grp(parent); mesh(RB(0.24, 0.17, 0.04, 0.03), buckleM, 0, 0, 0, b, false); mesh(RB(0.14, 0.08, 0.045, 0.02), M('#6b3f26'), 0, 0, 0.002, b, false); box(0.02, 0.12, 0.05, M('#e0a81c'), 0, 0, 0.01, b, false); return b; };
+const buckle = makeBuckle(son.body); const flyBuckle = makeBuckle(scene); flyBuckle.visible = false; makeBuckle(gpBuckle);
+// napkin tied at the neck (two single-sided triangles, checker)
+const napT = pat.checker('#e8455f', '#fff4e6'); napT.repeat.set(4, 4);
+const napkin = grp(son.body); { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.3, 0, 0, 0.3, 0, 0, 0, -0.42, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0.5, 0], 2)); g.computeVertexNormals();
+  mesh(g, new THREE.MeshStandardMaterial({map: napT, roughness: 1}), 0, 0, 0, napkin, false); mesh(new THREE.SphereGeometry(0.06, 10, 8), M('#e8455f'), 0, 0.02, -0.02, napkin, false); }
+function fat(f, spin = 0, strain = 0, t = 0) {
+  const sx = 1 + 1.7 * f, sy = 1 + 0.75 * f, sz = 0.78 + 2.05 * f, cy = 1.08 + 0.12 * f, ax = 0.3 * sx, ay = 0.46 * sy, az = 0.3 * sz, j = strain * Math.sin(t * 60) * 0.02;
+  torso.scale.set(sx + j, sy - j, sz + j); torso.position.y = cy; torso.rotation.x = spin;
+  waist.visible = f < 0.12; collar.position.y = 1.43 + 0.3 * f; hoodG.position.set(0, 0.3 * f, 0.02 * f);
+  son.head.position.set(0, 1.5 + 0.3 * f, 0.03 * f);
+  son.armL.position.set(-(0.36 + 0.5 * f), 1.33 + 0.12 * f, 0); son.armR.position.set(0.36 + 0.5 * f, 1.33 + 0.12 * f, 0);
+  son.legL.position.x = -(0.15 + 0.12 * f); son.legR.position.x = 0.15 + 0.12 * f;
+  belly.position.set(0, cy, 0); belly.rotation.x = spin;
+  const ring = dy => { const k = Math.sqrt(Math.max(0.05, 1 - (dy / ay) ** 2)); return [ax * k, az * k]; };
+  { const dy = -0.22 * sy, [, rz] = ring(dy); pocket.position.set(0, dy, rz - 0.01); pocket.scale.set(1 + 0.8 * f, 1 + 0.4 * f, 1); pocket.rotation.x = -Math.atan2(dy * az, ay * ay) * 0.6; }
+  buttons.forEach((b, i) => { const dy = (0.3 - i * 0.14) * sy, [, rz] = ring(dy), w = strain * Math.sin(t * 50 + i * 2) * 0.12; b.position.set(0, dy, rz + 0.005); b.rotation.set(Math.PI / 2 - dy / ay * 0.9, 0, 0); b.scale.set(1 + w, 1, 1 + w); });
+  const by = lerp(0.9, cy, Math.min(1, f * 1.4)), [rx, rz] = ring(by - cy); belt.position.y = by; belt.scale.set(rx + 0.025 + j, rz + 0.025 + j, 1);
+  buckle.position.set(0, by, rz + 0.04); buckle.rotation.x = 0;
+  napkin.position.set(0, 1.4 + 0.3 * f, 0.22 + 0.62 * f); napkin.rotation.x = -0.15 - 0.6 * f; napkin.scale.setScalar(1 + 0.5 * f);
+}
+// grandma: flowered apron, cardigan edges, scanner lenses + LED
+const apT = pat.flowers('#ff5d7a', '#ffd166', '#fff1dc', {r: 0.08}); apT.repeat.set(1.3, 1.5);
+const apron = grp(gran.body); { const am = new THREE.MeshStandardMaterial({map: apT, roughness: 1, side: THREE.DoubleSide}); mesh(new THREE.CylinderGeometry(0.29, 0.36, 0.6, 20, 1, true, -0.95, 1.9), am, 0, 0.8, 0, apron, false);
+  mesh(new THREE.CylinderGeometry(0.255, 0.27, 0.26, 16, 1, true, -0.6, 1.2), am, 0, 1.2, 0, apron, false); const tie = mesh(new THREE.TorusGeometry(0.29, 0.025, 6, 28), M('#ff5d7a'), 0, 1.06, 0, apron, false); tie.rotation.x = Math.PI / 2; tie.scale.set(1.02, 0.8, 1); }
+const scanG = grp(gran.head); const lensM = new THREE.MeshBasicMaterial({color: 0x3dff7a, transparent: true, opacity: 0.8});
+[-0.15, 0.15].forEach(x => mesh(new THREE.CircleGeometry(0.105, 24), lensM, x, 0.38, 0.4, scanG, false)); const led = mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({color: 0xff3355}), 0.3, 0.44, 0.33, scanG, false);
+box(0.06, 0.08, 0.14, M('#2b2540'), 0.3, 0.38, 0.28, scanG, false);
+// scanner beam: fan triangle from her eyes to a horizontal band sweeping your body
+const beamM = new THREE.MeshBasicMaterial({color: 0x3dff7a, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide});
+const fanGeo = new THREE.BufferGeometry(); fanGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Array(9).fill(0), 3));
+const fan = new THREE.Mesh(fanGeo, beamM); fan.frustumCulled = false; scene.add(fan);
+const bandM = new THREE.MeshBasicMaterial({color: 0x3dff7a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide});
+const band = mesh(new THREE.TorusGeometry(1, 0.025, 6, 40), bandM, 0, -50, 0, scene, false); band.rotation.x = Math.PI / 2;
+const bandFill = mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({color: 0x3dff7a, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide}), 0, 0, 0, band, false);
+let scanY = 1;
+function scan(t, on = true, period = 1.1) { fan.visible = on; band.visible = on; lensM.opacity = on ? 0.8 : 0; led.visible = on;
+  if (!on) return; const q = (t / period) % 2, k = q < 1 ? q : 2 - q; scanY = lerp(2.45, 0.15, k);
+  const p = son.root.getWorldPosition(v3(0, 0, 0)); band.position.set(p.x, scanY, p.z); band.scale.set(0.62, 0.62, 1);
+  gran.root.updateMatrixWorld(true); const e = gran.head.localToWorld(v3(0, 0.38, 0.42)); const d = v3(p.x - e.x, 0, p.z - e.z).normalize(), perp = v3(-d.z, 0, d.x).multiplyScalar(0.62);
+  const a = fanGeo.attributes.position; a.setXYZ(0, e.x, e.y, e.z); a.setXYZ(1, p.x + perp.x, scanY, p.z + perp.z); a.setXYZ(2, p.x - perp.x, scanY, p.z - perp.z); a.needsUpdate = true; }
+// ladle (in grandma's hand) and a free ladle for inserts
+function makeLadle(parent) { const g = grp(parent); const m = M('#c9c4dc'); mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 8), m, 0, -0.45, 0, g, false);
+  const b = mesh(new THREE.SphereGeometry(0.16, 18, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#c9c4dc', {g: 1, r: 0.35, m: 0.4}), 0, -0.92, 0.1, g); b.material.side = THREE.DoubleSide;
+  const fill = mesh(new THREE.SphereGeometry(0.14, 14, 8), M('#7a3e1a'), 0, -0.92, 0.1, g, false); fill.scale.y = 0.35; g.fill = fill; g.bowl = b; return g; }
+const ladle = makeLadle(gran.handR); ladle.rotation.x = 0; const ladleF = grp(); const ladleFi = makeLadle(ladleF); ladleFi.position.set(0, 0.92, -0.1); ladleF.fill = ladleFi.fill; ladleF.visible = false;
+// lentil mountains (dome + lumps), two: on the plate and a falling blob
+const LENM = ['#6a3315', '#8a4a1f', '#7a3e1a', '#a0562a', '#5a2a12'];
+function lentils(n = 90) { const g = grp(); const dome = mesh(new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), M('#7a3e1a'), 0, 0, 0, g);
+  const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({roughness: 1}), n); const m4 = new THREE.Matrix4();
+  for (let i = 0; i < n; i++) { const u = rnd(i * 3 + 1), v = rnd(i * 7 + 2) * Math.PI * 2, el = Math.asin(u) * 0.98; const p = v3(Math.cos(el) * Math.cos(v), Math.sin(el), Math.cos(el) * Math.sin(v));
+    const s = i % 9 === 0 ? 1.5 : 0.8 + rnd(i) * 0.5; m4.compose(p, new THREE.Quaternion(), v3(s, s * 0.8, s)); im.setMatrixAt(i, m4); im.setColorAt(i, new THREE.Color(i % 9 === 0 ? '#b8551f' : i % 13 === 0 ? '#9a2a1a' : LENM[i % 5])); }
+  im.castShadow = true; g.add(im); g.im = im; return g; }
+const plate = grp(); { mesh(new THREE.CylinderGeometry(0.5, 0.42, 0.05, 36), M('#8fd3e8'), 0, 0.025, 0, plate); mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.052, 36), M('#5fb8d6'), 0, 0.026, 0, plate, false); mesh(new THREE.TorusGeometry(0.47, 0.03, 8, 36), M('#2fb3a8'), 0, 0.05, 0, plate, false).rotation.x = Math.PI / 2; }
+const mount = lentils(); plate.add(mount); mount.position.y = 0.04;
+plate.position.copy(PLATE);
+const setMount = n => { mount.visible = n > 0.01; const r = 0.2 + 0.05 * n, h = 0.1 + 0.05 * Math.min(n, 8); mount.scale.set(r, h, r); mount.children[1].scale.set(1 / r * 0.32 + 0.6, 1 / h * 0.25 + 0.6, 1 / r * 0.32 + 0.6); };
+const blob = lentils(30); blob.visible = false; blob.scale.setScalar(0.18);
+// steak + a range of chips
+const steak = grp(plate); { const s = mesh(new THREE.SphereGeometry(0.4, 28, 16), M('#7a2e18'), -0.05, 0.08, 0.02, steak); s.scale.set(1, 0.22, 0.75); mesh(new THREE.SphereGeometry(0.4, 28, 16), M('#c06f22'), -0.05, 0.075, 0.02, steak, false).scale.set(1.03, 0.16, 0.78);
+  for (let i = 0; i < 4; i++) { const l = box(0.5, 0.012, 0.035, M('#3a140a'), -0.05, 0.168, -0.15 + i * 0.1, steak, false); l.rotation.y = 0.6; }
+  const im = new THREE.InstancedMesh(RB(0.06, 0.06, 0.34, 0.015), new THREE.MeshStandardMaterial({roughness: 1}), 60); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  for (let i = 0; i < 60; i++) { const a = i / 60, x = 0.18 + rnd(i) * 0.22, hgt = (0.06 + 0.42 * Math.pow(Math.sin(a * Math.PI * 3) * 0.5 + 0.5, 1.5)) * rnd(i + 3); q.setFromEuler(new THREE.Euler(rnd(i + 1) * 3, rnd(i + 2) * 3, rnd(i + 5) * 3));
+    m4.compose(v3(x + (rnd(i + 9) - 0.5) * 0.12, 0.08 + hgt, -0.38 + a * 0.76), q, v3(1, 1, 1)); im.setMatrixAt(i, m4); im.setColorAt(i, new THREE.Color(i % 3 ? '#d98a24' : '#e6a244')); }
+  im.castShadow = true; steak.add(im); }
+// steam puffs (pool)
+const steamM = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false});
+const PUFF = Array.from({length: 14}, () => mesh(new THREE.SphereGeometry(0.12, 10, 8), steamM, 0, -50, 0, scene, false));
+function steamAt(t, p, {n = 7, rise = 1.0, w = 0.25, s = 1, k0 = 0} = {}) { for (let i = 0; i < n; i++) { const m = PUFF[k0 + i]; const q = (t * 0.9 + i / n) % 1;
+  m.position.set(p.x + Math.sin(t * 2 + i * 2.1) * w, p.y + q * rise, p.z + Math.cos(t * 1.7 + i) * w * 0.6); m.scale.setScalar(s * (0.5 + q * 1.3)); } }
+// tupper tower
+const tupper = grp(); const TUPC = [['#7a3e1a', '#3b6fd6'], ['#9a2a1a', '#ff5d7a'], ['#c06f22', '#3fbf6f'], ['#8a4a1f', '#ffc928'], ['#b8551f', '#8e5bd6'], ['#7a2e18', '#2fb3a8']];
+const TUPS = TUPC.map(([food, lid], i) => { const g = grp(tupper); mesh(RB(0.78, 0.36, 0.56, 0.06), M('#f6ead8'), 0, 0.18, 0, g); mesh(RB(0.7, 0.26, 0.04, 0.04), M(food), 0, 0.17, 0.27, g, false); mesh(RB(0.84, 0.08, 0.62, 0.04), M(lid), 0, 0.4, 0, g); g.rotation.y = (rnd(i) - 0.5) * 0.3; return g; });
+const TUPH = 0.45;
+// giant loaf
+const loaf = grp(); { const b = mesh(new THREE.CapsuleGeometry(0.26, 1.2, 10, 20), M('#b8642a'), 0, 0, 0, loaf); b.rotation.z = Math.PI / 2; b.scale.set(1, 1, 0.9);
+  for (let i = 0; i < 5; i++) { const c = mesh(new THREE.CapsuleGeometry(0.035, 0.22, 4, 8), M('#e6a244'), -0.5 + i * 0.25, 0.23, 0.05, loaf, false); c.rotation.set(0.3, 0, 0.8); } }
+// handkerchief for the window wave
+const hanky = mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshStandardMaterial({map: (() => { const t = pat.checker('#ffffff', '#4fd3ff'); t.repeat.set(3, 3); return t; })(), roughness: 1, side: THREE.DoubleSide}), 0, -0.12, 0.05, gran.handR, false);
+const skins = new Map(ALL.map(c => [c, c.mats.skin.color.clone()]));
+function expr(ch, mode, t, k = 1) {
+  const b = ch.brows, e = ch.eyes;
+  if (mode === 'talk') { ch.talk(t, 1); b.forEach(x => x.position.y = 0.56); }
+  if (mode === 'sweet') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.6, 1.4, 1); e.forEach(x => x.scale.set(1.05, 0.35, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.25 : -0.25); x.position.y = 0.58; }); }
+  if (mode === 'sweettalk') { expr(ch, 'sweet', t); const m = Math.abs(Math.sin(t * 15)); if (m > 0.3) { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.1, 0.4 + m * 0.6, 1); } }
+  if (mode === 'worry') { ch.talk(t, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.4 : -0.4); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.2, 1.25, 1)); }
+  if (mode === 'wonder') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.1, 1.3, 1); b.forEach(x => x.position.y = 0.62); e.forEach(x => x.scale.set(1.3 * k, 1.35 * k, 1)); }
+  if (mode === 'happy') { ch.smile.visible = true; ch.smile.scale.set(1.7, 1.7, 1); e.forEach(x => x.scale.set(1.05, 0.16, 1)); b.forEach(x => x.position.y = 0.6); }
+  if (mode === 'grin') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.9, 1.3, 1); e.forEach(x => x.scale.set(1.05, 0.55, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? -0.45 : 0.45); x.position.y = 0.5; }); }
+  if (mode === 'uhoh') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.2, 0.35, 1); ch.mouthO.rotation.z = Math.sin(t * 7) * 0.15; b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.25, 1.3, 1)); }
+  if (mode === 'scream') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.6, 2.1 + Math.sin(t * 22) * 0.15, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.38 : -0.38); x.position.y = 0.61; }); e.forEach(x => x.scale.set(1.45 * k, 1.5 * k, 1)); }
+  if (mode === 'despair') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(1.5, 1.6 + Math.sin(t * 9) * 0.1, 1); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.55 : -0.55); x.position.y = 0.6; }); e.forEach(x => x.scale.set(1.1, 0.9, 1)); }
+  if (mode === 'stuffed') { ch.smile.visible = true; ch.mouthO.visible = false; ch.smile.scale.set(1.3, 0.5, 1); e.forEach(x => x.scale.set(1.05, 0.3, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.3 : -0.3); x.position.y = 0.55; }); }
+  if (mode === 'puff') { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.7, 0.5, 1); e.forEach(x => x.scale.set(1.2, 1.2, 1)); b.forEach((x, i) => { x.rotation.z = Math.PI / 2 + (i ? 0.35 : -0.35); x.position.y = 0.6; }); ch.head.scale.set(1.08, 1, 1); }
+}
+function resetCh(ch, t) { ch.reset(t); ch.armL.visible = ch.armR.visible = true; ch.legL.visible = ch.legR.visible = true; ch.smile.position.y = 0.2; ch.smile.rotation.z = Math.PI; ch.mouthO.rotation.z = 0; ch.head.scale.set(1, 1, 1); ch.mats.skin.color.copy(skins.get(ch)); ch.root.visible = false; ch.handR.rotation.set(0, 0, 0); ch.handL.rotation.set(0, 0, 0); }
+function walk(ch, t, amp = 0.6, rate = 9) { const s = Math.sin(t * rate); ch.legL.rotation.x = s * amp; ch.legR.rotation.x = -s * amp; ch.armL.rotation.x = -s * amp * 0.8; ch.armR.rotation.x = s * amp * 0.8; ch.body.position.y = Math.abs(Math.cos(t * rate)) * 0.06; }
+const place = (ch, x, z, ry, s = 1, y = 0) => { ch.root.visible = true; ch.root.position.set(x, y, z); ch.root.rotation.y = ry; ch.root.scale.setScalar(s); };
+const placeV = (ch, p, ry) => place(ch, p.x, p.z, ry, 1, p.y);
+const hw = ch => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(v3(0, 0.36, 0)); };
+const face = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+function sit(ch, p, ry = 0) { placeV(ch, p, ry); ch.legL.rotation.x = -1.45; ch.legR.rotation.x = -1.45; }
+
+// ============================================================ TIMING (all from word times) ============================================================
+const C2 = ws(6) - 0.05, C3 = ws(9) - 0.05, C4 = ws(13) - 0.05, C5 = ws(16) - 0.05, PINCH = ws(17), C6 = ws(20) - 0.05, C7 = ws(22) - 0.05, PUSH = ws(26);
+const C8 = ws(27) - 0.05, DUMP1 = ws(28) + 0.05, C9 = ws(29) - 0.05, STEAK = ws(30) - 0.1, C10 = ws(33) - 0.05, C11 = ws(34) - 0.08, DUMP2 = ws(35) + 0.05;
+const C12 = ws(36) - 0.05, C13 = ws(39) - 0.05, C14 = ws(42) - 0.1, BUCKLE = C14 + 0.15, HIT = BUCKLE + 0.42, C15 = ws(43) - 0.05;
+const C16 = ws(46) - 0.12, C17 = ws(49) - 0.1, C18 = ws(52) - 0.05, LOAF = ws(55) - 0.2, C19 = ws(56) - 0.05, C20 = ws(61) - 0.05, C21 = ws(70) - 0.05, C22 = ws(72) - 0.08, C23 = ws(75) - 0.05;
+const BELL = C23 + 0.55, LOOP = we(79) - 0.2, OPEN = LOOP + 0.12, END = we(79) + 0.5;
+const SERV = Array.from({length: 9}, (_, i) => lerp(ws(36) + 0.15, C14 - 0.12, i / 8));
+const CUTS = [C2, C3, C4, C5, C6, C7, C8, C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, C22, C23, LOOP];
+const servedN = t => SERV.filter(s => t >= s).length;
+function fatAt(t) { if (t >= C23 || t < C8) return 0; if (t >= BUCKLE) return 1; let f = 0;
+  if (t > DUMP1 + 0.3) f = 0.06; if (t > STEAK + 0.6) f = 0.12; if (t > DUMP2 + 0.3) f = 0.2;
+  SERV.forEach((s, i) => { if (t > s + 0.06) f = 0.2 + (0.85 - 0.2) * (i + 1) / 9; }); const last = SERV.filter(s => t > s + 0.06).pop(); if (last) f += 0.04 * Math.exp(-(t - last - 0.06) * 10) * Math.sin((t - last) * 40);
+  return f; }
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Vas', 0], ['a', 1], ['casa', 2]], [['de', 3], ['tu', 4], ['abuela', 5, 5, P]], [['«solo', 6, 6, Y], ['a', 7, 7, Y], ['saludar»,', 8, 8, Y]], [['y', 9], ['ella', 10], ['te', 11], ['escanea', 12, 12, C]], [['de', 13], ['arriba', 14, 14, G], ['abajo:', 15, 15, G]],
+  [['«¡Uy,', 16, 16, P], ['estás', 17], ['muy', 18], ['delgado!', 19, 19, Y]], [['¿Has', 20, 20, P], ['comido?»', 21, 21, P]],
+  [['Da', 22], ['igual', 23, 23, Y]], [['lo', 24], ['que', 25], ['respondas.', 26, 26, C]],
+  [['Primero:', 27, 27, Y], ['lentejas.', 28, 28, O]], [['Segundo:', 29, 29, Y], ['filete', 30, 30, O]], [['con', 31], ['patatas.', 32, 32, O]], [['Tercero:', 33, 33, Y]], [['¡otro', 34, 34, P], ['primero!', 35, 35, P]],
+  [['«Un', 36, 36, P], ['poquito', 37, 37, P], ['más.»', 38, 38, P]], [['Lo', 39], ['dice', 40], ['nueve', 41, 41, Y], ['veces.', 42, 42, Y]],
+  [['Sales', 43], ['rodando,', 44, 44, C]], [['con', 45], ['cuatro', 46, 46, Y], ['kilos', 47, 47, Y], ['más', 48]], [['y', 49], ['seis', 50, 50, Y], ['táperes.', 51, 51, C]],
+  [['«Y', 52], ['llévate', 53], ['un', 54], ['bocadillo,', 55, 55, O]], [['que', 56], ['no', 57], ['has', 58]], [['comido', 59], ['nada.»', 60, 60, P]],
+  [['Así', 61], ['que', 62], ['lo', 63], ['más', 64]], [['probable', 65, 65, Y], ['es', 66], ['que', 67]], [['te', 68], ['quedes', 69]], [['sin', 70, 70, G], ['hambre...', 71, 71, G]], [['y', 72], ['sin', 73, 73, P], ['cinturón.', 74, 74, P]],
+  [['Sígueme', 75, 75, Y], ['para', 76], ['más', 77]], [['datos', 78, 78, C], ['raros.', 79, 79, C]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+const GRANH = v3(-0.15, 0, 1.55); // grandma in the hall facing the doorway (hook)
+function hookShot(t, tt) { // frame 0 / loop: gran big in the foreground, you full body in the doorway, scanner sweeping
+  placeV(son, DOORP, Math.PI / 2 - 0.75); expr(son, 'uhoh', t); son.armR.rotation.set(0, 0, 0.35);
+  placeV(gran, GRANH, -0.45); expr(gran, 'grin', t); gran.head.rotation.y = -0.3; gran.armL.rotation.set(0, 0, -0.75); gran.armR.rotation.set(-0.5, 0, 0.3);
+  scan(tt, true); return {cp: v3(1.85, 2.45, 6.1), lk: v3(-1.3, 1.65, -0.2), f: 42};
+}
+function draw(t) {
+  camera.up.set(0, 1, 0); scene.background = SKY; hemi.intensity = 1.18; sun.intensity = 2.6;
+  ALL.forEach(c => resetCh(c, t)); rollG.position.set(0, 0, 0); rollG.rotation.set(0, 0, 0);
+  scan(t, false); ladle.visible = false; ladleF.visible = false; blob.visible = false; flyBuckle.visible = false; tupper.visible = false; loaf.visible = false; hanky.visible = false; napkin.visible = false;
+  PUFF.forEach(p => p.position.y = -50); bscale.visible = t >= C15 && t < C23; bscale.disp.material.map = scaleTex[t >= ws(46) ? '+4' : '0'];
+  const f = fatAt(t); fat(f); belt.visible = buckle.visible = t < BUCKLE || t >= C23; gpBuckle.visible = gpBelt.visible = t >= HIT && t < C23;
+  gpPic.material.map = t >= HIT && t < C23 ? GPF.ouch : GPF.ok; portrait.rotation.z = t >= HIT && t < HIT + 0.5 ? Math.sin((t - HIT) * 40) * 0.12 * (1 - (t - HIT) / 0.5) : (t >= HIT && t < C23 ? -0.06 : 0);
+  plate.visible = t >= C7 && t < C15; steak.visible = t >= C9 && t < C10; setMount(0);
+  hDoor.leaf.rotation.y = 1.4; dLamp.rotation.z = 0; dRoom.ceiling.visible = hallRoom.ceiling.visible = dLamp.visible = true;
+  steamAt(t, POTW.clone().add(v3(0, 2.5, 0)), {n: 5, rise: 1.4, w: 0.3, s: 1.5, k0: 9});
+  let cp, lk, fv = 42, shake = 0;
+  // ------------------------------------------------ C1 HOOK / LOOP
+  if (t < C2 || t >= LOOP) { const loop = t >= LOOP; const r = hookShot(t, loop ? t - LOOP - 0.12 + (END - LOOP) : t);
+    if (loop) { const o = smooth(LOOP, OPEN + 0.1, t); hDoor.leaf.rotation.y = 1.4 * o; if (t < OPEN) scan(t, false); }
+    cp = r.cp; lk = r.lk; fv = r.f; sunAt(v3(-1, 0, 0.5), 7); }
+  // ------------------------------------------------ C2 «solo a saludar»: you wave in the doorway, frontal medium, coat rack + mirror
+  else if (t < C3) { const k = (t - C2) / (C3 - C2); placeV(son, DOORP, Math.PI / 2 - 0.45); expr(son, 'happy', t); son.armL.rotation.set(-0.5, 0, -2.0 - Math.sin(t * 14) * 0.4); son.head.rotation.z = Math.sin(t * 5) * 0.08;
+    placeV(gran, v3(0.2, 0, 0.6), -1.15); expr(gran, 'grin', t); gran.head.rotation.y = -0.3; scan(t, true, 0.7);
+    cp = v3(lerp(-0.6, -0.8, k), 2.3, lerp(5.2, 4.9, k)); lk = v3(-2.55, 1.85, -0.45); fv = 42; sunAt(v3(-2.5, 0, -0.4), 5); }
+  // ------------------------------------------------ C3 «y ella te escanea»: CU grandma, glasses light up
+  else if (t < C4) { const k = (t - C3) / (C4 - C3); placeV(gran, v3(-0.6, 0, 1.0), 0.3); expr(gran, 'grin', t); gran.head.rotation.x = -0.05;
+    placeV(son, DOORP, Math.PI / 2 - 0.4); scan(t, true, 0.7); lensM.opacity = 0.4 + 0.5 * Math.abs(Math.sin(t * 9)); gran.armR.rotation.set(-1.9, 0, 0.5); gran.handR.position.set(0, -0.56, 0);
+    const h = hw(gran); cp = h.clone().add(v3(lerp(0.7, 0.55, k), -0.1, lerp(2.7, 2.45, k))); lk = h.clone().add(v3(0.05, -0.05, 0)); fv = 40; sunAt(h, 3); }
+  // ------------------------------------------------ C4 «de arriba abajo»: you, full body, the green band sweeping head to toe (low three-quarter)
+  else if (t < C5) { const k = (t - C4) / (C5 - C4); placeV(son, DOORP, Math.PI / 2 - 0.5); expr(son, 'uhoh', t); son.armL.rotation.set(0, 0, -0.3); son.armR.rotation.set(0, 0, 0.3);
+    placeV(gran, v3(-0.6, 0, 1.0), face(v3(-0.6, 0, 1.0), DOORP)); expr(gran, 'grin', t); scan(t - C4, true, 0.55);
+    cp = v3(lerp(-0.3, -0.6, k), 1.7, lerp(3.9, 3.7, k)); lk = v3(-2.75, 1.3, -0.5); fv = 42; sunAt(v3(-2.5, 0, -0.4), 5); }
+  // ------------------------------------------------ C5 «¡Uy, estás muy delgado!»: she pinches your cheek (two-shot, mirror side)
+  else if (t < C6) { const k = (t - C5) / (C6 - C5); const sp = v3(-2.35, 0, -0.35), gp = v3(-1.45, 0, -0.5);
+    placeV(son, sp, 0.75); placeV(gran, gp, -0.7); expr(gran, 'worry', t); gran.head.rotation.y = -0.25;
+    const pin = t > PINCH ? 1 : smooth(C5, PINCH, t); gran.armL.rotation.set(-0.35 * pin, 0, -0.12 - 1.75 * pin); gran.armR.rotation.set(-0.3, 0, 0.5);
+    const sq = t > PINCH ? 0.5 + 0.5 * Math.cos((t - PINCH) * 20) : 1; son.head.scale.set(1 + 0.1 * (1 - sq), 1 - 0.08 * (1 - sq), 1); son.head.rotation.z = t > PINCH ? -0.15 : 0; expr(son, 'uhoh', t);
+    cp = v3(lerp(-1.2, -1.4, k), 2.3, lerp(4.9, 4.6, k)); lk = v3(-1.8, 1.65, -0.4); fv = 42; sunAt(v3(-1.8, 0, 0), 5); }
+  // ------------------------------------------------ C6 «¿Has comido?»: you answer «sí» (pizza thought), she isn't listening
+  else if (t < C7) { const k = (t - C6) / (C7 - C6); const sp = v3(-2.1, 0, -0.35), gp = v3(-1.15, 0, 0.35);
+    placeV(son, sp, 0.45); expr(son, 'happy', t); son.armR.rotation.set(0, 0, 0.6); son.head.rotation.z = 0.12; son.armL.rotation.set(-1.2, 0, -0.4);
+    placeV(gran, gp, -1.05); expr(gran, 'worry', t);
+    cp = v3(lerp(-2.7, -2.9, k), 2.2, lerp(4.5, 4.2, k)); lk = v3(-1.55, 1.6, -0.05); fv = 42; sunAt(v3(-1.8, 0, 0), 5); }
+  // ------------------------------------------------ DINING ROOM shots
+  else if (t < C15) { const sitP = SEAT.clone().add(v3(0, 0, -0.55 * f)); sit(son, sitP, 0); napkin.visible = true;
+    // gran beside you, serving with the ladle (default)
+    placeV(gran, GRANH.clone().set(GRANSERVE.x, 0, GRANSERVE.z + 0.2), -Math.PI / 2 + 0.55); expr(gran, 'sweet', t);
+    const serving = n => { setMount(n); };
+    // ---- C7 «Da igual lo que respondas»: napkin tied + push into the chair (wide three-quarter)
+    if (t < C8) { const k = (t - C7) / (C8 - C7), p = smooth(C7, PUSH, t);
+      const sp = SEAT.clone().add(v3(0.25 * (1 - p), 0.9 * (1 - p) * (1 - p) + Math.sin(p * Math.PI) * 0.3, 0.9 * (1 - p))); placeV(son, sp, -0.3 * (1 - p)); if (p > 0.85) { son.legL.rotation.x = -1.45; son.legR.rotation.x = -1.45; } else { son.legL.rotation.x = -0.8 * p; son.legR.rotation.x = -0.5 * p; }
+      expr(son, p < 1 ? 'uhoh' : 'despair', t); son.armL.rotation.set(0, 0, -1.2); son.armR.rotation.set(0, 0, 1.2);
+      const gp = sp.clone().add(v3(1.05, 0, 0.55)); gp.y = 0; placeV(gran, gp, face(gp, sp) + 0.3); expr(gran, 'grin', t); gran.armR.rotation.set(-1.4, 0, 0.3); gran.armL.rotation.set(-1.4, 0, -0.3);
+      setMount(0); cp = v3(DX + lerp(3.2, 2.9, k), 2.6, lerp(6.6, 6.2, k)); lk = v3(DX + 0.2, 1.55, -0.6); fv = 42; sunAt(v3(DX, 0, -0.5), 6); shake = t > PUSH && t < PUSH + 0.15 ? 0.03 : 0; }
+    // ---- C8 «Primero: lentejas»: top-down on the plate, the ladle swings in and dumps the mountain
+    else if (t < C9) { const k = (t - C8) / (C9 - C8); expr(son, 'wonder', t);
+      const q = smooth(C8, DUMP1, t), tilt = smooth(DUMP1 - 0.1, DUMP1 + 0.15, t); ladleF.visible = true; ladleF.fill.visible = tilt < 0.5;
+      const q2 = smooth(C8 + 0.05, DUMP1 - 0.12, t); ladleF.position.copy(PLATE).add(v3(lerp(0.75, 0.15, q2), 0.5 + 0.2 * (1 - q2), 0.05)); ladleF.rotation.set(-0.6, 0, tilt * 1.9); ladleF.scale.setScalar(1.3);
+      const g = smooth(DUMP1, DUMP1 + 0.25, t); setMount(lerp(0, 3, easeOutBack(clamp((t - DUMP1) / 0.3))));
+      if (t > DUMP1 - 0.05 && t < DUMP1 + 0.2) { blob.visible = true; const bq = clamp((t - DUMP1 + 0.05) / 0.2); blob.position.copy(PLATE).add(v3(0.05, 0.9 * (1 - bq) + 0.1, 0.05)); blob.scale.setScalar(0.22); }
+      if (t > DUMP1 + 0.2) steamAt(t, PLATE.clone().add(v3(0, 0.45, 0)), {n: 6, rise: 0.7, w: 0.15, s: 0.8});
+      dRoom.ceiling.visible = false; dLamp.visible = false; cp = PLATE.clone().add(v3(0.25, lerp(2.7, 2.45, k), 1.2)); lk = PLATE.clone().add(v3(0.05, 0.2, -0.15)); fv = 40; sunAt(PLATE, 3); }
+    // ---- C9 «Segundo: filete con patatas»: low angle from the table edge, the steak plate slams down
+    else if (t < C10) { const k = (t - C9) / (C10 - C9); expr(son, t > STEAK + 0.1 ? 'wonder' : 'uhoh', t, 1.15); son.armL.rotation.set(-0.6, 0, -0.5); son.armR.rotation.set(-0.6, 0, 0.5);
+      const d = clamp((t - (STEAK - 0.3)) / 0.3); plate.position.copy(PLATE).add(v3((1 - d) * 1.1, (1 - d * d) * 0.6, 0)); plate.rotation.z = (1 - d) * 0.4;
+      gran.armR.rotation.set(-1.0 * (1 - d) - 0.3, 0, 0.3);
+      if (t > STEAK) steamAt(t, PLATE.clone().add(v3(-0.2, 0.3, 0.3)), {n: 4, rise: 0.35, w: 0.18, s: 0.6});
+      cp = PLATE.clone().add(v3(lerp(-1.7, -1.5, k), 0.45, lerp(3.6, 3.3, k))); lk = PLATE.clone().add(v3(0.1, 0.75, -0.6)); fv = 42; sunAt(PLATE, 4); shake = Math.abs(t - STEAK) < 0.1 ? 0.025 : 0; }
+    // ---- C10 «Tercero:»: three-quarter from the front-left: through the kitchen door, the tower of steaming pots; she marches out with another pot
+    else if (t < C11) { const k = (t - C10) / (C11 - C10); expr(son, 'uhoh', t); son.head.rotation.y = 0.6;
+      const gp = dw(lerp(3.2, 2.1, smooth(0, 1, k)), 0, -0.35); placeV(gran, gp, -Math.PI / 2 + 0.3); walk(gran, t, 0.5, 10); expr(gran, 'sweet', t); gran.armL.rotation.set(-1.3, 0, -0.2); gran.armR.rotation.set(-1.3, 0, 0.2);
+      steamAt(t, POTW.clone().add(v3(0, 2.4, 0)), {n: 8, rise: 1.6, w: 0.35, s: 1.6});
+      cp = v3(DX - 1.6, 2.8, lerp(2.1, 1.8, k)); lk = v3(DX + 6.0, 2.75, -0.6); fv = 42; sunAt(v3(DX + 2, 0, -1), 7); }
+    // ---- C11 «¡otro primero!»: your horror (CU, low from the plate) and the next ladle crashes into frame
+    else if (t < C12) { const k = (t - C11) / (C12 - C11); expr(son, 'scream', t, 1.1); son.armL.rotation.set(-0.3, 0, -2.4); son.armR.rotation.set(-0.3, 0, 2.4);
+      const q = smooth(C11, DUMP2, t), tilt = smooth(DUMP2 - 0.08, DUMP2 + 0.12, t); ladleF.visible = true; ladleF.fill.visible = tilt < 0.5;
+      const q2 = smooth(C11, DUMP2 - 0.1, t); ladleF.position.copy(PLATE).add(v3(lerp(0.95, 0.2, q2), 0.55 + 0.25 * (1 - q2), 0.1)); ladleF.rotation.set(-0.5, 0, tilt * 1.9); ladleF.scale.setScalar(1.3);
+      setMount(lerp(0, 3.5, easeOutBack(clamp((t - DUMP2) / 0.25)))); 
+      const h = hw(son); cp = h.clone().add(v3(lerp(0.55, 0.45, k), -0.55, lerp(3.7, 3.4, k))); lk = h.clone().add(v3(0.1, -0.45, 0)); fv = 42; sunAt(h, 4); shake = t > DUMP2 && t < DUMP2 + 0.12 ? 0.02 : 0; }
+    // ---- C12-C13: «un poquito más» x9: she serves (ladle in hand), the counter climbs, you inflate
+    else if (t < C14) { const n = servedN(t); setMount(3.5 + n * 0.75); ladle.visible = true;
+      const last = SERV.filter(s => t >= s - 0.18).pop() ?? SERV[0], ph = clamp((t - (last - 0.18)) / 0.3);
+      gran.armR.rotation.set(-1.35 - Math.sin(ph * Math.PI) * 0.35, 0, -0.35); gran.handR.rotation.x = -Math.sin(ph * Math.PI) * 0.9; ladle.fill.visible = ph < 0.55;
+      if (ph > 0.5 && ph < 0.95) { blob.visible = true; blob.position.copy(PLATE).add(v3(0.05, 1.0 * (1 - (ph - 0.5) / 0.45) + 0.2 + 0.1 * n, 0.05)); blob.scale.setScalar(0.2); }
+      expr(gran, ph > 0.2 && ph < 0.8 ? 'sweettalk' : 'sweet', t); expr(son, n < 5 ? 'despair' : 'puff', t); son.armL.rotation.set(0, 0, -0.6 - f * 0.4); son.armR.rotation.set(0, 0, 0.6 + f * 0.4);
+      fat(f, 0, n >= 5 ? 1 : 0, t); steamAt(t, PLATE.clone().add(v3(0.3, 0.4 + 0.05 * n, 0.35)), {n: 3, rise: 0.35, w: 0.25, s: 0.7});
+      if (t < C13) { const k = (t - C12) / (C13 - C12); cp = v3(DX + lerp(0.7, 0.5, k), 2.35, lerp(6.4, 6.0, k)); lk = v3(DX + 0.35, 1.6, -0.6); fv = 42; sunAt(v3(DX, 0, -0.5), 5); }
+      else { const k = (t - C13) / (C14 - C13); cp = v3(DX - lerp(3.7, 3.5, k), 2.3, lerp(1.4, 1.2, k)); lk = v3(DX, 1.45, -0.7); fv = 42; sunAt(v3(DX, 0, -0.5), 5); shake = 0.006; } }
+    // ---- C14 the buckle shoots off, ricochets off the lamp and hits grandpa's portrait
+    else { const k = (t - C14) / (C15 - C14); setMount(3.5 + 9 * 0.75); expr(son, t < BUCKLE ? 'puff' : 'wonder', t); fat(f, 0, t < BUCKLE ? 1.5 : 0, t);
+      son.armL.rotation.set(0, 0, -1.1); son.armR.rotation.set(0, 0, 1.1); expr(gran, t > HIT ? 'uhoh' : 'sweet', t); gran.head.rotation.y = t > HIT ? -0.8 : 0;
+      if (t >= BUCKLE && t < HIT) { flyBuckle.visible = true; son.root.updateMatrixWorld(true); const b0 = son.body.localToWorld(buckle.position.clone()), lampP = dw(0, 2.2, 0.1), q = (t - BUCKLE) / (HIT - BUCKLE);
+        const p = q < 0.45 ? b0.clone().lerp(lampP, q / 0.45) : lampP.clone().lerp(PORTW.clone().add(v3(0.17, 0.3, 0.15)), (q - 0.45) / 0.55); flyBuckle.position.copy(p); flyBuckle.rotation.set(t * 30, t * 23, 0); flyBuckle.scale.setScalar(2.0); }
+      if (t > BUCKLE + 0.2) dLamp.rotation.z = Math.sin((t - BUCKLE - 0.2) * 14) * 0.25 * Math.exp(-(t - BUCKLE - 0.2) * 3);
+      const pan = smooth(BUCKLE + 0.08, HIT - 0.05, t);
+      cp = v3(DX + lerp(-3.2, -0.9, pan), lerp(1.75, 2.6, pan), lerp(0.7, 1.6, pan)); lk = v3(lerp(DX, PORTW.x + 0.1, pan), lerp(1.35, 2.6, pan), lerp(-0.9, -3.0, pan)); fv = 42; sunAt(v3(DX - 1, 0, -1.5), 6); shake = Math.abs(t - HIT) < 0.12 ? 0.03 : (Math.abs(t - BUCKLE) < 0.1 ? 0.02 : 0); }
+  }
+  // ------------------------------------------------ HALL again: rolling out, the scale, tuppers, the loaf
+  else if (t < C20) {
+    if (t < C16) { // C15 «Sales rodando»: general high angle: she pushes the ball towards the door
+      const k = (t - C15) / (C16 - C15), x = lerp(1.9, SCALEP.x, smooth(0, 1, k)), R = 0.83; rollG.position.set(x, 1.2 - 0.32, SCALEP.z); son.root.position.set(0, -1.2, 0); son.root.visible = true; son.root.rotation.y = -Math.PI / 2 + 0.35;
+      son.legL.visible = son.legR.visible = false; fat(1, (x - 1.9) / R * 1.0); expr(son, 'puff', t); son.armL.rotation.set(0, 0, -1.4 + Math.sin(t * 12) * 0.4); son.armR.rotation.set(0, 0, 1.4 - Math.sin(t * 12) * 0.4); son.body.position.y = Math.abs(Math.sin(t * 9)) * 0.08;
+      const gp = v3(x + 1.6, 0, SCALEP.z - 0.1); placeV(gran, gp, -Math.PI / 2 + 0.3); walk(gran, t, 0.5, 10); gran.armL.rotation.set(-1.45, 0, 0); gran.armR.rotation.set(-1.45, 0, 0); gran.body.rotation.x = 0.15; expr(gran, 'grin', t);
+      hallRoom.ceiling.visible = false; cp = v3(lerp(1.0, 0.6, k), 6.6, lerp(7.8, 7.4, k)); lk = v3(-0.3, 0.9, 0.0); fv = 42; sunAt(v3(0, 0, 0.5), 7); }
+    else if (t < C17) { // C16 «con cuatro kilos más»: on the scale, low three-quarter
+      const k = (t - C16) / (C17 - C16), land = clamp((t - C16) / 0.18); placeV(son, SCALEP.clone().add(v3(0, 0.14 + (1 - land) * 0.4, 0)), 0.5); son.legL.visible = son.legR.visible = true; fat(1, 0, 0.4, t);
+      expr(son, 'puff', t); son.armL.rotation.set(0, 0, -1.2); son.armR.rotation.set(0, 0, 1.2); if (land >= 1) { const s = Math.exp(-(t - C16 - 0.18) * 8); bscale.scale.set(1 + 0.08 * s, 1 - 0.3 * s, 1 + 0.08 * s); } else bscale.scale.set(1, 1, 1);
+      placeV(gran, v3(0.3, 0, 1.6), face(v3(0.3, 0, 1.6), SCALEP) + 0.4); expr(gran, 'happy', t); gran.armL.rotation.set(0, 0, -2.5); gran.armR.rotation.set(0, 0, 2.5);
+      cp = SCALEP.clone().add(v3(lerp(2.0, 1.8, k), 1.9, lerp(6.4, 6.0, k))); lk = SCALEP.clone().add(v3(0.4, 1.35, 0)); fv = 42; sunAt(SCALEP, 5); }
+    else { // C17-C19 at the front door: tuppers stacked in his arms, the loaf, her CU
+      bscale.scale.set(1, 1, 1); const sp = v3(-2.45, 0, -0.2), gp = v3(-0.55, 0, -1.25); placeV(son, sp, 0.6); fat(1, 0, 0.3, t); expr(son, t < C18 ? 'uhoh' : 'despair', t);
+      son.armL.rotation.set(-0.6, 0, -1.0); son.armR.rotation.set(-1.0, 0, 0.35); tupper.visible = true; son.root.updateMatrixWorld(true);
+      const base = son.body.localToWorld(v3(1.15, 1.0, 0.6)); tupper.position.copy(base); tupper.rotation.set(0, 0.6, Math.sin(t * 3.3) * 0.03);
+      TUPS.forEach((u, i) => { const tl = C17 + 0.05 + i * 0.13, q = clamp((t - tl) / 0.14); u.visible = t >= tl - 0.25 || t >= C18; const qq = t >= C18 ? 1 : q; u.position.set(Math.sin(t * 4 + i) * 0.03 * i, i * TUPH + (1 - qq) * 1.6, 0); });
+      placeV(gran, gp, -0.85); expr(gran, 'sweettalk', t);
+      if (t < C18) { const k = (t - C17) / (C18 - C17), i = Math.min(5, Math.floor((t - C17 - 0.05) / 0.13)); gran.armR.rotation.set(-2.2 - (i % 2) * 0.4, 0, 0.3); gran.armL.rotation.set(-2.0, 0, -0.3);
+        cp = v3(lerp(1.3, 1.1, k), 2.9, lerp(7.8, 7.4, k)); lk = v3(-1.8, 2.65, -0.6); fv = 42; sunAt(v3(-2, 0, 0), 6); }
+      else { loaf.visible = true; const q = smooth(LOAF - 0.25, LOAF + 0.2, t); const under = son.body.localToWorld(v3(-0.95, 1.05, 0.1));
+        gran.root.updateMatrixWorld(true); const hand = gran.handR.localToWorld(v3(0, -0.1, 0.1)); loaf.position.copy(hand).lerp(under, q); loaf.rotation.set(0, 0.6, lerp(0.6, 0, q));
+        gran.armR.rotation.set(-1.4 + 0.3 * q, 0, 0.2); gran.armL.rotation.set(-0.4, 0, -0.3);
+        if (t < C19) { const k = (t - C18) / (C19 - C18); cp = v3(lerp(-0.3, -0.5, k), 2.7, lerp(6.8, 6.5, k)); lk = v3(-1.85, 2.1, -0.05); fv = 42; sunAt(v3(-2, 0, 0), 6); }
+        else { const k = (t - C19) / (C20 - C19); gran.root.rotation.y = 0.25; expr(gran, 'worry', t); gran.armL.rotation.set(-0.5, 0, -0.4); gran.armR.rotation.set(-0.3, 0, 0.6); const h = hw(gran); cp = h.clone().add(v3(lerp(0.75, 0.6, k), -0.1, lerp(2.6, 2.4, k))); lk = h.clone().add(v3(0.15, -0.08, 0)); fv = 40; sunAt(h, 3); } } }
+  }
+  // ------------------------------------------------ STREET: roll downhill with the tower; gran waves from the window
+  else if (t < C22) { const WIN = v3(SX - 4.5, 2.4, -2.15); placeV(gran, WIN, 0); expr(gran, 'happy', t); gran.armR.rotation.set(0, 0, 2.6 + Math.sin(t * 12) * 0.35); hanky.visible = true; hanky.rotation.z = Math.sin(t * 14) * 0.5; gran.armL.rotation.set(-0.3, 0, -0.3);
+    tupper.visible = true; TUPS.forEach((u, i) => u.position.set(Math.sin(t * 5 + i) * 0.05 * i, i * TUPH, 0)); loaf.visible = true;
+    if (t < C21) { const k = (t - C20) / (C21 - C20), lx = lerp(-2.2, 9.5, smooth(0.05, 1, k)), R = 0.83; const g0 = gy(lx);
+      rollG.position.set(SX + lx, g0 + 1.2 - 0.32, 0.4); son.root.position.set(0, -1.2, 0); son.root.visible = true; son.root.rotation.y = Math.PI / 2 - 0.35; son.legL.visible = son.legR.visible = false;
+      fat(1, lx / R); expr(son, 'scream', t); son.body.position.y = Math.abs(Math.sin(t * 11)) * 0.1; son.armL.rotation.set(-2.9, 0, 0.3); son.armR.rotation.set(-2.9, 0, -0.3); son.root.updateMatrixWorld(true);
+      const top = son.body.localToWorld(v3(0, 3.15, 0.15)); tupper.position.copy(top); tupper.rotation.set(0, 0.2, Math.sin(t * 7) * 0.12); loaf.position.copy(son.body.localToWorld(v3(-1.0, 1.1, 0.1))); loaf.rotation.set(0, Math.PI / 2, 0);
+      const fol = smooth(0.1, 0.45, k); cp = v3(SX + lerp(-2.6, lx + 1.2, fol), lerp(3.2, gy(lx) + 3.0, fol), 11.0); lk = v3(SX + lerp(-3.0, lx + 0.3, fol), lerp(3.0, gy(lx) + 2.6, fol), -0.8); fv = 42; sunAt(v3(SX + 5, 0, 0), 9); }
+    else { const k = (t - C21) / (C22 - C21), lx = 11.0; placeV(son, SW(lx, 0.6), -0.35); son.root.position.y += 0.0; fat(1, 0, 0, t); expr(son, 'stuffed', t); son.root.position.y = gy(lx) - 0.02;
+      son.armL.rotation.set(-0.6, 0, -1.0); son.armR.rotation.set(-1.0, 0, 0.35); son.root.updateMatrixWorld(true); tupper.position.copy(son.body.localToWorld(v3(1.15, 1.0, 0.6))); tupper.rotation.set(0, -0.35, Math.sin(t * 4) * 0.04);
+      loaf.position.copy(son.body.localToWorld(v3(-1.0, 1.05, 0.1))); loaf.rotation.set(0, -0.35, 0); son.body.scale.y = 1 + Math.sin(t * 3) * 0.02;
+      cp = SW(lx, 0.6).add(v3(lerp(-1.6, -1.3, k), 2.6, lerp(7.6, 7.0, k))); lk = SW(lx, 0.6).add(v3(0, 2.2, 0)); fv = 42; sunAt(SW(lx), 7); } }
+  // ------------------------------------------------ C22 «y sin cinturón»: grandpa's portrait with the buckle in it (dining room)
+  else if (t < C23) { const k = (t - C22) / (C23 - C22); gpBuckle.visible = gpBelt.visible = true; gpPic.material.map = GPF.ouch; portrait.rotation.z = -0.06;
+    cp = PORTW.clone().add(v3(lerp(1.3, 1.0, k), -0.35, lerp(3.4, 3.0, k))); lk = PORTW.clone().add(v3(0.1, -0.2, 0)); fv = 42; sunAt(PORTW, 4); }
+  // ------------------------------------------------ C23 next Sunday: you (normal again) ring the doorbell
+  else { const k = (t - C23) / (LOOP - C23), sp = v3(SX - 1.15, 0, -0.5); placeV(son, sp, Math.PI - 0.35); expr(son, 'happy', t); const press = t > BELL - 0.2 && t < BELL + 0.3; son.armR.rotation.set(press ? -1.4 : 0, 0, press ? -0.6 : 0.12);
+    son.root.rotation.y = 0.5; expr(son, t > BELL + 0.3 ? 'uhoh' : 'happy', t); son.head.rotation.y = t > BELL + 0.3 ? 0.9 : 0;
+    cp = v3(SX + lerp(1.4, 1.2, k), 2.2, lerp(6.8, 6.4, k)); lk = v3(SX - 1.6, 2.1, -1.0); fv = 42; sunAt(v3(SX - 1.5, 0, 0), 6); }
+  fov(fv); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.45 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe9a8'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, 'rgba(14,10,46,.34)'); g.addColorStop(0.65, 'rgba(14,10,46,.1)'); g.addColorStop(1, 'rgba(14,10,46,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 600); }
+function ono(t, t0, t1, x, y, txt, {size = 120, rot = -0.12, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.15)) * clamp((t1 - t) / 0.1) * (1 + Math.sin(t * 40) * 0.03);
+  fx.save(); fx.translate(x + Math.sin(t * 57) * 5, y + Math.sin(t * 43) * 5); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round';
+  fx.lineWidth = size * 0.2; fx.strokeStyle = '#171a45'; fx.strokeText(txt, 0, 0); fx.fillStyle = col; fx.fillText(txt, 0, 0); fx.restore(); }
+// scanner HUD: green brackets around you + readout panel
+function hud(t, t0, t1, {px = null, pct = 98} = {}) { if (t < t0 || t > t1) return; son.root.updateMatrixWorld(true);
+  const a = L.proj(son.root.localToWorld(v3(0, 2.45, 0))), b = L.proj(son.root.localToWorld(v3(0, 0, 0))); const cx = (a[0] + b[0]) / 2, h = Math.abs(b[1] - a[1]) + 40, w = h * 0.55, top = Math.min(a[1], b[1]) - 20;
+  const q = clamp((t - t0) / 0.2); fx.save(); fx.globalAlpha = q; fx.strokeStyle = '#3dff7a'; fx.lineWidth = 8; fx.lineCap = 'round'; const L4 = 46;
+  [[cx - w / 2, top, 1, 1], [cx + w / 2, top, -1, 1], [cx - w / 2, top + h, 1, -1], [cx + w / 2, top + h, -1, -1]].forEach(([x, y, sx, sy]) => { fx.beginPath(); fx.moveTo(x + sx * L4, y); fx.lineTo(x, y); fx.lineTo(x, y + sy * L4); fx.stroke(); });
+  const bx = px ?? Math.min(cx + w / 2 + 20, W - 390), by = Math.max(top + h * 0.55, 700); fx.fillStyle = 'rgba(6,30,18,.82)'; rr(fx, bx, by, 360, 150, 18); fx.fill(); fx.lineWidth = 5; rr(fx, bx, by, 360, 150, 18); fx.stroke();
+  fx.fillStyle = '#3dff7a'; fx.font = '800 36px B'; fx.textAlign = 'left'; fx.textBaseline = 'alphabetic'; fx.fillText('DELGADEZ', bx + 24, by + 52); fx.font = '800 70px B'; fx.fillText(pct + ' %', bx + 24, by + 128);
+  fx.fillStyle = Math.sin(t * 12) > 0 ? '#ff4d5e' : '#7a1a24'; fx.beginPath(); fx.arc(bx + 320, by + 40, 13, 0, 7); fx.fill(); fx.restore(); }
+function thought(t, t0, t1, x, y) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.22)) * clamp((t1 - t) / 0.12); fx.save(); fx.translate(x, y); fx.scale(s, s);
+  fx.fillStyle = '#fff'; fx.strokeStyle = '#14233b'; fx.lineWidth = 7; [[-150, 150, 18], [-115, 110, 28]].forEach(([cx, cy, r]) => { fx.beginPath(); fx.arc(cx, cy, r, 0, 7); fx.fill(); fx.stroke(); });
+  fx.beginPath(); [[-60, 0, 70], [10, -30, 80], [80, 0, 70], [40, 50, 60], [-30, 50, 60]].forEach(([cx, cy, r]) => { fx.moveTo(cx + r, cy); fx.arc(cx, cy, r, 0, 7); }); fx.fill(); fx.stroke(); fx.fillStyle = '#fff'; fx.fillRect(-90, -40, 180, 100);
+  fx.fillStyle = '#e8a21c'; fx.beginPath(); fx.moveTo(-70, -40); fx.lineTo(20, -40); fx.lineTo(-25, 70); fx.closePath(); fx.fill(); fx.fillStyle = '#c0622a'; fx.fillRect(-72, -50, 94, 16); fx.fillStyle = '#c0392b'; [[-45, -15], [-10, -10], [-25, 25]].forEach(([cx, cy]) => { fx.beginPath(); fx.arc(cx, cy, 11, 0, 7); fx.fill(); });
+  fx.fillStyle = '#14233b'; fx.font = '800 64px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('¡SÍ!', 70, 10); fx.restore(); }
+function overlays(t) {
+  topShade(); CUTS.forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
+  hud(t, -1, C2, {}); hud(t, C4 + 0.05, C5 - 0.02, {}); hud(t, OPEN + 0.05, END + 1, {});
+  darkPill(fx, t, C2 + 0.05, C3 - 0.03, 'CASA DE LA ABUELA · 14:00', {y: 1440, dot: '#ff4d5e'});
+  ono(t, PINCH, PINCH + 0.35, 760, 980, '¡ÑIC!', {size: 100, rot: 0.12, col: '#ff8fa8'});
+  if (t >= C5 && t < C7) { gran.root.updateMatrixWorld(true); const p = L.proj(hw(gran).add(v3(0, 0.8, 0))); const x = clamp(p[0] + 120, 380, 700), y = clamp(p[1] - 30, 620, 900);
+    shout(fx, t, ws(16) - 0.04, ws(20) - 0.06, x, y, '«¡Uy, estás muy delgado!»', {size: 54, fg: '#7c2242'}); shout(fx, t, ws(20) - 0.02, C7 - 0.02, 740, 680, '«¿Has comido?»', {size: 62, fg: '#7c2242'}); }
+  if (t >= C6 && t < C7) { son.root.updateMatrixWorld(true); const p = L.proj(hw(son)); thought(t, ws(21) - 0.1, C7 + 0.3, 310, 690); }
+  darkStamp(fx, t, ws(23) - 0.05, C8 - 0.03, 'RESPUESTA IGNORADA', 'bad', {y: 1330, size: 66});
+  darkPill(fx, t, C8 + 0.05, C9 - 0.03, 'PRIMER PLATO', {y: 1440, dot: '#ff8a3d'}); ono(t, DUMP1, DUMP1 + 0.3, 780, 1150, '¡PLOF!', {size: 110, rot: 0.1, col: '#ffb238'});
+  darkPill(fx, t, C9 + 0.05, C10 - 0.03, 'SEGUNDO PLATO', {y: 1440, dot: '#ff4d5e'}); ono(t, STEAK, STEAK + 0.3, 800, 760, '¡CLONC!', {size: 104, rot: 0.1, col: '#ffb238'});
+  darkPill(fx, t, C10 + 0.05, C12 - 0.03, 'TERCER PLATO', {y: 1440, dot: '#3fe08a'});
+  if (t >= C12 && t < C13) { gran.root.updateMatrixWorld(true); const p = L.proj(hw(gran).add(v3(0, 0.75, 0))); shout(fx, t, ws(36) - 0.04, ws(39) - 0.1, clamp(p[0] + 60, 330, 740), clamp(p[1] - 40, 620, 820), '«Un poquito más»', {size: 62, fg: '#7c2242'}); }
+  { const n = servedN(t); dataCard(fx, t, ws(36) + 0.05, C14 + 0.1, n ? '×' + n : '×1', {label: 'UN POQUITO MÁS', y: 1330, size: 150}); }
+  ono(t, BUCKLE, BUCKLE + 0.3, 300, 760, '¡PIUU!', {size: 110, rot: -0.1, col: '#ffd21a'}); ono(t, HIT, HIT + 0.35, 640, 820, '¡CLONC!', {size: 112, rot: 0.1, col: '#ff6b6b'});
+  dataCard(fx, t, ws(46) - 0.04, C17 - 0.03, 4, {label: 'BÁSCULA', unit: 'kg', from: 0, dur: 0.4, fmt: v => '+' + v, y: 1330, size: 150});
+  dataCard(fx, t, C17 + 0.05, C18 - 0.03, 6, {label: 'TÁPERES', from: 1, dur: 0.75, y: 1360, size: 150, color: '#7fe3ff'});
+  if (t >= C18 && t < C20) { gran.root.updateMatrixWorld(true); const p = L.proj(hw(gran).add(v3(0, 0.8, 0)));
+    shout(fx, t, ws(52) - 0.04, C19 - 0.02, clamp(p[0] + 40, 360, 720), clamp(p[1] - 40, 620, 860), '«¡Y llévate un bocadillo!»', {size: 54, fg: '#7c2242'});
+    shout(fx, t, C19 + 0.02, C20 - 0.03, 540, 1330, '«¡Que no has comido nada!»', {size: 56, fg: '#7c2242'}); }
+  ono(t, C21 + 0.15, C22, 780, 760, '¡BURP!', {size: 104, rot: 0.12, col: '#7fe3ff'});
+  darkStamp(fx, t, ws(70) + 0.02, C22 - 0.03, 'SIN HAMBRE', 'good', {y: 1330, size: 84});
+  darkStamp(fx, t, ws(73) - 0.02, C23 - 0.03, 'SIN CINTURÓN', 'bad', {y: 1330, size: 84});
+  ctaBanner(fx, t, C23 + 0.02, LOOP - 0.04, 'SÍGUEME PARA MÁS DATOS RAROS');
+  darkPill(fx, t, C23 + 0.05, LOOP - 0.03, 'DOMINGO SIGUIENTE', {y: 1440, dot: '#3fe08a'}); ono(t, BELL, BELL + 0.4, 330, 780, '¡DING DONG!', {size: 96, rot: -0.1});
+}
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.15, trim: 14.0, fadeOut: [13.4, 0.6]},
+  {f: 'sfx/bed.mp3', t: 13.5, v: 0.15, trim: END - 13.5, fadeOut: [END - 13.5 - 0.6, 0.6]},
+  {f: 'sfx/scan.mp3', t: 0.0, v: 0.45, trim: C2 + 0.1, fadeOut: [C2 - 0.1, 0.2]},
+  {f: 'sfx/scan.mp3', t: C3, v: 0.4, trim: C5 - C3, fadeOut: [C5 - C3 - 0.25, 0.25]},
+  {f: 'sfx/pinch.mp3', t: PINCH - 0.03, v: 0.8},
+  {f: 'sfx/buzz.mp3', t: ws(23) - 0.05, v: 0.45},
+  {f: 'sfx/napkin.mp3', t: C7 + 0.05, v: 0.7},
+  {f: 'sfx/whoosh.mp3', t: C7 - 0.08, v: 0.6},
+  {f: 'sfx/plop.mp3', t: DUMP1 - 0.02, v: 0.9},
+  {f: 'sfx/sizzle.mp3', t: STEAK - 0.02, v: 0.6},
+  {f: 'sfx/steam.mp3', t: C10, v: 0.35, trim: C11 - C10 + 0.3, fadeOut: [C11 - C10 - 0.1, 0.4]},
+  {f: 'sfx/plop.mp3', t: DUMP2 - 0.02, v: 0.9},
+  ...SERV.map((s, i) => ({f: i % 2 ? 'sfx/tick.mp3' : 'sfx/plop.mp3', t: s - 0.02, v: i % 2 ? 0.5 : 0.55})),
+  {f: 'sfx/strain.mp3', t: SERV[4], v: 0.6},
+  {f: 'sfx/buckle.mp3', t: BUCKLE - 0.03, v: 0.9},
+  {f: 'sfx/roll.mp3', t: C15, v: 0.7, trim: C16 - C15 + 0.1, fadeOut: [C16 - C15 - 0.1, 0.2]},
+  {f: 'sfx/stamp.mp3', t: C16 + 0.15, v: 0.6},
+  {f: 'sfx/tupper.mp3', t: C17 + 0.05, v: 0.7},
+  {f: 'sfx/whoosh.mp3', t: LOAF - 0.25, v: 0.5},
+  {f: 'sfx/roll.mp3', t: C20, v: 0.7, trim: C21 - C20 + 0.15, fadeOut: [C21 - C20 - 0.15, 0.3]},
+  {f: 'sfx/stamp.mp3', t: ws(70) + 0.02, v: 0.7},
+  {f: 'sfx/stamp.mp3', t: ws(73) - 0.02, v: 0.7},
+  {f: 'sfx/bell.mp3', t: BELL - 0.05, v: 0.7},
+  {f: 'sfx/scan.mp3', t: OPEN, v: 0.4, trim: END - OPEN, fadeOut: [END - OPEN - 0.15, 0.15]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

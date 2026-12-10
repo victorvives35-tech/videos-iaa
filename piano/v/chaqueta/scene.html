@@ -67,7 +67,7 @@ function palm(h = 5.5, lean = 0.25, seed = 1) { const g = new THREE.Group(), tm 
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + seed, fr = new THREE.Group(); fr.position.copy(top); fr.rotation.y = a; g.add(fr);
     const lf = mesh(new THREE.SphereGeometry(1, 14, 8), i % 2 ? lm : lm2, 0, 0, 1.0, fr); lf.scale.set(0.28, 0.06, 1.25); lf.rotation.x = 0.45 + rnd(i + seed) * 0.25; lf.position.y = -0.3; }
   [0, 2, 4].forEach(i => sph(0.15, M('#6b3f26'), top.x + Math.cos(i) * 0.2, h - 0.2, Math.sin(i) * 0.2, g)); return g; }
-[[-2.4, -2.3, 5.4, 0.3], [5.4, -2.3, 6, -0.25], [13.2, -2.3, 5.6, 0.2], [-10.5, -2.3, 6.2, -0.2], [-17, -2.3, 5.5, 0.3], [20, -2.3, 6, 0.25]].forEach(([x, z, h, l], i) => put(palm(h, l, i), x, 0, z, i, sea));
+[[-2.4, -2.3, 5.4, 0.3], [5.4, -2.3, 6, -0.25], [16.0, -2.3, 5.6, 0.2], [-10.5, -2.3, 6.2, -0.2], [-17, -2.3, 5.5, 0.3], [20, -2.3, 6, 0.25]].forEach(([x, z, h, l], i) => put(palm(h, l, i), x, 0, z, i, sea));
 // parasols + towels + beach props on the sand
 const stripeT = (a, b, n = 8) => pat.stripes(a, b, {n});
 [[-6, -8, '#e8455f'], [-0.5, -10.5, '#3b6fd6'], [3.8, -7.4, '#ff8a3d'], [12.5, -9.2, '#8e5bd6'], [16.5, -7, '#e8455f'], [-12, -9.5, '#2fb3a8'], [22, -10, '#3b6fd6']].forEach(([x, z, c], i) => {
@@ -97,11 +97,11 @@ const TX = -8.6, TZ = -1.6, thermo = put(new THREE.Group(), TX, 0, TZ, 0.35, sea
 const thermoCol = new THREE.Group();
 { mesh(RB(1.1, 5.6, 0.3, 0.3), M('#fff4e6'), 0, 3.0, -0.12, thermo); const tube = mesh(new THREE.CapsuleGeometry(0.2, 4.2, 8, 16), M('#dff3ff'), 0, 3.25, 0.06, thermo, false);
   sph(0.42, M('#e8203a'), 0, 0.85, 0.06, thermo); cyl(0.12, 0.12, 0.3, M('#263a7a'), 0, 0.18, -0.1, thermo, true, 10);
-  thermo.add(thermoCol); thermoCol.position.set(0, 1.05, 0.1); mesh(new THREE.CylinderGeometry(0.13, 0.13, 1, 14).translate(0, 0.5, 0), M('#e8203a'), 0, 0, 0, thermoCol, false);
+  thermo.add(thermoCol); thermoCol.position.set(0, 1.05, 0.2); mesh(new THREE.CylinderGeometry(0.15, 0.15, 1, 14).translate(0, 0.5, 0), M('#e8203a'), 0, 0, 0, thermoCol, false);
   const scT = canvasTex(128, 1024, (g, w, h) => { g.fillStyle = '#263a7a'; for (let i = 0; i <= 10; i++) { const y = h - 40 - i * 94; g.fillRect(0, y, i % 2 ? 40 : 70, 10); } g.font = '800 44px B'; g.textAlign = 'right'; g.fillStyle = '#e8203a'; g.fillText('40', 126, 82); g.fillStyle = '#3b6fd6'; g.fillText('0', 126, h - 30); });
   mesh(new THREE.PlaneGeometry(0.42, 4.3), new THREE.MeshBasicMaterial({map: scT, transparent: true}), 0.36, 3.25, 0.06, thermo, false);
   const tT = canvasTex(512, 200, (g, w, h) => { g.fillStyle = '#e8203a'; rr(g, 0, 0, w, h, 30); g.fill(); g.fillStyle = '#fff'; g.font = '800 150px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('37 °C', w / 2, h / 2 + 8); });
-  sign2(tT, 1.3, 0.5, thermo).position.set(0, 6.05, 0.06); }
+}
 // buildings on the land side (they face the sea)
 { const cols = ['#e2573f', '#2f8f8a', '#d99a1c', '#8e5bd6', '#3b6fd6', '#ff8a5c', '#1f6b4a', '#e8455f']; let x = -40;
   for (let i = 0; x < 40; i++) { const w = 4 + rnd(i) * 1.6, h = 8 + rnd(i + 5) * 6; put(K.building({w, h, color: cols[i % 8], door: ['#ffc928', '#263a7a', '#7c2242'][i % 3], seed: i * 3 + 1}), x + w / 2, 0, 10.2, Math.PI, sea); x += w + 0.05; } }
@@ -112,7 +112,7 @@ const sunT = canvasTex(512, 512, (g, w) => { const c = w / 2; const gr = g.creat
   g.fillStyle = '#ffe14a'; g.beginPath(); g.arc(c, c, 108, 0, 7); g.fill(); g.fillStyle = '#fff4a8'; g.beginPath(); g.arc(c - 18, c - 18, 70, 0, 7); g.fill(); });
 const sunSp = new THREE.Sprite(new THREE.SpriteMaterial({map: sunT, depthWrite: false, fog: false})); sunSp.scale.set(170, 170, 1); scene.add(sunSp);
 const SUNDIR = v3(-0.08, 0.2, -1).normalize();
-const tinyCloud = K.cloud({s: 20}); scene.add(tinyCloud); tinyCloud.visible = false;
+const tinyCloud = K.cloud({s: 34}); scene.add(tinyCloud); tinyCloud.visible = false;
 
 // ============================================================ SET 2: THE HALLWAY (forest) at x = HX ============================================================
 const HX = 100, T = K.theme('forest'), hall = grp(); hall.position.x = HX;
@@ -166,8 +166,8 @@ const hair1 = grp(mom.head); hair1.position.set(0.12, 0.74, 0.22); mesh(new THRE
 const wristT = {cold: canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#123a8f'; rr(g, 0, 0, w, h, 26); g.fill(); g.fillStyle = '#9fe6ff'; g.font = '800 90px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('❄ 14°', w / 2, h / 2 + 4); }),
   ok: canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#1f8a4a'; rr(g, 0, 0, w, h, 26); g.fill(); g.fillStyle = '#eaffd0'; g.font = '800 96px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('✓ OK', w / 2, h / 2 + 4); })};
 const wrist = grp(mom.armL); wrist.position.set(0, -0.46, 0); { const bd = mesh(new THREE.TorusGeometry(0.105, 0.03, 8, 20), M('#263a7a'), 0, 0, 0, wrist, false); bd.rotation.x = Math.PI / 2; }
-const wristD = mesh(new THREE.PlaneGeometry(0.24, 0.15), new THREE.MeshBasicMaterial({map: wristT.cold}), 0, 0, 0.14, wrist, false);
-box(0.27, 0.18, 0.03, M('#263a7a'), 0, 0, 0.12, wrist, false);
+const wristD = mesh(new THREE.PlaneGeometry(0.32, 0.2), new THREE.MeshBasicMaterial({map: wristT.cold}), 0, 0, 0.14, wrist, false);
+box(0.36, 0.24, 0.03, M('#263a7a'), 0, 0, 0.12, wrist, false);
 // ghost mum (the wrong idea: she puts a jacket on herself) — translucent, cool tint
 ghost.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.5; o.material.depthWrite = false; o.material.color.lerp(new THREE.Color(0xbfe6ff), 0.35); o.castShadow = false; } });
 const ghostJk = grp(ghost.body); { const gm = new THREE.MeshStandardMaterial({color: 0xc9a8ff, transparent: true, opacity: 0.55, depthWrite: false, roughness: 1}); const jt = mesh(new THREE.CapsuleGeometry(0.34, 0.34, 10, 20), gm, 0, 1.06, 0, ghostJk, false); jt.scale.set(1, 1, 0.85);
@@ -177,6 +177,7 @@ function iceCream(s = 1) { const g = new THREE.Group(); const cn = mesh(new THRE
   const wf = mesh(new THREE.TorusGeometry(0.11 * s, 0.02 * s, 6, 14), M('#9a5418'), 0, 0.0, 0, g, false); wf.rotation.x = Math.PI / 2;
   g.s1 = sph(0.13 * s, M('#ff6f9c'), 0, 0.09 * s, 0, g); g.s2 = sph(0.12 * s, M('#5fd8a8'), 0, 0.27 * s, 0, g); g.drip = mesh(new THREE.CapsuleGeometry(0.025 * s, 0.08 * s, 4, 6), M('#ff6f9c'), 0.09 * s, -0.02 * s, 0.07 * s, g, false); return g; }
 const ice = iceCream(1.3); son.handR.add(ice); ice.position.set(0, 0.08, 0.1);
+const iceW = iceCream(1.3); scene.add(iceW); iceW.visible = false;
 const momIce = iceCream(1.3); mom.handR.add(momIce); momIce.position.set(0, 0.08, 0.1);
 const dropScoop = sph(0.17, M('#5fd8a8'), 0, -50, 0); const puddle = mesh(new THREE.CircleGeometry(0.5, 24), M('#5fd8a8'), 0, -50, 0, scene, false); puddle.rotation.x = -Math.PI / 2;
 // the lizard with sunglasses
@@ -185,7 +186,7 @@ const lizard = grp(); { const lg = M('#3fbf6f'), ld = M('#2f9e5b'); const b = me
   [[-1, 0.1], [1, 0.1], [-1, -0.12], [1, -0.12]].forEach(([s, z]) => { const l = mesh(new THREE.CapsuleGeometry(0.025, 0.12, 4, 6), ld, s * 0.12, 0.04, z, lizard, false); l.rotation.z = s * 1.2; });
   const sm = M(0x111118); [-1, 1].forEach(s => mesh(RB(0.08, 0.05, 0.02, 0.02), sm, s * 0.05, 0.17, 0.39, lizard, false)); box(0.04, 0.012, 0.02, sm, 0, 0.18, 0.39, lizard, false);
   lizard.mouth = mesh(new THREE.TorusGeometry(0.03, 0.008, 4, 10, Math.PI), M(0x111118), 0, 0.09, 0.4, lizard, false); lizard.mouth.rotation.z = Math.PI; }
-lizard.scale.setScalar(1.6); lizard.visible = false;
+lizard.scale.setScalar(1.05); lizard.visible = false;
 // the seagull
 const gull = grp(); const gullW = []; { const gw = M('#ffffff'), gg = M('#9aa6c0'); const b = mesh(new THREE.CapsuleGeometry(0.13, 0.3, 6, 10), gw, 0, 0.25, 0, gull); b.rotation.x = Math.PI / 2 - 0.3;
   sph(0.11, gw, 0, 0.42, 0.2, gull); const bk = mesh(new THREE.ConeGeometry(0.035, 0.16, 8), M('#ffb020'), 0, 0.41, 0.36, gull); bk.rotation.x = Math.PI / 2; [-1, 1].forEach(s => sph(0.02, M(0x111118), s * 0.06, 0.46, 0.28, gull, false));
@@ -206,7 +207,7 @@ const zipPull = grp(son.body); { box(0.07, 0.11, 0.04, M('#ffc928'), 0, 0, 0.47,
 // 2 striped scarf: six turns + a flat end hanging in front (reads as a scarf, not rings)
 const scarfT = pat.stripes('#e8203a', '#fff4e6', {n: 4}); const scarfM = new THREE.MeshStandardMaterial({map: scarfT, roughness: 1});
 const scarf = grp(son.body); const turns = [];
-for (let i = 0; i < 6; i++) { const tr = mesh(new THREE.TorusGeometry(0.4 - Math.abs(i - 2.5) * 0.015, 0.075, 10, 26), scarfM, 0, 1.5 + i * 0.075, 0.03, scarf, false); tr.rotation.x = Math.PI / 2; tr.rotation.z = i * 0.7; turns.push(tr); }
+for (let i = 0; i < 6; i++) { const tr = mesh(new THREE.TorusGeometry(0.4 - Math.abs(i - 2.5) * 0.015, 0.075, 10, 26), scarfM, 0, 1.4 + i * 0.072, 0.03, scarf, false); tr.rotation.x = Math.PI / 2; tr.rotation.z = i * 0.7; turns.push(tr); }
 const scarfEnd = grp(scarf); scarfEnd.position.set(0.16, 1.48, 0.42); { const e = mesh(RB(0.2, 0.8, 0.05, 0.03), new THREE.MeshStandardMaterial({map: pat.stripes('#e8203a', '#fff4e6', {n: 5, horizontal: true}), roughness: 1}), 0, -0.4, 0, scarfEnd, false);
   for (let i = 0; i < 5; i++) cyl(0.012, 0.012, 0.1, M('#e8203a'), -0.08 + i * 0.04, -0.85, 0, scarfEnd, false, 4); }
 // 3 inflated orange snow anorak + hood ring + ski goggles + ski pass
@@ -225,7 +226,7 @@ const goggles = grp(son.head); goggles.position.set(0, 0.66, 0.3); { const gT = 
 const tartan = pat.custom(256, 256, (g, w) => { g.fillStyle = '#b8323f'; g.fillRect(0, 0, w, w); g.fillStyle = 'rgba(38,58,122,.75)'; g.fillRect(0, 96, w, 64); g.fillRect(96, 0, 64, w); g.fillStyle = 'rgba(255,201,40,.85)'; g.fillRect(0, 124, w, 8); g.fillRect(124, 0, 8, w); g.fillStyle = 'rgba(20,20,40,.25)'; g.fillRect(0, 20, w, 18); g.fillRect(20, 0, 18, w); });
 tartan.repeat.set(3, 3); const blanketM = new THREE.MeshStandardMaterial({map: tartan, roughness: 1});
 const blanket = grp(son.body); { const m = mesh(new THREE.SphereGeometry(1, 30, 20), blanketM, 0, 0.82, 0, blanket); m.scale.set(1.12, 0.94, 0.98); [-1, 1].forEach(s => { const fl = mesh(new THREE.ConeGeometry(0.35, 0.5, 4), blanketM, s * 0.95, 0.18, 0.3, blanket); fl.rotation.z = s * 0.4; }); }
-const bcap = grp(son.head); { const c = mesh(new THREE.SphereGeometry(0.62, 26, 16, 0, Math.PI * 2, 0, 1.24), blanketM, 0, 0.36, 0, bcap); c.scale.set(1.05, 1.0, 1.0); const tip = mesh(new THREE.ConeGeometry(0.2, 0.35, 10), blanketM, 0.1, 0.98, -0.05, bcap, false); tip.rotation.z = -0.4; }
+const bcap = grp(son.head); { const c = mesh(new THREE.SphereGeometry(0.62, 26, 16, 0, Math.PI * 2, 0, 1.15), blanketM, 0, 0.36, 0, bcap); c.scale.set(1.05, 1.0, 1.0); const tip = mesh(new THREE.ConeGeometry(0.2, 0.35, 10), blanketM, 0.1, 0.98, -0.05, bcap, false); tip.rotation.z = -0.4; }
 // steam + sweat
 const steamM = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 1, transparent: true, opacity: 0.8, depthWrite: false});
 const STEAM = Array.from({length: 12}, () => mesh(new THREE.SphereGeometry(0.17, 12, 10), steamM, 0, -50, 0, scene, false));
@@ -235,7 +236,7 @@ const TRAIL = Array.from({length: 16}, (_, i) => { const d = mesh(new THREE.Circ
 function layers(n, zip = 1) { jacket.visible = jSleeves[0].visible = jSleeves[1].visible = n >= 1; collar.visible = zipPull.visible = n >= 1;
   collar.scale.y = 0.08 + 0.3 * zip; zipPull.position.y = 0.66 + 1.05 * zip; zipPull.visible = n >= 1 && n < 3;
   scarf.visible = n >= 2; turns.forEach((t, i) => t.visible = n >= 2 && (n > 2 || i < scarf.n)); scarfEnd.visible = n >= 2;
-  anorak.visible = aSleeves[0].visible = aSleeves[1].visible = hood.visible = goggles.visible = n >= 3; blanket.visible = bcap.visible = n >= 4;
+  anorak.visible = aSleeves[0].visible = aSleeves[1].visible = hood.visible = goggles.visible = n === 3; blanket.visible = bcap.visible = n >= 4;
   if (n >= 3) { jacket.visible = false; jSleeves.forEach(s => s.visible = false); } }
 scarf.n = 6;
 
@@ -268,7 +269,7 @@ function momCold(t, point = true) { expr(mom, 'shiver', t); mom.root.position.x 
 function hot(ch, k) { ch.mats.skin.color.copy(skins.get(ch)).lerp(new THREE.Color(0xff6b5c), 0.4 * k); }
 
 // ============================================================ TIMING (all from word times) ============================================================
-const S2 = ws(5) - 0.05, S3 = ws(10) - 0.05, ERR = ws(17), S4 = ws(18) - 0.08, S4b = ws(21) - 0.05, S5 = ws(24) - 0.05, S6 = ws(28) - 0.05, S6b = ws(32) - 0.05, PLOP = ws(34) - 0.05;
+const S2 = ws(5) - 0.05, S3 = ws(10) - 0.05, ERR = ws(17), S4 = ws(18) - 0.08, S4b = ws(21) - 0.05, S5 = ws(24) - 0.05, S6 = ws(28) - 0.05, S6b = ws(32) - 0.05, PLOP = Math.max(ws(34) - 0.05, S6b + 0.5);
 const S7 = ws(36) - 0.05, ZIP = ws(37), S8 = ws(39) - 0.05, S9 = ws(42) - 0.05, S10 = ws(44) - 0.12, DROP = S10 + 0.12, LAND = DROP + 0.42, S11 = ws(49) - 0.05, FLOP = ws(51) - 0.05, FLAND = FLOP + 0.45;
 const S12 = ws(53) - 0.05, S13 = ws(56) - 0.08, GULL = S13 + 0.1, S14 = ws(58) - 0.05, S15 = ws(61) - 0.05, TIP = ws(65), S16 = ws(70) - 0.05, S17 = ws(73) - 0.05, STOPR = ws(74) - 0.1;
 const S18 = ws(75) - 0.05, S19 = ws(79) - 0.05, S20 = ws(83) - 0.12, END = we(83) + 0.5;
@@ -288,10 +289,10 @@ const caption = makeCaptions([
 ], ws);
 
 // ============================================================ DRAW ============================================================
-const M0 = v3(-0.7, 0, 1.1), S0 = v3(1.25, 0, -0.5);                 // hook positions
+const M0 = v3(-0.35, 0, 1.1), S0 = v3(1.4, 0, -0.5);                 // hook positions
 const MT = v3(RX, 0, -1.2), MM = v3(RX - 1.9, 0, -0.4);              // the mountain at the top of the ramp + mum beside it
 const HS = v3(HX - 1.55, 0, -0.95), HM = v3(HX + 0.15, 0, -0.35);   // hallway: son in front of the wardrobe, mum facing him
-function hookCam(k) { return [v3(lerp(1.05, 0.95, k), 1.75, lerp(7.7, 7.4, k)), v3(0.25, 1.55, -0.6)]; }
+function hookCam(k) { return [v3(lerp(0.6, 0.5, k), 1.75, lerp(7.7, 7.4, k)), v3(0.2, 1.5, -0.6)]; }
 function steamAt(t, p, n = 12, sp = 1) { STEAM.forEach((s, i) => { if (i >= n) return; const q = ((t * 0.9 * sp + i / n) % 1); s.position.set(p.x + Math.sin(i * 2.1 + t * 2) * (0.2 + q * 0.5), p.y + q * 1.6, p.z + Math.cos(i * 1.7) * 0.25); s.scale.setScalar(0.5 + q * 1.6); }); steamM.opacity = 0.75; }
 function sweatAt(t, ch, n = 6) { ch.root.updateMatrixWorld(true); SWEAT.forEach((d, i) => { if (i >= n) return; const q = ((t * 1.3 + i / n) % 1), sx = i % 2 ? 1 : -1; d.position.copy(ch.head.localToWorld(v3(sx * (0.36 + rnd(i) * 0.12), 0.62 - q * 0.45, 0.32))); }); }
 function hideFx() { STEAM.forEach(s => s.position.y = -50); SWEAT.forEach(s => s.position.y = -50); TRAIL.forEach(s => s.position.y = -50); dropScoop.position.y = -50; puddle.position.y = -50; }
@@ -300,8 +301,9 @@ function mountain(t, p, ry = 0, s = 1) { place(son, p.x, p.z, ry, s, p.y); layer
 function draw(t) {
   camera.up.set(0, 1, 0); scene.background = SKY; hemi.intensity = 1.18; sun.intensity = 2.6; hemi.color.set(0xf1eeff); sun.color.set(0xffecd0);
   ALL.forEach(c => resetCh(c, t)); hideFx(); bareArms(mom, false); momStraps.visible = false;
-  momGl.visible = true; momSun.visible = false; apron.visible = false; wrist.visible = false; momIce.visible = false; ice.visible = false; ice.s1.visible = ice.s2.visible = true; ghostJk.visible = false;
+  momGl.visible = true; momSun.visible = false; apron.visible = false; wrist.visible = false; momIce.visible = false; ice.visible = false; ice.s1.visible = ice.s2.visible = true; ghostJk.visible = false; iceW.visible = false;
   layers(0); scarf.n = 6; lizard.visible = false; gull.visible = false; tinyCloud.visible = false; sunSp.visible = true; altDoors.forEach((d, i) => d.rotation.y = 0); wardK.doorL.rotation.y = 0; wardK.doorR.rotation.y = 0;
+  thermoCol.scale.y = 4.0 * (t >= S6 && t < S6b ? (20 + 17 * (1 - Math.pow(1 - clamp((t - ws(29) + 0.05) / 0.55), 3))) / 40 : 37 / 40);
   const inHall = t >= S7 && t < S13; sea.visible = !inHall; hall.visible = inHall; sunSp.visible = !inHall;
   CRESTS.forEach((c, i) => { c.position.y = c.userData.y0 + Math.sin(t * 2 + i) * 0.05; c.scale.x = 0.8 + 0.3 * Math.sin(t * 1.3 + i); }); FOAM.forEach((f, i) => f.position.z = -17.3 + Math.sin(t * 1.4 + i * 2) * 0.35 - i * 0.3);
   // bathers on the sand (visible from the seafront)
@@ -313,15 +315,17 @@ function draw(t) {
   // ------------------------------------------------ S1 / S20 HOOK + LOOP: mum shivering in full sun, pointing at him (tank top + ice cream)
   if (t < S2 || t >= S20) { const loop = t >= S20; const k = loop ? 1 - clamp((END - t) / (END - S20)) : t / S2;
     place(mom, M0.x, M0.z, 0.55); momCold(t); wrist.visible = true;
-    place(son, S0.x, S0.z, -0.35); ice.visible = true; son.armR.rotation.set(-1.25, 0, 0.25); son.head.rotation.set(0.05, 0.25, 0); expr(son, loop ? 'uhoh' : 'happy', t); son.head.rotation.y = loop ? -0.35 : 0.2;
+    place(son, S0.x, S0.z, -0.35); ice.visible = true; son.armR.rotation.set(-1.25, 0, 0.25); son.head.rotation.set(0.05, 0.25, 0); expr(son, 'happy', t); son.head.rotation.y = 0.2;
     if (loop) { tinyCloud.visible = true; }
     const [p, l] = hookCam(loop ? 1 - k : k); cp = p; lk = l; sunAt(v3(0, 0, 0), 7);
   }
   // ------------------------------------------------ S2: son CU — licking his ice cream, notices her finger
-  else if (t < S3) { const k = (t - S2) / (S3 - S2); place(son, S0.x, S0.z, -0.35); ice.visible = true; const lk2 = Math.sin(clamp(k * 1.6) * Math.PI * 2);
-    son.armR.rotation.set(-1.5 - 0.15 * lk2, 0, 0.55); expr(son, k < 0.55 ? 'happy' : 'sus', t); son.head.rotation.y = k < 0.55 ? 0.15 : -0.35; son.mouthO.visible = k < 0.55 && lk2 > 0; son.smile.visible = !son.mouthO.visible;
+  else if (t < S3) { const k = (t - S2) / (S3 - S2); place(son, S0.x, S0.z, -0.35); const licking = k < 0.6, lk2 = licking ? Math.max(0, Math.sin(k * 3 * Math.PI * 2)) : 0;
+    son.armR.rotation.set(-1.95, 0, -0.3); expr(son, licking ? 'happy' : 'sus', t); son.head.rotation.y = licking ? 0.05 : -0.4; son.head.rotation.x = licking ? 0.1 : 0;
+    if (licking && lk2 > 0.3) { son.smile.visible = false; son.mouthO.visible = true; son.mouthO.scale.set(1.0, 0.9, 1); }
+    son.root.updateMatrixWorld(true); iceW.visible = true; iceW.position.copy(son.head.localToWorld(v3(0.3 - 0.18 * lk2, -0.02 + 0.06 * lk2, 0.66 - 0.08 * lk2))); iceW.rotation.set(-0.3, 0, 0.35 + 0.2 * lk2);
     place(mom, M0.x, M0.z, 0.55); momCold(t);
-    const h = hw(son); cp = h.clone().add(v3(lerp(-0.9, -0.75, k), 0.05, lerp(3.1, 2.8, k))); lk = h.clone().add(v3(0.0, -0.25, 0)); f = 42; sunAt(h, 4);
+    const h = hw(son); cp = h.clone().add(v3(lerp(-0.95, -0.8, k), 0.2, lerp(3.4, 3.1, k))); lk = h.clone().add(v3(0.05, 0.02, 0)); f = 42; sunAt(h, 4);
   }
   // ------------------------------------------------ S3: the WRONG idea: translucent mum putting a jacket on herself — ERROR
   else if (t < S4) { const k = (t - S3) / (S4 - S3); place(ghost, M0.x + 0.6, M0.z - 0.3, 0.3); ghostJk.visible = true; expr(ghost, 'happy', t);
@@ -331,33 +335,33 @@ function draw(t) {
     cp = v3(lerp(-1.2, -0.9, k), 1.8, lerp(6.2, 5.8, k)); lk = v3(0.1, 1.4, -0.5); f = 42; sunAt(v3(0, 0, 0), 6); shake = t > ERR && t < ERR + 0.15 ? 0.03 : 0;
   }
   // ------------------------------------------------ S4a: mum orders it, holding out the lilac jacket (three-quarter, kiosk behind)
-  else if (t < S4b) { const k = (t - S4) / (S4b - S4); place(mom, M0.x, M0.z, 0.75); momCold(t, false); expr(mom, 'stern', t); mom.armR.rotation.set(-1.3, 0, 0.35);
-    layers(0); place(son, S0.x + 0.2, S0.z - 0.2, -0.6); ice.visible = true; son.armR.rotation.set(-1.0, 0, 0.25); expr(son, 'wonder', t);
-    jProp.visible = true; mom.root.updateMatrixWorld(true); jProp.position.copy(mom.handR.localToWorld(v3(0, -0.05, 0.1))); jProp.rotation.set(0, 0.75, Math.sin(t * 8) * 0.05);
-    cp = v3(lerp(-3.4, -3.1, k), 1.7, lerp(5.6, 5.3, k)); lk = v3(0.1, 1.45, -0.2); f = 42; sunAt(v3(0, 0, 0), 6);
+  else if (t < S4b) { const k = (t - S4) / (S4b - S4); place(mom, M0.x, M0.z, 0.25); momCold(t, false); expr(mom, 'stern', t); mom.armR.rotation.set(-1.2, 0, 0.75);
+    layers(0); place(son, S0.x + 0.9, S0.z - 0.4, -0.6); ice.visible = true; son.armR.rotation.set(-1.0, 0, 0.25); expr(son, 'wonder', t);
+    jProp.visible = true; mom.root.updateMatrixWorld(true); jProp.position.copy(mom.handR.localToWorld(v3(0, -0.05, 0.1))); jProp.rotation.set(0, -0.15, Math.sin(t * 8) * 0.05);
+    cp = v3(lerp(-1.0, -0.8, k), 1.75, lerp(6.4, 6.0, k)); lk = v3(0.75, 1.45, -0.3); f = 42; sunAt(v3(0, 0, 0), 6);
   }
   // ------------------------------------------------ S4b: over mum's shoulder: «¿yo?» he points at himself
-  else if (t < S5) { const k = (t - S4b) / (S5 - S4b); place(mom, M0.x + 0.2, M0.z + 0.6, 2.6); momCold(t, false); expr(mom, 'stern', t); mom.armR.rotation.set(-1.3, 0, 0.35);
+  else if (t < S5) { const k = (t - S4b) / (S5 - S4b); place(mom, -1.0, 2.2, 2.5); momCold(t, false); expr(mom, 'stern', t); mom.armR.rotation.set(-1.3, 0, 0.35);
     jProp.visible = true; mom.root.updateMatrixWorld(true); jProp.position.copy(mom.handR.localToWorld(v3(0, -0.05, 0.1))); jProp.rotation.set(0, 2.6, 0);
-    place(son, S0.x - 0.2, S0.z - 0.6, -0.35); ice.visible = true; son.armR.rotation.set(-0.8, 0, 0.25); son.armL.rotation.set(-1.5, 0, -1.25 + Math.sin(t * 9) * 0.08); expr(son, 'wonder', t, 1.1); son.head.rotation.x = -0.1;
-    cp = v3(lerp(-1.9, -1.7, k), 2.05, lerp(5.5, 5.1, k)); lk = v3(0.6, 1.5, -1.0); f = 42; sunAt(v3(0.5, 0, 0), 6);
+    place(son, 1.6, -0.6, -0.45); ice.visible = true; son.armR.rotation.set(-0.8, 0, 0.25); son.armL.rotation.set(-1.25, 0, 0.75 + Math.sin(t * 9) * 0.08); expr(son, 'wonder', t, 1.1); son.head.rotation.x = -0.1;
+    cp = v3(lerp(-1.7, -1.5, k), 2.0, lerp(5.6, 5.3, k)); lk = v3(1.0, 1.5, -0.6); f = 42; sunAt(v3(0.5, 0, 0), 6);
   }
   // ------------------------------------------------ S5: DIAGRAM — her wrist thermometer → his body (raised camera, both in frame)
   else if (t < S6) { const k = (t - S5) / (S6 - S5); place(mom, -0.3, 0.3, 0.45); momCold(t, false); wrist.visible = true; mom.armL.rotation.set(-1.45, 0, 0.35); mom.armR.rotation.set(-0.3, 0, 1.3);
     place(son, 1.55, -0.2, -0.45); ice.visible = true; son.armR.rotation.set(-1.0, 0, 0.25); expr(son, 'uhoh', t);
-    cp = v3(lerp(0.9, 0.6, k), 3.6, lerp(7.6, 7.2, k)); lk = v3(0.6, 1.05, -0.2); f = 42; sunAt(v3(0.5, 0, 0), 6);
+    cp = v3(lerp(0.8, 0.6, k), 2.7, lerp(6.6, 6.2, k)); lk = v3(0.6, 1.25, -0.2); f = 42; sunAt(v3(0.5, 0, 0), 6);
   }
   // ------------------------------------------------ S6a: AGOSTO — giant thermometer climbing to 37 °C, low three-quarter, huge sun behind
   else if (t < S6b) { const k = (t - S6) / (S6b - S6); place(son, TX + 2.3, TZ + 2.0, -0.9); ice.visible = true; son.armR.rotation.set(-1.0, 0, 0.25); expr(son, 'uhoh', t); son.head.rotation.x = -0.35; hot(son, 0.3); sweatAt(t, son, 4);
     cp = v3(TX + lerp(4.3, 4.0, k), 1.1, TZ + lerp(8.2, 7.6, k)); lk = v3(TX + 0.5, 3.2, TZ); f = 42; sunAt(v3(TX, 0, TZ), 7);
   }
   // ------------------------------------------------ S6b: ground level: lizard in sunglasses, heat; a scoop drops PLOF and melts
-  else if (t < S7) { const k = (t - S6b) / (S7 - S6b); lizard.visible = true; lizard.position.set(-1.2, 0, 2.3); lizard.rotation.y = 0.6; lizard.mouth.rotation.z = Math.PI;
-    place(son, -0.2, 1.0, 0.3); ice.visible = true; son.armR.rotation.set(-0.9, 0, 0.3); expr(son, 'uhoh', t); hot(son, 0.4);
-    son.root.updateMatrixWorld(true); const hand = ice.localToWorld(v3(0, 0.35, 0)); const q = clamp((t - PLOP + 0.35) / 0.35);
-    if (t < PLOP + 0.0) { ice.s2.visible = q <= 0; if (q > 0) { dropScoop.position.copy(hand).lerp(v3(-0.55, 0.1, 2.25), q * q); } }
-    else { ice.s2.visible = false; const m = clamp((t - PLOP) / 0.5); puddle.position.set(-0.55, 0.012, 2.25); puddle.scale.setScalar(0.4 + m * 1.2); dropScoop.position.set(-0.55, 0.1 - m * 0.12, 2.25); dropScoop.scale.set(1 + m, 1 - m * 0.7, 1 + m); }
-    cp = v3(lerp(-3.0, -2.8, k), 0.55, lerp(4.6, 4.3, k)); lk = v3(-0.7, 0.55, 1.6); f = 42; sunAt(v3(-1, 0, 2), 4);
+  else if (t < S7) { const k = (t - S6b) / (S7 - S6b); lizard.visible = true; lizard.position.set(-1.1, 0, 1.9); lizard.rotation.y = -0.55; lizard.mouth.rotation.z = Math.PI;
+    place(son, 0.2, -1.2, -0.25); ice.visible = true; son.armR.rotation.set(-0.9, 0, 0.3); expr(son, 'uhoh', t); hot(son, 0.4);
+    son.root.updateMatrixWorld(true); const hand = ice.localToWorld(v3(0, 0.35, 0)); const q = clamp((t - PLOP + 0.45) / 0.45);
+    if (t < PLOP + 0.0) { ice.s2.visible = q <= 0; if (q > 0) { dropScoop.position.copy(hand).lerp(v3(-0.6, 0.1, 1.7), q * q); } }
+    else { ice.s2.visible = false; const m = clamp((t - PLOP) / 0.5); puddle.position.set(-0.6, 0.012, 1.7); puddle.scale.setScalar(0.4 + m * 1.2); dropScoop.position.set(-0.6, 0.1 - m * 0.12, 1.7); dropScoop.scale.set(1 + m, 1 - m * 0.7, 1 + m); }
+    cp = v3(lerp(-2.7, -2.5, k), 0.85, lerp(5.0, 4.7, k)); lk = v3(-0.6, 1.1, 0.6); f = 42; sunAt(v3(-1, 0, 2), 4);
   }
   // ------------------------------------------------ HALLWAY: layers 1-4
   else if (inHall) {
@@ -421,28 +425,28 @@ function draw(t) {
       TRAIL.forEach((tr, i) => { const zz = MT.z - i * 0.75; if (zz < z + 0.5) tr.position.set(MT.x + Math.sin(i * 2.1) * 0.3, groundY(zz) + 0.02, zz); }); }
     steamAt(t, son.root.position.clone().add(v3(0, 2.0, 0)), 10, 1.4);
     if (t < S16) { const k = (t - S15) / (S16 - S15); cp = v3(MT.x + lerp(4.6, 4.3, k), 2.2, MT.z + lerp(5.4, 5.0, k)); lk = v3(MT.x - 0.5, 1.2, MT.z - 0.8); f = 42; sunAt(MT, 8); }
-    else { const fz = Math.max(z, -11.5); cp = v3(MT.x + 5.6, groundY(fz) + 2.2, fz + 2.6); lk = v3(MT.x, groundY(fz) + 0.9, fz - 1.0); f = 42; sunAt(v3(MT.x, 0, z), 7); }
+    else { const fz = Math.max(z, -11.5); cp = v3(MT.x + 5.8, groundY(fz) + 3.4, fz + 4.2); lk = v3(MT.x, groundY(fz) + 0.8, fz - 0.6); f = 42; sunAt(v3(MT.x, 0, z), 7); }
   }
   // ------------------------------------------------ S17: it stops in the sand by the water, steaming; head-on low
-  else if (t < S18) { const k = (t - S17) / (S18 - S17); const SP = v3(MT.x, SANDY, MT.z - 13.5); mountain(t, SP); son.root.rotation.z = 0.15; const sq = Math.exp(-Math.max(0, t - S17) * 6); son.body.scale.set(1 + 0.15 * sq, 1 - 0.15 * sq, 1);
+  else if (t < S18) { const k = (t - S17) / (S18 - S17); const SP = v3(MT.x, SANDY, MT.z - 13.5); mountain(t, SP, Math.PI); son.root.rotation.z = 0.15; const sq = Math.exp(-Math.max(0, t - S17) * 6); son.body.scale.set(1 + 0.15 * sq, 1 - 0.15 * sq, 1);
     expr(son, 'despair', t); steamAt(t, hw(son, 1.0), 12, 1.5);
     TRAIL.forEach((tr, i) => { const zz = SP.z + 1.2 + i * 0.75; tr.position.set(SP.x + Math.sin(i * 2.1) * 0.3, groundY(zz) + 0.02, zz); });
     cp = v3(SP.x - lerp(1.3, 1.1, k), SANDY + 2.0, SP.z - lerp(5.6, 5.2, k)); lk = v3(SP.x, SANDY + 1.2, SP.z); f = 42; sunAt(SP, 6);
   }
   // ------------------------------------------------ S18: «y ella, en tirantes» — mum on the bench, sunglasses, ice cream, laughing (low three-quarter)
   else if (t < S19) { const k = (t - S18) / (S19 - S18); bareArms(mom, true); momStraps.visible = true; momGl.visible = false; momSun.visible = true; momIce.visible = true; wrist.visible = true; wristD.material.map = wristT.ok;
-    place(mom, 0.7, -1.95, 0, 1, 0.12); mom.legL.rotation.x = -1.5; mom.legR.rotation.x = -1.5; mom.root.position.y = -0.05; mom.body.position.y = -0.18; expr(mom, (t % 0.5) < 0.25 ? 'happy' : 'bliss', t); mom.head.rotation.x = -0.12 + Math.sin(t * 14) * 0.05;
-    mom.armR.rotation.set(-1.7, 0, 0.5); mom.armL.rotation.set(-0.2, 0, -2.4);
-    cp = v3(lerp(2.6, 2.3, k), 1.15, lerp(4.4, 4.0, k)); lk = v3(0.6, 1.55, -1.9); f = 42; sunAt(v3(0.7, 0, -1.9), 5);
+    place(mom, 0.7, -1.95, 0, 1, 0.12); mom.legL.rotation.x = -1.05 + Math.sin(t * 9) * 0.28; mom.legR.rotation.x = -1.05 - Math.sin(t * 9) * 0.28; mom.root.position.y = -0.05; mom.body.position.y = -0.18; expr(mom, (t % 0.5) < 0.25 ? 'happy' : 'bliss', t); // legs kicking, soles not facing the camera mom.head.rotation.x = -0.12 + Math.sin(t * 14) * 0.05;
+    mom.armR.rotation.set(-1.7, 0, 0.5); mom.armL.rotation.set(-1.0, 0, 0.2);
+    cp = v3(lerp(3.9, 3.6, k), 1.35, lerp(3.5, 3.2, k)); lk = v3(0.6, 1.5, -1.9); f = 42; sunAt(v3(0.7, 0, -1.9), 5);
   }
   // ------------------------------------------------ S19: the sky: a tiny cloud slides over the huge sun (CTA)
   else { const k = (t - S19) / (S20 - S19); tinyCloud.visible = true;
-    cp = v3(0.6, 1.6, 6.0); const dir = SUNDIR.clone(); lk = cp.clone().add(dir.multiplyScalar(20)).add(v3(0, -4.5, 0)); f = 44; sunAt(v3(0, 0, 0), 7);
-    bareArms(mom, true); momStraps.visible = true; momGl.visible = false; momSun.visible = true; place(mom, 0.35, 3.2, Math.PI + 0.1); mom.head.rotation.x = -0.5; expr(mom, k > 0.6 ? 'uhoh' : 'bliss', t);
+    cp = v3(0.6, 1.4, 6.5); const dir = SUNDIR.clone(); lk = cp.clone().add(dir.multiplyScalar(20)).add(v3(0, 2.2, 0)); f = 44; sunAt(v3(0, 0, 0), 7);
+    bareArms(mom, true); momStraps.visible = true; momGl.visible = false; momSun.visible = true; place(mom, 0.5, -0.6, Math.PI + 0.15); mom.head.rotation.x = -0.5; expr(mom, k > 0.6 ? 'uhoh' : 'bliss', t);
   }
   // the huge sun stays at "infinity" along SUNDIR; the tiny cloud slides across it in S19 and sits on it in the loop
   sunSp.position.copy(cp).add(SUNDIR.clone().multiplyScalar(400));
-  if (tinyCloud.visible) { const sx = t < S20 ? lerp(-1, 0, smooth(S19, S20 - 0.1, t)) : 0; tinyCloud.position.copy(cp).add(SUNDIR.clone().multiplyScalar(380)).add(v3(sx * 140, 4, 0)); }
+  if (tinyCloud.visible) { const sx = t < S20 ? lerp(-0.35, 0, smooth(S19, S20 - 0.1, t)) : 0; tinyCloud.position.copy(cp).add(SUNDIR.clone().multiplyScalar(380)).add(v3(sx * 140, -10, 0)); }
   if (t < S4 || t >= S5) jProp.visible = false;
   if (!(t >= S10 && t < S11 && t < LAND)) fall.visible = false; if (!(t >= S11 && t < FLAND)) sheet.visible = false;
   fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], shake, t);
@@ -491,7 +495,7 @@ function overlays(t) {
   if (t >= S13 && t < S15) ono(t, GULL + 0.4, S14, 820, 760, '¡CUAC!', {size: 90, rot: 0.12, col: '#ffffff'});
   darkStamp(fx, t, ws(71) - 0.03, ws(73) - 0.1, 'SIN AIRE', 'bad', {y: 1360, size: 88});
   darkStamp(fx, t, ws(74) - 0.03, S18 - 0.04, 'SIN VERANO', 'bad', {y: 1360, size: 88, rot: 0.06});
-  if (t >= S18 && t < S19) ono(t, S18 + 0.2, S19, 800, 1150, 'JA JA', {size: 84, rot: 0.1, col: '#ffffff'});
+  if (t >= S18 && t < S19) ono(t, S18 + 0.2, S19, 820, 820, 'JA JA', {size: 84, rot: 0.1, col: '#ffffff'});
   ctaBanner(fx, t, S19 + 0.02, S20 - 0.04, 'SÍGUEME PARA MÁS DATOS RAROS');
 }
 
