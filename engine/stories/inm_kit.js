@@ -294,6 +294,7 @@ export function resetLook(c) { if (c._glowMats) for (const m of c._glowMats) if 
 export const CSS = `
 .sc-pos { position: absolute; }
 .sc { font-family: 'Inter Display', Inter, sans-serif; color: #111; transform-origin: 50% 0; text-align: center; }
+.wide .sc-pos { transform: scale(.74); transform-origin: 50% 0; } /* 16:9: same look for the 1080 px tall frame */
 .sc .ik-pill { display: inline-block; background: #ffd43b; color: #111; border: 7px solid #111; border-radius: 24px; padding: 10px 30px 6px; font: 900 50px/1 'Inter Display'; box-shadow: 0 9px 0 rgba(0,0,0,.3); transform: rotate(-2deg); letter-spacing: 1px; }
 .sc .ik-pill.red { background: #ff4a3a; color: #fff; }
 .sc .ik-pill.blue { background: #3ab0ff; color: #fff; }
@@ -308,17 +309,18 @@ export const CSS = `
 .sc .ik-unit { display: inline-block; margin-top: 4px; background: #fff; color: #111; border: 7px solid #111; border-radius: 22px; padding: 8px 26px 5px; font: 900 56px/1 'Inter Display'; box-shadow: 0 8px 0 rgba(0,0,0,.3); transform: rotate(1.5deg); }
 .sc .ik-tag { display: inline-block; background: #111; color: #ffd43b; border-radius: 20px; padding: 12px 28px 8px; font: 900 58px/1 'Inter Display'; box-shadow: 0 8px 0 rgba(0,0,0,.3); transform: rotate(-3deg); }
 `;
-const POS = (top = 96) => `left:0; top:${top}px; width:1080px`;
+// top: px of a 1920 px tall frame (kept as a share of the height, so 16:9 works too); o.x: centre of the card (0..1, 16:9 sides)
+const POS = (top = 96, x = 0.5) => `left:${((x - 0.5) * 100).toFixed(2)}%; top:${(top / 19.2).toFixed(3)}%; width:100%`;
 export const card = {
   // chapter / era: «DÍA 1» big + «CAPÍTULO 1» pill (o.pill colour 'red'|'blue'|'dark'; o.size 'm'|'s'|'xs'; o.top px)
-  chapter: (era, sub, o = {}) => ({ html: `<span class="ik-pill ${o.pill || ''}">${sub}</span><b class="ik-big ${o.size || ''} ${o.gold ? 'gold' : ''}">${era}</b>`, style: POS(o.top), anim: o.anim || 'slam', rot: o.rot ?? -3, dur: o.dur, hold: o.hold, delay: o.delay }),
+  chapter: (era, sub, o = {}) => ({ html: `<span class="ik-pill ${o.pill || ''}">${sub}</span><b class="ik-big ${o.size || ''} ${o.gold ? 'gold' : ''}">${era}</b>`, style: POS(o.top, o.x), anim: o.anim || 'slam', rot: o.rot ?? -3, dur: o.dur, hold: o.hold, delay: o.delay }),
   // the title: a white top line, a big gold line, an optional pill above
-  title: (top, big, pill = null, o = {}) => ({ html: `${pill ? `<span class="ik-pill red">${pill}</span>` : ''}<b class="ik-top" style="margin-top:14px">${top}</b><b class="ik-big gold ${o.size || 'm'}">${big}</b>`, style: POS(o.top), anim: o.anim || 'pop', dur: o.dur, hold: o.hold, delay: o.delay ?? 0.05 }),
+  title: (top, big, pill = null, o = {}) => ({ html: `${pill ? `<span class="ik-pill red">${pill}</span>` : ''}<b class="ik-top" style="margin-top:14px">${top}</b><b class="ik-big gold ${o.size || 'm'}">${big}</b>`, style: POS(o.top, o.x), anim: o.anim || 'pop', dur: o.dur, hold: o.hold, delay: o.delay ?? 0.05 }),
   // a number that rolls (n: number; o.from, o.dur s, o.prefix, o.suffix, o.pill above, o.size)
-  count: (n, unit, o = {}) => ({ html: `${o.pill ? `<span class="ik-pill ${o.pillCls || ''}">${o.pill}</span>` : ''}<b class="ik-big ${o.size || ''} ${o.gold ? 'gold' : ''}"><span data-count="${n}" data-from="${o.from ?? 0}" data-dur="${o.cdur ?? 1.1}" data-delay="${o.cdelay ?? 0}" data-prefix="${o.prefix || ''}" data-suffix="${o.suffix || ''}">${o.from ?? 0}</span></b>${unit ? `<span class="ik-unit">${unit}</span>` : ''}`, style: POS(o.top), anim: o.anim || 'pop', dur: o.dur, hold: o.hold, delay: o.delay }),
+  count: (n, unit, o = {}) => ({ html: `${o.pill ? `<span class="ik-pill ${o.pillCls || ''}">${o.pill}</span>` : ''}<b class="ik-big ${o.size || ''} ${o.gold ? 'gold' : ''}"><span data-count="${n}" data-from="${o.from ?? 0}" data-dur="${o.cdur ?? 1.1}" data-delay="${o.cdelay ?? 0}" data-prefix="${o.prefix || ''}" data-suffix="${o.suffix || ''}">${o.from ?? 0}</span></b>${unit ? `<span class="ik-unit">${unit}</span>` : ''}`, style: POS(o.top, o.x), anim: o.anim || 'pop', dur: o.dur, hold: o.hold, delay: o.delay }),
   // a big fact: big text + small line (o.gold, o.size, o.pill)
-  fact: (big, small, o = {}) => ({ html: `${o.pill ? `<span class="ik-pill ${o.pillCls || ''}">${o.pill}</span>` : ''}<b class="ik-big ${o.size || 's'} ${o.gold ? 'gold' : ''}">${big}</b>${small ? `<span class="ik-sub">${small}</span>` : ''}`, style: POS(o.top), anim: o.anim || 'pop', rot: o.rot, dur: o.dur, hold: o.hold, delay: o.delay }),
-  tag: (txt, o = {}) => ({ html: `<span class="ik-tag">${txt}</span>`, style: POS(o.top ?? 110), anim: o.anim || 'drop', rot: o.rot ?? -3, dur: o.dur, hold: o.hold, delay: o.delay }),
+  fact: (big, small, o = {}) => ({ html: `${o.pill ? `<span class="ik-pill ${o.pillCls || ''}">${o.pill}</span>` : ''}<b class="ik-big ${o.size || 's'} ${o.gold ? 'gold' : ''}">${big}</b>${small ? `<span class="ik-sub">${small}</span>` : ''}`, style: POS(o.top, o.x), anim: o.anim || 'pop', rot: o.rot, dur: o.dur, hold: o.hold, delay: o.delay }),
+  tag: (txt, o = {}) => ({ html: `<span class="ik-tag">${txt}</span>`, style: POS(o.top ?? 110, o.x), anim: o.anim || 'drop', rot: o.rot ?? -3, dur: o.dur, hold: o.hold, delay: o.delay }),
 };
 // a card that is not in the script: IK.cue(ctx.tl, 'n330', IK.wordT(ctx.tl, '330.000')) (call in build, before returning)
 export function cue(tl, key, t) { if (t != null && isFinite(t)) tl.cues.push({ t, name: 'card', arg: key }); return t; }
@@ -572,7 +574,7 @@ function softPoints(pos, col, size, o = {}) {
     fragmentShader: `uniform float uOp; varying vec3 vC; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float a = 1.0 - smoothstep(0.0, 1.0, r); a = a * a * (0.6 + 0.4 * (1.0 - smoothstep(0.0, 0.3, r)));
       ${o.add === false ? 'gl_FragColor = vec4(vC, a * uOp * vA);' : 'gl_FragColor = vec4(vC * a * uOp * vA, 1.0);'} }` });
   const p = new THREE.Points(geo, m); p.frustumCulled = false;
-  p.onBeforeRender = (renderer, scene, camera) => { const H = renderer.getDrawingBufferSize(new THREE.Vector2()).y; m.uniforms.uScale.value = H * 0.5 / Math.tan(camera.fov * PI / 360); m.uniforms.uPx.value = H / 1920; };
+  p.onBeforeRender = (renderer, scene, camera) => { const H = renderer.getDrawingBufferSize(new THREE.Vector2()).y; m.uniforms.uScale.value = H * 0.5 / Math.tan(camera.fov * PI / 360); m.uniforms.uPx.value = Math.max(H, renderer.getDrawingBufferSize(new THREE.Vector2()).x) / 1920; }; // px sizes kept in 16:9 too
   return p;
 }
 // starfield(root, o): a sphere of stars round the camera with a gentle twinkle. o = { n, r, size (px at 1080x1920), seed,

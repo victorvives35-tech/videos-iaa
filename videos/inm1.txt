@@ -21,7 +21,8 @@
 @stability: 0.45
 @style: 0.45
 @music: misterio
-@cap: 0.72
+@format: 16:9
+@cap: 0.84
 @captions: v2
 @endfade: 0
 

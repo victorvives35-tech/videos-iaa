@@ -41,6 +41,7 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const tl = JSON.parse(fs.readFileSync(path.join(build, 'timeline.json'), 'utf8'));
 const page = tl.settings?.engine === 'story' ? 'story.html' : 'index.html'; // "@engine: story" scripts
+const [VW, VH] = String(tl.settings?.format || '') === '16:9' ? [1920, 1080] : [1080, 1920]; // "@format: 16:9" = horizontal
 const url = `http://127.0.0.1:${server.address().port}/engine/${page}?build=${build}&q=${Q}${extra}`;
 
 // one browser per worker: each gets its own (software) GPU process
@@ -49,7 +50,7 @@ const LOG = { errors: [], warnings: [] }; // page messages (the probe stores the
 async function openPage() {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-dev-shm-usage'] });
   browsers.push(browser);
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
   page.on('console', (m) => {
     if ((m.type() !== 'error' && m.type() !== 'warning') || m.text().includes('GL Driver')) return;
     console.log('[page]', m.text());
@@ -60,7 +61,7 @@ async function openPage() {
   await page.waitForFunction(() => window.ready === true, null, { timeout: +(process.env.READY_MS || 120000) });
   return page;
 }
-const CLIP = { x: 0, y: 0, width: 1080, height: 1920 };
+const CLIP = { x: 0, y: 0, width: VW, height: VH };
 const shot = (page) => page.screenshot({ type: 'jpeg', quality: 93, clip: CLIP }); // stills (previews)
 const shotPng = (page) => page.screenshot({ type: 'png', clip: CLIP }); // video frames: lossless until the one encode
 // history independence: a story may read state left by the frame before (the camera, another actor's pose), so a

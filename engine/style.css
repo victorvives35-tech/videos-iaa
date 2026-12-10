@@ -76,3 +76,5 @@ html, body { margin: 0; background: #000; overflow: hidden; }
 #fade { position: absolute; inset: 0; background: #000; opacity: 0; }
 #ripples .ring { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 7px solid rgba(255,255,255,.95);
   box-shadow: 0 0 18px rgba(255,255,255,.35), inset 0 0 18px rgba(255,255,255,.25); }
+/* "@format: 16:9" (story.js adds body.wide): smaller captions for the 1080 px tall frame */
+.wide #cap { font-size: 78px; -webkit-text-stroke-width: 15px; text-shadow: 0 7px 0 rgba(0,0,0,.45), 0 0 24px rgba(0,0,0,.25); }

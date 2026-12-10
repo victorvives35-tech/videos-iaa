@@ -43,11 +43,18 @@ const qs = new URLSearchParams(location.search);
 const BUILD = qs.get('build') || 'build/emus';
 const QUALITY = parseFloat(qs.get('q') || '0.6667');
 const HIQ = QUALITY > 0.7; // native resolution: the compensation pack below keeps the q 0.6667 look, only sharper
-const W = 1080, H = 1920;
 const V3 = (a) => (a.isVector3 ? a.clone() : new THREE.Vector3(...a));
 
 const raw = await fetch(`/${BUILD}/timeline.json`).then((r) => r.json());
 const tl = new Timeline(raw);
+// "@format: 16:9" = horizontal 1920x1080 (long videos); default vertical 1080x1920 (Shorts)
+const WIDE = String(tl.settings.format || '') === '16:9';
+const W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920;
+if (WIDE) {
+  document.body.classList.add('wide');
+  const st = document.getElementById('stage'); st.style.width = W + 'px'; st.style.height = H + 'px';
+  const cv = document.getElementById('c'); cv.style.setProperty('width', W + 'px', 'important'); cv.style.setProperty('height', H + 'px', 'important');
+}
 
 // ---------- renderer ----------
 const canvas = document.getElementById('c');
@@ -208,7 +215,7 @@ const DENSE_BOKEH = `
   }`;
 
 // ---------- story ----------
-const ctx = { THREE, scene, camera, renderer, tl, W, H, quality: QUALITY, lights: { hemi, sun, fill, rim }, actors: new Set() };
+const ctx = { THREE, scene, camera, renderer, tl, W, H, wide: WIDE, quality: QUALITY, lights: { hemi, sun, fill, rim }, actors: new Set() };
 ctx.actor = (o) => { ctx.actors.add(o); o.visible = false; return o; };
 ctx.show = (o) => { o.visible = true; return o; };
 const mod = await import(`./stories/${tl.settings.story}.js`);
@@ -634,7 +641,7 @@ function renderAt(t, opt = {}) {
   return true;
 }
 
-// ---------- probe (contract C2): what is on screen at t, normalised to the 1080x1920 frame (y down) ----------
+// ---------- probe (contract C2): what is on screen at t, normalised to the frame (y down) ----------
 const stageEl = document.getElementById('stage');
 function boxOf(el) {
   const r = el.getBoundingClientRect(), s = stageEl.getBoundingClientRect();

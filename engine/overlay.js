@@ -84,7 +84,7 @@ export class Overlay {
       // "@captions: v2": a chunk wider than the safe width (clear of the Shorts/TikTok side buttons) is scaled down
       // to fit instead of running off the frame; same font and colours, only smaller for long chunks.
       this.capFit = 1;
-      if (c && tl.settings.captions === 'v2') { const w = this.cap.scrollWidth; if (w > 0) this.capFit = Math.min(1, 800 / w); }
+      if (c && tl.settings.captions === 'v2') { const w = this.cap.scrollWidth; if (w > 0) this.capFit = Math.min(1, (document.body.classList.contains('wide') ? 1560 : 800) / w); }
     }
     if (c) {
       const s = t - c.start, fit = this.capFit ?? 1, over = fit < 1 ? 0.06 : 0.12;

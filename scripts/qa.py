@@ -75,6 +75,8 @@ if len(sys.argv) < 3:
 
 build, video = sys.argv[1], sys.argv[2]
 tl = json.load(open(f"{build}/timeline.json"))
+if str(tl.get("settings", {}).get("format", "")) == "16:9":  # "@format: 16:9" = horizontal long video
+    TH["ancho"], TH["alto"] = 1920, 1080
 words, DUR = tl["words"], tl["duration"]
 FPS = 30
 cams = [c for c in tl["cues"] if c["name"] == "cam"]
@@ -286,7 +288,7 @@ endfade = tl.get("settings", {}).get("endfade")
 endfade = float(endfade) if endfade not in (None, "") else 0.45
 quiet = [(DUR - endfade - 2 / FPS, DUR + 1)] + [(c["t"] - 0.45, c["t"] + 0.45) for c in tl["cues"] if c["name"] == "dip"]
 flashes = [c["t"] for c in tl["cues"] if c["name"] == "flash"]
-W_, H_ = 135, 240
+W_, H_ = (240, 135) if TH["ancho"] > TH["alto"] else (135, 240)
 fsz = W_ * H_
 proc = subprocess.Popen(["ffmpeg", "-hide_banner", "-nostats", "-an", "-i", video, "-filter_complex",
                          f"[0:v]split=2[a][b];[a]blackdetect={TH['negro']},freezedetect={TH['congelado']},nullsink;"
