@@ -77,7 +77,7 @@ const POTS = grp(dining); POTS.position.set(5.55, 0.9, -0.45);
     [-1, 1].forEach(s => box(0.1, 0.04, 0.05, M('#2b2540'), s * (r + 0.05), y + h * 0.75, 0, POTS, false)); y += h + 0.02; }); }
 put(K.table({w: 1.8, d: 1.0, top: '#6b3f26', cloth: pat.flowers('#e8a21c', '#ff7a3d', '#7c2242', {r: 0.07}), clothTile: 0.35}), 0, 0, 0.1, 0, dining);
 const sonChair = put(K.chair({color: '#2fb3a8'}), 0, 0, -0.62, 0, dining);
-put(K.chair({color: '#2fb3a8'}), -1.15, 0, 0.1, Math.PI / 2, dining); put(K.chair({color: '#2fb3a8'}), 1.2, 0, 0.35, -Math.PI / 2, dining);
+const leftChair = put(K.chair({color: '#2fb3a8'}), -1.15, 0, 0.1, Math.PI / 2, dining); put(K.chair({color: '#2fb3a8'}), 1.2, 0, 0.35, -Math.PI / 2, dining);
 put(K.dresser({w: 1.6, h: 0.85, drawers: 2, cols: 2, color: '#2f6f8f', knob: '#ffc928'}), -1.7, 0, -2.05, 0, dining);
 // figurines on the sideboard (hand-built): ballerina, dog, bell, little vase
 { const f = grp(dining); f.position.set(-1.7, 0.85, -2.05);
@@ -292,7 +292,7 @@ const GRANH = v3(-0.15, 0, 1.55); // grandma in the hall facing the doorway (hoo
 function hookShot(t, tt) { // frame 0 / loop: gran big in the foreground, you full body in the doorway, scanner sweeping
   placeV(son, DOORP, Math.PI / 2 - 0.75); expr(son, 'uhoh', t); son.armR.rotation.set(0, 0, 0.35);
   placeV(gran, GRANH, -0.45); expr(gran, 'grin', t); gran.head.rotation.y = -0.3; gran.armL.rotation.set(0, 0, -0.75); gran.armR.rotation.set(-0.5, 0, 0.3);
-  scan(tt, true); return {cp: v3(1.85, 2.45, 6.1), lk: v3(-1.3, 1.65, -0.2), f: 42};
+  scan(tt, true); return {cp: v3(1.7, 2.45, 6.2), lk: v3(-1.68, 1.65, -0.2), f: 42};
 }
 function draw(t) {
   camera.up.set(0, 1, 0); scene.background = SKY; hemi.intensity = 1.18; sun.intensity = 2.6;
@@ -302,7 +302,7 @@ function draw(t) {
   const f = fatAt(t); fat(f); belt.visible = buckle.visible = t < BUCKLE || t >= C23; gpBuckle.visible = gpBelt.visible = t >= HIT && t < C23;
   gpPic.material.map = t >= HIT && t < C23 ? GPF.ouch : GPF.ok; portrait.rotation.z = t >= HIT && t < HIT + 0.5 ? Math.sin((t - HIT) * 40) * 0.12 * (1 - (t - HIT) / 0.5) : (t >= HIT && t < C23 ? -0.06 : 0);
   plate.visible = t >= C7 && t < C15; steak.visible = t >= C9 && t < C10; setMount(0);
-  hDoor.leaf.rotation.y = 1.4; dLamp.rotation.z = 0; dRoom.ceiling.visible = hallRoom.ceiling.visible = dLamp.visible = true;
+  hDoor.leaf.rotation.y = 1.4; dLamp.rotation.z = 0; dRoom.ceiling.visible = hallRoom.ceiling.visible = dLamp.visible = true; leftChair.visible = !(t >= C13 && t < C15);
   steamAt(t, POTW.clone().add(v3(0, 2.5, 0)), {n: 5, rise: 1.4, w: 0.3, s: 1.5, k0: 9});
   let cp, lk, fv = 42, shake = 0;
   // ------------------------------------------------ C1 HOOK / LOOP
@@ -310,7 +310,7 @@ function draw(t) {
     if (loop) { const o = smooth(LOOP, OPEN + 0.1, t); hDoor.leaf.rotation.y = 1.4 * o; if (t < OPEN) scan(t, false); }
     cp = r.cp; lk = r.lk; fv = r.f; sunAt(v3(-1, 0, 0.5), 7); }
   // ------------------------------------------------ C2 «solo a saludar»: you wave in the doorway, frontal medium, coat rack + mirror
-  else if (t < C3) { const k = (t - C2) / (C3 - C2); placeV(son, DOORP, Math.PI / 2 - 0.45); expr(son, 'happy', t); son.armL.rotation.set(-0.5, 0, -2.0 - Math.sin(t * 14) * 0.4); son.head.rotation.z = Math.sin(t * 5) * 0.08;
+  else if (t < C3) { const k = (t - C2) / (C3 - C2); placeV(son, DOORP, 0.6); expr(son, 'happy', t); son.smile.scale.set(1.2, 1.0, 1); son.armL.rotation.set(0.25, 0, -2.2 - Math.sin(t * 14) * 0.4); son.head.rotation.z = Math.sin(t * 5) * 0.08;
     placeV(gran, v3(0.2, 0, 0.6), -1.15); expr(gran, 'grin', t); gran.head.rotation.y = -0.3; scan(t, true, 0.7);
     cp = v3(lerp(-0.6, -0.8, k), 2.3, lerp(5.2, 4.9, k)); lk = v3(-2.55, 1.85, -0.45); fv = 42; sunAt(v3(-2.5, 0, -0.4), 5); }
   // ------------------------------------------------ C3 «y ella te escanea»: CU grandma, glasses light up
@@ -329,9 +329,9 @@ function draw(t) {
     cp = v3(lerp(-1.2, -1.4, k), 2.3, lerp(4.9, 4.6, k)); lk = v3(-1.8, 1.65, -0.4); fv = 42; sunAt(v3(-1.8, 0, 0), 5); }
   // ------------------------------------------------ C6 «¿Has comido?»: you answer «sí» (pizza thought), she isn't listening
   else if (t < C7) { const k = (t - C6) / (C7 - C6); const sp = v3(-2.1, 0, -0.35), gp = v3(-1.15, 0, 0.35);
-    placeV(son, sp, 0.45); expr(son, 'happy', t); son.armR.rotation.set(0, 0, 0.6); son.head.rotation.z = 0.12; son.armL.rotation.set(-1.2, 0, -0.4);
+    placeV(son, sp, 0.45); expr(son, 'happy', t); son.smile.scale.set(1.2, 1.0, 1); son.armR.rotation.set(0, 0, 0.6); son.head.rotation.z = 0.12; son.armL.rotation.set(-1.2, 0, -0.4);
     placeV(gran, gp, -1.05); expr(gran, 'worry', t);
-    cp = v3(lerp(-2.7, -2.9, k), 2.2, lerp(4.5, 4.2, k)); lk = v3(-1.55, 1.6, -0.05); fv = 42; sunAt(v3(-1.8, 0, 0), 5); }
+    cp = v3(lerp(-2.7, -2.9, k), 2.2, lerp(5.4, 5.15, k)); lk = v3(-1.55, 1.6, -0.05); fv = 42; sunAt(v3(-1.8, 0, 0), 5); }
   // ------------------------------------------------ DINING ROOM shots
   else if (t < C15) { const sitP = SEAT.clone().add(v3(0, 0, -0.55 * f)); sit(son, sitP, 0); napkin.visible = true;
     // gran beside you, serving with the ladle (default)
@@ -355,7 +355,7 @@ function draw(t) {
     else if (t < C10) { const k = (t - C9) / (C10 - C9); expr(son, t > STEAK + 0.1 ? 'wonder' : 'uhoh', t, 1.15); son.armL.rotation.set(-0.6, 0, -0.5); son.armR.rotation.set(-0.6, 0, 0.5);
       const d = clamp((t - (STEAK - 0.3)) / 0.3); plate.position.copy(PLATE).add(v3((1 - d) * 1.1, (1 - d * d) * 0.6, 0)); plate.rotation.z = (1 - d) * 0.4;
       gran.armR.rotation.set(-1.0 * (1 - d) - 0.3, 0, 0.3);
-      if (t > STEAK) steamAt(t, PLATE.clone().add(v3(-0.2, 0.3, 0.3)), {n: 4, rise: 0.35, w: 0.18, s: 0.6});
+      
       cp = PLATE.clone().add(v3(lerp(-1.7, -1.5, k), 0.45, lerp(3.6, 3.3, k))); lk = PLATE.clone().add(v3(0.1, 0.75, -0.6)); fv = 42; sunAt(PLATE, 4); shake = Math.abs(t - STEAK) < 0.1 ? 0.025 : 0; }
     // ---- C10 «Tercero:»: three-quarter from the front-left: through the kitchen door, the tower of steaming pots; she marches out with another pot
     else if (t < C11) { const k = (t - C10) / (C11 - C10); expr(son, 'uhoh', t); son.head.rotation.y = 0.6;
@@ -365,7 +365,7 @@ function draw(t) {
     // ---- C11 «¡otro primero!»: your horror (CU, low from the plate) and the next ladle crashes into frame
     else if (t < C12) { const k = (t - C11) / (C12 - C11); expr(son, 'scream', t, 1.1); son.armL.rotation.set(-0.3, 0, -2.4); son.armR.rotation.set(-0.3, 0, 2.4);
       const q = smooth(C11, DUMP2, t), tilt = smooth(DUMP2 - 0.08, DUMP2 + 0.12, t); ladleF.visible = true; ladleF.fill.visible = tilt < 0.5;
-      const q2 = smooth(C11, DUMP2 - 0.1, t); ladleF.position.copy(PLATE).add(v3(lerp(0.95, 0.2, q2), 0.55 + 0.25 * (1 - q2), 0.1)); ladleF.rotation.set(-0.5, 0, tilt * 1.9); ladleF.scale.setScalar(1.3);
+      const q2 = smooth(C11, DUMP2 - 0.1, t); ladleF.position.copy(PLATE).add(v3(lerp(0.95, 0.3, q2), 0.32 + 0.15 * (1 - q2), 0.3)); ladleF.rotation.set(-0.5, 0, tilt * 1.9); ladleF.scale.setScalar(1.3);
       setMount(lerp(0, 3.5, easeOutBack(clamp((t - DUMP2) / 0.25)))); 
       const h = hw(son); cp = h.clone().add(v3(lerp(0.55, 0.45, k), -0.55, lerp(3.7, 3.4, k))); lk = h.clone().add(v3(0.1, -0.45, 0)); fv = 42; sunAt(h, 4); shake = t > DUMP2 && t < DUMP2 + 0.12 ? 0.02 : 0; }
     // ---- C12-C13: «un poquito más» x9: she serves (ladle in hand), the counter climbs, you inflate
@@ -376,7 +376,7 @@ function draw(t) {
       expr(gran, ph > 0.2 && ph < 0.8 ? 'sweettalk' : 'sweet', t); expr(son, n < 5 ? 'despair' : 'puff', t); son.armL.rotation.set(0, 0, -0.6 - f * 0.4); son.armR.rotation.set(0, 0, 0.6 + f * 0.4);
       fat(f, 0, n >= 5 ? 1 : 0, t); steamAt(t, PLATE.clone().add(v3(0.3, 0.4 + 0.05 * n, 0.35)), {n: 3, rise: 0.35, w: 0.25, s: 0.7});
       if (t < C13) { const k = (t - C12) / (C13 - C12); cp = v3(DX + lerp(0.7, 0.5, k), 2.35, lerp(6.4, 6.0, k)); lk = v3(DX + 0.35, 1.6, -0.6); fv = 42; sunAt(v3(DX, 0, -0.5), 5); }
-      else { const k = (t - C13) / (C14 - C13); cp = v3(DX - lerp(3.7, 3.5, k), 2.3, lerp(1.4, 1.2, k)); lk = v3(DX, 1.45, -0.7); fv = 42; sunAt(v3(DX, 0, -0.5), 5); shake = 0.006; } }
+      else { const k = (t - C13) / (C14 - C13); cp = v3(DX - lerp(4.2, 4.05, k), 2.35, lerp(2.2, 2.0, k)); lk = v3(DX, 1.72, -0.7); fv = 42; /* x beyond -4.35 is behind the wall */ sunAt(v3(DX, 0, -0.5), 5); shake = 0.006; } }
     // ---- C14 the buckle shoots off, ricochets off the lamp and hits grandpa's portrait
     else { const k = (t - C14) / (C15 - C14); setMount(3.5 + 9 * 0.75); expr(son, t < BUCKLE ? 'puff' : 'wonder', t); fat(f, 0, t < BUCKLE ? 1.5 : 0, t);
       son.armL.rotation.set(0, 0, -1.1); son.armR.rotation.set(0, 0, 1.1); expr(gran, t > HIT ? 'uhoh' : 'sweet', t); gran.head.rotation.y = t > HIT ? -0.8 : 0;
@@ -409,7 +409,7 @@ function draw(t) {
       else { loaf.visible = true; const q = smooth(LOAF - 0.25, LOAF + 0.2, t); const under = son.body.localToWorld(v3(-0.95, 1.05, 0.1));
         gran.root.updateMatrixWorld(true); const hand = gran.handR.localToWorld(v3(0, -0.1, 0.1)); loaf.position.copy(hand).lerp(under, q); loaf.rotation.set(0, 0.6, lerp(0.6, 0, q));
         gran.armR.rotation.set(-1.4 + 0.3 * q, 0, 0.2); gran.armL.rotation.set(-0.4, 0, -0.3);
-        if (t < C19) { const k = (t - C18) / (C19 - C18); cp = v3(lerp(-0.3, -0.5, k), 2.7, lerp(6.8, 6.5, k)); lk = v3(-1.85, 2.1, -0.05); fv = 42; sunAt(v3(-2, 0, 0), 6); }
+        if (t < C19) { const k = (t - C18) / (C19 - C18); cp = v3(lerp(-0.8, -1.0, k), 2.7, lerp(6.8, 6.5, k)); lk = v3(-2.3, 2.1, -0.05); fv = 42; sunAt(v3(-2, 0, 0), 6); }
         else { const k = (t - C19) / (C20 - C19); gran.root.rotation.y = 0.25; expr(gran, 'worry', t); gran.armL.rotation.set(-0.5, 0, -0.4); gran.armR.rotation.set(-0.3, 0, 0.6); const h = hw(gran); cp = h.clone().add(v3(lerp(0.75, 0.6, k), -0.1, lerp(2.6, 2.4, k))); lk = h.clone().add(v3(0.15, -0.08, 0)); fv = 40; sunAt(h, 3); } } }
   }
   // ------------------------------------------------ STREET: roll downhill with the tower; gran waves from the window
@@ -419,7 +419,7 @@ function draw(t) {
       rollG.position.set(SX + lx, g0 + 1.2 - 0.32, 0.4); son.root.position.set(0, -1.2, 0); son.root.visible = true; son.root.rotation.y = Math.PI / 2 - 0.35; son.legL.visible = son.legR.visible = false;
       fat(1, lx / R); expr(son, 'scream', t); son.body.position.y = Math.abs(Math.sin(t * 11)) * 0.1; son.armL.rotation.set(-2.9, 0, 0.3); son.armR.rotation.set(-2.9, 0, -0.3); son.root.updateMatrixWorld(true);
       const top = son.body.localToWorld(v3(0, 3.15, 0.15)); tupper.position.copy(top); tupper.rotation.set(0, 0.2, Math.sin(t * 7) * 0.12); loaf.position.copy(son.body.localToWorld(v3(-1.0, 1.1, 0.1))); loaf.rotation.set(0, Math.PI / 2, 0);
-      const fol = smooth(0.1, 0.45, k); cp = v3(SX + lerp(-2.6, lx + 1.2, fol), lerp(3.2, gy(lx) + 3.0, fol), 11.0); lk = v3(SX + lerp(-3.0, lx + 0.3, fol), lerp(3.0, gy(lx) + 2.6, fol), -0.8); fv = 42; sunAt(v3(SX + 5, 0, 0), 9); }
+      const fol = smooth(0.05, 0.33, k); cp = v3(SX + lerp(-2.6, lx + 1.2, fol), lerp(3.2, gy(lx) + 3.0, fol), 11.0); lk = v3(SX + lerp(-3.0, lx + 0.3, fol), lerp(3.0, gy(lx) + 2.6, fol), -0.8); fv = 42; sunAt(v3(SX + 5, 0, 0), 9); }
     else { const k = (t - C21) / (C22 - C21), lx = 11.0; placeV(son, SW(lx, 0.6), -0.35); son.root.position.y += 0.0; fat(1, 0, 0, t); expr(son, 'stuffed', t); son.root.position.y = gy(lx) - 0.02;
       son.armL.rotation.set(-0.6, 0, -1.0); son.armR.rotation.set(-1.0, 0, 0.35); son.root.updateMatrixWorld(true); tupper.position.copy(son.body.localToWorld(v3(1.15, 1.0, 0.6))); tupper.rotation.set(0, -0.35, Math.sin(t * 4) * 0.04);
       loaf.position.copy(son.body.localToWorld(v3(-1.0, 1.05, 0.1))); loaf.rotation.set(0, -0.35, 0); son.body.scale.y = 1 + Math.sin(t * 3) * 0.02;
@@ -464,10 +464,10 @@ function overlays(t) {
   darkStamp(fx, t, ws(23) - 0.05, C8 - 0.03, 'RESPUESTA IGNORADA', 'bad', {y: 1330, size: 66});
   darkPill(fx, t, C8 + 0.05, C9 - 0.03, 'PRIMER PLATO', {y: 1440, dot: '#ff8a3d'}); ono(t, DUMP1, DUMP1 + 0.3, 780, 1150, '¡PLOF!', {size: 110, rot: 0.1, col: '#ffb238'});
   darkPill(fx, t, C9 + 0.05, C10 - 0.03, 'SEGUNDO PLATO', {y: 1440, dot: '#ff4d5e'}); ono(t, STEAK, STEAK + 0.3, 800, 760, '¡CLONC!', {size: 104, rot: 0.1, col: '#ffb238'});
-  darkPill(fx, t, C10 + 0.05, C12 - 0.03, 'TERCER PLATO', {y: 1440, dot: '#3fe08a'});
+  darkPill(fx, t, C10 + 0.05, C12 - 0.03, 'TERCER PLATO', {y: t < C11 ? 360 : 1440, dot: '#3fe08a'});
   if (t >= C12 && t < C13) { gran.root.updateMatrixWorld(true); const p = L.proj(hw(gran).add(v3(0, 0.75, 0))); shout(fx, t, ws(36) - 0.04, ws(39) - 0.1, clamp(p[0] + 60, 330, 740), clamp(p[1] - 40, 620, 820), '«Un poquito más»', {size: 62, fg: '#7c2242'}); }
   { const n = servedN(t); dataCard(fx, t, ws(36) + 0.05, C14 + 0.1, n ? '×' + n : '×1', {label: 'UN POQUITO MÁS', y: 1330, size: 150}); }
-  ono(t, BUCKLE, BUCKLE + 0.3, 300, 760, '¡PIUU!', {size: 110, rot: -0.1, col: '#ffd21a'}); ono(t, HIT, HIT + 0.35, 640, 820, '¡CLONC!', {size: 112, rot: 0.1, col: '#ff6b6b'});
+  ono(t, BUCKLE, BUCKLE + 0.3, 330, 1250, '¡PIUU!', {size: 110, rot: -0.1, col: '#ffd21a'}); ono(t, HIT, HIT + 0.35, 640, 820, '¡CLONC!', {size: 112, rot: 0.1, col: '#ff6b6b'});
   dataCard(fx, t, ws(46) - 0.04, C17 - 0.03, 4, {label: 'BÁSCULA', unit: 'kg', from: 0, dur: 0.4, fmt: v => '+' + v, y: 1330, size: 150});
   dataCard(fx, t, C17 + 0.05, C18 - 0.03, 6, {label: 'TÁPERES', from: 1, dur: 0.75, y: 1360, size: 150, color: '#7fe3ff'});
   if (t >= C18 && t < C20) { gran.root.updateMatrixWorld(true); const p = L.proj(hw(gran).add(v3(0, 0.8, 0)));
