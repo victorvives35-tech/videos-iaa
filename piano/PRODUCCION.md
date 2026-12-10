@@ -126,7 +126,7 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
   9. `silla` — la silla de la ropa: 3,20 m de ropa en estratos, arqueólogos y la sudadera de 2019. Giro: tu madre lo lava todo justo hoy. — ENTREGADO (#116, 25,9 s)
   10. `croqueta` — la croqueta de la vergüenza: 3 horas de negociación, interviene la ONU. Giro: llega tu padre y se la come. — ENTREGADO (#117, 26,8 s)
   11. `delgado` — «estás muy delgado»: tu abuela, tres platos, «un poquito más» ×9, 4 kilos y 6 táperes. — PENDIENTE (#118)
-  12. `chaqueta` — «ponte una chaqueta, que tengo frío»: 4 capas a 37 °C y ella en tirantes. — PENDIENTE (#119)
+  12. `chaqueta` — «ponte una chaqueta, que tengo frío»: 4 capas a 37 °C y ella en tirantes. — ENTREGADO (#119, 26,9 s)
   No marcadas (no hacer): «no hay nada de comer», el cajón de los cables.
 
 ## Reparto fijo de la familia (desde el vídeo 108; mismos personajes en todos los vídeos de casa)
