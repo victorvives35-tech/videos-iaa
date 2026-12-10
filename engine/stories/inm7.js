@@ -47,8 +47,11 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- skies
   const sky = K.sky(scene, {}); sky.visible = false;
   const space = IK.spaceSky(scene, { seed: 27, nebula: ['#5a2a8a', '#2a4a9a', '#a8304a', '#1a6a7a'] }); space.visible = false;
-  const skyOf = (top, mid, hor) => () => { sky.visible = true; space.visible = false; sky.setColors(top, mid, hor); };
-  const spaceOn = () => { sky.visible = false; space.visible = true; };
+  // the empty space between the stars: a lighter navy so the near-empty frames never read as black
+  const spaceX = IK.spaceSky(scene, { seed: 33, top: '#232a66', mid: '#2c3474', bottom: '#2a2462', nebula: ['#6a3a9a', '#3a5aaa', '#a84a6a', '#2a7a8a'] }); spaceX.visible = false;
+  const skyOf = (top, mid, hor) => () => { sky.visible = true; space.visible = false; spaceX.visible = false; sky.setColors(top, mid, hor); };
+  const spaceOn = () => { sky.visible = false; space.visible = true; spaceX.visible = false; };
+  const spaceXOn = () => { sky.visible = false; space.visible = false; spaceX.visible = true; };
 
   // a kit Sun under manual control: look(t, { k brightness, tint (core), glow (halo colour), glowK, halo, halo2, rays, spike, hs })
   const _c = new THREE.Color();
@@ -229,7 +232,7 @@ export async function build(ctx) {
     tierra1: wT('Tierra'), medio: wT('medio'), merc: wT('Mercurio'), ven: wT('Venus'), prob: wT('probablemente'), tierra2: wT('Tierra', 1), morir: wT('morir'), flot: wT('flotando'), aire: wT('aire'), suelo: wT('suelo'), nadie: wT('nadie'),
     tiempo: wT('tiempo'), encoge: wT('encoge'), enana: wT('enana'), brasa: wT('brasa'), tierra3: wT('Tierra', 2), calientas: wT('calientas'), manos: wT('manos'), queda: wT('queda', 0, 34),
     acerca: wT('acerca'), andro: wT('Andrómeda'), hoy: wT('hoy'), n25: wT('2,5'), luz: wT('luz'), estudio: wT('estudio'), y2025: wT('2025'), hay: wT('hay'), n50: wT('50'), probab: wT('probabilidades'),
-    choque: wT('choque'), nuestra: wT('nuestra'), n10k: wT('10.000'), separadas: wT('separadas'), ninguna: wT('ninguna'), choca: wT('choca'), fund: wT('fundirse'), nubes: wT('nubes'),
+    choque: wT('choque'), nuestra: wT('nuestra'), n10k: wT('10.000'), separadas: wT('separadas'), estrellas: wT('estrellas'), ninguna: wT('ninguna'), choca: wT('choca'), fund: wT('fundirse'), nubes: wT('nubes'),
     universo: wT('universo'), n138: wT('13.800'), vividos: wT('vividos'), tercio: wT('tercio'), queda2: wT('queda', 0, 64), siquiera: wT('siquiera'), empezado: wT('empezado') };
   const MISS_CUT = wT('como', 0, 56) - 0.12; // inside miss3: the merger, then your face in its light
   const ANDRO_CUT = T.hay - 0.02; // inside andro2: the study, then the coin
@@ -433,7 +436,9 @@ export async function build(ctx) {
         c.focus = W3('gal', 0, 0, 0); } },
     // ---------------------------------------------------------------- «Pero las estrellas están tan separadas»: you, a star far left and a star far right
     miss: { set: 'cross',
-      cam: S.cams('cross', [{ fn: (u) => { const e = sstep(0.05, 1, u), d = 3.6 * Math.pow(84 / 3.6, E3(e)); return { pos: [0.3 + 2 * e, 1.25 + 4 * e, d], look: [0.3 + 1 * e, 1.25 - 0.2 * e, 0], fov: 40 }; }, meta: { move: 'pull', size: 'mcu' } }]),
+      cam: S.cams('cross', [{ fn: (u) => { // fast pull-back: both stars are in frame as «estrellas» ends, then a slow drift to the cut
+        const t = lerp(CT.miss, CT.miss2, u), t1 = T.estrellas + 0.4, a = sstep(CT.miss + 0.12, t1, t), b = clamp01((t - t1) / (CT.miss2 - t1)), d = 3.6 * Math.pow(58 / 3.6, a) * (1 + 0.45 * b), e = clamp01(0.8 * a + 0.2 * b);
+        return { pos: [0.3 + 2 * e + 3 * b, 1.25 + 4 * e, d], look: [0.3 + e, 1.25 - 0.2 * e, 0], fov: 40 }; }, meta: { move: 'pull', size: 'mcu' } }]),
       act(c) { const t = c.t; crossOn(t); const k = sstep(T.separadas - 0.6, T.separadas + 0.4, t);
         floatYou(t, 'cross', [0, 0.25, 0], { expr: [[0, 'neutral'], [T.separadas - 0.3, 'shock'], [T.separadas + 0.4, 'smirk']], at: [[0, W3('cross', -34, 3, -8)], [CT.miss + 0.9, W3('cross', 36, -2, -12)], [T.separadas, 'cam']],
           pose: [[0, 'idle'], [T.separadas - 0.4, 'tpose', { dur: 0.4 }]], rz: 0.05 * Math.sin(t), ry: 0.1 });
@@ -538,7 +543,7 @@ export async function build(ctx) {
     neb: { group: G.neb, env: IK.spaceEnv({ sunDir: [0.4, 0.5, 1], key: '#cfe0ff', I: 0.9, rimCol: '#ff9ad0', rim: 1.2, fill: 0.45, bloom: 0.45 }), apply: spaceOn },
     gal: { group: G.gal, env: IK.spaceEnv({ bloom: 0.65, bloomThreshold: 0.85 }), apply: spaceOn },
     galW: { group: G.gal, env: IK.spaceEnv({ sunDir: [0.3, 0.4, -1], key: '#ffd8e8', I: 1.6, rimCol: '#b8c8ff', rim: 1.3, fill: 0.5, bloom: 0.6 }), apply: spaceOn },
-    cross: { group: G.cross, env: IK.spaceEnv({ sunDir: [-0.6, 0.3, 0.5], key: '#ffe8c8', I: 1.8, rimCol: '#9ac0ff', rim: 1.4, fill: 0.45, bloom: 0.6 }), apply: spaceOn },
+    cross: { group: G.cross, env: IK.spaceEnv({ sunDir: [-0.6, 0.3, 0.5], key: '#ffe8c8', I: 1.8, rimCol: '#9ac0ff', rim: 1.4, fill: 0.45, bloom: 0.6 }), apply: spaceXOn },
     bar: { group: G.bar, env: IK.spaceEnv({ sunDir: [0.3, 0.6, 1], key: '#fff2e0', I: 2.0, rimCol: '#9ac0ff', rim: 1.2, fill: 0.5, bloom: 0.5, bloomThreshold: 1.0 }), apply: spaceOn },
   };
 
@@ -569,7 +574,7 @@ export async function build(ctx) {
       mw.visible = false; andG.visible = false; dashes.forEach((d) => { d.visible = false; }); arrowHeads.forEach((h) => { h.visible = false; });
       starA.visible = false; starB.visible = false; crossDash.forEach((d) => { d.visible = false; });
       barAt(t, BL, 0, 0);
-      space.userData.at(t);
+      space.userData.at(t); spaceX.userData.at(t);
     },
   };
 }
