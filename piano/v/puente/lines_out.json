@@ -1,0 +1,74 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Le pides permiso a tu madre para ir a un concierto con tus amigos, y ella responde:",
+  "t0": 0,
+  "t1": 3.575,
+  "w0": 0,
+  "w1": 16
+ },
+ {
+  "i": 1,
+  "v": "alice",
+  "text": "[stern] ¿Y si tus amigos se tiran por un puente, tú también?",
+  "t0": 3.775,
+  "t1": 6.438,
+  "w0": 17,
+  "w1": 27
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Dato: llevas dieciséis años vigilando ese puente. Amigos que se han tirado: cero.",
+  "t0": 6.538,
+  "t1": 11.481,
+  "w0": 28,
+  "w1": 40
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[whispers] Pero en el álbum de fotos de mil novecientos noventa y dos...",
+  "t0": 11.561,
+  "t1": 14.159,
+  "w0": 41,
+  "w1": 52
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[shouting] ¡Tu madre! ¡Tirándose de un puente con todas sus amigas!",
+  "t0": 14.239,
+  "t1": 16.776,
+  "w0": 53,
+  "w1": 62
+ },
+ {
+  "i": 5,
+  "v": "alice",
+  "text": "[nervous] Eso... eso era otra época.",
+  "t0": 16.976,
+  "t1": 18.993,
+  "w0": 63,
+  "w1": 67
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin concierto... [laughs] y ella sin argumentos.",
+  "t0": 19.073,
+  "t1": 24.217,
+  "w0": 68,
+  "w1": 82
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 24.297,
+  "t1": 25.864,
+  "w0": 83,
+  "w1": 87
+ }
+]
