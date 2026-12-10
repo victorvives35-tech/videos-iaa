@@ -37,7 +37,8 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.1, 0.3, 2.2); composer.addPass(bloom);
   const dof = new BokehPass(scene, camera, {focus: 8, aperture: 0.00045, maxblur: 0.0045}); composer.addPass(dof);
   composer.addPass(new OutputPass());
-  if (o.clean) { bloom.enabled = false; dof.enabled = false; ao.blendIntensity = 0.6; } // clean look: crisp flat image, only soft contact shadows
+  if (o.clean) { bloom.enabled = false; dof.enabled = false; ao.blendIntensity = 0.6; }
+  if (o.deep) ao.blendIntensity = 0.85; // clean look: crisp flat image, only soft contact shadows
   const bump = noiseTex(256, 4, 1, 1.0), rough = noiseTex(256, 3, 7, 0.7);
   const seen = new WeakSet();
   function detail() { if (o.clean) return; scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || Array.isArray(m)) return; seen.add(m);

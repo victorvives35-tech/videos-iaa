@@ -40,9 +40,11 @@ const HTML = `<canvas id="gl" width="1080" height="1920"></canvas><canvas id="fx
 <div id="end"><div class="logo">DR</div><div class="t1">Datos que no<br>necesitabas saber</div><div class="t2">nuevos cada día</div><div class="btn">SÍGUEME</div></div></div>`;
 
 // LOOK.clean (setup({look: 'clean'}), videos 108+): matte flat-colour materials, bright even light, no bloom / depth-of-field haze, no vignette.
-export const LOOK = {clean: false};
+// LOOK.deep (setup({look: 'clean', grade: 'deep'}), videos 114+): same matte look with a contrastier, more saturated grade: directional key light,
+// tinted shadows, stronger contact shadows and a soft vignette, so characters pop from deep-coloured sets instead of washing out.
+export const LOOK = {clean: false, deep: false};
 export async function setup(opt = {}) {
-  LOOK.clean = opt.look === 'clean';
+  LOOK.clean = opt.look === 'clean'; LOOK.deep = LOOK.clean && opt.grade === 'deep';
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', HTML);
   await document.fonts.load('800 92px B'); await document.fonts.load('700 40px B');
@@ -64,7 +66,10 @@ export async function setup(opt = {}) {
   const fx = document.getElementById('fx').getContext('2d');
   if (LOOK.clean) { scene.environmentIntensity = 0.06; hemi.color.set(0xffffff); hemi.groundColor.set(0xcfc6ba); hemi.intensity = 1.7; sun.color.set(0xfff6e8); sun.intensity = 1.9; rim.intensity = 0.55;
     renderer.toneMappingExposure = 1.05; document.getElementById('vig').style.display = 'none'; document.body.classList.add('clean'); }
-  const hq = makeHQ(renderer, scene, camera, W, H, {clean: LOOK.clean}); window.__scene = scene; window.__camera = camera; window.__hq = hq; window.__renderer = renderer;
+  if (LOOK.deep) { hemi.color.set(0xf1eeff); hemi.groundColor.set(0x8f84b4); hemi.intensity = 1.18; sun.color.set(0xffecd0); sun.intensity = 2.6; rim.color.set(0xbfd4ff); rim.intensity = 0.95;
+    renderer.toneMappingExposure = 1.04; const v = document.getElementById('vig'); v.style.display = ''; v.style.background = 'radial-gradient(ellipse at 50% 46%,rgba(20,12,50,0) 58%,rgba(20,12,50,.30) 100%)';
+    document.getElementById('gl').style.filter = 'saturate(1.22) contrast(1.07)'; document.body.classList.add('deep'); }
+  const hq = makeHQ(renderer, scene, camera, W, H, {clean: LOOK.clean, deep: LOOK.deep}); window.__scene = scene; window.__camera = camera; window.__hq = hq; window.__renderer = renderer;
   return {renderer, scene, camera, sun, hemi, fx, hq};
 }
 
