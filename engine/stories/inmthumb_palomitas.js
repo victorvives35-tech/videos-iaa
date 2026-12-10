@@ -161,7 +161,7 @@ export async function build(ctx) {
   const flying = Array.from({ length: 18 }, (_, i) => { const k = kernel(i + 7); R.add(k); return k; });
   // the hoodie zipper reads as a straw from below: off
   for (const m of [...you.torso.children]) if (m.isMesh && m.geometry?.parameters?.width === 0.012 && m.geometry.parameters.height === 0.42) m.visible = false;
-  const held = kernel(4, 0.005); held.scale.setScalar(0.05); held.position.set(0, -0.06, 0.05); you.arms.find((a) => a.side === -1).grip.add(held);
+  const held = kernel(4, 0.01); held.scale.setScalar(0.08); R.add(held); // placed in pose(): between the fingers and the mouth
 
   // ---------------------------------------------------------------- debris (near camera) and the cracked Earth (far)
   const rockGs = [0, 1, 2, 3, 4, 5].map((s) => rockGeo(11 + s * 7, 1, 0.3));
@@ -177,11 +177,13 @@ export async function build(ctx) {
     for (let i = 0; i < 90; i++) { c.fillStyle = ['#4f9a3a', '#6aa842', '#3c8a34', '#a8924e'][i % 4]; c.beginPath(); c.ellipse(hash(i, 101) * W, H * (0.18 + 0.64 * hash(i, 102)), 18 + 60 * hash(i, 103), 12 + 36 * hash(i, 104), hash(i, 105) * 3, 0, 7); c.fill(); }
     c.fillStyle = '#eef4ff'; c.fillRect(0, 0, W, H * 0.06); c.fillRect(0, H * 0.94, W, H * 0.06);
     // the scorched side: painted over column by column with a ragged edge
-    for (let x = 0; x < W; x += 2) { const b = burnt(x / W); if (b <= 0) continue; for (let y = 0; y < H; y += 8) { const k = b + 0.35 * (hash(x * 7 + y, 121) - 0.5); if (k < 0.5) continue; c.fillStyle = ['#4e382c', '#2e201c', '#56402e', '#35261f'][(x + y) % 4]; c.fillRect(x, y, 2, 8); } }
+    for (let x = 0; x < W; x += 6) { const b = burnt(x / W); if (b <= 0) continue; for (let y = 0; y < H; y += 14) { const k = b + 0.35 * (hash(x * 7 + y, 121) - 0.5); if (k < 0.5) continue; c.fillStyle = ['#4e382c', '#2e201c', '#56402e', '#35261f'][(x + y) % 4]; c.fillRect(x, y, 6, 14); } }
     for (let i = 0; i < 120; i++) { const u = 0.05 + 0.4 * hash(i, 1); c.fillStyle = ['#4e382c', '#2e201c', '#56402e', '#35261f'][i % 4]; c.beginPath(); c.ellipse(u * W, H * (0.1 + 0.8 * hash(i, 2)), 20 + 50 * hash(i, 3), 10 + 30 * hash(i, 4), hash(i, 5) * 3, 0, 7); c.fill(); } });
   const earthGlow = tex(1024, 512, (c, W, H) => { c.fillStyle = '#000000'; c.fillRect(0, 0, W, H); c.lineCap = 'round'; c.lineJoin = 'round';
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 70; i++) { let x = (0.02 + 0.56 * hash(i, 11)) * W, y = H * (0.08 + 0.84 * hash(i, 12)), a = hash(i, 13) * 6.28; c.strokeStyle = pass ? '#ffe08a' : '#ff5a10'; c.lineWidth = pass ? 2 + 2 * hash(i, 14) : 8 + 8 * hash(i, 14);
       c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (hash(i * 9 + k, 15) - 0.5) * 1.4; x += Math.cos(a) * (18 + 30 * hash(i, k + 16)); y += Math.sin(a) * (14 + 22 * hash(i, k + 26)); c.lineTo(x, y); } c.stroke(); }
+    for (const u0 of [0.52, 0.98]) for (let pass = 0; pass < 2; pass++) { c.strokeStyle = pass ? '#ffd070' : '#ff5a10'; c.lineWidth = pass ? 4 : 14; c.beginPath();
+      for (let y = 0, k = 0; y <= H; y += 10, k++) { const x = (u0 + 0.02 * (hash(k, u0 * 100) - 0.5)) * W; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
     for (let i = 0; i < 16; i++) { const x = (0.08 + 0.36 * hash(i, 41)) * W, y = H * (0.2 + 0.6 * hash(i, 42)), r = 14 + 30 * hash(i, 43); const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#ffd070'); g.addColorStop(0.6, '#ff6a14'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } });
   earthBase.wrapS = earthGlow.wrapS = THREE.RepeatWrapping;
   const earth = new THREE.Group(); R.add(earth);
@@ -202,7 +204,7 @@ export async function build(ctx) {
   const still = (fr) => S.cams('s', [S.move(fr, fr, { ease: 'io' })]);
 
   function cosmos(fr, t, o = {}) {
-    const gs = o.gs ?? [0.9, 0.78], gr = o.gr ?? 250;
+    const gs = o.gs ?? [0.94, 0.8], gr = o.gr ?? 250;
     const gP = spot(fr, gs[0], gs[1], 400); giant.position.copy(gP); giant.scale.setScalar(gr); giant.userData.mat.uniforms.uT.value = t;
     { const cam = V(...fr.pos), D = gP.distanceTo(cam), v = gP.clone().sub(cam).normalize(), Lc = gP.clone().addScaledVector(v, -gr * gr / D), rho = gr * Math.sqrt(1 - gr * gr / (D * D));
       const rr = v.clone().cross(V(0, 1, 0)).normalize(), uu = rr.clone().cross(v);
@@ -240,11 +242,12 @@ export async function build(ctx) {
     const [bx, by, bz] = proj(fr, bucket.localToWorld(V(0, 0.3, 0))), [hx, hy, hz] = proj(fr, headW(you)), hr = 0.5 * 0.47 / (hz * TAN(fr.fov)) * 1.12;
     // rejection sampling in screen space: a fan above the bucket, never on the face (head circle + the kernel's own size)
     // a few big kernels, evenly spaced on an arc from the bucket up towards the burning Earth (in the gap between the face and it)
-    const PTS = o.pop ?? [[0.425, 0.68], [0.462, 0.585], [0.5, 0.51], [0.535, 0.445]];
+    const P0 = [bx + 0.07, by - 0.07], P2 = [0.535, 0.445], P1 = [bx + 0.12, P2[1] - 0.02];
+    const PTS = o.pop ?? [0, 0.36, 0.68, 1].map((u) => [0, 1].map((j) => (1 - u) ** 2 * P0[j] + 2 * (1 - u) * u * P1[j] + u * u * P2[j]));
     flying.forEach((k, i) => { if (i >= PTS.length) { k.visible = false; return; }
       const [sx, sy] = PTS[i], d = bz * (1.0 + 0.04 * i);
       const kr = 0.5 * 0.1 / (d * TAN(fr.fov)) * 2.0, ex = (sx - hx) * 16 / 9, ey = sy - hy;
-      k.visible = Math.hypot(ex, ey) > hr * 1.05 + kr * 0.5; k.position.copy(spot(fr, sx, sy, d)); k.scale.setScalar(0.075 + 0.015 * hash(i, 64)); k.rotation.set(hash(i, 65) * 6 + t, hash(i, 66) * 6, 0); });
+      k.visible = Math.hypot(ex, ey) > hr * 0.8 + kr * 0.5; k.position.copy(spot(fr, sx, sy, d)); k.scale.setScalar(0.075 + 0.015 * hash(i, 64)); k.rotation.set(hash(i, 65) * 6 + t, hash(i, 66) * 6, 0); });
     // sparks and embers (small) across the frame
     for (let i = 0; i < 110; i++) { const sx = hash(i, 21), sy = hash(i, 22) * 0.98, d = 1.0 + 10 * Math.pow(hash(i, 23), 1.4), p = spot(fr, sx, sy, d);
       if (sx < 0.52 && sx > 0.04 && sy < 0.85 && d < 4) continue; // not on or around the head
@@ -260,8 +263,8 @@ export async function build(ctx) {
     // slumped: shins swinging forward over the edge, ankles crossed
     you.legs.forEach((L, i) => { L.knee.rotation.x = o.knee ?? 1.42; L.pivot.rotation.z += (i ? -1 : 1) * 0.1; L.pivot.rotation.y += (i ? 1 : -1) * 0.12; });
     const sc = you.root.scale.x, hw = headW(you), yw = you.root.rotation.y, fw = V(Math.sin(yw), 0, Math.cos(yw)), rt = V(-Math.cos(yw), 0, Math.sin(yw));
-    const bp = hw.clone().addScaledVector(fw, (o.bf ?? 0.42) * sc).addScaledVector(rt, (o.br ?? -0.2) * sc).add(V(0, (o.bdy ?? -0.92) * sc, 0));
-    bucket.position.copy(bp); bucket.rotation.set(o.btx ?? 0.2, 0, o.btz ?? -0.16); bucket.scale.setScalar(o.bs ?? 0.82);
+    const bp = hw.clone().addScaledVector(fw, (o.bf ?? 0.46) * sc).addScaledVector(rt, (o.br ?? -0.2) * sc).add(V(0, (o.bdy ?? -0.8) * sc, 0));
+    bucket.position.copy(bp); bucket.rotation.set(o.btx ?? 0.2, 0, o.btz ?? -0.16); bucket.scale.setScalar(o.bs ?? 0.9);
     // the other hand deep in the bucket
     bucket.updateMatrixWorld(true); reach(you, 1, bucket.localToWorld(V(0.02, 0.24, 0.05)), { pole: [0.5, -1, 0.4] });
     const armR = you.arms.find((a) => a.side === -1);
@@ -270,18 +273,21 @@ export async function build(ctx) {
       // a kernel on its way to the mouth: the hand at the corner of the smirk, on the camera's side
       const fc = V(...o.fr.pos).sub(hw).normalize();
       reach(you, -1, hw.clone().addScaledVector(fc, (o.hf ?? 0.36) * sc).addScaledVector(rt, (o.hx ?? 0.14) * sc).add(V(0, (o.hy ?? -0.2) * sc, 0)), { pole: [-1, -1, 0.2], toFace: true });
+      // the kernel: held up from the fingers towards the corner of the mouth, on the camera's side of the hand
+      you.root.updateMatrixWorld(true); const gw = armR.grip.getWorldPosition(V(0, 0, 0)), mp = hw.clone().addScaledVector(fc, 0.44 * sc).addScaledVector(rt, 0.02 * sc).add(V(0, -0.2 * sc, 0));
+      held.position.copy(gw).lerp(mp, o.kl ?? 0.8).addScaledVector(fc, 0.06 * sc); held.rotation.set(0.4, 1.1, 0.3);
     } else reach(you, -1, bp.clone().addScaledVector(rt, 0.1).addScaledVector(fw, -0.16).add(V(0, -0.02, 0)), { pole: [-0.8, -1, 0] });
   };
 
-  const rimL = new THREE.DirectionalLight('#ff7a2a', 1.8); G.s.add(rimL, rimL.target);
+  const rimL = new THREE.DirectionalLight('#ff7a2a', 1.2); G.s.add(rimL, rimL.target);
   const rimAt = (fr) => { const B = basis(fr), h = headW(you); rimL.target.position.copy(h); rimL.position.copy(h).addScaledVector(B.r, 2.4).addScaledVector(B.f, 5).add(V(0, 0.8, 0)); };
   const shots = {};
-  const OPT = { a: { hf: 0.36, hx: 0.14, hy: -0.2, eF: -0.25 }, b: { hf: 0.42, hx: 0.08, hy: -0.16, eF: -0.25 }, c: { hf: 0.32, hx: 0.22, hy: -0.24, eF: -0.25 } };
+  const OPT = { a: { hf: 0.38, hx: 0.08, hy: -0.24, eF: -0.25 }, b: { hf: 0.42, hx: 0.08, hy: -0.16, eF: -0.25 }, c: { hf: 0.32, hx: 0.22, hy: -0.24, eF: -0.25 } };
   for (const k of ['a', 'b', 'c']) shots[k] = { set: 's', cam: still(FR[k]), hand: 'locked', dofAware: false, dof: 0.00025, maxblur: 0.003,
     act(c) { const t = c.t, o = OPT[k]; pose(t, { fr: FR[k], arm: 'mouth', ...o }); cosmos(FR[k], t, o); nearFx(FR[k], t, o); rimAt(FR[k]); c.focus = headW(you); } };
 
-  const env = IK.spaceEnv({ sunDir: [0.6, 0.4, -1], key: '#ffd0a8', I: 2.0, rimCol: '#ff8a3a', rim: 3.2, fill: 0.55, bloom: 0.7, bloomThreshold: 0.9, warm: 0.1, exposure: 1.1 });
-  env.sun = ['#ffe0c4', 2.5, 'cam', -1]; env.rim = ['#ff7a30', 5.0, 'cam', 1]; env.fill = ['#8a7ae8', 0.75, 'cam', 1];
+  const env = IK.spaceEnv({ sunDir: [0.6, 0.4, -1], key: '#ffd0a8', I: 2.0, rimCol: '#ff8a3a', rim: 3.2, fill: 0.55, bloom: 0.45, bloomThreshold: 1.0, warm: 0.1, exposure: 1.1 });
+  env.sun = ['#ffe0c4', 2.5, 'cam', -1]; env.rim = ['#ff7a30', 3.6, 'cam', 1]; env.fill = ['#8a7ae8', 0.75, 'cam', 1];
   env.hemi = ['#6a6ab8', '#3a1a14', 0.6]; env.shadows = true;
   const sets = { s: { group: G.s, env, apply: () => { space.visible = true; } } };
 
