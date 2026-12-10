@@ -1,4 +1,11 @@
 {
- "note": "Sin subidas pendientes: el usuario pidió no programar ningún vídeo (9/12/2026). Los textos de Titanic, Oz y Solo están en el historial de git de este archivo.",
- "pending": []
+ "note": "Shorts: sin subidas pendientes (el usuario pidió no programar ninguno el 9/12/2026). Vídeo largo «inmortal» programado el 10/12/2026 a petición del usuario (publish/schedule.json). Falta su miniatura: YouTube solo acepta miniaturas personalizadas de canales verificados (youtube.com/verify). Cuando el canal esté verificado: alojar output/inmortal_miniatura.jpg y ejecutar update_video_thumbnail con video_id aUGiSjGd2Lk, o subirla a mano en YouTube Studio.",
+ "pending": [
+  {
+   "story": "inmortal",
+   "video_id": "aUGiSjGd2Lk",
+   "todo": "miniatura personalizada",
+   "thumbnail": "output/inmortal_miniatura.jpg (escena engine/stories/inmthumb_palomitas.js, toma a)"
+  }
+ ]
 }
