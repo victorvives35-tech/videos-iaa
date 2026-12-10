@@ -242,7 +242,7 @@ export async function build(ctx) {
     const [bx, by, bz] = proj(fr, bucket.localToWorld(V(0, 0.3, 0))), [hx, hy, hz] = proj(fr, headW(you)), hr = 0.5 * 0.47 / (hz * TAN(fr.fov)) * 1.12;
     // rejection sampling in screen space: a fan above the bucket, never on the face (head circle + the kernel's own size)
     // a few big kernels, evenly spaced on an arc from the bucket up towards the burning Earth (in the gap between the face and it)
-    const P0 = [bx + 0.07, by - 0.07], P2 = [0.535, 0.445], P1 = [bx + 0.12, P2[1] - 0.02];
+    const P0 = [bx + 0.07, by - 0.07], P2 = o.p2 ?? [0.535, 0.445], P1 = [bx + 0.12, P2[1] - 0.02];
     const PTS = o.pop ?? [0, 0.36, 0.68, 1].map((u) => [0, 1].map((j) => (1 - u) ** 2 * P0[j] + 2 * (1 - u) * u * P1[j] + u * u * P2[j]));
     flying.forEach((k, i) => { if (i >= PTS.length) { k.visible = false; return; }
       const [sx, sy] = PTS[i], d = bz * (1.0 + 0.04 * i);
@@ -282,7 +282,7 @@ export async function build(ctx) {
   const rimL = new THREE.DirectionalLight('#ff7a2a', 1.2); G.s.add(rimL, rimL.target);
   const rimAt = (fr) => { const B = basis(fr), h = headW(you); rimL.target.position.copy(h); rimL.position.copy(h).addScaledVector(B.r, 2.4).addScaledVector(B.f, 5).add(V(0, 0.8, 0)); };
   const shots = {};
-  const OPT = { a: { hf: 0.38, hx: 0.08, hy: -0.24, eF: -0.25 }, b: { hf: 0.42, hx: 0.08, hy: -0.16, eF: -0.25 }, c: { hf: 0.32, hx: 0.22, hy: -0.24, eF: -0.25 } };
+  const OPT = { a: { hf: 0.38, hx: 0.08, hy: -0.24, eF: -0.25, es: [0.68, 0.53], er: 25, p2: [0.55, 0.53] }, b: { hf: 0.42, hx: 0.08, hy: -0.16, eF: -0.25 }, c: { hf: 0.32, hx: 0.22, hy: -0.24, eF: -0.25 } };
   for (const k of ['a', 'b', 'c']) shots[k] = { set: 's', cam: still(FR[k]), hand: 'locked', dofAware: false, dof: 0.00025, maxblur: 0.003,
     act(c) { const t = c.t, o = OPT[k]; pose(t, { fr: FR[k], arm: 'mouth', ...o }); cosmos(FR[k], t, o); nearFx(FR[k], t, o); rimAt(FR[k]); c.focus = headW(you); } };
 
