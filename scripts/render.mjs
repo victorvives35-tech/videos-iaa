@@ -52,7 +52,7 @@ if (modo === 'fotos') {
   const mp4 = path.join(out, `${ep}.mp4`);
   await new Promise((ok, ko) => spawn('ffmpeg', ['-y', '-framerate', String(FPS), '-i', path.join(tmp, 'f%05d.jpg'), '-i', path.join(out, 'mezcla.wav'),
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-    '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', mp4], { stdio: 'inherit' }).on('exit', c => c ? ko(c) : ok()));
+    '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709', '-af', 'apad', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', mp4], { stdio: 'inherit' }).on('exit', c => c ? ko(c) : ok()));
   console.log('OK ->', mp4);
 }
 await browser.close(); srv.close();
