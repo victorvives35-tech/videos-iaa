@@ -1,0 +1,74 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Vas a casa de tu abuela «solo a saludar», y ella te escanea de arriba abajo:",
+  "t0": 0,
+  "t1": 3.647,
+  "w0": 0,
+  "w1": 15
+ },
+ {
+  "i": 1,
+  "v": "lily",
+  "text": "[worried] ¡Uy, estás muy delgado! ¿Has comido?",
+  "t0": 3.847,
+  "t1": 6.638,
+  "w0": 16,
+  "w1": 21
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Da igual lo que respondas. Primero: lentejas. Segundo: filete con patatas. Tercero: [shouting] ¡otro primero!",
+  "t0": 6.718,
+  "t1": 12.758,
+  "w0": 22,
+  "w1": 35
+ },
+ {
+  "i": 3,
+  "v": "lily",
+  "text": "[sweet] Un poquito más.",
+  "t0": 12.958,
+  "t1": 14.33,
+  "w0": 36,
+  "w1": 38
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Lo dice nueve veces. [whispers] Sales rodando, con cuatro kilos más y seis táperes.",
+  "t0": 14.41,
+  "t1": 18.461,
+  "w0": 39,
+  "w1": 51
+ },
+ {
+  "i": 5,
+  "v": "lily",
+  "text": "[worried] Y llévate un bocadillo, que no has comido nada.",
+  "t0": 18.661,
+  "t1": 20.882,
+  "w0": 52,
+  "w1": 60
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin hambre... [laughs] y sin cinturón.",
+  "t0": 20.962,
+  "t1": 24.92,
+  "w0": 61,
+  "w1": 74
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 25.0,
+  "t1": 26.507,
+  "w0": 75,
+  "w1": 79
+ }
+]
