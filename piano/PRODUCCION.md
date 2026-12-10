@@ -117,8 +117,8 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
   2. `guardo` — «Te lo guardo yo»: el dinero de la comunión en el Banco de Mamá (0 % de interés, 0 retiradas) y la factura de 18 años. — ENTREGADO (#109, 31,4 s)
   3. `despedida` — la despedida de 2 horas en la puerta: «bueno, pues nada, nos vamos» ×14; tú esperando en el coche ya tienes barba. — ENTREGADO (#110, 28,2 s)
   4. `luz` — te dejas una luz encendida y tu padre lo detecta como un radar militar; luego se duerme con la tele puesta: «no la quites, que la estoy viendo». — ENTREGADO (#111, 28,3 s)
-  5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — guion escrito (#112)
-  6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — guion escrito (#113)
+  5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — ENTREGADO (#112, 28,1 s)
+  6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — ENTREGADO (#113, 29,0 s)
   No marcadas (no hacer): la isla de los calcetines, el táper de tu madre.
 
 ## Reparto fijo de la familia (desde el vídeo 108; mismos personajes en todos los vídeos de casa)
