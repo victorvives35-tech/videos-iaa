@@ -2,7 +2,7 @@
 // All draw on the 1080x1920 fx canvas; call them from the scene's overlays(t). They are opaque: place them where they do not cover faces.
 import {clamp, easeOutBack, W} from './lib.js';
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-const num = (v, fmt) => fmt ? fmt(v) : v.toLocaleString('es-ES').replace(/ /g, '.');
+const num = (v, fmt) => fmt ? fmt(v) : String(v).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); // 1000 -> «1.000», 240000 -> «240.000» (es-ES does not group 4-digit numbers)
 // dataCard: LABEL (small caps) + big animated number + unit (+ optional sub line). value: number (counts up from `from` in `dur` s) or string.
 // opts: {x = W/2, y = 1250, label, unit, sub, from = 0, dur = 0.7, fmt, color = '#ffd21a' (number), border = '#ffffff', bg = '#171a45', rot = -0.035, size = 132}
 export function dataCard(fx, t, t0, t1, value, {x = W / 2, y = 1250, label = null, unit = null, sub = null, from = 0, dur = 0.7, fmt = null, color = '#ffd21a', border = '#ffffff', bg = '#171a45', rot = -0.035, size = 132} = {}) {

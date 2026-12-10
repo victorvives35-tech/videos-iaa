@@ -179,3 +179,12 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   y `darkPill(fx, t, t0, t1, texto, {x, y, dot})` (lugar/hora). Sustituyen a `bigCounter`, `stamp` y `stepPill` en los vídeos nuevos. Son opacos: colócalos donde no tapen caras ni el subtítulo (y ≈ 1250-1400 o una esquina).
 - Lo demás no cambia: `pat` para motivos, bocadillos `shout`, reparto fijo, voces propias, sonido a medida, gancho en el fotograma 0, bucle final y las «Lecciones» de arriba.
 
+## Lecciones de los vídeos 114-115 (aplicar siempre)
+- **Rectángulo oscuro fantasma (arreglado en `lib/hq.js`):** con cielo de textura, el sombreado AO dibujaba un cuadrado de 2×2 m en el origen del mundo. Ya no ocurre; si reaparece algo parecido, mirar el pase de normales (`__hq.ao.output = 3`).
+- **Formato vertical:** dos personajes separados más de ~2,5 m no caben juntos en plano medio. Acércalos (que uno dé dos pasos hacia el otro) o escalónalos en profundidad (uno grande en primer término, el otro al fondo), en vez de alejar la cámara hasta dejarlos diminutos.
+- **Contrapicados:** si la cámara mira hacia arriba, el techo crema ocupa el tercio superior y el plano queda pálido. Cámara a la altura del pecho (y ≈ 1,3-1,8) mirando casi horizontal; el techo, como mucho una franja.
+- **Picados y generales:** los personajes en la franja central (cabezas entre y ≈ 500 y 1.200 px), no arriba con medio cuadro de suelo vacío debajo.
+- **Rótulos:** `darkPill` y `dataCard` nunca sobre una cara; si el plano cambia y el personaje pasa por donde estaba el rótulo, mueve el rótulo en ese plano.
+- **Puertas y paredes (`lib/kit.js`):** `door({hinge, hall, glow})` para elegir el lado de la bisagra y un pasillo iluminado detrás; `room({frontWall: true})` da `room.front` (cuarta pared, oculta salvo en contraplanos); `room.ceiling.material.emissiveIntensity` se baja de noche.
+- **Render:** el aspecto profundo con decorados amueblados (~2.000 mallas) va a ~1,9 s/fotograma en solitario; contar ~25 min por vídeo y más si hay dos a la vez.
+

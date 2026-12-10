@@ -40,10 +40,12 @@ export function theme(name = 'burgundy') {
 // ---------- room shell ----------
 // Floor + back wall + side walls (inner faces at x = ±w/2, z = -d/2; open towards +z) with skirting, optional dado (two-tone wall), crown and ceiling.
 // The floor (and ceiling) continue `front` metres beyond z = +d/2 so a camera standing in front never sees their edge.
+// room.ceiling glows a little (emissive 0.45) so it never goes muddy: for night shots lower room.ceiling.material.emissiveIntensity. frontWall: true adds
+// room.front (4th wall at z = +d/2, hidden by default): show it only in reverse shots where the camera is inside the room looking towards +z.
 // SCALE: the characters are ~2.1 m tall with 1.1 m heads, so real-size furniture looks tiny next to them: put the whole set in one group and
 // group.scale.setScalar(1.45) (see v/_kit/scene.html), or scale individual props 1.4-1.5.
 // wall / floor: colour or pat.* texture. Returns group with .floor, .back, .left, .right.
-export function room({w = 6, d = 5, h = 3, wall = '#7c2242', wallTile = 1, floor = '#b8763f', floorTile = 1.6, skirt = '#fff1dc', skirtH = 0.14, dado = null, dadoH = 0.95, crown = true, ceiling = null, left = true, right = true, back = true, front = 4, t = 0.14} = {}) {
+export function room({w = 6, d = 5, h = 3, wall = '#7c2242', wallTile = 1, floor = '#b8763f', floorTile = 1.6, skirt = '#fff1dc', skirtH = 0.14, dado = null, dadoH = 0.95, crown = true, ceiling = null, left = true, right = true, back = true, front = 4, frontWall = false, t = 0.14} = {}) {
   const g = G(), sk = M(skirt), dm = dado ? M(dado) : null, rail = dado ? M(shade(dado, 0.86)) : null;
   g.floor = bx(w + 2 * t, 0.1, d + t + front, mat(floor, w / floorTile, (d + front) / floorTile), 0, -0.05, -t / 2 + front / 2, g, false);
   const wallX = (sx) => { const m = bx(t, h, d, mat(wall, d / wallTile, h / wallTile), sx * (w / 2 + t / 2), h / 2, 0, g, false);
@@ -55,7 +57,8 @@ export function room({w = 6, d = 5, h = 3, wall = '#7c2242', wallTile = 1, floor
     if (dado) { bx(w, dadoH, 0.02, dm, 0, dadoH / 2, -d / 2 + 0.01, g, false); bx(w, 0.06, 0.05, rail, 0, dadoH, -d / 2 + 0.025, g, false); }
     if (crown) bx(w, 0.1, 0.06, sk, 0, h - 0.05, -d / 2 + 0.03, g, false); }
   if (left) g.left = wallX(-1); if (right) g.right = wallX(1);
-  if (ceiling) bx(w + 2 * t, 0.1, d + t + front, M(ceiling, {e: ceiling, ei: 0.45}), 0, h + 0.05, -t / 2 + front / 2, g, false);
+  if (ceiling) g.ceiling = bx(w + 2 * t, 0.1, d + t + front, M(ceiling, {e: ceiling, ei: 0.45}), 0, h + 0.05, -t / 2 + front / 2, g, false);
+  if (frontWall) { g.front = bx(w + 2 * t, h, t, mat(wall, w / wallTile, h / wallTile), 0, h / 2, d / 2 + t / 2, g, false); g.front.visible = false; }
   return g;
 }
 
@@ -118,14 +121,15 @@ export function wallShelf({w = 0.9, color = '#fff1dc', items = true, seed = 1} =
 }
 
 // ---------- doors ----------
-// Door with frame; door.leaf is hinged on the left edge (leaf.rotation.y = -1.3 opens it into the room, towards +z).
-export function door({w = 0.92, h = 2.05, color = '#f1dcc0', frame = '#fff4e6', knob = '#ffc928'} = {}) {
+// Door with frame; door.leaf is hinged on the left edge by default (leaf.rotation.y = -1.3 swings it into the room, towards +z); hinge: 'right' mirrors it (then +1.3).
+// Behind the leaf there is a flat panel (door.hall) standing for the corridor: dark by default; hall: '#ffe9b0', glow: true makes a lit hallway.
+export function door({w = 0.92, h = 2.05, color = '#f1dcc0', frame = '#fff4e6', knob = '#ffc928', hinge = 'left', hall = '#2b2540', glow = false} = {}) {
   const g = G(), fm = M(frame), cm = M(color), pm = M(shade(color, 0.9));
   bx(0.1, h + 0.1, 0.12, fm, -w / 2 - 0.05, (h + 0.1) / 2, 0.04, g); bx(0.1, h + 0.1, 0.12, fm, w / 2 + 0.05, (h + 0.1) / 2, 0.04, g); bx(w + 0.2, 0.1, 0.12, fm, 0, h + 0.05, 0.04, g);
-  bx(w, h, 0.02, M('#2b2540'), 0, h / 2, 0.0, g, false);
-  g.leaf = G(g); g.leaf.position.set(-w / 2, 0, 0.06); rb(w - 0.01, h - 0.01, 0.05, 0.012, cm, w / 2, h / 2, 0, g.leaf);
-  [[0.72, 0.62], [0.28, 0.4]].forEach(([fy, fh]) => rb(w * 0.68, h * fh * 0.72, 0.02, 0.01, pm, w / 2, h * fy, 0.022, g.leaf, false));
-  sph(0.045, M(knob), w - 0.1, h * 0.47, 0.05, g.leaf); sph(0.045, M(knob), w - 0.1, h * 0.47, -0.05, g.leaf);
+  g.hall = bx(w, h, 0.02, glow ? new THREE.MeshBasicMaterial({color: hall}) : M(hall), 0, h / 2, 0.0, g, false); const sx = hinge === 'right' ? -1 : 1;
+  g.leaf = G(g); g.leaf.position.set(-sx * w / 2, 0, 0.06); rb(w - 0.01, h - 0.01, 0.05, 0.012, cm, sx * w / 2, h / 2, 0, g.leaf);
+  [[0.72, 0.62], [0.28, 0.4]].forEach(([fy, fh]) => rb(w * 0.68, h * fh * 0.72, 0.02, 0.01, pm, sx * w / 2, h * fy, 0.022, g.leaf, false));
+  sph(0.045, M(knob), sx * (w - 0.1), h * 0.47, 0.05, g.leaf); sph(0.045, M(knob), sx * (w - 0.1), h * 0.47, -0.05, g.leaf);
   return g;
 }
 
