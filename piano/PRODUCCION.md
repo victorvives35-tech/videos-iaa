@@ -120,6 +120,14 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
   5. `chuleta` — la chuleta perfecta: todo el temario en un grano de arroz; al terminar te lo sabes. — ENTREGADO (#112, 28,1 s)
   6. `digestion` — 2 horas de digestión en la piscina con cronómetro; a las 2:00:00 «recoge, que nos vamos». — ENTREGADO (#113, 29,0 s)
   No marcadas (no hacer): la isla de los calcetines, el táper de tu madre.
+- **Aprobadas el 10-dic-2026** (tanda 114-119; guion definitivo en `v/<nombre>/BRIEF.md`; actualizar el estado al entregar):
+  7. `puente` — «¿Y si tus amigos se tiran por un puente, tú también?»: 16 años vigilando el puente, 0 amigos se han tirado… salvo tu madre y sus amigas en 1992. — PENDIENTE (#114)
+  8. `alarma` — «Cinco minutitos más»: duran 0,3 s; protocolo de tu madre en 3 fases (voz, persiana, manta). Giro: era sábado y ella se queda tu cama. — PENDIENTE (#115)
+  9. `silla` — la silla de la ropa: 3,20 m de ropa en estratos, arqueólogos y la sudadera de 2019. Giro: tu madre lo lava todo justo hoy. — PENDIENTE (#116)
+  10. `croqueta` — la croqueta de la vergüenza: 3 horas de negociación, interviene la ONU. Giro: llega tu padre y se la come. — PENDIENTE (#117)
+  11. `delgado` — «estás muy delgado»: tu abuela, tres platos, «un poquito más» ×9, 4 kilos y 6 táperes. — PENDIENTE (#118)
+  12. `chaqueta` — «ponte una chaqueta, que tengo frío»: 4 capas a 37 °C y ella en tirantes. — PENDIENTE (#119)
+  No marcadas (no hacer): «no hay nada de comer», el cajón de los cables.
 
 ## Reparto fijo de la familia (desde el vídeo 108; mismos personajes en todos los vídeos de casa)
 - **TÚ / el hijo** (adolescente): `makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8})` — sudadera amarilla con capucha y cordones blancos.
@@ -150,4 +158,24 @@ El 9-dic-2026 el usuario dijo que los vídeos 103-107 le parecían «muy cutres,
 - **Dentro de un coche**: personaje a escala 0,76 (el pelo atraviesa el techo), y ocultar los asientos delanteros en el plano interior.
 - **Voz**: `voice_tempo.py` admite `"lead"` por línea en `lines.json` (segundos) si la alineación se come la primera sílaba; si aun así pasa de 30 s, recortar pausas internas > 0,3 s (ver `v/chuleta/tighten.py`). Susurros ≤ 1,15× o no se entienden.
 - **Revisión**: tres renders a la vez en 4 núcleos van a ~1,7-1,9 s/fotograma (uno solo, ~0,65); compensa igualmente lanzarlos en paralelo.
+
+## Aspecto profundo y decorados amueblados (desde el vídeo 114) — manda sobre «Aspecto limpio» cuando choque
+El 10-dic-2026 el usuario valoró la tanda 108-113 como **«Mejor, pero se ven flojos»** (mantener las ideas; trabajar más escenarios, personajes y planos).
+Lo que sigue es MI lectura de ese «flojos» al comparar nuestros fotogramas con las miniaturas del canal de referencia (no lo dijo él con estas palabras):
+imagen lavada y con poco contraste (pastel demasiado claro), decorados casi vacíos, demasiados primeros planos de cabeza contra una pared lisa y rótulos ligeros.
+El canal de referencia tiene colores profundos y saturados (burdeos con flores, morado, azul marino), luz con dirección y sombra suave, salas amuebladas vistas en plano medio y tarjetas de datos oscuras y pesadas.
+- **Arranque:** `const ctx = await setup({look: 'clean', grade: 'deep'})`. Mismo mate sin brillos ni texturas de foto, pero con luz de llave cálida y direccional, sombras de contacto, más saturación/contraste y una viñeta suave.
+  Valores base: `hemi.intensity = 1.18`, `sun.intensity = 2.6` (si un plano los cambia, restablécelos al principio de `draw`). Noche: hemi ≈ 0.95 y sun ≈ 1.9 con ventana `view: 'night'`; los personajes siguen legibles.
+- **Paleta profunda:** paredes oscuras/saturadas con motivo grande + suelo cálido + molduras crema; la ropa de los personajes (amarillo, rosa, verde menta, lila) resalta sola. `theme(nombre)` de `lib/kit.js` da paletas listas:
+  `burgundy` (salón de abuela), `navy` (dormitorio), `teal` (cocina), `plum`, `mustard` (comedor), `forest`, `coral`. Cada vídeo usa 2-3 temas distintos (uno por estancia) y ninguna pared blanca ni beige.
+- **Decorados amueblados con `lib/kit.js`** (lee su cabecera; ejemplo completo en `v/_kit/scene.html`): `room`, `win` (ventana con cortinas y vista día/atardecer/noche), `door`, `picture`, `clock`, `mirror`, `wallShelf`,
+  `sofa`, `armchair`, `chair`, `stool`, `bench`, `bed`, `wardrobe`, `dresser`, `nightstand`, `clothesPile`, `table`, `sideTable`, `bookcase`, `bookStack`, `floorLamp`, `tableLamp`, `ceilingLamp`, `tv`, `rug`, `plant`, `vase`, `mug`,
+  `basket`, `radiator`, `coatRack`, `cushion`, `counter` (fregadero, placa, armarios altos), `fridge`, `tree`, `bush`, `cloud`, `streetLamp`, `fence`, `building`.
+  Cada estancia lleva **≥ 8 elementos** visibles (ventana, cuadro o reloj, mueble grande, lámpara, alfombra, planta, dos objetos pequeños). Los props propios del chiste se siguen haciendo a mano en la escena.
+  **Escala:** los personajes miden ~2,1 m con cabeza de 1,1 m; mete cada decorado en un grupo y `grupo.scale.setScalar(1.45)` para que los muebles casen. El suelo de `room` sigue 4 m hacia la cámara (`front`); pon `ceiling: '#fff1dc'`.
+- **Planos:** la base es el **plano medio o americano con el decorado a la vista** (personaje de cintura o cuerpo entero, 35-60 % de la altura, suelo y dos paredes en perspectiva, cámara a 6-8,5 m con fov 38-44).
+  Como mucho 1 de cada 3 planos es un primer plano de cara, y nunca dos seguidos. Cada plano enseña un rincón distinto o un ángulo distinto del decorado (tres cuartos, picado, contrapicado, travelling lateral), no la misma pared lisa.
+- **Rótulos pesados con `lib/card.js`:** `dataCard(fx, t, t0, t1, valor, {label, unit, sub, y, from, dur, color})` (tarjeta azul marino con borde blanco y número amarillo que cuenta), `darkStamp(fx, t, t0, t1, texto, 'bad' | 'good' | 'info', {x, y})`
+  y `darkPill(fx, t, t0, t1, texto, {x, y, dot})` (lugar/hora). Sustituyen a `bigCounter`, `stamp` y `stepPill` en los vídeos nuevos. Son opacos: colócalos donde no tapen caras ni el subtítulo (y ≈ 1250-1400 o una esquina).
+- Lo demás no cambia: `pat` para motivos, bocadillos `shout`, reparto fijo, voces propias, sonido a medida, gancho en el fotograma 0, bucle final y las «Lecciones» de arriba.
 
