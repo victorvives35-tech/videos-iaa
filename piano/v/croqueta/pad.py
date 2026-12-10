@@ -1,7 +1,7 @@
 """Inserts silence into the voice BEFORE word i (after tighten.py), no credits: room for visual gags.
   python3 v/croqueta/pad.py v/croqueta      (run after every tighten.py)"""
 import json, subprocess, sys
-d = sys.argv[1].rstrip('/'); PAD = {48: 0.25, 51: 0.6}   # dad sees the table / the slow-motion CRUNCH
+d = sys.argv[1].rstrip('/'); PAD = {41: 0.5, 48: 0.25, 51: 0.6}   # western stare-down / dad sees the table / the slow-motion CRUNCH
 W = json.load(open(f'{d}/words.json'))
 pts = sorted((round((W[i - 1][2] + W[i][1]) / 2, 3), s) for i, s in PAD.items())   # cut in the middle of the gap
 segs, t, fl = [], 0.0, ''
