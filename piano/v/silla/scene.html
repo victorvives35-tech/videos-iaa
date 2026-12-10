@@ -63,7 +63,7 @@ function garment(kind, col, seed = 1) {
 
 // ============================================================ SET 1: teen bedroom (plum) ============================================================
 const T = K.theme('plum'), bedroom = grp();
-const roomG = put(K.room({w: 5.4, d: 4.4, h: 3.2, wall: T.wall, wallTile: T.wallTile, floor: T.floor, floorTile: T.floorTile, skirt: T.skirt, ceiling: '#fff1dc'}), 0, 0, 0, 0, bedroom);
+const roomG = put(K.room({w: 5.4, d: 4.4, h: 3.2, wall: T.wall, wallTile: T.wallTile, floor: T.floor, floorTile: T.floorTile, skirt: T.skirt, ceiling: '#b9a2ee'}), 0, 0, 0, 0, bedroom);
 const ceil = roomG.ceiling;
 put(K.bed({w: 1.2, duvet: pat.stripes('#2fb3a8', '#27a096', {n: 3}), duvetTile: 0.5, frame: T.wood, head: '#ff8a3d'}), -1.95, 0, -1.15, 0, bedroom);
 put(K.bookcase({w: 0.8, h: 1.9, color: '#fff1dc', back: '#ff5d7a', seed: 4}), -0.85, 0, -2.04, 0, bedroom);
@@ -80,7 +80,7 @@ put(K.rug({w: 1.8, round: true, color: pat.dots('#2fb3a8', '#ffc928', {r: 0.09})
 put(K.picture({art: 'abstract', frame: '#ffc928', w: 0.62, h: 0.82, seed: 5}), -2.69, 1.85, -1.1, Math.PI / 2, bedroom);
 put(K.picture({art: 'sun', frame: '#fff1dc', w: 0.5, h: 0.5}), 0.62, 2.12, -2.2, 0, bedroom);
 put(K.picture({art: 'portrait', frame: '#2fb3a8', w: 0.5, h: 0.66, seed: 2}), 2.69, 1.9, 1.25, -Math.PI / 2, bedroom);
-const doorK = put(K.door({color: '#f1dcc0', hinge: 'right', hall: '#ffe9b0', glow: true}), -2.69, 0, 1.25, Math.PI / 2, bedroom);
+const doorK = put(K.door({color: '#2fb3a8', hinge: 'right', hall: '#ffb347', glow: true}), -2.69, 0, 1.25, Math.PI / 2, bedroom);
 const cLamp = put(K.ceilingLamp({shade: '#ff5d7a', drop: 0.5}), 1.05, 3.2, -0.95, 0, bedroom);
 put(K.basket({color: '#ffc928'}), 1.95, 0, 1.15, 0, bedroom); put(K.wallShelf({w: 0.8, seed: 5}), -2.69, 2.3, 0.25, Math.PI / 2, bedroom);
 put(K.bookStack({n: 5, seed: 6}), -1.0, 0, 0.35, 0.3, bedroom); put(K.cushion({color: '#ff5d7a'}), -2.3, 0, 0.6, 0.4, bedroom);
@@ -109,6 +109,7 @@ const TCOL = {red: '#e8455f', tee: null, hoodie: null, jeans: '#3b5fb0', towel: 
 const PIECES = []; let TH = 0;
 for (let i = 0; TH < 3.2 && i < SEQ.length; i++) { const k = SEQ[i], col = TCOL[k] || K.BRIGHT[(i * 3 + 1) % 7]; const gmt = garment(k, k === 'jeans' && i % 2 ? '#2f4f9a' : col, i + 3);
   TOWER.add(gmt); const bx0 = (rnd(i * 1.7) - 0.5) * 0.14, bz0 = (rnd(i * 2.3) - 0.5) * 0.1, ry0 = (rnd(i * 4.1) - 0.5) * 0.7; PIECES.push({g: gmt, y: TH, h: gmt.h, bx: bx0, bz: bz0, ry: ry0}); TH += gmt.h * 0.97; }
+[[6, '#fff4e0', -0.16], [13, '#4fd3ff', 0.2], [20, '#ffd23f', -0.08]].forEach(([i, c, dx]) => { const p = PIECES[i]; if (!p) return; const ft = garment('flat', c, i + 40); ft.rotation.set(Math.PI / 2 - 0.1, 0, (dx > 0 ? -1 : 1) * 0.08); ft.position.set(dx, -0.3, 0.37); ft.scale.setScalar(0.92); p.g.add(ft); });
 const TOPY = SEAT.y + TH;
 function towerPose(t, amp = 0, n = PIECES.length, pull = 0) {
   PIECES.forEach((p, i) => { const f = p.y / TH, sw = amp * Math.sin(t * 7.5 + f * 1.2); p.g.visible = i < n;
@@ -388,9 +389,9 @@ function draw(t) {
   }
   // ------------------------------------------------ S14: REVEAL: the bare chair under a heavenly spotlight; him in a towel, jaw dropped
   else if (t < S15) { const k = (t - S14) / (S15 - S14); lights('spot'); spotLight.intensity = 7; spotLight.position.set(SEAT.x, 3.5, SEAT.z + 0.4); holyM.opacity = 0.26 + 0.04 * Math.sin(t * 6); holy.position.set(SEAT.x, 4.64, SEAT.z); holyPool.position.set(SEAT.x, 0.02, SEAT.z);
-    rays.position.set(-50, 0, 0); sonMode('towel'); place(son, 2.05, -0.35, -0.6); expr(son, 'wonder', t, 1.15); son.armL.rotation.set(-0.3, 0, -1.0); son.armR.rotation.set(-0.3, 0, 1.0); son.root.position.y = Math.max(0, Math.sin((t - S14) * 10)) * 0.08 * (1 - k);
+    rays.position.set(-50, 0, 0); sonMode('towel'); place(son, 1.9, -0.35, -0.6); expr(son, 'wonder', t, 1.15); son.armL.rotation.set(-0.3, 0, -1.0); son.armR.rotation.set(-0.3, 0, 1.0); son.root.position.y = Math.max(0, Math.sin((t - S14) * 10)) * 0.08 * (1 - k);
     for (let i = 0; i < 10; i++) { const q = ((t - S14) * 0.6 + i / 10) % 1; SPARK[i].position.set(SEAT.x + (rnd(i) - 0.5) * 1.2, 4.2 - q * 3.6, SEAT.z + (rnd(i + 5) - 0.5) * 0.8); SPARK[i].scale.setScalar(0.7); SPARK[i].material.color.set(0xfff4b0); }
-    cp = v3(lerp(0.85, 0.95, k), 1.6, lerp(6.0, 5.5, k)); lk = v3(1.05, 1.55, -1.3); f = 42; sunAt(v3(1, 0, -1), 5);
+    cp = v3(lerp(1.05, 1.15, k), 1.6, lerp(6.1, 5.7, k)); lk = v3(1.27, 1.55, -1.3); f = 42; sunAt(v3(1, 0, -1), 5);
   }
   // ------------------------------------------------ S15: over the shoulder at the window: the endless washing line with ALL the clothes
   else if (t < S16) { const k = (t - S15) / (S16 - S15); sonMode('towel'); place(son, 1.55, -2.15, Math.PI + 0.5); son.armR.rotation.set(-0.2, 0, 0.5); son.armL.rotation.set(0, 0, -0.5 - Math.sin(t * 3) * 0.1); son.head.rotation.x = -0.1; son.head.rotation.y = 0.2 * Math.sin(t * 2);
@@ -411,7 +412,7 @@ function draw(t) {
   // ------------------------------------------------ S18: face CU, sitting: tears of joy — "it IS a chair"
   else if (t < S19) { const k = (t - S18) / (S19 - S18); sonMode('towel'); place(son, SEAT.x, SEAT.z + 0.1, 0.35); son.root.position.y = SEAT.y + 0.12 - 0.78; son.legL.rotation.x = -1.35; son.legR.rotation.x = -1.35;
     expr(son, 'happy', t); son.head.rotation.z = Math.sin(t * 4) * 0.08; son.armL.rotation.set(-0.5, 0, -0.9 + Math.sin(t * 6) * 0.1); son.armR.rotation.set(-0.5, 0, 0.9 - Math.sin(t * 6) * 0.1);
-    const h = hw(son); cp = h.clone().add(v3(lerp(1.25, 1.1, k), -0.05, lerp(2.5, 2.3, k))); lk = h.clone().add(v3(0, -0.15, 0)); f = 42; sunAt(h, 4);
+    const h = hw(son); cp = h.clone().add(v3(lerp(1.45, 1.3, k), 0.0, lerp(3.3, 3.05, k))); lk = h.clone().add(v3(0, -0.02, 0)); f = 42; sunAt(h, 4);
   }
   // ------------------------------------------------ S19: CTA — time-lapse: the clothes pile back up, day after day
   else if (t < S20) { const k = (t - S19) / (S20 - S19), n = Math.floor(smooth(0.05, 1.0, k) * PIECES.length); TOWER.visible = true; towerPose(t, 0.05, n);
