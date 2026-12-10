@@ -248,6 +248,8 @@ export async function build(ctx) {
       c.fillStyle = night ? '#ffe8a8' : 'rgba(60,70,110,0.55)'; for (let k = 0; k < 8; k++) c.fillRect(x - w / 3, Hd - h + 20 + k * h / 9, w * 0.66, 4); }
     for (let i = 0; i < 5; i++) { c.fillStyle = night ? '#ff5ad8' : '#ff8a7a'; c.beginPath(); c.ellipse(hash(i, 74) * Wd, Hd * (0.15 + 0.2 * hash(i, 75)), 18, 7, 0, 0, 7); c.fill(); } });
   const skyDay = skyline(false), skyNight = skyline(true); const winGlass = aroom.window.glass; winGlass.material.map = skyDay; winGlass.material.needsUpdate = true;
+  const port = mesh(new THREE.CircleGeometry(0.52, 40), new THREE.MeshBasicMaterial({ map: skyDay, toneMapped: false }), { cast: false }); port.position.set(5.47, 2.3, 1.6); port.rotation.y = -PI / 2; G.apt.add(port);
+  { const fr = mesh(new THREE.TorusGeometry(0.56, 0.07, 10, 40), toonMat('#d8d8ec')); fr.position.set(5.44, 2.3, 1.6); fr.rotation.y = -PI / 2; G.apt.add(outline(fr, 0.01)); }
   // the wall of tally marks (back wall, x -5.3..-0.7): 12 rows of groups of five; the last group is the one you finish
   const TAL = { cx: -3.0, cy: 1.62, w: 4.6, h: 2.6, W: 1024, H: 600 };
   const tallyT = IK.dyn(TAL.W, TAL.H);
@@ -334,12 +336,12 @@ export async function build(ctx) {
   pp(recorder);
   const album = pp(new THREE.Group());
   const ALB = { W: 1024, H: 640 }, albT = IK.dyn(ALB.W, ALB.H);
-  const albDraw = (b, n) => (c, Wd, Hd) => { c.fillStyle = '#f6ecd8'; c.fillRect(0, 0, Wd, Hd); c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(Wd / 2 - 6, 0, 12, Hd);
+  const albDraw = (b, n) => (c, Wd, Hd) => { c.save(); c.fillStyle = '#f6ecd8'; c.fillRect(0, 0, Wd, Hd); c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(Wd / 2 - 6, 0, 12, Hd);
     FAMILY.forEach((f, i) => { const x = 50 + i * 245 + (i > 1 ? 30 : 0), y = 70; c.save(); c.translate(x + 105, y + 170); c.rotate((hash(i, 91) - 0.5) * 0.12); c.translate(-105, -170);
       c.fillStyle = '#ffffff'; c.fillRect(0, 0, 210, 300); c.strokeStyle = '#2a2a2a'; c.lineWidth = 3; c.strokeRect(0, 0, 210, 300); c.save(); c.beginPath(); c.rect(14, 14, 182, 210); c.clip(); c.fillStyle = f.bg; c.fillRect(14, 14, 182, 210);
       if (b > 0.01) c.filter = `blur(${(b * 16).toFixed(1)}px)`; toonFace(c, 105, 118, 52, { ...f, skin: '#f3d9c0' }); c.filter = 'none'; c.restore();
       c.globalAlpha = 1 - n; c.font = `italic 700 40px ${SERIF}`; c.textAlign = 'center'; c.fillStyle = '#2a3a8a'; c.fillText(f.name, 105, 268); c.globalAlpha = 1; c.restore(); });
-    c.fillStyle = '#c8a86a'; for (const [x, y] of [[60, 60], [250, 60], [560, 60], [760, 60]]) { c.save(); c.translate(x, y); c.rotate(0.6); c.fillRect(-14, -5, 28, 10); c.restore(); } };
+    c.fillStyle = '#c8a86a'; for (const [x, y] of [[60, 60], [250, 60], [560, 60], [760, 60]]) { c.save(); c.translate(x, y); c.rotate(0.6); c.fillRect(-14, -5, 28, 10); c.restore(); } c.restore(); };
   albT.draw('0_0', albDraw(0, 0));
   { album.add(box(0.62, 0.03, 0.4, '#7a3a2a', 0, -0.02, 0, 0.004)); const pg = mesh(new THREE.PlaneGeometry(0.6, 0.375), toonMat('#ffffff', { map: albT.tex }), { cast: false }); pg.rotation.x = -PI / 2; pg.position.y = 0.0; album.add(pg); }
 
@@ -351,7 +353,7 @@ export async function build(ctx) {
   G.mind.add(cylM(2.4, 2.2, 0.3, '#3a2a6a', 0, -0.15, 0, 0.02, 40));
   const mring = mesh(new THREE.TorusGeometry(2.35, 0.05, 6, 64), K.emissive('#d8a8ff', 2.2), { cast: false }); mring.rotation.x = PI / 2; mring.position.y = 0.01; G.mind.add(mring);
   IK.cosmicDust(G.mind, { center: [0, 3, -1], size: [14, 9, 10], n: 220, cols: ['#ffd8f8', '#c8d8ff'], s: 0.05, speed: 0.02, op: 0.7 });
-  const brain = new THREE.Group(); brain.position.set(0, 4.0, -1.8); G.mind.add(brain);
+  const brain = new THREE.Group(); brain.position.set(1.5, 3.4, 0.8); G.mind.add(brain);
   { const bT = tex(512, 256, (c, Wd, Hd) => { c.fillStyle = '#f6a8c0'; c.fillRect(0, 0, Wd, Hd); c.strokeStyle = '#c8607e'; c.lineWidth = 7; c.lineCap = 'round';
       for (let i = 0; i < 46; i++) { let x = hash(i, 111) * Wd, y = hash(i, 112) * Hd; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (hash(i, k + 113) - 0.5) * 70; y += (hash(i, k + 120) - 0.5) * 50; c.quadraticCurveTo(x + 20, y - 18, x, y); } c.stroke(); } });
     for (const s of [-1, 1]) { const h = mesh(new THREE.SphereGeometry(1, 40, 28), toonMat('#ffffff', { map: bT })); h.scale.set(0.82, 0.95, 1.25); h.position.x = s * 0.86; brain.add(outline(h, 0.03)); }
@@ -417,7 +419,8 @@ export async function build(ctx) {
     letter(c, 'BANCO DEL TIEMPO', Wd / 2, 50, 34, '#5af0ff'); if (st >= 1) letter(c, '1.000 €', Wd / 2, 150, 92, '#ffffff'); else letter(c, 'INTRODUZCA', Wd / 2, 160, 50, '#ffffff');
     if (st >= 2) { letter(c, '+5 % ANUAL', Wd / 2, 260, 62, '#7aff8a'); c.strokeStyle = '#7aff8a'; c.lineWidth = 10; c.beginPath(); c.moveTo(90, 350); c.quadraticCurveTo(330, 345, 420, 300); c.stroke(); c.beginPath(); c.moveTo(395, 290); c.lineTo(425, 298); c.lineTo(410, 325); c.stroke(); } };
   scrT.draw(0, scrDraw(0));
-  const holo = mesh(new THREE.PlaneGeometry(1.1, 0.82), new THREE.MeshBasicMaterial({ map: scrT.tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), { cast: false }); holo.position.set(TER.x, 1.75, TER.z - 0.05); holo.rotation.y = PI; G.bank.add(holo);
+  const holo = mesh(new THREE.PlaneGeometry(1.1, 0.82), new THREE.MeshBasicMaterial({ map: scrT.tex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), { cast: false }); holo.position.set(TER.x + 0.9, 1.9, TER.z + 0.1); holo.rotation.y = -2.42; G.bank.add(holo);
+  { const st = cylM(0.03, 0.05, 1.4, '#d8b050', TER.x + 0.9, 0.7, TER.z + 0.1, 0.004, 8); G.bank.add(st); const ring = mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 20), K.emissive('#5af0ff', 1.8), { cast: false }); ring.rotation.x = PI / 2; ring.position.set(TER.x + 0.9, 1.42, TER.z + 0.1); G.bank.add(ring); }
   const billT = (col, s) => tex(192, 96, (c, Wd, Hd) => { c.fillStyle = col; c.fillRect(0, 0, Wd, Hd); c.strokeStyle = shade(col, -0.25); c.lineWidth = 6; c.strokeRect(5, 5, Wd - 10, Hd - 10); c.fillStyle = shade(col, -0.18); c.beginPath(); c.arc(56, 48, 22, 0, 7); c.fill(); letter(c, s, 132, 50, 34, shade(col, -0.4)); });
   const EUROS = [billT('#b8d8a0', '100 €'), billT('#e8c070', '200 €'), billT('#c8a0d8', '500 €'), billT('#f0b080', '50 €')], DOL = billT('#a8c8a0', '$100');
   const bill = (t) => { const m = mesh(new THREE.PlaneGeometry(0.3, 0.15), toonMat('#ffffff', { map: t, side: THREE.DoubleSide }), { cast: false }); const g = new THREE.Group(); g.add(m); return g; };
@@ -482,7 +485,7 @@ export async function build(ctx) {
     if (k > 0.62) { const u = clamp01((k - 0.62) / 0.38); c.strokeStyle = '#2a1a0a'; c.lineWidth = 4; c.beginPath(); for (let x = 0; x <= u * 200; x += 4) c.lineTo(290 + x, 625 - 18 * Math.sin(x * 0.12) - (x > 150 ? (x - 150) * 0.5 : 0)); c.stroke(); } };
   parchT.draw('p1', parchDraw(1));
   const parch = mesh(new THREE.PlaneGeometry(0.42, 0.56), toonMat('#ffffff', { map: parchT.tex }), { cast: false }); parch.rotation.x = -PI / 2; parch.rotation.z = 0.08; parch.position.set(DS.x - 0.05, DS.y + 0.004, DS.z + 0.1); G.study.add(parch);
-  chest.position.set(1.4, 0, -0.5); chest.rotation.y = -0.35;
+  chest.position.set(1.4, 0.45, -0.5); chest.rotation.y = -0.35; { const st = box(0.92, 0.45, 0.6, '#4a2a16', 1.4, 0.225, -0.5, 0.006); st.rotation.y = -0.35; G.study.add(st); }
 
   // ================================================================ BOST: the street (brick houses, the town house with its steeple)
   { const cT = RW(tex(256, 256, (c, Wd) => { c.fillStyle = '#8a8478'; c.fillRect(0, 0, Wd, Wd); for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { c.fillStyle = ['#9a9488', '#7a7468', '#a8a094', '#8a8070'][(i * 3 + j) % 4]; c.beginPath(); c.ellipse(i * 22 + (j % 2) * 11 + 10, j * 22 + 10, 9.5, 8.5, 0, 0, 7); c.fill(); } }), 40, 4);
@@ -555,20 +558,20 @@ export async function build(ctx) {
     d.push(part(G_BOX, [7, 1.3, -7.75], [0, 0, 0], [3.4, 2.6, 0.45], '#3a2414')); for (let r = 0; r < 5; r++) d.push(part(G_BOX, [7, 0.2 + r * 0.55, -7.6], [0, 0, 0], [3.3, 0.04, 0.42], '#5a3a22'));
     for (let r = 0; r < 4; r++) for (let k = 0; k < 18; k++) { if (r === 1 && k === 8) continue; d.push(part(G_BOX, [5.55 + k * 0.17, 0.42 + r * 0.55 + 0.02 * hash(k, r), -7.6], [0, 0, (hash(k, r + 3) - 0.5) * 0.12], [0.13, 0.36 + 0.08 * hash(r, k), 0.3], ['#7a2a1a', '#2a4a6a', '#6a5a2a', '#3a2a4a', '#8a6a3a', '#2a5a3a'][(r * 5 + k) % 6])); }
     // plinths for the relics: the car, a phone, a bust
-    d.push(part(G_BOX, [8, 0.15, 3], [0, 0, 0], [5.2, 0.3, 3.0], '#e8e0d0'), part(G_BOX, [-3.5, 0.55, 4.5], [0, 0, 0], [0.6, 1.1, 0.6], '#e8e0d0'), part(G_BOX, [4, 0.55, -4.5], [0, 0, 0], [0.6, 1.1, 0.6], '#e8e0d0'));
+    d.push(part(G_BOX, [4.8, 0.15, 2.8], [0, 0, 0], [5.2, 0.3, 3.0], '#e8e0d0'), part(G_BOX, [-3.5, 0.55, 4.5], [0, 0, 0], [0.6, 1.1, 0.6], '#e8e0d0'), part(G_BOX, [4, 0.55, -4.5], [0, 0, 0], [0.6, 1.1, 0.6], '#e8e0d0'));
     G.mus.add(merged(d, 0.008));
-    const relicCar = IK.car({ paint: '#c83a2a' }); relicCar.position.set(8, 0.3, 3); relicCar.rotation.y = PI / 2 + 0.5; G.mus.add(relicCar);
+    const relicCar = IK.car({ paint: '#c83a2a' }); relicCar.position.set(4.8, 0.3, 2.8); relicCar.rotation.y = PI / 2 + 0.5; G.mus.add(relicCar);
     const ph = rbox(0.16, 0.3, 0.02, 0.02, '#111111', -3.5, 1.3, 4.5, 0.004); ph.rotation.x = -0.3; G.mus.add(ph);
     const bust = new THREE.Group(); bust.position.set(4, 1.1, -4.5); G.mus.add(bust); bust.add(ball(0.22, '#e8e4dc', 0, 0.42, 0, 0.006, 16)); bust.add(cylM(0.18, 0.28, 0.3, '#e8e4dc', 0, 0.12, 0, 0.006, 16));
     const plq = (txt, x, y, z, ry = 0, w = 0.9) => { const m = mesh(new THREE.PlaneGeometry(w, w * 0.22), toonMat('#ffffff', { map: tex(400, 88, (c) => { c.fillStyle = '#1a1a22'; c.fillRect(0, 0, 400, 88); c.strokeStyle = '#c8a050'; c.lineWidth = 4; c.strokeRect(4, 4, 392, 80); letter(c, txt, 200, 46, txt.length > 18 ? 28 : 34, '#f0e0b0'); }) }), { cast: false }); m.position.set(x, y, z); m.rotation.y = ry; G.mus.add(m); };
-    plq('CANTAR DE MIO CID', 0, 0.75, 0.356); plq('COCHE · SIGLO XXI', 8, 0.2, 4.52, 0, 1.4); plq('TELÉFONO · 2020', -3.5, 0.8, 4.81, 0, 0.55); plq('HISTORIA', 7, 2.75, -7.5, 0, 1.2);
-    for (const [x, z] of [[0, 0], [-7, -2], [8, 3], [7, -6.5]]) K.shaft(G.mus, { from: [x, 5.95, z], to: [x, 0, z], r0: 0.25, r1: 1.4, color: '#fff0d0', opacity: 0.1 });
-    for (const [x, z] of [[0, 0], [-7, -2], [8, 3], [7, -6.5]]) { const sp = mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.3, 12), toonMat('#1a1a1e')); sp.position.set(x, 5.8, z); G.mus.add(sp); const ln = mesh(new THREE.CircleGeometry(0.17, 12), K.emissive('#fff4d8', 2.5), { cast: false }); ln.rotation.x = PI / 2; ln.position.set(x, 5.64, z); G.mus.add(ln); } }
+    plq('CANTAR DE MIO CID', 0, 0.75, 0.356); plq('COCHE · SIGLO XXI', 4.8, 0.2, 4.32, 0, 1.4); plq('TELÉFONO · 2020', -3.5, 0.8, 4.81, 0, 0.55); plq('HISTORIA', 7, 2.75, -7.5, 0, 1.2);
+    for (const [x, z] of [[0, 0], [-7, -2], [4.8, 2.8], [7, -6.5]]) K.shaft(G.mus, { from: [x, 5.95, z], to: [x, 0, z], r0: 0.25, r1: 1.4, color: '#fff0d0', opacity: 0.1 });
+    for (const [x, z] of [[0, 0], [-7, -2], [4.8, 2.8], [7, -6.5]]) { const sp = mesh(new THREE.CylinderGeometry(0.18, 0.25, 0.3, 12), toonMat('#1a1a1e')); sp.position.set(x, 5.8, z); G.mus.add(sp); const ln = mesh(new THREE.CircleGeometry(0.17, 12), K.emissive('#fff4d8', 2.5), { cast: false }); ln.rotation.x = PI / 2; ln.position.set(x, 5.64, z); G.mus.add(ln); } }
   const MS = { W: 1024, H: 690 };
   const manuT = tex(MS.W, MS.H, (c, Wd, Hd) => { c.fillStyle = '#e8d6a8'; c.fillRect(0, 0, Wd, Hd); c.fillStyle = 'rgba(140,100,50,0.14)'; for (let i = 0; i < 60; i++) { c.beginPath(); c.arc(hash(i, 211) * Wd, hash(i, 212) * Hd, 10 + 40 * hash(i, 213), 0, 7); c.fill(); }
     c.strokeStyle = 'rgba(90,50,20,0.5)'; c.lineWidth = 6; c.strokeRect(30, 30, Wd - 60, Hd - 60);
     c.fillStyle = '#b8201a'; c.font = `900 150px ${SERIF}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText('D', 60, 200); c.strokeStyle = '#1a3a8a'; c.lineWidth = 4; c.strokeRect(52, 70, 120, 150);
-    c.fillStyle = '#2a1608'; c.font = `italic 700 50px ${SERIF}`; c.fillText('e los sos ojos tan fuertemientre', 190, 120); c.fillText('llorando, tornava la cabeça', 190, 190); c.fillText('e estávalos catando.', 60, 265);
+    c.fillStyle = '#2a1608'; c.font = `italic 700 45px ${SERIF}`; c.fillText('e los sos ojos tan fuertemientre', 190, 120); c.fillText('llorando, tornava la cabeça', 190, 190); c.fillText('e estávalos catando.', 60, 265);
     c.font = `italic 600 40px ${SERIF}`; c.fillStyle = 'rgba(42,22,8,0.8)'; const L = ['Vío puertas abiertas e uços sin cañados,', 'alcándaras vázias, sin pielles e sin mantos', 'e sin falcones e sin adtores mudados.', 'Sospiró Mio Çid, ca mucho avié grandes cuidados.'];
     L.forEach((s, i) => c.fillText(s, 60, 340 + i * 66)); });
   const manu = mesh(new THREE.PlaneGeometry(0.78, 0.525), toonMat('#ffffff', { map: manuT }), { cast: false }); manu.rotation.x = -PI / 2 + 0.35; manu.position.set(0, 1.115, -0.05); G.mus.add(manu);
@@ -645,12 +648,16 @@ export async function build(ctx) {
   const YK1 = [[0.15, -3.9, 1.5], [2.45, -0.5, 1.7]]; // the walk of the opening shot
   const ff = (fn, meta = {}) => ({ fn, meta: { move: 'follow', ...meta } }); // a custom camera part: fn(u, c) -> aim (local)
   const blinkAt = (t, t0) => pulse(t, t0, t0 + 0.16, 0.06);
+  // 16:9: aim() places sx for a 9:16 frame (its 0.5625); SXW turns a screen x of the 16:9 frame into that sx
+  const SXW = (x) => 0.5 + (x - 0.5) / 0.3164;
+  const AM = (T, o = {}) => S.aim(T, { ...o, sx: SXW(o.sx ?? 0.5) });
+  const AF = (P, T, o = {}) => S.aimFrom(P, T, { ...o, sx: SXW(o.sx ?? 0.5) });
 
   // ================================================================ shots
   const shots = {
     // ---------------------------------------------------------------- AÑO 300: the city of the near future; you walk in, the camera cranes down to you
-    'c3': { set: 'fut', cap: 0.8,
-      cam: S.cams('fut', [ff((u, c) => { const w = walkPath(c.t, YK1), e = E.out3(u); return S.aim([w.x, 1.62, w.z], { d: lerp(11, 5.6, e), yaw: lerp(1.05, 0.72, e), pitch: lerp(0.5, -0.14, e), sy: lerp(0.56, 0.5, e), sx: 0.5, fov: 50 }); }, { move: 'crane', angle: 'high' })]),
+    'c3': { set: 'fut',
+      cam: S.cams('fut', [ff((u, c) => { const w = walkPath(c.t, YK1), e = E.out3(u); return AM([w.x, 1.5, w.z], { d: lerp(12.5, 4.5, e), yaw: lerp(1.2, 0.74, e), pitch: lerp(0.55, -0.02, e), sy: lerp(0.6, 0.46, e), sx: lerp(0.5, 0.37, e), fov: 50 }); }, { move: 'crane', angle: 'high' })]),
       act(c) { const t = c.t, tv = c.word('vida'); city1.at(t); cl1.at(t, 0.01);
         heroCar.visible = true; const hx = lerp(-26, 30, clamp01((t - 0.15) / 1.9)); heroCar.position.set(hx, 5.2 + 0.6 * Math.sin(t * 3), -5.5); heroCar.rotation.set(0, 0, -0.05);
         const w = walkPath(t, YK1); guy(you, t, 'fut', null, null, { walk: w, expr: [[0, 'happy'], [tv - 0.2, 'smirk']], at: t < tv - 0.25 ? heroCar.position : 'cam', headPitch: t < tv - 0.25 ? -0.25 : 0, pose: [[0, 'idle'], [tv - 0.1, 'open', { dur: 0.35 }]] });
@@ -659,21 +666,21 @@ export async function build(ctx) {
         guy(fut[2], t, 'fut', null, null, { walk: walkPath(t, [[0.15, -9, -1.5], [2.5, -6.2, -2.2]]), expr: 'neutral' });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- 110.000 días: the wall of tally marks; you finish today's group
-    c3b: { set: 'apt', cap: 0.82,
-      cam: S.cams('apt', [S.move(S.aim([-3.0, 1.55, -3.9], { d: 3.4, yaw: 0.2, pitch: 0.03, sy: 0.42, fov: 48 }), S.aim([-0.85, 1.55, -3.55], { d: 3.2, yaw: 0.55, pitch: 0.02, sy: 0.42, sx: 0.44, fov: 48 }), { ease: 'io' })]),
+    c3b: { set: 'apt',
+      cam: S.cams('apt', [S.move(AF([-3.3, 1.38, -3.42], [-0.36, 1.5, -3.22], { fov: 46, sx: 0.66, sy: 0.44 }), AF([-2.9, 1.5, -2.95], [-0.36, 1.52, -3.22], { fov: 46, sx: 0.67, sy: 0.42 }), { ease: 'io' })]),
       act(c) { const t = c.t, td = c.word('días'), tv = c.word('vivo'), k = sstep(td - 0.3, td, t);
         tallyT.draw('k' + Math.round(k * 12), tallyDraw(k));
         const M0 = tallyW(14 + 16 * 56 - 5, 18 + 6 * 48 + 26), M1 = tallyW(14 + 16 * 56 + 36, 18 + 6 * 48 + 4), MP = t < td - 0.3 ? M0.clone().add(V(0.02 * Math.sin(t * 9), 0.03, 0.07)) : M0.clone().lerp(M1, k).add(V(0, 0, 0.05));
         const turn = sstep(tv - 0.25, tv + 0.3, t);
-        guy(you, t, 'apt', -0.32, -3.15, { yaw: PI + 0.42 - 2.1 * turn * 0.75, expr: [[0, 'neutral'], [td + 0.05, 'happy'], [tv, 'tired']], at: t < tv - 0.1 ? MP : 'cam', lean: 0.08 * (1 - turn), pose: [[0, 'idle'], [tv, 'shrug', { dur: 0.35 }]], react: [[td + 0.1, 'nod']] });
+        guy(you, t, 'apt', -0.32, -3.15, { yaw: PI + 0.42 + 1.05 * turn, expr: [[0, 'neutral'], [td + 0.05, 'happy'], [tv, 'tired']], at: t < tv - 0.1 ? MP : 'cam', lean: 0.08 * (1 - turn), pose: [[0, 'idle'], [tv, 'shrug', { dur: 0.35 }]], react: [[td + 0.1, 'nod']] });
         if (turn < 0.5) { reach(you, 1, MP.clone().add(V(0, 0, 0.05))); place(markerP, MP.clone().add(V(0.0, -0.01, 0.06)), 0, { rx: -1.2 }); } else holdIn(you, markerP, 1, { f: 0.3, r: 0.32, dy: -0.75, rx: 0.3 });
         if (t > td && t < td + 0.6) sparkles(M1, t, 6, 0.2, '#ffd43b', 0.08);
         c.focus = t < td - 0.6 ? W3('apt', -2.6, 1.6, -3.9) : headW(you); } },
     // ---------------------------------------------------------------- 100 años durmiendo: under a tower of pillows; days fly past the window
-    c3c: { set: 'apt', cap: 0.84,
-      cam: S.shot('apt', S.orbit([4.05, 1.1, 1.55], { d: 3.15, yaw: -0.78, pitch: 0.56, sy: 0.46, fov: 50 }, 0.32, { ease: 'io' })),
+    c3c: { set: 'apt',
+      cam: S.shot('apt', S.move(AF([0.95, 2.45, 3.55], [4.3, 1.45, 1.45], { fov: 50, sx: 0.5, sy: 0.5 }), AF([1.6, 2.3, 3.45], [4.4, 1.4, 1.45], { fov: 48, sx: 0.5, sy: 0.5 }), { ease: 'io' })),
       act(c) { const t = c.t, tc = c.word('cien'), lap = sstep(c.word('pasado') - 0.1, tc + 0.2, t);
-        const day = Math.sin((t - 5.23) * lerp(2, 26, lap)) > 0; winGlass.material.map = day ? skyDay : skyNight; winGlass.material.color.setScalar(day ? 1.35 : 0.5);
+        const day = Math.sin((t - 5.23) * lerp(2, 26, lap)) > 0; winGlass.material.map = day ? skyDay : skyNight; winGlass.material.color.setScalar(day ? 1.35 : 0.5); port.material.map = day ? skyDay : skyNight; port.material.color.setScalar(day ? 1 : 0.8);
         lampOrb.material.color.set(day ? '#5a5040' : '#ffe0a0').multiplyScalar(day ? 1 : 1.6);
         light(W3('apt', 3.2, 2.6, -2.0), day ? '#ffe8c8' : '#7a8aff', day ? 1.2 : 0.4, 9);
         calT.draw(200 + Math.round(100 * clamp01((t - 5.5) / 1.5)), calDraw(200 + Math.round(100 * clamp01((t - 5.5) / 1.5))));
@@ -685,18 +692,18 @@ export async function build(ctx) {
         for (let i = 0; i < 8; i++) { const u = (t * 0.25 + hash(i, 4)) % 1; spr('dust', W3('apt', 3.2 + hash(i, 1) * 2, 2.4 - u * 1.6, 0.8 + hash(i, 2) * 1.6), 0.08, { op: 0.4 * Math.sin(PI * u) * lap, col: '#e8e0d0' }); }
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- your memory: the brain lets the memories go like photos in the wind
-    'mem': { set: 'mind', cap: 0.86,
-      cam: S.cams('mind', [S.move(S.aimFrom([1.5, 0.55, 5.6], [0, 2.75, -0.8], { fov: 52, sy: 0.43 }), S.aimFrom([1.0, 0.7, 4.6], [0, 2.8, -0.9], { fov: 52, sy: 0.43 }), { ease: 'io' })]),
+    'mem': { set: 'mind',
+      cam: S.cams('mind', [S.move(AF([-0.5, 1.0, 6.4], [0.3, 2.4, 0.2], { fov: 50, sy: 0.5 }), AF([-0.25, 1.15, 5.5], [0.3, 2.45, 0.2], { fov: 50, sy: 0.5 }), { ease: 'io' })]),
       act(c) { const t = c.t, tm = c.word('memoria'), tn = c.word('no'), go = sstep(tn - 0.1, tn + 0.3, t);
-        brain.position.y = 4.0 + 0.08 * Math.sin(t * 2); brain.rotation.set(0.1 * Math.sin(t * 1.3), 0.25 * Math.sin(t * 0.8), 0); brain.scale.setScalar(1 + 0.06 * pulse(t, tm, tm + 0.4, 0.15) - 0.06 * go);
+        brain.position.y = 3.4 + 0.08 * Math.sin(t * 2); brain.rotation.set(0.08 * Math.sin(t * 1.3), PI / 2 + 0.35 + 0.2 * Math.sin(t * 0.8), 0); brain.scale.setScalar(1 + 0.06 * pulse(t, tm, tm + 0.4, 0.15) - 0.06 * go);
         if (t > tm) light(W3('mind', 0, 4.2, -0.4), '#ff9ad8', 2.2 * pulse(t, tm, tm + 0.6, 0.15), 8);
         PH.forEach((ph, i) => { const t0 = (i < 4 ? tm - 0.3 : tn - 0.1) + hash(i, 1) * 0.9, a = t - t0; if (a < 0) { ph.visible = false; return; } ph.visible = true;
-          const ang = hash(i, 2) * PI * 2, sp = 1.2 + 1.6 * hash(i, 3), up = 1.6 + hash(i, 4) * 1.5; const P0 = V(Math.cos(ang) * 0.6, 4.6, -1.8 + Math.sin(ang) * 0.4);
+          const ang = hash(i, 2) * PI * 2, sp = 1.2 + 1.6 * hash(i, 3), up = 1.6 + hash(i, 4) * 1.5; const P0 = V(brain.position.x + Math.cos(ang) * 0.6, brain.position.y + 0.6, brain.position.z + Math.sin(ang) * 0.4);
           ph.position.set(P0.x + Math.cos(ang) * sp * a + Math.sin(a * 3 + i) * 0.2, P0.y + up * a - 0.45 * a * a, P0.z + Math.abs(Math.sin(ang)) * sp * a * 1.3 + 0.8 * a); ph.rotation.set(a * (2 + hash(i, 5) * 3), a * 2 + i, a * 1.5); ph.scale.setScalar(sstep(0, 0.15, a) * (1 - 0.3 * sstep(1.4, 2.2, a))); });
-        guy(you, t, 'mind', 0, 0, { yaw: 0.25, expr: [[0, 'happy'], [tn, 'shock'], [tn + 0.7, 'sad']], at: t < tn + 0.5 ? brain.position.clone().add(O.mind) : PH[6].position.clone().add(O.mind), headPitch: -0.2, pose: [[0, 'idle'], [tn + 0.05, 'armsUp', { dur: 0.25 }], [tn + 0.6, 'open', { dur: 0.3 }]], react: [[tn, 'take']] });
+        guy(you, t, 'mind', -1.1, 0, { yaw: 0.5, expr: [[0, 'happy'], [tn, 'shock'], [tn + 0.7, 'sad']], at: t < tn + 0.5 ? brain.position.clone().add(O.mind) : PH[6].position.clone().add(O.mind), headPitch: -0.2, pose: [[0, 'idle'], [tn + 0.05, 'armsUp', { dur: 0.25 }], [tn + 0.6, 'open', { dur: 0.3 }]], react: [[tn, 'take']] });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- in a few days you forget most of what you learn: the board erases itself
-    mem2: { set: 'apt', cap: 0.84,
+    mem2: { set: 'apt',
       cam: S.cams('apt', [S.move(S.aimFrom([-1.0, 1.75, 3.2], [-4.6, 1.55, 0.35], { fov: 50, sy: 0.44 }), S.aimFrom([-1.5, 1.7, 2.75], [-4.65, 1.55, 0.45], { fov: 50, sy: 0.44 }), { ease: 'io' })]),
       act(c) { const t = c.t, to = c.word('olvidas'), tm = c.word('mayor'), ta = c.word('aprendes'), e = sstep(to + 0.1, ta - 0.1, t);
         boardT.draw(Math.round(e * 30), boardDraw(e));
@@ -709,17 +716,17 @@ export async function build(ctx) {
         if (t > tm && t < tm + 0.9) spr('q', headW(you).add(V(0.2, 0.62, 0.25)), 0.32 * sstep(tm, tm + 0.15, t));
         c.focus = t < to ? headW(you) : eraser.getWorldPosition(V()); } },
     // ---------------------------------------------------------------- with centuries the faces blur, the names fade: the photo album
-    mem3: { set: 'apt', cap: 0.86,
-      cam: S.cams('apt', [{ t1: 14.62, ...S.push(null, S.aim([-2.2, 1.22, 2.95], { size: 'ms', yaw: PI - 0.38, pitch: 0.12, sy: 0.4, fov: 44 }), 0.88, { ease: 'io' }) },
-        { cut: true, ...S.move(S.aimFrom([-2.22, 1.42, 2.46], [-2.2, 0.82, 2.33], { fov: 42, sy: 0.42 }), S.aimFrom([-2.21, 1.36, 2.47], [-2.2, 0.82, 2.33], { fov: 40, sy: 0.42 }), { ease: 'io' }) }]),
+    mem3: { set: 'apt',
+      cam: S.cams('apt', [{ t1: 14.62, ...S.push(null, AM([-2.2, 1.25, 2.95], { size: 'ms', yaw: PI - 0.42, pitch: 0.1, sy: 0.42, sx: 0.4, fov: 44 }), 0.86, { ease: 'io' }) },
+        { cut: true, ...S.move(AF([-2.16, 1.6, 1.92], [-2.2, 0.7, 2.42], { fov: 36, sy: 0.52 }), AF([-2.2, 1.55, 1.98], [-2.2, 0.7, 2.42], { fov: 34, sy: 0.52 }), { ease: 'io' }) }]),
       act(c) { const t = c.t, tc = c.word('caras'), tn = c.word('nombres'), b = sstep(tc - 0.1, tc + 0.6, t), n = sstep(tn - 0.05, tn + 0.55, t);
         albT.draw(Math.round(b * 12) + '_' + Math.round(n * 12), albDraw(b, n));
         guy(you, t, 'apt', -2.2, 2.95, { y: P.seatY(you, 0.46), sit: 1, yaw: PI, expr: [[0, 'happy'], [14.3, 'neutral'], [tc + 0.3, 'sad']], at: W3('apt', -2.2, 0.8, 2.3), headPitch: 0.35, react: [[tc + 0.35, 'shake', { amp: 0.4 }]] });
-        holdBoth(you, album, { f: 0.5, dy: -0.78, rx: -0.55, w: 0.3 });
+        holdBoth(you, album, { f: 0.55, dy: -0.78, rx: 0, w: 0.3 });
         c.focus = t < 14.62 ? headW(you) : album.position; } },
     // ---------------------------------------------------------------- ...even your mother's voice: the old recorder labelled «MAMÁ», only hiss
-    mem4: { set: 'apt', cap: 0.84,
-      cam: S.shot('apt', S.push(null, S.aim([-2.2, 1.24, 2.95], { size: 'cu', yaw: PI + 0.5, pitch: 0.05, sy: 0.4, sx: 0.46, fov: 40 }), 0.86, { ease: 'io' })),
+    mem4: { set: 'apt',
+      cam: S.shot('apt', S.push(null, AM([-2.2, 1.3, 2.95], { size: 'cu', yaw: PI + 0.42, pitch: 0.04, sy: 0.42, sx: 0.42, fov: 40 }), 0.88, { ease: 'io' })),
       act(c) { const t = c.t, tm = c.word('madre');
         guy(you, t, 'apt', -2.2, 2.95, { y: P.seatY(you, 0.46), sit: 1, yaw: PI - 0.15, expr: [[0, 'sad']], at: [[0, 'cam'], [tm + 0.1, W3('apt', -1.6, 0.6, 1.4)]], headRoll: 0.18, headPitch: [[0, 0.02], [tm + 0.1, 0.22, { dur: 0.5 }]], blink: t > tm + 0.2 ? 0.5 : 0 });
         const R = holdIn(you, recorder, 1, { f: 0.22, r: 0.5, dy: -0.08, toFace: true, yaw: -PI / 2 + 0.3, rx: 0.1 });
@@ -728,10 +735,10 @@ export async function build(ctx) {
         if (t > tm + 0.2) { const u = clamp01((t - tm - 0.2) / 0.6); spr('sweat', headW(you).add(V(0.12, -0.12 - 0.2 * u, 0.36)), 0.07, { op: 1 - u * 0.5 }); }
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- so you write everything down: notebook after notebook
-    diary: { set: 'apt', cap: 0.84,
-      cam: S.cams('apt', [S.handheld(S.move(S.aimFrom([1.25, 2.25, -3.2], [1.95, 1.0, -0.85], { fov: 48, sy: 0.42 }), S.aimFrom([1.45, 2.15, -3.0], [2.0, 1.02, -0.9], { fov: 48, sy: 0.42 }), { ease: 'io' }), 'operator', 5)]),
+    diary: { set: 'apt',
+      cam: S.cams('apt', [S.handheld(S.move(AF([1.05, 1.18, -3.4], [1.98, 1.2, -0.95], { fov: 44, sx: 0.5, sy: 0.5 }), AF([1.32, 1.16, -3.1], [1.98, 1.2, -0.95], { fov: 44, sx: 0.5, sy: 0.5 }), { ease: 'io' }), 'operator', 5)]),
       act(c) { const t = c.t, ta = c.word('apuntas'), n = Math.min(14, Math.floor(Math.max(0, t - 18.4) * 7));
-        guy(you, t, 'apt', DK.x - 0.05, -0.62, { y: P.seatY(you, 0.54), sit: 1, yaw: PI, expr: [[0, 'neutral'], [ta, 'happy']], at: W3('apt', DK.x - 0.05, DK.y, DK.z + 0.22), headPitch: 0.4, lean: 0.25, mouth: 'babble' });
+        guy(you, t, 'apt', DK.x - 0.05, -0.62, { y: P.seatY(you, 0.54), sit: 1, yaw: PI, expr: [[0, 'neutral'], [ta, 'happy']], at: W3('apt', DK.x - 0.05, DK.y, DK.z + 0.22), headPitch: 0.18, lean: 0.12, mouth: 'babble' });
         place(openBook, W3('apt', DK.x - 0.05, DK.y + 0.012, DK.z + 0.22), 0, {});
         const pen = W3('apt', DK.x - 0.12 + 0.18 * ((t * 3.1) % 1), DK.y + 0.05 + 0.02 * Math.abs(Math.sin(t * 40)), DK.z + 0.16 + 0.03 * Math.floor((t * 3.1) % 4));
         reach(you, 1, pen.clone().add(V(0, 0.05, 0.04))); place(penP, pen.clone().add(V(0, 0.07, 0)), 0, { rx: 0.5, rz: 0.4 });
@@ -740,9 +747,9 @@ export async function build(ctx) {
         flyPages.forEach((p, i) => { const a = ((t - 18.3) * 1.6 + i / 6) % 1; place(p, W3('apt', DK.x + 0.1 + a * 0.9, DK.y + 0.1 + a * 1.2 - a * a * 0.6, DK.z + 0.2 - a * 0.3), a * 6 + i, { rx: a * 5, rz: a * 3 }); });
         c.focus = W3('apt', DK.x, DK.y + 0.1, DK.z + 0.2); } },
     // ---------------------------------------------------------------- a whole library of your own life (AÑO 1, AÑO 2 ...): you shelve AÑO 300, the camera cranes up
-    diary2: { set: 'lib', cap: 0.84,
-      cam: S.path('lib', [{ t: 20.15, ...S.aim([1.45, 1.5, -0.3], { size: 'ms', yaw: -0.75, pitch: 0.04, sy: 0.42, fov: 46 }) }, { t: 20.85, ...S.aim([1.5, 1.5, -0.4], { d: 3.6, yaw: -0.6, pitch: 0.1, sy: 0.44, fov: 48 }) },
-        { t: 23.19, pos: [-1.0, 8.4, 8.0], look: [0.6, 3.6, -10], fov: 50 }]),
+    diary2: { set: 'lib',
+      cam: S.path('lib', [{ t: 20.15, ...AM([1.45, 1.5, -0.3], { size: 'ms', yaw: -0.85, pitch: 0.04, sy: 0.42, sx: 0.62, fov: 46 }) }, { t: 20.95, ...AM([1.5, 1.5, -0.4], { d: 3.8, yaw: -0.62, pitch: 0.1, sy: 0.44, sx: 0.6, fov: 48 }) },
+        { t: 23.19, ...AM([1.45, 1.3, -0.3], { d: 12, yaw: -0.3, pitch: 0.5, sy: 0.56, fov: 50 }) }]),
       act(c) { const t = c.t, tb = c.word('biblioteca'), ts = tb + 0.45, put = sstep(ts, ts + 0.45, t), turn = sstep(tb - 0.05, tb + 0.4, t);
         guy(you, t, 'lib', 1.45, -0.3, { yaw: lerp(-0.55, PI / 2 - 0.05, turn), expr: [[0, 'happy'], [ts + 0.6, 'shock'], [ts + 1.3, 'happy']], at: t < tb ? 'cam' : t < ts + 0.6 ? W3('lib', 2.3, 1.45, -1.18) : W3('lib', 1.5, 9, -6), headPitch: t > ts + 0.6 ? -0.45 : 0, pose: [[0, 'idle'], [ts + 0.7, 'open', { dur: 0.4 }]], react: [[ts + 0.6, 'take']] });
         const slot = W3('lib', LIB.x - 0.22, 0.42 + 0.21, -1.18);
@@ -752,8 +759,8 @@ export async function build(ctx) {
         if (t > ts + 0.4 && t < ts + 1.1) sparkles(slot, t, 6, 0.2, '#ffd43b', 0.08);
         c.focus = t < ts + 0.5 ? headW(you) : W3('lib', 0, 4, -8); } },
     // ---------------------------------------------------------------- but time plays on your side: the piggy bank
-    money: { set: 'apt', cap: 0.82,
-      cam: S.shot('apt', S.push(null, S.aimFrom([3.05, 0.98, -2.62], [2.3, 1.02, -1.05], { fov: 44, sy: 0.48, sx: 0.5 }), 0.86, { ease: 'io' })),
+    money: { set: 'apt',
+      cam: S.shot('apt', S.push(null, AF([1.75, 1.0, -3.4], [2.09, 1.5, -0.64], { fov: 44, sx: 0.62, sy: 0.4 }), 0.9, { ease: 'io' })),
       act(c) { const t = c.t, tt = c.word('tiempo'), tf = c.word('favor'), drop = sstep(tt + 0.6, tt + 0.95, t);
         guy(you, t, 'apt', DK.x + 0.2, -0.62, { y: P.seatY(you, 0.54), sit: 1, yaw: PI - 0.35, expr: [[0, 'neutral'], [tt, 'happy'], [tf - 0.1, 'smirk']], at: t < tf - 0.15 ? piggy.getWorldPosition(V()).add(V(0, 0.3, 0)) : 'cam', headPitch: t < tf - 0.15 ? 0.2 : 0, react: [[tf - 0.05, 'nod']] });
         const slotP = piggy.getWorldPosition(V()).add(V(-0.01, 0.38, 0)), C0 = slotP.clone().add(V(0, 0.28, 0.05));
@@ -763,7 +770,7 @@ export async function build(ctx) {
         if (t > tf) sparkles(piggy.getWorldPosition(V()).add(V(0, 0.25, 0)), t, 6, 0.25, '#ffd43b', 0.07);
         c.focus = t < tf - 0.2 ? piggy.getWorldPosition(V()) : headW(you); } },
     // ---------------------------------------------------------------- compound interest: the coin columns grow exponentially and lift you up
-    money2: { set: 'bank', cap: 0.86,
+    money2: { set: 'bank',
       cam: S.cams('bank', [S.move(S.aimFrom([-5.6, 1.1, 2.6], [-3.4, 0.9, -4.0], { fov: 50, sy: 0.5 }), S.aimFrom([2.6, 3.4, 4.2], [5.2, 4.6, -4.0], { fov: 52, sy: 0.4 }), { ease: 'io' })]),
       act(c) { const t = c.t, tc = c.word('compuesto');
         colG.visible = true; const L = cols.length;
@@ -774,20 +781,20 @@ export async function build(ctx) {
         guy(you, t, 'bank', COLS[L - 1].x, COLS[L - 1].z, { y: top + 0.02, yaw: -0.6, expr: [[0, 'happy'], [tc + 0.1, 'shock']], at: 'cam', pose: [[0, 'idle'], [tc + 0.05, 'flail', { dur: 0.2 }]], flail: t > tc ? 0.6 : 0, react: [[tc + 0.05, 'take']] });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- 1.000 € at 5 %: the terminal of the time bank
-    money3: { set: 'bank', cap: 0.84,
-      cam: S.shot('bank', S.orbit([TER.x, 1.5, TER.z + 0.45], { d: 3.6, yaw: PI + 0.42, pitch: 0.06, sy: 0.44, sx: 0.5, fov: 46 }, -0.32, { ease: 'io' })),
+    money3: { set: 'bank',
+      cam: S.shot('bank', S.move(AF([4.0, 1.62, 1.3], [5.6, 1.62, 4.2], { fov: 44, sx: 0.42, sy: 0.44 }), AF([4.35, 1.6, 1.75], [5.6, 1.6, 4.2], { fov: 42, sx: 0.42, sy: 0.44 }), { ease: 'io' })),
       act(c) { const t = c.t, tm = c.word('mil'), t5 = c.word('5'), ins = sstep(tm - 0.1, tm + 0.35, t);
         colG.visible = true; cols.forEach((g2, i) => { g2.userData.body.scale.y = COLS[i].h; g2.userData.body.position.y = COLS[i].h / 2; }); graph.geometry.setDrawRange(0, Infinity);
         scrT.draw(t < tm + 0.3 ? 0 : t < t5 ? 1 : 2, scrDraw(t < tm + 0.3 ? 0 : t < t5 ? 1 : 2));
-        guy(you, t, 'bank', TER.x, TER.z + 0.95, { yaw: PI, expr: [[0, 'neutral'], [tm, 'happy'], [t5 + 0.1, 'smirk']], at: t < t5 ? W3('bank', TER.x, 1.0, TER.z + 0.3) : 'cam', headPitch: t < t5 ? 0.25 : 0, pose: [[0, 'idle'], [t5 + 0.05, 'point', { dur: 0.3 }]], react: [[t5 + 0.1, 'nod']] });
+        guy(you, t, 'bank', TER.x, TER.z + 0.95, { yaw: PI, expr: [[0, 'neutral'], [tm, 'happy'], [t5 + 0.1, 'smirk']], at: t < tm + 0.35 ? W3('bank', TER.x, 1.0, TER.z + 0.3) : t < t5 + 0.1 ? holo.getWorldPosition(V()) : 'cam', headPitch: t < tm + 0.35 ? 0.25 : 0, pose: [[0, 'idle'], [t5 + 0.05, 'point', { dur: 0.3 }]], react: [[t5 + 0.1, 'nod']] });
         const slot = W3('bank', TER.x, 0.86, TER.z + 0.3);
         if (ins < 1) { const H = front(you, 0.45, 0.2, -0.65); const bp = H.clone().lerp(slot, ins); place(billP, bp, PI, { rx: -0.3 + ins * 0.3 }); reach(you, -1, bp.clone().add(V(0.1, 0.02, 0.05))); }
         if (t > tm + 0.3 && t < tm + 0.8) spr('spark', slot.clone().add(V(0, 0.05, 0.05)), 0.2, { add: true, col: '#7aff8a' });
         holo.material.opacity = 0.85 + 0.15 * Math.sin(t * 20);
-        c.focus = W3('bank', TER.x, 1.45, TER.z + 0.5); } },
+        c.focus = headW(you); } },
     // ---------------------------------------------------------------- in 300 years, more than 2.000 million: you on top of the money mountain
-    money4: { set: 'bank', cap: 0.84,
-      cam: S.cams('bank', [S.move(S.aim([MT.x, MT.h + 1.6, MT.z], { size: 'mcu', yaw: 1.75, pitch: 0.06, sy: 0.4, fov: 44 }), S.aim([MT.x, 2.9, MT.z], { d: 10.4, yaw: 1.95, pitch: -0.06, sy: 0.44, fov: 46 }), { ease: 'io' })]),
+    money4: { set: 'bank',
+      cam: S.cams('bank', [ff((u) => { const e = E.io(u); return AM([MT.x, lerp(MT.h + 1.55, 3.5, e), MT.z], { d: lerp(2.9, 11.2, e), yaw: lerp(1.7, 1.95, e), pitch: lerp(0.04, -0.02, e), sy: lerp(0.4, 0.46, e), sx: lerp(0.64, 0.62, e), fov: lerp(44, 46, e) }); }, { move: 'pull' })]),
       act(c) { const t = c.t, tn = c.word('2.000'), tmil = c.word('millones');
         mount.visible = true;
         guy(you, t, 'bank', MT.x, MT.z, { y: MT.h - 0.1, yaw: 1.85, expr: [[0, 'happy'], [tn - 0.05, 'shock'], [tmil + 0.3, 'happy']], at: 'cam', pose: [[0, 'idle'], [tn, 'open', { dur: 0.25 }], [tmil + 0.3, 'cheer', { dur: 0.3 }]], react: [[tn, 'take'], [tmil + 0.3, 'laugh']] });
@@ -796,8 +803,8 @@ export async function build(ctx) {
         c.shake = 0.012 * pulse(t, tn, tn + 0.5, 0.1);
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- Benjamin Franklin tried it: Boston, 1790, an old gentleman signs his will
-    franklin: { set: 'study', cap: 0.84,
-      cam: S.shot('study', S.push(null, S.aim([0, 1.32, -2.0], { size: 'ms', yaw: -0.42, pitch: -0.06, sy: 0.42, sx: 0.48, fov: 44 }), 0.84, { ease: 'io' })),
+    franklin: { set: 'study',
+      cam: S.shot('study', S.push(null, AM([0, 1.3, -2.0], { size: 'ms', yaw: -0.5, pitch: -0.04, sy: 0.42, sx: 0.37, fov: 44 }), 0.86, { ease: 'io' })),
       act(c) { const t = c.t, tf = c.word('Franklin');
         IK.setAge(gent, 0.8); gentHat.visible = false;
         guy(gent, t, 'study', 0, -2.0, IK.aged(gent, { y: P.seatY(gent, 0.5), sit: 1, yaw: 0, expr: [[0, 'neutral'], [tf + 0.05, 'happy']], at: t < tf ? W3('study', DS.x - 0.05, DS.y, DS.z + 0.1) : 'cam', headPitch: t < tf ? 0.35 : 0, react: [[tf + 0.1, 'nod']] }));
@@ -805,9 +812,9 @@ export async function build(ctx) {
         place(quill, qp.clone().add(V(0, 0.1, 0)), 0, { rx: -0.3, rz: -0.4 }); reach(gent, -1, qp.clone().add(V(0.02, 0.08, 0)));
         candleFx(t); c.focus = headW(gent); } },
     // ---------------------------------------------------------------- 1790: he signs; 1.000 libras in the chest; to the city of Boston for 200 years
-    franklin2: { set: (c) => (c.t < 37.72 ? 'study' : 'bost'), cap: 0.84,
-      cam: S.cams('study', [{ t1: 36.92, ...S.move(S.aimFrom([0.12, 1.62, -0.62], [-0.05, 0.8, -1.2], { fov: 42, sy: 0.46 }), S.aimFrom([0.1, 1.5, -0.7], [-0.04, 0.8, -1.18], { fov: 40, sy: 0.46 }), { ease: 'io' }) },
-        { t1: 37.72, cut: true, ...S.move(S.aimFrom([0.7, 0.58, 0.55], [1.38, 0.75, -0.55], { fov: 44, sy: 0.5 }), S.aimFrom([0.78, 0.55, 0.42], [1.38, 0.8, -0.58], { fov: 44, sy: 0.5 }), { ease: 'io' }) },
+    franklin2: { set: (c) => (c.t < 37.72 ? 'study' : 'bost'),
+      cam: S.cams('study', [{ t1: 36.92, ...S.move(AF([0.12, 1.58, -0.5], [-0.05, 0.8, -1.2], { fov: 42, sy: 0.5 }), AF([0.1, 1.48, -0.62], [-0.04, 0.8, -1.18], { fov: 40, sy: 0.5 }), { ease: 'io' }) },
+        { t1: 37.72, cut: true, ...S.move(AF([-0.6, 1.02, 1.6], [1.42, 0.98, -0.62], { fov: 46, sx: 0.55, sy: 0.5 }), AF([-0.32, 1.0, 1.3], [1.42, 0.96, -0.62], { fov: 46, sx: 0.55, sy: 0.5 }), { ease: 'io' }) },
         { set: 'bost', cut: true, fn: (u) => { const e = E.io(u); const A = S.aimFrom([-7.5, 7.5, 5.2], [9, 2.2, 0.2], { fov: 48, sy: 0.5 }), B = S.aimFrom([6.2, 1.55, 3.6], [10.2, 1.1, 0.4], { fov: 46, sy: 0.46 });
           return { pos: A.pos.map((v, i) => lerp(v, B.pos[i], e)), look: A.look.map((v, i) => lerp(v, B.look[i], e)), fov: lerp(A.fov, B.fov, e) }; }, meta: { move: 'crane' } }]),
       act(c) { const t = c.t, tm = c.word('mil'), t2 = c.word('200');
@@ -818,10 +825,10 @@ export async function build(ctx) {
           const qp = W3('study', DS.x - 0.05 + px, DS.y + 0.012 + 0.01 * Math.abs(Math.sin(t * 30)), DS.z + 0.1 + pz); place(quill, qp.clone().add(V(0.02, 0.12, -0.03)), 0.3, { rx: -0.25, rz: -0.35 }); reach(gent, -1, qp.clone().add(V(0.04, 0.1, -0.02)));
           candleFx(t); c.focus = W3('study', DS.x - 0.05, DS.y, DS.z + 0.15); }
         else if (t < 37.72) { gentHat.visible = false; const op = sstep(tm - 0.15, tm + 0.25, t); chest.userData.lid.rotation.x = -1.7 * op;
-          guy(gent, t, 'study', 1.55, -1.15, IK.aged(gent, { yaw: -0.2, expr: [[0, 'neutral'], [tm + 0.1, 'happy']], at: [[0, W3('study', 1.4, 0.5, -0.5)], [tm + 0.25, 'cam']], lean: 0.3, headPitch: [[0, 0.3], [tm + 0.25, 0]] }));
+          guy(gent, t, 'study', 1.55, -1.15, IK.aged(gent, { yaw: -0.2, expr: [[0, 'neutral'], [tm + 0.1, 'happy']], at: [[0, W3('study', 1.4, 0.95, -0.5)], [tm + 0.25, 'cam']], lean: 0.1, headPitch: [[0, 0.3], [tm + 0.25, 0]] }));
           reach(gent, 1, chest.userData.lid.getWorldPosition(V()).add(V(0, 0.35 * op, 0.2 * (1 - op))));
-          if (op > 0.1) { light(W3('study', 1.4, 0.8, -0.4), '#ffc040', 1.6 * op, 3); sparkles(W3('study', 1.4, 0.55, -0.5), t, 8, 0.3, '#ffd43b', 0.08); }
-          candleFx(t); c.focus = W3('study', 1.4, 0.6, -0.5); }
+          if (op > 0.1) { light(W3('study', 1.3, 0.95, -0.15), '#ffc040', 0.45 * op, 1.1); sparkles(W3('study', 1.4, 1.0, -0.5), t, 6, 0.25, '#ffd43b', 0.06); }
+          candleFx(t); c.focus = W3('study', 1.45, 1.05, -0.6); }
         else { gentHat.visible = true; const mv = sstep(37.72, 39.35, t), cx = lerp(3.8, 9.6, mv);
           cart.visible = true; cart.position.set(cx, 0, 0.7); place(chest2, W3('bost', cx, 0.59, 0.7), -PI / 2, {}); chest2.userData.lid.rotation.x = 0;
           guy(porter, t, 'bost', null, null, { walk: walkPath(t, [[37.72, cx - 1.9, 0.7], [39.35, 9.6 - 1.9, 0.7]]), x: cx - 1.9, z: 0.7, expr: 'neutral', pose: 'hold' }); reach(porter, -1, W3('bost', cx - 1.55, 0.95, 0.95)); reach(porter, 1, W3('bost', cx - 1.55, 0.95, 0.45));
@@ -832,8 +839,8 @@ export async function build(ctx) {
           guy(towns, t, 'bost', 12.6, 2.4, { yaw: -2.2, expr: 'happy', at: headW(gent), pose: [[0, 'idle'], [39.2, 'wave', { dur: 0.3 }]] });
           c.focus = W3('bost', cx, 0.9, 0.7); } } },
     // ---------------------------------------------------------------- 1990: the chest is opened... 4,5 million dollars
-    franklin3: { set: 'vault', cap: 0.84,
-      cam: S.shot('vault', S.push(null, S.aimFrom([6.3, 0.75, 1.6], [9.9, 1.15, 0.1], { fov: 46, sy: 0.48 }), 0.8, { ease: 'io' })),
+    franklin3: { set: 'vault',
+      cam: S.shot('vault', S.push(null, AF([6.2, 1.0, 1.65], [10.1, 1.25, 0.1], { fov: 46, sy: 0.47 }), 0.84, { ease: 'io' })),
       act(c) { const t = c.t, tf = c.word('final'), te = c.word('eran'), op = sstep(tf, tf + 0.4, t);
         chest3.visible = true; chest3.position.set(9.9, 0, 0.1); chest3.rotation.y = -PI / 2; chest3.userData.lid.rotation.x = -1.8 * op; chest3.userData.gold.visible = false;
         guy(banker, t, 'vault', 10.4, 1.35, { yaw: -2.0, expr: [[0, 'neutral'], [te, 'shock'], [te + 1.2, 'happy']], at: t < te ? chest3.position.clone().add(V(0, 0.4, 0)) : 'cam', headPitch: t < te ? 0.3 : 0, pose: [[0, 'idle'], [te + 0.05, 'open', { dur: 0.25 }]], react: [[te, 'take'], [te + 1.3, 'laugh']] });
@@ -842,72 +849,72 @@ export async function build(ctx) {
         dollars.forEach((d, i) => { const a = t - tf - 0.2 - hash(i, 1) * 0.6; if (a < 0) return; const ang = hash(i, 2) * PI * 2, v = 1.2 + 1.6 * hash(i, 3), up = 3.2 + 2 * hash(i, 4);
           place(d, W3('vault', 9.9 + Math.cos(ang) * v * a * 0.6, 0.45 + up * a - 2.2 * a * a + Math.max(0, a - 1.2) * 1.8, 0.1 + Math.sin(ang) * v * a * 0.6), a * 3 + i, { rx: a * 4 + i, rz: a * 2 }); });
         if (op > 0.2) light(W3('vault', 9.9, 1.0, 0.1), '#c8ffb0', 1.2 * op, 4);
-        c.focus = chest3.position.clone().add(V(0, 0.6, 0)); } },
+        c.focus = t < te ? W3('vault', 9.9, 0.7, 0.1) : headW(banker); } },
     // ---------------------------------------------------------------- AÑO 800: the far future, the signs in letters you cannot read
-    lang: { set: 'neo', cap: 0.82,
-      cam: S.cams('neo', [ff((u, c) => { const w = walkPath(c.t, [[44.39, -7.2, 1.6], [45.9, -5.0, 1.8]]), e = E.out3(u); return S.aim([w.x, 1.62, w.z], { d: lerp(10, 6.2, e), yaw: lerp(0.55, 0.85, e), pitch: lerp(0.62, 0.12, e), sy: 0.5, fov: 50 }); }, { move: 'crane', angle: 'high' })]),
+    lang: { set: 'neo',
+      cam: S.cams('neo', [ff((u, c) => { const w = walkPath(c.t, [[44.39, -7.2, 1.6], [45.9, -5.0, 1.8]]), e = E.out3(u); return AM([w.x, 1.55, w.z], { d: lerp(10.5, 5.0, e), yaw: lerp(0.5, 0.92, e), pitch: lerp(0.6, 0.06, e), sy: lerp(0.56, 0.46, e), sx: lerp(0.5, 0.36, e), fov: 50 }); }, { move: 'crane', angle: 'high' })]),
       act(c) { const t = c.t; city2.at(t);
-        guy(you, t, 'neo', null, null, { walk: walkPath(t, [[44.39, -7.2, 1.6], [45.9, -5.0, 1.8]]), expr: 'neutral', at: W3('neo', -4, 8, -14 + 8 * Math.sin(t)), headPitch: -0.3 });
+        guy(you, t, 'neo', null, null, { walk: walkPath(t, [[44.39, -7.2, 1.6], [45.9, -5.0, 1.8]]), expr: [[0, 'neutral'], [45.2, 'shock']], at: W3('neo', 6, 7, 9 + 5 * Math.sin(t * 0.8)), headPitch: -0.25 });
         guy(fut[0], t, 'neo', null, null, { walk: walkPath(t, [[44.39, -2.0, -2.5], [45.9, -4.6, -2.8]]), expr: 'happy', at: headW(fut[2]), mouth: 'babble' });
         guy(fut[2], t, 'neo', null, null, { walk: walkPath(t, [[44.39, -1.2, -3.3], [45.9, -3.8, -3.5]]), expr: 'happy', at: headW(fut[0]) });
         guy(fut[5], t, 'neo', null, null, { walk: walkPath(t, [[44.39, -12, 3.5], [45.9, -9.5, 3.2]]), expr: 'neutral' });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- you no longer understand how people talk: speech bubbles in the invented script
-    lang2: { set: 'neo', cap: 0.82,
-      cam: S.cams('neo', [S.handheld(S.push(null, S.aim([0.0, 1.55, 1.7], { d: 5.4, yaw: 0.18, pitch: 0.05, sy: 0.42, fov: 46 }), 0.84, { ease: 'io' }), 'operator', 9)]),
+    lang2: { set: 'neo',
+      cam: S.cams('neo', [S.handheld(S.push(null, AM([0.0, 1.45, 0.85], { d: 5.6, yaw: 0.1, pitch: 0.05, sy: 0.46, fov: 46 }), 0.84, { ease: 'io' }), 'operator', 9)]),
       act(c) { const t = c.t, th = c.word('habla'); city2.at(t);
         guy(you, t, 'neo', 0, 1.0, { yaw: 0.1, expr: [[0, 'neutral'], [c.word('entiendes'), 'shock'], [th + 0.2, 'tired']], at: t < th ? headW(fut[0]) : t < 47.4 ? headW(fut[4]) : 'cam', pose: [[0, 'idle'], [th + 0.25, 'scratch', { dur: 0.3 }]], react: [[46.2, 'take']] });
         if (t > th + 0.25) scratchHead(you, t, sstep(th + 0.25, th + 0.5, t), -1);
-        guy(fut[0], t, 'neo', -1.35, 2.25, { yaw: 2.2, expr: 'happy', at: headW(you), mouth: 'babble', pose: [[0, 'talk'], [46.6, 'open', { dur: 0.3 }], [47.2, 'talk']] });
-        guy(fut[4], t, 'neo', 1.45, 2.1, { yaw: -2.1, expr: [[0, 'happy'], [47.3, 'smirk']], at: headW(you), mouth: 'babble', pose: [[0, 'idle'], [46.4, 'point', { dur: 0.3 }], [47.0, 'talk']] });
+        guy(fut[0], t, 'neo', -1.6, 0.8, { yaw: 0.75, expr: 'happy', at: headW(you), mouth: 'babble', pose: [[0, 'talk'], [46.6, 'open', { dur: 0.3 }], [47.2, 'talk']] });
+        guy(fut[4], t, 'neo', 1.65, 0.9, { yaw: -0.75, expr: [[0, 'happy'], [47.3, 'smirk']], at: headW(you), mouth: 'babble', pose: [[0, 'idle'], [46.4, 'point', { dur: 0.3 }], [47.0, 'talk']] });
         [[fut[0], 0, 45.95], [fut[4], 2, 46.45], [fut[0], 1, 46.95], [fut[4], 3, 47.4]].forEach(([w, k, t0]) => { const a = t - t0; if (a < 0 || a > 0.9) return; spr(BUB[k], headW(w).add(V(0, 0.85, 0.2)), 0.85 * sstep(0, 0.12, a) * (1 - sstep(0.75, 0.9, a)), { rot: (k % 2 ? 1 : -1) * 0.08 }); });
         if (t > 46.3) spr('q', headW(you).add(V(0.15, 0.7, 0.2)), 0.36 * sstep(46.3, 46.45, t), { rot: 0.15 * Math.sin(t * 6) });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- think of the Cantar de mio Cid: the manuscript under glass
-    lang3: { set: 'mus', cap: 0.86,
-      cam: S.cams('mus', [S.move(S.aimFrom([-0.3, 1.66, 0.55], [-0.12, 1.12, -0.06], { fov: 40, sy: 0.44 }), S.aimFrom([0.24, 1.62, 0.52], [0.1, 1.12, -0.06], { fov: 40, sy: 0.44 }), { ease: 'io' })]),
+    lang3: { set: 'mus',
+      cam: S.cams('mus', [S.move(AF([-0.3, 1.8, 0.8], [-0.06, 1.1, -0.06], { fov: 40, sy: 0.46 }), AF([0.24, 1.76, 0.74], [0.06, 1.1, -0.06], { fov: 38, sy: 0.46 }), { ease: 'io' })]),
       act(c) { const t = c.t; light(W3('mus', 0, 2.2, 0.6), '#fff0d0', 1.6, 4); c.focus = W3('mus', 0, 1.12, -0.05); } },
     // ---------------------------------------------------------------- more than 800 years: pull back to the hall of relics
-    lang4: { set: 'mus', cap: 0.84,
-      cam: S.cams('mus', [S.move(S.aim([0, 1.12, 0], { d: 1.5, yaw: 0.25, pitch: 0.5, sy: 0.48, fov: 46 }), S.aim([0.6, 1.4, 0.5], { d: 8.2, yaw: 0.62, pitch: 0.16, sy: 0.5, fov: 48 }), { ease: 'io' })]),
-      act(c) { const t = c.t; light(W3('mus', 0, 2.2, 0.6), '#fff0d0', 1.6, 4); light(W3('mus', 8, 3, 3), '#ffe0b0', 1.2, 8);
-        guy(fut[1], t, 'mus', 6.2, 5.2, { yaw: 2.4, expr: 'happy', at: W3('mus', 8, 1, 3), mouth: 'babble', pose: [[0, 'point']] });
-        guy(fut[3], t, 'mus', 5.4, 4.6, { yaw: 2.0, expr: 'shock', at: W3('mus', 8, 1, 3), react: [[50.4, 'take']] });
-        guy(fut[2], t, 'mus', -3.0, 5.2, { yaw: 0.6, expr: 'neutral', at: W3('mus', -3.5, 1.3, 4.5), pose: 'think' });
+    lang4: { set: 'mus',
+      cam: S.cams('mus', [S.move(AF([0.7, 1.75, 2.1], [0.2, 1.15, 0.0], { fov: 46, sy: 0.5 }), AF([-1.6, 2.1, 7.6], [2.4, 1.0, 1.4], { fov: 48, sy: 0.5 }), { ease: 'io' })]),
+      act(c) { const t = c.t; light(W3('mus', 0, 2.2, 0.6), '#fff0d0', 1.6, 4); light(W3('mus', 4.8, 3, 3.6), '#ffe0b0', 1.6, 8);
+        guy(fut[1], t, 'mus', 5.7, 0.55, { yaw: -0.5, expr: 'happy', at: W3('mus', 4.8, 1, 2.8), mouth: 'babble', pose: [[0, 'point']] });
+        guy(fut[3], t, 'mus', 4.3, 0.35, { yaw: 0.3, expr: [[0, 'happy'], [50.4, 'shock']], at: W3('mus', 4.8, 1, 2.8), react: [[50.4, 'take']] });
+        guy(fut[2], t, 'mus', -1.3, -1.1, { yaw: 0.9, expr: 'neutral', at: W3('mus', 0, 1.1, 0), pose: 'think' });
         c.focus = W3('mus', 0, 1.2, 0); } },
     // ---------------------------------------------------------------- and today it is hard to read: you squint over the case
-    lang5: { set: 'mus', cap: 0.84,
-      cam: S.shot('mus', S.push(null, S.aimFrom([0.15, 1.52, -1.05], [0.0, 1.55, 0.62], { fov: 42, sy: 0.4 }), 0.88, { ease: 'io' })),
-      act(c) { const t = c.t, tl0 = c.word('leerlo'); light(W3('mus', 0, 2.2, 0.6), '#fff0d0', 1.6, 4); light(W3('mus', 0, 1.2, 0.3), '#ffe8c0', 0.8, 2);
-        guy(you, t, 'mus', 0, 0.82, { yaw: PI, expr: [[0, 'angry'], [tl0 + 0.1, 'tired']], at: W3('mus', 0.05 * Math.sin(t * 2), 1.1, -0.05), lean: 0.34, headPitch: 0.3, headRoll: [[0, 0.1], [tl0, -0.15, { dur: 0.4 }]], pose: [[0, 'idle'], [tl0 + 0.1, 'scratch', { dur: 0.3 }]] });
+    lang5: { set: 'mus', dof: 0.0002, maxblur: 0.002,
+      cam: S.shot('mus', S.push(null, AF([1.1, 1.3, -2.5], [0.0, 1.38, 0.5], { fov: 44, sx: 0.58, sy: 0.46 }), 0.9, { ease: 'io' })),
+      act(c) { const t = c.t, tl0 = c.word('leerlo'); light(W3('mus', 0.6, 2.4, 1.4), '#fff0d0', 1.3, 5);
+        guy(you, t, 'mus', 0, 0.82, { yaw: PI, expr: [[0, 'angry'], [tl0 + 0.1, 'tired']], at: W3('mus', 0.05 * Math.sin(t * 2), 1.1, -0.05), lean: 0.18, headPitch: 0.12, headRoll: [[0, 0.1], [tl0, -0.15, { dur: 0.4 }]], pose: [[0, 'idle'], [tl0 + 0.1, 'scratch', { dur: 0.3 }]] });
         if (t < tl0 + 0.1) { reach(you, 1, W3('mus', -0.34, 1.62, 0.32)); } else scratchHead(you, t, sstep(tl0 + 0.1, tl0 + 0.35, t), -1);
         if (t > tl0) spr('q', headW(you).add(V(-0.3, 0.6, -0.1)), 0.3 * sstep(tl0, tl0 + 0.15, t), { rot: -0.2 });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- so you learn to speak again: a tiny desk among the children
-    learn: { set: 'school', cap: 0.86,
+    learn: { set: 'school',
       cam: S.shot('school', S.pull(null, S.aim([0, 0.95, 0.4], { d: 3.6, yaw: PI + 0.12, pitch: 0.22, sy: 0.46, fov: 50 }), 1.12, { ease: 'io' })),
       act(c) { const t = c.t, ta = c.word('aprendes'); classroom(t, { look: ta + 0.25, laugh: ta + 0.6 });
         guy(fut[5], t, 'school', -3.3, -2.6, { yaw: 0.9, expr: 'happy', at: headW(you), mouth: 'babble', pose: [[0, 'talk'], [ta, 'point', { dur: 0.3 }]] });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- like a child: the glyph block, a classmate shows you hers
-    learn2: { set: 'school', cap: 0.84,
-      cam: S.shot('school', S.push(null, S.aim([-0.6, 0.98, 0.25], { d: 2.7, yaw: PI - 0.75, pitch: -0.08, sy: 0.42, sx: 0.5, fov: 44 }), 0.9, { ease: 'io' })),
+    learn2: { set: 'school',
+      cam: S.shot('school', S.push(null, AF([1.0, 1.85, -2.5], [1.05, 0.95, 0.3], { fov: 46, sy: 0.46 }), 0.9, { ease: 'io' })),
       act(c) { const t = c.t; classroom(t, { block: true });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- again and again: new alphabets, new classmates, you keep repeating
-    learn3: { set: 'school', cap: 0.86,
+    learn3: { set: 'school',
       cam: S.shot('school', S.truck(null, S.aim([0, 0.98, 0.4], { d: 3.4, yaw: PI - 0.55, pitch: 0.12, sy: 0.44, fov: 46 }), 1.4, { ease: 'io' })),
       act(c) { const t = c.t, B = [c.word('Una'), c.word('otra'), c.word('vez')], v = B.filter((x) => t >= x).length; classroom(t, { flip: v, beats: B });
         brdT.draw(v, brdDraw(v));
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- AÑO 1.000: dawn over the far city
-    gen: { set: 'neoDawn', cap: 0.84,
-      cam: S.shot('neoDawn', S.push(null, S.aim([0.2, 1.6, 26.5], { d: 4.4, yaw: 1.85, pitch: -0.2, sy: 0.5, sx: 0.42, fov: 48 }), 0.88, { ease: 'io' })),
+    gen: { set: 'neoDawn',
+      cam: S.shot('neoDawn', S.push(null, AM([0.2, 1.6, 26.5], { d: 4.4, yaw: 1.85, pitch: -0.2, sy: 0.5, sx: 0.36, fov: 48 }), 0.88, { ease: 'io' })),
       act(c) { const t = c.t; city2.at(t, 0.4);
-        guy(you, t, 'neoDawn', 0.2, 26.5, { yaw: PI - 0.25, expr: 'neutral', at: W3('neo', -20, 30, -150), headPitch: -0.15, pose: 'pocket' });
+        guy(you, t, 'neoDawn', 0.2, 26.5, { yaw: PI - 0.6, expr: 'neutral', at: W3('neo', 30, 30, -150), headPitch: -0.15, pose: 'pocket' });
         c.focus = headW(you); } },
     // ---------------------------------------------------------------- 40 generations: the line back to the horizon
-    gen2: { set: 'gens', cap: 0.84,
+    gen2: { set: 'gens',
       cam: S.path('gens', [{ t: 59.51, ...S.aim([0, 1.62, 0.9], { size: 'ms', yaw: 0.45, pitch: 0.02, sy: 0.42, fov: 44 }) }, { t: 60.6, ...S.aim([0, 1.62, 0.6], { d: 4.4, yaw: 0.7, pitch: 0.06, sy: 0.42, sx: 0.4, fov: 46 }) },
         { t: 62.71, pos: [3.6, 2.8, 4.2], look: [-0.6, 1.2, -16], fov: 46 }]),
       act(c) { const t = c.t, t4 = c.word('40'), tg = c.word('generaciones');
@@ -917,48 +924,49 @@ export async function build(ctx) {
         silhouettes.forEach((s, k) => { const i = k + 8, L = LINE(i); s.visible = true; const ph = tg + i * 0.05; s.position.set(L.x, 0.05 * Math.max(0, Math.sin(PI * clamp01((t - ph) / 0.4))), L.z); s.rotation.set(0, (hash(i, 3) - 0.5) * 0.3, 0.04 * Math.sin(t * 2 + i)); });
         c.focus = t < t4 ? headW(you) : W3('gens', 0, 1.6, -8); } },
     // ---------------------------------------------------------------- countries that seemed eternal: the holo map, the borders slide
-    gen3: { set: 'mus', cap: 0.86,
-      cam: S.shot('mus', S.orbit([-7, 0.96, -2], { d: 2.9, yaw: 0.35, pitch: 1.0, sy: 0.44, fov: 46 }, 0.55, { ease: 'io' })),
+    gen3: { set: 'mus',
+      cam: S.shot('mus', S.move(AF([-5.2, 2.35, 0.55], [-7.0, 1.15, -2.45], { fov: 46, sy: 0.55 }), AF([-5.85, 2.45, 0.85], [-7.05, 1.15, -2.45], { fov: 46, sy: 0.55 }), { ease: 'io' })),
       act(c) { const t = c.t, te = c.word('eternos'); const k = (t - 62.71) * 0.6 + 1.4 * sstep(te - 0.1, te + 0.5, t); MAPT.draw('m' + Math.round(k * 25), mapDraw(k));
-        mapGlow.material.opacity = 0.16 + 0.06 * Math.sin(t * 9); light(W3('mus', -7, 2.2, -2), '#5af0ff', 1.2, 5);
-        guy(you, t, 'mus', -7.0, -3.85, { yaw: 0.02, expr: [[0, 'neutral'], [te + 0.1, 'sad']], at: W3('mus', -7, 0.95, -2), headPitch: 0.45, lean: 0.2 });
+        mapGlow.material.opacity = 0.1 + 0.04 * Math.sin(t * 9); mapDisc.material.color.setScalar(0.72); light(W3('mus', -7, 2.2, -2), '#5af0ff', 1.0, 5); light(W3('mus', -6.2, 2.4, -0.6), '#ffe8d0', 1.0, 5);
+        guy(you, t, 'mus', -7.0, -3.85, { yaw: 0.12, expr: [[0, 'neutral'], [te + 0.1, 'sad']], at: W3('mus', -6.8, 0.95, -2.4), headPitch: 0.12, lean: 0.08 });
         reach(you, 1, W3('mus', -7.45 + 0.1 * Math.sin(t * 2), 1.02, -2.5));
         c.focus = W3('mus', -7, 0.96, -2); } },
     // ---------------------------------------------------------------- ...now they are only in history books
-    gen4: { set: 'mus', cap: 0.84,
-      cam: S.shot('mus', S.truck(null, S.aimFrom([8.95, 1.6, -5.35], [6.95, 1.45, -7.1], { fov: 44, sy: 0.42 }), -0.7, { ease: 'io' })),
-      act(c) { const t = c.t, tl0 = c.word('libros'), th = c.word('historia'), pull = sstep(tl0 - 0.2, tl0 + 0.25, t), opn = sstep(th - 0.1, th + 0.3, t);
-        guy(you, t, 'mus', 7.0, -6.75, { yaw: lerp(PI + 0.2, PI - 0.9 + 0.5, opn), expr: [[0, 'neutral'], [th + 0.2, 'sad']], at: t < th ? W3('mus', 6.95, 0.98, -7.6) : opn > 0.5 ? openHist.position : 'cam', headPitch: t > th ? 0.35 : 0 });
-        const slotB = W3('mus', 5.55 + 8 * 0.17, 0.42 + 0.55 + 0.2, -7.55);
-        if (opn < 0.5) { const H = front(you, 0.42, 0.05, -0.5); place(histBook, slotB.clone().lerp(H, pull), PI / 2, {}); reach(you, -1, histBook.position.clone().add(V(0.05, 0, 0.05))); if (pull > 0.5) reach(you, 1, histBook.position.clone().add(V(-0.05, 0, 0.05))); }
-        else { const q = holdBoth(you, openHist, { f: 0.5, dy: -0.62, rx: -0.6, w: 0.32 }); void q; }
+    gen4: { set: 'mus',
+      cam: S.shot('mus', S.move(AF([6.2, 1.45, -3.5], [6.8, 1.35, -6.9], { fov: 42, sx: 0.5, sy: 0.45 }), AF([6.35, 1.45, -4.15], [6.8, 1.35, -6.9], { fov: 42, sx: 0.5, sy: 0.45 }), { ease: 'io' })),
+      act(c) { const t = c.t, tl0 = c.word('libros'), th = c.word('historia'), pull = sstep(tl0 - 0.55, tl0 + 0.1, t), opn = sstep(th - 0.1, th + 0.3, t);
+        guy(you, t, 'mus', 6.8, -6.95, { yaw: [[0, -0.55], [tl0 - 0.1, -0.08, { dur: 0.5 }]], expr: [[0, 'neutral'], [tl0, 'happy'], [th + 0.2, 'sad']], at: t < tl0 - 0.2 ? W3('mus', 7.3, 1.2, -7.6) : t < th ? 'cam' : W3('mus', 6.8, 0.95, -6.3), headPitch: t > th ? 0.25 : 0 });
+        const slotB = W3('mus', 5.55 + 8 * 0.17, 0.42 + 0.55 + 0.2, -7.55), side = W3('mus', 7.45, 1.35, -7.0);
+        if (opn < 0.5) { const H = front(you, 0.48, 0.0, -0.62), B = pull < 0.5 ? slotB.clone().lerp(side, pull * 2) : side.clone().lerp(H, pull * 2 - 1);
+          place(histBook, B, lerp(PI / 2, 0, pull), {}); reach(you, 1, histBook.position.clone().add(V(-0.06, 0, 0.04))); if (pull > 0.8) reach(you, -1, histBook.position.clone().add(V(0.06, 0, 0.04))); }
+        else { const q = holdBoth(you, openHist, { f: 0.5, dy: -0.66, rx: 0.85, w: 0.32 }); void q; }
         light(W3('mus', 7, 2.5, -6.2), '#ffe8c0', 1.0, 5);
-        c.focus = t < th ? histBook.position : headW(you); } },
+        c.focus = headW(you); } },
     // ---------------------------------------------------------------- to the people you are a legend: the children and the storyteller, your mural
-    end: { set: 'neo', cap: 0.84,
-      cam: S.cams('neo', [{ t1: 67.82, ...S.move(S.aimFrom([0.4, 0.8, 45.4], [-0.4, 1.0, 41.6], { fov: 48, sy: 0.5 }), S.aimFrom([0.3, 0.82, 45.6], [-0.4, 1.05, 41.6], { fov: 46, sy: 0.5 }), { ease: 'io' }) },
-        { cut: true, ...S.move(S.aimFrom([1.2, 0.9, 38.2], [0, 4.4, MUR.z], { fov: 50, sy: 0.42 }), S.aimFrom([1.5, 0.95, 37.0], [0, 4.7, MUR.z], { fov: 52, sy: 0.4 }), { ease: 'io' }) }]),
+    end: { set: 'neo',
+      cam: S.cams('neo', [{ t1: 67.82, ...S.move(AF([2.2, 1.45, 44.9], [-3.2, 1.0, 44.2], { fov: 44, sy: 0.5 }), AF([1.75, 1.4, 44.6], [-3.2, 1.0, 44.2], { fov: 42, sy: 0.5 }), { ease: 'io' }) },
+        { cut: true, ...S.move(AF([4.0, 1.15, 38.8], [1.6, 3.9, MUR.z], { fov: 50, sy: 0.42 }), AF([3.9, 1.2, 39.5], [1.6, 4.1, MUR.z], { fov: 50, sy: 0.42 }), { ease: 'io' }) }]),
       act(c) { const t = c.t, tl0 = c.word('leyenda'); city2.at(t, 0.5);
         const glow = sstep(tl0 - 0.1, tl0 + 0.4, t); mural.userData.mat.color.setScalar(1 + 0.35 * glow);
-        const K6 = [[-1.6, 42.2], [-0.5, 41.4], [0.7, 41.6], [1.7, 42.4], [-2.4, 41.0], [2.4, 41.2]];
-        kids.forEach((k, i) => { const [x, z] = K6[i]; guy(k, t, 'neo', x, z, { y: P.seatY(k, 0.18), sit: 1, yaw: PI + (x > 0 ? 0.25 : -0.25), expr: [[0, 'happy'], [tl0 + i * 0.05, 'shock'], [tl0 + 0.6, 'happy']], at: t < tl0 - 0.2 ? headW(fut[3]) : W3('neo', 0, 5, MUR.z), headPitch: t > tl0 ? -0.4 : -0.1, react: [[tl0 + i * 0.05, 'take', { amp: 0.6 }]], pose: [[0, 'idle'], [tl0 + 0.2, i % 2 ? 'point' : 'cheer', { dur: 0.3 }]] }); });
-        guy(fut[3], t, 'neo', -3.2, 44.6, { yaw: PI - 0.55, expr: 'happy', at: t < tl0 ? headW(kids[1]) : W3('neo', 0, 5, MUR.z), mouth: 'babble', pose: [[0, 'talk'], [tl0 - 0.1, 'present', { dur: 0.3 }]] });
+        const ST = [-3.7, 46.0], K6 = [[-4.4, 42.4], [-3.4, 41.9], [-2.3, 42.1], [-1.5, 42.9], [-3.9, 43.4], [-2.6, 43.3]];
+        kids.forEach((k, i) => { const [x, z] = K6[i]; guy(k, t, 'neo', x, z, { y: P.seatY(k, 0.18), sit: 1, yaw: Math.atan2(ST[0] + 6 - x, ST[1] - z), expr: [[0, 'happy'], [tl0 + i * 0.05, 'shock'], [tl0 + 0.6, 'happy']], at: t < tl0 - 0.2 ? headW(fut[3]) : W3('neo', 0, 5, MUR.z), headPitch: t > tl0 ? -0.4 : -0.1, react: [[tl0 + i * 0.05, 'take', { amp: 0.6 }]], pose: [[0, 'idle'], [tl0 + 0.2, i % 2 ? 'point' : 'cheer', { dur: 0.3 }]] }); });
+        guy(fut[3], t, 'neo', ST[0], ST[1], { yaw: PI - 0.93, expr: 'happy', at: t < tl0 ? headW(kids[2]) : W3('neo', 0, 6, MUR.z), mouth: 'babble', pose: [[0, 'talk'], [tl0 - 0.1, 'present', { dur: 0.3 }]] });
         IK.setAge(fut[3], 0.85);
-        if (t > 67.82) { guy(you, t, 'neo', null, null, { walk: walkPath(t, [[67.82, 3.6, 40.6], [68.9, 2.2, 40.0]]), expr: 'smirk', at: W3('neo', 0, 5, MUR.z) }); }
+        if (t > 67.82) guy(you, t, 'neo', 4.2, 45.4, { yaw: [[0, PI + 0.55], [tl0 + 0.3, PI - 0.3, { dur: 0.5 }]], expr: [[0, 'happy'], [tl0 + 0.4, 'smirk']], at: t < tl0 + 0.3 ? W3('neo', 0, 6, MUR.z) : 'cam', pose: [[0, 'idle'], [tl0 + 0.4, 'wave', { dur: 0.3 }]] });
         for (let i = 0; i < 10; i++) { const u = (t * 0.5 + hash(i, 6)) % 1; spr('gold', W3('neo', (hash(i, 7) - 0.5) * 14, 1 + 8 * u, MUR.z - 0.5), 0.18 * Math.sin(PI * u) * (0.4 + glow), { add: true, rot: t + i }); }
-        c.focus = t < 67.82 ? headW(kids[1]) : W3('neo', 0, 4.5, MUR.z); } },
+        c.focus = t < 67.82 ? headW(kids[2]) : headW(you); } },
     // ---------------------------------------------------------------- ...and to you, they are a blink: the crowd streams past in time-lapse, you stay still
-    end2: { set: 'neoLapse', cap: 0.86,
-      cam: S.cams('neoLapse', [{ t1: 70.45, ...S.move(S.aim([0, 1.55, 36], { size: 'fs', yaw: 0.12, pitch: 0.04, sy: 0.46, fov: 46 }), S.aim([0, 1.55, 36], { d: 4.6, yaw: 0.1, pitch: 0.04, sy: 0.45, fov: 46 }), { ease: 'lin' }) },
-        S.move(S.aim([0, 1.55, 36], { d: 4.6, yaw: 0.1, pitch: 0.04, sy: 0.45, fov: 46 }), S.aim([0, 1.6, 36], { size: 'mcu', yaw: 0.05, pitch: 0.03, sy: 0.4, fov: 46 }), { ease: 'io' })]),
+    end2: { set: 'neoLapse',
+      cam: S.cams('neoLapse', [{ t1: 70.45, ...S.move(AM([0, 1.55, 36], { size: 'fs', yaw: PI + 0.14, pitch: 0.06, sy: 0.48, fov: 46 }), AM([0, 1.55, 36], { d: 4.6, yaw: PI + 0.1, pitch: 0.05, sy: 0.47, fov: 46 }), { ease: 'lin' }) },
+        S.move(AM([0, 1.55, 36], { d: 4.6, yaw: PI + 0.1, pitch: 0.05, sy: 0.47, fov: 46 }), AM([0, 1.6, 36], { size: 'mcu', yaw: PI + 0.05, pitch: 0.04, sy: 0.44, fov: 46 }), { ease: 'io' })]),
       act(c) { const t = c.t, tp = c.word('parpadeo'), lapse = 1 - sstep(tp + 0.02, tp + 0.12, t);
         const u = lapse > 0.5 ? (t * 0.9) % 1 : 0.27; const s = IK.timelapse(sky, u); city2.at(lapse > 0.5 ? t * 12 : t, lapse > 0.5 ? 1 : 0.3);
         mural.userData.mat.color.setScalar(0.6 + 0.6 * s.day);
-        guy(you, t, 'neoLapse', 0, 36, { yaw: PI + 0.1, expr: [[0, 'neutral'], [69.75, 'sad'], [tp + 0.5, 'happy']], at: 'cam', blink: blinkAt(t, tp + 0.02), blinkFixed: true, headPitch: [[0, 0], [tp + 0.4, 0.05]] });
-        ghosts.forEach((g2, i) => { if (lapse < 0.5) { g2.visible = false; return; } g2.visible = true; const dir = i % 2 ? 1 : -1, z = 30 + (i % 7) * 1.6 + (i > 6 ? 0.8 : 0), sp = 9 + 6 * hash(i, 1);
+        guy(you, t, 'neoLapse', 0, 36, { yaw: PI + 0.08, expr: [[0, 'neutral'], [69.75, 'sad'], [tp + 0.5, 'happy']], at: 'cam', blink: blinkAt(t, tp + 0.02), blinkFixed: true, headPitch: [[0, 0], [tp + 0.4, 0.05]] });
+        ghosts.forEach((g2, i) => { if (lapse < 0.5) { g2.visible = false; return; } g2.visible = true; const dir = i % 2 ? 1 : -1, z = 33.2 + (i % 7) * 1.25 + (i > 6 ? 0.6 : 0), sp = 9 + 6 * hash(i, 1);
           const x = ((hash(i, 2) * 40 + dir * sp * (t - 68.86)) % 40 + 60) % 40 - 20; if (Math.abs(z - 36) < 0.8 && Math.abs(x) < 0.8) { g2.visible = false; return; } g2.position.set(x, 0, z); g2.rotation.y = dir > 0 ? PI / 2 : -PI / 2; g2.scale.set(1 + 0.8 * Math.abs(Math.sin(t * 7 + i)), 1, 1); });
-        [fut[0], fut[2], fut[4], kids[0], kids[3]].forEach((ch, i) => { if (lapse < 0.5) return; const dir = i % 2 ? -1 : 1, z = [33.5, 38.5, 31.5, 39.5, 34.2][i], sp = 7 + 2 * i, x = ((i * 9 + dir * sp * (t - 68.86)) % 36 + 54) % 36 - 18;
-          guy(ch, t, 'neoLapse', x, z, { yaw: dir > 0 ? PI / 2 : -PI / 2, walk: null, expr: 'happy', pose: 'run' }); IK.fade(ch, 0.4); faded.add(ch); });
+        [fut[0], fut[2], fut[4], kids[0], kids[3]].forEach((ch, i) => { if (lapse < 0.5) return; const dir = i % 2 ? -1 : 1, z = [33.4, 38.5, 34.6, 39.5, 37.6][i], sp = 7 + 2 * i, x = ((i * 9 + dir * sp * (t - 68.86)) % 36 + 54) % 36 - 18;
+          guy(ch, t, 'neoLapse', x, z, { yaw: dir > 0 ? PI / 2 : -PI / 2, walk: null, expr: 'happy', pose: 'run' }); IK.fade(ch.root, 0.4); faded.add(ch); });
         if (lapse < 1 && lapse > 0) spr('glow', headW(you), 3 * lapse, { add: true, op: 0.4 * lapse, col: '#ffffff' });
         c.focus = headW(you); } },
   };
@@ -975,7 +983,7 @@ export async function build(ctx) {
       at: o.block ? cubeKid.position : 'cam', mouth: o.block || o.beats ? 'babble' : 0, lean: 0.12 + 0.15 * tired, headPitch: 0.1 + 0.2 * tired, headRoll: o.beats ? 0.1 * Math.sin(t * 5) : 0 });
     cubes.forEach((cb, i) => { cb.position.set(me.x - 0.25 + i * 0.25, 0.66 + (o.beats && v > i ? 0.04 * Math.abs(Math.sin(t * 9)) : 0), me.z - 0.32); cb.rotation.set(0, (hash(i, 9) - 0.5) * 0.6 + (o.beats && v > i ? (t - o.beats[i]) * 6 * (t - o.beats[i] < 0.25 ? 1 : 0) : 0), 0); });
     if (o.block) { holdIn(you, cubeHand, 1, { f: 0.45, r: 0.12, dy: -0.32, toFace: true, yaw: 0.3 + 0.2 * Math.sin(t * 3) }); }
-    kids.forEach((k, i) => { const q = seats[(i + v * 3) % 8], look = o.look != null && t > o.look; guy(k, t, 'school', q.x, q.z + 0.15, { y: P.seatY(k, 0.32), sit: 1, yaw: PI + (look ? (q.x < me.x ? -0.9 : q.x > me.x ? 0.9 : 0) : 0),
+    kids.forEach((k, i) => { const q = o.block && i === 1 ? DESKS[5] : o.block && i === 4 ? DESKS[8] : o.block && i === 2 ? DESKS[7] : seats[(i + v * 3) % 8], look = o.look != null && t > o.look; guy(k, t, 'school', q.x, q.z + 0.15, { y: P.seatY(k, 0.32), sit: 1, yaw: o.block && i === 1 ? -PI / 2 - 0.55 : PI + (look ? (q.x < me.x ? -0.9 : q.x > me.x ? 0.9 : 0) : 0),
       expr: [[0, 'happy'], [(o.laugh ?? 99) + i * 0.06, 'happy']], at: look ? headW(you) : o.block && i === 1 ? headW(you) : 'cam', react: o.laugh != null ? [[o.laugh + i * 0.06, 'laugh', { dur: 1 }]] : undefined, mouth: o.beats ? 'babble' : 0 }); });
     if (o.block) { const k1 = kids[1]; holdIn(k1, cubeKid, -1, { f: 0.4, r: 0.15, dy: -0.4, toFace: true }); }
     if (o.beats) o.beats.forEach((b, i) => { const a = t - b; if (a < 0 || a > 0.55) return; spr(BUB[(i + 2) % 6], headW(you).add(V(0.35, 0.8, -0.2)), 0.65 * sstep(0, 0.1, a) * (1 - sstep(0.4, 0.55, a)), { rot: (i % 2 ? 1 : -1) * 0.1 }); spr('glow', W3('school', 0.3, 1.85, -3.6), 6 * (1 - a / 0.55), { add: true, op: 0.5 * (1 - a / 0.55), col: '#5af0ff' }); });
@@ -983,7 +991,7 @@ export async function build(ctx) {
 
   // ================================================================ sets
   const noSky = (e) => { const { sky: _s, ...r } = e; return r; };
-  const FUT = noSky(RIG.day({ az: 60, el: 46, fog: ['#ecdcf4', 70, 360], exposure: 1.06 }));
+  const FUT0 = noSky(RIG.day({ az: 60, el: 46, fog: ['#ecdcf4', 90, 420], exposure: 1.0 })), FUT = { ...FUT0, sat: 1.12, grade: { ...(FUT0.grade || {}), contrast: 1.12 } };
   const MIND = { fog: ['#2a1a4a', 12, 70], bg: '#1a0e30', hemi: ['#e0c8ff', '#2a1a3a', 0.95], sun: ['#fff0f8', 1.7, RIG.dir(25, 55)], fill: ['#a890ff', 0.5, 'cam', -1], rim: ['#ff9ad8', 1.5, 'cam', 1],
     exposure: 1.1, sat: 1.1, warm: 0, vig: 0.45, bloom: 0.55, bloomThreshold: 0.95, grade: { contrast: 1.06, split: { shadow: '#2a1a6a', high: '#ffd0f0', amt: 0.18 } }, shadows: false, contact: 0 };
   const LIBE = RIG.interior({ az: -40, el: 60, fog: ['#c8a070', 10, 70], practical: '#ffc070', exposure: 1.1 });
@@ -1019,20 +1027,22 @@ export async function build(ctx) {
   const CARDS = {
     c3: IK.card.chapter('AÑO 300', 'CAPÍTULO 3'),
     d110: IK.card.count(110000, 'DÍAS', { cdur: 0.7 }),
-    y100: IK.card.count(100, 'AÑOS', { pill: 'DURMIENDO', pillCls: 'dark', cdur: 0.4 }),
-    eur: IK.card.fact('1.000 €', 'AL 5 % ANUAL', { size: 'm' }),
-    m2000: IK.card.count(2000, 'MILLONES DE €', { prefix: '+', gold: true, size: 'm', cdelay: 0.2, cdur: 0.75 }),
+    y100: IK.card.count(100, 'AÑOS', { pill: 'DURMIENDO', pillCls: 'dark', cdur: 0.4, x: 0.24 }),
+    eur: IK.card.fact('1.000 €', 'AL 5 % ANUAL', { size: 'm', x: 0.48 }),
+    m2000: IK.card.count(2000, 'MILLONES DE €', { prefix: '+', gold: true, size: 'm', cdelay: 0.2, cdur: 0.75, x: 0.28 }),
     b1790: IK.card.tag('BOSTON · 1790', { dur: 2.9 }),
     y200: IK.card.count(200, 'AÑOS', { cdelay: 0.1, cdur: 0.5 }),
     usd: IK.card.count(4500000, 'DÓLARES', { size: 's', gold: true, cdelay: 0.1, cdur: 0.8 }),
-    y800: IK.card.chapter('AÑO 800', 'TU EDAD', { pill: 'dark' }),
+    y800: IK.card.chapter('AÑO 800', 'DE TU VIDA', { pill: 'dark' }),
     p800: IK.card.count(800, 'AÑOS', { prefix: '+', cdelay: 0.1, cdur: 0.5 }),
-    y1000: IK.card.chapter('AÑO 1.000', 'TU EDAD', { pill: 'dark', size: 'm' }),
+    y1000: IK.card.chapter('AÑO 1.000', 'DE TU VIDA', { pill: 'dark' }),
+    y1990: IK.card.tag('BOSTON · 1990', { dur: 2.2, x: 0.25 }),
+    cid: IK.card.tag('CANTAR DE MIO CID', { dur: 1.5 }),
     g40: IK.card.count(40, 'GENERACIONES', { size: 'm', cdelay: 0.1, cdur: 0.55 }),
   };
   IK.cue(tl, 'd110', wT('110.000')); IK.cue(tl, 'y100', wT('pasado')); IK.cue(tl, 'eur', wT('mil')); IK.cue(tl, 'm2000', wT('años', 0, 30.5));
   IK.cue(tl, 'b1790', wT('1790')); IK.cue(tl, 'y200', wT('crecieran')); IK.cue(tl, 'usd', wT('eran')); IK.cue(tl, 'y800', wT('Año', 0, 44)); IK.cue(tl, 'p800', wT('tiene'));
-  IK.cue(tl, 'y1000', wT('Año', 0, 58)); IK.cue(tl, 'g40', wT('pasar'));
+  IK.cue(tl, 'y1000', wT('Año', 0, 58)); IK.cue(tl, 'g40', wT('pasar')); IK.cue(tl, 'y1990', wT('Al', 0, 40)); IK.cue(tl, 'cid', wT('Cantar'));
   tl.cues.sort((a, b) => a.t - b.t);
 
   // shot names in the script: c3!, mem!, diary!, money!, franklin!, lang!, learn!, gen!, end! (whips) and the rest
@@ -1045,10 +1055,10 @@ export async function build(ctx) {
       fx.reset();
       for (const p of props) { p.visible = false; p.position.set(0, -50, 0); p.rotation.set(0, 0, 0); p.scale.setScalar(p.userData.s0 || 1); }
       for (const c of everyone) { c.root.rotation.order = 'XYZ'; c.root.rotation.x = 0; c.root.rotation.z = 0; IK.resetLook(c); IK.setAge(c, AGE.get(c) ?? 0); if (c.caneP) c.caneP.visible = false; }
-      for (const c of faded) IK.fade(c, 1); faded.clear();
+      for (const c of faded) IK.fade(c.root, 1); faded.clear();
       heroCar.visible = false; colG.visible = false; mount.visible = false; chest3.visible = false; cart.visible = false; eraser.visible = false;
       pillows.forEach((p, i) => { p.visible = false; p.position.set(3.75, 0.98 + i * 0.205, 1.6); }); webs.forEach((w) => { w.visible = false; }); plantTop.scale.setScalar(1);
-      winGlass.material.map = skyDay; winGlass.material.color.setScalar(1.35); lampOrb.material.color.set('#ffe0a0').multiplyScalar(1.6);
+      winGlass.material.map = skyDay; winGlass.material.color.setScalar(1.35); port.material.map = skyDay; port.material.color.setScalar(1); mapDisc.material.color.setScalar(0.72); lampOrb.material.color.set('#ffe0a0').multiplyScalar(1.6);
       tallyT.draw('k1', tallyDraw(1)); boardT.draw(0, boardDraw(0)); albT.draw('0_0', albDraw(0, 0)); calT.draw(200, calDraw(200)); parchT.draw('p1', parchDraw(1)); scrT.draw(0, scrDraw(0)); brdT.draw(0, brdDraw(0));
       PH.forEach((p) => { p.visible = false; }); brain.scale.setScalar(1);
       chest.userData.lid.rotation.x = 0; chest2.position.set(0, -50, 0); mural.userData.mat.color.setScalar(1); ghosts.forEach((g2) => { g2.visible = false; });
