@@ -57,3 +57,19 @@ await texReady(); await document.fonts.ready; window.__ready = true;
 - Necesita GPU y modelos de 2 a 7 GB. Aquí no hay GPU: con 4 CPU, SD 1.5 tarda minutos por imagen.
 - Procesar fotogramas con IA (img2img) parpadea entre frames y cambia el diseño de los personajes.
 - Solo tendría sentido en un PC con GPU para imágenes sueltas (carteles o fondos lejanos), y Poly Haven ya cubre texturas y cielos.
+
+## Caras y extremidades nuevas (`lib/face.js` + `lib/rig.js`, desde el vídeo 120)
+
+Para que los personajes dejen de ser siempre el mismo muñeco: una cara que actúa de verdad y que se puede pegar a CUALQUIER cosa (cabeza, croqueta, tostadora, mosquito), y brazos/piernas con codo y rodilla + manos con dedos. Prueba visual: `demo/face/scene.html` (`node snap.js demo/face/scene.html demo/face/words.json <dir> 0 3 12.4`).
+
+- `makeFace(parent, {pos, R, s, lid, brow, iris, eye, gap, eyeH, mouthY, mouthW, lashes, nose, cheek, mouth, lift, seed})` → `f`.
+  - `pos` = punto entre los ojos SOBRE la superficie; `R` = radio de curvatura (0 = panel plano; `[Rx, Ry]` para un cilindro, p. ej. `[0.42, 0]`). `s: 1` encaja en una cabeza de radio ~0,4.
+  - `lid` DEBE ser el color de la superficie que rodea los ojos (los párpados son de ese color). `nose: color` añade nariz; `lashes: true` pestañas.
+  - Cada fotograma (puro, sin estado): `f.set('fear', k)` o `f.set(a, k, b)` (mezcla b→a) → luego `f.look(x, y)` o `f.lookAt(puntoMundo)`, `f.talk(apertura)`, `f.tweak({tears: 1, mOpen: .6})`, y al final `f.anim(t)` (parpadeo automático + animación de lágrimas, sudor, espirales).
+  - Expresiones: neutral, joy, laugh, fear, panic, surprise, anger, rage, sad, cry, smug, disgust, sleepy, love, dizzy, suspicious, embarrassed, determined, evil, whistle, dead. Se pueden pasar objetos de parámetros en vez de nombres (`f.set({mCurve: 1, lidL: .5})`).
+  - `talkAmt(t, palabras, desfase)` da la apertura de boca de un personaje que habla a partir de los tiempos de sus palabras.
+- `makeLimb(parent, {at, len: [l1, l2], r, mat, mat2, knee, pole})` → `{root, mid, end, fk(rx, rz, bend, ry), reach(puntoMundo)}`. `fk`: rx < 0 = hacia delante; `knee: true` dobla hacia atrás (piernas). `reach` = cinemática inversa: la muñeca va al punto (coger, señalar, pulsar un botón). Cuelga la mano o el zapato de `limb.end`.
+- `makeHand(parent, {mat, side: 1 | -1, s})` → `hand.pose('open' | 'relaxed' | 'fist' | 'point' | 'grip' | 'thumbsUp' | 'peace', k, desde)`.
+- `gait(t, {speed, run, amp})` → ángulos de un ciclo de andar/correr para `fk` (`legL, legR, armL, armR, bob, lean, sway`).
+- Regla: todo es función pura del tiempo (el render salta a cualquier `t`): llama a `set`/`fk`/`reach`/`pose` en cada fotograma, no acumules estado.
+- Límites: la cara es un «adhesivo» con volumen: en superficies muy pequeñas o muy curvas ajusta `s`, `R` y `lift` (si la boca se hunde, sube `lift`). `reach` no controla el giro de la muñeca: orienta la mano con `hand.g.rotation`.
