@@ -1,0 +1,92 @@
+[
+ {
+  "i": 0,
+  "v": "will",
+  "text": "[excited] ¡Estoy llegando!",
+  "t0": 0.1,
+  "t1": 1.709,
+  "w0": 0,
+  "w1": 1
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "Si tu amigo te escribe «estoy llegando», la mayoría de la gente le espera de pie.",
+  "t0": 1.859,
+  "t1": 6.97,
+  "w0": 2,
+  "w1": 17
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[deadpan] Esto es un error.",
+  "t0": 7.05,
+  "t1": 8.932,
+  "w0": 18,
+  "w1": 21
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Primero, siéntate: sigue en la cama.",
+  "t0": 9.032,
+  "t1": 11.917,
+  "w0": 22,
+  "w1": 27
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Después, monta una tienda de campaña: le falta ducharse.",
+  "t0": 12.017,
+  "t1": 15.378,
+  "w0": 28,
+  "w1": 36
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "Luego, empadrónate en esa esquina y busca trabajo en el quiosco.",
+  "t0": 15.478,
+  "t1": 19.2,
+  "w0": 37,
+  "w1": 47
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[excited] Y por último, cásate con ella y forma una familia.",
+  "t0": 19.3,
+  "t1": 22.634,
+  "w0": 48,
+  "w1": 57
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Y así, finalmente, cuarenta años después...",
+  "t0": 22.734,
+  "t1": 26.035,
+  "w0": 58,
+  "w1": 63
+ },
+ {
+  "i": 8,
+  "v": "bill",
+  "text": "[sighs] Perdona, tío... había tráfico.",
+  "t0": 26.335,
+  "t1": 28.639,
+  "w0": 64,
+  "w1": 67
+ },
+ {
+  "i": 9,
+  "v": "will",
+  "text": "[excited] ¡Estoy llegando!",
+  "t0": 29.139,
+  "t1": 30.749,
+  "w0": 68,
+  "w1": 69
+ }
+]

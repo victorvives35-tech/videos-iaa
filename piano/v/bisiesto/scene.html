@@ -1,0 +1,370 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #122 BISIESTO — «29 de febrero» (format F, super simple: one hit, one figure, one punchline). Copacabana, Río de Janeiro.
+// A guy born on 29 Feb (28 years old, 7 birthdays) gets run over by a cruise ship on his birthday: only 25 % chance... the other
+// three years that day does not exist (the ship passes through his hatched ghost). This year, yes. Loop: last 0.45 s = hook.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeDeath} from '/lib/death.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#17617f'], [0.42, '#3fa9b8'], [0.7, '#f7a35c'], [0.86, '#ffc07a'], [1, '#ffe3b0']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xffc79a, 160, 900); camera.far = 3000; camera.updateProjectionMatrix();
+sun.color.set(0xffd2a0); hemi.color.set(0xffe9d6); hemi.groundColor.set(0x5aa6b0);
+const SUN0 = 2.6, HEMI0 = 1.18;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12, dir = [-10, 26, -22]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 300}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.SphereGeometry(r, 18, 12), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _V = new THREE.Vector3(), _S = new THREE.Vector3(1, 1, 1);
+
+// ============================================================ TIMING (all from words) ============================================================
+const S2 = ws(4) - 0.05;            // "de febrero": medium, birthday cake, 7 candle, card EDAD 28 / 7 CUMPLES
+const S3 = ws(9) - 0.05;            // "de tu cumpleaños": ECU blowing the 7
+const BLOW = ws(11) + 0.12;
+const S4 = ws(12) - 0.05;           // "te atropella un": drone over Copacabana, the ship ploughs out of the sea
+const S5 = ws(15) + 0.22;           // "crucero, solo hay un": ground level, vendor + tourist fleeing / filming
+const S6 = ws(19) - 0.08;           // "veinticinco por ciento de": 25 % + mini calendar
+const S7 = ws(23) - 0.05;           // "probabilidades de que te": OTS, kid points at the bow
+const S7b = ws(27) - 0.05;          // "mueras, porque": CU panic
+const S8 = ws(29) - 0.08;           // "los otros tres años... ese día no existe": triple gag
+const S9 = ws(37) - 0.08;           // "Este año,": 29 FEB 2028, he looks at camera
+const IMPACT = ws(39) + 0.06;       // "sí"
+const S10 = IMPACT - 0.3;           // side view of the hit
+const CONTACT = IMPACT - 0.1;
+const SOUL = IMPACT + 0.42;
+const END = we(39) + 1.35;
+const RE = END - 0.45;              // loop: replays the hook
+const BEAT = (S9 - S8) / 3;
+const YEARS = [2025, 2026, 2027];
+
+// ============================================================ WORLD: COPACABANA ============================================================
+const HZ = 3;                      // hero z on the promenade (calçadão: z 0..10; sand z < 0; sea z < -52)
+// wave mosaic (black and white), waves parallel to the beach
+const waveT = pat.custom(512, 512, (g, w, h) => { g.fillStyle = '#f6f1e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d1b26';
+  for (let k = -1; k < 5; k++) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, k * 128 + 46 * Math.sin(x / w * Math.PI * 2)); for (let x = w; x >= 0; x -= 4) g.lineTo(x, k * 128 + 60 + 46 * Math.sin(x / w * Math.PI * 2)); g.closePath(); g.fill(); } });
+waveT.repeat.set(160, 6);
+{ const pr = mesh(new THREE.PlaneGeometry(320, 12), new THREE.MeshStandardMaterial({map: waveT, roughness: 1}), 0, 0, 6, scene, false); pr.rotation.x = -Math.PI / 2; pr.receiveShadow = true; }
+box(320, 0.18, 0.35, M('#e9e2d4'), 0, 0.02, 0.0, scene, false);                       // kerb promenade / sand
+box(320, 0.2, 0.3, M('#e9e2d4'), 0, 0.03, 12.1, scene, false);                        // kerb promenade / road
+{ const r = mesh(new THREE.PlaneGeometry(320, 16), M('#3b3f5c'), 0, 0.005, 20, scene, false); r.rotation.x = -Math.PI / 2; r.receiveShadow = true;
+  for (let i = 0; i < 40; i++) { const l = box(3, 0.01, 0.18, M('#fff2c4'), -150 + i * 8, 0.02, 20, scene, false); } }
+{ const r = mesh(new THREE.PlaneGeometry(320, 10), new THREE.MeshStandardMaterial({map: (() => { const t = pat.tiles('#d9c7a8', '#bfa985', {n: 2}); t.repeat.set(160, 5); return t; })(), roughness: 1}), 0, 0.01, 33, scene, false); r.rotation.x = -Math.PI / 2; r.receiveShadow = true; }
+// sand
+const sandT = pat.dots('#f3cf8e', '#e9bf78', {r: 0.05}); sandT.repeat.set(120, 24);
+{ const s = mesh(new THREE.PlaneGeometry(320, 56), new THREE.MeshStandardMaterial({map: sandT, roughness: 1}), 0, -0.02, -28, scene, false); s.rotation.x = -Math.PI / 2; s.receiveShadow = true; }
+{ const s = mesh(new THREE.PlaneGeometry(320, 6), M('#d9ac6a'), 0, -0.015, -53, scene, false); s.rotation.x = -Math.PI / 2; s.receiveShadow = true; } // wet sand
+// sea
+{ const s = mesh(new THREE.PlaneGeometry(3000, 1500), new THREE.MeshStandardMaterial({color: '#18b3bd', roughness: 0.9}), 0, -0.05, -806, scene, false); s.rotation.x = -Math.PI / 2; s.receiveShadow = true; }
+const foam = []; [-55.5, -60, -67].forEach((z, i) => { const f = box(320, 0.04, 0.6 - i * 0.15, M('#ffffff', {e: '#ffffff', ei: 0.2}), 0, 0.0, z, scene, false); foam.push([f, z]); });
+// Sugarloaf + Urca (sea side, left) and Corcovado with Christ (land side)
+const mtnM = new THREE.MeshStandardMaterial({color: '#3f5f7a', roughness: 1});
+const mtnM2 = new THREE.MeshStandardMaterial({color: '#4f7a6a', roughness: 1});
+{ const s = sph(1, mtnM, -70, -10, -420, scene, false); s.scale.set(40, 120, 44); const u = sph(1, mtnM2, -120, -10, -400, scene, false); u.scale.set(70, 55, 60);
+  const c = sph(1, mtnM2, 120, -10, -520, scene, false); c.scale.set(140, 60, 80); // far headland
+  const wire = box(60, 0.3, 0.3, M('#2b2540'), -95, 82, -410, scene, false); wire.rotation.z = -0.5; }
+const corc = grp(); corc.position.set(70, 0, 520);
+{ const m = sph(1, mtnM2, 0, -20, 0, corc, false); m.scale.set(90, 190, 80); const s = M('#f4efe6', {e: '#ffe7c4', ei: 0.25});
+  box(5, 26, 5, s, 0, 182, 0, corc, false); box(30, 4.5, 4, s, 0, 188, 0, corc, false); sph(3.2, s, 0, 197, 0, corc, false); box(8, 6, 7, s, 0, 168, 0, corc, false); }
+[[-260, 480, 120], [260, 560, 140], [-150, 600, 90]].forEach(([x, z, h]) => { const m = sph(1, mtnM2, x, -15, z, scene, false); m.scale.set(120, h, 70); });
+// Avenida Atlântica buildings (own cheap ones: box + window texture)
+const winTex = (bg, glass) => canvasTex(128, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = glass; g.fillRect(14, 22, 100, 64); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(8, 92, 112, 10); });
+const BCOL = ['#f4ede0', '#ff9f7a', '#7fd6c2', '#f7d46a', '#c9a7f2', '#ffffff', '#ff7f9e', '#8fc7ff'];
+for (let i = 0; i < 22; i++) { const w = 14 + rnd(i) * 10, h = 22 + rnd(i + 3) * 36, x = -150 + i * 15 + rnd(i + 6) * 4; const t = winTex(BCOL[i % 8], i % 3 ? '#3b5f8f' : '#2f4b6f'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.round(w / 3.2), Math.round(h / 3));
+  const mats = [M(BCOL[i % 8]), M(BCOL[i % 8]), M(BCOL[i % 8]), M(BCOL[i % 8]), M(BCOL[i % 8]), new THREE.MeshStandardMaterial({map: t, roughness: 1})];
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 12), mats); b.position.set(x, h / 2, 44 + rnd(i + 9) * 3); b.rotation.y = Math.PI; b.receiveShadow = true; scene.add(b);
+  box(w + 0.6, 0.8, 12.6, M('#ffffff'), x, h + 0.3, b.position.z, scene, false); }
+// palm trees
+const palms = [];
+function palm(x, z, s = 1, seed = 0) { const g = grp(); g.position.set(x, 0, z); g.scale.setScalar(s); const tm = M('#8a5a3a'), lm = M('#2f9e5b'), lm2 = M('#47bf6a');
+  let px = 0, py = 0; for (let i = 0; i < 8; i++) { const b = cyl(0.17 - i * 0.008, 0.2 - i * 0.008, 0.9, tm, px, py + 0.45, 0, g, true, 8); b.rotation.z = -0.05 * i * (seed % 2 ? 1 : -1); px += Math.sin(0.05 * i) * 0.15 * (seed % 2 ? -1 : 1); py += 0.85; }
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + seed, f = grp(g); f.position.set(px, py, 0); f.rotation.set(0, a, 0); const l = sph(1, k % 2 ? lm : lm2, 1.3, -0.15, 0, f, true); l.scale.set(1.5, 0.08, 0.38); l.rotation.z = -0.38; }
+  [0, 2, 4].forEach(k => sph(0.16, M('#6b4a26'), px + Math.cos(k) * 0.2, py - 0.2, Math.sin(k) * 0.2, g, false)); palms.push(g); return g; }
+for (let i = 0; i < 14; i++) palm(-78 + i * 12 + (i % 2) * 2, 10.6, 1.05 + rnd(i) * 0.25, i);
+[[-9, -6], [11, -9], [-22, -14], [28, -16], [-36, -8]].forEach(([x, z], i) => palm(x, z, 1.1, i + 3));
+// beach umbrellas + towels + chairs
+const umbs = [];
+const UCOL = [['#ff5d7a', '#fff4e6'], ['#ffd23f', '#1fb5a5'], ['#3b6fd6', '#ffffff'], ['#ff9f43', '#fff4e6'], ['#c58bff', '#ffffff'], ['#1fb5a5', '#ffd23f']];
+for (let i = 0; i < 22; i++) { const x = -48 + i * 4.6 + rnd(i) * 2, z = -8 - rnd(i + 2) * 30; if (Math.abs(x) < 4 && z > -20) continue; const g = grp(); g.position.set(x, 0, z); const [a, b] = UCOL[i % 6];
+  const t = pat.stripes(a, b, {n: 4}); const c = mesh(new THREE.ConeGeometry(1.35, 0.55, 16, 1, true), new THREE.MeshStandardMaterial({map: t, roughness: 1, side: THREE.DoubleSide}), 0, 2.2, 0, g, true);
+  cyl(0.035, 0.035, 2.3, M('#f4efe6'), 0, 1.1, 0, g, false, 6); const tw = box(0.9, 0.02, 1.8, M(UCOL[(i + 2) % 6][0]), 0.9, 0.02, 0.3, g, false); tw.rotation.y = rnd(i) - 0.5; umbs.push(g); }
+// kiosk (água de coco)
+const kiosk = grp(); kiosk.position.set(-5.8, 0, -3.2);
+{ box(2.6, 1.15, 1.7, M('#1fb5a5'), 0, 0.58, 0, kiosk); box(2.8, 0.1, 1.9, M('#fff4e6'), 0, 1.2, 0, kiosk); [-1.2, 1.2].forEach(x => cyl(0.06, 0.06, 1.3, M('#fff4e6'), x, 1.85, 0.75, kiosk, false, 8));
+  const roof = box(3.4, 0.22, 2.5, M('#ff7a3d'), 0, 2.55, 0.1, kiosk); box(3.5, 0.18, 0.08, M('#ffd23f'), 0, 2.4, 1.35, kiosk, false);
+  const sign = mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({map: canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d3b5c'; g.font = '800 64px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ÁGUA DE COCO', w / 2, h / 2 + 4); })}), 0, 2.95, 0.6, kiosk, false);
+  box(2.3, 0.6, 0.06, M('#ffd23f'), 0, 2.95, 0.56, kiosk, false);
+  for (let i = 0; i < 7; i++) sph(0.17, M(i % 2 ? '#4fae4a' : '#6cc454'), -0.8 + (i % 4) * 0.22, 1.38 + Math.floor(i / 4) * 0.22, 0.4, kiosk, false);
+  const st = cyl(0.25, 0.22, 0.5, M('#ff5d7a'), 1.6, 0.25, 0.9, kiosk); }
+
+// ============================================================ THE CRUISE SHIP (origin: bow tip on the ground, heading +z) ============================================================
+const ship = grp(); const SW = 9, SL = 120;
+function hullShape(w, bow, len) { const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(w * 0.3, bow * 0.12, w, bow * 0.5, w, bow); s.lineTo(w, len); s.lineTo(-w, len); s.lineTo(-w, bow); s.bezierCurveTo(-w, bow * 0.5, -w * 0.3, bow * 0.12, 0, 0); return s; }
+function slab(shape, y0, y1, mat, dz = 0) { const g = new THREE.ExtrudeGeometry(shape, {depth: y1 - y0, bevelEnabled: false, curveSegments: 18}); const m = new THREE.Mesh(g, mat); m.rotation.x = -Math.PI / 2; m.position.set(0, y0, -dz); m.castShadow = true; m.position.z = -dz; ship.add(m);
+  // shape y -> world -z (rotation.x = -PI/2 maps shape (x, y, depth) to (x, depth, -y))
+  return m; }
+const navyM = M('#203070'), whiteM = M('#f8f4ec'), redM = M('#e8403a'), deckM = M('#d9b483'), tealM = M('#1fb5a5');
+navyM.side = whiteM.side = redM.side = THREE.DoubleSide;
+// window textures in metres: extrude side walls get u = length (m), v = height (m) -> repeat = 1 / tile size
+const portT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f8f4ec'; g.fillRect(0, 0, w, h); g.fillStyle = '#26345e'; for (let r = 0; r < 4; r++) for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(32 + i * 64, 70 + r * 118, 17, 0, 7); g.fill(); } g.fillStyle = '#1fb5a5'; g.fillRect(0, 495, w, 17); });
+portT.wrapS = portT.wrapT = THREE.RepeatWrapping; portT.repeat.set(1 / 8, 1 / 11.2);
+const balcT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#f8f4ec'; g.fillRect(0, 0, w, h); for (let r = 0; r < 6; r++) { g.fillStyle = r === 0 ? '#ff5d7a' : '#2b4f7a'; g.fillRect(0, r * 85 + 12, w, 54); g.fillStyle = '#f8f4ec'; for (let i = 0; i < 8; i++) g.fillRect(i * 64, r * 85 + 12, 8, 54); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(0, r * 85 + 50, w, 6); } });
+balcT.wrapS = balcT.wrapT = THREE.RepeatWrapping; balcT.repeat.set(1 / 9, 1 / 14.5);
+const portM = new THREE.MeshStandardMaterial({map: portT, roughness: 1, side: THREE.DoubleSide}), balcM = new THREE.MeshStandardMaterial({map: balcT, roughness: 1, side: THREE.DoubleSide});
+slab(hullShape(SW, 40, SL), -3, 2.6, navyM);
+slab(hullShape(SW + 0.04, 40, SL), 2.6, 3.4, redM);
+slab(hullShape(SW, 40, SL), 3.4, 14.6, [whiteM, portM]);
+slab(hullShape(SW - 0.9, 24, SL - 26), 14.5, 29, [whiteM, balcM], 20);
+slab(hullShape(SW - 0.9, 24, SL - 26), 29, 29.4, deckM, 20);
+slab(hullShape(SW - 2.6, 16, SL - 52), 29.4, 33, [whiteM, balcM], 34);
+[1, -1].forEach(s => {
+  for (let i = 0; i < 12; i++) { const lb = mesh(new THREE.CapsuleGeometry(0.9, 4.2, 4, 10), M('#ff8a2a'), s * (SW + 0.2), 15.6, -46 - i * 6.2, ship, false); lb.rotation.x = Math.PI / 2; }
+  // name on the bow
+  const nm = mesh(new THREE.PlaneGeometry(13, 2.2), new THREE.MeshBasicMaterial({map: canvasTex(1024, 170, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '800 120px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RAINHA DO MAR', w / 2, h / 2 + 6); }), transparent: true}), s * 5.35, 10.6, -12.5, ship, false);
+  nm.rotation.y = s * (Math.PI / 2 - 0.5); nm.renderOrder = 2;
+  const an = mesh(new THREE.CircleGeometry(0.9, 18), M('#121a3a'), s * 2.9, 8.6, -4.6, ship, false); an.rotation.y = s * (Math.PI / 2 - 0.75); });
+// bridge across the front of the superstructure, with wings
+box(2 * SW + 3, 3, 4, whiteM, 0, 27, -27, ship); box(2 * SW + 3.2, 1.3, 4.1, M('#1b2b4f'), 0, 27.4, -27, ship, false);
+// funnel + water slides + pool on top
+const fun = grp(ship); fun.position.set(0, 33, -SL + 24);
+{ const f = mesh(RB(5.5, 11, 10, 1.4), tealM, 0, 5.5, 0, fun); f.rotation.x = 0.12; box(5.7, 1.8, 10.2, M('#ffd23f'), 0, 7.6, -0.9, fun, false).rotation.x = 0.12; box(5.6, 1.2, 10.1, M('#1a1a22'), 0, 10.8, -1.3, fun, false).rotation.x = 0.12; }
+{ const tw = cyl(1.2, 1.2, 12, M('#ff5d7a'), 0, 39, -62, ship); const pts = []; for (let i = 0; i <= 80; i++) { const a = i / 80 * Math.PI * 5; pts.push(v3(Math.cos(a) * 3.6, 44.5 - i / 80 * 11, -62 + Math.sin(a) * 3.6)); }
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.55, 10), M('#ffd23f'), 0, 0, 0, ship);
+  const p2 = []; for (let i = 0; i <= 60; i++) { const f = i / 60; p2.push(v3(2 + Math.sin(f * 12) * 2.2 + f * 5, 44 - f * 13 + Math.sin(f * 20) * 0.3, -60 + f * 16)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p2), 120, 0.5, 10), M('#3b8bff'), 0, 0, 0, ship);
+  const pool = box(8, 0.3, 12, M('#4fd3ff', {e: '#2fb3e8', ei: 0.25}), 0, 33.2, -48, ship, false);
+  for (let i = 0; i < 6; i++) box(0.9, 0.3, 2, M(UCOL[i][0]), -6 + i * 2.4, 33.3, -38, ship, false); }
+// mast + flags
+cyl(0.25, 0.3, 8, whiteM, 0, 37, -32, ship, false, 8);
+ship.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
+// ship bow-tip z per time
+function shipZ(t) {
+  if (t < S2) return -3.6 + t * 1.1;
+  if (t < S4) return -260 + (t - S2) * 4;
+  if (t < S5) return lerp(-62, -40, (t - S4) / (S5 - S4));
+  if (t < S6) return lerp(-34, -26, (t - S5) / (S6 - S5));
+  if (t < S7) return lerp(-24, -19, (t - S6) / (S7 - S6));
+  if (t < S8) return lerp(-17, -10, (t - S7) / (S8 - S7));
+  if (t < S9) { const b = Math.min(2, Math.floor((t - S8) / BEAT)), q = (t - S8 - b * BEAT) / BEAT; return lerp(HZ - 34, HZ + SL + 30, clamp((q - 0.24) / 0.56)); }
+  if (t < CONTACT) return lerp(-16, HZ - 0.45, Math.pow(clamp((t - S9) / (CONTACT - S9)), 1.7));
+  return HZ - 0.45 + (t - CONTACT) * 1.8;
+}
+// spray (sand + foam) thrown by the bow
+const NSP = 140, spI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.35, 1), new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 1}), NSP); spI.frustumCulled = false; scene.add(spI);
+const cSand = new THREE.Color('#f0c886'), cFoam = new THREE.Color('#ffffff'); for (let i = 0; i < NSP; i++) spI.setColorAt(i, rnd(i + 40) < 0.6 ? cSand : cFoam);
+function spray(t, z, on) { for (let i = 0; i < NSP; i++) { if (!on) { _M.makeScale(0, 0, 0); spI.setMatrixAt(i, _M); continue; }
+  const s = i % 2 ? 1 : -1, u = (t * 1.4 + rnd(i)) % 1, back = rnd(i + 1) * 26, wz = z - back, half = Math.min(SW, SW * Math.sqrt(clamp(back / 32))) + 0.3;
+  _V.set(s * (half + u * (3 + rnd(i + 2) * 6)), u * (6 + rnd(i + 3) * 7) - 14 * u * u + 0.2, wz + u * 2); const sc = (0.35 + rnd(i + 5) * 0.6) * (1 - u * 0.6);
+  _M.compose(_V, _Q.identity(), _S.set(sc, sc, sc)); spI.setMatrixAt(i, _M); } _S.set(1, 1, 1); spI.instanceMatrix.needsUpdate = true; }
+
+// ============================================================ PEOPLE ============================================================
+const hero = makeActor(scene, {build: 'adult', skin: '#d9a27a', hair: '#2a1a12', hairStyle: 'curly', top: 'shirt', shirt: '#ffffff', bottom: 'shorts', pants: '#ff9f43',
+  shoes: '#ffffff', shoes2: '#ff5d7a', iris: '#5a3a22', hat: 'party', hatColor: '#ff4f8b', watch: '#ffd23f', seed: 2});
+{ const ft = pat.flowers('#16a59a', '#ffd23f', '#ff5d7a', {r: 0.08}); ft.repeat.set(4, 2); hero.mats.shirt.map = ft; hero.mats.shirt.needsUpdate = true; }
+const vendor = makeActor(scene, {build: 'chubby', skin: '#8a5a3a', hair: '#1a1210', hairStyle: 'bald', beard: 'moustache', top: 'tank', shirt: '#ffd23f', stripes: '#1fb5a5', bottom: 'shorts', pants: '#2f4a8a', shoes: '#ffffff', hat: 'cap', hatColor: '#ffffff', iris: '#3a2418', seed: 5});
+const tourist = makeActor(scene, {build: 'tall', skin: '#f6b9a0', hair: '#f2c14e', hairStyle: 'ponytail', glasses: 'sun', top: 'tee', shirt: '#c58bff', print: '#ffd23f', bottom: 'shorts', pants: '#f4f4f4', shoes: '#3b6fd6', lashes: true, iris: '#3a7ed8', earrings: '#ffd23f', seed: 7});
+const kid = makeActor(scene, {build: 'kid', skin: '#6e452c', hair: '#101018', hairStyle: 'pigtails', bows: '#ff4f8b', top: 'tee', shirt: '#7ee06a', bottom: 'shorts', pants: '#ff5d7a', shoes: '#ffd23f', lashes: true, iris: '#2a1a10', seed: 9});
+// props: cake with ONE big «7» candle; vendor's cooler; tourist's phone; kid's ice cream
+const cake = grp();
+{ const plate = cyl(0.32, 0.3, 0.03, M('#ffffff'), 0, 0.015, 0, cake, false, 28); cyl(0.24, 0.24, 0.17, M('#ff8fb8'), 0, 0.115, 0, cake, true, 28);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const d = sph(0.045, M('#fff4f8'), Math.cos(a) * 0.235, 0.17 - (i % 2) * 0.03, Math.sin(a) * 0.235, cake, false); d.scale.set(1, 1.6, 0.6); }
+  cyl(0.245, 0.245, 0.035, M('#fff4f8'), 0, 0.2, 0, cake, false, 28); cyl(0.16, 0.16, 0.13, M('#fff0d6'), 0, 0.285, 0, cake, true, 24); cyl(0.165, 0.165, 0.03, M('#ff4f8b'), 0, 0.34, 0, cake, false, 24);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; sph(0.03, M('#e8263a'), Math.cos(a) * 0.19, 0.225, Math.sin(a) * 0.19, cake, false); }
+  const sh = new THREE.Shape([[-0.08, 0.22], [0.08, 0.22], [0.08, 0.18], [0.0, 0], [-0.05, 0], [0.028, 0.18], [-0.08, 0.18]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const seven = mesh(new THREE.ExtrudeGeometry(sh, {depth: 0.035, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2}), M('#ffd23f'), 0, 0.355, -0.02, cake, true); seven.scale.setScalar(1.25);
+  cyl(0.004, 0.004, 0.04, M('#222'), 0, 0.355 + 0.22 * 1.25 + 0.02, 0, cake, false, 6); }
+const flame = grp(cake); flame.position.set(0, 0.355 + 0.22 * 1.25 + 0.05, 0);
+{ const f = mesh(new THREE.SphereGeometry(0.035, 12, 10), new THREE.MeshBasicMaterial({color: '#ffb02e'}), 0, 0.02, 0, flame, false); f.scale.set(1, 1.9, 1); const f2 = mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshBasicMaterial({color: '#fff6c4'}), 0, 0.01, 0.01, flame, false); f2.scale.set(1, 1.7, 1); }
+const smoke = [0, 1, 2, 3].map(i => sph(0.04, new THREE.MeshStandardMaterial({color: '#d9d4e6', transparent: true, opacity: 0.7, depthWrite: false}), 0, -50, 0, scene, false));
+const cooler = grp(); { box(0.62, 0.42, 0.38, M('#ffffff'), 0, 0, 0, cooler); box(0.64, 0.08, 0.4, M('#ff5d7a'), 0, 0.2, 0, cooler, false); box(0.5, 0.18, 0.02, M('#1fb5a5'), 0, -0.02, 0.2, cooler, false); }
+const tphone = grp(); { box(0.09, 0.17, 0.014, M('#23262e'), 0, 0, 0, tphone, false); box(0.1, 0.18, 0.01, M('#ff8fb8'), 0, 0, -0.01, tphone, false); box(0.08, 0.15, 0.004, M('#9fd8ff', {e: '#7ac4ff', ei: 0.7}), 0, 0, 0.009, tphone, false); }
+const icecream = grp(); { const c = mesh(new THREE.ConeGeometry(0.05, 0.16, 12), M('#e0a25a'), 0, -0.08, 0, icecream, false); c.rotation.x = Math.PI; sph(0.06, M('#ff8fb8'), 0, 0.02, 0, icecream, false); sph(0.05, M('#fff1c4'), 0, 0.09, 0, icecream, false); }
+// hatched "does not exist" ghost material (screen-space stripes, drawn on top of everything)
+const ghostM = new THREE.MeshBasicMaterial({color: '#2ee6ff', depthTest: false, depthWrite: false, fog: false});
+ghostM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('void main() {', 'void main() {\n  if (mod(gl_FragCoord.x + gl_FragCoord.y, 30.0) < 13.0) discard;'); };
+const heroMeshes = []; [hero.root, cake].forEach(r => r.traverse(o => { if (o.isMesh) { o.userData.m0 = o.material; heroMeshes.push(o); } }));
+let ghosted = false;
+function ghost(on) { if (on === ghosted) return; ghosted = on; heroMeshes.forEach(m => { m.material = on ? ghostM : m.userData.m0; m.renderOrder = on ? 20 : 0; m.castShadow = !on && m.userData.cs0 !== false; }); }
+heroMeshes.forEach(m => m.userData.cs0 = m.castShadow);
+
+const actors = [hero, vendor, tourist, kid];
+// hero holding the cake in front of the chest
+function holdCake(lift = 0) { hero.root.updateMatrixWorld(true); const c = hero.root.localToWorld(v3(0, 0.8 + lift, 0.44)); cake.position.copy(c); cake.rotation.set(0, hero.root.rotation.y, 0);
+  hero.armL.reach(hero.root.localToWorld(v3(-0.25, 0.84 + lift, 0.42))); hero.armR.reach(hero.root.localToWorld(v3(0.25, 0.84 + lift, 0.42))); hero.handL.pose('grip'); hero.handR.pose('grip'); }
+const headW = a => { a.head.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const endW = limb => { limb.end.updateMatrixWorld(true); return limb.end.localToWorld(v3(0, -0.06, 0)); };
+
+// ============================================================ DEATH ============================================================
+fov(42); const death = makeDeath(scene, {fx, camera});
+{ const h = mesh(new THREE.ConeGeometry(0.17, 0.42, 16), M('#ff4f8b'), 0.22, 1.05, 0.05, death.soul, false); h.rotation.z = -0.5; sph(0.06, M('#ffffff'), 0.32, 1.25, 0.05, death.soul, false); }
+const HITP = v3(0, 1.3, HZ);
+const SOULP = v3(1.7, 1.6, HZ + 1.7);
+
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Si', 0], ['naciste', 1], ['un', 2]], [['29', 3, 3, Y], ['DE', 4, 4, Y], ['FEBRERO,', 5, 5, Y]], [['y el día', 6], ['de tu', 9], ['cumpleaños', 11, 11, P]],
+  [['te', 12], ['atropella', 13, 13, O]], [['un', 14], ['CRUCERO,', 15, 15, C]], [['solo hay', 16], ['un', 18]], [['25 %', 19, 21, Y]],
+  [['de', 22], ['probabilidades', 23, 23, C]], [['de que', 24], ['te mueras,', 26, 27, P]], [['porque', 28], ['los otros', 29], ['tres años...', 31, 32, Y]],
+  [['ese día', 33], ['NO EXISTE.', 35, 36, P]], [['Este año,', 37], ['SÍ.', 39, 39, GR]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+let calState = null, heroScr = null;
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0; ghost(false);
+  const sz = shipZ(t); ship.position.set(0, 0, sz); ship.visible = true;
+  const onLand = (t < S2) || (t >= S4 && t < S7b); spray(t, sz, onLand && sz > -66);
+  actors.forEach(a => { a.root.visible = false; a.root.scale.set(1, 1, 1); a.root.rotation.set(0, 0, 0); });
+  cake.visible = true; flame.visible = t < BLOW; cooler.visible = tphone.visible = icecream.visible = false; smoke.forEach(s => s.position.y = -50);
+  flame.scale.set(1 + Math.sin(t * 31) * 0.12, 1 + Math.sin(t * 23) * 0.18, 1); flame.rotation.z = Math.sin(t * 17) * 0.1;
+  foam.forEach(([f, z], i) => f.position.z = z + Math.sin(t * 1.3 + i) * 0.5);
+  calState = null; heroScr = null;
+  let cp, lk, f = 42, shake = 0;
+  const H0 = v3(0, 0, HZ);
+  hero.root.visible = true; hero.root.position.copy(H0);
+  if (t < S2) { // ---------------- S1 HOOK: low angle, the bow and its shadow rush at him, he turns with the cake ----------------
+    const k = smooth(0, 0.55, t); hero.root.rotation.y = lerp(0.6, 0.35, k); hero.stand(t); hero.spine.rotation.x -= 0.12 * k; hero.spine.rotation.y = -0.25 * k;
+    holdCake(0.06 * k); hero.lookAt(v3(-2, 9, sz - 4), 0.55); hero.face.set('panic', 0.4 + 0.6 * k, 'joy'); hero.face.anim(t); hero.squash(-0.05 * k);
+    const pc = smooth(0, 0.8, t); cp = [lerp(1.8, 1.5, pc), 0.65, lerp(8.6, 8.0, pc)]; lk = [-0.4, 3.3, -3]; f = 50; shake = 0.012 + 0.03 * k;
+    sunAt(v3(0, 4, 0), 22, [-6, 30, -34]); heroScr = true;
+  } else if (t < S3) { // ---------------- S2: medium, happy with the cake; ship far on the horizon; vendor waving behind ----------------
+    const k = (t - S2) / (S3 - S2); hero.root.rotation.y = 0.15; hero.stand(t); holdCake(-0.06 + 0.04 * Math.sin(t * 6)); hero.body.position.y += Math.abs(Math.sin(t * 7)) * 0.04;
+    hero.lookAt(camera.position, 0.6); hero.face.set('laugh', 1); hero.face.anim(t);
+    vendor.root.visible = true; vendor.root.position.set(-1.6, 0, -2.6); vendor.root.rotation.y = 0.5; vendor.stand(t); vendor.armR.fk(-0.2, 2.6 + Math.sin(t * 14) * 0.3, 0.4); vendor.handR.pose('open'); vendor.lookAt(headW(hero), 0.7); vendor.face.set('joy', 1); vendor.face.anim(t);
+    cp = [lerp(-0.2, 0.1, k), 1.55, lerp(8.6, 8.1, k)]; lk = [1.0, 1.4, 0]; f = 40; sunAt(v3(0, 1, 2), 10, [-6, 18, -20]);
+  } else if (t < S4) { // ---------------- S3: ECU — blowing the «7» ----------------
+    const k = (t - S3) / (S4 - S3); hero.root.rotation.y = 0.25; hero.stand(t); holdCake(-0.02); hero.lookAt(cake.localToWorld(v3(0, 0.5, 0)), 0.5);
+    const blowing = t > BLOW - 0.35 && t < BLOW + 0.35; hero.face.set(blowing ? 'whistle' : t < BLOW ? 'joy' : 'laugh', 1); hero.face.anim(t);
+    if (t >= BLOW - 0.1 && t < BLOW) flame.rotation.x = -1.2;
+    for (let i = 0; i < 4; i++) { const q = t - BLOW - i * 0.07; if (q > 0 && q < 1.2) { const s = smoke[i]; s.position.copy(flame.getWorldPosition(v3(0, 0, 0))).add(v3(Math.sin(q * 6 + i) * 0.04, q * 0.35, -q * 0.12)); s.scale.setScalar(1 + q * 1.6); s.material.opacity = 0.7 * (1 - q / 1.2); } }
+    cp = [lerp(1.75, 1.6, k), 1.62, lerp(4.75, 4.6, k)]; lk = [0.05, 1.45, HZ]; f = 40; sunAt(v3(0, 1.4, HZ), 4, [-4, 10, -8]);
+  } else if (t < S5) { // ---------------- S4: drone over Copacabana — the ship comes out of the sea across the beach ----------------
+    const k = (t - S4) / (S5 - S4); hero.root.rotation.y = Math.PI; hero.stand(t); holdCake(0); hero.face.set('surprise', 1); hero.face.anim(t);
+    [[vendor, -1.9, -13, 0.1], [tourist, 2.1, -15.5, -0.1], [kid, -0.2, -10.5, 0.05]].forEach(([a, x, z, r], i) => { a.root.visible = true; a.root.position.set(x + r * 2 * k, 0, z + (t - S4) * 5.2); a.root.rotation.y = r; a.walk(t + i, {speed: 2.6, run: 1}); a.face.set('panic', 1); a.face.anim(t); });
+    cp = [lerp(0.5, 0.2, k), lerp(2.9, 2.5, k), lerp(-1.5, 1.2, k)]; lk = [0, lerp(3.4, 3.0, k), -30]; f = 50; sunAt(v3(0, 0, -25), 45, [-12, 40, -30]); shake = 0.02;
+  } else if (t < S6) { // ---------------- S5: ground level — vendor runs with his cooler, tourist films walking backwards ----------------
+    const k = (t - S5) / (S6 - S5); hero.root.visible = false; cake.visible = false;
+    vendor.root.visible = true; vendor.root.position.set(-0.7, 0, -7 + (t - S5) * 6); vendor.root.rotation.y = 0.15; vendor.walk(t, {speed: 2.8, run: 1}); vendor.armL.reach(vendor.root.localToWorld(v3(-0.2, 1.75, 0.15))); vendor.armR.reach(vendor.root.localToWorld(v3(0.2, 1.75, 0.15)));
+    vendor.handL.pose('grip'); vendor.handR.pose('grip'); cooler.visible = true; cooler.position.copy(vendor.root.localToWorld(v3(0, 1.95, 0.1))); cooler.rotation.y = 0.15; vendor.face.set('panic', 1); vendor.face.talk(0.8 + Math.sin(t * 20) * 0.2); vendor.face.anim(t);
+    tourist.root.visible = true; tourist.root.position.set(1.4, 0, -4.4 + (t - S5) * 2.5); tourist.root.rotation.y = Math.PI - 0.2; tourist.walk(t, {speed: 1.4, run: 0.3}); tourist.armR.reach(tourist.root.localToWorld(v3(0.12, 1.75, 0.45))); tourist.handR.pose('grip');
+    tphone.visible = true; tphone.position.copy(endW(tourist.armR)).add(v3(0, 0.06, 0)); tphone.lookAt(v3(0, 6, sz)); tourist.lookAt(v3(0, 9, sz), 0.6); tourist.face.set('surprise', 1, 'joy'); tourist.face.anim(t);
+    cp = [lerp(2.6, 2.2, k), 0.5, lerp(2.4, 2.9, k)]; lk = [-0.6, 3.6, -12]; f = 46; sunAt(v3(0, 1, -5), 16, [-8, 26, -30]); shake = 0.025;
+  } else if (t < S7) { // ---------------- S6: 25 % — from behind/above: he turns, suspicious, the bow approaching ----------------
+    const k = (t - S6) / (S7 - S6); hero.root.rotation.y = lerp(0.6, 0.9, k); hero.stand(t); holdCake(0); hero.lookAt(camera.position, 0.7); hero.face.set('suspicious', 1); hero.face.anim(t);
+    cp = [lerp(3.0, 2.5, k), 1.5, lerp(HZ + 9.4, HZ + 8.8, k)]; lk = [-0.6, 2.2, HZ - 6]; f = 46; sunAt(v3(0, 2, -4), 22, [-8, 26, -30]);
+  } else if (t < S7b) { // ---------------- S7: OTS low — the bow towers in front, the kid points, the tourist films ----------------
+    const k = (t - S7) / (S7b - S7); hero.root.rotation.y = Math.PI + 0.15; hero.stand(t); holdCake(0); hero.lookAt(v3(0, 12, sz), 0.8); hero.face.set('fear', 1); hero.face.anim(t);
+    kid.root.visible = true; kid.root.position.set(-0.8, 0, HZ - 0.2); kid.root.rotation.y = Math.PI - 0.3; kid.stand(t); kid.point(v3(-1, 14, sz), 'R'); kid.lookAt(v3(0, 12, sz), 0.8); kid.face.set('surprise', 1); kid.face.anim(t);
+    kid.armL.reach(kid.root.localToWorld(v3(-0.15, 0.75, 0.25))); kid.handL.pose('grip'); icecream.visible = true; icecream.position.copy(endW(kid.armL)).add(v3(0, 0.1, 0));
+    tourist.root.visible = true; tourist.root.position.set(1.2, 0, HZ - 1.3); tourist.root.rotation.y = Math.PI + 0.35; tourist.stand(t); tourist.armR.reach(tourist.root.localToWorld(v3(0.1, 1.75, 0.45))); tourist.handR.pose('grip');
+    tphone.visible = true; tphone.position.copy(endW(tourist.armR)).add(v3(0, 0.06, 0)); tphone.lookAt(v3(0, 6, sz)); tourist.lookAt(v3(0, 9, sz), 0.6); tourist.face.set('joy', 1); tourist.face.anim(t);
+    cp = [lerp(0.5, 0.3, k), 0.9, lerp(HZ + 4.6, HZ + 4.0, k)]; lk = [0, 5.5, -8]; f = 50; sunAt(v3(0, 2, -2), 18, [-8, 26, -30]); shake = 0.01;
+  } else if (t < S8) { // ---------------- S7b: CU panic, the bow behind ----------------
+    const k = (t - S7b) / (S8 - S7b); hero.root.rotation.y = 0.1; hero.stand(t); holdCake(0); hero.lookAt(camera.position, 0.8); hero.face.set('panic', 1); hero.face.tweak({sweat: 1}); hero.face.anim(t);
+    hero.spine.rotation.x -= 0.1; const sh = Math.sin(t * 40) * 0.02; hero.root.position.x = sh;
+    cp = [lerp(0.5, 0.35, k), 2.35, lerp(HZ + 2.6, HZ + 2.2, k)]; lk = [0, 1.95, HZ]; f = 42; sunAt(v3(0, 1.6, HZ), 5, [-4, 12, -10]); shake = 0.008;
+  } else if (t < S9) { // ---------------- S8: TRIPLE GAG — side view; 2025, 2026, 2027: no 29 Feb, the ship passes through his ghost ----------------
+    const b = Math.min(2, Math.floor((t - S8) / BEAT)), qs = t - S8 - b * BEAT, q = qs / BEAT; const GX = 3.4;
+    hero.root.position.set(GX, 0, HZ); hero.root.rotation.y = Math.PI / 2 - 0.35; hero.stand(t); holdCake(0);
+    const gh = qs > 0.2 && q < 0.84; ghost(gh);
+    if (!gh) { hero.face.set('whistle', 1); hero.lookAt(camera.position, 0.4); const pop = qs < 0.2 ? 0 : clamp((q - 0.84) / 0.1); hero.squash(0.15 * Math.sin(pop * Math.PI)); }
+    else { hero.face.set('surprise', 1); hero.root.position.y = 0.05 * Math.sin(t * 12); }
+    hero.face.anim(t);
+    calState = {year: YEARS[b], k: clamp((qs - 0.02) / 0.18), b};
+    cp = [GX + 10.5, 1.45, HZ - 0.9]; lk = [GX, 1.25, HZ - 0.9]; f = 40; sunAt(v3(GX, 1, HZ), 14, [10, 26, -18]); shake = gh && q > 0.24 && q < 0.8 ? 0.03 : 0.004;
+  } else if (t < S10) { // ---------------- S9: «Este año»: 29 FEB 2028 — solid, slow look to camera, the bow coming ----------------
+    const k = (t - S9) / (S10 - S9); hero.root.rotation.y = 0.05; hero.stand(t); holdCake(0); hero.lookAt(camera.position, 0.9); hero.face.set('embarrassed', 1 - k, 'fear'); hero.face.anim(t);
+    calState = {year: 2028, k: clamp((t - S9) / 0.16), b: 3};
+    cp = [0.0, 2.05, lerp(HZ + 4.4, HZ + 4.0, k)]; lk = [0.45, 1.65, HZ - 2]; f = 42; sunAt(v3(0, 1.5, HZ), 12, [-6, 26, -30]);
+  } else { // ---------------- S10: side view — the bow flattens him; death ----------------
+    if (t < CONTACT) { hero.root.rotation.y = 0.3; hero.stand(t); holdCake(0.1); hero.lookAt(v3(8, 2.2, 10), 0.9); hero.face.set('panic', 1); }
+    else { const q = t - CONTACT; hero.root.position.set(0, 0.2 + q * 0.4, sz + 0.12); hero.root.rotation.y = 0; hero.stand(t); hero.root.scale.set(1.35, 0.94, 0.16);
+      hero.armL.fk(0.1, -2.3, 0.2); hero.armR.fk(0.1, 2.3, 0.2); hero.legL.fk(0, -0.5, 0); hero.legR.fk(0, 0.5, 0); hero.handL.pose('open'); hero.handR.pose('open'); hero.face.set('dizzy', 1); hero.face.tweak({mOpen: 0.8}); }
+    hero.face.anim(t);
+    if (t >= CONTACT) { const q = t - CONTACT; cake.position.set(1.2 + q * 3.5, 1.4 + q * 7 - 9 * q * q, HZ + 1 + q * 4); cake.rotation.set(q * 9, q * 3, q * 6); }
+    cp = [3.2, 1.8, HZ + 8]; lk = [-0.4, 2.6, HZ - 4]; f = 42; sunAt(v3(0, 2, HZ), 16, [-6, 26, -30]); shake = t > IMPACT ? 0.09 * Math.exp(-(t - IMPACT) * 4) : 0.015;
+  }
+  if (!(t >= IMPACT - 0.02 && t < RE)) death.update(-10, 0, HITP);
+  fov(f); setCam(camera, cp, lk, shake, t);
+  if (t >= IMPACT - 0.02 && t < RE) death.update(t, IMPACT, HITP, {word: '¡PLAF!', color: '#ffd21a', soulStart: SOUL, soulPos: SOULP, ringSize: 1.3, punch: 0.15, wordAt: [400, 640], wordScale: 0.78, ring: false});
+}
+
+// ============================================================ OVERLAYS ============================================================
+function rr(x, y, w, h, r) { fx.beginPath(); fx.roundRect(x, y, w, h, r); }
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.55 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe2c4'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, 'rgba(12,16,34,.5)'); g.addColorStop(0.6, 'rgba(12,16,34,.16)'); g.addColorStop(1, 'rgba(12,16,34,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 600); }
+function hstreaks(t, a = 0.5) { fx.save(); fx.globalAlpha = a; for (let i = 0; i < 30; i++) { const y = 420 + (i * 277) % 1100, len = 240 + (i * 71) % 360, x = ((t * (3200 + (i * 131) % 900) + i * 523) % (W + len * 2)) - len; fx.fillStyle = '#ffffff'; fx.fillRect(W - x, y, len, 3 + (i % 3) * 2); } fx.restore(); }
+// a tear-off calendar page: header (year), big day, month
+function page(x, y, s, year, day, mon, hot) { fx.save(); fx.translate(x, y); fx.scale(s, s);
+  fx.fillStyle = 'rgba(8,6,30,.4)'; rr(-150 + 10, -10 + 14, 300, 330, 26); fx.fill(); fx.fillStyle = '#fffaf0'; rr(-150, -10, 300, 330, 26); fx.fill(); fx.lineWidth = 8; fx.strokeStyle = '#171a45'; rr(-150, -10, 300, 330, 26); fx.stroke();
+  fx.fillStyle = hot ? '#1fb55a' : '#e8403a'; rr(-146, -6, 292, 86, [22, 22, 0, 0]); fx.fill(); fx.fillStyle = '#fff'; fx.font = '800 60px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(year, 0, 40);
+  fx.fillStyle = '#171a45'; fx.font = '800 150px B'; fx.fillText(day, 0, 172); fx.font = '800 54px B'; fx.fillStyle = hot ? '#1fb55a' : '#e8403a'; fx.fillText(mon, 0, 272);
+  [-80, 80].forEach(rx => { fx.fillStyle = '#171a45'; rr(rx - 10, -34, 20, 50, 10); fx.fill(); }); fx.restore(); }
+function calendar(cs) { if (!cs) return; const x = 830, y = 480, s = 0.9, k = cs.k;
+  const hot = cs.b === 3, A = ['28', 'FEB'], B = hot ? ['29', 'FEB'] : ['1', 'MAR'];
+  page(x, y, s, cs.year, B[0], B[1], hot && k >= 1);
+  if (k < 1) { const sy = Math.cos(k * Math.PI / 2); fx.save(); fx.translate(x, y - 10 * s); fx.scale(1, Math.max(0.001, sy)); fx.translate(-x, -(y - 10 * s)); page(x, y, s, cs.year, A[0], A[1], false); fx.globalAlpha = 0.25 * k; fx.fillStyle = '#000'; rr(x - 142, y - 10, 284, 313, 24); fx.fill(); fx.restore(); }
+  if (!hot && k >= 1) { fx.save(); fx.translate(x, y + 360); fx.rotate(-0.06); fx.font = '800 46px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; const tx = '29 FEB ✗'; const w = fx.measureText(tx).width + 50;
+    fx.fillStyle = '#171a45'; rr(-w / 2, -36, w, 72, 20); fx.fill(); fx.lineWidth = 6; fx.strokeStyle = '#ff4d5e'; rr(-w / 2, -36, w, 72, 20); fx.stroke(); fx.fillStyle = '#ff4d5e'; fx.fillText(tx, 0, 3); fx.restore(); }
+  if (hot && k >= 1) darkStamp(fx, window.__t, S9 + 0.16, IMPACT, '29 FEB ✓', 'good', {x, y: y + 365, size: 56}); }
+// row of 4 mini years (25 %)
+function miniCal(t, t0, t1) { if (t < t0 || t > t1) return; const out = clamp((t1 - t) / 0.14), Ys = ['2025', '2026', '2027', '2028'];
+  Ys.forEach((yr, i) => { const p = clamp((t - t0 - i * 0.12) / 0.2); if (p <= 0) return; const x = 150 + i * 260, y = 1485, s = easeOutBack(p) * out, hot = i === 3; fx.save(); fx.translate(x, y); fx.scale(s, s);
+    fx.fillStyle = 'rgba(8,6,30,.4)'; rr(-112, -82, 236, 176, 22); fx.fill(); fx.fillStyle = hot ? '#171a45' : '#fffaf0'; rr(-118, -88, 236, 176, 22); fx.fill(); fx.lineWidth = 7; fx.strokeStyle = hot ? '#ffd21a' : '#171a45'; rr(-118, -88, 236, 176, 22); fx.stroke();
+    fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.font = '800 44px B'; fx.fillStyle = hot ? '#ffd21a' : '#171a45'; fx.fillText(yr, 0, -48); fx.font = '800 50px B'; fx.fillStyle = hot ? '#3fe08a' : '#9a95a8'; fx.fillText('29 FEB', 0, 22);
+    if (!hot) { const q = clamp((t - t0 - 0.5 - i * 0.12) / 0.15); fx.strokeStyle = '#ff4d5e'; fx.lineWidth = 14; fx.lineCap = 'round'; fx.beginPath(); fx.moveTo(-70, -50); fx.lineTo(-70 + 140 * q, -50 + 120 * q); fx.stroke(); if (q >= 1) { fx.beginPath(); fx.moveTo(70, -50); fx.lineTo(-70, 70); fx.stroke(); } }
+    fx.restore(); }); }
+function confetti(t, t0) { const q = t - t0; if (q < 0 || q > 1.1) return; const cols = ['#ff4f8b', '#ffd23f', '#4fd3ff', '#7ee06a', '#c58bff', '#ff8a3d'];
+  for (let i = 0; i < 70; i++) { const a = rnd(i) * Math.PI * 2, v = 700 + rnd(i + 1) * 900, x = 380 + Math.cos(a) * v * q, y = 1000 + Math.sin(a) * v * q * 0.7 + 1400 * q * q; fx.save(); fx.translate(x, y); fx.rotate(q * 9 + i); fx.globalAlpha = 1 - q / 1.1; fx.fillStyle = cols[i % 6]; fx.fillRect(-10, -5, 20, 10); fx.restore(); } }
+function overlays(t) {
+  topShade();
+  if (t < S2) darkPill(fx, t, 0, S2 + 0.05, '29 FEB · COPACABANA', {x: 44, y: 480, dot: '#ff4f8b'});
+  whip(t - S2, 1); whip(t - S4, -1); whip(t - S5, 1); whip(t - S6, -1); whip(t - S7, 1); whip(t - S8, -1); whip(t - S9, 1);
+  confetti(t, S2 + 0.02);
+  dataCard(fx, t, S2 + 0.1, S4 - 0.02, 7, {label: 'EDAD: 28 AÑOS', unit: 'CUMPLES', sub: 'DE VERDAD', x: 790, y: 1230, from: 28, dur: 0.6, size: 120});
+  if (t >= S4 && t < S5) darkPill(fx, t, S4 + 0.05, S5, 'COPACABANA · RÍO DE JANEIRO', {x: 44, y: 480, dot: '#3fe08a'});
+  if (t >= S7b && t < S8) {}
+  dataCard(fx, t, S6, S7 + 0.25, 25, {unit: '%', label: 'PROBABILIDAD DE MORIR', from: 100, dur: 0.6, y: 590});
+  miniCal(t, S6 + 0.25, S7 + 0.25);
+  if (t >= S8 && t < S9) { const b = Math.min(2, Math.floor((t - S8) / BEAT)), q = (t - S8 - b * BEAT) / BEAT; if (q > 0.24 && q < 0.8) hstreaks(t, 0.6); }
+  calendar(calState);
+}
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: t => draw2(t >= RE ? (t - RE) * 0.4 : t),
+  after: t => { overlays(t >= RE ? (t - RE) * 0.4 : t); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+const beats = [0, 1, 2].map(b => S8 + b * BEAT);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.16, trim: RE - 0.05, fadeOut: [RE - 0.6, 0.55]},
+  {f: 'sfx/horn.mp3', t: 0.0, v: 0.5, trim: 1.6, fadeOut: [1.2, 0.4]},
+  {f: 'sfx/scrape.mp3', t: 0.0, v: 0.22, trim: S2 + 0.1, fadeOut: [S2 - 0.25, 0.35]},
+  {f: 'sfx/blower.mp3', t: S2 + 0.02, v: 0.45},
+  {f: 'sfx/puff.mp3', t: BLOW - 0.3, v: 0.9},
+  {f: 'sfx/scrape.mp3', t: S4 - 0.05, v: 0.3, fadeOut: [2.6, 0.4]},
+  {f: 'sfx/horn.mp3', t: S4 + 0.05, v: 0.35, trim: 1.4, fadeOut: [1.0, 0.4]},
+  {f: 'sfx/scream.mp3', t: S4 + 0.15, v: 0.3, fadeOut: [1.6, 0.4]},
+  ...beats.flatMap(b => [{f: 'sfx/flip.mp3', t: b, v: 0.8}, {f: 'sfx/pop.mp3', t: b + 0.2, v: 0.7}, {f: 'sfx/whoosh.mp3', t: b + BEAT * 0.22, v: 0.45, trim: 0.9}, {f: 'sfx/pop.mp3', t: b + BEAT * 0.84, v: 0.55}]),
+  {f: 'sfx/whistle.mp3', t: S8 + BEAT * 0.86, v: 0.18, trim: S9 - S8 - BEAT * 0.86, fadeOut: [S9 - S8 - BEAT * 0.86 - 0.3, 0.3]},
+  {f: 'sfx/flip.mp3', t: S9, v: 0.8},
+  {f: 'sfx/horn.mp3', t: S9 + 0.1, v: 0.45, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/impact.mp3', t: CONTACT - 0.02, v: 0.7},
+  {f: 'sfx/harp.mp3', t: SOUL, v: 0.5, trim: RE - SOUL, fadeOut: [RE - SOUL - 0.2, 0.2]},
+  {f: 'sfx/horn.mp3', t: RE, v: 0.45, trim: END - RE},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

@@ -1,0 +1,29 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si naciste un veintinueve de febrero, y el día de tu cumpleaños te atropella un crucero,",
+  "t0": 0.0,
+  "t1": 4.464,
+  "w0": 0,
+  "w1": 15
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "solo hay un veinticinco por ciento de probabilidades de que te mueras, porque los otros tres años... ese día no existe.",
+  "t0": 4.504,
+  "t1": 11.687,
+  "w0": 16,
+  "w1": 36
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[deadpan] Este año, sí.",
+  "t0": 11.887,
+  "t1": 13.226,
+  "w0": 37,
+  "w1": 39
+ }
+]
