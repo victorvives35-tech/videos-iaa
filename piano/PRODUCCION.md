@@ -198,3 +198,19 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Prendas y objetos apilados:** rollos de colores no se leen como ropa. Añade siluetas inequívocas colgando por delante (camiseta plana con mangas y cuello, perneras de vaquero, calcetines).
 - **Efectos que tapan palabras:** tras el render, si `stt_local.py` falla en una palabra corta (un número, un nombre) y la pista de voz sola está bien, hay un efecto encima: adelántalo o bájalo en `window.__audio` y en `timeline.json`, y repite solo `mix2.py` + ffmpeg.
 - **Límite de uso:** los constructores (Opus) comparten el límite de 5 horas; si se cortan, su trabajo queda guardado y se reanudan con un mensaje al mismo agente cuando el límite se restablece, sin lanzar otro.
+
+## Variedad total (desde el vídeo 120) — manda sobre «Ideas (desde el vídeo 108)» y «Reparto fijo de la familia»
+
+**Qué dijo el usuario (11-dic-2026, tras los vídeos 114-119):** «los vídeos se hacen muy repetitivos y los personajes siempre iguales, que están bastante poco currados y siempre trata de lo mismo el vídeo; sé más creativo, original y llamativo».
+
+**Diagnóstico (de Claude):** 12 vídeos seguidos (108-119) con los mismos 4 muñecos de `lib/char2.js`, el mismo tema («lo que dice tu madre»), la misma casa, la misma estructura («¿Sabías que…? … Así que lo más probable es que te quedes sin X y sin Y») y el mismo cierre.
+
+**Normas nuevas (interpretación de Claude; el usuario no dio medidas):**
+- **Mundo, género y protagonista distintos** de los 3 vídeos anteriores. Mundos: animales con vida interior, objetos con cara, mini-mundos dentro de cosas (semáforo, microondas, móvil), historia, prehistoria, espacio, oficina absurda… Géneros: documental de naturaleza, tráiler épico, película de misión/atraco, juicio, noticiario, retransmisión deportiva, cuento.
+- **Familia fija y «frases de madre»: como mucho 1 de cada 5 vídeos.**
+- **Protagonista a medida y currado:** se construye para ESE vídeo (silueta propia, 3-4 accesorios que lo definan, cara expresiva con cejas/párpados/boca de `lib/face.js`). Los humanos salen de `lib/cast.js` (brazos y piernas con codo y rodilla, manos con dedos, tipos de cuerpo, peinados y vestuario variados); `lib/char2.js` queda solo para los vídeos antiguos.
+- **Estructura y cierre variados:** no empezar siempre por «¿Sabías que» ni acabar siempre en «te quedes sin X y sin Y». El narrador cambia de tono según el género (documental susurrado, tráiler grave, comentarista) y el CTA cambia de forma.
+- **Paleta e iluminación propias por vídeo** (noche con neón, atardecer, selva, interior de máquina…): que dos vídeos seguidos no se parezcan en la miniatura.
+- Se mantiene: enseñar titulares antes de cada tanda, gancho en el primer segundo, sfx a medida, revisión con capturas, normas de consumo.
+
+**Ideas descartadas por el usuario en rondas anteriores (no volver a proponer):** «La isla de los calcetines», «El táper de tu madre», «No hay nada de comer», «El cajón de los cables».
