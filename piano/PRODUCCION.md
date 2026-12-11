@@ -217,7 +217,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 
 **Ideas desde el vídeo 120** (el 11-dic-2026 el usuario rechazó la pregunta de selección y dijo «haz las que sean mejores para ti»: elige Claude, sin preguntar):
 - `mosquito` (#120) «El mosquito de las 4:00» — parodia de misión espacial: sala de control de mosquitos, misión tu oreja. ENTREGADO (29,8 s, 23 planos).
-- `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. ENTREGADO (33,0 s, 25 planos).
+- `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. ENTREGADO (33,0 s, 25 planos). **Al usuario NO le gustó**: «siempre han de haber personas, si no queda muy robótico».
 - Siguientes: «El funcionario del semáforo» (mini-oficina dentro del semáforo), «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
@@ -232,3 +232,4 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Bucle de verdad**: los últimos ~0,5 s pueden volver a dibujar la escena en el tiempo del gancho (`draw: t => draw(t >= RE ? (t - RE) * 0.4 : t)`) con un destello: el último fotograma coincide con el primero.
 - **Textos 3D en plano**: un reloj o rótulo que tapa el personaje o corta el borde se recoloca POR PLANO (posición y escala según `t`), no moviendo la cámara. Comprobar que no cae bajo el subtítulo ni bajo el letrero de CTA.
 - **Manos gigantes**: nunca con los dedos apuntando a cámara (se leen como dedos de pie); de perfil o tres cuartos.
+- **Personas siempre** (usuario, 11-dic-2026): ningún vídeo protagonizado solo por objetos/comida/animales con cara. Protagonista humano, con cuerpo entero y en pantalla la mayor parte del tiempo; los objetos con cara, como secundarios. «Fiesta en el microondas» es el ejemplo de lo que NO quiere.
