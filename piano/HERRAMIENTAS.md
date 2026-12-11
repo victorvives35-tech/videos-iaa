@@ -73,3 +73,34 @@ Para que los personajes dejen de ser siempre el mismo muñeco: una cara que act�
 - `gait(t, {speed, run, amp})` → ángulos de un ciclo de andar/correr para `fk` (`legL, legR, armL, armR, bob, lean, sway`).
 - Regla: todo es función pura del tiempo (el render salta a cualquier `t`): llama a `set`/`fk`/`reach`/`pose` en cada fotograma, no acumules estado.
 - Límites: la cara es un «adhesivo» con volumen: en superficies muy pequeñas o muy curvas ajusta `s`, `R` y `lift` (si la boca se hunde, sube `lift`). `reach` no controla el giro de la muñeca: orienta la mano con `hand.g.rotation`.
+
+## Personas de cuerpo entero (`lib/cast.js`, desde el vídeo 122)
+
+Personas hechas a medida sobre `lib/face.js` + `lib/rig.js` (regla «Personas siempre»). Página de prueba: `demo/cast/scene.html`
+(`node snap.js demo/cast/scene.html demo/cast/words.json <dir> 0.4 10.4 20.4`).
+
+```js
+import {makeActor} from '/lib/cast.js';
+const ana = makeActor(scene, {build: 'adult', skin: '#f4c6a4', hair: '#b3261e', hairStyle: 'bob', top: 'shirt', shirt: '#fff',
+  bottom: 'skirt', pants: '#33405c', shoes: '#e8403a', iris: '#3f9b5a', lashes: true, apron: '#ff8fa8', hat: 'chef', seed: 3});
+// cada fotograma (API pura, sin estado): primero UNA pose base, luego retoques encima
+ana.root.position.set(x, 0, z); ana.root.rotation.y = giro;         // pies en el suelo
+ana.stand(t);            // o ana.walk(t, {speed, run: 0..1}) | ana.sit(k, t) | ana.crouch(k) (tras stand)
+ana.armR.reach(puntoMundo); ana.handR.pose('grip');                  // IK; o ana.armR.fk(rx, rz, bend) (rx < 0 = hacia delante)
+ana.point(puntoMundo, 'R'); ana.lookAt(camera.position, 0.6);        // cabeza + ojos
+ana.face.set('panic', k, 'surprise'); ana.face.talk(talkAmt(t, words)); ana.face.anim(t);
+ana.squash(0.2);         // estirar/aplastar desde los pies
+```
+
+- `build`: `adult`, `tall`, `strong`, `chubby`, `teen`, `kid`, `elder` (cambia altura, hombros, barriga, joroba, cabeza).
+- `hairStyle`: `short`, `side`, `spiky`, `curly`, `afro`, `long`, `bob`, `ponytail`, `pigtails`, `bun`, `mohawk`, `balding`, `bald`.
+- `top`: `tee`, `tank`, `hoodie`, `shirt`, `jacket`, `dress`; `bottom`: `pants`, `shorts`, `skirt`. Extras: `tie`, `apron`, `belt`,
+  `stripes`, `print`, `watch`, `earrings`, `bows`, `shoes2`; `beard`: `moustache` | `full` | `goatee`; `glasses`: `round` | `square` | `sun`;
+  `hat`: `cap` | `beanie` | `party` | `chef` (+ `hatColor`).
+- Partes: `root`, `body`, `spine`, `head`, `face`, `armL/R`, `legL/R` (L = x negativo = izquierda de pantalla cuando mira a cámara),
+  `handL/R` (`pose(...)`; `hand.g.rotation.y` gira la palma: `reset()` la deja mirando al muslo), `mats {skin, hair, shirt, pants, shoes}`
+  (recolorear por fotograma: canas, ropa mojada…), `parts {hair, beard, moustache, glasses, hat}` (ocultar/escalar: barba que crece),
+  `dims {hipY, neckY, headY, headR, height, seat}`.
+- Envejecer a alguien: `mats.hair.color.lerpColors(a, b, k)`, `parts.beard.scale.setScalar(k)`, `spine.rotation.x += 0.2 * k` tras la pose base.
+- Sombrero o accesorio propio: colgarlo de `actor.head` (centro de la cabeza en `y = dims.headR * 0.94`). Objeto en la mano: colgarlo de `armR.end`.
+- Cada vídeo define SUS personas (constitución, pelo, ropa, colores, accesorios distintos); no reutilizar el mismo muñeco.
