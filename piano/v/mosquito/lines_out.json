@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[whispers] Cuatro de la mañana. Centro de control de mosquitos.",
+  "t0": 0,
+  "t1": 2.583,
+  "w0": 0,
+  "w1": 8
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "Misión: tu oreja.",
+  "t0": 2.683,
+  "t1": 4.141,
+  "w0": 9,
+  "w1": 11
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Llevan tres semanas preparándola.",
+  "t0": 4.241,
+  "t1": 5.76,
+  "w0": 12,
+  "w1": 15
+ },
+ {
+  "i": 3,
+  "v": "roger",
+  "text": "[shouting] Tres, dos, uno... ¡despegue!",
+  "t0": 5.865,
+  "t1": 9.052,
+  "w0": 16,
+  "w1": 19
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "El piloto no quiere tu sangre. Solo pasar por tu oído, haciendo ruido.",
+  "t0": 9.152,
+  "t1": 12.697,
+  "w0": 20,
+  "w1": 32
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[excited] ¡Contacto! ¡El humano está despierto!",
+  "t0": 12.797,
+  "t1": 14.66,
+  "w0": 33,
+  "w1": 37
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "Y encima... [laughs] se ha pegado él solo. Puntuación máxima.",
+  "t0": 14.76,
+  "t1": 18.625,
+  "w0": 38,
+  "w1": 46
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Enciendes la luz, y aplican el protocolo fantasma: desaparecer.",
+  "t0": 18.725,
+  "t1": 22.493,
+  "w0": 47,
+  "w1": 55
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "Apagas. Te duermes...",
+  "t0": 22.593,
+  "t1": 24.406,
+  "w0": 56,
+  "w1": 58
+ },
+ {
+  "i": 9,
+  "v": "roger",
+  "text": "[whispers] Segunda vuelta.",
+  "t0": 24.556,
+  "t1": 25.576,
+  "w0": 59,
+  "w1": 60
+ },
+ {
+  "i": 10,
+  "v": "harry",
+  "text": "Sígueme... o esta noche van a por ti.",
+  "t0": 25.726,
+  "t1": 28.215,
+  "w0": 61,
+  "w1": 68
+ }
+]
