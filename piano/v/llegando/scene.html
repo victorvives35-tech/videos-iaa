@@ -37,7 +37,7 @@ const HOOK2 = 0.86;                                    // phone ECU -> friend sn
 const S2 = ws(2) - 0.06, S3 = ws(9) - 0.06, S4 = ws(18) - 0.08, ERR = ws(21), S5 = ws(22) - 0.06, S6 = ws(24) - 0.06;
 const S7 = ws(28) - 0.06, S8 = ws(33) - 0.06, S9 = ws(34) - 0.06, S10 = ws(37) - 0.06, S11 = ws(39) - 0.06, STAMP = ws(41) + 0.05, S12 = ws(42) - 0.06;
 const S13 = ws(48) - 0.06, S14 = ws(54) - 0.06, S15 = ws(56) - 0.04, S16 = ws(58) - 0.06, S17 = ws(60) - 0.06, S18 = ws(62) - 0.05;
-const S19 = ws(64) - 0.12, S20 = ws(66) - 0.06, S20B = ws(67) + 0.1, S21 = ws(68) - 0.32, END = we(69) + 0.4, RE = END - 0.5;
+const S19 = ws(64) - 0.12, S20 = ws(66) - 0.06, S20B = ws(67) + 0.1, S21 = ws(68) - 0.32, END = we(69) + 0.55, RE = END - 0.5;
 const CUTS = [HOOK2, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S20B, S21];
 const L = makeLabeler(camera);
 const caption = makeCaptions([
@@ -278,8 +278,8 @@ const BATH = grp(); BATH.position.set(BA, 0, 0); BATH.scale.setScalar(1.45);
   const tray = grp(BATH); tray.position.set(0, 0, -0.9); box(1.3, 0.12, 1.2, M('#fff4e6'), 0, 0.06, 0, tray, 0.03);
   tube([0.0, 2.25, -0.58], [0.0, 2.25, -0.2], 0.03, M('#c9d3e8'), tray); tube([0, 1.0, -0.58], [0, 2.25, -0.58], 0.03, M('#c9d3e8'), tray);
   const hd = mesh(new THREE.CylinderGeometry(0.16, 0.08, 0.08, 18), M('#c9d3e8'), 0, 2.2, -0.15, tray); BATH.head = hd;
-  BATH.glass = mesh(new THREE.PlaneGeometry(1.3, 2.0), new THREE.MeshStandardMaterial({color: '#bfefff', transparent: true, opacity: 0.18, roughness: 0.3, depthWrite: false}), 0, 1.12, 0.62, tray);
-  BATH.frost = mesh(new THREE.PlaneGeometry(1.3, 0.62), new THREE.MeshStandardMaterial({color: '#e8fbff', transparent: true, opacity: 0.88, roughness: 1, depthWrite: false}), 0, 0.43, 0.63, tray);
+  BATH.glass = mesh(new THREE.PlaneGeometry(1.3, 2.0), new THREE.MeshStandardMaterial({color: '#bfefff', transparent: true, opacity: 0.1, roughness: 0.3, depthWrite: false}), 0, 1.12, 0.62, tray);
+  BATH.frost = mesh(new THREE.PlaneGeometry(1.3, 0.62), new THREE.MeshStandardMaterial({color: '#e8fbff', transparent: true, opacity: 0.5, roughness: 1, depthWrite: false}), 0, 0.43, 0.63, tray);
   tube([-0.65, 0.12, 0.62], [-0.65, 2.12, 0.62], 0.02, M('#c9d3e8'), tray); tube([0.65, 0.12, 0.62], [0.65, 2.12, 0.62], 0.02, M('#c9d3e8'), tray);
   const mr = K.mirror({frame: '#ffc928'}); mr.position.set(-1.4, 1.5, -1.69); BATH.add(mr);
   const sk = K.counter({w: 0.9, body: '#ff7a59', sink: true}); sk.position.set(-1.4, 0, -1.35); sk.scale.setScalar(0.8); BATH.add(sk);
@@ -335,7 +335,7 @@ function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, talk = 0, tw
 const say = (t, i0, i1) => talkAmt(t, WORDS.slice(i0, i1 + 1), VO);
 const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
 function tap(a, t, sp = 9) { a.legR.fk(-0.15, 0.03, 0.25 + 0.25 * Math.max(0, Math.sin(t * sp))); }
-function watchL(a, t, k = 1) { a.armL.fk(-1.25 * k, -0.55 * k, 2.0 * k); a.handL.pose('fist'); }
+function watchL(a, t, k = 1, low = false) { if (low) a.armL.fk(-0.8 * k, -0.3 * k, 1.7 * k); else a.armL.fk(-1.25 * k, -0.55 * k, 2.0 * k); a.handL.pose('fist'); }
 function age(t) { // protagonist ageing (stubble -> beard, greying hair, glasses)
   const k = t < S10 ? 0 : t < S13 ? 0.25 : t < S15 ? 0.55 : t < S16 ? 0.85 : 1;
   PRO.parts.beard.visible = PRO.parts.moustache.visible = k > 0.05; PRO.parts.beard.scale.setScalar(lerp(0.94, 1.0, k)); PRO.parts.moustache.scale.setScalar(lerp(0.85, 1, k));
@@ -397,7 +397,7 @@ function draw(t) {
   // ---------------------------------------------------------------- S4 «Esto es un error»: CU, he turns to camera
   if (t < S5) { era('day'); const q = smooth(S4, S5, t);
     put(PRO, SP.x, SP.z, 0.1).stand(t, {seed: 1}); watchL(PRO, t, 1 - smooth(S4 + 0.1, S4 + 0.5, t)); tap(PRO, t);
-    const hp = headW(PRO); cam([hp.x + 0.15, hp.y - 0.1, hp.z + lerp(2.5, 2.1, q)], [hp.x, hp.y - 0.35, hp.z], 40, t > ERR && t < ERR + 0.25 ? 0.03 : 0.004, t);
+    const hp = headW(PRO); cam([hp.x + 0.15, hp.y - 0.1, hp.z + lerp(2.9, 2.5, q)], [hp.x, hp.y - 0.14, hp.z], 40, t > ERR && t < ERR + 0.25 ? 0.03 : 0.004, t);
     PRO.lookAt(camera.position, 0.7); fc(PRO, t, t < ERR ? 'suspicious' : 'surprise', 1, 'neutral', {at: camera.position, tw: t > ERR ? {mOpen: 0.5} : null}); sunAt(SP, 5, [0.6, 1, 0.9]); return; }
   // ---------------------------------------------------------------- S5 ① SIÉNTATE: unfolds the beach chair and sits
   if (t < S6) { era('day'); const q = smooth(S5, S6, t), open = smooth(S5 + 0.1, S5 + 0.55, t), sit = smooth(S5 + 0.55, S5 + 0.95, t);
@@ -408,11 +408,11 @@ function draw(t) {
     put(W2, 0.6, 3.6, -0.3).stand(t, {seed: 6}); watchL(W2, t); tap(W2, t, 11); fc(W2, t, 'suspicious', 1, 'neutral', {at: PRO.head.getWorldPosition(v3())});
     cam([lerp(0.6, 0.0, q), 1.5, lerp(7.6, 7.0, q)], [-2.4, 1.0, 2.9], 38); sunAt(SP, 6, [0.6, 1, 0.9]); return; }
   // ---------------------------------------------------------------- S7 ② ACAMPA: night, tent, he zips it (wide low drone)
-  if (t < S8) { era('night'); const q = smooth(S7, S8, t); TENT.visible = true; FIRE.visible = true; fireAnim(t);
+  if (t < S8) { era('night'); const q = smooth(S7, S8, t); TENT.visible = true; FIRE.visible = true; fireAnim(t); FIRE.light.intensity = 3.0 + Math.sin(t * 23) * 0.5;
     const zip = smooth(S7 + 0.25, S7 + 1.1, t); TENT.door.visible = true; TENT.puller.position.y = lerp(0.2, 1.25, zip);
-    const door = TENT.localToWorld(v3(0.15, 0, 1.75)); put(PRO, door.x, door.z, 0.12 + Math.PI).stand(t, {seed: 1}); PRO.crouch(0.35); PRO.armR.reach(TENT.localToWorld(v3(0, TENT.puller.position.y, 1.36))); PRO.handR.pose('grip'); PRO.armL.fk(-0.8, -0.3, 1.2);
-    fc(PRO, t, 'joy', 1); PRO.lookAt(camera.position, 0.3);
-    cam([lerp(5.5, 3.2, q), lerp(5.0, 3.0, q), lerp(13, 10, q)], [-2.0, 2.3, 2.6], 42); sunAt(v3(-2, 0, 3), 8, [-0.4, 1, 0.7]); return; }
+    const door = TENT.localToWorld(v3(0.15, 0, 1.75)); put(PRO, door.x + 0.35, door.z + 0.05, Math.PI - 1.0).stand(t, {seed: 1}); PRO.crouch(0.35); PRO.armR.reach(TENT.localToWorld(v3(0, TENT.puller.position.y, 1.36))); PRO.handR.pose('grip'); PRO.armL.fk(-0.8, -0.3, 1.2);
+    fc(PRO, t, 'joy', 1); PRO.lookAt(camera.position, 0.9);
+    cam([lerp(2.4, 1.4, q), lerp(2.9, 2.2, q), lerp(9.0, 7.6, q)], [-2.1, 1.3, 3.2], 40); sunAt(v3(-2, 0, 3), 8, [0.7, 0.9, 1.0]); return; }
   // ---------------------------------------------------------------- S8 campfire + marshmallow
   if (t < S9) { era('night'); const q = smooth(S8, S9, t); TENT.visible = true; FIRE.visible = true; fireAnim(t); FIRE.light.intensity = 3.5 + Math.sin(t * 23) * 0.6;
     const cp = v3(-2.5, 0, 4.2); chairAt(cp, 1.0, PRO.dims.seat, 1); put(PRO, cp.x + Math.sin(1.0) * 0.12, cp.z + Math.cos(1.0) * 0.12, 1.0).sit(1, t); PRO.legL.fk(-1.25, -0.1, 0.9); PRO.legR.fk(-1.25, 0.1, 0.9);
@@ -444,7 +444,7 @@ function draw(t) {
     PRO.lookAt(PART.head.getWorldPosition(v3()), 0.6 * look); PART.lookAt(PRO.head.getWorldPosition(v3()), 0.7 * look);
     fc(PRO, t, 'love', look, 'joy', {at: PART.head.getWorldPosition(v3())}); fc(PART, t, 'love', look, 'joy', {at: PRO.head.getWorldPosition(v3())});
     { const p = kp(-1.35, 2.4); put(W1, p.x, p.z, ry + Math.PI - 0.4).stand(t, {seed: 5}); W1.armR.fk(-1.2, 0.2, 0.6); fc(W1, t, 'neutral'); }
-    const c = kp(lerp(0.45, 0.15, q), lerp(4.6, 4.2, q)), l = kp(0.05, 0.0); cam([c.x, 1.85, c.z], [l.x, 1.55, l.z], 40); sunAt(KO.position, 6, [0.5, 1, 0.9]); return; }
+    const c = kp(lerp(0.45, 0.15, q), lerp(4.6, 4.2, q)), l = kp(0.05, 0.0); cam([c.x, 1.85, c.z], [l.x, 1.7, l.z], 40); sunAt(KO.position, 6, [0.5, 1, 0.9]); return; }
   // ---------------------------------------------------------------- S13 ④ wedding under the gate (spring)
   if (t < S14) { era('spring'); const q = smooth(S13, S14, t); BOW.visible = true; VEIL.visible = true; PACK.visible = false;
     put(PRO, -0.72, 2.2, 0.6).stand(t, {seed: 1}); put(PART, 0.72, 2.2, -0.6).stand(t, {seed: 3});
@@ -484,17 +484,17 @@ function draw(t) {
   // ---------------------------------------------------------------- S18 slippers + cane: the old friend arrives (low tracking)
   if (t < S19) { const q = (t - S18) / (S19 - S18); family(t, false); const x = lerp(3.2, 1.9, q);
     friendOld(t, x, 4.0, -Math.PI / 2 + 0.25, 'walk');
-    cam([x + 0.7, 0.55, 7.4], [x - 0.4, 0.7, 4.0], 36); sunAt(v3(x, 0, 4), 4, [-0.7, 0.55, 0.7]); return; }
+    cam([x + 0.7, 0.6, 8.4], [x - 0.4, 1.2, 4.0], 36); sunAt(v3(x, 0, 4), 4, [-0.7, 0.55, 0.7]); return; }
   // ---------------------------------------------------------------- S19 «Perdona, tío...»
   if (t < S20) { const q = smooth(S19, S20, t); family(t, false); friendOld(t, 0.9, 4.0, -0.75, 'sorry');
-    const hp = headW(FRold); cam([hp.x - lerp(0.2, 0.35, q), hp.y - 0.2, hp.z + lerp(3.6, 3.2, q)], [hp.x - 0.15, hp.y - 0.5, hp.z], 40); sunAt(v3(0.9, 0, 4), 4, [-0.7, 0.55, 0.7]); return; }
+    const hp = headW(FRold); cam([hp.x - lerp(0.2, 0.35, q), hp.y - 0.2, hp.z + lerp(3.6, 3.2, q)], [hp.x - 0.15, hp.y - 0.22, hp.z], 40); sunAt(v3(0.9, 0, 4), 4, [-0.7, 0.55, 0.7]); return; }
   // ---------------------------------------------------------------- S20 «...había tráfico» over the shoulder + family reactions
   if (t < S20B) { family(t, true); friendOld(t, 0.9, 4.0, -0.9, 'watch'); const q = smooth(S20, S20B, t);
-    const hp = headW(FRold); cam([hp.x - lerp(1.3, 1.1, q), hp.y - 0.7, hp.z + 2.6], [hp.x - 0.1, hp.y - 0.45, hp.z], 40); sunAt(v3(0.9, 0, 4), 4, [-0.7, 0.55, 0.7]); return; }
+    const hp = headW(FRold); cam([hp.x - lerp(1.3, 1.1, q), hp.y - 0.7, hp.z + 3.0], [hp.x - 0.1, hp.y - 0.15, hp.z], 40); sunAt(v3(0.9, 0, 4), 4, [-0.7, 0.55, 0.7]); return; }
   if (t < S21) { family(t, true); friendOld(t, 0.9, 4.0, -0.9, 'watch'); const q = smooth(S20B, S21, t);
-    cam([lerp(-0.6, -1.0, q), 2.7, lerp(9.0, 8.6, q)], [-3.0, 1.0, 2.8], 40, t < S20B + 0.2 ? 0.02 : 0, t); sunAt(v3(-3, 0, 3), 6, [-0.7, 0.55, 0.7]); return; }
+    cam([lerp(-1.3, -1.6, q), 2.6, lerp(9.2, 8.8, q)], [-3.3, 1.05, 2.8], 40, t < S20B + 0.2 ? 0.02 : 0, t); sunAt(v3(-3, 0, 3), 6, [-0.7, 0.55, 0.7]); return; }
   // ---------------------------------------------------------------- S21 LOOP: a grandchild's phone buzzes «¡Estoy llegando!»
-  { family(t, false, true); put(TEEN, -1.6, 3.4, 0).stand(t, {seed: 17}); PHONE.scr.map = CHAT2;
+  { family(t, false, true); put(TEEN, -2.6, 5.9, 0).stand(t, {seed: 17}); PHONE.scr.map = CHAT2;
     const hp = headW(TEEN); cam([hp.x + 0.05, hp.y - 0.12, hp.z + 2.3], [hp.x + 0.06, hp.y - 0.22, hp.z], 42, 0.004, t);
     holdPhone(TEEN, t, 1); TEEN.armL.fk(-1.0, -0.5, 1.5); TEEN.handL.pose('thumbsUp'); TEEN.head.rotation.z = 0.12; fc(TEEN, t, 'laugh', 1, 'joy', {look: [0.1, -0.1]}); sunAt(v3(-1.6, 0, 3.4), 5, [-0.7, 0.55, 0.7]); }
 }
@@ -525,15 +525,15 @@ function showerShot(t) { // friend singing in the shower with a rubber duck as a
   FR.armL.fk(-2.4 + Math.sin(t * 6) * 0.2, -0.9, 0.5); FR.handL.pose('open');
   fc(FR, t, 'joy', 1, 'laugh', {tw: {lidU: 0.85, mOpen: 0.4 + 0.5 * Math.abs(Math.sin(t * 7))}});
   const hd = BATH.head.getWorldPosition(v3()); WATER.forEach((w, i) => { w.visible = true; const ph = ((t * 2.2 + rnd(i)) % 1); w.position.set(hd.x + (rnd(i + 1) - 0.5) * 0.55, hd.y - 0.3 - ph * 2.4, hd.z + (rnd(i + 2) - 0.5) * 0.4 + 0.15); });
-  STEAM.forEach((s, i) => { s.visible = true; const ph = ((t * 0.25 + rnd(i)) % 1); const sd = i % 2 ? 1 : -1; s.position.set(p.x + sd * (0.9 + rnd(i + 4) * 0.8), 0.8 + ph * 3.4, p.z - 0.3 + rnd(i + 6) * 0.6); s.scale.setScalar(0.5 + ph * 0.9); s.material.opacity = 0.16 * Math.sin(ph * Math.PI); });
+  STEAM.forEach((s, i) => { s.visible = true; const ph = ((t * 0.25 + rnd(i)) % 1); const sd = i % 2 ? 1 : -1; s.position.set(p.x + sd * (0.9 + rnd(i + 4) * 0.8), 0.8 + ph * 3.4, p.z - 0.3 + rnd(i + 6) * 0.6); s.scale.setScalar(0.5 + ph * 0.9); s.material.opacity = 0.08 * Math.sin(ph * Math.PI); });
   const hp = headW(FR); cam([hp.x + lerp(0.7, 0.4, q), hp.y - 0.15, hp.z + lerp(3.6, 3.1, q)], [hp.x, hp.y - 0.55, hp.z], 40); sunAt(p, 4, [0.3, 1, 0.8]);
 }
 function family(t, react, loop = false) { // 40 years later: elder protagonist in the SAME beach chair, his wife, son, grandchildren
   const cp = v3(SP.x, 0, SP.z + 0.1), f = react ? 0.72 : 1; const stand = react ? smooth(S20 + 0.1, S20 + 0.45, t) : 0;
   chairAt(cp, 0.25, PROold.dims.seat, 1);
-  put(PROold, cp.x + Math.sin(0.25) * (0.12 + 0.35 * stand), cp.z + Math.cos(0.25) * (0.12 + 0.35 * stand), 0.25 + 0.6 * stand);
+  put(PROold, cp.x + Math.sin(0.25) * (0.12 + 0.35 * stand), cp.z + Math.cos(0.25) * (0.12 + 0.35 * stand), 0.25 + 0.2 * stand);
   if (stand < 0.5) { PROold.sit(1 - stand * 2, t); fc(PROold, t, react ? 'anger' : 'sleepy', 1, 'neutral', {look: [0.3, 0]}); PROold.armR.fk(-0.5, 0.1, 0.5); }
-  else { PROold.stand(t, {seed: 11}); PROold.armR.fk(-2.4 + Math.sin(t * 16) * 0.25, 0.3, 1.2); PROold.handR.pose('fist'); PROold.armL.fk(-0.3, -0.5, 0.6); fc(PROold, t, 'rage', 1, 'anger', {at: FRold.head.getWorldPosition(v3()), tw: {vein: 1}}); PROold.lookAt(FRold.head.getWorldPosition(v3()), 0.6); }
+  else { PROold.stand(t, {seed: 11}); PROold.armR.fk(-2.4 + Math.sin(t * 16) * 0.25, 0.3, 1.2); PROold.handR.pose('fist'); PROold.armL.fk(-0.3, -0.5, 0.6); fc(PROold, t, 'rage', 1, 'anger', {at: FRold.head.getWorldPosition(v3()), tw: {vein: 1}}); PROold.lookAt(FRold.head.getWorldPosition(v3()), 0.25); }
   put(PARTold, cp.x + 1.05 * f, cp.z - 0.35, -0.15).stand(t, {seed: 13});
   if (react) { PARTold.armR.reach(headW(PARTold).add(v3(0.05, -0.05, 0.38))); PARTold.handR.pose('open'); fc(PARTold, t, 'disgust', 1, 'sad', {look: [0, -0.5]}); }
   else { PARTold.armR.reach(PROold.head.getWorldPosition(v3()).add(v3(0.25, -0.5, 0))); PARTold.handR.pose('relaxed'); fc(PARTold, t, 'joy', 0.8, 'neutral', {look: [0.4, 0]}); }
@@ -555,7 +555,7 @@ function friendOld(t, x, z, ry, mode) {
   if (mode === 'walk') { const ph = Math.sin(t * 0.7 * Math.PI * 2); tip.add(v3(0.1 * ph, 0, 0.12)); }
   caneAt(hand, tip);
   if (mode === 'sorry') { a.armL.reach(headW(a).add(v3(-0.35, 0.2, -0.1))); a.handL.pose('open'); fc(a, t, 'embarrassed', 1, 'joy', {talk: say(t, 64, 67), at: camera.position}); a.lookAt(camera.position, 0.4); }
-  if (mode === 'watch') { const w = smooth(S20, S20 + 0.3, t); watchL(a, t, w); a.lookAt(a.armL.end.getWorldPosition(v3()), 0.6 * w); fc(a, t, 'neutral', 1, 'sleepy', {talk: say(t, 64, 67), look: [0, -0.5]}); }
+  if (mode === 'watch') { const w = smooth(S20, S20 + 0.3, t); watchL(a, t, w, true); a.lookAt(a.armL.end.getWorldPosition(v3()), 0.45 * w); fc(a, t, 'neutral', 1, 'sleepy', {talk: say(t, 64, 67), look: [0, -0.5]}); }
 }
 
 // ============================================================ OVERLAYS ============================================================
@@ -580,9 +580,9 @@ function overlays(t) {
   if (t >= HOOK2 && t < S2) { for (let i = 0; i < 3; i++) ono(t, HOOK2 + 0.1 + i * 0.22, S2, 700 + i * 70, 1050 - i * 110, 'Z', {size: 90 + i * 26, rot: 0.15, col: '#7fe3ff'}); ono(t, HOOK2 + 0.05, S2, 330, 1420, 'RONC...', {size: 96, rot: -0.12}); }
   // place + data
   darkPill(fx, t, S2 + 0.1, S3 - 0.05, 'PUERTA DE BRANDEMBURGO · BERLÍN', {x: 60, y: 480, dot: '#ff4d5e', size: 38});
-  dataCard(fx, t, ws(7) - 0.05, S3 - 0.04, 'SIGUE EN CASA', {label: '«ESTOY LLEGANDO» =', y: 1330, size: 96, color: '#ffd21a'});
+  dataCard(fx, t, ws(7) - 0.05, S3 - 0.04, 'SIGUE EN CASA', {label: '«ESTOY LLEGANDO» =', y: 1650, size: 96, color: '#ffd21a'});
   if (t >= S3 && t < S21) darkPill(fx, t, S3 + 0.05, S21 - 0.02, `ESPERA: ${timerText(t)}`, {x: 60, y: 480, dot: '#ffd21a', size: 42});
-  darkStamp(fx, t, ERR - 0.04, S5 - 0.04, 'ERROR', 'bad', {y: 1290});
+  darkStamp(fx, t, ERR - 0.04, S5 - 0.04, 'ERROR', 'bad', {y: 1470});
   // steps
   stepPill(fx, t, S5 + 0.05, S7 - 0.03, 1, 'SIÉNTATE'); stepPill(fx, t, S7 + 0.05, S10 - 0.03, 2, 'ACAMPA'); stepPill(fx, t, S10 + 0.05, S13 - 0.03, 3, 'EMPADRÓNATE'); stepPill(fx, t, S13 + 0.05, S16 - 0.03, 4, 'FORMA UNA FAMILIA');
   // friend inserts
@@ -600,7 +600,7 @@ function overlays(t) {
   if (t >= S16 && t < S17) { fx.save(); fx.globalAlpha = 0.18; fx.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) fx.fillRect(0, ((t * 4000 + i * 240) % H), W, 3); fx.restore(); ono(t, S16 + 0.05, S17, 830, 1420, '⏩', {size: 110, rot: 0, col: '#ffffff'}); }
   // finale
   darkStamp(fx, t, ws(60) - 0.04, ws(61) - 0.08, 'FINALMENTE', 'good', {y: 1420, size: 76});
-  dataCard(fx, t, ws(61) - 0.05, S19 - 0.05, 40, {label: 'TIEMPO ESPERANDO', unit: 'AÑOS', from: 0, dur: 0.6, y: 1400, size: 120});
+  dataCard(fx, t, ws(61) - 0.05, S18 - 0.04, 40, {label: 'TIEMPO ESPERANDO', unit: 'AÑOS', from: 0, dur: 0.6, y: 1400, size: 120});
   if (t >= S18 && t < S19) { const ph = (t * 0.7 * 2) % 1; if (ph < 0.25) ono(t, t - 0.01, t + 0.2, 300, 1450, 'TOC', {size: 80, rot: -0.1, col: '#ffffff'}); }
   if (t >= S20 && t < S21) { ono(t, S20B + 0.05, S21, 260, 1330, 'JA JA JA', {size: 66, rot: -0.12, col: '#ffe066'}); ono(t, S20B + 0.1, S21, 600, 1470, '¡¿CUARENTA AÑOS?!', {size: 62, rot: 0.06, col: '#ff4d5e'}); }
   if (t >= S21) { buzz(t, L2(PHONE.getWorldPosition(v3())), 250); ono(t, S21 + 0.05, END, 820, 1180, 'BZZ', {size: 96, rot: 0.15, col: '#ffffff'}); }
@@ -609,7 +609,7 @@ function overlays(t) {
 }
 function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); }
 
-window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: t => draw(t >= RE ? (t - RE) * 0.4 : t), after});
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: the first places this shot's camera, so lookAt(camera.position) never aims at the previous shot's camera on a cut
 window.__TOTAL = +END.toFixed(2);
 window.__CUTS = CUTS;
 window.__audio = [
