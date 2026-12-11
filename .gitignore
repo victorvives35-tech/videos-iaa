@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+# intermediate render files (final videos live in output/)
+build/
+work/
+models/
+*.gguf
+*.safetensors
+*.onnx
