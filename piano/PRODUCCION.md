@@ -217,10 +217,18 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 
 **Ideas desde el vídeo 120** (el 11-dic-2026 el usuario rechazó la pregunta de selección y dijo «haz las que sean mejores para ti»: elige Claude, sin preguntar):
 - `mosquito` (#120) «El mosquito de las 4:00» — parodia de misión espacial: sala de control de mosquitos, misión tu oreja. ENTREGADO (29,8 s, 23 planos).
-- `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. EN CONSTRUCCIÓN.
+- `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. ENTREGADO (33,0 s, 25 planos).
 - Siguientes: «El funcionario del semáforo» (mini-oficina dentro del semáforo), «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
 **Aclaración del usuario (11-dic-2026, tras el vídeo 120):** «no han de ser todas diferentes, pero no tan repetitivas; mezcla todos los estilos de vídeos desde el primero súper básico hasta ahora y ve haciendo a medida que te pida, pero todos con la calidad de ahora».
 - Rotar los formatos de toda la historia del canal: (1) básico «lo más probable es que te mueras» con `lib/death.js`; (2) lugares conocidos del mundo; (3) «te quedes sin X y sin Y»; (4) instrucciones absurdas con pasos numerados; (5) Lo Que Pasa («NUNCA hagas esto», «la mayoría lo hace MAL», datos en píldoras); (6) súper simples con porcentaje; (7) la familia; (8) mundos nuevos (mosquito, microondas). No repetir el mismo formato en vídeos seguidos.
 - Se hacen cuando el usuario los pide, no por tandas propias. Calidad de los 120+: personajes a medida con `lib/face.js` y `lib/rig.js` (también al rehacer formatos antiguos: nada de `lib/char2.js` tal cual).
+
+## Lecciones de los vídeos 120-121 (aplicar siempre)
+- **`tts_multi.py` deshace el tempo**: tras regrabar una línea, ejecutar SIEMPRE `python3 voice_tempo.py v/<nombre>` (y los `tighten.py`/`pad.py` del vídeo si existen) antes de mirar tiempos o capturas.
+- **Regrabar sin romper cortes**: al cambiar el texto de una línea, mantener el MISMO número de palabras (los cortes usan índices `ws(i)`) y actualizar el texto del subtítulo en `segs`.
+- **Susurros**: `[whispers]` se come consonantes («Todos» → «Dos»). Para frases clave usar `[urgent]` u otra etiqueta con voz plena; el remate nunca susurrado.
+- **Bucle de verdad**: los últimos ~0,5 s pueden volver a dibujar la escena en el tiempo del gancho (`draw: t => draw(t >= RE ? (t - RE) * 0.4 : t)`) con un destello: el último fotograma coincide con el primero.
+- **Textos 3D en plano**: un reloj o rótulo que tapa el personaje o corta el borde se recoloca POR PLANO (posición y escala según `t`), no moviendo la cámara. Comprobar que no cae bajo el subtítulo ni bajo el letrero de CTA.
+- **Manos gigantes**: nunca con los dedos apuntando a cámara (se leen como dedos de pie); de perfil o tres cuartos.
