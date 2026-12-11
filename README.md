@@ -42,7 +42,11 @@ $REN pipeline/build_episode.py --series $S --episode 1 --work $B --out output \
     --song MI_CANCION.mp4 --song-loop 6.05,20.85
 ```
 
-La generación de imágenes ocupa ~14 GB de RAM: no lances voces ni montaje a la vez.
+La generación de imágenes ocupa ~10 GB de RAM (el modelo se compila con tamaño fijo): no lances voces ni montaje a la vez.
+
+Truco para ir más rápido: si existe `$B/face_boxes.json` con `{"s02": [x0, y0, x1, y1], ...}` (la caja de la cara del
+personaje que habla en cada plano, en píxeles del plano de 576×1024), las variantes de boca y parpadeo solo vuelven a
+generar ese recorte a 512×512 y lo pegan en su sitio: ~3 veces más rápido y con más detalle en la boca.
 
 Los modelos (unos 20 GB) se descargan de Hugging Face en `/home/user/models` y no están en el repositorio.
 Para cambiar a voces de ElevenLabs basta con sustituir `pipeline/tts.py` por otro que escriba el mismo `manifest.json`.

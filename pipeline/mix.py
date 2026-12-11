@@ -94,7 +94,7 @@ def loudnorm(src, dst, target=-14.0, tp=-1.0):
     subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", f, "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", dst])
 
 
-def mix(tl, out, duck_db=-9.0):
+def mix(tl, out, duck_db=-5.0):
     n = int(np.ceil(tl["duration"] * SR))
     voice = np.zeros((n, 2), np.float32)
     for v in tl.get("voices", []):

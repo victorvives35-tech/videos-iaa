@@ -21,7 +21,9 @@ Edit / character consistency (FLUX.2 klein reference conditioning)
 Batch (model stays loaded, jobs rendered sequentially)
     --batch jobs.json      a list of jobs, or {"defaults": {...}, "jobs": [...]}.
                            Job keys: prompt, out, width, height, seed, steps,
-                           ref (string or list), align_to.
+                           ref (string or list), align_to, crop ([x0,y0,x1,y1] box of the
+                           reference to edit: only that region is re-rendered, at up to
+                           512 px, and pasted back; much faster for mouth/blink variants).
                            Text-only jobs are rendered first, then the jobs with refs
                            (in file order), because each kind needs its own pipeline
                            and only one fits in RAM. --keep-order disables this.
@@ -50,6 +52,7 @@ CONFIG = {
     "steps": 4,              # the model is distilled for 4 steps
     "seed": 42,
     "size_multiple": 16,     # FLUX.2 latent grid
+    "crop_size": 512,        # edits with a "crop" box are rendered at most this big (fast: ~4x fewer tokens)
     # references bigger than this many pixels are downscaled (their tokens cost time)
     "ref_max_pixels": 576 * 1024,
     # RAM guards for jobs with --ref (measured on the 15 GB box):
@@ -59,7 +62,7 @@ CONFIG = {
     # So edits above max_edit_output_pixels are refused instead of crashing the batch, and
     # the reference is downscaled when output + reference pixels exceed max_total_pixels.
     "max_edit_output_pixels": 576 * 1024,
-    "max_total_pixels": 1_200_000,
+    "max_total_pixels": int(os.environ.get("FRUTI_MAX_TOTAL_PIXELS", "1200000")),
     "min_ref_pixels": 200_000,
     # text appended to every prompt (leave empty to pass prompts untouched)
     "prompt_suffix": "",
@@ -99,11 +102,12 @@ class Engine:
 
     def __init__(self, model_dir, device):
         self.model_dir, self.device = model_dir, device
-        self.kind, self.pipe = None, None
+        self.kind, self.pipe, self.static = None, None, False
         self.load_s = 0.0
 
-    def get(self, kind):
-        if self.kind == kind:
+    def get(self, kind, width, height):
+        key = (kind, width, height)
+        if self.kind == key:
             return self.pipe
         import openvino_genai as ov_genai
         if self.pipe is not None:
@@ -111,12 +115,35 @@ class Engine:
             gc.collect()
         t = time.time()
         cls = ov_genai.Text2ImagePipeline if kind == "t2i" else ov_genai.Image2ImagePipeline
-        self.pipe = cls(self.model_dir, self.device)
-        self.kind = kind
+        try:
+            # Static shapes: the CPU plugin plans memory once, which cuts RAM by about 3-4 GB
+            # compared with dynamic shapes (needed to stay under the 14.3 GB limit of this box).
+            pipe = cls(self.model_dir)
+            pipe.reshape(1, height, width, pipe.get_generation_config().guidance_scale)
+            pipe.compile(self.device)
+            self.static = True
+        except Exception as e:                                   # older runtime: dynamic shapes
+            log(f"[gen_image] static reshape failed ({e!r}); using dynamic shapes")
+            pipe = cls(self.model_dir, self.device)
+            self.static = False
+        self.pipe = pipe
+        self.kind = key
         dt = time.time() - t
         self.load_s += dt
-        log(f"[gen_image] loaded {kind} pipeline in {dt:.1f}s")
+        log(f"[gen_image] loaded {kind} pipeline {width}x{height} in {dt:.1f}s")
         return self.pipe
+
+
+def fit_canvas(im, w, h):
+    """Letterbox an image into a w x h white canvas (used to give references the output size)."""
+    from PIL import Image
+    if im.size == (w, h):
+        return im
+    s = min(w / im.width, h / im.height)
+    r = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    canvas = Image.new("RGB", (w, h), (255, 255, 255))
+    canvas.paste(r, ((w - r.width) // 2, (h - r.height) // 2))
+    return canvas
 
 
 def load_ref(path, out_w, out_h):
@@ -185,12 +212,23 @@ def render(engine, job):
         refs = [refs]
     out = job["out"]
 
-    if refs and width * height > CONFIG["max_edit_output_pixels"]:
-        raise ValueError(f"{width}x{height} with --ref does not fit in RAM on this machine; "
-                         f"use at most 576x1024 for jobs with references (CONFIG['max_edit_output_pixels'])")
+    crop = job.get("crop")                 # [x0, y0, x1, y1] in pixels of the (single) reference
+    full_ref = None
+    if crop and refs:
+        full_ref = Image.open(refs[0]).convert("RGB")
+        x0, y0, x1, y1 = [int(v) for v in crop]
+        # Square box around the requested one, clamped to the frame, always rendered at the same
+        # size: one compiled graph serves every variant of every setup.
+        box = min(max(x1 - x0, y1 - y0), full_ref.width, full_ref.height)
+        cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+        x0 = min(max(0, cx - box // 2), full_ref.width - box)
+        y0 = min(max(0, cy - box // 2), full_ref.height - box)
+        crop = (x0, y0, x0 + box, y0 + box)
+        x1, y1 = crop[2], crop[3]
+        width = height = round_to(int(job.get("crop_size") or CONFIG["crop_size"]), m)
 
     t0 = time.time()
-    pipe = engine.get("i2i" if refs else "t2i")
+    pipe = engine.get("i2i" if refs else "t2i", width, height)
     step_t = []
 
     def on_step(step, num_steps, _latent):
@@ -200,25 +238,36 @@ def render(engine, job):
 
     kw = dict(width=width, height=height, num_inference_steps=steps, rng_seed=seed, callback=on_step)
     if refs:
-        imgs = [load_ref(p, width, height) for p in refs]
+        if full_ref is not None:
+            imgs = [full_ref.crop(crop).resize((width, height), Image.LANCZOS)]
+        else:
+            imgs = [load_ref(p, width, height) for p in refs]
         ref_img = imgs[0] if len(imgs) == 1 else stitch_refs(imgs)
-        budget = max(CONFIG["min_ref_pixels"], CONFIG["max_total_pixels"] - width * height)
-        if ref_img.width * ref_img.height > budget:
-            s = (budget / float(ref_img.width * ref_img.height)) ** 0.5
-            new = (round_to(ref_img.width * s, m), round_to(ref_img.height * s, m))
-            log(f"[gen_image] WARNING reference {ref_img.size} downscaled to {new} to fit in RAM; "
-                f"the edit will be less pixel-exact (use 576x1024 for mouth/blink variants)")
-            ref_img = ref_img.resize(new, Image.LANCZOS)
+        if engine.static:
+            ref_img = fit_canvas(ref_img, width, height)      # static graph: reference = output size
+        else:
+            budget = max(CONFIG["min_ref_pixels"], CONFIG["max_total_pixels"] - width * height)
+            if ref_img.width * ref_img.height > budget:
+                sc = (budget / float(ref_img.width * ref_img.height)) ** 0.5
+                ref_img = ref_img.resize((round_to(ref_img.width * sc, m), round_to(ref_img.height * sc, m)), Image.LANCZOS)
         tensor = ov.Tensor(np.array(ref_img, dtype=np.uint8)[None, ...])
         result = pipe.generate(prompt, tensor, **kw)
     else:
         result = pipe.generate(prompt, **kw)
     image = Image.fromarray(result.data[0])
 
-    info = {"out": out, "width": width, "height": height, "seed": seed, "steps": steps, "refs": refs}
+    if full_ref is not None:               # paste the edited crop back into the full frame
+        x0, y0, x1, y1 = crop
+        patch = image.resize((x1 - x0, y1 - y0), Image.LANCZOS)
+        patch, _ = composite_changed_region(full_ref.crop(crop), patch)
+        image = full_ref.copy()
+        image.paste(patch, (x0, y0))
+    info = {"out": out, "width": image.width, "height": image.height, "seed": seed, "steps": steps, "refs": refs}
+    if crop:
+        info["crop"] = list(crop)
     if refs:
         info["ref_size"] = list(ref_img.size)
-    if job.get("align_to"):
+    if job.get("align_to") and full_ref is None:
         base = Image.open(job["align_to"]).convert("RGB")
         if base.size != image.size:
             raise ValueError(f"align_to image is {base.size}, output is {image.size}; they must match")

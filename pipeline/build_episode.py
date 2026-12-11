@@ -60,11 +60,15 @@ def main():
     ap.add_argument("--handle", default="", help="optional @handle watermark")
     ap.add_argument("--song", help="audio/video file whose sound is used as the music bed")
     ap.add_argument("--song-loop", default="", help="start,end seconds of the segment to repeat (quiet points)")
-    ap.add_argument("--music-gain", type=float, default=-7.0)
+    ap.add_argument("--music-gain", type=float, default=7.0)
     ap.add_argument("--no-video", action="store_true", help="only voices + audio")
     ap.add_argument("--no-audio", action="store_true", help="only render the silent video (testing)")
     ap.add_argument("--crf", type=int, default=17)
+    ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1), help="parallel render processes")
+    ap.add_argument("--segment", default="", help=argparse.SUPPRESS)      # internal: "k,n" = render only chunk k of n
     a = ap.parse_args()
+    if a.segment:
+        cv2.setNumThreads(1)
 
     series = json.load(open(a.series))
     ep = next(e for e in series["episodes"] if int(e["number"]) == a.episode)
@@ -145,25 +149,27 @@ def main():
     # ------------------------------------------------------------------- 3. video
     video = os.path.join(epdir, "video.mp4")
     cover = os.path.join(a.out, f"{slug}_ep{a.episode}_portada.jpg")
-    if not a.no_video:
-        cache = {}
+    cache = {}
 
-        def get_setup(sid):
-            if sid not in cache:
-                base = os.path.join(stills, sid + ".png")
-                cache[sid] = A.Setup(base, os.path.join(stills, sid + "_mouth.png"), os.path.join(stills, sid + "_blink.png"),
-                                     cache_dir=os.path.join(work, "cache"))
-            return cache[sid]
+    def get_setup(sid):
+        if sid not in cache:
+            base = os.path.join(stills, sid + ".png")
+            cache[sid] = A.Setup(base, os.path.join(stills, sid + "_mouth.png"), os.path.join(stills, sid + "_blink.png"),
+                                 cache_dir=os.path.join(work, "cache"))
+        return cache[sid]
 
+    def render(first, last_excl, path):
+        """Render shots [first, last_excl) (plus the end card if that range reaches the end)."""
         part = f"PARTE {a.episode}"
         hook = C.hook_sprite(ep.get("hook_text_es") or ep.get("title_es") or "", part_label=part)
         pill = C.pill_sprite(part, size=34)
         endc = C.endcard_sprites(ep.get("end_card_es") or f"¿QUIERES LA PARTE {a.episode + 1}? SÍGUENOS")
         wm = C.watermark_sprite(a.handle) if a.handle else None
-        vw = A.VideoWriter(video, crf=a.crf)
-        gf = 0
+        vw = A.VideoWriter(path, crf=a.crf)
+        gf = sum(max(1, int(round(q["dur"] * FPS))) for q in plan[:first])      # global frame number
         last = None
-        for pi, p in enumerate(plan):
+        for pi in range(first, last_excl):
+            p = plan[pi]
             su = get_setup(p["setup"]["id"])
             m = p["voice"]
             shot = A.Shot(su, p["dur"], wav=m["wav"] if m else None, words=m.get("words") if m else None, voice_start=LEAD,
@@ -187,23 +193,64 @@ def main():
                     Image.fromarray(f).save(cover, quality=92)
                 vw.write(f)
                 gf += 1
-            last = (shot, su)
-        # end card: the last shot keeps drifting, darkened, with the call to action
-        shot, su = last
-        n_end = int(round(END_SECONDS * FPS))
-        cam = A.Camera(su, move="push", zoom=plan[-1]["zoom"] + 0.06, seed=99, focus=plan[-1]["focus"])
-        for i in range(n_end):
-            tt = i / FPS
-            f = cam.frame(su, su.compose(0, 0.0), tt, END_SECONDS)
-            dark = 0.62 * min(1.0, tt / 0.25)
-            f = (f.astype(np.float32) * (1 - dark)).astype(np.uint8)
-            sc = 0.85 + 0.15 * min(1.0, tt / 0.18)
-            C.blit(f, endc, f.shape[1] / 2, int(f.shape[0] * 0.44), alpha=min(1.0, tt / 0.15), scale=sc)
-            C.blit(f, pill, 40 + pill.shape[1] / 2, 150)
-            if tt > END_SECONDS - 0.2:
-                f = (f.astype(np.float32) * max(0.0, (END_SECONDS - tt) / 0.2)).astype(np.uint8)
-            vw.write(f)
+            last = su
+        if last_excl == len(plan):
+            # end card: the last shot keeps drifting, darkened, with the call to action
+            su = last or get_setup(plan[-1]["setup"]["id"])
+            n_end = int(round(END_SECONDS * FPS))
+            cam = A.Camera(su, move="push", zoom=plan[-1]["zoom"] + 0.06, seed=99, focus=plan[-1]["focus"])
+            for i in range(n_end):
+                tt = i / FPS
+                f = cam.frame(su, su.compose(0, 0.0), tt, END_SECONDS)
+                dark = 0.62 * min(1.0, tt / 0.25)
+                f = (f.astype(np.float32) * (1 - dark)).astype(np.uint8)
+                sc = 0.85 + 0.15 * min(1.0, tt / 0.18)
+                C.blit(f, endc, f.shape[1] / 2, int(f.shape[0] * 0.44), alpha=min(1.0, tt / 0.15), scale=sc)
+                C.blit(f, pill, 40 + pill.shape[1] / 2, 150)
+                if tt > END_SECONDS - 0.2:
+                    f = (f.astype(np.float32) * max(0.0, (END_SECONDS - tt) / 0.2)).astype(np.uint8)
+                vw.write(f)
         vw.close()
+
+    def chunk_bounds(n):
+        """n contiguous groups of shots with about the same number of seconds each."""
+        durs = [q["dur"] for q in plan]
+        durs[-1] += END_SECONDS
+        tot, acc, bounds = sum(durs), 0.0, [0]
+        for i, d in enumerate(durs):
+            acc += d
+            if len(bounds) < n and acc >= tot * len(bounds) / n and i + 1 < len(durs):
+                bounds.append(i + 1)
+        return bounds + [len(durs)]
+
+    if a.segment:                                   # child process: one chunk, no audio
+        k, n = [int(v) for v in a.segment.split(",")]
+        b = chunk_bounds(n)
+        if k + 1 < len(b):
+            render(b[k], b[k + 1], os.path.join(epdir, f"video_part{k}.mp4"))
+        return
+    if not a.no_video:
+        jobs = max(1, min(a.jobs, len(plan)))
+        if jobs == 1:
+            render(0, len(plan), video)
+        else:
+            for sid in dict.fromkeys(q["setup"]["id"] for q in plan):      # fill the upscale / depth caches once
+                get_setup(sid)
+            cache.clear()
+            b = chunk_bounds(jobs)
+            env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
+            argv = [sys.executable, os.path.abspath(__file__)] + [x for x in sys.argv[1:]]
+            procs = [subprocess.Popen(argv + ["--segment", f"{k},{jobs}"], env=env) for k in range(len(b) - 1)]
+            if any(pr.wait() != 0 for pr in procs):
+                raise SystemExit("[build] a render process failed")
+            lst = os.path.join(epdir, "video_parts.txt")
+            with open(lst, "w") as fh:
+                for k in range(len(b) - 1):
+                    fh.write(f"file '{os.path.join(epdir, f'video_part{k}.mp4')}'\n")
+            run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
+                 "-movflags", "+faststart", video])
+            for k in range(len(b) - 1):
+                os.remove(os.path.join(epdir, f"video_part{k}.mp4"))
 
     if a.no_audio:
         return

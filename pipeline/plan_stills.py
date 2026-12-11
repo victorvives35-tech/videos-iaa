@@ -10,6 +10,7 @@ Stages (run them in this order; look at the setups before paying for the variant
   setups    the stills of the episode, conditioned on the     -> work/stills/<setup>.png
             character reference(s) so faces/outfits stay the same
   variants  pixel-aligned edits of each still for animation   -> work/stills/<setup>_mouth.png, _blink.png
+            (if work/face_boxes.json has {"<setup>": [x0,y0,x1,y1]} only that face crop is edited: ~3x faster)
 """
 import argparse
 import json
@@ -88,24 +89,27 @@ def main():
     else:  # variants
         keep = ("Keep the image exactly the same: same characters, same poses, same hands, same clothes, same camera, same background, "
                 "same lighting, same colours. ")
+        boxes_path = os.path.join(work, "face_boxes.json")
+        boxes = json.load(open(boxes_path)) if os.path.exists(boxes_path) else {}
         for sid in used:
             su = setups[sid]
             base = os.path.join(sdir, sid + ".png")
             cids = su.get("characters") or []
             if not cids:
                 continue
+            extra = {"crop": boxes[sid]} if sid in boxes else {}
             spk = su.get("speaker")
             if spk:
                 subj = who(chars[spk]) if len(cids) > 1 else "the character"
                 jobs.append({"prompt": keep + f"Only change the mouth of {subj}: the mouth is now wide open as if speaking loudly mid-word, "
                              "showing the upper teeth and the tongue. Nothing else changes.",
-                             "ref": base, "out": os.path.join(sdir, sid + "_mouth.png"), "width": W, "height": H, "seed": 42})
+                             "ref": base, "out": os.path.join(sdir, sid + "_mouth.png"), "width": W, "height": H, "seed": 42, **extra})
             if su.get("framing") != "wide":
                 target = spk or cids[0]
                 subj = who(chars[target]) if len(cids) > 1 else "the character"
                 jobs.append({"prompt": keep + f"Only change the eyes of {subj}: both eyes are now fully closed, eyelids shut, as in the middle "
                              "of a blink. The mouth and everything else stay the same.",
-                             "ref": base, "out": os.path.join(sdir, sid + "_blink.png"), "width": W, "height": H, "seed": 42})
+                             "ref": base, "out": os.path.join(sdir, sid + "_blink.png"), "width": W, "height": H, "seed": 42, **extra})
 
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     json.dump(jobs, open(a.out, "w"), ensure_ascii=False, indent=1)
