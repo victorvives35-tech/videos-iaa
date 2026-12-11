@@ -218,6 +218,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 **Ideas desde el vídeo 120** (el 11-dic-2026 el usuario rechazó la pregunta de selección y dijo «haz las que sean mejores para ti»: elige Claude, sin preguntar):
 - `mosquito` (#120) «El mosquito de las 4:00» — parodia de misión espacial: sala de control de mosquitos, misión tu oreja. ENTREGADO (29,8 s, 23 planos).
 - `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. ENTREGADO (33,0 s, 25 planos). **Al usuario NO le gustó**: «siempre han de haber personas, si no queda muy robótico».
+- `bisiesto` (#122) «29 de febrero» — súper simple con porcentaje en Copacabana (Río): cumpleañero de 28 años con vela del «7», le atropella un crucero gigante; 25 % de morir porque los otros tres años ese día no existe; «Este año, sí». Personas con `lib/cast.js`. ENTREGADO (14,3 s, 12 planos).
 - Siguientes: «El funcionario del semáforo» (mini-oficina dentro del semáforo), «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
