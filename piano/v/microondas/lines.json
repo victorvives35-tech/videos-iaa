@@ -1,0 +1,14 @@
+[
+ {"v": "harry", "text": "[excited] ¡Cierras el microondas… y empieza la fiesta!", "at": 0},
+ {"v": "harry", "text": "El plato es la pista: gira solo, seis vueltas por minuto.", "gap": 0.12},
+ {"v": "harry", "text": "Las ondas entran a tope y lo calientan todo. Bueno… todo no.", "gap": 0.12},
+ {"v": "harry", "text": "[whispers] En el centro está la zona VIP.", "gap": 0.12},
+ {"v": "brian", "text": "[deep voice] Tú no entras.", "gap": 0.12, "stability": 0.5},
+ {"v": "harry", "text": "Ahí no pasa el calor. Ni con dos minutos, ni con cuatro.", "gap": 0.12},
+ {"v": "harry", "text": "[shouting] ¡Hasta que alguien cuela un tenedor!", "gap": 0.12},
+ {"v": "harry", "text": "Tres, dos, uno…", "gap": 0.2},
+ {"v": "harry", "text": "[whispers] Todos quietos, que abre.", "gap": 0.55},
+ {"v": "harry", "text": "Quema por fuera, hielo por dentro.", "gap": 0.15},
+ {"v": "alice", "text": "Treinta segunditos más.", "gap": 0.15},
+ {"v": "harry", "text": "[laughs] Sígueme… y que siga la fiesta.", "gap": 0.12}
+]

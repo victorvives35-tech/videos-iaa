@@ -1,0 +1,13 @@
+[
+ {"v": "harry", "text": "[whispers] Cuatro de la mañana. Centro de control de mosquitos.", "at": 0, "tempo": 1.15},
+ {"v": "harry", "text": "Misión: tu oreja.", "gap": 0.1, "tempo": 1.1},
+ {"v": "harry", "text": "Llevan tres semanas preparándola.", "gap": 0.1, "tempo": 1.15},
+ {"v": "roger", "text": "[shouting] Tres, dos, uno... ¡despegue!", "gap": 0.15, "tempo": 1.05},
+ {"v": "harry", "text": "El piloto no quiere tu sangre. Solo pasar por tu oído, haciendo ruido.", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "[excited] ¡Contacto! ¡El humano está despierto!", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "Y encima... [laughs] se ha pegado él solo. Puntuación máxima.", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "Enciendes la luz, y aplican el protocolo fantasma: desaparecer.", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "Apagas. Te duermes...", "gap": 0.1, "tempo": 1.1},
+ {"v": "roger", "text": "[whispers] Segunda vuelta.", "gap": 0.15, "tempo": 1.05},
+ {"v": "harry", "text": "Sígueme... o esta noche van a por ti.", "gap": 0.15, "tempo": 1.2}
+]
