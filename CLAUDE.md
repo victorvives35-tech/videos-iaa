@@ -1,6 +1,6 @@
 # Reglas del proyecto
 
-- Título + 5 hashtags: máximo 100 caracteres EN TOTAL (contar con len() antes de entregar).
+- Título + 5 hashtags: máximo 95 caracteres EN TOTAL y entregados JUNTOS en una sola línea lista para copiar (petición del usuario del 11-dic-2026: «título y hashtags juntos, máximo 95 letras»; antes eran 100). Contar con len() antes de entregar.
 - Al terminar cada vídeo: enviar notificación al usuario y el archivo.
 - Antes de entregar, comprobar el audio (transcribir) para asegurar que es la voz de ese vídeo.
 - Lugares: a partir de los vídeos 10+ usar calles/lugares conocidos de TODO el mundo (no solo Madrid). Los 9 primeros se quedan como están.
