@@ -220,3 +220,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. EN CONSTRUCCIÓN.
 - Siguientes: «El funcionario del semáforo» (mini-oficina dentro del semáforo), «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
+
+**Aclaración del usuario (11-dic-2026, tras el vídeo 120):** «no han de ser todas diferentes, pero no tan repetitivas; mezcla todos los estilos de vídeos desde el primero súper básico hasta ahora y ve haciendo a medida que te pida, pero todos con la calidad de ahora».
+- Rotar los formatos de toda la historia del canal: (1) básico «lo más probable es que te mueras» con `lib/death.js`; (2) lugares conocidos del mundo; (3) «te quedes sin X y sin Y»; (4) instrucciones absurdas con pasos numerados; (5) Lo Que Pasa («NUNCA hagas esto», «la mayoría lo hace MAL», datos en píldoras); (6) súper simples con porcentaje; (7) la familia; (8) mundos nuevos (mosquito, microondas). No repetir el mismo formato en vídeos seguidos.
+- Se hacen cuando el usuario los pide, no por tandas propias. Calidad de los 120+: personajes a medida con `lib/face.js` y `lib/rig.js` (también al rehacer formatos antiguos: nada de `lib/char2.js` tal cual).
