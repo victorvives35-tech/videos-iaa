@@ -1,0 +1,825 @@
+{
+ "series_title": "Hasta la Última Gota",
+ "logline_es": "En su quinto aniversario, la dulce Melba encuentra a su esposo Ananías con su mejor amiga Violeta... y descubre que la 'otra' siempre fue ella, que le robaron la hacienda de su padre y que el único error de los traidores puede devolvérselo todo.",
+ "why_it_hooks": "Fórmula pura de 'frutas infieles' jugada totalmente en serio: sorprendidos en el acto en el primer segundo, una revelación más grande cada 20 segundos (seis años juntos, boda falsa, 'la otra eres tú', la hacienda robada, el sobre sellado) y un corte a negro en el punto más alto. La misma confesión que destruye a Melba en la parte 1 es la que la salva en la parte 3, así que el final se siente ganado; y el abogado salvador queda bajo sospecha para la temporada 2. Frases para repetir en comentarios: 'La otra eres tú', 'Te exprimimos hasta la última gota', 'Tienes corona, pero jamás fuiste un rey', 'Por dentro tengo hueso'.",
+ "style_suffix_en": "Stylised 3D animated-film render, glossy fruit skin with visible natural texture, subsurface scattering, warm cinematic telenovela lighting with a soft rim light on the head, shallow depth of field, vertical 9:16 composition, no text, no watermark.",
+ "notes_en": "image_prompt_en does NOT include style_suffix_en; append it at generation time. Narrator: deep, slow, movie-trailer male or neutral voice, distinct from hombre1/hombre2. est_seconds = words/2.7 + 0.45 s (min 3.0); real timing should follow the TTS audio.",
+ "characters": [
+  {
+   "id": "melba",
+   "name": "Melba",
+   "fruit": "melocotón (durazno)",
+   "role": "Protagonista: esposa engañada y heredera de la hacienda",
+   "personality_es": "Dulce, confiada y generosa hasta la ingenuidad. Cuando la rompen, descubre que por dentro tiene hueso: se vuelve fría, digna e implacable.",
+   "visual_en": "a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace",
+   "voice": "mujer1",
+   "voice_notes_es": "Joven, cálida y clara. Se quiebra al llorar en las partes 1 y 2; en la parte 3 habla lenta, firme y sin temblar."
+  },
+  {
+   "id": "ananias",
+   "name": "Ananías",
+   "fruit": "piña",
+   "role": "El esposo infiel y estafador",
+   "personality_es": "Galán encantador, vanidoso y cobarde. Miente con una sonrisa, presume de su corona y suplica en cuanto pierde.",
+   "visual_en": "a tall man with a golden pineapple as his head: oval golden-yellow pineapple with diamond-patterned scaly skin and a tall spiky green leaf crown on top like swept-up hair; a human face in the middle of the pineapple with big glossy emerald-green eyes, thick dark eyebrows, a small nose and an expressive mouth; broad-shouldered human body with golden-yellow skin; navy blue suit with a white open-collar shirt; red silk pocket square",
+   "voice": "hombre1",
+   "voice_notes_es": "Galán de telenovela, voz media. Rápido y atropellado cuando está nervioso; arrastrado y soberbio cuando cree que ganó."
+  },
+  {
+   "id": "violeta",
+   "name": "Violeta",
+   "fruit": "ciruela",
+   "role": "La mejor amiga traidora y esposa secreta",
+   "personality_es": "Elegante, calculadora y venenosa. Nunca levanta la voz hasta que pierde el dinero; disfruta humillar con una sonrisa.",
+   "visual_en": "an elegant woman whose entire head is one giant glossy dark purple plum (no human head, no hair, no pale skin): a round smooth deep-violet plum with a thin brown stem and one curled green leaf on top; her face is part of the plum itself, with plum-purple skin all over the face: big glossy ice-grey eyes with long lashes, thick arched dark eyebrows, a small purple nose and an expressive mouth with dark red lipstick; slim human body, and her neck, hands and all visible skin are the same smooth deep plum-purple; scarlet red long-sleeved satin dress with a modest neckline; triple-strand pearl necklace",
+   "voice": "mujer2",
+   "voice_notes_es": "Más grave que Melba, lenta, sarcástica, casi ronroneando. Solo grita en '¡Fuera de MI casa!' y cuando descubre que no es millonaria."
+  },
+  {
+   "id": "peralta",
+   "name": "Licenciado Peralta",
+   "fruit": "pera",
+   "role": "El abogado de la familia, salvador... y sospechoso",
+   "personality_es": "Formal, pausado y paternal. Lo sabe todo, dice poco y guarda un secreto propio.",
+   "visual_en": "an older gentleman with a green pear as his head: bell-shaped light-green pear, narrow at the top and wide at the bottom, with tiny freckles, a short brown stem and one small leaf on top; a human face in the middle of the pear with big glossy dark-blue eyes, thick bushy grey eyebrows, a small nose and an expressive mouth; stout human body with light-green skin; charcoal three-piece suit with a burgundy bow tie; round gold-rimmed glasses",
+   "voice": "hombre2",
+   "voice_notes_es": "Hombre mayor, voz grave y pausada, muy educado. En su última frase baja el tono y suena amenazante."
+  }
+ ],
+ "locations": [
+  {
+   "id": "sala",
+   "visual_en": "Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background."
+  },
+  {
+   "id": "porton",
+   "visual_en": "Outside the tall wrought-iron gate of the mansion at night under heavy rain: wet cobblestone driveway with puddles reflecting the warm glow of distant mansion windows, cold blue night light, visible rain streaks."
+  },
+  {
+   "id": "despacho",
+   "visual_en": "Old-fashioned lawyer's office at night: dark wood bookshelves with leather-bound books, a heavy mahogany desk, a green banker's lamp casting warm light, rain running down the window behind, blue night outside, softly blurred background."
+  }
+ ],
+ "setups": [
+  {
+   "id": "s01",
+   "location": "sala",
+   "characters": [
+    "ananias",
+    "violeta"
+   ],
+   "framing": "two-shot",
+   "speaker": "ananias",
+   "image_prompt_en": "Medium two-shot at eye level of a couple caught by surprise on a cream velvet sofa. On the left, large in frame and facing the camera: a tall man with a golden pineapple as his head: oval golden-yellow pineapple with diamond-patterned scaly skin and a tall spiky green leaf crown on top like swept-up hair; a human face in the middle of the pineapple with big glossy emerald-green eyes, thick dark eyebrows, a small nose and an expressive mouth; broad-shouldered human body with golden-yellow skin; navy blue suit with a white open-collar shirt; red silk pocket square; his arm is around her shoulders, his eyes are wide with panic, eyebrows raised, mouth closed. On the right, slightly behind him: an elegant woman whose entire head is one giant glossy dark purple plum (no human head, no hair, no pale skin): a round smooth deep-violet plum with a thin brown stem and one curled green leaf on top; her face is part of the plum itself, with plum-purple skin all over the face: big glossy ice-grey eyes with long lashes, thick arched dark eyebrows, a small purple nose and an expressive mouth with dark red lipstick; slim human body, and her neck, hands and all visible skin are the same smooth deep plum-purple; scarlet red long-sleeved satin dress with a modest neckline; triple-strand pearl necklace; she leans on his shoulder, calm, with a faint closed-mouth smirk. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, both heads in the upper half of the frame, faces unobstructed, lower third of the frame shows only the sofa and blurred background."
+  },
+  {
+   "id": "s02",
+   "location": "sala",
+   "characters": [
+    "melba"
+   ],
+   "framing": "close-up",
+   "speaker": "melba",
+   "image_prompt_en": "Close-up at eye level, face frontal: a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace. She stands in the living-room doorway, shocked and heartbroken: eyes wide and glistening, tears running down her cheeks, eyebrows raised and drawn together, mouth closed. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s03",
+   "location": "sala",
+   "characters": [
+    "melba"
+   ],
+   "framing": "medium close-up",
+   "speaker": "melba",
+   "image_prompt_en": "Medium close-up at eye level, three-quarter view: a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace. She is furious through her tears: eyebrows sharply lowered, burning stare, tear streaks on her cheeks, jaw set, mouth closed, shoulders tense, arms down out of frame. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s04",
+   "location": "sala",
+   "characters": [
+    "ananias"
+   ],
+   "framing": "close-up",
+   "speaker": "ananias",
+   "image_prompt_en": "Close-up at eye level, face frontal: a tall man with a golden pineapple as his head: oval golden-yellow pineapple with diamond-patterned scaly skin and a tall spiky green leaf crown on top like swept-up hair; a human face in the middle of the pineapple with big glossy emerald-green eyes, thick dark eyebrows, a small nose and an expressive mouth; broad-shouldered human body with golden-yellow skin; navy blue suit with a white open-collar shirt; red silk pocket square. He is nervous and guilty: eyes wide, eyebrows raised in the middle, beads of sweat on his pineapple skin, an apologetic closed-mouth grimace. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s05",
+   "location": "sala",
+   "characters": [
+    "violeta"
+   ],
+   "framing": "close-up",
+   "speaker": "violeta",
+   "image_prompt_en": "Close-up at eye level, three-quarter view: an elegant woman whose entire head is one giant glossy dark purple plum (no human head, no hair, no pale skin): a round smooth deep-violet plum with a thin brown stem and one curled green leaf on top; her face is part of the plum itself, with plum-purple skin all over the face: big glossy ice-grey eyes with long lashes, thick arched dark eyebrows, a small purple nose and an expressive mouth with dark red lipstick; slim human body, and her neck, hands and all visible skin are the same smooth deep plum-purple; scarlet red long-sleeved satin dress with a modest neckline; triple-strand pearl necklace. She is cold and smug: chin slightly raised, half-closed eyes, one eyebrow arched, a cruel closed-mouth smirk. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s06",
+   "location": "sala",
+   "characters": [],
+   "framing": "insert",
+   "speaker": null,
+   "image_prompt_en": "Insert shot from a high angle, no characters: a white anniversary cake with a small gold heart on top lies smashed on a marble floor in the upper half of the frame, surrounded by scattered red rose petals and two fallen candles, cream spilled around it; warm amber candle light, deep blue night shadows, softly blurred mansion living room behind. Composition: vertical frame, the cake in the upper half, the lower third shows only empty marble floor and petals."
+  },
+  {
+   "id": "s07",
+   "location": "sala",
+   "characters": [
+    "ananias"
+   ],
+   "framing": "medium close-up",
+   "speaker": "ananias",
+   "image_prompt_en": "Medium close-up from a slightly low angle, three-quarter view: a tall man with a golden pineapple as his head: oval golden-yellow pineapple with diamond-patterned scaly skin and a tall spiky green leaf crown on top like swept-up hair; a human face in the middle of the pineapple with big glossy emerald-green eyes, thick dark eyebrows, a small nose and an expressive mouth; broad-shouldered human body with golden-yellow skin; navy blue suit with a white open-collar shirt; red silk pocket square. He is arrogant and cold: chin up, half-closed eyes, one eyebrow raised, a smug closed-mouth half-smile, shoulders back, hands out of frame. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s08",
+   "location": "sala",
+   "characters": [
+    "violeta"
+   ],
+   "framing": "close-up",
+   "speaker": "violeta",
+   "image_prompt_en": "Close-up at eye level, face frontal: an elegant woman whose entire head is one giant glossy dark purple plum (no human head, no hair, no pale skin): a round smooth deep-violet plum with a thin brown stem and one curled green leaf on top; her face is part of the plum itself, with plum-purple skin all over the face: big glossy ice-grey eyes with long lashes, thick arched dark eyebrows, a small purple nose and an expressive mouth with dark red lipstick; slim human body, and her neck, hands and all visible skin are the same smooth deep plum-purple; scarlet red long-sleeved satin dress with a modest neckline; triple-strand pearl necklace. She is furious and outraged: eyes wide and blazing, eyebrows sharply lowered, nostrils flared, lips pressed tightly together, mouth closed. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s09",
+   "location": "sala",
+   "characters": [
+    "violeta",
+    "ananias"
+   ],
+   "framing": "two-shot",
+   "speaker": "violeta",
+   "image_prompt_en": "Medium two-shot at eye level of a smug couple standing side by side, each raising a crystal glass of golden sparkling juice at shoulder height. On the left, large in frame and facing the camera: an elegant woman whose entire head is one giant glossy dark purple plum (no human head, no hair, no pale skin): a round smooth deep-violet plum with a thin brown stem and one curled green leaf on top; her face is part of the plum itself, with plum-purple skin all over the face: big glossy ice-grey eyes with long lashes, thick arched dark eyebrows, a small purple nose and an expressive mouth with dark red lipstick; slim human body, and her neck, hands and all visible skin are the same smooth deep plum-purple; scarlet red long-sleeved satin dress with a modest neckline; triple-strand pearl necklace; triumphant, eyebrow arched, closed-mouth smile. On the right, slightly behind her: a tall man with a golden pineapple as his head: oval golden-yellow pineapple with diamond-patterned scaly skin and a tall spiky green leaf crown on top like swept-up hair; a human face in the middle of the pineapple with big glossy emerald-green eyes, thick dark eyebrows, a small nose and an expressive mouth; broad-shouldered human body with golden-yellow skin; navy blue suit with a white open-collar shirt; red silk pocket square; smug closed-mouth grin, looking at her. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, both heads in the upper half of the frame, faces unobstructed, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s10",
+   "location": "porton",
+   "characters": [
+    "melba"
+   ],
+   "framing": "wide",
+   "speaker": null,
+   "image_prompt_en": "Wide shot at eye level: a small lonely figure standing in the rain in the upper-middle of the frame, seen in three-quarter view with head lowered and mouth closed, holding a small brown suitcase: a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace; her dress is soaked. Outside the tall wrought-iron gate of the mansion at night under heavy rain: wet cobblestone driveway with puddles reflecting the warm glow of distant mansion windows, cold blue night light, visible rain streaks. The closed iron gate rises behind her. Composition: vertical frame, the figure and the gate in the upper 55 percent, the lower part shows only wet cobblestones and reflections."
+  },
+  {
+   "id": "s11",
+   "location": "porton",
+   "characters": [
+    "melba"
+   ],
+   "framing": "close-up",
+   "speaker": "melba",
+   "image_prompt_en": "Close-up at eye level, face frontal: a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace. She is soaked by the rain and crying: raindrops and tears on her peach skin, wet leaves drooping, eyebrows raised in sorrow, eyes glistening and looking slightly upward, mouth closed. Outside the tall wrought-iron gate of the mansion at night under heavy rain: wet cobblestone driveway with puddles reflecting the warm glow of distant mansion windows, cold blue night light, visible rain streaks. Blurred warm lights behind her. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s12",
+   "location": "despacho",
+   "characters": [
+    "peralta"
+   ],
+   "framing": "medium close-up",
+   "speaker": "peralta",
+   "image_prompt_en": "Medium close-up at eye level, face frontal: an older gentleman with a green pear as his head: bell-shaped light-green pear, narrow at the top and wide at the bottom, with tiny freckles, a short brown stem and one small leaf on top; a human face in the middle of the pear with big glossy dark-blue eyes, thick bushy grey eyebrows, a small nose and an expressive mouth; stout human body with light-green skin; charcoal three-piece suit with a burgundy bow tie; round gold-rimmed glasses. He sits behind a mahogany desk, serious and kind: calm steady gaze, eyebrows slightly raised, mouth closed; a sealed cream envelope with a red wax seal stands on the desk at the very edge of the frame. Old-fashioned lawyer's office at night: dark wood bookshelves with leather-bound books, a heavy mahogany desk, a green banker's lamp casting warm light, rain running down the window behind, blue night outside, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s13",
+   "location": "despacho",
+   "characters": [
+    "melba"
+   ],
+   "framing": "medium close-up",
+   "speaker": "melba",
+   "image_prompt_en": "Medium close-up at eye level, three-quarter view: a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace. She sits in a leather chair, her hair leaves still damp, sad but determined: red-rimmed glistening eyes, eyebrows drawn together, chin firm, mouth closed. Old-fashioned lawyer's office at night: dark wood bookshelves with leather-bound books, a heavy mahogany desk, a green banker's lamp casting warm light, rain running down the window behind, blue night outside, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s14",
+   "location": "despacho",
+   "characters": [],
+   "framing": "insert",
+   "speaker": null,
+   "image_prompt_en": "Insert shot, no characters: a thick cream-coloured envelope sealed with a red wax seal lies on a dark mahogany desk in the upper half of the frame, lit by the warm pool of light of a green banker's lamp, a fountain pen beside it, rain on the window blurred in the background, blue night shadows. The envelope is blank. Composition: vertical frame, the envelope in the upper half, the lower third shows only dark polished wood."
+  },
+  {
+   "id": "s15",
+   "location": "sala",
+   "characters": [
+    "melba"
+   ],
+   "framing": "medium close-up",
+   "speaker": "melba",
+   "image_prompt_en": "Medium close-up from a slightly low angle, face frontal: a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace. She stands tall in the living-room doorway, cold, calm and triumphant: dry eyes, steady hard stare, eyebrows level and slightly lowered, chin raised, mouth closed in a firm line. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s16",
+   "location": "sala",
+   "characters": [
+    "peralta"
+   ],
+   "framing": "medium close-up",
+   "speaker": "peralta",
+   "image_prompt_en": "Medium close-up at eye level, three-quarter view: an older gentleman with a green pear as his head: bell-shaped light-green pear, narrow at the top and wide at the bottom, with tiny freckles, a short brown stem and one small leaf on top; a human face in the middle of the pear with big glossy dark-blue eyes, thick bushy grey eyebrows, a small nose and an expressive mouth; stout human body with light-green skin; charcoal three-piece suit with a burgundy bow tie; round gold-rimmed glasses. He stands in the living room, stern and authoritative: eyebrows lowered, firm gaze over his glasses, mouth closed, a leather folder tucked under his arm at the edge of the frame. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  },
+  {
+   "id": "s17",
+   "location": "sala",
+   "characters": [
+    "peralta"
+   ],
+   "framing": "close-up",
+   "speaker": "peralta",
+   "image_prompt_en": "Close-up from a slightly low angle, face frontal: an older gentleman with a green pear as his head: bell-shaped light-green pear, narrow at the top and wide at the bottom, with tiny freckles, a short brown stem and one small leaf on top; a human face in the middle of the pear with big glossy dark-blue eyes, thick bushy grey eyebrows, a small nose and an expressive mouth; stout human body with light-green skin; charcoal three-piece suit with a burgundy bow tie; round gold-rimmed glasses. He is cold and sinister: half-closed eyes, a glint of light on his glasses, one eyebrow slightly raised, a thin closed-mouth smile, half of his face in blue shadow. Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background. Composition: vertical frame, head and face large in the upper half of the frame, face fully unobstructed, no hands near the face, lower third of the frame shows only clothing and blurred background."
+  }
+ ],
+ "episodes": [
+  {
+   "number": 1,
+   "title_es": "Aniversario amargo",
+   "hook_text_es": "¡LOS ENCONTRÓ EN SU ANIVERSARIO!",
+   "shots": [
+    {
+     "id": "e1s01",
+     "setup": "s01",
+     "speaker": "ananias",
+     "line_es": "¡Melba! ¡Llegaste temprano! ¡Esto no es lo que parece!",
+     "key_word_es": "parece",
+     "emotion": "nervioso",
+     "sfx": [
+      "sting"
+     ],
+     "est_seconds": 3.8
+    },
+    {
+     "id": "e1s02",
+     "setup": "s02",
+     "speaker": "melba",
+     "line_es": "¡¿En nuestro aniversario, Ananías?! ¡¿Y con mi mejor amiga?!",
+     "key_word_es": "amiga",
+     "emotion": "llorando",
+     "sfx": [],
+     "est_seconds": 3.8
+    },
+    {
+     "id": "e1s03",
+     "setup": "s06",
+     "speaker": "narrador",
+     "line_es": "Cinco años de matrimonio... hechos puré en un solo segundo.",
+     "key_word_es": "puré",
+     "emotion": "neutral",
+     "sfx": [
+      "glass_break"
+     ],
+     "est_seconds": 4.2
+    },
+    {
+     "id": "e1s04",
+     "setup": "s04",
+     "speaker": "ananias",
+     "line_es": "¡Mi amor, déjame explicarte! ¡Violeta solo me estaba consolando!",
+     "key_word_es": "consolando",
+     "emotion": "nervioso",
+     "sfx": [],
+     "est_seconds": 3.8
+    },
+    {
+     "id": "e1s05",
+     "setup": "s03",
+     "speaker": "melba",
+     "line_es": "¡¿Consolando?! ¡Te entregué mi vida entera, y así me pagas, piña traicionera!",
+     "key_word_es": "traicionera",
+     "emotion": "furiosa",
+     "sfx": [],
+     "est_seconds": 4.9
+    },
+    {
+     "id": "e1s06",
+     "setup": "s03",
+     "speaker": "melba",
+     "line_es": "¡Y tú, Violeta! ¡Fuiste mi dama de honor! ¡Te conté todos mis secretos!",
+     "key_word_es": "secretos",
+     "emotion": "furiosa",
+     "sfx": [],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e1s07",
+     "setup": "s05",
+     "speaker": "violeta",
+     "line_es": "Ay, Melba... Siempre tan dulce, tan blandita. Y siempre tan ciega.",
+     "key_word_es": "ciega",
+     "emotion": "frio",
+     "sfx": [],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e1s08",
+     "setup": "s03",
+     "speaker": "melba",
+     "line_es": "¡Por fuera pura dulzura, y por dentro puro hueso! ¡Eres una ciruela podrida!",
+     "key_word_es": "podrida",
+     "emotion": "furiosa",
+     "sfx": [
+      "whoosh"
+     ],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e1s09",
+     "setup": "s04",
+     "speaker": "ananias",
+     "line_es": "¡Fue un error, lo juro por mi corona! ¡Un solo momento de debilidad!",
+     "key_word_es": "error",
+     "emotion": "nervioso",
+     "sfx": [],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e1s10",
+     "setup": "s05",
+     "speaker": "violeta",
+     "line_es": "¿Un momento? No mientas más, cariño. Llevamos seis años juntos.",
+     "key_word_es": "seis",
+     "emotion": "frio",
+     "sfx": [
+      "sting"
+     ],
+     "est_seconds": 4.2
+    },
+    {
+     "id": "e1s11",
+     "setup": "s02",
+     "speaker": "melba",
+     "line_es": "¿Seis años...? ¡Pero si tú y yo nos casamos hace cinco!",
+     "key_word_es": "cinco",
+     "emotion": "sorprendida",
+     "sfx": [
+      "heartbeat"
+     ],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e1s12",
+     "setup": "s04",
+     "speaker": "ananias",
+     "line_es": "¡Cállate, Violeta! ¡Ella no tiene por qué saberlo!",
+     "key_word_es": "Cállate",
+     "emotion": "nervioso",
+     "sfx": [],
+     "est_seconds": 3.4
+    },
+    {
+     "id": "e1s13",
+     "setup": "s02",
+     "speaker": "melba",
+     "line_es": "¿Saber qué? ¡Hablen de una vez! ¿Qué me están ocultando?",
+     "key_word_es": "ocultando",
+     "emotion": "llorando",
+     "sfx": [
+      "riser"
+     ],
+     "est_seconds": 4.2
+    },
+    {
+     "id": "e1s14",
+     "setup": "s05",
+     "speaker": "violeta",
+     "line_es": "Que tu boda fue puro teatro, querida. Yo me casé con él primero.",
+     "key_word_es": "primero",
+     "emotion": "frio",
+     "sfx": [],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e1s15",
+     "setup": "s05",
+     "speaker": "violeta",
+     "line_es": "Yo no soy la otra, Melba... ¡La otra eres tú!",
+     "key_word_es": "tú",
+     "emotion": "frio",
+     "sfx": [
+      "thunder",
+      "sting"
+     ],
+     "est_seconds": 4.2
+    },
+    {
+     "id": "e1s16",
+     "setup": "s02",
+     "speaker": null,
+     "line_es": "",
+     "key_word_es": "",
+     "emotion": "sorprendida",
+     "sfx": [
+      "heartbeat"
+     ],
+     "est_seconds": 3.0
+    }
+   ],
+   "music": "tension",
+   "cliffhanger_es": "Violeta confiesa que se casó con Ananías antes que Melba: 'Yo no soy la otra... ¡La otra eres tú!'. Empuje lento al rostro de Melba y corte a negro.",
+   "end_card_es": "¿QUIERES LA PARTE 2? SÍGUENOS",
+   "tiktok_caption_es": "Volvió temprano en su aniversario... y los encontró en SU sofá 😱🍑 | Frutinovela Parte 1",
+   "hashtags": [
+    "#frutinovela",
+    "#frutinovelas",
+    "#infiel",
+    "#drama"
+   ],
+   "pinned_comment_es": "¿Quién es peor: la piña infiel 🍍 o la ciruela traicionera 💜? Te leemos 👇"
+  },
+  {
+   "number": 2,
+   "title_es": "Hasta la última gota",
+   "hook_text_es": "¡SE LO QUITARON TODO!",
+   "shots": [
+    {
+     "id": "e2s01",
+     "setup": "s05",
+     "speaker": "violeta",
+     "line_es": "Entiéndelo, Melba: yo soy la esposa legítima. ¡La otra siempre fuiste tú!",
+     "key_word_es": "otra",
+     "emotion": "frio",
+     "sfx": [
+      "sting"
+     ],
+     "est_seconds": 4.9
+    },
+    {
+     "id": "e2s02",
+     "setup": "s03",
+     "speaker": "melba",
+     "line_es": "¡Mientes! ¡Ananías, dile que miente! ¡Nos casamos frente a todos!",
+     "key_word_es": "Mientes",
+     "emotion": "furiosa",
+     "sfx": [],
+     "est_seconds": 4.2
+    },
+    {
+     "id": "e2s03",
+     "setup": "s07",
+     "speaker": "ananias",
+     "line_es": "Me casé con Violeta hace seis años. Lo nuestro nunca fue legal.",
+     "key_word_es": "nunca",
+     "emotion": "frio",
+     "sfx": [],
+     "est_seconds": 4.9
+    },
+    {
+     "id": "e2s04",
+     "setup": "s02",
+     "speaker": "melba",
+     "line_es": "¿Entonces por qué? ¡¿Por qué me hiciste creer que me amabas?!",
+     "key_word_es": "amabas",
+     "emotion": "llorando",
+     "sfx": [],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e2s05",
+     "setup": "s07",
+     "speaker": "ananias",
+     "line_es": "Por la hacienda de tu padre. Y ayer, por fin, me la regalaste.",
+     "key_word_es": "hacienda",
+     "emotion": "frio",
+     "sfx": [
+      "sting"
+     ],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e2s06",
+     "setup": "s02",
+     "speaker": "melba",
+     "line_es": "¿Los papeles de ayer? ¡Dijiste que eran una sorpresa de aniversario!",
+     "key_word_es": "papeles",
+     "emotion": "sorprendida",
+     "sfx": [
+      "heartbeat"
+     ],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e2s07",
+     "setup": "s09",
+     "speaker": "violeta",
+     "line_es": "¡Sorpresa! Te exprimimos hasta la última gota. Madura de una vez, querida.",
+     "key_word_es": "gota",
+     "emotion": "frio",
+     "sfx": [],
+     "est_seconds": 4.9
+    },
+    {
+     "id": "e2s08",
+     "setup": "s08",
+     "speaker": "violeta",
+     "line_es": "¡Y ahora, fuera! ¡Fuera de MI casa!",
+     "key_word_es": "fuera",
+     "emotion": "furiosa",
+     "sfx": [
+      "door_slam"
+     ],
+     "est_seconds": 3.0
+    },
+    {
+     "id": "e2s09",
+     "setup": "s10",
+     "speaker": "narrador",
+     "line_es": "Sin esposo. Sin casa. Sin hacienda. Melba lo había perdido todo.",
+     "key_word_es": "todo",
+     "emotion": "neutral",
+     "sfx": [
+      "thunder"
+     ],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e2s10",
+     "setup": "s11",
+     "speaker": "melba",
+     "line_es": "Perdóname, papá... Regalé todo lo que construiste.",
+     "key_word_es": "Perdóname",
+     "emotion": "llorando",
+     "sfx": [
+      "phone_ding"
+     ],
+     "est_seconds": 3.0
+    },
+    {
+     "id": "e2s11",
+     "setup": "s12",
+     "speaker": "peralta",
+     "line_es": "Señora Melba, fui el abogado de su padre. Él lo sospechaba todo.",
+     "key_word_es": "sospechaba",
+     "emotion": "neutral",
+     "sfx": [
+      "whoosh"
+     ],
+     "est_seconds": 4.9
+    },
+    {
+     "id": "e2s12",
+     "setup": "s13",
+     "speaker": "melba",
+     "line_es": "¿Mi padre sabía que Ananías me iba a traicionar?",
+     "key_word_es": "traicionar",
+     "emotion": "triste",
+     "sfx": [],
+     "est_seconds": 3.8
+    },
+    {
+     "id": "e2s13",
+     "setup": "s12",
+     "speaker": "peralta",
+     "line_es": "Nunca confió en esa piña. Por eso me dejó este sobre para usted.",
+     "key_word_es": "sobre",
+     "emotion": "neutral",
+     "sfx": [],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e2s14",
+     "setup": "s14",
+     "speaker": "narrador",
+     "line_es": "Un sobre sellado... que nadie había abierto en cinco años.",
+     "key_word_es": "sellado",
+     "emotion": "susurrando",
+     "sfx": [
+      "riser"
+     ],
+     "est_seconds": 4.2
+    },
+    {
+     "id": "e2s15",
+     "setup": "s13",
+     "speaker": "melba",
+     "line_es": "¿Qué hay dentro, licenciado? ¡Dígamelo! ¡Ya no tengo nada que perder!",
+     "key_word_es": "dentro",
+     "emotion": "triste",
+     "sfx": [],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e2s16",
+     "setup": "s12",
+     "speaker": "peralta",
+     "line_es": "Ellos cometieron un solo error, Melba... y está aquí dentro.",
+     "key_word_es": "error",
+     "emotion": "susurrando",
+     "sfx": [
+      "sting"
+     ],
+     "est_seconds": 4.2
+    }
+   ],
+   "music": "sad",
+   "cliffhanger_es": "El licenciado Peralta le muestra a Melba el sobre sellado de su padre: 'Ellos cometieron un solo error... y está aquí dentro'. Corte a negro antes de abrirlo.",
+   "end_card_es": "¿QUÉ HAY EN EL SOBRE? SÍGUENOS PARA LA PARTE 3",
+   "tiktok_caption_es": "Le quitaron TODO y la echaron bajo la lluvia... pero su padre dejó un sobre 💔✉️ | Frutinovela Parte 2",
+   "hashtags": [
+    "#frutinovela",
+    "#frutinovelas",
+    "#traicion",
+    "#drama"
+   ],
+   "pinned_comment_es": "¿Qué crees que hay dentro del sobre? ✉️ Deja tu teoría antes de la Parte 3 👇"
+  },
+  {
+   "number": 3,
+   "title_es": "Por dentro tengo hueso",
+   "hook_text_es": "¡VOLVIÓ POR LO QUE ERA SUYO!",
+   "shots": [
+    {
+     "id": "e3s01",
+     "setup": "s09",
+     "speaker": "violeta",
+     "line_es": "¡Brindemos, mi amor! ¡Por la tonta de Melba, que nos lo regaló todo!",
+     "key_word_es": "tonta",
+     "emotion": "frio",
+     "sfx": [],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e3s02",
+     "setup": "s15",
+     "speaker": "melba",
+     "line_es": "¡Suelten esas copas! Están brindando en MI casa.",
+     "key_word_es": "MI",
+     "emotion": "frio",
+     "sfx": [
+      "door_slam",
+      "sting"
+     ],
+     "est_seconds": 3.4
+    },
+    {
+     "id": "e3s03",
+     "setup": "s07",
+     "speaker": "ananias",
+     "line_es": "¿Tú otra vez? Firmaste todo, Melba. Aquí ya no eres nadie.",
+     "key_word_es": "nadie",
+     "emotion": "frio",
+     "sfx": [],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e3s04",
+     "setup": "s16",
+     "speaker": "peralta",
+     "line_es": "Se equivoca, señor. Este es el verdadero testamento del padre de Melba.",
+     "key_word_es": "testamento",
+     "emotion": "neutral",
+     "sfx": [
+      "whoosh"
+     ],
+     "est_seconds": 4.9
+    },
+    {
+     "id": "e3s05",
+     "setup": "s16",
+     "speaker": "peralta",
+     "line_es": "La hacienda solo puede pasar al esposo legítimo de su hija.",
+     "key_word_es": "legítimo",
+     "emotion": "neutral",
+     "sfx": [],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e3s06",
+     "setup": "s15",
+     "speaker": "melba",
+     "line_es": "Y tú mismo lo confesaste, Ananías: nuestro matrimonio nunca fue legal.",
+     "key_word_es": "nunca",
+     "emotion": "frio",
+     "sfx": [
+      "riser"
+     ],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e3s07",
+     "setup": "s15",
+     "speaker": "melba",
+     "line_es": "¡Así que mi firma no vale nada! ¡Todo sigue siendo mío!",
+     "key_word_es": "mío",
+     "emotion": "furiosa",
+     "sfx": [
+      "sting"
+     ],
+     "est_seconds": 4.5
+    },
+    {
+     "id": "e3s08",
+     "setup": "s04",
+     "speaker": null,
+     "line_es": "",
+     "key_word_es": "",
+     "emotion": "nervioso",
+     "sfx": [
+      "heartbeat"
+     ],
+     "est_seconds": 3.0
+    },
+    {
+     "id": "e3s09",
+     "setup": "s08",
+     "speaker": "violeta",
+     "line_es": "¡¿Qué?! ¡Me juraste que ya éramos millonarios! ¡Piña inútil!",
+     "key_word_es": "inútil",
+     "emotion": "furiosa",
+     "sfx": [],
+     "est_seconds": 3.8
+    },
+    {
+     "id": "e3s10",
+     "setup": "s04",
+     "speaker": "ananias",
+     "line_es": "¡Melba, mi amor, perdóname! ¡Ella me obligó! ¡Yo siempre te amé a ti!",
+     "key_word_es": "perdóname",
+     "emotion": "nervioso",
+     "sfx": [],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e3s11",
+     "setup": "s15",
+     "speaker": "melba",
+     "line_es": "Tienes corona, Ananías... ¡pero jamás fuiste un rey!",
+     "key_word_es": "rey",
+     "emotion": "frio",
+     "sfx": [],
+     "est_seconds": 3.4
+    },
+    {
+     "id": "e3s12",
+     "setup": "s15",
+     "speaker": "melba",
+     "line_es": "Seré blanda por fuera, ¡pero por dentro tengo hueso! ¡Fuera de mi casa!",
+     "key_word_es": "hueso",
+     "emotion": "furiosa",
+     "sfx": [
+      "door_slam"
+     ],
+     "est_seconds": 5.3
+    },
+    {
+     "id": "e3s13",
+     "setup": "s08",
+     "speaker": "violeta",
+     "line_es": "¿Crees que ganaste? Pregúntale a tu abogado quién me presentó a Ananías.",
+     "key_word_es": "abogado",
+     "emotion": "susurrando",
+     "sfx": [
+      "sting"
+     ],
+     "est_seconds": 4.9
+    },
+    {
+     "id": "e3s14",
+     "setup": "s02",
+     "speaker": "melba",
+     "line_es": "¿Licenciado...? ¿De qué está hablando? ¡Míreme a los ojos!",
+     "key_word_es": "Licenciado",
+     "emotion": "sorprendida",
+     "sfx": [
+      "heartbeat"
+     ],
+     "est_seconds": 3.8
+    },
+    {
+     "id": "e3s15",
+     "setup": "s17",
+     "speaker": "peralta",
+     "line_es": "Hay preguntas, Melba... que es mejor no hacer.",
+     "key_word_es": "preguntas",
+     "emotion": "frio",
+     "sfx": [
+      "thunder"
+     ],
+     "est_seconds": 3.4
+    },
+    {
+     "id": "e3s16",
+     "setup": "s02",
+     "speaker": "narrador",
+     "line_es": "Melba recuperó su hacienda. Pero la traición... apenas empezaba a madurar.",
+     "key_word_es": "madurar",
+     "emotion": "neutral",
+     "sfx": [
+      "riser"
+     ],
+     "est_seconds": 4.5
+    }
+   ],
+   "music": "suspense",
+   "cliffhanger_es": "Melba recupera todo, pero Violeta suelta al irse: 'Pregúntale a tu abogado quién me presentó a Ananías'. Peralta responde con una sonrisa fría: giro para la temporada 2.",
+   "end_card_es": "¿QUIERES LA TEMPORADA 2? COMENTA \"PERALTA\"",
+   "tiktok_caption_es": "Volvió con su abogado... y la piña se quedó sin corona 😱🍍 | Frutinovela Parte 3",
+   "hashtags": [
+    "#frutinovela",
+    "#frutinovelas",
+    "#venganza",
+    "#drama"
+   ],
+   "pinned_comment_es": "¿Confías en el licenciado Peralta? 🍐 ¿SÍ o NO? Comenta \"PERALTA\" si quieres la temporada 2"
+  }
+ ]
+}
