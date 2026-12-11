@@ -219,6 +219,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - `mosquito` (#120) «El mosquito de las 4:00» — parodia de misión espacial: sala de control de mosquitos, misión tu oreja. ENTREGADO (29,8 s, 23 planos).
 - `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. ENTREGADO (33,0 s, 25 planos). **Al usuario NO le gustó**: «siempre han de haber personas, si no queda muy robótico».
 - `bisiesto` (#122) «29 de febrero» — súper simple con porcentaje en Copacabana (Río): cumpleañero de 28 años con vela del «7», le atropella un crucero gigante; 25 % de morir porque los otros tres años ese día no existe; «Este año, sí». Personas con `lib/cast.js`. ENTREGADO (14,3 s, 12 planos).
+- `llegando` (#123) «Estoy llegando» — instrucciones absurdas bajo la Puerta de Brandeburgo (Berlín): tu amigo escribe «estoy llegando» y sigue en la cama; ① siéntate, ② acampa, ③ empadrónate, ④ forma una familia; 40 años después llega: «Perdona, tío… había tráfico»; bucle con el móvil del nieto. 16 personas con `lib/cast.js`, el protagonista envejece. ENTREGADO (31,4 s, 23 planos).
 - Siguientes: «El funcionario del semáforo» (mini-oficina dentro del semáforo), «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
@@ -234,3 +235,12 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Textos 3D en plano**: un reloj o rótulo que tapa el personaje o corta el borde se recoloca POR PLANO (posición y escala según `t`), no moviendo la cámara. Comprobar que no cae bajo el subtítulo ni bajo el letrero de CTA.
 - **Manos gigantes**: nunca con los dedos apuntando a cámara (se leen como dedos de pie); de perfil o tres cuartos.
 - **Personas siempre** (usuario, 11-dic-2026): ningún vídeo protagonizado solo por objetos/comida/animales con cara. Protagonista humano, con cuerpo entero y en pantalla la mayor parte del tiempo; los objetos con cara, como secundarios. «Fiesta en el microondas» es el ejemplo de lo que NO quiere.
+
+## Lecciones de los vídeos 122-123 (aplicar siempre)
+- **Personas con `lib/cast.js`** (`makeActor`): cada vídeo define las suyas; ver HERRAMIENTAS.md. Probado con 4 (bisiesto) y 16 actores (llegando) sin problemas de render (~2,2-2,6 s/fotograma con dos renders a la vez).
+- **`lookAt(camera.position)` en los cortes**: la cámara se coloca al final de `draw`, así que el primer fotograma de cada plano mira a la cámara del plano anterior (cabeza girada 1 fotograma, y capturas sueltas engañosas). Solución: dibujar dos veces por fotograma, `draw: t => { draw(u); fx.clearRect(0, 0, W, H); draw(u); }`.
+- **Efectos sobre la primera y la última palabra**: una bocina a 0,5 en t = 0 y un golpe a 0,7 sobre el remate hicieron que la transcripción del mp4 perdiera «Si naciste…» y «Este año, sí». Mientras hay voz: bocinas/arrastres ≤ 0,3 con fundido rápido, golpe del remate ≤ 0,5. Se corrige solo con audio (editar `scene.html` y `timeline.json`, `mix2.py` + ffmpeg) y se vuelve a transcribir el mp4.
+- **`lib/death.js`**: `update(..., {wordAt: [x, y], wordScale, ring: false})` para que el «¡PLAF!» y el anillo no tapen a la víctima en planos laterales.
+- **Planos generales**: un dron alto deja a las personas diminutas; mejor cámara baja de frente con la gente corriendo hacia cámara y la amenaza gigante centrada detrás.
+- **Plano final de bucle con grupo**: comprobar que nadie del grupo queda entre la cámara y quien sostiene el móvil (un nieto tapaba todo el plano). Los rótulos fijos (píldora del temporizador, subtítulo) marcan la zona libre: cabeza por debajo de y ≈ 420 px.
+- **`sheet.py --w`** es el ancho de CADA miniatura (una hoja de 8 columnas a `--w 320` mide 2560 px; más no se puede leer).
