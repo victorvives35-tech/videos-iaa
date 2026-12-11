@@ -1,0 +1,562 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #120 EL MOSQUITO DE LAS 4:00 — deadpan mission documentary: the 4 a.m. mosquito in your ear is an organised mission with a control room.
+// Hook: ECU of the COMMANDER slamming the big red button under a sweeping alarm, red clock 04:00 behind. Loop: «Segunda vuelta» -> same slam.
+// Two worlds: control room (CR, mosquito units: a mosquito is ~1 tall) and the bedroom (BR, 1 unit = 1 cm; the human is a giant).
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeFace} from '/lib/face.js';
+import {makeLimb, makeHand} from '/lib/rig.js';
+import {ctaBanner} from '/lib/promo.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+camera.far = 4000; camera.near = 0.05; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.cv = c; t.g = c.getContext('2d'); if (fn) fn(t.g, w, h); return t; }
+function tube(a, b, r, mat, parent, r2 = r, seg = 10) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+
+// ============================================================ MOSQUITO (hand-built, face.js + rig.js) ============================================================
+const DARK = M('#24233a');
+const WING = (() => { const g = new THREE.CircleGeometry(1, 28); g.rotateX(-Math.PI / 2); g.scale(0.3, 1, 0.09); g.translate(0.3, 0, 0); return g; })();
+const WOUT = (() => { const pts = []; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; pts.push(v3(0.3 + Math.cos(a) * 0.3, 0.001, Math.sin(a) * 0.09)); } return new THREE.BufferGeometry().setFromPoints(pts); })();
+const WVEIN = new THREE.BufferGeometry().setFromPoints([v3(0, 0.002, 0), v3(0.58, 0.002, 0.01), v3(0.05, 0.002, 0), v3(0.45, 0.002, 0.06), v3(0.05, 0.002, 0), v3(0.45, 0.002, -0.05)]);
+const wingM = new THREE.MeshBasicMaterial({color: '#dff4ff', transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false});
+const wingG = new THREE.MeshBasicMaterial({color: '#dff4ff', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false});
+const wLine = new THREE.LineBasicMaterial({color: '#8fbfe6'});
+function mosq(o = {}) {
+  const root = grp(), bd = grp(root); root.scale.setScalar(o.s ?? 1);
+  const hc = o.head ?? '#9aa0d6', bodyM = M(o.body ?? '#3a3d62'), strM = M(o.stripe ?? '#eef0ff'), headM = M(hc), legM = M(o.leg ?? '#2a2b44'), glove = M(o.glove ?? '#ffffff');
+  sph(0.17, bodyM, 0, 0.52, 0, bd, 1, 1.12, 1.08, 24);
+  const collar = mesh(new THREE.TorusGeometry(0.1, 0.034, 8, 20), strM, 0, 0.67, 0, bd); collar.rotation.x = Math.PI / 2;
+  const AB = grp(bd); AB.position.set(0, 0.46, -0.1);
+  for (let i = 0; i < 6; i++) { const r = 0.145 - i * 0.017; sph(r, i % 2 ? strM : bodyM, 0, -(0.06 + i * 0.1), 0, AB, 1, 0.9, 1, 16); }
+  sph(0.03, DARK, 0, -0.66, 0, AB);
+  const HD = grp(bd); HD.position.set(0, 0.86, 0.05);
+  sph(0.25, headM, 0, 0, 0, HD, 1, 1, 1, 32);
+  const face = makeFace(HD, {pos: [0, 0.03, 0.245], R: 0.25, s: 0.66, eye: 0.14, gap: 0.17, eyeH: 1.12, mouthY: -0.26, mouthW: 0.15, lid: hc, brow: o.brow ?? '#2a2238', iris: o.iris ?? '#3a7ed8', lashes: o.lashes, seed: o.seed ?? 0, lift: 0.02, browW: o.browW ?? 0.03});
+  const PB = grp(HD); PB.position.set(0, -0.055, 0.232); PB.rotation.x = 0.32;
+  const pr = mesh(new THREE.CylinderGeometry(0.006, 0.017, 0.36, 8), DARK, 0, 0, 0.18, PB); pr.rotation.x = Math.PI / 2;
+  const horn = grp(PB); horn.position.z = 0.36; { const brass = M('#e8b33a', {m: 0.5, r: 0.4}); const c = mesh(new THREE.CylinderGeometry(0.075, 0.014, 0.15, 16, 1, true), brass, 0, 0, 0.07, horn); c.rotation.x = Math.PI / 2; c.material.side = THREE.DoubleSide;
+    const rim2 = mesh(new THREE.TorusGeometry(0.075, 0.01, 6, 20), brass, 0, 0, 0.145, horn); horn.visible = false; }
+  const ants = [-1, 1].map(sd => { const a = grp(HD); a.position.set(sd * 0.09, 0.19, 0.1); mesh(new THREE.CylinderGeometry(0.007, 0.012, 0.3, 6), DARK, 0, 0.15, 0, a);
+    for (let k = 0; k < 4; k++) sph(0.02 - k * 0.002, DARK, 0, 0.07 + k * 0.065, 0, a, 2.2, 0.5, 1, 8); sph(0.028, DARK, 0, 0.31, 0, a); return {a, sd}; });
+  const wings = [-1, 1].map(sd => { const g = grp(bd); g.position.set(sd * 0.06, 0.65, -0.07); g.scale.x = sd;
+    mesh(WING, wingM, 0, 0, 0, g, false); g.add(new THREE.LineLoop(WOUT, wLine)); g.add(new THREE.LineSegments(WVEIN, wLine));
+    const gh = mesh(WING, wingG, 0, 0, 0, g, false); return {g, gh, sd}; });
+  const legs = [[-1, 0.03], [1, 0.03], [-1, -0.1], [1, -0.1]].map(([sd, z]) => { const l = makeLimb(bd, {at: [sd * 0.1, 0.42, z], len: [0.26, 0.34], r: [0.017, 0.012], mat: legM, knee: true}); sph(0.02, legM, 0, 0, 0, l.end); return l; });
+  const arms = [-1, 1].map(sd => makeLimb(bd, {at: [sd * 0.15, 0.6, 0.08], len: [0.2, 0.19], r: [0.03, 0.024], mat: bodyM, mat2: legM}));
+  const hands = arms.map((a, i) => makeHand(a.end, {mat: glove, side: i === 0 ? 1 : -1, s: 0.45}));
+  return {root, bd, HD, face, AB, PB, horn, ants, wings, legs, armR: arms[0], armL: arms[1], handR: hands[0], handL: hands[1], strM, bodyM, headM, hc, o};
+}
+// pure per-frame life: hover, wing flutter (+ ghost blur wing), antennae, legs dangling, abdomen sway
+function live(m, t, {seed = 0, flap = 1, bob = 1, wingUp = 0} = {}) {
+  m.bd.position.set(0, Math.sin(t * 3.1 + seed) * 0.035 * bob, 0); m.bd.rotation.set(Math.sin(t * 1.7 + seed) * 0.05 * bob, 0, Math.sin(t * 2.2 + seed * 1.7) * 0.04 * bob);
+  m.wings.forEach(({g, gh, sd}) => { const a = (Math.sin(t * 71 + seed * 3) * 0.75 + 0.15) * flap + wingUp; g.rotation.set(0.12, 0.55, a); gh.rotation.set(0, 0, flap ? -0.7 * Math.sign(Math.sin(t * 71 + seed * 3)) : 0); gh.visible = flap > 0.1; });
+  m.AB.rotation.set(1.05 + Math.sin(t * 2.6 + seed) * 0.06, 0, Math.sin(t * 1.9 + seed) * 0.05);
+  m.ants.forEach(({a, sd}, i) => a.rotation.set(-0.35 + Math.sin(t * 5 + seed + i) * 0.12, 0, -sd * 0.45 + Math.sin(t * 4 + i * 2 + seed) * 0.08));
+  m.legs.forEach((l, i) => { const sd = i % 2 ? 1 : -1, back = i > 1; l.fk(back ? 0.55 + Math.sin(t * 3 + i + seed) * 0.08 : -0.15 + Math.sin(t * 3.4 + i + seed) * 0.1, sd * (0.5 + Math.sin(t * 2.7 + i) * 0.05), 0.75 + Math.sin(t * 3 + i * 1.3 + seed) * 0.15); });
+  m.HD.rotation.set(0, 0, 0); m.horn.visible = false;
+  m.armR.fk(-0.25 + Math.sin(t * 2.3 + seed) * 0.06, -0.35, 1.1); m.armL.fk(-0.25 + Math.sin(t * 2.1 + seed + 1) * 0.06, 0.35, 1.1); m.handR.g.rotation.set(0, 0, 0); m.handL.g.rotation.set(0, 0, 0); m.handR.pose('relaxed'); m.handL.pose('relaxed');
+}
+// expression helper: always ends with anim(t)
+function ex(m, t, a, k = 1, b = 'neutral', {look = null, talk = 0, tw = null, lookAt = null} = {}) { const f = m.face; f.set(a, k, b); if (tw) f.tweak(tw); if (lookAt) f.lookAt(lookAt); else if (look) f.look(look[0], look[1]); if (talk) f.talk(talk); f.anim(t, {seed: m.o.seed ?? 0}); }
+// ---- accessories
+const GOLD = M('#f2c14e', {m: 0.4, r: 0.45}), BLACK = M('#1c1b2b');
+function glasses(m, col = '#1c1b2b', r = 0.1) { const gm = M(col); [-1, 1].forEach(sd => { const g = grp(m.HD); g.position.set(sd * 0.112, 0.03, 0.238); g.rotation.y = sd * 0.42; mesh(new THREE.TorusGeometry(r, 0.012, 6, 24), gm, 0, 0, 0, g); });
+  tube([-0.03, 0.05, 0.262], [0.03, 0.05, 0.262], 0.01, gm, m.HD); }
+function headset(m, col = '#2b2d3f') { const hm = M(col); const band = mesh(new THREE.TorusGeometry(0.262, 0.016, 8, 28, Math.PI), hm, 0, 0.02, -0.02, m.HD); band.rotation.y = Math.PI / 2; band.rotation.z = 0; band.rotation.order = 'YXZ';
+  [-1, 1].forEach(sd => { const c = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 16), hm, sd * 0.255, 0.0, -0.02, m.HD); c.rotation.z = Math.PI / 2; });
+  tube([-0.27, -0.02, 0.0], [-0.2, -0.17, 0.17], 0.011, hm, m.HD); sph(0.03, M('#ff5d7a'), -0.18, -0.18, 0.19, m.HD); }
+function cap(m, col, brim = col) { const cm = M(col); const c = mesh(new THREE.SphereGeometry(0.262, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.36), cm, 0, 0.02, -0.02, m.HD); c.rotation.x = -0.28;
+  const v = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.016, 24, 1, false, -Math.PI / 2, Math.PI), M(brim), 0, 0.2, 0.13, m.HD); v.rotation.x = 0.18; sph(0.025, cm, 0, 0.27, 0.0, m.HD); }
+function bow(m, col) { const bm = M(col); const g = grp(m.HD); g.position.set(0.13, 0.21, 0.06); g.rotation.z = -0.5; [-1, 1].forEach(sd => { const c = mesh(new THREE.ConeGeometry(0.07, 0.12, 12), bm, sd * 0.06, 0, 0, g); c.rotation.z = sd * Math.PI / 2; }); sph(0.035, bm, 0, 0, 0, g); }
+function clipboard(hand, col = '#c98f5a') { const g = grp(hand.g); g.position.set(0, -0.32, 0.06); mesh(RB(0.36, 0.48, 0.03, 0.03), M(col), 0, 0, 0, g); mesh(new THREE.BoxGeometry(0.28, 0.36, 0.01), M('#ffffff'), 0, -0.02, 0.02, g); mesh(RB(0.12, 0.05, 0.04, 0.01), GOLD, 0, 0.23, 0.02, g); return g; }
+
+// ============================================================ CONTROL ROOM (CR) ============================================================
+const CRX = -1000; const CR = grp(); CR.position.x = CRX;
+const crp = (x, y, z) => v3(CRX + x, y, z);
+const floorT = pat.tiles('#211d55', '#3a3486', {n: 2, line: 0.04}); floorT.repeat.set(9, 8);
+mesh(new THREE.BoxGeometry(20, 0.1, 18), new THREE.MeshStandardMaterial({map: floorT, roughness: 1}), 0, -0.05, 0.5, CR, false);
+const wallT = pat.stripes('#2a1f6e', '#31257d', {n: 4, ratio: 0.5}); wallT.repeat.set(8, 3);
+const wallM = new THREE.MeshStandardMaterial({map: wallT, roughness: 1});
+mesh(new THREE.BoxGeometry(20, 8, 0.2), wallM, 0, 4, -7.1, CR, false); mesh(new THREE.BoxGeometry(20, 8, 0.2), wallM, 0, 4, 8.6, CR, false);
+mesh(new THREE.BoxGeometry(0.2, 8, 16), wallM, -9.1, 4, 0.7, CR, false); mesh(new THREE.BoxGeometry(0.2, 8, 16), wallM, 9.1, 4, 0.7, CR, false);
+// neon trims
+const neonC = glow('#4fe3ff'), neonP = glow('#ff4fd8');
+[[-7.0, 0], [8.5, 1]].forEach(([z, k]) => mesh(new THREE.BoxGeometry(18, 0.06, 0.06), k ? neonP : neonC, 0, 6.6, z, CR, false));
+// main screen (thermal view, redrawn per frame while visible)
+const SCR = canvasTex(1024, 576); const scrM = new THREE.MeshBasicMaterial({map: SCR});
+mesh(RB(10.6, 6.0, 0.3, 0.15), M('#151432'), 0, 4.0, -6.9, CR, false); const screen = mesh(new THREE.PlaneGeometry(10, 5.62), scrM, 0, 4.0, -6.72, CR, false);
+// side screens
+function graphTex(kind, seed) { return canvasTex(512, 300, (g, w, h) => { g.fillStyle = '#071a33'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1f4f7a'; g.lineWidth = 2; for (let x = 0; x < w; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.font = '800 34px B'; g.fillStyle = '#7fe3ff'; g.fillText(kind, 18, 40);
+  if (kind === 'ZUMBIDO' || kind === 'ALAS') { g.strokeStyle = kind === 'ALAS' ? '#3fe08a' : '#ffd21a'; g.lineWidth = 5; g.beginPath(); for (let x = 0; x < w; x += 4) { const y = h * 0.58 + Math.sin(x * 0.09 + seed) * 60 * Math.sin(x * 0.012 + seed) + Math.sin(x * 0.31) * 12; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  else if (kind === 'RADAR') { g.strokeStyle = '#3fe08a'; g.lineWidth = 3; for (let r = 40; r < 140; r += 40) { g.beginPath(); g.arc(w / 2, h * 0.58, r, 0, 7); g.stroke(); } g.fillStyle = '#ff4d5e'; g.beginPath(); g.arc(w / 2 + 70, h * 0.5, 10, 0, 7); g.fill(); }
+  else { for (let i = 0; i < 8; i++) { const bh = 40 + rnd(i + seed) * 160; g.fillStyle = i % 3 ? '#4fd3ff' : '#ff4fd8'; g.fillRect(30 + i * 58, h - 20 - bh, 40, bh); } } }); }
+[[-7.0, 'ZUMBIDO', 0.38], [7.0, 'RADAR', -0.38]].forEach(([x, k, ry], i) => { const g = grp(CR); g.position.set(x, 4.4, -6.2); g.rotation.y = ry; mesh(RB(3.5, 2.2, 0.2, 0.08), M('#151432'), 0, 0, -0.12, g, false); mesh(new THREE.PlaneGeometry(3.3, 1.95), new THREE.MeshBasicMaterial({map: graphTex(k, i * 3)}), 0, 0, 0.0, g, false); });
+// consoles + engineers rows
+const MONTEX = ['ZUMBIDO', 'RADAR', 'ALAS', 'SANGRE: 0 %', 'RADAR', 'ALAS', 'ZUMBIDO', 'OREJA'].map((k, i) => graphTex(k, i + 1));
+const ROWS = [{z: -2.5, y: 0}, {z: 0.7, y: 0.45}], COLS = [-5.1, -1.7, 1.7, 5.1];
+mesh(RB(19, 0.45, 2.9, 0.05), M('#2a2466'), 0, 0.225, 1.25, CR, false); // tier for row B
+mesh(new THREE.BoxGeometry(19, 0.05, 0.05), neonC, 0, 0.46, -0.18, CR, false);
+const consoles = [];
+ROWS.forEach((row, ri) => COLS.forEach((x, ci) => { const g = grp(CR); g.position.set(x, row.y, row.z); const k = ri * 4 + ci;
+  mesh(RB(2.7, 0.95, 0.9, 0.08), M('#3b3a78'), 0, 0.475, 0, g); const top = mesh(RB(2.7, 0.08, 0.75, 0.03), M('#26255a'), 0, 1.0, 0.1, g); top.rotation.x = 0.25;
+  for (let b = 0; b < 7; b++) { const bb = mesh(RB(0.13, 0.05, 0.13, 0.02), glow(['#ff4d5e', '#3fe08a', '#ffd21a', '#4fd3ff'][(b + k) % 4]), -0.9 + b * 0.3, 1.06, 0.18 + (b % 2) * 0.16, g, false); bb.rotation.x = 0.25; }
+  [-0.6, 0.6].forEach((mx, j) => { mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3, 8), M('#1b1a3a'), mx, 1.1, -0.2, g); mesh(RB(0.92, 0.52, 0.06, 0.03), M('#14132e'), mx, 1.33, -0.22, g);
+    const sc = mesh(new THREE.PlaneGeometry(0.84, 0.46), new THREE.MeshBasicMaterial({map: MONTEX[(k + j * 3) % 8]}), mx, 1.33, -0.185, g, false); sc.rotation.y = 0; });
+  // monitors face +z (towards the engineer behind); small back panel facing -z for front shots
+  consoles.push(g); }));
+// engineers: 8 variants
+const ENG = [
+  {stripe: '#4fd3ff', head: '#8fa0d8', iris: '#2f6fd6', acc: ['glasses', 'headset']},
+  {stripe: '#ff8fc8', head: '#b39ad8', iris: '#7a3fc0', lashes: true, acc: ['bow:#ff4f8b']},
+  {stripe: '#7ee06a', head: '#8fb8c8', iris: '#2f8f5a', acc: ['cap:#3fbf6f']},
+  {stripe: '#ffb23f', head: '#a7a0d0', iris: '#8a4a1a', acc: ['headset', 'clip']},
+  {stripe: '#c58bff', head: '#9890d0', iris: '#3a7ed8', acc: ['glasses:#ff5d7a']},
+  {stripe: '#ffd21a', head: '#a0b0e0', iris: '#5a3a22', acc: ['cap:#ff8a3d']},
+  {stripe: '#ffffff', head: '#96a6cc', iris: '#2f6fd6', lashes: true, acc: ['headset', 'bow:#4fd3ff']},
+  {stripe: '#5ed0c0', head: '#a59ad0', iris: '#3f9b5a', acc: ['glasses', 'cap:#263a7a']},
+].map((o, i) => { const m = mosq({...o, body: ['#36395e', '#3e3058', '#2f3e58'][i % 3], seed: i + 2}); m.root.rotation.y = Math.PI;
+  o.acc.forEach(a => { const [n, c] = a.split(':'); if (n === 'glasses') glasses(m, c); if (n === 'headset') headset(m); if (n === 'cap') cap(m, c); if (n === 'bow') bow(m, c); if (n === 'clip') m.clip = clipboard(m.handL); });
+  const row = ROWS[i >> 2]; m.home = v3(CRX + COLS[i % 4], row.y + 1.02, row.z + 0.95); return m; });
+// commander
+const CMD = mosq({s: 1.15, body: '#2f2c48', stripe: '#f2e9d8', head: '#a49ac8', brow: '#e8e8f0', browW: 0.042, iris: '#3a5ad8', seed: 11});
+{ const H = CMD.HD; const navy = M('#1f2a5a');
+  const crown = mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.12, 28), navy, 0, 0.25, -0.03, H); crown.rotation.x = -0.12; const top = sph(0.3, navy, 0, 0.31, -0.04, H, 1, 0.22, 1); top.rotation.x = -0.12;
+  mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.05, 28), M('#11152e'), 0, 0.2, -0.02, H);
+  const vis = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.018, 24, 1, false, -Math.PI / 2, Math.PI), BLACK, 0, 0.19, 0.12, H); vis.rotation.x = 0.3;
+  sph(0.045, GOLD, 0, 0.27, 0.22, H, 1, 1, 0.4); mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 16, Math.PI), GOLD, 0, 0.255, 0.225, H).rotation.z = Math.PI;
+  [-1, 1].forEach(sd => { const ms = mesh(new THREE.CapsuleGeometry(0.028, 0.09, 4, 10), M('#d8d8e2'), sd * 0.058, -0.085, 0.228, H); ms.rotation.z = sd * 1.15; });
+  headset(CMD);
+  const tie = grp(CMD.bd); tie.position.set(0, 0.6, 0.16); tie.rotation.x = -0.25; mesh(RB(0.06, 0.05, 0.03, 0.01), M('#e8203a'), 0, 0, 0, tie); const tl = mesh(new THREE.ConeGeometry(0.045, 0.2, 4), M('#e8203a'), 0, -0.12, 0, tie); tl.rotation.z = Math.PI; tl.rotation.y = Math.PI / 4; tl.scale.z = 0.35;
+  [[0.075, 0.6, '#ff5d7a', GOLD], [0.11, 0.57, '#4fd3ff', M('#d8dde8', {m: 0.4, r: 0.4})], [0.045, 0.55, '#ffd21a', GOLD]].forEach(([x, y, rb, md]) => { const g = grp(CMD.bd); g.position.set(x, y, 0.16); g.rotation.set(-0.3, 0.45, 0); mesh(new THREE.BoxGeometry(0.03, 0.04, 0.008), M(rb), 0, 0.02, 0, g); const d = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.008, 12), md, 0, -0.015, 0.004, g); d.rotation.x = Math.PI / 2; });
+  CMD.mug = grp(CMD.handL.g); CMD.mug.position.set(0.0, -0.2, 0.08); const mg = K.mug({color: '#fff4e6', s: 1.5}); CMD.mug.add(mg); mg.position.y = -0.08; mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.01, 16), M('#5a3218'), 0, 0.06, 0, mg); }
+CMD.root.rotation.y = Math.PI; CMD.home = crp(0, 0.98, 4.5);
+// podium, button pedestal, rear wall: clock + sign + beacons
+mesh(RB(4.2, 0.7, 2.8, 0.08), M('#2a2466'), 0, 0.35, 4.9, CR, false); mesh(new THREE.BoxGeometry(4.2, 0.05, 0.05), neonP, 0, 0.71, 3.5, CR, false);
+const PED = grp(CR); PED.position.set(0, 0.7, 4.05);
+mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.62, 24), M('#3b3a78'), 0, 0.31, 0, PED);
+const stripeT = canvasTex(256, 32, (g, w, h) => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1b2b'; for (let x = -32; x < w; x += 32) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + 16, 0); g.lineTo(x + 32, 0); g.lineTo(x + 16, h); g.fill(); } }); stripeT.wrapS = THREE.RepeatWrapping; stripeT.repeat.set(3, 1);
+mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.09, 28), new THREE.MeshStandardMaterial({map: stripeT, roughness: 1}), 0, 0.66, 0, PED);
+const BTN = sph(0.21, M('#ff2a3a', {e: '#ff2a3a', ei: 0.35}), 0, 0.71, 0, PED, 1, 0.55, 1, 28);
+const CLK = [canvasTex(512, 200), canvasTex(512, 200)]; ['04:00', '04:07'].forEach((s, i) => { const g = CLK[i].g; g.fillStyle = '#12060c'; g.fillRect(0, 0, 512, 200); g.font = '800 150px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a0a12'; g.fillText('88:88', 256, 112); g.fillStyle = '#ff2a3a'; g.shadowColor = '#ff2a3a'; g.shadowBlur = 24; g.fillText(s, 256, 112); CLK[i].needsUpdate = true; });
+const clkM = new THREE.MeshBasicMaterial({map: CLK[0]});
+const CLKG = grp(CR); { const g = CLKG; g.position.set(0.2, 2.55, 8.45); g.rotation.y = Math.PI; mesh(RB(2.5, 1.1, 0.16, 0.06), M('#1c1b2b'), 0, 0, -0.1, g, false); mesh(new THREE.PlaneGeometry(2.3, 0.9), clkM, 0, 0, 0, g, false); }
+const SIGN = canvasTex(1024, 160, (g, w, h) => { g.fillStyle = '#171a45'; rr(g, 6, 6, w - 12, h - 12, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = '#4fe3ff'; g.stroke(); g.font = '800 74px B'; g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CONTROL DE MOSQUITOS', w / 2, h / 2 + 6); });
+{ const g = grp(CR); g.position.set(-2.1, 4.6, 8.45); g.rotation.y = Math.PI; mesh(new THREE.PlaneGeometry(5.2, 0.81), new THREE.MeshBasicMaterial({map: SIGN}), 0, 0, 0, g, false); }
+const BEACONS = [[-4.5, 5.6], [4.5, 5.6], [0.0, 6.2]].map(([x, y]) => { const g = grp(CR); g.position.set(x, y, 8.3); mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.12, 16), M('#1c1b2b'), 0, -0.2, 0, g); const d = sph(0.24, M('#ff2a3a', {e: '#ff2a3a', ei: 0.6}), 0, 0, 0, g, 1, 1.1, 1);
+  const beam = mesh(new THREE.ConeGeometry(1.4, 6, 20, 1, true), new THREE.MeshBasicMaterial({color: '#ff3040', transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending}), 0, 0, 3, g, false); beam.rotation.x = -Math.PI / 2; return {g, d, beam}; });
+const alarmL = new THREE.PointLight('#ff2030', 0, 0, 0); alarmL.position.set(CRX, 4.5, 6.5); scene.add(alarmL);
+const scrL = new THREE.PointLight('#5fd8ff', 0, 0, 0); scrL.position.set(CRX, 3.5, -4.5); scene.add(scrL);
+// blackboard (left wall) with the plan and 3 weeks of tally marks
+const BB = canvasTex(1024, 540); const bbM = new THREE.MeshBasicMaterial({map: BB});
+{ const g = grp(CR); g.position.set(-8.95, 3.1, -0.6); g.rotation.y = Math.PI / 2; mesh(RB(6.0, 3.3, 0.16, 0.06), M('#7a4a2a'), 0, 0, -0.1, g, false); mesh(new THREE.PlaneGeometry(5.7, 3.0), bbM, 0, 0, 0, g, false); mesh(RB(5.6, 0.08, 0.25, 0.03), M('#7a4a2a'), 0, -1.6, 0.1, g); }
+function drawBoard(p) { const g = BB.g, w = 1024, h = 540; g.fillStyle = '#1f4d3a'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 30; g.beginPath(); g.moveTo(80, 500); g.lineTo(400, 380); g.stroke();
+  g.fillStyle = '#f4f1e6'; g.font = '800 58px B'; g.textAlign = 'left'; g.fillText('OPERACIÓN OREJA', 300, 78);
+  g.strokeStyle = '#f4f1e6'; g.lineWidth = 6; g.beginPath(); g.ellipse(200, 300, 110, 130, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(315, 300, 26, 44, 0, 0, 7); g.stroke();
+  g.setLineDash([16, 14]); g.beginPath(); g.moveTo(60, 470); g.bezierCurveTo(200, 520, 420, 470, 330, 310); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffd21a'; g.beginPath(); g.arc(330, 300, 14, 0, 7); g.fill();
+  g.strokeStyle = '#ff8fa8'; g.lineWidth = 7; g.beginPath(); g.arc(318, 300, 62, 0, 7); g.stroke();
+  g.font = '800 40px B'; g.fillStyle = '#f4f1e6'; ['SEMANA 1', 'SEMANA 2', 'SEMANA 3'].forEach((s, r) => { g.fillText(s, 470, 190 + r * 120); });
+  g.strokeStyle = '#f4f1e6'; g.lineWidth = 9; g.lineCap = 'round';
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const n = r * 7 + i, x0 = 680 + i * 40 + (i >= 5 ? 20 : 0), y0 = 145 + r * 120; let q = 1; if (n === 20) q = p; if (q <= 0) continue;
+    if (i === 4) { g.beginPath(); g.moveTo(670, y0 + 36); g.lineTo(670 + 175 * q, y0 + 6); g.stroke(); } else { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, y0 + 56 * q); g.stroke(); } }
+  BB.needsUpdate = true; }
+drawBoard(1);
+const PLAN = mosq({stripe: '#ff8a3d', head: '#a39bd6', iris: '#2f6fd6', seed: 21}); glasses(PLAN, '#ffd21a', 0.108); PLAN.clip = clipboard(PLAN.handL, '#8e5bd6');
+const chalk = mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8), M('#ffffff'), 0, -0.3, 0.05, PLAN.handR.g);
+// main screen drawing: thermal top view of the sleeping human + target on the ear
+function thermal(g, w, h) { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0a0838'); bg.addColorStop(1, '#16105a'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2a3fc8'; rr(g, 180, 90, 380, 200, 60); g.fill(); // pillow
+  let gr = g.createRadialGradient(560, 380, 30, 600, 380, 330); gr.addColorStop(0, '#ffcf3a'); gr.addColorStop(0.4, '#ff6a2a'); gr.addColorStop(0.8, '#a01f7a'); gr.addColorStop(1, 'rgba(60,20,120,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(640, 410, 380, 190, -0.1, 0, 7); g.fill(); // body under duvet
+  gr = g.createRadialGradient(360, 200, 10, 360, 200, 120); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, '#ffe25a'); gr.addColorStop(0.65, '#ff5a2a'); gr.addColorStop(1, '#9a1f6a'); g.fillStyle = gr; g.beginPath(); g.ellipse(360, 195, 100, 118, 0, 0, 7); g.fill(); // head
+  g.fillStyle = '#ffb03a'; g.beginPath(); g.ellipse(468, 205, 22, 38, 0.2, 0, 7); g.fill(); g.fillStyle = '#fff2a0'; g.beginPath(); g.ellipse(470, 205, 9, 18, 0.2, 0, 7); g.fill(); }
+function drawScreen(t, mode) { const g = SCR.g, w = 1024, h = 576; thermal(g, w, h);
+  const ex = 470, ey = 205, bl = Math.floor(t * 4) % 2;
+  if (mode === 'target' || mode === 'loop') { g.save(); g.translate(ex, ey); g.rotate(t * 1.4); g.strokeStyle = '#ff2a3a'; g.lineWidth = 6; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(0, 0, 62, i * 1.571 + 0.25, i * 1.571 + 1.3); g.stroke(); } g.restore();
+    g.strokeStyle = '#ff2a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(ex - 95, ey); g.lineTo(ex - 40, ey); g.moveTo(ex + 40, ey); g.lineTo(ex + 95, ey); g.moveTo(ex, ey - 95); g.lineTo(ex, ey - 40); g.moveTo(ex, ey + 40); g.lineTo(ex, ey + 95); g.stroke();
+    if (bl) { g.fillStyle = '#ff2a3a'; g.beginPath(); g.arc(ex, ey, 12, 0, 7); g.fill(); }
+    g.fillStyle = '#ff2a3a'; rr(g, 230, 478, 760, 76, 14); g.fill(); g.fillStyle = '#ffffff'; g.font = '800 54px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('OBJETIVO: OREJA IZQUIERDA', 610, 519); }
+  if (mode === 'contact') { g.strokeStyle = '#3fe08a'; g.lineWidth = 8; g.beginPath(); g.arc(ex, ey, 70, 0, 7); g.stroke(); if (bl) { g.fillStyle = '#3fe08a'; rr(g, 260, 470, 620, 86, 14); g.fill(); g.fillStyle = '#0a1a10'; g.font = '800 64px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¡CONTACTO!', 570, 515); } }
+  if (mode === 'score') { g.fillStyle = 'rgba(8,6,40,.6)'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21a'; g.font = '800 78px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PUNTUACIÓN', 512, 236); g.fillText('MÁXIMA', 512, 334);
+    g.font = '800 46px B'; g.fillStyle = bl ? '#3fe08a' : '#ffffff'; g.fillText('AUTOBOFETADA +1', 512, 450); }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '800 30px B'; g.fillStyle = '#ffffff'; g.fillText('CAM-03 · DORMITORIO · 04:0' + (mode === 'loop' ? '7' : '0'), 24, 44); if (bl) { g.fillStyle = '#ff2a3a'; g.beginPath(); g.arc(w - 50, 34, 12, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2);
+  SCR.needsUpdate = true; }
+// flying papers (erupt)
+const PAPERS = Array.from({length: 14}, (_, i) => { const p = mesh(new THREE.PlaneGeometry(0.42, 0.56), M(i % 4 ? '#fff4e6' : '#ffd21a'), 0, 0, 0, CR, false); p.material.side = THREE.DoubleSide; p.visible = false; return p; });
+const MUGF = grp(CR); { const mg = K.mug({color: '#fff4e6', s: 1.7}); MUGF.add(mg); } MUGF.visible = false;
+const SHARDS = Array.from({length: 8}, (_, i) => { const s = mesh(new THREE.TetrahedronGeometry(0.06), M('#fff4e6'), 0, 0, 0, CR, false); s.visible = false; return s; });
+const SPLASH = mesh(new THREE.CircleGeometry(0.5, 24), M('#5a3218'), 0, 0.72, 0, CR, false); SPLASH.rotation.x = -Math.PI / 2; SPLASH.visible = false;
+
+// ============================================================ BEDROOM (BR, 1 unit = 1 cm) ============================================================
+const BR = grp();
+const wallBR = pat.custom(256, 256, (g, w) => { g.fillStyle = '#2c2468'; g.fillRect(0, 0, w, w); g.fillStyle = '#3e3488'; [[60, 70], [190, 190]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 30, 0, 7); g.fill(); g.fillStyle = '#2c2468'; g.beginPath(); g.arc(x + 13, y - 8, 26, 0, 7); g.fill(); g.fillStyle = '#3e3488'; });
+  g.fillStyle = '#6a5ac8'; [[180, 60], [70, 190], [128, 128], [230, 120], [20, 30]].forEach(([x, y]) => { g.save(); g.translate(x, y); for (let k = 0; k < 5; k++) { g.rotate(1.2566); g.fillRect(-2, 0, 4, 11); } g.restore(); }); });
+const RM = K.room({w: 4.2, d: 3.6, h: 2.6, wall: wallBR, wallTile: 0.45, floor: pat.planks('#6b4630', '#5f3d28', '#3d2618'), floorTile: 1.6, skirt: '#c9b8f0', ceiling: '#3a3078', dado: null});
+BR.add(RM); RM.scale.setScalar(100); RM.position.z = 68; RM.ceiling.material.emissiveIntensity = 0.08;
+const WOOD = M('#7a4a2a'), WOOD2 = M('#5e3820');
+mesh(RB(172, 30, 218, 6), WOOD, 0, 18, -2, BR); mesh(RB(162, 22, 206, 9), M('#eef1ff'), 0, 44, -3, BR);
+mesh(RB(184, 118, 9, 4), WOOD, 0, 59, -108, BR); mesh(RB(160, 60, 4, 14), M('#5a7be0'), 0, 92, -103, BR);
+mesh(RB(78, 18, 44, 9), M('#cfe0ff'), 0, 63, -80, BR);
+const duvT = pat.custom(256, 256, (g, w) => { g.fillStyle = '#2f5fd0'; g.fillRect(0, 0, w, w); g.fillStyle = '#3d70e6'; g.fillRect(0, 0, w / 2, w); g.fillStyle = '#ffd166'; [[64, 64], [192, 192]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); }); }); duvT.repeat.set(3, 3);
+const duvM = new THREE.MeshStandardMaterial({map: duvT, roughness: 1});
+const DUV = grp(BR); mesh(RB(164, 14, 158, 7), duvM, 0, 60, 26, DUV);
+const LUMPS = [[0, 66, -30, 42, 16, 24, 'chest'], [0, 70, 4, 40, 20, 30], [-18, 74, 50, 16, 22, 18], [18, 72, 56, 16, 20, 18], [-17, 66, 92, 13, 14, 12], [17, 66, 94, 13, 14, 12], [-50, 63, 20, 22, 10, 40], [52, 63, 30, 22, 10, 40]].map(([x, y, z, a, b, c, n]) => { const l = sph(1, duvM, x, y, z, DUV, a, b, c, 28); l.name = n || ''; return l; });
+const chestLump = LUMPS[0];
+// nightstand, lamp (with switch), glass of water = control tower, phone 04:00, runway
+const TOP = 57; mesh(RB(50, 55, 44, 3), M('#e0a04a'), 115, 27.5, -72, BR); mesh(RB(54, 3, 47, 1.2), M('#c9873a'), 115, 56, -72, BR);
+[-1, 1].forEach(r => { mesh(RB(42, 18, 2, 2), M('#d89238'), 115, 18 + (r + 1) * 11, -49.6, BR); sph(2, GOLD, 115, 18 + (r + 1) * 11, -48, BR); });
+const LAMP = grp(BR); LAMP.position.set(128, TOP, -88); sph(6.5, M('#e8455f'), 0, 5.5, 0, LAMP, 1, 0.85, 1); tube([0, 10, 0], [0, 34, 0], 1.2, M('#3a3350'), LAMP);
+const shadeM = M('#ff9f5a', {e: '#ff9f5a', ei: 0}); shadeM.side = THREE.DoubleSide; mesh(new THREE.CylinderGeometry(10, 16, 20, 24, 1, true), shadeM, 0, 38, 0, LAMP);
+const bulbM = glow('#6a6478'); const lampL = new THREE.PointLight('#ffb070', 0, 0, 0); lampL.position.set(128, TOP + 40, -84); BR.add(lampL); sph(4, bulbM, 0, 34, 0, LAMP);
+const SW = grp(BR); SW.position.set(118, TOP + 0.6, -78); mesh(RB(5, 2.2, 3, 0.9), M('#f4efe6'), 0, 0, 0, SW); const swBtn = mesh(RB(2, 1.2, 1.4, 0.5), M('#ff5d7a'), 0, 1.4, 0, SW); tube([2.5, 0, -1], [9, 0, -9], 0.4, M('#3a3350'), SW);
+const GLASS = grp(BR); GLASS.position.set(98, TOP, -80);
+mesh(new THREE.CylinderGeometry(3.7, 3.3, 12, 24, 1, true), new THREE.MeshStandardMaterial({color: '#cfeaff', transparent: true, opacity: 0.35, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false}), 0, 6, 0, GLASS, false);
+mesh(new THREE.CylinderGeometry(3.4, 3.1, 8, 24), new THREE.MeshStandardMaterial({color: '#6fc3ff', transparent: true, opacity: 0.55, roughness: 0.2}), 0, 4.2, 0, GLASS, false);
+tube([0, 12, 0], [0, 17, 0], 0.18, M('#d8dde8'), GLASS); const dish = mesh(new THREE.SphereGeometry(1.4, 12, 8, 0, Math.PI * 2, 0, 1.0), M('#e8e8f0'), 0, 16.5, 0, GLASS); dish.material.side = THREE.DoubleSide; dish.rotation.x = 1.0;
+const towerLight = sph(0.5, glow('#ff2a3a'), 0, 17.4, 0, GLASS);
+const PHT = [canvasTex(256, 512), canvasTex(256, 512)]; ['04:00', '04:07'].forEach((s, i) => { const g = PHT[i].g; const gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#2a2480'); gr.addColorStop(1, '#7a3fc0'); g.fillStyle = gr; g.fillRect(0, 0, 256, 512); g.fillStyle = '#fff'; g.font = '800 92px B'; g.textAlign = 'center'; g.fillText(s, 128, 170); g.font = '700 26px B'; g.fillText('jueves', 128, 214); PHT[i].needsUpdate = true; });
+const phM = new THREE.MeshBasicMaterial({map: PHT[0]});
+const PHONE = grp(BR); PHONE.position.set(124, TOP + 0.5, -56); PHONE.rotation.y = 0.35; mesh(RB(8, 0.9, 16, 0.4), M('#1c1b2b'), 0, 0, 0, PHONE); const phs = mesh(new THREE.PlaneGeometry(7.2, 14.4), phM, 0, 0.47, 0, PHONE, false); phs.rotation.x = -Math.PI / 2;
+const RWY = grp(BR); RWY.position.set(116, TOP + 0.05, -70); mesh(new THREE.BoxGeometry(42, 0.1, 6), M('#2b2a3d'), 0, 0, 0, RWY, false);
+for (let i = 0; i < 8; i++) mesh(new THREE.BoxGeometry(2.2, 0.12, 0.4), glow('#ffffff'), -18 + i * 5, 0.02, 0, RWY, false);
+const RLIGHTS = []; for (let i = 0; i < 9; i++) [-1, 1].forEach(sd => RLIGHTS.push(sph(0.42, glow('#4fe3ff'), -20 + i * 5, 0.3, sd * 3.4, RWY)));
+
+// window with moon, pictures, wardrobe, plant, rug, slippers
+const WIN = K.win({w: 1.0, h: 1.15, view: 'night', curtain: '#8e5bd6'}); WIN.scale.setScalar(100); WIN.position.set(-120, 150, -111); BR.add(WIN);
+sph(11, glow('#fff3c4'), -98, 170, -110, BR); [[-45, 168, 1], [42, 172, 2]].forEach(([x, y, s]) => { const p = K.picture({w: 0.34, h: 0.42, frame: '#ffc928', art: 'hills', seed: s}); p.scale.setScalar(100); p.position.set(x, y, -111.5); BR.add(p); });
+const WARD = K.wardrobe({w: 1.3, h: 2.0, color: '#3b6fd6'}); WARD.scale.setScalar(100); WARD.position.set(-178, 0, 10); WARD.rotation.y = Math.PI / 2; BR.add(WARD);
+const PLANT = K.plant({h: 1.0}); PLANT.scale.setScalar(100); PLANT.position.set(178, 0, -92); BR.add(PLANT);
+const RUG = K.rug({w: 2.0, d: 1.2, color: '#e8455f', tile: 0.4}); RUG.scale.setScalar(100); RUG.position.set(60, 0.5, 70); BR.add(RUG);
+function slipper(col = '#ff5d7a') { const g = new THREE.Group(); mesh(RB(10, 2.4, 27, 1.1), M('#f4efe6'), 0, 1.2, 0, g); const up = mesh(new THREE.SphereGeometry(6, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(col), 0, 2.2, 6, g); up.scale.set(0.9, 0.75, 1.3);
+  sph(2.6, M('#ffffff'), 0, 6.2, 8, g); return g; }
+const SLF = slipper(); SLF.position.set(92, 0, -30); SLF.rotation.y = 0.5; BR.add(SLF);
+
+// ============================================================ THE HUMAN (giant, hand-built) ============================================================
+const SKIN = '#f0b48c', skinM = M(SKIN), hairM = M('#3b2416');
+const pyjT = pat.stripes('#2f6fd6', '#eaf2ff', {n: 6, ratio: 0.45}); pyjT.repeat.set(3, 2); const pyjM = new THREE.MeshStandardMaterial({map: pyjT, roughness: 1});
+const BODY = grp(BR); BODY.position.set(0, 60, 0);
+const TORSO = grp(BODY); { const tr = mesh(new THREE.CapsuleGeometry(20, 36, 10, 24), pyjM, 0, 40, 4, TORSO); tr.scale.set(1.18, 1, 0.82);
+  const col = mesh(new THREE.TorusGeometry(8.5, 1.6, 8, 24), M('#1f4fb0'), 0, 63, 12, TORSO); col.rotation.x = Math.PI / 2 - 0.25;
+  [0, 1, 2].forEach(i => sph(1.3, M('#ffffff'), 0, 52 - i * 10, 21, TORSO, 1, 1, 0.5)); mesh(RB(9, 8, 1, 1), M('#1f4fb0'), -10, 50, 18.5, TORSO); }
+tube([0, 58, 12], [0, 70, 17], 6.2, skinM, BODY);
+const HEAD = grp(BODY); HEAD.position.set(0, 75, 18);
+sph(11, skinM, 0, 0, 0, HEAD, 0.94, 1.08, 1.0, 40);
+const HF = makeFace(HEAD, {pos: [0, 1.2, 10.85], R: 10.5, s: 26, lid: SKIN, brow: '#3b2416', iris: '#6a4a2a', nose: '#e89f78', noseR: 0.085, noseY: -0.1, mouthY: -0.27, mouthW: 0.15, browW: 0.05, seed: 7, lift: 0.02});
+[-1, 1].forEach(sd => { const ms = mesh(new THREE.CapsuleGeometry(0.042, 0.1, 6, 12), hairM, sd * 0.085, -0.155, 0.0, HF.g); ms.rotation.z = sd * 1.28; ms.scale.z = 0.7;
+  const tip = mesh(new THREE.CapsuleGeometry(0.03, 0.05, 4, 8), hairM, sd * 0.16, -0.18, -0.025, HF.g); tip.rotation.z = sd * 0.55; });
+{ const capH = mesh(new THREE.SphereGeometry(11.5, 30, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM, 0, 0.6, -0.6, HEAD); capH.scale.set(0.96, 1.06, 1.02); capH.rotation.x = -0.6;
+  for (let i = 0; i < 13; i++) { const a = rnd(i + 3) * Math.PI * 2, el = 0.35 + rnd(i + 9) * 0.9; const d = v3(Math.cos(a) * Math.cos(el) * 0.95, Math.sin(el) * 1.05, -Math.abs(Math.sin(a)) * Math.cos(el) - 0.25).normalize();
+    if (d.z > 0.55) continue; const tf = mesh(new THREE.ConeGeometry(2.4, 7 + rnd(i) * 4, 8), hairM, d.x * 10.8, d.y * 11.5, d.z * 10.8, HEAD); tf.quaternion.setFromUnitVectors(v3(0, 1, 0), d.clone().add(v3((rnd(i + 5) - 0.5) * 0.8, 0.3, 0)).normalize()); } }
+// sleep mask pushed up on the forehead
+{ const band = mesh(new THREE.TorusGeometry(11.2, 0.6, 8, 40), M('#ff5d9e'), 0, 5.5, -1.2, HEAD); band.rotation.x = Math.PI / 2 - 0.45; band.scale.set(0.97, 1, 1);
+  const MK = grp(HEAD); MK.position.set(0, 8.0, 7.9); MK.rotation.x = -0.75; [-1, 1].forEach(sd => { const l = mesh(RB(7.2, 4.6, 1.6, 2.0), M('#6fc3ff'), sd * 3.4, 0, 0, MK); });
+  [-1, 1].forEach(sd => { const ar = mesh(new THREE.TorusGeometry(1.6, 0.22, 6, 14, Math.PI), M('#1c2a6b'), sd * 3.4, 0.5, 0.85, MK); ar.rotation.z = Math.PI; }); }
+// the left EAR (+x side), detailed (ear-local: -X = towards the face, +Z = out of the head)
+const EAR = grp(HEAD); EAR.position.set(10.6, 0.4, -1.6); EAR.rotation.set(0, Math.PI / 2 + 0.35, 0); EAR.scale.setScalar(1.3);
+{ const earM = M('#eda47e'), inner = M('#d27a62'), path = (pts, r, z, m) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y]) => v3(x, y, z))), 40, r, 10), m, 0, 0, 0, EAR);
+  sph(3.1, skinM, 1.0, -0.1, -0.35, EAR, 0.95, 1.25, 0.25, 24);
+  path([[-0.8, 1.2], [-0.3, 2.9], [1.0, 3.5], [2.3, 2.7], [2.75, 0.8], [2.3, -1.0], [1.5, -2.4], [0.6, -3.0]], 0.72, 0.3, earM);
+  path([[0.1, 2.3], [1.3, 1.6], [1.55, 0.1], [1.0, -1.3], [0.2, -1.8]], 0.45, 0.25, earM);
+  sph(1.7, inner, 0.45, -0.25, -0.05, EAR, 0.9, 1.1, 0.35); sph(0.6, M('#5e2620'), -0.15, -0.5, 0.06, EAR, 1, 1.1, 0.3);
+  sph(0.65, earM, -1.1, -0.6, 0.35, EAR); sph(0.5, earM, 0.6, -1.9, 0.3, EAR); sph(1.2, earM, 0.8, -3.3, 0.1, EAR, 1, 1.1, 0.55); }
+// hand print (after the slap) on the left cheek
+const PRINT = grp(HEAD); { const pm = new THREE.MeshBasicMaterial({color: '#ff3b3b', transparent: true, opacity: 0.55, depthWrite: false}); const n = v3(0.68, -0.32, 0.66).normalize(); PRINT.position.copy(n.clone().multiply(v3(10.34, 11.88, 11)).multiplyScalar(1.005)); scene.updateMatrixWorld(true); PRINT.lookAt(HEAD.localToWorld(n.clone().multiplyScalar(100))); PRINT.rotateZ(0.5);
+  sph(2.6, pm, 0, 0, 0, PRINT, 1, 1.05, 0.12, 16); [-1.5, -0.5, 0.5, 1.5].forEach((x, i) => sph(0.75, pm, x * 1.1, 3.4 + (i === 1 || i === 2 ? 0.6 : 0), 0, PRINT, 1, 2.3, 0.12, 12)); sph(0.7, pm, -3.0, 0.6, 0, PRINT, 2.1, 1, 0.12, 12); }
+// arms (right = -x holds the slipper, left = +x slaps / clicks the lamp)
+const armR = makeLimb(BODY, {at: [-23, 56, 6], len: [30, 28], r: [6.6, 5.6], mat: pyjM}), armL = makeLimb(BODY, {at: [23, 56, 6], len: [30, 28], r: [6.6, 5.6], mat: pyjM});
+const hR = makeHand(armR.end, {mat: skinM, side: 1, s: 64}), hL = makeHand(armL.end, {mat: skinM, side: -1, s: 64});
+[armR, armL].forEach(a => { const cf = mesh(new THREE.TorusGeometry(5.6, 1.1, 8, 20), M('#1f4fb0'), 0, -1, 0, a.end); cf.rotation.x = Math.PI / 2; });
+const SLH = slipper(); armR.end.add(SLH); SLH.scale.setScalar(1.15);
+// recline: k = 0 sitting up, 1 lying on the pillow (BODY pivots at the hip)
+function recline(k) { BODY.rotation.set(-Math.PI / 2 * k, 0, 0); BODY.position.z = lerp(-50, 0, k); TORSO.visible = k < 0.85; chestLump.visible = k > 0.5; }
+
+// ============================================================ PILOT ============================================================
+const PIL = mosq({body: '#3a3550', stripe: '#ffe2b0', head: '#a9b4dc', iris: '#2f6fd6', brow: '#3b2416', glove: '#8a5a3c', seed: 31});
+{ const H = PIL.HD, lea = M('#8a5a3c'), lea2 = M('#6b4026');
+  const cp = mesh(new THREE.SphereGeometry(0.268, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), lea, 0, 0.01, -0.02, H); cp.rotation.x = -0.18;
+  [-1, 1].forEach(sd => { const fl = sph(0.09, lea2, sd * 0.235, -0.07, -0.02, H, 0.45, 1.25, 1); fl.rotation.z = sd * 0.25; });
+  const strap = mesh(new THREE.TorusGeometry(0.262, 0.022, 8, 32), lea2, 0, 0.16, 0, H); strap.rotation.x = Math.PI / 2 - 0.15;
+  [-1, 1].forEach(sd => { const g = grp(H); g.position.set(sd * 0.085, 0.2, 0.2); g.rotation.set(-0.6, sd * 0.3, 0); mesh(new THREE.TorusGeometry(0.065, 0.02, 8, 20), M('#c08a3a', {m: 0.4, r: 0.4}), 0, 0, 0, g);
+    mesh(new THREE.CircleGeometry(0.06, 20), M('#ffb23f', {e: '#ff9a2a', ei: 0.25}), 0, 0, 0.004, g); });
+  const sc = mesh(new THREE.TorusGeometry(0.115, 0.045, 10, 22), M('#e8203a'), 0, 0.68, 0, PIL.bd); sc.rotation.x = Math.PI / 2;
+  PIL.tails = [0, 1].map(i => { const g = grp(PIL.bd); g.position.set(0.04 - i * 0.07, 0.68, -0.1); mesh(new THREE.CapsuleGeometry(0.035, 0.22, 4, 8), M('#e8203a'), 0, -0.13, 0, g); return g; });
+  const pk = mesh(RB(0.24, 0.24, 0.12, 0.04), M('#6b7a3a'), 0, 0.5, -0.19, PIL.bd); mesh(new THREE.TorusGeometry(0.03, 0.01, 6, 12), GOLD, 0.0, 0.45, -0.26, PIL.bd); }
+const PILOT_BR = 1.6, PILOT_WALL = 2.6; // pilot scale in the bedroom (a bit bigger on the wall so the wide shot reads)
+// free giant forearm + hand for close-ups (switch clicks, the slap): +z = fingers direction, palm normal = local +y
+const FA = grp(BR); { tube([0, 0, -50], [0, 0, -1], 5.6, pyjM, FA, 5.0); const cf = mesh(new THREE.TorusGeometry(5.4, 1.1, 8, 20), M('#1f4fb0'), 0, 0, -2, FA); const HG = grp(FA); HG.rotation.x = -Math.PI / 2; FA.hand = makeHand(HG, {mat: skinM, side: -1, s: 64}); } FA.visible = false;
+function farm(wrist, dir, roll, pose) { FA.visible = true; FA.position.copy(wrist); FA.up.set(0, 1, 0); FA.lookAt(wrist.clone().add(dir)); FA.rotateZ(roll); FA.hand.pose(pose); }
+function wallPilot(t, c) { // frozen flat on the wall above the headboard, sweating, holding his breath; c: camo cloth 0..1
+  PIL.root.visible = true; PIL.root.scale.set(PILOT_WALL, PILOT_WALL, PILOT_WALL * 0.5); pilotLive(t, {expr: 'fear', k: 1, flap: 0, look: [0.5, -0.3]}); PIL.face.tweak({sweat: 1, mOpen: 0, mW: 0.45, blush: 0.9}); PIL.face.anim(t, {blink: false});
+  PIL.root.position.set(-10, 171, -107.3); PIL.root.rotation.set(0, 0, 0); PIL.bd.position.set(0, 0, 0); PIL.bd.rotation.set(0, 0, 0); PIL.wings.forEach(w => { w.g.rotation.set(0, 0.15, 0.15); w.gh.visible = false; });
+  PIL.legs.forEach((l, i) => l.fk(0, (i % 2 ? 1 : -1) * 0.9, 0.2)); PIL.armR.fk(-0.2 - c * 2.4, -1.3 + c * 0.9, 0.2 + c * 0.5); PIL.armL.fk(-0.2, 1.3, 0.2); PIL.handR.pose(c > 0 ? 'grip' : 'open'); PIL.handL.pose('open');
+  CAMO.visible = c > 0.01; const X0 = -10 - 3.5; CAMO.position.set(X0 + c * 3.5, 171 + 1.45, -106.3); camo.scale.set(Math.max(0.01, c * 7.0), 5.6, 1);
+  peek.forEach(g => { g.visible = c > 0.95; g.scale.setScalar(1 - smooth(S19 - 0.28, S19 - 0.12, t)); }); }
+// camo cloth (wallpaper pattern) for the ghost protocol
+const camoT = wallBR.clone(); camoT.needsUpdate = true; camoT.repeat.set(0.12, 0.11);
+const CAMO = grp(BR); const camo = mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({map: camoT, roughness: 1}), 0, 0, 0, CAMO, false); CAMO.visible = false;
+const peek = [-1, 1].map(sd => { const g = grp(CAMO); g.position.set(sd * 0.6, 0.85, 0.08); sph(0.32, M('#ffffff'), 0, 0, 0, g, 1, 1.15, 0.4); sph(0.15, M('#15151a'), 0.05, -0.05, 0.1, g, 1, 1, 0.4); return g; });
+
+// ============================================================ TIMING (all from word times) ============================================================
+const S2 = ws(4) - 0.08, S3 = ws(9) - 0.06, S4 = ws(12) - 0.06, S5 = ws(16) - 0.1, S6 = ws(18) - 0.08, S7 = ws(19) - 0.08, LIFT = ws(19) + 0.15;
+const S8 = ws(20) - 0.05, S9 = ws(26) - 0.06, S10 = ws(30) - 0.06, PASS = ws(30) + 0.35, S11 = we(32) + 0.1, EYE = ws(33) - 0.08;
+const S12 = ws(34) - 0.05, S13 = ws(38) - 0.06, SLAP = we(39) + 0.12, S14 = ws(40) - 0.05, S15 = ws(45) - 0.06;
+const S16 = ws(47) - 0.1, CLICK = ws(49) + 0.02, S17 = ws(50) - 0.05, S18 = ws(55) - 0.08, S19 = ws(56) - 0.06, CLICK2 = ws(56) + 0.12, S20 = ws(57) - 0.05;
+const S21 = ws(59) - 0.1, S22 = we(60) + 0.14, END = we(68) + 0.35, S23 = END - 1.55, SLAM2 = END - 0.03;
+const CUTS = [S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Cuatro', 0, 0, Y], ['de', 1], ['la', 2], ['mañana.', 3, 3, Y]], [['Centro', 4], ['de', 5], ['control', 6, 6, C]], [['de', 7], ['mosquitos.', 8, 8, C]],
+  [['Misión:', 9, 9, P], ['tu', 10, 10, P], ['oreja.', 11, 11, P]], [['Llevan', 12], ['tres', 13, 13, Y], ['semanas', 14, 14, Y]], [['preparándola.', 15]],
+  [['«Tres,', 16, 16, O]], [['dos,', 17, 17, O]], [['uno…', 18, 18, O]], [['¡despegue!»', 19, 19, G]],
+  [['El', 20], ['piloto', 21, 21, C], ['no', 22], ['quiere', 23]], [['tu', 24], ['sangre.', 25, 25, P]], [['Solo', 26], ['pasar', 27], ['por', 28], ['tu', 29]], [['oído,', 30, 30, Y]], [['haciendo', 31], ['ruido.', 32, 32, Y]],
+  [['¡Contacto!', 33, 33, G]], [['¡El', 34], ['humano', 35]], [['está', 36], ['despierto!', 37, 37, P]],
+  [['Y', 38], ['encima…', 39]], [['se', 40], ['ha', 41], ['pegado', 42, 42, P]], [['él', 43], ['solo.', 44, 44, P]], [['Puntuación', 45, 45, Y], ['máxima.', 46, 46, Y]],
+  [['Enciendes', 47], ['la', 48], ['luz,', 49, 49, O]], [['y', 50], ['aplican', 51], ['el', 52]], [['protocolo', 53, 53, C], ['fantasma:', 54, 54, C]], [['desaparecer.', 55, 55, V]],
+  [['Apagas.', 56]], [['Te', 57], ['duermes…', 58, 58, C]], [['«Segunda', 59, 59, P], ['vuelta.»', 60, 60, P]],
+  [['Sígueme…', 61, 61, Y]], [['o', 62], ['esta', 63], ['noche', 64]], [['van', 65], ['a', 66], ['por', 67], ['ti.', 68, 68, P]],
+], ws);
+
+// ============================================================ LIGHTING ============================================================
+function lightCR(t, alarm = 0) { CR.visible = true; BR.visible = false; scene.background = new THREE.Color('#0b0926');
+  hemi.color.set('#9a9cff'); hemi.groundColor.set('#2a1f5a'); hemi.intensity = 1.05; sun.color.set('#c8d6ff'); sun.intensity = 1.5; if (rim) { rim.color.set('#ff7ae0'); rim.intensity = 0.9; }
+  scrL.intensity = 1.4; const pulse = alarm * (0.5 + 0.5 * Math.sin(t * 14)); alarmL.intensity = pulse * 3.2; BTN.material.emissiveIntensity = 0.35 + pulse * 0.8;
+  BEACONS.forEach((b, i) => { b.g.rotation.y = t * 6 + i * 2; b.beam.visible = alarm > 0; b.beam.material.opacity = 0.07 + pulse * 0.08; b.d.material.emissiveIntensity = 0.4 + pulse; });
+  clkM.map = t > S19 ? CLK[1] : CLK[0];
+  { const hook = t < S2 || t >= S23, cu = t >= S21 && t < S22, med = t >= S22 && t < S23; CLKG.visible = !cu; CLKG.scale.setScalar(hook ? 0.36 : med ? 0.6 : 1); CLKG.position.set(hook ? 0.5 : med ? 1.2 : 0.2, hook ? 2.62 : med ? 2.66 : 2.55, 8.45); } }
+function lightBR(mode, t) { CR.visible = false; BR.visible = true; scrL.intensity = 0; alarmL.intensity = 0;
+  const warm = mode === 'lamp'; scene.background = new THREE.Color(warm ? '#2a1408' : '#05061a');
+  if (warm) { hemi.color.set('#ffd2a0'); hemi.groundColor.set('#6a3a28'); hemi.intensity = 1.25; sun.color.set('#ffb36a'); sun.intensity = 2.4; if (rim) { rim.color.set('#ffd08a'); rim.intensity = 0.7; } shadeM.emissiveIntensity = 0.9; bulbM.color.set('#fff3c4'); lampL.intensity = 1.6; RM.ceiling.material.emissiveIntensity = 0.3; }
+  else { hemi.color.set('#7d8cff'); hemi.groundColor.set('#2a1d5a'); hemi.intensity = 0.95; sun.color.set('#a9c0ff'); sun.intensity = 1.7; if (rim) { rim.color.set('#9fb6ff'); rim.intensity = 0.8; } shadeM.emissiveIntensity = 0; bulbM.color.set('#6a6478'); lampL.intensity = 0; RM.ceiling.material.emissiveIntensity = 0.06; }
+  towerLight.visible = Math.floor(t * 3) % 2 === 0; phM.map = t > S19 ? PHT[1] : PHT[0];
+  RLIGHTS.forEach((l, i) => { const k = Math.floor(i / 2), on = (Math.floor(t * 12) % 9) === k; l.material.color.set(on ? '#ffffff' : '#4fe3ff'); l.scale.setScalar(on ? 1.5 : 1); }); }
+
+// ============================================================ POSES ============================================================
+const PRESS = (t, t0) => smooth(t0 - 0.12, t0, t) * (1 - smooth(t0 + 0.25, t0 + 0.5, t)); // 0..1 button pressed
+function cmdAt(t, {slam = null, expr = 'determined', k = 1, look = [0, 0], talk = 0, mug = false} = {}) {
+  live(CMD, t, {seed: 3}); CMD.root.position.copy(CMD.home); CMD.root.rotation.y = Math.PI; CMD.mug.visible = mug;
+  if (slam !== null) { // right arm: up (anticipation) -> slam on the red button
+    const up = smooth(slam - 0.9, slam - 0.25, t), down = smooth(slam - 0.12, slam, t), btn = BTN.getWorldPosition(v3());
+    const raise = btn.clone().add(v3(0.12, 0.5, 0.18)); const tgt = raise.clone().lerp(btn.clone().add(v3(0, 0.12, 0.04)), down); const rest = btn.clone().add(v3(0.35, 0.35, 0.4));
+    CMD.armR.reach(t < slam - 0.12 ? rest.clone().lerp(raise, up) : tgt); CMD.handR.pose('fist'); CMD.bd.rotation.x += down * 0.18 * (1 - smooth(slam + 0.2, slam + 0.6, t)); }
+  ex(CMD, t, expr, k, 'neutral', {look, talk}); BTN.scale.set(1, 0.55 * (1 - 0.45 * (slam !== null ? PRESS(t, slam) : 0)), 1); }
+function engAll(t, mood = 'work', k = 1) {
+  ENG.forEach((m, i) => { live(m, t, {seed: i * 1.3}); m.root.position.copy(m.home); m.root.rotation.y = Math.PI;
+    if (mood === 'work') { const typ = Math.sin(t * 18 + i) * 0.04; m.armR.fk(-0.9 + typ, -0.2, 0.9); m.armL.fk(-0.9 - typ, 0.2, 0.9); ex(m, t, i % 3 === 0 ? 'determined' : i % 3 === 1 ? 'suspicious' : 'neutral', 0.7, 'neutral', {look: [Math.sin(t + i) * 0.3, 0.3]}); m.HD.rotation.y = Math.sin(t * 0.8 + i * 2) * 0.25; }
+    if (mood === 'tense') { m.armR.fk(-1.2, -0.3, 1.6); m.armL.fk(-1.2, 0.3, 1.6); m.handR.pose('fist'); m.handL.pose('fist'); ex(m, t, 'fear', 0.8, 'neutral', {look: [0, 0.4]}); }
+    if (mood === 'party') { const j = Math.abs(Math.sin(t * 9 + i * 1.7)); m.root.position.y += j * 0.35; m.armR.fk(-2.7 + Math.sin(t * 12 + i) * 0.3, -0.5, 0.3); m.armL.fk(-2.7 + Math.cos(t * 11 + i) * 0.3, 0.5, 0.3); m.handR.pose('open'); m.handL.pose(i % 2 ? 'open' : 'thumbsUp');
+      ex(m, t, i % 2 ? 'laugh' : 'joy', 1, 'neutral', {tw: {mOpen: 0.7 + 0.3 * j}}); m.root.rotation.y = Math.PI + Math.sin(t * 7 + i) * 0.5; }
+    if (mood === 'ready') { m.armR.fk(-1.0, -0.3, 1.0); m.armL.fk(-1.0, 0.3, 1.0); ex(m, t, 'evil', 0.8, 'neutral', {look: [0, -0.1]}); m.HD.rotation.y = 0; }
+    if (m.clip) m.clip.visible = true; }); }
+function pilotLive(t, {expr = 'determined', k = 1, b = 'fear', look = [0, 0], horn = false, flap = 1} = {}) { live(PIL, t, {seed: 5, flap}); ex(PIL, t, expr, k, b, {look}); PIL.horn.visible = horn;
+  PIL.tails.forEach((g, i) => g.rotation.set(-1.0 + Math.sin(t * 22 + i) * 0.35 * flap, 0, Math.sin(t * 17 + i) * 0.2)); }
+// human face helper
+function human(t, a, k = 1, b = 'neutral', tw = null, look = null) { HF.set(a, k, b); if (tw) HF.tweak(tw); if (look) HF.look(look[0], look[1]); HF.anim(t, {blink: !(tw && tw.lidU === 1), seed: 7}); }
+function humanBase(t) { BODY.visible = true; recline(1); armR.fk(0.2, -0.1, 0.4); armL.fk(0.2, 0.1, 0.4); [armR, armL].forEach(a => a.root.visible = false); SLH.visible = false; PRINT.visible = t > SLAP && t < S16; HEAD.rotation.set(0, 0, 0); }
+
+function frontOf(m, p, d, side = 0, up = 0) { m.root.updateMatrixWorld(true); const q = m.root.getWorldQuaternion(new THREE.Quaternion()); const fw = v3(0, 0, 1).applyQuaternion(q), rt = v3(1, 0, 0).applyQuaternion(q); fw.y = 0; fw.normalize(); return p.clone().addScaledVector(fw, d).addScaledVector(rt, side).add(v3(0, up, 0)); }
+// ============================================================ DRAW ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); PLAN.root.visible = false; PIL.root.visible = false; CAMO.visible = false; PAPERS.forEach(p => p.visible = false); SHARDS.forEach(s => s.visible = false); MUGF.visible = false; SPLASH.visible = false;
+  PIL.root.scale.setScalar(1); FA.visible = false;
+  let cp, lk, f = 40;
+  const inCR = t < S5 || (t >= S12 && t < S13) || (t >= S15 && t < S16) || t >= S21;
+  if (inCR) {
+    const alarm = (t < S3 || t >= S23) ? 1 : (t >= S12 && t < S13) ? 0.5 : 0; lightCR(t, alarm);
+    const mode = t < S5 ? 'target' : t < S13 ? 'contact' : t < S16 ? 'score' : 'loop'; drawScreen(t, mode);
+    if (t < S4) drawBoard(1); else if (t < S5) drawBoard(smooth(S4 + 0.5, S4 + 1.1, t));
+    engAll(t, t < S5 ? 'work' : t < S16 ? 'party' : 'ready');
+    // ---------------------------------------- S1 HOOK / S23 LOOP: ECU commander slams the red button
+    if (t < S2 || t >= S23) { const loop = t >= S23; const slam = loop ? SLAM2 : 0.05;
+      cmdAt(t, {slam: loop ? slam : (t < 0.05 ? 0.05 : 0.05), expr: loop ? 'evil' : 'determined', k: 1, look: [0, -0.15]});
+      if (!loop) { CMD.armR.reach(BTN.getWorldPosition(v3()).add(v3(0, 0.12 + smooth(0.45, 1.1, t) * 0.2, 0.04))); CMD.handR.pose('fist'); ex(CMD, t, t < 0.6 ? 'determined' : 'rage', 1, 'determined', {look: [0, -0.1], tw: t > 0.6 ? {vein: 0} : null}); BTN.scale.y = 0.55 * (1 - 0.45 * (1 - smooth(0.3, 0.7, t))); }
+      const q = loop ? smooth(S23, END, t) : smooth(0, S2, t); const push = loop ? lerp(0.25, 0, q) : q * 0.18;
+      cp = crp(0.45, 1.85 + push * 0.15, 2.35 - push); lk = crp(0.05, 1.62, 4.6); f = 52;
+      sunAt(crp(0, 1.5, 4.5), 4, [0.3, 1, -0.8], 30); }
+    // ---------------------------------------- S2 wide control room (drone, descending)
+    else if (t < S3) { const q = smooth(S2, S3, t); cmdAt(t, {expr: 'determined', look: [0, 0.3]}); CMD.armR.reach(crp(-0.9, 3.0, 2.6)); CMD.handR.pose('point');
+      cp = crp(lerp(5.0, 3.6, q), lerp(6.2, 5.2, q), lerp(7.9, 7.3, q)); lk = crp(-0.6, 2.1, -3.5); f = 56; sunAt(crp(0, 0, 0), 11, [0.2, 1, 0.5], 40); }
+    // ---------------------------------------- S3 main screen: target on the ear, commander points with a pointer
+    else if (t < S4) { const q = smooth(S3, S4, t); cmdAt(t, {expr: 'determined', look: [0.2, 0.4]});
+      CMD.root.position.copy(crp(-2.6, 2.4, -3.6)); CMD.root.rotation.y = Math.PI * 0.82; CMD.armL.reach(crp(-1.2, 4.4, -6.0)); CMD.handL.pose('point');
+      cp = crp(lerp(-3.9, -3.3, q), 3.2, lerp(3.6, 2.9, q)); lk = crp(-0.9, 3.7, -6.0); f = 50; sunAt(crp(-1, 2, -4), 6, [0.2, 1, 0.8], 30); }
+    // ---------------------------------------- S4 blackboard: three weeks of tally marks, planner draws the last one
+    else if (t < S5) { const q = smooth(S4, S5, t); PLAN.root.visible = true; live(PLAN, t, {seed: 9}); PLAN.root.position.copy(crp(-8.1, 2.3, 0.3)); PLAN.root.rotation.y = -Math.PI / 2 + 0.5;
+      const p = smooth(S4 + 0.5, S4 + 1.1, t), m0 = crp(-8.85, 2.75, 1.68), m1 = crp(-8.85, 3.05, 0.6); PLAN.armR.reach(p > 0 && p < 1 ? m0.clone().lerp(m1, p) : (p >= 1 ? m1 : m0)); PLAN.handR.pose('grip');
+      PLAN.armL.fk(-0.9, 0.3, 1.2); ex(PLAN, t, p >= 1 ? 'smug' : 'determined', 1, 'neutral', {look: [-0.7, 0.2]});
+      cp = crp(lerp(-3.3, -3.6, q), lerp(2.9, 2.75, q), lerp(0.3, 0.7, q)); lk = crp(-8.9, 2.8, lerp(-0.85, -0.6, q)); f = 64; sunAt(crp(-8, 2, 0), 5, [1, 1, 0.4], 30); }
+    // ---------------------------------------- S12 control room erupts (front view: faces), commander drops the coffee
+    if (t >= S12 && t < S13) { const q = (t - S12) / (S13 - S12); cmdAt(t, {expr: 'surprise', mug: t < S12 + 0.35, look: [0, 0.2]});
+      ex(CMD, t, t < S12 + 0.4 ? 'surprise' : 'laugh', 1, 'neutral'); CMD.armR.fk(-2.6, -0.5, 0.4); CMD.armL.fk(-1.3, 0.6, 0.6); CMD.handR.pose('fist');
+      if (t >= S12 + 0.35) { const u = t - S12 - 0.35, p0 = crp(0.45, 2.0, 4.8); MUGF.visible = u < 0.42; MUGF.position.copy(p0).add(v3(0, -9.8 * u * u * 0.5 * 1.2, 0)); MUGF.position.y = Math.max(MUGF.position.y, 0.75); MUGF.rotation.set(u * 9, 0, u * 5);
+        if (u >= 0.42) { SPLASH.visible = true; SPLASH.position.copy(crp(0.45, 0.715, 4.8)); SPLASH.scale.setScalar(smooth(0.42, 0.6, u)); SHARDS.forEach((s, i) => { s.visible = u < 1.2; const a = i * 0.785, v = 1.2 + rnd(i) * 0.8, uu = u - 0.42; s.position.copy(crp(0.45 + Math.cos(a) * v * uu, 0.75 + Math.max(0, 2.2 * uu - 4.9 * uu * uu), 4.8 + Math.sin(a) * v * uu)); s.rotation.set(uu * 8 + i, uu * 6, 0); }); } }
+      PAPERS.forEach((p, i) => { p.visible = true; const u = t - S12 + rnd(i) * 0.3; p.position.copy(crp(-6 + rnd(i + 1) * 12, 1.2 + u * (2.2 + rnd(i + 2) * 2) - u * u * 0.9, -2.8 + rnd(i + 3) * 4.5)); p.rotation.set(u * (3 + i % 3), u * 2 + i, u * 4); });
+      cp = crp(lerp(1.3, 2.0, q), lerp(2.55, 2.4, q), lerp(-3.7, -3.4, q)); lk = crp(1.5, 2.0, 2.2); f = 58; sunAt(crp(0, 1, 1), 9, [0.2, 1, -0.7], 40); }
+    // ---------------------------------------- S15 scoreboard: main screen PUNTUACIÓN MÁXIMA, commander salutes, engineers jump
+    if (t >= S15 && t < S16) { const q = smooth(S15, S16, t); cmdAt(t, {expr: 'joy', look: [0, 0.35]}); CMD.armR.fk(-2.4, -0.9, 2.2); CMD.handR.pose('open'); CMD.handR.g.rotation.set(0, 0.6, 0); ex(CMD, t, 'smug', 1, 'joy', {look: [0.2, 0.4], tw: {blush: 0.6}});
+      cp = crp(lerp(2.0, 1.85, q), lerp(2.3, 2.45, q), lerp(0.7, 0.4, q)); lk = crp(0.2, 3.4, -6.7); f = 58; sunAt(crp(0, 1, 2), 9, [0.2, 1, 0.6], 40); }
+    // ---------------------------------------- S21 «Segunda vuelta» whisper (CU), S22 medium: engineers ready, hand hovers over the button
+    if (t >= S21 && t < S23) { const q = smooth(S21, S23, t); cmdAt(t, {expr: t < S22 ? 'evil' : 'evil', look: [0.3, -0.1]}); CMD.armR.reach(BTN.getWorldPosition(v3()).add(v3(0.15, 0.6 - q * 0.25, 0.3))); CMD.handR.pose('open');
+      if (t < S22) { const w0 = ws(59), w1 = we(60); ex(CMD, t, 'evil', 0.85, 'neutral', {look: [0.4, -0.1], talk: t > w0 && t < w1 ? 0.3 + 0.3 * Math.abs(Math.sin(t * 15)) : 0}); CMD.armL.reach(CMD.HD.getWorldPosition(v3()).add(v3(-0.25, -0.1, -0.3))); CMD.handL.pose('relaxed');
+        const k = smooth(S21, S22, t); cp = crp(lerp(0.75, 0.55, k), 2.2, lerp(2.55, 2.95, k)); lk = crp(0, 1.92, 4.45); f = 42; }
+      else { const k = smooth(S22, S23, t); cp = crp(lerp(-1.5, -1.0, k), lerp(3.3, 2.9, k), lerp(0.2, 1.2, k)); lk = crp(0.3, 1.8, 4.6); f = 50; }
+      sunAt(crp(0, 1.5, 3), 7, [0.3, 1, -0.6], 30); }
+    // engineers' faces are seen in front shots: turn the ones in frame a little towards camera
+  } else {
+    // ======================================== BEDROOM ========================================
+    const lamp = t >= CLICK && t < CLICK2; lightBR(lamp ? 'lamp' : 'night', t); humanBase(t);
+    // ---------------------------------------- S5 runway on the nightstand (countdown 3, 2)
+    if (t < S6) { const q = smooth(S5, S6, t); PIL.root.visible = true; pilotLive(t, {expr: 'determined', k: 0.8, b: 'fear', look: [0.2, 0]}); PIL.root.scale.setScalar(PILOT_BR);
+      PIL.root.position.set(134, TOP + 0.6 + 1.2, -70); PIL.root.rotation.y = -Math.PI / 2; PIL.armR.fk(-0.5, -0.4, 1.3); PIL.armL.fk(-2.7, 0.2, 0.3); PIL.handL.pose('thumbsUp');
+      human(t, 'sleepy', 1, 'neutral', {lidU: 1, mOpen: 0.3});
+      cp = v3(lerp(148, 146, q), TOP + lerp(6.0, 5.2, q), lerp(-64.5, -65.5, q)); lk = v3(120, TOP + 3.5, -72); f = 46; sunAt(v3(110, 60, -70), 60, [-0.6, 1, 0.8], 400); }
+    // ---------------------------------------- S6 ECU pilot: «uno…» scared but brave, goggles
+    else if (t < S7) { PIL.root.visible = true; PIL.root.scale.setScalar(PILOT_BR); pilotLive(t, {expr: 'fear', k: 0.55, b: 'determined', look: [0.6, 0.1]}); PIL.root.position.set(134, TOP + 1.8, -70); PIL.root.rotation.y = -Math.PI / 2;
+      PIL.face.tweak({sweat: 1}); PIL.face.anim(t); PIL.armR.fk(-2.6, -0.2, 0.6); PIL.handR.pose('fist'); PIL.HD.rotation.set(0, 0, 0); human(t, 'sleepy', 1, 'neutral', {lidU: 1});
+      const p = PIL.HD.getWorldPosition(v3()); cp = p.clone().add(v3(-3.2, 0.4, 1.5 - smooth(S6, S7, t) * 0.6)); lk = p.clone().add(v3(0, -0.15, 0)); f = 40; sunAt(p, 10, [-0.6, 1, 0.8], 300); }
+    // ---------------------------------------- S7 take-off: accelerates down the runway and lifts off the edge
+    else if (t < S8) { PIL.root.visible = true; PIL.root.scale.setScalar(PILOT_BR); const u = clamp((t - LIFT) / 1.2), acc = u * u; pilotLive(t, {expr: 'determined', k: 1, b: 'fear'}); human(t, 'sleepy', 1, 'neutral', {lidU: 1, mOpen: 0.3});
+      const x = 134 - acc * 70, y = TOP + 1.8 + Math.max(0, x < 98 ? (98 - x) * 0.45 : 0); PIL.root.position.set(x, y, -70 + Math.max(0, 98 - x) * 0.3); PIL.root.rotation.set(0, -Math.PI / 2, 0); PIL.bd.rotation.x = 0.35 * u; PIL.armR.fk(0.9, -0.5, 0.2); PIL.armL.fk(0.9, 0.5, 0.2);
+      const pp = PIL.root.position; cp = pp.clone().add(v3(3, 2.5, 12)); lk = pp.clone().add(v3(-1.5, 0.8, 0)); f = 46; sunAt(v3(110, 60, -70), 60, [-0.6, 1, 0.8], 400); }
+    // ---------------------------------------- S8 chase over the duvet mountains, head like a planet on the horizon
+    else if (t < S9) { const k = (t - S8) / (S9 - S8); PIL.root.visible = true; PIL.root.scale.setScalar(PILOT_BR); pilotLive(t, {expr: 'determined', look: [0, 0.2]}); human(t, 'sleepy', 1, 'neutral', {lidU: 1, mOpen: 0.35});
+      const z = lerp(110, 0, k), x = 10 + Math.sin(k * 5) * 5, y = 103 - k * 6;
+      PIL.root.position.set(x, y, z); PIL.root.rotation.set(0, Math.PI, Math.sin(k * 5) * 0.3); PIL.bd.rotation.x = 0.5; PIL.armR.fk(0.9, -0.5, 0.2); PIL.armL.fk(0.9, 0.5, 0.2);
+      cp = v3(x + 2, y + 1.8, z + 9); lk = v3(x, y + 0.5, z).lerp(v3(0, 84, -75), 0.3); f = 54; sunAt(v3(0, 60, z - 20), 90, [-0.6, 1, 0.8], 400); }
+    // ---------------------------------------- S9 CU pilot with the tiny horn («solo pasar por tu oído»)
+    else if (t < S10) { PIL.root.visible = true; PIL.root.scale.setScalar(PILOT_BR); pilotLive(t, {expr: 'evil', k: 0.8, b: 'determined', look: [0.4, 0.1], horn: true}); human(t, 'sleepy', 1, 'neutral', {lidU: 1});
+      const k = smooth(S9, S10, t); PIL.root.position.set(lerp(40, 30, k), 92, lerp(-40, -52, k)); PIL.root.rotation.set(0, -Math.PI * 0.75, 0); PIL.armL.fk(-1.4, 0.3, 1.6); PIL.handL.pose('thumbsUp');
+      const p = PIL.HD.getWorldPosition(v3()); cp = frontOf(PIL, p, 4.2, 1.2, 0.6); lk = p.clone().add(v3(0, -0.5, 0)); f = 44; sunAt(p, 15, [-0.6, 1, 0.8], 300); }
+    // ---------------------------------------- S10 the EAR fills the frame (head-top up), the pilot buzzes past it
+    else if (t < S11) { PIL.root.visible = true; PIL.root.scale.setScalar(PILOT_BR); pilotLive(t, {expr: 'laugh', k: 1, horn: true}); human(t, 'sleepy', 1, 'neutral', {lidU: 1});
+      const e = EAR.getWorldPosition(v3()), u = clamp((t - PASS + 0.65) / 1.3);
+      PIL.root.position.set(e.x + 8, e.y + 1.0 + Math.sin(u * 9) * 0.7, lerp(e.z + 15, e.z - 17, u)); PIL.root.rotation.set(0, Math.PI, 0.25); PIL.bd.rotation.x = 0.5; PIL.armR.fk(0.9, -0.5, 0.2); PIL.armL.fk(-1.2, 0.5, 1.4); PIL.handL.pose('peace');
+      cp = e.clone().add(v3(23 - smooth(S10, S11, t) * 4, 2.5, 0.5)); lk = e.clone().add(v3(0, 0, -0.5)); camera.up.set(0, 0, -1); f = 40; sunAt(e, 25, [0.7, 1, -0.3], 300); }
+    // ---------------------------------------- S11 the giant EYE snaps open, annoyed
+    else if (t < S12) { const o = smooth(EYE - 0.04, EYE + 0.06, t); human(t, o > 0.5 ? 'anger' : 'sleepy', 1, 'neutral', o > 0.5 ? {lidU: 0.05 + (1 - o) * 0.4, eyeS: 1.15, pup: 0.6, vein: smooth(EYE + 0.2, EYE + 0.4, t)} : {lidU: 1}, [0.6, 0.2]);
+      const e = HEAD.localToWorld(v3(3.9, 1.2, 10.5)); cp = e.clone().add(v3(3, 21 - smooth(S11, S12, t) * 5, 3)); lk = e.clone().add(v3(-1.5, 0, -0.5)); camera.up.set(0, 0, -1); f = 44; sunAt(e, 20, [0.6, 1, 0.5], 300); }
+    // ---------------------------------------- S13 the giant HAND slaps... his own cheek (the pilot dodges)
+    else if (t < S14) { PIL.root.visible = true; PIL.root.scale.setScalar(PILOT_BR); const fc = HEAD.localToWorld(v3(0, 0, 11)), cheek = HEAD.localToWorld(PRINT.position.clone());
+      const up = smooth(S13, SLAP - 0.25, t), hit = smooth(SLAP - 0.11, SLAP, t), off = smooth(SLAP + 0.3, S14, t), dir = v3(0, 0.25, -1).normalize();
+      const W0 = cheek.clone().add(v3(30, -6, 34)), W1 = cheek.clone().add(v3(24, 20, 16)), W2 = cheek.clone().add(v3(3.2, -1.7, 6.8));
+      const wr = (t < SLAP - 0.11 ? W0.clone().lerp(W1, up) : W1.clone().lerp(W2, hit)).lerp(W1, off * 0.5); farm(wr, dir, -Math.PI / 2, 'open');
+      const dodge = smooth(SLAP - 0.16, SLAP + 0.04, t); pilotLive(t, {expr: dodge > 0.5 ? 'panic' : 'joy', k: 1, horn: dodge < 0.5}); PIL.root.position.copy(cheek).add(v3(6 + dodge * 7, 4 + dodge * 9, -3 - dodge * 4)); PIL.root.rotation.set(0, Math.PI / 2 + 0.4, dodge * 0.7); PIL.armR.fk(-2.5, -0.6, 0.3); PIL.armL.fk(-2.5, 0.6, 0.3);
+      human(t, t < SLAP ? 'anger' : 'surprise', 1, 'neutral', t < SLAP ? {lidU: 0.35} : {lidU: 0, eyeS: 1.2, pup: 0.5}, [0.7, 0.2]); if (t > SLAP) HEAD.rotation.set(0, -0.2 * Math.exp(-(t - SLAP) * 6) * Math.sin((t - SLAP) * 30), 0);
+      cp = fc.clone().add(v3(20, 46, 9)); lk = fc.clone().add(v3(7, 0, -2)); camera.up.set(0, 0, -1); f = 48; sunAt(fc, 40, [0.6, 1, 0.5], 300); }
+    // ---------------------------------------- S14 aftermath: red hand print, the pilot flies off smug
+    else if (t < S16 && t < S15 + 99) { PIL.root.visible = true; PIL.root.scale.setScalar(PILOT_BR); const k = smooth(S14, S15, t), fc = HEAD.localToWorld(v3(0, 0, 11));
+      pilotLive(t, {expr: 'smug', k: 1, look: [-0.6, -0.2]}); PIL.root.position.copy(fc).add(v3(lerp(8, 13, k), lerp(14, 20, k), lerp(6, 2, k))); PIL.root.rotation.set(-0.9, Math.PI / 2 + 0.9, 0); PIL.armL.fk(-1.6, 0.5, 1.8); PIL.handL.pose('peace');
+      human(t, 'anger', 1, 'sad', {lidU: 0.42, tears: 0.7, vein: 1}, [0.5, 0.3]);
+      cp = fc.clone().add(v3(lerp(10, 12, k), lerp(44, 40, k), 6)); lk = fc.clone().add(v3(5, 0, 4)); camera.up.set(0, 0, -1); f = 44; sunAt(fc, 30, [0.6, 1, 0.5], 300); }
+    // ---------------------------------------- S16 «Enciendes la luz»: the giant finger presses the lamp switch, CLICK -> warm
+    else if (t < S17) { const tgt = swBtn.getWorldPosition(v3()).add(v3(0, 1.2 - smooth(CLICK - 0.1, CLICK, t) * 1.0, 0)), dir = v3(0.45, -0.8, -0.35).normalize(), k = smooth(S16, CLICK - 0.1, t);
+      farm(tgt.clone().addScaledVector(dir, -17).add(v3(-10 * (1 - k), 8 * (1 - k), 0)), dir, 0, 'point'); human(t, 'sleepy', 1, 'neutral', {lidU: 1});
+      cp = v3(lerp(92, 96, smooth(S16, S17, t)), 86, lerp(-14, -20, smooth(S16, S17, t))); lk = v3(118, 74, -84); f = 46; sunAt(v3(110, 60, -85), 50, t < CLICK ? [-0.6, 1, 0.8] : [-1, 0.9, 0.6], 400); }
+    // ---------------------------------------- S17 protocolo fantasma: he sits up with a slipper, scans; the pilot is frozen flat on the wall behind his head
+    else if (t < S18) { recline(0.12); armR.root.visible = armL.root.visible = true; SLH.visible = true; armR.reach(BODY.localToWorld(v3(-34, 92, 14 + Math.sin(t * 5) * 4))); hR.pose('grip'); SLH.position.set(0, -14, 4); SLH.rotation.set(Math.PI / 2, 0, 0); armL.fk(0.1, 0.3, 0.6); hL.pose('fist');
+      const scan = Math.sin((t - S17) * 3.2); human(t, 'suspicious', 1, 'rage', {lidU: 0.5, vein: 0.6}, [scan, 0]); HEAD.rotation.y = scan * 0.35;
+      wallPilot(t, 0); const k = smooth(S17, S18, t); cp = v3(lerp(14, 11, k), lerp(159, 161, k), lerp(18, 12, k)); lk = v3(-6, 154, -80); f = 46; sunAt(v3(0, 140, -70), 90, [0.4, 0.6, 1], 400); }
+    // ---------------------------------------- S18 ECU: «desaparecer» — he pulls a wallpaper cloth over himself; only his eyes peep
+    else if (t < S19) { recline(0.12); human(t, 'suspicious', 1, 'rage', {lidU: 0.5}, [-0.5, 0]); const c = smooth(S18 + 0.1, S18 + 0.45, t); wallPilot(t, c);
+      const p = PIL.root.position.clone().add(v3(0, 1.3, 0)); cp = p.clone().add(v3(1.5, -0.6, 11 - smooth(S18, S19, t) * 2)); lk = p; f = 40; sunAt(p, 20, [0.4, 0.6, 1], 300); }
+    // ---------------------------------------- S19 «Apagas.» the finger presses the switch again, CLICK -> dark
+    else if (t < S20) { const tgt = swBtn.getWorldPosition(v3()).add(v3(0, 1.2 - smooth(CLICK2 - 0.1, CLICK2, t) * 1.0, 0)), dir = v3(0.45, -0.8, -0.35).normalize(), k = smooth(S19, CLICK2 - 0.1, t);
+      farm(tgt.clone().addScaledVector(dir, -17).add(v3(-10 * (1 - k), 8 * (1 - k), 0)), dir, 0, 'point'); human(t, 'sleepy', 1, 'neutral', {lidU: 1});
+      cp = v3(lerp(97, 100, smooth(S19, S20, t)), 84, lerp(-22, -28, smooth(S19, S20, t))); lk = v3(119, 73, -84); f = 46; sunAt(v3(110, 60, -85), 50, t >= CLICK2 ? [-0.6, 1, 0.8] : [-1, 0.9, 0.6], 400); }
+    // ---------------------------------------- S20 «Te duermes…»: phone 04:07 in the foreground, sleeping giant behind
+    else { human(t, 'sleepy', 1, 'neutral', {lidU: 1, mOpen: 0.3 + 0.25 * Math.max(0, Math.sin((t - S20) * 4)), mUp: 0.5});
+      const k = smooth(S20, S21, t); cp = v3(lerp(50, 44, k), lerp(98, 95, k), lerp(-50, -56, k)); lk = v3(2, 80, -76); f = 44; sunAt(v3(0, 80, -70), 60, [-0.6, 1, 0.8], 400); }
+  }
+  fov(f); setCam(camera, [cp.x, cp.y, cp.z], [lk.x, lk.y, lk.z], 0, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.12) return; const a = 1 - q / 0.12; fx.save(); fx.globalAlpha = 0.4 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#a8e9ff'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function flash(q, d = 0.1, col = '255,255,255', a0 = 0.8) { if (q < 0 || q > d) return; fx.fillStyle = `rgba(${col},${a0 * (1 - q / d)})`; fx.fillRect(0, 0, W, H); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, 'rgba(8,6,30,.42)'); g.addColorStop(0.65, 'rgba(8,6,30,.12)'); g.addColorStop(1, 'rgba(8,6,30,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 600); }
+function ono(t, t0, t1, x, y, txt, {size = 120, rot = -0.12, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.15)) * clamp((t1 - t) / 0.1) * (1 + Math.sin(t * 40) * 0.03);
+  fx.save(); fx.translate(x + Math.sin(t * 57) * 5, y + Math.sin(t * 43) * 5); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round';
+  fx.lineWidth = size * 0.2; fx.strokeStyle = '#171a45'; fx.strokeText(txt, 0, 0); fx.fillStyle = col; fx.fillText(txt, 0, 0); fx.restore(); }
+function alarmVig(t, a) { const p = a * (0.5 + 0.5 * Math.sin(t * 14)); const g = fx.createRadialGradient(W / 2, 960, 380, W / 2, 960, 1150); g.addColorStop(0, 'rgba(255,20,40,0)'); g.addColorStop(1, `rgba(255,20,40,${0.32 * p})`); fx.fillStyle = g; fx.fillRect(0, 0, W, H); }
+function hud(t, a = 1) { fx.save(); fx.globalAlpha = a; fx.strokeStyle = '#4fe3ff'; fx.lineWidth = 7; const m = 70, L2 = 90, T0 = 470, B0 = 1500;
+  [[m, T0, 1, 1], [W - m, T0, -1, 1], [m, B0, 1, -1], [W - m, B0, -1, -1]].forEach(([x, y, sx, sy]) => { fx.beginPath(); fx.moveTo(x + sx * L2, y); fx.lineTo(x, y); fx.lineTo(x, y + sy * L2); fx.stroke(); });
+  fx.lineWidth = 4; fx.beginPath(); fx.arc(W / 2, 980, 46, 0, 7); fx.moveTo(W / 2 - 80, 980); fx.lineTo(W / 2 - 52, 980); fx.moveTo(W / 2 + 52, 980); fx.lineTo(W / 2 + 80, 980); fx.stroke(); fx.restore(); }
+function noiseBar(t, x, y, v) { fx.save(); fx.translate(x, y); fx.fillStyle = '#171a45'; rr(fx, 0, -40, 430, 80, 40); fx.fill(); fx.lineWidth = 5; fx.strokeStyle = '#fff'; fx.stroke(); fx.font = '800 40px B'; fx.fillStyle = '#fff'; fx.textBaseline = 'middle'; fx.fillText('RUIDO', 28, 3);
+  for (let i = 0; i < 10; i++) { fx.fillStyle = i < Math.round(v * 10) ? (i > 7 ? '#ff4d5e' : i > 4 ? '#ffd21a' : '#3fe08a') : 'rgba(255,255,255,.15)'; fx.fillRect(175 + i * 23, -22 + (Math.sin(t * 30 + i) > 0.8 ? -3 : 0), 16, 44); } fx.restore(); }
+function ring(t, t0, t1, p, r, col = '#ffd21a') { if (t < t0 || t > t1 || !p) return; const q = easeOutBack(clamp((t - t0) / 0.25)); fx.save(); fx.strokeStyle = col; fx.lineWidth = 9; fx.setLineDash([24, 14]); fx.lineDashOffset = -t * 120; fx.beginPath(); fx.arc(p[0], p[1], r * q, 0, 7); fx.stroke(); fx.restore(); }
+function overlays(t) {
+  topShade();
+  CUTS.forEach((c, i) => whip(t - c, i % 2 ? -1 : 1));
+  if (t < S3 || t >= S23) alarmVig(t, 1);
+  flash(t - 0.05, 0.12, '255,60,70', 0.5); flash(t - SLAM2, 0.12, '255,60,70', 0.5);
+  ono(t, 0.05, 0.75, 800, 1120, '¡CLONC!', {size: 104, rot: 0.1, col: '#ff4d5e'});
+  darkPill(fx, t, S2 + 0.05, S3 - 0.03, 'CENTRO DE CONTROL · 04:00', {y: 1480, dot: '#ff4d5e'});
+  dataCard(fx, t, ws(13) - 0.05, S5 - 0.03, 21, {label: 'PREPARACIÓN', unit: 'días', from: 0, dur: 0.9, y: 1430, size: 112, color: '#ffd21a'});
+  // countdown
+  [[16, '3'], [17, '2'], [18, '1']].forEach(([i, n]) => ono(t, ws(i) - 0.03, i === 18 ? S7 - 0.02 : ws(i + 1) - 0.05, i === 18 ? 790 : 540, i === 18 ? 1380 : 1330, n, {size: 260, rot: 0, col: '#ffd21a'}));
+  ono(t, ws(19) - 0.02, S8 - 0.1, 540, 1380, '¡DESPEGUE!', {size: 130, rot: -0.06, col: '#3fe08a'});
+  // flight HUD
+  if (t >= S8 && t < S11) { hud(t, 0.85); const dist = Math.round(lerp(84, 0, clamp((t - S8) / (PASS - S8))));
+    darkPill(fx, t, S8 + 0.05, S11 - 0.03, `AL OÍDO: ${dist} cm`, {y: 1450, x: 70, dot: '#4fe3ff'}); if (t >= S9) noiseBar(t, 590, 1450, t < S10 ? 0.7 + 0.3 * smooth(S9, S10, t) : 1); }
+  ono(t, PASS - 0.3, S11 - 0.02, 560, 820, 'BZZZZZZ', {size: 116, rot: -0.15, col: '#ffffff'});
+  darkStamp(fx, t, EYE + 0.05, S12 - 0.03, 'HUMANO DESPIERTO', 'good', {y: 1470, size: 66});
+  ono(t, S12 + 0.4, S12 + 1.0, 700, 1380, '¡CRASH!', {size: 96, rot: 0.12, col: '#ffd21a'});
+  // slap
+  if (t >= SLAP && t < SLAP + 0.1) flash(t - SLAP, 0.1, '255,255,255', 0.75);
+  ono(t, SLAP, S14 - 0.02, 620, 1060, '¡PLAF!', {size: 170, rot: -0.12, col: '#ff4d5e'});
+  dataCard(fx, t, S14 + 0.15, S15 - 0.03, 1, {label: 'AUTOBOFETADAS', from: 1, dur: 0.2, y: 1470, size: 140, color: '#ff4d5e'});
+  if (t >= S15 && t < S16) confetti(t, S15);
+  ono(t, CLICK, CLICK + 0.35, 800, 1150, 'CLIC', {size: 90, rot: 0.1, col: '#ffffff'}); ono(t, CLICK2, CLICK2 + 0.35, 800, 1150, 'CLIC', {size: 90, rot: 0.1, col: '#ffffff'});
+  if (t >= S17 && t < S18) { PIL.root.updateMatrixWorld(true); const p = L.proj(PIL.HD.getWorldPosition(v3()).add(v3(0, -0.6, 0))); ring(t, S17 + 0.2, S18, p, 95, '#ffd21a'); }
+  darkStamp(fx, t, ws(53) - 0.05, S19 - 0.04, 'PROTOCOLO FANTASMA', 'info', {y: 1080, size: 64});
+  darkPill(fx, t, S20 + 0.1, S21 - 0.03, '04:07', {y: 1460, dot: '#ff4d5e', size: 60});
+  for (let i = 0; i < 3; i++) ono(t, S20 + 0.2 + i * 0.25, S21 - 0.03, 600 + i * 70, 900 - i * 90, 'Z', {size: 80 + i * 20, rot: 0.15, col: '#7fe3ff'});
+  ctaBanner(fx, t, ws(61) - 0.05, END - 0.05, 'SÍGUEME… O ESTA NOCHE VAN A POR TI');
+}
+function confetti(t, t0) { const q = t - t0; for (let i = 0; i < 46; i++) { const x = (rnd(i) * W + Math.sin(q * 3 + i) * 40) % W, y = -40 + (q * (500 + rnd(i + 3) * 500) + rnd(i + 7) * 700) % (H + 80);
+  fx.save(); fx.translate(x, y); fx.rotate(q * 6 + i); fx.fillStyle = ['#ffd21a', '#ff4f8b', '#4fe3ff', '#3fe08a', '#c58bff'][i % 5]; fx.fillRect(-10, -5, 20, 10); fx.restore(); } }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.13, trim: 19.9, fadeOut: [19.4, 0.5]},
+  {f: 'sfx/bed.mp3', t: 19.6, v: 0.13, skip: 1.5, trim: END - 19.6, fadeOut: [END - 19.6 - 0.6, 0.6]},
+  {f: 'sfx/alarm.mp3', t: 0.0, v: 0.7},
+  {f: 'sfx/beeps.mp3', t: S2 + 0.05, v: 0.35},
+  {f: 'sfx/count.mp3', t: we(18) + 0.02, v: 0.14, trim: 0.15, fadeOut: [0.08, 0.07]},
+  {f: 'sfx/whoosh.mp3', t: LIFT - 0.4, v: 0.75},
+  {f: 'sfx/whine.mp3', t: S8 - 0.6, v: 0.22, skip: 0.6, trim: 1.6, fadeOut: [1.1, 0.5]},
+  {f: 'sfx/whine.mp3', t: PASS - 1.2, v: 0.6},
+  {f: 'sfx/cheer.mp3', t: S12 - 0.05, v: 0.45, trim: 0.58, fadeOut: [0.33, 0.25]},
+  {f: 'sfx/mug.mp3', t: S12 + 0.77, v: 0.14},
+  {f: 'sfx/slap.mp3', t: SLAP - 0.01, v: 1.0},
+  {f: 'sfx/cheer.mp3', t: we(46) - 0.3, v: 0.4},
+  {f: 'sfx/click.mp3', t: CLICK - 0.5, v: 0.75},
+  {f: 'sfx/sting.mp3', t: S17, v: 0.45},
+  {f: 'sfx/click.mp3', t: CLICK2 - 0.5, v: 0.75},
+  {f: 'sfx/snore.mp3', t: S20 + 0.1, v: 0.22, trim: S21 - S20 - 0.05, fadeOut: [S21 - S20 - 0.4, 0.3]},
+  {f: 'sfx/beeps.mp3', t: we(60) + 0.05, v: 0.22},
+  {f: 'sfx/alarm.mp3', t: SLAM2 - 0.05, v: 0.6, trim: 0.25},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

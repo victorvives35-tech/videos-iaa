@@ -51,14 +51,14 @@
  },
  {
   "v": "harry",
-  "text": "[whispers] ¡Todos, quietos! Que abre.",
+  "text": "[urgent] ¡Todos quietos, que abre!",
   "gap": 0.45,
   "tempo": 1.15
  },
  {
   "v": "harry",
-  "text": "Quema por fuera, hielo por dentro.",
-  "gap": 0.08,
+  "text": "Quema por fuera, congelado por dentro.",
+  "gap": 0.4,
   "tempo": 1.25
  },
  {

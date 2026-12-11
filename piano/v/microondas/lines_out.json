@@ -74,18 +74,18 @@
  {
   "i": 8,
   "v": "harry",
-  "text": "[whispers] ¡Todos, quietos! Que abre.",
+  "text": "[urgent] ¡Todos quietos, que abre!",
   "t0": 23.486,
-  "t1": 25.233,
+  "t1": 24.898,
   "w0": 61,
   "w1": 64
  },
  {
   "i": 9,
   "v": "harry",
-  "text": "Quema por fuera, hielo por dentro.",
-  "t0": 25.313,
-  "t1": 27.528,
+  "text": "Quema por fuera, congelado por dentro.",
+  "t0": 25.298,
+  "t1": 27.639,
   "w0": 65,
   "w1": 70
  },
@@ -93,8 +93,8 @@
   "i": 10,
   "v": "alice",
   "text": "Treinta segunditos más.",
-  "t0": 27.728,
-  "t1": 29.295,
+  "t0": 27.839,
+  "t1": 29.406,
   "w0": 71,
   "w1": 73
  },
@@ -102,8 +102,8 @@
   "i": 11,
   "v": "harry",
   "text": "Sígueme… [laughs] y que siga la fiesta.",
-  "t0": 29.495,
-  "t1": 32.4,
+  "t0": 29.606,
+  "t1": 32.511,
   "w0": 74,
   "w1": 79
  }
