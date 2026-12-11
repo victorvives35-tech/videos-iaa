@@ -214,3 +214,9 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - Se mantiene: enseñar titulares antes de cada tanda, gancho en el primer segundo, sfx a medida, revisión con capturas, normas de consumo.
 
 **Ideas descartadas por el usuario en rondas anteriores (no volver a proponer):** «La isla de los calcetines», «El táper de tu madre», «No hay nada de comer», «El cajón de los cables».
+
+**Ideas desde el vídeo 120** (el 11-dic-2026 el usuario rechazó la pregunta de selección y dijo «haz las que sean mejores para ti»: elige Claude, sin preguntar):
+- `mosquito` (#120) «El mosquito de las 4:00» — parodia de misión espacial: sala de control de mosquitos, misión tu oreja. EN CONSTRUCCIÓN.
+- `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. EN CONSTRUCCIÓN.
+- Siguientes: «El funcionario del semáforo» (mini-oficina dentro del semáforo), «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años).
+- En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
