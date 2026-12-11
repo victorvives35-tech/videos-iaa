@@ -31,6 +31,8 @@
   #fin .q b { color: #ffe14d; font-weight: 400; }
   #fin .s { margin-top: 70px; font: 800 58px/1 "Baloo"; color: #0d0618; background: #ffe14d; padding: 26px 48px 18px; border-radius: 60px;
             box-shadow: 0 10px 0 #0d0618; letter-spacing: 2px; }
+  .zeta { position: absolute; left: 0; top: 0; font: 400 120px/1 'Bangers'; color: #bfe9ff; -webkit-text-stroke: 16px #0d0618; paint-order: stroke fill; }
+  #vin { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 62% at 50% 46%, rgba(0,0,0,0) 55%, rgba(8,2,20,.62) 100%); }
   #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 </style>
 <script type="importmap">
@@ -40,6 +42,7 @@
 <body>
 <div id="stage">
   <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="vin"></div>
   <div id="flash"></div>
   <div id="chapa" class="capa"><span></span></div>
   <div id="titulo" class="capa"><span class="l l1"></span><span class="l l2"></span></div>

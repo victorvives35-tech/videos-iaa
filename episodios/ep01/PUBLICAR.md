@@ -30,3 +30,9 @@ Síguenos para el EP. 2: Lunes, 7:00 AM.
 - EP. 4 — Tu cuerpo en un examen (Cerebro: "archivo no encontrado")
 - EP. 5 — Tu cuerpo cuando dices "hoy empiezo la dieta" (Estómago en huelga)
 - EP. 6 — Tu cuerpo cuando pisas una pieza de LEGO
+
+## Créditos obligatorios (pégalos al final de la descripción)
+Modelos 3D del decorado, licencia CC BY 4.0 (Sketchfab):
+- "Sci-Fi Workstation" de CGlads
+- "Low Poly Control Console" de anais.fernandez
+- "Stylized Retro Cyberpunk Console" de emaanrazarizvi
