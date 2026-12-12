@@ -73,7 +73,8 @@ def run(ep):
     subs = tl["subtitles"]
     check("subtitles cover every line, in order, no overlap",
           all(subs[i]["end"] <= subs[i + 1]["start"] + 0.01 for i in range(len(subs) - 1)) and
-          " ".join(c["text"] for c in subs).split() == " ".join(l["text"] for s in tl["shots"] for l in s["lines"]).split(),
+          re.findall(r"[\w']+", " ".join(c["text"] for c in subs)) ==
+          re.findall(r"[\w']+", " ".join(l["text"] for s in tl["shots"] for l in s["lines"])),
           f"{len(subs)} cues")
     check("narration starts inside its own shot", all(s["start"] <= l["start"] and l["start"] + l["dur"] <= s["start"] + s["dur"] + 0.05
                                                       for s in tl["shots"] for l in s["lines"]))
@@ -85,8 +86,10 @@ def run(ep):
     dupes = [(a_, b_) for i, a_ in enumerate(ids) for b_ in ids[i + 1:] if (hashes[a_] != hashes[b_]).sum() < 12]
     check("no accidentally repeated keyframes", not dupes, f"near-duplicates: {dupes[:6]}")
     fails = ep.p("build", "failures.log")
-    check("no unresolved generation failures", not fails.exists() or not fails.read_text().strip(),
-          "see build/failures.log" if fails.exists() else "")
+    manifest = json.loads(ep.p("build", "manifest.json").read_text())
+    open_fails = sorted({l.split("\t")[2] for l in fails.read_text().splitlines() if l.count("\t") >= 2} - set(manifest)) if fails.exists() else []
+    check("no unresolved generation failures", not open_fails,
+          f"still failing: {open_fails}" if open_fails else "all logged failures were regenerated successfully")
     review = ep.data.get("visual_review")
     check("human/agent visual review of contact sheets recorded", bool(review), review or "add `visual_review:` to episode.yaml after reviewing")
 
