@@ -200,7 +200,7 @@ def compare_text(ref_words, hyp_words):
     R = [(t, k, n == 0) for k, w in enumerate(ref_words) for n, t in enumerate(norm_tokens(w['w']))]
     H = [(t, k, n == 0) for k, w in enumerate(hyp_words) for n, t in enumerate(norm_tokens(w['w']))]
     ops = align([r[0] for r in R], [h[0] for h in H])
-    # forgive mismatch runs whose letters are the same (compounds) or that are an alternative reading of a number
+    # forgive mismatch runs whose letters are the same (compounds), and recognised numbers that have another reading matching the script
     runs = []; cur = None
     for o in ops:
         if o[0] == '=':
@@ -208,14 +208,18 @@ def compare_text(ref_words, hyp_words):
         else:
             cur = cur or []; cur.append(o)
     if cur: runs.append(cur)
-    forgiven = set()
+    forgiven = set(); sq = lambda t: t.replace(' ', '').replace("'", '')
     for run in runs:
-        ri = [o[1] for o in run if o[1] is not None]; hj = [o[2] for o in run if o[2] is not None]
-        a = ''.join(R[i][0] for i in ri); b = ''.join(H[j][0] for j in hj)
-        alts = {b}
-        for k in sorted({H[j][1] for j in hj}):
-            for alt in num_readings(hyp_words[k]['w'].strip('.,!?;"\'').lower()) [1:]: alts.add(b.replace(''.join(norm_tokens(hyp_words[k]['w'])), alt.replace(' ', '')))
-        if a and (a in alts or a.replace("'", '') in {x.replace("'", '') for x in alts}): forgiven.update(id(o) for o in run)
+        a = ''.join(R[i][0] for _, i, _ in run if i is not None); b = ''.join(H[j][0] for _, _, j in run if j is not None)
+        if a and sq(a) == sq(b): forgiven.update(id(o) for o in run)
+    for k in sorted({H[o[2]][1] for run in runs for o in run if o[2] is not None and id(o) not in forgiven}):
+        alts = num_readings(hyp_words[k]['w'].strip('.,!?;"\'').lower())
+        if len(alts) < 2: continue
+        mine = [o for o in ops if o[2] is not None and H[o[2]][1] == k]; lo, hi = ops.index(mine[0]), ops.index(mine[-1])
+        while lo > 0 and ops[lo - 1][0] == 'D': lo -= 1                      # script tokens dropped right around this number belong to it
+        while hi + 1 < len(ops) and ops[hi + 1][0] == 'D': hi += 1
+        span = ops[lo:hi + 1]; a = ''.join(R[o[1]][0] for o in span if o[1] is not None)
+        if any(sq(a) == sq(alt) for alt in alts): forgiven.update(id(o) for o in span)
     errs = [o for o in ops if o[0] != '=' and id(o) not in forgiven]
     pairs = [(R[i][1], H[j][1]) for op, i, j in ops if op == '=' and R[i][2] and H[j][2]]
     sub = [(ref_words[R[i][1]]['w'], hyp_words[H[j][1]]['w'], ref_words[R[i][1]]['s']) for op, i, j in errs if op == 'S']
@@ -580,12 +584,12 @@ def load_timing(ep):
     f = timing_file(ep)
     if not os.path.exists(f): raise SystemExit(f'no {f}: run "audio.py voice {ep}" first')
     return json.load(open(f))
+def rnd(o):
+    if isinstance(o, float): return round(o, 4)
+    if isinstance(o, dict): return {k: rnd(v) for k, v in o.items()}
+    if isinstance(o, list): return [rnd(v) for v in o]
+    return o
 def write_timing(ep, T):
-    def rnd(o):
-        if isinstance(o, float): return round(o, 4)
-        if isinstance(o, dict): return {k: rnd(v) for k, v in o.items()}
-        if isinstance(o, list): return [rnd(v) for v in o]
-        return o
     T = rnd(T); body = json.dumps(T, indent=1)
     body = re.sub(r'\{\s+"w": ("(?:[^"\\]|\\.)*"),\s+"s": ([-\d.e]+),\s+"e": ([-\d.e]+)\s+\}', r'{"w": \1, "s": \2, "e": \3}', body)   # one word per line
     body = re.sub(r'"env": \[([^\]]*)\]', lambda m: '"env": [' + re.sub(r'\s+', '', m.group(1)) + ']', body)
@@ -797,7 +801,7 @@ def vox_line(ep, name, entry):
         else: err = compare_text(ref, hyp)['errors']
         return err, S['text'], (a, b)
     legacy = fresh and meta is None        # a line made by the old pipeline: adopt it (no generation), just measure it
-    if not legacy or (meta is None and False):
+    if not legacy:
         best = None
         for attempt in range(3):
             tmp = base + f'.try{attempt}.mp3'
@@ -876,5 +880,354 @@ def place(ep, E, T):
         if k not in vox: print(f'  note: character line {k!r} is never cued (add [\'vox:{k}\', at, offset] to a scene)', file=sys.stderr)
     cues.sort(key=lambda c: c['t']); return vox, cues
 
+# ───────────────────────────── the mix ─────────────────────────────
+S0 = -20.0             # internal speech reference: K-weighted level of the active narration, dBFS (the master stage sets the delivered loudness)
+TARGET_LUFS = -14.0    # delivered integrated loudness of every episode
+CEILING = -1.5         # delivered true-peak ceiling, dBTP
+MUSIC_OPEN, MUSIC_DUCK = -5.0, 10.0     # music level against speech in the gaps (dB), and how much further it drops under words (dB)
+AMB_OPEN, AMB_DUCK = -17.0, 6.0         # same for the location ambience
+BED_UNDER = 15.0       # the beds (music + ambience) are held at least this far under the local speech level while words are spoken (dB)
+FX_UNDER, FX_MAX_CUT = 5.0, 12.0        # an effect on top of a word is pulled down until the word is FX_UNDER dB above it in the speech band, by at most FX_MAX_CUT
+CTRL = 210             # control rate of all gain curves (Hz); 44100 / 210 is a whole number of samples
+
+def active_level(x, sr=SR):
+    """K-weighted RMS level (dB) of the active part of a speech signal."""
+    y = fftfilt(mono(x), sr, kweight); e = frame_rms(y, int(.05 * sr), int(.01 * sr)); lv = db(e)
+    if not (lv > -70).any(): return -90.0
+    act = lv > max(np.percentile(lv[lv > -70], 95) - 25, -70); return float(db(np.sqrt(np.mean(e[act] ** 2))))
+
+def ctrl_level(x, win):
+    """Level (dB) of a mono signal at the control rate, RMS over `win` seconds centred on each control sample."""
+    return db(frame_rms(x, max(2, int(win * SR)), SR // CTRL))
+
+def to_audio(c, n):
+    """Control-rate curve -> audio-rate curve (linear interpolation)."""
+    return np.interp(np.arange(n) / (SR // CTRL), np.arange(len(c)), c).astype(np.float32)
+
+def spread(g, back, fwd):
+    """Boolean control curve widened by `back` seconds before and `fwd` seconds after each true stretch."""
+    b, f = int(back * CTRL), int(fwd * CTRL); return np.convolve(g.astype(np.float64), np.ones(b + f + 1), 'full')[b:b + len(g)] > 0.5
+
+def compress(x, thr, ratio, att=0.003, rel=0.09):
+    """Feed-forward compressor on the level above `thr` dB (2 ms look-ahead)."""
+    rate = 1000; hop = SR // rate; lv = db(frame_rms(mono(x), 2 * hop, hop)); gr = np.maximum(0, lv - thr) * (1 - 1 / ratio)
+    gr = follow(np.roll(gr, -2), rate, att, rel); g = np.interp(np.arange(len(x)) / hop, np.arange(len(gr)), gr)
+    return x * lin(-g).astype(np.float32)[:, None], float(gr.max())
+
+def loop_point(x, music):
+    """Where to loop a stereo clip: (a, b, xf) in samples; after the first pass up to b, playback returns to a with an xf cross-fade.
+       Ambience: the whole clip with a 1 s cross-fade. Music: b is the latest point where the cue repeats what it plays at a
+       (spectrogram correlation, so the loop is a whole number of bars); a moves past the intro when the opening never returns."""
+    n = len(x); m = mono(x); lv = db(frame_rms(m, 2048, 1024)); live = np.where(lv > lv.max() - 40)[0]; end = min(n, int((live[-1] + 2) * 1024))   # a silent tail is left out
+    if not music or end < 12 * SR: xf = int(min(1.0, end / SR / 4) * SR); return 0, end - xf, xf
+    N, hop = 2048, 441; k = 1 + (end - N) // hop; idx = np.arange(N)[None, :] + hop * np.arange(k)[:, None]
+    S = np.log1p(30 * np.abs(np.fft.rfft(m[idx] * np.hanning(N), axis=1))[:, 2:398]); S = S.reshape(k, -1, 6).mean(axis=2); S -= S.mean(axis=0)
+    W = int(2.0 * SR / hop); bar = 240.0 / BPM; best = None
+    for a_s in (0.0, 4 * bar, 8 * bar):
+        ia = int(a_s * SR / hop); j0, j1 = ia + int(2 * SR / hop), k - W - int(0.3 * SR / hop); late = max(ia + int(8 * SR / hop), int(0.5 * k))
+        if j1 <= late: continue
+        A = S[ia:ia + W].ravel(); c = np.array([float(A @ S[j:j + W].ravel() / (np.linalg.norm(A) * np.linalg.norm(S[j:j + W]) + 1e-9)) for j in range(j0, j1)])
+        pk = [i for i in range(1, len(c) - 1) if c[i] > c[i - 1] and c[i] >= c[i + 1]]
+        if not pk: continue
+        P = next(i for i in pk if c[i] >= 0.85 * max(c[i] for i in pk)) + j0 - ia                 # the cue's own phrase length (frames)
+        top = max((c[i] for i in pk if i + j0 >= late), default=0.0)
+        ok = [i for i in pk if i + j0 >= late and c[i] >= 0.75 * top and min((i + j0 - ia) % P, P - (i + j0 - ia) % P) <= 6]   # late, similar, on a phrase boundary
+        if not ok: continue
+        i = max(ok)
+        if best is None or c[i] > best[0] + 0.1: best = (float(c[i]), ia, i + j0)
+        if best[0] >= 0.45: break
+    if best is None or best[0] < 0.25: xf = int(0.5 * SR); return 0, end - xf, xf
+    return best[1] * hop, best[2] * hop, int(0.1 * SR)
+
+def looped(x, n, music=False):
+    """n samples of a clip played in a loop: plain first pass, then passes whose head is cross-faded out of the previous tail."""
+    if len(x) >= n: return x[:n]
+    a, b, xf = loop_point(x, music); th = np.linspace(0, np.pi / 2, xf, dtype=np.float32)[:, None]
+    body = np.concatenate([x[a:a + xf] * np.sin(th) + x[b:b + xf] * np.cos(th), x[a + xf:b]])
+    return np.concatenate([x[:b]] + [body] * (n // len(body) + 1))[:n]
+
+_CLIPS = {}
+def bed_clip(f):
+    """A music cue or ambience, loudness-normalised to the speech reference (cached per run)."""
+    if f not in _CLIPS:
+        if not os.path.exists(f): raise SystemExit(f'missing {os.path.relpath(f, ROOT)}: run "audio.py music" / "audio.py amb", or fix the name in the script')
+        x = load(f); _CLIPS[f] = x * float(lin(S0 - lufs(x)))
+    return _CLIPS[f]
+
+def fx_clip(name):
+    """An effect trimmed to its audible part and set to the calibrated level of its category (cached per run)."""
+    if name not in _CLIPS:
+        m = sfx_meta(name); x = load(sfx_file(name))[int(m['on'] * SR):int(m['end'] * SR)].copy()
+        g = min(lin(S0 + CAT_LEVEL[sfx_cat(name)] - m['lvl']), lin(S0 + 14 - m['peak'])); f0, f1 = min(len(x), int(0.002 * SR)), min(len(x), int(0.012 * SR))
+        x[:f0] *= np.linspace(0, 1, f0, dtype=np.float32)[:, None]; x[-f1:] *= np.linspace(1, 0, f1, dtype=np.float32)[:, None]; _CLIPS[name] = x * float(g)
+    return _CLIPS[name]
+
+def bed_plan(E, T, field, legacy_vote):
+    """Per-scene sticky field ('music' or 'amb') -> merged segments [(t0, t1, name or None, vol)]."""
+    cur = E.get(field, 'main' if field == 'music' else None); segs = []
+    for sc, ts in zip(E['scenes'], T['scenes']):
+        if field in sc: cur = sc[field]
+        elif legacy_vote and E.get('voteFrom') == sc['id']: cur = 'vote'
+        name, vol = (cur[0], cur[1]) if isinstance(cur, list) else (cur, 1.0)
+        if name in ('none', '', False): name = None
+        if segs and segs[-1][2] == name and segs[-1][3] == vol: segs[-1] = (segs[-1][0], ts['end'], name, vol)
+        else: segs.append((ts['start'], ts['end'], name, vol))
+    return segs
+
+def bed_bus(segs, n, kind):
+    """Render a bed bus from its segments: every cue enters from its top, keeps its own clock while muted, and changes with an equal-power cross-fade."""
+    out = np.zeros((n, 2), np.float32); t = np.arange(n, dtype=np.float32) / SR; pre, post = (0.15, 0.35) if kind == 'music' else (0.4, 0.4)
+    for name in sorted({s[2] for s in segs if s[2]}):
+        env = np.zeros(n, np.float32); first = None; last = 0.0
+        for t0, t1, nm, vol in segs:
+            if nm != name: continue
+            a = 0.0 if t0 <= 0 else t0 - pre; first = a if first is None else first; last = max(last, t1 + post)
+            up = np.clip((t - a) / (pre + post), 0, 1) if t0 > 0 else np.ones(n, np.float32)
+            down = np.clip((t - (t1 - pre)) / (pre + post), 0, 1) if t1 < n / SR - 0.01 else np.zeros(n, np.float32)
+            env = np.maximum(env, vol * np.sin(up * np.pi / 2) * np.cos(down * np.pi / 2))
+        f = music_file(name) if kind == 'music' else f'{AUD}/amb/{name}.mp3'; i0 = int(first * SR)
+        i1 = min(n, int(last * SR) + 1); out[i0:i1] += looped(bed_clip(f), i1 - i0, kind == 'music') * env[i0:i1, None]   # loops only if the cue is too short for its stay
+    return out
+
+def drops(ep, E, T, n):
+    """Music gain curve (audio rate) for the scripted dropouts: scene field drop: true | [at, offset, seconds] | [[...], ...]."""
+    g = np.ones(n, np.float32); t = np.arange(n, dtype=np.float32) / SR
+    for sc, ts in zip(E['scenes'], T['scenes']):
+        d = sc.get('drop')
+        if not d: continue
+        for item in ([d] if d is True or not isinstance(d[0], list) else d):
+            if item is True: t0, t1 = ts['start'], ts['end']
+            else:
+                t0 = cue_time(ep, sc, ts, item[0], 'drop') + (item[1] if len(item) > 1 else 0); t1 = t0 + item[2] if len(item) > 2 else ts['end']
+            g = np.minimum(g, 1 - np.clip((t - (t0 - 0.05)) / 0.05, 0, 1) * (1 - np.clip((t - t1) / 0.3, 0, 1)))
+    return g
+
+def limiter(x, ceiling_db):
+    """Look-ahead brick-wall limiter on 4x oversampled peaks. Gain is computed per millisecond (minimum over +-3 ms), released with an 80 ms
+       time constant and smoothed, so it never exceeds what a sample needs and never chops a wave. Returns (y, gain reduction curve in dB per ms)."""
+    n = len(x); N = 1 << int(np.ceil(np.log2(n))); pk = np.zeros(n)
+    for c in range(x.shape[1]):
+        o = np.abs(oversample4(np.pad(x[:, c].astype(np.float64), (0, N - n))))[:4 * n]; pk = np.maximum(pk, o.reshape(n, 4).max(axis=1))
+    B = 44; nb = int(np.ceil(n / B)); need = np.minimum(0.0, ceiling_db - db(np.pad(pk, (0, nb * B - n)).reshape(nb, B).max(axis=1)))
+    if need.min() >= 0: return x, np.zeros(nb)
+    w = np.pad(need, 3, mode='edge'); tgt = np.min(np.stack([w[i:i + nb] for i in range(7)]), axis=0); g = np.empty(nb); s = 0.0; k = math.exp(-1 / (0.08 * SR / B))
+    for i, v in enumerate(tgt.tolist()): s = min(v, s * k); g[i] = s
+    ga = np.interp(np.arange(n), np.arange(nb) * B + B / 2, g); ga = smooth(ga, int(0.002 * SR))
+    return (x * lin(ga).astype(np.float32)[:, None]).astype(np.float32), g
+
+def mix(ep):
+    """Narration + character lines, ducked music and ambience, effects, limiter -> <ep>.mix.wav (+ <ep>.stems.mix.wav for the check)."""
+    E = episode(ep); T = load_timing(ep); n = int(T['duration'] * SR) + 1; t0 = time.time()
+    vf = f'{OPT["out"]}/{ep}.voice.wav'
+    if not os.path.exists(vf): raise SystemExit(f'no {vf}: run "audio.py voice {ep}" first')
+    words_now = [w['w'] for s in T['scenes'] for w in s['words']]
+    if words_now != strip_tags(narration_text(E)).split(): raise SystemExit(f'{ep}: the script narration changed since the last voice run: run "audio.py voice {ep}"')
+    vox, cues = place(ep, E, T); vox, cues = rnd(vox), rnd(cues)
+    if vox != T.get('vox') or cues != T.get('cues'):       # cue offsets edited since the voice run: keep the picture's copy in step
+        T['vox'], T['cues'] = vox, cues; write_timing(ep, T); print('  timing.json: vox / cues refreshed')
+    # ── speech: narration (silences spliced in), character lines
+    v = load(vf); F = int(0.003 * SR)
+    for at, dur in sorted(T['splices'], reverse=True):
+        i = int(at * SR)
+        if F <= i <= len(v) - F: v[i - F:i] *= np.linspace(1, 0, F, dtype=np.float32)[:, None]; v[i:i + F] *= np.linspace(0, 1, F, dtype=np.float32)[:, None]
+        v = np.concatenate([v[:i], np.zeros((int(dur * SR), 2), np.float32), v[i:]])
+    v = fftfilt(v, SR, band(70, None, 2)); v *= float(lin(S0 - active_level(v)))
+    speech = np.zeros((n, 2), np.float32); speech[:min(n, len(v))] += v[:n]
+    for c in cues:
+        if not c['n'].startswith('vox:'): continue
+        x, meta = vox_clip(ep, c['n'][4:], E['vox'][c['n'][4:]]); x = fftfilt(x, SR, band(80, None, 2)); x *= float(lin(S0 - active_level(x)) * c['vol'] / 0.95)
+        i = int(c['t'] * SR); x = x[:max(0, n - i)]; speech[i:i + len(x)] += x
+    speech, gr_comp = compress(speech, S0 + 1, 4.0, 0.002, 0.06); speech *= float(lin(S0 - active_level(speech)))   # tames syllable peaks so the limiter rarely works
+    # ── side-chain: where speech is (with look-ahead and hold), and how loud it is locally
+    ks = fftfilt(mono(speech), SR, kweight); lv = ctrl_level(ks, 0.02); gate = lv > S0 - 30; nc = len(lv)
+    duck = follow(spread(gate, 0.10, 0.25).astype(np.float64), CTRL, 0.03, 0.30)                 # 0..1: fully down ~70 ms before a word, back up ~0.3 s after 0.25 s of hold
+    p = lin(lv) ** 2 * gate; w = np.ones(int(1.2 * CTRL)); num = np.convolve(p, w, 'same'); den = np.convolve(gate.astype(np.float64), w, 'same')
+    s_loc = np.where(den > 0.5, 10 * np.log10(np.maximum(num, 1e-12) / np.maximum(den, 1)), S0)   # local speech level (dB)
+    # ── beds
+    explicit = 'music' in E or any('music' in s for s in E['scenes'])
+    music = bed_bus(bed_plan(E, T, 'music', True), n, 'music') * float(lin(MUSIC_OPEN)) * drops(ep, E, T, n)[:, None]
+    ambs = bed_plan(E, T, 'amb', False); ambience = bed_bus(ambs, n, 'amb') * float(lin(AMB_OPEN)) if any(s[2] for s in ambs) else np.zeros((n, 2), np.float32)
+    tt = np.arange(n) / SR; fade = np.minimum(1, np.minimum(tt / 0.3, (n / SR - tt) / 1.4)).astype(np.float32)[:, None]; music *= fade; ambience *= fade
+    kb = fftfilt(mono(music) * float(lin(-MUSIC_DUCK)) + mono(ambience) * float(lin(-AMB_DUCK)), SR, kweight)
+    excess = np.maximum(0, ctrl_level(kb, 0.3)[:nc] - (s_loc - BED_UNDER))                      # how far the ducked beds would still be too loud
+    excess = np.minimum(smooth(np.max(np.stack([np.roll(excess, k) for k in range(-30, 31, 6)]), axis=0), int(0.2 * CTRL)), 14.0)
+    sting = np.zeros(nc)                                                                         # musical accents and the logo push the score down for their length
+    for c in cues:
+        if sfx_cat(c['n'].rstrip('<')) in ('sting', 'logo') and not c['n'].startswith('vox:'): sting[int(max(0, c['t'] - 0.05) * CTRL):int((c['t'] + c['d'] * 0.8) * CTRL)] = 1
+    sting = follow(sting, CTRL, 0.02, 0.25)
+    music *= lin(to_audio(-duck * (MUSIC_DUCK + excess) - 6.0 * sting, n))[:, None].astype(np.float32)
+    ambience *= lin(to_audio(-duck * (AMB_DUCK + excess), n))[:, None].astype(np.float32)
+    # ── effects
+    fx = np.zeros((n, 2), np.float32)
+    for c in cues:
+        if c['n'].startswith('vox:'): continue
+        x = fx_clip(c['n']) * (c['vol'] / 0.6); i = int(c['t'] * SR); x = x[:max(0, n - i)]; fx[i:i + len(x)] += x
+    sb = ctrl_level(fftfilt(mono(speech), SR, band(300, 4000)), 0.03); fb = ctrl_level(fftfilt(mono(fx), SR, band(300, 4000)), 0.03)
+    word_on = spread(sb > S0 - 32, 0.03, 0.03); pb = lin(sb) ** 2 * word_on; w = np.ones(int(0.2 * CTRL)); sb_loc = 10 * np.log10(np.maximum(np.convolve(pb, w, 'same'), 1e-12) / np.maximum(np.convolve(word_on.astype(np.float64), w, 'same'), 1))
+    cut = np.where(word_on, np.clip(fb - (sb_loc - FX_UNDER), 0, FX_MAX_CUT), 0.0); cut = np.max(np.stack([np.roll(cut, k) for k in (-4, -2, 0, 2, 4)]), axis=0)
+    cut = follow(cut, CTRL, 0.004, 0.12); fx *= lin(to_audio(-cut, n))[:, None].astype(np.float32)
+    # ── master: loudness to target, then the limiter; repeat until the delivered loudness is on target
+    stems = [speech, music, ambience, fx]; total = speech + music + ambience + fx; g = float(lin(TARGET_LUFS - lufs(total)))
+    for it in range(4):
+        out, gr = limiter(total * g, CEILING - 0.3); l = lufs(out)
+        if abs(l - TARGET_LUFS) < 0.1: break
+        g *= float(lin(TARGET_LUFS - l))
+    save(f'{OPT["out"]}/{ep}.mix.wav', out)
+    save(f'{OPT["out"]}/{ep}.stems.mix.wav', np.stack([mono(s) * g for s in stems], axis=1), codec='pcm_s16le', out_sr=22050)
+    lim_ms = int((gr < -0.1).sum())
+    print(f'{ep} mix: {n / SR:.2f} s, {l:.1f} LUFS, true peak {true_peak_db(out):.1f} dBTP, limiter max {-gr.min():.1f} dB over {lim_ms} ms ({100 * lim_ms / max(1, len(gr)):.1f} %), '
+          f'speech compressor max {gr_comp:.1f} dB, {sum(1 for c in cues if not c["n"].startswith("vox:"))} effects, {len(vox)} lines, music {"scripted" if explicit else "default"}'
+          f'{", ambience" if any(s[2] for s in ambs) else ""} ({time.time() - t0:.0f} s)')
+
+# ───────────────────────────── the audio gate ─────────────────────────────
+LIMITS = {'timing_ms': 60, 'bed_db': 15, 'dead_s': 0.8, 'lufs': TARGET_LUFS, 'lufs_tol': 0.5, 'lufs_tol_video': 1.0, 'tp': -1.0, 'mask_db': 0.0, 'cue_ms': 60}
+
+def intervals(mask, rate):
+    """True stretches of a boolean curve -> [(t0, t1)] in seconds."""
+    d = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]])); return [(a / rate, b / rate) for a, b in zip(np.where(d == 1)[0], np.where(d == -1)[0])]
+
+def check(ep, target=None, as_json=None):
+    """Measure a mix (or a rendered video) against the script and print PASS / FAIL per criterion. Returns True when everything passes."""
+    E = episode(ep); T = load_timing(ep); f = target or f'{OPT["out"]}/{ep}.mix.wav'; video = not f.endswith('.wav')
+    if not os.path.exists(f): raise SystemExit(f'no {f}: run "audio.py mix {ep}" first')
+    stf = f'{OPT["out"]}/{ep}.stems.mix.wav'; has_stems = os.path.exists(stf)
+    try: vox, cues = (T['vox'], T['cues']) if 'cues' in T else place(ep, E, T)
+    except SystemExit as e: vox, cues = {}, []; print(f'  (cues not resolved: {e})')
+    R = []; J = {'episode': ep, 'file': f}
+    def row(name, ok, summary, details=()): R.append((name, ok, summary, list(details)))
+    scene_at = lambda t: next((s['id'] for s in T['scenes'] if s['start'] <= t < s['end']), T['scenes'][-1]['id'])
+    narr = [dict(w, scene=s['id']) for s in T['scenes'] for w in s['words']]
+    vwords = [dict(w, scene='vox:' + k) for k, v in vox.items() for w in v['words']]; ref = sorted(narr + vwords, key=lambda w: w['s'])
+    # 1. transcript: what a listener (speech-to-text) hears in the final mix against the script
+    S = stt(f); c = compare_text(ref, S['words']); tagw = {t for s in E['scenes'] for tag in TAG.findall(s['say']) for t in norm_tokens(tag[1:-1])}
+    said = {t for w in ref for t in norm_tokens(w['w'])}; spoken = [(w, t) for w, t in c['ins'] if set(norm_tokens(w)) & (tagw - said)]
+    det = [f'heard "{b}" for "{a}" at {t:.2f} s [{scene_at(t)}]' for a, b, t in c['sub']] + [f'missing "{a}" at {t:.2f} s [{scene_at(t)}]' for a, t in c['del']] + [f'extra "{a}" at {t:.2f} s [{scene_at(t)}]' for a, t in c['ins']]
+    row('transcript', c['errors'] == 0, f'{c["errors"]} word errors in {c["n"]} words (WER {100 * c["wer"]:.1f} %), {len(c["del"])} dropped, {len(spoken)} stage directions spoken', det)
+    J['transcript'] = {'errors': c['errors'], 'words': c['n'], 'wer': c['wer'], 'sub': c['sub'], 'del': c['del'], 'ins': c['ins'], 'events': [e['w'] for e in S['events']]}
+    # 2. word timing: recognised word starts against timing.json
+    timed = [(i, j) for i, j in c['pairs'] if S['words'][j]['e'] > S['words'][j]['s']]   # the recogniser leaves a few words untimed (zero length), e.g. right after a sound it names
+    off = np.array([S['words'][j]['s'] - ref[i]['s'] for i, j in timed])
+    for i, j in timed: ref[i]['hs'], ref[i]['he'] = S['words'][j]['s'], max(S['words'][j]['e'], S['words'][j]['s'] + 0.03)
+    for w in ref: w.setdefault('hs', w['s']); w.setdefault('he', w['e'])          # hs / he: where the word is heard in this file
+    if len(off) >= 5:
+        k = int(np.abs(off).argmax()); wi = ref[timed[k][0]]
+        row('timing', np.abs(off).mean() * 1e3 < LIMITS['timing_ms'], f'mean |offset| {np.abs(off).mean() * 1e3:.0f} ms (limit {LIMITS["timing_ms"]}), mean {off.mean() * 1e3:+.0f}, 95th pct {np.percentile(np.abs(off), 95) * 1e3:.0f}, '
+            f'worst {off[k] * 1e3:+.0f} ms at "{wi["w"]}" {wi["s"]:.2f} s; {len(off)} words compared')
+        J['timing'] = {'mean_abs_ms': float(np.abs(off).mean() * 1e3), 'mean_ms': float(off.mean() * 1e3), 'p95_ms': float(np.percentile(np.abs(off), 95) * 1e3), 'worst_ms': float(off[k] * 1e3), 'n': len(off)}
+    else: row('timing', False, 'too few recognised words to compare')
+    # 3-6 need the stems of the mix
+    if has_stems:
+        sr = 22050; st = load(stf, sr, 4); n = len(st); K = [fftfilt(st[:, i], sr, kweight).astype(np.float64) for i in range(4)]; sp, mu, am, fxs = K; bed = mu + am
+        if video:   # is this file the current mix? compare loudness contours
+            a = db(frame_rms(load(f, sr, 1), sr // 5, sr // 10)); b = db(frame_rms(st.sum(axis=1), sr // 5, sr // 10)); m = min(len(a), len(b)); ok = (a[:m] > -60) | (b[:m] > -60)
+            J['same_as_mix'] = float(np.corrcoef(a[:m][ok], b[:m][ok])[0, 1]) if ok.sum() > 10 else 0.0
+        P = lambda x, a, b: float(np.mean(x[max(0, int(a * sr)):max(int(a * sr) + 1, int(b * sr))] ** 2)) if b > a else 0.0
+        def level(x, spans): tot = sum(b - a for a, b in spans); return 10 * math.log10(max(1e-12, sum(P(x, a, b) * (b - a) for a, b in spans) / tot)) if tot > 0 else -120.0
+        sref = level(sp, [(w['hs'], w['he']) for w in narr])
+        # 3. speech against the beds (music + ambience), scene by scene, while words are spoken
+        rows = []; gaps_bed = []
+        for s in T['scenes']:
+            spans = [(w['hs'], w['he']) for w in ref if w['scene'] == s['id'] or (w['scene'].startswith('vox:') and s['start'] <= w['s'] < s['end'])]
+            rows.append({'id': s['id'], 'speech': level(sp, spans), 'bed': level(bed, spans), 'fx': level(fxs, spans), 'all': level(bed + fxs, spans)})
+        ws = sorted((w['hs'], w['he']) for w in ref)
+        gsp = [(a[1] + 0.2, b[0] - 0.15) for a, b in zip(ws, ws[1:]) if b[0] - a[1] > 0.7]; under = level(bed, ws); lift = level(bed, gsp) - under if gsp else 0.0
+        worst = min(rows, key=lambda r: r['speech'] - r['bed']); ratios = [r['speech'] - r['bed'] for r in rows]; low = [r for r in rows if r['speech'] - r['bed'] < LIMITS['bed_db']]
+        row('speech/bed', not low, f'speech over music+ambience while words are spoken: min {min(ratios):.1f} dB [{worst["id"]}], median {np.median(ratios):.1f} dB (limit {LIMITS["bed_db"]}); '
+            f'over beds+effects: min {min(r["speech"] - r["all"] for r in rows):.1f}, median {np.median([r["speech"] - r["all"] for r in rows]):.1f} dB; beds lift {lift:+.1f} dB in the gaps',
+            [f'{r["id"]}: {r["speech"] - r["bed"]:.1f} dB' for r in low])
+        J['speech_bed'] = {'scenes': rows, 'min': min(ratios), 'median': float(np.median(ratios)), 'gap_lift_db': lift}
+        # 4. dead air: stretches without narration, and what is in them
+        FA = 105; act = lambda x: db(frame_rms(x, sr // 20, sr // FA)) > sref - 32; a_sp, a_fx = act(sp), act(fxs); nw = sorted(narr, key=lambda w: w['hs'])
+        edges = [(0.0, nw[0]['hs'], 'start')] + [(a['he'], b['hs'], a['w']) for a, b in zip(nw, nw[1:])] + [(nw[-1]['he'], T['duration'], 'tail')]
+        dead = []; fails = []
+        for g0, g1, after in edges:
+            if g1 - g0 <= LIMITS['dead_s']: continue
+            i0, i1 = int(g0 * FA), min(len(a_sp), int(g1 * FA)); filled = a_sp[i0:i1] | a_fx[i0:i1]; hole = max([b - a for a, b in intervals(~filled, FA)] or [0.0])
+            what = [k for k, v in vox.items() if v['start'] < g1 and v['end'] > g0] ; what = ['vox:' + k for k in what] + sorted({q['n'] for q in cues if not q['n'].startswith('vox:') and q['t'] < g1 and q['t'] + q.get('d', 0.5) > g0})
+            d = {'t0': g0, 't1': g1, 'after': after, 'scene': scene_at(g0), 'line_s': float(a_sp[i0:i1].sum() / FA), 'fx_s': float((a_fx[i0:i1] & ~a_sp[i0:i1]).sum() / FA), 'unfilled_s': hole, 'bed_db': level(bed, [(g0, g1)]) - sref, 'what': what}
+            dead.append(d)
+            if hole > LIMITS['dead_s'] and after != 'tail': fails.append(d)
+        fmt = lambda d: (f'{d["t0"]:.2f}-{d["t1"]:.2f} s ({d["t1"] - d["t0"]:.1f} s) after "{d["after"]}" [{d["scene"]}]: voice {d["line_s"]:.1f} s, effects {d["fx_s"]:.1f} s, longest stretch with nothing {d["unfilled_s"]:.1f} s '
+                         f'(beds {d["bed_db"]:+.0f} dB re speech){" <- " + ", ".join(d["what"]) if d["what"] else ""}')
+        row('dead air', not fails, f'{len(dead)} stretches over {LIMITS["dead_s"]} s without narration, {sum(d["t1"] - d["t0"] for d in dead):.1f} s in all; {len(fails)} hold more than {LIMITS["dead_s"]} s with neither a line nor an effect (tail not counted)', [fmt(d) for d in dead])
+        J['dead_air'] = dead
+        # 6. effects on top of words (speech band 300-4000 Hz), and effects that do not land on their cue
+        bs, bf = fftfilt(st[:, 0], sr, band(300, 4000)).astype(np.float64), fftfilt(st[:, 3], sr, band(300, 4000)).astype(np.float64); masked = []
+        bad_t = [t for _, _, t in c['sub']] + [t for _, t in c['del']]
+        for w in ref:
+            snr = 10 * math.log10(max(P(bs, w['hs'], w['he']), 1e-12) / max(P(bf, w['hs'], w['he']), 1e-12))
+            if snr < 10: masked.append({'w': w['w'], 't': w['hs'], 'scene': w['scene'], 'snr': snr, 'misheard': any(abs(t - w['s']) < 0.05 for t in bad_t),
+                                        'by': sorted({q['n'] for q in cues if not q['n'].startswith('vox:') and q['t'] < w['he'] and q['t'] + q.get('d', 0.5) + 0.4 > w['hs']})})
+        hard = [m for m in masked if m['snr'] < LIMITS['mask_db'] or m['misheard']]
+        row('masking', not hard, f'{len(masked)} words with an effect within 10 dB of the speech (speech band), {sum(1 for m in masked if m["snr"] < 6)} under 6 dB, {len(hard)} under {LIMITS["mask_db"]:.0f} dB or misheard; '
+            f'worst {min((m["snr"] for m in masked), default=99):.1f} dB', [f'"{m["w"]}" {m["t"]:.2f} s [{m["scene"]}] {m["snr"]:+.1f} dB under {"/".join(m["by"]) or "?"}{" MISHEARD" if m["misheard"] else ""}' for m in sorted(masked, key=lambda m: m['snr'])[:12]])
+        J['masking'] = masked
+        FC = 210; lvf = db(frame_rms(fxs, sr // 100, sr // FC)); late = []; buried = []; amb_n = 0
+        for q in cues:
+            if q['n'].startswith('vox:'): continue
+            i = int(q['t'] * FC); pre = lvf[max(0, i - 12):max(1, i - 2)].max() if i > 2 else -120; seg = lvf[max(0, i - 6):i + 160]
+            if not len(seg): continue
+            pk = seg.max()
+            if pk < sref - 32: buried.append(f'{q["n"]} at {q["t"]:.2f} s [{q["scene"]}] peaks {pk - sref:.0f} dB re speech'); continue
+            if pre > pk - 14: amb_n += 1; continue                       # another effect is already sounding: onset not measurable
+            on = np.where(seg > max(pre + 6, pk - 30))[0]; lat = (max(0, i - 6) + on[0]) / FC - q['t']
+            if lat * 1e3 > LIMITS['cue_ms']: late.append((lat, f'{q["n"]} at {q["t"]:.2f} s [{q["scene"]}] sounds {lat * 1e3:.0f} ms late'))
+        nfx = sum(1 for q in cues if not q['n'].startswith('vox:'))
+        row('cue sync', not late and not buried, f'{nfx} effect cues: {len(late)} start more than {LIMITS["cue_ms"]} ms after their cue (worst {max((l for l, _ in late), default=0) * 1e3:.0f} ms), {len(buried)} inaudible, {amb_n} not measurable (overlap)',
+            [d for _, d in sorted(late, reverse=True)[:10]] + buried[:10])
+        J['cues'] = {'late': [d for _, d in late], 'buried': buried}
+    else:
+        for name in ('speech/bed', 'dead air', 'masking', 'cue sync'): row(name, False, f'no stems ({os.path.basename(stf)}): run "audio.py mix {ep}"')
+    # 5. loudness and peaks of the file itself
+    m = ebur128(f); x = load(f); clipped = int((np.abs(x) >= 0.999).sum()); tol = LIMITS['lufs_tol_video' if video else 'lufs_tol']
+    row('loudness', abs(m['I'] - LIMITS['lufs']) <= tol and m['TP'] <= LIMITS['tp'] and clipped == 0, f'{m["I"]:.1f} LUFS (target {LIMITS["lufs"]:.0f} +-{tol}), true peak {m["TP"]:.1f} dBTP (limit {LIMITS["tp"]}), '
+        f'range {m["LRA"]:.1f} LU, {clipped} clipped samples' + (f', duration {len(x) / SR:.2f} s vs timing {T["duration"]:.2f} s, loudness contour vs current mix r={J.get("same_as_mix", 0):.2f}' if video else ''))
+    J['loudness'] = dict(m, clipped=clipped)
+    # delivery of the narration (information, not a gate): pace, pitch movement, flat stretches
+    src = f'{OPT["out"]}/{ep}.voice.wav'; info = []
+    if os.path.exists(src):
+        v = load(src, 16000, 1)
+        for at, dur in sorted(T['splices'], reverse=True): i = int(at * 16000); v = np.concatenate([v[:i], np.zeros(int(dur * 16000), np.float32), v[i:]])
+        tt, f0, lvl = pitch_track(v); allv = f0 > 0; rows = []
+        for s, sc in zip(T['scenes'], E['scenes']):
+            d = delivery_stats(tt, f0, lvl, s['words'][0]['s'], s['words'][-1]['e']); span = s['words'][-1]['e'] - s['words'][0]['s']
+            rows.append({'id': s['id'], 'tags': [t[1:-1] for t in TAG.findall(sc['say'])], 'words': len(s['words']), 'wps': len(s['words']) / max(span, 0.2), **(d or {'f0': 0, 'st_sd': 0, 'st_range': 0, 'lvl': -90, 'lvl_range': 0})})
+        med = float(np.median(f0[allv])); st_all = 12 * np.log2(f0[allv] / med); flat = [r for r in rows if r['words'] >= 5 and r['f0'] and r['st_sd'] < 2.0]
+        info.append(f'pace {np.median([r["wps"] for r in rows]):.1f} words/s (scenes {min(r["wps"] for r in rows):.1f}-{max(r["wps"] for r in rows):.1f}); pitch median {med:.0f} Hz, sd {st_all.std():.1f} st, '
+                    f'5-95 % range {np.percentile(st_all, 95) - np.percentile(st_all, 5):.1f} st; scene level spread {np.std([r["lvl"] for r in rows if r["f0"]]):.1f} dB; '
+                    f'{len(flat)} flat scenes (pitch sd under 2 st){": " + ", ".join(r["id"] for r in flat) if flat else ""}')
+        J['delivery'] = {'f0': med, 'st_sd': float(st_all.std()), 'st_range': float(np.percentile(st_all, 95) - np.percentile(st_all, 5)), 'scenes': rows}
+    if S['events']: info.append('sounds the recogniser named: ' + ', '.join(f'{e["w"]} {e["s"]:.1f} s' for e in S['events'][:12]))
+    print(f'== audio check {ep}: {os.path.relpath(f, ROOT) if f.startswith(ROOT) else f} ==')
+    for name, ok, summary, details in R:
+        print(f'{"PASS" if ok else "FAIL"}  {name:<11} {summary}')
+        for d in details: print(f'        - {d}')
+    for i in info: print(f'INFO  {i}')
+    bad = [name for name, ok, _, _ in R if not ok]
+    print(f'RESULT {ep}: {"PASS" if not bad else "FAIL (" + ", ".join(bad) + ")"}')
+    J['pass'] = not bad; J['failed'] = bad
+    if as_json: json.dump(J, open(as_json, 'w'), indent=1, default=float)
+    return not bad
+
+# ───────────────────────────── command line ─────────────────────────────
+def main(argv):
+    args = []; flags = {}; it = iter(argv)
+    for a in it:
+        if a.startswith('--'): flags[a[2:]] = next(it, None) if a[2:] in ('out', 'script', 'takes', 'take', 'json') else True
+        else: args.append(a)
+    if flags.get('out'): OPT['out'] = os.path.abspath(flags['out']); os.makedirs(OPT['out'], exist_ok=True)
+    if flags.get('script'): OPT['script'] = os.path.abspath(flags['script'])
+    cmd = args[0] if args else 'help'; ok = True
+    if cmd == 'voice' and len(args) > 1: voice(args[1], takes=int(flags['takes']) if flags.get('takes') else None, pick=int(flags['take']) if flags.get('take') else None)
+    elif cmd == 'mix' and len(args) > 1: mix(args[1])
+    elif cmd == 'check' and len(args) > 1: ok = check(args[1], os.path.abspath(args[2]) if len(args) > 2 else None, flags.get('json'))
+    elif cmd == 'sfx': sfx(args[1:] or None)
+    elif cmd == 'amb': amb(args[1:] or None)
+    elif cmd == 'music': music(args[1:] or None)
+    elif cmd == 'quota': u, l = quota(); print(f'ElevenLabs quota: {u} of {l} characters used, {l - u} left')
+    else: print(__doc__); return 0 if cmd in ('help', '-h', '--help') else 2
+    if SPENT: print(f'  API cost of this run: {sum(c for _, c in SPENT)} characters in {len(SPENT)} calls (music generations are not itemised by the API)')
+    return 0 if ok else 1
+
 if __name__ == '__main__':
-    pass
+    sys.exit(main(sys.argv[1:]))

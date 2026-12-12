@@ -1,0 +1,35 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[excited] Whoa! Nice haircut!",
+ "plain": "Whoa! Nice haircut!",
+ "tags": [
+  "excited"
+ ],
+ "react": null,
+ "trim": [
+  0.128,
+  2.56
+ ],
+ "words": [
+  {
+   "w": "Whoa!",
+   "s": 0.172,
+   "e": 0.872
+  },
+  {
+   "w": "Nice",
+   "s": 1.432,
+   "e": 1.712
+  },
+  {
+   "w": "haircut!",
+   "s": 1.752,
+   "e": 2.372
+  }
+ ],
+ "heard": "Whoa, nice haircut.",
+ "errors": 0,
+ "legacy": true
+}

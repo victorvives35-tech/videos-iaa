@@ -1,0 +1,30 @@
+{
+ "who": "sal",
+ "voice": "N2lVS1w4EtoT3dr4eOWO",
+ "model": "eleven_v3",
+ "text": "[stunned] Mamma mia.",
+ "plain": "Mamma mia.",
+ "tags": [
+  "stunned"
+ ],
+ "react": null,
+ "trim": [
+  0.0,
+  1.479
+ ],
+ "words": [
+  {
+   "w": "Mamma",
+   "s": 0.24,
+   "e": 0.7
+  },
+  {
+   "w": "mia.",
+   "s": 0.82,
+   "e": 1.32
+  }
+ ],
+ "heard": "Mamma mia!",
+ "errors": 0,
+ "legacy": true
+}

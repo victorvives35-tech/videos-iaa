@@ -1,0 +1,35 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[impressed] Wow. Your smile!",
+ "plain": "Wow. Your smile!",
+ "tags": [
+  "impressed"
+ ],
+ "react": null,
+ "trim": [
+  0.103,
+  2.64
+ ],
+ "words": [
+  {
+   "w": "Wow.",
+   "s": 0.137,
+   "e": 0.677
+  },
+  {
+   "w": "Your",
+   "s": 1.277,
+   "e": 1.517
+  },
+  {
+   "w": "smile!",
+   "s": 1.697,
+   "e": 2.457
+  }
+ ],
+ "heard": "Wow, your smile.",
+ "errors": 0,
+ "legacy": true
+}
