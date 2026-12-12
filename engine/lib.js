@@ -1,4 +1,68 @@
-// Drawing library: every helper returns an SVG string. Canvas is 1080x1920.   (API reference: see the block below)
+// Drawing library: every helper returns an SVG string. Canvas is 1080x1920. Loaded by stage.html; every name is a global.
+//
+// ============================== TEXT: reference for episode authors ==============================
+// Every width comes from the browser's real glyph metrics (measure / textW), never from character counts, so a box always
+// fits its words. stage.html loads the fonts before the first frame; from then on the numbers are final and cached.
+//
+// TYPE SYSTEM: the only faces, sizes, strokes and colours text may use
+//   FONT roles   'sub' = 'cap' = 'display'   Anton           subtitles, game interface, numbers, title cards
+//                'label' = 'fun'             Luckiest Guy    tags, signs, onomatopoeia
+//                'ui' = 'body'               Baloo 2 (800)   speech bubbles, speaker chips, small interface text
+//                ('comic' = Bangers is legacy: old art only, do not use it in new art)
+//   TYPE.size    hero 220, xl 150, l 96, m 68, s 48, xs 36 (px). Pick one of these; overlay text is never smaller than
+//                TYPE.minPx = 28 px ON SCREEN (after every scale), lint reports it (small-text).
+//   Strokes      free-standing text: ink outline of .16 em (T default, TYPE.outline(size)); boxes: TYPE.box = 8 px ink outline.
+//   COL          ink #1b1630, panel #15131f, white, yellow #ffd23f, red #ff5d5d, blue #7fd8ff, green #9be564, pink #ff8fc7, orange #ff9f1c
+//   SAFE         frame zones (y ranges): hud 40-190, sub 1290-1520 (x 140-940), subTop 200-400, face 260-1250;
+//                nothing important below y 1560 (bottom) or right of x 940 in the lower half (right): platform caption and buttons.
+//
+// TEXT HELPERS (signatures unchanged from v1; the last argument `o` is new and optional)
+//   T(text, x, y, size, fill = '#fff', { font = 'cap', anchor = 'middle', sw, stroke, ls, maxW, extra })
+//        one line of text, y = baseline. sw = outline width (default .16 * size, 0 = none), ls = letter-spacing,
+//        maxW = shrink the whole line (outline included) to this width. T is a raw primitive: it is NOT tagged for QC.
+//   tag(text, x, y, size, bg, fg = '#fff', rot = 0, scale = 1, font = 'fun', o)
+//        boxed label. The box is centred on x and spans y - .78 * size .. y + .62 * size; its width is the measured text + .84 * size.
+//        Shrinks as a whole to o.maxW (default 980 px).
+//   bubble(text, x, y, size = 54, scale = 1, tail = 1, o)
+//        speech bubble in the ui face. Centred on x, its BOTTOM edge is at y and the tail tip hangs 50 px below, about 40 px
+//        left (tail 1) or right (tail -1) of x; tail 0 = no tail. Breaks at \n and wraps at o.maxW (default 620 px).
+//        A line spoken through TIMING.vox is subtitled automatically: do not also put it in a bubble.
+//   ono(text, x, y, size = 150, fill = COL.yellow, { rot, sc, maxW = 900, stroke })
+//        onomatopoeia / loud free-standing word (CRACK! VRRRR +8%) in the label face with a hard shadow; (x, y) is its centre.
+//   o for tag / bubble / ono:
+//        default    the block is overlay text: tagged data-qc="text" (lint checks it against faces, zones, other blocks), and when it
+//                   was placed in frame coordinates (not inside a moved / scaled group) and sticks out of the frame, the stage
+//                   pushes it back inside (20 px margin; lint lists these as `nudged` so the coordinates get fixed).
+//        keep: 1    push it back inside the frame even when it sits inside a camera or character group
+//        free: 1    never move it (it is meant to fly in or out of the frame)
+//        set: 1     it is part of the set (a sign on a wall, a poster): not tagged, not checked, not moved
+//   qc(kind, inner, txt)   wrap hand-made overlay text in ONE group so lint sees it: kind 'text' | 'hud' | 'caption', txt = its words for
+//        the report. qcBox(x, y, w, h) inside the group gives lint the exact box (otherwise: the union of the children).
+//   measure(s, font) -> { w, asc, desc } at 100 px;  textW(s, size, font, ls);  capH(font) (cap height / size);
+//   fitSize(s, maxW, size, font) -> size that fits;  wrapText(s, size, font, maxW) -> lines;  textReset() (stage calls it after the fonts load)
+//
+// SUBTITLES v2 (drawn by stage.html above everything; ART never draws them)
+//   What is subtitled   the narration (TIMING.scenes[i].words) and every character line (TIMING.vox[key], with a chip that carries the
+//                       speaker's name in the speaker's colour: SPEAKERS below, or EP.speakers = { who: ['NAME', '#colour'] }).
+//   Look                ONE line of Anton 96 px, white, ink outline + a soft shadow, centred on x 540, baseline y 1468
+//                       (ink from about y 1377 to 1483), never rotated. The size is fixed; only a single word wider than 800 px shrinks.
+//   Chunks              1-3 words and at most 17 characters / 800 px. Always cut after . ! ? ... and at pauses over 0.45 s, preferably
+//                       at commas; a chunk avoids ending on a / the / of / to ..., two neighbouring key words of the same colour stay
+//                       together, and one-word leftovers are avoided. `node engine/render.js dayNN caps` prints the result.
+//   Timing              the whole chunk appears one frame before its first word (0.08 s pop, no bounce) and stays until the next chunk
+//                       when that comes within 0.85 s; otherwise it clears 0.6 s after its last word. A finished line never crosses a
+//                       scene cut. Shortest time on screen 0.3 s where the speech allows it.
+//   Spoken word         turns yellow (the speaker's colour in a character line) and grows up to 6 % while it is said, then goes back to white.
+//   Key words           script `hi: { WORD: '#colour' }` per scene: the word takes that colour when it is spoken and keeps it.
+//                       Keys are upper case as narrated ('FORTY-TWO', "MAN'S"); a trailing ! or ? is optional.
+//                       Character lines: EP.vox[key] = [who, text, { WORD: '#colour' }] (third item optional).
+//   Per scene           cap: 'top'   baseline y 362 (zone 200-400) when the action needs the bottom of the frame
+//                       cap: 'none'  no subtitle in this scene (the words are already the picture, e.g. a title card)
+//   Rules for the art   keep y 1290-1520 free of faces, tags and bubbles; do not show a tag that repeats the narration while it is said;
+//                       at most 2 overlay text blocks at once besides the interface and the subtitle. lint checks all of this.
+//   captions(T0[, EP, TIMING]) -> SVG of the subtitle at T0 ('' in pauses). captions(words, hi, T0) (v1 form) still works.
+//   CAP holds every number above (size, baseline, gaps, timing); capInfo(EP, TIMING) lists the chunks.
+// ==================================================================================================
 const W = 1080, H = 1920, S = '#1b1630';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -130,7 +194,7 @@ const CAP = {
   x: 540, y: 1468, yTop: 362, maxW: 800,         // centre x, the ONE baseline (and the baseline of cap:'top'), widest chunk incl. outline
   maxWords: 3, maxChars: 17,                     // phrase chunks
   lead: 1 / 30, pop: .08, hold: .6, bridge: .85, minDur: .3, fade: .1,   // timing (seconds)
-  hot: '#ffd23f', grow: .06, growPx: 12,         // the word being spoken: colour, extra scale, and the most px it may grow per side
+  hot: '#ffd23f', grow: .06, growPx: 6,          // the word being spoken: colour, extra scale, and the most px it may grow per side
 };
 const SPEAKERS = { otis: ['OTIS', '#9be564'], zoe: ['ZOE', '#ff8fc7'], sal: ['BIG SAL', '#ffd23f'], pearl: ['DR. PEARL', '#7fd8ff'], chad: ['CHAD', '#ff8a7a'], biscuit: ['MR. BISCUIT', '#ffb86b'], cat: ['MR. BISCUIT', '#ffb86b'], fly: ['THE FLY', '#c8f08a'] };
 const capSpeaker = (who, ep) => { const s = (ep && ep.speakers && ep.speakers[who]) || SPEAKERS[who]; return s ? { name: s[0], col: s[1] } : { name: String(who).toUpperCase(), col: '#ffffff' }; };
@@ -227,7 +291,7 @@ function capDraw(ch, T0, ep) {
 // captions(T0[, EP, TIMING]) -> the subtitle of this frame ('' between lines). Legacy form captions(words, hi, T0) still works.
 const _capLegacy = new WeakMap();
 function captions(a, b, c) {
-  if (Array.isArray(a)) { let tm = _capLegacy.get(a); if (!tm) _capLegacy.set(a, tm = { scenes: [{ id: '', words: a, start: 0, end: 1e9 }] }); const tl = capTimeline({ scenes: [{ hi: b || {} }] }, tm), ch = capAt(tl, c); return ch ? capDraw(ch, c) : ''; }
+  if (Array.isArray(a)) { let tm = _capLegacy.get(a); if (!tm) _capLegacy.set(a, tm = { scenes: [{ id: '', words: a, start: 0, end: 1e9 }] }); if (!tm.ep || tm.hi !== b) { tm.hi = b; tm.ep = { scenes: [{ hi: b || {} }] }; } const ch = capAt(capTimeline(tm.ep, tm), c); return ch ? capDraw(ch, c) : ''; }
   const ep = b || EP, tl = capTimeline(ep, c || TIMING), ch = capAt(tl, a); return ch ? capDraw(ch, a, ep) : '';
 }
 // SVG <defs> the text system needs (stage.html adds them to every frame)

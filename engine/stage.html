@@ -30,7 +30,8 @@
     window.qcBoxes() screen boxes of every tagged block of the last frame: [{ kind: caption | hud | text | face, x, y, w, h, op, fs, txt }]
                      (a child carrying data-qc-box gives the exact box; fs = smallest rendered font size inside; op = opacity)
     window.capList() the whole subtitle track of the episode (text, speaker, show / hide times, width, size)
-    Overlay text made with tag() / bubble() / ono() is nudged back inside the frame when it sticks out (pass { free: 1 } to opt out).
+    Overlay text made with tag() / bubble() / ono() in frame coordinates is nudged back inside the frame when it sticks out
+    ({ keep: 1 }: also inside a camera / character group, { free: 1 }: never, { set: 1 }: it is a sign of the set, not an overlay).
 -->
 <style>
   @font-face { font-family: 'Anton'; src: url('fonts/anton-latin-400-normal.woff2'); }

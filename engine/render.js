@@ -14,6 +14,7 @@
 //   RENDER_TMP=<dir>   where stills, sheets, strips, frames and lint reports are written (default out/)
 //   RENDER_OUT=<file>  where the final mp4 of a full render is written (default out/<ep>.mp4)
 //   RENDER_TIMING=<file>  use this timing JSON instead of audio/<ep>.timing.json (experiments)
+//   RENDER_AUDIO=<file>   use this sound file instead of audio/<ep>.mix.wav for a full render (checked before any frame is drawn)
 //
 // lint rules (boxes are measured in the page with getBoundingClientRect on the data-qc groups, see stage.html):
 //   cap-face / text-face   a subtitle / an overlay text block covers a face          face-hud    a face is hidden under the game interface
@@ -24,7 +25,7 @@
 //   small-text             overlay text rendered smaller than 28 px                   chunk-short / chunk-wide   a subtitle shown < 0.25 s / wider than 800 px
 //   timing-stale           the script text and the word timings differ (re-run audio.py voice)        page-error   frame(t) threw
 //   warnings: face-zone (face centre outside y 260-1250), hud-zone (top bar outside y 40-190), nudged (a label was pushed back inside the frame),
-//             chunk-shrunk, vox-missing, and any rule above that fails for less than 0.2 s (probably a transition).
+//             chunk-shrunk, vox-missing, no-faces (no face is tagged, so the face rules checked nothing), and any rule above that fails for less than 0.2 s (probably a transition).
 //
 // From a throwaway script: const { open } = require('<repo>/engine/render.js'); const { browser, page, timing } = await open('day02', 1);
 //   await page.evaluate(t => frame(t), 12.3); await page.screenshot({ path }); — page has frame(), QC, qcBoxes(), capList().
@@ -137,7 +138,7 @@ async function lint(ep, step) {
   const MIN = { 'face-cut': .5, 'page-error': 0 }, ONCE = { 'hud-zone': 1, 'hud-block': 1 }, seen = {};
   for (const s of issues) {
     s.t0 = +(s.f0 / FPS).toFixed(3); s.t1 = +((s.f1 + step) / FPS).toFixed(3);
-    const brief = s.t1 - s.t0 < (s.rule in MIN ? MIN[s.rule] : .2) - 1e-6;
+    const brief = (s.f1 - s.f0 + Math.min(step, 3)) / FPS < (s.rule in MIN ? MIN[s.rule] : .2) - 1e-6;   // judged the same way at any step
     if (brief && (s.rule === 'small-text' || s.rule === 'face-cut')) s.drop = 1;
     else if (brief && s.sev === 'error') { s.sev = 'warn'; s.msg += ' [brief: a transition?]'; }
     if (ONCE[s.rule]) { const first = seen[s.rule]; if (first) { first.more = (first.more || 0) + 1; first.t1 = Math.max(first.t1, s.t1); s.drop = 1; } else seen[s.rule] = s; }   // interface-wide findings are reported once
@@ -156,6 +157,7 @@ async function lint(ep, step) {
     const want = String(s.say || '').replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(Boolean).join(' '), ts = timing.scenes[i], got = ts ? ts.words.map(w => w.w).join(' ') : null;
     if (got !== want) stat(s.id, 'timing-stale', 'error', ts ? ts.start : 0, ts ? ts.end : 0, `script and word timings differ (${ts ? 'timing has ' + q(got) : 'no timing for this scene'}): re-run audio.py voice`);
   });
+  if (!results.some(r => r && r.boxes && r.boxes.some(b => b.kind === 'face'))) stat(info.scenes[0].id, 'no-faces', 'warn', 0, 0, 'no data-qc="face" group in any checked frame: the face rules checked nothing (rig.js wraps each head in one)');
   if (info.vox.length && !info.tvox) stat(info.scenes[0].id, 'vox-missing', 'warn', 0, 0, `TIMING.vox is missing: the ${info.vox.length} character lines are not subtitled and c.say() is always off (re-run audio.py)`);
   else for (const k of info.vox) if (!info.tvox.includes(k)) stat(info.scenes[0].id, 'vox-missing', 'warn', 0, 0, `character line "${k}" is in the script but not in TIMING.vox`);
   for (const m of [...new Set(pageErrors)]) stat(info.scenes[0].id, 'page-error', 'error', 0, 0, 'page error: ' + m);
@@ -208,7 +210,8 @@ async function main() {
   if (mode === 'lint') { if (await lint(ep, Math.max(1, Math.round(num(a1, 3))))) process.exitCode = 1; return; }
   if (mode) { console.error('unknown mode: ' + mode); process.exit(2); }
   // full render, split over a few browsers
-  const timing = readTiming(ep);
+  const timing = readTiming(ep), audio = process.env.RENDER_AUDIO ? path.resolve(process.env.RENDER_AUDIO) : path.join(ROOT, 'audio', ep + '.mix.wav');
+  if (!fs.existsSync(audio)) { console.error('missing ' + audio + ' (run: python3 engine/audio.py mix ' + ep + ')'); process.exit(2); }
   const total = Math.ceil(timing.duration * FPS), N = 4, per = Math.ceil(total / N), t0 = Date.now();
   const parts = await Promise.all(Array.from({ length: N }, async (_, k) => {
     const { browser, page } = await open(ep, 1), out = path.join(TMP, `_${tagId}_${k}.mp4`);
@@ -222,7 +225,7 @@ async function main() {
   }));
   const list = path.join(TMP, `_${tagId}.txt`); fs.writeFileSync(list, parts.map(p => `file '${p}'`).join('\n'));
   const out = process.env.RENDER_OUT ? path.resolve(process.env.RENDER_OUT) : path.join(ROOT, 'out', ep + '.mp4');
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-i', path.join(ROOT, 'audio', ep + '.mix.wav'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-i', audio, '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
   parts.concat(list).forEach(f => fs.unlinkSync(f));
   console.log(ep, 'rendered', total, 'frames in', Math.round((Date.now() - t0) / 1000), 's ->', out);
 }
