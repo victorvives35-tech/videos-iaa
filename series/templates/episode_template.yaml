@@ -1,0 +1,41 @@
+# Copy to episodes/<id>_<slug>/episode.yaml. See ep001 for a complete example.
+id: ep00X
+slug: short_name
+title: "I Took a Night Job at ..."
+card_title: "SHORT TITLE FOR THE TITLE CARD"
+next_job: "TEASE OF THE NEXT EPISODE"
+logline: >
+  Two sentences. The job, the rules, the question.
+research:
+  - "Planted clues: ..."
+  - "Payoffs: ..."
+tokens:            # episode-specific characters / locations for image prompts
+  location: "..."
+refs:
+  characters: {}
+  locations: {}
+scenes:
+  - id: s01_cold_open     # act: hook | the_job | the_rules | goes_wrong | reveal | ending
+    act: hook
+    music: dread          # none mystery tension_low tension_high dread reveal pulse relief epilogue
+    ambience: office_hum  # none forest_night forest_dusk dawn office_hum room_night car
+    shots:
+      - n: "Narration line (Eli)."
+        img: "subject first, {token}, shot size"
+        cam: push          # push push_slow pull pan_l pan_r tilt_up tilt_down static
+        fx: [fog]          # fog dust flicker glitch shake shake_soft flash@sec
+        sfx: [impact@1.5]  # see studio/synth.py
+        # look: cctv | stamp: "10:00 PM" | rule: "RULE 01|text" | text: "typed text" | hold: 1.0
+        # say: [[marlowe, "Dialogue line."]]   reuse: <key of another shot>
+      - card: title
+        hold: 4.5
+        music: none
+        sfx: [impact]
+packaging:
+  titles: ["...", "...", "...", "...", "..."]
+  recommended_title: 1
+  thumbnails:
+    - {name: "...", text: "TWO WORDS", img: "..."}
+  recommended_thumbnail: 1
+  description: >
+    ...

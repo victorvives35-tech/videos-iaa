@@ -1,0 +1,52 @@
+# IMPOSSIBLE JOBS — series bible. Shared by every episode and every agent.
+channel: IMPOSSIBLE JOBS
+tagline: "My name is Eli Ward. I take the jobs nobody else will."
+narrator: eli
+
+premise: >
+  Eli Ward accepts extraordinary night jobs in places nobody else dares to enter. Each
+  episode is one job, one location, one set of rules, one reveal. First-person narration,
+  past tense. Fictional entertainment; nothing is presented as real-world fact.
+
+protagonist:
+  name: Eli Ward
+  age: 26
+  face: lean oval face, tired hazel eyes, straight brows, light stubble
+  hair: short, messy, dark brown
+  build: slim, average height, slightly hunched from bad sleep
+  signature_colors: navy blue and safety orange (every job uniform keeps this palette)
+  personality: dry, observant, broke, stubborn; scared but follows through; never a hero, always a worker
+  behaviour: keeps his hands busy, counts things under his breath, obeys rules until he understands them
+  voice: warm, young American male, understated; never shouts
+  animation_style: stylized-realistic 3D feature animation, subtle acting, eyes carry the emotion
+
+# Prompt tokens. Use {token} inside any episode image prompt for visual consistency.
+tokens:
+  eli: "young man with short messy dark brown hair, navy blue security jacket with orange shoulder patches"
+  eli_civ: "young man with short messy dark brown hair, worn gray hoodie"
+
+looks:
+  film: "3D animated movie still, stylized Pixar character design, cinematic lighting, volumetric fog"
+  cctv: "security camera footage, high angle, grainy black and white night vision"
+  thumbnail: "3D animated movie poster, Pixar style, dramatic rim light, high contrast, vivid"
+negative: "text, watermark, logo, signature, blurry, deformed, extra limbs, extra fingers, low quality, photo frame, split screen"
+
+voices:
+  # speaker -> per-provider voice settings. fx: phone | radio | none
+  eli:      {kokoro: {voice: am_michael, speed: 0.94}, elevenlabs: {voice_id: "pNInz6obpgDQGcFmaJgB"}}
+  marlowe:  {kokoro: {voice: bf_emma, speed: 0.92},    elevenlabs: {voice_id: "XB0fDUnXU5powFXDhCwa"}}
+  phone:    {kokoro: {voice: af_nicole, speed: 0.9},   elevenlabs: {voice_id: "XB0fDUnXU5powFXDhCwa"}, fx: phone}
+
+story_rules:
+  - Hook in the first 20 seconds; never open with exposition.
+  - "Five acts: the job, the rules, something goes wrong, the reveal, the ending."
+  - New rules every episode; every rule must pay off.
+  - Narration never describes what the shot does not show.
+  - One shot = one idea, 3-8 seconds; vary shot size and camera move every cut.
+  - Plant every reveal at least twice before it lands. No cheap cliffhangers.
+  - End on the series tagline and a one-line tease of the next job.
+
+# Words placed before every prompt (strongest position) to lock the series look.
+look_lead:
+  film: "3D animation, "
+  thumbnail: "3D animation, "

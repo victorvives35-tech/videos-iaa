@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+# heavy, rebuildable intermediates
+episodes/*/videos/clips/
+episodes/*/build/
+episodes/*/exports/*_master.mp4
+models/
+# large rebuildable stems (python -m studio audio regenerates them)
+episodes/*/music/*.flac
+episodes/*/sfx/*.flac
+episodes/*/voiceovers/*_voice_track.flac

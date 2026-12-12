@@ -1,0 +1,11 @@
+numpy
+pillow
+pyyaml
+scipy
+soundfile
+opencv-python-headless
+onnxruntime
+kokoro-onnx
+openvino-genai
+transformers
+huggingface_hub

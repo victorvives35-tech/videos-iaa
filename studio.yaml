@@ -1,0 +1,42 @@
+# IMPOSSIBLE JOBS — studio configuration. Swap a provider by changing one line.
+# API keys are read from environment variables only (see .env.example).
+models_dir: ${STUDIO_MODELS_DIR:-~/.cache/impossible-jobs/models}
+
+video:
+  width: 1920
+  height: 1080
+  fps: 24
+  burn_subtitles: true
+  target_minutes: [10, 18]
+
+providers:
+  tts: kokoro            # kokoro (local, free) | elevenlabs (needs ELEVENLABS_API_KEY)
+  image: openvino_sdxl   # openvino_sdxl (local, free)
+  motion: parallax       # parallax (local 2.5D camera engine) | external (Veo/Kling adapter slot)
+
+tts:
+  kokoro:
+    repo: onnx-community/Kokoro-82M-v1.0-ONNX
+  elevenlabs:
+    model: eleven_multilingual_v2
+    api_key_env: ELEVENLABS_API_KEY
+
+image:
+  openvino_sdxl:
+    repo: samabogbog/dreamshaper-xl-v2-turbo-openvino
+    width: 1024
+    height: 576
+    steps: 6
+    guidance: 2.0
+
+motion:
+  parallax:
+    depth_repo: onnx-community/depth-anything-v2-small
+    workers: 3
+  external:
+    # Image-to-video services (Veo, Kling, Runway...). Not configured: needs a paid key.
+    api_key_env: VIDEO_API_KEY
+
+audio:
+  sample_rate: 48000
+  loudness_lufs: -14
