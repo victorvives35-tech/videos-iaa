@@ -11,26 +11,34 @@
 </style>
 <div id="root"></div>
 <script src="lib.js"></script>
+<script src="rig.js"></script>
+<script src="sets.js"></script>
 <script>
   // The renderer injects EP (script), ART (scene drawings) and TIMING, then calls frame(t).
   const DEFS = `<defs><radialGradient id="vig" cx="50%" cy="48%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".42"/></radialGradient>
-    <filter id="whip" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="46 0"/></filter></defs>`;
+    <linearGradient id="shadeT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0a1a" stop-opacity="1"/><stop offset="1" stop-color="#0b0a1a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="shadeB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0a1a" stop-opacity="0"/><stop offset="1" stop-color="#0b0a1a" stop-opacity="1"/></linearGradient>
+    <radialGradient id="glowW"><stop offset="0" stop-color="#fff6c9" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c9" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowC"><stop offset="0" stop-color="#bfe9ff" stop-opacity=".9"/><stop offset="1" stop-color="#bfe9ff" stop-opacity="0"/></radialGradient>
+    <filter id="whip" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="46 0"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter></defs>`;
+  const strip = w => w.toLowerCase().replace(/[.,!?:;]+$/, '');
   window.frame = T0 => {
     const sc = TIMING.scenes; let i = sc.findIndex(s => T0 < s.end); if (i < 0) i = sc.length - 1;
     const ts = sc[i], es = EP.scenes[i], t = T0 - ts.start, d = ts.end - ts.start;
-    const w = word => { const f = ts.words.find(x => x.w.toLowerCase() === word.toLowerCase()); if (!f) throw new Error('no word ' + word + ' in ' + ts.id); return f.s - ts.start; };
-    const c = { t, d, T: T0, p: t / d, w, ep: EP, id: ts.id };
+    // w('word') -> seconds from the start of this shot to when that word is spoken; w('word', 2) = its 2nd use
+    const w = (word, n = 1) => { const lw = word.toLowerCase(); let f = ts.words.filter(x => x.w.toLowerCase() === lw); if (!f.length) f = ts.words.filter(x => strip(x.w) === strip(lw)); if (f.length < n) throw new Error('no word "' + word + '" in ' + ts.id); return f[n - 1].s - ts.start; };
+    const c = { t, d, T: T0, p: t / d, w, ep: EP, id: ts.id, end: ts.words[ts.words.length - 1].e - ts.start };
     let art = ART[ts.id](c);
-    // slow push-in on every shot, plus a whip-pan when the shot changes
-    const z = 1 + .04 * c.p, soft = es.cut === 'soft' || i === 0, k = soft ? 1 : eo(t / .2), dx = (1 - k) * 420;
-    art = `<g transform="translate(${540 + dx} 960) scale(${z}) translate(-540 -960)" ${k < .98 ? 'filter="url(#whip)"' : ''}>${art}</g>`;
-    // HUD
+    if (es.cut === 'whip' && t < .22) { const k = eo(t / .22); art = `<g transform="translate(${(1 - k) * 460 * (es.dir || 1)} 0)" filter="url(#whip)">${art}</g>`; }
+    if (es.cut === 'flash' && t < .3) art += `<rect width="1080" height="1920" fill="#fff" opacity="${(1 - t / .3).toFixed(2)}"/>`;
+    if (es.cut === 'fade' && t < .35) art += `<rect width="1080" height="1920" fill="#15131f" opacity="${(1 - t / .35).toFixed(2)}"/>`;
     let h = ''; const from = EP.hudFrom ? EP.scenes.findIndex(s => s.id === EP.hudFrom) : 0;
     if (i >= from && !es.nohud) {
       const gi = EP.glowAt ? EP.scenes.findIndex(s => s.id === EP.glowAt) : -1; let g = EP.glow[0], pulse = 0;
       if (gi >= 0 && i > gi) g = EP.glow[1];
-      if (gi === i) { const q = eio((t - .35) / 1.1); g = lerp(EP.glow[0], EP.glow[1], q); pulse = t > .35 && t < 1.9 ? Math.abs(Math.sin((t - .35) * 6)) : 0; }
-      const enter = i === from && EP.hudFrom ? eo(t / .4) : 1;
+      if (gi === i) { const g0 = es.glowWord ? w(es.glowWord) : .35, q = eio((t - g0) / 1.1); g = lerp(EP.glow[0], EP.glow[1], q); pulse = t > g0 && t < g0 + 1.6 ? Math.abs(Math.sin((t - g0) * 6)) : 0; }
+      const enter = i === from && EP.hudFrom ? eo((t - (es.hudWord ? w(es.hudWord) : 0)) / .4) : 1;
       h = `<g transform="translate(0 ${(1 - enter) * -320})">${hud(EP.daysLeft, g, pulse)}</g>`;
     }
     const cap = captions(ts.words, es.hi || {}, T0);

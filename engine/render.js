@@ -26,6 +26,13 @@ async function open(scale = 1) {
 }
 
 (async () => {
+  if (mode === 'strip') { // strip <t0> <t1>: 12 evenly spaced frames, to check motion inside a shot
+    const { browser, page } = await open(.25), [a, b] = arg.split('-').map(Number), files = [];
+    for (let i = 0; i < 12; i++) { await page.evaluate(t => frame(t), a + (b - a) * i / 11); const f = path.join(TMP, `_s${String(i).padStart(2, '0')}.png`); await page.screenshot({ path: f }); files.push(f); }
+    await browser.close();
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', path.join(TMP, '_s%02d.png'), '-vf', 'tile=12x1', '-frames:v', '1', path.join(TMP, `${ep}_strip_${arg}.png`)]);
+    files.forEach(f => fs.unlinkSync(f)); return;
+  }
   if (mode === 'still') {
     const { browser, page } = await open(.5);
     await page.evaluate(t => frame(t), parseFloat(arg));
