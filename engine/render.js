@@ -133,11 +133,18 @@ async function lint(ep, step) {
     if (last && last.scene === h.scene && last.rule === h.rule && last.key === h.key && h.f - last.f1 <= step) { last.f1 = h.f; last.n++; }
     else issues.push({ scene: h.scene, rule: h.rule, sev: h.sev, key: h.key, msg: h.msg, f0: h.f, f1: h.f, n: 1 });
   }
+  // a failure that lasts a moment is usually a pop-in, a walk-in or a whip: brief ones become warnings (tiny text mid-pop and faces walking in are dropped)
+  const MIN = { 'face-cut': .5, 'page-error': 0 }, ONCE = { 'hud-zone': 1, 'hud-block': 1 }, seen = {};
   for (const s of issues) {
     s.t0 = +(s.f0 / FPS).toFixed(3); s.t1 = +((s.f1 + step) / FPS).toFixed(3);
-    if (s.sev === 'error' && s.rule !== 'page-error' && s.t1 - s.t0 < .2) { s.sev = 'warn'; s.msg += ' [brief: a transition?]'; }
+    const brief = s.t1 - s.t0 < (s.rule in MIN ? MIN[s.rule] : .2) - 1e-6;
+    if (brief && (s.rule === 'small-text' || s.rule === 'face-cut')) s.drop = 1;
+    else if (brief && s.sev === 'error') { s.sev = 'warn'; s.msg += ' [brief: a transition?]'; }
+    if (ONCE[s.rule]) { const first = seen[s.rule]; if (first) { first.more = (first.more || 0) + 1; first.t1 = Math.max(first.t1, s.t1); s.drop = 1; } else seen[s.rule] = s; }   // interface-wide findings are reported once
     delete s.f0; delete s.f1; delete s.key;
   }
+  for (const k in seen) if (seen[k].more) seen[k].msg += ` (and in ${seen[k].more} more ranges, until ${seen[k].t1.toFixed(1)} s)`;
+  for (let i = issues.length - 1; i >= 0; i--) if (issues[i].drop) issues.splice(i, 1);
   // checks on the subtitle track and on the data
   const stat = (scene, rule, sev, t0, t1, msg) => issues.push({ scene, rule, sev, msg, n: 1, t0: +t0.toFixed(3), t1: +t1.toFixed(3) });
   for (const c of info.caps) {

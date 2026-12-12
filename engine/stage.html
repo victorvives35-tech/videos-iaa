@@ -97,10 +97,12 @@
   };
 
   // ---------- overlay safety net: labels that stick out of the frame are pushed back in ----------
-  // Only blocks made by tag() / bubble() / ono() (data-fit) whose centre is on screen; measured on the real DOM, so it is still a pure function of the frame.
+  // Only blocks made by tag() / bubble() / ono() that were placed in frame coordinates (or carry keep: 1) and whose centre is on screen.
+  // Measured on the DOM of this frame only, so the result is still a pure function of T.
   const fitOverlays = () => {
-    const M = SAFE.margin, moves = [];
+    const M = SAFE.margin, moves = [], base = ROOT.firstElementChild.getScreenCTM();
     for (const el of ROOT.querySelectorAll('[data-fit]')) {
+      if (el.getAttribute('data-fit') !== '2') { const m = el.parentNode.getScreenCTM(); if (Math.abs(m.a - base.a) + Math.abs(m.b - base.b) + Math.abs(m.c - base.c) + Math.abs(m.d - base.d) > .002 || Math.abs(m.e - base.e) + Math.abs(m.f - base.f) > .5) continue; }   // inside a camera / character group (or a whip): it belongs to the world, leave it
       const r = (el.querySelector('[data-qc-box]') || el).getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
       const cx = r.x + r.width / 2, cy = r.y + r.height / 2; if (cx < 0 || cx > W || cy < 0 || cy > H) continue;      // on its way in or out: leave it
       const dx = r.width > W - 2 * M ? W / 2 - cx : r.x < M ? M - r.x : r.right > W - M ? W - M - r.right : 0;
@@ -110,7 +112,7 @@
     return moves.map(([el, dx, dy]) => {
       const m = el.parentNode.getScreenCTM(), det = m.a * m.d - m.b * m.c;                                           // screen delta -> the block's own coordinates
       el.setAttribute('transform', `translate(${((m.d * dx - m.c * dy) / det).toFixed(2)} ${((m.a * dy - m.b * dx) / det).toFixed(2)})`);
-      return { txt: el.textContent.slice(0, 40), dx: Math.round(dx), dy: Math.round(dy) };
+      return { txt: (el.getAttribute('data-txt') || el.textContent).slice(0, 40), dx: Math.round(dx), dy: Math.round(dy) };
     });
   };
 
@@ -137,7 +139,7 @@
       if (x1 < x0) continue;
       let fs = null, txt = '';
       if (kind !== 'face') for (const t of el.querySelectorAll('text')) { const m = t.getScreenCTM(), f = parseFloat(getComputedStyle(t).fontSize) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); if (fs === null || f < fs) fs = f; txt += (txt ? ' ' : '') + t.textContent; }
-      out.push({ kind, x: +x0.toFixed(1), y: +y0.toFixed(1), w: +(x1 - x0).toFixed(1), h: +(y1 - y0).toFixed(1), op: +opacity(el).toFixed(2), fs: fs === null ? null : +fs.toFixed(1), txt: txt.slice(0, 48) });
+      out.push({ kind, x: +x0.toFixed(1), y: +y0.toFixed(1), w: +(x1 - x0).toFixed(1), h: +(y1 - y0).toFixed(1), op: +opacity(el).toFixed(2), fs: fs === null ? null : +fs.toFixed(1), txt: (el.getAttribute('data-txt') || txt).slice(0, 48) });
     }
     return out;
   };

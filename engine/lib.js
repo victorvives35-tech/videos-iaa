@@ -55,12 +55,15 @@ const T = (s, x, y, size, fill = '#fff', o = {}) => {
   return `<text x="${x}" y="${y}" font-family="${FONT[font] || font}" font-size="${size}" fill="${fill}" text-anchor="${o.anchor || 'middle'}" ${sw ? `stroke="${o.stroke || S}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"` : ''} ${ls ? `letter-spacing="${ls}"` : ''} ${o.extra || ''}>${esc(s)}</text>`;
 };
 // QC tagging: every overlay text block sits in ONE group tagged caption / hud / text (see the contracts in the header)
-const qc = (kind, inner, free) => inner ? `<g data-qc="${kind}"${kind === 'text' && !free ? ' data-fit="1"' : ''}>${inner}</g>` : '';
+const qc = (kind, inner, txt, fit = 0) => inner ? `<g data-qc="${kind}"${fit ? ` data-fit="${fit}"` : ''}${txt == null ? '' : ` data-txt="${esc(txt).replace(/"/g, '&quot;')}"`}>${inner}</g>` : '';
+// overlay text block made by tag / bubble / ono. o.set: part of a set (a sign on a wall) -> not an overlay, not tagged.
+// o.free: never moved. Default: pushed back inside the frame when it sticks out, if it was placed in frame coordinates. o.keep: also inside a camera / character group.
+const qcText = (inner, o, txt) => o.set ? inner : qc('text', inner, txt, o.free ? 0 : o.keep ? 2 : 1);
 const qcBox = (x, y, w, h) => `<rect data-qc-box="1" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none"/>`;
 // tag(text, x, y, size, bg, fg, rot, scale, font, { maxW, free }): boxed label / sign; (x, y) is roughly the middle of the box
 function tag(s, x, y, size, bg, fg = '#fff', rot = 0, sc = 1, font = 'fun', o = {}) {
   s = String(s); const w = textW(s, size, font) + size * .84, h = size * 1.4, top = -size * .78, rx = size * .3, k = Math.min(1, (o.maxW || 980) / (w + 16));
-  return qc('text', G(x, y, sc * k, rot, R(-w / 2, top, w, h, rx, S, 0, 'transform="translate(8 10)" opacity=".55"') + R(-w / 2, top, w, h, rx, bg, TYPE.box, 'data-qc-box="1"') + T(s, 0, top + h / 2 + capH(font) * size / 2, size, fg, { font, sw: 0 })), o.free);
+  return qcText(G(x, y, sc * k, rot, R(-w / 2, top, w, h, rx, S, 0, 'transform="translate(8 10)" opacity=".55"') + R(-w / 2, top, w, h, rx, bg, TYPE.box, 'data-qc-box="1"') + T(s, 0, top + h / 2 + capH(font) * size / 2, size, fg, { font, sw: 0 })), o, s);
 }
 // bubble(text, x, y, size, scale, tail, { maxW, font, free }): speech bubble; (x, y) is the bottom edge, the tail tip hangs 50 px below it.
 // tail: 1 = points down-left, -1 = down-right, 0 = none. Lines break at \n and wrap at maxW (default 620).
@@ -69,12 +72,13 @@ function bubble(s, x, y, size = 54, sc = 1, tail = 1, o = {}) {
   const lh = size * 1.14, ch = capH(font) * size, w = Math.max(tw + size * 1.44, 190), h = (lines.length - 1) * lh + ch + size * 1.2, r = Math.min(34, h / 2), ax = (w - 60) * .05;
   const b0 = tail < 0 ? ax : ax - 50, tip = tail ? `L${ax - 40 * tail},50 L${b0},0 ` : '';
   const d = `M${-w / 2 + r},${-h} H${w / 2 - r} a${r},${r} 0 0 1 ${r},${r} V${-r} a${r},${r} 0 0 1 ${-r},${r} H${b0 + 50} ${tip}H${-w / 2 + r} a${r},${r} 0 0 1 ${-r},${-r} V${-h + r} a${r},${r} 0 0 1 ${r},${-r}Z`;
-  return qc('text', G(x, y, sc * k, 0, P(d, '#fff', TYPE.box - 1, 'data-qc-box="1"') + lines.map((l, i) => T(l, 0, -h + size * .56 + ch + i * lh, size, S, { font, sw: 0 })).join('')), o.free);
+  return qcText(G(x, y, sc * k, 0, P(d, '#fff', TYPE.box - 1, 'data-qc-box="1"') + lines.map((l, i) => T(l, 0, -h + size * .56 + ch + i * lh, size, S, { font, sw: 0 })).join('')), o, lines.join(' '));
 }
 // ono(text, x, y, size, fill, { rot, sc, maxW, stroke, free }): onomatopoeia / loud free-standing word (CRACK! VRRRR +8%); (x, y) is the centre
 function ono(s, x, y, size = TYPE.size.xl, fill = COL.yellow, o = {}) {
-  s = String(s); const font = o.font || 'label', sw = Math.round(size * .2), ch = capH(font) * size, w = textW(s, size, font) + sw, k = Math.min(1, (o.maxW || 900) / w);
-  return qc('text', G(x, y, (o.sc == null ? 1 : o.sc) * k, o.rot || 0, qcBox(-w / 2, -ch / 2 - sw / 2, w, ch + sw) + T(s, 8, ch / 2 + 10, size, S, { font, sw, extra: 'opacity=".55"' }) + T(s, 0, ch / 2, size, fill, { font, sw, stroke: o.stroke || S })), o.free);
+  s = String(s); const font = o.font || 'label', sw = Math.round(size * .15), ls = size * .035, ch = capH(font) * size, w = textW(s, size, font, ls) + sw, k = Math.min(1, (o.maxW || 900) / w);
+  const t = (dx, dy, f, extra) => T(s, dx - w / 2 + sw / 2, ch / 2 + dy, size, f, { font, sw, ls, anchor: 'start', stroke: f === S ? S : o.stroke || S, extra });
+  return qcText(G(x, y, (o.sc == null ? 1 : o.sc) * k, o.rot || 0, qcBox(-w / 2, -ch / 2 - sw / 2, w, ch + sw) + t(8, 10, S, 'opacity=".55"') + t(0, 0, fill)), o, s);
 }
 
 // ---------- small props ----------
@@ -126,7 +130,7 @@ const CAP = {
   x: 540, y: 1468, yTop: 362, maxW: 800,         // centre x, the ONE baseline (and the baseline of cap:'top'), widest chunk incl. outline
   maxWords: 3, maxChars: 17,                     // phrase chunks
   lead: 1 / 30, pop: .08, hold: .6, bridge: .85, minDur: .3, fade: .1,   // timing (seconds)
-  hot: '#ffd23f', grow: .06,                     // the word being spoken: colour and extra scale
+  hot: '#ffd23f', grow: .06, growPx: 12,         // the word being spoken: colour, extra scale, and the most px it may grow per side
 };
 const SPEAKERS = { otis: ['OTIS', '#9be564'], zoe: ['ZOE', '#ff8fc7'], sal: ['BIG SAL', '#ffd23f'], pearl: ['DR. PEARL', '#7fd8ff'], chad: ['CHAD', '#ff8a7a'], biscuit: ['MR. BISCUIT', '#ffb86b'], cat: ['MR. BISCUIT', '#ffb86b'], fly: ['THE FLY', '#c8f08a'] };
 const capSpeaker = (who, ep) => { const s = (ep && ep.speakers && ep.speakers[who]) || SPEAKERS[who]; return s ? { name: s[0], col: s[1] } : { name: String(who).toUpperCase(), col: '#ffffff' }; };
@@ -204,19 +208,21 @@ function capDraw(ch, T0, ep) {
   let shadow = '', face = '';
   ch.words.forEach((w, i) => {
     const nx = ch.words[i + 1], p = L.words[i];
-    const said = T0 >= w.s - CAP.lead, now = said && !(nx && T0 >= nx.s - CAP.lead);                       // now: this is the word being spoken (it stays lit until the next one starts)
-    const a = now ? eo((T0 - w.s + CAP.lead) / .07) : said ? 1 - eo((T0 - nx.s + CAP.lead) / .07) : 0;      // its extra scale eases in and out; the colour switches at once
-    const tr = `transform="translate(${(p.x + p.w / 2).toFixed(1)} 0) scale(${(1 + CAP.grow * a).toFixed(3)})"`, pos = `x="${(-p.w / 2).toFixed(1)}" y="${(hc / 2).toFixed(1)}"`;
+    const said = T0 >= w.s - CAP.lead, now = said && !(nx && T0 >= nx.s - CAP.lead);                       // now: the word being spoken (it stays lit until the next one starts)
+    const a = now ? eo((T0 - w.s + CAP.lead) / .07) : said ? 1 - eo((T0 - nx.s + CAP.lead) / .07) : 0;      // its extra scale eases in and out; colours switch at once:
+    // white -> hot while spoken -> white again; a key word (script hi) takes its colour when spoken and keeps it
+    const grow = Math.min(CAP.grow, CAP.growPx * 2 * z / p.w);                                                // long words grow less, so a neighbour is never touched
+    const tr = `transform="translate(${(p.x + p.w / 2).toFixed(1)} ${(hc / 2).toFixed(1)}) scale(${(1 + grow * a).toFixed(3)})"`, pos = `x="${(-p.w / 2).toFixed(1)}" y="0"`;
     shadow += `<text ${tr} ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${(sw + 6 * z).toFixed(1)}">${esc(w.txt)}</text>`;
     if (CAP.depth) face += `<text ${tr} ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${sw.toFixed(1)}" dy="${(CAP.depth * z).toFixed(1)}">${esc(w.txt)}</text>`;
-    face += `<text ${tr} ${pos} ${attr} fill="${w.col || (now ? hot : '#fff')}" stroke="${S}" stroke-width="${sw.toFixed(1)}" paint-order="stroke">${esc(w.txt)}</text>`;
+    face += `<text ${tr} ${pos} ${attr} fill="${said ? w.col || (now ? hot : '#fff') : '#fff'}" stroke="${S}" stroke-width="${sw.toFixed(1)}" paint-order="stroke">${esc(w.txt)}</text>`;
   });
   let chip = '', topY = -hc / 2 - sw / 2;
   if (sp) { const cs = TYPE.size.xs, cw = textW(sp.name, cs, 'ui') + 44, chH = 50, cy = topY - 10 - chH; topY = cy - 3;
     shadow += `<rect x="${(-cw / 2).toFixed(1)}" y="${cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${chH}" rx="25" fill="${S}"/>`;
     chip = R(-cw / 2, cy, cw, chH, 25, sp.col, 6) + T(sp.name, 0, cy + chH / 2 + capH('ui') * cs / 2, cs, S, { font: 'ui', sw: 0 }); }
   const inner = qcBox(-L.w / 2, topY, L.w, hc / 2 + sw / 2 + CAP.depth * z - topY) + `<g filter="url(#capSh)" opacity=".5" transform="translate(0 ${(9 * z).toFixed(1)})">${shadow}</g>` + chip + face;
-  return `<g data-qc="caption">${G(CAP.x, by - hc / 2, .9 + .1 * inK, 0, inner, (.55 + .45 * inK) * outK)}</g>`;
+  return qc('caption', G(CAP.x, by - hc / 2, .9 + .1 * inK, 0, inner, (.55 + .45 * inK) * outK), (sp ? sp.name + ': ' : '') + ch.words.map(w => w.txt).join(' '));
 }
 // captions(T0[, EP, TIMING]) -> the subtitle of this frame ('' between lines). Legacy form captions(words, hi, T0) still works.
 const _capLegacy = new WeakMap();
