@@ -378,7 +378,7 @@ scenes:
         cam: pull
         hold: 1.2
       - n: "Rule five. Do not look for the resident. I walked back to the office. I did not run. I wanted to run."
-        img: "{eli} walking fast on a {path}, glancing back over his shoulder, afraid, glowing booth in the distance, tracking shot"
+        img: "one lone {eli} hurrying along a {path}, looking back over his shoulder, afraid, front view"
         cam: pan_r
         fx: [fog, shake_soft]
         sfx: [footsteps_fast]
@@ -462,7 +462,7 @@ scenes:
         fx: [glitch]
         sfx: [impact_soft@2]
       - n: "I looked up. The windows showed me nothing. Darkness. My own face."
-        img: "{eli} staring at his own reflection in a large black window at night, {inside}, over-the-shoulder shot"
+        img: "back view of one lone young man in a navy jacket standing before a big black window at night, his faint reflection in the glass, dark room, blue monitor glow"
         cam: push_slow
       - n: "Rule three said never to point my light into an enclosure. I finally understood why it was written that way."
         img: "close-up of a hand slowly lifting an orange flashlight from a desk, dark office, monitor glow"
@@ -547,7 +547,7 @@ scenes:
         music: none
         hold: 1.0
       - n: "They moved back to let me through. I kept the light on the gravel. I walked the loop. And they walked it with me."
-        img: "{eli} walking on a {path} with flashlight pointed down, tall dark creature silhouettes with glowing eyes on both sides, front wide shot"
+        img: "one lone security guard in a navy jacket walking on a {path}, huge dark antlered monster silhouettes with glowing eyes looming on both sides, wide shot"
         cam: pull
         fx: [fog]
         ambience: forest_night
@@ -561,7 +561,7 @@ scenes:
         music: pulse
         sfx: [hooves, water@4.5]
       - n: "So I did my job. I counted. One. Two. Three. Out loud, so they could hear me."
-        img: "side close-up of a {eli} walking at night, lips moving, sweat on his face, blurred glowing eyes in the dark behind him"
+        img: "side close-up of a {eli} in a dark foggy forest at night, sweat on his face, pairs of pale glowing eyes in the black trees behind him"
         cam: pan_l
         fx: [fog]
         ambience: forest_night
@@ -589,7 +589,7 @@ scenes:
         music: relief
         sfx: [hooves@2.5]
       - n: "Thirteen, I said. And then, because the rule was the rule... fourteen."
-        img: "{eli} walking toward a glowing glass booth at night, seen from behind, creature silhouettes parting on both sides of the path"
+        img: "back view of one lone man in a navy jacket walking on a gravel path toward a {booth}, dark antlered silhouettes on both sides"
         cam: push_slow
         fx: [fog]
         ambience: forest_night
