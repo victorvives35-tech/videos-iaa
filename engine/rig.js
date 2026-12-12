@@ -1,4 +1,64 @@
-// Character rig (reference comment is written last)
+/* ============================================================================================================
+   RIG — character animation for LITTLE CHAOS.  Everything is a pure function of time (stateless frames).
+   Test reel: node engine/render.js modelsheet sheet 0.5   (episodes/modelsheet.art.js shows every feature below)
+
+   person(o, t) -> SVG string, origin between the feet, about 870 units tall at s = 1.
+     o : parameters | t => parameters | { ...parameters, perf: t => parameters }     (function forms give true follow-through:
+         the rig samples them at t, t-0.07 and t-0.15 for hair / string / hand lag, smears, auto expression blends, blink on gaze change)
+     t : global time in seconds (c.T) | the stage context c (life runs on c.T, the function form receives scene time c.t)
+     Characters: otis(o, t), O1/O2/O3 (cast.js), person({ ...SAL, ...o }, t), or  const sal = RIG.actor(SAL);  sal(o | fn, t).
+     When wrapping a function form yourself use RIG.merge(BASE, oOrFn) instead of { ...BASE, ...o }.
+
+   LOOK       skin top pants shoes hair('cut'|'mop'|'long'|'bun'|'none') hairColor browColor browW nose teeth bags stubble unibrow mustache
+              glasses shades goggles hood pocket logo stain plaid coat tank sleeve bw(body width) headExtra(svg) flies stink steam seed
+   PLACE      s(scale) mirror x y rot hop sq(1 = on model; volume is conserved: wider when shorter) back: 1 (rear view)
+   POSE       armL armR: pose name | [elbowX, elbowY, handX, handY] (right-arm coordinates, shoulder at [122, -478])
+                poses: down up cheek out hip point hold head wave flex chest chin fist reach shrug eyes back grip nose forward startle guard
+                guardLow hug belly clasp pray palm neck trex pump fistLow limp grand present tug specs claw hair cover thumb stop pocket cross clap
+              handL handR: ball open fist point thumb pinch wave flat      itemL itemR: svg held in the hand      zL zR: 1 = arm behind the body
+              armsBack lean tilt turn(-1..1 three-quarter view) nod headX headY hipX crouch chest(-1..1) shrug shrugL shrugR tip(toes 0..1)
+              sit(0..1) footL footR ([dx, dy] channel) walk | run: phase (radians, PI per step) wk(0..1 blend) stride lift
+              look: [x, y] pupils   lookAt: [x, y] point in character coordinates (eyes + a little head)
+   FACE       expr: name (below) | numeric record      eye / mouth / lid: legacy overrides (any key of RIG.EYES / RIG.MOUTHS, mouth: 'talk')
+              blink: 0..1 extra lid   blush sweat tears shiver qmark bang
+              expr0 exprK exprB: blend from expr0 to expr (written by act(); you rarely set them)
+   SPEECH     talk: 0..1 mouth openness | c.say('key') object { on, open, t, k } | 'key' of TIMING.vox.   gesture: 1 | -1 hand beats while speaking.
+              Visemes (closed / small / E / A / O) are layered on the current emotion; jaw, head accents and brows follow the envelope.
+   LIFE       life: 0..1 (default 1; 0 = frozen). Breathing, weight shift, irregular blinks (some double), saccades, head drift, moving holds.
+              tempo (speed of the idle, e.g. .6 slow, 1.25 jittery) sway (size of the idle). Hair, hoodie strings, ears, tails trail the motion.
+
+   EXPRESSIONS (expr:)  neutral calm happy grin ecstatic laugh smug shy nervous awkward worried scared panicked shocked surprised angry furious
+              sad devastated crying confused suspicious disgusted queasy determined pleading love dreamy relieved deadpan sleepy pain scream wow
+              proud think frustrated dizzy dazzled talk gasp shut wink manic evil yawn pout
+              legacy names still work: shock worry fear cry disgust relief embarrassed bored terrified starstruck
+   act(t, [[time, expr, 'snap' | seconds?], ...]) -> blended change: blink + squash anticipation, overshoot, settle.   ...act(t, [[0, 'happy'], [1.2, 'shocked']])
+   K(t, [[time, value, ease?], ...]) keyframes;  AK(t, [[time, armPose], ...]) arm keys on arcs with overshoot;  RIG.reach(x, y, side) -> arm pose to a point.
+
+   ACTING HELPERS   helper(t, t0, options?) -> bundle of channels; spread any number of them into the parameters, they add up and return {} when idle.
+     Common options: face: 'expr' (worn while the move is on), hold / dur: seconds, side or dir: 1 | -1, amp.
+       ...ACT.take(t, 1.2, { face: 'shocked' })          anticipation, jump, arms out, settle
+       ...ACT.doubleTake(t, 1, { dir: 1 })               glance, look away, whip back
+       ...ACT.flinch(t, 1, { dir: 1 })                   recoil from a threat on side dir
+       ...ACT.cringe(t, 1)        ...ACT.slump(t, 1)     shrink with embarrassment / deflate
+       ...ACT.laugh(t, 1, { dur: 2 })   ...ACT.shiver(t, 1, { dur: 2 })   ...ACT.facepalm(t, 1)
+       ...ACT.nod(t, 1, { n: 2 })       ...ACT.headShake(t, 1, { n: 3 })  ...ACT.shrug(t, 1)
+       ...ACT.point(t, 1, { side: 1 })  ...ACT.point(t, 1, { at: [300, -900] })   ...ACT.wave(t, 1, { dur: 1.5, big: 1 })
+       ...ACT.fistPump(t, 1)            ...ACT.clap(t, 1, { n: 6 })
+       ...ACT.wring(t, 1, { dur: 3 })   ...ACT.tugString(t, 1)   ...ACT.scratchNeck(t, 1)   ...ACT.tapFoot(t, 1)      fidget loops (no dur = forever)
+       ...ACT.leanIn(t, 1, { dir: 1, hold: 1 })   ...ACT.leanBack(t, 1)   ...ACT.startle(t, 1)   ...ACT.faint(t, 1, { dir: 1 })   ...ACT.puff(t, 1)
+       ...ACT.gaze(t, [[0, [400, -900]], [1.5, 'cam']])   ...ACT.lookAt(t, 1, [x, y])            eyes lead, head follows, blink on big changes
+       ...ACT.sitDown(t, 1)   ...ACT.standUp(t, 3)   ...ACT.turnAround(t, 1, { to: 'back' | 'front', dir: 1 })   ...ACT.sneak(t, 0, { move: 1 })
+       ...ACT.walkTo(t, t0, t1, x0, x1)   ...ACT.runTo(t, t0, t1, x0, x1)                        feet locked to the distance, 3/4 turn, lean, settle
+     Signature moves:  Sal ...ACT.flourish(t, 1)  ...ACT.stacheTwitch(t, 1)     Pearl ...ACT.adjustGlasses(t, 1)  ...ACT.manic(t, 1)
+                       Zoe ...ACT.hairFlip(t, 1)  ...ACT.bounce(t, 1)           Chad  ...ACT.flex(t, 1)  ...ACT.sup(t, 1)
+     Helper names are also plain globals when the name was free (take, flinch, laugh, ...); head shake is headShake / ACT.headShake.
+     Example:  O2(q => ({ expr: 'happy', ...ACT.take(q, c.w('trimmer'), { face: 'panicked' }), ...ACT.slump(q, c.w('years')) }), c)
+
+   cat(o, t)   expr: judge side roll open shock hiss sleep smug happy | act(...)    loaf(0..1) walk(phase) x y hop sq look tilt blink s seed life
+               item paw pin tail;   ...ACT.slowBlink(t, 1)  ...ACT.tailFlick(t, 1)  ...ACT.earTwitch(t, 1, { side: 1 })  ...ACT.loaf(t, 1, { up: 0 })
+
+   QC          every head's skin shape is wrapped in <g data-qc="face">; text drawn by the rig (zzz, ?, !) in <g data-qc="text">.
+   ============================================================================================================ */
 const RIG = (() => {
   const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sqrt = Math.sqrt, sign = Math.sign, hypot = Math.hypot, exp = Math.exp;
   const f1 = v => (+v).toFixed(1), f3 = v => (+v).toFixed(3), T2 = T;   // T2: lib's text helper (T is the time inside person / cat)
@@ -230,12 +290,12 @@ const RIG = (() => {
   const browSvg = (x, m, b, o, sx = 1) => { const by = -772 + b[1]; return `<path d="M${f1(x - 44 * sx)},${f1(by)} Q${f1(x)},${f1(by - (b[2] || 0) * 2)} ${f1(x + 44 * sx)},${f1(by)}" fill="none" stroke="${o.browColor || S}" stroke-width="${o.browW || 15}" stroke-linecap="round" transform="rotate(${f1(-b[0] * m)} ${f1(x)} ${f1(by)})"/>`; };
   // the features of a head. X: numeric expression, st: { cl blink, look [x,y], turn, jaw, fy, M mouth after speech, stache, specs, trem }
   function faceSvg(o, t, X, st) {
-    const tx = st.turn, a = abs(tx), d = sign(tx), F = X.f, teeth = o.teeth || '#fff', far = m => m === d;
-    const ex = m => m * 60 * (1 - a * (far(m) ? .22 : .04)) + tx * 30;
+    const a = abs(st.turn), d = sign(st.turn), tx = st.turn * (1 + .5 * min(1, a)), F = X.f, teeth = o.teeth || '#fff', far = m => m === d;
+    const ex = m => m * 60 * (1 - a * (far(m) ? .26 : .06)) + tx * 30;
     let s = '';
     if (o.bags) for (const m of [-1, 1]) s += L(`M${f1(ex(m) - 36)},-664 q36,22 72,0`, '#b98fb0', 8);
     for (const m of [-1, 1]) {
-      const e = m < 0 ? X.eL : X.eR, x = ex(m), sx = far(m) ? 1 - .2 * a : 1, tr = F.trem ? [sin(t * 47 + m) * 2.4 * F.trem, cos(t * 53 + m) * 1.6 * F.trem] : [0, 0];
+      const e = m < 0 ? X.eL : X.eR, x = ex(m), sx = far(m) ? 1 - .26 * a : 1, tr = F.trem ? [sin(t * 47 + m) * 2.4 * F.trem, cos(t * 53 + m) * 1.6 * F.trem] : [0, 0];
       s += eyeSvg(x, -705, m, sx === 1 ? e : { ...e, sx }, [st.look[0] + tr[0], st.look[1] + tr[1]], st.cl, o, t) + browSvg(x, m, [(m < 0 ? X.bL : X.bR)[0], (m < 0 ? X.bL : X.bR)[1] + (st.brow || 0), (m < 0 ? X.bL : X.bR)[2]], o, sx);
     }
     if (o.unibrow) s += L(`M${f1(-22 + tx * 30)},${f1(-760 + (X.bL[1] + X.bR[1]) / 2 + (st.brow || 0) + 12)} h44`, o.browColor || S, 12);
@@ -394,7 +454,7 @@ const RIG = (() => {
     else if (typeof tk === 'string') { vox = V && V[tk]; if (!vox || T < vox.start - .1 || T > vox.end + .15) return null; a = voxAt(vox, T); on = min(sm(T, vox.start - .1, vox.start + .04), 1 - sm(T, vox.end - .02, vox.end + .15)); }
     else if (typeof tk === 'object') { if (!tk.on && !(tk.open > .01)) return null; a = clamp(tk.open || 0); tb = tk.t || 0; if (V) for (const q in V) if (abs(V[q].start - (T - tb)) < .02) vox = V[q];
       const dur = tk.k > .001 ? tb / tk.k : 99; on = min(sm(tb, -.02, .1), 1 - sm(tb, dur - .08, dur + .04)); }
-    else { a = clamp(+tk); if (!(a > 0)) return null; }
+    else { a = clamp(+tk); if (!(a > 0)) return null; on = min(1, a * 5); }
     if (vox) { da = (voxAt(vox, T + .034) - voxAt(vox, T - .034)) / 2; tb = T - vox.start; }
     const f = tb / .14 + sd * 3.1, i = Math.floor(f), hb = lerp(hash(i, sd + 41), hash(i + 1, sd + 41), smooth((f - i - .55) / .45)), acc = lerp(hash(i, sd + 43), hash(i + 1, sd + 43), smooth((f - i - .55) / .45));
     let wa = max(0, 1 - abs(hb - .2) * 3) + clamp(da * 9), we = max(0, 1 - abs(hb - .55) * 3.4) + clamp(-da * 9), wo = max(0, 1 - abs(hb - .88) * 3.4); const sum = wa + we + wo || 1;
@@ -432,6 +492,9 @@ const RIG = (() => {
     if (o.mouth && o.mouth !== 'talk') X = { ...X, m: nMouth(o.mouth) };
     const F = { ...X.f }; for (const q in FX0) if (c.add[q]) F[q] = max(0, F[q] + c.add[q]);   // helpers may add blush, sweat, puff ...
     const tk = talkOf(o, X, T, sd);
+    // optional hand beat while speaking (gesture: 1 = right hand, -1 = left hand)
+    if (tk && o.gesture) { const gS = o.gesture < 0 ? 'L' : 'R', g = tk.on * min(1, abs(+o.gesture) || 1), bt = tk.a * tk.on * (.4 + tk.acc), dl = c.add['arm' + gS + 'd'] || [0, 0, 0, 0];
+      (c.ov['arm' + gS] = c.ov['arm' + gS] || []).push(['present', g * .8]); (c.ov['hand' + gS] = c.ov['hand' + gS] || []).push(['open', g]); c.add['arm' + gS + 'd'] = [dl[0], dl[1] - 4 * bt, dl[2] + 8 * bt, dl[3] - 24 * bt]; }
     let M = F.wob > .01 ? { ...X.m, wp: T * 8 * F.wob } : X.m; if (tk) M = speak(M, tk);
     const ta0 = tk ? tk.a * tk.on : 0, jaw = max(0, -72 + M.y + M.l + 20) * .8 + ta0 * 5;
     // gaze: explicit look / lookAt, else the expression's own, plus small saccades; nervous eyes dart
@@ -490,7 +553,7 @@ const RIG = (() => {
     // head
     let h = back ? '' : hairBack(o, T, lgH, flip);
     h += R(-36, -565, 72, f1(clamp(70 - hyAll, 36, 150)), 20, o.skin, 7);
-    h += C(f1(-158 - turn * 18), -672, 34, o.skin, 7) + C(f1(158 - turn * 18), -672, 34, o.skin, 7) + (back ? '' : '<g data-qc="face">') + E(0, f1(-692 + jaw / 2), 160, f1(172 + jaw / 2), o.skin, 7) + (back ? '' : '</g>');
+    h += C(f1(-158 - turn * 18 + (td < 0 ? 30 * ta : 0)), -672, 34, o.skin, 7) + C(f1(158 - turn * 18 - (td > 0 ? 30 * ta : 0)), -672, 34, o.skin, 7) + (back ? '' : '<g data-qc="face">') + E(0, f1(-692 + jaw / 2), 160, f1(172 + jaw / 2), o.skin, 7) + (back ? '' : '</g>');
     if (F.red > .02) h += E(0, f1(-692 + jaw / 2), 156.5, f1(168.5 + jaw / 2), '#e8392f', 0, `opacity="${(.42 * min(1, F.red)).toFixed(2)}"`);
     if (F.green > .02) h += E(0, f1(-692 + jaw / 2), 156.5, f1(168.5 + jaw / 2), '#86b84a', 0, `opacity="${(.5 * min(1, F.green)).toFixed(2)}"`);
     if (back) h += hairRear(o, T, lgH, flip);
