@@ -1,0 +1,4 @@
+audio/*.mix.wav
+out/_*
+out/*.png
+node_modules/

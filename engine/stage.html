@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Anton'; src: url('fonts/anton-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Luckiest Guy'; src: url('fonts/luckiest-guy-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Bangers'; src: url('fonts/bangers-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Baloo 2'; src: url('fonts/baloo-2-latin-800-normal.woff2'); }
+  html, body { margin: 0; background: #000; }
+  #root, #root svg { width: 1080px; height: 1920px; display: block; }
+  text { font-weight: 400; }
+</style>
+<div id="root"></div>
+<script src="lib.js"></script>
+<script>
+  // The renderer injects EP (script), ART (scene drawings) and TIMING, then calls frame(t).
+  const DEFS = `<defs><radialGradient id="vig" cx="50%" cy="48%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".42"/></radialGradient>
+    <filter id="whip" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="46 0"/></filter></defs>`;
+  window.frame = T0 => {
+    const sc = TIMING.scenes; let i = sc.findIndex(s => T0 < s.end); if (i < 0) i = sc.length - 1;
+    const ts = sc[i], es = EP.scenes[i], t = T0 - ts.start, d = ts.end - ts.start;
+    const w = word => { const f = ts.words.find(x => x.w.toLowerCase() === word.toLowerCase()); if (!f) throw new Error('no word ' + word + ' in ' + ts.id); return f.s - ts.start; };
+    const c = { t, d, T: T0, p: t / d, w, ep: EP, id: ts.id };
+    let art = ART[ts.id](c);
+    // slow push-in on every shot, plus a whip-pan when the shot changes
+    const z = 1 + .04 * c.p, soft = es.cut === 'soft' || i === 0, k = soft ? 1 : eo(t / .2), dx = (1 - k) * 420;
+    art = `<g transform="translate(${540 + dx} 960) scale(${z}) translate(-540 -960)" ${k < .98 ? 'filter="url(#whip)"' : ''}>${art}</g>`;
+    // HUD
+    let h = ''; const from = EP.hudFrom ? EP.scenes.findIndex(s => s.id === EP.hudFrom) : 0;
+    if (i >= from && !es.nohud) {
+      const gi = EP.glowAt ? EP.scenes.findIndex(s => s.id === EP.glowAt) : -1; let g = EP.glow[0], pulse = 0;
+      if (gi >= 0 && i > gi) g = EP.glow[1];
+      if (gi === i) { const q = eio((t - .35) / 1.1); g = lerp(EP.glow[0], EP.glow[1], q); pulse = t > .35 && t < 1.9 ? Math.abs(Math.sin((t - .35) * 6)) : 0; }
+      const enter = i === from && EP.hudFrom ? eo(t / .4) : 1;
+      h = `<g transform="translate(0 ${(1 - enter) * -320})">${hud(EP.daysLeft, g, pulse)}</g>`;
+    }
+    const cap = captions(ts.words, es.hi || {}, T0);
+    document.getElementById('root').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${DEFS}<rect width="1080" height="1920" fill="#15131f"/>${art}${h}${cap}</svg>`;
+  };
+</script>
