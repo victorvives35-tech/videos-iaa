@@ -378,7 +378,7 @@ scenes:
         cam: pull
         hold: 1.2
       - n: "Rule five. Do not look for the resident. I walked back to the office. I did not run. I wanted to run."
-        img: "one lone {eli} hurrying along a {path}, looking back over his shoulder, afraid, front view"
+        img: "close-up of a frightened {eli} glancing back over his shoulder, dark foggy forest path with lamps behind him"
         cam: pan_r
         fx: [fog, shake_soft]
         sfx: [footsteps_fast]
@@ -589,7 +589,7 @@ scenes:
         music: relief
         sfx: [hooves@2.5]
       - n: "Thirteen, I said. And then, because the rule was the rule... fourteen."
-        img: "back view of one lone man in a navy jacket walking on a gravel path toward a {booth}, dark antlered silhouettes on both sides"
+        img: "small glowing glass booth at the end of a lamp-lit gravel path in a dark foggy forest at night, tall antlered silhouettes standing among the trees on both sides"
         cam: push_slow
         fx: [fog]
         ambience: forest_night
@@ -729,7 +729,7 @@ packaging:
   thumbnails:
     - name: "The window"
       text: "DON'T LOOK"
-      img: "frightened young security guard in a navy jacket with orange patches aiming a flashlight at a window, a giant antlered creature with glowing eyes pressed against the glass behind him, night"
+      img: "terrifying giant gaunt stag monster face with glowing white eyes pressed against a dark window, a frightened young security guard with a flashlight in the foreground, night, horror"
       seed: 501
     - name: "Fishbowl"
       text: "RULE #2"
@@ -739,8 +739,14 @@ packaging:
       text: "NO CAGES"
       img: "young security guard in a navy jacket face to face with a giant gaunt stag creature with enormous antlers and glowing pale eyes on a foggy path at night, side view"
       seed: 503
-  recommended_thumbnail: 1
+  recommended_thumbnail: 3
   description: >
     Eli Ward takes a cash night-security job at a remote wildlife preserve with six rules
     and no address. By 3:12 a.m., the cameras are showing him something his eyes can't.
     IMPOSSIBLE JOBS is an original animated fiction series. Every job is invented.
+
+visual_review: >
+  All keyframes reviewed on contact sheets; 24 shots retaken across three rounds (wrong
+  time of day, extra people, off-prompt subjects). Known compromises accepted: Eli's face
+  drifts between stylised and semi-realistic renders; shots 029 and 098 show a second
+  background figure; signage glyphs are approximations.

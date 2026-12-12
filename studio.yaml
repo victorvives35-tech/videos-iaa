@@ -32,7 +32,7 @@ image:
 motion:
   parallax:
     depth_repo: onnx-community/depth-anything-v2-small
-    workers: 3
+    workers: 4
   external:
     # Image-to-video services (Veo, Kling, Runway...). Not configured: needs a paid key.
     api_key_env: VIDEO_API_KEY
