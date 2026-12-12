@@ -26,7 +26,7 @@ tokens:
   stag: "tall gaunt stag creature with enormous branching antlers like bare trees and pale glowing eyes"
   birds: "unnaturally tall thin white heron creatures with very long necks and black eyes"
   ape: "huge ape-like creature covered in green moss"
-  inside: "inside a small security office at night, desk, wall of CCTV monitors, dark windows"
+  inside: "small dark guard room at night lit only by glowing CCTV monitors, black windows"
 
 refs:
   characters:
@@ -141,7 +141,8 @@ scenes:
         img: "close-up of hands holding a folded navy blue uniform jacket with orange patch, a white key card and an orange flashlight on top"
         cam: push
       - say: [[marlowe, "Fourteen residents. One guard. You walk the loop once an hour, and you count them."]]
-        img: "back view of two people walking away on a gravel path between tall iron cages at dusk, a young man in a navy jacket and a silver-haired woman in a long dark green coat, fog"
+        img: "back view of a man in a navy jacket and a woman in a long green coat walking side by side down a gravel path between iron cages at dusk, fog"
+        seed: 2219
         cam: push_slow
         fx: [fog]
         sfx: [footsteps]
@@ -167,7 +168,7 @@ scenes:
         rule: "RULE 02|The cameras are always right."
         sfx: [click]
       - n: "Rule three. Keep your flashlight on the path. Never point it into an enclosure."
-        img: "high angle view of a round pool of flashlight light on a gravel path at night, a pair of black boots at the edge, darkness all around"
+        img: "legs and black boots of a security guard standing in a bright circle of flashlight light on a dark gravel path at night, low angle close-up"
         cam: push_slow
         rule: "RULE 03|Keep your flashlight on the path.\nNever point it into an enclosure."
         sfx: [click]
@@ -190,7 +191,7 @@ scenes:
         rule: "RULE 06|The gate does not open before sunrise.\nDo not try."
         sfx: [click]
       - n: "I asked her what kind of animals they kept here."
-        img: "{eli} facing a silver-haired woman in a long dark green coat, outdoors at dusk in a foggy forest, glass booth behind them, side view"
+        img: "over-the-shoulder shot from behind a young man in a navy jacket, facing a {marlowe}, foggy forest at dusk"
         cam: push_slow
       - say: [[marlowe, "Residents, Mister Ward. We don't call them animals."]]
         img: "close-up of a {marlowe}, cold half smile, looking over her shoulder, dusk light"
@@ -248,7 +249,7 @@ scenes:
         fx: [fog]
         sfx: [breath_deep]
       - n: "Every instinct I had said: lift the light. Look. ... Rule three. I kept walking."
-        img: "close-up of a hand gripping an orange flashlight pointed down at gravel, navy jacket sleeve, night"
+        img: "close-up of an orange flashlight held in a fist, its beam pointing down at a gravel path, dark foggy night"
         cam: static
         fx: [shake_soft]
         sfx: [heartbeat, footsteps@5]
@@ -280,7 +281,7 @@ scenes:
         sfx: [dial_tone@2.4]
         hold: 1.6
       - n: "Somebody had just read that page over my shoulder. And I was the only person in the building."
-        img: "{eli} sitting alone at a desk seen from outside through a large dark window, night, high angle"
+        img: "{booth}, seen from outside through the glass, a young security guard sitting alone at a desk inside, high angle, lonely"
         cam: pull
         ambience: office_hum
 
