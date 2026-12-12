@@ -1,4 +1,4 @@
-// Drawing library: every helper returns an SVG string. Canvas is 1080x1920.
+// Drawing library: every helper returns an SVG string. Canvas is 1080x1920.   (API reference: see the block below)
 const W = 1080, H = 1920, S = '#1b1630';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -16,8 +16,66 @@ const R = (x, y, w, h, rx, fill, sw = 7, extra = '') => `<rect x="${x}" y="${y}"
 const C = (x, y, r, fill, sw = 7, extra = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${S}" stroke-width="${sw}" ${extra}/>`;
 const E = (x, y, rx, ry, fill, sw = 7, extra = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${S}" stroke-width="${sw}" ${extra}/>`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const FONT = { cap: 'Anton', fun: 'Luckiest Guy', body: "'Baloo 2'", comic: 'Bangers' };
-const T = (s, x, y, size, fill = '#fff', o = {}) => `<text x="${x}" y="${y}" font-family="${FONT[o.font || 'cap']}" font-size="${size}" fill="${fill}" text-anchor="${o.anchor || 'middle'}" ${o.sw === 0 ? '' : `stroke="${o.stroke || S}" stroke-width="${o.sw || size * .16}" paint-order="stroke" stroke-linejoin="round"`} ${o.ls ? `letter-spacing="${o.ls}"` : ''} ${o.extra || ''}>${esc(s)}</text>`;
+// ---------- type system: the only faces, sizes, strokes and colours text may use ----------
+const COL = { ink: S, panel: '#15131f', white: '#fff', yellow: '#ffd23f', red: '#ff5d5d', blue: '#7fd8ff', green: '#9be564', pink: '#ff8fc7', orange: '#ff9f1c' };
+const FONT = { cap: 'Anton', fun: 'Luckiest Guy', body: "'Baloo 2'", comic: 'Bangers' };     // 'comic' is legacy (old art only)
+FONT.sub = FONT.display = FONT.cap; FONT.label = FONT.fun; FONT.ui = FONT.body;                // roles -> faces
+const TYPE = {
+  size: { hero: 220, xl: 150, l: 96, m: 68, s: 48, xs: 36 },     // fixed size classes (px at scale 1); subtitles are always CAP.size
+  outline: size => Math.max(6, Math.round(size * .16)),          // stroke-width of free-standing outlined text (half of it shows outside the letters)
+  box: 8,                                                        // outline of tag / bubble / chip boxes
+  minPx: 28,                                                     // smallest rendered font size allowed for overlay text (lint)
+};
+// frame zones shared by the subtitles, the game interface and lint (y ranges unless noted)
+const SAFE = { hud: [40, 190], sub: [1290, 1520], subTop: [200, 400], face: [260, 1250], bottom: 1560, right: 940, subX: [140, 940], margin: 20 };
+
+// ---------- text measurement (real glyph metrics from the browser, cached; never estimate from character counts) ----------
+const _tm = new Map(); let _tctx = null, _tgen = 0;
+const textReset = () => { _tm.clear(); _tgen++; };       // stage.html calls this once the fonts are loaded
+// metrics of a string at 100 px: { w: advance width, asc / desc: ink above / below the baseline }
+function measure(s, font = 'cap') {
+  s = String(s); const fam = FONT[font] || font, key = fam + '|' + s; let m = _tm.get(key); if (m) return m;
+  if (typeof document === 'undefined') return { w: s.length * 50, asc: 72, desc: 0 };   // no browser (node tooling): rough numbers, never used for rendering
+  if (!_tctx) _tctx = document.createElement('canvas').getContext('2d');
+  const f = '400 100px ' + fam; _tctx.font = f; const r = _tctx.measureText(s);
+  m = { w: r.width, asc: r.actualBoundingBoxAscent, desc: r.actualBoundingBoxDescent };
+  if (document.fonts.check(f)) _tm.set(key, m);
+  return m;
+}
+const textW = (s, size, font = 'cap', ls = 0) => { s = String(s); return measure(s, font).w * size / 100 + ls * Math.max(0, s.length - 1); };
+const capH = (font = 'cap') => measure('H', font).asc / 100;                                     // cap height as a fraction of the font size
+const fitSize = (s, maxW, size, font = 'cap', ls = 0) => { const w = textW(s, size, font, ls); return w > maxW ? size * maxW / w : size; };
+// greedy word wrap on measured widths; explicit \n are kept
+function wrapText(s, size, font, maxW) { const out = []; for (const line of String(s).split('\n')) { let cur = ''; for (const w of line.split(/\s+/).filter(Boolean)) { const t = cur ? cur + ' ' + w : w; if (cur && textW(t, size, font) > maxW) { out.push(cur); cur = w; } else cur = t; } out.push(cur); } return out; }
+const mixHex = (a, b, k) => { const p = h => { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }; const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(k))).toString(16).padStart(2, '0')).join(''); };
+// T(text, x, y, size, fill, { font, anchor, sw, stroke, ls, maxW, extra }): one line of text; y is the baseline. sw: 0 = no outline.
+const T = (s, x, y, size, fill = '#fff', o = {}) => {
+  s = String(s); const font = o.font || 'cap'; let sw = o.sw === 0 ? 0 : (o.sw || size * .16), ls = o.ls || 0;
+  if (o.maxW) { const k = o.maxW / (textW(s, size, font, ls) + sw); if (k < 1) { size *= k; sw *= k; ls *= k; } }
+  return `<text x="${x}" y="${y}" font-family="${FONT[font] || font}" font-size="${size}" fill="${fill}" text-anchor="${o.anchor || 'middle'}" ${sw ? `stroke="${o.stroke || S}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"` : ''} ${ls ? `letter-spacing="${ls}"` : ''} ${o.extra || ''}>${esc(s)}</text>`;
+};
+// QC tagging: every overlay text block sits in ONE group tagged caption / hud / text (see the contracts in the header)
+const qc = (kind, inner, free) => inner ? `<g data-qc="${kind}"${kind === 'text' && !free ? ' data-fit="1"' : ''}>${inner}</g>` : '';
+const qcBox = (x, y, w, h) => `<rect data-qc-box="1" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="none"/>`;
+// tag(text, x, y, size, bg, fg, rot, scale, font, { maxW, free }): boxed label / sign; (x, y) is roughly the middle of the box
+function tag(s, x, y, size, bg, fg = '#fff', rot = 0, sc = 1, font = 'fun', o = {}) {
+  s = String(s); const w = textW(s, size, font) + size * .84, h = size * 1.4, top = -size * .78, rx = size * .3, k = Math.min(1, (o.maxW || 980) / (w + 16));
+  return qc('text', G(x, y, sc * k, rot, R(-w / 2, top, w, h, rx, S, 0, 'transform="translate(8 10)" opacity=".55"') + R(-w / 2, top, w, h, rx, bg, TYPE.box, 'data-qc-box="1"') + T(s, 0, top + h / 2 + capH(font) * size / 2, size, fg, { font, sw: 0 })), o.free);
+}
+// bubble(text, x, y, size, scale, tail, { maxW, font, free }): speech bubble; (x, y) is the bottom edge, the tail tip hangs 50 px below it.
+// tail: 1 = points down-left, -1 = down-right, 0 = none. Lines break at \n and wrap at maxW (default 620).
+function bubble(s, x, y, size = 54, sc = 1, tail = 1, o = {}) {
+  const font = o.font || 'body', maxW = o.maxW || 620, lines = wrapText(s, size, font, maxW), tw = Math.max(...lines.map(l => textW(l, size, font))), k = Math.min(1, maxW / tw);
+  const lh = size * 1.14, ch = capH(font) * size, w = Math.max(tw + size * 1.44, 190), h = (lines.length - 1) * lh + ch + size * 1.2, r = Math.min(34, h / 2), ax = (w - 60) * .05;
+  const b0 = tail < 0 ? ax : ax - 50, tip = tail ? `L${ax - 40 * tail},50 L${b0},0 ` : '';
+  const d = `M${-w / 2 + r},${-h} H${w / 2 - r} a${r},${r} 0 0 1 ${r},${r} V${-r} a${r},${r} 0 0 1 ${-r},${r} H${b0 + 50} ${tip}H${-w / 2 + r} a${r},${r} 0 0 1 ${-r},${-r} V${-h + r} a${r},${r} 0 0 1 ${r},${-r}Z`;
+  return qc('text', G(x, y, sc * k, 0, P(d, '#fff', TYPE.box - 1, 'data-qc-box="1"') + lines.map((l, i) => T(l, 0, -h + size * .56 + ch + i * lh, size, S, { font, sw: 0 })).join('')), o.free);
+}
+// ono(text, x, y, size, fill, { rot, sc, maxW, stroke, free }): onomatopoeia / loud free-standing word (CRACK! VRRRR +8%); (x, y) is the centre
+function ono(s, x, y, size = TYPE.size.xl, fill = COL.yellow, o = {}) {
+  s = String(s); const font = o.font || 'label', sw = Math.round(size * .2), ch = capH(font) * size, w = textW(s, size, font) + sw, k = Math.min(1, (o.maxW || 900) / w);
+  return qc('text', G(x, y, (o.sc == null ? 1 : o.sc) * k, o.rot || 0, qcBox(-w / 2, -ch / 2 - sw / 2, w, ch + sw) + T(s, 8, ch / 2 + 10, size, S, { font, sw, extra: 'opacity=".55"' }) + T(s, 0, ch / 2, size, fill, { font, sw, stroke: o.stroke || S })), o.free);
+}
 
 // ---------- small props ----------
 const star4 = (x, y, s, col = '#fff', rot = 0) => G(x, y, s, rot, `<path d="M0,-40 Q6,-6 40,0 Q6,6 0,40 Q-6,6 -40,0 Q-6,-6 0,-40Z" fill="${col}" stroke="${S}" stroke-width="5" stroke-linejoin="round"/>`);
@@ -28,8 +86,6 @@ const flies = (t, cx, cy, n = 3, rx = 170, ry = 90, s = 1.2) => { let o = ''; fo
 const stink = (t, cx, cy, n = 3, col = '#a6e05a', sp = 70) => { let o = ''; for (let i = 0; i < n; i++) { const k = (t * .55 + i / n) % 1, x = cx + (i - (n - 1) / 2) * sp, y = cy - k * 150; o += `<path d="M${x},${y} q22,-22 0,-44 q-22,-22 0,-44 q22,-22 0,-44" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" opacity="${(Math.sin(k * 3.14) * .9).toFixed(2)}"/>`; } return o; };
 const burst = (cx, cy, c1, c2, t = 0, n = 18) => { let o = `<rect width="${W}" height="${H}" fill="${c1}"/>`; const a0 = t * .12; for (let i = 0; i < n; i++) { const a = a0 + i * 6.2832 / n, b = a + 3.1416 / n, r = 2600; o += `<path d="M${cx},${cy} L${cx + Math.cos(a) * r},${cy + Math.sin(a) * r} L${cx + Math.cos(b) * r},${cy + Math.sin(b) * r}Z" fill="${c2}"/>`; } return o + `<rect width="${W}" height="${H}" fill="url(#vig)"/>`; };
 const speedLines = (t, col = '#fff', n = 26) => { let o = ''; for (let i = 0; i < n; i++) { const a = rnd(i) * 6.28, r0 = 520 + rnd(i + 5) * 260 + ((t * 600 + i * 90) % 200), r1 = r0 + 260; o += `<path d="M${540 + Math.cos(a) * r0},${900 + Math.sin(a) * r0 * 1.5} L${540 + Math.cos(a) * r1},${900 + Math.sin(a) * r1 * 1.5}" stroke="${col}" stroke-width="${8 + rnd(i + 3) * 10}" stroke-linecap="round" opacity=".55"/>`; } return o; };
-const tag = (s, x, y, size, bg, fg = '#fff', rot = 0, sc = 1, font = 'fun') => { const w = s.length * size * .62 + size * .9; return G(x, y, sc, rot, `${R(-w / 2, -size * .78, w, size * 1.4, size * .3, S, 0, 'transform="translate(8 10)" opacity=".55"')}${R(-w / 2, -size * .78, w, size * 1.4, size * .3, bg, 8)}${T(s, 0, size * .28, size, fg, { font, sw: 0 })}`); };
-const bubble = (s, x, y, size = 54, sc = 1, tail = 1) => { const lines = s.split('\n'), w = Math.max(...lines.map(l => l.length)) * size * .56 + 70, h = lines.length * size * 1.15 + 50; return G(x, y, sc, 0, `${P(`M${-w / 2},${-h} h${w} a30,30 0 0 1 30,30 v${h - 60} a30,30 0 0 1 -30,30 h${-w * .45} l${-40 * tail},50 l${-10 * tail},-50 h${-(w * .55 - 50 * tail) + 0} a30,30 0 0 1 -30,-30 v${-(h - 60)} a30,30 0 0 1 30,-30Z`, '#fff', 7)}${lines.map((l, i) => T(l, 15, -h + 62 + i * size * 1.15 + 10, size, S, { font: 'body', sw: 0 })).join('')}`); };
 
 // ---------- furniture & things ----------
 const pizzaBox = (x, y, s = 1, r = 0, open = 0) => G(x, y, s, r, R(-120, -34, 240, 34, 6, '#d9b98a', 7) + L('M-120,-17 h240', '#b89360', 5) + (open ? P('M-120,-34 L-100,-150 L140,-150 L120,-34Z', '#e6caa0', 7) + C(20, -92, 34, '#e0452f', 6) : C(0, -17, 9, '#e0452f', 0)));
@@ -63,21 +119,113 @@ function hud(days, glow, pulse = 0) {
   s += R(514, y + 70, pw + 112, 30, 15, '#3a3550', 0) + `<rect x="514" y="${y + 70}" width="${Math.max(k * (pw + 112), glow > 0 ? 30 : 0)}" height="30" rx="15" fill="#9be564"/>` + (pulse > 0 ? `<rect x="486" y="${y}" width="540" height="118" rx="30" fill="none" stroke="#9be564" stroke-width="${10 * pulse}" opacity="${pulse}"/>` : '');
   return s;
 }
-function captions(words, hi, T0) {
-  // words: [{w,s,e}] for the current scene -> 1-2 word chunks
-  const chunks = []; let cur = [];
-  const flush = () => { if (cur.length) { chunks.push(cur); cur = []; } };
-  for (const w of words) { const len = cur.reduce((a, c) => a + c.w.length, 0); if (cur.length >= 2 || len + w.w.length > 13) flush(); cur.push(w); if (/[.,!?:]$/.test(w.w) || /\.\.\.$/.test(w.w)) flush(); }
-  flush();
-  let ci = -1; for (let i = 0; i < chunks.length; i++) if (T0 >= chunks[i][0].s - .03) ci = i;
-  if (ci < 0) return ''; const ch = chunks[ci], end = ch[ch.length - 1].e;
-  if (T0 > end + .7) return '';
-  const k = pop(T0, ch[0].s - .03, .16), disp = ch.map(w => ({ raw: w.w.toUpperCase(), txt: w.w.toUpperCase().replace(/\.\.\.|[.,:]/g, ''), w }));
-  const size = disp.reduce((a, d) => a + d.txt.length, 0) > 11 ? 112 : 136;
-  const spans = disp.map((d, i) => { const col = hi[d.raw] || hi[d.txt] || '#fff'; const said = T0 >= d.w.s - .03; return `<tspan fill="${col}" ${said ? '' : 'opacity=".55"'}>${esc(d.txt)}${i < disp.length - 1 ? ' ' : ''}</tspan>`; }).join('');
-  const base = `x="0" y="0" font-family="Anton" font-size="${size}" text-anchor="middle" letter-spacing="3" xml:space="preserve"`;
-  return G(540, 1420, .55 + .45 * k, ci % 2 ? 1.6 : -1.6, `<text ${base} fill="${S}" stroke="${S}" stroke-width="30" stroke-linejoin="round" transform="translate(0 12)" opacity=".5">${disp.map(d => esc(d.txt)).join(' ')}</text><text ${base} stroke="${S}" stroke-width="26" stroke-linejoin="round" paint-order="stroke">${spans}</text>`);
+// ---------- subtitles v2 ----------
+// One system for the narration (TIMING.scenes[].words) and the character lines (TIMING.vox). See the header for the rules.
+const CAP = {
+  size: 96, ls: 3, sw: 18, depth: 6, gap: .4,    // Anton 96 px, letter-spacing, outline stroke-width, sticker depth, word gap in em (survives the outline)
+  x: 540, y: 1468, yTop: 362, maxW: 800,         // centre x, the ONE baseline (and the baseline of cap:'top'), widest chunk incl. outline
+  maxWords: 3, maxChars: 17,                     // phrase chunks
+  lead: 1 / 30, pop: .08, hold: .6, bridge: .85, minDur: .3, fade: .1,   // timing (seconds)
+  hot: '#ffd23f', grow: .06,                     // the word being spoken: colour and extra scale
+};
+const SPEAKERS = { otis: ['OTIS', '#9be564'], zoe: ['ZOE', '#ff8fc7'], sal: ['BIG SAL', '#ffd23f'], pearl: ['DR. PEARL', '#7fd8ff'], chad: ['CHAD', '#ff8a7a'], biscuit: ['MR. BISCUIT', '#ffb86b'], cat: ['MR. BISCUIT', '#ffb86b'], fly: ['THE FLY', '#c8f08a'] };
+const capSpeaker = (who, ep) => { const s = (ep && ep.speakers && ep.speakers[who]) || SPEAKERS[who]; return s ? { name: s[0], col: s[1] } : { name: String(who).toUpperCase(), col: '#ffffff' }; };
+const capClean = w => { const t = String(w).toUpperCase().replace(/^[("'“‘\[¿¡]+/, '').replace(/(\.\.\.|[….,:;)"”\]])+$/, ''); return /[A-Z0-9]/.test(t) ? t : ''; };
+// words that start a phrase and must not dangle at the end of a chunk (strong), and words that merely prefer to start one (mild)
+const CAP_WEAK = new Set('A AN THE OF TO IN ON AT FOR WITH AND OR BUT SO HIS HER MY YOUR THEIR OUR ITS THIS THAT THESE THOSE AS BY FROM THAN INTO IF'.split(' '));
+const CAP_MILD = new Set("IS ARE WAS WERE AM BE BEEN HAS HAVE HAD HE SHE IT WE THEY YOU I HE'S SHE'S IT'S WILL CAN UNDER OVER ABOUT AFTER BEFORE BEHIND SINCE UNTIL WHILE BECAUSE".split(' '));
+const capWidth = (ws, z = 1) => ws.reduce((a, w) => a + textW(w.txt, CAP.size * z, 'sub', CAP.ls * z), 0) + (CAP.gap * CAP.size * (ws.length - 1) + CAP.sw) * z;   // measured width of a chunk incl. outline
+// split one clause into chunks of 1-3 words (dynamic programming over a readability cost)
+function capSplit(run) {
+  const n = run.length, best = [0], cut = [0];
+  for (let j = 1; j <= n; j++) {
+    best[j] = Infinity;
+    for (let k = 1; k <= Math.min(CAP.maxWords, j); k++) {
+      const i = j - k, ws = run.slice(i, j), chars = ws.reduce((a, w) => a + w.txt.length, k - 1);
+      if (k > 1 && (chars > CAP.maxChars || capWidth(ws) > CAP.maxW)) break;
+      const last = ws[k - 1], nx = run[j], dur = (nx ? nx.s : last.e + .3) - ws[0].s; let c = 1;
+      if (k === 1 && n > 1 && !((i === 0 || run[i - 1].soft) && (!nx || last.soft))) { const len = last.txt.length; c += len <= 3 ? 5 : len <= 5 ? 2.2 : last.col ? .4 : nx ? 1.2 : .6; }   // orphans: a tiny word alone is the worst case; a long last word is a punchline; a one-word clause ("GYM:") is fine
+      if (k === 3) c += .5;
+      if (chars > 13) c += (chars - 13) * .3;
+      if (nx) c += last.soft ? -1.5 : last.col && last.col === nx.col ? 6 : CAP_WEAK.has(last.bare) ? 2.4 : CAP_MILD.has(last.bare) ? .8 : CAP_WEAK.has(nx.bare) ? -.8 : CAP_MILD.has(nx.bare) ? -.5 : .6;   // break at commas and before "the / of / his", not after them, never inside a highlighted phrase
+      for (let q = 0; q < k - 1; q++) { if (ws[q].soft) c += 5; if (ws[q + 1].s - ws[q].e > .28) c += 3; }
+      if (dur < .22) c += 10; else if (dur < CAP.minDur) c += 3; else if (dur < .42) c += 1.2;
+      if (best[i] + c < best[j]) { best[j] = best[i] + c; cut[j] = i; }
+    }
+  }
+  const out = []; for (let j = n; j > 0; j = cut[j]) out.unshift(run.slice(cut[j], j)); return out;
 }
+// words [{w, s, e}] -> chunks [{ words: [{txt, s, e, col}], s, e, ...meta }]
+function capChunks(words, hi = {}, meta = {}) {
+  const disp = [];
+  for (const w of words) {
+    const raw = String(w.w).toUpperCase(), txt = capClean(w.w), end = /(\.\.\.|[….!?])["”’')\]]*$/.test(raw);
+    if (!txt) { if (disp.length && end) disp[disp.length - 1].end = true; continue; }
+    const bare = txt.replace(/[!?]+$/, '');
+    disp.push({ txt, bare, s: w.s, e: Math.max(w.e, w.s + .03), end, soft: /[,;:—–]["”’')\]]*$/.test(raw), col: hi[raw] || hi[txt] || hi[bare] || null });
+  }
+  const out = []; let run = [];
+  disp.forEach((w, i) => { run.push(w); const nx = disp[i + 1]; if (!nx || w.end || nx.s - w.e > .45) { for (const ws of capSplit(run)) out.push({ ...meta, words: ws, s: ws[0].s, e: ws[ws.length - 1].e }); run = []; } });
+  return out;
+}
+function capLayout(ch) {
+  const z = Math.min(1, CAP.maxW / capWidth(ch.words)), total = capWidth(ch.words, z);            // shrink only when a single long word is wider than the safe width
+  let x = -total / 2 + CAP.sw * z / 2; ch.lay = { z, size: CAP.size * z, w: total, words: ch.words.map(w => { const o = { x, w: textW(w.txt, CAP.size * z, 'sub', CAP.ls * z) }; x += o.w + CAP.gap * CAP.size * z; return o; }) };
+}
+// the whole episode as one subtitle track: [{ words, who, scene, pos, show, hide, clears, lay }] sorted by time, never two at once
+const _capTL = new WeakMap();
+function capTimeline(ep, timing) {
+  let tl = _capTL.get(timing); if (tl && tl.ep === ep && tl.gen === _tgen) return tl;
+  const chunks = [], sc = timing.scenes, sceneAt = t => { let i = sc.findIndex(s => t < s.end); return i < 0 ? sc.length - 1 : i; };
+  sc.forEach((ts, i) => { const es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap !== 'none') chunks.push(...capChunks(ts.words, es.hi, { scene: i, pos: es.cap === 'top' ? 'top' : 'bottom' })); });
+  for (const [key, v] of Object.entries(timing.vox || {})) {
+    if (!v || !(v.end > v.start)) continue; const i = sceneAt(v.start), es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap === 'none') continue;
+    let words = v.words; if (!words || !words.length) { const ws = String(v.text || '').replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(Boolean), tot = ws.reduce((a, w) => a + w.length + 1, 0); let t = v.start; words = ws.map(w => { const d = (v.end - v.start) * (w.length + 1) / tot, o = { w, s: t, e: t + d * .9 }; t += d; return o; }); }
+    chunks.push(...capChunks(words, (ep.vox && ep.vox[key] && ep.vox[key][2]) || {}, { scene: i, pos: es.cap === 'top' ? 'top' : 'bottom', who: v.who || key, key }));
+  }
+  chunks.sort((a, b) => a.s - b.s);
+  chunks.forEach(c => { c.show = c.s - CAP.lead; });
+  chunks.forEach((c, k) => {
+    const nx = chunks[k + 1], gap = nx ? nx.show - c.e : Infinity, cutT = sc[c.scene].end;
+    let hide = gap <= CAP.bridge ? nx.show : c.e + CAP.hold;                 // hold until the next chunk, clear in real pauses
+    if (cutT < hide) hide = Math.max(cutT, c.e);                             // a finished line is not carried over a cut
+    hide = Math.max(hide, c.show + CAP.minDur); if (nx) hide = Math.min(hide, nx.show);
+    c.hide = hide; c.clears = !nx || hide < nx.show - 1e-6; capLayout(c);
+  });
+  tl = { ep, gen: _tgen, chunks }; _capTL.set(timing, tl); return tl;
+}
+const capAt = (tl, T0) => { const c = tl.chunks; let lo = 0, hi = c.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (c[m].show <= T0) { k = m; lo = m + 1; } else hi = m - 1; } return k >= 0 && T0 < c[k].hide ? c[k] : null; };
+// plain summary of the track (render.js: caps / lint)
+const capInfo = (ep, timing) => capTimeline(ep, timing).chunks.map(c => ({ text: c.words.map(w => w.txt).join(' '), who: c.who || null, scene: timing.scenes[c.scene].id, pos: c.pos, s: c.s, e: c.e, show: c.show, hide: c.hide, dur: c.hide - c.show, w: c.lay.w, size: c.lay.size }));
+function capDraw(ch, T0, ep) {
+  const L = ch.lay, z = L.z, size = L.size, sw = CAP.sw * z, ls = CAP.ls * z, hc = capH('sub') * size, by = ch.pos === 'top' ? CAP.yTop : CAP.y;
+  const inK = eo((T0 - ch.show) / CAP.pop), outK = ch.clears ? clamp((ch.hide - T0) / CAP.fade) : 1, sp = ch.who ? capSpeaker(ch.who, ep) : null, hot = sp ? sp.col : CAP.hot;
+  const attr = `font-family="${FONT.sub}" font-size="${size.toFixed(1)}" letter-spacing="${ls.toFixed(2)}" stroke-linejoin="round"`;
+  let shadow = '', face = '';
+  ch.words.forEach((w, i) => {
+    const nx = ch.words[i + 1], p = L.words[i];
+    const said = T0 >= w.s - CAP.lead, now = said && !(nx && T0 >= nx.s - CAP.lead);                       // now: this is the word being spoken (it stays lit until the next one starts)
+    const a = now ? eo((T0 - w.s + CAP.lead) / .07) : said ? 1 - eo((T0 - nx.s + CAP.lead) / .07) : 0;      // its extra scale eases in and out; the colour switches at once
+    const tr = `transform="translate(${(p.x + p.w / 2).toFixed(1)} 0) scale(${(1 + CAP.grow * a).toFixed(3)})"`, pos = `x="${(-p.w / 2).toFixed(1)}" y="${(hc / 2).toFixed(1)}"`;
+    shadow += `<text ${tr} ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${(sw + 6 * z).toFixed(1)}">${esc(w.txt)}</text>`;
+    if (CAP.depth) face += `<text ${tr} ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${sw.toFixed(1)}" dy="${(CAP.depth * z).toFixed(1)}">${esc(w.txt)}</text>`;
+    face += `<text ${tr} ${pos} ${attr} fill="${w.col || (now ? hot : '#fff')}" stroke="${S}" stroke-width="${sw.toFixed(1)}" paint-order="stroke">${esc(w.txt)}</text>`;
+  });
+  let chip = '', topY = -hc / 2 - sw / 2;
+  if (sp) { const cs = TYPE.size.xs, cw = textW(sp.name, cs, 'ui') + 44, chH = 50, cy = topY - 10 - chH; topY = cy - 3;
+    shadow += `<rect x="${(-cw / 2).toFixed(1)}" y="${cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${chH}" rx="25" fill="${S}"/>`;
+    chip = R(-cw / 2, cy, cw, chH, 25, sp.col, 6) + T(sp.name, 0, cy + chH / 2 + capH('ui') * cs / 2, cs, S, { font: 'ui', sw: 0 }); }
+  const inner = qcBox(-L.w / 2, topY, L.w, hc / 2 + sw / 2 + CAP.depth * z - topY) + `<g filter="url(#capSh)" opacity=".5" transform="translate(0 ${(9 * z).toFixed(1)})">${shadow}</g>` + chip + face;
+  return `<g data-qc="caption">${G(CAP.x, by - hc / 2, .9 + .1 * inK, 0, inner, (.55 + .45 * inK) * outK)}</g>`;
+}
+// captions(T0[, EP, TIMING]) -> the subtitle of this frame ('' between lines). Legacy form captions(words, hi, T0) still works.
+const _capLegacy = new WeakMap();
+function captions(a, b, c) {
+  if (Array.isArray(a)) { let tm = _capLegacy.get(a); if (!tm) _capLegacy.set(a, tm = { scenes: [{ id: '', words: a, start: 0, end: 1e9 }] }); const tl = capTimeline({ scenes: [{ hi: b || {} }] }, tm), ch = capAt(tl, c); return ch ? capDraw(ch, c) : ''; }
+  const ep = b || EP, tl = capTimeline(ep, c || TIMING), ch = capAt(tl, a); return ch ? capDraw(ch, a, ep) : '';
+}
+// SVG <defs> the text system needs (stage.html adds them to every frame)
+const TYPE_DEFS = '<filter id="capSh" x="-15%" y="-60%" width="130%" height="240%"><feGaussianBlur stdDeviation="8"/></filter>';
 // The vote screen shared by every episode. stage: 0 intro, 1 option A, 2 option B, 3 "you decide"
 function vote(c, o, stage) {
   const t = c.t, A = o.a, B = o.b, inK = stage === 0 ? eo(t / .5) : 1;

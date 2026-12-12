@@ -1,5 +1,37 @@
 <!doctype html>
 <meta charset="utf-8">
+<!--
+  STAGE: builds one SVG per frame. The renderer injects EP (script), ART (scene drawings) and TIMING, then calls frame(T).
+  frame(T) is a pure function of T: nothing is carried from one frame to the next.
+
+  Frame layers, bottom to top (ids on the <g> elements):
+    #layer-art   ART[sceneId](c) of the current scene, after its cut effect (CUTS)
+    #layer-hud   the game interface (hud() in lib.js), wrapped in data-qc="hud"
+    #layer-cap   the subtitle of this instant (captions() in lib.js), data-qc="caption"
+
+  Scene context c (what ART functions receive):
+    c.t   seconds since the scene started          c.d    scene length          c.p    c.t / c.d
+    c.T   seconds since the episode started        c.id   scene id              c.i    scene index      c.ep  the script (EP)
+    c.end seconds from scene start to the end of its last narrated word
+    c.w(word, n = 1)   seconds from scene start to the n-th time that word is narrated in this scene (throws if absent)
+    c.say(key)         a character line from TIMING.vox (EP.vox key): { on, open, t, k }
+                         on: the line is being spoken now; open: mouth openness 0..1 now; t: seconds since the line started
+                         (negative before it); k: progress 0..1. Pass the object straight to person({ talk: c.say('key') }).
+                         No TIMING.vox / unknown key: { on: false, open: 0, t: -1, k: 0 }.
+
+  Script options read here (episodes/dayNN.script.js, per scene unless noted):
+    cut: 'whip' | 'flash' | 'fade' | 'cut'   how the scene enters (table CUTS below; add new transitions there), dir: -1 flips a whip
+    nohud: 1          hide the game interface in this scene         EP.hudFrom / hudWord / EP.glowAt / glowWord: as before
+    cap: 'top'        subtitle at the top of the frame for this scene (rare: when the action needs the subtitle zone)
+    cap: 'none'       no subtitle in this scene (rare: the words are already the picture, e.g. a title card)
+
+  QC hooks (used by `node engine/render.js dayNN lint`, usable from any capture script):
+    window.QC        facts about the last frame: { T, scene, index, t, hud, cap: { text, who, pos, show, hide, w, size } | null, nudged: [...] }
+    window.qcBoxes() screen boxes of every tagged block of the last frame: [{ kind: caption | hud | text | face, x, y, w, h, op, fs, txt }]
+                     (a child carrying data-qc-box gives the exact box; fs = smallest rendered font size inside; op = opacity)
+    window.capList() the whole subtitle track of the episode (text, speaker, show / hide times, width, size)
+    Overlay text made with tag() / bubble() / ono() is nudged back inside the frame when it sticks out (pass { free: 1 } to opt out).
+-->
 <style>
   @font-face { font-family: 'Anton'; src: url('fonts/anton-latin-400-normal.woff2'); }
   @font-face { font-family: 'Luckiest Guy'; src: url('fonts/luckiest-guy-latin-400-normal.woff2'); }
@@ -14,34 +46,99 @@
 <script src="rig.js"></script>
 <script src="sets.js"></script>
 <script>
-  // The renderer injects EP (script), ART (scene drawings) and TIMING, then calls frame(t).
   const DEFS = `<defs><radialGradient id="vig" cx="50%" cy="48%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".42"/></radialGradient>
     <linearGradient id="shadeT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0a1a" stop-opacity="1"/><stop offset="1" stop-color="#0b0a1a" stop-opacity="0"/></linearGradient>
     <linearGradient id="shadeB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0a1a" stop-opacity="0"/><stop offset="1" stop-color="#0b0a1a" stop-opacity="1"/></linearGradient>
     <radialGradient id="glowW"><stop offset="0" stop-color="#fff6c9" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c9" stop-opacity="0"/></radialGradient>
     <radialGradient id="glowC"><stop offset="0" stop-color="#bfe9ff" stop-opacity=".9"/><stop offset="1" stop-color="#bfe9ff" stop-opacity="0"/></radialGradient>
     <filter id="whip" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="46 0"/></filter>
-    <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter></defs>`;
+    <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>${typeof TYPE_DEFS === 'string' ? TYPE_DEFS : ''}</defs>`;
+  const ROOT = document.getElementById('root');
+  // the renderer awaits this before the first frame: text is measured with the real fonts
+  window.loadFonts = () => Promise.all([...new Set(Object.values(FONT))].map(f => document.fonts.load('400 100px ' + f))).then(() => document.fonts.ready).then(() => textReset());
+
+  // ---------- scene context ----------
   const strip = w => w.toLowerCase().replace(/[.,!?:;]+$/, '');
-  window.frame = T0 => {
-    const sc = TIMING.scenes; let i = sc.findIndex(s => T0 < s.end); if (i < 0) i = sc.length - 1;
-    const ts = sc[i], es = EP.scenes[i], t = T0 - ts.start, d = ts.end - ts.start;
-    // w('word') -> seconds from the start of this shot to when that word is spoken; w('word', 2) = its 2nd use
+  const sceneAt = T0 => { const i = TIMING.scenes.findIndex(s => T0 < s.end); return i < 0 ? TIMING.scenes.length - 1 : i; };
+  // c.say(key): state of a character line at T0 (contract with audio.py / rig.js)
+  const sayAt = (key, T0) => {
+    const v = TIMING.vox && TIMING.vox[key]; if (!v || !(v.end > v.start)) return { on: false, open: 0, t: -1, k: 0 };
+    const t = T0 - v.start, dur = v.end - v.start, on = t >= 0 && t < dur; let open = 0;
+    if (on && v.env && v.env.length) { const f = t * 30, a = Math.floor(f), n = v.env.length - 1; open = clamp(lerp(v.env[Math.min(a, n)] || 0, v.env[Math.min(a + 1, n)] || 0, f - a)); }
+    else if (on) { const w = (v.words || []).find(x => T0 >= x.s && T0 < x.e); open = w || !v.words ? .25 + .75 * Math.abs(Math.sin(t * 19)) : 0; }   // no envelope: flap inside words
+    return { on, open, t, k: clamp(t / dur) };
+  };
+  // context of scene i at episode time T0 (T0 may lie outside the scene: a transition can draw its neighbour)
+  const ctx = (i, T0) => {
+    const ts = TIMING.scenes[i], t = T0 - ts.start, d = ts.end - ts.start;
     const w = (word, n = 1) => { const lw = word.toLowerCase(); let f = ts.words.filter(x => x.w.toLowerCase() === lw); if (!f.length) f = ts.words.filter(x => strip(x.w) === strip(lw)); if (f.length < n) throw new Error('no word "' + word + '" in ' + ts.id); return f[n - 1].s - ts.start; };
-    const c = { t, d, T: T0, p: t / d, w, ep: EP, id: ts.id, end: ts.words[ts.words.length - 1].e - ts.start };
-    let art = ART[ts.id](c);
-    if (es.cut === 'whip' && t < .22) { const k = eo(t / .22); art = `<g transform="translate(${(1 - k) * 460 * (es.dir || 1)} 0)" filter="url(#whip)">${art}</g>`; }
-    if (es.cut === 'flash' && t < .3) art += `<rect width="1080" height="1920" fill="#fff" opacity="${(1 - t / .3).toFixed(2)}"/>`;
-    if (es.cut === 'fade' && t < .35) art += `<rect width="1080" height="1920" fill="#15131f" opacity="${(1 - t / .35).toFixed(2)}"/>`;
-    let h = ''; const from = EP.hudFrom ? EP.scenes.findIndex(s => s.id === EP.hudFrom) : 0;
-    if (i >= from && !es.nohud) {
-      const gi = EP.glowAt ? EP.scenes.findIndex(s => s.id === EP.glowAt) : -1; let g = EP.glow[0], pulse = 0;
-      if (gi >= 0 && i > gi) g = EP.glow[1];
-      if (gi === i) { const g0 = es.glowWord ? w(es.glowWord) : .35, q = eio((t - g0) / 1.1); g = lerp(EP.glow[0], EP.glow[1], q); pulse = t > g0 && t < g0 + 1.6 ? Math.abs(Math.sin((t - g0) * 6)) : 0; }
-      const enter = i === from && EP.hudFrom ? eo((t - (es.hudWord ? w(es.hudWord) : 0)) / .4) : 1;
-      h = `<g transform="translate(0 ${(1 - enter) * -320})">${hud(EP.daysLeft, g, pulse)}</g>`;
+    return { t, d, T: T0, p: t / d, w, say: key => sayAt(key, T0), ep: EP, id: ts.id, i, end: ts.words[ts.words.length - 1].e - ts.start };
+  };
+  const drawScene = (i, T0) => ART[TIMING.scenes[i].id](ctx(i, T0));
+
+  // ---------- cut effects: how a scene ENTERS ----------
+  // CUTS[name](art, x) returns the art to show. x = { t, d, es (script scene), i, T, prev() -> art of the previous scene at this instant }.
+  // To add a transition: add a function here and use its name as `cut` in the script. Keep it a pure function of x.
+  const cover = (col, o) => `<rect width="1080" height="1920" fill="${col}" opacity="${clamp(o).toFixed(2)}"/>`;
+  const CUTS = {
+    whip: (art, x) => x.t < .22 ? `<g transform="translate(${((1 - eo(x.t / .22)) * 460 * (x.es.dir || 1)).toFixed(1)} 0)" filter="url(#whip)">${art}</g>` : art,
+    flash: (art, x) => x.t < .3 ? art + cover('#fff', 1 - x.t / .3) : art,
+    fade: (art, x) => x.t < .35 ? art + cover('#15131f', 1 - x.t / .35) : art,
+  };
+
+  // ---------- game interface ----------
+  const hudLayer = (i, c, es) => {
+    const from = EP.hudFrom ? EP.scenes.findIndex(s => s.id === EP.hudFrom) : 0; if (i < from || es.nohud) return '';
+    const gi = EP.glowAt ? EP.scenes.findIndex(s => s.id === EP.glowAt) : -1, t = c.t; let g = EP.glow[0], pulse = 0;
+    if (gi >= 0 && i > gi) g = EP.glow[1];
+    if (gi === i) { const g0 = es.glowWord ? c.w(es.glowWord) : .35, q = eio((t - g0) / 1.1); g = lerp(EP.glow[0], EP.glow[1], q); pulse = t > g0 && t < g0 + 1.6 ? Math.abs(Math.sin((t - g0) * 6)) : 0; }
+    const enter = i === from && EP.hudFrom ? eo((t - (es.hudWord ? c.w(es.hudWord) : 0)) / .4) : 1;
+    return `<g id="layer-hud" data-qc="hud" transform="translate(0 ${((1 - enter) * -320).toFixed(1)})">${hud(EP.daysLeft, g, pulse)}</g>`;
+  };
+
+  // ---------- overlay safety net: labels that stick out of the frame are pushed back in ----------
+  // Only blocks made by tag() / bubble() / ono() (data-fit) whose centre is on screen; measured on the real DOM, so it is still a pure function of the frame.
+  const fitOverlays = () => {
+    const M = SAFE.margin, moves = [];
+    for (const el of ROOT.querySelectorAll('[data-fit]')) {
+      const r = (el.querySelector('[data-qc-box]') || el).getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+      const cx = r.x + r.width / 2, cy = r.y + r.height / 2; if (cx < 0 || cx > W || cy < 0 || cy > H) continue;      // on its way in or out: leave it
+      const dx = r.width > W - 2 * M ? W / 2 - cx : r.x < M ? M - r.x : r.right > W - M ? W - M - r.right : 0;
+      const dy = r.height > H - 2 * M ? H / 2 - cy : r.y < M ? M - r.y : r.bottom > H - M ? H - M - r.bottom : 0;
+      if (Math.abs(dx) > .5 || Math.abs(dy) > .5) moves.push([el, dx, dy]);
     }
-    const cap = captions(ts.words, es.hi || {}, T0);
-    document.getElementById('root').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${DEFS}<rect width="1080" height="1920" fill="#15131f"/>${art}${h}${cap}</svg>`;
+    return moves.map(([el, dx, dy]) => {
+      const m = el.parentNode.getScreenCTM(), det = m.a * m.d - m.b * m.c;                                           // screen delta -> the block's own coordinates
+      el.setAttribute('transform', `translate(${((m.d * dx - m.c * dy) / det).toFixed(2)} ${((m.a * dy - m.b * dx) / det).toFixed(2)})`);
+      return { txt: el.textContent.slice(0, 40), dx: Math.round(dx), dy: Math.round(dy) };
+    });
+  };
+
+  // ---------- the frame ----------
+  window.frame = T0 => {
+    const i = sceneAt(T0), es = EP.scenes[i], c = ctx(i, T0);
+    let art = ART[c.id](c);
+    if (CUTS[es.cut]) art = CUTS[es.cut](art, { t: c.t, d: c.d, es, i, T: T0, prev: () => i > 0 ? drawScene(i - 1, T0) : '' });
+    const h = hudLayer(i, c, es), cap = captions(T0, EP, TIMING);
+    ROOT.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${DEFS}<rect width="1080" height="1920" fill="#15131f"/><g id="layer-art">${art}</g>${h}<g id="layer-cap">${cap}</g></svg>`;
+    const nudged = fitOverlays(), ch = capAt(capTimeline(EP, TIMING), T0);
+    window.QC = { T: T0, scene: c.id, index: i, t: c.t, hud: !!h, nudged, cap: ch ? { text: ch.words.map(w => w.txt).join(' '), who: ch.who || null, pos: ch.pos, show: ch.show, hide: ch.hide, w: ch.lay.w, size: ch.lay.size } : null };
+  };
+
+  // ---------- QC hooks ----------
+  window.capList = () => capInfo(EP, TIMING);
+  window.qcBoxes = () => {
+    const out = [], svg = ROOT.firstElementChild; if (!svg) return out;
+    const opacity = el => { let o = 1; for (let e = el; e && e !== svg; e = e.parentNode) { const a = e.getAttribute('opacity'); if (a != null) o *= parseFloat(a); } return o; };
+    for (const el of svg.querySelectorAll('[data-qc]')) {
+      const kind = el.getAttribute('data-qc'); if (kind !== 'face' && el.parentNode.closest('[data-qc="caption"],[data-qc="hud"],[data-qc="text"]')) continue;   // a nested block belongs to the outermost one
+      const marks = kind === 'face' ? [] : el.querySelectorAll('[data-qc-box]'); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (const b of (marks.length ? marks : [el])) { const r = b.getBoundingClientRect(); if (r.width <= 0 && r.height <= 0) continue; x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); }
+      if (x1 < x0) continue;
+      let fs = null, txt = '';
+      if (kind !== 'face') for (const t of el.querySelectorAll('text')) { const m = t.getScreenCTM(), f = parseFloat(getComputedStyle(t).fontSize) * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)); if (fs === null || f < fs) fs = f; txt += (txt ? ' ' : '') + t.textContent; }
+      out.push({ kind, x: +x0.toFixed(1), y: +y0.toFixed(1), w: +(x1 - x0).toFixed(1), h: +(y1 - y0).toFixed(1), op: +opacity(el).toFixed(2), fs: fs === null ? null : +fs.toFixed(1), txt: txt.slice(0, 48) });
+    }
+    return out;
   };
 </script>
