@@ -265,7 +265,7 @@
   // FREEZE: the tape plays. She sways on the beat; he is a statue with knees. "Rob says you lead!" He leads: two hops.
   const kneesO = (q, k = 1) => ({ footL: [6 * sin(q * 38) * k, 0], footR: [-6 * sin(q * 38 + 1) * k, 0], hipX: 4 * sin(q * 38) * k, shiver: 1.2 * k });
   const swayZ = (g, k = 1) => ({ hipX: 20 * sin(bar(g) * PI) * k, tilt: 5 * sin(bar(g) * PI) * k, hop: 9 * rise(g) * k, armR: [215 + 14 * sin(beat(g) * PI), -500, 250, -640 + 26 * abs(sin(beat(g) * PI))], handR: 'point' });
-  const freezeS = c => { const t = c.t, g = c.T, S0 = c.T - c.t, wP = c.w('problem'), wZ = c.w('Zoe'), wO = c.w('Otis'), wD = c.w('dance'), E0 = c.end, say = c.say('lead'), t1 = c.t - say.t, tB = wZ - .1, tC = t1 - .12, tD = t1 + 1.72, h1 = tD + .12, h2 = tD + .38;
+  const freezeS = c => { const t = c.t, g = c.T, S0 = c.T - c.t, wP = c.w('problem'), wZ = c.w('Zoe'), wO = c.w('Otis'), wD = c.w('dance'), E0 = c.end, say = c.say('lead'), t1 = c.t - say.t, tB = wZ - .1, tC = t1 - .12, tD = t1 + 1.45, h1 = tD + .12, h2 = tD + .38;
     const hop = q => 60 * (bmp(q, h1, h1 + .22) + bmp(q, h2, h2 + .22)), ox = q => 34 * (sm(q, h1, h1 + .22) + sm(q, h2, h2 + .22));
     _ots = t >= tB && t < tC ? 'z' : t >= tC && t < tD ? 'o' : t >= tD ? 'z' : '';
     const Ls = stud(c, { music: 1, boombox: 1, fog: .5 * sm(t, 0, 3), fogX: 300 });

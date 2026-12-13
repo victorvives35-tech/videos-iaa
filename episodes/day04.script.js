@@ -32,7 +32,7 @@
       sfx: [['rewind', 0, 0, .35], ['hudtick', 'Day', 0, .6], ['pop', 'hoodie', -.04, .5], ['pop', 'fly', -.04, .5], ['slidedown', 'You', -.05, .3], ['stamp', 'fly#2', -.08, .9], ['confirm', 'fly#2', .1, .7]] },
     // the consequence starts on the cut: we are back on his nose
     { id: 'lease', music: ['sneaky', .85], say: 'So the fly stays. With a lease. Clause one: the hoodie is never washed. Clause two: she is his bodyguard.', hi: { LEASE: '#9be564', NEVER: '#ff5d5d', BODYGUARD: '#9be564' }, pause: 0.55,
-      sfx: [['unroll', 'With', -.05, .7], ['thump', 'lease', .2, .4], ['swish', 'Clause', -.1, .5], ['scratch', 'never', -.05, .16], ['key', 'washed', .1, .5], ['stamp', 'washed', .42, .8], ['meow', 'washed', .6, .3], ['snap', 'Clause#2', .1, .4], ['fanfare', 'bodyguard', .25, .7], ['gulp', 'end', .25, .6]] },
+      sfx: [['unroll', 'With', -.05, .7], ['thump', 'With', .58, .4], ['swish', 'Clause', -.1, .5], ['buzz', 'Clause', .15, .25], ['thump', 'never', -.05, .6], ['scratch', 'washed', .12, .2], ['stamp', 'washed', .42, .8], ['meow', 'washed', .62, .3], ['buzz', 'Clause#2', -.1, .35], ['snap', 'Clause#2', .14, .4], ['ting', 'bodyguard', .1, .5], ['gulp', 'end', .25, .6]] },
     // noon. The studio is heard before it is seen; Zoe is already dancing with nobody
     { id: 'studio', cut: 'whip', dir: 'right', amb: 'studio', bridge: .4, music: 'romance', say: 'The first dance rehearsal. With Zoe, his crush. And Chad, her date.', hi: { ZOE: '#ff8fc7', CHAD: '#ff8a7a' }, pause: 0.2,
       sfx: [['step1', 'first', -.1, .6], ['step2', 'dance', .05, .6], ['swish', 'With', -.1, .5], ['step3', 'Zoe', .1, .5], ['squeak', 'crush', .15, .3], ['stomp', 'And', -.1, .6], ['boom', 'Chad', -.1, .5], ['stomp', 'date', .2, .7]] },
@@ -43,33 +43,33 @@
       sfx: [['fanfare', 'works', .3, .7], ['creak', 'end', .1, .4]] },
     // and bites: Zoe steps in for the first hold
     { id: 'bite', music: 'romance', say: 'A little too well. Nobody voted hoodie.', hi: { HOODIE: '#ff5d5d' }, pause: 1.75, drop: ['Nobody', -.15, 2.4],
-      sfx: [['step1', 0, .1, .6], ['step2', 0, .5, .6], ['sniff', 'little', .0, .8], ['slideup', 'well', .1, .3], ['step3', 'Nobody', -.3, .6], ['step4', 'Nobody', .0, .6], ['step1', 'voted', .0, .6], ['sad', 'hoodie', .25, .4], ['meow', 'end', -.1, .5], ['vox:planb', 'end', .42], ['run', 'end', 1.35, .5]] },
+      sfx: [['step1', 0, .1, .6], ['step2', 0, .34, .6], ['sniff', 'little', .08, .8], ['gasp', 'little', .34, .3], ['step3', 'well', .1, .5], ['step4', 'well', .32, .5], ['snap', 'Nobody', .02, .5], ['slidedown', 'voted', .0, .3], ['sad', 'hoodie', .25, .4], ['meow', 'end', -.1, .4], ['hmm', 'end', .1, .4], ['ding', 'end', .4, .4], ['vox:planb', 'end', .42], ['run', 'end', 1.35, .5]] },
     // Zoe solves it
     { id: 'broom', music: 'main', say: 'So they rehearse at the length of a broom.', hi: { BROOM: '#ffd23f' }, pause: 0.5,
-      sfx: [['swish', 0, .2, .6], ['slap', 'rehearse', -.05, .4], ['pop', 'broom', .1, .5], ['boombox', 'end', .28, .9]] },
+      sfx: [['swish', 0, .15, .6], ['slap', 'rehearse', -.05, .4], ['pop', 'broom', .1, .5], ['click', 'end', .26, .6], ['boombox', 'end', .28, .9]] },
     // problem one: the tape plays, and Rob's lie comes due
     { id: 'freeze', music: ['waltz', .8], say: 'One problem. Zoe thinks Otis can dance.', hi: { DANCE: '#ff8fc7' }, pause: 2.45,
-      sfx: [['wobble', 'problem', .1, .4], ['gulp', 'Otis', .1, .6], ['vox:lead', 'end', .25], ['squeak', 'end', 1.5, .4], ['squeak', 'end', 1.75, .4]] },
+      sfx: [['wobble', 'problem', .1, .4], ['gulp', 'Otis', .1, .6], ['vox:lead', 'end', .25], ['boing', 'end', 1.82, .4], ['thump', 'end', 2.04, .5], ['boing', 'end', 2.08, .4], ['thump', 'end', 2.3, .5]] },
     { id: 'extra', say: 'The lease covers security. Dancing costs extra.', hi: { EXTRA: '#ffd23f' }, pause: 1.25,
-      sfx: [['buzz', 'lease', 0, .4], ['key', 'Dancing', -.1, .5], ['cloth', 'end', .05, .6], ['plink', 'end', .5, .8], ['fanfare', 'end', .8, .6]] },
+      sfx: [['unroll', 0, .1, .5], ['ting', 'security', .0, .4], ['tap1', 'Dancing', .0, .6], ['tap2', 'Dancing', .22, .6], ['tap3', 'costs', .1, .6], ['cloth', 'end', .05, .6], ['plink', 'end', .5, .8], ['buzz', 'end', .8, .4]] },
     // THE TWIST: the tenant can dance
     { id: 'dance', music: ['waltz', 1.15], say: 'One coin later, the tenant leads.', hi: { TENANT: '#9be564' }, pause: 4.3,
-      sfx: [['snap', 'One', -.05, .4], ['swish', 'tenant', .0, .5], ['sparkle', 'leads', .3, .4], ['swoosh', 'end', .8, .5], ['vox:right', 'end', 1.9], ['sparkle', 'end', 3.2, .4]] },
+      sfx: [['slidedown', 'tenant', -.05, .35], ['cordpull', 'leads', .0, .7], ['gasp', 'leads', .12, .3], ['sparkle', 'leads', .3, .4], ['tap1', 'leads', 1.14, .5], ['tap2', 'leads', 1.5, .5], ['vox:right', 'end', 1.9], ['swoosh', 'end', 3.0, .5], ['sparkle', 'end', 3.2, .4]] },
     // problem two
     { id: 'lift', say: 'Then the dance needs a lift. Otis cannot lift a broom.', hi: { LIFT: '#ffd23f', BROOM: '#ff5d5d' }, pause: 0.75, drop: ['broom', .3, 3],
-      sfx: [['swish', 'Then', -.1, .5], ['pop', 'lift', .1, .5], ['creak', 'Otis', .0, .5], ['wobble', 'cannot', .0, .5], ['scratch', 'broom', .3, .5], ['thud', 'broom', .42, .8], ['tinkle', 'end', .3, .5]] },
+      sfx: [['swish', 'Then', -.1, .5], ['pop', 'needs', .0, .5], ['scratch', 'needs', .34, .15], ['creak', 'Otis', .0, .5], ['wobble', 'cannot', .0, .5], ['scratch', 'broom', .3, .5], ['thud', 'broom', .54, .8], ['clang', 'broom', .68, .35]] },
     { id: 'piano', music: 'none', say: 'Chad can lift the piano.', hi: { PIANO: '#ff8a7a' }, pause: 1.75,
-      sfx: [['pianolift', 'lift', -.1, .9], ['meow', 'piano', .3, .4], ['vox:got', 'end', .15], ['sting:fail', 'end', 1.2, .4]] },
+      sfx: [['pianolift', 'lift', -.1, .9], ['meow', 'lift', .2, .35], ['vox:got', 'end', .15], ['sting:fail', 'end', 1.2, .4]] },
     // the count nobody was showing
     { id: 'zero', say: 'And in four days, Otis has said zero words to Zoe.', hi: { ZERO: '#ff5d5d' }, pause: 3.75,
-      sfx: [['heartbeat', 'Otis', 0, .5], ['bwomp', 'zero', .0, .5], ['vox:say', 'end', .2], ['gulp', 'end', 2.85, .6], ['vox:eep', 'end', 3.2, .9]] },
+      sfx: [['pop', 0, 0, .4], ['pop', 0, .12, .4], ['pop', 0, .34, .4], ['pop', 0, .56, .4], ['tick', 'Otis', .0, .4], ['bwomp', 'zero', .0, .5], ['vox:say', 'end', .2], ['heartbeat', 'end', 1.7, .5], ['gulp', 'end', 2.85, .6], ['vox:eep', 'end', 3.2, .9]] },
     // the vote
-    { id: 'choice', cut: 'flash', say: 'So tomorrow, one thing changes.', sfx: [['riser', 0, 0, .4], ['swish', 'one', -.08, .5]] },
-    { id: 'optA', say: 'Talk. His first word to Zoe, ever.', hi: { TALK: '#ff8fc7' }, sfx: [['swish', 0, 0, .6], ['pop', 0, .1], ['gasp', 'first', .0, .4], ['heart', 'ever', .2, .35]] },
+    { id: 'choice', cut: 'flash', say: 'So tomorrow, one thing changes.', sfx: [['riser', 0, 0, .4], ['pop', 'one', -.1, .5], ['pop', 'one', .25, .5]] },
+    { id: 'optA', say: 'Talk. His first word to Zoe, ever.', hi: { TALK: '#ff8fc7' }, sfx: [['swish', 0, 0, .6], ['pop', 0, .1], ['bloop', 'first', .0, .5], ['heart', 'ever', .2, .35]] },
     { id: 'optB', say: 'Or gym. No words. Just muscles. Trainer: Chad.', hi: { GYM: '#ffd23f' }, sfx: [['swish', 0, 0, .6], ['pop', 'gym'], ['zip', 'No', .0, .6], ['boing', 'muscles', .05, .4], ['stomp', 'Trainer', .1, .5]] },
     { id: 'outro', say: 'One word. It is forever.', hi: { FOREVER: '#ff5d5d' }, pause: 0.2, sfx: [['swish', 0, 0, .5], ['ding', 'forever', .12, .5]] },
     // tomorrow, in one picture
     { id: 'tease', say: 'Tomorrow, the lift. And Chad is bringing backup.', hi: { LIFT: '#ffd23f', BACKUP: '#ff5d5d' }, tail: 2.3,
-      sfx: [['whoosh', 0, 0, .5], ['zip', 'And', -.1, .7], ['twinkle', 'bringing', .1, .5], ['sting:danger', 'backup', .1, .5], ['buzz', 'backup', .5, .4], ['gulp', 'end', .25, .6]] },
+      sfx: [['whoosh', 0, 0, .5], ['sparkle', 'lift', .0, .35], ['door', 'And', -.1, .5], ['swish', 'bringing', .0, .5], ['twinkle', 'bringing', .12, .5], ['sting:danger', 'backup', .1, .5], ['slidedown', 'backup', .6, .35], ['gulp', 'end', .25, .6], ['buzz', 'end', .55, .4], ['swish', 'end', 1.15, .45], ['swish', 'end', 1.75, .45]] },
   ],
 };
