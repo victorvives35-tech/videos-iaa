@@ -3,6 +3,49 @@
 const O1 = (o, t) => otis(o, t);                                                 // day 1: the full disaster
 const O2 = (o, t) => otis({ hair: 'cut', flies: 0, ...o }, t);                     // after HAIR won
 const O3 = (o, t) => otis({ hair: 'cut', flies: 0, teeth: '#ffffff', ...o }, t);   // after TEETH won
+/* ============================================================================================================
+   CAMERA REFERENCE (the sets themselves are documented at the top of engine/sets.js)
+
+   shot(c, keys, world, options?) -> SVG.   Puts the camera on `world` and returns the finished picture for the frame.
+     world    a Scene from SET.<location>(...)  -> every layer moves at its own rate (parallax), the background softens on close-ups,
+              the time-of-day grade and the practical lights are applied;   or a plain SVG string (one flat layer, as before).
+     keys     [[time, focusX, focusY, zoom, ease?, rotation?], ...]  or  [{ t, x, y, z, ease, r }, ...]      (time = seconds in the scene, c.t)
+              The focus point lands in the middle of the screen (540, 960). zoom 1 = the set as designed, 2 = close-up. rotation in degrees (dutch tilt).
+              ease belongs to the move that STARTS at that key: 'eio' (default, soft start and stop) | 'eo' (fast start, soft landing) | 'ei' | 'lin' | 'back' (overshoot)
+              | 'cut' (jump at the next key) | any function 0..1 -> 0..1.   One key = locked-off shot.  Zoom is interpolated geometrically (constant-speed push).
+     options  handheld: 0..1   subtle organic drift (default 0: locked shots are rock steady; .4 nervous scene, 1 documentary)
+              rot: degrees     constant tilt added to the keys
+              shake: [t0, duration, amplitude]   impact shake at scene time t0
+              dof: 0 | 2 | 4 | 7   background blur; default automatic (2 from zoom 1.7, 4 from zoom 2.4);  fgBlur: 0 | 1
+              near: svg        screen-space foreground on top of the set, under the grade (the shoulder of an over-the-shoulder shot: CAM.near)
+              vig: 0..1        vignette (close-ups)          grade: '#rrggbb' | 0   override / remove the scene's colour grade
+              view: [x, y, w, h]   render into a part of the screen (split screens; see split)
+              free: 1          let the camera leave the painted set (default: the focus is clamped to scene.bounds);  bounds: [x0, y0, x1, y1]
+
+   FRAMING HELPERS -> [focusX, focusY, zoom], spread them into a key.   A character position p = [feetX, feetY, scale = 1, sitting = 0].
+     CAM.wide()                 the set as designed                      CAM.full(p, k)     whole body
+     CAM.med(p, k)              waist up                                 CAM.cu(p, k)       close-up, the face sits above the subtitle zone
+     CAM.ecu(p, k)              eyes                                     CAM.two(a, b, k)   two-shot
+     CAM.group([p, p, p], k)    everybody                                CAM.insert(x, y, width, screenY?)   a prop or a hand; width = world units to show
+     CAM.ots(near, far, k)      over the shoulder of `near` onto `far`;  pair it with  { near: CAM.near(backViewSvg, side) }  (side -1 = bottom left, 1 = bottom right)
+     CAM.frame(x, y, zoom, screenY)   world point (x, y) at screen height screenY       CAM.push(framing, k)   the same framing k times closer
+     k (default 1) tightens (> 1) or loosens (< 1) any helper.   CAM.at(t, keys) -> [x, y, zoom, rotation]   CAM.head(p) -> [x, y, scale] of the head centre.
+
+   EXAMPLES
+     const L = SET.cafe(c.T, { angle: 'wide', time: 'dusk' }), o = [290, 1640, .9, 1], z = [790, 1640, .9, 1];          // sitting: 4th value 1
+     L.add(SET.cafeChair(290) + SET.cafeChair(790) + G(z[0], z[1], z[2], 0, zoe({ sit: 1 }, c)) + G(o[0], o[1], o[2], 0, O3({ sit: 1 }, c)) + SET.cafeTable(c.T));
+     shot(c, [[0, ...CAM.wide()], [1.2, ...CAM.two(o, z)], [c.w('smile'), ...CAM.two(o, z), 'eo'], [c.w('smile') + .3, ...CAM.cu(z)]], L)       // wide, drift in, punch in
+     shot(c, [[0, ...CAM.ots(o, z)]], SET.cafe(c.T, { angle: 'toStreet' }).add(...), { near: CAM.near(O3({ back: 1 }, c), -1), handheld: .4 })  // over Otis's shoulder
+     shot(c, [[0, ...CAM.med(p), 'eio', 0], [c.d, ...CAM.cu(p), 'eio', -7]], L, { handheld: .6, vig: .4 })                                      // slow push with a dutch tilt
+     shot(c, [[0, x0, 1000, 1.05, 'lin'], [c.d, x1, 1000, 1.05]], SET.street(c.T, { time: 'dusk' }).add(runner))                                // side-scrolling walk
+     shot(c, [[0, ...CAM.insert(...L.at.tank, 420)]], L)                                                                                        // insert of a prop
+     split([v => shot(c, keysA, sceneA, { view: v }), v => shot(c, keysB, sceneB, { view: v })], { dir: 'h', k: eo(c.t / .3) })                // split screen
+
+   split(panels, { dir: 'v' side by side | 'h' stacked (any number of panels) | 'diag' (two), k: 0..1 slide-in, gap, col, slant, id }) -> SVG
+     each panel is a function view => art (give the view to shot) or a ready SVG string.
+   zoom(inner, fx, fy, z, tx, ty)   the old static helper, unchanged.
+   Safe zones: interface y 40-190, subtitles y 1290-1520, faces between y 260 and 1250: the CAM helpers frame for that.
+   ============================================================================================================ */
 // ---------- camera ----------
 const CAM = (() => {
   const EASE = { lin: t => t, eo, eio, back, ei: t => t * t * t, cut: t => t < 1 ? 0 : 1 };
@@ -48,8 +91,8 @@ const shot = (c, keys, world, o = {}) => {
   if (!sc) return `<g transform="${tf(1)}">${world}</g>` + (o.near || '') + (o.vig ? `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="url(#vig)" opacity="${o.vig}"/>` : '');
   const grade = o.grade === 0 ? '' : o.grade ? `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="${o.grade}" style="mix-blend-mode:multiply"/>` : sc.gradeSvg(v[0], v[1], v[2], v[3]);
   let out = `<defs>${sc.defs}</defs>`, run = '', runP = null, runF = 0, graded = false;
-  const flush = () => { if (run) out += `<g transform="${tf(runP)}"${runF ? ` filter="url(#sdof${runF})"` : ''}>${run}</g>`; run = ''; };
-  for (const l of sc.layers()) { const bl = l.p < 1 && dof ? (dof >= 6 ? 7 : dof >= 3 ? 4 : 2) : l.id === 'fg' && (o.fgBlur == null ? z >= 1.25 : o.fgBlur) ? 2 : 0;
+  const flush = () => { if (run) out += runF ? `<g filter="url(#sdof${runF})"><g transform="${tf(runP)}">${run}</g></g>` : `<g transform="${tf(runP)}">${run}</g>`; run = ''; };
+  for (const l of sc.layers()) { const bl = l.p < 1 && l.id !== 'sky' && dof ? (dof >= 6 ? 7 : dof >= 3 ? 4 : 2) : l.id === 'fg' && (o.fgBlur == null ? z >= 1.25 : o.fgBlur) ? 2 : 0;
     if (l.id === 'glow') { flush(); out += (o.near || '') + grade + `<g transform="${tf(l.p)}" style="mix-blend-mode:screen">${l.svg}</g>`; graded = true; continue; }
     if (l.p !== runP || bl !== runF) { flush(); runP = l.p; runF = bl; } run += l.svg; }
   flush(); if (!graded) out += (o.near || '') + grade;

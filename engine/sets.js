@@ -119,7 +119,7 @@ const SET = (() => {
     + `<radialGradient id="sgT"><stop offset="0" stop-color="#8fe9ff" stop-opacity=".85"/><stop offset="1" stop-color="#5a8fff" stop-opacity="0"/></radialGradient>`
     + `<radialGradient id="sgP"><stop offset="0" stop-color="#ff9fd0" stop-opacity=".85"/><stop offset="1" stop-color="#ff5d9e" stop-opacity="0"/></radialGradient>`
     + `<radialGradient id="sgK"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>`
-    + [2, 4, 7].map(b => `<filter id="sdof${b}" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="${b}"/></filter>`).join('');
+    + [2, 4, 7].map(b => `<filter id="sdof${b}" filterUnits="userSpaceOnUse" x="-40" y="-40" width="1160" height="2000"><feGaussianBlur stdDeviation="${b}"/></filter>`).join('');
 
   // ---------- time of day ----------
   const TM = {
@@ -581,7 +581,7 @@ const SET = (() => {
       const lx = (o.chairX || 600) + 60 - k * 330, ly = 330 + k * 60;
       front = dentLamp(t, lx + 240, lx + 70, ly, lampOn, m).replace(/<path d="M[^"]*Z" fill="#fff9d6"[^>]*>/, '') + (o.tray === 0 ? '' : G(1010, 1190, 1, 0, L('M150,340 V40 H0', S, 22) + L('M150,340 V40 H0', '#cfd3e6', 10) + R(-150, -20, 300, 44, 12, '#cfd3e6', 7) + L('M-110,-20 v-70 M-70,-20 v-100 M-30,-20 v-60 M20,-20 v-110 M70,-20 v-50', S, 9) + C(110, -44, 24, '#ff8fc7', 5)));
       if (lampOn) { mid += poly(`M${lx + 20},${ly + 90} L${lx - 160},${ly + 560} L${lx + 300},${ly + 560} L${lx + 150},${ly + 60}Z`, '#fff9d6', .28); glw = gl(lx + 70, ly + 20, 190, 'sgK', .3); }
-      if (fgOn) fg = G(1190, 2040, 1, 0, R(-200, -700, 380, 700, 30, dk('#ffffff', .45), 9) + R(-240, -760, 460, 80, 20, dk('#cfd3e6', .4), 9));
+      if (fgOn) fg = G(1290, 2060, 1, 0, R(-200, -700, 380, 700, 30, dk('#ffffff', .45), 9) + R(-240, -760, 460, 80, 20, dk('#cfd3e6', .4), 9));
       sc.at = { chair: [o.chairX || 600, FL + 320], head: [(o.chairX || 600) - 130 - k * 300, 760 + k * 200], stand: [880, 1700], left: [200, 1700], right: [880, 1700], pearl: [880, 1700], tray: [1010, 1170], window: [220, 520] };
     } else if (a === 'tray') {                         // insert: the tray of instruments (author adds the hand in 'act')
       sc.L.bg = band(Y0, OH, '#a9ddd2') + band(1500, OH, '#8fc7bc') + hl(1500, dk('#8fc7bc', .3), 8);
@@ -757,7 +757,7 @@ const SET = (() => {
   }
   // a phone held up in front of a softened background. o: { bg: scene | svg, x, y, s, tilt, thumb: 1, dim: .45 }
   function phoneView(screen, o = {}) { const s = o.s || 1.5, x = o.x == null ? 540 : o.x, y = o.y == null ? 900 : o.y, bg = o.bg ? `<g filter="url(#sdof7)">${o.bg}</g><rect width="${W}" height="${H}" fill="#15131f" opacity="${o.dim == null ? .45 : o.dim}"/>` : '';
-    return `<defs>${DEFS}</defs>` + bg + sh(x + 30, y + 40, 300 * s, 560 * s, .25) + phone(x, y, s, o.tilt || 0, screen) + (o.thumb === 0 ? '' : G(x + 236 * s, y + 210 * s, s, (o.tilt || 0) - 12, R(-110, -44, 260, 88, 44, o.skin || '#f3c7a1', 8) + L('M-84,-14 q16,-12 34,-4', 'rgba(255,255,255,.5)', 7))); }
+    return `<defs>${DEFS}</defs>` + bg + phone(x, y, s, o.tilt || 0, screen) + (o.thumb === 0 ? '' : G(x + 236 * s, y + 210 * s, s, (o.tilt || 0) - 12, R(-110, -44, 260, 88, 44, o.skin || '#f3c7a1', 8) + L('M-84,-14 q16,-12 34,-4', 'rgba(255,255,255,.5)', 7))); }
 
   return { Scene, TM, ORDER, DEPTH, bedroom, doorway, bathroom, street, barbershop, barberChair, dentist, waitingRoom, cafe, cafeTable, cafeChair, parasolTable, pigeon, stringLights, chatScreen, chat, videoCall, phoneView, facades, dentChair: dentChairF, dentChairSide, fishTank, mirrorProp, sinkProp,
     kit: { box, band, wall, wallpaper, tilesPat, planks, tilesFloor, baseboard, topShade, shaft, motes, clock, ledClock, fan, skyL, cityL, winFrame, curtains, blinds, walker, car, tree, leaves, steamUp, frameArt, sh, gl, dk, mixc, flick, pizzaTower, calendarProp, invitePin, notePin, tvScreen, drip, lampPost, rowsY, hash, neon, awning, glass, clippings, bulbs, notes, pizzaPoster, bedProp, trophy, cactus, doorLeaf } };
