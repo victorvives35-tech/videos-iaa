@@ -480,6 +480,18 @@ SFX = {
  # crowd, for the wedding
  'applause': ('Small group of people applauding with one cheer, indoors, short', 2.0, 'voice'),
  'crowdgasp': ('Small crowd gasping in shock all at once, indoors, short', 1.0, 'voice'),
+ # day 1 (series bible 9.1)
+ 'clang': ('Metal kitchen colander landing on a head, single short hollow metallic clang, cartoon, dry', 0.6, 'comic'),
+ 'plink': ('Single small coin bouncing once on a wooden floor, tiny bright metallic plink, dry, very short', 0.5, 'musical'),
+ 'tinkle': ('One small shard of glass falling into a porcelain sink, short delicate glass tinkle, dry', 0.7, 'foley'),
+ 'bloop': ('Smartphone text deleted, single short soft descending bloop, user interface sound, dry', 0.5, 'ui'),
+ 'bwomp': ('Sad low synth power-down bwomp, video game meter starting at zero, single short descending note', 0.7, 'comic'),
+ 'purr': ('Cat purring contentedly, close microphone, short', 1.5, 'voice'),
+ # day 2 (series bible 9.1)
+ 'cordpull': ('Pull cord starter of a small petrol engine yanked once, ratchet zip, engine does not start yet, dry, short', 0.6, 'foley'),
+ 'burp': ('Single short cartoon burp, small and comedic, dry', 0.5, 'comic'),
+ 'mwah': ('Chef kiss, single loud lip smack kiss mwah, dry, close', 0.5, 'comic'),
+ 'opera': ('Italian opera tenor aria playing from a small tinny old transistor radio, joyful, lo-fi, narrow band', 6.0, 'loop'),
 }
 # one generation cut into single events: name -> (prompt, seconds, how many events, category); the events become name1..nameN
 SFX_SLICED = {'step': ('Four separate slow footsteps of sneakers on a wooden floor, close microphone, dry, a clear silence between each step', 3.0, 4, 'foley'),

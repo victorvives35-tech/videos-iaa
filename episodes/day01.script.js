@@ -15,7 +15,7 @@
     b: { word: 'ROOM', col: '#7fd8ff', sub: 'He cleans the biohazard.' } },
   scenes: [
     { id: 'hook', nohud: 1, say: 'This man is hiding from an envelope. [deadpan] The envelope is winning.', hi: { 'ENVELOPE': '#ffd23f', 'WINNING': '#ff5d5d' },
-      sfx: [['slide', 0, 0, .7], ['whoosh', .12, 0, .5], ['clang', .62], ['heartbeat', 'hiding', -.1, .5], ['wobble', 'winning.', -.42, .45], ['sting:button', 'end', .2], ['meow', 'end', .7, .5]], pause: .95 },
+      sfx: [['slide', 0, 0, .7], ['whoosh', .3, 0, .5], ['clang', .9], ['heartbeat', 'hiding', -.1, .5], ['wobble', 'winning.', -.42, .45], ['sting:button', 'end', .2], ['meow', 'end', .7, .5]], pause: .95 },
     { id: 'days', nohud: 1, music: 'sneaky', say: 'He has not gone outside in forty-one days.', hi: { 'FORTY-ONE': '#ff5d5d' },
       sfx: [['cloth', .05, 0, .5], ['tick', 'forty-one', 0], ['tick', 'forty-one', .16], ['tick', 'forty-one', .32], ['squeak', 'end', .15, .4], ['pop', 'end', .5], ['gasp', 'end', .72, .5]], pause: .95 },
     { id: 'fly', nohud: 1, say: 'A fly lives in his hair. She pays rent.', hi: { 'FLY': '#9be564', 'RENT': '#ffd23f' },
@@ -48,6 +48,6 @@
     { id: 'optA', say: 'HAIR: he finally faces a barber.', hi: { 'HAIR:': '#ff9f1c' }, sfx: [['pop', 0], ['snap', 'barber.', .2, .45]] },
     { id: 'optB', say: 'Or ROOM: he cleans up this biohazard.', hi: { 'ROOM:': '#7fd8ff' }, sfx: [['pop', 'ROOM:'], ['wobble', 'biohazard.', .3, .4]] },
     { id: 'outro', say: 'Comment one word. The winner becomes day two. Every change is forever. Zoe calls at six.', hi: { 'ONE': '#ffd23f', 'WORD': '#ffd23f', 'FOREVER': '#ff5d5d', 'SIX': '#ff5d5d' },
-      sfx: [['ding', 'forever.', .12, .5], ['vibrate', 'Zoe', -.3, .5], ['notif', 'Zoe', .05, .5]], tail: 3.2 },
+      sfx: [['ding', 'forever.', .12, .5], ['vibrate', 'end', .25, .5], ['notif', 'end', .6, .6]], tail: 3.6 },
   ],
 };
