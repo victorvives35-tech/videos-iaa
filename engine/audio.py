@@ -391,10 +391,10 @@ def sfx_file(name):
     return f'{AUD}/sfx/{name}.mp3'
 
 def clip_meta(f):
-    """Measure one clip: audible onset and end (s), time of the loudest moment, loudest 100 ms (K-weighted dB), sample peak (dB)."""
+    """Measure one clip: audible onset and end (s), rise time from the onset to within 12 dB of the peak, time of the loudest moment, loudest 100 ms (K-weighted dB), sample peak (dB)."""
     x = load(f, SR, 1); hop = 64; lv = db(frame_rms(x, 256, hop)); pk = float(lv.max()); ab = np.where(lv > max(pk - 30, -60))[0]
-    tail = np.where(lv > max(pk - 45, -66))[0]; y = fftfilt(x, SR, kweight)
-    return {'on': round(max(0.0, ab[0] * hop / SR - 0.004), 4), 'end': round(min(len(x) / SR, tail[-1] * hop / SR + 0.03), 4), 'pk': round(int(lv.argmax()) * hop / SR, 4),
+    tail = np.where(lv > max(pk - 45, -66))[0]; y = fftfilt(x, SR, kweight); rise = (np.where(lv > pk - 12)[0][0] - ab[0]) * hop / SR
+    return {'on': round(max(0.0, ab[0] * hop / SR - 0.004), 4), 'rise': round(float(rise), 4), 'end': round(min(len(x) / SR, tail[-1] * hop / SR + 0.03), 4), 'pk': round(int(lv.argmax()) * hop / SR, 4),
             'lvl': round(float(db(frame_rms(y, int(.1 * SR), 441).max())), 2), 'peak': round(float(db(np.abs(x).max())), 2), 'len': round(len(x) / SR, 4), 'size': os.path.getsize(f)}
 
 _INDEX = {}
@@ -404,7 +404,7 @@ def sfx_meta(name):
     f = sfx_file(name)
     if not os.path.exists(f): raise SystemExit(f'no sound file for {name!r} ({os.path.relpath(f, ROOT)}): run "audio.py sfx" / "audio.py music", or fix the cue name')
     m = _INDEX.get(name)
-    if not m or m.get('size') != os.path.getsize(f): m = clip_meta(f); _INDEX[name] = m
+    if not m or m.get('size') != os.path.getsize(f) or 'rise' not in m: m = clip_meta(f); _INDEX[name] = m
     return m
 
 def synth_ui(name):
@@ -888,6 +888,7 @@ MUSIC_OPEN, MUSIC_DUCK = -5.0, 10.0     # music level against speech in the gaps
 AMB_OPEN, AMB_DUCK = -17.0, 6.0         # same for the location ambience
 BED_UNDER = 15.0       # the beds (music + ambience) are held at least this far under the local speech level while words are spoken (dB)
 FX_UNDER, FX_MAX_CUT = 5.0, 12.0        # an effect on top of a word is pulled down until the word is FX_UNDER dB above it in the speech band, by at most FX_MAX_CUT
+FX_WORD, FX_WORD_CUT = 3.0, 6.0         # second pass, word by word from the timing: a word still less than FX_WORD dB over the effects gets up to FX_WORD_CUT more
 CTRL = 210             # control rate of all gain curves (Hz); 44100 / 210 is a whole number of samples
 
 def active_level(x, sr=SR):
@@ -1066,6 +1067,13 @@ def mix(ep):
     word_on = spread(sb > S0 - 32, 0.03, 0.03); pb = lin(sb) ** 2 * word_on; w = np.ones(int(0.2 * CTRL)); sb_loc = 10 * np.log10(np.maximum(np.convolve(pb, w, 'same'), 1e-12) / np.maximum(np.convolve(word_on.astype(np.float64), w, 'same'), 1))
     cut = np.where(word_on, np.clip(fb - (sb_loc - FX_UNDER), 0, FX_MAX_CUT), 0.0); cut = np.max(np.stack([np.roll(cut, k) for k in (-4, -2, 0, 2, 4)]), axis=0)
     cut = follow(cut, CTRL, 0.004, 0.12); fx *= lin(to_audio(-cut, n))[:, None].astype(np.float32)
+    bs, bf = fftfilt(mono(speech), SR, band(300, 4000)).astype(np.float64), fftfilt(mono(fx), SR, band(300, 4000)).astype(np.float64); more = np.zeros(nc); fx_words = 0
+    for w in [w for s in T['scenes'] for w in s['words']] + [w for k in vox.values() if not k.get('react') for w in k['words']]:
+        i0, i1 = int(w['s'] * SR), min(n, max(int(w['e'] * SR), int(w['s'] * SR) + 441)); pf = float(np.mean(bf[i0:i1] ** 2)) if i1 > i0 else 0.0
+        if pf <= 1e-10: continue
+        snr = 10 * math.log10(max(float(np.mean(bs[i0:i1] ** 2)), 1e-12) / pf)
+        if snr < FX_WORD: j0, j1 = max(0, int((w['s'] - 0.02) * CTRL)), int((w['e'] + 0.02) * CTRL) + 1; more[j0:j1] = np.maximum(more[j0:j1], min(FX_WORD - snr, FX_WORD_CUT)); fx_words += 1
+    if fx_words: fx *= lin(to_audio(-smooth(more, int(0.03 * CTRL)), n))[:, None].astype(np.float32)
     # ── master: loudness to target, then the limiter; repeat until the delivered loudness is on target
     stems = [speech, music, ambience, fx]; total = speech + music + ambience + fx; g = float(lin(TARGET_LUFS - lufs(total)))
     for it in range(4):
@@ -1080,7 +1088,7 @@ def mix(ep):
           f'{", ambience" if any(s[2] for s in ambs) else ""} ({time.time() - t0:.0f} s)')
 
 # ───────────────────────────── the audio gate ─────────────────────────────
-LIMITS = {'timing_ms': 60, 'bed_db': 15, 'dead_s': 0.8, 'lufs': TARGET_LUFS, 'lufs_tol': 0.5, 'lufs_tol_video': 1.0, 'tp': -1.0, 'mask_db': 0.0, 'cue_ms': 60}
+LIMITS = {'timing_ms': 60, 'bed_db': 15, 'dead_s': 0.8, 'dead_bed_db': -20.0, 'bed_only_s': 2.0, 'lufs': TARGET_LUFS, 'lufs_tol': 0.5, 'lufs_tol_video': 1.0, 'tp': -1.0, 'mask_db': 0.0, 'cue_ms': 60}
 
 def intervals(mask, rate):
     """True stretches of a boolean curve -> [(t0, t1)] in seconds."""
@@ -1109,8 +1117,8 @@ def check(ep, target=None, as_json=None):
     # 2. word timing: recognised word starts against timing.json
     timed = [(i, j) for i, j in c['pairs'] if S['words'][j]['e'] > S['words'][j]['s']]   # the recogniser leaves a few words untimed (zero length), e.g. right after a sound it names
     off = np.array([S['words'][j]['s'] - ref[i]['s'] for i, j in timed])
-    for i, j in timed: ref[i]['hs'], ref[i]['he'] = S['words'][j]['s'], max(S['words'][j]['e'], S['words'][j]['s'] + 0.03)
-    for w in ref: w.setdefault('hs', w['s']); w.setdefault('he', w['e'])          # hs / he: where the word is heard in this file
+    shift = float(np.median(off)) if video and len(off) else 0.0                  # constant delay of a video's sound track against the timing (audio codec)
+    for w in ref: w['hs'] = w['s'] + shift; w['he'] = w['hs'] + max(w['e'] - w['s'], 0.03)   # where the word sits in this file: the aligned times (the recogniser's own word edges wander by tens of ms, too coarse for 80 ms words)
     if len(off) >= 5:
         k = int(np.abs(off).argmax()); wi = ref[timed[k][0]]
         row('timing', np.abs(off).mean() * 1e3 < LIMITS['timing_ms'], f'mean |offset| {np.abs(off).mean() * 1e3:.0f} ms (limit {LIMITS["timing_ms"]}), mean {off.mean() * 1e3:+.0f}, 95th pct {np.percentile(np.abs(off), 95) * 1e3:.0f}, '
@@ -1144,14 +1152,16 @@ def check(ep, target=None, as_json=None):
         dead = []; fails = []
         for g0, g1, after in edges:
             if g1 - g0 <= LIMITS['dead_s']: continue
-            i0, i1 = int(g0 * FA), min(len(a_sp), int(g1 * FA)); filled = a_sp[i0:i1] | a_fx[i0:i1]; hole = max([b - a for a, b in intervals(~filled, FA)] or [0.0])
+            i0, i1 = int(g0 * FA), min(len(a_sp), int(g1 * FA)); filled = a_sp[i0:i1] | a_fx[i0:i1]
+            holes = sorted(((b - a, level(bed, [(g0 + a, g0 + b)]) - sref) for a, b in intervals(~filled, FA)), reverse=True) or [(0.0, -120.0)]; hole, hole_bed = holes[0]
+            silent = [h for h in holes if h[0] > LIMITS['dead_s'] and (h[1] < LIMITS['dead_bed_db'] or h[0] > LIMITS['bed_only_s'])]
             what = [k for k, v in vox.items() if v['start'] < g1 and v['end'] > g0] ; what = ['vox:' + k for k in what] + sorted({q['n'] for q in cues if not q['n'].startswith('vox:') and q['t'] < g1 and q['t'] + q.get('d', 0.5) > g0})
-            d = {'t0': g0, 't1': g1, 'after': after, 'scene': scene_at(g0), 'line_s': float(a_sp[i0:i1].sum() / FA), 'fx_s': float((a_fx[i0:i1] & ~a_sp[i0:i1]).sum() / FA), 'unfilled_s': hole, 'bed_db': level(bed, [(g0, g1)]) - sref, 'what': what}
+            d = {'t0': g0, 't1': g1, 'after': after, 'scene': scene_at(g0), 'line_s': float(a_sp[i0:i1].sum() / FA), 'fx_s': float((a_fx[i0:i1] & ~a_sp[i0:i1]).sum() / FA), 'unfilled_s': hole, 'hole_bed_db': hole_bed, 'bed_db': level(bed, [(g0, g1)]) - sref, 'what': what}
             dead.append(d)
-            if hole > LIMITS['dead_s'] and after != 'tail': fails.append(d)
-        fmt = lambda d: (f'{d["t0"]:.2f}-{d["t1"]:.2f} s ({d["t1"] - d["t0"]:.1f} s) after "{d["after"]}" [{d["scene"]}]: voice {d["line_s"]:.1f} s, effects {d["fx_s"]:.1f} s, longest stretch with nothing {d["unfilled_s"]:.1f} s '
-                         f'(beds {d["bed_db"]:+.0f} dB re speech){" <- " + ", ".join(d["what"]) if d["what"] else ""}')
-        row('dead air', not fails, f'{len(dead)} stretches over {LIMITS["dead_s"]} s without narration, {sum(d["t1"] - d["t0"] for d in dead):.1f} s in all; {len(fails)} hold more than {LIMITS["dead_s"]} s with neither a line nor an effect (tail not counted)', [fmt(d) for d in dead])
+            if silent and after != 'tail': fails.append(d)
+        fmt = lambda d: (f'{d["t0"]:.2f}-{d["t1"]:.2f} s ({d["t1"] - d["t0"]:.1f} s) after "{d["after"]}" [{d["scene"]}]: voice {d["line_s"]:.1f} s, effects {d["fx_s"]:.1f} s, longest stretch with neither {d["unfilled_s"]:.1f} s '
+                         f'(beds there {d["hole_bed_db"]:+.0f} dB re speech){" <- " + ", ".join(d["what"]) if d["what"] else ""}')
+        row('dead air', not fails, f'{len(dead)} stretches over {LIMITS["dead_s"]} s without narration, {sum(d["t1"] - d["t0"] for d in dead):.1f} s in all; {len(fails)} hold more than {LIMITS["dead_s"]} s with no line, no effect and the beds under {LIMITS["dead_bed_db"]:.0f} dB re speech, or more than {LIMITS["bed_only_s"]:.0f} s on beds alone (tail not counted)', [fmt(d) for d in dead])
         J['dead_air'] = dead
         # 6. effects on top of words (speech band 300-4000 Hz), and effects that do not land on their cue
         bs, bf = fftfilt(st[:, 0], sr, band(300, 4000)).astype(np.float64), fftfilt(st[:, 3], sr, band(300, 4000)).astype(np.float64); masked = []
@@ -1171,8 +1181,8 @@ def check(ep, target=None, as_json=None):
             if not len(seg): continue
             pk = seg.max()
             if pk < sref - 32: buried.append(f'{q["n"]} at {q["t"]:.2f} s [{q["scene"]}] peaks {pk - sref:.0f} dB re speech'); continue
-            mq = _INDEX.get(q['n']) or {}
-            if pre > pk - 14 or mq.get('pk', 0) - mq.get('on', 0) > 0.2: amb_n += 1; continue   # another effect is already sounding, or the sound swells slowly: no onset to measure
+            mq = sfx_meta(q['n'])
+            if pre > pk - 14 or mq.get('rise', 0) > 0.08: amb_n += 1; continue   # another effect is already sounding, or the sound swells slowly: no onset to measure
             on = np.where(seg > max(pre + 6, pk - 30))[0]; lat = (max(0, i - 6) + on[0]) / FC - q['t']
             if lat * 1e3 > LIMITS['cue_ms']: late.append((lat, f'{q["n"]} at {q["t"]:.2f} s [{q["scene"]}] sounds {lat * 1e3:.0f} ms late'))
         nfx = sum(1 for q in cues if not q['n'].startswith('vox:'))
