@@ -267,7 +267,7 @@ function capMerge(pieces) {
       const late = p.s - b.e > CAP.reveal, last = b.lines[b.lines.length - 1], wJoin = capWidth(last.concat(p.words)) + CAP.size * .25 * (last.length ? 1 : 0);
       const fr = late ? p.s - CAP.lead : b.from;                           // everything after a held-back phrase waits with it
       if (wJoin <= CAP.oneLine) { last.push(...p.words); done = true; }
-      else if (b.lines.length < CAP.maxLines && capWidth(p.words) <= CAP.maxW) { b.lines.push(p.words.slice()); done = true; }
+      else if (!b.who && b.lines.length < CAP.maxLines && capWidth(p.words) <= CAP.maxW) { b.lines.push(p.words.slice()); done = true; }   // a character line never stacks: its speaker chip sits above it and would leave the zone
       if (done) { b.words = b.lines.flat(); b.e = p.e; if (fr != null) { b.from = fr; p.words.forEach(w => { w.from = fr; }); } }
     }
     if (!done) blocks.push({ ...p, lines: two ? lay.lines.map(l => l.slice()) : [p.words.slice()], closed: two, words: p.words.slice() });
