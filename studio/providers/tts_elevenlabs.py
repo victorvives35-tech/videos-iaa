@@ -26,4 +26,5 @@ class ElevenLabsTTS:
                                      {"xi-api-key": self.key, "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=120) as r:
             pcm = np.frombuffer(r.read(), dtype="<i2")
-        return pcm.astype(np.float32) / 32768.0, SR
+        audio = pcm.astype(np.float32) / 32768.0
+        return audio, SR, [(text, 0.0, len(audio) / SR)]

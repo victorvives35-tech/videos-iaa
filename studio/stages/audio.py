@@ -67,6 +67,8 @@ def run(ep):
     for s in ep.shots:
         for cue in s["sfx"]:
             name, _, at = str(cue).partition("@")
+            at, _, where = at.partition("~")
+            name += ("~" + where) if where else ""
             at = float(at) if at else 0.0
             x = synth.sfx(name, rng, tmap[s["id"]]["dur"] - at)
             synth.place(fx, x if x.ndim == 2 else synth.stereo(x, rng.uniform(-0.25, 0.25)), tmap[s["id"]]["start"] + at)

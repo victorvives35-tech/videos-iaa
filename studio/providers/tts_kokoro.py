@@ -24,18 +24,22 @@ class KokoroTTS:
         return self._voices[name]
 
     def synth(self, text, voice):
-        """voice: {voice: am_michael, speed: 0.94}. Returns (mono float32, sample_rate)."""
-        style, out = self._voice(voice["voice"]), []
+        """voice: {voice: am_michael, speed: 0.94}.
+        Returns (mono float32, sample_rate, marks) where marks = [(sentence, start_s, end_s)]."""
+        style, out, marks, pos = self._voice(voice["voice"]), [], [], 0
+        gap = np.zeros(int(0.22 * SR), np.float32)
         for sentence in re.split(r"(?<=[.!?…])\s+", text.strip()):
             if not re.search(r"\w", sentence):
-                out.append(np.zeros(int(0.35 * SR), np.float32))  # a bare "..." is a beat
-                continue
-            ids = self.tok.tokenize(self.tok.phonemize(sentence))[:500]
-            audio = self.sess.run(None, {"input_ids": np.array([[0, *ids, 0]], dtype=np.int64),
-                                         "style": style[len(ids)],
-                                         "speed": np.array([voice.get("speed", 1.0)], dtype=np.float32)})[0].squeeze()
-            out += [_trim(audio), np.zeros(int(0.22 * SR), np.float32)]
-        return np.concatenate(out[:-1] if len(out) > 1 else out), SR
+                audio = np.zeros(int(0.35 * SR), np.float32)  # a bare "..." is a beat
+            else:
+                ids = self.tok.tokenize(self.tok.phonemize(sentence))[:500]
+                audio = _trim(self.sess.run(None, {"input_ids": np.array([[0, *ids, 0]], dtype=np.int64),
+                                                   "style": style[len(ids)],
+                                                   "speed": np.array([voice.get("speed", 1.0)], dtype=np.float32)})[0].squeeze())
+                marks.append((sentence, pos / SR, (pos + len(audio)) / SR))
+            out += [audio, gap]
+            pos += len(audio) + len(gap)
+        return np.concatenate(out[:-1]), SR, marks
 
 
 def _trim(a, thresh=0.01, pad=int(0.04 * SR)):

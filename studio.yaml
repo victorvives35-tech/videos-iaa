@@ -7,7 +7,7 @@ video:
   height: 1080
   fps: 24
   burn_subtitles: true
-  target_minutes: [10, 18]
+  target_minutes: [8, 18]
 
 providers:
   tts: kokoro            # kokoro (local, free) | elevenlabs (needs ELEVENLABS_API_KEY)

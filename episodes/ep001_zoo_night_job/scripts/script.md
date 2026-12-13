@@ -2,271 +2,239 @@
 
 *IMPOSSIBLE JOBS — ep001*
 
-Broke and out of options, Eli Ward takes a cash night-security job at a remote preserve with six strange rules. The cameras show no cages. By 3:12 a.m. he understands why the count must always be fourteen: he is not the guard. He is the exhibit.
+Broke and out of options, Eli Ward takes a cash night-security job at a remote preserve with five rules. The cameras show no cages, the bell rings when he stops walking, and a voice on the phone keeps him alive. By 3:12 a.m. he understands the count of fourteen: he is not the guard. He is the exhibit.
 
 
 ## s01_cold_open  (hook)
 
-At three twelve in the morning, a security camera showed me thirteen things standing outside my office... watching me through the glass.
+At three twelve in the morning, the phone on my desk rang.
 
-But when I looked up at the actual window... there was nothing there. Just the dark, and my own reflection.
+**PHONE:** "Don't turn around."
 
-And rule number two said: when the cameras and your eyes disagree... trust the cameras.
+So I looked at camera fourteen. That's me, at the desk. And that... is standing right behind me.
 
-My name is Eli Ward. I take the jobs nobody else will. This is the one that started it.
+## s02_the_job  (the_job)
 
-## s02_the_offer  (the_job)
+Three weeks earlier, I was two months behind on rent. Then a staffing agency I'd never heard of sent me one email.
 
-Three weeks earlier, I was two months behind on rent, and one bad day away from living in my car.
+Night security. Remote wildlife preserve. Four thousand a week, cash. No interview. No address. Just coordinates.
 
-Then I got an email from a staffing agency I had never signed up for.
+Six hours of driving.
 
-Night security. Remote wildlife preserve. Four thousand dollars a week, paid in cash.
+For the last forty miles, my map showed nothing. No road. No me.
 
-No interview. No address. Just a set of coordinates... and one line at the bottom.
+And at the end of nothing... there was a gate.
 
-It said: you were recommended. I didn't know anyone who would recommend me for anything.
+A woman named Marlowe handed me a uniform, a flashlight, and a laminated card. She never once looked at the trees.
 
-I should have asked more questions. Instead, I packed a bag.
+## s03_the_rules  (the_rules)
 
-## s03_the_drive  (the_job)
+Five rules.
 
-The drive took six hours. The last forty miles weren't paved.
+One. Walk the loop every hour. Count the residents. The count is always fourteen.
 
-Somewhere along that road, my phone's map went blank. Not no signal. Blank. A smooth green nothing, where the road, and I, were supposed to be.
+Two. The cameras are always right. If your eyes disagree... trust the cameras.
 
-The trees got taller. The radio turned to static. And then, at the very end of the road...
+Three. Keep your light on the path. Never point it into an enclosure.
 
-...there was a gate. No sign. No name. Just iron bars, twenty feet high.
+Four. If the bell rings, do not go to the feeding station.
 
-A woman was waiting for me. She introduced herself as Ms. Marlowe, the day supervisor.
+Five. If the phone rings, answer it. Do exactly what it says.
 
-She kept checking the sky. The sun was going down, and she clearly did not want to be here when it did.
+I asked what kind of animals they kept.
 
-## s04_orientation  (the_rules)
+**MARLOWE:** "Residents, Mister Ward. And they don't like to be kept waiting."
 
-She handed me a uniform, an access card, and a flashlight.
+She was gone before the sun was. The gate locked behind her.
 
-**MARLOWE:** "Fourteen residents. One guard. You walk the loop once an hour, and you count them."
+My office sat in the dead center of the park. Glass on all four sides.
 
-The security office sat in the exact center of the park. Glass on all four sides. Lit up like a fishbowl.
+And every bench out there faced the wrong way. Not toward the cages. Toward me.
 
-On the way there, I noticed something odd. Every bench in the park faced the wrong way. Away from the enclosures. Toward the path.
+## s04_first_round  (goes_wrong)
 
-On the desk was a laminated card. Six rules.
+Ten o'clock. Light on the gravel. Start counting.
 
-Rule one. Walk your rounds every hour, on the hour. Count the residents. The count must always be fourteen.
+Three held a deer. Sort of. Its antlers hadn't decided where to stop.
 
-Rule two. The cameras are always right. If the cameras and your eyes disagree, trust the cameras.
+It didn't blink. It just turned its head to keep me in view.
 
-Rule three. Keep your flashlight on the path. Never point it into an enclosure.
+Five. A dozen tall white birds. All of them already facing me.
 
-Rule four. If you hear the feeding bell at night, do not go to the feeding station. We do not feed at night.
+Seven. Black water... and something pale, turning underneath.
 
-Rule five. If an enclosure is empty, do not look for the resident. Return to the office. Lock the door. Write it down.
+Nine was just dark. But it was breathing. Slow. Like something asleep. Or pretending.
 
-Rule six. The gate does not open before sunrise. Do not try.
+My hand wanted to lift the light. Rule three. I kept walking.
 
-I asked her what kind of animals they kept here.
+Eleven was huge. Mossy. As I passed, something in its hand flashed. Like a camera.
 
-**MARLOWE:** "Residents, Mister Ward. We don't call them animals."
+Back inside, I wrote my count in the log. Thirteen.
 
-Then she got in her car, and she drove out fast. The gate closed behind her by itself.
+Thirteen enclosures on the map. Thirteen residents. The rule said fourteen.
 
-And just like that, I was alone. Or... that's what I thought.
-
-## s05_first_round  (goes_wrong)
-
-Ten o'clock. First round. I kept my light on the gravel, like the card said.
-
-The enclosures weren't lit. Only the path was. You had to let your eyes adjust to see what was inside.
-
-Enclosure three held some kind of deer. At least, it was shaped like one. But its antlers kept branching... like they hadn't decided to stop growing.
-
-It didn't run. It didn't flinch. It stood perfectly still, and it watched me pass.
-
-Enclosure five was an aviary. A dozen tall, pale birds. Every single one of them was already facing me when I arrived.
-
-In seven, there was only a pond. Black water. And something large and pale, turning slowly underneath it.
-
-None of the signs had names on them. No species. No facts for the kids. Just symbols I didn't recognize.
-
-Enclosure nine was the darkest. I couldn't see anything in it at all. But I could hear it. Slow. Deep. Breathing.
-
-Every instinct I had said: lift the light. Look. ... Rule three. I kept walking.
-
-At eleven, something huge sat with its back against a tree, covered in moss. As I passed, it raised one hand... and there was a tiny flash of light. I told myself it was a reflection.
-
-Back in the office, I opened the log, and wrote down my count. Thirteen.
-
-Thirteen enclosures. Thirteen residents. But the rule said fourteen. I checked the map on the wall. There was no enclosure fourteen.
-
-That's when the phone on the desk rang.
+The phone rang.
 
 **PHONE:** "Count again."
 
-Somebody had just read that page over my shoulder. And I was the only person in the building.
+A woman's voice. Then a dial tone. Nobody could have seen that page. I was alone, in a glass box, in the middle of the woods.
 
-## s06_the_cameras  (goes_wrong)
+## s05_the_cameras  (goes_wrong)
 
-I spent the next hour watching the monitors. Thirteen cameras. One for each enclosure.
+So I watched the monitors. Thirteen cameras. One per enclosure.
 
-On my rounds, the deer had been standing at the very back of its enclosure. On camera three, it was at the front. Right at the edge of the path.
+Camera three. The deer was standing at the edge of the path.
 
 And on camera three... there was no fence.
 
-I leaned in. No bars. No glass. Just the path, and the animal, and nothing in between.
+No bars on five. No glass on seven. On every screen, they were just standing out there. In the open.
 
-I checked the others. Same thing. On every screen, the residents stood in open clearings. No cages. Anywhere.
+I went out and checked. The bars were there. Thick as my wrist.
 
-Cheap cameras, I told myself. Bad resolution. So at eleven, I went and looked with my own eyes.
+I reached out to touch one. My hand stopped an inch away. Some part of me did not want to find out.
 
-The bars were there. Solid iron, as thick as my wrist. The deer stood behind them, exactly where the camera said it would be.
+## s06_the_bell  (goes_wrong)
 
-I reached out to touch them. And I stopped. I don't know why. My hand simply... didn't want to know.
+Then the bell rang. Once. From the far side of the park.
 
-A little after midnight, I heard it. A bell. Slow, and heavy, from somewhere on the far side of the park.
+On the monitors, every one of them turned toward the sound. Then they turned back... and looked into the cameras. At me.
 
-On the monitors, every resident turned its head toward the sound. All at once.
+Rule four. I stayed in my chair.
 
-Then, one by one, they turned back... and looked directly into the cameras. At me.
+At one, I walked again. Enclosure six was empty. Door open.
 
-Rule four. We do not feed at night. I stayed in my chair, and I did not move until the ringing stopped.
+I stood in my little circle of light, and I listened. Nothing. And then, behind me... gravel.
 
-## s07_empty_enclosure  (goes_wrong)
+I didn't look. I walked back. I did not run. God, I wanted to run.
 
-One o'clock. I almost didn't go. But the card said every hour. So I walked.
+I locked the door.
 
-Three was there. Five was there. But enclosure six... was empty.
+And something heavy stepped onto the roof.
 
-I stood on the path, with my light pointed at my boots, and I listened. No breathing. No movement. Nothing.
+I went for the logbook, and found a second one in the drawer. The last guard's.
 
-Rule five. Do not look for the resident. I walked back to the office. I did not run. I wanted to run.
+Neat little columns. Thirteen. Thirteen. Thirteen.
 
-I locked the door. I sat down. I opened the log to write it in.
-
-The pen was dead. I opened the desk drawer to find another... and found a second logbook. Older. The cover worn soft.
-
-It belonged to the guard before me. The first pages were neat. Counts. Times. Thirteen. Thirteen. Thirteen.
-
-Then the handwriting changed.
-
-The glass isn't glass.
+Then: the bars aren't real.
 
 They ring the bell when I stop walking.
 
-I'm not going out there again. I'm staying under the desk until morning.
+And the last entry. I'm staying inside tonight.
 
-And then, the last entry. One line. The bell is ringing. I think it's for me.
+Above the desk hung a photo of every guard before me. Under each one, a single date.
 
-I looked up at the wall behind the desk. I had taken it for an employee of the month board. Dozens of framed photos. Different guards. Different decades.
+Two o'clock came. I looked at the door. I thought about the roof. And I stayed inside.
 
-Under each photo, a single date. Not two. Just one.
+The bell started ringing. And this time, it didn't stop.
 
-## s08_camera_14  (reveal)
+## s07_camera_14  (reveal)
 
-At three twelve, a monitor I had never seen working flickered on. A fourteenth screen. I'd thought it was broken.
+At three twelve, the phone rang.
 
-It showed a small glass building, glowing in the dark. A man sitting inside, at a desk. It took me a second to understand that the man was me.
+**PHONE:** "Don't turn around."
 
-And it took me another second to see the rest. Standing in the dark around the office. Thirteen shapes. All of them facing the glass.
+**PHONE:** "Look at camera fourteen."
 
-I looked up. The windows showed me nothing. Darkness. My own face.
+There was no camera fourteen. But a dead screen in the corner flickered on.
 
-Rule three said never to point my light into an enclosure. I finally understood why it was written that way.
+A glass box in the dark. A man at a desk. And around him, pressed against every wall... all thirteen of them.
 
-I raised the flashlight to the window.
+I turned around anyway. The windows showed me nothing. Just my own reflection.
 
-It was right there. Close enough to fog the glass.
+Trust the cameras. Never point the light. I finally understood they were the same rule.
 
-They were all there. The pale birds. The thing from the pond. Pressed up against every wall of the office, in total silence.
+I raised the flashlight.
 
-The cameras had been right all night. There were no cages in this park. There never had been.
+It was close enough to fog the glass.
 
-Except one. A glass box, in the exact center, lit up so everyone could see inside. With benches facing it from every side.
+They were all there. Silent. Like they'd been watching all night.
 
-Thirteen residents. And the count had to be fourteen. ... I was the fourteenth. I wasn't the guard. I was the exhibit.
+And where my light touched the window... there was no window. An antler slid in through the place where the glass should have been.
 
-## s09_the_decision  (reveal)
+There were never any cages. Only one. Glass. In the center. With benches all around it.
 
-Then the bell started ringing again. Closer this time. Slower.
+Thirteen of them. And the count is always fourteen. I wasn't the guard. I was the exhibit.
 
-Something tested the door handle. Gently. The way you'd tap on the glass of an aquarium.
+## s08_the_walk  (reveal)
 
-I thought about the guard before me, hiding under this desk. And I thought about what he wrote. They ring the bell when I stop walking.
+Then the lights went out.
 
-And I thought about every zoo I'd ever been to. Nobody stands for long at the cage where the animal is hiding. They get bored. They get... impatient.
+The door handle turned. Slowly. Like something tapping on aquarium glass.
 
-And in this place, when the exhibit stopped being interesting... somebody rang for feeding time.
+They ring the bell when I stop walking. He stayed inside. And the bell rang for him.
 
-The clock on the wall said four. Time for my rounds.
+Nobody stays long at the cage where the animal hides. They get bored. And here, when the exhibit gets boring...
 
-It was the dumbest thing I have ever done. And it's the only reason I'm alive.
+...it's feeding time.
 
-I unlocked the door. I stepped outside.
+Four o'clock. Time for my rounds.
 
-They moved back to let me through. I kept the light on the gravel. I walked the loop. And they walked it with me.
+They stepped back. Just enough.
 
-I could hear them on both sides. Hooves. Wings. Something wet, dragging itself through the leaves.
+I kept my light on the gravel, and I walked. They walked with me. Hooves. Wings. Something wet, dragging.
 
-So I did my job. I counted. One. Two. Three. Out loud, so they could hear me.
+I counted out loud, so they could hear me. One. Two. Three.
 
-At the far end of the loop, the one with the antlers stepped onto the path... and lowered its head until its eyes were level with mine.
+The path ran past the feeding station. On the table, laid out neatly: a uniform. Boots. A flashlight. Same as mine.
 
-I've thought a lot about what I did next. I didn't scream. I didn't run. I did what any animal does when there's nowhere left to go. I held still... and I let it look.
+That's when my flashlight started to die.
+
+And the one with the antlers stepped onto the path.
+
+It lowered its head until its eye was level with mine. I didn't run. I did what any animal does with nowhere left to go. I held still... and I let it look.
 
 After a very long time... it stepped aside.
 
 Thirteen, I said. And then, because the rule was the rule... fourteen.
 
-I walked again at five. I didn't wait for the bell. I never heard it again.
+I walked again at five. Nobody rang the bell.
 
-## s10_dawn  (ending)
+## s09_dawn  (ending)
 
-When the sky turned gray, they began to leave. Not into cages. Into the trees. Like a crowd going home after a show.
+At first light, they left. Not into cages. Into the trees. Like a crowd going home after a show.
 
-By sunrise, the bars were back. The glass was back. Every enclosure looked like something was asleep inside. I didn't check. I had stopped trusting my eyes.
+At six, the gate opened, and Marlowe drove in.
 
-At six, the gate opened by itself, and Ms. Marlowe drove in.
+She handed me an envelope. I counted it. Four thousand.
 
-She looked at me for a long moment, like she was recounting something. Then she handed me an envelope. Four thousand dollars, cash.
+**MARLOWE:** "Count again, Mister Ward."
 
-**MARLOWE:** "You walked. Good. The ones who hide never last."
+Same words. Same voice. It was you, on the phone.
 
-I asked her what happened to the ones who hid.
+**MARLOWE:** "Somebody has to keep the exhibit alive. Do you know how rare it is... to find one that walks?"
 
-**MARLOWE:** "We don't feed at night, Mister Ward."
+I asked what happened to the last guard.
 
-**MARLOWE:** "Not usually."
+**MARLOWE:** "He stopped walking."
 
-**MARLOWE:** "They liked you. They've asked for you again."
+**MARLOWE:** "They've asked for you again."
 
-I didn't answer. I got in my car, and I drove.
+I got in my car, and I drove.
 
-## s11_epilogue  (ending)
+## s10_epilogue  (ending)
 
-I watched the gate shrink in the mirror, until the trees swallowed it.
+I watched the gate shrink in the mirror, until the trees closed over it.
 
-Ten miles out, my phone's map came back. I scrolled to where I'd just been. Forest. Nothing but unbroken forest, in every direction.
+Ten miles out, my map came back. Where I'd been, it showed forest. Only forest.
 
-At a gas station, I finally opened the envelope to count the money. There was something else inside.
+At a gas station, I opened the envelope again. Behind the cash, there was a brochure.
 
-A brochure. Glossy, folded in three, printed in those same symbols from the signs.
+Glossy. Printed in symbols I couldn't read.
 
-On the cover was a photograph. A man in a glass office at night, looking up from his desk. Taken from outside. With a flash.
+On the cover: a man in a glass office, at night. Photographed from outside. With a flash.
 
-A tiny flash of light. I'd told myself it was a reflection.
+Enclosure eleven. The thing in its hand.
 
-I was the main attraction. And apparently... I got good reviews.
+Then I unfolded it. It wasn't a brochure for the zoo. It was a program. A whole season. A glass box in the woods. A prison under the sea. A lighthouse. A hotel.
 
-I sat there for a long time. Then my phone buzzed. A new email, from the same agency.
+And in every picture, the same small figure. Navy jacket. Orange collar.
 
-New position available. Night shift. Offshore facility. Nine thousand dollars a week.
+My phone buzzed. The agency.
 
-And one line at the bottom. You were requested.
+Night shift. Offshore facility. Nine thousand a week.
 
-I should have deleted it. Anyone would have deleted it.
+You were requested.
 
-But rent was due. And for the first time in my life... somebody thought I was good at something.
+I know what I am to them now. But rent was due. And they pay on time.
 
-My name is Eli Ward. I take the jobs nobody else will.
+My name is Eli Ward. I take the jobs nobody else will. And next time... I'll know I'm being watched.

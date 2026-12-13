@@ -1,8 +1,9 @@
-# IMPOSSIBLE JOBS — Episode 001
+# IMPOSSIBLE JOBS — Episode 001 (director's cut v2)
 # Single source of truth: script + storyboard + sound cues + packaging.
-# Per shot:  n = narration (Eli) | say = [[speaker, line], ...] | img = keyframe prompt
-#            cam = camera move | fx = visual effects | sfx = sound cues | look = film|cctv
-#            rule/stamp/text = on-screen typography | hold = extra silent seconds
+# Per shot:  n = narration (Eli) | say = [[speaker, line, pause?], ...]
+#            img = keyframe prompt | src = existing keyframe in images/ | ref = character anchor (image-to-image)
+#            cam = camera move | fx = visual effects | sfx = sound cues (name@seconds~far) | look = film|cctv
+#            rule/stamp/text = on-screen typography | hold = extra silent seconds | dissolve = seconds
 id: ep001
 slug: zoo_night_job
 title: "I Took a Night Job at a Zoo That Doesn't Exist on Any Map"
@@ -11,719 +12,704 @@ next_job: "THE PRISON AT THE BOTTOM OF THE SEA"
 
 logline: >
   Broke and out of options, Eli Ward takes a cash night-security job at a remote preserve
-  with six strange rules. The cameras show no cages. By 3:12 a.m. he understands why the
-  count must always be fourteen: he is not the guard. He is the exhibit.
+  with five rules. The cameras show no cages, the bell rings when he stops walking, and a
+  voice on the phone keeps him alive. By 3:12 a.m. he understands the count of fourteen:
+  he is not the guard. He is the exhibit.
 
 research:
   - Fictional location and creatures; no real zoo, species or event is referenced.
-  - "Planted clues: benches face the path, only the path is lit, glass office in the centre, tiny flash from the moss creature, 'residents' not 'animals', count of fourteen."
-  - "Payoffs: camera 14, flashlight on the window, the previous guard's log, the brochure photo."
+  - "How the place works: the residents are the visitors. The bars are only what human eyes are shown; cameras and direct light show the truth (rules 2 and 3 are one rule). The hourly round is the show (rule 1). The bell is rung by the residents when the exhibit stops performing; it means feeding time (rule 4). The phone is the keeper, Marlowe, protecting her exhibit (rule 5)."
+  - "Each rule is tested: 1 - he skips the 2 a.m. round and the bell does not stop. 2 - camera 14. 3 - his light dissolves the window. 4 - the feeding station holds the last guard's uniform. 5 - 'Don't turn around.'"
+  - "Planted clues: benches face the office, 'residents', the flash from enclosure eleven, count of fourteen, 'they don't like to be kept waiting', the woman's voice on the phone."
+  - "Payoffs: camera 14, the last guard's log, 'Count again', the brochure photo, the season program (series hook)."
 
 tokens:
   marlowe: "stern woman in her fifties, silver hair in a tight bun, long dark green coat"
   booth: "small glass-walled security booth glowing in a dark foggy forest clearing"
-  path: "lamp-lit gravel path through a dark foggy forest zoo at night"
-  stag: "tall gaunt stag creature with enormous branching antlers like bare trees and pale glowing eyes"
-  birds: "unnaturally tall thin white heron creatures with very long necks and black eyes"
-  ape: "huge ape-like creature covered in green moss"
-  inside: "small dark guard room at night lit only by glowing CCTV monitors, black windows"
+  room: "dark guard room lit by blue monitor glow"
 
 refs:
   characters:
-    eli_ward_portrait: "character portrait of a {eli}, tired hazel eyes, light stubble, neutral gray background, front view"
-    eli_ward_fullbody: "full body character turnaround of a {eli}, dark pants, black boots, holding orange flashlight, neutral gray background"
+    eli_front: "{eli}, front view close-up portrait, neutral expression, dark room, soft blue light"
+    eli_fullbody: "{eli}, dark pants, black boots, holding an orange flashlight, full body, standing on a gravel path at night"
     ms_marlowe: "character portrait of a {marlowe}, cold expression, neutral gray background"
-    resident_stag: "creature design of a {stag}, dark forest background, full body"
-    resident_birds: "creature design of {birds} standing in a group, dark aviary"
-    resident_moss_ape: "creature design of a {ape} sitting against a tree, night"
   locations:
     security_office_exterior: "{booth}, benches around it facing the booth, wide shot"
-    security_office_interior: "{inside}, laminated card on desk, old black telephone, wide shot"
-    park_path: "{path}, iron bar enclosures on both sides, wide shot"
     main_gate: "enormous wrought iron gate across a dirt road in a pine forest, dusk fog, no sign"
 
 scenes:
-  # ------------------------------------------------------------------ HOOK
+  # ------------------------------------------------------------------ HOOK (first 12 seconds)
   - id: s01_cold_open
     act: hook
-    music: dread
+    music: void
     ambience: office_hum
     shots:
-      - n: "At three twelve in the morning, a security camera showed me thirteen things standing outside my office... watching me through the glass."
-        img: "many tall dark monster silhouettes with antlers standing in a circle around a small bright glass cabin in a forest clearing at night, seen from above"
+      - n: "At three twelve in the morning, the phone on my desk rang."
+        src: "045"
+        cam: push
+        fx: [focus]
+        fade_in: 0.15
+        sfx: [phone_ring@0.1]
+      - say: [[phone, "Don't turn around.", 0.7]]
+        key: receiver
+        img: "{eli}, holding an old black telephone receiver to his ear, frozen with fear, {room}, extreme close-up"
+        ref: eli_front
+        cam: push_slow
+        sfx: [swell@0.4]
+        hold: 0.3
+      - n: "So I looked at camera fourteen. That's me, at the desk. And that... is standing right behind me."
+        key: cam14
+        img: "a man sitting at a desk inside a small glass cabin at night, a gigantic dark stag monster with huge antlers standing right behind the glass looking in, high angle"
         look: cctv
         cam: push
         stamp: "CAM 14   03:12:07 AM"
-        sfx: [static]
-        key: cam14
-      - n: "But when I looked up at the actual window... there was nothing there. Just the dark, and my own reflection."
-        img: "{eli} sitting at a desk in a very dark room at night, looking up at a big black window, lit only by blue monitor glow, tense, medium shot"
-        cam: pan_r
-      - n: "And rule number two said: when the cameras and your eyes disagree... trust the cameras."
-        img: "extreme close-up of a frightened young man's hazel eyes lit by blue monitor glow, dark room"
-        cam: push_slow
-      - n: "My name is Eli Ward. I take the jobs nobody else will. This is the one that started it."
-        img: "{booth}, tiny figure of a man inside, enormous dark pine trees all around, aerial wide shot"
-        cam: pull
-        sfx: [riser@2.5]
+        fx: [glitch]
+        sfx: [static, stinger@5.2]
+        hold: 0.5
       - card: title
-        hold: 4.5
+        hold: 3.2
         music: none
         sfx: [impact]
 
   # ------------------------------------------------------------------ ACT 1 — THE JOB
-  - id: s02_the_offer
+  - id: s02_the_job
     act: the_job
     music: mystery
     ambience: room_night
     shots:
-      - n: "Three weeks earlier, I was two months behind on rent, and one bad day away from living in my car."
-        img: "{eli_civ} sitting on a mattress on the floor of a tiny dim apartment, overdue bills scattered around, laptop glow, rain on window, wide shot"
+      - n: "Three weeks earlier, I was two months behind on rent. Then a staffing agency I'd never heard of sent me one email."
+        img: "{eli_civ}, sitting on a mattress on the floor of a tiny dark apartment, face lit by a laptop screen, overdue bills on the floor, wide shot"
         cam: push_slow
         fx: [dust]
         stamp: "THREE WEEKS EARLIER"
-      - n: "Then I got an email from a staffing agency I had never signed up for."
-        img: "close-up of a {eli_civ} lit by laptop screen light in a dark room, frowning, curious"
-        cam: push
-      - n: "Night security. Remote wildlife preserve. Four thousand dollars a week, paid in cash."
-        img: "over-the-shoulder shot of a young man in a gray hoodie looking at a glowing laptop screen in a dark room"
+      - n: "Night security. Remote wildlife preserve. Four thousand a week, cash. No interview. No address. Just coordinates."
+        src: "008"
         cam: push_slow
         text: "NIGHT SECURITY\nREMOTE WILDLIFE PRESERVE\n$4,000 / WEEK — CASH"
         sfx: [click]
-      - n: "No interview. No address. Just a set of coordinates... and one line at the bottom."
-        img: "close-up of hands typing on an old laptop in the dark, blue screen light, shallow depth of field"
-        cam: pan_l
-      - n: "It said: you were recommended. I didn't know anyone who would recommend me for anything."
-        img: "{eli_civ} leaning back from a laptop, uneasy, dark apartment, side view medium shot"
-        cam: static
-        text: "You were recommended."
-      - n: "I should have asked more questions. Instead, I packed a bag."
-        img: "{eli_civ} zipping a duffel bag on a bed in a dim apartment, morning light through blinds, low angle"
-        cam: tilt_up
-        sfx: [zip]
-
-  - id: s03_the_drive
-    act: the_job
-    music: mystery
-    ambience: car
-    shots:
-      - n: "The drive took six hours. The last forty miles weren't paved."
-        img: "aerial shot of an old sedan driving on an empty road through endless pine forest at dusk, long shadows"
+      - n: "Six hours of driving."
+        src: "012"
         cam: pan_r
-      - n: "Somewhere along that road, my phone's map went blank. Not no signal. Blank. A smooth green nothing, where the road, and I, were supposed to be."
-        img: "close-up of a smartphone on a car dashboard mount showing a plain empty green screen, dusk forest through windshield"
-        cam: push_slow
-      - n: "The trees got taller. The radio turned to static. And then, at the very end of the road..."
-        img: "view through a car windshield at dusk, headlight beams lighting a narrow foggy dirt road between giant pine trees, dashboard in foreground"
+        ambience: car
+        dissolve: 0.5
+      - n: "For the last forty miles, my map showed nothing. No road. No me."
+        src: "013"
         cam: push
-        fx: [fog]
-        sfx: [static@2.5]
-      - n: "...there was a gate. No sign. No name. Just iron bars, twenty feet high."
-        img: "enormous wrought iron gate across a dirt road in a pine forest, dusk fog, an old sedan parked small in front of it, low angle wide shot"
+        ambience: car
+        sfx: [static@1.5]
+      - n: "And at the end of nothing... there was a gate."
+        src: "015"
         cam: tilt_up
         fx: [fog]
-        sfx: [impact_soft]
-      - n: "A woman was waiting for me. She introduced herself as Ms. Marlowe, the day supervisor."
-        img: "{marlowe} holding a clipboard, standing in front of a huge iron gate at dusk, fog, medium shot"
+        ambience: forest_dusk
+        sfx: [impact_soft@2.2]
+      - n: "A woman named Marlowe handed me a uniform, a flashlight, and a laminated card. She never once looked at the trees."
+        src: "016"
         cam: push_slow
         fx: [fog]
-      - n: "She kept checking the sky. The sun was going down, and she clearly did not want to be here when it did."
-        img: "close-up of a {marlowe} glancing up nervously at an orange sunset sky through pine trees"
-        cam: tilt_up
+        ambience: forest_dusk
 
   # ------------------------------------------------------------------ ACT 2 — THE RULES
-  - id: s04_orientation
+  - id: s03_the_rules
     act: the_rules
     music: mystery
     ambience: forest_dusk
     shots:
-      - n: "She handed me a uniform, an access card, and a flashlight."
-        img: "close-up of hands holding a folded navy blue uniform jacket with orange patch, a white key card and an orange flashlight on top"
+      - n: "Five rules."
+        src: "022"
         cam: push
-      - say: [[marlowe, "Fourteen residents. One guard. You walk the loop once an hour, and you count them."]]
-        img: "back view of a man in a navy jacket and a woman in a long green coat walking side by side down a gravel path between iron cages at dusk, fog"
-        seed: 2219
-        cam: push_slow
-        fx: [fog]
-        sfx: [footsteps]
-      - n: "The security office sat in the exact center of the park. Glass on all four sides. Lit up like a fishbowl."
-        img: "{booth}, glass on all four sides, brightly lit inside, dusk, wide shot"
-        cam: pull
-        fx: [fog]
-      - n: "On the way there, I noticed something odd. Every bench in the park faced the wrong way. Away from the enclosures. Toward the path."
-        img: "row of empty wooden park benches with their backs to dark iron bar cages, facing a gravel path, dusk fog, lamp light"
-        cam: pan_l
-        fx: [fog]
-      - n: "On the desk was a laminated card. Six rules."
-        img: "close-up of a blank laminated white card lying on a wooden desk under a desk lamp, old black telephone beside it"
-        cam: push_slow
-      - n: "Rule one. Walk your rounds every hour, on the hour. Count the residents. The count must always be fourteen."
-        img: "{eli} with a clipboard standing in front of dark iron bars at night, counting, lamp light, medium side shot"
+        fx: [focus]
+        ambience: office_hum
+      - n: "One. Walk the loop every hour. Count the residents. The count is always fourteen."
+        src: "034"
         cam: pan_r
-        rule: "RULE 01|Walk your rounds every hour.\nThe count must always be fourteen."
+        fx: [fog]
+        rule: "RULE 01|Walk the loop every hour.\nThe count is always fourteen."
         sfx: [click]
-      - n: "Rule two. The cameras are always right. If the cameras and your eyes disagree, trust the cameras."
-        img: "wall of old CCTV monitors glowing in a dark security office, black and white feeds of cages, low angle"
+      - n: "Two. The cameras are always right. If your eyes disagree... trust the cameras."
+        src: "024"
         cam: push
         rule: "RULE 02|The cameras are always right."
         sfx: [click]
-      - n: "Rule three. Keep your flashlight on the path. Never point it into an enclosure."
-        img: "legs and black boots of a security guard standing in a bright circle of flashlight light on a dark gravel path at night, low angle close-up"
+      - n: "Three. Keep your light on the path. Never point it into an enclosure."
+        src: "025"
         cam: push_slow
-        rule: "RULE 03|Keep your flashlight on the path.\nNever point it into an enclosure."
+        rule: "RULE 03|Keep your light on the path.\nNever point it into an enclosure."
         sfx: [click]
-      - n: "Rule four. If you hear the feeding bell at night, do not go to the feeding station. We do not feed at night."
-        img: "old brass bell hanging from a wooden post in a foggy dark forest clearing at night, low angle"
+      - n: "Four. If the bell rings, do not go to the feeding station."
+        src: "026"
         cam: tilt_up
         fx: [fog]
-        rule: "RULE 04|If you hear the feeding bell,\ndo not go. We do not feed at night."
+        rule: "RULE 04|If the bell rings,\ndo not go to the feeding station."
+        sfx: [click, bell@2.4~far]
+      - n: "Five. If the phone rings, answer it. Do exactly what it says."
+        src: "045"
+        cam: pan_l
+        rule: "RULE 05|If the phone rings, answer it.\nDo exactly what it says."
         sfx: [click]
-      - n: "Rule five. If an enclosure is empty, do not look for the resident. Return to the office. Lock the door. Write it down."
-        img: "empty dark iron bar enclosure at night, nothing inside but fog and dead leaves, eerie, wide shot"
-        cam: push_slow
-        fx: [fog]
-        rule: "RULE 05|If an enclosure is empty, do not look.\nReturn. Lock the door. Write it down."
-        sfx: [click]
-      - n: "Rule six. The gate does not open before sunrise. Do not try."
-        img: "enormous closed wrought iron gate at night seen from inside, chains, fog, moonlight"
-        cam: pull
-        fx: [fog]
-        rule: "RULE 06|The gate does not open before sunrise.\nDo not try."
-        sfx: [click]
-      - n: "I asked her what kind of animals they kept here."
-        img: "over-the-shoulder shot from behind a young man in a navy jacket, facing a {marlowe}, foggy forest at dusk"
-        cam: push_slow
-      - say: [[marlowe, "Residents, Mister Ward. We don't call them animals."]]
-        img: "close-up of a {marlowe}, cold half smile, looking over her shoulder, dusk light"
+      - n: "I asked what kind of animals they kept."
+        say: [[marlowe, "Residents, Mister Ward. And they don't like to be kept waiting."]]
+        src: "030"
         cam: push
-      - n: "Then she got in her car, and she drove out fast. The gate closed behind her by itself."
-        img: "red tail lights of a car driving away through a huge iron gate into a foggy forest at nightfall"
+      - n: "She was gone before the sun was. The gate locked behind her."
+        src: "031"
         cam: push_slow
         fx: [fog]
-        sfx: [car_away, gate@3]
-      - n: "And just like that, I was alone. Or... that's what I thought."
-        img: "tiny figure of a security guard standing alone on a lamp-lit path in the middle of a huge dark forest park at night, high wide shot"
+        sfx: [car_away, gate@2.6]
+      - n: "My office sat in the dead center of the park. Glass on all four sides."
+        src: "020"
         cam: pull
         fx: [fog]
-        hold: 0.8
+      - n: "And every bench out there faced the wrong way. Not toward the cages. Toward me."
+        src: "021"
+        cam: pan_l
+        fx: [fog]
+        sfx: [call@4.5~far]
+        hold: 0.6
 
   # ------------------------------------------------------------------ ACT 3 — SOMETHING GOES WRONG
-  - id: s05_first_round
+  - id: s04_first_round
     act: goes_wrong
     music: tension_low
     ambience: forest_night
     shots:
-      - n: "Ten o'clock. First round. I kept my light on the gravel, like the card said."
-        img: "front view of a {eli} walking toward the camera on a {path}, flashlight beam on the ground, medium shot"
-        cam: pull
-        fx: [fog]
+      - n: "Ten o'clock. Light on the gravel. Start counting."
+        src: "032"
+        cam: push
+        fx: [fog, pov]
         stamp: "10:00 PM"
         sfx: [footsteps]
-      - n: "The enclosures weren't lit. Only the path was. You had to let your eyes adjust to see what was inside."
-        img: "dark iron bar enclosures along a {path}, vague shapes in the darkness behind bars, wide shot"
-        cam: pan_r
-        fx: [fog]
-      - n: "Enclosure three held some kind of deer. At least, it was shaped like one. But its antlers kept branching... like they hadn't decided to stop growing."
-        img: "{stag} standing behind thick iron bars in a dark foggy enclosure at night, full body"
+      - n: "Three held a deer. Sort of. Its antlers hadn't decided where to stop."
+        src: "035"
         cam: tilt_up
         fx: [fog]
-      - n: "It didn't run. It didn't flinch. It stood perfectly still, and it watched me pass."
-        img: "close-up of the head of a {stag} staring through iron bars at night"
+      - n: "It didn't blink. It just turned its head to keep me in view."
+        src: "036"
         cam: push_slow
+        fx: [focus]
         sfx: [breath_low]
-      - n: "Enclosure five was an aviary. A dozen tall, pale birds. Every single one of them was already facing me when I arrived."
-        img: "group of {birds} inside a huge dark aviary cage at night, all staring at the camera, fog"
+      - n: "Five. A dozen tall white birds. All of them already facing me."
+        src: "037"
         cam: push
         fx: [fog]
-      - n: "In seven, there was only a pond. Black water. And something large and pale, turning slowly underneath it."
-        img: "black pond at night behind a low iron fence, an enormous pale ghostly shape glowing faintly under the dark water, fog, eerie"
+      - n: "Seven. Black water... and something pale, turning underneath."
+        src: "038"
         cam: push_slow
         fx: [fog]
         sfx: [water]
-      - n: "None of the signs had names on them. No species. No facts for the kids. Just symbols I didn't recognize."
-        img: "close-up of a weathered bronze sign plate engraved with rows of small mysterious runes, mounted on iron bars, night, warm lamp light"
-        cam: pan_l
-      - n: "Enclosure nine was the darkest. I couldn't see anything in it at all. But I could hear it. Slow. Deep. Breathing."
-        img: "heavy iron bars in front of pure black empty darkness, nothing visible inside, low fog on the ground, night, ominous"
+      - n: "Nine was just dark. But it was breathing. Slow. Like something asleep. Or pretending."
+        src: "040"
         cam: push_slow
         fx: [fog]
+        music: void
         sfx: [breath_deep]
-      - n: "Every instinct I had said: lift the light. Look. ... Rule three. I kept walking."
-        img: "close-up of an orange flashlight held in a fist, its beam pointing down at a gravel path, dark foggy night"
+      - n: "My hand wanted to lift the light. Rule three. I kept walking."
+        src: "041"
         cam: static
         fx: [shake_soft]
-        sfx: [heartbeat, footsteps@5]
-      - n: "At eleven, something huge sat with its back against a tree, covered in moss. As I passed, it raised one hand... and there was a tiny flash of light. I told myself it was a reflection."
-        img: "{ape} sitting against a tree behind iron bars at night, one hand raised holding a small glinting object, fog"
-        cam: push_slow
-        fx: [fog, flash@7.2]
-        sfx: [shutter@7.2]
+        music: void
+        sfx: [heartbeat, footsteps@4.2]
+      - n: "Eleven was huge. Mossy. As I passed, something in its hand flashed. Like a camera."
         key: mossflash
-      - n: "Back in the office, I opened the log, and wrote down my count. Thirteen."
-        img: "{eli} writing in a logbook at a desk, {inside}, desk lamp, medium shot"
+        src: "042"
+        cam: push_slow
+        fx: [fog, flash@5.1]
+        sfx: [shutter@5.1]
+      - n: "Back inside, I wrote my count in the log. Thirteen."
+        img: "over-the-shoulder shot of a man in a navy jacket writing in a logbook on a desk, {room}, desk lamp"
         cam: push_slow
         ambience: office_hum
         sfx: [pen]
-      - n: "Thirteen enclosures. Thirteen residents. But the rule said fourteen. I checked the map on the wall. There was no enclosure fourteen."
-        img: "old illustrated zoo map pinned to an office wall, circular park layout with a small building in the center, flashlight glow"
+      - n: "Thirteen enclosures on the map. Thirteen residents. The rule said fourteen."
+        src: "044"
         cam: push
         ambience: office_hum
-      - n: "That's when the phone on the desk rang."
-        img: "old black rotary telephone on a wooden desk in a dark office, desk lamp, dramatic close-up"
+      - n: "The phone rang."
+        src: "045"
         cam: push
         ambience: office_hum
-        sfx: [phone_ring@1.2]
-        hold: 2.2
+        music: none
+        sfx: [phone_ring@0.9]
+        hold: 2.4
       - say: [[phone, "Count again."]]
-        img: "{eli} holding an old black telephone receiver to his ear, worried, dark office, monitor glow, close-up"
+        reuse: receiver
         cam: push_slow
         ambience: office_hum
-        sfx: [dial_tone@2.4]
-        hold: 1.6
-      - n: "Somebody had just read that page over my shoulder. And I was the only person in the building."
-        img: "{booth}, seen from outside through the glass, a young security guard sitting alone at a desk inside, high angle, lonely"
+        music: none
+        sfx: [dial_tone@2.0]
+        hold: 1.2
+      - n: "A woman's voice. Then a dial tone. Nobody could have seen that page. I was alone, in a glass box, in the middle of the woods."
+        src: "047"
         cam: pull
+        fx: [fog]
         ambience: office_hum
+        music: void
 
-  - id: s06_the_cameras
+  - id: s05_the_cameras
     act: goes_wrong
     music: tension_low
     ambience: office_hum
     shots:
-      - n: "I spent the next hour watching the monitors. Thirteen cameras. One for each enclosure."
-        img: "{eli} seen from behind watching a wall of CCTV monitors in a dark office, silhouette"
+      - n: "So I watched the monitors. Thirteen cameras. One per enclosure."
+        src: "074"
         cam: push_slow
-        stamp: "10:40 PM"
-      - n: "On my rounds, the deer had been standing at the very back of its enclosure. On camera three, it was at the front. Right at the edge of the path."
-        img: "a stag creature with enormous branching antlers standing beside a gravel path at night, staring up at the camera"
+        stamp: "11:20 PM"
+      - n: "Camera three. The deer was standing at the edge of the path."
+        src: "049"
         look: cctv
         cam: push_slow
-        stamp: "CAM 03   10:52:31 PM"
+        stamp: "CAM 03   11:22:31 PM"
       - n: "And on camera three... there was no fence."
-        img: "a stag creature with enormous antlers standing in an open forest clearing at night, no fence, gravel path"
+        src: "050"
         look: cctv
         cam: push
-        stamp: "CAM 03   10:52:44 PM"
+        stamp: "CAM 03   11:22:44 PM"
         fx: [glitch]
-        sfx: [static]
-      - n: "I leaned in. No bars. No glass. Just the path, and the animal, and nothing in between."
-        img: "close-up side view of a {eli} leaning close to a glowing CCTV monitor in the dark, face lit blue"
-        cam: push
-      - n: "I checked the others. Same thing. On every screen, the residents stood in open clearings. No cages. Anywhere."
-        img: "grid of security monitors each showing a strange creature standing in an open forest clearing at night"
+        sfx: [static, impact_soft@2.4]
+      - n: "No bars on five. No glass on seven. On every screen, they were just standing out there. In the open."
+        src: "057"
         look: cctv
         cam: pan_r
-        stamp: "MULTI   10:54:02 PM"
-      - n: "Cheap cameras, I told myself. Bad resolution. So at eleven, I went and looked with my own eyes."
-        img: "{eli} stepping out of a glass door into a foggy night, holding a flashlight pointed down, determined, medium shot"
-        cam: pull
-        fx: [fog]
-        ambience: forest_night
-        sfx: [door]
-      - n: "The bars were there. Solid iron, as thick as my wrist. The deer stood behind them, exactly where the camera said it would be."
-        img: "{stag} standing very close behind thick iron bars at night, a security guard seen from behind in the foreground"
+        stamp: "CAM 05   11:23:10 PM"
+      - n: "I went out and checked. The bars were there. Thick as my wrist."
+        src: "054"
         cam: push_slow
         fx: [fog]
         ambience: forest_night
-      - n: "I reached out to touch them. And I stopped. I don't know why. My hand simply... didn't want to know."
-        img: "extreme close-up of a trembling hand reaching toward dark iron bars, stopping an inch away, fog, night"
+        sfx: [footsteps]
+      - n: "I reached out to touch one. My hand stopped an inch away. Some part of me did not want to find out."
+        src: "055"
         cam: push_slow
+        fx: [focus]
         ambience: forest_night
+        music: void
         sfx: [heartbeat]
-        hold: 0.6
-      - n: "A little after midnight, I heard it. A bell. Slow, and heavy, from somewhere on the far side of the park."
-        img: "old brass bell swinging on a wooden post in a foggy dark forest clearing at night, motion blur"
-        cam: push_slow
-        fx: [fog]
-        ambience: forest_night
-        stamp: "12:20 AM"
-        sfx: [bell@0.5, bell@4, bell@7.5]
-      - n: "On the monitors, every resident turned its head toward the sound. All at once."
-        img: "group of very tall thin white herons with long necks standing in a forest clearing at night, all heads turned to the left"
-        look: cctv
-        cam: pan_l
-        stamp: "CAM 05   12:21:10 AM"
-        sfx: [bell@1]
-      - n: "Then, one by one, they turned back... and looked directly into the cameras. At me."
-        img: "group of very tall thin white herons with long necks in a forest clearing at night, all staring up into the camera, glowing eyes"
-        look: cctv
-        cam: push
-        stamp: "CAM 05   12:21:48 AM"
-        fx: [glitch]
-        sfx: [bell@0.3, static@3]
-      - n: "Rule four. We do not feed at night. I stayed in my chair, and I did not move until the ringing stopped."
-        img: "{eli} gripping the edge of a desk, eyes closed, tense, {inside}, close-up"
-        cam: push_slow
-        sfx: [bell@0.5, bell@4.5]
-        hold: 1.0
+        hold: 0.5
 
-  - id: s07_empty_enclosure
+  - id: s06_the_bell
     act: goes_wrong
     music: tension_high
-    ambience: forest_night
+    ambience: office_hum
     shots:
-      - n: "One o'clock. I almost didn't go. But the card said every hour. So I walked."
-        img: "{eli} walking alone on a {path}, seen from far behind, small figure, wide shot"
+      - n: "Then the bell rang. Once. From the far side of the park."
+        src: "056"
         cam: push_slow
         fx: [fog]
-        stamp: "01:00 AM"
-        sfx: [footsteps]
-      - n: "Three was there. Five was there. But enclosure six... was empty."
-        img: "empty iron bar enclosure at night, cage door hanging slightly open, fog drifting out, lamp light on gravel"
+        ambience: forest_night
+        music: none
+        stamp: "12:40 AM"
+        sfx: [bell@0.2]
+        hold: 1.0
+      - n: "On the monitors, every one of them turned toward the sound. Then they turned back... and looked into the cameras. At me."
+        src: "058"
+        look: cctv
+        cam: push
+        stamp: "CAM 05   12:41:02 AM"
+        fx: [glitch]
+        sfx: [static@6]
+      - n: "Rule four. I stayed in my chair."
+        img: "first person view looking down at two hands gripping the edge of a wooden desk, navy jacket sleeves with orange cuffs, {room}"
+        cam: static
+        fx: [shake_soft]
+      - n: "At one, I walked again. Enclosure six was empty. Door open."
+        src: "061"
         cam: push
         fx: [fog]
-        sfx: [impact_soft@4.2]
-      - n: "I stood on the path, with my light pointed at my boots, and I listened. No breathing. No movement. Nothing."
-        img: "top-down shot of a security guard standing frozen in a small circle of flashlight light on gravel, surrounded by total darkness"
+        ambience: forest_night
+        stamp: "01:00 AM"
+        sfx: [footsteps, impact_soft@3.6]
+      - n: "I stood in my little circle of light, and I listened. Nothing. And then, behind me... gravel."
+        src: "062"
         cam: pull
-        hold: 1.2
-      - n: "Rule five. Do not look for the resident. I walked back to the office. I did not run. I wanted to run."
-        img: "close-up of a frightened {eli} glancing back over his shoulder, dark foggy forest path with lamps behind him"
+        ambience: forest_night
+        music: void
+        sfx: [hooves@6.2]
+        hold: 1.6
+      - n: "I didn't look. I walked back. I did not run. God, I wanted to run."
+        img: "{eli}, glancing back over his shoulder in terror, dark foggy forest path with lamps behind him, close-up"
+        ref: eli_front
+        strength: 0.86
         cam: pan_r
         fx: [fog, shake_soft]
+        ambience: forest_night
         sfx: [footsteps_fast]
-      - n: "I locked the door. I sat down. I opened the log to write it in."
-        img: "close-up of a hand turning a metal deadbolt lock on a glass door at night, navy sleeve with orange patch"
+      - n: "I locked the door."
+        src: "064"
         cam: push
-        ambience: office_hum
-        sfx: [lock@0.6]
-      - n: "The pen was dead. I opened the desk drawer to find another... and found a second logbook. Older. The cover worn soft."
-        img: "open wooden desk drawer containing an old worn leather logbook, desk lamp light, dust, close-up high angle"
+        sfx: [lock@0.4]
+        music: none
+        hold: 0.8
+      - n: "And something heavy stepped onto the roof."
+        img: "looking straight up at the dark ceiling of a small glass security booth at night, dust falling from the ceiling panels, a huge shadow above"
+        cam: tilt_up
+        fx: [dust, shake_soft]
+        music: void
+        sfx: [thump@0.3, thump@2.2, thump@3.4]
+        hold: 1.6
+      - n: "I went for the logbook, and found a second one in the drawer. The last guard's."
+        src: "065"
         cam: push_slow
         fx: [dust]
-        ambience: office_hum
         sfx: [drawer]
-      - n: "It belonged to the guard before me. The first pages were neat. Counts. Times. Thirteen. Thirteen. Thirteen."
-        img: "hands holding an open old logbook with neat handwritten columns, desk lamp, shallow depth of field"
+      - n: "Neat little columns. Thirteen. Thirteen. Thirteen."
+        src: "066"
         cam: pan_r
-        ambience: office_hum
         sfx: [page]
-      - n: "Then the handwriting changed."
-        img: "close-up of an old logbook page with frantic messy scrawled handwriting and ink blots, desk lamp, dark"
-        cam: push
-        ambience: office_hum
-        sfx: [page]
-      - n: "The glass isn't glass."
-        img: "dark blurred close-up of an old paper page with ink stains, moody desk lamp light"
-        cam: push_slow
-        ambience: office_hum
-        text: "The glass isn't glass."
-        seed: 4101
+      - n: "Then: the bars aren't real."
         key: logpage
+        src: "068"
+        cam: push_slow
+        text: "The bars aren't real."
       - n: "They ring the bell when I stop walking."
         reuse: logpage
         cam: pan_l
-        ambience: office_hum
         text: "They ring the bell\nwhen I stop walking."
-      - n: "I'm not going out there again. I'm staying under the desk until morning."
-        reuse: logpage
-        cam: pull
-        ambience: office_hum
-        text: "I'm not going out there again.\nI'm staying under the desk\nuntil morning."
-      - n: "And then, the last entry. One line. The bell is ringing. I think it's for me."
+        sfx: [thump@2.2]
+      - n: "And the last entry. I'm staying inside tonight."
         reuse: logpage
         cam: push
-        ambience: office_hum
-        text: "The bell is ringing.\nI think it's for me."
-        sfx: [impact_soft@3.5]
-        hold: 1.0
-      - n: "I looked up at the wall behind the desk. I had taken it for an employee of the month board. Dozens of framed photos. Different guards. Different decades."
-        img: "office wall covered with dozens of small framed portrait photos of different security guards from different decades, dim lamp light, low angle"
-        cam: tilt_up
-        ambience: office_hum
-      - n: "Under each photo, a single date. Not two. Just one."
-        img: "close-up of old framed portrait photos of security guards on a wall, small brass plates under each, dusty, dim light"
-        cam: pan_r
-        fx: [dust]
-        ambience: office_hum
+        text: "I'm staying inside tonight."
+        sfx: [impact_soft@2.8]
         hold: 0.8
+      - n: "Above the desk hung a photo of every guard before me. Under each one, a single date."
+        src: "072"
+        cam: tilt_up
+        fx: [focus]
+      - n: "Two o'clock came. I looked at the door. I thought about the roof. And I stayed inside."
+        src: "090"
+        cam: push_slow
+        stamp: "02:00 AM"
+        music: void
+        sfx: [clock]
+      - n: "The bell started ringing. And this time, it didn't stop."
+        src: "085"
+        cam: push_slow
+        fx: [fog]
+        ambience: forest_night
+        music: dread
+        sfx: [bell@0.2, bell@2.6, bell@5.0]
+        hold: 1.4
 
   # ------------------------------------------------------------------ ACT 4 — THE BIG REVEAL
-  - id: s08_camera_14
+  - id: s07_camera_14
     act: reveal
     music: dread
     ambience: office_hum
     shots:
-      - n: "At three twelve, a monitor I had never seen working flickered on. A fourteenth screen. I'd thought it was broken."
-        img: "wall of old CCTV monitors in a dark office, one screen in the corner glowing brighter than the rest, static"
+      - n: "At three twelve, the phone rang."
+        src: "045"
+        cam: push
+        stamp: "03:12 AM"
+        sfx: [bell~far, phone_ring@0.6]
+        hold: 0.6
+      - say: [[phone, "Don't turn around.", 0.8], [phone, "Look at camera fourteen."]]
+        reuse: receiver
+        cam: push
+        sfx: [bell@1~far]
+      - n: "There was no camera fourteen. But a dead screen in the corner flickered on."
+        src: "024"
         cam: push
         fx: [flicker]
-        stamp: "03:12 AM"
-        sfx: [static@1.5]
-      - n: "It showed a small glass building, glowing in the dark. A man sitting inside, at a desk. It took me a second to understand that the man was me."
-        img: "small lit glass booth in a dark forest at night seen from outside, a man sitting inside at a desk"
+        sfx: [static@3.4]
+      - n: "A glass box in the dark. A man at a desk. And around him, pressed against every wall... all thirteen of them."
+        src: "001"
         look: cctv
-        cam: push_slow
-        stamp: "CAM 14   03:12:01 AM"
-      - n: "And it took me another second to see the rest. Standing in the dark around the office. Thirteen shapes. All of them facing the glass."
-        reuse: cam14
         cam: pull
-        stamp: "CAM 14   03:12:07 AM"
+        stamp: "CAM 14   03:12:40 AM"
         fx: [glitch]
-        sfx: [impact_soft@2]
-      - n: "I looked up. The windows showed me nothing. Darkness. My own face."
-        img: "back view of one lone young man in a navy jacket standing before a big black window at night, his faint reflection in the glass, dark room, blue monitor glow"
+        sfx: [impact_soft@4.6]
+      - n: "I turned around anyway. The windows showed me nothing. Just my own reflection."
+        img: "back view of a man in a navy jacket standing in a dark room facing a huge pitch black window at night, only his faint reflection in the glass, blue monitor glow"
         cam: push_slow
-      - n: "Rule three said never to point my light into an enclosure. I finally understood why it was written that way."
-        img: "close-up of a hand slowly lifting an orange flashlight from a desk, dark office, monitor glow"
+        music: void
+      - n: "Trust the cameras. Never point the light. I finally understood they were the same rule."
+        src: "078"
         cam: tilt_up
-        sfx: [riser@3]
-      - n: "I raised the flashlight to the window."
-        img: "{eli} from behind aiming a flashlight beam at a large dark window, {inside}, beam of light in dusty air"
+        music: void
+        sfx: [swell@3.4]
+      - n: "I raised the flashlight."
+        src: "079"
         cam: push
         fx: [dust]
-        sfx: [click@2.2]
-        hold: 0.5
-      - n: "It was right there. Close enough to fog the glass."
-        img: "face of a {stag} pressed against a window at night, lit by a flashlight beam, breath fogging the glass, seen from inside, terrifying close-up"
+        music: none
+        sfx: [click@1.9]
+        hold: 0.7
+      - n: "It was close enough to fog the glass."
+        src: "080"
         cam: push
         fx: [flash@0, shake]
-        sfx: [impact@0]
+        sfx: [impact@0, breath_deep@1.5]
         music: reveal
-        hold: 1.2
-      - n: "They were all there. The pale birds. The thing from the pond. Pressed up against every wall of the office, in total silence."
-        img: "many strange creatures, pale long-necked birds and a moss-covered ape, crowding against the outside of a glass wall at night, lit by a flashlight from inside"
+        hold: 1.4
+      - n: "They were all there. Silent. Like they'd been watching all night."
+        src: "081"
         cam: pan_r
         fx: [shake_soft]
         music: reveal
-      - n: "The cameras had been right all night. There were no cages in this park. There never had been."
-        img: "{eli} backed against a desk in terror, flashlight shaking, dark shapes behind the windows around him, {inside}, low angle"
+      - n: "And where my light touched the window... there was no window. An antler slid in through the place where the glass should have been."
+        img: "the tip of an enormous dark antler reaching in through an open window frame into a dark room, lit by a flashlight beam, dust in the air, close-up"
         cam: push_slow
-        fx: [shake_soft]
+        fx: [dust, shake_soft]
         music: reveal
-      - n: "Except one. A glass box, in the exact center, lit up so everyone could see inside. With benches facing it from every side."
-        img: "{booth} surrounded by rings of park benches facing it, dark creature silhouettes standing between the benches, aerial top-down wide shot"
+        sfx: [scrape@3.2]
+      - n: "There were never any cages. Only one. Glass. In the center. With benches all around it."
+        src: "083"
         cam: pull
         fx: [fog]
         music: reveal
-      - n: "Thirteen residents. And the count had to be fourteen. ... I was the fourteenth. I wasn't the guard. I was the exhibit."
-        img: "close-up of a {eli} with a look of horrified realization, lit from below by a flashlight, dark shapes behind glass"
+      - n: "Thirteen of them. And the count is always fourteen. I wasn't the guard. I was the exhibit."
+        img: "{eli}, look of horrified realization, lit from below by a flashlight, dark window with pale glowing eyes behind him, close-up"
+        ref: eli_front
+        strength: 0.84
         cam: push_slow
         music: reveal
-        sfx: [impact_soft@7.5]
-        hold: 1.5
+        sfx: [impact_soft@6.2]
+        hold: 1.2
 
-  - id: s09_the_decision
+  - id: s08_the_walk
     act: reveal
-    music: tension_high
-    ambience: office_hum
+    music: stalk
+    ambience: forest_night
     shots:
-      - n: "Then the bell started ringing again. Closer this time. Slower."
-        img: "old brass bell swinging in the fog at night, glass booth glowing in the background, dark tall silhouettes"
-        cam: push_slow
-        fx: [fog]
-        sfx: [bell@0.3, bell@3.6]
-      - n: "Something tested the door handle. Gently. The way you'd tap on the glass of an aquarium."
-        img: "extreme close-up of a metal door handle on a glass door slowly turning by itself, dark shape outside, night"
+      - n: "Then the lights went out."
+        src: "074"
+        cam: static
+        fx: [blackout@1.1]
+        ambience: none
+        music: none
+        sfx: [power_down@1.0]
+        hold: 1.8
+      - n: "The door handle turned. Slowly. Like something tapping on aquarium glass."
+        src: "086"
         cam: push
-        sfx: [handle@1, handle@3.4, bell@5]
-      - n: "I thought about the guard before me, hiding under this desk. And I thought about what he wrote. They ring the bell when I stop walking."
-        img: "{eli} crouched on the floor beside a desk holding an old logbook, thinking, flashlight on the floor, dark office"
+        fx: [spot]
+        ambience: none
+        music: void
+        sfx: [handle@0.8, handle@3.2, knock@5.4]
+        hold: 1.2
+      - n: "They ring the bell when I stop walking. He stayed inside. And the bell rang for him."
+        src: "067"
         cam: push_slow
-        sfx: [bell@6]
-      - n: "And I thought about every zoo I'd ever been to. Nobody stands for long at the cage where the animal is hiding. They get bored. They get... impatient."
-        img: "sunny daytime zoo, a crowd of bored visitors walking away from an enclosure where an animal hides in the shadows, warm nostalgic light"
+        fx: [spot]
+        ambience: none
+        music: void
+        sfx: [bell@4~far]
+      - n: "Nobody stays long at the cage where the animal hides. They get bored. And here, when the exhibit gets boring..."
+        src: "088"
         cam: pan_l
         ambience: none
-      - n: "And in this place, when the exhibit stopped being interesting... somebody rang for feeding time."
-        img: "long empty metal table in a dark foggy forest clearing at night under a single hanging lamp, a brass bell above it, ominous"
+        music: void
+        dissolve: 0.6
+      - n: "...it's feeding time."
+        src: "089"
         cam: push
         fx: [fog]
-        sfx: [bell@4.5]
-      - n: "The clock on the wall said four. Time for my rounds."
-        img: "old round wall clock showing four o'clock in a dark office, monitor glow, close-up"
-        cam: push_slow
-        stamp: "04:00 AM"
-        sfx: [clock]
-      - n: "It was the dumbest thing I have ever done. And it's the only reason I'm alive."
-        img: "close-up of a {eli} taking a deep breath with eyes closed, standing in front of a glass door at night, hand on the lock"
-        cam: push_slow
-      - n: "I unlocked the door. I stepped outside."
-        img: "silhouette of a security guard opening a glass door from a lit room into pitch black foggy night, seen from behind"
-        cam: push
-        fx: [fog]
-        ambience: forest_night
-        sfx: [lock@0.4, door@2]
         music: none
+        sfx: [bell@0.9]
+        hold: 1.6
+      - n: "Four o'clock. Time for my rounds."
+        src: "092"
+        cam: push_slow
+        fx: [fog]
+        stamp: "04:00 AM"
+        music: none
+        sfx: [lock@0.3, door@2.2]
         hold: 1.0
-      - n: "They moved back to let me through. I kept the light on the gravel. I walked the loop. And they walked it with me."
-        img: "one lone security guard in a navy jacket walking on a {path}, huge dark antlered monster silhouettes with glowing eyes looming on both sides, wide shot"
-        cam: pull
+      - n: "They stepped back. Just enough."
+        src: "093"
+        cam: push_slow
         fx: [fog]
-        ambience: forest_night
-        music: pulse
-        sfx: [footsteps]
-      - n: "I could hear them on both sides. Hooves. Wings. Something wet, dragging itself through the leaves."
-        img: "dark forest at night, many pairs of pale glowing eyes and creature silhouettes between tree trunks, fog, lamp light edge"
-        cam: pan_r
-        fx: [fog]
-        ambience: forest_night
-        music: pulse
-        sfx: [hooves, water@4.5]
-      - n: "So I did my job. I counted. One. Two. Three. Out loud, so they could hear me."
-        img: "side close-up of a {eli} in a dark foggy forest at night, sweat on his face, pairs of pale glowing eyes in the black trees behind him"
+        sfx: [hooves@0.4]
+      - n: "I kept my light on the gravel, and I walked. They walked with me. Hooves. Wings. Something wet, dragging."
+        src: "094"
+        cam: push
+        fx: [fog, pov]
+        sfx: [footsteps, hooves@3.5, water@6]
+      - n: "I counted out loud, so they could hear me. One. Two. Three."
+        src: "095"
         cam: pan_l
+        fx: [fog, focus]
+        sfx: [footsteps, call@4~far]
+      - n: "The path ran past the feeding station. On the table, laid out neatly: a uniform. Boots. A flashlight. Same as mine."
+        img: "a folded navy blue security jacket with orange collar, a pair of black boots and an orange flashlight laid out neatly on a long metal table in a dark foggy forest clearing, single hanging lamp"
+        cam: push_slow
         fx: [fog]
-        ambience: forest_night
-        music: pulse
-        sfx: [footsteps]
-      - n: "At the far end of the loop, the one with the antlers stepped onto the path... and lowered its head until its eyes were level with mine."
-        img: "{stag} towering over a small security guard on a lamp-lit gravel path at night, lowering its head toward him, fog, wide side shot"
+        music: dread
+        sfx: [bell@6.5~far]
+        hold: 0.8
+      - n: "That's when my flashlight started to die."
+        src: "025"
+        cam: static
+        fx: [flicker, pov]
+        music: dread
+        sfx: [click@1.5, click@2.2]
+      - n: "And the one with the antlers stepped onto the path."
+        src: "096"
         cam: tilt_down
         fx: [fog]
-        ambience: forest_night
         music: dread
-        sfx: [hooves@0.5, breath_deep@6]
-      - n: "I've thought a lot about what I did next. I didn't scream. I didn't run. I did what any animal does when there's nowhere left to go. I held still... and I let it look."
-        img: "extreme close-up of a huge pale glowing animal eye, reflection of a small man in a navy jacket in the pupil, night"
+        sfx: [hooves@0.3, breath_deep@2.5]
+        hold: 0.8
+      - n: "It lowered its head until its eye was level with mine. I didn't run. I did what any animal does with nowhere left to go. I held still... and I let it look."
+        src: "097"
         cam: push_slow
-        ambience: forest_night
-        music: dread
-        sfx: [heartbeat, breath_deep@5]
-        hold: 1.5
+        music: void
+        sfx: [heartbeat, breath_deep@6]
+        hold: 2.0
       - n: "After a very long time... it stepped aside."
-        img: "{stag} stepping off a gravel path into dark trees at night, a security guard standing still in the foreground, fog"
+        src: "098"
         cam: pan_r
         fx: [fog]
-        ambience: forest_night
         music: relief
-        sfx: [hooves@2.5]
+        sfx: [hooves@2.6]
       - n: "Thirteen, I said. And then, because the rule was the rule... fourteen."
-        img: "small glowing glass booth at the end of a lamp-lit gravel path in a dark foggy forest at night, tall antlered silhouettes standing among the trees on both sides"
+        src: "099"
         cam: push_slow
         fx: [fog]
-        ambience: forest_night
         music: relief
         sfx: [footsteps]
-      - n: "I walked again at five. I didn't wait for the bell. I never heard it again."
-        img: "{eli} walking on a gravel path under a dark blue pre-dawn sky, fog, flashlight on the ground, calm, wide shot"
-        cam: pan_l
-        fx: [fog]
-        ambience: forest_night
+      - n: "I walked again at five. Nobody rang the bell."
+        src: "100"
+        cam: pull
+        fx: [fog, pov]
         music: relief
         stamp: "05:00 AM"
         sfx: [footsteps]
 
   # ------------------------------------------------------------------ ACT 5 — THE ENDING
-  - id: s10_dawn
+  - id: s09_dawn
     act: ending
     music: relief
     ambience: dawn
     shots:
-      - n: "When the sky turned gray, they began to leave. Not into cages. Into the trees. Like a crowd going home after a show."
-        img: "dark creature silhouettes with antlers and long necks walking away into a misty pine forest at dawn, golden fog, seen from behind"
+      - n: "At first light, they left. Not into cages. Into the trees. Like a crowd going home after a show."
+        src: "101"
         cam: push_slow
         fx: [fog]
-      - n: "By sunrise, the bars were back. The glass was back. Every enclosure looked like something was asleep inside. I didn't check. I had stopped trusting my eyes."
-        img: "quiet zoo path at sunrise, iron bar enclosures in golden morning mist, a tired security guard sitting on a bench"
-        cam: pan_r
-        fx: [fog]
-      - n: "At six, the gate opened by itself, and Ms. Marlowe drove in."
-        img: "huge iron gate opening at sunrise, a dark car driving in through golden fog, low angle"
+      - n: "At six, the gate opened, and Marlowe drove in."
+        src: "103"
         cam: push_slow
         fx: [fog]
-        sfx: [gate, car_arrive@3]
-      - n: "She looked at me for a long moment, like she was recounting something. Then she handed me an envelope. Four thousand dollars, cash."
-        img: "{marlowe} holding out a thick paper envelope, morning light, surprised expression, medium shot"
-        cam: push_slow
-      - say: [[marlowe, "You walked. Good. The ones who hide never last."]]
-        img: "close-up of a {marlowe}, faint approving smile, golden sunrise light, forest behind"
+        sfx: [gate, car_arrive@2.4]
+      - n: "She handed me an envelope. I counted it. Four thousand."
+        say: [[marlowe, "Count again, Mister Ward."]]
+        src: "105"
         cam: push
-      - n: "I asked her what happened to the ones who hid."
-        img: "exhausted {eli} holding an envelope, dark circles under his eyes, sunrise light, close-up"
+        fx: [focus]
+      - n: "Same words. Same voice. It was you, on the phone."
+        img: "{eli}, exhausted, dark circles under his eyes, staring in disbelief, misty forest at sunrise behind him, close-up"
+        ref: eli_front
+        strength: 0.84
         cam: push_slow
-      - say: [[marlowe, "We don't feed at night, Mister Ward.", 0.9], [marlowe, "Not usually."]]
-        img: "side profile close-up of a {marlowe} looking toward dark pine trees, cold expression, morning mist"
+        music: void
+      - say: [[marlowe, "Somebody has to keep the exhibit alive. Do you know how rare it is... to find one that walks?"]]
+        src: "107"
         cam: pan_l
+        music: void
+      - n: "I asked what happened to the last guard."
+        say: [[marlowe, "He stopped walking.", 0.9], [marlowe, "They've asked for you again."]]
+        src: "030"
+        cam: push_slow
         music: dread
         hold: 0.8
-      - say: [[marlowe, "They liked you. They've asked for you again."]]
-        img: "{marlowe} standing beside a glass booth at sunrise looking at the camera, misty forest behind, medium wide shot"
-        cam: push_slow
-        music: dread
-      - n: "I didn't answer. I got in my car, and I drove."
-        img: "{eli} walking toward an old sedan parked on a dirt road at sunrise, seen from behind, long shadow, mist"
+      - n: "I got in my car, and I drove."
+        src: "109"
         cam: pull
-        sfx: [footsteps, engine@3.2]
+        sfx: [footsteps, engine@2.6]
 
-  - id: s11_epilogue
+  - id: s10_epilogue
     act: ending
     music: epilogue
     ambience: car
     shots:
-      - n: "I watched the gate shrink in the mirror, until the trees swallowed it."
-        img: "car rear-view mirror reflecting a distant iron gate on a forest dirt road at sunrise, shallow depth of field"
+      - n: "I watched the gate shrink in the mirror, until the trees closed over it."
+        src: "110"
         cam: push_slow
-      - n: "Ten miles out, my phone's map came back. I scrolled to where I'd just been. Forest. Nothing but unbroken forest, in every direction."
-        img: "aerial view of endless unbroken pine forest to the horizon at sunrise, mist in the valleys, no roads, no buildings"
+      - n: "Ten miles out, my map came back. Where I'd been, it showed forest. Only forest."
+        src: "111"
         cam: pull
         fx: [fog]
-      - n: "At a gas station, I finally opened the envelope to count the money. There was something else inside."
-        img: "old sedan parked at a lonely gas station at early morning, neon sign, empty road, wide shot"
+        dissolve: 0.6
+      - n: "At a gas station, I opened the envelope again. Behind the cash, there was a brochure."
+        src: "112"
         cam: push_slow
         ambience: room_night
-      - n: "A brochure. Glossy, folded in three, printed in those same symbols from the signs."
-        img: "close-up of hands holding a glossy tri-fold brochure covered in strange alien glyphs, inside a car, morning light"
+      - n: "Glossy. Printed in symbols I couldn't read."
+        src: "113"
         cam: push
+        fx: [focus]
         ambience: room_night
         sfx: [page]
-      - n: "On the cover was a photograph. A man in a glass office at night, looking up from his desk. Taken from outside. With a flash."
-        img: "flash photograph of a startled {eli} sitting at a desk inside a glass booth at night, seen from outside through the window, harsh camera flash, vignette"
+      - n: "On the cover: a man in a glass office, at night. Photographed from outside. With a flash."
+        img: "flash photograph taken from outside through a window at night: {eli}, sitting at a desk inside a glass booth, startled, looking at the camera, harsh direct flash, dark forest reflections"
         cam: push_slow
         ambience: room_night
-        fx: [flash@6.8]
-        sfx: [shutter@6.8]
-      - n: "A tiny flash of light. I'd told myself it was a reflection."
+        music: void
+        fx: [flash@5.2]
+        sfx: [shutter@5.2]
+      - n: "Enclosure eleven. The thing in its hand."
         reuse: mossflash
         cam: push
         ambience: none
-        fx: [flash@0.4]
-        sfx: [shutter@0.4]
-      - n: "I was the main attraction. And apparently... I got good reviews."
-        img: "{eli} sitting in the driver seat of a car staring at a brochure in disbelief, tired half smile, morning light through windshield"
+        music: void
+        fx: [flash@0.3]
+        sfx: [shutter@0.3]
+      - n: "Then I unfolded it. It wasn't a brochure for the zoo. It was a program. A whole season. A glass box in the woods. A prison under the sea. A lighthouse. A hotel."
+        img: "close-up of an open glossy tri-fold brochure held in two hands inside a car, small illustrated panels of a glass booth in a forest, an underwater building, a lighthouse and an old hotel, strange glyphs"
+        cam: pan_r
+        ambience: room_night
+        music: dread
+        sfx: [page]
+      - n: "And in every picture, the same small figure. Navy jacket. Orange collar."
+        img: "{eli}, sitting in the driver seat of a car at dawn, staring down in dread, cold morning light through the windshield, medium close-up"
+        ref: eli_front
+        strength: 0.86
         cam: push_slow
         ambience: room_night
-      - n: "I sat there for a long time. Then my phone buzzed. A new email, from the same agency."
-        img: "close-up of a smartphone lighting up on a car passenger seat next to a thick envelope of cash, morning light"
+        music: dread
+        sfx: [impact_soft@3.4]
+        hold: 0.8
+      - n: "My phone buzzed. The agency."
+        src: "120"
         cam: push
         ambience: room_night
-        sfx: [buzz@3.6]
-      - n: "New position available. Night shift. Offshore facility. Nine thousand dollars a week."
-        img: "dark stormy ocean at night with a single distant light on the horizon, moody, wide shot"
+        music: dread
+        sfx: [buzz@0.8]
+      - n: "Night shift. Offshore facility. Nine thousand a week."
         key: ocean
+        src: "118"
         cam: push_slow
         ambience: none
-        text: "NEW POSITION AVAILABLE\nNIGHT SHIFT — OFFSHORE FACILITY\n$9,000 / WEEK"
-        sfx: [click]
-      - n: "And one line at the bottom. You were requested."
+        text: "NEW POSITION — NIGHT SHIFT\nOFFSHORE FACILITY\n$9,000 / WEEK"
+        sfx: [click, gust@1]
+      - n: "You were requested."
         reuse: ocean
         cam: push
         ambience: none
         text: "You were requested."
-        sfx: [impact_soft@2.6]
-      - n: "I should have deleted it. Anyone would have deleted it."
-        img: "close-up of a thumb hovering over a glowing smartphone screen inside a car, shallow depth of field, morning light"
-        cam: static
-        ambience: room_night
-      - n: "But rent was due. And for the first time in my life... somebody thought I was good at something."
-        img: "old sedan driving down an empty highway toward a huge golden sunrise, pine forest on both sides, aerial wide shot"
+        sfx: [impact_soft@1.6]
+        hold: 0.8
+      - n: "I know what I am to them now. But rent was due. And they pay on time."
+        src: "121"
         cam: pull
         sfx: [engine]
-      - n: "My name is Eli Ward. I take the jobs nobody else will."
-        img: "close-up of a young man's tired hazel eyes in a car rear-view mirror, slight grin, golden sunrise light"
+      - n: "My name is Eli Ward. I take the jobs nobody else will. And next time... I'll know I'm being watched."
+        img: "close-up of a car rear-view mirror reflecting the tired eyes of a {eli}, golden sunrise light, shallow depth of field"
+        ref: eli_front
+        strength: 0.9
         cam: push_slow
-        hold: 0.8
+        hold: 0.6
       - card: outro
-        hold: 6
+        hold: 4.5
         music: epilogue
-        sfx: [impact]
+        sfx: [impact, bell@1.2~far]
 
 packaging:
   titles:
     - "I Took a Night Job at a Zoo That Doesn't Exist on Any Map"
     - "The Zoo Paid Me $4,000 a Week. The Cameras Showed No Cages."
     - "Rule #2 at My New Job: The Cameras Are Always Right"
-    - "I Was the Night Guard at a Zoo With 6 Rules. I Broke None. It Got Worse."
+    - "The Phone Rang at 3:12 a.m. and Said: Don't Turn Around"
     - "The Night Shift at a Zoo Where I Was the Exhibit"
   recommended_title: 1
   thumbnails:
@@ -741,12 +727,6 @@ packaging:
       seed: 503
   recommended_thumbnail: 3
   description: >
-    Eli Ward takes a cash night-security job at a remote wildlife preserve with six rules
-    and no address. By 3:12 a.m., the cameras are showing him something his eyes can't.
+    Eli Ward takes a cash night-security job at a remote wildlife preserve with five rules
+    and no address. At 3:12 a.m. the phone rings, and a voice says: don't turn around.
     IMPOSSIBLE JOBS is an original animated fiction series. Every job is invented.
-
-visual_review: >
-  All keyframes reviewed on contact sheets; 24 shots retaken across three rounds (wrong
-  time of day, extra people, off-prompt subjects). Known compromises accepted: Eli's face
-  drifts between stylised and semi-realistic renders; shots 029 and 098 show a second
-  background figure; signage glyphs are approximations.

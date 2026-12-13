@@ -101,7 +101,11 @@ class ParallaxMotion:
         else:
             lum = x.mean(2, keepdims=True)
             x = x + (1 - lum) * np.array([-0.012, 0.004, 0.022], np.float32) + lum * np.array([0.02, 0.006, -0.02], np.float32)
-            x = np.clip((x - 0.5) * 1.08 + 0.49, 0, 1)
+            m = float(x.mean())
+            if m < 0.17:                      # dark, but never unreadable
+                x = x ** (np.log(0.17) / np.log(max(m, 0.02)))
+            x = np.clip((x - 0.5) * 1.1 + 0.49, 0, 1)
+            x = x * 0.93 + x.mean(2, keepdims=True) * 0.07   # slightly muted, one palette for every shot
         return x
 
     def card(self, job):
@@ -155,13 +159,13 @@ class ParallaxMotion:
             L["caps"] = []
             for a, b, txt in job.get("captions", []):
                 lines = [txt]
-                if len(txt) > 44:  # two balanced lines
+                if len(txt) > 36:  # two balanced lines
                     cuts = [i for i, ch in enumerate(txt) if ch == " "]
                     cut = min(cuts, key=lambda i: abs(i - len(txt) / 2))
                     lines = [txt[:cut], txt[cut + 1:]]
                 s = "\n".join(lines)
                 L["caps"].append((a, b, text_layer(W, H, lambda d, im, s=s: shadowed(
-                    im, d, (W / 2, H - 78), s, font("semi", 42), anchor="md", align="center", spacing=12))))
+                    im, d, (W / 2, H - 70), s, font("bold", 52), anchor="md", align="center", spacing=14, blur=7))))
         return L
 
     @lru_cache(maxsize=8)
@@ -184,6 +188,16 @@ class ParallaxMotion:
         src = cv2.resize(self.grade(rgb, look), (sw, sh), interpolation=cv2.INTER_LANCZOS4)
         src = np.clip(src + 0.35 * (src - cv2.GaussianBlur(src, (0, 0), 2.2)), 0, 1)  # restore crispness
         dsrc = cv2.resize(depth, (sw, sh), interpolation=cv2.INTER_LINEAR)
+        lum = src.max(2)
+        bloom = cv2.GaussianBlur(np.clip((lum - 0.72) / 0.28, 0, 1), (0, 0), 14)   # practical lights, eyes, screens
+        src = np.dstack([src, bloom]).astype(np.float32)
+        soft = cv2.GaussianBlur(src, (0, 0), 7) if any(str(f).startswith("focus") for f in job.get("fx", [])) else None
+        prev = None
+        if job.get("dissolve") and job.get("prev_image"):
+            prev = cv2.resize(self.grade(np.asarray(Image.open(job["prev_image"]).convert("RGB")), job.get("prev_look", "film")),
+                              (int(W * 1.08), int(H * 1.08)), interpolation=cv2.INTER_LINEAR)
+            oy, ox = (prev.shape[0] - H) // 2, (prev.shape[1] - W) // 2
+            prev = prev[oy:oy + H, ox:ox + W] * self.vignette
         fx = {}
         for f in job.get("fx", []):
             name, _, at = str(f).partition("@")
@@ -204,29 +218,43 @@ class ParallaxMotion:
         noiseph = rng.uniform(0, 100, 4)
         L = self.layers(job)
         ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-                               "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+                               "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "21",
                                "-pix_fmt", "yuv420p", "-g", str(fps), "-threads", "2", str(job["out"])], stdin=subprocess.PIPE)
         cx, cy = W / 2, H / 2
         for i in range(n):
             t = i / fps
             u = i / max(1, n - 1)
-            p = 0.45 * u + 0.55 * u * u * (3 - 2 * u)
+            p = 0.3 * u + 0.7 * u * u * (3 - 2 * u)
             z = z0 + (z1 - z0) * p
-            amp = 3.0 + (9 if "shake_soft" in fx else 0) + (26 * math.exp(-t * 1.6) if "shake" in fx else 0)
+            amp = 1.6 + (8 if "shake_soft" in fx else 0) + (26 * math.exp(-t * 1.6) if "shake" in fx else 0)
             jx = amp * (math.sin(t * 1.7 + noiseph[0]) + 0.5 * math.sin(t * 4.1 + noiseph[1]) + (0.4 * math.sin(t * 23 + noiseph[2]) if amp > 8 else 0))
             jy = amp * (math.sin(t * 1.3 + noiseph[2]) + 0.5 * math.sin(t * 3.3 + noiseph[3]) + (0.4 * math.sin(t * 19 + noiseph[0]) if amp > 8 else 0))
             panx = (px0 + (px1 - px0) * p) * W + jx
             pany = (py0 + (py1 - py0) * p) * H + jy
+            if "pov" in fx:                      # first-person walk: footfall bob + sway
+                step = t * 1.75 * math.pi
+                pany += 11 * abs(math.sin(step)) - 5
+                panx += 6 * math.sin(step)
             # pass 1: where does each pixel land without parallax -> sample depth there
             bx = (sw / 2 + ((self.xx - cx) / z + panx) * S)
             by = (sh / 2 + ((self.yy - cy) / z + pany) * S)
             d = cv2.remap(dsrc, bx, by, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             # pass 2: near things move/scale more than far things
-            zz = z * (1 + 0.055 * d * (z - 1) / 0.1)
+            breath = 0.0045 * math.sin(t * 1.7 + noiseph[1])           # everything alive breathes
+            zz = z * (1 + 0.055 * d * (z - 1) / 0.1) * (1 + breath * d)
             shift = (d - 0.45) * 0.55
             mx = (sw / 2 + ((self.xx - cx) / zz + panx * (1 + shift)) * S)
             my = (sh / 2 + ((self.yy - cy) / zz + pany * (1 + shift)) * S)
-            fr = cv2.remap(src, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            s_now = src
+            if soft is not None:                 # rack focus: soft -> sharp
+                k = min(1.0, max(0.0, (t - fx.get("focus", 0.0)) / 1.4))
+                if k < 1:
+                    s_now = soft + (src - soft) * (k * k * (3 - 2 * k))
+            fr4 = cv2.remap(s_now, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            fr = fr4[..., :3]
+            if look != "cctv":                   # lights shimmer instead of sitting still
+                shimmer = 0.16 + 0.1 * math.sin(t * 5.3 + noiseph[0]) * math.sin(t * 1.9 + noiseph[3])
+                fr = fr + fr4[..., 3:4] * shimmer * np.array([1.0, 0.86, 0.66], np.float32)
             if fogtex is not None:
                 off = int(t * 26) % 960
                 fog = cv2.resize(fogtex[:, off:off + 960], (W, H), interpolation=cv2.INTER_LINEAR)
@@ -244,6 +272,15 @@ class ParallaxMotion:
                 mult *= 1 - 0.5 * max(0.0, flick[i] - 0.56) * 4
             if "flash" in fx and t >= fx["flash"]:
                 fr += 0.95 * math.exp(-(t - fx["flash"]) * 7)
+            if "spot" in fx:                     # flashlight beam searching the dark
+                on = min(1.0, max(0.0, (t - fx["spot"]) / 0.12))
+                sx = W * (0.5 + 0.2 * math.sin(t * 0.9 + noiseph[2]) + 0.03 * math.sin(t * 7))
+                sy = H * (0.48 + 0.1 * math.sin(t * 1.3 + noiseph[0]) + 0.02 * math.sin(t * 9))
+                beam = np.exp(-(((self.xx - sx) / (W * 0.24)) ** 2 + ((self.yy - sy) / (H * 0.36)) ** 2))
+                fr = fr * (0.16 + (1.25 * beam * on)[..., None])
+            if "blackout" in fx and t >= fx["blackout"]:
+                dt = t - fx["blackout"]
+                mult *= 0.2 + (0.8 if (dt < 0.5 and int(dt * 18) % 2) else 0.0)
             fr *= self.vignette * mult
             if job.get("text"):
                 fr *= 0.42
@@ -273,6 +310,9 @@ class ParallaxMotion:
             for a0, b0, lay in L.get("caps", []):
                 if a0 <= t < b0:
                     blend(fr, lay)
+            if prev is not None and t < job["dissolve"]:
+                k = t / job["dissolve"]
+                fr = prev * (1 - k) + fr * k
             fade = 1.0
             if job.get("fade_in"):
                 fade = min(fade, t / job["fade_in"])

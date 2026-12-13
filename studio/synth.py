@@ -158,12 +158,17 @@ def _engine(rng, d, f0, f1, g0, g1):
 
 
 GAIN = {"bell": 0.45, "breath_deep": 0.3, "breath_low": 0.4, "heartbeat": 0.55, "door": 0.6, "handle": 0.7,
-        "footsteps_fast": 0.8, "gate": 0.8}
+        "footsteps_fast": 0.8, "gate": 0.8,
+        "call": 0.3, "gust": 0.4, "power_down": 0.5, "swell": 0.6, "scrape": 2.6, "thump": 1.3, "knock": 1.2}
 
 
 def sfx(name, rng, dur=4.0):
     """Return a mono/stereo effect. `dur` = time left in the shot (for sustained cues)."""
-    return _sfx(name, rng, dur) * GAIN.get(name, 1.0)
+    name, _, where = name.partition("~")
+    x = _sfx(name, rng, dur) * GAIN.get(name, 1.0)
+    if where == "far":           # distance = darker, quieter, wetter
+        x = reverb(filt(x, "low", 1400) * 0.3, 3.2, 0.65)
+    return x
 
 
 def _sfx(name, rng, dur):
@@ -238,6 +243,41 @@ def _sfx(name, rng, dur):
         t = tt(0.45)
         b = filt(np.sign(np.sin(2 * np.pi * 155 * t)), "low", 900) * env(len(t), 0.01, 0.03) * 0.09
         return np.concatenate([b, np.zeros(int(0.2 * SR)), b])
+    if name == "knock":          # three slow knocks on glass
+        k = _burst(rng, 0.25, 90, 500, 0.035) * 2.4 + np.sin(2 * np.pi * 1850 * tt(0.25)) * decay(0.25, 0.03) * 0.12
+        gap = np.zeros(int(0.5 * SR))
+        return reverb(np.concatenate([k, gap, k * 0.9, gap, k * 1.1]) * 0.55, 0.9, 0.25)
+    if name == "thump":          # something heavy on the roof
+        return reverb((_burst(rng, 0.6, 30, 140, 0.11) * 4 + _burst(rng, 0.6, 200, 900, 0.03) * 0.5) * 0.5, 0.9, 0.3)
+    if name == "branch":
+        return reverb(np.concatenate([_burst(rng, 0.08, 900, 6000, 0.012) * 1.5, np.zeros(int(0.07 * SR)), _burst(rng, 0.2, 500, 4000, 0.03)]) * 0.5, 2.2, 0.4)
+    if name == "call":           # an animal that is not quite an animal
+        d = 3.2; t = tt(d); u = t / d
+        f = 310 * (1 + 0.55 * np.sin(np.pi * u) ** 2) * (1 + 0.012 * np.sin(2 * np.pi * 6.5 * t))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        x = (np.sin(ph) + 0.45 * np.sin(2 * ph + 0.4) + 0.2 * np.sin(3.01 * ph)) * np.sin(np.pi * u) ** 1.5
+        x += filt(noise(d, rng), "band", [500, 1600]) * np.sin(np.pi * u) ** 3 * 0.25
+        return reverb(x * 0.16, 3.2, 0.6)
+    if name == "scrape":         # antler dragged along glass
+        d = 2.2; t = tt(d)
+        f = 1400 + 500 * np.sin(2 * np.pi * 0.9 * t) + 120 * np.sin(2 * np.pi * 31 * t)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.4 + filt(noise(d, rng), "band", [1800, 5200]) * 0.6
+        return reverb(x * env(len(t), 0.25, 0.4) * (0.6 + 0.4 * np.sin(2 * np.pi * 14 * t)) * 0.07, 0.9, 0.25)
+    if name == "stinger":        # dissonant string stab
+        d = 2.4; t = tt(d)
+        x = sum(np.sign(np.sin(2 * np.pi * f * t + rng.uniform(0, 6))) for f in (466, 494, 523, 740, 988))
+        return reverb(filt(x, "band", [300, 5000]) * decay(d, 0.5) * env(len(t), 0.004, 0.3) * 0.045, 3.2, 0.45)
+    if name == "power_down":
+        d = 1.8; t = tt(d); u = t / d
+        x = np.sin(2 * np.pi * np.cumsum(120 * (1 - u) ** 2 + 22) / SR) + 0.4 * np.sin(2 * np.pi * np.cumsum(360 * (1 - u) ** 2 + 40) / SR)
+        return np.concatenate([_metal_click(rng, 1200, 1.4), x * (1 - u) * 0.3])
+    if name == "swell":          # reversed, breathing-in rise that cuts to silence
+        d = 3.0; t = tt(d); u = t / d
+        x = _pad([NOTE["D2"], NOTE["Eb3"], NOTE["Ab3"], NOTE["D4"]], d, rng, 1800) * u ** 3
+        return (x + filt(noise(d, rng), "band", [400, 3000]) * u ** 4 * 0.12) * env(len(t), 0.1, 0.015) * 0.9
+    if name == "gust":
+        d = 4.0; t = tt(d); u = t / d
+        return filt(noise(d, rng, "brown"), "band", [120, 900]) * np.sin(np.pi * u) ** 2 * 3.0
     raise KeyError(f"unknown sfx '{name}'")
 
 
@@ -394,6 +434,19 @@ def music(mood, dur, rng):
                 if i * bar + k * 0.6 < dur - 1:
                     place(out, stereo(reverb(_piano(N[nt], rng) * 0.11, 3.2, 0.45), -0.2 + 0.13 * k), i * bar + k * 0.6)
         pulse(50, 0.12)
+    elif mood == "void":         # almost silence: a room holding its breath
+        place(out, sub(N["D1"], 0.14), 0)
+        place(out, stereo(filt(noise(dur, rng, "brown"), "low", 120) * 0.4, width=0.6, rng=rng), 0)
+    elif mood == "stalk":        # slow two-note figure, something keeping pace with you
+        place(out, sub(N["D1"], 0.24), 0)
+        place(out, stereo(_pad([N["D2"], N["Ab2"]], dur, rng, 380) * _swell(n, 12, rng) * 0.55, width=0.8, rng=rng), 0)
+        k, tcur, i = tt(2.6), 0.4, 0
+        while tcur < dur - 2:
+            f = N[["D3", "Eb3", "D3", "C#3"][i % 4]]
+            note = filt(np.sign(np.sin(2 * np.pi * f * k)) + np.sin(2 * np.pi * f * 2.01 * k), "low", 520) * np.exp(-k / 0.9) * env(len(k), 0.06, 0.4) * 0.12
+            place(out, stereo(reverb(note, 3.2, 0.5), -0.3 if i % 2 else 0.3), tcur)
+            tcur += 2.9; i += 1
+        pulse(34, 0.3)
     else:
         raise KeyError(f"unknown music mood '{mood}'")
     out = out[:n]

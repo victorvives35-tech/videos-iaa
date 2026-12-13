@@ -62,10 +62,13 @@ class Episode:
                 s["fx"] = list(s.get("fx", []))
                 s["sfx"] = list(s.get("sfx", []))
                 shots.append(s)
-        keys = {s["key"]: s["id"] for s in shots if s.get("key")}
+        keys = {s["key"]: s for s in shots if s.get("key")}
         for s in shots:
-            if s.get("reuse"):
-                s["reuse"] = keys[s["reuse"]]  # reuse another shot's keyframe
+            if s.get("reuse"):  # reuse another shot's keyframe
+                src = keys[s["reuse"]]
+                for k in ("img", "src", "look", "seed", "ref", "strength"):
+                    if k in src:
+                        s.setdefault(k, src[k])
         return shots
 
     def expand(self, text):
@@ -77,6 +80,13 @@ class Episode:
         look = shot.get("look", "film")
         style = self.bible["looks"][look]
         return self.styled(shot["img"], look), self.bible["negative"]
+
+    def image_file(self, shot):
+        """Keyframes are named by what they contain, so re-ordering shots never regenerates them."""
+        if shot.get("src"):
+            return self.p("images", f"{shot['src']}.jpg")
+        prompt, neg = self.image_prompt(shot)
+        return self.p("images", f"k_{sha(prompt, neg, shot.get('seed', 7), shot.get('ref'), shot.get('strength'))}.jpg")
 
     def styled(self, img, look="film"):
         lead = self.bible.get("look_lead", {}).get(look, "")

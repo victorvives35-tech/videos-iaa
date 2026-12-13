@@ -5,7 +5,7 @@ from studio.project import sha
 from studio.stages import timeline
 
 _engine = None
-REV = {"rule": 2}  # bump to force a re-render of shots using a changed feature
+REV = {"rule": 2, "dur": 3}  # "dur" is on every job: bump it to re-render everything  # bump to force a re-render of shots using a changed feature
 
 
 def _work(args):
@@ -26,12 +26,16 @@ def jobs(ep):
     out = []
     for i, s in enumerate(ep.shots):
         t = tl[s["id"]]
-        img = ep.p("images", f"{s.get('reuse') or s['id']}.jpg")
+        img = ep.image_file(s) if not s.get("card") else ep.p("images", "none.jpg")
+        prev = ep.shots[i - 1] if i and s.get("dissolve") and not ep.shots[i - 1].get("card") else None
         job = {"key": f"clip/{s['id']}", "out": str(ep.p("videos", "clips", f"{s['id']}.mp4")), "index": i,
                "image": str(img), "dur": t["dur"], "cam": s.get("cam"), "fx": s["fx"], "look": s.get("look", "film"),
                "stamp": s.get("stamp"), "rule": s.get("rule"), "text": s.get("text"), "card": s.get("card"),
                "card_title": ep.data.get("card_title", ""), "next_job": ep.data.get("next_job", ""), "seed": i,
-               "fade_in": 0.5 if s["first_in_scene"] else 0, "fade_out": 0.45 if s["last_in_scene"] else 0,
+               "fade_in": s.get("fade_in", 0.4 if s["first_in_scene"] else 0),
+               "fade_out": s.get("fade_out", 0.4 if s["last_in_scene"] else 0),
+               "dissolve": s.get("dissolve"), "prev_image": str(ep.image_file(prev)) if prev else None,
+               "prev_look": prev.get("look", "film") if prev else None,
                "captions": [(c["start"] - t["start"], c["end"] - t["start"], c["text"]) for c in subs
                             if t["start"] <= c["start"] < t["start"] + t["dur"]]}
         if i == len(ep.shots) - 1:

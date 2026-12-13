@@ -4,10 +4,10 @@ import json, re
 import soundfile as sf
 from studio.stages.voice import line_path
 
-LEAD, GAP, TAIL, MIN_SHOT = 0.35, 0.4, 0.5, 2.6
+LEAD, GAP, TAIL, MIN_SHOT = 0.3, 0.4, 0.4, 2.2
 
 
-def _chunks(text, limit=74):
+def _chunks(text, limit=58):
     """Split a line into subtitle-sized chunks on sentence/clause boundaries."""
     parts, cur = [], ""
     for piece in re.findall(r"[^,.;:!?…]+[,.;:!?…]*\s*", text) or [text]:
@@ -28,19 +28,23 @@ def run(ep):
             dur = sf.info(str(line_path(ep, s, i))).duration
             lines.append({"who": line[0], "text": line[1], "start": round(t + cur, 3), "dur": round(dur, 3),
                           "file": str(line_path(ep, s, i).relative_to(ep.dir))})
-            chunks = _chunks(line[1])
-            total, c0 = sum(len(c) for c in chunks), cur
-            for c in chunks:
-                cd = dur * len(c) / total
-                subs.append((t + c0, t + c0 + cd, c))
-                c0 += cd
+            marks = json.loads(line_path(ep, s, i).with_suffix(".json").read_text())
+            for sentence, m0, m1 in marks:          # each sentence is timed by the voice itself
+                chunks = _chunks(sentence)
+                total, c0 = sum(len(c) for c in chunks), cur + m0
+                for c in chunks:
+                    cd = (m1 - m0) * len(c) / total
+                    subs.append((t + c0, t + c0 + cd + 0.12, c))
+                    c0 += cd
             cur += dur + (line[2] if len(line) > 2 else GAP)
         if lines:
             cur -= (s["say"][-1][2] if len(s["say"][-1]) > 2 else GAP)
         dur = max(MIN_SHOT, cur + TAIL + s.get("hold", 0)) if lines else float(s.get("hold", 3))
+        dur = max(dur, float(s.get("min", 0)))
         dur = round(dur * 24) / 24
         shots.append({"id": s["id"], "scene": s["scene"], "start": round(t, 4), "dur": dur, "lines": lines})
         t += dur
+    subs = [(a, min(b, subs[i + 1][0]) if i + 1 < len(subs) else b, c) for i, (a, b, c) in enumerate(subs)]
     out = {"duration": round(t, 3), "shots": shots,
            "subtitles": [{"start": round(a, 3), "end": round(b, 3), "text": c} for a, b, c in subs]}
     ep.p("build", "timeline.json").write_text(json.dumps(out, indent=1))

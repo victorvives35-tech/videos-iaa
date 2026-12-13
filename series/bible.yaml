@@ -11,7 +11,7 @@ premise: >
 protagonist:
   name: Eli Ward
   age: 26
-  face: lean oval face, tired hazel eyes, straight brows, light stubble
+  face: lean oval face, tired hazel eyes, thick straight brows, light stubble
   hair: short, messy, dark brown
   build: slim, average height, slightly hunched from bad sleep
   signature_colors: navy blue and safety orange (every job uniform keeps this palette)
@@ -22,20 +22,20 @@ protagonist:
 
 # Prompt tokens. Use {token} inside any episode image prompt for visual consistency.
 tokens:
-  eli: "young man with short messy dark brown hair, navy blue security jacket with orange shoulder patches"
-  eli_civ: "young man with short messy dark brown hair, worn gray hoodie"
+  eli: "26 year old man, short messy dark brown hair, thick eyebrows, light stubble, navy blue security jacket with orange collar"
+  eli_civ: "26 year old man, short messy dark brown hair, thick eyebrows, light stubble, worn gray hoodie"
 
 looks:
-  film: "3D animated movie still, stylized Pixar character design, cinematic lighting, volumetric fog"
+  film: "3D animated film still, realistic CGI, cinematic horror lighting, fog"
   cctv: "security camera footage, high angle, grainy black and white night vision"
   thumbnail: "3D animated movie poster, Pixar style, dramatic rim light, high contrast, vivid"
-negative: "text, watermark, logo, signature, blurry, deformed, extra limbs, extra fingers, low quality, photo frame, split screen"
+negative: "photo, live action, anime, cartoon, 2D, text, watermark, logo, blurry, deformed, extra people, extra limbs, extra fingers, split screen"
 
 voices:
   # speaker -> per-provider voice settings. fx: phone | radio | none
   eli:      {kokoro: {voice: am_michael, speed: 0.94}, elevenlabs: {voice_id: "pNInz6obpgDQGcFmaJgB"}}
   marlowe:  {kokoro: {voice: bf_emma, speed: 0.92},    elevenlabs: {voice_id: "XB0fDUnXU5powFXDhCwa"}}
-  phone:    {kokoro: {voice: af_nicole, speed: 0.9},   elevenlabs: {voice_id: "XB0fDUnXU5powFXDhCwa"}, fx: phone}
+  phone:    {kokoro: {voice: bf_emma, speed: 0.88},    elevenlabs: {voice_id: "XB0fDUnXU5powFXDhCwa"}, fx: phone}
 
 story_rules:
   - Hook in the first 20 seconds; never open with exposition.
@@ -43,6 +43,8 @@ story_rules:
   - New rules every episode; every rule must pay off.
   - Narration never describes what the shot does not show.
   - One shot = one idea, 3-8 seconds; vary shot size and camera move every cut.
+  - Show Eli's face rarely and always anchored to refs/characters/eli_front (ref:); prefer POV, hands, back and silhouette.
+  - Every rule is broken or tested on screen, and every sound (bell, phone, footsteps) has a source the story explains.
   - Plant every reveal at least twice before it lands. No cheap cliffhangers.
   - End on the series tagline and a one-line tease of the next job.
 

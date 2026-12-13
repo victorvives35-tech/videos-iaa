@@ -14,7 +14,7 @@ def run(ep):
         for who, text, *_ in s["say"]:
             lines.append(text if who == ep.bible["narrator"] else f"**{who.upper()}:** \"{text}\"")
             lines.append("")
-        vis = s.get("img") or (f"(reuses shot {s['reuse']})" if s.get("reuse") else f"[{s.get('card')} card]")
+        vis = s.get("img") or (f"[keyframe {s['src']}]" if s.get("src") else f"[{s.get('card')} card]")
         typo = " / ".join(str(s[k]).replace("\n", " ⏎ ") for k in ("stamp", "rule", "text") if s.get(k))
         board.append(f"| {s['id']} | {s['scene']} | {s.get('cam', 'auto')} | {' '.join(map(str, s['fx']))} | "
                      f"{ep.expand(vis)}{' — TYPE: ' + typo if typo else ''} | "

@@ -80,7 +80,7 @@ def run(ep):
                                                       for s in tl["shots"] for l in s["lines"]))
     longest = max(tl["shots"], key=lambda s: s["dur"])
     check("no shot longer than 14 s (visual pacing)", longest["dur"] <= 14, f"longest: shot {longest['id']} {longest['dur']:.1f}s")
-    imgs = {s["id"]: ep.p("images", f"{s['id']}.jpg") for s in ep.shots if s.get("img")}
+    imgs = {ep.image_file(s).stem: ep.image_file(s) for s in ep.shots if not s.get("card")}
     hashes = {k: _dhash(p) for k, p in imgs.items() if p.exists()}
     ids = sorted(hashes)
     dupes = [(a_, b_) for i, a_ in enumerate(ids) for b_ in ids[i + 1:] if (hashes[a_] != hashes[b_]).sum() < 12]
@@ -105,12 +105,12 @@ def run(ep):
 
 def contact_sheets(ep, per=20):
     """Contact sheets of all keyframes for the visual review pass."""
-    shots = [s for s in ep.shots if s.get("img") and ep.p("images", f"{s['id']}.jpg").exists()]
+    shots = [s for s in ep.shots if not s.get("card") and ep.image_file(s).exists()]
     out = []
     for n in range(0, len(shots), per):
         sheet = Image.new("RGB", (5 * 384, 4 * 232), (0, 0, 0))
         for i, s in enumerate(shots[n:n + per]):
-            im = Image.open(ep.p("images", f"{s['id']}.jpg")).resize((384, 216))
+            im = Image.open(ep.image_file(s)).resize((384, 216))
             sheet.paste(im, ((i % 5) * 384, (i // 5) * 232))
             from PIL import ImageDraw
             ImageDraw.Draw(sheet).text(((i % 5) * 384 + 4, (i // 5) * 232 + 217), f"{s['id']} {s['scene']}", fill=(255, 200, 0))
