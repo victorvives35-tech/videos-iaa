@@ -299,7 +299,7 @@
     const pull = spring(t - wLe, 22, 8) * (t > wLe ? 1 : 0), drop = eo(seg(t, wTe - .05, wTe + .25)), Ox = OD[0] + dx, Zx = ZD[0] + dx;
     const F = [lerp(shoulder(OD)[0], Ox + 10, eo(seg(t, .15, .6))) + 8 * sin(g * 5), lerp(shoulder(OD)[1], 610, eo(seg(t, .15, .6))) + 6 * cos(g * 7) + hp * .5 - 50 * dip], fl = q => waltz ? 34 * sin(beat(q + S0) * PI / 1.5) : 0;
     const hO = handO(dx + 30 * dip, hp - 60 * dip), hZ = handZ(dx - 10 * dip, 60 * dip);
-    _ots = t < tW ? 'z' : t >= tF && t < tF2 ? 'oz' : t >= tZ && t < tD ? 'o' : '';
+    _ots = t < tW ? 'z' : t >= tZ && t < tD ? 'o' : '';
     const Ls = stud(c, { music: 1, fog: .5, fogX: 300, biscuit: q => ({ expr: 'smug', look: [-9, 0], loaf: 1, tilt: 6 * sin(bar(q + S0) * PI) }) });
     Ls.add(notes(g, 1140, 1010, 3), 'mid');
     Ls.add(G(Ox, OD[1], OD[2], 8 * dip, OT(q => { const G_ = q + S0, w = q >= tW && q < tZ; return { ...act(q, [[0, 'awkward'], [wTe, 'worried', .15], [wLe, 'shocked', 'snap'], [tW + .3, 'panicked', .2], [tZ, 'surprised', .2], [tD, 'awkward', .2]]), turn: .3, blink: 0, sweat: 1,
@@ -313,9 +313,9 @@
       + (t > wLe && t < wLe + .3 ? star4(F[0], F[1] - 10, 1.2 * bmp(t, wLe, wLe + .3), COL.yellow, t * 300) : '')
       + (dip > 0 ? sparkles(g, 560, 1000, 420, 8, '#fff') : ''), 'front');
     const keys = t < tW ? [[0, ...CAM.frame(OD[0] + 70, 1090, 1.42, 980)], [wTe, ...CAM.frame(OD[0] + 60, 1040, 1.3, 980), 'eio'], [wLe + .06, ...CAM.frame(OD[0] + 60, 1040, 1.4, 980), 'eo'], [tW, ...CAM.frame(OD[0] + 60, 1040, 1.36, 980)]]
-      : t < tF ? [[tW, ...twoD(.84), 'eo'], [tF, ...twoD(.9)]] : t < tF2 ? [[tF, OD[0] + 70, 1440, 2.0], [tF2, OD[0] + 60, 1430, 2.15]] : t < tZ ? [[tF2, ...twoD(.94)], [tZ, ...twoD(1.02)]]
+      : t < tF ? [[tW, ...twoD(.84), 'eo'], [tF, ...twoD(.9)]] : t < tF2 ? [[tF, ...twoD(.9)], [tF2, ...twoD(.94)]] : t < tZ ? [[tF2, ...twoD(.94)], [tZ, ...twoD(1.02)]]
       : t < tD ? [[tZ, ...CAM.cu(ZD, .74)], [tD, ...CAM.cu(ZD, .86)]] : [[tD, ...twoD(.9), 'eo'], [tD + .3, ...twoD(.96)], [c.d, ...twoD(1.0)]];
-    return shot(c, keys, Ls, { free: t >= tF && t < tF2 ? 1 : 0, handheld: .25, dof: t >= tZ && t < tD ? 2 : 0, rot: t >= tD ? -3 * dip : 0 }); };
+    return shot(c, keys, Ls, { handheld: .25, dof: t >= tZ && t < tD ? 2 : 0, rot: t >= tD ? -3 * dip : 0 }); };
 
   // =====================================================================================================
   // LIFT: Zoe's choreography sheet ends in a lift. Otis tries it on the broom first.
@@ -328,7 +328,7 @@
     + (circ > 0 ? `<ellipse cx="10" cy="20" rx="380" ry="330" fill="none" stroke="#e0352f" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="${f(100 * circ)} 100" transform="rotate(-6 10 20)"/>` : ''))
     + G(960 - 60 * tap, 1640 - 70 * tap, 1, -30, L('M0,0 L420,330', S, 120) + L('M0,0 L420,330', '#ffd23f', 104) + L('M-150,-110 L0,0', S, 70) + L('M-150,-110 L0,0', '#c98a5e', 56) + E(-150, -110, 26, 22, '#ffd9e8', 4)), '#f3c98a');
   const liftS = c => { const t = c.t, wL = c.w('needs') + .32, wO = c.w('Otis'), wCa = c.w('cannot'), wBr = c.w('broom'), E0 = c.end, tB = wO - .12, tU = wCa, tFa = wBr + .28, tTh = tFa + .26;
-    if (t < tB) return `<g transform="translate(0 ${f((1 - eo(seg(t, 0, .22))) * 900)}) rotate(${f(1.5 * sin(t * 3))} 540 960)">` + sheet(eo(seg(t, wL - .45, wL - .2)), bmp(t, wL - .05, wL + .2) + bmp(t, wL + .25, wL + .45), seg(t, wL, wL + .3)) + '</g>';
+    if (t < tB) return `<rect width="${W}" height="${H}" fill="#f3c98a"/><g transform="translate(0 ${f((1 - eo(seg(t, 0, .22))) * 900)}) rotate(${f(1.5 * sin(t * 3))} 540 960)">` + sheet(eo(seg(t, wL - .45, wL - .2)), bmp(t, wL - .05, wL + .2) + bmp(t, wL + .25, wL + .45), seg(t, wL, wL + .3)) + '</g>';
     const fall = seg(t, tFa, tTh) ** 2, land = t - tTh, up = sm(t, tU - .1, tU + .35) * (1 - .25 * bmp(t, tU + .4, tFa)), by = lerp(-330, -700, up), shk = t > tU && t < tFa ? 7 * sin(t * 50) * seg(t, tU, tFa) : 0;
     _ots = t > tFa && t < tTh + .1 ? 'oz' : t > tFa ? 'z' : '';          // the face in mid-fall is a smear, not a face
     const Ls = stud(c, { boombox: 1, music: t < tFa ? 1 : 0 }), fy = q => q < tFa ? shoulder(LO) : [shoulder(LO)[0] + 60 + sin(q * 5) * 12, shoulder(LO)[1] - 250 * eo(seg(q, tFa, tFa + .25)) + cos(q * 7) * 8];
