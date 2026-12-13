@@ -4,3 +4,4 @@ out/*.png
 node_modules/
 audio/*.voice.wav
 .claude/worktrees/
+out/*_lint.json
