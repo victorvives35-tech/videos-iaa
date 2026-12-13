@@ -1,0 +1,40 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[teasing, playful] Rob says you lead!",
+ "plain": "Rob says you lead!",
+ "tags": [
+  "teasing, playful"
+ ],
+ "react": null,
+ "trim": [
+  0.082,
+  2.135
+ ],
+ "words": [
+  {
+   "w": "Rob",
+   "s": 0.078,
+   "e": 0.378
+  },
+  {
+   "w": "says",
+   "s": 0.478,
+   "e": 0.838
+  },
+  {
+   "w": "you",
+   "s": 0.938,
+   "e": 1.098
+  },
+  {
+   "w": "lead!",
+   "s": 1.178,
+   "e": 1.578
+  }
+ ],
+ "heard": "Rob says you lead.",
+ "errors": 0,
+ "legacy": false
+}

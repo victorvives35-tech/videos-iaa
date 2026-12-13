@@ -1,0 +1,30 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[bright, cheerful] Plan B!",
+ "plain": "Plan B!",
+ "tags": [
+  "bright, cheerful"
+ ],
+ "react": null,
+ "trim": [
+  0.208,
+  1.44
+ ],
+ "words": [
+  {
+   "w": "Plan",
+   "s": 0.052,
+   "e": 0.372
+  },
+  {
+   "w": "B!",
+   "s": 0.452,
+   "e": 0.772
+  }
+ ],
+ "heard": "Plan B.",
+ "errors": 0,
+ "legacy": false
+}

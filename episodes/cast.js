@@ -3,6 +3,7 @@
 const O1 = (o, t) => otis(o, t);                                                 // day 1: the full disaster
 const O2 = (o, t) => otis(RIG.merge({ hair: 'cut', flies: 0 }, o), t);                     // after HAIR won
 const O3 = (o, t) => otis(RIG.merge({ hair: 'cut', flies: 0, teeth: '#ffffff' }, o), t);   // after TEETH won
+const O4 = (o, t) => otis(RIG.merge({ hair: 'cut', flies: 0, teeth: '#ffffff' }, o), t);   // after FLY won: nothing is washed. Same hoodie, same stain; the tenant (tenantFly below) lives in the hood
 /* ============================================================================================================
    CAMERA REFERENCE (the sets themselves are documented at the top of engine/sets.js)
 
@@ -121,3 +122,29 @@ const mouthClose = (c, cols, hl, pc = -1) => { let s = `<rect width="${W}" heigh
   return s + L('M90,560 Q540,380 990,560', S, 12); };
 const gunF = f => G(0, 0, 1, 0, R(-60, -70, 300, 120, 30, '#f2a33a', 8) + R(220, -40, 190, 56, 12, '#cfd3e6', 8) + R(400, -60, 50, 96, 10, '#2c2a3a', 7) + R(-30, 40, 80, 150, 20, '#2c2a3a', 8) + L('M10,190 q0,160 -200,220', S, 30) + L('M10,190 q0,160 -200,220', '#3d8c86', 18) + G(90, 0, [f, 1], 0, T('MAX', 0, 12, 60, S, { sw: 0 })));
 const gun = gunF(1), gunL = G(0, 0, [-1, 1], 0, gunF(-1));
+// ---------- Day 4 (FLY won): the tenant, promoted ----------
+// tenantFly(x, y, s, t, o): the same fly as lib fly() (same shapes and colours), with what the lease gave her. About 40 x 30 units at s = 1.
+//   o.shades 0..1  sunglasses (1 = on, .5 = slid down her nose: the red eyes glare over them, 0 = none)      o.ear: 1  earpiece with a coiled wire
+//   o.arms 'cross' | 'hips' | 'salute' | 'out' (one leg held out for payment) | 'reins' (both forelegs up)     o.stand: 1  feet down, wings folded
+//   o.still: 1 no hover wobble     o.rot  degrees added     o.case: 1 suitcase     o.sq  squash (landing)
+const tenantFly = (x, y, s, t, o = {}) => { const st = o.stand, wob = o.still || st ? 0 : Math.sin(t * 9) * 16, fl = st ? 0 : Math.sin(t * 60) * 25, wa = st ? 62 : 30, k = o.shades == null ? 1 : o.shades, sq = o.sq || 0;
+  const arms = { cross: 'M-11,3 q11,8 22,1 M-11,7 q11,-6 22,-3', hips: 'M-12,2 l-6,4 l6,4 M12,2 l6,4 l-6,4', salute: 'M-12,3 l-5,6 M11,1 l6,-9 l-4,-3', out: 'M-12,3 l-5,6 M12,3 l11,1', reins: 'M-10,1 l-7,-12 M10,1 l7,-12' }[o.arms];
+  return G(x, y, [s * (1 + sq * .25), s * (1 - sq * .3)], wob + (o.rot || 0),
+    E(-10, -10, 13, 8, '#dff4ff', 3, `transform="rotate(${(-wa + fl).toFixed(1)} -10 -10)"`) + E(10, -10, 13, 8, '#dff4ff', 3, `transform="rotate(${(wa - fl).toFixed(1)} 10 -10)"`)
+    + (st ? L('M-5,8 v8 M5,8 v8', S, 2.4) + L('M-8,16 h5 M3,16 h5', S, 2.4) : '') + (o.case ? G(16, 20, 1, Math.sin(t * 7) * 8, R(-10, 0, 22, 16, 3, '#b3312e', 2.5) + L('M-4,0 q5,-7 10,0', S, 2.5)) : '')
+    + E(0, 0, 13, 10, '#2b2b3a', 4) + C(-5, -2, 2.6, '#ff5d5d', 0) + C(5, -2, 2.6, '#ff5d5d', 0) + (arms ? L(arms, S, 2.6) : '')
+    + (k > 0 ? G(0, -2 + (1 - k) * 9, 1, 0, P('M-13,-4.5 h11.5 l-1,6 q-4.8,3.2 -9.5,0Z', '#15131f', 1.8) + P('M13,-4.5 h-11.5 l1,6 q4.8,3.2 9.5,0Z', '#15131f', 1.8) + L('M-1.5,-3.4 h3', S, 1.8) + L('M-10.5,-2.6 l2.6,2.6 M4,-2.6 l2.6,2.6', 'rgba(255,255,255,.8)', 1.3)) : '')
+    + (o.ear ? L('M12,-3 q6,1 4,7 q-3,3 0,6 q3,2 0,5', '#fff', 1.3) + C(12.5, -3, 1.8, '#fff', 0) : '')); };
+// the lease: a tiny scroll that unrolls. Origin = the middle of the top roll, about 130 wide; len = how far it has unrolled (units).
+//   o.sign 0..1 (Otis's X being drawn), o.paw 0..1 (Mister Biscuit's witness print), o.wave: seconds (the paper ripples while it runs out)
+const leaseScroll = (len = 260, o = {}) => { const w = 130, n = Math.max(2, Math.round(len / 60)), wv = o.wave || 0; let d = `M${-w / 2},0`, d2 = '';
+  for (let i = 1; i <= n; i++) { const y = len * i / n, dx = Math.sin(i * 1.7 + wv * 9) * (len > 320 ? 7 : 2); d += ` L${(-w / 2 + dx).toFixed(1)},${y.toFixed(1)}`; d2 = ` L${(w / 2 + dx).toFixed(1)},${y.toFixed(1)}` + d2; }
+  const sg = clamp(o.sign || 0), pw = clamp(o.paw || 0), line = (y, a, b) => y < len - 14 ? `M${a},${y} H${b} ` : '';
+  return P(d + d2 + ` L${w / 2},0Z`, '#fffdf2', 5) + (len > 40 ? T('LEASE', 0, 44, 30, '#1b1630', { font: 'fun', sw: 0 }) : '')
+    + L(line(62, -46, 46) + line(124, -14, 46) + line(140, -14, 34) + line(186, -14, 46) + line(202, -14, 30) + line(232, -50, 50), '#9a94b3', 4)
+    + (len > 150 ? G(-36, 130, 1, 0, R(-17, -19, 34, 38, 5, '#dff4ff', 3) + C(0, 2, 10, '#7fd8ff', 3) + L('M-22,-24 L22,24 M22,-24 L-22,24', '#e0352f', 5)) : '')
+    + (len > 212 ? G(-36, 194, 1, 0, sunglasses(0, 0, .15)) : '')
+    + (len > 290 ? L('M-50,276 H0 M10,276 H52', S, 3) + T('X', -46, 270, 16, '#9a94b3', { sw: 0 }) : '')
+    + (sg > 0 && len > 290 ? `<path d="M-34,270 q8,-22 14,-4 q6,16 14,-8 q4,-10 10,8" fill="none" stroke="#27408b" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${(sg * 100).toFixed(0)} 100"/>` : '')
+    + (pw > 0 && len > 290 ? G(32, 258, .5 + .5 * pw, -14, [[-14, -16], [0, -24], [14, -16]].map(q => E(q[0], q[1], 6, 8, '#7e4a9e', 0)).join('') + E(0, 0, 16, 13, '#7e4a9e', 0), Math.min(1, pw * 1.4)) : '')
+    + (len > 40 ? E(0, len, w / 2 + 4, 9, '#efe6c8', 5) : '') + R(-w / 2 - 12, -11, w + 24, 22, 11, '#efe6c8', 5) + C(-w / 2 - 12, 0, 8, '#c98b4a', 4) + C(w / 2 + 12, 0, 8, '#c98b4a', 4); };

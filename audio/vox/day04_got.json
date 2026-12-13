@@ -1,0 +1,40 @@
+{
+ "who": "chad",
+ "voice": "IKne3meq5aSn9XLyUdCD",
+ "model": "eleven_v3",
+ "text": "[smug] I got her, bro.",
+ "plain": "I got her, bro.",
+ "tags": [
+  "smug"
+ ],
+ "react": null,
+ "trim": [
+  0.106,
+  1.76
+ ],
+ "words": [
+  {
+   "w": "I",
+   "s": 0.154,
+   "e": 0.194
+  },
+  {
+   "w": "got",
+   "s": 0.334,
+   "e": 0.534
+  },
+  {
+   "w": "her,",
+   "s": 0.554,
+   "e": 0.634
+  },
+  {
+   "w": "bro.",
+   "s": 0.754,
+   "e": 1.074
+  }
+ ],
+ "heard": "I got her, bro.",
+ "errors": 0,
+ "legacy": false
+}

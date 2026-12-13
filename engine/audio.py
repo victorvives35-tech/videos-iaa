@@ -52,12 +52,12 @@ SCRIPT FIELDS  (episodes/<ep>.script.js, EP = {...}; everything except scenes[].
                  'name<' (trailing <) makes the sound END at the cue time instead of starting there (risers into a hit).
                  Leading silence of every file is skipped, so a cue is heard at its time (slow swells like riser, door, slideup rise later).
   scene.amb      location bed from this scene on, until another scene changes it: bedroom, apartment, bathroom, street, barbershop,
-                 dentist, waiting, cafe, gym, park, party, or 'none'. [name, vol] scales it. Looped seamlessly, 0.8 s cross-fade at the
+                 dentist, waiting, cafe, gym, park, party, studio, or 'none'. [name, vol] scales it. Looped seamlessly, 0.8 s cross-fade at the
                  scene change, 17 dB under speech in the gaps and 6 dB more under words.
   scene.bridge   seconds: sound bridge (J-cut). The ambience this scene changes to starts that long BEFORE the cut, so the next place is
                  heard while the old picture is still up (0.3-0.6 s). For a line or an effect that leads the cut, cue it in the scene before
                  with ['name', 'end', offset].
-  scene.music    mood from this scene on: main (playful theme), sneaky, tension, romance, triumph, sad, vote, or 'none'. [mood, vol] scales
+  scene.music    mood from this scene on: main (playful theme), sneaky, tension, romance, triumph, sad, waltz (source music: a rehearsal tape in 3/4), vote, or 'none'. [mood, vol] scales
                  it. Changes with a 0.5 s equal-power cross-fade centred just after the scene start; each cue starts from its top and loops
                  on a bar line. The cues are in the C major / A minor family at 112 bpm (romance, sneaky and sad in half time), so changes
                  stay in one score; vote is the original 120 bpm A minor cue. Music sits 5 dB under speech in the gaps and at least 15 dB under it while anyone speaks.
@@ -500,6 +500,12 @@ SFX = {
  'ting': ('Small metal dental instrument set down on a steel tray, single bright precise ting, dry, very short', 0.5, 'musical'),
  'clink': ('One popcorn kernel dropped into a small empty glass jar, single glass clink, dry, short', 0.5, 'foley'),
  'jingle': ('Cheerful five note television fishing show jingle played on a toy xylophone, tinny small TV speaker, short', 1.6, 'musical'),
+ # day 4
+ 'unroll': ('A long paper scroll unrolling fast and flapping open, paper rustle, dry, close microphone, short', 0.9, 'foley'),
+ 'stamp': ('Single rubber stamp slammed down on paper on a wooden desk, firm dull thump, dry, very short', 0.5, 'impact'),
+ 'boombox': ('Chunky play button of an old cassette boombox pressed down, plastic clunk, dry, very short', 0.5, 'foley'),
+ 'fanfare': ('Tiny proud two note kazoo fanfare, silly and triumphant, very short, dry', 0.8, 'comic'),
+ 'pianolift': ('A heavy upright piano lifted off a wooden floor, the strings jangle in a soft dissonant cluster, wood creaks', 1.5, 'comic'),
 }
 # one generation cut into single events: name -> (prompt, seconds, how many events, category); the events become name1..nameN
 SFX_SLICED = {'step': ('Four separate slow footsteps of sneakers on a wooden floor, close microphone, dry, a clear silence between each step', 3.0, 4, 'foley'),
@@ -616,6 +622,7 @@ AMB = {   # location beds: 10 s, made loopable by cross-fading the tail into the
  'cafe': 'Outdoor cafe terrace ambience, soft indistinct chatter, cups and spoons clinking, light street noise, no music, no clear words',
  'gym': 'Gym interior ambience, distant weights clanking, treadmill hum, ventilation, no music, no clear words',
  'park': 'City park ambience, birds chirping, gentle breeze in leaves, distant children playing, no music',
+ 'studio': 'Empty dance studio room tone: a large slightly reverberant room, the wooden floor creaks now and then, faint ventilation, muffled street outside the windows, no music, no voices',
  'party': 'Wedding reception hall ambience, crowd murmur, glasses clinking, distant laughter, no music, no clear words',
 }
 # mood cues: one score, C major / A minor family at 112 bpm (the key and tempo measured on the main theme audio/music.mp3)
@@ -629,6 +636,9 @@ MOODS = {
              'Dreamy first-crush feeling, gentle, loopable, no intro, no fade. Instrumental only, no vocals.', 30000),
  'triumph': ('Triumphant playful cartoon fanfare underscore in C major at 112 bpm. Bright brass, snare drum, marimba and pizzicato strings, glockenspiel sparkle. '
              'Victorious makeover moment, bouncy, steady from the first beat, loopable, no fade. Instrumental only, no vocals.', 30000),
+ # day 4: the rehearsal tape (source music). 3/4 at 168 bpm = three beats in the time of two beats of the 112 bpm score
+ 'waltz': ('Charming, slightly clumsy cartoon waltz in C major, 3/4 time at 168 bpm. Upright piano oom-pah-pah, accordion melody, pizzicato double bass on beat one, glockenspiel. '
+           'It sounds like a dance class rehearsal tape played on a small cassette boombox. Steady waltz pulse from the very first beat, loopable, no intro, no fade. Instrumental only, no vocals.', 30000),
  'sad': ('Sad but slightly comedic underscore in A minor at 56 bpm (half-time feel of 112). Solo clarinet melody, soft pizzicato cello, sparse piano. '
          'Gentle pity, a little clumsy, loopable, no intro, no fade. Instrumental only, no vocals.', 30000),
 }

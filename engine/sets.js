@@ -79,6 +79,15 @@
        props     SET.cafeTable(t, { x, wilt 0..1, cups: [1, 1], steam: 0, flower: 0 })  SET.cafeChair(x, s, col)  SET.parasolTable(t, x, y, s, col)  SET.pigeon(t, x, y, i)
        life      string lights blink, flower baskets sway, barista moves behind the glass, espresso steam, pigeons peck, clouds, passers-by, cars, leaves
        at        stand left right chairL chairR table door behind window flower cupL cupR | street | board
+   SET.studio(t, o)        the dance studio, ONE long room (x -900 .. 2100; pan freely). angle 'mirror' (the mirror wall and the barre: the classic view)
+                           | 'piano' (the corner on the left: upright piano, window) | 'door' (the right: bench with the boombox, fern, door). The angle
+                           only changes the named spots, the parallax anchor and the foreground framing; the room is the same.
+       state     music: 1 (the boombox plays: reels turn, notes float), door 0..1, mirror: svg reflected in the glass (world coordinates, clipped),
+                 fog 0..1 + fogX (the mirror steams up), lean (degrees) + wilt 0..1 (the fern), plantX, piano: 0 / bench: 0 / boombox: 0 / plant: 0 (leave it
+                 out: the art draws its own), trophy: 0, clock
+       props     SET.studioPiano(t, { metronome: 0, trophy: 0, shadow })  origin at the middle of its feet;   SET.boombox(t, on, s);   SET.studioFern(t, lean, wilt, s)
+       life      mirror-ball spots travel over the wall, the ball turns, pendant lamps sway, fan, metronome, dust in the window light, wall clock, door sign
+       at        stand left right mirror barre ball piano bench boombox plant door | piano window stool | door bench boombox plant clock   (.mirrorRect)
    SCREENS (plain SVG strings, full frame)
      SET.chat(t, { name, msgs: [{ me, text, at }], typing: [t0, t1], draft, clock, online })        full-screen messenger; `at` = when the bubble pops (same clock as t)
      SET.videoCall(t, { main, pip, name, bg, pipBg, big, status: 'live' | 'ringing' | 'ended', dur, glitch, mainAt, pipAt })
@@ -715,6 +724,78 @@ const SET = (() => {
   }
 
   // =====================================================================================================
+  // DANCE STUDIO — peach walls, honey floor, a wall of mirrors with a barre. One long room (x -900 .. 2100): the piano corner and the
+  // window on the left, the mirrors in the middle, the bench with the boombox, the fern and the door on the right. Angles: mirror, piano, door
+  // =====================================================================================================
+  // upright piano, origin at the middle of its feet (about 460 wide, 450 tall). o.lid 0..1 (key lid open), o.tick: metronome on top swings with t
+  const studioPiano = (t = 0, o = {}) => { const wood = '#6b4226', wood2 = '#7d5030', tk = o.tick === 0 ? 0 : sin(t * 5.86) * 24;
+    return sh(0, 6, 260, 26, o.shadow == null ? .22 : o.shadow) + R(-214, -60, 30, 60, 6, wood, 7) + R(184, -60, 30, 60, 6, wood, 7) + R(-220, -430, 440, 380, 10, wood, 8) + R(-196, -404, 392, 150, 8, wood2, 6)
+      + L('M-150,-372 h300 M-150,-340 h300 M-150,-308 h210', dk(wood2, .25), 6) + R(-90, -396, 180, 110, 4, '#fff8e8', 5) + L('M-66,-368 h132 M-66,-344 h132 M-66,-320 h80', '#8a8fb0', 4) + [0, 1, 2, 3].map(i => E(-50 + i * 34, -356 + (i % 2) * 22, 7, 5, S, 0)).join('')
+      + R(-236, -262, 472, 62, 8, wood2, 8) + box(-214, -252, 428, 34, '#fffdf6') + Array.from({ length: 13 }, (_, i) => `<path d="M${f(-214 + (i + 1) * 30.6)},-252 v34" stroke="${S}" stroke-width="3"/>`).join('')
+      + Array.from({ length: 13 }, (_, i) => i % 7 === 2 || i % 7 === 6 ? '' : box(-214 + (i + 1) * 30.6 - 9, -252, 18, 21, S)).join('') + R(-214, -252, 428, 34, 0, 'none', 5)
+      + R(-232, -452, 464, 30, 8, wood2, 8) + R(-40, -30, 26, 14, 5, '#ffd23f', 4) + R(14, -30, 26, 14, 5, '#ffd23f', 4)
+      + (o.metronome === 0 ? '' : G(120, -452, 1, 0, P('M-26,0 h52 l-12,-84 h-28Z', '#c98b4a', 5) + G(0, -8, 1, tk, L('M0,0 V-70', S, 5) + R(-8, -52, 16, 14, 3, '#cfd3e6', 3))))
+      + (o.trophy === 0 ? '' : trophy(-130, -452, .42)); };
+  // cassette boombox, origin at the middle of its base (about 250 wide). on: reels turn and the speakers thump
+  const boombox = (t = 0, on = 0, s = 1) => { const th = on ? 1 + .06 * abs(sin(t * 8.8)) : 1, a = on ? t * 200 : 20; return G(0, 0, s, 0, sh(0, 4, 130, 12) + L('M-70,-132 q70,-60 140,0', S, 16) + L('M-70,-132 q70,-60 140,0', '#cfd3e6', 7)
+      + R(-124, -132, 248, 132, 16, '#e0352f', 7) + [-74, 74].map(x => G(x, -58, th, 0, C(0, 0, 40, '#2c2a3a', 6) + C(0, 0, 16, '#5b5870', 4))).join('') + R(-28, -108, 56, 38, 6, '#2c2a3a', 5) + [-12, 12].map(x => G(x, -89, 1, a, C(0, 0, 8, '#fff', 3) + L('M-6,0 H6', S, 2.5))).join('')
+      + [-18, 0, 18].map((x, i) => R(x - 6, -62, 12, 14, 3, i === 1 && on ? '#9be564' : '#ffd23f', 3)).join('') + R(-30, -34, 60, 12, 4, '#2c2a3a', 3)); };
+  // the fern. lean: degrees away from the smell, wilt 0..1
+  const studioFern = (t, lean = 0, wilt = 0, s = 1) => G(0, 0, s, 0, sh(0, 4, 90, 12) + P('M-64,0 h128 l-18,-120 h-92Z', '#c9623f', 7) + L('M-74,-120 h148', S, 16) + L('M-74,-120 h148', '#e07a52', 8)
+    + [-64, -38, -14, 12, 36, 62].map((a, i) => G(0, -122, [1, 1 - wilt * .12], a * (1 + wilt * .9) + lean + sin(t * 1.3 + i) * 3 * (1 - wilt), P(`M0,0 Q${-34 + wilt * 20},-150 ${wilt * 60},${f(-300 + wilt * 150)} Q${34 + wilt * 30},-150 0,0Z`, wilt > .5 ? (i % 2 ? '#9a9a4a' : '#a8a655') : (i % 2 ? '#4f9d5a' : '#63b56c'), 7) + L(`M0,-10 Q0,-140 ${wilt * 50},${f(-270 + wilt * 140)}`, '#3d7d48', 5))).join(''));
+  function studio(t, o = {}) {
+    const a = o.angle || 'mirror', m = tmOf(o, 'noon'), sc = new Scene('studio', a), id = 'st' + m.name, FL = 1300, fgOn = o.fg == null ? 1 : o.fg, ck = o.clock || m.clock;
+    const on = interiorGrade(sc, m, o), play = o.music ? 1 : 0, fog = clamp(o.fog || 0), MX = 60, MW = 1000, MY = 390, MH = 800, WN = [-650, 300, 330, 390], dOp = clamp(o.door || 0), D = [1700, 380, 300, FL - 380];
+    sc.bounds = [-900, -260, 2150, 2240];
+    sc.defs += wallpaper(id, '#f6d6b6', '#f3cfac', 160) + `<linearGradient id="stMir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf3f6"/><stop offset=".72" stop-color="#d6e7ee"/><stop offset=".73" stop-color="#e9cfa2"/><stop offset="1" stop-color="#dcb983"/></linearGradient><clipPath id="stMirC"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}"/></clipPath>`;
+    sc.L.sky = skyL(t, m, { hz: 760, sunX: -470, sunY: 400, clouds: 4, cloudY: 360 });
+    sc.L.far = cityL(t, m, 720, 9, 60, 230) + (dOp > 0 ? box(D[0], D[1], D[2], D[3], '#e6c79a') + box(D[0], 1100, D[2], 200, '#b08a5e') + gl(D[0] + 150, 700, 380, 'sgW', .5) : '');
+    sc.L.floor = planks(FL, '#dba465', '#c88d4f') + shaft(WN[0], WN[0] + WN[2], FL, WN[0] + 190, WN[0] + WN[2] + 520, 1900, m.shaft, m.shaftO * 1.5) + shaft(MX + 40, MX + MW - 40, FL, MX - 80, MX + MW + 80, 1560, '#ffffff', .1);
+    // the wall
+    let bg = wall(FL, `url(#${id})`, dOp > 0 ? [WN, D] : [WN]) + box(X0, FL - 150, D[0] - X0, 150, '#e9b98f') + box(D[0] + D[2], FL - 150, X1 - D[0] - D[2], 150, '#e9b98f') + `<path d="M${X0},${FL - 150} H${D[0]} M${D[0] + D[2]},${FL - 150} H${X1}" stroke="#c98b5a" stroke-width="6"/>` + topShade(520, .2) + baseboard(FL, '#b0703c') + box(X0, Y0, 940, OH, '#e2bb97') + L(`M-760,${Y0} V${FL}`, '#c98b5a', 8);
+    bg += winFrame(...WN) + R(WN[0] - 16, WN[1] + WN[3], WN[2] + 32, 26, 6, '#fff8e8', 7);
+    // the mirror wall: five panes, the room reflected (the far wall, its two windows, the floor), sheen, optional reflection and fog
+    bg += R(MX - 14, MY - 14, MW + 28, MH + 28, 8, '#b0703c', 8) + box(MX, MY, MW, MH, 'url(#stMir)') + `<g clip-path="url(#stMirC)">`
+      + [0, 1].map(i => box(MX + 190 + i * 430, MY + 80, 190, 250, '#ffffff', 'opacity=".55"') + L(`M${MX + 285 + i * 430},${MY + 80} v250 M${MX + 190 + i * 430},${MY + 205} h190`, '#d6e7ee', 6)).join('')
+      + (o.mirror || '') + [0, 1, 2, 3, 4].map(i => poly(`M${MX + i * 200 + 30},${MY} l50,0 l-110,${MH} l-50,0Z`, '#fff', .2) + poly(`M${MX + i * 200 + 110},${MY} l18,0 l-110,${MH} l-18,0Z`, '#fff', .16)).join('')
+      + (fog > 0 ? E(o.fogX == null ? 540 : o.fogX, MY + 420, 330 * (.4 + .6 * fog), 300 * (.4 + .6 * fog), '#fff', 0, `opacity="${f2(.75 * fog)}" filter="url(#soft)"`) : '') + '</g>'
+      + [1, 2, 3, 4].map(i => `<path d="M${MX + i * 200},${MY} v${MH}" stroke="${S}" stroke-width="5"/>`).join('') + R(MX, MY, MW, MH, 0, 'none', 7);
+    // the mirror ball throws slow spots of light across the wall
+    bg += Array.from({ length: 9 }, (_, i) => { const k = ((t * .06 + i / 9) % 1), x = -700 + k * 2700, y = 260 + hash(i, 3) * 760 + sin(k * 9 + i) * 30; return E(x, y, 26, 18, '#fff', 0, `opacity="${f2(.34 * sin(k * PI))}"`); }).join('');
+    // left of the mirrors: the recital poster. right: the clock, the timetable, the door
+    bg += G(-170, 640, 1, -2, R(-130, -180, 260, 360, 8, '#fff', 7) + box(-112, -162, 224, 240, '#ff8fc7') + G(0, -40, 1, 0, C(0, -70, 24, S, 0) + L('M0,-46 V30 M0,-20 L-56,-64 M0,-20 L52,-48 M0,30 L-40,96 M0,30 L56,70', S, 14)) + T('RECITAL', 0, 128, 50, '#e0357a', { font: 'fun', sw: 0 }) + T('SOON', 0, 164, 30, S, { font: 'fun', sw: 0 }))
+      + clock(1290, 470, 62, ck, t) + G(1290, 760, 1, 2, R(-150, -120, 300, 240, 8, '#c98b4a', 8) + box(-134, -104, 268, 208, '#d9a86a') + R(-110, -84, 130, 96, 4, '#fff', 4) + L('M-92,-58 h94 M-92,-36 h94 M-92,-14 h60', '#8a8fb0', 5) + R(36, -90, 86, 110, 4, '#fff3a6', 4) + T('12:00', 79, -44, 26, '#e0352f', { sw: 0 }) + heart(79, -8, .2, '#e0357a') + R(-104, 30, 200, 56, 4, '#dff4ff', 4) + L('M-86,50 h160 M-86,68 h110', '#5a8fd0', 5) + C(-110, -84, 8, '#e0352f', 3) + C(122, -90, 8, '#3d8bf0', 3));
+    bg += L(`M${D[0] - 12},${FL} V${D[1] - 12} H${D[0] + D[2] + 12} V${FL}`, S, 34) + L(`M${D[0] - 12},${FL} V${D[1] - 12} H${D[0] + D[2] + 12} V${FL}`, '#8a5e3c', 20)
+      + G(D[0], 0, 1, 0, R(0, D[1], D[2] * (1 - dOp * .8), D[3], 4, '#3d8c86', 8) + R(D[2] * (1 - dOp * .8) * .14, D[1] + 60, D[2] * (1 - dOp * .8) * .72, 300, 8, '#bfe6de', 6) + C(D[2] * (1 - dOp * .8) * .84, D[1] + 500, 18, '#ffd23f', 6)
+        + G(D[2] * (1 - dOp * .8) * .5, D[1] + 430, [1 - dOp * .8, 1], sin(t * 1.4) * 2, R(-96, -34, 192, 68, 8, '#fff', 5) + T('STUDIO 2', 0, 13, 36, '#3d8c86', { sw: 0 })))
+      + G(D[0] + 150, D[1] - 70, 1, 0, R(-70, -30, 140, 56, 8, '#1f6b4a', 6) + T('EXIT', 0, 12, 34, '#b6ffcf', { sw: 0 }));
+    // ceiling: two pendant lamps, the fan, the mirror ball
+    bg += [-300, 1420].map((x, i) => { const w = sin(t * .8 + i * 2) * 8; return L(`M${x},${Y0} V40 L${f(x + w)},150`, S, 9) + G(x + w, 150, 1, w * .3, P('M-90,60 q0,-70 90,-70 q90,0 90,70Z', '#ffd76a', 7) + E(0, 60, 90, 16, '#fff3c4', 6)); }).join('')
+      + fan(1000, 96, .8, t, 1) + L(`M540,${Y0} V150`, S, 7) + G(540, 210, 1, 0, C(0, 0, 62, '#cfd3e6', 7) + Array.from({ length: 12 }, (_, i) => { const k = ((t * .16 + i / 12) % 1), x = -62 + k * 124; return R(f(x - 7), -40 + (i % 4) * 22, 14, 14, 2, i % 3 ? '#eef2fa' : '#fff', 0, `opacity="${f2(sin(k * PI))}"`); }).join('') + C(0, 0, 62, 'none', 7) + star4(-24 + sin(t * .9) * 30, -22, .45 + .2 * sin(t * 3), '#fff', t * 40));
+    // the barre runs in front of the mirrors
+    let mid = [MX + 40, MX + 360, MX + 640, MX + 960].map(x => L(`M${x},${MY + MH + 14} V1036 h-24`, S, 16) + L(`M${x},${MY + MH + 14} V1036 h-24`, '#cfd3e6', 7)).join('') + L(`M${MX - 10},1030 H${MX + MW + 10}`, S, 30) + L(`M${MX - 10},1030 H${MX + MW + 10}`, '#c98b4a', 18) + L(`M${MX + 10},1024 H${MX + MW - 10}`, 'rgba(255,255,255,.35)', 5);
+    // the piano corner
+    if (o.piano !== 0) mid += G(-470, FL + 40, 1, 0, studioPiano(t, { trophy: o.trophy })) + G(-200, FL + 60, 1, 0, sh(0, 4, 80, 10) + L('M-56,0 L-40,-150 M56,0 L40,-150', S, 14) + L('M-56,0 L-40,-150 M56,0 L40,-150', '#6b4226', 7) + R(-76, -176, 152, 34, 10, '#b3312e', 7));
+    // the bench: boombox, tote bag, towel, water bottle; the fern
+    if (o.bench !== 0) mid += G(1290, FL + 50, 1, 0, sh(0, 6, 250, 20) + L('M-200,0 V-150 M200,0 V-150', S, 18) + L('M-200,0 V-150 M200,0 V-150', '#8a5e3c', 9) + R(-236, -178, 472, 36, 10, '#c98b4a', 8)
+      + (o.boombox === 0 ? '' : G(-100, -178, 1, 0, boombox(t, play))) + G(120, -178, 1, 0, P('M-66,0 l10,-120 h112 l10,120Z', '#fff3a6', 7) + L('M-30,-120 q30,-70 60,0', S, 7) + heart(0, -58, .3, '#e0357a') + R(64, -92, 30, 92, 10, '#7fd8ff', 5) + R(70, -110, 18, 20, 4, '#3d8bf0', 4)) + P('M-236,-178 q-10,90 20,150 l40,-10 q-16,-70 -6,-140Z', '#ff8fc7', 6));
+    if (play) mid += notes(t, 1190, FL - 330, 3);
+    if (o.plant !== 0) mid += G(o.plantX == null ? 1580 : o.plantX, FL + 30, 1.15, 0, studioFern(t, o.lean || 0, o.wilt || 0));
+    sc.L.bg = bg; sc.L.mid = mid;
+    sc.L.light = motes(t, WN[0] - 40, 500, 900, 900, 12, '#fff', .45) + motes(t, 200, 500, 700, 700, 8, '#fff', .3, 4);
+    sc.L.glow = on ? gl(-300, 230, 420, 'sgW', .16) + gl(1420, 230, 420, 'sgW', .16) + gl(540, 210, 200, 'sgK', .25 + .1 * sin(t * 3)) : '';
+    if (fgOn) sc.L.fg = a === 'piano' ? G(480, 2080, 1, 0, L('M-700,-260 H400', dk('#c98b4a', .45), 44) + L('M0,-260 V200', dk('#cfd3e6', .5), 30))
+      : a === 'door' ? G(600, 2070, 1.7, 0, P('M-60,0 h120 l-16,-110 h-88Z', dk('#c9623f', .45), 7) + [-50, -20, 12, 44].map((r, i) => G(0, -110, 1, r + sin(t * 1.4 + i) * 4, P('M0,0 Q-46,-120 0,-250 Q46,-120 0,0Z', dk('#4f9d5a', .45), 7))).join(''))
+      : G(1210, 2060, 1, 0, R(-190, -150, 420, 60, 16, dk('#c98b4a', .4), 9) + L('M-150,-90 V200', dk('#8a5e3c', .45), 26) + G(40, -150, 1, 0, R(-110, -120, 220, 120, 16, dk('#e0352f', .45), 9)));
+    sc.at = a === 'piano' ? { stand: [-120, 1660], left: [-560, 1660], right: [140, 1660], piano: [-470, FL + 40], window: [-485, 495], stool: [-200, FL + 60] }
+      : a === 'door' ? { stand: [1450, 1660], left: [1180, 1660], right: [1700, 1660], door: [D[0] + D[2] / 2, 1580], bench: [1290, FL + 50], boombox: [1190, FL - 190], plant: [1580, FL + 30], clock: [1290, 470] }
+      : { stand: [540, 1660], left: [280, 1660], right: [800, 1660], mirror: [540, 790], barre: [540, 1030], ball: [540, 210], piano: [-470, FL + 40], bench: [1290, FL + 50], boombox: [1190, FL - 190], plant: [1580, FL + 30], door: [D[0] + D[2] / 2, 1580] };
+    if (a === 'piano') sc.anchor = [-260, 960]; else if (a === 'door') sc.anchor = [1400, 960];
+    sc.mirrorRect = [MX, MY, MW, MH];
+    return sc;
+  }
+
+  // =====================================================================================================
   // SCREENS — phone in hand, full-screen chat, video call
   // =====================================================================================================
   // legacy chat (drawn inside lib phone()): msgs = [{ me, text, k }] where k = 0..1 appear amount
@@ -759,7 +840,7 @@ const SET = (() => {
   function phoneView(screen, o = {}) { const s = o.s || 1.5, x = o.x == null ? 540 : o.x, y = o.y == null ? 900 : o.y, bg = o.bg ? `<g filter="url(#sdof7)">${o.bg}</g><rect width="${W}" height="${H}" fill="#15131f" opacity="${o.dim == null ? .45 : o.dim}"/>` : '';
     return `<defs>${DEFS}</defs>` + bg + phone(x, y, s, o.tilt || 0, screen) + (o.thumb === 0 ? '' : G(x + 236 * s, y + 210 * s, s, (o.tilt || 0) - 12, R(-110, -44, 260, 88, 44, o.skin || '#f3c7a1', 8) + L('M-84,-14 q16,-12 34,-4', 'rgba(255,255,255,.5)', 7))); }
 
-  return { Scene, TM, ORDER, DEPTH, bedroom, doorway, bathroom, street, barbershop, barberChair, dentist, waitingRoom, cafe, cafeTable, cafeChair, parasolTable, pigeon, stringLights, chatScreen, chat, videoCall, phoneView, facades, dentChair: dentChairF, dentChairSide, fishTank, mirrorProp, sinkProp,
+  return { Scene, TM, ORDER, DEPTH, bedroom, doorway, bathroom, street, barbershop, barberChair, dentist, waitingRoom, cafe, studio, studioPiano, boombox, studioFern, cafeTable, cafeChair, parasolTable, pigeon, stringLights, chatScreen, chat, videoCall, phoneView, facades, dentChair: dentChairF, dentChairSide, fishTank, mirrorProp, sinkProp,
     kit: { box, band, wall, wallpaper, tilesPat, planks, tilesFloor, baseboard, topShade, shaft, motes, clock, ledClock, fan, skyL, cityL, winFrame, curtains, blinds, walker, car, tree, leaves, steamUp, frameArt, sh, gl, dk, mixc, flick, pizzaTower, calendarProp, invitePin, notePin, tvScreen, drip, lampPost, rowsY, hash, neon, awning, glass, clippings, bulbs, notes, pizzaPoster, bedProp, trophy, cactus, doorLeaf } };
 })();
 function bedroom(t, o = {}) { return SET.bedroom(t, { fg: 0, ...o }).flat(1); }

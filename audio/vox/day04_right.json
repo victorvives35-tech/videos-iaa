@@ -1,0 +1,35 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[amazed, delighted] Rob was right!",
+ "plain": "Rob was right!",
+ "tags": [
+  "amazed, delighted"
+ ],
+ "react": null,
+ "trim": [
+  0.041,
+  1.76
+ ],
+ "words": [
+  {
+   "w": "Rob",
+   "s": 0.139,
+   "e": 0.519
+  },
+  {
+   "w": "was",
+   "s": 0.779,
+   "e": 0.939
+  },
+  {
+   "w": "right!",
+   "s": 1.159,
+   "e": 1.599
+  }
+ ],
+ "heard": "Rob was right.",
+ "errors": 0,
+ "legacy": false
+}

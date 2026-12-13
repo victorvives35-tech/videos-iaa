@@ -1,0 +1,35 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[gently, encouraging] Otis? Say something!",
+ "plain": "Otis? Say something!",
+ "tags": [
+  "gently, encouraging"
+ ],
+ "react": null,
+ "trim": [
+  0.098,
+  2.8
+ ],
+ "words": [
+  {
+   "w": "Otis?",
+   "s": 0.082,
+   "e": 0.702
+  },
+  {
+   "w": "Say",
+   "s": 1.802,
+   "e": 2.002
+  },
+  {
+   "w": "something!",
+   "s": 2.102,
+   "e": 2.662
+  }
+ ],
+ "heard": "Otis, say something.",
+ "errors": 0,
+ "legacy": false
+}

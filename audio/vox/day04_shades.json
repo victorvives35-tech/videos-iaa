@@ -1,0 +1,35 @@
+{
+ "who": "chad",
+ "voice": "IKne3meq5aSn9XLyUdCD",
+ "model": "eleven_v3",
+ "text": "[shrieking in panic, very high pitched] It has sunglasses!",
+ "plain": "It has sunglasses!",
+ "tags": [
+  "shrieking in panic, very high pitched"
+ ],
+ "react": null,
+ "trim": [
+  0.041,
+  1.52
+ ],
+ "words": [
+  {
+   "w": "It",
+   "s": 0.059,
+   "e": 0.139
+  },
+  {
+   "w": "has",
+   "s": 0.199,
+   "e": 0.419
+  },
+  {
+   "w": "sunglasses!",
+   "s": 0.479,
+   "e": 1.379
+  }
+ ],
+ "heard": "It has sunglasses.",
+ "errors": 0,
+ "legacy": false
+}
