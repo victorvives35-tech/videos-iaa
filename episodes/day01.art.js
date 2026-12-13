@@ -171,7 +171,7 @@
     return shot(c, [[0, ...CAM.insert(p[0] + 40, p[1] - 190, 420, 800)], [wP + .15, ...CAM.insert(sx + 70, sy - 40, 460, 860)], [wM, ...CAM.insert(sx + 70, sy - 50, 440, 860)], [wM + .45, ...CAM.frame(380, p[1] - 596, 1.25, 700), 'eio', 0], [sniff, ...CAM.frame(380, p[1] - 596, 1.25, 700), 'eio', 0], [sniff + .3, ...CAM.frame(400, p[1] - 596, 1.36, 700), 'eio', -5], [c.d, ...CAM.frame(400, p[1] - 596, 1.36, 700), 'eio', -3]], Ls); };
 
   // =====================================================================================================
-  const catScene = c => { const t = c.t, wM = c.w('Mister'), wB = c.w('Biscuit'), wS = c.w('safe'), E0 = c.end, say = c.say('kitty'), tPaw = E0 + 1.72, tGulp = E0 + 2.3;
+  const catScene = c => { const t = c.t, wM = c.w('Mister'), wB = c.w('Biscuit'), wS = c.w('safe'), E0 = c.end, say = c.say('kitty'), tPaw = E0 + 1.5, tGulp = E0 + 2.02, tB1 = E0 + .06, tB2 = E0 + .95;
     const o = [250, 1650, .78, 1], bz = [880, 1650, .7];
     if (t >= tPaw && t < tGulp) {                                // low close-up: THE PAW pushes the envelope across the line
       const d = t - tPaw, k = eo(seg(d, .06, .48)), ex = lerp(760, 330, k) + ring2(d - .48, 30, 9) * 10;
@@ -182,14 +182,14 @@
       const px = ex + 380; u += L(`M1200,1250 Q${px + 250},1300 ${px + 60},1370`, S, 150) + L(`M1200,1250 Q${px + 250},1300 ${px + 60},1370`, '#f6d9a8', 132) + E(px, 1390, 110, 76, '#fff', 9) + L(`M${px - 60},1400 v40 M${px - 14},1410 v44 M${px + 34},1406 v40`, S, 7);
       s = full('', '#3d4f7c') + G(540, 850, 1.3, 0, G(-540, -1130, 1, 0, s.replace(/^<rect[^>]*>/, '') + G(0, -280, 1, 0, u)));
       return s + `<rect width="${W}" height="${H}" fill="url(#vig)"/>`; }
-    const Ls = bedRoom(c, { mess: 1, fg: 0 }), gulp = t >= tGulp, lean = sm(t, E0 + .1, E0 + .5) * (1 - sm(t, E0 + 1.5, E0 + 1.7));
+    const Ls = bedRoom(c, { mess: 1, fg: 0 }), gulp = t >= tGulp, lean = sm(t, E0 + .1, E0 + .5) * (1 - sm(t, E0 + 1.4, E0 + 1.55));
     Ls.add(G(o[0], o[1], o[2], 0, OT(q => gulp ? { sit: 1, ...act(q, [[tGulp, 'surprised'], [tGulp + .12, 'worried']]), ...A.gaze(q, [[tGulp, [120, -100]], [tGulp + .2, [700, -400]]]), nod: bmp(q, tGulp + .1, tGulp + .4) * 14, sweat: 1, armR: 'clasp', armL: 'clasp', headExtra: colander(0, -938, 1, -28) }
-      : { sit: 1, ...act(q, [[0, 'calm'], [wB, 'pleading'], [E0 + 1.6, 'nervous']]), lookAt: [800, -560], lean: 13 * lean, headX: 16 * lean, talk: say, headExtra: colander(0, -938, 1, -28),
+      : { sit: 1, ...act(q, [[0, 'calm'], [wB, 'pleading'], [E0 + 1.45, 'nervous']]), lookAt: [800, -560], lean: 13 * lean, headX: 16 * lean, talk: say, headExtra: colander(0, -938, 1, -28),
           armR: AK(q, [[wB - .2, 'down'], [wB + .15, 'reach'], [E0 + 1.6, 'reach'], [E0 + 1.8, 'down']]).map((v, i) => i === 3 ? v + sin(q * 26) * 5 * (q > wB + .2 && q < E0 + 1.6 ? 1 : 0) : v), handR: 'pinch', armL: 'hip' }, c)));
-    if (!gulp) { const bk = lean; Ls.add(G(700, 1668, [1, .58], -7, env(0, 0, .7, 0)) + G(bz[0] + 44 * bk, bz[1], bz[2], 7 * bk, cat(q => ({ expr: q > E0 + 1.45 ? 'smug' : 'judge', look: [-9, 0], ...A.tailFlick(q, E0 + 1.5), ...A.earTwitch(q, wB + .1, { side: -1 }) }), c)));
-      const lk = seg(t, wM - .1, wM + .45); Ls.add(docLine(`M${o[0] + 120},1610 H${bz[0] - 110}`, lk) + (lk > 0 ? [0, 1, 2, 3, 4, 5, 6].map(i => i / 6 <= lk ? L(`M${o[0] + 120 + i * (bz[0] - 230 - o[0]) / 6},1594 v32`, '#fff', 6) : '').join('') : '') + (lk > .5 ? tag('6 STEPS', 560, 1520, TYPE.size.s, COL.panel, '#fff', 0, .9 + .1 * eo(seg(lk, .5, 1)), 'cap') : ''), 'light'); }
+    if (!gulp) { const bk = lean; Ls.add(G(700, 1668, [1, .58], -7, env(0, 0, .7, 0)) + G(bz[0] + 44 * bk, bz[1], bz[2], 7 * bk, cat(q => ({ expr: q > E0 + 1.25 ? 'smug' : 'judge', look: [-9, 0], ...A.tailFlick(q, E0 + 1.2), ...A.earTwitch(q, wB + .1, { side: -1 }), ...A.earTwitch(q, E0 + 1.0, { side: 1 }), ...A.slowBlink(q, E0 + 1.1) }), c)));
+      const lk = seg(t, wM - .1, wM + .45) * (t < tB1 ? 1 : 0); Ls.add(docLine(`M${o[0] + 120},1610 H${bz[0] - 110}`, lk) + (lk > 0 ? [0, 1, 2, 3, 4, 5, 6].map(i => i / 6 <= lk ? L(`M${o[0] + 120 + i * (bz[0] - 230 - o[0]) / 6},1594 v32`, '#fff', 6) : '').join('') : '') + (lk > .5 ? tag('6 STEPS', 560, 1452, TYPE.size.s, COL.panel, '#fff', 0, .9 + .1 * eo(seg(lk, .5, 1)), 'cap') : ''), 'light'); }
     else Ls.add(G(o[0] + 150, 1668, [1, .58], 4, env(0, 0, .7, 0)));
-    return gulp ? shot(c, [[tGulp, ...CAM.med(o, 1.05)], [c.d, ...CAM.med(o, 1.15)]], Ls) : shot(c, [[0, 540, 1330, 1], [E0 + 1.7, 548, 1326, 1.05]], Ls, { handheld: .25 }); };
+    return gulp ? shot(c, [[tGulp, ...CAM.med(o, 1.05)], [c.d, ...CAM.med(o, 1.15)]], Ls) : shot(c, [[0, 530, 1330, 1.08], [tB1 - .001, 540, 1325, 1.15, 'cut'], [tB1, ...CAM.cu(o, .8)], [tB2 - .001, ...CAM.cu(o, .88), 'cut'], [tB2, ...CAM.frame(900, 1470, 1.9, 830)], [tPaw, ...CAM.frame(925, 1470, 2.05, 830)]], Ls, { handheld: .25 }); };
 
   // =====================================================================================================
   // POV: the card in his own two hands (sleeves come up from the bottom corners; the thumbs sit on the side edges, never on the words)
