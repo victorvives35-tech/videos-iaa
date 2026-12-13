@@ -431,7 +431,7 @@
       + G(LX, LY, LS, 0, OT(q => { const G_ = q + S0; return { ...act(G_, [[T0, 'nervous'], [tA, 'awkward', .15], [snapT - .25, 'worried', .15], [snapT, 'scared', 'snap'], [snapT + .6, 'awkward', .2], [wBar + .35, 'surprised', .12], [wBar + .8, 'awkward', .2], [tO, 'pleading', .2], [wFor, 'nervous', .2]]),
           armR: AK(G_, [[tA, 'down'], [tA + .35, 'thumb'], [tB, 'thumb'], [tB + .3, 'down'], [tO, 'down'], [tO + .3, 'pray']]), armL: AK(G_, [[tO, 'down'], [tO + .3, 'pray']]), handR: G_ < tB + .2 ? 'thumb' : undefined, sweat: 1,
           shiver: 2 * bmp(G_, snapT - .05, snapT + .5) + .5, headX: sin(G_ * 70) * 12 * bmp(G_, snapT - .04, snapT + .32), sq: 1 + .05 * bmp(G_, snapT - .04, snapT + .2) - .04 * bmp(G_, wBar + .3, wBar + .55), tilt: 3 * sin(G_ * 2),
-          ...A.gaze(G_, [[T0, 'cam'], [wFin - .1, [-300, -1050]], [snapT + .5, 'cam'], [wBar, [120, -1200]], [wBar + .8, 'cam']]), ...shockd(q) }; }, c))
+          ...A.gaze(G_, [[T0, 'cam'], [wFin - .1, [-300, -1050]], [snapT + .5, 'cam'], [wBar, [120, -1200]], [wBar + .8, 'cam'], [wWord + .25, [600, -1050]], [wFor - .05, [600, -1050]], [wFor + .1, 'cam']]), turn: .5 * bmp(G_, wWord + .25, wFor + .05), ...shockd(q) }; }, c))
       + (sd > 0 && sd < .3 ? ono('CHOMP', 200, 560, 96, '#fff', { rot: -10, sc: pop(sd, 0, .16), set: 1 }) : '')
       + (ck > 0 && ck < 1 ? G(LX + 66, lerp(330, 640, eo(ck)), [1.2, 1.2 * (1 - .9 * seg(ck, .55, 1))], 96, comb(0, 0)) : '')
       + bigFly(LX - 30 + sin(g * 3) * 16, LY - 1050 * LS + 40 + cos(g * 4) * 8 - 80 * bmp(g, snapT, snapT + .5), 2.4, g, { hat: 0 });
@@ -441,7 +441,7 @@
       + G(RX2, LY, LS, 0, OT(q => { const G_ = q + S0; return { ...act(G_, [[T0, 'worried'], [tB, 'disgusted', .15], [wCl + .2, 'queasy', .2], [wBio + .25, 'scared', .15], [tO, 'pleading', .2], [wFor, 'nervous', .2]]),
           armL: AK(G_, [[tB - .1, 'down'], [tB + .2, 'nose'], [tO, 'nose'], [tO + .3, 'pray']]), handL: G_ > tB && G_ < tO ? 'pinch' : undefined, armR: AK(G_, [[tB - .1, 'down'], [tB + .25, 'out'], [tO, 'out'], [tO + .3, 'pray']]),
           itemR: G_ > tB + .05 && G_ < tO + .1 ? bag(sin(G_ * 4) * 8) : '', headExtra: colander(0, -938, 1, -8), lean: -5 * sm(G_, tB, tB + .3) * (1 - sm(G_, tO, tO + .3)), tears: G_ > wCl + .3 && G_ < tO ? 1 : 0,
-          ...A.gaze(G_, [[T0, 'cam'], [tB + .1, [330, -520]], [wBio, [300, -1100]], [wBio + .7, 'cam']]), ...shockd(q) }; }, c))
+          ...A.gaze(G_, [[T0, 'cam'], [tB + .1, [330, -520]], [wBio, [300, -1100]], [wBio + .7, 'cam'], [wWord + .25, [-600, -1050]], [wFor - .05, [-600, -1050]], [wFor + .1, 'cam']]), turn: -.5 * bmp(G_, wWord + .25, wFor + .05), ...shockd(q) }; }, c))
       + stink(g, RX2 + 215, LY - 330, 3) + stink(g + .4, 590, LY - 120, 2);
     const plate = (word, x, col, k, act) => k <= 0 ? '' : G(x, 322, k * (1 + .06 * act), -2 + 4 * (x > 540), R(-textW(word, 124, 'cap', 3) / 2 - 44, -112, textW(word, 124, 'cap', 3) + 88, 168, 26, S, 0, 'transform="translate(0 10)"') + R(-textW(word, 124, 'cap', 3) / 2 - 44, -112, textW(word, 124, 'cap', 3) + 88, 168, 26, col, 8) + T(word, 0, 22, 124, S, { font: 'cap', sw: 0, ls: 3 }), .45 + .55 * act);
     const mid = `<path d="M540,-20 L556,470 L524,560 L540,${H + 20}" fill="none" stroke="${S}" stroke-width="26" stroke-linejoin="round"/><path d="M540,-20 L556,470 L524,560 L540,${H + 20}" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>`;
