@@ -40,7 +40,7 @@
     { id: 'fly', say: 'The fly moves out.', hi: { FLY: '#9be564' }, pause: 0.7, music: 'sneaky',
       sfx: [['door', .02, 0, .45], ['trimmer', 0, 0, .14], ['buzz', .1, 0, .6], ['slam', 'moves', .36, .55], ['pop', 'moves', .68, .4], ['buzz', 'end', .35, .3]] },
     { id: 'loot', say: 'Out comes a sock. Two fries. And the TV remote, lost since March.', hi: { REMOTE: '#ffd23f', MARCH: '#ff5d5d' }, pause: 1.0, music: 'main',
-      sfx: [['clipper', 0, 0, .45], ['pop', 'sock', .0, .5], ['clipper', 'sock', .33, .3], ['pop', 'fries', .0, .5], ['slap', 'fries', .45, .5], ['tada', 'remote', .15, .45], ['vox:remote', 'end', .2]] },
+      sfx: [['clipper', 0, 0, .45], ['pop', 'sock', .0, .5], ['pop', 'fries', .0, .5], ['slap', 'fries', .45, .5], ['tada', 'remote', .15, .45], ['vox:remote', 'end', .2]] },
     { id: 'reveal', pre: 0.7, say: '[amazed] Otis has a forehead! Glow-up: eight percent.', hi: { FOREHEAD: '#ffd23f', EIGHT: '#9be564' }, glowWord: 'eight', pause: 0.7, music: 'triumph',
       sfx: [['drumroll', 0, 0, .45], ['cloth', 0, 0, .5], ['whoosh', .2, 0, .6], ['whoosh', .45, 0, .5], ['choir', 'Otis', .1, .45], ['sparkle', 'forehead', .25, .5], ['levelup', 'eight', .05, .5], ['mwah', 'end', .22, .8], ['shutter', 'end', .52, 1.0]] },
     { id: 'run', say: '[urgent] His crush calls at six. In two minutes.', hi: { SIX: '#ff8fc7', MINUTES: '#ff5d5d' }, pause: 0.9, music: 'tension', amb: 'street', bridge: .4,

@@ -394,7 +394,7 @@
   // =====================================================================================================
   const tower = (x, y, t, n = 26) => { let s = ''; for (let i = 0; i < n; i++) { const lean = Math.pow(i / n, 1.7) * -170 + sin(t * 1.4) * i * .9; s += nbox(x + lean + (rnd(i + 40) - .5) * 14, y - i * 41, 1.2, -i * .45 + (rnd(i + 3) - .5) * 4, 41 - (n - 1 - i)); } return s; };
   const see = c => { const t = c.t, wZ = c.w('Zoe'), wS = c.w('sees'), wEv = c.w('everything'), E0 = c.end, V = [40, 200, 1000, 1330], back1 = E0 + .3;
-    const duck = sm(t, wEv - .12, wEv + .12) * (1 - eo(seg(t, back1, back1 + .14))), drop = eo(seg(t, 0, .28)), oy = 1810 - (1 - drop) * 700 + duck * 250 + ring2(t - .28, 20, 7) * 30 - ring2(t - back1 - .14, 22, 6) * 60;
+    const duck = sm(t, wEv - .12, wEv + .12) * (1 - eo(seg(t, back1, back1 + .14))), drop = eo(seg(t, 0, .28)), oy = 1810 - (1 - drop) * 700 + duck * 70 + ring2(t - .28, 20, 7) * 30 - ring2(t - back1 - .14, 22, 6) * 60;
     const Ls = bedRoom(c, { clock: '20:05', mess: 2, fg: 0 });
     Ls.add(R(150, 520, 330, 220, 14, '#2c2a3a', 8) + fishTV(165, 535, 300, 190, c.T) + G(250, 1050, 1, 0, L('M0,0 V-260', S, 16) + L('M0,0 V-260', '#cfd3e6', 8) + P('M-70,-250 l30,-110 h80 l30,110Z', '#ffe9a0', 7) + sock(60, -300, .7, 20 + sin(c.T * 2) * 6, '#fff')), 'mid');
     Ls.add(tower(900, 1380, c.T), 'mid');
