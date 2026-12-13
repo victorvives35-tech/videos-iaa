@@ -34,9 +34,9 @@
       sfx: [['drip', .1, 0, .7], ['drip', .55, 0, .6], ['squeak', 'power', .05, .3], ['choir', 'smile', -.1, .28], ['twinkle', 'white', .0, .6], ['pop', 'sunglasses', -.06, .5], ['levelup', 'sunglasses', .3, .4], ['gasp', 'end', .1, .5], ['sparkle', 'end', .45, .4], ['harp', 'end', .9, .4]] },
     // noon: the white of the smile becomes the sun (flash). The cafe is heard before it is seen.
     { id: 'cafe', cut: 'flash', amb: 'cafe', bridge: .5, music: 'main', say: 'Noon. Coffee with Zoe, his crush. Otis arrives a new man. In the same old hoodie.', hi: { ZOE: '#ff8fc7', HOODIE: '#ff5d5d' }, pause: 0.25, drop: ['In', -.1, 1.7],
-      sfx: [['birds', 0, 0, .4], ['swish', 'Coffee', -.05, .5], ['step1', 'Otis', -.1, .7], ['step2', 'arrives', .1, .7], ['step3', 'new', -.05, .7], ['twinkle', 'man', .0, .5], ['squeak', 'man', .3, .3], ['sad', 'hoodie', .2, .5], ['creak', 'end', .1, .4]] },
+      sfx: [['birds', 0, 0, .4], ['swish', 'Coffee', -.05, .5], ['step1', 'Otis', -.1, .7], ['step2', 'arrives', .1, .7], ['step3', 'new', -.05, .7], ['twinkle', 'man', .0, .5], ['squeak', 'man', .3, .3], ['pop', 'hoodie', .22, .5], ['sad', 'hoodie', .4, .5], ['creak', 'end', .1, .4]] },
     { id: 'works', music: 'romance', say: 'Otis smiles.', pause: 1.95,
-      sfx: [['creak', 0, 0, .4], ['sparkle', 'smiles', .0, .45], ['vox:wow', 'end', .18], ['heart', 'end', 1.6, .4]] },
+      sfx: [['sparkle', 'smiles', .0, .45], ['vox:wow', 'end', .18], ['heart', 'end', 1.6, .4]] },
     // her habit is the problem: she leans in
     { id: 'four', say: 'It works. For four seconds.', hi: { FOUR: '#ff5d5d' }, pause: 1.0, drop: ['For', -.1, 2.6],
       sfx: [['slide', 'It', .2, .5], ['cloth', 'works', .15, .5], ['suspense', 'four', -.05, .3], ['sniff', 'end', .12, .9], ['sniff', 'end', .58, .9]] },

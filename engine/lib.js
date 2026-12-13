@@ -41,19 +41,23 @@
 //   measure(s, font) -> { w, asc, desc } at 100 px;  textW(s, size, font, ls);  capH(font) (cap height / size);
 //   fitSize(s, maxW, size, font) -> size that fits;  wrapText(s, size, font, maxW) -> lines;  textReset() (stage calls it after the fonts load)
 //
-// SUBTITLES v2 (drawn by stage.html above everything; ART never draws them)
-//   What is subtitled   the narration (TIMING.scenes[i].words) and every character line (TIMING.vox[key], with a chip that carries the
-//                       speaker's name in the speaker's colour: SPEAKERS below, or EP.speakers = { who: ['NAME', '#colour'] }).
-//   Look                ONE line of Anton 96 px, white, ink outline + a soft shadow, centred on x 540, baseline y 1468
-//                       (ink from about y 1377 to 1483), never rotated. The size is fixed; only a single word wider than 800 px shrinks.
-//   Chunks              1-3 words and at most 17 characters / 800 px. Always cut after . ! ? ... and at pauses over 0.45 s, preferably
-//                       at commas; a chunk avoids ending on a / the / of / to ..., two neighbouring key words of the same colour stay
-//                       together, and one-word leftovers are avoided. `node engine/render.js dayNN caps` prints the result.
-//   Timing              the whole chunk appears one frame before its first word (0.08 s pop, no bounce) and stays until the next chunk
-//                       when that comes within 0.85 s; otherwise it clears 0.6 s after its last word. A finished line never crosses a
-//                       scene cut. Shortest time on screen 0.3 s where the speech allows it.
-//   Spoken word         turns yellow (the speaker's colour in a character line) and grows up to 6 % while it is said, then goes back to white.
+// SUBTITLES v3 (drawn by stage.html above everything; ART never draws them)
+//   What is subtitled   the narration (TIMING.scenes[i].words) and every character line (TIMING.vox[key], with a small chip that carries
+//                       the speaker's name in the speaker's colour: SPEAKERS below, or EP.speakers = { who: ['NAME', '#colour'] }).
+//                       Reaction sounds (vox text that is only '!scream', '!chuckle' ...) are not subtitled.
+//   Look                Anton 78 px, ink outline + a soft shadow, centred on x 540, one or two balanced lines; the baseline of the LAST
+//                       line is always y 1468 (a second line sits 98 px above it), never rotated, never scaled.
+//   Chunks              by sense: a whole sentence when it fits on two lines (at most 8 words / 34 characters per line, 800 px); a longer
+//                       sentence is cut at its commas, then at the cheapest word boundary. Sentences end at . ! ? ... : and dashes and at
+//                       pauses over 0.45 s. A line never ends on a / the / of / to / a number / a title (MISTER, DOCTOR) / an adjective
+//                       that belongs to the next word, and never splits a key phrase. Character lines stay on one line.
+//                       `node engine/render.js dayNN caps` prints the result (" / " marks the line break).
+//   Timing              the whole chunk appears one frame before its first word (10 px rise + fade, no pop) and stays until the next
+//                       chunk when that comes within 0.5 s; otherwise it clears 0.4 s after its last word. A finished line never crosses
+//                       a scene cut. Shortest time on screen 0.3 s where the speech allows it.
+//   Spoken word         words not yet said are soft grey (#cdc8dc) and turn white as they are said. Nothing turns yellow, nothing grows.
 //   Key words           script `hi: { WORD: '#colour' }` per scene: the word takes that colour when it is spoken and keeps it.
+//                       At most ONE key phrase per sentence is coloured (the last one named); the rest stay white.
 //                       Keys are upper case as narrated ('FORTY-TWO', "MAN'S"); a trailing ! or ? is optional.
 //                       Character lines: EP.vox[key] = [who, text, { WORD: '#colour' }] (third item optional).
 //   Per scene           cap: 'top'   baseline y 362 (zone 200-400) when the action needs the bottom of the frame

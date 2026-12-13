@@ -11,8 +11,8 @@
 //
 // UI   tokens   UI.col { panel, card, track, line, mist, ink, white, brand, hair, good, bad, info, love }
 //               UI.r { s 12, m 22, l 36 }   UI.sw { hair 3, thin 5, line 6, box 8 }   UI.gap { xs 8, s 16, m 24, l 40 }   UI.edge 40
-//               UI.dur { in .3, out .2, count .9, pulse 1.2, toast 2, stagger .1 }   UI.hud { x 40, y 62, w 1000, h 108 }
-//               UI.chipY = 222 (first row under the bar), UI.chipH = 80, UI.chipStep = 94 (next row)
+//               UI.dur { in .3, out .2, count .9, pulse 1.2, toast 2, stagger .1 }   UI.hud { x 36, y 56, w 1008, h 60 } (two translucent pills: DAY left, GLOW-UP right)
+//               UI.chipY = 134 (first row under the bar), UI.chipH = 64, UI.chipStep = 76 (next row)
 //
 // TOP BAR (drawn by the stage on every frame, never by ART)
 //   One bar at x 40-1040, y 62-170, the same in every scene of every episode:  [chaos mark] DAY 2 /30 | GLOW-UP [10-segment meter] 8%
@@ -50,8 +50,8 @@
 //        row 1 puts a second toast under the first (never more than two at once).
 //   uiChip(items, { x, y, anchor = 'start' | 'middle' | 'end', k = 1, op = 1 })
 //        the chip itself for anything else. items: { t: 'TEXT', size = 40, fill, font } | { plate: 'WORD', col } | { icon: 'check' | 'up' |
-//        'down' | 'dot' | 'clock', col }. y = top edge (chips are UI.chipH = 80 px high).
-//   Chips sit at y 222-302 (row 0) / 316-396 (row 1): keep faces out of the top-left / top-right corner while one is up.
+//        'down' | 'dot' | 'clock', col }. y = top edge (chips are UI.chipH = 64 px high).
+//   Chips sit at y 134-198 (row 0) / 210-274 (row 1): keep faces out of the top-left / top-right corner while one is up.
 //
 // CARDS (full frame, they replace the art of a scene or of a moment in a scene)
 //   timeCard(c, { text = 'ONE HOUR LATER', t0 = 0, d })      time passing: clock whose hands sweep once, the text under it. Reads in 0.6 s;

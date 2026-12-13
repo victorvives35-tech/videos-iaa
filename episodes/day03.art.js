@@ -211,7 +211,10 @@
     Ls.add(G(x1, 1660, 1.12, 0, OW(q => ({ expr: 'smug', chest: 1 - sm(q, wH, wH + .3), armL: 'hip', armR: 'hip', look: [8, -2], life: 1 }), c)), 'act');
     const sx = x1 + 56 * 1.12, sy = 1660 - 386 * 1.12, bub = i => { const k = ((c.T * (.8 + i * .23) + i * .37) % 1); return C(sx - 20 + i * 22, sy - k * 30, 5 + k * 9, 'none', 4, `stroke="#f3d36b" opacity="${f(1 - k)}"`); };
     Ls.add(stinkAt(c.T, sx - 6, sy - 10, 3, .62) + [0, 1, 2].map(bub).join('') + SET.kit.steamUp(c.T, sx - 150, sy + 60, 3, 90, '#fff', 150, .55) + SET.kit.steamUp(c.T + 1, sx + 100, sy - 40, 2, 60, '#fff', 130, .5), 'front');
-    return shot(c, [[tD, x1 + 50, 1175, 1.4, 'eo'], [tD + .3, sx - 10, sy - 30, 3.1], [c.d, sx - 16, sy - 36, 3.4]], Ls, { free: 1, dof: 2 }); };
+    const bt = wH + .22, bk = seg(t, wH - .35, bt);                // one bubble grows on the stain and pops on "hoodie"
+    Ls.add(t < bt ? (bk > 0 ? C(sx + 6, sy - 6 - bk * 10, 6 + 30 * eo(bk), 'rgba(243,211,107,.35)', 4, 'stroke="#f3d36b"') + C(sx - 4 - bk * 8, sy - 16 - bk * 18, 4 + 5 * bk, '#fff', 0, 'opacity=".8"') : '')
+      : t < bt + .25 ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => G(sx + 6, sy - 16, 1, i * 45, L(`M0,${f(-30 - (t - bt) * 220)} v-16`, '#f3d36b', 6, `opacity="${f(1 - (t - bt) / .25)}"`))).join('') : '', 'front');
+    return shot(c, [[tD, x1 + 50, 1175, 1.4, 'eo'], [tD + .3, sx - 10, sy - 30, 3.1], [bt, sx - 14, sy - 34, 3.3], [bt + .12, sx - 14, sy - 34, 3.55, 'eo'], [c.d, sx - 16, sy - 36, 3.6]], Ls, { free: 1, dof: 2, shake: [bt, .2, 6] }); };
 
   // =====================================================================================================
   // WORKS: he sits, he smiles, she needs a hand over her eyes. "Wow, your smile!"
@@ -373,12 +376,12 @@
   // =====================================================================================================
   // THE VOTE: one hoodie, one smell, one weakness.
   const V = { q: 'WASH IT, OR WEAPONIZE IT?', next: 'DAY 4', end: 0,
-    a: { word: 'HOODIE', col: '#7fd8ff', sub: 'Fresh smell. Fly evicted.', ill: { s: .52, y: -120 },
-      draw: c => washer(250, 0, 1, c.T) + OW(q => ({ expr: 'happy', armR: 'hug', armL: 'hug', handR: 'open', handL: 'open', tilt: 5 * sin(q * 2), lookAt: [300, -300] }), c) + sparkles(c.T, -40, -420, 260, 5)
+    a: { word: 'HOODIE', col: '#7fd8ff', sub: 'Fresh smell. Fly evicted.', ill: { s: .8, y: 60 },
+      draw: c => OW(q => ({ expr: 'happy', armR: 'hug', armL: 'hug', handR: 'open', handL: 'open', tilt: 5 * sin(q * 2), lookAt: [300, -300] }), c) + star4(-200, -800, .5 + .15 * sin(c.T * 5), '#fff', c.T * 60) + star4(215, -560, .35 + .1 * sin(c.T * 4 + 1), '#fff', -c.T * 60)
         + bigFly(-250 - ((c.T * 40) % 60), -960 - ((c.T * 40) % 60) * .4, 2.2, c.T, { case: 1 }) + G(-200, -930, 1, 0, P('M0,0 q-9,16 0,22 q9,-6 0,-22Z', '#7fd8ff', 3)),
       icon: c => G(0, 0, 1, 0, C(0, 0, 44, '#fff', 8) + C(0, 0, 28, '#7fd8ff', 6) + P('M-18,0 q9,-12 18,0 q9,12 18,0', 'none', 6, 'stroke="#fff"')) },
-    b: { word: 'FLY', col: '#9be564', sub: 'Stink stays. Chad trembles.', ill: { s: .52, y: -120 },
-      draw: c => G(300, -40, .62, 0, chad(q => ({ expr: 'scared', armR: 'guard', armL: 'guard', shiver: 1, sweat: 1, crouch: .3, lookAt: [-400, -900] }), c)) + OW(q => ({ expr: 'smug', armR: 'hip', armL: 'hip', stink: 1, look: [6, 0] }), c)
+    b: { word: 'FLY', col: '#9be564', sub: 'Stink stays. Chad trembles.', ill: { s: .8, y: 60 },
+      draw: c => G(205, -20, .5, 0, chad(q => ({ expr: 'scared', armR: 'guard', armL: 'guard', shiver: 1, sweat: 1, crouch: .3, lookAt: [-400, -900] }), c)) + OW(q => ({ expr: 'smug', armR: 'hip', armL: 'hip', stink: 1, look: [6, 0] }), c)
         + bigFly(-215 + sin(c.T * 5) * 12, -720 + cos(c.T * 7) * 10, 2.4, c.T, {}),
       icon: c => G(0, 0, 1.9, 0, fly(0, 0, 1, c.T)) } };
   const choice = c => vote(c, V, 0), optA = c => vote(c, V, 1), optB = c => vote(c, V, 2), outro = c => vote(c, V, 3);
