@@ -216,7 +216,7 @@ scenes:
         fx: [fog, flash@5.1]
         sfx: [shutter@5.1]
       - n: "Back inside, I wrote my count in the log. Thirteen."
-        img: "over-the-shoulder shot of a man in a navy jacket writing in a logbook on a desk, {room}, desk lamp"
+        img: "close-up of one hand writing numbers with a pen in an open logbook under a desk lamp, navy jacket sleeve with orange cuff, dark room"
         cam: push_slow
         ambience: office_hum
         sfx: [pen]
@@ -531,7 +531,7 @@ scenes:
         fx: [fog, focus]
         sfx: [footsteps, call@4~far]
       - n: "The path ran past the feeding station. On the table, laid out neatly: a uniform. Boots. A flashlight. Same as mine."
-        img: "a folded navy blue security jacket with orange collar, a pair of black boots and an orange flashlight laid out neatly on a long metal table in a dark foggy forest clearing, single hanging lamp"
+        img: "still life, no people: an empty folded navy blue jacket, a pair of black boots and an orange flashlight lying on a long metal table in a dark foggy forest, one hanging lamp above"
         cam: push_slow
         fx: [fog]
         music: dread
@@ -641,7 +641,7 @@ scenes:
         ambience: room_night
         sfx: [page]
       - n: "On the cover: a man in a glass office, at night. Photographed from outside. With a flash."
-        img: "flash photograph taken from outside through a window at night: {eli}, sitting at a desk inside a glass booth, startled, looking at the camera, harsh direct flash, dark forest reflections"
+        img: "harsh camera flash photo through a window at night of a startled {eli}, sitting at a desk, looking straight at the camera, overexposed, black background"
         cam: push_slow
         ambience: room_night
         music: void
@@ -730,3 +730,10 @@ packaging:
     Eli Ward takes a cash night-security job at a remote wildlife preserve with five rules
     and no address. At 3:12 a.m. the phone rings, and a voice says: don't turn around.
     IMPOSSIBLE JOBS is an original animated fiction series. Every job is invented.
+
+visual_review: >
+  v2 cut: every keyframe reviewed on contact sheets. Eli's face shots are anchored to
+  refs/characters/eli_front and match across the episode; three off-prompt frames retaken.
+  Accepted compromises: anchored close-ups share one frontal framing; wide shots show Eli
+  as a small figure; the feeding-table frame shows a seated empty uniform rather than a
+  folded one.
