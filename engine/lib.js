@@ -188,7 +188,7 @@ const CAP = {
   x: 540, y: 1468, yTop: 362, maxW: 800,         // centre x, the ONE baseline (of the last line; and the baseline of cap:'top'), widest line incl. outline
   lineH: 98, oneLine: 770, maxLines: 2,          // line pitch; a chunk wider than oneLine is set on two balanced lines
   maxWords: 8, maxChars: 34, voxChars: 24,       // phrase chunks (a character line stays on one line: its speaker chip sits above it)
-  lead: 1 / 30, pop: .08, hold: .6, bridge: .85, minDur: .3, fade: .1,   // timing (seconds)
+  lead: 1 / 30, pop: .08, hold: .4, bridge: .5, minDur: .3, fade: .1,   // timing (seconds)
   dim: '#cdc8dc',                                // words of the chunk that have not been spoken yet (spoken words are plain white)
 };
 const SPEAKERS = { otis: ['OTIS', '#9be564'], zoe: ['ZOE', '#ff8fc7'], sal: ['BIG SAL', '#ffd23f'], pearl: ['DR. PEARL', '#7fd8ff'], chad: ['CHAD', '#ff8a7a'], biscuit: ['MR. BISCUIT', '#ffb86b'], cat: ['MR. BISCUIT', '#ffb86b'], fly: ['THE FLY', '#c8f08a'] };
@@ -258,7 +258,7 @@ function capTimeline(ep, timing) {
   const chunks = [], sc = timing.scenes, sceneAt = t => { let i = sc.findIndex(s => t < s.end); return i < 0 ? sc.length - 1 : i; };
   sc.forEach((ts, i) => { const es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap !== 'none') chunks.push(...capChunks(ts.words, es.hi, { scene: i, pos: es.cap === 'top' ? 'top' : 'bottom' })); });
   for (const [key, v] of Object.entries(timing.vox || {})) {
-    if (!v || !(v.end > v.start)) continue; const i = sceneAt(v.start), es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap === 'none') continue;
+    if (!v || !(v.end > v.start) || v.react) continue; const i = sceneAt(v.start), es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap === 'none') continue;
     let words = v.words; if (!words || !words.length) { const ws = String(v.text || '').replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(Boolean), tot = ws.reduce((a, w) => a + w.length + 1, 0); let t = v.start; words = ws.map(w => { const d = (v.end - v.start) * (w.length + 1) / tot, o = { w, s: t, e: t + d * .9 }; t += d; return o; }); }
     chunks.push(...capChunks(words, (ep.vox && ep.vox[key] && ep.vox[key][2]) || {}, { scene: i, pos: es.cap === 'top' ? 'top' : 'bottom', who: v.who || key, key }));
   }
