@@ -1,13 +1,16 @@
-// Day 3, "The Smile" (TEETH won): narration, character lines, pauses, sound and transitions. Story source: the series bible, section 8.
+// Day 3, "The Smile" (TEETH won): narration, character lines, pauses, sound and transitions.
+// Built after the client's notes on Day 1 and Day 2. What is different from those two on purpose:
+//   - the cold open has NO narrator: the episode starts inside the loudest second of the day (the power wash), and the
+//     first words are the receipt, as a punchline ("You voted TEETH.");
+//   - no rewind and no long "professional" act: the dentist is 13 seconds, the story is the date;
+//   - three problems that grow out of each other (the smell, the tenant, Chad) and a twist that turns problem two into the answer to
+//     problem three; the vote is about that twist, and the last sentence opens tomorrow (the dance).
+// Every scene hands something to the next one: a sound that continues, a look, a shape or an action that the next shot finishes.
 // Pauses exist only where a character line or a physical beat fills them (the art says what plays in each one).
-// Two lines moved inside their scene so they play in the pause after the narration (the narrator never talks over a character):
-// "Do you smell... pizza?" follows "Nobody voted HOODIE.", and "Sup, little man." (with the handshake) follows "her date to the wedding".
 (typeof window !== 'undefined' ? window : globalThis).EP = {
-  id: 'day03', day: 3, daysLeft: 28, glow: [8, 19], glowAt: 'white', hudFrom: 'voted', voteFrom: 'choice',
-  lead: 0.35, takes: 2, gaps: { dots: .36, sentence: .2, comma: .15, tail: .12 }, sting: 1, logo: 'out', music: 'none', amb: 'dentist',
+  id: 'day03', day: 3, daysLeft: 28, glow: [8, 19], glowAt: 'white', hudFrom: 'tv', voteFrom: 'choice',
+  lead: 1.45, takes: 3, gaps: { dots: .32, sentence: .17, comma: .1, word: .1, tail: .1 }, logo: 'out', music: 'none', amb: 'dentist',
   vox: {
-    interesting: ['pearl', '[flat, calm, unimpressed] Interesting.'],
-    legal: ['otis', '[scared, squeaky, fast] Is that legal?!', { 'LEGAL?!': '#ff5d5d' }],
     yell: ['otis', '!scream'],
     snort: ['zoe', '!chuckle'],
     wow: ['zoe', '[impressed, fast] Wow, your smile!'],
@@ -16,58 +19,51 @@
     bug: ['chad', '[shrieking in panic, very high pitched] Bug! Bug! BUG!', { 'BUG!': '#ff5d5d' }],
   },
   // the decision screen (the art adds the pictures)
-  vote: { q: 'WASH IT, OR WEAPONIZE IT?', next: 'DAY 4',
+  vote: { q: 'WASH IT, OR WEAPONIZE IT?', next: 'DAY 4', end: 0,
     a: { word: 'HOODIE', col: '#7fd8ff', sub: 'Fresh smell. Fly evicted.' },
     b: { word: 'FLY', col: '#9be564', sub: 'Stink stays. Chad trembles.' } },
   scenes: [
-    // cold open, no interface, no music: the grin in the goggles, the raincoat, the zip
-    { id: 'hook', nohud: 1, say: 'This dentist just put on a raincoat.', hi: { RAINCOAT: '#ffd23f' }, pause: 0.65,
-      sfx: [['twinkle', .02, 0, .5], ['splat', .3, 0, .45], ['click', 'This', -.12, .7], ['cloth2', 'put', -.05, .6], ['zip', 'raincoat', .12, .9], ['snap', 'end', .2, .6], ['boing', 'end', .38, .3], ['click', 'end', .55, .8]] },
-    // the receipt; the chair drops flat; her tools in one perfect line
-    { id: 'voted', say: 'Day three. You voted TEETH. Doctor Pearl has fixed smiles for twenty years.', hi: { TEETH: '#ffd23f', TWENTY: '#7fd8ff' }, hudWord: 'Day', pause: 0.25,
-      music: ['sneaky', .85],
-      sfx: [['slidedown', 'voted', -.1, .5], ['thump', 'TEETH', .3, .4], ['creak', 'Doctor', -.1, .4], ['ting', 'fixed', 0, .6], ['ting', 'for', -.02, .6], ['ting', 'years', .02, .6], ['tick', 'end', .1, .5]] },
-    // inside the mouth
-    { id: 'yellow', cut: 'zoom', from: [470, 860], to: [540, 900], say: 'Tooth one: yellow. Tooth two: also yellow. Her tiny mirror quits.', hi: { YELLOW: '#ffd23f', QUITS: '#ff5d5d' }, pause: 0.5,
-      sfx: [['ting', 'one', .05, .7], ['ting', 'two', .05, .7], ['squeak', 'tiny', -.05, .35], ['crack', 'quits', .02, .9], ['tinkle', 'end', .3, .8], ['boing', 'end', .5, .3], ['click', 'end', .6, .8]] },
-    { id: 'popcorn', say: 'Tooth three is popcorn. From last summer.', hi: { POPCORN: '#ffd23f', SUMMER: '#ff9f1c' }, pause: 1.25, drop: ['popcorn', -.05, 1.1],
-      sfx: [['squeak', 'three', .05, .6], ['scratch', 'popcorn', -.08, .4], ['pop', 'From', -.12, .5], ['harp', 'last', -.05, .3], ['clink', 'end', .2, .9], ['vox:interesting', 'end', .22], ['boing', 'end', 1.25, .3]] },
-    // loop 1 closes: this is what the raincoat was for
-    { id: 'washer', music: ['tension', .8], say: 'So she fetches the power washer.', hi: { POWER: '#7fd8ff', WASHER: '#7fd8ff' }, pause: 1.3,
-      sfx: [['step1', .05], ['step2', .3], ['step3', .55], ['squeak', 'fetches', .25, .4], ['squeak', 'the', .0, .4], ['trimmer', 'washer', .15, .5], ['vox:legal', 'end', .12], ['snap', 'end', 1.24, .8]] },
-    { id: 'scream', music: 'none', say: '[amused] Otis screams.', hi: { SCREAMS: '#ff5d5d' }, pause: 0.7,
-      sfx: [['spray', 0, 0, .8], ['spray', 'end', 0, .8], ['vox:yell', 'end', .05, .8], ['spray', 'end', 1.0, .7]] },
-    // same moment, next room
-    { id: 'tv', cut: 'whip', dir: 'right', amb: 'waiting', say: 'Next door, Mister Biscuit turns up the TV.', hi: { BISCUIT: '#ffb86b', TV: '#7fd8ff' }, pause: 0.75,
-      sfx: [['spray', 0, 0, .22], ['scream', .1, 0, .2], ['pop', 'turns', -.02, .5], ['jingle', 'turns', .12, .6], ['spray', 'up', 0, .22], ['pop', 'end', .12, .5], ['hudtick', 'end', .2], ['hudtick', 'end', .3], ['hudtick', 'end', .4], ['hudtick', 'end', .5], ['hudtick', 'end', .6], ['jingle', 'end', .2, .9], ['scream', 'end', .25, .3], ['thud', 'end', .8, .7]] },
-    // the payoff of the vote
-    { id: 'white', cut: 'dip', col: '#ffffff', amb: 'dentist', music: ['triumph', .8], glowWord: 'nineteen', say: 'One hour later: a smile so white, Doctor Pearl needs sunglasses. Glow-up: nineteen percent!', hi: { WHITE: '#ffffff', SUNGLASSES: '#ffd23f', NINETEEN: '#9be564' }, pause: 0.9,
-      sfx: [['tick', 0, 0, .5], ['drip', 'later', .1, .5], ['choir', 'smile', -.1, .5], ['twinkle', 'white', .05, .6], ['pop', 'sunglasses', -.05, .5], ['levelup', 'nineteen', 0, .5], ['cloth', 'percent', .2, .7], ['tap1', 'end', .3, 1.1], ['tap2', 'end', .58, 1.1], ['run', 'end', .72, .5]] },
-    // noon: the cafe
-    { id: 'cafe', cut: 'flash', amb: 'cafe', music: 'main', say: 'Noon. Coffee with his crush, Zoe. Otis arrives a new man. [deadpan] In the same old hoodie.', hi: { NOON: '#ffd23f', ZOE: '#ff8fc7', HOODIE: '#ff5d5d' }, pause: 0.5, drop: ['In', -.1, 1.9],
-      sfx: [['birds', 0, 0, .4], ['step1', 'Coffee', 0, .7], ['step2', 'his', .05, .7], ['step3', 'Zoe', .1, .7], ['step4', 'Otis', .05, .7], ['twinkle', 'new', .0, .5], ['ding', 'man', .25, .35], ['sad', 'hoodie', .25, .5], ['pop', 'end', .45, .4], ['buzz', 'end', .55, .3]] },
-    { id: 'works', music: 'romance', say: 'Zoe sits down. Otis smiles. It works.', hi: { ZOE: '#ff8fc7', WORKS: '#9be564' }, pause: 1.75,
-      sfx: [['squeak', 'Zoe', .1, .4], ['creak', 'sits', .1, .4], ['sparkle', 'smiles', .1, .45], ['vox:wow', 'end', .28], ['heart', 'end', 1.55, .4], ['cloth', 'end', 2.0, .6]] },
-    { id: 'lean', say: 'Zoe leans in. [uneasy] And sniffs.', hi: { SNIFFS: '#9be564' }, pause: 0.7, drop: ['And', -.15, 2.4],
-      sfx: [['slide', 0, 0, .5], ['swish', 'leans', -.05, .5], ['suspense', 'And', -.1, .35], ['sniff', 'end', .1, .9], ['sniff', 'end', .75, .9]] },
-    // the unvoted HOODIE bites
-    { id: 'faint', music: 'none', say: 'The table flower faints. [deadpan] Nobody voted HOODIE.', hi: { FAINTS: '#ff5d5d', HOODIE: '#ff5d5d' }, pause: 2.7,
-      sfx: [['poof', 'table', -.1, .5], ['slidedown', 'faints', -.05, .5], ['thump', 'faints', .5, .5], ['sad', 'HOODIE', .35, .45], ['vox:pizza', 'end', .55], ['sniff', 'end', 2.25, .7], ['pop', 'end', 2.75, .5], ['zip', 'end', 3.15, .8], ['squeak', 'end', 3.4, .5]] },
-    { id: 'fly', music: ['sneaky', .8], say: 'And an old tenant moves back in.', hi: { TENANT: '#9be564' }, pause: 0.9,
-      sfx: [['buzz', 0, 0, .4], ['pop', 'tenant', .25, .5], ['plink', 'moves', .1, .8], ['plink', 'back', .05, .7], ['plink', 'end', .05, .7], ['slap', 'end', .42, .7], ['twinkle', 'end', .62, .5], ['ding', 'end', .95, .35]] },
-    // the music cuts
-    { id: 'shadow', music: 'none', say: '[ominous] Then... a shadow.', hi: { SHADOW: '#b08be0' }, pause: 0.5,
-      sfx: [['stomp', 'Then', .1, .6], ['swish', 'Then', .45, .5], ['stomp', 'shadow', .35, .7], ['cup', 'end', .3, .25], ['suspense', 'end', .1, .4]] },
-    { id: 'chad', music: ['tension', .75], say: "This is Chad. Zoe's trainer. And her date to the wedding.", hi: { CHAD: '#ff8a7a', DATE: '#ff5d5d' }, pause: 1.5,
-      sfx: [['boom', 'This', -.2, .6], ['squeak', 'Chad', .42, .5], ['squeak', 'Chad', .6, .5], ['mwah', "Zoe's", -.28, .6], ['snap', 'trainer', .3, .4], ['scratch', 'date', -.1, .45], ['tinkle', 'end', .2, .9], ['vox:sup', 'end', .55], ['crunch', 'end', 1.55, .8], ['slideup', 'end', 1.7, .4]] },
-    // THE TWIST
-    { id: 'squeal', music: 'main', say: 'Chad lifts four hundred pounds. [deadpan] Chad cannot handle one fly.', hi: { ONE: '#9be564', FLY: '#9be564' }, pause: 2.8, drop: ['Chad#2', -.1, 2.6],
-      sfx: [['swish', 'lifts', 0, .6], ['swish', 'hundred', 0, .6], ['buzz', 'Chad#2', -.2, .4], ['eyepop', 'one', -.1, .6], ['vox:bug', 'end', .22], ['thud', 'end', .5, .5], ['creak', 'end', 1.35, .7], ['wobble', 'end', 1.7, .5], ['buzz', 'end', 2.0, .35], ['vox:snort', 'end', 2.45, .8], ['ding', 'end', 3.3, .5], ['sting:love', 'end', 3.35, .5]] },
+    // COLD OPEN, no interface, no music, no narrator for 1.4 s: the jet, the cheeks, the scream. Then the receipt.
+    { id: 'hook', nohud: 1, say: 'You voted TEETH.', hi: { TEETH: '#ffd23f' }, pause: 0.3,
+      sfx: [['spray', 0, 0, .8], ['vox:yell', .04, 0, .9], ['spray', .7, 0, .7], ['splat', .78, 0, .5], ['splat', 1.12, 0, .4], ['spray', 'You', -.05, .3], ['boing', 'end', .1, .3]] },
+    // same second, next room: the scream goes on through the wall (sound bridge), the cat deals with it
+    { id: 'tv', cut: 'whip', dir: 'right', amb: 'waiting', say: 'Next door, Mister Biscuit turns up the TV.', hi: { TV: '#7fd8ff' }, pause: 0.55,
+      sfx: [['spray', 0, 0, .2], ['scream', .12, 0, .2], ['drip', 'Mister', 0, .5], ['pop', 'turns', -.04, .5], ['jingle', 'turns', .1, .6], ['spray', 'up', 0, .2], ['pop', 'end', .06, .5], ['hudtick', 'end', .14], ['hudtick', 'end', .22], ['hudtick', 'end', .3], ['hudtick', 'end', .38], ['jingle', 'end', .16, .9], ['thud', 'end', .5, .7]] },
+    // the jet stops: we cut back on the silence. The payoff of the vote; the first mirror that survives him
+    { id: 'white', amb: 'dentist', music: ['triumph', .8], glowWord: 'sunglasses', say: 'One power wash later, the smile is so white, Doctor Pearl needs sunglasses.', hi: { WHITE: '#ffffff', SUNGLASSES: '#ffd23f' }, pause: 1.05, drop: [0, 0, 1.3],
+      sfx: [['drip', .1, 0, .7], ['drip', .55, 0, .6], ['squeak', 'power', .05, .3], ['choir', 'smile', -.1, .5], ['twinkle', 'white', .0, .6], ['pop', 'sunglasses', -.06, .5], ['levelup', 'sunglasses', .3, .4], ['gasp', 'end', .1, .5], ['sparkle', 'end', .45, .4], ['run', 'end', .78, .5]] },
+    // noon: the white of the smile becomes the sun (flash). The cafe is heard before it is seen.
+    { id: 'cafe', cut: 'flash', amb: 'cafe', bridge: .5, music: 'main', say: 'Noon. Coffee with Zoe, his crush. Otis arrives a new man. In the same old hoodie.', hi: { ZOE: '#ff8fc7', HOODIE: '#ff5d5d' }, pause: 0.25, drop: ['In', -.1, 1.7],
+      sfx: [['birds', 0, 0, .4], ['swish', 'Coffee', -.05, .5], ['step1', 'Otis', -.1, .7], ['step2', 'arrives', .1, .7], ['step3', 'new', -.05, .7], ['twinkle', 'man', .0, .5], ['squeak', 'man', .3, .3], ['sad', 'hoodie', .2, .5], ['creak', 'end', .1, .4]] },
+    { id: 'works', music: 'romance', say: 'Otis smiles.', pause: 1.45,
+      sfx: [['creak', 0, 0, .4], ['sparkle', 'smiles', .0, .45], ['vox:wow', 'end', .18], ['heart', 'end', 1.15, .4]] },
+    // her habit is the problem: she leans in
+    { id: 'four', say: 'It works. For four seconds.', hi: { FOUR: '#ff5d5d' }, pause: 1.0, drop: ['For', -.1, 2.6],
+      sfx: [['slide', 'It', .2, .5], ['cloth', 'works', .15, .5], ['suspense', 'four', -.05, .3], ['sniff', 'end', .12, .9], ['sniff', 'end', .58, .9]] },
+    // the unvoted hoodie bites: the smallest witness gets the close-up
+    { id: 'faint', music: 'none', say: 'Then the table flower faints.', hi: { FAINTS: '#ff5d5d' }, pause: 2.05,
+      sfx: [['poof', 'table', -.12, .5], ['slidedown', 'faints', -.05, .5], ['thump', 'faints', .45, .5], ['vox:pizza', 'end', .42], ['blink', 'end', .3, .4]] },
+    // the narrator answers her question
+    { id: 'stain', music: ['sneaky', .8], say: 'She does. It is from 2021.', hi: { '2021': '#ff9f1c' }, pause: 1.75,
+      sfx: [['gulp', 'does', .15, .6], ['splat', '2021', .25, .35], ['swish', 'end', .2, .6], ['pop', 'end', .42, .4], ['zip', 'end', .95, .8], ['squeak', 'end', 1.3, .4], ['buzz', 'end', 1.35, .3]] },
+    // problem two, and the set-up of the twist
+    { id: 'fly', say: 'And the smell brings back an old tenant.', hi: { TENANT: '#9be564' }, pause: 1.3,
+      sfx: [['buzz', 0, 0, .4], ['thump', 'brings', .1, .3], ['pop', 'tenant', .2, .5], ['plink', 'end', .1, .8], ['plink', 'end', .34, .7], ['plink', 'end', .56, .7], ['slap', 'end', .78, .7], ['twinkle', 'end', .95, .5], ['stomp', 'end', 1.12, .5]] },
+    // problem three arrives as a sound (the first stomp is in the scene before), then as a shadow, then as a man
+    { id: 'shadow', music: 'none', say: '[ominous] Then... a shadow.', pause: 0.35,
+      sfx: [['stomp', 'Then', .25, .6], ['cup', 'Then', .4, .3], ['stomp', 'shadow', .3, .7], ['cup', 'end', .1, .3], ['suspense', 'a', -.1, .4]] },
+    { id: 'chad', music: ['tension', .75], say: "This is Chad. Zoe's trainer. And her date to the wedding.", hi: { DATE: '#ff5d5d' }, pause: 1.75,
+      sfx: [['boom', 'This', -.2, .6], ['squeak', 'Chad', .4, .5], ['squeak', 'Chad', .58, .5], ['mwah', "Zoe's", -.3, .6], ['snap', 'trainer', .28, .4], ['scratch', 'date', -.1, .45], ['tinkle', 'wedding', .45, .9], ['vox:sup', 'end', .5], ['crunch', 'end', .62, .8], ['slideup', 'end', 1.0, .4]] },
+    // THE TWIST: problem two solves problem three
+    { id: 'squeal', music: 'main', say: 'Chad lifts four hundred pounds. He cannot handle one fly.', hi: { FLY: '#9be564' }, pause: 3.2, drop: ['He', -.1, 2.6],
+      sfx: [['swish', 'lifts', 0, .6], ['swish', 'hundred', 0, .6], ['buzz', 'He', -.25, .4], ['eyepop', 'one', -.1, .6], ['vox:bug', 'end', .2], ['thud', 'end', .42, .5], ['creak', 'end', 1.1, .7], ['wobble', 'end', 1.5, .5], ['buzz', 'end', 1.75, .35], ['vox:snort', 'end', 2.1, .8], ['ding', 'end', 2.85, .5], ['sting:love', 'end', 2.9, .5]] },
     // the vote
-    { id: 'choice', cut: 'flash', say: "One hoodie. One terrible smell. And Chad's only weakness.", hi: { SMELL: '#9be564', WEAKNESS: '#ff5d5d' }, sfx: [['riser', 0, 0, .4]] },
-    { id: 'optA', say: 'HOODIE: he washes it. Zoe breathes. The fly moves out.', hi: { 'HOODIE:': '#7fd8ff' }, sfx: [['pop', 0], ['sparkle', 'washes', .1, .35], ['sad', 'moves', .3, .35]] },
-    { id: 'optB', say: 'Or FLY: he keeps the stink, and his tiny bodyguard.', hi: { 'FLY:': '#9be564' }, sfx: [['pop', 'FLY:'], ['buzz', 'stink', .2, .35], ['wobble', 'bodyguard', .35, .4]] },
-    { id: 'outro', say: 'Comment one word. Every change is forever. Dance rehearsal is tomorrow. And Chad is coming.', hi: { ONE: '#ffd23f', WORD: '#ffd23f', FOREVER: '#ff5d5d', CHAD: '#ff8a7a' },
-      sfx: [['ding', 'forever', .12, .5], ['stomp', 'Chad', -.05, .5], ['crunch', 'end', .3, .7], ['buzz', 'end', .7, .3]], tail: 2.4 },
+    { id: 'choice', cut: 'flash', say: "One hoodie. One smell. And Chad's only weakness.", hi: { WEAKNESS: '#ff5d5d' }, sfx: [['riser', 0, 0, .4]] },
+    { id: 'optA', say: 'Hoodie. Wash it, and the fly moves out.', hi: { HOODIE: '#7fd8ff' }, sfx: [['pop', 0], ['sparkle', 'Wash', .1, .35], ['sad', 'moves', .3, .35]] },
+    { id: 'optB', say: 'Or fly. Keep the stink, and the bodyguard.', hi: { FLY: '#9be564' }, sfx: [['pop', 'fly'], ['buzz', 'stink', .2, .35], ['wobble', 'bodyguard', .35, .4]] },
+    { id: 'outro', say: 'One word. It is forever.', hi: { FOREVER: '#ff5d5d' }, pause: 0.2, sfx: [['ding', 'forever', .12, .5]] },
+    // tomorrow, in one picture
+    { id: 'tease', say: 'Tomorrow, Otis has to dance. Chad is coming.', hi: { DANCE: '#ff8fc7', CHAD: '#ff8a7a' }, tail: 2.3,
+      sfx: [['cloth2', 0, 0, .5], ['gulp', 'dance', .2, .6], ['stomp', 'Chad', -.05, .5], ['crunch', 'end', .25, .7]] },
   ],
 };

@@ -90,8 +90,8 @@
     gap: { xs: 8, s: 16, m: 24, l: 40 }, edge: 40,
     dur: { in: .3, out: .2, count: .9, pulse: 1.2, toast: 2, stagger: .1 },
     shadow: { dy: 8, op: .42 },
-    hud: { x: 40, y: 62, w: 1000, h: 108 },
-    chipY: 222, chipH: 80, chipStep: 94,
+    hud: { x: 36, y: 56, w: 1008, h: 60 },
+    chipY: 134, chipH: 64, chipStep: 76,
   };
   const U = UI.col, n1 = v => (+v).toFixed(1);
   // text centred vertically on cy (cap height), no outline unless o.sw
@@ -167,47 +167,47 @@
     items.forEach((it, i) => {
       if (i) x += it.gap == null ? 16 : it.gap;
       if (it.plate != null) { const size = it.size || 42, ph = Math.round(size * 1.3), w = textW(it.plate, size, 'cap', 1) + 36; row += `<rect x="${n1(x)}" y="${h / 2 - ph / 2}" width="${n1(w)}" height="${ph}" rx="${UI.r.s}" fill="${it.col || U.brand}" stroke="${S}" stroke-width="${UI.sw.thin}"/>` + uiT(it.plate, x + w / 2, h / 2, size, S, { ls: 1 }); x += w; }
-      else if (it.icon) { const w = ICON_W[it.icon] || 22; row += G(x + w / 2, h / 2, 1, 0, uiIcon(it.icon, it.col)); x += w; }
+      else if (it.icon) { const k = o.raw ? 1 : .72, w = (ICON_W[it.icon] || 22) * k; row += G(x + w / 2, h / 2, k, 0, uiIcon(it.icon, it.col)); x += w; }
       else { const size = it.size || 40, w = textW(it.t, size, it.font || 'cap', 1); row += uiT(it.t, x, h / 2, size, it.fill || '#fff', { anchor: 'start', ls: 1, font: it.font }); x += w; }
     });
     const w = x + pad, ax = o.anchor === 'middle' ? -w / 2 : o.anchor === 'end' ? -w : 0, k = o.k == null ? 1 : o.k;
-    const inner = G((o.x || 0) + ax, o.y == null ? UI.chipY : o.y, 1, 0, qcBox(0, 0, w, h) + uiPanel(0, 0, w, h) + row, o.op == null ? 1 : o.op);
+    const inner = G((o.x || 0) + ax, o.y == null ? UI.chipY : o.y, 1, 0, qcBox(0, 0, w, h) + (o.raw ? uiPanel(0, 0, w, h) : `<rect width="${n1(w)}" height="${h}" rx="${h / 2}" fill="${U.panel}" opacity=".66"/>`) + row, o.op == null ? 1 : o.op);
     return o.raw ? inner : qc('text', inner, items.map(it => it.plate || it.t || '').filter(Boolean).join(' '));
   }
   // in / hold / out envelope shared by the chips: { k: 0..1 position, op: opacity } or null when it is not on screen
   const chipEnv = (t, t0, hold) => { const a = t - t0, b = a - UI.dur.in - hold; if (a < 0 || b >= UI.dur.out) return null; return { k: eo(a / UI.dur.in), out: clamp(b / UI.dur.out) }; };
   function recapChip(c, o = {}) {
     const e = chipEnv(c.t, o.t0 == null ? .15 : o.t0, o.hold == null ? 2.6 : o.hold); if (!e) return '';
-    const items = [{ t: 'DAY ' + o.day, size: 46, fill: U.brand }, { t: o.label || 'YOU VOTED', size: 32, fill: U.mist, gap: 20 }, { plate: o.word, col: o.col, gap: 14 }, { icon: 'check', gap: 14 }];
-    return uiChip(items, { x: UI.edge - (1 - e.k) * 36, y: UI.chipY + (o.row || 0) * UI.chipStep, op: Math.min(e.k, 1 - e.out) });
+    const items = [{ t: 'DAY ' + o.day, size: 34, fill: '#fff' }, { t: o.label || 'YOU VOTED', size: 28, fill: U.mist, gap: 16 }, { plate: o.word, col: o.col, gap: 12, size: 32 }];
+    return uiChip(items, { x: UI.edge - (1 - e.k) * 14, y: UI.chipY + (o.row || 0) * UI.chipStep, op: Math.min(e.k, 1 - e.out) });
   }
   function statToast(c, o = {}) {
     const e = chipEnv(c.t, o.t0 || 0, o.hold == null ? 1.8 : o.hold); if (!e) return '';
     const text = String(o.text || ''), m = text.match(/^([+\-−]\s?\d+[%]?)\s*(.*)$/), lv = text.match(/^([^:]+):\s*(.+)$/); let items;
-    if (m) { const up = m[1][0] === '+', col = o.col || (up ? U.good : U.bad); items = [{ icon: up ? 'up' : 'down', col }, { t: m[1], size: 46, fill: col, gap: 12 }].concat(m[2] ? [{ t: m[2], size: 36, gap: 14 }] : []); }
-    else if (lv) items = [{ icon: 'dot', col: o.col || U.brand }, { t: lv[1], size: 34, fill: U.mist, gap: 14 }, { t: lv[2], size: 44, fill: o.col || U.brand, gap: 14 }];
-    else items = [{ t: text, size: 40 }];
-    const left = o.side === 'left', dx = (1 - e.k) * 36;
+    if (m) { const up = m[1][0] === '+', col = o.col || (up ? U.good : U.bad); items = [{ icon: up ? 'up' : 'down', col }, { t: m[1], size: 36, fill: col, gap: 10 }].concat(m[2] ? [{ t: m[2], size: 30, gap: 12 }] : []); }
+    else if (lv) items = [{ icon: 'dot', col: o.col || U.brand }, { t: lv[1], size: 28, fill: U.mist, gap: 12 }, { t: lv[2], size: 34, fill: o.col || U.brand, gap: 12 }];
+    else items = [{ t: text, size: 32 }];
+    const left = o.side === 'left', dx = (1 - e.k) * 14;
     return uiChip(items, { x: left ? UI.edge - dx : W - UI.edge + dx, y: UI.chipY + (o.row || 0) * UI.chipStep, anchor: left ? 'start' : 'end', op: Math.min(e.k, 1 - e.out) });
   }
 
   // ---------- top bar ----------
+  // Two small translucent pills in the top corners: "DAY 3/30" on the left, the glow-up meter and its number on the right.
+  // No outline, no shadow, no mascot: readable when looked at, quiet otherwise. Nothing moves unless the value changes.
   function hud(o = {}) {
-    const B = UI.hud, cy = B.y + B.h / 2, glow = clamp((o.glow || 0) / 100), pulse = o.pulse || 0, day = String(o.day), of = o.of || 30;
-    let s = uiPanel(B.x, B.y, B.w, B.h, { r: 26 }) + chaosMark(B.x + 62, cy, .56);
-    const div = x => `<rect x="${x - 2}" y="${B.y + 24}" width="4" height="${B.h - 48}" rx="2" fill="${U.line}"/>`;
+    const B = UI.hud, cy = B.y + B.h / 2, glow = clamp((o.glow || 0) / 100), pulse = o.pulse || 0, day = String(o.day), of = o.of || 30, r = B.h / 2;
+    const pill = (x, w) => `<rect x="${n1(x)}" y="${B.y}" width="${n1(w)}" height="${B.h}" rx="${r}" fill="${U.panel}" opacity=".62"/>`;
     // day
-    let x = B.x + 150; s += div(B.x + 124) + uiT('DAY', x, cy, 38, U.mist, { anchor: 'start', ls: 2 }); x += textW('DAY', 38, 'cap', 2) + 16;
-    s += uiT(day, x, cy, 70, U.brand, { anchor: 'start' }); x += textW(day, 70, 'cap') + 10;
-    s += uiT('/' + of, x, cy + 10, 38, U.mist, { anchor: 'start' });
-    // glow-up meter: 10 segments
-    const mx = B.x + 446, mw = 400, my = cy + 6, mh = 24, px = B.x + B.w - 26;
-    s += div(B.x + 416) + uiT('GLOW-UP', mx, cy - 24, 30, U.mist, { anchor: 'start', ls: 3 });
-    s += `<clipPath id="uiMeter"><rect x="${mx}" y="${my}" width="${mw}" height="${mh}" rx="${mh / 2}"/></clipPath><g clip-path="url(#uiMeter)"><rect x="${mx}" y="${my}" width="${mw}" height="${mh}" fill="${U.track}"/><rect x="${mx}" y="${my}" width="${n1(glow * mw)}" height="${mh}" fill="${U.good}"/>`
-      + (pulse > 0 ? `<rect x="${mx}" y="${my}" width="${n1(glow * mw)}" height="${mh}" fill="#fff" opacity="${(pulse * .55).toFixed(2)}"/>` : '')
-      + Array.from({ length: 9 }, (_, i) => `<rect x="${mx + (i + 1) * mw / 10 - 2}" y="${my}" width="4" height="${mh}" fill="${U.panel}"/>`).join('') + '</g>';
-    if (pulse > 0) s += `<rect x="${mx - 7}" y="${my - 7}" width="${mw + 14}" height="${mh + 14}" rx="${mh / 2 + 7}" fill="none" stroke="${U.good}" stroke-width="5" opacity="${(pulse * .9).toFixed(2)}"/>`;
-    s += G(px, cy, 1 + pulse * .06, 0, uiT(Math.round(o.glow || 0) + '%', 0, 0, 64, U.good, { anchor: 'end' }));
+    const wd = textW('DAY', 28, 'cap', 2), wn = textW(day, 40, 'cap'), wo = textW('/' + of, 28, 'cap'), lw = 22 + wd + 10 + wn + 6 + wo + 22; let x = B.x + 22;
+    let s = pill(B.x, lw) + uiT('DAY', x, cy, 28, U.mist, { anchor: 'start', ls: 2 }); x += wd + 10;
+    s += uiT(day, x, cy, 40, '#fff', { anchor: 'start' }); x += wn + 6;
+    s += uiT('/' + of, x, cy + 4, 28, U.mist, { anchor: 'start' });
+    // glow-up: label, slim meter, number (the number has a fixed slot so nothing shifts while it counts)
+    const wl = textW('GLOW-UP', 28, 'cap', 2), mw = 150, mh = 10, wp = textW('100%', 40, 'cap'), rw = 22 + wl + 14 + mw + 12 + wp + 20, rx = B.x + B.w - rw, mx = rx + 22 + wl + 14, my = cy - mh / 2;
+    s += pill(rx, rw) + uiT('GLOW-UP', rx + 22, cy, 28, U.mist, { anchor: 'start', ls: 2 });
+    s += `<rect x="${n1(mx)}" y="${n1(my)}" width="${mw}" height="${mh}" rx="${mh / 2}" fill="#fff" opacity=".22"/><rect x="${n1(mx)}" y="${n1(my)}" width="${n1(Math.max(glow * mw, mh))}" height="${mh}" rx="${mh / 2}" fill="${U.good}"/>`
+      + (pulse > 0 ? `<rect x="${n1(mx)}" y="${n1(my)}" width="${n1(Math.max(glow * mw, mh))}" height="${mh}" rx="${mh / 2}" fill="#fff" opacity="${(pulse * .5).toFixed(2)}"/>` : '');
+    s += uiT(Math.round(o.glow || 0) + '%', B.x + B.w - 20, cy, 40, U.good, { anchor: 'end' });
     return s;
   }
   // what the stage draws at this instant of scene c (c.i = scene index): the bar (data-qc="hud") and, after a change, its toast
@@ -220,15 +220,15 @@
       const g0 = es.glowWord ? c.w(es.glowWord) : .35, a = c.t - g0, d = gl[1] - gl[0];
       g = lerp(gl[0], gl[1], eio(a / UI.dur.count)); pulse = a > 0 && a < UI.dur.pulse ? Math.sin(Math.PI * a / UI.dur.pulse) : 0;
       if (d && a > .15 && a < .15 + UI.dur.toast) {
-        const b = a - .15, k = eo(b / UI.dur.in), out = clamp((b - UI.dur.toast + UI.dur.out) / UI.dur.out), txt = (d > 0 ? '+' : '−') + Math.abs(d) + '%', w = textW(txt, 46, 'cap', 1) + 92, B = UI.hud, col = d > 0 ? U.good : U.bad;
-        toast = qc('text', G(B.x + B.w - 12 - w, B.y + B.h + 16 + (1 - k) * 30 - out * 14, 1, 0, qcBox(0, 0, w, 72) + uiPanel(0, 0, w, 72, { fill: col, r: UI.r.m }) + G(36, 36, 1, 0, P('M0,-15 L15,8 H-15Z', S, 0)) + uiT(txt, 62, 36, 46, S, { anchor: 'start', ls: 1 }), Math.min(k, 1 - out)), txt);
+        const b = a - .15, k = eo(b / UI.dur.in), out = clamp((b - UI.dur.toast + UI.dur.out) / UI.dur.out), txt = (d > 0 ? '+' : '−') + Math.abs(d) + '%', w = textW(txt, 34, 'cap', 1) + 44, B = UI.hud, col = d > 0 ? U.good : U.bad;
+        toast = qc('text', G(B.x + B.w - w, B.y + B.h + 10 + (1 - k) * 12, 1, 0, qcBox(0, 0, w, 50) + `<rect width="${n1(w)}" height="50" rx="25" fill="${U.panel}" opacity=".62"/>` + uiT(txt, w / 2, 25, 34, col, { ls: 1 }), Math.min(k, 1 - out)), txt);
       }
     }
     let enter = 1;
     if (ep.hudFrom) { if (i === from) enter = eo((c.t - (es.hudWord ? c.w(es.hudWord) : 0)) / .4); } else if (c.T < .3) enter = eo(c.T / .3);
     const day = ep.day != null ? ep.day : 31 - (ep.daysLeft || 30);
     if (enter <= 0) return '';
-    return `<g data-qc="hud" data-txt="top bar" transform="translate(0 ${((1 - enter) * -40).toFixed(1)})" opacity="${enter.toFixed(2)}">${hud({ day, glow: g, pulse })}</g>` + toast;
+    return `<g data-qc="hud" data-txt="top bar" opacity="${enter.toFixed(2)}">${hud({ day, glow: g, pulse })}</g>` + toast;
   }
 
   // ---------- cards ----------

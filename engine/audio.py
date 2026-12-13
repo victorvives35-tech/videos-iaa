@@ -54,6 +54,9 @@ SCRIPT FIELDS  (episodes/<ep>.script.js, EP = {...}; everything except scenes[].
   scene.amb      location bed from this scene on, until another scene changes it: bedroom, apartment, bathroom, street, barbershop,
                  dentist, waiting, cafe, gym, park, party, or 'none'. [name, vol] scales it. Looped seamlessly, 0.8 s cross-fade at the
                  scene change, 17 dB under speech in the gaps and 6 dB more under words.
+  scene.bridge   seconds: sound bridge (J-cut). The ambience this scene changes to starts that long BEFORE the cut, so the next place is
+                 heard while the old picture is still up (0.3-0.6 s). For a line or an effect that leads the cut, cue it in the scene before
+                 with ['name', 'end', offset].
   scene.music    mood from this scene on: main (playful theme), sneaky, tension, romance, triumph, sad, vote, or 'none'. [mood, vol] scales
                  it. Changes with a 0.5 s equal-power cross-fade centred just after the scene start; each cue starts from its top and loops
                  on a bar line. The cues are in the C major / A minor family at 112 bpm (romance, sneaky and sad in half time), so changes
@@ -1104,7 +1107,10 @@ def bed_plan(E, T, field, legacy_vote):
         name, vol = (cur[0], cur[1]) if isinstance(cur, list) else (cur, 1.0)
         if name in ('none', '', False): name = None
         if segs and segs[-1][2] == name and segs[-1][3] == vol: segs[-1] = (segs[-1][0], ts['end'], name, vol)
-        else: segs.append((ts['start'], ts['end'], name, vol))
+        else:
+            b = float(sc.get('bridge', 0)) if field == 'amb' and segs else 0.0      # sound bridge: the new place is heard before the cut
+            if b: segs[-1] = (segs[-1][0], ts['start'] - b, segs[-1][2], segs[-1][3])
+            segs.append((ts['start'] - b, ts['end'], name, vol))
     return segs
 
 def bed_bus(segs, n, kind):

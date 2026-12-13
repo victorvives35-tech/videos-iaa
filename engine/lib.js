@@ -233,7 +233,7 @@ function capSplit(run, one) {
 function capChunks(words, hi = {}, meta = {}) {
   const disp = [];
   for (const w of words) {
-    const raw = String(w.w).toUpperCase(), txt = capClean(w.w), end = /(\.\.\.|[….!?])["”’')\]]*$/.test(raw);
+    const raw = String(w.w).toUpperCase(), txt = capClean(w.w), end = /(\.\.\.|[….!?:—–])["”’')\]]*$/.test(raw);
     if (!txt) { if (disp.length && end) disp[disp.length - 1].end = true; continue; }
     const bare = txt.replace(/[!?]+$/, '');
     disp.push({ txt, bare, s: w.s, e: Math.max(w.e, w.s + .03), end, soft: /[,;:—–]["”’')\]]*$/.test(raw), col: hi[raw] || hi[txt] || hi[bare] || null });
