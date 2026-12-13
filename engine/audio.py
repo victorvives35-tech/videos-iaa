@@ -492,6 +492,11 @@ SFX = {
  'burp': ('Single short cartoon burp, small and comedic, dry', 0.5, 'comic'),
  'mwah': ('Chef kiss, single loud lip smack kiss mwah, dry, close', 0.5, 'comic'),
  'opera': ('Italian opera tenor aria playing from a small tinny old transistor radio, joyful, lo-fi, narrow band', 6.0, 'loop'),
+ # day 3 (series bible 9.1)
+ 'click': ('Single click of a retractable ballpoint pen, crisp, dry, close microphone, very short', 0.5, 'foley'),
+ 'ting': ('Small metal dental instrument set down on a steel tray, single bright precise ting, dry, very short', 0.5, 'musical'),
+ 'clink': ('One popcorn kernel dropped into a small empty glass jar, single glass clink, dry, short', 0.5, 'foley'),
+ 'jingle': ('Cheerful five note television fishing show jingle played on a toy xylophone, tinny small TV speaker, short', 1.6, 'musical'),
 }
 # one generation cut into single events: name -> (prompt, seconds, how many events, category); the events become name1..nameN
 SFX_SLICED = {'step': ('Four separate slow footsteps of sneakers on a wooden floor, close microphone, dry, a clear silence between each step', 3.0, 4, 'foley'),

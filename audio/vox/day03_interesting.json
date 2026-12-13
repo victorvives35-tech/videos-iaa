@@ -1,0 +1,25 @@
+{
+ "who": "pearl",
+ "voice": "Xb7hH8MSUJpSbSDYk0k2",
+ "model": "eleven_v3",
+ "text": "[flat, calm, unimpressed] Interesting.",
+ "plain": "Interesting.",
+ "tags": [
+  "flat, calm, unimpressed"
+ ],
+ "react": null,
+ "trim": [
+  0.112,
+  1.12
+ ],
+ "words": [
+  {
+   "w": "Interesting.",
+   "s": 0.128,
+   "e": 0.948
+  }
+ ],
+ "heard": "Interesting.",
+ "errors": 0,
+ "legacy": false
+}

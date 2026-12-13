@@ -2,34 +2,34 @@
  "who": "zoe",
  "voice": "cgSgspJ2msm6clMCkdW9",
  "model": "eleven_v3",
- "text": "[impressed] Wow. Your smile!",
- "plain": "Wow. Your smile!",
+ "text": "[impressed, fast] Wow, your smile!",
+ "plain": "Wow, your smile!",
  "tags": [
-  "impressed"
+  "impressed, fast"
  ],
  "react": null,
  "trim": [
-  0.103,
-  2.64
+  0.082,
+  2.08
  ],
  "words": [
   {
-   "w": "Wow.",
-   "s": 0.137,
-   "e": 0.677
+   "w": "Wow,",
+   "s": 0.158,
+   "e": 0.638
   },
   {
-   "w": "Your",
-   "s": 1.277,
-   "e": 1.517
+   "w": "your",
+   "s": 0.818,
+   "e": 0.938
   },
   {
    "w": "smile!",
-   "s": 1.697,
-   "e": 2.457
+   "s": 1.138,
+   "e": 1.858
   }
  ],
  "heard": "Wow, your smile.",
  "errors": 0,
- "legacy": true
+ "legacy": false
 }

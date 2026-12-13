@@ -197,6 +197,28 @@
 "rise": 0.0,
 "size": 10492
 },
+"click": {
+"cat": "foley",
+"end": 0.2593,
+"len": 0.48,
+"lvl": -19.2,
+"on": 0.0,
+"peak": 1.66,
+"pk": 0.0116,
+"rise": 0.0073,
+"size": 8820
+},
+"clink": {
+"cat": "foley",
+"end": 0.48,
+"len": 0.48,
+"lvl": -16.54,
+"on": 0.0,
+"peak": -9.44,
+"pk": 0.0639,
+"rise": 0.0,
+"size": 8820
+},
 "clipper": {
 "cat": "machine",
 "end": 1.6,
@@ -526,6 +548,17 @@
 "pk": 0.0044,
 "rise": 0.0,
 "size": 5370
+},
+"jingle": {
+"cat": "musical",
+"end": 1.0734,
+"len": 1.6,
+"lvl": -22.11,
+"on": 0.0,
+"peak": -17.87,
+"pk": 0.0189,
+"rise": 0.0,
+"size": 26792
 },
 "key": {
 "cat": "ui",
@@ -1087,6 +1120,17 @@
 "pk": 0.029,
 "rise": 0.0,
 "size": 20105
+},
+"ting": {
+"cat": "musical",
+"end": 0.48,
+"len": 0.48,
+"lvl": -15.55,
+"on": 0.0,
+"peak": -1.87,
+"pk": 0.0029,
+"rise": 0.0,
+"size": 8820
 },
 "tinkle": {
 "cat": "foley",

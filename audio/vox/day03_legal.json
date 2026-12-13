@@ -1,0 +1,35 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[scared, squeaky, fast] Is that legal?!",
+ "plain": "Is that legal?!",
+ "tags": [
+  "scared, squeaky, fast"
+ ],
+ "react": null,
+ "trim": [
+  0.08,
+  1.183
+ ],
+ "words": [
+  {
+   "w": "Is",
+   "s": 0.06,
+   "e": 0.2
+  },
+  {
+   "w": "that",
+   "s": 0.28,
+   "e": 0.5
+  },
+  {
+   "w": "legal?!",
+   "s": 0.58,
+   "e": 0.94
+  }
+ ],
+ "heard": "Is that legal?",
+ "errors": 0,
+ "legacy": false
+}

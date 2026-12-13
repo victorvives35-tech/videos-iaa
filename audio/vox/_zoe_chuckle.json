@@ -1,0 +1,25 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[chuckles] Heh.",
+ "plain": "Heh.",
+ "tags": [
+  "chuckles"
+ ],
+ "react": "chuckle",
+ "trim": [
+  0.0,
+  1.038
+ ],
+ "words": [
+  {
+   "w": "Heh.",
+   "s": 0.36,
+   "e": 0.52
+  }
+ ],
+ "heard": "[laughs]",
+ "errors": 0,
+ "legacy": false
+}
