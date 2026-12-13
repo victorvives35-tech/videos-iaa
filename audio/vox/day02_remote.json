@@ -1,0 +1,30 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[overjoyed] My remote!",
+ "plain": "My remote!",
+ "tags": [
+  "overjoyed"
+ ],
+ "react": null,
+ "trim": [
+  0.217,
+  1.093
+ ],
+ "words": [
+  {
+   "w": "My",
+   "s": 0.083,
+   "e": 0.223
+  },
+  {
+   "w": "remote!",
+   "s": 0.263,
+   "e": 0.763
+  }
+ ],
+ "heard": "My remote!",
+ "errors": 0,
+ "legacy": false
+}

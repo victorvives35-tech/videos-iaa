@@ -1,0 +1,45 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[laughing] Okay. Not at your place.",
+ "plain": "Okay. Not at your place.",
+ "tags": [
+  "laughing"
+ ],
+ "react": null,
+ "trim": [
+  0.047,
+  3.12
+ ],
+ "words": [
+  {
+   "w": "Okay.",
+   "s": 1.113,
+   "e": 1.513
+  },
+  {
+   "w": "Not",
+   "s": 2.213,
+   "e": 2.353
+  },
+  {
+   "w": "at",
+   "s": 2.373,
+   "e": 2.453
+  },
+  {
+   "w": "your",
+   "s": 2.513,
+   "e": 2.613
+  },
+  {
+   "w": "place.",
+   "s": 2.693,
+   "e": 3.033
+  }
+ ],
+ "heard": "[laughing] Okay. Not at your place.",
+ "errors": 0,
+ "legacy": false
+}
