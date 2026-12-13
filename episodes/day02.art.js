@@ -358,14 +358,14 @@
     if (o.lean != null) L0.add(G(790, 1330, 1, 0, tower(c.T, 41, o.lean, { s: 1.12 })), 'mid');
     L0.add(O2(q => worn({ x: 470, y: 1700, ...of(q) }, o.cape === 0 ? {} : capeBack(c.T, 0)), c));
     return shot(c, cam, L0, { vig: .25, handheld: .25, ...(o.shot || {}) }); };
-  const OF_MED = [500, 1110, 1.9], OF_CU = [440, 1090, 2.3];
-  ART.call = c => { const t = c.t, tPeel = .46, tZ = c.w('Zoe') - .1, v = c.say('nice').t, tV = t - v, tLean = c.w('appears') + .1;
+  const OF_MED = [500, 1110, 1.9], OF_CU = [440, 1078, 2.0];
+  ART.call = c => { const t = c.t, tPeel = .46, tZ = c.w('Zoe') - .1, v = t - c.say('nice').t, tV = v, tLean = c.w('appears') + .1;
     if (t < tZ) { const pk = sm(t, tPeel, tPeel + .2);
       return otisFeed(c, q => ({ ...act(q, [[0, 'panicked'], [tPeel + .25, 'nervous']]), armR: AK(q, [[0, [150, -600, 30, -760]], [tPeel, [150, -600, 30, -760]], [tPeel + .3, [250, -640, 90, -850]]]), armRd: [0, 0, 0, q > tPeel + .3 ? sin(q * 26) * 20 : 0], handR: 'open', armL: 'down', breathe: 3, sweat: 1, bob: sin(q * 9) * 8 }), [[0, ...OF_MED], [tZ, OF_MED[0], OF_MED[1], 1.58]], { lean: 3 + sin(c.T * 1.3) * .5 })
         + (pk < 1 ? G(540 + pk * 900, 900 + pk * 500, 1, pk * 50, R(-1200, -1500, 2400, 3000, 0, '#d1432f', 0) + C(-200, -300, 300, '#a8301f', 0) + C(320, 340, 340, '#b8382a', 0) + C(260, -520, 200, '#e25a3f', 0)) : '') + feedUI(c, null); }
     return zoeFeed(c, q => ({ ...act(q, [[tZ, 'happy'], [tLean, 'curious'], [tV - .1, 'surprised'], [tV + .5, 'ecstatic']]), talk: c.say('nice'), ...A.wave(q, tZ + .05, { dur: .6 }), ...(q > tV + .9 ? A.clap(q, tV + .9, { n: 5 }) : {}), lean: 8 * bump(q, tLean, tV), headS: 1 + .06 * bump(q, tLean, tV), ...A.take(q, tV - .06, { hold: .1 }), hop: -16 * bump(q, tV + .1, tV + .5) }),
       q => ({ ...act(q, [[tZ, 'nervous'], [tV + .5, 'love'], [tV + 1.7, 'proud']]), armR: AK(q, [[tV + 1.2, 'down'], [tV + 1.5, [250, -640, 90, -850]]]), handR: 'open' }), { z: 1 + .12 * sm(t, tLean, tV), status: t < tZ + .12 ? 'ringing' : 'live' })
-      + (tV > .1 && tV < 1.6 ? [0, 1, 2, 3].map(i => star4(150 + i * 250 + sin(i * 9) * 60, 520 + (i % 2) * 520, .5 * bump(tV, .1 + i * .08, 1.2 + i * .08), '#ffd23f', c.T * 120)).join('') : ''); };
+      + (t - v > .1 && t - v < 1.6 ? [0, 1, 2, 3].map(i => star4(150 + i * 250 + sin(i * 9) * 60, 520 + (i % 2) * 520, .5 * bump(t - v, .1 + i * .08, 1.2 + i * .08), '#ffd23f', c.T * 120)).join('') : ''); };
 
   ART.butter = c => { const t = c.t, tG = c.w('smiles') - .18, tIn = c.w('In') - .1, tY = c.w('yellow') + .1, tZ = c.end + .1, MP = [470, 1700 - 640];
     if (t < tZ) { const sp = sm(t, tY, tY + .14);
@@ -376,7 +376,7 @@
       q => ({ ...act(q, [[tZ, 'grin'], [tZ + .3, 'scared']]), armR: AK(q, [[tZ + .2, 'down'], [tZ + .36, 'cover']]), armL: AK(q, [[tZ + .25, 'down'], [tZ + .42, 'cover']]), handR: 'open', handL: 'open' }), { z: 1.05 }); };
 
   const fallBoxes = (t, t0, n = 16) => Array.from({ length: n }, (_, i) => { const d = t - t0 - i * .028; if (d < 0) return ''; const x = 80 + rnd(i * 3.1) * 920, y = -260 + d * d * 4200 + d * 600; return y > 2200 ? '' : G(x, y, 1.7 + rnd(i) * 1.4, d * (rnd(i + 7) - .5) * 900, pizzaBox(0, 0, 1, 0, i % 3 === 0 ? 1 : 0)); }).join('');
-  ART.tower = c => { const t = c.t, tB = c.w('Behind'), t42 = c.w('forty-two'), tP = c.w('pick') - .05, tX = c.w('exact'), tF = c.end + .02, tBlack = tF + .42, v = c.say('place').t, tV = t - v, tOk = tV + 1.0, tBack = tV + .95;
+  ART.tower = c => { const t = c.t, tB = c.w('Behind'), t42 = c.w('forty-two'), tP = c.w('pick') - .05, tX = c.w('exact'), tF = c.end + .02, tBlack = tF + .42, v = t - c.say('place').t, tV = v, tOk = tV + 1.0, tBack = tV + .95;
     const lean = 3 + 5 * sm(t, tB, t42) + 5 * sm(t, t42 + .3, tP) + 5 * sm(t, tX, tF) + sin(c.T * 5) * (.5 + 2 * sm(t, tP, tF)) + 60 * ei(clamp((t - tF) / .4));
     const zCover = q => ({ ...act(q, [[0, 'awkward'], [tP, 'surprised'], [tX, 'scared'], [tF, 'shocked']]), armR: AK(q, [[tP - .1, 'down'], [tP + .12, [240, -560, 330, -690]]]), armRd: [0, 0, sin(q * 30) * 8, 0], handR: 'point', lookAt: [300, -800] });
     if (t < tBlack) { const k = ei(clamp((t - tF - .1) / .32)), inner = otisFeed(c, q => ({ ...act(q, [[0, 'scared'], [tP, 'nervous'], [tX, 'awkward'], [tF, 'shocked']]), armR: q < tP + .2 ? 'cover' : AK(q, [[tP + .2, 'cover'], [tP + .4, 'stop']]), armL: q < tP + .2 ? 'cover' : 'down', handR: 'open', handL: 'open', ...A.gaze(q, [[0, [0, -700]], [tB + .15, [300, -760]], [tB + .5, [0, -700]], [tP + .3, [0, -700]]]), ...(q > tX - .1 && q < tF ? A.headShake(q, tX - .1, { n: 3 }) : {}), ...A.take(q, tF, { hold: .05 }) }),
@@ -390,12 +390,12 @@
     return flo + ot + G(300, 1640, 2.2, 14, pizzaBox(0, 0, 1, 0, 1)) + G(900, 1600, 2.6, -20, pizzaBox(0, 0, 1, 0, 0)) + (sl < 1 ? G(540 - sl * 1500, 960 + sl * 300, 9, -sl * 30, pizzaBox(0, 0, 1, 0, 0)) : '')
       + feedUI(c, q => ({ ...act(q, [[tBack, 'laugh'], [tV + 2.1, 'happy'], [tV + 2.4, 'smug']]), talk: c.say('place'), ...(q < tV + 2 ? A.laugh(q, tBack, { dur: 1 }) : {}), ...A.headShake(q, tV + 2.2, { n: 2 }) })); };
 
-  ART.coffee = c => { const t = c.t, tS = c.w('scariest'), v = c.say('coffee').t, tV = t - v, tIn = tV + 1.36, tDrop = tIn + .5, tN = tIn + .72;
+  ART.coffee = c => { const t = c.t, tS = c.w('scariest'), v = t - c.say('coffee').t, tV = v, tIn = tV + 1.36, tDrop = tIn + .5, tN = tIn + .72;
     if (t < tIn) return zoeFeed(c, q => ({ ...act(q, [[0, 'happy'], [tS, 'smug'], [tV - .15, 'happy'], [tV + .4, 'ecstatic']]), talk: c.say('coffee'), lean: 6 * sm(q, tS, tV), tilt: 5 * sin(q * 1.6), armR: AK(q, [[tV - .1, 'down'], [tV + .1, [220, -470, 150, -560]]]), itemR: q > tV ? G(0, -10, 1, 0, P('M-34,-50 h68 l-8,74 h-52Z', '#fff', 6) + P('M34,-36 q30,4 22,30 q-6,14 -24,12', 'none', 7) + R(-38, -62, 76, 16, 6, '#c98b4a', 5)) : '', handR: 'fist', ...A.nod(q, tV + .5, { n: 1 }) }),
       q => ({ ...act(q, [[0, 'awkward'], [.5, 'relieved'], [tS + .4, 'happy'], [tV + .3, 'love']]), armR: AK(q, [[.4, 'down'], [.7, [240, -640, 120, -800]], [1.3, [240, -640, 60, -800]], [1.7, 'down']]), handR: 'open', headExtra: G(10, -874, 1, -12, pizzaBox(0, 0, 1, 0, 0)), breathe: 2 }), { z: 1 + .1 * sm(t, tS, tV) + .22 * sm(t, tV - .12, tV + .1) });
     const d = t - tIn, slide = ei(clamp((t - tDrop) / .4));
     return otisFeed(c, q => ({ ...act(q, [[tIn, 'love'], [tIn + .1, 'shocked']]), blink: false, ...A.take(q, tIn + .04, { hold: .2 }), pupil: .55, browTwitch: 1, eyeTwitch: sin(q * 50) > .2 ? 1 : 0, shiver: .5, sweat: q > tIn + .3 ? 1 : 0, armR: 'down', armL: 'down',
-      headExtra: G(10 + slide * 260, -874 + slide * 700, 1, -12 + slide * 120, pizzaBox(0, 0, 1, 0, 0)) }), [[tIn, ...OF_MED], [tIn + .12, ...OF_CU, 'eo'], [c.d, OF_CU[0], OF_CU[1], 2.25]], { shot: { shake: [tIn + .1, .3, 10], handheld: .4 } })
+      headExtra: G(10 + slide * 260, -874 + slide * 700, 1, -12 + slide * 120, pizzaBox(0, 0, 1, 0, 0)) }), [[tIn, ...OF_MED], [tIn + .12, ...OF_CU, 'eo'], [c.d, OF_CU[0], OF_CU[1], 2.12]], { shot: { shake: [tIn + .1, .3, 10], handheld: .4 } })
       + feedUI(c, q => ({ expr: 'ecstatic', ...A.wave(q, tIn + .5, { dur: 1 }) }))
       + (t > tN ? G(230, 400, .8 * pop(t, tN, .2), -6 + ring2(t - tN, 20, 5) * 6, qc('text', R(-170, -80, 340, 160, 24, '#ffd23f', 10) + T('NOON!', 0, 34, 96, INK, { sw: 0 }) + qcBox(-170, -80, 340, 160), 'NOON!')) : ''); };
 
@@ -422,11 +422,11 @@
   const washer = t => G(0, 0, 1, 0, R(-130, -330, 260, 330, 20, '#f4f6fb', 8) + R(-130, -330, 260, 60, 20, '#cfd3e6', 8) + C(-90, -300, 12, '#e0352f', 4) + C(0, -140, 92, '#3d4f7c', 8) + C(0, -140, 70, '#7fd8ff', 6) + G(0, -140, 1, t * 260, P('M-50,0 q25,-30 50,0 q25,30 50,0', 'none', 9, 'stroke="#fff"')));
   const lamp = t => G(0, 0, 1, 0, L('M200,-1250 L60,-1090', INK, 20) + L('M200,-1250 L60,-1090', '#cfd3e6', 10) + P('M-60,-1100 q60,-60 180,-10 l-30,70 q-70,-30 -140,0Z', '#e9eef5', 8) + P('M-40,-1040 L-150,-700 H250 L110,-1040Z', '#fff8c8', 0, 'opacity=".45"'));
   const V = { q: 'WHAT GETS FIXED BEFORE NOON?', next: 'DAY 3',
-    a: { word: 'TEETH', col: '#ffd23f', sub: 'Emergency dentist. Before noon.', ill: { s: .46, y: -30 },
+    a: { word: 'TEETH', col: '#ffd23f', sub: 'Emergency dentist. Before noon.', ill: { s: .52, y: -120 },
       draw: c => lamp(c.T) + O2(q => ({ expr: 'scared', armR: 'cheek', armL: 'cheek', handR: 'open', handL: 'open', shiver: .5, sweat: 1, lookAt: [60, -1100], bib: 1 }), c) + G(210, -470, 1, 20 + sin(c.T * 30) * 3, L('M0,0 V-200', INK, 20) + L('M0,0 V-200', '#cfd3e6', 10) + L('M0,-200 l-50,-40', INK, 8)) + star4(-170, -900, .5 + .15 * sin(c.T * 5), '#fff', c.T * 60),
       icon: c => G(0, 6, 1, 0, P('M-40,-40 q40,-24 80,0 q10,50 -14,90 q-10,6 -14,-30 q-12,-20 -24,0 q-4,36 -14,30 q-24,-40 -14,-90Z', '#fff', 8) + star4(30, -34, .22, '#ffd23f', 0)) },
-    b: { word: 'HOODIE', col: '#7fd8ff', sub: 'First wash since 2021.', ill: { s: .46, y: -30 },
-      draw: c => G(250, 0, 1, 0, washer(c.T)) + O2(q => ({ expr: 'pleading', armR: 'hug', armL: 'hug', handR: 'open', handL: 'open', tilt: 6 * sin(q * 2), stink: 1, lookAt: [300, -300] }), c),
+    b: { word: 'HOODIE', col: '#7fd8ff', sub: 'First wash since 2021.', ill: { s: .52, y: -120 },
+      draw: c => G(250, -230, 1, 0, washer(c.T)) + O2(q => ({ expr: 'pleading', armR: 'hug', armL: 'hug', handR: 'open', handL: 'open', tilt: 6 * sin(q * 2), stink: 1, lookAt: [300, -300] }), c),
       icon: c => G(0, 0, 1, 0, C(0, 0, 44, '#fff', 8) + C(0, 0, 28, '#7fd8ff', 6) + P('M-18,0 q9,-12 18,0 q9,12 18,0', 'none', 6, 'stroke="#fff"')) } };
   ART.choice = c => vote(c, V, 0);
   ART.optA = c => vote(c, V, 1);

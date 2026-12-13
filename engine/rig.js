@@ -11,6 +11,7 @@
 
    LOOK       skin top pants shoes hair('cut'|'mop'|'long'|'bun'|'none') hairColor browColor browW nose teeth bags stubble unibrow mustache
               glasses shades goggles hood pocket logo stain plaid coat tank sleeve bw(body width) headExtra(svg) flies stink steam seed
+              stacheUp(-1 the moustache droops .. 0 .. 1 it curls up) bodyExtra(svg worn over the torso, under the front arms and the head: a cape, a bib; arms with zL / zR: 1 stay under it) backExtra(svg behind the body: a flying cape)
    PLACE      s(scale) mirror x y rot hop sq(1 = on model; volume is conserved: wider when shorter) back: 1 (rear view)
    POSE       armL armR: pose name | [elbowX, elbowY, handX, handY] (right-arm coordinates, shoulder at [122, -478])
                 poses: down up cheek out hip point hold head wave flex chest chin fist reach shrug eyes back grip nose forward startle guard
@@ -310,7 +311,7 @@ const RIG = (() => {
     if (F.cheeks > .05) s += L(`M${f1(-64 + tx * 30)},-622 q-24,22 0,46 M${f1(64 + tx * 30)},-622 q24,22 0,46`, S, 6, `opacity="${clamp(F.cheeks).toFixed(2)}"`);
     s += E(f1(tx * 42), -652, 30, 23, o.nose || '#e9a67c', 7);
     s += G(tx * 32, -592 + st.M.y + st.jaw * .35, 1, 0, mouthSvg(st.M, teeth, t));
-    if (o.mustache) { const tw = st.stache || 0; s += G(tx * 36, sin(t * 3 + 1) * 2 - abs(tw) * 3, [1 + abs(tw) * .06, 1], sin(t * 2.2) * 2.5 + tw * 9, P('M0,-628 Q-40,-650 -96,-610 Q-60,-580 0,-604 Q60,-580 96,-610 Q40,-650 0,-628Z', o.mustache, 7)); }
+    if (o.mustache) { const tw = st.stache || 0; s += G(tx * 36, sin(t * 3 + 1) * 2 - abs(tw) * 3, [1 + abs(tw) * .06, 1], sin(t * 2.2) * 2.5 + tw * 9, P(`M0,-628 Q-40,-650 ${f1(-96 - 8 * abs(st.stacheUp || 0))},${f1(-610 - 48 * (st.stacheUp || 0))} Q-60,${f1(-580 - 14 * (st.stacheUp || 0))} 0,-604 Q60,${f1(-580 - 14 * (st.stacheUp || 0))} ${f1(96 + 8 * abs(st.stacheUp || 0))},${f1(-610 - 48 * (st.stacheUp || 0))} Q40,-650 0,-628Z`, o.mustache, 7)); }
     if (st.tears > .02) for (const m of [-1, 1]) { const x = ex(m); s += `<path d="M${f1(x)},-690 q${m * 6},60 ${m * 10},${f1(110 + sin(t * 12) * 16)}" stroke="#7fd8ff" stroke-width="${f1(16 * min(1, st.tears))}" stroke-linecap="round" fill="none"/>` + C(f1(x + m * 10), f1(-560 + (t * 240 % 60)), f1(10 * min(1, st.tears)), '#7fd8ff', 4); }
     if (F.joy > .05) for (const m of [-1, 1]) { const k = (t * 1.5 + (m > 0 ? .4 : 0)) % 1; s += G(ex(m) + m * (46 + k * 30), -716 - sin(k * PI) * 20 + k * 22, .62, m * 40, P(DROP, '#9bdcff', 5), sin(k * PI) * min(1, F.joy)); }
     return st.fy ? G(0, st.fy, 1, 0, s) : s;
@@ -507,7 +508,7 @@ const RIG = (() => {
     let cl = max(xbl, num(o, c, 'blink')); if (lf > 0 && o.blink !== false && ball) cl = max(cl, autoBlink(tl, sd));
     if (fn) { const l1 = o1.look, l0 = o.look; if (l0 && l1 && hypot(l0[0] - l1[0], l0[1] - l1[1]) > 9) cl = max(cl, 1); }   // blink on a big change of gaze
     cl = clamp(cl);
-    const st = { cl, look, turn, jaw, M, fy: 0, brow: (c.add.brow || 0) - (tk ? tk.a * tk.on * tk.acc * 9 : 0), stache: (c.add.stache || 0) + (o.mustache && lf ? ring2(tl - lastEvt(tl, 4.6, sd + 71)[0], 34, 7) * lf : 0) + (tk ? sin(T * 31) * ta0 * .25 : 0),
+    const st = { cl, look, turn, jaw, M, fy: 0, brow: (c.add.brow || 0) - (tk ? tk.a * tk.on * tk.acc * 9 : 0), stacheUp: num(o, c, 'stacheUp'), stache: (c.add.stache || 0) + (o.mustache && lf ? ring2(tl - lastEvt(tl, 4.6, sd + 71)[0], 34, 7) * lf : 0) + (tk ? sin(T * 31) * ta0 * .25 : 0),
       specs: c.add.specs || 0, blush: max(F.blush, +o.blush || 0), tears: max(F.tears, o.tears ? 1 : 0), sweat: max(F.sweat, o.sweat ? 1 : 0), steam: max(F.steam, o.steam ? 1 : 0) };
     const shv = max(F.shiver, o.shiver ? +o.shiver || 1 : 0), shiv = shv ? sin(T * 62) * 4 * shv : 0;
 
@@ -548,7 +549,7 @@ const RIG = (() => {
       if (fn) { const p = armOf(o1, c1, k1, m).a, vx = (r.a[2] - p[2]) * m / .07, vy = (r.a[3] - p[3]) / .07, sp = hypot(vx, vy); if (sp > 1500) sm0 = [min(.8, (sp - 1500) / 2600), Math.atan2(vy, vx) * 180 / PI]; }
       const far = !back && ta >= .45 && m === td && r.a[2] > 140;
       return { m, over: r.a[3] < -545 && abs(r.a[2]) < 215 && !r.back, behind: r.back || far, svg: armSvg(m, r.a, r.sh, sleeve, o.skin, r.hand, o[m < 0 ? 'itemL' : 'itemR'], sm0) }; });
-    let up = arms.filter(a => a.behind).map(a => a.svg).join('') + G(0, -210, [o.bw * (1 - .06 * ta), 1], 0, G(0, 210, 1, 0, torso));
+    let up = (o.backExtra || '') + arms.filter(a => a.behind).map(a => a.svg).join('') + G(0, -210, [o.bw * (1 - .06 * ta), 1], 0, G(0, 210, 1, 0, torso)) + (o.bodyExtra || '');
     up += arms.filter(a => !a.behind && !a.over).map(a => a.svg).join('');
     // head
     let h = back ? '' : hairBack(o, T, lgH, flip);

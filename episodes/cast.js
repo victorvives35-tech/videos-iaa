@@ -1,8 +1,8 @@
 // Shared by every episode: Otis's permanent looks, the camera, and a few recurring props.
 // Every change the audience votes for is permanent: add the new look here and use it from that day on.
 const O1 = (o, t) => otis(o, t);                                                 // day 1: the full disaster
-const O2 = (o, t) => otis({ hair: 'cut', flies: 0, ...o }, t);                     // after HAIR won
-const O3 = (o, t) => otis({ hair: 'cut', flies: 0, teeth: '#ffffff', ...o }, t);   // after TEETH won
+const O2 = (o, t) => otis(RIG.merge({ hair: 'cut', flies: 0 }, o), t);                     // after HAIR won
+const O3 = (o, t) => otis(RIG.merge({ hair: 'cut', flies: 0, teeth: '#ffffff' }, o), t);   // after TEETH won
 /* ============================================================================================================
    CAMERA REFERENCE (the sets themselves are documented at the top of engine/sets.js)
 
