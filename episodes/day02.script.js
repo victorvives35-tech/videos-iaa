@@ -40,11 +40,11 @@
     { id: 'fly', say: 'The fly moves out.', hi: { FLY: '#9be564' }, pause: 0.7, music: 'sneaky',
       sfx: [['door', .02, 0, .45], ['trimmer', 0, 0, .14], ['buzz', .1, 0, .6], ['slam', 'moves', .36, .55], ['pop', 'moves', .68, .4], ['buzz', 'end', .35, .3]] },
     { id: 'loot', say: 'Out comes a sock. Two fries. And the TV remote, lost since March.', hi: { REMOTE: '#ffd23f', MARCH: '#ff5d5d' }, pause: 1.0, music: 'main',
-      sfx: [['clipper', 0, 0, .45], ['pop', 'sock', .0, .5], ['clipper', 'sock', .4, .3], ['pop', 'fries', .0, .5], ['slap', 'fries', .45, .5], ['tada', 'remote', .15, .45], ['vox:remote', 'end', .2]] },
+      sfx: [['clipper', 0, 0, .45], ['pop', 'sock', .0, .5], ['clipper', 'sock', .33, .3], ['pop', 'fries', .0, .5], ['slap', 'fries', .45, .5], ['tada', 'remote', .15, .45], ['vox:remote', 'end', .2]] },
     { id: 'reveal', pre: 0.7, say: '[amazed] Otis has a forehead! Glow-up: eight percent.', hi: { FOREHEAD: '#ffd23f', EIGHT: '#9be564' }, glowWord: 'eight', pause: 0.7, music: 'triumph',
       sfx: [['drumroll', 0, 0, .45], ['cloth', 0, 0, .5], ['whoosh', .2, 0, .6], ['whoosh', .45, 0, .5], ['choir', 'Otis', .1, .45], ['sparkle', 'forehead', .25, .5], ['levelup', 'eight', .05, .5], ['mwah', 'end', .22, .8], ['shutter', 'end', .52, 1.0]] },
     { id: 'run', say: '[urgent] His crush calls at six. In two minutes.', hi: { SIX: '#ff8fc7', MINUTES: '#ff5d5d' }, pause: 0.9, music: 'tension', amb: 'street', bridge: .4,
-      sfx: [['vibrate', 0, 0, .6], ['notif', .12, 0, .5], ['tick', 'six', .1, .45], ['eyepop', 'In', -.22, .35], ['bell', 'minutes', .28, .5], ['run', 'end', .12, .6], ['squeak', 'end', .58, .6]] },
+      sfx: [['vibrate', 0, 0, .6], ['notif', .12, 0, .5], ['tick', 'six', .1, .45], ['eyepop', 'In', -.22, .35], ['bell', 'minutes', .28, .5], ['run', 'end', .0, .6], ['squeak', 'end', .58, .6]] },
     // the room nobody voted for, part 1
     { id: 'dig', say: 'The laptop is ringing. [deadpan] Nobody voted ROOM.', hold: [['ringing.', 1.1]], hi: { ROOM: '#ff5d5d' }, pause: 0.6, cut: 'whip', dir: 'left', music: 'sneaky', amb: 'bedroom', bridge: .3,
       sfx: [['slam', .05, 0, .45], ['ring', .3, 0, .3], ['thump', 'ringing', .25, .35], ['swish', 'ringing', .52, .5], ['swish', 'ringing', .7, .5], ['swish', 'ringing', .88, .5], ['wobble', 'ringing', 1.15, .4], ['ring', 'Nobody', -.12, .5], ['splat', 'ROOM', .12, .3], ['meow', 'end', .25, .8]] },
