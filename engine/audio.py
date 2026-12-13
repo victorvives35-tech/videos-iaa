@@ -1,5 +1,118 @@
 #!/usr/bin/env python3
-"""DOCSTRING_PLACEHOLDER"""
+"""LITTLE CHAOS audio pipeline: narration, character lines, effects, ambience, score, mix and the audio gate.
+
+COMMANDS  (python3 engine/audio.py <command>; options --script FILE = use this script file, --out DIR = write timing / voice.wav / mix there)
+  voice <ep> [--takes N] [--take K]   narration + character lines -> audio/<ep>.timing.json, audio/<ep>.voice.wav
+        Takes are cached (audio/<ep>.voice.json = take 1, audio/<ep>.voice.tK.json = take K) and are generated only when the narration
+        text changed or more takes are asked for. Every take is transcribed and force-aligned once (audio/<ep>.takes.json keeps the result);
+        the take with the fewest transcript errors wins, ties go to the livelier one (pitch movement, level range, pace variety).
+        --take K forces a take. Costs nothing when the text and the character lines are unchanged.
+  mix <ep>                            voice + lines + ducked score and ambience + effects + limiter -> audio/<ep>.mix.wav (and
+        audio/<ep>.stems.mix.wav: speech / music / ambience / effects, used by check). Re-run after any change of cues; no API cost.
+        Also refreshes TIMING.vox and TIMING.cues when cue offsets were edited.
+  check <ep> [file.mp4|file.wav] [--json FILE]   THE AUDIO GATE: measures the current mix (or a rendered video) and prints PASS / FAIL
+        per criterion; exit status 1 on any FAIL. One speech-to-text call per new file (about 30 characters of quota), cached by content.
+          transcript  speech-to-text of the file against the script (narration + character lines): 0 word errors, no [tag] read aloud
+          timing      recognised word starts against timing.json: mean |offset| under 60 ms (95th percentile and worst are printed)
+          speech/bed  speech level over music + ambience while words are spoken, per scene: at least 15 dB
+          dead air    every stretch over 0.8 s without narration and what fills it; FAIL when more than 0.8 s has no line, no effect and
+                      beds quieter than -20 dB re speech, or more than 2 s is carried by the beds alone (the tail after the last word is exempt)
+          masking     words with an effect within 10 dB in the speech band (300-4000 Hz) are listed; FAIL under 0 dB or when misheard
+          cue sync    every effect must become audible within 60 ms of its cue, and must be audible at all
+          loudness    -14 LUFS +-0.5 (+-1 for a video file), true peak under -1 dBTP, no clipped sample
+        INFO lines (not gated): pace per scene, pitch median / spread, flat scenes (pitch sd under 2 semitones), sounds the recogniser named.
+  sfx [names]      generate the missing effects of the SFX tables into audio/sfx/ and rebuild audio/sfx/index.json (onset, length, level)
+  amb [names]      generate the missing location ambiences into audio/amb/
+  music [names]    generate the missing default beds, mood cues, stingers ('sting:<name>') and the logo into audio/ and audio/music/
+  quota            ElevenLabs characters used / left
+  Existing files are never regenerated: delete a file to have it made again. Measured cost in quota characters: an effect about 11-13 per
+  second asked (0.5 s = 6, 3 s = 33, a 10 s ambience loop = 110), a 30 s music cue about 720, a 1,100-character narration take about 490
+  (eleven_v3) plus about 50 for its transcript and alignment, a character line about half its length in characters per attempt.
+
+SCRIPT FIELDS  (episodes/<ep>.script.js, EP = {...}; everything except scenes[].id and scenes[].say is optional)
+  EP.lead        seconds of silence before the first word (default 0)
+  EP.vox         { key: [who, line] } character lines. who: otis, zoe, sal, pearl, chad, narrator. line: text with [delivery tags], or a
+                 reaction '!gasp' '!squeak' '!laugh' '!scream' '!sigh' '!gulp' '!hmm' '!whimper' '!yay' '!ugh' '!cough' '!chuckle' (one file
+                 per character, shared by all episodes: audio/vox/_<who>_<reaction>.mp3). A line is generated up to three times and the
+                 version whose transcript matches is kept. It only sounds where a scene cues it with ['vox:key', at, offset].
+  EP.takes       how many narration takes to choose from (default 1; same as --takes)
+  EP.gaps        longest silence kept after a word, by punctuation: { dots: .45, sentence: .34, comma: .22, word: .14, lead: .05, tail: .30 }
+                 (seconds; the take is tightened to these, breaths are kept, sound is never cut)
+  EP.music       mood of the score from the first scene on (default 'main'); EP.amb: ambience from the first scene on (default none)
+  EP.voteFrom    scene id from which the score becomes 'vote' unless that scene sets music itself
+  EP.logo        the 1.2 s LITTLE CHAOS sonic logo: 'in' (at 0 s), 'out' (ending 0.05 s before the end) or a time in seconds
+  scene.say      narration. [tags] steer the delivery and are neither spoken nor shown. Every scene needs at least one spoken word.
+  scene.pause    seconds of silence inserted after the scene's last word (room for a character line or a visual gag)
+  scene.tail     last scene only: seconds kept after the last word (default 2.0)
+  scene.cut      'whip' adds a whoosh on the cut (other values belong to the picture)
+  scene.sfx      [[name, at, offset, vol], ...]   at: seconds from the scene start | a word of the scene ('word', 'word#2' = second
+                 occurrence; punctuation optional) = the start of that word | 'end' = end of the last word. offset: seconds added (default 0).
+                 vol: 0.6 = the calibrated level of the effect's category (default), 1.2 = +6 dB, 0.3 = -6 dB; for 'vox:' cues 0.95 = full.
+                 name: an effect of audio/sfx/ | 'vox:key' | 'sting:hit|reveal|win|danger|love|fail|button' | 'logo'.
+                 'name<' (trailing <) makes the sound END at the cue time instead of starting there (risers into a hit).
+                 Leading silence of every file is skipped, so a cue is heard at its time (slow swells like riser, door, slideup rise later).
+  scene.amb      location bed from this scene on, until another scene changes it: bedroom, apartment, bathroom, street, barbershop,
+                 dentist, waiting, cafe, gym, park, party, or 'none'. [name, vol] scales it. Looped seamlessly, 0.8 s cross-fade at the
+                 scene change, 17 dB under speech in the gaps and 6 dB more under words.
+  scene.music    mood from this scene on: main (playful theme), sneaky, tension, romance, triumph, sad, vote, or 'none'. [mood, vol] scales
+                 it. Changes with a 0.5 s equal-power cross-fade centred just after the scene start; each cue starts from its top and loops
+                 on a bar line. The cues are in the C major / A minor family at 112 bpm (romance, sneaky and sad in half time), so changes
+                 stay in one score; vote is the original 120 bpm A minor cue. Music sits 5 dB under speech in the gaps and at least 15 dB under it while anyone speaks.
+  scene.drop     music dropout for a comic beat: true (the whole scene) | [at, offset, seconds] | a list of those. 50 ms out, 0.3 s back.
+  Stingers and the logo push the score down 6 dB while they play.
+
+EFFECTS  (audio/sfx/index.json lists every file with onset, length and level; add one by adding a line to SFX and running "sfx <name>")
+  acting     step1-4 (single footsteps) steps run tiptoe cloth cloth2 (rustle) swish (0.3 s arm whoosh) swoosh (0.7 s) whoosh zip thump thud
+             stomp creak (chair) handle door slam slide slap tumble heartbeat gulp gasp sniff hmm drip poof crunch cup snap
+  comedy     blink eyepop drop (stomach drop) boing bonk wobble squeak pop splat slidedown slideup scratch (record) crickets timpani rimshot
+             sad (trombone) tada drumroll suspense riser boom crack crack2 rewind
+  musical    harp heart sparkle twinkle choir ding bell levelup
+  interface  hudtick (count-up tick) fill (meter fill, 0.8 s) blip (select) confirm deny ticktock (vote clock, 4 s loop at 120 bpm) key
+             keys type tap1-4 send notif vibrate ring hangup shutter
+  world      buzz tick birds cafe meow hiss bark baby scream alarm trimmer clipper spray applause crowdgasp
+  Levels are normalised by category against the narration (loudest 100 ms, K-weighted): impact 0 dB, logo -1, sting -2, comic -3, voice -4,
+  musical -5, machine -6, riser -7, foley -9, ui -11, loop -13. An effect that lands on a word is turned down automatically (up to 18 dB) until
+  the word is clear; the gate lists what is left. Put effects in the gaps or on the first consonant of the word they illustrate.
+
+TIMING FILE  (audio/<ep>.timing.json, read by the picture as TIMING)
+  duration   seconds;  splices: [[time in the tightened take, seconds of silence inserted]]
+  scenes     [{ id, start, end, words: [{ w, s, e }] }]   absolute seconds; words are force-aligned on the audio (measured against
+             speech-to-text on the final mix: mean |offset| 8-13 ms on Day 1-3)
+  take       { n, of, errors, liveliness } of the chosen narration take
+  vox        { key: { who, text, tags, start, end, words: [{ w, s, e }], env: [...], react?, also? } }   absolute seconds; start = where the
+             line is placed in the mix. env = one value 0..1 per video frame (30 fps) counted from start: level of the 250-4000 Hz band over
+             33 ms, top 18 dB mapped to 0..1, so it closes on consonants and between syllables: drive the mouth opening with it.
+             react = the reaction name for '!' lines (their words are only the sound spelled out); also = start times of further cues of the same line.
+  cues       [{ n, t, d, vol, scene }] every resolved effect / line cue (t = when it is heard, d = its length)
+
+WRITING NARRATION FOR THIS VOICE  (Liam on eleven_v3; measured on test sentences with a pitch tracker, level meter and speech-to-text;
+  the same seed does not reproduce a take, so every number is a tendency over two or three takes, and the neutral read itself varies
+  by +-1.5 semitones and +-1.5 dB)
+  - Tags that measurably work: [excited] (+2.5 to +4 semitones, +4 dB, 10 % faster), [shouting] (+4 to +5 dB), [amused] (+1.5 to +5
+    semitones, wider melody), [fast] (higher and louder, pace not reliably faster), [whispers] (-6 to -12 dB, breathy: use for a few words
+    only), [ominous] (-2 semitones, -5 dB, 20 % slower), [slowly] (20 % slower), [sad] (-3 dB, slightly slower).
+    [laughs] [sighs] [gasps] produce the sound itself before the words.
+  - Tags with no measurable effect (inside take-to-take variation): [deadpan] [sarcastic] [softly] [nervous] [dramatic] [suspenseful]
+    [mischievous]. Harmless, but do not rely on them; a deadpan line comes from a short flat sentence after a lively one.
+  - Punctuation is the rhythm tool. A comma lengthens the word before it and lifts its pitch; '...' gives the longest hold and a rising
+    'wait for it' pitch; a dash a shorter hold; '!' raises the last word by about an octave and 10 dB; '?' gives a clear rise.
+    After tightening the holds are at most: '...' 0.45 s, sentence end 0.34 s, comma 0.22 s. Longer silences belong in scene.pause.
+  - CAPITALS do not add emphasis (no consistent change in pitch, length or level): use '!' or a short sentence of its own.
+  - Do not use '...' to join two sentences (the stop gets shorter than a full stop), and no tag in the middle of a sentence.
+  - One short idea per sentence, 2.2-4.3 words per second come out; numbers are read naturally ('2019' is said 'twenty nineteen',
+    the gate accepts either spelling). One tag at the start of a scene is enough; a tag colours everything up to the next tag.
+  - Voice settings (stability 0.5, similarity 0.8, style 0.4, speed 1.05) were compared with stability 0 / 1, style 0 / 0.9, speed 1.0 /
+    1.15 and with three other narrator voices: differences were smaller than the variation between two takes of the same settings
+    (pitch sd 4.6-12.3 semitones), except stability 1.0 which is flatter and slower. So liveliness is won with takes: --takes 2 or 3.
+
+HOW THE MIX IS BUILT
+  Narration (70 Hz high-pass) and lines are levelled to one speech reference and share a 4:1 compressor. A side-chain keyed by ALL speech
+  (narration and character lines) closes the beds 70 ms before a word and reopens them over 0.3 s after a 0.25 s hold: music 10 dB,
+  ambience 6 dB, plus whatever more is needed to keep both 15 dB under the local speech level. Effects are ducked only where they would
+  mask a word. The sum is brought to -14 LUFS and passed through a look-ahead true-peak limiter (ceiling -1.8 dBTP, no saturation).
+  ElevenLabs is reached at api.elevenlabs.io with the xi-api-key header (env ELEVENLABS_API_KEY, or the proxy injects it). Speech-to-text
+  and alignment results are cached by audio content in $LC_AUDIO_CACHE (default: the system temp directory).
+"""
 import sys, os, re, json, math, time, base64, hashlib, subprocess, tempfile, unicodedata
 import numpy as np
 
@@ -373,8 +486,6 @@ SFX_SLICED = {'step': ('Four separate slow footsteps of sneakers on a wooden flo
               'tap': ('Four separate soft finger taps on a glass phone screen, close, dry, a clear silence between each tap', 2.0, 4, 'ui')}
 # synthesised in numpy (exact timing, no generation cost): name -> category
 SFX_SYNTH = {'hudtick': 'ui', 'blip': 'ui', 'fill': 'ui', 'ticktock': 'ui', 'confirm': 'ui', 'deny': 'ui'}
-OLD_VOL = {'buzz': 0.4, 'tick': 0.5, 'riser': 0.4, 'drumroll': 0.5, 'trimmer': 0.55, 'spray': 0.5, 'scream': 0.5, 'baby': 0.45, 'boom': 0.7, 'heart': 0.5, 'alarm': 0.45,
-           'sparkle': 0.5, 'steps': 0.5, 'run': 0.5, 'birds': 0.3, 'cafe': 0.3, 'choir': 0.5, 'rewind': 0.6, 'clipper': 0.5, 'type': 0.45, 'whoosh': 0.4, 'suspense': 0.7, 'stomp': 0.8}
 
 def sfx_cat(name):
     if name in SFX: return SFX[name][2]
@@ -475,12 +586,12 @@ def sfx(only=None):
 
 # ───────────────────────────── generated library: ambience, music, stingers, logo ─────────────────────────────
 AMB = {   # location beds: 10 s, made loopable by cross-fading the tail into the head
- 'bedroom': 'Quiet bedroom at night, room tone, faint fridge hum from another room, very soft, no voices, no music',
+ 'bedroom': 'Bedroom at night, room tone: soft air noise, faint distant city hum through the window, a small clock ticking quietly, no voices, no music',
  'apartment': 'Small apartment living room in daytime, room tone, faint distant city traffic through a closed window, no voices, no music',
  'bathroom': 'Small tiled bathroom ambience, extractor fan hum, occasional faint water drip, slightly reverberant, no voices',
  'street': 'Quiet residential city street in daytime, distant traffic, a few birds, light breeze, no voices nearby, no music',
  'barbershop': 'Barbershop interior ambience, room hum, faint scissors snipping far away, soft indistinct murmur, no music, no clear words',
- 'dentist': 'Dentist surgery room ambience, steady ventilation hum, faint suction gurgle, soft equipment beep far away, no voices',
+ 'dentist': 'Dental clinic treatment room, room tone: low soft air conditioning hum, faint water suction gurgling now and then, calm, no beeps, no drill, no high-pitched whine, no voices',
  'waiting': 'Quiet waiting room ambience, wall clock ticking softly, air conditioning, muffled indistinct voices behind a door, no music',
  'cafe': 'Outdoor cafe terrace ambience, soft indistinct chatter, cups and spoons clinking, light street noise, no music, no clear words',
  'gym': 'Gym interior ambience, distant weights clanking, treadmill hum, ventilation, no music, no clear words',
@@ -835,12 +946,12 @@ def vox_clip(ep, name, entry):
 
 def mouth_env(x):
     """Loudness envelope of a line for lip-sync: one value 0..1 per video frame (30 fps) from the start of the clip.
-       Speech band (100-5000 Hz) level over a 50 ms window centred on the frame, mapped from 26 dB of range, with a one-frame release."""
-    m = fftfilt(mono(x), SR, band(100, 5000, 2)); hop = SR // FPS; n = int(np.ceil(len(m) / hop)); w = int(0.05 * SR)
+       Level of the 250-4000 Hz band (vowels; nasals and stops fall out) over a 33 ms window centred on the frame, top 18 dB mapped to 0..1, short release."""
+    m = fftfilt(mono(x), SR, band(250, 4000, 2)); hop = SR // FPS; n = int(np.ceil(len(m) / hop)); w = int(0.033 * SR)
     pad = np.concatenate([np.zeros(w), m, np.zeros(w + hop)]); c = np.concatenate([[0.0], np.cumsum(pad.astype(np.float64) ** 2)])
     centre = w + (np.arange(n) * hop + hop // 2); lv = db(np.sqrt(np.maximum(c[centre + w // 2] - c[centre - w // 2], 0) / w))
-    top = np.percentile(lv, 92) if n > 3 else lv.max(); v = np.clip((lv - (top - 26)) / 26, 0, 1); out = np.zeros(n); s = 0.0
-    for i in range(n): s = max(v[i], s * 0.45); out[i] = s if s > 0.04 else 0.0
+    top = np.percentile(lv, 92) if n > 3 else lv.max(); v = np.clip((lv - (top - 18)) / 18, 0, 1); out = np.zeros(n); s = 0.0
+    for i in range(n): s = max(v[i], s * 0.3); out[i] = s if s > 0.04 else 0.0
     return [round(float(o), 2) for o in out]
 
 # ───────────────────────────── cues on the timeline ─────────────────────────────
@@ -952,7 +1063,11 @@ def bed_clip(f):
     """A music cue or ambience, loudness-normalised to the speech reference (cached per run)."""
     if f not in _CLIPS:
         if not os.path.exists(f): raise SystemExit(f'missing {os.path.relpath(f, ROOT)}: run "audio.py music" / "audio.py amb", or fix the name in the script')
-        x = load(f); _CLIPS[f] = x * float(lin(S0 - lufs(x)))
+        x = load(f)
+        if os.sep + 'amb' + os.sep in f:   # ambience: no infrasonic rumble, no hiss on top; quiet room tones are measured without the loudness gate
+            x = fftfilt(x, SR, band(70, 9000, 2)); l = lufs(x); l = l if l > -60 else 2.3 + float(db(rms(fftfilt(mono(x), SR, kweight))))
+        else: l = lufs(x)
+        _CLIPS[f] = x * float(min(lin(S0 - l), lin(70.0)))
     return _CLIPS[f]
 
 def fx_clip(name):
@@ -1119,6 +1234,9 @@ def check(ep, target=None, as_json=None):
     off = np.array([S['words'][j]['s'] - ref[i]['s'] for i, j in timed])
     shift = float(np.median(off)) if video and len(off) else 0.0                  # constant delay of a video's sound track against the timing (audio codec)
     for w in ref: w['hs'] = w['s'] + shift; w['he'] = w['hs'] + max(w['e'] - w['s'], 0.03)   # where the word sits in this file: the aligned times (the recogniser's own word edges wander by tens of ms, too coarse for 80 ms words)
+    if len(off) >= 5 and np.abs(off - shift).mean() * 1e3 >= LIMITS['timing_ms']:               # ...unless the timing itself is off: then the level measurements follow the recognised words
+        for w in ref: w['hs'] += float(np.median(off)) - shift; w['he'] += float(np.median(off)) - shift
+        for i, j in timed: ref[i]['hs'], ref[i]['he'] = S['words'][j]['s'], max(S['words'][j]['e'], S['words'][j]['s'] + 0.03)
     if len(off) >= 5:
         k = int(np.abs(off).argmax()); wi = ref[timed[k][0]]
         row('timing', np.abs(off).mean() * 1e3 < LIMITS['timing_ms'], f'mean |offset| {np.abs(off).mean() * 1e3:.0f} ms (limit {LIMITS["timing_ms"]}), mean {off.mean() * 1e3:+.0f}, 95th pct {np.percentile(np.abs(off), 95) * 1e3:.0f}, '
