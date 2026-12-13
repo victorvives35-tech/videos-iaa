@@ -5,9 +5,10 @@
   frame(T) is a pure function of T: nothing is carried from one frame to the next.
 
   Frame layers, bottom to top (ids on the <g> elements):
-    #layer-art   ART[sceneId](c) of the current scene, after its cut effect (CUTS)
-    #layer-hud   the game interface (hud() in lib.js), wrapped in data-qc="hud"
+    #layer-art   ART[sceneId](c) of the current scene, or the transition between two scenes (TRANS), plus the optional opening sting
+    #layer-hud   the game interface: hudAt(c) in ui.js (the top bar, data-qc="hud", and its "+8%" toast)
     #layer-cap   the subtitle of this instant (captions() in lib.js), data-qc="caption"
+  The interface and the subtitle never take part in a transition: they stay put while the picture changes.
 
   Scene context c (what ART functions receive):
     c.t   seconds since the scene started          c.d    scene length          c.p    c.t / c.d
@@ -20,8 +21,23 @@
                          No TIMING.vox / unknown key: { on: false, open: 0, t: -1, k: 0 }.
 
   Script options read here (episodes/dayNN.script.js, per scene unless noted):
-    cut: 'whip' | 'flash' | 'fade' | 'cut'   how the scene enters (table CUTS below; add new transitions there), dir: -1 flips a whip
-    nohud: 1          hide the game interface in this scene         EP.hudFrom / hudWord / EP.glowAt / glowWord: as before
+    cut: how the scene ENTERS. Default (no cut, or 'cut'): a hard cut. Use it for almost everything: a new shot in the same place,
+         a punchline, a reaction, anything fast. A transition must mean something:
+           'whip'      3+4 frames  the story jumps to ANOTHER PLACE right now (he sprints home, meanwhile at the cafe). dir: 'right' (default) |
+                                   'left' | 'up' | 'down' = the way the camera turns; keep one direction for "forward" and use the opposite to go back
+           'push'      4+4         a calm change of place or a "meanwhile" without the energy of a whip. dir as above
+           'slide'     0+7         the new scene slides in OVER the old one: a phone screen, a flashback, an item of a list. dir as above
+           'dissolve'  3+3         same place or same subject a little later (before / after), a soft continuation
+           'zoom'      4+4         match zoom: into a point of the old shot, out of a point of the new one. from: [x, y], to: [x, y] (frame
+                                   coordinates, default the centre). For "inside his mouth", "what he is looking at", a detail that becomes the scene
+           'iris'      5+5         closes on from: [x, y] and opens on to: [x, y]: the end of a gag or of a chapter. At most once per episode
+           'dip'       4+5         dip to a colour (col, default dark): time passes, a new day. 'fade' is the old name
+           'flash'     1+8         white flash: a reveal, a before / after, the cut into the decision screen
+         (frames before + after the cut at 30 fps.) Rules: never two transitions in a row, at most one every 8-10 s, no transition inside a
+         joke. While a transition runs the old scene is held on its last frame and the new one on its first: do not put a key action in the
+         first or last 0.15 s of a scene that has a transition. QC.trans names the transition of the last frame (or null).
+    EP.sting: 1       the 0.5 s LITTLE CHAOS sting crosses the first frames over the hook (see brandSting in ui.js); the hook is not delayed
+    nohud: 1          hide the top bar in this scene         EP.day / daysLeft / glow / glowAt / hudFrom, scene glowWord / hudWord: see ui.js
     cap: 'top'        subtitle at the top of the frame for this scene (rare: when the action needs the subtitle zone)
     cap: 'none'       no subtitle in this scene (rare: the words are already the picture, e.g. a title card)
 
@@ -44,6 +60,7 @@
 </style>
 <div id="root"></div>
 <script src="lib.js"></script>
+<script src="ui.js"></script>
 <script src="rig.js"></script>
 <script src="sets.js"></script>
 <script>
@@ -52,7 +69,7 @@
     <linearGradient id="shadeB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0a1a" stop-opacity="0"/><stop offset="1" stop-color="#0b0a1a" stop-opacity="1"/></linearGradient>
     <radialGradient id="glowW"><stop offset="0" stop-color="#fff6c9" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c9" stop-opacity="0"/></radialGradient>
     <radialGradient id="glowC"><stop offset="0" stop-color="#bfe9ff" stop-opacity=".9"/><stop offset="1" stop-color="#bfe9ff" stop-opacity="0"/></radialGradient>
-    <filter id="whip" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="46 0"/></filter>
+    <filter id="whip" x="-30%" y="0" width="160%" height="100%"><feGaussianBlur stdDeviation="46 0"/></filter><clipPath id="frame"><rect width="1080" height="1920"/></clipPath>
     <filter id="soft"><feGaussianBlur stdDeviation="9"/></filter>${typeof TYPE_DEFS === 'string' ? TYPE_DEFS : ''}</defs>`;
   const ROOT = document.getElementById('root');
   // the renderer awaits this before the first frame: text is measured with the real fonts
@@ -77,24 +94,59 @@
   };
   const drawScene = (i, T0) => ART[TIMING.scenes[i].id](ctx(i, T0));
 
-  // ---------- cut effects: how a scene ENTERS ----------
-  // CUTS[name](art, x) returns the art to show. x = { t, d, es (script scene), i, T, prev() -> art of the previous scene at this instant }.
-  // To add a transition: add a function here and use its name as `cut` in the script. Keep it a pure function of x.
+  // ---------- transitions: how a scene ENTERS (script: cut, dir, from, to, col on the INCOMING scene) ----------
+  // A transition lasts `pre` frames before the cut and `post` frames after it. While it runs, the outgoing scene (A) and the incoming
+  // one (B) can both be drawn: A runs until the cut and is then held on its last frame, B is held on its first frame until the cut.
+  // TRANS[name] = { pre, post, draw(x) }, x = { k: 0..1 over the whole transition, before: the cut has not happened yet,
+  //   a: 0..1 over the part before the cut, b: 0..1 over the part after it, A(): outgoing art, B(): incoming art, es: script scene }.
+  // To add one: add an entry here and use its name as `cut`. Keep draw a pure function of x.
+  const FR = 1 / 30, PANEL = '#15131f';
   const cover = (col, o) => `<rect width="1080" height="1920" fill="${col}" opacity="${clamp(o).toFixed(2)}"/>`;
-  const CUTS = {
-    whip: (art, x) => x.t < .22 ? `<g transform="translate(${((1 - eo(x.t / .22)) * 460 * (x.es.dir || 1)).toFixed(1)} 0)" filter="url(#whip)">${art}</g>` : art,
-    flash: (art, x) => x.t < .3 ? art + cover('#fff', 1 - x.t / .3) : art,
-    fade: (art, x) => x.t < .35 ? art + cover('#15131f', 1 - x.t / .35) : art,
+  const inFrame = art => `<g clip-path="url(#frame)">${art}</g>`;
+  // two scenes in one SVG: the ids of the outgoing one (clip paths, gradients) are renamed so they cannot collide
+  const reId = (art, sfx) => { const ids = new Set(); art.replace(/\sid="([^"]+)"/g, (m, id) => ids.add(id)); return ids.size ? art.replace(/(\sid="|url\(#|href="#)([^")]+)/g, (m, p, id) => ids.has(id) ? p + id + sfx : m) : art; };
+  const DIRS = { right: [-1, 0], left: [1, 0], down: [0, -1], up: [0, 1] };
+  const dirOf = es => DIRS[es.dir] || (es.dir === -1 ? DIRS.left : DIRS.right);          // the way the CAMERA moves; the picture moves the other way
+  const pt = (p, d = [540, 900]) => Array.isArray(p) ? p : d;
+  const about = (p, s, inner) => `<g transform="translate(${p[0]} ${p[1]}) scale(${s.toFixed(3)}) translate(${-p[0]} ${-p[1]})">${inner}</g>`;
+  const blur = (id, sx, sy, inner) => sx < .6 && sy < .6 ? inner : `<filter id="${id}" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1880" height="2720"><feGaussianBlur stdDeviation="${sx.toFixed(1)} ${sy.toFixed(1)}"/></filter><g filter="url(#${id})">${inner}</g>`;
+  // A and B side by side along the camera direction, moved by q (0 = A fills the frame, 1 = B does)
+  const sideBySide = (x, q) => { const [dx, dy] = dirOf(x.es), ox = dx * 1080, oy = dy * 1920; return `<g transform="translate(${(ox * q).toFixed(1)} ${(oy * q).toFixed(1)})">${inFrame(reId(x.A(), '_o'))}<g transform="translate(${-ox} ${-oy})">${inFrame(x.B())}</g></g>`; };
+  const TRANS = {
+    // whip pan: the camera snaps to the next place. Motion blur on both sides. dir: 'right' (default) | 'left' | 'up' | 'down'
+    whip: { pre: 3, post: 4, draw: x => { const [dx, dy] = dirOf(x.es), v = Math.sin(Math.PI * x.k), sd = 16 + 120 * v, st = 1 + sd * 2.6 / (dx ? 1080 : 1920);
+      return `<g transform="translate(540 960) scale(${dx ? st.toFixed(3) : 1} ${dy ? st.toFixed(3) : 1}) translate(-540 -960)">${blur('trBlur', dx ? sd : 0, dy ? sd : 0, sideBySide(x, eio(x.k)))}</g>`; } },
+    // push: the new scene pushes the old one out, no blur. A calm change of place, or "meanwhile"
+    push: { pre: 4, post: 4, draw: x => sideBySide(x, eio(x.k)) },
+    // slide: the new scene slides over the old one (which darkens a little). A new panel: phone screens, flashbacks, lists
+    slide: { pre: 0, post: 7, draw: x => { const [dx, dy] = dirOf(x.es), q = 1 - eo(x.k), ox = -dx * 1080 * q, oy = -dy * 1920 * q;
+      return x.A() ? reId(x.A(), '_o') + cover('#0b0a1a', .45 * x.k) + `<g transform="translate(${ox.toFixed(1)} ${oy.toFixed(1)})"><rect x="-26" y="-26" width="1132" height="1972" fill="#0b0a1a" opacity=".5"/>${inFrame(x.B())}</g>` : x.B(); } },
+    // dissolve: same place or same subject, a little later; soft and quick
+    dissolve: { pre: 3, post: 3, draw: x => reId(x.A(), '_o') + `<g opacity="${eio(x.k).toFixed(2)}">${inFrame(x.B())}</g>` },
+    // match zoom: fly into a point of the old shot (from: [x, y]) and out of a point of the new one (to: [x, y])
+    zoom: { pre: 4, post: 4, draw: x => x.before ? blur('trBlur', 26 * x.a * x.a, 26 * x.a * x.a, about(pt(x.es.from), 1 + 2.6 * x.a * x.a * x.a, x.A())) + cover('#fff', .25 * x.a * x.a)
+      : blur('trBlur', 26 * (1 - x.b) ** 2, 26 * (1 - x.b) ** 2, about(pt(x.es.to), 1 + 2.6 * (1 - eo(x.b)), x.B())) + cover('#fff', .25 * (1 - x.b) ** 2) },
+    // iris: closes on a point of the old shot (from) and opens on a point of the new one (to). The end of a gag, a look, a detail
+    iris: { pre: 5, post: 5, draw: x => { const p = x.before ? pt(x.es.from) : pt(x.es.to), R = Math.hypot(Math.max(p[0], 1080 - p[0]), Math.max(p[1], 1920 - p[1])) + 20, r = R * (x.before ? Math.pow(1 - x.a, .9) : Math.pow(x.b, 1.2));
+      return `<rect width="1080" height="1920" fill="${S}"/><clipPath id="trIris"><circle cx="${p[0]}" cy="${p[1]}" r="${r.toFixed(1)}"/></clipPath><g clip-path="url(#trIris)">${x.before ? x.A() : x.B()}</g><circle cx="${p[0]}" cy="${p[1]}" r="${r.toFixed(1)}" fill="none" stroke="${x.es.col || '#ffd23f'}" stroke-width="12"/>`; } },
+    // dip to colour: time passes (col: default the dark panel colour)
+    dip: { pre: 4, post: 5, draw: x => x.before ? x.A() + cover(x.es.col || PANEL, eio(x.a * 1.1)) : x.B() + cover(x.es.col || PANEL, 1 - eio(x.b)) },
+    // white flash: a reveal, a camera flash, a shock
+    flash: { pre: 1, post: 8, draw: x => x.before ? x.A() + cover('#fff', .55) : x.B() + cover('#fff', 1 - eo(x.b)) },
   };
-
-  // ---------- game interface ----------
-  const hudLayer = (i, c, es) => {
-    const from = EP.hudFrom ? EP.scenes.findIndex(s => s.id === EP.hudFrom) : 0; if (i < from || es.nohud) return '';
-    const gi = EP.glowAt ? EP.scenes.findIndex(s => s.id === EP.glowAt) : -1, t = c.t; let g = EP.glow[0], pulse = 0;
-    if (gi >= 0 && i > gi) g = EP.glow[1];
-    if (gi === i) { const g0 = es.glowWord ? c.w(es.glowWord) : .35, q = eio((t - g0) / 1.1); g = lerp(EP.glow[0], EP.glow[1], q); pulse = t > g0 && t < g0 + 1.6 ? Math.abs(Math.sin((t - g0) * 6)) : 0; }
-    const enter = i === from && EP.hudFrom ? eo((t - (es.hudWord ? c.w(es.hudWord) : 0)) / .4) : 1;
-    return `<g id="layer-hud" data-qc="hud" transform="translate(0 ${((1 - enter) * -320).toFixed(1)})">${hud(EP.daysLeft, g, pulse)}</g>`;
+  TRANS.fade = TRANS.dip;
+  // the transition running at T0, or null
+  const transAt = (T0, i) => {
+    const sc = TIMING.scenes;
+    for (const j of [i, i + 1]) {
+      const es = EP.scenes[j], tr = j > 0 && es && TRANS[es.cut]; if (!tr) continue;
+      const cutT = sc[j].start, u = T0 - cutT, pre = Math.min(tr.pre * FR, (sc[j - 1].end - sc[j - 1].start) / 2), post = Math.min(tr.post * FR, (sc[j].end - sc[j].start) / 2);
+      if (u < -pre || u >= post) continue;
+      const before = u < 0, h = FR / 2;
+      return { name: es.cut, j, x: { es, before, k: clamp((u + pre + h) / (pre + post)), a: pre ? clamp((u + pre + h) / pre) : 1, b: post ? clamp((u + h) / post) : 1,
+        A: () => drawScene(j - 1, Math.min(T0, cutT - h)), B: () => drawScene(j, Math.max(T0, cutT)) }, tr };
+    }
+    return null;
   };
 
   // ---------- overlay safety net: labels that stick out of the frame are pushed back in ----------
@@ -119,13 +171,13 @@
 
   // ---------- the frame ----------
   window.frame = T0 => {
-    const i = sceneAt(T0), es = EP.scenes[i], c = ctx(i, T0);
-    let art = ART[c.id](c);
-    if (CUTS[es.cut]) art = CUTS[es.cut](art, { t: c.t, d: c.d, es, i, T: T0, prev: () => i > 0 ? drawScene(i - 1, T0) : '' });
-    const h = hudLayer(i, c, es), cap = captions(T0, EP, TIMING);
-    ROOT.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${DEFS}<rect width="1080" height="1920" fill="#15131f"/><g id="layer-art">${art}</g>${h}<g id="layer-cap">${cap}</g></svg>`;
+    const i = sceneAt(T0), es = EP.scenes[i], c = ctx(i, T0), tn = transAt(T0, i);
+    let art = tn ? tn.tr.draw(tn.x) : ART[c.id](c);
+    if (EP.sting && T0 < .5) art += brandSting({ t: T0, T: T0 });                                    // optional opening sting, over the hook
+    const h = hudAt(c), cap = captions(T0, EP, TIMING);
+    ROOT.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${DEFS}<rect width="1080" height="1920" fill="#15131f"/><g id="layer-art">${art}</g><g id="layer-hud">${h}</g><g id="layer-cap">${cap}</g></svg>`;
     const nudged = fitOverlays(), ch = capAt(capTimeline(EP, TIMING), T0);
-    window.QC = { T: T0, scene: c.id, index: i, t: c.t, hud: !!h, nudged, cap: ch ? { text: ch.words.map(w => w.txt).join(' '), who: ch.who || null, pos: ch.pos, show: ch.show, hide: ch.hide, w: ch.lay.w, size: ch.lay.size } : null };
+    window.QC = { T: T0, scene: c.id, index: i, t: c.t, hud: !!h, trans: tn ? tn.name : null, nudged, cap: ch ? { text: ch.words.map(w => w.txt).join(' '), who: ch.who || null, pos: ch.pos, show: ch.show, hide: ch.hide, w: ch.lay.w, size: ch.lay.size } : null };
   };
 
   // ---------- QC hooks ----------
