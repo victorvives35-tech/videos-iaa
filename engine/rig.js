@@ -20,6 +20,7 @@
               armsBack lean tilt turn(-1..1 three-quarter view) nod headX headY hipX crouch chest(-1..1) shrug shrugL shrugR tip(toes 0..1)
               sit(0..1) footL footR ([dx, dy] channel) walk | run: phase (radians, PI per step) wk(0..1 blend) stride lift
               look: [x, y] pupils   lookAt: [x, y] point in character coordinates (eyes + a little head)
+              cross: px   each pupil moves that far toward the nose (crossed eyes: 14 is plenty), added to look / lookAt
    FACE       expr: name (below) | numeric record      eye / mouth / lid: legacy overrides (any key of RIG.EYES / RIG.MOUTHS, mouth: 'talk')
               blink: 0..1 extra lid   blush sweat tears shiver qmark bang
               expr0 exprK exprB: blend from expr0 to expr (written by act(); you rarely set them)
@@ -297,7 +298,7 @@ const RIG = (() => {
     if (o.bags) for (const m of [-1, 1]) s += L(`M${f1(ex(m) - 36)},-664 q36,22 72,0`, '#b98fb0', 8);
     for (const m of [-1, 1]) {
       const e = m < 0 ? X.eL : X.eR, x = ex(m), sx = far(m) ? 1 - .26 * a : 1, tr = F.trem ? [sin(t * 47 + m) * 2.4 * F.trem, cos(t * 53 + m) * 1.6 * F.trem] : [0, 0];
-      s += eyeSvg(x, -705, m, sx === 1 ? e : { ...e, sx }, [st.look[0] + tr[0], st.look[1] + tr[1]], st.cl, o, t) + browSvg(x, m, [(m < 0 ? X.bL : X.bR)[0], (m < 0 ? X.bL : X.bR)[1] + (st.brow || 0), (m < 0 ? X.bL : X.bR)[2]], o, sx);
+      s += eyeSvg(x, -705, m, sx === 1 ? e : { ...e, sx }, [st.look[0] + tr[0] - m * (+o.cross || 0), st.look[1] + tr[1]], st.cl, o, t) + browSvg(x, m, [(m < 0 ? X.bL : X.bR)[0], (m < 0 ? X.bL : X.bR)[1] + (st.brow || 0), (m < 0 ? X.bL : X.bR)[2]], o, sx);
     }
     if (o.unibrow) s += L(`M${f1(-22 + tx * 30)},${f1(-760 + (X.bL[1] + X.bR[1]) / 2 + (st.brow || 0) + 12)} h44`, o.browColor || S, 12);
     const gl = (inner) => G(tx * 30, st.specs || 0, 1, 0, inner);

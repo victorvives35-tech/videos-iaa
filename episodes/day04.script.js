@@ -42,13 +42,13 @@
     { id: 'works', music: 'main', say: 'The bodyguard works.', hi: { WORKS: '#9be564' }, pause: 0.5,
       sfx: [['fanfare', 'works', .3, .7], ['creak', 'end', .1, .4]] },
     // and bites: Zoe steps in for the first hold
-    { id: 'bite', music: 'romance', say: 'A little too well. Nobody voted hoodie.', hi: { HOODIE: '#ff5d5d' }, pause: 0.7, drop: ['Nobody', -.15, 2.4],
-      sfx: [['step1', 0, .1, .6], ['step2', 0, .5, .6], ['sniff', 'little', .0, .8], ['slideup', 'well', .1, .3], ['step3', 'Nobody', -.3, .6], ['step4', 'Nobody', .0, .6], ['step1', 'voted', .0, .6], ['sad', 'hoodie', .25, .4], ['meow', 'end', .15, .5]] },
+    { id: 'bite', music: 'romance', say: 'A little too well. Nobody voted hoodie.', hi: { HOODIE: '#ff5d5d' }, pause: 1.75, drop: ['Nobody', -.15, 2.4],
+      sfx: [['step1', 0, .1, .6], ['step2', 0, .5, .6], ['sniff', 'little', .0, .8], ['slideup', 'well', .1, .3], ['step3', 'Nobody', -.3, .6], ['step4', 'Nobody', .0, .6], ['step1', 'voted', .0, .6], ['sad', 'hoodie', .25, .4], ['meow', 'end', -.1, .5], ['vox:planb', 'end', .42], ['run', 'end', 1.35, .5]] },
     // Zoe solves it
     { id: 'broom', music: 'main', say: 'So they rehearse at the length of a broom.', hi: { BROOM: '#ffd23f' }, pause: 0.5,
-      sfx: [['vox:planb', 0, .12], ['swish', 0, .75, .6], ['slap', 'rehearse', -.05, .4], ['pop', 'broom', .1, .5], ['boombox', 'end', .28, .9]] },
+      sfx: [['swish', 0, .2, .6], ['slap', 'rehearse', -.05, .4], ['pop', 'broom', .1, .5], ['boombox', 'end', .28, .9]] },
     // problem one: the tape plays, and Rob's lie comes due
-    { id: 'freeze', music: ['waltz', .8], say: 'One problem. Zoe thinks Otis can dance.', hi: { DANCE: '#ff8fc7' }, pause: 2.0,
+    { id: 'freeze', music: ['waltz', .8], say: 'One problem. Zoe thinks Otis can dance.', hi: { DANCE: '#ff8fc7' }, pause: 2.45,
       sfx: [['wobble', 'problem', .1, .4], ['gulp', 'Otis', .1, .6], ['vox:lead', 'end', .25], ['squeak', 'end', 1.5, .4], ['squeak', 'end', 1.75, .4]] },
     { id: 'extra', say: 'The lease covers security. Dancing costs extra.', hi: { EXTRA: '#ffd23f' }, pause: 1.25,
       sfx: [['buzz', 'lease', 0, .4], ['key', 'Dancing', -.1, .5], ['cloth', 'end', .05, .6], ['plink', 'end', .5, .8], ['fanfare', 'end', .8, .6]] },
@@ -61,8 +61,8 @@
     { id: 'piano', music: 'none', say: 'Chad can lift the piano.', hi: { PIANO: '#ff8a7a' }, pause: 1.75,
       sfx: [['pianolift', 'lift', -.1, .9], ['meow', 'piano', .3, .4], ['vox:got', 'end', .15], ['sting:fail', 'end', 1.2, .4]] },
     // the count nobody was showing
-    { id: 'zero', say: 'And in four days, Otis has said zero words to Zoe.', hi: { ZERO: '#ff5d5d' }, pause: 2.6,
-      sfx: [['heartbeat', 'Otis', 0, .5], ['bwomp', 'zero', .0, .5], ['vox:say', 'end', .2], ['gulp', 'end', 1.45, .6], ['vox:eep', 'end', 1.85, .9], ['crickets', 'end', 2.15, .3]] },
+    { id: 'zero', say: 'And in four days, Otis has said zero words to Zoe.', hi: { ZERO: '#ff5d5d' }, pause: 3.75,
+      sfx: [['heartbeat', 'Otis', 0, .5], ['bwomp', 'zero', .0, .5], ['vox:say', 'end', .2], ['gulp', 'end', 2.85, .6], ['vox:eep', 'end', 3.2, .9]] },
     // the vote
     { id: 'choice', cut: 'flash', say: 'So tomorrow, one thing changes.', sfx: [['riser', 0, 0, .4], ['swish', 'one', -.08, .5]] },
     { id: 'optA', say: 'Talk. His first word to Zoe, ever.', hi: { TALK: '#ff8fc7' }, sfx: [['swish', 0, 0, .6], ['pop', 0, .1], ['gasp', 'first', .0, .4], ['heart', 'ever', .2, .35]] },
