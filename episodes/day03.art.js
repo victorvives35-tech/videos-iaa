@@ -7,9 +7,13 @@
   const sub = (c, t0) => ({ ...c, t: c.t - t0 });                                                // scene context of a shot that starts at t0
   const f = v => (+v).toFixed(1);
   const full = (svg, col) => `<rect width="${W}" height="${H}" fill="${col}"/>` + svg;
-  const pearl = RIG.actor(PEARL), zoe = RIG.actor(ZOE), chad = RIG.actor(CHAD);
+  // Over-the-shoulder and insert shots crop a secondary face on purpose. A scene names those characters in `_ots` ('o' Otis, 'z' Zoe, 'c' Chad) for the
+  // frames where it happens; their head then carries no data-qc="face" tag, so lint keeps checking only the faces the shot is about.
+  let _ots = '';
+  const offQC = (s, k) => _ots.includes(k) ? s.replace(/data-qc="face"/g, 'data-ots="1"') : s;
+  const pearl = RIG.actor(PEARL), zoe0 = RIG.actor(ZOE), chad0 = RIG.actor(CHAD), zoe = (fn, c) => offQC(zoe0(fn, c), 'z'), chad = (fn, c) => offQC(chad0(fn, c), 'c');
   const OY = (fn, c) => O2(RIG.merge({ stink: 0 }, fn), c);          // Otis until the wash: short hair, yellow teeth
-  const OW = (fn, c) => O3(RIG.merge({ stink: 0 }, fn), c);          // Otis from `white` on: white teeth, forever (stink lines are drawn where the story needs them)
+  const OW = (fn, c) => offQC(O3(RIG.merge({ stink: 0 }, fn), c), 'o');          // Otis from `white` on: white teeth, forever (stink lines are drawn where the story needs them)
 
   // ---------------- props ----------------
   const YEL = '#e3c84a';
@@ -201,6 +205,7 @@
       if (t > wNew && t < wNew + .5) Ls.add(star4(ox - 30, 1660 - 640 * 1.12, 1.6 * bmp(t, wNew, wNew + .5), '#fff', t * 200) + `<circle cx="${f(ox)}" cy="${f(1660 - 640 * 1.12)}" r="${f(260 * bmp(t, wNew, wNew + .5))}" fill="url(#glowW)" opacity=".8"/>`, 'light');
       return shot(c, [[tC, ox + 110, 1190, 1.28, 'lin'], [wMan + .1, x1 + 60, 1180, 1.36, 'eo'], [tD, x1 + 50, 1175, 1.4]], Ls, { free: 1, rot: -3, dof: 0 }); }
     // the same old hoodie: the camera drops to the stain. It was power-washed with him; it steams in the noon sun
+    _ots = t > tD + .12 ? 'o' : '';
     const Ls = terrace(c, { angle: 'wide', biscuit: 0, set: { fg: 0 } }), x1 = -40, lean = sm(t, tD + .15, wH + .2);
     Ls.add(G(-330, 1640, 1.25, -16 * lean + sin(c.T * 3) * 1.5 * lean, plant(0, 0, 1, c.T)), 'mid');
     Ls.add(G(x1, 1660, 1.12, 0, OW(q => ({ expr: 'smug', chest: 1 - sm(q, wH, wH + .3), armL: 'hip', armR: 'hip', look: [8, -2], life: 1 }), c)), 'act');
@@ -212,6 +217,7 @@
   // WORKS: he sits, he smiles, she needs a hand over her eyes. "Wow, your smile!"
   const two = (k = 1) => CAM.frame(550, 1044, 1.26 * k, 860);
   const works = c => { const t = c.t, wS = c.w('smiles'), say = c.say('wow'), tB = say.t < 0 ? 9 : 0, t1 = c.t - say.t, tZ = t1 - .08, tO = t1 + 1.5, cut = t >= tZ ? (t >= tO ? 2 : 1) : 0;
+    _ots = cut === 1 ? 'o' : cut === 2 ? 'z' : '';
     const Ls = terrace(c, { nb: 1, biscuit: 0 });
     const gl = bmp(t, wS, wS + .7);
     Ls.add(G(OP[0], OP[1], 1, 0, OW(q => ({ ...A.sitDown(q, -.25), sit: q > .3 ? 1 : undefined, ...act(q, [[0, 'nervous'], [wS - .05, 'grin', .16], [tZ + .2, 'shy'], [tO, 'love', .2]]), turn: .35, ...A.gaze(q, [[0, [200, -400]], [wS - .1, [520, -610]]]),
@@ -225,6 +231,7 @@
   // =====================================================================================================
   // FOUR: her habit is the problem. She leans in. One foot. And sniffs.
   const four = c => { const t = c.t, wW = c.w('works'), wF = c.w('For'), w4 = c.w('four'), E0 = c.end, tB = E0 - .04, s1 = E0 + .12, s2 = E0 + .58, ln = sm(t, wW + .1, wF + .3);
+    _ots = t >= tB ? 'o' : t > wF + .5 ? 'oz' : '';
     const Ls = terrace(c, { nb: 1, biscuit: 0, daisy: { look: -.5 * sm(t, w4, E0) } });
     const tw = q => bmp(q, s1, s1 + .22) + bmp(q, s2, s2 + .22);
     Ls.add(G(OP[0] - 30 * ln, OP[1], 1, 0, OW(q => ({ sit: 1, ...act(q, [[0, 'love'], [wW + .3, 'happy'], [wF, 'nervous', .2], [w4 + .2, 'worried']]), turn: .35, lean: -9 * ln, blush: 1, sweat: q > w4, ...A.gaze(q, [[0, [520, -610]], [wF + .1, [60, -380]], [wF + .5, [400, -600]], [w4 + .25, [60, -380]], [E0, [380, -600]]]),
@@ -241,6 +248,7 @@
   // FAINT: the smallest witness gets the close-up. Then Zoe's question.
   const faint = c => { const t = c.t, wT = c.w('table'), wFl = c.w('flower'), wFa = c.w('faints'), say = c.say('pizza'), t1 = t - say.t, tB = t1 - .14, wP = t1 + 1.68;
     const dz = { look: -sm(t, .12, .4), cough: t - (wT - .08), brow: sm(t, wFl, wFl + .22) * (1 - sm(t, wFa, wFa + .15)), faint: eo(seg(t, wFa, wFa + .3)) + ring2(t - wFa - .3, 20, 7) * .06 };
+    _ots = t < tB ? 'oz' : 'o';
     const Ls = terrace(c, { nb: 1, biscuit: 0, daisy: dz });
     Ls.add(G(OP[0] - 30, OP[1], 1, 0, OW(q => ({ sit: 1, ...act(q, [[0, 'worried'], [wFa + .3, 'shocked', .15], [tB, 'awkward']]), turn: .35, lean: -9, sweat: 1, ...A.gaze(q, [[0, [380, -600]], [wT, [140, -330]], [tB + .3, [420, -600]]]), armL: 'hold', armR: [230, -480, 250, -600], itemR: G(0, 0, 1, sin(q * 22) * 24 * (1 - sm(q, wFa, wFa + .3)), R(-40, -120, 80, 120, 8, '#2c2a3a', 5) + T('MENU', 0, -52, 22, '#ffd23f', { sw: 0 })), shrug: 12 }), c)), 'act');
     Ls.add(G(ZP[0] - 70 * (1 - sm(t, tB, tB + .5)), ZP[1], 1, 0, zoe(q => ({ sit: 1, ...act(q, [[0, 'confused'], [wFa + .35, 'surprised', .15], [tB + .1, 'think'], [t1 + .55, 'suspicious'], [wP + .1, 'disgusted', .2]]), turn: -.45 + .3 * sm(q, wP - .1, wP + .2), lean: -11 * (1 - sm(q, tB, tB + .5)) + 7 * sm(q, wP - .1, wP + .2), talk: say,
@@ -255,6 +263,7 @@
   // STAIN: the narrator answers her question. Otis blames the flower, then invents THE TURTLE.
   const stainS = c => { const t = c.t, wD = c.w('does'), wIt = c.w('It'), wY = c.w('2021'), E0 = c.end, tB = wIt - .1, tC = E0 + .06, tPt = E0 + .2, tTu = E0 + .95;
     const tk = sm(t, tTu, tTu + .22) + ring2(t - tTu - .22, 26, 8) * .05;
+    _ots = t >= tB - .1 && t < tC ? 'oz' : '';
     const Ls = terrace(c, { nb: 1, daisy: { faint: 1 }, bx: 1210, biscuit: q => ({ expr: q > tC + .3 ? 'shock' : 'judge', look: [-8, 0], paw: q > tC + .5 ? 'eyes' : undefined, ...A.earTwitch(q, tC + .2, { side: 1 }), ...A.tailFlick(q, tTu) }) });
     Ls.add(G(OP[0] - 30, OP[1], 1, 0, OW(q => ({ sit: 1, ...act(q, [[0, 'awkward'], [wD + .1, 'shut', .15], [tB, 'worried'], [tC, 'think', .15], [tPt, 'suspicious', .12], [tTu - .25, 'panicked', .15]]), turn: .35 - .35 * sm(q, 0, .3) + .35 * sm(q, tC, tC + .2), sweat: 1, lean: -9 * (1 - sm(q, tC, tC + .3)),
       ...A.gaze(q, [[0, [420, -600]], [.3, [-300, -600]], [.55, [420, -620]], [.8, [0, -300]], [tC, [200, -900]], [tPt, [150, -330]], [tPt + .45, [440, -600]], [tTu - .2, [0, -600]]]), headY: 12 * bmp(q, wD + .12, wD + .4) - 14 * bmp(q, tC, tPt), shrug: 12 + 10 * tk,
@@ -272,6 +281,7 @@
   const coin = (r = 0, sq = 1) => G(0, 0, [sq, 1], r, C(0, 0, 13, '#ffd23f', 4) + C(0, 0, 7, 'none', 3, 'stroke="#c9960c"'));
   const flyS = c => { const t = c.t, wSm = c.w('smell'), wBr = c.w('brings'), wT = c.w('tenant'), E0 = c.end, tL = wBr + .1, tFl = wT + .2, tCo = E0 - .1, b1 = E0 + .1, b2 = E0 + .34, b3 = E0 + .56, tSl = E0 + .78, tSt = E0 + 1.12;
     const OX = OP[0] - 30, hx = OX + 40, hy = OP[1] - 96 - 650, out = sm(t, tSl - .04, tSl + .12);
+    _ots = t < tCo ? 'z' : t < tSl + .15 ? 'oz' : '';
     const Ls = terrace(c, { nb: 1, biscuit: 0, daisy: { faint: 1 }, rip: bmp(t, tSt, tSt + .6) });
     // the tenant: in along the dotted trail, three loops of inspection, landing on the hood
     const path = q => { const k = eio(seg(q, .05, tL)); return q < tL ? [lerp(1250, hx, k) + sin(k * 9) * 90 * (1 - k), lerp(380, hy - 14, k) + cos(k * 11) * 70 * (1 - k)] : [hx + (q > tCo ? 0 : 0), hy - 14 - abs(ring2(q - tL, 22, 7)) * 16]; };
@@ -286,8 +296,8 @@
       + (cp && !slapped ? G(cp[0], cp[1], 1.5, 0, coin(cp[2], abs(cos(t * 30)))) : '') + [b1, b2, b3].map((b, i) => t > b && t < b + .2 ? star4([OX + 150, 620, 650][i], [1150, 1372, 1372][i], .7 * bmp(t, b, b + .2), '#ffd23f', t * 300) : '').join('')
       + (t > tSl && t < tSl + .25 ? [0, 1, 2, 3, 4].map(i => G(680, 1370, 1, -150 + i * 30, L(`M0,${f(-60 - (t - tSl) * 200)} v-34`, S, 7))).join('') : '')
       , 'front');
-    const keys = t < tCo ? [[0, hx + 150, hy + 60, 1.5, 'eo'], [wSm, hx + 60, hy + 50, 1.95], [tL, hx + 30, hy + 40, 2.3], [tCo, hx + 30, hy + 40, 2.45]]
-      : [[tCo, hx + 30, hy + 40, 2.45, 'eio'], [b2, 560, 1290, 2.0], [tSl, 600, 1300, 2.1, 'eo'], [tSl + .3, ...two(1.06)], [c.d, ...two(1.1)]];
+    const keys = t < tCo ? [[0, hx + 150, hy + 175, 1.35, 'eo'], [wSm, hx + 60, hy + 165, 1.55], [tL, hx + 30, hy + 160, 1.7], [tCo, hx + 30, hy + 158, 1.75]]
+      : [[tCo, hx + 30, hy + 158, 1.75, 'eio'], [b2, 560, 1290, 2.0], [tSl, 600, 1300, 2.1, 'eo'], [tSl + .3, ...two(1.06)], [c.d, ...two(1.1)]];
     return shot(c, keys, Ls, { handheld: .2, dof: 0, shake: [tSt, .4, 10] }); };
 
   // =====================================================================================================
@@ -295,6 +305,7 @@
   const CH = [545, 1600, 1.25, 1], TOOTH = [34, -628];
   const shade = x => G(x, 1250, 1.8, 0, `<path d="M-330,1200 V-60 Q-330,-150 -200,-170 Q-190,-420 0,-420 Q190,-420 200,-170 Q330,-150 330,-60 V1200Z" fill="#1a1430" opacity=".4"/>`);
   const shadowS = c => { const t = c.t, wS = c.w('shadow'), tB = .98, sx = K(t, [[0, 2100], [.95, 1000, eo], [1.75, 560, eo]]), up = K(t, [[tB, 0], [wS, .35, eo], [wS + .3, .7, eo], [wS + .62, 1, eo]]);
+    _ots = t < tB ? 'oz' : '';
     const Ls = terrace(c, { nb: 1, biscuit: 0, daisy: { faint: 1 }, rip: min(1, .35 + bmp(t, .2, .75) + bmp(t, wS + .25, wS + .8)) });
     Ls.add(G(OP[0] - 30, OP[1], 1, 0, OW(q => ({ sit: 1, ...act(q, [[0, 'awkward'], [tB + .1, 'worried', .15], [wS + .3, 'scared', .15]]), turn: .3, sweat: 1, shrug: 16 * up, sq: 1 - .05 * up, ...A.gaze(q, [[0, [440, -600]], [tB + .1, [560, -760]], [wS, [420, -1000]], [wS + .3, [330, -1250]], [wS + .62, [280, -1500]]]), armL: 'hold', armR: 'hold', bodyExtra: flagL }), c)), 'act');
     Ls.add(G(ZP[0], ZP[1], 1, 0, zoe(q => ({ sit: 1, ...act(q, [[0, 'awkward'], [tB + .2, 'surprised', .15], [wS + .5, 'happy', .2]]), turn: -.3 + .1 * up, ...A.gaze(q, [[0, [-460, -600]], [tB + .2, [200, -760]], [wS + .1, [-100, -1050]], [wS + .4, [-200, -1400]]]), armL: 'hold', armR: 'hold' }), c)), 'act');
@@ -311,6 +322,7 @@
       Ls.add(sparkles(c.T, 540, 620, 430, 7), 'front');
       return shot(c, [[0, 540, 1620, 1.25, 'eo'], [.6, 540, 800, 1.18], [tB, 540, 740, 1.28]], Ls, { free: 1, rot: -3 }); }
     const hk = eo(seg(t, tUp, tUp + .3)) + ring2(t - tUp - .3, 20, 7) * .08, H = [lerp(-196, -200, hk), lerp(-517, -700, hk)], grab = t > tG, gk = seg(t, tG, tUp + .3), hw = hangAt(H, 1 - sm(t, tUp, tUp + .25));
+    _ots = t >= tC && t < tD ? 'cz' : '';
     const Ls = terrace(c, { nb: 1, biscuit: 0, daisy: { faint: 1 } });
     Ls.add(G(CH[0], CH[1], CH[2], 0, chad(q => { const o = { ...act(q, [[0, 'smug'], [tB + .5, 'happy', .15], [tC, 'smug'], [tD, 'grin', .15]]), ...A.gaze(q, [[0, [300, -500]], [tC, [300, -500]], [tD - .1, [-260, -480]]]), talk: say, chest: sin(q * 16) * .4 * bmp(q, tB + .1, tB + .7), tilt: -8 * sm(q, tD, tG) };
       if (q < tC + .2) { o.armR = AK(q, [[tB, 'hip'], [tB + .25, 'point'], [tC, 'point']]); o.armL = AK(q, [[tB, 'hip'], [tB + .3, 'point'], [tC, 'point']]); o.handR = 'point'; o.handL = 'point'; }
@@ -333,6 +345,7 @@
     const dk = seg(t, tDr, tTh), held = t < tDr, hw = hangAt(H(t)), ox = held ? hw[0] : lerp(hw[0], OX, eo(dk)), oy = held ? hw[1] : lerp(hw[1], OP[1], dk * dk) - (t > tTh ? abs(ring2(t - tTh, 18, 7)) * 26 : 0);
     const jk = seg(t, tJ, tCr), onCh = t >= tCr, wob = onCh ? ring2(t - tCr, 13, 1.1) * 7 + sin(t * 31) * 1.2 : 0, cx = lerp(CH[0], 1030, eio(jk)), cy = lerp(CH[1], 1452, jk) - sin(jk * PI) * 330;
     const nose = [CH[0] + 2, CH[1] - 668 * CH[2]];
+    const ecu = t >= tB && t < tC; _ots = t >= tO ? 'cz' : t >= tZ ? 'co' : '';
     const Ls = terrace(c, { nb: 1, biscuit: 0, daisy: { faint: 1 }, rip: bmp(t, tTh, tTh + .5) + bmp(t, tCr, tCr + .5) });
     Ls.add(`<g transform="rotate(${f(wob)} 1030 1640)">` + SET.cafeChair(1030, 1, '#3d8c86') + '</g>', 'mid');
     Ls.add(`<g transform="rotate(${f(wob)} 1030 1640)">` + G(cx, cy, CH[2], 0, chad(q => { const o = { ...act(q, [[0, 'grin'], [wH, 'smug'], [tB + .15, 'confused', .15], [wOne + .1, 'scared', .2], [tC, 'scream', 'snap'], [sayT + 2.4, 'scared', .2]]), talk: say, shiver: q > wOne + .2 ? 1 : 0, sweat: q > wOne ? 1 : 0, chest: q < tB ? rep(q) * .5 : 0,
@@ -340,9 +353,9 @@
       if (q < tDr) { o.armL = RIG.reach(H(q)[0], H(q)[1], -1); o.handL = 'fist'; o.armR = q < tB ? AK(q, [[0, 'hip'], [wH - .3, 'hip'], [wH, 'flex']]) : 'hip'; }
       else { o.armL = AK(q, [[tDr, 'up'], [tJ, 'startle'], [tCr, 'guard']]); o.armR = AK(q, [[tDr, 'up'], [tJ, 'startle'], [tCr, 'guard']]); o.handL = 'open'; o.handR = 'open'; }
       return o; }, c)) + '</g>', 'mid');
-    Ls.add(G(ox, oy, 1, held ? sin(t * 8.6) * 6 : 0, OW(q => ({ sit: q < tDr ? 0 : sm(q, tDr, tTh), ...act(q, [[0, 'deadpan'], [tB, 'worried'], [tDr, 'shocked', 'snap'], [tTh + .1, 'dizzy', .15], [tCr + .2, 'confused', .2], [tZ + .5, 'surprised', .2], [tO + .15, 'shy', .25]]), shrug: q < tDr ? 26 : 6, turn: q > tCr ? .3 : 0,
+    if (!ecu) Ls.add(G(ox, oy, 1, held ? sin(t * 8.6) * 6 : 0, OW(q => ({ sit: q < tDr ? 0 : sm(q, tDr, tTh), ...act(q, [[0, 'deadpan'], [tB, 'worried'], [tDr, 'shocked', 'snap'], [tTh + .1, 'dizzy', .15], [tCr + .2, 'confused', .2], [tZ + .5, 'surprised', .2], [tO + .15, 'shy', .25]]), shrug: q < tDr ? 26 : 6, turn: q > tCr ? .3 : 0,
       ...A.gaze(q, [[0, 'cam'], [tB, [300, -700]], [tTh + .2, [0, -600]], [tCr + .1, [700, -900]], [tZ + .4, [460, -620]]]), armL: q < tDr ? 'limp' : 'hold', armR: q < tDr ? 'limp' : 'hold', bodyExtra: flagL, blush: q > tO + .2 ? 1 : 0, headExtra: q > tDing && q < tDing + .5 ? star4(TOOTH[0], TOOTH[1], .42 * bmp(q, tDing, tDing + .5), '#fff', q * 200) : '' }), c)), 'act');
-    Ls.add(G(ZP[0], ZP[1], 1, 0, zoe(q => ({ sit: 1, ...act(q, [[0, 'awkward'], [1.2, 'frustrated', .2], [tB, 'confused'], [tC + .1, 'shocked', .12], [tCr + .3, 'shut', .2], [snT, 'laugh', .12], [tO + .2, 'happy', .25]]), talk: sn, turn: -.3 + .6 * sm(q, tJ, tCr) - .6 * sm(q, tO - .3, tO), ...A.laugh(q, snT, { dur: 1.1 }), ...A.gaze(q, [[0, [-420, -900]], [tC, [-240, -900]], [tCr, [300, -860]], [tO - .2, [-460, -600]]]),
+    if (!ecu) Ls.add(G(ZP[0], ZP[1], 1, 0, zoe(q => ({ sit: 1, ...act(q, [[0, 'awkward'], [1.2, 'frustrated', .2], [tB, 'confused'], [tC + .1, 'shocked', .12], [tCr + .3, 'shut', .2], [snT, 'laugh', .12], [tO + .2, 'happy', .25]]), talk: sn, turn: -.3 + .6 * sm(q, tJ, tCr) - .6 * sm(q, tO - .3, tO), ...A.laugh(q, snT, { dur: 1.1 }), ...A.gaze(q, [[0, [-420, -900]], [tC, [-240, -900]], [tCr, [300, -860]], [tO - .2, [-460, -600]]]),
       ...(q < tB ? A.facepalm(q, 1.0) : {}), armL: q < tB + .2 ? undefined : AK(q, [[tB + .2, 'hold'], [tCr + .3, 'hold'], [tCr + .55, 'cheek'], [tO, 'cheek'], [tO + .3, 'hold']]), armR: 'hold' }), c)), 'act');
     // the tenant: out of the hood, across to the nose, round and round the trainer, home
     const fp = q => { const a = [ox - 215, oy - 700], k1 = eio(seg(q, wH + .5, wOne - .05)); if (q < wH + .5) return [a[0], a[1] - 30 * pop(q, wH, .25)]; if (q < tC) return [lerp(a[0], nose[0], k1) + sin(k1 * PI * 3) * 70 * (1 - k1), lerp(a[1], nose[1] - 8, k1) - sin(k1 * PI) * 150];
@@ -351,7 +364,7 @@
     if (t > tTh && t < tTh + .3) Ls.add([-1, 1].map(m => E(OX + m * (90 + (t - tTh) * 400), 1650, 40, 22, '#e9dcc0', 0, `opacity="${f(1 - (t - tTh) / .3)}"`)).join(''), 'front');
     let keys;
     if (t < tB) keys = [[0, ...CAM.frame(400, 800, 1.1, 800)], [tB, ...CAM.frame(400, 800, 1.14, 800)]];
-    else if (t < tC) keys = [[tB, ...CAM.cu(CH, 1.0)], [wOne - .1, ...CAM.cu(CH, 1.1), 'eio'], [wOne + .25, nose[0], nose[1] + 10, 3.1], [tC, nose[0], nose[1] + 10, 3.3]];
+    else if (t < tC) keys = [[tB, ...CAM.cu(CH, 1.0)], [wOne - .1, ...CAM.cu(CH, 1.1), 'eio'], [wOne + .25, nose[0], nose[1] + 90, 2.15], [tC, nose[0], nose[1] + 90, 2.25]];
     else if (t < tZ) keys = [[tC, ...CAM.frame(600, 960, .92, 900)], [tJ, ...CAM.frame(620, 960, .92, 900), 'eio'], [tCr, ...CAM.frame(730, 930, .96, 900)], [tZ, ...CAM.frame(740, 930, 1.0, 900)]];
     else if (t < tO) keys = [[tZ, ...CAM.cu(ZP, .86)], [tO, ...CAM.cu(ZP, .96)]];
     else keys = [[tO, ...CAM.cu([OX, OP[1], 1, 1], .86)], [c.d, ...CAM.cu([OX, OP[1], 1, 1], .98)]];
@@ -365,7 +378,7 @@
         + bigFly(-250 - ((c.T * 40) % 60), -960 - ((c.T * 40) % 60) * .4, 2.2, c.T, { case: 1 }) + G(-200, -930, 1, 0, P('M0,0 q-9,16 0,22 q9,-6 0,-22Z', '#7fd8ff', 3)),
       icon: c => G(0, 0, 1, 0, C(0, 0, 44, '#fff', 8) + C(0, 0, 28, '#7fd8ff', 6) + P('M-18,0 q9,-12 18,0 q9,12 18,0', 'none', 6, 'stroke="#fff"')) },
     b: { word: 'FLY', col: '#9be564', sub: 'Stink stays. Chad trembles.', ill: { s: .52, y: -120 },
-      draw: c => G(300, -40, .62, 0, chad(q => ({ expr: 'scared', armR: 'guard', armL: 'guard', shiver: 1, sweat: 1, crouch: .3, lookAt: [-400, -900] }), c)) + OW(q => ({ expr: 'smug', armR: 'hip', armL: 'hip', stink: 1, bodyExtra: flagL, look: [6, 0] }), c)
+      draw: c => G(300, -40, .62, 0, chad(q => ({ expr: 'scared', armR: 'guard', armL: 'guard', shiver: 1, sweat: 1, crouch: .3, lookAt: [-400, -900] }), c)) + OW(q => ({ expr: 'smug', armR: 'hip', armL: 'hip', stink: 1, look: [6, 0] }), c)
         + bigFly(-215 + sin(c.T * 5) * 12, -720 + cos(c.T * 7) * 10, 2.4, c.T, {}),
       icon: c => G(0, 0, 1.9, 0, fly(0, 0, 1, c.T)) } };
   const choice = c => vote(c, V, 0), optA = c => vote(c, V, 1), optB = c => vote(c, V, 2), outro = c => vote(c, V, 3);
@@ -374,6 +387,7 @@
   // TEASE: tomorrow in one picture. Zoe already dances; Otis is pulled up; the chair gives its opinion of Chad.
   const tease = c => { const t = c.t, wO = c.w('Otis'), wD = c.w('dance'), wC = c.w('Chad'), wCo = c.w('coming'), E0 = c.end, tB = wC - .14, tCk = wCo + .12, t0 = E0 + .45, OX = OP[0] - 30;
     const up = sm(t, wO - .1, wO + .3), fall = max(0, t - tCk - .08), wob = t < tCk ? sin(t * 26) * 1.6 + 5 * bmp(t, wC, wC + .5) : 0;
+    _ots = t < tB || t > tCk + .1 ? 'c' : 'oz';
     const Ls = terrace(c, { nb: 1, biscuit: 0, daisy: { faint: 1 }, rip: bmp(t, tCk + .3, tCk + .8) });
     Ls.add(`<g transform="rotate(${f(wob + min(fall * 160, 62))} 1080 1640)">` + SET.cafeChair(1030, 1, '#3d8c86') + '</g>', 'mid');
     Ls.add(G(1030 + fall * 60, 1452 + min(fall * fall * 2600, 520), CH[2], wob + min(fall * 110, 40), chad(q => ({ ...act(q, [[0, 'scared'], [tB + .15, 'grin', .15], [tCk, 'shocked', 'snap']]), shiver: q < tB ? 1 : .3, sweat: 1, crouch: .45, tip: 1, ...A.gaze(q, [[0, [-500, -300]], [tB + .1, 'cam']]),
@@ -387,6 +401,7 @@
     if (fall > .28 && fall < .6) Ls.add([-1, 1].map(m => E(1100 + m * (90 + (fall - .28) * 500), 1650, 60, 30, '#e9dcc0', 0, `opacity="${f(1 - (fall - .28) / .32)}"`)).join(''), 'front');
     const keys = t < tB ? [[0, ...two(1.02)], [wO, ...two(1.0), 'eio'], [wO + .35, ...CAM.frame(560, 960, 1.12, 860)], [tB, ...CAM.frame(565, 950, 1.16, 860)]] : [[tB, ...CAM.frame(930, 880, 1.2, 800)], [tCk, ...CAM.frame(940, 880, 1.27, 800), 'ei'], [tCk + .35, ...CAM.frame(760, 1040, .95, 900), 'eo'], [c.d, ...CAM.frame(750, 1040, .98, 900)]];
     const art = shot(c, keys, Ls, { free: 1, handheld: .2, shake: [tCk + .36, .35, 14] });
-    return t < t0 ? art : art + endCard(c, { next: 'DAY 4', a: V.a, b: V.b, t0 }); };
-  window.ART = { hook, tv: tvS, white, cafe, works, four, faint, stain: stainS, fly: flyS, shadow: shadowS, chad: chadS, squeal: squealS, choice, optA, optB, outro, tease };
+    return t < t0 ? art : (t < t0 + .25 ? art : '') + endCard(c, { next: 'DAY 4', a: V.a, b: V.b, t0 }); };
+  const ALL = { hook, tv: tvS, white, cafe, works, four, faint, stain: stainS, fly: flyS, shadow: shadowS, chad: chadS, squeal: squealS, choice, optA, optB, outro, tease };
+  window.ART = {}; for (const k in ALL) window.ART[k] = c => { _ots = ''; return ALL[k](c); };
 })();

@@ -53,7 +53,7 @@
     { id: 'shadow', music: 'none', say: '[ominous] Then... a shadow.', pause: 0.35,
       sfx: [['stomp', 'Then', .25, .6], ['cup', 'Then', .4, .3], ['stomp', 'shadow', .3, .7], ['cup', 'end', .1, .3]] },
     { id: 'chad', music: ['tension', .75], say: "This is Chad. Zoe's trainer. And her date to the wedding.", hi: { DATE: '#ff5d5d' }, pause: 1.75,
-      sfx: [['boom', 'This', -.2, .6], ['squeak', 'Chad', .4, .5], ['squeak', 'Chad', .58, .5], ['snap', "Zoe's", .2, .4], ['scratch', 'date', -.1, .2], ['tinkle', 'wedding', .45, .9], ['vox:sup', 'end', .5], ['crunch', 'end', .62, .8], ['slideup', 'end', 1.0, .4]] },
+      sfx: [['boom', 'This', -.2, .6], ['squeak', 'Chad', .4, .5], ['snap', "Zoe's", .2, .4], ['scratch', 'date', -.1, .2], ['tinkle', 'wedding', .45, .9], ['vox:sup', 'end', .5], ['crunch', 'end', .62, .8], ['slideup', 'end', 1.0, .4]] },
     // THE TWIST: problem two solves problem three
     { id: 'squeal', music: 'main', say: 'Chad lifts four hundred pounds. He cannot handle one fly.', hi: { FLY: '#9be564' }, pause: 3.5, drop: ['He', -.1, 2.6],
       sfx: [['swish', 'lifts', 0, .6], ['swish', 'hundred', 0, .6], ['swish', 'hundred', .62, .5], ['buzz', 'He', -.25, .4], ['eyepop', 'one', -.1, .6], ['vox:bug', 'end', .2], ['thud', 'end', .42, .5], ['creak', 'end', 1.1, .7], ['wobble', 'end', 1.5, .5], ['buzz', 'end', 1.75, .35], ['vox:snort', 'end', 2.32, .8], ['ding', 'end', 2.98, .5], ['sting:love', 'end', 3.0, .5]] },
