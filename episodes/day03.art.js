@@ -190,7 +190,7 @@
     if (t < tB) {                                              // the sun, then down to the terrace
       const Ls = terrace(c, { angle: 'wide', nb: 1, bx: 1330 });
       Ls.add(G(ZP[0], ZP[1], 1, 0, zoe(q => ({ sit: 1, expr: 'calm', turn: -.3, look: [-4, 8], armR: [190, -420, 60, -400], handR: 'fist' }), c)), 'act');
-      return shot(c, [[0, 230, 330, 2.3, 'eio'], [tB, 700, 1020, 1.3]], Ls, { free: 1, dof: 0 }) + `<rect width="${W}" height="${H}" fill="#fff8d8" opacity="${f(.5 * (1 - seg(t, 0, .5)))}"/>`; }
+      return shot(c, [[0, 230, 330, 2.3, 'ei'], [tB * .5, 290, 990, 1.62, 'eo'], [tB, 700, 1020, 1.3]], Ls, { free: 1, dof: 0 }) + `<rect width="${W}" height="${H}" fill="#fff8d8" opacity="${f(.5 * (1 - seg(t, 0, .5)))}"/>`; }
     if (t < tC) {                                              // Zoe: she looks up from her doodle, and waves with her whole arm
       const Ls = terrace(c, { nb: 1, biscuit: 0 }), tw = wZ - .28;
       Ls.add(G(ZP[0], ZP[1], 1, 0, zoe(q => ({ sit: 1, ...act(q, [[tB, 'calm'], [tw, 'surprised', .18], [tw + .3, 'happy'], [wZ + .5, 'grin']]), turn: -.3 - .3 * sm(q, tw, tw + .2), ...A.gaze(q, [[tB, [-60, -380]], [tw, [-700, -620]]]),
