@@ -18,7 +18,7 @@
 //   One bar at x 40-1040, y 62-170, the same in every scene of every episode:  [chaos mark] DAY 2 /30 | GLOW-UP [10-segment meter] 8%
 //   Script fields:  EP.day (or EP.daysLeft: day = 31 - daysLeft), EP.glow = [before, after], EP.glowAt = scene id where the value changes,
 //                   scene.glowWord = narrated word that triggers the change (default 0.35 s into the scene), EP.hudFrom = scene id where the
-//                   bar first appears (it slides in once, at scene.hudWord; without hudFrom it slides in during the first 0.3 s of the
+//                   bar first appears (it drops in once, at scene.hudWord; without hudFrom it drops in during the first 0.3 s of the
 //                   episode), scene.nohud: 1 hides it for one scene.
 //   When the value changes: the number counts up for 0.9 s, the meter gets one soft pulse, and a "+8%" toast hangs under the right end of
 //   the bar for 2 s (so ART does not need its own +8% label). Otherwise the bar is perfectly still.
@@ -39,7 +39,7 @@
 //
 // STORY CHIPS (one design; all return '' outside their time window; times are scene seconds)
 //   recapChip(c, { day, word, col = yellow, label = 'YOU VOTED', t0 = .15, hold = 2.6, row = 0 })
-//        "DAY 2 | YOU VOTED [HAIR] (check)" slides in from the left under the bar. For the first seconds of Days 2+.
+//        "DAY 2 | YOU VOTED [HAIR] (check)", left-aligned under the bar (a 36 px slide with a fade, in and out). For the first seconds of Days 2+.
 //        e.g.  art + recapChip(c, { day: 2, word: 'HAIR' })
 //   statToast(c, { text, col, t0 = 0, hold = 1.8, row = 0, side = 'right' })
 //        a consequence, right-aligned under the bar. The text decides the look:
@@ -75,7 +75,8 @@
 //           waist-up inside the card; ill.s (default .62) and ill.y (default 0, px down) adjust the framing.     icon  optional small art for a
 //           round badge on the picture (drawn around 0,0, about 100 px).     bg is ignored now (one calm background for the whole series).
 //   Layout (fixed): bar y 62-170 | question or call to action y 214-346 | two cards y 372-1150 (A x 44-524, B x 556-1036; word, consequence,
-//   picture) with the OR medallion between them | rules line y 1176-1252 | subtitle zone free | nothing below y 1260.
+//   picture) with the OR medallion between the pictures | rules line y 1176-1252 (x 142-938) | subtitle zone free | nothing below y 1260.
+//   Every word sits in the upper half or left of x 940; only card edges and picture background reach the platform-button column.
 //   The card being explained is lit and slightly bigger, the other one dims; the ring around OR runs down over the whole sequence.
 //
 // QC tags   the bar and every text block of the decision screen and the cards: data-qc="hud"; chips and toasts: data-qc="text" (they float
@@ -178,7 +179,7 @@
   function recapChip(c, o = {}) {
     const e = chipEnv(c.t, o.t0 == null ? .15 : o.t0, o.hold == null ? 2.6 : o.hold); if (!e) return '';
     const items = [{ t: 'DAY ' + o.day, size: 46, fill: U.brand }, { t: o.label || 'YOU VOTED', size: 32, fill: U.mist, gap: 20 }, { plate: o.word, col: o.col, gap: 14 }, { icon: 'check', gap: 14 }];
-    return uiChip(items, { x: UI.edge - (1 - e.k) * 700 - e.out * 60, y: UI.chipY + (o.row || 0) * UI.chipStep, op: 1 - e.out });
+    return uiChip(items, { x: UI.edge - (1 - e.k) * 36, y: UI.chipY + (o.row || 0) * UI.chipStep, op: Math.min(e.k, 1 - e.out) });
   }
   function statToast(c, o = {}) {
     const e = chipEnv(c.t, o.t0 || 0, o.hold == null ? 1.8 : o.hold); if (!e) return '';
@@ -186,8 +187,8 @@
     if (m) { const up = m[1][0] === '+', col = o.col || (up ? U.good : U.bad); items = [{ icon: up ? 'up' : 'down', col }, { t: m[1], size: 46, fill: col, gap: 12 }].concat(m[2] ? [{ t: m[2], size: 36, gap: 14 }] : []); }
     else if (lv) items = [{ icon: 'dot', col: o.col || U.brand }, { t: lv[1], size: 34, fill: U.mist, gap: 14 }, { t: lv[2], size: 44, fill: o.col || U.brand, gap: 14 }];
     else items = [{ t: text, size: 40 }];
-    const left = o.side === 'left', dx = (1 - e.k) * 700 + e.out * 60;
-    return uiChip(items, { x: left ? UI.edge - dx : W - UI.edge + dx, y: UI.chipY + (o.row || 0) * UI.chipStep, anchor: left ? 'start' : 'end', op: 1 - e.out });
+    const left = o.side === 'left', dx = (1 - e.k) * 36;
+    return uiChip(items, { x: left ? UI.edge - dx : W - UI.edge + dx, y: UI.chipY + (o.row || 0) * UI.chipStep, anchor: left ? 'start' : 'end', op: Math.min(e.k, 1 - e.out) });
   }
 
   // ---------- top bar ----------
@@ -220,20 +221,21 @@
       g = lerp(gl[0], gl[1], eio(a / UI.dur.count)); pulse = a > 0 && a < UI.dur.pulse ? Math.sin(Math.PI * a / UI.dur.pulse) : 0;
       if (d && a > .15 && a < .15 + UI.dur.toast) {
         const b = a - .15, k = eo(b / UI.dur.in), out = clamp((b - UI.dur.toast + UI.dur.out) / UI.dur.out), txt = (d > 0 ? '+' : '−') + Math.abs(d) + '%', w = textW(txt, 46, 'cap', 1) + 92, B = UI.hud, col = d > 0 ? U.good : U.bad;
-        toast = qc('text', G(B.x + B.w - 12 - w, B.y + B.h + 16 - (1 - k) * 46 - out * 30, 1, 0, qcBox(0, 0, w, 72) + uiPanel(0, 0, w, 72, { fill: col, r: UI.r.m }) + G(36, 36, 1, 0, P('M0,-15 L15,8 H-15Z', S, 0)) + uiT(txt, 62, 36, 46, S, { anchor: 'start', ls: 1 }), Math.min(k, 1 - out)), txt);
+        toast = qc('text', G(B.x + B.w - 12 - w, B.y + B.h + 16 + (1 - k) * 30 - out * 14, 1, 0, qcBox(0, 0, w, 72) + uiPanel(0, 0, w, 72, { fill: col, r: UI.r.m }) + G(36, 36, 1, 0, P('M0,-15 L15,8 H-15Z', S, 0)) + uiT(txt, 62, 36, 46, S, { anchor: 'start', ls: 1 }), Math.min(k, 1 - out)), txt);
       }
     }
     let enter = 1;
     if (ep.hudFrom) { if (i === from) enter = eo((c.t - (es.hudWord ? c.w(es.hudWord) : 0)) / .4); } else if (c.T < .3) enter = eo(c.T / .3);
     const day = ep.day != null ? ep.day : 31 - (ep.daysLeft || 30);
-    return `<g data-qc="hud" data-txt="top bar" transform="translate(0 ${((1 - enter) * -(UI.hud.y + UI.hud.h + 20)).toFixed(1)})">${hud({ day, glow: g, pulse })}</g>` + toast;
+    if (enter <= 0) return '';
+    return `<g data-qc="hud" data-txt="top bar" transform="translate(0 ${((1 - enter) * -40).toFixed(1)})" opacity="${enter.toFixed(2)}">${hud({ day, glow: g, pulse })}</g>` + toast;
   }
 
   // ---------- cards ----------
   function timeCard(c, o = {}) {
     if (typeof o === 'string') o = { text: o };
     const t = c.t - (o.t0 || 0); if (t < 0 || (o.d && t >= o.d)) return '';
-    const text = o.text || 'ONE HOUR LATER', k = eo(t / .22), sweep = eio(t / .7), size = fitSize(text, 880, 124, 'cap', 4), tw = textW(text, size, 'cap', 4), ul = eo((t - .15) / .35);
+    const text = o.text || 'ONE HOUR LATER', k = eo(t / .22), sweep = eio(t / .7), size = fitSize(text, 770, 124, 'cap', 4), tw = textW(text, size, 'cap', 4), ul = eo((t - .15) / .35);
     const ticks = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, r0 = i % 3 ? 150 : 138; return L(`M${n1(Math.sin(a) * 170)},${n1(-Math.cos(a) * 170)} L${n1(Math.sin(a) * r0)},${n1(-Math.cos(a) * r0)}`, S, i % 3 ? 8 : 12); }).join('');
     const clock = `<circle r="196" cy="12" fill="${S}" opacity=".45"/>` + C(0, 0, 196, '#fff', 12) + ticks + G(0, 0, 1, sweep * 360, L('M0,18 V-140', U.bad, 12)) + G(0, 0, 1, 60 + sweep * 30, L('M0,0 V-92', S, 18)) + C(0, 0, 16, S, 0);
     return uiBg(c, [{ x: 540, y: 700, r: 520, col: U.brand, op: .12 }]) + G(540, 700, .9 + .1 * k, 0, clock, k)
@@ -244,7 +246,7 @@
     const t = c.t, day = o.day, of = o.of || 30, k = eo(t / .3), dw = textW('DAY', 150, 'cap', 6), nw = textW(String(day), 330, 'cap'), tw = dw + 30 + nw;
     let dots = ''; for (let i = 0; i < of; i++) { const done = i < day - 1, now = i === day - 1, kk = eo((t - .2 - i * .012) / .2), col = i % 10, row = Math.floor(i / 10); dots += G(-9 * 43 + col * 86, row * 74, kk * (now ? 1 + .12 * Math.sin(Math.PI * clamp((t - .7) / .6)) : 1), 0, C(0, 0, now ? 30 : 24, now ? U.brand : done ? U.good : U.track, UI.sw.thin) + (done ? L('M-8,1 l6,6 l10,-12', S, 5) : '')); }
     let s = uiBg(c, [{ x: 540, y: 640, r: 560, col: U.brand, op: .14 }]);
-    s += qc('hud', G(540, 560 + (1 - k) * 40, 1, 0, qcBox(-tw / 2, -130, tw, 400) + uiT('DAY', -tw / 2, 20, 150, '#fff', { anchor: 'start', ls: 6, sw: 26 }) + uiT(String(day), tw / 2, 0, 330, U.brand, { anchor: 'end', sw: 44 }) + uiT('OF ' + of, 0, 228, 72, U.mist, { ls: 8 }), k), 'DAY ' + day + ' OF ' + of);
+    s += qc('hud', G(540, 560 + (1 - k) * 40, 1, 0, qcBox(-tw / 2, -130, tw, 410) + uiT('DAY', -tw / 2, 20, 150, '#fff', { anchor: 'start', ls: 6, sw: 26 }) + uiT(String(day), tw / 2, 0, 330, U.brand, { anchor: 'end', sw: 44 }) + uiT('OF ' + of, 0, 228, 72, U.mist, { ls: 8 }), k), 'DAY ' + day + ' OF ' + of);
     s += G(540, 890, 1, 0, dots);
     if (o.sub) s += qc('hud', G(540, 1150, 1, 0, uiT(o.sub, 0, 0, 56, '#fff', { ls: 2, maxW: 900 }), eo((t - .4) / .3)), o.sub);
     if (o.who) s += G(540, 1800, .8 * eo((t - .15) / .3), 0, o.who);
@@ -265,13 +267,14 @@
     if (ke >= 1) return end;
     const litA = stage === 1 ? 1 : stage === 2 ? -1 : 0, litB = -litA;
     let s = uiBg(c, [{ x: V.ax + V.cardW / 2, y: 760, r: 420, col: A.col, op: litA > 0 || stage === 3 ? .3 : litA < 0 ? .06 : .16 }, { x: V.bx + V.cardW / 2, y: 760, r: 420, col: B.col, op: litB > 0 || stage === 3 ? .3 : litB < 0 ? .06 : .16 }]);
-    // top line: the question, then the call to action
+    // top line: the question, then the call to action (one QC block with the words and consequences of the two cards)
+    let head = '', top = '';
     if (stage < 3) {
       const k = first ? eo(t / UI.dur.in) : 1, q = o.q || 'WHAT DOES OTIS FIX FIRST?', kw = textW('YOU DECIDE', 30, 'cap', 3) + 40;
-      s += qc('hud', G(540, V.top - (1 - k) * 30, 1, 0, qcBox(-470, -66, 940, 132) + `<rect x="${n1(-kw / 2)}" y="-66" width="${n1(kw)}" height="46" rx="23" fill="${U.brand}" stroke="${S}" stroke-width="${UI.sw.thin}"/>` + uiT('YOU DECIDE', 0, -43, 30, S, { ls: 3 }) + uiT(q, 0, 28, 66, '#fff', { ls: 2, maxW: 940, sw: 12 }), k), q);
+      top = q; head = G(540, V.top - (1 - k) * 30, 1, 0, qcBox(-470, -66, 940, 132) + `<rect x="${n1(-kw / 2)}" y="-66" width="${n1(kw)}" height="46" rx="23" fill="${U.brand}" stroke="${S}" stroke-width="${UI.sw.thin}"/>` + uiT('YOU DECIDE', 0, -43, 30, S, { ls: 3 }) + uiT(q, 0, 28, 66, '#fff', { ls: 2, maxW: 940, sw: 12 }), k);
     } else {
       const cta = o.cta || 'COMMENT ONE WORD', k = eo(t / UI.dur.in), tw = textW(cta, 78, 'cap', 2), w = tw + 150, beat = 1 + .018 * Math.sin(c.T * 4.2);
-      s += qc('hud', G(540, V.top, (.9 + .1 * k) * beat, 0, qcBox(-w / 2, -62, w, 124) + uiPanel(-w / 2, -62, w, 124, { fill: U.brand, r: UI.r.l, sw: UI.sw.box }) + G(-w / 2 + 68, 2, 1, 0, P('M-34,-30 h68 a12,12 0 0 1 12,12 v30 a12,12 0 0 1 -12,12 h-36 l-20,20 v-20 h-12 a12,12 0 0 1 -12,-12 v-30 a12,12 0 0 1 12,-12Z', '#fff', UI.sw.line) + C(-16, -3, 5, S, 0) + C(0, -3, 5, S, 0) + C(16, -3, 5, S, 0)) + uiT(cta, -w / 2 + 122, 0, 78, S, { anchor: 'start', ls: 2 }), k), cta);
+      top = cta; head = G(540, V.top, (.9 + .1 * k) * beat, 0, qcBox(-w / 2, -62, w, 124) + uiPanel(-w / 2, -62, w, 124, { fill: U.brand, r: UI.r.l, sw: UI.sw.box }) + G(-w / 2 + 68, 2, 1, 0, P('M-34,-30 h68 a12,12 0 0 1 12,12 v30 a12,12 0 0 1 -12,12 h-36 l-20,20 v-20 h-12 a12,12 0 0 1 -12,-12 v-30 a12,12 0 0 1 12,-12Z', '#fff', UI.sw.line) + C(-16, -3, 5, S, 0) + C(0, -3, 5, S, 0) + C(16, -3, 5, S, 0)) + uiT(cta, -w / 2 + 122, 0, 78, S, { anchor: 'start', ls: 2 }), k);
     }
     // option cards
     const card = (O, x0, lit, key, delay) => {
@@ -291,15 +294,15 @@
         + lines.map((l, j) => uiT(l, cw / 2, hh + 8 + V.subH / 2 + (j - (lines.length - 1) / 2) * lh, 38, '#fff', { font: 'ui' })).join('');
       if (dim) g += `<rect x="0" y="0" width="${cw}" height="${ch}" rx="${UI.r.l}" fill="${U.panel}" opacity=".58"/>`;
       if (on || pulse > 0) g += `<rect x="-11" y="-11" width="${cw + 22}" height="${ch + 22}" rx="${UI.r.l + 10}" fill="none" stroke="${on ? '#fff' : O.col}" stroke-width="7" opacity="${on ? 1 : (pulse * .8).toFixed(2)}"/>`;
-      return qc('hud', G(x0 + cw / 2, V.cardY + ch / 2 + (1 - k) * 90, sc, 0, G(-cw / 2, -ch / 2, 1, 0, g), k), O.word + ': ' + (O.sub || ''));
+      return G(x0 + cw / 2, V.cardY + ch / 2 + (1 - k) * 90, sc, 0, G(-cw / 2, -ch / 2, 1, 0, g), k);
     };
-    s += card(A, V.ax, litA, 'A', .1) + card(B, V.bx, litB, 'B', .22);
+    s += qc('hud', qcBox(V.ax + 20, V.top - 66, V.bx + V.cardW - V.ax - 40, V.cardY + V.headH + V.subH - 10 - V.top + 66) + head + card(A, V.ax, litA, 'A', .1) + card(B, V.bx, litB, 'B', .22), top + ' ' + A.word + ' / ' + B.word);
     // OR medallion with the countdown ring
     const km = first ? eo((t - .4) / .25) : 1, pr = voteProg(c, stage), rr = 50, len = 2 * Math.PI * rr, tick = (c.T % 1), tk = 1 + .05 * Math.max(0, 1 - tick * 5);
     s += qc('hud', G(540, V.cardY + V.headH + V.subH + 250, km * tk, 0, C(0, 0, 60, U.panel, UI.sw.box) + `<circle r="${rr}" fill="none" stroke="${U.track}" stroke-width="9"/><circle r="${rr}" fill="none" stroke="${pr > .75 ? U.bad : U.brand}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${n1(len * (1 - pr))} ${n1(len)}" transform="rotate(-90)"/>` + uiT('OR', 0, 1, 44, '#fff', { ls: 1 })), 'OR');
     // rules
-    const kr = first ? eo((t - .55) / UI.dur.in) : 1, r1 = 'MOST VOTES WINS', r2 = 'EVERY CHANGE IS PERMANENT', rs = 36, w1 = textW(r1, rs, 'cap', 2), w2 = textW(r2, rs, 'cap', 2), rw = w1 + w2 + 54 + 56;
-    s += qc('hud', G(540, V.rulesY + (1 - kr) * 20, 1, 0, qcBox(-rw / 2, -38, rw, 76) + uiPanel(-rw / 2, -38, rw, 76, { r: 38 }) + uiT(r1, -rw / 2 + 28, 0, rs, U.brand, { anchor: 'start', ls: 2 }) + C(-rw / 2 + 28 + w1 + 27, 0, 6, U.line, 0) + uiT(r2, -rw / 2 + 28 + w1 + 54, 0, rs, '#fff', { anchor: 'start', ls: 2 }), kr), r1 + ' / ' + r2);
+    const kr = first ? eo((t - .55) / UI.dur.in) : 1, r1 = 'MOST VOTES WINS', r2 = 'EVERY CHANGE IS PERMANENT', rs = 34, w1 = textW(r1, rs, 'cap', 2), w2 = textW(r2, rs, 'cap', 2), rw = w1 + w2 + 54 + 56, rk = Math.min(1, 796 / rw);
+    s += qc('hud', G(540, V.rulesY + (1 - kr) * 20, rk, 0, qcBox(-rw / 2, -38, rw, 76) + uiPanel(-rw / 2, -38, rw, 76, { r: 38 }) + uiT(r1, -rw / 2 + 28, 0, rs, U.brand, { anchor: 'start', ls: 2 }) + C(-rw / 2 + 28 + w1 + 27, 0, 6, U.line, 0) + uiT(r2, -rw / 2 + 28 + w1 + 54, 0, rs, '#fff', { anchor: 'start', ls: 2 }), kr), r1 + ' / ' + r2);
     if (ending) s += `<g opacity="${ke.toFixed(2)}">${end}</g>`;
     return s;
   }

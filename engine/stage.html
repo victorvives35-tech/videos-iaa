@@ -127,7 +127,7 @@
     zoom: { pre: 4, post: 4, draw: x => x.before ? blur('trBlur', 26 * x.a * x.a, 26 * x.a * x.a, about(pt(x.es.from), 1 + 2.6 * x.a * x.a * x.a, x.A())) + cover('#fff', .25 * x.a * x.a)
       : blur('trBlur', 26 * (1 - x.b) ** 2, 26 * (1 - x.b) ** 2, about(pt(x.es.to), 1 + 2.6 * (1 - eo(x.b)), x.B())) + cover('#fff', .25 * (1 - x.b) ** 2) },
     // iris: closes on a point of the old shot (from) and opens on a point of the new one (to). The end of a gag, a look, a detail
-    iris: { pre: 5, post: 5, draw: x => { const p = x.before ? pt(x.es.from) : pt(x.es.to), R = Math.hypot(Math.max(p[0], 1080 - p[0]), Math.max(p[1], 1920 - p[1])) + 20, r = Math.max(0, R * (x.before ? 1 - eio(x.a) * .985 : .015 + eio(x.b) * .985) * (x.before && x.a > .99 ? 0 : 1));
+    iris: { pre: 5, post: 5, draw: x => { const p = x.before ? pt(x.es.from) : pt(x.es.to), R = Math.hypot(Math.max(p[0], 1080 - p[0]), Math.max(p[1], 1920 - p[1])) + 20, r = R * (x.before ? Math.pow(1 - x.a, .9) : Math.pow(x.b, 1.2));
       return `<rect width="1080" height="1920" fill="${S}"/><clipPath id="trIris"><circle cx="${p[0]}" cy="${p[1]}" r="${r.toFixed(1)}"/></clipPath><g clip-path="url(#trIris)">${x.before ? x.A() : x.B()}</g><circle cx="${p[0]}" cy="${p[1]}" r="${r.toFixed(1)}" fill="none" stroke="${x.es.col || '#ffd23f'}" stroke-width="12"/>`; } },
     // dip to colour: time passes (col: default the dark panel colour)
     dip: { pre: 4, post: 5, draw: x => x.before ? x.A() + cover(x.es.col || PANEL, eio(x.a * 1.1)) : x.B() + cover(x.es.col || PANEL, 1 - eio(x.b)) },
