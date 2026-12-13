@@ -18,10 +18,7 @@
     sup: ['chad', '[smug] Sup, little man.'],
     bug: ['chad', '[shrieking in panic, very high pitched] Bug! Bug! BUG!', { 'BUG!': '#ff5d5d' }],
   },
-  // the decision screen (the art adds the pictures)
-  vote: { q: 'WASH IT, OR WEAPONIZE IT?', next: 'DAY 4', end: 0,
-    a: { word: 'HOODIE', col: '#7fd8ff', sub: 'Fresh smell. Fly evicted.' },
-    b: { word: 'FLY', col: '#9be564', sub: 'Stink stays. Chad trembles.' } },
+  // the decision: Day 3 draws its own (a three-shot recap, then the frame splits in two); V in the art holds the two words
   scenes: [
     // COLD OPEN, no interface, no music, no narrator for 1.4 s: the jet, the cheeks, the scream. Then the receipt.
     { id: 'hook', nohud: 1, say: 'You voted TEETH.', hi: { TEETH: '#ffd23f' }, pause: 0.3,
@@ -56,10 +53,10 @@
       sfx: [['boom', 'This', -.2, .6], ['squeak', 'Chad', .4, .5], ['snap', "Zoe's", .2, .4], ['scratch', 'date', -.1, .2], ['tinkle', 'wedding', .45, .9], ['vox:sup', 'end', .5], ['crunch', 'end', .62, .8], ['slideup', 'end', 1.0, .4]] },
     // THE TWIST: problem two solves problem three
     { id: 'squeal', music: 'main', say: 'Chad lifts four hundred pounds. He cannot handle one fly.', hi: { FLY: '#9be564' }, pause: 3.5, drop: ['He', -.1, 2.6],
-      sfx: [['swish', 'lifts', 0, .6], ['swish', 'hundred', 0, .6], ['swish', 'hundred', .62, .5], ['buzz', 'He', -.25, .4], ['eyepop', 'one', -.1, .6], ['vox:bug', 'end', .2], ['thud', 'end', .42, .5], ['creak', 'end', 1.1, .7], ['wobble', 'end', 1.5, .5], ['buzz', 'end', 1.75, .35], ['vox:snort', 'end', 2.32, .8], ['ding', 'end', 2.98, .5], ['sting:love', 'end', 3.0, .5]] },
+      sfx: [['swish', .3, 0, .6], ['swish', .97, 0, .6], ['swish', 1.64, 0, .5], ['buzz', 'He', -.25, .4], ['eyepop', 'one', -.1, .6], ['vox:bug', 'end', .2], ['thud', 'end', .42, .5], ['creak', 'end', 1.1, .7], ['wobble', 'end', 1.5, .5], ['buzz', 'end', 1.75, .35], ['vox:snort', 'end', 2.32, .8], ['ding', 'end', 2.98, .5], ['sting:love', 'end', 3.0, .5]] },
     // the vote
-    { id: 'choice', cut: 'flash', say: "One hoodie. One smell. And Chad's only weakness.", hi: { WEAKNESS: '#ff5d5d' }, sfx: [['riser', 0, 0, .4]] },
-    { id: 'optA', say: 'Hoodie. Wash it, and the fly moves out.', hi: { HOODIE: '#7fd8ff' }, sfx: [['pop', 0], ['sparkle', 'Wash', .1, .25], ['sad', 'moves', .3, .18]] },
+    { id: 'choice', cut: 'flash', say: "One hoodie. One smell. And Chad's only weakness.", hi: { WEAKNESS: '#ff5d5d' }, sfx: [['riser', 0, 0, .4], ['swish', 'One#2', -.08, .5], ['buzz', 'smell', .1, .3], ['swish', 'And', -.08, .5], ['wobble', "Chad's", .2, .35]] },
+    { id: 'optA', say: 'Hoodie. Wash it, and the fly moves out.', hi: { HOODIE: '#7fd8ff' }, sfx: [['swish', 0, 0, .6], ['pop', 0, .1], ['sparkle', 'Wash', .1, .25], ['sad', 'moves', .3, .18]] },
     { id: 'optB', say: 'Or fly. Keep the stink, and the bodyguard.', hi: { FLY: '#9be564' }, sfx: [['pop', 'fly'], ['buzz', 'stink', .2, .35], ['wobble', 'bodyguard', .35, .4]] },
     { id: 'outro', say: 'One word. It is forever.', hi: { FOREVER: '#ff5d5d' }, pause: 0.2, sfx: [['ding', 'forever', .12, .5]] },
     // tomorrow, in one picture

@@ -41,16 +41,21 @@
 //   measure(s, font) -> { w, asc, desc } at 100 px;  textW(s, size, font, ls);  capH(font) (cap height / size);
 //   fitSize(s, maxW, size, font) -> size that fits;  wrapText(s, size, font, maxW) -> lines;  textReset() (stage calls it after the fonts load)
 //
-// SUBTITLES v3 (drawn by stage.html above everything; ART never draws them)
+// SUBTITLES v4 (drawn by stage.html above everything; ART never draws them)
 //   What is subtitled   the narration (TIMING.scenes[i].words) and every character line (TIMING.vox[key], with a small chip that carries
 //                       the speaker's name in the speaker's colour: SPEAKERS below, or EP.speakers = { who: ['NAME', '#colour'] }).
 //                       Reaction sounds (vox text that is only '!scream', '!chuckle' ...) are not subtitled.
 //   Look                Anton 78 px, ink outline + a soft shadow, centred on x 540, one or two balanced lines; the baseline of the LAST
 //                       line is always y 1468 (a second line sits 98 px above it), never rotated, never scaled.
-//   Chunks              by sense: a whole sentence when it fits on two lines (at most 8 words / 34 characters per line, 800 px); a longer
+//   Chunks              by sense: a whole sentence when it fits on two lines (at most 8 words / 40 characters per line, 800 px); a longer
 //                       sentence is cut at its commas, then at the cheapest word boundary. Sentences end at . ! ? ... : and dashes and at
 //                       pauses over 0.45 s. A line never ends on a / the / of / to / a number / a title (MISTER, DOCTOR) / an adjective
 //                       that belongs to the next word, and never splits a key phrase. Character lines stay on one line.
+//   Blocks (v4)         neighbouring one-line phrases of the same scene / the same character line that follow each other within
+//                       CAP.join (1.0 s) are set as ONE block of one or two lines (block at most CAP.joinDur 4.6 s), each phrase whole on
+//                       its line: "IT WORKS. / FOR FOUR SECONDS" instead of two flashes. Punctuation inside a block is shown, the last
+//                       mark of a block is dropped (! and ? stay). A phrase that follows a hold of more than CAP.reveal (0.65 s) stays
+//                       invisible, with everything after it, until it is spoken, so a punchline is not given away.
 //                       `node engine/render.js dayNN caps` prints the result (" / " marks the line break).
 //   Timing              the whole chunk appears one frame before its first word (10 px rise + fade, no pop) and stays until the next
 //                       chunk when that comes within 0.5 s; otherwise it clears 0.4 s after its last word. A finished line never crosses
@@ -191,8 +196,9 @@ const CAP = {
   size: 78, ls: 2, sw: 14, depth: 4, gap: .3,    // Anton 78 px, letter-spacing, outline stroke-width, sticker depth, word gap in em (survives the outline)
   x: 540, y: 1468, yTop: 362, maxW: 800,         // centre x, the ONE baseline (of the last line; and the baseline of cap:'top'), widest line incl. outline
   lineH: 98, oneLine: 770, maxLines: 2,          // line pitch; a chunk wider than oneLine is set on two balanced lines
-  maxWords: 8, maxChars: 34, voxChars: 24,       // phrase chunks (a character line stays on one line: its speaker chip sits above it)
+  maxWords: 8, maxChars: 40, voxChars: 24,       // phrase chunks (a character line stays on one line: its speaker chip sits above it)
   lead: 1 / 30, pop: .08, hold: .4, bridge: .5, minDur: .3, fade: .1,   // timing (seconds)
+  join: 1.0, joinDur: 4.6, reveal: .65,            // v4 blocks: phrases at most `join` s apart share a block (at most joinDur s long); after a hold over `reveal` s the phrase appears when spoken
   dim: '#cdc8dc',                                // words of the chunk that have not been spoken yet (spoken words are plain white)
 };
 const SPEAKERS = { otis: ['OTIS', '#9be564'], zoe: ['ZOE', '#ff8fc7'], sal: ['BIG SAL', '#ffd23f'], pearl: ['DR. PEARL', '#7fd8ff'], chad: ['CHAD', '#ff8a7a'], biscuit: ['MR. BISCUIT', '#ffb86b'], cat: ['MR. BISCUIT', '#ffb86b'], fly: ['THE FLY', '#c8f08a'] };
@@ -240,17 +246,37 @@ function capChunks(words, hi = {}, meta = {}) {
     const raw = String(w.w).toUpperCase(), txt = capClean(w.w), end = /(\.\.\.|[….!?:—–])["”’')\]]*$/.test(raw);
     if (!txt) { if (disp.length && end) disp[disp.length - 1].end = true; continue; }
     const bare = txt.replace(/[!?]+$/, '');
-    disp.push({ txt, bare, s: w.s, e: Math.max(w.e, w.s + .03), end, soft: /[,;:—–]["”’')\]]*$/.test(raw), col: hi[raw] || hi[txt] || hi[bare] || null });
+    disp.push({ txt, clean: txt, punc: /(\.\.\.|…)["”’')\]]*$/.test(raw) ? '...' : /,["”’')\]]*$/.test(raw) ? ',' : /\.["”’')\]]*$/.test(raw) ? '.' : /:["”’')\]]*$/.test(raw) ? ':' : '', bare, s: w.s, e: Math.max(w.e, w.s + .03), end, soft: /[,;:—–]["”’')\]]*$/.test(raw), col: hi[raw] || hi[txt] || hi[bare] || null });
   }
   const out = []; let run = [];
   disp.forEach((w, i) => { run.push(w); const nx = disp[i + 1]; if (!nx || w.end || nx.s - w.e > .45) {
     // one key phrase per sentence: the last run of highlighted words keeps its colour, earlier ones go back to white
     let k = run.length - 1; while (k >= 0 && !run[k].col) k--; if (k >= 0) { const col = run[k].col; while (k >= 0 && run[k].col === col) k--; for (; k >= 0; k--) run[k].col = null; }
     for (const ws of capSplit(run, !!meta.who)) out.push({ ...meta, words: ws, s: ws[0].s, e: ws[ws.length - 1].e }); run = []; } });
-  return out;
+  return capMerge(out);
+}
+// v4: short neighbouring phrases of one scene are set as ONE block of one or two lines (each phrase stays whole on its line), so the
+// track is not a flicker of two-word fragments. Punctuation inside a block is shown, the last mark of a block is dropped (! and ? stay).
+// A phrase that follows a hold of more than CAP.reveal seconds stays invisible until it is spoken (the punchline is not given away).
+function capMerge(pieces) {
+  const blocks = [];
+  for (const p of pieces) {
+    const lay = capLines(p.words, !!p.who), two = lay && lay.lines.length > 1, b = blocks[blocks.length - 1];
+    let done = false;
+    if (b && !b.closed && !two && p.s - b.e <= CAP.join && p.e - b.s <= CAP.joinDur) {
+      const late = p.s - b.e > CAP.reveal, last = b.lines[b.lines.length - 1], wJoin = capWidth(last.concat(p.words)) + CAP.size * .25 * (last.length ? 1 : 0);
+      const fr = late ? p.s - CAP.lead : b.from;                           // everything after a held-back phrase waits with it
+      if (wJoin <= CAP.oneLine) { last.push(...p.words); done = true; }
+      else if (b.lines.length < CAP.maxLines && capWidth(p.words) <= CAP.maxW) { b.lines.push(p.words.slice()); done = true; }
+      if (done) { b.words = b.lines.flat(); b.e = p.e; if (fr != null) { b.from = fr; p.words.forEach(w => { w.from = fr; }); } }
+    }
+    if (!done) blocks.push({ ...p, lines: two ? lay.lines.map(l => l.slice()) : [p.words.slice()], closed: two, words: p.words.slice() });
+  }
+  for (const b of blocks) { delete b.from; b.words.forEach((w, i) => { w.txt = w.clean + (i < b.words.length - 1 && !/[!?]$/.test(w.clean) ? w.punc : ''); }); delete b.closed; }
+  return blocks;
 }
 function capLayout(ch) {
-  const lay = capLines(ch.words, !!ch.who) || { lines: [ch.words] }, wMax = Math.max(...lay.lines.map(l => capWidth(l)));
+  const lay = ch.lines ? { lines: ch.lines } : capLines(ch.words, !!ch.who) || { lines: [ch.words] }, wMax = Math.max(...lay.lines.map(l => capWidth(l)));
   const z = Math.min(1, CAP.maxW / wMax), n = lay.lines.length, out = [];            // shrink only when a single long word is wider than the safe width
   lay.lines.forEach((l, li) => { let x = -capWidth(l, z) / 2 + CAP.sw * z / 2; for (const w of l) { const ww = textW(w.txt, CAP.size * z, 'sub', CAP.ls * z); out.push({ x, w: ww, dy: -(n - 1 - li) * CAP.lineH * z }); x += ww + CAP.gap * CAP.size * z; } });
   ch.lay = { z, size: CAP.size * z, w: wMax * z, n, words: out };
@@ -287,6 +313,7 @@ function capDraw(ch, T0, ep) {
   const attr = `font-family="${FONT.sub}" font-size="${size.toFixed(1)}" letter-spacing="${ls.toFixed(2)}" stroke-linejoin="round"`;
   let shadow = '', face = '';
   ch.words.forEach((w, i) => {
+    if (w.from != null && T0 < w.from) return;                            // a held-back phrase of the block: not on screen before it is spoken
     const p = L.words[i], said = T0 >= w.s - CAP.lead;                    // a word turns from soft grey to white when it is spoken; a key word takes its colour then and keeps it
     const pos = `x="${p.x.toFixed(1)}" y="${p.dy.toFixed(1)}"`;
     shadow += `<text ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${(sw + 5 * z).toFixed(1)}">${esc(w.txt)}</text>`;
