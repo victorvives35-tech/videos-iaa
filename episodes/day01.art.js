@@ -1,85 +1,383 @@
-// Day 1 drawings: one function per scene id in day01.script.js
+// Day 1 "The Envelope": drawings. One function per scene id of day01.script.js; frame(t) is a pure function of time.
 (() => {
-  const V = {
-    a: { word: 'HAIR', col: '#ffd23f', bg: '#5b2a86', sub: 'he finally faces a barber', draw: c => O1({ expr: 'worry', stink: 0, look: [0, -14] }, c.T), icon: c => scissors(0, 14, .52, 0, 16 + Math.sin(c.T * 8) * 12) },
-    b: { word: 'ROOM', col: '#7fd8ff', bg: '#0f7f8c', sub: 'he cleans up this biohazard', draw: c => O1({ expr: 'disgust', stink: 0, seed: 1, look: [10, 6] }, c.T), icon: c => broom(0, 56, .5, 14 + Math.sin(c.T * 6) * 10) },
-    next: 'DAY 2',
-  };
-  // the tenant: a fly that lives on top of Otis's head from the first shot on (world coordinates)
-  const tenant = (c, rent = 1) => bigFly(628, 652 + Math.sin(c.T * 2.4 + .6) * 5, 2.3, c.T, { case: 1, still: 0 }) + G(470, 660 + Math.sin(c.T * 2.4 + .6) * 5, rent, -10, L('M0,0 V70', S, 12) + L('M0,0 V70', '#c98b4a', 6) + R(-92, -74, 184, 80, 10, '#fff', 6) + T('RENT PAID', 0, -20, 34, '#1f9d6b', { font: 'fun', sw: 0 }));
-  // the wedding card held in two hands (front, back, or mid-flip)
-  const card = (c, flip, front, back) => { const sx = Math.abs(Math.cos(flip * Math.PI)), isBack = flip > .5, wob = Math.sin(c.T * 2.1) * 1.2;
-    return `<g filter="url(#soft)">${doorway(0)}</g><rect width="${W}" height="${H}" fill="#15131f" opacity=".45"/>` + G(540, 820 + Math.sin(c.T * 1.7) * 6, 1, wob, G(0, 0, [Math.max(.03, sx) * .88, .88], 0, R(-390, -500, 780, 1000, 30, '#fffdf6', 10) + (isBack ? back : front))
-      + L('M-520,1200 Q-470,700 -330,470', S, 150) + L('M-520,1200 Q-470,700 -330,470', '#7fae5a', 134) + L('M520,1200 Q470,700 330,470', S, 150) + L('M520,1200 Q470,700 330,470', '#7fae5a', 134) + E(-318, 440, 70, 96, '#f3c7a1', 8, 'transform="rotate(24 -318 440)"') + E(318, 440, 70, 96, '#f3c7a1', 8, 'transform="rotate(-24 318 440)"')); };
-  const front = c => R(-354, -464, 708, 928, 18, 'none', 5, 'stroke="#d4a72c"') + T('ROB & JENNA', 0, -270, 104, S, { font: 'fun', sw: 0 }) + T('are getting married!', 0, -170, 62, '#b3312e', { font: 'body', sw: 0 }) + C(-46, -20, 76, 'none', 22, 'stroke="#d4a72c"') + C(46, -20, 76, 'none', 22, 'stroke="#d4a72c"') + star4(92, -110, .7 + Math.sin(c.T * 6) * .15, '#7fd8ff', c.T * 50) + T('BEST MAN: OTIS', 0, 200, 70, S, { sw: 0 }) + T('(please shower)', 0, 276, 50, '#777', { font: 'body', sw: 0 });
-  window.ART = {
-    // ---- cold open: the camera starts on top of his head ----
-    hook: c => { const p = K(c.t, [[0, [1090, 300]], [.45, [760, 470]], [.74, [628, 652]], [.84, [628, 628]], [.96, [628, 652]]]), landed = c.t > .96, up = c.t > c.w('hair.') - .15;
-      const world = bedroom(c.T) + G(540, 1600, 1, 0, O1({ flies: 0, stink: 0, ...act(c.t, [[0, 'sleepy'], [.8, 'confused'], [c.w('hair.') - .15, 'suspicious']]), look: up ? [8, -18] : c.t > .8 ? [4, -10] : undefined, armL: 'hold', armR: 'hold', itemL: controller, hs: c.t > .74 && c.t < 1 ? 1 : 0 }, c.T)) + (landed ? tenant(c, pop(c.t, c.w('rent.') + .1, .3)) : bigFly(p[0], p[1] + Math.sin(c.t * 30) * 6, 2.3, c.T, { case: 1 }));
-      return shot(c, [[0, 640, 720, 2.1], [1.2, 590, 770, 2.0], [c.d, 560, 790, 1.9]], world); },
-    otis: c => { const tw = c.w('Otis.'), wave = c.t > tw - .1 && c.t < tw + 1.2, n = Math.round(41 * eio((c.t - c.w('forty-one') + .35) / .7));
-      const aR = AK(c.t, [[0, 'hold'], [tw - .15, 'hold'], [tw + .15, 'wave'], [tw + 1.0, 'wave'], [tw + 1.3, 'hold']]); if (wave) aR[2] += Math.sin(c.t * 16) * 26;
-      const world = bedroom(c.T) + G(430, 520, pop(c.t, c.w('forty-one') - .35) * .6, 5, R(-170, -150, 340, 300, 24, '#fff', 9) + R(-170, -150, 340, 84, 24, '#e0352f', 9) + T('DAYS INSIDE', 0, -92, 46, '#fff', { sw: 0 }) + T(String(n), 0, 110, 190, S, { sw: 0 }))
-        + G(540, 1600, 1, 0, O1({ flies: 0, stink: 0, ...act(c.t, [[0, 'suspicious'], [tw - .15, 'calm'], [c.w('forty-one'), 'awkward']]), armL: 'hold', armR: aR, itemL: controller, tilt: wave ? Math.sin(c.t * 8) * 3 : 0 }, c.T)) + tenant(c);
-      return shot(c, [[0, 560, 790, 1.9], [1.1, 540, 1010, 1.02, eo], [c.d, 540, 1000, 1.06]], world); },
-    stain: c => { const tO = c.w('older'), tE = c.end + .2, picked = c.t > tO + .32, eaten = c.t > tE + .12;
-      const aR = AK(c.t, [[0, 'down'], [tO - .1, 'down'], [tO + .3, [205, -400, 66, -388]], [tE - .35, [215, -420, 80, -420]], [tE + .1, [190, -470, 26, -590]], [tE + .5, [190, -470, 26, -590]], [tE + .8, 'down']]);
-      const world = bedroom(c.T) + G(540, 1600, 1, 0, O1({ flies: 0, stink: 0, stain: picked ? 2 : 1, ...act(c.t, [[0, 'neutral'], [tO + .32, 'think'], [tE + .12, 'happy']]), look: eaten ? undefined : [4, 16], nod: eaten ? Math.abs(Math.sin(c.t * 14)) * 8 : K(c.t, [[0, 0], [.5, 12]]), armL: 'down', armR: aR, itemR: picked && !eaten ? C(0, -34, 15, '#a8321f', 5) : '' }, c.T)) + tenant(c);
-      return shot(c, [[0, 540, 1000, 1.06], [.8, 585, 1180, 2.0], [tE - .3, 585, 1180, 2.0], [tE + .2, 560, 1010, 1.75]], world)
-        + tag('EST. 2021', 770, 620, 70, '#ff9f1c', S, -6, pop(c.t, tO - .05) * (1 - prog(c.t, tE - .3, .2))) + G(830, 560, pop(c.t, tE + .3), 6, bubble('still\ncrunchy.', 0, 0, 56)); },
-    // ---- the cat ----
-    cat: c => { const x = K(c.t, [[0, 470], [1.5, 880]]), moving = c.t < 1.5, k = eo((c.t - 1.55) / .5);
-      const world = bedroom(c.T) + G(300, 1600, .9, 0, O1({ flies: 0, ...act(c.t, [[0, 'calm'], [.7, 'sad']]), turn: K(c.t, [[0, 0], [.6, .9]]), look: [14, 8], armR: AK(c.t, [[0, 'down'], [.5, 'reach'], [1.5, 'reach'], [2.0, 'down']]), armL: 'down' }, c.T)) + bigFly(385, 760, 2, c.T, { case: 1 })
-        + (k > 0 ? `<path d="M420,1500 H${lerp(420, 750, k)}" stroke="#fff" stroke-width="12" stroke-dasharray="26 22" stroke-linecap="round"/>` + tag('SAFE DISTANCE', 585, 1440, 44, '#ffd23f', S, -2, k, 'cap') : '')
-        + G(x, 1700, 1.25, 0, cat({ expr: moving ? 'side' : 'judge', pin: 1, look: moving ? [10, 0] : [-10, 0], walk: moving ? c.t * 16 : null, tail: moving ? 6 : 2.2, tilt: moving ? 0 : -4 }, c.T));
-      return shot(c, [[0, 470, 1200, 1.18], [1.7, 600, 1250, 1.18]], world) + tag('MR. BISCUIT', 770, 660, 60, '#ff9f1c', S, 4, pop(c.t, c.w('Mister') - .1) * (1 - prog(c.t, c.d - .25, .2))); },
-    // ---- the envelope ----
-    door: c => { const tS = c.w('slides') - .25, k = eo((c.t - tS) / .8), arrived = c.t > tS + .5, ox = K(c.t, [[tS + .7, -260], [tS + 2.0, 250]], eo), walking = c.t > tS + .7 && c.t < tS + 2.0;
-      const sh = K(c.t, [[0, 900], [tS - .1, 540], [tS + .5, 540], [tS + 1.1, 120]]);
-      const world = doorway(c.T) + `<rect x="270" y="1240" width="540" height="14" fill="#fff3c4"/><rect x="${sh - 90}" y="1240" width="70" height="14" fill="#2c2a3a"/><rect x="${sh + 20}" y="1240" width="70" height="14" fill="#2c2a3a"/>`
-        + G(730, 1740, 1.1, 0, cat({ ...(arrived ? { expr: c.t < tS + 1.0 ? 'hiss' : 'side', look: [-12, 6] } : { expr: 'sleep' }), hop: arrived ? -Math.max(0, Math.sin((c.t - tS - .5) / .4 * Math.PI)) * 90 * (c.t < tS + .9 ? 1 : 0) : 0 }, c.T))
-        + (k > 0 ? envelope(540 + Math.sin(c.t * 3) * 5, lerp(1262, 1560, k), lerp(.3, 1.05, k), lerp(-40, 6, k)) + (k > .95 ? sparkles(c.T, 540, 1540, 250, 5) : '') : '')
-        + G(ox, 1640, .95, 0, O1({ flies: 1, expr: 'confused', qmark: pop(c.t, tS + 1.6), look: [14, 14], walk: walking ? c.t * 11 : null, turn: .7 }, c.T));
-      return shot(c, [[0, 540, 1130, 1.4], [tS + .2, 540, 1220, 1.4], [c.d, 500, 1260, 1.14]], world); },
-    invite: c => { const k = eo(c.t / .4), tB = c.w('best'), dash = prog(c.t, tB - .1, .5) * 1500;
-      return G(0, (1 - k) * 1400, 1, 0, card(c, 0, front(c) + `<ellipse cx="0" cy="182" rx="320" ry="64" fill="none" stroke="#e0352f" stroke-width="12" stroke-dasharray="${dash} 2000" transform="rotate(-3)"/>`)) + G(540, 1195, pop(c.t, c.w('thirty') - .05, .28) * .7, -7, R(-330, -90, 660, 180, 20, '#fffdf6', 0, 'opacity=".9"') + R(-330, -90, 660, 180, 20, 'none', 16, 'stroke="#e0352f"') + T('IN 30 DAYS', 0, 46, 130, '#e0352f', { sw: 0 })); },
-    note: c => { const f = eio((c.t - c.w('back.') + .3) / .5), tZ = c.w('Zoe.');
-      return card(c, f, front(c), G(0, -60, 1, -5, R(-310, -260, 620, 520, 6, '#fff3a6', 8) + T('Save me', 0, -100, 112, '#3d4f7c', { font: 'comic', sw: 0 }) + T('a dance?', 0, 22, 112, '#3d4f7c', { font: 'comic', sw: 0 }) + T('— Zoe', 110, 172, 124, '#e0357a', { font: 'comic', sw: 0 }) + heart(-190, 150, 1.1 * pop(c.t, tZ) * (1 + Math.sin(c.T * 8) * .06), '#ff4d7e', -14)) + R(-60, -350, 120, 50, 6, '#ff8fc7', 6, 'opacity=".9"'))
-        + (c.t > tZ ? sparkles(c.T, 540, 820, 500, 7, '#fff') + [0, 1, 2, 3, 4].map(i => { const q = ((c.t - tZ) * .5 + i / 5) % 1; return heart(200 + rnd(i) * 680, 1500 - q * 1300, .5 + rnd(i + 4) * .6, i % 2 ? '#ff4d7e' : '#ff8fb0', Math.sin(c.T * 2 + i) * 20); }).join('') : ''); },
-    // ---- Zoe ----
-    zoe: c => { const t2 = c.w('never') - .1, dream = c.t < t2, pk = dream ? pop(c.t, .1, .4) : Math.max(0, 1 - (c.t - t2) / .12);
-      let h = ''; if (dream) for (let i = 0; i < 6; i++) { const q = (c.T * .3 + i / 6) % 1; h += heart(140 + rnd(i) * 800, 1500 - q * 1000, .5 + rnd(i + 5) * .7, i % 2 ? '#ff4d7e' : '#ff8fb0', Math.sin(c.T * 2 + i) * 20); }
-      const cloud = G(590, 330, pk, 0, [[-190, 20, 120], [-70, -70, 150], [90, -60, 160], [200, 30, 120], [0, 60, 170], [120, 80, 130], [-120, 80, 130]].map(p => C(p[0], p[1], p[2], '#fff', 9)).join('') + [[-190, 20, 116], [-70, -70, 146], [90, -60, 156], [200, 30, 116], [0, 60, 166], [120, 80, 126], [-120, 80, 126]].map(p => C(p[0], p[1], p[2], '#fff', 0)).join('')
-        + `<clipPath id="th"><circle cx="0" cy="10" r="190"/></clipPath><g clip-path="url(#th)"><rect x="-200" y="-200" width="400" height="420" fill="#ffd6e6"/>${G(0, 560, .82, 0, person({ ...ZOE, expr: 'happy', armR: 'wave', tilt: Math.sin(c.T * 3) * 3 }, c.T))}</g>` + star4(-170, -110, .6, '#ffd23f', c.T * 60) + star4(190, -90, .5, '#ffd23f', -c.T * 60));
-      const world = bedroom(c.T) + (pk > 0 ? C(690, 590, 34 * pk, '#fff', 8) + C(650, 660, 20 * pk, '#fff', 7) + cloud : '') + h
-        + G(540, 1600, 1, 0, O1({ flies: 0, stink: 0, ...act(c.t, [[0, 'love'], [t2, 'shut'], [t2 + .9, 'sad']]), blush: dream ? 2 : 0, sweat: !dream, armL: AK(c.t, [[0, 'down'], [.4, 'cheek'], [t2, 'cheek'], [t2 + .3, 'down']]), armR: AK(c.t, [[0, 'down'], [.4, 'cheek'], [t2, 'cheek'], [t2 + .3, 'down']]), tilt: dream ? Math.sin(c.T * 2) * 5 : 0, sq: dream ? 1 : K(c.t, [[t2, 1], [t2 + .15, .93], [t2 + .4, 1]]) }, c.T)) + bigFly(628, 652, 2.3, c.T, { case: 1 });
-      return shot(c, [[0, 560, 800, 1.2], [t2 - .2, 560, 780, 1.26], [t2 + .4, 540, 900, 1.55]], world) + tag('WORDS SPOKEN TO ZOE: 0', 540, 420, 52, '#fff', '#e0352f', -2, pop(c.t, c.w('spoken') - .1), 'cap'); },
-    // ---- the mirror ----
-    mirror: c => { const x = K(c.t, [[0, 1050], [1.1, 540]], eo), walking = c.t < 1.1, tT = c.w('tries') - .1, tS = c.w('smile.') - .2;
-      const world = bathroom(c.T) + mirrorFrame(G(x, 1700, 1.12, 0, O1({ stink: 0, flies: 1, ...act(c.t, [[0, 'neutral'], [tT, 'determined'], [tS, 'grin']]), walk: walking ? c.t * 11 : null, armR: AK(c.t, [[0, 'down'], [tT, 'down'], [tT + .25, 'head'], [tS - .1, 'head'], [tS + .2, 'down']]), sq: K(c.t, [[tS - .3, 1], [tS - .1, .95], [tS + .1, 1.03], [tS + .3, 1]]), tilt: c.t > tS ? Math.sin(c.t * 3) * 2 : 0 }, c.T)) + (c.t > tS + .15 ? star4(600, 1050, pop(c.t, tS + .15, .25) * (1 + Math.sin(c.T * 10) * .2), '#fff7b0', c.T * 90) : '')) + sink(c.T);
-      return shot(c, [[0, 540, 900, 1.0], [tS, 540, 860, 1.08], [c.d, 540, 830, 1.2]], world); },
-    crack: c => { const t0 = c.w('quits.') - .05, sh = shake(c.t, t0, .5, 22), cy = K(c.t, [[t0 + .75, 2500], [t0 + 1.05, 1960]], back);
-      const world = G(sh[0], sh[1], 1, 0, bathroom(c.T) + mirrorFrame(G(540, 1700, 1.12, 0, O1({ stink: 0, flies: 1, ...act(c.t, [[0, 'grin'], [t0 + .15, 'shock'], [t0 + 1.0, 'cry']]), armL: AK(c.t, [[t0 + .1, 'down'], [t0 + .3, 'cheek']]), armR: AK(c.t, [[t0 + .1, 'down'], [t0 + .3, 'cheek']]) }, c.T)), prog(c.t, t0, .3)) + sink(c.T));
-      return shot(c, [[0, 540, 830, 1.2], [t0, 540, 830, 1.2], [t0 + .15, 540, 840, 1.32, eo], [c.d, 540, 860, 1.22]], world) + G(800, 460, pop(c.t, t0) * (1 - prog(c.t, t0 + .9, .2)), 12, T('CRACK!', 0, 0, 140, '#ff5d5d', { font: 'comic', sw: 26, stroke: '#fff' })) + G(250, cy, 1.7, 6, cat({ paw: 'eyes', expr: 'judge' }, c.T)); },
-    mission: c => { const tB = c.w('brand') - .2, tY = c.w('you') - .1;
-      const aR = AK(c.t, [[0, 'down'], [tB, 'down'], [tB + .22, 'fist'], [tY - .1, 'fist'], [tY + .15, 'point']]);
-      const world = bathroom(c.T) + G(40, 300, .5, -3, mirrorFrame('', 1)) + G(900, 1760, 1.2, 0, cat({ expr: c.t > tB ? 'roll' : 'judge', look: c.t > tB ? [0, -12] : [-12, 0] }, c.T))
-        + G(580, 1650, 1, 0, O1({ flies: 1, stink: 0, ...act(c.t, [[0, 'sad'], [tB, 'determined'], [tY, 'grin']]), armR: aR, armL: c.t > tY ? 'hip' : 'down', hop: -Math.max(0, Math.sin((c.t - tB) / .35 * Math.PI)) * 50 * (c.t > tB && c.t < tB + .35 ? 1 : 0), itemR: c.t > tY + .1 ? G(22, -26, 1.2, 0, R(-13, -64, 26, 70, 13, '#f3c7a1', 7)) : '' }, c.T));
-      return shot(c, [[0, 580, 1020, 1.12], [tB, 580, 1010, 1.18], [tY, 580, 990, 1.18], [tY + .3, 580, 960, 1.36, eo]], world) + G(540, 560, pop(c.t, tY, .28) * (1 + Math.sin(c.T * 9) * .03), -5, T('YOU', 0, 0, 220, '#ffd23f', { sw: 44 })); },
-    // ---- the cliffhanger ----
-    buzz: c => { const t1 = c.w("It's") - .15, up = eo((c.t - t1) / .45), tv = c.w('then...') + .1, vib = c.t > tv && c.t < t1 ? Math.sin(c.t * 80) * 5 : 0, typing = c.t > c.end + .05 && c.t < c.end + .6;
-      const m = [{ text: 'OTIS!! Best man?!', k: prog(c.t, t1 + .35, .25) }, { text: 'Video call tomorrow\nat 6?', k: prog(c.t, c.w('Video'), .25) }, { text: 'We need to plan the\nwedding dance!', k: prog(c.t, c.w('plan'), .25) }, { me: 1, text: 'sure!!', k: prog(c.t, c.end + .6, .2) }];
-      const scr = chatScreen(c.T, 'Zoe', m, (c.t > t1 + .7 && c.t < c.w('Video')) || (c.t > c.w('Video') + .5 && c.t < c.w('plan')));
-      const world = bathroom(c.T) + G(40, 300, .5, -3, mirrorFrame('', 1)) + sink(c.T);
-      return shot(c, [[0, 620, 1150, 1.7], [t1, 620, 1180, 2.0]], world) + `<rect width="${W}" height="${H}" fill="#15131f" opacity="${.6 * up}"/>`
-        + phone(lerp(660, 540, up) + vib, lerp(1130, 900, up), lerp(.36, 1.32, up), lerp(78, -2, up) + vib * .4, up > .5 ? scr : `<rect x="-226" y="-496" width="452" height="992" fill="${c.t > tv ? '#fff' : '#22202e'}"/>` + (c.t > tv ? T('ZOE', 0, 30, 150, '#e0357a', { sw: 0 }) : ''))
-        + (c.t > tv && c.t < t1 ? [-1, 1].map(s => L(`M${660 + s * 230},1010 q${s * 40},60 0,120 M${660 + s * 290},980 q${s * 60},90 0,180`, '#fff', 10)).join('') : '') + (typing ? tag('typing...', 760, 1560, 40, '#fff', S, 0, 1, 'body') : ''); },
-    see: c => { const tH = c.w('him.'), tR = c.w('behind');
-      const inner = bedroom(c.T) + G(480, 1640, 1, 0, O1({ stink: 0, flies: 2, ...act(c.t, [[0, 'worry'], [tH, 'fear']]), armL: AK(c.t, [[tH, 'down'], [tH + .25, 'cheek']]), armR: AK(c.t, [[tR, 'down'], [tR + .25, 'cheek']]), look: c.t > tR ? [14, 0] : [0, 0] }, c.T));
-      return `<g filter="url(#soft)">${bedroom(0)}</g><rect width="${W}" height="${H}" fill="#15131f" opacity=".6"/>` + G(540, 860, pop(c.t, 0, .35), -1.5, `<clipPath id="pv"><rect x="-400" y="-520" width="800" height="1040" rx="50"/></clipPath><g clip-path="url(#pv)">${G(-400 - 0, -520 - 300, .74, 0, inner)}</g>` + R(-400, -520, 800, 1040, 50, 'none', 14, 'stroke="#fff"') + R(-400, -520, 800, 1040, 50, 'none', 5)
-        + G(-250, -450, 1, 0, R(-110, -34, 240, 68, 34, '#15131f', 0, 'opacity=".75"') + C(-76, 0, 14, '#ff3b3b', 0, `opacity="${Math.sin(c.T * 6) > 0 ? 1 : .3}"`) + T('PREVIEW', 20, 13, 36, '#fff', { sw: 0, ls: 2 }))
-        + ring(-45, -330, 205, '#ffd23f', pop(c.t, tH - .05, .3)) + ring(255, 140, 150, '#7fd8ff', pop(c.t, tR - .05, .3)))
-        + tag('HAIR', 250, 400, 84, '#ffd23f', S, -6, pop(c.t, tH + .05), 'cap') + tag('ROOM', 850, 1190, 84, '#7fd8ff', S, 5, pop(c.t, tR + .05), 'cap'); },
-    choice: c => vote(c, V, 0), optA: c => vote(c, V, 1), optB: c => vote(c, V, 2), outro: c => vote(c, V, 3),
-  };
+  const A = ACT, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs;
+  const seg = (t, a, b) => clamp((t - a) / (b - a)), sm = (t, a, b) => eio(seg(t, a, b)), bmp = (t, a, b) => t <= a || t >= b ? 0 : sin(PI * (t - a) / (b - a));
+  const ring2 = (d, w = 24, z = 8) => d <= 0 ? 0 : Math.exp(-d * z) * sin(d * w);
+  const OT = (fn, c) => O1(RIG.merge({ flies: 0 }, fn), c);          // Day 1 Otis; the one fly that matters is drawn by the scenes
+  const full = (svg, col) => `<rect width="${W}" height="${H}" fill="${col}"/>` + svg;
+
+  // ---------------- props ----------------
+  const env = (x, y, s = 1, r = 0, front = 0) => G(x, y, s, r, R(-170, -110, 340, 220, 12, '#fff8e8', 7)
+    + (front ? T('OTIS.', -20, -34, 60, S, { font: 'fun', sw: 0 }) + T('OPEN IT. I MEAN IT.', 0, 22, 31, '#e0352f', { font: 'fun', sw: 0 }) + T('ROB', 96, 82, 36, S, { font: 'fun', sw: 0 }) + L('M40,92 h110', S, 4)
+      : L('M-170,-110 L0,20 L170,-110', S, 7)));
+  const nbox = (x, y, s, r, n, open = 0) => pizzaBox(x, y, s, r, open) + G(x, y, s, r, T(String(n), 84, -6, 24, '#7a5326', { sw: 0 }));
+  const colander = (x, y, s = 1, r = 0) => G(x, y, s, r, P('M-150,0 q-52,-10 -60,14', 'none', 9) + P('M150,0 q52,-10 60,14', 'none', 9) + P('M-138,0 q4,-132 138,-132 q134,0 138,132Z', '#cfd3e6', 7) + R(-156, -8, 312, 28, 12, '#aab0c4', 7)
+    + [[-80, -40], [-40, -74], [0, -40], [40, -74], [80, -40], [0, -100], [-40, -22], [40, -22]].map(p => C(p[0], p[1], 8, '#6e7590', 0)).join('') + L('M-96,-80 q30,-34 70,-40', 'rgba(255,255,255,.7)', 8));
+  const spatula = (r = 0) => G(0, 0, 1, r, L('M0,30 V-170', S, 20) + L('M0,30 V-170', '#c98b4a', 10) + R(-40, -300, 80, 134, 12, '#cfd3e6', 7) + L('M-16,-276 v84 M0,-276 v84 M16,-276 v84', '#8d94ab', 7));
+  const tongs = (open, held = '') => G(0, 0, 1, 0, L(`M0,0 L210,${-22 - open * 26}`, S, 18) + L(`M0,0 L210,${-22 - open * 26}`, '#cfd3e6', 9) + L(`M0,0 L210,${22 + open * 26}`, S, 18) + L(`M0,0 L210,${22 + open * 26}`, '#cfd3e6', 9) + C(0, 0, 13, '#e0352f', 5) + held);
+  const cactus = (x, y, s, lean, t) => G(x, y, s, 0, G(0, -84, 1, lean + sin(t * 1.3) * 1.2, P('M-34,0 v-150 h-40 v-90 q0,-30 -30,-30 q-30,0 -30,30 v120 q0,30 30,30 h70', '#4d9a58', 7) + P('M34,-40 v-70 h46 v-110 q0,-28 28,-28 q28,0 28,28 v140 q0,30 -30,30 h-72', '#4d9a58', 7)
+      + R(-50, -400, 100, 410, 50, '#5fb06a', 7) + L('M-18,-360 v330 M18,-360 v330', '#4d9a58', 7) + [[-50, -300], [50, -250], [-50, -180], [50, -120], [-126, -250], [140, -230]].map(p => L(`M${p[0]},${p[1]} l${p[0] < 0 ? -18 : 18},-8`, S, 4)).join('') + C(8, -404, 20, '#ff8fc7', 6))
+    + P('M-72,-90 h144 l-18,90 h-108Z', '#c9683f', 7) + R(-84, -110, 168, 30, 8, '#e07b4d', 7));
+  const mug = (x, y, col) => G(x, y, 1, 0, R(-24, -54, 48, 54, 8, col, 6) + L('M24,-42 q24,4 0,28', S, 6));
+  const nightstand = (x, y, t, lean = 0, s = 1) => G(x, y, s, 0, E(0, 4, 150, 16, 'rgba(0,0,0,.25)', 0) + R(-120, -330, 240, 330, 10, '#8a5e3c', 7) + R(-100, -300, 200, 110, 8, '#a2703f', 6) + C(0, -245, 12, '#ffd23f', 5) + R(-100, -160, 200, 130, 8, '#a2703f', 6) + C(0, -95, 12, '#ffd23f', 5)
+    + mug(-84, -330, '#7fd8ff') + mug(-34, -330, '#ff8fc7') + mug(96, -330, '#ffd23f') + cactus(30, -330, .62, lean, t));
+  const paper = (w, h, inner, col = '#fffdf6') => R(-w / 2, -h / 2, w, h, 10, col, 7) + R(-w / 2 + 18, -h / 2 + 18, w - 36, h - 36, 6, 'none', 4, 'stroke="#d4a72c"') + inner;
+  const doodleFace = (x, y, col) => G(x, y, 1, 0, C(0, 0, 46, col, 6) + C(-16, -8, 6, S, 0) + C(16, -8, 6, S, 0) + L('M-22,10 q22,26 44,0', S, 6));
+  const stick = (x, y, s, a) => G(x, y, s, a, C(0, -74, 14, 'none', 5) + L('M0,-60 V-10 M0,-10 l-18,34 M0,-10 l18,34 M0,-46 l-26,-14 M0,-46 l26,-10', '#3d4f7c', 5));
+  // the invitation. side 'front' | 'date' | 'flap' | 'back'; k = 0..1 progress of the thing that moves on that side
+  const card = (side, k = 1, t = 0) => {
+    if (side === 'back') return paper(640, 460, T('Save me a dance?', 0, -40, 66, '#3d4f7c', { font: 'ui', sw: 0 }) + T('- Zoe', 150, 60, 72, '#e0357a', { font: 'ui', sw: 0 }) + heart(250, 34, .22, '#e0357a') + stick(-170, 130, 1.1, -8 + sin(t * 6) * 4) + stick(-110, 130, 1.1, 8 - sin(t * 6) * 4), '#fff8ef');
+    let s = T('ROB + JENNA', 0, -110, 84, '#b3312e', { font: 'fun', sw: 0 }) + doodleFace(-110, -10, '#ffd9a8') + doodleFace(110, -10, '#ffc7d9') + heart(0, -10, .3) + T('ARE GETTING MARRIED!', 0, 104, 40, S, { font: 'ui', sw: 0 });
+    if (side === 'date') s += T('IN EXACTLY 30 DAYS', 0, 172, 44, S, { font: 'ui', sw: 0 }) + `<ellipse cx="0" cy="156" rx="${250 * k}" ry="44" fill="none" stroke="#e0352f" stroke-width="9" stroke-dasharray="${1400 * k} 1400" transform="rotate(-3 0 156)"/>`;
+    let out = paper(640, 460, s);
+    if (side === 'flap') out += G(0, 230, [1, clamp(k)], 0, R(-320, 0, 640, 250, 10, '#fff4d6', 7) + T('BEST MAN:', 0, 92, 56, S, { font: 'ui', sw: 0 }) + T('OTIS', -70, 186, 96, '#e0352f', { font: 'fun', sw: 0 }) + T('(YES, YOU)', 190, 180, 36, S, { font: 'ui', sw: 0 }));
+    return out; };
+  const confettiPuff = (x, y, d, n = 16) => d < 0 || d > 1 ? '' : Array.from({ length: n }, (_, i) => { const a = rnd(i) * 6.28, r = eo(d) * (160 + rnd(i + 5) * 220); return `<rect x="${x + cos(a) * r - 10}" y="${y + sin(a) * r + d * d * 260 - 14}" width="20" height="28" rx="4" fill="${['#ffd23f', '#ff5d5d', '#7fd8ff', '#9be564', '#ff8fc7'][i % 5]}" stroke="${S}" stroke-width="4" opacity="${1 - d * d}" transform="rotate(${d * 500 + i * 40} ${x + cos(a) * r} ${y + sin(a) * r + d * d * 260})"/>`; }).join('');
+  // the tenant: a fly with a dotted trail. f(t) -> [x, y]
+  const tenant = (f, t, s = 1.6, o = {}) => { let tr = ''; for (let i = 1; i < 9; i++) { const p = f(t - i * .045); tr += C(p[0], p[1], 5 - i * .35, '#fff', 0, `opacity="${(.7 - i * .07).toFixed(2)}"`); } const p = f(t); return tr + bigFly(p[0], p[1], s, t, o); };
+  // documentary label: dotted white line + small capitals
+  const docLine = (d, k) => k <= 0 ? '' : `<path d="${d}" fill="none" stroke="${S}" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="${(100 * k).toFixed(1)} 100"/><path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="1.2 2.2" stroke-dashoffset="0" style="clip-path:inset(0 ${(100 - 100 * k).toFixed(1)}% 0 0)"/>`;
+  const docTag = (s, x, y, k, o) => k <= 0 ? '' : tag(s, x, y, TYPE.size.xs, COL.panel, '#fff', 0, .9 + .1 * eo(k), 'cap', o);
+  // barricade: a wall of numbered boxes. rattle 0..1; fall = seconds since the avalanche started (or -1)
+  const wallB = (x, y, t, rattle = 0, fall = -1, rows = 6) => { let s = fall < 0 ? R(x - 440, y - rows * 49 + 8, 880, rows * 49 - 10, 10, '#5d4026', 0) : ''; for (let i = 0; i < rows; i++) for (let j = 0; j < 3; j++) { const n = i * 3 + j + 1, bx = x + (j - 1) * 292 + (i % 2 ? 36 : -30) + (rnd(n) - .5) * 26, by = y - i * 49, r = (rnd(n + 7) - .5) * 5 + rattle * sin(t * 38 + n * 2.1) * 3.5;
+      if (fall < 0) { s += nbox(bx, by + rattle * abs(sin(t * 30 + n)) * -5, 1.25, r, n); continue; }
+      const d = clamp((fall - (rows - 1 - i) * .035 - rnd(n + 3) * .1) / .55), tx = x + (rnd(n + 11) - .45) * 1050, ty = y + 60 + rnd(n + 13) * 330;
+      s += nbox(lerp(bx, tx, eo(d)), lerp(by, ty, d * d) - sin(PI * d) * (160 + rnd(n + 17) * 200), 1.25, r + (rnd(n + 19) - .5) * 240 * eo(d), n, d > .6 && n % 5 === 0); }
+    return s; };
+  const tally = (x, y, n, k) => { let s = ''; for (let i = 0; i < Math.round(n * clamp(k)); i++) { const g = Math.floor(i / 5), q = i % 5, gx = x + (g % 3) * 92, gy = y + Math.floor(g / 3) * 96; s += q < 4 ? L(`M${gx + q * 16},${gy} l${(rnd(i) - .5) * 6},60`, '#f4f1e8', 6) : L(`M${gx - 10},${gy + 48} L${gx + 62},${gy + 10}`, '#f4f1e8', 6); } return s; };
+  const fishTV = (x, y, w, h, t) => `<clipPath id="ftv"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/></clipPath><g clip-path="url(#ftv)">` + R(x, y, w, h, 10, '#2f8fb8', 5) + [0, 1, 2].map(i => { const k = ((t * (.09 + i * .03) + i * .37) % 1), fx = x - 60 + k * (w + 120), fy = y + h * (.3 + i * .22) + sin(t * 2 + i) * 8; return G(fx, fy, .5 + i * .12, 0, E(0, 0, 44, 24, ['#ffb347', '#ffd23f', '#ff8fc7'][i], 5) + P('M-40,0 l-34,-24 v48Z', ['#ffb347', '#ffd23f', '#ff8fc7'][i], 5) + C(22, -6, 5, S, 0)); }).join('')
+    + [0, 1, 2, 3].map(i => C(x + 40 + i * 70, y + h - ((t * 40 + i * 50) % h), 6, 'rgba(255,255,255,.5)', 0)).join('') + '</g>' + G(x + w - 6, y + 14, 1, 8, R(-120, -6, 126, 84, 4, '#fff3a6', 5) + T('REMOTE??', -57, 28, 24, S, { sw: 0 }) + T('(SINCE MARCH)', -57, 58, 17, '#e0352f', { sw: 0 }));
+  const phoneProp = (s = 1, r = 0, glow = 0) => G(0, 0, s, r, R(-46, -150, 92, 170, 16, '#15131f', 7) + R(-36, -138, 72, 140, 8, glow ? '#dff4ff' : '#3d8bf0', 0));
+
+  // ---------------- sets with the day's state ----------------
+  const doorRoom = (c, o = {}) => SET.bedroom(c.T, { angle: 'door', time: 'night', mess: 2, clock: '19:42', fg: 0, ...o });
+  const bedRoom = (c, o = {}) => SET.bedroom(c.T, { angle: 'bed', time: 'night', mess: 3, pizza: 0, clock: '19:44', ...o });
+  const cobweb = L('M0,0 l-120,-70 M0,0 l-130,10 M0,0 l-90,70 M-40,-24 q-16,20 -44,4 q-4,26 -30,26 M-80,-46 q-24,34 -86,6 q0,40 -22,60', 'rgba(255,255,255,.75)', 3) + G(-70, 26, 1, 0, L('M-20,0 q20,16 40,0', '#fff', 3) + C(0, 4, 7, S, 0) + L('M-7,4 l-10,-8 M7,4 l10,-8 M-6,9 l-10,8 M6,9 l10,8', S, 2.5));
+  const DOORX = 786, DOORY = 1250;
+
+  // =====================================================================================================
+  const hook = c => { const t = c.t, wH = c.w('hiding'), wT = c.w('The'), wW = c.w('winning'), E0 = c.end;
+    const Ls = doorRoom(c);
+    // hallway light under the door and Rob's shoes walking away
+    Ls.add(L(`M${DOORX - 150},${DOORY + 4} H${DOORX + 150}`, '#ffe9a0', 10) + [0, 1].map(i => { const x = DOORX - 60 + i * 70 + t * 150; return x > DOORX + 150 ? '' : R(x - 26, DOORY - 2, 52, 12, 5, S, 0, `opacity="${(.8 * (1 - seg(t, .6, 1.5))).toFixed(2)}"`); }).join(''), 'mid');
+    // Otis: dives behind the barricade, peeks, ducks, peeks lower
+    const hid = K(t, [[0, 1], [wH - .2, 1], [wH + .08, -.04], [wH + .25, 0], [wT + .12, 0], [wT + .3, 1.05], [wT + .5, 1], [wW + .45, 1], [wW + .8, .42]]);
+    const dv = seg(t, 0, .5), ox = lerp(1010, 400, eo(dv)), oy = lerp(1380, 1753 + hid * 250, eo(dv)) - sin(PI * dv) * 240, col = K(t, [[0, -700], [.5, -700], [.63, 0, eo]]) - abs(ring2(t - .63, 26, 7)) * 40;
+    Ls.add(`<clipPath id="hk"><rect x="-400" y="-400" width="2000" height="1945"/></clipPath><g clip-path="url(#hk)">` + G(ox, oy, .9, -55 * (1 - eo(dv)), OT(q => ({ ...act(q, [[0, 'panicked'], [wH, 'scared'], [wT + .15, 'panicked'], [wW + .5, 'worried']]), shiver: q > wH && q < wT ? 1 : .3, sweat: 1, lookAt: [900, 300], shrug: 14,
+      armR: AK(q, [[0, 'up'], [.5, 'guard'], [wH, 'guard'], [wH + .3, 'up'], [wT + .1, 'up'], [wT + .3, 'guard']]), itemR: spatula(q > wH ? 8 + sin(q * 30) * 3 : 30), armL: q < .5 ? 'up' : 'guard',
+      headExtra: colander(0, -938 + col, 1, -8 + ring2(q - .63, 26, 6) * 14) }), c)) + '</g>');
+    Ls.add(wallB(400, 1560, c.T, bmp(t, .45, .9) * .8 + bmp(t, wT + .1, wT + .9), -1, 7));
+    // the fly inspects the colander once
+    if (t > wH + .1 && t < wT + .2) { const hx = 400, hy = oy - 940; Ls.add(tenant(q => { const a = (q - wH - .1) * 5.6; return [hx + cos(a) * 190, hy - 60 + sin(a) * 70 + sin(q * 23) * 5]; }, t, 1.5)); }
+    // the envelope shoots in under the door and skids to a stop
+    const ek = eo(seg(t, 0, .42)), ex = lerp(DOORX, 810, ek) + ring2(t - .42, 20, 9) * 14, ey = lerp(DOORY + 6, 1716, ek);
+    Ls.add(E(ex, ey + 8, 150 * (.2 + .8 * ek), 16, 'rgba(0,0,0,.25)', 0) + G(ex, ey, 1, 0, G(0, 0, [.2 + .85 * ek, (.2 + .85 * ek) * .55], lerp(40, -9, ek), env(0, 0, 1, 0))) + (t < .5 ? L(`M${ex + 40},${ey - 70 * ek} L${DOORX + 30},${DOORY}`, 'rgba(255,255,255,.5)', 8) + L(`M${ex - 60},${ey - 50 * ek} L${DOORX - 30},${DOORY}`, 'rgba(255,255,255,.35)', 6) : ''));
+    // Mister Biscuit strolls in, sits by the envelope, licks a paw, then looks at us
+    const bx = K(t, [[wT - .7, -260], [wW - .1, 300, eo]]), walking = t < wW - .1, lick = t > wW + .05 && t < E0 + .62;
+    Ls.add(G(bx, 1770, .92, 0, cat(q => ({ expr: q > E0 + .62 ? 'judge' : lick ? 'smug' : 'side', walk: walking ? q * 9 : undefined, paw: lick ? 'up' : undefined, tilt: lick ? 10 + sin(q * 22) * 5 : 0, look: q > E0 + .62 ? [0, 2] : [8, 0], ...A.tailFlick(q, E0 + .72), ...A.slowBlink(q, E0 + .95) }), c)), 'front');
+    return shot(c, [[0, 640, 1470, 1.2], [wH - .25, 640, 1470, 1.2], [wH + .35, 450, 1290, 1.5], [wT + .3, 450, 1290, 1.5], [wW + .25, 540, 1500, 1.26], [c.d, 540, 1510, 1.32]], Ls, { handheld: .6, shake: [.63, .25, 8] }); };
+
+  // =====================================================================================================
+  const days = c => { const t = c.t, wO = c.w('outside'), wF = c.w('forty-one'), E0 = c.end, poke = E0 + .15, flip = E0 + .5;
+    if (t >= flip) {                                             // insert: the front of the envelope
+      const d = t - flip, k = pop(t, flip, .22);
+      return full(Array.from({ length: 9 }, (_, i) => `<rect x="${-200}" y="${i * 240 - 100}" width="1500" height="236" fill="${i % 2 ? '#8a5e3c' : '#805634'}" stroke="${S}" stroke-width="6"/>`).join(''), '#8a5e3c')
+        + G(540, 900, 1, -6, G(0, 0, [2.5 * (1.06 - .06 * k), 2.5 * k], d * 2, env(0, 0, 1, 0, 1)))
+        + G(1010 + d * 70, 1500 - d * 30, 1.5, -50, spatula(0)) + `<rect width="${W}" height="${H}" fill="url(#vig)"/>`; }
+    const Ls = doorRoom(c);
+    Ls.add(G(DOORX + 122, 760, 1.1, 0, cobweb), 'bg'); Ls.add(tally(40, 400, 41, seg(t, wF - .1, wF + .42)), 'mid');
+    Ls.add(wallB(250, 1500, c.T, bmp(t, 0, .5) * .5));
+    Ls.add(E(860, 1596, 150, 16, 'rgba(0,0,0,.25)', 0) + G(860, 1588, [1.05, .58], -9, env(0, 0, 1, 0)));
+    // he tiptoes out from behind the boxes, spatula first
+    const x0 = 250;
+    Ls.add(G(x0, 1640, .9, 0, OT(q => ({ ...act(q, [[0, 'scared'], [wO, 'worried'], [wF, 'nervous'], [poke - .1, 'scared']]), ...A.sneak(q, 0, { move: 1, dur: poke - .25, rate: 5.2 }), sweat: 1,
+      ...A.gaze(q, [[0, [700, -300]], [wO, [520, -900]], [wO + .5, [700, -300]], [wF, [-300, -900]], [wF + .55, [700, -200]]]),
+      armR: AK(q, [[0, 'guard'], [poke - .28, 'guard'], [poke - .12, 'chest'], [poke + .02, [250, -420, 372, -360]], [poke + .2, 'reach']]), itemR: spatula(K(q, [[0, 30], [poke - .2, 30], [poke, 96]])), headExtra: colander(0, -938, 1, -8),
+      lean: K(q, [[poke - .25, 0], [poke, 12], [poke + .3, 4]]) }), c)));
+    const head = x0 + 125 * (Math.min(t, poke - .25) * 5.2 - .45 * sin(2 * Math.min(t, poke - .25) * 5.2)) / PI * .9;
+    return shot(c, [[0, 420, 1180, 1.3], [wO, 520, 1100, 1.3], [wF - .15, 400, 880, 1.12], [wF + .62, 400, 880, 1.12], [poke, 640, 1250, 1.45, 'eo']], Ls, { handheld: .4 }); };
+
+  // =====================================================================================================
+  // inside the mop: the fly's front door
+  const hairMacro = (c, d, coin) => { const t = c.T, sway = i => sin(t * 1.1 + i) * 14;
+    let s = full('', '#c75f1e'); for (let i = 0; i < 9; i++) { const x = -80 + i * 160; s += P(`M${x - 150},2100 Q${x + sway(i)},${500 - (i % 3) * 180} ${x + 60 + sway(i) * 2},${-200} Q${x + 190 + sway(i)},${600 - (i % 2) * 200} ${x + 200},2100Z`, i % 2 ? '#e8742a' : '#dc6a22', 9); }
+    for (let i = 0; i < 6; i++) { const x = 60 + i * 190; s += L(`M${x},1900 q${30 + sway(i)},-500 -20,-900`, '#f79a4e', 12); }
+    // door, mat, mailbox on a ledge of hair
+    s += G(600, 1010, 1.75, -3, R(-250, 0, 520, 40, 20, '#f79a4e', 8) + R(-90, -300, 180, 300, 20, '#b3312e', 8) + R(-66, -272, 132, 110, 10, '#c9483f', 5) + C(56, -130, 12, '#ffd23f', 5) + R(-110, -8, 220, 22, 6, '#6a9a48', 6) + T('HI', 0, 12, 20, '#fff', { sw: 0 })
+      + G(-190, 0, 1, 0, L('M0,0 V-150', S, 14) + L('M0,0 V-150', '#c98b4a', 7) + R(-52, -220, 104, 72, 14, '#7fd8ff', 7) + L(`M52,-200 l${cos(-1.2 + clamp((d - 1.05) / .2) * 1.2) * 40},${sin(-1.2 + clamp((d - 1.05) / .2) * 1.2) * -40 - 6}`, '#e0352f', 9)));
+    return s; };
+  const flyScene = c => { const t = c.t, wF = c.w('fly'), wS = c.w('She'), wR = c.w('rent'), E0 = c.end, tIn = wF - .08, tOut = E0 + .72;
+    const p = [450, 1660, 1, 1];
+    if (t < tIn || t >= tOut) {                                  // against the bed: the flop, then the coin in his palm
+      const Ls = bedRoom(c), q0 = t >= tOut ? t - tOut : -1;
+      Ls.add(G(p[0], p[1], 1, 0, OT(q => q0 < 0 ? { ...act(q, [[0, 'panicked'], [.15, 'relieved']]), sit: 1, lean: -8 * eo(q / .25), armL: 'limp', armR: 'limp', nod: -10 + sin(q * 14) * 5, sq: 1 + sin(q * 14) * .012, headExtra: colander(0, -938, 1, -8 - 20 * eo(q / .3)) }
+        : { sit: 1, ...act(q0, [[0, 'surprised'], [.15, 'confused'], [.62, 'calm']]), armR: AK(q0, [[0, 'hold'], [.5, 'hold'], [.78, 'pocket']]), handR: q0 < .6 ? 'open' : 'fist',
+            itemR: q0 < .66 ? G(0, -16 - abs(ring2(q0 - .12, 30, 7)) * 30, 1, 0, C(0, 0, 17, '#ffd23f', 5) + T('1', 0, 8, 20, S, { sw: 0 })) : '',
+            look: q0 < .32 ? [9, 9] : q0 < .58 ? [0, -12] : [0, 4], ...A.shrug(q0, .5, { hold: .2 }), headExtra: colander(0, -938, 1, -28) }, c)));
+      if (q0 >= 0 && q0 < .14) Ls.add(C(p[0] + 110, lerp(600, 1230, q0 / .14), 17, '#ffd23f', 5));
+      return q0 < 0 ? shot(c, [[0, ...CAM.med(p, .8)], [tIn - .22, ...CAM.med(p, .9), 'ei'], [tIn, p[0] + 20, p[1] - 900, 5]], Ls) : shot(c, [[tOut, ...CAM.insert(p[0] + 60, p[1] - 500, 620, 700)], [c.d, ...CAM.insert(p[0] + 50, p[1] - 330, 480, 760)]], Ls, { dof: 2 }); }
+    // macro
+    const d = t - tIn, land = .55, drop = wR - .05 - tIn;
+    const fpos = q => { const dd = q - tIn; return dd < land ? [lerp(1250, 600, eo(dd / land)), lerp(250, 930, eo(dd / land)) - sin(PI * dd / land) * 160] : dd < 1.0 ? [600 + sin(dd * 40) * 5, 930] : dd < 1.25 ? [lerp(600, 380, sm(dd, 1.0, 1.25)), 930 - bmp(dd, 1.0, 1.25) * 70] : dd < wS - tIn ? [380, 930 + sin(dd * 9) * 6] : [lerp(380, 560, sm(dd, wS - tIn, wS - tIn + .3)), 930 - sm(dd, wS - tIn, wS - tIn + .3) * 150]; };
+    // the coin: out of her bag on "rent", then three bounces down the hair
+    const cd = d - drop, B = [[0, 560, 800], [E0 + .12 - wR + .05, 300, 1150], [E0 + .36 - wR + .05, 760, 1330], [E0 + .58 - wR + .05, 380, 1640], [E0 + .8 - wR + .05, 560, 2100]];
+    let coin = ''; if (cd >= 0) { let i = 0; while (i < B.length - 2 && cd > B[i + 1][0]) i++; const a = B[i], b = B[i + 1], u = clamp((cd - a[0]) / (b[0] - a[0])); coin = G(lerp(a[1], b[1], u), lerp(a[2], b[2], u * u) - sin(PI * u) * 90, 1.9, cd * 500, C(0, 0, 34, '#ffd23f', 7) + C(0, 0, 22, 'none', 4, 'stroke="#c9952a"') + T('1', 0, 13, 34, S, { sw: 0 })); }
+    return hairMacro(c, d) + tenant(fpos, t, 5.4, { case: d > 1.3 }) + (d > land && d < 1.0 ? L(`M${548 + sin(d * 40) * 10},965 l-22,12 M${652 - sin(d * 40) * 10},965 l22,12`, S, 6) : '') + coin + `<rect width="${W}" height="${H}" fill="url(#vig)"/>`; };
+
+  // =====================================================================================================
+  const stain = c => { const t = c.t, wP = c.w('pizza'), wO = c.w('older'), wM = c.w('most'), E0 = c.end, sniff = E0 + .1, shr = E0 + .5;
+    const p = [450, 1660, 1, 1], Ls = bedRoom(c, { fg: 0 }), sx = p[0] + 52, sy = p[1] - 290;
+    Ls.add(G(40, 1500, 1, 0, nightstand(0, 0, c.T, K(t, [[wM, 0], [wM + .5, -15, back]]))), 'mid');
+    // Biscuit, far right, takes one more step away
+    Ls.add(G(K(t, [[shr, 900], [shr + .45, 1000]]), 1560, .6, 0, cat(q => ({ expr: 'side', look: [-8, 0], walk: q > shr && q < shr + .45 ? (q - shr) * 14 : undefined }), c)), 'mid');
+    Ls.add(G(p[0], p[1], 1, 0, OT(q => ({ sit: 1, ...act(q, [[0, 'calm'], [wO, 'proud'], [wM + .3, 'confused'], [sniff + .12, 'disgusted'], [shr, 'awkward']]),
+      ...A.gaze(q, [[0, [60, -420]], [wM + .3, [-330, -560]], [sniff - .1, [80, -500]], [shr, [-330, -560]]]), headExtra: colander(0, -938, 1, -28),
+      armR: AK(q, [[0, 'pocket'], [wO - .2, 'pocket'], [wO + .1, 'chest'], [wM + .2, 'down'], [sniff - .2, 'down'], [sniff, 'tug'], [shr - .1, 'tug'], [shr + .1, 'down']]),
+      nod: bmp(q, sniff - .1, sniff + .4) * 22, tears: q > sniff + .15 && q < shr ? 1 : 0, ...A.shrug(q, shr, { hold: .5 }) }), c)));
+    // the stain bubbles once
+    const bb = t - wO - .05; if (bb > 0 && bb < .5) Ls.add(C(sx + 6, sy - 10 - bb * 30, 16 * eo(bb / .25), 'rgba(224,112,60,.85)', 5, `opacity="${bb < .4 ? 1 : 0}"`) + (bb > .4 ? L(`M${sx - 14},${sy - 40} l-12,-12 M${sx + 6},${sy - 46} v-16 M${sx + 26},${sy - 40} l12,-12`, S, 5) : ''));
+    const lk = seg(t, wP - .1, wP + .25) * (1 - seg(t, wM + .1, wM + .3));
+    Ls.add(docLine(`M${sx + 44},${sy - 30} L${sx + 130},${sy - 120}`, lk) + (lk > .6 ? G(sx + 180, sy - 150, .62, 0, docTag('EST. 2021', 0, 0, lk)) : ''), 'light');
+    return shot(c, [[0, ...CAM.insert(p[0] + 40, p[1] - 190, 420, 800)], [wP + .15, ...CAM.insert(sx + 70, sy - 40, 460, 860)], [wM, ...CAM.insert(sx + 70, sy - 50, 440, 860)], [wM + .45, ...CAM.frame(300, p[1] - 596, 1.25, 700), 'eio', 0], [sniff, ...CAM.frame(300, p[1] - 596, 1.25, 700), 'eio', 0], [sniff + .3, ...CAM.frame(330, p[1] - 596, 1.38, 700), 'eio', -5], [c.d, ...CAM.frame(330, p[1] - 596, 1.38, 700), 'eio', -3]], Ls); };
+
+  // =====================================================================================================
+  const catScene = c => { const t = c.t, wM = c.w('Mister'), wB = c.w('Biscuit'), wS = c.w('safe'), E0 = c.end, say = c.say('kitty'), tPaw = E0 + 1.72, tGulp = E0 + 2.3;
+    const o = [230, 1650, .78, 1], bz = [880, 1650, .7];
+    if (t >= tPaw && t < tGulp) {                                // low close-up: THE PAW pushes the envelope across the line
+      const d = t - tPaw, k = eo(seg(d, .06, .48)), ex = lerp(760, 330, k) + ring2(d - .48, 30, 9) * 10;
+      let s = full(Array.from({ length: 8 }, (_, i) => `<rect x="-100" y="${620 + i * 190}" width="1300" height="186" fill="${i % 2 ? '#8a5e3c' : '#805634'}" stroke="${S}" stroke-width="7"/>`).join(''), '#3d4f7c') + R(-20, 560, 1120, 60, 0, '#2c3558', 7); let u = '';
+      u += docLine('M540,880 V2200', 1);
+      u += G(120 - ring2(d - .48, 30, 9) * 8, 1420, 1, -8, E(0, 30, 190, 30, 'rgba(0,0,0,.25)', 0) + P('M-260,0 q0,-120 130,-120 h130 q110,0 110,80 v40Z', '#e8c9a0', 9) + L('M-260,0 h370', S, 9) + R(-262, 0, 374, 30, 10, '#fff', 8));    // his shoe
+      u += E(ex, 1440, 250, 26, 'rgba(0,0,0,.25)', 0) + G(ex, 1400, [1.5, .8], -5, env(0, 0, 1, 0));
+      const px = ex + 380; u += L(`M1200,1250 Q${px + 250},1300 ${px + 60},1370`, S, 150) + L(`M1200,1250 Q${px + 250},1300 ${px + 60},1370`, '#f6d9a8', 132) + E(px, 1390, 110, 76, '#fff', 9) + L(`M${px - 60},1400 v40 M${px - 14},1410 v44 M${px + 34},1406 v40`, S, 7);
+      s += G(0, -280, 1, 0, u);
+      return s + `<rect width="${W}" height="${H}" fill="url(#vig)"/>`; }
+    const Ls = bedRoom(c, { mess: 1, fg: 0 }), gulp = t >= tGulp, lean = sm(t, E0 + .1, E0 + .5) * (1 - sm(t, E0 + 1.5, E0 + 1.7));
+    Ls.add(G(o[0], o[1], o[2], 0, OT(q => gulp ? { sit: 1, ...act(q, [[tGulp, 'surprised'], [tGulp + .12, 'worried']]), ...A.gaze(q, [[tGulp, [120, -100]], [tGulp + .2, [700, -400]]]), nod: bmp(q, tGulp + .1, tGulp + .4) * 14, sweat: 1, armR: 'clasp', armL: 'clasp', headExtra: colander(0, -938, 1, -28) }
+      : { sit: 1, ...act(q, [[0, 'calm'], [wB, 'pleading'], [E0 + 1.6, 'nervous']]), lookAt: [800, -560], lean: 13 * lean, headX: 16 * lean, talk: say, headExtra: colander(0, -938, 1, -28),
+          armR: AK(q, [[wB - .2, 'down'], [wB + .15, 'reach'], [E0 + 1.6, 'reach'], [E0 + 1.8, 'down']]).map((v, i) => i === 3 ? v + sin(q * 26) * 5 * (q > wB + .2 && q < E0 + 1.6 ? 1 : 0) : v), handR: 'pinch', armL: 'hip' }, c)));
+    if (!gulp) { const bk = lean; Ls.add(G(700, 1668, [1, .58], -7, env(0, 0, .7, 0)) + G(bz[0] + 44 * bk, bz[1], bz[2], 7 * bk, cat(q => ({ expr: q > E0 + 1.45 ? 'smug' : 'judge', look: [-9, 0], ...A.tailFlick(q, E0 + 1.5), ...A.earTwitch(q, wB + .1, { side: -1 }) }), c)));
+      const lk = seg(t, wM - .1, wM + .45); Ls.add(docLine(`M${o[0] + 120},1610 H${bz[0] - 110}`, lk) + (lk > 0 ? [0, 1, 2, 3, 4, 5, 6].map(i => i / 6 <= lk ? L(`M${o[0] + 120 + i * (bz[0] - 230 - o[0]) / 6},1594 v32`, '#fff', 6) : '').join('') : '') + (lk > .5 ? tag('6 STEPS', 560, 1520, TYPE.size.s, COL.panel, '#fff', 0, .9 + .1 * eo(seg(lk, .5, 1)), 'cap') : ''), 'light'); }
+    else Ls.add(G(o[0] + 150, 1668, [1, .58], 4, env(0, 0, .7, 0)));
+    return gulp ? shot(c, [[tGulp, ...CAM.med(o, 1.05)], [c.d, ...CAM.med(o, 1.15)]], Ls) : shot(c, [[0, 560, 1300, 1.18], [E0, 560, 1320, 1.26]], Ls, { handheld: .25 }); };
+
+  // =====================================================================================================
+  const invite = c => { const t = c.t, wMa = c.w('married'), wTh = c.w('thirty'), wB = c.w('best'), wI = c.w('is', 2), wOt = c.w('Otis'), E0 = c.end, say = c.say('me');
+    const hands = (x, y) => G(x, y, 1, 0, E(-250, 210, 70, 90, '#f3c7a1', 8) + E(250, 210, 70, 90, '#f3c7a1', 8));
+    const insert = (side, k, t0) => { const d = t - t0; return full(`<rect width="${W}" height="${H}" fill="#3d4f7c"/>` + G(540, 2300, 2.6, 0, OT({ back: 1, life: 0 }, c)), '#3d4f7c') + `<rect width="${W}" height="${H}" fill="#1b1630" opacity=".35"/>` + G(540 + sin(c.T * 2) * 4, 800 + (1 - pop(t, t0, .2)) * 200, 1.42, -3 + ring2(d, 20, 8) * 3, card(side, k, c.T) + hands(0, 0)); };
+    if (t >= wMa - .12 && t < wMa + .62) return insert('front', 1, wMa - .12);
+    if (t >= wTh - .3 && t < wTh + .42) return insert('date', seg(t, wTh - .2, wTh + .2), wTh - .3);
+    if (t >= wB - .1 && t < wI - .1) return insert('flap', pop(t, wB + .02, .3), wB - .1);
+    const p = [600, 1640, .92], Ls = doorRoom(c, { clock: '19:46' }), tJump = E0 + .02, tFaint = E0 + .9, tAv = E0 + 1.28, fd = t - tFaint;
+    Ls.add(G(DOORX + 122, 760, 1.1, 0, cobweb), 'bg'); Ls.add(tally(40, 400, 41, 1), 'mid');
+    Ls.add(wallB(250, 1500, c.T, 0, t - tAv));
+    const squeeze = seg(t, .1, .16), out = t - .16, frz = t > wOt - .05 && t < tJump;
+    const cardFly = out > 0 && t < wMa - .12 ? G(p[0] + 300, 1090 - eo(out / .3) * 240 + out * out * 300, .42, out * 300, card('front')) + confettiPuff(p[0] + 290, 1100, (t - .42) / .8) : '';
+    Ls.add(G(p[0], p[1], p[2], 0, OT(q => ({
+      ...act(q, [[0, 'scared'], [.2, 'panicked'], [.75, 'worried'], [wMa + .5, 'love'], [wTh + .3, 'worried'], [wI - .2, 'surprised'], [wOt - .05, 'shut', 'snap'], [tJump, 'scream', 'snap'], [tFaint - .1, 'dizzy']]),
+      turn: K(q, [[0, -.75], [.5, -.75], [.8, 0]]), look: q < .5 ? [12, 0] : undefined, life: frz ? 0 : 1,
+      armR: AK(q, [[0, 'out'], [.6, 'out'], [.85, 'hold'], [wMa + .5, 'hold'], [wMa + .75, 'cheek'], [wTh + .3, 'cheek'], [wTh + .6, 'fist'], [wB - .2, 'fist'], [wI, 'hold']]),
+      armL: AK(q, [[0, 'guard'], [.7, 'guard'], [.9, 'hold'], [wMa + .5, 'hold'], [wMa + .75, 'cheek'], [wTh + .3, 'cheek'], [wTh + .6, 'chest'], [wI, 'hold']]),
+      itemR: q < .62 ? tongs(1 - squeeze, out < 0 ? G(230, 0, .34, 80, env(0, 0, 1, 0)) : G(232, 6, .3, 84, R(-170, -110, 340, 220, 12, '#fff8e8', 7))) : q > wMa + .62 && q < wI - .2 ? '' : q >= .85 && q < tFaint ? G(-30, -30, .2, -10, card('front')) : '',
+      handR: q > wTh + .5 && q < wB ? 'open' : undefined, tip: bmp(q, wMa + .6, wTh - .3) * (.5 + .5 * sin(q * 22)), sq: 1 + bmp(q, wMa + .6, wTh - .3) * sin(q * 22) * .02,
+      ...A.flinch(q, .18, { dir: 1 }), ...(q > wTh + .3 && q < wB ? A.gaze(q, [[wTh + .3, [200, -1700]], [wTh + .8, [120, -560]]]) : {}),
+      ...(q >= tJump ? A.take(q, tJump, { hold: .3, amp: 1.3 }) : {}), talk: say, ...(q >= tFaint ? { rot: -88 * Math.pow(seg(fd, 0, .36), 2.2) + 8 * abs(ring2(fd - .36, 18, 7)), armL: 'down', armR: 'down', life: 0 } : {}),
+      headExtra: q < tJump ? colander(0, -938, 1, -8) : '' }), c)));
+    // the colander pops off on the jump
+    if (t >= tJump) { const d = t - tJump; Ls.add(colander(p[0] + d * 260, p[1] - 938 * p[2] - 520 * d + 900 * d * d, .92, d * 500)); }
+    Ls.add(cardFly);
+    // THE STEP: Biscuit moves one step left; a box lands exactly where he was
+    Ls.add(G(K(t, [[tAv + .1, 930], [tAv + .4, 790]]), 1700, .72, 0, cat(q => ({ expr: q > tAv + .75 ? 'judge' : 'side', look: q > tAv + .75 ? [0, 0] : [-8, 0], walk: q > tAv + .1 && q < tAv + .4 ? (q - tAv) * 16 : undefined, ...A.earTwitch(q, tAv + .5, { side: 1 }) }), c)), 'front');
+    if (t > tAv + .15) { const d = seg(t, tAv + .15, tAv + .47); Ls.add(nbox(940, lerp(600, 1700, d * d) - abs(ring2(t - tAv - .47, 20, 8)) * 30, 1.2, (1 - d) * 60 + 6, 41), 'front'); }
+    const head = CAM.head(p);
+    return shot(c, [[0, ...CAM.med(p, .86)], [wMa + .6, ...CAM.med(p, 1)], [wB - .15, ...CAM.med(p, 1.12)], [wI - .1, ...CAM.med(p, 1.1), 'cut'], [wOt - .08, ...CAM.med(p, 1.1), eo], [wOt + .1, ...CAM.cu(p, .92)], [tJump + .1, ...CAM.cu(p, .92), 'eo'], [tJump + .35, 520, 1210, 1.06], [c.d, 520, 1230, 1.1]], Ls, { shake: [tAv + .1, .5, 14] }); };
+
+  // ---------------- the phone: one chat design for every phone shot ----------------
+  const M1 = "Hi Otis! It's Zoe.\nRob gave me your number.", M2 = 'Best man + maid of honor\nopen the dance floor!\nVideo call tomorrow at 6?', M3 = 'Sounds great!', M4 = 'YAY!! See you at 6!';
+  const chatUI = (c, o = {}) => { const t = c.T; let s = full('', '#e9edf7'), y = o.y0 || 372;
+    if (!o.band) s += R(-10, 190, 1100, 150, 0, '#fff', 6) + C(110, 265, 46, '#ff8fc7', 6) + T('Z', 110, 283, 52, '#fff', { font: 'ui', sw: 0 }) + T('Zoe', 186, 262, 50, S, { font: 'ui', sw: 0, anchor: 'start' }) + T('new number', 186, 306, 32, '#7a7f96', { font: 'ui', sw: 0, anchor: 'start' });
+    for (const m of o.msgs || []) { const lines = m.text.split('\n'), w = Math.max(...lines.map(l => textW(l, 46, 'ui'))) + 76, h = lines.length * 58 + 44, k = m.k == null ? 1 : m.k;
+      if (k > 0) s += G(m.me ? 1030 - w / 2 : 50 + w / 2, y + h / 2, .6 + .4 * back(k), 0, R(-w / 2, -h / 2, w, h, 34, m.me ? '#3d8bf0' : '#fff', 6) + lines.map((l, j) => T(l, -w / 2 + 38, -h / 2 + 62 + j * 58, 46, m.me ? '#fff' : S, { font: 'ui', sw: 0, anchor: 'start' })).join('') + (m.extra || ''), clamp(k * 3));
+      if (k > 0) y += h + 24; }
+    if (o.band) s += o.band;
+    // quick replies, draft field, send, keyboard
+    (o.chips || []).forEach((ch, j) => { const x = [200, 560, 880][j], w = [300, 290, 150][j], k = ch.k == null ? 1 : ch.k; if (k > 0) s += G(x, 990, back(k), 0, R(-w / 2, -44, w, 88, 44, ch.hot ? '#ffd23f' : '#fff', 6) + (j === 2 ? G(0, 4, 1, 0, P('M-24,6 h14 v-26 l14,-22 q12,2 8,18 l-2,10 h22 q10,2 8,14 l-8,28 h-40 Z', '#ffd23f', 5)) : T(ch.t, 0, 16, 40, S, { font: 'ui', sw: 0 }))); });
+    s += R(40, 1080, 800, 104, 52, '#fff', 6) + (o.draft != null ? T(o.draft + (Math.floor(t * 2.5) % 2 ? '|' : ''), 84, 1148, 46, o.draft ? S : '#9aa0b8', { font: 'ui', sw: 0, anchor: 'start' }) : T('Message', 84, 1148, 46, '#9aa0b8', { font: 'ui', sw: 0, anchor: 'start' }))
+      + G(940, 1132, 1 + (o.send || 0) * .08 * sin(t * 18), 0, C(0, 0, 56, '#3d8bf0', 6) + P('M-22,18 L26,0 L-22,-18 L-12,0Z', '#fff', 4));
+    s += R(-10, 1230, 1100, 720, 0, '#cfd5e6', 6); for (let r = 0; r < 4; r++) for (let k = 0; k < 10 - r; k++) s += R(24 + r * 52 + k * 104, 1262 + r * 150, 92, 126, 16, '#fff', 4);
+    return s; };
+  const pawArm = (x, y, s = 1) => G(x, y, s, 0, L('M160,-1500 Q120,-500 20,-120', S, 250) + L('M160,-1500 Q120,-500 20,-120', '#f6d9a8', 226) + E(0, -30, 170, 150, '#fff', 10) + [[-96, -130], [-34, -172], [34, -172], [96, -130]].map(q => E(q[0], q[1], 46, 54, '#fff', 9)).join('') + E(0, -10, 70, 58, '#ff9fb2', 6) + [[-92, -118], [-32, -156], [32, -156], [92, -118]].map(q => E(q[0], q[1], 22, 26, '#ff9fb2', 5)).join(''));
+  const bath = (c, o = {}) => SET.bathroom(c.T, { angle: 'side', time: 'night', clock: '19:56', ...o });
+  const zoe = RIG.actor(ZOE);
+
+  // =====================================================================================================
+  const note = c => { const t = c.t, wR = c.w('reads'), wS = c.w('Save'), wZ = c.w('Zoe'), E0 = c.end;
+    if (t >= wS - .12 && t < wZ - .12) { const d = t - wS + .12;     // insert: her handwriting
+      return full(`<rect width="${W}" height="${H}" fill="#f3c7a1"/>`, '#f3c7a1') + G(540, 800, 1, 0, G(0, 0, 1.36 + d * .05, -4 + ring2(d, 18, 8) * 2, card('back', 1, c.T)))
+        + E(170, 1180 + sin(c.T * 3) * 4, 130, 170, '#f3c7a1', 9) + E(930, 420 - sin(c.T * 3) * 4, 120, 160, '#f3c7a1', 9) + `<rect width="${W}" height="${H}" fill="url(#vig)"/>`; }
+    const after = t >= wZ - .12, up = sm(t, wZ + .1, wZ + .6);
+    let s = full(Array.from({ length: 8 }, (_, i) => `<rect x="${i * 150 - 40}" y="-100" width="146" height="2200" fill="${i % 2 ? '#8a5e3c' : '#805634'}" stroke="${S}" stroke-width="6"/>`).join(''), '#8a5e3c');
+    s += nbox(190, 520, 1.7, 24, 7) + nbox(920, 700, 1.7, -38, 23, 1) + nbox(150, 1500, 1.7, -14, 12) + nbox(960, 1640, 1.7, 50, 31) + G(880, 330, 1, 30, colander(0, 0, 1.2));
+    s += G(540 + up * 0, 1960 - up * 70, 1.5 + up * .12, 0, OT(q => ({ ...act(q, [[0, 'dizzy'], [.5, 'surprised'], [wR, 'confused'], [wZ - .12, 'surprised', 'snap'], [wZ + .05, 'love']]), blush: after ? 1 : 0,
+      look: !after && q > wR ? [sin(q * 12) * 9, 5] : undefined, armR: AK(q, [[.4, 'down'], [wR, 'cheek'], [wR + .3, 'hold'], [wZ + .1, 'hold'], [wZ + .4, 'cheek']]), armL: AK(q, [[wZ + .1, 'down'], [wZ + .4, 'cheek']]),
+      itemR: q > wR + .05 ? G(-20, -60, .3, -12, card('back')) : '', tilt: after ? sin(q * 5) * 5 : 0, sq: 1 + (after ? sin(q * 10) * .012 : 0), hop: after ? abs(sin(q * 10)) * 10 : 0 }), c));
+    s += nbox(540, 1840 - up * 40, 2.3, -6, 19);
+    // the card lands on his face (it wipes the lens on the way down)
+    if (t < wR + .05) { const k = eo(seg(t, 0, .42)); s += G(540 + (1 - k) * 60, lerp(900, 930, k), lerp(4.6, .62, k), lerp(30, -8, k) + ring2(t - .42, 20, 9) * 5, card('back')); }
+    if (after) { for (let i = 0; i < 6; i++) { const k = ((t - wZ) * .7 + i / 6) % 1; s += heart(200 + i * 140 + sin(t * 3 + i) * 30, 900 - k * 600, (.5 + rnd(i) * .5) * sin(PI * k), '#ff4d7e', sin(t * 4 + i) * 12); }
+      const sw = t - wZ - .75; s += tenant(q => { const d = q - wZ - .2; return d < .55 ? [lerp(1150, 850, eo(d / .5)), 560 + sin(q * 20) * 6] : [850 + (d - .55) * 30, 560 + Math.pow(Math.max(0, d - .7), 2) * 900]; }, t, 3, {}) + (sw > 0 ? heart(850, 480 - sw * 80, .3 * (1 - sw), '#ff4d7e') : ''); }
+    return s + `<rect width="${W}" height="${H}" fill="url(#vig)" opacity=".6"/>`; };
+
+  // =====================================================================================================
+  const photoArt = (c, k = 1) => { const fr = (skin, top, hair, hc, x, m, ex) => G(x, 330, .62, 0, person({ skin, top, pants: '#3b4f8a', shoes: '#fff', hair, hairColor: hc, expr: ex, life: 0, armL: m < 0 ? 'out' : 'hip', armR: m > 0 ? 'out' : 'hip', tilt: m * -5, seed: x }, 0));
+    return R(-470, -360, 940, 720, 10, '#f4efe2', 9) + `<clipPath id="phc"><rect x="-430" y="-320" width="860" height="560"/></clipPath><g clip-path="url(#phc)">` + R(-430, -320, 860, 560, 0, '#9fd8ef', 0) + R(-430, 60, 860, 200, 0, '#8fcf7a', 0) + R(-330, -240, 300, 300, 6, '#d9b08c', 6) + R(-290, -200, 60, 80, 4, '#7fb8d0', 5) + R(-190, -200, 60, 80, 4, '#7fb8d0', 5) + R(-90, -200, 60, 80, 4, '#7fb8d0', 5)
+      + fr('#f0c9a8', '#7fd8ff', 'cut', '#5a3a22', -190, -1, 'grin') + fr('#8d5a3c', '#ff8a7a', 'bun', '#1b1630', 150, 1, 'happy') + G(-20, 340, .66, 0, zoe({ expr: 'laugh', life: 0, armL: 'out', armR: 'out', tilt: 4 }, 0))
+      // the plant, and somebody behind it
+      + G(330, 300, .5, 0, OT({ life: 0, expr: 'worried', look: [-10, 0], stink: 0 }, 0)) + G(322, 250, 1, 0, P('M-70,0 h140 l-16,-90 h-108Z', '#c9683f', 6) + [-70, -40, -10, 22, 54, 80].map((a, i) => P(`M0,-88 q${a - 20},-150 ${a * 1.7},${-300 + abs(a) * .9} q${-a * .2},130 ${-a * 1.7 + 8},${300 - abs(a) * .9}Z`, i % 2 ? '#3f8f4f' : '#56ab63', 5)).join(''))
+      + '</g>' + R(-430, -320, 860, 560, 0, 'none', 6) + T('CLASS OF 2019', 0, 314, 44, '#6b6257', { font: 'ui', sw: 0 }); };
+  const zoeScene = c => { const t = c.t, wZ = c.w('Zoe'), wM = c.w('maid'), wH = c.w('His'), wC = c.w('crush'), wT = c.w('They'), wN = c.w('never'), E0 = c.end, tOut = wT - .1;
+    if (t < tOut) {                                             // the framed college photo
+      const cam = CAM.at(t, [[0, 0, 0, 1.02], [wM, -60, 10, 1.12], [wH - .1, -60, 10, 1.12], [wH + .45, 250, 40, 1.5], [tOut, 262, 44, 1.56]]), inv = sm(t, wM - .15, wM + .15) * (1 - sm(t, wH - .2, wH + .05));
+      let s = full(`<rect width="${W}" height="${H}" fill="#3d4f7c"/>` + Array.from({ length: 9 }, (_, i) => `<rect x="${i * 130 - 20}" y="0" width="12" height="${H}" fill="#384873"/>`).join(''), '#3d4f7c');
+      s += G(540 - cam[0] * cam[2], 800 - cam[1] * cam[2], cam[2], -2, photoArt(c));
+      const ak = pop(t, wZ + .2, .25), ok = pop(t, wC + .4, .25);
+      if (t < wH + .1) s += G(540 - cam[0] * cam[2] - 14 * cam[2], 800 + (-330 - cam[1]) * cam[2] + sin(t * 8) * 6, ak, 0, heart(0, -40, .9, '#ff4d7e') + P('M-16,10 h32 v50 h24 l-40,50 l-40,-50 h24Z', '#ff4d7e', 7));
+      if (ok > 0) s += tag('OTIS', 540 + (330 - cam[0]) * cam[2] - 150, 800 + (-190 - cam[1]) * cam[2] - 80, TYPE.size.m, COL.yellow, S, -6, ok) + G(540 + (330 - cam[0]) * cam[2] - 60, 800 + (-190 - cam[1]) * cam[2] + 10, ok * .5, 50, P('M-110,-22 h120 v-40 l100,62 l-100,62 v-40 h-120Z', '#ffd23f', 8));
+      // he holds the invitation up next to her and nods
+      if (inv > 0) s += G(170, 1900 - inv * 640 + sin(t * 20) * 8 * inv, .62, -8 + sin(t * 20) * 2, card('front') + E(-150, 250, 80, 110, '#f3c7a1', 9));
+      return s + `<rect width="${W}" height="${H}" fill="url(#vig)" opacity=".7"/>`; }
+    const Ls = bedRoom(c, { clock: '19:48', fg: 0 }), q0 = t - tOut, step = E0 + .2, ox = K(t, [[step, 560], [step + .45, 800]]);
+    Ls.add(G(330, 660, .34, K(t, [[0, 5], [1, 5]]), photoArt(c)), 'bg');
+    Ls.add(G(ox, 1640, 1, 0, OT(q => ({ ...act(q, [[tOut, 'dreamy'], [wN + .15, 'surprised'], [step, 'awkward']]), ...A.gaze(q, [[tOut, [-260, -980]], [wN + .15, 'cam'], [step + .5, [-300, -700]], [E0 + .6, 'cam']]),
+      crouch: K(q, [[step - .1, 46], [step + .3, 0]]), armL: AK(q, [[step, 'guardLow'], [step + .4, 'down']]), armR: AK(q, [[step, 'guardLow'], [step + .4, 'down'], [E0 + .55, 'down'], [E0 + .7, 'chin'], [E0 + .95, 'chin']]), handR: q > E0 + .6 ? 'fist' : undefined,
+      walk: q > step && q < step + .45 ? (q - step) * 14 : undefined, wk: 1, nod: bmp(q, E0 + .65, E0 + .95) * 10, blush: q > step ? 1 : 0, itemL: '' }), c)));
+    Ls.add(nightstand(520, 1680, c.T, -15, 1.45));
+    return shot(c, [[tOut, 520, 1000, 1.06], [wN, 540, 1010, 1.12], [step, 560, 1010, 1.12], [c.d, 640, 1000, 1.2]], Ls); };
+
+  // =====================================================================================================
+  const mirrorShot = (c, refl, crack, keys, nearX = 0, extra = '') => { const Ls = SET.bathroom(c.T, { angle: 'ots', time: 'night', mirror: refl, crack });
+    if (extra) Ls.add(extra, 'mid');
+    return shot(c, keys, Ls, { near: G(nearX, 0, 1, 0, CAM.near(OT({ back: 1, tilt: 2 }, c), -1, 1.3, 1330)) }); };
+  const RX = 700, RY = 1560;
+  const sparkle = (x, y, d) => d < 0 ? '' : d < .45 ? star4(x, y, 1.5 * sin(PI * d / .45) + .3, '#fff', d * 200) : G(x, y, 1, 0, P(`M-34,-10 q10,-30 40,-22 q34,-8 30,24 q8,${40 + (d - .45) * 160} -14,${50 + (d - .45) * 200} q-10,-30 -22,-34 q-40,6 -34,-18Z`, '#d9c23c', 6));
+  const mirror = c => { const t = c.t, wP = c.w('practices'), wB = c.w('best'), wS = c.w('smile'), E0 = c.end, inK = eo(seg(t, 0, .5));
+    const refl = G(RX - (1 - inK) * 620, RY, 1, 0, OT(q => ({ ...act(q, [[0, 'determined'], [wS - .05, 'shy'], [E0 + .08, 'grin'], [E0 + .92, 'awkward']]), walk: q < .5 ? q * 13 : undefined, wk: 1 - inK,
+      armR: AK(q, [[.3, 'fist'], [wP - .12, 'fist'], [wP + .05, [200, -560, 60, -760]], [wP + .22, [240, -560, 300, -720]], [wP + .4, [200, -560, 80, -700]], [wP + .55, 'hip'], [wB - .1, 'hip'], [wB + .1, 'forward'], [wS + .25, 'forward'], [wS + .45, 'hip']]), handR: q > wB && q < wS + .3 ? 'point' : 'fist',
+      armL: q < .5 ? 'fist' : 'hip', chest: sm(q, wB - .2, wB + .1) * .8, life: q > E0 + .5 && q < E0 + .92 ? 0 : 1 }), c))
+      + (t > wP - .05 && t < wP + .9 ? L(`M${RX - 150},620 q150,-90 300,-10`, 'rgba(255,255,255,.75)', 34, `opacity="${(1 - seg(t, wP + .4, wP + .9)).toFixed(2)}"`) : '') + sparkle(RX + 14, RY - 618, t - E0 - .08);
+    return mirrorShot(c, refl, 0, [[0, 640, 830, 1], [wB, 660, 820, 1.08], [E0 + .5, 690, 800, 1.42], [c.d, 690, 800, 1.42]], -(1 - inK) * 600); };
+  const crack = c => { const t = c.t, wQ = c.w('quits'), E0 = c.end, say = c.say('sorry'), tCut = E0 + 1.5;
+    if (t < tCut) { const ck = K(t, [[wQ, 0], [wQ + .22, 1, eo]]), sh = t - E0 - .1;
+      const refl = G(RX, RY, 1, 0, OT(q => ({ ...act(q, [[0, 'awkward'], [wQ + .05, 'shocked', 'snap'], [E0 + .25, 'shut'], [E0 + .6, 'sad']]), armL: 'hip', armR: AK(q, [[E0 + .3, 'hip'], [E0 + .55, 'stop']]).map((v, i) => i === 3 ? v + abs(sin((q - E0 - .55) * 14)) * 16 * (q > E0 + .55 && q < E0 + 1.0 ? 1 : 0) : v), handR: 'open',
+        shrug: -10 * sm(q, E0 + .2, E0 + .6), nod: 8 * sm(q, E0 + .3, E0 + .7), talk: say }), c)) + sparkle(RX + 14, RY - 618, .75);
+      const shard = sh > 0 && sh < .34 ? P(`M${RX + 150},${lerp(700, 1290, (sh / .34) ** 2)} l40,-60 l22,70Z`, '#e9f7ff', 5, `transform="rotate(${sh * 400} ${RX + 170} ${lerp(700, 1290, (sh / .34) ** 2)})"`) : '';
+      return mirrorShot(c, refl, ck, [[0, 690, 800, 1.42], [E0 + .3, 690, 800, 1.42], [tCut, 680, 810, 1.34]], 0, shard); }
+    // side angle: the witnesses, and the pocket starts to buzz
+    const Ls = bath(c, { fg: 0 }), vb = t > E0 + 2.0 ? 1 : 0;
+    Ls.add(G(300 + vb * sin(t * 90) * 4, 1640, .95, 0, OT(q => ({ ...act(q, [[tCut, 'sad'], [E0 + 2.05, 'surprised']]), turn: -.6, armL: 'limp', armR: 'limp', shrug: -8, look: vb ? [4, 12] : [-10, 4], ...A.slump(q, tCut - .3, { hold: 2 }) }), c))
+      + (vb ? L('M350,1250 l40,-16 M356,1290 l44,4 M240,1250 l-40,-16', S, 6, `opacity="${(.5 + .5 * sin(t * 40)).toFixed(2)}"`) : ''));
+    Ls.add(G(800, 1700, .9, 0, cat(q => ({ expr: 'judge', look: [-9, 0], ...A.slowBlink(q, tCut + .12), ...A.tailFlick(q, E0 + 1.7) }), c)) + bigFly(700, 1240 + sin(t * 5) * 8, 2.6, t) + L('M686,1232 l14,-12 M714,1232 l-14,-12', S, 6), 'front');
+    return shot(c, [[tCut, 540, 1130, 1.1], [c.d, 520, 1140, 1.16]], Ls); };
+
+  // =====================================================================================================
+  const buzz = c => { const t = c.t, wBz = c.w('buzzes'), wI = c.w("It's"), wZ = c.w('Zoe'), wV = c.w('Video'), wSx = c.w('six'), wP = c.w('plan'), T0 = c.T - t, tChat = wI - .1, tWall = wP - .12;
+    if (t >= tChat && t < tWall) { const z = 1 + (t - tChat) * .012;
+      return G(540 * (1 - z), 700 * (1 - z), z, 0, chatUI(c, { msgs: [{ text: M1, k: seg(t, wI - .02, wI + .2) }, { text: M2, k: seg(t, wV - .1, wV + .12), extra: t > wSx + .2 ? G(250, 120, pop(t, wSx + .2, .25), 0, R(-130, -20, 260, 150, 24, '#fff3a6', 6) + stick(-40, 110, 1.3, -10 + sin(t * 9) * 8) + stick(40, 110, 1.3, 10 - sin(t * 9) * 8)) : '' }] })); }
+    const Ls = bath(c, { fg: 0 }), o = [300, 1640, .95];
+    if (t < tChat) { const jug = t > wBz + .12 && t < wBz + .82, jd = t - wBz - .12, held = t >= wBz + .82;
+      Ls.add(G(o[0] + (t < wBz ? sin(t * 90) * 5 : 0), o[1], o[2], 0, OT(q => ({ ...act(q, [[0, 'surprised'], [wBz - .05, 'shocked'], [wBz + .3, 'panicked'], [wBz + .85, 'scared']]), turn: K(q, [[wBz - .1, -.6], [wBz + .1, 0]]), look: q < wBz ? [4, 12] : undefined, sweat: 1,
+        ...(q >= wBz - .1 ? A.take(q, wBz - .1, { hold: .1, amp: .9 }) : {}), armR: jug ? [230 + sin(jd * 26) * 20, -520, 180 + sin(jd * 26) * 60, -700 + cos(jd * 26) * 50] : held ? 'chest' : q < wBz ? 'pocket' : undefined, armL: jug ? [230 - sin(jd * 26) * 20, -520, 180 - sin(jd * 26) * 60, -700 - cos(jd * 26) * 50] : held ? 'chest' : undefined,
+        handR: 'open', handL: 'open', itemR: held ? phoneProp(.8, 14, 1) : '', ...A.gaze(q, [[wBz + .9, [0, -420]], [wBz + 1.05, [-500, -700]]]) }), c)));
+      if (jug) { const u = (jd / .7 * 3) % 1, side = Math.floor(jd / .7 * 3) % 2 ? -1 : 1; Ls.add(G(o[0] + side * (1 - 2 * u) * 150, o[1] - 760 - sin(PI * u) * 260, .9, jd * 900, phoneProp(1, 0, 1))); }
+      if (t < wBz) Ls.add(L(`M${o[0] + 90},1330 l40,-16 M${o[0] + 96},1372 l44,4 M${o[0] - 90},1330 l-40,-16 M${o[0] - 96},1372 l-44,4`, S, 6, `opacity="${(.5 + .5 * sin(t * 40)).toFixed(2)}"`));
+      return shot(c, [[0, ...CAM.insert(o[0], o[1] - 300, 420, 800), 'cut'], [wBz - .1, ...CAM.full(o, .82)], [tChat, ...CAM.full(o, .86)]], Ls, { shake: [0, wBz, 5] }); }
+    // he slides down the wall and holds the phone like a live crab
+    const k = sm(t, tWall + .05, tWall + .6);
+    Ls.add(G(o[0], o[1] + k * 60, o[2], 0, OT(q => ({ expr: 'panicked', sit: k, shiver: 1, sweat: 1, armR: 'out', itemR: phoneProp(.8, 20, 1), armL: 'guard', lookAt: [330, -480], lean: -6 * k, turn: .4 }), c)));
+    return shot(c, [[tWall, ...CAM.frame(o[0] + 60, o[1] - 700, 1.3, 600), 'eio', 5], [c.d, ...CAM.frame(o[0] + 60, o[1] - 560, 1.42, 660), 'eio', 8]], Ls, { vig: .4 }); };
+
+  // =====================================================================================================
+  const D1T = 'sorry, I moved to Peru', D2T = 'sorry, rare flu';
+  const excuse = c => { const t = c.t, wTy = c.w('types'), wEx = c.w('excuse'), wHe = c.w('He'), wHu = c.w('hundreds'), E0 = c.end;
+    const n1 = Math.round(D1T.length * seg(t, wTy - .05, wEx + .22) * (1 - seg(t, wEx + .32, wEx + .5))), n2 = Math.round(D2T.length * seg(t, wHe - .05, wHu + .35)), draft = t < wHe - .05 ? D1T.slice(0, n1) : D2T.slice(0, n2);
+    const Ls = bath(c, { fg: 0 }), o = [540, 1640, 1, 1];
+    Ls.add(G(o[0], o[1], 1, 0, OT(q => ({ sit: 1, ...act(q, [[0, 'nervous'], [wTy, 'determined'], [wEx + .32, 'frustrated'], [wHe, 'determined'], [E0 + .3, 'scared']]), look: [sin(q * 7) * 3, 11], sweat: 1, shiver: q > E0 + .3 ? 1 : 0, nod: 8, armL: 'hold', armR: 'hold' }), c)));
+    const band = `<clipPath id="exb"><rect x="0" y="190" width="1080" height="560"/></clipPath><g clip-path="url(#exb)">` + shot(c, [[0, 540, 1010, 1.5], [c.d, 540, 1005, 1.62]], Ls, { view: [0, 190, 1080, 560] }) + `<rect x="0" y="190" width="1080" height="560" fill="#7fd8ff" opacity=".12"/></g>` + L('M0,750 H1080', S, 12) + L('M0,750 H1080', '#fff', 5);
+    let s = chatUI(c, { band, y0: 790, msgs: [{ text: 'Video call tomorrow at 6?' }], draft, chips: t > E0 + .15 ? [{ t: 'Sounds great!', k: seg(t, E0 + .15, E0 + .35) }, { t: "Can't wait!", k: seg(t, E0 + .22, E0 + .42) }, { k: seg(t, E0 + .29, E0 + .49) }] : [], send: t > E0 + .3 ? 1 : 0 });
+    // his thumbs, and a shadow with ears
+    const typing = (t > wTy - .05 && t < wEx + .22) || (t > wHe - .05 && t < wHu + .35), ty = typing ? abs(sin(t * 34)) * 26 : 0, hov = sm(t, E0 + .25, E0 + .5);
+    s += E(250, 1900 - ty, 120, 250, '#f3c7a1', 9) + E(lerp(820, 900, hov) + (hov ? sin(t * 50) * 5 * hov : 0), lerp(1900, 1420, hov) - (typing ? abs(cos(t * 34)) * 26 : 0), 120, 250, '#f3c7a1', 9, `transform="rotate(${-12 * hov} 900 1500)"`);
+    const sh = sm(t, E0 + .42, c.d + .2); if (sh > 0) s += G(540, -500 + sh * 760, 1, 0, `<g opacity=".3">${E(0, 0, 420, 330, S, 0)}${P('M-380,-120 L-420,-520 L-110,-300Z', S, 0)}${P('M380,-120 L420,-520 L110,-300Z', S, 0)}</g>`);
+    return s; };
+
+  // =====================================================================================================
+  const paw = c => { const t = c.t, wS = c.w('sends'), E0 = c.end, say = c.say('biscuit'), tap = wS + .05, tWide = E0 + .3, tYay = E0 + 1.6, tCat = E0 + 2.15;
+    if (t < tWide) { const sent = seg(t, tap + .22, tap + .42), ui = chatUI(c, { y0: 372, msgs: [{ text: M1 }, { text: M2 }, { me: 1, text: M3, k: sent }], draft: t < tap + .2 ? D2T : '', chips: [{ t: 'Sounds great!', hot: t > tap && t < tap + .3 }, { t: "Can't wait!" }, {}], send: 0 });
+      const cam = CAM.at(t, [[0, 420, 1010, 1.5], [tap + .1, 400, 1000, 1.62], [tap + .25, 400, 1000, 1.62], [tap + .7, 540, 860, 1.12]]), dn = K(t, [[0, -900], [tap - .12, -200, t => t], [tap, 0, eo], [tap + .2, 0], [tap + .6, -1500]]);
+      const px = 540 + (200 - cam[0]) * cam[2], py = 960 + (1000 - cam[1]) * cam[2];
+      return `<g transform="translate(540 960) scale(${cam[2].toFixed(3)}) translate(${(-cam[0]).toFixed(1)} ${(-cam[1]).toFixed(1)})">${ui}</g>` + (t > tap && t < tap + .25 ? C(px, py, 60 + (t - tap) * 700, 'none', 10, `stroke="#fff" opacity="${(1 - (t - tap) / .25).toFixed(2)}"`) : '')
+        + E(px + 30, py + 40, 200 * (1 + dn / -900), 60, 'rgba(0,0,0,.25)', 0) + pawArm(px + 40, py + 60 + dn, 1.15) + `<rect width="${W}" height="${H}" fill="url(#vig)" opacity=".5"/>`; }
+    if (t >= tYay && t < tCat) return chatUI(c, { msgs: [{ text: M1 }, { text: M2 }, { me: 1, text: M3 }, { text: M4, k: seg(t, tYay + .05, tYay + .22) }], draft: '' }) + confettiPuff(300, 1000, (t - tYay - .08) / .7, 26);
+    const Ls = bath(c, { fg: 0 }), o = [330, 1640, .95];
+    if (t >= tCat) { const b = [640, 1700, 1.5]; Ls.add(G(b[0], b[1], b[2], 0, cat(q => { const lick = q < tCat + .5; return { expr: lick ? 'smug' : 'judge', paw: lick ? 'up' : undefined, tilt: lick ? 9 + sin(q * 24) * 5 : 0, look: lick ? [8, 4] : [0, 2], ...A.slowBlink(q, tCat + .78), ...A.tailFlick(q, tCat + .55) }; }, c)));
+      return shot(c, [[tCat, 640, 1330, 1.35], [c.d, 640, 1340, 1.5]], Ls, { dof: 4 }); }
+    const frz = t < tWide + .2, j = tWide + .2;
+    Ls.add(G(o[0], o[1], o[2], 0, OT(q => ({ ...(frz ? { expr: 'shut', life: 0, sit: 1 } : { ...act(q, [[j, 'scream', 'snap'], [E0 + 1.42, 'panicked']]), ...A.take(q, j, { hold: .5, amp: 1.2, face: 'scream' }), sit: 1 - eo(seg(q, j, j + .12)) }), talk: say,
+      armL: q > E0 + 1.1 ? 'hold' : undefined, itemL: phoneProp(.8, -8, 1), armR: q > E0 + 1.1 ? [200, -420, 90 + abs(sin(q * 30)) * 30, -450 + abs(sin(q * 30)) * 40] : undefined, handR: 'point' }), c)));
+    if (!frz) Ls.add(tenant(q => { const d = q - j; return [o[0] + 150 + d * 520, o[1] - 950 - d * 500 + d * d * 700 + sin(q * 40) * 10]; }, t, 2));
+    Ls.add(G(830, 1700, .85, 0, cat(q => ({ expr: 'smug', look: [-8, 0], ...A.earTwitch(q, j + .1, { side: -1 }) }), c)), 'front');
+    return shot(c, [[tWide, 520, 1200, 1.0], [j, 520, 1200, 1.0, 'eo'], [j + .25, 480, 1120, 1.14], [tYay, 480, 1120, 1.18]], Ls, { shake: [j, .4, 12] }); };
+
+  // =====================================================================================================
+  const wallCal = (x, y, flip, circ) => G(x, y, 1, 2, R(-110, -130, 220, 270, 10, '#fff', 7) + R(-110, -130, 220, 64, 10, '#e0352f', 7) + T(flip < .5 ? 'MARCH' : 'THIS MONTH', 0, -86, 30, '#fff', { sw: 0 })
+    + Array.from({ length: 20 }, (_, i) => R(-92 + (i % 5) * 38, -52 + Math.floor(i / 5) * 44, 30, 34, 4, '#eef1f8', 0)).join('') + (flip >= .5 ? T('30', 60 - 92 + 38 * 2 - 10, 108, 26, S, { sw: 0 }) : '')
+    + (circ > 0 ? `<ellipse cx="38" cy="98" rx="30" ry="26" fill="none" stroke="#e0352f" stroke-width="8" pathLength="100" stroke-dasharray="${(100 * circ).toFixed(0)} 100"/>` : '')
+    + (flip > 0 && flip < 1 ? G(0, -66, [1, cos(flip * PI)], 0, R(-110, 0, 220, 206, 10, '#f4f1e8', 7)) : ''));
+  const mission = c => { const t = c.t, wTh = c.w('Thirty'), wBr = c.w('brand'), wMan = c.w('man'), wYou = c.w('you'), wEv = c.w('every'), E0 = c.end, slip = E0 + .1, sd = t - slip;
+    const Ls = SET.bedroom(c.T, { angle: 'desk', time: 'night', mess: 3, pizza: 0, chair: 0, clock: '20:00', fg: 0 }), p = [400, 1640, 1];
+    Ls.add(fishTV(680, 778, 320, 200, c.T) + wallCal(590, 600, seg(t, wTh - .05, wTh + .22), seg(t, wTh + .34, wTh + .7)), 'mid');
+    Ls.add(nbox(170, 1560, 1.2, -8, 3) + nbox(760, 1500, 1.2, 12, 17) + nbox(900, 1600, 1.2, -30, 28, 1) + nbox(120, 1700, 1.2, 20, 9), 'mid');
+    const up = sm(t, wTh + .75, wTh + 1.05), bxk = sd > 0 ? sd * 2600 : 0;
+    Ls.add(nbox(p[0] + 96 + bxk, 1640, 1.25, sd > 0 ? sd * 300 : 0, 41));
+    Ls.add(G(p[0], p[1] + (sd > 0 ? Math.pow(sd / .32, 2) * 1300 : 0), p[2], sd > 0 ? -24 * clamp(sd / .2) : 0, OT(q => ({
+      ...act(q, [[0, 'determined'], [wMan + .25, 'awkward'], [wYou - .25, 'determined'], [slip, 'shocked', 'snap']]),
+      armR: AK(q, [[0, [215, -570, 150, -790]], [wTh + .25, [215, -570, 170, -800]], [wTh + .7, [215, -570, 210, -770]], [wTh + 1.0, 'hip'], [wYou - .15, 'hip'], [wYou + .08, 'forward'], [slip, 'forward'], [slip + .1, 'up']]), handR: q > wYou - .1 && q < slip ? 'point' : 'fist',
+      itemR: q < wTh + .8 ? G(0, 0, 1, 20, R(-8, -70, 16, 80, 6, '#e0352f', 5) + R(-6, -86, 12, 18, 4, S, 0)) : '', armL: q < slip ? 'hip' : 'up', footR: [70 * up, -46 * up], chest: up * .8 - bmp(q, wMan + .2, wYou - .3) * 1.2, lean: sd > 0 ? 0 : 0,
+      ...A.gaze(q, [[0, [200, -1050]], [wTh + .9, 'cam'], [wMan + .25, [300, -1500]], [wYou - .2, 'cam']]), ...A.slump(q, wMan + .3, { hold: .25 }), ...A.puff(q, wYou - .3, { hold: 1 }) }), c)));
+    Ls.add(G(800, 1720, .85, 0, cat(q => ({ expr: 'judge', look: q > wYou ? [0, 2] : [-9, -3], ...A.earTwitch(q, slip + .45, { side: -1 }), ...A.tailFlick(q, wYou + .1), ...A.slowBlink(q, slip + .5) }), c)), 'front');
+    return shot(c, [[0, 560, 1000, 1.08], [wMan, 540, 1010, 1.16], [slip, 540, 1020, 1.22], [slip + .3, 600, 1120, 1.22]], Ls, { shake: [slip + .42, .3, 10], rot: -2 })
+      + statToast(c, { text: 'GLOW-UP: 0%', col: UI.col.bad, t0: wMan + .2, hold: 1.5 }); };
+
+  // =====================================================================================================
+  const tower = (x, y, t, n = 26) => { let s = ''; for (let i = 0; i < n; i++) { const lean = Math.pow(i / n, 1.7) * -170 + sin(t * 1.4) * i * .9; s += nbox(x + lean + (rnd(i + 40) - .5) * 14, y - i * 41, 1.2, -i * .45 + (rnd(i + 3) - .5) * 4, 41 - (n - 1 - i)); } return s; };
+  const see = c => { const t = c.t, wZ = c.w('Zoe'), wS = c.w('sees'), wEv = c.w('everything'), E0 = c.end, V = [40, 200, 1000, 1330], back1 = E0 + .3;
+    const duck = sm(t, wEv - .12, wEv + .12) * (1 - eo(seg(t, back1, back1 + .14))), drop = eo(seg(t, 0, .28)), oy = 2010 - (1 - drop) * 700 + duck * 600 + ring2(t - .28, 20, 7) * 30 - ring2(t - back1 - .14, 22, 6) * 60;
+    const Ls = bedRoom(c, { clock: '20:05', mess: 2, fg: 0 });
+    Ls.add(R(150, 520, 330, 220, 14, '#2c2a3a', 8) + fishTV(165, 535, 300, 190, c.T) + G(250, 1050, 1, 0, L('M0,0 V-260', S, 16) + L('M0,0 V-260', '#cfd3e6', 8) + P('M-70,-250 l30,-110 h80 l30,110Z', '#ffe9a0', 7) + sock(60, -300, .7, 20 + sin(c.T * 2) * 6, '#fff')), 'mid');
+    Ls.add(tower(900, 1380, c.T), 'mid');
+    Ls.add(G(540, oy + 40, 1.3, 0, R(-190, -900, 380, 560, 80, '#2c2a3a', 9) + P('M-130,-860 q130,-50 260,0 l-20,440 h-220Z', '#b3312e', 7)));
+    Ls.add(G(540, oy, 1.3, 0, OT(q => ({ sit: 1, ...act(q, [[0, 'nervous'], [wZ, 'worried'], [wEv - .1, 'determined'], [back1 + .1, 'confused'], [back1 + .55, 'worried']]), sq: 1 - duck * .06,
+      armL: AK(q, [[wEv - .25, 'down'], [wEv - .05, 'head'], [back1, 'head'], [back1 + .2, 'down']]), armR: AK(q, [[wEv - .25, 'down'], [wEv - .05, 'head'], [back1, 'head'], [back1 + .2, 'down']]),
+      ...A.gaze(q, [[0, 'cam'], [back1 + .15, [0, -1500]], [back1 + .42, [500, -700]], [back1 + .7, [0, -1500]]]), turn: bmp(q, back1 + .4, back1 + .72) * .7 }), c)));
+    if (t > wS - .1 && duck < .1) Ls.add(tenant(q => [540 + 60 + sin(q * 3) * 14, oy - 1010 * 1.3 - 30 + sin(q * 30) * 4], t, 2.4) + L(`M${640},${oy - 1340} l${24 + sin(t * 26) * 10},-26`, S, 5));
+    const pic = `<clipPath id="wcv"><rect x="${V[0]}" y="${V[1]}" width="${V[2]}" height="${V[3]}" rx="18"/></clipPath><g clip-path="url(#wcv)">` + shot(c, [[0, 540, 1010, 1.02], [c.d, 540, 1010, 1.06]], Ls, { view: V })
+      + Array.from({ length: 30 }, (_, i) => `<rect x="${V[0]}" y="${V[1] + i * 46 + (c.T * 30 % 46)}" width="${V[2]}" height="3" fill="#fff" opacity=".05"/>`).join('') + '</g>';
+    return full('', '#1d1b2b') + pic + R(V[0], V[1], V[2], V[3], 18, 'none', 12) + C(540, 196, 10, '#3d8bf0', 4)
+      + G(92, 250, 1, 0, R(0, 0, 300, 70, 14, 'rgba(21,19,31,.8)', 0) + C(40, 35, 13, '#ff5d5d', 0, `opacity="${Math.floor(c.T * 2) % 2 ? 1 : .3}"`) + T('PREVIEW', 70, 52, 44, '#fff', { sw: 0, anchor: 'start' }))
+      + R(-20, 1548, 1120, 400, 0, '#35324a', 8) + Array.from({ length: 22 }, (_, i) => R(40 + (i % 11) * 92, 1600 + Math.floor(i / 11) * 96, 78, 78, 12, '#47435f', 5)).join(''); };
+
+  // =====================================================================================================
+  // the decision screen: the interface kit + Otis in each possible future
+  const VOTE = c => { const V = c.ep.vote, late = c.id === 'outro' ? c.t - c.w('Zoe') - .1 : -1;
+    const react = q => late > 0 ? { ...act(late, [[0, 'shocked', 'snap'], [.5, 'devastated']]), ...A.slump(late, .45, { hold: 4 }) } : null;
+    return { q: V.q, next: V.next, endAt: c.id === 'outro' ? c.end + 1.55 : undefined,
+      a: { ...V.a, ill: { s: .5, y: -110 }, draw: k => OT(q => react(q) || ({ ...act(k.T % 3, [[0, 'awkward'], [1.5, 'nervous']]), armR: 'thumb', handR: 'thumb', sweat: 1, shiver: .6, look: [-8, -10] }), k) + G(-250 + sin(k.T * 3) * 20, -900, 1, 100, scissors(0, 0, .9, 0, 20 + sin(k.T * 9) * 18)) + G(150, -960, .8, 30, comb(0, 0)), icon: k => bigFly(0, 0, 2.4, k.T) },
+      b: { ...V.b, ill: { s: .5, y: -110 }, draw: k => OT(q => react(q) || ({ expr: 'disgusted', armL: 'nose', handL: 'pinch', armR: 'out', itemR: G(0, 0, 1, 0, P('M-16,0 q-90,60 -70,200 q70,60 170,0 q20,-140 -70,-200Z', '#3a3550', 7) + L('M-16,0 q16,-24 30,0', S, 7)), headExtra: colander(0, -938, 1, -8), lean: -5 }), k) + stink(k.T, 150, -560, 2), icon: k => G(0, 62, .26, 0, cat({ pin: 1, expr: 'judge', life: 0 }, k.T)) } }; };
+  const lockStamp = (c, t0) => { const k = pop(c.t, t0, .28); return k <= 0 ? '' : G(84, 1214, k, -8, P('M-18,-8 v-22 q0,-26 18,-26 q18,0 18,26 v22', 'none', 9) + R(-30, -10, 60, 50, 10, '#ffd23f', 6) + C(0, 12, 7, S, 0)); };
+  const outro = c => { const wZ = c.w('Zoe'), E0 = c.end, on = c.t > wZ + .05 && c.t < E0 + 1.55, k = pop(c.t, wZ + .05, .3);
+    return vote(c, VOTE(c), 3) + (c.t < E0 + 1.55 ? lockStamp(c, c.w('forever') + .12) : '')
+      + (on ? G(0, sin(c.T * 40) * 3 * (1 - seg(c.t, wZ + .05, wZ + .5)), 1, 0, bubble("P.S. Rob says you're an\namazing dancer!!", 540, 1110, 54, k, 0, { maxW: 760 }) + tag('ZOE', 250, 868, TYPE.size.s, COL.pink, S, -4, k, 'cap')) : ''); };
+
+  window.ART = { hook, days, fly: flyScene, stain, cat: catScene, invite, note, zoe: zoeScene, mirror, crack, buzz, excuse, paw, mission, see,
+    choice: c => vote(c, VOTE(c), 0), optA: c => vote(c, VOTE(c), 1), optB: c => vote(c, VOTE(c), 2), outro };
 })();

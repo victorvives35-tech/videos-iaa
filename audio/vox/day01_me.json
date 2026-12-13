@@ -1,0 +1,25 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[squeaking, voice cracks] Me?!",
+ "plain": "Me?!",
+ "tags": [
+  "squeaking, voice cracks"
+ ],
+ "react": null,
+ "trim": [
+  0.1,
+  0.711
+ ],
+ "words": [
+  {
+   "w": "Me?!",
+   "s": 0.12,
+   "e": 0.48
+  }
+ ],
+ "heard": "Me?",
+ "errors": 0,
+ "legacy": false
+}

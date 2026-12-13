@@ -1,0 +1,30 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[coaxing, hopeful] Here, kitty...",
+ "plain": "Here, kitty...",
+ "tags": [
+  "coaxing, hopeful"
+ ],
+ "react": null,
+ "trim": [
+  0.098,
+  1.547
+ ],
+ "words": [
+  {
+   "w": "Here,",
+   "s": 0.122,
+   "e": 0.502
+  },
+  {
+   "w": "kitty...",
+   "s": 0.702,
+   "e": 1.202
+  }
+ ],
+ "heard": "Here, kitty.",
+ "errors": 0,
+ "legacy": false
+}

@@ -1,0 +1,25 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[horrified, shouting] BISCUIT!",
+ "plain": "BISCUIT!",
+ "tags": [
+  "horrified, shouting"
+ ],
+ "react": null,
+ "trim": [
+  0.051,
+  0.941
+ ],
+ "words": [
+  {
+   "w": "BISCUIT!",
+   "s": 0.269,
+   "e": 0.769
+  }
+ ],
+ "heard": "Biscuit!",
+ "errors": 0,
+ "legacy": false
+}

@@ -1,0 +1,25 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[tiny, quiet, guilty] Sorry.",
+ "plain": "Sorry.",
+ "tags": [
+  "tiny, quiet, guilty"
+ ],
+ "react": null,
+ "trim": [
+  0.048,
+  0.72
+ ],
+ "words": [
+  {
+   "w": "Sorry.",
+   "s": 0.152,
+   "e": 0.592
+  }
+ ],
+ "heard": "Sorry.",
+ "errors": 0,
+ "legacy": false
+}
