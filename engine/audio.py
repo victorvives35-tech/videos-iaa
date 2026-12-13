@@ -767,11 +767,11 @@ def voice(ep, takes=None, pick=None):
 
 # ───────────────────────────── character lines ─────────────────────────────
 VOICES = {'zoe': 'cgSgspJ2msm6clMCkdW9', 'sal': 'N2lVS1w4EtoT3dr4eOWO', 'pearl': 'Xb7hH8MSUJpSbSDYk0k2', 'chad': 'IKne3meq5aSn9XLyUdCD',
-          'otis': 'bIHbv24MWmeRgasZH58o', 'narrator': NARRATOR}
+          'otis': 'SOYHLrjzK2X1ezoPC6cr', 'narrator': NARRATOR}   # Otis = Harry: measured 187-202 Hz on nervous lines, an octave above narrator (114 Hz) and Chad (92 Hz)
 VOX_SETTINGS = {'stability': 0.5, 'similarity_boost': 0.8}
 # non-verbal reactions any character can make: vox entry [who, '!gasp'] (generated once per character, shared by all episodes)
-REACT = {'gasp': '[gasps]', 'squeak': '[squeaks in fright] Eep!', 'laugh': '[nervous laugh] Heh, heh heh...', 'scream': '[screams] AAAAH!', 'sigh': '[sighs heavily]',
-         'gulp': '[gulps nervously]', 'hmm': '[confused] Hmm?', 'whimper': '[whimpers]', 'yay': '[cheering] Woo-hoo!', 'ugh': '[disgusted] Ugh!', 'cough': '[coughs]', 'chuckle': '[chuckles]'}
+REACT = {'gasp': '[gasps in shock] Hah!', 'squeak': '[squeaks in fright] Eep!', 'laugh': '[nervous laugh] Heh, heh heh...', 'scream': '[screams in terror] AAAAH!', 'sigh': '[sighs heavily] Haaah.',
+         'gulp': '[gulps nervously] Mm.', 'hmm': '[confused] Hmm?', 'whimper': '[whimpers] Mmmh...', 'yay': '[cheering] Woo-hoo!', 'ugh': '[disgusted] Ugh!', 'cough': '[coughs] Ahem.', 'chuckle': '[chuckles] Heh.'}
 
 def vox_paths(ep, name, entry):
     who, line = entry[0], entry[1]
@@ -1097,9 +1097,11 @@ def check(ep, target=None, as_json=None):
     def row(name, ok, summary, details=()): R.append((name, ok, summary, list(details)))
     scene_at = lambda t: next((s['id'] for s in T['scenes'] if s['start'] <= t < s['end']), T['scenes'][-1]['id'])
     narr = [dict(w, scene=s['id']) for s in T['scenes'] for w in s['words']]
-    vwords = [dict(w, scene='vox:' + k) for k, v in vox.items() for w in v['words']]; ref = sorted(narr + vwords, key=lambda w: w['s'])
+    vwords = [dict(w, scene='vox:' + k) for k, v in vox.items() if not v.get('react') for w in v['words']]; ref = sorted(narr + vwords, key=lambda w: w['s'])
+    noises = [(t, t + v['end'] - v['start']) for v in vox.values() if v.get('react') for t in [v['start']] + v.get('also', [])]   # reactions are sounds, not text
     # 1. transcript: what a listener (speech-to-text) hears in the final mix against the script
-    S = stt(f); c = compare_text(ref, S['words']); tagw = {t for s in E['scenes'] for tag in TAG.findall(s['say']) for t in norm_tokens(tag[1:-1])}
+    S = stt(f); c = compare_text(ref, S['words']); c['ins'] = [(w, t) for w, t in c['ins'] if not any(a - 0.2 <= t <= b + 0.2 for a, b in noises)]
+    c['errors'] = len(c['sub']) + len(c['del']) + len(c['ins']); c['wer'] = c['errors'] / max(1, c['n']); tagw = {t for s in E['scenes'] for tag in TAG.findall(s['say']) for t in norm_tokens(tag[1:-1])}
     said = {t for w in ref for t in norm_tokens(w['w'])}; spoken = [(w, t) for w, t in c['ins'] if set(norm_tokens(w)) & (tagw - said)]
     det = [f'heard "{b}" for "{a}" at {t:.2f} s [{scene_at(t)}]' for a, b, t in c['sub']] + [f'missing "{a}" at {t:.2f} s [{scene_at(t)}]' for a, t in c['del']] + [f'extra "{a}" at {t:.2f} s [{scene_at(t)}]' for a, t in c['ins']]
     row('transcript', c['errors'] == 0, f'{c["errors"]} word errors in {c["n"]} words (WER {100 * c["wer"]:.1f} %), {len(c["del"])} dropped, {len(spoken)} stage directions spoken', det)
@@ -1169,11 +1171,12 @@ def check(ep, target=None, as_json=None):
             if not len(seg): continue
             pk = seg.max()
             if pk < sref - 32: buried.append(f'{q["n"]} at {q["t"]:.2f} s [{q["scene"]}] peaks {pk - sref:.0f} dB re speech'); continue
-            if pre > pk - 14: amb_n += 1; continue                       # another effect is already sounding: onset not measurable
+            mq = _INDEX.get(q['n']) or {}
+            if pre > pk - 14 or mq.get('pk', 0) - mq.get('on', 0) > 0.2: amb_n += 1; continue   # another effect is already sounding, or the sound swells slowly: no onset to measure
             on = np.where(seg > max(pre + 6, pk - 30))[0]; lat = (max(0, i - 6) + on[0]) / FC - q['t']
             if lat * 1e3 > LIMITS['cue_ms']: late.append((lat, f'{q["n"]} at {q["t"]:.2f} s [{q["scene"]}] sounds {lat * 1e3:.0f} ms late'))
         nfx = sum(1 for q in cues if not q['n'].startswith('vox:'))
-        row('cue sync', not late and not buried, f'{nfx} effect cues: {len(late)} start more than {LIMITS["cue_ms"]} ms after their cue (worst {max((l for l, _ in late), default=0) * 1e3:.0f} ms), {len(buried)} inaudible, {amb_n} not measurable (overlap)',
+        row('cue sync', not late and not buried, f'{nfx} effect cues: {len(late)} start more than {LIMITS["cue_ms"]} ms after their cue (worst {max((l for l, _ in late), default=0) * 1e3:.0f} ms), {len(buried)} inaudible, {amb_n} not measurable (overlap or slow swell)',
             [d for _, d in sorted(late, reverse=True)[:10]] + buried[:10])
         J['cues'] = {'late': [d for _, d in late], 'buried': buried}
     else:

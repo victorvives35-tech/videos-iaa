@@ -1,0 +1,25 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[screams in terror] AAAAH!",
+ "plain": "AAAAH!",
+ "tags": [
+  "screams in terror"
+ ],
+ "react": "scream",
+ "trim": [
+  0.111,
+  2.08
+ ],
+ "words": [
+  {
+   "w": "AAAAH!",
+   "s": 0.049,
+   "e": 0.589
+  }
+ ],
+ "heard": "Ah! Ah!",
+ "errors": 0,
+ "legacy": false
+}
