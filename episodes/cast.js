@@ -3,8 +3,67 @@
 const O1 = (o, t) => otis(o, t);                                                 // day 1: the full disaster
 const O2 = (o, t) => otis({ hair: 'cut', flies: 0, ...o }, t);                     // after HAIR won
 const O3 = (o, t) => otis({ hair: 'cut', flies: 0, teeth: '#ffffff', ...o }, t);   // after TEETH won
-// camera: keys are [time, focusX, focusY, zoom]; the focus point lands in the middle of the screen
-const shot = (c, keys, world) => { const [fx, fy, z] = K(c.t, keys.map(k => [k[0], [k[1], k[2], k[3]], k[4]])); return G(540 - fx * z + Math.sin(c.T * .7) * 3, 960 - fy * z + Math.cos(c.T * .9) * 3, z, 0, world); };
+// ---------- camera ----------
+const CAM = (() => {
+  const EASE = { lin: t => t, eo, eio, back, ei: t => t * t * t, cut: t => t < 1 ? 0 : 1 };
+  const ez = e => typeof e === 'function' ? e : EASE[e] || eio;
+  const key = k => Array.isArray(k) ? { t: k[0], x: k[1], y: k[2], z: k[3], ease: k[4], r: k[5] || 0 } : { r: 0, ...k };
+  // camera state [focusX, focusY, zoom, rotation] at scene time t
+  const at = (t, keys) => { const ks = keys.map(key); if (t <= ks[0].t) return [ks[0].x, ks[0].y, ks[0].z, ks[0].r];
+    for (let i = 0; i < ks.length - 1; i++) { const a = ks[i], b = ks[i + 1]; if (t < b.t) { const q = ez(a.ease)(clamp((t - a.t) / (b.t - a.t))); return [lerp(a.x, b.x, q), lerp(a.y, b.y, q), a.z * Math.pow(b.z / a.z, q), lerp(a.r, b.r, q)]; } }
+    const l = ks[ks.length - 1]; return [l.x, l.y, l.z, l.r]; };
+  const wob = (t, s) => Math.sin(t + s * 2.1) * .55 + Math.sin(t * 1.73 + s * 5.3 + 1.3) * .3 + Math.sin(t * 2.91 + s * 3.7 + 4.1) * .15;
+  // a character position: [feetX, feetY, scale = 1, sitting = 0] -> its head centre and scale
+  const head = p => { const s = p[2] || 1; return [p[0], p[1] - (692 - (p[3] ? 96 : 0)) * s, s]; };
+  // framing that puts world point (x, y) at screen height sy with zoom z
+  const frame = (x, y, z, sy = 960) => [x, y + (960 - sy) / z, z];
+  const fr = {
+    at, head, frame, wob,
+    wide: (x = 540, y = 960, z = 1) => [x, y, z],
+    full: (p, k = 1) => { const s = p[2] || 1, z = 1.12 * k / s; return frame(p[0], p[1], z, 1570); },                     // whole body, feet near the bottom
+    med: (p, k = 1) => { const h = head(p), z = 1.38 * k / h[2]; return frame(h[0], h[1], z, 640); },                        // waist up
+    cu: (p, k = 1) => { const h = head(p), z = 1.95 * k / h[2]; return frame(h[0], h[1], z, 760); },                         // face fills the frame
+    ecu: (p, k = 1) => { const h = head(p), z = 3.1 * k / h[2]; return frame(h[0], h[1] + 20 * h[2], z, 800); },             // eyes
+    two: (a, b, k = 1) => { const A = head(a), B = head(b), s = (A[2] + B[2]) / 2, z = Math.min(1.75 / s, 900 / (Math.abs(A[0] - B[0]) + 400 * s)) * k; return frame((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, z, 720); },
+    group: (ps, k = 1) => { const hs = ps.map(head), xs = hs.map(h => h[0]), ys = hs.map(h => h[1]), s = hs[0][2], x0 = Math.min(...xs), x1 = Math.max(...xs), z = Math.min(1.5 / s, 900 / (x1 - x0 + 400 * s)) * k; return frame((x0 + x1) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, z, 720); },
+    // over the shoulder: frames `far`, leaving room on the side where `near` stands (use with { near: CAM.near(svg, side) })
+    ots: (near, far, k = 1) => { const F = head(far), side = Math.sign(near[0] - far[0]) || -1, z = 1.5 * k / F[2]; return frame(F[0] + side * 190 / z, F[1], z, 730); },
+    insert: (x, y, w = 300, sy = 840) => frame(x, y, 760 / w, sy),                                                          // a prop or a hand, w = width in world units
+    push: (f, k) => [f[0], f[1], f[2] * k],
+    // the near character of an over-the-shoulder shot: svg drawn at the origin (feet), usually with back: 1. side -1 = bottom left
+    near: (svg, side = -1, s = 1.45, y = 1260) => G(540 + side * 500, y + 692 * s, s, side * -3, svg),
+  };
+  return fr;
+})();
+// shot(c, keys, world, options): see the reference at the top of this file
+const shot = (c, keys, world, o = {}) => {
+  let [fx, fy, z, rot] = CAM.at(c.t, keys); rot += o.rot || 0;
+  const v = o.view || [0, 0, W, H], vx = v[0] + v[2] / 2, vy = v[1] + v[3] / 2, sc = world && world.isScene ? world : null, f = n => (+n).toFixed(2);
+  if (sc && !o.free) { const b = o.bounds || sc.bounds, hw = v[2] / 2 / z, hh = v[3] / 2 / z; fx = b[2] - b[0] > hw * 2 ? clamp(fx, b[0] + hw, b[2] - hw) : (b[0] + b[2]) / 2; fy = b[3] - b[1] > hh * 2 ? clamp(fy, b[1] + hh, b[3] - hh) : (b[1] + b[3]) / 2; }
+  let dx = 0, dy = 0; const hh = o.handheld || 0;
+  if (hh) { dx += CAM.wob(c.T * .9, 1) * 9 * hh; dy += CAM.wob(c.T * .8, 2) * 7 * hh; rot += CAM.wob(c.T * .55, 3) * .3 * hh; z *= 1 + CAM.wob(c.T * .45, 5) * .006 * hh; }
+  if (o.shake) { const q = shake(c.t, o.shake[0], o.shake[1] || .4, o.shake[2] || 18); dx += q[0]; dy += q[1]; }
+  const ax = sc ? sc.anchor[0] : 540, ay = sc ? sc.anchor[1] : 960, dof = o.dof == null ? (z >= 2.4 ? 4 : z >= 1.7 ? 2 : 0) : o.dof;
+  const tf = p => { const zl = 1 + (z - 1) * (1 + (p - 1) * .6); return `translate(${f(vx + dx * p)} ${f(vy + dy * p)}) rotate(${f(rot)}) scale(${zl.toFixed(4)}) translate(${f(-(ax + (fx - ax) * p))} ${f(-(ay + (fy - ay) * p))})`; };
+  if (!sc) return `<g transform="${tf(1)}">${world}</g>` + (o.near || '') + (o.vig ? `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="url(#vig)" opacity="${o.vig}"/>` : '');
+  const grade = o.grade === 0 ? '' : o.grade ? `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="${o.grade}" style="mix-blend-mode:multiply"/>` : sc.gradeSvg(v[0], v[1], v[2], v[3]);
+  let out = `<defs>${sc.defs}</defs>`, run = '', runP = null, runF = 0, graded = false;
+  const flush = () => { if (run) out += `<g transform="${tf(runP)}"${runF ? ` filter="url(#sdof${runF})"` : ''}>${run}</g>`; run = ''; };
+  for (const l of sc.layers()) { const bl = l.p < 1 && dof ? (dof >= 6 ? 7 : dof >= 3 ? 4 : 2) : l.id === 'fg' && (o.fgBlur == null ? z >= 1.25 : o.fgBlur) ? 2 : 0;
+    if (l.id === 'glow') { flush(); out += (o.near || '') + grade + `<g transform="${tf(l.p)}" style="mix-blend-mode:screen">${l.svg}</g>`; graded = true; continue; }
+    if (l.p !== runP || bl !== runF) { flush(); runP = l.p; runF = bl; } run += l.svg; }
+  flush(); if (!graded) out += (o.near || '') + grade;
+  return out + (o.vig ? `<rect x="${v[0]}" y="${v[1]}" width="${v[2]}" height="${v[3]}" fill="url(#vig)" opacity="${o.vig}"/>` : '');
+};
+// split screen: panels are functions view => art (view = [x, y, w, h]); o.dir 'v' side by side | 'h' stacked | 'diag'; o.k 0..1 slides the panels in
+const split = (panels, o = {}) => { const n = panels.length, dir = o.dir || (n > 2 ? 'h' : 'v'), gap = o.gap == null ? 14 : o.gap, k = o.k == null ? 1 : clamp(o.k), col = o.col || '#fff'; let s = '', lines = '';
+  panels.forEach((fn, i) => { let v, clip, off = [0, 0];
+    if (dir === 'h') { const h = H / n; v = [0, i * h, W, h]; clip = `<rect x="0" y="${i * h}" width="${W}" height="${h}"/>`; off = [(i % 2 ? 1 : -1) * (1 - k) * W, 0]; if (i) lines += `M0,${i * h} H${W} `; }
+    else if (dir === 'v') { const w = W / n; v = [i * w, 0, w, H]; clip = `<rect x="${i * w}" y="0" width="${w}" height="${H}"/>`; off = [0, (i % 2 ? 1 : -1) * (1 - k) * H]; if (i) lines += `M${i * w},0 V${H} `; }
+    else { const sl = o.slant == null ? 110 : o.slant; v = i ? [W / 2 - 40, 0, W / 2 + 40, H] : [0, 0, W / 2 + 40, H]; clip = i ? `<path d="M${W / 2 + sl},0 H${W} V${H} H${W / 2 - sl}Z"/>` : `<path d="M0,0 H${W / 2 + sl} L${W / 2 - sl},${H} H0Z"/>`; off = [(i ? 1 : -1) * (1 - k) * W * .6, 0]; if (i) lines += `M${W / 2 + sl},0 L${W / 2 - sl},${H} `; }
+    const id = 'spl' + dir + n + i + (o.id || '');
+    s += `<clipPath id="${id}">${clip}</clipPath><g transform="translate(${off[0].toFixed(1)} ${off[1].toFixed(1)})"><g clip-path="url(#${id})">${typeof fn === 'function' ? fn(v) : fn}</g></g>`; });
+  return s + (k > .98 && gap ? `<path d="${lines}" stroke="${S}" stroke-width="${gap + 10}" fill="none"/><path d="${lines}" stroke="${col}" stroke-width="${gap - 6}" fill="none"/>` : ''); };
 const zoom = (inner, fx, fy, z, tx = 540, ty = 900) => G(tx - fx * z, ty - fy * z, z, 0, inner);
 const arrow = (x, y, s, r, col = '#ffd23f') => G(x, y, s, r, P('M-110,-22 h120 v-40 l100,62 l-100,62 v-40 h-120Z', col, 8));
 const ring = (x, y, r, col, k) => k <= 0 ? '' : G(x, y, k, 0, `<circle r="${r}" fill="none" stroke="${S}" stroke-width="22"/><circle r="${r}" fill="none" stroke="${col}" stroke-width="12"/>`);
