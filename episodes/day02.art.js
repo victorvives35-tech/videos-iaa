@@ -107,11 +107,11 @@
     return s; };
   const speedLinesIn = t => { let s = ''; for (let i = 0; i < 14; i++) { const y = 120 + i * 128 + sin(i * 9) * 40, k = (t * 2.2 + rnd(i)) % 1; s += L(`M${f(520 - k * 520)},${f(y)} h${-(60 + rnd(i + 3) * 90)}`, '#9fc5f0', 8, `opacity="${(.5 * sin(k * PI)).toFixed(2)}"`); } return s; };
   const invite = (r = 0) => G(0, 0, 1, r, R(-70, -96, 140, 110, 8, '#fff8e8', 6) + L('M-70,-96 L0,-40 L70,-96', INK, 5) + heart(0, -28, .32));
-  ART.voted = c => { const t = c.t, tD = 1.0, tC = c.w('So') - .1, pops = [c.w('Otis'), c.w('goes') + .05, c.w('outside') + .1], tW = pops[2] + .3, tS = c.w('After') - .12;
+  ART.voted = c => { const t = c.t, tD = .72, tC = c.w('So') - .1, pops = [c.w('Otis'), c.w('goes') + .05, c.w('outside') + .1], tW = pops[2] + .3, tS = c.w('After') - .12;
     const chip = recapChip(c, { day: 2, word: 'HAIR', t0: c.w('You') - .05, hold: 2.7 });
     if (t < tD) {                                              // the hook, played backwards
       const k = t / tD, pic = k < .4 ? hookB({ ...c, t: 1.0 * (1 - k / .4) }) : hookA({ ...c, t: 1.7 * (1 - (k - .4) / .6) });
-      return pic + vhs(c.T, 1) + G(170, 420, 1, 0, P('M0,0 l60,-40 v80Z M70,0 l60,-40 v80Z', '#fff', 6)) + stamp(c, 'ONE HOUR EARLIER', .22, 9) ; }
+      return pic + vhs(c.T, 1) + G(170, 420, 1, 0, P('M0,0 l60,-40 v80Z M70,0 l60,-40 v80Z', '#fff', 6)) + stamp(c, 'ONE HOUR EARLIER', .1, 9) ; }
     if (t < tS) {                                              // the landing: the apartment will not let him go
       if (t >= tC && t < tW) return fingersCU(c, pops) + chip;
       const out = t >= tW, q0 = t - tW, L0 = SET.doorway(c.T, { angle: 'out', time: 'noon', open: out ? 1 - sm(t, tS - .16, tS - .04) : 1, mail: 2 });
@@ -119,7 +119,7 @@
       L0.add(out ? '' : `<g opacity=".8">${G(0, 0, 1, 0, [0, 1, 2, 3, 4, 5].map(i => { const k = (c.T * 2.4 + i / 6) % 1; return L(`M${f(760 - k * 430)},${f(420 + i * 130)} h-90`, '#9fc5f0', 9, `opacity="${(.7 * sin(k * PI)).toFixed(2)}"`); }).join(''))}</g>`);
       L0.add(G(ox, oy, out ? lerp(.62, 1, fl) : .62, out ? 90 + 270 * eo(q0 / .5) + ring2(q0 - .5, 18, 6) * 10 : 86 + sin(c.T * 9) * 5, O1(q => out ? { ...act(q, [[0, 'panicked'], [tW + .5, 'dizzy']]), armL: 'startle', armR: 'startle', handL: 'open', handR: 'open', sq: 1 - .12 * bump(q, tW + .42, tW + .62), flies: 0 }
         : { expr: 'panicked', armL: [150, -600, 96, -760], armR: [150, -600, 150, -760], handL: 'fist', handR: 'fist', run: q * 17, wk: .8, lift: .7, shiver: .6, flies: 0, blink: false, look: [0, -8] }, c)));
-      return shot(c, [[tD, 540, 900, 1.12, 'eio'], [tC, 600, 800, 1.32, 'cut'], [tW, 540, 1000, 1.05]], L0, { shake: [tW + .44, .4, 14], handheld: .5 }) + chip + stamp(c, 'ONE HOUR EARLIER', .22, 1.9 - .22); }
+      return shot(c, [[tD, 540, 900, 1.12, 'eio'], [tC, 600, 800, 1.32, 'cut'], [tW, 540, 1000, 1.05]], L0, { shake: [tW + .44, .4, 14], handheld: .5 }) + chip + stamp(c, 'ONE HOUR EARLIER', .1, 1.5); }
     // outside: daylight after forty-two days
     const q0 = t - tS, tStep = c.w('days') - tS, L0 = SET.street(c.T, { angle: 'walk', time: 'noon', people: 0, traffic: 0 }), x0 = -640, x1 = 160;
     L0.add(O1(q => { const u = q - tS, go = u > tStep; return { y: 1660, ...act(q, [[0, 'pain'], [tS + tStep - .15, 'worried'], [tS + tStep + .5, 'determined']]), steam: u < tStep + .3 ? 1 : 0, flies: 0,
@@ -142,7 +142,7 @@
         itemL: sip > .05 ? G(-8, -6, .9, 0, espresso(-sip * 22)) + L('M16,6 l22,-14', '#e2a97c', 9) : comb(0, -6, .5, 70 + sin(beat) * 12, '#2c2a3a'),
         tilt: sin(beat * .5) * 5 * cond - 4 * sip, hipX: sin(beat * .5) * 12 * cond, chest: .4 + .4 * sm(q, tB, tE), nod: -6 * cond - 8 * sip, tip: .3 * max(0, sin(beat)) * cond, turn: -.5 * sm(q, tB + .4, tE + .2), puff: bump(q, tB + .1, tB + .5),
         ...A.stacheTwitch(q, tB + .2) }; }, c)));
-    return shot(c, [[0, 1700, 880, 1.08, 'eio', 0], [1.0, 1650, 880, 1.08, 'lin', 0], [1.36, 980, 900, 1.0, 'eo', 0], [1.9, 980, 900, 1.0, 'eio', 0], [tB + .1, ...CAM.med([P0[0], P0[1], 1], .92), 'eio', -3], [c.d, ...CAM.med([P0[0], P0[1], 1], 1.02), 'eio', -4]], L0, { free: 1 })
+    const tW = c.w('thirty') - .12; return shot(c, [[0, 940, 930, 1.36, 'eio', 2], [tW, 960, 920, 1.28, 'eo', 1], [tW + .3, 1290, 880, 1.02, 'eio', 0], [tB - .12, 1310, 880, 1.05, 'eo', 0], [tB + .1, ...CAM.med([P0[0], P0[1], 1], .92), 'eio', -3], [c.d, ...CAM.med([P0[0], P0[1], 1], 1.02), 'eio', -4]], L0, { free: 1 })
       + (c.t > tE + .28 ? sparkles(c.T, 640, 560, 150, 5) : ''); };
 
   // ---------- seen: the hair comes through the door before Otis does ----------
@@ -170,7 +170,7 @@
   // ---------- combs: the first snaps, the second never comes back ----------
   const SALB = [812, 1694], CHP = [540, 1660];            // Sal behind the chair, the chair
   const halfComb = (r = 0) => G(0, 0, .5, r, R(-110, -40, 110, 34, 10, '#2c2a3a', 7) + Array.from({ length: 6 }, (_, i) => R(-102 + i * 17.6, -10, 9, 50, 3, '#2c2a3a', 5)).join('') + P('M0,-40 l-12,14 l10,8 l-8,12Z', '#2c2a3a', 4));
-  ART.combs = c => { const t = c.t, tSn = c.w('snaps') + .08, tB = c.w('second') - .12, tIn = c.w('never'), tOut = c.w('comes') + .1, tBurp = c.end + .45, L0 = salShop(c, { clock: '16:50', radio: 0 });
+  ART.combs = c => { const t = c.t, tSn = c.w('snaps') + .08, tB = c.w('second') - .12, tIn = c.w('never'), tOut = c.w('comes') + .1, tBurp = c.end + .22, L0 = salShop(c, { clock: '16:50', radio: 0 });
     L0.add(G(SALB[0], SALB[1], 1, 0, sal(q => { const v = q - tB, strokes = sin(q * 20) * (q > .42 && q < tSn ? 1 : 0), cnt = q > tOut + .3 ? Math.floor((q - tOut - .3) / .16) % 2 : 0;
       const aL = q < tB ? AK(q, [[0, 'clasp'], [.3, 'clasp'], [.5, [250, -620, 262 + strokes * 18, -730 + strokes * 34]], [tSn, [250, -620, 262, -716]], [tSn + .2, [226, -470, 150, -560]]])
         : AK(v, [[0, [226, -470, 150, -560]], [.1, [226, -470, 150, -560]], [.34, [258, -600, 196, -712]], [tIn - tB, [258, -600, 196, -712]], [tIn - tB + .16, [300, -640, 372, -766]], [tOut - tB, [300, -640, 372, -766]], [tOut - tB + .22, [226, -500, 130, -600]]]);
@@ -204,34 +204,31 @@
       return s; }
     const stampNow = stamp(c, 'NOW', tA + .1, 1.4, 1190, COL.yellow);
     if (t < tBk) return hookA({ ...c, t: t - tA + .12 }, { blind: 1 }) + stampNow;
-    return hookB({ ...c, t: (t - tBk) * 1.12 }) + stampNow; };
+    return hookB({ ...c, t: (t - tBk) * 1.45 }) + stampNow; };
 
-  // ---------- fly: she moves out and wants her deposit back ----------
+  // ---------- fly: the tenant moves out (macro: the door bangs open, she marches off with her suitcase; then the slam, the mailbox, the zigzag to the street) ----------
   const hairWall = t => { let s = `<rect width="${W}" height="${H}" fill="#d9631c"/>`; for (let i = 0; i < 9; i++) { const x = -80 + i * 150, w = sin(t * 1.6 + i) * 18; s += P(`M${x},1920 Q${x - 60 + w},1200 ${x + 40},700 Q${x + 90 + w},300 ${x + 30},-40 H${x + 170} Q${x + 240 + w},400 ${x + 180},800 Q${x + 110},1300 ${x + 190},1920Z`, i % 2 ? '#e8742a' : '#f08a3c', 9); } return s; };
-  ART.fly = c => { const t = c.t, tB = c.w('She') - .1, tCoin = c.w('deposit'), tGive = tCoin + .3, tBite = c.w('back') + .2, tUp = c.end + .08, tSlam = c.end + .3, tPop = c.end + .58;
-    if (t < tB) { const bang = sm(t, .08, .2), march = sm(t, .26, tB), fx = lerp(700, 250, march), fy = 1030 + abs(sin(march * 22)) * -22;
-      return `<g filter="url(#soft)">${G(240, 1500, .62, 0, sal(q => ({ expr: 'deadpan', armL: [200, -470, 80, -590], look: [-8, -6], ...A.tapFoot(q, 0), itemR: G(0, 30, 1, 20, rosa(c.T, 1, 1)), handR: 'fist' }), c))}</g>` + `<rect width="${W}" height="${H}" fill="#e8742a" opacity=".25"/>`
-        + G(0, 0, 1, 0, P('M-40,1140 Q300,1060 600,1110 Q900,1150 1120,1080 V1960 H-40Z', '#e8742a', 10) + P('M-40,700 Q160,300 0,-40 H-40Z M1120,-40 Q860,300 980,700 Q1040,900 1120,820Z', '#f08a3c', 10) + L('M120,1200 q200,-40 380,10 M560,1300 q220,-50 420,-10', '#c9571a', 9))
-        + G(820, 1100, 5.2, 0, G(-DOOR[0], -DOOR[1] - 34, 1, 0, flyDoor(bang + ring2(t - .2, 30, 6) * .1)))
-        + (t > .16 ? G(fx, fy, 1, 0, flyGal(0, 0, 7.5, c.T, { case: 1, lease: 1, rot: -8 + sin(march * 22) * 6 })) + G(fx + 120, fy - 120, 1, 0, L('M0,0 l34,-30 M30,10 l44,-10 M-6,-30 l14,-40', '#fff', 8, `opacity="${(.5 + .5 * sin(c.T * 30)).toFixed(2)}"`)) : '')
-        + (t > .08 && t < .32 ? G(700, 860, pop(t, .08, .12), 0, burstStar(90)) : ''); }
-    const L0 = salShop(c, { clock: '17:31', radio: 0, dust: 0 }), HX = CHP[0], HY = CHP[1] - 60 - 596, nose = [HX + 232, HY - 20];
+  ART.fly = c => { const t = c.t, tB = c.w('moves') + .16, tSlam = tB + .2, tPop = tSlam + .32;
+    if (t < tB) { const bang = sm(t, .06, .16), march = sm(t, .18, tB + .1), fx = lerp(720, 250, march), fy = 1030 + abs(sin(march * 26)) * -26, rv = sin(c.T * 61);
+      return `<g filter="url(#soft)">${G(240 + rv * 3, 1500, .62, 0, sal(q => ({ goggles: 1, expr: 'grin', armL: [200, -470, 80, -590], look: [-8, -6], ...A.tapFoot(q, 0), itemR: G(0, 30, 1, 20 + rv, rosa(c.T, 1, 1)), handR: 'fist', shiver: .5 }), c))}</g>` + `<rect width="${W}" height="${H}" fill="#e8742a" opacity=".25"/>`
+        + G(sin(c.T * 61) * 4, cos(c.T * 53) * 3, 1, 0, P('M-40,1140 Q300,1060 600,1110 Q900,1150 1120,1080 V1960 H-40Z', '#e8742a', 10) + P('M-40,700 Q160,300 0,-40 H-40Z M1120,-40 Q860,300 980,700 Q1040,900 1120,820Z', '#f08a3c', 10) + L('M120,1200 q200,-40 380,10 M560,1300 q220,-50 420,-10', '#c9571a', 9)
+        + G(820, 1100, 5.2, 0, G(-DOOR[0], -DOOR[1] - 34, 1, 0, flyDoor(bang + ring2(t - .16, 30, 6) * .1)))
+        + (t > .12 ? G(fx, fy, 1, 0, flyGal(0, 0, 7.5, c.T, { case: 1, lease: 1, rot: -8 + sin(march * 26) * 7 })) + G(fx + 120, fy - 120, 1, 0, L('M0,0 l34,-30 M30,10 l44,-10 M-6,-30 l14,-40', '#fff', 8, `opacity="${(.5 + .5 * sin(c.T * 30)).toFixed(2)}"`)) : '')
+        + (t > .06 && t < .3 ? G(700, 860, pop(t, .06, .12), 0, burstStar(90)) : '')); }
+    const L0 = salShop(c, { clock: '17:31', radio: 0, dust: 0 }), HX = CHP[0], HY = CHP[1] - 60 - 596;
     const dW = [HX + DOOR[0], CHP[1] - 60 + 96 + DOOR[1]];                                   // the door in world coordinates (sitting lowers the body by 96)
     const pk = [SALB[0] + 70, SALB[1] - 392];                                                // Sal's breast pocket
-    // the fly: hovers at his nose, takes the coin, tests it, slams her door, leaves in a furious zigzag
-    const zig = [[dW[0] + 20, dW[1]], [760, 640], [880, 760], [960, 600], [1060, 720], [1180, 560]], kz = sm(t, tSlam + .12, tSlam + .62);
-    const fp = t < tUp ? [nose[0] + sin(c.T * 5) * 8, nose[1] + cos(c.T * 7) * 6 - 30 * bump(t, tGive, tGive + .2)] : t < tSlam + .12 ? [lerp(nose[0], dW[0] + 20, eo((t - tUp) / .18)), lerp(nose[1], dW[1], eo((t - tUp) / .18))]
-      : (() => { const u = kz * (zig.length - 1), i = min(zig.length - 2, Math.floor(u)); return [lerp(zig[i][0], zig[i + 1][0], u - i), lerp(zig[i][1], zig[i + 1][1], u - i)]; })();
-    const who = O1(q => { const give = sm(q, tCoin - .2, tGive), back2 = sm(q, tGive + .25, tGive + .6); return worn({ sit: 1, ...act(q, [[0, 'confused'], [tCoin - .25, 'worried'], [tGive, 'sad'], [tSlam, 'startle' in EXPR ? 'surprised' : 'surprised'], [tSlam + .4, 'awkward']]), flies: 0,
-      zL: 1, zR: give > .05 && back2 < .95 ? 0 : 1, armL: 'grip', armR: AK(q, [[0, 'grip'], [tCoin - .25, 'grip'], [tCoin - .05, [196, -330, 96, -300]], [tGive, [250, -500, 226, -640]], [tGive + .3, [250, -500, 226, -640]], [tGive + .6, 'grip']]), handR: 'pinch', itemR: q > tCoin - .08 && q < tGive + .05 ? C(0, -16, 13, '#ffd23f', 4) + T('1', 0, -9, 18, '#b8860b', { sw: 0 }) : '',
-      ...A.shrug(q, tGive + .04, { hold: .3 }), lookAt: q < tUp ? [240, -716] : [200, -1000], headExtra: flyDoor(ring2(t - tSlam, 40, 9) * .1, { mailbox: t > tSlam ? 0 : 1 }), ...A.flinch(q, tSlam, { dir: 1, hold: .1, amp: .5 }) }, capeFront()); }, c);
-    L0.add(G(SALB[0], SALB[1], 1, 0, sal(q => ({ ...act(q, [[0, 'deadpan'], [tPop, 'surprised'], [tPop + .32, 'confused']]), armR: [200, -360, 130, -300], handR: 'fist', itemR: G(-30, 10, 1, 6 + sin(q * 50) * .8, rosa(c.T, 1, 1.05)), armL: AK(q, [[0, [200, -470, 80, -590]], [tPop - .2, [200, -470, 80, -590]], [tPop + .1, 'down']]),
-      ...(q < tPop ? { ...A.tapFoot(q, 0), look: [-10, -7], nod: 5 } : A.gaze(q, [[tPop, [70, -392]], [tPop + .36, 'cam']])), ...A.shrug(q, tPop + .4, { hold: .6 }), stacheUp: q > tPop ? -.5 : 0, logo: t > tPop ? G(46, -398, 1, 0, L('M0,14 V-4', INK, 6) + R(-15, -24, 30, 20, 5, '#7fd8ff', 3.5)) : '' }), c)));
+    const zig = [[dW[0] + 30, dW[1] - 10], [760, 600], [880, 740], [960, 580], [1060, 700], [1200, 540]], kz = sm(t, tSlam + .04, tSlam + .5);
+    const fp = t < tSlam + .04 ? [dW[0] + 30 + sin(c.T * 40) * 5, dW[1] - 10 + cos(c.T * 37) * 5] : (() => { const u = kz * (zig.length - 1), i = min(zig.length - 2, Math.floor(u)); return [lerp(zig[i][0], zig[i + 1][0], u - i), lerp(zig[i][1], zig[i + 1][1], u - i)]; })();
+    const who = O1(q => worn({ sit: 1, ...act(q, [[0, 'worried'], [tSlam, 'surprised', .12], [tSlam + .35, 'awkward', .2]]), flies: 0, zL: 1, zR: 1, armL: 'grip', armR: 'grip',
+      lookAt: q < tSlam + .1 ? [200, -1000] : [330 + 200 * sm(q, tSlam + .1, tSlam + .5), -900], headExtra: flyDoor(ring2(q - tSlam, 40, 9) * .1, { mailbox: q > tSlam ? 0 : 1 }), ...A.flinch(q, tSlam, { dir: 1, hold: .1, amp: .6 }), shrug: 14 }, capeFront()), c);
+    L0.add(G(SALB[0], SALB[1], 1, 0, sal(q => ({ goggles: 1, ...act(q, [[0, 'grin'], [tPop, 'surprised', .12], [tPop + .28, 'confused', .2]]), armR: [200, -360, 130, -300], handR: 'fist', itemR: G(-30, 10, 1, 6 + sin(q * 50) * .8, rosa(c.T, 1, 1.05)), armL: [200, -470, 80, -590],
+      ...(q < tPop ? { ...A.tapFoot(q, 0), ...A.gaze(q, [[tB, [-260, -800]], [tSlam + .1, [-100, -900]]]) } : A.gaze(q, [[tPop, [70, -392]], [tPop + .3, 'cam']])), stacheUp: q > tPop ? -.5 : .4, shiver: .4, logo: q > tPop ? G(46, -398, 1, 0, L('M0,14 V-4', INK, 6) + R(-15, -24, 30, 20, 5, '#7fd8ff', 3.5)) : '' }), c)));
     L0.add(SET.barberChair(CHP[0], CHP[1], 1, { who }));
     if (t > tSlam && t < tPop) { const u = (t - tSlam) / (tPop - tSlam); L0.add(G(lerp(dW[0] + 46, pk[0], u), lerp(dW[1], pk[1], u) - 170 * sin(u * PI), 1, u * 540, R(-15, -10, 30, 20, 5, '#7fd8ff', 3.5))); }
-    L0.add((t > tSlam + .12 ? trail(zig.map((p, i) => p), kz) : '') + (fp[0] < 1150 ? flyGal(fp[0], fp[1], 2.3, c.T, { case: 1, coin: t > tGive, leg: t < tGive, rot: t > tSlam ? 20 : 0 }) : '') + (t > tSlam - .02 && t < tSlam + .2 ? G(dW[0], dW[1], pop(t, tSlam - .02, .1), 0, burstStar(60)) : ''), 'light');
+    L0.add((t > tSlam + .04 ? trail(zig, kz) : '') + (fp[0] < 1150 ? flyGal(fp[0], fp[1], 2.5, c.T, { case: 1, lease: 1, rot: t > tSlam ? 20 : 0 }) : '') + (t > tSlam - .02 && t < tSlam + .2 ? G(dW[0], dW[1], pop(t, tSlam - .02, .1), 0, burstStar(60)) : ''), 'light');
     const OH = [540, 1600, 1, 1];
-    return shot(c, [[tB, ...CAM.cu(OH, .78), 'eio'], [tUp, ...CAM.cu(OH, .84), 'eo'], [tSlam + .1, ...CAM.two(OH, [SALB[0], SALB[1], 1], .98), 'eio'], [c.d, ...CAM.two(OH, [SALB[0], SALB[1], 1], 1.02)]], L0, { shake: [tSlam, .25, 8] }); };
+    return shot(c, [[tB, ...CAM.cu(OH, .8), 'eo'], [tSlam, ...CAM.cu(OH, .86), 'eio'], [tPop + .1, ...CAM.two(OH, [SALB[0], SALB[1], 1], .98), 'eio'], [c.d, ...CAM.two(OH, [SALB[0], SALB[1], 1], 1.02)]], L0, { shake: [tSlam, .25, 9], handheld: .3 }); };
 
   // ---------- loot: a sock, two fries and the TV remote, lost since March ----------
   const bigHand = (item, k, x, y) => k <= 0 ? '' : G(lerp(1300, x, k), y + 60 * (1 - k), 1, -10 + 10 * k, L('M560,150 Q300,130 110,90', INK, 190) + L('M560,150 Q300,130 110,90', '#f6f6f2', 172) + L('M170,40 q-14,50 -4,110', 'rgba(0,0,0,.12)', 9)
@@ -258,10 +255,10 @@
   // ---------- reveal: Otis has a forehead. Glow-up: eight percent ----------
   const crackedMirror = (x, y, s) => G(x, y, s, 0, R(-70, -90, 140, 180, 14, '#c98b4a', 7) + R(-56, -76, 112, 152, 8, '#cfeef5', 5) + L('M-10,-76 L6,-20 L-30,30 L-6,76 M6,-20 L48,-40 M-30,30 L-56,44', INK, 5));
   const camera = (r = 0) => G(0, 0, 1, r, R(-64, -50, 128, 96, 14, '#f4f1e8', 7) + R(-64, -50, 128, 30, 10, '#2c2a3a', 6) + C(-6, 8, 30, '#2c2a3a', 6) + C(-6, 8, 14, '#7fd8ff', 4) + R(30, -42, 24, 14, 4, '#ffd23f', 3) + R(-40, 46, 80, 12, 3, '#2c2a3a', 4));
-  ART.reveal = c => { const t = c.t, tSp = c.w('spins'), tStop = c.w('Otis') - .12, tF = c.w('forehead'), tRem = tF + .82, tGl = c.w('eight'), tKiss = c.end + .28, tPh = c.end + .8;
+  ART.reveal = c => { const t = c.t, tSp = .2, tStop = c.w('Otis') - .1, tF = c.w('forehead'), tRem = tF + .82, tGl = c.w('eight'), tKiss = c.end + .28, tPh = c.end + .8;
     const L0 = salShop(c, { clock: '17:55', radio: 0, dust: 0, set: { clippings: 1 } }), spin = 4 * PI * eo((t - tSp) / (tStop - tSp)) * (t > tSp ? 1 : 0), cut = spin > PI * 1.0, OO = cut ? O2 : O1;
     L0.add(G(SALB[0] + 40 + (t > tF - .045 && t < tRem - .1 ? 220 : 0), SALB[1], 1, 0, sal(q => ({ ...act(q, [[0, 'determined'], [tStop, 'proud'], [tKiss - .2, 'love'], [tPh - .25, 'happy']]), stacheUp: sm(q, tStop, tStop + .4), tears: q > tKiss && q < tPh ? 1 : 0,
-      armL: AK(q, [[0, [250, -600, 330, -700]], [.3, [200, -420, -40, -360]], [tSp, [220, -440, 250, -420]], [tSp + .25, [200, -430, 60, -400]], [tStop, 'hip'], [tPh - .4, 'hip'], [tPh - .12, [214, -520, 100, -690]]]), handL: 'fist', itemL: q < tSp ? P('M-20,0 q-40,90 -10,200 q40,20 90,0 q20,-110 -20,-200Z', '#fff', 7) + L('M-6,40 q30,10 60,0', STRIPE, 8) : q > tPh - .4 ? camera(-6) : '',
+      armL: AK(q, [[0, [250, -600, 330, -700]], [.14, [200, -420, -40, -360]], [tSp, [220, -440, 250, -420]], [tSp + .2, [200, -430, 60, -400]], [tStop, 'hip'], [tPh - .4, 'hip'], [tPh - .12, [214, -520, 100, -690]]]), handL: 'fist', itemL: q < tSp + .05 ? P('M-20,0 q-40,90 -10,200 q40,20 90,0 q20,-110 -20,-200Z', '#fff', 7) + L('M-6,40 q30,10 60,0', STRIPE, 8) : q > tPh - .4 ? camera(-6) : '',
       armR: AK(q, [[0, 'hip'], [tKiss - .3, 'hip'], [tKiss - .06, [200, -470, 50, -590]], [tKiss + .08, [200, -470, 50, -590]], [tKiss + .3, [262, -540, 340, -660]], [tPh - .3, [262, -540, 340, -660]], [tPh - .1, [214, -520, 150, -660]]]), handR: q > tKiss - .1 && q < tKiss + .1 ? 'pinch' : 'open',
       ...A.leanIn(q, tSp, { dir: -1, hold: .1, amt: .8 }), chest: .6 * sm(q, tStop, tStop + .4), ...A.stacheTwitch(q, tKiss + .1), ...A.gaze(q, [[0, [-260, -700]], [tPh - .3, [-200, -660]]]), tip: .5 * bump(q, tKiss, tKiss + .5) }), c)));
     const who = OO(q => { const v = q - tF, touch = sm(v, .08, .3) * (1 - sm(q, tRem, tRem + .2)), pump = q > tGl + .12 ? max(0, sin((q - tGl - .12) * 20)) * (1 - sm(q, tGl + .12 + .63, tGl + .85)) : 0;
@@ -274,7 +271,7 @@
     if (t > tSp && t < tStop + .5) L0.add(Array.from({ length: 16 }, (_, i) => { const a = spin * 1.2 + i * .4, r = 260 + (i % 4) * 70, k = 1 - sm(t, tStop, tStop + .5); return G(540 + cos(a) * r, 1380 + sin(a) * r * .28 - (i % 5) * 90, 1, a * 60, P('M0,0 l18,-26 l10,28Z', '#e8742a', 3), k); }).join(''), 'light');
     const OH = [540, 1600, 1, 1], two = CAM.two(OH, [SALB[0] + 40, SALB[1], 1], .9), cuF = CAM.frame(540, CHP[1] - 60 - 596 - 60, 2.25, 700), ms = CAM.med(OH, 1.02);
     const pic = shot(c, [[0, ...two, 'eio', 0], [tSp, ...two, 'eio', -3], [tStop, ...CAM.push(two, 1.12), 'eio', 2], [tF - .05, ...CAM.push(two, 1.18), 'cut'], [tF - .04, ...cuF, 'eio'], [tRem - .1, ...CAM.push(cuF, 1.06), 'eo'], [tRem + .1, ms[0] + 110, ms[1], ms[2], 'eio'], [tGl - .1, ms[0] + 110, ms[1], ms[2], 'eo'], [tGl + .16, ...two, 'eio'], [c.d, ...CAM.push(two, 1.04)]], L0, { shake: [tStop, .2, 6] });
-    const tw = t < tSp + .02 ? (() => { const u = t / (tSp + .02), x = lerp(-900, 1300, u); return G(x, 0, 1, 8, P('M0,-200 Q260,300 180,1100 Q200,1700 60,2200 H820 Q960,1500 900,900 Q980,300 760,-200Z', '#fff', 10) + L('M330,-100 Q480,700 380,2100 M560,-100 Q720,700 620,2100', STRIPE, 26)); })() : '';
+    const tw = t < .3 ? (() => { const u = t / .3, x = lerp(-900, 1300, u); return G(x, 0, 1, 8, P('M0,-200 Q260,300 180,1100 Q200,1700 60,2200 H820 Q960,1500 900,900 Q980,300 760,-200Z', '#fff', 10) + L('M330,-100 Q480,700 380,2100 M560,-100 Q720,700 620,2100', STRIPE, 26)); })() : '';
     const bub = t > tRem - .05 && t < tGl - .05 ? (() => { const k = pop(t, tRem - .05, .2) * (1 - sm(t, tGl - .25, tGl - .05)); return C(640, 640, 14 * k, '#fff', 6) + C(700, 560, 24 * k, '#fff', 6) + G(830, 420, k, 0, E(0, 0, 170, 150, '#fff', 8) + crackedMirror(0, 4, .86)); })() : '';
     return pic + (t > tF - .02 && t < tRem ? sparkles(c.T, 540, 500, 250, 7) + glow(540, 520, 420, 'glowW', .5 * (1 - sm(t, tF + .3, tRem))) : '') + bub + tw
       + (t > tF - .05 && t < tF + .25 ? `<rect width="${W}" height="${H}" fill="#fff" opacity="${(.8 * (1 - sm(t, tF - .05, tF + .25))).toFixed(2)}"/>` : '') + (t > tPh && t < tPh + .3 ? `<rect width="${W}" height="${H}" fill="#fff" opacity="${(.9 * (1 - sm(t, tPh, tPh + .3))).toFixed(2)}"/>` : ''); };
@@ -283,7 +280,7 @@
   const sticker = (t, x, y, s) => G(x, y, s, sin(t * 9) * 6, R(-70, -80, 140, 160, 26, '#fff', 6) + G(0, 62 + abs(sin(t * 9)) * -8, .16, 0, zoe({ expr: 'ecstatic', armL: 'up', armR: 'up', life: 0 }, t)) + star4(-48, -56, .3, '#ffd23f', t * 90) + star4(50, 44, .26, '#ff8fc7', -t * 90));
   const billP = (r = 0) => G(0, 0, 1, r, R(-34, -92, 68, 100, 4, '#fff8e8', 5) + L('M-20,-74 h40 M-20,-56 h40 M-20,-38 h26', '#8a92a8', 4) + T('$', 14, -8, 26, '#e0352f', { sw: 0 }));
   const windmill = (a, r = 1) => [122 + cos(a) * 130 * r, -478 + sin(a) * 130, 122 + cos(a - .5) * 270 * r, -478 + sin(a - .5) * 270];
-  ART.run = c => { const t = c.t, tS = c.w('six') + .26, tBolt = c.w('minutes') + .1, tSt = c.w('Otis') - .12, tSkid = c.end + .32;
+  ART.run = c => { const t = c.t, tS = c.w('six') + .26, tBolt = c.w('minutes') + .1, tSt = c.end + .12, tSkid = c.end + .58;
     if (t < tS) { const bg = SET.barbershop(c.T, { angle: 'bench', time: 'dusk', clock: '17:58', fg: 0 }).flat(), buzz = sin(c.T * 70) * 6 * (1 - sm(t, .5, .8));
       return SET.phoneView(SET.chatScreen(c.T, 'Zoe', [{ text: 'YAY!! See you at 6!' }, { text: '2 minutes!!', k: clamp((t - .1) / .2) }]), { bg, x: 400 + buzz, y: 1060, s: 1.12, tilt: -5 + buzz * .2, dim: .5 })
         + (t > .34 ? sticker(c.T, 330, 1030, 1.5 * pop(t, .34, .22)) : '') + G(830, 470, 1 + .04 * sin(c.T * 12), 4, C(0, 0, 196, '#e0352f', 9) + SET.kit.clock(0, 0, 170, '17:58', c.T)) + G(830, 470, 1, 0, [0, 1, 2].map(i => { const k = (c.T * 1.4 + i / 3) % 1; return `<circle r="${f(200 + k * 90)}" fill="none" stroke="#ff5d5d" stroke-width="10" opacity="${(.7 * (1 - k)).toFixed(2)}"/>`; }).join('')); }
@@ -318,13 +315,13 @@
   const trophyP = (r = 0) => G(0, 0, 1, r, P('M-40,-90 h80 q0,70 -40,80 q-40,-10 -40,-80Z', '#ffd23f', 7) + L('M-40,-70 q-30,0 -20,34 M40,-70 q30,0 20,34', INK, 7) + R(-12, -12, 24, 34, 4, '#ffd23f', 6) + R(-62, 22, 124, 40, 6, '#8a5e3c', 7) + T('PARTICIPANT', 0, 50, 17, '#fff', { sw: 0 }));
   const spatula = (r = 0) => G(0, 0, 1, r, L('M0,0 V-130', INK, 18) + L('M0,0 V-130', '#8a5e3c', 9) + R(-34, -220, 68, 96, 10, '#cfd3e6', 7) + L('M-14,-204 v60 M14,-204 v60', INK, 5));
   const flung = (t, t0, item, x0, y0, dx, dy) => { const u = (t - t0) / .42; return u <= 0 || u >= 1 ? '' : G(x0 + dx * u, y0 + dy * u - 200 * sin(u * PI), .7 + u * u * 4.2, 0, item(u * 500)); };
-  ART.dig = c => { const t = c.t, tLob = c.w('is') - .1, tLand = c.w('ringing') + .25, tB = c.w('Somewhere') - .08, tT = c.w('there') + .06, tPull = tT + .12, tOut = c.w('Nobody') - .12, tC = c.w('ROOM') + .12, tMeow = c.end + .3;
+  ART.dig = c => { const t = c.t, tLob = c.w('is') - .1, tLand = c.w('ringing') + .25, tB = c.w('ringing') + .5, tT = tB + .55, tPull = tT + .1, tOut = c.w('Nobody') - .12, tC = c.w('ROOM') + .12, tMeow = c.end + .25;
     if (t < tB || t >= tC) { const look = t >= tC, L0 = SET.bedroom(c.T, { angle: 'bed', time: 'dusk', mess: 3, pizza: 0, calendar: 42, clock: '17:59', curtains: .7 }), CP = [300, 1128];
       L0.add(G(880, 1330, 1, 0, tower(c.T, 42, look ? 8 + sin(c.T * 1.1) * .6 : 3 + sin(c.T * 1.3) * .5, { lap: look ? null : 20, gapAt: look ? 20 : -1, glowK: 1, s: 1.1 })), 'mid').add(wallCal(700, 520), 'bg');
       const landed = t >= tLand;
       L0.add((landed ? remote(CP[0] + 150, CP[1] + 6, .6, 76) : '') + G(CP[0], CP[1], 1.05, 0, cat(q => ({ ...(look ? act(q, [[tC, 'side'], [tC + .22, 'judge']]) : { expr: 'side' }), loaf: 1, look: look && q > tC + .2 ? [0, 0] : [9, -2], ...A.earTwitch(q, tLand - .12, { side: 1 }), ...A.tailFlick(q, look ? tMeow : tLand + .2), ...A.slowBlink(q, tC + .5), tilt: look ? -5 * sm(q, tC + .16, tC + .4) : 0 }), c))
         + (landed ? G(CP[0] + 108 - 20 * (1 - sm(t, tLand, tLand + .16)), CP[1] - 2, 1, 0, E(0, 0, 50, 26, '#f6dcae', 6) + L('M22,-12 v14 M34,-6 v12', INK, 4)) : ''), 'mid');
-      if (look) { const m = bump(t, tMeow, tMeow + .5); return shot(c, [[tC, ...CAM.insert(CP[0] + 40, CP[1] - 150, 620, 800), 'eio'], [c.d, ...CAM.insert(CP[0] + 30, CP[1] - 160, 520, 800)]], L0, { vig: .3 }) + (m > 0 ? G(790, 560, pop(t, tMeow, .16), 6, qc('text', G(0, 0, 1, 0, T('meow.', 0, 0, 68, '#fff', { font: 'label' }) + qcBox(-110, -56, 220, 74)), 'meow.'), 1 - sm(t, tMeow + .5, tMeow + .7)) : ''); }
+      if (look) { const m = bump(t, tMeow, tMeow + .5); return shot(c, [[tC, ...CAM.insert(CP[0] + 40, CP[1] - 150, 620, 800), 'eio'], [c.d, ...CAM.insert(CP[0] + 30, CP[1] - 160, 520, 800)]], L0, { vig: .3 }); }
       L0.add(O2(q => worn({ y: 1650, ...act(q, [[0, 'panicked'], [tLand, 'worried']]), ...A.runTo(q, 0, .5, 1330, 700), ...(q > .5 ? { x: 700 } : {}), armR: AK(q, [[0, [226, -470, 320, -500]], [tLob, [226, -470, 320, -500]], [tLob + .16, [250, -640, 300, -800]], [tLob + .4, 'head']]), armL: AK(q, [[0, 'down'], [tLob + .3, 'down'], [tLob + .5, 'head']]), handR: 'open',
         itemR: q < tLob + .12 ? remote(0, 10, .62, 60) : '', ...A.doubleTake(q, tLand + .05, { dir: -1 }), sweat: 1 }, capeBack(c.T, q < .5 ? 1 : 0)), c));
       if (t > tLob + .12 && t < tLand) { const u = (t - tLob - .12) / (tLand - tLob - .12); L0.add(G(lerp(930, CP[0] + 150, u), lerp(860, CP[1], u) - 330 * sin(u * PI), 1, u * 800, remote(0, 50, .62, 0))); }
@@ -333,7 +330,7 @@
     // the desk wall: rummage, then the tower gives up the laptop
     const lean = t < tPull ? 3 + sin(c.T * 1.3) * .5 : 3 + 5 * sm(t, tPull + .1, tOut) + ring2(t - tPull - .25, 9, 2.2) * 5, pull = sm(t, tPull, tOut - .12) * 190, got = t >= tOut - .1;
     const L0 = SET.bedroom(c.T, { angle: 'desk', time: 'dusk', mess: 3, pizza: 0, clock: '17:59', chair: 0, show: 'news', curtains: .7 }), TP = [430, 1320], lapY = TP[1] - 20 * 33 * .95 - 14;
-    L0.add(G(TP[0], TP[1], 1, 0, tower(c.T, 42, lean, { lap: got ? null : 20, gapAt: got ? 20 : -1, glowK: 1, pull, s: .95 })) + fishTv(c.T, 680, 778, 320, 200) + stickyNote(760, 975) + (got && t > tOut + .22 ? G(880, 1040, 1, 0, laptopP({ slice: 1 })) + [0, 1, 2].map(i => { const k = (c.T * 1.6 + i / 3) % 1; return `<path d="M${1040 + k * 40},${f(990 - k * 60)} q16,-10 0,-28" fill="none" stroke="#7fd8ff" stroke-width="7" opacity="${(1 - k).toFixed(2)}"/>`; }).join('') : ''), 'mid');
+    L0.add(G(TP[0], TP[1], 1, 0, tower(c.T, 42, lean, { lap: got ? null : 20, gapAt: got ? 20 : -1, glowK: 1, pull, s: .95 })) + fishTv(c.T, 680, 778, 320, 200) + stickyNote(760, 975) + (got && t > tOut + .22 ? G(880, 1040, 1.25, 0, laptopP({ slice: 1 })) + [0, 1, 2].map(i => { const k = (c.T * 1.6 + i / 3) % 1; return `<path d="M${1040 + k * 40},${f(990 - k * 60)} q16,-10 0,-28" fill="none" stroke="#7fd8ff" stroke-width="7" opacity="${(1 - k).toFixed(2)}"/>`; }).join('') : ''), 'mid');
     const OPx = q => q < tT ? 760 : q < tOut ? lerp(760, 640, sm(q, tT, tT + .22)) : lerp(640, 560, sm(q, tOut - .1, tOut + .2));
     L0.add(O2(q => { const rum = q < tT, hx = TP[0] + 116 + sm(q, tPull, tOut - .12) * 190 - OPx(q), carry = q >= tOut - .1 && q < tOut + .22;
       return worn({ x: OPx(q), y: 1650, ...act(q, [[0, 'panicked'], [tT, 'surprised'], [tPull, 'worried'], [tOut + .3, 'awkward']]), back: rum ? 1 : 0, turn: rum ? 0 : q < tOut ? -.6 : .5,
@@ -341,7 +338,7 @@
         handL: 'fist', handR: 'open', itemR: carry ? G(-110, 0, 1, 0, laptopP({ slice: 1 })) : '', crouch: rum ? 30 + sin(q * 21) * 8 : 0, lean: rum ? sin(q * 10.5) * 4 : q < tOut ? -4 : 0, mouth: q > tPull && q < tOut ? 'talk' : null, talk: q > tPull && q < tOut ? .12 : 0, sweat: 1,
         ...A.gaze(q, [[tT, [-330, -660]], [tOut + .2, [200, -560]]]) }, capeBack(c.T, 0)); }, c));
     const flying = flung(t, tB + .02, r => sock(0, 0, 1, r, '#ff8fc7'), 760, 1000, -500, 300) + flung(t, tB + .2, colander, 760, 1000, 420, -200) + flung(t, tB + .36, spatula, 760, 1000, -380, -380) + flung(t, tB + .5, trophyP, 760, 1000, 300, 420);
-    return shot(c, [[tB, 760, 1000, 1.25, 'eio', 2], [tT - .05, 760, 1000, 1.3, 'eo', -2], [tT + .2, 500, 900, 1.12, 'eio', 0], [tOut - .1, 520, 880, 1.18, 'eio', 0], [tOut + .25, 740, 1000, 1.3, 'eio']], L0, { handheld: 1, shake: [tPull + .3, .5, 6] }) + flying; };
+    return shot(c, [[tB, 760, 1000, 1.25, 'eio', 2], [tT - .05, 760, 1000, 1.3, 'eo', -2], [tT + .2, 500, 900, 1.12, 'eio', 0], [tOut - .1, 520, 880, 1.18, 'eio', 0], [tOut + .3, 770, 1000, 1.55, 'eio']], L0, { handheld: 1, shake: [tPull + .3, .5, 6] }) + flying; };
 
   // ---------- the call ----------
   const ei = x => { x = clamp(x); return x * x; };
@@ -359,7 +356,7 @@
     L0.add(O2(q => worn({ x: 470, y: 1700, ...of(q) }, o.cape === 0 ? {} : capeBack(c.T, 0)), c));
     return shot(c, cam, L0, { vig: .25, handheld: .25, ...(o.shot || {}) }); };
   const OF_MED = [500, 1110, 1.9], OF_CU = [440, 1078, 2.0];
-  ART.call = c => { const t = c.t, tPeel = .46, tZ = c.w('Zoe') - .1, v = t - c.say('nice').t, tV = v, tLean = c.w('appears') + .1;
+  ART.call = c => { const t = c.t, tPeel = .16, tZ = c.w('Zoe') - .1, v = t - c.say('nice').t, tV = v, tLean = c.w('appears') + .1;
     if (t < tZ) { const pk = sm(t, tPeel, tPeel + .2);
       return otisFeed(c, q => ({ ...act(q, [[0, 'panicked'], [tPeel + .25, 'nervous']]), armR: AK(q, [[0, [150, -600, 30, -760]], [tPeel, [150, -600, 30, -760]], [tPeel + .3, [250, -640, 90, -850]]]), armRd: [0, 0, 0, q > tPeel + .3 ? sin(q * 26) * 20 : 0], handR: 'open', armL: 'down', breathe: 3, sweat: 1, bob: sin(q * 9) * 8 }), [[0, ...OF_MED], [tZ, OF_MED[0], OF_MED[1], 1.58]], { lean: 3 + sin(c.T * 1.3) * .5 })
         + (pk < 1 ? G(540 + pk * 900, 900 + pk * 500, 1, pk * 50, R(-1200, -1500, 2400, 3000, 0, '#d1432f', 0) + C(-200, -300, 300, '#a8301f', 0) + C(320, 340, 340, '#b8382a', 0) + C(260, -520, 200, '#e25a3f', 0)) : '') + feedUI(c, null); }
@@ -402,7 +399,7 @@
   // ---------- noon tomorrow ----------
   const plaster = (x, y, r) => G(x, y, 1, r, R(-60, -20, 120, 40, 18, '#f0c9a0', 6) + R(-20, -20, 40, 40, 4, '#f7dfc0', 4) + C(-40, 0, 3, INK, 0) + C(40, 0, 3, INK, 0));
   const thought = (x, y, k, inner) => k <= 0 ? '' : G(x, y, k, 0, C(-150, 190, 16, '#fff', 6) + C(-110, 140, 26, '#fff', 6) + P('M-170,0 q-60,-80 30,-120 q30,-90 130,-50 q90,-50 140,30 q90,10 60,100 q40,90 -70,90 q-60,60 -140,10 q-110,30 -130,-50 q-50,-20 -20,-10Z', '#fff', 8) + inner);
-  ART.close = c => { const t = c.t, tB = c.w('She') - .12, tT = c.w('teeth') + .3, tC = c.w('And') - .12, tSn = c.w('smell'), tH = c.w('hoodie') + .35, tFly = c.end + .25;
+  ART.close = c => { const t = c.t, tB = 0, tT = c.w('teeth') + .06, tC = c.w('And') - .12, tSn = c.w('smell'), tH = c.w('hoodie') + .35, tFly = c.end + .25;
     if (t < tB) { const L0 = SET.bathroom(c.T, { angle: 'side', time: 'dusk', clock: '18:07' }), px = q => 300 + 330 * (.5 - .5 * cos(q * 4.2));
       L0.add(G(850, 1640, .9, 0, cat(q => ({ expr: 'judge', look: [(px(q) - 850) / 60, -3], tilt: 4, ...A.tailFlick(q, .5) }), c)));
       L0.add(O2(q => ({ x: px(q), y: 1640, expr: 'panicked', walk: q * 4.2 * 1.6, turn: sin(q * 4.2) > 0 ? .7 : -.7, armR: [150, -420, 40, -400 + sin(q * 18) * 14], armL: [150, -420, 40, -430 - sin(q * 18) * 14], handR: 'fist', handL: 'fist', itemR: G(0, 0, 1, sin(q * 18) * 20, P('M-50,-30 q50,-30 100,0 l-10,60 q-40,20 -80,0Z', '#f6f6f2', 6) + L('M-20,-20 v50 M20,-24 v54', '#cfd3e6', 4)), sweat: 1, lean: 5 }), c));
