@@ -180,13 +180,7 @@ const dog = (x, y, s = 1, t = 0, salute = 0) => G(x, y, s, 0, E(0, -4, 110, 18, 
 const baby = (x, y, s = 1, t = 0, cry = 1) => G(x, y, s, 0, R(-110, -130, 220, 130, 30, '#7fd8ff', 7) + C(-70, 0, 34, '#2c2a3a', 7) + C(70, 0, 34, '#2c2a3a', 7) + L('M110,-110 L160,-220', S, 12) + C(0, -190, 70, '#f6cfae', 7) + (cry ? L('M-40,-204 l24,10 l-24,10 M40,-204 l-24,10 l24,10', S, 7) + E(0, -160, 22, 26, '#5b1d2a', 6) + [-1, 1].map(m => `<path d="M${m * 44},-190 q${m * 60},${-30 - (t * 200 % 40)} ${m * 90},${40}" stroke="#7fd8ff" stroke-width="12" fill="none" stroke-linecap="round"/>`).join('') : C(-26, -196, 7, S, 0) + C(26, -196, 7, S, 0) + L('M-16,-166 q16,12 32,0', S, 6)) + L('M-10,-258 q10,-20 24,-6', S, 7));
 
 // ---------- overlays ----------
-function hud(days, glow, pulse = 0) {
-  const y = 150, pw = 372, k = clamp(glow / 100);
-  let s = R(54, y, 400, 118, 30, '#15131f', 8) + T('DAYS LEFT', 84, y + 76, 50, '#fff', { anchor: 'start', sw: 0, ls: 2 }) + G(376, y + 59, 1 + pulse * .25, 0, R(-56, -44, 112, 88, 18, '#ffd23f', 6) + T(String(days), 0, 27, 72, S, { sw: 0 }));
-  s += R(486, y, 540, 118, 30, '#15131f', 8) + T('GLOW-UP', 514, y + 54, 40, '#fff', { anchor: 'start', sw: 0, ls: 2 }) + T(Math.round(glow) + '%', 998, y + 56, 46, '#9be564', { anchor: 'end', sw: 0 });
-  s += R(514, y + 70, pw + 112, 30, 15, '#3a3550', 0) + `<rect x="514" y="${y + 70}" width="${Math.max(k * (pw + 112), glow > 0 ? 30 : 0)}" height="30" rx="15" fill="#9be564"/>` + (pulse > 0 ? `<rect x="486" y="${y}" width="540" height="118" rx="30" fill="none" stroke="#9be564" stroke-width="${10 * pulse}" opacity="${pulse}"/>` : '');
-  return s;
-}
+// The game interface (hud, vote, dayCard / titleCard, laterCard / timeCard, chips, brand) lives in engine/ui.js.
 // ---------- subtitles v2 ----------
 // One system for the narration (TIMING.scenes[].words) and the character lines (TIMING.vox). See the header for the rules.
 const CAP = {
@@ -296,30 +290,5 @@ function captions(a, b, c) {
 }
 // SVG <defs> the text system needs (stage.html adds them to every frame)
 const TYPE_DEFS = '<filter id="capSh" x="-15%" y="-60%" width="130%" height="240%"><feGaussianBlur stdDeviation="8"/></filter>';
-// The vote screen shared by every episode. stage: 0 intro, 1 option A, 2 option B, 3 "you decide"
-function vote(c, o, stage) {
-  const t = c.t, A = o.a, B = o.b, inK = stage === 0 ? eo(t / .5) : 1;
-  let s = `<rect width="${W}" height="${H}" fill="${A.bg}"/><path d="M${640},0 L${W},0 L${W},${H} L${440},${H}Z" fill="${B.bg}"/>`;
-  for (let i = 0; i < 60; i++) { const x = rnd(i) * W, y = rnd(i + 70) * H; s += `<circle cx="${x}" cy="${(y + c.T * 30) % H}" r="${5 + rnd(i + 20) * 9}" fill="#fff" opacity=".1"/>`; }
-  s += `<path d="M640,0 L440,${H}" stroke="${S}" stroke-width="14"/><path d="M640,0 L440,${H}" stroke="#fff" stroke-width="5"/>`;
-  s += tag('COMMENT ONE WORD', 540, 370 - (1 - inK) * 500, 70, '#ffd23f', S, -2, 1 + Math.sin(c.T * 5) * .02);
-  const side = (O, x, on, dim, m, k) => {
-    const sc = (on ? 1.12 + Math.sin(c.T * 8) * .02 : 1) * k, op = dim ? .45 : 1;
-    return G(x, 0, 1, 0, G(0, 560, sc, m * -3, R(-185, -92, 370, 170, 30, S, 0, 'transform="translate(10 12)" opacity=".5"') + R(-185, -92, 370, 170, 30, O.col, 9) + T(O.word, 0, 52, O.word.length > 5 ? 96 : O.word.length > 4 ? 116 : 136, S, { sw: 0, ls: 2 })) + G(0, 1310, .52 * (on ? 1.08 : 1) * k, 0, O.draw(c)) + (O.icon ? G(m * 172, 1010, k * (on ? 1.15 : 1), Math.sin(c.T * 3 + m) * 6, C(0, 0, 86, '#fff', 8) + O.icon(c)) : ''), op);
-  };
-  const kA = stage === 0 ? pop(t, .25) : 1, kB = stage === 0 ? pop(t, .5) : 1;
-  s += side(A, 245, stage === 1, stage === 2, -1, kA) + side(B, 835, stage === 2, stage === 1, 1, kB);
-  s += G(540, 590, (stage === 0 ? pop(t, .7) : 1) * (1 + Math.sin(c.T * 6) * .04), -8, C(0, 0, 74, '#fff', 9) + T('OR', 0, 28, 76, S, { font: 'fun', sw: 0 }));
-  if (stage === 1) s += tag(A.sub, 540, 1590, 50, '#fff', S, -1.5, pop(t, .1), 'body');
-  if (stage === 2) s += tag(B.sub, 540, 1590, 50, '#fff', S, 1.5, pop(t, .1), 'body');
-  if (stage === 3) {
-    s += tag(o.next + '  →', 540, 1590, 76, '#ff5d5d', '#fff', -2, pop(t, .2) * (1 + Math.sin(c.T * 7) * .04));
-    s += tag('MOST VOTES WINS', 540, 1715, 44, '#15131f', '#ffd23f', 1, pop(t, .5), 'cap');
-    for (let i = 0; i < 7; i++) { const k = ((c.T * .35 + i / 7) % 1), x = 110 + rnd(i) * 860; s += G(x, 1500 - k * 1100, .8 + rnd(i + 3) * .5, Math.sin(c.T * 2 + i) * 10, P('M-50,-36 h100 a16,16 0 0 1 16,16 v36 a16,16 0 0 1 -16,16 h-60 l-24,24 v-24 h-16 a16,16 0 0 1 -16,-16 v-36 a16,16 0 0 1 16,-16Z', '#fff', 6) + T(i % 2 ? B.word : A.word, 0, 10, 30, S, { sw: 0 }), Math.sin(k * 3.14) * .9); }
-  }
-  return s;
-}
-const dayCard = (c, day, c1, c2, who) => burst(540, 900, c1, c2, c.T) + speedLines(c.T) + G(540, 620, pop(c.t, 0, .4), -4, T('DAY ' + day, 0, 0, 300, '#ffd23f', { sw: 44 }) + T('OF 30', 0, 190, 150, '#fff', { sw: 30 })) + G(540, 1800, .8 * pop(c.t, .15, .4), 0, who);
-const laterCard = (c, txt) => `<rect width="${W}" height="${H}" fill="#15131f"/>` + G(540, 820, pop(c.t, 0, .35), 0, C(0, 0, 230, '#fff', 12) + Array.from({ length: 12 }, (_, i) => L(`M${Math.sin(i * .5236) * 196},${-Math.cos(i * .5236) * 196} L${Math.sin(i * .5236) * 172},${-Math.cos(i * .5236) * 172}`, S, 10)).join('') + G(0, 0, 1, c.t * 900, L('M0,0 V-160', '#e0352f', 14)) + G(0, 0, 1, c.t * 75, L('M0,0 V-104', S, 20)) + C(0, 0, 18, S, 0)) + T(txt, 540, 1220, 110, '#ffd23f', { font: 'fun', sw: 20 });
 
 if (typeof module !== 'undefined') module.exports = {};
