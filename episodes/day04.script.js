@@ -32,13 +32,13 @@
       sfx: [['rewind', 0, 0, .35], ['hudtick', 'Day', 0, .6], ['pop', 'hoodie', -.04, .5], ['pop', 'fly', -.04, .5], ['slidedown', 'You', -.05, .3], ['stamp', 'fly#2', -.08, .9], ['confirm', 'fly#2', .1, .7]] },
     // the consequence starts on the cut: we are back on his nose
     { id: 'lease', music: ['sneaky', .85], say: 'So the fly stays. With a lease. Clause one: the hoodie is never washed. Clause two: she is his bodyguard.', hi: { LEASE: '#9be564', NEVER: '#ff5d5d', BODYGUARD: '#9be564' }, pause: 0.55,
-      sfx: [['unroll', 'With', -.05, .7], ['thump', 'With', .58, .4], ['swish', 'Clause', -.1, .5], ['buzz', 'Clause', .15, .25], ['thump', 'never', -.05, .6], ['scratch', 'washed', .12, .2], ['stamp', 'washed', .42, .8], ['meow', 'washed', .62, .3], ['buzz', 'Clause#2', -.1, .35], ['snap', 'Clause#2', .14, .4], ['ting', 'bodyguard', .1, .5], ['gulp', 'end', .25, .6]] },
+      sfx: [['unroll', 'With', -.34, .4], ['thump', 'With', .62, .4], ['swish', 'Clause', -.1, .5], ['buzz', 'Clause', .15, .25], ['thump', 'never', -.05, .6], ['scratch', 'washed', .12, .2], ['stamp', 'washed', .42, .8], ['meow', 'washed', .62, .3], ['buzz', 'Clause#2', -.1, .35], ['snap', 'Clause#2', .14, .4], ['ting', 'bodyguard', .1, .5], ['gulp', 'end', .25, .6]] },
     // noon. The studio is heard before it is seen; Zoe is already dancing with nobody
     { id: 'studio', cut: 'whip', dir: 'right', amb: 'studio', bridge: .4, music: 'romance', say: 'The first dance rehearsal. With Zoe, his crush. And Chad, her date.', hi: { ZOE: '#ff8fc7', CHAD: '#ff8a7a' }, pause: 0.2,
       sfx: [['step1', 'first', -.1, .6], ['step2', 'dance', .05, .6], ['swish', 'With', -.1, .5], ['step3', 'Zoe', .1, .5], ['squeak', 'crush', .15, .3], ['stomp', 'And', -.1, .6], ['boom', 'Chad', -.1, .5], ['stomp', 'date', .2, .7]] },
     // the vote pays: ten steps, counted on the floor
     { id: 'ten', music: ['tension', .75], say: 'Chad gets within ten steps.', hi: { TEN: '#9be564' }, pause: 2.75, drop: ['end', 0, 3.2],
-      sfx: [['stomp', 'Chad', -.1, .6], ['stomp', 'within', .05, .6], ['buzz', 'ten', .1, .5], ['snap', 'end', .1, .5], ['vox:shades', 'end', .38], ['run', 'end', 1.5, .6], ['thud', 'end', 2.45, .6]] },
+      sfx: [['stomp', 'Chad', -.1, .6], ['stomp', 'within', .05, .6], ['snap', 'end', .1, .5], ['vox:shades', 'end', .38], ['run', 'end', 1.5, .6], ['thud', 'end', 2.45, .6]] },
     { id: 'works', music: 'main', say: 'The bodyguard works.', hi: { WORKS: '#9be564' }, pause: 0.5,
       sfx: [['fanfare', 'works', .3, .7], ['creak', 'end', .1, .4]] },
     // and bites: Zoe steps in for the first hold
@@ -70,6 +70,6 @@
     { id: 'outro', say: 'One word. It is forever.', hi: { FOREVER: '#ff5d5d' }, pause: 0.2, sfx: [['swish', 0, 0, .5], ['ding', 'forever', .12, .5]] },
     // tomorrow, in one picture
     { id: 'tease', say: 'Tomorrow, the lift. And Chad is bringing backup.', hi: { LIFT: '#ffd23f', BACKUP: '#ff5d5d' }, tail: 2.3,
-      sfx: [['whoosh', 0, 0, .5], ['sparkle', 'lift', .0, .35], ['door', 'And', -.1, .5], ['swish', 'bringing', .0, .5], ['twinkle', 'bringing', .12, .5], ['sting:danger', 'backup', .1, .5], ['slidedown', 'backup', .6, .35], ['gulp', 'end', .25, .6], ['buzz', 'end', .55, .4], ['swish', 'end', 1.15, .45], ['swish', 'end', 1.75, .45]] },
+      sfx: [['whoosh', 0, 0, .5], ['sparkle', 'lift', .0, .35], ['door', 'And', -.1, .5], ['swish', 'bringing', .0, .5], ['twinkle', 'bringing', .12, .5], ['sting:danger', 'backup', .1, .5], ['click', 'backup', .62, .5], ['gulp', 'end', .25, .6], ['buzz', 'end', .55, .4], ['swish', 'end', 1.15, .45], ['swish', 'end', 1.75, .45]] },
   ],
 };
