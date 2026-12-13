@@ -111,7 +111,7 @@
     const chip = recapChip(c, { day: 2, word: 'HAIR', t0: c.w('You') - .05, hold: 2.7 });
     if (t < tD) {                                              // the hook, played backwards
       const k = t / tD, pic = k < .4 ? hookB({ ...c, t: 1.0 * (1 - k / .4) }) : hookA({ ...c, t: 1.7 * (1 - (k - .4) / .6) });
-      return pic + vhs(c.T, 1) + G(170, 420, 1, 0, P('M0,0 l60,-40 v80Z M70,0 l60,-40 v80Z', '#fff', 6)) + stamp(c, 'ONE HOUR EARLIER', .1, 9) ; }
+      return pic + vhs(c.T, 1) + G(170, 420, 1, 0, P('M0,0 l60,-40 v80Z M70,0 l60,-40 v80Z', '#fff', 6)) + stamp(c, 'ONE HOUR EARLIER', .1, 9, 290) ; }
     if (t < tS) {                                              // the landing: the apartment will not let him go
       if (t >= tC && t < tW) return fingersCU(c, pops) + chip;
       const out = t >= tW, q0 = t - tW, L0 = SET.doorway(c.T, { angle: 'out', time: 'noon', open: out ? 1 - sm(t, tS - .16, tS - .04) : 1, mail: 2 });
@@ -119,7 +119,7 @@
       L0.add(out ? '' : `<g opacity=".8">${G(0, 0, 1, 0, [0, 1, 2, 3, 4, 5].map(i => { const k = (c.T * 2.4 + i / 6) % 1; return L(`M${f(760 - k * 430)},${f(420 + i * 130)} h-90`, '#9fc5f0', 9, `opacity="${(.7 * sin(k * PI)).toFixed(2)}"`); }).join(''))}</g>`);
       L0.add(G(ox, oy, out ? lerp(.62, 1, fl) : .62, out ? 90 + 270 * eo(q0 / .5) + ring2(q0 - .5, 18, 6) * 10 : 86 + sin(c.T * 9) * 5, O1(q => out ? { ...act(q, [[0, 'panicked'], [tW + .5, 'dizzy']]), armL: 'startle', armR: 'startle', handL: 'open', handR: 'open', sq: 1 - .12 * bump(q, tW + .42, tW + .62), flies: 0 }
         : { expr: 'panicked', armL: [150, -600, 96, -760], armR: [150, -600, 150, -760], handL: 'fist', handR: 'fist', run: q * 17, wk: .8, lift: .7, shiver: .6, flies: 0, blink: false, look: [0, -8] }, c)));
-      return shot(c, [[tD, 540, 900, 1.12, 'eio'], [tC, 600, 800, 1.32, 'cut'], [tW, 540, 1000, 1.05]], L0, { shake: [tW + .44, .4, 14], handheld: .5 }) + chip + stamp(c, 'ONE HOUR EARLIER', .1, 1.5); }
+      return shot(c, [[tD, 540, 900, 1.12, 'eio'], [tC, 600, 800, 1.32, 'cut'], [tW, 540, 1000, 1.05]], L0, { shake: [tW + .44, .4, 14], handheld: .5 }) + chip + stamp(c, 'ONE HOUR EARLIER', .1, 1.5, 290); }
     // outside: daylight after forty-two days
     const q0 = t - tS, tStep = c.w('days') - tS, L0 = SET.street(c.T, { angle: 'walk', time: 'noon', people: 0, traffic: 0 }), x0 = -640, x1 = 160;
     L0.add(O1(q => { const u = q - tS, go = u > tStep; return { y: 1660, ...act(q, [[0, 'pain'], [tS + tStep - .15, 'worried'], [tS + tStep + .5, 'determined']]), steam: u < tStep + .3 ? 1 : 0, flies: 0,
@@ -202,7 +202,7 @@
       s += P(`M0,1580 H1080 V1920 H0Z`, '#5a1d2a', 0) + L('M0,1580 H1080', '#3a0f1a', 16) + P(`M0,${f(top)} L40,${f(top)} L0,1580Z M1080,${f(top)} L1040,${f(top)} L1080,1580Z`, '#3a0f1a', 0);
       s += [[300, c1], [780, c2]].map(([x, k]) => G(x, 1640, 1, -k * 70, R(-34, -70, 68, 90, 10, '#ffd23f', 7) + C(0, -30, 10, INK, 0)) + (k > 0 && k < 1 ? G(x, 1560, 1, 0, burstStar(40)) : '')).join('');
       return s; }
-    const stampNow = stamp(c, 'NOW', tA + .1, 1.4, 1190, COL.yellow);
+    const stampNow = stamp(c, 'NOW', tA + .1, 1.4, 290, COL.yellow);
     if (t < tBk) return hookA({ ...c, t: t - tA + .12 }, { blind: 1 }) + stampNow;
     return hookB({ ...c, t: (t - tBk) * 1.45 }) + stampNow; };
 
@@ -470,15 +470,15 @@
     const right = wash + G(715, 1650, 1.25, 0, O2(q => { const G_ = q + S0; return { ...act(G_, [[T0, 'worried'], [tB, 'pleading', .15], [wWa, 'scared', .12], [wTh + .2, 'pout', .2], [tO, 'pleading', .2], [wFor, 'shocked', .12], [wFor + .5, 'pleading', .2], [wWat + .25, 'nervous', .15]]),
         armR: G_ > tO && G_ < wSome ? AK(G_, [[tO, 'hug'], [tO + .3, 'pray']]) : 'hug', armL: G_ > tO && G_ < wSome ? AK(G_, [[tO, 'hug'], [tO + .25, 'pray']]) : 'hug', handR: 'open', handL: 'open', tilt: 6 * sin(G_ * 2) * (1 - hugK) - 5 * hugK, turn: -.35 * hugK * (G_ < tO ? 1 : 0), stink: 1,
         ...(G_ > wWa && G_ < tO ? A.headShake(G_, wWa + .05, { n: 3 }) : {}), ...(G_ > wWat + .2 ? A.shiver(G_, wWat + .2, { dur: 1.2 }) : {}), ...A.gaze(G_, [[T0, 'cam'], [tB, [330, -500]], [wTh + .3, 'cam'], [wWat + .3, [-300, -900]], [wWat + .8, [300, -900]]]), shrug: 10 + 10 * hugK }; }, c))
-      + G(560, 1700, .6, 0, cat(q => { const G_ = q + S0; return { expr: 'judge', pin: 1, look: G_ > wWat ? [0, 0] : [6, -6], ...A.tailFlick(G_, wWa + .1), ...A.earTwitch(G_, wWat, { side: -1 }), ...A.slowBlink(G_, wWat + .5) }; }, c));
+      + G(975, 1650 - 330 * 2.2 + 8, .62, 0, cat(q => { const G_ = q + S0; return { expr: 'judge', pin: 1, look: G_ > wWat ? [0, 0] : [6, -6], ...A.tailFlick(G_, wWa + .1), ...A.earTwitch(G_, wWat, { side: -1 }), ...A.slowBlink(G_, wWat + .5) }; }, c));
     const plate = (word, x, col, k, on) => k <= 0 ? '' : G(x, 322, k * (1 + .06 * on) * (word.length > 5 ? .86 : 1), -2 + 4 * (x > 540), R(-textW(word, 124, 'cap', 3) / 2 - 44, -112, textW(word, 124, 'cap', 3) + 88, 168, 26, S, 0, 'transform="translate(0 10)"') + R(-textW(word, 124, 'cap', 3) / 2 - 44, -112, textW(word, 124, 'cap', 3) + 88, 168, 26, col, 8) + T(word, 0, 22, 124, S, { font: 'cap', sw: 0, ls: 3 }), .45 + .55 * on);
     // the crack of his bathroom mirror is the line between the two tomorrows
     const crack = 'M540,-20 L552,300 L520,470 L562,640 L528,900 L556,1180 L530,1500 L544,1940', mid = `<path d="${crack}" fill="none" stroke="${S}" stroke-width="26" stroke-linejoin="round"/><path d="${crack}" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>` + L('M520,470 l-70,-30 M562,640 l80,26 M528,900 l-60,40', '#fff', 6);
     const orK = pop(vt, .3, .3) * (g < tO ? 1 : 1 - clamp((g - tO) / .12)), cta = g > tO + .1 ? tag('COMMENT ONE WORD', 540, 505, 62, COL.yellow, S, -2, pop(g, tO + .1, .3) * (1 + .03 * sin(g * 8)), 'cap') : '';
     // the tenant has found the window: she watches the hoodie from the crack
-    const fk = pop(g, wWat - .08, .25), spy = fk > 0 ? flyGal(540 + sin(g * 3) * 10, 640 + cos(g * 4) * 10, 4.4 * fk, g, { hearts: 1, case: 1 }) : '';
+    const fk = pop(g, wWat - .08, .25), spy = fk > 0 ? flyGal(870 + sin(g * 3) * 10, 500 + cos(g * 4) * 10, 3.2 * fk, g, { hearts: 1, case: 1 }) : '';
     return `<rect width="${W}" height="${H}" fill="#17142b"/>` + panel(0, '#5c4a12', '#ffd23f', actA, left) + panel(1, '#1d4f6e', '#7fd8ff', actB, right) + (kIn > .9 ? mid : '')
-      + qc('text', qcBox(40, 215, 1000, 200) + plate('TEETH', 270, VA.col, pop(vt, .08, .3), actA) + plate('HOODIE', 810, VB.col, pop(vt, .18, .3), actB), 'TEETH | HOODIE')
+      + qc('text', qcBox(40, 215, 1000, 200) + plate('TEETH', 270, VA.col, vt < .08 ? 0 : .7 + .3 * pop(vt, .08, .3), actA) + plate('HOODIE', 810, VB.col, vt < .18 ? 0 : .7 + .3 * pop(vt, .18, .3), actB), 'TEETH | HOODIE')
       + G(540, 515, orK, 0, C(0, 0, 58, S, 0) + C(0, 0, 50, '#17142b', 0) + C(0, 0, 50, 'none', 6, 'stroke="#ffd23f"') + T('OR', 0, 20, 52, '#fff', { font: 'cap', sw: 0 })) + cta + spy
       + (g > wFor && g < wFor + .35 ? `<rect width="${W}" height="${H}" fill="#fff" opacity="${f(.3 * (1 - (g - wFor) / .35))}"/>` : ''); };
   ART.optA = voteSplit; ART.optB = voteSplit;

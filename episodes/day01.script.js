@@ -2,7 +2,7 @@
 // Drawing lives in day01.art.js. Source: series bible, section 6.
 //
 // REDONE TO THE DAY 3 STANDARD WITH THE SAME VOICE. The narration is a CUT of the delivered recording (take 1 of audio/day01.voice.json):
-// whole sentences were removed and the silences tightened by /tmp/.../day01r/cut_voice.py (a copy is described in the commit message).
+// whole sentences were removed and the silences tightened by /tmp/.../day01r/cut_voice.py (kept in the scratchpad of the redo; the cut ranges are recorded in audio/day01.timing.json, take.precut).
 //   DO NOT RUN "python3 engine/audio.py voice day01": the text below no longer equals the cached take, so that command would GENERATE
 //   a new take. audio/day01.voice.wav and audio/day01.timing.json are the pre-cut narration; "mix" and "check" work on them as they are.
 //   Removed sentences: the whole scene `stain` ("His hoodie has a pizza stain older than most of his friendships.") and, in `outro`,
@@ -28,7 +28,7 @@
       sfx: [['slide', 0, 0, .8], ['vox:eep', .3, 0, .9], ['whoosh', .34, 0, .5], ['clang', .84], ['wobble', 'hiding', .12, .3], ['heartbeat', 'from', .05, .5], ['thump', 'The', -.3, .35], ['sting:button', 'end', .1], ['meow', 'end', .3, .5]], pause: .8 },
     // cut on action: he ducked behind the boxes, he crawls out of them
     { id: 'days', nohud: 1, music: 'sneaky', say: 'He has not gone outside in forty-one days.', hi: { 'FORTY-ONE': '#ff5d5d' },
-      sfx: [['cloth', .02, 0, .5], ['cloth2', 'not', 0, .4], ['cloth', 'outside', .05, .4], ['swish', 'in', -.12, .5], ['tick', 'forty-one', 0], ['tick', 'forty-one', .16], ['tick', 'forty-one', .32], ['swish', 'end', -.05, .5], ['squeak', 'end', .16, .4], ['pop', 'end', .36], ['gasp', 'end', .56, .5]], pause: .95 },
+      sfx: [['cloth', .02, 0, .5], ['cloth2', 'not', 0, .4], ['cloth', 'outside', .05, .4], ['swish', 'in', -.12, .5], ['tick', 'forty-one', 0], ['tick', 'forty-one', .16], ['tick', 'forty-one', .32], ['swish', 'end', -.3, .5], ['squeak', 'end', .16, .4], ['pop', 'end', .36], ['gasp', 'end', .56, .5]], pause: .95 },
     // push-in: he flops back toward the lens and the move carries on into the mop
     { id: 'fly', nohud: 1, say: 'A fly lives in his hair. She pays rent.', hi: { 'FLY': '#9be564', 'RENT': '#ffd23f' },
       sfx: [['thump', .08, 0, .4], ['buzz', 'fly', -.25, .4], ['key', 'hair.', .1, .5], ['plink', 'end', .1], ['plink', 'end', .32], ['plink', 'end', .52], ['ding', 'end', .74, .45], ['cloth2', 'end', 1.0, .4]], pause: 1.2 },
@@ -65,10 +65,10 @@
     { id: 'see', say: 'Tomorrow, Zoe sees him. And everything behind him.', hi: { 'SEES': '#ff8fc7', 'EVERYTHING': '#ff5d5d' },
       sfx: [['creak', .05, 0, .5], ['pop', 'sees', -.05, .35], ['squeak', 'everything', -.1, .35], ['wobble', 'end', .25, .5], ['tick', 'end', .6]], pause: .85 },
     // the webcam picture freezes and tears in two
-    { id: 'choice', cut: 'flash', say: 'He has time to fix one thing.', hi: { 'ONE': '#ffd23f' }, sfx: [['shutter', 0, 0, .5], ['riser', .1, 0, .4], ['swish', 'fix', -.1, .5]] },
-    { id: 'optA', say: 'HAIR: he finally faces a barber.', hi: { 'HAIR:': '#ff9f1c' }, sfx: [['pop', 0], ['snap', 'finally', 0, .4], ['snap', 'barber.', .2, .45], ['gulp', 'barber.', .5, .4]] },
+    { id: 'choice', cut: 'flash', say: 'He has time to fix one thing.', hi: { 'ONE': '#ffd23f' }, sfx: [['shutter', 0, 0, .5], ['riser', .1, 0, .4], ['pop', 'one', -.25, .45], ['pop', 'one', -.1, .45]] },
+    { id: 'optA', say: 'HAIR: he finally faces a barber.', hi: { 'HAIR:': '#ff9f1c' }, sfx: [['swish', .1, 0, .45], ['snap', 'finally', 0, .4], ['crunch', 'finally', .34, .6], ['whoosh', 'finally', .5, .4], ['squeak', 'barber.', -.05, .4], ['gulp', 'barber.', .55, .4]] },
     { id: 'optB', say: 'Or ROOM: he cleans up this biohazard.', hi: { 'ROOM:': '#7fd8ff' }, sfx: [['pop', 'ROOM:'], ['squeak', 'cleans', 0, .35], ['wobble', 'biohazard.', .3, .4]] },
     { id: 'outro', say: 'Comment one word. Every change is forever. Zoe calls at six.', hi: { 'ONE': '#ffd23f', 'WORD': '#ffd23f', 'FOREVER': '#ff5d5d', 'SIX': '#ff5d5d' },
-      sfx: [['ding', 'forever.', .12, .5], ['vibrate', 'end', .2, .5], ['notif', 'end', .5, .6], ['slidedown', 'end', 1.25, .35]], tail: 3.1 },
+      sfx: [['pop', .1, 0, .4], ['ding', 'forever.', 0, .5], ['vibrate', 'end', .2, .5], ['notif', 'end', .5, .6], ['eyepop', 'end', .8, .5], ['slidedown', 'end', 1.9, .35]], tail: 3.1 },
   ],
 };
