@@ -101,6 +101,7 @@ class ParallaxMotion:
         else:
             lum = x.mean(2, keepdims=True)
             x = x + (1 - lum) * np.array([-0.012, 0.004, 0.022], np.float32) + lum * np.array([0.02, 0.006, -0.02], np.float32)
+            x = np.clip(x, 0, 1)                 # the split-tone can push blacks below zero
             m = float(x.mean())
             if m < 0.17:                      # dark, but never unreadable
                 x = x ** (np.log(0.17) / np.log(max(m, 0.02)))

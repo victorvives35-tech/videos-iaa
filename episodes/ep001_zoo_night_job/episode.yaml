@@ -526,7 +526,9 @@ scenes:
         fx: [fog, pov]
         sfx: [footsteps, hooves@3.5, water@6]
       - n: "I counted out loud, so they could hear me. One. Two. Three."
-        src: "095"
+        img: "{eli}, sweating, walking through a dark foggy forest at night, pairs of pale glowing eyes in the black trees behind him, close-up"
+        ref: eli_front
+        strength: 0.86
         cam: pan_l
         fx: [fog, focus]
         sfx: [footsteps, call@4~far]
