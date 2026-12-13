@@ -1,0 +1,25 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[squeaks in fright] Eep!",
+ "plain": "Eep!",
+ "tags": [
+  "squeaks in fright"
+ ],
+ "react": "squeak",
+ "trim": [
+  0.098,
+  0.694
+ ],
+ "words": [
+  {
+   "w": "Eep!",
+   "s": 0.182,
+   "e": 0.422
+  }
+ ],
+ "heard": "Eep!",
+ "errors": 0,
+ "legacy": false
+}

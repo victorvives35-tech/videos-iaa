@@ -1,0 +1,35 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[nervous laugh] Heh, heh heh...",
+ "plain": "Heh, heh heh...",
+ "tags": [
+  "nervous laugh"
+ ],
+ "react": "laugh",
+ "trim": [
+  0.057,
+  2.639
+ ],
+ "words": [
+  {
+   "w": "Heh,",
+   "s": 0.163,
+   "e": 0.243
+  },
+  {
+   "w": "heh",
+   "s": 1.083,
+   "e": 1.903
+  },
+  {
+   "w": "heh...",
+   "s": 1.983,
+   "e": 2.063
+  }
+ ],
+ "heard": "[laughs]",
+ "errors": 0,
+ "legacy": false
+}

@@ -1,0 +1,40 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[nervous] It was... the waiter.",
+ "plain": "It was... the waiter.",
+ "tags": [
+  "nervous"
+ ],
+ "react": null,
+ "trim": [
+  0.115,
+  2.88
+ ],
+ "words": [
+  {
+   "w": "It",
+   "s": 0.505,
+   "e": 0.645
+  },
+  {
+   "w": "was...",
+   "s": 0.725,
+   "e": 1.225
+  },
+  {
+   "w": "the",
+   "s": 2.105,
+   "e": 2.205
+  },
+  {
+   "w": "waiter.",
+   "s": 2.325,
+   "e": 2.645
+  }
+ ],
+ "heard": "It was the waiter.",
+ "errors": 0,
+ "legacy": false
+}

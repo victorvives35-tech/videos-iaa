@@ -1,0 +1,35 @@
+{
+ "who": "chad",
+ "voice": "IKne3meq5aSn9XLyUdCD",
+ "model": "eleven_v3",
+ "text": "[smug] Sup, little man.",
+ "plain": "Sup, little man.",
+ "tags": [
+  "smug"
+ ],
+ "react": null,
+ "trim": [
+  0.19,
+  1.161
+ ],
+ "words": [
+  {
+   "w": "Sup,",
+   "s": 0.11,
+   "e": 0.31
+  },
+  {
+   "w": "little",
+   "s": 0.39,
+   "e": 0.57
+  },
+  {
+   "w": "man.",
+   "s": 0.63,
+   "e": 0.91
+  }
+ ],
+ "heard": "Sup, little man?",
+ "errors": 0,
+ "legacy": true
+}

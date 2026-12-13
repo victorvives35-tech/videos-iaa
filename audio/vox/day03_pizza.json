@@ -1,0 +1,40 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[suspicious] Do you smell... pizza?",
+ "plain": "Do you smell... pizza?",
+ "tags": [
+  "suspicious"
+ ],
+ "react": null,
+ "trim": [
+  0.241,
+  3.36
+ ],
+ "words": [
+  {
+   "w": "Do",
+   "s": 0.039,
+   "e": 0.139
+  },
+  {
+   "w": "you",
+   "s": 0.219,
+   "e": 0.319
+  },
+  {
+   "w": "smell...",
+   "s": 0.459,
+   "e": 0.999
+  },
+  {
+   "w": "pizza?",
+   "s": 2.059,
+   "e": 2.459
+  }
+ ],
+ "heard": "Do you smell pizza?",
+ "errors": 0,
+ "legacy": true
+}

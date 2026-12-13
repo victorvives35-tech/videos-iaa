@@ -1,0 +1,25 @@
+{
+ "who": "otis",
+ "voice": "SOYHLrjzK2X1ezoPC6cr",
+ "model": "eleven_v3",
+ "text": "[gasps in shock] Hah!",
+ "plain": "Hah!",
+ "tags": [
+  "gasps in shock"
+ ],
+ "react": "gasp",
+ "trim": [
+  0.09,
+  1.302
+ ],
+ "words": [
+  {
+   "w": "Hah!",
+   "s": 0.81,
+   "e": 1.07
+  }
+ ],
+ "heard": "[gasps] Ha!",
+ "errors": 0,
+ "legacy": false
+}
