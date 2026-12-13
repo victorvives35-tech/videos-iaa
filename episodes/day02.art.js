@@ -476,7 +476,7 @@
     const crack = 'M540,-20 L552,300 L520,470 L562,640 L528,900 L556,1180 L530,1500 L544,1940', mid = `<path d="${crack}" fill="none" stroke="${S}" stroke-width="26" stroke-linejoin="round"/><path d="${crack}" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>` + L('M520,470 l-70,-30 M562,640 l80,26 M528,900 l-60,40', '#fff', 6);
     const orK = pop(vt, .3, .3) * (g < tO ? 1 : 1 - clamp((g - tO) / .12)), cta = g > tO + .1 ? tag('COMMENT ONE WORD', 540, 505, 62, COL.yellow, S, -2, pop(g, tO + .1, .3) * (1 + .03 * sin(g * 8)), 'cap') : '';
     // the tenant has found the window: she watches the hoodie from the crack
-    const fk = pop(g, wWat - .08, .25), spy = fk > 0 ? flyGal(870 + sin(g * 3) * 10, 500 + cos(g * 4) * 10, 3.2 * fk, g, { hearts: 1, case: 1 }) : '';
+    const fk = pop(g, wWat - .08, .25), spy = fk > 0 ? flyGal(965 + sin(g * 3) * 10, 600 + cos(g * 4) * 10, 3 * fk, g, { hearts: 1, case: 1 }) : '';
     return `<rect width="${W}" height="${H}" fill="#17142b"/>` + panel(0, '#5c4a12', '#ffd23f', actA, left) + panel(1, '#1d4f6e', '#7fd8ff', actB, right) + (kIn > .9 ? mid : '')
       + qc('text', qcBox(40, 215, 1000, 200) + plate('TEETH', 270, VA.col, vt < .08 ? 0 : .7 + .3 * pop(vt, .08, .3), actA) + plate('HOODIE', 810, VB.col, vt < .18 ? 0 : .7 + .3 * pop(vt, .18, .3), actB), 'TEETH | HOODIE')
       + G(540, 515, orK, 0, C(0, 0, 58, S, 0) + C(0, 0, 50, '#17142b', 0) + C(0, 0, 50, 'none', 6, 'stroke="#ffd23f"') + T('OR', 0, 20, 52, '#fff', { font: 'cap', sw: 0 })) + cta + spy
