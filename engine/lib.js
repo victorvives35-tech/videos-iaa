@@ -184,34 +184,46 @@ const baby = (x, y, s = 1, t = 0, cry = 1) => G(x, y, s, 0, R(-110, -130, 220, 1
 // ---------- subtitles v2 ----------
 // One system for the narration (TIMING.scenes[].words) and the character lines (TIMING.vox). See the header for the rules.
 const CAP = {
-  size: 96, ls: 3, sw: 18, depth: 6, gap: .4,    // Anton 96 px, letter-spacing, outline stroke-width, sticker depth, word gap in em (survives the outline)
-  x: 540, y: 1468, yTop: 362, maxW: 800,         // centre x, the ONE baseline (and the baseline of cap:'top'), widest chunk incl. outline
-  maxWords: 3, maxChars: 17,                     // phrase chunks
+  size: 78, ls: 2, sw: 14, depth: 4, gap: .3,    // Anton 78 px, letter-spacing, outline stroke-width, sticker depth, word gap in em (survives the outline)
+  x: 540, y: 1468, yTop: 362, maxW: 800,         // centre x, the ONE baseline (of the last line; and the baseline of cap:'top'), widest line incl. outline
+  lineH: 98, oneLine: 770, maxLines: 2,          // line pitch; a chunk wider than oneLine is set on two balanced lines
+  maxWords: 8, maxChars: 34, voxChars: 24,       // phrase chunks (a character line stays on one line: its speaker chip sits above it)
   lead: 1 / 30, pop: .08, hold: .6, bridge: .85, minDur: .3, fade: .1,   // timing (seconds)
-  hot: '#ffd23f', grow: .06, growPx: 6,          // the word being spoken: colour, extra scale, and the most px it may grow per side
+  dim: '#cdc8dc',                                // words of the chunk that have not been spoken yet (spoken words are plain white)
 };
 const SPEAKERS = { otis: ['OTIS', '#9be564'], zoe: ['ZOE', '#ff8fc7'], sal: ['BIG SAL', '#ffd23f'], pearl: ['DR. PEARL', '#7fd8ff'], chad: ['CHAD', '#ff8a7a'], biscuit: ['MR. BISCUIT', '#ffb86b'], cat: ['MR. BISCUIT', '#ffb86b'], fly: ['THE FLY', '#c8f08a'] };
 const capSpeaker = (who, ep) => { const s = (ep && ep.speakers && ep.speakers[who]) || SPEAKERS[who]; return s ? { name: s[0], col: s[1] } : { name: String(who).toUpperCase(), col: '#ffffff' }; };
 const capClean = w => { const t = String(w).toUpperCase().replace(/^[("'“‘\[¿¡]+/, '').replace(/(\.\.\.|[….,:;)"”\]])+$/, ''); return /[A-Z0-9]/.test(t) ? t : ''; };
-// words that start a phrase and must not dangle at the end of a chunk (strong), and words that merely prefer to start one (mild)
-const CAP_WEAK = new Set('A AN THE OF TO IN ON AT FOR WITH AND OR BUT SO HIS HER MY YOUR THEIR OUR ITS THIS THAT THESE THOSE AS BY FROM THAN INTO IF'.split(' '));
-const CAP_MILD = new Set("IS ARE WAS WERE AM BE BEEN HAS HAVE HAD HE SHE IT WE THEY YOU I HE'S SHE'S IT'S WILL CAN UNDER OVER ABOUT AFTER BEFORE BEHIND SINCE UNTIL WHILE BECAUSE".split(' '));
-const capWidth = (ws, z = 1) => ws.reduce((a, w) => a + textW(w.txt, CAP.size * z, 'sub', CAP.ls * z), 0) + (CAP.gap * CAP.size * (ws.length - 1) + CAP.sw) * z;   // measured width of a chunk incl. outline
-// split one clause into chunks of 1-3 words (dynamic programming over a readability cost)
-function capSplit(run) {
-  const n = run.length, best = [0], cut = [0];
+// words that start a phrase and must not dangle at the end of a line or chunk (strong), and words that merely prefer to start one (mild)
+const CAP_WEAK = new Set("A AN THE OF TO IN ON AT FOR WITH AND OR BUT SO HIS HER MY YOUR THEIR OUR ITS THIS THAT THESE THOSE AS BY FROM THAN INTO IF NO NOT VERY TOO JUST ONE TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN TWENTY THIRTY FORTY FORTY-TWO HUNDRED MISTER DOCTOR BIG FIRST SECOND THIRD LAST NEXT OLD NEW TINY ONLY EVERY SAME ZOE'S CHAD'S OTIS'S SAL'S".split(' '));
+const CAP_MILD = new Set("IS ARE WAS WERE AM BE BEEN HAS HAVE HAD HE SHE IT WE THEY YOU I HE'S SHE'S IT'S WILL CAN CANNOT NEVER UNDER OVER ABOUT AFTER BEFORE BEHIND SINCE UNTIL WHILE BECAUSE".split(' '));
+const capWidth = (ws, z = 1) => ws.reduce((a, w) => a + textW(w.txt, CAP.size * z, 'sub', CAP.ls * z), 0) + (CAP.gap * CAP.size * (ws.length - 1) + CAP.sw) * z;   // measured width of a line incl. outline
+// how bad it is to break (a line or a chunk) between a and b: commas are free, "the | case", "forty-two | days" and a key phrase are never split
+const capBreak = (a, b) => a.soft ? -1.5 : a.col && a.col === b.col ? 8 : CAP_WEAK.has(a.bare) ? 7 : CAP_MILD.has(a.bare) ? 2 : CAP_WEAK.has(b.bare) ? -.6 : CAP_MILD.has(b.bare) ? -.3 : .9;
+// the best way to set words on one or two lines: { lines: [[...], [...]], cost } or null when they do not fit
+function capLines(ws, one) {
+  const w = capWidth(ws); if (w <= CAP.oneLine || ws.length === 1 || one) return w <= CAP.maxW || ws.length === 1 ? { lines: [ws], cost: 0 } : null;
+  let best = null;
+  for (let i = 1; i < ws.length; i++) { const a = ws.slice(0, i), b = ws.slice(i), wa = capWidth(a), wb = capWidth(b); if (wa > CAP.maxW || wb > CAP.maxW) continue;
+    const cost = Math.abs(wa - wb) / 110 + Math.max(0, capBreak(ws[i - 1], ws[i])) * 1.2 + (a.length === 1 && a[0].txt.length < 4 || b.length === 1 && b[0].txt.length < 4 ? 2 : 0);
+    if (!best || cost < best.cost) best = { lines: [a, b], cost }; }
+  if (!best && w <= CAP.maxW) return { lines: [ws], cost: 1 };
+  return best;
+}
+// split one sentence into chunks by sense: the whole sentence when it fits on two lines, otherwise at the best phrase boundaries
+function capSplit(run, one) {
+  const n = run.length, best = [0], cut = [0], maxC = one ? CAP.voxChars : CAP.maxChars;
   for (let j = 1; j <= n; j++) {
     best[j] = Infinity;
     for (let k = 1; k <= Math.min(CAP.maxWords, j); k++) {
       const i = j - k, ws = run.slice(i, j), chars = ws.reduce((a, w) => a + w.txt.length, k - 1);
-      if (k > 1 && (chars > CAP.maxChars || capWidth(ws) > CAP.maxW)) break;
-      const last = ws[k - 1], nx = run[j], dur = (nx ? nx.s : last.e + .3) - ws[0].s; let c = 1;
-      if (k === 1 && n > 1 && !((i === 0 || run[i - 1].soft) && (!nx || last.soft))) { const len = last.txt.length; c += len <= 3 ? 5 : len <= 5 ? 2.2 : last.col ? .4 : nx ? 1.2 : .6; }   // orphans: a tiny word alone is the worst case; a long last word is a punchline; a one-word clause ("GYM:") is fine
-      if (k === 3) c += .5;
-      if (chars > 13) c += (chars - 13) * .3;
-      if (nx) c += last.soft ? -1.5 : last.col && last.col === nx.col ? 6 : CAP_WEAK.has(last.bare) ? 2.4 : CAP_MILD.has(last.bare) ? .8 : CAP_WEAK.has(nx.bare) ? -.8 : CAP_MILD.has(nx.bare) ? -.5 : .6;   // break at commas and before "the / of / his", not after them, never inside a highlighted phrase
-      for (let q = 0; q < k - 1; q++) { if (ws[q].soft) c += 5; if (ws[q + 1].s - ws[q].e > .28) c += 3; }
-      if (dur < .22) c += 10; else if (dur < CAP.minDur) c += 3; else if (dur < .42) c += 1.2;
+      if (k > 1 && chars > maxC) break;
+      const lay = capLines(ws, one); if (!lay) { if (k > 1) break; }
+      const last = ws[k - 1], nx = run[j], dur = (nx ? nx.s : last.e + .3) - ws[0].s; let c = 2.2 + (lay ? lay.cost * .35 : 0);
+      if (k === 1 && n > 1 && !((i === 0 || run[i - 1].soft) && (!nx || last.soft))) c += last.txt.length <= 4 ? 6 : nx ? 3 : 1.5;   // a one-word orphan: only a long last word (a punchline) is tolerable
+      if (nx) c += capBreak(last, nx) * 1.5;
+      for (let q = 0; q < k - 1; q++) if (ws[q + 1].s - ws[q].e > .3) c += 2.5;          // a hold inside the chunk: better to break there
+      if (dur < .3) c += 8; else if (dur < .5) c += 2;
       if (best[i] + c < best[j]) { best[j] = best[i] + c; cut[j] = i; }
     }
   }
@@ -227,12 +239,17 @@ function capChunks(words, hi = {}, meta = {}) {
     disp.push({ txt, bare, s: w.s, e: Math.max(w.e, w.s + .03), end, soft: /[,;:—–]["”’')\]]*$/.test(raw), col: hi[raw] || hi[txt] || hi[bare] || null });
   }
   const out = []; let run = [];
-  disp.forEach((w, i) => { run.push(w); const nx = disp[i + 1]; if (!nx || w.end || nx.s - w.e > .45) { for (const ws of capSplit(run)) out.push({ ...meta, words: ws, s: ws[0].s, e: ws[ws.length - 1].e }); run = []; } });
+  disp.forEach((w, i) => { run.push(w); const nx = disp[i + 1]; if (!nx || w.end || nx.s - w.e > .45) {
+    // one key phrase per sentence: the last run of highlighted words keeps its colour, earlier ones go back to white
+    let k = run.length - 1; while (k >= 0 && !run[k].col) k--; if (k >= 0) { const col = run[k].col; while (k >= 0 && run[k].col === col) k--; for (; k >= 0; k--) run[k].col = null; }
+    for (const ws of capSplit(run, !!meta.who)) out.push({ ...meta, words: ws, s: ws[0].s, e: ws[ws.length - 1].e }); run = []; } });
   return out;
 }
 function capLayout(ch) {
-  const z = Math.min(1, CAP.maxW / capWidth(ch.words)), total = capWidth(ch.words, z);            // shrink only when a single long word is wider than the safe width
-  let x = -total / 2 + CAP.sw * z / 2; ch.lay = { z, size: CAP.size * z, w: total, words: ch.words.map(w => { const o = { x, w: textW(w.txt, CAP.size * z, 'sub', CAP.ls * z) }; x += o.w + CAP.gap * CAP.size * z; return o; }) };
+  const lay = capLines(ch.words, !!ch.who) || { lines: [ch.words] }, wMax = Math.max(...lay.lines.map(l => capWidth(l)));
+  const z = Math.min(1, CAP.maxW / wMax), n = lay.lines.length, out = [];            // shrink only when a single long word is wider than the safe width
+  lay.lines.forEach((l, li) => { let x = -capWidth(l, z) / 2 + CAP.sw * z / 2; for (const w of l) { const ww = textW(w.txt, CAP.size * z, 'sub', CAP.ls * z); out.push({ x, w: ww, dy: -(n - 1 - li) * CAP.lineH * z }); x += ww + CAP.gap * CAP.size * z; } });
+  ch.lay = { z, size: CAP.size * z, w: wMax * z, n, words: out };
 }
 // the whole episode as one subtitle track: [{ words, who, scene, pos, show, hide, clears, lay }] sorted by time, never two at once
 const _capTL = new WeakMap();
@@ -258,29 +275,26 @@ function capTimeline(ep, timing) {
 }
 const capAt = (tl, T0) => { const c = tl.chunks; let lo = 0, hi = c.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (c[m].show <= T0) { k = m; lo = m + 1; } else hi = m - 1; } return k >= 0 && T0 < c[k].hide ? c[k] : null; };
 // plain summary of the track (render.js: caps / lint)
-const capInfo = (ep, timing) => capTimeline(ep, timing).chunks.map(c => ({ text: c.words.map(w => w.txt).join(' '), who: c.who || null, scene: timing.scenes[c.scene].id, pos: c.pos, s: c.s, e: c.e, show: c.show, hide: c.hide, dur: c.hide - c.show, w: c.lay.w, size: c.lay.size }));
+const capInfo = (ep, timing) => capTimeline(ep, timing).chunks.map(c => { let li = 0, text = ''; c.words.forEach((w, i) => { const dy = c.lay.words[i].dy; if (i) text += dy !== li ? ' / ' : ' '; li = dy; text += w.txt; });
+  return { text, who: c.who || null, scene: timing.scenes[c.scene].id, pos: c.pos, s: c.s, e: c.e, show: c.show, hide: c.hide, dur: c.hide - c.show, w: c.lay.w, size: c.lay.size, lines: c.lay.n }; });
 function capDraw(ch, T0, ep) {
   const L = ch.lay, z = L.z, size = L.size, sw = CAP.sw * z, ls = CAP.ls * z, hc = capH('sub') * size, by = ch.pos === 'top' ? CAP.yTop : CAP.y;
-  const inK = eo((T0 - ch.show) / CAP.pop), outK = ch.clears ? clamp((ch.hide - T0) / CAP.fade) : 1, sp = ch.who ? capSpeaker(ch.who, ep) : null, hot = sp ? sp.col : CAP.hot;
+  const inK = eo((T0 - ch.show) / CAP.pop), outK = ch.clears ? clamp((ch.hide - T0) / CAP.fade) : 1, sp = ch.who ? capSpeaker(ch.who, ep) : null;
   const attr = `font-family="${FONT.sub}" font-size="${size.toFixed(1)}" letter-spacing="${ls.toFixed(2)}" stroke-linejoin="round"`;
   let shadow = '', face = '';
   ch.words.forEach((w, i) => {
-    const nx = ch.words[i + 1], p = L.words[i];
-    const said = T0 >= w.s - CAP.lead, now = said && !(nx && T0 >= nx.s - CAP.lead);                       // now: the word being spoken (it stays lit until the next one starts)
-    const a = now ? eo((T0 - w.s + CAP.lead) / .07) : said ? 1 - eo((T0 - nx.s + CAP.lead) / .07) : 0;      // its extra scale eases in and out; colours switch at once:
-    // white -> hot while spoken -> white again; a key word (script hi) takes its colour when spoken and keeps it
-    const grow = Math.min(CAP.grow, CAP.growPx * 2 * z / p.w);                                                // long words grow less, so a neighbour is never touched
-    const tr = `transform="translate(${(p.x + p.w / 2).toFixed(1)} ${(hc / 2).toFixed(1)}) scale(${(1 + grow * a).toFixed(3)})"`, pos = `x="${(-p.w / 2).toFixed(1)}" y="0"`;
-    shadow += `<text ${tr} ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${(sw + 6 * z).toFixed(1)}">${esc(w.txt)}</text>`;
-    if (CAP.depth) face += `<text ${tr} ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${sw.toFixed(1)}" dy="${(CAP.depth * z).toFixed(1)}">${esc(w.txt)}</text>`;
-    face += `<text ${tr} ${pos} ${attr} fill="${said ? w.col || (now ? hot : '#fff') : '#fff'}" stroke="${S}" stroke-width="${sw.toFixed(1)}" paint-order="stroke">${esc(w.txt)}</text>`;
+    const p = L.words[i], said = T0 >= w.s - CAP.lead;                    // a word turns from soft grey to white when it is spoken; a key word takes its colour then and keeps it
+    const pos = `x="${p.x.toFixed(1)}" y="${p.dy.toFixed(1)}"`;
+    shadow += `<text ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${(sw + 5 * z).toFixed(1)}">${esc(w.txt)}</text>`;
+    if (CAP.depth) face += `<text ${pos} ${attr} fill="${S}" stroke="${S}" stroke-width="${sw.toFixed(1)}" dy="${(CAP.depth * z).toFixed(1)}">${esc(w.txt)}</text>`;
+    face += `<text ${pos} ${attr} fill="${said ? w.col || '#fff' : CAP.dim}" stroke="${S}" stroke-width="${sw.toFixed(1)}" paint-order="stroke">${esc(w.txt)}</text>`;
   });
-  let chip = '', topY = -hc / 2 - sw / 2;
-  if (sp) { const cs = TYPE.size.xs, cw = textW(sp.name, cs, 'ui') + 44, chH = 50, cy = topY - 10 - chH; topY = cy - 3;
-    shadow += `<rect x="${(-cw / 2).toFixed(1)}" y="${cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${chH}" rx="25" fill="${S}"/>`;
-    chip = R(-cw / 2, cy, cw, chH, 25, sp.col, 6) + T(sp.name, 0, cy + chH / 2 + capH('ui') * cs / 2, cs, S, { font: 'ui', sw: 0 }); }
-  const inner = qcBox(-L.w / 2, topY, L.w, hc / 2 + sw / 2 + CAP.depth * z - topY) + `<g filter="url(#capSh)" opacity=".5" transform="translate(0 ${(9 * z).toFixed(1)})">${shadow}</g>` + chip + face;
-  return qc('caption', G(CAP.x, by - hc / 2, .9 + .1 * inK, 0, inner, (.55 + .45 * inK) * outK), (sp ? sp.name + ': ' : '') + ch.words.map(w => w.txt).join(' '));
+  let chip = '', topY = -hc - sw / 2 - (L.n - 1) * CAP.lineH * z;
+  if (sp) { const cs = 30, cw = textW(sp.name, cs, 'ui') + 36, chH = 42, cy = topY - 8 - chH; topY = cy - 3;
+    shadow += `<rect x="${(-cw / 2).toFixed(1)}" y="${cy.toFixed(1)}" width="${cw.toFixed(1)}" height="${chH}" rx="21" fill="${S}"/>`;
+    chip = R(-cw / 2, cy, cw, chH, 21, sp.col, 5) + T(sp.name, 0, cy + chH / 2 + capH('ui') * cs / 2, cs, S, { font: 'ui', sw: 0 }); }
+  const inner = qcBox(-L.w / 2, topY, L.w, sw / 2 + CAP.depth * z - topY) + `<g filter="url(#capSh)" opacity=".45" transform="translate(0 ${(7 * z).toFixed(1)})">${shadow}</g>` + chip + face;
+  return qc('caption', `<g transform="translate(${CAP.x} ${(by + (1 - inK) * 10).toFixed(1)})" opacity="${((.4 + .6 * inK) * outK).toFixed(2)}">${inner}</g>`, (sp ? sp.name + ': ' : '') + ch.words.map(w => w.txt).join(' '));
 }
 // captions(T0[, EP, TIMING]) -> the subtitle of this frame ('' between lines). Legacy form captions(words, hi, T0) still works.
 const _capLegacy = new WeakMap();
