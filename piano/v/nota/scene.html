@@ -514,7 +514,7 @@ function draw(t) {
     else CLOTH.items.forEach((c, i) => c.rotation.z = Math.sin(t * 9 + i) * (0.1 + 0.3 * dim));
     const sh = landed && t < LAND25 + 0.2 ? 0.08 : 0;
     put(GRAN, CX - 0.5, 10.95, Math.PI, 5.71).stand(t, {seed: 9}); GRAN.armL.fk(-2.7, -0.5, 0.4 + Math.sin(t * 10) * 0.15); GRAN.armR.fk(-2.7, 0.5, 0.4); GRAN.handL.pose('open'); GRAN.handR.pose('open'); GRAN.lookAt(cw(-1, 40, -30), 0.9); fc(GRAN, t, 'panic', 1);
-    cam([CX - 0.1, 7.2, 12.4], [CX - 1.0, lerp(14, 12, q), -6], 56, sh, t); sunAt(cw(0, 0, 0), 20, [0.4, 1, 0.9]); return; }
+    cam([CX - 0.3, 8.2, 12.0], [CX - 1.0, lerp(15, 13, q), -6], 56, sh, t); sunAt(cw(0, 0, 0), 20, [0.4, 1, 0.9]); return; }
   // ---------------------------------------------------------------- J2. «¡el barrio!»: wide, the barrio wrapped in paper (roofs, cars), granny tiny at the edge
   if (t < S_K1) { env('city'); CITY.visible = true; clip(0.1, 3000); const q = smooth(S_J2, S_K1, t);
     DR25.visible = true; if (DR25.key !== 0) { DR25.apply(); DR25.key = 0; }
