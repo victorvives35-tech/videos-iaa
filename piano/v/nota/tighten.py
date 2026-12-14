@@ -3,15 +3,15 @@
 Every silence > 0.3 s (silencedetect -38 dB) is cut down to KEEP s (longer where a gag fills it), word times shifted."""
 import json, re, subprocess, sys
 d = sys.argv[1].rstrip('/'); KEEP = 0.18
-LONG = {33: 0.3, 37: 0.3, 40: 0.3, 47: 0.5, 61: 0.28, 65: 0.3, 74: 0.22}   # pause BEFORE word i: dos... casi suspense, crush line, verdict
+LONG = {49: 0.42, 63: 0.3, 67: 0.24, 76: 0.2}   # pause BEFORE word i: «dos... casi» suspense, crush line, verdict, CTA
 W = json.load(open(f'{d}/words.json'))
 log = subprocess.run(['ffmpeg', '-v', 'info', '-i', f'{d}/voice.mp3', '-af', 'silencedetect=noise=-38dB:d=0.3', '-f', 'null', '-'], capture_output=True, text=True).stderr
 st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', log)]; en = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', log)]
 cuts = []
 for s, e in zip(st, en):
-    nxt = next((i for i, w in enumerate(W) if w[2] > e - 0.01), None)
+    nxt = next((i for i, w in enumerate(W) if w[2] > e - 0.05), None)
     if nxt is None: continue
-    keep = LONG.get(nxt, LONG.get(nxt + 1, KEEP)) if False else LONG.get(nxt, KEEP)
+    keep = LONG.get(nxt, KEEP)
     if e - s <= keep + 0.05: continue
     a = s + keep * 0.45; b = e - keep * 0.55; cuts.append((a, b))
 keep, t = [], 0.0
