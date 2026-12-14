@@ -292,7 +292,7 @@
       + (t > tP + .28 && t < tU ? G(cxx, cy - 30 * bmp(t, tK - .05, tK + .2), 1.25, 0, coin(0, t < tK ? abs(cos(t * 16)) : 1)) : '') + (t > tK && t < tK + .3 ? star4(cxx, cy, 1 * bmp(t, tK, tK + .3), COL.yellow, t * 300) : ''), 'front');
     const tI = wD - .14, tJ = tP - .08, wCo = c.w('costs');
     if (t >= tI && t < tJ) {                                   // INSERT: the small print. Security: included. Dancing: one coin.
-      const u = t - tI, hopT = wD - .02, hk = eio(seg(t, hopT, hopT + .3)), fx = lerp(800, 545, hk), fy = lerp(250, 1085, hk) - 170 * sin(hk * PI), ck = spring(t - wE, 20, 7) * (t > wE ? 1 : 0), ak = seg(t, wCo, wCo + .18);
+      const u = t - tI, hopT = wD - .02, hk = eio(seg(t, hopT, hopT + .3)), fx = lerp(860, 545, hk), fy = lerp(236, 1085, hk) - 170 * sin(hk * PI), ck = spring(t - wE, 20, 7) * (t > wE ? 1 : 0), ak = seg(t, wCo, wCo + .18);
       const shield = G(330, 760, 1, 0, P('M0,-120 L100,-84 V10 Q100,96 0,134 Q-100,96 -100,10 V-84Z', '#9be564', 10) + P('M0,-84 L66,-60 V8 Q66,70 0,98Z', '#7fc54a', 0));
       const tick = G(720, 770, pop(t, tI + .12, .25), 0, C(0, 0, 84, '#9be564', 9) + L('M-38,0 l26,30 l54,-64', S, 20));
       const note = G(330, 1120, pop(t, wD + .1, .25), 6 * sin(c.T * 7), E(-46, 60, 44, 34, '#ff5d9e', 9) + E(74, 36, 44, 34, '#ff5d9e', 9) + L('M-6,58 V-96 L114,-122 V34', S, 26) + L('M-6,58 V-96 L114,-122 V34', '#ff5d9e', 10));
@@ -363,7 +363,7 @@
     Ls.add(at(ZL, zoe(q => ({ ...act(q, [[tB, 'grin'], [tU + .2, 'worried', .2], [tFa, 'shocked', 'snap'], [tTh + .3, 'awkward', .2]]), turn: -.4, armL: AK(q, [[tB, 'thumb'], [tU + .2, 'hold'], [tFa, 'startle'], [tTh + .3, 'chin']]), armR: AK(q, [[tB, 'hip'], [tFa, 'startle'], [tTh + .3, 'hip']]), handL: q < tU + .2 ? 'thumb' : 'open', handR: 'open', ...A.gaze(q, [[tB, [-560, -640]], [tU, [-560, -1000]], [tTh, [-900, -60]]]), ...A.flinch(q, tTh, { dir: 1 }) }), c)));
     const fp = fy(t);
     Ls.add((t >= tFa ? broomAB([LO[0] + 60, lerp(LO[1] + by * LO[2], 1668, fall)], [LO[0] + 440, lerp(LO[1] + by * LO[2] - 40, 1668, min(1, fall * 1.3))]) : '') + tenantFly(fp[0], fp[1], 2.4, t, { stand: t < tFa, shades: 1, ear: 1, arms: t < tFa ? 'cross' : 'hips' }) + (land > 0 && land < .35 ? [-1, 1].map(m => E(LO[0] - 300 + m * (150 + land * 500), 1650, 70, 32, '#e9dcc0', 0, `opacity="${f(1 - land / .35)}"`)).join('') + star4(LO[0] - 560, 1560, 1.3 * bmp(land, 0, .3), '#fff', t * 300) : ''), 'front');
-    return shot(c, [[tB, ...CAM.frame(640, 1150, 1.0, 960)], [tU + .3, ...CAM.frame(600, 1100, 1.1, 960), 'eio'], [tFa, ...CAM.frame(600, 1100, 1.12, 960)], [tTh, ...CAM.frame(110, 1470, 1.12, 940), 'ei'], [c.d, ...CAM.frame(100, 1470, 1.18, 940)]], Ls, { free: 1, handheld: .2, shake: [tTh, .35, 16] }); };
+    return shot(c, [[tB, ...CAM.frame(640, 1150, 1.0, 960)], [tU + .3, ...CAM.frame(600, 1100, 1.1, 960), 'eio'], [tFa, ...CAM.frame(600, 1100, 1.12, 960)], [tTh, ...CAM.frame(110, 1470, 1.12, 890), 'ei'], [c.d, ...CAM.frame(100, 1470, 1.18, 890)]], Ls, { free: 1, handheld: .2, shake: [tTh, .35, 16] }); };
 
   // PIANO: Chad's answer. One hand. Mister Biscuit goes up with it.
   const CP = [-560, 1660, 1];
