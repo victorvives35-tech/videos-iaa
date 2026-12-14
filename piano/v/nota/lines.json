@@ -1,0 +1,9 @@
+[
+ {"v": "harry", "text": "Si tu crush te pasa una nota en clase, la mayoría la desdobla.", "at": 0.05, "tempo": 1.15},
+ {"v": "harry", "text": "[deadpan] Error. Esa nota está doblada treinta y dos veces. El récord mundial son doce.", "gap": 0.08, "tempo": 1.15},
+ {"v": "harry", "text": "Desdoblada diez veces, ocupa tu pupitre. Quince, toda la clase. Veinte, el patio. Veinticinco, el barrio.", "gap": 0.08, "tempo": 1.18},
+ {"v": "harry", "text": "Y treinta y dos... [excited] casi cuatro kilómetros cuadrados de papel.", "gap": 0.1, "tempo": 1.12},
+ {"v": "harry", "text": "[whispers] Y en el centro, por fin, el mensaje:", "gap": 0.12, "tempo": 1.05},
+ {"v": "jessica", "text": "[playful] ¿Me dejas un boli?", "gap": 0.25, "tempo": 1.05},
+ {"v": "harry", "text": "[deadpan] Te quedas sin boli, sin clase y sin ciudad. Sígueme para más datos raros.", "gap": 0.3, "tempo": 1.15}
+]
