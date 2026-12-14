@@ -41,8 +41,9 @@ if [ "$PHASE" != "qa" ]; then
   fi
   echo "== 4/5 montaje final"   # the mix is already at -14 LUFS
   if [ -f "$OUT" ]; then cp -p "$OUT" "$BUILD/prev.mp4"; echo "   versión anterior -> $BUILD/prev.mp4"; fi
+  # sin -shortest: con -c:v copy recortaba los últimos fotogramas (vídeo y audio ya miden lo mismo)
   ffmpeg -v error -y -i "$BUILD/video.mp4" -i "$BUILD/final_audio.wav" \
-    -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -ac 2 -shortest -movflags +faststart \
+    -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -ac 2 -movflags +faststart \
     "$OUT"
   echo "listo -> $OUT"
 fi
