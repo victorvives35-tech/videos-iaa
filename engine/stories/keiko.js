@@ -143,9 +143,9 @@ const orcaSkinDraw = (wounds, calf = false) => (c, W, H) => {
   if (wounds) {
     // lesions: dull grey-pink scraped patches in clusters, faint rake lines (not polka dots)
     for (let k = 0; k < 16; k++) { const side = k % 2 ? 1 : -1, cu = 0.5 + side * (0.14 + hash(k, 3) * 0.3), cv = 0.3 + hash(k, 4) * 0.52;
-      for (let i = 0; i < 9; i++) { const u = cu + (hash(k * 9 + i, 5) - 0.5) * 0.06, v = cv + (hash(k * 9 + i, 6) - 0.5) * 0.07, r = 3 + hash(k * 9 + i, 7) * 7;
-        c.fillStyle = ['rgba(150,118,124,0.5)', 'rgba(120,108,118,0.45)', 'rgba(176,140,140,0.42)'][i % 3]; c.beginPath(); c.ellipse(X(u), Y(v), r * 1.6, r, hash(k * 9 + i, 8) * 3, 0, 7); c.fill(); } }
-    c.strokeStyle = 'rgba(170,150,155,0.38)'; c.lineWidth = 2; c.lineCap = 'round';
+      for (let i = 0; i < 9; i++) { const u = cu + (hash(k * 9 + i, 5) - 0.5) * 0.06, v = cv + (hash(k * 9 + i, 6) - 0.5) * 0.07, r = 5 + hash(k * 9 + i, 7) * 9;
+        c.fillStyle = ['rgba(176,128,134,0.72)', 'rgba(140,118,128,0.65)', 'rgba(200,150,150,0.6)'][i % 3]; c.beginPath(); c.ellipse(X(u), Y(v), r * 1.6, r, hash(k * 9 + i, 8) * 3, 0, 7); c.fill(); } }
+    c.strokeStyle = 'rgba(190,160,165,0.55)'; c.lineWidth = 2.5; c.lineCap = 'round';
     for (let i = 0; i < 18; i++) { const u = (i % 2 ? 0.62 : 0.08) + hash(i, 8) * 0.28, v = 0.32 + hash(i, 9) * 0.46; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(X(u) + k * 6, Y(v)); c.lineTo(X(u) + k * 6 + 12, Y(v) - 18); c.stroke(); } }
   }
 };
@@ -214,15 +214,16 @@ const worldDraw = (pins) => (c, W, H) => { c.fillStyle = '#7ac0e8'; c.fillRect(0
   for (let i = 0; i < pins; i++) { const x = [0.18, 0.25, 0.52, 0.56, 0.7, 0.84, 0.12, 0.28, 0.6, 0.86, 0.5, 0.22, 0.66, 0.4, 0.8][i % 15] * W, y = [0.3, 0.7, 0.25, 0.55, 0.3, 0.72, 0.4, 0.2, 0.18, 0.28, 0.6, 0.5, 0.4, 0.26, 0.4][i % 15] * H;
     c.fillStyle = ['#e8322a', '#ffd43b', '#2a8a3a', '#ff6ab8'][i % 4]; c.beginPath(); c.arc(x + 6 * hash(i, 3), y + 6 * hash(i, 4), 7, 0, 7); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 2; c.stroke(); } };
 // the scrolling end credits: generic job titles and names (k = the scroll); n > 0 shows the phone panel
-const creditsDraw = (k, n) => (c, W, H) => { c.fillStyle = '#05060a'; c.fillRect(0, 0, W, H);
+const creditsDraw = (k, n) => (c, W, H) => { const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a1430'); bg.addColorStop(0.6, '#1a2a58'); bg.addColorStop(0.62, '#2a3a6a'); bg.addColorStop(1, '#0a1a3a'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,220,170,0.35)'; c.beginPath(); c.arc(W * 0.5, H * 0.6, H * 0.09, PI, 0); c.fill(); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,255,${0.2 + 0.5 * hash(i, 2)})`; c.fillRect(hash(i, 3) * W, hash(i, 4) * H * 0.5, 2, 2); }
   const NAMES = ['DIRECCIÓN', 'GUION', 'PRODUCCIÓN', 'FOTOGRAFÍA', 'MÚSICA', 'MONTAJE', 'REPARTO', 'ADIESTRADORES', 'EFECTOS', 'SONIDO', 'VESTUARIO', 'AGRADECIMIENTOS'];
   c.textAlign = 'center';
-  for (let i = 0; i < 24; i++) { const y = H * 1.05 + i * H * 0.16 - k * H * 0.16 * 8; if (y < -40 || y > H + 40) continue; c.fillStyle = '#c8c8d0'; c.font = `700 ${H * 0.045}px ${FONT}`; c.fillText(NAMES[i % NAMES.length], W / 2, y);
-    c.fillStyle = '#ffffff'; c.font = `500 ${H * 0.04}px ${FONT}`; c.fillText(['A. MARTÍN · L. GRAY', 'R. HOLT', 'S. NAVARRO', 'J. KIM · P. ROSS', 'T. BERG', 'M. OSEI'][i % 6], W / 2, y + H * 0.055); }
+  for (let i = 0; i < 24; i++) { const y = H * 1.05 + i * H * 0.16 - k * H * 0.16 * 8; if (y < -40 || y > H + 40) continue; c.fillStyle = '#c8d0e0'; c.font = `700 ${H * 0.05}px ${FONT}`; c.fillText(NAMES[i % NAMES.length], W / 2, y);
+    c.fillStyle = '#ffffff'; c.font = `500 ${H * 0.045}px ${FONT}`; c.fillText(['A. MARTÍN · L. GRAY', 'R. HOLT', 'S. NAVARRO', 'J. KIM · P. ROSS', 'T. BERG', 'M. OSEI'][i % 6], W / 2, y + H * 0.055); }
   if (n > 0) { const s = 0.6 + 0.4 * n; c.save(); c.translate(W / 2, H / 2); c.scale(s, s); c.globalAlpha = Math.min(1, n * 2);
-    c.fillStyle = '#05060a'; c.fillRect(-W * 0.46, -H * 0.36, W * 0.92, H * 0.72); c.strokeStyle = '#ffd43b'; c.lineWidth = 8; c.strokeRect(-W * 0.44, -H * 0.33, W * 0.88, H * 0.66);
-    c.fillStyle = '#ffffff'; c.font = `800 ${H * 0.07}px ${FONT}`; c.fillText('¿QUIERES AYUDAR A LA ORCA?', 0, -H * 0.15); c.fillText('LLAMA:', 0, -H * 0.02);
-    c.fillStyle = '#ffd43b'; c.font = `900 ${H * 0.16}px ${FONT}`; c.fillText('☎ 1-800 · · ·', 0, H * 0.2); c.restore(); } };
+    c.fillStyle = '#05060a'; c.fillRect(-W * 0.15, -H * 0.44, W * 0.3, H * 0.88); c.strokeStyle = '#ffd43b'; c.lineWidth = 8; c.strokeRect(-W * 0.14, -H * 0.42, W * 0.28, H * 0.84);
+    c.fillStyle = '#ffffff'; c.font = `800 ${H * 0.065}px ${FONT}`; ['¿QUIERES', 'AYUDAR A', 'LA ORCA?'].forEach((l, i) => c.fillText(l, 0, -H * 0.27 + i * H * 0.085)); c.fillText('LLAMA:', 0, H * 0.06);
+    c.fillStyle = '#ffd43b'; c.font = `900 ${H * 0.1}px ${FONT}`; c.fillText('☎ 1-800', 0, H * 0.22); c.fillText('· · · ·', 0, H * 0.33); c.restore(); } };
 // the helpline's call counter on the wall
 const counterDraw = (n) => (c, W, H) => { c.fillStyle = '#1a1a1e'; c.fillRect(0, 0, W, H); c.strokeStyle = '#c8c8c8'; c.lineWidth = 8; c.strokeRect(6, 6, W - 12, H - 12);
   letter(c, 'LLAMADAS', W / 2, H * 0.2, H * 0.14, '#ffd43b', FONT, 900);
@@ -230,12 +231,14 @@ const counterDraw = (n) => (c, W, H) => { c.fillStyle = '#1a1a1e'; c.fillRect(0,
 // the receipt: a long strip of costs and the circled total (circ 0..1)
 const RECEIPT = [['AVIÓN DE CARGA', '1996'], ['PISCINA NUEVA', 'OREGÓN'], ['AGUA DE MAR', '∞'], ['VETERINARIOS', '24 H'], ['AVIÓN MILITAR', '1998'], ['REDES · BAHÍA', 'ISLANDIA'], ['BARCO', '+ GASOIL'], ['PESCADO', '6 AÑOS'], ['CUIDADORES', '× 20']];
 const receiptDraw = (circ) => (c, W, H) => { c.fillStyle = '#fbfaf2'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,0.05)'; for (let y = 0; y < H; y += 40) c.fillRect(0, y, W, 1);
-  c.font = `700 ${W * 0.075}px ${MONO}`; c.fillStyle = '#2a2a32';
+  c.save(); c.translate(0, H); c.scale(1, -1); const Y = (y) => H - y, X = (x) => x;
+  c.font = `700 ${W * 0.075}px ${MONO}`; c.fillStyle = '#2a2a32'; c.textBaseline = 'middle';
   const n = RECEIPT.length, row = H * 0.07;
-  for (let i = 0; i < n; i++) { const y = H * 0.05 + i * row; c.textAlign = 'left'; c.fillText(RECEIPT[i][0], W * 0.06, y + row * 0.5); c.textAlign = 'right'; c.fillText(RECEIPT[i][1], W * 0.94, y + row * 0.5); }
-  c.fillStyle = '#2a2a32'; c.fillRect(W * 0.06, H * 0.71, W * 0.88, 5); c.textAlign = 'left'; c.font = `900 ${W * 0.085}px ${MONO}`; c.fillText('TOTAL', W * 0.06, H * 0.77);
-  c.textAlign = 'center'; c.fillStyle = '#c8322a'; c.font = `900 ${W * 0.12}px ${MONO}`; c.fillText('≈ 20.000.000 $', W * 0.5, H * 0.86);
-  if (circ > 0) { c.strokeStyle = '#d8202a'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.ellipse(W * 0.5, H * 0.855, W * 0.47, H * 0.05, -0.04, -PI * 0.6, -PI * 0.6 + PI * 2.15 * circ); c.stroke(); } };
+  for (let i = 0; i < n; i++) { const y = H * 0.05 + i * row; c.textAlign = 'left'; c.fillText(RECEIPT[i][0], X(W * 0.06), Y(y + row * 0.5)); c.textAlign = 'right'; c.fillText(RECEIPT[i][1], X(W * 0.94), Y(y + row * 0.5)); }
+  c.fillStyle = '#2a2a32'; c.fillRect(X(W * 0.06), Y(H * 0.71) - 5, W * 0.88, 5); c.textAlign = 'left'; c.font = `900 ${W * 0.085}px ${MONO}`; c.fillText('TOTAL', X(W * 0.06), Y(H * 0.77));
+  c.textAlign = 'center'; c.fillStyle = '#c8322a'; c.font = `900 ${W * 0.12}px ${MONO}`; c.fillText('≈ 20.000.000 $', X(W * 0.5), Y(H * 0.855));
+  if (circ > 0) { c.strokeStyle = '#d8202a'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.ellipse(X(W * 0.5), Y(H * 0.855), W * 0.47, H * 0.05, -0.04, -PI * 0.6, -PI * 0.6 + PI * 2.15 * circ); c.stroke(); }
+  c.restore(); };
 // the map of the North Atlantic: Iceland, the Faroes, Scotland, Norway; the dotted route (k 0..1) and the km counter
 const MAP_A = [0.25, 0.27], MAP_B = [0.79, 0.66];
 const mapRoute = (u) => [lerp(MAP_A[0], MAP_B[0], u) + 0.06 * Math.sin(u * PI), lerp(MAP_A[1], MAP_B[1], u) - 0.05 * Math.sin(u * PI * 1.3)];
@@ -270,8 +273,11 @@ const photoDraw = (k) => (c, W, H) => { c.fillStyle = '#fbf8ee'; c.fillRect(0, 0
   c.fillStyle = '#3a3a44'; c.font = `italic 700 ${H * 0.08}px ${SERIF}`; c.textAlign = 'center'; c.fillText(k === 0 ? 'Islandia, 1979' : 'Noruega, 2002', W / 2, H * 0.9); };
 const noiseDraw = (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 2600; i++) { const v = hash(i, 1) > 0.5 ? 255 : 0; c.fillStyle = `rgba(${v},${v},${v},${0.18 + 0.4 * hash(i, 2)})`; c.fillRect(hash(i, 3) * W, hash(i, 4) * H, 1 + 2 * hash(i, 5), 1 + 2 * hash(i, 6)); }
   c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.5; for (let i = 0; i < 4; i++) { const x = hash(i, 7) * W; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 4, H); c.stroke(); } };
-const cloudLayerDraw = (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 140; i++) { const x = hash(i, 1) * W, y = hash(i, 2) * H, r = 30 + 70 * hash(i, 3);
-  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,240,236,0.95)'); g.addColorStop(0.6, 'rgba(250,226,220,0.75)'); g.addColorStop(1, 'rgba(250,226,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } };
+const cloudLayerDraw = (c, W, H) => { c.clearRect(0, 0, W, H);
+  for (let k = 0; k < 11; k++) { const cx = hash(k, 1) * W, cy = hash(k, 2) * H, n = 7 + Math.floor(hash(k, 3) * 6);
+    for (const pass of [0, 1]) for (let i = 0; i < n; i++) { const a = hash(k * 13 + i, 4) * PI * 2, d = hash(k * 13 + i, 5) * W * 0.09, r = W * (0.025 + 0.035 * hash(k * 13 + i, 6));
+      for (const [ox, oy] of [[0, 0], [W, 0], [-W, 0], [0, H], [0, -H]]) { const x = cx + Math.cos(a) * d + ox, y = cy + Math.sin(a) * d * 0.7 + oy;
+        c.fillStyle = pass ? 'rgba(255,255,255,1)' : 'rgba(150,140,170,0.9)'; c.beginPath(); c.arc(x + (pass ? 0 : r * 0.12), y + (pass ? 0 : r * 0.22), r, 0, 7); c.fill(); } } } };
 // the Oregon coast seen from the air: sea, a sandy line, dark pine forest
 const coastDraw = (c, W, H) => { c.fillStyle = '#2a6a9a'; c.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 3; const x = hash(i, 1) * W * 0.45, y = hash(i, 2) * H; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 30, y); c.stroke(); }
   const cx = (y) => W * (0.5 + 0.06 * Math.sin(y / H * 9) + 0.03 * Math.sin(y / H * 23));
@@ -542,7 +548,7 @@ function directorChair() { const g = new THREE.Group(), wd = '#8a5a34'; for (con
   g.add(box(0.5, 0.03, 0.42, '#2a2a30', 0, 0.48, 0, 0.003)); g.add(box(0.5, 0.2, 0.02, '#2a2a30', 0, 0.85, -0.22, 0.003)); for (const s of [-1, 1]) g.add(box(0.04, 0.04, 0.46, wd, s * 0.26, 0.68, 0, 0.003)); return g; }
 // the transport crate (a steel frame box full of water) and a sling
 function crate(w = 2.4, h = 2.0, L = 8.2) { const g = new THREE.Group(), st = toonMat('#8a949e'); g.add(box(w, 0.2, L, st, 0, 0.1, 0, 0.02));
-  for (const sx of [-1, 1]) { g.add(box(0.12, h, L, toonMat('#c8d4dc', { transparent: true, opacity: 0.55 }), sx * w / 2, h / 2, 0, 0.02)); for (let k = 0; k < 5; k++) g.add(box(0.16, h + 0.1, 0.16, st, sx * w / 2, h / 2, -L / 2 + k * L / 4, 0.015)); g.add(box(0.16, 0.16, L, st, sx * w / 2, h, 0, 0.015)); }
+  for (const sx of [-1, 1]) { g.add(box(0.12, h, L, toonMat('#d8e6ee', { transparent: true, opacity: 0.26, depthWrite: false }), sx * w / 2, h / 2, 0, 0)); for (let k = 0; k < 5; k++) g.add(box(0.16, h + 0.1, 0.16, st, sx * w / 2, h / 2, -L / 2 + k * L / 4, 0.015)); g.add(box(0.16, 0.16, L, st, sx * w / 2, h, 0, 0.015)); }
   for (const sz of [-1, 1]) g.add(box(w, h, 0.12, st, 0, h / 2, sz * L / 2, 0.02));
   const water = mesh(new THREE.PlaneGeometry(w - 0.2, L - 0.2), toonMat('#3a9ac8', { transparent: true, opacity: 0.6, depthWrite: false }), { cast: false }); water.rotation.x = -PI / 2; water.position.y = h * 0.62; g.add(water); g.userData.water = water;
   return g; }
@@ -836,7 +842,7 @@ export async function build(ctx) {
     hall.add(flat(24, 30, '#2a0e14', 0, 0.01, 0)); hall.add(box(24, 9, 0.3, '#3a1018', 0, 4.5, -14, 0.02)); for (const s of [-1, 1]) hall.add(box(0.3, 9, 30, '#3a1018', s * 12, 4.5, 0, 0.02));
     const ct = rtex(128, 128, (c, W, H) => { const g = c.createLinearGradient(0, 0, W, 0); for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, i % 2 ? '#8a1424' : '#b8243a'); c.fillStyle = g; c.fillRect(0, 0, W, H); }, 4, 1);
     for (const s of [-1, 1]) { const cu = box(3.4, 8.5, 0.3, toonMat('#ffffff', { map: ct }), s * 9.3, 4.3, -13.6, 0.02); hall.add(cu); }
-    creditsD = dyn(512, 288);
+    creditsD = dyn(1024, 576);
     hallScreen = plane(15, 8.4, new THREE.MeshBasicMaterial({ map: creditsD.tex, toneMapped: false }), 0, 4.9, -13.8); hall.add(hallScreen);
     const seatM = toonMat('#a81c2a'), rows = [];
     for (let r = 0; r < 9; r++) for (let k = 0; k < 14; k++) { if (k === 7) continue; const x = -7.8 + k * 1.2, z = -5 + r * 1.5, y = r * 0.3; rows.push([x, y, z]); }
@@ -948,13 +954,13 @@ export async function build(ctx) {
   let cloudSea, cloudSea2, propPlane, jetSky, coastP, skyClouds = [];
   {
     const ctex = rtex(512, 512, cloudLayerDraw, 6, 6);
-    cloudSea = plane(2400, 2400, new THREE.MeshBasicMaterial({ color: '#fff3ec', map: ctex, transparent: true, depthWrite: false }), 0, -30, 0); cloudSea.rotation.x = -PI / 2; sk.add(cloudSea);
-    const ctex2 = rtex(512, 512, cloudLayerDraw, 3, 3); cloudSea2 = plane(2400, 2400, new THREE.MeshBasicMaterial({ color: '#f2c4bc', map: ctex2, transparent: true, depthWrite: false }), 0, -55, 0); cloudSea2.rotation.x = -PI / 2; sk.add(cloudSea2);
-    sk.add(flat(3000, 3000, '#3a6a8a', 0, -140, 0));
-    coastP = plane(700, 700, new THREE.MeshBasicMaterial({ color: '#e4dcd4', map: tex(1024, 1024, coastDraw) }), 0, -120, -150); coastP.rotation.x = -PI / 2; sk.add(coastP);
+    cloudSea = plane(2400, 2400, new THREE.MeshBasicMaterial({ color: '#fff3ec', map: ctex, transparent: true, depthWrite: false }), 0, -22, 0); cloudSea.rotation.x = -PI / 2; sk.add(cloudSea);
+    const ctex2 = rtex(512, 512, cloudLayerDraw, 3, 3); cloudSea2 = plane(2400, 2400, new THREE.MeshBasicMaterial({ color: '#f2c4bc', map: ctex2, transparent: true, depthWrite: false }), 0, -42, 0); cloudSea2.rotation.x = -PI / 2; sk.add(cloudSea2);
+    sk.add(flat(3000, 3000, new THREE.MeshBasicMaterial({ color: '#2a5a80' }), 0, -90, 0));
+    coastP = plane(700, 700, new THREE.MeshBasicMaterial({ color: '#e4dcd4', map: tex(1024, 1024, coastDraw) }), 0, -80, -200); coastP.rotation.x = -PI / 2; sk.add(coastP);
     for (let i = 0; i < 26; i++) { const c = ball(8 + 10 * hash(i, 71), toonMat('#ffffff', { transparent: true, opacity: 0.95 }), -300 + hash(i, 72) * 600, -26 + hash(i, 73) * 8, -400 + hash(i, 74) * 700, 0); c.scale.y = 0.4; sk.add(c); skyClouds.push(c); }
-    propPlane = makePlane({ jet: false, col: '#eceef2', col2: '#b8c0cc', s: 0.6 }); sk.add(propPlane.g);
-    jetSky = makePlane({ jet: true, col: '#8a929c', col2: '#6a727c' }); sk.add(jetSky.g);
+    propPlane = makePlane({ jet: false, col: '#eceef2', col2: '#b8c0cc', s: 0.5 }); sk.add(propPlane.g);
+    jetSky = makePlane({ jet: true, col: '#8a929c', col2: '#6a727c', s: 0.45 }); sk.add(jetSky.g);
   }
 
   // ================================================================ J. Oregon, 1996: the new aquarium pool (big, deep, sea water), artificial rocks, pines, the viewing
@@ -1005,7 +1011,7 @@ export async function build(ctx) {
     for (const s of [-1, 1]) { jt.add(box(0.5, 0.06, 26, '#c8322a', s * 2.7, 0.55, 0, 0.01)); for (let i = 0; i < 12; i++) jt.add(box(0.06, 0.6, 0.06, '#8a8a80', s * 2.75, 0.85, -12 + i * 2.2, 0.003));
       const nt = rtex(256, 256, netDraw('rgba(30,40,30,0.9)', 8, 5), 6, 1); const net = plane(24, 1.8, toonMat('#ffffff', { map: nt, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), s * 2.95, 2.2, 0); net.rotation.y = s * PI / 2; jt.add(net); }
     for (let i = 0; i < 6; i++) { const L = ball(0.12, glowMat('#ff3a2a'), (i % 2 ? 1 : -1) * 1.8, 4.5, -12 + i * 4.8, 0); jt.add(L); ptLight(jt, [(i % 2 ? 1 : -1) * 1.6, 4.2, -12 + i * 4.8], '#ff4a3a', 6, 9); }
-    jetCrate = crate(2.6, 2.2, 8.6); jetCrate.position.set(0, 0.1, 0); jt.add(jetCrate);
+    jetCrate = crate(2.6, 1.5, 8.6); jetCrate.position.set(0, 0.1, 0); jt.add(jetCrate);
     for (const z of [-3, 0, 3]) { const st = box(2.9, 0.06, 0.12, '#e8b83a', 0, 2.4, z, 0.004); jt.add(st); }
   }
 
@@ -1062,7 +1068,7 @@ export async function build(ctx) {
     K.lamp(mp, { kind: 'pendant', x: 0, y: 3.2, z: 0, light: 3, drop: 1.0 });
     // the fin marker: a little black bent fin on a white disc
     finMark = new THREE.Group(); mp.add(finMark);
-    finMark.add(outline(mesh(finLoft(0.32, { bend: 1.75, side: 1 }), toonMat('#17191f')), 0.008)); finMark.add(cylM(0.08, 0.08, 0.02, '#f4f4f0', 0, 0.01, 0, 0.003));
+    { const fm = outline(mesh(finLoft(0.32, { bend: 1.75, side: 1 }), toonMat('#17191f')), 0.006); fm.scale.setScalar(0.42); finMark.add(fm); } finMark.add(cylM(0.075, 0.075, 0.02, '#f4f4f0', 0, 0.01, 0, 0.003));
   }
 
   // ================================================================ N/O. a Norwegian fjord: huge mountains, red and white wooden houses, a wooden pier, small boats; late
@@ -1338,7 +1344,7 @@ export async function build(ctx) {
         foamAt(c, keiko.pt(0, 0.2, 2.2), 0.9, 5, 0.5); } },
     // 22.95 «Tenía la piel llena de heridas»: a truck along the wounds; the vet looks, worried, and writes (page flip 23.75, blow 24.55)
     skin: { set: 'park', hand: 'calm', dof: 'auto',
-      cam: S.cams('park', [{ pos: [-3.3, 1.55, 0.7], to: [0.3, 1.6, 0.5], look: [-2.1, -0.1, 3.2], lookTo: [1.2, 0.35, 3.7], fov: 46, fovTo: 44, ease: 'linear' }]),
+      cam: S.cams('park', [{ pos: [-2.7, 3.0, 0.7], to: [0.9, 2.8, 0.9], look: [-1.7, -0.3, 3.3], lookTo: [1.3, -0.1, 3.6], fov: 44, fovTo: 42, ease: 'linear' }]),
       act(c) { const t = c.t; OP(keiko, t, 'park', -0.4, -0.6, 3.4, sadK(t, { yaw: PI / 2, pitch: 0.06, roll: 0.55, swim: 0.02, eyeU: 0.55, look: [0, -0.3] }));
         spout(c, keiko.blowW(), 24.55, { s: 0.9 });
         guy(vet, t, 'park', 2.0, 5.3, { yaw: PI - 0.35, pose: 'hold', expr: [[22.9, 'sad'], [24.3, 'neutral'], [24.6, 'sad']], at: [[22.9, keiko.pt(0, 0.6, -0.5)], [24.2, keiko.face]], headPitch: 0.15, lean: 0.12, react: [24.6, 'shake'] });
@@ -1354,9 +1360,9 @@ export async function build(ctx) {
         holdBoth(clapG, clapP, { f: 0.52, dy: -0.5, toFace: true, w: 0.16 }); if (Math.abs(t - 25.34) < 0.06) c.flash = 0.08; } },
     // 26.23 «...se rodaron en su propia piscina»: the jib comes down toward the same tiny tank; the crew frames Keiko
     shoot2: { set: 'park', dof: 'auto',
-      cam: S.cams('park', [{ pos: [12.2, 3.6, 2.2], to: [10.6, 2.5, 3.0], look: [3.4, 1.4, 6.0], lookTo: [1.6, 0.4, 4.6], fov: 48, fovTo: 46, ease: 'io' }]),
+      cam: S.cams('park', [{ pos: [-5.4, 4.7, -7.7], to: [-4.6, 4.3, -7.3], look: [0.0, -0.75, 1.8], lookTo: [0.4, -0.6, 2.2], fov: 46, fovTo: 42, ease: 'io' }]),
       act(c) { const t = c.t; crewOn(c, t, sstep(26.3, 28.3, t));
-        OP(keiko, t, 'park', -1.0 + 1.2 * Math.sin(t * 0.4), -0.95, 0.9, sadK(t, { yaw: PI / 2 + 0.6 * Math.sin(t * 0.4), turn: 0.2 })); crowdLook(c); } },
+        OP(keiko, t, 'park', -1.0 + 1.2 * Math.sin(t * 0.4), -0.78, 1.6, sadK(t, { yaw: PI / 2 + 0.6 * Math.sin(t * 0.4), turn: 0.2 })); spout(c, keiko.blowW(), 27.0, { s: 0.8 }); } },
     // 28.51 «Tú tienes diez años. Sales del cine llorando...»: the lobby, 1993: you walk out in tears with your mum; a sleeve wipe
     cine: { set: 'lobby', dof: 'auto', hand: 'operator',
       cam: S.cams('lobby', [{ fn: (u, c) => { const W = walkPath(c.t, YOUW), p = V(W.x, 0, W.z), d = V(Math.sin(W.yaw), 0, Math.cos(W.yaw)), sd = V(d.z, 0, -d.x);
@@ -1372,7 +1378,7 @@ export async function build(ctx) {
         guy(vill[2], t, 'lobby', -5.6, -2.2, { yaw: PI / 2, pose: 'idle', expr: 'happy', at: you, mouth: 'babble' }); } },
     // 32.03 «...y en los créditos ves un teléfono»: the hall; the credits roll and a big phone number appears (33.27); your face lights up
     credits: { set: 'hall', dof: 'auto',
-      cam: S.cams('hall', [{ t1: 33.82, pos: [HALL.x - 1.3, 3.55, 5.2], to: [HALL.x - 1.05, 3.9, 3.6], look: [HALL.x - 0.2, 4.6, -13.8], lookTo: [HALL.x - 0.1, 4.7, -13.8], fov: 44, fovTo: 40, ease: 'linear' },
+      cam: S.cams('hall', [{ t1: 33.82, pos: [HALL.x - 0.3, 2.9, -1.2], to: [HALL.x - 0.15, 3.3, -3.6], look: [HALL.x, 4.6, -13.8], lookTo: [HALL.x, 4.8, -13.8], fov: 42, fovTo: 40, ease: 'linear' },
         { cut: true, pos: [HALL.x - 0.95, 2.42, -1.0], to: [HALL.x - 0.9, 2.42, -0.78], look: [HALL.x - 0.62, 2.12, 0.95], lookTo: [HALL.x - 0.62, 2.12, 0.95], fov: 42, ease: 'linear' }]),
       act(c) { const t = c.t, k = (t - 30.5) * 0.11; creditsD.draw(Math.round(k * 60) + (t > 33.27 ? 'P' : ''), creditsDraw(k, t > 33.27 ? popK(t, 33.27, 0.35) : 0));
         const wide = sstep(33.2, 33.5, t);
@@ -1382,12 +1388,12 @@ export async function build(ctx) {
         if (t > 33.82) for (let i = 0; i < 6; i++) spr('spark', front(you, 0.5, (i - 2.5) * 0.18, 0.45 + 0.1 * Math.sin(t * 8 + i)), 0.12 * popK(t, 33.9 + i * 0.04), { add: true, col: '#bfe6ff' }); } },
     // 34.27 «Llamas.»: the kitchen at night: you take the wall phone and dial, decided
     phone: { set: 'kitchen', dof: 'auto', hand: 'operator',
-      cam: S.cams('kitchen', [{ pos: [-0.45, 1.05, -0.75], to: [-0.6, 1.02, -0.95], look: [-1.7, 0.95, -2.15], lookTo: [-1.72, 0.95, -2.2], fov: 42, fovTo: 39, ease: 'linear' }]),
+      cam: S.cams('kitchen', [{ pos: [-0.35, 1.04, -1.45], to: [-0.6, 1.0, -1.7], look: [-1.85, 0.98, -2.25], lookTo: [-1.9, 0.98, -2.25], fov: 42, fovTo: 39, ease: 'linear' }]),
       act(c) { const t = c.t, ph = kPhone.position;
-        guy(you, t, 'kitchen', -1.55, -1.95, { yaw: PI - 0.3, pose: 'idle', expr: 'angry', at: kPhone, mouth: 0.05, headPitch: -0.05 });
-        const ear = front(you, 0.08, -0.36, -0.05); place(kHandset, ear, you.root.rotation.y, { rz: 0.4 }); kHandset.visible = true; reach(you, 1, ear.clone().add(V(0, -0.08, 0)), { toFace: true, pole: [0.8, -0.8, 0] });
+        guy(you, t, 'kitchen', -2.1, -2.05, { yaw: PI / 2 + 0.45, pose: 'idle', expr: 'angry', at: kPhone, mouth: 0.05, headPitch: -0.05 });
+        const ear = front(you, 0.08, 0.36, -0.05); place(kHandset, ear, you.root.rotation.y, { rz: -0.4 }); kHandset.visible = true; reach(you, -1, ear.clone().add(V(0, -0.08, 0)), { toFace: true, pole: [-0.8, -0.8, 0] });
         const btn = Math.floor((t - 34.32) / 0.12); const bp = ph.clone().add(V(-0.045 + 0.045 * ((btn * 5) % 3), -0.03 - 0.04 * ((btn * 7) % 4), 0.06)).add(O.kitchen);
-        reach(you, -1, t > 34.3 && t < 35.2 ? bp.add(V(0, 0, 0.03 * Math.max(0, Math.sin((t - 34.32) / 0.12 * PI)))) : front(you, 0.3, -0.2, -0.75), { pole: [-0.6, -1, 0.2] });
+        reach(you, 1, t > 34.3 && t < 35.2 ? bp.add(V(0, 0, 0.03 * Math.max(0, Math.sin((t - 34.32) / 0.12 * PI)))) : front(you, 0.3, 0.2, -0.75), { pole: [0.6, -1, 0.2] });
         const a = ph.clone().add(V(0.06, -0.16, 0.05)), b = toLocal('kitchen', kHandset.getWorldPosition(V())).add(V(0, -0.1, 0));
         const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40, p = a.clone().lerp(b, u); p.y -= 0.35 * Math.sin(PI * u); p.x += 0.03 * Math.cos(u * 60); p.z += 0.03 * Math.sin(u * 60); pts.push(p); }
         kCord.geometry.dispose(); kCord.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.008, 4); kCord.visible = true; } },
@@ -1403,8 +1409,8 @@ export async function build(ctx) {
     // 39.35 «Niños de todo el mundo mandan cartas y dinero»: children draw orcas under a world map full of pins; the sacks burst (41.03);
     // a piggy bank breaks (41.67)
     letters: { set: 'mail', dof: 'auto',
-      cam: S.path('mail', [{ pos: [0, 1.22, 0.55], look: [0, 1.3, -3.0], fov: 46 }, { t: 40.7, pos: [0.5, 1.26, 0.75], look: [0.4, 1.3, -3.0], fov: 46 }, { t: 41.25, pos: [2.0, 1.75, 4.2], look: [3.3, 0.9, 1.4], fov: 44 },
-        { t: 42.63, pos: [3.95, 1.5, 1.35], look: [5.0, 1.0, -0.6], fov: 40 }]),
+      cam: S.path('mail', [{ pos: [0, 1.22, 0.55], look: [0, 0.95, -3.0], fov: 46 }, { t: 40.7, pos: [0.5, 1.26, 0.75], look: [0.4, 1.0, -3.0], fov: 46 }, { t: 41.25, pos: [2.0, 1.75, 4.2], look: [3.3, 0.9, 1.4], fov: 44 },
+        { t: 42.63, pos: [3.7, 1.55, 0.45], look: [5.0, 0.95, -0.6], fov: 40 }]),
       act(c) { const t = c.t, pins = Math.floor(sstep(39.4, 40.6, t) * 14); worldD.draw(pins, worldDraw(pins));
         kidsW.forEach((k, i) => { const x = -1.0 + i * 1.0, draw = 0.04 * Math.sin(t * (7 + i) + i);
           seated(k, t, 'mail', x, -2.25, 0.46, { yaw: 0, pose: 'idle', expr: [[39, 'neutral'], [40.25 + i * 0.12, 'happy']], at: t < 40.2 + i * 0.12 ? at('mail', x, 0.76, -1.6) : 'cam', headPitch: t < 40.2 + i * 0.12 ? 0.18 : -0.05, mouth: t > 40.3 ? 0.3 : 0 });
@@ -1423,7 +1429,7 @@ export async function build(ctx) {
     plane: { set: (c) => (c.t < 45.03 ? 'parkN' : 'sky'), dof: 'auto',
       cam: S.cams('parkN', [{ t1: 45.03, pos: [7.2, 1.1, 9.6], to: [6.2, 2.4, 8.9], look: [-1.0, 0.9, 0.8], lookTo: [-1.0, 3.7, 0.8], fov: 50, fovTo: 48, ease: 'io' },
         { cut: true, set: 'sky', fn: (u, c) => { const pz = -42 * (c.t - 45.03), pp = V(0, 2 + 1.5 * Math.sin(c.t * 0.8), pz);
-          return { pos: pp.clone().add(V(lerp(-10, -7, u), lerp(12, 9, u), lerp(34, 27, u))), look: pp.clone().add(V(lerp(1.5, 0, u), lerp(-4, -10, u), -24)), fov: 50 }; } }]),
+          return { pos: pp.clone().add(V(lerp(-26, -20, u), lerp(15, 12, u), lerp(36, 30, u))), look: pp.clone().add(V(2, lerp(-7, -10, u), -14)), fov: 46 }; } }]),
       act(c) { const t = c.t;
         if (t < 45.03) { const lift = sstep(42.93, 44.9, t), y = lerp(-1.0, 3.6, lift), sw = 0.06 * Math.sin(t * 2.2) * lift;
           const tip = crane(0.9); OP(keiko, t, 'parkN', -1.0, y, 0.9, sadK(t, { yaw: sw * 0.5, roll: sw, pitch: 0.05 * Math.sin(t * 1.5), swim: 0.02, hz: 0.4, spread: 0.8, pect: 0.05, eyeU: 0.08, eyeL: 0.1, pupil: 0.85, look: [0, -0.6], mood: -1 }));
@@ -1453,15 +1459,15 @@ export async function build(ctx) {
     // 49.03 «En 1998, un avión militar...»: in the grey jet's hold, keepers keep Keiko's skin wet; «avión»: the jet in the grey sky; «Islandia»: it lands on the island,
     // people waving
     iceland: { set: (c) => (c.t < 50.91 ? 'jet' : c.t < 52.47 ? 'skyG' : 'bay'), dof: 'auto',
-      cam: S.cams('jet', [{ t1: 50.91, pos: [2.25, 2.95, 7.3], to: [1.85, 2.75, 6.0], look: [0, 1.35, 0.6], lookTo: [0.1, 1.4, 0.8], fov: 46, fovTo: 44, ease: 'linear' },
-        { cut: true, set: 'skyG', fn: (u, c) => { const pp = V(0, 12, -55 * (c.t - 50.91)); return { pos: pp.clone().add(V(-36 + 6 * u, -7 + 3 * u, 34 - 10 * u)), look: pp.clone().add(V(0, 0, -8)), fov: 42 }; } },
-        { cut: true, set: 'bay', pos: [AIR.x - 36, 2.0, 20.5], to: [AIR.x - 35, 2.1, 20.0], look: [AIR.x - 10, 3.6, 2], lookTo: [AIR.x - 13, 3.4, 2], fov: 48, ease: 'linear' }]),
+      cam: S.cams('jet', [{ t1: 50.91, pos: [2.4, 3.4, 9.0], to: [2.2, 3.2, 7.6], look: [-0.5, 0.6, 0.0], lookTo: [-0.5, 0.7, 0.2], fov: 50, fovTo: 48, ease: 'linear' },
+        { t1: 52.47, cut: true, set: 'skyG', fn: (u, c) => { const pp = V(0, 12, -55 * (c.t - 50.91)); return { pos: pp.clone().add(V(-26 + 5 * u, -9 + 2 * u, -30 + 14 * u)), look: pp.clone().add(V(0, 1, 2)), fov: 52 }; } },
+        { cut: true, set: 'bay', pos: [AIR.x - 58, 6.5, 34], to: [AIR.x - 55, 6.0, 32], look: [AIR.x - 14, 2.5, 4], lookTo: [AIR.x - 17, 2.5, 4], fov: 44, ease: 'linear' }]),
       act(c) { const t = c.t;
         if (t < 50.91) { c.shake = 0.004; OP(keiko, t, 'jet', 0, 1.22, 0.2, happyK(t, { swim: 0.02, hz: 0.3, mood: 0.4, look: [0.6, 0.2], eyeU: 0.25 }));
-          guy(boss, t, 'jet', 1.75, 1.6, { yaw: -PI / 2 - 0.25, pose: 'idle', expr: 'happy', at: keiko.face, mouth: 'babble', talk: 0.3, lean: 0.2 });
-          const sp = keiko.pt(0.45, 0.8, 1.6 + 0.25 * Math.sin(t * 4)); place(sponge, sp, 0, {}); reach(boss, 1, sp, {});
-          guy(keeper2, t, 'jet', -1.75, -1.3, { yaw: PI / 2 + 0.2, pose: 'idle', expr: 'neutral', at: keiko.face, lean: 0.1 }); reach(keeper2, -1, keiko.pt(-0.6, 0.6, -0.8), {});
-          guy(keeper, t, 'jet', 1.9, -2.6, { yaw: -PI / 2, pose: 'hold', expr: 'neutral', at: boss, mouth: 'babble', y: 0 }); }
+          guy(boss, t, 'jet', -1.75, 1.3, { yaw: PI / 2 + 0.3, pose: 'idle', expr: 'happy', at: keiko.face, mouth: 'babble', talk: 0.3, lean: 0.2 });
+          const sp = keiko.pt(-0.5, 0.75, 1.5 + 0.25 * Math.sin(t * 4)); place(sponge, sp, 0, {}); reach(boss, -1, sp, {});
+          guy(keeper2, t, 'jet', -1.75, -2.3, { yaw: PI / 2 + 0.2, pose: 'idle', expr: 'neutral', at: keiko.face, lean: 0.1 }); reach(keeper2, -1, keiko.pt(-0.6, 0.6, -0.9), {});
+          guy(keeper, t, 'jet', 0.5, -5.2, { yaw: -0.15, pose: 'hold', expr: 'happy', at: boss, mouth: 'babble', y: 0 }); }
         else if (t < 52.47) { jetSky.g.position.set(0, 12, -55 * (t - 50.91)); jetSky.g.rotation.set(0, PI, 0.06 * Math.sin(t * 0.9)); for (const g of jetSky.gear.children) g.visible = false; }
         else { const td = 52.57, x = (t < td ? 24 * (td - t) : 0) - 26 * (t - 52.47), h = Math.max(0, 1.6 * (td - t) * 6) + 4.2;
           jetLand.g.position.set(x, h + 0.6, 0); jetLand.g.rotation.set(t < td ? -0.06 : -0.06 * Math.exp(-(t - td) * 6), -PI / 2, 0);
@@ -1479,29 +1485,29 @@ export async function build(ctx) {
         for (let i = 0; i < 8; i++) { const b = t * 0.9 + i * 0.8; spr('bird', at('bay', -30 + 10 * Math.cos(b + i) + i * 6, 18 + 3 * Math.sin(b * 1.3 + i), -35 + 8 * Math.sin(b)), 1.0, { rot: 0.3 * Math.sin(t * 9 + i), col: '#2a2a2a' }); } } },
     // 55.55 «Allí aprende a seguir a un barco en mar abierto»: a lateral tracking shot: the orange boat, Keiko porpoising in its wake (56.75)
     boat: { set: 'bay', dof: 'auto', hand: 'operator',
-      cam: S.cams('bay', [{ fn: (u, c) => { const X = ribX(c.t); return { pos: [X - 6.5, 1.5, 44.5], look: [X - 5.0, 0.7, 30], fov: 42 }; } }]),
+      cam: S.cams('bay', [{ fn: (u, c) => { const X = ribX(c.t); return { pos: [X - 4.6 - 1.2 * u, 2.2, 54 - 6 * u], look: [X - 4.2, 0.9, 30], fov: 52 }; } }]),
       act(c) { const t = c.t, X = ribX(t), y = wl('bay', X, 30, t);
         rib.position.set(X, 0.05 + y, 30); rib.rotation.set(0.04 * Math.sin(t * 3), PI / 2, 0.03 * Math.sin(t * 2.4)); rib.visible = true; rib.userData.motor.rotation.y = 0.1 * Math.sin(t * 2); rib.updateMatrixWorld(true);
         const rp = (lx, lz) => rib.localToWorld(V(lx, 0.12, lz)).sub(O.bay);
         { const p = rp(0, -0.2); guy(boss, t, 'bay', p.x, p.z, { y: p.y, yaw: PI / 2, pose: 'idle', expr: 'happy', at: keiko.face, headYaw: 0, mouth: 'babble' }); }
         { const p = rp(0.2, -1.9); guy(keeper, t, 'bay', p.x, p.z, { y: p.y, yaw: -PI / 2 + 0.6, pose: [[55.5, 'point'], [57.2, 'cheer']], expr: 'happy', at: keiko.face, mouth: 'babble' }); }
-        const kx = X - 9.5, jp = clamp01((t - 56.45) / 0.75), J = arcJ(jp, 1.2, 4.5, 1.2);
+        const kx = X - 7.2, jp = clamp01((t - 56.45) / 0.75), J = arcJ(jp, 1.2, 4.5, 1.2);
         OP(keiko, t, 'bay', kx, jp > 0 && jp < 1 ? J.y : -0.62 + 0.15 * Math.sin(t * 3), 30.3, happyK(t, { yaw: PI / 2, pitch: jp > 0 && jp < 1 ? J.pitch : 0.04 * Math.sin(t * 3), arch: jp > 0 && jp < 1 ? -0.3 * Math.sin(PI * jp) : 0, swim: 0.16, hz: 1.0 }));
         splash(c, at('bay', kx + 1.5, 0, 30.3), 56.75, { r: 1.4, h: 2.4, n: 20 }); splash(c, at('bay', kx + 4.4, 0, 30.3), 57.22, { r: 1.2, h: 2.0, n: 16 });
         for (let i = 0; i < 16; i++) { const k = i / 16; spr('foam', at('bay', X - 3 - k * 9, 0.1 + wl('bay', X - 3 - k * 9, 30, t), 30 + (i % 2 ? 1 : -1) * (0.6 + k * 1.6)), 1.0 + k * 0.6, { op: 0.8 * (1 - k), rot: i }); } } },
     // 58.35 «Y en julio de 2002...»: a calm golden sea; the boat stops; the keepers wait, holding their breath; the bent fin glides by
     free: { set: 'sea', dof: 'auto', hand: 'calm',
-      cam: S.cams('sea', [{ pos: [-4.4, 1.05, 12.6], to: [-3.6, 1.1, 11.4], look: [-0.2, 1.35, 6.2], lookTo: [0.1, 1.3, 6.0], fov: 40, fovTo: 38, ease: 'linear' }]),
-      act(c) { const t = c.t; ribIn(c, t, 'sea', 0, 6.2, 0.4, 0);
+      cam: S.cams('sea', [{ pos: [-2.0, 0.95, 15.2], to: [-1.3, 1.0, 14.2], look: [0.2, 1.25, 6.2], lookTo: [0.3, 1.2, 6.2], fov: 42, fovTo: 39, ease: 'linear' }]),
+      act(c) { const t = c.t; ribIn(c, t, 'sea', 0, 6.2, PI / 2 + 0.2);
         const rp = (lx, lz) => ribS.localToWorld(V(lx, 0.12, lz)).sub(O.sea);
-        { const p = rp(0, 0.3); guy(boss, t, 'sea', p.x, p.z, { y: p.y, yaw: 0.4 - PI / 2 - 0.3, pose: 'idle', expr: [[58.3, 'neutral'], [59.4, 'shock']], at: keiko.root, headPitch: 0.1, mouth: 0.08 }); handsToFace(boss, 0.4 * sstep(59.2, 59.7, t)); }
-        { const p = rp(0.3, -1.6); guy(keeper, t, 'sea', p.x, p.z, { y: p.y, yaw: -1.4, pose: 'idle', expr: [[58.3, 'neutral'], [59.0, 'shock']], at: keiko.root, mouth: 0.1 }); crossArms(keeper, sstep(58.4, 58.9, t)); }
-        { const p = rp(-0.4, 1.6); guy(keeper2, t, 'sea', p.x, p.z, { y: p.y, yaw: -1.6, pose: 'idle', expr: 'neutral', at: keiko.root, headPitch: 0.1 }); chin(keeper2, sstep(58.5, 59.0, t)); }
-        const x = lerp(-8, -1.0, (t - 58.35) / 1.86); OP(keiko, t, 'sea', x, -0.7 + wl('sea', x, 2.6, t) * 0.6, 2.6, happyK(t, { yaw: PI / 2 + 0.1, swim: 0.08, mood: 0.6 }));
+        { const p = rp(0, 0.3); guy(boss, t, 'sea', p.x, p.z, { y: p.y, yaw: 0.15, pose: 'idle', expr: [[58.3, 'neutral'], [59.4, 'shock']], at: keiko.root, headPitch: 0.1, mouth: 0.08 }); handsToFace(boss, 0.4 * sstep(59.2, 59.7, t)); }
+        { const p = rp(0.3, -1.6); guy(keeper, t, 'sea', p.x, p.z, { y: p.y, yaw: 0.35, pose: 'idle', expr: [[58.3, 'neutral'], [59.0, 'shock']], at: keiko.root, mouth: 0.1 }); crossArms(keeper, sstep(58.4, 58.9, t)); }
+        { const p = rp(-0.4, 1.6); guy(keeper2, t, 'sea', p.x, p.z, { y: p.y, yaw: -0.3, pose: 'idle', expr: 'neutral', at: keiko.root, headPitch: 0.1 }); chin(keeper2, sstep(58.5, 59.0, t)); }
+        const x = lerp(-7.5, 2.5, (t - 58.35) / 1.86); OP(keiko, t, 'sea', x, -0.72 + wl('sea', x, 9.6, t) * 0.6, 9.6, happyK(t, { yaw: PI / 2 - 0.05, swim: 0.08, mood: 0.6 }));
         foamAt(c, keiko.pt(0, 0.9, -0.1), 0.9, 6, 0.6); for (let i = 0; i < 7; i++) spr('spark', at('sea', -10 + i * 3.5 + Math.sin(t + i), 0.2, -14 - i * 5), 1.1, { add: true, op: 0.4 + 0.4 * Math.sin(t * 5 + i), col: '#ffe0a8' }); } },
     // 60.21 «¡Keiko es libre!»: a huge jump against the sun (60.65), the keepers cheer (61.05)
     free2: { set: 'sea', dof: false,
-      cam: S.cams('sea', [{ pos: [1.6, 0.95, 13.8], to: [1.4, 0.8, 13.0], look: [0, 3.6, -14], lookTo: [-0.4, 3.0, -14], fov: 52, ease: 'linear' }]),
+      cam: S.cams('sea', [{ pos: [1.4, 0.75, 4.2], to: [1.2, 0.65, 3.4], look: [0, 3.3, -14], lookTo: [-0.6, 2.9, -14], fov: 50, fovTo: 48, ease: 'linear' }]),
       act(c) { const t = c.t; ribIn(c, t, 'sea', -2.2, 9.2, 0.2, 0);
         const rp = (lx, lz) => ribS.localToWorld(V(lx, 0.12, lz)).sub(O.sea);
         [[boss, 0, 0.3], [keeper, 0.35, -1.5], [keeper2, -0.4, 1.5]].forEach(([k, lx, lz], i) => { const p = rp(lx, lz); guy(k, t, 'sea', p.x, p.z, { y: p.y, yaw: PI + (i - 1) * 0.35, pose: [[60.2, 'idle'], [60.95 + i * 0.07, 'cheer']], expr: [[60.2, 'shock'], [60.9, 'happy']], at: keiko.face, mouth: t > 60.95 ? 0.5 : 0.1, jump: i === 1 ? [61.05, { h: 0.12 }] : null }); });
@@ -1511,21 +1517,21 @@ export async function build(ctx) {
         if (u > 0 && u < 1) for (let i = 0; i < 18; i++) { const k = (t * 1.4 + hash(i, 3)) % 1, p = keiko.pt((hash(i, 4) - 0.5) * 1.3, -0.4, (hash(i, 5) - 0.5) * 5.6); p.y -= k * 2.5; if (p.y > 0.05) spr('drop', p, 0.16, { col: '#ffe8c8' }); } } },
     // 61.55 «Es la primera orca de acuario que devuelven al mar»: Keiko swims away toward the horizon, the camera at water level
     free3: { set: 'sea', dof: 'auto', hand: 'calm',
-      cam: S.cams('sea', [{ pos: [1.1, 0.55, 3.4], to: [0.7, 0.75, -7.5], look: [-0.2, 0.4, -9], lookTo: [-0.6, 0.6, -24], fov: 44, fovTo: 42, ease: 'linear' }]),
-      act(c) { const t = c.t, z = lerp(-5.5, -31, (t - 61.55) / 3.08); OP(keiko, t, 'sea', -0.5 + 0.6 * Math.sin(t * 0.7), -0.6 + wl('sea', 0, z, t) * 0.5, z, happyK(t, { yaw: PI + 0.1 * Math.sin(t * 0.7), swim: 0.14, hz: 0.8, mood: 1 }));
+      cam: S.cams('sea', [{ pos: [2.2, 1.7, 1.5], to: [1.2, 2.6, -14], look: [-0.4, 0.3, -6.5], lookTo: [-0.6, 0.5, -31], fov: 44, fovTo: 40, ease: 'linear' }]),
+      act(c) { const t = c.t, z = lerp(-5.5, -31, (t - 61.55) / 3.08), por = Math.sin(t * 2.6); OP(keiko, t, 'sea', -0.5 + 0.6 * Math.sin(t * 0.7), -0.45 + 0.22 * por + wl('sea', 0, z, t) * 0.5, z, happyK(t, { yaw: PI + 0.1 * Math.sin(t * 0.7), pitch: -0.12 * Math.cos(t * 2.6), swim: 0.14, hz: 0.8, mood: 1 }));
         spout(c, keiko.blowW(), 62.9, { s: 1.1 }); foamAt(c, keiko.pt(0, 0.9, -0.1), 1.0, 5, 0.6);
-        for (let i = 0; i < 12; i++) { const k = i / 12; spr('foam', at('sea', -0.5 + (i % 2 ? 1 : -1) * (0.5 + k * 1.4), 0.12, z + 3 + k * 8), 1.0 + k * 0.4, { op: 0.7 * (1 - k), rot: i }); }
+        for (let i = 0; i < 12; i++) { const k = i / 12; spr('foam', at('sea', -0.5 + (i % 2 ? 1 : -1) * (0.5 + k * 1.4), 0.1, z + 3 + k * 8), 0.5 + k * 0.3, { op: 0.5 * (1 - k), rot: i }); }
         for (let i = 0; i < 9; i++) spr('spark', at('sea', -6 + i * 1.6 + Math.sin(t * 0.9 + i), 0.18, -40 - i * 6), 1.6, { add: true, op: 0.4 + 0.4 * Math.sin(t * 5 + i * 2), col: '#ffe0a8' }); } },
     // 64.63 «Todo ha costado unos 20 millones de dólares»: the adding machine prints an endless receipt; the total, circled (66.15); the accountant takes his glasses off
     cost: { set: 'bill', dof: 'auto',
       cam: S.cams('bill', [{ t1: 65.45, pos: [1.9, 1.35, 1.9], to: [1.55, 1.25, 1.5], look: [0.1, 0.7, -0.3], lookTo: [0.15, 0.6, -0.2], fov: 46, fovTo: 44, ease: 'linear' },
-        { t1: 66.7, pos: [0.55, 1.35, 0.15], to: [0.42, 1.3, -0.1], look: [0.16, 0.92, -0.6], lookTo: [0.16, 0.9, -0.66], fov: 40, fovTo: 36, ease: 'cutIn' },
-        { cut: true, pos: [0.5, 1.7, 0.55], to: [0.42, 1.68, 0.3], look: [0.12, 1.62, -1.4], lookTo: [0.12, 1.62, -1.4], fov: 38, fovTo: 35, ease: 'linear' }]),
+        { t1: 66.7, pos: [0.24, 1.7, 0.08], to: [0.2, 1.6, -0.05], look: [0.15, 1.0, -0.42], lookTo: [0.15, 1.02, -0.43], fov: 40, fovTo: 36, ease: 'cutIn' },
+        { cut: true, pos: [1.1, 1.55, 1.7], to: [0.9, 1.52, 1.25], look: [0.12, 1.3, -1.5], lookTo: [0.12, 1.32, -1.5], fov: 40, fovTo: 38, ease: 'linear' }]),
       act(c) { const t = c.t, p = sstep(64.63, 66.0, t), circ = sstep(65.95, 66.45, t);
         rcptD.draw(circ.toFixed(2), receiptDraw(circ)); rcptTex.offset.y = (1 - p) * 0.86;
                 seated(acct, t, 'bill', 0.12, -1.55, 0.5, { yaw: 0, pose: 'idle', expr: [[64.5, 'neutral'], [66.1, 'shock']], at: [[64.5, calcG], [66.75, 'cam']], mouth: t > 66.2 ? 0.35 : 0, headPitch: t < 66.7 ? 0.25 : 0, browLift: t > 66.1 ? 10 : 0 });
         if (t < 66.7) { reach(acct, -1, calcG.localToWorld(V(0.06 + 0.03 * Math.sin(t * 18), 0.18, 0.05)), {}); reach(acct, 1, calcG.localToWorld(V(-0.2, 0.17, 0.1)), {}); }
-        else { const k = sstep(66.75, 67.05, t), g0 = front(acct, 0.36, 0, 0.0), g1 = front(acct, 0.45, -0.25, -0.45); const gp = t > 67.0 ? g0.clone().lerp(g1, sstep(67.0, 67.35, t)) : g0;
+        else { const k = sstep(66.75, 67.05, t), g0 = front(acct, 0.36, 0, 0.0), g1 = front(acct, 0.42, -0.32, -0.12); const gp = t > 67.0 ? g0.clone().lerp(g1, sstep(67.0, 67.35, t)) : g0;
           if (t > 67.0) { place(glassesP, gp, acct.root.rotation.y, {}); } reach(acct, -1, t > 66.75 ? gp : front(acct, 0.3, -0.2, -0.75), { toFace: true }); }
         if (t > 66.15 && t < 66.6) for (let i = 0; i < 5; i++) spr('coin', calcG.localToWorld(V((i - 2) * 0.08, 0.3 + 0.4 * (t - 66.15) + 0.05 * i, 0.1)), 0.09 * popK(t, 66.15 + i * 0.04), {}); } },
     // 67.63 «Nada más de mil kilómetros,»: the chart: the dotted line runs from Iceland to Norway, the fin marker, the km counter
@@ -1574,10 +1580,10 @@ export async function build(ctx) {
       act(c) { const t = c.t; guy(boss, t, 'fjordW', 0.2, -7.0, { y: 1.13, yaw: 0.15, pose: 'pocket', expr: 'sad', headPitch: 0.38, look: [0, -0.6], blink: null });
         snow(c, t, 'fjordW', 0, -4, 16); } },
     // 79.39 «...con unos 27 años.»: his hands hold two photos: the calf in Iceland, 1979, and Keiko in the fjord
-    end2: { set: 'fjordW', dof: 'auto', hand: 'calm',
-      cam: S.cams('fjordW', [{ pos: [-0.35, 3.0, -7.25], to: [-0.3, 2.85, -7.05], look: [0.25, 1.95, -6.2], lookTo: [0.25, 1.95, -6.2], fov: 40, fovTo: 36, ease: 'linear' }]),
-      act(c) { const t = c.t; guy(boss, t, 'fjordW', 0.2, -7.0, { y: 1.13, yaw: 0.15, pose: 'idle', expr: 'sad', headPitch: 0.45, at: photos[0] });
-        holdIn(boss, photos[0], -1, { f: 0.48, r: 0.12, dy: -0.82, rx: -0.75, rz: 0.08 }); holdIn(boss, photos[1], 1, { f: 0.5, r: 0.12, dy: -0.8, rx: -0.75, rz: -0.1 });
+    end2: { set: 'fjordW', dof: 'auto', hand: 'calm', cap: 0.86,
+      cam: S.cams('fjordW', [{ pos: [0.7, 2.25, -3.9], to: [0.55, 2.24, -4.4], look: [0.22, 2.3, -6.8], lookTo: [0.22, 2.3, -6.8], fov: 40, fovTo: 37, ease: 'linear' }]),
+      act(c) { const t = c.t; guy(boss, t, 'fjordW', 0.2, -7.0, { y: 1.13, yaw: 0.15, pose: 'idle', expr: 'sad', headPitch: 0.18, at: photos[0], blink: null });
+        holdIn(boss, photos[0], -1, { f: 0.5, r: 0.16, dy: -0.6, rx: -0.35, rz: 0.08 }); holdIn(boss, photos[1], 1, { f: 0.52, r: 0.16, dy: -0.58, rx: -0.35, rz: -0.1 }); for (const p of photos) p.scale.setScalar(1.5);
         snow(c, t, 'fjordW', 0, -6.5, 5); } },
     // 81.39 «Los niños del pueblo le hicieron una tumba de piedras.»: on the snowy shore the children build a cairn; the last stone (83.64) from the yellow coat
     end3: { set: 'fjordW', dof: 'auto',
@@ -1631,8 +1637,8 @@ export async function build(ctx) {
     mail: mkSet(G.mail, RIG.interior({ az: -80, el: 30 }), { indoor: true }),
     bill: mkSet(G.bill, RIG.interior({ az: 10, el: 30 }), { indoor: true }),
     map: mkSet(G.map, RIG.interior({ night: true, practical: '#ffc078' }), { indoor: true }),
-    sky: mkSet(G.sky, RIG.golden({ az: 100, el: 8, fog: ['#f2c8a8', 250, 1500], sky: { top: '#5a7ab8', mid: '#f0b090', hor: '#ffd8a8' } }), { disc: 'dawn', then: () => { coastP.visible = true; propPlane.g.visible = true; jetSky.g.visible = false; } }),
-    skyG: mkSet(G.sky, RIG.overcast({ fog: ['#a8b0b8', 200, 1300], sky: { top: '#7a8694', mid: '#a4aeb8', hor: '#c8ced4' } }), { then: () => { coastP.visible = false; propPlane.g.visible = false; jetSky.g.visible = true; } }),
+    sky: mkSet(G.sky, RIG.golden({ az: 100, el: 8, fog: ['#f2c8a8', 350, 2000], sky: { top: '#5a7ab8', mid: '#f0b090', hor: '#ffd8a8' } }), { disc: 'dawn', then: () => { cloudSea.material.color.set('#fff3ec'); cloudSea2.material.color.set('#f2c4bc'); coastP.visible = true; propPlane.g.visible = true; jetSky.g.visible = false; } }),
+    skyG: mkSet(G.sky, RIG.overcast({ fog: ['#a8b0b8', 200, 1300], sky: { top: '#7a8694', mid: '#a4aeb8', hor: '#c8ced4' } }), { then: () => { cloudSea.material.color.set('#eef2f6'); cloudSea2.material.color.set('#aab4be'); coastP.visible = false; propPlane.g.visible = false; jetSky.g.visible = true; } }),
     oregon: mkSet(G.oregon, RIG.overcast({ az: 40, el: 50, fog: ['#b8c4cc', 40, 300], sky: { top: '#7890a8', mid: '#a8b8c8', hor: '#d0d8e0' }, sun: ['#f4f6f8', 1.6, RIG.dir(40, 50)] }), {}),
     gallery: mkSet(G.oregon, RIG.interior({ night: true, fog: ['#0e3a5a', 4, 26], bg: '#0a2a40', hemi: ['#5ab8e8', '#0a1a2a', 0.9], practical: '#5ab8e8', sun: ['#9ad8ff', 1.4, RIG.dir(-90, 70)] }), { indoor: true }),
     jet: mkSet(G.jet, RIG.tension({ fog: ['#2a1010', 8, 44], bg: '#1a0808', hemi: ['#ff7a6a', '#200808', 0.65], sun: ['#ff6a4a', 1.4, RIG.dir(60, 60)] }), { indoor: true }),
