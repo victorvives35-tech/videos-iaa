@@ -182,9 +182,9 @@ CLS.bake((x, z) => { let h = 0.02 + wob(x, z, 0.03, 2);
   SEATED.forEach(d => { h = Math.max(h, cone(x, z, d.x, d.z + 0.55, 0.2, 0.9, 2.6)); });
   h = Math.max(h, tent(x, z, {x: TD.x, z: TD.z, hw: 0.92, hd: 0.4, top: 0.9}, 3), tent(x, z, {x: 5.25, z: 0.6, hw: 0.15, hd: 0.8, top: 1.95}, 4), cone(x, z, -4.85, -4.3, 0.3, 1.2, 2), cone(x, z, 4.85, -4.35, 0.25, 0.95, 2));
   return h; });
-function clSheet(t, R) { // R = flood radius around his desk; the teacher wriggles under it
+function clSheet(t, R, pk = 2.02, sl = 1.7) { // R = flood radius around his desk; the teacher wriggles under it
   const k = clamp((t - S_H1) / 0.6), jig = Math.sin(t * 13) * 0.05;
-  CLS.apply((h, x, z) => { let y = Math.max(h, cone(x, z, TEA_P.x + jig, TEA_P.z, 0.26, 2.02 + Math.abs(jig), 1.7)); const d = Math.hypot(x - PRO_D.x, z - PRO_D.z); if (d > R) y -= (d - R) * 3; return y; }); }
+  CLS.apply((h, x, z) => { let y = Math.max(h, cone(x, z, TEA_P.x + jig, TEA_P.z, 0.26, pk + Math.abs(jig), sl)); const d = Math.hypot(x - PRO_D.x, z - PRO_D.z); if (d > R) y -= (d - R) * 3; return y; }); }
 const WALLP = [[0, 1.4, -4.93, 0, 10.9], [-5.43, 1.4, 0, Math.PI / 2, 9.9], [5.43, 1.4, 0, -Math.PI / 2, 9.9], [0, 1.4, 4.93, Math.PI, 10.9]].map(([x, y, z, ry, w]) => {
   const m = mesh(new THREE.PlaneGeometry(w, 1, 30, 1), paperMat(w / 3.2, 1 / 3.2, {side: THREE.FrontSide}), x, y, z, CL, false); m.rotation.y = ry; m.w = w; return m; });
 function wallPaper(hh) { WALLP.forEach(m => { m.visible = hh > 0.02; m.scale.y = Math.max(hh, 0.01); m.position.y = hh / 2; m.material.map.repeat.y = hh / 3.2; }); }
@@ -362,6 +362,8 @@ const ALL = [PRO, CR, TEA, K1, K2, K3, K4, KY1, KY2, GRAN, REP, FF1, FF2, NB1, N
 // accessories
 const CBOW = grp(CR.head); { const hr = CR.dims.headR; CBOW.position.set(hr * 0.78, hr * 1.72, hr * 0.25); CBOW.rotation.set(0.2, 0.5, -0.5); [-1, 1].forEach(s => { const c = mesh(new THREE.ConeGeometry(0.13, 0.26, 24), M('#ff4f8b'), s * 0.13, 0, 0, CBOW); c.rotation.z = s * Math.PI / 2; c.scale.z = 0.5; }); sph(0.06, M('#e8306f'), 0, 0, 0.0, CBOW, 1, 1.15, 0.9); }
 const CHALK = cyl(0.018, 0.018, 0.1, M('#ffffff'), 0, 0, 0, scene, 8);
+// the teacher's arm poking out of the paper lump, chalk in hand (H2)
+const ARMP = grp(); { cyl(0.075, 0.068, 0.6, M('#9a6a3c'), 0, 0.3, 0, ARMP, 16); cyl(0.08, 0.08, 0.05, M('#ffffff'), 0, 0.6, 0, ARMP, 16); sph(0.085, M('#f2c8a8'), 0, 0.7, 0, ARMP, 1, 1.15, 0.8); sph(0.035, M('#f2c8a8'), 0.065, 0.67, 0.035, ARMP); const c = cyl(0.02, 0.02, 0.12, M('#ffffff'), 0.01, 0.8, 0.03, ARMP, 8); c.rotation.x = 0.4; }
 const HELMS = [FF1, FF2].map(a => { const hr = a.dims.headR, g = grp(a.head); sph(hr * 1.08, M('#ffc928'), 0, hr * 1.05, -0.02, g, 1, 0.72, 1.08); const b = mesh(new THREE.CylinderGeometry(hr * 1.25, hr * 1.25, 0.04, 28), M('#ffc928'), 0, hr * 0.78, -0.05, g); b.scale.z = 1.12;
   box(hr * 0.5, hr * 0.32, 0.04, M('#e8403a'), 0, hr * 1.25, hr * 1.04, g, 0.02); const T = a.dims.neckY - a.dims.hipY - 0.06, s = grp(a.spine); box(0.62, 0.07, 0.5, M('#fff36a'), 0, T * 0.3, 0, s, 0.03); box(0.62, 0.07, 0.5, M('#fff36a'), 0, T * 0.62, 0, s, 0.03); return g; });
 const HOSE = grp(); { const pts = []; for (let i = 0; i <= 20; i++) pts.push(v3(i * 0.5, 0.08 + Math.sin(i * 0.7) * 0.05, Math.sin(i * 0.5) * 0.8)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.07, 8), M('#ffc928'), 0, 0, 0, HOSE); }
@@ -393,7 +395,7 @@ function env(name, dim = 0) {
   else if (name === 'under') { scene.background = UNDERSKY; hemi.color.set('#cfd6ff'); hemi.groundColor.set('#5a4a7a'); hemi.intensity = 1.0; sun.color.set('#ffe6b0'); sun.intensity = 0.7; if (rim) { rim.color.set('#ffcf8a'); rim.intensity = 0.7; } }
   else { scene.background = DAYSKY; hemi.color.set('#f1eeff'); hemi.groundColor.set('#8f84b4'); hemi.intensity = 1.18 * (1 - 0.45 * dim); sun.color.set('#ffecd0'); sun.intensity = 2.6 * (1 - 0.8 * dim); if (rim) { rim.color.set('#bfd4ff'); rim.intensity = 0.95 * (1 - 0.5 * dim); } }
 }
-function hideAll() { ALL.forEach(a => a.root.visible = false); [CL, YD, CITY, UN, PL, NOTE, SHEET, PEN, HELI, MIC, CHALK, HOSE, MUG, PHONE, TORCH, MININOTE, HOLE].forEach(o => o.visible = false); HELI.rotor.visible = true;
+function hideAll() { ALL.forEach(a => a.root.visible = false); [CL, YD, CITY, UN, PL, NOTE, SHEET, PEN, HELI, MIC, CHALK, HOSE, MUG, PHONE, TORCH, MININOTE, HOLE, ARMP].forEach(o => o.visible = false); HELI.rotor.visible = true;
   CLS.visible = false; DSK.visible = false; wallPaper(0); YS.visible = false; TONGUES.forEach(m => m.visible = false); DR25.visible = DR32N.visible = DR32F.visible = MARGIN.visible = false; F25.visible = F32.visible = false;
   TRUCK.visible = false; CLOTH.items.forEach(c => c.rotation.z = 0); RM.front.visible = false; CBOW.visible = true; }
 function teacherBoard(t, k = 1) { put(TEA, TEA_P.x, TEA_P.z, Math.PI).stand(t, {seed: 4}); const wr = Math.sin(t * 7) * 0.12; TEA.armR.reach(v3(TEA_P.x - 0.2 + wr, 2.3 + Math.sin(t * 11) * 0.05, -4.86)); TEA.handR.pose('grip');
@@ -413,7 +415,7 @@ function draw(t) {
     NOTE.visible = true; noteFold(0);
     if (t < land) { NOTE.position.set(lerp(PRO_D.x - 0.16, np.x, q), lerp(DY + 0.46, np.y, q) + Math.sin(q * Math.PI) * 0.05, lerp(PRO_D.z - 0.36, np.z, q)); NOTE.rotation.set(0.6 * (1 - q), 6 * (1 - q), 0.4 * (1 - q)); }
     else { const b = Math.abs(Math.sin((t - land) * 22)) * 0.03 * Math.exp(-(t - land) * 9); NOTE.position.copy(np).add(v3(0, b, 0)); NOTE.rotation.set(0, 0.25, 0); }
-    PRO.lookAt(NOTE.position, 0.7); fc(PRO, t, t < 0.4 ? 'surprise' : 'love', 1, 'surprise', {at: NOTE.position}); PRO.spine.rotation.x += 0.12;
+    const gz = NOTE.position.clone().lerp(camera.position, 0.55 + 0.45 * smooth(0.04, 0.14, t)); PRO.lookAt(NOTE.position, 0.7); fc(PRO, t, t < 0.4 ? 'surprise' : 'love', 1, 'surprise', {at: gz, tw: {tears: 0, sweat: 0, blush: 0}}); PRO.spine.rotation.x += 0.12;
     classmates(t, 'calm'); teacherBoard(t);
     cam([PRO_D.x + 0.02, 1.12, PRO_D.z - 1.3], [PRO_D.x - 0.04, 0.9, PRO_D.z + 0.35], 44, 0.002, t); sunAt(v3(PRO_D.x, 0, PRO_D.z), 4, [-0.6, 1, 0.5]); return; }
   // ---------------------------------------------------------------- B. rack to the crush: she winks (over his shoulder)
@@ -483,10 +485,11 @@ function draw(t) {
   // ---------------------------------------------------------------- H2. the teacher, buried: only the hand with the chalk sticks out
   if (t < S_I1) { env('class'); CL.visible = true; const q = smooth(S_H2, S_I1, t);
     CLS.visible = true; clSheet(t, 20); wallPaper(2.4 + 0.3 * q);
-    teacherBoard(t); TEA.armR.reach(v3(TEA_P.x - 0.2 + Math.sin(t * 9) * 0.12, 1.72 + Math.sin(t * 13) * 0.08, -4.8)); TEA.handR.pose('grip'); holdAt(CHALK, TEA, 'R', [0, -0.08, 0.05]); TEA.armL.reach(v3(TEA_P.x + 0.3, 1.5 + Math.sin(t * 11) * 0.1, -4.75)); TEA.handL.pose('open');
+    teacherBoard(t); { const dh = v3(-0.862, 0, 0.507), out = dh.clone().multiplyScalar(Math.cos(0.6)).add(v3(0, Math.sin(0.6), 0)).normalize(), sd = v3().crossVectors(out, v3(0, 1, 0)).normalize();
+      ARMP.visible = true; ARMP.position.set(TEA_P.x + dh.x * 0.32, 1.32, TEA_P.z + dh.z * 0.32); ARMP.quaternion.setFromAxisAngle(sd, Math.sin(t * 11) * 0.35).multiply(new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), out)); }
     seat(CR, CR_D, t, 2.42); CR.armL.fk(-1.0, -0.3, 1.7); CR.armR.fk(-1.0, 0.3, 1.7); CR.handL.pose('open'); CR.handR.pose('open'); CR.lookAt(v3(TEA_P.x, 2.2, TEA_P.z), 0.8); fc(CR, t, 'laugh', 1, 'surprise', {at: v3(TEA_P.x, 2.2, TEA_P.z)});
     seat(K4, K4_D, t, 2.13); K4.lookAt(v3(TEA_P.x, 2.2, TEA_P.z), 0.8); panicArms(K4, t, 0.6); fc(K4, t, 'panic', 1, 'neutral', {at: v3(TEA_P.x, 2.2, TEA_P.z)});
-    cam([lerp(-0.9, -0.7, q), 1.55, lerp(-2.7, -2.95, q)], [TEA_P.x - 0.1, 1.55, TEA_P.z - 0.25], 46); sunAt(v3(0.5, 0, -3), 5, [-0.6, 1, 0.5]); return; }
+    cam([lerp(-0.9, -0.7, q), 1.7, lerp(-2.7, -2.95, q)], [TEA_P.x - 0.4, 1.62, TEA_P.z + 0.15], 46); sunAt(v3(0.5, 0, -3), 5, [-0.6, 1, 0.5]); return; }
   // ---------------------------------------------------------------- I1. «Veinte»: the school spits paper out of its windows; two kids run away
   if (t < S_I2) { env('day'); YD.visible = true; const q = smooth(S_I1, S_I2, t), pour = smooth(S_I1 - 0.1, S_I2 + 0.2, t);
     TONGUES.forEach(m => m.visible = true); tongues(t, lerp(0.5, 16, pour)); YS.visible = true; yardSheet(t, lerp(-2, 9, pour));
@@ -606,7 +609,7 @@ function draw(t) {
     NOTE.visible = true; noteFold(0); NOTE.scale.setScalar(1); if (t < FLICK) { NOTE.position.copy(hand).add(v3(-0.02, 0.06, 0.06)); NOTE.rotation.set(1.2, 0.3, 0); } else { const k = (t - FLICK) / 0.3; NOTE.position.copy(hand).add(v3(-2.2 * k, 0.3 * k, 1.1 * k)); NOTE.rotation.set(1.2 + k * 8, k * 6, 0); }
     fc(CR, t, 'smug', 1, 'joy', {at: camera.position, tw: {blush: 0.8}}); CR.lookAt(camera.position, 0.5); wink(CR, smooth(S_Q2 + 0.3, S_Q2 + 0.45, t)); CR.head.rotation.z = 0.15;
     sitFloor(PRO, PX - 0.9, -2.0, 0.6, t); PRO.armL.fk(-0.9, -0.2, 1.9); PRO.armR.fk(-0.9, 0.2, 1.9); PRO.spine.rotation.x += 0.3; fc(PRO, t, 'fear', 1, 'cry', {at: NOTE.position}); PRO.lookAt(NOTE.position, 0.6);
-    cam([hp.x - 0.55 - 0.4 * q, hp.y - 0.25, hp.z + lerp(2.6, 2.3, q)], [hp.x - 0.35, hp.y - 0.4, hp.z], 40); sunAt(hp, 4, [-0.3, 1, 0.9]); }
+    cam([hp.x - 0.6 - 0.3 * q, hp.y + 0.05, hp.z + lerp(3.2, 2.9, q)], [hp.x - 0.3, hp.y + 0.02, hp.z], 40); sunAt(hp, 4, [-0.3, 1, 0.9]); }
 }
 
 // ============================================================ OVERLAYS ============================================================
@@ -642,7 +645,7 @@ function overlays(t) {
   // 15
   ono(t, S_H1, S_H1 + 0.45, 760, 1240, '¡FLAAP!', {size: 120, rot: 0.1, col: '#7fe3ff'});
   dataCard(fx, t, S_H1 + 0.12, S_I1 - 0.04, '29,5', {label: 'TAMAÑO', unit: 'm²', sub: 'TODA LA CLASE', y: 1560, size: 130});
-  if (t >= S_H2 && t < S_I1) ono(t, S_H2 + 0.1, S_I1, 700, 1340, '¡SOCORRO!', {size: 72, rot: -0.08, col: '#ffffff'});
+  if (t >= S_H2 && t < S_I1) ono(t, S_H2 + 0.08, S_I1, 540, 690, '¡SOCORRO!', {size: 150, rot: -0.08, col: '#ffffff'});
   // 20
   ono(t, S_I1, S_I1 + 0.45, 540, 640, '¡FLAAAP!', {size: 124, rot: -0.1, col: '#7fe3ff'});
   dataCard(fx, t, S_I1 + 0.12, S_J1 - 0.04, 944, {label: 'TAMAÑO', unit: 'm²', sub: 'TODO EL PATIO', from: 30, dur: 0.6, y: t < S_I2 ? 900 : 1560, size: 130});
