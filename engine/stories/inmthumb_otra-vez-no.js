@@ -1,10 +1,10 @@
 // Miniatura «OTRA VEZ NO.» del vídeo largo «¿Y si fueras inmortal?» (16:9, solo fotos fijas). Escena creada solo para la
-// foto: en el vacío del fin del universo, el autobús 27 del día 1 (el mismo que te atropella al principio del vídeo) se ha
-// estampado contra tu ESPALDA. Frontal abollado en U con tu forma, parabrisas en tela de araña con las grietas saliendo de
-// detrás de tu cabeza, un faro roto y el otro encendido. Tú, intacto y apoyado en la abolladura como en una pared, manos en
-// el bolsillo canguro, miras a cámara con fastidio (párpados a media asta, boca torcida, mejilla hinchada). Detrás, a la
-// izquierda, el último agujero negro con su anillo naranja; cristales y tornillos vuelan hacia cámara.
-//   node scripts/render.mjs build/inmthumb_otra-vez-no --stills "0.5,1.5,2.5,3.5" --q 1 --outdir DIR
+// foto: al fin del universo, un trozo de la calle del día 1 (asfalto, bordillo, línea pintada) flota y se desmorona hacia
+// el último agujero negro; encima, el autobús urbano rojo 27 acaba de estamparse contra tu ESPALDA. Frontal reconocible
+// (marco negro recto del parabrisas, letrero 27, dos faros, rejilla, parachoques con matrícula), abollado justo detrás de
+// ti, con una estrella de grietas que nace detrás de tu hombro y cristales rebotando en él. Tú, intacto, te sacudes los
+// cristales del hombro con una mano (la otra en el bolsillo canguro) y miras a cámara con fastidio.
+//   node scripts/render.mjs build/inmthumb_otra-vez-no --stills "0.5,3.5" --q 1 --outdir DIR
 // Planos a / b / c (t 0 / 1 / 2): variantes de cámara. Plano m (t 3): máscara de TÚ (blanco sobre negro) para el halo.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,7 +14,7 @@ import { makeCamera } from '../shot.js';
 import { mesh, toonMat, outline, outlineMat as OUTM } from '../toon.js';
 import * as IK from './inm_kit.js';
 
-const { V, hash, sstep, PI, box, cylM, tex } = IK;
+const { V, hash, sstep, PI, box, tex } = IK;
 const SXK = (16 / 9) / 0.5625, SX = (x) => 0.5 + (x - 0.5) * SXK; // shot.js aims for 9:16; map a wanted 16:9 screen x
 const TAN = (fov) => Math.tan(fov * Math.PI / 360);
 const qs = new URLSearchParams(location.search);
@@ -22,26 +22,26 @@ const PAR = (k, d) => (qs.has(k) ? +qs.get(k) : d); // quick tuning from the URL
 const PARS = (k, d) => (qs.has(k) ? '#' + qs.get(k) : d);
 
 // ---------------------------------------------------------------- the crumpled bus (front at +x, dent centred on z = ZC)
-const L = 12, WD = 2.55, FR = L / 2, ZC = -(1.275 - PAR('corner', 0.3)); // ZC: where you stand across the front (0.5 m from the bus's left corner)
+const L = 12, WD = 2.55, FR = L / 2, ZC = -(1.275 - PAR('corner', 0.0)); // ZC: where you stand across the front
+const IMP = { y: 1.4, z: ZC + 0.3, on: false }; // the point of the windscreen hit right behind your shoulder (set from the camera)
 const tri = (x) => Math.abs(x - Math.floor(x) - 0.5) * 2; // sharp 0..1 triangle wave (metal creases, not cloth)
 function field(x, y, z) {
   const wf = sstep(FR - 2.4, FR - 0.05, x);
   if (wf <= 0) return [0, 0, 0];
-  // the dent: a U with your shape (narrow at the legs, wider at the shoulders and the head)
-  const zz = z - ZC, sg = 0.36 + 0.2 * sstep(0.6, 1.2, y) + 0.08 * sstep(1.3, 1.6, y), gz = Math.exp(-(zz * zz) / (2 * sg * sg));
+  // the dent: a U with your shape (narrow at the legs, wider at the shoulders), smooth: the corners stay straight
+  const zz = z - ZC, sg = 0.34 + 0.16 * sstep(0.6, 1.2, y) + 0.06 * sstep(1.3, 1.6, y), gz = Math.exp(-(zz * zz) / (2 * sg * sg));
   const gy = sstep(-0.1, 0.6, y) * (1 - 0.75 * sstep(2.1, 3.2, y));
-  let dx = -0.5 * gz * gy * Math.pow(wf, 1.3);
-  const glass = sstep(1.0, 1.15, y) * (1 - sstep(2.95, 3.1, y)) * (1 - sstep(1.0, 1.2, Math.abs(z)));
-  const ry = y - 1.3, r = Math.hypot(ry, zz), near = 1 - sstep(0.4, 2.2, r);
-  const facet = (tri(z * 2.2 + y * 1.3) + tri(-z * 1.7 + y * 2.4 + 0.3) - 1) * 0.075;
-  const radial = (tri(Math.atan2(ry, zz) * 7 / (2 * PI) + r * 0.3) - 0.5) * 0.09 * sstep(0.3, 0.7, r);
-  dx += (facet * (0.5 + near) + radial * near) * wf * (1 - glass);
-  const acc = sstep(FR - 2.0, FR - 0.45, x);
-  const dy = -0.22 * gz * sstep(2.3, 3.2, y) * wf;
-  dx += -0.3 * acc;
-  // the bus's left side (-z) near the corner bulges out a little where the front folded
-  const dz = 0;
-  return [dx, dy, dz];
+  let dx = -PAR('dent', 0.42) * gz * gy * Math.pow(wf, 1.3);
+  // the crater of the hit (behind your shoulder) with a few sharp creases round it, only there
+  if (IMP.on) {
+    const ry = y - IMP.y, rz = z - IMP.z, r = Math.hypot(ry, rz), near = 1 - sstep(0.25, 0.85, r);
+    dx += -PAR('crater', 0.16) * Math.exp(-(r * r) / (2 * 0.22 * 0.22)) * wf;
+    const radial = (tri(Math.atan2(ry, rz) * 6 / (2 * PI) + r * 0.4) - 0.5) * 0.05 * sstep(0.12, 0.3, r);
+    dx += radial * near * wf;
+  }
+  dx += -0.3 * sstep(FR - 2.0, FR - 0.45, x);
+  const dy = -PAR('sag', 0.05) * gz * sstep(2.3, 3.2, y) * wf;
+  return [dx, dy, 0];
 }
 function deform(m, root) {
   const chain = []; let o = m; while (o && o !== root) { chain.push(o); o = o.parent; }
@@ -70,59 +70,84 @@ function roundedGrid(Lx, H, W, r, nx, ny, nz) {
   geo.deleteAttribute('normal'); geo.deleteAttribute('uv');
   const m = mergeVertices(geo, 1e-4); m.computeVertexNormals(); return m;
 }
-// the windscreen: dark glass, a spider web radiating from (u, v) (set per framing: right behind your head)
+// the windscreen: clean dark glass with two reflections; ONE star of cracks round the hit at (u, v)
 const WS = IK.dyn(1024, 1024);
 function drawCracks(u, v) {
   WS.draw(`${u.toFixed(3)},${v.toFixed(3)}`, (c, W, H) => {
-    const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2c3c56'); gr.addColorStop(0.5, '#1c2636'); gr.addColorStop(1, '#121a26'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(200,236,255,0.07)'; c.beginPath(); c.moveTo(W * 0.1, 0); c.lineTo(W * 0.24, 0); c.lineTo(W * -0.1, H); c.lineTo(W * -0.24, H); c.fill();
-    const cx = 0, cy = 0, n = PAR('crN', 22), RS = PAR('crR', 1); // RS: scale of the web (texture px)
-    c.save(); c.translate(W * u, H * v); c.scale(1.9 / (WD - 0.2), 1); // the glass is wider than tall: keep the web round
+    const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, PARS('gl0', '#6a8cba')); gr.addColorStop(0.55, PARS('gl1', '#33476a')); gr.addColorStop(1, '#1e2a3c'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    // reflections: two soft diagonal bands
+    c.fillStyle = 'rgba(210,236,255,0.13)'; c.beginPath(); c.moveTo(W * 0.04, 0); c.lineTo(W * 0.2, 0); c.lineTo(W * -0.08, H); c.lineTo(W * -0.24, H); c.fill();
+    c.fillStyle = 'rgba(210,236,255,0.08)'; c.beginPath(); c.moveTo(W * 0.26, 0); c.lineTo(W * 0.31, 0); c.lineTo(W * 0.03, H); c.lineTo(W * -0.02, H); c.fill();
+    const RS = PAR('crR', 1.35); // scale of the star (texture px)
+    c.save(); c.translate(W * u, H * v); c.scale(1.9 / (WD - 0.2), 1); // the glass is wider than tall: keep the star round
     c.lineCap = 'round'; c.lineJoin = 'round';
-    // the crazed glass round the impact: a soft white ring (it shows round your head as a halo of broken glass)
-    const g2 = c.createRadialGradient(cx, cy, 0, cx, cy, 520 * RS); g2.addColorStop(0, `rgba(225,248,255,${PAR('crG', 0.7)})`); g2.addColorStop(0.32, `rgba(190,238,255,${PAR('crG', 0.7) * 0.5})`); g2.addColorStop(0.6, 'rgba(150,220,255,0.1)'); g2.addColorStop(1, 'rgba(150,220,255,0)'); c.fillStyle = g2; c.fillRect(0, 0, W, H);
-    const ang = Array.from({ length: n }, (_, i) => (i / n) * PI * 2 + (hash(i, 3) - 0.5) * 0.16);
+    // crushed glass at the centre: a white haze
+    const g2 = c.createRadialGradient(0, 0, 0, 0, 0, PAR('crH', 200) * RS); g2.addColorStop(0, `rgba(240,252,255,${PAR('crG', 0.95)})`); g2.addColorStop(0.3, `rgba(210,244,255,${PAR('crG', 0.95) * 0.7})`); g2.addColorStop(0.65, `rgba(180,232,255,${PAR('crG', 0.95) * 0.25})`); g2.addColorStop(1, 'rgba(160,225,255,0)'); c.fillStyle = g2; c.beginPath(); c.arc(0, 0, PAR('crH', 200) * RS, 0, PI * 2); c.fill();
     const strokeP = (pts, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
-    const rayPts = (i, r0, r1) => { const pts = []; for (let r = r0; r <= r1; r += 40) { const a = ang[i] + 0.012 * Math.sin(r * 0.02 + i * 2.1); pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return pts; };
-    for (let i = 0; i < n; i++) { const pts = rayPts(i, 10, W * (0.7 + 0.9 * hash(i, 9))); strokeP(pts, PAR('crW', 16), 'rgba(6,10,18,0.55)'); strokeP(pts, PAR('crW', 16) * 0.42, 'rgba(214,240,250,0.95)'); }
-    const RR = [70, 130, 205, 290, 390, 510, 650].map((r) => r * RS);
-    RR.forEach((r0, j) => { for (let i = 0; i < n; i++) { if (hash(i, j + 20) < 0.12 + j * 0.07) continue; const a = ang[i], b = ang[(i + 1) % n] + (i === n - 1 ? PI * 2 : 0), r = r0 * (0.97 + 0.06 * hash(i, j + 30));
-      const p = [cx + Math.cos(a) * r, cy + Math.sin(a) * r], q = [cx + Math.cos(b) * r, cy + Math.sin(b) * r], m = (a + b) / 2, rm = r * 0.93, mm = [cx + Math.cos(m) * rm, cy + Math.sin(m) * rm];
-      strokeP([p, mm, q], PAR('crW', 16) * 0.7, 'rgba(6,10,18,0.45)'); strokeP([p, mm, q], PAR('crW', 16) * 0.3, 'rgba(214,240,250,0.88)'); } });
+    const n = PAR('crN', 22), cw = PAR('crW', 13);
+    const ang = Array.from({ length: n }, (_, i) => (i / n) * PI * 2 + (hash(i, 3) - 0.5) * 0.3);
+    const len = ang.map((_, i) => (PAR('crL0', 150) + PAR('crL1', 190) * Math.pow(hash(i, 9), 0.8)) * RS);
+    const ray = (i, r0, r1) => { const pts = []; for (let r = r0; r <= r1; r += 26) { const a = ang[i] + 0.025 * Math.sin(r * 0.05 + i * 2.1); pts.push([Math.cos(a) * r, Math.sin(a) * r]); } return pts; };
+    for (let i = 0; i < n; i++) { const pts = ray(i, 8, len[i]); strokeP(pts, cw * (1.1 - 0.5 * hash(i, 5)), 'rgba(6,10,18,0.6)'); strokeP(pts, cw * 0.45, 'rgba(225,245,255,0.97)'); }
+    // two broken rings near the centre only
+    [45, 95, 150].map((r) => r * RS).forEach((r0, j) => { for (let i = 0; i < n; i++) { if (hash(i, j + 20) < 0.22) continue; const a = ang[i], b = ang[(i + 1) % n] + (i === n - 1 ? PI * 2 : 0), r = r0 * (0.95 + 0.1 * hash(i, j + 30));
+      const p = [Math.cos(a) * r, Math.sin(a) * r], q = [Math.cos(b) * r, Math.sin(b) * r], m = (a + b) / 2, rm = r * 0.9, mm = [Math.cos(m) * rm, Math.sin(m) * rm];
+      strokeP([p, mm, q], cw * 0.75, 'rgba(6,10,18,0.5)'); strokeP([p, mm, q], cw * 0.32, 'rgba(225,245,255,0.92)'); } });
+    // the bowl pushed in: a dark crescent above-left, a lit crescent below-right
+    c.lineWidth = 26 * RS; c.strokeStyle = 'rgba(8,14,26,0.45)'; c.beginPath(); c.arc(0, 0, 62 * RS, PI * 0.75, PI * 1.6); c.stroke();
+    c.lineWidth = 16 * RS; c.strokeStyle = 'rgba(240,252,255,0.75)'; c.beginPath(); c.arc(0, 0, 70 * RS, PI * 1.85, PI * 2.6); c.stroke();
+    // the hole: a small dark crumpled core
+    c.fillStyle = 'rgba(10,16,26,0.85)'; c.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * PI * 2, r = (16 + 12 * hash(k, 41)) * RS; k ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill();
     c.restore();
   });
 }
-function crashBus() {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const red = PARS('red', '#5c1212');
+const PLATE = IK.tex(256, 64, (c, W, H) => { c.fillStyle = '#f4f4ee'; c.fillRect(0, 0, W, H); c.fillStyle = '#2a4ab8'; c.fillRect(0, 0, 28, H); c.lineWidth = 6; c.strokeStyle = '#111'; c.strokeRect(3, 3, W - 6, H - 6);
+  c.fillStyle = '#111'; c.font = `bold 44px ${IK.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('0027 BUS', W / 2 + 14, H / 2 + 2); });
+function crashBus(g) {
+  const body = new THREE.Group(); g.add(body); const red = PARS('red', '#8a1616');
   const D = (m) => { body.add(m); return deform(m, g); }, Rg = (m) => { body.add(m); return shiftRigid(m, g); };
   const hull = new THREE.Mesh(roundedGrid(L, 2.75, WD, 0.28, 80, 34, 30), OUTM(0.02));
-  hull.position.y = 1.78; D(hull); const geoF = hull.geometry.toNonIndexed(); geoF.computeVertexNormals();
-  const shell = mesh(geoF, toonMat(red)); shell.position.y = 1.78; body.add(shell); hull.material = OUTM(0.02); hull.castShadow = false;
-  const skirt = mesh(roundedGrid(L - 0.3, 0.32, WD + 0.03, 0.1, 80, 3, 30), toonMat(PARS('skirt', '#8e897f'))); skirt.position.y = 0.95; D(skirt);
+  hull.position.y = 1.78; D(hull);
+  const shell = mesh(hull.geometry, toonMat(red)); shell.position.y = 1.78; body.add(shell); hull.castShadow = false;
+  const skirt = mesh(roundedGrid(L - 0.45, 0.3, WD + 0.03, 0.08, 60, 3, 20), toonMat(PARS('skirt', '#e8e2d6'))); skirt.position.set(-0.225, 0.95, 0); D(skirt);
+  const liv = mesh(roundedGrid(L - 0.5, 0.16, WD + 0.04, 0.06, 60, 2, 20), toonMat(PARS('liv', '#d8d2c6'))); liv.position.set(-0.25, 1.45, 0); D(liv);
   Rg(box(L - 3, 0.36, 1.6, '#d8d4cc', -0.5, 3.3, 0, 0.012));
-  const liv = mesh(roundedGrid(L - 0.2, 0.16, WD + 0.04, 0.06, 80, 2, 30), toonMat(PARS('liv', '#c8c2b8'))); liv.position.y = 1.45; D(liv);
-  const liv2 = mesh(roundedGrid(L - 0.25, 0.07, WD + 0.05, 0.03, 80, 1, 30), toonMat('#ffc21a')); liv2.position.y = 1.33; D(liv2);
-  const glassM = new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: IK.PLANET_GRAD(), map: tex(512, 128, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#34465e'); g.addColorStop(0.5, '#1c2636'); g.addColorStop(1, '#121a26'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.fillStyle = 'rgba(200,236,255,0.14)'; for (let i = 0; i < 9; i++) { const x = i * 60 + 10; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 22, 0); c.lineTo(x - 14, H); c.lineTo(x - 36, H); c.fill(); } }) });
+  const liv2 = mesh(roundedGrid(L - 0.55, 0.07, WD + 0.05, 0.03, 60, 1, 20), toonMat('#ffc21a')); liv2.position.set(-0.275, 1.33, 0); D(liv2);
+  const glassM = new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: IK.PLANET_GRAD(), map: tex(512, 128, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, PARS('sg0', '#6a86b0')); g.addColorStop(0.5, PARS('sg1', '#34466a')); g.addColorStop(1, '#1e283c'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(200,236,255,0.16)'; for (let i = 0; i < 9; i++) { const x = i * 60 + 10; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 22, 0); c.lineTo(x - 14, H); c.lineTo(x - 36, H); c.fill(); } }) });
   const BL = L - 0.6, BC = -0.15;
   for (const s of [-1, 1]) { const band = mesh(new THREE.PlaneGeometry(BL, 1.15, 90, 6), glassM, { cast: false }); band.position.set(BC, 2.15, s * (WD / 2 + 0.03)); band.rotation.y = s > 0 ? 0 : PI; D(band);
     for (let i = 0; i <= 8; i++) Rg(box(0.12, 1.2, 0.05, '#141418', BC - BL / 2 + i * BL / 8, 2.15, s * (WD / 2 + 0.04), 0)); }
-  // windscreen: cracked like a spider web around the impact
+  // windscreen: clean glass, one star of cracks round the hit; a straight black frame all round
   const ws = mesh(new THREE.PlaneGeometry(WD - 0.2, 1.9, 48, 40), toonMat('#ffffff', { map: WS.tex }), { cast: false }); ws.position.set(FR + 0.022, 2.05, 0); ws.rotation.y = PI / 2; D(ws);
-  const bar = mesh(new THREE.BoxGeometry(0.05, 1.9, 0.06, 1, 24, 1), toonMat('#141418')); bar.position.set(FR + 0.035, 2.05, 0); D(bar);
-  for (const y of [1.08, 3.0]) { const fr = mesh(new THREE.BoxGeometry(0.06, 0.07, WD - 0.16, 1, 1, 40), toonMat('#141418')); fr.position.set(FR + 0.03, y, 0); D(fr); }
+  const FRM = toonMat('#141418');
+  for (const y of [1.08, 3.02]) { const fr = mesh(new THREE.BoxGeometry(0.08, 0.1, WD - 0.1, 1, 1, 40), FRM); fr.position.set(FR + 0.035, y, 0); D(outline(fr, 0.006)); }
+  for (const s of [-1, 1]) { const pl = mesh(new THREE.BoxGeometry(0.08, 2.04, 0.13, 1, 24, 1), FRM); pl.position.set(FR + 0.035, 2.05, s * (WD / 2 - 0.1)); D(outline(pl, 0.006)); }
   // destination signs (front and the visible left side)
-  const ledSign = (txt, fs) => { const d = IK.dyn(1024, 192); d.draw(txt, (c, W, H) => { c.fillStyle = '#120a04'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffb020'; c.font = `bold ${fs}px ${IK.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W / 2, H / 2 + 6);
+  const ledSign = (txt, fs, u = 0.5) => { const d = IK.dyn(1024, 192); d.draw(txt, (c, W, H) => { c.fillStyle = '#120a04'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffb020'; c.font = `bold ${fs}px ${IK.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, W * u, H / 2 + 6);
     c.fillStyle = 'rgba(0,0,0,0.3)'; for (let x = 0; x < W; x += 5) c.fillRect(x, 0, 1, H); for (let y = 0; y < H; y += 5) c.fillRect(0, y, W, 1); }); return d; };
-  const signT = ledSign('27  CENTRO', 128), signF = ledSign(qs.get('front') ?? '', 150);
-  const sign = mesh(new THREE.PlaneGeometry(WD - 0.5, 0.42, 30, 3), K.emissive('#ffffff', 1.3, { map: signF.tex }), { cast: false }); sign.position.set(FR + 0.04, 2.9, 0); sign.rotation.y = PI / 2; D(sign);
+  const signT = ledSign('27  CENTRO', 128), signF = ledSign(qs.get('front') ?? '27', PAR('fsz', 172), PAR('fu', 0.8));
+  const sign = mesh(new THREE.PlaneGeometry(WD - 0.5, 0.4, 30, 3), K.emissive('#ffffff', 1.3, { map: signF.tex }), { cast: false }); sign.position.set(FR + 0.04, 2.8, 0); sign.rotation.y = PI / 2; D(sign);
   for (const s of [-1, 1]) { const ss = mesh(new THREE.PlaneGeometry(1.7, 0.32, 12, 2), K.emissive('#ffffff', 1.3, { map: signT.tex }), { cast: false }); ss.position.set(2.6, 2.95, s * (WD / 2 + 0.05)); ss.rotation.y = s > 0 ? 0 : PI; D(ss); }
-  // headlights (the left one, near you, smashed; the right one lit), bumper, wipers, mirrors
+  // the lower front: two headlights with indicators, the grille between them, the bumper with the plate
   const heads = [];
-  for (const s of [-1, 1]) { const lit = s > 0;
-    const hl = mesh(new THREE.CircleGeometry(0.13, 24), lit ? K.emissive('#fff6d8', 2.2) : toonMat('#2a2e34'), { cast: false }); hl.position.set(FR + 0.035, 0.78, s * 0.86); hl.rotation.y = PI / 2; Rg(hl); heads.push(hl);
-    const bez = mesh(new THREE.TorusGeometry(0.14, 0.028, 8, 24), toonMat('#3a3c42')); bez.position.set(FR + 0.04, 0.78, s * 0.86); bez.rotation.y = PI / 2; Rg(outline(bez, 0.006));
-    if (!lit) for (let k = 0; k < 5; k++) { const cr = box(0.01, 0.2, 0.012, '#c8e8f4', FR + 0.045, 0.78, s * 0.86, 0); cr.rotation.x = k * 0.63 + 0.2; cr.material = IK.glowMat('#9ab8c8'); Rg(cr); } }
+  const HLZ = PAR('hlz', 0.92), HLY = 0.8;
+  for (const s of [-1, 1]) { const lit = s > 0 || PAR('lit2', 1) > 0;
+    const hous = mesh(new THREE.BoxGeometry(0.06, 0.3, 0.46, 1, 1, 1), toonMat('#1a1a1e')); hous.position.set(FR + 0.03, HLY, s * HLZ); Rg(outline(hous, 0.006));
+    const hl = mesh(new THREE.CircleGeometry(0.11, 24), lit ? K.emissive('#fff6d8', PAR('hlE', 2.4)) : toonMat('#2a2e34'), { cast: false }); hl.position.set(FR + 0.065, HLY, s * (HLZ - 0.08)); hl.rotation.y = PI / 2; Rg(hl); heads.push(hl);
+    const ind = mesh(new THREE.PlaneGeometry(0.12, 0.2), K.emissive('#ffa21a', 1.1), { cast: false }); ind.position.set(FR + 0.065, HLY, s * (HLZ + 0.13)); ind.rotation.y = PI / 2; Rg(ind);
+    if (!lit) for (let k = 0; k < 5; k++) { const cr = box(0.01, 0.18, 0.012, '#c8e8f4', FR + 0.07, HLY, s * (HLZ - 0.08), 0); cr.rotation.x = k * 0.63 + 0.2; cr.material = IK.glowMat('#9ab8c8'); Rg(cr); } }
+  const grilleT = tex(256, 64, (c, W, H) => { c.fillStyle = '#121216'; c.fillRect(0, 0, W, H); c.fillStyle = '#5a5e66'; for (let i = 0; i < 4; i++) c.fillRect(8, 8 + i * 14, W - 16, 6); });
+  const grille = mesh(new THREE.PlaneGeometry(1.05, 0.24, 20, 4), toonMat('#ffffff', { map: grilleT }), { cast: false }); grille.position.set(FR + 0.04, HLY, 0); grille.rotation.y = PI / 2; D(grille);
+  const bump = mesh(new THREE.BoxGeometry(0.2, 0.3, WD + 0.06, 1, 2, 48), toonMat(PARS('bump', '#2a2a30'))); bump.position.set(FR + 0.08, 0.5, 0); D(outline(bump, 0.008));
+  const bumpT = tex(512, 64, (c, W, H) => { c.fillStyle = '#26262c'; c.fillRect(0, 0, W, H); c.fillStyle = '#0e0e12'; for (let i = 0; i < 3; i++) c.fillRect(150, 14 + i * 14, W - 300, 7); });
+  const bface = mesh(new THREE.PlaneGeometry(WD + 0.02, 0.26, 48, 2), toonMat('#ffffff', { map: bumpT }), { cast: false }); bface.position.set(FR + 0.185, 0.5, 0); bface.rotation.y = PI / 2; D(bface);
+  const plate = mesh(new THREE.PlaneGeometry(0.52, 0.13), toonMat('#ffffff', { map: PLATE }), { cast: false }); plate.position.set(FR + 0.2, 0.5, PAR('plz', 0.55)); plate.rotation.y = PI / 2; Rg(plate);
+  const lowT = tex(512, 128, (c, W, H) => { c.fillStyle = red; c.fillRect(0, 0, W, H); const cx = W * (0.5 - (ZC + 0.18) / (WD - 0.08)), cy = H * 0.15;
+    for (let i = 0; i < 9; i++) { const a = PI * (0.55 + 0.5 * i / 8) + (hash(i, 51) - 0.5) * 0.15, L2 = W * (0.08 + 0.14 * hash(i, 52)); c.lineCap = 'round';
+      c.strokeStyle = 'rgba(40,0,0,0.55)'; c.lineWidth = 5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * L2, cy + Math.sin(a) * L2 * 0.9); c.stroke();
+      c.strokeStyle = 'rgba(255,170,160,0.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 3, cy - 3); c.lineTo(cx + Math.cos(a) * L2 + 3, cy + Math.sin(a) * L2 * 0.9 - 3); c.stroke(); } });
+  const lowF = mesh(new THREE.PlaneGeometry(WD - 0.08, 0.6, 40, 8), toonMat('#ffffff', { map: lowT }), { cast: false }); lowF.position.set(FR + 0.018, 0.78, 0); lowF.rotation.y = PI / 2; D(lowF);
   // the curved "antenna" mirrors of a city bus: an arm out and forward from the top corner, the mirror hanging in front
   const mirrors = [];
   for (const s of [-1, 1]) { const m = new THREE.Group(); body.add(m);
@@ -131,12 +156,8 @@ function crashBus() {
     const tube = outline(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.03, 8), toonMat('#141418')), 0.006); m.add(tube);
     const hd = box(0.07, 0.5, 0.26, '#141418', FR + fx_, my_, s * (WD / 2 + ox), 0.006); m.add(hd);
     const gl = mesh(new THREE.PlaneGeometry(0.21, 0.42), toonMat('#7aa8c8')); gl.position.set(FR + fx_ + 0.04, my_, s * (WD / 2 + ox)); gl.rotation.y = PI / 2; m.add(gl);
-    mirrors.push(m); if (s > 0 && PAR('mirL', 0) === 0) m.visible = false;
-    const wp = box(0.03, 0.75, 0.04, '#111114', FR + 0.06, 1.45, s * 0.45, 0); wp.rotation.x = s * 0.5; Rg(wp); }
-  // the bumper, bent into the dent
-  const bump = mesh(new THREE.BoxGeometry(0.22, 0.3, WD, 1, 2, 48), toonMat('#26262a')); bump.position.set(FR + 0.07, 0.5, 0); D(outline(bump, 0.008));
-  const lowF = mesh(new THREE.PlaneGeometry(WD - 0.08, 0.7, 40, 8), toonMat(PARS('low', red)), { cast: false }); lowF.position.set(FR + 0.018, 0.72, 0); lowF.rotation.y = PI / 2; D(lowF); // dark lower front: the hoodie stands out
-  const grille = mesh(new THREE.PlaneGeometry(1.0, 0.16, 20, 2), toonMat('#141418'), { cast: false }); grille.position.set(FR + 0.03, 0.98, 0); grille.rotation.y = PI / 2; D(grille);
+    mirrors.push(m); if (PAR(s > 0 ? 'mirL' : 'mirR', s > 0 ? 0 : 1) === 0) m.visible = false;
+    if (s > 0) { const wp = box(0.03, 0.7, 0.04, '#111114', FR + 0.06, 1.17, 0.45, 0.004); wp.rotation.x = PI / 2 - 0.1; Rg(wp); } } // a parked wiper
   // seats and the lit ceiling seen through the side glass, wheels
   for (let i = 0; i < 8; i++) for (const s of [-1, 1]) Rg(box(0.5, 0.6, 0.9, '#2a3450', 3.3 - i * 1.15, 1.25, s * 0.72, 0));
   for (let i = 0; i < 9; i++) { const lp = mesh(new THREE.BoxGeometry(0.7, 0.04, 0.24), IK.glowMat('#d8f6ff'), { cast: false }); lp.position.set(4.6 - i * 1.15, 3.05, 0); body.add(lp); }
@@ -151,9 +172,26 @@ function crashBus() {
   return g;
 }
 
+// ---------------------------------------------------------------- the floating piece of the street of day 1
+const ASPH = tex(512, 512, (c, W) => { c.fillStyle = PARS('asph', '#5a5c66'); c.fillRect(0, 0, W, W); for (let i = 0; i < 5000; i++) { c.fillStyle = hash(i, 1) > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.1)'; c.fillRect(hash(i, 2) * W, hash(i, 3) * W, 2 + 3 * hash(i, 4), 2 + 3 * hash(i, 5)); }
+  for (let i = 0; i < 5; i++) { c.fillStyle = 'rgba(30,30,34,0.3)'; c.fillRect(hash(i, 6) * W, hash(i, 7) * W, 60 + 90 * hash(i, 8), 40 + 50 * hash(i, 9)); }
+  c.strokeStyle = 'rgba(20,20,20,0.45)'; c.lineWidth = 2; for (let i = 0; i < 4; i++) { c.beginPath(); let x = hash(i, 10) * W, y = 0; c.moveTo(x, y); while (y < W) { y += 20; x += (hash(i * 50 + y, 11) - 0.5) * 18; c.lineTo(x, y); } c.stroke(); } });
+ASPH.wrapS = ASPH.wrapT = THREE.RepeatWrapping; ASPH.repeat.set(0.3, 0.3);
+const STRATA = tex(64, 256, (c, W, H) => { c.fillStyle = '#4a4c54'; c.fillRect(0, 0, W, H * 0.12); c.fillStyle = '#8a8478'; c.fillRect(0, H * 0.12, W, H * 0.2); c.fillStyle = '#6a4a34'; c.fillRect(0, H * 0.32, W, H);
+  for (let i = 0; i < 260; i++) { const y = H * (0.12 + 0.88 * hash(i, 61)); c.fillStyle = hash(i, 62) > 0.5 ? 'rgba(255,240,220,0.14)' : 'rgba(0,0,0,0.18)'; c.fillRect(hash(i, 63) * W, y, 3 + 4 * hash(i, 64), 2 + 3 * hash(i, 65)); } });
+STRATA.wrapS = THREE.RepeatWrapping;
+// a jagged polygon (local x, z) -> an extruded slab, top at y = 0, layers drawn by the side texture
+function slab(pts, depth, topMat) {
+  const sh = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? sh.lineTo(x, z) : sh.moveTo(x, z))); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, steps: 1 });
+  const st = STRATA.clone(); st.needsUpdate = true; st.repeat.set(1, 1 / depth); st.offset.set(0, 1 - 1 / depth); const side = toonMat('#ffffff', { map: st });
+  const m = mesh(geo, [topMat, side]); m.rotation.x = PI / 2; return outline(m, 0.012);
+}
+function jagged(cx, cz, rx, rz, n, seed, amp = 0.18) { const pts = []; for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, k = 1 + amp * (hash(i, seed) - 0.5) * 2 + (i % 2 ? -amp * 0.6 : 0); pts.push([cx + Math.cos(a) * rx * k, cz + Math.sin(a) * rz * k]); } return pts; }
+
 // ---------------------------------------------------------------- flying debris
 const MET = toonMat('#8a9098'), METD = toonMat('#4a5058'), DARK = toonMat('#222226');
-const GLASS = new THREE.MeshToonMaterial({ color: '#b8ecff', transparent: true, opacity: 0.82, gradientMap: IK.PLANET_GRAD(), emissive: new THREE.Color('#4ab8f0'), emissiveIntensity: 0.4 });
+const GLASS = new THREE.MeshToonMaterial({ color: '#c8f2ff', transparent: true, opacity: 0.88, gradientMap: IK.PLANET_GRAD(), emissive: new THREE.Color('#5ac8f8'), emissiveIntensity: 0.5 });
 function bolt() { const g = new THREE.Group(); const s = mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 10), MET); s.position.y = -0.05; g.add(outline(s, 0.004));
   const h = mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.022, 6), MET); g.add(outline(h, 0.004));
   for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(0.0135, 0.0028, 4, 12), METD); r.rotation.x = PI / 2; r.position.y = -0.035 - i * 0.011; g.add(r); } return g; }
@@ -162,13 +200,41 @@ function shard(i, s) { const sh = new THREE.Shape(), k = hash(i, 71) < 0.3 ? 4 :
   for (let j = 0; j < k; j++) { const a = (j / k) * PI * 2 + (hash(i * 7 + j, 72) - 0.5) * 1.1, r = s * (0.55 + 0.6 * hash(i * 7 + j, 73)); const x = Math.cos(a) * r, y = Math.sin(a) * r * (0.6 + hash(i, 74)); j ? sh.lineTo(x, y) : sh.moveTo(x, y); } sh.closePath();
   return outline(mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.004, bevelEnabled: false }), GLASS, { cast: false }), 0.0035); }
 
+// ---------------------------------------------------------------- the last black hole: shadow, photon ring, the far side of the disk
+// bent over the top (and a thin arc under it), the near side of the disk crossing in front. Units: the shadow radius.
+function blackHole() {
+  const g = new THREE.Group();
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshBasicMaterial({ color: '#000000', fog: false, toneMapped: false })); hole.renderOrder = 2; g.add(hole);
+  const S = 4.6, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { uB: { value: PAR('bhB', 1) }, uI: { value: PAR('bhI', 0.1) } },
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uB, uI; varying vec2 vP;
+      vec3 heat(float k){ vec3 c = mix(vec3(0.5,0.05,0.03), vec3(1.0,0.4,0.08), smoothstep(0.0,0.35,k)); c = mix(c, vec3(1.0,0.76,0.32), smoothstep(0.35,0.7,k)); return mix(c, vec3(1.0,0.97,0.88), smoothstep(0.72,1.0,k)); }
+      void main(){
+        float x = vP.x, y = vP.y, r = length(vP), up = y / max(r, 1e-3);
+        float dop = 1.0 + 0.3 * (-x / max(r, 1e-3));
+        vec3 col = vec3(0.0);
+        col += vec3(1.0, 0.97, 0.9) * exp(-pow((r - 1.03) / 0.022, 2.0)) * ${PAR('bhPR', 2.2).toFixed(2)};   // photon ring
+        float w = 0.1 + ${PAR('bhW', 0.5).toFixed(2)} * pow(max(up, 0.0), 0.75), s = (r - 1.06) / w;       // the far side of the disk, bent over the top
+        float arc = (s > 0.0 && s < 1.0) ? (1.0 - 0.55 * s) * smoothstep(0.0, 0.05, s) * smoothstep(1.0, 0.86, s) : 0.0;
+        float sq = mix(s, floor(s * 3.0 + 0.5) / 3.0, 0.5); col += heat(${PAR('bhH', 0.72).toFixed(2)} - 0.5 * sq) * arc * ${PAR('bhA', 1.0).toFixed(2)} * dop;
+        float e = length(vec2(x, y / uI)), d = (e - 1.22) / (3.9 - 1.22);                          // the disk, nearly edge-on
+        float disk = (d > 0.0 && d < 1.0) ? (1.0 - 0.75 * d) * smoothstep(0.0, 0.03, d) * smoothstep(1.0, 0.8, d) : 0.0;
+        if (r < 1.0 && y > 0.0) disk = 0.0;
+        float dq = mix(d, floor(d * 3.0 + 0.5) / 3.0, 0.5); col += heat(${PAR('bhH2', 0.85).toFixed(2)} - 0.65 * dq) * disk * ${PAR('bhD', 1.1).toFixed(2)} * dop;
+        col += vec3(0.62, 0.28, 0.72) * ${PAR('bhG', 0.12).toFixed(2)} * exp(-max(r - 1.0, 0.0) / 0.9) * step(1.0, r);        // purple glow
+        col *= smoothstep(${S.toFixed(1)}, ${(S * 0.8).toFixed(2)}, r);
+        gl_FragColor = vec4(col * uB, 1.0); }` });
+  const em = new THREE.Mesh(new THREE.PlaneGeometry(2 * S, 2 * S), m); em.renderOrder = 3; em.position.z = 0.03; g.add(em); // in front of the shadow (no z-fighting)
+  return g;
+}
+
 export async function build(ctx) {
   const { scene } = ctx;
   const O = { s: V(0, 0, 0), m: V(0, 0, 0) }, G = { s: new THREE.Group(), m: new THREE.Group() }; scene.add(G.s, G.m);
   const W3 = (s, x, y, z) => V(O[s].x + x, O[s].y + y, O[s].z + z);
   const S = makeCamera(ctx, W3), P = people(ctx, { O, W3 });
   const { guy, headW, reach } = P;
-  const fx = IK.fxPool(scene, 300, 4), spr = fx.spr;
+  const fx = IK.fxPool(scene, 300, 4);
   const A = (T, o = {}) => S.aim(T, { ...o, sx: SX(o.sx ?? 0.5) });
   const basis = (fr) => { const f = V(...fr.look).sub(V(...fr.pos)).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(), u = r.clone().cross(f); return { f, r, u }; };
   const dirAt = (fr, sx, sy) => { const { f, r, u } = basis(fr), th = TAN(fr.fov ?? 40); return f.clone().addScaledVector(r, (sx - 0.5) * 2 * th * 16 / 9).addScaledVector(u, (0.5 - sy) * 2 * th).normalize(); };
@@ -183,27 +249,7 @@ export async function build(ctx) {
   for (const m of [...you.torso.children]) if (m.isMesh && m.geometry?.parameters?.width === 0.012 && m.geometry.parameters.height === 0.42) m.visible = false;
   const space = IK.spaceSky(scene, { seed: 23, stars: 1400, top: '#1c1650', mid: '#120e36', bottom: '#0c0a28', nebula: ['#5a2a9a', '#3a2a8a', '#6a2a8a'] });
   const neb = IK.nebula(R, { pos: [0, 0, 0], size: 420, colors: ['#6a2aa8', '#3a2a9a', '#8a3a9a'], op: PAR('nebOp', 0.1), seed: 5 });
-  const bh = new THREE.Group(); R.add(bh);
-  {
-    const ringM = (inner, outer, c0, c1, op = 1) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { uI: { value: inner }, uO: { value: outer } },
-      vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uI, uO; varying vec2 vP; void main(){ float r = length(vP); float s = clamp((r - uI) / (uO - uI), 0.0, 1.0);
-        float a = smoothstep(0.0, 0.08, s) * (1.0 - smoothstep(0.55, 1.0, s)); vec3 c = mix(vec3(${c0}), vec3(${c1}), smoothstep(0.0, 0.6, s)); gl_FragColor = vec4(c * a * ${op.toFixed(2)}, 1.0); }` });
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: '#000000', fog: false })); hole.renderOrder = 2; bh.add(hole);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.34, 96, 1), ringM(0.98, 1.34, '1.0, 0.98, 0.9', '1.0, 0.55, 0.16')); ring.renderOrder = 3; bh.add(ring);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(1.0, 2.6, 96, 1), ringM(1.0, 2.6, '1.0, 0.55, 0.18', '0.42, 0.16, 0.55', PAR('bhHalo', 0.28))); halo.renderOrder = 1; bh.add(halo);
-    // the thin accretion band crossing in front (a tilted ring seen almost edge-on)
-    const band = new THREE.Mesh(new THREE.RingGeometry(1.25, 2.35, 128, 1), ringM(1.25, 2.35, '1.0, 0.92, 0.75', '1.0, 0.42, 0.1', 0.9)); band.renderOrder = 4; band.material.side = THREE.DoubleSide;
-    const tiltG = new THREE.Group(); tiltG.add(band); tiltG.rotation.set(-PI / 2 + 0.16, 0, 0); tiltG.rotation.z = -0.22; bh.add(tiltG);
-    bh.userData.at = () => {};
-  }
-
-  // ---------------------------------------------------------------- the bus: front towards +z, its left side at +x (screen right)
-  const DEPTH = PAR('depth', 0.5); // you, in front of the deepest point of the dent
-  const busG = new THREE.Group(); R.add(busG);
-  const bus = crashBus(); busG.add(bus);
-  bus.rotation.y = -PI / 2; bus.position.set(ZC, 0, -(FR - DEPTH)); // local (FR - DEPTH, 0, ZC) -> world origin
-  busG.rotation.set(PAR('bx', 0.0), PAR('by', 0.0), PAR('bz', 0.0));
+  const bh = blackHole(); R.add(bh);
 
   // ---------------------------------------------------------------- your face: bored to death of this (thicker strokes)
   you.drawFace = function (args) {
@@ -226,10 +272,9 @@ export async function build(ctx) {
     ctx2.globalAlpha = 0.7; ctx2.beginPath(); ctx2.ellipse(cx + 128, my - 30, 52, 40, 0, 0, PI * 2); ctx2.fill(); ctx2.globalAlpha = 1;
     this.faceTex.needsUpdate = true;
   };
-  const cheek = outline(mesh(new THREE.SphereGeometry(0.13, 24, 16), toonMat('#f3cdb4')), 0.01); you.head.add(cheek);
-  cheek.position.set(PAR('chx', 0.2), PAR('chy', -0.16), PAR('chz', 0.27)); cheek.visible = PAR('cheek', 0) > 0;
 
-  // ---------------------------------------------------------------- pose: leaning back on the dent, hands in the pouch
+  // ---------------------------------------------------------------- pose: leaning back on the dent; the left hand on the hip (elbow
+  // out: a clean triangle against the bus, «¿en serio?»), the right hand in the kangaroo pocket
   const armR = you.arms.find((a) => a.side < 0), armL = you.arms.find((a) => a.side > 0);
   const handOf = (a) => a.el.children.find((ch) => ch.isMesh && ch.geometry.parameters && Math.abs((ch.geometry.parameters.radius || 0) - 0.075) < 1e-4);
   function pose(t, v = {}) {
@@ -237,8 +282,10 @@ export async function build(ctx) {
       headRoll: v.roll ?? PAR('hr', -0.14), headPitch: v.hp ?? PAR('hp', 0.04), headYaw: v.hy ?? PAR('hy', 0.5) });
     you.drawFace({ look: v.look || [0, 0], lid: v.lid, browY: v.browY }); you._fk = 'custom';
     you.root.updateMatrixWorld(true);
-    if (PAR('cross', 1) > 0) { for (const a of [armR, armL]) { const h = handOf(a); if (h) h.visible = true; } P.crossArms(you, 1); }
-    else for (const [a, s] of [[armR, -1], [armL, 1]]) { const p = you.torso.localToWorld(V(s * PAR('pkx', 0.11), PAR('pky', 0.22), 0.24)); reach(you, s, p, { pole: [s * PAR('px', 0.3), PAR('py2', -0.6), PAR('pz', -1)] }); const h = handOf(a); if (h) h.visible = false; }
+    const pk = you.torso.localToWorld(V(-PAR('pkx', 0.1), PAR('pky', 0.2), 0.22)); reach(you, -1, pk, { pole: [-0.3, -0.6, -1] }); const hR = handOf(armR); if (hR) hR.visible = false;
+    const bt = you.torso.localToWorld(V(PAR('bx2', 0.3), PAR('by2', 0.14), PAR('bz2', 0.05)));
+    reach(you, 1, bt, { pole: [PAR('bpx', 1), PAR('bpy', 0.1), PAR('bpz', -0.25)] }); const hL = handOf(armL); if (hL) hL.visible = true;
+    you.root.updateMatrixWorld(true);
   }
 
   // ---------------------------------------------------------------- framings
@@ -252,49 +299,119 @@ export async function build(ctx) {
   if (PAR('wide', 0) > 0) FRM.a = A(HEAD, { d: PAR('wide', 9), yaw: PAR('yaw', 0.8), pitch: PAR('pitch', -0.26), sx: 0.5, sy: 0.5, fov: 50 });
   FRM.m = FRM.a;
   const still = (fr, set = 's') => S.cams(set, [S.move(fr, fr, { ease: 'io' })]);
+  const FA = PAR('wide', 0) > 0 ? A(HEAD, { d: PAR('d', 2.25), yaw: PAR('yaw0', 0.74), pitch: PAR('pitch0', -0.2), sx: PAR('sx', 0.672), sy: PAR('sy', 0.435), fov: PAR('fov', 55) }) : FRM.a;
 
-  // the cracks radiate from the point of the windscreen right behind your head (seen from this camera)
-  function aimCracks(fr) {
-    bus.updateMatrixWorld(true);
-    const Pl = bus.worldToLocal(V(...fr.pos)), Hl = bus.worldToLocal(headW(you)), xp = FR - 0.3 - 0.45;
-    const k = (xp - Pl.x) / (Hl.x - Pl.x), y = Pl.y + (Hl.y - Pl.y) * k, z = Pl.z + (Hl.z - Pl.z) * k;
-    drawCracks(0.5 - z / (WD - 0.2), (3.0 - y) / 1.9);
+  // ---------------------------------------------------------------- the bus: front towards +z, its left side at +x (screen right)
+  const DEPTH = PAR('depth', 0.5); // you, in front of the deepest point of the dent
+  const busG = new THREE.Group(); R.add(busG);
+  const bus = new THREE.Group(); busG.add(bus);
+  bus.rotation.y = -PI / 2; bus.position.set(ZC, 0, -(FR - DEPTH)); // local (FR - DEPTH, 0, ZC) -> world origin
+  busG.rotation.set(0, PAR('by', 0.0), 0); busG.updateMatrixWorld(true);
+  // the hit: the glass point seen at screen (icx, icy) of the main framing, right behind your shoulder
+  {
+    const o = V(...FA.pos), dw = dirAt(FA, PAR('icx', 0.548), PAR('icy', 0.53)), oL = bus.worldToLocal(o.clone()), pL = bus.worldToLocal(o.clone().add(dw)), dL = pL.sub(oL);
+    let xp = FR - 0.3 - 0.4, y = 1.4, z = ZC;
+    for (let k = 0; k < 4; k++) { const kk = (xp - oL.x) / dL.x; y = oL.y + dL.y * kk; z = oL.z + dL.z * kk; xp = FR + field(FR, y, z)[0]; }
+    IMP.y = Math.max(1.2, y); IMP.z = z; IMP.on = true;
+  }
+  crashBus(bus);
+  // where the star is drawn on the windscreen texture (u across from +z to -z, v down from the top at y 3.0)
+  drawCracks(0.5 - IMP.z / (WD - 0.2), (3.0 - IMP.y) / 1.9);
+
+  // ---------------------------------------------------------------- the floating street under the bus nose, its wheel and you
+  const street = new THREE.Group(); busG.add(street);
+  {
+    const bx0 = ZC - 1.275, bx1 = ZC + 1.275; // the bus across world x
+    const top = toonMat('#ffffff', { map: ASPH });
+    // the main chunk's top: asphalt with the zebra crossing in front of the bus (you stand on it), the yellow bus-stop line
+    const X0 = bx0 - 1.5, X1 = bx1 + 3.5, Z0 = -8.5, Z1 = 3.0, PX = 180;
+    const topT = tex(Math.round((X1 - X0) * PX), Math.round((Z1 - Z0) * PX), (c, W, H) => {
+      c.fillStyle = c.createPattern(ASPH.image, 'repeat'); c.save(); c.scale(PX / 512 * 3.3, PX / 512 * 3.3); c.fillRect(0, 0, W, H); c.restore();
+      const toC = (x, z) => [(x - X0) * PX, (Z1 - z) * PX];
+      c.fillStyle = PARS('zeb', '#d4cfc2'); for (let i = 0; i < PAR('nZeb', 5); i++) { const [a, b] = toC(bx0 + 0.1 + i * 1.0, PAR('zebZ1', 0.45)), [e, f] = toC(bx0 + 0.6 + i * 1.0, PAR('zebZ0', -0.6)); c.fillRect(a, b, e - a, f - b); }
+      c.fillStyle = '#e8c21a'; { const [a] = toC(bx1 + PAR('ylx', -0.2), 0), [e, f] = toC(bx1 + PAR('ylx', -0.2) + PAR('ylw', 0.14), PAR('kz', 0.55)); c.fillRect(a, f, e - a, H - f); }
+      for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(40,40,44,0.25)'; c.fillRect(hash(i, 31) * W, hash(i, 32) * H, 3, 3); } });
+    topT.repeat.set(1 / (X1 - X0), 1 / (Z1 - Z0)); topT.offset.set(-X0 / (X1 - X0), -Z0 / (Z1 - Z0));
+    const topM = toonMat('#ffffff', { map: topT });
+    // the main chunk: from behind the front wheel to a broken edge in front of you; the screen-left end crumbles away
+    const pts = [];
+    const ring = [[bx1 + PAR('slR', 2.6), -7.5], [bx1 + PAR('slR', 2.6) + 0.2, -3], [bx1 + PAR('slR', 2.6) - 0.1, 0.4], [bx1 + 1.6, PAR('slF', 2.2)], [0.6, PAR('slF', 2.2) + 0.25], [-0.45, PAR('slF', 2.2) - 0.5],
+      [-1.2, PAR('slF3', 1.05)], [-1.95, PAR('slF4', 0.78)], [bx0 + 0.3, PAR('slF2', 0.42)], [bx0 - PAR('slL', 0.3), 0.2], [bx0 - PAR('slL', 0.3) - 0.1, -1.6], [bx0 - 0.6, -3.2], [bx0 - 0.9, -7.5]];
+    for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length]; for (let k = 0; k < 4; k++) { const u = k / 4, j = (hash(i * 4 + k, 81) - 0.5) * 0.36; const ex = a[0] + (b[0] - a[0]) * u, ez = a[1] + (b[1] - a[1]) * u, nx = -(b[1] - a[1]), nz = b[0] - a[0], nl = Math.hypot(nx, nz) || 1; pts.push([ex + nx / nl * j, ez + nz / nl * j]); } }
+    const main = slab(pts.map(([x, z]) => [x, z]), PAR('slD', 0.9), topM); street.add(main);
+    // under it: hanging rock (the underside is never flat)
+    for (let i = 0; i < 26; i++) { const p = pts[Math.floor(hash(i, 82) * pts.length)], k = 0.25 + 0.55 * hash(i, 83), x = p[0] * (1 - k) + (bx0 + bx1) / 2 * k, z = p[1] * (1 - k) + -2.5 * k;
+      const r = 0.35 + 0.5 * hash(i, 84), rk = outline(mesh(new THREE.DodecahedronGeometry(r, 0), toonMat(hash(i, 85) > 0.4 ? '#5a3e2c' : '#6e4e36')), 0.01); rk.position.set(x, -0.8 - r * 0.6, z); rk.scale.set(1, 1.5 + hash(i, 86), 1); rk.rotation.set(hash(i, 87) * 3, hash(i, 88) * 3, 0); street.add(rk); }
+    // the kerb and the pavement along the visible side of the bus (the bus stop), a white lane line on the other side
+    const kx = bx1 + PAR('kerb', 0.55);
+    const kerb = box(0.22, 0.17, 9.6, '#d8d4cc', kx, 0.085, -3.0, 0.006); street.add(kerb);
+    const pave = mesh(new THREE.BoxGeometry(2.2, 0.15, 9.6), toonMat('#b8b0a2')); pave.position.set(kx + 1.2, 0.075, -3.0); street.add(outline(pave, 0.008));
+    for (let i = 0; i < 6; i++) street.add(box(0.012, 0.01, 9.6, '#8a8478', kx + 0.3 + i * 0.35, 0.152, -3.0, 0));
+    for (let i = 0; i < 26; i++) street.add(box(2.1, 0.01, 0.012, '#8a8478', kx + 1.2, 0.152, 1.5 - i * 0.35, 0));
+    // the pavement in front of the nose: a raised kerb stone, square tiles, broken off where the street breaks off
+    const KZ = PAR('kz', 0.55), clip = [];
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], ia = a[1] >= KZ, ib = b[1] >= KZ; if (ia) clip.push(a); if (ia !== ib) { const u = (KZ - a[1]) / (b[1] - a[1]); clip.push([a[0] + (b[0] - a[0]) * u, KZ]); } }
+    if (clip.length > 2) {
+      const PT = tex(256, 256, (c, W) => { c.fillStyle = PARS('pave', '#a49d92'); c.fillRect(0, 0, W, W); for (let i = 0; i < 900; i++) { c.fillStyle = hash(i, 61) > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; c.fillRect(hash(i, 62) * W, hash(i, 63) * W, 3, 3); }
+        c.strokeStyle = '#6e685e'; c.lineWidth = 5; for (let k = 0; k <= 2; k++) { c.beginPath(); c.moveTo(k * W / 2, 0); c.lineTo(k * W / 2, W); c.moveTo(0, k * W / 2); c.lineTo(W, k * W / 2); c.stroke(); } });
+      PT.wrapS = PT.wrapT = THREE.RepeatWrapping; PT.repeat.set(1 / 0.8, 1 / 0.8);
+      const sh = new THREE.Shape(); clip.forEach(([x, z], i) => (i ? sh.lineTo(x, z) : sh.moveTo(x, z))); sh.closePath();
+      const pv = mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.18, bevelEnabled: false, steps: 1 }), [toonMat('#ffffff', { map: PT }), toonMat('#bdb7ac')]);
+      pv.rotation.x = PI / 2; pv.position.y = 0.15; street.add(outline(pv, 0.012));
+      const ks = clip.filter((q) => Math.abs(q[1] - KZ) < 1e-6).map((q) => q[0]), k0 = Math.min(...ks) + 0.05, k1 = Math.max(...ks);
+      if (k1 > k0) street.add(box(k1 - k0, 0.035, 0.26, PARS('kerbC', '#e6e1d6'), (k0 + k1) / 2, 0.167, KZ + 0.13, 0.008));
+    }
+    // contact shadows: under the bus and under you
+    const shTex = tex(128, 128, (c, W) => { const g = c.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.6, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, W); });
+    const blob = (w, d, x, z, op = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, opacity: op })); m.rotation.x = -PI / 2; m.position.set(x, 0.015, z); m.renderOrder = 1; street.add(m); return m; };
+    blob(WD + 0.9, 12.5, ZC, -5.5, 0.95); blob(0.9, 0.7, 0, 0.05, 0.9); blob(1.0, 1.3, bx1 - 0.1, -1.8, 0.9);
+    // crumbs breaking off the screen-left end, drifting towards the black hole
+    for (let i = 0; i < PAR('nCh', 7); i++) { const k = i / 6, cx = bx0 - PAR('slL', 0.45) - 0.35 - k * PAR('chS', 1.6) - hash(i, 91) * 0.3, cz = 0.4 - k * 1.6 + (hash(i, 92) - 0.5) * 1.2, r = PAR('chR', 0.3) * (1 - 0.55 * k) * (0.6 + 0.6 * hash(i, 93));
+      const ch = slab(jagged(0, 0, r, r * 0.8, 7, 100 + i, 0.25), r * 0.9, top); ch.position.set(cx, -0.25 - k * 1.1 - hash(i, 94) * 0.4, cz); ch.rotation.set(PI / 2 + (hash(i, 95) - 0.5) * 0.9, (hash(i, 96) - 0.5) * 0.5, (hash(i, 97) - 0.5) * 0.9); street.add(ch); }
   }
 
+  // ---------------------------------------------------------------- your face: the camera, the hit
   function cosmos(fr, t, o = {}) {
-    const bs = o.bh ?? [0.195, 0.785], d = 400, p = spot(fr, bs[0], bs[1], d); bh.position.copy(p);
+    const bs = o.bh ?? [PAR('bhx', 0.17), PAR('bhy', 0.86)], d = 400, p = spot(fr, bs[0], bs[1], d); bh.position.copy(p);
     neb.position.copy(spot(fr, PAR('nbx', 0.18), PAR('nby', 0.62), 700));
-    const rpx = (o.bhR ?? PAR('bhR', 40)) / 720, rad = rpx * 2 * d * TAN(fr.fov); bh.scale.setScalar(rad); bh.userData.at(t);
-    bh.lookAt(V(...fr.pos));
+    const rpx = (o.bhR ?? PAR('bhR', 68)) / 720, rad = rpx * 2 * d * TAN(fr.fov); bh.scale.setScalar(rad);
+    bh.lookAt(V(...fr.pos)); bh.rotateZ(PAR('bhRoll', -0.12));
   }
-  // glass, bolts and nuts flying out of the impact towards the camera (never over the face, the text or the duration box)
+  // glass flying out of the hit (from behind your shoulder) and bouncing on it; nothing over the face, the text or the duration
   const debris = [];
-  for (let i = 0; i < PAR('nSh', 18); i++) debris.push({ o: shard(i, 0.022 + 0.026 * hash(i, 75)), kind: 'shard' });
+  for (let i = 0; i < PAR('nSh', 14); i++) debris.push({ o: shard(i, 0.022 + 0.026 * hash(i, 75)), kind: 'shard' });
   for (let i = 0; i < PAR('nBo', 1); i++) debris.push({ o: bolt(), kind: 'bolt' });
-  for (let i = 0; i < PAR('nNu', 2); i++) debris.push({ o: nut(), kind: 'nut' });
+  for (let i = 0; i < PAR('nNu', 1); i++) debris.push({ o: nut(), kind: 'nut' });
+  const onSh = []; for (let i = 0; i < PAR('nOn', 5); i++) { const s = shard(40 + i, 0.024 + 0.014 * hash(i, 76)); R.add(s); onSh.push(s); }
   for (const d of debris) R.add(d.o);
   function scatter(fr, t, o = {}) {
     const face = proj(fr, headW(you)), hr = 0.5 * 0.5 / (face[2] * TAN(fr.fov));
-    const TB = o.textBox || [0, 0, 0.45, 0.58];
+    const TB = o.textBox || [0, 0, 0.47, 0.62];
     const ok = (sx, sy) => { const ex = (sx - face[0]) * 16 / 9 / (hr * 1.25), ey = (sy - face[1] + 0.03) / (hr * 1.3); if (ex * ex + ey * ey < 1) return false;
       if (sx > 0.86 && sy > 0.84) return false; if (sx < TB[2] && sy < TB[3]) return false;
       if (Math.abs(sx - face[0]) < hr * 9 / 16 * 1.25 && sy > face[1]) return false; // the torso
-      return sx > 0.4 && sx < 0.95 && sy > 0.06 && sy < 0.92; };
+      return sx > 0.4 && sx < 0.95 && sy > PAR('dTop', 0.26) && sy < 0.86; };
+    const ic = [PAR('icx', 0.548), PAR('icy', 0.53)];
     debris.forEach((dd, i) => { let placed = false; dd.o.visible = false;
-      for (let tries = 0; tries < 60 && !placed; tries++) { const k = i * 53 + tries * 7;
-        const d = 0.6 + 1.2 * Math.pow(hash(k, 1), 0.8), ang = hash(k, 2) * PI * 2, rs = (0.22 + 0.5 * hash(k, 3)) * (1.6 - d * 0.4);
-        const sx = face[0] + Math.cos(ang) * rs * 9 / 16, sy = face[1] - Math.sin(ang) * rs * 0.9;
+      for (let tries = 0; tries < 80 && !placed; tries++) { const k = i * 53 + tries * 7;
+        const d = 1.0 + 0.9 * Math.pow(hash(k, 1), 0.8), ang = PI * (0.35 + 0.95 * hash(k, 2)), rs = (0.06 + 0.26 * Math.pow(hash(k, 3), 0.7));
+        const sx = ic[0] + Math.cos(ang) * rs * 9 / 16, sy = ic[1] - Math.sin(ang) * rs;
         if (!ok(sx, sy)) continue;
         dd.o.position.copy(spot(fr, sx, sy, d)); dd.o.visible = true; placed = true;
         const sc = (dd.kind === 'shard' ? 0.8 + 0.8 * hash(k, 4) : PAR('mSc', 0.55) * (0.9 + 0.3 * hash(k, 4)));
         dd.o.scale.setScalar(sc * (o.debrisScale ?? 1)); dd.o.rotation.set(hash(k, 5) * 6.28, hash(k, 6) * 6.28, hash(k, 7) * 6.28); } });
+    // on the right shoulder: a few bits bouncing up off it (and one landed), with a glint each
+    { const sh = proj(fr, you.torso.localToWorld(V(-0.25, 0.7, 0.05))), dd = sh[2] - PAR('shD', 0.25);
+      const P2 = [[788, 433, 1.2], [814, 437, 0.85], [752, 424, 1.1], [733, 452, 1.0], [712, 478, 0.85]];
+      onSh.forEach((s, i) => { const [x, y, k] = P2[i % P2.length], w = spot(fr, (x + PAR('shPx', 0)) / 1280, (y + PAR('shPy', 0)) / 720, dd);
+        s.position.copy(w); s.visible = true; s.scale.setScalar(PAR('shSc', 2.3) * k); s.rotation.set(hash(i, 79) * 6, hash(i, 80) * 6, hash(i, 81) * 6);
+        if (i > 0) fx.spr('glow', w.clone(), 0.06, { col: '#e8fbff', add: true, op: 0.7, order: 6 }); }); }
   }
   function lights(fr) {
     bus.updateMatrixWorld(true);
     { const { f, r } = basis(fr), h = headW(you); rim2.target.position.copy(h); rim2.position.copy(h).addScaledVector(f, 4).addScaledVector(r, -3.5).add(V(0, 2.5, 0)); }
-    const hl = bus.userData.heads[1].getWorldPosition(V());
-    fx.light(hl.clone().add(V(0.1, 0.1, 0.5)), '#ffd8a0', PAR('hlI', 1.6), 4.0);
-    if (PAR('inI', 0) > 0) fx.light(V(-0.2, 1.6, -1.2), '#c8f6ff', PAR('inI', 0), 3.5); // inside the bus, behind the broken windscreen
+    { const hl = bus.userData.heads[1].getWorldPosition(V()); fx.light(hl.clone().add(V(0.1, 0.1, 0.5)), '#ffd8a0', PAR('hlI', 1.6), 4.0); }
+    const h = headW(you), { r } = basis(fr); if (PAR('kI', 0) > 0) fx.light(h.clone().addScaledVector(r, -2.2).add(V(0, -0.3, 1.6)), PARS('kc', '#ffc890'), PAR('kI', 0), 5); // warm key from the hole's side
   }
 
   // mask: TÚ alone, flat white on black (for the halo in the composite)
@@ -302,18 +419,20 @@ export async function build(ctx) {
   const saved = new Map();
   const maskOn = (on) => { you.root.traverse((o) => { if (!o.isMesh) return; if (on) { if (!saved.has(o)) saved.set(o, o.material); o.material = WHITE; } else if (saved.has(o)) o.material = saved.get(o); }); };
 
-  const mk = (k, v = {}) => ({ set: k === 'm' ? 'm' : 's', cam: still(FRM[k], k === 'm' ? 'm' : 's'), dofAware: false, dof: 0.00025, maxblur: 0.003,
-    act(c) { const t = c.t, fr = FRM[k]; maskOn(k === 'm'); pose(t, v); for (const d of debris) d.o.visible = false;
-      if (k !== 'm') { aimCracks(fr); cosmos(fr, t, v); scatter(fr, t, v); lights(fr); } c.focus = headW(you);
-      if (PAR('dbg', 0)) console.warn('DBG', k, JSON.stringify(proj(fr, headW(you)).map((x) => +x.toFixed(3))), JSON.stringify(HEAD.map((x) => +x.toFixed(3))), JSON.stringify(headW(you).toArray().map((x) => +x.toFixed(3)))); } });
+  const mk = (k, v = {}) => ({ set: k === 'm' ? 'm' : 's', cam: still(FRM[k], k === 'm' ? 'm' : 's'), dofAware: false, dof: PAR('dof', 0.0001), maxblur: PAR('mb', 0.0012),
+    act(c) { const t = c.t, fr = FRM[k]; maskOn(k === 'm'); pose(t, v); for (const d of debris) d.o.visible = false; for (const s of onSh) s.visible = k !== 'm';
+      if (k !== 'm') { cosmos(fr, t, v); scatter(fr, t, v); lights(fr); } c.focus = headW(you);
+      if (PAR('dbg', 0)) { const pr = (w) => proj(fr, w).slice(0, 2).map((x, j) => Math.round(x * (j ? 720 : 1280)));
+        console.warn('DBG', k, 'head', JSON.stringify(pr(headW(you))), 'imp', JSON.stringify(pr(bus.localToWorld(V(FR, IMP.y, IMP.z)))), 'hl', JSON.stringify(bus.userData.heads.map((h) => pr(h.getWorldPosition(V())))),
+          'cornerR', JSON.stringify(pr(bus.localToWorld(V(FR, 0.5, WD / 2)))), 'cornerL', JSON.stringify(pr(bus.localToWorld(V(FR, 0.5, -WD / 2)))), 'wheel', JSON.stringify(pr(bus.localToWorld(V(FR - 2.3, 0, -WD / 2)))), 'torso', JSON.stringify([pr(you.torso.localToWorld(V(-0.3, 0.3, 0))), pr(you.torso.localToWorld(V(0.3, 0.3, 0)))]), 'onSh', JSON.stringify(onSh.map((o) => pr(o.position))), 'grid', JSON.stringify([-3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1].flatMap((x) => [-3, -2, -1, -0.5, 0, 0.5, 1, 1.5].map((z) => [x, z, ...pr(busG.localToWorld(V(x, 0.0, z)))])).filter((q) => q[2] > -50 && q[2] < 1330 && q[3] > 400 && q[3] < 760))); } } });
   const shots = { a: mk('a'), b: mk('b'), c: mk('c'), m: mk('m') };
 
-  const env = IK.spaceEnv({ key: '#ffb070', I: 2.2, rimCol: '#c8f6ff', rim: 3.2, fill: 0.6, bloom: PAR('bloom', 0.3), bloomThreshold: PAR('bth', 1.4), warm: 0.05, exposure: 1.08 });
+  const env = IK.spaceEnv({ key: '#ffb070', I: 2.2, rimCol: '#c8f6ff', rim: 3.2, fill: 0.6, bloom: PAR('bloom', 0), bloomThreshold: PAR('bth', 1.4), warm: 0.05, exposure: 1.08 });
   env.sun = ['#ffb478', PAR('keyI', 1.5), 'cam', 1, [-0.75, -0.35, -0.6]];
   env.rim = ['#c8f6ff', PAR('rimI', 4.5), 'cam', 1, [0.75, 0.45, 0.55]];
   const rim2 = new THREE.DirectionalLight('#9ae8ff', PAR('rim2', 3.0)); G.s.add(rim2, rim2.target);
   env.fill = ['#7a6ae0', PAR('fillI', 0.45), 'cam', 1, [-0.6, 0.25, 0.75]];
-  env.hemi = ['#4a4a9a', '#2a1410', PAR('hemiI', 0.4)]; env.shadows = false; env.exposure = PAR('exp', 1.0);
+  env.hemi = ['#5a5aaa', '#2a1410', PAR('hemiI', 0.4)]; env.shadows = false; env.exposure = PAR('exp', 1.0);
   const envM = { fog: ['#000000', 3000, 6000], bg: '#000000', hemi: ['#000000', '#000000', 0], sun: ['#000000', 0, [0, 1, 0]], fill: ['#000000', 0, [0, 1, 0]], rim: ['#000000', 0, [0, 1, 0]],
     exposure: 1, sat: 1, warm: 0, vig: 0, bloom: 0, bloomThreshold: 10, shadows: false, contact: 0 };
   const sets = { s: { group: G.s, env, apply: () => { space.visible = true; } }, m: { group: G.m, env: envM, apply: () => { space.visible = false; } } };
