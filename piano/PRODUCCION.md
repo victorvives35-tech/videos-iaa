@@ -220,7 +220,10 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - `microondas` (#121) «Fiesta en el microondas» — discoteca de comida con cara; el centro frío es la zona VIP. ENTREGADO (33,0 s, 25 planos). **Al usuario NO le gustó**: «siempre han de haber personas, si no queda muy robótico».
 - `bisiesto` (#122) «29 de febrero» — súper simple con porcentaje en Copacabana (Río): cumpleañero de 28 años con vela del «7», le atropella un crucero gigante; 25 % de morir porque los otros tres años ese día no existe; «Este año, sí». Personas con `lib/cast.js`. ENTREGADO (14,3 s, 12 planos).
 - `llegando` (#123) «Estoy llegando» — instrucciones absurdas bajo la Puerta de Brandeburgo (Berlín): tu amigo escribe «estoy llegando» y sigue en la cama; ① siéntate, ② acampa, ③ empadrónate, ④ forma una familia; 40 años después llega: «Perdona, tío… había tráfico»; bucle con el móvil del nieto. 16 personas con `lib/cast.js`, el protagonista envejece. ENTREGADO (31,4 s, 23 planos).
-- Siguientes: «El funcionario del semáforo» (mini-oficina dentro del semáforo), «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años).
+- 14-dic-2026, el usuario: «haz más pero más variados como la cuenta de Lo Que Pasa, más original». Tanda elegida por Claude (sin pregunta, como en las dos anteriores):
+  - `nota` (#124) «La nota de tu crush» — formato D (crush): la nota está doblada 32 veces (récord mundial: 12); cada desdoble ocupa el doble: pupitre → clase → patio → barrio → media ciudad; en el centro: «¿Me dejas un boli?».
+  - `semaforo` (#125) «El señor del semáforo» — formato E («¿A qué edad te diste cuenta de esto?»): Paco lleva 31 años dentro del semáforo cambiando las luces a mano; el botón solo le toca un timbre; el rojo largo es su desayuno; si pulsas demasiado, Paco sale y te toca a ti (bucle).
+- Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
 **Aclaración del usuario (11-dic-2026, tras el vídeo 120):** «no han de ser todas diferentes, pero no tan repetitivas; mezcla todos los estilos de vídeos desde el primero súper básico hasta ahora y ve haciendo a medida que te pida, pero todos con la calidad de ahora».
