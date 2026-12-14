@@ -43,7 +43,7 @@
       sfx: [['fanfare', 'works', .3, .7], ['creak', 'end', .1, .4]] },
     // and bites: Zoe steps in for the first hold
     { id: 'bite', music: 'romance', say: 'A little too well. Nobody voted hoodie.', hi: { HOODIE: '#ff5d5d' }, pause: 1.75, drop: ['Nobody', -.15, 2.4],
-      sfx: [['step1', 0, .1, .6], ['step2', 0, .34, .6], ['sniff', 'little', .08, .8], ['step3', 'well', .1, .5], ['step4', 'well', .32, .5], ['snap', 'Nobody', .02, .5], ['slidedown', 'voted', .0, .3], ['sad', 'hoodie', .25, .4], ['meow', 'end', -.1, .4], ['hmm', 'end', .1, .4], ['ding', 'end', .4, .4], ['vox:planb', 'end', .42], ['run', 'end', 1.35, .5]] },
+      sfx: [['step1', 0, .1, .6], ['step2', 0, .34, .6], ['sniff', 'little', .08, .8], ['step3', 'well', .1, .5], ['step4', 'well', .32, .5], ['snap', 'Nobody', .02, .5], ['slidedown', 'voted', .0, .3], ['stamp', 'hoodie', .08, .7], ['sad', 'hoodie', .3, .4], ['meow', 'end', -.1, .4], ['hmm', 'end', .1, .4], ['ding', 'end', .4, .4], ['vox:planb', 'end', .42], ['run', 'end', 1.35, .5]] },
     // Zoe solves it
     { id: 'broom', music: 'main', say: 'So they rehearse at the length of a broom.', hi: { BROOM: '#ffd23f' }, pause: 0.5,
       sfx: [['swish', 0, .15, .6], ['slap', 'rehearse', -.05, .4], ['pop', 'broom', .1, .5], ['click', 'end', .26, .6], ['boombox', 'end', .28, .9]] },
@@ -51,7 +51,7 @@
     { id: 'freeze', music: ['waltz', .8], say: 'One problem. Zoe thinks Otis can dance.', hi: { DANCE: '#ff8fc7' }, pause: 2.45,
       sfx: [['wobble', 'problem', .1, .4], ['gulp', 'Otis', .1, .6], ['vox:lead', 'end', .25], ['boing', 'end', 1.82, .4], ['thump', 'end', 2.04, .5], ['boing', 'end', 2.08, .4], ['thump', 'end', 2.3, .5]] },
     { id: 'extra', say: 'The lease covers security. Dancing costs extra.', hi: { EXTRA: '#ffd23f' }, pause: 1.25,
-      sfx: [['unroll', 0, .1, .5], ['ting', 'security', .0, .4], ['tap1', 'Dancing', .0, .6], ['tap2', 'Dancing', .22, .6], ['tap3', 'costs', .1, .6], ['cloth', 'end', .05, .6], ['plink', 'end', .5, .8], ['buzz', 'end', .8, .4]] },
+      sfx: [['unroll', 0, .1, .5], ['ting', 'security', .0, .4], ['tap1', 'Dancing', .0, .6], ['tap2', 'Dancing', .22, .6], ['tap3', 'costs', .1, .6], ['pop', 'extra', .02, .5], ['cloth', 'end', .05, .6], ['plink', 'end', .5, .8], ['buzz', 'end', .8, .4]] },
     // THE TWIST: the tenant can dance
     { id: 'dance', music: ['waltz', 1.15], say: 'One coin later, the tenant leads.', hi: { TENANT: '#9be564' }, pause: 4.05,
       sfx: [['slidedown', 'tenant', -.05, .35], ['cordpull', 'leads', .0, .7], ['gasp', 'leads', .12, .3], ['sparkle', 'leads', .3, .4], ['tap1', 'leads', 1.14, .5], ['tap2', 'leads', 1.5, .5], ['vox:right', 'end', 1.9], ['swoosh', 'end', 3.0, .5], ['sparkle', 'end', 3.2, .4]] },
