@@ -247,3 +247,13 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Planos generales**: un dron alto deja a las personas diminutas; mejor cámara baja de frente con la gente corriendo hacia cámara y la amenaza gigante centrada detrás.
 - **Plano final de bucle con grupo**: comprobar que nadie del grupo queda entre la cámara y quien sostiene el móvil (un nieto tapaba todo el plano). Los rótulos fijos (píldora del temporizador, subtítulo) marcan la zona libre: cabeza por debajo de y ≈ 420 px.
 - **`sheet.py --w`** es el ancho de CADA miniatura (una hoja de 8 columnas a `--w 320` mide 2560 px; más no se puede leer).
+
+## Datos del canal (YouTube «Zian», 14-dic-2026, vía Windsor solo lectura)
+
+- 83 vídeos subidos: 59 públicos y 24 PRIVADOS (todo el lote de madres del 10-dic, crush, mosca, tren, aparcar, abuela flota, mosquito, bisiesto, llegando, papel, chicle, praga, atrapado, luz; «puente» subido dos veces). Los privados no los ve nadie (0-6 visitas).
+- Públicos por duración (mediana de visitas, % medio visto, suscriptores): ≤16 s → 2.736, 100 %, 409 subs (n=14); 17-30 s → ~1.550, 77 %, 56 subs (n=24); ≥31 s → 1.127, 61 %, 23 subs (n=13). Correlación duración/% visto −0,77. 39 de 51 se quedan entre 900 y 2.300 visitas: es la tanda de prueba de YouTube, que solo empuja si el % visto pasa de ~100 % (bucle, se vuelve a ver).
+- Éxitos: pizza piña 25k, piano 24,5k, zurdo ballena 24k, meteorito 19,6k (todos de 15 s, 108-119 % visto, primeros días del canal), obús 11k (29 s, 90 %), elefante 9k (15 s).
+- Vistas comprometidas ≈ 55 % de las vistas: casi la mitad desliza al empezar → el gancho del primer segundo es clave.
+- Hora: casi no influye (mediana 1.205-1.362 entre 10:00, 14:00, 18:00 y 21:00 de España); 18:00 y 21:00 España algo mejores.
+- Público: España 25,5 %, México 24,2 %, Argentina 10,2 %, Colombia 8 %, Perú 6 %, Chile 4,6 %; ~73 % Latinoamérica.
+- El canal se llama «Zian» pero los vídeos dicen «DATO RARO»: conviene unificar nombre y foto (piano/perfil/).
