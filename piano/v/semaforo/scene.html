@@ -371,7 +371,7 @@ function draw(t) {
   if (t < S3) { const q = smooth(S2, S3, t); queue(t, 3); const B = BOXW();
     put(PRO, B.x + BOXN.x * 0.62, B.z + BOXN.z * 0.62, BOXA + Math.PI).stand(t, {seed: 2}); pressAt(t, PRO, 26, 'L'); PRO.armR.fk(-0.3, 0.3, 1.2); fc(PRO, t, 'rage', 1, 'panic', {at: B, tw: {sweat: 1}});
     driver1(t); fc(DRV1, t, 'sleepy'); fc(DRV2, t, 'neutral');
-    cam([lerp(4.2, 7.4, q), lerp(1.7, 4.6, q), lerp(6.6, 13.2, q)], [lerp(2.5, 1.6, q), lerp(1.4, 2.7, q), lerp(4.9, 3.2, q)], lerp(42, 44, q)); sunAt(v3(1, 0, 4), lerp(5, 10, q), [0.5, 1, 0.8]); return; }
+    cam([lerp(4.2, 5.8, q), lerp(1.7, 3.6, q), lerp(6.6, 9.8, q)], [lerp(2.5, 1.6, q), lerp(1.4, 2.9, q), lerp(4.9, 3.2, q)], lerp(42, 50, q)); sunAt(v3(1, 0, 4), lerp(5, 10, q), [0.5, 1, 0.8]); return; }
   // ---------------------------------------------------------------- S3 the giant cut-away: the panel lifts off, Paco waves
   if (t < S4) { inside(t, [1.0, 1.3, 0.5]); PANEL.visible = true; const lift = smooth(LIFT, LIFT + 0.4, t), q = smooth(S3, S4, t);
     PANEL.position.set(lift * 1.2, lift * 6.5, RD / 2 + 0.12 + lift * 1.5); PANEL.rotation.set(-lift * 0.5, 0, lift * 0.3);
@@ -559,11 +559,11 @@ window.__TOTAL = +END.toFixed(2);
 window.__CUTS = CUTS;
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1.25},
-  {f: 'sfx/bed.mp3', t: 0.0, v: 0.13, trim: 12.0, fadeOut: [11.5, 0.5]},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.1, trim: 12.0, fadeOut: [11.5, 0.5]},
   {f: 'sfx/bed.mp3', t: 11.6, v: 0.13, trim: END - 11.6, fadeOut: [END - 11.6 - 0.6, 0.6]},
-  {f: 'sfx/clicks.mp3', t: 0.0, v: 0.24, trim: HOOK2 + 0.05, fadeOut: [HOOK2 - 0.1, 0.15]},
-  {f: 'sfx/bell.mp3', t: HOOK2, v: 0.2, trim: S2 - HOOK2 + 0.1, fadeOut: [S2 - HOOK2 - 0.15, 0.25]},
-  {f: 'sfx/dunk.mp3', t: HOOK2 + 0.25, v: 0.3},
+  {f: 'sfx/clicks.mp3', t: 0.0, v: 0.1, trim: HOOK2 + 0.05, fadeOut: [HOOK2 - 0.1, 0.15]},
+  {f: 'sfx/bell.mp3', t: HOOK2, v: 0.12, trim: S2 - HOOK2 + 0.1, fadeOut: [S2 - HOOK2 - 0.15, 0.25]},
+  {f: 'sfx/dunk.mp3', t: HOOK2 + 0.25, v: 0.18},
   {f: 'sfx/traffic.mp3', t: S2, v: 0.16, trim: S3 - S2 + 0.2, fadeOut: [S3 - S2 - 0.1, 0.3]},
   {f: 'sfx/whoosh.mp3', t: S2 - 0.08, v: 0.25},
   {f: 'sfx/whoosh.mp3', t: S3 - 0.08, v: 0.25},
