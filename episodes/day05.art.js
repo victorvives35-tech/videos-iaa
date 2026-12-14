@@ -41,7 +41,7 @@
   const gymIcon = G(0, 0, 1.9, 0, R(-90, -14, 180, 28, 8, '#eef2fa', 7) + R(-150, -62, 60, 124, 14, '#ffd23f', 7) + R(90, -62, 60, 124, 14, '#ffd23f', 7) + L('M-136,-44 v88 M104,-44 v88', 'rgba(255,255,255,.6)', 8));
   const chose = c => { const wG = c.w('gym!'), i = Math.floor(c.t / .11), k = (c.t / .11) % 1;
     const pre = G(0, (k - .5) * 90, 1 - .25 * abs(k - .5), 0, i % 2 ? talkIcon : gymIcon, 1 - abs(k - .5) * 1.2);
-    return choseCard(c, { word: 'GYM', icon: gymIcon, pre, wordAt: wG }); };
+    return choseCard(c, { word: 'GYM', icon: gymIcon, pre, wordAt: wG, spin: ['TALK', 'GYM'] }); };
 
   // =====================================================================================================
   // DAY: straight into the consequence. The day plate, and he pushes the bar all the way up.
@@ -201,7 +201,7 @@
   const nobody = c => { const t = c.t, g = c.T, wN = c.w('Nobody'), wT = c.w('talk.');
     return burst(540, 900, '#8f1f2c', '#b02a39', g * 1.2)
       + G(540, 520, .8 * pop(t, 0, .22) * (1 - .06 * bmp(t, wT, wT + .2)), -4, talkIcon, .95) + plateTag('TALK', 540, 530, 120, '#fff', '#8f1f2c', seg(t, .05, .2), -4) + stampBox('0 WORDS TO ZOE', 540, 742, seg(t, wT - .02, wT + .12), '#ffd23f', 60, 4).replace('rgba(255,255,255,.9)', '#15131f')
-      + `<ellipse cx="540" cy="1728" rx="230" ry="30" fill="#0b0a1a" opacity=".35"/>` + G(540, 1720, .9, 0, O5(q => ({ ...act(q, [[0, 'shut'], [wN, 'awkward', .2], [wT + .1, 'sad', .2]]), ...A.gaze(q, [[0, 'cam'], [wT, [0, -1500]], [wT + .5, 'cam']]), armL: 'limp', armR: 'limp', ...A.slump(q, wT), 'red+h': .35 }), c) + shFly(g, { arms: 'hips' })); };
+      + G(540, 1930, 1.12, 0, O5(q => ({ ...act(q, [[0, 'shut'], [wN, 'awkward', .2], [wT + .1, 'sad', .2]]), ...A.gaze(q, [[0, 'cam'], [wT, [0, -1500]], [wT + .5, 'cam']]), armL: 'limp', armR: 'limp', ...A.slump(q, wT), 'red+h': .35 }), c) + shFly(g, { arms: 'hips' })); };
 
   // =====================================================================================================
   // JUMP: he nods (it is all he has). Zoe takes a run-up.
@@ -231,12 +231,12 @@
       q => ({ up: 1 - pull(q) + .1 * ring2(q - wA - .3, 26, 7) + .12 * ring2(q - wS + .02, 26, 7), sh: pull(q) > .02 ? 8 : 0, bar: 0, flyO: { arms: q > wS ? 'hips' : 'cross', shades: q > wS ? .5 : 1 } }))));
     // Zoe hops down on the right, calls it a date, high-fives the hand that cannot leave
     const zx = 930;
-    Ls.add(G(0, 1690, .95, 0, zoe(q => ({ ...act(q, [[0, 'happy'], [wA, 'think', .2], [wS, 'happy', .2], [tV, 'ecstatic', .15]]), talk: c.say('tomorrow'), ...A.gaze(q, [[0, [-400, -900]], [tHi + .3, 'cam']]), hop: -70 * bmp(q, 0, .3), sq: 1 - .08 * bmp(q, .3, .5), ...(q < tHi + .3 ? { x: lerp(zx, zx - 150, sm(q, tHi - .35, tHi)) / .95 } : A.walkTo(q, tHi + .3, tHi + 1.1, (zx - 150) / .95, 1500 / .95, { face: 0 })),
-      armR: 'down', armL: AK(q, [[0, 'down'], [tHi - .35, 'down'], [tHi - .12, 'wave'], [tHi, [262, -600, 300, -812], eo], [tHi + .25, 'down']]), handL: 'open', tip: .8 * bmp(q, tHi - .15, tHi + .2) }), c)));
+    Ls.add(G(0, 1690, .95, 0, zoe(q => ({ ...act(q, [[0, 'happy'], [wA, 'think', .2], [wS, 'happy', .2], [tV, 'ecstatic', .15]]), talk: c.say('tomorrow'), ...A.gaze(q, [[0, [-400, -900]], [tHi + .3, 'cam']]), ...(q < tHi + .3 ? { x: lerp(zx, zx - 60, sm(q, tHi - .35, tHi)) / .95 } : A.walkTo(q, tHi + .3, tHi + 1.1, (zx - 60) / .95, 1500 / .95, { face: 0 })),
+      armR: 'down', armL: AK(q, [[0, 'down'], [tHi - .35, 'down'], [tHi - .16, [250, -420, 280, -440]], [tHi, [236, -690, 204, -900], eo], [tHi + .08, [236, -690, 204, -900]], [tHi + .34, 'down']]), handL: 'open', hop: -70 * bmp(q, 0, .3) - 80 * bmp(q, tHi - .2, tHi + .2), sq: 1 - .08 * bmp(q, .3, .5) - .08 * bmp(q, tHi - .36, tHi - .2), tip: .8 * bmp(q, tHi - .15, tHi + .2) }), c)));
     Ls.add(impact(OSt[0] + 232, OSt[1] - 936, seg(t, tHi, tHi + .25), 1.5, '#ffd23f'), 'front');
     return shot(c, [[0, 560, 940, 1]], Ls, { free: 1, shake: [wL - .03, .25, 10] })
       + (t > wL - .03 && t < wA - .1 ? G(0, 0, 1, 0, ono('CLICK', 440, 500, 110, '#ffd23f', { rot: -6, sc: pop(t, wL - .03, .2) })) : '')
-      + (t > wS - .02 && t < tV + .1 ? ringTag('LOCKED', 150, 1130, { ring: [OSt[0] + 20, OSt[1] - 478 - 20, 190], k: seg(t, wS - .02, wS + .14), t: c.T, size: 64, col: '#ff5d5d', rot: 4 }) : ''); };
+      + (t > wS - .02 && t < tV + .1 ? ringTag('LOCKED', 164, 1130, { ring: [OSt[0] + 20, OSt[1] - 478 - 20, 190], k: seg(t, wS - .02, wS + .14), t: c.T, size: 64, col: '#ff5d5d', rot: 4 }) : ''); };
 
   // =====================================================================================================
   // THE VOTE: split screen, each side acts its option with the arms still up.
@@ -248,18 +248,19 @@
   const vB = lit => c => { const g = c.T;
     return R(-230, -6, 460, 34, 16, '#b07be0', 7) + O5(q => ({ expr: lit ? 'dreamy' : 'calm', ...stuckPose(q), 'footL+y': [0, -150], 'footL+x': [70, 0], 'sweat+s': 1, 'blush+s': 1, lean: lit ? 3 * sin(q * 3) : 0, 'red+h': .2 }), c) + stink(g, 0, -540, 3, '#a6e05a', 150) + G(-250, -820, 1, 0, steamLines(g)) + G(250, -820, 1, 0, steamLines(g + .4)); };
   const steamLines = g => [0, 1].map(i => { const k = (g * .6 + i * .5) % 1; return `<path d="M${i * 44 - 22},${f(-k * 120)} q20,-20 0,-44 q-20,-22 0,-44" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity="${f(sin(k * PI) * .7)}"/>`; }).join('');
-  const VOTE = lit => ({ a: { word: 'CRACK', sub: 'CHAD POPS THEM BACK', draw: vA(lit === 1), s: .6 }, b: { word: 'YOGA', sub: "ZOE'S HOT CLASS. SAME HOODIE.", draw: vB(lit === 2), s: .6 }, lit, footY: 1420 });
+  const VS = .8, VF = 1620;                                                                       // the figures: scale and floor line (the captions run over their legs, as in the format)
+  const VOTE = lit => ({ a: { word: 'CRACK', sub: 'CHAD POPS THEM BACK', draw: vA(lit === 1), s: VS }, b: { word: 'YOGA', sub: "ZOE'S CLASS. SAME HOODIE.", draw: vB(lit === 2), s: VS }, lit, footY: VF, subSize: 46, orY: 1290 });
   const choice = c => voteSplit(c, { ...VOTE(0), k: c.t / .45 }) + (c.t < .12 ? `<rect width="${W}" height="${H}" fill="#fff" opacity="${f(1 - c.t / .12)}"/>` : '');
   const optA = c => voteSplit(c, VOTE(1));
   const optB = c => voteSplit(c, VOTE(2));
   // OUTRO: both futures wait. The tenant lands on one nose with the swatter. Guess what happens to an itch.
-  const outro = c => { const t = c.t, g = c.T, wNo = c.w('nose'), wI = c.w('itches.'), e = c.end, tUp = e + .5, V = VOTE(0), nx = 270, ny = 1420 - 640 * .6;
+  const outro = c => { const t = c.t, g = c.T, wNo = c.w('nose'), wI = c.w('itches.'), e = c.end, tUp = e + .5, V = VOTE(0), nx = 270, ny = VF - 640 * VS, FS = 2.3 * VS, SW = .78 * VS;
     const itch = lit => cc => O5(q => ({ ...act(q, [[0, 'worried'], [wNo, 'nervous', .15], [wI, 'frustrated', .15], [tUp, 'scared', .12]]), ...stuckPose(q, q > wI ? 5 : 0), cross: lit ? 15 * sm(q, wI - .1, wI + .1) : 0, look: lit && q > wNo ? [0, 6] : [0, -6], 'sweat+s': 1, 'red+h': .3, 'trem+s': q > wI ? .8 : 0 }), cc);
     const fp = q => { const u = eio(seg(q, wNo - .1, wI + .1)); return [lerp(-80, nx, u) + sin(u * 10) * 40 * (1 - u), lerp(700, ny - 30, u) - sin(u * PI) * 120]; }, landed = t > wI + .1, wind = eo(seg(t, tUp, tUp + .3)), smack = 0;
-    const flyS = t < wNo - .1 ? '' : !landed ? trail(fp, t, 2.6, { arms: 'reins' }) + G(...fp(t), .34, 20, G(40, 60, 1, 0, swatter('#ff5d5d', 0))) : G(nx + 34, ny - 40, .34, lerp(20, -52, wind) + (wind >= 1 ? sin(g * 30) * 3 : 0), G(0, 60, 1, 0, swatter('#ff5d5d', -.3 * wind))) + tenantFly(nx, ny - 30, 2.6, t, { stand: 1, shades: 1, arms: 'reins', sq: bmp(t, wI + .1, wI + .22) });
+    const flyS = t < wNo - .1 ? '' : !landed ? trail(fp, t, FS, { arms: 'reins' }) + G(...fp(t), SW, 20, G(40, 60, 1, 0, swatter('#ff5d5d', 0))) : G(nx + 34 * VS / .6, ny - 40 * VS / .6, SW, lerp(20, -52, wind) + (wind >= 1 ? sin(g * 30) * 3 : 0), G(0, 60, 1, 0, swatter('#ff5d5d', -.3 * wind))) + tenantFly(nx, ny - 30, FS, t, { stand: 1, shades: 1, arms: 'reins', sq: bmp(t, wI + .1, wI + .22) });
     return voteSplit(c, { ...V, a: { ...V.a, draw: itch(1) }, b: { ...V.b, draw: cc => R(-230, -6, 460, 34, 16, '#b07be0', 7) + itch(0)(cc) } }) + flyS
-      + (t > tUp + .3 ? G(nx + 150, ny - 250, 1, 0, star4(0, 0, 1.2 + .3 * sin(g * 12), '#fff', g * 200)) : '')
-      + (t > e + .9 ? G(540, 322, .27 * eo(seg(t, e + .9, e + 1.1)), 0, wordmark(0, 0, 1, { k: seg(t, e + .9, e + 1.3), t: g })) : ''); };
+      + (t > tUp + .3 ? G(nx + 190, ny - 330, 1.3, 0, star4(0, 0, 1.2 + .3 * sin(g * 12), '#fff', g * 200)) : '')
+      + (t > e + .9 ? G(540, 1470, .62 * eo(seg(t, e + .9, e + 1.1)), 0, wordmark(0, 0, 1, { k: seg(t, e + .9, e + 1.3), t: g })) : ''); };
 
   // temporary stat bars under the scoreboard (ui.js hudArcade reads this)
   const bars = c => { const t = c.t;

@@ -328,8 +328,10 @@
   // choseCard(c, { word: 'GYM', label = 'YOU CHOSE:', icon: svg drawn round 0,0 (about 300 px), pre: svg shown there before the word lands, col = yellow, bg = ['#2447c9', '#2f5ae6'],
   //               t0 = 0, wordAt = t0 + .25 })      full-frame burst card with confetti: the label box drops in tilted, the word is stamped at
   //               wordAt (scene seconds), the icon pops under it. Reads in half a second: give the scene about 1.5 s.
+  //               spin: ['TALK', 'GYM'] = while the narrator is still getting to the word, yesterday's options roll through the word
+  //               slot like a slot machine (dim), slowing down into the stamp, so the box is never empty.
   // voteSplit(c, { title = 'COMMENT ONE WORD', a: { word, sub, draw: c => svg (origin at the feet), col, bg, s, tag }, b: {...},
-  //                lit: 0 both | 1 a | 2 b, k: 0..1 entrance, footY = 1392 })
+  //                lit: 0 both | 1 a | 2 b, k: 0..1 entrance, footY = 1392, subSize = 36, orY = 806 })
   //               the two-colour decision screen: title pill y 372-456, the two words y 480-640, one consequence line under each
   //               (two lines at most), the OR badge on the dividing line, each side's character acting its option. Pop captions belong
   //               in the low position on this screen (scene cap: 'low').
@@ -389,13 +391,14 @@
   function choseCard(c, o = {}) {
     const t = c.t - (o.t0 || 0); if (t < 0) return '';
     const bg = o.bg || ['#2447c9', '#2f5ae6'], col = o.col || U.brand, label = o.label || 'YOU CHOSE:', word = o.word || '', wAt = (o.wordAt == null ? (o.t0 || 0) + .25 : o.wordAt) - (o.t0 || 0), tw = t - wAt;
-    const lw = textW(label, 84, 'cap', 2), ww = textW(word, 170, 'cap', 4), w = Math.max(lw, ww) + 110, h = 330, k = t >= .22 ? 1 : back(t / .22), stamp = tw < 0 ? 0 : tw >= .16 ? 1 : eo(tw / .16), sh = tw > 0 && tw < .3 ? Math.sin(tw * 90) * 9 * (1 - tw / .3) : 0;
+    const spin = o.spin || null, lw = textW(label, 84, 'cap', 2), ww = Math.max(textW(word, 170, 'cap', 4), ...(spin || []).map(x => textW(x, 170, 'cap', 4))), w = Math.max(lw, ww) + 110, h = 330, k = t >= .22 ? 1 : back(t / .22), stamp = tw < 0 ? 0 : tw >= .16 ? 1 : eo(tw / .16), sh = tw > 0 && tw < .3 ? Math.sin(tw * 90) * 9 * (1 - tw / .3) : 0;
     let s = burst(540, 940, bg[0], bg[1], c.T * 1.5, 16);
     s += confettiBurst(tw, 540, 900, 80) + confettiBurst(tw - .12, 180, 1300, 34, 200) + confettiBurst(tw - .2, 900, 1300, 34, 300);
     if (o.pre && tw < 0) s += G(540, 1010, 1, 0, o.pre);                                   // what is on the card before the word lands (a roulette of the options)
     if (o.icon) { const ki = tw < 0 ? 0 : tw >= .3 ? 1 : back(tw / .3); s += G(540, 1010 + (1 - ki) * 60, ki * (1 + .03 * Math.sin(c.T * 7)), Math.sin(c.T * 3.2) * 6 - 14, o.icon); }
     s += qc('hud', G(540 + sh, 620, k, -5, qcBox(-w / 2, -h / 2, w, h) + `<rect x="${n1(-w / 2)}" y="${-h / 2 + 14}" width="${n1(w)}" height="${h}" rx="26" fill="${S}" opacity=".5"/><rect x="${n1(-w / 2)}" y="${-h / 2}" width="${n1(w)}" height="${h}" rx="26" fill="#15131f" stroke="${col}" stroke-width="9"/>`
-      + uiT(label, 0, -82, 84, '#fff', { ls: 2 }) + (stamp > 0 ? G(0, 62, 1 + 1.3 * (1 - stamp), 0, uiT(word, 0, 0, 170, col, { ls: 4 }), Math.min(1, stamp * 2)) : '')), label + ' ' + word);
+      + uiT(label, 0, -82, 84, '#fff', { ls: 2 }) + (stamp > 0 ? G(0, 62, 1 + 1.3 * (1 - stamp), 0, uiT(word, 0, 0, 170, col, { ls: 4 }), Math.min(1, stamp * 2))
+        : spin && t > .12 ? (() => { const per = .14, back0 = -tw / per, n = Math.ceil(back0), iw = Math.max(0, spin.indexOf(word)), i = iw + n - 1 + spin.length, kk = 1 - (back0 % 1 || 1); return `<clipPath id="ccSpin"><rect x="${n1(-w / 2 + 12)}" y="-36" width="${n1(w - 24)}" height="190"/></clipPath><g clip-path="url(#ccSpin)">` + G(0, 62 + (kk < .35 ? (kk / .35 - 1) * 150 : 0), 1, 0, uiT(spin[i % spin.length], 0, 0, 170, '#fff', { ls: 4 }), .55) + (kk < .35 ? G(0, 62 + kk / .35 * 150, 1, 0, uiT(spin[(i + 1) % spin.length], 0, 0, 170, '#fff', { ls: 4 }), .55) : '') + '</g>'; })() : '')), label + ' ' + word);
     if (tw > 0 && tw < .14) s += `<rect width="${W}" height="${H}" fill="#fff" opacity="${(.55 * (1 - tw / .14)).toFixed(2)}"/>`;
     return s;
   }
@@ -404,18 +407,18 @@
     const streaks = (x0, id) => { let d = ''; for (let i = 0; i < 16; i++) { const x = x0 + ((i * 97 + g * 26) % 640) - 60, y = (i * 263) % 1900; d += `M${n1(x)},${y} l-70,230 `; } return `<clipPath id="vs${id}"><rect x="${x0}" y="0" width="540" height="${H}"/></clipPath><path d="${d}" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".07" clip-path="url(#vs${id})"/>`; };
     let s = `<rect width="540" height="${H}" fill="${A.bg}"/><rect x="540" width="540" height="${H}" fill="${B.bg}"/>` + streaks(0, 'a') + streaks(540, 'b')
       + `<ellipse cx="270" cy="${footY - 330}" rx="250" ry="430" fill="#fff" opacity="${lit === 2 ? .03 : .09}"/><ellipse cx="810" cy="${footY - 330}" rx="250" ry="430" fill="#fff" opacity="${lit === 1 ? .03 : .09}"/>`;
-    const side = (O, cx, on, off, i) => { const kk = eo(clamp(k * 1.6 - i * .3)), size = fitSize(O.word, 440, 156, 'cap', 3), lines = wrapText(O.sub || '', 36, 'cap', 450).slice(0, 2), beat = on ? 1.06 + .03 * Math.sin(g * 9) : 1;
-      let r = `<ellipse cx="${cx}" cy="${footY + 6}" rx="190" ry="26" fill="#0b0a1a" opacity=".35"/>` + (O.draw ? G(cx, footY, (O.s || .74) * (on ? 1.04 : 1), 0, O.draw(c)) : '');
+    const side = (O, cx, on, off, i) => { const kk = eo(clamp(k * 1.6 - i * .3)), size = fitSize(O.word, 440, 156, 'cap', 3), ss = o.subSize || 36, lines = wrapText(O.sub || '', ss, 'cap', 470).slice(0, 2), beat = on ? 1.06 + .03 * Math.sin(g * 9) : 1;
+      let r = `<ellipse cx="${cx}" cy="${footY + 6}" rx="190" ry="26" fill="#0b0a1a" opacity=".35"/>` + (O.draw ? `<g clip-path="url(#vs${i ? 'b' : 'a'})">` + G(cx, footY, (O.s || .74) * (on ? 1.04 : 1), 0, O.draw(c)) + '</g>' : '');   // each figure stays in its own half
       if (off) r += `<rect x="${cx - 270}" y="0" width="540" height="${H}" fill="#0b0a1a" opacity=".38"/>`;
-      r += qc('hud', G(cx, 566 - (1 - kk) * 60, 1, 0, qcBox(-250, -96, 500, 96 + 50 + lines.length * 46) + G(0, 0, beat, 0, uiT(O.word, 0, 10, size, S, { ls: 3, sw: size * .2 }) + uiT(O.word, 0, 0, size, O.col, { ls: 3, sw: size * .16 }))
-        + lines.map((l, j) => uiT(l, 0, 122 + j * 46, 36, '#fff', { ls: 1, sw: 9 })).join(''), kk * (off ? .6 : 1)), O.word + ': ' + (O.sub || ''));
+      r += qc('hud', G(cx, 566 - (1 - kk) * 60, 1, 0, qcBox(-250, -96, 500, 96 + 50 + lines.length * (ss + 10)) + G(0, 0, beat, 0, uiT(O.word, 0, 10, size, S, { ls: 3, sw: size * .2 }) + uiT(O.word, 0, 0, size, O.col, { ls: 3, sw: size * .16 }))
+        + lines.map((l, j) => uiT(l, 0, 122 + (ss - 36) * .4 + j * (ss + 10), ss, '#fff', { ls: 1, sw: 9 })).join(''), kk * (off ? .6 : 1)), O.word + ': ' + (O.sub || ''));
       if (O.tag) r += O.tag;
       return r; };
     s += side(A, 270, lit === 1, lit === 2, 0) + side(B, 810, lit === 2, lit === 1, 1);
     s += `<path d="M540,0 V${H}" stroke="${S}" stroke-width="14"/><path d="M540,0 V${H}" stroke="${U.brand}" stroke-width="5"/>`;
     const tw = textW(title, 58, 'cap', 2) + 90, kt = eo(clamp(k * 2));
     s += qc('hud', G(540, 414 - (1 - kt) * 80, 1 + .012 * Math.sin(g * 5), 0, qcBox(-tw / 2, -42, tw, 84) + `<rect x="${n1(-tw / 2)}" y="-34" width="${n1(tw)}" height="84" rx="42" fill="${S}" opacity=".5"/><rect x="${n1(-tw / 2)}" y="-42" width="${n1(tw)}" height="84" rx="42" fill="#15131f" stroke="${U.brand}" stroke-width="6"/>` + uiT(title, 0, 0, 58, U.brand, { ls: 2 }), kt), title);
-    s += G(540, 806, eo(clamp(k * 2 - .6)) * (1 + .05 * Math.max(0, 1 - (g % 1) * 5)), 0, C(0, 0, 50, '#15131f', 6, `stroke="${U.brand}"`) + uiT('OR', 0, 1, 44, '#fff', { ls: 1 }));
+    s += G(540, o.orY || 806, eo(clamp(k * 2 - .6)) * (1 + .05 * Math.max(0, 1 - (g % 1) * 5)), 0, C(0, 0, 50, '#15131f', 6, `stroke="${U.brand}"`) + uiT('OR', 0, 1, 44, '#fff', { ls: 1 }));
     return s;
   }
 
