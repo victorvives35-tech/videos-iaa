@@ -102,7 +102,7 @@ function drawCracks(u, v) {
   });
 }
 const PLATE = IK.tex(256, 64, (c, W, H) => { c.fillStyle = '#f4f4ee'; c.fillRect(0, 0, W, H); c.fillStyle = '#2a4ab8'; c.fillRect(0, 0, 28, H); c.lineWidth = 6; c.strokeStyle = '#111'; c.strokeRect(3, 3, W - 6, H - 6);
-  c.fillStyle = '#111'; c.font = `bold 44px ${IK.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('0027 BUS', W / 2 + 14, H / 2 + 2); });
+  c.fillStyle = '#111'; c.font = `bold ${PAR('plF', 37)}px ${IK.FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('0027 BUS', 28 + (W - 28) / 2, H / 2 + 2, W - 28 - 22); });
 function crashBus(g) {
   const body = new THREE.Group(); g.add(body); const red = PARS('red', '#8a1616');
   const D = (m) => { body.add(m); return deform(m, g); }, Rg = (m) => { body.add(m); return shiftRigid(m, g); };
@@ -132,11 +132,18 @@ function crashBus(g) {
   // the lower front: two headlights with indicators, the grille between them, the bumper with the plate
   const heads = [];
   const HLZ = PAR('hlz', 0.92), HLY = 0.8;
-  for (const s of [-1, 1]) { const lit = s > 0 || PAR('lit2', 1) > 0;
-    const hous = mesh(new THREE.BoxGeometry(0.06, 0.3, 0.46, 1, 1, 1), toonMat('#1a1a1e')); hous.position.set(FR + 0.03, HLY, s * HLZ); Rg(outline(hous, 0.006));
-    const hl = mesh(new THREE.CircleGeometry(0.11, 24), lit ? K.emissive('#fff6d8', PAR('hlE', 2.4)) : toonMat('#2a2e34'), { cast: false }); hl.position.set(FR + 0.065, HLY, s * (HLZ - 0.08)); hl.rotation.y = PI / 2; Rg(hl); heads.push(hl);
-    const ind = mesh(new THREE.PlaneGeometry(0.12, 0.2), K.emissive('#ffa21a', 1.1), { cast: false }); ind.position.set(FR + 0.065, HLY, s * (HLZ + 0.13)); ind.rotation.y = PI / 2; Rg(ind);
-    if (!lit) for (let k = 0; k < 5; k++) { const cr = box(0.01, 0.18, 0.012, '#c8e8f4', FR + 0.07, HLY, s * (HLZ - 0.08), 0); cr.rotation.x = k * 0.63 + 0.2; cr.material = IK.glowMat('#9ab8c8'); Rg(cr); } }
+  for (const s of [-1, 1]) { const lit = s > 0 || PAR('lit2', 0) > 0; // the one in the dent is off (dark glass): a lit lamp beside your elbow read as a hand
+    const hg = new THREE.Group(); hg.position.set(FR + 0.03, HLY, s * HLZ);
+    const hous = mesh(new THREE.BoxGeometry(0.06, 0.3, 0.46, 1, 1, 1), toonMat('#1a1a1e')); hg.add(outline(hous, 0.006));
+    const hl = mesh(new THREE.CircleGeometry(0.11, 48), lit ? K.emissive('#fff6d8', PAR('hlE', 2.4)) : toonMat(PARS('hlOff', '#2a3442')), { cast: false }); hl.position.set(0.035, 0, -s * 0.08); hl.rotation.y = PI / 2; hg.add(hl); heads.push(hl);
+    const ind = mesh(new THREE.PlaneGeometry(0.12, 0.2), K.emissive('#ffa21a', 1.1), { cast: false }); ind.position.set(0.035, 0, s * 0.13); ind.rotation.y = PI / 2; hg.add(ind);
+    if (!lit) { const gl = mesh(new THREE.CircleGeometry(0.035, 24), toonMat('#8aa4bc'), { cast: false }); gl.position.set(0.037, 0.045, -s * 0.08 + 0.04); gl.rotation.y = PI / 2; hg.add(gl); }
+    if (!lit && PAR('hlRays', 0)) for (let k = 0; k < 5; k++) { const cr = box(0.01, 0.18, 0.012, '#c8e8f4', 0.04, 0, -s * 0.08, 0); cr.rotation.x = k * 0.63 + 0.2; cr.material = IK.glowMat('#9ab8c8'); hg.add(cr); }
+    Rg(hg);
+    if (s < 0) { // in the dent: fit the panel across the bezel (slope dx/dz) and sit just in front of it
+      const zs = [-0.23, -0.115, 0, 0.115, 0.23], dx = zs.map((dz) => field(FR, HLY, s * HLZ + dz)[0]), n = zs.length, mz = 0, mx = dx.reduce((a, b) => a + b) / n;
+      const k = zs.reduce((a, z, i) => a + (z - mz) * (dx[i] - mx), 0) / zs.reduce((a, z) => a + z * z, 0);
+      hg.rotation.y = Math.atan(k); hg.position.x = FR + 0.03 + mx + PAR('hlFw', 0.02); } }
   const grilleT = tex(256, 64, (c, W, H) => { c.fillStyle = '#121216'; c.fillRect(0, 0, W, H); c.fillStyle = '#5a5e66'; for (let i = 0; i < 4; i++) c.fillRect(8, 8 + i * 14, W - 16, 6); });
   const grille = mesh(new THREE.PlaneGeometry(1.05, 0.24, 20, 4), toonMat('#ffffff', { map: grilleT }), { cast: false }); grille.position.set(FR + 0.04, HLY, 0); grille.rotation.y = PI / 2; D(grille);
   const bump = mesh(new THREE.BoxGeometry(0.2, 0.3, WD + 0.06, 1, 2, 48), toonMat(PARS('bump', '#2a2a30'))); bump.position.set(FR + 0.08, 0.5, 0); D(outline(bump, 0.008));
@@ -144,9 +151,10 @@ function crashBus(g) {
   const bface = mesh(new THREE.PlaneGeometry(WD + 0.02, 0.26, 48, 2), toonMat('#ffffff', { map: bumpT }), { cast: false }); bface.position.set(FR + 0.185, 0.5, 0); bface.rotation.y = PI / 2; D(bface);
   const plate = mesh(new THREE.PlaneGeometry(0.52, 0.13), toonMat('#ffffff', { map: PLATE }), { cast: false }); plate.position.set(FR + 0.2, 0.5, PAR('plz', 0.55)); plate.rotation.y = PI / 2; Rg(plate);
   const lowT = tex(512, 128, (c, W, H) => { c.fillStyle = red; c.fillRect(0, 0, W, H); const cx = W * (0.5 - (ZC + 0.18) / (WD - 0.08)), cy = H * 0.15;
-    for (let i = 0; i < 9; i++) { const a = PI * (0.55 + 0.5 * i / 8) + (hash(i, 51) - 0.5) * 0.15, L2 = W * (0.08 + 0.14 * hash(i, 52)); c.lineCap = 'round';
+    if (PAR('crease', 0) > 0) for (let i = 0; i < 9; i++) { const a = PI * (0.55 + 0.5 * i / 8) + (hash(i, 51) - 0.5) * 0.15, L2 = W * (0.08 + 0.14 * hash(i, 52)); c.lineCap = 'round';
       c.strokeStyle = 'rgba(40,0,0,0.55)'; c.lineWidth = 5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * L2, cy + Math.sin(a) * L2 * 0.9); c.stroke();
-      c.strokeStyle = 'rgba(255,170,160,0.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 3, cy - 3); c.lineTo(cx + Math.cos(a) * L2 + 3, cy + Math.sin(a) * L2 * 0.9 - 3); c.stroke(); } });
+      c.strokeStyle = 'rgba(255,170,160,0.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 3, cy - 3); c.lineTo(cx + Math.cos(a) * L2 + 3, cy + Math.sin(a) * L2 * 0.9 - 3); c.stroke(); }
+    const sh = c.createRadialGradient(cx, cy, 0, cx, cy, W * 0.22); sh.addColorStop(0, `rgba(30,0,0,${PAR('dentSh', 0.22)})`); sh.addColorStop(1, 'rgba(30,0,0,0)'); c.fillStyle = sh; c.fillRect(0, 0, W, H); });
   const lowF = mesh(new THREE.PlaneGeometry(WD - 0.08, 0.6, 40, 8), toonMat('#ffffff', { map: lowT }), { cast: false }); lowF.position.set(FR + 0.018, 0.78, 0); lowF.rotation.y = PI / 2; D(lowF);
   // the curved "antenna" mirrors of a city bus: an arm out and forward from the top corner, the mirror hanging in front
   const mirrors = [];
@@ -163,8 +171,8 @@ function crashBus(g) {
   for (let i = 0; i < 9; i++) { const lp = mesh(new THREE.BoxGeometry(0.7, 0.04, 0.24), IK.glowMat('#d8f6ff'), { cast: false }); lp.position.set(4.6 - i * 1.15, 3.05, 0); body.add(lp); }
   const wheels = [];
   for (const wx of [FR - 2.3, -FR + 2.8]) for (const s of [-1, 1]) { const w = new THREE.Group(); w.position.set(wx, 0.52, s * (WD / 2 - 0.12)); g.add(w); wheels.push(w);
-    const ty = mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.34, 22), toonMat('#18181a')); ty.rotation.x = PI / 2; w.add(outline(ty, 0.01));
-    const hub = mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.36, 10), toonMat('#b8b8bc')); hub.rotation.x = PI / 2; w.add(hub);
+    const ty = mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.34, 64), toonMat('#18181a')); ty.rotation.x = PI / 2; w.add(outline(ty, 0.01));
+    const hub = mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.36, 64), toonMat('#b8b8bc')); hub.rotation.x = PI / 2; w.add(hub);
     for (let k = 0; k < 5; k++) w.add(box(0.05, 0.05, 0.38, '#5a5a5e', Math.cos(k * 1.256) * 0.16, Math.sin(k * 1.256) * 0.16, 0, 0)); }
   // the wheel arch (a dark recess around the front wheel on each side)
   for (const s of [-1, 1]) { const arch = mesh(new THREE.CircleGeometry(0.64, 24, 0, PI), toonMat('#0e0e12'), { cast: false }); arch.position.set(FR - 2.3, 0.5, s * (WD / 2 + 0.035)); arch.rotation.y = s > 0 ? 0 : PI; D(arch); }
@@ -220,6 +228,7 @@ function blackHole() {
         float e = length(vec2(x, y / uI)), d = (e - 1.22) / (3.9 - 1.22);                          // the disk, nearly edge-on
         float disk = (d > 0.0 && d < 1.0) ? (1.0 - 0.75 * d) * smoothstep(0.0, 0.03, d) * smoothstep(1.0, 0.8, d) : 0.0;
         if (r < 1.0 && y > 0.0) disk = 0.0;
+        if (r >= 1.0 && d < 0.03) disk = max(disk, smoothstep(1.0, ${PAR('bhGap', 1.03).toFixed(3)}, r));
         float dq = mix(d, floor(d * 3.0 + 0.5) / 3.0, 0.5); col += heat(${PAR('bhH2', 0.85).toFixed(2)} - 0.65 * dq) * disk * ${PAR('bhD', 1.1).toFixed(2)} * dop;
         col += vec3(0.62, 0.28, 0.72) * ${PAR('bhG', 0.12).toFixed(2)} * exp(-max(r - 1.0, 0.0) / 0.9) * step(1.0, r);        // purple glow
         col *= smoothstep(${S.toFixed(1)}, ${(S * 0.8).toFixed(2)}, r);
@@ -247,6 +256,18 @@ export async function build(ctx) {
   // no hoodie strings (from below they read as fangs) and no zipper (it reads as a straw)
   for (const m of [...you.torso.children]) if (m.isMesh && m.material?.color?.getHexString() === 'f4f0e8') m.visible = false;
   for (const m of [...you.torso.children]) if (m.isMesh && m.geometry?.parameters?.width === 0.012 && m.geometry.parameters.height === 0.42) m.visible = false;
+  // hoodie sleeves on both arms (at thumbnail size the thin stick arms read as a broken material): open tubes with an
+  // outline, a ball at the shoulder and at the elbow so the bend stays round, a darker cuff at the wrist
+  if (PAR('slv', 1) > 0) {
+    const SLV0 = toonMat(PARS('slvC', '#d8302a')), CUF = toonMat('#a8201c'), r0 = PAR('slvR', 0.068), th = PAR('slvT', 0.012);
+    for (const a of you.arms) { const SLV = a.side < 0 ? toonMat(PARS('slvF', '#b82a24')) : SLV0;
+      const up = outline(mesh(new THREE.CylinderGeometry(r0, r0 * 0.96, 0.3, 28, 1, true), SLV), th); up.position.y = -0.15; a.sh.add(up);
+      a.sh.add(outline(mesh(new THREE.SphereGeometry(r0, 28, 18), SLV), th));
+      a.el.add(outline(mesh(new THREE.SphereGeometry(r0 * 0.96, 28, 18), SLV), th));
+      const lo = outline(mesh(new THREE.CylinderGeometry(r0 * 0.96, r0 * 0.9, 0.2, 28, 1, true), SLV), th); lo.position.y = -0.1; a.el.add(lo);
+      const cf = outline(mesh(new THREE.CylinderGeometry(r0 * 0.93, r0 * 0.93, 0.05, 28), CUF), th); cf.position.y = -0.215; a.el.add(cf);
+    }
+  }
   const space = IK.spaceSky(scene, { seed: 23, stars: 1400, top: '#1c1650', mid: '#120e36', bottom: '#0c0a28', nebula: ['#5a2a9a', '#3a2a8a', '#6a2a8a'] });
   const neb = IK.nebula(R, { pos: [0, 0, 0], size: 420, colors: ['#6a2aa8', '#3a2a9a', '#8a3a9a'], op: PAR('nebOp', 0.1), seed: 5 });
   const bh = blackHole(); R.add(bh);
@@ -282,7 +303,7 @@ export async function build(ctx) {
       headRoll: v.roll ?? PAR('hr', -0.14), headPitch: v.hp ?? PAR('hp', 0.04), headYaw: v.hy ?? PAR('hy', 0.5) });
     you.drawFace({ look: v.look || [0, 0], lid: v.lid, browY: v.browY }); you._fk = 'custom';
     you.root.updateMatrixWorld(true);
-    const pk = you.torso.localToWorld(V(-PAR('pkx', 0.1), PAR('pky', 0.2), 0.22)); reach(you, -1, pk, { pole: [-0.3, -0.6, -1] }); const hR = handOf(armR); if (hR) hR.visible = false;
+    const pk = you.torso.localToWorld(V(-PAR('pkx', 0.0), PAR('pky', 0.2), PAR('pkz', 0.17))); reach(you, -1, pk, { pole: [PAR('ppx', -1), PAR('ppy', -0.45), PAR('ppz', 0)] }); const hR = handOf(armR); if (hR) hR.visible = false;
     const bt = you.torso.localToWorld(V(PAR('bx2', 0.3), PAR('by2', 0.14), PAR('bz2', 0.05)));
     reach(you, 1, bt, { pole: [PAR('bpx', 1), PAR('bpy', 0.1), PAR('bpz', -0.25)] }); const hL = handOf(armL); if (hL) hL.visible = true;
     you.root.updateMatrixWorld(true);
@@ -421,7 +442,7 @@ export async function build(ctx) {
 
   const mk = (k, v = {}) => ({ set: k === 'm' ? 'm' : 's', cam: still(FRM[k], k === 'm' ? 'm' : 's'), dofAware: false, dof: PAR('dof', 0.0001), maxblur: PAR('mb', 0.0012),
     act(c) { const t = c.t, fr = FRM[k]; maskOn(k === 'm'); pose(t, v); for (const d of debris) d.o.visible = false; for (const s of onSh) s.visible = k !== 'm';
-      if (k !== 'm') { cosmos(fr, t, v); scatter(fr, t, v); lights(fr); } c.focus = headW(you);
+      if (k !== 'm') { cosmos(fr, t, v); scatter(fr, t, v); lights(fr); } c.focus = headW(you); if (PAR('noYou', 0)) you.root.visible = false;
       if (PAR('dbg', 0)) { const pr = (w) => proj(fr, w).slice(0, 2).map((x, j) => Math.round(x * (j ? 720 : 1280)));
         console.warn('DBG', k, 'head', JSON.stringify(pr(headW(you))), 'imp', JSON.stringify(pr(bus.localToWorld(V(FR, IMP.y, IMP.z)))), 'hl', JSON.stringify(bus.userData.heads.map((h) => pr(h.getWorldPosition(V())))),
           'cornerR', JSON.stringify(pr(bus.localToWorld(V(FR, 0.5, WD / 2)))), 'cornerL', JSON.stringify(pr(bus.localToWorld(V(FR, 0.5, -WD / 2)))), 'wheel', JSON.stringify(pr(bus.localToWorld(V(FR - 2.3, 0, -WD / 2)))), 'torso', JSON.stringify([pr(you.torso.localToWorld(V(-0.3, 0.3, 0))), pr(you.torso.localToWorld(V(0.3, 0.3, 0)))]), 'onSh', JSON.stringify(onSh.map((o) => pr(o.position))), 'grid', JSON.stringify([-3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1].flatMap((x) => [-3, -2, -1, -0.5, 0, 0.5, 1, 1.5].map((z) => [x, z, ...pr(busG.localToWorld(V(x, 0.0, z)))])).filter((q) => q[2] > -50 && q[2] < 1330 && q[3] > 400 && q[3] < 760))); } } });
