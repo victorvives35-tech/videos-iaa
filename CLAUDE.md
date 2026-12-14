@@ -49,7 +49,7 @@ también como capítulo de un vídeo largo.
 3. Corregir con renders parciales (`--from/--to` + empalme) y volver a pasar el QA.
 4. Entrega: título + **exactamente 5 hashtags** juntos en una línea de **95 caracteres como máximo**.
 5. **Programar en YouTube (canal VYROSTUDIO)** al terminar cada vídeo, en el siguiente hueco libre del calendario
-   (hora de Madrid: 13/12/2026 a las 18:00 y, desde el 14/12/2026, cada día a las 10:00 y a las 18:00):
+   (hora de Madrid: desde el 15/12/2026, un Short al día a las 10:00; los vídeos largos, el sábado a las 17:00):
    `scripts/publish.py slot` → `prep X` → `host X` → acción `upload_video` del conector de YouTube con
    `privacy_status: private`, `publish_at` = hueco, título (línea de entrega), descripción con fuentes,
    `made_for_kids: false` → `unhost X` → `book X HUECO ID` (queda en `publish/schedule.json`). Solo en la cuenta

@@ -1,0 +1,46 @@
+# «Liberad a Willy» (1993) y Keiko, la orca de verdad.
+# Keiko (macho) fue capturado cerca de Islandia en 1979 con unos dos años; pasó por un acuario islandés y por Marineland
+# (Ontario) y en 1985 fue vendido a Reino Aventura, un parque de atracciones de Ciudad de México: tanque pequeño, agua
+# caliente y clorada (agua del grifo con sal), lesiones en la piel. Las escenas del tanque de la película se rodaron
+# allí con él. Al final de los créditos salía el teléfono 1-800-4-WHALES (Earth Island Institute): más de 300.000
+# llamadas (otras fuentes, 400.000); niños de todo el mundo mandaron cartas y donativos. En febrero de 1995 nace la
+# Free Willy-Keiko Foundation (2 M$ de Warner/New Regency y 2 M$ de Craig y Wendy McCaw). El 7-8/1/1996 un avión de
+# carga L-100 Hercules donado por UPS lo lleva al Oregon Coast Aquarium (Newport, Oregón), tanque nuevo de agua de mar;
+# a finales de 1996 había ganado más de 1.000 libras (>450 kg). El 9/9/1998 un C-17 de la Fuerza Aérea de EE. UU. lo
+# lleva a Vestmannaeyjar (Islandia), a un corral marino en la bahía de Klettsvík; «paseos» siguiendo a un barco. En
+# julio de 2002 es liberado (primera orca cautiva devuelta del todo al océano); nada unos 1.400 km (870 millas; VOA:
+# más de 1.200 km) hasta el fiordo de Skålvik (Halsa, Noruega), donde busca a la gente: nadaban con él, lo acariciaban
+# y los niños se subían a su lomo, hasta que las autoridades lo prohibieron. Muere el 12/12/2003 en la bahía de Taknes
+# de neumonía, con unos 27 años; en enero de 2004 cientos de escolares le hacen un túmulo de piedras. Coste total:
+# unos 20 M$.
+# Fuentes: Wikipedia (Keiko), Oregon Encyclopedia, PBS Frontline («A Whale of a Business»), Earth Island Institute
+# (IMMP), NBC/AP (2003), CBS News, Seattle Times (2003), Outside, Lawrence Journal-World/AP (2004), VOA (2002).
+# No se muestra nada de la película: niño y orca toon genéricos, sin el salto del espigón, sin logotipos ni carteles
+# reales; el parque de México es genérico.
+@engine: story
+@story: keiko
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: emocion
+@cap: 0.72
+@captions: v2
+@endfade: 0
+
+{cam:hook}{card:hook}La orca de *Liberad a Willy*... {cam:hookb}[surprised] ¡estaba presa *de verdad*!
+{cam:title!}{card:title}Es 1993. En la película, un niño ayuda a una orca {cam:jump}a escapar de un parque acuático.
+{cam:keiko!}Pero la orca de verdad se llamaba *Keiko*. {cam:capture}La capturaron en *Islandia* con solo dos años.
+{cam:pool!}Y vivía en un parque de atracciones de *Ciudad de México*, {cam:pool2}en una piscina *pequeña*, {cam:pool3}con agua caliente y con cloro. {cam:skin}Tenía la piel llena de *heridas*.
+{cam:shoot!}Las escenas del parque {cam:shoot2}se rodaron en su propia piscina.
+{cam:cine!}Tú tienes diez años. Sales del cine llorando... {cam:credits}y en los créditos ves un *teléfono*. {cam:phone}Llamas.
+{cam:calls!}No eres el único: {cam:calls2}{card:call}llaman *más de 300.000* personas. {cam:letters}Niños de todo el mundo mandan *cartas* y dinero.
+{cam:plane!}En 1996, un avión de carga se lo lleva a *Oregón*, {cam:oregon}a una piscina nueva con agua de mar.
+{cam:iceland!}En 1998, un avión *militar* lo devuelve a *Islandia*, {cam:pen}a una bahía cerrada con redes. {cam:boat}Allí aprende a seguir a un barco en mar abierto.
+{cam:free!}{card:free}Y en julio de 2002... {cam:free2}[excited] ¡Keiko es *libre*! {cam:free3}Es la primera orca de acuario que devuelven al mar. {cam:cost}Todo ha costado unos *20 millones* de dólares.
+{cam:swim!}Nada más de *mil kilómetros*, {cam:norway}hasta *Noruega*. {cam:search}¿Y qué busca allí? {pause:-0.2}{cam:kids}[softly] *Personas*. {cam:kids2}Se acerca a un pueblo, {cam:kids3}y deja que los niños se suban a su *lomo*.
+{cam:end!}Murió al año siguiente, de una neumonía, {cam:end2}con unos 27 años. {cam:end3}Los niños del pueblo le hicieron una tumba de *piedras*.
+{cam:end4}[softly] En la película, a Willy lo liberaba un niño. {cam:end5}En la vida real... hicieron falta *millones*.

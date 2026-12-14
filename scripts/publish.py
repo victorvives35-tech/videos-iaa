@@ -15,7 +15,7 @@ Este script prepara todo lo demás:
 `host`/`unhost` necesitan `pip install huggingface_hub hf_xet` y el token de escritura de Hugging Face
 guardado como secreto de red del entorno (huggingface.co): el proxy lo inyecta, aquí no se guarda ninguno.
 
-Calendario (hora de Madrid): 13/12/2026 a las 18:00 y, desde el 14/12/2026, cada día a las 10:00 y 18:00.
+Calendario (hora de Madrid): 13/12/2026 a las 18:00, 14/12/2026 a las 10:00 y 18:00 y, desde el 15/12/2026, cada día a las 10:00.
 """
 import datetime as dt
 import json
@@ -32,10 +32,11 @@ MAX_BYTES = 95 * 1024 * 1024  # el conector admite 100 MB; dejamos margen
 
 def slots():
     yield dt.datetime(2026, 12, 13, 18, 0, tzinfo=TZ)
-    day = dt.date(2026, 12, 14)
+    for h in (10, 18):
+        yield dt.datetime(2026, 12, 14, h, 0, tzinfo=TZ)
+    day = dt.date(2026, 12, 15)  # desde el 15/12/2026, un Short al día a las 10:00
     while True:
-        for h in (10, 18):
-            yield dt.datetime(day.year, day.month, day.day, h, 0, tzinfo=TZ)
+        yield dt.datetime(day.year, day.month, day.day, 10, 0, tzinfo=TZ)
         day += dt.timedelta(days=1)
 
 

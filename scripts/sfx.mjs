@@ -34,6 +34,11 @@ export const SFX = {
   cheer: ['Big crowd cheering and applauding excitedly', 3.0],
   slowmo: ['Cinematic slow motion transition, deep bass drop with a long stretched whoosh', 2.5],
   thud: ['Cartoon character falling and landing hard on dirt ground, heavy bonk thud', 0.8],
+  // Keiko (Liberad a Willy)
+  orca: ['Killer whale orca vocal call underwater, high whistles and squeals with a few echolocation clicks, clean, no music', 3.0],
+  blow: ['Orca whale exhaling through its blowhole at the water surface, a powerful short spout spray, close', 1.6],
+  waves: ['Calm open sea waves gently lapping against rocks, soft wind, no seagulls, no music', 5.0],
+  prop: ['Large four engine turboprop cargo plane flying overhead, steady propeller drone, no music', 4.0],
   // instrument one-shots for the music
   kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
   clap: ['Single snappy hand clap one shot, dry', 0.5],

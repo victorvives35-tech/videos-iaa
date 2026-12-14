@@ -7973,6 +7973,177 @@ def score_et():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
+def score_keiko():
+    word_t, t0, t1, mix_tunes = _score_kit()
+    t_end = words[-1]["end"]
+    tunes = {"quest": build_quest(True), "dread": build_dread(), "magic": build_magic(), "slow": build_slow(False),
+             "calliope": build_calliope(), "trail": build_trail(True), "heist": build_heist(), "sunset": build_sunset(),
+             "lullaby": build_lullaby(), "hymn": build_slow(True)}
+    # ---- music: an adventure fanfare for the epic jump that is cut dead on "presa"; a cello drone and a heartbeat for the
+    # truth; the celesta of the film; a lone clarinet for Keiko and the capture; a wheezing calliope waltz for the
+    # amusement park; the clarinet again for the child crying at the cinema; the march grows with the calls and the
+    # letters; the horns of the journey for the planes; triumph for "libre"; the cool bass for the bill; harp and
+    # harmonica for the open sea; the music box for the children of Norway; the clarinet for the end, then the hymn
+    quest = {"hook": dict(tpt=1, horn=1, ost=1, timp=1, cym=1, low=1, pad=1),
+             "calls": dict(pad=1, ost=0.8, snare=0.6), "calls2": dict(pad=1, ost=1, snare=0.9, horn=1, timp=0.8),
+             "letters": dict(pad=1, ost=1, snare=1, horn=1, timp=1, tpt=0.9, glk=0.8),
+             "free2": dict(tpt=1, horn=1, ost=1, timp=1, cym=1, glk=1, low=1, snare=1, pad=1),
+             "free3": dict(tpt=1, horn=1, ost=1, pad=1, glk=0.8, timp=0.7)}
+    dread = {"hookb": dict(drone=1, pulse=1, trem=0.7)}
+    magic = {"title": dict(cel=1, harp=1, pad=0.8), "jump": dict(cel=1, harp=1, pad=1, choir=0.8, bells=0.8),
+             "end4": dict(cel=1, harp=1, pad=0.8)}
+    slow = {"keiko": dict(pad=1, solo=1, bass=0.8), "capture": dict(pad=1, solo=1, bass=0.8, harp=0.8),
+            "cine": dict(pad=1, solo=1, harp=0.8), "credits": dict(pad=1, solo=1, harp=1, bass=0.8), "phone": dict(pad=1, harp=1, glk=0.8),
+            "end": dict(pad=1, solo=1), "end2": dict(pad=1, solo=1, harp=0.7), "end3": dict(pad=1, solo=1, harp=1, bass=0.8)}
+    calliope = {"pool": dict(pipe=1, tuba=1, pah=1, glk=0.8), "pool2": dict(pipe=1, tuba=1, pah=1), "pool3": dict(pipe=0.9, tuba=1, pah=1, drum=0.6),
+                "skin": dict(pipe=0.8, pah=0.8), "shoot": dict(pipe=1, tuba=1, pah=1, drum=1), "shoot2": dict(pipe=1, tuba=1, pah=1, drum=1, glk=0.8)}
+    trail = {"plane": dict(pad=1, ost=1, horn=1, timp=0.9), "oregon": dict(pad=1, horn=1, glk=0.8),
+             "iceland": dict(pad=1, ost=1, horn=1, timp=1, snare=0.8, cym=0.6), "pen": dict(pad=1, horn=0.9, glk=0.8),
+             "boat": dict(pad=1, ost=1, horn=1, timp=0.8), "free": dict(pad=0.8)}
+    heist = {"cost": dict(bass=1, vib=1, keys=0.8)}
+    sunset = {"swim": dict(pad=1, harp=1, solo=1, bass=0.8), "norway": dict(pad=1, harp=1, solo=1, bass=0.8, glk=0.6),
+              "search": dict(pad=1, harp=1)}
+    lull = {"kids": dict(box=1, pad=0.6), "kids2": dict(box=1, harp=1, pad=0.8), "kids3": dict(box=1, harp=1, pad=1, horn=0.8, bass=0.8)}
+    hymn = {"end5": dict(pad=1, harp=1, solo=1, glk=1, bass=1)}
+    music = np.zeros(N)
+    lv = {"quest": 0.9, "dread": 0.8, "magic": 0.85, "slow": 0.9, "calliope": 0.8, "trail": 0.9, "heist": 0.8, "sunset": 0.85,
+          "lullaby": 0.85, "hymn": 0.95}
+    mix_tunes(music, tunes, lv, [
+        ("quest", quest, [(0.0, 0), (t0("calls"), 0), (t0("free2"), 0)]), ("dread", dread, [(t0("hookb"), 0)]),
+        ("magic", magic, [(t0("title"), 0), (t0("end4"), 0)]),
+        ("slow", slow, [(t0("keiko"), 0), (t0("cine"), 0), (t0("end"), 0)]), ("calliope", calliope, [(t0("pool"), 0)]),
+        ("trail", trail, [(t0("plane"), 0)]), ("heist", heist, [(t0("cost"), 0)]), ("sunset", sunset, [(t0("swim"), 0)]),
+        ("lullaby", lull, [(t0("kids"), 0)]), ("hymn", hymn, [(t0("end5"), 0)])])
+    t_presa = word_t("presa", t0("hookb"))
+    t_libre = word_t("libre", t0("free2"))
+    # "¡estaba presa!": the fanfare is cut dead; "Llamas.": a breath; July 2002: a held breath before the jump
+    drop(music, t_presa - 0.25, t0("title") + 0.05, 0.85, fin=0.04, fout=0.3)
+    drop(music, t0("free") + 0.1, t0("free2") + 0.02, 0.7, fin=0.2, fout=0.05)
+    music *= 1 - 0.35 * smooth((tt - (t_end + 0.5)) / 0.8)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    whoosh_all(sfx)
+    ORCA, BLOW, WAVES, PROP = load("orca"), load("blow"), load("waves"), load("prop")
+    CHEER, CLAP, OOH = load("cheer"), load("clap"), load("ooh")
+
+    def loop_at(x, a, b, gain):
+        if b <= a:
+            return
+        n = int((b - a) * SR)
+        y = np.tile(x, n // len(x) + 1)[:n] * ar(n, 0.15, 0.2)
+        place(sfx, y, a, gain)
+
+    def card(name, gain=0.34):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["slam"], t, gain)
+
+    # ---- the sea under the open-water shots; the park crowd; the cinema projector; the fjord
+    sfx += surf(steps([(0.0, t1("hook"), 1.0), (t0("capture"), t1("capture"), 0.9), (t0("pen"), t1("free3"), 1.0),
+                       (t0("norway"), t1("kids3"), 0.8), (t0("end"), t1("end3"), 0.5), (t0("end5") + 2.0, DUR, 1.0)], 0.3)) * 0.05
+    sfx += wind(steps([(t0("capture"), t1("capture"), 1.0), (t0("end"), t1("end3"), 1.0)], 0.4)) * 0.04
+    loop_at(babble(4.0, 9), t0("pool"), t1("shoot2"), 0.022)
+    loop_at(babble(4.0, 8), t0("cine"), t1("cine"), 0.03)
+    loop_at(babble(4.0, 7), t0("kids2"), t1("kids3"), 0.025)
+    sfx += hum(steps([(t0("calls"), t1("calls2"), 1.0), (t0("cost"), t1("cost"), 0.8)], 0.3)) * 0.02
+    loop_at(projector(4.0), t0("jump"), t1("jump"), 0.04)
+    loop_at(projector(4.0), t0("credits"), t1("credits"), 0.035)
+    loop_at(projector(4.0), t0("end4"), t1("end4"), 0.035)
+    # ---- the hook: the orca bursts out of the sea (a call, the spray), and lands; "presa": a dark hit and the tank's echo
+    place(sfx, ORCA, 0.15, 0.1)
+    place(sfx, splash(1.6), 0.3, 0.16)
+    place(hits, CR, 0.3, 0.12)
+    place(sfx, splash(2.0), 1.75, 0.18)
+    stinger(hits, t_presa - 0.02, "dark", 0.45)
+    place(sfx, metal_clunk(), t_presa, 0.1)
+    place(sfx, BLOW, t0("hookb") + 1.0, 0.07)
+    card("hook")
+    # ---- 1993: the card, the clapper; the boy pats the orca (a blow, a happy call); the film: the gate and the sea
+    card("title", 0.4)
+    place(sfx, wood_crack(), t0("title") + 0.9, 0.12)
+    place(sfx, BLOW, word_t("niño", t0("title")) + 0.4, 0.07)
+    place(sfx, ORCA, word_t("orca", t0("title")), 0.05)
+    place(sfx, creak(0.9, 45, 80), t0("jump") + 0.2, 0.08)
+    place(sfx, splash(1.0), t0("jump") + 1.0, 0.08)
+    # ---- Keiko: a lonely call; the capture: the boat, the net, the winch, the calf cries
+    place(sfx, ORCA, word_t("Keiko", t0("keiko")), 0.06)
+    sfx += engine(np.full(N, 34.0), steps([(t0("capture"), t1("capture"), 1.0)], 0.3)) * 0.035
+    place(sfx, rattle(1.0), t0("capture") + 0.5, 0.08)
+    place(sfx, gull(), t0("capture") + 0.3, 0.04)
+    place(sfx, pitch(ORCA, 1.25) if "pitch" in globals() else ORCA, t0("capture") + 1.4, 0.06)
+    # ---- the park: a coaster rattles past, kids; the tank: Keiko bumps the wall; the chlorine glugs; the vet's pen
+    place(sfx, rattle(1.4), t0("pool") + 0.6, 0.05)
+    place(sfx, kids(1.6), t0("pool") + 1.0, 0.03)
+    place(sfx, thunk(), t0("pool2") + 0.7, 0.12)
+    place(sfx, glugs(1.6), t0("pool3") + 0.4, 0.09)
+    place(sfx, page_flip(), t0("skin") + 0.8, 0.08)
+    place(sfx, BLOW, t0("skin") + 1.6, 0.05)
+    # ---- the shoot: the clapper; the crane hums down
+    place(sfx, wood_crack(), t0("shoot") + 0.15, 0.13)
+    sfx += hum(steps([(t0("shoot2"), t1("shoot2"), 1.0)], 0.3)) * 0.03
+    # ---- the cinema: you sniff; the number: a little chime; "Llamas.": dialling, the line rings
+    place(sfx, sniff(3), t0("cine") + 1.6, 0.1)
+    place(hits, glock(91), word_t("teléfono", t0("credits")), 0.06)
+    blips(sfx, t0("phone") + 0.05, t1("phone") - 0.1, 7.0, 0.05)
+    # ---- the calls: every phone rings; 300.000: a riser and the counter; the letters: paper, coins
+    for k, f in enumerate([(1180, 1470), (980, 1230), (1320, 1650), (1080, 1350)]):
+        ringing(sfx, t0("calls") + 0.08 * k, t1("calls2") - 0.3, 0.035, f=f)
+    card("call")
+    riser(hits, word_t("300", t0("calls2")), 0.9, 0.25)
+    place(hits, CR, word_t("300", t0("calls2")), 0.16)
+    place(sfx, rustle(1.2), t0("letters") + 0.2, 0.1)
+    place(sfx, coins_pour(1.4), word_t("dinero", t0("letters")), 0.06)
+    # ---- 1996: the crane lifts him (chains), the cargo plane; Oregon: a big happy dive, the kids at the glass
+    place(sfx, rattle(1.2), t0("plane") + 0.3, 0.07)
+    place(sfx, PROP, word_t("carga", t0("plane")) - 0.2, 0.09)
+    place(sfx, splash(1.6), t0("oregon") + 0.3, 0.12)
+    place(sfx, kids(1.4), t0("oregon") + 0.8, 0.035)
+    place(sfx, ORCA, t0("oregon") + 1.0, 0.05)
+    # ---- 1998: the military jet, the landing (a thud), the crowd; the bay: gulls, a blow; the boat's outboard
+    sfx += engine(np.full(N, 70.0), steps([(t0("iceland"), word_t("Islandia", t0("iceland")), 1.0)], 0.3)) * 0.03
+    place(sfx, S["thud"], word_t("Islandia", t0("iceland")) + 0.1, 0.12)
+    place(sfx, CHEER, word_t("Islandia", t0("iceland")) + 0.3, 0.04)
+    place(sfx, gull(), t0("pen") + 0.2, 0.05)
+    place(sfx, BLOW, t0("pen") + 1.1, 0.07)
+    sfx += engine(np.full(N, 52.0), steps([(t0("boat"), t1("boat"), 1.0)], 0.3)) * 0.03
+    place(sfx, splash(0.8), t0("boat") + 1.2, 0.07)
+    # ---- July 2002: the card, a held breath (waves); "libre": the jump, a hero hit and cheers; he swims away
+    card("free", 0.36)
+    riser(hits, t_libre, 1.4, 0.3)
+    place(sfx, splash(2.2), t_libre - 0.1, 0.2)
+    hero(splash(2.0), t_libre + 0.05, 0.12)
+    place(sfx, CHEER, t_libre + 0.3, 0.06)
+    bubbles(sfx, t0("free3") + 0.3, t1("free3") - 0.3, 10, 0.05)
+    place(sfx, ORCA, t0("free3") + 1.4, 0.05)
+    # ---- the bill: the receipt prints; "20 millones": the till
+    place(sfx, printer(2.0), t0("cost") + 0.2, 0.06)
+    place(sfx, chaching(), word_t("millones", t0("cost")), 0.12)
+    # ---- the map; Norway: a gull, a blow; "Personas": a curious call; the village; the kids laugh, a splash
+    counter = [t0("swim") + 0.12 * k for k in range(10)]
+    for t in counter:
+        place(sfx, S["tick"], t, 0.04)
+    place(sfx, gull(), t0("norway") + 0.3, 0.05)
+    place(sfx, BLOW, t0("search") + 0.3, 0.08)
+    place(sfx, ORCA, t0("kids") + 0.05, 0.06)
+    place(sfx, OOH, t0("kids2") + 0.4, 0.05)
+    place(sfx, laugh(1.6), word_t("niños", t0("kids3")), 0.06)
+    place(sfx, kids(2.0), word_t("niños", t0("kids3")) + 0.2, 0.04)
+    place(sfx, splash(0.6), t0("kids3") + 1.8, 0.06)
+    # ---- the end: a cold wind; the stones go down one by one; the film; the letters fly, the last jump, the chord
+    for k in range(4):
+        place(sfx, clink() if k % 2 else thunk(), t0("end3") + 0.6 + 0.55 * k, 0.07)
+    place(sfx, rustle(1.4), t0("end5") + 0.2, 0.09)
+    t_mill = word_t("millones", t0("end5"))
+    place(sfx, splash(2.0), t_mill + 0.2, 0.12)
+    place(sfx, ORCA, t_mill + 0.6, 0.05)
+    harp_gliss(hits, t_mill - 0.5, 0.9, 0.1)
+    place(hits, vibes(62, 2.6), t_end + 0.15, 0.2)
+    place(hits, vibes(69, 2.6), t_end + 0.15, 0.15)
+    place(hits, timpani(26, 1.8), t_end + 0.15, 0.14)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
 def _inm_kit():
     """helpers for the 9 chapters of «¿Y si fueras inmortal?» (videos/inm1..inm9)"""
     global BOOM, BOOMX
@@ -8740,7 +8911,7 @@ def score_inm9():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9}
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
