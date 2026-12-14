@@ -104,6 +104,8 @@ const texOf = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = TH
 const tex = (w, h, draw) => texOf(mkCanvas(w, h, draw));
 const rtex = (w, h, draw, rx = 1, ry = 1) => { const t = tex(w, h, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; };
 function letter(c, s, x, y, size, col = '#111', font = FONT, w = 900) { c.fillStyle = col; c.font = `${w} ${size}px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); }
+// letter() that shrinks the font until the text fits maxW (a clapper cell, a tag)
+function fitLetter(c, s, x, y, maxW, size, col = '#111', font = FONT, w = 900) { let z = size; c.font = `${w} ${z}px ${font}`; while (z > 6 && c.measureText(s).width > maxW) { z -= 1; c.font = `${w} ${z}px ${font}`; } letter(c, s, x, y, z, col, font, w); }
 function stroked(c, s, x, y, size, col, sw = 10, font = FONT) { c.font = `900 ${size}px ${font}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = sw; c.strokeStyle = '#111'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
 const lines = (c, x0, y0, w, n, gap, col = '#c8c8c0', th = 5, seed = 1) => { c.fillStyle = col; for (let i = 0; i < n; i++) c.fillRect(x0, y0 + i * gap, w * (0.55 + 0.45 * hash(i, seed)), th); };
 // a little orca as children draw it (the drawings, the stamps, the posters): k varies it
@@ -134,9 +136,10 @@ const orcaSkinDraw = (wounds, calf = false) => (c, W, H) => {
   for (let i = 0; i <= 120; i++) { const v = 0.06 + i / 120 * 0.93; c.lineTo(X(0.5 - hw(v)), Y(v)); }
   for (let i = 120; i >= 0; i--) { const v = 0.06 + i / 120 * 0.93; c.lineTo(X(0.5 + hw(v)), Y(v)); }
   c.closePath(); c.fill();
-  // the eye patches, above and behind the eye
+  // the eye patches, above and behind the eye (v is the lathe's point index, not z: the eye at z 2.12 sits at v ~0.61,
+  // so the patch centre at v 0.55 is about 0.45 m behind it)
   c.fillStyle = '#f4f2ec';
-  for (const u of [0.19, 0.81]) { c.save(); c.translate(X(u), Y(0.735)); c.rotate(u < 0.5 ? 0.35 : -0.35); c.beginPath(); c.ellipse(0, 0, W * 0.026, H * 0.068, 0, 0, 7); c.fill(); c.restore(); }
+  for (const u of [0.19, 0.81]) { c.save(); c.translate(X(u), Y(0.555)); c.rotate(u < 0.5 ? 0.35 : -0.35); c.beginPath(); c.ellipse(0, 0, W * 0.028, H * 0.072, 0, 0, 7); c.fill(); c.restore(); }
   // the grey saddle behind the fin (on both edges of the canvas: the seam is on the back)
   if (!calf) for (const x0 of [0, W]) { const gs = c.createRadialGradient(x0, Y(0.42), 4, x0, Y(0.42), H * 0.09); gs.addColorStop(0, 'rgba(150,156,168,0.95)'); gs.addColorStop(0.7, 'rgba(130,136,148,0.8)'); gs.addColorStop(1, 'rgba(130,136,148,0)');
     c.fillStyle = gs; c.save(); c.translate(x0, Y(0.42)); c.scale(1.0, 1.0); c.translate(-x0, -Y(0.42)); c.beginPath(); c.ellipse(x0, Y(0.42), W * 0.075, H * 0.09, 0, 0, 7); c.fill(); c.restore(); }
@@ -175,13 +178,16 @@ const netDraw = (col = 'rgba(30,40,40,0.95)', n = 14, lw = 3) => (c, W, H) => { 
   for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * W / n, 0); c.lineTo(i * W / n - W * 0.5, H); c.stroke(); c.beginPath(); c.moveTo(i * W / n, 0); c.lineTo(i * W / n + W * 0.5, H); c.stroke();
     c.beginPath(); c.moveTo(i * W / n - W * 0.5, 0); c.lineTo(i * W / n, H); c.stroke(); c.beginPath(); c.moveTo(i * W / n + W * 0.5, 0); c.lineTo(i * W / n, H); c.stroke(); } };
 // the clapper slate, labels and tags (screen labels: KEIKO, ISLANDIA · 1979)
-const clapDraw = (l1, l2, l3) => (c, W, H) => { c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.strokeRect(8, 8, W - 16, H - 16);
-  c.beginPath(); c.moveTo(8, H * 0.4); c.lineTo(W - 8, H * 0.4); c.moveTo(W / 2, H * 0.4); c.lineTo(W / 2, H - 8); c.stroke();
-  letter(c, l1, W / 2, H * 0.22, H * 0.15, '#ffffff'); letter(c, l2, W / 4, H * 0.7, H * 0.14, '#ffffff'); letter(c, l3, W * 0.75, H * 0.7, H * 0.14, '#ffffff'); };
+const clapDraw = (l1, l2, l3, l4) => (c, W, H) => { c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#ffffff'; c.lineWidth = W / 64; c.strokeRect(W / 32, W / 32, W - W / 16, H - W / 16);
+  // three cells: the title on top; scene and take (two lines) on the left; the year on the right
+  const m = W / 32, yl = H * 0.42; c.beginPath(); c.moveTo(m, yl); c.lineTo(W - m, yl); c.moveTo(W * 0.56, yl); c.lineTo(W * 0.56, H - m); c.stroke();
+  fitLetter(c, l1, W / 2, H * 0.23, W - 6 * m, H * 0.17, '#ffffff');
+  fitLetter(c, l2, W * 0.29, H * 0.59, W * 0.5 - 4 * m, H * 0.13, '#ffffff'); fitLetter(c, l3, W * 0.29, H * 0.8, W * 0.5 - 4 * m, H * 0.13, '#ffffff');
+  fitLetter(c, l4, W * 0.78, H * 0.69, W * 0.44 - 4 * m, H * 0.2, '#ffd43b'); };
 const tagDraw = (s, bg = '#ffd43b', fg = '#111', sub) => (c, W, H) => { c.clearRect(0, 0, W, H); c.save(); c.translate(W / 2, H / 2); c.rotate(-0.04);
   c.fillStyle = bg; c.strokeStyle = '#111'; c.lineWidth = 12; const w = W - 40, h = H - 40; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 34); c.fill(); c.stroke();
   c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(-w / 2 + 10, h / 2 - 2, w - 20, 8);
-  letter(c, s, 0, sub ? -h * 0.14 : 6, sub ? h * 0.46 : h * 0.6, fg, FONT, 900); if (sub) letter(c, sub, 0, h * 0.3, h * 0.26, fg, FONT, 800); c.restore(); };
+  fitLetter(c, s, 0, sub ? -h * 0.14 : 6, w - 60, sub ? h * 0.46 : h * 0.6, fg, FONT, 900); if (sub) fitLetter(c, sub, 0, h * 0.3, w - 60, h * 0.26, fg, FONT, 800); c.restore(); };
 const drumDraw = (c, W, H) => { c.fillStyle = '#2a6ad8'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,0.18)'; for (const y of [0.18, 0.82]) c.fillRect(0, H * y - 6, W, 12);
   c.fillStyle = '#ffffff'; c.fillRect(W * 0.1, H * 0.34, W * 0.36, H * 0.32); letter(c, 'CLORO', W * 0.28, H * 0.45, H * 0.12, '#c8322a'); c.fillStyle = '#111'; c.beginPath(); c.moveTo(W * 0.28, H * 0.53); c.lineTo(W * 0.24, H * 0.62); c.lineTo(W * 0.32, H * 0.62); c.fill(); };
 const thermDraw = (k) => (c, W, H) => { c.fillStyle = '#f4f0e4'; c.fillRect(0, 0, W, H); c.strokeStyle = '#111'; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, H - 8);
@@ -215,15 +221,15 @@ const worldDraw = (pins) => (c, W, H) => { c.fillStyle = '#7ac0e8'; c.fillRect(0
     c.fillStyle = ['#e8322a', '#ffd43b', '#2a8a3a', '#ff6ab8'][i % 4]; c.beginPath(); c.arc(x + 6 * hash(i, 3), y + 6 * hash(i, 4), 7, 0, 7); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 2; c.stroke(); } };
 // the scrolling end credits: generic job titles and names (k = the scroll); n > 0 shows the phone panel
 const creditsDraw = (k, n) => (c, W, H) => { const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a1430'); bg.addColorStop(0.6, '#1a2a58'); bg.addColorStop(0.62, '#2a3a6a'); bg.addColorStop(1, '#0a1a3a'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
-  c.fillStyle = 'rgba(255,220,170,0.35)'; c.beginPath(); c.arc(W * 0.5, H * 0.6, H * 0.09, PI, 0); c.fill(); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,255,${0.2 + 0.5 * hash(i, 2)})`; c.fillRect(hash(i, 3) * W, hash(i, 4) * H * 0.5, 2, 2); }
+  for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(255,255,255,${0.2 + 0.5 * hash(i, 2)})`; c.fillRect(hash(i, 3) * W, hash(i, 4) * H * 0.5, 2, 2); }
   const NAMES = ['DIRECCIÓN', 'GUION', 'PRODUCCIÓN', 'FOTOGRAFÍA', 'MÚSICA', 'MONTAJE', 'REPARTO', 'ADIESTRADORES', 'EFECTOS', 'SONIDO', 'VESTUARIO', 'AGRADECIMIENTOS'];
   c.textAlign = 'center';
   for (let i = 0; i < 24; i++) { const y = H * 1.05 + i * H * 0.16 - k * H * 0.16 * 8; if (y < -40 || y > H + 40) continue; c.fillStyle = '#c8d0e0'; c.font = `700 ${H * 0.05}px ${FONT}`; c.fillText(NAMES[i % NAMES.length], W / 2, y);
     c.fillStyle = '#ffffff'; c.font = `500 ${H * 0.045}px ${FONT}`; c.fillText(['A. MARTÍN · L. GRAY', 'R. HOLT', 'S. NAVARRO', 'J. KIM · P. ROSS', 'T. BERG', 'M. OSEI'][i % 6], W / 2, y + H * 0.055); }
   if (n > 0) { const s = 0.6 + 0.4 * n; c.save(); c.translate(W / 2, H / 2); c.scale(s, s); c.globalAlpha = Math.min(1, n * 2);
     c.fillStyle = '#05060a'; c.fillRect(-W * 0.15, -H * 0.44, W * 0.3, H * 0.88); c.strokeStyle = '#ffd43b'; c.lineWidth = 8; c.strokeRect(-W * 0.14, -H * 0.42, W * 0.28, H * 0.84);
-    c.fillStyle = '#ffffff'; c.font = `800 ${H * 0.065}px ${FONT}`; ['¿QUIERES', 'AYUDAR A', 'LA ORCA?'].forEach((l, i) => c.fillText(l, 0, -H * 0.27 + i * H * 0.085)); c.fillText('LLAMA:', 0, H * 0.06);
-    c.fillStyle = '#ffd43b'; c.font = `900 ${H * 0.1}px ${FONT}`; c.fillText('☎ 1-800', 0, H * 0.22); c.fillText('· · · ·', 0, H * 0.33); c.restore(); } };
+    c.fillStyle = '#ffffff'; c.font = `800 ${H * 0.065}px ${FONT}`; ['¿QUIERES', 'AYUDAR A', 'LA ORCA?'].forEach((l, i) => c.fillText(l, 0, -H * 0.33 + i * H * 0.08)); c.fillText('LLAMA:', 0, -H * 0.06);
+    c.fillStyle = '#ffd43b'; c.font = `900 ${H * 0.1}px ${FONT}`; c.fillText('☎ 1-800', 0, H * 0.08); c.fillText('· · · ·', 0, H * 0.19); c.restore(); } };
 // the helpline's call counter on the wall
 const counterDraw = (n) => (c, W, H) => { c.fillStyle = '#1a1a1e'; c.fillRect(0, 0, W, H); c.strokeStyle = '#c8c8c8'; c.lineWidth = 8; c.strokeRect(6, 6, W - 12, H - 12);
   letter(c, 'LLAMADAS', W / 2, H * 0.2, H * 0.14, '#ffd43b', FONT, 900);
@@ -240,7 +246,7 @@ const receiptDraw = (circ) => (c, W, H) => { c.fillStyle = '#fbfaf2'; c.fillRect
   if (circ > 0) { c.strokeStyle = '#d8202a'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.ellipse(X(W * 0.5), Y(H * 0.855), W * 0.47, H * 0.05, -0.04, -PI * 0.6, -PI * 0.6 + PI * 2.15 * circ); c.stroke(); }
   c.restore(); };
 // the map of the North Atlantic: Iceland, the Faroes, Scotland, Norway; the dotted route (k 0..1) and the km counter
-const MAP_A = [0.25, 0.27], MAP_B = [0.79, 0.66];
+const MAP_A = [0.335, 0.265], MAP_B = [0.79, 0.66];
 const mapRoute = (u) => [lerp(MAP_A[0], MAP_B[0], u) + 0.06 * Math.sin(u * PI), lerp(MAP_A[1], MAP_B[1], u) - 0.05 * Math.sin(u * PI * 1.3)];
 const mapDraw = (k) => (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5aa8d8'); g.addColorStop(1, '#3a88c0'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(0, i * H / 6); c.lineTo(W, i * H / 6); c.stroke(); c.beginPath(); c.moveTo(i * W / 6, 0); c.lineTo(i * W / 6, H); c.stroke(); }
@@ -250,7 +256,7 @@ const mapDraw = (k) => (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, 
   land([[0.7, 0.02], [0.86, 0.0], [1.0, 0.0], [1.0, 0.92], [0.92, 0.9], [0.86, 0.78], [0.8, 0.7], [0.76, 0.58], [0.74, 0.42], [0.7, 0.28], [0.66, 0.16]], '#d8e4c0');
   land([[0.42, 0.68], [0.5, 0.64], [0.54, 0.74], [0.52, 0.9], [0.56, 1.0], [0.4, 1.0], [0.38, 0.86]]); land([[0.46, 0.5], [0.49, 0.49], [0.5, 0.53], [0.47, 0.54]]);
   c.fillStyle = '#ffffff'; for (const [x, y] of [[0.16, 0.2], [0.26, 0.19], [0.8, 0.1], [0.9, 0.3]]) { c.beginPath(); c.arc(x * W, y * H, 14, 0, 7); c.fill(); }
-  stroked(c, 'ISLANDIA', 0.23 * W, 0.25 * H, H * 0.05, '#ffffff', 9); stroked(c, 'NORUEGA', 0.86 * W, 0.48 * H, H * 0.05, '#ffffff', 9); stroked(c, 'ESCOCIA', 0.47 * W, 0.8 * H, H * 0.035, '#ffffff', 7);
+  stroked(c, 'ISLANDIA', 0.23 * W, 0.115 * H, H * 0.05, '#ffffff', 9); stroked(c, 'NORUEGA', 0.86 * W, 0.48 * H, H * 0.05, '#ffffff', 9); stroked(c, 'ESCOCIA', 0.47 * W, 0.8 * H, H * 0.035, '#ffffff', 7);
   // compass
   c.save(); c.translate(W * 0.14, H * 0.84); c.fillStyle = '#fff6dc'; c.strokeStyle = '#111'; c.lineWidth = 4; c.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 - PI / 2, r = i % 2 ? 18 : 60; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); letter(c, 'N', 0, -80, 34, '#111'); c.restore();
   // the route
@@ -258,9 +264,11 @@ const mapDraw = (k) => (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, 
   c.beginPath(); const n = Math.floor(80 * k); for (let i = 0; i <= n; i++) { const p = mapRoute(i / 80); i ? c.lineTo(p[0] * W, p[1] * H) : c.moveTo(p[0] * W, p[1] * H); } c.stroke(); c.setLineDash([]);
   c.fillStyle = '#e8322a'; c.beginPath(); c.arc(MAP_A[0] * W, MAP_A[1] * H, 16, 0, 7); c.fill(); c.stroke();
   if (k > 0.98) { c.beginPath(); c.arc(MAP_B[0] * W, MAP_B[1] * H, 18, 0, 7); c.fill(); c.lineWidth = 4; c.strokeStyle = '#111'; c.stroke(); }
-  // the counter tag
-  const km = Math.round(1000 * Math.min(1, k * 1.08) / 10) * 10; c.save(); c.translate(W * 0.5, H * 0.44); c.rotate(-0.06); c.fillStyle = '#ffd43b'; c.strokeStyle = '#111'; c.lineWidth = 9; c.beginPath(); c.roundRect(-W * 0.2, -H * 0.06, W * 0.4, H * 0.12, 24); c.fill(); c.stroke();
-  letter(c, `+${km.toLocaleString('es-ES', { useGrouping: 'always' })} km`, 0, 6, H * 0.07, '#111', FONT, 900); c.restore(); };
+};
+// the km counter (a screen tag in the swim shot): a yellow tag with «+1.000 km»
+const kmDraw = (km, done) => (c, W, H) => { c.clearRect(0, 0, W, H); c.save(); c.translate(W / 2, H / 2); c.rotate(-0.04); const w = W - 40, h = H - 40;
+  c.fillStyle = '#ffd43b'; c.strokeStyle = '#111'; c.lineWidth = 12; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 34); c.fill(); c.stroke(); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(-w / 2 + 10, h / 2 - 2, w - 20, 8);
+  fitLetter(c, `${done ? '+' : ''}${km.toLocaleString('es-ES', { useGrouping: 'always' })} km`, 0, 6, w - 60, h * 0.6, '#111', FONT, 900); c.restore(); };
 // the photos in the keeper's hand (end2): the calf in Iceland, 1979, and Keiko in the fjord
 const photoDraw = (k) => (c, W, H) => { c.fillStyle = '#fbf8ee'; c.fillRect(0, 0, W, H); const x0 = W * 0.07, y0 = H * 0.06, w = W * 0.86, h = H * 0.72;
   const g = c.createLinearGradient(0, y0, 0, y0 + h); if (k === 0) { g.addColorStop(0, '#8a96a4'); g.addColorStop(0.5, '#b8c0c8'); g.addColorStop(1, '#4a5a68'); } else { g.addColorStop(0, '#6a9ad0'); g.addColorStop(0.45, '#c8e0f0'); g.addColorStop(1, '#2a5a6a'); }
@@ -273,8 +281,8 @@ const photoDraw = (k) => (c, W, H) => { c.fillStyle = '#fbf8ee'; c.fillRect(0, 0
   c.fillStyle = '#3a3a44'; c.font = `italic 700 ${H * 0.08}px ${SERIF}`; c.textAlign = 'center'; c.fillText(k === 0 ? 'Islandia, 1979' : 'Noruega, 2002', W / 2, H * 0.9); };
 const noiseDraw = (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 2600; i++) { const v = hash(i, 1) > 0.5 ? 255 : 0; c.fillStyle = `rgba(${v},${v},${v},${0.18 + 0.4 * hash(i, 2)})`; c.fillRect(hash(i, 3) * W, hash(i, 4) * H, 1 + 2 * hash(i, 5), 1 + 2 * hash(i, 6)); }
   c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.5; for (let i = 0; i < 4; i++) { const x = hash(i, 7) * W; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 4, H); c.stroke(); } };
-const cloudLayerDraw = (c, W, H) => { c.clearRect(0, 0, W, H);
-  for (let k = 0; k < 11; k++) { const cx = hash(k, 1) * W, cy = hash(k, 2) * H, n = 7 + Math.floor(hash(k, 3) * 6);
+const cloudLayerDraw = (c, W, H, N = 11) => { c.clearRect(0, 0, W, H);
+  for (let k = 0; k < N; k++) { const cx = hash(k, 1) * W, cy = hash(k, 2) * H, n = 7 + Math.floor(hash(k, 3) * 6);
     for (const pass of [0, 1]) for (let i = 0; i < n; i++) { const a = hash(k * 13 + i, 4) * PI * 2, d = hash(k * 13 + i, 5) * W * 0.09, r = W * (0.025 + 0.035 * hash(k * 13 + i, 6));
       for (const [ox, oy] of [[0, 0], [W, 0], [-W, 0], [0, H], [0, -H]]) { const x = cx + Math.cos(a) * d + ox, y = cy + Math.sin(a) * d * 0.7 + oy;
         c.fillStyle = pass ? 'rgba(255,255,255,1)' : 'rgba(150,140,170,0.9)'; c.beginPath(); c.arc(x + (pass ? 0 : r * 0.12), y + (pass ? 0 : r * 0.22), r, 0, 7); c.fill(); } } } };
@@ -285,6 +293,19 @@ const coastDraw = (c, W, H) => { c.fillStyle = '#2a6a9a'; c.fillRect(0, 0, W, H)
   c.fillStyle = '#2e5a32'; c.beginPath(); c.moveTo(cx(0), 0); for (let y = 0; y <= H; y += 8) c.lineTo(cx(y), y); c.lineTo(W, H); c.lineTo(W, 0); c.fill();
   for (let i = 0; i < 900; i++) { const y = hash(i, 4) * H, x = cx(y) + 10 + hash(i, 5) * (W - cx(y)); c.fillStyle = ['#1e4224', '#3a6a3a', '#244a2a'][i % 3]; c.beginPath(); c.arc(x, y, 4 + 5 * hash(i, 6), 0, 7); c.fill(); }
   c.fillStyle = '#c8c0b0'; c.fillRect(W * 0.62, 0, 6, H); };
+
+// Mexico City from the park: pastel facades with windows (k varies them), rooftop billboards, the flag (green, white, red, a
+// simple brown eagle-on-cactus emblem), papel picado (cut paper flags)
+const facadeDraw = (base, k) => (c, W, H) => { c.fillStyle = base; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(0, H * 0.46, W, 4); c.fillRect(0, H * 0.96, W, 4);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const x = W * (0.12 + 0.5 * i), y = H * (0.1 + 0.5 * j), w = W * 0.26, h = H * 0.28, lit = hash(i * 2 + j, k + 3) > 0.62;
+    c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.fillStyle = lit ? '#ffe6a8' : ['#2a3a4a', '#3a5a72', '#2a4458'][(i + j + k) % 3]; c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + w * 0.1, y + h * 0.1, w * 0.2, h * 0.5); if (k % 3 === 1) { c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x - 6, y + h + 3, w + 12, 6); } } };
+const signDraw = (s, bg, fg) => (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.strokeStyle = '#111'; c.lineWidth = 10; c.strokeRect(5, 5, W - 10, H - 10); fitLetter(c, s, W / 2, H / 2 + 4, W - 40, H * 0.62, fg); };
+const flagMxDraw = (c, W, H) => { for (const [i, col] of ['#1f7a3a', '#f6f4ee', '#c8202a'].entries()) { c.fillStyle = col; c.fillRect(i * W / 3, 0, W / 3 + 1, H); }
+  c.fillStyle = '#6a8a3a'; c.beginPath(); c.ellipse(W / 2, H * 0.6, W * 0.05, H * 0.05, 0, 0, 7); c.fill(); c.fillStyle = '#7a4a22'; c.beginPath(); c.ellipse(W / 2, H * 0.45, W * 0.045, H * 0.11, 0.3, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(W / 2 + W * 0.03, H * 0.36, W * 0.02, H * 0.035, 0, 0, 7); c.fill(); c.strokeStyle = '#3a6a2a'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, H * 0.5, W * 0.085, 0.2, PI - 0.2); c.stroke(); };
+const papelDraw = (col) => (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = col; c.fillRect(0, 0, W, H * 0.9); c.beginPath(); for (let i = 0; i <= 8; i++) c.lineTo(i * W / 8, H * (i % 2 ? 1 : 0.86)); c.lineTo(W, H * 0.86); c.lineTo(0, H * 0.86); c.fill();
+  c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(W / 2, H * 0.42, W * 0.16, 0, 7); c.fill(); for (const [x, y] of [[0.2, 0.2], [0.8, 0.2], [0.2, 0.66], [0.8, 0.66]]) { c.beginPath(); c.moveTo(x * W, y * H - 10); c.lineTo(x * W + 8, y * H); c.lineTo(x * W, y * H + 10); c.lineTo(x * W - 8, y * H); c.fill(); } c.globalCompositeOperation = 'source-over'; };
 
 // ---------------------------------------------------------------- sprites
 function spriteTex(kind) {
@@ -611,7 +632,7 @@ export async function build(ctx) {
     sky: V(-3000, 0, -3000), oregon: V(6000, 0, 0), jet: V(-6000, 0, 0), bay: V(0, 0, 6000), map: V(6000, 0, 3000), fjord: V(0, 0, -6000) };
   const G = {};
   for (const k of Object.keys(O)) { G[k] = new THREE.Group(); G[k].position.copy(O[k]); scene.add(G[k]); }
-  Object.assign(O, { lobby: O.cinema, hall: O.cinema, parkN: O.park, gallery: O.oregon, skyG: O.sky, fjordW: O.fjord });
+  Object.assign(O, { lobby: O.cinema, hall: O.cinema, parkN: O.park, gallery: O.oregon, skyG: O.sky, fjordW: O.fjord, bayP: O.bay });
   const W3 = (s, x, y, z) => V(O[s].x + x, O[s].y + y, O[s].z + z);
   const S = makeCamera(ctx, W3);
   const P = people(ctx, { O, W3 });
@@ -753,7 +774,28 @@ export async function build(ctx) {
     for (let i = 0; i < 40; i++) { const p = coaster.getPointAt(i / 40); pk.add(cylM(0.15, 0.18, p.y, '#e8e4dc', p.x, p.y / 2, p.z, 0.01)); }
     for (let i = 0; i < 4; i++) { const car = new THREE.Group(); car.add(rbox(1.6, 0.8, 1.4, 0.2, i ? '#f2d23a' : '#e8322a', 0, 0.45, 0, 0.02)); for (const z of [-0.3, 0.3]) car.add(ball(0.22, ['#16120e', '#c87a3a', '#3a2a1e'][(i + (z > 0 ? 1 : 0)) % 3], 0, 1.05, z, 0.01)); pk.add(car); coasterCars.push(car); }
     pk.add(box(140, 3.2, 1.0, '#e8c8a0', 0, 1.6, -66, 0.03));
-    for (let i = 0; i < 30; i++) { const w = 8 + 14 * hash(i, 11), h = 10 + 40 * hash(i, 12); const b = box(w, h, 10, toonMat(['#c8b8a8', '#d8c8b0', '#b8b0a8'][i % 3], { fog: false }), -240 + i * 17, h / 2, -170 - 40 * hash(i, 13), 0); pk.add(b); }
+    // the city: pastel blocks with windows, black water tanks on the roofs, billboards; nearer, lower blocks behind the park wall
+    { const COLS = ['#e8a8a0', '#e8c878', '#c8785a', '#a8d0c0', '#f0ece0', '#d8b8e0', '#f0b060'], FT = COLS.map((col, k) => tex(128, 128, facadeDraw(col, k)));
+      const SIGNS = [['TACOS', '#f2d23a', '#c8202a'], ['HOTEL', '#2a5aa8', '#ffffff'], ['CINE', '#c8202a', '#ffffff'], ['FARMACIA', '#3aa85a', '#ffffff'], ['PALETAS', '#ff6ab8', '#ffffff'], ['REFRESCOS', '#e8322a', '#ffffff']].map(([t, b, f]) => tex(256, 96, signDraw(t, b, f)));
+      const tankM = toonMat('#1e1e22', { fog: false }), roofM = toonMat('#a89a88', { fog: false });
+      const bld = (w, h, d, x, z, i) => { const ft = FT[i % FT.length], mf = ft.clone(), ms = ft.clone(); for (const [t, rx] of [[mf, w / 4.5], [ms, d / 4.5]]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(1, Math.round(rx)), Math.max(1, Math.round(h / 4))); t.needsUpdate = true; }
+        const F2 = toonMat('#ffffff', { map: mf, fog: false }), S2 = toonMat('#ffffff', { map: ms, fog: false }); const m = mesh(new THREE.BoxGeometry(w, h, d), [S2, S2, roofM, roofM, F2, F2]); m.position.set(x, h / 2, z); pk.add(outline(m, 0.12));
+        for (let k = 0; k < 1 + Math.floor(hash(i, 14) * 3); k++) { const tk = cylM(0.9, 0.9, 1.5, tankM, x - w * 0.3 + k * w * 0.25, h + 0.75, z + (hash(i + k, 15) - 0.5) * d * 0.5, 0.05); pk.add(tk); }
+        if (i % 4 === 1) { const bb = plane(9, 3.4, toonMat('#ffffff', { map: SIGNS[(i >> 2) % SIGNS.length], fog: false, side: THREE.DoubleSide }), x, h + 3.2, z + d * 0.3); pk.add(bb); for (const sx of [-3, 3]) pk.add(cylM(0.15, 0.15, 2.2, '#3a3a42', x + sx, h + 1.1, z + d * 0.3, 0.02)); } };
+      for (let i = 0; i < 30; i++) bld(8 + 14 * hash(i, 11), 10 + 40 * hash(i, 12), 10, -240 + i * 17, -170 - 40 * hash(i, 13), i);
+      for (let i = 0; i < 16; i++) { const x = -150 + i * 19 + 6 * hash(i, 16); if (x > -70 && x < 70) continue; bld(9 + 6 * hash(i, 17), 7 + 10 * hash(i, 18), 9, x, -84 - 30 * hash(i, 19), i + 3); }
+      for (let i = 0; i < 10; i++) bld(9 + 6 * hash(i, 20), 6 + 8 * hash(i, 21), 9, -65 + i * 14, -100 - 24 * hash(i, 22), i + 7); }
+    // the flag on a tall pole (it waves: userData.flag), a second carousel by the lawn, papel picado over the walkway
+    { const fp = new THREE.Group(); fp.position.set(-22, 0, -44); pk.add(fp); fp.add(cylM(0.35, 0.55, 30, '#d8d8dc', 0, 15, 0, 0.04)); fp.add(ball(0.6, '#e8c040', 0, 30.3, 0, 0.03)); fp.add(cylM(2.4, 2.8, 1.2, '#c8c0b0', 0, 0.6, 0, 0.04));
+      const fg = new THREE.PlaneGeometry(11, 6.3, 22, 6); fg.translate(5.5, 0, 0); const fm = mesh(fg, toonMat('#ffffff', { map: tex(512, 292, flagMxDraw), side: THREE.DoubleSide }), { cast: false }); fm.position.set(0.35, 26.4, 0); fm.rotation.y = 0.9; fp.add(fm);
+      pk.userData.flag = { geo: fg, base: fg.attributes.position.array.slice() }; }
+    { const car = F.tent({ r: 4.2, h: 3.0, peak: 2.2, stripes: ['#2a8ad8', '#f2d23a'] }); car.position.set(-26, 0, -26); pk.add(car); const ponies = new THREE.Group(); car.add(ponies);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2, h = new THREE.Group(); h.position.set(Math.cos(a) * 3.0, 0.9, Math.sin(a) * 3.0); h.add(rbox(0.9, 0.5, 0.3, 0.12, ['#ff6ab8', '#f4f0e4', '#3aa85a'][i % 3], 0, 0, 0, 0.01)); h.add(cylM(0.03, 0.03, 2.2, '#c89a3a', 0, 0.55, 0, 0.002)); h.rotation.y = -a; ponies.add(h); } pk.userData.ponies2 = ponies; }
+    { const PP = ['#ff4a8a', '#ffd43b', '#3ac8e8', '#7a3ab8', '#3aa85a', '#f07a1e'].map((col) => tex(64, 80, papelDraw(col)));
+      for (const [a, b] of [[[-16, 5.6, 11.5], [16, 5.6, 11.5]], [[-16, 5.4, 15.5], [16, 5.4, 15.5]], [[-15, 6.2, 11.5], [-15, 6.2, -4.8]], [[15, 6.2, 11.5], [15, 6.2, -4.8]]]) {
+        const n = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.9); const ln = []; for (let i = 0; i <= n; i++) { const u = i / n; ln.push(V(lerp(a[0], b[0], u), lerp(a[1], b[1], u) - 0.7 * Math.sin(PI * u), lerp(a[2], b[2], u))); }
+        pk.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ln), n * 2, 0.02, 4), toonMat('#f4f0e4'), { cast: false }));
+        for (let i = 0; i < n; i++) { const p0 = ln[i].clone().lerp(ln[i + 1], 0.5); const f = plane(0.62, 0.78, toonMat('#ffffff', { map: PP[i % PP.length], transparent: true, alphaTest: 0.4, side: THREE.DoubleSide }), p0.x, p0.y - 0.42, p0.z); f.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2]) + PI / 2; pk.add(f); } } }
     const volc = (x, z, r, h, cap) => { const m = mesh(new THREE.ConeGeometry(r, h, 40, 1, true), toonMat('#8a8aa6', { fog: false })); m.position.set(x, h / 2 - 10, z); pk.add(m);
       const sn = mesh(new THREE.ConeGeometry(r * cap, h * cap, 40), toonMat('#f4f4fa', { fog: false })); sn.position.set(x, h - 10 - h * cap / 2 + 0.5, z); pk.add(sn); };
     volc(-180, -620, 230, 130, 0.3); volc(-520, -560, 260, 115, 0.24); volc(-380, -600, 180, 95, 0.22);
@@ -848,6 +890,8 @@ export async function build(ctx) {
     for (let r = 0; r < 9; r++) for (let k = 0; k < 14; k++) { if (k === 7) continue; const x = -7.8 + k * 1.2, z = -5 + r * 1.5, y = r * 0.3; rows.push([x, y, z]); }
     hallSeats = new THREE.InstancedMesh(new RoundedBoxGeometry(0.95, 1.1, 0.25, 2, 0.08), seatM, rows.length);
     const m4 = new THREE.Matrix4(); rows.forEach(([x, y, z], i) => { m4.makeTranslation(x, y + 0.75, z + 0.38); hallSeats.setMatrixAt(i, m4); }); hall.add(hallSeats);
+    // your own seat back (row 4) and the empty one in front of the camera (row 5) can be lifted out for the shot from behind you
+    hallSeats.userData.gap = [58, 71].map((i) => { const m = new THREE.Matrix4(); hallSeats.getMatrixAt(i, m); return [i, m]; }); hallSeats.userData.open = false;
     for (let r = 0; r < 9; r++) hall.add(box(24, r * 0.3 + 0.02, 1.5, '#2a0e14', 0, (r * 0.3) / 2, -5 + r * 1.5, 0.01));
     const aud = []; for (const [x, y, z] of rows) if (hash(x * 7 + z, 3) < 0.55 && !(Math.abs(x - 0.6) < 1.5 && Math.abs(z - 1) < 1.6)) aud.push([x, y + 0.3, z + 0.15, PI]);
     blobCrowd(hall, aud, { tops: ['#2a2a3a', '#4a2a3a', '#3a3a5a', '#5a3a2a'] });
@@ -955,7 +999,7 @@ export async function build(ctx) {
   {
     const ctex = rtex(512, 512, cloudLayerDraw, 6, 6);
     cloudSea = plane(2400, 2400, new THREE.MeshBasicMaterial({ color: '#fff3ec', map: ctex, transparent: true, depthWrite: false }), 0, -22, 0); cloudSea.rotation.x = -PI / 2; sk.add(cloudSea);
-    const ctex2 = rtex(512, 512, cloudLayerDraw, 3, 3); cloudSea2 = plane(2400, 2400, new THREE.MeshBasicMaterial({ color: '#f2c4bc', map: ctex2, transparent: true, depthWrite: false }), 0, -42, 0); cloudSea2.rotation.x = -PI / 2; sk.add(cloudSea2);
+    const ctex2 = rtex(512, 512, (c, W, H) => cloudLayerDraw(c, W, H, 34), 4, 4); cloudSea2 = plane(2400, 2400, new THREE.MeshBasicMaterial({ color: '#f2c4bc', map: ctex2, transparent: true, depthWrite: false }), 0, -42, 0); cloudSea2.rotation.x = -PI / 2; sk.add(cloudSea2);
     sk.add(flat(3000, 3000, new THREE.MeshBasicMaterial({ color: '#2a5a80' }), 0, -90, 0));
     coastP = plane(700, 700, new THREE.MeshBasicMaterial({ color: '#e4dcd4', map: tex(1024, 1024, coastDraw) }), 0, -80, -200); coastP.rotation.x = -PI / 2; sk.add(coastP);
     for (let i = 0; i < 26; i++) { const c = ball(8 + 10 * hash(i, 71), toonMat('#ffffff', { transparent: true, opacity: 0.95 }), -300 + hash(i, 72) * 600, -26 + hash(i, 73) * 8, -400 + hash(i, 74) * 700, 0); c.scale.y = 0.4; sk.add(c); skyClouds.push(c); }
@@ -975,7 +1019,7 @@ export async function build(ctx) {
     const wt = rtex(256, 256, waterDraw('#123a5a', '#1e5a80', 'rgba(255,255,255,0.35)', 40), 4, 3);
     oWater = plane(OPOOL.x * 2 + 2, OPOOL.z * 2 + 2, toonMat('#ffffff', { map: wt, transparent: true, opacity: 0.78, depthWrite: false }), 0, OPOOL.y, 0); oWater.rotation.x = -PI / 2; oWater.renderOrder = 2; og.add(oWater);
     // the basin walls (dark blue), floor
-    const bm = toonMat('#1e4a6a');
+    const bm = toonMat('#2a6688');
     og.add(flat(OPOOL.x * 2, OPOOL.z * 2, bm, 0, OPOOL.floor, 0));
     for (const s of [-1, 1]) { og.add(box(OPOOL.x * 2, -OPOOL.floor, 0.3, bm, 0, OPOOL.floor / 2, s * OPOOL.z, 0)); }
     og.add(box(0.3, -OPOOL.floor, OPOOL.z * 2, bm, -OPOOL.x, OPOOL.floor / 2, 0, 0));
@@ -986,7 +1030,11 @@ export async function build(ctx) {
     oGallery.add(box(0.3, 1.8, OPOOL.z * 2, gw, 0, -7.1, 0, 0.02));
     for (const z of [-6, -2, 2, 6]) oGallery.add(box(0.4, -OPOOL.floor, 0.5, gw, 0, OPOOL.floor / 2, z, 0.02));
     const glass = plane(OPOOL.z * 2, -OPOOL.floor, toonMat('#5ab0d8', { transparent: true, opacity: 0.16, depthWrite: false }), 0.02, OPOOL.floor / 2, 0); glass.rotation.y = -PI / 2; oGallery.add(glass);
-    oGallery.add(flat(8, OPOOL.z * 2, '#1a1e24', 4, -6.6, 0)); oGallery.add(box(8, 0.4, OPOOL.z * 2, '#22262e', 4, -0.2, 0, 0.01));
+    oGallery.add(flat(8, OPOOL.z * 2, '#2a3644', 4, -6.6, 0)); oGallery.add(box(8, 0.4, OPOOL.z * 2, '#22262e', 4, -0.2, 0, 0.01));
+    // the blue light of the tank on the gallery floor and on the children's faces
+    { const gl = tex(256, 64, (c, W, H) => { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(120,210,255,0.55)'); g.addColorStop(1, 'rgba(120,210,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+      const pool = flat(3.2, OPOOL.z * 2, new THREE.MeshBasicMaterial({ map: gl, transparent: true, depthWrite: false }), 1.6, -6.58, 0); oGallery.add(pool);
+      ptLight(oGallery, [3.2, -1.6, 1.0], '#8ad8ff', 4, 12); ptLight(oGallery, [-5.0, -1.2, 1.5], '#8ad8ff', 3.5, 14); }
     oGallery.add(box(0.3, -OPOOL.floor + 1, OPOOL.z * 2, '#1a1e24', 8, OPOOL.floor / 2, 0, 0.01));
     oWaterU = plane(OPOOL.x * 2, OPOOL.z * 2, toonMat('#7ac8e8', { transparent: true, opacity: 0.5, side: THREE.BackSide, depthWrite: false }), 0, OPOOL.y - 0.02, 0); oWaterU.rotation.x = -PI / 2; og.add(oWaterU);
     // the building (blue roof), pines, the coast and the ocean behind
@@ -1012,7 +1060,8 @@ export async function build(ctx) {
       const nt = rtex(256, 256, netDraw('rgba(30,40,30,0.9)', 8, 5), 6, 1); const net = plane(24, 1.8, toonMat('#ffffff', { map: nt, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), s * 2.95, 2.2, 0); net.rotation.y = s * PI / 2; jt.add(net); }
     for (let i = 0; i < 6; i++) { const L = ball(0.12, glowMat('#ff3a2a'), (i % 2 ? 1 : -1) * 1.8, 4.5, -12 + i * 4.8, 0); jt.add(L); ptLight(jt, [(i % 2 ? 1 : -1) * 1.6, 4.2, -12 + i * 4.8], '#ff4a3a', 6, 9); }
     jetCrate = crate(2.6, 1.5, 8.6); jetCrate.position.set(0, 0.1, 0); jt.add(jetCrate);
-    for (const z of [-3, 0, 3]) { const st = box(2.9, 0.06, 0.12, '#e8b83a', 0, 2.4, z, 0.004); jt.add(st); }
+    for (const z of [-3, 0, 3]) { const st = box(2.9, 0.06, 0.12, '#e8b83a', 0, 3.9, z, 0.004); jt.add(st); }
+    for (const z of [1.3, -2.3]) jt.add(box(0.9, 0.3, 1.2, '#6a6e66', -1.75, 0.15, z, 0.01));
   }
 
   // ================================================================ L. Vestmannaeyjar: green-topped volcanic cliffs, the sea pen in a bay (a ring of floats with a walkway,
@@ -1036,6 +1085,11 @@ export async function build(ctx) {
     for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; penRing.add(cylM(0.05, 0.05, 1.0, '#c8c8c8', Math.cos(a) * (R + 0.55), 0.92, Math.sin(a) * (R + 0.55), 0.004)); }
     { const rl = mesh(new THREE.TorusGeometry(R + 0.55, 0.035, 6, 96), toonMat('#c8c8c8')); rl.rotation.x = PI / 2; rl.position.y = 1.4; penRing.add(rl); }
     const nt = rtex(256, 256, netDraw('rgba(20,30,30,0.85)', 10, 4), 16, 2); const net = mesh(new THREE.CylinderGeometry(R, R * 0.9, 9, 64, 1, true), toonMat('#ffffff', { map: nt, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide }), { cast: false }); net.position.y = -4.5; penRing.add(net);
+    { const nt2 = rtex(256, 256, netDraw('rgba(30,34,36,0.95)', 8, 5), 40, 1); const fence = mesh(new THREE.CylinderGeometry(R + 0.5, R + 0.5, 1.0, 96, 1, true), toonMat('#ffffff', { map: nt2, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }), { cast: false }); fence.position.y = 0.92; penRing.add(fence);
+      // the submerged net, seen through the water just inside the floats: a mesh that fades with depth (a flat decal over the swell)
+      const sub = tex(1024, 1024, (c, W, H) => { c.clearRect(0, 0, W, H); c.strokeStyle = 'rgba(20,34,40,0.9)'; c.lineWidth = 3; for (let i = -40; i <= 40; i++) { c.beginPath(); c.moveTo(i * 26, 0); c.lineTo(i * 26 + H, H); c.stroke(); c.beginPath(); c.moveTo(i * 26, 0); c.lineTo(i * 26 - H, H); c.stroke(); }
+        c.globalCompositeOperation = 'destination-in'; const g = c.createRadialGradient(W / 2, H / 2, W / 2 * (R - 2.6) / (R + 0.2), W / 2, H / 2, W / 2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.55, 'rgba(0,0,0,0.55)'); g.addColorStop(0.93, 'rgba(0,0,0,0.85)'); g.addColorStop(0.96, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+      const dec = flat(2 * (R + 0.2), 2 * (R + 0.2), new THREE.MeshBasicMaterial({ map: sub, transparent: true, depthWrite: false, opacity: 0.75 }), 0, 0.33, 0); dec.renderOrder = 3; penRing.add(dec); }
     penHut = new THREE.Group(); penHut.position.set(R + 3.2, 0, -2); by.add(penHut); penHut.add(box(5, 0.5, 5, '#6a5a4a', 0, 0.25, 0, 0.03)); penHut.add(box(3.2, 2.4, 2.8, '#e8e4dc', 0, 1.7, 0, 0.03)); penHut.add(box(3.6, 0.2, 3.2, '#2a5a8a', 0, 3.0, 0, 0.02));
     penHut.add(box(0.8, 0.7, 0.06, '#1a2a3a', -0.6, 1.9, 1.42, 0.004)); penHut.add(box(0.9, 1.6, 0.06, '#2a5a8a', 0.8, 1.3, 1.42, 0.004));
     penHut.add(box(3.4, 0.2, 1.0, '#9a7a54', -2.8, 0.42, -0.2, 0.01));
@@ -1133,7 +1187,7 @@ export async function build(ctx) {
     const lb = plane(0.22, 0.14, toonMat('#ffffff', { map: tex(128, 80, (c, W, H) => { c.fillStyle = '#f4f4f0'; c.fillRect(0, 0, W, H); letter(c, 'CLORO', W / 2, H / 2, 34, '#1e4aa8'); }) }), 0, 0, 0.101); jug.add(lb); }
   const clip = prop(new THREE.Group()); { clip.add(box(0.26, 0.34, 0.015, '#a87a4a', 0, 0, 0, 0.004)); clip.add(plane(0.22, 0.26, toonMat('#ffffff', { map: tex(128, 160, (c, W, H) => { c.fillStyle = '#fbfaf4'; c.fillRect(0, 0, W, H); lines(c, 10, 20, W - 20, 9, 15, '#8a8a9a', 3); c.strokeStyle = '#c8322a'; c.lineWidth = 4; c.beginPath(); c.arc(W * 0.5, H * 0.55, 30, 0, 7); c.stroke(); }) }), 0, -0.01, 0.009)); clip.add(box(0.08, 0.03, 0.02, '#c8c8c8', 0, 0.17, 0.01, 0.002)); }
   const pen = prop(cylM(0.008, 0.008, 0.14, '#2a4aa8', 0, 0, 0, 0.002));
-  const clapP = prop(clapper(tex(256, 192, clapDraw('PRODUCCIÓN', 'ESCENA 12 · TOMA 3', '1993'))));
+  const clapP = prop(clapper(tex(512, 384, clapDraw('PRODUCCIÓN', 'ESCENA 12', 'TOMA 3', '1993'))));
   const sponge = prop(rbox(0.16, 0.08, 0.1, 0.03, '#f2d23a', 0, 0, 0, 0.004));
   const photos = [prop(new THREE.Group()), prop(new THREE.Group())]; photos.forEach((g, i) => { g.add(box(0.15, 0.18, 0.004, toonMat('#ffffff', { map: tex(240, 288, photoDraw(i)) }), 0, 0, 0, 0.002)); });
   const stoneH = [0, 1, 2].map(() => prop(outline(mesh(new THREE.DodecahedronGeometry(0.2, 0), toonMat('#6a6a70')), 0.015)));
@@ -1154,30 +1208,34 @@ export async function build(ctx) {
       m.position.copy(cam.position); m.quaternion.copy(cam.quaternion); m.translateZ(-d); m.translateX(((b[0] + b[2]) / 2 - 0.5) * w); m.translateY(-((b[1] + b[3]) / 2 - 0.5) * h);
       m.rotateZ(m.userData.rot || 0); m.scale.set((b[2] - b[0]) * w * k, (b[3] - b[1]) * h * k, 1); m.updateMatrixWorld(); };
     return m; };
-  const SCR = [0.04, 0.2, 0.96, 0.69];
+  // the screen fills almost the whole frame: a thin edge of curtain at the sides, the valance on top, two or three heads in
+  // silhouette at the bottom (under the subtitle)
+  const SCR = [0.022, 0.03, 0.978, 0.93];
   const maskT = tex(540, 960, (c, W, H) => { c.fillStyle = '#08060a'; c.fillRect(0, 0, W, H);
     const x0 = SCR[0] * W, y0 = SCR[1] * H, x1 = SCR[2] * W, y1 = SCR[3] * H;
-    const g = c.createRadialGradient(W / 2, (y0 + y1) / 2, 50, W / 2, (y0 + y1) / 2, H * 0.42); g.addColorStop(0, 'rgba(120,110,140,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath(); c.roundRect(x0, y0, x1 - x0, y1 - y0, 6); c.fill(); c.globalCompositeOperation = 'source-over';
-    // curtains at the sides, drawn over the screen edges
-    for (const s of [0, 1]) { for (let i = 0; i < 6; i++) { const x = s ? W - 4 - i * 6 : 4 + i * 6, gg = c.createLinearGradient(x - 8, 0, x + 8, 0); gg.addColorStop(0, '#4a0a12'); gg.addColorStop(0.5, '#a81c2a'); gg.addColorStop(1, '#4a0a12'); c.fillStyle = gg; c.fillRect(x - 6, 0, 12, H); } }
-    c.fillStyle = '#2a0810'; c.fillRect(0, 0, W, y0 - 22); const vg = c.createLinearGradient(0, y0 - 40, 0, y0); vg.addColorStop(0, '#2a0810'); vg.addColorStop(1, 'rgba(42,8,16,0)'); c.fillStyle = vg; c.fillRect(0, y0 - 40, W, 40);
-    // the audience: heads and shoulders in silhouette over the bottom of the screen
+    // a soft vignette inside the screen edges (the projector's falloff)
+    for (const [gx0, gy0, gx1, gy1] of [[x0, 0, x0 + 40, 0], [x1, 0, x1 - 40, 0], [0, y0, 0, y0 + 30]]) { const g = c.createLinearGradient(gx0, gy0, gx1, gy1); g.addColorStop(0, 'rgba(8,6,10,0.55)'); g.addColorStop(1, 'rgba(8,6,10,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    // the curtains' edges at the sides, the valance on top
+    for (const s of [0, 1]) for (let i = 0; i < 3; i++) { const x = s ? W - 3 - i * 5 : 3 + i * 5, gg = c.createLinearGradient(x - 5, 0, x + 5, 0); gg.addColorStop(0, '#4a0a12'); gg.addColorStop(0.5, '#a81c2a'); gg.addColorStop(1, '#4a0a12'); c.fillStyle = gg; c.fillRect(x - 4, 0, 9, H); }
+    const vg = c.createLinearGradient(0, 0, 0, y0 + 6); vg.addColorStop(0, '#5a0e1a'); vg.addColorStop(1, '#2a0810'); c.fillStyle = vg; c.fillRect(0, 0, W, y0 + 2);
+    // the audience: three heads and shoulders in silhouette at the bottom (the subtitle sits over them)
     c.fillStyle = '#050407';
-    for (let i = 0; i < 9; i++) { const x = (i + 0.3 + 0.4 * hash(i, 7)) * W / 8.6 - 10, y = y1 - 6 + 26 * hash(i, 8), r = 30 + 10 * hash(i, 9); c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); c.beginPath(); c.ellipse(x, y + r * 2.0, r * 2.0, r * 1.4, 0, 0, PI * 2); c.fill(); }
-    c.fillRect(0, y1 + 50, W, H - y1 - 50);
-    for (let i = 0; i < 7; i++) { const x = (i + 0.7 * hash(i, 10)) * W / 6.4, y = y1 + 90 + 30 * hash(i, 11), r = 38 + 8 * hash(i, 12); c.fillStyle = '#0c0a10'; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); c.beginPath(); c.ellipse(x, y + r * 2.1, r * 2.2, r * 1.5, 0, 0, PI * 2); c.fill(); } });
+    for (const [hx, hy, r] of [[0.13, 0.855, 46], [0.55, 0.885, 52], [0.9, 0.87, 44]]) { const x = hx * W, y = hy * H; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); c.beginPath(); c.ellipse(x, y + r * 2.1, r * 2.1, r * 1.45, 0, 0, PI * 2); c.fill(); }
+    c.fillRect(0, y1, W, H - y1); });
   const screenMask = camLock(maskT, 2);
   const grainD = Array.from({ length: 4 }, (_, k) => tex(270, 240, (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 900; i++) { const v = hash(i + k * 977, 1) > 0.5 ? 255 : 0; c.fillStyle = `rgba(${v},${v},${v},${0.25 * hash(i + k * 977, 2)})`; c.fillRect(hash(i + k * 977, 3) * W, hash(i + k * 977, 4) * H, 1 + 2 * hash(i, 5), 1 + 2 * hash(i, 6)); }
     if (k % 2) { c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(W * hash(k, 9), 0, 1.5, H); } }));
   const grain = camLock(grainD[0], 1); grain.userData.box = SCR;
   const tagKeiko = camLock(tex(512, 192, tagDraw('KEIKO', '#ffd43b', '#111')), 3); tagKeiko.userData.box = [0.06, 0.08, 0.56, 0.2];
   const tagIce = camLock(tex(512, 192, tagDraw('ISLANDIA', '#ffffff', '#111', '1979')), 3); tagIce.userData.box = [0.06, 0.08, 0.56, 0.2];
+  const tagMx = camLock(tex(640, 192, tagDraw('CIUDAD DE MÉXICO', '#ffffff', '#111', '1985')), 3); tagMx.userData.box = [0.06, 0.07, 0.68, 0.19];
+  const kmD = dyn(512, 160), tagKm = camLock(kmD.tex, 3); tagKm.userData.box = [0.24, 0.075, 0.76, 0.17];
   const filmOn = (c) => { screenMask.visible = true; grain.visible = true; grain.material.map = grainD[Math.floor(c.t * 24) % 4]; grain.material.opacity = 0.9; };
   const tagOn = (m, c, t0, t1 = 99) => { const a = c.t - t0; if (a < 0 || c.t > t1) return; m.visible = true; m.userData.k = popK(c.t, t0, 0.3); m.userData.rot = -0.05 * Math.sin(PI * clamp01(a / 0.3)); };
 
   // ---------------------------------------------------------------- shared helpers for the shots
-  const SEA = { sea: [seaA, 0.75], capture: [seaC, 0.9], bay: [seaL, 0.7], fjord: [seaN, 0.35], fjordW: [seaN, 0.08] };
+  const SEA = { sea: [seaA, 0.75], capture: [seaC, 0.9], bay: [seaL, 0.7], bayP: [seaL, 0.6], fjord: [seaN, 0.35], fjordW: [seaN, 0.08] };
   let seaNow = null;
   const wl = (set, x, z, t) => { const s = SEA[set]; return s ? waveH(x, z, t, s[1]) : 0; };
   const OP = (o, t, set, x, y, z, q = {}) => o.pose(t, { ...q, pos: W3(set, x, y, z) });
@@ -1205,9 +1263,11 @@ export async function build(ctx) {
       seated(p, t, 'park', x, -5.95, 0.5, { yaw: 0, pose: i === 2 ? 'point' : 'idle', expr: i === 1 ? 'happy' : 'neutral', at: keiko.face, mouth: i === 0 ? 'babble' : 0 });
       if (i === 1) reach(p, -1, front(p, 0.3, -0.18 + 0.06 * Math.sin(t * 9), -0.35), { toFace: true }); }); };
   // the film crew of 1993: the director in his chair, the operator at the jib, the lights on
-  const crewOn = (c, t, k = 0) => { crewG.visible = true; jibArm(lerp(0.42, -0.22, k)); chairG.rotation.y = -2.36;
+  const seatGap = (on) => { const U = hallSeats.userData; if (U.open === on) return; U.open = on; for (const [i, m] of U.gap) hallSeats.setMatrixAt(i, on ? new THREE.Matrix4().makeScale(0, 0, 0) : m); hallSeats.instanceMatrix.needsUpdate = true; };
+  const crewOn = (c, t, k = 0, jibAt = null) => { crewG.visible = true; jibArm(lerp(0.42, -0.22, k)); chairG.rotation.y = -2.36;
+    if (jibAt) { jibG.position.set(jibAt[0], 0, jibAt[1]); jibG.rotation.y = jibAt[2]; }
     seated(director, t, 'park', 7.0, 9.0, 0.5, { yaw: -2.36, pose: [[t - 5, 'idle'], [26.6, 'point'], [27.6, 'talk']], expr: 'neutral', at: keiko.face, mouth: 'babble', talk: 0.4 });
-    guy(camop, t, 'park', 5.25, 8.35, { yaw: -2.36, pose: 'hold', expr: 'neutral', at: keiko.face, lean: 0.15 });
+    { const r = jibG.rotation.y, op = toLocal('park', (pk.updateMatrixWorld(true), jibG.localToWorld(V(-1.85, 0, 0)))); guy(camop, t, 'park', op.x, op.z, { yaw: Math.atan2(Math.cos(r), -Math.sin(r)), pose: 'hold', expr: 'neutral', at: keiko.face, lean: 0.15 }); }
     const cw = jibG.localToWorld(V(-1.25, 1.85 - 0.5 * (lerp(0.42, -0.22, k)), 0)); reach(camop, -1, cw, {}); reach(camop, 1, cw.clone().add(V(0, 0.05, 0.2)), {}); };
   // the helpline: every phone light blinks, the handsets jump
   const opH = [prop(handset('#2a2a30')), prop(handset('#e8dcc0')), prop(handset('#c8322a')), prop(handset('#2a2a30')), prop(handset('#e8dcc0')), prop(handset('#c8322a')), prop(handset('#2a2a30'))];
@@ -1237,7 +1297,7 @@ export async function build(ctx) {
   const snow = (c, t, set, x, z, r) => { for (let i = 0; i < 70; i++) { const k = (t * (0.12 + 0.08 * hash(i, 2)) + hash(i, 3)) % 1; spr('glow', at(set, x + (hash(i, 4) - 0.5) * 2 * r + 0.3 * Math.sin(t + i), 7 * (1 - k), z + (hash(i, 5) - 0.5) * 2 * r), 0.09 + 0.06 * hash(i, 6), { op: 0.9, col: '#ffffff' }); } };
   // chairs: the helpline, the mail-room stools
   for (const [x, z] of OPS) { G.calls.add(box(0.5, 0.08, 0.5, '#3a3a44', x, 0.45, z, 0.006)); G.calls.add(cylM(0.04, 0.04, 0.42, '#5a5a62', x, 0.22, z, 0.003)); G.calls.add(box(0.5, 0.5, 0.06, '#3a3a44', x, 0.75, z - 0.28, 0.006)); }
-  for (let i = 0; i < 3; i++) { G.mail.add(cylM(0.2, 0.2, 0.06, '#c8322a', -1.0 + i, 0.43, -2.25, 0.004)); G.mail.add(cylM(0.035, 0.035, 0.42, '#7a5a3a', -1.0 + i, 0.21, -2.25, 0.003)); }
+  for (let i = 0; i < 3; i++) { G.mail.add(cylM(0.2, 0.2, 0.06, '#c8322a', -0.5 + i * 0.5, 0.43, -2.25, 0.004)); G.mail.add(cylM(0.035, 0.035, 0.42, '#7a5a3a', -0.5 + i * 0.5, 0.21, -2.25, 0.003)); }
   // ================================================================ shots
   const shots = {
     // 0.15 «La orca de Liberad a Willy...»: the epic jump, low against the sunset, the card at the top
@@ -1251,26 +1311,26 @@ export async function build(ctx) {
         if (J.y > -1.5) for (let i = 0; i < 22; i++) { const k = (t * 1.6 + hash(i, 3)) % 1, p = keiko.pt((hash(i, 4) - 0.5) * 1.3, -0.5 + 0.8 * hash(i, 6), (hash(i, 5) - 0.5) * 5.6); p.y -= k * 2.2; p.x += k * 0.6; if (p.y > 0.05) spr('drop', p, 0.13 + 0.06 * hash(i, 7), {}); }
         for (let i = 0; i < 5; i++) spr('spark', at('sea', -12 + i * 6 + 2 * Math.sin(t + i), 0.25, -30 - i * 8), 1.4, { add: true, op: 0.5 + 0.4 * Math.sin(t * 6 + i), col: '#ffd8a0' }); } },
     // 2.20 «...estaba presa de verdad!»: match on the splash: it is a tiny tank; at «presa» the camera shoots up to look straight down
-    hookb: { set: 'park', dof: false, cap: 0.7,
+    hookb: { set: 'park', dof: false, cap: 0.88,
       cam: S.cams('park', [{ t1: 2.55, pos: [4.4, 0.9, 6.9], to: [4.0, 1.5, 6.5], look: [0.4, -0.5, 0.6], lookTo: [0.4, -0.3, 0.5], fov: 50, ease: 'linear' },
         { t1: 3.45, pos: [4.0, 1.5, 6.5], to: [0.3, 27, 0.6], look: [0.4, -0.3, 0.5], lookTo: [0.3, 0, 0.0], fov: 50, fovTo: 42, roll: 0, rollTo: PI / 2, ease: 'expo' },
         { pos: [0.3, 27, 0.6], to: [0.3, 28.5, 0.65], look: [0.3, 0, 0.0], lookTo: [0.3, 0, 0.0], fov: 42, fovTo: 41, roll: PI / 2, rollTo: PI / 2 + 0.05, ease: 'linear' }]),
-      act(c) { const t = c.t, k = sstep(2.2, 2.9, t);
-        OP(keiko, t, 'park', 0.5 - 0.4 * k, lerp(-1.9, -1.0, k), 0.3, sadK(t, { yaw: PI / 2 + 0.1, pitch: lerp(-0.35, 0.02, k), eyeU: lerp(0.1, 0.5, k), mood: k > 0.4 ? -1 : 0 }));
-        splash(c, at('park', 2.2, POOL.y, 0.3), 1.98, { r: 1.6, h: 3.2, n: 30, s: 0.9 });
-        spout(c, keiko.blowW(), 3.2, { s: 1.0 }); foamAt(c, at('park', 0.3, POOL.y, 0.3), 3.6, 10, 0.9);
+      act(c) { const t = c.t, k = sstep(2.12, 2.5, t), lv = sstep(2.9, 3.4, t);
+        OP(keiko, t, 'park', lerp(0.2, 0.0, k), lerp(-1.5, -0.58, k) + 0.03 * Math.sin(t * 2), lerp(0.0, 0.35, k), sadK(t, { yaw: lerp(PI / 2 - 0.55, PI / 2 - 0.2, lv), pitch: lerp(0.5, 0.2, k) - 0.14 * lv, eyeU: lerp(0.05, 0.45, sstep(2.4, 2.8, t)), look: [0.3, lerp(0.2, -0.35, sstep(2.5, 2.9, t))], mood: t > 2.5 ? -1 : 0 }));
+        splash(c, at('park', 1.9, POOL.y, 0.9), 1.98, { r: 1.4, h: 2.6, n: 24, s: 0.75, foam: 6 });
+        if (t < 3.2) spout(c, keiko.blowW(), 2.62, { s: 0.85 }); if (t < 3.3) foamAt(c, keiko.pt(0, 0.3, 2.2), 1.6, 6, 0.45);
         crowdLook(c); } },
     // 4.07 «Es 1993...»: the shoot: the clapper loader slates our camera (clap 4.97), then the crane rises over the crew and the tank
-    title: { set: 'park', dof: 'auto',
+    title: { set: 'park', dof: 'auto', cap: 0.88,
       cam: S.cams('park', [{ t1: 5.25, pos: [2.25, 1.45, 7.6], to: [2.4, 1.7, 8.0], look: [1.75, 1.32, 5.1], lookTo: [1.6, 1.25, 4.6], fov: 38, fovTo: 42, ease: 'linear' },
-        { t1: 7.59, pos: [2.4, 1.7, 8.0], to: [5.0, 7.6, 15.5], look: [1.6, 1.25, 4.6], lookTo: [-0.6, 0.2, 0.2], fov: 42, fovTo: 46, ease: 'io' },
-        { cut: true, pos: [-7.0, 1.2, 2.3], to: [-6.5, 1.1, 2.6], look: [-1.6, 0.5, 4.3], lookTo: [-1.55, 0.45, 4.35], fov: 36, fovTo: 34, ease: 'linear' }]),
+        { t1: 7.59, pos: [2.4, 1.7, 8.0], to: [4.0, 7.6, 13.5], look: [1.6, 1.25, 4.6], lookTo: [0.7, -0.4, 0.5], fov: 42, fovTo: 46, ease: 'io' },
+        { cut: true, pos: [1.25, 0.95, 2.0], to: [1.05, 0.98, 2.25], look: [-1.4, 0.72, 4.6], lookTo: [-1.45, 0.74, 4.65], fov: 40, fovTo: 37, ease: 'linear' }]),
       act(c) { const t = c.t;
-        crewOn(c, t);
+        crewOn(c, t, 0, t < 7.59 ? [-10.6, 3.0, 0] : null);
         if (t < 7.59) {
-          OP(keiko, t, 'park', -1.6, -1.0, 0.8, sadK(t, { yaw: 0.25, wounds: true }));
+          if (t > 4.9) OP(keiko, t, 'park', 1.5, -0.52 + 0.04 * Math.sin(t * 1.7), -0.4, sadK(t, { yaw: -0.6, pitch: 0.1, swim: 0.03, wounds: true, look: [0.4, 0.3] }));
           // the clapper loader: slate up, clap at 4.97, then she steps out of frame
-          const W = walkPath(t, [[4.0, 1.7, 5.05], [5.35, 1.7, 5.05], [6.6, 5.4, 7.6]]);
+          const W = walkPath(t, [[4.0, 1.7, 5.05], [5.3, 1.7, 5.05], [6.2, 5.6, 5.5]]);
           guy(clapG, t, 'park', null, null, { walk: W, pose: [[4.0, 'hold'], [5.3, 'idle']], expr: [[4.0, 'neutral'], [5.0, 'happy']], at: t < 5.3 ? 'cam' : null, mouth: t > 4.5 && t < 4.95 ? 'babble' : 0, face: t < 5.35 ? [1.9, 9] : null });
           if (t < 5.4) { clapP.userData.stick.rotation.z = t < 4.97 ? 0.55 * sstep(4.2, 4.5, t) : 0.08 * Math.exp(-(t - 4.97) * 9) * Math.cos((t - 4.97) * 40); holdBoth(clapG, clapP, { f: 0.5, dy: -0.45, toFace: true, w: 0.16, yaw: 0 }); }
           if (Math.abs(t - 4.97) < 0.08) c.flash = 0.06;
@@ -1285,21 +1345,28 @@ export async function build(ctx) {
           for (let i = 0; i < 3; i++) if (t > 8.63) spr('heart', at('park', -1.0 + i * 0.3, 0.9 + (t - 8.63) * 0.6 + i * 0.2, 4.0), 0.22 * popK(t, 8.63 + i * 0.1), {});
         } } },
     // 9.03 «...a escapar de un parque acuático»: on a cinema screen (frame, grain, heads): the film's orca swims through an open gate
-    jump: { set: 'sea', dof: false, cap: 0.76,
-      cam: S.cams('sea', [{ pos: [41.5, 2.3, -3.5], to: [41.0, 2.5, -4.2], look: [57, 2.0, -20], lookTo: [54, 2.6, -19.5], fov: 40, fovTo: 42, ease: 'linear' }]),
+    jump: { set: 'sea', dof: false, cap: 0.86,
+      cam: S.cams('sea', [{ pos: [34, 2.6, -16], to: [36.5, 2.45, -16.5], look: [61, 1.3, -20.3], lookTo: [58.5, 2.0, -19.6], fov: 40, fovTo: 41, ease: 'linear' }]),
       act(c) { const t = c.t; filmOn(c);
-        const op = sstep(9.05, 9.75, t); gateL.rotation.y = -1.25 * op; gateR.rotation.y = 1.25 * op;
-        const tj = 10.0;
-        if (t < tj) { const x = 76 - 14.5 * (t - 9.03); OP(filmO, t, 'sea', x, -0.55 + wl('sea', x, -20, t) * 0.5, -20, { yaw: -PI / 2, swim: 0.16, hz: 1.1, mood: 0.8, eyeU: 0.1, look: [0.5, 0.2] }); foamAt(c, at('sea', x - 2.8, 0.1, -20), 1.0, 5, 0.7); }
-        else { const u = (t - tj) / 1.0, J = arcJ(u, 3.2, 9, 2.0); OP(filmO, t, 'sea', 61.9 - 9 * u, J.y, -20 + 1.5 * u, { yaw: -PI / 2 - 0.15, pitch: J.pitch, arch: -0.5 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.05, eyeL: 0.3, pect: 0.3, spread: 0.6 }); }
-        splash(c, at('sea', 60.5, 0, -20), 10.03, { r: 1.8, h: 4.4, n: 30 }); splash(c, at('sea', 52.8, 0, -18.6), 10.95, { r: 2.0, h: 4.5, n: 30 }); } },
+        // the leaves swing open away from us (into the park basin), so the gap stays clear
+        const op = sstep(8.7, 9.2, t); gateL.rotation.y = 1.25 * op; gateR.rotation.y = -1.25 * op;
+        // the film's orca is already in the gap at the cut (centre of frame), swims out (heading a little toward us), dips (9.55) and jumps (9.85 .. 10.85, top ~10.35)
+        const yaw = -1.2, hx = Math.sin(yaw), hz = Math.cos(yaw), tj = 9.85, P0 = (sd) => [66.5 + hx * sd, -21.6 + hz * sd];
+        if (t < tj) { const sd = 6.8 * (t - 9.03), dv = sstep(9.55, tj, t), [x, z] = P0(sd);
+          OP(filmO, t, 'sea', x, lerp(-0.22, -1.5, dv) + wl('sea', x, z, t) * 0.4 * (1 - dv), z, { yaw, pitch: 0.1 - 0.34 * dv, swim: 0.16, hz: 1.1, mood: 0.8, eyeU: 0.1, look: [0.5, 0.2] });
+          if (dv < 0.7) foamAt(c, at('sea', x + hx * 2.6, 0.1, z + hz * 2.6), 1.0, 5, 0.7); }
+        else { const u = (t - tj) / 1.0, J = arcJ(u, 3.4, 8, 1.6), [x, z] = P0(6.8 * 0.82 + 8 * u);
+          OP(filmO, t, 'sea', x, J.y, z, { yaw, pitch: lerp(-0.24, J.pitch, sstep(0, 0.12, u)), arch: -0.5 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.05, eyeL: 0.3, pect: 0.3, spread: 0.6, swim: 0.05, tailBeat: 0.3 * Math.sin(t * 6) });
+          if (u > 0 && u < 1) for (let i = 0; i < 16; i++) { const k = (t * 1.6 + hash(i, 3)) % 1, p = filmO.pt((hash(i, 4) - 0.5) * 1.3, -0.5 + 0.8 * hash(i, 6), (hash(i, 5) - 0.5) * 5.6); p.y -= k * 2.2; if (p.y > 0.05) spr('drop', p, 0.14, {}); } }
+        { const [x, z] = P0(6.8 * 0.82 + 0.9); splash(c, at('sea', x, 0, z), 9.9, { r: 1.8, h: 4.0, n: 30 }); }
+        { const [x, z] = P0(6.8 * 0.82 + 7.4); splash(c, at('sea', x, 0, z), 10.8, { r: 2.0, h: 4.4, n: 30 }); } } },
     // 11.03 «Pero la orca de verdad se llamaba Keiko»: close on the real one: bent fin, sad eye, wounds; the KEIKO tag
-    keiko: { set: 'park', hand: 'calm', dof: 'auto',
+    keiko: { set: 'park', hand: 'calm', dof: 'auto', cap: 0.86,
       cam: S.cams('park', [{ pos: [0.35, 0.02, 4.05], to: [0.6, 0.04, 3.4], look: [0.6, -0.16, 0.6], lookTo: [0.8, -0.14, 0.65], fov: 42, fovTo: 40, ease: 'linear' }]),
       act(c) { const t = c.t; OP(keiko, t, 'park', -1.25, -0.74 + 0.03 * Math.sin(t * 1.6), 0.45, sadK(t, { yaw: PI / 2, pitch: 0.21, roll: -0.06, swim: 0.02, eyeU: 0.48 + 0.5 * pulse(t, 12.2, 12.45, 0.08), look: [0.15, -0.45] }));
         foamAt(c, at('park', 0.9, POOL.y, 0.6), 1.0, 6, 0.6); tagOn(tagKeiko, c, 12.79); crowdLook(c); } },
     // 13.63 «La capturaron en Islandia con solo dos años»: the calf in the fishing boat's net, the boom lifts it; the snowy coast, the mother
-    capture: { set: 'capture', hand: 'operator',
+    capture: { set: 'capture', hand: 'operator', cap: 0.88,
       cam: S.cams('capture', [{ pos: [2.4, 0.9, 13.2], to: [9, 3.0, 22], look: [-3.5, 1.4, 6.2], lookTo: [-5.5, 2.2, -4], fov: 40, fovTo: 46, ease: 'glide' }]),
       act(c) { const t = c.t; const lift = sstep(13.7, 14.9, t), sw = 0.25 * Math.sin(t * 2.4) * lift;
         const tip = V(-3.64, 4.6, 6.33), nb = V(-3.64 + sw, lerp(-0.2, 2.2, lift), 6.33 + sw * 0.3);
@@ -1317,10 +1384,11 @@ export async function build(ctx) {
         for (let i = 0; i < 5; i++) { const a = t * 0.6 + i * 1.3; spr('bird', at('capture', -3 + 9 * Math.cos(a), 9 + 1.5 * Math.sin(a * 2 + i), 2 + 7 * Math.sin(a)), 0.7, { rot: 0.3 * Math.sin(t * 8 + i), col: '#f4f4f4' }); }
         tagOn(tagIce, c, 14.39); } },
     // 16.58 «Y vivía en un parque de atracciones de Ciudad de México»: aerial over the park: wheel, coaster, volcanoes, the little tank
-    pool: { set: 'park', dof: false,
-      cam: S.cams('park', [{ pos: [16, 27, 46], to: [-4, 24, 43], look: [-6, 7, -38], lookTo: [-12, 7, -40], fov: 50, fovTo: 48, ease: 'glide' }]),
+    pool: { set: 'park', dof: false, cap: 0.88,
+      // high over the park from the south-east: the little tank below, the carousel, the whole wheel, the flag, the city and its billboards
+      cam: S.cams('park', [{ pos: [29, 32, 33], to: [24, 29.5, 29.5], look: [-16, 5.5, -16], lookTo: [-17, 5, -17.5], fov: 50, fovTo: 49, ease: 'glide' }]),
       act(c) { const t = c.t, a = t * 0.35; OP(keiko, t, 'park', 3.2 * Math.cos(a), -0.95, 1.6 * Math.sin(a), sadK(t, { yaw: Math.atan2(-Math.sin(a), Math.cos(a)) + PI, turn: 0.35, swim: 0.07, hz: 0.5 }));
-        crowdLook(c); } },
+        spout(c, keiko.blowW(), 17.4, { s: 1.4 }); crowdLook(c); tagOn(tagMx, c, 18.23); } },
     // 19.31 «en una piscina pequeña»: straight down: Keiko swims to the end and bumps the wall (20.01)
     pool2: { set: 'park', dof: false, cap: 0.7,
       cam: S.cams('park', [{ pos: [0.6, 22, 0.05], to: [0.6, 19.5, 0.05], look: [0.6, 0, 0], lookTo: [0.6, 0, 0], fov: 48, roll: -PI / 2 + 0.12, rollTo: -PI / 2 - 0.06, ease: 'linear' }]),
@@ -1331,21 +1399,21 @@ export async function build(ctx) {
         foamAt(c, keiko.pt(0, 0.6, 2.6), 1.2, 6, 0.8); crowdLook(c); } },
     // 20.79 «con agua caliente y con cloro»: at water level: heat haze, the thermometer in the red, a keeper pours the CLORO; Keiko squints
     pool3: { set: 'park', hand: 'calm', dof: 'auto',
-      cam: S.cams('park', [{ pos: [1.7, 0.02, 0.2], to: [2.3, 0.06, 0.5], look: [4.3, 0.75, 4.4], lookTo: [4.6, 0.8, 4.6], fov: 46, fovTo: 44, ease: 'linear' }]),
+      cam: S.cams('park', [{ pos: [1.0, -0.2, -0.6], to: [1.5, -0.18, -0.2], look: [5.2, -0.2, 3.8], lookTo: [5.2, -0.15, 3.9], fov: 46, fovTo: 44, ease: 'linear' }]),
       act(c) { const t = c.t; thermD.draw('hot', thermDraw(1));
         const sq = sstep(21.2, 21.6, t);
-        OP(keiko, t, 'park', 5.4, -0.78, 3.0, sadK(t, { yaw: -PI / 2 - 0.12, pitch: 0.16, swim: 0.03, eyeU: lerp(0.42, 0.72, sq), eyeL: lerp(0.18, 0.5, sq), tilt: 0.3, look: [0.4, 0.1] }));
+        OP(keiko, t, 'park', 2.4, -0.62, 3.1, sadK(t, { yaw: PI / 2 + 0.12, pitch: 0.16, swim: 0.03, eyeU: lerp(0.42, 0.72, sq), eyeL: lerp(0.18, 0.5, sq), tilt: 0.3, look: [0.4, 0.1] }));
         const tilt = sstep(20.95, 21.2, t) * (1 - sstep(22.5, 22.9, t));
-        guy(keeperMx, t, 'park', 4.6, 5.15, { yaw: PI + 0.3, pose: 'hold', expr: 'neutral', at: keiko.face, lean: 0.25 * tilt, mouth: 'babble', talk: 0.2 });
+        guy(keeperMx, t, 'park', 5.6, 5.2, { yaw: PI + 0.15, pose: 'hold', expr: 'neutral', at: keiko.face, lean: 0.25 * tilt, mouth: 'babble', talk: 0.2 });
         holdBoth(keeperMx, jug, { f: 0.55, dy: -0.55, rz: -1.7 * tilt, w: 0.18 });
-        if (tilt > 0.6) { const sp = jug.localToWorld(V(0.1, 0.32, 0)); for (let i = 0; i < 12; i++) { const k = (t * 2.2 + i / 12) % 1; spr('drop', sp.clone().lerp(at('park', 4.1, POOL.y, 4.25), k).add(V(0, -0.3 * Math.sin(PI * k), 0)), 0.12, { col: '#d8f4ff' }); }
+        if (tilt > 0.6) { const sp = jug.localToWorld(V(0.1, 0.32, 0)); for (let i = 0; i < 12; i++) { const k = (t * 2.2 + i / 12) % 1; spr('drop', sp.clone().lerp(at('park', 5.0, POOL.y, 4.1), k).add(V(0, -0.3 * Math.sin(PI * k), 0)), 0.12, { col: '#d8f4ff' }); }
           for (let i = 0; i < 6; i++) spr('bubble', at('park', 4.1 + (hash(i, 3) - 0.5) * 0.8, POOL.y + 0.05 + 0.1 * ((t * 2 + hash(i, 4)) % 1), 4.2 + (hash(i, 5) - 0.5) * 0.5), 0.18, {}); }
         for (let i = 0; i < 10; i++) { const k = (t * 0.35 + hash(i, 11)) % 1; spr('heat', at('park', 1 + 8 * hash(i, 12), 0.2 + 3.5 * k, 3 + 2.5 * hash(i, 13)), 1.6, { op: 0.35 * Math.sin(PI * k) }); }
         foamAt(c, keiko.pt(0, 0.2, 2.2), 0.9, 5, 0.5); } },
     // 22.95 «Tenía la piel llena de heridas»: a truck along the wounds; the vet looks, worried, and writes (page flip 23.75, blow 24.55)
-    skin: { set: 'park', hand: 'calm', dof: 'auto',
-      cam: S.cams('park', [{ pos: [-2.7, 3.0, 0.7], to: [0.9, 2.8, 0.9], look: [-1.7, -0.3, 3.3], lookTo: [1.3, -0.1, 3.6], fov: 44, fovTo: 42, ease: 'linear' }]),
-      act(c) { const t = c.t; OP(keiko, t, 'park', -0.4, -0.6, 3.4, sadK(t, { yaw: PI / 2, pitch: 0.06, roll: 0.55, swim: 0.02, eyeU: 0.55, look: [0, -0.3] }));
+    skin: { set: 'park', hand: 'calm', dof: 'auto', cap: 0.88,
+      cam: S.cams('park', [{ pos: [3.6, 1.35, 0.3], to: [2.7, 1.1, 0.7], look: [0.6, -0.45, 3.4], lookTo: [1.0, -0.4, 3.4], fov: 44, fovTo: 40, ease: 'linear' }]),
+      act(c) { const t = c.t; OP(keiko, t, 'park', -0.4, -0.5, 3.4, sadK(t, { yaw: PI / 2, pitch: 0.06, roll: 0, swim: 0.02, eyeU: 0.55, look: [0, -0.3] }));
         spout(c, keiko.blowW(), 24.55, { s: 0.9 });
         guy(vet, t, 'park', 2.0, 5.3, { yaw: PI - 0.35, pose: 'hold', expr: [[22.9, 'sad'], [24.3, 'neutral'], [24.6, 'sad']], at: [[22.9, keiko.pt(0, 0.6, -0.5)], [24.2, keiko.face]], headPitch: 0.15, lean: 0.12, react: [24.6, 'shake'] });
         holdIn(vet, clip, 1, { f: 0.42, dy: -0.66, rx: -0.9, yaw: 0 }); const pp = clip.localToWorld(V(0.02 + 0.05 * Math.sin(t * 9), -0.02 + 0.03 * Math.sin(t * 5), 0.03));
@@ -1353,16 +1421,18 @@ export async function build(ctx) {
         foamAt(c, keiko.pt(0, 0.3, 0.5), 3.4, 10, 0.7); } },
     // 25.19 «Las escenas del parque...»: the slate snaps shut (25.34) in front of the lights
     shoot: { set: 'park', dof: 'auto', hand: 'operator', cap: 0.88,
-      cam: S.cams('park', [{ pos: [-2.15, 1.22, 3.85], to: [-2.18, 1.24, 4.05], look: [-1.95, 1.3, 5.35], lookTo: [-1.95, 1.32, 5.35], fov: 44, ease: 'linear' }]),
-      act(c) { const t = c.t; crewOn(c, t);
-        guy(clapG, t, 'park', -1.95, 5.75, { yaw: PI, pose: 'hold', expr: [[25.1, 'neutral'], [25.36, 'happy']], at: 'cam', mouth: t < 25.3 ? 'babble' : 0 });
+      // the reverse of 4.07: from behind the clapper loader, who slates the jib's camera (low over the edge); Keiko beyond, the stands
+      cam: S.cams('park', [{ pos: [2.78, 2.25, 9.5], to: [2.6, 2.2, 9.1], look: [0.9, 0.7, 3.4], lookTo: [0.85, 0.68, 3.3], fov: 44, fovTo: 42, ease: 'linear' }]),
+      act(c) { const t = c.t; crewOn(c, t, 1);
+        OP(keiko, t, 'park', -1.6, -0.5 + 0.03 * Math.sin(t * 1.8), 1.3, sadK(t, { yaw: 0.75, pitch: 0.16, swim: 0.03, look: [0.5, 0.3], eyeU: 0.38 }));
+        guy(clapG, t, 'park', 2.05, 5.4, { yaw: -2.55, pose: 'hold', expr: [[25.1, 'neutral'], [25.36, 'happy']], at: jibG.userData.head, mouth: t < 25.3 ? 'babble' : 0 });
         clapP.userData.stick.rotation.z = t < 25.34 ? 0.55 * (1 - sstep(25.26, 25.34, t)) : 0.07 * Math.exp(-(t - 25.34) * 9) * Math.cos((t - 25.34) * 40);
-        holdBoth(clapG, clapP, { f: 0.52, dy: -0.5, toFace: true, w: 0.16 }); if (Math.abs(t - 25.34) < 0.06) c.flash = 0.08; } },
+        holdBoth(clapG, clapP, { f: 0.52, dy: -0.42, toFace: true, w: 0.16 }); if (Math.abs(t - 25.34) < 0.06) c.flash = 0.08; } },
     // 26.23 «...se rodaron en su propia piscina»: the jib comes down toward the same tiny tank; the crew frames Keiko
     shoot2: { set: 'park', dof: 'auto',
-      cam: S.cams('park', [{ pos: [-5.4, 4.7, -7.7], to: [-4.6, 4.3, -7.3], look: [0.0, -0.75, 1.8], lookTo: [0.4, -0.6, 2.2], fov: 46, fovTo: 42, ease: 'io' }]),
+      cam: S.cams('park', [{ pos: [-2.8, 4.7, -7.8], to: [-2.2, 4.3, -7.3], look: [1.0, -0.7, 2.0], lookTo: [1.4, -0.6, 2.4], fov: 46, fovTo: 43, ease: 'io' }]),
       act(c) { const t = c.t; crewOn(c, t, sstep(26.3, 28.3, t));
-        OP(keiko, t, 'park', -1.0 + 1.2 * Math.sin(t * 0.4), -0.78, 1.6, sadK(t, { yaw: PI / 2 + 0.6 * Math.sin(t * 0.4), turn: 0.2 })); spout(c, keiko.blowW(), 27.0, { s: 0.8 }); } },
+        OP(keiko, t, 'park', 0.9 + 1.0 * Math.sin(t * 0.4), -0.78, 1.6, sadK(t, { yaw: PI / 2 + 0.6 * Math.sin(t * 0.4), turn: 0.2 })); spout(c, keiko.blowW(), 27.0, { s: 0.8 }); } },
     // 28.51 «Tú tienes diez años. Sales del cine llorando...»: the lobby, 1993: you walk out in tears with your mum; a sleeve wipe
     cine: { set: 'lobby', dof: 'auto', hand: 'operator',
       cam: S.cams('lobby', [{ fn: (u, c) => { const W = walkPath(c.t, YOUW), p = V(W.x, 0, W.z), d = V(Math.sin(W.yaw), 0, Math.cos(W.yaw)), sd = V(d.z, 0, -d.x);
@@ -1373,14 +1443,14 @@ export async function build(ctx) {
         tears(c, you, 28.6, 30.5, 1); tears(c, you, 31.3, 32.1, 1);
         const M = walkPath(t, MOMW); guy(mom, t, 'lobby', null, null, { walk: M, pose: 'idle', expr: 'sad', at: you, headPitch: 0.15, mouth: t > 29.0 && t < 29.9 ? 'babble' : 0 });
         reach(mom, -1, front(you, -0.05, 0.18, -0.5).add(V(0, 0.05, 0)), { pole: [-0.6, -1, 0] });
-        guy(pub[0], t, 'lobby', null, null, { walk: walkPath(t, [[28.3, 3.4, -5.0], [32.2, 0.6, 4.5]]), expr: 'neutral', mouth: 'babble', at: pub[2] });
-        guy(pub[2], t, 'lobby', null, null, { walk: walkPath(t, [[28.3, 4.2, -5.6], [32.2, 1.6, 4.0]]), expr: 'happy', mouth: 'babble', at: pub[0] });
+        guy(pub[0], t, 'lobby', null, null, { walk: walkPath(t, [[28.3, 9.6, -5.6], [32.2, 5.0, -0.6]]), expr: 'neutral', mouth: 'babble', at: pub[2] });
+        guy(pub[2], t, 'lobby', null, null, { walk: walkPath(t, [[28.3, 10.4, -5.0], [32.2, 5.8, 0.0]]), expr: 'happy', mouth: 'babble', at: pub[0] });
         guy(vill[2], t, 'lobby', -5.6, -2.2, { yaw: PI / 2, pose: 'idle', expr: 'happy', at: you, mouth: 'babble' }); } },
     // 32.03 «...y en los créditos ves un teléfono»: the hall; the credits roll and a big phone number appears (33.27); your face lights up
-    credits: { set: 'hall', dof: 'auto',
-      cam: S.cams('hall', [{ t1: 33.82, pos: [HALL.x - 0.3, 2.9, -1.2], to: [HALL.x - 0.15, 3.3, -3.6], look: [HALL.x, 4.6, -13.8], lookTo: [HALL.x, 4.8, -13.8], fov: 42, fovTo: 40, ease: 'linear' },
+    credits: { set: 'hall', dof: 'auto', cap: 0.86,
+      cam: S.cams('hall', [{ t1: 33.82, pos: [HALL.x - 0.3, 2.95, 3.95], to: [HALL.x - 0.27, 2.9, 3.45], look: [HALL.x + 0.05, 2.78, -13.8], lookTo: [HALL.x + 0.05, 2.8, -13.8], fov: 44, fovTo: 43, ease: 'linear' },
         { cut: true, pos: [HALL.x - 0.95, 2.42, -1.0], to: [HALL.x - 0.9, 2.42, -0.78], look: [HALL.x - 0.62, 2.12, 0.95], lookTo: [HALL.x - 0.62, 2.12, 0.95], fov: 42, ease: 'linear' }]),
-      act(c) { const t = c.t, k = (t - 30.5) * 0.11; creditsD.draw(Math.round(k * 60) + (t > 33.27 ? 'P' : ''), creditsDraw(k, t > 33.27 ? popK(t, 33.27, 0.35) : 0));
+      act(c) { const t = c.t, k = (t - 30.5) * 0.11 + 0.25; seatGap(t < 33.82); creditsD.draw(Math.round(k * 60) + (t > 33.27 ? 'P' : ''), creditsDraw(k, t > 33.27 ? popK(t, 33.27, 0.35) : 0));
         const wide = sstep(33.2, 33.5, t);
         seated(you, t, 'hall', HALL.x - 0.62, 0.92, 1.68, { yaw: PI, pose: 'idle', expr: t > 33.3 ? 'shock' : 'sad', at: at('cinema', HALL.x, 4.8 + (t < 33.3 ? 1.5 - (t - 32) * 0.8 : 0), -13.8), headPitch: -0.05, mouth: t > 33.3 ? 0.25 : 0.05, browLift: 8 * wide });
         tears(c, you, 32.0, 33.2, 1);
@@ -1403,21 +1473,22 @@ export async function build(ctx) {
       act(c) { const t = c.t; ring(c, t, 1); opsAt(c, t, 0); } },
     // 36.43 «...llaman más de 300.000 personas»: the operators cannot cope; the counter on the wall flies up to 300.000
     calls2: { set: 'calls', dof: 'auto', hand: 'operator',
-      cam: S.cams('calls', [{ pos: [0.1, 1.75, 2.9], to: [0.05, 1.68, 1.9], look: [0.0, 1.55, -3.0], lookTo: [0.0, 1.6, -3.0], fov: 46, fovTo: 44, ease: 'linear' }]),
+      cam: S.cams('calls', [{ pos: [0.1, 1.75, 3.4], to: [0.05, 1.7, 3.0], look: [0.0, 1.55, -3.0], lookTo: [0.0, 1.6, -3.0], fov: 56, fovTo: 54, ease: 'linear' }]),
       act(c) { const t = c.t; ring(c, t, 1); opsAt(c, t, 1);
         const n = Math.round(300000 * Math.pow(sstep(37.2, 38.3, t), 1.4)); callCtrD.draw(n, counterDraw(n)); } },
     // 39.35 «Niños de todo el mundo mandan cartas y dinero»: children draw orcas under a world map full of pins; the sacks burst (41.03);
     // a piggy bank breaks (41.67)
     letters: { set: 'mail', dof: 'auto',
-      cam: S.path('mail', [{ pos: [0, 1.22, 0.55], look: [0, 0.95, -3.0], fov: 46 }, { t: 40.7, pos: [0.5, 1.26, 0.75], look: [0.4, 1.0, -3.0], fov: 46 }, { t: 41.25, pos: [2.0, 1.75, 4.2], look: [3.3, 0.9, 1.4], fov: 44 },
-        { t: 42.63, pos: [3.7, 1.55, 0.45], look: [5.0, 0.95, -0.6], fov: 40 }]),
+      cam: S.cams('mail', [{ t1: 40.95, pos: [0, 1.22, 0.55], to: [0.15, 1.26, 0.75], look: [0, 0.95, -3.0], lookTo: [0.12, 1.0, -3.0], fov: 50, fovTo: 48, ease: 'linear' },
+        { t1: 41.55, cut: true, pos: [2.0, 1.75, 4.2], to: [2.2, 1.72, 3.7], look: [3.3, 0.9, 1.4], lookTo: [3.4, 0.95, 1.2], fov: 44, ease: 'linear' },
+        { cut: true, pos: [3.3, 1.62, 1.35], to: [3.45, 1.55, 1.05], look: [5.0, 0.95, -0.6], lookTo: [5.0, 0.92, -0.6], fov: 42, fovTo: 40, ease: 'linear' }]),
       act(c) { const t = c.t, pins = Math.floor(sstep(39.4, 40.6, t) * 14); worldD.draw(pins, worldDraw(pins));
-        kidsW.forEach((k, i) => { const x = -1.0 + i * 1.0, draw = 0.04 * Math.sin(t * (7 + i) + i);
+        kidsW.forEach((k, i) => { const x = -0.5 + i * 0.5, draw = 0.04 * Math.sin(t * (7 + i) + i);
           seated(k, t, 'mail', x, -2.25, 0.46, { yaw: 0, pose: 'idle', expr: [[39, 'neutral'], [40.25 + i * 0.12, 'happy']], at: t < 40.2 + i * 0.12 ? at('mail', x, 0.76, -1.6) : 'cam', headPitch: t < 40.2 + i * 0.12 ? 0.18 : -0.05, mouth: t > 40.3 ? 0.3 : 0 });
           reach(k, -1, at('mail', x - 0.08 + draw, 0.8, -1.65 + draw * 0.8), { pole: [-0.5, -1, 0] }); });
         // letters fly out of the sacks
         if (t > 40.95) for (let i = 0; i < 24; i++) { const s = sacks[i % sacks.length], a = (t - 41.0 - (i % 6) * 0.05); if (a < 0) continue; const k = (a * 0.9 + hash(i, 3) * 0.2) % 1.4;
-          const p = s.position.clone().add(O.mail).add(V((hash(i, 4) - 0.5) * 1.6 * k, 1.4 + 2.0 * k - 1.6 * k * k, (hash(i, 5) - 0.5) * 1.6 * k)); spr('x', p, 0.32, { map: LTEX[i % 8], rot: k * 4 + i }); }
+          const p = s.position.clone().add(O.mail).add(V((hash(i, 4) - 0.5) * 1.6 * k, 1.4 + 2.0 * k - 1.6 * k * k, (hash(i, 5) - 0.5) * 1.6 * k)); if (t > 41.55 && p.z - O.mail.z > -0.3) continue; spr('x', p, 0.32, { map: LTEX[i % 8], rot: k * 4 + i }); }
         for (const s of sacks) s.scale.set(1 + 0.05 * pulse(t, 41.0, 41.3, 0.1), 1 + 0.08 * pulse(t, 41.0, 41.3, 0.1), 1);
         // the piggy bank: a tap, a crack, coins
         const br = sstep(41.67, 41.85, t); for (const h of pig.userData.halves) { h.h.position.set(h.s * 0.18 * br, 0.05 * br, 0); h.h.rotation.z = h.s * 0.5 * br; }
@@ -1429,7 +1500,7 @@ export async function build(ctx) {
     plane: { set: (c) => (c.t < 45.03 ? 'parkN' : 'sky'), dof: 'auto',
       cam: S.cams('parkN', [{ t1: 45.03, pos: [7.2, 1.1, 9.6], to: [6.2, 2.4, 8.9], look: [-1.0, 0.9, 0.8], lookTo: [-1.0, 3.7, 0.8], fov: 50, fovTo: 48, ease: 'io' },
         { cut: true, set: 'sky', fn: (u, c) => { const pz = -42 * (c.t - 45.03), pp = V(0, 2 + 1.5 * Math.sin(c.t * 0.8), pz);
-          return { pos: pp.clone().add(V(lerp(-26, -20, u), lerp(15, 12, u), lerp(36, 30, u))), look: pp.clone().add(V(2, lerp(-7, -10, u), -14)), fov: 46 }; } }]),
+          return { pos: pp.clone().add(V(lerp(-26, -20, u), lerp(15, 12, u), lerp(36, 30, u))), look: pp.clone().add(V(9, lerp(-7, -10, u), -14)), fov: 46 }; } }]),
       act(c) { const t = c.t;
         if (t < 45.03) { const lift = sstep(42.93, 44.9, t), y = lerp(-1.0, 3.6, lift), sw = 0.06 * Math.sin(t * 2.2) * lift;
           const tip = crane(0.9); OP(keiko, t, 'parkN', -1.0, y, 0.9, sadK(t, { yaw: sw * 0.5, roll: sw, pitch: 0.05 * Math.sin(t * 1.5), swim: 0.02, hz: 0.4, spread: 0.8, pect: 0.05, eyeU: 0.08, eyeL: 0.1, pupil: 0.85, look: [0, -0.6], mood: -1 }));
@@ -1443,30 +1514,32 @@ export async function build(ctx) {
         else { for (const g of propPlane.gear.children) g.visible = false; propPlane.g.position.set(0, 2 + 1.5 * Math.sin(t * 0.8), -42 * (t - 45.03)); propPlane.g.rotation.set(-0.05 * sstep(45.6, 46.4, t), PI, 0.05 * Math.sin(t * 0.7)); for (const p of propPlane.props) p.rotation.z = t * 47;
           const op = 1 - sstep(45.7, 46.25, t); cloudSea.material.opacity = 0.25 + 0.75 * op; cloudSea2.material.opacity = 0.2 + 0.8 * op; for (const cl of skyClouds) cl.material.opacity = 0.95; } } },
     // 46.67 «...a una piscina nueva con agua de mar»: Oregon: Keiko dives into the big pool (46.97); then the gallery window, children at the glass
-    oregon: { set: (c) => (c.t < 47.42 ? 'oregon' : 'gallery'), dof: 'auto',
+    oregon: { set: (c) => (c.t < 47.42 ? 'oregon' : 'gallery'), dof: 'auto', cap: 0.86,
       cam: S.cams('oregon', [{ t1: 47.42, pos: [-12.5, 3.4, 13.5], to: [-11.5, 2.8, 12.6], look: [0, 0.4, 0], lookTo: [1.5, -0.5, 0], fov: 46, ease: 'linear' },
-        { cut: true, set: 'gallery', pos: [OPOOL.x + 4.4, -4.85, 5.2], to: [OPOOL.x + 3.9, -4.8, 4.0], look: [OPOOL.x - 2.5, -4.2, -1.6], lookTo: [OPOOL.x - 2.5, -4.1, -2.2], fov: 46, fovTo: 44, ease: 'linear' }]),
+        { cut: true, set: 'gallery', pos: [OPOOL.x - 6.5, -5.5, 0.7], to: [OPOOL.x - 6.1, -5.45, 0.72], look: [OPOOL.x + 0.5, -4.4, 0.75], lookTo: [OPOOL.x + 0.5, -4.45, 0.7], fov: 46, fovTo: 44, ease: 'linear' }]),
       act(c) { const t = c.t;
         if (t < 47.42) { const u = (t - 46.55) / 0.85, J = arcJ(clamp01(u), 2.6, 7, 3.0); OP(keiko, t, 'oregon', -5.5 + 7 * u, u < 1 ? J.y : -3.2, -0.5, happyK(t, { yaw: PI / 2, pitch: J.pitch, arch: -0.4 * Math.sin(PI * clamp01(u)), spread: 0.6 }));
           splash(c, at('oregon', -5.0, OPOOL.y, -0.5), 46.6, { r: 1.6, h: 2.5, n: 18, s: 0.9 }); splash(c, at('oregon', 1.2, OPOOL.y, -0.5), 46.97, { r: 2.4, h: 5.0, n: 40, s: 1.3 });
           guy(boss, t, 'oregon', -7, 10.5, { yaw: 0.6, pose: [[46.6, 'idle'], [47.0, 'cheer']], expr: 'happy', at: keiko.face, mouth: 'babble' }); }
-        else { const z = lerp(7.5, -6.5, (t - 47.42) / 1.61); OP(keiko, t, 'gallery', OPOOL.x - 2.6, -3.9 + 0.3 * Math.sin(t * 1.4), z, happyK(t, { yaw: PI, roll: -0.25, swim: 0.14, hz: 0.8, look: [0.1, 0.0], eyeU: 0.08 }));
+        else { const g = clamp01((t - 47.42) / 1.61), z = lerp(4.6, 2.5, 1 - (1 - g) * (1 - g)), tw = sstep(47.9, 48.6, t);
+          // she glides in over the kids, slows and noses toward the glass to greet them (head stays in frame)
+          OP(keiko, t, 'gallery', OPOOL.x - 1.45 + 0.25 * tw, -3.95 + 0.1 * Math.sin(t * 1.4), z, happyK(t, { yaw: PI - 0.25 * tw, roll: 0.1, swim: 0.12, hz: 0.7, look: [0.3, -0.2], eyeU: 0.0, eyeL: 0.4 }));
           for (let i = 0; i < 12; i++) { const k = (t * 0.6 + hash(i, 3)) % 1; spr('bubble', at('gallery', OPOOL.x - 2.6 + (hash(i, 4) - 0.5) * 2, -6 + 6 * k, z + 2 + (hash(i, 5) - 0.5) * 4), 0.12 + 0.08 * hash(i, 6), { op: 0.7 }); }
-          for (let i = 0; i < 4; i++) spr('ray', at('gallery', OPOOL.x - 4 - i * 1.5, -2.5, -4 + i * 3), 5, { add: true, op: 0.18, sy: 2.4 });
-          const kd = [[OPOOL.x + 0.55, 1.2], [OPOOL.x + 0.5, 0.1], [OPOOL.x + 0.6, -1.0]];
-          kidsN.forEach((k, i) => { k.vestM.visible = false; guy(k, t, 'gallery', kd[i][0], kd[i][1], { y: -6.6, yaw: -PI / 2 + (i - 1) * 0.2, pose: i === 1 ? [[47.4, 'idle'], [47.8, 'point']] : 'idle', expr: [[47.4, 'shock'], [47.75 + i * 0.1, 'happy']], at: keiko.face, mouth: t > 47.7 ? 0.4 : 0.2, jump: i === 2 ? [47.9, { h: 0.18 }] : null, react: i === 0 ? [48.3, 'laugh'] : null });
+          // from inside the tank: Keiko glides over us, the kids behind the glass look up at her (faces to camera)
+          const kd = [[OPOOL.x + 0.55, 1.35], [OPOOL.x + 0.5, 0.75], [OPOOL.x + 0.6, 0.15]];
+          kidsN.forEach((k, i) => { k.vestM.visible = false; guy(k, t, 'gallery', kd[i][0], kd[i][1], { y: -6.6, yaw: -PI / 2 + (i - 1) * 0.2, pose: i === 1 ? [[47.4, 'idle'], [47.8, 'point']] : 'idle', expr: [[47.4, 'shock'], [47.75 + i * 0.1, 'happy']], at: i === 1 && t > 48.3 ? 'cam' : keiko.face, mouth: t > 47.7 ? 0.4 : 0.2, jump: i === 2 ? [47.9, { h: 0.18 }] : null, react: i === 0 ? [48.3, 'laugh'] : null });
             if (i !== 1) for (const s of [-1, 1]) reach(k, s, at('gallery', OPOOL.x + 0.2, -5.85 + 0.08 * s, kd[i][1] - s * 0.18), { pole: [s * 0.6, -1, 0] }); }); } } },
     // 49.03 «En 1998, un avión militar...»: in the grey jet's hold, keepers keep Keiko's skin wet; «avión»: the jet in the grey sky; «Islandia»: it lands on the island,
     // people waving
-    iceland: { set: (c) => (c.t < 50.91 ? 'jet' : c.t < 52.47 ? 'skyG' : 'bay'), dof: 'auto',
-      cam: S.cams('jet', [{ t1: 50.91, pos: [2.4, 3.4, 9.0], to: [2.2, 3.2, 7.6], look: [-0.5, 0.6, 0.0], lookTo: [-0.5, 0.7, 0.2], fov: 50, fovTo: 48, ease: 'linear' },
+    iceland: { set: (c) => (c.t < 50.91 ? 'jet' : c.t < 52.47 ? 'skyG' : 'bay'), dof: 'auto', cap: 0.88,
+      cam: S.cams('jet', [{ t1: 50.91, pos: [2.9, 2.7, 8.2], to: [2.6, 2.55, 7.0], look: [-1.0, 1.2, 0.0], lookTo: [-1.0, 1.25, 0.2], fov: 50, fovTo: 48, ease: 'linear' },
         { t1: 52.47, cut: true, set: 'skyG', fn: (u, c) => { const pp = V(0, 12, -55 * (c.t - 50.91)); return { pos: pp.clone().add(V(-26 + 5 * u, -9 + 2 * u, -30 + 14 * u)), look: pp.clone().add(V(0, 1, 2)), fov: 52 }; } },
         { cut: true, set: 'bay', pos: [AIR.x - 58, 6.5, 34], to: [AIR.x - 55, 6.0, 32], look: [AIR.x - 14, 2.5, 4], lookTo: [AIR.x - 17, 2.5, 4], fov: 44, ease: 'linear' }]),
       act(c) { const t = c.t;
         if (t < 50.91) { c.shake = 0.004; OP(keiko, t, 'jet', 0, 1.22, 0.2, happyK(t, { swim: 0.02, hz: 0.3, mood: 0.4, look: [0.6, 0.2], eyeU: 0.25 }));
-          guy(boss, t, 'jet', -1.75, 1.3, { yaw: PI / 2 + 0.3, pose: 'idle', expr: 'happy', at: keiko.face, mouth: 'babble', talk: 0.3, lean: 0.2 });
+          guy(boss, t, 'jet', -1.75, 1.3, { y: 0.52, yaw: PI / 2 + 0.3, pose: 'idle', expr: 'happy', at: keiko.face, mouth: 'babble', talk: 0.3, lean: 0.2 });
           const sp = keiko.pt(-0.5, 0.75, 1.5 + 0.25 * Math.sin(t * 4)); place(sponge, sp, 0, {}); reach(boss, -1, sp, {});
-          guy(keeper2, t, 'jet', -1.75, -2.3, { yaw: PI / 2 + 0.2, pose: 'idle', expr: 'neutral', at: keiko.face, lean: 0.1 }); reach(keeper2, -1, keiko.pt(-0.6, 0.6, -0.9), {});
+          guy(keeper2, t, 'jet', -1.75, -2.3, { y: 0.52, yaw: PI / 2 + 0.2, pose: 'idle', expr: 'neutral', at: keiko.face, lean: 0.1 }); reach(keeper2, -1, keiko.pt(-0.6, 0.6, -0.9), {});
           guy(keeper, t, 'jet', 0.5, -5.2, { yaw: -0.15, pose: 'hold', expr: 'happy', at: boss, mouth: 'babble', y: 0 }); }
         else if (t < 52.47) { jetSky.g.position.set(0, 12, -55 * (t - 50.91)); jetSky.g.rotation.set(0, PI, 0.06 * Math.sin(t * 0.9)); for (const g of jetSky.gear.children) g.visible = false; }
         else { const td = 52.57, x = (t < td ? 24 * (td - t) : 0) - 26 * (t - 52.47), h = Math.max(0, 1.6 * (td - t) * 6) + 4.2;
@@ -1475,14 +1548,14 @@ export async function build(ctx) {
           [vill[0], vill[1], vill[2]].forEach((v, i) => guy(v, t, 'bay', AIR.x - 31 + i * 1.4, 15.9, { y: 0.6, yaw: PI + 0.7, pose: i === 1 ? 'cheer' : 'wave', expr: 'happy', at: jetLand.g, mouth: 'babble', jump: i === 2 ? [52.8, { h: 0.2 }] : null }));
           holdIn(vill[0], flagH, 1, { f: 0.3, dy: 0.1, toFace: true, rz: 0.2 * Math.sin(t * 7) }); } } },
     // 53.23 «...a una bahía cerrada con redes»: aerial on the sea pen in the bay; Keiko blows (54.33); puffins
-    pen: { set: 'bay', dof: false,
-      cam: S.cams('bay', [{ pos: [30, 27, 33], to: [17, 15.5, 25], look: [1, 0, 0], lookTo: [2, -0.5, -1], fov: 46, fovTo: 44, ease: 'glide' }]),
-      act(c) { const t = c.t, a = -t * 0.55; OP(keiko, t, 'bay', 6.2 * Math.cos(a), -0.6 + 0.12 * Math.sin(t * 2), 6.2 * Math.sin(a), happyK(t, { yaw: Math.atan2(Math.sin(a), -Math.cos(a)) + PI, turn: -0.5, swim: 0.1 }));
-        spout(c, keiko.blowW(), 54.33, { s: 1.2 }); foamAt(c, keiko.pt(0, 0.5, 1.5), 1.6, 6, 0.9);
-        guy(boss, t, 'bay', 12 * Math.cos(0.25), 12 * Math.sin(0.25), { y: 0.45, face: [0, 0], pose: 'idle', expr: 'happy', at: keiko.face });
-        guy(keeper, t, 'bay', 15.2, -2.2, { y: 0.45, yaw: -PI / 2, pose: 'point', expr: 'happy', at: keiko.face, mouth: 'babble' });
-        rib.position.set(13.8, 0.05 + wl('bay', 13.8, 4, t), 4.5); rib.rotation.set(0, 0.3, 0.03 * Math.sin(t * 2)); rib.visible = true;
-        for (let i = 0; i < 8; i++) { const b = t * 0.9 + i * 0.8; spr('bird', at('bay', -30 + 10 * Math.cos(b + i) + i * 6, 18 + 3 * Math.sin(b * 1.3 + i), -35 + 8 * Math.sin(b)), 1.0, { rot: 0.3 * Math.sin(t * 9 + i), col: '#2a2a2a' }); } } },
+    pen: { set: 'bayP', dof: false, cap: 0.86,
+      // 12 m off, 45° down: Keiko swims along the net inside the floats, blows (54.33); the boss and a keeper on the walkway
+      cam: S.cams('bayP', [{ pos: [16.5, 10.6, 16.0], to: [15.2, 9.6, 14.6], look: [5.4, 0.0, 6.6], lookTo: [5.6, 0.0, 6.4], fov: 46, fovTo: 44, ease: 'glide' }]),
+      act(c) { const t = c.t, a = 0.58 + 0.17 * (t - 53.23), Rk = 9.6; OP(keiko, t, 'bayP', Rk * Math.cos(a), -0.52 + 0.1 * Math.sin(t * 2), Rk * Math.sin(a), happyK(t, { yaw: Math.atan2(Math.sin(a), -Math.cos(a)) + PI, turn: -0.35, swim: 0.1, pitch: 0.05 }));
+        spout(c, keiko.blowW(), 54.33, { s: 1.0 }); foamAt(c, keiko.pt(0, 0.5, 1.5), 1.4, 5, 0.6); const kp = toLocal('bayP', keiko.root.position);
+        { const ab = 0.98; guy(boss, t, 'bayP', 12 * Math.cos(ab), 12 * Math.sin(ab), { y: 0.45, face: [(kp.x + 15.5) / 2, (kp.z + 15) / 2], pose: [[53.2, 'idle'], [54.35, 'point']], expr: [[53.2, 'happy'], [54.35, 'shock'], [54.8, 'happy']], at: keiko.face, mouth: 'babble' }); }
+        guy(keeper, t, 'bayP', 12 * Math.cos(0.7), 12 * Math.sin(0.7), { y: 0.45, face: [(kp.x + 15.5) / 2, (kp.z + 15) / 2], pose: 'idle', expr: 'happy', at: keiko.face, react: [54.4, 'laugh'] });
+        for (let i = 0; i < 6; i++) { const b = t * 0.9 + i * 0.8; spr('bird', at('bayP', -4 + 6 * Math.cos(b + i) + i * 2.2, 7 + 1.2 * Math.sin(b * 1.3 + i), -3 + 4 * Math.sin(b)), 0.6, { rot: 0.3 * Math.sin(t * 9 + i), col: '#2a2a2a' }); } } },
     // 55.55 «Allí aprende a seguir a un barco en mar abierto»: a lateral tracking shot: the orange boat, Keiko porpoising in its wake (56.75)
     boat: { set: 'bay', dof: 'auto', hand: 'operator',
       cam: S.cams('bay', [{ fn: (u, c) => { const X = ribX(c.t); return { pos: [X - 4.6 - 1.2 * u, 2.2, 54 - 6 * u], look: [X - 4.2, 0.9, 30], fov: 52 }; } }]),
@@ -1496,36 +1569,39 @@ export async function build(ctx) {
         splash(c, at('bay', kx + 1.5, 0, 30.3), 56.75, { r: 1.4, h: 2.4, n: 20 }); splash(c, at('bay', kx + 4.4, 0, 30.3), 57.22, { r: 1.2, h: 2.0, n: 16 });
         for (let i = 0; i < 16; i++) { const k = i / 16; spr('foam', at('bay', X - 3 - k * 9, 0.1 + wl('bay', X - 3 - k * 9, 30, t), 30 + (i % 2 ? 1 : -1) * (0.6 + k * 1.6)), 1.0 + k * 0.6, { op: 0.8 * (1 - k), rot: i }); } } },
     // 58.35 «Y en julio de 2002...»: a calm golden sea; the boat stops; the keepers wait, holding their breath; the bent fin glides by
-    free: { set: 'sea', dof: 'auto', hand: 'calm',
-      cam: S.cams('sea', [{ pos: [-2.0, 0.95, 15.2], to: [-1.3, 1.0, 14.2], look: [0.2, 1.25, 6.2], lookTo: [0.3, 1.2, 6.2], fov: 42, fovTo: 39, ease: 'linear' }]),
+    free: { set: 'sea', dof: 'auto', hand: 'calm', cap: 0.9,
+      cam: S.cams('sea', [{ pos: [-1.8, 0.8, 15.2], to: [-1.3, 0.8, 14.6], look: [0.25, 0.3, 6.2], lookTo: [0.3, 0.35, 6.2], fov: 42, fovTo: 40, ease: 'linear' }]),
       act(c) { const t = c.t; ribIn(c, t, 'sea', 0, 6.2, PI / 2 + 0.2);
         const rp = (lx, lz) => ribS.localToWorld(V(lx, 0.12, lz)).sub(O.sea);
         { const p = rp(0, 0.3); guy(boss, t, 'sea', p.x, p.z, { y: p.y, yaw: 0.15, pose: 'idle', expr: [[58.3, 'neutral'], [59.4, 'shock']], at: keiko.root, headPitch: 0.1, mouth: 0.08 }); handsToFace(boss, 0.4 * sstep(59.2, 59.7, t)); }
         { const p = rp(0.3, -1.6); guy(keeper, t, 'sea', p.x, p.z, { y: p.y, yaw: 0.35, pose: 'idle', expr: [[58.3, 'neutral'], [59.0, 'shock']], at: keiko.root, mouth: 0.1 }); crossArms(keeper, sstep(58.4, 58.9, t)); }
         { const p = rp(-0.4, 1.6); guy(keeper2, t, 'sea', p.x, p.z, { y: p.y, yaw: -0.3, pose: 'idle', expr: 'neutral', at: keiko.root, headPitch: 0.1 }); chin(keeper2, sstep(58.5, 59.0, t)); }
-        const x = lerp(-7.5, 2.5, (t - 58.35) / 1.86); OP(keiko, t, 'sea', x, -0.72 + wl('sea', x, 9.6, t) * 0.6, 9.6, happyK(t, { yaw: PI / 2 - 0.05, swim: 0.08, mood: 0.6 }));
-        foamAt(c, keiko.pt(0, 0.9, -0.1), 0.9, 6, 0.6); for (let i = 0; i < 7; i++) spr('spark', at('sea', -10 + i * 3.5 + Math.sin(t + i), 0.2, -14 - i * 5), 1.1, { add: true, op: 0.4 + 0.4 * Math.sin(t * 5 + i), col: '#ffe0a8' }); } },
+        const x = lerp(-3.0, -2.5, (t - 58.35) / 1.86), sf = sstep(58.45, 59.1, t); if (t > 58.62) OP(keiko, t, 'sea', x, lerp(-0.75, -0.35, sf) + wl('sea', x, 8.6, t) * 0.5, 8.6, happyK(t, { yaw: PI / 2 - 0.25, pitch: 0.26 * sf, swim: 0.06, mood: 0.6, look: [0.3, 0.35] }));
+        spout(c, keiko.blowW(), 59.45, { s: 1.0 });
+        if (t > 58.62) foamAt(c, keiko.pt(0, 0.9, -0.1), 0.9, 6, 0.6); for (let i = 0; i < 7; i++) spr('spark', at('sea', -10 + i * 3.5 + Math.sin(t + i), 0.2, -14 - i * 5), 1.1, { add: true, op: 0.4 + 0.4 * Math.sin(t * 5 + i), col: '#ffe0a8' }); } },
     // 60.21 «¡Keiko es libre!»: a huge jump against the sun (60.65), the keepers cheer (61.05)
-    free2: { set: 'sea', dof: false,
-      cam: S.cams('sea', [{ pos: [1.4, 0.75, 4.2], to: [1.2, 0.65, 3.4], look: [0, 3.3, -14], lookTo: [-0.6, 2.9, -14], fov: 50, fovTo: 48, ease: 'linear' }]),
-      act(c) { const t = c.t; ribIn(c, t, 'sea', -2.2, 9.2, 0.2, 0);
+    free2: { set: 'sea', dof: false, cap: 0.68,
+      // the reverse of «free»: a high crane over the keepers in the boat, the low sun behind us: Keiko bursts out at «Keiko» (60.21), tops at «libre» (60.75)
+      cam: S.cams('sea', [{ pos: [1.0, 5.0, -0.4], to: [0.8, 4.7, 0.3], look: [-0.3, 1.6, 16], lookTo: [-0.4, 1.8, 16], fov: 48, fovTo: 47, ease: 'linear' }]),
+      act(c) { const t = c.t; ribIn(c, t, 'sea', 0, 6.2, PI / 2 + 0.2);
         const rp = (lx, lz) => ribS.localToWorld(V(lx, 0.12, lz)).sub(O.sea);
-        [[boss, 0, 0.3], [keeper, 0.35, -1.5], [keeper2, -0.4, 1.5]].forEach(([k, lx, lz], i) => { const p = rp(lx, lz); guy(k, t, 'sea', p.x, p.z, { y: p.y, yaw: PI + (i - 1) * 0.35, pose: [[60.2, 'idle'], [60.95 + i * 0.07, 'cheer']], expr: [[60.2, 'shock'], [60.9, 'happy']], at: keiko.face, mouth: t > 60.95 ? 0.5 : 0.1, jump: i === 1 ? [61.05, { h: 0.12 }] : null }); });
-        const u = (t - 60.48) / 1.15, J = arcJ(clamp01(u), 5.2, 12, 3.0);
-        if (u > -0.1) OP(keiko, t, 'sea', 6 - 12 * u, J.y, -15, { yaw: -PI / 2, pitch: J.pitch, arch: -0.6 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.05, eyeL: 0.35, pect: 0.4, spread: 0.8, swim: 0.05, tailBeat: 0.25 * Math.sin(t * 6) });
-        splash(c, at('sea', 4.6, 0, -15), 60.65, { r: 2.4, h: 5.5, n: 40, s: 1.4 }); splash(c, at('sea', -5.5, 0, -15), 61.5, { r: 2.6, h: 6, n: 40, s: 1.5 });
+        [[boss, 0, 0.3], [keeper2, -0.4, 1.6]].forEach(([k, lx, lz], i) => { const p = rp(lx, lz); guy(k, t, 'sea', p.x, p.z, { y: p.y, yaw: 0.15 * (i - 1), pose: [[60.2, 'idle'], [60.8 + i * 0.07, 'cheer']], expr: [[60.2, 'shock'], [60.75, 'happy']], at: keiko.face, mouth: t > 60.8 ? 0.5 : 0.15, jump: i === 1 ? [60.95, { h: 0.12 }] : null, react: i === 0 ? [60.3, 'flinch'] : null }); });
+        // a diagonal leap (from far right to nearer left) so the whole arc fits the frame
+        const u = (t - 60.19) / 1.16, J = arcJ(clamp01(u), 4.6, 6.8, 2.0);
+        if (u > -0.05) OP(keiko, t, 'sea', 2.6 - 5.8 * u, J.y, 16 - 3.5 * u, { yaw: -2.13, pitch: J.pitch, arch: -0.6 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.0, eyeL: 0.4, look: [0.2, 0.3], pect: 0.4, spread: 0.8, swim: 0.05, tailBeat: 0.25 * Math.sin(t * 6) });
+        splash(c, at('sea', 2.3, 0, 15.8), 60.2, { r: 2.2, h: 5.0, n: 40, s: 1.3 }); splash(c, at('sea', -3.5, 0, 12.3), 61.32, { r: 2.4, h: 5.5, n: 40, s: 1.4 });
         if (u > 0 && u < 1) for (let i = 0; i < 18; i++) { const k = (t * 1.4 + hash(i, 3)) % 1, p = keiko.pt((hash(i, 4) - 0.5) * 1.3, -0.4, (hash(i, 5) - 0.5) * 5.6); p.y -= k * 2.5; if (p.y > 0.05) spr('drop', p, 0.16, { col: '#ffe8c8' }); } } },
     // 61.55 «Es la primera orca de acuario que devuelven al mar»: Keiko swims away toward the horizon, the camera at water level
     free3: { set: 'sea', dof: 'auto', hand: 'calm',
       cam: S.cams('sea', [{ pos: [2.2, 1.7, 1.5], to: [1.2, 2.6, -14], look: [-0.4, 0.3, -6.5], lookTo: [-0.6, 0.5, -31], fov: 44, fovTo: 40, ease: 'linear' }]),
       act(c) { const t = c.t, z = lerp(-5.5, -31, (t - 61.55) / 3.08), por = Math.sin(t * 2.6); OP(keiko, t, 'sea', -0.5 + 0.6 * Math.sin(t * 0.7), -0.45 + 0.22 * por + wl('sea', 0, z, t) * 0.5, z, happyK(t, { yaw: PI + 0.1 * Math.sin(t * 0.7), pitch: -0.12 * Math.cos(t * 2.6), swim: 0.14, hz: 0.8, mood: 1 }));
         spout(c, keiko.blowW(), 62.9, { s: 1.1 }); foamAt(c, keiko.pt(0, 0.9, -0.1), 1.0, 5, 0.6);
-        for (let i = 0; i < 12; i++) { const k = i / 12; spr('foam', at('sea', -0.5 + (i % 2 ? 1 : -1) * (0.5 + k * 1.4), 0.1, z + 3 + k * 8), 0.5 + k * 0.3, { op: 0.5 * (1 - k), rot: i }); }
+        for (let i = 0; i < 12; i++) { const k = i / 12; spr('foam', at('sea', -0.5 + (i % 2 ? 1 : -1) * (0.4 + k * 0.9), 0.1, z + 3.2 + k * 4), 0.45 + k * 0.25, { op: 0.45 * (1 - k), rot: i }); }
         for (let i = 0; i < 9; i++) spr('spark', at('sea', -6 + i * 1.6 + Math.sin(t * 0.9 + i), 0.18, -40 - i * 6), 1.6, { add: true, op: 0.4 + 0.4 * Math.sin(t * 5 + i * 2), col: '#ffe0a8' }); } },
     // 64.63 «Todo ha costado unos 20 millones de dólares»: the adding machine prints an endless receipt; the total, circled (66.15); the accountant takes his glasses off
     cost: { set: 'bill', dof: 'auto',
-      cam: S.cams('bill', [{ t1: 65.45, pos: [1.9, 1.35, 1.9], to: [1.55, 1.25, 1.5], look: [0.1, 0.7, -0.3], lookTo: [0.15, 0.6, -0.2], fov: 46, fovTo: 44, ease: 'linear' },
-        { t1: 66.7, pos: [0.24, 1.7, 0.08], to: [0.2, 1.6, -0.05], look: [0.15, 1.0, -0.42], lookTo: [0.15, 1.02, -0.43], fov: 40, fovTo: 36, ease: 'cutIn' },
+      cam: S.cams('bill', [{ t1: 65.45, pos: [1.6, 1.45, 2.2], to: [1.3, 1.35, 1.8], look: [0.45, 0.85, -0.6], lookTo: [0.45, 0.8, -0.55], fov: 46, fovTo: 44, ease: 'linear' },
+        { t1: 66.7, cut: true, pos: [0.24, 1.7, 0.08], to: [0.2, 1.6, -0.05], look: [0.15, 1.0, -0.42], lookTo: [0.15, 1.02, -0.43], fov: 40, fovTo: 36, ease: 'cutIn' },
         { cut: true, pos: [1.1, 1.55, 1.7], to: [0.9, 1.52, 1.25], look: [0.12, 1.3, -1.5], lookTo: [0.12, 1.32, -1.5], fov: 40, fovTo: 38, ease: 'linear' }]),
       act(c) { const t = c.t, p = sstep(64.63, 66.0, t), circ = sstep(65.95, 66.45, t);
         rcptD.draw(circ.toFixed(2), receiptDraw(circ)); rcptTex.offset.y = (1 - p) * 0.86;
@@ -1536,9 +1612,12 @@ export async function build(ctx) {
         if (t > 66.15 && t < 66.6) for (let i = 0; i < 5; i++) spr('coin', calcG.localToWorld(V((i - 2) * 0.08, 0.3 + 0.4 * (t - 66.15) + 0.05 * i, 0.1)), 0.09 * popK(t, 66.15 + i * 0.04), {}); } },
     // 67.63 «Nada más de mil kilómetros,»: the chart: the dotted line runs from Iceland to Norway, the fin marker, the km counter
     swim: { set: 'map', dof: 'auto',
-      cam: S.cams('map', [{ pos: [-0.35, 3.15, 1.75], to: [0.35, 2.55, 1.3], look: [-0.25, 0.96, -0.15], lookTo: [0.55, 0.96, 0.05], fov: 46, fovTo: 44, ease: 'linear' }]),
+      // a travelling over the chart from ISLANDIA to NORUEGA (both read whole); the km tag stays on screen: +1.000 at «mil» (68.31), +1.400 by 69.2
+      cam: S.cams('map', [{ pos: [-0.72, 2.95, 1.25], to: [1.12, 2.85, 1.95], look: [-0.78, 0.96, -0.55], lookTo: [1.1, 0.96, 0.22], fov: 46, fovTo: 45, ease: 'io' }]),
       act(c) { const t = c.t, k = sstep(67.7, 69.15, t) * 0.92 + 0.08 * clamp01((t - 67.7) / 1.45); mapD.draw(Math.round(k * 160), mapDraw(k));
-        const r = mapRoute(k), r2 = mapRoute(Math.min(1, k + 0.01)); finMark.position.set((r[0] - 0.5) * 3.4, 0.97, (r[1] - 0.5) * 3.4); finMark.rotation.y = Math.atan2(r2[0] - r[0], r2[1] - r[1]) - PI / 2; finMark.position.y += 0.01 * Math.sin(t * 8); } },
+        const r = mapRoute(k), r2 = mapRoute(Math.min(1, k + 0.01)); finMark.position.set((r[0] - 0.5) * 3.4, 0.97, (r[1] - 0.5) * 3.4); finMark.rotation.y = Math.atan2(r2[0] - r[0], r2[1] - r[1]) - PI / 2; finMark.position.y += 0.01 * Math.sin(t * 8);
+        const km = t < 68.31 ? 1000 * (1 - Math.pow(1 - clamp01((t - 67.72) / 0.59), 2)) : 1000 + 400 * sstep(68.31, 69.2, t), kr = Math.round(km / 10) * 10;
+        kmD.draw(kr, kmDraw(kr, true)); if (t > 67.72) { tagKm.visible = true; tagKm.userData.k = popK(t, 67.72, 0.3) * (1 + 0.12 * pulse(t, 68.29, 68.5, 0.08)); tagKm.userData.rot = -0.03 * Math.sin(PI * clamp01((t - 68.31) / 0.25)); } } },
     // 69.31 «hasta Noruega.»: the bent fin enters the fjord between huge mountains
     norway: { set: 'fjord', dof: false,
       cam: S.cams('fjord', [{ pos: [-14, 1.1, 9.5], to: [-12.5, 1.2, 9.0], look: [20, 6, -3], lookTo: [18, 5, -3], fov: 46, ease: 'linear' }]),
@@ -1547,30 +1626,30 @@ export async function build(ctx) {
     // 70.44 «¿Y qué busca allí?»: Keiko rises vertically (spyhop) and looks around, curious (blow 70.74)
     search: { set: 'fjord', dof: 'auto', hand: 'calm',
       cam: S.cams('fjord', [{ pos: [9.2, 0.75, 9.6], to: [8.2, 0.85, 8.4], look: [5.6, 1.5, 2.0], lookTo: [5.7, 1.65, 2.0], fov: 42, fovTo: 40, ease: 'linear' }]),
-      act(c) { const t = c.t, up = sstep(70.45, 71.0, t), yaw = lerp(0.9, -0.55, sstep(71.0, 71.9, t)) + 0.15 * Math.sin(t * 3) * up;
+      act(c) { const t = c.t, up = sstep(70.45, 71.0, t), yaw = lerp(2.0, 1.05, sstep(71.0, 71.9, t)) + 0.15 * Math.sin(t * 3) * up;
         OP(keiko, t, 'fjord', 5.6, lerp(-0.9, -0.4, up) + 0.06 * Math.sin(t * 2.5), 2.0, happyK(t, { yaw, pitch: lerp(0.15, 1.38, up), swim: 0.02, pect: 0.3, spread: 0.6, look: [lerp(0.3, -0.5, sstep(71.0, 71.9, t)), 0.3], mood: 0.6, pupil: 1.15 }));
         spout(c, keiko.blowW(), 70.74, { s: 0.8 }); foamAt(c, at('fjord', 5.6, 0.1, 2.3), 1.0, 7, 0.8); } },
     // 72.04 «Personas.»: the reverse angle from behind Keiko's head: the village pier, people waving
     kids: { set: 'fjord', dof: 'auto',
-      cam: S.cams('fjord', [{ pos: [6.9, 2.35, 5.4], to: [6.6, 2.25, 4.9], look: [1.6, 1.6, -11], lookTo: [1.4, 1.5, -11], fov: 44, fovTo: 41, ease: 'linear' }]),
+      cam: S.cams('fjord', [{ pos: [6.6, 3.3, 6.8], to: [6.4, 3.2, 6.2], look: [0.0, 1.9, -9.6], lookTo: [0.0, 1.9, -9.6], fov: 32, fovTo: 30, ease: 'linear' }]),
       act(c) { const t = c.t; OP(keiko, t, 'fjord', 5.6, -0.42 + 0.06 * Math.sin(t * 2.5), 2.0, happyK(t, { yaw: PI + 0.25, pitch: 1.38, swim: 0.02, pect: 0.3, spread: 0.6, look: [0.6, 0.2], mood: 1, pupil: 1.2 }));
         pierPeople(c, t, 0); } },
     // 72.91 «Se acerca a un pueblo,»: Keiko swims to the village pier; people point and run to see him
-    kids2: { set: 'fjord', dof: 'auto', hand: 'operator',
+    kids2: { set: 'fjord', dof: 'auto', hand: 'operator', cap: 0.88,
       cam: S.cams('fjord', [{ pos: [10.5, 1.9, 10.5], to: [8.4, 1.8, 8.2], look: [1.0, 1.4, -9], lookTo: [0.8, 1.3, -9.5], fov: 46, fovTo: 44, ease: 'linear' }]),
       act(c) { const t = c.t, u = (t - 72.91) / 1.32, x = lerp(6.5, 3.6, u), z = lerp(3.5, -3.0, u);
         OP(keiko, t, 'fjord', x, -0.62 + wl('fjord', x, z, t) * 0.5, z, happyK(t, { yaw: Math.atan2(3.6 - 6.5, -3.0 - 3.5), swim: 0.12, hz: 0.9 })); foamAt(c, keiko.pt(0, 0.8, 1.5), 1.3, 6, 0.7);
         pierPeople(c, t, 1); } },
     // 74.23 «...y deja que los niños se suban a su lomo.»: a child sits on Keiko's back by the pier; others pat him from a boat; laughter
-    kids3: { set: 'fjord', dof: 'auto', hand: 'calm',
-      cam: S.cams('fjord', [{ pos: [9.6, 1.35, -3.2], to: [8.9, 1.3, -4.4], look: [3.0, 1.0, -9.2], lookTo: [3.0, 0.95, -9.6], fov: 42, fovTo: 40, ease: 'linear' }]),
+    kids3: { set: 'fjord', dof: 'auto', hand: 'calm', cap: 0.88,
+      cam: S.cams('fjord', [{ pos: [2.4, 0.5, -2.4], to: [2.7, 0.55, -3.2], look: [3.1, 0.6, -9.0], lookTo: [3.1, 0.62, -9.2], fov: 44, fovTo: 41, ease: 'linear' }]),
       act(c) { const t = c.t, bob = 0.06 * Math.sin(t * 2.2);
-        OP(keiko, t, 'fjord', 3.15, -0.5 + bob, -9.4, happyK(t, { yaw: 0.05, swim: 0.03, hz: 0.4, mood: 1, look: [0.5, 0.4], tailBeat: 0.5 * pulse(t, 75.8, 76.3, 0.15) * Math.sin((t - 75.8) * 14) }));
+        OP(keiko, t, 'fjord', 3.15, -0.16 + bob, -9.4, happyK(t, { yaw: 0.5, pitch: 0.19, swim: 0.03, hz: 0.4, mood: 1, eyeU: 0.9 * pulse((t + 0.4) % 3.6, 0, 0.16, 0.05), eyeL: 0.5, tilt: 0, look: [0.2, 0.05], tailBeat: 0.5 * pulse(t, 75.8, 76.3, 0.15) * Math.sin((t - 75.8) * 14) }));
         const seat = toLocal('fjord', keiko.pt(0, 0.86, 0.75));
-        guy(kidsN[0], t, 'fjord', seat.x, seat.z, { y: seat.y - 0.36 * 0.58, sit: 1, yaw: 0.05, pose: [[74.2, 'idle'], [75.0, 'cheer'], [75.6, 'idle']], expr: 'happy', at: 'cam', mouth: t > 74.9 ? 0.5 : 0.2, react: [74.9, 'laugh'] });
+        guy(kidsN[0], t, 'fjord', seat.x, seat.z, { y: seat.y - 0.36 * 0.58, sit: 1, yaw: 0.4, pose: [[74.2, 'idle'], [75.0, 'cheer'], [75.6, 'idle']], expr: 'happy', at: 'cam', mouth: t > 74.9 ? 0.5 : 0.2, react: [74.9, 'laugh'] });
         for (const s of [-1, 1]) reach(kidsN[0], s, keiko.pt(s * 0.45, 0.75, 1.05), { pole: [s * 0.6, -1, 0] });
-        peopleBoat.position.set(5.5, 0.05 + 0.04 * Math.sin(t * 1.7), -8.6); peopleBoat.rotation.set(0.02 * Math.sin(t * 2), -0.15, 0.03 * Math.sin(t * 1.6)); peopleBoat.visible = true;
-        [[kidsN[1], 5.0, -8.0], [kidsN[2], 5.2, -9.6]].forEach(([k, x, z], i) => { guy(k, t, 'fjord', x, z, { y: 0.2, yaw: -PI / 2 + 0.2, pose: 'idle', expr: 'happy', at: keiko.face, lean: 0.35, react: [74.95 + i * 0.15, 'laugh'], mouth: 0.3 });
+        peopleBoat.position.set(6.0, 0.05 + 0.04 * Math.sin(t * 1.7), -9.6); peopleBoat.rotation.set(0.02 * Math.sin(t * 2), -0.15, 0.03 * Math.sin(t * 1.6)); peopleBoat.visible = true;
+        [[kidsN[1], 5.5, -9.0], [kidsN[2], 5.7, -10.6]].forEach(([k, x, z], i) => { guy(k, t, 'fjord', x, z, { y: 0.2, yaw: -PI / 2 + 0.2, pose: 'idle', expr: 'happy', at: keiko.face, lean: 0.35, react: [74.95 + i * 0.15, 'laugh'], mouth: 0.3 });
           reach(k, -1, keiko.pt(0.7, 0.2, i ? -0.6 : 0.5 + 0.15 * Math.sin(t * 5)), {}); });
         guy(vill[1], t, 'fjord', 1.2, -10.5, { y: 1.13, yaw: PI / 2, pose: 'idle', expr: 'happy', at: kidsN[0], react: [74.95, 'laugh'], mouth: 'babble' }); clap(vill[1], t, sstep(75.2, 75.4, t));
         splash(c, keiko.pt(0, 0, -3.3), 76.03, { r: 1.4, h: 2.4, n: 22, s: 0.9 }); foamAt(c, at('fjord', 3.15, 0.08, -9.4), 3.4, 10, 0.8); } },
@@ -1587,10 +1666,10 @@ export async function build(ctx) {
         snow(c, t, 'fjordW', 0, -6.5, 5); } },
     // 81.39 «Los niños del pueblo le hicieron una tumba de piedras.»: on the snowy shore the children build a cairn; the last stone (83.64) from the yellow coat
     end3: { set: 'fjordW', dof: 'auto',
-      cam: S.cams('fjordW', [{ pos: [11.6, 1.25, -20.2], to: [10.9, 1.4, -20.8], look: [8.0, 1.25, -24.2], lookTo: [8.0, 1.35, -24.1], fov: 44, fovTo: 41, ease: 'linear' }]),
+      cam: S.cams('fjordW', [{ pos: [13.2, 2.4, -18.3], to: [12.6, 2.2, -19.0], look: [7.8, 0.9, -24.6], lookTo: [7.8, 0.95, -24.6], fov: 48, fovTo: 46, ease: 'linear' }]),
       act(c) { const t = c.t, T = [81.99, 82.54, 83.09, 83.64], who = [1, 2, 1, 0];
         cairn.forEach((s, i) => { s.visible = i < 10 || t > T[i - 10] - 0.02; if (i >= 10) s.scale.setScalar((1 - (i >= 13 ? 3 : i >= 11 ? 2 : 1) * 0.12) * popK(t, T[i - 10], 0.2)); });
-        const pos = [[8.2, -22.9], [9.3, -23.6], [6.9, -23.7]];
+        const pos = [[9.6, -24.9], [6.6, -23.4], [8.0, -25.6]];
         kidsN.forEach((k, i) => { k.vestM.visible = true; const myT = T.filter((x, j) => who[j] === i), next = myT.find((x) => x > t - 0.15), carrying = next != null && next - t < 1.6;
           const near = next != null ? 1 - sstep(next + 0.05, next + 0.6, t) : 0;
           guy(k, t, 'fjordW', pos[i][0], pos[i][1], { y: 0.5, face: [8, -24], pose: 'idle', expr: i === 0 && t > 83.7 ? 'happy' : 'sad', at: at('fjordW', 8, 1.2, -24), lean: 0.3 * near, react: i === 0 ? [83.75, 'nod'] : null });
@@ -1598,18 +1677,25 @@ export async function build(ctx) {
         guy(boss, t, 'fjordW', 5.6, -26.2, { y: 0.5, face: [8, -24], pose: 'pocket', expr: 'sad', at: kidsN[0], headPitch: 0.15 });
         snow(c, t, 'fjordW', 8, -23, 7); } },
     // 84.50 «En la película, a Willy lo liberaba un niño.»: the cinema screen again: a boy on the rocks waves goodbye to the film's orca
-    end4: { set: 'sea', dof: false, cap: 0.76,
-      cam: S.cams('sea', [{ pos: [-36.6, 2.55, 37.4], to: [-37.4, 2.6, 36.6], look: [-41.2, 1.9, 24], lookTo: [-41.6, 1.8, 22], fov: 40, fovTo: 38, ease: 'linear' }]),
+    end4: { set: 'sea', dof: false, cap: 0.86,
+      cam: S.cams('sea', [{ pos: [-40.4, 2.55, 39.6], to: [-40.0, 2.45, 38.4], look: [-38.0, 1.25, 24.5], lookTo: [-37.8, 1.3, 23.5], fov: 44, fovTo: 42, ease: 'linear' }]),
       act(c) { const t = c.t; filmOn(c);
-        guy(kidA, t, 'sea', -39.8, 31.2, { y: 1.2, yaw: PI + 0.5, pose: [[84.4, 'idle'], [84.9, 'wave'], [86.9, 'cheer']], expr: 'happy', at: filmO.face, mouth: 0.25, headYaw: 0 });
-        const u = (t - 84.5) / 3.17, z = lerp(26, 6, u); const jp = clamp01((t - 86.0) / 0.9), J = arcJ(jp, 2.4, 6, 2.0);
-        OP(filmO, t, 'sea', -42 - 1.5 * u, jp > 0 && jp < 1 ? J.y : -0.6 + wl('sea', -42, z, t) * 0.5, jp > 0 && jp < 1 ? z - 6 * jp : (jp >= 1 ? z - 6 : z), { yaw: PI - 0.08, pitch: jp > 0 && jp < 1 ? J.pitch : 0, swim: 0.12, mood: 1, arch: jp > 0 && jp < 1 ? -0.4 * Math.sin(PI * jp) : 0 });
-        splash(c, at('sea', -42.6, 0, z - 0.5), 86.05, { r: 1.6, h: 3, n: 24 }); splash(c, at('sea', -43, 0, z - 6), 86.9, { r: 1.8, h: 3.5, n: 24 }); } },
+        // the boy stands on the flat rock (top y 1.2), waves; the orca glides out beside him, lifts its head to him at «Willy» (85.75),
+        // dips and jumps away to the open sea at «liberaba» (86.19); he jumps for joy and cheers («niño», 86.83)
+        guy(kidA, t, 'sea', -39.55, 31.0, { y: 1.2, yaw: PI - 0.3, pose: [[84.4, 'wave'], [86.2, 'cheer'], [87.1, 'wave']], expr: 'happy', at: filmO.face, mouth: t > 86.25 ? 0.45 : 0.2, jump: [86.35, { h: 0.22 }] });
+        const sw = clamp01((t - 84.5) / 1.15), up = sstep(85.6, 85.9, t), dip = sstep(85.98, 86.19, t), tj = 86.19;
+        if (t < tj) { const z = lerp(29.6, 26.4, sw) - 0.4 * up, y = lerp(-0.42, 0.02, up) - 0.9 * dip + wl('sea', -36.9, z, t) * 0.4 * (1 - up);
+          OP(filmO, t, 'sea', -36.9, y, z, { yaw: PI + 0.62 * up * (1 - dip) - 0.15 * dip, pitch: 0.08 + 0.4 * up * (1 - dip) - 0.35 * dip, swim: 0.12 * (1 - up), hz: 0.8, mood: 1, eyeU: 0.05, eyeL: 0.35, look: [0.6, 0.3], pect: 0.2 + 0.3 * up });
+          if (up > 0) foamAt(c, filmO.pt(0, 0.2, 1.0), 1.4, 6, 0.6 * up); spout(c, filmO.blowW(), 85.82, { s: 0.8 }); }
+        else if (t < tj + 0.92) { const u = (t - tj) / 0.9, J = arcJ(u, 2.6, 6, 0.9);
+          OP(filmO, t, 'sea', -36.9 + 0.9 * u, J.y, 26.0 - 6 * u, { yaw: PI - 0.15, pitch: lerp(-0.27, J.pitch, sstep(0, 0.14, u)), arch: -0.4 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.05, eyeL: 0.3, pect: 0.3, spread: 0.6, swim: 0.05 });
+          if (u > 0 && u < 1) for (let i = 0; i < 12; i++) { const k = (t * 1.6 + hash(i, 3)) % 1, p = filmO.pt((hash(i, 4) - 0.5) * 1.3, -0.5, (hash(i, 5) - 0.5) * 5.6); p.y -= k * 2; if (p.y > 0.05) spr('drop', p, 0.13, {}); } }
+        splash(c, at('sea', -36.8, 0, 25.4), 86.22, { r: 1.5, h: 2.8, n: 22 }); splash(c, at('sea', -36.1, 0, 20.4), 87.02, { r: 1.8, h: 3.4, n: 26 }); } },
     // 87.67 «En la vida real, hicieron falta millones.»: pull back from a wall of thousands of children's letters and drawings, some fly;
     // «millones»: the open sea at sunset, Keiko jumps, free, in slow motion; the shot breathes to the end
     end5: { set: (c) => (c.t < 89.71 ? 'mail' : 'sea'), dof: 'auto',
       cam: S.cams('mail', [{ t1: 89.71, pos: [COLL.x + 0.4, 5.6, 1.3], to: [COLL.x, 6.0, 15.5], look: [COLL.x + 0.35, 5.55, 0], lookTo: [COLL.x, 5.9, 0], fov: 40, fovTo: 46, ease: 'out' },
-        { cut: true, set: 'sea', pos: [0.4, 0.95, 13.5], to: [0.1, 1.05, 12.2], look: [0, 2.7, -14], lookTo: [-0.3, 2.4, -14], fov: 50, fovTo: 48, ease: 'linear' }]),
+        { cut: true, set: 'sea', pos: [0.4, 0.95, 13.2], to: [0.1, 4.6, 18.5], look: [0, 2.6, -14], lookTo: [-0.5, 1.2, -34], fov: 50, fovTo: 52, ease: 'io' }]),
       act(c) { const t = c.t;
         if (t < 89.71) { for (let i = 0; i < 26; i++) { const a = t - 87.7 - hash(i, 3) * 1.4; if (a < 0) continue; const p = at('mail', COLL.x - 6 + 12 * hash(i, 4) + a * (0.8 + hash(i, 5)), 2 + 9 * hash(i, 6) + 0.6 * Math.sin(a * 3 + i), 0.3 + a * (1.6 + 2 * hash(i, 7)));
             spr('x', p, 0.55 + 0.3 * hash(i, 8), { map: LTEX[i % 8], rot: a * (2 + hash(i, 9) * 3) }); } }
@@ -1640,8 +1726,9 @@ export async function build(ctx) {
     sky: mkSet(G.sky, RIG.golden({ az: 100, el: 8, fog: ['#f2c8a8', 350, 2000], sky: { top: '#5a7ab8', mid: '#f0b090', hor: '#ffd8a8' } }), { disc: 'dawn', then: () => { cloudSea.material.color.set('#fff3ec'); cloudSea2.material.color.set('#f2c4bc'); coastP.visible = true; propPlane.g.visible = true; jetSky.g.visible = false; } }),
     skyG: mkSet(G.sky, RIG.overcast({ fog: ['#a8b0b8', 200, 1300], sky: { top: '#7a8694', mid: '#a4aeb8', hor: '#c8ced4' } }), { then: () => { cloudSea.material.color.set('#eef2f6'); cloudSea2.material.color.set('#aab4be'); coastP.visible = false; propPlane.g.visible = false; jetSky.g.visible = true; } }),
     oregon: mkSet(G.oregon, RIG.overcast({ az: 40, el: 50, fog: ['#b8c4cc', 40, 300], sky: { top: '#7890a8', mid: '#a8b8c8', hor: '#d0d8e0' }, sun: ['#f4f6f8', 1.6, RIG.dir(40, 50)] }), {}),
-    gallery: mkSet(G.oregon, RIG.interior({ night: true, fog: ['#0e3a5a', 4, 26], bg: '#0a2a40', hemi: ['#5ab8e8', '#0a1a2a', 0.9], practical: '#5ab8e8', sun: ['#9ad8ff', 1.4, RIG.dir(-90, 70)] }), { indoor: true }),
+    gallery: mkSet(G.oregon, RIG.interior({ night: true, fog: ['#1a5a80', 6, 34], bg: '#164a6a', hemi: ['#7ac8f0', '#1a2a3a', 1.15], practical: '#6ac0ee', sun: ['#b8e4ff', 1.9, RIG.dir(-90, 70)], exposure: 1.2 }), { indoor: true }),
     jet: mkSet(G.jet, RIG.tension({ fog: ['#2a1010', 8, 44], bg: '#1a0808', hemi: ['#ff7a6a', '#200808', 0.65], sun: ['#ff6a4a', 1.4, RIG.dir(60, 60)] }), { indoor: true }),
+    bayP: mkSet(G.bay, RIG.day({ az: 150, el: 50, exposure: 1.16, fog: ['#d8e6ee', 80, 520], sky: { top: '#3a7ac8', mid: '#a8d0ec', hor: '#eef4f6' } }), { sea: [seaL, 0.6] }),
     bay: mkSet(G.bay, RIG.day({ az: 200, el: 35, fog: ['#c8d8e4', 70, 460], sky: { top: '#4a7ab8', mid: '#a8c8e0', hor: '#e0ecf0' } }), { sea: [seaL, 0.7] }),
     fjord: mkSet(G.fjord, RIG.day({ az: 220, el: 30, fog: ['#b8cad8', 80, 520], sky: { top: '#3a6ab0', mid: '#9cc0dc', hor: '#dce8f0' } }), { sea: [seaN, 0.35], then: () => fjSeason(false) }),
     fjordW: mkSet(G.fjord, RIG.night({ moon: true, az: 200, el: 14, fog: ['#3a4a6a', 40, 340], bg: '#2a3a5a', hemi: ['#8a9ac8', '#1a1a2a', 0.8], exposure: 1.25, sky: { top: '#1a2a5a', mid: '#4a5a8a', hor: '#9a9ac0' } }), { sea: [seaN, 0.08], then: () => fjSeason(true) }),
@@ -1658,14 +1745,16 @@ export async function build(ctx) {
       // the park never stops: the wheel turns, the coaster runs, the water shimmers
       wheel.userData.rot.rotation.z = t * 0.12; for (const g of wheel.userData.gond) g.rotation.z = -t * 0.12;
       coasterCars.forEach((car, i) => { const u = (t * 0.05 + 1 - i * 0.012) % 1, p = coaster.getPointAt(u), q = coaster.getPointAt((u + 0.003) % 1); car.position.copy(p); car.lookAt(q.clone().add(O.park)); });
+      { const F0 = pk.userData.flag, fa = F0.geo.attributes.position.array; for (let i = 0; i < fa.length; i += 3) { const x = F0.base[i]; fa[i + 2] = F0.base[i + 2] + 0.06 * x * Math.sin(0.7 * x - t * 3.2) + 0.02 * x * Math.sin(1.3 * x + F0.base[i + 1] * 0.8 - t * 4.1); } F0.geo.attributes.position.needsUpdate = true; F0.geo.computeVertexNormals(); }
+      pk.userData.ponies2.rotation.y = -t * 0.45;
       pk.userData.ponies.rotation.y = t * 0.5; for (const [i, h] of pk.userData.ponies.children.entries()) h.position.y = 0.9 + 0.25 * Math.sin(t * 2.4 + i * 1.3);
       poolTex.offset.set(t * 0.012, t * 0.007); thermD.draw('n', thermDraw(0.5));
-      crewG.visible = false; jibArm(0.42); gateL.rotation.y = 0; gateR.rotation.y = 0; netBag.visible = false; netRope.visible = false; kCord.visible = false;
+      seatGap(false); crewG.visible = false; jibArm(0.42); jibG.position.set(4.0, 0, 7.0); jibG.rotation.y = 2.3; gateL.rotation.y = 0; gateR.rotation.y = 0; netBag.visible = false; netRope.visible = false; kCord.visible = false;
       for (const p of deskPhones) { p.userData.light.visible = false; p.userData.hs.position.y = 0.11; p.userData.hs.rotation.x = 0; }
       callCtrD.draw(0, counterDraw(0)); worldD.draw(14, worldDraw(14)); mapD.draw(160, mapDraw(1)); creditsD.draw('a', creditsDraw(0.2, 0));
       for (const h of pig.userData.halves) { h.h.position.set(0, 0, 0); h.h.rotation.z = 0; } for (const m of coins) m.visible = false; for (const s of sacks) s.scale.set(1, 1, 1);
       rcptD.draw('0', receiptDraw(0)); rcptTex.offset.y = 0;
-      cairn.forEach((s, i) => { s.visible = true; s.scale.setScalar(1 - (i < 7 ? 0 : i < 11 ? 1 : i < 13 ? 2 : 3) * 0.12); });
+      cairn.forEach((s, i) => { s.visible = t > 81.3; s.scale.setScalar(1 - (i < 7 ? 0 : i < 11 ? 1 : i < 13 ? 2 : 3) * 0.12); });
       for (const k of kidsN) k.vestM.visible = true;
       rib.visible = false; ribS.visible = false; peopleBoat.visible = false;
       rowA.position.set(-6, 0.1 + 0.05 * Math.sin(t * 1.3), -14); rowA.rotation.set(0.03 * Math.sin(t * 1.7), 0.4, 0.04 * Math.sin(t * 1.2)); rowB.position.set(7.5, 0.1 + 0.05 * Math.sin(t * 1.1 + 1), -17); rowB.rotation.set(0.03 * Math.sin(t * 1.5), -0.7, 0.04 * Math.sin(t * 1.4));
