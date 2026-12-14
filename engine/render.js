@@ -117,7 +117,7 @@ async function lint(ep, step) {
         if (b.y + b.h > Z.bottom + 4) hit('unsafe-zone', sev, b.txt, `${b.kind} ${q(b.txt)} reaches y ${R0(b.y + b.h)}: below ${Z.bottom} it sits under the platform caption`);
         else if (b.x + b.w > Z.right + 4 && b.y + b.h > FH / 2 + 4) hit('unsafe-zone', sev, b.txt, `${b.kind} ${q(b.txt)} reaches x ${R0(b.x + b.w)} in the lower half: right of ${Z.right} it sits under the platform buttons`);
       }
-      if (b.kind === 'hud' && b.y < FH / 4 && b.h < 400 && (b.y < Z.hud[0] - 4 || b.y + b.h > Z.hud[1] + 4)) hit('hud-zone', 'warn', 'bar', `the top bar spans y ${R0(b.y)}-${R0(b.y + b.h)}, its zone is ${Z.hud[0]}-${Z.hud[1]}`);
+      if (b.kind === 'hud' && b.y < FH / 4 && b.h < 400 && (!info.safe || !info.safe.barOnly || /scoreboard|top bar/.test(b.txt)) && (b.y < Z.hud[0] - 4 || b.y + b.h > Z.hud[1] + 4)) hit('hud-zone', 'warn', 'bar', `the top bar spans y ${R0(b.y)}-${R0(b.y + b.h)}, its zone is ${Z.hud[0]}-${Z.hud[1]}`);
     }
     for (const b of caps) {
       const z = r.qc.cap && r.qc.cap.zone ? r.qc.cap.zone : r.qc.cap && r.qc.cap.pos === 'top' ? Z.subTop : Z.sub;   // pop captions (arcade format) carry their own zone

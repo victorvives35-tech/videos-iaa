@@ -325,7 +325,7 @@
   //   up to two temporary stat bars under the boxes (y 282-342, second row y 352-412) for the scene / moment the function returns them.
   //   scoreAt(ep, T) -> { days, money, glow, age: { money: seconds since its last change, ... } } for art that wants the numbers.
   //
-  // choseCard(c, { word: 'GYM', label = 'YOU CHOSE:', icon: svg drawn round 0,0 (about 300 px), col = yellow, bg = ['#2447c9', '#2f5ae6'],
+  // choseCard(c, { word: 'GYM', label = 'YOU CHOSE:', icon: svg drawn round 0,0 (about 300 px), pre: svg shown there before the word lands, col = yellow, bg = ['#2447c9', '#2f5ae6'],
   //               t0 = 0, wordAt = t0 + .25 })      full-frame burst card with confetti: the label box drops in tilted, the word is stamped at
   //               wordAt (scene seconds), the icon pops under it. Reads in half a second: give the scene about 1.5 s.
   // voteSplit(c, { title = 'COMMENT ONE WORD', a: { word, sub, draw: c => svg (origin at the feet), col, bg, s, tag }, b: {...},
@@ -355,7 +355,7 @@
     : C(0, 0, 10, col || U.brand, 4);
   function hudArcade(c) {
     const ep = c.ep, es = ep.scenes[c.i] || {}; if (es.nohud) return '';
-    const st = scoreAt(ep, c.T), enter = c.T < .35 ? eo(c.T / .35) : 1, A = AR; let s = '', toasts = '';
+    const st = scoreAt(ep, c.T), enter = 1, A = AR; let s = '', toasts = '';
     const box = (i, label, val, col, key, o = {}) => {
       const x = A.x + i * (A.w + A.gap), age = st.age[key], live = age != null && age < A.count + .25, bump = live ? Math.sin(Math.PI * clamp(age / .3)) : 0, flash = live ? clamp(1 - age / .5) : 0;
       let g = `<rect x="0" y="8" width="${A.w}" height="${A.h}" rx="${A.r}" fill="${S}" opacity=".45"/><rect width="${A.w}" height="${A.h}" rx="${A.r}" fill="${A.fill}" stroke="${o.edge || A.edge}" stroke-width="${o.edge ? 6 : 4}"/>`
@@ -392,6 +392,7 @@
     const lw = textW(label, 84, 'cap', 2), ww = textW(word, 170, 'cap', 4), w = Math.max(lw, ww) + 110, h = 330, k = t >= .22 ? 1 : back(t / .22), stamp = tw < 0 ? 0 : tw >= .16 ? 1 : eo(tw / .16), sh = tw > 0 && tw < .3 ? Math.sin(tw * 90) * 9 * (1 - tw / .3) : 0;
     let s = burst(540, 940, bg[0], bg[1], c.T * 1.5, 16);
     s += confettiBurst(tw, 540, 900, 80) + confettiBurst(tw - .12, 180, 1300, 34, 200) + confettiBurst(tw - .2, 900, 1300, 34, 300);
+    if (o.pre && tw < 0) s += G(540, 1010, 1, 0, o.pre);                                   // what is on the card before the word lands (a roulette of the options)
     if (o.icon) { const ki = tw < 0 ? 0 : tw >= .3 ? 1 : back(tw / .3); s += G(540, 1010 + (1 - ki) * 60, ki * (1 + .03 * Math.sin(c.T * 7)), Math.sin(c.T * 3.2) * 6 - 14, o.icon); }
     s += qc('hud', G(540 + sh, 620, k, -5, qcBox(-w / 2, -h / 2, w, h) + `<rect x="${n1(-w / 2)}" y="${-h / 2 + 14}" width="${n1(w)}" height="${h}" rx="26" fill="${S}" opacity=".5"/><rect x="${n1(-w / 2)}" y="${-h / 2}" width="${n1(w)}" height="${h}" rx="26" fill="#15131f" stroke="${col}" stroke-width="9"/>`
       + uiT(label, 0, -82, 84, '#fff', { ls: 2 }) + (stamp > 0 ? G(0, 62, 1 + 1.3 * (1 - stamp), 0, uiT(word, 0, 0, 170, col, { ls: 4 }), Math.min(1, stamp * 2)) : '')), label + ' ' + word);

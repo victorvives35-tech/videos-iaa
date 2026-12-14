@@ -392,7 +392,7 @@ function popTimeline(ep, timing) {
     const who = v.who || key; chunks.push(...popChunks(words, (ep.vox && ep.vox[key] && ep.vox[key][2]) || {}, { scene: i, who, key }, capSpeaker(who, ep).col));
   }
   chunks.sort((a, b) => a.s - b.s);
-  chunks.forEach(c => { c.show = c.s - POP.lead; c.pos = posOf(c.scene, c.s); c.zone = POP.zone[c.pos]; });
+  chunks.forEach(c => { c.show = c.s - POP.lead; c.pos = posOf(c.scene, c.s); c.zone = c.who && c.pos === 'low' ? [POP.zone.low[0] - 56, POP.zone.low[1]] : POP.zone[c.pos]; });   // the speaker chip sits above a character line
   chunks.forEach((c, k) => {
     const nx = chunks[k + 1], gap = nx ? nx.show - c.e : Infinity, cutT = sc[c.scene].end;
     let hide = gap <= POP.bridge ? nx.show : c.e + POP.hold;
@@ -420,7 +420,7 @@ function popDraw(ch, T0, ep) {
   return qc('caption', `<g transform="translate(${POP.x} ${POP.y[ch.pos]}) scale(${sc.toFixed(3)})" opacity="${outK.toFixed(2)}">${inner}</g>`, (sp ? sp.name + ': ' : '') + ch.words.map(w => w.txt).join(' '));
 }
 // frame zones and subtitle limits of an episode's format (lint reads these)
-const safeFor = ep => ep && ep.format === 'arcade' ? { ...SAFE, hud: [130, 470], face: [380, 1250] } : SAFE;
+const safeFor = ep => ep && ep.format === 'arcade' ? { ...SAFE, hud: [130, 470], barOnly: 1, face: [380, 1250] } : SAFE;
 const capMetrics = ep => ep && ep.format === 'arcade' ? { size: POP.size, maxW: POP.maxW, minDur: .15, shrink: POP.minZ - .02 } : { size: CAP.size, maxW: CAP.maxW, minDur: .25, shrink: .8 };
 // ringTag(text, x, y, { ring: [cx, cy, r], k, t, col, size, rot, bg, fg }): a label pinned on a thing. A dashed highlight ring is drawn
 // round the thing (ring), a short line joins it to the label box (dark, outlined in the accent colour), centred on (x, y).
