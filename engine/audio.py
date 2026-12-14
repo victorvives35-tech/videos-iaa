@@ -36,6 +36,7 @@ SCRIPT FIELDS  (episodes/<ep>.script.js, EP = {...}; everything except scenes[].
                  per character, shared by all episodes: audio/vox/_<who>_<reaction>.mp3). A line is generated up to three times and the
                  version whose transcript matches is kept. It only sounds where a scene cues it with ['vox:key', at, offset].
   EP.takes       how many narration takes to choose from (default 1; same as --takes)
+  EP.voice       narrator voice settings for this episode only, merged over the defaults: { speed: 1.12 } (0.7-1.2), stability, style
   EP.gaps        longest silence kept after a word, by punctuation: { dots: .45, sentence: .34, comma: .22, word: .14, lead: .05, tail: .30 }
                  (seconds; the take is tightened to these, breaths are kept, sound is never cut)
   EP.music       mood of the score from the first scene on (default 'main'); EP.amb: ambience from the first scene on (default none)
@@ -505,6 +506,15 @@ SFX = {
  'stamp': ('Single rubber stamp slammed down on paper on a wooden desk, firm dull thump, dry, very short', 0.5, 'impact'),
  'boombox': ('Chunky play button of an old cassette boombox pressed down, plastic clunk, dry, very short', 0.5, 'foley'),
  'fanfare': ('Tiny proud two note kazoo fanfare, silly and triumphant, very short, dry', 0.8, 'comic'),
+ # day 5 (the gym, arcade format)
+ 'whistle': ('Sports coach whistle, one short sharp loud blast, dry, close', 0.6, 'comic'),
+ 'swat': ('Plastic fly swatter slapped hard on skin, single sharp flat smack, dry, close, very short', 0.5, 'comic'),
+ 'shatter': ('A large wall mirror shattering, glass crash with shards falling on a hard floor, short', 1.4, 'impact'),
+ 'barbell': ('A metal barbell bar dropped on a rubber gym floor, single heavy metallic clank with a short ring, dry', 0.9, 'impact'),
+ 'popper': ('Party popper bang with confetti and a tiny cheer, short and bright', 0.9, 'comic'),
+ 'kaching': ('Old cash register ka-ching, bell and drawer, single, short, dry', 0.8, 'musical'),
+ 'strain': ('A man straining hard to lift something heavy, short effortful grunt through clenched teeth, comedic', 1.0, 'voice'),
+ 'joint': ('Cartoon stiff joint locking, short dry wooden ratchet creak ending in a click', 0.7, 'comic'),
  'pianolift': ('A heavy upright piano lifted off a wooden floor, the strings jangle in a soft dissonant cluster, wood creaks', 1.5, 'comic'),
 }
 # one generation cut into single events: name -> (prompt, seconds, how many events, category); the events become name1..nameN
@@ -843,6 +853,7 @@ def quietest(x, t0, t1):
 def voice(ep, takes=None, pick=None):
     """Narration: cached takes -> judged (transcript, liveliness) -> best take tightened -> word timings; then the character lines."""
     E = episode(ep); text = narration_text(E); want = max(1, takes or E.get('takes', 1)); words_txt = strip_tags(text).split()
+    settings = {**NARR_SETTINGS, **E['voice']} if E.get('voice') else NARR_SETTINGS   # EP.voice: per-episode voice settings (opt-in); a cached take made with other settings is redone
     for s in E['scenes']:
         if not strip_tags(s['say']): raise SystemExit(f'{ep}/{s["id"]}: "say" has no words; every scene needs narration (put silent beats in "pause")')
     # 1. takes on disk for this exact text; generate the missing ones
@@ -850,10 +861,10 @@ def voice(ep, takes=None, pick=None):
     k = 1
     while os.path.exists(take_file(ep, k)) or k <= want:
         f = take_file(ep, k); d = json.load(open(f)) if os.path.exists(f) else None
-        if (d is None or d.get('text') != text) and k <= want:
-            d = json.loads(api_post(f'/v1/text-to-speech/{NARRATOR}/with-timestamps?output_format=mp3_44100_192', {'text': text, 'model_id': MODEL, 'voice_settings': NARR_SETTINGS}))
-            d['text'] = text; d['settings'] = NARR_SETTINGS; d['model'] = MODEL; d['voice'] = NARRATOR; json.dump(d, open(f, 'w')); print(f'  take {k}: generated ({len(text)} chars)', flush=True)
-        if d is not None and d.get('text') == text: have[k] = d
+        if (d is None or d.get('text') != text or (E.get('voice') and d.get('settings') != settings)) and k <= want:
+            d = json.loads(api_post(f'/v1/text-to-speech/{NARRATOR}/with-timestamps?output_format=mp3_44100_192', {'text': text, 'model_id': MODEL, 'voice_settings': settings}))
+            d['text'] = text; d['settings'] = settings; d['model'] = MODEL; d['voice'] = NARRATOR; json.dump(d, open(f, 'w')); print(f'  take {k}: generated ({len(text)} chars)', flush=True)
+        if d is not None and d.get('text') == text and (not E.get('voice') or d.get('settings') == settings): have[k] = d
         k += 1
     # 2. judge every take (results cached in audio/<ep>.takes.json, keyed by the audio)
     side = f'{AUD}/{ep}.takes.json'; J = json.load(open(side)) if os.path.exists(side) else {}

@@ -1,0 +1,30 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[surprised, delighted] You lift?!",
+ "plain": "You lift?!",
+ "tags": [
+  "surprised, delighted"
+ ],
+ "react": null,
+ "trim": [
+  0.14,
+  1.92
+ ],
+ "words": [
+  {
+   "w": "You",
+   "s": 0.16,
+   "e": 0.3
+  },
+  {
+   "w": "lift?!",
+   "s": 0.48,
+   "e": 1.02
+  }
+ ],
+ "heard": "You lift?",
+ "errors": 0,
+ "legacy": false
+}

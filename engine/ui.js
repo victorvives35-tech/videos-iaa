@@ -212,6 +212,7 @@
   }
   // what the stage draws at this instant of scene c (c.i = scene index): the bar (data-qc="hud") and, after a change, its toast
   function hudAt(c) {
+    if (c.ep.format === 'arcade') return hudArcade(c);
     const ep = c.ep, i = c.i, es = ep.scenes[i] || {}, idx = id => ep.scenes.findIndex(s => s.id === id);
     const from = ep.hudFrom ? idx(ep.hudFrom) : 0; if (i < from || es.nohud) return '';
     const gl = ep.glow || [0, 0], gi = ep.glowAt ? idx(ep.glowAt) : -1; let g = gl[0], pulse = 0, toast = '';
@@ -307,5 +308,116 @@
     return s;
   }
 
+
+  // =====================================================================================================
+  // ARCADE FORMAT (EP.format = 'arcade'): the scoreboard, the YOU CHOSE card, the split vote screen. Opt-in: episodes without the
+  // field keep the look above. Reference for episode authors:
+  //
+  // SCOREBOARD (drawn by the stage on every frame instead of the pills)
+  //   Three dark rounded boxes, x 60-1020, y 150-266 (under the platform's own top row):  DAYS LEFT (yellow number) | MONEY (red when
+  //   negative, with a red outline; green otherwise) | GLOW-UP (green number over a meter).
+  //   EP.score = { days: 26, money: -224, glow: 19,                        the values at the start of the episode
+  //                events: [{ at: 'sceneId', word: 'sixty' | t: seconds, money: -284 | glow: 25 | days: 25, note: '-$60 CHAD' }] }
+  //   An event fires at that narrated word of that scene ('word#2' = second occurrence) or t seconds into it. The number counts to the
+  //   new value in 0.6 s, the box bumps, and a toast with the difference (or `note`) hangs under the box for 1.5 s. Cue the sound in the
+  //   script at the same word (hudtick / fill / kaching). Between events the board is perfectly still.
+  //   GAG BARS  ART.$bars = c => [{ label: 'SWEAT', icon: 'drop' | 'arm' | 'heart' | 'fly' | 'bolt', k: 0..1, text: '99', col, kIn: 0..1 }]
+  //   up to two temporary stat bars under the boxes (y 282-342, second row y 352-412) for the scene / moment the function returns them.
+  //   scoreAt(ep, T) -> { days, money, glow, age: { money: seconds since its last change, ... } } for art that wants the numbers.
+  //
+  // choseCard(c, { word: 'GYM', label = 'YOU CHOSE:', icon: svg drawn round 0,0 (about 300 px), col = yellow, bg = ['#2447c9', '#2f5ae6'],
+  //               t0 = 0, wordAt = t0 + .25 })      full-frame burst card with confetti: the label box drops in tilted, the word is stamped at
+  //               wordAt (scene seconds), the icon pops under it. Reads in half a second: give the scene about 1.5 s.
+  // voteSplit(c, { title = 'COMMENT ONE WORD', a: { word, sub, draw: c => svg (origin at the feet), col, bg, s, tag }, b: {...},
+  //                lit: 0 both | 1 a | 2 b, k: 0..1 entrance, footY = 1392 })
+  //               the two-colour decision screen: title pill y 372-456, the two words y 480-640, one consequence line under each
+  //               (two lines at most), the OR badge on the dividing line, each side's character acting its option. Pop captions belong
+  //               in the low position on this screen (scene cap: 'low').
+  // =====================================================================================================
+  const AR = { x: 60, y: 150, w: 300, h: 116, gap: 30, r: 20, fill: '#12111a', edge: '#2d2a44', barY: 282, barH: 60, barStep: 70, count: .6, toast: 1.5 };
+  const money$ = v => (v < 0 ? '-' : '') + '$' + Math.abs(v).toFixed(2);
+  const _scoreEv = new WeakMap();
+  const scoreEvents = ep => { const tm = typeof TIMING !== 'undefined' ? TIMING : null; if (!tm || !tm.scenes) return []; let ev = _scoreEv.get(tm); if (ev && ev.ep === ep) return ev.list;
+    const list = ((ep.score || {}).events || []).map(e => { const ts = tm.scenes.find(x => x.id === e.at); if (!ts) return null; let t = ts.start + (e.t || 0);
+      if (e.word) { const [word, nth] = String(e.word).split('#'), lw = word.toLowerCase().replace(/[.,!?:;]+$/, ''), f = ts.words.filter(x => x.w.toLowerCase().replace(/[.,!?:;]+$/, '') === lw)[(+nth || 1) - 1]; if (!f) throw new Error('score event: no word "' + e.word + '" in ' + e.at); t = f.s + (e.t || 0); }
+      return { ...e, T: t }; }).filter(Boolean).sort((a, b) => a.T - b.T);
+    _scoreEv.set(tm, { ep, list }); return list; };
+  function scoreAt(ep, T0) {
+    const sc = ep.score || {}, out = { days: sc.days == null ? (ep.daysLeft || 30) : sc.days, money: sc.money || 0, glow: sc.glow == null ? ((ep.glow || [0])[0]) : sc.glow, age: {}, from: {}, to: {}, note: {} };
+    for (const e of scoreEvents(ep)) { if (e.T > T0) break; for (const k of ['days', 'money', 'glow']) if (e[k] != null) { const a = T0 - e.T, prev = out.to[k] == null ? out[k] : out.to[k]; out.from[k] = prev; out.to[k] = e[k]; out.age[k] = a; out.note[k] = e.note; out[k] = lerp(prev, e[k], eio(a / AR.count)); } }
+    return out;
+  }
+  const gagIcon = (kind, col) => kind === 'drop' ? P('M0,-20 Q17,2 12,12 Q0,26 -12,12 Q-17,2 0,-20Z', col || '#6fd3ff', 4)
+    : kind === 'heart' ? G(0, 4, .34, 0, P('M0,30 C-70,-20 -40,-75 0,-40 C40,-75 70,-20 0,30Z', col || '#ff4d7e', 12))
+    : kind === 'arm' ? P('M-18,12 q-4,-22 8,-30 l10,4 q-6,8 -2,14 q16,-6 22,8 q2,12 -12,12 h-18Z', col || '#f3c7a1', 4)
+    : kind === 'bolt' ? P('M4,-22 L-12,4 H0 L-4,22 L14,-6 H2Z', col || '#ffd23f', 4)
+    : kind === 'fly' ? E(-8, -6, 9, 5, '#dff4ff', 2.5, 'transform="rotate(-30 -8 -6)"') + E(8, -6, 9, 5, '#dff4ff', 2.5, 'transform="rotate(30 8 -6)"') + E(0, 3, 10, 8, '#2b2b3a', 3) + C(-4, 1, 2, '#ff5d5d', 0) + C(4, 1, 2, '#ff5d5d', 0)
+    : C(0, 0, 10, col || U.brand, 4);
+  function hudArcade(c) {
+    const ep = c.ep, es = ep.scenes[c.i] || {}; if (es.nohud) return '';
+    const st = scoreAt(ep, c.T), enter = c.T < .35 ? eo(c.T / .35) : 1, A = AR; let s = '', toasts = '';
+    const box = (i, label, val, col, key, o = {}) => {
+      const x = A.x + i * (A.w + A.gap), age = st.age[key], live = age != null && age < A.count + .25, bump = live ? Math.sin(Math.PI * clamp(age / .3)) : 0, flash = live ? clamp(1 - age / .5) : 0;
+      let g = `<rect x="0" y="8" width="${A.w}" height="${A.h}" rx="${A.r}" fill="${S}" opacity=".45"/><rect width="${A.w}" height="${A.h}" rx="${A.r}" fill="${A.fill}" stroke="${o.edge || A.edge}" stroke-width="${o.edge ? 6 : 4}"/>`
+        + (flash > 0 ? `<rect width="${A.w}" height="${A.h}" rx="${A.r}" fill="${col}" opacity="${(flash * .28).toFixed(2)}"/>` : '')
+        + uiT(label, A.w / 2, 27, 28, '#fff', { ls: 2 });
+      const vs = o.bar ? 54 : 62, vy = o.bar ? 66 : 74;
+      g += G(A.w / 2, vy, 1 + .2 * bump, 0, uiT(val, 0, 0, vs, flash > .5 ? '#fff' : col, { ls: 1, maxW: A.w - 36 }));
+      if (o.bar) { const bw = A.w - 48, kf = clamp(o.bar.k); g += `<rect x="24" y="96" width="${bw}" height="10" rx="5" fill="#2b2940"/><rect x="24" y="96" width="${n1(Math.max(10, bw * kf))}" height="10" rx="5" fill="${col}"/>` + (flash > 0 ? `<rect x="24" y="96" width="${n1(Math.max(10, bw * kf))}" height="10" rx="5" fill="#fff" opacity="${(flash * .7).toFixed(2)}"/>` : ''); }
+      if (age != null && age > .05 && age < A.toast) { const d = st.to[key] - st.from[key], up = d > 0, good = key === 'days' ? !up : up, txt = st.note[key] || (key === 'money' ? (up ? '+' : '-') + '$' + Math.abs(d).toFixed(2) : (up ? '+' : '-') + Math.abs(d) + (key === 'glow' ? '%' : '')), tc = good ? U.good : '#ff4d5e';
+        const k = eo((age - .05) / .18), out = clamp((age - A.toast + .25) / .25), tw = textW(txt, 44, 'cap', 1) + 40;
+        toasts += qc('hud', G(x + A.w / 2, A.y + A.h + 14 + age * 14, .8 + .2 * k, 0, qcBox(-tw / 2, 0, tw, 62) + `<rect x="${n1(-tw / 2)}" y="0" width="${n1(tw)}" height="62" rx="14" fill="${A.fill}" stroke="${tc}" stroke-width="5"/>` + uiT(txt, 0, 31, 44, tc, { ls: 1 }), Math.min(k, 1 - out)), txt); }
+      return G(x, A.y, 1, 0, g);
+    };
+    const neg = st.money < -.004;
+    s += box(0, 'DAYS LEFT', String(Math.round(st.days)), U.brand, 'days') + box(1, 'MONEY', money$(st.money), neg ? '#ff4d5e' : U.good, 'money', { edge: neg ? '#ff4d5e' : null }) + box(2, 'GLOW-UP', Math.round(st.glow) + '%', '#5fe36a', 'glow', { bar: { k: st.glow / 100 } });
+    let out = `<g data-qc="hud" data-txt="scoreboard" transform="translate(0 ${n1(-(1 - enter) * 300)})">${qcBox(A.x, A.y, 3 * A.w + 2 * A.gap, A.h)}${s}</g>` + toasts;
+    // temporary stat bars for a gag
+    const bars = (typeof ART !== 'undefined' && ART.$bars ? ART.$bars(c) || [] : []).filter(Boolean).slice(0, 2);
+    bars.forEach((b, i) => { const kIn = b.kIn == null ? 1 : clamp(b.kIn); if (kIn <= 0) return; const w = 3 * A.w + 2 * A.gap, y = A.barY + i * A.barStep, col = b.col || '#ff4d5e', lw = textW(b.label, 32, 'cap', 1), vw = b.text == null ? 0 : textW('0'.repeat(String(b.text).length), 32, 'cap', 1) + 22, x0 = 26 + (b.icon ? 44 : 0) + lw + 22, bw = w - x0 - vw - 26, kf = clamp(b.k);
+      out += qc('hud', G(A.x, y - (1 - eo(kIn)) * 30, 1, 0, qcBox(0, 0, w, A.barH) + `<rect x="0" y="6" width="${w}" height="${A.barH}" rx="${A.barH / 2}" fill="${S}" opacity=".45"/><rect width="${w}" height="${A.barH}" rx="${A.barH / 2}" fill="${A.fill}" stroke="${A.edge}" stroke-width="4"/>`
+        + (b.icon ? G(46, A.barH / 2, 1, 0, gagIcon(b.icon, b.iconCol)) : '') + uiT(b.label, 26 + (b.icon ? 44 : 0), A.barH / 2, 32, '#fff', { anchor: 'start', ls: 1 })
+        + `<rect x="${n1(x0)}" y="${A.barH / 2 - 8}" width="${n1(bw)}" height="16" rx="8" fill="#2b2940"/><rect x="${n1(x0)}" y="${A.barH / 2 - 8}" width="${n1(Math.max(kf > 0 ? 16 : 0, bw * kf))}" height="16" rx="8" fill="${col}"/>`
+        + (b.text == null ? '' : uiT(String(b.text), w - 24, A.barH / 2, 32, b.textCol || col, { anchor: 'end', ls: 1 })), eo(kIn)), b.label + ' bar'); });
+    return out;
+  }
+  // confetti burst: n pieces thrown from (x, y) at time 0, pure function of t
+  const confettiBurst = (t, x, y, n = 70, seed = 0) => { if (t <= 0) return ''; let s = ''; const cols = ['#ffd23f', '#ff5d5d', '#7fd8ff', '#9be564', '#ff8fc7', '#fff'];
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (rnd(i + seed) - .5) * 3.6, v = 900 + rnd(i + seed + 40) * 1500, dr = 1.6, tt = (1 - Math.exp(-t * dr)) / dr, px = x + Math.cos(a) * v * tt, py = y + Math.sin(a) * v * tt + 900 * t * t, op = clamp(2.2 - t);
+      if (op <= 0 || py > H + 60) continue; const w = 18 + rnd(i + seed + 7) * 16, fl = Math.abs(Math.cos(t * (5 + rnd(i) * 7) + i)); s += `<rect x="${n1(-w / 2)}" y="${n1(-w * .7 * fl)}" width="${n1(w)}" height="${n1(w * 1.4 * fl + 3)}" rx="4" fill="${cols[i % 6]}" stroke="${S}" stroke-width="3" opacity="${op.toFixed(2)}" transform="translate(${n1(px)} ${n1(py)}) rotate(${n1(t * 300 * (rnd(i + 3) - .5) + i * 47)})"/>`; }
+    return s; };
+  function choseCard(c, o = {}) {
+    const t = c.t - (o.t0 || 0); if (t < 0) return '';
+    const bg = o.bg || ['#2447c9', '#2f5ae6'], col = o.col || U.brand, label = o.label || 'YOU CHOSE:', word = o.word || '', wAt = (o.wordAt == null ? (o.t0 || 0) + .25 : o.wordAt) - (o.t0 || 0), tw = t - wAt;
+    const lw = textW(label, 84, 'cap', 2), ww = textW(word, 170, 'cap', 4), w = Math.max(lw, ww) + 110, h = 330, k = t >= .22 ? 1 : back(t / .22), stamp = tw < 0 ? 0 : tw >= .16 ? 1 : eo(tw / .16), sh = tw > 0 && tw < .3 ? Math.sin(tw * 90) * 9 * (1 - tw / .3) : 0;
+    let s = burst(540, 940, bg[0], bg[1], c.T * 1.5, 16);
+    s += confettiBurst(tw, 540, 900, 80) + confettiBurst(tw - .12, 180, 1300, 34, 200) + confettiBurst(tw - .2, 900, 1300, 34, 300);
+    if (o.icon) { const ki = tw < 0 ? 0 : tw >= .3 ? 1 : back(tw / .3); s += G(540, 1010 + (1 - ki) * 60, ki * (1 + .03 * Math.sin(c.T * 7)), Math.sin(c.T * 3.2) * 6 - 14, o.icon); }
+    s += qc('hud', G(540 + sh, 620, k, -5, qcBox(-w / 2, -h / 2, w, h) + `<rect x="${n1(-w / 2)}" y="${-h / 2 + 14}" width="${n1(w)}" height="${h}" rx="26" fill="${S}" opacity=".5"/><rect x="${n1(-w / 2)}" y="${-h / 2}" width="${n1(w)}" height="${h}" rx="26" fill="#15131f" stroke="${col}" stroke-width="9"/>`
+      + uiT(label, 0, -82, 84, '#fff', { ls: 2 }) + (stamp > 0 ? G(0, 62, 1 + 1.3 * (1 - stamp), 0, uiT(word, 0, 0, 170, col, { ls: 4 }), Math.min(1, stamp * 2)) : '')), label + ' ' + word);
+    if (tw > 0 && tw < .14) s += `<rect width="${W}" height="${H}" fill="#fff" opacity="${(.55 * (1 - tw / .14)).toFixed(2)}"/>`;
+    return s;
+  }
+  function voteSplit(c, o = {}) {
+    const A = { col: '#5db8ff', bg: '#1f3f96', ...o.a }, B = { col: '#62e07a', bg: '#1d7a40', ...o.b }, k = o.k == null ? 1 : clamp(o.k), lit = o.lit || 0, footY = o.footY || 1392, title = o.title || 'COMMENT ONE WORD', g = c.T;
+    const streaks = (x0, id) => { let d = ''; for (let i = 0; i < 16; i++) { const x = x0 + ((i * 97 + g * 26) % 640) - 60, y = (i * 263) % 1900; d += `M${n1(x)},${y} l-70,230 `; } return `<clipPath id="vs${id}"><rect x="${x0}" y="0" width="540" height="${H}"/></clipPath><path d="${d}" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".07" clip-path="url(#vs${id})"/>`; };
+    let s = `<rect width="540" height="${H}" fill="${A.bg}"/><rect x="540" width="540" height="${H}" fill="${B.bg}"/>` + streaks(0, 'a') + streaks(540, 'b')
+      + `<ellipse cx="270" cy="${footY - 330}" rx="250" ry="430" fill="#fff" opacity="${lit === 2 ? .03 : .09}"/><ellipse cx="810" cy="${footY - 330}" rx="250" ry="430" fill="#fff" opacity="${lit === 1 ? .03 : .09}"/>`;
+    const side = (O, cx, on, off, i) => { const kk = eo(clamp(k * 1.6 - i * .3)), size = fitSize(O.word, 440, 156, 'cap', 3), lines = wrapText(O.sub || '', 36, 'cap', 450).slice(0, 2), beat = on ? 1.06 + .03 * Math.sin(g * 9) : 1;
+      let r = `<ellipse cx="${cx}" cy="${footY + 6}" rx="190" ry="26" fill="#0b0a1a" opacity=".35"/>` + (O.draw ? G(cx, footY, (O.s || .74) * (on ? 1.04 : 1), 0, O.draw(c)) : '');
+      if (off) r += `<rect x="${cx - 270}" y="0" width="540" height="${H}" fill="#0b0a1a" opacity=".38"/>`;
+      r += qc('hud', G(cx, 566 - (1 - kk) * 60, 1, 0, qcBox(-250, -96, 500, 96 + 50 + lines.length * 46) + G(0, 0, beat, 0, uiT(O.word, 0, 10, size, S, { ls: 3, sw: size * .2 }) + uiT(O.word, 0, 0, size, O.col, { ls: 3, sw: size * .16 }))
+        + lines.map((l, j) => uiT(l, 0, 122 + j * 46, 36, '#fff', { ls: 1, sw: 9 })).join(''), kk * (off ? .6 : 1)), O.word + ': ' + (O.sub || ''));
+      if (O.tag) r += O.tag;
+      return r; };
+    s += side(A, 270, lit === 1, lit === 2, 0) + side(B, 810, lit === 2, lit === 1, 1);
+    s += `<path d="M540,0 V${H}" stroke="${S}" stroke-width="14"/><path d="M540,0 V${H}" stroke="${U.brand}" stroke-width="5"/>`;
+    const tw = textW(title, 58, 'cap', 2) + 90, kt = eo(clamp(k * 2));
+    s += qc('hud', G(540, 414 - (1 - kt) * 80, 1 + .012 * Math.sin(g * 5), 0, qcBox(-tw / 2, -42, tw, 84) + `<rect x="${n1(-tw / 2)}" y="-34" width="${n1(tw)}" height="84" rx="42" fill="${S}" opacity=".5"/><rect x="${n1(-tw / 2)}" y="-42" width="${n1(tw)}" height="84" rx="42" fill="#15131f" stroke="${U.brand}" stroke-width="6"/>` + uiT(title, 0, 0, 58, U.brand, { ls: 2 }), kt), title);
+    s += G(540, 806, eo(clamp(k * 2 - .6)) * (1 + .05 * Math.max(0, 1 - (g % 1) * 5)), 0, C(0, 0, 50, '#15131f', 6, `stroke="${U.brand}"`) + uiT('OR', 0, 1, 44, '#fff', { ls: 1 }));
+    return s;
+  }
+
+  Object.assign(typeof window !== 'undefined' ? window : globalThis, { scoreAt, hudArcade, choseCard, voteSplit, confettiBurst, money$ });
   Object.assign(typeof window !== 'undefined' ? window : globalThis, { UI, uiT, uiPanel, uiChip, uiBg, chaosMark, wordmark, brandSting, endCard, recapChip, statToast, hud, hudAt, timeCard, laterCard, titleCard, dayCard, vote });
 })();

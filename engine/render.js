@@ -77,7 +77,7 @@ async function lint(ep, step) {
   const N = Math.min(4, frames.length), results = new Array(frames.length); let info;
   await Promise.all(Array.from({ length: N }, async (_, k) => {
     const { browser, page } = await open(ep, 1, { timing, onError: m => pageErrors.push(m) });
-    if (k === 0) info = await page.evaluate(() => ({ caps: capList(), safe: SAFE, cap: CAP, minPx: TYPE.minPx, scenes: EP.scenes.map(s => ({ id: s.id, say: s.say })), vox: Object.keys(EP.vox || {}), tvox: TIMING.vox ? Object.keys(TIMING.vox) : null }));
+    if (k === 0) info = await page.evaluate(() => ({ caps: capList(), safe: typeof safeFor === 'function' ? safeFor(EP) : SAFE, cap: typeof capMetrics === 'function' ? capMetrics(EP) : { size: CAP.size, maxW: CAP.maxW, minDur: .25, shrink: .8 }, minPx: TYPE.minPx, scenes: EP.scenes.map(s => ({ id: s.id, say: s.say })), vox: Object.keys(EP.vox || {}), tvox: TIMING.vox ? Object.keys(TIMING.vox) : null }));
     for (let j = k; j < frames.length; j += N) results[j] = await page.evaluate(t => { try { frame(t); return { qc: window.QC, boxes: qcBoxes() }; } catch (e) { return { err: String((e && e.message) || e) }; } }, frames[j] / FPS);
     await browser.close();
   }));
@@ -120,7 +120,7 @@ async function lint(ep, step) {
       if (b.kind === 'hud' && b.y < FH / 4 && b.h < 400 && (b.y < Z.hud[0] - 4 || b.y + b.h > Z.hud[1] + 4)) hit('hud-zone', 'warn', 'bar', `the top bar spans y ${R0(b.y)}-${R0(b.y + b.h)}, its zone is ${Z.hud[0]}-${Z.hud[1]}`);
     }
     for (const b of caps) {
-      const z = r.qc.cap && r.qc.cap.pos === 'top' ? Z.subTop : Z.sub;
+      const z = r.qc.cap && r.qc.cap.zone ? r.qc.cap.zone : r.qc.cap && r.qc.cap.pos === 'top' ? Z.subTop : Z.sub;   // pop captions (arcade format) carry their own zone
       if (b.y < z[0] - 4 || b.y + b.h > z[1] + 4 || b.x < Z.subX[0] - 4 || b.x + b.w > Z.subX[1] + 4) hit('cap-zone', 'error', b.txt, `subtitle ${q(b.txt)} box x ${R0(b.x)}-${R0(b.x + b.w)}, y ${R0(b.y)}-${R0(b.y + b.h)} leaves its zone (x ${Z.subX[0]}-${Z.subX[1]}, y ${z[0]}-${z[1]})`);
     }
     if (texts.length > 2) hit('crowded', 'error', 'n', `${texts.length} overlay text blocks at once: ${texts.map(b => q(b.txt)).join(', ')}`);
@@ -149,9 +149,9 @@ async function lint(ep, step) {
   // checks on the subtitle track and on the data
   const stat = (scene, rule, sev, t0, t1, msg) => issues.push({ scene, rule, sev, msg, n: 1, t0: +t0.toFixed(3), t1: +t1.toFixed(3) });
   for (const c of info.caps) {
-    if (c.dur < .25) stat(c.scene, 'chunk-short', 'error', c.show, c.hide, `subtitle ${q(c.text)} is on screen for only ${c.dur.toFixed(2)} s`);
+    if (c.dur < CAP.minDur) stat(c.scene, 'chunk-short', 'error', c.show, c.hide, `subtitle ${q(c.text)} is on screen for only ${c.dur.toFixed(2)} s`);
     if (c.w > CAP.maxW + .5) stat(c.scene, 'chunk-wide', 'error', c.show, c.hide, `subtitle ${q(c.text)} is ${R0(c.w)} px wide (safe width ${CAP.maxW})`);
-    else if (c.size < CAP.size * .8) stat(c.scene, 'chunk-shrunk', 'warn', c.show, c.hide, `subtitle ${q(c.text)} had to shrink to ${R0(c.size)} px to fit`);
+    else if (c.size < CAP.size * CAP.shrink) stat(c.scene, 'chunk-shrunk', 'warn', c.show, c.hide, `subtitle ${q(c.text)} had to shrink to ${R0(c.size)} px to fit`);
   }
   info.scenes.forEach((s, i) => {
     const want = String(s.say || '').replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(Boolean).join(' '), ts = timing.scenes[i], got = ts ? ts.words.map(w => w.w).join(' ') : null;
@@ -203,7 +203,7 @@ async function main() {
     return tile(files, Math.max(1, Math.round(num(a3, Math.ceil(files.length / 2)))), path.join(TMP, `${ep}_sheet_${fr}.png`), tagId);
   }
   if (mode === 'caps') {
-    const { browser, page } = await open(ep, 1), [list, full] = await page.evaluate(() => [capList(), CAP.size]); await browser.close();
+    const { browser, page } = await open(ep, 1), [list, full] = await page.evaluate(() => [capList(), typeof capMetrics === 'function' ? capMetrics(EP).size : CAP.size]); await browser.close();
     for (const c of list) console.log(`${c.show.toFixed(2).padStart(6)}-${c.hide.toFixed(2).padEnd(6)} ${c.dur.toFixed(2)}s  ${String(Math.round(c.w)).padStart(4)}px ${c.size < full - .5 ? '@' + Math.round(c.size) : '   '} ${c.scene.padEnd(9)} ${c.who ? '[' + c.who + '] ' : ''}${c.text}${c.pos === 'top' ? '  (top)' : ''}`);
     return;
   }

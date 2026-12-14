@@ -1,0 +1,40 @@
+{
+ "who": "chad",
+ "voice": "IKne3meq5aSn9XLyUdCD",
+ "model": "eleven_v3",
+ "text": "[shrieking in panic, very high pitched] She has my swatter!",
+ "plain": "She has my swatter!",
+ "tags": [
+  "shrieking in panic, very high pitched"
+ ],
+ "react": null,
+ "trim": [
+  0.0,
+  1.6
+ ],
+ "words": [
+  {
+   "w": "She",
+   "s": 0.14,
+   "e": 0.32
+  },
+  {
+   "w": "has",
+   "s": 0.4,
+   "e": 0.62
+  },
+  {
+   "w": "my",
+   "s": 0.68,
+   "e": 0.88
+  },
+  {
+   "w": "swatter!",
+   "s": 0.96,
+   "e": 1.48
+  }
+ ],
+ "heard": "She has my swatter.",
+ "errors": 0,
+ "legacy": false
+}

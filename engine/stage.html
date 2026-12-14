@@ -177,7 +177,7 @@
     const h = hudAt(c), cap = captions(T0, EP, TIMING);
     ROOT.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920">${DEFS}<rect width="1080" height="1920" fill="#15131f"/><g id="layer-art">${art}</g><g id="layer-hud">${h}</g><g id="layer-cap">${cap}</g></svg>`;
     const nudged = fitOverlays(), ch = capAt(capTimeline(EP, TIMING), T0);
-    window.QC = { T: T0, scene: c.id, index: i, t: c.t, hud: !!h, trans: tn ? tn.name : null, nudged, cap: ch ? { text: ch.words.map(w => w.txt).join(' '), who: ch.who || null, pos: ch.pos, show: ch.show, hide: ch.hide, w: ch.lay.w, size: ch.lay.size } : null };
+    window.QC = { T: T0, scene: c.id, index: i, t: c.t, hud: !!h, trans: tn ? tn.name : null, nudged, cap: ch ? { text: ch.words.map(w => w.txt).join(' '), who: ch.who || null, pos: ch.pos, zone: ch.zone || null, show: ch.show, hide: ch.hide, w: ch.lay.w, size: ch.lay.size } : null };
   };
 
   // ---------- QC hooks ----------

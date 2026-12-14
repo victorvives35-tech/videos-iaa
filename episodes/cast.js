@@ -148,3 +148,17 @@ const leaseScroll = (len = 260, o = {}) => { const w = 130, n = Math.max(2, Math
     + (sg > 0 && len > 290 ? `<path d="M-34,270 q8,-22 14,-4 q6,16 14,-8 q4,-10 10,8" fill="none" stroke="#27408b" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${(sg * 100).toFixed(0)} 100"/>` : '')
     + (pw > 0 && len > 290 ? G(32, 258, .5 + .5 * pw, -14, [[-14, -16], [0, -24], [14, -16]].map(q => E(q[0], q[1], 6, 8, '#7e4a9e', 0)).join('') + E(0, 0, 16, 13, '#7e4a9e', 0), Math.min(1, pw * 1.4)) : '')
     + (len > 40 ? E(0, len, w / 2 + 4, 9, '#efe6c8', 5) : '') + R(-w / 2 - 12, -11, w + 24, 22, 11, '#efe6c8', 5) + C(-w / 2 - 12, 0, 8, '#c98b4a', 4) + C(w / 2 + 12, 0, 8, '#c98b4a', 4); };
+// ---------- Day 5 (GYM won): gym gear, the trainer, the weapon ----------
+// Otis keeps the hoodie (same stain, the tenant on his shoulder) and adds a red sweatband. Permanent from Day 5 on.
+const sweatband = P('M-137,-797 Q0,-852 137,-797 L146,-752 Q0,-806 -146,-752Z', '#e0352f', 6) + L('M-136,-776 Q0,-830 136,-776', '#fff', 7) + P('M138,-790 q34,6 44,36 l-22,6 q-8,-16 -24,-18Z', '#e0352f', 5);
+const O5 = (o, t) => otis(RIG.merge({ hair: 'cut', flies: 0, teeth: '#ffffff', stink: 0, headExtra: sweatband }, o), t);
+// Chad as trainer: the whistle on its cord over the tank top. whistleMouth = the same whistle between his lips (headExtra while he blows)
+const chadWhistle = L('M-52,-520 Q-30,-430 0,-404 Q30,-430 52,-520', '#ffd23f', 7) + G(0, -396, 1, 0, R(-26, -14, 46, 30, 10, '#cfd3e6', 5) + C(16, 1, 15, '#cfd3e6', 5) + R(-8, -8, 14, 9, 3, S, 0));
+const whistleMouth = G(0, -622, 1.25, 0, R(-22, -12, 44, 26, 9, '#cfd3e6', 5) + C(20, 8, 15, '#cfd3e6', 5) + R(-8, -6, 14, 8, 3, S, 0));
+const CHAD5 = { ...CHAD, bodyExtra: chadWhistle };
+// swatter(col, bend): fly swatter, origin at the grip, the head 330 units up. bend (-1..1) flexes the wire handle while it swings.
+const swatter = (col = '#ff5d5d', bend = 0) => L(`M0,34 V0 Q${(bend * 70).toFixed(1)},-120 ${(bend * 40).toFixed(1)},-250`, S, 18) + L(`M0,34 V0 Q${(bend * 70).toFixed(1)},-120 ${(bend * 40).toFixed(1)},-250`, '#cfd3e6', 8) + L('M0,36 V-14', S, 30) + L('M0,36 V-14', '#2c2a3a', 20)
+  + G(bend * 40, -250, 1, bend * 18, R(-62, -150, 124, 156, 22, col, 7) + L('M-36,-144 V0 M-12,-144 V0 M12,-144 V0 M36,-144 V0 M-56,-112 H56 M-56,-76 H56 M-56,-40 H56', 'rgba(27,22,48,.45)', 5) + L('M-40,-130 q20,-10 44,-4', 'rgba(255,255,255,.5)', 7));
+// barbell(len, plates, bendK): a bar centred on the origin; plates = [[radius, colour], ...] from the inside out (none = the empty bar)
+const barbell = (len = 760, plates = [], sag = 0) => { const h = len / 2, d = `M${-h},0 Q0,${(sag * 2).toFixed(1)} ${h},0`; let s = L(d, S, 30) + L(d, '#cfd3e6', 16) + L(`M${-h + 30},-3 H${h - 30}`, 'rgba(255,255,255,.55)', 4);
+  s += [-1, 1].map(m => R(m * (h - 150) - 9, -26, 18, 52, 5, '#8a8fb0', 6) + plates.map((p, i) => R(m * (h - 124 + i * 34) - (m < 0 ? 30 : 0), -p[0], 30, p[0] * 2, 8, p[1], 7)).join('')).join(''); return s; };

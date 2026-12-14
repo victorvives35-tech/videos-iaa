@@ -88,6 +88,13 @@
        props     SET.studioPiano(t, { metronome: 0, trophy: 0, shadow })  origin at the middle of its feet;   SET.boombox(t, on, s);   SET.studioFern(t, lean, wilt, s)
        life      mirror-ball spots travel over the wall, the ball turns, pendant lamps sway, fan, metronome, dust in the window light, wall clock, door sign
        at        stand left right mirror barre ball piano bench boombox plant door | piano window stool | door bench boombox plant clock   (.mirrorRect)
+   SET.gym(t, o)           the gym "BEEF PALACE", ONE long room (x -900 .. 2100). angle 'floor' (the mirror wall and the lifting platform: the classic
+                           view) | 'door' (the right: bench, punching bag, the glass door). As in the studio, the angle only changes spots, anchor, foreground.
+       state     broken: 1 (the mirror is smashed: a hole, cracks, shards on the floor), mirror: svg reflected in the glass, door 0..1,
+                 bagHit: seconds since the punching bag was hit (it swings), bench: 0 / bag: 0 (leave it out), clock
+       props     SET.gymBell(x, y, s, col, rot) dumbbell;  SET.gymPlate(x, y, r, col);  SET.gymBag(t, hit);  SET.gymBench()
+       life      neon sign flickers, strip lights, fan, a regular jogging on the treadmill (belt moving), the bag sways, water cooler bubbles, clock
+       at        stand left right mirror rack bench bag door sign crack | stand left right door bag bench   (.mirrorRect)
    SCREENS (plain SVG strings, full frame)
      SET.chat(t, { name, msgs: [{ me, text, at }], typing: [t0, t1], draft, clock, online })        full-screen messenger; `at` = when the bubble pops (same clock as t)
      SET.videoCall(t, { main, pip, name, bg, pipBg, big, status: 'live' | 'ringing' | 'ended', dur, glitch, mainAt, pipAt })
@@ -796,6 +803,81 @@ const SET = (() => {
   }
 
   // =====================================================================================================
+  // GYM — "BEEF PALACE", one long room (x -900 .. 2100): dumbbell rack on the left, the mirror wall in the middle, bench, punching bag,
+  // treadmill and the glass door on the right. Dark navy walls with an orange stripe so the cast (green hoodie, orange hair) pops.
+  // =====================================================================================================
+  // a dumbbell seen from the side, origin at its centre; w = size class 0..4
+  const gymBell = (x, y, s = 1, col = '#3a3550', r = 0) => G(x, y, s, r, R(-34, -7, 68, 14, 4, '#cfd3e6', 5) + R(-62, -26, 30, 52, 8, col, 6) + R(32, -26, 30, 52, 8, col, 6));
+  // gymPlate(x, y, r, col): a weight plate seen from the front
+  const gymPlate = (x, y, r = 70, col = '#3a3550') => C(x, y, r, col, 8) + C(x, y, r * .62, 'none', 5, 'stroke="rgba(255,255,255,.18)"') + C(x, y, r * .2, '#cfd3e6', 5);
+  // gymBag(t, x, hit): the punching bag on its chain, origin at the ceiling hook; it sways, and swings harder for `hit` seconds since a hit
+  const gymBag = (t, hit = -1) => { const a = sin(t * 1.3) * 2.5 + (hit >= 0 ? Math.exp(-hit * 2.2) * sin(hit * 9) * 16 : 0); return G(0, 0, 1, a, L('M0,0 V330', S, 12) + L('M0,0 V330', '#cfd3e6', 5) + R(-78, 330, 156, 430, 60, '#c8372f', 8) + L('M-78,430 h156 M-78,650 h156', '#8f2420', 8) + L('M-44,380 v330', 'rgba(255,255,255,.22)', 14)); };
+  // gymBench(): flat bench with its bar rack, origin at the middle of its feet
+  const gymBench = () => sh(0, 6, 250, 20) + L('M-170,0 V-420 M170,0 V-420', S, 26) + L('M-170,0 V-420 M170,0 V-420', '#cfd3e6', 13) + L('M-196,-420 h52 M144,-420 h52', S, 22) + L('M-150,0 V-150 M150,0 V-150', S, 20) + R(-200, -186, 400, 50, 16, '#2c2a3a', 8) + R(-186, -178, 372, 16, 8, '#4a4668', 0);
+  // gymMirror shards for the broken state: [x, y, w, h] of the glass
+  const gymCrack = (MX, MY, MW, MH, k) => { const cx = MX + MW * .62, cy = MY + MH * .42; let d = '', sh2 = '';
+    for (let i = 0; i < 11; i++) { const a = i / 11 * PI * 2 + hash(i, 4) * .4, r1 = 60 + hash(i, 5) * 40, r2 = 420 + hash(i, 6) * 520; d += `M${f(cx + cos(a) * r1)},${f(cy + sin(a) * r1)} L${f(cx + cos(a + .1) * r2 * .5)},${f(cy + sin(a + .1) * r2 * .5)} L${f(cx + cos(a - .05) * r2)},${f(cy + sin(a - .05) * r2)} `; }
+    let hole = `M${f(cx + 150)},${f(cy)}`; for (let i = 1; i <= 12; i++) { const a = i / 12 * PI * 2, r = (i % 2 ? 96 : 190) * (.8 + hash(i, 9) * .5); hole += ` L${f(cx + cos(a) * r)},${f(cy + sin(a) * r * 1.2)}`; }
+    for (let i = 0; i < 7; i++) sh2 += P(`M0,0 l${f(30 + hash(i, 1) * 40)},${f(-10 - hash(i, 2) * 30)} l${f(-10 + hash(i, 3) * 30)},${f(40 + hash(i, 4) * 30)}Z`, '#dff2f8', 5, `transform="translate(${f(cx - 260 + i * 80)} ${f(MY + MH + 150 + hash(i, 7) * 90)}) rotate(${f(hash(i, 8) * 180)})"`);
+    return { glass: `<path d="${hole}Z" fill="#6b3f33" stroke="${S}" stroke-width="7" stroke-linejoin="round"/><path d="M${f(cx - 60)},${f(cy - 40)} h70 M${f(cx - 20)},${f(cy + 10)} h80 M${f(cx - 70)},${f(cy + 60)} h60" stroke="#55312a" stroke-width="7"/><path d="${d}" stroke="${S}" stroke-width="6" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="#fff" stroke-width="2.5" fill="none" stroke-linejoin="round" opacity=".8"/>`, floor: sh2 }; };
+  function gym(t, o = {}) {
+    const a = o.angle || 'floor', m = tmOf(o, 'noon'), sc = new Scene('gym', a), FL = 1300, fgOn = o.fg == null ? 1 : o.fg, ck = o.clock || '7:02', broken = o.broken ? 1 : 0;
+    const on = interiorGrade(sc, m, o), MX = 130, MW = 820, MY = 430, MH = 760, dOp = clamp(o.door || 0), D = [1690, 420, 330, FL - 420], WALL = '#2b3a7a', DADO = '#1f2a5c', ORANGE = '#ff8a1f';
+    sc.bounds = [-900, -260, 2150, 2240];
+    sc.defs += `<linearGradient id="gyMir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f2"/><stop offset=".7" stop-color="#b9d7e8"/><stop offset=".71" stop-color="#8f93a8"/><stop offset="1" stop-color="#7c8096"/></linearGradient><clipPath id="gyMirC"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}"/></clipPath>`
+      + `<pattern id="gyRub" width="180" height="180" patternUnits="userSpaceOnUse"><rect width="180" height="180" fill="#40445c"/><circle cx="40" cy="50" r="5" fill="#4b5070"/><circle cx="130" cy="120" r="4" fill="#373b52"/><circle cx="96" cy="30" r="3" fill="#4b5070"/><circle cx="30" cy="140" r="3" fill="#373b52"/></pattern>`;
+    sc.L.sky = skyL(t, m, { hz: 760, sunX: 1840, sunY: 520, clouds: 3, cloudY: 480 });
+    sc.L.far = cityL(t, m, 900, 5, 80, 300) + box(D[0], 1040, D[2], 260, '#9aa3b8');
+    // floor: speckled rubber tiles, the wooden lifting platform in the middle
+    sc.L.floor = band(FL - 120, Y1 - FL + 120, 'url(#gyRub)') + tilesFloor(FL, 'none', '#2f3348', 'grid', 170, 1000).replace(/<rect[^>]*fill="none"[^>]*\/>/, '')
+      + poly(`M150,${FL + 150} L930,${FL + 150} L1050,${FL + 560} L30,${FL + 560}Z`, '#c9965a') + `<path d="M150,${FL + 150} L930,${FL + 150} L1050,${FL + 560} L30,${FL + 560}Z" fill="none" stroke="${S}" stroke-width="8" stroke-linejoin="round"/>` + poly(`M330,${FL + 150} L750,${FL + 150} L800,${FL + 560} L280,${FL + 560}Z`, '#2c2a3a', .92)
+      + shaft(MX + 40, MX + MW - 40, FL, MX - 60, MX + MW + 60, 1520, '#ffffff', .07);
+    // wall: navy, orange stripe, dado, the mirrors, the sign, the poster, the clock, the door
+    let bg = wall(FL, WALL, [D]) + box(X0, 262, D[0] - X0, 64, ORANGE) + box(D[0] + D[2], 262, X1, 64, ORANGE) + box(X0, 326, D[0] - X0, 14, '#ffd23f') + box(D[0] + D[2], 326, X1, 14, '#ffd23f')
+      + box(X0, FL - 110, D[0] - X0, 110, DADO) + box(D[0] + D[2], FL - 110, X1, 110, DADO) + topShade(420, .28) + `<path d="M${X0},${FL} H${D[0]} M${D[0] + D[2]},${FL} H${X1}" stroke="${S}" stroke-width="8"/>`;
+    const cr = broken ? gymCrack(MX, MY, MW, MH, 1) : null;
+    bg += R(MX - 16, MY - 16, MW + 32, MH + 32, 10, '#cfd3e6', 8) + box(MX, MY, MW, MH, 'url(#gyMir)') + `<g clip-path="url(#gyMirC)">`
+      + box(MX + 60, MY + 70, 300, 44, ORANGE, 'opacity=".5"') + box(MX + 430, MY + 70, 330, 44, ORANGE, 'opacity=".5"')
+      + (o.mirror || '') + [0, 1, 2, 3].map(i => poly(`M${MX + i * 205 + 40},${MY} l60,0 l-120,${MH} l-60,0Z`, '#fff', .2) + poly(`M${MX + i * 205 + 130},${MY} l18,0 l-120,${MH} l-18,0Z`, '#fff', .14)).join('') + (cr ? cr.glass : '') + '</g>'
+      + [1, 2, 3].map(i => `<path d="M${MX + i * 205},${MY} v${MH}" stroke="${S}" stroke-width="5"/>`).join('') + R(MX, MY, MW, MH, 0, 'none', 7);
+    // neon sign over the mirrors
+    const nk = neon(t, 3);
+    bg += G(-330, 470, .62, -3, R(-300, -64, 600, 118, 20, '#15131f', 8) + T('BEEF PALACE', 0, 30, 88, '#ffd23f', { font: 'fun', sw: 0, extra: `opacity="${f2(.55 + .45 * nk)}"` }) + R(-286, -50, 572, 90, 12, 'none', 4, `stroke="#ff5d9e" opacity="${f2(.5 + .5 * nk)}"`));
+    // left of the mirrors: motivational poster and the clock; right: rules board
+    bg += G(-150, 800, .8, -2, R(-150, -200, 300, 400, 8, '#fff', 7) + box(-132, -182, 264, 250, '#ff8a1f') + G(0, -60, 1, 0, C(0, -78, 26, S, 0) + L('M0,-50 V30 M0,-20 L-70,-70 L-84,-128 M0,-20 L70,-70 L84,-128 M0,30 L-40,96 M0,30 L44,96', S, 16) + L('M-150,-128 H150', S, 12) + R(-176, -160, 30, 64, 6, S, 0) + R(146, -160, 30, 64, 6, S, 0)) + T('LEG DAY', 0, 120, 56, '#e0352f', { font: 'fun', sw: 0 }) + T('IS EVERY DAY', 0, 164, 32, S, { font: 'fun', sw: 0 }))
+      + clock(-560, 520, 66, ck, t) + G(1240, 610, 1, 2, R(-150, -170, 300, 340, 8, '#15131f', 8) + T('RULES', 0, -106, 54, '#ffd23f', { font: 'fun', sw: 0 }) + L('M-110,-60 h220 M-110,-16 h180 M-110,28 h220 M-110,72 h150', '#8a8fb0', 8) + T('NO FLIES', 0, 140, 38, '#ff5d5d', { font: 'fun', sw: 0 }));
+    // the glass door (right)
+    bg += L(`M${D[0] - 12},${FL} V${D[1] - 12} H${D[0] + D[2] + 12} V${FL}`, S, 34) + L(`M${D[0] - 12},${FL} V${D[1] - 12} H${D[0] + D[2] + 12} V${FL}`, '#cfd3e6', 20)
+      + G(D[0], 0, 1, 0, R(0, D[1], D[2] * (1 - dOp * .8), D[3], 4, '#9fd4e8', 8, 'fill-opacity=".55"') + L(`M${D[2] * (1 - dOp * .8) * .2},${D[1] + 200} l${D[2] * (1 - dOp * .8) * .4},-150`, 'rgba(255,255,255,.5)', 14) + R(D[2] * (1 - dOp * .8) * .78, D[1] + 380, 20, 170, 10, '#cfd3e6', 6))
+      + G(D[0] + D[2] / 2, D[1] - 70, 1, 0, R(-76, -30, 152, 56, 8, '#1f6b4a', 6) + T('EXIT', 0, 12, 34, '#b6ffcf', { sw: 0 }));
+    // ceiling: strip lights and a fan
+    bg += [-420, 280, 980, 1640].map((x, i) => R(x, 40, 330, 34, 12, flick(t, i + 20, 7) > .04 ? '#f4fbff' : '#cfe1ea', 7) + L(`M${x + 40},${Y0} V40 M${x + 290},${Y0} V40`, S, 6)).join('') + fan(1280, 110, .7, t, 1);
+    // furniture behind the cast: dumbbell rack (left), bench, bag, treadmill with somebody on it, water cooler
+    const BC = ['#ff5d5d', '#ff9f1c', '#ffd23f', '#9be564', '#7fd8ff'];
+    let mid = G(-330, FL + 30, 1, 0, sh(0, 6, 300, 22) + L('M-250,0 V-330 M250,0 V-330', S, 26) + L('M-250,0 V-330 M250,0 V-330', '#cfd3e6', 13) + R(-280, -190, 560, 30, 8, '#2c2a3a', 8) + R(-280, -350, 560, 30, 8, '#2c2a3a', 8)
+      + [0, 1, 2, 3].map(i => gymBell(-190 + i * 128, -218, .9 + i * .08, BC[i])).join('') + [0, 1, 2].map(i => gymBell(-140 + i * 150, -382, 1.05 + i * .1, BC[i + 2])).join('')
+      + [0, 1].map(i => G(-160 + i * 190, -6, 1, 0, C(0, -52, 50, '#3a3550', 8) + P('M-28,-92 q28,-56 56,0', 'none', 14) + L('M-14,-40 h28', 'rgba(255,255,255,.3)', 8))).join(''));
+    if (o.bench !== 0) mid += G(1230, FL + 60, 1, 0, gymBench() + L('M-300,-430 H300', S, 22) + L('M-300,-430 H300', '#cfd3e6', 11) + gymPlate(-250, -430, 84, '#e0352f') + gymPlate(250, -430, 84, '#e0352f') + gymPlate(-290, -430, 60, '#3d6fe0') + gymPlate(290, -430, 60, '#3d6fe0'));
+    if (o.bag !== 0) mid += G(1560, 0, 1, 0, gymBag(t, o.bagHit == null ? -1 : o.bagHit)) + sh(1560, FL + 46, 110, 14);
+    // treadmill at the far right, a regular jogging on it (never gets anywhere)
+    const jg = sin(t * 9), jb = abs(sin(t * 9)) * 14;
+    mid += G(2090, FL + 50, 1, 0, sh(-10, 6, 280, 22) + R(-250, -50, 500, 50, 20, '#2c2a3a', 8) + Array.from({ length: 6 }, (_, i) => L(`M${f(-230 + ((i * 80 - t * 260) % 460 + 460) % 460)},-40 v30`, '#4a4668', 8)).join('') + L('M200,-50 L150,-420', S, 26) + L('M200,-50 L150,-420', '#cfd3e6', 13) + R(70, -470, 170, 70, 14, '#2c2a3a', 8) + R(90, -456, 60, 40, 6, flick(t, 9, 4) > .5 ? '#9be564' : '#7fd8ff', 4)
+      + G(-40, -50 - jb, 1, 4, L(`M0,-170 L${f(-50 * jg)},-20 M0,-170 L${f(50 * jg)},-20`, S, 44) + L(`M0,-170 L${f(-50 * jg)},-20 M0,-170 L${f(50 * jg)},-20`, '#3a4a78', 30) + R(-62, -400, 124, 250, 50, '#7e4a9e', 8) + L(`M-40,-340 L${f(-40 + 70 * jg)},-240 M40,-340 L${f(40 - 70 * jg)},-240`, S, 36) + L(`M-40,-340 L${f(-40 + 70 * jg)},-240 M40,-340 L${f(40 - 70 * jg)},-240`, '#e2a97c', 22) + C(0, -470, 70, '#e2a97c', 8) + P('M-70,-480 Q-60,-560 0,-556 Q60,-560 70,-480 Q0,-520 -70,-480Z', '#3a2a22', 7) + R(-72, -500, 144, 26, 10, '#fff', 5)));
+    mid += G(-640, FL + 30, 1, 0, sh(0, 6, 90, 12) + R(-66, -260, 132, 260, 14, '#eef2fa', 8) + R(-56, -420, 112, 170, 40, '#9fd4e8', 8, 'fill-opacity=".8"') + C(-20 + sin(t * 2) * 6, -330 - (t * 40 % 60), 9, '#fff', 0, 'opacity=".7"') + R(-30, -200, 24, 40, 6, '#ff5d5d', 5) + R(8, -200, 24, 40, 6, '#3d8bf0', 5));
+    if (cr) mid += cr.floor;
+    sc.L.bg = bg; sc.L.mid = mid;
+    sc.L.light = motes(t, 100, 420, 900, 800, 8, '#fff', .25, 2);
+    sc.L.glow = on ? gl(-330, 470, 300, 'sgW', .14 + .08 * nk, 120) + [-255, 445, 1145].map(x => gl(x, 60, 300, 'sgK', .12)).join('') : '';
+    if (fgOn) sc.L.fg = a === 'door' ? G(1200, 2090, 1, 0, gymPlate(0, -40, 200, dk('#e0352f', .5)))
+      : G(-40, 2100, 1, 0, G(0, 0, 3.2, -14, R(-34, -7, 68, 14, 4, dk('#cfd3e6', .5), 5) + R(-62, -26, 30, 52, 8, dk('#ff9f1c', .5), 6) + R(32, -26, 30, 52, 8, dk('#ff9f1c', .5), 6)));
+    sc.at = a === 'door' ? { stand: [1380, 1660], left: [1150, 1660], right: [1640, 1660], door: [D[0] + D[2] / 2, 1600], bag: [1560, 1090], bench: [1230, FL + 60] }
+      : { stand: [540, 1660], left: [280, 1660], right: [800, 1660], mirror: [540, 810], rack: [-330, FL + 30], bench: [1230, FL + 60], bag: [1560, 1090], door: [D[0] + D[2] / 2, 1600], sign: [-330, 470], crack: [MX + MW * .62, MY + MH * .42] };
+    if (a === 'door') sc.anchor = [1400, 960];
+    sc.mirrorRect = [MX, MY, MW, MH];
+    return sc;
+  }
+
+  // =====================================================================================================
   // SCREENS — phone in hand, full-screen chat, video call
   // =====================================================================================================
   // legacy chat (drawn inside lib phone()): msgs = [{ me, text, k }] where k = 0..1 appear amount
@@ -840,7 +922,7 @@ const SET = (() => {
   function phoneView(screen, o = {}) { const s = o.s || 1.5, x = o.x == null ? 540 : o.x, y = o.y == null ? 900 : o.y, bg = o.bg ? `<g filter="url(#sdof7)">${o.bg}</g><rect width="${W}" height="${H}" fill="#15131f" opacity="${o.dim == null ? .45 : o.dim}"/>` : '';
     return `<defs>${DEFS}</defs>` + bg + phone(x, y, s, o.tilt || 0, screen) + (o.thumb === 0 ? '' : G(x + 236 * s, y + 210 * s, s, (o.tilt || 0) - 12, R(-110, -44, 260, 88, 44, o.skin || '#f3c7a1', 8) + L('M-84,-14 q16,-12 34,-4', 'rgba(255,255,255,.5)', 7))); }
 
-  return { Scene, TM, ORDER, DEPTH, bedroom, doorway, bathroom, street, barbershop, barberChair, dentist, waitingRoom, cafe, studio, studioPiano, boombox, studioFern, cafeTable, cafeChair, parasolTable, pigeon, stringLights, chatScreen, chat, videoCall, phoneView, facades, dentChair: dentChairF, dentChairSide, fishTank, mirrorProp, sinkProp,
+  return { Scene, TM, ORDER, DEPTH, gym, gymBell, gymPlate, gymBag, gymBench, bedroom, doorway, bathroom, street, barbershop, barberChair, dentist, waitingRoom, cafe, studio, studioPiano, boombox, studioFern, cafeTable, cafeChair, parasolTable, pigeon, stringLights, chatScreen, chat, videoCall, phoneView, facades, dentChair: dentChairF, dentChairSide, fishTank, mirrorProp, sinkProp,
     kit: { box, band, wall, wallpaper, tilesPat, planks, tilesFloor, baseboard, topShade, shaft, motes, clock, ledClock, fan, skyL, cityL, winFrame, curtains, blinds, walker, car, tree, leaves, steamUp, frameArt, sh, gl, dk, mixc, flick, pizzaTower, calendarProp, invitePin, notePin, tvScreen, drip, lampPost, rowsY, hash, neon, awning, glass, clippings, bulbs, notes, pizzaPoster, bedProp, trophy, cactus, doorLeaf } };
 })();
 function bedroom(t, o = {}) { return SET.bedroom(t, { fg: 0, ...o }).flat(1); }

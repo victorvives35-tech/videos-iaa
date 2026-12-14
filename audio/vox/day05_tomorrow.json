@@ -1,0 +1,35 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[bright, cheerful] Same time tomorrow!",
+ "plain": "Same time tomorrow!",
+ "tags": [
+  "bright, cheerful"
+ ],
+ "react": null,
+ "trim": [
+  0.119,
+  1.2
+ ],
+ "words": [
+  {
+   "w": "Same",
+   "s": 0.081,
+   "e": 0.261
+  },
+  {
+   "w": "time",
+   "s": 0.301,
+   "e": 0.461
+  },
+  {
+   "w": "tomorrow!",
+   "s": 0.501,
+   "e": 0.961
+  }
+ ],
+ "heard": "Same time tomorrow.",
+ "errors": 0,
+ "legacy": false
+}

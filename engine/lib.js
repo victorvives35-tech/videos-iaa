@@ -285,6 +285,7 @@ function capLayout(ch) {
 const _capTL = new WeakMap();
 function capTimeline(ep, timing) {
   let tl = _capTL.get(timing); if (tl && tl.ep === ep && tl.gen === _tgen) return tl;
+  if (ep && ep.format === 'arcade') return popTimeline(ep, timing);
   const chunks = [], sc = timing.scenes, sceneAt = t => { let i = sc.findIndex(s => t < s.end); return i < 0 ? sc.length - 1 : i; };
   sc.forEach((ts, i) => { const es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap !== 'none') chunks.push(...capChunks(ts.words, es.hi, { scene: i, pos: es.cap === 'top' ? 'top' : 'bottom' })); });
   for (const [key, v] of Object.entries(timing.vox || {})) {
@@ -327,11 +328,117 @@ function capDraw(ch, T0, ep) {
   const inner = qcBox(-L.w / 2, topY, L.w, sw / 2 + CAP.depth * z - topY) + `<g filter="url(#capSh)" opacity=".45" transform="translate(0 ${(7 * z).toFixed(1)})">${shadow}</g>` + chip + face;
   return qc('caption', `<g transform="translate(${CAP.x} ${(by + (1 - inK) * 10).toFixed(1)})" opacity="${((.4 + .6 * inK) * outK).toFixed(2)}">${inner}</g>`, (sp ? sp.name + ': ' : '') + ch.words.map(w => w.txt).join(' '));
 }
+// ---------- POP captions (EP.format = 'arcade'): one or two words at a time, big, each group replaces the last ----------
+// Reference format: heavy capitals about 9 % of the frame width high, white with an ink outline and a hard drop, the key word of the
+// group in ONE accent colour, centred in the middle-lower part of the frame. A group appears on the frame its first word is spoken
+// (it pops: 70 % -> 104 % -> 100 % in 0.11 s) and is replaced by the next one; in a pause it clears 0.3 s after its last word.
+//   Groups     1-2 words; 3 only when together they have at most 9 letters ("ON THE BAR" no, "HE IS UP" yes). Never across a comma, a
+//              sentence end or a hold over 0.22 s; a group never ends on a / the / his ... when the sentence goes on.
+//   Colour     script `hi: { WORD: '#colour' }` wins. Otherwise the content word of a pair (the longer one, the last on a tie) is
+//              POP.key (yellow), and a one-word sentence ("GYM!") is yellow too. A character line is set in the speaker's colour.
+//   Position   scene.cap: 'mid' (default, centre y 1290 = 67 % of the height) | 'low' (centre y 1478: when a face or the action sits
+//              in the middle) | 'top' (centre y 470) | 'none'.  scene.capAt: [[word | seconds, 'low' | 'mid' | 'top'], ...] changes
+//              the position from that narrated word ('word#2' = its second occurrence) or scene time on.
+//   Zones      lint checks the group against POP.zone[pos] (x 140-940) and against faces, labels and the interface.
+const POP = { size: 132, ls: 1, sw: 22, depth: 10, gap: .24, x: 540, y: { mid: 1290, low: 1478, top: 470 }, maxW: 800, minZ: .8,
+  lead: 1 / 30, hold: .3, bridge: .45, inD: .11, minDur: .2, key: '#ffd23f', zone: { mid: [1150, 1392], low: [1392, 1566], top: [330, 560] } };
+const popWidth = (ws, z = 1) => ws.reduce((a, w) => a + textW(w.txt, POP.size * z, 'sub', POP.ls * z), 0) + (POP.gap * POP.size * (ws.length - 1) + POP.sw) * z;
+// one sentence (or phrase between holds) -> groups of 1-3 words
+function popGroups(run) {
+  const n = run.length, best = [0], cut = [0];
+  for (let j = 1; j <= n; j++) { best[j] = Infinity;
+    for (let k = 1; k <= Math.min(3, j); k++) {
+      const i = j - k, ws = run.slice(i, j), chars = ws.reduce((a, w) => a + w.bare.length, 0); let split = false;
+      for (let q = 0; q < k - 1; q++) if (ws[q].soft || ws[q + 1].s - ws[q].e > .22) split = true;
+      if (split || (k > 1 && popWidth(ws) > POP.maxW / POP.minZ)) break;
+      if (k === 3 && chars > 9) break;
+      const last = ws[k - 1], nx = run[j], dur = (nx ? nx.s : last.e + POP.hold) - ws[0].s;
+      let c = 1 + (k === 1 ? (ws[0].bare.length >= 6 || n === 1 ? 0 : .7) : k === 3 ? .2 : 0);
+      if (nx && !last.soft) c += CAP_WEAK.has(last.bare) ? 3 : CAP_MILD.has(last.bare) ? .8 : 0;       // "THE | BAR" is never split
+      if (dur < .2) c += 6; else if (dur < .3) c += 1.5;
+      if (best[i] + c < best[j]) { best[j] = best[i] + c; cut[j] = i; }
+    } }
+  const out = []; for (let j = n; j > 0; j = cut[j]) out.unshift(run.slice(cut[j], j)); return out;
+}
+function popChunks(words, hi = {}, meta = {}, col0 = null) {
+  const disp = [];
+  for (const w of words) {
+    const raw = String(w.w).toUpperCase(), txt = capClean(w.w), end = /(\.\.\.|[….!?:—–])["”’')\]]*$/.test(raw);
+    if (!txt) { if (disp.length && end) disp[disp.length - 1].end = true; continue; }
+    const bare = txt.replace(/[!?]+$/, '');
+    disp.push({ txt, bare, s: w.s, e: Math.max(w.e, w.s + .03), end, soft: /[,;:—–]["”’')\]]*$/.test(raw), col: hi[raw] || hi[txt] || hi[bare] || null });
+  }
+  const out = []; let run = [];
+  disp.forEach((w, i) => { run.push(w); const nx = disp[i + 1]; if (!nx || w.end || nx.s - w.e > .45) {
+    for (const ws of popGroups(run)) {
+      if (col0) ws.forEach(x => { x.col = x.col || col0; });
+      else if (!ws.some(x => x.col)) {
+        if (ws.length === 1) { if (run.length === 1) ws[0].col = POP.key; }
+        else { let kw = null; for (const x of ws) if (!CAP_WEAK.has(x.bare) && !CAP_MILD.has(x.bare) && (!kw || x.bare.length >= kw.bare.length)) kw = x; if (kw) kw.col = POP.key; }
+      }
+      out.push({ ...meta, pop: 1, words: ws, s: ws[0].s, e: ws[ws.length - 1].e });
+    } run = []; } });
+  return out;
+}
+function popTimeline(ep, timing) {
+  const chunks = [], sc = timing.scenes, sceneAt = t => { let i = sc.findIndex(s => t < s.end); return i < 0 ? sc.length - 1 : i; };
+  const posOf = (i, t) => { const es = (ep.scenes && ep.scenes[i]) || {}, ts = sc[i]; let pos = es.cap === 'low' || es.cap === 'top' ? es.cap : 'mid';
+    for (const [at, p] of es.capAt || []) { let ta; if (typeof at === 'number') ta = ts.start + at; else { const [word, nth] = String(at).split('#'), lw = word.toLowerCase().replace(/[.,!?:;]+$/, ''), f = ts.words.filter(x => x.w.toLowerCase().replace(/[.,!?:;]+$/, '') === lw)[(+nth || 1) - 1]; ta = f ? f.s : Infinity; } if (t >= ta - .02) pos = p; }
+    return pos; };
+  sc.forEach((ts, i) => { const es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap !== 'none') chunks.push(...popChunks(ts.words, es.hi, { scene: i })); });
+  for (const [key, v] of Object.entries(timing.vox || {})) {
+    if (!v || !(v.end > v.start) || v.react) continue; const i = sceneAt(v.start), es = (ep.scenes && ep.scenes[i]) || {}; if (es.cap === 'none') continue;
+    let words = v.words; if (!words || !words.length) { const ws = String(v.text || '').replace(/\[[^\]]*\]/g, ' ').split(/\s+/).filter(Boolean), tot = ws.reduce((a, w) => a + w.length + 1, 0); let t = v.start; words = ws.map(w => { const d = (v.end - v.start) * (w.length + 1) / tot, o = { w, s: t, e: t + d * .9 }; t += d; return o; }); }
+    const who = v.who || key; chunks.push(...popChunks(words, (ep.vox && ep.vox[key] && ep.vox[key][2]) || {}, { scene: i, who, key }, capSpeaker(who, ep).col));
+  }
+  chunks.sort((a, b) => a.s - b.s);
+  chunks.forEach(c => { c.show = c.s - POP.lead; c.pos = posOf(c.scene, c.s); c.zone = POP.zone[c.pos]; });
+  chunks.forEach((c, k) => {
+    const nx = chunks[k + 1], gap = nx ? nx.show - c.e : Infinity, cutT = sc[c.scene].end;
+    let hide = gap <= POP.bridge ? nx.show : c.e + POP.hold;
+    if (cutT < hide) hide = Math.max(cutT, c.e);
+    hide = Math.max(hide, c.show + POP.minDur); if (nx) hide = Math.min(hide, nx.show);
+    c.hide = hide; c.clears = !nx || hide < nx.show - 1e-6;
+    const wAll = popWidth(c.words), z = Math.min(1, POP.maxW / wAll), lay = []; let x = -wAll * z / 2 + POP.sw * z / 2;
+    for (const w of c.words) { const ww = textW(w.txt, POP.size * z, 'sub', POP.ls * z); lay.push({ x, w: ww, dy: 0 }); x += ww + POP.gap * POP.size * z; }
+    c.lay = { z, size: POP.size * z, w: wAll * z, n: 1, words: lay };
+  });
+  const tl = { ep, gen: _tgen, chunks }; _capTL.set(timing, tl); return tl;
+}
+function popDraw(ch, T0, ep) {
+  const L = ch.lay, z = L.z, size = L.size, sw = POP.sw * z, ls = POP.ls * z, hc = capH('sub') * size, dp = POP.depth * z, k = clamp((T0 - ch.show) / POP.inD), sc = k >= 1 ? 1 : .7 + .3 * back(k);
+  const outK = ch.clears ? clamp((ch.hide - T0) / .07) : 1, sp = ch.who ? capSpeaker(ch.who, ep) : null, by = hc / 2;
+  const attr = `font-family="${FONT.sub}" font-size="${size.toFixed(1)}" letter-spacing="${ls.toFixed(2)}" stroke-linejoin="round"`;
+  let shadow = '', face = '';
+  ch.words.forEach((w, i) => { const p = L.words[i], pos = `x="${p.x.toFixed(1)}" y="${by.toFixed(1)}"`;
+    shadow += `<text ${pos} dy="${dp.toFixed(1)}" ${attr} fill="${S}" stroke="${S}" stroke-width="${(sw + 4 * z).toFixed(1)}">${esc(w.txt)}</text>`;
+    face += `<text ${pos} ${attr} fill="${w.col || '#fff'}" stroke="${S}" stroke-width="${sw.toFixed(1)}" paint-order="stroke">${esc(w.txt)}</text>`; });
+  let chip = '', topY = -hc / 2 - sw / 2;
+  if (sp) { const cs = 34, cw = textW(sp.name, cs, 'ui') + 40, chH = 48, cy = topY - 6 - chH; topY = cy - 3;
+    chip = R(-cw / 2, cy, cw, chH, 24, sp.col, 5) + T(sp.name, 0, cy + chH / 2 + capH('ui') * cs / 2, cs, S, { font: 'ui', sw: 0 }); }
+  const inner = qcBox(-L.w / 2, topY, L.w, hc / 2 + sw / 2 + dp - topY) + shadow + chip + face;
+  return qc('caption', `<g transform="translate(${POP.x} ${POP.y[ch.pos]}) scale(${sc.toFixed(3)})" opacity="${outK.toFixed(2)}">${inner}</g>`, (sp ? sp.name + ': ' : '') + ch.words.map(w => w.txt).join(' '));
+}
+// frame zones and subtitle limits of an episode's format (lint reads these)
+const safeFor = ep => ep && ep.format === 'arcade' ? { ...SAFE, hud: [130, 470], face: [380, 1250] } : SAFE;
+const capMetrics = ep => ep && ep.format === 'arcade' ? { size: POP.size, maxW: POP.maxW, minDur: .15, shrink: POP.minZ - .02 } : { size: CAP.size, maxW: CAP.maxW, minDur: .25, shrink: .8 };
+// ringTag(text, x, y, { ring: [cx, cy, r], k, t, col, size, rot, bg, fg }): a label pinned on a thing. A dashed highlight ring is drawn
+// round the thing (ring), a short line joins it to the label box (dark, outlined in the accent colour), centred on (x, y).
+// k 0..1 = entrance (ring draws on, the label pops), t = time (the dashes crawl). Without ring it is just the label. Overlay text (lint).
+function ringTag(s, x, y, o = {}) {
+  const k = o.k == null ? 1 : clamp(o.k); if (k <= 0) return '';
+  const col = o.col || COL.yellow, size = o.size || 46, font = 'cap', w = textW(s, size, font, 2) + size * .9, h = size * 1.5, kk = k >= 1 ? 1 : back(k); let g = '';
+  if (o.ring) { const [cx, cy, r] = o.ring, len = 2 * Math.PI * r, on = eo(k * 1.4), dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1, off = ((o.t || 0) * 40) % 36;
+    g += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${S}" stroke-width="20" stroke-dasharray="${(len * on).toFixed(0)} ${len.toFixed(0)}" transform="rotate(-90 ${cx} ${cy})"/>`
+      + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="22 14" stroke-dashoffset="${(-off).toFixed(1)}" opacity="${on.toFixed(2)}"/>`;
+    if (d > r + 10) g += L(`M${(cx + dx / d * r).toFixed(1)},${(cy + dy / d * r).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`, S, 16, `opacity="${on.toFixed(2)}"`) + L(`M${(cx + dx / d * r).toFixed(1)},${(cy + dy / d * r).toFixed(1)} L${x.toFixed(1)},${y.toFixed(1)}`, col, 7, `opacity="${on.toFixed(2)}"`); }
+  return g + qcText(G(x, y, kk, o.rot == null ? -3 : o.rot, R(-w / 2, -h / 2, w, h, 12, S, 0, 'transform="translate(6 8)" opacity=".5"') + R(-w / 2, -h / 2, w, h, 12, o.bg || '#15131f', 6, `stroke="${col}" data-qc-box="1"`) + T(s, 0, capH(font) * size / 2, size, o.fg || '#fff', { font, sw: 0, ls: 2 })), o, s);
+}
 // captions(T0[, EP, TIMING]) -> the subtitle of this frame ('' between lines). Legacy form captions(words, hi, T0) still works.
 const _capLegacy = new WeakMap();
 function captions(a, b, c) {
   if (Array.isArray(a)) { let tm = _capLegacy.get(a); if (!tm) _capLegacy.set(a, tm = { scenes: [{ id: '', words: a, start: 0, end: 1e9 }] }); if (!tm.ep || tm.hi !== b) { tm.hi = b; tm.ep = { scenes: [{ hi: b || {} }] }; } const ch = capAt(capTimeline(tm.ep, tm), c); return ch ? capDraw(ch, c) : ''; }
-  const ep = b || EP, tl = capTimeline(ep, c || TIMING), ch = capAt(tl, a); return ch ? capDraw(ch, a, ep) : '';
+  const ep = b || EP, tl = capTimeline(ep, c || TIMING), ch = capAt(tl, a); return ch ? (ch.pop ? popDraw(ch, a, ep) : capDraw(ch, a, ep)) : '';
 }
 // SVG <defs> the text system needs (stage.html adds them to every frame)
 const TYPE_DEFS = '<filter id="capSh" x="-15%" y="-60%" width="130%" height="240%"><feGaussianBlur stdDeviation="8"/></filter>';
