@@ -30,6 +30,7 @@
 @cap: 0.72
 @captions: v2
 @endfade: 0
+@mix: 2
 
 {cam:hook}{card:hook}La orca de *Liberad a Willy*... {cam:hookb}[surprised] ¡estaba presa *de verdad*!
 {cam:title!}{card:title}Es 1993. En la película, un niño ayuda a una orca {cam:jump}a escapar de un parque acuático.
