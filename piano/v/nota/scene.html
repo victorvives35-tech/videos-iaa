@@ -315,8 +315,9 @@ const HELI = grp(); { const bm = M('#3b6fd6'); sph(1.6, bm, 0, 0, 0, HELI, 1.35,
   mesh(new THREE.CircleGeometry(5.5, 40), new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.16, depthWrite: false}), 0, 2.02, 0, HELI, false).rotation.x = -Math.PI / 2;
   [-0.9, 0.9].forEach(z => { tube([-1.3, -1.9, z], [1.6, -1.9, z], 0.07, M('#2b2540'), HELI); tube([-0.6, -1.9, z], [-0.5, -1.1, z * 0.8], 0.05, M('#2b2540'), HELI); tube([0.8, -1.9, z], [0.7, -1.1, z * 0.8], 0.05, M('#2b2540'), HELI); });
   const lg = ptex(512, 160, (g, w, h) => { g.fillStyle = '#ffd21a'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 40); g.fill(); g.fillStyle = '#171a45'; g.font = '800 92px B'; g.textAlign = 'center'; g.fillText('TELE DATO', w / 2, 112); }, false);
-  const lgm = new THREE.MeshStandardMaterial({map: lg, roughness: 1}); mesh(new THREE.PlaneGeometry(2.2, 0.68), lgm, -0.9, -0.1, 1.62, HELI, false);
-  box(1.7, 1.6, 0.06, M('#1d2a6b'), -0.25, -0.2, 1.36, HELI, 0.05); }
+  const lgm = new THREE.MeshStandardMaterial({map: lg, roughness: 1}); mesh(new THREE.PlaneGeometry(1.9, 0.59), lgm, -3.9, 0.52, 0.37, HELI, false);
+  box(1.4, 1.5, 0.06, M('#1d2a6b'), -0.25, -0.25, 1.44, HELI, 0.05); box(1.5, 0.08, 0.75, M('#2b2540'), -0.25, -1.02, 1.55, HELI, 0.03); }
+const HOLE = mesh(new THREE.CircleGeometry(1, 40, 0, Math.PI), M('#1d1f45'), 0, 0, 0, scene, false);
 const MIC = grp(); { cyl(0.025, 0.02, 0.26, M('#2b2540'), 0, 0, 0, MIC, 10); sph(0.06, M('#4a4a5e'), 0, 0.16, 0, MIC); box(0.1, 0.08, 0.1, M('#ffd21a'), 0, 0.06, 0, MIC, 0.02); }
 
 // ============================================================ 4. UNDER THE SHEET (street, sun blocked) ============================================================
@@ -376,6 +377,11 @@ const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(
 function cam(p, l, f = 40, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
 // seated at desk d (facing the board = -z), optional twist of the whole body towards something
 function seat(a, d, t, ry = Math.PI) { put(a, d.x, d.z + 0.5, ry).sit(1, t); return a; }
+function repIn(t, ry) { HELI.updateMatrixWorld(true); const door = HELI.localToWorld(v3(-0.25, -0.98, 1.72));
+  put(REP, door.x, door.z, ry).sit(1, t); REP.root.position.y = door.y; REP.legL.fk(-1.2 + Math.sin(t * 6) * 0.2, -0.1, 0.9); REP.legR.fk(-1.2 - Math.sin(t * 6) * 0.2, 0.1, 0.9);
+  const hw = headW(REP); REP.armR.reach(hw.clone().add(v3(0.15, -0.38, 0.2).applyAxisAngle(v3(0, 1, 0), ry))); REP.handR.pose('grip'); holdAt(MIC, REP, 'R', [0, -0.05, 0.06], [-0.6, 0, 0]);
+  REP.armL.fk(-2.5, -0.6, 0.3 + Math.sin(t * 8) * 0.2); REP.handL.pose('open'); REP.lookAt(camera.position, 0.5); fc(REP, t, 'panic', 1, 'surprise', {talk: 0.4 + 0.6 * Math.abs(Math.sin(t * 15)), at: camera.position});
+  REP.head.rotation.z += Math.sin(t * 9) * 0.06; return door; }
 function rest(d) { if (d.key !== 0) { d.apply(); d.key = 0; } }
 function handsOnDesk(a, d) { a.armL.reach(v3(d.x + 0.3, DY + 0.07, d.z + 0.12)); a.armR.reach(v3(d.x - 0.3, DY + 0.07, d.z + 0.12)); a.handL.pose('relaxed'); a.handR.pose('relaxed'); }
 function panicArms(a, t, k = 1) { const w = Math.sin(t * 14 + a.root.position.x) * 0.25; a.armL.fk(-2.7 * k + w, -0.5, 0.5); a.armR.fk(-2.7 * k - w, 0.5, 0.5); a.handL.pose('open'); a.handR.pose('open'); }
@@ -387,7 +393,7 @@ function env(name, dim = 0) {
   else if (name === 'under') { scene.background = UNDERSKY; hemi.color.set('#cfd6ff'); hemi.groundColor.set('#5a4a7a'); hemi.intensity = 1.0; sun.color.set('#ffe6b0'); sun.intensity = 0.7; if (rim) { rim.color.set('#ffcf8a'); rim.intensity = 0.7; } }
   else { scene.background = DAYSKY; hemi.color.set('#f1eeff'); hemi.groundColor.set('#8f84b4'); hemi.intensity = 1.18 * (1 - 0.45 * dim); sun.color.set('#ffecd0'); sun.intensity = 2.6 * (1 - 0.8 * dim); if (rim) { rim.color.set('#bfd4ff'); rim.intensity = 0.95 * (1 - 0.5 * dim); } }
 }
-function hideAll() { ALL.forEach(a => a.root.visible = false); [CL, YD, CITY, UN, PL, NOTE, SHEET, PEN, HELI, MIC, CHALK, HOSE, MUG, PHONE, TORCH, MININOTE].forEach(o => o.visible = false);
+function hideAll() { ALL.forEach(a => a.root.visible = false); [CL, YD, CITY, UN, PL, NOTE, SHEET, PEN, HELI, MIC, CHALK, HOSE, MUG, PHONE, TORCH, MININOTE, HOLE].forEach(o => o.visible = false); HELI.rotor.visible = true;
   CLS.visible = false; DSK.visible = false; wallPaper(0); YS.visible = false; TONGUES.forEach(m => m.visible = false); DR25.visible = DR32N.visible = DR32F.visible = MARGIN.visible = false; F25.visible = F32.visible = false;
   TRUCK.visible = false; CLOTH.items.forEach(c => c.rotation.z = 0); RM.front.visible = false; CBOW.visible = true; }
 function teacherBoard(t, k = 1) { put(TEA, TEA_P.x, TEA_P.z, Math.PI).stand(t, {seed: 4}); const wr = Math.sin(t * 7) * 0.12; TEA.armR.reach(v3(TEA_P.x - 0.2 + wr, 2.3 + Math.sin(t * 11) * 0.05, -4.86)); TEA.handR.pose('grip');
@@ -484,12 +490,13 @@ function draw(t) {
   // ---------------------------------------------------------------- I1. «Veinte»: the school spits paper out of its windows; two kids run away
   if (t < S_I2) { env('day'); YD.visible = true; const q = smooth(S_I1, S_I2, t), pour = smooth(S_I1 - 0.1, S_I2 + 0.2, t);
     TONGUES.forEach(m => m.visible = true); tongues(t, lerp(0.5, 16, pour)); YS.visible = true; yardSheet(t, lerp(-2, 9, pour));
-    [[KY1, -0.95, 12.2], [KY2, 1.0, 11.7]].forEach(([a, x, z], i) => { put(a, x, YZ + z + (t - S_I1) * 3.2, i ? -0.25 : 0.25).walk(t + i * 0.3, {speed: 2.6, run: 1}); fc(a, t, i ? 'panic' : 'fear', 1, 'neutral', {look: [0, 0.2]}); a.armL.fk(-2.6, -0.4, 0.4); a.handL.pose('open'); a.armR.fk(-2.4, 0.4, 0.5); a.handR.pose('open'); });
+    [[KY1, -0.4, 10.9], [KY2, 0.75, 10.3]].forEach(([a, x, z], i) => { put(a, x, YZ + z + (t - S_I1) * 3.2, i ? -0.25 : 0.25).walk(t + i * 0.3, {speed: 2.6, run: 1}); fc(a, t, i ? 'panic' : 'fear', 1, 'neutral', {look: [0, 0.2]}); a.armL.fk(-2.6, -0.4, 0.4); a.handL.pose('open'); a.armR.fk(-2.4, 0.4, 0.5); a.handR.pose('open'); });
     cam([lerp(0.6, 0.3, q), 1.1, YZ + lerp(17.6, 17.0, q)], [0.1, 4.4, YZ + 2], 48); sunAt(v3(0, 0, YZ + 8), 16, [0.5, 1, 0.8]); return; }
   // ---------------------------------------------------------------- I2. «el patio»: the yard under one sheet, the match goes on (bumps), ¡GOL!
   if (t < S_J1) { env('day'); YD.visible = true; const q = smooth(S_I2, S_J1, t);
     TONGUES.forEach(m => m.visible = true); tongues(t, 16); YS.visible = true; yardSheet(t, 30);
-    cam([lerp(-15.5, -14, q), lerp(10.5, 9.5, q), YZ + lerp(26, 24.5, q)], [3, 0, YZ + 10], 42); sunAt(v3(0, 0, YZ + 10), 20, [0.5, 1, 0.8]); return; }
+    put(KY1, 0.0, YZ + 15, -1.02).stand(t, {seed: 3}); KY1.root.position.y = -0.45; KY1.armL.fk(-2.8, -0.5, 0.3 + Math.sin(t * 12) * 0.25); KY1.armR.fk(-2.8, 0.5, 0.3 - Math.sin(t * 12) * 0.25); KY1.handL.pose('fist'); KY1.handR.pose('fist'); KY1.lookAt(camera.position, 0.6); fc(KY1, t, 'joy', 1, 'laugh', {at: camera.position});
+    cam([lerp(-9.5, -8.5, q), lerp(7, 6.4, q), YZ + lerp(21, 20, q)], [1.0, 0.3, YZ + 12.5], 40); sunAt(v3(0, 0, YZ + 10), 20, [0.5, 1, 0.8]); return; }
   // ---------------------------------------------------------------- J1. «Veinticinco»: granny on her balcony, a gigantic panel flips over the barrio and lands on her washing line
   const th25 = Math.PI * ease3(clamp((t - S_J1 - 0.1) / (LAND25 - S_J1 - 0.1)));
   if (t < S_J1B) { env('city'); CITY.visible = true; clip(0.05, 3000); const q = smooth(S_J1, S_J1B, t), look = smooth(S_J1 + 0.25, S_J1 + 0.4, t);
@@ -503,7 +510,8 @@ function draw(t) {
     if (landed) { F25.visible = false; DR25.visible = true; const s = 1 - smooth(LAND25, LAND25 + 0.1, t); DR25.apply(h => Math.max(h, 18 * s)); DR25.key = 1; CLOTH.items.forEach((c, i) => c.rotation.z = Math.sin(t * 25 + i) * 0.3 * s); }
     else CLOTH.items.forEach((c, i) => c.rotation.z = Math.sin(t * 9 + i) * (0.1 + 0.3 * dim));
     const sh = landed && t < LAND25 + 0.2 ? 0.08 : 0;
-    cam([CX + 1.0, 7.75, 11.8], [CX - 1.2, lerp(15, 13, q), -6], 52, sh, t); sunAt(cw(0, 0, 0), 20, [0.4, 1, 0.9]); return; }
+    put(GRAN, CX - 0.5, 10.95, Math.PI, 5.71).stand(t, {seed: 9}); GRAN.armL.fk(-2.7, -0.5, 0.4 + Math.sin(t * 10) * 0.15); GRAN.armR.fk(-2.7, 0.5, 0.4); GRAN.handL.pose('open'); GRAN.handR.pose('open'); GRAN.lookAt(cw(-1, 40, -30), 0.9); fc(GRAN, t, 'panic', 1);
+    cam([CX - 0.1, 7.2, 12.4], [CX - 1.0, lerp(14, 12, q), -6], 56, sh, t); sunAt(cw(0, 0, 0), 20, [0.4, 1, 0.9]); return; }
   // ---------------------------------------------------------------- J2. «¡el barrio!»: wide, the barrio wrapped in paper (roofs, cars), granny tiny at the edge
   if (t < S_K1) { env('city'); CITY.visible = true; clip(0.1, 3000); const q = smooth(S_J2, S_K1, t);
     DR25.visible = true; if (DR25.key !== 0) { DR25.apply(); DR25.key = 0; }
@@ -515,19 +523,19 @@ function draw(t) {
     DR32F.visible = true; MARGIN.visible = t >= LAND32;
     DR25.visible = true; rest(DR25); if (t < LAND32) { F32.visible = true; F32.rotation.x = th32; }
     else { DR32N.visible = true; const s = 1 - smooth(LAND32, LAND32 + 0.14, t); if (s > 0 || DR32N.key !== 0) { DR32N.apply(h => Math.max(h, 52 * s)); DR32N.key = s > 0 ? 1 : 0; } }
-    HELI.visible = true; HELI.position.copy(cw(lerp(-60, 30, q), lerp(160, 230, q), lerp(90, 130, q))); HELI.rotation.set(0.12, -0.35, -0.08); HELI.rotor.rotation.y = t * 40; HELI.tail.rotation.z = t * 60;
+    const sK = smooth(S_K1, S_K2 + 0.3, t), kp = v3(CX + lerp(20, 60, q), lerp(60, 520, sK), lerp(140, 640, sK)), kt = v3(CX, 0, lerp(-200, -700, q));
+    const kf = kt.clone().sub(kp).normalize(), kr = v3().crossVectors(kf, v3(0, 1, 0)).normalize(), ku = v3().crossVectors(kr, kf);
+    HELI.visible = true; HELI.position.copy(kp).addScaledVector(kf, 18).addScaledVector(kr, -2.2).addScaledVector(ku, -1.0 + Math.sin(t * 3) * 0.15); HELI.rotation.set(-0.45, 0, -0.05); HELI.rotor.visible = false; HELI.tail.rotation.z = t * 60;
+    repIn(t, 0.1);
     const shake = t > LAND32 && t < LAND32 + 0.3 ? 1.5 : 0;
-    cam([CX + lerp(20, 60, q), lerp(60, 520, smooth(S_K1, S_K2 + 0.3, t)), lerp(140, 640, smooth(S_K1, S_K2 + 0.3, t))], [CX, 0, lerp(-200, -700, q)], 44, shake, t); sunAt(cw(0, 0, -500), 900, [0.3, 1, 0.8], 1500); return; }
+    cam([kp.x, kp.y, kp.z], [kt.x, kt.y, kt.z], 44, shake, t); sunAt(cw(0, 0, -500), 900, [0.3, 1, 0.8], 1500); return; }
   // ---------------------------------------------------------------- K2. «casi cuatro kilómetros cuadrados»: the TV reporter shouting from the helicopter
   if (t < S_K3) { env('city'); CITY.visible = true; clip(0.1, 6000); const q = smooth(S_K2, S_K3, t);
     DR32F.visible = DR32N.visible = DR25.visible = MARGIN.visible = true; rest(DR32N); rest(DR25);
     HELI.visible = true; const hp = cw(-20, 140, 120); HELI.position.copy(hp).add(v3(0, Math.sin(t * 3) * 0.15, 0)); HELI.rotation.set(0, -0.5, 0.05); HELI.rotor.rotation.y = t * 40; HELI.tail.rotation.z = t * 60;
-    HELI.updateMatrixWorld(true); const door = HELI.localToWorld(v3(-0.25, -0.95, 1.2));
-    put(REP, door.x, door.z, -0.5 + 1.05).sit(1, t); REP.root.position.y = door.y; REP.legL.fk(-1.2 + Math.sin(t * 6) * 0.2, -0.1, 0.9); REP.legR.fk(-1.2 - Math.sin(t * 6) * 0.2, 0.1, 0.9);
-    const hw = headW(REP); REP.armR.reach(hw.clone().add(v3(0.15, -0.38, 0.2).applyAxisAngle(v3(0, 1, 0), 0.55))); REP.handR.pose('grip'); holdAt(MIC, REP, 'R', [0, -0.05, 0.06], [-0.6, 0, 0]);
-    REP.armL.fk(-2.5, -0.6, 0.3 + Math.sin(t * 8) * 0.2); REP.handL.pose('open'); REP.lookAt(camera.position, 0.5); fc(REP, t, 'panic', 1, 'surprise', {talk: 0.4 + 0.6 * Math.abs(Math.sin(t * 15)), at: camera.position});
-    REP.head.rotation.z += Math.sin(t * 9) * 0.06;
-    cam([hp.x + lerp(1.6, 1.3, q) + 2.1, hp.y - 0.6, hp.z + lerp(5.4, 4.9, q)], [door.x + 0.2, door.y + 0.5, door.z], 42, 0.01, t); sunAt(hp, 8, [0.4, 1, 0.9]); return; }
+    HELI.rotor.visible = true; const door = repIn(t, -0.25), nrm = v3(Math.sin(-0.5), 0, Math.cos(-0.5)), side = v3(Math.cos(-0.5), 0, -Math.sin(-0.5));
+    const cp = door.clone().addScaledVector(nrm, lerp(3.5, 3.1, q)).addScaledVector(side, 1.3).add(v3(0, 1.75, 0));
+    cam([cp.x, cp.y, cp.z], [door.x + side.x * 0.2, door.y + 1.2, door.z + side.z * 0.2], 42, 0.01, t); sunAt(hp, 8, [0.4, 1, 0.9]); return; }
   // ---------------------------------------------------------------- K3. «de papel»: under the sheet the sun is gone; neighbours look up at a ceiling of squared paper
   if (t < S_L1) { env('under'); UN.visible = true; clip(0.05, 300); const q = smooth(S_K3, S_L1, t);
     put(NB1, UX - 0.6, 5.6, 0.35).stand(t, {seed: 13}); NB1.lookAt(v3(UX + 1, 9, 3), 0.9); MUG.visible = true; NB1.armR.fk(-1.0, 0.3, 1.5); NB1.handR.pose('grip'); holdAt(MUG, NB1, 'R', [0, -0.12, 0.06], [-1.4, 0, 0]);
@@ -567,23 +575,23 @@ function draw(t) {
     cam([PX + lerp(2.1, 1.9, q), 1.45, lerp(2.3, 2.0, q)], [PX - 0.1, 1.1, -2.4], 40); sunAt(v3(PX, 0, -2.4), 4, [-0.3, 1, 0.9]); return; }
   // ---------------------------------------------------------------- P1. «sin clase»: the teacher crawls out from under the edge of the sheet; a firefighter lifts it
   if (t < S_P2) { env('city'); CITY.visible = true; clip(0.05, 3000); const q = smooth(S_P1, S_P2, t);
-    DR25.visible = true; DR32F.visible = DR32N.visible = true; rest(DR32N); const ex = -14.5, lift = 0.9 + Math.sin(t * 5) * 0.06;
-    DR25.apply((h, x, z) => { const d = Math.hypot(x - ex, (z - Z_EDGE) * 1.6); return d < 2.4 ? Math.max(h, lift * (1 - d / 2.4) * smooth(Z_EDGE - 4, Z_EDGE, z) + 0.05) : h; }); DR25.key = 1;
+    DR25.visible = true; DR32F.visible = DR32N.visible = true; rest(DR32N); const ex = -14.5, lift = 1.35 + Math.sin(t * 5) * 0.06;
+    DR25.apply((h, x, z) => { const d = Math.hypot(x - ex, (z - Z_EDGE) * 1.6); return d < 3.2 ? Math.max(h, lift * (1 - d / 3.2) * smooth(Z_EDGE - 4.5, Z_EDGE, z) + 0.05) : h; }); DR25.key = 1;
     put(FF1, CX + ex + 0.9, Z_EDGE + 0.55, -0.35).stand(t, {seed: 11}); FF1.crouch(0.25); FF1.armL.reach(cw(ex + 0.25, lift + 0.05, Z_EDGE - 0.05)); FF1.armR.reach(cw(ex + 0.85, lift - 0.1, Z_EDGE - 0.1)); FF1.handL.pose('grip'); FF1.handR.pose('grip');
-    FF1.lookAt(cw(ex, 0.5, Z_EDGE + 0.5), 0.7); fc(FF1, t, 'determined', 1, 'surprise', {at: cw(ex, 0.5, Z_EDGE + 0.5)});
+    FF1.lookAt(camera.position, 0.6); fc(FF1, t, 'determined', 1, 'surprise', {at: camera.position}); HOLE.visible = true; HOLE.position.copy(cw(ex, 0.02, Z_EDGE - 0.35)); HOLE.scale.set(1.25, lift * 0.85, 1);
     const crawl = smooth(S_P1 - 0.2, S_P2, t); put(TEA, CX + ex - 0.2, Z_EDGE - 0.6 + crawl * 1.3, 0.1).stand(t, {seed: 4}); TEA.crouch(0.95); TEA.spine.rotation.x += 0.55;
     const cw2 = Math.sin(t * 9); TEA.armL.reach(cw(ex - 0.55, 0.05, Z_EDGE + 0.25 + crawl * 1.3 + cw2 * 0.12)); TEA.armR.reach(cw(ex + 0.15, 0.1 + Math.max(0, cw2) * 0.1, Z_EDGE + 0.3 + crawl * 1.3 - cw2 * 0.12)); TEA.handL.pose('open'); TEA.handR.pose('grip');
     holdAt(CHALK, TEA, 'R', [0, -0.08, 0.05]); TEA.lookAt(camera.position, 0.7); fc(TEA, t, 'dizzy', 1, 'sad', {at: camera.position}); TEA.parts.glasses.rotation.z = 0.3;
-    cam([CX + ex + lerp(2.9, 2.6, q), lerp(2.2, 2.0, q), Z_EDGE + lerp(5.6, 5.2, q)], [CX + ex + 0.1, 0.55, Z_EDGE - 0.2], 42); sunAt(cw(ex, 0, Z_EDGE), 6, [0.4, 1, 0.9]); return; }
+    cam([CX + ex + lerp(3.3, 3.0, q), lerp(1.45, 1.35, q), Z_EDGE + lerp(7.4, 7.0, q)], [CX + ex + 0.05, 0.75, Z_EDGE - 0.4], 42); sunAt(cw(ex, 0, Z_EDGE), 6, [0.4, 1, 0.9]); return; }
   // ---------------------------------------------------------------- P2. «y sin ciudad»: wide street, firefighters, the city under paper, the helicopter
   if (t < S_Q1) { env('city'); CITY.visible = true; clip(0.1, 6000); const q = smooth(S_P2, S_Q1, t);
     DR25.visible = DR32F.visible = DR32N.visible = MARGIN.visible = true; rest(DR25); rest(DR32N);
-    TRUCK.visible = true; TRUCK.position.set(-21, 0, 9.2); TRUCK.rotation.y = 0; TRUCK.ladder.rotation.set(0, Math.PI / 2, 0.62); TRUCK.siren.forEach((s, i) => s.material.color.set((Math.floor(t * 8) + i) % 2 ? '#ffffff' : (i ? '#ff4d5e' : '#4fa8ff')));
-    put(FF2, CX - 14.5, 8.8, -2.2).walk(t, {speed: 1.2}); FF2.armL.fk(-1.0, -0.2, 0.6); FF2.armR.fk(-1.0, 0.2, 0.6); FF2.handL.pose('grip'); FF2.handR.pose('grip'); HOSE.visible = true; HOSE.position.set(CX - 14.6, 0, 9.0); HOSE.rotation.y = 0.4; fc(FF2, t, 'determined', 1);
-    put(FF1, CX - 11.8, 7.5, 0.9).stand(t, {seed: 11}); FF1.armR.reach(cw(-12.6, 2.6, 5.6)); FF1.handR.pose('point'); FF1.lookAt(cw(-14, 3, 4), 0.6); fc(FF1, t, 'surprise', 1);
-    put(TEA, CX - 9.4, 8.6, 1.0).stand(t, {seed: 4}); TEA.armR.fk(-2.6, 0.4, 0.4); TEA.handR.pose('grip'); holdAt(CHALK, TEA, 'R', [0, -0.08, 0.05]); TEA.armL.fk(-0.4, -0.3, 0.8); TEA.lookAt(camera.position, 0.6); fc(TEA, t, 'rage', 1);
+    TRUCK.visible = true; TRUCK.position.set(-22, 0, 9.4); HELI.visible = true; HELI.position.copy(cw(-46, 11 + Math.sin(t * 3) * 0.2, 5.5)); HELI.rotation.set(0.1, 1.2, 0.05); HELI.rotor.visible = true; HELI.rotor.rotation.y = t * 40; HELI.tail.rotation.z = t * 60; TRUCK.rotation.y = 0; TRUCK.ladder.rotation.set(0, Math.PI / 2, 0.62); TRUCK.siren.forEach((s, i) => s.material.color.set((Math.floor(t * 8) + i) % 2 ? '#ffffff' : (i ? '#ff4d5e' : '#4fa8ff')));
+    put(FF2, CX - 13.2 + (t - S_P2) * 0.9, 9.7, 1.3).walk(t, {speed: 1.2}); FF2.armL.fk(-1.0, -0.2, 0.6); FF2.armR.fk(-1.0, 0.2, 0.6); FF2.handL.pose('grip'); FF2.handR.pose('grip'); HOSE.visible = true; HOSE.position.set(CX - 23.5, 0, 9.9); HOSE.rotation.y = 0.05; fc(FF2, t, 'determined', 1);
+    put(FF1, CX - 10.6, 7.9, 1.9).stand(t, {seed: 11}); FF1.armR.reach(cw(-10.7, 2.5, 6.6)); FF1.handR.pose('point'); FF1.lookAt(camera.position, 0.6); fc(FF1, t, 'surprise', 1);
+    put(TEA, CX - 7.6, 8.95, 1.42).stand(t, {seed: 4}); TEA.armR.fk(-2.0 + Math.sin(t * 14) * 0.25, 0.5, 0.9); TEA.handR.pose('grip'); holdAt(CHALK, TEA, 'R', [0, -0.08, 0.05]); TEA.armL.fk(-0.4, -0.3, 0.8); TEA.lookAt(camera.position, 0.6); fc(TEA, t, 'rage', 1);
     put(GRAN, CX - 0.4, 11.05, Math.PI, 5.71).stand(t, {seed: 9}); GRAN.armR.fk(-2.5, 0.4, 0.6); GRAN.handR.pose('open'); GRAN.armL.fk(-0.4, -0.3, 1.2); fc(GRAN, t, 'anger', 1); GRAN.lookAt(camera.position, 0.5);
-    cam([CX + lerp(-3.4, -3.0, q), lerp(2.1, 2.4, q), 11.6], [CX - 12.2, lerp(2.6, 3.2, q), 6.6], 46); sunAt(cw(-8, 0, 6), 16, [0.4, 1, 0.9]); return; }
+    cam([CX + lerp(-3.6, -3.2, q), lerp(1.75, 1.9, q), 9.6], [CX - 16, lerp(2.1, 2.6, q), 8.0], 46); sunAt(cw(-8, 0, 6), 16, [0.4, 1, 0.9]); return; }
   // ---------------------------------------------------------------- Q1. «Sígueme...»: she writes a new note with HIS pen; he sits wrecked on the endless paper
   if (t < S_Q2) { env('day'); PL.visible = true; clip(0.05, 2000); const q = smooth(S_Q1, S_Q2, t);
     sitFloor(PRO, PX - 0.75, -2.1, 0.45, t); PRO.armL.fk(-0.9, -0.2, 1.9); PRO.armR.fk(-0.9, 0.2, 1.9); PRO.handL.pose('fist'); PRO.handR.pose('fist'); PRO.spine.rotation.x += 0.35; fc(PRO, t, 'cry', 1, 'sad', {look: [0.3, -0.3]});
@@ -636,23 +644,23 @@ function overlays(t) {
   dataCard(fx, t, S_H1 + 0.12, S_I1 - 0.04, '29,5', {label: 'TAMAÑO', unit: 'm²', sub: 'TODA LA CLASE', y: 1560, size: 130});
   if (t >= S_H2 && t < S_I1) ono(t, S_H2 + 0.1, S_I1, 700, 1340, '¡SOCORRO!', {size: 72, rot: -0.08, col: '#ffffff'});
   // 20
-  ono(t, S_I1, S_I1 + 0.45, 540, 760, '¡FLAAAP!', {size: 124, rot: -0.1, col: '#7fe3ff'});
-  dataCard(fx, t, S_I1 + 0.12, S_J1 - 0.04, 944, {label: 'TAMAÑO', unit: 'm²', sub: 'TODO EL PATIO', from: 30, dur: 0.6, y: t < S_I2 ? 1060 : 1560, size: 130});
-  if (t >= S_I2 + 0.75 && t < S_J1) ono(t, S_I2 + 0.75, S_J1, 760, 1040, '¡GOOOL!', {size: 104, rot: 0.1, col: '#ffd21a'});
+  ono(t, S_I1, S_I1 + 0.45, 540, 640, '¡FLAAAP!', {size: 124, rot: -0.1, col: '#7fe3ff'});
+  dataCard(fx, t, S_I1 + 0.12, S_J1 - 0.04, 944, {label: 'TAMAÑO', unit: 'm²', sub: 'TODO EL PATIO', from: 30, dur: 0.6, y: t < S_I2 ? 900 : 1560, size: 130});
+  if (t >= S_I2 + 0.75 && t < S_J1) ono(t, S_I2 + 0.75, S_J1, 470, 760, '¡GOOOL!', {size: 104, rot: 0.1, col: '#ffd21a'});
   // 25
   if (t >= S_J1 && t < S_J2) ono(t, LAND25 - 0.02, S_J2 + 0.1, 540, 1080, '¡FLAAAAP!', {size: 120, rot: -0.08, col: '#7fe3ff'});
   dataCard(fx, t, LAND25 + 0.06, S_K1 + 0.55, 30199, {label: 'TAMAÑO', unit: 'm²', sub: '= 4 CAMPOS DE FÚTBOL', from: 944, dur: 0.6, y: 1540, size: 124});
   // 32
   ono(t, LAND32 - 0.02, S_K2, 540, 1120, '¡FLAAAAAAP!', {size: 118, rot: 0.06, col: '#7fe3ff'});
-  dataCard(fx, t, ws(50) - 0.08, S_L1 - 0.06, '3,87', {label: 'PAPEL', unit: 'km²', sub: '= MEDIA CIUDAD', y: 1520, size: 140});
-  if (t >= S_K2 && t < S_K3) darkPill(fx, t, S_K2 + 0.05, S_K3 - 0.03, 'EN DIRECTO · TELE DATO', {x: 60, y: 480, dot: '#ff4d5e', size: 40});
+  dataCard(fx, t, ws(50) - 0.08, S_L1 - 0.06, '3,87', {label: 'PAPEL', unit: 'km²', sub: '= MEDIA CIUDAD', y: t < S_K3 ? 1520 : 760, size: 140});
+  if (t >= S_K2 && t < S_K3) darkPill(fx, t, S_K2 + 0.05, S_K3 - 0.03, 'EN DIRECTO · TELE DATO', {x: 60, y: 580, dot: '#ff4d5e', size: 40});
   // message
   if (t >= S_L2 + 1.0 && t < S_M) { const p = P2(v3(PX, 0, MSG_Z + 2.6)); const k = clamp((t - S_L2 - 1.0) / 0.3); heart(p[0] + 150, p[1] - 60 - k * 40, 0.5 + 0.4 * easeOutBack(k)); }
-  if (t >= S_N && t < S_O) { const k = smooth(S_N + 0.12, S_N + 0.45, t); if (k < 0.02) heart(800, 700, 2.4); else brokenHeart(800, 700, 2.4, k); ono(t, S_N + 0.14, S_O, 300, 620, 'CRACK', {size: 84, rot: -0.15, col: '#ffffff'}); }
+  if (t >= S_N && t < S_O) { const k = smooth(S_N + 0.12, S_N + 0.45, t); if (k < 0.02) heart(430, 1600, 2.4); else brokenHeart(430, 1600, 2.4, k); ono(t, S_N + 0.14, S_O, 470, 1380, 'CRACK', {size: 90, rot: -0.15, col: '#ffffff'}); }
   if (t >= S_O && t < S_P1) ono(t, GIVE - 0.02, GIVE + 0.35, 540, 1300, 'CLIC', {size: 84, rot: 0.1, col: '#ffffff'});
-  darkPill(fx, t, S_O + 0.05, S_P1 - 0.03, 'SIN BOLI', {x: 60, y: 1460, dot: '#ff4d5e', size: 54});
-  darkPill(fx, t, S_P1 + 0.05, S_P2 - 0.03, 'SIN CLASE', {x: 60, y: 1460, dot: '#ff4d5e', size: 54});
-  darkPill(fx, t, S_P2 + 0.05, S_Q1 - 0.03, 'SIN CIUDAD', {x: 60, y: 1460, dot: '#ff4d5e', size: 54});
+  darkPill(fx, t, S_O + 0.05, S_P1 - 0.03, 'SIN BOLI', {x: 60, y: 520, dot: '#ff4d5e', size: 54});
+  darkPill(fx, t, S_P1 + 0.05, S_P2 - 0.03, 'SIN CLASE', {x: 60, y: 520, dot: '#ff4d5e', size: 54});
+  darkPill(fx, t, S_P2 + 0.05, S_Q1 - 0.03, 'SIN CIUDAD', {x: 60, y: 520, dot: '#ff4d5e', size: 54});
   if (t >= S_Q1) ctaBanner(fx, t, S_Q1, END, 'SÍGUEME PARA MÁS DATOS RAROS');
   // whip pans at the big scale jumps
   [S_G1, S_H1, S_I1, S_J1, S_K1, S_L1, S_P1, S_Q1].forEach((c, i) => whip(t, c, 0.14, i % 2 ? -1 : 1));

@@ -408,12 +408,12 @@ function draw(t) {
     cam([P1.x + 1.15, 0.45, P1.z + 1.6], [P1.x - 0.1, lerp(1.4, 4.4, q), P1.z], 46); sunAt(P1, 6, [0.5, 1, 0.7]); return; }
   // ---------------------------------------------------------------- S9 the bell rings, Paco reads the sports paper (tilt down)
   if (t < S10) { inside(t); const q = smooth(S9 + 0.35, S10, t); pacoDesk(t, {e: 'sleepy', k: 1, b: 'neutral', look: [0, -0.5]});
-    const pc = ow(-0.4, 1.08, 0.2); PACO.armR.reach(pc.clone().add(ow(0.24, 0, 0).sub(ow(0, 0, 0)))); PACO.armL.reach(pc.clone().add(ow(-0.24, 0, 0).sub(ow(0, 0, 0)))); PACO.handR.pose('grip'); PACO.handL.pose('grip');
+    const pc = ow(-0.4, 0.9, 0.45); PACO.armR.reach(pc.clone().add(ow(0.24, 0, 0).sub(ow(0, 0, 0)))); PACO.armL.reach(pc.clone().add(ow(-0.24, 0, 0).sub(ow(0, 0, 0)))); PACO.handR.pose('grip'); PACO.handL.pose('grip');
     PAPER.visible = true; PAPER.position.copy(pc).add(v3(0, 0.06, 0)); PAPER.rotation.set(0, Math.PI / 2 + Math.PI, 0); PAPER.rotation.y = OFF.rotation.y;
     camO([lerp(-0.3, 0.15, q), lerp(2.55, 1.75, q), lerp(0.45, 2.1, q)], [-0.4, lerp(2.72, 1.55, q), lerp(-1.3, -0.3, q)], 42, 0.002, t); return; }
   // ---------------------------------------------------------------- S10 the tally-marked wall: 4 million rings (wide, Paco still reading)
   if (t < S11) { inside(t, [1, 1.2, 0.8]); const q = smooth(S10, S11, t); pacoDesk(t, {e: 'sleepy', k: 1, b: 'neutral', look: [0.1, -0.4], ry: -0.35});
-    const pc = ow(-0.55, 1.08, 0.15); PACO.armR.reach(pc.clone().add(v3(0, 0, -0.22))); PACO.armL.reach(pc.clone().add(v3(0, 0, 0.22))); PACO.handR.pose('grip'); PACO.handL.pose('grip');
+    const pc = ow(-0.62, 0.9, 0.42); PACO.armR.reach(pc.clone().add(v3(0, 0, -0.22))); PACO.armL.reach(pc.clone().add(v3(0, 0, 0.22))); PACO.handR.pose('grip'); PACO.handL.pose('grip');
     PAPER.visible = true; PAPER.position.copy(pc).add(v3(0, 0.06, 0)); PAPER.rotation.set(0, OFF.rotation.y - 0.35, 0);
     camO([lerp(1.5, 1.35, q), lerp(1.7, 1.8, q), lerp(2.7, 2.4, q)], [-0.85, lerp(1.75, 1.85, q), -0.3], 46); return; }
   // ---------------------------------------------------------------- S11 the queue grows under the red light
@@ -469,27 +469,28 @@ function draw(t) {
     const B = BOXW(); put(PRO, B.x + BOXN.x * 0.62, B.z + BOXN.z * 0.62, BOXA + Math.PI).stand(t, {seed: 2}); PRO.armL.fk(-0.4, -0.2, 0.5); PRO.armR.fk(-0.4, 0.2, 0.5); fc(PRO, t, 'fear', 1, 'surprise');
     const dp = POLE1.localToWorld(v3(Math.sin(DOORA) * 0.2, 0, Math.cos(DOORA) * 0.2)); const dn = v3(Math.sin(DOORA), 0, Math.cos(DOORA));
     cam(dp.clone().add(dn.clone().multiplyScalar(lerp(1.6, 1.35, q))).add(v3(0, 0.55, 0.1)).toArray(), dp.clone().add(v3(0, lerp(0.45, 0.5, q), 0)).toArray(), 46); sunAt(dp, 3, [0.5, 1, 0.8]); return; }
-  // ---------------------------------------------------------------- S17 «¿Tienes prisa?»: Paco squeezes out of the pole
+  // ---------------------------------------------------------------- S17 «¿Tienes prisa?»: Paco squeezes out of the pole (over the guy's shoulder, pole off to the left)
   if (t < S18) { const q = smooth(S17, S18, t); DOOR.rotation.y = -1.9; DOORLIGHT.visible = true; const B = BOXW(); const dn = v3(Math.sin(DOORA), 0, Math.cos(DOORA));
-    const out = smooth(S17, S17 + 0.3, t); const pp = P1.clone().add(dn.clone().multiplyScalar(lerp(0.15, 0.95, out))).add(v3(0, 0, 0.25 * out)); const prp = v3(B.x + BOXN.x * 0.62, 0, B.z + BOXN.z * 0.62);
-    put(PRO, prp.x, prp.z, Math.atan2(pp.x - prp.x, pp.z - prp.z) - 0.55).stand(t, {seed: 2}); PRO.armL.fk(-0.9, -0.5, 1.9); PRO.armR.fk(-0.9, 0.5, 1.9); PRO.handL.pose('open'); PRO.handR.pose('open'); PRO.spine.rotation.x -= 0.12;
-    put(PACO, pp.x, pp.z, (Math.atan2(prp.x - pp.x, prp.z - pp.z) + 0.55) * out + DOORA * (1 - out)).stand(t, {seed: 1}); PACO.body.scale.set(lerp(0.3, 1, easeOutBack(out)), 1, lerp(0.5, 1, out));
-    PACO.lookAt(headW(PRO), 0.7); fc(PACO, t, 'sleepy', 1, 'smug', {at: headW(PRO), talk: say(t, 75, 76)}); PACO.armR.fk(-0.2, 0.25, 1.9); PACO.armL.fk(-0.2, -0.25, 1.9); PACO.handR.pose('fist'); PACO.handL.pose('fist');
+    const out = smooth(S17, S17 + 0.3, t), Q = v3(3.4, 0, 5.15); const pp = lerpV(P1.clone().add(dn.clone().multiplyScalar(0.15)), Q, out); const prp = v3(B.x + BOXN.x * 0.62, 0, B.z + BOXN.z * 0.62);
+    put(PRO, prp.x, prp.z, Math.atan2(Q.x - prp.x, Q.z - prp.z)).stand(t, {seed: 2}); PRO.armL.fk(-0.45, -0.45, 1.5); PRO.armR.fk(-0.45, 0.45, 1.5); PRO.handL.pose('open'); PRO.handR.pose('open'); PRO.spine.rotation.x -= 0.12;
+    const fp = Math.atan2(prp.x - Q.x, prp.z - Q.z) + 0.3; put(PACO, pp.x, pp.z, fp * out + DOORA * (1 - out)).stand(t, {seed: 1}); PACO.body.scale.set(lerp(0.3, 1, easeOutBack(out)), 1, lerp(0.5, 1, out));
+    PACO.lookAt(headW(PRO), 0.35); fc(PACO, t, 'sleepy', 1, 'smug', {at: headW(PRO), talk: say(t, 75, 76)}); PACO.armR.fk(-0.2, 0.25, 1.9); PACO.armL.fk(-0.2, -0.25, 1.9); PACO.handR.pose('fist'); PACO.handL.pose('fist');
     PRO.lookAt(headW(PACO), 0.7); fc(PRO, t, 'surprise', 1, 'fear', {at: headW(PACO), tw: {sweat: 1}});
-    const mid = prp.clone().lerp(pp, 0.5); cam([mid.x + 0.2, 1.6, mid.z + lerp(3.9, 3.5, q)], [mid.x, 1.35, mid.z], 42); sunAt(mid, 4, [0.5, 1, 0.9]); return; }
-  // ---------------------------------------------------------------- S18 «Pues hala…»: he puts his cardigan on him
-  if (t < S19) { const q = smooth(S18, S19, t); const B = BOXW(); const sw = smooth(S18 + 0.35, S18 + 0.65, t); const dn = v3(Math.sin(DOORA), 0, Math.cos(DOORA));
-    const pp = P1.clone().add(dn.clone().multiplyScalar(0.95)).add(v3(-0.25 * sw, 0, 0.25)); const prp = v3(B.x + BOXN.x * 0.62, 0, B.z + BOXN.z * 0.62);
-    const pr = put(sw > 0.5 ? PRO2 : PRO, prp.x, prp.z, Math.atan2(pp.x - prp.x, pp.z - prp.z) - 0.55).stand(t, {seed: 2}); pr.armL.fk(-0.3, -0.2, 0.6); pr.armR.fk(-0.3, 0.2, 0.6);
-    put(PACO2, pp.x, pp.z, Math.atan2(prp.x - pp.x, prp.z - pp.z) + 0.45).stand(t, {seed: 1}); BEACH.forEach(b => b.visible = false);
-    const sh = headW(pr).add(v3(0, -0.62, 0)); const from = headW(PACO2).add(v3(0, -0.5, 0)).lerp(sh, 0.4);
-    if (sw < 1) { CARD.visible = true; CARD.position.copy(lerpV(from, sh, sw)); CARD.rotation.y = pr.root.rotation.y; PACO2.armR.reach(CARD.position.clone().add(v3(0.25, 0, 0))); PACO2.armL.reach(CARD.position.clone().add(v3(-0.25, 0, 0))); PACO2.handR.pose('grip'); PACO2.handL.pose('grip'); }
-    else { PACO2.armR.reach(headW(pr).add(v3(0.3, -0.6, 0.05))); PACO2.handR.pose('open'); PACO2.armL.fk(-0.3, -0.2, 0.5); }
-    PACO2.lookAt(headW(pr), 0.6); fc(PACO2, t, 'smug', 1, 'joy', {at: headW(pr), talk: say(t, 77, 80)});
-    pr.lookAt(headW(PACO2), 0.6); fc(pr, t, sw > 0.5 ? 'sad' : 'surprise', 1, 'fear', {at: headW(PACO2), tw: sw > 0.5 ? {tears: 0.6} : null});
-    const mid = prp.clone().lerp(pp, 0.55); cam([mid.x + 0.1, 1.7, mid.z + lerp(3.4, 3.1, q)], [mid.x + 0.05, 1.5, mid.z], 42); sunAt(mid, 4, [0.5, 1, 0.9]); return; }
+    cam([lerp(1.68, 1.72, q), 1.8, lerp(7.12, 7.0, q)], [3.24, 1.4, 4.9], 56); sunAt(Q, 4, [0.3, 1, 0.9]); return; }
+  // ---------------------------------------------------------------- S18 «Pues hala…»: the cardigan is already half on his shoulders; Paco settles it and pats him (two-shot, pole hidden behind the guy)
+  if (t < S19) { const q = smooth(S18, S19, t); const R = v3(3.0, 0, 5.55), Q = v3(3.85, 0, 5.7); const swapped = t >= S18 + 0.55;
+    const pr = put(swapped ? PRO2 : PRO, R.x, R.z, Math.atan2(Q.x - R.x, Q.z - R.z) - 0.75).stand(t, {seed: 2}); pr.armL.fk(-0.15, -0.1, 0.3); pr.armR.fk(-0.15, 0.1, 0.3); pr.spine.rotation.x += 0.12; pr.handL.pose('relaxed'); pr.handR.pose('relaxed');
+    put(PACO2, Q.x, Q.z, Math.atan2(R.x - Q.x, R.z - Q.z) + 1.0).stand(t, {seed: 1}); BEACH.forEach(b => b.visible = false); pr.root.updateMatrixWorld(true); PACO2.root.updateMatrixWorld(true);
+    const T = torso(pr);
+    if (!swapped) { const k = smooth(S18, S18 + 0.5, t); CARD.visible = true; CARD.position.copy(pr.spine.localToWorld(v3(0, T * 0.99, 0))).add(v3(0.1 * (1 - k), -0.1 * (1 - k), 0)); CARD.rotation.set(0, pr.root.rotation.y, 0.3 * (1 - k)); CARD.updateMatrixWorld(true);
+      PACO2.armR.reach(CARD.localToWorld(v3(0.3, -0.02, 0.06))); PACO2.handR.pose('grip'); }
+    else { const pat_ = Math.abs(Math.sin((t - S18) * 9)) * 0.05; PACO2.armR.reach(pr.spine.localToWorld(v3(0.24, T * 0.92 + pat_, 0.06))); PACO2.handR.pose('open'); }
+    PACO2.armL.fk(-1.1, -0.55, 1.0); PACO2.handL.pose('open');
+    PACO2.lookAt(headW(pr), 0.25); fc(PACO2, t, 'smug', 1, 'joy', {at: headW(pr), talk: say(t, 77, 80)});
+    pr.lookAt(headW(PACO2), 0.5); fc(pr, t, 'sad', 1, 'fear', {at: headW(PACO2), tw: {tears: swapped ? 1 : 0.5, mOpen: 0.15}});
+    cam([lerp(3.78, 3.7, q), 1.65, lerp(9.7, 9.4, q)], [3.43, 1.5, 5.63], 42); sunAt(v3(3.4, 0, 5.6), 4, [0.4, 1, 0.9]); return; }
   // ---------------------------------------------------------------- S19 «te toca»: Paco crosses on green, off to the beach (low, from the far side)
-  if (t < S20) { const q = smooth(S19, S20, t); const B = BOXW(); put(PRO2, B.x + BOXN.x * 0.62, B.z + BOXN.z * 0.62, Math.PI - 0.35).stand(t, {seed: 2}); PRO2.armL.fk(-0.2, -0.1, 0.3); PRO2.armR.fk(-0.2, 0.1, 0.3);
+  if (t < S20) { const q = smooth(S19, S20, t); const B = BOXW(); put(PRO2, 3.0, 5.55, Math.PI - 0.35).stand(t, {seed: 2}); PRO2.armL.fk(-0.2, -0.1, 0.3); PRO2.armR.fk(-0.2, 0.1, 0.3);
     fc(PRO2, t, 'cry', 1, 'sad', {look: [-0.3, -0.1], tw: {tears: 1}}); PRO2.spine.rotation.x += 0.2;
     put(PACO2, 1.1 - (t - S19) * 0.2, 3.3 - (t - S19) * 1.4, Math.PI - 0.15, Math.abs(Math.sin(t * 8)) * 0.18).walk(t, {speed: 1.7}); PACO2.armR.fk(-2.6, 0.5, 0.3); PACO2.handR.pose('open'); fc(PACO2, t, 'laugh', 1, 'joy', {look: [0, 0.2]});
     PACO2.lookAt(camera.position, 0.4);
@@ -499,7 +500,7 @@ function draw(t) {
     const m = headW(PRO2).add(ow(0, -0.3, 0.3).sub(ow(0, 0, 0))); const bite = smooth(S20 + 0.2, S20 + 0.45, t) * (1 - smooth(S20 + 0.75, S20 + 1.0, t));
     BOCA.position.copy(lerpV(ow(-0.36, 0.92, 0.18), m, bite)); BOCA.rotation.set(0, OFF.rotation.y, 0); BOCA.scale.set(0.55, 1, 1); BOCA.foil.visible = false;
     PRO2.armR.reach(BOCA.position.clone().add(ow(0.17, -0.03, 0).sub(ow(0, 0, 0)))); PRO2.handR.pose('grip'); PRO2.armL.reach(BOCA.position.clone().add(ow(-0.17, -0.03, 0).sub(ow(0, 0, 0)))); PRO2.handL.pose('grip');
-    const rang = t >= RING2; fc(PRO2, t, rang ? 'panic' : 'cry', 1, 'sad', {look: rang ? [0, 0.8] : [0, 0], tw: {tears: 1, mOpen: bite * 0.4}}); if (rang) PRO2.head.rotation.x -= 0.3;
+    const rang = t >= RING2, atCam = t > S20 + 1.05; fc(PRO2, t, rang ? 'panic' : bite > 0.5 ? 'cry' : 'sad', 1, 'sad', {look: rang ? [0, 0.8] : atCam ? null : [0, -0.6], at: !rang && atCam ? camera.position : null, tw: {tears: 1, mOpen: bite * 0.4 + (atCam ? 0.12 + 0.06 * Math.sin(t * 30) : 0)}}); if (rang) PRO2.head.rotation.x -= 0.3;
     camO([lerp(0.3, 0.12, q), lerp(1.45, 1.5, q), lerp(3.6, 3.1, q)], [-0.38, lerp(1.4, 1.5, q), -0.4], 42, rang ? 0.01 : 0.002, t); }
 }
 
