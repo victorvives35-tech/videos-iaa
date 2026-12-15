@@ -259,6 +259,7 @@ headphones(PAB);
 const CUPT = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#fff6ee'; g.fillRect(0, 0, w, h); g.fillStyle = '#b8743a'; g.fillRect(0, 44, w, 46); g.fillStyle = '#ffffff'; g.font = '800 34px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RAÚL', w * 0.25, 68); g.fillText('RAÚL', w * 0.75, 68); });
 function cup(s = 1) { const g = grp(); mesh(new THREE.CylinderGeometry(0.07 * s, 0.055 * s, 0.2 * s, 18), texM(CUPT), 0, 0, 0, g); cyl(0.075 * s, 0.075 * s, 0.03 * s, M('#ffffff'), 0, 0.11 * s, 0, g, 18); cyl(0.04 * s, 0.06 * s, 0.03 * s, M('#ffffff'), 0, 0.135 * s, 0, g, 14); g.visible = false; return g; }
 const CUP = cup(1.15);
+const SLOSH = grp(); for (let i = 0; i < 8; i++) sph(0.018 + 0.008 * (i % 3), M('#7a4422'), 0, 0, 0, SLOSH, 1, 1.3, 1, 10);
 const SASHT = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#ff3d8b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b83a'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); g.fillStyle = '#ffffff'; g.font = '800 62px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PADRINO', w / 2, h / 2 + 4); });
 function sash(a) { const T = torsoT(a), g = grp(a.spine); g.position.set(0.02, T * 0.52, 0.0); g.rotation.z = -0.72;
   const r = mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.12, 30, 1, true), M('#ff3d8b'), 0, 0, 0, g); r.scale.z = 0.8; r.rotation.x = 0; r.material.side = THREE.DoubleSide;
@@ -313,7 +314,7 @@ function inHand(o, a, s, target, off = 0.06) { a.root.updateMatrixWorld(true); c
 const lerpV = (a, b, k) => a.clone().lerp(b, k);
 function crossArms(a) { a.armL.reach(chest(a, 0.17, 0.55, 0.36)); a.armR.reach(chest(a, -0.17, 0.64, 0.4)); a.handL.pose('fist'); a.handR.pose('fist'); }
 function openArms(a, k = 1, up = 0) { a.armL.fk(-0.6 * k - up, -1.25 * k, 0.35); a.armR.fk(-0.6 * k - up, 1.25 * k, 0.35); a.handL.pose('open'); a.handR.pose('open'); }
-const hideAll = t => { ALL.forEach(a => a.root.visible = false); [STR, HALL, CUP, SASH, SASHW, PHONE, CARD, RING, FORK, GUIT, TRUMP, DEBRIS].forEach(o => o.visible = false); TAGS.forEach(g => g.visible = false);
+const hideAll = t => { ALL.forEach(a => a.root.visible = false); [STR, HALL, CUP, SLOSH, SASH, SASHW, PHONE, CARD, RING, FORK, GUIT, TRUMP, DEBRIS].forEach(o => o.visible = false); TAGS.forEach(g => g.visible = false);
   CAKEP.visible = true; CAKE.visible = true; CAKEP.rotation.set(0, 0, 0); CREAM.visible = false; CREAMB.visible = false; HALL.userData.bulbs.visible = false; scene.background = new THREE.Color('#2b1640'); hemi.intensity = 1.18; sun.intensity = 2.6;
   RAU.parts.moustache.position.y = RAU.moY; HROOM.ceiling.visible = true; if (HROOM.front) HROOM.front.visible = false; FLAGS.forEach(p => { p.rotation.x = Math.sin(t * 2.4 + p.userData.ph * 6) * 0.12; }); };
 // street background life: the paletas vendor, a passer-by, the taxi, the bus
@@ -373,14 +374,16 @@ function draw(t) {
     fc(PAB, t, 'surprise', 1, 'neutral', {at: camera.position, tw: {eyeS: 1.2 + 0.15 * fr, pup: 0.5, sweat: fr}}); PAB.lookAt(camera.position, 0.4);
     const h = headW(PAB); cam([h.x + 0.35, h.y + 0.02, h.z - lerp(2.25, 1.95, q)], [h.x, h.y - 0.28, h.z], 40, 0.004, t); return; }
   // ---------------------------------------------------------------- C2 the bear hug: Raúl lifts Pablo off the ground and spins him (plaza, Alameda behind)
-  if (t < C3) { streetLife(t); sunAt(v3(0, 1, 0), 6, [0.5, 1.1, -0.7]); const q = smooth(C2, C3, t), up = smooth(C2, C2 + 0.25, t); const spin = Math.sin((t - C2) * 3.4) * 0.35;
-    put(RAU, 0, -0.5, 0 + spin).stand(t, {seed: 9}); RAU.spine.rotation.x -= 0.25 * up; RAU.body.position.y = 0.03 * Math.abs(Math.sin(t * 9));
-    const fw = v3(Math.sin(spin), 0, Math.cos(spin)); put(PAB, -0.5 * Math.sin(spin) + fw.x * 0.42, -0.5 + fw.z * 0.42, Math.PI + spin, 0.85 * up).stand(t); PAB.legL.fk(-0.5, -0.1, 0.9 + 0.5 * Math.sin(t * 14)); PAB.legR.fk(-0.3, 0.1, 1.1 + 0.5 * Math.cos(t * 14));
-    PAB.armL.fk(-2.6, -0.5, 0.5 + 0.3 * Math.sin(t * 16)); PAB.armR.fk(-2.5, 0.5, 0.4 + 0.3 * Math.cos(t * 16)); PAB.handL.pose('open'); PAB.handR.pose('open'); PAB.root.updateMatrixWorld(true);
-    RAU.armL.reach(PAB.body.localToWorld(v3(0.27, PAB.dims.hipY - 0.12, -0.02))); RAU.armR.reach(PAB.body.localToWorld(v3(-0.27, PAB.dims.hipY - 0.12, -0.02))); RAU.handL.pose('open'); RAU.handR.pose('open');
-    fc(RAU, t, 'laugh', 1, 'joy', {talk: 0}); RAU.head.rotation.z += 0.5; RAU.head.rotation.x += 0.15;
-    fc(PAB, t, 'panic', 1, 'fear', {at: camera.position, tw: {sweat: 1}}); PAB.lookAt(camera.position, 0.5);
-    cam([lerp(-2.7, -2.3, q), 2.45, lerp(-4.4, -4.0, q)], [-0.1, 2.2, -0.2], 44, 0.006, t); return; }
+  if (t < C3) { streetLife(t); sunAt(v3(0, 1, 0), 6, [0.5, 1.1, -0.7]); const q = smooth(C2, C3, t), up = 0.6 + 0.4 * smooth(C2, C2 + 0.2, t); const spin = Math.sin((t - C2) * 3.4) * 0.22;
+    put(RAU, 0, -0.5, spin).stand(t, {seed: 9}); RAU.spine.rotation.x -= 0.25 * up; RAU.body.position.y = 0.03 * Math.abs(Math.sin(t * 9));
+    const fw = v3(Math.sin(spin), 0, Math.cos(spin)); put(PAB, fw.x * 0.42, -0.5 + fw.z * 0.42, 1.8 + spin, 0.85 * up).stand(t); PAB.legL.fk(-0.5, -0.1, 0.9 + 0.5 * Math.sin(t * 14)); PAB.legR.fk(-0.3, 0.1, 1.1 + 0.5 * Math.cos(t * 14));
+    PAB.armL.fk(-2.55 + 0.2 * Math.sin(t * 16), -0.75, 0.45); PAB.armR.fk(-2.85, 0.6, 0.35 + 0.3 * Math.cos(t * 16)); PAB.handL.pose('grip'); PAB.handR.pose('open'); PAB.root.updateMatrixWorld(true);
+    inHand(CUP, PAB, 'L', null, 0.04); CUP.rotation.set(0.3 * Math.sin(t * 13), 0, 0.55 * Math.sin(t * 16)); CUP.updateMatrixWorld(true); SLOSH.visible = true; const cpt = CUP.localToWorld(v3(0, 0.13, 0));
+    SLOSH.children.forEach((d, j) => { const u = ((t - C2) * 2.3 + j / SLOSH.children.length) % 1, tau = u * 0.5, a = j * 2.4; d.position.set(cpt.x + Math.cos(a) * 0.7 * tau, cpt.y + (1.3 + 0.3 * (j % 2)) * tau - 4.9 * tau * tau, cpt.z + Math.sin(a) * 0.7 * tau); d.scale.setScalar(Math.max(0.01, 1 - u)); });
+    RAU.armL.reach(PAB.body.localToWorld(v3(0, PAB.dims.hipY - 0.1, -0.2))); RAU.armR.reach(PAB.body.localToWorld(v3(0, PAB.dims.hipY - 0.1, 0.22))); RAU.handL.pose('open'); RAU.handR.pose('open');
+    fc(RAU, t, 'laugh', 1, 'joy', {talk: 0, tw: {lidU: 0.92, lidL: 0.9}}); RAU.head.rotation.z += 0.3; RAU.head.rotation.y += 0.4; RAU.head.rotation.x -= 0.18;
+    fc(PAB, t, 'panic', 1, 'fear', {at: camera.position, tw: {sweat: 1}}); PAB.lookAt(camera.position, 0.6);
+    cam([lerp(3.95, 3.55, q), lerp(2.55, 2.6, q), lerp(2.25, 1.9, q)], [0.05, 2.28, -0.3], 44, 0.006, t); return; }
   // ---------------------------------------------------------------- C3 ECU: the eyes, darting, sweat (Raúl's hands on his shoulders)
   if (t < C4) { streetLife(t); sunAt(v3(0, 1, 0), 5, [0.5, 1.1, -0.7]); const q = smooth(C3, C4, t);
     put(PAB, 0, 0, Math.PI).stand(t, {seed: 4}); PAB.root.position.x += Math.sin(t * 31) * 0.006;
@@ -543,7 +546,7 @@ function overlays(t) {
   if (t < C1) ono(t, 0.0, C1, 760, 1380, '¡¡PABLO!!', {size: 128, rot: 0.1, col: '#ffd21a'});
   if (t >= C1 && t < C2) { ono(t, C1 + 0.05, C2, 330, 1320, '¡!', {size: 150, rot: -0.15, col: '#ff4d5e'}); }
   darkPill(fx, t, C2 + 0.05, C3 - 0.03, 'CDMX · BELLAS ARTES · 12:04', {x: 60, y: 480, dot: '#ff3d8b', size: 40});
-  if (t >= C2 && t < C3) ono(t, C2 + 0.1, C3, 780, 1450, '¡ABRAZO!', {size: 96, rot: 0.12, col: '#ff7ab8'});
+  if (t >= C2 && t < C3) ono(t, C2 + 0.1, C3, 270, 1330, '¡ABRAZO!', {size: 96, rot: -0.12, col: '#ff7ab8'});
   if (t >= C3 && t < C4) { ono(t, C3 + 0.15, C4, 820, 1420, '¿¿…??', {size: 120, rot: 0.12, col: '#ffffff'}); }
   // ideal
   dream(t, C5, C6); darkStamp(fx, t, ws(20) + 0.02, C6 - 0.02, '«¡HOMBRE, TÚ!»', 'good', {y: 1440, size: 78, rot: -0.06});
