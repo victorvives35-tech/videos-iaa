@@ -424,8 +424,8 @@ function draw(t) {
     sunAt(v3(0, 10, -6), 30, [30, 30, 20]);
   } else if (t < S7) { // ---------------- S6: the photographer's phone: a tourist does «the Cristo pose»... while the real one lowers its arm ----------------
     const k = (t - S6) / (S7 - S6); extrasAt(t); heroWave(t); friendsAt(t);
-    const pp = poser.root.position, u = v3(-9.0 - pp.x, 0, 12.0 - pp.z).normalize(), c = pp.clone().addScaledVector(u, lerp(4.4, 4.0, k)).setY(0.45); cp = [c.x, c.y, c.z];
-    const az = Math.atan2(-u.x * 0.6 + (PED.x - c.x) / 30 * 0.4, -u.z * 0.6 + (PED.z - c.z) / 30 * 0.4); lk = lookUp(c, az, lerp(0.68, 0.72, k)); f = 84;
+    const pp = poser.root.position, u = v3(-9.0 - pp.x, 0, 12.0 - pp.z).normalize(), c = pp.clone().addScaledVector(u, lerp(3.1, 2.8, k)).setY(0.3); cp = [c.x, c.y, c.z];
+    const az = Math.atan2(-u.x * 0.6 + (PED.x - c.x) / 30 * 0.4, -u.z * 0.6 + (PED.z - c.z) / 30 * 0.4); lk = lookUp(c, az, lerp(0.7, 0.73, k)); f = 86;
     sunAt(v3(-3, 4, -6), 20);
   } else if (t < S8) { // ---------------- S7: the kind face looking down at the girl; 635 T ----------------
     const k = (t - S7) / (S8 - S7); head.updateMatrixWorld(true); const hp = head.getWorldPosition(new THREE.Vector3());
