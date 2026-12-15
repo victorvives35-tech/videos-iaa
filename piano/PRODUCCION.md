@@ -228,7 +228,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `audios` (#127) «Audios a x2» — súper simple: escuchas los audios a x2 y te cae un altavoz de 8 t en el Obelisco de Buenos Aires; remate «te mueres el doble de rápido». — ENTREGADO (15-dic, 13,3 s, 16 planos)
 - **Aprobadas el 15-dic-2026 (2.ª tanda)** (el usuario marcó 2 de 4; no marcadas: «Bostezo contagioso», «Auriculares enredados»):
   - `saludo` (#128) «Saludo equivocado» — súper simple: saludas a alguien que no te saludaba a ti y te da un manotazo el Cristo Redentor (635 t); 97 %; remate: el Cristo tampoco te saludaba a ti. — ENTREGADO (15-dic, 14,1 s, 14 planos)
-  - `movil` (#129) «Móvil en la cara» — «la mayoría lo hace MAL»: 200 g desde 30 cm ×3 por noche = 1.095 golpes al año; casco, airbag, red de circo; giro: suena, es tu madre a las 3:00… desde la habitación de al lado. — EN CURSO
+  - `movil` (#129) «Móvil en la cara» — «la mayoría lo hace MAL»: 200 g desde 30 cm ×3 por noche = 1.095 golpes al año; casco, airbag, red de circo; giro: suena, es tu madre a las 3:00… desde la habitación de al lado. — ENTREGADO (15-dic, 22,3 s, 12 planos)
 - **Aprobadas el 15-dic-2026 (3.ª tanda)** (el usuario marcó 2 de 4; no marcadas: «Tu perro: 5 minutos» (tráiler), «6 bolsas y te pica la nariz» (instrucciones absurdas)):
   - `nombre` (#130) «¿Cómo se llamaba?» — «te quedes sin X y sin Y»: alguien te saluda por tu nombre y no recuerdas el suyo; lo recomendable es «¡hombre, tú!» y no adivinarlo; cadena hasta el discurso de padrino en su boda. — EN CURSO
   - `sopa` (#131) «Para enfriar la sopa, NO uses esto» — Lo Que Pasa: el túnel de viento más grande del mundo (NASA Ames: 6 hélices de 12 m, 135.000 CV) en un restaurante; giro: era gazpacho. — EN CURSO

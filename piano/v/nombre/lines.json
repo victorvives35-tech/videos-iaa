@@ -1,0 +1,32 @@
+[
+ {
+  "v": "charlie",
+  "text": "[shouting] ¡PABLO!",
+  "at": 0.05,
+  "tempo": 1.0
+ },
+ {
+  "v": "harry",
+  "text": "Sabías que si alguien te saluda por tu nombre y no recuerdas el suyo, lo más recomendable es decir ¡hombre, tú! y no adivinarlo, porque hay más de veinte mil nombres.",
+  "gap": 0.1,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "Dices: ¿Javi?… y es Raúl.",
+  "gap": 0.1,
+  "tempo": 1.2
+ },
+ {
+  "v": "harry",
+  "text": "Le llamas Raúl cuarenta veces al día, te hace padrino de su boda… y en el discurso hay que decir el nombre de la novia.",
+  "gap": 0.1,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Así que, lo más probable es que te quedes sin amigo y sin tarta.",
+  "gap": 0.15,
+  "tempo": 1.12
+ }
+]
