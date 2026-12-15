@@ -494,7 +494,8 @@ window.__CUTS = CUTS;
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1.25},
   {f: 'sfx/bed.mp3', t: 0.0, v: 0.1, trim: 12.0, fadeOut: [11.5, 0.5]},
-  {f: 'sfx/bed.mp3', t: 11.6, v: 0.1, trim: END - 11.6, fadeOut: [END - 11.6 - 0.6, 0.6]},
+  {f: 'sfx/bed.mp3', t: 11.6, v: 0.1, trim: S12 - 11.6, fadeOut: [S12 - 11.6 - 0.3, 0.3]},
+  {f: 'sfx/bed.mp3', t: S12, v: 0.05, skip: S12 - 11.6, trim: END - S12, fadeOut: [END - S12 - 0.6, 0.6]},
   {f: 'sfx/snip.mp3', t: 0.0, v: 0.3, trim: 0.36, fadeOut: [0.26, 0.1]},
   {f: 'sfx/squeak.mp3', t: HOOK2 + 0.05, v: 0.18},
   {f: 'sfx/whoosh.mp3', t: HOOK2 - 0.08, v: 0.18},
@@ -516,8 +517,8 @@ window.__audio = [
   {f: 'sfx/ding.mp3', t: we(40) + 0.05, v: 0.26},
   {f: 'sfx/whoosh.mp3', t: S12 - 0.08, v: 0.18},
   {f: 'sfx/door.mp3', t: S12, v: 0.2},
-  {f: 'sfx/sizzle.mp3', t: S12 + 0.1, v: 0.12, trim: 2.95},
-  {f: 'sfx/sizzle.mp3', t: S12 + 2.95, v: 0.12, trim: END - S12 - 2.95, fadeOut: [END - S12 - 2.95 - 0.4, 0.4]},
+  {f: 'sfx/sizzle.mp3', t: S12 + 0.1, v: 0.05, trim: 2.1, fadeOut: [1.8, 0.3]},
+  {f: 'sfx/sizzle.mp3', t: S12 + 4.0, v: 0.05, trim: END - S12 - 4.0, fadeOut: [END - S12 - 4.0 - 0.4, 0.4]},
   {f: 'sfx/trombone.mp3', t: we(57) - 0.02, v: 0.32, trim: END - we(57), fadeOut: [END - we(57) - 0.15, 0.15]},
   {f: 'sfx/snip.mp3', t: RE, v: 0.3, trim: END - RE},
 ];

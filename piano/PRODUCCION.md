@@ -224,8 +224,8 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `nota` (#124) «La nota de tu crush» — ENTREGADO (14-dic, 28,8 s, 29 planos) — formato D (crush): la nota está doblada 32 veces (récord mundial: 12); cada desdoble ocupa el doble: pupitre → clase → patio → barrio → media ciudad; en el centro: «¿Me dejas un boli?».
   - `semaforo` (#125) «El señor del semáforo» — ENTREGADO (14-dic, 25,1 s, 26 planos) — formato E («¿A qué edad te diste cuenta de esto?»): Paco lleva 31 años dentro del semáforo cambiando las luces a mano; el botón solo le toca un timbre; el rojo largo es su desayuno; si pulsas demasiado, Paco sale y te toca a ti (bucle).
 - **Aprobadas el 15-dic-2026** (el usuario marcó 2 de 4; no marcadas: «Para abrir un bote, NO uses esto», «el vecino del taladro»):
-  - `puntas` (#126) «Solo las puntas» — narración directa: pides 1 cm, te cortan 14; 100.000 pelos × 14 cm = 14 km de pelo; «¡me encanta!» y propina; giro: tu madre «¿te has cortado el pelo? No se nota nada». — EN CURSO
-  - `audios` (#127) «Audios a x2» — súper simple: escuchas los audios a x2 y te cae un altavoz de 8 t en el Obelisco de Buenos Aires; remate «te mueres el doble de rápido». — EN CURSO
+  - `puntas` (#126) «Solo las puntas» — narración directa: pides 1 cm, te cortan 14; 100.000 pelos × 14 cm = 14 km de pelo; «¡me encanta!» y propina; giro: tu madre «¿te has cortado el pelo? No se nota nada». — ENTREGADO (15-dic, 19,6 s, 19 planos)
+  - `audios` (#127) «Audios a x2» — súper simple: escuchas los audios a x2 y te cae un altavoz de 8 t en el Obelisco de Buenos Aires; remate «te mueres el doble de rápido». — ENTREGADO (15-dic, 13,3 s, 16 planos)
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
