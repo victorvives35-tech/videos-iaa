@@ -39,12 +39,15 @@ const TAP = 0.34;                   // thumb taps x2 (hook)
 const S2 = ws(3) - 0.05;            // "audios a velocidad por dos": walking, phone at the ear, Obelisco behind
 const S3 = ws(8) - 0.05;            // "y te cae encima": low angle, the speaker swaying above/behind her
 const S4 = ws(12) - 0.05;           // "un altavoz de ocho": the speaker itself, 8 T card
-const SNAP = ws(16) + 0.02;         // "toneladas": the straps tear
-const S4b = SNAP - 0.14;            // ECU of the straps
+const LURCH1 = ws(16) + 0.04;       // "toneladas": the straps start to fray (¡CRIC!), the speaker lurches down
+const S4b = LURCH1 - 0.16;          // ECU of the fraying straps
+const LURCH2 = ws(21);              // "Buenos": second lurch (general shot)
+const SNAP = ws(29) + 0.06;         // "probabilidades": the straps really snap (¡CRAC!)
+const S7a = SNAP + 0.24;            // overhead: the shadow grows
 const S5 = ws(17) - 0.05;           // "en el Obelisco de Buenos Aires": general, it falls behind her
 const S6 = ws(23) - 0.05;           // "hay un cien": tango couple frozen
 const S6b = ws(25) + 0.1;           // "por cien de": kiosk vendor + dog walker
-const S7 = ws(29) - 0.05;           // "probabilidades": top-down, the shadow grows
+const S7 = ws(29) - 0.05;           // "probabilidades": ECU, the straps snap
 const S7b = ws(30) - 0.05;          // "de que": CU, she looks up, too late
 const S8 = ws(33) - 0.1;            // "mueras": side, it lands
 const IMPACT = we(33) + 0.03;
@@ -54,6 +57,12 @@ const S10b = ws(39) - 0.1;          // "doble de rápido": CU soul in the sky, s
 const END = we(41) + 0.85;
 const RE = END - 0.45;              // loop: replays the hook
 const CTA0 = RE - 1.0;
+const LURCH3 = S6b + 0.12;          // third lurch (vendor / dogs shot)
+const FALL0 = SNAP + 0.1, Y0 = 9.6 - 1.5;   // after the snap it falls continuously from 8.1 m to the ground at IMPACT
+const fallY = t => t < FALL0 ? Y0 : Y0 * (1 - Math.pow(clamp((t - FALL0) / (IMPACT - FALL0)), 1.6));
+const jolt = (t, t0, amt) => t < t0 ? 0 : amt * (1 - Math.exp(-(t - t0) * 14) * Math.cos((t - t0) * 22));
+const lurch = t => jolt(t, LURCH1, 0.6) + jolt(t, LURCH2, 0.5) + jolt(t, LURCH3, 0.4);
+const fray = t => 0.55 * clamp((t - LURCH1 + 0.2) / 0.3) + 0.2 * clamp((t - LURCH2 + 0.1) / 0.2) + 0.25 * clamp((t - LURCH3 + 0.1) / 0.2);
 const ff = t => t < IMPACT ? t : IMPACT + (t - IMPACT) * 2;   // fast-forward clock after the impact
 
 // ============================================================ WORLD: AVENIDA 9 DE JULIO ============================================================
@@ -218,9 +227,12 @@ const crT = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.stroke
 const cracks = flat(12, 12, new THREE.MeshBasicMaterial({map: crT, transparent: true, depthWrite: false}), 0, 0.11, 0); cracks.renderOrder = 2;
 const dust = []; for (let i = 0; i < 12; i++) dust.push(sph(0.7, new THREE.MeshStandardMaterial({color: '#f4e4cc', roughness: 1, transparent: true, opacity: 0.85, depthWrite: false}), 0, -50, 0, scene, false));
 // hanging pose: rig at (rx, 0, rz), sway angle a around z
-function hang(rx, rz, a) { rig.position.set(rx, 0, rz); pend.rotation.z = a; spk.rotation.set(0, 0, a); pend.updateMatrixWorld(true);
-  spk.position.copy(pend.localToWorld(v3(0, -SPKD, 0))); }
-function strapsWhole() { UP.forEach(u => { u.m.rotation.z = u.s * SA; u.fib.scale.setScalar(0.001); }); LO.forEach(l => { l.m.rotation.z = l.s * SA; l.fib.scale.setScalar(0.001); }); }
+function hang(rx, rz, a, d = 0) { rig.position.set(rx, 0, rz); pend.rotation.z = a; spk.rotation.set(0, 0, a); pend.updateMatrixWorld(true);
+  spk.position.copy(pend.localToWorld(v3(0, -SPKD - d, 0))); }
+function strapsWhole() { UP.forEach(u => { u.m.rotation.z = u.s * SA; u.m.scale.set(1, 1, 1); u.fib.scale.setScalar(0.001); }); LO.forEach(l => { l.m.rotation.z = l.s * SA; l.m.scale.set(1, 1, 1); l.fib.scale.setScalar(0.001); }); }
+// fraying: the speaker has slid d lower, the straps stretch to keep joined at the middle, get thinner and sprout broken fibres
+function strapsFray(d, fr) { const vy = 1.395 + d / 2, L = Math.hypot(0.8, vy), th = Math.atan2(0.8, vy);
+  [...UP, ...LO].forEach(o => { o.m.rotation.z = o.s * th; o.m.scale.set(1 - 0.35 * fr, L / SLEN, 1); o.fib.scale.setScalar(fr > 0.01 ? 0.4 + 0.8 * fr : 0.001); }); }
 function strapsTorn(q, flop = 1) { UP.forEach(u => { u.m.rotation.z = u.s * (SA + 1.9 * (1 - Math.exp(-q * 7)) + 0.35 * Math.sin(q * 16) * Math.exp(-q * 3)); u.fib.scale.setScalar(1); });
   LO.forEach(l => { l.m.rotation.z = l.s * (SA + flop * (0.7 + 0.5 * Math.sin(q * 11))); l.fib.scale.setScalar(1); }); }
 function shadowAt(x, z, hgt, base = 0.6) { spkShadow.visible = true; const k = clamp(1 - hgt / 16); spkShadow.position.set(x, 0.12, z); spkShadow.scale.set(5.6 * (0.55 + 0.6 * k), 4.2 * (0.55 + 0.6 * k), 1); spkShadow.material.opacity = base * (0.25 + 0.75 * k); }
@@ -342,7 +354,7 @@ function draw(t) {
     phone.updateMatrixWorld(true); const bw = phone.localToWorld(BTN.clone()), nrm = v3(0, 0, 1).applyQuaternion(phone.getWorldQuaternion(_Q));
     const press = Math.exp(-Math.pow((t - TAP) / 0.06, 2)); phone.position.addScaledVector(nrm, -0.025 * press); hero.handR.pose('grip');
     tapW = bw;
-    hero.lookAt(phone.position, 0.85); hero.face.set(t < TAP ? 'sleepy' : 'joy', 1); if (t >= TAP) hero.face.tweak({mOpen: 0.25 + 0.15 * Math.sin(t * 30)}); hero.face.anim(t);
+    hero.lookAt(phone.position, 0.6); if (t < TAP) { hero.face.set('surprise', 0.55, 'joy'); hero.face.tweak({lidU: 0, eyeS: 1.15, mOpen: 0.35}); } else { hero.face.set('joy', 1); hero.face.tweak({lidU: 0, lidL: 0.15, eyeS: 1.12, mOpen: 0.3 + 0.15 * Math.sin(t * 30)}); } hero.face.anim(t);
     hang(2.6, -45, 0.05 * Math.sin(t * 1.6)); sunAt(v3(0, 1.4, zh), 6, [-10, 22, 16]);
     tango(t, 3.6, -10, 0.3, 'dance');
   } else if (t < S3) { // ---------------- S2: walking toward camera, phone at the ear, grooving to the squeaky audio; Obelisco behind ----------------
@@ -359,26 +371,22 @@ function draw(t) {
     const k = (t - S4) / (S4b - S4); hero.root.visible = false; phone.visible = false;
     const a = 0.17 * Math.sin((t - S3) * 4.2 + 0.4); hang(0, -8, a);
     cp = [lerp(9.8, 9.2, k), 10.4, lerp(0.6, 0.0, k)]; lk = [0.2, 12.9, -8]; f = 44; sunAt(v3(0, 12, -8), 10, [-10, 26, 16]);
-  } else if (t < S5) { // ---------------- S4b: ECU of the straps: they tear — ¡CRAC! — and the speaker drops out of frame ----------------
-    hero.root.visible = false; phone.visible = false; const q = t - SNAP;
-    const a = 0.17 * Math.sin((Math.min(t, SNAP) - S3) * 4.2 + 0.4); hang(0, -8, a);
-    const hq = Math.max(0, q - 0.2); if (q >= 0) { strapsTorn(q); spk.position.y -= 20 * hq * hq + 0.8 * hq; spk.rotation.z += 0.4 * hq; pend.position.y = PIV + 0.25 * Math.sin(q * 14) * Math.exp(-q * 4); }
-    else { const st = clamp((t - S4b) / 0.14); UP.forEach(u => u.m.scale.set(1 - 0.25 * st, 1 + 0.05 * st, 1)); LO.forEach(l => l.m.scale.set(1 - 0.25 * st, 1 + 0.05 * st, 1)); }
-    cp = [4.2, 14.0, -1.5]; lk = [0.0, 15.6 - 3.2 * Math.min(1, hq * 1.6), -8]; f = 40; sunAt(v3(0, 16, -8), 6, [-10, 26, 16]); shake = q >= 0 ? 0.06 * Math.exp(-q * 6) : 0.01;
+  } else if (t < S5) { // ---------------- S4b: ECU of the straps: they only FRAY — fibres pop, ¡CRIC!, the speaker lurches down a bit ----------------
+    hero.root.visible = false; phone.visible = false; const q = t - LURCH1, d = lurch(t);
+    const a = 0.17 * Math.sin((t - S3) * 4.2 + 0.4); hang(0, -8, a, d); strapsFray(d, fray(t)); pend.position.y = PIV;
+    cp = [4.2, 14.0, -1.5]; lk = [0.0, 15.5 - 0.5 * d, -8]; f = 40; sunAt(v3(0, 16, -8), 6, [-10, 26, 16]); shake = q >= 0 ? 0.05 * Math.exp(-q * 6) : 0.008;
   } else if (t < S6) { // ---------------- S5: general, low and frontal: she walks toward us, the speaker plunges behind her, the Obelisco in the middle ----------------
     const k = (t - S5) / (S6 - S5), zh = -0.9 + (t - S5) * 0.55; hero.root.position.set(0, 0, zh); hero.walk(t, {speed: 1.8}); phoneToEar(hero);
     hero.head.rotation.z += Math.sin(t * 15) * 0.1; hero.lookAt(camera.position, 0.3); hero.face.set('joy', 1); hero.face.anim(t);
-    hang(0, -9, 0); strapsTorn(1.5); const fk = k; spk.position.set(lerp(-1.8, -0.6, fk), lerp(7.2, 3.4, fk * fk), lerp(-7, -4.4, fk)); spk.rotation.set(0.1 * fk, 0, -0.25 + 0.3 * fk);
-    rig.position.set(0, 0, -11); pend.rotation.z = 0; pend.position.y = PIV;
-    shadowAt(spk.position.x, spk.position.z + 1.0, spk.position.y, 0.5);
-    cp = [1.3, 0.8, zh + 7.4]; lk = [0.0, 4.3, zh - 6]; f = 58; sunAt(v3(0, 2, zh - 2), 12, [-10, 26, 16]);
+    const d = lurch(t); hang(0, zh - 14, 0.12 * Math.sin((t - S3) * 4.2 + 0.4), d); strapsFray(d, fray(t));
+    cp = [1.3, 0.8, zh + 7.4]; lk = [0.0, 4.3, zh - 6]; f = 58; sunAt(v3(0, 2, zh - 2), 12, [-10, 26, 16]); shake = t > LURCH2 ? 0.03 * Math.exp(-(t - LURCH2) * 6) : 0;
     tango(t, 3.7, zh - 2.6, -0.5, 'dance'); kioskAt(-4.3, zh - 4.5, 0.6);
   } else if (t < S6b) { // ---------------- S6a: the tango couple frozen mid-dip, looking up in horror ----------------
-    hero.root.visible = false; phone.visible = false; hang(0, -9, 0); strapsTorn(1.5); spk.position.set(-1.2, 8.5, -4); spk.rotation.set(0.1, 0, 0.05);
+    hero.root.visible = false; phone.visible = false; { const d = lurch(t); hang(0, 0, 0.1 * Math.sin((t - S3) * 4.2 + 0.4), d); strapsFray(d, fray(t)); }
     tango(t, 3.0, 3.0, 0, 'dip');
     cp = [3.0, 1.05, 10.4]; lk = [3.45, 2.0, 3.0]; f = 46; sunAt(v3(3, 1, 3), 6, [-10, 22, 16]); shake = 0.006;
   } else if (t < S7) { // ---------------- S6b: the kiosk vendor drops his newspaper; the dog walker and his dogs look up, barking ----------------
-    hero.root.visible = false; phone.visible = false; hang(0, -9, 0); strapsTorn(1.5); spk.position.set(-1.5, 8.0, -4); spk.rotation.set(0.1, 0, 0.05);
+    hero.root.visible = false; phone.visible = false; { const d = lurch(t); hang(0, 0, 0.1 * Math.sin((t - S3) * 4.2 + 0.4), d); strapsFray(d, fray(t)); }
     const k = (t - S6b) / (S7 - S6b); kioskAt(-3.4, 3.2, 0.35);
     vendor.root.visible = true; vendor.root.position.set(-2.95, 0, 4.3); vendor.root.rotation.y = 0.55; vendor.stand(t); vendor.spine.rotation.x -= 0.15; vendor.lookAt(v3(0, 12, 11), 0.95); vendor.face.set('surprise', 1); vendor.face.tweak({mOpen: 0.9}); vendor.face.anim(t);
     vendor.armL.fk(-0.4, -1.25, 0.6); vendor.armR.fk(-0.5 + 0.2 * k, 1.25, 0.4); vendor.handR.pose('open'); vendor.handL.pose('open');
@@ -386,9 +394,14 @@ function draw(t) {
     walker.root.visible = true; walker.root.position.set(-0.1, 0, 7.4); walker.root.rotation.y = 0.35; walker.stand(t); walker.spine.rotation.x -= 0.18; walker.lookAt(v3(1.5, 12, 12), 0.95); walker.face.set('fear', 1); walker.face.tweak({mOpen: 0.8, sweat: 1}); walker.face.anim(t + 2);
     walker.armR.reach(walker.root.localToWorld(v3(0.35, 0.95, 0.5))); walker.handR.pose('grip'); walker.armL.fk(-0.4, -1.6, 0.9); walker.handL.pose('open');
     dogsAt(t, 0.3, 8.3, -0.3, 'bark'); leashesTo(walker.armR);
-    cp = [1.0, 1.15, 12.6]; lk = [-1.4, 1.75, 5.2]; f = 44; sunAt(v3(-1, 1, 6), 8, [-10, 22, 16]); shake = 0.006;
+    cp = [1.0, 1.15, 12.6]; lk = [-1.4, 1.75, 5.2]; f = 44; sunAt(v3(-1, 1, 6), 8, [-10, 22, 16]); shake = 0.006 + (t > LURCH3 ? 0.04 * Math.exp(-(t - LURCH3) * 6) : 0);
+  } else if (t < S7a) { // ---------------- S7: ECU over her head: the straps really SNAP — ¡CRAC! — and it starts to fall ----------------
+    hero.root.visible = false; phone.visible = false; const q = t - SNAP, d = lurch(t);
+    const a = 0.1 * Math.sin((Math.min(t, SNAP) - S3) * 4.2 + 0.4); hang(0, 0, a, d);
+    if (q < 0) strapsFray(d, 1); else { strapsTorn(q); spk.position.y -= Y0 - fallY(t); pend.position.y = PIV + 0.25 * Math.sin(q * 14) * Math.exp(-q * 4); }
+    cp = [4.2, 14.0 - 0.9, 6.5]; lk = [0.0, 15.0 - 0.9 - 1.2 * clamp(q / 0.25), 0]; f = 40; sunAt(v3(0, 15, 0), 6, [-10, 26, 16]); shake = q >= 0 ? 0.07 * Math.exp(-q * 6) : 0.01;
   } else if (t < S7b) { // ---------------- S7a: top-down drone: the square shadow grows around her; she finally looks up ----------------
-    const k = (t - S7) / (S7b - S7); hero.root.position.set(0, 0, 0); hero.root.rotation.y = 0.2; hero.stand(t); phoneToEar(hero); hero.spine.rotation.x -= 0.1;
+    const k = (t - S7a) / (S7b - S7a); hero.root.position.set(0, 0, 0); hero.root.rotation.y = 0.2; hero.stand(t); phoneToEar(hero); hero.spine.rotation.x -= 0.1;
     hero.lookAt(v3(0, 20, 0.6), k > 0.25 ? 1 : 0.2); hero.face.set(k > 0.25 ? 'fear' : 'joy', 1); hero.face.anim(t);
     spk.visible = false; spkShadow.visible = true; { const sk = lerp(0.18, 0.95, Math.pow(k, 1.4)); spkShadow.position.set(0, 0.12, 0); spkShadow.scale.set(5.2 * sk, 4.0 * sk, 1); spkShadow.material.opacity = lerp(0.35, 0.9, k); }
     walker.root.visible = true; walker.root.position.set(-2.2 - k * 2.4, 0, 2.6 + k * 1.5); walker.root.rotation.y = -1.0; walker.walk(t, {speed: 2.6, run: 1}); walker.face.set('panic', 1); walker.face.anim(t);
@@ -398,11 +411,11 @@ function draw(t) {
   } else if (t < S8) { // ---------------- S7b: CU from below: she looks up, too late; the speaker's belly «8 T» fills the sky ----------------
     const k = (t - S7b) / (S8 - S7b); hero.root.position.set(0, 0, 0); hero.root.rotation.y = 0; hero.stand(t); phoneToEar(hero); hero.spine.rotation.x -= 0.22;
     hero.lookAt(v3(0, 12, 0.6), 1); hero.face.set('panic', 1); hero.face.tweak({mOpen: 0.9, sweat: 1}); hero.face.anim(t);
-    spk.position.set(0.1, lerp(5.8, 4.0, k), -0.3); spk.rotation.set(0.05, 0.1, 0.03); shadowAt(0, 0, spk.position.y, 0.85);
+    spk.position.set(0.1, fallY(t), -0.3); spk.rotation.set(0.05, 0.1, 0.03); shadowAt(0, 0, spk.position.y, 0.85);
     cp = [0.35, 0.5, 2.3]; lk = [0.0, 2.9, -0.35]; f = 70; sunAt(v3(0, 1.5, 0), 6, [-8, 24, 14]); shake = 0.01;
   } else { // ---------------- S8 / S9 / S10 / S10b ----------------
     const u = ff(t); rig.visible = false; strapsTorn(1.5 + (u - S8) * 0.5, 0.8);
-    if (t < IMPACT) { const k = clamp((t - S8) / (IMPACT - S8)), yb = 4.6 * (1 - k * k); spk.position.set(0, yb, 0); spk.rotation.set(0, 0.25, 0.02 * (1 - k));
+    if (t < IMPACT) { const k = clamp((t - S8) / (IMPACT - S8)), yb = fallY(t); spk.position.set(0, yb, 0); spk.rotation.set(0, 0.25, 0.02 * (1 - k));
       hero.root.position.set(0, 0, 0); hero.root.rotation.y = 0.5; hero.stand(t); phoneToEar(hero); hero.armL.fk(-2.4, -0.5, 0.6); hero.handL.pose('open'); hero.lookAt(v3(0, 10, 0), 1); hero.face.set('panic', 1); hero.face.tweak({mOpen: 1}); hero.face.anim(t);
       const sq = clamp(yb / hero.dims.height); if (sq < 1) { hero.root.scale.set(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6); }
       shadowAt(0, 0, yb, 0.9);
@@ -462,9 +475,12 @@ function audioCard(t, t0, t1, x, y, s = 1) { if (t < t0 || t > t1) return; const
   for (let i = 0; i < 9; i++) { const hh = 10 + Math.abs(Math.sin(i * 1.3 + t * 26)) * 30; fx.fillStyle = '#3fe08a'; fx.fillRect(-w / 2 + 34 + i * 13, 40 - hh / 2, 7, hh); }
   fx.font = '800 50px B'; fx.fillStyle = '#9a95c8'; fx.fillText('7:42', -w / 2 + 170, 44); const sw = clamp((t - t0 - 0.25) / 0.2); fx.strokeStyle = '#ff4d5e'; fx.lineWidth = 8; fx.beginPath(); fx.moveTo(-w / 2 + 164, 42); fx.lineTo(-w / 2 + 164 + 112 * sw, 42); fx.stroke();
   if (sw >= 1) { fx.fillStyle = '#ffffff'; fx.fillText('→', -w / 2 + 290, 44); fx.fillStyle = '#ffd21a'; fx.fillText('3:51', -w / 2 + 344, 44); } fx.restore(); }
-function crac(t, t0) { const q = t - t0; if (q < 0 || q > 0.55) return; const p = clamp(q / 0.1), out = clamp((0.55 - q) / 0.15), s = easeOutBack(p) * out; fx.save(); fx.translate(760, 1180); fx.rotate(0.12); fx.scale(s, s);
+function speedLines(t, a = 0.3) { const j = Math.floor(t * 30); fx.save(); fx.translate(W / 2, H * 0.5); fx.fillStyle = `rgba(255,255,255,${a})`;
+  for (let i = 0; i < 46; i++) { const ang = i / 46 * Math.PI * 2 + rnd(i + j * 3) * 0.08, r0 = 560 + rnd(i * 7 + j) * 320, w = 0.006 + rnd(i * 3) * 0.008;
+    fx.beginPath(); fx.moveTo(Math.cos(ang - w) * 1500, Math.sin(ang - w) * 1500); fx.lineTo(Math.cos(ang) * r0, Math.sin(ang) * r0); fx.lineTo(Math.cos(ang + w) * 1500, Math.sin(ang + w) * 1500); fx.fill(); } fx.restore(); }
+function crac(t, t0, txt = '¡CRAC!', sc = 1, x = 760, y = 1180) { const q = t - t0; if (q < 0 || q > 0.55) return; const p = clamp(q / 0.1), out = clamp((0.55 - q) / 0.15), s = easeOutBack(p) * out * sc; fx.save(); fx.translate(x, y); fx.rotate(0.12); fx.scale(s, s);
   fx.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 130 : 200; fx.lineTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 0.75); } fx.closePath(); fx.fillStyle = '#ffd21a'; fx.fill(); fx.lineWidth = 12; fx.strokeStyle = '#1a1a2e'; fx.stroke();
-  fx.font = '800 104px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = 16; fx.lineJoin = 'round'; fx.strokeText('¡CRAC!', 0, 8); fx.fillStyle = '#ff3d3d'; fx.fillText('¡CRAC!', 0, 8); fx.restore(); }
+  fx.font = '800 104px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = 16; fx.lineJoin = 'round'; fx.strokeText(txt, 0, 8); fx.fillStyle = '#ff3d3d'; fx.fillText(txt, 0, 8); fx.restore(); }
 function ffBadge(t) { if (t < IMPACT + 0.03 || t >= RE) return; const p = clamp((t - IMPACT - 0.03) / 0.15), s = easeOutBack(p); fx.save(); fx.translate(W - 44, 150); fx.scale(s, s);
   const blink = Math.sin(t * 14) > -0.3; fx.font = '800 64px B'; const txt = '▶▶ x2', w = fx.measureText(txt).width + 64; fx.fillStyle = 'rgba(8,6,30,.45)'; crr(fx, -w + 8, -46 + 10, w, 92, 24); fx.fill();
   fx.fillStyle = '#171a45'; crr(fx, -w, -46, w, 92, 24); fx.fill(); fx.lineWidth = 7; fx.strokeStyle = '#ffd21a'; crr(fx, -w, -46, w, 92, 24); fx.stroke();
@@ -473,11 +489,12 @@ function vhs(t) { if (t < IMPACT + 0.1 || t >= RE) return; fx.save(); for (let i
 function overlays(t) {
   topShade();
   ripple(t);
-  whip(t - S2, 1); whip(t - S3, -1); whip(t - S5, 1); whip(t - S6, -1); whip(t - S6b, 1); whip(t - S7, -1); whip(t - S8, 1); whip(t - S10, -1);
+  whip(t - S2, 1); whip(t - S3, -1); whip(t - S5, 1); whip(t - S6, -1); whip(t - S6b, 1); whip(t - S7, -1); whip(t - S7a, 1); whip(t - S8, 1); whip(t - S10, -1);
   audioCard(t, S2 + 0.05, S3 - 0.02, 285, 540, 0.95);
   if (t >= S3 && t < S4) darkPill(fx, t, S3, S4, 'AV. 9 DE JULIO · BUENOS AIRES', {x: 330, y: 1440, dot: '#c58bff'});
   dataCard(fx, t, ws(13), S4b + 0.05, 8, {label: 'ALTAVOZ', unit: 'T', sub: '= 8.000 KG', from: 0, dur: 0.55, x: 330, y: 1330, size: 140});
-  crac(t, SNAP);
+  crac(t, LURCH1, '¡CRIC!', 0.62, 790, 1150); crac(t, SNAP);
+  if (t >= S7a && t < IMPACT) speedLines(t, t < S8 ? 0.22 : 0.3);
   if (t >= S5 && t < S6) darkPill(fx, t, S5 + 0.05, S6, 'OBELISCO · 67,5 m', {x: 44, y: 1440, dot: '#ffd21a'});
   dataCard(fx, t, S6b, S7b - 0.02, 100, {label: 'PROBABILIDAD', unit: '%', from: 0, dur: 0.5, x: 330, y: 570, color: '#ff4d5e', size: 120});
   ffBadge(t); vhs(t);
@@ -491,12 +508,16 @@ window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: t => 
 window.__TOTAL = +END.toFixed(2);
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1},
-  {f: 'sfx/bandoneon.mp3', t: 0.0, v: 0.15, trim: SNAP + 0.02},
+  {f: 'sfx/bandoneon.mp3', t: 0.0, v: 0.15, trim: LURCH1 + 0.02},
   {f: 'sfx/traffic.mp3', t: 0.0, v: 0.13, fadeOut: [4.4, 0.6]},
   {f: 'sfx/traffic.mp3', t: 4.7, v: 0.09, trim: IMPACT - 4.7, fadeOut: [IMPACT - 5.0, 0.3]},
   {f: 'sfx/tap.mp3', t: TAP - 0.21, v: 0.3},
   {f: 'sfx/chipmunk.mp3', t: TAP + 0.02, v: 0.11, trim: S4 - TAP, fadeOut: [S4 - TAP - 0.4, 0.4]},
   {f: 'sfx/creak.mp3', t: S3 + 0.05, v: 0.22},
+  {f: 'sfx/fray.mp3', t: LURCH1 - 0.6, v: 0.4},
+  {f: 'sfx/creak.mp3', t: LURCH1 - 0.05, v: 0.2, trim: 1.2, fadeOut: [0.9, 0.3]},
+  {f: 'sfx/creak.mp3', t: LURCH2 - 0.1, v: 0.15, trim: 1.0, fadeOut: [0.7, 0.3]},
+  {f: 'sfx/fray.mp3', t: LURCH3 - 0.6, v: 0.3},
   {f: 'sfx/snap.mp3', t: SNAP - 0.01, v: 2.4},
   {f: 'sfx/whoosh.mp3', t: SNAP + 0.25, v: 0.2},
   {f: 'sfx/gasp.mp3', t: S6, v: 0.16},

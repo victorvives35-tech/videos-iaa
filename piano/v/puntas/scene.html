@@ -117,7 +117,7 @@ function poster(kind, bg) { return canvasTex(200, 280, (g, w, h) => { g.fillStyl
 const SH1 = kitAdd(K.wallShelf({w: 1.1, color: '#fff1dc', seed: 3}), SALK, 0.38, 2.0, -2.49); const SH2 = kitAdd(K.wallShelf({w: 0.9, color: '#fff1dc', seed: 6}), SALK, 2.1, 2.15, -2.49);
 const CLK = kitAdd(K.clock({r: 0.24, rim: '#ff5d7a'}), SALK, -0.7, 2.25, -2.49); if (CLK.set) CLK.set(10, 12);
 kitAdd(K.plant({h: 1.3, pot: '#ff8a3d'}), SALK, 2.55, 0, -2.1);
-kitAdd(K.ceilingLamp({shade: '#ffc928', drop: 0.4}), SALK, -0.9, 3, 0.2); kitAdd(K.ceilingLamp({shade: '#ff5d7a', drop: 0.4}), SALK, 1.2, 3, -1.0);
+const LAMPS = [kitAdd(K.ceilingLamp({shade: '#ffc928', drop: 0.4}), SALK, -0.9, 3, 0.2), kitAdd(K.ceilingLamp({shade: '#ff5d7a', drop: 0.4}), SALK, 1.2, 3, -1.0)];
 kitAdd(K.coatRack({coat: '#ff8a3d', hat: '#2fb3a8'}), SALK, -2.6, 0, 2.05);
 // hood dryer (retro): stand behind the granny's seat, dome over her head
 const DRY = grp(SAL); { DRY.position.set(3.3, 0, -1.35); DRY.rotation.y = -Math.PI / 2; cyl(0.32, 0.36, 0.06, CHROME, 0, 0.03, -0.55, DRY, 24); cyl(0.04, 0.04, 1.9, CHROME, 0, 0.98, -0.55, DRY, 10);
@@ -298,7 +298,7 @@ const REST = (() => { seatTU(0); TU.root.updateMatrixWorld(true); return MANE.bl
 const HEADC = headW(TU);
 const FLY = MANE.blobs.map((b, i) => { const s = b === MANE.lock ? [0.7, 2.4, 0.7] : b.userData.s; const r = b === MANE.lock ? TU.dims.headR * 0.2 : b === MANE.blobs[NB - 1] ? TU.dims.headR * 0.5 : b.userData.r;
   const m = sph(r, i % 3 ? HAIR1 : HAIR2, 0, 0, 0, SAL, s[0], s[1] * (b === MANE.blobs[NB - 1] ? 1 : 1), s[2], 12); m.visible = false;
-  const out = REST[i].clone().sub(HEADC); out.y = 0; out.normalize(); const sp = 1.2 + rnd(i + 4) * 1.6; m.userData.v = v3(out.x * sp + (rnd(i + 8) - 0.5), 1.4 + rnd(i + 2) * 2.2, out.z * sp + (rnd(i + 6) - 0.5)); return m; });
+  const out = REST[i].clone().sub(HEADC); out.y = 0; out.x = Math.abs(out.x) + 0.3; out.normalize(); const sp = 1.2 + rnd(i + 4) * 1.6; m.userData.v = v3(out.x * sp + (rnd(i + 8) - 0.5), 1.4 + rnd(i + 2) * 2.2, out.z * sp + (rnd(i + 6) - 0.5)); return m; });
 function hair(t) { // the mane (local) + flying clumps (world) + floor pile
   const cutLook = t >= S4; CUT.visible = cutLook; MANE.visible = true; const g = 7.5;
   MANE.blobs.forEach((b, i) => { const gone = t >= CUTT[i]; b.visible = !gone; const f = FLY[i];
@@ -309,7 +309,7 @@ function hair(t) { // the mane (local) + flying clumps (world) + floor pile
   if (t < S4) FLY.forEach(f => f.visible = false); }
 function hideAll(t) { ALL.forEach(a => a.root.visible = false); [SAL, STR, HOME, SCR, SCL, SCBIG, CLIP, HMIR, RULER, NOTE, SPOON, POTATO, PEEL, KNIFE, BAG].forEach(o => o.visible = false);
   FLY.forEach(f => f.visible = false); CAPE.visible = true; CUT.tuft.rotation.set(0, 0, 0); CUT.tuft.scale.setScalar(1); FOAMG.visible = true; KD.leaf.rotation.y = 0; FAC.door.rotation.y = 0;
-  scene.background = new THREE.Color('#2b2540'); hemi.intensity = 1.18; sun.intensity = 2.6; ROOM.ceiling.visible = true; POLET.offset.y = -t * 0.6; }
+  scene.background = new THREE.Color('#2b2540'); hemi.intensity = 1.18; sun.intensity = 2.6; ROOM.ceiling.visible = true; LAMPS.forEach(l => l.visible = true); POLET.offset.y = -t * 0.6; }
 function salon(t, sunDir = [0.6, 1.2, 0.8]) { SAL.visible = true; hair(t); sunAt(v3(0, 1.2, 0), 6, sunDir); }
 function bgSalon(t) { // granny under the dryer + foam man waiting, both on the right wall
   put(GRAN, 3.3, -1.35, -Math.PI / 2 - 0.15, 0.5 - GRAN.dims.seat - 0.02).sit(1, t); GRAN.armL.fk(-0.9, -0.2, 1.3); GRAN.armR.fk(-0.9, 0.2, 1.3); GRAN.handL.pose('grip'); GRAN.handR.pose('grip');
@@ -328,7 +328,7 @@ function draw(t) {
   // ---------------------------------------------------------------- S1 wide salon: the artist pirouettes towards the chair, scissors up
   if (t < S2) { salon(t); seatTU(t); bgSalon(t); const q = smooth(HOOK2, S2, t); fc(TU, t, 'joy', 0.8, 'neutral', {look: [0.2, 0]}); TU.lookAt(v3(CA.x - 2, 1.6, CA.z), 0.3);
     const spin = (1 - q) * Math.PI * 2.2; peluAt(t, lerp(CA.x + 1.6, CA.x + 0.75, q), lerp(CA.z + 0.9, CA.z + 0.55, q), -Math.PI / 2 + spin).squash(0.04 * Math.sin(t * 20));
-    PELU.armR.fk(-2.6, 0.5, 0.4); PELU.armL.fk(-2.6, -0.5, 0.4); PELU.handR.pose('grip'); PELU.handL.pose('grip'); inHand(SCR, PELU, 'R', hand(PELU, 'R').add(v3(0, 1, 0))); inHand(SCL, PELU, 'L', hand(PELU, 'L').add(v3(0, 1, 0)));
+    PELU.armR.fk(-0.4, 1.35, 0.35); PELU.armL.fk(-0.4, -1.35, 0.35); PELU.handR.pose('grip'); PELU.handL.pose('grip'); inHand(SCR, PELU, 'R', hand(PELU, 'R').add(v3(0, 1, 0))); inHand(SCL, PELU, 'L', hand(PELU, 'L').add(v3(0, 1, 0)));
     SCR.snip(Math.abs(Math.sin(t * 14))); SCL.snip(Math.abs(Math.cos(t * 14))); fc(PELU, t, 'joy', 1, 'smug', {at: camera.position}); PELU.lookAt(camera.position, 0.4);
     fc(GRAN, t, 'neutral', 1, 'neutral', {look: [-0.3, -0.4]}); fc(FOAM, t, 'sleepy', 0.6); cam([lerp(-0.3, -0.6, q), 2.1, lerp(5.4, 5.0, q)], [-1.95, 1.35, 0.3], 46, 0.002, t); return; }
   // ---------------------------------------------------------------- S2 mirror POV: «solo las puntas», he pinches a tip, the artist nods
@@ -342,7 +342,8 @@ function draw(t) {
   if (t < S4) { salon(t); seatTU(t); bgSalon(t); const q = smooth(S3, S4, t); const lt = MANE.lock.localToWorld(v3(TU.dims.headR * 0.06, -TU.dims.headR * 1.75, 0)); TU.armR.reach(lt.clone().add(v3(-0.05, 0.0, 0.03))); TU.handR.pose('grip', 0.7);
     fc(TU, t, 'joy', 0.8, 'neutral', {look: [0.3, 0.1]});
     const P0 = v3(CA.x + 0.85, 0, CA.z + 0.95), C0 = v3(CA.x - 0.55, 1.95, CA.z + 2.75); peluAt(t, P0.x, P0.z, Math.atan2(C0.x - P0.x, C0.z - P0.z) - 0.75); PELU.head.rotation.x += Math.sin(t * 13) * 0.14;
-    PELU.armR.fk(0.45, 1.0, 0.9); PELU.handR.pose('grip'); inHand(CLIP, PELU, 'R', hand(PELU, 'R').add(v3(0, 1, 0))); CLIP.position.x += Math.sin(t * 80) * 0.004;
+    { const th = PELU.root.rotation.y, fw = v3(Math.sin(th), 0, Math.cos(th)), rt = v3(Math.cos(th), 0, -Math.sin(th)); PELU.armR.reach(headW(PELU, 0.12).addScaledVector(fw, -0.3).addScaledVector(rt, 0.3)); }
+    PELU.handR.pose('grip'); inHand(CLIP, PELU, 'R', hand(PELU, 'R').add(v3(0, 1, 0))); CLIP.position.x += Math.sin(t * 80) * 0.004;
     PELU.armL.fk(-0.95, -0.3, 1.25); PELU.handL.pose('thumbsUp'); PELU.lookAt(camera.position, 0.8); fc(PELU, t, 'smug', 1, 'joy', {at: camera.position, tw: {lidU: 0.35}});
     cam([C0.x + lerp(0.1, 0, q), C0.y, C0.z - lerp(0, 0.25, q)], [P0.x - 0.1, 1.62, P0.z - 0.2], 42, 0.002, t); return; }
   // ---------------------------------------------------------------- S4 «Él te corta»: he goes wild, scissors everywhere, clumps flying
@@ -360,7 +361,7 @@ function draw(t) {
     fc(GRAN, t, 'fear', 0.8, 'neutral', {at: h}); fc(FOAM, t, 'surprise', 0.8, 'neutral', {at: h});
     cam([-4.05, lerp(2.35, 2.25, q), h.z + 0.25], [h.x, h.y - 0.25, h.z + 0.18], lerp(56, 52, q), 0.01, t); return; }
   // ---------------------------------------------------------------- S5 top shot: the ring of hair around the chair, «100.000 pelos»
-  if (t < S6) { salon(t); ROOM.ceiling.visible = false; seatTU(t); bgSalon(t); const q = smooth(S5, S6, t); fc(TU, t, 'sad', 1, 'fear', {look: [0, 0.8]}); TU.lookAt(v3(CA.x - 0.3, 6, CA.z), 0.5);
+  if (t < S6) { salon(t); ROOM.ceiling.visible = false; LAMPS.forEach(l => l.visible = false); seatTU(t); bgSalon(t); const q = smooth(S5, S6, t); fc(TU, t, 'sad', 1, 'fear', {look: [0, 0.8]}); TU.lookAt(v3(CA.x - 0.3, 6, CA.z), 0.5);
     peluAt(t, CA.x + 0.55, CA.z - 0.75, -Math.PI / 2 + 1.2); PELU.armR.fk(-2.9, 0.4, 0.3); PELU.handR.pose('grip'); inHand(CLIP, PELU, 'R', hand(PELU, 'R').add(v3(0, 1, 0))); PELU.armL.fk(-2.9, -0.4, 0.3); PELU.handL.pose('fist');
     fc(PELU, t, 'joy', 1, 'laugh', {at: camera.position}); PELU.lookAt(camera.position, 0.5); camera.up.set(-1, 0, 0).applyAxisAngle(v3(0, 1, 0), lerp(-0.15, 0.15, q));
     cam([CA.x + 0.25, lerp(5.6, 4.9, q), CA.z + 0.02], [CA.x + 0.25, 0, CA.z], 58, 0.002, t); return; }
@@ -408,11 +409,11 @@ function draw(t) {
     PELU.armR.reach(take >= 1 ? ph : ph); PELU.handR.pose('grip', 0.8); PELU.armL.fk(-0.3, -0.5, 0.6); NOTE.visible = true; NOTE.position.copy(take < 1 ? hand(TU, 'R').add(v3(0.02, 0.06, 0.08)) : hand(PELU, 'R').add(v3(0, 0.08, -0.05)));
     NOTE.rotation.set(0.2, Math.PI / 2, Math.sin(t * 40) * 0.08 * (1 - take)); fc(PELU, t, kiss > 0.5 ? 'love' : 'joy', 1, 'smug', {tw: kiss > 0.5 ? {mOpen: 0.1, mW: 0.4} : null}); PELU.lookAt(take < 1 ? NOTE.position : headW(TU), 0.5);
     DESK.drawer.position.z = take > 0 ? 0.03 - 0.25 * smooth(S11 + 1.05, S11 + 1.2, t) : 0.03;
-    cam([lerp(-1.5, -1.25, q), 1.85, lerp(2.35, 2.5, q)], [2.3, 1.55, 2.5], 42, 0.003, t); return; }
+    cam([lerp(-1.5, -1.25, q), 1.85, lerp(2.35, 2.45, q)], [2.3, 1.55, 2.47], 48, 0.003, t); return; }
   // ---------------------------------------------------------------- HOME
   HOME.visible = true; sunAt(hw(0, 1, 0), 7, [0.7, 1.2, 0.6]); CAPE.visible = false; CUT.visible = true; MANE.visible = false;
-  put(MAMA, hw(1.95, 0, 0.8).x, 0.8, -Math.PI / 2).sit(1, t); MAMA.root.position.y = 0.67 - MAMA.dims.seat - 0.02;
-  const peel = (t2, look) => { const hp = hw(1.25, 1.2, 0.8); MAMA.armL.reach(hp.clone().add(v3(0, Math.sin(t2 * 3) * 0.01, -0.06))); MAMA.handL.pose('grip'); POTATO.visible = true; MAMA.root.updateMatrixWorld(true); POTATO.position.copy(hand(MAMA, 'L')).add(v3(-0.05, 0.05, 0.04));
+  put(MAMA, hw(1.95, 0, 0.8).x, 0.8, -Math.PI / 2).sit(1, t); MAMA.root.position.y = 0.83 - MAMA.dims.seat - 0.02;
+  const peel = (t2, look) => { const hp = hw(1.5, 1.0, 0.98); MAMA.armL.reach(hp.clone().add(v3(0, Math.sin(t2 * 3) * 0.01, -0.06))); MAMA.handL.pose('grip'); POTATO.visible = true; MAMA.root.updateMatrixWorld(true); POTATO.position.copy(hand(MAMA, 'L')).add(v3(-0.05, 0.05, 0.04));
     MAMA.armR.reach(POTATO.position.clone().add(v3(0.04 + Math.sin(t2 * 9) * 0.03, 0.02, 0.1))); MAMA.handR.pose('grip'); inHand(KNIFE, MAMA, 'R', POTATO.position); PEEL.visible = true; PEEL.position.copy(POTATO.position).add(v3(0, -0.14, 0)); PEEL.rotation.set(Math.PI / 2, 0, t2 * 2);
     MAMA.lookAt(look, 0.6); };
   STEAM.forEach((s, i) => { const k = ((t * 0.6 + i / 6) % 1); s.position.set(Math.sin(i * 2 + t) * 0.08, 0.35 + k * 0.9, Math.cos(i * 3) * 0.06); s.scale.setScalar(0.6 + k * 1.2); s.material.opacity = 0.5 * (1 - k); });
@@ -428,12 +429,12 @@ function draw(t) {
   if (t < S15) { const q = smooth(S14, S15, t); peel(t, POTATO.position.clone()); const gl = smooth(ws(51), ws(51) + 0.1, t) * (1 - smooth(ws(53) - 0.1, ws(53), t));
     fc(MAMA, t, 'neutral', 1, 'sleepy', {look: [0, lerp(-0.75, -0.2, gl)], talk: say(t, 49, 57)}); MAMA.head.rotation.x += 0.12;
     put(TU, hw(-0.5, 0, 0).x, 0.6, Math.PI / 2 - 0.15).stand(t, {seed: 2});
-    const m = headW(MAMA); cam([m.x - lerp(2.2, 2.0, q), m.y + 0.22, m.z + 0.4], [m.x, m.y - 0.12, m.z], 40, 0.002, t); return; }
+    const m = headW(MAMA); cam([m.x - lerp(3.0, 2.75, q), m.y + 0.12, m.z + 0.55], [m.x, m.y - 0.22, m.z], 40, 0.002, t); return; }
   // ---------------------------------------------------------------- S15 «No se nota nada»: devastated; −14 KM vs «no se nota nada»
   { const q = smooth(S15, RE, t); peel(t, POTATO.position.clone()); fc(MAMA, t, 'neutral', 1, 'sleepy', {look: [0, -0.75], talk: say(t, 49, 57)});
     put(TU, hw(-0.5, 0, 0).x, 0.6, Math.PI / 2 - 0.15).stand(t, {seed: 2}); const dk = smooth(S15, S15 + 0.5, t); TU.spine.rotation.x += 0.2 * dk; TU.armL.fk(0.1, -0.05, 0.1); TU.armR.fk(0.1, 0.05, 0.1);
-    fc(TU, t, 'cry', dk, 'sad', {tw: {tears: 1}, at: headW(MAMA)}); TU.lookAt(headW(MAMA), 0.3); CUT.tuft.rotation.z = -1.4 * smooth(ws(56), ws(57) + 0.2, t); CUT.tuft.rotation.x = 0.4 * dk;
-    const h = headW(TU); cam([h.x + lerp(2.0, 1.8, q), h.y - 0.1, h.z + 0.75], [h.x, h.y - 0.12, h.z], 44, 0.002, t); return; }
+    fc(TU, t, 'cry', dk, 'sad', {tw: {tears: 1, slant: 0.6}, at: headW(MAMA)}); TU.lookAt(headW(MAMA), 0.3); CUT.tuft.rotation.z = -1.4 * smooth(ws(56), ws(57) + 0.2, t); CUT.tuft.rotation.x = 0.4 * dk;
+    const h = headW(TU); cam([h.x + lerp(2.0, 1.8, q), h.y - 0.05, h.z + 0.75], [h.x, h.y + 0.02, h.z], 44, 0.002, t); return; }
 }
 
 // ============================================================ OVERLAYS ============================================================
@@ -481,7 +482,7 @@ function overlays(t) {
   if (t >= S11 && t < S12) { dataCard(fx, t, ws(40) - 0.05, S12 - 0.03, '5 €', {label: 'PROPINA', y: 1390, size: 130}); if (t > S11 + 1.0) ono(t, S11 + 1.02, S12, 820, 700, 'MUAC', {size: 84, rot: 0.14, col: '#ff4f8b'}); }
   // home
   if (t >= S12 && t < S12 + 0.5) ono(t, S12 + 0.05, S12 + 0.5, 760, 760, 'CLIC', {size: 80, rot: -0.1, col: '#ffffff'});
-  if (t >= S15) { dataCard(fx, t, S15 + 0.02, END, '−14 KM', {label: 'DE PELO', color: '#ff4d5e', y: 1180, size: 118, rot: -0.05}); darkStamp(fx, t, ws(57) - 0.05, END, '«NO SE NOTA NADA»', 'info', {y: 1420, size: 70, rot: 0.05}); }
+  if (t >= S15) { dataCard(fx, t, S15 + 0.02, END, '−14 KM', {label: 'DE PELO', color: '#ff4d5e', y: 1400, size: 118, rot: -0.05}); darkStamp(fx, t, ws(57) - 0.05, END, '«NO SE NOTA NADA»', 'info', {y: 1630, size: 70, rot: 0.05}); }
   ctaBanner(fx, t, RE - 1.2, RE, 'Sígueme para más datos raros');
   [[HOOK2, 1], [S3, -1], [S4, 1], [S5, -1], [S6, 1], [S7, -1], [S10B, 1], [S11, -1], [S12, 1]].forEach(([c, d]) => whip(t, c, 0.14, d));
 }
