@@ -231,7 +231,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `movil` (#129) «Móvil en la cara» — «la mayoría lo hace MAL»: 200 g desde 30 cm ×3 por noche = 1.095 golpes al año; casco, airbag, red de circo; giro: suena, es tu madre a las 3:00… desde la habitación de al lado. — ENTREGADO (15-dic, 22,3 s, 12 planos)
 - **Aprobadas el 15-dic-2026 (3.ª tanda)** (el usuario marcó 2 de 4; no marcadas: «Tu perro: 5 minutos» (tráiler), «6 bolsas y te pica la nariz» (instrucciones absurdas)):
   - `nombre` (#130) «¿Cómo se llamaba?» — «te quedes sin X y sin Y»: alguien te saluda por tu nombre y no recuerdas el suyo; lo recomendable es «¡hombre, tú!» y no adivinarlo; cadena hasta el discurso de padrino en su boda. — EN CURSO
-  - `sopa` (#131) «Para enfriar la sopa, NO uses esto» — Lo Que Pasa: el túnel de viento más grande del mundo (NASA Ames: 6 hélices de 12 m, 135.000 CV) en un restaurante; giro: era gazpacho. — EN CURSO
+  - `sopa` (#131) «Para enfriar la sopa, NO uses esto» — Lo Que Pasa: el túnel de viento más grande del mundo (NASA Ames: 6 hélices de 12 m, 135.000 CV) en un restaurante; giro: era gazpacho. — ENTREGADO (15-dic, 15,9 s, 15 planos)
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
