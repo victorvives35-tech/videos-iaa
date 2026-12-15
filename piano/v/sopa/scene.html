@@ -579,7 +579,7 @@ function overlays(t) {
   dataCard(fx, t, S6 + 0.04, S7 - 0.03, 135000, {label: 'POTENCIA', unit: 'CABALLOS', from: 0, dur: 1.4, y: 1380, size: 112});
   if (t >= S6 && t < S7) gust(t, (t - S6) / (S7 - S6) * 0.6, 540, 820);
   // the soup
-  if (t >= S7 && t < S8) { const k = soupIce(t); thermo(t, S7 + 0.05, S8 - 0.02, k, {x: 950, y: 820}); dataCard(fx, t, S7 + 0.08, S8 - 0.03, Math.round(lerp(80, 4, k)) + ' °C', {label: 'GAZPACHO', sub: '80 °C → 4 °C', x: 800, y: 1330, size: 96, color: k < 0.5 ? '#ff4d5e' : '#7fe3ff'}); if (k > 0.6) ono(t, S7 + 0.75, S8, 330, 1110, 'CRIIIC', {size: 78, rot: -0.1, col: '#bff0ff'}); }
+  if (t >= S7 && t < S8) { const k = soupIce(t); thermo(t, S7 + 0.05, S8 - 0.02, k, {x: 950, y: 820}); dataCard(fx, t, S7 + 0.08, S8 - 0.03, Math.round(lerp(80, 4, k)) + ' °C', {label: 'TU SOPA', sub: '80 °C → 4 °C', x: 800, y: 1330, size: 96, color: k < 0.5 ? '#ff4d5e' : '#7fe3ff'}); if (k > 0.6) ono(t, S7 + 0.75, S8, 330, 1110, 'CRIIIC', {size: 78, rot: -0.1, col: '#bff0ff'}); }
   if (t >= S8 && t < S9) { gust((t - S8) * 0.3 + S8, 0.7, 540, 800); stopwatch(t, S8 + 0.05, S9 - 0.02, {x: 800, y: 1300}); }
   // the blast
   if (t >= S9 && t < S9B) { gust(t, 1, 540, 760); ono(t, S9 + 0.05, S9B, 540, 1330, '¡FIUUUUU!', {size: 104, rot: -0.06, col: '#ffffff'}); }
