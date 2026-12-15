@@ -8911,7 +8911,307 @@ def score_inm9():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9}
+def score_rugido():
+    word_t, t0, t1, mix_tunes = _score_kit()
+    t_end = words[-1]["end"]
+
+    def W(sub, sh, off=0.0):
+        """the start of the first word containing sub from shot sh on (+ off)"""
+        return word_t(sub, t0(sh)) + off
+
+    tunes = {"sneak": build_sneak(), "puppy": build_puppy(), "heist": build_heist(), "dread": build_dread(),
+             "thunder": build_thunder(), "magic": build_magic(), "quest": build_quest(True)}
+    t_grito = W("grito", "baby")          # the calf's scream: the hero of the video
+    t_cut = t_grito - 0.16                # the music is cut dead just before it
+    t_wow = W("cuidadores", "keepers") - 0.3
+    t_med = W("media", "dog3")
+    t_adult = t_end + 0.03                # the comic button after "adultos"
+    # ---- music, following the story: a sneaky pizzicato tiptoe for the raptor that turns out to be a joke; the pizzicato
+    # romp for the tortoises; the studio's cool vibraphone and walking bass while the raptor is put together; a cello drone
+    # and heartbeat for the T-rex's mystery; the churning low strings when it shakes its prey, slowed to half speed with the
+    # tape; the drone again, lonelier, when the roar won't come; the music is cut dead before the calf's scream; a celesta
+    # and choir for the wonder; a short adventure fanfare for the Oscars; the tiptoe again, conspiratorial, for the confession
+    # (it also links the end to the first second for the loop)
+    sneak = [(0.0, 2.42, dict(pizz=1, bsn=1, snap=0.8, glk=0.7)),
+             (t0("end"), t0("end2"), dict(pizz=0.8, glk=0.8)), (t0("end2"), t0("end3"), dict(pizz=1, bsn=1, snap=0.7)),
+             (t0("end3"), DUR, dict(pizz=1, bsn=0.9, snap=0.8, glk=0.8))]
+    puppy = [(t0("hookb"), t0("hook2"), dict(pizz=1, wood=0.8, bsn=0.8)),
+             (t0("hook2"), t0("mic"), dict(pizz=1, xylo=1, bsn=1, wood=1, clar=0.7)),
+             (t0("mic"), t0("wait"), dict(pizz=1, xylo=1, bsn=1, wood=1, clar=1)),
+             (t0("wait"), t0("name"), dict(pizz=0.75, clar=0.7, wood=0.5))]
+    heist = [(t0("name"), t0("job2"), dict(bass=1, vib=1, hat=0.8)), (t0("job2"), t0("mix"), dict(bass=1, vib=1, keys=0.8, hat=0.8)),
+             (t0("mix"), t0("goose"), dict(bass=1, keys=1, lead=1, hat=1, vib=0.8)), (t0("goose"), t0("goose2"), dict(bass=1, keys=1, lead=1, hat=1)),
+             (t0("goose2"), t0("dolphin"), dict(bass=1, keys=1, hat=1, vib=0.8)),
+             (t0("dolphin"), t0("rex"), dict(bass=1, keys=1, lead=1, hat=1, vib=1))]
+    dread = [(t0("rex"), t0("rex2"), dict(drone=1, pulse=1, trem=0.8)), (t0("rex2"), t0("whale"), dict(drone=1, pulse=1, cel=0.8)),
+             (t0("whale"), t0("dog"), dict(drone=1, trem=0.7, cel=1)), (t0("roar"), t0("elephants"), dict(drone=1, cel=0.8)),
+             (t0("elephants"), t0("baby"), dict(drone=0.9, pulse=0.8)), (t0("baby"), t_cut, dict(drone=1, pulse=1, trem=1))]
+    thunder = [(t0("dog"), t0("dog2"), dict(ost=1, timp=0.8, brass=0.6, trem=0.8)), (t0("dog2"), t0("dog3"), dict(ost=1, timp=0.8, trem=0.5)),
+               (t0("dog3"), t0("roar"), dict(ost=1, timp=0.9, brass=0.6))]
+    magic = [(t_wow, t0("keepers2"), dict(cel=1, harp=1, pad=0.8)), (t0("keepers2"), t0("again"), dict(cel=1, harp=1, pad=1, choir=0.7)),
+             (t0("again"), t0("never"), dict(cel=1, harp=0.8, pad=0.8)), (t0("never"), t0("once"), dict(harp=1, pad=0.8, bass=0.6)),
+             (t0("once"), t0("layers"), dict(cel=1, pad=1, choir=1)), (t0("layers"), t0("every"), dict(cel=1, harp=1, pad=1, bass=1)),
+             (t0("every"), t0("oscar"), dict(cel=1, harp=1, pad=1, bass=1, choir=1))]
+    quest = [(t0("oscar"), t0("oscar2"), dict(tpt=1, horn=1, ost=1, timp=1, cym=1, pad=1, low=1, snare=0.8)),
+             (t0("oscar2"), t0("end"), dict(tpt=1, horn=1, pad=1, glk=1, ost=0.8, timp=0.5, low=0.5))]
+    # the tape slows down to half speed on "media velocidad": the strings drop an octave with it
+    slow = 1 - 0.5 * smooth((tt - (t_med - 0.15)) / 0.55)
+    music = np.zeros(N)
+    lv = {"sneak": 0.85, "puppy": 0.85, "heist": 0.85, "dread": 0.85, "thunder": 0.8, "magic": 0.85, "quest": 0.8}
+    for name, plan, restarts, speed in [
+            ("sneak", sneak, [(0.0, 0), (t0("end"), 0)], None), ("puppy", puppy, [(t0("hookb"), 0)], None),
+            ("heist", heist, [(t0("name"), 0)], None), ("dread", dread, [(t0("rex"), 0), (t0("roar"), 0)], None),
+            ("thunder", thunder, [(t0("dog"), 0)], slow), ("magic", magic, [(t_wow, 0), (t0("once"), 0)], None),
+            ("quest", quest, [(t0("oscar"), 0)], None)]:
+        x = music_track(plan, (), restarts, M=tunes[name], speed=speed)
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    t_beep = W("jamás", "job2") + 0.34
+    drop(music, t_beep - 0.05, t0("mix") - 0.05, 0.7, fin=0.05, fout=0.1)          # the error beep: the groove stalls
+    drop(music, W("T-rex", "rex") + 0.4, t0("rex2"), 0.75, fin=0.15, fout=0.15)      # the jaws open... and nothing
+    drop(music, t_cut, t_wow + 0.05, 1.0, fin=0.03, fout=0.3)                        # cut dead before the scream
+    drop(music, W("repita", "again") + 0.42, t0("never"), 0.5, fin=0.08, fout=0.1)   # will it do it again?
+    drop(music, t_adult, DUR + 1, 0.85, fin=0.04, fout=0.1)                          # the button: the tiptoe stops
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({k: "outdoor" for k in ("hook", "mic", "wait", "dolphin", "rex", "whale", "elephants", "baby", "keepers",
+                                             "again", "never", "end3")})
+        ROOMS.update({k: "room" for k in ("name", "job2", "mix", "goose2", "dog2", "dog3", "roar", "once", "layers")})
+        ROOMS.update({"every": "cinema", "oscar": "hall"})
+        swell_gaps(5.0)
+    whoosh_all(sfx)
+    TORT, GOOSE, DOLPH, DOG, ELE, CALF = load("tortoise"), load("goose"), load("dolphin"), load("dogtug"), load("elephants"), load("calf")
+    TIGER, GATOR, DINO, RAPT = load("tiger"), load("gator"), load("dinoroar"), load("raptor")
+    TAPE, ERR, CINEMA, GALA, BLOW, WAVES, CLAP = load("tapeslow"), load("errbeep"), load("cinema"), load("gala"), load("blow"), load("waves"), load("clap")
+    sec = lambda x, a, b: fade_out(fade_in(x[int(a * SR):int(b * SR)], 0.01), 0.08)
+
+    def layer(parts):
+        """a creature voice built from layers: [(sound, delay s, gain)], normalised"""
+        n = max(int(dt * SR) + len(x) for x, dt, g in parts)
+        out = np.zeros(n)
+        for x, dt, g in parts:
+            i = int(dt * SR)
+            out[i:i + len(x)] += x * g
+        return norm(out)
+
+    # the generic creatures, made the way the story tells it: layers of real animals
+    RAPTOR = fade_out(layer([(RAPT, 0.0, 1.0), (sec(DOLPH, 0.15, 1.1), 0.1, 0.35), (sec(GOOSE, 0.0, 0.8), 0.0, 0.45),
+                             (sec(pitch(TORT, 5), 0.4, 1.1), 0.0, 0.35)]), 0.2)
+    HISS = fade_out(layer([(sec(GOOSE, 0.1, 0.6), 0.0, 1.0), (sec(RAPT, 0.0, 0.5), 0.03, 0.45)]), 0.1)
+    ROAR = fade_out(layer([(pitch(CALF, -5), 0.08, 0.8), (sec(TIGER, 0.0, 1.8), 0.0, 0.6), (sec(GATOR, 0.0, 1.8), 0.05, 0.7),
+                           (sec(DINO, 0.0, 2.0), 0.0, 0.3)]), 0.35)
+    DOG_SLOW = pitch(DOG, -12)   # Buster at half speed: an octave down, twice as long
+
+    def monitor(x):
+        """heard through the studio's speakers"""
+        return norm(filt(x, lo=250, hi=4500))
+
+    def reels(sec_):
+        """a reel-to-reel tape deck running: motor hum and a soft whirr that turns with the reels"""
+        n = int(sec_ * SR)
+        t = np.arange(n) / SR
+        x = filt(rng.standard_normal(n), lo=150, hi=900) * (0.7 + 0.3 * np.sin(2 * np.pi * 5.5 * t)) + 0.3 * np.sin(2 * np.pi * 120 * t)
+        return norm(x) * ar(n, 0.1, 0.2)
+
+    def breath_in(dur=0.7):
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        return norm(filt(rng.standard_normal(n), lo=180, hi=1400) * smooth(t / (dur * 0.8)) * smooth((dur - t) / 0.08))
+
+    def stomp(T, gain=1.0):
+        place(sfx, S["thud"], T, 0.4 * gain)
+        place(hits, timpani(26, 1.0), T, 0.3 * gain)
+
+    def card(name, gain=0.32):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["slam"], t, gain)
+
+    def bed(x, a, b, gain):
+        if b > a:
+            bed_loop(sfx, x, a, b, gain, width=0.7)
+
+    # ---- ambiences: the night jungle; the animal park, the farm, the pool, the jungle, the sea, the zoo (birds, a breeze,
+    # a far-off crowd); the studio's room tone; the living room; the cinema and the gala; the radio booth
+    bed(S["crickets"], 0.0, t0("hookb") + 0.1, 0.05)
+    out = [(t0("hookb"), t0("name")), (t0("goose"), t0("goose2")), (t0("rex"), t0("rex2") + 1.0), (t0("elephants"), t0("once")),
+           (t0("end3"), DUR)]
+    sfx += wind(steps([(a, b, 1.0) for a, b in out] + [(t0("whale"), t0("dog"), 0.6)], 0.3)) * 0.025
+    for a, b in out:
+        birds(sfx, a + 0.2, b - 0.2, 0.6)
+    sfx += hum(steps([(t0("name"), t0("goose"), 1.0), (t0("goose2"), t0("dolphin"), 1.0), (t0("dog2"), t0("roar"), 0.5),
+                      (t0("roar"), t0("elephants"), 1.0), (t0("once"), t0("every"), 1.0), (t0("end"), t0("end3"), 0.6)], 0.2)) * 0.018
+    bed(WAVES, t0("dolphin"), t0("rex"), 0.04)
+    sfx += surf(steps([(t0("whale"), t0("dog"), 1.0)], 0.2)) * 0.05
+    bed(babble(4.0, 7), t0("elephants"), t0("once"), 0.012)
+    bed(projector(4.0, 24), t0("every"), t0("oscar"), 0.025)
+    bed(babble(4.0, 10), t0("every"), t0("oscar") + 0.3, 0.02)
+    bed(GALA, t0("oscar") + 0.05, t0("end") + 0.1, 0.14)
+
+    # ---- 0 s: the card slams, a dark hit, the raptor growls low under the question... and shrieks at you; a record scratch
+    card("title", 0.36)
+    stinger(hits, 0.05, "dark", 0.35)
+    place(sfx, sec(GATOR, 0.0, 1.6), 0.0, 0.16)
+    place(sfx, RAPTOR[: int(0.55 * SR)] * np.linspace(1, 0.2, int(0.55 * SR)), W("Park", "hook") + 0.2, 0.5)
+    place(sfx, zwip(0.3), t0("hookb") - 0.15, 0.3)
+    # ---- two tortoises: their slow grunts on "tortugas" and on "apareándose", little hearts pop
+    place(sfx, TORT, W("tortugas", "hookb") - 0.45, 0.5)
+    place(sfx, TORT, W("apareándose", "hook2") + 0.3, 0.45)
+    for k in range(3):
+        place(sfx, S["pop"], t0("hook2") + 0.15 + 0.2 * k, 0.1 - 0.02 * k)
+    # ---- you, the mic in your hand: the boom rustles, the recorder clicks on; the tortoises keep at it behind you
+    place(sfx, rustle(0.4), t0("mic") + 0.1, 0.12)
+    place(sfx, click(), W("grabaste", "mic") + 0.15, 0.22)
+    place(sfx, TORT, W("mano", "mic") - 0.25, 0.22)
+    # ---- the time-lapse: the clock races, the coffee cups pile up, a grunt on "tortugas"; the boom pole falls over
+    place(sfx, pitch(S["tick"], 12), t0("wait") + 0.1, 0.06)
+    for k in range(3):
+        place(sfx, clink(), t0("wait") + 0.6 + 0.5 * k, 0.05)
+    place(sfx, TORT, W("tortugas", "wait") - 0.4, 0.12)
+    place(sfx, thunk(), W("muchísimo", "wait") + 0.62, 0.16)
+    place(sfx, S["thud"], W("muchísimo", "wait") + 0.64, 0.12)
+
+    # ---- the 90s studio: the card; tape boxes rummaged and tossed; the wireframe raptor opens its mouth... an error beep
+    card("name", 0.3)
+    place(sfx, rustle(0.5), t0("name") + 0.3, 0.1)
+    place(sfx, thunk(), t0("name") + 0.85, 0.07)
+    place(sfx, thunk(), t0("name") + 1.3, 0.06)
+    blips(sfx, t0("job2") + 0.1, t_beep - 0.2, 1.6, 0.03, 1500)
+    place(sfx, ERR, t_beep, 0.42)
+    place(hits, bassoon(50, 0.22), t0("mix") - 0.25, 0.18)
+    # ---- the console: the card "RAPTOR = tortugas"; faders up, the reels turn; the tortoises play back on "tortugas"
+    card("raptor", 0.3)
+    place(sfx, click(), t0("mix") + 0.1, 0.15)
+    place(sfx, swish(0.35, 900, 3500), t0("mix") + 0.25, 0.06)
+    place(sfx, reels(t1("mix") - t0("mix") - 0.3), t0("mix") + 0.3, 0.05)
+    place(sfx, monitor(sec(TORT, 0.4, 1.6)), W("tortugas", "mix") - 0.1, 0.14)
+    place(hits, vibes(74, 1.2), W("tortugas", "mix"), 0.08)
+    # ---- the goose: it puffs up, hisses and honks on "ganso", flaps, chases you round the trough, honks again
+    place(sfx, GOOSE, W("ganso", "goose") - 0.1, 0.55, pan=-0.2)
+    place(sfx, S["pop"], W("ganso", "goose"), 0.08)
+    place(hits, vibes(78, 1.2), W("ganso", "goose"), 0.07)
+    place(sfx, flaps(0.7, 9), W("enfadar", "goose") - 0.3, 0.08, pan=0.3)
+    walk(sfx, W("enfadar", "goose") - 0.4, t1("goose") - 0.05, 0.19, 0.1)
+    place(sfx, sec(GOOSE, 0.25, 1.15), W("enfadar", "goose") + 0.35, 0.5, pan=0.3)
+    # match cut: the raptor on the monitor hisses with the goose's beak
+    place(sfx, monitor(HISS), W("bufido", "goose2") + 0.35, 0.75)
+    # ---- the dolphin: it pops out of the pool and chirps on "delfín"; then the whole raptor shrieks, all layers together
+    place(sfx, splash(0.6), t0("dolphin") + 0.05, 0.09)
+    place(sfx, DOLPH, W("delfín", "dolphin") - 0.15, 0.24, pan=0.2)
+    place(sfx, S["pop"], W("delfín", "dolphin"), 0.08)
+    place(hits, vibes(81, 1.2), W("delfín", "dolphin"), 0.07)
+    place(sfx, RAPTOR[: int(0.62 * SR)] * np.linspace(1, 0, int(0.62 * SR)) ** 0.5, W("chillido", "dolphin") + 0.42, 0.7)
+
+    # ---- the T-rex: slow-motion footfalls, the jaws open... nothing but a cricket
+    place(sfx, load("slowmo"), t0("rex") + 0.02, 0.08)
+    stomp(t0("rex") + 0.08)
+    stomp(t0("rex") + 0.8, 0.8)
+    place(sfx, S["crickets"][: int(0.5 * SR)] * ar(int(0.5 * SR), 0.02, 0.15), W("T-rex", "rex") + 0.45, 0.11)
+    # its breath: the nostrils draw in, then blow out (a whale's spout, pitched down); the whale itself on "ballena"
+    place(sfx, breath_in(0.8), t0("rex2") + 0.3, 0.07)
+    place(sfx, pitch(BLOW, -5), W("respiración", "rex2") + 0.58, 0.3)
+    place(sfx, BLOW, t0("whale") + 0.02, 0.3)
+    place(sfx, splash(1.4), t0("whale") + 0.45, 0.1)
+    place(sfx, gull(), t0("whale") + 0.9, 0.03)
+    place(sfx, creak(0.6, 50, 80), t0("whale") + 1.0, 0.05)
+    # ---- it shakes its prey: Buster's growl at half speed, the tarp thrashes left and right
+    place(sfx, sec(DOG_SLOW, 2.9, 4.6), t0("dog") + 0.03, 0.4)
+    for k in range(4):
+        place(sfx, swish(0.3, 300, 2500), t0("dog") + 0.25 + 0.36 * k, 0.1, pan=-0.6 if k % 2 == 0 else 0.6)
+    # Buster, at normal speed, tugging his rope; the tape deck turns beside him
+    place(sfx, DOG, W("perro", "dog2") - 0.3, 0.45)
+    for k in range(4):
+        place(sfx, swish(0.2, 800, 4000), W("perro", "dog2") + 0.3 + 0.5 * k, 0.05, pan=-0.3 if k % 2 == 0 else 0.3)
+    place(sfx, reels(t0("roar") - t0("dog2") - 0.2), t0("dog2") + 0.1, 0.025)
+    # "a media velocidad": the speed switch clunks to ½, the tape slows, Buster growls an octave down
+    place(sfx, click(), t0("dog3") + 0.02, 0.25)
+    place(sfx, metal_clunk(), t0("dog3") + 0.03, 0.06)
+    place(sfx, TAPE[: int(1.4 * SR)] * np.linspace(1, 0.3, int(1.4 * SR)), t0("dog3") + 0.05, 0.22)
+    place(sfx, sec(DOG_SLOW, 4.6, 5.7), t_med + 0.25, 0.4)
+
+    # ---- the roar won't come: the monitor T-rex lets out a ridiculous squeak; the headphones come off; a sad tuba
+    place(sfx, monitor(roar(0.4, 300, 0.4)), W("rugido", "roar") + 0.5, 0.5)
+    place(sfx, rustle(0.35), W("sale", "roar") - 0.1, 0.08)
+    place(hits, tuba(31, 0.6), W("sale", "roar") + 0.2, 0.22)
+    # ---- adult elephants: a low rumble and a lazy trumpet on "elefantes"; one scratches on a trunk; "y nada": a deflation
+    place(sfx, ELE, t0("elephants") + 0.05, 0.5)
+    place(sfx, pitch(ELE, -7), W("elefantes", "elephants") + 0.15, 0.35)
+    place(sfx, rustle(0.8), W("adultos", "elephants") + 0.45, 0.06)
+    place(sfx, creak(0.8, 30, 45, 600), W("adultos", "elephants") + 0.5, 0.05)
+    place(hits, slide_whistle(700, 260, 0.45), W("nada", "elephants") + 0.3, 0.1)
+    # ---- the calf: a riser, the music is cut dead, and its scream on "grito"; your headphones drop
+    riser(hits, t_cut, 1.0, 0.3)
+    hero(CALF, t_grito - 0.01, 0.6)
+    place(sfx, thunk(), W("grito", "baby") + 0.4, 0.08)
+    place(sfx, rustle(0.25), W("grito", "baby") + 0.42, 0.06)
+    # ---- the keepers can't believe it: the fruit bucket hits the ground; the calf flaps its ears
+    place(sfx, metal_clunk(), W("piedra", "keepers") + 0.42, 0.5)
+    place(sfx, thunk(), W("piedra", "keepers") + 0.43, 0.3)
+    for k in range(3):
+        place(sfx, S["thud"], W("piedra", "keepers") + 0.55 + 0.11 * k, 0.12)
+    place(sfx, flaps(0.4, 6), W("eso", "keepers2") + 0.2, 0.1)
+    # ---- a peanut, an apple, a round of applause... it munches the apple; it walks off, tail swinging; a sad bassoon
+    for k in range(3):
+        place(sfx, CLAP, t0("again") + 0.25 + 0.2 * k, 0.08)
+    place(sfx, crunch(0.25, 30), W("repita", "again") + 0.42, 0.13)
+    walk(sfx, t0("never") + 0.1, t1("never") - 0.2, 0.42, 0.06, bright=0.5)
+    place(hits, bassoon(55, 0.2), W("jamás", "never") + 0.42, 0.3)
+    place(hits, bassoon(48, 0.35), W("jamás", "never") + 0.62, 0.3)
+
+    # ---- one tape, one scream: the card, the spotlight clunks on; the scream plays back faintly from the reel
+    card("once", 0.34)
+    place(sfx, metal_clunk(), t0("once") + 0.06, 0.1)
+    place(hits, glock(91), W("único", "once"), 0.07)
+    place(sfx, monitor(CALF)[: int(0.7 * SR)] * np.linspace(1, 0, int(0.7 * SR)), W("grito", "once") + 0.3, 0.28)
+    # ---- the layers light up one by one: a tiger on "tigre", a caiman on "caimán", the calf
+    card("rex", 0.3)
+    place(sfx, TIGER, W("tigre", "layers") - 0.05, 0.3)
+    place(sfx, GATOR, W("caimán", "layers") - 0.05, 0.3)
+    for k, (w, m) in enumerate((("tigre", 84), ("caimán", 88), ("debajo", 91))):
+        place(hits, glock(m), W(w, "layers"), 0.06)
+    # ---- the cinema, 1993: a riser and the whole roar on "todos", a hit, the audience screams, then laughs; popcorn flies
+    riser(hits, W("todos", "every"), 0.7, 0.2)
+    place(sfx, ROAR, W("todos", "every") - 0.06, 0.55)
+    stinger(hits, W("todos", "every"), "hit", 0.4)
+    place(sfx, CINEMA[: int(3.2 * SR)] * ar(int(3.2 * SR), 0.01, 0.8), W("todos", "every") + 0.2, 0.3)
+    for k in range(6):
+        place(sfx, S["pop"], W("todos", "every") + 0.5 + 0.07 * k, 0.04)
+
+    # ---- the gala: the card, a cymbal; the front row: a tortoise, the goose and Buster applaud you; the Oscar: brass
+    card("oscar", 0.3)
+    place(hits, CR, t0("oscar"), 0.2)
+    place(sfx, sec(TORT, 0.6, 1.2), W("zoo", "oscar") - 0.1, 0.12)
+    place(sfx, sec(GOOSE, 1.0, 1.35), W("zoo", "oscar") + 0.18, 0.1, pan=0.3)
+    place(sfx, yips(2, 1000), W("zoo", "oscar") + 0.3, 0.06, pan=-0.3)
+    walk(sfx, W("llevas", "oscar"), W("Óscar", "oscar") + 0.3, 0.3, 0.05)
+    place(hits, brass([46, 50, 53, 58], 1.2, bright=1.0), W("Óscar", "oscar"), 0.26)
+    place(hits, timpani(34, 1.4), W("Óscar", "oscar"), 0.3)
+    # two statuettes held up like headphones: a ding each; the audience laughs
+    place(hits, glock(94), W("sonido", "oscar2"), 0.08)
+    place(hits, glock(98), W("efectos", "oscar2"), 0.08)
+    place(sfx, laugh(1.2, 180, 6.5), W("sonoros", "oscar2") + 0.4, 0.18)
+
+    # ---- years later, the radio booth: the mic clicks on, the chair creaks; a wink of the glockenspiel before the punchline
+    place(sfx, click(), t0("end") + 0.05, 0.15)
+    place(sfx, creak(0.5, 45, 70, 700), W("confiesas", "end") + 0.6, 0.04)
+    place(hits, glock(91), W("sonidos", "end2") + 0.5, 0.05)
+    # ---- back with the tortoises: a grunt; "para adultos": one pulls its head into its shell (a slide down and a hollow
+    # knock), the tiptoe stops, a chord rings, a last muffled grunt from inside the shell, and 1.5 s to breathe
+    place(sfx, sec(TORT, 0.5, 1.6), t0("end3") + 0.1, 0.12)
+    place(sfx, slide_whistle(1300, 380, 0.3), t_adult, 0.12)
+    place(hits, woodblock(700), t_adult + 0.32, 0.3)
+    place(sfx, thunk(), t_adult + 0.32, 0.12)
+    place(hits, vibes(60, 2.6), t_adult + 0.4, 0.2)
+    place(hits, vibes(67, 2.6), t_adult + 0.4, 0.15)
+    place(hits, timpani(36, 1.6), t_adult + 0.4, 0.12)
+    place(sfx, filt(sec(TORT, 0.6, 1.4), hi=500), t_adult + 0.85, 0.2)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
