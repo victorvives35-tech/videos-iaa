@@ -1,0 +1,47 @@
+# «Charlie y la fábrica de chocolate» (Tim Burton, 2005): todos los Oompa Loompas son el mismo hombre, Deep Roy.
+# Tú eres Deep Roy. Datos verificados (confianza entre paréntesis):
+# - Roy interpretó a todos los Oompa Loompas (unos 165) y cada uno es una actuación distinta: repitió los mismos
+#   movimientos cientos de veces y luego se juntaron por ordenador (alta: IMDb trivia, Far Out Magazine, Wikipedia
+#   «Deep Roy», kino.de; American Cinematographer jul. 2005: pases repetidos con control de movimiento).
+# - Burton quería Oompa Loompas de 2'6" (unos 76 cm); Roy mide 4'2"-4'4" (1,27-1,32 m): se escaló su imagen y a
+#   veces se construía una silla del doble de tamaño para que, a su lado, pareciera de la mitad (alta: American
+#   Cinematographer jul. 2005, fxguide, CGW «Eye Candy» 2005).
+# - Seis meses con dos unidades, una con los fondos y otra con pases repetidos de control de movimiento sobre Roy
+#   ante pantalla azul (alta: American Cinematographer); «seis meses de días de 14 horas» (media: The New Yorker vía
+#   CheatSheet; no se dice).
+# - Se preparó con baile, yoga (o pilates) y algo de instrumentos; aprendió guitarra para el número de rock de Mike
+#   Tevé, que hizo él solo (alta: Wikipedia citando a The Globe and Mail, IMDb, Far Out).
+# - Burton lo llamó «el hombre que más trabaja del mundo del espectáculo» (alta: Far Out, Wikipedia).
+# - Las voces de los Oompa Loompas en las canciones son todas de Danny Elfman, el compositor, procesadas y
+#   multiplicadas electrónicamente; no sale en los créditos como cantante (alta: Wikipedia «List of Danny Elfman film
+#   and television appearances», Filmtracks, notas del disco de la banda sonora, filmmusic.com).
+# - Final: chiste que remite al gancho («dos nóminas» = los dos hombres detrás de todos los Oompa Loompas).
+# Basado en hechos reales, dramatizado. No se recrea nada de la película: trabajadores toon genéricos (sin el
+# vestuario ni el diseño de los Oompa Loompas de ninguna versión), fábrica de caramelos genérica, sin logotipos ni
+# carteles reales y sin recrear sus planos (nada del río de chocolate, ni de las ardillas, ni del ascensor de cristal).
+# Se ve el rodaje: pantalla azul, cámara robot, ensayos, la sala de grabación del compositor.
+@engine: story
+@story: fabrica
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: comedia
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+
+{cam:hook}{card:title}Los Oompa Loompas de *Charlie y la fábrica de chocolate*... {cam:hookb}[mischievously] son todos *el mismo hombre*.
+{cam:you!}{card:name}Tú. {cam:dance}Bailas un paso, {cam:dance2}te cambias de sitio... {cam:dance3}y lo vuelves a bailar. {cam:hundreds}*Cientos* de veces.
+{cam:secret!}Pero hay una cosa de los Oompa Loompas {cam:secret2}que *no* es tuya... {cam:secret3}[whispers] y casi nadie lo sabe.
+{cam:size!}Burton los quiere de *setenta y seis centímetros*, {cam:size2}y tú mides más de un metro veinte. {cam:chair}Así que te ruedan con sillas *el doble de grandes*... {cam:chair2}y el ordenador te *encoge*.
+{cam:train!}Aprendes baile, {cam:yoga}yoga... {cam:guitar}y hasta a tocar la *guitarra*, {cam:band}para una banda de rock {cam:band2}en la que eres *todos* los músicos.
+{cam:blue!}{card:months}Seis meses delante de una pantalla azul, {cam:robot}con una cámara robot que repite, al milímetro, {cam:robot2}el mismo recorrido.
+{cam:burton!}{card:quote}Burton te llama «el hombre que *más trabaja* del espectáculo».
+{cam:sing!}Pero cuando los Oompa Loompas *cantan*... {cam:voice}[whispers] esa voz no es tuya.
+{cam:elfman!}{card:elfman}Es del compositor, *Danny Elfman*. {cam:elfman2}Canta *todas* las voces él solo, {cam:elfman3}y un ordenador las multiplica... {cam:mirror}igual que a ti.
+{cam:end!}Cientos de trabajadores en la fábrica... {cam:end2}[mischievously] y solo *dos* nóminas.
