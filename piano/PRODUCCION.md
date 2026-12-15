@@ -226,6 +226,9 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Aprobadas el 15-dic-2026** (el usuario marcó 2 de 4; no marcadas: «Para abrir un bote, NO uses esto», «el vecino del taladro»):
   - `puntas` (#126) «Solo las puntas» — narración directa: pides 1 cm, te cortan 14; 100.000 pelos × 14 cm = 14 km de pelo; «¡me encanta!» y propina; giro: tu madre «¿te has cortado el pelo? No se nota nada». — ENTREGADO (15-dic, 19,6 s, 19 planos)
   - `audios` (#127) «Audios a x2» — súper simple: escuchas los audios a x2 y te cae un altavoz de 8 t en el Obelisco de Buenos Aires; remate «te mueres el doble de rápido». — ENTREGADO (15-dic, 13,3 s, 16 planos)
+- **Aprobadas el 15-dic-2026 (2.ª tanda)** (el usuario marcó 2 de 4; no marcadas: «Bostezo contagioso», «Auriculares enredados»):
+  - `saludo` (#128) «Saludo equivocado» — súper simple: saludas a alguien que no te saludaba a ti y te da un manotazo el Cristo Redentor (635 t); 97 %; remate: el Cristo tampoco te saludaba a ti. — EN CURSO
+  - `movil` (#129) «Móvil en la cara» — «la mayoría lo hace MAL»: 200 g desde 30 cm ×3 por noche = 1.095 golpes al año; casco, airbag, red de circo; giro: suena, es tu madre a las 3:00… desde la habitación de al lado. — EN CURSO
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
