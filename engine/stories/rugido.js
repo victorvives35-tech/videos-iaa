@@ -1902,7 +1902,7 @@ export async function build(ctx) {
     // 48.51 «está en todos los rugidos de la película»: a 1993 cinema: over the heads to the screen, the T-rex roars; then from the
     // screen: the audience jumps in their seats, popcorn flies, a boy clings to his father
     every: { set: 'cinema', hand: 'calm', dof: false,
-      cam: S.cams('cinema', [{ t1: 49.3, pos: [0.4, 2.45, 3.4], to: [0.3, 2.35, 2.6], look: [0, 3.4, -9.9], lookTo: [0, 3.45, -9.9], fov: 48, ease: 'linear' },
+      cam: S.cams('cinema', [{ t1: 49.3, pos: [0.6, 3.0, 3.4], to: [0.5, 2.9, 2.6], look: [1.0, 1.5, -9.9], lookTo: [1.0, 1.55, -9.9], fov: 40, ease: 'linear' },
         { cut: true, pos: [0.15, 2.05, -5.6], to: [0.08, 1.9, -4.7], look: [0.05, 1.4, 0.2], lookTo: [0.05, 1.35, 0.2], fov: 46, fovTo: 42, ease: 'linear' }]),
       act(c) { const t = c.t, jw = kf(t, [[48.6, 0.1], [49.0, 1], [49.9, 1], [50.4, 0.3]]), j = t - 49.42;
         // the projector beam: only on the reverse (from the screen), never across the lens in the first part
