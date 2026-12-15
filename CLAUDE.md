@@ -10,14 +10,27 @@ también como capítulo de un vídeo largo.
 ## Guion y ritmo
 - **Gancho en el primer segundo**: la voz empieza a la vez que la imagen (sin pausa al principio) y la primera
   escena ya es impactante o plantea la pregunta. El tema principal se presenta en la primera frase.
-- Mínimo 1 minuto, sin máximo; pero **ni un segundo de relleno**: fuera repeticiones, datos secundarios y pausas.
-  Cada frase aporta un dato o hace avanzar la historia. Frases cortas y directas.
+- **Duración 60-75 s** (más de 80 s solo si cada frase lo justifica) y **ni un segundo de relleno**: fuera
+  repeticiones, datos secundarios y pausas. Cada frase aporta un dato o hace avanzar la historia. Frases cortas.
+- **Los segundos 3-20 deciden el vídeo** (datos del canal, dic. 2026: los que despegan pierden ≤36 % de la audiencia
+  en ese tramo; los que no, 42-63 %, casi siempre en la frase que presenta en vez de contar):
+  - Frase 2 (antes del s 5): una acción o la consecuencia del gancho, sin «Eres…», años ni lugares.
+  - Del s 3 al 20, como mucho UNA frase de presentación (≤1,5 s, solo si responde al gancho: «Y la culpa… es tuya.
+    Eres George Lucas.») y justo después algo que hace el protagonista. Nunca dos frases de contexto seguidas.
+  - Prohibidas antes del s 20 las frases que solo sitúan («1942.», «Es 1998 y estáis haciendo…», «Nome, Alaska,
+    1925.», «Dos años antes, en…»). El año va pegado a la acción en la frase 1 («En 1945, le cortas la cabeza…»),
+    en la etiqueta pequeña de la esquina o pasado el s 20.
+  - Una pregunta abierta grande hasta el 60-70 % del vídeo, que se cierra con el dato más sorprendente.
+- **Última frase: un dato nuevo o un chiste que remita al principio** (alimenta el bucle, los likes y los suscriptores).
+  Nunca un resumen ni el título repetido («Así es como…», «La película que X… la salvó Y», «Gracias a ti»).
 - Estructura de película: gancho → desarrollo que mantiene la curiosidad (giros, consecuencias) → final que
   sorprende o deja algo que pensar. El final se narra con calma: remate + 1-3 s de imagen para que respire.
 - Voz natural y expresiva, con entonaciones distintas (`[surprised]`, `[whispers]`, `[mischievously]`…),
   sin abusar de las etiquetas.
 
 ## Imagen
+- **Del s 3 al 15, el objeto o personaje del gancho sigue en pantalla**: nada de calendarios a pantalla completa,
+  fachadas ni paisajes con el personaje diminuto en ese tramo. La tarjeta de título sale con el gancho (s 0), no después.
 - **Lo que se nombra, se ve en ese momento**: personaje, objeto, lugar o suceso aparece cuando la voz lo dice
   (los cues del guion caen en la palabra exacta). Nada de planos sin relación con lo que se cuenta.
 - **Variedad de planos**: generales, medios, primeros planos, contrapicados, cámara al hombro, travellings,
@@ -47,7 +60,10 @@ también como capítulo de un vídeo largo.
    - personajes con animación natural · escenarios variados y detallados · subtítulos sincronizados y sin tapar
    - sonido claro · sin negros ni errores visuales · transiciones fluidas · final bien desarrollado
 3. Corregir con renders parciales (`--from/--to` + empalme) y volver a pasar el QA.
-4. Entrega: título + **exactamente 5 hashtags** juntos en una línea de **95 caracteres como máximo**.
+4. Entrega: título + **exactamente 5 hashtags** juntos en una línea de **95 caracteres como máximo**. Título en
+   español, ≤45 caracteres sin hashtags, que **empiece por el nombre de la película o del personaje** y diga la misma
+   paradoja que la frase 1; hashtags en español y el primero, ese nombre. Guardar el mp4 exacto que se sube.
+   Revisar en Studio a las 48-72 h: objetivo ≥76 % de retención en el s 20 y ≥73 % de % visto.
 5. **Programar en YouTube (canal VYROSTUDIO)** al terminar cada vídeo, en el siguiente hueco libre del calendario
    (hora de Madrid: desde el 15/12/2026, un Short al día a las 10:00; los vídeos largos, el sábado a las 17:00):
    `scripts/publish.py slot` → `prep X` → `host X` → acción `upload_video` del conector de YouTube con
