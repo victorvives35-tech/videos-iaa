@@ -357,16 +357,16 @@ function draw(t) {
     teenLie(t, {roll: 0.15, lift: 0.2}); const ff = faceFrame(TEEN), {c, f, n, up} = ff; gear(t, {helm: 1, air: 1, net: 1}); const pE = armLen(ff); PH.visible = true; PH.position.copy(pE); orient(PH, c.clone().sub(pE), up); PH.screen.material.map = CALL; phoneLight(0.6);
     TEEN.armR.reach(pE.clone().addScaledVector(XW, 0.06).addScaledVector(up, -0.08)); TEEN.handR.pose('grip'); TEEN.armL.fk(-0.5, -0.6, 1.2); TEEN.handL.pose('open'); fc(TEEN, t, 'fear', 0.7, 'neutral', {tw: {sweat: 0.6}, look: [0.8, 0.2]});
     // mum (left side of the double bed, phone at her left ear, still ranting) + dad snoring + the cat
-    lie(MUM, PBX - 0.69, HEADZ, {t, seed: 4, lift: 0.34}); const mf = faceFrame(MUM), mE = mf.ear(-1).addScaledVector(XW, -0.1); PH2.visible = true; PH2.position.copy(mE); orient(PH2, XW.clone().add(v3(0, 0.35, 0.9)).normalize(), mf.up);
+    lie(MUM, PBX - 0.69, HEADZ, {t, seed: 4, lift: 0.55}); const mf = faceFrame(MUM), mE = mf.ear(-1).addScaledVector(XW, -0.1); PH2.visible = true; PH2.position.copy(mE); orient(PH2, XW.clone().add(v3(0, 0.35, 0.9)).normalize(), mf.up);
     MUM.armL.reach(mE.clone().addScaledVector(XW, -0.05).addScaledVector(mf.up, -0.12)); MUM.handL.pose('grip'); MUM.armR.reach(mf.f.clone().addScaledVector(mf.n, 0.35).addScaledVector(XW, 0.25).add(v3(0, 0.05 * Math.sin(t * 9), 0))); MUM.handR.pose('point');
     fc(MUM, t, 'rage', 0.8, 'anger', {talk: 0.35 + 0.45 * Math.abs(Math.sin(t * 13)), look: [-0.6, 0.3]});
-    lie(DAD, PBX + 0.69, HEADZ, {t, seed: 8, lift: 0.26}); DAD.armL.fk(-0.5, 0.3, 1.6); DAD.armR.fk(0.1, 0.25, 0.4); const sn = 0.5 + 0.5 * Math.sin(t * 4.2); DAD.spine.rotation.x += 0.03 * sn;
+    lie(DAD, PBX + 0.69, HEADZ, {t, seed: 8, lift: 0.36}); DAD.armL.fk(-0.5, 0.3, 1.6); DAD.armR.fk(0.1, 0.25, 0.4); const sn = 0.5 + 0.5 * Math.sin(t * 4.2); DAD.spine.rotation.x += 0.03 * sn;
     fc(DAD, t, 'sleepy', 1, 'neutral', {tw: {lidU: 1, mOpen: 0.3 + 0.6 * sn, mW: 0.6, mUp: 0.5}}); DAD.face.anim(t, {blink: false});
-    cat(t, v3(PBX + 0.25, BTOP + 0.46, -0.25), camera.position);
+    cat(t, v3(PBX + 0.05, BTOP + 0.46, -0.1), camera.position);
     const k = smooth(S12, S12 + 1.05, t), ky = smooth(S12, S12 + 0.8, t), kx = smooth(S12 + 0.3, S12 + 1.05, t); const drift = smooth(S12 + 1.05, RE, t);
-    const C0 = f.clone().addScaledVector(n, 1.0).addScaledVector(XW, -0.25), C1 = v3(4.3, 7.6 - 0.25 * drift, 7.8 - 0.55 * drift), LT = v3(4.4, 1.0, -1.2);
-    const cp = v3(lerp(C0.x, C1.x, kx), lerp(C0.y, C1.y, ky), lerp(C0.z, C1.z, k)), lp = lerpV(f, LT, k);
-    const upv = lerpV(up, v3(0, 1, 0), k).normalize(); cam(cp, lp, lerp(44, 42, k), 0.002, t, upv); return; }
+    const C0 = f.clone().addScaledVector(n, 1.0).addScaledVector(XW, -0.25), C1 = v3(3.87, 5.6 - 0.1 * drift, 7.2 - 0.3 * drift), LT = v3(4.38, 1.28, -1.3);
+    const cp = v3(lerp(C0.x, C1.x, kx), lerp(C0.y, C1.y, ky) + 1.1 * Math.sin(Math.PI * kx), lerp(C0.z, C1.z, k)), lp = lerpV(f, LT, k);
+    const upv = lerpV(up, v3(0, 1, 0), k).normalize(); cam(cp, lp, lerp(44, 48, k), 0.002, t, upv); return; }
 }
 
 // ============================================================ OVERLAYS ============================================================
@@ -413,7 +413,7 @@ function overlays(t) {
   darkPill(fx, t, RING, S12 - 0.02, '03:00', {x: 60, y: 480, dot: '#ff4d5e', size: 46});
   if (t >= ws(56) - 0.05 && t < S12) { const p = Lp(PH.localToWorld(v3(0, 0.1, 0))), q = Lp(faceFrame(TEEN).c); waves(t, ws(56) - 0.05, S12, p, [q[0] - p[0], q[1] - p[1]], {n: t >= S11B ? 5 : 3}); }
   // the reveal
-  if (t >= S12) { const k = smooth(S12 + 0.9, S12 + 1.1, t); if (k > 0) { const a = Lp(PH.position), b = Lp(PH2.position); fx.save(); fx.globalAlpha = k * (0.75 + 0.25 * Math.sin(t * 14)); const gl = fx.createRadialGradient(b[0], b[1], 4, b[0], b[1], 70); gl.addColorStop(0, 'rgba(190,255,250,.95)'); gl.addColorStop(1, 'rgba(120,230,255,0)'); fx.fillStyle = gl; fx.beginPath(); fx.arc(b[0], b[1], 70, 0, 7); fx.fill(); fx.globalAlpha = k; dashed(a, b, {col: '#ffd21a', w: 8}); dashed(b, a, {col: '#ffd21a', w: 8}); fx.restore(); zzz(t, Lp(faceFrame(DAD).c)); }
+  if (t >= S12) { const k = smooth(S12 + 0.9, S12 + 1.1, t); if (k > 0) { const a = Lp(PH.position), b = Lp(PH2.position); fx.save(); fx.globalAlpha = k * (0.75 + 0.25 * Math.sin(t * 14)); const gl = fx.createRadialGradient(b[0], b[1], 4, b[0], b[1], 46); gl.addColorStop(0, 'rgba(190,255,250,.95)'); gl.addColorStop(1, 'rgba(120,230,255,0)'); fx.fillStyle = gl; fx.beginPath(); fx.arc(b[0], b[1], 46, 0, 7); fx.fill(); fx.globalAlpha = k; dashed(a, b, {col: '#ffd21a', w: 8}); dashed(b, a, {col: '#ffd21a', w: 8}); fx.restore(); zzz(t, Lp(faceFrame(DAD).c)); }
     dataCard(fx, t, S12 + 1.0, END, 3, {label: 'DISTANCIA', unit: 'M', x: clamp(Lp(v3(3.87, 1.0, 0.6))[0], 260, 820), y: 1480, size: 140, dur: 0.3}); }
   ctaBanner(fx, t, RE - 1.2, RE, 'Sígueme para más datos raros');
   [[S1, 1], [S3, -1], [S4, 1], [S5, -1], [S6, 1], [S7, -1], [S8, 1], [S9, -1], [S10, 1], [S11B, -1]].forEach(([c, d]) => whip(t, c, 0.14, d));
