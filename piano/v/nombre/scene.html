@@ -1,0 +1,613 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #130 «¿CÓMO SE LLAMABA?» — formato «te quedes sin X y sin Y». Mexico City: Raúl runs at you shouting «¡PABLO!» in front of the Palacio de Bellas Artes and you don't
+// remember his name. «¡Hombre, tú!» would do; you guess «¿Javi?»… it's Raúl. To make up for it you call him Raúl 40 times a day, he makes you his best man (padrino)
+// and at the wedding speech you have to say the bride's name: «Querida… ______». The bride shoves the cake onto you, Raúl turns his back: sin amigo y sin tarta.
+// Two sets far apart: STREET (world origin, Bellas Artes at z -52) and HALL (x + WX, magenta wedding hall with papel picado). Loop: a guest runs at you -> the hook.
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, skyTexture, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {talkAmt} from '/lib/face.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+camera.far = 900; camera.near = 0.03; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (fn) fn(c.getContext('2d'), w, h); return t; }
+const texM = t => new THREE.MeshStandardMaterial({map: t, roughness: 1});
+function tube(a, b, r, mat, parent, r2 = r, seg = 10) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 20) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+const plane = (w, h, mat, x, y, z, parent, ry = 0) => { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent); m.rotation.y = ry; m.castShadow = false; return m; };
+const flat = (w, d, mat, x, y, z, parent) => { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, parent); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m; };
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+const kitAdd = (o, parent, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = ry; if (s !== 1) o.scale.setScalar(s); parent.add(o); return o; };
+const fmtK = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+// ============================================================ TIMING (all from word times) ============================================================
+const C1 = ws(0) + 0.42;                          // reverse: Pablo freezes
+const C2 = ws(1) - 0.04;                          // «¿Sabías que si alguien te saluda por tu nombre»: the bear hug, Pablo lifted
+const C3 = ws(10) - 0.05;                         // «y no recuerdas el suyo»: ECU panicked eyes
+const C4 = ws(15) - 0.05;                         // «lo más recomendable es decir»: 2-shot with Bellas Artes
+const C5 = ws(20) - 0.08;                         // «¡hombre, tú!»: the ideal version, finger guns
+const C6 = ws(22) - 0.04;                         // «y no adivinarlo»: back to reality, he starts to guess (thought bubble)
+const C7 = ws(25) - 0.06;                         // «porque hay más de»: brain roulette close-up
+const C7B = ws(29) - 0.06;                        // «veinte mil nombres»: crane, name tags raining
+const C8 = ws(32) - 0.05;                         // «Dices: ¿Javi?»
+const C9 = ws(34) - 0.08;                         // «y es Raúl»: his smile drops
+const C10 = ws(37) - 0.06;                        // montage 1: coffee «¡RAÚL!»
+const C10B = ws(40) - 0.1;                        // montage 2: phone
+const C10C = ws(42) - 0.05;                       // montage 3: bus, Raúl in tears
+const C11 = ws(44) - 0.05;                        // «te hace padrino de su boda»: ring box on one knee
+const C12 = ws(50) - 0.06;                        // HALL «y en el discurso hay que»: wide push-in
+const C13 = ws(56) - 0.06;                        // «decir el nombre»: the speech card
+const C14 = ws(59) - 0.04;                        // «de la novia»: the bride stares, arms crossed
+const C15 = we(61) - 0.3;                         // silence: every guest turns at once, the granny drops her fork
+const C16 = ws(63) - 0.05;                        // «Así que lo más probable»: Pablo frozen at the mic, push-in
+const C16B = ws(66) - 0.03;                       // «es que te quedes»: the bride shoves the cake trolley
+const C17 = ws(71) - 0.06;                        // «sin amigo»: Raúl turns his back
+const C18 = ws(73) - 0.06;                        // «y sin tarta»: the cake topples onto Pablo
+const SPLAT = we(75) + 0.03;                      // lands right AFTER the last word (no loud sfx under the voice)
+const RUN = ws(73) + 0.25;                         // a guest runs at him with open arms -> loop
+const END = we(75) + 0.75, RE = END - 0.5;
+const CUTS = [C1, C2, C3, C4, C5, C6, C7, C7B, C8, C9, C10, C10B, C10C, C11, C12, C13, C14, C15, C16, C16B, C17, C18];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['«¡PABLO!»', 0, 0, Y]],
+  [['¿Sabías', 1], ['que', 2], ['si', 3]], [['alguien', 4], ['te', 5], ['saluda', 6, 6, C]], [['por', 7], ['tu', 8], ['nombre', 9, 9, Y]], [['y', 10], ['no', 11], ['recuerdas', 12, 12, P]], [['el', 13], ['suyo,', 14, 14, P]],
+  [['lo', 15], ['más', 16], ['recomendable', 17, 17, G]], [['es', 18], ['decir', 19]], [['«¡Hombre,', 20, 20, G], ['tú!»', 21, 21, G]],
+  [['y', 22], ['no', 23], ['adivinarlo,', 24, 24, P]], [['porque', 25], ['hay', 26], ['más', 27], ['de', 28]], [['20.000', 29, 30, Y], ['nombres.', 31, 31, Y]],
+  [['Dices:', 32], ['«¿Javi?»…', 33, 33, C]], [['y', 34], ['es', 35], ['Raúl.', 36, 36, P]],
+  [['Le', 37], ['llamas', 38], ['«Raúl»', 39, 39, Y]], [['40', 40, 40, Y], ['veces', 41], ['al', 42], ['día,', 43]],
+  [['te', 44], ['hace', 45], ['padrino', 46, 46, G]], [['de', 47], ['su', 48], ['boda…', 49, 49, O]],
+  [['y', 50], ['en', 51], ['el', 52], ['discurso', 53, 53, C]], [['hay', 54], ['que', 55], ['decir', 56]], [['el', 57], ['nombre', 58, 58, Y]], [['de', 59], ['la', 60], ['novia.', 61, 61, P]],
+  [['Así', 62], ['que,', 63], ['lo', 64], ['más', 65], ['probable', 66]], [['es', 67], ['que', 68], ['te', 69], ['quedes', 70]], [['sin', 71], ['amigo', 72, 72, P]], [['y', 73], ['sin', 74], ['tarta.', 75, 75, O]],
+], ws);
+
+// ============================================================ STREET (world origin): Pablo at (0,0,0); Bellas Artes to -z; road A z=+12, Alameda + facades to +z ============================================================
+const STR = grp();
+const SKY = skyTexture([[0, '#0fa3c4'], [0.55, '#6fdbe4'], [1, '#fff0d2']]);
+{ flat(900, 900, M('#e9c29a'), 0, -0.02, 0, STR);
+  const PT = pat.tiles('#f7dcbd', '#e3b993', {n: 2, line: 0.04}); PT.repeat.set(40, 26); flat(80, 52, texM(PT), 0, 0.0, -10, STR);
+  const RD = M('#5d61a3'); [12, -21].forEach(z => { flat(400, 7, RD, 0, 0.006, z, STR); for (let i = -30; i < 30; i++) flat(2.4, 0.22, glow('#f6f1e4'), i * 6, 0.012, z, STR);
+    [-1, 1].forEach(s => box(400, 0.16, 0.3, M('#fff1dc'), 0, 0.08, z + s * 3.6, STR, 0)); });
+  // zebra crossing in front of Pablo + Alameda lawn behind the far sidewalk
+  for (let i = 0; i < 9; i++) flat(0.7, 6.6, glow('#fff6e8'), -6 + i * 1.5, 0.014, 12, STR);
+  const GR = pat.stripes('#5fc06a', '#55b360', {n: 4}); GR.repeat.set(40, 1); flat(200, 12, texM(GR), 0, 0.004, 24, STR); }
+// ---- PALACIO DE BELLAS ARTES (hand-built, low-poly toon): white marble body, orange-and-gold domes
+const MARB = M('#f7ecd9'), MARB2 = M('#ead9bd'), DOORM = M('#5a3d78'), GOLDM = M('#f6c445'), DOMEC = M('#f07a2a');
+const DOMET = canvasTex(512, 256, (g, w, h) => { const n = 16, sw = w / n; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? '#f6b43a' : '#ee6f24'; g.fillRect(i * sw, 0, sw, h); }
+  g.strokeStyle = 'rgba(150,50,10,.45)'; g.lineWidth = 2; for (let y = 8; y < h; y += 16) for (let x = 0; x < w; x += 16) { g.beginPath(); g.arc(x + ((y / 16) % 2) * 8, y, 8, 0, Math.PI); g.stroke(); }
+  g.fillStyle = '#ffd96a'; for (let i = 0; i < n; i++) g.fillRect(i * sw - 2, 0, 4, h); });
+DOMET.wrapS = THREE.RepeatWrapping;
+const BA = grp(STR); BA.position.set(0, 0, -62);
+function dome(parent, x, y, z, r, k = 1.25, lantern = true) { const g = grp(parent); g.position.set(x, y, z);
+  cyl(r * 0.98, r * 1.02, r * 0.42, MARB, 0, r * 0.21, 0, g, 32); cyl(r * 1.06, r * 1.06, r * 0.08, MARB2, 0, r * 0.44, 0, g, 32);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; box(r * 0.16, r * 0.26, r * 0.04, DOORM, Math.sin(a) * r * 0.99, r * 0.21, Math.cos(a) * r * 0.99, g, 0.01).rotation.y = a; }
+  const d = mesh(new THREE.SphereGeometry(r, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({map: DOMET, roughness: 1}), 0, r * 0.48, 0, g); d.scale.y = k;
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, rib = mesh(new THREE.TorusGeometry(r * 1.005, r * 0.035, 6, 24, Math.PI / 2), GOLDM, 0, r * 0.48, 0, g); rib.rotation.set(0, a, Math.PI / 2); rib.scale.set(k, 1, 1); rib.rotation.order = 'YZX'; rib.castShadow = false; }
+  if (lantern) { const top = r * 0.48 + r * k; cyl(r * 0.2, r * 0.24, r * 0.34, GOLDM, 0, top + r * 0.1, 0, g, 16); sph(r * 0.2, DOMEC, 0, top + r * 0.28, 0, g, 1, 1.2, 1);
+    cyl(0.001, r * 0.08, r * 0.4, GOLDM, 0, top + r * 0.62, 0, g, 10); sph(r * 0.08, GOLDM, 0, top + r * 0.84, 0, g); } return g; }
+{ // steps + plinth + main body + cornices
+  box(52, 0.5, 7, MARB2, 0, 0.25, 16.5, BA, 0); box(48, 0.5, 5, MARB, 0, 0.75, 15.5, BA, 0); box(46, 0.5, 4, MARB2, 0, 1.25, 14.6, BA, 0);
+  box(44, 1.6, 27, MARB2, 0, 0.8, 0, BA, 0); box(40, 11.4, 24, MARB, 0, 7.3, 0, BA, 0); box(41.6, 0.9, 25.6, MARB2, 0, 13.3, 0, BA, 0); box(37, 2, 21, MARB, 0, 14.6, -0.5, BA, 0);
+  // arched windows + pilasters along the facade (z = 12)
+  for (let i = 0; i < 10; i++) { const x = -18 + i * 4; if (Math.abs(x) < 9.5) continue; box(1.7, 3.6, 0.2, DOORM, x, 6.2, 12.05, BA, 0); cyl(0.85, 0.85, 0.2, DOORM, x, 8.0, 12.05, BA, 16).rotation.x = Math.PI / 2;
+    box(0.7, 10, 0.5, MARB2, x + 2, 7.3, 12.15, BA, 0); box(2.2, 0.35, 0.5, MARB2, x, 4.2, 12.2, BA, 0); }
+  // central portal: three big arches between paired columns, attic with a sculpture group
+  box(19, 14.6, 3.2, MARB, 0, 8.5, 13.2, BA, 0); box(20.2, 0.9, 3.8, MARB2, 0, 16.2, 13.2, BA, 0); box(14, 2.6, 2.4, MARB, 0, 17.9, 12.8, BA, 0);
+  [-5.4, 0, 5.4].forEach(x => { box(3.4, 6.4, 0.3, DOORM, x, 4.8, 14.84, BA, 0); cyl(1.7, 1.7, 0.3, DOORM, x, 8.0, 14.84, BA, 20).rotation.x = Math.PI / 2;
+    box(2.4, 1.8, 0.3, DOORM, x, 11.6, 14.84, BA, 0); cyl(1.2, 1.2, 0.3, DOORM, x, 12.5, 14.84, BA, 16).rotation.x = Math.PI / 2; });
+  [-8.6, -7.4, -2.9, 2.9, 7.4, 8.6].forEach(x => { cyl(0.42, 0.46, 12, MARB2, x, 7.6, 15.0, BA, 14); box(1.1, 0.5, 1.1, MARB2, x, 13.8, 15.0, BA, 0); box(1.1, 0.6, 1.1, MARB2, x, 1.9, 15.0, BA, 0); });
+  [[-3, 19.9, 1.6], [0, 20.6, 2.0], [3, 19.9, 1.6], [-1.4, 19.4, 1.2], [1.4, 19.4, 1.2]].forEach(([x, y, r]) => sph(r, MARB, x, y, 12.8, BA, 1, 1.1, 0.8));
+  sph(0.9, GOLDM, 0, 22.4, 12.8, BA, 1.4, 0.7, 0.6);
+  // corner pavilions with small domes
+  [-1, 1].forEach(s => { box(8, 15, 8, MARB, s * 17, 7.5, 9, BA, 0); box(8.8, 0.8, 8.8, MARB2, s * 17, 15.2, 9, BA, 0); box(2.2, 4.4, 0.3, DOORM, s * 17, 7, 13.1, BA, 0); cyl(1.1, 1.1, 0.3, DOORM, s * 17, 9.2, 13.1, BA, 16).rotation.x = Math.PI / 2;
+    dome(BA, s * 17, 15.6, 9, 3.2, 1.2); sph(1.1, MARB, s * 13.6, 16.4, 12.6, BA, 1, 1.3, 0.8); });
+  dome(BA, 0, 15.6, -1, 8.2, 1.18); }
+// Torre Latinoamericana (blue glass tower behind, to the right)
+{ const TT = pat.custom(128, 128, (g, w) => { g.fillStyle = '#3c6fc4'; g.fillRect(0, 0, w, w); g.fillStyle = '#7fb4ff'; g.fillRect(8, 8, w - 16, 44); g.fillRect(8, 72, w - 16, 44); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(14, 12, 18, 36); });
+  TT.repeat.set(4, 26); const tm = texM(TT); box(17, 100, 17, tm, 26, 50, -130, STR, 0); box(13, 8, 13, tm, 26, 104, -130, STR, 0); cyl(0.5, 0.9, 26, M('#e8e4f0'), 26, 121, -130, STR, 8); }
+// facades: colonial buildings behind Pablo (z = +31) and along the sides (x = ±40)
+const BCOL = [['#e2573f', '#ff8a6a'], ['#ffc928', '#ffe07a'], ['#2fb3a8', '#6fd8cc'], ['#ff7aa8', '#ffb3cc'], ['#3a62d6', '#7f9df0'], ['#8e5bd6', '#b98af0'], ['#ff8a3d', '#ffb470']];
+const BTEX = BCOL.map(([a, b]) => pat.custom(128, 128, (g, w) => { g.fillStyle = a; g.fillRect(0, 0, w, w); g.fillStyle = '#fff1dc'; g.fillRect(28, 20, 72, 80); g.fillStyle = '#4a3a6a'; g.fillRect(36, 28, 56, 64);
+  g.beginPath(); g.arc(64, 32, 28, Math.PI, 0); g.fill(); g.fillStyle = '#fff1dc'; g.fillRect(22, 96, 84, 8); g.fillStyle = b; for (let i = 0; i < 6; i++) g.fillRect(26 + i * 15, 84, 4, 14); }));
+function facade(x, z, w, h, k, ry) { const t = BTEX[k].clone(); t.needsUpdate = true; t.repeat.set(w / 4, h / 4); const g = grp(STR); g.position.set(x, 0, z); g.rotation.y = ry;
+  box(w, h, 8, M(BCOL[k][0]), 0, h / 2, -4, g, 0); plane(w, h, texM(t), 0, h / 2, 0.02, g); box(w + 0.4, 0.6, 0.6, M('#fff1dc'), 0, h, 0.2, g, 0.05); box(w, 1.2, 0.4, M(BCOL[k][1]), 0, 0.6, 0.2, g, 0.05); }
+for (let i = 0; i < 9; i++) facade(-48 + i * 12, 31, 11.6, 11 + rnd(i) * 7, i % 7, Math.PI);
+for (let i = 0; i < 6; i++) { facade(-40, -32 + i * 11.5, 11, 10 + rnd(i + 9) * 6, (i + 2) % 7, Math.PI / 2); facade(40, -32 + i * 11.5, 11, 10 + rnd(i + 19) * 6, (i + 4) % 7, -Math.PI / 2); }
+// jacarandas (purple trees) in the Alameda and on the plaza flanks
+const JAC = []; const jac = (x, z, s = 1.5) => { const t = K.tree({h: 4.2, leaf: '#9b5fd8', leaf2: '#c08af0', trunk: '#6b4630'}); kitAdd(t, STR, x, 0, z, rnd(x + z) * 3, s); JAC.push(t); };
+for (let i = 0; i < 12; i++) jac(-33 + i * 6, 21 + (i % 2) * 3, 1.6 + rnd(i) * 0.3);
+[[-13, -6], [-14, 3], [13, -6], [14, 3], [-12, -15], [12, -15]].forEach(([x, z]) => jac(x, z, 1.5));
+// golden Bellas-Artes lamp posts
+function lampPost(x, z) { const g = grp(STR); g.position.set(x, 0, z); cyl(0.32, 0.4, 0.5, M('#2b5a4a'), 0, 0.25, 0, g, 12); cyl(0.09, 0.13, 4.6, M('#2b5a4a'), 0, 2.8, 0, g, 10);
+  [[-0.5, 0], [0.5, 0], [0, 0]].forEach(([dx], i) => { const y = i === 2 ? 5.6 : 5.0; if (i < 2) tube([0, 4.6, 0], [dx, y - 0.2, 0], 0.05, GOLDM, g); sph(0.28, glow('#fff3c8'), dx, y, 0, g, 1, 1.15, 1); cyl(0.12, 0.16, 0.14, GOLDM, dx, y - 0.32, 0, g, 10); });
+  sph(0.16, GOLDM, 0, 6.0, 0, g); return g; }
+[[-8.5, -8], [8.5, -8], [-8.5, 5.5], [8.5, 5.5], [-8, -17], [8, -17]].forEach(([x, z]) => lampPost(x, z));
+// papel picado over the plaza, between the front lamps (z = +5.5)
+function papelTex(bg, seed) { return canvasTex(128, 160, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const x = 22 + i * 42, y = 26 + j * 36; g.beginPath(); if ((i + j + seed) % 2) { g.moveTo(x, y - 12); g.lineTo(x + 11, y); g.lineTo(x, y + 12); g.lineTo(x - 11, y); } else g.arc(x, y, 9, 0, 7); g.fill(); }
+  g.beginPath(); for (let x = 0; x < w; x += 16) { g.moveTo(x, h); g.lineTo(x + 8, h - 12); g.lineTo(x + 16, h); } g.fill(); g.fillRect(0, 0, w, 6); }); }
+const PPC = ['#ff3d8b', '#ffc928', '#2fd1c0', '#ff8a3d', '#8e5bd6', '#3fbf6f', '#3b8fe8'];
+const PPT = PPC.map((c, i) => papelTex(c, i));
+const PPM = PPT.map(t => new THREE.MeshStandardMaterial({map: t, roughness: 1, alphaTest: 0.5, side: THREE.DoubleSide}));
+const FLAGS = [];
+function papelRow(parent, x0, x1, z, y, n, sag = 0.6, s = 1) { const ln = mesh(new THREE.CylinderGeometry(0.012, 0.012, x1 - x0, 4), M('#fff4e6'), (x0 + x1) / 2, y, z, parent); ln.rotation.z = Math.PI / 2; ln.castShadow = false;
+  for (let i = 0; i < n; i++) { const f = (i + 0.5) / n, x = lerp(x0, x1, f), yy = y - sag * 4 * f * (1 - f); const p = grp(parent); p.position.set(x, yy, z);
+    const m = mesh(new THREE.PlaneGeometry(0.62 * s, 0.78 * s), PPM[(((i + Math.round(z)) % PPM.length) + PPM.length) % PPM.length], 0, -0.39 * s, 0, p); m.castShadow = false; FLAGS.push(p); p.userData.ph = rnd(i + z); } }
+papelRow(STR, -8.5, 8.5, 5.5, 5.0, 14, 0.7); papelRow(STR, -8.5, 8.5, -8, 5.0, 14, 0.7);
+// pink-and-white CDMX taxi + red Metrobús + paletas cart + café table + benches
+function taxi() { const g = grp(STR), pk = M('#ff5d9e'), wt = M('#fff6ee'); box(4.2, 0.9, 1.9, pk, 0, 0.75, 0, g, 0.25); box(2.4, 0.8, 1.7, wt, -0.2, 1.5, 0, g, 0.25); box(4.24, 0.25, 1.92, wt, 0, 1.05, 0, g, 0.08);
+  [-1, 1].forEach(s => { plane(2.1, 0.55, glow('#9fe2ff'), -0.2, 1.52, s * 0.86, g, s > 0 ? 0 : Math.PI); [-1.3, 1.3].forEach(x => { const w = cyl(0.36, 0.36, 0.28, M('#2b2540'), x, 0.36, s * 0.9, g, 16); w.rotation.x = Math.PI / 2; }); });
+  box(0.6, 0.18, 0.3, M('#ffc928'), -0.2, 2.0, 0, g, 0.05); return g; }
+const TAXI = taxi();
+const BUS = grp(STR); { const rd = M('#e8323e'), wt = M('#fff6ee'); [0, 1].forEach(k => { const x = -6.6 + k * 13.2; box(12.6, 3.0, 2.7, rd, x, 2.0, 0, BUS, 0.3); box(12.6, 0.9, 2.74, glow('#a9e6ff'), x, 2.45, 0, BUS, 0.05);
+  for (let i = 0; i < 6; i++) box(0.12, 0.95, 2.78, rd, x - 5.4 + i * 2.1, 2.45, 0, BUS, 0.01); box(12.64, 0.22, 2.78, wt, x, 1.55, 0, BUS, 0.02);
+  [-4.2, 4.2].forEach(dx => [-1, 1].forEach(s => { const w = cyl(0.55, 0.55, 0.35, M('#2b2540'), x + dx, 0.55, s * 1.3, BUS, 16); w.rotation.x = Math.PI / 2; })); });
+  box(0.8, 2.6, 2.4, M('#2b2540'), 0, 1.9, 0, BUS, 0.1); const ST = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#2b2540'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23f'; g.font = '800 64px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BELLAS ARTES', w / 2, h / 2 + 4); });
+  plane(3.6, 0.6, new THREE.MeshBasicMaterial({map: ST}), -10, 3.15, 1.38, BUS); }
+const CART = grp(STR); { box(1.4, 1.0, 0.8, M('#fff6ee'), 0, 0.85, 0, CART, 0.08); box(1.42, 0.2, 0.82, M('#3b8fe8'), 0, 0.7, 0, CART, 0.03); [-1, 1].forEach(s => { const w = cyl(0.3, 0.3, 0.1, M('#ff3d8b'), 0.35, 0.3, s * 0.45, CART, 16); w.rotation.x = Math.PI / 2; });
+  const PTX = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ff3d8b'; g.font = '800 46px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PALETAS', w / 2, h / 2 + 2); }); plane(1.3, 0.32, new THREE.MeshBasicMaterial({map: PTX, transparent: true}), 0, 1.05, 0.41, CART);
+  cyl(0.02, 0.02, 1.5, M('#2b2540'), 0, 2.0, 0, CART, 6); const um = mesh(new THREE.ConeGeometry(1.0, 0.5, 12), new THREE.MeshStandardMaterial({map: (() => { const t = pat.stripes('#ff3d8b', '#fff6ee', {n: 6}); return t; })(), roughness: 1}), 0, 2.8, 0, CART); um.castShadow = true;
+  for (let i = 0; i < 5; i++) { const p = box(0.12, 0.22, 0.04, M(['#ff5d7a', '#ffc928', '#3fbf6f', '#8e5bd6', '#2fd1c0'][i]), -0.5 + i * 0.25, 1.48, 0, CART, 0.03); cyl(0.01, 0.01, 0.14, M('#e8c07a'), -0.5 + i * 0.25, 1.32, 0, CART, 6); } }
+CART.position.set(7.4, 0, 3.2); CART.rotation.y = -0.6;
+const CAFE = grp(STR); { cyl(0.55, 0.55, 0.05, M('#fff6ee'), 0, 1.02, 0, CAFE, 24); cyl(0.05, 0.05, 1.0, M('#2b2540'), 0, 0.5, 0, CAFE, 8); cyl(0.3, 0.3, 0.04, M('#2b2540'), 0, 0.02, 0, CAFE, 16);
+  cyl(0.025, 0.025, 2.6, M('#2b2540'), 0, 1.3, 0, CAFE, 6); const um = mesh(new THREE.ConeGeometry(1.5, 0.55, 16), new THREE.MeshStandardMaterial({map: pat.stripes('#2fd1c0', '#fff6ee', {n: 8}), roughness: 1}), 0, 2.75, 0, CAFE);
+  [[-0.9, 0.4], [0.9, -0.3]].forEach(([x, z], i) => kitAdd(K.chair({color: i ? '#ff3d8b' : '#ffc928'}), CAFE, x, 0, z, i ? -Math.PI / 2 : Math.PI / 2, 1.4));
+  cyl(0.06, 0.05, 0.13, M('#fff6ee'), 0.2, 1.11, 0.15, CAFE, 12); sph(0.08, M('#e8a05a'), -0.2, 1.08, -0.1, CAFE, 1.3, 0.5, 1); }
+CAFE.position.set(-6.4, 0, 3.2);
+[[-10.5, -2, Math.PI / 2], [10.5, -2, -Math.PI / 2], [-10.5, -11, Math.PI / 2]].forEach(([x, z, r]) => kitAdd(K.bench({w: 1.8, color: '#2b5a4a', leg: '#1b1640'}), STR, x, 0, z, r, 1.4));
+[[-30, 60, -140, 14], [10, 70, -170, 18], [40, 58, -150, 12], [-20, 30, 120, 12], [30, 34, 140, 14]].forEach(([x, y, z, s]) => { const c = K.cloud({s}); c.position.set(x, y, z); STR.add(c); });
+
+// ============================================================ HALL (x offset WX): magenta wedding hall, papel picado, cake ============================================================
+const WX = 300; const HALL = grp(); HALL.position.set(WX, 0, 0); const HALLK = grp(HALL); HALLK.scale.setScalar(1.45);
+const hw = (x, y, z) => v3(WX + x, y, z);
+const HWALL = pat.custom(256, 256, (g, w) => { g.fillStyle = '#a3175f'; g.fillRect(0, 0, w, w); g.fillStyle = '#b92a72'; g.beginPath(); g.moveTo(w / 2, 10); g.lineTo(w - 10, w / 2); g.lineTo(w / 2, w - 10); g.lineTo(10, w / 2); g.closePath(); g.fill();
+  const fl = (x, y, s) => { g.fillStyle = '#f2b83a'; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.beginPath(); g.ellipse(x + Math.cos(a) * 12 * s, y + Math.sin(a) * 12 * s, 9 * s, 5 * s, a, 0, 7); g.fill(); } g.fillStyle = '#ff7ab8'; g.beginPath(); g.arc(x, y, 6 * s, 0, 7); g.fill(); };
+  fl(w / 2, w / 2, 1.5); fl(0, 0, 1.2); fl(w, 0, 1.2); fl(0, w, 1.2); fl(w, w, 1.2); });
+const HROOM = K.room({w: 9, d: 7, h: 3.4, wall: HWALL, wallTile: 0.8, floor: pat.planks('#c98f5a', '#b97e4a', '#8a5530'), floorTile: 1.6, dado: '#5a1f4a', dadoH: 0.7, ceiling: '#f39ac8', frontWall: true}); HALLK.add(HROOM);
+kitAdd(K.win({view: 'night', curtain: '#ffc928', w: 1.3, h: 1.5}), HALLK, -4.49, 1.6, -1.2, Math.PI / 2); kitAdd(K.win({view: 'night', curtain: '#ffc928', w: 1.3, h: 1.5}), HALLK, -4.49, 1.6, 1.5, Math.PI / 2);
+kitAdd(K.win({view: 'night', curtain: '#ffc928', w: 1.3, h: 1.5}), HALLK, 4.49, 1.6, 1.2, -Math.PI / 2);
+kitAdd(K.picture({w: 0.7, h: 0.9, frame: '#f2b83a', art: 'flowers', seed: 3}), HALLK, -2.6, 1.9, -3.49); kitAdd(K.picture({w: 0.55, h: 0.7, frame: '#f2b83a', art: 'hills', seed: 5}), HALLK, 4.49, 1.9, -1.4, -Math.PI / 2);
+const CHAND = [[-1.5, -0.4], [1.8, 0.4], [-1.4, 2.0], [2.2, 2.4]].map(([x, z]) => kitAdd(K.ceilingLamp({shade: '#f2b83a', drop: 0.5, r: 0.3}), HALLK, x, 3.4, z));
+[[-4.0, -3.0], [4.0, -3.1], [-4.0, 3.0]].forEach(([x, z]) => kitAdd(K.plant({h: 1.3, pot: '#f2b83a'}), HALLK, x, 0, z));
+kitAdd(K.rug({w: 3.6, d: 2.2, color: '#f2b83a', border: '#a3175f'}), HALLK, 0.6, 0.005, -1.9);
+// flower arch on the back wall behind the couple
+const FLW = ['#ff7ab8', '#fff6ee', '#ffc928', '#ff3d8b', '#ffd0e4'].map(c => M(c)), LEAF = M('#2f9e5b');
+const ARCH = grp(HALL); { ARCH.position.set(2.1, 0, -4.85); for (let i = 0; i <= 40; i++) { const a = Math.PI * i / 40, x = Math.cos(a) * 2.3, y = 0.2 + Math.sin(a) * 4.1; sph(0.2 + rnd(i) * 0.12, i % 3 ? FLW[i % 5] : LEAF, x, y, 0.15 + rnd(i + 3) * 0.1, ARCH, 1, 1, 0.7, 12);
+  if (i % 2) sph(0.14, LEAF, x * 1.06, y * 1.01, 0.05, ARCH, 1.4, 0.7, 0.5, 10); } }
+// marquee sign «¡VIVAN LOS NOVIOS!»
+{ const st = canvasTex(1024, 220, (g, w, h) => { g.fillStyle = '#2b1640'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2b83a'; g.lineWidth = 12; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#ffd23f'; g.font = '800 118px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¡VIVAN LOS NOVIOS!', w / 2, h / 2 + 8);
+    g.fillStyle = '#fff6c8'; for (let x = 30; x < w; x += 44) { g.beginPath(); g.arc(x, 24, 7, 0, 7); g.fill(); g.beginPath(); g.arc(x, h - 24, 7, 0, 7); g.fill(); } });
+  plane(4.4, 0.95, new THREE.MeshBasicMaterial({map: st}), -2.4, 3.75, -5.0, HALL); }
+// head table (white cloth, magenta skirt) with plates, glasses and candles
+const HEADT = grp(HALL); { HEADT.position.set(2.6, 0, -4.0); box(4.4, 0.06, 0.9, M('#fff6ee'), 0, 0.92, 0, HEADT, 0.02); box(4.42, 0.88, 0.04, M('#d42a7a'), 0, 0.46, 0.45, HEADT, 0.01); box(4.42, 0.2, 0.05, M('#fff6ee'), 0, 0.82, 0.47, HEADT, 0.02);
+  for (let i = 0; i < 5; i++) { const x = -1.8 + i * 0.9; cyl(0.15, 0.15, 0.02, M('#fff'), x, 0.96, 0.1, HEADT, 18); cyl(0.04, 0.03, 0.16, M('#bfe8ff'), x + 0.2, 1.03, -0.05, HEADT, 10); cyl(0.025, 0.025, 0.22, M('#fff6ee'), x - 0.25, 1.06, -0.2, HEADT, 8); sph(0.03, glow('#ffd45a'), x - 0.25, 1.2, -0.2, HEADT); } }
+// string lights (catenaries of warm bulbs) + balloons
+{ const N = 150, bI = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), glow('#fff1b8'), N); const _M = new THREE.Matrix4(); let n = 0;
+  for (let r = 0; r < 5; r++) { const z = -4.2 + r * 2.1; for (let i = 0; i < 30; i++) { const f = i / 29, x = -6.3 + f * 12.6, y = 4.65 - 0.55 * 4 * f * (1 - f); _M.makeTranslation(WX + x, y, z); bI.setMatrixAt(n++, _M); } }
+  bI.count = n; scene.add(bI); HALL.userData.bulbs = bI; }
+const BALL = [[-6.0, -4.6], [6.0, -4.6], [-6.0, 4.4], [6.0, 4.4], [-0.9, -4.7], [5.0, -4.6]].map(([x, z], k) => { const g = grp(HALL); g.position.set(x, 0, z); for (let i = 0; i < 5; i++) { const a = i * 1.3 + k, y = 2.6 + rnd(i + k * 7) * 0.9;
+  sph(0.28, M(['#f2b83a', '#ff7ab8', '#fff6ee', '#ff3d8b', '#f2b83a'][i]), Math.cos(a) * 0.3, y, Math.sin(a) * 0.25, g, 1, 1.15, 1, 14); tube([0, 0.9, 0], [Math.cos(a) * 0.3, y - 0.3, Math.sin(a) * 0.25], 0.006, M('#fff6ee'), g); } box(0.3, 0.9, 0.3, M('#f2b83a'), 0, 0.45, 0, g, 0.05); return g; });
+// papel picado rows under the ceiling
+[-3.4, -1.2, 1.0, 3.2].forEach((z, r) => papelRow(HALL, -6.4, 6.4, z, 4.55, 17, 0.55, 0.9));
+// round guest tables (cloth, pink runner, centrepiece, plates)
+const TABLES = [[-4.0, 1.0], [0.6, 1.1], [3.9, 0.5], [-1.8, 3.3], [2.5, 3.7]];
+const SEAT = 0.46 * 1.45;
+TABLES.forEach(([x, z], k) => { const g = grp(HALL); g.position.set(x, 0, z); cyl(0.95, 0.95, 0.05, M('#fff6ee'), 0, 0.9, 0, g, 32); mesh(new THREE.CylinderGeometry(0.97, 1.02, 0.88, 32, 1, true), M('#fff6ee'), 0, 0.46, 0, g);
+  cyl(0.98, 0.98, 0.07, M(['#ff7ab8', '#ffc928', '#2fd1c0', '#ff8a3d', '#8e5bd6'][k]), 0, 0.86, 0, g, 32); kitAdd(K.vase({color: ['#2fd1c0', '#ff3d8b', '#ffc928', '#3fbf6f', '#ff8a3d'][k], h: 0.34}), g, 0, 0.93, 0, 0, 1.3);
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + k; cyl(0.13, 0.13, 0.02, M('#fff'), Math.sin(a) * 0.66, 0.94, Math.cos(a) * 0.66, g, 16); cyl(0.035, 0.03, 0.13, M('#bfe8ff'), Math.sin(a + 0.35) * 0.6, 1.0, Math.cos(a + 0.35) * 0.6, g, 8);
+    if (!(k === 0 && i === 2)) kitAdd(K.chair({color: '#f2b83a', h: 0.46}), g, Math.sin(a) * 1.25, 0, Math.cos(a) * 1.25, a + Math.PI, 1.45); } });
+const seatAt = (k, i) => { const [x, z] = TABLES[k], a = i / 5 * Math.PI * 2 + k; return [x + Math.sin(a) * 1.2, z + Math.cos(a) * 1.2, a + Math.PI, a]; }; // the chair at angle a (from the table centre); ry faces the table
+// the cake: 4 tiers on a trolley (pivot on its left top edge so it can tip onto Pablo)
+const TROL = grp(HALL); { box(1.0, 0.05, 0.8, M('#fff6ee'), 0, 0.8, 0, TROL, 0.02); mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.75, 4, 1, true), M('#d42a7a'), 0, 0.42, 0, TROL).rotation.y = Math.PI / 4;
+  box(1.0, 0.08, 0.8, M('#f2b83a'), 0, 0.06, 0, TROL, 0.02); [[-0.42, -0.32], [0.42, -0.32], [-0.42, 0.32], [0.42, 0.32]].forEach(([x, z]) => sph(0.06, M('#2b2540'), x, 0.06, z, TROL)); }
+const CAKEP = grp(HALL); const CAKE = grp(CAKEP); CAKE.position.set(0.46, 0, 0);
+const ICING = M('#fff6ee'), PINKI = M('#ff9ac6'), ROSE = M('#ff3d8b');
+{ let y = 0; [[0.44, 0.34], [0.36, 0.32], [0.28, 0.3], [0.2, 0.28]].forEach(([r, h], i) => { cyl(r, r, h, ICING, 0, y + h / 2, 0, CAKE, 28); const rim = mesh(new THREE.TorusGeometry(r, 0.035, 6, 28), PINKI, 0, y + h, 0, CAKE); rim.rotation.x = Math.PI / 2;
+    const gb = mesh(new THREE.TorusGeometry(r + 0.005, 0.02, 6, 28), GOLDM, 0, y + 0.06, 0, CAKE); gb.rotation.x = Math.PI / 2;
+    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + i; sph(0.05, ROSE, Math.sin(a) * r * 1.02, y + h * 0.55, Math.cos(a) * r * 1.02, CAKE, 1, 1, 1, 10); } y += h; });
+  CAKE.userData.top = y; const tp = grp(CAKE); tp.position.set(0, y, 0); // topper: tiny groom + bride
+  [[-0.07, '#3fa7e0'], [0.07, '#fff6ee']].forEach(([x, c]) => { mesh(new THREE.CapsuleGeometry(0.04, 0.1, 4, 8), M(c), x, 0.1, 0, tp); sph(0.035, M('#e9b48c'), x, 0.21, 0, tp); }); }
+// cake debris after the splat (floor) + cream on Pablo (built after the actors)
+const DEBRIS = grp(HALL); { [[-1.9, -1.6, 0.44, 1.2], [-0.6, -1.3, 0.36, -0.7], [-1.0, -2.6, 0.28, 0.4]].forEach(([x, z, r, ry], i) => { const t = cyl(r, r * 1.05, 0.2, ICING, x, 0.1, z, DEBRIS, 20); t.rotation.set(0.1, ry, 0.15 * (i - 1)); t.scale.set(1, 0.6, 1); });
+  for (let i = 0; i < 18; i++) sph(0.08 + rnd(i) * 0.08, i % 3 ? ICING : PINKI, -1.3 + (rnd(i + 4) - 0.5) * 2.4, 0.03, -2.0 + (rnd(i + 8) - 0.5) * 1.8, DEBRIS, 1.3, 0.4, 1.1, 10); DEBRIS.visible = false; }
+// mic stand
+const MIC = grp(HALL); { cyl(0.22, 0.24, 0.04, M('#2b2540'), 0, 0.02, 0, MIC, 16); cyl(0.018, 0.018, 1.3, M('#2b2540'), 0, 0.67, 0, MIC, 8); const hd = grp(MIC); hd.position.set(0, 1.3, 0); hd.rotation.x = -0.6;
+  cyl(0.016, 0.016, 0.3, M('#2b2540'), 0, 0.12, 0, hd, 8); cyl(0.03, 0.045, 0.16, M('#1b1640'), 0, 0.3, 0, hd, 12); sph(0.055, M('#c8c8d8'), 0, 0.4, 0, hd, 1, 1.1, 1, 14); MIC.head = hd; }
+
+// ============================================================ PEOPLE (lib/cast.js, built for this video) ============================================================
+const PAB_O = {build: 'adult', skin: '#e9b48c', hairStyle: 'side', hair: '#3a2418', iris: '#5a3a22', cheek: '#ff9f8a', seed: 4};
+const PAB = makeActor(scene, {...PAB_O, top: 'hoodie', shirt: '#ffc928', detail: '#ffffff', pants: '#2f4a8a', shoes: '#ffffff', shoes2: '#e8403a', hat: 'cap', hatColor: '#e8403a', watch: '#2b2540'});
+const PABW = makeActor(scene, {...PAB_O, top: 'jacket', shirt: '#2b3f8f', detail: '#ffffff', tie: '#ff3d8b', pants: '#2b3f8f', shoes: '#2b2540'});
+const RAU_O = {build: 'strong', skin: '#c98d5e', hairStyle: 'curly', hair: '#24130c', beard: 'moustache', iris: '#3a2418', seed: 9};
+const RAU = makeActor(scene, {...RAU_O, top: 'shirt', shirt: '#ffffff', pants: '#e8c07a', shoes: '#8b2d3a', watch: '#ffd23f'});
+const RAUW = makeActor(scene, {...RAU_O, top: 'jacket', shirt: '#3fa7e0', detail: '#ffffff', pants: '#3fa7e0', shoes: '#2b2540'});
+const NOV = makeActor(scene, {build: 'adult', skin: '#b8754a', hairStyle: 'bun', hair: '#1a1210', top: 'dress', shirt: '#fff6ee', shoes: '#fff6ee', lashes: true, earrings: '#ffd23f', iris: '#3a2418', seed: 13});
+const GRAN = makeActor(scene, {build: 'elder', skin: '#f2c9a8', hairStyle: 'bun', hair: '#e8e4dc', glasses: 'round', glassesColor: '#8e5bd6', top: 'dress', shirt: '#8e5bd6', shoes: '#5a3a22', lashes: true, earrings: '#ffffff', iris: '#3a7ed8', seed: 20});
+const TIO = makeActor(scene, {build: 'chubby', skin: '#d99a6c', hairStyle: 'balding', hair: '#2a1a10', beard: 'moustache', top: 'shirt', shirt: '#3fbf6f', tie: '#ffd23f', pants: '#2b2540', shoes: '#5a3a22', hat: 'party', hatColor: '#ff3d8b', iris: '#3a2418', seed: 22});
+const GA = makeActor(scene, {build: 'adult', skin: '#f4c6a4', hairStyle: 'long', hair: '#c0461f', top: 'dress', shirt: '#ffc928', shoes: '#ff3d8b', lashes: true, earrings: '#2fd1c0', iris: '#3f9b5a', seed: 24});
+const GB = makeActor(scene, {build: 'tall', skin: '#6e4129', hairStyle: 'afro', hair: '#1a100a', top: 'jacket', shirt: '#2fb3a8', detail: '#fff6ee', pants: '#2b2540', iris: '#2a1a10', glasses: 'square', seed: 26});
+const GC = makeActor(scene, {build: 'teen', skin: '#a8653f', hairStyle: 'ponytail', hair: '#24130c', top: 'tee', shirt: '#3b6fd6', print: '#ffd23f', bottom: 'skirt', pants: '#ff8fb8', shoes: '#ffffff', lashes: true, iris: '#3a2418', seed: 28});
+const MA1 = makeActor(scene, {build: 'adult', skin: '#c48a5c', hairStyle: 'short', hair: '#1a100a', beard: 'moustache', top: 'jacket', shirt: '#1b1640', detail: '#fff6ee', tie: '#e8323e', pants: '#1b1640', shoes: '#1b1640', iris: '#2a1a10', seed: 30});
+const MA2 = makeActor(scene, {build: 'chubby', skin: '#a8653f', hairStyle: 'short', hair: '#1a100a', beard: 'moustache', top: 'jacket', shirt: '#1b1640', detail: '#fff6ee', tie: '#e8323e', pants: '#1b1640', shoes: '#1b1640', iris: '#2a1a10', seed: 32});
+const VEND = makeActor(scene, {build: 'elder', skin: '#c48a5c', hairStyle: 'short', hair: '#dcdce4', beard: 'moustache', top: 'shirt', shirt: '#ffffff', apron: '#3b8fe8', pants: '#2f4a8a', hat: 'cap', hatColor: '#3b8fe8', iris: '#2a1a10', seed: 34});
+const PASS = makeActor(scene, {build: 'adult', skin: '#e9b48c', hairStyle: 'ponytail', hair: '#3a2418', top: 'tee', shirt: '#3fbf6f', print: '#fff6ee', bottom: 'skirt', pants: '#ff8a3d', shoes: '#ffffff', lashes: true, glasses: 'sun', iris: '#3a2418', seed: 36});
+const ALL = [PAB, PABW, RAU, RAUW, NOV, GRAN, TIO, GA, GB, GC, MA1, MA2, VEND, PASS];
+const torsoT = a => a.dims.neckY - a.dims.hipY - 0.06;
+// ---- PABLO: headphones round the neck, backpack, coffee cup with «RAÚL»? no: «PABLO» on it; padrino sash (street + wedding)
+function headphones(a) { const T = torsoT(a), g = grp(a.spine); g.position.set(0, T + 0.05, 0.02); const b = mesh(new THREE.TorusGeometry(0.15, 0.022, 8, 24, Math.PI * 1.2), M('#1b1640'), 0, 0, 0, g); b.rotation.set(Math.PI / 2 + 0.25, 0, -Math.PI * 0.1);
+  [-1, 1].forEach(s => { const c = cyl(0.07, 0.07, 0.05, M('#e8403a'), s * 0.15, -0.02, 0.07, g, 16); c.rotation.z = Math.PI / 2; c.rotation.y = s * 0.5; }); }
+headphones(PAB);
+{ const T = torsoT(PAB), bp = grp(PAB.spine); bp.position.set(0, T * 0.55, -0.27); box(0.46, 0.56, 0.26, M('#1f8f8a'), 0, 0, -0.05, bp, 0.1); box(0.36, 0.24, 0.08, M('#18736f'), 0, -0.12, -0.2, bp, 0.04); box(0.38, 0.03, 0.04, M('#ffc928'), 0, 0.12, -0.19, bp, 0.01);
+  [-1, 1].forEach(s => { const st = box(0.06, T * 0.62, 0.04, M('#155f5c'), s * 0.15, T * 0.08, 0.17, bp, 0.02); st.rotation.x = -0.15; }); }
+const CUPT = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#fff6ee'; g.fillRect(0, 0, w, h); g.fillStyle = '#b8743a'; g.fillRect(0, 44, w, 46); g.fillStyle = '#ffffff'; g.font = '800 34px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RAÚL', w * 0.25, 68); g.fillText('RAÚL', w * 0.75, 68); });
+function cup(s = 1) { const g = grp(); mesh(new THREE.CylinderGeometry(0.07 * s, 0.055 * s, 0.2 * s, 18), texM(CUPT), 0, 0, 0, g); cyl(0.075 * s, 0.075 * s, 0.03 * s, M('#ffffff'), 0, 0.11 * s, 0, g, 18); cyl(0.04 * s, 0.06 * s, 0.03 * s, M('#ffffff'), 0, 0.135 * s, 0, g, 14); g.visible = false; return g; }
+const CUP = cup(1.15);
+const SASHT = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#ff3d8b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b83a'; g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10); g.fillStyle = '#ffffff'; g.font = '800 62px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PADRINO', w / 2, h / 2 + 4); });
+function sash(a) { const T = torsoT(a), g = grp(a.spine); g.position.set(0.02, T * 0.52, 0.0); g.rotation.z = -0.72;
+  const r = mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.12, 30, 1, true), M('#ff3d8b'), 0, 0, 0, g); r.scale.z = 0.8; r.rotation.x = 0; r.material.side = THREE.DoubleSide;
+  const f = plane(0.42, 0.1, new THREE.MeshBasicMaterial({map: SASHT}), 0, 0, 0.255, g); f.rotation.z = 0; g.visible = false; return g; }
+const SASH = sash(PAB), SASHW = sash(PABW);
+const PHONE = grp(); { box(0.09, 0.17, 0.018, M('#2b2540'), 0, 0, 0, PHONE, 0.012); plane(0.078, 0.15, glow('#7fe3ff'), 0, 0, 0.011, PHONE); PHONE.visible = false; }
+const CARDT = canvasTex(512, 340, (g, w, h) => { g.fillStyle = '#fff8e6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#9fc6ff'; g.lineWidth = 3; for (let y = 70; y < h; y += 52) { g.beginPath(); g.moveTo(20, y); g.lineTo(w - 20, y); g.stroke(); }
+  g.strokeStyle = '#ff7a9a'; g.beginPath(); g.moveTo(60, 0); g.lineTo(60, h); g.stroke(); g.fillStyle = '#1b1640'; g.font = 'italic 800 64px B'; g.fillText('Querida…', 80, 112);
+  g.strokeStyle = '#e8323e'; g.lineWidth = 7; g.beginPath(); g.moveTo(90, 200); g.lineTo(450, 200); g.stroke(); g.fillStyle = '#e8323e'; g.font = '800 58px B'; g.fillText('¿ ? ? ?', 210, 280); });
+const CARD = grp(); { const f = plane(0.36, 0.24, new THREE.MeshBasicMaterial({map: CARDT}), 0, 0, 0.002, CARD); const b = plane(0.36, 0.24, M('#fff8e6'), 0, 0, -0.002, CARD, Math.PI); CARD.visible = false; }
+// ---- RAÚL: hawaiian-loud shirt, BIG moustache, gold chain, sunglasses on top of the curls; groom: light-blue suit, pink bow tie, boutonniere
+{ const ft = pat.flowers('#ff3d6e', '#ffd23f', '#ffffff', {r: 0.08}); ft.repeat.set(2.4, 2.4); RAU.mats.shirt.map = ft; RAU.mats.shirt.needsUpdate = true;
+  [RAU, RAUW].forEach(a => { const c = a.parts.moustache.children[0].position; a.parts.moustache.scale.set(1.85, 1.3, 1.3); a.moY = c.y * (1 - 1.3) + a.dims.headR * 0.01; a.parts.moustache.position.set(0, a.moY, c.z * (1 - 1.3) + a.dims.headR * 0.03); });
+  const T = torsoT(RAU), ch = mesh(new THREE.TorusGeometry(0.17, 0.016, 6, 24), GOLDM, 0, T * 0.9, 0.06, RAU.spine); ch.rotation.x = Math.PI / 2 - 0.4; ch.scale.set(1, 1.25, 1);
+  const hr = RAU.dims.headR, cy = hr * 0.94, sg = grp(RAU.head); sg.position.set(0, cy + hr * 0.95, hr * 0.32); sg.rotation.x = -0.5; [-1, 1].forEach(s => { const l = cyl(hr * 0.2, hr * 0.2, 0.03, M('#1b1640'), s * hr * 0.24, 0, 0, sg, 16); l.rotation.x = Math.PI / 2; }); box(hr * 0.2, 0.02, 0.02, GOLDM, 0, 0, 0, sg, 0.005);
+  const TW = torsoT(RAUW), bt = grp(RAUW.spine); bt.position.set(0, TW * 0.93, 0.2); [-1, 1].forEach(s => { const c = mesh(new THREE.ConeGeometry(0.05, 0.09, 4), M('#ff3d8b'), s * 0.05, 0, 0, bt); c.rotation.z = s * Math.PI / 2; c.scale.z = 0.5; }); sph(0.022, M('#ff3d8b'), 0, 0, 0.01, bt);
+  sph(0.05, M('#ff7ab8'), -0.14, TW * 0.78, 0.26, RAUW.spine, 1, 1, 0.6, 12); sph(0.03, LEAF, -0.1, TW * 0.72, 0.27, RAUW.spine, 1.3, 0.6, 0.5, 8); }
+const RING = grp(); { const lid = grp(RING); RING.lid = lid; box(0.13, 0.07, 0.12, M('#d42a3a'), 0, 0, 0, RING, 0.02); box(0.11, 0.02, 0.1, M('#fff6ee'), 0, 0.036, 0, RING, 0.01); lid.position.set(0, 0.035, -0.06); box(0.13, 0.04, 0.12, M('#d42a3a'), 0, 0.0, 0.06, lid, 0.015); lid.rotation.x = -1.9;
+  const r = mesh(new THREE.TorusGeometry(0.03, 0.008, 8, 18), GOLDM, 0, 0.07, 0, RING); r.rotation.x = 0.2; sph(0.018, glow('#d8f6ff'), 0, 0.105, 0, RING, 1, 1, 1, 10); RING.visible = false; }
+// ---- BRIDE: long flared gown, veil, tiara, bouquet
+{ const a = NOV, hipY = a.dims.hipY; mesh(new THREE.CylinderGeometry(0.3, 0.68, hipY + 0.02, 30, 1, true), M('#fff6ee'), 0, (hipY + 0.02) / 2 - 0.01, 0, a.body).material.side = THREE.DoubleSide;
+  const fr = mesh(new THREE.TorusGeometry(0.67, 0.035, 6, 30), PINKI, 0, 0.04, 0, a.body); fr.rotation.x = Math.PI / 2;
+  const hr = a.dims.headR, cy = hr * 0.94, vm = new THREE.MeshStandardMaterial({color: '#ffffff', transparent: true, opacity: 0.55, roughness: 1, side: THREE.DoubleSide, depthWrite: false});
+  const v = mesh(new THREE.ConeGeometry(hr * 1.25, hr * 3.6, 24, 1, true, Math.PI * 0.55, Math.PI * 0.9), vm, 0, cy - hr * 0.9, -hr * 0.55, a.head); v.rotation.x = 0.18; v.castShadow = false;
+  const ti = mesh(new THREE.TorusGeometry(hr * 0.7, 0.02, 6, 20, Math.PI), GOLDM, 0, cy + hr * 0.62, hr * 0.12, a.head); ti.rotation.x = -0.5; for (let i = 0; i < 5; i++) sph(0.025, glow('#e8fbff'), Math.cos(i / 4 * Math.PI) * hr * 0.7, cy + hr * 0.62 + Math.sin(i / 4 * Math.PI) * hr * 0.6 * 0.88, hr * 0.12 + Math.sin(i / 4 * Math.PI) * 0.3 * hr, a.head, 1, 1, 1, 8); }
+// ---- GRANNY: fork; TIO: party hat already, flower in pocket; MARIACHIS: sombreros + guitar / trumpet + silver buttons
+const FORK = grp(); { box(0.018, 0.2, 0.008, M('#d8d8e4'), 0, 0, 0, FORK, 0.004); for (let i = 0; i < 3; i++) box(0.005, 0.06, 0.006, M('#d8d8e4'), -0.008 + i * 0.008, 0.12, 0, FORK, 0.002); FORK.visible = false; }
+function sombrero(a, col, trim) { const hr = a.dims.headR, cy = hr * 0.94, g = grp(a.head); g.position.set(0, cy + hr * 0.62, -0.02); g.rotation.x = -0.12; const cm = M(col), tm = M(trim);
+  cyl(hr * 2.4, hr * 2.4, 0.03, cm, 0, 0, 0, g, 36); const rim = mesh(new THREE.TorusGeometry(hr * 2.4, 0.04, 6, 36), tm, 0, 0.04, 0, g); rim.rotation.x = Math.PI / 2;
+  cyl(hr * 0.62, hr * 0.9, hr * 1.0, cm, 0, hr * 0.5, 0, g, 24); cyl(hr * 0.92, hr * 0.92, 0.07, tm, 0, 0.08, 0, g, 24); for (let i = 0; i < 10; i++) { const q = i / 10 * Math.PI * 2; sph(0.035, tm, Math.cos(q) * hr * 1.7, 0.03, Math.sin(q) * hr * 1.7, g, 1, 0.6, 1, 8); } }
+sombrero(MA1, '#1b1640', '#e8e4dc'); sombrero(MA2, '#f2e2c0', '#e8323e');
+[MA1, MA2].forEach(a => { for (let i = 0; i < 4; i++) [-1, 1].forEach(s => sph(0.022, M('#e8e4dc'), s * 0.105, -0.06 - i * 0.085, 0.0, s < 0 ? a.legL.root : a.legR.root, 1, 1, 1, 8)); });
+const GUIT = grp(); { const bm = M('#e8a04a'); sph(0.2, bm, 0, -0.12, 0, GUIT, 1, 1, 0.38); sph(0.15, bm, 0, 0.12, 0, GUIT, 1, 1, 0.38); sph(0.05, M('#3a2418'), 0, 0.0, 0.075, GUIT, 1, 1, 0.2); box(0.06, 0.5, 0.03, M('#6b4630'), 0, 0.45, 0, GUIT, 0.01); box(0.09, 0.1, 0.035, M('#3a2418'), 0, 0.72, 0, GUIT, 0.01); }
+const TRUMP = grp(); { cyl(0.016, 0.016, 0.42, GOLDM, 0, 0.21, 0, TRUMP, 8); mesh(new THREE.ConeGeometry(0.075, 0.14, 16, 1, true), GOLDM, 0, 0.47, 0, TRUMP).rotation.x = Math.PI; box(0.04, 0.1, 0.05, GOLDM, 0, 0.18, 0.04, TRUMP, 0.01); }
+// ---- name tags for the rain («HOLA, SOY …»)
+const NAMES = ['JAVI', 'DAVID', 'ÁLEX', 'LUIS', 'IKER', 'HUGO', 'DANI', 'PACO', 'MARIO', 'CHUY', 'MEMO', 'BETO', 'JORGE', 'NACHO', 'RAÚL', 'TOÑO'];
+const TAGT = NAMES.map((n, i) => canvasTex(256, 176, (g, w, h) => { g.fillStyle = ['#e8323e', '#3b6fd6', '#2fb3a8', '#ff8a3d'][i % 4]; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 30px B'; g.textAlign = 'center'; g.fillText('HOLA, SOY', w / 2, 38);
+  g.fillStyle = '#ffffff'; g.fillRect(12, 52, w - 24, h - 66); g.fillStyle = '#1b1640'; g.font = '800 64px B'; g.textBaseline = 'middle'; g.fillText(n, w / 2, 52 + (h - 66) / 2 + 4); }));
+const TAGS = []; { for (let i = 0; i < 70; i++) { const g = grp(STR); plane(0.62, 0.43, new THREE.MeshBasicMaterial({map: TAGT[i % TAGT.length]}), 0, 0, 0.003, g); plane(0.62, 0.43, M('#fff6ee'), 0, 0, -0.003, g, Math.PI);
+  g.userData = {x: (rnd(i) - 0.5) * 7, z: -0.8 + (rnd(i + 30) - 0.5) * 5, y0: 3.2 + rnd(i + 60) * 4.5, sp: 2.4 + rnd(i + 90) * 1.4, r: rnd(i + 5) * 6}; g.visible = false; TAGS.push(g); } }
+
+// ============================================================ HELPERS ============================================================
+function put(a, x, z, ry = 0, y = 0) { a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, talk = 0, tw = null} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (at) a.face.lookAt(at); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(t); }
+const say = (t, i0, i1) => talkAmt(t, WORDS.slice(i0, i1 + 1), VO);
+const chatter = (t, ph = 0) => { const k = Math.sin(t * 2.3 + ph); return k > 0.1 ? 0.3 + 0.5 * Math.abs(Math.sin(t * 15 + ph)) : 0; };
+const headW = (a, dy = 0) => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94 + dy, 0)); };
+const chest = (a, x, f = 0.6, z = 0.34) => { a.root.updateMatrixWorld(true); return a.spine.localToWorld(v3(x, torsoT(a) * f, z)); };
+function cam(p, l, f = 40, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
+const hand = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+function inHand(o, a, s, target, off = 0.06) { a.root.updateMatrixWorld(true); const e = (s === 'R' ? a.armR : a.armL).end; const p = e.localToWorld(v3(0, -off, 0.02)); o.visible = true; o.position.copy(p); if (target) o.lookAt(target); }
+const lerpV = (a, b, k) => a.clone().lerp(b, k);
+function crossArms(a) { a.armL.reach(chest(a, 0.17, 0.55, 0.36)); a.armR.reach(chest(a, -0.17, 0.64, 0.4)); a.handL.pose('fist'); a.handR.pose('fist'); }
+function openArms(a, k = 1, up = 0) { a.armL.fk(-0.6 * k - up, -1.25 * k, 0.35); a.armR.fk(-0.6 * k - up, 1.25 * k, 0.35); a.handL.pose('open'); a.handR.pose('open'); }
+const hideAll = t => { ALL.forEach(a => a.root.visible = false); [STR, HALL, CUP, SASH, SASHW, PHONE, CARD, RING, FORK, GUIT, TRUMP, DEBRIS].forEach(o => o.visible = false); TAGS.forEach(g => g.visible = false);
+  CAKEP.visible = true; CAKE.visible = true; CAKEP.rotation.set(0, 0, 0); CREAM.visible = false; CREAMB.visible = false; HALL.userData.bulbs.visible = false; scene.background = new THREE.Color('#2b1640'); hemi.intensity = 1.18; sun.intensity = 2.6;
+  RAU.parts.moustache.position.y = RAU.moY; HROOM.ceiling.visible = true; if (HROOM.front) HROOM.front.visible = false; FLAGS.forEach(p => { p.rotation.x = Math.sin(t * 2.4 + p.userData.ph * 6) * 0.12; }); };
+// street background life: the paletas vendor, a passer-by, the taxi, the bus
+function streetLife(t, {taxiX = null, busX = 60} = {}) { STR.visible = true; scene.background = SKY;
+  put(VEND, 8.4, 3.9, -0.9).stand(t, {seed: 3}); VEND.armR.fk(-0.9, 0.3, 1.2); VEND.handR.pose('open'); VEND.armR.fk(-1.6 + 0.3 * Math.sin(t * 5), 0.5, 0.6); fc(VEND, t, 'joy', 0.8);
+  const px = -9 + ((t * 1.3) % 18); put(PASS, px, -4.5, Math.PI / 2).walk(t, {speed: 1.2}); fc(PASS, t, 'joy', 0.6);
+  TAXI.position.set(taxiX ?? (-40 + ((t * 9) % 80)), 0, 12 + 1.8); TAXI.rotation.y = 0; BUS.position.set(busX, 0, -21 - 1.6); }
+// hall life: guests, couple, mariachis. look = 0 chatting .. 1 every head turned to Pablo
+const PM = [-1.3, -2.1];                          // Pablo at the mic (hall coords)
+function hallLife(t, {look = 0, band = 1, gasp = 0} = {}) { HALL.visible = true; HALL.userData.bulbs.visible = true; scene.background = new THREE.Color('#2b1640'); hemi.intensity = 1.05; sun.intensity = 2.2;
+  const pab = hw(PM[0], 1.85, PM[1]);
+  const sit = (a, k, si, ph, e = 'joy') => { const [x, z, ry, ang] = seatAt(k, si); put(a, WX + x, z, ry, SEAT - a.dims.seat - 0.02).sit(1, t + ph); a.armL.fk(-0.9, -0.2, 1.3); a.armR.fk(-0.9, 0.2, 1.3);
+    const nb = hw(TABLES[k][0] + Math.sin(ang + 1.4) * 1.1, 1.3, TABLES[k][1] + Math.cos(ang + 1.4) * 1.1); a.lookAt(lerpV(nb, pab, look), 0.7);
+    fc(a, t + ph, look > 0.5 ? 'surprise' : e, 1, 'neutral', {at: lerpV(nb, pab, look), talk: look > 0.5 ? 0 : chatter(t, ph), tw: gasp > 0 ? {mOpen: 0.9 * gasp, eyeS: 1.25} : null}); };
+  sit(GA, 0, 0, 1.1); sit(GRAN, 1, 4, 2.3, 'neutral'); sit(GC, 1, 0, 3.7); sit(GB, 2, 3, 4.4);
+  // granny's fork
+  { GRAN.armR.reach(hw(TABLES[1][0] + 0.05, 1.0, TABLES[1][1] + 0.62)); GRAN.handR.pose('grip'); }
+  // tío dancing at table 4 (party hat)
+  { const [x, z] = TABLES[3]; put(TIO, WX + x + 1.1, z - 0.9, 2.6 + 0.25 * Math.sin(t * 4)).stand(t, {seed: 22}); const d = (1 - look); TIO.body.position.y = Math.abs(Math.sin(t * 7)) * 0.05 * d;
+    TIO.armL.fk(-2.6 * d - 0.3, -0.5, 0.6 + 0.4 * Math.sin(t * 7)); TIO.armR.fk(-2.4 * d - 0.3, 0.5, 0.6 + 0.4 * Math.cos(t * 7)); TIO.handL.pose('peace'); TIO.handR.pose('peace'); TIO.lookAt(lerpV(camera.position, pab, look), 0.5);
+    fc(TIO, t, look > 0.5 ? 'surprise' : 'laugh', 1, 'joy', {at: lerpV(camera.position, pab, look), tw: gasp > 0 ? {mOpen: gasp} : null}); }
+  // mariachis by the right wall
+  put(MA1, WX + 5.3, -3.3, -0.75).stand(t, {seed: 30}); put(MA2, WX + 5.9, -1.9, -1.0).stand(t, {seed: 32});
+  { MA1.root.updateMatrixWorld(true); GUIT.visible = true; GUIT.position.copy(chest(MA1, 0.02, 0.38, 0.32)); GUIT.rotation.set(0.1, MA1.root.rotation.y, -0.9); GUIT.updateMatrixWorld(true);
+    MA1.armL.reach(GUIT.localToWorld(v3(0, 0.55, 0.05))); MA1.handL.pose('grip'); MA1.armR.reach(GUIT.localToWorld(v3(0.05 + 0.05 * Math.sin(t * 22) * band, -0.02, 0.12))); MA1.handR.pose('relaxed');
+    MA1.lookAt(lerpV(hw(0, 1.4, 1), pab, look), 0.5); fc(MA1, t, look > 0.5 ? 'surprise' : 'joy', 1, 'neutral', {at: pab, talk: band * Math.abs(Math.sin(t * 6)) * 0.6});
+    const mp = headW(MA2, -0.12); const dir = v3(Math.sin(MA2.root.rotation.y), 0.15, Math.cos(MA2.root.rotation.y)); TRUMP.visible = true; TRUMP.position.copy(mp.clone().addScaledVector(dir, 0.18)); TRUMP.quaternion.setFromUnitVectors(v3(0, 1, 0), dir.clone().normalize());
+    TRUMP.position.y -= 0.0; MA2.armR.reach(TRUMP.localToWorld(v3(0.03, 0.18, 0.04))); MA2.armL.reach(TRUMP.localToWorld(v3(-0.03, 0.3, -0.02))); MA2.handR.pose('grip'); MA2.handL.pose('grip');
+    fc(MA2, t, look > 0.5 ? 'surprise' : 'determined', 1, 'neutral', {at: pab, tw: band > 0.5 ? {mOpen: 0.15, mW: 0.3} : null}); }
+  sunAt(hw(0, 1, -1), 8, [0.35, 1.2, 0.9], 30); }
+// the couple at the head table
+function couple(t, {bride = 'neutral', groom = 'joy', bLook = null, gLook = null, cross = false} = {}) {
+  const pab = hw(PM[0], 1.85, PM[1]);
+  put(NOV, WX + 1.6, -2.75, -0.35).stand(t, {seed: 13}); NOV.lookAt(bLook ?? pab, 0.7); if (cross) crossArms(NOV); else { NOV.armL.reach(chest(NOV, 0.05, 0.28, 0.42)); NOV.armR.reach(chest(NOV, -0.05, 0.3, 0.42)); NOV.handL.pose('grip'); NOV.handR.pose('grip'); }
+  fc(NOV, t, bride, 1, 'neutral', {at: bLook ?? pab});
+  put(RAUW, WX + 2.75, -2.85, -0.5).stand(t, {seed: 9}); RAUW.lookAt(gLook ?? pab, 0.6); fc(RAUW, t, groom, 1, 'neutral', {at: gLook ?? pab}); }
+// cream on Pablo after the splat (head + shoulders) and the top tier on his head
+const CREAM = grp(PABW.head), CREAMB = grp(PABW.spine);
+{ const hr = PABW.dims.headR, cy = hr * 0.94; for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2; sph(hr * (0.22 + rnd(i) * 0.12), i % 3 ? ICING : PINKI, Math.cos(a) * hr * 0.75, cy + hr * 0.78 + rnd(i + 2) * hr * 0.15, Math.sin(a) * hr * 0.7 - hr * 0.05, CREAM, 1, 0.7, 1, 12); }
+  const tier = cyl(hr * 0.62, hr * 0.64, hr * 0.6, ICING, 0, cy + hr * 1.2, 0, CREAM, 22); tier.rotation.z = 0.25; const rim = mesh(new THREE.TorusGeometry(hr * 0.62, 0.03, 6, 22), PINKI, 0, cy + hr * 1.5, 0, CREAM); rim.rotation.x = Math.PI / 2; rim.rotation.y = 0.25;
+  [[-0.7, 0.2], [0.75, 0.05], [0.35, -0.6]].forEach(([x, y], i) => sph(hr * 0.13, ICING, x * hr, cy + y * hr, Math.sqrt(Math.max(0, 1 - x * x - y * y)) * hr * 0.95, CREAM, 0.8, 1.5, 0.6, 10));
+  sph(hr * 0.09, ROSE, hr * 0.3, cy + hr * 1.55, hr * 0.2, CREAM, 1, 1, 1, 10);
+  const T = torsoT(PABW); [[-0.25, 0.98], [0.22, 1.0], [0.05, 0.75], [-0.12, 0.55]].forEach(([x, f], i) => sph(0.12 + rnd(i) * 0.05, i % 2 ? ICING : PINKI, x, T * f, 0.12 + (i > 1 ? 0.12 : 0), CREAMB, 1.2, 0.6, 1, 12)); }
+
+// ============================================================ DRAW ============================================================
+const P0 = v3(0, 0, 0);
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll(t);
+  // ---------------------------------------------------------------- HOOK (Pablo's POV): Raúl sprints at camera across the plaza, arms wide, «¡PABLO!»
+  if (t < C1) { streetLife(t); sunAt(v3(0, 1, -4), 9, [0.7, 1.1, 0.9]); const q = clamp(t / C1);
+    const z = lerp(-4.9, -2.3, q); put(RAU, -0.1, z, 0.03).walk(t, {speed: 2.6, run: 1, amp: 1.2}); openArms(RAU, 1, 0.3 * Math.sin(t * 10)); RAU.spine.rotation.x -= 0.1;
+    fc(RAU, t + 0.37, 'joy', 1, 'surprise', {at: camera.position, tw: {mOpen: 0.55 + 0.6 * say(t, 0, 0), mW: 1.25, lidU: 0, lidL: 0.05, eyeS: 1.2, browY: 1.1}}); RAU.lookAt(camera.position, 0.5);
+    cam([0.1, 1.55, 0.4], [-0.05, 2.45, -8], 48, 0.012, t); return; }
+  // ---------------------------------------------------------------- C1 reverse: Pablo freezes (coffee halfway to the mouth)
+  if (t < C2) { streetLife(t); sunAt(v3(0, 1, 0), 6, [0.5, 1.1, -0.7]); const q = smooth(C1, C2, t), fr = smooth(C1 + 0.05, C1 + 0.2, t);
+    put(PAB, 0, 0, Math.PI).stand(t, {seed: 4}); PAB.squash(-0.04 * fr); PAB.armL.reach(lerpV(chest(PAB, -0.18, 0.9, 0.5), headW(PAB, -0.32).add(v3(0.12, 0, -0.32)), 0.6)); PAB.handL.pose('grip'); inHand(CUP, PAB, 'L', null, 0.04); CUP.rotation.set(0, 0, 0.25 * fr);
+    fc(PAB, t, 'surprise', 1, 'neutral', {at: camera.position, tw: {eyeS: 1.2 + 0.15 * fr, pup: 0.5, sweat: fr}}); PAB.lookAt(camera.position, 0.4);
+    const h = headW(PAB); cam([h.x + 0.35, h.y + 0.02, h.z - lerp(2.25, 1.95, q)], [h.x, h.y - 0.28, h.z], 40, 0.004, t); return; }
+  // ---------------------------------------------------------------- C2 the bear hug: Raúl lifts Pablo off the ground and spins him (plaza, Alameda behind)
+  if (t < C3) { streetLife(t); sunAt(v3(0, 1, 0), 6, [0.5, 1.1, -0.7]); const q = smooth(C2, C3, t), up = smooth(C2, C2 + 0.25, t); const spin = Math.sin((t - C2) * 3.4) * 0.35;
+    put(RAU, 0, -0.5, 0 + spin).stand(t, {seed: 9}); RAU.spine.rotation.x -= 0.25 * up; RAU.body.position.y = 0.03 * Math.abs(Math.sin(t * 9));
+    const fw = v3(Math.sin(spin), 0, Math.cos(spin)); put(PAB, -0.5 * Math.sin(spin) + fw.x * 0.42, -0.5 + fw.z * 0.42, Math.PI + spin, 0.85 * up).stand(t); PAB.legL.fk(-0.5, -0.1, 0.9 + 0.5 * Math.sin(t * 14)); PAB.legR.fk(-0.3, 0.1, 1.1 + 0.5 * Math.cos(t * 14));
+    PAB.armL.fk(-2.6, -0.5, 0.5 + 0.3 * Math.sin(t * 16)); PAB.armR.fk(-2.5, 0.5, 0.4 + 0.3 * Math.cos(t * 16)); PAB.handL.pose('open'); PAB.handR.pose('open'); PAB.root.updateMatrixWorld(true);
+    RAU.armL.reach(PAB.body.localToWorld(v3(0.27, PAB.dims.hipY - 0.12, -0.02))); RAU.armR.reach(PAB.body.localToWorld(v3(-0.27, PAB.dims.hipY - 0.12, -0.02))); RAU.handL.pose('open'); RAU.handR.pose('open');
+    fc(RAU, t, 'laugh', 1, 'joy', {talk: 0}); RAU.head.rotation.z += 0.5; RAU.head.rotation.x += 0.15;
+    fc(PAB, t, 'panic', 1, 'fear', {at: camera.position, tw: {sweat: 1}}); PAB.lookAt(camera.position, 0.5);
+    cam([lerp(-2.7, -2.3, q), 2.45, lerp(-4.4, -4.0, q)], [-0.1, 2.2, -0.2], 44, 0.006, t); return; }
+  // ---------------------------------------------------------------- C3 ECU: the eyes, darting, sweat (Raúl's hands on his shoulders)
+  if (t < C4) { streetLife(t); sunAt(v3(0, 1, 0), 5, [0.5, 1.1, -0.7]); const q = smooth(C3, C4, t);
+    put(PAB, 0, 0, Math.PI).stand(t, {seed: 4}); PAB.root.position.x += Math.sin(t * 31) * 0.006;
+    const dart = Math.sin(t * 7) > 0 ? 0.65 : -0.65; fc(PAB, t, 'fear', 1, 'panic', {look: [dart, 0.05], tw: {eyeS: 1.35, pup: 0.36, sweat: 1, lidU: 0}});
+    const h = headW(PAB, 0.06); cam([h.x + 0.03, h.y + 0.02, h.z - lerp(1.35, 1.18, q)], [h.x, h.y + 0.02, h.z], 40, 0.006, t); return; }
+  // ---------------------------------------------------------------- the 2-shot spot in front of Bellas Artes (C4..C9)
+  const PP = v3(-0.72, 0, 0.1), RP = v3(0.72, 0, -0.1), PRY = Math.PI / 2 - 0.45, RRY = -Math.PI / 2 + 0.45;
+  if (t < C10) { streetLife(t); sunAt(v3(0, 1, 0), 6, [0.6, 1.1, 0.8]); }
+  // ---------------------------------------------------------------- C4 «lo más recomendable es decir»: Raúl babbles, Pablo stiff forced smile; the dome between them
+  if (t < C5) { const q = smooth(C4, C5, t);
+    put(RAU, RP.x, RP.z, RRY).stand(t, {seed: 9}); RAU.armL.fk(-1.0 + 0.4 * Math.sin(t * 6), -0.6, 1.2); RAU.armR.fk(-1.3 + 0.4 * Math.cos(t * 5), 0.7, 1.0); RAU.handL.pose('open'); RAU.handR.pose('point'); RAU.lookAt(headW(PAB), 0.6);
+    fc(RAU, t, 'laugh', 0.8, 'joy', {at: headW(PAB), talk: chatter(t * 1.5, 1)});
+    put(PAB, PP.x, PP.z, PRY).stand(t, {seed: 4}); PAB.armL.fk(-0.5, -0.1, 1.5); PAB.handL.pose('grip'); inHand(CUP, PAB, 'L', null, 0.04); CUP.rotation.set(0, 0, 0);
+    fc(PAB, t, 'joy', 0.9, 'fear', {at: headW(RAU), tw: {mWavy: 0.7, sweat: 1, browR: -0.5, mW: 1.3}}); PAB.lookAt(headW(RAU), 0.5);
+    cam([lerp(0.4, 0.15, q), 1.35, lerp(6.3, 5.6, q)], [0, 2.45, -4], 42, 0.003, t); return; }
+  // ---------------------------------------------------------------- C5 IDEAL VERSION: finger guns «¡hombre, tú!», wink, Raúl laughs
+  if (t < C6) { const q = smooth(C5, C6, t), k = easeOutBack(clamp((t - C5) / 0.25));
+    put(PAB, PP.x, PP.z, PRY - 0.35).stand(t, {seed: 4}); PAB.spine.rotation.z = -0.12 * k; PAB.armR.fk(-1.45 * k, 0.1, 0.25); PAB.armL.fk(-1.2 * k, -0.35, 0.5); PAB.handR.pose('point'); PAB.handL.pose('point');
+    fc(PAB, t, 'smug', 1, 'joy', {at: camera.position, tw: {lidU: 0.3, mCurve: 1, mW: 1.2}}); PAB.lookAt(camera.position, 0.4);
+    put(RAU, RP.x, RP.z, RRY).stand(t, {seed: 9}); RAU.spine.rotation.x -= 0.15; RAU.armL.reach(chest(RAU, 0.1, 0.25, 0.45)); RAU.armR.fk(-1.6, 0.9, 0.9); RAU.handR.pose('thumbsUp'); fc(RAU, t, 'laugh', 1, 'joy', {at: headW(PAB)}); RAU.lookAt(headW(PAB), 0.5);
+    cam([lerp(-1.0, -0.85, q), 1.55, lerp(4.2, 3.8, q)], [-0.1, 1.5, 0], 42, 0.002, t); return; }
+  // ---------------------------------------------------------------- C6 «y no adivinarlo»: reality: he squints, finger on the chin, about to guess
+  if (t < C7) { const q = smooth(C6, C7, t);
+    put(PAB, PP.x, PP.z, PRY).stand(t, {seed: 4}); PAB.spine.rotation.x += 0.08; PAB.armR.reach(headW(PAB, -0.36).add(v3(0.16, 0, 0.12))); PAB.handR.pose('point'); PAB.armL.fk(-0.5, -0.1, 1.5); PAB.handL.pose('grip'); inHand(CUP, PAB, 'L', null, 0.04); CUP.rotation.set(0, 0, 0);
+    fc(PAB, t, 'suspicious', 1, 'determined', {at: headW(RAU), tw: {sweat: 0.8}}); PAB.lookAt(headW(RAU), 0.5); PAB.head.rotation.z += 0.12;
+    put(RAU, RP.x - 0.1, RP.z, RRY).stand(t, {seed: 9}); RAU.spine.rotation.x += 0.18; RAU.armR.reach(chest(RAU, 0.0, 0.7, 0.42)); RAU.handR.pose('point'); fc(RAU, t, 'joy', 1, 'surprise', {at: headW(PAB), tw: {eyeS: 1.15, browY: 1}}); RAU.lookAt(headW(PAB), 0.6);
+    cam([lerp(0.75, 0.6, q), 1.85, lerp(2.9, 2.7, q)], [-0.55, 1.95, 0.0], 44, 0.003, t); return; }
+  // ---------------------------------------------------------------- C7 brain roulette: close-up, eyes spinning (the bubble is 2D, overlays)
+  if (t < C7B) { const q = smooth(C7, C7B, t);
+    put(PAB, PP.x, PP.z, PRY).stand(t, {seed: 4}); PAB.armR.reach(headW(PAB, -0.36).add(v3(0.16, 0, 0.12))); PAB.handR.pose('point'); PAB.armL.fk(-0.5, -0.1, 1.5); PAB.handL.pose('grip'); inHand(CUP, PAB, 'L', null, 0.04); CUP.rotation.set(0, 0, 0);
+    fc(PAB, t, 'dizzy', 1, 'neutral', {tw: {sweat: 1, mOpen: 0.3}}); PAB.head.rotation.x -= 0.12; PAB.head.rotation.z += Math.sin(t * 30) * 0.05;
+    put(RAU, RP.x, RP.z, RRY).stand(t, {seed: 9}); fc(RAU, t, 'joy', 1, 'neutral', {at: headW(PAB)});
+    const h = headW(PAB); cam([h.x + lerp(1.15, 1.0, q), h.y + 0.05, h.z + lerp(1.45, 1.3, q)], [h.x, h.y + 0.3, h.z], 46, 0.008, t); return; }
+  // ---------------------------------------------------------------- C7B crane: «HOLA, SOY …» name tags raining over the plaza, +20.000
+  if (t < C8) { const q = smooth(C7B, C8, t);
+    TAGS.forEach((g, i) => { const u = g.userData, y = u.y0 - (t - C7B + 0.5) * u.sp; if (y < 0.03) { g.visible = true; g.position.set(u.x, 0.03, u.z); g.rotation.set(-Math.PI / 2, 0, u.r); return; }
+      g.visible = true; g.position.set(u.x + Math.sin(t * 3 + i) * 0.25, y, u.z); g.rotation.set(Math.sin(t * 4 + i) * 0.8, t * 2 + u.r, Math.cos(t * 3 + i) * 0.5); });
+    put(PAB, PP.x, PP.z, PRY + 0.3).stand(t, {seed: 4}); PAB.armL.fk(-2.5, -0.5, 0.4); PAB.armR.fk(-2.5, 0.5, 0.4); PAB.handL.pose('open'); PAB.handR.pose('open'); fc(PAB, t, 'panic', 1, 'dizzy', {at: v3(0, 8, 0)}); PAB.lookAt(v3(PP.x, 8, PP.z + 2), 0.6);
+    put(RAU, RP.x, RP.z, RRY).stand(t, {seed: 9}); fc(RAU, t, 'joy', 1, 'neutral', {at: headW(PAB)}); RAU.lookAt(headW(PAB), 0.5);
+    cam([lerp(3.0, 2.5, q), lerp(3.7, 3.3, q), lerp(4.9, 4.5, q)], [0, 1.25, -1.6], 52, 0.003, t); return; }
+  // ---------------------------------------------------------------- C8 «Dices: ¿Javi?»: confident finger point, big grin
+  if (t < C9) { const q = smooth(C8, C9, t), k = smooth(ws(33) - 0.15, ws(33) + 0.05, t);
+    put(PAB, PP.x, PP.z, PRY).stand(t, {seed: 4}); PAB.point(lerpV(chest(PAB, -0.2, 0.4, 0.4), headW(RAU, -0.1), 0.25 + 0.6 * k), 'R'); PAB.armL.fk(-0.5, -0.1, 1.5); PAB.handL.pose('grip'); inHand(CUP, PAB, 'L', null, 0.04); CUP.rotation.set(0, 0, 0);
+    PAB.spine.rotation.z -= 0.08 * k; fc(PAB, t, 'joy', 1, 'smug', {at: headW(RAU), tw: {mOpen: 0.45 * k, browY: 0.9}}); PAB.lookAt(headW(RAU), 0.5);
+    put(RAU, RP.x, RP.z, RRY).stand(t, {seed: 9}); fc(RAU, t, 'joy', 1, 'neutral', {at: headW(PAB)}); RAU.lookAt(headW(PAB), 0.5); RAU.armL.reach(chest(RAU, 0.1, 0.4, 0.45)); RAU.armR.reach(chest(RAU, -0.1, 0.42, 0.45)); RAU.handL.pose('relaxed'); RAU.handR.pose('relaxed');
+    cam([lerp(0.75, 0.6, q), 1.75, lerp(3.1, 2.8, q)], [-0.38, 1.62, 0], 46, 0.002, t); return; }
+  // ---------------------------------------------------------------- C9 Raúl's close-up: the smile drops (record scratch), moustache droops
+  if (t < C10) { const q = smooth(C9, C10, t), d = smooth(ws(34) - 0.05, ws(34) + 0.12, t);
+    put(RAU, RP.x, RP.z, RRY).stand(t, {seed: 9}); RAU.lookAt(headW(PAB), 0.5); fc(RAU, t, 'sad', d, 'joy', {at: headW(PAB), tw: d > 0.5 ? {tears: 0.4 * d, browR: -0.9, mOpen: 0.2} : null}); RAU.parts.moustache.rotation.z = 0; RAU.parts.moustache.position.y = RAU.moY - RAU.dims.headR * 0.06 * d;
+    RAU.spine.rotation.x += 0.1 * d; RAU.squash(-0.03 * d);
+    put(PAB, PP.x, PP.z, PRY).stand(t, {seed: 4}); PAB.armR.fk(-1.6, 0.15, 0.1); PAB.handR.pose('point'); fc(PAB, t, 'joy', 1, 'neutral', {at: headW(RAU)});
+    const h = headW(RAU), dd = lerp(3.0, 2.6, q); cam([h.x - 0.6 * dd, h.y + 0.05, h.z + 0.8 * dd], [h.x - 0.06, h.y - 0.3, h.z], 40, 0.004, t); return; }
+  // ---------------------------------------------------------------- C10 montage 1: café table, the cup says «RAÚL», he hands it over: «¡RAÚL!»
+  if (t < C10B) { streetLife(t + 3); sunAt(v3(-6.4, 1, 3.2), 6, [0.6, 1.1, 0.8]); const q = smooth(C10, C10B, t), give = smooth(C10 + 0.05, C10 + 0.35, t);
+    put(PAB, -7.05, 3.55, Math.PI / 2 - 0.5).stand(t, {seed: 4}); put(RAU, -5.75, 3.4, -Math.PI / 2 + 0.5).stand(t, {seed: 9});
+    const cp = lerpV(v3(-7.0, 1.3, 3.75), v3(-6.35, 1.42, 3.6), give); PAB.armR.reach(cp.clone().add(v3(-0.05, -0.05, 0))); PAB.handR.pose('grip'); CUP.visible = true; CUP.position.copy(cp); CUP.rotation.set(0, -1.2, 0);
+    RAU.armL.reach(cp.clone().add(v3(0.06, -0.05, 0))); RAU.handL.pose('open'); fc(PAB, t, 'joy', 1, 'determined', {at: headW(RAU), talk: say(t, 39, 39) + say(t, 38, 38) * 0.5}); PAB.lookAt(headW(RAU), 0.6);
+    fc(RAU, t, 'love', 1, 'joy', {at: headW(PAB)}); RAU.lookAt(headW(PAB), 0.6);
+    cam([lerp(-6.3, -6.45, q), 1.65, lerp(7.9, 7.5, q)], [-6.4, 1.7, 3.4], 44, 0.003, t); return; }
+  // ---------------------------------------------------------------- C10B montage 2: on the phone, with Raúl right behind him (also on the phone)
+  if (t < C10C) { streetLife(t + 6); sunAt(v3(4.5, 1, 2), 6, [0.6, 1.1, 0.8]); const q = smooth(C10B, C10C, t);
+    put(PAB, 4.6, 2.2 + q * 0.3, 0.25).walk(t, {speed: 1.3}); PAB.root.updateMatrixWorld(true); PAB.armR.reach(PAB.head.localToWorld(v3(-0.44, PAB.dims.headR * 0.8, -0.02))); PAB.handR.pose('grip'); inHand(PHONE, PAB, 'R', headW(PAB, 0.4), 0.06);
+    PAB.armL.fk(-0.9, -0.9, 0.9); PAB.handL.pose('open'); fc(PAB, t, 'joy', 1, 'laugh', {at: camera.position, talk: 0.5 + 0.4 * Math.abs(Math.sin(t * 14))}); PAB.lookAt(camera.position, 0.5);
+    put(RAU, 3.2, -0.6, 0.5).stand(t, {seed: 9}); RAU.armL.fk(-2.4, -0.6, 0.4 + 0.4 * Math.sin(t * 12)); RAU.handL.pose('open'); RAU.armR.reach(headW(RAU, -0.05).add(v3(-0.32, 0, 0.1))); RAU.handR.pose('grip'); fc(RAU, t, 'love', 1, 'joy', {at: headW(PAB)});
+    cam([lerp(5.6, 5.4, q), 1.05, lerp(6.4, 6.1, q)], [4.3, 2.3, 1.6], 46, 0.004, t); return; }
+  // ---------------------------------------------------------------- C10C montage 3: at the red Metrobús: «¡RAÚL!» — Raúl, hands on heart, crying with joy
+  if (t < C11) { streetLife(t + 9, {busX: 1.5}); sunAt(v3(0, 1, -16), 8, [0.6, 1.1, 0.8]); const q = smooth(C10C, C11, t);
+    put(PAB, -0.62, -15.6, 0.7).stand(t, {seed: 4}); PAB.point(headW(RAU, -0.1), 'R'); PAB.armL.fk(-0.4, -0.3, 0.6); fc(PAB, t, 'joy', 1, 'laugh', {at: headW(RAU), talk: say(t, 42, 43) * 0.6 + 0.3}); PAB.lookAt(headW(RAU), 0.6);
+    put(RAU, 0.62, -15.4, -0.6).stand(t, {seed: 9}); RAU.armL.reach(chest(RAU, 0.08, 0.72, 0.4)); RAU.armR.reach(chest(RAU, -0.05, 0.8, 0.42)); RAU.handL.pose('open'); RAU.handR.pose('open'); RAU.spine.rotation.x -= 0.08; RAU.head.rotation.z += Math.sin(t * 20) * 0.04;
+    fc(RAU, t, 'cry', 1, 'love', {at: headW(PAB), tw: {tears: 1, mCurve: 0.5}}); RAU.lookAt(headW(PAB), 0.5);
+    cam([lerp(0.5, 0.3, q), 1.55, lerp(-10.6, -11.0, q)], [0, 1.9, -15.8], 44, 0.003, t); return; }
+  // ---------------------------------------------------------------- C11 «te hace padrino»: on one knee, the ring box opens; the PADRINO sash appears on Pablo
+  if (t < C12) { streetLife(t + 12); sunAt(v3(0, 1, 0), 6, [0.6, 1.1, 0.8]); const q = smooth(C11, C12, t), op = smooth(C11 + 0.15, C11 + 0.4, t), sh = ws(46) - 0.05;
+    put(RAU, 0.55, -0.05, -1.25).stand(t, {seed: 9}); RAU.legL.fk(-1.5, 0, 1.55); RAU.legR.fk(0.35, 0, 1.75); RAU.body.position.y = -0.36; RAU.spine.rotation.x -= 0.1;
+    RAU.root.updateMatrixWorld(true); const bp = headW(RAU, -0.28).add(v3(-0.5, 0.05, 0.2)); RING.visible = true; RING.position.copy(bp); RING.rotation.set(0, -1.25, 0); RING.lid.rotation.x = -1.9 * op; RING.scale.setScalar(1.3);
+    RAU.armL.reach(bp.clone().add(v3(0.04, -0.06, 0.07))); RAU.armR.reach(bp.clone().add(v3(0.04, -0.06, -0.07))); RAU.handL.pose('grip'); RAU.handR.pose('grip'); fc(RAU, t, 'love', 1, 'joy', {at: headW(PAB), tw: {tears: 0.6}}); RAU.lookAt(headW(PAB), 0.6);
+    put(PAB, -0.65, 0.15, 1.1).stand(t, {seed: 4}); SASH.visible = t >= sh; SASH.scale.setScalar(t >= sh ? easeOutBack(clamp((t - sh) / 0.2)) : 1);
+    PAB.root.updateMatrixWorld(true); const hr = PAB.dims.headR; PAB.armL.reach(PAB.head.localToWorld(v3(hr * 1.05, hr * 0.55, hr * 0.25))); PAB.armR.reach(PAB.head.localToWorld(v3(-hr * 1.05, hr * 0.55, hr * 0.25))); PAB.handL.pose('open'); PAB.handR.pose('open');
+    fc(PAB, t, 'surprise', 1, 'joy', {at: RING.position, tw: {sweat: t >= sh ? 1 : 0, mOpen: 0.7}}); PAB.lookAt(RING.position, 0.4);
+    cam([lerp(0.4, 0.2, q), 1.15, lerp(5.0, 4.6, q)], [0.0, 1.6, 0], 44, 0.003, t); return; }
+  // ================================================================ HALL
+  const pab = hw(PM[0], 1.85, PM[1]);
+  const atMic = (e, k = 1, b = 'fear', tw = {}) => { put(PABW, WX + PM[0], PM[1], 0).stand(t, {seed: 4}); SASHW.visible = true; MIC.visible = true; MIC.position.set(PM[0] + 0.05, 0, PM[1] + 0.74); MIC.head.rotation.x = -0.62;
+    PABW.armR.reach(chest(PABW, -0.24, 0.55, 0.5).add(v3(Math.sin(t * 37) * 0.012, Math.sin(t * 41) * 0.01, 0))); PABW.handR.pose('grip'); inHand(CARD, PABW, 'R', null, 0.05); CARD.position.add(v3(0.13, 0.15, 0.03)); CARD.rotation.set(-0.5, 0, Math.sin(t * 35) * 0.04);
+    PABW.armL.fk(-0.2, -0.1, 0.4); PABW.handL.pose('relaxed'); fc(PABW, t, e, k, b, {tw: {sweat: 1, ...tw}, at: camera.position}); };
+  const trolleyX = t < C16B ? 0.2 : lerp(0.2, -0.3, smooth(C16B + 0.35, C16B + 0.75, t));
+  TROL.position.set(trolleyX, 0, -2.3); CAKEP.position.set(trolleyX - 0.46, 0.83, -2.3);
+  // ---------------------------------------------------------------- C12 wide: the wedding, Pablo at the mic, slow push-in over the tables
+  if (t < C13) { hallLife(t); couple(t, {bride: 'joy', groom: 'love'}); atMic('joy', 0.8, 'fear', {mWavy: 0.6});
+    const q = smooth(C12, C13, t); cam([WX + lerp(2.3, 1.5, q), lerp(3.2, 2.9, q), lerp(3.5, 2.3, q)], [WX - 0.85, 1.4, -2.2], 46, 0.002, t); return; }
+  // ---------------------------------------------------------------- C13 insert: the speech card shaking: «Querida… ______»
+  if (t < C14) { hallLife(t); couple(t, {bride: 'joy', groom: 'love'}); atMic('fear', 1, 'panic'); MIC.visible = false; const q = smooth(C13, C14, t);
+    CARD.updateMatrixWorld(true); const cp = CARD.localToWorld(v3(0, 0, 0)), n = CARD.localToWorld(v3(0, 0, 1)).sub(cp).normalize();
+    cam(cp.clone().addScaledVector(n, lerp(0.85, 0.7, q)).add(v3(0, -0.02, 0)).toArray(), cp.clone().add(v3(0, -0.02, 0)).toArray(), 40, 0.004, t); return; }
+  // ---------------------------------------------------------------- C14 the bride: arms crossed, death stare; Raúl looks from one to the other
+  if (t < C15) { hallLife(t, {band: 0.5}); const q = smooth(C14, C15, t); couple(t, {bride: 'anger', groom: 'fear', cross: true, gLook: smooth(C14, C14 + 0.25, t) > 0.5 ? headW(NOV) : pab}); NOV.face.tweak({lidU: 0.45}); NOV.face.anim(t); atMic('fear', 1, 'panic');
+    const h = headW(NOV); cam([h.x - lerp(2.4, 2.1, q), h.y - 0.1, h.z + lerp(2.6, 2.3, q)], [h.x + 0.3, h.y - 0.15, h.z], 42, 0.002, t); return; }
+  // ---------------------------------------------------------------- C15 reaction: every guest turns at once, gasp; the granny drops her fork
+  if (t < C16) { const turn = smooth(C15, C15 + 0.12, t), gp = smooth(C15 + 0.15, C15 + 0.3, t); hallLife(t, {look: turn, band: 0, gasp: gp}); couple(t, {bride: 'anger', groom: 'fear', cross: true}); atMic('fear', 1, 'panic');
+    HROOM.front.visible = true; const fk = clamp((t - C15 - 0.18) / 0.35); FORK.visible = true; GRAN.root.updateMatrixWorld(true); const fp = hand(GRAN, 'R'); FORK.position.set(fp.x, Math.max(0.96, fp.y - 2.2 * fk * fk), fp.z); FORK.rotation.set(1.2 * fk, 0, 0.4 + 2 * fk);
+    if (gp > 0) { GRAN.armR.fk(-1.4, 0.3, 0.6); GRAN.handR.pose('open'); GRAN.armL.reach(headW(GRAN, -0.32).add(v3(0, 0, 0.18))); GRAN.handL.pose('open'); }
+    const q = smooth(C15, C16, t); cam([WX + 0.9, 2.7, lerp(-1.75, -1.95, q)], [WX - 0.5, 1.05, 2.0], 52, 0.004, t); return; }
+  // ---------------------------------------------------------------- C16 Pablo frozen at the mic: slow push-in, sweat, the mic squeals
+  if (t < C16B) { hallLife(t, {look: 1, band: 0}); couple(t, {bride: 'anger', groom: 'sad', cross: true}); const q = smooth(C16, C16B, t); atMic('fear', 1, 'panic', {mWavy: 1, mOpen: 0.25, eyeS: 1.3});
+    PABW.root.position.x += Math.sin(t * 45) * 0.004; const h = headW(PABW); cam([h.x - 0.8, h.y + 0.1, h.z + lerp(2.7, 2.05, q)], [h.x - 0.1, h.y - 0.12, h.z], 40, 0.002, t); return; }
+  // ---------------------------------------------------------------- C16B the bride marches to the cake trolley and SHOVES it at Pablo
+  if (t < C17) { hallLife(t, {look: 1, band: 0}); const q = smooth(C16B, C17, t), mv = smooth(C16B, C16B + 0.35, t), push = smooth(C16B + 0.35, C16B + 0.6, t);
+    couple(t, {bride: 'rage', groom: 'fear', cross: false}); NOV.root.position.set(WX + lerp(1.6, 0.95, mv) - 0.45 * push, 0, lerp(-2.75, -2.35, mv)); NOV.root.rotation.y = lerp(-0.35, -Math.PI / 2, mv); NOV.walk(t, {speed: 1.6}); NOV.spine.rotation.x += 0.25 * push;
+    NOV.root.updateMatrixWorld(true); const tp = v3(WX + trolleyX + 0.48, 0.95, -2.3); NOV.armL.reach(tp.clone().add(v3(0.05, 0, 0.18))); NOV.armR.reach(tp.clone().add(v3(0.05, 0, -0.18))); NOV.handL.pose('open'); NOV.handR.pose('open');
+    fc(NOV, t, 'rage', 1, 'anger', {at: pab}); CAKEP.rotation.z = 0.06 * Math.sin((t - C16B) * 18) * push; atMic('fear', 1, 'panic', {eyeS: 1.35}); PABW.lookAt(CAKEP.position.clone().add(v3(WX, 1, 0)), 0.5);
+    cam([WX - 0.75, 3.05, lerp(1.25, 0.95, q)], [WX - 0.6, 1.05, -2.3], 58, 0.003, t); return; }
+  // ---------------------------------------------------------------- C17 «sin amigo»: Raúl turns his back on him, arms crossed, chin up
+  if (t < C18) { hallLife(t, {look: 1, band: 0}); const q = smooth(C17, C18, t), tr = smooth(C17 + 0.05, C17 + 0.35, t);
+    couple(t, {bride: 'rage', groom: 'anger'}); NOV.root.position.set(WX + 0.5, 0, -2.4); NOV.root.rotation.y = -Math.PI / 2; crossArms(NOV); fc(NOV, t, 'rage', 1, 'anger', {at: pab});
+    RAUW.root.rotation.y = lerp(-0.8, 1.15, tr); RAUW.stand(t, {seed: 9}); crossArms(RAUW); RAUW.head.rotation.x = -0.25 * tr; RAUW.head.rotation.y = -0.35 * tr; fc(RAUW, t, 'anger', 1, 'sad', {tw: {lidU: 0.7 * tr, tears: 0.6}, look: [-0.6, 0.3]});
+    CAKEP.rotation.z = 0.05 + 0.04 * Math.sin(t * 20); atMic('fear', 1, 'panic');
+    const h = headW(RAUW); cam([h.x + lerp(1.6, 1.4, q), h.y - 0.05, h.z + lerp(2.5, 2.2, q)], [h.x - 0.25, h.y - 0.3, h.z], 42, 0.002, t); return; }
+  // ---------------------------------------------------------------- C18 «y sin tarta»: the cake tips and lands on him; then a guest runs at him, arms wide (loop)
+  { hallLife(t, {look: 1, band: 0}); couple(t, {bride: 'smug', groom: 'anger'}); NOV.root.position.set(WX + 0.55, 0, -2.4); NOV.root.rotation.y = -0.6; crossArms(NOV); fc(NOV, t, 'smug', 1, 'anger', {at: pab});
+    RAUW.root.rotation.y = 1.15; RAUW.stand(t, {seed: 9}); crossArms(RAUW); fc(RAUW, t, 'anger', 1, 'sad', {tw: {lidU: 0.7}});
+    const fall = clamp((t - C18) / (SPLAT - C18)), hit = t >= SPLAT; CAKEP.rotation.z = 0.05 + 0.52 * fall * fall * fall; CAKE.visible = !hit; DEBRIS.visible = hit;
+    atMic(hit ? 'dizzy' : 'fear', 1, hit ? 'sad' : 'panic', hit ? {mOpen: 0.4} : {eyeS: 1.4}); CREAM.visible = hit; CREAMB.visible = hit; if (hit) { PABW.squash(-0.06 * clamp(1 - (t - SPLAT) / 0.25)); CARD.visible = false; }
+    if (!hit) { PABW.armL.fk(-2.4 * fall, -0.6, 0.6); PABW.handL.pose('open'); PABW.lookAt(CAKEP.position.clone().add(v3(WX - 0.4, 1.6, 0)), 0.5); }
+    // the loop: tío runs at Pablo (and the camera) with open arms
+    if (t >= RUN) { const k = Math.pow(clamp((t - RUN) / (RE - RUN)), 2); put(TIO, WX + lerp(1.3, -0.85, k), lerp(-1.2, 0.95, k), -0.75).walk(t, {speed: 2.6, run: 1}); openArms(TIO, 1, 0.2); fc(TIO, t, 'joy', 1, 'surprise', {at: camera.position, tw: {mOpen: 1, mW: 1.2, eyeS: 1.15}}); TIO.lookAt(camera.position, 0.5); }
+    const q = smooth(C18, RE, t); cam([WX - lerp(1.05, 1.15, q), 1.9, lerp(1.6, 1.4, q)], [WX - 1.05, 1.55, -2.2], 44, hit ? 0.014 * clamp(1 - (t - SPLAT) / 0.3) : 0.003, t); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+// the «ideal» dream frame: soft pink glow + sparkles
+function dream(t, t0, t1) { if (t < t0 || t > t1) return; const a = clamp((t - t0) / 0.15) * clamp((t1 - t) / 0.1); fx.save(); fx.globalAlpha = a;
+  const g = fx.createRadialGradient(W / 2, H * 0.48, H * 0.3, W / 2, H * 0.48, H * 0.62); g.addColorStop(0, 'rgba(255,220,240,0)'); g.addColorStop(1, 'rgba(255,170,215,.75)'); fx.fillStyle = g; fx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 16; i++) { const x = rnd(i) * W, y = 430 + rnd(i + 4) * 1050, s = (10 + rnd(i + 8) * 18) * (0.6 + 0.4 * Math.sin(t * 9 + i)); fx.fillStyle = i % 2 ? '#ffffff' : '#ffe27a'; fx.beginPath();
+    for (let k = 0; k < 8; k++) { const r = k % 2 ? s * 0.3 : s, q = k * Math.PI / 4; fx.lineTo(x + Math.cos(q) * r, y + Math.sin(q) * r); } fx.fill(); }
+  fx.font = '800 40px B'; fx.textAlign = 'center'; fx.fillStyle = '#ff3d8b'; fx.strokeStyle = '#fff'; fx.lineWidth = 8; fx.strokeText('✨ VERSIÓN IDEAL ✨', W / 2, 1560); fx.fillText('✨ VERSIÓN IDEAL ✨', W / 2, 1560); fx.restore(); }
+// thought bubble with a roulette of names (from his head), spins fast, names fly out
+const WHEEL = ['JAVI', 'DAVID', 'ÁLEX', 'LUIS', 'IKER', 'HUGO', 'DANI', 'PACO'], WCOL = ['#e8323e', '#ffc928', '#2fb3a8', '#ff7ab8', '#3b6fd6', '#ff8a3d', '#8e5bd6', '#3fbf6f'];
+function thought(t, t0, t1, cx, cy, R, from) { if (t < t0 || t > t1) return; const p = easeOutBack(clamp((t - t0) / 0.22)) * clamp((t1 - t) / 0.1); const g = fx; g.save();
+  if (from) { for (let i = 0; i < 3; i++) { const k = (i + 1) / 4, x = lerp(from[0], cx - R * 0.4, k), y = lerp(from[1], cy + R * 0.85, k); g.fillStyle = '#fff'; g.strokeStyle = '#1b1640'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, (10 + i * 9) * p, 0, 7); g.fill(); g.stroke(); } }
+  g.translate(cx, cy); g.scale(p, p); g.fillStyle = '#ffffff'; g.strokeStyle = '#1b1640'; g.lineWidth = 9;
+  const blobs = []; for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2; blobs.push([Math.cos(a) * R * 1.02, Math.sin(a) * R * 0.86, R * 0.36]); }
+  blobs.forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); }); blobs.forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r - 4, 0, 7); g.fill(); }); g.beginPath(); g.ellipse(0, 0, R * 1.02, R * 0.86, 0, 0, 7); g.fill();
+  const wr = R * 0.78, spin = (t - t0) * 26 - Math.pow(Math.max(0, t - t0), 2) * 2, n = WHEEL.length;
+  for (let i = 0; i < n; i++) { const a0 = spin + i / n * Math.PI * 2, a1 = a0 + Math.PI * 2 / n; g.fillStyle = WCOL[i]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, wr, a0, a1); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
+    g.save(); g.rotate(a0 + Math.PI / n); g.fillStyle = '#fff'; g.font = `800 ${Math.round(wr * 0.2)}px B`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(WHEEL[i], wr - 12, 0); g.restore(); }
+  g.lineWidth = 8; g.strokeStyle = '#1b1640'; g.beginPath(); g.arc(0, 0, wr, 0, 7); g.stroke(); g.fillStyle = '#1b1640'; g.beginPath(); g.arc(0, 0, wr * 0.12, 0, 7); g.fill();
+  g.fillStyle = '#ffd21a'; g.beginPath(); g.moveTo(0, -wr + 30); g.lineTo(-24, -wr - 22); g.lineTo(24, -wr - 22); g.closePath(); g.fill(); g.stroke();
+  g.restore(); }
+function flyNames(t, t0, t1, cx, cy) { if (t < t0 || t > t1) return; for (let i = 0; i < 14; i++) { const st = t0 + rnd(i) * (t1 - t0) * 0.6, k = (t - st) / 0.6; if (k < 0 || k > 1) continue; const a = rnd(i + 3) * Math.PI * 2;
+  ono(t, st, st + 0.6, cx + Math.cos(a) * k * 560, cy + Math.sin(a) * k * 420, ['JAVI', 'IKER', '¿EDU?', 'MEMO', 'BETO', 'TOÑO', 'CHUY', '¿JOSÉ?'][i % 8], {size: 56, rot: (rnd(i + 9) - 0.5) * 0.8, col: WCOL[i % 8]}); } }
+function overlays(t) {
+  const Lp = v => L.proj(v);
+  // hook
+  if (t < C1) ono(t, 0.0, C1, 760, 1380, '¡¡PABLO!!', {size: 128, rot: 0.1, col: '#ffd21a'});
+  if (t >= C1 && t < C2) { ono(t, C1 + 0.05, C2, 330, 1320, '¡!', {size: 150, rot: -0.15, col: '#ff4d5e'}); }
+  darkPill(fx, t, C2 + 0.05, C3 - 0.03, 'CDMX · BELLAS ARTES · 12:04', {x: 60, y: 480, dot: '#ff3d8b', size: 40});
+  if (t >= C2 && t < C3) ono(t, C2 + 0.1, C3, 780, 1450, '¡ABRAZO!', {size: 96, rot: 0.12, col: '#ff7ab8'});
+  if (t >= C3 && t < C4) { ono(t, C3 + 0.15, C4, 820, 1420, '¿¿…??', {size: 120, rot: 0.12, col: '#ffffff'}); }
+  // ideal
+  dream(t, C5, C6); darkStamp(fx, t, ws(20) + 0.02, C6 - 0.02, '«¡HOMBRE, TÚ!»', 'good', {y: 1440, size: 78, rot: -0.06});
+  // guessing
+  darkStamp(fx, t, ws(24) + 0.05, C7 - 0.02, 'ADIVINAR', 'bad', {y: 1420, size: 84});
+  if (t >= C6 + 0.15 && t < C7B) { const hp = Lp(headW(PAB, 0.42)); const big = t >= C7; thought(t, C6 + 0.15, C7B, big ? 560 : 640, big ? 660 : 690, big ? 270 : 210, hp); }
+  flyNames(t, C7 + 0.05, C7B, 560, 660);
+  if (t >= C7B && t < C8) dataCard(fx, t, ws(29) - 0.05, C8 - 0.02, 20000, {label: 'NOMBRES DE PILA', fmt: v => '+' + fmtK(v), from: 0, dur: 0.55, y: 1380, size: 132});
+  dataCard(fx, t, C8 + 0.02, C9 - 0.02, '0,005 %', {label: 'PROBABILIDAD DE ACERTAR', color: '#ff4d5e', y: 1390, size: 120, rot: 0.03});
+  if (t >= C8 && t < C9) { const hp = Lp(headW(PAB, 0.5)); shout(fx, t, ws(33) - 0.05, C9, clamp(hp[0] + 80, 260, 820), clamp(hp[1] - 40, 520, 900), '¿JAVI?', {size: 84}); }
+  darkStamp(fx, t, ws(35) + 0.02, C10 - 0.02, 'ES RAÚL', 'bad', {y: 1380, size: 96, rot: -0.12});
+  if (t >= C9 && t < C10) ono(t, ws(34) - 0.12, ws(34) + 0.4, 820, 1110, '¡ÑIIIC!', {size: 90, rot: 0.14, col: '#ffffff'});
+  // montage: counter + «¡RAÚL!» bubbles
+  if (t >= C10 && t < C11) { dataCard(fx, t, C10 + 0.02, C11 - 0.02, 40, {label: '«RAÚL» AL DÍA', fmt: v => '×' + Math.max(1, v), from: 1, dur: C11 - C10 - 0.3, y: 1400, size: 132});
+    const who = t < C10B ? PAB : t < C10C ? PAB : PAB; const hp = Lp(headW(who, 0.55)); const s0 = t < C10B ? C10 : t < C10C ? C10B : C10C, s1 = t < C10B ? C10B : t < C10C ? C10C : C11;
+    shout(fx, t, s0 + 0.05, s1, clamp(hp[0], 280, 800), clamp(hp[1], 520, 980), '¡RAÚL!', {size: 80}); }
+  darkStamp(fx, t, ws(46) - 0.02, C12 - 0.02, 'PADRINO', 'good', {y: 1400, size: 96});
+  if (t >= C11 && t < C12) ono(t, C11 + 0.3, C12, 780, 760, '✦', {size: 90, rot: 0, col: '#ffffff'});
+  // wedding
+  darkPill(fx, t, C12 + 0.05, C13 - 0.03, 'BODA DE RAÚL · 21:30', {x: 60, y: 480, dot: '#f2b83a', size: 42});
+  darkPill(fx, t, C14 + 0.04, C15 - 0.02, 'NOMBRE DE LA NOVIA: ¿¿…??', {x: 60, y: 480, dot: '#ff4d5e', size: 40});
+  if (t >= C15 && t < C16) { ono(t, C15 + 0.14, C16, 790, 560, '¡OOOH!', {size: 110, rot: -0.06, col: '#ffffff'}); ono(t, C15 + 0.4, C16, 300, 1260, '¡CLINC!', {size: 70, rot: -0.2, col: '#d8d8e4'}); }
+  if (t >= C16 && t < C16B) ono(t, C16 + 0.2, C16B, 800, 1400, 'IIIIII…', {size: 70, rot: 0.1, col: '#7fe3ff'});
+  if (t >= C16B && t < C17) ono(t, C16B + 0.4, C17, 760, 1400, '¡ÑEEC!', {size: 84, rot: -0.1, col: '#ffffff'});
+  darkStamp(fx, t, ws(72) - 0.03, END, 'SIN AMIGO', 'bad', {y: 1250, size: 92, rot: -0.1});
+  darkStamp(fx, t, SPLAT, END, 'SIN TARTA', 'bad', {y: 1440, size: 92, rot: 0.06});
+  if (t >= SPLAT) ono(t, SPLAT, END, 330, 760, '¡PLAF!', {size: 130, rot: -0.12, col: '#ff9ac6'});
+  ctaBanner(fx, t, RE - 1.2, RE, 'Sígueme para más datos raros');
+  [[C6, 1], [C7B, -1], [C10, 1], [C10B, -1], [C10C, 1], [C11, -1], [C12, 1], [C16B, -1]].forEach(([c, d]) => whip(t, c, 0.14, d));
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.75); } else overlays(t); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.09, trim: 10.9, fadeOut: [10.4, 0.5]},
+  {f: 'sfx/bed.mp3', t: 10.4, v: 0.08, trim: ws(62) - 10.4, fadeOut: [ws(62) - 10.4 - 0.3, 0.3]},
+  {f: 'sfx/bed.mp3', t: ws(62), v: 0.045, skip: ws(62) - 10.4, trim: END - ws(62), fadeOut: [END - ws(62) - 0.5, 0.5]},
+  {f: 'sfx/street.mp3', t: 0.0, v: 0.1, trim: 4.0, fadeOut: [3.6, 0.4]},
+  {f: 'sfx/street.mp3', t: 3.8, v: 0.08, trim: C12 - 3.8, fadeOut: [C12 - 3.8 - 0.4, 0.4]},
+  {f: 'sfx/run.mp3', t: 0.0, v: 0.12, trim: C1 + 0.1, fadeOut: [C1 - 0.1, 0.2]},
+  {f: 'sfx/drop.mp3', t: C3 + 0.35, v: 0.25},
+  {f: 'sfx/swoosh.mp3', t: C6 - 0.08, v: 0.2},
+  {f: 'sfx/brain.mp3', t: C6 + 0.15, v: 0.2, trim: C7B - C6 - 0.1, fadeOut: [C7B - C6 - 0.35, 0.2]},
+  {f: 'sfx/thud.mp3', t: ws(24) + 0.06, v: 0.22},
+  {f: 'sfx/swoosh.mp3', t: C7B - 0.08, v: 0.18},
+  {f: 'sfx/scratch.mp3', t: ws(34) - 0.17, v: 0.26, trim: 0.5, fadeOut: [0.35, 0.15]},
+  {f: 'sfx/thud.mp3', t: ws(35) + 0.04, v: 0.2},
+  {f: 'sfx/swoosh.mp3', t: C10 - 0.08, v: 0.2},
+  {f: 'sfx/tally.mp3', t: C10 + 0.05, v: 0.14, trim: C11 - C10 - 0.1, fadeOut: [C11 - C10 - 0.35, 0.25]},
+  {f: 'sfx/swoosh.mp3', t: C10B - 0.08, v: 0.18},
+  {f: 'sfx/swoosh.mp3', t: C10C - 0.08, v: 0.18},
+  {f: 'sfx/ring.mp3', t: ws(47), v: 0.22},
+  {f: 'sfx/swoosh.mp3', t: C12 - 0.08, v: 0.18},
+  {f: 'sfx/hall.mp3', t: C12, v: 0.08, trim: ws(62) - C12, fadeOut: [ws(62) - C12 - 0.3, 0.3]},
+  {f: 'sfx/squeal.mp3', t: C12 + 0.02, v: 0.1, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: 'sfx/drop.mp3', t: C13 + 0.2, v: 0.22},
+  {f: 'sfx/gasp.mp3', t: C15 + 0.1, v: 0.25, trim: ws(62) - C15 - 0.12, fadeOut: [ws(62) - C15 - 0.32, 0.2]},
+  {f: 'sfx/fork.mp3', t: C15 + 0.42, v: 0.22, trim: ws(62) - C15 - 0.45},
+  {f: 'sfx/splat.mp3', t: SPLAT, v: 0.45},
+  {f: 'sfx/swoosh.mp3', t: RE, v: 0.2},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

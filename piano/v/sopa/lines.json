@@ -1,0 +1,27 @@
+[
+ {
+  "v": "harry",
+  "text": "[excited] Para enfriar la sopa, no uses esto: el túnel de viento más grande del mundo.",
+  "at": 0.08,
+  "tempo": 1.2
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Seis hélices de doce metros, ciento treinta y cinco mil caballos.",
+  "gap": 0.1,
+  "tempo": 1.22
+ },
+ {
+  "v": "harry",
+  "text": "La sopa se enfría en cero coma tres segundos... [shouting] y el restaurante entero también.",
+  "gap": 0.1,
+  "tempo": 1.2
+ },
+ {
+  "v": "brian",
+  "text": "[deadpan] Caballero... es gazpacho.",
+  "gap": 0.4,
+  "tempo": 1.0,
+  "stability": 0.5
+ }
+]
