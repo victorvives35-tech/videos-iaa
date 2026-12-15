@@ -230,7 +230,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `saludo` (#128) «Saludo equivocado» — súper simple: saludas a alguien que no te saludaba a ti y te da un manotazo el Cristo Redentor (635 t); 97 %; remate: el Cristo tampoco te saludaba a ti. — ENTREGADO (15-dic, 14,1 s, 14 planos)
   - `movil` (#129) «Móvil en la cara» — «la mayoría lo hace MAL»: 200 g desde 30 cm ×3 por noche = 1.095 golpes al año; casco, airbag, red de circo; giro: suena, es tu madre a las 3:00… desde la habitación de al lado. — ENTREGADO (15-dic, 22,3 s, 12 planos)
 - **Aprobadas el 15-dic-2026 (3.ª tanda)** (el usuario marcó 2 de 4; no marcadas: «Tu perro: 5 minutos» (tráiler), «6 bolsas y te pica la nariz» (instrucciones absurdas)):
-  - `nombre` (#130) «¿Cómo se llamaba?» — «te quedes sin X y sin Y»: alguien te saluda por tu nombre y no recuerdas el suyo; lo recomendable es «¡hombre, tú!» y no adivinarlo; cadena hasta el discurso de padrino en su boda. — EN CURSO
+  - `nombre` (#130) «¿Cómo se llamaba?» — «te quedes sin X y sin Y»: alguien te saluda por tu nombre y no recuerdas el suyo; lo recomendable es «¡hombre, tú!» y no adivinarlo; cadena hasta el discurso de padrino en su boda. — ENTREGADO (15-dic, 20,3 s, 23 planos)
   - `sopa` (#131) «Para enfriar la sopa, NO uses esto» — Lo Que Pasa: el túnel de viento más grande del mundo (NASA Ames: 6 hélices de 12 m, 135.000 CV) en un restaurante; giro: era gazpacho. — ENTREGADO (15-dic, 15,9 s, 15 planos)
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
@@ -265,6 +265,9 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Figuras religiosas o monumentos con cara**: cara serena (ojos entornados de piedra, sonrisa pequeña, sin rubor ni ojos de dibujo grandes) para que no parezca burla.
 - **Personaje nuevo en mitad del vídeo**: si no se ha presentado, confunde. Los planos de reacción los hace el protagonista ya presentado.
 - **Ojos abiertos en el fotograma 0** (es la miniatura) y nunca la nuca o el pelo de alguien llenando el cuadro.
+- **Voces que no se entienden en español**: `brian` dijo «Tabayero» por «Caballero»; `daniel` y `george` lo dicen claro (probado en sopa). Para una frase clave de un secundario, probar 2-3 voces en una carpeta del scratchpad (`tts_multi.py <dir>` con un `lines.json` de una línea) y transcribir cada una antes de elegir.
+- **Datos que destripan el chiste**: ningún rótulo puede adelantar el giro (el termómetro de sopa ponía «GAZPACHO» antes del remate).
+- **Whisper y las vocales unidas**: «…la novia. Así que…» sale «Sí que» en la mezcla aunque la voz lo diga bien (transcrita sola, sale bien). Si la frase aislada es correcta, es un artefacto; no gastar más tomas.
 
 ## Datos del canal (YouTube «Zian», 14-dic-2026, vía Windsor solo lectura)
 
