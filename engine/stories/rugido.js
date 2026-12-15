@@ -95,13 +95,13 @@ const CSS = `
 const CARDS = {
   // starts at the very first frame (the cue is on the first word, 0.23)
   title: { html: `<div class="tt">JURASSIC<br><b>PARK</b></div><div class="yr">1993</div>`, cls: 'title', style: 'left:0; top:70px; width:1080px', anim: 'pop', delay: -0.23, dur: 2.48 },
-  name: { html: `<i class="sm">DISEÑADOR DE SONIDO</i><b class="xxs">GARY RYDSTROM</b>`, cls: 'loc', style: 'left:52px; top:86px', anim: 'slide', hold: true, dur: 3.44 },
+  name: { html: `<i class="sm">DISEÑADOR DE SONIDO</i><b class="xxs">GARY RYDSTROM</b>`, cls: 'loc', style: 'left:52px; top:86px', anim: 'slide', hold: true, dur: 3.24 },
   // «RAPTOR = tortugas», then «+ ganso» (16.31) and «+ delfín» (19.23) appear (frame() reveals them)
-  raptor: { html: `<i class="red">RAPTOR =</i><b class="xxs"><span class="rp0">TORTUGAS</span><span class="rp1">&nbsp;+ GANSO</span></b><b class="xxs cy rp2">+ DELFÍN</b>`, cls: 'loc', style: 'left:52px; top:80px', anim: 'slam', rot: -3, hold: true, dur: 6.53 },
-  once: { html: `<b class="gold">1 SOLO<br>GRITO</b>`, cls: 'big', style: 'left:0; top:96px; width:1080px', anim: 'slam', rot: -4 },
+  raptor: { html: `<i class="red">RAPTOR =</i><b class="xxs"><span class="rp0">TORTUGAS</span><span class="rp1">&nbsp;+ GANSO</span></b><b class="xxs cy rp2">+ DELFÍN</b>`, cls: 'loc', style: 'left:52px; top:80px', anim: 'slam', rot: -3, hold: true, dur: 6.33 },
+  once: { html: `<b class="gold">1 SOLO<br>GRITO</b>`, cls: 'big', style: 'left:0; top:96px; width:1080px', anim: 'slam', rot: -4, hold: true, dur: 1.2 },
   // «T-REX = cría de elefante», then «+ tigre» (47.11) and «+ caimán» (47.59)
   rex: { html: `<i class="red">T-REX =</i><b class="xxs or">CRÍA DE ELEFANTE</b><b class="xxs"><span class="rx1">+ TIGRE</span><span class="rx2">&nbsp;+ CAIMÁN</span></b>`, cls: 'loc', style: 'left:52px; top:80px', anim: 'slam', rot: -3 },
-  oscar: { html: `<b class="gold">2 ÓSCAR</b><small>SONIDO · EFECTOS SONOROS</small>`, cls: 'big', style: 'left:0; top:90px; width:1080px', anim: 'pop', hold: true, dur: 4.72 },
+  oscar: { html: `<b class="gold">2 ÓSCAR</b><small>SONIDO · EFECTOS SONOROS</small>`, cls: 'big', style: 'left:0; top:90px; width:1080px', anim: 'pop', hold: true, dur: 4.52 },
 };
 
 // ---------------------------------------------------------------- canvas art
@@ -140,8 +140,9 @@ const carpetDraw = (base) => (c, W, H) => { c.fillStyle = base; c.fillRect(0, 0,
 const tapeBoxDraw = (s, col) => (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); c.fillStyle = '#f8f4e8'; c.fillRect(W * 0.08, H * 0.2, W * 0.84, H * 0.6); c.strokeStyle = '#111'; c.lineWidth = 4; c.strokeRect(W * 0.08, H * 0.2, W * 0.84, H * 0.6);
   fitLetter(c, s, W / 2, H / 2 + 2, W * 0.76, H * 0.42, '#1a1a1a'); };
 // the reel label (the hub): «CRÍA»
+// (the name and «1 TOMA» both above the hub hole, so a close-up can keep them clear of the subtitle)
 const reelLabelDraw = (s) => (c, W, H) => { c.fillStyle = '#f8f4e8'; c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 2, 0, 7); c.fill(); c.strokeStyle = '#c8322a'; c.lineWidth = 10; c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 10, 0, 7); c.stroke();
-  c.fillStyle = '#2a2a30'; c.beginPath(); c.arc(W / 2, H / 2, W * 0.09, 0, 7); c.fill(); fitLetter(c, s, W / 2, H * 0.3, W * 0.6, H * 0.2, '#c8322a'); letter(c, '1 TOMA', W / 2, H * 0.72, H * 0.09, '#2a2a30'); };
+  c.fillStyle = '#2a2a30'; c.beginPath(); c.arc(W / 2, H * 0.6, W * 0.08, 0, 7); c.fill(); fitLetter(c, s, W / 2, H * 0.24, W * 0.62, H * 0.2, '#c8322a'); letter(c, '1 TOMA', W / 2, H * 0.41, H * 0.1, '#2a2a30'); };
 // the console surface: channel strips with knobs, buttons and fader slots
 const consoleDraw = (n) => (c, W, H) => { c.fillStyle = '#3a3a42'; c.fillRect(0, 0, W, H); const sw = W / n;
   for (let i = 0; i < n; i++) { const x = i * sw; c.fillStyle = i % 2 ? '#44444e' : '#40404a'; c.fillRect(x + 1, 0, sw - 2, H); c.fillStyle = '#1a1a1e'; c.fillRect(x + sw / 2 - 2, H * 0.55, 4, H * 0.4);
@@ -248,35 +249,70 @@ const monRaptorDraw = (t, o = {}) => (c, W, H) => { c.fillStyle = o.mode === 'sk
   gridFloor(c, W, H, o.mode === 'skin' ? 'rgba(120,180,255,0.3)' : 'rgba(200,210,230,0.25)');
   raptorSide(c, W * (o.x ?? 0.36), H * 0.9, H / (o.zoom ?? 2.6), { mode: o.mode || 'wire', t, jaw: o.jaw || 0, neck: o.neck || 0 });
   if (o.wave) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(10, H * 0.06 + 18, W * 0.5, H * 0.16); wave(c, 16, H * 0.06 + 20, W * 0.5 - 12, H * 0.15, 4, '#7affa0', o.wave); }
+  // a small grey «muted» speaker in the corner (the raptor has no voice yet)
+  if (o.mute && !(o.err > 0.05)) { c.save(); c.translate(W - 46, 46); c.globalAlpha = 0.85; c.fillStyle = '#c8ccd4'; c.strokeStyle = '#c8ccd4'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-22, -7); c.lineTo(-13, -7); c.lineTo(-2, -17); c.lineTo(-2, 17); c.lineTo(-13, 7); c.lineTo(-22, 7); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(5, -8); c.lineTo(20, 8); c.moveTo(20, -8); c.lineTo(5, 8); c.stroke(); c.restore(); }
   if (o.err) { const k = o.err; c.save(); c.translate(W * 0.74, H * 0.3); c.scale(k, k); c.fillStyle = '#d8322a'; c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.roundRect(-58, -40, 116, 80, 10); c.fill(); c.stroke();
     c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-30, -12); c.lineTo(-16, -12); c.lineTo(0, -26); c.lineTo(0, 26); c.lineTo(-16, 12); c.lineTo(-30, 12); c.closePath(); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.moveTo(10, -12); c.lineTo(32, 12); c.moveTo(32, -12); c.lineTo(10, 12); c.stroke(); c.restore(); }
   crtChrome(c, W, H, o.label || 'RAPTOR_v3.ANIM', o.tc || '00:14:22'); scan(c, W, H); };
 // the T-rex on the studio monitor (roar!): jaw, and the silly squeak bubble k
 const monRexDraw = (t, o = {}) => (c, W, H) => { c.fillStyle = '#0c1a2a'; c.fillRect(0, 0, W, H); gridFloor(c, W, H, 'rgba(120,180,255,0.3)');
-  rexSide(c, W * 0.3, H * 0.94, H / 4.6, { mode: 'skin', t, jaw: o.jaw || 0.06, head: o.head || 0 });
-  if (o.squeak > 0) { const k = o.squeak; c.save(); c.translate(W * 0.78, H * 0.3); c.scale(k, k); c.rotate(0.08 * Math.sin(t * 40)); c.fillStyle = '#ffffff'; c.strokeStyle = '#111'; c.lineWidth = 4; c.beginPath(); c.ellipse(0, 0, 62, 34, 0, 0, 7); c.fill(); c.stroke();
+  rexSide(c, W * 0.12, H * 1.02, H / 4.6, { mode: 'skin', t, jaw: o.jaw || 0.06, head: o.head || 0 });
+  if (o.squeak > 0) { const k = o.squeak; c.save(); c.translate(W * 0.8, H * 0.16); c.scale(k, k); c.rotate(0.08 * Math.sin(t * 40)); c.fillStyle = '#ffffff'; c.strokeStyle = '#111'; c.lineWidth = 4; c.beginPath(); c.ellipse(0, 0, 62, 34, 0, 0, 7); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(-40, 22); c.lineTo(-60, 46); c.lineTo(-20, 28); c.fill(); letter(c, '¡ÑIIIK!', 0, 2, 26, '#d8322a'); c.restore(); }
   crtChrome(c, W, H, 'T-REX_RUGIDO_v12', '00:31:05'); scan(c, W, H); };
+// a roaring tiger face (front) and a snapping caiman head (side, facing right) for the console layers; jaw 0..1
+function tigerHead(c, x, y, s, jaw) { c.save(); c.translate(x, y); c.scale(s, s); c.lineWidth = 0.07; c.strokeStyle = '#111';
+  const F = (col, path) => { c.fillStyle = col; c.beginPath(); path(); c.fill(); c.stroke(); };
+  for (const sx of [-1, 1]) { F('#ff9a2a', () => c.arc(sx * 0.62, -0.62, 0.24, 0, 7)); c.fillStyle = '#ffe0c0'; c.beginPath(); c.arc(sx * 0.62, -0.6, 0.12, 0, 7); c.fill(); }
+  F('#ff9a2a', () => c.ellipse(0, 0, 0.92, 0.82, 0, 0, 7));
+  c.fillStyle = '#111'; for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(sx * 0.92, -0.2 + k * 0.2); c.lineTo(sx * (0.55 - k * 0.04), -0.15 + k * 0.22); c.lineTo(sx * 0.92, -0.08 + k * 0.2); c.fill(); } }
+  for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(k * 0.18 - 0.05, -0.8); c.lineTo(k * 0.14, -0.5 + Math.abs(k) * 0.1); c.lineTo(k * 0.18 + 0.05, -0.8); c.fill(); }
+  F('#fff4e0', () => c.ellipse(0, 0.32, 0.5, 0.36 + 0.18 * jaw, 0, 0, 7));
+  for (const sx of [-1, 1]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(sx * 0.32, -0.2, 0.16, 0.13, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.arc(sx * 0.3, -0.18, 0.07, 0, 7); c.fill();
+    c.lineWidth = 0.09; c.beginPath(); c.moveTo(sx * 0.5, -0.42); c.lineTo(sx * 0.16, -0.32); c.stroke(); c.lineWidth = 0.07; }
+  F('#d86a7a', () => { c.moveTo(-0.12, 0.08); c.lineTo(0.12, 0.08); c.lineTo(0, 0.2); c.closePath(); });
+  if (jaw > 0.02) { F('#5a0e1a', () => c.ellipse(0, 0.42 + 0.1 * jaw, 0.3, 0.06 + 0.26 * jaw, 0, 0, 7)); c.fillStyle = '#fff';
+    for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * 0.2, 0.3 + 0.04 * jaw); c.lineTo(sx * 0.13, 0.3 + 0.04 * jaw); c.lineTo(sx * 0.165, 0.46 + 0.06 * jaw); c.fill(); } }
+  c.restore(); }
+function caimanHead(c, x, y, s, jaw) { c.save(); c.translate(x - 0.35 * s, y + 0.1 * s); c.scale(s, s); c.lineWidth = 0.06; c.strokeStyle = '#111';
+  const F = (col, path) => { c.fillStyle = col; c.beginPath(); path(); c.fill(); c.stroke(); }, a = 0.45 * jaw;
+  // lower jaw (hinged at the back, swings down), then the upper jaw (swings up)
+  c.save(); c.rotate(a * 0.5); F('#6a9a4a', () => { c.moveTo(-0.5, 0.05); c.lineTo(1.55, 0.05); c.quadraticCurveTo(1.7, 0.12, 1.5, 0.24); c.lineTo(-0.4, 0.34); c.closePath(); });
+  c.fillStyle = '#fff'; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(-0.1 + k * 0.22, 0.05); c.lineTo(0.02 + k * 0.22, 0.05); c.lineTo(-0.04 + k * 0.22, -0.1); c.fill(); } c.restore();
+  c.save(); c.rotate(-a); F('#5a8a3a', () => { c.moveTo(-0.55, 0.05); c.lineTo(-0.5, -0.32); c.quadraticCurveTo(0.2, -0.36, 1.5, -0.14); c.quadraticCurveTo(1.72, -0.06, 1.58, 0.05); c.closePath(); });
+  c.fillStyle = '#fff'; for (let k = 0; k < 7; k++) { c.beginPath(); c.moveTo(-0.05 + k * 0.22, 0.04); c.lineTo(0.07 + k * 0.22, 0.04); c.lineTo(0.01 + k * 0.22, 0.18); c.fill(); }
+  F('#5a8a3a', () => c.arc(-0.2, -0.36, 0.2, 0, 7)); c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(-0.18, -0.4, 0.11, 0, 7); c.fill(); c.fillStyle = '#111'; c.fillRect(-0.2, -0.49, 0.04, 0.18);
+  F('#5a8a3a', () => c.arc(1.45, -0.18, 0.07, 0, 7)); c.fillStyle = '#2a4a1a'; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(0.2 + k * 0.28, -0.24 + k * 0.025, 0.04, 0, 7); c.fill(); } c.restore();
+  c.restore(); }
 // the console's little screen: the tortoise waveform (mix!) and the three layers (layers): k = how many lit, tiger t
 const consoleScreenDraw = (mode, t, k = 1) => (c, W, H) => { c.fillStyle = '#06120c'; c.fillRect(0, 0, W, H);
   if (mode === 'mix') { c.fillStyle = '#1a3a2a'; c.fillRect(0, 0, W, 22); c.fillStyle = '#7affa0'; c.font = `700 15px ${MONO}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('PISTA 1 · TORTUGAS', 10, 12);
     icon(c, 'tortuga', 48, H * 0.55, 34); const play = (t * 0.35) % 1; wave(c, 96, H * 0.22, W - 110, H * 0.66, 2, '#7affa0', k);
     c.fillStyle = '#ffd43b'; c.fillRect(96 + play * (W - 110), H * 0.2, 3, H * 0.7); }
-  else { const names = ['CRÍA DE ELEFANTE', 'TIGRE', 'CAIMÁN'], ic = ['cria', 'tigre', 'caiman'], cols = ['#ff9a5a', '#ffd43b', '#9aff7a'];
-    for (let i = 0; i < 3; i++) { const y0 = 8 + i * (H - 16) / 3, h = (H - 16) / 3 - 6, on = k > i ? 1 : 0.18; c.globalAlpha = on; c.fillStyle = '#10241a'; c.fillRect(6, y0, W - 12, h);
-      icon(c, ic[i], 40, y0 + h / 2, 22); c.fillStyle = cols[i]; c.font = `700 13px ${MONO}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(names[i], 72, y0 + 4);
-      wave(c, 72, y0 + 18, W - 90, h - 22, 3 + i * 5, cols[i], 1, i === 0 ? (u) => Math.max(0, Math.sin(u * PI * 1.2)) ** 0.5 : i === 1 ? (u) => 0.5 + 0.5 * Math.sin(u * 9) ** 2 : (u) => 0.4 + 0.3 * Math.sin(u * 3)); c.globalAlpha = 1; }
-    c.fillStyle = '#ffffff'; const play = ((t - 46.8) * 0.4) % 1; c.fillRect(72 + Math.max(0, play) * (W - 90), 4, 2, H - 8);
-    // the tiger in its little window (animated): opens its mouth and roars
-    if (k > 1.2) { const a = clamp01(k - 1.2); c.save(); c.globalAlpha = a; c.fillStyle = '#1a1a1a'; c.fillRect(W - 120, 10, 110, 70); c.strokeStyle = '#ffd43b'; c.lineWidth = 3; c.strokeRect(W - 120, 10, 110, 70);
-      icon(c, 'tigre', W - 65, 47, 26 + 3 * Math.sin(t * 18)); c.fillStyle = '#7a1a2a'; c.beginPath(); c.ellipse(W - 65, 58, 9, 4 + 6 * Math.abs(Math.sin(t * 9)), 0, 0, 7); c.fill(); c.restore(); } }
+  else { const names = ['CRÍA DE ELEFANTE', 'TIGRE', 'CAIMÁN'], cols = ['#ff9a5a', '#ffd43b', '#9aff7a'], rh = (H - 12) / 3;
+    for (let i = 0; i < 3; i++) { const y0 = 6 + i * rh, h = rh - 6, on = clamp01((k - i) * 4), a = 0.2 + 0.8 * on, cy = y0 + h / 2;
+      // the layer pops in when it is added (overshoot), and its animal comes alive: the tiger roars, the caiman snaps
+      const age = Math.max(0, (k - i - 0.75) * 1.2), pop = on * (1 + 0.45 * Math.exp(-age * 3) * Math.sin(age * 9 + 0.6));
+      c.globalAlpha = a; c.fillStyle = on > 0.5 ? '#14301f' : '#0e1e16'; c.fillRect(6, y0, W - 12, h); c.strokeStyle = cols[i]; c.lineWidth = on > 0.5 ? 2 : 1; c.strokeRect(6, y0, W - 12, h);
+      c.save(); c.translate(54, cy); c.scale(i === 0 ? 1 : Math.max(0.6, pop), i === 0 ? 1 : Math.max(0.6, pop));
+      if (i === 0) icon(c, 'cria', 0, 0, 36);
+      else if (i === 1) tigerHead(c, 0, 0, 40, on ? 0.25 + 0.75 * Math.abs(Math.sin(t * 6.5)) : 0);
+      else caimanHead(c, 0, 0, 44, on ? Math.max(0, Math.sin(t * 9)) ** 0.6 : 0);
+      c.restore();
+      c.fillStyle = cols[i]; c.font = `800 22px ${MONO}`; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(names[i], 108, y0 + 6);
+      wave(c, 108, y0 + 32, W - 124, h - 38, 3 + i * 5, cols[i], 1, i === 0 ? (u) => Math.max(0, Math.sin(u * PI * 1.2)) ** 0.5 : i === 1 ? (u) => 0.5 + 0.5 * Math.sin(u * 9) ** 2 : (u) => 0.4 + 0.3 * Math.sin(u * 3)); c.globalAlpha = 1; }
+    c.fillStyle = '#ffffff'; const play = ((t - 46.8) * 0.4) % 1; c.fillRect(108 + Math.max(0, play) * (W - 124), 4, 3, H - 8); }
   scan(c, W, H); };
-// the cinema screen: a generic jungle at night and a roaring toon T-rex in silhouette against a big moon (no titles)
-const filmDraw = (t, jaw) => (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a2a5a'); g.addColorStop(1, '#5a4a8a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#f4f0d0'; c.beginPath(); c.arc(W * 0.62, H * 0.42, H * 0.3, 0, 7); c.fill();
-  c.fillStyle = '#0e1420'; c.fillRect(0, H * 0.82, W, H); for (let i = 0; i < 7; i++) { const px = i * W / 6 + 20 * Math.sin(i * 3); c.fillRect(px - 4, H * 0.35, 8, H * 0.5); for (let k = 0; k < 6; k++) { const a = -PI / 2 + (k - 2.5) * 0.55; c.beginPath(); c.ellipse(px + Math.cos(a) * 36, H * 0.36 + Math.sin(a) * 12, 40, 8, a, 0, 7); c.fill(); } }
-  rexSide(c, W * 0.45, H * 0.96, H / 4.4, { mode: 'sil', t, jaw, head: -0.35 * jaw }); };
+// the cinema screen: a generic jungle at dusk and a roaring toon T-rex in colour (green, cream belly); a small moon in the
+// corner (no titles, nothing like a logo: no dark dinosaur inside a circle)
+const filmDraw = (t, jaw) => (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a3a6a'); g.addColorStop(0.6, '#7a5a8a'); g.addColorStop(1, '#d8805a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#f4f0d0'; c.beginPath(); c.arc(W * 0.1, H * 0.15, H * 0.07, 0, 7); c.fill();
+  for (let i = 0; i < 30; i++) { c.fillStyle = `rgba(255,255,255,${0.3 + 0.4 * hash(i, 8)})`; c.fillRect(hash(i, 9) * W, hash(i, 10) * H * 0.45, 2, 2); }
+  c.fillStyle = '#1e3a2a'; c.fillRect(0, H * 0.84, W, H); for (let i = 0; i < 7; i++) { const px = i * W / 6 + 20 * Math.sin(i * 3); c.fillStyle = '#2a2018'; c.fillRect(px - 4, H * 0.35, 8, H * 0.5); c.fillStyle = '#1e4a2e'; for (let k = 0; k < 6; k++) { const a = -PI / 2 + (k - 2.5) * 0.55; c.beginPath(); c.ellipse(px + Math.cos(a) * 36, H * 0.36 + Math.sin(a) * 12, 40, 8, a, 0, 7); c.fill(); } }
+  rexSide(c, W * 0.42, H * 0.97, H / 4.3, { mode: 'skin', t, jaw, head: -0.35 * jaw }); };
 // tags and signs
 const signDraw = (s, bg, fg, sub) => (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.strokeStyle = fg; c.lineWidth = Math.max(4, H / 18); c.strokeRect(H / 18, H / 18, W - H / 9, H - H / 9);
   fitLetter(c, s, W / 2, sub ? H * 0.4 : H / 2 + 3, W * 0.84, H * (sub ? 0.4 : 0.56), fg); if (sub) fitLetter(c, sub, W / 2, H * 0.74, W * 0.8, H * 0.2, fg, FONT, 700); };
@@ -374,7 +410,7 @@ function makeTortoise(o = {}) {
   return self.pose(0);
 }
 
-// ---------------------------------------------------------------- a goose: white, an S neck (6 beads on a curve that bends from upright to a
+// ---------------------------------------------------------------- a goose: white, an S neck (a tapered tube on a curve that bends from upright to a
 // low forward hiss), an orange beak that opens, wings that spread and flap, puffs up (angry), angry brows; feet on y = 0, facing +z
 function makeGoose(o = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 0.44;
@@ -394,9 +430,17 @@ function makeGoose(o = {}) {
     const fg = new THREE.ExtrudeGeometry(sh, { depth: 0.016, bevelEnabled: false }); fg.rotateX(PI / 2);
     const fm = outline(mesh(fg, toonMat(OR)), 0.004); fm.position.set(0, -0.29, -0.02); piv.add(fm);
     legs.push({ piv, s }); }
-  // neck beads and head
-  const beads = [];
-  for (let i = 0; i < 7; i++) { const b = outline(mesh(new THREE.SphereGeometry(lerp(0.095, 0.068, i / 6), 16, 12), toonMat(WH)), 0.01); body.add(b); beads.push(b); }
+  // the neck: one tapered tube laid along the bezier every frame (rings x segments), so its outline is a single smooth contour
+  const NR = 16, NS = 16, neckGeo = new THREE.BufferGeometry(), nIdx = [];
+  neckGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NR * NS * 3), 3));
+  for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS, c = (i + 1) * NS + j, d = (i + 1) * NS + (j + 1) % NS; nIdx.push(a, b, c, b, d, c); }
+  neckGeo.setIndex(nIdx);
+  const neckM = outline(mesh(neckGeo, toonMat(WH)), 0.01); neckM.frustumCulled = false; neckM.children.forEach((k) => (k.frustumCulled = false)); body.add(neckM);
+  const layNeck = (A, B, C, pf) => { const pos = neckGeo.attributes.position, S0 = V(1, 0, 0), N = V(), Bn = V();
+    for (let i = 0; i < NR; i++) { const u = i / (NR - 1), P = bez(A, B, C, u), T = bez(A, B, C, Math.min(1, u + 0.02)).sub(bez(A, B, C, Math.max(0, u - 0.02))).normalize();
+      N.copy(S0).addScaledVector(T, -S0.dot(T)).normalize(); Bn.crossVectors(T, N); const r = lerp(0.092, 0.06, u) * (1 + 0.2 * pf * (1 - u));
+      for (let j = 0; j < NS; j++) { const th = j / NS * PI * 2, x = Math.cos(th) * r, y = Math.sin(th) * r; pos.setXYZ(i * NS + j, P.x + N.x * x + Bn.x * y, P.y + N.y * x + Bn.y * y, P.z + N.z * x + Bn.z * y); } }
+    pos.needsUpdate = true; neckGeo.computeVertexNormals(); };
   const ruff = new THREE.Group(); body.add(ruff);
   for (let i = 0; i < 9; i++) { const c = outline(mesh(new THREE.ConeGeometry(0.035, 0.12, 6), toonMat(WH)), 0.005); ruff.add(c); }
   const head = new THREE.Group(); body.add(head);
@@ -429,9 +473,9 @@ function makeGoose(o = {}) {
       // the neck: a bezier from the chest to the head, between upright (0), hiss (1) and stretch
       const Hn = V(0, 0.62, 0.36).lerp(V(0, 0.2, 0.82), hs).lerp(V(0, 0.78, 0.42), st), Cn = V(0, 0.5, 0.16).lerp(V(0, 0.26, 0.52), hs).lerp(V(0, 0.6, 0.26), st);
       Hn.y += 0.02 * Math.sin(t * 2.3 + (o.seed || 0)); Hn.x += 0.03 * Math.sin(t * 1.7) * (1 - hs);
-      beads.forEach((b, i) => { b.position.copy(bez(N0, Cn, Hn, i / 7)); b.scale.setScalar(1 + 0.25 * pf * (1 - i / 7)); });
+      layNeck(N0, Cn, Hn, pf);
       ruff.children.forEach((c, i) => { const u = 0.15 + 0.7 * (i / 8), p = bez(N0, Cn, Hn, u), tg = bez(N0, Cn, Hn, Math.min(1, u + 0.05)).sub(p).normalize();
-        c.position.copy(p).add(V(0, 0.06, -0.04).multiplyScalar(0.6 + pf)); c.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, 1, -0.6).add(tg.multiplyScalar(-0.3)).normalize()); c.scale.setScalar(0.2 + 0.9 * pf); c.visible = pf > 0.05; });
+        c.position.copy(p).add(V(0, 0.06, -0.04).multiplyScalar(0.6 + pf)); c.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, 1, -0.6).add(tg.multiplyScalar(-0.3)).normalize()); c.scale.setScalar(0.15 + 0.5 * pf); c.visible = pf > 0.05; });
       head.position.copy(Hn);
       head.rotation.set((q.headPitch || 0) + 0.45 * hs - 0.15 * st, q.headYaw || 0, q.headRoll || 0);
       const bk = clamp01(q.beak ?? 0); jaw.rotation.x = 0.7 * bk; tongue.visible = bk > 0.15;
@@ -530,7 +574,7 @@ function makeCetacean(o = {}) {
 // a trunk of 9 segments that hangs, swings, or rises and curls back to trumpet, a mouth that opens (yawn, scream), eyes with lids,
 // tusks (adults), a tail with a tuft; feet on y = 0, facing +z. An adult is about 3 m to the top of the head at scale 1.
 function makeElephant(o = {}) {
-  const baby = !!o.baby, col = o.col || (baby ? '#a29aa6' : '#8e8e98'), darkC = new THREE.Color(col).offsetHSL(0, 0, -0.12).getStyle(), earIn = o.earIn || (baby ? '#e8b0b8' : '#b8a0a8');
+  const baby = !!o.baby, col = o.col || (baby ? '#b9abb8' : '#8e8e98'), darkC = new THREE.Color(col).offsetHSL(0, 0, -0.12).getStyle(), earIn = o.earIn || (baby ? '#e8b0b8' : '#b8a0a8');
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.position.y = 1.7;
   const skinM = toonMat(col), darkM = toonMat(darkC);
   const torso = outline(mesh(new THREE.SphereGeometry(1, 30, 22), skinM), 0.03); torso.scale.set(0.95, 0.85, 1.3); body.add(torso);
@@ -982,7 +1026,7 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- sky, sun discs, stars
   const sky = K.sky(scene, {});
   const discs = { sun: K.sunDisc(scene, { dir: RIG.dir(40, 55), size: 30, color: '#fff4d8', power: 3 }), moon: K.sunDisc(scene, { dir: RIG.dir(20, 24), size: 34, color: '#f4f0d8', power: 2.2 }),
-    sunset: K.sunDisc(scene, { dir: RIG.dir(180, 9), size: 70, color: '#ffb070', power: 3.4 }), late: K.sunDisc(scene, { dir: RIG.dir(-100, 12), size: 40, color: '#ffc890', power: 3 }) };
+    sunset: K.sunDisc(scene, { dir: RIG.dir(180, 9), size: 70, color: '#ffb070', power: 3.4 }), moonB: K.sunDisc(scene, { dir: RIG.dir(188, 30), size: 40, color: '#eef2ff', power: 2.6 }), late: K.sunDisc(scene, { dir: RIG.dir(-100, 12), size: 40, color: '#ffc890', power: 3 }) };
   const starsM = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 1500 }, (_, i) => { const k = Math.floor(i / 3), a = hash(k, 1) * PI * 2, e = 0.12 + hash(k, 2) * 1.3; return [Math.cos(a) * Math.cos(e) * 500, Math.sin(e) * 500, Math.sin(a) * Math.cos(e) * 500][i % 3]; }), 3)),
     new THREE.PointsMaterial({ color: '#ffffff', size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.7 }));
   starsM.frustumCulled = false; starsM.onBeforeRender = (r, sc, cam) => { starsM.position.copy(cam.position); starsM.updateMatrixWorld(); }; scene.add(starsM);
@@ -1012,8 +1056,9 @@ export async function build(ctx) {
     for (let i = 0; i < 14; i++) { const u = clamp01(a * 1.5 - i * 0.04); if (u <= 0) continue; const y = 4.2 * s * Math.pow(u, 0.55) * (0.35 + 0.65 * (i / 13)), sp = 0.5 * s * u * (1 + i * 0.25);
       spr('spray', P0.clone().add(V((hash(i, 71) - 0.5) * sp + (o.lean || 0) * y, y, (hash(i, 72) - 0.5) * sp)), (0.7 + 1.3 * u) * s, { op: 0.9 * (1 - clamp01((a - 0.8) / 1.0)) }); } };
   // a breath of vapour from a point along a direction (the T-rex's nostrils)
-  const puff = (c, P0, d, t0, o = {}) => { const a = c.t - t0; if (a < 0 || a > 1.4) return;
-    for (let i = 0; i < 8; i++) { const u = clamp01(a * 1.4 - i * 0.06); if (u <= 0) continue; spr('spray', P0.clone().addScaledVector(d, (o.len ?? 1.2) * u).add(V(0, 0.3 * u * u, 0)), (o.s ?? 0.35) * (0.5 + 1.6 * u), { op: 0.75 * (1 - u) }); } };
+  // little outlined toon clouds (the 'foam' sprite) that start at the nostril and drift out along d, shrinking as they fade
+  const puff = (c, P0, d, t0, o = {}) => { const a = c.t - t0; if (a < 0 || a > 1.2) return;
+    for (let i = 0; i < 6; i++) { const u = clamp01(a * 1.6 - i * 0.09); if (u <= 0 || u >= 1) continue; spr('foam', P0.clone().addScaledVector(d, (o.len ?? 1.0) * Math.pow(u, 0.7)).add(V(0, -0.15 * u, 0)), (o.s ?? 0.25) * (0.55 + 0.9 * u) * (1 - 0.35 * u), { op: 1 - u * u, rot: i * 1.3 + u }); } };
 
   // ================================================================ A. the tortoise pen (Marine World, California, 1992): a sandy pen in full sun, rocks and
   // bushes round it (no fence), palms, a thatched shade, a pond, a lettuce trough, eucalyptus and green hills behind
@@ -1058,7 +1103,7 @@ export async function build(ctx) {
   // the window into the live room, a side table (the CRÍA reel under a spot)
   const st = G.studio;
   const crtD = dyn(512, 384), crt2D = dyn(256, 192), conD = dyn(512, 300), vuD = [dyn(128, 80), dyn(128, 80)];
-  let faders = [], crt, crt2, conScreen, decks = [], tapeBoxes = [], reelSpot, spotCone, studioLamps = [], ledsM;
+  let faders = [], crt, crt2, crt3, conScreen, decks = [], tapeBoxes = [], reelSpot, spotCone, reelLight, studioLamps = [], ledsM;
   {
     const foamA = rtex(256, 256, foamDraw('#3a3e4c'), 1, 1), foamB = rtex(256, 256, foamDraw('#2c4a6a'), 1, 1);
     st.add(flat(9.2, 7.8, toonMat('#ffffff', { map: rtex(256, 256, carpetDraw('#5a4e48'), 6, 5) }), 0, 0, 0));
@@ -1099,6 +1144,12 @@ export async function build(ctx) {
     // the CRT on the meter bridge (the picture: the raptor, the T-rex) and a second one (the edit list)
     crt = makeCRT(crtD.tex, { w: 0.7, h: 0.56, d: 0.55 }); crt.position.set(0.72, 1.34, -1.82); crt.rotation.y = -0.12; st.add(crt);
     crt2 = makeCRT(crt2D.tex, { w: 0.5, h: 0.4, d: 0.42 }); crt2.position.set(-0.75, 1.34, -1.86); crt2.rotation.y = 0.15; st.add(crt2);
+    // a third CRT on a rolling cart by the tape shelf (same picture as the main one: the mute wireframe raptor in «name»)
+    { const cart = new THREE.Group(); cart.position.set(3.5, 0, -2.55); cart.rotation.y = -0.3; st.add(cart);
+      for (const y of [0.3, 1.08]) cart.add(box(0.72, 0.04, 0.56, '#3a3a42', 0, y, 0, 0.006));
+      for (const [x, z] of [[-0.33, -0.25], [0.33, -0.25], [-0.33, 0.25], [0.33, 0.25]]) { cart.add(cylM(0.016, 0.016, 1.04, '#9a9aa2', x, 0.58, z, 0.003, 6)); cart.add(ball(0.035, '#1a1a1e', x, 0.035, z, 0.004)); }
+      cart.add(box(0.44, 0.1, 0.3, '#2a2a30', -0.06, 0.37, 0.0, 0.004)); cart.add(plane(0.16, 0.03, glowMat('#3affd0'), -0.12, 0.37, 0.151));
+      crt3 = makeCRT(crtD.tex, { w: 0.64, h: 0.52, d: 0.5 }); crt3.position.set(0, 1.1, 0.05); cart.add(crt3); }
     // the chair, a mug, papers, a lamp on the console's end, a DAT machine
     const ch = makeOfficeChair(); ch.position.set(0, 0, 0.25); st.add(ch); st.userData.chair = ch;
     ad(st, makeCup()).position.set(1.45, 0.93, -0.75);
@@ -1125,9 +1176,11 @@ export async function build(ctx) {
     // the side table for the CRÍA reel (left, near the front): the reel on a little easel, a spot from above (once!)
     { const tb = new THREE.Group(); tb.position.set(-2.7, 0, 1.6); st.add(tb); tb.add(cylM(0.42, 0.42, 0.05, '#3a2a22', 0, 0.78, 0, 0.008, 28)); tb.add(cylM(0.05, 0.08, 0.76, '#2a2a2e', 0, 0.38, 0, 0.006, 10)); tb.add(cylM(0.25, 0.28, 0.04, '#2a2a2e', 0, 0.02, 0, 0.004, 18));
       reelSpot = makeReel(tex(256, 256, reelLabelDraw('CRÍA')), 0.2, { label: 0.62, flange: '#d8dce2' }); reelSpot.position.set(0, 1.03, -0.02); reelSpot.rotation.x = -0.18; tb.add(reelSpot);
-      tb.add(box(0.06, 0.2, 0.08, '#1a1a1e', -0.08, 0.88, 0.06, 0.003)); tb.add(box(0.06, 0.2, 0.08, '#1a1a1e', 0.08, 0.88, 0.06, 0.003));
-      spotCone = mesh(new THREE.ConeGeometry(0.75, 2.4, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }), { cast: false, receive: false });
-      spotCone.position.set(0, 2.1, 0); tb.add(spotCone); spotCone.visible = false; tb.add(cylM(0.12, 0.16, 0.2, '#1a1a1e', 0, 3.2, 0, 0.004, 14)); }
+      { const ea = box(0.03, 0.3, 0.03, '#3a3a40', 0, 0.94, -0.1, 0.003); ea.rotation.x = 0.3; tb.add(ea); tb.add(box(0.2, 0.02, 0.05, '#3a3a40', 0, 0.81, 0.07, 0.003)); }
+      spotCone = mesh(new THREE.ConeGeometry(0.5, 2.4, 32, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0c8', transparent: true, opacity: 0.018, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }), { cast: false, receive: false });
+      spotCone.position.set(0, 2.1, 0); tb.add(spotCone); spotCone.visible = false;
+      // the real spot on the reel (intensity 0 except in «once»)
+      reelLight = new THREE.SpotLight('#ffe6b8', 0, 5, 0.42, 0.55, 1.2); reelLight.position.set(0.15, 3.1, 0.55); tb.add(reelLight); reelLight.target = reelSpot; tb.add(cylM(0.12, 0.16, 0.2, '#1a1a1e', 0, 3.2, 0, 0.004, 14)); }
   }
 
   // ================================================================ C. the farm: a red barn, a wooden trough, hay bales, a pump, a windmill, a farmhouse, fields
@@ -1343,7 +1396,21 @@ export async function build(ctx) {
     { const ol = rd.children[rd.children.length - 1]; ol.material = new THREE.MeshBasicMaterial({ map: onAirD.tex, toneMapped: false }); rd.userData.onAir = ol; }
     // the desk in front of you (you face +z, the camera)
     rd.add(box(2.2, 0.06, 0.9, '#5a4434', 0, 0.78, 0.85, 0.01)); for (const s of [-1, 1]) rd.add(box(0.06, 0.78, 0.85, '#4a3628', s * 1.05, 0.39, 0.85, 0.006));
-    bmic = makeBroadcastMic(); bmic.position.set(0.62, 0.81, 0.95); bmic.rotation.y = PI + 0.5; rd.add(bmic);
+    bmic = makeBroadcastMic(); bmic.position.set(0.62, 0.81, 0.95); bmic.rotation.y = PI + 0.5; rd.add(bmic); bmic.visible = false;
+    // the broadcast mic you speak into: a spring arm clamped to the desk; its head sits just below-right of your mouth, aimed at it
+    { const rMic = new THREE.Group(); rd.add(rMic);
+      const rods = [0, 1].map(() => ad(rMic, cylM(0.017, 0.017, 1, '#2a2a30', 0, 0, 0, 0.004, 10)));
+      const clampB = ad(rMic, box(0.08, 0.1, 0.1, '#1a1a1e', 0.62, 0.86, 0.5, 0.004));
+      const hd = ad(rMic, new THREE.Group());
+      { const body = outline(mesh(new THREE.CapsuleGeometry(0.062, 0.15, 6, 14), toonMat('#2e2e34')), 0.007); body.rotation.x = PI / 2; hd.add(body);
+        const grill = outline(mesh(new THREE.SphereGeometry(0.068, 16, 12), toonMat('#a2a2aa')), 0.005); grill.position.z = 0.1; hd.add(grill);
+        for (let k = 0; k < 3; k++) { const r = mesh(new THREE.TorusGeometry(0.067, 0.004, 4, 18), toonMat('#5a5a62')); r.position.z = 0.06 + k * 0.03; hd.add(r); }
+        const ring = outline(mesh(new THREE.TorusGeometry(0.1, 0.009, 6, 22), toonMat('#1a1a1e')), 0.003); ring.position.z = -0.03; hd.add(ring);
+        const pin = cylM(0.028, 0.028, 0.05, '#c8c8d0', 0, 0, -0.14, 0.003, 10); pin.rotation.x = PI / 2; hd.add(pin); }
+      rd.userData.micAt = (headWorld) => { const H = rd.worldToLocal(headWorld.clone()), mouth = H.clone().add(V(0, -0.2, 0.38));
+        const m = H.clone().add(V(0.27, -0.36, 0.36)), base = V(0.62, 0.9, 0.5), elbow = V(0.72, H.y + 0.02, 0.12);
+        hd.position.copy(m); hd.lookAt(rd.localToWorld(mouth.clone()));
+        lineBetween(rods[0], base, elbow); lineBetween(rods[1], elbow, m.clone().add(m.clone().sub(mouth).normalize().multiplyScalar(0.16))); clampB.visible = true; }; }
     ad(rd, makeCup()).position.set(-0.7, 0.81, 0.75); K.clutter(rd, { x0: -0.9, z0: 0.95, x1: -0.2, z1: 1.2, y: 0.81 }, ['papers'], { seed: 9, n: 2 });
     { const hp = makeHeadphones('#1a1a1e', '#3a3a44'); hp.scale.setScalar(0.45); hp.position.set(-0.4, 0.84, 1.0); hp.rotation.set(-PI / 2, 0, 0.3); rd.add(hp); }
     ad(rd, makeOfficeChair('#3a3a44')).position.set(0, 0, 0.0);
@@ -1363,6 +1430,10 @@ export async function build(ctx) {
   // ================================================================ the cast
   const mk = (p, seed, scale = 1) => { const c = new Character({ palette: p, seed, scale }); scene.add(c.root); actor(c.root); c.root.userData.s0 = scale; return c; };
   const gary = mk(PAL.gary, 3), garyTux = mk(PAL.garyTux, 3), garyOld = mk(PAL.garyOld, 5), keepM = mk(PAL.keepM, 7), keepF = mk(PAL.keepF, 9, 0.95), dad = mk(PAL.dad, 11), kid = mk(PAL.kid, 13, 0.62);
+  // the keepers' caps sit over the hair (seen from above, the mop/bob poked through), and the visor casts no band across the face
+  for (const [k, sc, dz] of [[keepM, [1.06, 1.08, 1.12], -0.04], [keepF, [1.08, 1.12, 1.2], -0.07]]) {
+    const [cap, visor] = k.hatG.children; cap.scale.set(...sc); cap.position.z = dz; cap.position.y = 0.03;
+    visor.traverse(m => { m.castShadow = false; }); }
   cast({ gary, garyTux, garyOld, keepM, keepF, dad, kid });
   // your flannel shirt (plaid), and the headphones: on the head or round the neck (gary, garyOld)
   gary.bodyMesh.material = toonMat('#ffffff', { map: rtex(128, 128, plaidDraw('#b8423a', '#5a1a1a', '#f0d8b0'), 2, 2) });
@@ -1379,6 +1450,10 @@ export async function build(ctx) {
   const eA = makeElephant({ seed: 1, name: 'elefanteA' }), eB = makeElephant({ seed: 2, name: 'elefanteB', col: '#9a96a0' }), eC = makeElephant({ seed: 3, name: 'elefanteC', col: '#86869a' }), baby = makeElephant({ baby: true, seed: 4, name: 'cria' });
   const raptor = makeRaptor({ name: 'raptor' });
   const rex = makeRex({ name: 'trex' }), rexSil = makeRex({ col: '#17141c', belly: '#17141c', dark: '#17141c', th: 0.0, name: 'trexS' });
+  // the silhouette T-rex: every part black (mouth, tongue, teeth, eyes, claws), so the profile reads as one shape against the sun
+  // the inside of the mouth is hidden, so the open jaws show the sky through the teeth
+  { const silM = toonMat('#17141c'), inside = ['7a2a32', 'c84a5a'];
+    rexSil.root.traverse((o) => { if (!o.isMesh || o.userData.outline) return; if (inside.includes(o.material.color.getHexString())) o.visible = false; o.material = silM; }); }
   for (const a of [tortA, tortB, goose, dolphin, whale, eA, eB, eC, baby, raptor, rex, rexSil]) { scene.add(a.root); actor(a.root); }
   // Buster: a Jack Russell (white, a brown saddle, brown ears folded down and a brown cap on the head)
   const JRT = { coat: '#f6f2ea', saddle: '#9a6236', side: '#f6f2ea', legs: '#f6f2ea', cream: '#fbf8f2', cheek: '#f6f2ea', muzzle: '#fbf8f2', top: '#f6f2ea', nose: '#1a1414', eye: '#3a2414', inner: '#e8b0a8', tongue: '#e8707a', mouth: '#4a1c1a', paw: '#f6f2ea', brow: '#f6f2ea' };
@@ -1406,8 +1481,19 @@ export async function build(ctx) {
   const ropeSegs = Array.from({ length: 9 }, () => prop(cylM(0.03, 0.03, 1, '#e8d8b0', 0, 0, 0, 0.004, 8)));
   const ropeKnots = [prop(ball(0.06, '#d8322a', 0, 0, 0, 0.006)), prop(ball(0.06, '#d8322a', 0, 0, 0, 0.006))];
   const rope = (pts) => { for (let i = 0; i < ropeSegs.length; i++) { const a = pts.getPointAt(i / ropeSegs.length), b = pts.getPointAt((i + 1) / ropeSegs.length); lineBetween(ropeSegs[i], a, b); } ropeKnots[0].visible = ropeKnots[1].visible = true; ropeKnots[0].position.copy(pts.getPointAt(0)); ropeKnots[1].position.copy(pts.getPointAt(1)); };
-  const branch = prop(new THREE.Group()); { const bm = toonMat('#17141c'); const st2 = mesh(new THREE.CylinderGeometry(0.06, 0.1, 3.4, 8), bm); st2.rotation.z = PI / 2; branch.add(st2);
-    for (let i = 0; i < 9; i++) { const l = crag(0.35 + 0.2 * hash(i, 3), '#17141c', 600 + i, { th: 0, detail: 1 }); l.position.set(-1.6 + i * 0.4, 0.15 + 0.3 * hash(i, 4), (hash(i, 5) - 0.5) * 0.5); l.scale.set(1, 0.6, 0.8); branch.add(l); } }
+  // the leafy branch the silhouette T-rex shakes: held at one end (the origin), hanging down local -y; a thin stick, twigs and
+  // leaves all in the local xy plane (turned to the lens), black
+  const branch = prop(new THREE.Group()); { const bm = toonMat('#17141c', { side: THREE.DoubleSide });
+    const stick = (a, b, r) => { const m = mesh(new THREE.CylinderGeometry(r * 0.55, r, 1, 6), bm, { cast: false }); m.position.copy(a).lerp(b, 0.5); m.scale.set(1, a.distanceTo(b), 1); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); branch.add(m); };
+    const lf = new THREE.Shape(); lf.moveTo(0, 0); lf.quadraticCurveTo(0.13, 0.17, 0, 0.42); lf.quadraticCurveTo(-0.13, 0.17, 0, 0); const leafG = new THREE.ShapeGeometry(lf, 6);
+    const leaf = (p, a, s = 1) => { const m = mesh(leafG, bm, { cast: false }); m.position.copy(p); m.rotation.z = a; m.scale.setScalar(s); branch.add(m); };
+    const P = (u) => V(0.12 * Math.sin(u * 2.2), 0.25 - 2.55 * u, 0);
+    stick(P(0), P(1), 0.05);
+    for (let i = 0; i < 6; i++) { const u = 0.2 + i * 0.14, s = i % 2 ? 1 : -1, a = P(u), b = a.clone().add(V(s * (0.45 + 0.15 * hash(i, 3)), -0.3 - 0.15 * hash(i, 4), 0)); stick(a, b, 0.022);
+      for (let k = 0; k < 3; k++) leaf(a.clone().lerp(b, 0.45 + k * 0.28), s * (1.2 + 0.4 * k) + (hash(i + k, 5) - 0.5) * 0.5, 0.9 + 0.3 * hash(i, k + 6)); }
+    for (let k = 0; k < 5; k++) leaf(P(0.3 + k * 0.16).add(V(0, -0.05, 0)), (k % 2 ? 1 : -1) * 0.6 + PI, 0.85);
+    leaf(P(1), PI + 0.2, 1.1); }
+  const ledge = prop(crag(2.4, '#17141c', 777, { sy: 0.6, th: 0 }));
   const bucket = prop(makeBucket());
   const apples = Array.from({ length: 5 }, (_, i) => prop(ball(0.055, i % 2 ? '#d8322a' : '#7ac83a', 0, 0, 0, 0.005)));
   const peanut = prop(new THREE.Group()); { const a = ball(0.03, '#d8b078', 0, 0, 0, 0.004); a.scale.set(1, 1, 1.7); peanut.add(a); }
@@ -1467,8 +1553,9 @@ export async function build(ctx) {
     // 0.23 «¿Los velociraptores de Jurassic Park?»: a toon raptor in the ferns at night opens its jaws at the lens, the pupil a slit;
     // at «Park» it lunges and roars (the title card at the top)
     hook: { set: 'jungleN', hand: 'calm', dof: false,
-      cam: S.cams('jungle', [{ pos: [0.5, 0.7, 5.0], to: [0.3, 0.8, 4.2], look: [0.05, 1.62, 1.0], lookTo: [0, 1.72, 1.1], fov: 45, fovTo: 44, ease: 'linear' }]),
-      act(c) { const t = c.t, op = sstep(0.3, 0.6, t), lu = sstep(1.05, 1.35, t), ro = sstep(1.55, 1.72, t);
+      // the first frame is already the hook: close, low, jaws half open, a cold moon rim on the raptor
+      cam: S.cams('jungle', [{ pos: [0.3, 0.82, 4.15], to: [0.18, 0.9, 3.7], look: [0.02, 1.58, 1.05], lookTo: [0, 1.66, 1.1], fov: 44, fovTo: 43, ease: 'linear' }]),
+      act(c) { const t = c.t, op = lerp(0.6, 1, sstep(0.05, 0.3, t)), lu = sstep(1.05, 1.35, t), ro = sstep(1.55, 1.72, t);
         OP(raptor, 'jungle', 0, 0, 0.45 * lu, 0);
         raptor.pose(t, { jaw: Math.max(op * (0.42 + 0.12 * Math.sin(t * 11)), ro * 0.95), neck: 0.25 - 0.12 * lu, head: 0.12 - 0.12 * ro + 0.05 * Math.sin(t * 3), headRoll: 0.22 * Math.sin(t * 1.4) * (1 - ro),
           headYaw: 0.15 * Math.sin(t * 0.9) * (1 - lu), pupil: 0.3 + 0.7 * op, crouch: 0.35 - 0.3 * lu, arms: 0.3 + 0.5 * lu, sway: 0.1, tailUp: 0.1 * lu });
@@ -1531,22 +1618,24 @@ export async function build(ctx) {
     // 11.03 «Buscas la voz de unos animales»: the studio, a lateral move from the monitor (the wireframe raptor, mute) to you,
     // reading tape boxes with animals' names and throwing them over your shoulder
     name: { set: 'studio', hand: 'calm', dof: 'auto',
-      cam: S.cams('studio', [{ pos: [2.15, 1.78, 0.05], to: [2.45, 1.62, -0.55], look: [2.62, 1.3, -3.0], lookTo: [2.7, 1.32, -3.0], fov: 50, ease: 'io' }]),
+      // starts close on the cart CRT (the mute wireframe raptor) and trucks left and back to you, the CRT kept at the right
+      cam: S.cams('studio', [{ t1: 11.42, pos: [3.18, 1.42, -1.5], to: [3.12, 1.43, -1.4], look: [3.48, 1.27, -2.49], lookTo: [3.46, 1.27, -2.49], fov: 42, ease: 'linear' },
+        { pos: [3.12, 1.43, -1.4], to: [2.55, 1.75, 0.35], look: [3.46, 1.27, -2.49], lookTo: [3.08, 1.25, -3.0], fov: 42, fovTo: 52, ease: 'out' }]),
       act(c) { const t = c.t; st.userData.chair.position.set(0, 0, 0.25);
         studioLife(t, { reel: 0 });
         // you, in front of the tape shelf (animal names on the spines): read a box, shake your head, throw it; turn, grab another...
         const turn = kf(t, [[11.0, 0], [11.47, 0], [11.55, 1], [11.7, 1], [11.8, 0]]);
-        guy(gary, t, 'studio', 2.72, -2.95, { yaw: lerp(-0.18 + 0.12 * Math.sin(t * 1.7), PI - 0.45, turn), expr: [[11.0, 'bored'], [11.38, 'angry'], [11.8, 'neutral'], [12.0, 'angry'], [12.25, 'bored']],
-          at: turn > 0.5 ? W3('studio', 3.0, 1.5, -3.6) : front(gary, 0.5, -0.1, -0.35), headPitch: turn > 0.5 ? 0 : 0.22, mouth: 0,
+        guy(gary, t, 'studio', 2.84, -2.95, { yaw: lerp(-0.18 + 0.12 * Math.sin(t * 1.7), PI - 0.45, turn), expr: [[11.0, 'bored'], [11.38, 'angry'], [11.8, 'neutral'], [12.0, 'angry'], [12.25, 'bored']],
+          at: turn > 0.5 ? W3('studio', 3.1, 1.5, -3.6) : front(gary, 0.5, -0.1, -0.35), headPitch: turn > 0.5 ? 0 : 0.22, mouth: 0,
           react: [[11.4, 'shake'], [12.02, 'shake']] });
         phones(gary, 'neck');
         const hold = t < 11.45 || (t > 11.75 && t < 12.1);
         if (hold) { handBox.visible = true; holdIn(gary, handBox, -1, { f: 0.42, r: 0.12, dy: -0.4, toFace: true, yaw: PI / 2, rx: 0.3 }); }
-        else if (t < 11.75) reach(gary, -1, W3('studio', 2.95, 1.5, -3.45), { pole: [-0.6, -1, 0] });
+        else if (t < 11.75) reach(gary, -1, W3('studio', 3.05, 1.5, -3.45), { pole: [-0.6, -1, 0] });
         else reach(gary, -1, headW(gary).add(V(-0.45, 0.25, 0)), { toFace: true, pole: [-1, 0, 0] });
         // the rejected boxes fly over your shoulder and clatter on the floor
-        flyBoxes.forEach((b, i) => { const t0 = [11.45, 12.1, 99][i], a = t - t0; if (a < 0) return; const p0 = W3('studio', 2.62, 1.25, -2.7), u = Math.min(a, 0.62);
-          b.visible = true; b.position.copy(p0).add(V(-0.9 * u - 0.5 * i * u, 2.9 * u - 4.9 * u * u, 0.75 * u)); if (b.position.y < 0.05) b.position.y = 0.05; b.rotation.set(a < 0.62 ? a * 9 : 5.6, a * 4, a < 0.62 ? a * 6 : PI / 2); }); } },
+        flyBoxes.forEach((b, i) => { const t0 = [11.45, 12.1, 99][i], a = t - t0; if (a < 0) return; const p0 = W3('studio', 2.67, 1.35, -3.15), u = Math.min(a, 0.62);
+          b.visible = true; b.position.copy(p0).add(V(-1.1 * u - 0.5 * i * u, 2.9 * u - 4.9 * u * u, -0.25 * u)); if (b.position.y < 0.05) b.position.y = 0.05; b.rotation.set(a < 0.62 ? a * 9 : 5.6, a * 4, a < 0.62 ? a * 6 : PI / 2); }); } },
 
     // 12.47 «que nadie ha oído jamás»: close on the monitor: the raptor opens its jaws: silence, an error at «jamás»; then the
     // reverse: you, one eyebrow up
@@ -1571,56 +1660,56 @@ export async function build(ctx) {
         reach(gary, 1, fd(10).add(V(0.05, 0.02, 0)), { pole: [0.6, -1, -0.2] }); reach(gary, -1, fd(13).add(V(-0.05, 0.02, 0)), { pole: [-0.6, -1, -0.2] });
         } },
 
-    // 16.19 «un ganso, al que haces enfadar...»: the farm, handheld: you hold the mic out to a goose; at «enfadar» it puffs up,
-    // hisses and chases you round the trough, then charges the lens with its beak wide open (match cut to the monitor)
+    // 16.19 «un ganso, al que haces enfadar...»: the farm, handheld: you hold the boom out over a goose; at «enfadar» you poke it,
+    // it puffs up, spreads its wings and hisses at the lens, beak wide open, while you jump in shock behind it; then you run
+    // and it charges the lens (match cut to the monitor)
     goose: { set: 'farm', hand: 'operator', dof: 'auto', cap: 0.86,
-      cam: S.cams('farm', [{ t1: 17.42, pos: [1.2, 0.6, 4.75], to: [1.1, 0.62, 4.6], look: [0.05, 1.05, 1.0], lookTo: [0.0, 1.0, 1.05], fov: 50, ease: 'linear' },
-        { pos: [1.1, 0.62, 4.6], to: [0.95, 0.6, 5.15], look: [0.0, 1.0, 1.05], lookTo: [0.4, 0.62, 3.0], fov: 50, fovTo: 54, ease: 'out' }]),
-      act(c) { const t = c.t, an = sstep(17.3, 17.48, t);
-        // the goose, pecking in front; you, behind it with the boom. «enfadar»: you poke it with the mic; it puffs up, spins round,
-        // hisses... and chases you; at the end it charges the lens with its beak wide open (match cut to the monitor)
-        const gp = walkPath(t, [[17.5, 0.65, 2.85], [17.75, -0.15, 3.35], [18.07, 0.5, 4.25]], { run: true });
-        const gx = t < 17.5 ? 0.65 : gp.x, gz = t < 17.5 ? 2.85 : gp.z;
-        const gy = t < 17.3 ? 0.55 + 0.12 * Math.sin(t * 1.3) : t < 17.5 ? lerp(0.55, -1.75, sstep(17.3, 17.42, t)) : (t < 17.8 ? gp.yaw : lerp(gp.yaw, yawTo(gx, gz, 0.95, 5.15), sstep(17.8, 17.95, t)));
+      cam: S.cams('farm', [{ t1: 17.3, pos: [1.2, 0.6, 4.75], to: [1.12, 0.62, 4.62], look: [0.05, 1.05, 1.0], lookTo: [0.02, 1.02, 1.04], fov: 50, ease: 'linear' },
+        { t1: 17.62, pos: [1.12, 0.62, 4.62], to: [1.32, 0.8, 5.35], look: [0.02, 1.02, 1.04], lookTo: [0.2, 0.92, 1.5], fov: 50, fovTo: 56, ease: 'out' },
+        { pos: [1.32, 0.8, 5.35], to: [0.95, 0.88, 5.55], look: [0.2, 0.92, 1.5], lookTo: [0.5, 0.72, 4.2], fov: 56, fovTo: 52, ease: 'io' }]),
+      act(c) { const t = c.t, an = sstep(17.3, 17.45, t), ch = t >= 17.6;
+        // the goose, pecking in front of you; «enfadar»: the poke, the puff, the hiss at the lens; then the charge
+        const gp = walkPath(t, [[17.6, 0.65, 2.85], [18.07, 0.55, 4.3]], { run: true });
+        const gx = ch ? gp.x : 0.65, gz = ch ? gp.z : 2.85;
+        const gy = t < 17.3 ? 0.55 + 0.12 * Math.sin(t * 1.3) : lerp(0.55 + 0.12 * Math.sin(17.3 * 1.3), 0.15, sstep(17.3, 17.42, t));
         OP(goose, 'farm', gx, 0, gz, gy);
         const peck = t < 17.0 ? Math.max(0, Math.sin(t * 7)) ** 3 : 0;
-        goose.pose(t, { walk: t < 17.3 ? 0.15 : 0, run: t > 17.5 ? 1 : 0, puff: an, hiss: an, wings: an * 0.9, flap: an * 0.6, beak: Math.max(0.15 * pulse(t, 16.45, 16.7), an * (0.75 + 0.2 * Math.sin(t * 30))), angry: an,
-          headYaw: t < 17.3 ? 0.35 * Math.sin(t * 2.2) : 0, look: t < 17.3 ? [0.3 * Math.sin(t * 1.4), 0.1 - 0.6 * peck] : [0, 0] });
+        goose.pose(t, { walk: t < 17.3 ? 0.15 : 0, run: ch ? 1 : 0, puff: 0.6 * an, hiss: 0.7 * an, wings: an * 0.9, flap: an * 0.6, beak: Math.max(0.15 * pulse(t, 16.45, 16.7), an * (0.8 + 0.15 * Math.sin(t * 30))), angry: an,
+          headYaw: t < 17.3 ? 0.35 * Math.sin(t * 2.2) : 0.08 * Math.sin(t * 18) * an, headPitch: -0.1 * an, look: t < 17.3 ? [0.3 * Math.sin(t * 1.4), 0.1 - 0.6 * peck] : [0, 0] });
         if (an > 0.5) for (let i = 0; i < 3; i++) spr('spark', goose.beakW().add(V(0.15 * Math.sin(t * 20 + i * 2), 0.12 * Math.cos(t * 17 + i), 0.1)), 0.12, { add: true, col: '#ffffff', op: 0.6 });
-        if (t > 17.12 && t < 17.3) spr('star', goose.root.position.clone().add(V(0, 0.75, 0)), 0.16, { add: true, col: '#ffe14a' });
-        // you: the boom out over the goose, a cheeky poke at «enfadar», a jump at the hiss, then run for it (out of frame, left)
-        const run = walkPath(t, [[17.42, -0.5, 0.9], [17.72, -1.05, 2.5], [18.07, -1.05, 4.9]], { run: true });
-        if (t < 17.42) { const poke = pulse(t, 17.0, 17.25, 0.06);
-          guy(gary, t, 'farm', -0.5, 0.9, { face: [gx, gz], lean: 0.12 + 0.12 * poke, expr: [[16.1, 'smirk'], [16.95, 'happy'], [17.33, 'shock']], at: t < 17.3 && t > 16.6 ? goose.headW() : 'cam', mouth: 0,
-            jump: [17.33, { h: 0.18, dur: 0.25 }] });
-          holdBoom(gary, goose.headW().add(V(-0.05, 0.6 - 0.62 * poke, 0)), { boom: boom2 }); }
-        else { guy(gary, t, 'farm', null, null, { walk: run, expr: 'shock', mouth: 0.8, flail: 1, at: goose.headW() }); }
+        if (t > 17.12 && t < 17.3) spr('star', goose.headW().add(V(0, 0.2, 0)), 0.16, { add: true, col: '#ffe14a' });
+        // you: the boom out over the goose, a cheeky poke at «enfadar», a jump in shock at the hiss (facing the lens), then run
+        if (t < 17.6) { const poke = pulse(t, 17.0, 17.25, 0.06);
+          guy(gary, t, 'farm', -0.5, 0.9, { face: [gx, gz], lean: 0.12 + 0.12 * poke - 0.1 * an, expr: [[16.1, 'smirk'], [16.95, 'happy'], [17.33, 'shock']], at: t < 17.3 && t > 16.6 ? goose.headW() : 'cam', mouth: 0.6 * an,
+            jump: [17.33, { h: 0.18, dur: 0.25 }], browLift: 10 * an });
+          holdBoom(gary, goose.headW().add(V(-0.05, 0.6 - 0.62 * poke + 0.5 * an, -0.2 * an)), { boom: boom2 }); }
+        else { const run = walkPath(t, [[17.6, -0.5, 0.9], [17.85, -1.3, -0.4], [18.07, -1.8, -2.2]], { run: true }); guy(gary, t, 'farm', null, null, { walk: run, expr: 'shock', mouth: 0.8, flail: 1, at: goose.headW() }); }
         phones(gary, 'neck');
         if (t > 17.75) c.shake = 0.012; } },
 
     // 18.07 «para el bufido»: match cut: the raptor on the monitor hisses with the same open mouth, the waveform on screen
     goose2: { set: 'studio', hand: 'calm', dof: 'auto',
-      cam: S.cams('studio', [{ pos: [0.7, 1.6, -0.62], to: [0.73, 1.62, -0.95], look: [0.76, 1.64, -1.82], lookTo: [0.77, 1.65, -1.82], fov: 40, ease: 'out' }]),
+      cam: S.cams('studio', [{ pos: [0.8, 1.68, -0.6], to: [0.84, 1.71, -0.95], look: [0.88, 1.72, -1.82], lookTo: [0.89, 1.73, -1.82], fov: 40, ease: 'out' }]),
       act(c) { const t = c.t; st.userData.chair.position.set(0, 0, 0.25);
         guy(gary, t, 'studio', 0, 0.25, { y: seatY(gary, 0.5), sit: 1, yaw: PI, expr: 'happy' }); phones(gary, 'head'); } },
 
     // 19.07 «Y un delfín, para el chillido»: a marine-park pool at water level: a dolphin pops up and chatters; you, kneeling
     // at the edge with the hydrophone in the water, press your headphones
-    dolphin: { set: 'marine', hand: 'calm', dof: 'auto',
-      cam: S.cams('marine', [{ pos: [0.6, -0.12, 0.6], to: [0.74, -0.1, 0.98], look: [1.1, 0.5, 5.2], lookTo: [1.12, 0.52, 5.2], fov: 46, ease: 'linear' }]),
-      act(c) { const t = c.t, up = sstep(19.15, 19.55, t);
+    dolphin: { set: 'marine', hand: 'calm', dof: 'auto', cap: 0.86,
+      cam: S.cams('marine', [{ pos: [0.55, -0.1, 0.0], to: [0.65, -0.08, 0.4], look: [1.15, 0.62, 5.2], lookTo: [1.17, 0.64, 5.2], fov: 52, ease: 'linear' }]),
+      act(c) { const t = c.t, up = sstep(18.95, 19.3, t);
         // the dolphin pops up on the right and chatters at «chillido»; you, kneeling on the edge (left), with the hydrophone in the water
-        const DX = 0.55, DZ = 3.3;
-        dolphin.pose(t, { pos: W3('marine', DX, POOL.y - 1.4 + 1.25 * up + 0.05 * Math.sin(t * 3), DZ), yaw: 2.44 + 0.1 * Math.sin(t * 1.5), pitch: 0.95 * up, swim: 0.1, hz: 1.4, jaw: Math.max(0, Math.sin(t * 26)) * pulse(t, 19.95, 20.9, 0.05) * 0.9 + 0.25 * up, flip: 0.5, look: [0.5, 0.2], close: 0.1 });
-        splash(c, W3('marine', DX, POOL.y, DZ), 19.15, { r: 0.8, h: 2.2, n: 18, s: 0.6, foam: 6, dur: 1.0 });
+        const DX = 0.5, DZ = 3.95;
+        dolphin.pose(t, { pos: W3('marine', DX, POOL.y - 1.4 + 1.25 * up + 0.05 * Math.sin(t * 3), DZ), yaw: 2.9 + 0.1 * Math.sin(t * 1.5), pitch: 0.95 * up, swim: 0.1, hz: 1.4, jaw: Math.max(0, Math.sin(t * 26)) * pulse(t, 19.95, 20.9, 0.05) * 0.9 + 0.25 * up, flip: 0.5, look: [0.5, 0.2], close: 0.1 });
+        splash(c, W3('marine', DX, POOL.y, DZ), 18.95, { r: 0.8, h: 2.2, n: 18, s: 0.42, foam: 5, dur: 1.0 });
         if (up > 0.5) foamAt(c, W3('marine', DX, POOL.y, DZ), 0.55, 6, 0.4);
         if (t > 20.0 && t < 20.95) for (let i = 0; i < 3; i++) spr('wave', dolphin.beakW().add(V(0.1 + i * 0.15, 0.05, -0.1 * i)), 0.25 + 0.12 * ((t * 4 + i / 3) % 1), { op: 0.8, rot: -0.3 });
         const press = sstep(20.05, 20.25, t);
-        guy(gary, t, 'marine', 1.75, 5.45, { kneel: 1, face: [DX + 0.6, DZ - 0.5], expr: [[19.0, 'neutral'], [19.3, 'happy'], [20.1, 'shock']], at: dolphin.beakW(), mouth: 0, lean: 0.15,
+        guy(gary, t, 'marine', 1.95, 5.45, { kneel: 1, face: [DX + 0.4, DZ - 0.8], expr: [[19.0, 'neutral'], [19.3, 'happy'], [20.1, 'shock']], at: dolphin.beakW(), mouth: 0, lean: 0.15,
           react: [[19.3, 'nod'], [20.1, 'take']] });
         phones(gary, 'head');
         const hnd = front(gary, 0.45, -0.2, -0.75); reach(gary, 1, hnd, { pole: [0.6, -1, -0.2] });
-        const hp = W3('marine', 1.45, POOL.y - 0.6, 4.7); lineBetween(cable, hnd, hp); place(hydro, hp, 0);
+        const hp = W3('marine', 1.65, POOL.y - 0.6, 4.7); lineBetween(cable, hnd, hp); place(hydro, hp, 0);
         if (press > 0) reach(gary, -1, headW(gary).add(V(-0.45, 0.0, 0.05).applyAxisAngle(V(0, 1, 0), gary.root.rotation.y)), { toFace: true, pole: [-1, 0, 0] });
         for (let i = 0; i < 4; i++) spr('bubble', hp.clone().add(V(0.1 * Math.sin(i * 2 + t), ((t * 0.8 + i * 0.25) % 1) * 0.55, 0)), 0.06, { op: 0.8 }); } },
 
@@ -1638,59 +1727,64 @@ export async function build(ctx) {
 
     // 22.67 «Primero, su respiración»: a fast push in to the nostrils, which flare and puff out steam
     rex2: { set: 'jungleD', hand: 'calm', dof: 'auto',
-      cam: S.cams('jungle', [{ t1: 23.15, pos: [-1.9, 5.3, 6.9], to: [-3.3, 5.17, 3.6], look: [-2.4, 4.95, -1.6], lookTo: [-2.42, 4.97, -1.6], fov: 48, ease: 'expo' },
-        { pos: [-3.3, 5.17, 3.6], to: [-3.5, 5.15, 3.2], look: [-2.42, 4.97, -1.6], lookTo: [-2.45, 5.0, -1.6], fov: 48, fovTo: 46, ease: 'linear' }]),
+      cam: S.cams('jungle', [{ t1: 23.15, pos: [-1.9, 5.3, 6.9], to: [-3.3, 5.17, 3.6], look: [-2.4, 4.9, -1.6], lookTo: [-2.42, 4.72, -1.6], fov: 48, ease: 'expo' },
+        { pos: [-3.3, 5.17, 3.6], to: [-3.5, 5.15, 3.2], look: [-2.42, 4.72, -1.6], lookTo: [-2.45, 4.68, -1.6], fov: 48, fovTo: 46, ease: 'linear' }]),
       act(c) { const t = c.t, br = Math.max(0, Math.sin((t - 23.3) * 4.2));
         OP(rex, 'jungle', 0, 0, -6, -0.5, 1.5);
         rex.pose({ t, walk: 0, jaw: 0.05 + 0.04 * br, neck: 0.12, head: -0.05 - 0.04 * br, headYaw: 0.05 * Math.sin(t * 0.8), nostril: br, sway: 0.05 });
-        for (const i of [0, 1]) { const n = rex.nostrilW(i), d = n.clone().sub(rex.faceW()).setY(0).normalize().add(V(0, -0.2, 0)); puff(c, n, d, 23.4, { len: 1.6, s: 0.45 }); puff(c, n, d, 24.0, { len: 1.4, s: 0.4 }); }
+        // the breath: two jets of little toon clouds from the nostrils, out to each side and down, away from the eyes
+        { const q = new THREE.Quaternion(); rex.head.getWorldQuaternion(q); const side = V(1, 0, 0).applyQuaternion(q), fw = V(0, 0, 1).applyQuaternion(q);
+          for (const i of [0, 1]) { const n = rex.nostrilW(i), sg = i ? 1 : -1, d = side.clone().multiplyScalar(sg * 0.75).addScaledVector(fw, 0.45).add(V(0, -0.5, 0)).normalize();
+            puff(c, n, d, 23.4, { len: 1.5, s: 0.33 }); puff(c, n, d, 24.0, { len: 1.4, s: 0.3 }); } }
         if (t > 23.3) c.shake = 0.004; } },
 
     // 24.39 «una ballena resoplando»: the open sea: you in a little boat with the boom; a whale surfaces beside you and its spout
     // soaks you
-    whale: { set: 'sea', hand: 'calm', dof: false,
-      cam: S.cams('sea', [{ pos: [-1.2, 1.3, 3.2], to: [-0.95, 1.25, 2.6], look: [2.6, 1.0, -4.0], lookTo: [2.6, 1.1, -4.0], fov: 52, ease: 'linear' }]),
-      act(c) { const t = c.t, sur = sstep(24.45, 24.9, t), bob = waveH(0, 0, t, 0.7);
+    whale: { set: 'sea', hand: 'calm', dof: false, cap: 0.86,
+      cam: S.cams('sea', [{ pos: [-2.1, 1.55, 4.9], to: [-1.8, 1.5, 4.3], look: [3.0, 1.05, -4.0], lookTo: [3.0, 1.12, -4.0], fov: 50, ease: 'linear' }]),
+      act(c) { const t = c.t, sur = sstep(24.15, 24.62, t), bob = waveH(0, 0, t, 0.7);
         boat.position.set(0, bob - 0.05, 0); boat.rotation.set(0.04 * Math.sin(t * 1.3), 0.6, 0.06 * Math.sin(t * 1.1));
         // the whale surfaces beyond the boat, heading your way; its spout (a tall column) leans on the wind... and soaks you
-        whale.pose(t, { pos: W3('sea', 7.3 - 0.5 * sur, -2.6 + 2.15 * sur + 0.08 * Math.sin(t * 1.2), -9.4 + 0.6 * sur), yaw: -0.65, pitch: 0.05, swim: 0.05, hz: 0.4, close: 0.2, look: [-0.4, 0.2] });
+        whale.pose(t, { pos: W3('sea', 5.8 - 0.5 * sur, -2.6 + 2.15 * sur + 0.08 * Math.sin(t * 1.2), -7.4 + 0.6 * sur), yaw: -0.65, pitch: 0.05, swim: 0.05, hz: 0.4, close: 0.2, look: [-0.4, 0.2] });
         spout(c, whale.blowW(), 24.97, { s: 1.45, life: 1.0, lean: -0.3 });
+        { const a = t - 24.97, B = whale.blowW(); if (a > 0 && a < 1.15) for (let i = 0; i < 16; i++) { const u = clamp01(a * 2.2 - i * 0.03); if (u <= 0) continue; const f = i / 15, y = 5.6 * Math.pow(u, 0.6) * (0.2 + 0.8 * f);
+          spr('foam', B.clone().add(V(-0.32 * y + (hash(i, 7) - 0.5) * 0.7 * u * (1 + f), y, (hash(i, 8) - 0.5) * 0.5 * u)), 0.5 + 1.1 * u * (0.5 + f), { op: 1 - clamp01((a - 0.8) / 0.35), rot: i }); } }
         if (t > 24.5 && t < 25.6) foamAt(c, whale.blowW().setY(0.1), 3.0, 10, 1.0);
         const wet = sstep(25.2, 25.4, t);
-        guy(gary, t, 'sea', 0, 0, { y: bob + seatY(gary, 0.42), sit: 1, yaw: 1.15, expr: [[24.3, 'neutral'], [24.6, 'shock'], [25.4, 'sad']], at: t < 25.35 ? whale.blowW().add(V(0, 1.5, 0)) : 'cam', mouth: 0.4 * sstep(24.6, 24.8, t),
+        guy(gary, t, 'sea', 0, 0, { y: bob + seatY(gary, 0.42), sit: 1, yaw: 0.8, expr: [[24.3, 'neutral'], [24.6, 'shock'], [25.4, 'sad']], at: t < 25.35 ? whale.blowW().add(V(0, 1.5, 0)) : 'cam', mouth: 0.4 * sstep(24.6, 24.8, t),
           react: [[24.62, 'take']] });
         phones(gary, 'head');
         holdBoom(gary, whale.blowW().add(V(-1.0, 2.2, 0.6)));
         if (wet > 0) for (let i = 0; i < 26; i++) { const k = (t * 1.8 + hash(i, 1)) % 1; spr('drop', headW(gary).add(V((hash(i, 2) - 0.5) * 2.2, 1.6 - 2.6 * k, (hash(i, 3) - 0.5) * 2.2)), 0.12, { op: wet }); }
         if (wet > 0) for (let i = 0; i < 4; i++) spr('drop', headW(gary).add(V(-0.3 + 0.2 * i, -0.3 - ((t * 2 + i * 0.3) % 1) * 0.5, 0.3)), 0.08, {}); } },
 
-    // 25.95 «Cuando sacude a su presa...»: the T-rex in silhouette against a huge setting sun, shaking a leafy branch side to side
+    // 25.95 «Cuando sacude a su presa...»: the T-rex in silhouette, in profile against a huge setting sun, whips its head up
+    // and down and the leafy branch hanging from its jaws swings from side to side
     dog: { set: 'jungleS', hand: 'calm', dof: false,
-      cam: S.cams('jungle', [{ pos: [0.3, 1.9, 7.4], to: [0.25, 1.95, 6.6], look: [0, 3.1, -2], lookTo: [0, 3.15, -2], fov: 46, ease: 'linear' }]),
-      act(c) { const t = c.t, sh = Math.sin((t - 26.1) * 9) * sstep(26.1, 26.3, t);
+      cam: S.cams('jungle', [{ pos: [0.9, 2.4, 11.6], to: [0.85, 2.45, 10.8], look: [1.05, 3.0, -4.2], lookTo: [1.05, 3.05, -4.2], fov: 46, ease: 'linear' }]),
+      act(c) { const t = c.t, on = sstep(26.0, 26.2, t), w = 9.5, sh = Math.sin((t - 26.05) * w) * on, shL = Math.sin((t - 26.05) * w - 1.2) * on;
         sunBig.visible = true; sunBig.position.copy(at('jungle', -1.5, 10.2, -45)); sunBig.rotation.set(0, 0, 0);
-        OP(rexSil, 'jungle', 0, 0, -4, 0, 1.0);
-        rexSil.pose({ t, neck: 0.25, head: 0.1, headYaw: 0.55 * sh, neckYaw: 0.25 * sh, yaw: 0.06 * sh, jaw: 0.25, tailUp: 0.1, sway: 0.2, arms: 0.3 });
-        branch.visible = true; rexSil.head.updateMatrixWorld(true); branch.position.copy(rexSil.head.localToWorld(V(0, -0.15, 1.05)));
-        rexSil.head.getWorldQuaternion(branch.quaternion); branch.rotateZ(0.1 * Math.sin(t * 9 + 1));
-        for (let i = 0; i < 10; i++) { const a = t - 26.1 - i * 0.12; if (a < 0) continue; spr('leaf', branch.position.clone().add(V((hash(i, 1) - 0.5) * 3, -a * 2, (hash(i, 2) - 0.5))), 0.22, { rot: a * 5, col: '#1a1418' }); } } },
+        OP(rexSil, 'jungle', 3.3, 1.05, -4.2, -PI / 2, 1.22); place(ledge, at('jungle', 2.7, -0.3, -4.4), 0.4);
+        rexSil.pose({ t, neck: 0.1 + 0.1 * sh, head: -0.08 + 0.18 * sh, headRoll: 0.05 * sh, pitch: 0.03 * sh, jaw: 0.36, tailUp: 0.12, sway: 0.2, arms: 0.5 + 0.2 * sh });
+        branch.visible = true; branch.position.copy(rexSil.head.localToWorld(V(0, -0.3, 1.2))); branch.rotation.set(0, 0, 0.3 + 0.85 * shL - 0.15 * (1 - on));
+        for (let i = 0; i < 10; i++) { const a = t - 26.1 - i * 0.12; if (a < 0) continue; spr('leaf', branch.position.clone().add(V((hash(i, 1) - 0.5) * 2.4 + 0.5 * a, -0.6 - a * 2, (hash(i, 2) - 0.5))), 0.22, { rot: a * 5, col: '#1a1418' }); } } },
 
     // 27.43 «es tu perro, Buster, jugando con una cuerda...»: match cut on the same shake: Buster shakes a rope on the rug; you
     // kneel behind with a hand mic; the tape recorder beside him
-    dog2: { set: 'living', hand: 'calm', dof: 'auto',
-      cam: S.cams('living', [{ pos: [0.78, 0.62, 2.75], to: [0.6, 0.58, 2.3], look: [0.3, 0.5, -0.3], lookTo: [0.28, 0.48, -0.3], fov: 50, ease: 'linear' }]),
+    dog2: { set: 'living', hand: 'calm', dof: 'auto', cap: 0.86,
+      cam: S.cams('living', [{ pos: [0.9, 0.52, 1.85], to: [0.8, 0.5, 1.6], look: [-0.1, 0.7, -0.9], lookTo: [-0.08, 0.68, -0.9], fov: 50, ease: 'linear' }]),
       act(c) { const t = c.t, sh = Math.sin(t * 13), shL = Math.sin(t * 13 - 0.7);
         lv.userData.bed.position.set(-1.6, 0, -1.6); recorder.position.set(0.8, 0, 0.55); recorder.rotation.y = 0.3;
         recorder.userData.reels.forEach((r, j) => (r.rotation.z = -t * 6 * (j ? 1.3 : 1))); recorder.userData.knob.rotation.z = 0.6;
         dogAt('living', 0.3 + 0.03 * sh, -0.35, 0.05 + 0.12 * sh);
         buster.update(t, { look: [0.65 * sh, -0.1], expr: 'determined', mouth: 0.35, ears: 0.3 * sh, wag: 1, tail: 1, collar: true, tilt: 0.1 * sh });
         ropeIn(t, 0.65 * sh, 0.65 * shL);
-        guy(gary, t, 'living', -0.15, -1.3, { kneel: 1, face: [0.3, -0.35], expr: [[27.4, 'happy'], [28.6, 'smirk']], at: buster.headPos(), mouth: 0, react: [28.2, 'laugh'] });
+        guy(gary, t, 'living', -0.6, -1.0, { kneel: 1, face: [0.3, -0.1], expr: [[27.4, 'happy'], [28.6, 'smirk']], at: buster.headPos(), mouth: 0, react: [28.2, 'laugh'] });
         phones(gary, 'head'); holdHandMic(gary, buster.mouthPos(), 1, { f: 0.5, dy: -0.55 }); } },
 
     // 29.95 «a media velocidad»: low on the recorder: the selector goes to «½», the reels slow down; behind, Buster in slow motion
-    dog3: { set: 'living', hand: 'calm', dof: 2.0,
-      cam: S.cams('living', [{ pos: [1.2, 0.48, 1.62], to: [1.12, 0.45, 1.48], look: [0.82, 0.26, 0.6], lookTo: [0.8, 0.27, 0.6], fov: 40, ease: 'linear' }]),
+    dog3: { set: 'living', hand: 'calm', dof: 2.0, cap: 0.86,
+      cam: S.cams('living', [{ pos: [1.4, 0.42, 1.16], to: [1.34, 0.4, 1.08], look: [1.01, 0.22, 0.6], lookTo: [1.0, 0.23, 0.6], fov: 47, fovTo: 45, ease: 'linear' }]),
       act(c) { const t = c.t, k = sstep(30.1, 30.35, t), sp = lerp(6, 2.6, k), ph = 29.95 * 6 + (t - 29.95) * sp;
         lv.userData.bed.position.set(-1.6, 0, -1.6); recorder.position.set(0.8, 0, 0.55); recorder.rotation.y = 0.3;
         recorder.userData.reels.forEach((r, j) => (r.rotation.z = -ph * (j ? 1.3 : 1))); recorder.userData.knob.rotation.z = lerp(0.6, -0.6, k);
@@ -1704,50 +1798,50 @@ export async function build(ctx) {
     // pull off your headphones and slump
     roar: { set: 'studio', hand: 'calm', dof: 'auto',
       cam: S.cams('studio', [{ t1: 32.45, pos: [0.8, 1.6, -0.6], to: [0.76, 1.6, -0.85], look: [0.72, 1.6, -1.82], lookTo: [0.72, 1.6, -1.82], fov: 42, ease: 'linear' },
-        { cut: true, pos: [0.22, 1.55, -0.78], to: [0.18, 1.52, -0.68], look: [0.0, 1.32, 0.95], lookTo: [0.0, 1.3, 0.95], fov: 48, ease: 'linear' }]),
+        { cut: true, pos: [0.25, 1.6, -1.05], to: [0.2, 1.58, -0.95], look: [0.0, 1.12, 0.95], lookTo: [0.0, 1.02, 0.95], fov: 46, ease: 'linear' }]),
       act(c) { const t = c.t; st.userData.chair.position.set(0, 0, 0.95);
         const jw = kf(t, [[31.5, 0.06], [31.66, 0.6], [32.2, 0.6], [32.4, 0.2]]);
         
         const off = sstep(32.55, 32.85, t);
-        guy(gary, t, 'studio', 0, 0.95, { y: seatY(gary, 0.5), sit: 1, yaw: PI, expr: [[31.4, 'neutral'], [32.5, 'sad']], at: [[31.4, W3('studio', 0.72, 1.6, -1.82)], [32.9, null]], headPitch: [[32.9, 0], [33.2, 0.25]], react: [33.0, 'slump'], mouth: 0 });
+        guy(gary, t, 'studio', 0, 0.95, { y: seatY(gary, 0.5), sit: 1, yaw: PI, expr: [[31.4, 'neutral'], [32.5, 'sad']], at: [[31.4, W3('studio', 0.72, 1.6, -1.82)], [32.9, null]], headPitch: [[32.9, 0], [33.2, 0.1]], react: [33.0, 'slump'], mouth: 0 });
         phones(gary, off < 0.5 ? 'head' : 'neck');
         if (t > 32.45 && t < 32.95) for (const s of [-1, 1]) reach(gary, s, headW(gary).add(V(s * 0.46, 0.05 - 0.25 * off, 0).applyAxisAngle(V(0, 1, 0), gary.root.rotation.y)), { toFace: true, pole: [s, 0, 0] }); } },
 
     // 33.67 «Grabas elefantes adultos... y nada»: the zoo, a lateral move past you and the boom: three adult elephants yawn,
     // one scratches its bottom on a dead trunk; you shrug
     elephants: { set: 'zoo', hand: 'calm', dof: 'auto',
-      cam: S.cams('zoo', [{ pos: [4.6, 1.75, 8.2], to: [3.2, 1.7, 8.4], look: [-0.6, 2.2, -3.4], lookTo: [-1.2, 2.1, -3.4], fov: 50, ease: 'linear' }]),
+      cam: S.cams('zoo', [{ pos: [2.8, 3.75, 8.3], to: [2.3, 3.4, 7.4], look: [0.5, 0.9, -2.0], lookTo: [0.4, 0.95, -2.0], fov: 48, ease: 'linear' }]),
       act(c) { const t = c.t;
         zooLog.position.set(-4.6, 0, -6.6);
         OP(eA, 'zoo', -0.6, 0, -2.8, 0.35, 1.1); eA.pose(t, { mouth: pulse(t, 34.0, 35.0, 0.25), up: 0.35 * pulse(t, 34.0, 35.0, 0.25), close: lerp(0.3, 0.9, pulse(t, 34.0, 35.0, 0.2)), ears: 0.2, headPitch: -0.15 * pulse(t, 34.0, 35.0, 0.25), swing: 0.12 });
         OP(eB, 'zoo', 2.0, 0, -6.4, -0.3, 1.15); eB.pose(t, { mouth: pulse(t, 34.6, 35.6, 0.25), up: 0.3 * pulse(t, 34.6, 35.6, 0.25), close: lerp(0.4, 0.9, pulse(t, 34.6, 35.6, 0.2)), ears: 0.15, swing: 0.15 });
         OP(eC, 'zoo', -3.3, 0, -6.4 + 0.12 * Math.sin(t * 5), -PI / 2 - 0.15, 1.1); eC.pose(t, { roll: 0.06 * Math.sin(t * 5), close: 0.85, ears: 0.3, swing: 0.2, curl: 0.4, tail: 1.2, tailHz: 5, mouth: 0.25 });
-        guy(gary, t, 'zoo', 2.3, 4.0, { face: [-0.5, -3], expr: [[33.6, 'bored'], [35.4, 'sad']], at: eA.headW(), pose: [[33.6, 'idle'], [35.45, 'shrug', { dur: 0.3 }]], mouth: 0, headRoll: [[35.4, 0], [35.7, 0.15]] });
+        guy(gary, t, 'zoo', 1.6, 1.6, { face: [-0.3, -2.6], expr: [[33.6, 'bored'], [35.4, 'sad']], at: t < 35.4 ? eA.headW() : 'cam', pose: [[33.6, 'idle'], [35.45, 'shrug', { dur: 0.3 }]], mouth: 0, headRoll: [[35.4, 0], [35.7, 0.15]] });
         phones(gary, 'neck');
         if (t < 35.45) holdBoom(gary, eA.headW().add(V(1.2, 0.9, 1.4))); else { boom.visible = true; const g = front(gary, 0.35, -0.2, -0.75); boom.position.copy(g); boom.lookAt(g.clone().add(V(-1.5, -0.95, -2.5))); reach(gary, -1, g, { pole: [-0.6, -1, -0.2] }); }
         if (t > 34.2) for (let i = 0; i < 3; i++) spr('zz', eA.headW().add(V(0.6 + 0.2 * i, 0.9 + ((t * 0.5 + i * 0.33) % 1) * 0.8, 0)), 0.28, { op: 0.8 }); } },
 
     // 36.41 «Hasta que una cría suelta un grito...»: a baby peeks out from behind its mother, trots out, raises its trunk and
     // screams: a fast push in, the impact, your headphones fly off
-    baby: { set: 'zoo', hand: 'calm', dof: 'auto',
+    baby: { set: 'zoo', hand: 'calm', dof: 'auto', cap: 0.86,
       cam: S.cams('zoo', [{ t1: 37.45, pos: [1.9, 1.15, 3.4], to: [1.7, 1.1, 2.9], look: [0.0, 1.35, -3.1], lookTo: [0.4, 1.3, -2.8], fov: 46, ease: 'linear' },
-        { pos: [1.7, 1.1, 2.9], to: [1.15, 1.05, -0.5], look: [0.4, 1.3, -2.8], lookTo: [0.75, 1.45, -2.6], fov: 46, fovTo: 42, ease: 'expo' }]),
-      act(c) { const t = c.t, out = sstep(36.85, 37.35, t), scr = sstep(37.5, 37.62, t) * (1 - sstep(38.1, 38.3, t));
-        OP(eA, 'zoo', -0.6, 0, -4.4, PI / 2 + 0.25, 1.1); eA.pose(t, { close: 0.5, ears: 0.15 + 0.6 * scr, spread: 0.4 * scr, swing: 0.1, headYaw: 0.3 * sstep(36.9, 37.3, t), look: [0.6, 0] });
-        const bx = lerp(-0.9, 0.75, out), bz = lerp(-4.9, -2.75, out);
+        { pos: [1.7, 1.1, 2.9], to: [1.15, 0.85, -0.5], look: [0.4, 1.3, -2.8], lookTo: [0.75, 1.22, -2.6], fov: 46, fovTo: 42, ease: 'expo' }]),
+      act(c) { const t = c.t, out = sstep(36.45, 36.85, t), scr = sstep(37.5, 37.62, t) * (1 - sstep(38.1, 38.3, t));
+        OP(eA, 'zoo', -0.6, 0, -4.4, PI / 2 + 0.25, 1.1); eA.pose(t, { close: 0.5, ears: 0.15 + 0.6 * scr, spread: 0.4 * scr, swing: 0.1, headYaw: 0.3 * sstep(36.6, 37.0, t), look: [0.6, 0] });
+        const bx = lerp(-0.7, 0.75, out), bz = lerp(-4.6, -2.75, out);
         OP(baby, 'zoo', bx, 0, bz, lerp(0.6, 0.25, out), 0.48);
-        baby.pose(t, { walk: pulse(t, 36.85, 37.35, 0.1), sp: 9, headPitch: lerp(0.1, -0.35, scr) + 0.1 * Math.sin(t * 6) * (1 - out), headYaw: (1 - out) * 0.5, up: Math.max(0.2, scr), curl: 0.1, ears: 0.6 * (1 - scr) + scr * 0.3, spread: scr, earHz: 9, mouth: 0.15 + scr, close: scr > 0.3 ? 0.85 : 0.0, look: [0.4, 0.2], tail: 1.5, tailHz: 9 });
-        if (scr > 0.2) { c.shake = 0.03 * scr; const H = baby.tipW(); for (let i = 0; i < 3; i++) spr('wave', H.clone().add(V(0.15 * i, 0.1 * i, 0)), 0.4 + 0.5 * ((t * 3 + i / 3) % 1), { op: 0.9, rot: PI / 2 + 0.3 }); spr('impact', H.clone().add(V(0, 0.2, 0.1)), 1.2 + 0.2 * Math.sin(t * 30), { op: 0.85 }); }
+        baby.pose(t, { walk: pulse(t, 36.45, 36.9, 0.1), sp: 9, headPitch: lerp(0.1, -0.35, scr) + 0.1 * Math.sin(t * 6) * (1 - out), headYaw: (1 - out) * 0.5, up: Math.max(0.2, scr), curl: 0.1, ears: 0.6 * (1 - scr) + scr * 0.3, spread: scr, earHz: 9, mouth: 0.15 + scr, close: scr > 0.3 ? 0.85 : 0.0, look: [0.4, 0.2], tail: 1.5, tailHz: 9 });
+        if (scr > 0.2) { c.shake = 0.03 * scr; const H = baby.tipW(); for (let i = 0; i < 3; i++) spr('wave', H.clone().add(V(0.15 * i, 0.1 * i, 0)), 0.4 + 0.5 * ((t * 3 + i / 3) % 1), { op: 0.9, rot: PI / 2 + 0.3 }); spr('impact', H.clone().add(V(0.05, 0.42, 0.1)), 0.75 + 0.12 * Math.sin(t * 30), { op: 0.85 }); }
         if (t > 37.6 && t < 37.7) c.flash = 0.1;
         // your headphones fly across the frame
         const a = t - 37.66; if (a > 0 && a < 0.7) place(phonesFly, W3('zoo', 2.6 - 4.2 * a, 1.6 + 1.4 * a - 3 * a * a, -0.9 + 0.6 * a), a * 12, { s: 0.55, rx: a * 8 }); } },
 
     // 38.27 «y sus cuidadores se quedan de piedra»: two keepers in uniform, open-mouthed; at «piedra» one drops the fruit bucket
     keepers: { set: 'zoo', hand: 'calm', dof: 'auto',
-      cam: S.cams('zoo', [{ pos: [2.05, 1.62, 0.45], to: [1.95, 1.58, 0.85], look: [1.85, 1.45, 3.6], lookTo: [1.85, 1.42, 3.6], fov: 48, ease: 'linear' }]),
+      cam: S.cams('zoo', [{ pos: [2.0, 1.6, 0.0], to: [1.9, 1.56, 0.4], look: [1.88, 1.35, 3.6], lookTo: [1.88, 1.32, 3.6], fov: 48, ease: 'linear' }]),
       act(c) { const t = c.t, dr = t - 39.55;
-        guy(keepM, t, 'zoo', 1.35, 3.6, { face: [1.0, -2.5], expr: [[38.2, 'shock']], mouth: 0.75 + 0.05 * Math.sin(t * 3), at: W3('zoo', 0.7, 1.0, -2.5), headPitch: -0.05, lean: -0.05 + 0.02 * Math.sin(t * 7) });
-        guy(keepF, t, 'zoo', 2.45, 3.45, { face: [1.0, -2.5], expr: [[38.2, 'shock']], mouth: 0.6, at: W3('zoo', 0.7, 1.0, -2.5), react: [38.4, 'flinch'] });
+        guy(keepM, t, 'zoo', 1.5, 3.6, { face: [1.0, -2.5], expr: [[38.2, 'shock']], mouth: 0.75 + 0.05 * Math.sin(t * 3), at: W3('zoo', 0.7, 1.0, -2.5), headPitch: -0.05, lean: -0.05 + 0.02 * Math.sin(t * 7) });
+        guy(keepF, t, 'zoo', 2.3, 3.45, { face: [1.0, -2.5], expr: [[38.2, 'shock']], mouth: 0.6, at: W3('zoo', 0.7, 1.0, -2.5), react: [38.4, 'flinch'] });
         handsToFace(keepF, sstep(38.5, 38.8, t));
         if (dr < 0) { bucket.visible = true; holdIn(keepM, bucket, 1, { f: 0.35, r: 0.32, dy: -0.95 }); }
         else { const p0 = front(keepM, 0.35, -0.32, -0.95), u = Math.min(dr, 0.28); bucket.visible = true; bucket.position.copy(p0).add(V(0, -4.9 * u * u, 0)); if (bucket.position.y < 0) bucket.position.y = 0; bucket.rotation.set(sstep(0.2, 0.45, dr) * 1.4, 0, 0.3 * sstep(0.2, 0.45, dr)); bucket.scale.setScalar(1);
@@ -1755,44 +1849,50 @@ export async function build(ctx) {
 
     // 40.39 «¡Nunca le habíamos oído eso!»: low angle, close on the keeper pointing at the baby, which flaps its ears behind
     keepers2: { set: 'zoo', hand: 'calm', dof: 'auto',
-      cam: S.cams('zoo', [{ pos: [2.95, 1.05, 5.3], to: [2.85, 1.02, 5.05], look: [1.85, 1.75, 3.2], lookTo: [1.8, 1.72, 3.2], fov: 48, ease: 'linear' }]),
+      cam: S.cams('zoo', [{ pos: [2.95, 1.05, 5.3], to: [2.85, 1.02, 5.05], look: [1.85, 1.5, 3.2], lookTo: [1.8, 1.47, 3.2], fov: 48, ease: 'linear' }]),
       act(c) { const t = c.t;
         guy(keepF, t, 'zoo', 1.9, 3.3, { face: [3.4, 6.0], expr: [[40.3, 'shock'], [41.4, 'happy']], mouth: 'voice', at: 'cam', browLift: 10, react: [40.45, 'point'] });
-        reach(keepF, -1, W3('zoo', 0.2, 1.4, 0.5), { pole: [-0.6, -0.3, -1] });
-        OP(baby, 'zoo', -0.6, 0, -0.6, 0.6, 0.48); baby.pose(t, { ears: 1, earHz: 6, spread: 0.3, up: 0.2, swing: 0.2, look: [0.3, 0.2], tail: 1.2 }); } },
+        reach(keepF, -1, front(keepF, 0.38, 0.46, 0.04 + 0.04 * Math.sin(t * 9) * sstep(40.4, 40.6, t)), { pole: [-0.6, -0.3, -1] });
+        } },
 
-    // 42.23 «Intentáis que lo repita...»: low angle from behind the baby: you offer a peanut, a keeper an apple, the other claps
-    again: { set: 'zoo', hand: 'calm', dof: 'auto',
-      cam: S.cams('zoo', [{ pos: [0.75, 0.55, -2.4], to: [0.6, 0.58, -2.1], look: [0.0, 1.55, 2.4], lookTo: [0.0, 1.5, 2.4], fov: 52, ease: 'linear' }]),
+    // 42.23 «Intentáis que lo repita...»: from the side, a little in front of the baby (its face and trunk in 3/4): you kneel and
+    // hold out a peanut to its trunk, a keeper offers an apple, the other claps; the baby sniffs, flaps its ears... and nothing
+    again: { set: 'zoo', hand: 'calm', dof: 'auto', cap: 0.86,
+      cam: S.cams('zoo', [{ pos: [-0.6, 1.3, 5.7], to: [-0.5, 1.25, 5.35], look: [-0.38, 0.98, -0.6], lookTo: [-0.34, 0.96, -0.6], fov: 46, fovTo: 44, ease: 'linear' }]),
       act(c) { const t = c.t;
-        OP(baby, 'zoo', 0.15, 0, -0.9, 0.15, 0.48); baby.pose(t, { ears: 0.2, swing: 0.25, headPitch: 0.05, headYaw: 0.3 * Math.sin(t * 1.3), look: [0, 0.2], mouth: 0, tail: 0.6 });
-        guy(gary, t, 'zoo', -1.15, 1.55, { face: [0.15, -0.9], expr: 'happy', mouth: 'babble', lean: 0.2, at: baby.headW() }); phones(gary, 'neck');
-        holdIn(gary, peanut, -1, { f: 0.62, r: 0.1, dy: -0.45, s: 1.6 });
-        guy(keepM, t, 'zoo', 0.15, 1.95, { face: [0.15, -0.9], expr: 'happy', mouth: 0.3, lean: 0.15, at: baby.headW() }); holdIn(keepM, apple, -1, { f: 0.62, r: 0.15, dy: -0.5, s: 1.3 });
-        guy(keepF, t, 'zoo', 1.35, 1.6, { face: [0.15, -0.9], expr: 'happy', mouth: 0.4, at: baby.headW() }); clap(keepF, t, 1); } },
+        OP(baby, 'zoo', 0.65, 0, -0.65, -0.97 + 0.06 * Math.sin(t * 1.1), 0.48);
+        baby.pose(t, { ears: 0.35, earHz: 4, swing: 0.3, up: 0.55 + 0.15 * Math.sin(t * 2.3), curl: 0.2, headPitch: 0.02, headYaw: 0.18 * Math.sin(t * 1.3), look: [0.6 * Math.sin(t * 1.7), 0.1], close: 0.15, mouth: 0, tail: 0.8 });
+        const bh = baby.headW(), tip = baby.tipW(), fb = () => [bh.x - O.zoo.x, bh.z - O.zoo.z];
+        // the peanut and the apple stick out of the glove, towards the trunk, so they read
+        const offer = (ch, p, o) => { const q = holdIn(ch, p, o.side || -1, o); p.position.add(tip.clone().sub(q).setY(0).normalize().multiplyScalar(o.out)); };
+        guy(gary, t, 'zoo', -0.5, -0.2, { kneel: 1, face: fb(), expr: 'happy', mouth: 'babble', lean: 0.18, at: tip }); phones(gary, 'neck');
+        offer(gary, peanut, { f: 0.66, r: 0.02, dy: -0.36, s: 2.6, rx: 0.4, out: 0.11 });
+        guy(keepM, t, 'zoo', 0.5, -1.85, { face: fb(), expr: 'happy', mouth: 0.3, lean: 0.25, at: tip });
+        offer(keepM, apple, { side: 1, f: 0.3, r: 0.56, dy: -0.02 + 0.05 * Math.sin(t * 5), s: 2.3, out: 0, toFace: true });
+        guy(keepF, t, 'zoo', -1.45, -0.75, { face: fb(), expr: 'happy', mouth: 0.45, at: bh }); clap(keepF, t, 1, { dy: -0.42 }); } },
 
     // 43.63 «y no lo repite jamás»: high wide: the baby turns away and trots back to its mother wagging its tail; you lower the boom
-    never: { set: 'zoo', hand: 'calm', dof: false,
-      cam: S.cams('zoo', [{ pos: [3.9, 5.6, 6.6], to: [3.5, 5.2, 6.1], look: [-0.4, 0.6, -1.2], lookTo: [-0.5, 0.6, -1.3], fov: 46, ease: 'linear' }]),
+    never: { set: 'zoo', hand: 'calm', dof: false, cap: 0.86,
+      cam: S.cams('zoo', [{ pos: [1.6, 5.2, 7.2], to: [1.4, 4.95, 6.7], look: [-0.7, 0.4, -1.4], lookTo: [-0.75, 0.4, -1.5], fov: 46, ease: 'linear' }]),
       act(c) { const t = c.t, tr = sstep(43.75, 44.1, t), w = sstep(44.0, 45.2, t);
         OP(eA, 'zoo', -2.4, 0, -4.8, 0.8, 1.1); eA.pose(t, { ears: 0.2, swing: 0.15, headYaw: -0.2, look: [0.3, 0] });
-        OP(baby, 'zoo', lerp(0.15, -1.3, w), 0, lerp(-0.9, -3.3, w), lerp(0.15, PI + 0.55, tr), 0.48); baby.pose(t, { walk: w > 0 && w < 1 ? 1 : 0, sp: 6, tail: 2.2, tailHz: 9, ears: 0.4, swing: 0.2 });
-        guy(gary, t, 'zoo', -1.15, 1.55, { face: [0.15, -0.9], expr: [[43.6, 'neutral'], [44.5, 'sad']], at: baby.headW(), mouth: 0, react: [44.55, 'slump'] }); phones(gary, 'neck');
+        OP(baby, 'zoo', lerp(0.65, -0.3, w), 0, lerp(-0.65, -3.5, w), lerp(-0.97, -2.82, tr), 0.48); baby.pose(t, { walk: w > 0 && w < 1 ? 1 : 0, sp: 6, tail: 2.2, tailHz: 9, ears: 0.4, swing: 0.2 });
+        guy(gary, t, 'zoo', -0.7, -0.1, { kneel: [[43.63, 1], [43.95, 0]], face: [0.65, -0.65], expr: [[43.6, 'neutral'], [44.5, 'sad']], at: baby.headW(), mouth: 0, react: [44.55, 'slump'] }); phones(gary, 'neck');
         const lo = sstep(44.3, 44.9, t); { boom.visible = true; const g = front(gary, 0.35, -0.12, -0.66); boom.position.copy(g); boom.lookAt(g.clone().add(V(0.6, lerp(1.1, -1.2, lo), -2.4))); reach(gary, -1, g, { pole: [-0.6, -1, -0.2] }); reach(gary, 1, boom.localToWorld(V(0, 0, 0.42)), { pole: [0.6, -1, -0.2] }); }
-        guy(keepM, t, 'zoo', 0.15, 1.95, { face: [0.15, -0.9], expr: [[43.6, 'neutral'], [44.4, 'sad']], at: baby.headW(), mouth: 0, react: [44.6, 'shake'] });
-        guy(keepF, t, 'zoo', 1.35, 1.6, { face: [0.15, -0.9], expr: [[43.6, 'neutral'], [44.4, 'sad']], at: baby.headW(), mouth: 0, pose: [[43.6, 'idle'], [44.2, 'hips']] }); } },
+        guy(keepM, t, 'zoo', 0.95, -1.7, { face: [0.65, -0.65], expr: [[43.6, 'neutral'], [44.4, 'sad']], at: baby.headW(), mouth: 0, react: [44.6, 'shake'] });
+        guy(keepF, t, 'zoo', -1.45, -0.75, { face: [0.65, -0.65], expr: [[43.6, 'neutral'], [44.4, 'sad']], at: baby.headW(), mouth: 0, pose: [[43.6, 'idle'], [44.2, 'hips']] }); } },
 
     // 45.39 «Y ese único grito,»: whip to the studio at night: a tape reel labelled CRÍA under a single spotlight
     once: { set: 'studioD', hand: 'calm', dof: 'auto',
-      cam: S.cams('studio', [{ pos: [-2.42, 1.32, 2.45], to: [-2.55, 1.24, 2.15], look: [-2.7, 1.12, 1.58], lookTo: [-2.7, 1.1, 1.58], fov: 40, fovTo: 37, ease: 'linear' }]),
-      act(c) { const t = c.t; spotCone.visible = true;
+      cam: S.cams('studio', [{ pos: [-2.35, 1.29, 2.73], to: [-2.58, 1.24, 2.58], look: [-2.7, 1.05, 1.58], lookTo: [-2.7, 1.04, 1.58], fov: 40, fovTo: 38, ease: 'linear' }]),
+      act(c) { const t = c.t; spotCone.visible = true; reelLight.intensity = 6.5;
         reelSpot.rotation.z = -0.15 * sstep(45.5, 46.6, t);
         for (let i = 0; i < 24; i++) spr('dust', W3('studio', -2.7 + (hash(i, 1) - 0.5) * 0.9 + 0.05 * Math.sin(t + i), 1.1 + 1.6 * ((hash(i, 2) + t * 0.03 * (1 + hash(i, 3))) % 1), 1.6 + (hash(i, 4) - 0.5) * 0.6), 0.035, { add: true, op: 0.6, col: '#fff0c8' }); } },
 
     // 46.79 «con un tigre y un caimán debajo,»: the console screen: three stacked waveforms light up one by one, the tiger roaring
     // in its little window
     layers: { set: 'studioD', hand: 'calm', dof: 'auto',
-      cam: S.cams('studio', [{ pos: [0.42, 1.48, -0.5], to: [0.3, 1.4, -0.68], look: [0.0, 0.95, -1.38], lookTo: [0.0, 0.94, -1.38], fov: 38, ease: 'linear' }]),
+      cam: S.cams('studio', [{ pos: [0.0, 2.95, -0.99], to: [0.0, 2.86, -1.01], look: [0.0, 0.96, -1.3], lookTo: [0.0, 0.96, -1.3], fov: 44, fovTo: 41, ease: 'linear' }]),
       act(c) { const t = c.t, k = 1 + sstep(47.05, 47.3, t) + sstep(47.55, 47.8, t);
         
         fadersUp([10, 11, 12, 13], 1); studioLife(t, { reel: 3 });
@@ -1805,7 +1905,8 @@ export async function build(ctx) {
       cam: S.cams('cinema', [{ t1: 49.3, pos: [0.4, 2.45, 3.4], to: [0.3, 2.35, 2.6], look: [0, 3.4, -9.9], lookTo: [0, 3.45, -9.9], fov: 48, ease: 'linear' },
         { cut: true, pos: [0.15, 2.05, -5.6], to: [0.08, 1.9, -4.7], look: [0.05, 1.4, 0.2], lookTo: [0.05, 1.35, 0.2], fov: 46, fovTo: 42, ease: 'linear' }]),
       act(c) { const t = c.t, jw = kf(t, [[48.6, 0.1], [49.0, 1], [49.9, 1], [50.4, 0.3]]), j = t - 49.42;
-        
+        // the projector beam: only on the reverse (from the screen), never across the lens in the first part
+        beam.visible = t >= 49.3;
         cinemaCrowd.jump((i) => (j > 0 ? 0.32 * Math.max(0, Math.sin(Math.min(j * 7 + hash(i, 9) * 0.6, PI))) * (j < 0.6 ? 1 : 0) : 0) + 0.02 * Math.sin(t * 3 + i));
         const sy = 0.54 + 0.48;
         guy(dad, t, 'cinema', -0.35, -0.2, { y: seatY(dad, sy) + 0.25 * pulse(t, 49.42, 49.9, 0.1), sit: 1, yaw: PI, expr: [[48.5, 'neutral'], [49.4, 'shock']], mouth: 0.7 * sstep(49.42, 49.55, t), at: W3('cinema', 0, 3.4, -9.9) });
@@ -1818,48 +1919,51 @@ export async function build(ctx) {
     // 50.83 «Y con todo ese zoo, te llevas dos Óscar:»: whip to a gala: a tracking shot past the front row (the tortoises, the goose
     // in a bow tie, Buster, all cheering); you climb to the podium and hold up the golden statuettes
     oscar: { set: 'gala', hand: 'calm', dof: 'auto',
-      cam: S.cams('gala', [{ pos: [-4.6, 1.25, 4.9], to: [-0.4, 1.55, 4.5], look: [-2.6, 0.95, 2.4], lookTo: [1.2, 2.2, -1.4], fov: 50, ease: 'glide' }]),
+      cam: S.cams('gala', [{ t1: 51.85, pos: [-3.9, 1.1, 0.55], to: [-1.25, 1.12, 0.65], look: [-3.45, 0.8, 3.0], lookTo: [-1.25, 0.84, 3.0], fov: 48, ease: 'linear' },
+        { cut: true, pos: [1.45, 2.3, 3.5], to: [1.35, 2.3, 2.8], look: [1.45, 2.3, -1.05], lookTo: [1.35, 2.3, -1.05], fov: 46, ease: 'linear' }]),
       act(c) { const t = c.t, sy = 0.51;
         OP(tortA, 'gala', -3.6, sy, 3.0, PI, 0.42); tortA.pose(t, { ext: 1, neckUp: 0.5, bob: 0.03 * Math.abs(Math.sin(t * 8)), close: 0.2, mouth: 0.3, blush: 0.5 });
         OP(tortB, 'gala', -2.8, sy, 3.0, PI, 0.42); tortB.pose(t, { ext: 1, neckUp: 0.45, bob: 0.03 * Math.abs(Math.sin(t * 8 + 1)), close: 0.1, mouth: 0.3 });
-        OP(goose, 'gala', -2.0, sy, 3.0, PI, 0.9); goose.pose(t, { tie: true, wings: 0.7, flap: 0.8, beak: 0.4 + 0.3 * Math.sin(t * 14), stretch: 0.5 });
+        OP(goose, 'gala', -2.0, sy, 3.0, PI, 0.62); goose.pose(t, { tie: true, wings: 0.7, flap: 0.8, beak: 0.4 + 0.3 * Math.sin(t * 14), stretch: 0.5 });
         dogAt('gala', -1.2, 3.0, PI, 0.62, sy); buster.update(t, { sit: 1, expr: 'happy', wag: 1, tail: 1, look: [0.2 * Math.sin(t * 5), 0.2], collar: true });
-        const path = walkPath(t, [[50.83, 4.0, 0.9], [51.15, 3.6, 0.35], [51.55, 3.4, -0.6], [52.25, 1.25, -1.05]], {});
-        const climb = sstep(50.95, 51.6, t);
-        guy(garyTux, t, 'gala', null, null, { walk: path, y: climb * 1.04, expr: 'happy', at: t < 52.25 ? null : 'cam', mouth: 0, react: [52.45, 'cheer'] });
-        if (t > 52.35) { const hk = sstep(52.35, 52.55, t); holdIn(garyTux, statA, -1, { f: 0.35, r: 0.42, dy: lerp(-0.6, 0.15, hk), toFace: true, s: 0.9 }); holdIn(garyTux, statB, 1, { f: 0.35, r: 0.42, dy: lerp(-0.6, 0.15, hk), toFace: true, s: 0.9 }); }
+        const path = walkPath(t, [[50.83, 4.4, -0.4], [52.25, 1.25, -1.05]], {});
+        const climb = 1;
+        guy(garyTux, t, 'gala', null, null, { walk: path, yaw: [[52.2, -1.774], [52.45, 0.03]], y: climb * 1.04, expr: 'happy', at: t < 52.25 ? null : 'cam', mouth: t > 52.4 ? 0.5 : 0, react: [52.45, 'cheer'] });
+        // he turns to camera and lifts one statuette in each hand, beside his head (the face stays clear); the hand holds the stem
+        if (t > 52.3) { const hk = sstep(52.3, 52.55, t); for (const [sd, st2] of [[-1, statA], [1, statB]]) { const q = front(garyTux, 0.18, -sd * (0.6 + 0.04 * Math.sin(t * 7 + sd)), lerp(-0.7, -0.08, hk));
+          place(st2, q.clone().add(V(0, -0.09, 0)), garyTux.root.rotation.y, { s: 0.9, rz: sd * 0.12 }); reach(garyTux, sd, q, { toFace: true, pole: [sd * 0.8, -0.6, -0.3] }); } }
         galaCrowd.jump((i) => 0.05 * Math.max(0, Math.sin(t * 9 + i)));
         if (t > 52.45) for (let i = 0; i < 30; i++) { const a = ((t - 52.45) * 0.5 + hash(i, 1)) % 1; spr('conf', W3('gala', (hash(i, 2) - 0.5) * 6, 5.5 - 5 * a, -1 + 3 * hash(i, 3)), 0.12, { rot: t * 4 + i, col: ['#ffd43b', '#e8322a', '#3a8ad8', '#ffffff'][i % 4] }); } } },
 
     // 53.31 «el de sonido y el de efectos sonoros»: medium: you hold one statuette at each ear, like headphones
     oscar2: { set: 'gala', hand: 'calm', dof: 'auto',
-      cam: S.cams('gala', [{ pos: [1.9, 2.55, 1.9], to: [1.6, 2.5, 1.45], look: [1.15, 2.42, -1.05], lookTo: [1.15, 2.4, -1.05], fov: 44, ease: 'linear' }]),
+      cam: S.cams('gala', [{ pos: [2.25, 2.6, 2.75], to: [1.95, 2.55, 2.3], look: [1.15, 2.38, -1.05], lookTo: [1.15, 2.36, -1.05], fov: 46, ease: 'linear' }]),
       act(c) { const t = c.t, ear = sstep(53.4, 53.75, t);
         guy(garyTux, t, 'gala', 1.15, -1.05, { y: 1.04, yaw: 0.35, expr: [[53.3, 'happy'], [54.2, 'smirk']], at: 'cam', mouth: 0, headRoll: 0.12 * Math.sin(t * 4) * ear, headPitch: -0.05 });
-        for (const [s, st2] of [[-1, statA], [1, statB]]) { const p = headW(garyTux).add(V(s * lerp(0.6, 0.55, ear), lerp(-0.3, 0.02, ear), 0.05).applyAxisAngle(V(0, 1, 0), garyTux.root.rotation.y));
-          place(st2, p, garyTux.root.rotation.y, { s: 0.9, rz: -s * 0.15 }); reach(garyTux, -s, p.clone().add(V(0, -0.12, 0)), { toFace: true, pole: [-s, -0.5, 0] }); }
+        for (const [s, st2] of [[-1, statA], [1, statB]]) { const p = headW(garyTux).add(V(s * lerp(0.62, 0.54, ear), lerp(-0.4, -0.12, ear), 0.06).applyAxisAngle(V(0, 1, 0), garyTux.root.rotation.y));
+          place(st2, p, garyTux.root.rotation.y, { s: 0.9, rz: -s * 0.15 }); reach(garyTux, s, p.clone().add(V(0, 0.09, 0)), { toFace: true, pole: [s * 0.8, -0.6, -0.2] }); }
         for (let i = 0; i < 40; i++) { const a = ((t - 53.3) * 0.45 + hash(i, 1)) % 1; spr('conf', W3('gala', 1.15 + (hash(i, 2) - 0.5) * 3, 4.6 - 3.8 * a, -1.0 + (hash(i, 3) - 0.3) * 2.2), 0.08, { rot: t * 5 + i, col: ['#ffd43b', '#e8322a', '#3a8ad8', '#ffffff'][i % 4] }); }
         if (t > 54.3 && t < 55.0) for (let i = 0; i < 3; i++) spr('note', headW(garyTux).add(V(-0.7 + i * 0.7, 0.6 + ((t * 1.2 + i * 0.3) % 1) * 0.5, 0)), 0.2, {}); } },
 
     // 55.55 «Años después, lo confiesas:»: whip to a radio booth, years later: the ON AIR light comes on; you, grey now, at the mic
-    end: { set: 'radio', hand: 'calm', dof: 'auto',
-      cam: S.cams('radio', [{ pos: [0.55, 1.75, 3.3], to: [0.42, 1.62, 2.75], look: [-0.05, 1.75, -0.2], lookTo: [0.0, 1.55, 0.0], fov: 46, fovTo: 42, ease: 'out' }]),
+    end: { set: 'radio', hand: 'calm', dof: 'auto', cap: 0.86,
+      cam: S.cams('radio', [{ pos: [0.55, 1.72, 3.35], to: [0.45, 1.66, 2.95], look: [-0.1, 1.38, -0.2], lookTo: [-0.05, 1.33, 0.0], fov: 47, fovTo: 45, ease: 'out' }]),
       act(c) { const t = c.t; 
         guy(garyOld, t, 'radio', 0, 0.0, { y: seatY(garyOld, 0.5), sit: 1, yaw: 0, expr: [[55.5, 'neutral'], [56.4, 'smirk']], at: [[55.5, W3('radio', 0.5, 1.1, 0.95)], [56.3, 'cam']], mouth: 'voice', lean: 0.1 });
-        phones(garyOld, 'head'); reach(garyOld, -1, W3('radio', 0.35, 0.86, 0.55), { pole: [-0.6, -1, -0.2] }); reach(garyOld, 1, W3('radio', -0.35, 0.86, 0.55), { pole: [0.6, -1, -0.2] }); } },
+        phones(garyOld, 'head'); G.radio.userData.micAt(headW(garyOld)); reach(garyOld, -1, W3('radio', 0.35, 0.86, 0.55), { pole: [-0.6, -1, -0.2] }); reach(garyOld, 1, W3('radio', -0.35, 0.86, 0.55), { pole: [0.6, -1, -0.2] }); } },
 
     // 57.58 «Si la gente supiera de dónde salen estos sonidos...»: a slow push in: you lower your voice and smile at the camera
-    end2: { set: 'radio', hand: 'calm', dof: 'auto',
-      cam: S.cams('radio', [{ pos: [0.28, 1.6, 2.35], to: [0.18, 1.56, 1.85], look: [0.0, 1.52, 0.0], lookTo: [0.0, 1.5, 0.0], fov: 40, fovTo: 38, ease: 'linear' }]),
+    end2: { set: 'radio', hand: 'calm', dof: 'auto', cap: 0.86,
+      cam: S.cams('radio', [{ pos: [0.32, 1.58, 2.8], to: [0.2, 1.54, 2.3], look: [0.0, 1.14, 0.0], lookTo: [0.0, 1.16, 0.0], fov: 40, fovTo: 38, ease: 'linear' }]),
       act(c) { const t = c.t; 
         guy(garyOld, t, 'radio', 0, 0.0, { y: seatY(garyOld, 0.5), sit: 1, yaw: 0, expr: [[57.5, 'smirk']], at: 'cam', mouth: 'voice', lean: [[57.5, 0.1], [58.5, 0.25]], browLift: 10 * kf(t, [[58.0, 0], [58.3, 1], [59.4, 1], [59.8, 0.3]]), headRoll: [[58.0, 0], [58.4, 0.1]] });
-        phones(garyOld, 'head'); reach(garyOld, -1, W3('radio', 0.3, 0.86, 0.5), { pole: [-0.6, -1, -0.2] });
+        phones(garyOld, 'head'); G.radio.userData.micAt(headW(garyOld)); reach(garyOld, -1, W3('radio', 0.3, 0.86, 0.5), { pole: [-0.6, -1, -0.2] });
         reach(garyOld, 1, headW(garyOld).add(V(-0.18, -0.25, 0.38)), { toFace: true, pole: [0.6, -1, 0] }); } },
 
     // 60.43 «la película sería para adultos»: back to the pen of the opening: the two tortoises hear «para adultos»; the one on
     // top looks at the camera, blushes and pulls its head into its shell (loops into the start)
     end3: { set: 'pen', hand: 'calm', dof: 'auto',
-      cam: S.cams('pen', [{ pos: [2.2, 1.3, 4.4], to: [1.95, 1.22, 3.95], look: [-0.1, 0.95, -0.2], lookTo: [-0.1, 0.92, -0.2], fov: 44, ease: 'linear' }]),
+      cam: S.cams('pen', [{ pos: [2.2, 1.3, 4.4], to: [1.95, 1.22, 3.95], look: [-0.1, 0.78, -0.2], lookTo: [-0.1, 0.76, -0.2], fov: 44, ease: 'linear' }]),
       act(c) { const t = c.t, lk = sstep(61.6, 61.85, t), hide = sstep(62.0, 62.4, t);
         const J = lovers(t, 'pen', 0, 0, 0.55, { hz: 3, B: { mouth: chew(t, 8), close: lerp(0.55, 0.1, sstep(62.2, 62.4, t)), look: [lerp(0.6, 0.9, lk), 0.1] },
           A: { close: lerp(0.9, 0.0, lk), look: [0.8 * lk, 0.1], neckYaw: 0.5 * lk, ext: 1 - hide, blush: 1 + lk, brow: lk } });
@@ -1877,7 +1981,7 @@ export async function build(ctx) {
     if (t >= 31.4 && t < 33.7) { const jw = kf(t, [[31.5, 0.06], [31.66, 0.6], [32.2, 0.6], [32.4, 0.2]]); crtD.draw('x' + Math.round(t * 30), monRexDraw(t, { jaw: jw, head: -0.2 * jw, squeak: popK(t, 31.68, 0.16) * (1 - sstep(32.3, 32.45, t)) })); }
     else if (t >= 18.0 && t < 19.1) crtRaptor(t, { mode: 'skin', jaw: 0.85 + 0.12 * Math.sin(t * 28), neck: 0.15, x: 0.3, zoom: 2.2, wave: 0.6 + 0.4 * Math.abs(Math.sin(t * 9)), label: 'RAPTOR + GANSO' });
     else if (t >= 14.4 && t < 18.0) crtRaptor(t, { mode: 'wire', jaw: 0.1, neck: 0.04 * Math.sin(t * 2) });
-    else if (t < 14.4) crtRaptor(t, { mode: 'wire', jaw: kf(t, [[12.6, 0.04], [12.9, 1], [13.4, 1], [13.7, 0.7]]), neck: 0.1 * sstep(12.6, 12.9, t) + 0.04 * Math.sin(t * 2), err: popK(t, 13.59, 0.15) });
+    else if (t < 14.4) crtRaptor(t, { mode: 'wire', jaw: kf(t, [[12.6, 0.04], [12.9, 1], [13.4, 1], [13.7, 0.7]]), neck: 0.1 * sstep(12.6, 12.9, t) + 0.04 * Math.sin(t * 2), err: popK(t, 13.59, 0.15), mute: 1 });
     else crtD.draw('rexIdle', monRexDraw(46, { jaw: 0.5, head: -0.1 }));
     // the console's little screen
     if (t >= 14.4 && t < 16.3) conD.draw('m' + Math.round(t * 30), consoleScreenDraw('mix', t, 0.15 + 0.85 * sstep(15.1, 15.5, t)));
@@ -1903,14 +2007,14 @@ export async function build(ctx) {
     farm: mkSet(G.farm, RIG.day({ az: -40, el: 48, fog: ['#e8eef0', 40, 300], sky: { top: '#3a7ad0', mid: '#a8d0f0', hor: '#f0f4ee' } }), { disc: 'sun' }),
     marine: mkSet(G.marine, RIG.day({ az: 160, el: 50, fog: ['#e0ecf2', 40, 260], sky: { top: '#2f6fc8', mid: '#9cc6ec', hor: '#eaf2f4' } }), { disc: 'sun' }),
     sea: mkSet(G.sea, RIG.day({ az: 30, el: 40, fog: ['#d8e6ee', 80, 500], sky: { top: '#3a7ac8', mid: '#a8d0ec', hor: '#eef4f6' } }), { sea: [seaA, 0.7], disc: 'sun' }),
-    jungleN: mkSet(G.jungle, RIG.night({ az: 160, el: 35, fog: ['#0b1426', 8, 60], exposure: 1.2 }), { disc: 'moon', stars: true }),
+    jungleN: mkSet(G.jungle, RIG.night({ az: 165, el: 30, fog: ['#0b1426', 8, 60], exposure: 1.25, sun: ['#b8ccff', 1.6, RIG.dir(165, 30)], rim: ['#cfe0ff', 3.2, 'cam', 1], fill: ['#ffc890', 0.55, 'cam', -1], hemi: ['#4a5a8a', '#0a0a14', 0.5] }), { disc: 'moonB', stars: true }),
     jungleD: mkSet(G.jungle, RIG.overcast({ fog: ['#9ab0a0', 12, 90], sky: { top: '#7a9a9a', mid: '#a8c0b8', hor: '#c8d8c8' }, sun: ['#fff4e0', 1.5, RIG.dir(150, 50)], hemi: ['#e0f0e0', '#3a4a2a', 1.0], sat: 1.05 }), {}),
     jungleS: mkSet(G.jungle, RIG.golden({ az: 180, el: 9, exposure: 0.85, sky: { top: '#2a1a4a', mid: '#e8603a', hor: '#ffb04a' }, fog: ['#e0703a', 25, 200], hemi: ['#ff9a6a', '#1a0a14', 0.22], fill: ['#5a3a6a', 0.08, 'cam', -1], rim: ['#ffb060', 2.0, 'cam', 1] }), { disc: 'sunset' }),
     living: mkSet(G.living, RIG.interior({ window: lv.userData.room.window, practical: '#ffc078' }), { indoor: true }),
     zoo: mkSet(G.zoo, RIG.day({ az: 20, el: 50, fog: ['#e6ecee', 40, 260], sky: { top: '#3a7ad0', mid: '#a8d0f0', hor: '#f0f4ee' }, warm: 0.8 }), { disc: 'sun' }),
     cinema: mkSet(G.cinema, RIG.screenGlow({ color: '#c8d8ff', side: 1 }), { indoor: true }),
     gala: mkSet(G.gala, RIG.interior({ night: true, practical: '#ffd08a', fog: ['#1a1020', 10, 40], warm: 0.6, exposure: 1.18, sun: ['#fff0d0', 2.2, RIG.dir(10, 55)], hemi: ['#8a6a8a', '#1a1014', 0.55] }), { indoor: true }),
-    radio: mkSet(G.radio, RIG.interior({ night: true, practical: '#ffc078', az: 20, el: 40, exposure: 1.18, hemi: ['#6a6a8a', '#1a1414', 0.5] }), { indoor: true }),
+    radio: mkSet(G.radio, RIG.interior({ night: true, practical: '#ffc078', az: 20, el: 40, exposure: 1.18, hemi: ['#8a7a72', '#1a1414', 0.5], sun: ['#ffe2c4', 1.55, RIG.dir(20, 40)], fill: ['#ffc078', 0.7, 'cam', -1], rim: ['#ffcf9a', 1.0, 'cam', 1], warm: 0.2, grade: { split: { shadow: '#26304e', high: '#ffc080', amt: 0.18 } } }), { indoor: true }),
   };
 
   // ================================================================ frame(t): resets, then the shot's act() runs
@@ -1921,7 +2025,7 @@ export async function build(ctx) {
     if (seaNow) updateSea(seaNow[0], t, seaNow[1]);
     screens(t);
     // defaults the shots move
-    discs.sunset.scale.setScalar(70); spotCone.visible = false; st.userData.chair.position.set(0, 0, 0.25);
+    discs.sunset.scale.setScalar(70); spotCone.visible = false; reelLight.intensity = 0; st.userData.chair.position.set(0, 0, 0.25);
     for (const f of faders) f.position.z = f.userData.z0;
     lv.userData.bed.position.set(2.1, 0, 0.9); recorder.position.set(0.85, 0, 0.75); recorder.rotation.y = -0.35;
     zooLog.position.set(-7, 0, -5.8); boat.position.set(0, 0, 0);
