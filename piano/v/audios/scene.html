@@ -1,0 +1,515 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #127 AUDIOS — «Audios a x2» (format F, super simple: one hit, one figure, one punchline). Avenida 9 de Julio + Obelisco, Buenos Aires.
+// A girl listens to mum's 7:42 voice note, taps x2 (chipmunk squeak). A concert speaker of 8 t hanging from a crane snaps its straps and
+// flattens her: 100 %. «Pero tranquilo… te mueres el doble de rápido»: from the impact on, everything plays at x2 (▶▶ x2 badge), the soul
+// shoots up past the Obelisco still listening to mum's audio. Loop: last 0.45 s = hook.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeDeath} from '/lib/death.js';
+import {dataCard, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {cloud, streetLamp} from '/lib/kit.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#1460c4'], [0.4, '#2f8ee6'], [0.75, '#7cc6ff'], [1, '#c4ebff']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xb9e2ff, 150, 900); camera.far = 3000; camera.updateProjectionMatrix();
+sun.color.set(0xfff0d2); hemi.color.set(0xeaf4ff); hemi.groundColor.set(0x9a86c8);
+const SUN0 = 2.6, HEMI0 = 1.18;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12, dir = [-12, 26, 14]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 300}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.SphereGeometry(r, 18, 12), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _V = new THREE.Vector3(), _S = new THREE.Vector3(1, 1, 1), _E = new THREE.Euler();
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+
+// ============================================================ TIMING (all from words) ============================================================
+const TAP = 0.34;                   // thumb taps x2 (hook)
+const S2 = ws(3) - 0.05;            // "audios a velocidad por dos": walking, phone at the ear, Obelisco behind
+const S3 = ws(8) - 0.05;            // "y te cae encima": low angle, the speaker swaying above/behind her
+const S4 = ws(12) - 0.05;           // "un altavoz de ocho": the speaker itself, 8 T card
+const SNAP = ws(16) + 0.02;         // "toneladas": the straps tear
+const S4b = SNAP - 0.14;            // ECU of the straps
+const S5 = ws(17) - 0.05;           // "en el Obelisco de Buenos Aires": general, it falls behind her
+const S6 = ws(23) - 0.05;           // "hay un cien": tango couple frozen
+const S6b = ws(25) + 0.1;           // "por cien de": kiosk vendor + dog walker
+const S7 = ws(29) - 0.05;           // "probabilidades": top-down, the shadow grows
+const S7b = ws(30) - 0.05;          // "de que": CU, she looks up, too late
+const S8 = ws(33) - 0.1;            // "mueras": side, it lands
+const IMPACT = we(33) + 0.03;
+const S9 = ws(34) - 0.05;           // "Pero tranquilo": the soul pops out at x2
+const S10 = ws(36) - 0.06;          // "te mueres el": soul shoots up past the Obelisco
+const S10b = ws(39) - 0.1;          // "doble de rápido": CU soul in the sky, still listening
+const END = we(41) + 0.85;
+const RE = END - 0.45;              // loop: replays the hook
+const CTA0 = RE - 1.0;
+const ff = t => t < IMPACT ? t : IMPACT + (t - IMPACT) * 2;   // fast-forward clock after the impact
+
+// ============================================================ WORLD: AVENIDA 9 DE JULIO ============================================================
+const ZMIN = -260, ZMAX = 90, ZL = ZMAX - ZMIN, ZC = (ZMIN + ZMAX) / 2;
+function flat(w, d, mat, x, y, z) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, scene, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const texM = (t, rx, ry) => { t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+// road: 80 wide (x -40..40), lane markings in the texture (one tile = 12 m long)
+const roadT = pat.custom(1024, 192, (g, w, h) => { const px = w / 80, X = x => (x + 40) * px; g.fillStyle = '#434a86'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f4f1ff'; [-18.5, -15, -11.5, -8.5, 8.5, 11.5, 15, 18.5, -31, 31].forEach(x => g.fillRect(X(x) - 3, 0, 6, h * 0.5));
+  g.fillStyle = '#ffd23f'; [-5.6, 5.6, -21.4, 21.4].forEach(x => g.fillRect(X(x) - 4, 0, 8, h)); });
+flat(80, ZL, texM(roadT, 1, ZL / 12), 0, 0, ZC);
+flat(500, ZL, M('#434a86'), 0, -0.02, ZC);
+// central pedestrian median (Buenos Aires square tiles)
+const tileT = pat.tiles('#ffcfa3', '#e8a477', {n: 2}); flat(10, ZL - 120, texM(tileT, 10 / 1.3, (ZL - 120) / 1.3), 0, 0.03, ZC + 60);
+[-5.05, 5.05].forEach(x => box(0.3, 0.2, ZL - 120, M('#fff4e6'), x, 0.08, ZC + 60, scene, false));
+// grass medians with fallen jacaranda flowers
+const grassT = pat.dots('#45b86e', '#a77be6', {r: 0.05}); [-24.5, 24.5].forEach(x => { flat(5, ZL, texM(grassT.clone(), 5 / 1.4, ZL / 1.4), x, 0.04, ZC); [-2.55, 2.55].forEach(d => box(0.25, 0.22, ZL, M('#fff4e6'), x + d, 0.09, ZC, scene, false)); });
+grassT.needsUpdate = true;
+// sidewalks
+const swT = pat.tiles('#ffe0bd', '#e9bd92', {n: 2}); [-38, 38].forEach(x => flat(6, ZL, texM(swT.clone(), 6 / 1.3, ZL / 1.3), x, 0.05, ZC));
+// Plaza de la República: oval lawn around the Obelisco
+const OBZ = -170;
+{ const p = mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({map: (() => { const t = pat.stripes('#4cc27a', '#43b46f', {n: 6}); t.repeat.set(8, 8); return t; })(), roughness: 1}), 0, 0.06, OBZ, scene, false);
+  p.rotation.x = -Math.PI / 2; p.scale.set(20, 30, 1); p.receiveShadow = true;
+  const ring = mesh(new THREE.TorusGeometry(1, 0.012, 6, 64), M('#fff4e6'), 0, 0.1, OBZ, scene, false); ring.rotation.x = Math.PI / 2; ring.scale.set(20.2, 30.2, 8); }
+// THE OBELISCO (67,5 m): tapered square shaft + pyramid tip, small window up top
+const obel = grp(); obel.position.set(0, 0, OBZ);
+const obM = new THREE.MeshStandardMaterial({color: '#fbf7ee', roughness: 1, flatShading: true});
+{ const sh = mesh(new THREE.CylinderGeometry(3.8 / Math.SQRT2 * 1.0, 7.4 / Math.SQRT2 * 1.0, 66, 4, 1), obM, 0, 33, 0, obel, true); sh.rotation.y = Math.PI / 4;
+  const tip = mesh(new THREE.ConeGeometry(3.8 / Math.SQRT2, 6, 4, 1), obM, 0, 69, 0, obel, true); tip.rotation.y = Math.PI / 4;
+  box(9.5, 1.4, 9.5, M('#f1eadc'), 0, 0.7, 0, obel, true);
+  [[0, 1.0], [Math.PI / 2, 1.0], [Math.PI, 1.0], [-Math.PI / 2, 1.0]].forEach(([a]) => { const w = mesh(new THREE.PlaneGeometry(0.55, 0.9), M('#33406e'), Math.sin(a) * 1.98, 62.5, Math.cos(a) * 1.98, obel, false); w.rotation.y = a; }); }
+// porteño buildings: facades with French windows + iron balconies, mansard roofs, some domes
+const facade = (bg, trim, glass) => { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = trim; g.fillRect(0, 0, w, 16);
+  for (let i = 0; i < 2; i++) { const x = 34 + i * 128; g.fillStyle = trim; g.fillRect(x - 9, 40, 78, 186); g.fillStyle = glass; g.fillRect(x, 50, 60, 168); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + 6, 58, 10, 150);
+    g.fillStyle = '#2b2540'; g.fillRect(x - 16, 182, 92, 6); for (let k = 0; k < 9; k++) g.fillRect(x - 14 + k * 10.5, 188, 3, 30); g.fillRect(x - 16, 216, 92, 6); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const BC = [['#fff1d6', '#f7c873', '#4f6fb0'], ['#ffb49a', '#fff1dc', '#3e5f9c'], ['#ffd36e', '#fff6e0', '#4a64a8'], ['#ffc2d6', '#ffffff', '#5368b0'], ['#9fe3cc', '#fff4e6', '#3d6aa8'], ['#c9b3ff', '#fff4e6', '#43579e'], ['#ffffff', '#ffd36e', '#4b6fb6'], ['#ff9f7a', '#fff1dc', '#3a5a96']];
+const roofM = [M('#3d5a9e'), M('#4fae9a'), M('#5a4a8e')];
+function building(x, z, w, h, d, i, face) { const [bg, trim, glass] = BC[i % BC.length]; const t = facade(bg, trim, glass); t.repeat.set(Math.round(w / 4.4), Math.round(h / 3.6));
+  const ts = facade(bg, trim, glass); ts.repeat.set(Math.round(d / 4.4), Math.round(h / 3.6));
+  const fm = new THREE.MeshStandardMaterial({map: t, roughness: 1}), sm = new THREE.MeshStandardMaterial({map: ts, roughness: 1});
+  const b = new THREE.Mesh(new THREE.BoxGeometry(d, h, w), [fm, fm, M(bg), M(bg), sm, sm]);
+  b.position.set(x, h / 2, z); b.receiveShadow = true; b.castShadow = false; scene.add(b);
+  box(d + 0.8, 0.7, w + 0.8, M(trim), x, h + 0.2, z, scene, false);
+  const rm = roofM[i % 3]; const r = mesh(new THREE.CylinderGeometry(Math.min(w, d) * 0.42 * Math.SQRT2, Math.min(w, d) * 0.5 * Math.SQRT2, 3.2, 4, 1), rm, x, h + 2.1, z, scene, false); r.rotation.y = Math.PI / 4; r.scale.set(d / Math.min(w, d), 1, w / Math.min(w, d));
+  if (i % 4 === 1) { sph(Math.min(w, d) * 0.22, rm, x, h + 3.7, z, scene, false).scale.y = 1.25; cyl(0.25, 0.4, 2.2, M(trim), x, h + 6.2, z, scene, false, 8); }
+  else for (let k = -1; k <= 1; k += 2) { const dm = box(1.4, 1.5, 1.2, M(trim), x + face * (d * 0.36), h + 2.2, z + k * w * 0.22, scene, false); }
+}
+[-1, 1].forEach(s => { let z = -152; let i = s > 0 ? 3 : 0; while (z < 80) { const w = 13 + rnd(i * 3 + s) * 5, h = 20 + rnd(i * 7 + s) * 20, d = 14;
+  building(s * (41 + d / 2), z + w / 2, w - 0.6, h, d, i, -s); z += w; i++; } });
+for (let i = 0; i < 9; i++) { const w = 22, h = 26 + rnd(i + 40) * 22; building(-96 + i * 24, -250, 16, h, w, i + 2, 1); }
+for (let i = 0; i < 5; i++) [-1, 1].forEach(s => building(s * (48 + i * 20), -205 + rnd(i) * 6, 18, 22 + rnd(i + s) * 18, 18, i + 5 + s, -s));
+// LED billboard near the plaza (generic)
+{ const bb = mesh(new THREE.PlaneGeometry(16, 10), new THREE.MeshBasicMaterial({map: canvasTex(640, 400, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ff4f8b'); gr.addColorStop(1, '#7a3cff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffd23f'; g.font = '800 92px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¡CONCIERTO', w / 2, 120); g.fillText('HOY!', w / 2, 220); g.fillStyle = '#fff'; g.font = '800 54px B'; g.fillText('OBELISCO · 21 H', w / 2, 320); }), fog: false}), 40.7, 30, -128, scene, false);
+  bb.rotation.y = -Math.PI / 2; box(0.6, 10.8, 16.8, M('#1f1d2e'), 41.0, 30, -128, scene, false); }
+// jacarandas (instanced): trunks + purple canopy blobs
+const TREES = [];
+for (let i = 0; i < 26; i++) { const z = -150 + i * 8.6; [-24.5, 24.5].forEach((x, k) => TREES.push([x + (rnd(i * 2 + k) - 0.5) * 1.2, z + rnd(i + k * 7) * 3, 0.95 + rnd(i * 3 + k) * 0.35, i * 2 + k])); }
+[[-3.6, -26], [3.6, -38], [-3.6, -54], [3.6, -70], [-3.6, -84]].forEach(([x, z], i) => TREES.push([x, z, 0.72, 90 + i]));
+const NCB = 7, PURP = ['#9b6ce0', '#8455cc', '#b386f0', '#7a48c0', '#a77be6'].map(c => new THREE.Color(c));
+const canI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({roughness: 1}), TREES.length * NCB); canI.castShadow = true; canI.receiveShadow = true; scene.add(canI);
+const trI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.28, 1, 8), M('#6b4630'), TREES.length * 3); trI.castShadow = true; scene.add(trI);
+TREES.forEach(([x, z, s, sd], n) => { const th = 3.0 * s;
+  _M.compose(_V.set(x, th / 2, z), _Q.identity(), _S.set(s * 1.2, th, s * 1.2)); trI.setMatrixAt(n * 3, _M);
+  [-1, 1].forEach((k, j) => { _E.set(0, sd, k * 0.55); _Q.setFromEuler(_E); _M.compose(_V.set(x + k * 0.55 * s * Math.cos(sd), th + 0.6 * s, z - k * 0.55 * s * Math.sin(sd)), _Q, _S.set(s * 0.8, 1.6 * s, s * 0.8)); trI.setMatrixAt(n * 3 + 1 + j, _M); });
+  for (let b = 0; b < NCB; b++) { const a = b / NCB * Math.PI * 2 + sd, rr = b === 0 ? 0 : 1.5 * s, y = th + 1.2 * s + (b === 0 ? 0.8 * s : rnd(sd + b) * 0.6 * s), r = (b === 0 ? 1.9 : 1.45 + rnd(sd * 3 + b) * 0.4) * s;
+    _M.compose(_V.set(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr), _Q.identity(), _S.set(r, r * 0.68, r)); canI.setMatrixAt(n * NCB + b, _M); canI.setColorAt(n * NCB + b, PURP[(sd + b) % 5]); } });
+_S.set(1, 1, 1);
+// street lamps (dark green, porteño)
+for (let i = 0; i < 16; i++) [-4.7, 4.7].forEach(x => { if (Math.abs(-96 + i * 12 + 6) < 14) return; const l = streetLamp({h: 4.4, color: '#2c5a46'}); l.position.set(x, 0, -96 + i * 12 + 6); l.rotation.y = x > 0 ? Math.PI : 0; scene.add(l); });
+// clouds
+const CLOUDS = []; [[-60, 95, -320, 14], [40, 120, -360, 18], [110, 80, -300, 12], [-140, 110, -380, 16], [10, 70, -280, 10]].forEach(([x, y, z, s]) => { const c = cloud({s}); c.position.set(x, y, z); scene.add(c); });
+for (let i = 0; i < 6; i++) { const c = cloud({s: 1.6 + rnd(i) * 1.2, color: '#d2e9ff'}); scene.add(c); c.visible = false; CLOUDS.push(c); }   // sky clouds for the soul shots
+
+// ============================================================ VEHICLES ============================================================
+function wheels(g, xw, zs, r = 0.38) { zs.forEach(z => [-1, 1].forEach(s => { const w = cyl(r, r, 0.3, M('#1a1a26'), s * xw, r, z, g, true, 16); w.rotation.z = Math.PI / 2; const hb = cyl(r * 0.45, r * 0.45, 0.32, M('#d6d9e8'), s * xw, r, z, g, false, 12); hb.rotation.z = Math.PI / 2; })); }
+function taxi() { const g = grp(); mesh(RB(1.95, 0.72, 4.3, 0.26), M('#1e1c2c'), 0, 0.78, 0, g); mesh(RB(1.74, 0.56, 2.2, 0.2), M('#5a86c4'), 0, 1.36, -0.2, g);
+  mesh(RB(1.78, 0.17, 2.1, 0.08), M('#ffc928'), 0, 1.68, -0.2, g); box(0.8, 0.28, 0.34, M('#fff6dc'), 0, 1.9, -0.1, g);
+  const sg = mesh(new THREE.PlaneGeometry(0.72, 0.22), new THREE.MeshBasicMaterial({map: canvasTex(256, 80, (c, w, h) => { c.fillStyle = '#ffc928'; c.fillRect(0, 0, w, h); c.fillStyle = '#1e1c2c'; c.font = '800 60px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TAXI', w / 2, h / 2 + 3); })}), 0, 1.9, 0.08, g, false);
+  box(1.98, 0.12, 0.2, M('#ffc928'), 0, 0.98, 0.95, g, false);
+  [-0.62, 0.62].forEach(x => { sph(0.14, M('#fff6c4', {e: '#fff6c4', ei: 0.6}), x, 0.82, 2.13, g, false); sph(0.11, M('#ff3d3d'), x, 0.85, -2.13, g, false); });
+  box(2.0, 0.18, 0.2, M('#c9cbe0'), 0, 0.5, 2.18, g, false); box(2.0, 0.18, 0.2, M('#c9cbe0'), 0, 0.5, -2.18, g, false); wheels(g, 0.92, [1.35, -1.35]); return g; }
+function bus() { const g = grp(); const filT = pat.custom(512, 128, (c, w, h) => { c.fillStyle = '#e8403a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd23f'; c.lineWidth = 10; c.beginPath(); for (let x = 0; x <= w; x += 4) c.lineTo(x, 64 + 26 * Math.sin(x / w * Math.PI * 4)); c.stroke();
+    c.fillStyle = '#3fbfb0'; for (let x = 32; x < w; x += 128) { c.beginPath(); c.arc(x, 64 + 26 * Math.sin(x / w * Math.PI * 4), 14, 0, 7); c.fill(); } }); filT.repeat.set(3, 1);
+  mesh(RB(2.6, 1.5, 11, 0.3), new THREE.MeshStandardMaterial({map: filT, roughness: 1}), 0, 1.25, 0, g); mesh(RB(2.62, 1.35, 11.02, 0.3), M('#fff1dc'), 0, 2.55, 0, g);
+  mesh(RB(2.66, 0.78, 10.2, 0.2), M('#3f5f9a'), 0, 2.6, -0.2, g); mesh(RB(2.5, 0.3, 10.6, 0.15), M('#3fbfb0'), 0, 3.32, 0, g);
+  box(1.4, 0.4, 0.12, M('#1a1a26'), 0, 3.0, 5.52, g, false);
+  mesh(new THREE.PlaneGeometry(1.3, 0.36), new THREE.MeshBasicMaterial({map: canvasTex(256, 72, (c, w, h) => { c.fillStyle = '#1a1a26'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffb02e'; c.font = '800 56px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('152', w / 2, h / 2 + 3); })}), 0, 3.0, 5.6, g, false);
+  [-0.9, 0.9].forEach(x => sph(0.16, M('#fff6c4', {e: '#fff6c4', ei: 0.6}), x, 0.9, 5.5, g, false)); wheels(g, 1.2, [3.6, -3.4], 0.55); return g; }
+function car(col) { const g = grp(); mesh(RB(1.9, 0.7, 4.0, 0.3), M(col), 0, 0.76, 0, g); mesh(RB(1.66, 0.6, 2.0, 0.28), M('#9fd2ff'), 0, 1.32, -0.25, g); mesh(RB(1.7, 0.14, 1.8, 0.07), M(col), 0, 1.64, -0.25, g);
+  [-0.6, 0.6].forEach(x => sph(0.13, M('#fff6c4', {e: '#fff6c4', ei: 0.6}), x, 0.8, 1.98, g, false)); wheels(g, 0.9, [1.25, -1.25]); return g; }
+const TAXI = taxi(), BUS = bus(), CAR1 = car('#2fb3a8'), CAR2 = car('#ff8a3d');
+function traffic(t) { const u = ff(t);
+  TAXI.position.set(-7.2, 0, -46 + u * 11); TAXI.rotation.y = 0;
+  BUS.position.set(10.2, 0, 34 - u * 8); BUS.rotation.y = Math.PI;
+  CAR1.position.set(13.6, 0, 6 - u * 12); CAR1.rotation.y = Math.PI;
+  CAR2.position.set(-10.4, 0, -80 + u * 12.5); CAR2.rotation.y = 0; }
+
+// ============================================================ THE CRANE + THE 8 T SPEAKER ============================================================
+const yelM = M('#ffc928'), latT = pat.custom(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffc928'; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12); g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.moveTo(w, 0); g.lineTo(0, h); g.stroke(); });
+const latMat = (rx, ry) => { const t = latT.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1}); };
+const rig = grp(); const MX = -19;
+{ const mast = box(1.8, 24, 1.8, latMat(1, 13), MX, 12, 0, rig, true);
+  box(4.5, 1.0, 4.5, M('#d8d2e8'), MX, 0.5, 0, rig, true);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(1.6, 0.8, 0.4, M(i % 2 ? '#ff4d5e' : '#ffffff'), MX + Math.cos(a) * 3.6, 0.4, Math.sin(a) * 3.6, rig, true).rotation.y = -a; }
+  box(31, 1.4, 1.4, latMat(22, 1), MX + 15.5 - 7, 24.7, 0, rig, true);                    // jib x: MX-7 .. MX+24
+  const ap = mesh(new THREE.ConeGeometry(1.25, 5, 4), yelM, MX, 27.9, 0, rig, true); ap.rotation.y = Math.PI / 4;
+  [[MX + 23, 25.3], [MX - 6.5, 25.3]].forEach(([x, y]) => { const dx = x - MX, dy = y - 30.2, L = Math.hypot(dx, dy); const c = cyl(0.06, 0.06, L, M('#2b2540'), MX + dx / 2, 30.2 + dy / 2, 0, rig, false, 6); c.rotation.z = Math.atan2(-dx, dy); });
+  box(2.4, 2.2, 2.0, M('#d8d2e8'), MX - 6, 22.6, 0, rig, true); box(2.4, 2.2, 2.0, M('#c9c2dc'), MX - 4, 22.6, 0, rig, true);
+  box(2.0, 1.7, 1.9, yelM, MX + 1.4, 23.1, 1.4, rig, true); box(1.6, 1.0, 0.05, M('#5a86c4'), MX + 1.4, 23.3, 2.36, rig, false);
+  box(1.3, 0.5, 1.3, M('#2b2540'), 0, 23.75, 0, rig, true);                                // trolley above x = 0
+  // banner hanging from the jib
+  const banT = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ff4f8b'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, 18); g.fillRect(0, h - 18, w, 18); g.fillStyle = '#ffffff'; g.font = '800 120px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CONCIERTO HOY', w / 2, h / 2 + 8); });
+  [0, Math.PI].forEach(r => { const b = mesh(new THREE.PlaneGeometry(9, 2.2), new THREE.MeshStandardMaterial({map: banT, roughness: 1}), MX + 6.5, 22.6, r ? -0.04 : 0.04, rig, false); b.rotation.y = r; }); }
+// pendulum: pivot at the trolley; cable + hook block + upper straps; the speaker hangs 13.8 below the pivot
+const PIV = 23.45, HOOKD = 5.65, SPKD = 13.8;
+const pend = grp(rig); pend.position.set(0, PIV, 0);
+const hookG = grp(pend); hookG.position.set(0, -HOOKD, 0);
+cyl(0.07, 0.07, HOOKD - 1.1, M('#2b2540'), 0, -(HOOKD - 1.1) / 2, 0, pend, false, 6);
+{ const hbT = pat.stripes('#ffc928', '#1e1c2c', {n: 4}); const hb = mesh(RB(0.95, 1.1, 0.7, 0.12), new THREE.MeshStandardMaterial({map: hbT, roughness: 1}), 0, 0.85, 0, hookG, true);
+  const hk = mesh(new THREE.TorusGeometry(0.3, 0.1, 8, 18, Math.PI * 1.5), M('#3a3850'), 0, 0.05, 0, hookG, true); hk.rotation.z = Math.PI * 0.75; }
+const SA = Math.atan2(0.8, 1.4), SLEN = Math.hypot(0.8, 1.4);
+const strapM = M('#ffc928'), fibM = M('#ffe58a');
+const upGeo = new THREE.BoxGeometry(0.34, SLEN, 0.07); upGeo.translate(0, -SLEN / 2, 0);
+const loGeo = new THREE.BoxGeometry(0.34, SLEN, 0.07); loGeo.translate(0, SLEN / 2, 0);
+function fibers(parent, y) { const g = grp(parent); g.position.y = y; for (let i = 0; i < 6; i++) { const c = mesh(new THREE.ConeGeometry(0.03, 0.32, 5), fibM, -0.14 + i * 0.056, 0, 0, g, false); c.rotation.z = (rnd(i + y) - 0.5) * 0.9; if (y < 0) c.rotation.x = Math.PI; } g.scale.setScalar(0.001); return g; }
+const UP = [-1, 1].map(s => { const m = mesh(upGeo, strapM, 0, 0, 0, hookG, true); m.rotation.z = s * SA; return {m, s, fib: fibers(m, -SLEN - 0.1)}; });
+// the speaker (origin: bottom centre)
+function makeSpeaker() { const g = new THREE.Group(); const blk = M('#24223a'), blk2 = M('#121124'), gry = M('#c4c0d8');
+  mesh(RB(4.4, 5, 3.2, 0.22), blk, 0, 2.5, 0, g, true);
+  const grT = pat.dots('#34325a', '#1c1b34', {r: 0.2}); grT.repeat.set(9, 10);
+  mesh(new THREE.PlaneGeometry(3.9, 3.55), new THREE.MeshStandardMaterial({map: grT, roughness: 1}), 0, 2.08, 1.606, g, false);
+  [1.15, 2.95].forEach(y => { mesh(new THREE.TorusGeometry(0.8, 0.11, 10, 36), gry, 0, y, 1.66, g, false);
+    const c = mesh(new THREE.CylinderGeometry(0.78, 0.26, 0.34, 32, 1, true), new THREE.MeshStandardMaterial({color: '#0f0e20', roughness: 1, side: THREE.DoubleSide}), 0, y, 1.5, g, false); c.rotation.x = Math.PI / 2;
+    const dc = sph(0.27, M('#4a4870'), 0, y, 1.36, g, false); dc.scale.z = 0.55; });
+  box(3.4, 0.7, 0.12, gry, 0, 4.3, 1.62, g, false); box(3.1, 0.46, 0.12, blk2, 0, 4.3, 1.67, g, false);
+  for (let i = 0; i < 6; i++) box(0.06, 0.4, 0.06, M('#5a5880'), -1.25 + i * 0.5, 4.3, 1.74, g, false);
+  for (const sx of [-1, 1]) for (const sy of [0.14, 4.86]) for (const sz of [-1, 1]) box(0.36, 0.36, 0.36, gry, sx * 2.08, sy, sz * 1.48, g, false);
+  box(3.9, 0.24, 0.5, M('#6a6888'), 0, 5.1, 0, g, true);
+  [-1.6, 1.6].forEach(x => { mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 16), M('#6a6888'), x, 5.36, 0, g, false); });
+  sph(0.07, M('#4fd3ff', {e: '#4fd3ff', ei: 1.2}), 1.7, 0.4, 1.62, g, false);
+  const t8 = canvasTex(512, 512, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#ffc928'; c.font = '800 260px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('8 T', w / 2, h / 2 - 10);
+    c.fillStyle = '#ffffff'; c.font = '800 64px B'; c.fillText('8.000 KG', w / 2, h / 2 + 150); });
+  [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(3.0, 3.0), new THREE.MeshStandardMaterial({map: t8, transparent: true, roughness: 1}), s * 2.206, 2.6, 0, g, false); p.rotation.y = s * Math.PI / 2;
+    box(0.12, 0.3, 1.2, gry, s * 2.24, 4.35, 0, g, false); });
+  const bt = canvasTex(512, 512, (c, w, h) => { c.fillStyle = '#24223a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffc928'; for (let i = -8; i < 16; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64 + 32, 0); c.lineTo(i * 64 + 32 - 80, 80); c.lineTo(i * 64 - 80, 80); c.fill(); c.beginPath(); c.moveTo(i * 64, h - 80); c.lineTo(i * 64 + 32, h - 80); c.lineTo(i * 64 + 32 - 80, h); c.lineTo(i * 64 - 80, h); c.fill(); }
+    c.font = '800 230px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('8 T', w / 2, h / 2 + 8); });
+  const bp = mesh(new THREE.PlaneGeometry(4.2, 3.0), new THREE.MeshStandardMaterial({map: bt, roughness: 1}), 0, -0.01, 0, g, false); bp.rotation.x = Math.PI / 2;
+  return g; }
+const spk = makeSpeaker(); scene.add(spk);
+const LO = [-1, 1].map(s => { const m = mesh(loGeo, strapM, s * 1.6, 5.36, 0, spk, true); m.rotation.z = s * SA; return {m, s, fib: fibers(m, SLEN + 0.1)}; });
+// a stack of concert speakers at the crane base (context: there is a concert)
+[[0, 0], [0, 2.76]].forEach(([dx, y]) => { const s2 = makeSpeaker(); s2.scale.setScalar(0.55); s2.position.set(MX + 4.2 + dx, y, -3.2); s2.rotation.y = 0.4; rig.add(s2); });
+// fake contact shadow of the falling speaker (grows and darkens as it comes down)
+const shT = canvasTex(256, 256, (g, w, h) => { g.filter = 'blur(14px)'; g.fillStyle = 'rgba(24,14,60,0.95)'; crr(g, 34, 34, w - 68, h - 68, 26); g.fill(); });
+const spkShadow = flat(1, 1, new THREE.MeshBasicMaterial({map: shT, transparent: true, depthWrite: false, opacity: 0.6}), 0, 0.12, 0); spkShadow.renderOrder = 3;
+// cracks + dust after the impact
+const crT = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#2b2150'; g.lineCap = 'round'; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + rnd(i) * 0.3; let x = w / 2 + Math.cos(a) * 150, y = h / 2 + Math.sin(a) * 110; g.lineWidth = 9; g.beginPath(); g.moveTo(x, y);
+  for (let k = 0; k < 4; k++) { x += Math.cos(a + (rnd(i * 5 + k) - 0.5)) * 28; y += Math.sin(a + (rnd(i * 7 + k) - 0.5)) * 28; g.lineTo(x, y); g.lineWidth = 9 - k * 2; } g.stroke(); } });
+const cracks = flat(12, 12, new THREE.MeshBasicMaterial({map: crT, transparent: true, depthWrite: false}), 0, 0.11, 0); cracks.renderOrder = 2;
+const dust = []; for (let i = 0; i < 12; i++) dust.push(sph(0.7, new THREE.MeshStandardMaterial({color: '#f4e4cc', roughness: 1, transparent: true, opacity: 0.85, depthWrite: false}), 0, -50, 0, scene, false));
+// hanging pose: rig at (rx, 0, rz), sway angle a around z
+function hang(rx, rz, a) { rig.position.set(rx, 0, rz); pend.rotation.z = a; spk.rotation.set(0, 0, a); pend.updateMatrixWorld(true);
+  spk.position.copy(pend.localToWorld(v3(0, -SPKD, 0))); }
+function strapsWhole() { UP.forEach(u => { u.m.rotation.z = u.s * SA; u.fib.scale.setScalar(0.001); }); LO.forEach(l => { l.m.rotation.z = l.s * SA; l.fib.scale.setScalar(0.001); }); }
+function strapsTorn(q, flop = 1) { UP.forEach(u => { u.m.rotation.z = u.s * (SA + 1.9 * (1 - Math.exp(-q * 7)) + 0.35 * Math.sin(q * 16) * Math.exp(-q * 3)); u.fib.scale.setScalar(1); });
+  LO.forEach(l => { l.m.rotation.z = l.s * (SA + flop * (0.7 + 0.5 * Math.sin(q * 11))); l.fib.scale.setScalar(1); }); }
+function shadowAt(x, z, hgt, base = 0.6) { spkShadow.visible = true; const k = clamp(1 - hgt / 16); spkShadow.position.set(x, 0.12, z); spkShadow.scale.set(5.6 * (0.55 + 0.6 * k), 4.2 * (0.55 + 0.6 * k), 1); spkShadow.material.opacity = base * (0.25 + 0.75 * k); }
+
+// ============================================================ PEOPLE ============================================================
+const hero = makeActor(scene, {build: 'adult', skin: '#e9b48c', hair: '#3b2216', hairStyle: 'ponytail', top: 'tee', shirt: '#ff8a3d', print: '#ffd23f', bottom: 'shorts', pants: '#3d6fd8',
+  shoes: '#ffffff', shoes2: '#ff4f8b', iris: '#5a3a22', lashes: true, earrings: '#ffd23f', watch: '#4fd3ff', seed: 4});
+const tangoM = makeActor(scene, {build: 'tall', skin: '#f0c4a0', hair: '#14110f', hairStyle: 'side', beard: 'moustache', top: 'jacket', shirt: '#2a2350', pants: '#2a2350', tie: '#e8263a', shoes: '#14110f', iris: '#3a2418', seed: 6});
+const tangoW = makeActor(scene, {build: 'adult', skin: '#f6c8a8', hair: '#1a1010', hairStyle: 'bun', top: 'dress', shirt: '#e8263a', shoes: '#14110f', lashes: true, earrings: '#ffd23f', iris: '#3a2418', seed: 8});
+const vendor = makeActor(scene, {build: 'chubby', skin: '#c98d64', hair: '#e4dfd6', hairStyle: 'balding', glasses: 'square', beard: 'moustache', top: 'shirt', shirt: '#7fc8ff', pants: '#5a4630', apron: '#2fb3a8', shoes: '#5a3b28', iris: '#3a2418', seed: 11});
+const walker = makeActor(scene, {build: 'strong', skin: '#7a4a2c', hair: '#20140e', hairStyle: 'afro', top: 'tank', shirt: '#3fe08a', stripes: '#ffffff', bottom: 'shorts', pants: '#ff5d7a', shoes: '#ffd23f', hat: 'cap', hatColor: '#3b6fd6', iris: '#2a1a10', seed: 13});
+// fedora for the tango dancer, red flower for her bun
+{ const hd = tangoM.head, r = tangoM.dims.headR, fm = M('#2a2350'); const hb = grp(hd); hb.position.set(0, r * 1.62, -0.02); hb.rotation.x = -0.12;
+  const br = cyl(r * 1.25, r * 1.25, 0.04, fm, 0, 0, 0, hb, true, 24); br.scale.z = 0.92; cyl(r * 0.72, r * 0.8, r * 0.62, fm, 0, r * 0.3, 0, hb, true, 20); cyl(r * 0.81, r * 0.81, r * 0.14, M('#e8263a'), 0, r * 0.08, 0, hb, false, 20); }
+{ const hd = tangoW.head, r = tangoW.dims.headR; const fl = grp(hd); fl.position.set(r * 0.55, r * 1.45, -r * 0.45); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; sph(0.07, M('#ff3d5e'), Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0.02, fl, false); } sph(0.045, M('#ffd23f'), 0, 0, 0.05, fl, false); }
+// dogs (handmade): body, head, snout, ears, tail, 4 legs
+function dog(col, ear, s = 1) { const g = grp(); g.scale.setScalar(s); const m = M(col), em = M(ear);
+  const b = mesh(new THREE.CapsuleGeometry(0.17, 0.36, 6, 12), m, 0, 0.36, 0, g, true); b.rotation.x = Math.PI / 2;
+  const head = grp(g); head.position.set(0, 0.56, 0.3); sph(0.16, m, 0, 0, 0, head, true); const sn = sph(0.08, m, 0, -0.04, 0.14, head, false); sn.scale.z = 1.3; sph(0.035, M('#1a1a22'), 0, -0.01, 0.24, head, false);
+  [-1, 1].forEach(sd => { sph(0.028, M('#1a1a22'), sd * 0.07, 0.04, 0.13, head, false); const e = sph(0.08, em, sd * 0.11, 0.1, -0.03, head, false); e.scale.set(0.5, 1.2, 0.8); e.rotation.z = sd * 0.5; });
+  const jaw = sph(0.06, M('#d9415e'), 0, -0.09, 0.12, head, false); jaw.scale.set(1, 0.4, 1);
+  const tail = grp(g); tail.position.set(0, 0.45, -0.3); const tm = mesh(new THREE.CapsuleGeometry(0.035, 0.22, 4, 8), m, 0, 0.12, 0, tail, false);
+  const legs = [[-0.09, 0.18], [0.09, 0.18], [-0.09, -0.2], [0.09, -0.2]].map(([x, z]) => { const l = grp(g); l.position.set(x, 0.3, z); mesh(new THREE.CapsuleGeometry(0.04, 0.2, 4, 8), m, 0, -0.15, 0, l, true); return l; });
+  return {g, head, tail, legs, jaw}; }
+const DOGS = [dog('#f2c14e', '#c98d34', 1.15), dog('#2b2540', '#4a4470', 0.95), dog('#fff4e6', '#c97a3a', 1.0), dog('#c97a3a', '#7a4a2a', 0.85)];
+const leashM = M('#ff4f8b');
+const leashes = DOGS.map(() => { const l = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 5), leashM, 0, -50, 0, scene, false); return l; });
+function seg(m, a, b) { _V.subVectors(b, a); const L = _V.length(); m.position.copy(a).addScaledVector(_V, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(v3(0, 1, 0), _V.normalize()); }
+// dogs pose: around (x, z), heading ry; mode 'walk' | 'bark' | 'run'
+function dogsAt(t, x, z, ry, mode, lookP = null) { DOGS.forEach((d, i) => { const g = d.g; g.visible = true; const ox = [-0.7, 0.2, 0.8, -0.2][i], oz = [0.5, 0.9, 0.2, -0.3][i];
+  let px = x + ox, pz = z + oz, rot = ry, sp = mode === 'run' ? 22 : 10;
+  if (mode === 'run') { const a = t * 6 + i * 1.6; px = x + Math.cos(a) * (1 + i * 0.25); pz = z + Math.sin(a) * (0.8 + i * 0.2); rot = -a; }
+  g.position.set(px, Math.abs(Math.sin(t * sp + i)) * (mode === 'bark' ? 0.06 : 0.03), pz); g.rotation.y = rot;
+  d.legs.forEach((l, k) => l.rotation.x = Math.sin(t * sp + i + (k % 2 ? 0 : Math.PI) + (k > 1 ? Math.PI : 0)) * (mode === 'bark' ? 0.15 : 0.6));
+  d.tail.rotation.z = Math.sin(t * 24 + i) * 0.6; d.tail.rotation.x = -0.5;
+  d.head.rotation.set(mode === 'bark' ? -0.7 : 0, 0, 0); d.jaw.position.y = -0.09 - (mode === 'bark' ? Math.max(0, Math.sin(t * 26 + i * 2)) * 0.06 : 0);
+  if (lookP) { g.updateMatrixWorld(true); } }); }
+function leashesTo(hand) { const hp = endW(hand); DOGS.forEach((d, i) => { if (!d.g.visible) { leashes[i].position.y = -50; return; } d.head.updateMatrixWorld(true); const c = d.head.localToWorld(v3(0, -0.12, -0.05)); seg(leashes[i], hp, c); }); }
+// newspaper (vendor) and phone props
+const paper = grp(); { const pt = canvasTex(256, 320, (g, w, h) => { g.fillStyle = '#f6f1e4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e1c2c'; g.font = '800 46px B'; g.textAlign = 'center'; g.fillText('DIARIO', w / 2, 56); g.fillRect(16, 70, w - 32, 5);
+  g.fillStyle = '#9a95a8'; for (let i = 0; i < 9; i++) g.fillRect(16 + (i % 2) * 120, 92 + Math.floor(i / 2) * 44, 104, 26); g.fillStyle = '#7fc8ff'; g.fillRect(136, 92, 104, 110); });
+  const pp = mesh(new THREE.PlaneGeometry(0.42, 0.54), new THREE.MeshStandardMaterial({map: pt, roughness: 1, side: THREE.DoubleSide}), 0, 0, 0, paper, false); }
+// kiosk (porteño newspaper stand)
+const kiosk = grp();
+{ const gm = M('#2f7d5c'); box(2.4, 2.1, 1.5, gm, 0, 1.15, 0, kiosk, true); box(2.9, 0.16, 2.1, M('#256a4c'), 0, 2.3, 0.2, kiosk, true); box(2.95, 0.36, 0.1, M('#ffd23f'), 0, 2.15, 1.27, kiosk, false);
+  const mags = ['#ff4f8b', '#4fd3ff', '#ffd23f', '#7ee06a', '#c58bff', '#ff8a3d', '#ffffff', '#3b6fd6'];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) { const m = box(0.34, 0.44, 0.03, M(mags[(r * 5 + c) % 8]), -0.84 + c * 0.42, 0.75 + r * 0.5, 0.78, kiosk, false); m.rotation.x = -0.12; }
+  mesh(new THREE.PlaneGeometry(2.6, 0.3), new THREE.MeshBasicMaterial({map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e1c2c'; g.font = '800 44px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DIARIOS · REVISTAS', w / 2, h / 2 + 2); })}), 0, 2.15, 1.33, kiosk, false); }
+// the phone: pink case, screen texture x1 / x2
+const PW = 0.18, PH = 0.36;
+function screenTex(x2) { return canvasTex(300, 600, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2b3170'); gr.addColorStop(1, '#141634'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ff8fb8'; g.beginPath(); g.arc(56, 70, 34, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 38px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', 56, 72);
+  g.textAlign = 'left'; g.font = '800 40px B'; g.fillText('MAMÁ', 104, 60); g.font = '700 24px B'; g.fillStyle = '#9fe8c0'; g.fillText('en línea', 106, 96);
+  g.fillStyle = '#3fbf7a'; crr(g, 16, 170, 268, 250, 34); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(44, 222); g.lineTo(84, 246); g.lineTo(44, 270); g.closePath(); g.fill();
+  for (let i = 0; i < 16; i++) { const hh = 10 + Math.abs(Math.sin(i * 1.7) + Math.sin(i * 0.6)) * 22; g.fillStyle = i < 5 ? '#ffffff' : 'rgba(255,255,255,.55)'; g.fillRect(104 + i * 10.5, 246 - hh / 2, 6, hh); }
+  g.fillStyle = '#fff'; g.font = '800 64px B'; g.textAlign = 'left'; g.fillText(x2 ? '3:51' : '7:42', 40, 360);
+  g.fillStyle = x2 ? '#ffd23f' : 'rgba(255,255,255,.3)'; crr(g, 190, 322, 84, 64, 32); g.fill(); g.fillStyle = x2 ? '#1e1c2c' : '#ffffff'; g.font = '800 42px B'; g.textAlign = 'center'; g.fillText(x2 ? '×2' : '×1', 232, 356);
+  g.fillStyle = 'rgba(255,255,255,.12)'; crr(g, 16, 450, 268, 90, 30); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '700 26px B'; g.fillText('¿Me escuchas, cariño?', w / 2, 497); }); }
+const SCR1 = screenTex(false), SCR2 = screenTex(true);
+function makePhone(scrT) { const g = grp(); mesh(RB(PW, PH, 0.024, 0.02), M('#ff5d8f'), 0, 0, 0, g, true); const s = mesh(new THREE.PlaneGeometry(PW * 0.9, PH * 0.92), new THREE.MeshBasicMaterial({map: scrT}), 0, 0, 0.0135, g, false); g.userData.scr = s; return g; }
+const phone = makePhone(SCR1);
+const BTN = v3((232 / 300 - 0.5) * PW * 0.9, (0.5 - 354 / 600) * PH * 0.92, 0.014);   // the ×2 pill, phone-local
+const headW = a => { a.head.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const endW = limb => { limb.end.updateMatrixWorld(true); return limb.end.localToWorld(v3(0, -0.06, 0)); };
+// phone at the right ear (screen outwards), right hand holding it
+function phoneToEar(a, k = 1) { a.head.updateMatrixWorld(true); const r = a.dims.headR, hc = a.dims.headR * 0.94;
+  const p = a.head.localToWorld(v3(r * 1.02, hc - 0.02, 0.06)); phone.position.copy(p); a.head.getWorldQuaternion(_Q); phone.quaternion.copy(_Q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0.25)));
+  a.armR.reach(a.head.localToWorld(v3(r * 1.05, hc - 0.22, 0.02))); a.handR.pose('grip'); phone.visible = true; }
+
+// ============================================================ DEATH + SOUL ============================================================
+fov(42); const death = makeDeath(scene, {fx, camera});
+const soulPhone = makePhone(SCR2); death.soul.add(soulPhone); soulPhone.position.set(0.47, 0.64, 0.08); soulPhone.rotation.set(0, 0.9, 0.2); soulPhone.scale.setScalar(1.25);
+{ const pt = mesh(new THREE.CapsuleGeometry(0.08, 0.32, 4, 10), M('#3b2216'), 0, 0.86, -0.36, death.soul, false); pt.rotation.x = 0.9; sph(0.06, M('#ffd23f'), 0, 0.92, -0.3, death.soul, false); }
+const halo = death.soul.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.3) < 1e-3);
+[0, 2.1, 4.2].forEach(a => { const s = mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({color: '#fff6c4'}), Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0, halo, false); s.scale.set(1, 1, 0.5); });
+const HITP = v3(0, 1.2, 0);
+const SOULP = v3(0.0, 5.0, 0.7);
+
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Si escuchas', 0, 1], ['los AUDIOS', 2, 3, Y]], [['a velocidad', 4, 5], ['x2', 6, 7, C]],
+  [['y te', 8, 9], ['CAE ENCIMA', 10, 11, O]], [['un', 12], ['ALTAVOZ', 13, 13, P]], [['de', 14], ['8 TONELADAS', 15, 16, Y]],
+  [['en el', 17, 18], ['OBELISCO', 19, 19, C]], [['de', 20], ['BUENOS AIRES,', 21, 22, C]],
+  [['hay un', 23, 24], ['100 %', 25, 27, P]], [['de', 28], ['probabilidades', 29, 29]], [['de que', 30, 31], ['te mueras.', 32, 33, P]],
+  [['Pero', 34], ['tranquilo...', 35, 35]], [['te mueres', 36, 37], ['el DOBLE', 38, 39, Y]], [['de', 40], ['RÁPIDO.', 41, 41, GR]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+let tapW = null, ffOn = false, crackScr = null;
+const extras = [tangoM, tangoW, vendor, walker];
+function hideExtras() { extras.forEach(a => { a.root.visible = false; a.root.scale.set(1, 1, 1); a.root.rotation.set(0, 0, 0); a.root.position.set(0, 0, 0); }); DOGS.forEach(d => d.g.visible = false); leashes.forEach(l => l.position.y = -50); paper.visible = false; kiosk.visible = false; }
+// background life (walk-bys, dancing); u = (possibly fast-forwarded) clock
+function tango(u, x, z, ry, mode) { [tangoM, tangoW].forEach(a => a.root.visible = true);
+  const c = Math.cos(ry), s = Math.sin(ry), P = (dx, dz) => v3(x + c * dx + s * dz, 0, z - s * dx + c * dz);
+  if (mode === 'dance') { const sp = 3.2, k = Math.sin(u * sp); tangoM.root.position.copy(P(-0.42 + 0.15 * k, 0)); tangoM.root.rotation.y = ry + Math.PI / 2 + 0.2 * Math.sin(u * sp * 0.5); tangoM.walk(u, {speed: 1.6, amp: 0.6});
+    tangoW.root.position.copy(P(0.42 + 0.15 * k, 0)); tangoW.root.rotation.y = ry - Math.PI / 2 + 0.2 * Math.sin(u * sp * 0.5); tangoW.walk(u + 0.4, {speed: 1.6, amp: 0.7});
+    tangoM.armR.reach(tangoW.root.localToWorld(v3(-0.05, 1.15, -0.12))); tangoW.armL.reach(tangoM.root.localToWorld(v3(0.05, 1.45, 0.12)));
+    tangoM.armL.reach(P(-0.05, 0.55).setY(1.55)); tangoW.armR.reach(P(0.05, 0.55).setY(1.55)); tangoM.handL.pose('grip'); tangoW.handR.pose('grip');
+    tangoM.face.set('determined', 1); tangoW.face.set('smug', 1); tangoM.lookAt(headW(tangoW), 0.6); tangoW.lookAt(headW(tangoM), 0.4); }
+  else { // the dip, frozen, both looking up in horror
+    const tr = Math.sin(u * 40) * 0.01; tangoM.root.position.copy(P(-0.38, 0)); tangoM.root.rotation.y = ry + Math.PI / 2 - 0.3; tangoM.stand(u); tangoM.crouch(0.35); tangoM.spine.rotation.x += 0.15;
+    tangoW.root.position.copy(P(0.38, 0.1)); tangoW.root.rotation.y = ry - Math.PI / 2 - 0.3; tangoW.stand(u); tangoW.spine.rotation.x -= 0.7 + tr; tangoW.legR.fk(-1.25, 0.1, 0.1); tangoW.legL.fk(0.15, -0.05, 0.5);
+    tangoM.armR.reach(tangoW.root.localToWorld(v3(0, 1.0, -0.35))); tangoM.armL.reach(P(-1.0, 0.35).setY(1.35)); tangoW.armL.reach(tangoM.root.localToWorld(v3(0.2, 1.62, 0.05))); tangoW.armR.fk(-0.4, 1.9, 0.2); tangoW.handR.pose('open'); tangoM.handL.pose('open');
+    const up = v3(x + 0.4, 14, z + 5); tangoM.lookAt(up, 0.95); tangoW.lookAt(up, 0.9); tangoM.face.set('panic', 1); tangoW.face.set('fear', 1); tangoW.face.tweak({mOpen: 0.7}); tangoM.face.tweak({sweat: 1}); }
+  tangoM.face.anim(u); tangoW.face.anim(u + 3); }
+function kioskAt(x, z, ry) { kiosk.visible = true; kiosk.position.set(x, 0, z); kiosk.rotation.y = ry; }
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0; hideExtras(); traffic(t); tapW = null; ffOn = t >= IMPACT; crackScr = null;
+  hero.root.visible = true; hero.root.scale.set(1, 1, 1); hero.root.rotation.order = 'XYZ'; hero.root.rotation.set(0, 0, 0); phone.visible = true; phone.userData.scr.material.map = t < TAP ? SCR1 : SCR2;
+  rig.visible = true; spk.visible = true; spk.scale.set(1, 1, 1); spkShadow.visible = false; cracks.visible = false; dust.forEach(d => d.position.y = -50); CLOUDS.forEach(c => c.visible = false); strapsWhole();
+  let cp, lk, f = 42, shake = 0;
+  if (t < S2) { // ---------------- S1 HOOK: over the phone, her finger taps ×2; the speaker hangs in the sky behind her ----------------
+    const zh = -2.2 + t * 0.35; hero.root.position.set(0, 0, zh); hero.root.rotation.y = -0.12; hero.walk(t, {speed: 1.1, amp: 0.35});
+    hero.root.updateMatrixWorld(true); phone.position.copy(hero.root.localToWorld(v3(0.06, 1.1, 0.56)));
+    cp = [-0.62, 1.3, zh + 2.65]; lk = [0.12, 1.48, zh]; f = 48;
+    phone.lookAt(v3(cp[0] * 0.55, cp[1] * 0.4 + 1.6 * 0.6, cp[2] * 0.6 + zh * 0.4)); phone.rotateZ(0.12);
+    hero.armR.reach(phone.localToWorld(v3(0.03, -PH * 0.32, -0.04))); hero.handR.pose('grip');
+    phone.updateMatrixWorld(true); const bw = phone.localToWorld(BTN.clone()), nrm = v3(0, 0, 1).applyQuaternion(phone.getWorldQuaternion(_Q));
+    const press = Math.exp(-Math.pow((t - TAP) / 0.06, 2)); phone.position.addScaledVector(nrm, -0.025 * press); hero.handR.pose('grip');
+    tapW = bw;
+    hero.lookAt(phone.position, 0.85); hero.face.set(t < TAP ? 'sleepy' : 'joy', 1); if (t >= TAP) hero.face.tweak({mOpen: 0.25 + 0.15 * Math.sin(t * 30)}); hero.face.anim(t);
+    hang(2.6, -45, 0.05 * Math.sin(t * 1.6)); sunAt(v3(0, 1.4, zh), 6, [-10, 22, 16]);
+    tango(t, 3.6, -10, 0.3, 'dance');
+  } else if (t < S3) { // ---------------- S2: walking toward camera, phone at the ear, grooving to the squeaky audio; Obelisco behind ----------------
+    const k = (t - S2) / (S3 - S2), zh = -3.6 + (t - S2) * 1.05; hero.root.position.set(0, 0, zh); hero.walk(t, {speed: 1.8}); phoneToEar(hero);
+    hero.head.rotation.z += Math.sin(t * 15) * 0.1; hero.lookAt(camera.position, 0.35); hero.face.set('joy', 1); hero.face.tweak({mOpen: 0.15}); hero.face.anim(t);
+    cp = [0.55, 1.5, zh + 4.4]; lk = [0.05, 2.35, zh - 12]; f = 46; hang(6, -38, 0.05 * Math.sin(t * 1.6)); sunAt(v3(0, 1, zh), 8, [-10, 22, 16]);
+    tango(t, 3.4, zh - 9, -0.4, 'dance'); walker.root.visible = true; walker.root.position.set(-2.8, 0, zh - 7 + (t - S2) * 1.2); walker.walk(t, {speed: 1.9}); walker.face.set('joy', 1); walker.face.anim(t); walker.lookAt(v3(-3, 0.3, zh - 5), 0.5);
+    dogsAt(t, -2.6, zh - 5.6 + (t - S2) * 1.2, 0, 'walk'); walker.armR.reach(walker.root.localToWorld(v3(0.32, 1.0, 0.45))); walker.handR.pose('grip'); leashesTo(walker.armR);
+  } else if (t < S4) { // ---------------- S3: low angle from the front: the 8 t speaker swaying above and behind her; creak ----------------
+    const k = (t - S3) / (S4 - S3), zh = -1.4 + (t - S3) * 0.6; hero.root.position.set(0, 0, zh); hero.walk(t, {speed: 1.8}); phoneToEar(hero);
+    hero.head.rotation.z += Math.sin(t * 15) * 0.1; hero.face.set('joy', 1); hero.face.tweak({mOpen: 0.2}); hero.face.anim(t); hero.lookAt(v3(2, 1.4, zh + 5), 0.4);
+    cp = [0.95, 0.55, zh + 3.4]; lk = [-0.25, lerp(6.0, 6.4, k), zh - 7]; f = 58; hang(0, zh - 7.5, 0.14 * Math.sin((t - S3) * 4.2 + 0.4)); sunAt(v3(0, 6, zh - 4), 14, [-10, 26, 16]); shake = 0.004;
+  } else if (t < S4b) { // ---------------- S4: the speaker itself at its height, 3/4, swaying; data card 8 T ----------------
+    const k = (t - S4) / (S4b - S4); hero.root.visible = false; phone.visible = false;
+    const a = 0.17 * Math.sin((t - S3) * 4.2 + 0.4); hang(0, -8, a);
+    cp = [lerp(9.8, 9.2, k), 10.4, lerp(0.6, 0.0, k)]; lk = [0.2, 12.9, -8]; f = 44; sunAt(v3(0, 12, -8), 10, [-10, 26, 16]);
+  } else if (t < S5) { // ---------------- S4b: ECU of the straps: they tear — ¡CRAC! — and the speaker drops out of frame ----------------
+    hero.root.visible = false; phone.visible = false; const q = t - SNAP;
+    const a = 0.17 * Math.sin((Math.min(t, SNAP) - S3) * 4.2 + 0.4); hang(0, -8, a);
+    const hq = Math.max(0, q - 0.2); if (q >= 0) { strapsTorn(q); spk.position.y -= 20 * hq * hq + 0.8 * hq; spk.rotation.z += 0.4 * hq; pend.position.y = PIV + 0.25 * Math.sin(q * 14) * Math.exp(-q * 4); }
+    else { const st = clamp((t - S4b) / 0.14); UP.forEach(u => u.m.scale.set(1 - 0.25 * st, 1 + 0.05 * st, 1)); LO.forEach(l => l.m.scale.set(1 - 0.25 * st, 1 + 0.05 * st, 1)); }
+    cp = [4.2, 14.0, -1.5]; lk = [0.0, 15.6 - 3.2 * Math.min(1, hq * 1.6), -8]; f = 40; sunAt(v3(0, 16, -8), 6, [-10, 26, 16]); shake = q >= 0 ? 0.06 * Math.exp(-q * 6) : 0.01;
+  } else if (t < S6) { // ---------------- S5: general, low and frontal: she walks toward us, the speaker plunges behind her, the Obelisco in the middle ----------------
+    const k = (t - S5) / (S6 - S5), zh = -0.9 + (t - S5) * 0.55; hero.root.position.set(0, 0, zh); hero.walk(t, {speed: 1.8}); phoneToEar(hero);
+    hero.head.rotation.z += Math.sin(t * 15) * 0.1; hero.lookAt(camera.position, 0.3); hero.face.set('joy', 1); hero.face.anim(t);
+    hang(0, -9, 0); strapsTorn(1.5); const fk = k; spk.position.set(lerp(-1.8, -0.6, fk), lerp(7.2, 3.4, fk * fk), lerp(-7, -4.4, fk)); spk.rotation.set(0.1 * fk, 0, -0.25 + 0.3 * fk);
+    rig.position.set(0, 0, -11); pend.rotation.z = 0; pend.position.y = PIV;
+    shadowAt(spk.position.x, spk.position.z + 1.0, spk.position.y, 0.5);
+    cp = [1.3, 0.8, zh + 7.4]; lk = [0.0, 4.3, zh - 6]; f = 58; sunAt(v3(0, 2, zh - 2), 12, [-10, 26, 16]);
+    tango(t, 3.7, zh - 2.6, -0.5, 'dance'); kioskAt(-4.3, zh - 4.5, 0.6);
+  } else if (t < S6b) { // ---------------- S6a: the tango couple frozen mid-dip, looking up in horror ----------------
+    hero.root.visible = false; phone.visible = false; hang(0, -9, 0); strapsTorn(1.5); spk.position.set(-1.2, 8.5, -4); spk.rotation.set(0.1, 0, 0.05);
+    tango(t, 3.0, 3.0, 0, 'dip');
+    cp = [3.0, 1.05, 10.4]; lk = [3.45, 2.0, 3.0]; f = 46; sunAt(v3(3, 1, 3), 6, [-10, 22, 16]); shake = 0.006;
+  } else if (t < S7) { // ---------------- S6b: the kiosk vendor drops his newspaper; the dog walker and his dogs look up, barking ----------------
+    hero.root.visible = false; phone.visible = false; hang(0, -9, 0); strapsTorn(1.5); spk.position.set(-1.5, 8.0, -4); spk.rotation.set(0.1, 0, 0.05);
+    const k = (t - S6b) / (S7 - S6b); kioskAt(-3.4, 3.2, 0.35);
+    vendor.root.visible = true; vendor.root.position.set(-2.95, 0, 4.3); vendor.root.rotation.y = 0.55; vendor.stand(t); vendor.spine.rotation.x -= 0.15; vendor.lookAt(v3(0, 12, 11), 0.95); vendor.face.set('surprise', 1); vendor.face.tweak({mOpen: 0.9}); vendor.face.anim(t);
+    vendor.armL.fk(-0.4, -1.25, 0.6); vendor.armR.fk(-0.5 + 0.2 * k, 1.25, 0.4); vendor.handR.pose('open'); vendor.handL.pose('open');
+    paper.visible = true; const pq = clamp((t - S6b - 0.05) / 0.6); paper.position.copy(endW(vendor.armR)).add(v3(0.25 * pq, -1.3 * pq * pq, 0.3 * pq)); paper.rotation.set(-0.4 - pq * 2, 0.5, pq * 2.5);
+    walker.root.visible = true; walker.root.position.set(-0.1, 0, 7.4); walker.root.rotation.y = 0.35; walker.stand(t); walker.spine.rotation.x -= 0.18; walker.lookAt(v3(1.5, 12, 12), 0.95); walker.face.set('fear', 1); walker.face.tweak({mOpen: 0.8, sweat: 1}); walker.face.anim(t + 2);
+    walker.armR.reach(walker.root.localToWorld(v3(0.35, 0.95, 0.5))); walker.handR.pose('grip'); walker.armL.fk(-0.4, -1.6, 0.9); walker.handL.pose('open');
+    dogsAt(t, 0.3, 8.3, -0.3, 'bark'); leashesTo(walker.armR);
+    cp = [1.0, 1.15, 12.6]; lk = [-1.4, 1.75, 5.2]; f = 44; sunAt(v3(-1, 1, 6), 8, [-10, 22, 16]); shake = 0.006;
+  } else if (t < S7b) { // ---------------- S7a: top-down drone: the square shadow grows around her; she finally looks up ----------------
+    const k = (t - S7) / (S7b - S7); hero.root.position.set(0, 0, 0); hero.root.rotation.y = 0.2; hero.stand(t); phoneToEar(hero); hero.spine.rotation.x -= 0.1;
+    hero.lookAt(v3(0, 20, 0.6), k > 0.25 ? 1 : 0.2); hero.face.set(k > 0.25 ? 'fear' : 'joy', 1); hero.face.anim(t);
+    spk.visible = false; spkShadow.visible = true; { const sk = lerp(0.18, 0.95, Math.pow(k, 1.4)); spkShadow.position.set(0, 0.12, 0); spkShadow.scale.set(5.2 * sk, 4.0 * sk, 1); spkShadow.material.opacity = lerp(0.35, 0.9, k); }
+    walker.root.visible = true; walker.root.position.set(-2.2 - k * 2.4, 0, 2.6 + k * 1.5); walker.root.rotation.y = -1.0; walker.walk(t, {speed: 2.6, run: 1}); walker.face.set('panic', 1); walker.face.anim(t);
+    dogsAt(t, -1.5 - k * 2.6, 2.2 + k * 1.6, -1.0, 'walk'); walker.armR.reach(walker.root.localToWorld(v3(0.32, 1.0, 0.5))); leashesTo(walker.armR);
+    tango(t, 2.6 + k * 1.2, -2.2 - k * 0.8, 0.4, 'dip');
+    cp = [0.12, lerp(6.4, 6.0, k), 0.6]; lk = [0, 0, 0.1]; f = 50; sunAt(v3(0, 0, 0), 8, [-3, 30, 3]);
+  } else if (t < S8) { // ---------------- S7b: CU from below: she looks up, too late; the speaker's belly «8 T» fills the sky ----------------
+    const k = (t - S7b) / (S8 - S7b); hero.root.position.set(0, 0, 0); hero.root.rotation.y = 0; hero.stand(t); phoneToEar(hero); hero.spine.rotation.x -= 0.22;
+    hero.lookAt(v3(0, 12, 0.6), 1); hero.face.set('panic', 1); hero.face.tweak({mOpen: 0.9, sweat: 1}); hero.face.anim(t);
+    spk.position.set(0.1, lerp(5.8, 4.0, k), -0.3); spk.rotation.set(0.05, 0.1, 0.03); shadowAt(0, 0, spk.position.y, 0.85);
+    cp = [0.35, 0.5, 2.3]; lk = [0.0, 2.9, -0.35]; f = 70; sunAt(v3(0, 1.5, 0), 6, [-8, 24, 14]); shake = 0.01;
+  } else { // ---------------- S8 / S9 / S10 / S10b ----------------
+    const u = ff(t); rig.visible = false; strapsTorn(1.5 + (u - S8) * 0.5, 0.8);
+    if (t < IMPACT) { const k = clamp((t - S8) / (IMPACT - S8)), yb = 4.6 * (1 - k * k); spk.position.set(0, yb, 0); spk.rotation.set(0, 0.25, 0.02 * (1 - k));
+      hero.root.position.set(0, 0, 0); hero.root.rotation.y = 0.5; hero.stand(t); phoneToEar(hero); hero.armL.fk(-2.4, -0.5, 0.6); hero.handL.pose('open'); hero.lookAt(v3(0, 10, 0), 1); hero.face.set('panic', 1); hero.face.tweak({mOpen: 1}); hero.face.anim(t);
+      const sq = clamp(yb / hero.dims.height); if (sq < 1) { hero.root.scale.set(1 + (1 - sq) * 0.6, sq, 1 + (1 - sq) * 0.6); }
+      shadowAt(0, 0, yb, 0.9);
+    } else { // flattened: only her sneakers stick out; the speaker squashes and settles (at x2)
+      const q = u - IMPACT; spk.position.set(0, 0, 0); spk.rotation.set(0, 0.25, 0); const sb = Math.exp(-q * 5) * Math.cos(q * 20); spk.scale.set(1 + 0.08 * sb, 1 - 0.12 * sb, 1 + 0.08 * sb);
+      hero.root.position.set(1.3, 0.05, 3.07); hero.root.rotation.order = 'YXZ'; hero.root.rotation.set(-Math.PI / 2, 0.25, 0); hero.stand(0); hero.root.scale.set(1.35, 1, 0.22);
+      hero.legL.fk(0, -0.42, 0); hero.legR.fk(0, 0.42, 0); hero.face.set('dead', 1); hero.face.anim(t); phone.visible = false;
+      cracks.visible = true; cracks.position.set(0, 0.11, 0); cracks.rotation.z = 0.25;
+      dust.forEach((d, i) => { const a = i / 12 * Math.PI * 2, r = 2.6 + q * 6 * (0.8 + rnd(i) * 0.4); if (q > 1.3) return; d.position.set(Math.cos(a) * r, 0.4 + q * 1.2 * rnd(i + 3), Math.sin(a) * r * 0.8); d.scale.setScalar(0.35 + q * 0.8); d.material.opacity = 0.7 * (1 - q / 1.3); });
+    }
+    if (t < S9) { // S8: side 3/4, it lands
+      cp = [7.4, 2.3, 11.2]; lk = [0.5, 2.5, 0.6]; f = 44; sunAt(v3(0, 2, 0), 9, [-10, 26, 16]); shake = t > IMPACT ? 0.1 * Math.exp(-(t - IMPACT) * 6) : 0.01;
+      tango(u, 4.6, -3.6, -0.3, t < IMPACT ? 'dip' : 'dance'); kioskAt(-5.6, -2.8, 0.7);
+    } else if (t < S10) { // S9: «Pero tranquilo»: soul pops out at x2, the street keeps going at x2 around it
+      const k = (t - S9) / (S10 - S9); cp = [lerp(6.8, 6.2, k), 3.0, lerp(13.4, 12.6, k)]; lk = [0.3, lerp(4.6, 5.4, k), 0]; f = 46; sunAt(v3(0, 2, 0), 10, [-10, 26, 16]);
+      tango(u, 4.4, -2.8, -0.3, 'dance'); kioskAt(-5.8, -2.4, 0.7);
+      vendor.root.visible = true; vendor.root.position.set(-4.2, 0, -0.6); vendor.root.rotation.y = 0.5; vendor.stand(u); vendor.armR.fk(-0.4, 2.4 + Math.sin(u * 22) * 0.4, 0.6); vendor.handR.pose('open'); vendor.face.set('smug', 1); vendor.face.anim(u); vendor.lookAt(camera.position, 0.5);
+      walker.root.visible = true; walker.root.position.set(-3.0, 0, 3.2); walker.root.rotation.y = 0.4 + Math.sin(u * 3) * 0.6; walker.stand(u); walker.armR.reach(walker.root.localToWorld(v3(0.35, 1.0, 0.45))); walker.handR.pose('grip'); walker.face.set('dizzy', 1); walker.face.anim(u);
+      dogsAt(u, -2.4, 3.6, 0, 'run'); leashesTo(walker.armR);
+    } else if (t < S10b) { // S10: telephoto from below: the soul shoots up past the tip of the Obelisco
+      hero.root.visible = false; spk.visible = false; cracks.visible = false;
+      cp = [2.0, 2.0, 34]; lk = [0, 0, 0]; f = 17; sunAt(v3(0, 12, 0), 10, [-10, 26, 16]);
+    } else { // S10b: CU of the soul in the sky, clouds rushing down at x2, still listening to mum
+      hero.root.visible = false; spk.visible = false; cracks.visible = false;
+      cp = [0, 0, 0]; lk = [0, 0, 0]; f = 40;
+    }
+  }
+  // ---------------- death + soul (x2 clock) ----------------
+  if (!(t >= IMPACT - 0.02 && t < RE)) death.update(-10, 0, HITP);
+  // soul position for the sky shots (decided before the camera)
+  let soulY = null;
+  if (t >= S10 && t < S10b) soulY = 9.6 + (t - S10) * 13;
+  if (t >= S10b && t < RE) soulY = 40 + (t - S10b) * 6;
+  if (soulY !== null) { if (t >= S10b) { cp = [1.4, soulY + 0.4, 6.8]; lk = [0.1, soulY + 1.5, 0]; }
+    else { lk = [0, soulY + 0.6, 0]; }
+    CLOUDS.forEach((c, i) => { c.visible = t >= S10b; const sp = 24, yy = soulY - 8 + ((i * 7.3 - (ff(t) - IMPACT) * sp) % 42 + 42) % 42 - 14; c.position.set((i % 2 ? 1 : -1) * (5.5 + rnd(i) * 4), yy, -12 - rnd(i + 4) * 8); c.scale.setScalar(0.8); }); }
+  fov(f); setCam(camera, cp, lk, shake, t);
+  if (t >= IMPACT - 0.02 && t < RE) { const u = ff(t);
+    death.update(u, IMPACT, HITP, {word: '¡BUUM!', color: '#ffd21a', soulStart: IMPACT + 0.5, soulPos: SOULP, punch: 0.15, wordAt: [430, 690], wordScale: 0.78, ring: false});
+    const rr = camera.fov / 42; fov(f * rr);
+    const sq = u - IMPACT - 0.5; if (sq >= 0) { death.soul.scale.multiplyScalar(1.6); if (halo) { halo.rotation.z = sq * 14; halo.rotation.y = Math.sin(sq * 9) * 0.25; }
+      if (soulY !== null) { death.soul.position.set(0.0 + Math.sin(sq * 3) * 0.2, soulY, 0); death.soul.rotation.y = Math.atan2(camera.position.x - death.soul.position.x, camera.position.z - death.soul.position.z) - 0.35; }
+      soulPhone.rotation.z = 0.2 + Math.sin(u * 9) * 0.08; } }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.1) return; const a = 1 - q / 0.1; fx.save(); fx.globalAlpha = 0.5 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#d9ecff'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, 'rgba(10,18,52,.55)'); g.addColorStop(0.6, 'rgba(10,18,52,.18)'); g.addColorStop(1, 'rgba(10,18,52,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 620); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }
+function ripple(t) { if (!tapW || t < TAP || t > TAP + 0.4) return; const [x, y] = proj(tapW), q = (t - TAP) / 0.4; fx.save(); fx.strokeStyle = `rgba(255,236,120,${1 - q})`; fx.lineWidth = 10 * (1 - q) + 2; fx.beginPath(); fx.arc(x, y, 30 + q * 150, 0, 7); fx.stroke();
+  fx.beginPath(); fx.arc(x, y, 14 + q * 80, 0, 7); fx.stroke(); fx.restore(); }
+// mini audio card: AUDIO DE MAMÁ  7:42 (crossed) -> 3:51
+function audioCard(t, t0, t1, x, y, s = 1) { if (t < t0 || t > t1) return; const p = clamp((t - t0) / 0.2), a = clamp((t1 - t) / 0.14), sc = easeOutBack(p) * a * s; fx.save(); fx.translate(x, y); fx.scale(sc, sc); fx.rotate(-0.03);
+  const w = 470, h = 196; fx.fillStyle = 'rgba(8,6,30,.45)'; crr(fx, -w / 2 + 10, -h / 2 + 14, w, h, 30); fx.fill(); fx.fillStyle = '#171a45'; crr(fx, -w / 2, -h / 2, w, h, 30); fx.fill(); fx.lineWidth = 8; fx.strokeStyle = '#ffffff'; crr(fx, -w / 2, -h / 2, w, h, 30); fx.stroke();
+  fx.fillStyle = '#ff8fb8'; fx.beginPath(); fx.arc(-w / 2 + 58, -h / 2 + 56, 30, 0, 7); fx.fill(); fx.fillStyle = '#fff'; fx.font = '800 34px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('M', -w / 2 + 58, -h / 2 + 58);
+  fx.textAlign = 'left'; fx.font = '800 36px B'; fx.fillText('AUDIO DE MAMÁ', -w / 2 + 104, -h / 2 + 58);
+  for (let i = 0; i < 9; i++) { const hh = 10 + Math.abs(Math.sin(i * 1.3 + t * 26)) * 30; fx.fillStyle = '#3fe08a'; fx.fillRect(-w / 2 + 34 + i * 13, 40 - hh / 2, 7, hh); }
+  fx.font = '800 50px B'; fx.fillStyle = '#9a95c8'; fx.fillText('7:42', -w / 2 + 170, 44); const sw = clamp((t - t0 - 0.25) / 0.2); fx.strokeStyle = '#ff4d5e'; fx.lineWidth = 8; fx.beginPath(); fx.moveTo(-w / 2 + 164, 42); fx.lineTo(-w / 2 + 164 + 112 * sw, 42); fx.stroke();
+  if (sw >= 1) { fx.fillStyle = '#ffffff'; fx.fillText('→', -w / 2 + 290, 44); fx.fillStyle = '#ffd21a'; fx.fillText('3:51', -w / 2 + 344, 44); } fx.restore(); }
+function crac(t, t0) { const q = t - t0; if (q < 0 || q > 0.55) return; const p = clamp(q / 0.1), out = clamp((0.55 - q) / 0.15), s = easeOutBack(p) * out; fx.save(); fx.translate(760, 1180); fx.rotate(0.12); fx.scale(s, s);
+  fx.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, r = i % 2 ? 130 : 200; fx.lineTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 0.75); } fx.closePath(); fx.fillStyle = '#ffd21a'; fx.fill(); fx.lineWidth = 12; fx.strokeStyle = '#1a1a2e'; fx.stroke();
+  fx.font = '800 104px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = 16; fx.lineJoin = 'round'; fx.strokeText('¡CRAC!', 0, 8); fx.fillStyle = '#ff3d3d'; fx.fillText('¡CRAC!', 0, 8); fx.restore(); }
+function ffBadge(t) { if (t < IMPACT + 0.03 || t >= RE) return; const p = clamp((t - IMPACT - 0.03) / 0.15), s = easeOutBack(p); fx.save(); fx.translate(W - 44, 150); fx.scale(s, s);
+  const blink = Math.sin(t * 14) > -0.3; fx.font = '800 64px B'; const txt = '▶▶ x2', w = fx.measureText(txt).width + 64; fx.fillStyle = 'rgba(8,6,30,.45)'; crr(fx, -w + 8, -46 + 10, w, 92, 24); fx.fill();
+  fx.fillStyle = '#171a45'; crr(fx, -w, -46, w, 92, 24); fx.fill(); fx.lineWidth = 7; fx.strokeStyle = '#ffd21a'; crr(fx, -w, -46, w, 92, 24); fx.stroke();
+  fx.fillStyle = blink ? '#ffd21a' : '#fff4b0'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(txt, -w / 2, 4); fx.restore(); }
+function vhs(t) { if (t < IMPACT + 0.1 || t >= RE) return; fx.save(); for (let i = 0; i < 3; i++) { const y = ((t * 900 + i * 640) % (H + 200)) - 100; fx.fillStyle = 'rgba(255,255,255,0.10)'; fx.fillRect(0, y, W, 18 + i * 6); fx.fillStyle = 'rgba(10,10,40,0.08)'; fx.fillRect(0, y + 26, W, 6); } fx.restore(); }
+function overlays(t) {
+  topShade();
+  ripple(t);
+  whip(t - S2, 1); whip(t - S3, -1); whip(t - S5, 1); whip(t - S6, -1); whip(t - S6b, 1); whip(t - S7, -1); whip(t - S8, 1); whip(t - S10, -1);
+  audioCard(t, S2 + 0.05, S3 - 0.02, 285, 540, 0.95);
+  if (t >= S3 && t < S4) darkPill(fx, t, S3, S4, 'AV. 9 DE JULIO · BUENOS AIRES', {x: 330, y: 1440, dot: '#c58bff'});
+  dataCard(fx, t, ws(13), S4b + 0.05, 8, {label: 'ALTAVOZ', unit: 'T', sub: '= 8.000 KG', from: 0, dur: 0.55, x: 330, y: 1330, size: 140});
+  crac(t, SNAP);
+  if (t >= S5 && t < S6) darkPill(fx, t, S5 + 0.05, S6, 'OBELISCO · 67,5 m', {x: 44, y: 1440, dot: '#ffd21a'});
+  dataCard(fx, t, S6b, S7b - 0.02, 100, {label: 'PROBABILIDAD', unit: '%', from: 0, dur: 0.5, x: 330, y: 570, color: '#ff4d5e', size: 120});
+  ffBadge(t); vhs(t);
+  ctaBanner(fx, t, CTA0, RE - 0.02, 'Sígueme para más datos raros');
+}
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: t => draw2(t >= RE ? (t - RE) * 0.4 : t),
+  after: t => { overlays(t >= RE ? (t - RE) * 0.4 : t); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bandoneon.mp3', t: 0.0, v: 0.15, trim: SNAP + 0.02},
+  {f: 'sfx/traffic.mp3', t: 0.0, v: 0.13, fadeOut: [4.4, 0.6]},
+  {f: 'sfx/traffic.mp3', t: 4.7, v: 0.09, trim: IMPACT - 4.7, fadeOut: [IMPACT - 5.0, 0.3]},
+  {f: 'sfx/tap.mp3', t: TAP - 0.21, v: 0.3},
+  {f: 'sfx/chipmunk.mp3', t: TAP + 0.02, v: 0.11, trim: S4 - TAP, fadeOut: [S4 - TAP - 0.4, 0.4]},
+  {f: 'sfx/creak.mp3', t: S3 + 0.05, v: 0.22},
+  {f: 'sfx/snap.mp3', t: SNAP - 0.01, v: 2.4},
+  {f: 'sfx/whoosh.mp3', t: SNAP + 0.25, v: 0.2},
+  {f: 'sfx/gasp.mp3', t: S6, v: 0.16},
+  {f: 'sfx/dogs.mp3', t: S6b, v: 0.16},
+  {f: 'sfx/whoosh.mp3', t: S7b - 0.2, v: 0.24, fadeOut: [1.0, 0.3]},
+  {f: 'sfx/impact.mp3', t: IMPACT - 0.03, v: 0.5, trim: 0.46, fadeOut: [0.3, 0.16]},
+  {f: 'sfx/impact.mp3', t: IMPACT + 0.43, v: 0.08, skip: 0.46, trim: 1.4, fadeOut: [0.9, 0.5]},
+  {f: 'sfx/ffwd.mp3', t: IMPACT + 0.12, v: 0.16, trim: 1.6, fadeOut: [1.2, 0.4]},
+  {f: 'sfx/bandoneon_x2.mp3', t: IMPACT + 0.35, v: 0.13, trim: RE - IMPACT - 0.35, fadeOut: [RE - IMPACT - 0.6, 0.25]},
+  {f: 'sfx/chipmunk.mp3', t: S10b, v: 0.06, skip: 0.6, trim: RE - S10b, fadeOut: [RE - S10b - 0.3, 0.3]},
+  {f: 'sfx/choir.mp3', t: S10 - 0.05, v: 0.11, fadeOut: [1.8, 0.5]},
+  {f: 'sfx/bandoneon.mp3', t: RE, v: 0.15, trim: END - RE},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

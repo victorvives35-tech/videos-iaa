@@ -1,0 +1,20 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si escuchas los audios a velocidad por dos y te cae encima un altavoz de ocho toneladas en el Obelisco de Buenos Aires, hay un cien por cien de probabilidades de que te mueras.",
+  "t0": 0.0,
+  "t1": 9.375,
+  "w0": 0,
+  "w1": 33
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[deadpan] Pero tranquilo... te mueres el doble de rápido.",
+  "t0": 9.775,
+  "t1": 12.69,
+  "w0": 34,
+  "w1": 41
+ }
+]
