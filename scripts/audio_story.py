@@ -7997,9 +7997,9 @@ def score_keiko():
             "end": dict(pad=1, solo=1), "end2": dict(pad=1, solo=1, harp=0.7), "end3": dict(pad=1, solo=1, harp=1, bass=0.8)}
     calliope = {"pool": dict(pipe=1, tuba=1, pah=1, glk=0.8), "pool2": dict(pipe=1, tuba=1, pah=1), "pool3": dict(pipe=0.9, tuba=1, pah=1, drum=0.6),
                 "skin": dict(pipe=0.8, pah=0.8), "shoot": dict(pipe=1, tuba=1, pah=1, drum=1), "shoot2": dict(pipe=1, tuba=1, pah=1, drum=1, glk=0.8)}
-    trail = {"plane": dict(pad=1, ost=1, horn=1, timp=0.9), "oregon": dict(pad=1, horn=1, glk=0.8),
+    trail = {"plane": dict(pad=1, ost=1, horn=1, timp=0.9), "oregon": dict(pad=0.75, horn=0.7, glk=0.7),
              "iceland": dict(pad=1, ost=1, horn=1, timp=1, snare=0.8, cym=0.6), "pen": dict(pad=1, horn=0.9, glk=0.8),
-             "boat": dict(pad=1, ost=1, horn=1, timp=0.8), "free": dict(pad=0.8)}
+             "boat": dict(pad=0.8, ost=0.8, horn=0.75, timp=0.7), "free": dict(pad=0.8)}
     heist = {"cost": dict(bass=1, vib=1, keys=0.8)}
     sunset = {"swim": dict(pad=1, harp=1, solo=1, bass=0.8), "norway": dict(pad=1, harp=1, solo=1, bass=0.8, glk=0.6),
               "search": dict(pad=1, harp=1)}
