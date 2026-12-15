@@ -489,7 +489,8 @@ function makePlane({ jet = false, col = '#eceef2', col2 = '#c8ccd4', s = 1 } = {
   const nose = outline(mesh(new THREE.SphereGeometry(R, 28, 18, 0, PI * 2, 0, PI / 2), m1), 0.06); nose.rotation.x = PI / 2; nose.scale.set(1, 1.15, 1); nose.position.z = L * 0.37; nose.position.y = -0.15; g.add(nose);
   const tailc = outline(mesh(new THREE.CylinderGeometry(R, R * 0.35, L * 0.34, 28), m1), 0.06); tailc.rotation.x = -PI / 2 + 0.1; tailc.position.set(0, R * 0.42, -L * 0.4); g.add(tailc);
   // cockpit windows, a belly stripe
-  for (let i = -2; i <= 2; i++) { const w = box(0.9, 0.5, 0.2, glass, i * 0.95, R * 0.62, L * 0.4 + 0.6 - Math.abs(i) * 0.35, 0.02); w.rotation.x = -0.6; g.add(w); }
+  { const ws = outline(mesh(new THREE.SphereGeometry(R * 1.012, 24, 6, PI * 1.5 - 0.62, 1.24, 0.6, 0.36), glass, { cast: false }), 0.03); ws.rotation.x = PI / 2; ws.scale.set(1, 1.15, 1); ws.position.set(0, -0.15, L * 0.37); g.add(ws);
+    for (const a of [-0.32, 0, 0.32]) { const fr = mesh(new THREE.SphereGeometry(R * 1.016, 2, 6, PI * 1.5 + a - 0.02, 0.04, 0.6, 0.36), m1, { cast: false }); fr.rotation.x = PI / 2; fr.scale.set(1, 1.15, 1); fr.position.set(0, -0.15, L * 0.37); g.add(fr); } }
   { const st = mesh(new THREE.CylinderGeometry(R * 1.005, R * 1.005, L * 0.62, 28, 1, true, PI * 0.62, PI * 0.76), m2, { cast: false }); st.rotation.x = PI / 2; st.position.z = L * 0.06; g.add(st); }
   // the wing on top, the engines
   const span = jet ? 52 : 40, chord = jet ? 6.5 : 4.6;
@@ -808,9 +809,15 @@ export async function build(ctx) {
     for (let z = -58; z < 19; z += 2.5) { if (z > -25 && z < -15) continue; se.add(cylM(0.05, 0.05, 1.1, '#e8e4dc', 61, 4.55, z, 0.006)); }
     for (const [z0, z1] of [[-58, -25], [-15, 19]]) { const r = cylM(0.04, 0.04, z1 - z0, '#e8e4dc', 61, 5.05, (z0 + z1) / 2, 0.005); r.rotation.x = PI / 2; se.add(r); }
     for (const z of [-30, -10]) { se.add(cylM(0.08, 0.1, 3, '#3a3a42', 62, 5.5, z, 0.008)); se.add(ball(0.25, glowMat('#ffe0a0'), 62, 7.1, z, 0.008)); }
-    // the rocky point (x -40, z 30): dark rocks with a flat top at y 1.2
-    for (let i = 0; i < 9; i++) { const c = crag(1.6 + 1.4 * hash(i, 5), i % 2 ? '#4a4648' : '#3a3638', 60 + i, { sy: 0.7 }); c.position.set(-40 + (hash(i, 6) - 0.5) * 7, -0.4, 31 + (hash(i, 7) - 0.3) * 5); se.add(c); }
-    se.add(box(2.4, 0.5, 2.0, '#4a4648', -40, 0.95, 31, 0.03));
+    // the film's farewell (end4) is on a sandy beach (x -40, z 35): a low spit of sand sloping into the sea (waterline z ~29.8),
+    // driftwood, dune grass, shells; no rocks, no jetty
+    { const sand = ball(1, '#e2c08a', -40.5, -1.4, 35, 0.02); sand.scale.set(13, 2.0, 7); se.add(sand);
+      const dune = ball(1, '#d6b27a', -43.5, -0.9, 39.5, 0.02); dune.scale.set(9, 2.0, 5); se.add(dune);
+      const sandY = (x, z) => { const dz = (z - 35) / 7, dx = (x + 40.5) / 13; return -1.4 + 2.0 * Math.sqrt(Math.max(0, 1 - dx * dx - dz * dz)); };
+      for (const [x, z, l, r] of [[-42.6, 31.8, 2.4, 0.5], [-36.6, 33.0, 1.6, -0.7], [-44.5, 33.4, 1.9, 1.2]]) { const w = cylM(0.11, 0.08, l, '#9a7a58', x, sandY(x, z) + 0.06, z, 0.012, 8); w.rotation.set(0, r, PI / 2); se.add(w); }
+      for (let i = 0; i < 22; i++) { const x = -48 + 7.5 * hash(i, 71), z = 33.6 + 4.5 * hash(i, 72), g = mesh(new THREE.ConeGeometry(0.07, 0.55 + 0.35 * hash(i, 73), 4), toonMat(i % 3 ? '#8a9a4a' : '#a4a85a'));
+        const dz = (z - 35) / 7, dx = (x + 40.5) / 13, h = 1 - dx * dx - dz * dz; if (h < 0.1) continue; g.position.set(x, -1.4 + 2.0 * Math.sqrt(h) + 0.22, z); g.rotation.set(0.25 * (hash(i, 74) - 0.5), 0, 0.3 * (hash(i, 75) - 0.5)); se.add(g); }
+ }
   }
 
   // ================================================================ B. the amusement park in Mexico City, 1985-1995: a small concrete tank (18 x 9 m, faded tiles, water
@@ -819,7 +826,7 @@ export async function build(ctx) {
   // Night (1996): lamps, floodlights, the yellow crane and the transport crate. The film crew (1993): jib, HMIs, chair.
   const pk = G.park;
   const POOL = { x: 9, z: 4.5, y: -0.45, floor: -5.0 };
-  let poolWater, poolTex, wheel, coaster, coasterCars = [], drum, thermD, crewG, nightG, craneG, craneBoom, hmiA, hmiB, jibG, chairG, beamA, beamB, floodA, floodB, nightLamps = [], crateTruck;
+  let poolWater, poolTex, wheel, coaster, coasterCars = [], drum, thermD, crewG, nightG, craneG, craneBoom, hmiA, hmiB, hmiT, beamT, jibG, chairG, beamA, beamB, floodA, floodB, nightLamps = [], crateTruck;
   {
     const ct = (rx, ry) => rtex(256, 256, concreteDraw('#d8ccb8', 5), rx, ry);
     for (const [w, d, x, z] of [[140, 64, 0, -36.5], [140, 64, 0, 36.5], [61, 9.0, -39.5, 0], [61, 9.0, 39.5, 0]]) pk.add(flat(w, d, toonMat('#ffffff', { map: ct(w / 8, d / 8) }), x, 0, z));
@@ -915,6 +922,8 @@ export async function build(ctx) {
     hmiA = hmi(); aimH(hmiA, -7.5, 6.4, [-1, 0, 2]); crewG.add(hmiA); hmiB = hmi(); aimH(hmiB, 8.6, 7.2, [-1, 0, 2]); crewG.add(hmiB);
     beamA = K.shaft(crewG, { from: [-7.5, 2.6, 6.4], to: [-1, -0.4, 2], r0: 0.3, r1: 1.8, color: '#fff4e0', opacity: 0.08 }); beamB = K.shaft(crewG, { from: [8.6, 2.6, 7.2], to: [-1, -0.4, 2], r0: 0.3, r1: 1.8, color: '#fff4e0', opacity: 0.07 });
     chairG = directorChair(); chairG.position.set(7.0, 0, 9.0); chairG.rotation.y = 2.6; crewG.add(chairG);
+    // a third HMI only for the crane-up in «title»: in the near foreground as the camera rises, its beam on Keiko
+    hmiT = hmi(); aimH(hmiT, 3.45, 6.85, [0.9, -0.4, 1.0]); crewG.add(hmiT); beamT = K.shaft(crewG, { from: [3.45, 2.6, 6.85], to: [0.9, -0.4, 1.0], r0: 0.25, r1: 1.6, color: '#fff4e0', opacity: 0.07 });
     { const mon = new THREE.Group(); mon.position.set(6.0, 0, 9.6); mon.rotation.y = 2.8; crewG.add(mon); mon.add(box(0.6, 0.9, 0.5, '#3a3a42', 0, 0.45, 0, 0.01)); mon.add(box(0.5, 0.4, 0.4, '#2a2a30', 0, 1.1, 0, 0.01)); const scr = plane(0.42, 0.3, glowMat('#6ab8d8'), 0, 1.12, 0.21); mon.add(scr); }
     const cable = (pts) => { const cv = new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, 0.03, z))); crewG.add(mesh(new THREE.TubeGeometry(cv, 30, 0.025, 6, false), toonMat('#151515'), { cast: false })); };
     cable([[-7.5, 6.4], [-5, 8.5], [0, 9.5], [6, 9.6]]); cable([[8.6, 7.2], [7.5, 8.6], [6.2, 9.4]]); cable([[4.0, 7.0], [5.0, 8.4], [6.0, 9.5]]);
@@ -1182,7 +1191,7 @@ export async function build(ctx) {
   // the net, the keepers' hut), puffins; the airfield on the island (x 400) with a crowd waving
   const by = G.bay;
   const seaL = makeSea(by, { size: 360, seg: 120, deep: '#1e4a68', light: '#3a7096', foam: 'rgba(255,255,255,0.6)', farCol: '#5a7a90', rep: 26 });
-  let penRing, penHut, rib, jetLand, runwayCrowd, airG;
+  let penRing, penHut, rib, jetLand, runwayCrowd, airG; const bayStacks = [];
   const AIR = V(400, 0, 0);
   {
     K.clouds(by, 12, { n: 16, color: '#f4f6fa', glow: '#d8dce4', y: 60, dist: 320 });
@@ -1190,7 +1199,7 @@ export async function build(ctx) {
     // the bay: cliffs around three sides (open to +z), the island's volcano behind
     for (let i = 0; i < 12; i++) { const a = -PI * 0.05 - i / 11 * PI * 1.1, R = 52 + 10 * hash(i, 101); cliff(Math.cos(a) * R, Math.sin(a) * R * 0.85, 16 + 8 * hash(i, 102), 1.4, 400 + i); }
     { const v = mesh(new THREE.ConeGeometry(70, 60, 32), toonMat('#7a4a3a')); v.position.set(-40, 10, -170); by.add(outline(v, 0.1)); }
-    for (let i = 0; i < 4; i++) { const s = crag(6 + 4 * hash(i, 103), '#3a3236', 450 + i, { sy: 1.6 }); s.position.set(-60 + i * 40, 0, 70 + 20 * hash(i, 104)); by.add(s); }
+    for (let i = 0; i < 4; i++) { const s = crag(6 + 4 * hash(i, 103), '#3a3236', 450 + i, { sy: 1.6 }); s.position.set(-60 + i * 40, 0, 70 + 20 * hash(i, 104)); by.add(s); bayStacks.push(s); }
     // the pen: a ring of black floats (instanced balls) and a plank walkway, stanchions, the net below, the hut on a platform
     penRing = new THREE.Group(); by.add(penRing);
     const R = 12, nF = 60, fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 12, 8), toonMat('#1e1e22'), nF), m4 = new THREE.Matrix4();
@@ -1210,7 +1219,13 @@ export async function build(ctx) {
     rib = makeRib(); by.add(rib);
     // the airfield (x 400): green ground, the grey runway, a fence, a little terminal, the crowd waving
     airG = new THREE.Group(); airG.position.copy(AIR); by.add(airG);
-    airG.add(flat(600, 300, toonMat('#ffffff', { map: rtex(256, 256, grassDraw('#5a9a4a'), 60, 30) }), 0, 0.6, 0));
+    airG.add(flat(600, 230, toonMat('#ffffff', { map: rtex(256, 256, grassDraw('#5a9a4a'), 60, 23) }), 0, 0.6, -35));
+    // the island's south coast beyond the crowd (z > 80): green-topped cliffs with gaps, the sea, and the volcano rising out of it
+    airG.add(flat(700, 620, toonMat('#2e6890'), 130, 0.3, 390));
+    for (let i = 0; i < 5; i++) { const x = -125 + i * 24 + 8 * hash(i, 121), z = 52 + 18 * hash(i, 122), r = 12 + 8 * hash(i, 123);
+      const c = crag(r, '#3a3236', 480 + i, { sy: 1.4, th: 0.08 }); c.position.set(x, 0, z); airG.add(c); const g2 = crag(r * 0.92, '#5a9a4a', 530 + i, { sy: 0.55, th: 0.06 }); g2.position.set(x, r * 1.4 * 0.78, z); airG.add(g2); }
+    { const v = mesh(new THREE.ConeGeometry(62, 78, 32), toonMat('#6a4a3e')); v.position.set(-180, 39, 105); airG.add(outline(v, 0.1)); const cap = mesh(new THREE.ConeGeometry(19, 23, 24), toonMat('#4a3a34')); cap.position.set(-180, 67, 105); airG.add(cap);
+      const skirt = mesh(new THREE.ConeGeometry(72, 28, 32), toonMat('#5a8a48')); skirt.position.set(-180, 14, 105); airG.add(outline(skirt, 0.1)); }
     airG.add(flat(600, 16, toonMat('#ffffff', { map: rtex(256, 64, (c, W, H) => { c.fillStyle = '#4a4a50'; c.fillRect(0, 0, W, H); c.fillStyle = '#f4f4f0'; c.fillRect(0, H / 2 - 2, W / 2, 4); c.fillRect(0, 2, W, 3); c.fillRect(0, H - 5, W, 3); }, 30, 1) }), 0, 0.63, 0));
     for (let x = -60; x <= 60; x += 2.5) airG.add(cylM(0.04, 0.04, 1.2, '#c8c8c8', x, 1.2, 14, 0.004));
     { const r = cylM(0.03, 0.03, 120, '#c8c8c8', 0, 1.7, 14, 0.004); r.rotation.z = PI / 2; airG.add(r); }
@@ -1236,7 +1251,21 @@ export async function build(ctx) {
     K.lamp(mp, { kind: 'pendant', x: 0, y: 3.2, z: 0, light: 3, drop: 1.0 });
     // the fin marker: a little black bent fin on a white disc
     finMark = new THREE.Group(); mp.add(finMark);
-    { const fm = outline(mesh(finLoft(0.32, { bend: 1.75, side: 1 }), toonMat('#17191f')), 0.006); fm.scale.setScalar(0.42); finMark.add(fm); } finMark.add(cylM(0.075, 0.075, 0.02, '#f4f4f0', 0, 0.01, 0, 0.003));
+    // the marker: a little standing cut-out of Keiko in profile (a board-game piece): black back, white belly, the eye patch,
+    // the grey saddle and the bent dorsal fin; it faces along the route (local +x)
+    { const oc = tex(512, 256, (c, W, H) => { c.clearRect(0, 0, W, H); c.lineJoin = 'round'; c.lineCap = 'round';
+        const body = () => { c.beginPath(); c.moveTo(470, 150); c.bezierCurveTo(470, 105, 400, 92, 300, 96); c.bezierCurveTo(200, 100, 120, 118, 70, 140); c.lineTo(28, 112); c.bezierCurveTo(22, 126, 30, 150, 46, 158); c.bezierCurveTo(30, 168, 22, 190, 30, 204); c.lineTo(72, 170); c.bezierCurveTo(150, 196, 260, 200, 360, 192); c.bezierCurveTo(430, 188, 470, 178, 470, 150); c.closePath(); };
+        // the bent fin (drooping over to the tail side)
+        c.fillStyle = '#16181e'; c.strokeStyle = '#0a0a0c'; c.lineWidth = 10; c.beginPath(); c.moveTo(250, 100); c.bezierCurveTo(240, 50, 210, 22, 160, 30); c.bezierCurveTo(190, 46, 205, 70, 205, 104); c.closePath(); c.stroke(); c.fill();
+        body(); c.stroke(); c.fillStyle = '#16181e'; c.fill();
+        c.save(); body(); c.clip(); c.fillStyle = '#f4f4f0'; c.beginPath(); c.moveTo(470, 160); c.bezierCurveTo(420, 176, 330, 180, 250, 186); c.bezierCurveTo(330, 210, 470, 210, 470, 160); c.fill();
+        c.fillStyle = '#9aa0aa'; c.beginPath(); c.ellipse(190, 108, 34, 12, -0.08, 0, PI * 2); c.fill(); c.restore();
+        c.fillStyle = '#f4f4f0'; c.beginPath(); c.ellipse(372, 120, 30, 12, -0.12, 0, PI * 2); c.fill();
+        c.fillStyle = '#ffffff'; c.beginPath(); c.arc(420, 136, 9, 0, PI * 2); c.fill(); c.fillStyle = '#0a0a0c'; c.beginPath(); c.arc(422, 136, 5, 0, PI * 2); c.fill();
+        c.strokeStyle = '#0a0a0c'; c.lineWidth = 5; c.beginPath(); c.moveTo(466, 162); c.quadraticCurveTo(450, 170, 436, 166); c.stroke();
+        c.fillStyle = '#16181e'; c.beginPath(); c.moveTo(380, 176); c.quadraticCurveTo(372, 214, 344, 226); c.quadraticCurveTo(352, 200, 346, 180); c.closePath(); c.fill(); });
+      const pc = plane(0.52, 0.26, toonMat('#ffffff', { map: oc, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }), 0, 0.125, 0); pc.renderOrder = 4; finMark.add(pc); }
+    finMark.add(cylM(0.085, 0.085, 0.02, '#f4f4f0', 0, 0.01, 0, 0.003));
   }
 
   // ================================================================ N/O. a Norwegian fjord: huge mountains, red and white wooden houses, a wooden pier, small boats; late
@@ -1401,8 +1430,10 @@ export async function build(ctx) {
   // the lobby walk
   // (the path keeps the brass posts of the rope line on the far side, out of the camera's way)
   const YOUW = [[28.3, 6.6, -2.8], [28.85, 6.6, -2.8], [32.2, 2.2, 4.4]], MOMW = [[28.3, 7.2, -2.0], [28.95, 7.2, -2.0], [32.2, 2.95, 5.1]];
-  // the boats
-  const ribX = (t) => -14 + 6.5 * (t - 55.55);
+  const jetLandX = (t) => (t < 52.57 ? 24 * (52.57 - t) : 0) - 26 * (t - 52.47);
+  // the boats: in «boat» the RIB heads out of the bay (+z) toward the open sea; Keiko follows 6.5 m behind, a little to the side
+  const boatB = (t) => ({ x: 0.6 * Math.sin((t - 55.55) * 0.9), z: 23.5 + 5.6 * (t - 55.55) });
+  const boatK = (t) => { const B = boatB(t - 0.25); return { x: B.x - 1.9, z: B.z - 5.0 }; };
   // free3: Keiko swims off toward the sunset, a little to the left
   const free3K = (t) => { const s = (t - 61.55) / 3.08; return { x: 0.2 - 3.2 * s + 0.4 * Math.sin(t * 0.7), z: lerp(-5.5, -30, s), yaw: PI + 0.13 + 0.08 * Math.sin(t * 0.7) }; };
   const ribS = makeRib(); G.sea.add(ribS);
@@ -1444,10 +1475,11 @@ export async function build(ctx) {
     // 4.07 «Es 1993...»: the shoot: the clapper loader slates our camera (clap 4.97), then the crane rises over the crew and the tank
     title: { set: 'park', dof: 'auto', cap: 0.88,
       cam: S.cams('park', [{ t1: 5.25, pos: [2.25, 1.45, 7.6], to: [2.4, 1.7, 8.0], look: [1.75, 1.32, 5.1], lookTo: [1.6, 1.25, 4.6], fov: 38, fovTo: 42, ease: 'linear' },
-        { t1: 7.59, pos: [2.4, 1.7, 8.0], to: [4.0, 7.6, 13.5], look: [1.6, 1.25, 4.6], lookTo: [0.7, -0.4, 0.5], fov: 42, fovTo: 46, ease: 'io' },
+        // the rise stops short of the papel picado lines (z 11.5): the jib, its camera and the operator stay in the foreground
+        { t1: 7.59, pos: [2.4, 1.7, 8.0], to: [3.7, 6.0, 10.9], look: [1.6, 1.25, 4.6], lookTo: [0.8, -0.3, 1.0], fov: 42, fovTo: 48, ease: 'io' },
         { cut: true, pos: [1.25, 0.95, 2.0], to: [1.05, 0.98, 2.25], look: [-1.4, 0.72, 4.6], lookTo: [-1.45, 0.74, 4.65], fov: 40, fovTo: 37, ease: 'linear' }]),
       act(c) { const t = c.t;
-        crewOn(c, t, 0, t < 7.59 ? [-10.6, 3.0, 0] : null);
+        crewOn(c, t, 0, t < 7.59 ? [-10.6, 3.0, 0] : null); hmiT.visible = beamT.visible = t > 5.0 && t < 7.59;
         if (t < 7.59) {
           if (t > 4.9) OP(keiko, t, 'park', 1.5, -0.52 + 0.04 * Math.sin(t * 1.7), -0.4, sadK(t, { yaw: -0.6, pitch: 0.1, swim: 0.03, wounds: true, look: [0.4, 0.3] }));
           // the clapper loader: slate up, clap at 4.97, then she steps out of frame
@@ -1658,10 +1690,11 @@ export async function build(ctx) {
           guy(boss, t, 'oregon', -7, 10.5, { yaw: 0.6, pose: [[46.6, 'idle'], [47.0, 'cheer']], expr: 'happy', at: keiko.face, mouth: 'babble' }); }
         else { const g = clamp01((t - 47.42) / 1.61), z = lerp(4.6, 2.5, 1 - (1 - g) * (1 - g)), tw = sstep(47.9, 48.6, t);
           // she glides in over the kids, slows and noses toward the glass to greet them (head stays in frame)
-          OP(keiko, t, 'gallery', OPOOL.x - 1.45 + 0.25 * tw, -3.95 + 0.1 * Math.sin(t * 1.4), z, happyK(t, { yaw: PI - 0.25 * tw, roll: 0.1, swim: 0.12, hz: 0.7, look: [0.3, -0.2], eyeU: 0.0, eyeL: 0.4 }));
+          // (a little higher, the pectorals spread wide: the fin passes over the kids' heads, never across a face)
+          OP(keiko, t, 'gallery', OPOOL.x - 1.45 + 0.25 * tw, -3.75 + 0.1 * Math.sin(t * 1.4), z, happyK(t, { yaw: PI - 0.25 * tw, roll: 0.1, swim: 0.12, hz: 0.7, look: [0.3, -0.2], eyeU: 0.0, eyeL: 0.4, spread: 0.9, pect: 0.1 }));
           for (let i = 0; i < 12; i++) { const k = (t * 0.6 + hash(i, 3)) % 1; spr('bubble', at('gallery', OPOOL.x - 2.6 + (hash(i, 4) - 0.5) * 2, -6 + 6 * k, z + 2 + (hash(i, 5) - 0.5) * 4), 0.12 + 0.08 * hash(i, 6), { op: 0.7 }); }
           // from inside the tank: Keiko glides over us, the kids behind the glass look up at her (faces to camera)
-          const kd = [[OPOOL.x + 0.55, 1.35], [OPOOL.x + 0.5, 0.75], [OPOOL.x + 0.6, 0.15]];
+          const kd = [[OPOOL.x + 0.55, 1.5], [OPOOL.x + 0.5, 0.8], [OPOOL.x + 0.6, 0.15]];
           kidsN.forEach((k, i) => { k.vestM.visible = false; guy(k, t, 'gallery', kd[i][0], kd[i][1], { y: -6.6, yaw: -PI / 2 + (i - 1) * 0.2, pose: i === 1 ? [[47.4, 'idle'], [47.8, 'point']] : 'idle', expr: [[47.4, 'shock'], [47.75 + i * 0.1, 'happy']], at: i === 1 && t > 48.3 ? 'cam' : keiko.face, mouth: t > 47.7 ? 0.4 : 0.2, jump: i === 2 ? [47.9, { h: 0.18 }] : null, react: i === 0 ? [48.3, 'laugh'] : null });
             if (i !== 1) for (const s of [-1, 1]) reach(k, s, at('gallery', OPOOL.x + 0.2, -5.85 + 0.08 * s, kd[i][1] - s * 0.18), { pole: [s * 0.6, -1, 0] }); }); } } },
     // 49.03 «En 1998, un avión militar...»: in the grey jet's hold, keepers keep Keiko's skin wet; «avión»: the jet in the grey sky; «Islandia»: it lands on the island,
@@ -1669,7 +1702,8 @@ export async function build(ctx) {
     iceland: { set: (c) => (c.t < 50.91 ? 'jet' : c.t < 52.47 ? 'skyG' : 'bay'), dof: 'auto', cap: 0.88,
       cam: S.cams('jet', [{ t1: 50.91, pos: [2.9, 2.7, 8.2], to: [2.6, 2.55, 7.0], look: [-1.0, 1.2, 0.0], lookTo: [-1.0, 1.25, 0.2], fov: 50, fovTo: 48, ease: 'linear' },
         { t1: 52.47, cut: true, set: 'skyG', fn: (u, c) => { const pp = V(0, 12, -55 * (c.t - 50.91)); return { pos: pp.clone().add(V(-26 + 5 * u, -9 + 2 * u, -30 + 14 * u)), look: pp.clone().add(V(0, 1, 2)), fov: 52 }; } },
-        { cut: true, set: 'bay', pos: [AIR.x - 58, 6.5, 34], to: [AIR.x - 55, 6.0, 32], look: [AIR.x - 14, 2.5, 4], lookTo: [AIR.x - 17, 2.5, 4], fov: 44, ease: 'linear' }]),
+        // «Islandia»: 3/4 from behind the jet as it touches down, tracking it; beyond the runway the crowd, the green-topped cliffs, the sea, the volcano
+        { cut: true, set: 'bay', fn: (u, c) => { const P = jetLandX(c.t); return { pos: [AIR.x + P * 0.85 + 82, 3.4 - 0.4 * u, -44], look: [AIR.x + P - 18, 8.5, 14], fov: 46 }; } }]),
       act(c) { const t = c.t;
         if (t < 50.91) { c.shake = 0.004; OP(keiko, t, 'jet', 0, 1.22, 0.2, happyK(t, { swim: 0.02, hz: 0.3, mood: 0.4, look: [0.6, 0.2], eyeU: 0.25 }));
           guy(boss, t, 'jet', -1.75, 1.3, { y: 0.52, yaw: PI / 2 + 0.3, pose: 'idle', expr: 'happy', at: keiko.face, mouth: 'babble', talk: 0.3, lean: 0.2 });
@@ -1677,32 +1711,41 @@ export async function build(ctx) {
           guy(keeper2, t, 'jet', -1.75, -2.3, { y: 0.52, yaw: PI / 2 + 0.2, pose: 'idle', expr: 'neutral', at: keiko.face, lean: 0.1 }); reach(keeper2, -1, keiko.pt(-0.6, 0.6, -0.9), {});
           guy(keeper, t, 'jet', 0.5, -5.2, { yaw: -0.15, pose: 'hold', expr: 'happy', at: boss, mouth: 'babble', y: 0 }); }
         else if (t < 52.47) { jetSky.g.position.set(0, 12, -55 * (t - 50.91)); jetSky.g.rotation.set(0, PI, 0.06 * Math.sin(t * 0.9)); for (const g of jetSky.gear.children) g.visible = false; }
-        else { const td = 52.57, x = (t < td ? 24 * (td - t) : 0) - 26 * (t - 52.47), h = Math.max(0, 1.6 * (td - t) * 6) + 4.2;
+        else { const td = 52.57, x = jetLandX(t), h = Math.max(0, 1.6 * (td - t) * 6) + 4.2;
           jetLand.g.position.set(x, h + 0.6, 0); jetLand.g.rotation.set(t < td ? -0.06 : -0.06 * Math.exp(-(t - td) * 6), -PI / 2, 0);
           if (t > td) { for (let i = 0; i < 6; i++) spr('smoke', at('bay', AIR.x + x + 8 + i * 1.5, 0.9 + 0.4 * i * (t - td), (i % 2 ? 2.7 : -2.7)), 1.5 + 2 * (t - td), { op: 0.6 * (1 - clamp01((t - td) / 0.7)) }); c.shake = 0.02 * Math.exp(-(t - td) * 8); }
           [vill[0], vill[1], vill[2]].forEach((v, i) => guy(v, t, 'bay', AIR.x - 31 + i * 1.4, 15.9, { y: 0.6, yaw: PI + 0.7, pose: i === 1 ? 'cheer' : 'wave', expr: 'happy', at: jetLand.g, mouth: 'babble', jump: i === 2 ? [52.8, { h: 0.2 }] : null }));
           holdIn(vill[0], flagH, 1, { f: 0.3, dy: 0.1, toFace: true, rz: 0.2 * Math.sin(t * 7) }); } } },
     // 53.23 «...a una bahía cerrada con redes»: aerial on the sea pen in the bay; Keiko blows (54.33); puffins
     pen: { set: 'bayP', dof: false, cap: 0.86,
-      // 12 m off, 45° down: Keiko swims along the net inside the floats, blows (54.33); the boss and a keeper on the walkway
-      cam: S.cams('bayP', [{ pos: [16.5, 10.6, 16.0], to: [15.2, 9.6, 14.6], look: [5.4, 0.0, 6.6], lookTo: [5.6, 0.0, 6.4], fov: 46, fovTo: 44, ease: 'glide' }]),
+      // high and wide over the bay: the ring of floats, the keepers' hut, the green-topped cliffs around; Keiko swims along the net
+      // inside the floats, blows (54.33); the boss and a keeper on the far walkway by the hut, never between us and Keiko
+      cam: S.cams('bayP', [{ pos: [-13, 8.6, 21.5], to: [-11.6, 8.0, 19.8], look: [8.5, 2.8, 1.5], lookTo: [8.3, 2.6, 1.8], fov: 53, fovTo: 50, ease: 'glide' }]),
       act(c) { const t = c.t, a = 0.58 + 0.17 * (t - 53.23), Rk = 9.6; OP(keiko, t, 'bayP', Rk * Math.cos(a), -0.52 + 0.1 * Math.sin(t * 2), Rk * Math.sin(a), happyK(t, { yaw: Math.atan2(Math.sin(a), -Math.cos(a)) + PI, turn: -0.35, swim: 0.1, pitch: 0.05 }));
         spout(c, keiko.blowW(), 54.33, { s: 1.0 }); foamAt(c, keiko.pt(0, 0.5, 1.5), 1.4, 5, 0.6); const kp = toLocal('bayP', keiko.root.position);
-        { const ab = 0.98; guy(boss, t, 'bayP', 12 * Math.cos(ab), 12 * Math.sin(ab), { y: 0.45, face: [(kp.x + 15.5) / 2, (kp.z + 15) / 2], pose: [[53.2, 'idle'], [54.35, 'point']], expr: [[53.2, 'happy'], [54.35, 'shock'], [54.8, 'happy']], at: keiko.face, mouth: 'babble' }); }
-        guy(keeper, t, 'bayP', 12 * Math.cos(0.7), 12 * Math.sin(0.7), { y: 0.45, face: [(kp.x + 15.5) / 2, (kp.z + 15) / 2], pose: 'idle', expr: 'happy', at: keiko.face, react: [54.4, 'laugh'] });
+        { const ab = -0.42; guy(boss, t, 'bayP', 12 * Math.cos(ab), 12 * Math.sin(ab), { y: 0.45, face: [kp.x, kp.z], pose: [[53.2, 'idle'], [54.35, 'point']], expr: [[53.2, 'happy'], [54.35, 'shock'], [54.8, 'happy']], at: keiko.face, mouth: 'babble' }); }
+        guy(keeper, t, 'bayP', 12 * Math.cos(-0.2), 12 * Math.sin(-0.2), { y: 0.45, face: [kp.x, kp.z], pose: 'idle', expr: 'happy', at: keiko.face, react: [54.4, 'laugh'] });
         for (let i = 0; i < 6; i++) { const b = t * 0.9 + i * 0.8; spr('bird', at('bayP', -4 + 6 * Math.cos(b + i) + i * 2.2, 7 + 1.2 * Math.sin(b * 1.3 + i), -3 + 4 * Math.sin(b)), 0.6, { rot: 0.3 * Math.sin(t * 9 + i), col: '#2a2a2a' }); } } },
     // 55.55 «Allí aprende a seguir a un barco en mar abierto»: a lateral tracking shot: the orange boat, Keiko porpoising in its wake (56.75)
-    boat: { set: 'bay', dof: 'auto', hand: 'operator',
-      cam: S.cams('bay', [{ fn: (u, c) => { const X = ribX(c.t); return { pos: [X - 4.6 - 1.2 * u, 2.2, 54 - 6 * u], look: [X - 4.2, 0.9, 30], fov: 52 }; } }]),
-      act(c) { const t = c.t, X = ribX(t), y = wl('bay', X, 30, t);
-        rib.position.set(X, 0.05 + y, 30); rib.rotation.set(0.04 * Math.sin(t * 3), PI / 2, 0.03 * Math.sin(t * 2.4)); rib.visible = true; rib.userData.motor.rotation.y = 0.1 * Math.sin(t * 2); rib.updateMatrixWorld(true);
+    boat: { set: 'bay', dof: 'auto', hand: 'operator', cap: 0.88,
+      // «Allí»: ahead of the boat, looking back into the bay (cliffs, the pen far behind): the keepers, Keiko in the wake, her jump
+      // toward us at «barco»; cut at «en mar abierto»: behind Keiko, the boat ahead of her and the open horizon (no pen, no cliffs)
+      cam: S.cams('bay', [{ t1: 57.19, fn: (u, c) => { const B = boatB(c.t), K = boatK(c.t);
+          return { pos: [B.x - lerp(3.6, 3.2, u), lerp(2.7, 2.4, u), B.z + lerp(10.5, 9.6, u)], look: [B.x - 1.2, 0.35, lerp(B.z, K.z, 0.5)], fov: 46 }; } },
+        { cut: true, fn: (u, c) => { const B = boatB(c.t), K = boatK(c.t);
+          const e = sstep(0.25, 1, u); return { pos: [K.x - lerp(3.6, 4.3, e), lerp(1.9, 2.6, e), K.z - lerp(6.6, 9.6, e)], look: [K.x + lerp(1.1, 0.75, e), 0.2, K.z + 4.2], fov: 44 }; } }]),
+      act(c) { const t = c.t, B = boatB(t), K = boatK(t), y = wl('bay', B.x, B.z, t), hd = Math.atan2(0.6 * 0.9 * Math.cos((t - 55.55) * 0.9), 5.6);
+        airG.visible = false; for (const s of bayStacks) s.visible = false;
+        rib.position.set(B.x, 0.05 + y, B.z); rib.rotation.set(0.04 * Math.sin(t * 3), hd, 0.03 * Math.sin(t * 2.4)); rib.visible = true; rib.userData.motor.rotation.y = 0.1 * Math.sin(t * 2); rib.updateMatrixWorld(true);
         const rp = (lx, lz) => rib.localToWorld(V(lx, 0.12, lz)).sub(O.bay);
-        { const p = rp(0, -0.2); guy(boss, t, 'bay', p.x, p.z, { y: p.y, yaw: PI / 2, pose: 'idle', expr: 'happy', at: keiko.face, headYaw: 0, mouth: 'babble' }); }
-        { const p = rp(0.2, -1.9); guy(keeper, t, 'bay', p.x, p.z, { y: p.y, yaw: -PI / 2 + 0.6, pose: [[55.5, 'point'], [57.2, 'cheer']], expr: 'happy', at: keiko.face, mouth: 'babble' }); }
-        const kx = X - 7.2, jp = clamp01((t - 56.45) / 0.75), J = arcJ(jp, 1.2, 4.5, 1.2);
-        OP(keiko, t, 'bay', kx, jp > 0 && jp < 1 ? J.y : -0.62 + 0.15 * Math.sin(t * 3), 30.3, happyK(t, { yaw: PI / 2, pitch: jp > 0 && jp < 1 ? J.pitch : 0.04 * Math.sin(t * 3), arch: jp > 0 && jp < 1 ? -0.3 * Math.sin(PI * jp) : 0, swim: 0.16, hz: 1.0 }));
-        splash(c, at('bay', kx + 1.5, 0, 30.3), 56.75, { r: 1.4, h: 2.4, n: 20 }); splash(c, at('bay', kx + 4.4, 0, 30.3), 57.22, { r: 1.2, h: 2.0, n: 16 });
-        for (let i = 0; i < 16; i++) { const k = i / 16; spr('foam', at('bay', X - 3 - k * 9, 0.1 + wl('bay', X - 3 - k * 9, 30, t), 30 + (i % 2 ? 1 : -1) * (0.6 + k * 1.6)), 1.0 + k * 0.6, { op: 0.8 * (1 - k), rot: i }); } } },
+        { const p = rp(0, -0.2); guy(boss, t, 'bay', p.x, p.z, { y: p.y, yaw: hd, pose: [[55.5, 'idle'], [56.95, 'cheer'], [57.6, 'idle']], expr: 'happy', at: keiko.face, mouth: 'babble' }); }
+        { const p = rp(0.2, -1.9); guy(keeper, t, 'bay', p.x, p.z, { y: p.y, yaw: hd + PI - 0.4, pose: [[55.5, 'point'], [57.2, 'cheer']], expr: 'happy', at: keiko.face, mouth: 'babble', react: [56.9, 'laugh'] }); }
+        const jp = clamp01((t - 56.3) / 0.72), J = arcJ(jp, 1.3, 4.5, 1.2), air = jp > 0 && jp < 1;
+        OP(keiko, t, 'bay', K.x, air ? J.y : -0.45 + 0.15 * Math.sin(t * 3), K.z + (air ? 1.2 * Math.sin(PI * jp) : 0), happyK(t, { yaw: hd, pitch: air ? J.pitch : 0.04 * Math.sin(t * 3), arch: air ? -0.3 * Math.sin(PI * jp) : 0, swim: 0.16, hz: 1.0, look: [0.6, 0.25] }));
+        const kAt = (dz) => { const K2 = boatK(56.3 + dz / 5.6); return at('bay', K2.x, 0, K2.z + dz); };
+        splash(c, kAt(0.6), 56.36, { r: 1.4, h: 2.4, n: 20, mist: false }); splash(c, kAt(4.6), 56.98, { r: 1.2, h: 2.0, n: 16, mist: false });
+        // the wake behind the boat
+        for (let i = 0; i < 12; i++) { const k = i / 12, Bk = boatB(t - 0.1 - k * 1.4), x = Bk.x + (i % 2 ? 1 : -1) * (0.45 + k * 1.3); spr('foam', at('bay', x, 0.04 + wl('bay', x, Bk.z - 2.2, t), Bk.z - 2.2), 0.34 + k * 0.24, { op: 0.45 * (1 - k), rot: i }); } } },
     // 58.35 «Y en julio de 2002...»: a calm golden sea; the boat stops; the keepers wait, holding their breath; the bent fin glides by
     free: { set: 'sea', dof: 'auto', hand: 'calm', cap: 0.9,
       cam: S.cams('sea', [{ pos: [-1.8, 0.8, 15.2], to: [-1.3, 0.8, 14.6], look: [0.25, 0.3, 6.2], lookTo: [0.3, 0.35, 6.2], fov: 42, fovTo: 40, ease: 'linear' }]),
@@ -1723,13 +1766,13 @@ export async function build(ctx) {
         [[boss, 0, 0.3], [keeper2, -0.4, 1.6]].forEach(([k, lx, lz], i) => { const p = rp(lx, lz); guy(k, t, 'sea', p.x, p.z, { y: p.y, yaw: 0.15 * (i - 1), pose: [[60.2, 'idle'], [60.8 + i * 0.07, 'cheer']], expr: [[60.2, 'shock'], [60.75, 'happy']], at: keiko.face, mouth: t > 60.8 ? 0.5 : 0.15, jump: i === 1 ? [60.95, { h: 0.12 }] : null, react: i === 0 ? [60.3, 'flinch'] : null }); });
         // a diagonal leap (from far right to nearer left) so the whole arc fits the frame
         const u = (t - 60.19) / 1.16, J = arcJ(clamp01(u), 4.6, 6.8, 2.0);
-        if (u > -0.05) OP(keiko, t, 'sea', 2.6 - 5.8 * u, J.y, 16 - 3.5 * u, { yaw: -2.13, pitch: J.pitch, arch: -0.6 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.0, eyeL: 0.4, look: [0.2, 0.3], pect: 0.4, spread: 0.8, swim: 0.05, tailBeat: 0.25 * Math.sin(t * 6) });
+        keiko.root.visible = u > -0.05 && u < 1.0; if (u > -0.05 && u < 1.0) OP(keiko, t, 'sea', 2.6 - 5.8 * u, J.y, 16 - 3.5 * u, { yaw: -2.13, pitch: J.pitch, arch: -0.6 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.0, eyeL: 0.4, look: [0.2, 0.3], pect: 0.4, spread: 0.8, swim: 0.05, tailBeat: 0.25 * Math.sin(t * 6) });
         splash(c, at('sea', 2.3, 0, 15.8), 60.2, { r: 2.2, h: 5.0, n: 40, s: 1.3 }); splash(c, at('sea', -3.5, 0, 12.3), 61.32, { r: 2.4, h: 5.5, n: 40, s: 1.4 });
         if (u > 0 && u < 1) for (let i = 0; i < 18; i++) { const k = (t * 1.4 + hash(i, 3)) % 1, p = keiko.pt((hash(i, 4) - 0.5) * 1.3, -0.4, (hash(i, 5) - 0.5) * 5.6); p.y -= k * 2.5; if (p.y > 0.05) spr('drop', p, 0.16, { col: '#ffe8c8' }); } } },
     // 61.55 «Es la primera orca de acuario que devuelven al mar»: Keiko swims away toward the horizon, the camera at water level
     free3: { set: 'seaB', dof: 'auto', hand: 'calm',
       // low over the water, 3/4 from behind on her right: the white eye patch, the bent fin; she pulls away toward the sunset
-      cam: S.cams('sea', [{ fn: (u, c) => { const K = free3K(c.t); return { pos: [K.x + lerp(6.2, 4.0, u), lerp(0.6, 0.85, u), K.z + lerp(5.2, 10.5, u)], look: [K.x + 0.5, 0.15, K.z - 0.4], fov: lerp(46, 36, u) }; } }]),
+      cam: S.cams('sea', [{ fn: (u, c) => { const K = free3K(c.t); return { pos: [K.x + lerp(6.2, 5.4, u), lerp(0.6, 0.8, u), K.z + lerp(5.2, 8.2, u)], look: [K.x + 0.5, 0.15, K.z - 0.6], fov: lerp(46, 40, u) }; } }]),
       act(c) { const t = c.t, K = free3K(t), por = Math.sin(t * 2.6); seaA.mesh.receiveShadow = false; // the low sun laid her shadow on the sea as a flat black disc
         OP(keiko, t, 'sea', K.x, -0.14 + 0.14 * por + wl('sea', K.x, K.z, t) * 0.5, K.z, happyK(t, { yaw: K.yaw, pitch: 0.04 - 0.05 * Math.cos(t * 2.6), swim: 0.1, hz: 0.8, mood: 1, pect: 0.3, look: [0.5, 0.2] }));
         spout(c, keiko.blowW(), 62.9, { s: 1.1 });
@@ -1749,11 +1792,13 @@ export async function build(ctx) {
           if (t > 67.0) { place(glassesP, gp, acct.root.rotation.y, {}); } reach(acct, -1, t > 66.75 ? gp : front(acct, 0.3, -0.2, -0.75), { toFace: true }); }
         if (t > 66.15 && t < 66.6) for (let i = 0; i < 5; i++) spr('coin', calcG.localToWorld(V((i - 2) * 0.08, 0.3 + 0.4 * (t - 66.15) + 0.05 * i, 0.1)), 0.09 * popK(t, 66.15 + i * 0.04), {}); } },
     // 67.63 «Nada más de mil kilómetros,»: the chart: the dotted line runs from Iceland to Norway, the fin marker, the km counter
-    swim: { set: 'map', dof: 'auto',
+    swim: { set: 'map', dof: 'auto', cap: 0.86,
       // a travelling over the chart from ISLANDIA to NORUEGA (both read whole); the km tag stays on screen: +1.000 at «mil» (68.31), +1.400 by 69.2
       cam: S.cams('map', [{ pos: [-0.72, 2.95, 1.25], to: [1.12, 2.85, 1.95], look: [-0.78, 0.96, -0.55], lookTo: [1.1, 0.96, 0.22], fov: 46, fovTo: 45, ease: 'io' }]),
       act(c) { const t = c.t, k = sstep(67.7, 69.15, t) * 0.92 + 0.08 * clamp01((t - 67.7) / 1.45); mapD.draw(Math.round(k * 160), mapDraw(k));
-        const r = mapRoute(k), r2 = mapRoute(Math.min(1, k + 0.01)); finMark.position.set((r[0] - 0.5) * 3.4, 0.97, (r[1] - 0.5) * 3.4); finMark.rotation.y = Math.atan2(r2[0] - r[0], r2[1] - r[1]) - PI / 2; finMark.position.y += 0.01 * Math.sin(t * 8);
+        const r = mapRoute(k), r2 = mapRoute(Math.min(1, k + 0.01)); finMark.position.set((r[0] - 0.5) * 3.4, 0.97, (r[1] - 0.5) * 3.4); finMark.position.y += 0.01 * Math.sin(t * 8);
+        // the cut-out always shows its side to the camera (the route runs left to right), rocking a little as it «swims»
+        finMark.rotation.set(0, 0.12 * Math.sin(t * 2.2), 0.06 * Math.sin(t * 5));
         const km = t < 68.31 ? 1000 * (1 - Math.pow(1 - clamp01((t - 67.72) / 0.59), 2)) : 1000 + 400 * sstep(68.31, 69.2, t), kr = Math.round(km / 10) * 10;
         kmD.draw(kr, kmDraw(kr, true)); if (t > 67.72) { tagKm.visible = true; tagKm.userData.k = popK(t, 67.72, 0.3) * (1 + 0.12 * pulse(t, 68.29, 68.5, 0.08)); tagKm.userData.rot = -0.03 * Math.sin(PI * clamp01((t - 68.31) / 0.25)); } } },
     // 69.31 «hasta Noruega.»: the bent fin enters the fjord between huge mountains
@@ -1766,7 +1811,7 @@ export async function build(ctx) {
       cam: S.cams('fjord', [{ pos: [9.2, 0.75, 9.6], to: [8.2, 0.85, 8.4], look: [5.6, 1.5, 2.0], lookTo: [5.7, 1.65, 2.0], fov: 42, fovTo: 40, ease: 'linear' }]),
       act(c) { const t = c.t, up = sstep(70.45, 71.0, t), yaw = lerp(2.0, 1.05, sstep(71.0, 71.9, t)) + 0.15 * Math.sin(t * 3) * up;
         OP(keiko, t, 'fjord', 5.6, lerp(-0.9, -0.4, up) + 0.06 * Math.sin(t * 2.5), 2.0, happyK(t, { yaw, pitch: lerp(0.15, 1.38, up), swim: 0.02, pect: 0.3, spread: 0.6, look: [lerp(0.3, -0.5, sstep(71.0, 71.9, t)), 0.3], mood: 0.6, pupil: 1.15 }));
-        spout(c, keiko.blowW(), 70.74, { s: 0.8 }); foamAt(c, at('fjord', 5.6, 0.1, 2.3), 1.0, 7, 0.8); } },
+        spout(c, keiko.blowW(), 70.74, { s: 0.8 }); foamAt(c, at('fjord', 5.3, 0.1, 1.5), 1.0, 6, 0.45); } },
     // 72.04 «Personas.»: the reverse angle from behind Keiko's head: the village pier, people waving
     kids: { set: 'fjord', dof: 'auto',
       cam: S.cams('fjord', [{ pos: [6.6, 3.3, 6.8], to: [6.4, 3.2, 6.2], look: [0.0, 1.9, -9.6], lookTo: [0.0, 1.9, -9.6], fov: 32, fovTo: 30, ease: 'linear' }]),
@@ -1836,21 +1881,23 @@ export async function build(ctx) {
           for (const sd of [-1, 1]) { const h0 = P.handOf(boss, sd); reach(boss, sd, h0.lerp(hp.clone().addScaledVector(r, -sd * 0.14), w), {}); } }
         if (t > 83.55) { const h0 = P.handOf(boss, -1); reach(boss, -1, h0.lerp(front(boss, 0.24, 0.06, -0.62), sstep(83.55, 83.85, t)), { pole: [-0.9, -1, 0] }); }
         snow(c, t, 'fjordW', 8, -23, 7); } },
-    // 84.50 «En la película, a Willy lo liberaba un niño.»: the cinema screen again: a boy on the rocks waves goodbye to the film's orca
+    // 84.50 «En la película, a Willy lo liberaba un niño.»: the cinema screen again: on a sandy beach a boy waves goodbye to the film's
+    // orca, which swims away out in the bay (no jump, no rocks, no jetty)
     end4: { set: 'sea', dof: false, cap: 0.86,
-      cam: S.cams('sea', [{ pos: [-40.4, 2.55, 39.6], to: [-40.0, 2.45, 38.4], look: [-38.0, 1.25, 24.5], lookTo: [-37.8, 1.3, 23.5], fov: 44, fovTo: 42, ease: 'linear' }]),
+      // low behind the boy's shoulder, a slow push toward the bay
+      cam: S.cams('sea', [{ pos: [-38.6, 1.65, 39.2], to: [-38.6, 1.55, 38.2], look: [-38.95, 0.85, 22.0], lookTo: [-38.85, 0.8, 21.0], fov: 43, fovTo: 41, ease: 'linear' }]),
       act(c) { const t = c.t; filmOn(c);
-        // the boy stands on the flat rock (top y 1.2), waves; the orca glides out beside him, lifts its head to him at «Willy» (85.75),
-        // dips and jumps away to the open sea at «liberaba» (86.19); he jumps for joy and cheers («niño», 86.83)
-        guy(kidA, t, 'sea', -39.55, 31.0, { y: 1.2, yaw: PI - 0.3, pose: [[84.4, 'wave'], [86.2, 'cheer'], [87.1, 'wave']], expr: 'happy', at: filmO.face, mouth: t > 86.25 ? 0.45 : 0.2, jump: [86.35, { h: 0.22 }] });
-        const sw = clamp01((t - 84.5) / 1.15), up = sstep(85.6, 85.9, t), dip = sstep(85.98, 86.19, t), tj = 86.19;
-        if (t < tj) { const z = lerp(29.6, 26.4, sw) - 0.4 * up, y = lerp(-0.42, 0.02, up) - 0.9 * dip + wl('sea', -36.9, z, t) * 0.4 * (1 - up);
-          OP(filmO, t, 'sea', -36.9, y, z, { yaw: PI + 0.62 * up * (1 - dip) - 0.15 * dip, pitch: 0.08 + 0.4 * up * (1 - dip) - 0.35 * dip, swim: 0.12 * (1 - up), hz: 0.8, mood: 1, eyeU: 0.05, eyeL: 0.35, look: [0.6, 0.3], pect: 0.2 + 0.3 * up });
-          if (up > 0) foamAt(c, filmO.pt(0, 0.2, 1.0), 1.4, 6, 0.6 * up); spout(c, filmO.blowW(), 85.82, { s: 0.8 }); }
-        else if (t < tj + 0.92) { const u = (t - tj) / 0.9, J = arcJ(u, 2.6, 6, 0.9);
-          OP(filmO, t, 'sea', -36.9 + 0.9 * u, J.y, 26.0 - 6 * u, { yaw: PI - 0.15, pitch: lerp(-0.27, J.pitch, sstep(0, 0.14, u)), arch: -0.4 * Math.sin(PI * clamp01(u)), mood: 1, eyeU: 0.05, eyeL: 0.3, pect: 0.3, spread: 0.6, swim: 0.05 });
-          if (u > 0 && u < 1) for (let i = 0; i < 12; i++) { const k = (t * 1.6 + hash(i, 3)) % 1, p = filmO.pt((hash(i, 4) - 0.5) * 1.3, -0.5, (hash(i, 5) - 0.5) * 5.6); p.y -= k * 2; if (p.y > 0.05) spr('drop', p, 0.13, {}); } }
-        splash(c, at('sea', -36.8, 0, 25.4), 86.22, { r: 1.5, h: 2.8, n: 22 }); splash(c, at('sea', -36.1, 0, 20.4), 87.02, { r: 1.8, h: 3.4, n: 26 }); } },
+        // the boy at the water's edge waves; the orca, 6 m out, turns its head back to him at «Willy» (85.75) and blows (85.82),
+        // then swims off to the open sea and blows again at «niño» (86.83), a last goodbye; he cheers and jumps for joy
+        const sy = -1.4 + 2.0 * Math.sqrt(1 - Math.pow((-39.4 + 40.5) / 13, 2) - Math.pow((31.3 - 35) / 7, 2));
+        guy(kidA, t, 'sea', -39.4, 31.3, { y: sy, yaw: PI - 0.2, pose: [[84.4, 'wave'], [86.0, 'cheer'], [86.9, 'wave']], expr: 'happy', at: filmO.face, mouth: t > 86.05 ? 0.45 : 0.2, jump: [86.15, { h: 0.2 }] });
+        seaA.mesh.receiveShadow = false;
+        const s = (t - 84.5) / 3.17, look = sstep(85.55, 85.85, t) * (1 - sstep(86.3, 86.7, t));
+        const x = lerp(-37.6, -37.1, s), z = lerp(24.0, 18.6, s), y = -0.42 + 0.12 * look + 0.06 * pulse(t, 86.7, 87.1, 0.15) + wl('sea', x, z, t) * 0.4;
+        OP(filmO, t, 'sea', x, y, z, { yaw: PI - 0.12 + 0.55 * look + 0.12 * pulse(t, 86.7, 87.2, 0.2), pitch: 0.04 + 0.22 * look, swim: 0.12 * (1 - look), hz: 0.8, mood: 1, eyeU: 0.05, eyeL: 0.35, look: [0.7, 0.3], pect: 0.2 + 0.3 * look });
+        spout(c, filmO.blowW(), 85.82, { s: 0.9 }); spout(c, filmO.blowW(), 86.85, { s: 1.0 });
+        // the wake behind the flukes
+        for (let i = 0; i < 10; i++) { const k = i / 10, p = filmO.pt((i % 2 ? 1 : -1) * (0.4 + k * 1.2), 0, -3.3 - k * 2.6); p.y = 0.04 + wl('sea', p.x, p.z, t); spr('foam', p, 0.28 + k * 0.12, { op: 0.5 * (1 - k), rot: i }); } } },
     // 87.67 «En la vida real, hicieron falta millones.»: pull back from a wall of thousands of children's letters and drawings, some fly;
     // «millones»: the open sea at sunset, Keiko jumps, free, in slow motion; the shot breathes to the end
     end5: { set: (c) => (c.t < 89.71 ? 'mail' : 'sea'), dof: 'auto',
@@ -1912,7 +1959,7 @@ export async function build(ctx) {
       pk.userData.ponies2.rotation.y = -t * 0.45;
       pk.userData.ponies.rotation.y = t * 0.5; for (const [i, h] of pk.userData.ponies.children.entries()) h.position.y = 0.9 + 0.25 * Math.sin(t * 2.4 + i * 1.3);
       poolTex.offset.set(t * 0.012, t * 0.007); thermD.draw('n', thermDraw(0.5));
-      seatGap(false); crewG.visible = false; jibArm(0.42); jibG.position.set(4.0, 0, 7.0); jibG.rotation.y = 2.3; gateL.rotation.y = 0; gateR.rotation.y = 0; netBag.visible = false; netRope.visible = false; kCord.visible = false;
+      seatGap(false); crewG.visible = false; hmiT.visible = false; beamT.visible = false; jibArm(0.42); jibG.position.set(4.0, 0, 7.0); jibG.rotation.y = 2.3; gateL.rotation.y = 0; gateR.rotation.y = 0; netBag.visible = false; netRope.visible = false; kCord.visible = false;
       for (const p of deskPhones) { p.userData.light.visible = false; p.userData.hs.position.y = 0.11; p.userData.hs.rotation.x = 0; }
       callCtrD.draw(0, counterDraw(0)); worldD.draw(14, worldDraw(14)); mapD.draw(160, mapDraw(1)); creditsD.draw('a', creditsDraw(0.2, 0));
       for (const h of pig.userData.halves) { h.h.position.set(0, 0, 0); h.h.rotation.z = 0; } for (const m of coins) m.visible = false; for (const s of sacks) s.scale.set(1, 1, 1);
@@ -1921,7 +1968,7 @@ export async function build(ctx) {
       for (const k of kidsN) k.vestM.visible = true;
       rib.visible = false; ribS.visible = false; peopleBoat.visible = false;
       rowA.position.set(-6, 0.1 + 0.05 * Math.sin(t * 1.3), -14); rowA.rotation.set(0.03 * Math.sin(t * 1.7), 0.4, 0.04 * Math.sin(t * 1.2)); rowB.position.set(7.5, 0.1 + 0.05 * Math.sin(t * 1.1 + 1), -17); rowB.rotation.set(0.03 * Math.sin(t * 1.5), -0.7, 0.04 * Math.sin(t * 1.4));
-      jetLand.g.position.set(400, 50, 0); seaA.mesh.receiveShadow = true; cloudSea.material.opacity = 1; cloudSea2.material.opacity = 1; for (const cl of skyClouds) cl.receiveShadow = true;
+      jetLand.g.position.set(400, 50, 0); seaA.mesh.receiveShadow = true; airG.visible = true; for (const s of bayStacks) s.visible = true; cloudSea.material.opacity = 1; cloudSea2.material.opacity = 1; for (const cl of skyClouds) cl.receiveShadow = true;
       propPlane.g.position.set(0, 2, 0); jetSky.g.position.set(0, 12, 0);
       for (const g of jetSky.gear.children) g.visible = true;
       // the accountant's glasses come off at 67.0 (a pure function of t)
