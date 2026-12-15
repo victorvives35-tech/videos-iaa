@@ -9211,7 +9211,751 @@ def score_rugido():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido}
+# ---------------------------------------------------------------- fabrica (one man, a whole workforce): its own tunes
+def build_candy():
+    """the candy-factory march (original), B-flat major at 113.2 bpm so the wink lands on a downbeat: tuba oom, pizzicato
+    pah, a clockwork woodblock on every eighth, a steam puff before each bar, a staccato clarinet + bassoon tune doubled by
+    the glockenspiel, a light march snare and kick, a string pad underneath, brass swells for the finale"""
+    bpm = 113.2
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 8
+    loop = bars * bar
+    Lc = int(loop * SR)
+    prog = ["Bb", "Eb", "Cm", "F7", "Bb", "Eb", "F7", "Bb"]
+    chord = {"Bb": [62, 65, 70], "Eb": [63, 67, 70], "Cm": [63, 67, 72], "F7": [63, 65, 69]}
+    bass5 = {"Bb": (34, 41), "Eb": (39, 34), "Cm": (36, 43), "F7": (29, 36)}
+    mel = [[70, _, 74, 77, 82, _, 77, _], [79, 77, 75, 74, 75, _, _, _], [72, _, 75, 79, 84, _, 79, _], [81, 79, 77, 75, 74, _, 72, _],
+           [70, _, 74, 77, 82, _, 84, 86], [87, _, 86, 84, 82, _, 79, _], [77, 79, 81, 82, 84, _, 81, _], [82, _, 77, _, 70, _, _, _]]
+    st = {k: np.zeros(Lc + 3 * SR) for k in ["tuba", "pah", "wood", "steam", "mel", "glk", "snare", "kick", "cym", "brass", "pad"]}
+    sn = snare(0.9)
+    wb = [woodblock(1300), woodblock(1750)]
+    n_ = int(0.22 * SR)
+    t_ = np.arange(n_) / SR
+    puff = norm(filt(rng.standard_normal(n_), lo=2500, hi=9000) * smooth(t_ / 0.012) * np.exp(-t_ * 14))
+    tubas = {m: fade_out(tuba(m, beat * 0.55), 0.05) for m in set(sum(bass5.values(), ()))}
+    sh = lambda ms, k: [m + k if m else None for m in ms]
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r, f5 = bass5[ch]
+        for bi in range(4):
+            tb = t0 + bi * beat
+            if bi in (0, 2):
+                place(st["tuba"], tubas[r if bi == 0 else f5], tb, 0.9)
+                place(st["kick"], KICK, tb, 0.5)
+            else:
+                for k, m in enumerate(chord[ch]):
+                    place(st["pah"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.16 * SR)]), tb + k * 0.004, 0.42)
+                place(st["snare"], sn, tb, 0.34)
+            for e in range(2):
+                place(st["wood"], wb[e], tb + e * beat / 2, 0.4 if e == 0 else 0.25)
+        place(st["steam"], puff, t0 + 3.5 * beat, 0.5)
+        place(st["pad"], strings([m - 12 for m in chord[ch]], bar + 0.3, 0.12, 0.3, cut=2200), t0, 0.45)
+        if b % 4 == 3:
+            for s in range(4):
+                place(st["snare"], sn, t0 + 3 * beat + s * beat / 4, 0.18 + 0.08 * s)
+        if b % 4 == 0:
+            place(st["cym"], CR, t0, 0.45)
+        if b % 2 == 0:
+            place(st["brass"], brass([m - 12 for m in chord[ch]], bar * 1.9, bright=0.6, swell=True), t0, 0.4)
+        melody(st["mel"], sh(mel[b], -12), t0, bar, lambda n, d: clarinet(n, d * 0.7), 0.5)
+        melody(st["mel"], sh(mel[b], -24), t0, bar, lambda n, d: bassoon(n, d * 0.55), 0.26)
+        melody(st["glk"], mel[b], t0, bar, lambda n, d: glock(n), 0.28)
+    wrap(st, Lc)
+    return {"stems": st, "L": Lc, "LOOP": loop, "BAR": bar}
+
+
+def build_hush():
+    """the secret: G minor at 70 bpm, a low string pedal (G-D, then G-E-flat), a soft timpani heartbeat, plucked bass
+    tiptoes, breathy air and a celesta picking out the voice's motif (D - F - E-flat - B-flat)"""
+    bpm = 70
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 2
+    loop = bars * bar
+    Lh = int(loop * SR)
+    st = {k: np.zeros(Lh + 3 * SR) for k in ["pedal", "timp", "pluck", "air", "cel"]}
+    cel = [[74, _, _, 77, 75, _, 70, _], [_, _, 69, _, 66, _, 67, _]]
+    pedal = [[43, 50], [43, 51]]
+    n = int(bar * SR)
+    tn = np.arange(n) / SR
+    for b in range(bars):
+        t0 = b * bar
+        place(st["pedal"], strings(pedal[b], bar + 0.6, 0.6, 0.6, cut=700), t0, 0.7)
+        for bi, m in ((0, 43), (2, 38), (3, 41)):
+            place(st["pluck"], fade_out(pitch(S["bass"], m - BASE["bass"])[: int(0.4 * SR)], 0.12), t0 + bi * beat, 0.7 if bi == 0 else 0.45)
+        place(st["timp"], timpani(43, 0.9), t0, 0.6)
+        place(st["timp"], timpani(43, 0.7), t0 + 0.32, 0.3)
+        place(st["air"], norm(filt(rng.standard_normal(n), lo=900, hi=4500) * np.sin(np.pi * tn / bar) ** 2), t0, 0.4)
+        melody(st["cel"], cel[b], t0, bar, lambda m, d: musicbox(m), 0.45)
+    wrap(st, Lh)
+    return {"stems": st, "L": Lh, "LOOP": loop, "BAR": bar}
+
+
+def build_measure():
+    """the measuring comedy: F major at 100 bpm, a staccato bassoon tune over a tuba, pizzicato after-beats, a ruler
+    woodblock and a xylophone echo"""
+    bpm = 100
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Lm = int(loop * SR)
+    prog = ["F", "Bb", "C7", "F"]
+    chord = {"F": [60, 65, 69], "Bb": [62, 65, 70], "C7": [58, 64, 67]}
+    bass5 = {"F": (29, 36), "Bb": (34, 29), "C7": (36, 31)}
+    mel = [[65, _, 69, _, 72, 69, 65, _], [70, 69, 70, 72, 74, _, 70, _], [72, _, 76, _, 79, 76, 70, _], [69, 67, 65, _, 60, _, 65, _]]
+    st = {k: np.zeros(Lm + 3 * SR) for k in ["tuba", "bsn", "pizz", "xylo", "wood"]}
+    wb = [woodblock(950), woodblock(1250)]
+    xy = lambda m, d: fade_out(pitch(S["marimba"], m - BASE["marimba"])[: int(0.3 * SR)], 0.08)
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        r, f5 = bass5[ch]
+        for bi in range(4):
+            tb = t0 + bi * beat
+            if bi in (0, 2):
+                place(st["tuba"], fade_out(tuba(r if bi == 0 else f5, beat * 0.4), 0.04), tb, 0.85)
+            else:
+                for k, m in enumerate(chord[ch]):
+                    place(st["pizz"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.13 * SR)]), tb + k * 0.004, 0.4)
+            place(st["wood"], wb[bi % 2], tb, 0.32)
+        place(st["tuba"], fade_out(tuba(f5 + 2 if b % 2 else r + 4, beat * 0.25), 0.03), t0 + 3.5 * beat, 0.45)
+        melody(st["bsn"], [m - 12 if m else None for m in mel[b]], t0, bar, lambda m, d: bassoon(m, d * 0.5), 0.7)
+        if b % 2 == 1:
+            melody(st["xylo"], mel[b], t0, bar, xy, 0.4)
+    wrap(st, Lm)
+    return {"stems": st, "L": Lm, "LOOP": loop, "BAR": bar}
+
+
+def organ(ms, dur):
+    """a drawbar organ chord through a rotating speaker"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for m in ms:
+        f = mtof(m)
+        for h, a in ((0.5, 0.5), (1, 1.0), (2, 0.7), (3, 0.4), (4, 0.3), (6, 0.15), (8, 0.1)):
+            if f * h < 8000:
+                x += a * np.sin(2 * np.pi * f * h * t + h)
+    x = x * (1 + 0.15 * np.sin(2 * np.pi * 6.4 * t)) + filt(rng.standard_normal(n), lo=1500) * np.exp(-t * 200) * 0.3
+    return norm(x) * ar(n, 0.006, 0.05)
+
+
+def build_rock(gtr):
+    """the training montage and the one-man rock band: G minor at 146.34 bpm (two bars = the 3.28 s between the cuts):
+    four-on-the-floor kick and the teacher's claps, then a rock kit, a driving synth bass, palm-muted power-chord chugs cut
+    from the guitar sample (a C5 chord, pitched), an organ, crashes, and a 16th-note snare build"""
+    bpm = 146.34
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Lr = int(loop * SR)
+    prog = ["Gm", "Gm", "Eb", "F"]
+    riff = [[43, 43, 43, 43, 43, 43, 46, 48], [43, 43, 43, 43, 41, 41, 38, 38], [39, 39, 39, 39, 39, 39, 41, 43], [41, 41, 41, 41, 41, 41, 38, 41]]
+    org = {"Gm": [55, 58, 62], "Eb": [55, 58, 63], "F": [53, 57, 60]}
+    st = {k: np.zeros(Lr + 3 * SR) for k in ["kick4", "clap", "hat", "bass", "kick", "snare", "gtr", "organ", "cym", "build"]}
+    clp = load("clap")
+    claps = [vary(clp, ("teacher", k)) for k in range(4)]
+    hc, ho = hat(), hat(True)
+    s8 = beat / 2
+    cache = {}
+
+    def chug(m, dur, mute):
+        k = (m, mute)
+        if k not in cache:
+            y = pitch(gtr, m - 48.0)
+            cache[k] = filt(y, hi=1500) * 1.5 if mute else y
+        return fade_out(cache[k][: int(dur * SR)], 0.03)
+
+    def sbass(m, dur):
+        n = int(dur * SR)
+        return norm(filt(additive(mtof(m), n, 14, 1100), hi=1400)) * ar(n, 0.004, 0.05)
+
+    for b in range(bars):
+        t0 = b * bar
+        for bi in range(4):
+            place(st["kick4"], KICK, t0 + bi * beat, 0.85)
+            if bi % 2 == 1:
+                place(st["clap"], claps[(b * 2 + bi) % 4], t0 + bi * beat, 0.8)
+        for e in range(8):
+            te = t0 + e * s8
+            place(st["hat"], ho if e == 7 else hc, te, 0.24 if e % 2 == 0 else 0.15)
+            m = riff[b][e]
+            place(st["bass"], sbass(m - 12, s8 * 0.85), te, 0.8 if e % 2 == 0 else 0.6)
+            acc = e in (0, 6, 7) or (e == 4 and b % 2 == 1)
+            place(st["gtr"], chug(m, s8 * (0.95 if acc else 0.7), not acc), te, 0.75 if acc else 0.5)
+            if e in (0, 3, 4):
+                place(st["kick"], KICK, te, 0.9 if e != 3 else 0.6)
+            if e in (2, 6):
+                place(st["snare"], SN, te, 0.75)
+        place(st["organ"], organ(org[prog[b]], bar * 0.98), t0, 0.5)
+        if b % 2 == 0:
+            place(st["cym"], CR, t0, 0.4)
+        for s in range(16):
+            place(st["build"], SN, t0 + s * beat / 4, 0.08 + 0.05 * s)
+    wrap(st, Lr)
+    return {"stems": st, "L": Lr, "LOOP": loop, "BAR": bar}
+
+
+def build_machine():
+    """the six months: a clockwork loop in D minor at 107.14 bpm (one bar = the blue-screen shot), the same two bars over and
+    over: a music-box ostinato, a pumping tuba over a low string drone, a clock tick on every eighth, a clank on the one,
+    a cycle bell at bar end"""
+    bpm = 107.14
+    beat = 60 / bpm
+    bar = 4 * beat
+    bars = 2
+    loop = bars * bar
+    Lk = int(loop * SR)
+    box = [[62, 65, 69, 65, 62, 65, 69, 72], [61, 64, 69, 64, 61, 64, 67, 64]]
+    pump = [(38, 45), (33, 40)]
+    st = {k: np.zeros(Lk + 3 * SR) for k in ["box", "pump", "tick", "clank", "ding", "drone"]}
+    tk = fade_out(S["tick"][: int(0.06 * SR)], 0.01)
+    clank = filt(metal_clunk(), hi=2500)
+    for b in range(bars):
+        t0 = b * bar
+        for e in range(8):
+            place(st["box"], musicbox(box[b][e] + 12), t0 + e * beat / 2, 0.4 if e % 2 == 0 else 0.3)
+            place(st["tick"], tk, t0 + e * beat / 2, 0.5 if e % 2 == 0 else 0.3)
+        for bi in (0, 2):
+            place(st["pump"], fade_out(tuba(pump[b][bi // 2], beat * 0.45), 0.04), t0 + bi * beat, 0.8)
+        place(st["clank"], clank, t0, 0.5)
+        place(st["drone"], strings([pump[b][0] + 12, pump[b][0] + 19], bar + 0.3, 0.2, 0.3, cut=900), t0, 0.5)
+        place(st["ding"], bell_tone(2350, 0.7, ((1, 1, 6), (2.0, 0.4, 9), (3.0, 0.2, 12)), 0.1), t0 + 3.5 * beat, 0.35)
+    wrap(st, Lk)
+    return {"stems": st, "L": Lk, "LOOP": loop, "BAR": bar}
+
+
+def build_reveal():
+    """the reveal: B-flat major magic at 80 bpm, a chord every half bar (Gm Gm | Eb F | Bb Bb | Eb F): celesta sixteenths,
+    harp eighths, a string pad, a low string bass, a glockenspiel and a soft synthetic 'aah'"""
+    bar = 3.0
+    halves = ["Gm", "Gm", "Eb", "F", "Bb", "Bb", "Eb", "F"]
+    loop = len(halves) * bar / 2
+    Lv = int(loop * SR)
+    chord = {"Gm": [55, 58, 62], "Eb": [55, 58, 63], "F": [53, 57, 60], "Bb": [53, 58, 62]}
+    root = {"Gm": 31, "Eb": 39, "F": 29, "Bb": 34}
+    st = {k: np.zeros(Lv + 3 * SR) for k in ["cel", "harp", "pad", "bass", "glk", "air"]}
+    hb = bar / 2
+    for h, ch in enumerate(halves):
+        t0 = h * hb
+        c = chord[ch]
+        for e in range(8):
+            place(st["cel"], musicbox(c[[0, 1, 2, 1][e % 4]] + 24 + (12 if e >= 4 else 0)), t0 + e * hb / 8, 0.14)
+        for e in range(4):
+            place(st["harp"], pluck(c[e % 3] + (0 if e < 2 else 12), 1.4), t0 + e * hb / 4, 0.25)
+        place(st["pad"], strings([m - 12 for m in c] + [c[2]], hb + 0.5, 0.4, 0.5), t0, 0.5)
+        place(st["bass"], strings([root[ch] + 12], hb + 0.4, 0.3, 0.4, cut=700), t0, 0.5)
+        place(st["air"], choir(c, hb + 0.4), t0, 0.35)
+        place(st["glk"], glock(c[2] + 24), t0, 0.22)
+    wrap(st, Lv)
+    return {"stems": st, "L": Lv, "LOOP": loop, "BAR": bar}
+
+
+def score_fabrica():
+    word_t, t0, t1, mix_tunes = _score_kit()
+    t_end = words[-1]["end"]
+
+    def W(sub, sh, off=0.0):
+        """the start of the first word containing sub from shot sh on (+ off)"""
+        return word_t(sub, t0(sh)) + off
+
+    GTR, VOX, CHOIR, TAP = load("guitar"), load("vox"), load("choir"), load("tap")
+    tunes = {"candy": build_candy(), "hush": build_hush(), "measure": build_measure(), "rock": build_rock(GTR),
+             "machine": build_machine(), "reveal": build_reveal()}
+    t_wink = W("mismo", "hookb")          # every copy turns to camera and winks (a downbeat of the march)
+    t_no = W("no", "voice")               # "no es tuya": the choir is cut dead (the drop)
+    t_mult = W("multiplica", "elfman3")   # the voice multiplies: the hero of the video
+    t_bloom = t_mult + 0.4                # ...and blooms in the gap after the word, on the B-flat downbeat
+    t_stop = t0("end2")                   # the comic stop before "dos nóminas"
+    t_cling = t_end + 0.04                # the till, right after "nóminas"
+    t_peek = t_end + 0.2                  # the row of copies peeks round the door...
+    t_wink2 = t_end + 0.75                # ...and winks, the same wink as at 4.4 s (the loop)
+
+    def rs(t, bar, tune):
+        """a restart that puts bar `bar` of tune exactly on t, entered 0.12 s early (the plan ramps lag by that much)"""
+        return (t - 0.12, bar - 0.12 / tunes[tune]["BAR"])
+
+    # ---- music, following the story. The candy-factory march (B-flat) runs the hook, the wink lands on its downbeat; at
+    # "Tú" it falls away to a lone tuba and gains an instrument with every copy of you (a pah with the first ghost, the tune
+    # with the next ones, everything for the hundreds). The secret: a G-minor hush, a celesta picking out the voice's motif.
+    # The measurements: a staccato bassoon and tuba in F. The training: four-on-the-floor and the teacher's claps, a snare
+    # build to the guitar, then the one-man rock band in G minor. The six months: a clockwork loop that repeats bar for bar
+    # (the robot's second pass is the very same bar) and runs down like a wind-up toy as you pant. Then the composer's voice
+    # carries the end: a cappella copies swelling to a cut, the lone voice, the reveal and the march back in full.
+    FULL = dict(tuba=1, pah=1, wood=0.9, steam=0.8, mel=1, glk=0.8, snare=0.8, kick=0.8, cym=1, pad=0.7)
+    candy = [(0.03, t0("hookb"), FULL), (t0("hookb"), t0("you"), dict(FULL, brass=0.5)),
+             (t0("you"), t0("dance"), dict(tuba=1, wood=0.55)), (t0("dance"), t0("dance2"), dict(tuba=1, wood=0.7, pad=0.3)),
+             (t0("dance2"), t0("dance3"), dict(tuba=1, wood=0.8, pah=0.9, pad=0.45)),
+             (t0("dance3"), t0("hundreds"), dict(tuba=1, wood=0.8, pah=1, mel=0.9, kick=0.6, steam=0.6, pad=0.6)),
+             (t0("hundreds"), t0("secret"), dict(FULL, glk=1, brass=0.7)),
+             (t0("end") - 0.1, t_stop, dict(FULL, glk=1, brass=1, snare=1))]
+    hush = [(t0("secret") - 0.1, t0("secret2"), dict(pedal=1, timp=0.8, air=0.8, cel=1)),
+            (t0("secret2"), t0("secret3"), dict(pedal=1, timp=0.8, pluck=1, cel=0.8, air=0.6)),
+            (t0("secret3"), t0("size"), dict(pedal=1, air=1, cel=1, pluck=0.6))]
+    measure = [(t0("size") - 0.1, t0("size2"), dict(tuba=1, bsn=1, pizz=1, wood=1)),
+               (t0("size2"), t0("chair"), dict(tuba=1, bsn=1, pizz=1, wood=1, xylo=1)),
+               (t0("chair"), t0("chair2"), dict(tuba=1, bsn=0.9, pizz=1, wood=0.8, xylo=0.8)),
+               (t0("chair2"), t0("train"), dict(pizz=0.8, wood=0.7, bsn=0.6))]
+    rock = [(t0("train") - 0.1, t0("yoga"), dict(kick4=0.9, clap=1, hat=0.7, bass=0.6)),
+            (t0("yoga"), t0("guitar"), dict(kick4=0.5, bass=0.35, hat=0.3)),
+            (t0("guitar"), t0("band"), dict(kick4=0.9, clap=0.6, hat=0.8, bass=0.8, build=1)),
+            (t0("band") - 0.02, t0("blue"), dict(kick=1, snare=1, hat=0.9, bass=1, gtr=1, organ=0.7, cym=1))]
+    machine = [(t0("blue") - 0.1, t0("robot"), dict(box=1, pump=1, tick=1, clank=0.8, drone=0.8)),
+               (t0("robot"), t0("burton") + 0.1, dict(box=1, pump=1, tick=1, clank=1, ding=1, drone=1))]
+    reveal = [(t0("elfman") - 0.1, t0("elfman2"), dict(cel=0.8, harp=1, pad=0.8, bass=0.7)),
+              (t0("elfman2"), t0("elfman3"), dict(cel=1, harp=1, pad=1, bass=0.9, glk=0.8)),
+              (t0("elfman3"), t0("mirror"), dict(cel=1, harp=1, pad=1, bass=1, glk=1, air=0.8)),
+              (t0("mirror"), t0("end") + 0.1, dict(cel=1, harp=1, pad=1, bass=1, glk=1, air=1))]
+    # the machine: a little brisk at first, flagging to the robot; the robot's two passes at the same speed (the same bar);
+    # then it runs down like a wind-up toy while you pant
+    speed = np.ones(N)
+    a, b = t0("blue"), t0("robot")
+    speed += (0.04 - 0.09 * smooth((tt - a) / (b - a))) * (tt < b)
+    t_run = t0("burton") - 0.75
+    speed *= 1 - 0.4 * smooth((tt - t_run) / 0.7)
+    music = np.zeros(N)
+    lv = {"candy": 0.85, "hush": 0.6, "measure": 0.85, "rock": 0.9, "machine": 0.95, "reveal": 0.8}
+    for name, plan, restarts, spd in [
+            ("candy", candy, [(0.0, 6 - 0.15 / tunes["candy"]["BAR"]), rs(t0("end"), 4, "candy")], None),
+            ("hush", hush, [rs(t0("secret"), 0, "hush")], None), ("measure", measure, [rs(t0("size"), 0, "measure")], None),
+            ("rock", rock, [rs(t0("train"), 2, "rock")], None),
+            ("machine", machine, [rs(t0("blue"), 0, "machine"), (t0("robot"), 0), (t0("robot2"), 0)], speed),
+            ("reveal", reveal, [rs(t0("elfman"), 0, "reveal")], None)]:
+        x = music_track(plan, (), restarts, M=tunes[name], speed=spd)
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    t_shrink = W("encoge", "chair2")
+    t_pose = W("músicos", "band2") + 0.5
+    drop(music, t_wink - 0.12, t_wink - 0.01, 0.7, fin=0.03, fout=0.02)        # a breath before the wink...
+    drop(music, t_shrink - 0.05, t0("train") - 0.1, 0.65, fin=0.05, fout=0.1)    # the music shrinks out with you
+    drop(music, t_pose + 0.03, t0("blue") - 0.04, 1.0, fin=0.02, fout=0.03)      # the final pose: the band stops dead
+    drop(music, t0("burton") - 0.35, t0("burton") - 0.02, 0.85, fin=0.25, fout=0.02)  # the run-down clockwork fades out
+    for t_r in (t0("robot"), t0("robot2")):  # the robot's passes restart the loop: a 25 ms notch so the jump can't click
+        drop(music, t_r - 0.02, t_r + 0.005, 1.0, fin=0.015, fout=0.015)
+    drop(music, t_stop - 0.02, DUR + 1, 1.0, fin=0.02, fout=0.1)                  # "y solo dos nóminas": the comic stop
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({k: "hall" for k in ("hook", "secret", "sing", "voice")})
+        ROOMS.update({k: ("hall", 0.14) for k in ("you", "dance", "hundreds", "blue", "robot", "burton")})
+        ROOMS.update({k: "room" for k in ("size", "chair", "train", "yoga", "guitar", "band")})
+        swell_gaps(5.0)
+    whoosh_all(sfx)
+    FACT, SERVO, SHRINK, BOING, DRUMS = load("factory"), load("servo"), load("shrink"), load("boing"), load("drumroll")
+    REG, STAMP, SHH, CLAP, GALA = load("register"), load("stamp"), load("shh"), load("clap"), load("gala")
+    sec = lambda x, a, b: fade_out(fade_in(x[int(a * SR):int(b * SR)], 0.005), 0.04)
+
+    def card(name, gain=0.3):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["slam"], t, gain)
+
+    def bed(x, a, b, gain, width=0.7):
+        if b > a:
+            bed_loop(sfx, x, a, b, gain, width=width)
+
+    # ---- the voice: one man's sung "laa" (a steady B-flat in the library take), pitched to any note and held as long as needed
+    LAA, LAA_M = VOX[int(1.55 * SR):int(2.65 * SR)], 57.84
+
+    def loop_to(x, dur, key, xf=0.09):
+        n = int(dur * SR)
+        r = seeded("loop_to", key)
+        xf = min(int(xf * SR), len(x) // 4)
+        fi, fo = np.sin(np.linspace(0, np.pi / 2, xf)), np.cos(np.linspace(0, np.pi / 2, xf))
+        out = np.zeros(n + len(x))
+        pos = 0
+        while pos < n:
+            o = int(r.integers(0, len(x) // 3)) if pos else 0
+            c = x[o:].copy()
+            if pos:
+                c[:xf] *= fi
+            c[-xf:] *= fo
+            out[pos:pos + len(c)] += c
+            pos += len(c) - xf
+        return out[:n]
+
+    def sing(m, dur, key, cents=0.0, vowel=1.0, open_at=None, att=0.06, rel=0.25):
+        """one copy of the voice on midi m for dur s; vowel 0 = a closed 'ooh', 1 = 'laa'; open_at (s into the note): the
+        'ooh' opens into 'laa' there"""
+        y = loop_to(pitch(LAA, m - LAA_M + cents / 100), dur, ("sing", key))
+        n = len(y)
+        if open_at is not None:
+            w = smooth((np.arange(n) / SR - open_at) / 0.18)
+        else:
+            w = np.full(n, float(vowel))
+        if np.any(w < 1):
+            y = y * w + filt(y, hi=650, order=2) * 1.8 * (1 - w)
+        return y * ar(n, att, min(rel, dur / 3))
+
+    def chorus(buf, ms, t, dur, gain, key, copies=2, cents=14, spread=0.035, width=0.7, cut=None, **kw):
+        """the one man multiplied: each note sung by `copies` copies, detuned and a few ms apart, spread across the stereo"""
+        r = seeded("chorus", key)
+        g = gain / np.sqrt(len(ms) * copies)
+        for i, m in enumerate(ms):
+            for c in range(copies):
+                dt = r.uniform(0, spread)
+                y = sing(m, dur - dt, (key, i, c), cents=r.uniform(-cents, cents), **kw)
+                if cut is not None:
+                    y = fade_out(y[: max(1, int((cut - t - dt) * SR))], 0.012)
+                place(buf, y, t + dt, g, pan=r.uniform(-width, width))
+
+    def group(shift, dur, key):
+        """the library's small men's choir (a B minor chord, ~30 cents sharp, 0.3-1.1 s), pitched and held"""
+        return loop_to(pitch(CHOIR[int(0.3 * SR):int(1.1 * SR)], shift), dur, ("group", key), 0.12)
+
+    # ---- tap shoes: single hits and shuffles cut from the library take ((sound, offset of its main hit))
+    TAPC = [(sec(TAP, 0.0, 0.22), 0.01), (sec(TAP, 0.26, 0.52), 0.08), (sec(TAP, 0.53, 0.79), 0.08), (sec(TAP, 0.80, 1.02), 0.08),
+            (sec(TAP, 1.82, 2.2), 0.02)]
+    _tv = {}
+
+    def tapv(c, k):
+        if (c, k) not in _tv:
+            _tv[(c, k)] = vary(TAPC[c][0], ("tap", c, k), semis=0.5, db=1.5)
+        return _tv[(c, k)]
+
+    def taps(hits_, gain, copies=1, spread=0.0, width=0.0, pan=0.0, key="taps", lp=None):
+        """[(t, cell, g)]: the dancer's taps; copies > 1 = copies of you dancing in (almost) perfect sync"""
+        r = seeded("taps", key)
+        for j, (t, c, g) in enumerate(hits_):
+            for k in range(copies):
+                x = tapv(c, (j + 3 * k) % 6)
+                if lp:
+                    x = filt(x, hi=lp)
+                dt = r.uniform(-spread, spread) if k else 0.0
+                gk = gain * g / np.sqrt(copies) * (1.0 if k == 0 else 0.8)
+                place(sfx, x, t - TAPC[c][1] + dt, gk, pan=float(np.clip(pan + width * r.uniform(-1, 1), -1, 1)))
+
+    BEAT_A = tunes["candy"]["BAR"] / 4
+    ROUTINE = [(4, 1.0), (0, 0.6), (1, 0.8), (0, 0.55), (4, 0.9), (0, 0.6), (2, 0.8), (3, 0.7)]
+
+    def routine(a, b, grid0, gain, **kw):
+        """the march's tap routine on every eighth of the candy grid between a and b"""
+        out = []
+        k = int(np.ceil((a - grid0) / (BEAT_A / 2)))
+        while grid0 + k * BEAT_A / 2 < b:
+            c, g = ROUTINE[k % 8]
+            out.append((grid0 + k * BEAT_A / 2, c, g))
+            k += 1
+        taps(out, gain, **kw)
+
+    # the wink (4.4 s and again in the last second: the loop): heads swish round, a sparkle and a bright ping
+    WINK = np.zeros(int(0.9 * SR))
+    place(WINK, swish(0.22, 700, 3500), 0.0, 0.35)
+    place(WINK, glock(96), 0.12, 0.7)
+    place(WINK, glock(103), 0.17, 0.45)
+    place(WINK, bell_tone(3400, 0.5, ((1, 1, 10), (2.4, 0.4, 16)), 0.05), 0.15, 0.35)
+    WINK = norm(WINK)
+
+    # ---- ambiences: the candy factory (conveyors, pistons, wrappers); the sound stages' room tone; the effects room's
+    # computers; the rehearsal room; the recording booth; the payroll office's clock
+    bed(FACT, 0.0, t0("you") + 0.05, 0.14)
+    bed(FACT, t0("secret") - 0.05, t0("size") + 0.05, 0.08)
+    bed(FACT, t0("sing") - 0.05, t0("elfman") + 0.05, 0.11)
+    bed(FACT, t0("end") - 0.05, t_stop + 0.05, 0.14)
+    sfx += hum(steps([(t0("you"), t0("secret"), 1.0), (t0("size"), t0("chair2"), 0.8), (t0("chair2"), t0("train"), 1.3),
+                      (t0("train"), t0("band"), 0.6), (t0("blue"), t0("sing"), 1.0), (t0("elfman"), t0("end"), 0.45),
+                      (t_stop, DUR, 0.7)], 0.2)) * 0.02
+    bed(lambda s_: filt(rng.standard_normal(int(s_ * SR)), lo=2000, hi=7000), t0("chair2"), t0("train"), 0.012)   # computer fans
+    tk_ = fade_out(S["tick"][: int(0.07 * SR)], 0.01)
+    for k in range(int((DUR - t_stop) / 0.5)):       # the office clock: tick... tock
+        place(sfx, tk_, t_stop + 0.12 + 0.5 * k, 0.06 if k % 2 == 0 else 0.045, pan=-0.3)
+
+    # ---- 0 s: the title card slams on the march's first downbeat; a whole catwalk of identical workers dances in sync
+    card("title", 0.36)
+    place(hits, CR, 0.15, 0.3)
+    place(hits, brass([53, 57, 60, 63], 0.5, bright=1.0), 0.15, 0.3)
+    place(hits, timpani(41, 1.2), 0.15, 0.35)
+    routine(0.15, t_wink - 0.2, 0.15, 0.3, copies=7, spread=0.006, width=0.85, key="hook")
+    place(sfx, sec(pitch(SERVO, -7), 0.2, 1.0) * np.linspace(0.3, 1, int(0.8 * SR)), 1.0, 0.02)  # a wrapper whirs behind them
+    # ---- the push-in, then "mismo": every head swishes round to camera and winks, on the downbeat (a hit); "hombre": a tuba
+    place(sfx, WINK, t_wink - 0.12, 0.42, pan=0.15)
+    taps([(t_wink, 4, 1.0)], 0.34, copies=7, spread=0.006, width=0.85, key="wink")
+    place(hits, CR, t_wink, 0.32)
+    place(hits, brass([58, 62, 65, 70], 0.45, bright=1.0), t_wink, 0.3)
+    place(hits, timpani(46, 1.2), t_wink, 0.3)
+    place(hits, fade_out(tuba(34, 0.5), 0.1), W("hombre", "hookb"), 0.5)
+    place(hits, woodblock(800), W("hombre", "hookb") + 0.02, 0.2)
+
+    # ---- "Tú.": the blue-screen stage, you alone on your mark: the small card, you wave (a pop and a ding)
+    card("name", 0.2)
+    place(sfx, S["pop"], t0("you") + 0.15, 0.1)
+    place(hits, glock(89), t0("you") + 0.16, 0.12)
+    place(hits, fade_out(tuba(34, 0.28), 0.06), 0.15 + 11 * BEAT_A, 0.35)      # a lone tuba walks you to the step
+    place(hits, fade_out(tuba(29, 0.2), 0.05), 0.15 + 11.5 * BEAT_A, 0.3)
+    # ---- one step, with the clapperboard beside you; the step lands on "paso"
+    place(sfx, wood_crack(), t0("dance") + 0.06, 0.16)
+    t_paso = W("paso", "dance")
+    taps([(t_paso - 0.05, 1, 0.8), (t_paso, 0, 1.0), (t_paso + BEAT_A / 2, 3, 0.8)], 0.32, key="paso")
+    # ---- you walk to mark 2; where you stood, a see-through copy appears (a shimmer) and repeats your step (an echo)
+    walk(sfx, t0("dance2") + 0.08, W("sitio", "dance2") - 0.05, 0.3, 0.1, bright=0.7)
+    t_sit = W("sitio", "dance2")
+    harp_gliss(hits, t_sit - 0.1, 0.35, 0.12, 77, 96, (10, 0, 2, 3, 5, 7, 9))
+    place(sfx, filt(noise(0.5), lo=3000, hi=9000) * ar(int(0.5 * SR), 0.2, 0.25), t_sit - 0.1, 0.05, pan=-0.4)
+    taps([(t_sit + 0.2, 1, 0.8), (t_sit + 0.25, 0, 1.0), (t_sit + 0.25 + BEAT_A / 2, 3, 0.8)], 0.3, pan=-0.45, lp=3500, key="ghost")
+    # ---- you dance it again, two ghosts in sync beside you
+    t_bai = W("bailar", "dance3")
+    taps([(t_bai - 0.32, 1, 0.8), (t_bai - 0.06, 0, 1.0), (t_bai + 0.21, 2, 0.8), (t_bai + 0.47, 0, 0.9)], 0.34, copies=3, spread=0.012,
+         width=0.6, key="three")
+    # ---- "Cientos": the stage fills with marks and dancing copies; the TAKE counter races from 3 to 165 and dings
+    t_cien = W("Cientos", "hundreds")
+    place(hits, CR, t_cien, 0.3)
+    place(hits, brass([58, 62, 65, 70], 0.5, bright=0.9), t_cien, 0.22)
+    counter_ticks(sfx, t_cien, 1.0, 0.1)
+    place(hits, glock(96), t_cien + 1.02, 0.14)
+    routine(t_cien, t0("secret") - 0.1, 0.15, 0.3, copies=10, spread=0.012, width=1.0, key="hundreds")
+
+    # ---- the secret: the dance stops dead (one last stomp), a spotlight clunks on over an empty mic; every head turns to it
+    taps([(t0("secret") + 0.03, 4, 1.0)], 0.36, copies=8, spread=0.006, width=0.9, key="stop")
+    place(sfx, metal_clunk(), t0("secret") + 0.35, 0.14)
+    place(sfx, filt(metal_clunk(), hi=900), t0("secret") + 0.36, 0.1)
+    sfx += hum(steps([(t0("secret") + 0.38, t0("secret3"), 1.0)], 0.1)) * 0.012
+    place(sfx, swish(0.3, 500, 2500), t0("secret") + 0.6, 0.06, pan=0.3)
+    # you come in from the side in your tracksuit; you point at yourself: "¿yo?" (a bassoon asks)
+    walk(sfx, t0("secret2") + 0.02, t0("secret2") + 0.6, 0.28, 0.16, bright=0.6)
+    t_tuya = W("tuya", "secret2")
+    place(hits, bassoon(55, 0.14), t_tuya + 0.36, 0.3)
+    place(hits, bassoon(60, 0.3), t_tuya + 0.52, 0.3)
+    # a copy, finger to its lips: "shh"... and again, the others with it, once the line is said
+    place(sfx, SHH, t0("secret3") + 0.02, 0.32, pan=-0.1)
+    shh2 = SHH[: int(0.55 * SR)] * ar(int(0.55 * SR), 0.03, 0.2)
+    for k, (dt, p) in enumerate(((0.0, 0.0), (0.04, -0.6), (0.07, 0.6))):
+        place(sfx, vary(shh2, ("shh", k)), W("sabe", "secret3") + 0.38 + dt, 0.18 if k == 0 else 0.1, pan=p)
+
+    # ---- 76 cm: the director taps the red line with his pointer; tiny, high glockenspiel steps
+    t_set = W("setenta", "size")
+    for k in range(2):
+        place(sfx, knock(), t_set - 0.05 + 0.25 * k, 0.18)
+    for k, m in enumerate((91, 94, 98)):
+        place(hits, glock(m), W("seis", "size") + 0.12 * k + 0.04, 0.12)
+    # you against the chart: the tape measure zips up past 1.2 m; "metro": a low tuba; the director shakes his head
+    t_met = W("metro", "size2")
+    walk(sfx, t0("size2") + 0.05, t0("size2") + 0.4, 0.28, 0.14, bright=0.7)
+    place(hits, slide_whistle(380, 1150, 0.55), t_met - 0.57, 0.12)
+    place(sfx, sec(SERVO, 0.1, 0.6) * np.linspace(0.4, 1, int(0.5 * SR)), t_met - 0.52, 0.03)
+    place(hits, fade_out(tuba(29, 0.55), 0.1), t_met, 0.45)
+    place(hits, woodblock(700), t_met, 0.18)
+    t_nod = W("veinte", "size2") + 0.32
+    place(hits, bassoon(57, 0.14), t_nod, 0.32)
+    place(hits, bassoon(56, 0.26), t_nod + 0.2, 0.32)
+    place(sfx, swish(0.14, 600, 2500), t_nod, 0.05, pan=-0.4)
+    place(sfx, swish(0.14, 600, 2500), t_nod + 0.2, 0.05, pan=0.4)
+    # ---- the giant chair: you climb (creaks, pizzicato steps up), "sillas": boing, you plop down; "doble": a huge tuba
+    t_sil = W("sillas", "chair")
+    for k in range(7):
+        place(hits, fade_out(pitch(S["pizz"], [53, 55, 57, 58, 60, 62, 65][k] - BASE["pizz"])[: int(0.2 * SR)]), t0("chair") + 0.08 + 0.13 * k, 0.16)
+    place(sfx, creak(0.45, 40, 60, 900), t0("chair") + 0.15, 0.05)
+    place(sfx, creak(0.4, 45, 70, 900), t0("chair") + 0.6, 0.04)
+    place(sfx, BOING, t_sil - 0.02, 0.32)
+    place(sfx, S["thud"], t_sil + 0.12, 0.08)
+    t_dob = W("doble", "chair")
+    place(hits, fade_out(tuba(24, 1.0), 0.2), t_dob, 0.45)
+    place(hits, timpani(29, 1.4), t_dob, 0.25)
+    for k, m in enumerate((72, 69, 72, 69)):  # your legs dangle
+        place(hits, fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.15 * SR)]), W("grandes", "chair") + 0.08 + 0.15 * k, 0.1)
+    # ---- the effects room: a mouse click, the SCALE slider drags... "encoge": the slide whistle, and a tiny squeak from tiny you
+    place(sfx, click(), t0("chair2") + 0.28, 0.12)
+    place(sfx, load("typing")[: int(0.35 * SR)], t0("chair2") + 0.05, 0.05)
+    place(sfx, swish(0.28, 1500, 5000), t_shrink - 0.3, 0.05)
+    place(sfx, SHRINK, t_shrink - 0.02, 0.26)
+    place(sfx, wheek(2600, 1), t_shrink + 0.7, 0.05)
+
+    # ---- training: the mirror, the teacher's claps (in the music), your taps on "baile"
+    t_bail = W("baile", "train")
+    BR = tunes["rock"]["BAR"] / 4
+    g0 = t0("train")
+    taps([(g0 + k * BR / 2, c, g) for k, c, g in ((1, 1, 0.7), (2, 0, 1.0), (3, 2, 0.8), (4, 0, 0.9), (5, 3, 0.7))], 0.28, key="class")
+    # yoga: a singing bowl... and you wobble (a slide whistle wavers, the floor creaks)
+    place(hits, bell_tone(262, 2.2, ((1, 1, 1.2), (2.71, 0.4, 2.5), (5.1, 0.15, 4)), 0.05), W("yoga", "yoga") + 0.02, 0.2)
+    n_ = int(0.55 * SR)
+    tw = np.arange(n_) / SR
+    wob = np.sin(2 * np.pi * np.cumsum(820 * (1 + 0.09 * np.sin(2 * np.pi * 4.5 * tw))) / SR) * ar(n_, 0.04, 0.12)
+    place(hits, wob, t0("yoga") + 0.12, 0.07)
+    place(sfx, creak(0.35, 50, 80, 1000), t0("yoga") + 0.25, 0.1)
+    # the guitar: the snare builds; "guitarra": you strum (F5), a spark flies
+    t_gui = W("guitarra", "guitar")
+    place(sfx, pitch(GTR, 41 - 48.0)[: int(0.9 * SR)] * ar(int(0.9 * SR), 0.003, 0.4), t_gui, 0.3)
+    place(sfx, zap(0.25, 140), t_gui + 0.03, 0.08)
+    place(sfx, S["pop"], t_gui + 0.05, 0.06)
+    # ---- the rock band: every musician is you. "rock": a crash; "todos": the same grimace, a unison stab; the final pose: a
+    # last chord rings, then the fill rolls into the six months
+    place(hits, CR, W("rock", "band"), 0.22)
+    t_tod = W("todos", "band2")
+    place(hits, organ([55, 58, 62, 67], 0.35), t_tod, 0.12)
+    place(sfx, pitch(GTR, 43 - 48.0)[: int(0.4 * SR)] * ar(int(0.4 * SR), 0.003, 0.15), t_tod, 0.14)
+    place(hits, pitch(GTR, 43 - 48.0)[: int(0.75 * SR)] * ar(int(0.75 * SR), 0.003, 0.35), t_pose, 0.35)
+    place(hits, organ([55, 58, 62, 67], 0.6), t_pose, 0.14)
+    place(hits, KICK, t_pose, 0.6)
+    place(hits, CR, t_pose, 0.3)
+    place(hits, DRUMS[: int(0.45 * SR)] * ar(int(0.45 * SR), 0.002, 0.1), t_pose + 0.12, 0.4)
+    t_fill = t0("blue") - 0.2
+    for s in range(4):
+        place(hits, SN, t_fill + s * 0.045, 0.2 + 0.08 * s)
+    place(hits, tom(95, 0.3), t0("blue") - 0.08, 0.25)
+
+    # ---- six months: the card; the clock on the wall spins; you dance on, more and more tired
+    card("months", 0.32)
+    place(hits, CR, t0("blue"), 0.25)
+    place(hits, KICK, t0("blue"), 0.4)
+    spin = pitch(S["tick"], 14)
+    n_ = min(len(spin), int(2.1 * SR))
+    place(sfx, spin[:n_] * ar(n_, 0.05, 0.3), t0("blue") + 0.1, 0.08, pan=0.35)
+    tired = [(t0("blue") + 0.3, 0, 1.0), (t0("blue") + 0.85, 1, 0.8), (t0("blue") + 1.45, 2, 0.6), (t0("blue") + 2.1, 0, 0.45)]
+    taps(tired, 0.3, key="tired")
+    n_ = int(0.7 * SR)
+    sigh = norm(filt(noise(0.7), lo=300, hi=1600) * np.sin(np.pi * np.arange(n_) / n_) ** 2)
+    place(sfx, sigh, t0("robot") - 0.35, 0.05)
+    # ---- the robot camera rolls in on its rail; its red light blips on "robot"; it moves through its pass
+    SERVO_ROLL = filt(sec(SERVO, 0.0, 0.95), hi=6000)
+    SERVO_MOVE = filt(sec(SERVO, 1.2, 2.68), hi=6000)
+    tally = np.sin(2 * np.pi * 1760 * np.arange(int(0.08 * SR)) / SR) * ar(int(0.08 * SR), 0.003, 0.02)
+    place(sfx, filt(metal_clunk(), hi=2000), t0("robot") + 0.05, 0.06)
+    place(sfx, SERVO_ROLL.copy(), t0("robot") + 0.08, 0.16, pan=-0.3)
+    t_rob = W("robot", "robot")
+    place(sfx, tally.copy(), t_rob + 0.02, 0.06)
+    pass_t = W("repite", "robot") - 0.05
+    place(sfx, SERVO_MOVE.copy(), pass_t, 0.2, pan=0.2)
+    taps([(t_rob + 0.15, 0, 0.6), (t_rob + 0.8, 1, 0.5), (t_rob + 1.45, 0, 0.45)], 0.28, key="robot")
+    # ---- robot2: the very same pass, to the millimetre - an identical copy of the same sound (no variation on purpose);
+    # you pant, and the clockwork runs down
+    place(sfx, tally.copy(), t0("robot2") + 0.02, 0.06)
+    place(sfx, SERVO_MOVE.copy(), t0("robot2") + 0.04, 0.2, pan=0.2)
+    n_ = int(0.75 * SR)
+    pnt = np.zeros(n_ + int(0.3 * SR))
+    for k in range(4):
+        m_ = int(0.16 * SR)
+        place(pnt, filt(noise(0.16), lo=450, hi=2400) * np.sin(np.pi * np.arange(m_) / m_) ** 2, k * 0.19, 1.0 if k % 2 == 0 else 0.6)
+    place(sfx, norm(pnt), t_run + 0.1, 0.07)
+
+    # ---- the director: the quote card, a little fanfare, he claps (the crew joins in), the "N.º 1" mug, the handshake
+    card("quote", 0.28)
+    tb_ = t0("burton")
+    place(hits, CR, tb_, 0.28)
+    place(hits, timpani(46, 1.4), tb_, 0.3)
+    place(hits, brass([58, 62, 65, 70], 0.5, bright=1.0), tb_, 0.28)
+    for k, m in enumerate((65, 65, 70)):
+        place(hits, brass([m, m - 12], 0.12 if k < 2 else 0.6, bright=1.0), tb_ + 0.55 + 0.13 * k, 0.22)
+    place(hits, brass([51, 55, 58, 63], 1.3, bright=0.5, swell=True), tb_ + 1.0, 0.16)
+    place(hits, brass([53, 57, 60, 65], 1.2, bright=0.5, swell=True), tb_ + 2.2, 0.16)
+    for k in range(5):
+        place(sfx, CLAP, tb_ + 0.2 + 0.21 * k, 0.22, pan=0.25)
+    place(sfx, GALA[: int(1.6 * SR)] * ar(int(1.6 * SR), 0.1, 0.7), tb_ + 0.3, 0.07)
+    t_mug = W("hombre", "burton")
+    place(sfx, clink(), t_mug, 0.16)
+    place(sfx, knock(), t_mug + 0.02, 0.05)
+    place(hits, glock(94), t_mug + 0.05, 0.09)
+    place(sfx, filt(punch(0.4), hi=2500), W("espectáculo", "burton") - 0.1, 0.08)
+    t_but = W("espectáculo", "burton") + 0.7
+    place(hits, brass([58, 62, 65, 70], 0.35, bright=1.0), t_but, 0.25)
+    place(hits, timpani(46, 1.0), t_but, 0.2)
+    place(hits, glock(94), t_but, 0.08)
+
+    # ---- the copies sing: an "ooh" (B-flat) that opens into "laa" on "cantan" (E-flat), lifts to F... and is cut dead on
+    # "no es tuya" (the drop). Only one voice keeps singing, a high F: it isn't yours.
+    t_can = W("cantan", "sing")
+    ts_ = t0("sing")
+    t_f = t0("voice")
+    chorus(hits, [46, 53, 58, 62, 65], ts_, t_can - ts_ + 0.12, 0.85, "ooh", vowel=0.0, att=0.5)
+    chorus(hits, [51, 55, 58, 63, 67], t_can - 0.04, t_f - t_can + 0.16, 1.3, "laa", att=0.05)
+    chorus(hits, [48, 53, 57, 60, 65], t_f - 0.04, t_no - t_f + 0.1, 1.5, "fff", att=0.05, cut=t_no)
+    place(hits, fade_out(group(0.7, t_f - t_can + 0.1, "cm") * ar(int((t_f - t_can + 0.1) * SR), 0.06, 0.12), 0.05), t_can - 0.02, 0.3)
+    gd = group(2.7, t_no - t_f + 0.06, "dm")
+    place(hits, fade_out(gd[: int((t_no - t_f + 0.04) * SR)] * ar(int((t_no - t_f + 0.04) * SR), 0.04, 0.01), 0.012), t_f - 0.04, 0.32)
+    place(hits, strings([46, 53, 58, 62], t_can - ts_ + 0.3, 0.6, 0.3), ts_, 0.18)
+    place(hits, strings([51, 55, 58, 63], t_f - t_can + 0.25, 0.1, 0.2), t_can - 0.05, 0.2)
+    sf = strings([48, 53, 57, 60], t_no - t_f + 0.3, 0.1, 0.1)
+    place(hits, fade_out(sf[: int((t_no - t_f + 0.04) * SR)], 0.012), t_f - 0.04, 0.22)
+    rl = t_no - (t_can + 0.4)
+    roll = timp_roll(41, rl)[: int(rl * SR)]
+    place(hits, fade_out(roll * np.linspace(0.3, 1, len(roll)), 0.012), t_can + 0.4, 0.3)
+    for k, m in enumerate((84, 89, 91)):  # the musical notes floating out of their mouths
+        place(hits, glock(m), t_can + 0.05 + 0.15 * k, 0.06)
+    lone = sing(65, t0("elfman") - t_no + 0.2, "lone", att=0.02, rel=0.2)   # on the effects bus: it must be heard under the
+    place(sfx, lone * np.linspace(0.6, 1.0, len(lone)), t_no - 0.02, 0.55, pan=0.35)  # words, echoing in the factory
+
+    # ---- the composer, in the booth: the small card; his own phrase (D - C - B-flat, the library take, pitch-corrected)
+    card("elfman", 0.2)
+    segs = [(0.45, 0.92, 62 - 63.45), (0.98, 1.42, 60 - 60.92), (1.48, 2.72, 58 - 57.84)]
+    parts = [fade_out(fade_in(pitch(VOX[int(a_ * SR):int(b_ * SR)], s_), 0.03), 0.04) for a_, b_, s_ in segs]
+    phrase = np.zeros(sum(len(p) for p in parts) + SR)
+    pos = 0
+    for p in parts:
+        place(phrase, p, pos / SR)
+        pos += len(p) - int(0.03 * SR)
+    phrase = phrase[:pos + int(0.05 * SR)]
+    place(hits, phrase, t0("elfman") + 0.08, 0.45)
+    # ---- every voice is his: VOZ 1, 2, 3, 4 armed one by one (a click and a blip), low, high, middle - each one holds
+    t_end_v = t_bloom + 0.12
+    for k, (tv, m) in enumerate(((t0("elfman2"), 46), (W("todas", "elfman2"), 65), (W("voces", "elfman2"), 62), (W("solo", "elfman2"), 58))):
+        place(sfx, click(), tv - 0.02, 0.08)
+        place(sfx, bell_tone(1300 + 160 * k, 0.15, ((1, 1, 30),), 0.0), tv, 0.05)
+        y = sing(m, t_end_v - tv, ("voz", k), cents=(-9, 8, -5, 11)[k], vowel=0.35, att=0.12, rel=0.15)
+        place(hits, y, tv, 0.28, pan=(-0.5, 0.5, -0.25, 0.25)[k])
+    # ---- the computer: a chatter of processing; "multiplica": copy after copy of the voice cascades in, detuned on purpose,
+    # spreading out across the stereo (the hero), and blooms on the B-flat downbeat with a sparkle and a cymbal swell
+    blips(sfx, W("ordenador", "elfman3"), t_mult - 0.05, 9.0, 0.025, 1700)
+    notes = [58, 62, 65, 53, 46, 58, 62, 65, 50, 53, 58, 62, 65, 46, 58, 53]
+    r_ = seeded("cascade")
+    t_off = t0("end") + 0.1
+    for k, m in enumerate(notes):
+        tk = t_mult + 0.026 * k
+        y = sing(m, t_off - tk, ("casc", k), cents=r_.uniform(-28, 28), att=0.03, rel=0.4)
+        pan = (1 if k % 2 else -1) * min(1.0, 0.15 + 0.06 * k)
+        g = 0.5 / np.sqrt(len(notes))
+        if k == 0:
+            hero(y, tk, g, pan, drop_music=0.5)
+        else:
+            place(HERO, y, tk, g, pan)
+        place(sfx, bell_tone(900 * 2 ** (k / 16), 0.08, ((1, 1, 40),), 0.0), tk, 0.025, pan=pan * 0.6)
+    n_ = int(0.5 * SR)
+    swell = filt(noise(0.5), lo=4000) * (np.arange(n_) / n_) ** 2
+    place(hits, norm(swell), t_bloom - 0.5, 0.12)
+    stinger(hits, t_bloom, "magic", 0.35)
+    place(hits, choir([58, 62, 65, 70], t0("end") - t_bloom + 0.3), t_bloom, 0.18)
+    place(hits, timpani(34 + 12, 1.6), t_bloom, 0.2)
+    # ---- the mirror: both choirs together; "ti": two thumbs up
+    t_ti = W("ti.", "mirror")
+    place(sfx, S["pop"], t_ti, 0.09, pan=-0.4)
+    place(sfx, S["pop"], t_ti + 0.07, 0.09, pan=0.4)
+    place(hits, glock(94), t_ti + 0.02, 0.08)
+
+    # ---- the march returns in full with the choir of copies; the crane rises over hundreds of identical workers
+    te_ = t0("end")
+    place(hits, CR, te_, 0.35)
+    place(hits, timpani(46, 1.4), te_, 0.35)
+    place(hits, brass([58, 62, 65, 70], 0.6, bright=1.0), te_, 0.3)
+    harp_gliss(hits, te_ + 0.05, 0.8, 0.25, 58, 94, (10, 0, 2, 3, 5, 7, 9))
+    bar_e = tunes["candy"]["BAR"]
+    chorus(hits, [46, 53, 58, 62, 65], te_, bar_e + 0.12, 0.6, "endbb", att=0.08)
+    chorus(hits, [51, 55, 58, 63, 67], te_ + bar_e - 0.04, t_stop - te_ - bar_e + 0.06, 0.6, "endeb", att=0.05, cut=t_stop)
+    routine(te_ + 0.05, t_stop - 0.05, te_, 0.24, copies=10, spread=0.012, width=1.0, key="end")
+    place(sfx, filt(metal_clunk(), hi=2200), W("fábrica", "end"), 0.06, pan=-0.5)
+    # ---- "y solo dos nóminas": the march stops dead; the office clock; two stamps (a tuba on each), the till; the row of
+    # copies peeks round the door and winks - the very same wink as at the start - and a last chord rings out
+    t_dos, t_nom = W("dos", "end2"), W("nóminas", "end2")
+    place(sfx, S["thud"], t_stop + 0.01, 0.06)
+    place(sfx, STAMP, t_dos, 0.42)
+    place(hits, fade_out(tuba(34, 0.3), 0.06), t_dos, 0.22)
+    place(sfx, STAMP, t_nom + 0.02, 0.46)
+    place(hits, fade_out(tuba(29, 0.3), 0.06), t_nom + 0.02, 0.22)
+    place(sfx, REG, t_cling, 0.5)
+    place(sfx, creak(0.4, 55, 85, 1300), t_peek - 0.05, 0.06)
+    for k in range(5):
+        place(sfx, S["pop"], t_peek + 0.05 + 0.06 * k, 0.08, pan=-0.6 + 0.3 * k)
+    place(sfx, WINK, t_wink2 - 0.12, 0.42, pan=0.15)
+    place(hits, glock(89), t_wink2, 0.08)
+    for m, g in ((58, 0.13), (62, 0.1), (65, 0.08)):
+        place(hits, vibes(m, 1.8), t_wink2 + 0.02, g)
+    place(hits, fade_out(tuba(34, 0.6), 0.15), t_wink2 + 0.02, 0.12)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
