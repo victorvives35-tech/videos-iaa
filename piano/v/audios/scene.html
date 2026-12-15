@@ -227,14 +227,14 @@ const crT = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.stroke
 const cracks = flat(12, 12, new THREE.MeshBasicMaterial({map: crT, transparent: true, depthWrite: false}), 0, 0.11, 0); cracks.renderOrder = 2;
 const dust = []; for (let i = 0; i < 12; i++) dust.push(sph(0.7, new THREE.MeshStandardMaterial({color: '#f4e4cc', roughness: 1, transparent: true, opacity: 0.85, depthWrite: false}), 0, -50, 0, scene, false));
 // hanging pose: rig at (rx, 0, rz), sway angle a around z
-function hang(rx, rz, a, d = 0) { rig.position.set(rx, 0, rz); pend.rotation.z = a; spk.rotation.set(0, 0, a); pend.updateMatrixWorld(true);
+function hang(rx, rz, a, d = 0) { rig.position.set(rx, 0, rz); pend.position.y = PIV; pend.rotation.z = a; spk.rotation.set(0, 0, a); pend.updateMatrixWorld(true);
   spk.position.copy(pend.localToWorld(v3(0, -SPKD - d, 0))); }
 function strapsWhole() { UP.forEach(u => { u.m.rotation.z = u.s * SA; u.m.scale.set(1, 1, 1); u.fib.scale.setScalar(0.001); }); LO.forEach(l => { l.m.rotation.z = l.s * SA; l.m.scale.set(1, 1, 1); l.fib.scale.setScalar(0.001); }); }
 // fraying: the speaker has slid d lower, the straps stretch to keep joined at the middle, get thinner and sprout broken fibres
 function strapsFray(d, fr) { const vy = 1.395 + d / 2, L = Math.hypot(0.8, vy), th = Math.atan2(0.8, vy);
   [...UP, ...LO].forEach(o => { o.m.rotation.z = o.s * th; o.m.scale.set(1 - 0.35 * fr, L / SLEN, 1); o.fib.scale.setScalar(fr > 0.01 ? 0.4 + 0.8 * fr : 0.001); }); }
-function strapsTorn(q, flop = 1) { UP.forEach(u => { u.m.rotation.z = u.s * (SA + 1.9 * (1 - Math.exp(-q * 7)) + 0.35 * Math.sin(q * 16) * Math.exp(-q * 3)); u.fib.scale.setScalar(1); });
-  LO.forEach(l => { l.m.rotation.z = l.s * (SA + flop * (0.7 + 0.5 * Math.sin(q * 11))); l.fib.scale.setScalar(1); }); }
+function strapsTorn(q, flop = 1) { UP.forEach(u => { u.m.rotation.z = u.s * (SA + 1.9 * (1 - Math.exp(-q * 7)) + 0.35 * Math.sin(q * 16) * Math.exp(-q * 3)); u.m.scale.set(0.7, 1.15, 1); u.fib.scale.setScalar(1); });
+  LO.forEach(l => { l.m.rotation.z = l.s * (SA + flop * (0.7 + 0.5 * Math.sin(q * 11))); l.m.scale.set(0.7, 1.15, 1); l.fib.scale.setScalar(1); }); }
 function shadowAt(x, z, hgt, base = 0.6) { spkShadow.visible = true; const k = clamp(1 - hgt / 16); spkShadow.position.set(x, 0.12, z); spkShadow.scale.set(5.6 * (0.55 + 0.6 * k), 4.2 * (0.55 + 0.6 * k), 1); spkShadow.material.opacity = base * (0.25 + 0.75 * k); }
 
 // ============================================================ PEOPLE ============================================================
@@ -354,7 +354,7 @@ function draw(t) {
     phone.updateMatrixWorld(true); const bw = phone.localToWorld(BTN.clone()), nrm = v3(0, 0, 1).applyQuaternion(phone.getWorldQuaternion(_Q));
     const press = Math.exp(-Math.pow((t - TAP) / 0.06, 2)); phone.position.addScaledVector(nrm, -0.025 * press); hero.handR.pose('grip');
     tapW = bw;
-    hero.lookAt(phone.position, 0.6); if (t < TAP) { hero.face.set('surprise', 0.55, 'joy'); hero.face.tweak({lidU: 0, eyeS: 1.15, mOpen: 0.35}); } else { hero.face.set('joy', 1); hero.face.tweak({lidU: 0, lidL: 0.15, eyeS: 1.12, mOpen: 0.3 + 0.15 * Math.sin(t * 30)}); } hero.face.anim(t);
+    hero.lookAt(phone.position, 0.6); if (t < TAP) { hero.face.set('surprise', 0.55, 'joy'); hero.face.tweak({lidU: 0, eyeS: 1.15, mOpen: 0.35, lookY: -0.4, lookX: 0.15}); } else { hero.face.set('joy', 1); hero.face.tweak({lidU: 0, lidL: 0.15, eyeS: 1.12, lookY: -0.4, lookX: 0.15, mOpen: 0.3 + 0.15 * Math.sin(t * 30)}); } hero.face.anim(t);
     hang(2.6, -45, 0.05 * Math.sin(t * 1.6)); sunAt(v3(0, 1.4, zh), 6, [-10, 22, 16]);
     tango(t, 3.6, -10, 0.3, 'dance');
   } else if (t < S3) { // ---------------- S2: walking toward camera, phone at the ear, grooving to the squeaky audio; Obelisco behind ----------------
