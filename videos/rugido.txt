@@ -1,0 +1,54 @@
+# «Jurassic Park» (1993): los dinosaurios hablan con la voz de animales de verdad. Tú eres Gary Rydstrom, el diseñador
+# de sonido (Skywalker Sound). Datos verificados (confianza entre paréntesis):
+# - Raptores: el «ladrido» con el que se comunican son dos tortugas apareándose; Rydstrom las grabó en Marine World
+#   (California), y «en las tortugas eso tarda mucho» (alta: Rydstrom a Vulture/Kyle Buchanan 2013, recogido por
+#   ScienceAlert, Business Insider, CinemaBlend, Screen Rant y Looper; NPR 2013 cita tortugas entre sus fuentes).
+# - El bufido del raptor antes del ataque a Muldoon es un ganso: «hay que enfadar al ganso para que te bufe» (alta:
+#   Vulture 2013 vía CinemaBlend y Looper; Audubon). Sus chillidos llevan un delfín (media-alta: No Film School,
+#   Far Out, Twenty Thousand Hertz; el libro «The Making of Jurassic Park» los cita).
+# - Fuera del guion: la morsa y el caballo de los raptores (peor atribuidos), el mono aullador del dilofosaurio (solo
+#   listas sin fuente) y el burro ralentizado del braquiosaurio (NPR 2013 y Business Insider; se quita por tiempo).
+# - T. rex: respiración = el chorro de aire (espiráculo) de una ballena (alta: Rydstrom en NPR 2013, Far Out, SlashFilm).
+#   Cuando sacude a su presa: su perro, un Jack Russell llamado Buster, jugando con una cuerda, a media velocidad
+#   (media-alta: SlashFilm, Twenty Thousand Hertz, IMDb).
+# - El rugido: los elefantes adultos «no eran interesantes»; una cría de elefante soltó un grito una sola vez, los
+#   cuidadores nunca se lo habían oído y no lo repitió; ese grito está en todos los rugidos de la película, con un
+#   tigre (o león: él ha dicho las dos cosas) y un caimán (aligátor) para los graves (alta: Rydstrom en NPR 2013,
+#   LAist/NPR, SlashFilm, Scientific American/Discover, IMDb).
+# - 66.ª gala de los Óscar (21/3/1994): Rydstrom gana dos, Mejor sonido (con Gary Summers, Shawn Murphy y Ron Judkins)
+#   y Mejores efectos sonoros (con Richard Hymns) (alta: oscars.org, IMDb, Cayman Compass 1994).
+# - Los cuidadores: «We never heard it do that before» (Rydstrom en NPR 2013; IMDb). Se dramatiza como cita.
+# - Cita final: «If people knew where the sounds in Jurassic Park came from, it'd be rated R!» (Vulture 2013, vía
+#   ScienceAlert y Uproxx); «para adultos» es la adaptación de «rated R».
+# - Revisión: tortugas, cría de elefante y Buster («half-speed or so») comprobados de nuevo con fuentes distintas de
+#   las anteriores: Uproxx, The Mary Sue, HuffPost Canadá, epicsound.com (2013), Wikipedia (Gary Rydstrom) y las
+#   emisoras de NPR (WLRN, NHPR, KPBS). Descartados «delfín en celo» (las fuentes no coinciden en qué dinosaurio)
+#   y «enfadar a un ganso es fácil» (sin fuente).
+# Basado en hechos reales, dramatizado. No se recrea nada de la película: dinosaurios toon genéricos (sin el diseño de
+# la película), personajes toon genéricos, sin logotipos ni carteles reales y sin recrear sus planos (nada de la
+# cocina, ni del váter, ni de la valla). Se ve el estudio de sonido, el parque de animales, el zoo y la gala.
+@engine: story
+@story: rugido
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: comedia
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+
+{cam:hook}{card:title}¿Los velociraptores de *Jurassic Park*? {cam:hookb}[mischievously] ¡Son dos *tortugas*... {cam:hook2}apareándose!
+{cam:mic!}Las grabaste tú, micrófono en mano... {cam:wait}[whispers] y en tortugas, eso tarda *muchísimo*.
+{cam:name!}{card:name}Buscas la voz de unos animales {cam:job2}que nadie ha oído *jamás*.
+{cam:mix!}{card:raptor}Así que a las tortugas les sumas {cam:goose}un *ganso*, al que haces *enfadar*... {cam:goose2}para el bufido. {cam:dolphin}Y un *delfín*, para el chillido.
+{cam:rex!}¿Y el rugido del *T-rex*? {cam:rex2}Primero, su respiración: {cam:whale}una *ballena* resoplando. {cam:dog!}Cuando sacude a su presa... {cam:dog2}es *tu perro*, Buster, jugando con una cuerda... {cam:dog3}a *media velocidad*.
+{cam:roar!}[sad] Pero el rugido... no te sale. {cam:elephants}Grabas elefantes adultos... y nada.
+{cam:baby!}[surprised] Hasta que una *cría* suelta un grito... {cam:keepers}y sus cuidadores se quedan de piedra: {cam:keepers2}«¡Nunca le habíamos oído *eso*!». {cam:again}Intentáis que lo repita... {cam:never}y no lo repite *jamás*.
+{cam:once!}{card:once}Y ese único grito, {cam:layers}{card:rex}con un tigre y un caimán debajo, {cam:every}está en *todos* los rugidos de la película.
+{cam:oscar!}{card:oscar}Y con todo ese zoo, te llevas *dos Óscar*: {cam:oscar2}el de sonido y el de efectos sonoros.
+{cam:end!}Años después, lo confiesas: {cam:end2}[mischievously] «Si la gente supiera de dónde salen estos sonidos... {cam:end3}la película sería *para adultos*».
