@@ -429,8 +429,8 @@ function draw(t) {
     sunAt(v3(0, 10, -6), 30, [30, 30, 20]);
   } else if (t < S7) { // ---------------- S6: low angle on the tourist waving at the girl, oblivious; the Cristo waves behind him ----------------
     const k = (t - S6) / (S7 - S6); heroWave(t); friendsAt(t);
-    const pp = hero.root.position, u = UG, c = pp.clone().addScaledVector(u, lerp(4.6, 4.3, k)).setY(0.1); cp = [c.x, c.y, c.z];
-    const az = Math.atan2(-u.x * 0.6 + (PED.x - c.x) / 30 * 0.4, -u.z * 0.6 + (PED.z - c.z) / 30 * 0.4); lk = lookUp(c, az, lerp(0.8, 0.83, k)); f = 104;
+    const pp = hero.root.position, u = UG, c = pp.clone().addScaledVector(u, lerp(3.3, 3.0, k)).setY(0.15); cp = [c.x, c.y, c.z];
+    const az = Math.atan2(-u.x * 0.6 + (PED.x - c.x) / 30 * 0.4, -u.z * 0.6 + (PED.z - c.z) / 30 * 0.4); lk = lookUp(c, az, lerp(0.8, 0.83, k)); f = 76;
     sunAt(v3(-3, 4, -6), 20);
   } else if (t < S8) { // ---------------- S7: the kind face looking down at the girl; 635 T ----------------
     const k = (t - S7) / (S8 - S7); head.updateMatrixWorld(true); const hp = head.getWorldPosition(new THREE.Vector3());
@@ -482,7 +482,7 @@ function draw(t) {
     const sp = soulOverride; cp = [sp.x - UG.x * 6.8 + PERP.x * 0.9, sp.y + 1.3, sp.z - UG.z * 6.8 + PERP.z * 0.9]; lk = [sp.x, sp.y + 1.15, sp.z]; f = lerp(38, 34, k);
     sunAt(sp.clone(), 8);
   }
-  fov(f); setCam(camera, cp, lk, shake, t); if (t >= S6 && t < S7) { camera.updateProjectionMatrix(); head.updateMatrixWorld(true); hero.root.updateMatrixWorld(true); const P = o => { const w = o.getWorldPosition(new THREE.Vector3()); const q = w.clone().project(camera); return [w.x.toFixed(1), w.y.toFixed(1), w.z.toFixed(1), Math.round((1 - q.y) * 960)]; }; console.error("DBG", JSON.stringify({c: cp.map(x => +x.toFixed(2)), fov: camera.fov, asp: camera.aspect, head: P(head), hero: P(hero.head)})); }
+  fov(f); setCam(camera, cp, lk, shake, t);
   // ---------------- death + soul ----------------
   if (t >= IMPACT - 0.02 && t < RE) {
     death.update(t, IMPACT, HITP, {word: '¡PLAF!', color: '#ffd21a', soulStart: SOUL0, soulPos: SOULP, punch: 0.15, wordAt: [720, 700], wordScale: 0.62, ring: false});
@@ -499,7 +499,7 @@ function draw(t) {
       const aw = t >= S15 ? smooth(S15 + 0.05, S15 + 0.35, t) : 0;
       blush.forEach(b => b.material.opacity = 0.85 * aw); sweat.material.opacity = 0.9 * aw; sweat.position.y = 0.82 - 0.15 * aw;
       if (soulMouth) { soulMouth.scale.set(1, 1 - 0.85 * aw, 1); soulMouth.position.y = 0.46 + 0.02 * aw; } }
-  } else death.update(-10, 0, HITP);
+  } else { death.update(-10, 0, HITP); if (t >= S6 && t < S7) fov(f); }   // death.update resets fov to 42; S6 needs its real wide lens
 }
 
 // ============================================================ OVERLAYS ============================================================
