@@ -1,0 +1,549 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #128 SALUDO — «Saludo equivocado» (format F, super simple: one hit, one figure, one punchline). Corcovado, Rio de Janeiro.
+// A girl across the viewpoint waves; a tourist waves back with huge enthusiasm... she was waving at her friends behind him.
+// Behind them the Cristo Redentor (635 t) kindly lowers an arm to wave at her too, and its giant hand swats the tourist: ¡PLAF!, 97 %.
+// Remate: the soul rises and waves at the Cristo... who is waving at the girl, through the soul. Loop: last 0.45 s = hook.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeFace} from '/lib/face.js';
+import {makeDeath} from '/lib/death.js';
+import {dataCard, darkPill, darkStamp} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {bush, plant, streetLamp, cloud} from '/lib/kit.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#2c3592'], [0.3, '#7d46a8'], [0.55, '#e8587a'], [0.75, '#ff9a55'], [1, '#ffd77a']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xf7b088, 160, 2300); camera.far = 5000; camera.updateProjectionMatrix();
+sun.color.set(0xffcf96); hemi.color.set(0xffe6cc); hemi.groundColor.set(0x8a62b4);
+const SUN0 = 2.6, HEMI0 = 1.18;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12, dir = [16, 15, 12]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const cap = (r, l, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.CapsuleGeometry(r, l, 6, 12), mat, x, y, z, parent, sh);
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _V = new THREE.Vector3(), _S = new THREE.Vector3(1, 1, 1), _E = new THREE.Euler();
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const texM = (t, rx, ry) => { t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+// oriented segment (unit-height cylinder stretched from a to b)
+function seg(m, a, b) { _V.subVectors(b, a); const L = _V.length(); m.position.copy(a).addScaledVector(_V, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(v3(0, 1, 0), _V.normalize()); }
+// quaternion from an x axis and a hint for y
+function basisQ(x, yHint) { const X = x.clone().normalize(), Z = new THREE.Vector3().crossVectors(X, yHint).normalize(), Yv = new THREE.Vector3().crossVectors(Z, X); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Yv, Z)); }
+
+// ============================================================ TIMING (all from words) ============================================================
+// words: 0 Si 1 saludas 2 a 3 alguien 4 que 5 no 6 te 7 saludaba 8 a 9 ti 10 y 11 te 12 da 13 un 14 manotazo 15 el 16 Cristo 17 Redentor 18 de 19 seiscientas
+// 20 treinta 21 y 22 cinco 23 toneladas, 24 hay 25 un 26 noventa 27 y 28 siete 29 por 30 ciento 31 de 32 probabilidades 33 de 34 que 35 te 36 mueras.
+// 37 Y 38 no... 39 el 40 Cristo 41 tampoco 42 te 43 saludaba 44 a 45 ti.
+const S2 = ws(2) - 0.04;             // "a alguien": reverse, the tourist lights up and waves wildly
+const S3 = ws(4) - 0.05;             // "que no te saludaba": over her shoulder: she was waving at the friends behind him
+const S4 = ws(8) - 0.1;              // "a ti": the friends, cheering
+const S5 = ws(10) - 0.05;            // "y te da un manotazo": low angle, the Cristo starts lowering its arm
+const S6 = ws(15) - 0.05;            // "el Cristo Redentor": drone over its shoulder, the bay
+const S7 = ws(19) - 0.08;            // "de seiscientas treinta y": the kind face, 635 T card
+const S8 = ws(22) - 0.08;            // "cinco toneladas": the giant hand waving down, birds scatter
+const S9 = ws(24) - 0.05;            // "hay un noventa y siete": top-down, the hand's shadow over him
+const S10 = ws(29) - 0.05;           // "por ciento de": the friends see it coming
+const S10b = ws(32) + 0.08;          // "probabilidades": low angle, the hand coming down
+const S11 = ws(33) - 0.05;           // "de que te mueras": CU, still waving, oblivious
+const IMPACT = we(36) + 0.03;
+const S12 = IMPACT - 0.1;            // side: ¡PLAF!
+const S13 = ws(38) + 0.12;           // "no... el": the soul rises and waves at the Cristo
+const S14 = ws(40) - 0.06;           // "Cristo tampoco": behind the girl: the Cristo waves at HER, through the soul
+const S15 = ws(43) - 0.04;           // "saludaba a ti": CU soul, the wave freezes. SALUDO: ✗
+const END = we(45) + 0.62;
+const RE = END - 0.45;               // loop: replays the hook
+const CTA0 = RE - 1.0;
+const SOUL0 = IMPACT + 0.32;
+const LOWER0 = S5 + 0.15;            // the Cristo's arm starts coming down (wide shots)
+const SW0 = S10 - 0.1;             // prop swat arm: high in the sky -> on the ground at IMPACT
+
+// ============================================================ PLACES ============================================================
+const PRO = v3(0.6, 0, 0);                          // the tourist
+const GIRL = v3(3.6, 0, 9.6);                       // the girl at the railing
+const UG = v3(GIRL.x - PRO.x, 0, GIRL.z - PRO.z).normalize();   // tourist -> girl
+const PERP = v3(UG.z, 0, -UG.x);                    // to the right of that line (seen from the girl)
+const PRO_RY = Math.atan2(UG.x, UG.z), GIRL_RY = PRO_RY + Math.PI;
+const TALLP = PRO.clone().addScaledVector(UG, -3.3).addScaledVector(PERP, 0.95);   // friend + kid on shoulders (screen left from the girl)
+const SIGNP = PRO.clone().addScaledVector(UG, -3.0).addScaledVector(PERP, -0.95);  // friend with the sign
+const PED = v3(0, 0, -16), PEDH = 8, PEDW = 9.6;   // pedestal (chapel)
+
+// ============================================================ WORLD: TERRACE ============================================================
+function flat(w, d, mat, x, y, z) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, scene, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const TX0 = -20, TX1 = 20, TZ0 = -32, TZ1 = 12.6;
+flat(TX1 - TX0, TZ1 - TZ0, texM(pat.tiles('#f4a77e', '#d7825a', {n: 2}), (TX1 - TX0) / 1.6, (TZ1 - TZ0) / 1.6), 0, 0, (TZ0 + TZ1) / 2);
+// cream stone border paths (diagonal lines of the terrace) + a mosaic star in front of the chapel
+{ const st = mesh(new THREE.CircleGeometry(5.2, 40), new THREE.MeshStandardMaterial({map: (() => { const t = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#ffe7c9'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#2f8f86'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 90 : 230; g.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } g.closePath(); g.fill();
+    g.fillStyle = '#ffc94a'; g.beginPath(); g.arc(w / 2, h / 2, 60, 0, 7); g.fill(); g.strokeStyle = '#2f8f86'; g.lineWidth = 14; g.beginPath(); g.arc(w / 2, h / 2, 240, 0, 7); g.stroke(); }); return t; })(), roughness: 1}), 0, 0.02, -6.2, scene, false);
+  st.rotation.x = -Math.PI / 2; st.receiveShadow = true; }
+// railing: low cream wall + teal iron rail (front and sides)
+const railM = M('#fff1dc'), ironM = M('#17606b');
+function railing(x0, z0, x1, z1) { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(z1 - z0, x1 - x0), g = grp(); g.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); g.rotation.y = -a;
+  box(L, 0.62, 0.42, railM, 0, 0.31, 0, g, true); box(L + 0.1, 0.1, 0.52, M('#ffe2c0'), 0, 0.66, 0, g, false);
+  const n = Math.round(L / 0.55); for (let i = 0; i <= n; i++) box(0.05, 0.5, 0.05, ironM, -L / 2 + i * L / n, 0.96, 0, g, false);
+  box(L, 0.08, 0.1, ironM, 0, 1.22, 0, g, false); box(L, 0.05, 0.06, ironM, 0, 0.9, 0, g, false);
+  for (let i = 0; i <= Math.round(L / 4.4); i++) { const x = -L / 2 + i * L / Math.round(L / 4.4); box(0.42, 0.95, 0.5, railM, x, 0.47, 0, g, true); sph(0.2, M('#ffe2c0'), x, 1.05, 0, g, false); }
+  return g; }
+railing(TX0, TZ1, TX1, TZ1); railing(TX0, TZ0, TX0, TZ1); railing(TX1, TZ0, TX1, TZ1);
+// pedestal = the chapel (8 m): stone blocks, plinth, cornice, small arched door
+{ const pg = grp(); pg.position.copy(PED);
+  const bT = pat.bricks('#e3d2c0', '#c6ad96', {rows: 4}); bT.repeat.set(PEDW / 3.2, PEDH / 3.2);
+  const bm = new THREE.MeshStandardMaterial({map: bT, roughness: 1}); box(PEDW, PEDH, PEDW, bm, 0, PEDH / 2, 0, pg, true);
+  box(PEDW + 1.4, 0.7, PEDW + 1.4, M('#d6c2ad'), 0, 0.35, 0, pg, true); box(PEDW + 1.0, 0.55, PEDW + 1.0, M('#f1e2cf'), 0, PEDH - 0.2, 0, pg, true);
+  box(PEDW + 0.5, 0.35, PEDW + 0.5, M('#e3d2c0'), 0, PEDH + 0.2, 0, pg, true);
+  // steps in front
+  for (let i = 0; i < 3; i++) box(5.2 - i * 0.5, 0.22, 1.2 - i * 0.35, M('#f1e2cf'), 0, 0.11 + i * 0.22, PEDW / 2 + 1.3 - i * 0.35, pg, true);
+  // arched door
+  const dm = M('#6b3f2a'); box(1.8, 2.4, 0.2, dm, 0, 1.2 + 0.7, PEDW / 2 + 0.02, pg, false); const ar = cyl(0.9, 0.9, 0.2, dm, 0, 2.4 + 0.7, PEDW / 2 + 0.02, pg, false, 24); ar.rotation.x = Math.PI / 2;
+  const fr = mesh(new THREE.TorusGeometry(1.0, 0.13, 8, 24, Math.PI), M('#fff1dc'), 0, 3.1, PEDW / 2 + 0.08, pg, false);
+  [-1, 1].forEach(s => box(0.24, 2.4, 0.24, M('#fff1dc'), s * 1.0, 1.9, PEDW / 2 + 0.08, pg, false));
+  // flower beds along the pedestal
+  [-3.2, 3.2].forEach((x, i) => { const b = bush({r: 0.9, color: '#2b8f55', color2: '#3fb36a'}); b.position.set(x, 0.7, PEDW / 2 + 0.9); pg.add(b);
+    for (let k = 0; k < 5; k++) { const hl = sph(0.22, M(k % 2 ? '#ff5d3d' : '#ffc928'), x - 0.8 + k * 0.4, 1.5 + rnd(k + i) * 0.4, PEDW / 2 + 1.4, pg, false); hl.scale.set(0.6, 1.4, 0.6); } }); }
+
+// ============================================================ THE CRISTO REDENTOR (30 m, 28 m arm span) ============================================================
+const STONE = '#f3eadb', SM = M(STONE), SM2 = M('#eadfcd');
+const cristo = grp(); cristo.position.set(PED.x, PEDH + 0.37, PED.z);
+const lean = grp(cristo);                                      // bows forward (rotation.x) around the feet
+function lathe(prof, n = 72, fold = () => 0, zs = 0.8) { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), n); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), th = Math.atan2(z, x), f = 1 + fold(y, th); p.setXYZ(i, x * f, y, z * f * zs); } g.computeVertexNormals(); return g; }
+// robe with vertical folds (deeper near the hem)
+mesh(lathe([[0.01, 0], [3.0, 0.0], [3.45, 0.5], [3.35, 2.5], [3.05, 9], [2.8, 15.5], [2.75, 16.2], [0.01, 16.2]], 120, (y, th) => (0.085 * (1 - y / 16) + 0.02) * Math.sin(th * 9 + Math.sin(y * 0.35) * 0.8)), SM, 0, 0, 0, lean, true);
+// cord at the waist with hanging ends
+{ const c = mesh(new THREE.TorusGeometry(2.78, 0.2, 10, 48), SM2, 0, 16.0, 0, lean, true); c.rotation.x = Math.PI / 2; c.scale.set(1, 0.8, 1);
+  [-0.35, 0.35].forEach((x, i) => { const e = cap(0.16, 4.2 - i * 0.8, SM2, x, 13.6 + i * 0.4, 2.3, lean, true); e.rotation.z = (i ? -1 : 1) * 0.05; }); sph(0.38, SM2, 0, 15.9, 2.35, lean, true); }
+// torso + shoulders, neck
+mesh(lathe([[0.01, 15.8], [2.8, 15.8], [3.05, 19], [3.15, 22], [2.7, 23.9], [1.2, 24.4], [0.01, 24.5]], 64, (y, th) => 0.02 * Math.sin(th * 7 + y)), SM, 0, 0, 0, lean, true);
+cyl(0.95, 1.05, 2.0, SM, 0, 24.9, 0.1, lean, true, 24);
+// head: face, long parted hair, short beard
+const HEADY = 27.3, HR = 1.75;
+const head = grp(lean); head.position.set(0, HEADY, 0.15);
+sph(HR, SM, 0, 0, 0, head, true, 40).scale.set(0.96, 1.08, 1);
+const hairM = M('#e8dcc8');
+{ const hc = sph(HR * 1.03, hairM, 0, 0.4, -0.45, head, true, 36); hc.scale.set(1.0, 1.0, 1.0);
+  [-1, 1].forEach(s => { const h = cap(0.58, 2.2, hairM, s * 1.42, -1.25, -0.55, head, true); h.rotation.z = s * 0.12; });
+  const parting = box(0.09, 0.05, 1.6, M('#d8cab3'), 0, HR * 1.05 + 0.33, 0.3, head, false); parting.rotation.x = -0.35;
+  const beard = mesh(new THREE.SphereGeometry(HR * 1.02, 36, 14, 0, Math.PI * 2, Math.PI * 0.63, Math.PI * 0.3), hairM, 0, 0, 0.02, head, true); beard.scale.set(0.97, 1.08, 1.02);
+}
+const cface = makeFace(head, {pos: [0, 0.42, HR * 0.98], R: [HR, 0], lift: 0.03, s: 3.4, lid: STONE, brow: '#c7b597', iris: '#56607a', nose: STONE, mouthY: -0.24, mouthW: 0.14, seed: 5});
+// stone hand: fingers along +x, palm normal +z, thumb up (+y); origin = wrist
+function stoneHand(parent) { const g = grp(parent);
+  cyl(0.62, 0.7, 0.7, SM, 0.2, 0, 0, g, true, 18).rotation.z = Math.PI / 2;
+  mesh(RB(1.75, 1.5, 0.6, 0.28), SM, 1.15, 0, 0, g, true);
+  const F = [[-0.52, 1.0, -0.12], [-0.17, 1.12, -0.04], [0.18, 1.08, 0.04], [0.52, 0.9, 0.12]].map(([y, l, a]) => { const f = grp(g); f.position.set(1.95, y, 0); f.rotation.z = a;
+    const m = cap(0.19, l, SM, l / 2 + 0.1, 0, 0, f, true); m.rotation.z = Math.PI / 2; return f; });
+  const th = grp(g); th.position.set(0.75, 0.72, 0.05); th.rotation.z = 0.55; const tm = cap(0.22, 0.75, SM, 0, 0.45, 0, th, true);
+  g.userData.F = F; return g; }
+// articulated arm (side +1 = +x). sh: shoulder (Euler YZX), el: elbow, wr: wrist. T-pose by default.
+function stoneArm(side) { const sh = grp(lean); sh.position.set(side * 2.75, 23.35, 0.05); sh.rotation.order = 'YZX'; sh.scale.x = side;
+  const up = cyl(1.0, 0.88, 4.1, SM, 2.05, 0, 0, sh, true, 20); up.rotation.z = Math.PI / 2;
+  sph(1.08, SM, 0.1, 0, 0, sh, true);
+  // draped sleeve under the upper arm, attached to the body side
+  const dr = (pts, d, parent, z = 0) => { const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))); const g = new THREE.ExtrudeGeometry(s, {depth: d, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 2, curveSegments: 8}); g.translate(0, 0, -d / 2 + z); return mesh(g, SM, 0, 0, 0, parent, true); };
+  dr([[-0.6, -0.3], [4.1, -0.5], [4.1, -2.2], [2.6, -2.9], [0.6, -4.6], [-0.8, -4.2]], 1.3, sh);
+  const el = grp(sh); el.position.set(4.1, 0, 0); el.rotation.order = 'YZX';
+  sph(0.9, SM, 0, 0, 0, el, true);
+  const fo = cyl(0.88, 0.66, 3.9, SM, 1.95, 0, 0, el, true, 20); fo.rotation.z = Math.PI / 2;
+  const cuff = cyl(1.05, 1.25, 1.5, SM2, 3.0, 0, 0, el, true, 24); cuff.rotation.z = Math.PI / 2;
+  const sl = dr([[-0.2, -0.5], [3.7, -0.9], [3.7, -3.1], [2.6, -3.9], [0.1, -2.6]], 1.2, el);
+  const wr = grp(el); wr.position.set(3.85, 0, 0); wr.rotation.order = 'YZX';
+  const hand = stoneHand(wr);
+  return {sh, el, wr, hand, sl}; }
+const ARM = stoneArm(1), ARML = stoneArm(-1);
+// arm poses. raise: 0 T-pose .. 1 classic greeting (forearm up, hand waggling). swing: 0 .. 1 big friendly sweep forward and down (toward the girl).
+function cristoPose(t, {raise = 0, swing = 0, leanK = 0, look = null, wave = 1} = {}) {
+  lean.rotation.set(0.1 * leanK, 0, 0);
+  const wv = Math.sin(t * 7.5) * wave, ws_ = 1 - swing;
+  ARM.sh.rotation.set(0, lerp(-0.35 * raise, -0.45, swing), lerp(0.2 * raise, -0.8, swing));
+  ARM.el.rotation.set(0, lerp(0, -0.3, swing), lerp(1.45 * raise + 0.18 * wv * raise, 0.35 + 0.14 * wv, swing));
+  ARM.wr.rotation.set(0, lerp(0, 0.5, swing), (0.32 * wv + 0.15 * raise) * ws_ + 0.25 * wv * swing);
+  ARM.sl.scale.set(1, 1 - 0.65 * raise * ws_, 1);
+  ARML.sh.rotation.set(0, 0, 0); ARML.el.rotation.set(0, 0, 0); ARML.wr.rotation.set(0, 0, 0);
+  cface.set('joy', 1); cface.tweak({blush: 0.3, lidL: 0.32, lidU: 0, browY: 0.45, browA: 0, browR: 0, mW: 1.35});
+  head.rotation.set(0, 0, 0);
+  if (look) { lean.updateMatrixWorld(true); const hp = head.getWorldPosition(new THREE.Vector3()); const d = look.clone().sub(hp); head.rotation.set(clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)) * 0.55, -0.1, 0.55) - 0.1 * leanK, clamp(Math.atan2(d.x, d.z) * 0.6, -0.5, 0.5), 0); cface.lookAt(look); }
+  else cface.look(0, -0.3);
+  cface.anim(t + 2);
+}
+const handW = () => { ARM.hand.updateMatrixWorld(true); return ARM.hand.localToWorld(v3(1.4, 0, 0)); };
+
+// ============================================================ THE SWAT ARM (prop for the close shots; the statue itself is out of frame) ============================================================
+const swat = grp(); swat.visible = false;
+const swU = mesh(new THREE.CylinderGeometry(0.9, 1.0, 1, 20), SM, 0, 0, 0, swat, true);      // upper arm (long, leaves the frame)
+const swF = mesh(new THREE.CylinderGeometry(0.66, 0.88, 1, 20), SM, 0, 0, 0, swat, true);     // forearm
+const swE = sph(0.92, SM, 0, 0, 0, swat, true);
+const swC = mesh(new THREE.CylinderGeometry(1.08, 1.32, 1.5, 24), SM2, 0, 0, 0, swat, true);  // sleeve cuff
+const swS = null && mesh(new THREE.CylinderGeometry(1.25, 1.6, 1, 24, 1, true), new THREE.MeshStandardMaterial({color: '#eadfcd', roughness: 1, side: THREE.DoubleSide}), 0, 0, 0, swat, true); // hanging sleeve
+const swH = stoneHand(swat);
+const SWP = v3(6.5, 18, -9.5);                  // "shoulder" pivot, high and behind-right
+const HIT = PRO.clone().add(v3(-0.25, 0.42, 0.35));   // palm centre at impact
+const SIDE = (() => { const d = v3(HIT.x - SWP.x, 0, HIT.z - SWP.z).normalize(); return v3(d.z, 0, -d.x); })();   // horizontal, perpendicular to the swing (camera side)
+// swat state at time t: q 0 (high) .. 1 (impact) .. lifts off after
+function swatQ(t) { if (t < IMPACT) return Math.pow(clamp((t - SW0) / (IMPACT - SW0)), 1.7); return 1; }
+function swatPose(t) { swat.visible = true; const q = swatQ(t);
+  const up = v3(4.0, 8.6, -3.0), dn = HIT.clone();               // palm centre: high in the sky -> on him
+  const pc = up.clone().lerp(dn, q); pc.y = lerp(up.y, dn.y, q) + Math.sin(q * Math.PI) * 2.0;
+  if (t > IMPACT) { const s = Math.exp(-(t - IMPACT) * 9) * Math.sin((t - IMPACT) * 40) * 0.12; pc.y += s; }
+  // finger direction: from the pivot side toward the palm, flattening onto the ground near impact
+  const d = pc.clone().sub(SWP).normalize(), hz = v3(d.x, 0, d.z).normalize(), fd = d.clone().lerp(hz, smooth(0.35, 1, q)).normalize();
+  const palmN = v3(0, -1, 0).lerp(d.clone().cross(v3(0, 1, 0)).normalize().multiplyScalar(-1), 0.5 * (1 - q)).normalize();
+  // hand: x = fingers, z = palm normal
+  const X = fd, Z0 = palmN.clone().addScaledVector(X, -palmN.dot(X)).normalize(), Yv = new THREE.Vector3().crossVectors(Z0, X);
+  swH.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Yv, Z0));
+  const wrist = pc.clone().addScaledVector(X, -1.2); swH.position.copy(wrist);
+  const elbow = wrist.clone().addScaledVector(d, -3.9).add(v3(0, 0.6, 0));
+  seg(swF, wrist, elbow); seg(swU, elbow, elbow.clone().addScaledVector(SWP.clone().sub(elbow).normalize(), 14)); swE.position.copy(elbow);
+  swC.position.copy(wrist.clone().addScaledVector(elbow.clone().sub(wrist).normalize(), 0.95)); swC.quaternion.setFromUnitVectors(v3(0, 1, 0), wrist.clone().sub(elbow).normalize());
+  return {q, pc}; }
+// fake shadow of the giant hand (grows and darkens as it comes down)
+const hsT = canvasTex(512, 512, (g, w, h) => { g.filter = 'blur(10px)'; g.fillStyle = 'rgba(40,16,70,0.95)'; g.translate(w / 2, h / 2);
+  crr(g, -120, -110, 230, 220, 70); g.fill(); [[-80, 1], [-27, 1.1], [27, 1.05], [80, 0.92]].forEach(([y, l]) => { crr(g, 90, y - 24, 150 * l, 48, 24); g.fill(); });
+  g.save(); g.rotate(-0.9); crr(g, -40, -200, 48, 130, 24); g.fill(); g.restore(); });
+const hShadow = flat(1, 1, new THREE.MeshBasicMaterial({map: hsT, transparent: true, depthWrite: false, opacity: 0.6}), 0, 0.05, 0); hShadow.renderOrder = 3; hShadow.visible = false;
+function shadowAt(p, k, rot = -2.3) { hShadow.visible = true; hShadow.position.set(p.x, 0.05, p.z); hShadow.rotation.z = rot; const s = lerp(4.4, 2.9, k); hShadow.scale.set(s, s, 1); hShadow.material.opacity = lerp(0.55, 0.95, k); }
+
+// ============================================================ LANDSCAPE: RIO ============================================================
+const SEA = -220;
+flat(12000, 12000, M('#16b0b0'), 0, SEA, 0).material.fog = true;
+// Corcovado peak: steep green cone under the terrace + forest blobs on its upper slopes
+{ const cn = mesh(new THREE.CylinderGeometry(26, 260, -SEA - 1, 64, 1, true), M('#2b8a4e'), 0, SEA / 2 - 0.5, -10, scene, false); cn.receiveShadow = true;
+  const cc = mesh(new THREE.CircleGeometry(26.2, 64), M('#2b8a4e'), 0, -1.0, -10, scene, false); cc.rotation.x = -Math.PI / 2; cc.receiveShadow = true;
+  const rk = [[0.4, -30, 1.4], [2.2, -55, 1.2], [-2.6, -40, 1.6], [3.4, -70, 1.3]].forEach(([a, y, s]) => { const r = 26 + (-y) * 1.06; const b = sph(18 * s, M('#9a86b8'), Math.sin(a) * r, y, -10 + Math.cos(a) * r, scene, false); b.scale.set(1, 1.7, 0.6); b.rotation.y = a; }); }
+const TREEN = 420, trI = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({roughness: 1, flatShading: true}), TREEN); trI.castShadow = false; trI.receiveShadow = true; scene.add(trI);
+const GREENS = ['#2f9e5b', '#1f7a4a', '#3fb36a', '#26864f', '#4cc27a'].map(c => new THREE.Color(c));
+for (let i = 0; i < TREEN; i++) { const a = rnd(i) * Math.PI * 2, y = -0.8 - Math.pow(rnd(i + 99), 1.6) * 120, r = 26.5 + (-y) * 1.06 + rnd(i + 7) * 3, s = 2.4 + rnd(i + 3) * 3 + (-y) * 0.03;
+  _M.compose(_V.set(Math.sin(a) * r, y + s * 0.4, -10 + Math.cos(a) * r), _Q.identity(), _S.set(s, s * 0.8, s)); trI.setMatrixAt(i, _M); trI.setColorAt(i, GREENS[i % 5]); }
+_S.set(1, 1, 1);
+// city on the flat land at the foot of the mountain (front half) + beach
+{ const land = mesh(new THREE.CircleGeometry(400, 64), M('#efc1a0'), 0, SEA + 0.4, -10, scene, false); land.rotation.x = -Math.PI / 2;
+  const bch = mesh(new THREE.RingGeometry(400, 416, 64), M('#ffe7a8'), 0, SEA + 0.45, -10, scene, false); bch.rotation.x = -Math.PI / 2;
+  const NB = 700, bI = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({roughness: 1}), NB); scene.add(bI);
+  const BCOL = ['#ffffff', '#fff1dc', '#ffd0b0', '#ffe28a', '#b8e8ff', '#ffc2d6', '#f7f7f7'].map(c => new THREE.Color(c));
+  let n = 0; for (let i = 0; n < NB && i < 4000; i++) { const a = rnd(i) * Math.PI * 2, r = 280 + rnd(i + 1) * 112; const x = Math.cos(a) * r, z = -10 + Math.sin(a) * r; if (Math.hypot(x, z + 10) < 285) continue;
+    const h = 8 + rnd(i + 2) * 34 * (r > 340 ? 1.3 : 0.8), w = 7 + rnd(i + 3) * 9; _M.compose(_V.set(x, SEA + h / 2, z), _Q.setFromEuler(_E.set(0, a, 0)), _S.set(w, h, w * 0.8)); bI.setMatrixAt(n, _M); bI.setColorAt(n, BCOL[i % 7]); n++; }
+  bI.count = n; _S.set(1, 1, 1); }
+// hills around the bay: green domes, some with favelas
+const HILLS = [[430, 540, 230, 190, 170, '#2a8a52'], [540, 180, 210, 150, 210, '#2f9e5b'], [-760, -150, 320, 300, 300, '#237a49'], [0, -760, 1000, 330, 300, '#1f6f44'],
+  [-300, 1500, 520, 170, 220, '#3a9a62'], [420, 1650, 600, 210, 240, '#348f5a'], [1100, 1200, 420, 200, 260, '#2f8a55'], [-1200, 900, 420, 260, 280, '#2a8050']];
+HILLS.forEach(([x, z, sx, sy, sz, c]) => { const h = sph(1, M(c), x, SEA, z, scene, false, 32); h.scale.set(sx, sy, sz); });
+// Pão de Açúcar (granite bullet) + Morro da Urca, cable car line
+const PDA = v3(-300, SEA, 840);
+{ const p = sph(1, M('#a48cc4'), PDA.x, SEA, PDA.z, scene, false, 36); p.scale.set(52, 200, 64); p.rotation.z = 0.08;
+  const g1 = sph(1, M('#2f9e5b'), PDA.x + 20, SEA, PDA.z - 30, scene, false, 24); g1.scale.set(70, 60, 80);
+  const ur = sph(1, M('#2a8a52'), PDA.x + 110, SEA, PDA.z - 60, scene, false, 28); ur.scale.set(75, 105, 70);
+  const a = v3(PDA.x + 110, SEA + 103, PDA.z - 60), b = v3(PDA.x, SEA + 197, PDA.z); const ln = mesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 4), M('#3a3350'), 0, 0, 0, scene, false); seg(ln, a, b);
+  const cab = box(5, 4, 5, M('#ffc928'), 0, 0, 0, scene, false); cab.position.copy(a.clone().lerp(b, 0.55)).add(v3(0, -3, 0)); }
+// favelas: colourful little houses on the slopes of the nearest hills facing the viewpoint
+{ const NF = 900, fI = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({roughness: 1}), NF); scene.add(fI);
+  const FC = ['#ff5d5d', '#ffc928', '#3b8fe8', '#ff8a3d', '#ff8fb8', '#2fd1c0', '#ffffff', '#c58bff', '#7ee06a'].map(c => new THREE.Color(c));
+  let n = 0; [[0, 420], [1, 380], [2, 100]].forEach(([hi, cnt]) => { const [hx, hz, sx, sy, sz] = HILLS[hi]; const toV = Math.atan2(0 - hx, -10 - hz);
+    for (let i = 0; i < cnt && n < NF; i++) { const az = toV + (rnd(i * 3 + hi) - 0.5) * 1.6, el = 0.05 + rnd(i * 5 + hi) * 0.85;
+      const dx = Math.sin(az) * Math.cos(el), dy = Math.sin(el), dz = Math.cos(az) * Math.cos(el); const x = hx + dx * sx, y = SEA + dy * sy, z = hz + dz * sz;
+      if (y < SEA + 8) continue; const s = 5 + rnd(i + hi * 7) * 4; _M.compose(_V.set(x, y + s * 0.3, z), _Q.setFromEuler(_E.set(0, az, 0)), _S.set(s, s * (0.8 + rnd(i) * 0.6), s)); fI.setMatrixAt(n, _M); fI.setColorAt(n, FC[(i + hi) % 9]); n++; } });
+  fI.count = n; _S.set(1, 1, 1); }
+// tropical plants on the terrace: palms, heliconias, monstera bushes
+function palm(h = 7, s = 1, seed = 1) { const g = grp(); const tm = M('#8a5a3c'), tm2 = M('#a87048');
+  for (let i = 0; i < 10; i++) { const y = i / 10 * h, c = cyl(0.26 - i * 0.01, 0.3 - i * 0.01, h / 10 + 0.03, i % 2 ? tm : tm2, Math.sin(i * 0.5) * 0.08 * i * 0.3, y + h / 20, 0, g, true, 10); }
+  const crown = grp(g); crown.position.set(0.25, h, 0);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + seed, f = grp(crown); f.rotation.y = a;
+    const lf = mesh(new THREE.CapsuleGeometry(0.28, 2.8, 4, 8), M(i % 2 ? '#2f9e5b' : '#3fbf6f'), 1.6, -0.35, 0, f, true); lf.rotation.z = -Math.PI / 2 - 0.45; lf.scale.set(1, 1, 0.25); }
+  sph(0.45, M('#5a8a2a'), 0, -0.2, 0, crown, true);
+  g.scale.setScalar(s); scene.add(g); return g; }
+[[-16.5, 9.5, 7.5, 1.0], [16.8, 8.2, 8.2, 1.1], [-17.5, -6, 7, 0.95], [17, -12, 7.6, 1], [-9.5, -24, 6.8, 0.9], [11, -25, 7.2, 1], [8.8, 11.2, 6.2, 0.9]].forEach(([x, z, h, s], i) => { const p = palm(h, s, i); p.position.set(x, 0, z); });
+function helic(x, z, s = 1) { const g = grp(); g.position.set(x, 0, z); g.scale.setScalar(s); const b = bush({r: 0.7, color: '#24804a', color2: '#3fb36a'}); g.add(b);
+  for (let k = 0; k < 6; k++) { const a = k * 1.1, r = 0.5 + rnd(k + x) * 0.4; const f = mesh(new THREE.ConeGeometry(0.16, 0.55, 6), M(k % 2 ? '#ff4d3d' : '#ffb02e'), Math.cos(a) * r, 1.3 + rnd(k) * 0.5, Math.sin(a) * r, g, false); f.rotation.z = 0.6 * (k % 2 ? 1 : -1); }
+  return g; }
+[[-12, 11.3], [-6.5, 11.4], [6, 11.4], [13.5, 11.2], [-18.6, 2], [18.6, 0], [-18.6, -14], [18.6, -20]].forEach(([x, z], i) => helic(x, z, 1 + rnd(i) * 0.4));
+[[-14, 11.5], [12, 11.5]].forEach(([x, z]) => { const p = plant({h: 1.6, pot: '#e8663a'}); p.position.set(x, 0, z); scene.add(p); });
+[[-15.5, 8.5], [10, 4], [-10, -10], [10, -10]].forEach(([x, z]) => { const l = streetLamp({h: 4.0, color: '#17606b'}); l.position.set(x, 0, z); scene.add(l); });
+// clouds (gold-pink, sunset)
+[[-160, 150, 420, 22], [180, 190, 520, 26], [420, 120, 380, 18], [-420, 210, 600, 30], [60, 260, -400, 28], [-300, 200, -300, 24]].forEach(([x, y, z, s]) => { const c = cloud({s, color: '#ffd8c0'}); c.position.set(x, y, z); scene.add(c); });
+
+// ============================================================ PEOPLE ============================================================
+const hero = makeActor(scene, {build: 'chubby', skin: '#f5b393', hair: '#6b3a22', hairStyle: 'short', beard: 'moustache', top: 'shirt', shirt: '#ffffff', bottom: 'shorts', pants: '#2b3a8f',
+  shoes: '#ffffff', shoes2: '#2fb36b', iris: '#3f7fb8', watch: '#ff5d7a', seed: 3});
+{ const t = pat.flowers('#13a5ad', '#ff5d7a', '#ffd23f', {r: 0.09}); t.repeat.set(2.2, 2.2); hero.mats.shirt.map = t; hero.mats.shirt.color.set('#ffffff'); hero.mats.shirt.needsUpdate = true; }
+// bucket hat (Brazil yellow with a green band)
+{ const hd = hero.head, r = hero.dims.headR, c0 = r * 0.94, hm = M('#ffd23f'); const hb = grp(hd); hb.position.set(0, c0 + r * 0.42, -0.02); hb.rotation.x = -0.08;
+  cyl(r * 0.84, r * 0.98, r * 0.62, hm, 0, r * 0.36, 0, hb, true, 28); cyl(r * 0.86, r * 0.86, r * 0.07, hm, 0, r * 0.68, 0, hb, false, 28);
+  cyl(r * 0.99, r * 0.99, r * 0.16, M('#2fb36b'), 0, r * 0.12, 0, hb, false, 28);
+  mesh(new THREE.CylinderGeometry(r * 0.98, r * 1.42, r * 0.22, 32, 1, true), new THREE.MeshStandardMaterial({color: '#ffd23f', roughness: 1, side: THREE.DoubleSide}), 0, -r * 0.02, 0, hb, true); }
+// camera hanging on the chest
+{ const sp = hero.spine, T = hero.dims.neckY - hero.dims.hipY; const cg = grp(sp); cg.position.set(0.02, T * 0.56, 0.36);
+  mesh(RB(0.24, 0.15, 0.1, 0.03), M('#1f1d2e'), 0, 0, 0, cg, false); const ln = cyl(0.055, 0.06, 0.09, M('#3a3850'), 0, 0, 0.08, cg, false, 16); ln.rotation.x = Math.PI / 2; sph(0.04, M('#5fd3ff'), 0, 0, 0.12, cg, false);
+  [-1, 1].forEach(s => { const st = box(0.035, T * 0.5, 0.02, M('#ff5d3d'), s * 0.11, T * 0.24, -0.03, cg, false); st.rotation.z = -s * 0.45; st.rotation.x = -0.25; }); }
+// selfie stick in the right hand
+const stick = grp(hero.armR.end); { cyl(0.014, 0.014, 0.95, M('#2b2540'), 0, -0.5, 0.03, stick, false, 8); const ph = mesh(RB(0.09, 0.17, 0.018, 0.012), M('#ff5d7a'), 0, -0.98, 0.04, stick, false); ph.rotation.y = Math.PI / 2; }
+const girl = makeActor(scene, {build: 'teen', skin: '#a8653f', hair: '#24130c', hairStyle: 'curly', top: 'tank', shirt: '#22c46e', print: '#ffd23f', bottom: 'shorts', pants: '#3b5fd6',
+  shoes: '#ffffff', shoes2: '#ff5d7a', iris: '#3a2418', lashes: true, earrings: '#ffd23f', watch: '#ffd23f', seed: 8});
+{ const hd = girl.head, r = girl.dims.headR; const fl = grp(hd); fl.position.set(-r * 0.7, r * 1.55, r * 0.25); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; sph(0.06, M('#ff4d6a'), Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.02, fl, false); } sph(0.04, M('#ffd23f'), 0, 0, 0.05, fl, false); }
+const tall = makeActor(scene, {build: 'tall', skin: '#6e4129', hair: '#1a100a', hairStyle: 'afro', top: 'tee', shirt: '#7a4ce0', print: '#ffffff', bottom: 'shorts', pants: '#fff4e6', shoes: '#ffc928', iris: '#2a1a10', seed: 12});
+const kid = makeActor(scene, {build: 'kid', skin: '#8a5434', hair: '#1a100a', hairStyle: 'short', top: 'tee', shirt: '#ffd23f', stripes: '#ff5d5d', bottom: 'shorts', pants: '#2fb3a8', shoes: '#ff5d5d', hat: 'cap', hatColor: '#ff3d5e', iris: '#2a1a10', seed: 14});
+const friend = makeActor(scene, {build: 'adult', skin: '#e9b48c', hair: '#c0461f', hairStyle: 'ponytail', top: 'dress', shirt: '#ff6b4a', shoes: '#ffffff', iris: '#3f9b5a', lashes: true, glasses: 'round', earrings: '#2fd1c0', seed: 16});
+const poser = makeActor(scene, {build: 'strong', skin: '#d99a6c', hair: '#2a1a10', hairStyle: 'spiky', top: 'tank', shirt: '#ff3d5e', bottom: 'shorts', pants: '#ffd23f', shoes: '#3b6fd6', iris: '#2a1a10', seed: 18});
+const photog = makeActor(scene, {build: 'elder', skin: '#f2c9a8', hair: '#e8e4dc', hairStyle: 'bob', top: 'shirt', shirt: '#c58bff', pants: '#3b5fd6', shoes: '#ffffff', glasses: 'square', hat: 'cap', hatColor: '#2fd1c0', lashes: true, seed: 20});
+const selfieW = makeActor(scene, {build: 'adult', skin: '#c48a5c', hair: '#f1c24a', hairStyle: 'long', top: 'tee', shirt: '#ffffff', stripes: '#3b6fd6', bottom: 'skirt', pants: '#ff8fb8', shoes: '#ff5d7a', iris: '#3a2418', lashes: true, glasses: 'sun', seed: 22});
+// the sign «¡AQUÍ!» (two one-sided planes, back to back)
+const signG = grp();
+{ const sT = canvasTex(512, 340, (g, w, h) => { g.fillStyle = '#ff3d8b'; crr(g, 0, 0, w, h, 40); g.fill(); g.lineWidth = 22; g.strokeStyle = '#ffd23f'; crr(g, 11, 11, w - 22, h - 22, 32); g.stroke();
+    g.fillStyle = '#ffffff'; g.font = '800 150px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('¡AQUÍ!', w / 2, h / 2 - 12); g.fillStyle = '#ffd23f'; g.font = '800 60px B'; g.fillText('♥ ♥ ♥', w / 2, h - 60); });
+  const f = mesh(new THREE.PlaneGeometry(0.95, 0.63), new THREE.MeshStandardMaterial({map: sT, roughness: 1, transparent: true}), 0, 0, 0.012, signG, false);
+  const b = mesh(new THREE.PlaneGeometry(0.95, 0.63), M('#ff3d8b'), 0, 0, -0.012, signG, false); b.rotation.y = Math.PI; box(0.03, 0.75, 0.03, M('#c98f5a'), 0, -0.55, 0, signG, false); }
+const phone2 = mesh(RB(0.09, 0.17, 0.02, 0.012), M('#3b6fd6'), 0, -50, 0, scene, false);
+const phone3 = mesh(RB(0.09, 0.17, 0.02, 0.012), M('#ffd23f'), 0, -50, 0, scene, false);
+const headW = a => { a.head.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const endW = limb => { limb.end.updateMatrixWorld(true); return limb.end.localToWorld(v3(0, -0.06, 0)); };
+// waving: side 'R' | 'L', amp (rad), speed (Hz-ish), raise: base arm height
+function wave(a, t, side, {sp = 11, amp = 0.32, raise = 2.5, bend = 0.55, ph = 0} = {}) { const s = Math.sin(t * sp + ph), c = Math.sin(t * sp + ph + 1.3);
+  if (side === 'R') { a.armR.fk(-0.28, raise + amp * s, bend + 0.3 * c); a.handR.pose('open'); a.handR.g.rotation.y = -1.3; }
+  else { a.armL.fk(-0.28, -(raise + amp * s), bend + 0.3 * c); a.handL.pose('open'); a.handL.g.rotation.y = 1.3; } }
+// the girl: standing on her toes at the railing, waving (pure function of t)
+function girlAt(t, {mode = 'wave', look = null} = {}) { const g = girl; g.root.visible = true; g.root.position.copy(GIRL); g.root.rotation.y = GIRL_RY; g.stand(t);
+  const hop = Math.abs(Math.sin(t * 5.5)) * 0.05; g.root.position.y = hop; g.spine.rotation.z = Math.sin(t * 5.5) * 0.06;
+  wave(g, t, 'R', {sp: 12, amp: 0.38}); g.armL.fk(0.15, -0.35, 1.6); g.handL.pose('relaxed');
+  if (mode === 'both') wave(g, t, 'L', {sp: 12, amp: 0.38, ph: 1.6});
+  g.lookAt(look || camera.position, 0.7); g.face.set('joy', 1); g.face.tweak({lidL: 0.12, lidU: 0, eyeS: 1.12, mOpen: 0.45 + 0.15 * Math.sin(t * 9), blush: 0.6}); g.face.anim(t + 4); }
+// the tourist: waving like crazy with both arms (selfie stick in the right hand)
+function heroWave(t, {k = 1, look = null, face = 'joy'} = {}) { const a = hero; a.root.visible = true; a.root.position.copy(PRO); a.root.rotation.y = PRO_RY; a.stand(t);
+  a.root.position.y = Math.abs(Math.sin(t * 6.5)) * 0.07 * k; a.squash(Math.sin(t * 13) * 0.03 * k);
+  wave(a, t, 'R', {sp: 14, amp: 0.45, raise: 2.35}); wave(a, t, 'L', {sp: 14, amp: 0.45, raise: 2.35, ph: 2.2});
+  a.lookAt(look || GIRL.clone().setY(1.6), 0.8); a.face.set(face, 1); a.face.tweak({lidL: 0.1, lidU: 0, eyeS: 1.15, mOpen: 0.55 + 0.2 * Math.sin(t * 10), blush: 0.7}); a.face.anim(t); }
+// the friends: tall guy with the kid on his shoulders, girl with the sign. mode: 'wave' | 'panic'
+function friendsAt(t, mode = 'wave', lookUp = null) { [tall, kid, friend].forEach(a => a.root.visible = true);
+  const fr = PRO_RY + 0.08; tall.root.position.copy(TALLP); tall.root.rotation.y = fr; tall.stand(t); tall.root.position.y = mode === 'wave' ? Math.abs(Math.sin(t * 5)) * 0.04 : 0;
+  tall.spine.updateMatrixWorld(true); const T = tall.dims.neckY - tall.dims.hipY; const sh = tall.spine.localToWorld(v3(0, T + 0.12, -0.04));
+  kid.root.position.copy(sh).add(v3(0, -(kid.dims.hipY - 0.97 * kid.dims.seat) - 0.02, 0)); kid.root.rotation.y = fr; kid.sit(1, t); kid.legL.fk(-1.25, -0.5, 1.7); kid.legR.fk(-1.25, 0.5, 1.7);
+  kid.updateMatrixWorld?.(true); kid.root.updateMatrixWorld(true);
+  const kneeL = kid.legL.mid.getWorldPosition(new THREE.Vector3()), kneeR = kid.legR.mid.getWorldPosition(new THREE.Vector3());
+  friend.root.position.copy(SIGNP); friend.root.rotation.y = fr - 0.15; friend.stand(t);
+  if (mode === 'wave') {
+    tall.armL.reach(kneeL.clone().add(v3(0, -0.12, 0.08))); tall.armR.reach(kneeR.clone().add(v3(0, -0.12, 0.08))); tall.handL.pose('grip'); tall.handR.pose('grip');
+    tall.lookAt(GIRL.clone().setY(1.6), 0.7); tall.face.set('laugh', 1); tall.face.tweak({lidL: 0.3, mOpen: 0.7});
+    wave(kid, t, 'R', {sp: 13, amp: 0.5, raise: 2.6}); wave(kid, t, 'L', {sp: 13, amp: 0.5, raise: 2.6, ph: 2}); kid.lookAt(GIRL.clone().setY(1.6), 0.6); kid.face.set('laugh', 1); kid.face.tweak({lidL: 0.3});
+    friend.root.position.y = Math.abs(Math.sin(t * 6 + 1)) * 0.08; wave(friend, t, 'L', {sp: 12, amp: 0.4, raise: 2.4});
+    friend.armR.fk(-0.35, 2.3, 0.6); friend.handR.pose('grip'); friend.lookAt(GIRL.clone().setY(1.6), 0.7); friend.face.set('joy', 1); friend.face.tweak({mOpen: 0.6, lidL: 0.15});
+  } else { const up = lookUp || v3(2, 14, 4);
+    tall.armL.reach(kneeL.clone().add(v3(0, -0.12, 0.08))); tall.handL.pose('grip'); tall.point(up, 'R'); tall.lookAt(up, 0.95); tall.face.set('panic', 1); tall.face.tweak({mOpen: 0.95, sweat: 1});
+    kid.armL.fk(-0.6, -0.3, 1.9); kid.armR.fk(-0.6, 0.3, 1.9); kid.handL.pose('open'); kid.handR.pose('open'); kid.lookAt(up, 0.9); kid.face.set('fear', 1); kid.face.tweak({mOpen: 0.9});
+    friend.armR.fk(-0.35, 2.3, 0.6); friend.handR.pose('grip'); friend.armL.fk(-1.2, -0.25, 2.0); friend.handL.pose('open'); friend.lookAt(up, 0.95); friend.face.set('panic', 1); friend.face.tweak({mOpen: 1});
+    friend.spine.rotation.x -= 0.15; }
+  tall.face.anim(t); kid.face.anim(t + 1); friend.face.anim(t + 2);
+  // sign above the friend's right hand, facing the girl
+  signG.visible = true; const hp = endW(friend.armR); signG.position.copy(hp).add(v3(0, 0.62, 0)); signG.rotation.set(0, fr - 0.1 + Math.sin(t * 7) * 0.12, Math.sin(t * 9) * 0.1); }
+// background tourists: the classic «Cristo pose» photo + a selfie
+function extrasAt(t) { [poser, photog, selfieW].forEach(a => a.root.visible = true);
+  poser.root.position.set(-7.62, 0, 7.72); poser.root.rotation.y = -0.31; poser.stand(t); poser.armL.fk(-0.05, -1.5 + 0.05 * Math.sin(t * 2), 0); poser.armR.fk(-0.05, 1.5 - 0.05 * Math.sin(t * 2), 0); poser.handL.pose('open'); poser.handR.pose('open');
+  poser.lookAt(v3(-9.0, 0.6, 12.0), 0.6); poser.face.set('laugh', 1); poser.face.tweak({lidL: 0.2, lidU: 0}); poser.face.anim(t);
+  photog.root.position.set(-9.0, 0, 12.0); photog.root.rotation.y = 2.83; photog.stand(t); photog.crouch(0.45); photog.armR.reach(photog.root.localToWorld(v3(0.08, 1.15, 0.45))); photog.armL.reach(photog.root.localToWorld(v3(-0.08, 1.15, 0.45)));
+  photog.handR.pose('grip'); photog.handL.pose('grip'); photog.lookAt(v3(-7.62, 1.5, 7.72), 0.4); photog.face.set('determined', 1); photog.face.anim(t + 3);
+  phone2.position.copy(photog.root.localToWorld(v3(0, 1.17, 0.5))); phone2.rotation.set(0, photog.root.rotation.y, 0);
+  selfieW.root.position.set(7.4, 0, 1.6); selfieW.root.rotation.y = -0.35; selfieW.stand(t); selfieW.armR.reach(selfieW.root.localToWorld(v3(0.25, 1.95, 0.75))); selfieW.handR.pose('grip');
+  selfieW.armL.fk(-0.2, -0.9, 1.9); selfieW.handL.pose('peace'); selfieW.lookAt(selfieW.root.localToWorld(v3(0.25, 1.95, 0.75)), 0.6); selfieW.face.set('love', 0.7); selfieW.face.tweak({mOpen: 0.3}); selfieW.face.anim(t + 5);
+  phone3.position.copy(selfieW.root.localToWorld(v3(0.25, 2.02, 0.78))); phone3.rotation.set(0.3, selfieW.root.rotation.y + Math.PI, 0); }
+
+// ============================================================ BIRDS ============================================================
+const BIRDS = []; for (let i = 0; i < 14; i++) { const g = grp(); const bm = M(i % 3 ? '#ffffff' : '#ffe3ef'); sph(0.1, bm, 0, 0, 0, g, false).scale.set(0.8, 0.7, 1.6);
+  const wl = grp(g), wr = grp(g); mesh(RB(0.4, 0.03, 0.16, 0.012), bm, -0.2, 0, 0, wl, false); mesh(RB(0.4, 0.03, 0.16, 0.012), bm, 0.2, 0, 0, wr, false); g.userData = {wl, wr}; g.visible = false; BIRDS.push(g); }
+function birdsFrom(t, t0, p, spread = 6, s = 1.6) { const q = t - t0; BIRDS.forEach((b, i) => { if (q < 0 || q > 2.5) { b.visible = false; return; } b.visible = true; const a = i / 14 * Math.PI * 2 + rnd(i) * 0.5, sp = 3 + rnd(i + 4) * 3;
+  b.position.set(p.x + Math.cos(a) * (0.6 + q * sp) * spread / 6, p.y + q * (2 + rnd(i + 8) * 3), p.z + Math.sin(a) * (0.6 + q * sp) * spread / 6); b.rotation.y = -a + Math.PI / 2; b.scale.setScalar(s);
+  const f = Math.sin(t * 30 + i) * 0.8; b.userData.wl.rotation.z = f; b.userData.wr.rotation.z = -f; }); }
+
+// ============================================================ DEATH + SOUL ============================================================
+fov(42); const death = makeDeath(scene, {fx, camera});
+const halo = death.soul.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.3) < 1e-3);
+const soulHand = death.soul.children.find(o => o.geometry && o.geometry.type === 'SphereGeometry' && Math.abs(o.geometry.parameters.radius - 0.11) < 1e-3);
+const soulMouth = death.soul.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.07) < 1e-3);
+// the soul keeps its bucket hat; blush for the awkward moment
+{ const hm = new THREE.MeshStandardMaterial({color: '#ffd23f', roughness: 1, transparent: true, opacity: 0.92}); const hb = grp(death.soul); hb.position.set(0, 0.9, -0.02); hb.rotation.x = -0.1;
+  cyl(0.27, 0.32, 0.2, hm, 0, 0.08, 0, hb, false, 20); mesh(new THREE.CylinderGeometry(0.32, 0.45, 0.07, 24, 1, true), new THREE.MeshStandardMaterial({color: '#ffd23f', roughness: 1, side: THREE.DoubleSide}), 0, -0.02, 0, hb, false);
+  cyl(0.325, 0.325, 0.05, M('#2fb36b'), 0, 0.0, 0, hb, false, 20); }
+const blush = [-1, 1].map(s => { const b = sph(0.075, new THREE.MeshBasicMaterial({color: '#ff7a9a', transparent: true, opacity: 0}), s * 0.24, 0.5, 0.36, death.soul, false, 12); b.scale.set(1, 0.55, 0.4); return b; });
+const sweat = sph(0.05, new THREE.MeshStandardMaterial({color: '#8fd8ff', transparent: true, opacity: 0}), 0.33, 0.82, 0.3, death.soul, false, 10); sweat.scale.set(0.8, 1.3, 0.8);
+if (soulHand) soulHand.scale.setScalar(1.5);
+const HITP = PRO.clone().add(v3(0, 0.4, 0));
+const SOULP = PRO.clone().add(v3(0, 0.3, 0.3));
+
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Si', 0, 0], ['SALUDAS', 1, 1, Y], ['a alguien', 2, 3]],
+  [['que', 4], ['NO', 5, 5, P], ['te saludaba', 6, 7], ['a ti', 8, 9]],
+  [['y te da un', 10, 13], ['MANOTAZO', 14, 14, O]],
+  [['el', 15], ['CRISTO REDENTOR', 16, 17, C]],
+  [['de', 18], ['635 TONELADAS,', 19, 23, Y]],
+  [['hay un', 24, 25], ['97 %', 26, 30, P]], [['de', 31], ['probabilidades', 32, 32]], [['de que', 33, 34], ['te MUERAS.', 35, 36, P]],
+  [['Y no...', 37, 38]], [['el', 39], ['CRISTO', 40, 40, C], ['tampoco', 41, 41]], [['te saludaba', 42, 43], ['a TI.', 44, 45, Y]],
+], ws);
+
+// ============================================================ DRAW ============================================================
+const ALL = [hero, girl, tall, kid, friend, poser, photog, selfieW];
+let arrowOn = null, shade = 0;
+function reset() { ALL.forEach(a => { a.root.visible = false; a.root.scale.set(1, 1, 1); a.root.rotation.set(0, 0, 0); a.root.rotation.order = 'XYZ'; a.root.position.set(0, -50, 0); });
+  signG.visible = false; phone2.position.y = -50; phone3.position.y = -50; swat.visible = false; hShadow.visible = false; BIRDS.forEach(b => b.visible = false);
+  cristo.visible = true; stick.visible = true; arrowOn = null; shade = 0; }
+// soul position for the remate shots (decided before the camera)
+function soulAt(t) { const sq = Math.max(0, t - SOUL0); return v3(PRO.x + 0.2 + Math.sin(sq * 2.2) * 0.15, 0.9 + 12.6 * (1 - Math.exp(-sq * 0.62)) + 0.25 * Math.sin(sq * 3), PRO.z + 0.3); }
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0; reset();
+  let cp, lk, f = 42, shake = 0, soulOverride = null;
+  const aim = (c, a, b, w) => { const ua = a.clone().sub(c).normalize(), ub = b.clone().sub(c).normalize(), d = ua.lerp(ub, w).normalize(); return [c.x + d.x * 10, c.y + d.y * 10, c.z + d.z * 10]; };
+  const lookUp = (c, az, pitch, d = 10) => [c.x + Math.sin(az) * Math.cos(pitch) * d, c.y + Math.sin(pitch) * d, c.z + Math.cos(az) * Math.cos(pitch) * d];
+  // the Cristo: T-pose -> arm comes down in a friendly wave (wide shots) -> raised greeting (remate)
+  const kR = smooth(LOWER0, LOWER0 + 1.1, t), kS = smooth(S8 - 0.1, S9 + 0.2, t);
+  if (t < IMPACT) cristoPose(t, {raise: kR, swing: kS, leanK: kS, look: GIRL.clone().setY(1.5)}); else cristoPose(t, {raise: 1, look: GIRL.clone().setY(1.5)});
+  if (t < S2) { // ---------------- S1 HOOK: CU of the girl waving straight at us, big smile; the bay and Pão de Açúcar behind ----------------
+    const k = t / S2; girlAt(t); const hp = headW(girl), hw = endW(girl.armR), m = hp.clone().lerp(hw, 0.35);
+    const d = lerp(2.95, 2.7, k); cp = [m.x - UG.x * d, hp.y - 0.15, m.z - UG.z * d]; lk = [m.x, hp.y - 0.22, m.z]; f = 44;
+    sunAt(GIRL.clone().setY(1), 5);
+  } else if (t < S3) { // ---------------- S2: reverse, the tourist lights up and waves like crazy; the Cristo looms above ----------------
+    const k = (t - S2) / (S3 - S2); heroWave(t, {k: smooth(0, 0.3, k)}); if (k < 0.3) { hero.face.set('surprise', 1, 'joy'); hero.face.tweak({mOpen: 0.7}); hero.face.anim(t); }
+    const hp = headW(hero); cp = [hp.x + UG.x * 2.6 + PERP.x * 0.3, 1.05, hp.z + UG.z * 2.6 + PERP.z * 0.3]; lk = [hp.x, lerp(1.95, 2.1, k), hp.z]; f = 46;
+    friendsAt(t); sunAt(PRO.clone().setY(1), 6);
+  } else if (t < S4) { // ---------------- S3: over the girl's shoulder: he waves... and behind him, the friends wave back (she was waving at THEM) ----------------
+    const k = (t - S3) / (S4 - S3); girlAt(t, {look: headW(tall)}); heroWave(t); friendsAt(t); extrasAt(t);
+    const b = GIRL.clone().addScaledVector(UG, lerp(2.1, 1.8, k)).addScaledVector(PERP, 0.75); cp = [b.x, 2.0, b.z];
+    const m = PRO.clone().addScaledVector(UG, -1.8); lk = [m.x, lerp(2.9, 3.1, k), m.z]; f = lerp(42, 38, k);
+    arrowOn = TALLP.clone().lerp(SIGNP, 0.35).setY(3.5); sunAt(PRO.clone().setY(1), 10);
+  } else if (t < S5) { // ---------------- S4: the friends cheering (kid on shoulders, the sign ¡AQUÍ!) ----------------
+    const k = (t - S4) / (S5 - S4); friendsAt(t); heroWave(t);
+    const m = TALLP.clone().lerp(SIGNP, 0.5); const c = m.clone().addScaledVector(UG, lerp(5.6, 5.2, k)).addScaledVector(PERP, -1.6); cp = [c.x, 1.75, c.z]; lk = [m.x, 2.15, m.z]; f = 46;
+    sunAt(m.clone().setY(1), 6);
+  } else if (t < S6) { // ---------------- S5: drone over the Cristo's shoulder: Rio below, Pão de Açúcar; the arm starts to come down ----------------
+    const k = (t - S5) / (S6 - S5); heroWave(t); friendsAt(t); girlAt(t); extrasAt(t);
+    const a = lerp(2.62, 2.38, k), r = lerp(46, 42, k); cp = [PED.x + Math.sin(a) * r, lerp(50, 46, k), PED.z + Math.cos(a) * r]; lk = aim(v3(...cp), PED.clone().setY(22), PDA.clone().setY(SEA + 140), 0.42); f = 54;
+    sunAt(v3(0, 10, -6), 30, [30, 30, 20]);
+  } else if (t < S7) { // ---------------- S6: the photographer's phone: a tourist does «the Cristo pose»... while the real one lowers its arm ----------------
+    const k = (t - S6) / (S7 - S6); extrasAt(t); heroWave(t); friendsAt(t);
+    const pp = poser.root.position, u = v3(-9.0 - pp.x, 0, 12.0 - pp.z).normalize(), c = pp.clone().addScaledVector(u, lerp(4.4, 4.0, k)).setY(0.45); cp = [c.x, c.y, c.z];
+    const az = Math.atan2(-u.x * 0.6 + (PED.x - c.x) / 30 * 0.4, -u.z * 0.6 + (PED.z - c.z) / 30 * 0.4); lk = lookUp(c, az, lerp(0.68, 0.72, k)); f = 84;
+    sunAt(v3(-3, 4, -6), 20);
+  } else if (t < S8) { // ---------------- S7: the kind face looking down at the girl; 635 T ----------------
+    const k = (t - S7) / (S8 - S7); head.updateMatrixWorld(true); const hp = head.getWorldPosition(new THREE.Vector3());
+    cp = [hp.x + lerp(3.6, 3.0, k), hp.y - 3.2, hp.z + lerp(13.5, 12.2, k)]; lk = [hp.x + 0.6, hp.y - 1.4, hp.z]; f = 42;
+    sunAt(hp.clone().add(v3(0, -4, 0)), 12, [20, 14, 16]);
+  } else if (t < S9) { // ---------------- S8: from the girl's side, low: the giant hand sweeps down toward the tourist (who keeps waving) ----------------
+    const k = (t - S8) / (S9 - S8); const hw = handW(); heroWave(t); friendsAt(t); extrasAt(t); girlAt(t);
+    const c = v3(lerp(-13.5, -12.5, k), 1.0, lerp(9.8, 9.0, k)); cp = [c.x, c.y, c.z]; head.updateMatrixWorld(true); lk = aim(c, head.getWorldPosition(new THREE.Vector3()), hw, 0.5); f = 50; shake = 0.006; sunAt(v3(0, 6, -4), 20);
+  } else if (t < S10) { // ---------------- S9: high angle: the shadow of a giant hand grows over him; he keeps waving ----------------
+    const k = (t - S9) / (S10 - S9); heroWave(t, {look: GIRL.clone().setY(1.6)}); friendsAt(t);
+    shadowAt(PRO.clone().add(v3(0.1, 0, 0.1)), lerp(0.3, 0.72, k)); cristo.visible = false;
+    const c = PRO.clone().addScaledVector(UG, 3.4); cp = [c.x + 0.3, lerp(8.8, 8.2, k), c.z]; lk = [PRO.x, 0.6, PRO.z - 0.4]; f = 46; sunAt(PRO.clone(), 8, [10, 22, 6]);
+  } else if (t < S10b) { // ---------------- S10: the friends see it coming: horror, pointing up ----------------
+    const k = (t - S10) / (S10b - S10); friendsAt(t, 'panic', PRO.clone().add(v3(2, 12, -2))); heroWave(t);
+    shadowAt(PRO.clone().add(v3(-0.2, 0, -0.3)), lerp(0.72, 0.8, k)); swatPose(t); cristo.visible = false;
+    const m = TALLP.clone().lerp(SIGNP, 0.5); const c = m.clone().addScaledVector(UG, 5.6).addScaledVector(PERP, -3.2); cp = [c.x, 1.7, c.z]; lk = [m.x, lerp(2.2, 2.4, k), m.z]; f = 50; shake = 0.01;
+    sunAt(m.clone().setY(1), 6); shade = 0.18;
+  } else if (t < S11) { // ---------------- S10b: from the side, low: the hand comes down from the sky over him, palm open ----------------
+    const k = (t - S10b) / (S11 - S10b); heroWave(t); friendsAt(t, 'panic', PRO.clone().add(v3(2, 9, -2))); cristo.visible = false; const {pc} = swatPose(t);
+    const c = PRO.clone().addScaledVector(SIDE, 10.5).add(v3(0, 0.8, 0)); cp = [c.x, c.y, c.z]; lk = aim(c, PRO.clone().setY(0.9), pc, 0.5); f = 64; shake = 0.012;
+    shadowAt(PRO.clone().add(v3(-0.2, 0, -0.3)), 0.85); sunAt(PRO.clone().add(v3(1, 4, -1)), 12); shade = 0.12;
+  } else if (t < S12) { // ---------------- S11: CU, still waving, blissfully oblivious; the palm enters the top of the frame ----------------
+    const k = (t - S11) / (S12 - S11); heroWave(t); cristo.visible = false; swatPose(t); shadowAt(PRO.clone().add(v3(-0.2, 0, -0.3)), 0.9);
+    const hp = headW(hero); cp = [hp.x + UG.x * 2.5 + PERP.x * -0.35, hp.y - 0.25, hp.z + UG.z * 2.5 + PERP.z * -0.35]; lk = [hp.x, hp.y - 0.05, hp.z]; f = lerp(46, 40, k);
+    sun.intensity = SUN0 * lerp(0.7, 0.3, k); sunAt(PRO.clone().setY(1), 5); shake = 0.008 + 0.02 * k; shade = 0.1 + 0.3 * k;
+  } else if (t < S13) { // ---------------- S12: side: the hand slams him flat: ¡PLAF! (his sandals and the selfie stick stick out) ----------------
+    swatPose(t); cristo.visible = false;
+    if (t < IMPACT) heroWave(t);
+    else { hero.root.visible = true; hero.root.position.set(HIT.x + SIDE.x * 1.85, 0.06, HIT.z + SIDE.z * 1.85); hero.root.rotation.order = 'YXZ'; hero.root.rotation.set(-Math.PI / 2, Math.atan2(SIDE.x, SIDE.z), 0); hero.stand(0);
+      hero.root.scale.set(1.4, 1, 0.2); hero.legL.fk(0, -0.4, 0); hero.legR.fk(0, 0.4, 0); hero.armR.fk(0, 1.2, 0); hero.armL.fk(0, -1.2, 0); hero.face.set('dead', 1); hero.face.anim(t); }
+    friendsAt(t, 'panic', HIT.clone().add(v3(0, 1, 0))); girlAt(t, {look: HIT}); girl.face.set('surprise', 1); girl.face.anim(t);
+    birdsFrom(t, IMPACT + 0.02, PRO.clone().addScaledVector(UG, -5).add(v3(0, 2.5, 0)), 9, 1.3);
+    const c = PRO.clone().addScaledVector(SIDE, 8.6).addScaledVector(UG, 1.0); cp = [c.x, 2.5, c.z]; lk = [PRO.x - SIDE.x * 0.6, 1.7, PRO.z - SIDE.z * 0.6]; f = 50; sunAt(PRO.clone().setY(1), 10);
+    shake = t > IMPACT ? 0.12 * Math.exp(-(t - IMPACT) * 6) : 0.01;
+  } else if (t < S14) { // ---------------- S13: the soul rises from under the hand and waves happily at the Cristo ----------------
+    const k = (t - S13) / (S14 - S13); soulOverride = soulAt(t);
+    friendsAt(t, 'panic', soulOverride); hero.root.visible = false;
+    head.updateMatrixWorld(true); const hp = head.getWorldPosition(new THREE.Vector3()); const dxz = v3(soulOverride.x - hp.x, 0, soulOverride.z - hp.z).normalize();
+    const c = soulOverride.clone().addScaledVector(dxz, 5.0).addScaledVector(v3(dxz.z, 0, -dxz.x), 1.6); c.y = Math.max(0.6, soulOverride.y - 1.6); cp = [c.x, c.y, c.z];
+    lk = aim(c, soulOverride.clone().add(v3(0, 0.6, 0)), hp, 0.55); f = 66;
+    sunAt(v3(0, 4, -4), 16);
+  } else if (t < S15) { // ---------------- S14: behind the girl: the Cristo waves at HER... through the soul, which waves at the Cristo ----------------
+    const k = (t - S14) / (S15 - S14); soulOverride = soulAt(t); girlAt(t, {look: v3(PED.x, 30, PED.z), mode: 'both'}); girl.face.set('laugh', 1); girl.face.anim(t);
+    friendsAt(t, 'wave'); extrasAt(t);
+    const c = GIRL.clone().addScaledVector(UG, 2.3).addScaledVector(PERP, -0.8); cp = [c.x, 0.9, c.z]; lk = lookUp(c, Math.atan2(PED.x - c.x, PED.z - c.z), lerp(0.66, 0.7, k)); f = 70;
+    sunAt(v3(0, 4, 0), 18);
+  } else { // ---------------- S15: CU of the soul: its wave freezes. Awkward. ----------------
+    const k = (t - S15) / (RE - S15); soulOverride = soulAt(t); girlAt(t, {look: v3(PED.x, 30, PED.z), mode: 'both'});
+    const sp = soulOverride; cp = [sp.x - UG.x * 6.8 + PERP.x * 0.9, sp.y + 1.3, sp.z - UG.z * 6.8 + PERP.z * 0.9]; lk = [sp.x, sp.y + 1.15, sp.z]; f = lerp(38, 34, k);
+    sunAt(sp.clone(), 8);
+  }
+  fov(f); setCam(camera, cp, lk, shake, t);
+  // ---------------- death + soul ----------------
+  if (t >= IMPACT - 0.02 && t < RE) {
+    death.update(t, IMPACT, HITP, {word: '¡PLAF!', color: '#ffd21a', soulStart: SOUL0, soulPos: SOULP, punch: 0.15, wordAt: [720, 700], wordScale: 0.62, ring: false});
+    const rr = camera.fov / 42; fov(f * rr);
+    const sq = t - SOUL0;
+    if (sq >= 0) { death.soul.scale.multiplyScalar(1.5); if (halo) halo.rotation.z = sq * 6;
+      if (soulOverride) { death.soul.position.copy(soulOverride); }
+      // waving at the Cristo (faces the statue), then the wave freezes in S15
+      const tc = v3(PED.x, death.soul.position.y + 6, PED.z); const tcam = Math.atan2(camera.position.x - death.soul.position.x, camera.position.z - death.soul.position.z);
+      if (t >= S13 && t < S14) death.soul.rotation.y = tcam + 0.85; else if (t >= S14 && t < S15) death.soul.rotation.y = Math.atan2(tc.x - death.soul.position.x, tc.z - death.soul.position.z) + 0.5;
+      if (t >= S15) death.soul.rotation.y = Math.atan2(camera.position.x - death.soul.position.x, camera.position.z - death.soul.position.z) - 0.25;
+      if (soulHand) { if (t >= S15) soulHand.position.set(0.6, 1.02 - 0.12 * smooth(S15 + 0.45, RE, t), 0.22);
+        else if (t >= S13) soulHand.position.set(0.5 + Math.sin(t * 16) * 0.1, 0.92 + Math.cos(t * 16) * 0.05, 0.1); }
+      const aw = t >= S15 ? smooth(S15 + 0.05, S15 + 0.35, t) : 0;
+      blush.forEach(b => b.material.opacity = 0.85 * aw); sweat.material.opacity = 0.9 * aw; sweat.position.y = 0.82 - 0.15 * aw;
+      if (soulMouth) { soulMouth.scale.set(1, 1 - 0.85 * aw, 1); soulMouth.position.y = 0.46 + 0.02 * aw; } }
+  } else death.update(-10, 0, HITP);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.1) return; const a = 1 - q / 0.1; fx.save(); fx.globalAlpha = 0.5 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#ffe3c8'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, 'rgba(24,14,60,.55)'); g.addColorStop(0.6, 'rgba(24,14,60,.18)'); g.addColorStop(1, 'rgba(24,14,60,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 620); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }
+// bouncing arrow + label pointing at the friends («ELLA SALUDA A... ELLOS»)
+function arrow(t) { if (!arrowOn) return; const q = t - S3; if (q < 0.12) return; const p = clamp((q - 0.12) / 0.18), [x, y0] = proj(arrowOn); const y = y0 - 40 - Math.abs(Math.sin(t * 9)) * 26; fx.save(); fx.translate(x, y); fx.scale(easeOutBack(p), easeOutBack(p));
+  fx.fillStyle = '#ffd21a'; fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 9; fx.lineJoin = 'round'; fx.beginPath(); fx.moveTo(0, 0); fx.lineTo(-46, -60); fx.lineTo(-20, -60); fx.lineTo(-20, -130); fx.lineTo(20, -130); fx.lineTo(20, -60); fx.lineTo(46, -60); fx.closePath(); fx.fill(); fx.stroke();
+  fx.font = '800 52px B'; const tx = 'A ELLOS', w = fx.measureText(tx).width + 50; fx.fillStyle = '#171a45'; crr(fx, -w / 2, -214, w, 76, 38); fx.fill(); fx.lineWidth = 6; fx.strokeStyle = '#ffffff'; crr(fx, -w / 2, -214, w, 76, 38); fx.stroke();
+  fx.fillStyle = '#ffd21a'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(tx, 0, -174); fx.restore(); }
+function speedLines(t, a = 0.3) { const j = Math.floor(t * 30); fx.save(); fx.translate(W / 2, H * 0.5); fx.fillStyle = `rgba(255,255,255,${a})`;
+  for (let i = 0; i < 46; i++) { const ang = i / 46 * Math.PI * 2 + rnd(i + j * 3) * 0.08, r0 = 560 + rnd(i * 7 + j) * 320, w = 0.006 + rnd(i * 3) * 0.008;
+    fx.beginPath(); fx.moveTo(Math.cos(ang - w) * 1500, Math.sin(ang - w) * 1500); fx.lineTo(Math.cos(ang) * r0, Math.sin(ang) * r0); fx.lineTo(Math.cos(ang + w) * 1500, Math.sin(ang + w) * 1500); fx.fill(); } fx.restore(); }
+function overlays(t) {
+  if (shade > 0) { fx.fillStyle = `rgba(30,12,60,${shade})`; fx.fillRect(0, 0, W, H); }
+  topShade(); arrow(t);
+  whip(t - S2, 1); whip(t - S3, -1); whip(t - S5, 1); whip(t - S6, -1); whip(t - S8, 1); whip(t - S9, -1); whip(t - S10b, 1); whip(t - S13, -1); whip(t - S14, 1);
+  if (t >= S5 && t < S6) darkPill(fx, t, S5 + 0.05, S6, 'CORCOVADO · RÍO DE JANEIRO', {x: 44, y: 1450, dot: '#2fd1c0'});
+  dataCard(fx, t, ws(19), S8 + 0.35, 635, {label: 'CRISTO REDENTOR', unit: 'T', sub: '30 M DE ALTO · 28 M DE BRAZOS', from: 0, dur: 0.6, x: 540, y: 1390, size: 132});
+  dataCard(fx, t, ws(26), S10b - 0.02, 97, {label: 'PROBABILIDAD', unit: '%', from: 0, dur: 0.55, x: 540, y: 1420, color: '#ff4d5e', size: 120});
+  if (t >= S10b && t < IMPACT) speedLines(t, t < S11 ? 0.2 : 0.3);
+  darkStamp(fx, t, S15 + 0.2, RE - 0.02, 'SALUDO: ✗', '#ff4d5e', {x: 540, y: 1360, size: 80});
+  ctaBanner(fx, t, CTA0, RE - 0.02, 'Sígueme para más datos raros');
+}
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: t => draw2(t >= RE ? (t - RE) * 0.4 : t),
+  after: t => { overlays(t >= RE ? (t - RE) * 0.4 : t); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bossa.mp3', t: 0.0, v: 0.14, trim: IMPACT - 0.02, fadeOut: [IMPACT - 0.4, 0.38]},
+  {f: 'sfx/viewpoint.mp3', t: 0.0, v: 0.12, fadeOut: [5.2, 0.8]},
+  {f: 'sfx/grind.mp3', t: S5 + 0.1, v: 0.24},
+  {f: 'sfx/grind.mp3', t: S8 - 0.1, v: 0.2, trim: 1.6, fadeOut: [1.2, 0.4]},
+  {f: 'sfx/birds.mp3', t: S8 + 0.02, v: 0.2},
+  {f: 'sfx/whoosh.mp3', t: S10b - 0.1, v: 0.26},
+  {f: 'sfx/whoosh.mp3', t: IMPACT - 0.55, v: 0.3},
+  {f: 'sfx/slap.mp3', t: IMPACT - 0.03, v: 0.5, trim: 0.42, fadeOut: [0.26, 0.16]},
+  {f: 'sfx/slap.mp3', t: IMPACT + 0.39, v: 0.1, skip: 0.42, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/birds.mp3', t: IMPACT + 0.05, v: 0.14},
+  {f: 'sfx/aah.mp3', t: SOUL0 - 0.05, v: 0.13, fadeOut: [1.9, 0.5]},
+  {f: 'sfx/bossa.mp3', t: S13, v: 0.08, skip: 3.0, trim: S15 - S13, fadeOut: [S15 - S13 - 0.3, 0.3]},
+  {f: 'sfx/cricket.mp3', t: S15 + 0.02, v: 0.12, trim: RE - S15 - 0.02, fadeOut: [RE - S15 - 0.25, 0.2]},
+  {f: 'sfx/hey.mp3', t: RE, v: 0.3, trim: END - RE},
+  {f: 'sfx/bossa.mp3', t: RE, v: 0.14, trim: END - RE},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
