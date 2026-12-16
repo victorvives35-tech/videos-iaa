@@ -55,7 +55,7 @@
       sfx: [['stamp', 'crack', .0, .8], ['crack2', 'crack', .12, .45], ['tick', 'two', 0, .5], ['ding', 'seconds', .1, .35], ['sad', 'minutes', .1, .35]] },
     // problem two: the bodyguard helps
     { id: 'fan', music: 'sneaky', say: "So the bodyguard helps. Chad's swatter makes a great fan!", hi: { BODYGUARD: '#9be564', SWATTER: '#ff5d5d', 'FAN!': '#ffd23f' }, pause: 0.2,
-      sfx: [['buzz', 'bodyguard', -.05, .4], ['zip', 'helps', 0, .45], ['swish', 'fan', -.15, .55], ['swish', 'fan', .2, .55], ['swish', 'end', .3, .5]] },
+      sfx: [['buzz<', "Chad's", -.06, .4], ['zip', 'helps', 0, .45], ['swish', 'fan', -.15, .55], ['swish', 'fan', .2, .55], ['swish', 'end', .3, .5]] },
     { id: 'wave', say: 'Great for Otis. Terrible for row two.', hi: { 'GREAT': '#9be564', TERRIBLE: '#ff5d5d', 'TWO.': '#ff5d5d' }, pause: 0.15,
       sfx: [['swish', 'Great', 0, .45], ['swish', 'Terrible', -.2, .45], ['sniff', 'Terrible', .1, .45], ['flop', 'two', .15, .8]] },
     { id: 'rows', say: 'And row three. And row four.', hi: { 'THREE.': '#ff5d5d', 'FOUR.': '#ff5d5d' }, pause: 3.15,

@@ -365,7 +365,7 @@
   const outro = c => { const t = c.t, g = c.T, wZ = c.w('Zoe'), wF = c.w('faints'), e = c.end, tDrop = e + .55, inK = back(seg(t, wZ - .25, wZ + .1)), dk = seg(t, tDrop, tDrop + .3);
     const zy = 1770 + 900 * (1 - inK) + 1100 * dk * dk, zo = inK > 0 && dk < 1 ? G(540, zy, .85, -25 * dk, zoe(q => ({ ...act(q, [[0, 'confused'], [wF, 'queasy', .15], [tDrop - .25, 'dizzy', 'snap']]), 'green+z': .5 + .5 * sm(q, wF - .1, wF + .3),
       ...A.gaze(q, [[0, [-400, -200]], [wF - .1, 'cam']]), armL: 'down', armR: 'nose', handR: 'pinch', tilt: 6 * sin(q * 7) * sm(q, wF, wF + .2), lean: -8 * sm(q, tDrop - .25, tDrop) }), c)) : '';
-    return voteSplit(c, VOTE(0)) + zo + (dk > 0 && dk < 1 ? impact(540, 1880, dk, 1.1) : '')
+    return voteSplit(c, { ...VOTE(0), orY: t > e + 1.1 ? 4000 : 806 }) + zo + (dk > 0 && dk < 1 ? impact(540, 1880, dk, 1.1) : '')   // the logo takes the OR's place
       + (t > e + 1.1 ? G(540, 842, .42 * eo(seg(t, e + 1.1, e + 1.3)), 0, wordmark(0, 0, 1, { k: seg(t, e + 1.1, e + 1.5), t: g })) : ''); };
 
   // temporary stat bars under the scoreboard (ui.js hudArcade reads this)
