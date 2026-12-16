@@ -255,7 +255,7 @@ const thoughtDraw = (k, t) => (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyl
   c.beginPath(); c.ellipse(W * 0.5, H * 0.42, W * 0.4, H * 0.33, 0, 0, 7); c.fill();
   for (const [x, y, r] of [[0.28, 0.86, 0.045], [0.2, 0.95, 0.028]]) { c.beginPath(); c.arc(W * x, H * y, W * r, 0, 7); c.fill(); c.stroke(); }
   helmetIcon(c, W * (0.42 - 0.1 * k), H * 0.42, H * 0.2, { nose: k });
-  if (k > 0.6) chLetter(c, '¡MIENTE!', W * 0.5, H * 0.13, W * 0.6, H * 0.12, '#e8323a', 0.14); };
+  if (k > 0.6) chLetter(c, '¡MIENTE!', W * 0.5, H * 0.23, W * 0.56, H * 0.11, '#e8323a', 0.14); };
 
 // ---------------------------------------------------------------- sprites
 function spriteTex(kind) {
@@ -1095,7 +1095,7 @@ export async function build(ctx) {
   // the stage around: smoke at the foot of the deck and on it, haze in the lamp beams, the «SILENCIO» bulb (rec: a take)
   const stageAmb = (c, o = {}) => { const t = c.t;
     smoke(t, 'stage', -3.0, 0.5, 1.3, { n: 7, dir: [0.45, 0.12, -0.05], s: 2.4, op: 0.26 });
-    smoke(t + 3, 'stage', 0.2, PT + 0.3, 0.6, { n: 6, dir: [-0.5, 0.06, 0.05], s: 1.6, op: o.deckSmoke ?? 0.2, r: 0.9, hz: 0.16 });
+    smoke(t + 3, 'stage', 0.2, PT + 0.1, 0.6, { n: 6, dir: [-0.5, 0.0, 0.05], s: 0.9, op: o.deckSmoke ?? 0.2, r: 0.9, hz: 0.16 }); // low and small: a puff over a face washes out the eyes
     STG.lamps.forEach((l, i) => { l.bm.visible = (o.beams || []).includes(i); });
     STG.bulbM.color.set(o.rec ? (Math.sin(t * 9) > -0.6 ? '#ff2a1a' : '#a8221a') : '#4a1612'); };
   // the crew round the film camera: the operator at the eyepiece, the director with his viewfinder, the clapper loader
@@ -1188,7 +1188,7 @@ export async function build(ctx) {
         // the glove: your pointing hand in the left edge of the frame from the first frame (out of focus), shaking with rage;
         // on «horror» it pushes further in
         const cm = camOf('boy', c), P0 = V3c(cm.pos), F = V3c(cm.look).sub(P0).normalize(), R = F.clone().cross(V(0, 1, 0)).normalize(), U = R.clone().cross(F);
-        const gk = lerp(-0.36, -0.31, sstep(10.2, 10.7, t)) + 0.08 * sstep(11.2, 11.45, t), gp = P0.clone().addScaledVector(F, 2.2).addScaledVector(R, gk + 0.008 * Math.sin(t * 50)).addScaledVector(U, -0.12 + 0.01 * Math.sin(t * 37));
+        const gk = lerp(-0.36, -0.31, sstep(10.2, 10.7, t)) + 0.03 * sstep(11.2, 11.45, t), gp = P0.clone().addScaledVector(F, 2.2).addScaledVector(R, gk + 0.008 * Math.sin(t * 50)).addScaledVector(U, -0.19 + 0.01 * Math.sin(t * 37));
         gloveP.visible = true; gloveP.position.copy(gp); gloveP.lookAt(headW(boy));
         if (t > 11.32 && t < 11.62) spr('impact', headW(boy).addScaledVector(R, -0.5).add(V(0, 0.45, 0)), 0.35 * (1 - (t - 11.32) / 0.3), { add: true });
         stageAmb(c, { rec: true, deckSmoke: 0.12 }); } },
@@ -1298,7 +1298,7 @@ export async function build(ctx) {
       act: (c) => { const t = c.t;
         villain(c, 3.0, -3.3, { set: 'office', yaw: 0.15, pose: 'idle', expr: 'neutral', at: t < 29.15 ? runner : W3('office', 2.66, 1.2, -2.73), hp: t < 29.15 ? 0 : 0.2, wind: 0.1 });
         const RW = walkPath(t, [[28.79, -0.4, -3.0], [29.1, 1.85, -2.72], [29.95, 1.85, -2.72], [30.66, -0.2, -3.1]], { scale: 0.93, run: true, face: [3.0, -3.3] });
-        guy(runner, t, 'office', null, null, { walk: RW, expr: t < 29.6 ? 'happy' : 'smirk', at: vader, mouth: t > 29.15 && t < 29.4 ? 0.5 : 0 });
+        guy(runner, t, 'office', null, null, { walk: RW, expr: t < 29.6 ? 'happy' : 'smirk', at: t < 29.3 ? 'cam' : vader, mouth: t > 29.15 && t < 29.4 ? 0.5 : 0 });
         // the glove: low, at the belt, palm up (never held out); in the insert it holds still (a small flinch at the bang)
         const bang = sstep(29.68, 29.74, t), G0 = t < 29.4 ? front(vader, 0.38, 0.35, -0.62) : W3('office', 2.66, 1.2 - 0.035 * bang * (1 - sstep(29.74, 29.95, t)), -2.73);
         reach(vader, -1, G0, { pole: [-0.6, -1, 0.3] }); vader.root.updateMatrixWorld(true);
@@ -1473,7 +1473,7 @@ export async function build(ctx) {
         if (t < 58.35) blendReach(boy, 1, TUBE(), 1, { pole: [0.6, -1, -0.3] });
         villain(c, VX, VZ, { yaw: 0.2, pose: 'idle', lean: 0.06 * (1 - sstep(59.2, 59.6, t)), at: t > 59.25 ? 'cam' : boy, expr: t > 59.3 ? 'happy' : 'angry', visor: lerp(0.92, 0.12, sstep(59.25, 59.6, t)), sweat: sstep(59.5, 59.8, t) });
         pointAt(vader, 1, headW(boy).add(V(0, -0.1, 0)), sstep(57.45, 57.75, t) * (1 - sstep(59.1, 59.45, t))); c.focus = headW(vader);
-        if (t > 58.35 && t < 59.6) spr('oh', headW(boy).add(V(0.35, 0.62, 0)), 0.5 * popK(t, 58.35, 0.2) * (1 - sstep(59.35, 59.6, t)), { rot: -0.1 });
+        if (t > 58.35 && t < 59.6) { const hb = headW(boy), toC = V3c(camOf('end5', c).pos).sub(hb).normalize(); spr('oh', hb.addScaledVector(toC, 0.6).add(V(0, 0.75, 0)), 0.5 * popK(t, 58.35, 0.2) * (1 - sstep(59.35, 59.6, t)), { rot: -0.1, top: true }); } // in front of and above his head, on the camera side
         const bk = popK(t, 57.45, 0.28) * (1 - sstep(59.0, 59.25, t));
         if (bk > 0.01) { gNo.visible = true; gNo.position.copy(W3('stage', VX + 0.95, PT + 3.35, VZ - 0.05)); gNo.lookAt(V3c(camOf('end5', c).pos)); gNo.scale.setScalar(0.78 * bk); }
         qMark(c, 59.4); crew(c, { dir: false }); stageAmb(c, { rec: true, deckSmoke: 0, beams: [0, 1] }); } },
