@@ -1,0 +1,45 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[slowly, realizing] Otis... is that your hoodie?",
+ "plain": "Otis... is that your hoodie?",
+ "tags": [
+  "slowly, realizing"
+ ],
+ "react": null,
+ "trim": [
+  0.163,
+  2.64
+ ],
+ "words": [
+  {
+   "w": "Otis...",
+   "s": 0.077,
+   "e": 0.517
+  },
+  {
+   "w": "is",
+   "s": 1.457,
+   "e": 1.597
+  },
+  {
+   "w": "that",
+   "s": 1.657,
+   "e": 1.857
+  },
+  {
+   "w": "your",
+   "s": 1.917,
+   "e": 2.037
+  },
+  {
+   "w": "hoodie?",
+   "s": 2.137,
+   "e": 2.437
+  }
+ ],
+ "heard": "Otis, is that your hoodie?",
+ "errors": 0,
+ "legacy": false
+}

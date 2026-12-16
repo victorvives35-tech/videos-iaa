@@ -1,0 +1,35 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[delighted] Ooh! Corpse pose!",
+ "plain": "Ooh! Corpse pose!",
+ "tags": [
+  "delighted"
+ ],
+ "react": null,
+ "trim": [
+  0.105,
+  2.88
+ ],
+ "words": [
+  {
+   "w": "Ooh!",
+   "s": 0.115,
+   "e": 0.995
+  },
+  {
+   "w": "Corpse",
+   "s": 1.415,
+   "e": 1.875
+  },
+  {
+   "w": "pose!",
+   "s": 1.995,
+   "e": 2.635
+  }
+ ],
+ "heard": "Ooh, corpse pose.",
+ "errors": 0,
+ "legacy": false
+}

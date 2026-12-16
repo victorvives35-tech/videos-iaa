@@ -1,0 +1,30 @@
+{
+ "who": "chad",
+ "voice": "IKne3meq5aSn9XLyUdCD",
+ "model": "eleven_v3",
+ "text": "[shrieking in panic, very high pitched] Bug! Bug!",
+ "plain": "Bug! Bug!",
+ "tags": [
+  "shrieking in panic, very high pitched"
+ ],
+ "react": null,
+ "trim": [
+  0.041,
+  1.28
+ ],
+ "words": [
+  {
+   "w": "Bug!",
+   "s": 0.119,
+   "e": 0.419
+  },
+  {
+   "w": "Bug!",
+   "s": 0.639,
+   "e": 1.119
+  }
+ ],
+ "heard": "Bug, bug!",
+ "errors": 0,
+ "legacy": false
+}

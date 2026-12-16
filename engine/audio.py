@@ -273,6 +273,8 @@ def num_readings(tok):
     m = re.fullmatch(r'(\d+)(st|nd|rd|th)?', tok.replace(',', ''))
     if not m: return []
     n = int(m.group(1)); out = [num_words(n)]
+    if 100 <= n <= 999 and n % 100:   # day 6: '105' is also said 'one hundred and five' / 'a hundred and five' / 'a hundred five'
+        h, r = divmod(n, 100); out += [num_words(h) + ' hundred and ' + num_words(r)] + (['a hundred and ' + num_words(r), 'a hundred ' + num_words(r)] if h == 1 else [])
     if 1100 <= n <= 2099 and ',' not in tok:
         a, b = divmod(n, 100); y = num_words(a) + (' hundred' if b == 0 else (' oh ' + ONES[b] if b < 10 else ' ' + num_words(b)))
         out = [y] + out if n < 2000 or n >= 2010 else out + [y]
@@ -516,6 +518,11 @@ SFX = {
  'strain': ('A man straining hard to lift something heavy, short effortful grunt through clenched teeth, comedic', 1.0, 'voice'),
  'joint': ('Cartoon stiff joint locking, short dry wooden ratchet creak ending in a click', 0.7, 'comic'),
  'pianolift': ('A heavy upright piano lifted off a wooden floor, the strings jangle in a soft dissonant cluster, wood creaks', 1.5, 'comic'),
+ # day 6 (hot yoga)
+ 'gong': ('A single soft meditation gong strike with a warm shimmering decay', 2.0, 'musical'),
+ 'sizzle': ('Bacon sizzling and spitting in a hot frying pan, short burst, dry, close microphone', 1.2, 'foley'),
+ 'kettle': ('A stovetop tea kettle starting to whistle, the whistle rising quickly in pitch, short', 1.5, 'machine'),
+ 'flop': ('A person flopping down flat onto a soft rubber yoga mat, one soft heavy body thud, dry, close', 0.6, 'foley'),
 }
 # one generation cut into single events: name -> (prompt, seconds, how many events, category); the events become name1..nameN
 SFX_SLICED = {'step': ('Four separate slow footsteps of sneakers on a wooden floor, close microphone, dry, a clear silence between each step', 3.0, 4, 'foley'),
@@ -634,6 +641,7 @@ AMB = {   # location beds: 10 s, made loopable by cross-fading the tail into the
  'park': 'City park ambience, birds chirping, gentle breeze in leaves, distant children playing, no music',
  'studio': 'Empty dance studio room tone: a large slightly reverberant room, the wooden floor creaks now and then, faint ventilation, muffled street outside the windows, no music, no voices',
  'party': 'Wedding reception hall ambience, crowd murmur, glasses clinking, distant laughter, no music, no clear words',
+ 'yoga': 'Hot yoga studio room tone: a steady electric space heater hum with soft ticking, a small class breathing slowly in unison, calm, no music, no voices, no words',
 }
 # mood cues: one score, C major / A minor family at 112 bpm (the key and tempo measured on the main theme audio/music.mp3)
 BPM = 112

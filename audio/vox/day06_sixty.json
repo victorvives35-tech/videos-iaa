@@ -1,0 +1,40 @@
+{
+ "who": "chad",
+ "voice": "IKne3meq5aSn9XLyUdCD",
+ "model": "eleven_v3",
+ "text": "[smug, out of breath] Sixty bucks, little man.",
+ "plain": "Sixty bucks, little man.",
+ "tags": [
+  "smug, out of breath"
+ ],
+ "react": null,
+ "trim": [
+  1.616,
+  3.07
+ ],
+ "words": [
+  {
+   "w": "Sixty",
+   "s": 0.124,
+   "e": 0.424
+  },
+  {
+   "w": "bucks,",
+   "s": 0.504,
+   "e": 0.744
+  },
+  {
+   "w": "little",
+   "s": 0.844,
+   "e": 1.004
+  },
+  {
+   "w": "man.",
+   "s": 1.064,
+   "e": 1.344
+  }
+ ],
+ "heard": "Sixty bucks, little man.",
+ "errors": 0,
+ "legacy": false
+}

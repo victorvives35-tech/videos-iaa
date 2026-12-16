@@ -1,0 +1,30 @@
+{
+ "who": "zoe",
+ "voice": "cgSgspJ2msm6clMCkdW9",
+ "model": "eleven_v3",
+ "text": "[warm, impressed] Perfect, Otis!",
+ "plain": "Perfect, Otis!",
+ "tags": [
+  "warm, impressed"
+ ],
+ "react": null,
+ "trim": [
+  0.157,
+  1.84
+ ],
+ "words": [
+  {
+   "w": "Perfect,",
+   "s": 0.083,
+   "e": 0.683
+  },
+  {
+   "w": "Otis!",
+   "s": 0.863,
+   "e": 1.363
+  }
+ ],
+ "heard": "Perfect, Otis.",
+ "errors": 0,
+ "legacy": false
+}
