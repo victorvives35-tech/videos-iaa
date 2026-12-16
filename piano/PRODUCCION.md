@@ -233,7 +233,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `nombre` (#130) «¿Cómo se llamaba?» — «te quedes sin X y sin Y»: alguien te saluda por tu nombre y no recuerdas el suyo; lo recomendable es «¡hombre, tú!» y no adivinarlo; cadena hasta el discurso de padrino en su boda. — ENTREGADO (15-dic, 20,3 s, 23 planos)
   - `sopa` (#131) «Para enfriar la sopa, NO uses esto» — Lo Que Pasa: el túnel de viento más grande del mundo (NASA Ames: 6 hélices de 12 m, 135.000 CV) en un restaurante; giro: era gazpacho. — ENTREGADO (15-dic, 15,9 s, 15 planos)
 - **Aprobadas el 16-dic-2026** (el usuario marcó 2 de 4; no marcadas: «Se te duerme la pierna» (instrucciones absurdas), «"Nos vamos en 5 minutos"» (narración directa, familia)):
-  - `hipo` (#132) «Hipo en Notre Dame» — súper simple en París: tienes hipo y te cae la campana Emmanuel (13 t); 98 % de morir y 100 % de que se te quite el hipo; bucle: el alma hace «¡hip!». — EN CURSO
+  - `hipo` (#132) «Hipo en Notre Dame» — súper simple en París: tienes hipo y te cae la campana Emmanuel (13 t); 98 % de morir y 100 % de que se te quite el hipo; bucle: el alma hace «¡hip!». — ENTREGADO (16-dic, 13,2 s, 16 planos)
   - `avion` (#133) «El asiento del avión» — «NO hagas esto»: reclinas tu asiento, dominó de 31 filas (12 cm × 31 = 3,72 m), el carrito baja a 40 km/h hasta la cabina, el piloto se reclina y el avión vuela reclinado 30°; PA: «Señores pasajeros… pónganse cómodos». — EN CURSO
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
@@ -270,6 +270,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Ojos abiertos en el fotograma 0** (es la miniatura) y nunca la nuca o el pelo de alguien llenando el cuadro.
 - **Voces que no se entienden en español**: `brian` dijo «Tabayero» por «Caballero»; `daniel` y `george` lo dicen claro (probado en sopa). Para una frase clave de un secundario, probar 2-3 voces en una carpeta del scratchpad (`tts_multi.py <dir>` con un `lines.json` de una línea) y transcribir cada una antes de elegir.
 - **Datos que destripan el chiste**: ningún rótulo puede adelantar el giro (el termómetro de sopa ponía «GAZPACHO» antes del remate).
+- **`stt_local.py` usa el modelo «base»**, que falla en palabras como «hipo» («tipo») o «Emmanuel» («y manual»). Si la duda es solo de una palabra rara, comprobar con el modelo «small» (`WhisperModel('small', ...)` con las mismas muestras que `stt_local.py`; tarda ~1 min) antes de tocar el audio.
 - **Whisper y las vocales unidas**: «…la novia. Así que…» sale «Sí que» en la mezcla aunque la voz lo diga bien (transcrita sola, sale bien). Si la frase aislada es correcta, es un artefacto; no gastar más tomas.
 
 ## Datos del canal (YouTube «Zian», 14-dic-2026, vía Windsor solo lectura)
