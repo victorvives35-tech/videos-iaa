@@ -1035,7 +1035,7 @@ export async function build(ctx) {
 
   // the robot shot: a high angle from behind you as the robot rolls in, then (37.05) its own point of view: the lens follows you
   let POV = null;
-  const robotCamA = S.cams('blue', [{ pos: [-2.6, 1.6, 8.8], to: [-2.35, 1.5, 8.2], look: [-0.6, 2.0, 2.4], lookTo: [-0.25, 1.85, 2.4], fov: 50, ease: 'out' }]);
+  const robotCamA = S.cams('blue', [{ pos: [-2.6, 1.6, 8.8], to: [-2.35, 1.5, 8.2], look: [-0.6, 2.15, 2.4], lookTo: [-0.25, 2.0, 2.4], fov: 58, ease: 'out' }]);
   const robotCam = Object.assign((c) => (c.t < 37.05 || !POV ? robotCamA(c) : { pos: POV.pos, look: POV.look, fov: 34 }), { meta: robotCamA.meta, cutTimes: () => [37.05] });
   // ================================================================ shots (times from build/fabrica/timeline.json)
   const shots = {
@@ -1104,7 +1104,8 @@ export async function build(ctx) {
         master(jobM, t, 'facD', 0, 0, { dance: t * 2 + 0.5, k: 1 - stop, pose: 'stiff', expr: t > 12.0 ? 'shock' : 'happy', head: [0.06 * stop + 0.03 * Math.sin(t * 2.3) * stop, 0.14 * Math.sin((t - 12) * 1.5) * stop, 0.06 * Math.sin((t - 12) * 1.9) * stop] });
         const pts = [...SEMI, ...SEMI_CAT];
         CN.show(pts.map(([x, z, y = 0]) => cl('facD', x, y, z, yawTo(x, z, 0, 0.9) + 0.0)), 8);
-        FAC.mic.visible = true; FAC.spot.visible = true; FAC.spot.intensity = 4.0 * on; FAC.winM.color.set('#3a4258'); FAC.beam.visible = on > 0; FAC.beam.material.opacity = 0.05 * on; FAC.pool.visible = false;
+        FAC.mic.visible = true; FAC.mic.position.x = 0.16 - 0.06 * sstep(11.91, 13.67, t); // in the gap between the two front copies, not on a face
+        FAC.spot.visible = true; FAC.spot.intensity = 4.0 * on; FAC.winM.color.set('#3a4258'); FAC.beam.visible = on > 0; FAC.beam.material.opacity = 0.05 * on; FAC.pool.visible = false;
         if (t > 12.0 && t < 12.6) for (const [x, z] of [[-1.2, -1.0], [1.4, -0.8]]) spr('excl', W3('facD', x, 1.85, z), 0.32 * popK(t, 12.02, 0.2) * (1 - sstep(12.4, 12.6, t)));
       } },
     // 13.67-15.10 «que no es tuya»: you (in the tracksuit) come in, see the microphone and point at yourself: «¿yo?»; every copy shakes its head
@@ -1317,7 +1318,7 @@ export async function build(ctx) {
         if (tu > 0) { reach(you, 1, front(you, 0.42, -0.3, -0.45), { pole: [0.8, -1, 0] }); thumbUp(you, 1, tu); reach(comp, -1, front(comp, 0.42, 0.3, -0.45), { pole: [-0.8, -1, 0] }); thumbUp(comp, -1, tu); }
         if (t > 54.15) { sparkle(c, front(you, 0.45, -0.3, -0.3), 54.15, { r: 0.3, n: 6, s: 0.12 }); sparkle(c, front(comp, 0.45, 0.3, -0.3), 54.15, { r: 0.3, n: 6, s: 0.12 }); }
         notes(c, W3('split', -1.8, 1.9, -1.8), 53.67, { n: 3, s: 0.24 }); notes(c, W3('split', 1.8, 2.3, -1.8), 53.7, { n: 3, s: 0.24 });
-        splitLine = true;
+        splitLine = t < 54.79; // off once the whip out starts, so the turn reads as a pan
       } },
     // 54.87-57.26 «Cientos de trabajadores en la fábrica»: crane up over hundreds of identical workers
     end: { set: 'facE', cap: 0.72, cam: S.cams('facE', [{ pos: [1.32, 0.85, 8.4], to: [2.2, 9.5, 14.5], look: [1.32, 1.3, 3.6], lookTo: [0.0, 0.4, -6.5], fov: 40, fovTo: 44, ease: 'io' }]),
@@ -1371,11 +1372,11 @@ export async function build(ctx) {
     // guitarist
     guy(rk[2], t, 'rock', -0.62, 0.55, { y: 0.6, yaw: 0.25, ...common({ at: t > 30.63 && t < 31.36 ? 'cam' : rk[0] }), headPitch: grim > 0.5 ? -0.1 : bang, pose: hit > 0.5 ? 'cheer' : 'idle', jump: [tHit - 0.05, { h: 0.35, dur: 0.5 }] });
     if (hit < 0.5) { axe2.visible = true; const gp = front(rk[2], 0.32, 0.04, -0.98); axe2.position.copy(gp); axe2.rotation.set(0, rk[2].root.rotation.y, 0.5); axe2.updateMatrixWorld(true); reach(rk[2], 1, axe2.localToWorld(V(0.5, 0, 0.06)), { pole: [0.6, -1, 0.3] }); reach(rk[2], -1, axe2.localToWorld(V(-0.04, 0.08 + 0.1 * Math.sin(t * 16), 0.12)), { pole: [-0.8, -0.6, 0.3] }); }
-    else { axe2.visible = true; axe2.position.copy(front(rk[2], 0.05, -0.2, 0.78)); axe2.rotation.set(0, rk[2].root.rotation.y, 0.12); }
+    else { axe2.visible = true; axe2.position.copy(front(rk[2], 0.32, 0.04, -0.98)); axe2.rotation.set(0, rk[2].root.rotation.y, 0.75); axe2.updateMatrixWorld(true); reach(rk[2], 1, axe2.localToWorld(V(0.5, 0, 0.06)), { pole: [0.6, -1, 0.3] }); } // the hit: the guitar stays on its strap, neck hand on it, the picking arm thrown up
     // bassist
     guy(rk[1], t, 'rock', 0.62, 0.55, { y: 0.6, yaw: -0.3, ...common({ at: rk[2] }), headPitch: grim > 0.5 ? -0.1 : -bang, pose: hit > 0.5 ? 'cheer' : 'idle', jump: [tHit - 0.02, { h: 0.35, dur: 0.5 }] });
     if (hit < 0.5) { bass.visible = true; const gp = front(rk[1], 0.32, 0.04, -1.0); bass.position.copy(gp); bass.rotation.set(0, rk[1].root.rotation.y, 0.45); bass.scale.set(1.15, 1, 1); bass.updateMatrixWorld(true); reach(rk[1], 1, bass.localToWorld(V(0.5, 0, 0.06)), { pole: [0.6, -1, 0.3] }); reach(rk[1], -1, bass.localToWorld(V(-0.04, 0.06 + 0.06 * Math.sin(t * 12), 0.12)), { pole: [-0.8, -0.6, 0.3] }); }
-    else { bass.visible = true; bass.position.copy(front(rk[1], 0.05, -0.2, 0.78)); bass.rotation.set(0, rk[1].root.rotation.y, 0.12); bass.scale.set(1.15, 1, 1); }
+    else { bass.visible = true; bass.position.copy(front(rk[1], 0.32, 0.04, -1.0)); bass.rotation.set(0, rk[1].root.rotation.y, 0.7); bass.scale.set(1.15, 1, 1); bass.updateMatrixWorld(true); reach(rk[1], 1, bass.localToWorld(V(0.5, 0, 0.06)), { pole: [0.6, -1, 0.3] }); }
     // keyboardist (behind the keyboard)
     guy(rk[3], t, 'rock', 1.45, -1.12, { y: 0.6, yaw: -0.3, ...common({ at: rk[1] }), pose: hit > 0.5 ? 'cheer' : 'idle', headPitch: grim > 0.5 ? -0.05 : 0.2 + 0.5 * bang });
     if (hit < 0.5) { RCK.keys.updateMatrixWorld(true); for (const s of [-1, 1]) reach(rk[3], s, RCK.keys.localToWorld(V(-s * 0.25 + 0.05 * Math.sin(t * 9 + s), 0.86 + 0.03 * Math.max(0, Math.sin(t * 14 + s * 2)), 0.05)), { pole: [s * 0.8, -1, 0] }); }
@@ -1423,7 +1424,7 @@ export async function build(ctx) {
     for (const p of props) { p.visible = false; p.scale.setScalar(p.userData.s0 || 1); }
     CL.reset(); thumbReset(); splitLine = false;
     for (const ch of ALL) { ch.wink = 0; ch.sweat = 0; ch.root.scale.setScalar(ch.root.userData.s0); }
-    FAC.tick(t); FAC.beam.visible = false; FAC.pool.visible = false; FAC.mic.visible = false; FAC.spot.visible = false; FAC.winM.color.set('#ffffff');
+    FAC.tick(t); FAC.mic.position.x = 0; FAC.beam.visible = false; FAC.pool.visible = false; FAC.mic.visible = false; FAC.spot.visible = false; FAC.winM.color.set('#ffffff');
     BLU.pose(0, -6.6, -6.6); BLU.tally.visible = false; BLU.showMarks(63); BLU.clockSpin = 0; BLU.cnt.position.set(3.4, 0, 2.6); BLU.cnt.rotation.y = 0.45; BLU.cnt.visible = true;
     village(t); leds(t); counter(165);
     BCK.tape.scale.x = 1; BCK.tape.position.x = BCK.chartX; BCK.tag.visible = true; BCK.tag.scale.setScalar(1); BCK.bar.visible = false; BCK.tag2.visible = false;
