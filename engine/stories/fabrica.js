@@ -1101,7 +1101,7 @@ export async function build(ctx) {
     // 11.91-13.67 the factory goes dark: the copies stop and stare at the empty microphone in the spotlight
     secret: { set: 'facD', cap: 0.72, cam: S.cams('facD', [{ pos: [0.38, 1.32, 3.8], to: [0.16, 1.22, 2.95], look: [0.0, 1.18, -0.6], lookTo: [0.0, 1.12, -0.8], fov: 40, ease: 'lin' }]),
       act: (c) => { const t = c.t, stop = sstep(11.92, 12.02, t), on = t > 11.98 ? (t < 12.12 ? (Math.sin(t * 90) > 0 ? 1 : 0.3) : 1) : 0;
-        master(jobM, t, 'facD', 0, 0, { dance: t * 2 + 0.5, k: 1 - stop, pose: 'stiff', expr: t > 12.0 ? 'shock' : 'happy', head: [0.06 * stop, 0, 0] });
+        master(jobM, t, 'facD', 0, 0, { dance: t * 2 + 0.5, k: 1 - stop, pose: 'stiff', expr: t > 12.0 ? 'shock' : 'happy', head: [0.06 * stop + 0.03 * Math.sin(t * 2.3) * stop, 0.14 * Math.sin((t - 12) * 1.5) * stop, 0.06 * Math.sin((t - 12) * 1.9) * stop] });
         const pts = [...SEMI, ...SEMI_CAT];
         CN.show(pts.map(([x, z, y = 0]) => cl('facD', x, y, z, yawTo(x, z, 0, 0.9) + 0.0)), 8);
         FAC.mic.visible = true; FAC.spot.visible = true; FAC.spot.intensity = 4.0 * on; FAC.winM.color.set('#3a4258'); FAC.beam.visible = on > 0; FAC.beam.material.opacity = 0.05 * on; FAC.pool.visible = false;

@@ -9518,7 +9518,7 @@ def score_fabrica():
     t_run = t0("burton") - 0.75
     speed *= 1 - 0.4 * smooth((tt - t_run) / 0.7)
     music = np.zeros(N)
-    lv = {"candy": 0.85, "hush": 0.6, "measure": 0.85, "rock": 0.9, "machine": 0.95, "reveal": 0.8}
+    lv = {"candy": 0.85, "hush": 0.6, "measure": 0.85, "rock": 0.75, "machine": 0.95, "reveal": 0.8}
     for name, plan, restarts, spd in [
             ("candy", candy, [(0.0, 6 - 0.15 / tunes["candy"]["BAR"]), rs(t0("end"), 4, "candy")], None),
             ("hush", hush, [rs(t0("secret"), 0, "hush")], None), ("measure", measure, [rs(t0("size"), 0, "measure")], None),
