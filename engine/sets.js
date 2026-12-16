@@ -95,6 +95,18 @@
        props     SET.gymBell(x, y, s, col, rot) dumbbell;  SET.gymPlate(x, y, r, col);  SET.gymBag(t, hit);  SET.gymBench()
        life      neon sign flickers, strip lights, fan, a regular jogging on the treadmill (belt moving), the bag sways, water cooler bubbles, clock
        at        stand left right mirror rack bench bag door sign crack | stand left right door bag bench   (.mirrorRect)
+   SET.yoga(t, o)          Zoe's hot yoga studio (Day 6), seen from the teacher's end: ONE long back wall (x -900 .. 2100), the class on mats in rows that
+                           recede toward it (rows 2 / 3 / 4 stand at feet y 1400 / 1190 / 1020, scale = .ys(y); the front row, Otis's mat, at 1660).
+                           angle 'class' (the classic view: sun mural, heaters, thermometer, the class) | 'door' (the right: plant, towels, the door)
+                           | 'front' (turned round: the teacher's platform, lotus mural, gong, speaker, BREATHE neon)
+       state     heat 0..1 (heaters glow, shimmer, fogged windows, a warmer grade; default 1), temp (°F on the thermometer, default follows heat),
+                 students: 0 | [indices] (default the whole class), skip: [i] (spot 1 = row 2 right is Chad's), pose: 'tree' | 'up' | 'pray' | 'warrior' | 'stand',
+                 poseK 0..1, down: n | [row2, row3, row4] seconds since the smell knocked them over, green / expr: value | [row2, row3, row4], hot (sweat),
+                 who: { i: { ...yogi options } } per student, otisMat: 0, door 0..1, lean + wilt (the plant), plantX, gong: seconds since struck (front), music: 1 (front), clock
+       props     SET.yogi(t, { i, pose, k, down, fall: 'side' | 'sit', dir, green, hot, expr, look, wob, extra }) a student (rig person, origin at the feet);
+                 SET.yogaMat(x, y, col, w);  SET.yogaHeater(t, heat, w);  SET.yogaThermo(temp, t, s) (origin = bulb);  SET.yogaGong(t, hit)
+       life      heaters pulse, heat shimmer, condensation runs down the windows, the mural sun turns, the class sways for balance, water cooler, clock, neon
+       at        stand otis left right zoe chad row2 row3 row4 thermo thermoTop heater heaterR mural sign plant door window cubby | front: stand zoe left right gong plant mural
    SCREENS (plain SVG strings, full frame)
      SET.chat(t, { name, msgs: [{ me, text, at }], typing: [t0, t1], draft, clock, online })        full-screen messenger; `at` = when the bubble pops (same clock as t)
      SET.videoCall(t, { main, pip, name, bg, pipBg, big, status: 'live' | 'ringing' | 'ended', dur, glitch, mainAt, pipAt })
@@ -878,6 +890,130 @@ const SET = (() => {
   }
 
   // =====================================================================================================
+  // YOGA — Zoe's hot yoga studio "SUN ROOM", seen from the teacher's end: ONE long back wall (x -900 .. 2100) and the class on mats in rows
+  // that recede toward it (a slightly high camera: the further back a row, the higher and smaller it stands; ys(y) = scale at feet y).
+  // Raspberry walls so the orange hair and the green hoodie pop, bamboo floor, infrared heaters that glow with `heat`, the giant thermometer.
+  // angle 'front' turns round to the teacher's wall (platform, lotus mural, gong, speaker).
+  // =====================================================================================================
+  const YH = 500, ys = y => (y - YH) / 1160, YROW = { 1: 1660, 2: 1400, 3: 1190, 4: 1020 };
+  // yogaMat(x, y, col, w): a mat seen from its front end, feet position (x, y); w = width factor
+  const yogaMat = (x, y, col = '#7e6bd6', w = 1) => { const s = ys(y), yf = y - 150 * s, sf = ys(yf), hn = 170 * s * w, hf = 170 * sf * w;
+    return P(`M${f(x - hn)},${f(y + 34 * s)} L${f(x + hn)},${f(y + 34 * s)} L${f(x + hf)},${f(yf)} L${f(x - hf)},${f(yf)}Z`, col, 5) + L(`M${f(x - hn * .8)},${f(y + 22 * s)} L${f(x - hf * .8)},${f(yf + 8 * s)}`, 'rgba(255,255,255,.28)', 6 * s); };
+  // yogaHeater(t, heat, w): wall-mounted infrared panel, origin at its centre; the bars go from dull red to white-hot with heat 0..1
+  const yogaHeater = (t, heat = 1, w = 300) => { const k = clamp(heat), hot = mixc('#6e2b33', '#ffe27a', k), mid = mixc('#5a2430', '#ff7a2a', k);
+    return L(`M${-w / 2 + 40},-50 v-50 M${w / 2 - 40},-50 v-50`, S, 9) + R(-w / 2, -50, w, 100, 16, '#3a3550', 7) + R(-w / 2 + 14, -38, w - 28, 76, 10, '#1f1b2e', 0)
+      + [0, 1, 2, 3].map(i => R(-w / 2 + 24, -32 + i * 17, w - 48, 11, 5, i % 2 ? mid : hot, 0, `opacity="${f2(.7 + .3 * k * (.5 + .5 * sin(t * 6 + i * 1.7)))}"`)).join('') + C(w / 2 - 22, 36, 6, k > .3 ? '#ff5d5d' : '#5b5870', 0); };
+  // yogaThermo(temp, t, s): the giant wall thermometer, origin at the middle of its bulb (about 220 x 760 at s = 1); scale 60 .. 120 °F, red zone from 100
+  const yogaThermo = (temp = 72, t = 0, s = 1) => { const ty = v => -90 - (clamp(v, 56, 122) - 60) * 8, top = ty(temp), hot = temp >= 100, bl = hot ? .5 + .5 * sin(t * 9) : 0;
+    let g = R(-110, -680, 220, 760, 34, '#fff8e8', 8) + box(-96, ty(120), 192, ty(100) - ty(120), '#ffc9c9') + R(-96, -664, 192, 86, 18, '#15131f', 6)
+      + T(Math.round(temp) + '°', 0, -600, 66, hot ? mixc('#ff5d5d', '#ffe680', bl * .4) : '#9be564', { sw: 0, ls: 2 });
+    for (let v = 60; v <= 120; v += 10) g += L(`M-40,${ty(v)} h-26`, S, 5) + T(String(v), -74, ty(v) + 12, 30, v >= 100 ? '#e0352f' : '#5b5870', { anchor: 'end', sw: 0, font: 'body' });
+    for (let v = 65; v <= 115; v += 10) g += L(`M-40,${ty(v)} h-14`, S, 3);
+    g += R(-28, -572, 56, 540, 28, '#fff', 6) + R(-15, f(top), 30, f(-50 - top), 15, '#e0352f', 0) + C(0, 0, 56, '#e0352f', 8) + C(-18, -18, 12, '#ff9a9a', 0) + R(-28, -572, 56, 540, 28, 'none', 6)
+      + L('M-12,-540 v120', 'rgba(255,255,255,.7)', 7) + T('°F', 64, ty(118) + 12, 34, S, { sw: 0 });
+    return G(0, 0, s, 0, g); };
+  // the gong on its frame, origin at the middle of the feet; hit = seconds since it was struck (it swings and shimmers)
+  const yogaGong = (t, hit = -1) => { const a = hit >= 0 ? Math.exp(-hit * 1.6) * sin(hit * 11) * 7 : sin(t * .9) * .6, shm = hit >= 0 ? Math.exp(-hit * 2) : 0;
+    return sh(0, 4, 190, 16) + L('M-170,0 V-560 M170,0 V-560', S, 26) + L('M-170,0 V-560 M170,0 V-560', '#8a5e3c', 14) + L('M-200,-560 H200', S, 30) + L('M-200,-560 H200', '#a0703e', 18)
+      + G(0, -560, 1, a, L('M-60,0 V60 M60,0 V60', S, 5) + C(0, 200, 140, '#e8b03a', 8) + C(0, 200, 96, 'none', 5, 'stroke="#c98a12"') + C(0, 200, 40, '#f6cf5a', 5) + (shm > .02 ? C(0, 200, 140 + 30 * (1 - shm), 'none', 6, `stroke="#fff3a6" opacity="${f2(shm)}"`) : ''))
+      + L('M150,-40 L230,-250', S, 12) + L('M150,-40 L230,-250', '#8a5e3c', 6) + E(234, -262, 30, 22, '#ff8fc7', 6); };
+  // the students. Every one is a rig person (same drawing as the cast), barefoot, faces marked as background for the caption lint.
+  const YLOOK = [
+    { skin: '#c98d62', top: '#3d8bf0', pants: '#2c2a3a', hair: 'bun', hairColor: '#2c1b2e', bw: .92, seed: 21 },
+    { skin: '#f3c7a1', top: '#ff8fc7', pants: '#5a3a7a', hair: 'long', hairColor: '#d9a441', bw: .88, seed: 22 },
+    { skin: '#8a5a3c', top: '#9be564', pants: '#3a4a78', hair: 'cut', hairColor: '#1b1630', tank: 1, seed: 23 },
+    { skin: '#e8b48a', top: '#ffd23f', pants: '#3b4f8a', hair: 'mop', hairColor: '#b3562e', seed: 24 },
+    { skin: '#f3c7a1', top: '#b07fd0', pants: '#22202e', hair: 'none', mustache: 1, bw: 1.15, seed: 25 },
+    { skin: '#c98d62', top: '#7fd8ff', pants: '#4a3a4a', hair: 'long', hairColor: '#3a2a22', bw: .9, seed: 26 },
+    { skin: '#e8b48a', top: '#ff9f1c', pants: '#2c2a3a', hair: 'bun', hairColor: '#8a5a3c', bw: .9, seed: 27 },
+    { skin: '#8a5a3c', top: '#e0705a', pants: '#3a4a78', hair: 'cut', hairColor: '#1b1630', seed: 28 },
+  ];
+  const YPOSE = { tree: { arm: [150, -716, 26, -930], hand: 'flat', foot: 1 }, up: { arm: [215, -650, 236, -900], hand: 'open' }, pray: { arm: 'pray', hand: 'flat' }, warrior: { arm: [262, -500, 380, -520], hand: 'flat', wide: 1 }, stand: { arm: 'down' } };
+  // yogi(t, o): one student, origin between the feet (scale 1 = Otis's size). o: { i: look 0..7, pose: 'tree' | 'up' | 'pray' | 'warrior' | 'stand', k: 0..1 (blend in from standing),
+  //   down: seconds since the smell knocked them over (undefined / negative = still up), fall: 'side' (keels over like a tree to side dir) | 'sit' (sits down hard, slumps),
+  //   dir: 1 | -1, green 0..1, hot 0..1 (sweat), expr (default 'calm'), look, wob: 0 (no balance sway), extra: parameters merged last }
+  const yogi = (t, o = {}) => { const lk = YLOOK[(o.i || 0) % YLOOK.length], pz = YPOSE[o.pose || 'tree'] || YPOSE.stand, kp = o.k == null ? 1 : clamp(o.k), d = o.down == null ? -1 : o.down, dn = d >= 0, dir = o.dir || 1;
+    const arm = RIG.armMix(RIG.armP('down'), RIG.armP(pz.arm), kp), wb = (o.wob == null ? 1 : o.wob) * kp;
+    const fn = q => ({ ...lk, shoes: lk.skin, stink: 0, flies: 0, expr: o.expr || 'calm', look: o.look, armL: arm, armR: arm, handL: kp > .5 ? pz.hand : 'ball', handR: kp > .5 ? pz.hand : 'ball',
+      'footL+y': [0, pz.foot ? -150 * kp : 0], 'footL+x': [pz.foot ? 70 * kp : pz.wide ? -60 * kp : 0, 0], 'footR+x': [pz.wide ? -60 * kp : 0, 0], 'lean+w': 2.6 * wb * sin(t * 1.15 + lk.seed), 'tilt+w': 2 * wb * sin(t * .9 + lk.seed * 2),
+      'green+y': o.green || 0, 'sweat+y': o.hot || 0,
+      ...(dn ? (o.fall === 'sit' ? { ...ACT.sitDown(q, 0), 'rot+f': dir * 24 * eio((q - .55) / .35), 'x+f': dir * 40 * eio((q - .55) / .35), expr: 'dizzy', armL: 'limp', armR: 'limp', 'footL+y': [0, 0], 'footL+x': [0, 0] } : ACT.faint(q, 0, { dir })) : {}), ...(o.extra || {}) });
+    return RIG.person(fn, { T: t, t: dn ? d : 0 }).replace(/data-qc="face"/g, 'data-bg="1"'); };
+  // the default class (class angle): [row, x, look, dir to fall, fall]. Spot 1 (row 2, right) is where Chad stands on Day 6: skip it with skip: [1]
+  const YCLASS = [[2, 120, 0, 1], [2, 960, 1, -1], [3, 232, 2, 1], [3, 852, 3, -1], [4, 128, 4, 1, 'sit'], [4, 884, 5, -1, 'sit'], [2, -330, 6, -1], [3, 1290, 7, 1]];
+  function yoga(t, o = {}) {
+    const a = o.angle || 'class', m = tmOf(o, 'noon'), sc = new Scene('yoga', a), FL = 900, fgOn = o.fg == null ? 1 : o.fg, ck = o.clock || '9:05', heat = o.heat == null ? 1 : clamp(o.heat);
+    interiorGrade(sc, m, o); sc.grade = mixc('#fff6ee', '#ffb894', .62 * heat);
+    const WALL = '#c95b6e', WALL2 = '#b64c61', SLAT = '#d9a861', WN = [-720, 420, 400, 380], dOp = clamp(o.door || 0), D = [1380, 400, 300, FL - 400], temp = o.temp == null ? 72 + 33 * heat : o.temp;
+    sc.bounds = [-900, -260, 2150, 2240];
+    sc.L.sky = skyL(t, m, { hz: 760, sunX: -500, sunY: 520, clouds: 2, cloudY: 420 });
+    sc.L.far = cityL(t, m, 900, 11, 80, 260) + (dOp > 0 ? box(D[0], D[1], D[2], D[3], '#e6c79a') + gl(D[0] + 150, 650, 360, 'sgC', .5) : '');
+    // floor: bamboo planks, warm light from the windows
+    sc.L.floor = planks(FL, '#e9c38a', '#cf9f5f', 4) + shaft(WN[0], WN[0] + WN[2], FL, WN[0] + 240, WN[0] + WN[2] + 520, 1800, '#fff2c4', .14);
+    // the wall: raspberry, a darker band at the top, bamboo wainscot
+    const slats = (x0, x1) => box(x0, FL - 170, x1 - x0, 170, SLAT) + `<path d="${Array.from({ length: Math.ceil((x1 - x0) / 46) }, (_, i) => `M${x0 + i * 46},${FL - 170} v170`).join(' ')}" stroke="#b98a48" stroke-width="5"/>` + `<path d="M${x0},${FL - 170} H${x1}" stroke="${S}" stroke-width="7"/>`;
+    let bg = '', mid = '';
+    if (a !== 'front') {
+      bg = wall(FL, WALL, dOp > 0 ? [WN, D] : [WN]) + box(X0, 300, OW, 60, WALL2) + slats(X0, D[0] - 12) + slats(D[0] + D[2] + 12, X1) + topShade(420, .22) + `<path d="M${X0},${FL} H${D[0]} M${D[0] + D[2]},${FL} H${X1}" stroke="${S}" stroke-width="8"/>`;
+      // fogged windows (left): condensation, drops running down
+      const fog = .45 + .4 * heat;
+      bg += winFrame(...WN) + box(WN[0], WN[1], WN[2], WN[3], '#ffffff', `opacity="${f2(fog * .75)}"`) + Array.from({ length: 6 }, (_, i) => { const x = WN[0] + 30 + i * 62 + hash(i, 3) * 20, k = ((t * (.18 + hash(i, 4) * .2) + hash(i, 5)) % 1), y = WN[1] + 20 + k * (WN[3] - 40);
+        return L(`M${f(x)},${WN[1] + 10} V${f(y)}`, 'rgba(255,255,255,.55)', 5) + C(f(x), f(y), 7, '#dff4ff', 3); }).join('') + R(WN[0] - 16, WN[1] + WN[3], WN[2] + 32, 26, 6, '#fff8e8', 7);
+      // the sun mural behind the class (it ends up as a halo behind whoever stands in the front row)
+      bg += G(540, 560, 1, 0, G(0, 0, 1, t * 4, Array.from({ length: 16 }, (_, i) => G(0, 0, 1, i * 22.5, P('M-26,-150 L0,-232 L26,-150Z', i % 2 ? '#ffb347' : '#ffd23f', 5))).join('')) + C(0, 0, 140, '#ffd23f', 7) + C(0, 0, 104, '#ffe680', 0) + C(0, 0, 104, 'none', 5, 'stroke="#f2a33a"')
+        + L('M-44,-16 q14,-14 28,0 M16,-16 q14,-14 28,0', '#c98a12', 7) + L('M-40,30 q40,34 80,0', '#c98a12', 7), .9);
+      // heaters high on the wall, the house rules, the thermometer, a clock
+      bg += G(160, 430, 1, 0, yogaHeater(t, heat)) + G(920, 430, 1, 0, yogaHeater(t, heat)) + G(-330, 330, .9, 0, yogaHeater(t, heat))
+        + G(150, 586, 1, -2, R(-118, -52, 236, 104, 10, '#a0703e', 7) + R(-104, -40, 208, 80, 6, '#fff3dc', 0) + T('NO SHOES', 0, -12, 24, S, { sw: 0 }) + T('NO PHONES', 0, 14, 24, S, { sw: 0 }) + T('NO SMELLS', 0, 40, 24, '#e0352f', { sw: 0 }))
+        + G(1000, 846, .66, 0, yogaThermo(temp, t)) + clock(-140, 520, 56, ck, t);
+      // right of the class: the plant (it leans away from the smell), towel hooks, the door with its sign
+      bg += [1130, 1200, 1270].map((x, i) => C(x, 560, 9, '#cfd3e6', 4) + P(`M${x - 30},566 h60 l${6 - i * 4},${150 + i * 30} h-72Z`, ['#fff', '#7fd8ff', '#ffd23f'][i], 6)).join('')
+        + L(`M${D[0] - 12},${FL} V${D[1] - 12} H${D[0] + D[2] + 12} V${FL}`, S, 34) + L(`M${D[0] - 12},${FL} V${D[1] - 12} H${D[0] + D[2] + 12} V${FL}`, '#8a5e3c', 20)
+        + G(D[0], 0, 1, 0, R(0, D[1], D[2] * (1 - dOp * .8), D[3], 4, '#a0703e', 8) + R(D[2] * (1 - dOp * .8) * .14, D[1] + 50, D[2] * (1 - dOp * .8) * .72, 200, 8, '#fff3dc', 6) + C(D[2] * (1 - dOp * .8) * .84, D[1] + 280, 16, '#ffd23f', 6)
+          + G(D[2] * (1 - dOp * .8) * .5, D[1] + 150, [1 - dOp * .8, 1], sin(t * 1.4) * 2, T('HOT', 0, -10, 52, '#e0352f', { font: 'fun', sw: 0 }) + T('YOGA', 0, 40, 40, S, { font: 'fun', sw: 0 })))
+        + G(D[0] + 150, D[1] - 70, 1, 0, R(-70, -30, 140, 56, 8, '#1f6b4a', 6) + T('EXIT', 0, 12, 34, '#b6ffcf', { sw: 0 }));
+      // left of the class: cubbies with rolled mats and towels, the water cooler
+      mid += G(-250, FL + 20, 1, 0, sh(0, 6, 220, 18) + R(-200, -330, 400, 330, 10, '#a0703e', 8) + L('M-200,-165 H200 M-67,-330 V0 M67,-330 V0', S, 7)
+        + [[-133, -250, '#7e6bd6'], [0, -250, '#3d8bf0'], [133, -250, '#ff8fc7'], [-133, -85, '#9be564'], [0, -85, '#ffd23f'], [133, -85, '#7fd8ff']].map(q => G(q[0], q[1], 1, 0, C(0, 0, 46, q[2], 6) + C(0, 0, 30, 'none', 4, 'stroke="rgba(0,0,0,.25)"') + C(0, 0, 12, 'none', 4, 'stroke="rgba(0,0,0,.25)"'))).join(''))
+        + G(-560, FL + 30, 1, 0, sh(0, 6, 90, 12) + R(-66, -260, 132, 260, 14, '#eef2fa', 8) + R(-56, -420, 112, 170, 40, '#9fd4e8', 8, 'fill-opacity=".8"') + C(-20 + sin(t * 2) * 6, -330 - (t * 40 % 60), 9, '#fff', 0, 'opacity=".7"') + R(-30, -200, 24, 40, 6, '#ff5d5d', 5) + R(8, -200, 24, 40, 6, '#3d8bf0', 5));
+      if (o.plant !== 0) mid += G(o.plantX == null ? 1160 : o.plantX, FL + 40, .95, 0, studioFern(t, o.lean || 0, o.wilt == null ? .25 * heat : o.wilt));
+      // the mats, back row first; then the class standing on them
+      const st = o.students === 0 ? [] : YCLASS.map((q, i) => ({ q, i })).filter(s0 => !(o.skip || []).includes(s0.i) && (!Array.isArray(o.students) || o.students.includes(s0.i)));
+      const MC = ['#3d8bf0', '#ff8fc7', '#9be564', '#ffd23f', '#7fd8ff', '#ff9f1c', '#b07fd0', '#e0705a'];
+      YCLASS.map((q, i) => [q, i]).sort((A, B) => A[0][0] < B[0][0] ? 1 : -1).forEach(([q, i]) => { mid += yogaMat(q[1], YROW[q[0]], MC[i]); });
+      if (o.otisMat !== 0) mid += yogaMat(540, 1660, '#7e6bd6') + yogaMat(-10, 1660, '#ffd23f') + yogaMat(1090, 1660, '#3d8bf0') + G(1090, 1600, .9, 8, R(-80, -30, 160, 50, 14, '#fff', 6) + L('M-60,-6 h120', '#cfd3e6', 5)) + G(-10, 1560, .9, 0, R(-20, -110, 40, 110, 12, '#7fd8ff', 6) + R(-14, -130, 28, 24, 6, '#3d8bf0', 5));
+      const pick = (v, r) => Array.isArray(v) ? v[r - 2] : v;
+      st.sort((A, B) => A.q[0] < B.q[0] ? -1 : 1).reverse();
+      st.forEach(({ q, i }) => { const row = q[0], y = YROW[row], s = ys(y), dd = pick(o.down, row), per = (o.who || {})[i] || {};
+        mid += G(q[1], y, s, 0, yogi(t, { i: q[2], pose: o.pose || 'tree', k: o.poseK, down: dd == null ? -1 : dd, dir: q[3], fall: q[4], green: pick(o.green, row) || 0, hot: o.hot == null ? .6 * heat : o.hot, expr: pick(o.expr, row), ...per })); });
+      sc.L.light = motes(t, -300, 500, 1600, 900, 14, '#fff3dc', .35, 6) + (heat > .05 ? Array.from({ length: 8 }, (_, i) => { const x = -260 + i * 210 + sin(t * .7 + i) * 30, k = (t * .5 + i * .37) % 1;
+        return `<path d="M${f(x)},${f(1500 - k * 300)} q30,-80 0,-160 q-30,-80 0,-160 q30,-80 0,-160" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity="${f2(.1 * heat * sin(k * PI))}"/>`; }).join('') : '');
+      sc.L.glow = heat > .02 ? [160, 920, -330].map(x => gl(x, 450, 330, 'sgW', .3 * heat, 180)).join('') + gl(540, 560, 260, 'sgW', .12) : '';
+      if (fgOn) sc.L.fg = a === 'door' ? G(1900, 2060, 1.6, 0, studioFern(t, 0, 0).replace(/#4f9d5a|#63b56c/g, dk('#4f9d5a', .45)))
+        : G(-60, 2140, 1, 0, G(0, 0, 1, -8, R(-200, -80, 400, 160, 70, dk('#7e6bd6', .45), 9) + C(170, 0, 74, dk('#7e6bd6', .55), 8) + C(170, 0, 36, 'none', 6, `stroke="${dk('#7e6bd6', .7)}"`)));
+      sc.at = { stand: [540, 1660], otis: [540, 1660], left: [250, 1690], right: [830, 1690], zoe: [70, 1760], chad: [960, 1400], row2: [120, 1400], row3: [232, 1190], row4: [128, 1020],
+        thermo: [1000, 846], thermoTop: [1000, 846 - 600 * .66], heater: [160, 430], heaterR: [920, 430], mural: [540, 560], sign: [150, 586], plant: [o.plantX == null ? 1160 : o.plantX, FL + 40], door: [D[0] + D[2] / 2, 1500], window: [WN[0] + WN[2] / 2, WN[1] + WN[3] / 2], cubby: [-250, FL + 20] };
+      if (a === 'door') sc.anchor = [1300, 960];
+    } else {
+      // the teacher's wall: low wooden platform, lotus mural, gong, speaker, neon, the plant
+      bg = wall(FL, WALL) + box(X0, 300, OW, 60, WALL2) + slats(X0, X1) + topShade(420, .22) + hl(FL);
+      bg += G(540, 600, 1, 0, [-60, -30, 0, 30, 60].map((r, i) => G(0, 120, 1, r, P('M0,0 Q-70,-120 0,-260 Q70,-120 0,0Z', i % 2 ? '#ff8fc7' : '#ffb3d6', 6))).join('') + E(0, 130, 200, 30, '#7fbf7a', 6) + C(0, 0, 0, 'none', 0), .9)
+        + G(160, 430, 1, 0, yogaHeater(t, heat)) + G(920, 430, 1, 0, yogaHeater(t, heat)) + clock(900, 640, 54, ck, t)
+        + G(170, 640, 1, -2, R(-120, -48, 240, 96, 20, '#15131f', 6) + T('BREATHE', 0, 16, 46, '#ff8fc7', { font: 'fun', sw: 0, extra: `opacity="${f2(.6 + .4 * neon(t, 5))}"` }));
+      mid += G(-120, FL + 40, 1.05, 0, yogaGong(t, o.gong == null ? -1 : o.gong)) + G(1170, FL + 60, 1.1, 0, studioFern(t, o.lean || 0, o.wilt == null ? .25 * heat : o.wilt))
+        + G(1010, FL + 30, 1, 0, sh(0, 4, 70, 10) + R(-56, -200, 112, 200, 14, '#2c2a3a', 7) + C(0, -140, 34, '#5b5870', 5) + C(0, -60, 22, '#5b5870', 5)) + (o.music ? notes(t, 1010, FL - 240, 3) : '')
+        + sh(540, 1520, 470, 30) + P('M80,1350 H1000 L1050,1520 H30Z', '#c98b4a', 8) + P('M30,1520 H1050 V1600 H30Z', '#a0703e', 8) + L('M30,1560 H1050', 'rgba(0,0,0,.18)', 6) + yogaMat(540, 1460, '#ff8fc7', 1.1).replace(/stroke-width="5"/, 'stroke-width="5"');
+      sc.L.light = motes(t, -100, 500, 1300, 800, 10, '#fff3dc', .35, 8);
+      sc.L.glow = heat > .02 ? [160, 920].map(x => gl(x, 450, 330, 'sgW', .3 * heat, 180)).join('') + gl(170, 640, 200, 'sgP', .25 * neon(t, 5)) : '';
+      if (fgOn) sc.L.fg = G(1150, 2080, 1, 0, R(-220, -90, 440, 180, 80, dk('#3d8bf0', .45), 9) + C(190, 0, 84, dk('#3d8bf0', .55), 8));
+      sc.at = { stand: [540, 1440], zoe: [540, 1440], left: [260, 1700], right: [820, 1700], gong: [-120, FL + 40], plant: [1170, FL + 60], mural: [540, 600] };
+    }
+    sc.L.bg = bg; sc.L.mid = mid;
+    sc.ys = ys; sc.rows = YROW; sc.temp = temp;
+    return sc;
+  }
+
+  // =====================================================================================================
   // SCREENS — phone in hand, full-screen chat, video call
   // =====================================================================================================
   // legacy chat (drawn inside lib phone()): msgs = [{ me, text, k }] where k = 0..1 appear amount
@@ -922,7 +1058,7 @@ const SET = (() => {
   function phoneView(screen, o = {}) { const s = o.s || 1.5, x = o.x == null ? 540 : o.x, y = o.y == null ? 900 : o.y, bg = o.bg ? `<g filter="url(#sdof7)">${o.bg}</g><rect width="${W}" height="${H}" fill="#15131f" opacity="${o.dim == null ? .45 : o.dim}"/>` : '';
     return `<defs>${DEFS}</defs>` + bg + phone(x, y, s, o.tilt || 0, screen) + (o.thumb === 0 ? '' : G(x + 236 * s, y + 210 * s, s, (o.tilt || 0) - 12, R(-110, -44, 260, 88, 44, o.skin || '#f3c7a1', 8) + L('M-84,-14 q16,-12 34,-4', 'rgba(255,255,255,.5)', 7))); }
 
-  return { Scene, TM, ORDER, DEPTH, gym, gymBell, gymPlate, gymBag, gymBench, bedroom, doorway, bathroom, street, barbershop, barberChair, dentist, waitingRoom, cafe, studio, studioPiano, boombox, studioFern, cafeTable, cafeChair, parasolTable, pigeon, stringLights, chatScreen, chat, videoCall, phoneView, facades, dentChair: dentChairF, dentChairSide, fishTank, mirrorProp, sinkProp,
+  return { Scene, TM, ORDER, DEPTH, yoga, yogi, yogaMat, yogaHeater, yogaThermo, yogaGong, gym, gymBell, gymPlate, gymBag, gymBench, bedroom, doorway, bathroom, street, barbershop, barberChair, dentist, waitingRoom, cafe, studio, studioPiano, boombox, studioFern, cafeTable, cafeChair, parasolTable, pigeon, stringLights, chatScreen, chat, videoCall, phoneView, facades, dentChair: dentChairF, dentChairSide, fishTank, mirrorProp, sinkProp,
     kit: { box, band, wall, wallpaper, tilesPat, planks, tilesFloor, baseboard, topShade, shaft, motes, clock, ledClock, fan, skyL, cityL, winFrame, curtains, blinds, walker, car, tree, leaves, steamUp, frameArt, sh, gl, dk, mixc, flick, pizzaTower, calendarProp, invitePin, notePin, tvScreen, drip, lampPost, rowsY, hash, neon, awning, glass, clippings, bulbs, notes, pizzaPoster, bedProp, trophy, cactus, doorLeaf } };
 })();
 function bedroom(t, o = {}) { return SET.bedroom(t, { fg: 0, ...o }).flat(1); }

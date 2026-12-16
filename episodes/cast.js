@@ -162,3 +162,37 @@ const swatter = (col = '#ff5d5d', bend = 0) => L(`M0,34 V0 Q${(bend * 70).toFixe
 // barbell(len, plates, bendK): a bar centred on the origin; plates = [[radius, colour], ...] from the inside out (none = the empty bar)
 const barbell = (len = 760, plates = [], sag = 0) => { const h = len / 2, d = `M${-h},0 Q0,${(sag * 2).toFixed(1)} ${h},0`; let s = L(d, S, 30) + L(d, '#cfd3e6', 16) + L(`M${-h + 30},-3 H${h - 30}`, 'rgba(255,255,255,.55)', 4);
   s += [-1, 1].map(m => R(m * (h - 150) - 9, -26, 18, 52, 5, '#8a8fb0', 6) + plates.map((p, i) => R(m * (h - 124 + i * 34) - (m < 0 ? 30 : 0), -p[0], 30, p[0] * 2, 8, p[1], 7)).join('')).join(''); return s; };
+// ---------- Day 6 (YOGA won): hot yoga, the arms still locked up ----------
+// Same hoodie (never washed), same stain, the red sweatband, the tenant. O6 = the Day 6 look; O6up = the same with both arms locked straight up
+// (Day 5's lock-out: the gag of the first half of Day 6). Pass armL / armR to O6up to override one arm; the default hands are open.
+const STUCK = [232, -706, 232, -936];
+const O6 = (o, t) => O5(o, t);
+const O6up = (o, t) => O5(RIG.merge({ armL: STUCK, armR: STUCK, handL: 'open', handR: 'open' }, o), t);
+// what is under the hoodie: a white vest (merge it into the parameters: O6({ ...UNDERSHIRT, ... }))
+const UNDERSHIRT = { top: '#f4f1e8', tank: 1, hood: null, pocket: null, stain: 0 };
+// hoodieProp(o): THE hoodie on its own, laid flat, origin at its middle (about 600 x 480). o: { col, cook: 0..1 (the stain bubbles), wet: 0..1 (darker, dripping), t }
+const hoodieProp = (o = {}) => { const wet = o.wet || 0, col = wet ? '#5f8f45' : '#7fae5a', hood = wet ? '#4f7f3a' : '#6a9a48', t = o.t || 0, ck = o.cook || 0;
+  return P('M-150,-170 Q-210,-70 -300,60 L-246,112 Q-184,30 -150,-24 L-150,206 Q0,230 150,206 L150,-24 Q184,30 246,112 L300,60 Q210,-70 150,-170 Q0,-196 -150,-170Z', col, 7)
+    + P('M-104,-176 Q-116,-262 0,-272 Q116,-262 104,-176 Q0,-146 -104,-176Z', hood, 7) + L('M-30,-160 q-6,40 -2,90 M30,-160 q6,40 2,90', '#fff', 7)
+    + P('M-80,40 Q0,24 80,40 L94,124 Q0,144 -94,124Z', hood, 6)
+    + G(30, -64, 1, 0, P('M0,-40 q26,-20 46,2 q30,6 18,36 q8,30 -24,30 q-22,22 -42,0 q-30,-6 -18,-34 q-8,-24 20,-34Z', '#d9632b', 5) + C(22, -4, 12, '#a8321f', 0) + C(42, 20, 6, '#f3d36b', 0) + C(6, 14, 5, '#f3d36b', 0)
+      + (ck > 0 ? [0, 1, 2, 3].map(i => { const k = (t * 1.6 + i * .27) % 1; return C(8 + i * 14 + Math.sin(i * 3) * 10, 10 - i * 6, 4 + 10 * Math.sin(k * Math.PI) * ck, '#f3d36b', 3); }).join('') : ''))
+    + (wet ? [0, 1, 2].map(i => { const k = (t * .9 + i * .33) % 1; return P('M0,-12 Q10,2 7,8 Q0,15 -7,8 Q-10,2 0,-12Z', '#8fdcff', 3, `transform="translate(${-90 + i * 90} ${214 + k * 120})" opacity="${(1 - k).toFixed(2)}"`); }).join('') : ''); };
+// bigWasher(t, o): front-loading washing machine (the SUDS laundromat), origin at the middle of its base (about 440 x 560).
+//   o: { spin: radians of the drum, inner: svg drawn inside the porthole (origin at its centre, it turns with the drum), water: 0..1, door: 0..1 open, suds: 0..1 }
+const bigWasher = (t, o = {}) => { const sp = o.spin || 0, wl = o.water || 0, sd = o.suds || 0, dr = o.door || 0;
+  let s = `<ellipse cx="0" cy="6" rx="230" ry="22" fill="#0b0a1a" opacity=".25"/>` + R(-220, -560, 440, 560, 26, '#f4f6fb', 8) + R(-220, -560, 440, 110, 26, '#dfe4ef', 8) + C(140, -505, 30, '#cfd3e6', 6) + L(`M140,-505 l${(Math.cos(sp * .2) * 20).toFixed(1)},${(Math.sin(sp * .2) * 20).toFixed(1)}`, S, 6)
+    + R(-190, -530, 160, 50, 10, '#15131f', 5) + T('SUDS', -110, -492, 34, '#7fd8ff', { font: 'fun', sw: 0 }) + C(60, -505, 12, Math.sin(t * 6) > 0 ? '#9be564' : '#3a7a3a', 4);
+  s += `<clipPath id="wsh"><circle cx="0" cy="-230" r="146"/></clipPath>` + C(0, -230, 176, '#cfd3e6', 9) + C(0, -230, 150, '#2b3a7a', 6) + `<g clip-path="url(#wsh)">`
+    + (wl > 0 ? `<path d="M-160,${(-230 + 150 - wl * 230).toFixed(1)} q40,${(Math.sin(t * 5) * 14).toFixed(1)} 80,0 t80,0 t80,0 t80,0 V-60 H-160Z" fill="#7fd8ff" opacity=".75"/>` : '')
+    + G(0, -230, 1, sp * 180 / Math.PI, o.inner || '') + (sd > 0 ? Array.from({ length: 9 }, (_, i) => C(-110 + (i % 5) * 55 + Math.sin(t * 3 + i) * 10, -300 + Math.floor(i / 5) * 70 + Math.cos(t * 4 + i) * 8, (16 + (i % 3) * 8) * sd, '#fff', 4)).join('') : '') + '</g>'
+    + L('M-90,-330 q40,-30 90,-30', 'rgba(255,255,255,.5)', 14);
+  if (dr > 0) s += G(-150, -230, [1 - dr * .85, 1], 0, G(150, 0, 1, 0, C(0, 0, 176, 'none', 12, 'stroke="#9aa0b8"') + C(0, 0, 150, '#bfe6f5', 6, 'fill-opacity=".45"')));
+  return s; };
+// binFire(t, k): a metal bin with a fire in it, origin at the middle of its base (about 260 x 300, the flames up to 330 more). k 0..1 = size of the fire
+const binFire = (t, k = 1) => { let fl = '';
+  for (let i = 0; i < 5; i++) { const h = (150 + 110 * Math.abs(Math.sin(t * (7 + i) + i * 2))) * k, x = -96 + i * 48, w = 50 + (i % 2) * 14, sw = Math.sin(t * 9 + i * 1.7) * 18 * k;
+    fl += P(`M${x - w / 2},-290 Q${(x - w * .6 + sw).toFixed(1)},${(-290 - h * .55).toFixed(1)} ${(x + sw * 1.4).toFixed(1)},${(-290 - h).toFixed(1)} Q${(x + w * .6 + sw).toFixed(1)},${(-290 - h * .55).toFixed(1)} ${x + w / 2},-290Z`, i % 2 ? '#ff9f1c' : '#ff5d2a', 5)
+      + P(`M${x - w / 4},-290 Q${(x + sw * .7).toFixed(1)},${(-290 - h * .5).toFixed(1)} ${x + w / 4},-290Z`, '#ffe680', 0); }
+  const smoke = [0, 1, 2].map(i => { const q = (t * .45 + i / 3) % 1; return C((Math.sin(t + i * 2) * 40 + i * 30 - 30).toFixed(1), (-420 - q * 380 * k).toFixed(1), (30 + q * 60) * k, '#5b5870', 0, `opacity="${(.45 * Math.sin(q * Math.PI)).toFixed(2)}"`); }).join('');
+  return smoke + `<ellipse cx="0" cy="6" rx="150" ry="18" fill="#0b0a1a" opacity=".3"/>` + (k > 0 ? fl : '') + P('M-130,-290 L-110,0 H110 L130,-290Z', '#9aa0b8', 8) + L('M-120,-200 H120 M-115,-100 H115', '#7d8298', 7) + R(-142, -306, 284, 30, 12, '#b9bed0', 7); };
