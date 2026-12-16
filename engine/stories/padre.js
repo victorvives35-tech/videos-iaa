@@ -1343,7 +1343,7 @@ export async function build(ctx) {
     // one head in the rows is enormous: yours
     'cinema': { set: 'cine', cap: 0.72, cam: S.cams('cine', [{ pos: [0.35, 6.1, 12.1], to: [0.33, 4.29, 7.45], look: [0.05, 2.6, 0.5], lookTo: [0.0, 2.15, -1.2], fov: 52, fovTo: 46, ease: 'io' }]),
       act: (c) => { const t = c.t;
-        cinemaFolk(c, { lady: 'neutral' });
+        cinemaFolk(c, { lady: 'neutral' }); CIN.beam.material.opacity = 0.09 * (1 - sstep(34.75, 35.25, t)); CIN.beam.visible = t < 35.25; // low over the rows the camera reaches the beam's wall (a grey flash at 35.30): the beam fades out before
         for (let i = 0; i < 14; i++) { const a = ((t * 0.05 + hash(i, 1)) % 1); spr('dust', CIN.boothP.clone().add(G.cine.position).addScaledVector(CIN.beamDir, 3 + a * 18).add(V((hash(i, 2) - 0.5) * a * 2.4, (hash(i, 3) - 0.5) * a * 1.8, 0)), 0.05, { op: 0.6, add: true }); }
         for (const r of CIN.reels) r.rotation.x = -t * 4; } },
     // 35.50-38.01 «sentado en el cine, como un espectador más»: frontal medium shot, slow push: the giant wedged in his seat,
@@ -1496,7 +1496,7 @@ export async function build(ctx) {
   const frame = (t) => {
     nowT = t; nSpr = 0; for (const s of sprites) s.visible = false;
     for (const p of props) { p.visible = false; p.position.set(0, -50, 0); p.rotation.set(0, 0, 0); p.scale.setScalar(p.userData.s0 || 1); }
-    thumbReset();
+    thumbReset(); CIN.beam.visible = true; CIN.beam.material.opacity = 0.09;
     for (const ch of ALL) { ch.wink = 0; ch.sweat = 0; ch.brow1 = 0; ch.scream = 0; ch.root.scale.setScalar(ch.root.userData.s0); ch.root.rotation.set(0, 0, 0); for (const a of ch.arms) { a.finger.visible = false; a.finger.scale.setScalar(1); } ch.head.visible = true; }
     zip(1); visor(0.92); V3.capeP.rotation.set(0, 0, 0); V3.vf.visible = true;
     pagesC.userData.face.material.map = PG.stamped; NOTE.set(0, 0); page.scale.setScalar(1);
