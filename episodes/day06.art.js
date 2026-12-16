@@ -253,16 +253,21 @@
 
   // =====================================================================================================
   // CRACK: an X-ray flash: two shoulders pop back in under Chad. The arms come down, Chad comes off. Then the celebration, on a burst.
-  const xray = (t, k) => { const b = '#cfe8ff'; return `<rect width="${W}" height="${H}" fill="#0d1b3a"/>` + G(540, 1660, 1, 0, C(0, -692, 150, 'none', 10, `stroke="${b}"`) + C(-50, -710, 26, b, 0) + C(50, -710, 26, b, 0) + L('M-60,-600 h120', b, 10)
-      + L('M0,-540 V-230 M-130,-470 H130 M-110,-420 q110,30 220,0 M-110,-370 q110,30 220,0 M-110,-320 q110,30 220,0', b, 12) + L(`M-122,-478 L-232,-706 L-232,-936 M122,-478 L232,-706 L232,-936`, b, 16)
-      + L('M-60,-230 L-66,0 M60,-230 L66,0', b, 16) + [-1, 1].map(m => C(m * 122, -478, 26 + 12 * k, '#ffd23f', 0) + G(m * 122, -478, .7 + k * .8, t * 300, star4(0, 0, 1, '#fff'))).join(''))
-      + G(540, 1290, .85, 3, C(0, -592, 140, 'none', 9, `stroke="${b}"`) + L('M0,-450 V-170 M-180,-380 H180 M-180,-380 L-273,-291 M180,-380 L273,-291', b, 13) + C(-40, -610, 22, b, 0) + C(40, -610, 22, b, 0)); };
+  // the X-ray: screen coordinates matching the room shot (Otis at 540, 1594, scale .96; Chad's seat on his shoulders, thighs round his head)
+  const xray = (t, k) => { const b = '#cfe8ff', ring = (x, y, r, w) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${b}" stroke-width="${w}"/>`;
+    return `<rect width="${W}" height="${H}" fill="#0d1b3a"/>`
+      + G(540, 1594, .96, 0, ring(0, -692, 150, 10) + C(-50, -710, 26, b, 0) + C(50, -710, 26, b, 0) + L('M-60,-600 h120', b, 10)
+        + L('M0,-540 V-230 M-130,-470 H130 M-110,-420 q110,30 220,0 M-110,-370 q110,30 220,0 M-110,-320 q110,30 220,0', b, 12) + L('M-122,-478 L-232,-672 L-242,-896 M122,-478 L232,-672 L242,-896', b, 16)
+        + L('M-60,-230 L-66,0 M60,-230 L66,0', b, 16) + [-1, 1].map(m => C(m * 122, -478, 26 + 12 * k, '#ffd23f', 0) + G(m * 122, -478, .7 + k * .8, t * 300, star4(0, 0, 1, '#fff'))).join(''))
+      + ring(540, 420, 100, 8) + C(505, 410, 18, b, 0) + C(575, 410, 18, b, 0)
+      + L('M540,520 V770 M440,505 H640 M440,505 L380,580 L317,642 M640,505 L700,580 L763,642 M470,575 q70,20 140,0 M470,625 q70,20 140,0 M480,675 q60,16 120,0 M478,770 H602', b, 11)
+      + L('M478,770 L372,900 L396,1135 L383,1306 M602,770 L708,900 L684,1135 L697,1306', b, 12); };
   const crack = c => { const t = c.t, g = c.T, wC = c.w('Crack!'), wH = c.w('His'), wA = c.w('arms'), wD = c.w('down!'), tX = wC - .04, tD = wA + .05, tB = wD - .08;
     if (t > tB) {   // the celebration on a gold burst: the arms work
       const o = O6(q => ({ ...act(q, [[tB, 'ecstatic']]), armL: AK(q, [[tB, 'down'], [tB + .15, 'pump'], [tB + .35, 'wave'], [tB + .55, 'pump'], [tB + .75, 'wave'], [tB + .95, 'pump']]), armR: AK(q, [[tB, 'down'], [tB + .2, 'wave'], [tB + .4, 'pump'], [tB + .6, 'wave'], [tB + .8, 'pump'], [tB + 1, 'wave']]), handL: 'fist', handR: 'open', hop: -50 * abs(sin((q - tB) * 7)), headExtra: sweatband }), c);
       return burst(540, 900, '#c98a12', '#e8a81f', g * 1.4) + speedLines(g, '#fff6c9', 14) + sparkles(g, 540, 800, 470, 8, '#fff') + `<ellipse cx="540" cy="1708" rx="240" ry="32" fill="#0b0a1a" opacity=".35"/>` + G(540, 1700, 1, 0, o) + confettiBurst(t - tB, 540, 800, 60, 9)
         + ringTag('ARMS: ONLINE', 540, 470, { k: seg(t, tB + .1, tB + .25), t: g, size: 66, col: '#9be564', rot: -3 }); }
-    if (t > tX && t < tX + .26) return xray(g, seg(t, tX, tX + .26)) + ono('CRACK', 540, 520, 150, '#ffd23f', { rot: -6, sc: pop(t, tX, .15) });
+    if (t > tX && t < tX + .26) return xray(g, seg(t, tX, tX + .26)) + ono('CRACK', 820, 372, 116, '#ffd23f', { rot: 8, sc: pop(t, tX, .15) });
     const Ls = yL(c, { down: [9, 9, 9], green: [.9, .9, .9], expr: 'dizzy', wilt: 1, lean: -30 }), aft = t >= tX + .26, k = seg(t, tX + .26, tD);
     const arm = q => q < tX + .26 ? [232, -672, 242, -896] : AK(q, [[tX + .26, [232, -672, 242, -896]], [tX + .4, 'out'], [tD, 'down']]);
     Ls.add(G(OX, OY, 1, 0, O6(q => ({ ...TREE(1 - sm(q, tX + .3, tD)), ...act(q, [[0, 'pain'], [tX + .26, 'shocked', 'snap'], [wA, 'surprised', .15]]), ...A.gaze(q, [[0, 'cam'], [wA, [300, -300]]]), crouch: aft ? 34 * (1 - sm(q, tX + .3, tX + .6)) : 34, 'red+s': aft ? .3 : .9, 'sweat+s': 1, armL: arm(q), armR: arm(q), handL: 'open', handR: 'open', headExtra: sweatband }), c)
@@ -282,7 +287,7 @@
   const bill = c => { const t = c.t, g = c.T, wS = c.w('skipped'), wC = c.w('crack.'), wG = c.w('got'), wA = c.w('anyway.'), e = c.end, vs = c.say('sixty'), tV = e + .2, tK = e + .95;
     const Ls = yL(c, { down: [9, 9, 9], green: [.9, .9, .9], expr: 'dizzy', wilt: 1, lean: -30 });
     Ls.add(G(OX - 40, OY, 1, 0, O6(q => ({ ...act(q, [[0, 'relieved'], [wC, 'happy', .2], [wA, 'awkward', .2], [tV + .3, 'worried', .2], [tK, 'devastated', .15]]), ...A.gaze(q, [[0, 'cam'], [wG, [500, -300]], [tK + .2, 'cam']]),
-      armL: AK(q, [[0, 'neck'], [wC, 'neck'], [wC + .3, 'down']]), armR: AK(q, [[0, 'neck'], [wC + .1, 'neck'], [wC + .4, 'down'], [tV, 'down'], [tV + .3, 'chest']]), handL: 'open', handR: 'open', ...A.slump(q, tK + .1), headExtra: sweatband }), c) + shFly(g, { arms: 'hips' })));
+      armL: AK(q, [[0, 'out'], [.35, 'up'], [.7, 'out'], [wC, 'up'], [wC + .3, 'down']]), armR: AK(q, [[0, 'up'], [.35, 'out'], [.7, 'up'], [wC, 'out'], [wC + .4, 'down'], [tV, 'down'], [tV + .3, 'chest']]), handL: 'open', handR: 'open', ...A.slump(q, tK + .1), headExtra: sweatband }), c) + shFly(g, { arms: 'hips' })));
     const up = sm(t, wG - .2, wG + .35), rk = sm(t, tV - .1, tV + .4);
     Ls.add(G(BC[0], BC[1], BC[2], 0, chad(q => ({ ...act(q, [[0, 'dizzy'], [wG, 'smug', .25], [tV, 'evil', .2]]), talk: vs, ...A.gaze(q, [[0, [0, -900]], [wG + .1, [-500, -500]]]), sit: 1 - up * .0, rot: lerp(70, 0, up), x: lerp(120, 0, up), y: lerp(-80, 0, up),
       armL: AK(q, [[0, 'limp'], [wG, 'limp'], [wG + .3, 'back'], [tV - .1, 'back'], [tV + .25, [236, -430, 316, -470]]]), handL: 'open', itemL: q > tV - .1 ? G(0, -10, 1, -8, receipt(rk, .9)) : '', armR: 'hip' }), c)
