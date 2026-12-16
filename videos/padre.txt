@@ -1,0 +1,75 @@
+# «El imperio contraataca» (Irvin Kershner, 1980): al actor que hacía de villano nunca le dijeron que su personaje
+# era el padre del héroe. Tú eres David Prowse, el actor dentro del traje. Datos verificados (confianza entre paréntesis):
+# - En el rodaje (Estudios Elstree, Inglaterra, 1979) Prowse dijo la frase falsa de su guion: «No conoces la verdad:
+#   Obi-Wan mató a tu padre» (alta: Hamill a Graham Norton 2017 vía Fox News y AV Club, «When we shot it, Vader's line
+#   was 'You don't know the truth, Obi-Wan killed your father'»; Lawrence Kasdan a Yahoo Entertainment 2020; Gizmodo;
+#   Den of Geek sobre la página del guion de Prowse subastada con la frase falsa). Hamill rodó el resto de la escena tal
+#   como se ve en la película (alta: Hamill vía AV Club).
+# - A Prowse no le dijeron nada: «was told nothing, and spoke placeholder dialogue» (alta: Lucasfilm, «Defining
+#   Moments: I Am Your Father»; Kasdan: «We wrote fake pages, all different pages. The cast didn't have the pages until
+#   the last second», Yahoo 2020; Prowse a Screen International 1980: no le dejaban leer el guion entero).
+# - Antes de rodar, Kershner se llevó aparte a Hamill y le dio un papel con «I am your father»: «I know and George knows
+#   and when I tell you, you'll know. Because if it leaks, we'll know it was you» (alta: Hamill a Graham Norton 2017 vía
+#   Fox News, Calgary Herald 8/12/2017, AV Club; Lucasfilm: «moments before shooting»; revisado por el crítico con fuentes
+#   independientes: Looper, GeekTyrant, Screen Rant y NME). El momento varía según el relato: «justo antes de la toma»
+#   (Lucasfilm, GeekTyrant), «un día» (Hamill), «el día antes» (No Film School), en el camerino de Kershner o a un lado
+#   del plató; por eso la voz dice solo «antes de rodar».
+# - Hamill no se lo contó a nadie, ni a Harrison Ford ni a Carrie Fisher; Ford, al ver la película, le soltó algo como
+#   «Hey kid, you didn't tell me that» (media-alta: Hamill en el Graham Norton Show 2017, recogido por AV Club, SlashFilm,
+#   NZ Herald y Fox News; la frase es su recuerdo, se dramatiza como «Chaval, ¡eso no me lo habías contado!»). Hamill
+#   dice que guardó el secreto «un año y medio» (otras veces, «más de un año»), pero la escena se rodó en 1979 y la
+#   película se estrenó en mayo de 1980: el guion dice solo «meses». Según Fox News y NME, lo de Ford fue en un pase
+#   de la película («al ver la película»). Ford no se nombra antes: el «ni a Harrison Ford» del primer borrador
+#   destripaba el remate.
+# - La voz de Vader es de James Earl Jones, que la dobló después (sin acreditar en 1980). Al leer la frase pensó que
+#   Vader mentía: «He's lying» (alta: documental «Empire of Dreams» 2004, StarWars.com, Comicbook, CinemaBlend, CBR;
+#   la cita es «when I read it», por eso la voz dice «al leer la frase» y no «al grabarla»).
+# - QUITADO del guion: el apodo «Darth Farmer» que le puso Carrie Fisher. Era un dato secundario que no hacía avanzar la
+#   historia y, justo después de «¡y con la voz de otro!», sonaba a que el acento fue la causa del doblaje (Prowse
+#   culpaba a la máscara).
+# - Prowse se enteró al ver la película en el cine en 1980, «tan sorprendido como el público» (media: CinemaBlend,
+#   Monsters & Critics, blog en Goodreads; Den of Geek: lo repitió siempre y también en su autobiografía; es su propio
+#   relato, sin documento de la época). Ojo con la leyenda: en julio de 1978, en una charla en Berkeley recogida por el San
+#   Francisco Examiner, Prowse ya había dicho que Vader podía ser el padre de Luke. Él lo llamó «una suposición con
+#   suerte» y el productor Gary Kurtz, «una buena suposición» (documental «I Am Your Father», 2015); el guion de Kasdan
+#   aún no estaba escrito. O sea: lo intuyó, pero nadie se lo dijo y lo confirmó en el cine. Por eso la voz dice «te
+#   enteras» y no «te llevas la sorpresa de tu vida». La suposición de 1978 no sale en la voz porque las fuentes no
+#   coinciden en lo que dijo exactamente.
+# - Final: nadie dice «Luke, yo soy tu padre». Vader responde a «¡Me dijo que tú lo mataste!» con «No. I am your
+#   father»; en el doblaje de España (Constantino Romero), «No. Yo soy tu padre» (alta: Lucasfilm, Mental Floss, Snopes,
+#   SensaCine; IMDb y VidaExtra para Romero). Remate con bucle: «ni tú en el rodaje» (tu frase era la de Obi-Wan, s 8)
+#   «ni Vader en la película».
+# - Gancho: «Darth Vader no sabía que era el padre» es una broma con verdad dentro: Vader eran dos personas, y el
+#   cuerpo (tú) no lo sabía; la voz (Jones) sí. La frase 2 lo aclara («Tú, dentro del traje negro») y «¡y con la voz
+#   de otro!» lo remata.
+# Basado en hechos reales, dramatizado. No se recrea nada de la película: ni el casco ni la armadura de Vader, ni espadas
+# láser con su diseño, ni naves, logotipos, música o planos reales (nada de pasarelas sobre un pozo, del chico colgado
+# de una barandilla, de la mano cortada ni de la mano abierta tendida del villano). El villano es un traje y un casco
+# negros de diseño propio y los actores son personajes toon genéricos que no se parecen a los reales. Se ve el rodaje:
+# una plataforma de contrachapado sobre andamios con colchonetas debajo, focos y cámara de 1979, el camerino, la oficina
+# de guion, un pub, la cabina de doblaje y una sala de cine de 1980. Plan de planos en padre/plan.md del scratchpad (copiarlo a videos/padre.plan.md al montar las escenas).
+@engine: story
+@story: padre
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+
+{cam:hook}{card:title}En *El imperio contraataca*, Darth Vader... {cam:hookb}[mischievously] ¡no sabía que era *el padre*!{pause:-0.2}
+{cam:you!}{card:name}Tú, dentro del traje negro, {cam:shout}gritas lo que pone tu guion: {cam:shout2}«¡Obi-Wan *mató* a tu padre!».{pause:-0.15}
+{cam:boy}El chico pone cara de *horror*... {cam:boy2}pero sabe algo que tú *no* sabes.
+{cam:aside!}Antes de rodar, el director se ha llevado aparte a *Mark Hamill* {cam:paper}y le ha enseñado un papel:{pause:-0.25} {cam:paper2}«Yo soy tu *padre*».
+{cam:warn}[whispers] «Lo sabe George Lucas, lo sé yo... y ahora tú. {cam:warn2}{card:quote}Si se filtra, sabremos que has sido *tú*».{pause:-0.25}
+{cam:fake!}A ti no te lo cuenta *nadie*: {cam:pages}tus páginas son *falsas*. {cam:months}Y Hamill pasa meses sin soltar *prenda*.
+{cam:cinema!}{card:cinema}Te enteras en 1980, {cam:seat}sentado en el cine, como un espectador *más*... {cam:voice}[surprised] ¡y con la voz de *otro*!
+{cam:booth!}{card:jones}Te dobla *James Earl Jones*... {cam:lie}y al leer la frase, {cam:lie2}¡piensa que Vader *miente*!
+{cam:ford!}Y Harrison Ford, al ver la película, se gira hacia Hamill: {cam:ford2}«Chaval, ¡eso no me lo habías *contado*!».{pause:-0.15}
+{cam:end!}Por cierto: «Luke, yo soy tu padre»... {cam:end2}no lo dice *nadie*. {cam:end3}Ni tú en el rodaje... {cam:end4}[mischievously] ni Vader en la película: {cam:end5}«No. Yo soy tu *padre*».
