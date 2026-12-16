@@ -134,11 +134,15 @@
     const Ls = yL(c), lf = lift(t);
     // belly: the hem rides up (drawn over the torso), the hood stretches up behind the head toward the fly
     const belly = lf > 2 ? P(`M-136,-218 Q0,-196 136,-218 L134,${f(-218 - lf)} Q0,${f(-202 - lf)} -134,${f(-218 - lf)}Z`, '#f3c7a1', 6) + C(0, f(-214 - lf * .35), 6, '#d99a76', 0) + L(`M-142,${f(-222 - lf)} Q0,${f(-196 - lf)} 142,${f(-222 - lf)}`, '#6a9a48', 26) + L(`M-142,${f(-222 - lf)} Q0,${f(-196 - lf)} 142,${f(-222 - lf)}`, S, 6, 'opacity=".6"') : '';
-    const fy = -900 - lf * 1.1, hood = lf > 2 ? P(`M-96,-800 Q-80,${f(-860 - lf * .3)} -30,${f(fy + 34)} L30,${f(fy + 34)} Q80,${f(-860 - lf * .3)} 96,-800 Q0,-770 -96,-800Z`, '#6a9a48', 7) + L(`M-14,-790 Q-8,${f(-860 - lf * .3)} -4,${f(fy + 40)} M14,-790 Q8,${f(-860 - lf * .3)} 4,${f(fy + 40)}`, '#4f7f3a', 5) : '';
+    // the hood, stretched up from behind the head like a sack (drawn behind the body and the head): it bulges out past the ears, tension folds
+    // run from her fists down to the shoulders, and the gathered tip bunches where she grips it
+    const fy = -900 - lf * 1.1, gy = fy + 36, bw = 150 + .4 * lf, hood = lf > 2 ? P(`M-130,-560 C${f(-bw - 70)},-700 ${f(-bw)},${f(gy + 140)} -34,${f(gy)} Q0,${f(gy - 16)} 34,${f(gy)} C${f(bw)},${f(gy + 140)} ${f(bw + 70)},-700 130,-560Z`, '#6a9a48', 7)
+      + L(`M-18,${f(gy + 10)} Q-90,${f(gy + 90)} -150,-820 M18,${f(gy + 10)} Q90,${f(gy + 90)} 150,-820 M-4,${f(gy + 14)} Q-30,${f(gy + 100)} -70,-850 M4,${f(gy + 14)} Q30,${f(gy + 100)} 70,-850`, '#4f7f3a', 6)
+      + E(0, f(gy + 4), 44, 20, '#5d8c40', 6) + L(`M-26,${f(gy + 4)} l10,10 M0,${f(gy - 2)} v14 M26,${f(gy + 4)} l-10,10`, '#3f6a2e', 4) : '';
     const sitD = t - tD;
     Ls.add(G(OX, OY, 1, 0, O6up(q => ({ ...(q < tD - .15 ? TREE(1) : TREE(1 - sm(q, tD - .15, tD))), ...act(q, [[0, 'worried'], [wT - .05, 'determined', .15], [wO, 'pain', .15], [tW, 'scared', .1], [tD, 'dizzy', 'snap']]), 'sweat+s': 1, 'red+s': .5 + .4 * sm(q, wT, wO),
-      lean: q > tW && q < tD ? 9 * sin((q - tW) * 16) : 0, 'trem+s': q > wO && q < tSnap ? 1 : 0, ...(q > tD - .2 ? na(A.sitDown(q, tD - .2)) : {}), crouch: 12 * ring2(q - tD, 20, 6), armL: STUCK, armR: STUCK, headExtra: sweatband, bodyExtra: belly, look: q < tD ? [0, -10] : [0, 0] }), c)
-      + (lf > 2 ? hood + tenantFly(0, fy, 2.7, g, { shades: 1, arms: 'reins', sq: .15 * sin(g * 30) }) : '')));
+      lean: q > tW && q < tD ? 9 * sin((q - tW) * 16) : 0, 'trem+s': q > wO && q < tSnap ? 1 : 0, ...(q > tD - .2 ? na(A.sitDown(q, tD - .2)) : {}), crouch: 12 * ring2(q - tD, 20, 6), armL: STUCK, armR: STUCK, headExtra: sweatband, bodyExtra: belly, backExtra: hood, look: q < tD ? [0, -10] : [0, 0] }), c)
+      + (lf > 2 ? tenantFly(0, fy, 2.7, g, { shades: 1, arms: 'reins', sq: .15 * sin(g * 30) }) : '')));
     // before: the fly takes off from the shoulder; after the snap she is flung up and away
     if (lf <= 2 && t < wT) Ls.add(G(OX, OY, 1, 0, shFly(g, { arms: t > wT - .4 ? 'salute' : 'cross' })));
     if (t >= tSnap) { const k = seg(t, tSnap, tSnap + .6); Ls.add(k < 1 ? G(OX + k * 700, OY - 900 - 300 * sin(k * PI * .8), 1, k * 720, tenantFly(0, 0, 2.7, g, { shades: 1 })) : '', 'front'); }
@@ -208,12 +212,12 @@
     if (t > f3 + .45) Ls.add(dizzyStars(g, 232, 790, .6) + dizzyStars(g + 1, 852, 790, .6), 'front');
     if (t > f4 + .45) Ls.add(dizzyStars(g + 2, 128, 640, .45) + dizzyStars(g + 3, 884, 640, .45), 'front');
     // "Corpse pose!": cut to the door side of the room, where the class lies flat around Chad (the last man standing, the fan still at work)
-    const tC = voxW(c, 'corpse', 1, tZ + 1.45) - .08, ins = t >= tC;
+    const tC = voxW(c, 'corpse', 1, tZ + 1.45) - .08, ins = t >= tC, tS = voxW(c, 'corpse', 2, tC + .6) + .55;
     const keys = ins ? [[tC, 1215, 1050, 1.08], [c.d, 1225, 1045, 1.12]] : [[0, 470, 1010, 1.0], [tZ - .4, 470, 1010, 1.02, 'eo'], [tZ + .4, 400, 1110, 1.12], [c.d, 390, 1110, 1.16]];
     return shot(c, keys, Ls, { free: 1, shake: [f3, .2, 6] })
       + (t > f3 - .02 && t < f3 + .45 ? ono('FLOP', 300, 500, 80, '#ffd23f', { rot: -8, sc: pop(t, f3 - .02, .2) }) : '')
       + (t > f4 - .02 && t < f4 + .45 ? ono('FLOP', 830, 520, 72, '#ffd23f', { rot: 8, sc: pop(t, f4 - .02, .2) }) : '')
-      + (t > tC + .55 ? stampBox('10/10', 760, 620, seg(t, tC + .55, tC + .69), '#ff8fc7', 92, 7) : '') + flash(t, tC, .08, .35); };
+      + (t > tS ? stampBox('10/10', 760, 620, seg(t, tS, tS + .14), '#ff8fc7', 92, 7) : '') + flash(t, tC, .08, .35); };   // lands with the stamp after "pose!"
 
   // =====================================================================================================
   // CHAD: the last man standing holds his breath (red, cheeks out, the gag bar drains). His eyes slide to the fan: his swatter.
@@ -225,7 +229,7 @@
       'cheeks+b': q > wHo && q < wSw + .1 ? 1 : 0, 'red+b': q > wHo && q < wSw + .1 ? .4 + .6 * sm(q, wHo, wSw) : 0, 'trem+b': q > wHo ? 1 : 0, 'sweat+b': 1, chest: q > wHo && q < wSw + .1 ? .9 : 0,
       armL: AK(q, [[0, 'down'], [wHo - .1, 'down'], [wHo + .1, 'cover'], [wSw + .05, 'cover'], [wSw + .25, 'cheek']]), armR: AK(q, [[0, 'down'], [tB - .1, 'down'], [tB + .1, 'cheek']]), handL: 'open', handR: 'open',
       talk: vb, ...A.startle(q, tB), hop: -40 * abs(sin(max(0, q - tB - .5) * 11)) * (q > tB + .5 ? 1 : 0), 'green+b': .5 * sm(q, wSw + .2, wSw + .6) }), c)
-      + (t > wSw + .1 && t < wSw + .55 ? cloud(-150, -680, 60 + 160 * seg(t, wSw + .1, wSw + .55), .8 * (1 - seg(t, wSw + .1, wSw + .55)), '#dff4ff') : '')));
+      + (t > wSw + .1 && t < wSw + .55 ? cloud(190 + 220 * eo(seg(t, wSw + .1, wSw + .55)), -600, 50 + 90 * seg(t, wSw + .1, wSw + .55), .85 * (1 - seg(t, wSw + .3, wSw + .55)), '#dff4ff') : '')));
     Ls.add(G(OX, OY, 1, 0, O6up(q => ({ ...TREE(1), ...act(q, [[0, 'dreamy'], [tB, 'surprised', 'snap']]), ...A.gaze(q, [[0, 'cam'], [tB + .1, [500, -800]]]), headX: -8 * sin(q * 9.5), armL: STUCK, armR: STUCK, ...na(A.take(q, tB + .05)), headExtra: sweatband }), c)));
     Ls.add(t < wSw ? fanner(c, -3) : flySw(FAN[0] + 40, FAN[1] - 20 + sin(g * 5) * 8, 3.2, g, { ang: 25 + 6 * sin(g * 3), ss: .26, fo: { shades: sm(t, wSw - .1, wSw + .2) > .5 ? .5 : 1, arms: 'reins' } }), 'front');
     const sw = scr(c, keys, FAN[0] + 80, FAN[1] - 150), cf = scr(c, keys, CH[0], CH[1] - 692 * CH[2]);
@@ -306,15 +310,18 @@
 
   // =====================================================================================================
   // ZOE: she comes over, beaming. She leans in. She sniffs. "Otis... is that your hoodie?" — the smile goes, the green comes.
-  const zoeS = c => { const t = c.t, g = c.T, wZ = c.w('Zoe'), wC = c.w('comes'), e = c.end, tS = e + .2, vh = c.say('hoodie'), tQ = e + .62, ZX = 300;
+  const zoeS = c => { const t = c.t, g = c.T, wZ = c.w('Zoe'), wC = c.w('comes'), e = c.end, tS = e + .2, vh = c.say('hoodie'), tQ = e + .62, ZX = 235;
     const Ls = yL(c, { down: [9, 9, 9], green: [.9, .9, .9], expr: 'dizzy', wilt: 1, lean: -30 });
     Ls.add(G(BC[0] + 80, BC[1] - 20, .85, 0, noFace(chad(q => ({ expr: 'deadpan', sit: 1, armL: 'hip', armR: 'hip', ...A.gaze(q, [[0, [-500, -300]]]) }), c))));
-    Ls.add(G(0, 1650, .98, 0, zoe(q => ({ ...act(q, [[0, 'happy'], [tS - .1, 'grin', .15], [tS + .1, 'suspicious', .1], [tQ, 'confused', .2], [tQ + 1.2, 'disgusted', .3]]), talk: vh, ...A.walkTo(q, wZ - .2, e + .05, -200, ZX), ...A.leanIn(q, tS - .25, { dir: 1, hold: 2.2 }),
-      ...A.gaze(q, [[0, [500, -650]], [tQ + 1.3, [300, -300]]]), 'green+z': .7 * sm(q, tQ + 1.2, tQ + 2.2), nod: -8 * bmp(q, tS, tS + .3), armR: AK(q, [[0, 'down'], [tQ + 1.4, 'down'], [tQ + 1.7, [240, -460, 330, -440]]]), handR: 'point', armL: 'down' }), c)));
+    const zd = zoe(q => ({ ...act(q, [[0, 'happy'], [tS - .1, 'grin', .15], [tS + .1, 'suspicious', .1], [tQ, 'confused', .2], [tQ + 1.2, 'disgusted', .3]]), talk: vh, ...A.walkTo(q, wZ - .2, e + .05, -200, ZX), ...A.leanIn(q, tS - .25, { dir: 1, hold: 2.2 }),
+      ...A.gaze(q, [[0, [500, -650]], [tQ + 1.3, [300, -300]]]), 'green+z': .7 * sm(q, tQ + 1.2, tQ + 2.2), nod: -8 * bmp(q, tS, tS + .3), armR: AK(q, [[0, 'down'], [tQ + 1.4, 'down'], [tQ + 1.7, [240, -460, 330, -440]], [tQ + 1.85, [240, -460, 330, -440]], [tQ + 2.1, [236, -400, 326, -350]]]), handR: 'point', armL: 'down' }), c);
+    Ls.add(G(0, 1650, .98, 0, zd));
     Ls.add(G(OX + 80, OY, 1, 0, O6(q => ({ ...act(q, [[0, 'happy'], [wZ, 'love', .2], [tS, 'nervous', .15], [tQ + .9, 'scared', .2], [tQ + 1.9, 'shocked', .1]]), ...A.gaze(q, [[0, 'cam'], [wZ, [-500, -650]]]), 'blush+s': 1, 'sweat+s': sm(q, tS, tS + .4), 'trem+s': sm(q, tQ + 1.8, tQ + 2),
       armR: AK(q, [[0, 'down'], [wZ, 'down'], [wZ + .3, 'hair']]), armL: AK(q, [[0, 'down'], [tS, 'down'], [tS + .3, 'clasp']]), handR: 'open', headExtra: sweatband, ...A.cringe(q, tQ + 1.8) }), c) + shFly(g, { arms: t > tQ + 1.2 ? 'hips' : 'cross', shades: t > tQ + 1.2 ? .5 : 1 })));
+    // her pointing arm crosses in front of his hoodie: the same drawing again, through a window below his face
+    if (t > tQ + 1.35) Ls.add(`<clipPath id="zpt"><rect x="${ZX + 150}" y="${OY - 520}" width="420" height="240"/></clipPath><g clip-path="url(#zpt)">` + G(0, 1650, .98, 0, noFace(zd)) + '</g>');
     Ls.add(t > tS && t < tS + .8 ? [0, 1, 2].map(i => { const k = seg(t, tS + i * .1, tS + .5 + i * .1); return k > 0 && k < 1 ? L(`M${f(lerp(OX + 60, ZX + 150, k))},${f(OY - 420 - i * 30 - sin(k * PI) * 30)} q20,-14 40,0`, '#a6e05a', 9, `opacity="${f(sin(k * PI))}"`) : ''; }).join('') : '', 'front');
-    const keys = [[0, 420, 1000, .98], [e, 420, 1000, .98, 'eo'], [tQ + .2, 470, 1040, 1.2], [c.d, 475, 1040, 1.28]];
+    const keys = [[0, 420, 1000, .98], [e, 420, 1000, .98, 'eo'], [tQ + .2, 455, 1040, 1.2], [c.d, 460, 1040, 1.28]];
     return shot(c, keys, Ls, { free: 1 }); };
 
   // =====================================================================================================
