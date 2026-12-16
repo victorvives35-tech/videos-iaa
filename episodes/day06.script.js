@@ -18,7 +18,7 @@
     { at: 'day', word: 'class!', t: .1, money: -609, note: '-$25 HOT CLASS' },
     { at: 'perfect', word: 'up.', t: .7, glow: 28, note: '+3% POSTURE' },
     { at: 'crack', word: 'down!', t: .05, glow: 33 },
-    { at: 'bill', word: 'anyway.', t: .95, money: -669, note: '-$60 CHAD' },
+    { at: 'bill', word: 'anyway.', t: 1.51, money: -669, note: '-$60 CHAD' },
   ] },
   lead: .3, takes: 2, voice: { speed: 1.2 }, gaps: { dots: .28, sentence: .14, comma: .1, word: .1, tail: .1 }, logo: 'out', music: 'main', amb: 'yoga',
   vox: {
@@ -43,7 +43,7 @@
     { id: 'perfect', music: 'romance', say: 'Good news! His arms are still stuck up.', hi: { 'NEWS!': '#9be564', 'UP.': '#ffd23f' }, pause: 1.95,
       sfx: [['pop', 'Good', 0, .4], ['boing', 'stuck', .05, .35], ['vox:perfect', 'end', .12], ['sparkle', 'end', .5, .45], ['levelup', 'end', .75, .35]] },
     // problem one: the room is an oven
-    { id: 'heat', music: 'tension', say: "[ominous] Bad news. It's a hundred and five degrees in here.", hi: { 'BAD': '#ff5d5d', HUNDRED: '#ff5d5d', FIVE: '#ff5d5d', DEGREES: '#ff9f1c' }, pause: 0.15,
+    { id: 'heat', music: 'tension', cap: 'low', say: "[ominous] Bad news. It's a hundred and five degrees in here.", hi: { 'BAD': '#ff5d5d', HUNDRED: '#ff5d5d', FIVE: '#ff5d5d', DEGREES: '#ff9f1c' }, pause: 0.15,
       sfx: [['bwomp', 'Bad', 0, .4], ['slideup', 'hundred', -.1, .5], ['ding', 'degrees', .05, .35], ['drip', 'here', .1, .5]] },
     { id: 'cook', cap: 'low', say: 'And the hoodie... starts to cook.', hi: { HOODIE: '#9be564', 'COOK.': '#ff5d5d' }, pause: 0.55,
       sfx: [['sizzle', 'hoodie', 0, .6], ['kettle', 'cook', -.1, .45], ['sniff', 'end', .3, .5]] },
@@ -68,10 +68,10 @@
     // the fix nobody voted for, delivered anyway
     { id: 'crack', cut: 'flash', music: 'triumph', say: '[excited] Crack! His arms come down!', hi: { 'CRACK!': '#5db8ff', 'DOWN!': '#9be564' }, pause: 0.5,
       sfx: [['crack', 'Crack', -.04, 1.0], ['joint', 'Crack', .12, .5], ['thud', 'arms', .05, .7], ['fill', 'down', .1, .35], ['levelup', 'down', .3, .35]] },
-    { id: 'bill', music: 'none', say: '[deadpan] You skipped the crack. He got it anyway.', hi: { 'SKIPPED': '#5db8ff', 'ANYWAY.': '#ffd23f' }, pause: 1.65,
+    { id: 'bill', music: 'none', cap: 'low', say: '[deadpan] You skipped the crack. He got it anyway.', hi: { 'SKIPPED': '#5db8ff', 'ANYWAY.': '#ffd23f' }, pause: 1.65,
       sfx: [['bwomp', 'anyway', .1, .35], ['vox:sixty', 'end', .15], ['kaching', 'end', .95, .6]] },
     // the ending: she finds out
-    { id: 'zoe', music: 'romance', say: 'Then Zoe comes over.', hi: { ZOE: '#ff8fc7' }, pause: 3.3,
+    { id: 'zoe', music: 'romance', cap: 'low', say: 'Then Zoe comes over.', hi: { ZOE: '#ff8fc7' }, pause: 3.3,
       sfx: [['step1', 'comes', 0, .5], ['step2', 'over', .1, .5], ['sniff', 'end', .2, .7], ['vox:hoodie', 'end', .62]] },
     { id: 'knows', music: 'none', say: '[whispers] She knows.', hi: { 'KNOWS.': '#ff5d5d' }, pause: 0.95,
       sfx: [['drop', 'knows', .1, .5], ['vox:eep', 'end', .3, .9]] },
