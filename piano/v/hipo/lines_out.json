@@ -1,0 +1,20 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si tienes hipo y te cae encima la campana Emmanuel de Notre Dame, de trece toneladas, hay un noventa y ocho por ciento de probabilidades de que te mueras...",
+  "t0": 0.28,
+  "t1": 8.651,
+  "w0": 0,
+  "w1": 28
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[deadpan] y un cien por cien de que se te quite el hipo.",
+  "t0": 9.531,
+  "t1": 12.66,
+  "w0": 29,
+  "w1": 40
+ }
+]

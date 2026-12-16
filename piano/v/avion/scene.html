@@ -1,0 +1,664 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #133 «EL ASIENTO DEL AVIÓN» — «NO hagas esto» (Lo Que Pasa format). Long-haul flight MAD → CUN, airline teal + coral cabin, sunset outside.
+// The guy in front slams his seat back into you; you recline yours onto the granny behind; she reclines onto the businessman (laptop crunch),
+// he onto the kid (juice squirt)... a domino of 31 rows that slams into the drinks trolley in the rear galley. The trolley squashes the flight
+// attendant against the ovens, springs back and races down the aisle at 40 km/h, bursts through the cockpit door and hits the captain's seat:
+// the seat drops flat, the yoke goes back with him and the whole plane flies «reclined» 30° nose-up. PA: «Señores pasajeros… pónganse cómodos.»
+// World (all interior inside PLANE, nose towards −z): row r at z = (r − 1) · 0.95, seat columns A..F at x = CX, aisle at x = 0,
+// front bulkhead with the cockpit door at z = ZB, cockpit z < ZB, rear galley z > ZG. Exterior jet: EXT group far away at x = +1000.
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, skyTexture, W, H, VO} from '/lib/lib.js';
+import {makeActor, BUILDS} from '/lib/cast.js';
+import {talkAmt} from '/lib/face.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {ctaBanner} from '/lib/promo.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const {Y, C, P: PK, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+camera.far = 3000; camera.near = 0.03; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+const ease = k => k * k * (3 - 2 * k);
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (fn) fn(c.getContext('2d'), w, h); return t; }
+const texM = (t, rx = 1, ry = 1, o = {}) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: c, roughness: 1, ...o}); };
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.03) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 18) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+const plane = (w, h, mat, x, y, z, parent, ry = 0) => { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent); m.rotation.y = ry; m.castShadow = false; return m; };
+function sunAt(p, r, dir = [0.5, 1.2, 0.5], dist = 30) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+const kitAdd = (o, parent, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = ry; if (s !== 1) o.scale.setScalar(s); parent.add(o); return o; };
+const noShadow = o => { o.traverse(m => { if (m.isMesh) m.castShadow = false; }); return o; };
+
+// ============================================================ TIMING (all from word times) ============================================================
+const S1 = ws(5) - 0.05;          // «reclina»: ECU crushed knees, coffee in the lap
+const S2 = ws(8) - 0.05;          // «en el avión»: side shot, the big guy in front (sleep mask) snoring, reclined
+const S3 = ws(11) - 0.05;         // «no hagas esto»: outrage turns into a smug grin, finger to the recline button
+const PRESS = ws(14) + 0.0;       // presses the button
+const S4 = PRESS + 0.05;          // «reclinar el tuyo»: the granny knitting behind gets slammed
+const S5 = ws(17) - 0.05;         // «Cada asiento baja»: he lounges, blissful
+const S5B = ws(20) - 0.12;        // «doce centímetros»: side shot with the ruler
+const S6 = ws(22) - 0.08;         // «y el de detrás»: the granny reclines onto the businessman: laptop crunch
+const S6B = ws(26) - 0.06;        // «hace lo mismo»: he reclines onto the kid: juice squirt
+const S7 = ws(29) - 0.05;         // «Treinta y una filas de dominó»: drone shot down the cabin, the wave runs back
+const S8 = ws(35) - 0.05;         // «hasta el carrito de las bebidas»: rear galley, row 31 slams into the trolley
+const S9 = ws(41) - 0.05;         // «que baja por el pasillo»: low dolly, the trolley rushes at camera
+const S9B = ws(46) - 0.05;        // «a cuarenta kilómetros por hora»: it passes the camera, the attendant runs after it
+const S9C = ws(50) - 0.05;        // «hora…»: the protagonist sees it whoosh past towards the cockpit
+const S10 = ws(51) - 0.06;        // «¡directo»: cockpit, the captain sipping coffee, the door bursts
+const DOOR = ws(51) + 0.12;
+const HITC = ws(53) + 0.04;       // the trolley hits the captain's seat
+const S10B = HITC + 0.03;         // «la cabina»: the seat drops flat, the yoke goes back
+const S11 = we(54) + 0.03;        // exterior: the jet pitches up 30°
+const S12 = ws(57) - 0.14;        // «pónganse»: the reclined captain on the PA
+const S13 = ws(58) - 0.06;        // «cómodos»: the whole cabin lying flat, the protagonist in despair
+const END = +(we(58) + 0.6).toFixed(2), RE = END - 0.5;
+const CUTS = [S1, S2, S3, S4, S5, S5B, S6, S6B, S7, S8, S9, S9B, S9C, S10, S10B, S11, S12, S13, RE];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Si', 0], ['el', 1], ['de', 2], ['delante', 3, 3, C]], [['te', 4], ['reclina', 5, 5, O], ['el', 6], ['asiento', 7]], [['en', 8], ['el', 9], ['avión,', 10, 10, C]],
+  [['NO', 11, 11, PK], ['hagas', 12], ['esto:', 13]], [['reclinar', 14, 14, O], ['el', 15], ['tuyo.', 16, 16, Y]],
+  [['Cada', 17], ['asiento', 18], ['baja', 19]], [['12', 20, 20, Y], ['centímetros…', 21]], [['y', 22], ['el', 23], ['de', 24], ['detrás', 25, 25, C]], [['hace', 26], ['lo', 27], ['mismo.', 28, 28, O]],
+  [['31', 29, 31, Y], ['filas', 32]], [['de', 33], ['dominó,', 34, 34, O]], [['hasta', 35], ['el', 36], ['carrito', 37, 37, C]], [['de', 38], ['las', 39], ['bebidas,', 40, 40, C]],
+  [['que', 41], ['baja', 42], ['por', 43], ['el', 44], ['pasillo', 45, 45, O]], [['a', 46], ['40', 47, 47, Y], ['km/h…', 48, 50, Y]], [['¡directo', 51, 51, PK], ['a', 52], ['la', 53], ['cabina!', 54, 54, PK]],
+  [['«Señores', 55], ['pasajeros…', 56]], [['pónganse', 57], ['cómodos.»', 58, 58, C]],
+], i => i === 0 ? 0 : ws(i));
+const capEl = document.getElementById('cap');
+
+// ============================================================ CABIN LAYOUT ============================================================
+const P = 0.95, NR = 31, SEATTOP = 0.30, PIVZ = 0.27, PHI0 = 0.08, RECA = 0.46, BH = 1.06;   // BH = seat back height (heads stay above it)
+const CX = [-2.42, -1.62, -0.82, 0.82, 1.62, 2.42];
+const rowZ = r => (r - 1) * P;
+const ZB = -0.95, ZG = rowZ(NR) + 0.5, ZR = 31.0, WX = 2.95, CEIL = 3.05, BIN0 = 2.05, BIN1 = 2.75, BINX = 1.3, LEN = ZR - ZB;
+const PLANE = grp(); const HULL = grp(PLANE); const TOPS = grp(PLANE);   // TOPS = ceiling, bins, PSU (hidden in the drone shot)
+const COCK = grp(PLANE);
+
+// ---- recline schedule: whole rows, a domino from the front to the back
+const RDUR = 0.16, RT = [];
+RT[1] = -0.12; RT[2] = PRESS + 0.1; RT[3] = S6 + 0.16; RT[4] = S6B + 0.16; RT[5] = S7 + 0.06;
+const WAVE0 = S7 + 0.16, WAVE1 = ws(37) - 0.08, DT = (WAVE1 - WAVE0) / 25; for (let r = 6; r <= NR; r++) RT[r] = WAVE0 + (r - 6) * DT;
+function rk(r, t) { const k = (t - RT[r]) / RDUR; if (k <= 0) return 0; if (k < 1) return k * k; const e = t - RT[r] - RDUR; return 1 + 0.14 * Math.sin(e * 38) * Math.exp(-e * 11); }
+const phiOf = (r, t) => PHI0 + RECA * rk(r, t);
+const rowAt = t => { let n = 0; for (let r = 1; r <= NR; r++) if (t >= RT[r] + RDUR * 0.6) n = r; return n; };
+const HIT = RT[NR] + RDUR;                       // row 31 slams into the trolley
+const LAUNCH = HIT + 0.24;                        // the squashed attendant springs it forward
+// the plane pitch (nose up), radians
+const PITCH = Math.PI / 6;
+const pitchAt = t => t < S11 + 0.05 ? 0 : PITCH * (1 - Math.exp(-(t - S11 - 0.05) * 4.2) * (1 + (t - S11 - 0.05) * 4.2)) * (1 + 0.04 * Math.sin((t - S11) * 6) * Math.exp(-(t - S11) * 2));
+
+// ============================================================ TEXTURES ============================================================
+const FAB = pat.custom(128, 128, (g, w) => { g.fillStyle = '#ff6b5b'; g.fillRect(0, 0, w, w); g.fillStyle = '#e8524a'; for (let i = 0; i < 4; i++) g.fillRect(0, i * 32, w, 10);
+  g.fillStyle = '#1f8f8a'; [[32, 21], [96, 21], [0, 53], [64, 53], [128, 53], [32, 85], [96, 85], [0, 117], [64, 117], [128, 117]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.fill(); }); });
+const WALLT = pat.custom(256, 256, (g, w) => { g.fillStyle = '#17707a'; g.fillRect(0, 0, w, w); g.fillStyle = '#1c808a'; for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 26, 0, 12, w);
+  g.fillStyle = '#2b97a0'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(i * 64 + 32, j * 64 + 32, 4, 0, 7); g.fill(); } });
+const CARPET = pat.custom(256, 256, (g, w) => { g.fillStyle = '#2c2f78'; g.fillRect(0, 0, w, w); g.fillStyle = '#ff7a59'; [[40, 40], [168, 104], [104, 200], [230, 230]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); });
+  g.fillStyle = '#3fb3a8'; [[150, 30], [30, 150], [210, 170]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }); });
+const RUNNER = pat.custom(256, 256, (g, w) => { g.fillStyle = '#3b2f8a'; g.fillRect(0, 0, w, w); g.fillStyle = '#ff7a59'; g.fillRect(0, 0, 22, w); g.fillRect(w - 22, 0, 22, w);
+  g.fillStyle = '#ffd166'; for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(11, j * 64 + 32, 6, 0, 7); g.fill(); g.beginPath(); g.arc(w - 11, j * 64 + 32, 6, 0, 7); g.fill(); }
+  g.fillStyle = '#4a3c9e'; for (let j = 0; j < 4; j++) { g.beginPath(); g.moveTo(w / 2, j * 64 + 12); g.lineTo(w / 2 + 26, j * 64 + 40); g.lineTo(w / 2 - 26, j * 64 + 40); g.fill(); } });
+const BINT = pat.custom(256, 128, (g, w, h) => { g.fillStyle = '#4fb8b0'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a9c95'; g.fillRect(0, 0, 6, h); g.fillStyle = '#ffd166'; g.fillRect(w / 2 - 22, h - 34, 44, 14);
+  g.fillStyle = '#ff7a59'; g.fillRect(0, 12, w, 6); });
+const PSUT = pat.custom(256, 256, (g, w, h) => { g.fillStyle = '#cdbdf0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 3; i++) { const x = 50 + i * 78; g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(x, 90, 16, 0, 7); g.fill(); g.fillStyle = '#8f7fc0'; g.beginPath(); g.arc(x, 150, 10, 0, 7); g.fill(); }
+  g.fillStyle = '#2b2540'; g.fillRect(70, 196, 116, 36); g.fillStyle = '#ffd166'; g.font = '800 26px B'; g.textAlign = 'center'; g.fillText('⚠ ⛓', 128, 224); });
+const SCREENT = canvasTex(256, 180, (g, w, h) => { g.fillStyle = '#122a5a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d4f8a'; g.beginPath(); g.ellipse(60, 120, 70, 50, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(200, 60, 60, 46, 0, 0, 7); g.fill();
+  g.strokeStyle = '#ff7a59'; g.lineWidth = 5; g.setLineDash([10, 8]); g.beginPath(); g.moveTo(200, 70); g.quadraticCurveTo(130, 10, 60, 110); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#ffffff'; g.font = '800 26px B'; g.fillText('MAD', 182, 104); g.fillText('CUN', 34, 160); g.fillStyle = '#ffd166'; g.beginPath(); g.arc(128, 48, 9, 0, 7); g.fill(); });
+const SKYW = canvasTex(256, 384, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#6d5bd0'); gr.addColorStop(0.35, '#ff8fb0'); gr.addColorStop(0.6, '#ffb36b'); gr.addColorStop(0.62, '#ffd9a0'); gr.addColorStop(1, '#ffe6c0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff1e6'; [[40, 260, 60], [130, 290, 70], [220, 250, 55], [90, 330, 80], [200, 350, 90]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+  g.fillStyle = '#ffd0d8'; [[60, 300, 40], [170, 320, 50]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); });
+SKYW.center.set(0.5, 0.5);
+const SIGNT = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#1b1a3a'; g.beginPath(); g.roundRect(0, 0, w, h, 26); g.fill(); g.strokeStyle = '#ffd166'; g.lineWidth = 8; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 22); g.stroke();
+  g.fillStyle = '#ffd166'; g.font = '800 58px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FASTEN SEATBELT', w / 2, h / 2 + 3); });
+const HAWAII = pat.flowers('#18a7a0', '#ff5d7a', '#ffd23f', {r: 0.08});
+const MASKT = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#8fd3ff'; g.fillRect(0, 0, w, h); [[80, 32], [176, 32]].forEach(([x, y]) => { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y, 30, 22, 0, 0, 7); g.fill(); g.fillStyle = '#1b1a3a'; g.beginPath(); g.arc(x + 6, y + 2, 12, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x + 10, y - 3, 4, 0, 7); g.fill(); });
+  g.strokeStyle = '#1b1a3a'; g.lineWidth = 4; [[80, 32], [176, 32]].forEach(([x, y]) => { g.beginPath(); g.ellipse(x, y, 30, 22, 0, 0, 7); g.stroke(); }); });
+const PANELT = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#1b1a3a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { const x = 16 + i * 124; g.fillStyle = '#0d0c22'; g.fillRect(x, 20, 108, 120);
+    if (i === 0 || i === 3) { g.fillStyle = '#3b7fe0'; g.fillRect(x + 6, 26, 96, 54); g.fillStyle = '#b8743a'; g.fillRect(x + 6, 80, 96, 54); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 20, 80); g.lineTo(x + 88, 80); g.stroke(); g.strokeStyle = '#ffd166'; g.beginPath(); g.moveTo(x + 34, 84); g.lineTo(x + 54, 76); g.lineTo(x + 74, 84); g.stroke(); }
+    else { g.strokeStyle = '#ff5dc8'; g.lineWidth = 3; g.beginPath(); g.arc(x + 54, 120, 50, Math.PI, 0); g.stroke(); g.strokeStyle = '#3fe08a'; g.beginPath(); g.moveTo(x + 54, 120); g.lineTo(x + 70, 40); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(x + 54, 108); g.lineTo(x + 46, 124); g.lineTo(x + 62, 124); g.fill(); } } });
+const OVHT = canvasTex(256, 256, (g, w) => { g.fillStyle = '#2b3a6a'; g.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = ['#ffd166', '#ff5d7a', '#3fe08a', '#ffffff', '#4fd3ff'][(i * 3 + j * 5) % 5]; g.beginPath(); g.arc(18 + i * 31, 18 + j * 31, (i + j) % 3 ? 5 : 8, 0, 7); g.fill(); } });
+
+// ============================================================ HULL ============================================================
+const ZC = (ZB + ZR) / 2;
+{ const f = plane(2 * WX, LEN, texM(CARPET, 2 * WX / 0.9, LEN / 0.9), 0, 0.002, ZC, HULL); f.rotation.x = -Math.PI / 2; f.receiveShadow = true;
+  const ru = plane(0.84, LEN, texM(RUNNER, 1, LEN / 0.84), 0, 0.006, ZC, HULL); ru.rotation.x = -Math.PI / 2; ru.receiveShadow = true; }
+[-1, 1].forEach(s => { plane(LEN, CEIL + 0.1, texM(WALLT, LEN / 1.1, (CEIL + 0.1) / 1.1), s * WX, (CEIL + 0.1) / 2, ZC, HULL, -s * Math.PI / 2);
+  box(0.06, 0.14, LEN, M('#0f5560'), s * (WX - 0.03), 0.07, ZC, HULL, 0);                 // kick strip
+  box(0.06, 0.05, LEN, M('#ffd166'), s * (WX - 0.035), 0.98, ZC, HULL, 0);                // dado line under the windows
+});
+// windows: instanced bezels + sunset glass, two per row
+const WIN_N = NR * 2, WINB = new THREE.InstancedMesh(RB(0.06, 0.7, 0.54, 0.025), M('#fff1dc'), WIN_N), WING = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.4, 0.54), new THREE.MeshBasicMaterial({map: SKYW}), WIN_N);
+const WINS = new THREE.InstancedMesh(RB(0.04, 0.12, 0.42, 0.02), M('#ffd166'), WIN_N);
+[WINB, WING, WINS].forEach(m => { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; HULL.add(m); });
+{ const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s1 = v3(1, 1, 1); let k = 0;
+  for (let r = 1; r <= NR; r++) [-1, 1].forEach(s => { const z = rowZ(r) - 0.12; WINB.setMatrixAt(k, m4.compose(v3(s * (WX - 0.02), 1.45, z), q.identity(), s1));
+    WING.setMatrixAt(k, m4.compose(v3(s * (WX - 0.056), 1.45, z), q.setFromEuler(new THREE.Euler(0, -s * Math.PI / 2, 0)), s1));
+    WINS.setMatrixAt(k, m4.compose(v3(s * (WX - 0.07), 1.67 - 0.07 * rnd(r * 2 + s), z), q.identity(), s1)); k++; }); }
+// bins + passenger service units + ceiling with mood lighting
+[-1, 1].forEach(s => { const mats = [M('#46a9a2'), M('#46a9a2'), M('#46a9a2'), texM(PSUT, 1, LEN / P), M('#46a9a2'), M('#46a9a2')];
+  mats[s < 0 ? 0 : 1] = texM(BINT, LEN / 1.9, 1); const b = mesh(new THREE.BoxGeometry(WX - BINX, BIN1 - BIN0, LEN - 1.9), mats, s * (BINX + (WX - BINX) / 2), (BIN0 + BIN1) / 2, ZC - 0.95, TOPS); b.castShadow = false;
+  const lip = cyl(0.07, 0.07, LEN - 1.9, M('#ffd166'), s * BINX, BIN0 + 0.02, ZC - 0.95, TOPS, 10); lip.rotation.x = Math.PI / 2; lip.castShadow = false;
+  const cove = box(0.08, 0.04, LEN, glow('#ff8fd8'), s * (BINX - 0.02), BIN1 + 0.04, ZC, TOPS, 0); cove.castShadow = false; });
+{ const c = box(2 * WX, 0.06, LEN, M('#b9a0ee', {e: '#a68ae8', ei: 0.35}), 0, CEIL, ZC, TOPS, 0); c.castShadow = false;
+  for (let r = 1; r <= NR; r += 2) { const l = box(1.9, 0.02, 0.14, glow('#fff1dc'), 0, CEIL - 0.035, rowZ(r), TOPS, 0); l.castShadow = false; } }
+// front bulkhead with the cockpit door (cabin side faces +z)
+const BULK = grp(PLANE);
+{ const wm = texM(WALLT, 2.4, 2.6); const dw = 0.46, dh = 2.15;
+  box(WX - dw, CEIL, 0.12, wm, -(dw + (WX - dw) / 2), CEIL / 2, ZB, BULK, 0); box(WX - dw, CEIL, 0.12, wm, dw + (WX - dw) / 2, CEIL / 2, ZB, BULK, 0);
+  box(2 * dw, CEIL - dh, 0.12, wm, 0, dh + (CEIL - dh) / 2, ZB, BULK, 0);
+  [-1, 1].forEach(s => box(0.09, dh, 0.16, M('#ffd166'), s * (dw + 0.04), dh / 2, ZB, BULK, 0.02)); box(2 * dw + 0.18, 0.09, 0.16, M('#ffd166'), 0, dh + 0.04, ZB, BULK, 0.02);
+  const sg = plane(0.9, 0.28, new THREE.MeshBasicMaterial({map: SIGNT}), 0, 2.55, ZB + 0.07, BULK); sg.userData.sign = true; BULK.sign = sg;
+  const sg2 = plane(0.9, 0.28, new THREE.MeshBasicMaterial({map: SIGNT}), -1.75, 2.35, ZB + 0.07, BULK); // second sign over the left block
+  // folded attendant jump seat + curtain + extinguisher + phone
+  box(0.6, 0.9, 0.12, M('#ff6b5b'), 1.5, 1.0, ZB + 0.12, BULK, 0.04); box(0.6, 0.12, 0.2, M('#22305e'), 1.5, 0.5, ZB + 0.16, BULK, 0.03);
+  cyl(0.08, 0.08, 0.42, M('#e8403a'), -1.35, 0.9, ZB + 0.16, BULK, 14); box(0.18, 0.26, 0.08, M('#2b2540'), 2.3, 1.55, ZB + 0.1, BULK, 0.03);
+  const cur = box(0.55, 2.2, 0.06, M('#ff7a59'), -2.55, 1.6, ZB + 0.2, BULK, 0.03); }
+const DOORL = grp(PLANE);   // the door leaf (hinged on the left), flies off at DOOR
+{ box(0.9, 2.12, 0.07, M('#22305e'), 0, 1.06, 0, DOORL, 0.03); box(0.22, 0.28, 0.08, M('#4fb8b0'), 0, 1.55, 0, DOORL, 0.03); cyl(0.04, 0.04, 0.1, M('#ffd166'), 0.33, 1.05, 0.06, DOORL, 10).rotation.x = Math.PI / 2;
+  const nt = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#ffd166'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1a3a'; g.font = '800 40px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CABINA', w / 2, h / 2 + 2); });
+  plane(0.5, 0.125, new THREE.MeshBasicMaterial({map: nt}), 0, 1.92, 0.04, DOORL); }
+// rear galley (z > ZG): ovens, trolley bays, coffee makers, drawers, curtain
+const GAL = grp(PLANE);
+{ const steel = M('#c9d1df'), dk = M('#2b3a6a'), wall = texM(WALLT, 5, 2.6);
+  box(2 * WX, CEIL, 0.12, wall, 0, CEIL / 2, ZR, GAL, 0);
+  box(2 * WX - 0.2, 1.0, 0.62, M('#d8dfeb'), 0, 0.5, ZR - 0.36, GAL, 0.03); box(2 * WX - 0.1, 0.06, 0.7, M('#ffd166'), 0, 1.03, ZR - 0.38, GAL, 0.02);
+  for (let i = 0; i < 6; i++) { const x = -2.4 + i * 0.96; box(0.84, 0.86, 0.04, steel, x, 0.48, ZR - 0.68, GAL, 0.02); box(0.3, 0.05, 0.05, dk, x, 0.84, ZR - 0.71, GAL, 0.01); box(0.05, 0.16, 0.04, M('#e8403a'), x + 0.34, 0.5, ZR - 0.71, GAL, 0.01); }
+  for (let i = 0; i < 6; i++) { const x = -2.4 + i * 0.96; box(0.84, 0.5, 0.5, M('#e6ebf3'), x, 1.65, ZR - 0.3, GAL, 0.03); box(0.5, 0.28, 0.02, M('#1b1a3a'), x - 0.08, 1.67, ZR - 0.55, GAL, 0.01);
+    plane(0.44, 0.22, glow(i % 2 ? '#ffb05a' : '#ff8f5a'), x - 0.08, 1.67, ZR - 0.565, GAL); cyl(0.03, 0.03, 0.05, M('#3fe08a'), x + 0.32, 1.78, ZR - 0.55, GAL, 8).rotation.x = Math.PI / 2; }
+  for (let i = 0; i < 6; i++) { const x = -2.4 + i * 0.96; box(0.84, 0.46, 0.4, M('#d8dfeb'), x, 2.32, ZR - 0.25, GAL, 0.03); box(0.12, 0.08, 0.04, M('#ffd166'), x, 2.2, ZR - 0.46, GAL, 0.01); }
+  [[-1.2, '#ff7a59'], [0.6, '#3fb3a8']].forEach(([x, c]) => { const cm = grp(GAL); cm.position.set(x, 1.06, ZR - 0.5); box(0.36, 0.34, 0.3, M('#2b2540'), 0, 0.17, 0, cm, 0.04); cyl(0.09, 0.11, 0.2, M(c), 0, 0.1, 0.16, cm, 14); });
+  [-1, 1].forEach(s => { box(0.12, CEIL, ZR - ZG - 0.3, wall, s * (WX - 0.06), CEIL / 2, (ZG + ZR) / 2, GAL, 0); });
+  box(0.5, 2.3, 0.06, M('#ff7a59'), 2.1, 1.75, ZG + 0.15, GAL, 0.03); box(0.5, 2.3, 0.06, M('#ff7a59'), -2.1, 1.75, ZG + 0.15, GAL, 0.03);
+  const gs = plane(0.9, 0.28, new THREE.MeshBasicMaterial({map: SIGNT}), 0, 2.75, ZR - 0.07, GAL, Math.PI); }
+
+// ============================================================ SEATS (instanced, 31 rows x 6) ============================================================
+const SEATS = []; for (let r = 1; r <= NR; r++) for (let c = 0; c < 6; c++) SEATS.push({r, c, x: CX[c], z: rowZ(r), i: SEATS.length, key: r + 'ABCDEF'[c]});
+const seatOf = (r, c) => SEATS[(r - 1) * 6 + c];
+const fabT = FAB.clone(); fabT.needsUpdate = true; fabT.wrapS = fabT.wrapT = THREE.RepeatWrapping; fabT.repeat.set(2, 2);
+const FABM = new THREE.MeshStandardMaterial({map: fabT, roughness: 1}), NAVY = M('#22305e'), BUTTER = M('#ffd166'), NAVY2 = M('#33457e');
+const tr = (geo, x, y, z) => { geo.translate(x, y, z); return geo; };
+const BX = (w, h, d, x, y, z) => tr(new THREE.BoxGeometry(w, h, d), x, y, z);
+const RBX = (w, h, d, r, x, y, z) => tr(RB(w, h, d, r).toNonIndexed(), x, y, z);
+const GEO = {
+  cush: RBX(0.7, 0.14, 0.6, 0.05, 0, SEATTOP - 0.07, -0.03),
+  frame: mergeGeometries([RBX(0.62, 0.07, 0.5, 0.02, 0, SEATTOP - 0.17, 0), ...[-1, 1].flatMap(s => [RBX(0.05, SEATTOP - 0.2, 0.05, 0.01, s * 0.24, (SEATTOP - 0.2) / 2, -0.18), RBX(0.05, SEATTOP - 0.2, 0.05, 0.01, s * 0.24, (SEATTOP - 0.2) / 2, 0.18),
+    RBX(0.075, 0.075, 0.52, 0.03, s * 0.385, SEATTOP + 0.21, -0.03), RBX(0.06, 0.24, 0.07, 0.02, s * 0.385, SEATTOP + 0.08, 0.18)])]),
+  back: RBX(0.68, BH, 0.17, 0.07, 0, BH / 2, -0.03),
+  head: RBX(0.6, 0.26, 0.05, 0.02, 0, BH - 0.17, -0.12),
+  shell: RBX(0.72, BH + 0.04, 0.08, 0.03, 0, BH / 2 + 0.01, 0.085),
+  tray: mergeGeometries([RBX(0.48, 0.3, 0.03, 0.015, 0, 0.42, 0.14), RBX(0.08, 0.04, 0.02, 0.008, 0, 0.59, 0.155), RBX(0.5, 0.18, 0.035, 0.015, 0, 0.13, 0.145)]),
+  screen: tr(new THREE.PlaneGeometry(0.32, 0.2).toNonIndexed(), 0, 0.8, 0.128),
+};
+function inst(geo, mat, shadow = true, n = SEATS.length) { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; PLANE.add(m); return m; }
+const IM = {cush: inst(GEO.cush, FABM), frame: inst(GEO.frame, NAVY), back: inst(GEO.back, FABM), head: inst(GEO.head, BUTTER), shell: inst(GEO.shell, NAVY), tray: inst(GEO.tray, NAVY2), screen: inst(GEO.screen, new THREE.MeshBasicMaterial({map: SCREENT}), false)};
+const _B = new THREE.Matrix4(), _R = new THREE.Matrix4(), _T = new THREE.Matrix4(), _M = new THREE.Matrix4(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+function backMat(s, phi, out = _B) { out.makeTranslation(s.x, SEATTOP, s.z + PIVZ); _R.makeRotationX(phi); return out.multiply(_R); }
+// hero seat backs: a real group that follows the instanced back (for trays down, laptop, coffee)
+const HB = {}; function heroBack(key) { const g = new THREE.Group(); g.matrixAutoUpdate = false; PLANE.add(g); HB[key] = g; return g; }
+
+// ---- fillers: cheap instanced passengers (torso + head + hair + eyes) for every other occupied seat
+const HEROSEATS = {'1B': 'FRO', '2B': 'PRO', '3B': 'GRA', '4B': 'BUS', '5B': 'KID', '21D': 'E1', '22C': 'E2', '11C': 'E3', '12D': 'E4'};
+const FIL = SEATS.filter(s => { if (HEROSEATS[s.key]) return false; if (s.r <= 5) return s.c === 0 || (s.c >= 3 && rnd(s.i * 7.3) < 0.75); return rnd(s.i * 3.1 + 2) < 0.8; });
+const SKINS = ['#f2c29b', '#e9b48a', '#c98d5e', '#8a5a3a', '#f6cdb0', '#a8693f', '#6e452c'], HAIRS = ['#1a1210', '#3a2418', '#7a3b12', '#d9a441', '#dcdce4', '#b3261e', '#2a1a12', '#5a3220'], SHIRTS = ['#ffc928', '#3b6fd6', '#3fbf6f', '#8e5bd6', '#ff8fb5', '#ffffff', '#ff8a3d', '#4fd3ff', '#e8403a', '#2fb3a8'];
+const FGEO = {torso: tr(new THREE.CapsuleGeometry(0.21, 0.3, 6, 14).toNonIndexed(), 0, 0.45, -0.33), head: tr(new THREE.SphereGeometry(0.28, 20, 14).toNonIndexed(), 0, 1.03, -0.3),
+  hair: (() => { const g = new THREE.SphereGeometry(0.295, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55).toNonIndexed(); g.rotateX(0.35); g.translate(0, 1.06, -0.27); return g; })(),
+  eyes: mergeGeometries([-1, 1].map(s => { const g = new THREE.SphereGeometry(0.04, 10, 8).toNonIndexed(); g.scale(1, 1.35, 0.6); g.translate(s * 0.095, 1.06, -0.565); return g; })),
+  arms: mergeGeometries([-1, 1].map(s => { const g = new THREE.CapsuleGeometry(0.075, 0.36, 4, 8).toNonIndexed(); g.rotateX(1.25); g.translate(s * 0.27, 0.42, -0.5); return g; }))};
+const FM = {torso: inst(FGEO.torso, new THREE.MeshStandardMaterial({roughness: 1}), true, FIL.length), arms: inst(FGEO.arms, new THREE.MeshStandardMaterial({roughness: 1}), true, FIL.length),
+  head: inst(FGEO.head, new THREE.MeshStandardMaterial({roughness: 1}), true, FIL.length), hair: inst(FGEO.hair, new THREE.MeshStandardMaterial({roughness: 1}), false, FIL.length), eyes: inst(FGEO.eyes, M('#1b1a2a'), false, FIL.length)};
+FIL.forEach((s, k) => { const sk = new THREE.Color(SKINS[(s.i * 7) % 7]), sh = new THREE.Color(SHIRTS[(s.i * 3 + s.r) % 10]); FM.torso.setColorAt(k, sh); FM.arms.setColorAt(k, sh); FM.head.setColorAt(k, sk); FM.hair.setColorAt(k, new THREE.Color(HAIRS[(s.i * 5 + 1) % 8])); });
+[FM.torso, FM.arms, FM.head, FM.hair].forEach(m => m.instanceColor.needsUpdate = true);
+
+// ============================================================ TROLLEY ============================================================
+const TROL = grp(PLANE); const TB = grp(TROL);   // TB = body (squash pivot at the floor)
+const TOPY = 1.06;
+{ const steel = M('#d4dbe8'), dk = M('#2b3a6a');
+  box(0.46, 0.98, 0.82, steel, 0, 0.56, 0, TB, 0.035);
+  [-1, 1].forEach(s => { box(0.012, 0.12, 0.8, M('#ff6b5b'), s * 0.232, 0.66, 0, TB, 0); box(0.012, 0.06, 0.8, M('#1f8f8a'), s * 0.232, 0.55, 0, TB, 0);
+    const lt = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); g.fillStyle = '#ff6b5b'; g.font = '800 28px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DR', 32, 34); g.fillStyle = '#1f8f8a'; g.font = '800 30px B'; g.fillText('AIR', 92, 34); });
+    const pl = plane(0.3, 0.15, new THREE.MeshBasicMaterial({map: lt, transparent: true}), s * 0.24, 0.86, 0.12, TB, s * Math.PI / 2); });
+  [-1, 1].forEach(s => { box(0.4, 0.86, 0.02, dk, 0, 0.56, s * 0.412, TB, 0.01); box(0.32, 0.05, 0.03, M('#ffd166'), 0, 0.88, s * 0.425, TB, 0.01); box(0.06, 0.12, 0.03, M('#e8403a'), 0.15, 0.6, s * 0.425, TB, 0.01); });
+  [[-0.17, -0.32], [0.17, -0.32], [-0.17, 0.32], [0.17, 0.32]].forEach(([x, z]) => { const w = cyl(0.05, 0.05, 0.04, M('#1b1a2a'), x, 0.05, z, TB, 12); w.rotation.z = Math.PI / 2; });
+  box(0.5, 0.03, 0.86, M('#ffd166'), 0, TOPY - 0.01, 0, TB, 0.01); }
+// items on the trolley top (some fly off during the run)
+const ITEMS = [];
+function item(o, x, z, i) { o.position.set(x, TOPY, z); TB.add(o); ITEMS.push({o, p0: v3(x, TOPY, z), i, vel: v3((rnd(i + 1) - 0.5) * 2.6, 1.8 + rnd(i + 2) * 2.0, -2.5 - rnd(i + 3) * 9), spin: v3(rnd(i + 4) * 9, rnd(i + 5) * 7, rnd(i + 6) * 8), t0: 0}); return o; }
+function can(c) { const g = new THREE.Group(); cyl(0.045, 0.045, 0.13, M(c), 0, 0.065, 0, g, 12); cyl(0.04, 0.04, 0.01, M('#c9d1df'), 0, 0.132, 0, g, 12); return g; }
+function bottleG(c) { const g = new THREE.Group(); cyl(0.05, 0.05, 0.22, M(c), 0, 0.11, 0, g, 12); cyl(0.02, 0.045, 0.08, M(c), 0, 0.26, 0, g, 10); cyl(0.022, 0.022, 0.03, M('#ffd166'), 0, 0.31, 0, g, 8); cyl(0.052, 0.052, 0.08, M('#fff1dc'), 0, 0.1, 0, g, 12); return g; }
+function cupG() { const g = new THREE.Group(); cyl(0.045, 0.035, 0.1, M('#ffffff'), 0, 0.05, 0, g, 12); cyl(0.046, 0.046, 0.03, M('#ff6b5b'), 0, 0.06, 0, g, 12); return g; }
+function potG() { const g = new THREE.Group(); cyl(0.07, 0.08, 0.2, M('#c9d1df', {g: 1, m: 0.5, r: 0.35}), 0, 0.1, 0, g, 14); cyl(0.03, 0.06, 0.06, M('#1b1a2a'), 0, 0.23, 0, g, 12); box(0.03, 0.14, 0.04, M('#1b1a2a'), 0.095, 0.12, 0, g, 0.01); return g; }
+['#ff5d7a', '#3fe08a', '#ffc928', '#4fd3ff', '#ff8a3d', '#8e5bd6'].forEach((c, i) => item(can(c), -0.15 + (i % 3) * 0.15, 0.2 + Math.floor(i / 3) * 0.12, i));
+item(bottleG('#2f8f4a'), -0.12, -0.25, 7); item(bottleG('#8a1c2a'), 0.1, -0.28, 8);
+for (let i = 0; i < 4; i++) item(cupG(), 0.13, -0.05 + i * 0.0, 9 + i).position.y = TOPY + i * 0.06;
+item(cupG(), -0.12, -0.02, 13); item(cupG(), -0.02, 0.02, 14);
+// trolley motion (its FRONT face position, z towards the nose)
+const TX0 = -0.42, TZ0 = ZG - 0.14 + 0.41, TVK = 0.26;   // centre at rest
+const TZB = TZ0 + 0.28;                                   // pushed back against the attendant
+const TCAP = -1.86 - 0.41;                                // centre when its front hits the captain's seat
+const TV = (TZB - (ZB - 0.41)) / ((DOOR - LAUNCH) - TVK * (1 - Math.exp(-(DOOR - LAUNCH) / TVK)));
+function trol(t) { // -> {x, z (centre), sq (x squash), run (0..1), lean}
+  if (t < HIT) return {x: TX0, z: TZ0, sq: 0, run: 0, lean: 0};
+  if (t < LAUNCH) { const k = smooth(HIT, HIT + 0.09, t), sq = Math.sin(clamp((t - HIT) / (LAUNCH - HIT)) * Math.PI); return {x: TX0, z: lerp(TZ0, TZB, k), sq: 0.25 * sq, run: 0, lean: -0.1 * sq}; }
+  const τ = t - LAUNCH; let z = TZB - TV * (τ - TVK * (1 - Math.exp(-τ / TVK))); const x = lerp(TX0, 0, smooth(0, 0.35, τ));
+  if (z < TCAP) { z = TCAP + Math.max(0, Math.sin(Math.min((t - HITC) * 12, Math.PI))) * 0.12; }
+  return {x, z, sq: 0, run: z > TCAP + 0.02 ? 1 : 0, lean: z > TCAP + 0.02 ? 0.06 : 0}; }
+const trolleyZ = t => trol(t).z;
+// when does the trolley centre pass a given z (for cuts / ducking)
+function passTime(zc) { if (zc >= TZB) return LAUNCH; let a = LAUNCH, b = HITC + 0.2; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (trolleyZ(m) > zc) a = m; else b = m; } return (a + b) / 2; }
+
+// ============================================================ COCKPIT (z < ZB) ============================================================
+const CZ0 = ZB - 0.06, CZ1 = -3.85;
+{ const fl = box(3.0, 0.05, CZ0 - CZ1, M('#2c2f78'), 0, -0.02, (CZ0 + CZ1) / 2, COCK, 0);
+  [-1, 1].forEach(s => { box(0.1, 1.5, CZ0 - CZ1, M('#155a66'), s * 1.5, 0.75, (CZ0 + CZ1) / 2, COCK, 0); const up = box(0.1, 1.2, CZ0 - CZ1, M('#17707a'), s * 1.3, 2.0, (CZ0 + CZ1) / 2, COCK, 0); up.rotation.z = s * 0.35;
+    const sw = plane(0.9, 0.6, new THREE.MeshBasicMaterial({map: SKYW}), s * 1.42, 1.85, -3.1, COCK, -s * Math.PI / 2 + s * 0.0); sw.rotation.z = 0; });
+  box(2.4, 0.08, CZ0 - CZ1, M('#22305e'), 0, 2.58, (CZ0 + CZ1) / 2, COCK, 0);
+  const ov = box(1.5, 0.06, 1.1, texM(OVHT, 3, 2), 0, 2.48, -2.9, COCK, 0); ov.rotation.x = 0.3;
+  // windshield: sky + frame
+  const sk = plane(3.2, 1.6, new THREE.MeshBasicMaterial({map: SKYW}), 0, 2.0, CZ1 - 0.05, COCK); COCK.sky = sk;
+  [-1.42, -0.72, 0, 0.72, 1.42].forEach(x => box(0.09, 1.25, 0.1, M('#22305e'), x, 2.0, CZ1 + 0.05, COCK, 0.02)); box(3.0, 0.1, 0.1, M('#22305e'), 0, 2.6, CZ1 + 0.05, COCK, 0); box(3.0, 0.22, 0.14, M('#22305e'), 0, 1.38, CZ1 + 0.06, COCK, 0.02);
+  // glareshield + instrument panel + pedestal
+  box(2.9, 0.16, 0.5, M('#1b1a3a'), 0, 1.45, -3.4, COCK, 0.05); for (let i = 0; i < 9; i++) cyl(0.025, 0.025, 0.03, glow(['#ffd166', '#3fe08a', '#ff5d7a'][i % 3]), -0.8 + i * 0.2, 1.54, -3.3, COCK, 8);
+  const pn = box(2.9, 0.62, 0.1, M('#1b1a3a'), 0, 1.04, -3.45, COCK, 0.02); pn.rotation.x = -0.15;
+  const scr = plane(2.4, 0.5, new THREE.MeshBasicMaterial({map: PANELT}), 0, 1.06, -3.38, COCK); scr.rotation.x = -0.15;
+  box(0.5, 0.72, 1.0, M('#2b3a6a'), 0, 0.36, -2.75, COCK, 0.05); [-0.08, 0.08].forEach(x => { const lv = cyl(0.018, 0.018, 0.3, M('#c9d1df'), x, 0.85, -2.85, COCK, 8); lv.rotation.x = -0.4; sph(0.045, M('#1b1a2a'), x, 0.98, -2.93, COCK); });
+  box(0.36, 0.05, 0.3, texM(OVHT, 1, 1), 0, 0.73, -2.5, COCK, 0.01); }
+// pilot seats: the captain's back is a pivot group that drops flat
+function pilotSeat(x) { const g = grp(COCK); g.position.set(x, 0, -2.25); cyl(0.08, 0.12, 0.3, M('#2b2540'), 0, 0.15, 0, g, 12); box(0.78, 0.16, 0.72, FABM, 0, SEATTOP + 0.02, -0.02, g, 0.06);
+  [-1, 1].forEach(s => box(0.08, 0.08, 0.5, NAVY, s * 0.42, SEATTOP + 0.26, -0.05, g, 0.03));
+  const bk = grp(g); bk.position.set(0, SEATTOP + 0.05, 0.3); box(0.78, 1.12, 0.2, FABM, 0, 0.56, 0, bk, 0.07); box(0.6, 0.3, 0.05, M('#fff1dc'), 0, 0.92, -0.11, bk, 0.02); box(0.8, 1.15, 0.08, NAVY, 0, 0.56, 0.12, bk, 0.03); g.bk = bk; return g; }
+const CSEAT = pilotSeat(-0.55), FSEAT = pilotSeat(0.55);
+const YOKE = grp(COCK); YOKE.position.set(-0.55, 0, -2.98);
+{ cyl(0.05, 0.06, 1.0, M('#2b2540'), 0, 0.5, 0, YOKE, 10); const w = grp(YOKE); w.position.set(0, 1.02, 0.05); box(0.52, 0.07, 0.07, M('#1b1a2a'), 0, 0, 0, w, 0.03); [-1, 1].forEach(s => box(0.07, 0.22, 0.08, M('#1b1a2a'), s * 0.26, 0.08, 0, w, 0.03)); box(0.12, 0.06, 0.03, M('#ff5d7a'), 0, 0, 0.04, w, 0.01); YOKE.wheel = w; }
+const PAMIC = grp(PLANE); { box(0.07, 0.16, 0.06, M('#1b1a2a'), 0, 0, 0, PAMIC, 0.025); sph(0.04, M('#3a3a4a'), 0, 0.09, 0, PAMIC); box(0.025, 0.04, 0.02, M('#e8403a'), 0.035, 0, 0, PAMIC, 0.005); }
+const CMUG = K.mug({color: '#ff6b5b', s: 1.5}); PLANE.add(CMUG);
+const capSeatPhi = t => t < HITC ? 0.22 : lerp(0.22, 1.42, 1 - Math.pow(1 - smooth(HITC, HITC + 0.22, t), 2)) + 0.06 * Math.sin((t - HITC) * 30) * Math.exp(-(t - HITC) * 8);
+const yokePull = t => t < HITC + 0.05 ? 0 : 0.42 * smooth(HITC + 0.05, HITC + 0.3, t);
+
+// ============================================================ PEOPLE (lib/cast.js, built for this video) ============================================================
+function actor(o) { const a = makeActor(scene, o); PLANE.add(a.root); a.ud = {b: {...BUILDS[o.build || 'adult'], ...o}, seed: o.seed || 0}; return a; }
+const PRO = actor({build: 'adult', skin: '#f1c09a', hairStyle: 'spiky', hair: '#5a3220', top: 'hoodie', shirt: '#7b4fd6', detail: '#fff4e6', pants: '#2f4a8a', shoes: '#ffffff', iris: '#3f9b5a', seed: 1});
+const FRO = actor({build: 'strong', skin: '#b97a50', hairStyle: 'short', hair: '#1a1210', beard: 'full', top: 'shirt', shirt: '#ffffff', bottom: 'shorts', pants: '#e8a23a', shoes: '#3a3a44', iris: '#3a2418', seed: 2});
+const GRA = actor({build: 'elder', skin: '#f1c4a6', hairStyle: 'bun', hair: '#e2dcef', glasses: 'round', glassesColor: '#c23fa8', top: 'jacket', shirt: '#ff8fb5', detail: '#fff4e6', pants: '#5a4a8a', shoes: '#5a3a22', lashes: true, earrings: '#ffffff', iris: '#3a7ed8', seed: 3});
+const BUS = actor({build: 'adult', skin: '#e2b08a', hairStyle: 'side', hair: '#17121a', glasses: 'square', glassesColor: '#2b2540', top: 'shirt', shirt: '#bfe3ff', tie: '#d22f4a', pants: '#2b2f4a', shoes: '#1a1a22', iris: '#5a3a22', seed: 4});
+const KID = actor({build: 'kid', skin: '#a8693f', hairStyle: 'curly', hair: '#1a1210', top: 'tee', shirt: '#3fd27a', print: '#ffd23f', bottom: 'shorts', pants: '#3b6fd6', shoes: '#ff5d7a', iris: '#3a2418', hat: 'cap', hatColor: '#ff8a3d', seed: 5});
+const ATT = actor({build: 'tall', skin: '#f4c6a4', hairStyle: 'bun', hair: '#b3261e', top: 'jacket', shirt: '#1f8f8a', detail: '#fff4e6', bottom: 'skirt', pants: '#22305e', shoes: '#22305e', lashes: true, earrings: '#ffd23f', iris: '#3f9b5a', seed: 6});
+const CAP = actor({build: 'chubby', skin: '#f1c09a', hairStyle: 'short', hair: '#cfd0da', beard: 'moustache', top: 'jacket', shirt: '#1f2a5a', detail: '#ffffff', tie: '#1f2a5a', pants: '#1f2a5a', shoes: '#111111', iris: '#3f6fb0', seed: 7});
+const E1 = actor({build: 'teen', skin: '#6e452c', hairStyle: 'afro', hair: '#1a1210', top: 'tee', shirt: '#4fd3ff', stripes: '#ffffff', pants: '#2a2a3a', iris: '#2a1a10', lashes: true, earrings: '#ffd23f', seed: 8});
+const E2 = actor({build: 'adult', skin: '#f2c29b', hairStyle: 'curly', hair: '#d9a441', beard: 'full', top: 'hoodie', shirt: '#3fbf6f', pants: '#3a3350', iris: '#3f9b5a', seed: 9});
+const E3 = actor({build: 'adult', skin: '#f6cdb0', hairStyle: 'long', hair: '#7a3b12', top: 'dress', shirt: '#ff5d7a', lashes: true, iris: '#5a3a22', earrings: '#ffffff', seed: 10});
+const E4 = actor({build: 'elder', skin: '#e9b48a', hairStyle: 'balding', hair: '#dcdce4', beard: 'moustache', glasses: 'round', top: 'shirt', shirt: '#ffc928', pants: '#5a4a3a', iris: '#5a6a7a', seed: 11});
+const ALL = [PRO, FRO, GRA, BUS, KID, ATT, CAP, E1, E2, E3, E4];
+const SEATED = {FRO: [1, 1], PRO: [2, 1], GRA: [3, 1], BUS: [4, 1], KID: [5, 1], E1: [21, 3], E2: [22, 2], E3: [11, 2], E4: [12, 3]};
+const HR = a => a.dims.headR, CY = a => a.dims.headR * 0.94;
+// ---- props
+// PRO: neck pillow + headphones; coffee spill blob on the hoodie
+{ const T = PRO.ud.b.torso, np = mesh(new THREE.TorusGeometry(0.2, 0.085, 10, 24, Math.PI * 1.55), texM(pat.dots('#ffc928', '#ff8a3d', {r: 0.12}), 3, 1), 0, T + 0.04, -0.01, PRO.spine); np.rotation.set(Math.PI / 2, 0, Math.PI / 2 + Math.PI * 0.22);
+  const hr = HR(PRO), cy = CY(PRO); const band = mesh(new THREE.TorusGeometry(hr * 1.1, 0.028, 8, 28, Math.PI), M('#e8403a'), 0, cy, -0.04, PRO.head); band.rotation.z = 0;
+  [-1, 1].forEach(s => { const c = cyl(0.085, 0.085, 0.07, M('#e8403a'), s * hr * 1.04, cy - 0.04, -0.04, PRO.head, 16); c.rotation.z = Math.PI / 2; }); }
+const SPILL = sph(0.16, M('#6b3a1e'), 0, 0.3, 0.2, PRO.spine, 1, 0.75, 0.2, 14);
+// FRO: hawaiian shirt + sleep mask with printed cartoon eyes + strap
+{ const t = HAWAII.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3); FRO.mats.shirt.map = t; FRO.mats.shirt.needsUpdate = true;
+  const hr = HR(FRO), cy = CY(FRO); const mt = MASKT.clone(); mt.needsUpdate = true;
+  const mk = mesh(new THREE.CylinderGeometry(hr * 1.03, hr * 1.03, 0.2, 24, 1, true, -1.0, 2.0), new THREE.MeshStandardMaterial({map: mt, roughness: 1, side: THREE.DoubleSide}), 0, cy + 0.07, 0, FRO.head);
+  const st = mesh(new THREE.TorusGeometry(hr * 1.0, 0.025, 6, 28), M('#8fd3ff'), 0, cy + 0.08, 0, FRO.head); st.rotation.x = Math.PI / 2; }
+// GRA: knitting needles + scarf + yarn ball
+const NEEDLES = grp(PLANE); { [-1, 1].forEach(s => { const n = cyl(0.012, 0.012, 0.42, M('#c8a060'), s * 0.07, 0, 0, NEEDLES, 6); n.rotation.z = s * 0.6; sph(0.025, M('#ff5d7a'), s * 0.07 + s * 0.12, 0.17, 0, NEEDLES); });
+  const sc = box(0.2, 0.34, 0.03, texM(pat.stripes('#e8403a', '#ffd166', {n: 4, horizontal: true}), 1, 1), 0, -0.2, 0.02, NEEDLES, 0.01); }
+const YARN = sph(0.1, M('#e8403a'), 0, 0, 0, PLANE);
+// BUS: laptop on the tray of 3B (down)
+const TRAYD = {}; function trayDown(key) { const g = new THREE.Group(); HB[key].add(g); g.position.set(0, 0.5, 0.13); box(0.5, 0.025, 0.36, NAVY2, 0, 0, 0.2, g, 0.01); [-1, 1].forEach(s => box(0.03, 0.03, 0.4, NAVY, s * 0.27, 0, 0.12, g, 0.01)); TRAYD[key] = g; return g; }
+heroBack('1B'); heroBack('3B'); heroBack('4B');
+const TRAY1 = trayDown('1B'), TRAY3 = trayDown('3B');
+const LAP = grp(TRAY3); LAP.position.set(0, 0.015, 0.22); const LAPS = grp(LAP);
+{ box(0.36, 0.025, 0.25, M('#c9d1df'), 0, 0.012, 0, LAP, 0.01); box(0.3, 0.004, 0.13, M('#2b2540'), 0, 0.026, 0.02, LAP, 0);
+  LAPS.position.set(0, 0.02, -0.12); box(0.36, 0.25, 0.018, M('#c9d1df'), 0, 0.125, 0, LAPS, 0.008);
+  const lt = canvasTex(256, 180, (g, w, h) => { g.fillStyle = '#1d4f8a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) g.fillRect(20, 20 + i * 24, 120 + rnd(i) * 100, 10); g.fillStyle = '#3fe08a'; g.fillRect(150, 120, 80, 40); });
+  const crack = canvasTex(256, 180, (g, w, h) => { g.fillStyle = '#0d0c22'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(128, 90); let x = 128, y = 90; for (let k = 0; k < 4; k++) { const a = i * 0.7 + (rnd(i * 4 + k) - 0.5); x += Math.cos(a) * 30; y += Math.sin(a) * 30; g.lineTo(x, y); } g.stroke(); } });
+  LAPS.scr = plane(0.32, 0.21, new THREE.MeshBasicMaterial({map: lt}), 0, 0.125, -0.01, LAPS, Math.PI); LAPS.lt = lt; LAPS.crack = crack; }
+// coffee cup on the tray of 1B
+const CUP = grp(TRAY1); CUP.position.set(0.08, 0.012, 0.24);
+{ cyl(0.05, 0.04, 0.13, M('#ffffff'), 0, 0.065, 0, CUP, 14); cyl(0.052, 0.052, 0.045, M('#ff6b5b'), 0, 0.07, 0, CUP, 14); cyl(0.053, 0.053, 0.015, M('#fff1dc'), 0, 0.135, 0, CUP, 14); }
+const DROPS = []; for (let i = 0; i < 7; i++) { const d = sph(0.03 + rnd(i) * 0.02, M('#6b3a1e'), 0, 0, 0, PLANE, 1, 1, 1, 10); d.castShadow = false; DROPS.push(d); }
+// KID: juice box with straw + squirt drops
+const JUICE = grp(PLANE); { box(0.11, 0.16, 0.07, M('#ff8a3d'), 0, 0, 0, JUICE, 0.01); box(0.112, 0.06, 0.072, M('#3fe08a'), 0, 0.02, 0, JUICE, 0.005); const s = cyl(0.008, 0.008, 0.16, M('#ffffff'), 0.02, 0.12, 0, JUICE, 6); s.rotation.z = -0.25; JUICE.straw = s; }
+const JDROPS = []; for (let i = 0; i < 8; i++) { const d = sph(0.025 + rnd(i + 20) * 0.02, M('#ffb238'), 0, 0, 0, PLANE, 1, 1, 1, 10); d.castShadow = false; JDROPS.push(d); }
+const JSPLAT = grp(KID.head); { const hr = HR(KID), cy = CY(KID); [[-0.1, 0.05], [0.12, -0.08], [0.02, 0.15], [-0.05, -0.18]].forEach(([x, y], i) => { const d = sph(0.04 + rnd(i) * 0.03, M('#ffb238'), x, cy + y, hr * 0.95, JSPLAT, 1, 1, 0.3, 10); d.castShadow = false; }); }
+// ATT: coral scarf + pillbox hat + coffee pot in hand
+{ const hr = HR(ATT), cy = CY(ATT); const hat = cyl(hr * 0.45, hr * 0.5, 0.12, M('#ff6b5b'), 0.05, cy + hr * 0.92, -0.04, ATT.head, 20); hat.rotation.z = -0.15; cyl(hr * 0.51, hr * 0.51, 0.025, M('#ffd166'), 0.05, cy + hr * 0.88, -0.04, ATT.head, 20).rotation.z = -0.15;
+  const T = ATT.ud.b.torso; const sc = mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 18), M('#ff6b5b'), 0, T * 0.98, 0.02, ATT.spine); sc.rotation.x = Math.PI / 2; const kn = mesh(new THREE.ConeGeometry(0.06, 0.14, 4), M('#ff6b5b'), 0.07, T * 0.9, 0.17, ATT.spine); kn.rotation.z = 0.6; }
+const POT = potG(); PLANE.add(POT);
+// CAP: captain's hat, gold sleeve stripes, epaulettes
+{ const hr = HR(CAP), cy = CY(CAP); const h = grp(CAP.head); h.position.set(0, cy + hr * 0.62, -0.02); h.rotation.x = -0.1;
+  cyl(hr * 1.05, hr * 0.92, 0.2, M('#fbf8f0'), 0, 0.12, 0, h, 24); cyl(hr * 0.93, hr * 0.93, 0.13, M('#1f2a5a'), 0, 0.0, 0, h, 24); cyl(hr * 0.94, hr * 0.94, 0.035, M('#ffd166'), 0, 0.04, 0, h, 24);
+  const vis = mesh(new THREE.CylinderGeometry(hr * 0.75, hr * 0.75, 0.03, 20, 1, false, -Math.PI / 2, Math.PI), M('#111118'), 0, -0.05, hr * 0.3, h); vis.rotation.x = 0.25; vis.scale.z = 1.3;
+  const bd = canvasTex(64, 64, (g) => { g.fillStyle = '#ffd166'; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.fill(); g.fillStyle = '#1f2a5a'; g.font = '800 26px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DR', 32, 34); });
+  plane(0.14, 0.14, new THREE.MeshBasicMaterial({map: bd, transparent: true}), 0, 0.05, hr * 0.95, h);
+  [CAP.armL, CAP.armR].forEach(a => [0.0, 0.05].forEach(dy => { const r = mesh(new THREE.TorusGeometry(0.1, 0.014, 6, 16), M('#ffd166'), 0, -0.12 - dy, 0, a.mid); r.rotation.x = Math.PI / 2; }));
+  [-1, 1].forEach(s => box(0.14, 0.03, 0.1, M('#ffd166'), s * 0.24, CAP.ud.b.torso * 0.98, 0, CAP.spine, 0.01)); }
+// E1: big headphones; E2: neck pillow; E3: sunglasses on the head; E4: newspaper
+{ const hr = HR(E1), cy = CY(E1); [-1, 1].forEach(s => { const c = cyl(0.12, 0.12, 0.09, M('#ff5d7a'), s * hr * 1.15, cy, 0, E1.head, 16); c.rotation.z = Math.PI / 2; }); mesh(new THREE.TorusGeometry(hr * 1.3, 0.035, 8, 24, Math.PI), M('#ff5d7a'), 0, cy, 0, E1.head); }
+{ const T = E2.ud.b.torso, np = mesh(new THREE.TorusGeometry(0.2, 0.085, 10, 24, Math.PI * 1.55), M('#ff8fb5'), 0, T + 0.04, -0.01, E2.spine); np.rotation.set(Math.PI / 2, 0, Math.PI / 2 + Math.PI * 0.22); }
+const PAPER = grp(PLANE); { box(0.5, 0.36, 0.01, M('#f3efe6'), 0, 0, 0, PAPER, 0); for (let i = 0; i < 5; i++) box(0.2, 0.02, 0.012, M('#5a5a6a'), -0.12, 0.12 - i * 0.05, 0, PAPER, 0); box(0.16, 0.12, 0.012, M('#ff8a3d'), 0.12, 0.08, 0, PAPER, 0); }
+
+// ============================================================ EXTERIOR (far away at x = +1000) ============================================================
+const EXT = grp(); EXT.position.set(1000, 0, 0); const JET = grp(EXT);
+const FUST = canvasTex(512, 1024, (g, w, h) => { g.fillStyle = '#fff4e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f8f8a'; g.fillRect(w * 0.37, 0, w * 0.26, h); g.fillStyle = '#ff6b5b'; g.fillRect(w * 0.31, 0, w * 0.04, h); g.fillRect(w * 0.65, 0, w * 0.04, h);
+  g.fillStyle = '#22305e'; for (let i = 0; i < 26; i++) { const y = h * (0.22 + i * 0.022); [0.23, 0.77].forEach(u => { g.beginPath(); g.roundRect(w * u - 9, h - y - 7, 18, 13, 5); g.fill(); }); }
+  [[0.12, 0.13], [0.87, 0.88]].forEach(([a, b]) => { g.beginPath(); g.roundRect(w * a - 14, h * 0.07, 28, 26, 6); g.fill(); });
+  g.save(); g.translate(w * 0.17, h * 0.62); g.rotate(-Math.PI / 2); g.fillStyle = '#1f8f8a'; g.font = '800 64px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DATO RARO AIR', 0, 0); g.restore(); });
+{ const prof = [[0.0, -7.0], [0.2, -6.9], [0.6, -5.8], [0.95, -4.4], [1.05, -3.2], [1.05, 4.6], [0.98, 5.5], [0.82, 6.2], [0.55, 6.75], [0.25, 7.05], [0.0, 7.15]].map(([r, y]) => new THREE.Vector2(r, y));
+  const fu = mesh(new THREE.LatheGeometry(prof, 40), new THREE.MeshStandardMaterial({map: FUST, roughness: 1}), 0, 0, 0, JET); fu.rotation.x = -Math.PI / 2; fu.castShadow = false;
+  const wingShape = s => { const sh = new THREE.Shape(); sh.moveTo(0, -1.4); sh.lineTo(s * 7.6, 1.8); sh.lineTo(s * 7.6, 2.5); sh.lineTo(0, 1.6); sh.closePath(); return sh; };
+  [-1, 1].forEach(s => { const wg = mesh(new THREE.ExtrudeGeometry(wingShape(s), {depth: 0.2, bevelEnabled: false}), M('#e6e1f5'), 0, -0.45, 0.2, JET); wg.rotation.x = Math.PI / 2; wg.castShadow = false;
+    const tip = box(0.12, 1.0, 0.7, M('#ff6b5b'), s * 7.62, 0.0, 2.2, JET, 0.04); tip.rotation.z = -s * 0.15;
+    const en = grp(JET); en.position.set(s * 2.7, -1.15, -0.2); const nc = cyl(0.5, 0.42, 1.9, M('#fff4e6'), 0, 0, 0, en, 24); nc.rotation.x = Math.PI / 2; const ri = mesh(new THREE.TorusGeometry(0.47, 0.07, 8, 24), M('#1f8f8a'), 0, 0, -0.95, en); const ink = mesh(new THREE.CircleGeometry(0.44, 24), M('#1b1a2a'), 0, 0, -0.93, en); ink.rotation.y = Math.PI;
+    const py = box(0.14, 0.5, 0.9, M('#e6e1f5'), 0, 0.45, 0.2, en, 0.03);
+    const st = new THREE.Shape(); st.moveTo(0, 5.6); st.lineTo(s * 2.8, 6.8); st.lineTo(s * 2.8, 7.25); st.lineTo(0, 7.0); st.closePath(); const hs = mesh(new THREE.ExtrudeGeometry(st, {depth: 0.12, bevelEnabled: false}), M('#e6e1f5'), 0, 0.3, 0, JET); hs.rotation.x = Math.PI / 2; });
+  const fin = new THREE.Shape(); fin.moveTo(4.6, 0.7); fin.lineTo(6.6, 0.7); fin.lineTo(7.3, 3.9); fin.lineTo(6.1, 3.9); fin.closePath(); const fm = mesh(new THREE.ExtrudeGeometry(fin, {depth: 0.16, bevelEnabled: false}), M('#1f8f8a'), -0.08, 0, 0, JET); fm.rotation.y = -Math.PI / 2;
+  const lg = canvasTex(128, 128, (g) => { g.fillStyle = '#ff6b5b'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.font = '800 58px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DR', 64, 68); });
+  [-1, 1].forEach(s => plane(1.1, 1.1, new THREE.MeshBasicMaterial({map: lg, transparent: true}), s * 0.1, 2.5, 6.25, JET, s * Math.PI / 2));
+  // contrails from the engines
+  [-1, 1].forEach(s => { const c = cyl(0.12, 0.5, 40, new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.45, depthWrite: false}), s * 2.7, -1.15, 21, JET, 12); c.rotation.x = Math.PI / 2; c.castShadow = false; }); }
+const EXTSKY = skyTexture([[0, '#4a3a9e'], [0.35, '#c25ab0'], [0.6, '#ff8a6b'], [0.78, '#ffc070'], [1, '#ffe2a0']]);
+const SEA = plane(6000, 6000, M('#2b3f8f'), 0, -70, 0, EXT); SEA.rotation.x = -Math.PI / 2; SEA.receiveShadow = false;
+const SUND = mesh(new THREE.SphereGeometry(16, 24, 16), glow('#fff2c0'), -320, 6, -70, EXT); SUND.castShadow = false;
+const SUNH = mesh(new THREE.SphereGeometry(30, 24, 16), new THREE.MeshBasicMaterial({color: '#ffcf80', transparent: true, opacity: 0.35, depthWrite: false}), -320, 6, -70, EXT); SUNH.castShadow = false;
+const CLOUDS = []; [[-40, -6, -10, 9, '#ffd9cc'], [-55, 4, 12, 8, '#ffc8d8'], [-35, -16, 25, 10, '#ffe6d0'], [-60, -12, -28, 12, '#ffd0c0'], [-30, 8, -30, 6, '#fff0e0'], [-80, -2, 40, 14, '#ffc8d8'],
+  [-25, -22, -5, 11, '#ffe6d0'], [14, -9, 20, 5, '#fff0e0'], [12, 6, -25, 4, '#ffd9cc'], [-70, 14, 0, 10, '#ffe6d0'], [-45, -26, 40, 14, '#ffd0c0'], [-90, -18, -50, 18, '#ffc8d8']].forEach(([x, y, z, s, c]) => { const cl = K.cloud({s, color: c}); cl.position.set(x, y, z); cl.rotation.y = Math.PI / 2; EXT.add(cl); noShadow(cl); CLOUDS.push({cl, z0: z}); });
+EXT.visible = false;
+
+// ============================================================ HELPERS ============================================================
+const pelvisOff = a => { const b = a.ud.b; return b.leg - 0.97 * b.leg * 0.5 - 0.01 - 0.24 * b.tw * 0.66; };
+const hipZ = a => 0.155 - 0.268 * 0.76 * a.ud.b.tw - 0.02;
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, talk = 0, tw = null, still = false} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (at) a.face.lookAt(at); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(still ? 0.31 : t); }
+const say = (t, i0, i1) => talkAmt(t, WORDS.slice(i0, i1 + 1), VO);
+const headW = (a, dy = 0, dz = 0) => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, CY(a) + dy, dz)); };
+const handW = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+const W2L = p => PLANE.worldToLocal(p.clone());   // world -> PLANE local
+const L2W = p => { PLANE.updateMatrixWorld(true); return PLANE.localToWorld(p.clone()); };
+function inHand(o, a, s, targetW, off = 0.06) { a.root.updateMatrixWorld(true); const e = (s === 'R' ? a.armR : a.armL).end; const pw = e.localToWorld(v3(0, -off, 0.02)); o.visible = true; o.position.copy(W2L(pw)); o.lookAt(targetW); }
+function cam(p, l, f = 44, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
+function camL(p, l, f = 44, shake = 0, t = 0) { const P2 = L2W(v3(...p)), L2 = L2W(v3(...l)); setCam(camera, [P2.x, P2.y, P2.z], [L2.x, L2.y, L2.z], shake, t); fov(f); }
+// seat a passenger in her seat; phi = her own seat recline; press = 0..1 squashed by the seat in front
+function seatPose(a, t, {phi = PHI0, press = 0, legs = true} = {}) { const name = Object.keys(SEATED).find(n => ({FRO, PRO, GRA, BUS, KID, E1, E2, E3, E4})[n] === a); const [r, c] = SEATED[name], s = seatOf(r, c);
+  a.root.visible = true; a.root.position.set(s.x, SEATTOP - pelvisOff(a), s.z + hipZ(a)); a.root.rotation.set(0, Math.PI, 0); a.sit(1, t + a.ud.seed);
+  if (legs) { const kid = a === KID; a.legL.fk(kid ? -1.3 : -1.42, -0.1, kid ? 1.1 : 1.52); a.legR.fk(kid ? -1.3 : -1.42, 0.1, kid ? 1.1 : 1.52); }
+  a.spine.rotation.x -= (phi - PHI0) * 1.0 + 0.04 + press * 0.2; a.head.rotation.x -= press * 0.3; a.head.scale.set(1 + 0.1 * press, 1 - 0.04 * press, 1 - 0.22 * press);
+  a.armL.fk(-0.55, -0.32, 0.8); a.armR.fk(-0.55, 0.32, 0.8); a.handL.pose('relaxed'); a.handR.pose('relaxed'); return s; }
+// press (squash) of a passenger in row r by the seat in front: from when the front seat slams until her own recline
+const pressOf = (r, t) => { const f = rk(r - 1, t); if (f <= 0) return 0; const own = rk(r, t); return clamp(Math.min(f, 1)) * (1 - clamp(own)); };
+function hideAll() { ALL.forEach(a => { a.root.visible = false; a.head.scale.set(1, 1, 1); a.root.scale.set(1, 1, 1); });
+  [NEEDLES, YARN, JUICE, POT, PAMIC, PAPER, CMUG, ...KEYS].forEach(o => o.visible = false); JDROPS.forEach(d => d.visible = false); DROPS.forEach(d => d.visible = false);
+  scene.background = new THREE.Color('#ffc890'); hemi.intensity = 1.18; sun.intensity = 2.6; PLANE.visible = true; EXT.visible = false; TOPS.visible = true; capEl.style.top = '205px'; }
+const HIDE = new Set();
+// ============================================================ WORLD (depends on t only) ============================================================
+function world(t) {
+  const pit = pitchAt(t); PLANE.rotation.x = pit; PLANE.updateMatrixWorld(true); SKYW.rotation = -pit; COCK.sky.material.map.rotation = 0;
+  // seats
+  SEATS.forEach(s => { const hid = HIDE.has(s.key); const phi = phiOf(s.r, t);
+    if (hid) { ['cush', 'frame', 'back', 'head', 'shell', 'tray', 'screen'].forEach(k => IM[k].setMatrixAt(s.i, ZERO)); return; }
+    _M.makeTranslation(s.x, 0, s.z); IM.cush.setMatrixAt(s.i, _M); IM.frame.setMatrixAt(s.i, _M);
+    backMat(s, phi); ['back', 'head', 'shell', 'screen'].forEach(k => IM[k].setMatrixAt(s.i, _B)); IM.tray.setMatrixAt(s.i, TRAYD[s.key] ? ZERO : _B);
+    if (HB[s.key]) { HB[s.key].matrix.copy(_B); HB[s.key].matrixWorldNeedsUpdate = true; } });
+  Object.values(IM).forEach(m => m.instanceMatrix.needsUpdate = true);
+  // fillers (+ ducking when the trolley passes)
+  const tz = trol(t), moving = t > LAUNCH && t < HITC;
+  FIL.forEach((s, k) => { if (HIDE.has(s.key)) { Object.values(FM).forEach(m => m.setMatrixAt(k, ZERO)); return; }
+    let d = 0; if (moving && s.r >= 4) d = Math.exp(-Math.pow((s.z - tz.z + 0.6) / 1.7, 2));
+    const side = s.c <= 2 ? 1 : -1, near = (s.c === 2 || s.c === 3) ? 1 : 0.45;
+    backMat(s, phiOf(s.r, t)); _T.makeTranslation(0, 0.15, -0.3); _B.multiply(_T); _R.makeRotationZ(side * 0.55 * d * near); _B.multiply(_R); _R.makeRotationX(-0.25 * d); _B.multiply(_R); _T.makeTranslation(0, -0.15, 0.3); _B.multiply(_T);
+    Object.values(FM).forEach(m => m.setMatrixAt(k, _B)); });
+  Object.values(FM).forEach(m => m.instanceMatrix.needsUpdate = true);
+  // trolley + flying items
+  TROL.position.set(tz.x, 0, tz.z); TROL.rotation.set(0, 0, tz.run ? 0.03 * Math.sin(t * 40) : 0); TB.scale.set(1, 1 - tz.sq * 0.3, 1 - tz.sq); TB.rotation.x = tz.lean;
+  if (t > HITC) TROL.rotation.set(-0.12 * smooth(HITC, HITC + 0.15, t), 0.25 * smooth(HITC, HITC + 0.15, t), 0);
+  ITEMS.forEach((it, j) => { const tl = LAUNCH + 0.25 + j * 0.14; const o = it.o;
+    if (t < tl || j > 11) { if (o.parent !== TB) TB.add(o); o.position.copy(it.p0); if (j >= 9 && j <= 12) o.position.y = TOPY + (j - 9) * 0.06; o.rotation.set(0, 0, 0); if (t > HITC + 0.05 && j > 11) { o.rotation.set(1.4, j, 0); } return; }
+    if (o.parent !== PLANE) PLANE.add(o); const p0 = v3(trol(tl).x + it.p0.x, TOPY, trol(tl).z + it.p0.z), τ = t - tl; const tvz = -TV * 0.55;
+    const p = p0.clone().add(v3(it.vel.x * τ, it.vel.y * τ - 4.9 * τ * τ, (tvz + it.vel.z * 0.6) * τ)); if (p.y < 0.05) { p.y = 0.05; } p.x = clamp(p.x, -2.6, 2.6); p.z = Math.max(p.z, t < DOOR ? ZB + 0.12 : CZ1 + 0.45);
+    o.position.copy(p); o.rotation.set(it.spin.x * Math.min(τ, 0.8), it.spin.y * Math.min(τ, 0.8), it.spin.z * Math.min(τ, 0.8)); });
+  // door bursts, captain seat + yoke
+  { const k = t < DOOR ? 0 : clamp((t - DOOR) / 0.45); DOORL.position.set(-0.45 + 0.45 + k * 0.4, k * 0.6 * Math.sin(k * Math.PI) , ZB - 0.02 - k * 1.7); DOORL.rotation.set(-k * 1.3, k * 1.6, k * 0.8);
+    if (t < DOOR) { DOORL.position.set(0, 0, ZB - 0.02); DOORL.rotation.set(0, 0, 0); } }
+  CSEAT.bk.rotation.x = capSeatPhi(t); FSEAT.bk.rotation.x = 0.22; YOKE.rotation.x = yokePull(t); BULK.sign.material.color.set(t > S11 ? '#ffffff' : '#9a8fb0');
+  // exterior
+  JET.rotation.x = pit; CLOUDS.forEach((c, i) => { c.cl.position.z = ((c.z0 + 80 + (t - S11) * (16 + i % 3 * 5)) % 160 + 160) % 160 - 80; });
+}
+// ============================================================ POSES ============================================================
+const BTN = () => L2W(v3(CX[1] + 0.39, SEATTOP + 0.26, rowZ(2) - 0.2));      // recline button on PRO's aisle-side armrest
+function proPose(t, mode, k = 1) { const ph = phiOf(2, t), pr = pressOf(2, t); seatPose(PRO, t, {phi: ph, press: pr}); SPILL.visible = t > 0.25 || t >= RE;
+  SPILL.scale.set(1, 0.75, 0.2).multiplyScalar(clamp((t - 0.05) / 0.4)); if (t < 0.05) SPILL.visible = false;
+  if (mode === 'hook') { PRO.armL.fk(-1.9, -0.7, 0.9); PRO.armR.fk(-1.9, 0.7, 0.9); PRO.handL.pose('open'); PRO.handR.pose('open'); PRO.spine.rotation.x -= 0.05; }
+  if (mode === 'knees') { PRO.armL.reach(L2W(v3(CX[1] + 0.14, SEATTOP + 0.45, rowZ(2) - 0.42))); PRO.armR.reach(L2W(v3(CX[1] - 0.14, SEATTOP + 0.45, rowZ(2) - 0.42))); PRO.handL.pose('grip'); PRO.handR.pose('grip'); }
+  if (mode === 'press') { const b = BTN(); const pre = b.clone().add(L2W(v3(0, 0.12, 0)).sub(L2W(v3(0, 0, 0)))); PRO.armL.reach(pre.lerp(b, k)); PRO.handL.pose('point'); PRO.armR.fk(-0.6, 0.3, 1.2); PRO.handR.pose('fist'); }
+  if (mode === 'lounge') { const hw = headW(PRO); PRO.armL.reach(hw.clone().add(L2W(v3(0.28, 0.05, 0.12)).sub(L2W(v3(0, 0, 0))))); PRO.armR.reach(hw.clone().add(L2W(v3(-0.28, 0.05, 0.12)).sub(L2W(v3(0, 0, 0))))); PRO.handL.pose('open'); PRO.handR.pose('open'); }
+  if (mode === 'despair') { const hw = headW(PRO); const w = 0.03 * Math.sin(t * 9); PRO.armL.reach(hw.clone().add(L2W(v3(0.2, 0.3 + w, 0.05)).sub(L2W(v3(0, 0, 0))))); PRO.armR.reach(hw.clone().add(L2W(v3(-0.2, 0.3 - w, 0.05)).sub(L2W(v3(0, 0, 0))))); PRO.handL.pose('open'); PRO.handR.pose('open'); }
+  return PRO; }
+function froPose(t) { seatPose(FRO, t, {phi: phiOf(1, t)}); FRO.root.updateMatrixWorld(true); const bel = FRO.spine.localToWorld(v3(0, 0.3, 0.34)); const br = 0.02 * Math.sin(t * 5); FRO.armL.reach(bel.clone().add(v3(0.06, br, 0))); FRO.armR.reach(bel.clone().add(v3(-0.06, br, 0))); FRO.handL.pose('relaxed'); FRO.handR.pose('relaxed');
+  FRO.head.rotation.x -= 0.12; FRO.head.rotation.z = 0.08 * Math.sin(t * 2.2); fc(FRO, t, 'sleepy', 1, 'neutral', {tw: {mOpen: 0.55 + 0.25 * Math.sin(t * 5)}}); }
+function graPose(t) { const ph = phiOf(3, t), pr = pressOf(3, t); seatPose(GRA, t, {phi: ph, press: pr}); const knit = 0.04 * Math.sin(t * 14);
+  const c = L2W(v3(CX[1], SEATTOP + 0.62, rowZ(3) - 0.38)); GRA.armL.reach(c.clone().add(L2W(v3(0.1, knit, 0)).sub(L2W(v3(0, 0, 0))))); GRA.armR.reach(c.clone().add(L2W(v3(-0.1, -knit, 0)).sub(L2W(v3(0, 0, 0))))); GRA.handL.pose('grip'); GRA.handR.pose('grip');
+  NEEDLES.visible = true; const fly = clamp((t - (RT[2] + RDUR)) / 0.5) * (t < RT[3] ? 1 : 1); NEEDLES.position.copy(W2L(c)).add(v3(fly * 2.2, 0.05 + Math.sin(fly * 2.2) * 0.9, -0.05 - fly * 0.6)); NEEDLES.rotation.set(0.4 + fly * 9, fly * 5, 0); NEEDLES.visible = fly < 0.98;
+  YARN.visible = true; YARN.position.set(CX[1] - 0.05, SEATTOP + 0.36, rowZ(3) - 0.25); return GRA; }
+function busPose(t) { const ph = phiOf(4, t), pr = pressOf(4, t); seatPose(BUS, t, {phi: ph, press: pr}); HB['3B'].updateMatrixWorld(true);
+  const kb = LAP.localToWorld(v3(0, 0.04, 0.03)); const tp = Math.sin(t * 22) * 0.02 * (1 - clamp(pr * 2)); BUS.armL.reach(kb.clone().add(L2W(v3(0.07, tp, 0)).sub(L2W(v3(0, 0, 0))))); BUS.armR.reach(kb.clone().add(L2W(v3(-0.07, -tp, 0)).sub(L2W(v3(0, 0, 0))))); BUS.handL.pose('relaxed'); BUS.handR.pose('relaxed');
+  if (pr > 0.2) { BUS.armL.fk(-2.7, -1.1, 0.5); BUS.armR.fk(-2.7, 1.1, 0.5); BUS.handL.pose('open'); BUS.handR.pose('open'); } return BUS; }
+function kidPose(t) { const ph = phiOf(5, t), pr = pressOf(5, t); seatPose(KID, t, {phi: ph, press: pr}); const mouth = headW(KID, -0.14, HR(KID) * 0.9);
+  const sq = clamp((t - (RT[4] + RDUR * 0.7)) / 0.12); KID.armR.reach(mouth.clone().add(L2W(v3(-0.02, -0.12, -0.12)).sub(L2W(v3(0, 0, 0))))); KID.handR.pose('grip'); KID.armL.fk(-0.6, -0.3, 1.0);
+  inHand(JUICE, KID, 'R', mouth.clone().add(L2W(v3(0, 1.5, 0)).sub(L2W(v3(0, 0, 0)))), 0.05); JUICE.scale.set(1 - 0.55 * sq, 1 + 0.1 * sq, 1 - 0.3 * sq);
+  JSPLAT.visible = sq > 0.5; JSPLAT.scale.setScalar(Math.max(0.01, sq)); return KID; }
+function attStand(t, x, z, ry = Math.PI) { ATT.root.visible = true; ATT.root.position.set(x, 0, z); ATT.root.rotation.set(0, ry, 0); ATT.stand(t, {seed: 6}); return ATT; }
+function capSit(t) { const ph = capSeatPhi(t); CAP.root.visible = true; const b = CAP.ud.b; CAP.root.position.set(-0.55, SEATTOP + 0.05 - pelvisOff(CAP), -2.25 + 0.3 - 0.16 - 0.268 * 0.76 * b.tw); CAP.root.rotation.set(0, Math.PI, 0); CAP.sit(1, t + 7);
+  const flat = clamp((ph - 0.22) / 1.2); CAP.root.position.y += flat * 0.05; CAP.root.position.z += flat * 0.12; CAP.spine.rotation.x -= (ph - 0.22) * 0.95 + 0.04; CAP.legL.fk(-1.42 - flat * 0.3, -0.12, 1.45 - flat * 0.6); CAP.legR.fk(-1.42 - flat * 0.3, 0.12, 1.45 - flat * 0.6); return CAP; }
+function capYoke() { YOKE.updateMatrixWorld(true); const w = YOKE.wheel; CAP.armL.reach(w.localToWorld(v3(0.26, 0.12, 0.03))); CAP.armR.reach(w.localToWorld(v3(-0.26, 0.12, 0.03))); CAP.handL.pose('grip'); CAP.handR.pose('grip'); }
+function extraPose(a, t, duck) { const s = seatPose(a, t, {phi: phiOf(SEATED[Object.keys(SEATED).find(n => ({E1, E2, E3, E4})[n] === a)][0], t)}); const side = s.c <= 2 ? 1 : -1;
+  if (duck > 0) { a.spine.rotation.z += side * 0.0; a.root.rotation.z = -side * 0.0; a.spine.rotation.x += 0.55 * duck; a.spine.rotation.z += -side * 0.45 * duck; a.armL.fk(-2.4 * duck - 0.3, -0.5, 1.6 * duck); a.armR.fk(-2.4 * duck - 0.3, 0.5, 1.6 * duck); a.handL.pose('open'); a.handR.pose('open'); }
+  return s; }
+const duckOf = (s, t) => { if (t < LAUNCH || t > HITC) return 0; return Math.exp(-Math.pow((s.z - trolleyZ(t) + 0.5) / 1.8, 2)); };
+
+// ============================================================ DRAW ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll(); HIDE.clear();
+  // per-shot seat hiding must be known before world(t)
+  if (t >= S5B && t < S6) ['2C', '3C', '1C'].forEach(k => HIDE.add(k));
+  if (t >= S1 && t < S2) ['2C', '1C'].forEach(k => HIDE.add(k));
+  if (t >= S6 && t < S6B) ['3C', '4C'].forEach(k => HIDE.add(k));
+  if (t >= S6B && t < S7) ['4C', '5C'].forEach(k => HIDE.add(k));
+  world(t);
+  const sT = v3(-1.0, 1.2, 1.5); sunAt(L2W(sT), 6, [0.6, 1.3, -0.3]);
+  // background passengers always seated
+  [E1, E2, E3, E4].forEach(a => { const s = extraPose(a, t, 0); });
+  // ---------------------------------------------------------------- HOOK: the seat in front slams back into his face, coffee flying
+  if (t < S1) { froPose(t); proPose(t, 'hook'); const pr = pressOf(2, t); fc(PRO, t, 'surprise', 1, 'anger', {look: [0.6, 0.15], tw: {sweat: 0}}); PRO.head.rotation.y = -0.45; graPose(t); fc(GRA, t, 'joy', 0.8, 'neutral', {look: [0, -0.4]});
+    cupSpill(t); PRO.lookAt(camera.position, 0.5); fc(PRO, t, 'surprise', 1, 'anger', {at: camera.position, tw: {sweat: 0}}); cam([0.22, 1.78, 0.6], [-1.5, 1.12, 0.82], 50, t < 0.3 ? 0.012 * (1 - t / 0.3) : 0.002, t); return; }
+  // ---------------------------------------------------------------- S1 ECU crushed knees, coffee in the lap
+  if (t < S2) { const q = smooth(S1, S2, t); froPose(t); proPose(t, 'knees'); fc(PRO, t, 'rage', 1, 'anger', {look: [0, -0.5]}); cupSpill(t);
+    PRO.lookAt(camera.position, 0.55); fc(PRO, t, 'rage', 1, 'anger', {at: camera.position}); cam([-0.15, 1.32, lerp(0.84, 0.78, q)], [-1.6, 1.05, 0.8], 58, 0.003, t); return; }
+  // ---------------------------------------------------------------- S2 side: the big guy in front, sleep mask, snoring smugly; protagonist squashed behind
+  if (t < S3) { const q = smooth(S2, S3, t); froPose(t); proPose(t, 'knees'); fc(PRO, t, 'anger', 1, 'rage', {at: headW(FRO)}); cupSpill(t); graPose(t); fc(GRA, t, 'joy', 0.7, 'neutral', {look: [0, -0.4]});
+    cam([lerp(0.34, 0.28, q), 1.72, lerp(-0.82, -0.74, q)], [-1.45, 1.12, 0.3], 48, 0.002, t); return; }
+  // ---------------------------------------------------------------- S3 outrage turns into a smug grin, finger to the recline button
+  if (t < S4) { const q = smooth(S3, S4, t), g = smooth(S3 + 0.25, S3 + 0.55, t); froPose(t); proPose(t, 'press', smooth(PRESS - 0.25, PRESS - 0.04, t)); cupSpill(t);
+    PRO.lookAt(camera.position, 0.5); fc(PRO, t, 'evil', g, 'anger', {look: [0.3, 0.1], tw: {sweat: 0}}); graPose(t); fc(GRA, t, 'joy', 0.7);
+    cam([lerp(0.1, 0.14, q), 1.68, lerp(0.3, 0.36, q)], [-1.4, 1.02, 0.92], 52, 0.002, t); return; }
+  // ---------------------------------------------------------------- S4 the granny behind gets slammed «¡CLAC!»
+  if (t < S5) { const q = smooth(S4, S5, t), hit = RT[2] + RDUR; proPose(t, 'lounge'); fc(PRO, t, 'smug', 1, 'joy', {look: [0, 0.3]}); graPose(t);
+    if (t < hit) fc(GRA, t, 'joy', 1, 'neutral', {look: [0.1, -0.5]}); else fc(GRA, t, 'surprise', 1, 'anger', {look: [0.5, 0.2], tw: {sweat: 0}}); busPose(t); fc(BUS, t, 'neutral', 1, 'neutral', {look: [0, -0.5]});
+    GRA.lookAt(camera.position, 0.4); cam([lerp(0.3, 0.26, q), 1.8, lerp(1.4, 1.46, q)], [-1.5, 1.02, 1.95], 50, t > hit ? 0.012 * Math.exp(-(t - hit) * 5) : 0.002, t); return; }
+  // ---------------------------------------------------------------- S5 he lounges, blissful; the granny fumes behind him
+  if (t < S5B) { const q = smooth(S5, S5B, t); froPose(t); proPose(t, 'lounge'); fc(PRO, t, 'joy', 1, 'smug', {look: [0.3, 0.2], tw: {lidU: 0.35}}); PRO.lookAt(camera.position, 0.25); graPose(t); fc(GRA, t, 'rage', 1, 'anger', {at: headW(PRO)});
+    cam([lerp(0.0, 0.08, q), lerp(2.0, 1.9, q), lerp(0.3, 0.4, q)], [-1.55, 1.1, 1.15], 46, 0.002, t); return; }
+  // ---------------------------------------------------------------- S5B side view with the ruler: 12 cm per seat
+  if (t < S6) { const q = smooth(S5B, S6, t); froPose(t); proPose(t, 'lounge'); fc(PRO, t, 'joy', 1, 'smug', {look: [0.6, 0.1], tw: {lidU: 0.35}}); graPose(t); fc(GRA, t, 'rage', 1, 'anger', {at: headW(PRO)}); busPose(t); fc(BUS, t, 'neutral', 1);
+    PRO.lookAt(camera.position, 0.45); cam([lerp(0.5, 0.46, q), 1.32, lerp(0.42, 0.5, q)], [-1.62, 0.98, 1.28], 52, 0.002, t); return; }
+  // ---------------------------------------------------------------- S6 the granny reclines onto the businessman: laptop crunch
+  if (t < S6B) { const q = smooth(S6, S6B, t), hit = RT[3] + RDUR; graPose(t); fc(GRA, t, 'evil', 1, 'anger', {look: [0, 0]}); busPose(t);
+    if (t < hit) fc(BUS, t, 'determined', 0.6, 'neutral', {look: [0.1, -0.6]}); else fc(BUS, t, 'surprise', 1, 'panic', {look: [0.2, -0.3], tw: {sweat: 0}}); kidPose(t); fc(KID, t, 'joy', 1);
+    lapCrush(t); BUS.lookAt(camera.position, t < hit ? 0.15 : 0.5); keysFly(t); cam([lerp(0.3, 0.26, q), 1.55, lerp(3.05, 3.0, q)], [-1.5, 1.1, 2.72], 52, t > hit ? 0.012 * Math.exp(-(t - hit) * 5) : 0.002, t); return; }
+  // ---------------------------------------------------------------- S6B he reclines onto the kid: juice squirt
+  if (t < S7) { const q = smooth(S6B, S7, t), hit = RT[4] + RDUR; busPose(t); fc(BUS, t, 'rage', 1, 'anger'); lapCrush(t); kidPose(t);
+    if (t < hit) fc(KID, t, 'joy', 1, 'neutral', {look: [0.1, -0.3], tw: {mOpen: 0.15}}); else fc(KID, t, 'surprise', 1, 'fear', {look: [0.3, 0.1]}); juiceSquirt(t);
+    KID.lookAt(camera.position, t < hit ? 0.2 : 0.5); cam([lerp(0.24, 0.2, q), 1.3, lerp(3.98, 3.94, q)], [-1.55, 0.82, 3.66], 52, t > hit ? 0.012 * Math.exp(-(t - hit) * 5) : 0.002, t); return; }
+  // ---------------------------------------------------------------- S7 drone down the cabin: the wave of reclining seats runs to row 31
+  if (t < S8) { const q = smooth(S7, S8, t); TOPS.visible = false; froPose(t); proPose(t, 'lounge'); graPose(t); busPose(t); kidPose(t); [PRO, GRA, BUS, KID, FRO].forEach(a => fc(a, t, 'surprise', 0.8, 'neutral', {look: [0, 0.5]}));
+    attGalley(t); const cz = lerp(-0.5, 9.5, ease(q)); cam([0, lerp(7.2, 7.8, q), cz], [0, 0.2, cz + 9.5], 52, 0.003, t); return; }
+  // ---------------------------------------------------------------- S8 rear galley: row 31 slams into the trolley, it squashes the attendant and springs forward
+  if (t < S9) { const q = smooth(S8, S9, t); attGalley(t); const hz = trolleyZ(t);
+    cam([lerp(0.7, 0.62, q), 1.6, lerp(26.6, 26.9, q)], [lerp(-0.4, -0.25, q), 1.0, 30.0], 48, t > HIT ? 0.02 * Math.exp(-(t - HIT) * 4) : 0.002, t); return; }
+  // ---------------------------------------------------------------- S9 low dolly: the trolley rushes at camera down the aisle, cans flying
+  if (t < S9B) { const q = smooth(S9, S9B, t); const tz = trolleyZ(t); attRun(t); [E1, E2].forEach(a => { const s = extraPose(a, t, duckOf(seatOf(...SEATED[a === E1 ? 'E1' : 'E2']), t)); fc(a, t, 'panic', 1, 'surprise', {at: L2W(v3(0, 0.8, tz))}); a.lookAt(L2W(v3(0, 0.8, tz)), 0.6); });
+    const cz = tz - lerp(2.6, 1.9, q); cam([0.18, 0.62, cz], [0, 0.85, tz + 0.5], 62, 0.012, t); return; }
+  // ---------------------------------------------------------------- S9B it passes the camera; the attendant runs after it, passengers ducking
+  if (t < S9C) { const q = smooth(S9B, S9C, t); const tz = trolleyZ(t); attRun(t); [E3, E4].forEach(a => { const s = extraPose(a, t, duckOf(seatOf(...SEATED[a === E3 ? 'E3' : 'E4']), t)); const look = L2W(v3(0, 0.8, Math.min(tz, s.z + 3)));
+      fc(a, t, 'panic', 1, 'surprise', {at: look}); a.lookAt(look, 0.6); });
+    cam([0.36, 0.95, CZB9], [-0.05, 1.0, CZB9 + 6], 58, 0.006, t); return; }
+  // ---------------------------------------------------------------- S9C the protagonist sees it whoosh past towards the cockpit
+  if (t < S10) { const q = smooth(S9C, S10, t); froPose(t); proPose(t, 'lounge'); const tw = L2W(v3(0, 0.9, trolleyZ(t))); PRO.lookAt(tw, 0.8); fc(PRO, t, 'panic', 1, 'fear', {at: tw, tw: {sweat: 0}}); PRO.armL.fk(-1.7, -0.6, 1.0); PRO.handL.pose('open');
+    graPose(t); fc(GRA, t, 'panic', 1, 'fear', {at: tw}); GRA.lookAt(tw, 0.6);
+    cam([0.42, 1.55, lerp(-0.62, -0.55, q)], [-0.62, 1.0, 2.0], 54, 0.006, t); return; }
+  // ---------------------------------------------------------------- S10 cockpit: the captain sipping coffee; the door bursts behind him
+  if (t < S10B) { const q = smooth(S10, S10B, t); capSit(t); capYoke(); CAP.armR.reach(headW(CAP, -0.2, 0.3)); CAP.handR.pose('grip'); inHand(CMUG, CAP, 'R', headW(CAP, 2, 0), 0.04);
+    const burst = t > DOOR; if (burst) { CAP.lookAt(L2W(v3(0, 1.4, ZB)), 0.8); fc(CAP, t, 'surprise', 1, 'fear', {at: L2W(v3(0, 1.3, ZB))}); } else { fc(CAP, t, 'joy', 1, 'sleepy', {look: [0, -0.2], tw: {lidU: 0.3}}); }
+    cam([0.12, 2.0, lerp(-3.6, -3.56, q)], [-0.3, 1.2, -1.0], 66, burst ? 0.02 * Math.exp(-(t - DOOR) * 4) : 0.002, t); return; }
+  // ---------------------------------------------------------------- S10B the seat drops flat, the yoke goes back with him
+  if (t < S11) { const q = smooth(S10B, S11, t); capSit(t); capYoke(); fc(CAP, t, t < HITC + 0.15 ? 'surprise' : 'dizzy', 1, 'fear', {look: [0, 0.4]}); CMUG.visible = true; const k = clamp((t - HITC) / 0.5);
+    CMUG.position.set(-0.4 + k * 0.3, 1.5 + Math.sin(k * Math.PI) * 0.6 - k * 0.4, -2.0 - k * 0.3); CMUG.rotation.set(k * 6, 0, k * 4);
+    cam([-1.12, lerp(1.85, 1.95, q), lerp(-3.3, -3.25, q)], [-0.4, 1.08, -2.0], 54, t > HITC ? 0.02 * Math.exp(-(t - HITC) * 4) : 0.003, t); return; }
+  // ---------------------------------------------------------------- S11 exterior: the whole jet pitches up 30° among the sunset clouds
+  if (t < S12) { const q = smooth(S11, S12, t); PLANE.visible = false; EXT.visible = true; scene.background = EXTSKY; sunAt(v3(1000, 0, 0), 14, [0.6, 0.8, -0.5], 60);
+    const e = EXT.position; cam([e.x + lerp(36, 32, q), e.y + lerp(-3.0, -2.0, q), e.z + lerp(-7.0, -5.0, q)], [e.x, e.y + lerp(1.2, 1.8, q), e.z + 1.0], 42, 0.01, t); return; }
+  // ---------------------------------------------------------------- S12 the reclined captain on the PA, eyes half closed
+  if (t < S13) { const q = smooth(S12, S13, t); capSit(t); capYoke(); const m = headW(CAP, -0.3, 0.3); CAP.armR.reach(m.clone().add(L2W(v3(0.18, -0.05, 0)).sub(L2W(v3(0, 0, 0))))); CAP.handR.pose('grip'); inHand(PAMIC, CAP, 'R', headW(CAP, 0.5, 0), 0.04); PAMIC.rotateX(-1.2);
+    fc(CAP, t, 'sleepy', 1, 'joy', {look: [0.2, 0.3], talk: say(t, 55, 58), tw: {lidU: 0.55}}); CAP.head.rotation.y = 0.25;
+    const hw = W2L(headW(CAP)); camL([hw.x + 1.0, hw.y + 1.25, hw.z - 1.55], [hw.x + 0.08, hw.y + 0.28, hw.z + 0.1], 50, 0.002, t); return; }
+  // ---------------------------------------------------------------- S13 the whole cabin lying flat; the protagonist in despair
+  { const q = smooth(S13, RE, t); froPose(t); proPose(t, 'despair'); fc(PRO, t, 'cry', 1, 'sad', {look: [0.4, 0.3]}); PRO.lookAt(camera.position, 0.3); graPose(t); fc(GRA, t, 'sleepy', 1, 'joy'); busPose(t); fc(BUS, t, 'dizzy', 1); kidPose(t); fc(KID, t, 'laugh', 1);
+    GRA.lookAt(camera.position, 0.3); camL([lerp(0.38, 0.34, q), lerp(2.45, 2.4, q), lerp(0.8, 0.9, q)], [-1.62, 1.22, 1.45], 56, 0.002, t); }
+}
+const CZB9 = rowZ(10) - 0.3;
+const KEYS = []; for (let i = 0; i < 8; i++) { const k = box(0.05, 0.022, 0.05, M(i % 3 ? '#2b2540' : '#f4f1ff'), 0, 0, 0, PLANE, 0.006); k.visible = false; KEYS.push(k); }
+function keysFly(t) { const t0 = RT[3] + RDUR * 0.55; HB['3B'].updateMatrixWorld(true); const p0 = W2L(LAP.localToWorld(v3(0, 0.05, 0)));
+  KEYS.forEach((k, i) => { const τ = t - t0 - i * 0.012; if (τ < 0 || τ > 0.7) { k.visible = false; return; } k.visible = true; k.position.copy(p0).add(v3((0.7 + rnd(i + 9)) * 1.5 * τ, 0.08 + (2.0 + rnd(i + 4)) * τ - 4.9 * τ * τ, (rnd(i + 2) - 0.5) * 1.4 * τ)); k.rotation.set(τ * 14 * rnd(i), τ * 9, τ * 11); }); }
+function cupSpill(t) { const tip = clamp((t + 0.05) / 0.22); CUP.rotation.set(-tip * 1.45, 0, 0); CUP.position.set(0.08, 0.012 + tip * 0.03, 0.24 + tip * 0.06);
+  DROPS.forEach((d, i) => { const τ = t - (0.02 + i * 0.03); if (τ < 0 || τ > 0.5) { d.visible = false; return; } d.visible = true; HB['1B'].updateMatrixWorld(true); const p0 = W2L(CUP.localToWorld(v3(0, 0.13, 0)));
+    d.position.copy(p0).add(v3((rnd(i) - 0.5) * 0.25 * τ * 3, 1.2 * τ - 4.9 * τ * τ, 1.6 * τ)); d.scale.setScalar(1 + τ); }); }
+function lapCrush(t) { const k = clamp((t - (RT[3] + RDUR * 0.55)) / 0.12); LAPS.rotation.x = lerp(-0.35, 1.35, k); LAPS.scale.set(1, 1 - 0.3 * k, 1); LAPS.scr.material.map = k > 0.5 ? LAPS.crack : LAPS.lt; }
+function juiceSquirt(t) { const t0 = RT[4] + RDUR * 0.7; JDROPS.forEach((d, i) => { const τ = t - t0 - i * 0.015; if (τ < 0 || τ > 0.45) { d.visible = false; return; } d.visible = true; JUICE.updateMatrixWorld(true);
+  const p0 = W2L(JUICE.localToWorld(v3(0.02, 0.2, 0))); d.position.copy(p0).add(v3((rnd(i + 3) - 0.5) * 0.6 * τ, 2.2 * τ - 4.9 * τ * τ, (0.4 + rnd(i) * 0.5) * τ)); }); }
+// the attendant: pouring at the trolley, squashed against the ovens, then chasing
+function attGalley(t) { const tz = trol(t); const z = Math.max(ZR - 0.95, tz.z + 0.41 + 0.33); attStand(t, TX0 + 0.05, Math.min(z, ZR - 0.72), Math.PI);
+  const sq = t > HIT && t < LAUNCH + 0.2 ? Math.sin(clamp((t - HIT) / (LAUNCH + 0.2 - HIT)) * Math.PI) : 0; ATT.root.scale.set(1 + 0.35 * sq, 1 - 0.12 * sq, 1 - 0.45 * sq);
+  if (t < HIT) { const cup = L2W(v3(TX0 + 0.1, TOPY + 0.2, tz.z - 0.05)); ATT.armR.reach(cup.clone().add(v3(0, 0.18, 0))); ATT.handR.pose('grip'); inHand(POT, ATT, 'R', cup, 0.05); POT.rotateX(0.6); ATT.armL.reach(L2W(v3(TX0 - 0.15, TOPY + 0.05, tz.z + 0.32))); ATT.handL.pose('grip');
+    fc(ATT, t, 'joy', 1, 'neutral', {look: [0.1, -0.5]}); }
+  else if (t < LAUNCH + 0.25) { ATT.armL.fk(-1.2, -1.2, 0.3); ATT.armR.fk(-1.2, 1.2, 0.3); ATT.handL.pose('open'); ATT.handR.pose('open'); fc(ATT, t, 'dizzy', 1, 'surprise'); }
+  else { ATT.armL.fk(-1.6, -0.5, 0.4); ATT.armR.fk(-1.6, 0.5, 0.4); ATT.handL.pose('open'); ATT.handR.pose('open'); fc(ATT, t, 'panic', 1, 'surprise', {at: L2W(v3(0, 0.9, tz.z))}); ATT.lookAt(L2W(v3(0, 0.9, tz.z)), 0.5); } }
+const ATTRUN0 = LAUNCH + 0.3, ATTV = 7.3;
+function attRun(t) { const τ = Math.max(0, t - ATTRUN0); const z = ZR - 0.75 - ATTV * (τ - 0.2 * (1 - Math.exp(-τ / 0.2))); ATT.root.visible = true; ATT.root.position.set(lerp(TX0, 0.05, clamp(τ / 0.4)), 0, z); ATT.root.rotation.set(0, Math.PI, 0);
+  ATT.walk(t, {speed: 3.2, run: 1}); ATT.armL.fk(-1.9, -0.5, 0.3); ATT.armR.fk(-1.75, 0.45, 0.4); ATT.handL.pose('open'); ATT.handR.pose('open'); ATT.spine.rotation.x += 0.15; ATT.lookAt(L2W(v3(0, 0.9, trolleyZ(t))), 0.5);
+  fc(ATT, t, 'panic', 1, 'surprise', {at: L2W(v3(0, 0.9, trolleyZ(t))), tw: {mOpen: 0.7}}); return ATT; }
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+function rush(t, k, cx = W / 2, cy = 900, n = 30) { if (k <= 0) return; fx.save(); fx.lineCap = 'round'; for (let i = 0; i < n; i++) { const a = rnd(i) * Math.PI * 2, ph = (t * (1.8 + rnd(i + 3)) + rnd(i + 7)) % 1;
+    const r0 = 160 + ph * 1100, r1 = r0 + 90 + ph * 280; fx.strokeStyle = `rgba(255,255,255,${0.45 * k * Math.sin(ph * Math.PI)})`; fx.lineWidth = 3 + ph * 7;
+    fx.beginPath(); fx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 1.2); fx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 1.2); fx.stroke(); } fx.restore(); }
+function zzz(t, x, y, a = 1) { fx.save(); fx.font = '800 60px B'; fx.textAlign = 'center'; fx.lineJoin = 'round'; for (let i = 0; i < 3; i++) { const ph = (t * 0.9 + i / 3) % 1; fx.globalAlpha = a * Math.sin(ph * Math.PI);
+  const s = 0.6 + ph * 0.7; fx.save(); fx.translate(x + ph * 90 + Math.sin(ph * 6) * 12, y - ph * 170); fx.scale(s, s); fx.lineWidth = 10; fx.strokeStyle = '#1b1640'; fx.strokeText('Z', 0, 0); fx.fillStyle = '#ffffff'; fx.fillText('Z', 0, 0); fx.restore(); } fx.restore(); }
+function dashed(a, b, col = '#ffffff', w = 7, dash = [22, 16]) { fx.save(); fx.setLineDash(dash); fx.lineCap = 'round'; fx.strokeStyle = 'rgba(20,16,50,.6)'; fx.lineWidth = w + 6; fx.beginPath(); fx.moveTo(...a); fx.lineTo(...b); fx.stroke();
+  fx.strokeStyle = col; fx.lineWidth = w; fx.beginPath(); fx.moveTo(...a); fx.lineTo(...b); fx.stroke(); fx.restore(); }
+function pill(text, x, y, {size = 54, bg = '#171a45', fg = '#ffd21a', border = '#ffffff', s = 1} = {}) { fx.save(); fx.translate(x, y); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(text).width + size * 0.9, h = size * 1.45;
+  fx.fillStyle = bg; fx.beginPath(); fx.roundRect(-w / 2, -h / 2, w, h, h / 2); fx.fill(); fx.lineWidth = 5; fx.strokeStyle = border; fx.stroke(); fx.fillStyle = fg; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(text, 0, size * 0.05); fx.restore(); }
+// ruler (S5B): ghost of the upright seat back + arc to the reclined top + «12 CM»
+function ruler(t) { const k = smooth(S5B + 0.15, S5B + 0.55, t); if (k <= 0) return; const s = seatOf(2, 1); const P0 = L2W(v3(s.x + 0.36, SEATTOP, s.z + PIVZ));
+  const pt = phi => { const p = v3(s.x + 0.36, SEATTOP + Math.cos(phi) * BH, s.z + PIVZ + Math.sin(phi) * BH); return L.proj(L2W(p)); };
+  const a = pt(PHI0), b = pt(phiOf(2, t)), base = L.proj(P0); fx.save(); fx.globalAlpha = k; dashed(base, a, '#ffffff', 6, [16, 12]);
+  fx.strokeStyle = '#ffd21a'; fx.lineWidth = 9; fx.lineCap = 'round'; fx.beginPath(); const steps = 16; for (let i = 0; i <= steps; i++) { const ph = lerp(PHI0, phiOf(2, t), i / steps * k); const p = pt(ph); i ? fx.lineTo(...p) : fx.moveTo(...p); } fx.stroke();
+  const e = pt(lerp(PHI0, phiOf(2, t), k)), e0 = pt(lerp(PHI0, phiOf(2, t), k * 0.9)); const an = Math.atan2(e[1] - e0[1], e[0] - e0[0]); fx.fillStyle = '#ffd21a'; fx.beginPath(); fx.moveTo(e[0] + Math.cos(an) * 26, e[1] + Math.sin(an) * 26); fx.lineTo(e[0] + Math.cos(an + 2.4) * 26, e[1] + Math.sin(an + 2.4) * 26); fx.lineTo(e[0] + Math.cos(an - 2.4) * 26, e[1] + Math.sin(an - 2.4) * 26); fx.fill();
+  fx.restore(); if (k > 0.6) pill('12 CM', (a[0] + b[0]) / 2, Math.min(a[1], b[1]) - 70, {size: 56, s: easeOutBack(clamp((k - 0.6) / 0.4))}); }
+// the dashed angle on the exterior shot
+function angleMark(t) { const k = smooth(S11 + 0.35, S11 + 0.7, t); if (k <= 0) return; JET.updateMatrixWorld(true); const c = L.proj(JET.localToWorld(v3(0, 0, 0.6))), n = L.proj(JET.localToWorld(v3(0, 0, -9))), tl = L.proj(JET.localToWorld(v3(0, 0, 8)));
+  const e = EXT.position; const hz = L.proj(v3(e.x, JET.localToWorld(v3(0, 0, 0.6)).y, e.z - 9)), hz2 = L.proj(v3(e.x, JET.localToWorld(v3(0, 0, 0.6)).y, e.z + 8)); fx.save(); fx.globalAlpha = k;
+  dashed(hz2, hz, '#ffffff', 7); dashed(tl, n, '#ffd21a', 7); const a0 = Math.atan2(hz[1] - c[1], hz[0] - c[0]), a1 = Math.atan2(n[1] - c[1], n[0] - c[0]); fx.strokeStyle = '#ffd21a'; fx.lineWidth = 8; fx.beginPath(); fx.arc(c[0], c[1], 230, Math.min(a0, a1), Math.max(a0, a1)); fx.stroke();
+  fx.restore(); pill('30°', c[0] + 300, c[1] - 120, {size: 64, s: easeOutBack(clamp((t - S11 - 0.55) / 0.3))}); }
+function overlays(t) {
+  // hook
+  if (t < S1) { darkStamp(fx, t, -0.4, S1 + 0.02, 'NO', 'bad', {x: 790, y: 1560, size: 150, rot: -0.14}); ono(t, -0.2, S1, 300, 1180, '¡CLAC!', {size: 120, rot: -0.12, col: '#ff4d5e'}); }
+  if (t >= S1 && t < S2) ono(t, S1 + 0.05, S2, 760, 1250, '¡CHOF!', {size: 96, rot: 0.1, col: '#c98a4a'});
+  darkPill(fx, t, S1 + 0.1, S4 - 0.03, 'VUELO MAD → CUN · 10 H 40 MIN', {x: 50, y: 470, dot: '#ff6b5b', size: 40});
+  if (t >= S2 && t < S3) { const p = L.proj(headW(FRO, 0.3, 0)); zzz(t, p[0] + 200, p[1] + 330); }
+  if (t >= S3 && t < S4) darkStamp(fx, t, ws(11) - 0.02, S4 - 0.02, 'NO', 'bad', {x: 800, y: 1520, size: 130, rot: -0.12});
+  if (t >= S4 && t < S5) ono(t, RT[2] + RDUR - 0.03, S5, 330, 1300, '¡CLAC!', {size: 116, rot: -0.1, col: '#ff4d5e'});
+  if (t >= S5B && t < S6) ruler(t);
+  dataCard(fx, t, ws(20) - 0.02, S6 - 0.03, 12, {label: 'CADA ASIENTO BAJA', unit: 'CM', from: 0, dur: 0.5, y: 1330, size: 120});
+  if (t >= S6 && t < S6B) ono(t, RT[3] + RDUR - 0.02, S6B, 330, 1290, '¡CRUNCH!', {size: 104, rot: -0.1, col: '#ffffff'});
+  if (t >= S6B && t < S7) ono(t, RT[4] + RDUR - 0.02, S7, 760, 1250, '¡SPLURT!', {size: 100, rot: 0.1, col: '#ffb238'});
+  if (t >= S7 && t < S8 + 0.6) { const n = Math.max(5, rowAt(t)); dataCard(fx, t, S7 + 0.05, S8 + 0.6, 'FILA ' + n, {y: 1370, size: 112, rot: -0.03}); }
+  darkPill(fx, t, ws(34) - 0.05, S9 - 0.03, '12 CM × 31 = 3,72 M', {x: 50, y: 470, dot: '#ffd21a', size: 46});
+  if (t >= S8 && t < S9) { ono(t, HIT - 0.02, HIT + 0.45, 560, 1200, '¡PAM!', {size: 140, rot: -0.1, col: '#ff4d5e'}); ono(t, LAUNCH, S9, 380, 950, '¡BOING!', {size: 90, rot: 0.12, col: '#ffffff'}); }
+  if (t >= S9 && t < S9C) rush(t, t < S9B ? 0.9 : 0.6, 540, t < S9B ? 1050 : 900);
+  dataCard(fx, t, ws(47) - 0.05, S10 - 0.03, 40, {label: 'CARRITO · 90 KG', unit: 'KM/H', from: 0, dur: 1.0, y: 1360, size: 120});
+  if (t >= S9C && t < S10) rush(t, 0.5, 700, 900);
+  if (t >= S10 && t < S10B) ono(t, DOOR, S10B + 0.05, 560, 1180, '¡CRASH!', {size: 120, rot: -0.12, col: '#ff4d5e'});
+  if (t >= S10B && t < S11) ono(t, HITC + 0.02, S11, 380, 1250, '¡PLOF!', {size: 110, rot: 0.1, col: '#ffd21a'});
+  if (t >= S11 && t < S12) { angleMark(t); dataCard(fx, t, S11 + 0.7, S12 - 0.03, 30, {label: 'AVIÓN RECLINADO', unit: '°', from: 0, dur: 0.6, y: 1380, size: 120}); }
+  if (t >= S11 && t < S12) { ono(t, S11 + 0.02, S11 + 0.5, 300, 640, 'ding ♪', {size: 70, rot: -0.08, col: '#ffffff'}); }
+  ctaBanner(fx, t, RE - 1.2, RE, 'Sígueme para más datos raros');
+  [[S2, 1], [S4, -1], [S5B, 1], [S7, -1], [S8, 1], [S9, -1], [S9C, 1], [S10, -1], [S11, 1]].forEach(([c, d]) => whip(t, c, 0.13, d));
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); flash(t, S11, 0.12, 0.5); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= RE ? (t - RE) * 0.4 : t, e), labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+const r2 = x => +x.toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  // bed (travel jingle) — ≤ 0.1 under the narrator, ≤ 0.05 under the pilot
+  {f: 'sfx/bed.mp3', t: 0, v: 0.08, trim: 11.9, fadeOut: [11.4, 0.5]},
+  {f: 'sfx/bed.mp3', t: 11.6, v: 0.08, trim: 3.5, fadeOut: [3.1, 0.4]},
+  {f: 'sfx/bed.mp3', t: 15.0, skip: 3.4, trim: r2(END - 15.0), v: 0.045, fadeOut: [r2(END - 15.6), 0.6]},
+  // cabin hum, gone before the pilot speaks
+  {f: 'sfx/hum.mp3', t: 0, v: 0.06, trim: 5},
+  {f: 'sfx/hum.mp3', t: 4.9, v: 0.06, trim: 5},
+  {f: 'sfx/hum.mp3', t: 9.8, v: 0.06, trim: 5.1, fadeOut: [4.6, 0.5]},
+  // hook: the front seat slams into him (first second: ≤ 0.12)
+  {f: 'sfx/slam.mp3', t: 0, v: 0.12},
+  // he presses the button: click-thud on the granny + her grunt
+  {f: 'sfx/recline.mp3', t: r2(RT[2] + RDUR - 0.25), v: 0.28},
+  {f: 'sfx/oofs.mp3', t: r2(RT[2] + RDUR - 0.38), trim: 0.9, v: 0.2},
+  // laptop crunch + businessman grunt
+  {f: 'sfx/laptop.mp3', t: r2(RT[3] + RDUR * 0.55 - 0.02), v: 0.28},
+  {f: 'sfx/oofs.mp3', t: r2(RT[3] + RDUR - 0.38), skip: 1.0, trim: 0.9, v: 0.2},
+  // juice squirt
+  {f: 'sfx/splash.mp3', t: r2(RT[4] + RDUR * 0.7 - 0.02), v: 0.26},
+  // domino wave down the 31 rows
+  {f: 'sfx/domino.mp3', t: r2(RT[5]), v: 0.28, trim: r2(HIT - RT[5] + 0.1), fadeOut: [r2(HIT - RT[5] - 0.2), 0.3]},
+  // row 31 slams into the trolley
+  {f: 'sfx/slam.mp3', t: r2(HIT - 0.04), v: 0.3},
+  // trolley rattling down the aisle
+  {f: 'sfx/rattle.mp3', t: r2(LAUNCH - 0.15), v: 0.26, trim: 2.9, fadeOut: [2.6, 0.3]},
+  {f: 'sfx/rattle.mp3', t: r2(LAUNCH + 2.6), skip: 0.6, trim: r2(DOOR - LAUNCH - 2.55), v: 0.26, fadeOut: [r2(DOOR - LAUNCH - 2.8), 0.25]},
+  // cockpit door bursts, trolley hits the captain's seat
+  {f: 'sfx/door.mp3', t: r2(DOOR - 0.04), v: 0.3},
+  {f: 'sfx/crash.mp3', t: r2(HITC - 0.01), v: 0.26, trim: 0.75, fadeOut: [0.5, 0.25]},
+  // exterior: jet swoosh as it pitches up, then the PA chime — all gone before «Señores»
+  {f: 'sfx/jet.mp3', t: r2(S11 - 0.25), skip: 0.45, trim: r2(ws(55) - 0.05 - S11 + 0.25), v: 0.26, fadeOut: [r2(ws(55) - 0.3 - S11 + 0.25), 0.25]},
+  {f: 'sfx/ding.mp3', t: r2(S11 + 0.02), v: 0.2, trim: r2(ws(55) - 0.05 - S11 - 0.02), fadeOut: [r2(ws(55) - 0.2 - S11 - 0.02), 0.13]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
