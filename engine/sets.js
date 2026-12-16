@@ -923,7 +923,7 @@ const SET = (() => {
     { skin: '#f3c7a1', top: '#ff8fc7', pants: '#5a3a7a', hair: 'long', hairColor: '#d9a441', bw: .88, seed: 22 },
     { skin: '#8a5a3c', top: '#9be564', pants: '#3a4a78', hair: 'cut', hairColor: '#1b1630', tank: 1, seed: 23 },
     { skin: '#e8b48a', top: '#ffd23f', pants: '#3b4f8a', hair: 'mop', hairColor: '#b3562e', seed: 24 },
-    { skin: '#f3c7a1', top: '#b07fd0', pants: '#22202e', hair: 'none', mustache: 1, bw: 1.15, seed: 25 },
+    { skin: '#f3c7a1', top: '#b07fd0', pants: '#22202e', hair: 'none', mustache: '#3a2a22', bw: 1.15, seed: 25 },
     { skin: '#c98d62', top: '#7fd8ff', pants: '#4a3a4a', hair: 'long', hairColor: '#3a2a22', bw: .9, seed: 26 },
     { skin: '#e8b48a', top: '#ff9f1c', pants: '#2c2a3a', hair: 'bun', hairColor: '#8a5a3c', bw: .9, seed: 27 },
     { skin: '#8a5a3c', top: '#e0705a', pants: '#3a4a78', hair: 'cut', hairColor: '#1b1630', seed: 28 },
@@ -935,12 +935,12 @@ const SET = (() => {
   const yogi = (t, o = {}) => { const lk = YLOOK[(o.i || 0) % YLOOK.length], pz = YPOSE[o.pose || 'tree'] || YPOSE.stand, kp = o.k == null ? 1 : clamp(o.k), d = o.down == null ? -1 : o.down, dn = d >= 0, dir = o.dir || 1;
     const arm = RIG.armMix(RIG.armP('down'), RIG.armP(pz.arm), kp), wb = (o.wob == null ? 1 : o.wob) * kp;
     const fn = q => ({ ...lk, shoes: lk.skin, stink: 0, flies: 0, expr: o.expr || 'calm', look: o.look, armL: arm, armR: arm, handL: kp > .5 ? pz.hand : 'ball', handR: kp > .5 ? pz.hand : 'ball',
-      'footL+y': [0, pz.foot ? -150 * kp : 0], 'footL+x': [pz.foot ? 70 * kp : pz.wide ? -60 * kp : 0, 0], 'footR+x': [pz.wide ? -60 * kp : 0, 0], 'lean+w': 2.6 * wb * sin(t * 1.15 + lk.seed), 'tilt+w': 2 * wb * sin(t * .9 + lk.seed * 2),
+      'footL+y': [0, pz.foot ? -110 * kp : 0], 'footL+x': [pz.foot ? -100 * kp : pz.wide ? -60 * kp : 0, 0], 'footR+x': [pz.wide ? -60 * kp : 0, 0], 'hipX+p': pz.foot ? 16 * kp : 0, turn: pz.foot ? .02 : 0, 'lean+w': 2.6 * wb * sin(t * 1.15 + lk.seed), 'tilt+w': 2 * wb * sin(t * .9 + lk.seed * 2),
       'green+y': o.green || 0, 'sweat+y': o.hot || 0,
       ...(dn ? (o.fall === 'sit' ? { ...ACT.sitDown(q, 0), 'rot+f': dir * 24 * eio((q - .55) / .35), 'x+f': dir * 40 * eio((q - .55) / .35), expr: 'dizzy', armL: 'limp', armR: 'limp', 'footL+y': [0, 0], 'footL+x': [0, 0] } : ACT.faint(q, 0, { dir })) : {}), ...(o.extra || {}) });
     return RIG.person(fn, { T: t, t: dn ? d : 0 }).replace(/data-qc="face"/g, 'data-bg="1"'); };
   // the default class (class angle): [row, x, look, dir to fall, fall]. Spot 1 (row 2, right) is where Chad stands on Day 6: skip it with skip: [1]
-  const YCLASS = [[2, 120, 0, 1], [2, 960, 1, -1], [3, 232, 2, 1], [3, 852, 3, -1], [4, 128, 4, 1, 'sit'], [4, 884, 5, -1, 'sit'], [2, -330, 6, -1], [3, 1290, 7, 1]];
+  const YCLASS = [[2, 120, 0, 1], [2, 960, 1, -1], [3, 232, 2, 1, 'sit'], [3, 852, 3, -1, 'sit'], [4, 128, 4, 1, 'sit'], [4, 884, 5, -1, 'sit'], [2, -330, 6, -1], [3, 1290, 7, 1]];
   function yoga(t, o = {}) {
     const a = o.angle || 'class', m = tmOf(o, 'noon'), sc = new Scene('yoga', a), FL = 900, fgOn = o.fg == null ? 1 : o.fg, ck = o.clock || '9:05', heat = o.heat == null ? 1 : clamp(o.heat);
     interiorGrade(sc, m, o); sc.grade = mixc('#fff6ee', '#ffb894', .62 * heat);

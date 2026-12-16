@@ -354,6 +354,8 @@
     : kind === 'arm' ? P('M-18,12 q-4,-22 8,-30 l10,4 q-6,8 -2,14 q16,-6 22,8 q2,12 -12,12 h-18Z', col || '#f3c7a1', 4)
     : kind === 'bolt' ? P('M4,-22 L-12,4 H0 L-4,22 L14,-6 H2Z', col || '#ffd23f', 4)
     : kind === 'fly' ? E(-8, -6, 9, 5, '#dff4ff', 2.5, 'transform="rotate(-30 -8 -6)"') + E(8, -6, 9, 5, '#dff4ff', 2.5, 'transform="rotate(30 8 -6)"') + E(0, 3, 10, 8, '#2b2b3a', 3) + C(-4, 1, 2, '#ff5d5d', 0) + C(4, 1, 2, '#ff5d5d', 0)
+    : kind === 'temp' ? R(-6, -22, 12, 30, 6, '#fff', 3) + C(0, 12, 10, col || '#ff5d5d', 3) + R(-2.5, -10, 5, 20, 2, col || '#ff5d5d', 0)          // Day 6: thermometer
+    : kind === 'stink' ? L('M-12,18 q8,-8 0,-16 q-8,-8 0,-16 M2,18 q8,-8 0,-16 q-8,-8 0,-16 M16,18 q8,-8 0,-16 q-8,-8 0,-16', col || '#a6e05a', 5)   // Day 6: smell lines
     : C(0, 0, 10, col || U.brand, 4);
   function hudArcade(c) {
     const ep = c.ep, es = ep.scenes[c.i] || {}; if (es.nohud) return '';
