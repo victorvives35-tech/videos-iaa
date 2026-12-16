@@ -48,7 +48,7 @@
     { id: 'cook', cap: 'low', say: 'And the hoodie... starts to cook.', hi: { HOODIE: '#9be564', 'COOK.': '#ff5d5d' }, pause: 0.55,
       sfx: [['sizzle', 'hoodie', 0, .6], ['kettle', 'cook', -.1, .45], ['sniff', 'end', .3, .5]] },
     // the arms make it worse: he cannot get it off
-    { id: 'reach', say: "He can't even take it off.", hi: { 'OFF.': '#ff5d5d' }, pause: 0.75,
+    { id: 'reach', cap: 'low', say: "He can't even take it off.", hi: { 'OFF.': '#ff5d5d' }, pause: 0.75,
       sfx: [['strain', 'take', 0, .45], ['squeak', 'off', .05, .4], ['wobble', 'end', .15, .45], ['thump', 'end', .62, .5]] },
     // THE BILL: what the option nobody voted would have cost
     { id: 'nobody', cut: 'flash', cap: 'low', music: 'none', say: 'Nobody voted crack. It takes two seconds. This class takes sixty minutes.', hi: { 'CRACK.': '#5db8ff', TWO: '#5db8ff', 'SECONDS.': '#5db8ff', SIXTY: '#ff5d5d', 'MINUTES.': '#ff5d5d' }, pause: 0.2,
@@ -59,7 +59,7 @@
     { id: 'wave', say: 'Great for Otis. Terrible for row two.', hi: { 'GREAT': '#9be564', TERRIBLE: '#ff5d5d', 'TWO.': '#ff5d5d' }, pause: 0.15,
       sfx: [['swish', 'Great', 0, .45], ['swish', 'Terrible', -.2, .45], ['sniff', 'Terrible', .1, .45], ['flop', 'two', .15, .8]] },
     { id: 'rows', say: 'And row three. And row four.', hi: { 'THREE.': '#ff5d5d', 'FOUR.': '#ff5d5d' }, pause: 3.15,
-      sfx: [['flop', 'three', .1, .8], ['flop', 'four', .1, .8], ['flop', 'end', .02, .6], ['vox:corpse', 'end', .14]] },
+      sfx: [['flop', 'three', .1, .8], ['flop', 'four', .1, .8], ['run', 'end', -.45, .4], ['vox:corpse', 'end', .14]] },
     // problem three: Chad, the swatter's owner
     { id: 'chad', music: 'tension', say: 'Chad holds his breath. Then he sees who has his swatter.', hi: { 'BREATH.': '#5db8ff', 'SWATTER.': '#ff5d5d' }, pause: 1.6,
       sfx: [['gulp', 'holds', 0, .5], ['buzz', 'sees', -.1, .45], ['eyepop', 'swatter', .1, .5], ['vox:bug', 'end', .18]] },
