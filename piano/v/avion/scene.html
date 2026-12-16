@@ -493,7 +493,7 @@ function draw(t) {
   // ---------------------------------------------------------------- S4 the granny behind gets slammed «¡CLAC!»
   if (t < S5) { const q = smooth(S4, S5, t), hit = RT[2] + RDUR; proPose(t, 'lounge'); fc(PRO, t, 'smug', 1, 'joy', {look: [0, 0.3]}); graPose(t);
     if (t < hit) fc(GRA, t, 'joy', 1, 'neutral', {look: [0.1, -0.5]}); else fc(GRA, t, 'surprise', 1, 'anger', {look: [0.5, 0.2], tw: {sweat: 0}}); busPose(t); fc(BUS, t, 'neutral', 1, 'neutral', {look: [0, -0.5]});
-    GRA.lookAt(camera.position, 0.4); cam([lerp(0.3, 0.26, q), 1.8, lerp(1.4, 1.46, q)], [-1.5, 1.02, 1.95], 50, t > hit ? 0.012 * Math.exp(-(t - hit) * 5) : 0.002, t); return; }
+    GRA.lookAt(camera.position, 0.4); cam([lerp(0.3, 0.26, q), 1.8, lerp(1.3, 1.36, q)], [-1.55, 1.1, 1.72], 50, t > hit ? 0.012 * Math.exp(-(t - hit) * 5) : 0.002, t); return; }
   // ---------------------------------------------------------------- S5 he lounges, blissful; the granny fumes behind him
   if (t < S5B) { const q = smooth(S5, S5B, t); froPose(t); proPose(t, 'lounge'); fc(PRO, t, 'joy', 1, 'smug', {look: [0.3, 0.2], tw: {lidU: 0.35}}); PRO.lookAt(camera.position, 0.25); graPose(t); fc(GRA, t, 'rage', 1, 'anger', {at: headW(PRO)});
     cam([lerp(0.0, 0.08, q), lerp(2.0, 1.9, q), lerp(0.3, 0.4, q)], [-1.55, 1.1, 1.15], 46, 0.002, t); return; }
@@ -615,7 +615,7 @@ function overlays(t) {
   if (t >= S10 && t < S10B) ono(t, DOOR, S10B + 0.05, 560, 1180, '¡CRASH!', {size: 120, rot: -0.12, col: '#ff4d5e'});
   if (t >= S10B && t < S11) ono(t, HITC + 0.02, S11, 380, 1250, '¡PLOF!', {size: 110, rot: 0.1, col: '#ffd21a'});
   if (t >= S11 && t < S12) { angleMark(t); dataCard(fx, t, S11 + 0.7, S12 - 0.03, 30, {label: 'AVIÓN RECLINADO', unit: '°', from: 0, dur: 0.6, y: 1380, size: 120}); }
-  if (t >= S11 && t < S12) { ono(t, S11 + 0.02, S11 + 0.5, 300, 640, 'ding ♪', {size: 70, rot: -0.08, col: '#ffffff'}); }
+  if (t >= S11 && t < S12) { ono(t, S11 + 0.02, S11 + 0.62, 300, 640, '¡ding!', {size: 84, rot: -0.08, col: '#ffffff'}); }
   ctaBanner(fx, t, RE - 1.2, RE, 'Sígueme para más datos raros');
   [[S2, 1], [S4, -1], [S5B, 1], [S7, -1], [S8, 1], [S9, -1], [S9C, 1], [S10, -1], [S11, 1]].forEach(([c, d]) => whip(t, c, 0.13, d));
 }
