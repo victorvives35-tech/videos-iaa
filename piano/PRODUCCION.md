@@ -237,7 +237,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `avion` (#133) «El asiento del avión» — «NO hagas esto»: reclinas tu asiento, dominó de 31 filas (12 cm × 31 = 3,72 m), el carrito baja a 40 km/h hasta la cabina, el piloto se reclina y el avión vuela reclinado 30°; PA: «Señores pasajeros… pónganse cómodos». — ENTREGADO (16-dic, 18,4 s, 20 planos)
 - **Tanda del 19-dic-2026** (el usuario: «no me preguntes las ideas»; elige Claude):
   - `paraguas` (#134) «El paraguas» — obviedad: «¿Sabías que si llevas paraguas, te mojas menos que si no lo llevas?»; medidor «MOJADO %» que sube al cerrarlo. — ENTREGADO (19-dic, 6,8 s, 6 planos)
-  - `wifi` (#135) «El wifi lento» — instrucciones absurdas: la mayoría reinicia el router; esto es un error; tejado, antena de perchas, vecinos sin Netflix, mudar la casa al lado del repetidor; finalmente carga… y es un anuncio de 30 s. — EN CURSO
+  - `wifi` (#135) «El wifi lento» — instrucciones absurdas: la mayoría reinicia el router; esto es un error; tejado, antena de perchas, vecinos sin Netflix, mudar la casa al lado del repetidor; finalmente carga… y es un anuncio de 30 s. — ENTREGADO
   - `chichen` (#136) «La palmada en Chichén Itzá» — básico «te mueres» + lugar del mundo: la palmada devuelve un eco de quetzal (dato real), en el equinoccio baja la serpiente de Kukulkán por los 91 escalones y te traga. — EN CURSO
   - `unviaje` (#137) «En un solo viaje» — parodia de retransmisión deportiva: subir 14 bolsas de la compra en un solo viaje (37 kg, 4 pisos sin ascensor); en la puerta, las llaves están en el bolsillo. — EN CURSO
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
