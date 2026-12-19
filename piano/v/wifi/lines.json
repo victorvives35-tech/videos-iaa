@@ -1,0 +1,10 @@
+[
+ {"v": "harry", "text": "[excited] ¿Sabías que si el wifi va lento, la mayoría de la gente reinicia el router?", "at": 0.05, "tempo": 1.1},
+ {"v": "harry", "text": "[deadpan] Esto es un error.", "gap": 0.08, "tempo": 1.05},
+ {"v": "harry", "text": "[excited] Primero, sube al tejado con el portátil en alto.", "gap": 0.1, "tempo": 1.1},
+ {"v": "harry", "text": "Después, fabrica una antena con cuatrocientas perchas.", "gap": 0.1, "tempo": 1.1},
+ {"v": "harry", "text": "Luego, convence a los cuarenta y dos vecinos de que apaguen Netflix.", "gap": 0.1, "tempo": 1.1},
+ {"v": "harry", "text": "[excited] Y por último, muda tu casa entera a tres metros de la antena de telefonía.", "gap": 0.1, "tempo": 1.1},
+ {"v": "harry", "text": "[excited] Y así, finalmente, el vídeo carga...", "gap": 0.1, "tempo": 1.05},
+ {"v": "harry", "text": "[deadpan] y es un anuncio de treinta segundos.", "gap": 0.12, "tempo": 1.0}
+]

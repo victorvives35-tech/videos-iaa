@@ -1,0 +1,391 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #134 PARAGUAS — «El paraguas» (format I, obviedad: an obvious fact told as a big discovery). A rainy little square in London.
+// An office worker walks dry under a big yellow umbrella (gauge MOJADO 0 %), twirls it, proud. Then he closes it to "prove" the point:
+// the rain hits him, a whole bucket of sky lands on him (¡CHOF!), the needle slams to 100 %. Deadpan, dripping, a goldfish flopping in his hair.
+// CU of amazed discovery with yellow rays + CTA. Loop: hook replay (umbrella open, dry, 0 %).
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {ctaBanner} from '/lib/promo.js';
+import {tree, bench, cloud, streetLamp, building, bush} from '/lib/kit.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#6f86bd'], [0.35, '#94a6d0'], [0.7, '#c2c8e2'], [1, '#e2dcea']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xb9c1de, 16, 70); camera.far = 400; camera.updateProjectionMatrix();
+sun.color.set(0xeef0ff); hemi.color.set(0xf1f3ff); hemi.groundColor.set(0x7f88ac);
+const SUN0 = 1.85, HEMI0 = 1.32;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8, dir = [-6, 16, 10]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 120}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const texM = (t, rx, ry, o = {}) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1, ...o}); };
+const _V = new THREE.Vector3(), _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _E = new THREE.Euler();
+function seg(m, a, b) { _V.subVectors(b, a); const L = _V.length(); m.position.copy(a).addScaledVector(_V, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(v3(0, 1, 0), _V.normalize()); }
+function flat(w, d, mat, x, y, z, parent = scene) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, parent, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const pulse = (q, up = 0.08, k = 6.5) => q < 0 ? 0 : q < up ? Math.sin(q / up * Math.PI / 2) : Math.exp(-(q - up) * k);
+
+// ============================================================ TIMING (all from words) ============================================================
+// 0 ¿Sabías 1 que 2 si 3 llevas 4 paraguas, 5 te 6 mojas 7 menos 8 que 9 si 10 no 11 lo 12 llevas? | 13 Sígueme 14 para 15 más 16 datos 17 raros.
+const S2 = ws(5) - 0.06;            // "te mojas menos": 3/4 medium, he stops, smug, twirls the umbrella (0 %)
+const S3 = ws(8) - 0.06;            // "que si no lo llevas": frontal, he snaps it shut and lowers it; the rain hits him
+const T_CLOSE = ws(8);              // the canopy folds (0.2 s)
+const T_LOW = T_CLOSE + 0.2;        // lowered to his side like a cane (0.3 s)
+const T_CHOF = ws(12) + 0.45;       // the bucket of sky lands, right after the voice ("llevas?" fades at ~ws(12) + 0.44)
+const T_FALL = T_CHOF - 0.34;       // the water mass starts falling into the frame
+const S3b = T_CHOF + 0.14;          // deadpan, drenched, full figure (the gag beat between the lines)
+const S4 = ws(13) - 0.06;           // "Sígueme para más datos raros": CU of amazed discovery, rays, CTA
+const END = we(17) + 0.5;
+const RE = END - 0.4;               // loop: replays the hook (umbrella open, dry, 0 %)
+const CTA0 = ws(13) - 0.02;
+
+// ============================================================ THE SQUARE ============================================================
+const cobT = pat.custom(512, 512, (g, w) => { g.fillStyle = '#6a7598'; g.fillRect(0, 0, w, w); const n = 8, s = w / n, cols = ['#8f9bc2', '#8794bb', '#9aa5c8', '#8390b8', '#95a0c6'];
+  for (let r = 0; r < n; r++) for (let c = 0; c < n + 1; c++) { const x = c * s - (r % 2 ? s / 2 : 0), k = Math.floor(rnd(r * 17 + c) * 5); g.fillStyle = cols[k]; crr(g, x + 4, r * s + 4, s - 8, s - 8, 13); g.fill();
+    if (rnd(r * 7 + c * 3) < 0.45) { g.fillStyle = 'rgba(225,234,255,.55)'; crr(g, x + 12, r * s + 11, s * 0.42, 6, 3); g.fill(); } } });
+flat(60, 60, texM(cobT, 60 / 1.5, 60 / 1.5), 0, 0, -6);
+// pavement strip in front of the houses + kerb
+const slabT = pat.tiles('#b3b9d4', '#8e95b6', {n: 2, line: 0.025});
+flat(60, 3.2, texM(slabT, 60 / 1.6, 3.2 / 1.6), 0, 0.012, -11.6);
+box(60, 0.14, 0.3, M('#c9cde0'), 0, 0.07, -10.05, scene, false);
+// puddles (flat, pale sky reflection with a highlight streak)
+const pudT = canvasTex(256, 256, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 10, w / 2, w / 2, w / 2); gr.addColorStop(0, '#d4e2fa'); gr.addColorStop(0.75, '#b8cbef'); gr.addColorStop(0.92, '#97a8d6'); gr.addColorStop(1, 'rgba(151,168,214,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineCap = 'round'; g.lineWidth = 10; g.beginPath(); g.moveTo(70, 110); g.lineTo(150, 80); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(96, 140); g.lineTo(140, 124); g.stroke(); });
+const pudM = new THREE.MeshStandardMaterial({map: pudT, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2});
+const PUDS = [[-1.5, 1.5, 1.0, 0.6], [1.7, -1.4, 1.3, 0.75], [-2.6, -2.8, 1.2, 0.7], [0.9, 2.9, 0.9, 0.5], [2.9, 1.6, 1.1, 0.6], [-0.9, -4.3, 1.5, 0.8], [3.4, -4.6, 1.2, 0.6], [-3.8, 0.4, 1.0, 0.55]];
+PUDS.forEach(([x, z, sx, sz]) => { const p = flat(sx, sz, pudM, x, 0.02, z); p.renderOrder = 1; });
+// his own puddle (grows when he is soaked)
+const myPud = flat(2, 2, pudM, 0, 0.025, 0.1); myPud.renderOrder = 2;
+
+// ---------- houses: a terrace of pastel London houses at the back, two side rows
+const HOUSE = [[-10.2, 4.6, 9.5, '#d99aa6', '#2f6f8f'], [-5.5, 4.6, 7.6, '#97c4b1', '#b3261e'], [-0.8, 4.8, 10.2, '#ead19c', '#263a7a'], [4.0, 4.6, 8.2, '#a5b0e2', '#e8403a'], [8.7, 4.6, 9.6, '#d4a6dc', '#2b2540']];
+HOUSE.forEach(([x, w, h, c, door], i) => { const b = building({w, h, d: 4, color: c, trim: '#fff6ea', glass: '#bcd0f2', lit: 0.4, door, seed: 11 + i * 7}); b.position.set(x, 0, -13.2); scene.add(b); });
+[[-9.5, -6.5, 4.5, 8.4, '#c9a3d8'], [-9.5, -1.6, 5, 9.2, '#e6b79a'], [9.5, -6.5, 4.5, 9.4, '#9fc8c0'], [9.5, -1.6, 5, 8.0, '#d9a0b4']].forEach(([x, z, w, h, c], i) => {
+  const b = building({w, h, d: 4, color: c, trim: '#fff6ea', glass: '#bcd0f2', lit: 0.35, seed: 41 + i * 5}); b.position.set(x, 0, z); b.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; scene.add(b); });
+// café with a striped awning on the sand house
+{ const awT = pat.stripes('#ff8fa8', '#fff4e6', {n: 6}); const aw = mesh(new THREE.BoxGeometry(3.6, 0.06, 1.3), texM(awT, 1, 1), -0.8, 3.05, -12.55, scene, true); aw.rotation.x = 0.38;
+  const val = mesh(new THREE.PlaneGeometry(3.6, 0.3), texM(pat.custom(256, 32, (g, w, h) => { g.fillStyle = '#fff4e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff8fa8'; for (let i = 0; i < 12; i++) { g.beginPath(); g.arc(i * w / 12 + w / 24, 0, w / 24, 0, Math.PI); g.fill(); } }), 1, 1), -0.8, 2.66, -11.95, scene, false);
+  const sg = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#263a7a'; crr(g, 0, 0, w, h, 20); g.fill(); g.fillStyle = '#ffc928'; g.font = '800 82px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CAFÉ', w / 2, h / 2 + 4); });
+  mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshStandardMaterial({map: sg, roughness: 1}), -0.8, 3.75, -13.16, scene, false);
+  const shopT = canvasTex(256, 256, (g, w) => { g.fillStyle = '#ffd98a'; g.fillRect(0, 0, w, w); g.fillStyle = '#f2b45a'; g.fillRect(0, w * 0.62, w, w * 0.38); g.fillStyle = '#fff4e6'; g.fillRect(0, w * 0.6, w, 10); g.fillStyle = '#c0703a'; [40, 110, 180].forEach(x => { g.beginPath(); g.arc(x, w * 0.56, 22, Math.PI, 0); g.fill(); }); });
+  [-2.0, 0.4].forEach(x => mesh(new THREE.PlaneGeometry(1.25, 1.5), new THREE.MeshBasicMaterial({map: shopT}), x, 1.25, -13.15, scene, false)); }
+// red phone box (London)
+const phone = grp(); phone.position.set(-2.5, 0, -4.4); phone.rotation.y = 0.35;
+{ const red = M('#e3342f'), paneT = canvasTex(128, 256, (g, w, h) => { g.fillStyle = '#e3342f'; g.fillRect(0, 0, w, h); g.fillStyle = '#d9ecff'; for (let r = 0; r < 8; r++) for (let c = 0; c < 3; c++) g.fillRect(12 + c * 37, 12 + r * 30, 30, 24); });
+  mesh(RB(1.0, 2.35, 1.0, 0.05), red, 0, 1.18, 0, phone); [[0, 0.51, 0], [Math.PI / 2, 0, 0.51], [-Math.PI / 2, 0, -0.51]].forEach(([ry, z, x]) => { const p = mesh(new THREE.PlaneGeometry(0.78, 1.56), new THREE.MeshStandardMaterial({map: paneT, roughness: 1}), x, 1.18, z, phone, false); p.rotation.y = ry; });
+  const sT = canvasTex(256, 48, (g, w, h) => { g.fillStyle = '#1e1e2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = '800 30px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TELEPHONE', w / 2, h / 2 + 2); });
+  mesh(new THREE.PlaneGeometry(0.8, 0.15), new THREE.MeshBasicMaterial({map: sT}), 0, 2.18, 0.512, phone, false); mesh(RB(1.12, 0.14, 1.12, 0.04), red, 0, 2.42, 0, phone);
+  const dome = mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.0, 20, 1, false, 0, Math.PI), red, 0, 2.49, 0, phone); dome.rotation.z = Math.PI / 2; dome.rotation.y = Math.PI / 2; dome.scale.set(0.22, 1, 1); sph(0.07, M('#ffc928'), 0, 2.64, 0, phone, false); }
+// post box
+{ const pb = grp(); pb.position.set(-4.0, 0, -6.8); cyl(0.3, 0.3, 1.3, M('#e3342f'), 0, 0.65, 0, pb); sph(0.31, M('#e3342f'), 0, 1.3, 0, pb).scale.y = 0.45; box(0.3, 0.05, 0.05, M('#1e1e2a'), 0, 1.0, 0.29, pb, false); cyl(0.34, 0.34, 0.08, M('#1e1e2a'), 0, 0.04, 0, pb); }
+// street lamp (on: grey morning), bench, trees, bushes
+const lamp = streetLamp({h: 4.0, on: true}); lamp.position.set(2.3, 0, -2.6); lamp.rotation.y = Math.PI; scene.add(lamp);
+const bn = bench({w: 1.7, color: '#2fb3a8'}); bn.position.set(3.3, 0, -5.0); bn.rotation.y = -0.45; bn.scale.setScalar(1.35); scene.add(bn);
+[[-4.4, -7.8, 4.8], [4.6, -8.4, 5.2], [-6.6, -2.2, 4.4]].forEach(([x, z, h]) => { const tr = tree({h, leaf: '#3f9a73', leaf2: '#57b98b'}); tr.position.set(x, 0, z); scene.add(tr); });
+[[5.4, -6.6, 0.55], [-5.4, -5.6, 0.5], [6.2, -3.4, 0.6]].forEach(([x, z, r]) => { const b = bush({r, color: '#3f9a73', color2: '#57b98b'}); b.position.set(x, 0, z); scene.add(b); });
+// grey rain clouds
+[[-40, 34, -110, 14], [10, 40, -130, 18], [50, 30, -100, 13], [-15, 28, -90, 10]].forEach(([x, y, z, s]) => { const c = cloud({s, color: '#dde2f0'}); c.position.set(x, y, z); scene.add(c); });
+
+// ============================================================ RAIN ============================================================
+const NR = 2200, RAIN_V = 9.5, RAIN_H = 8.0;
+const rainM = new THREE.MeshBasicMaterial({color: '#f1f6ff', transparent: true, opacity: 0.6, depthWrite: false, fog: false});
+const rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.017, 0.44, 0.017), rainM, NR); rain.frustumCulled = false; rain.renderOrder = 5; scene.add(rain);
+const RB0 = [...Array(NR)].map((_, i) => [lerp(-5.5, 5.5, rnd(i * 3 + 1)), rnd(i * 3 + 2) * RAIN_H, lerp(-8, 6.5, rnd(i * 3 + 3))]);
+const RQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.1));
+const NRing = 70, ringM = new THREE.MeshBasicMaterial({color: '#eef3ff', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide});
+const rings = new THREE.InstancedMesh(new THREE.RingGeometry(0.82, 1, 20), ringM, NRing); rings.frustumCulled = false; scene.add(rings);
+const RING0 = [...Array(NRing)].map((_, i) => { const k = i < 30 ? PUDS[i % PUDS.length] : null; return k ? [k[0] + (rnd(i * 5) - 0.5) * k[2] * 0.7, k[1] + (rnd(i * 5 + 1) - 0.5) * k[3] * 0.7, 0.4 + rnd(i * 5 + 2) * 0.4, rnd(i * 5 + 3)] : [lerp(-4.5, 4.5, rnd(i * 5)), lerp(-6, 4.5, rnd(i * 5 + 1)), 0.4 + rnd(i * 5 + 2) * 0.4, rnd(i * 5 + 3)]; });
+const RQF = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+// umbrella shelter (world centre + radius of the open canopy; null when closed)
+let shelter = null;
+function rainAt(t) {
+  const cp = camera.position;
+  for (let i = 0; i < NR; i++) { const [x0, y0, z0] = RB0[i]; const y = (((y0 - RAIN_V * t) % RAIN_H) + RAIN_H) % RAIN_H, x = x0 + (y - 4) * 0.1, z = z0;
+    let s = 1; const dx = x - cp.x, dy = y - cp.y, dz = z - cp.z; if (dx * dx + dy * dy + dz * dz < 1.3) s = 0;
+    if (shelter && y < shelter.y + 0.05) { const ex = x - shelter.x, ez = z - shelter.z; if (ex * ex + ez * ez < shelter.r * shelter.r) s = 0; }
+    _S.set(s, s, s); _V.set(x, y, z); _M.compose(_V, RQ, _S); rain.setMatrixAt(i, _M); }
+  rain.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < NRing; i++) { const [x, z, per, ph] = RING0[i]; const q = ((t / per + ph) % 1); let s = q < 0.75 ? 0.04 + 0.2 * q : 0;
+    if (shelter) { const ex = x - shelter.x, ez = z - shelter.z; if (ex * ex + ez * ez < shelter.r * shelter.r) s = 0; }
+    _S.set(s, s, s); _V.set(x, 0.03, z); _M.compose(_V, RQF, _S); rings.setMatrixAt(i, _M); }
+  rings.instanceMatrix.needsUpdate = true;
+}
+
+// ============================================================ THE MAN ============================================================
+// office worker: tall, slick side parting, moustache, navy suit, red tie, white shirt, brown shoes + leather briefcase, big yellow umbrella
+const hero = makeActor(scene, {build: 'tall', skin: '#f1c19c', hair: '#2b2231', hairStyle: 'side', beard: 'moustache', top: 'jacket', shirt: '#33438a', detail: '#ffffff', tie: '#ff3d5e',
+  pants: '#33438a', shoes: '#5a3424', iris: '#3a7ed8', seed: 7});
+const HR = hero.dims.headR, HCY = HR * 0.94;
+const DRY = {shirt: new THREE.Color('#33438a'), pants: new THREE.Color('#33438a'), hair: new THREE.Color('#2b2231'), detail: new THREE.Color('#ffffff'), shoes: new THREE.Color('#5a3424')};
+const WETC = {shirt: new THREE.Color('#1f2858'), pants: new THREE.Color('#1f2858'), hair: new THREE.Color('#130f19'), detail: new THREE.Color('#b9cbe6'), shoes: new THREE.Color('#3a2016')};
+// yellow pocket square
+{ const T = hero.dims.neckY - hero.dims.hipY; const ps = mesh(new THREE.ConeGeometry(0.05, 0.07, 3), M('#ffc928'), -0.15, T * 0.74, 0.215, hero.spine, false); ps.rotation.set(0.2, 0, Math.PI); ps.scale.z = 0.4; }
+// hair: remember the volume blobs (they flatten when wet) + wet strands stuck to the forehead
+const HAIRB = hero.parts.hair.children.slice(1).map(m => ({m, sy: m.scale.y, y: m.position.y}));
+const STRANDS = [[-0.17, 0.1], [-0.06, -0.05], [0.07, 0.08], [0.18, -0.12]].map(([x, r]) => { const s = mesh(new THREE.CapsuleGeometry(0.022, 0.09, 4, 8), hero.mats.hair, x, HCY + HR * 0.78, HR * 0.7, hero.head, false); s.rotation.set(0.55, 0, r); return s; });
+const MOUS = hero.parts.moustache.children.map(m => ({m, rz: m.rotation.z}));
+// goldfish that arrives with the bucket of sky
+const fish = grp(hero.head); fish.position.set(0.05, HCY + HR * 0.98, 0.02);
+{ const fo = M('#ff8a3d'); const b = sph(0.065, fo, 0, 0, 0, fish, false, 16); b.scale.set(1.7, 1, 0.7); const tl = mesh(new THREE.ConeGeometry(0.06, 0.09, 4), fo, -0.14, 0, 0, fish, false); tl.rotation.z = -Math.PI / 2; tl.scale.z = 0.3;
+  const fin = mesh(new THREE.ConeGeometry(0.03, 0.05, 3), M('#ffb36b'), 0.0, 0.06, 0, fish, false); fin.scale.z = 0.3;
+  [-1, 1].forEach(s => { sph(0.02, M('#ffffff'), 0.07, 0.015, s * 0.04, fish, false, 10); sph(0.011, M('#151520'), 0.078, 0.017, s * 0.05, fish, false, 8); }); }
+// briefcase (left hand)
+const brief = grp(); { const lm = M('#8a4f2a'), dk = M('#6b3a1e'); mesh(RB(0.46, 0.33, 0.12, 0.03), lm, 0, -0.24, 0, brief); box(0.47, 0.025, 0.125, dk, 0, -0.14, 0, brief, false);
+  [-0.12, 0.12].forEach(x => box(0.05, 0.04, 0.02, M('#ffc928'), x, -0.14, 0.064, brief, false)); const hd = mesh(new THREE.TorusGeometry(0.06, 0.016, 6, 14, Math.PI), dk, 0, -0.07, 0, brief, false); }
+// ---------- the umbrella (origin = grip, +y = towards the tip)
+const UL = 1.2, RS = 0.88, TH = 0.42 * Math.PI;
+const umb = grp();
+const shaftM = M('#2b2540'), handM = M('#9a5730');
+cyl(0.017, 0.017, UL + 0.1, shaftM, 0, (UL + 0.1) / 2 - 0.1, 0, umb, true, 8);
+cyl(0.03, 0.03, 0.2, handM, 0, -0.05, 0, umb, true, 10);
+{ const hk = mesh(new THREE.TorusGeometry(0.07, 0.026, 8, 18, Math.PI), handM, 0.07, -0.15, 0, umb); hk.rotation.z = Math.PI; }
+mesh(new THREE.ConeGeometry(0.022, 0.13, 8), M('#ffc928'), 0, UL + 0.07, 0, umb, false);
+const canT = canvasTex(1024, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff0cf' : '#ffc21f'; g.fillRect(i * w / 8, 0, w / 8 + 1, h); }
+  g.fillStyle = '#e8a000'; g.fillRect(0, h - 18, w, 18); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, w, 26); });
+const canM = new THREE.MeshStandardMaterial({map: canT, side: THREE.DoubleSide, roughness: 1});
+const canG = grp(umb);
+mesh(new THREE.SphereGeometry(RS, 32, 10, 0, Math.PI * 2, 0, TH), canM, 0, 0, 0, canG, true);
+const RIMR = RS * Math.sin(TH), RIMY = RS * Math.cos(TH);
+const TIPS = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; TIPS.push(sph(0.025, M('#2b2540'), Math.cos(a) * RIMR, RIMY, Math.sin(a) * RIMR, canG, false, 8));
+  const rib = cyl(0.008, 0.008, 1, shaftM, 0, 0, 0, canG, false, 5); seg(rib, v3(0, RS * 0.97, 0), v3(Math.cos(a) * RIMR * 0.97, RIMY + 0.01, Math.sin(a) * RIMR * 0.97)); }
+// raindrops splashing on the canopy (local to canG) + drips off the rib tips (world)
+const NSP = 16, spl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({color: '#f4f8ff'}), NSP); spl.frustumCulled = false; canG.add(spl);
+const WATERM = new THREE.MeshStandardMaterial({color: '#8fd0ff', emissive: '#3aa0ff', emissiveIntensity: 0.28, roughness: 0.5, transparent: true, opacity: 0.82});
+const DROPG = new THREE.SphereGeometry(0.026, 8, 6);
+const mkDrops = n => [...Array(n)].map(() => { const d = new THREE.Mesh(DROPG, WATERM); d.visible = false; scene.add(d); return d; });
+const RIMD = mkDrops(8), TWIRLD = mkDrops(18), BODYD = mkDrops(16), SPLD = mkDrops(30);
+// the bucket of sky: falling water mass, a curtain around him, a crown on the ground, a nose stream
+const blob = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 16), WATERM); blob.visible = false; scene.add(blob);
+const curtain = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.75, 1, 24, 1, true), new THREE.MeshStandardMaterial({color: '#8fd0ff', emissive: '#3aa0ff', emissiveIntensity: 0.3, transparent: true, opacity: 0.55, side: THREE.DoubleSide, roughness: 0.5}));
+curtain.visible = false; scene.add(curtain);
+const crown = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 32), WATERM); crown.rotation.x = -Math.PI / 2; crown.visible = false; scene.add(crown);
+const stream = cyl(0.014, 0.01, 1, WATERM, 0, -50, 0, scene, false, 8);
+const fallShadow = mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({color: '#28305a', transparent: true, opacity: 0.0, depthWrite: false}), 0, 0.035, 0.1, scene, false); fallShadow.rotation.x = -Math.PI / 2;
+
+// ---------- pose helpers
+const headW = (d = 0) => { hero.root.updateMatrixWorld(true); return hero.head.localToWorld(v3(0, HCY + d, 0)); };
+const endW = (limb, d = -0.06) => { limb.end.updateMatrixWorld(true); return limb.end.localToWorld(v3(0, d, 0)); };
+const ZW0 = -1.7, STOP = S2 + 0.25;
+const heroZ = t => ZW0 * (1 - (1 - Math.pow(1 - clamp(t / STOP), 2)));
+const openK = t => t < T_CLOSE ? 1 : 1 - smooth(T_CLOSE, T_CLOSE + 0.2, t);
+const lowK = t => smooth(T_LOW, T_LOW + 0.3, t);
+const wetK = t => t < T_LOW ? 0 : t < T_CHOF ? 0.3 * smooth(T_LOW, T_CHOF, t) : 1;
+const twirl = t => t < S2 + 0.1 ? 0 : 9 * (t - S2 - 0.1) * (1 - 0.35 * smooth(S2 + 0.1, S3, t));
+const hitK = t => pulse(t - T_CHOF, 0.05, 5);
+function gaugeVal(t) { if (t < T_LOW) return 0; if (t < T_CHOF) return 24 * smooth(T_LOW, T_CHOF, t); const q = clamp((t - T_CHOF) / 0.32); return lerp(24, 100, easeOutBack(q)) + (q >= 1 ? 0.6 * Math.sin(t * 60) : 0); }
+let heroLook = null;
+function heroAt(t) {
+  const a = hero, f = a.face; a.root.visible = true; a.root.position.set(0, 0, heroZ(t)); a.root.rotation.y = 0;
+  const stop = smooth(STOP - 0.45, STOP, t), wet = wetK(t), hit = hitK(t), op = openK(t), lo = lowK(t);
+  if (stop < 1) a.walk(t, {speed: 1.75, amp: 1 - stop}); else a.stand(t);
+  // proud chest in S2, slump when soaked
+  const proud = t >= S2 - 0.1 && t < T_CLOSE + 0.1 ? smooth(S2 - 0.1, S2 + 0.25, t) : 0;
+  a.spine.rotation.x -= 0.1 * proud; a.root.position.y += 0.03 * proud * Math.abs(Math.sin(t * 9));
+  a.spine.rotation.x += 0.1 * wet * (t > T_CHOF ? 1 : 0); a.squash(-0.17 * hit);
+  if (t > T_CHOF) { a.spine.rotation.z += 0.012 * Math.sin(t * 38) * Math.exp(-(t - T_CHOF) * 1.5); }       // shiver
+  // right arm: the umbrella overhead, then lowered to his side like a cane
+  a.root.updateMatrixWorld(true);
+  const gUp = a.root.localToWorld(v3(0.36, 1.6 + 0.04 * proud * Math.sin(t * 9), 0.36)), gLow = a.root.localToWorld(v3(0.44, 1.05, 0.12));
+  a.armR.reach(gUp.clone().lerp(gLow, lo)); a.handR.pose('grip');
+  // left arm: the briefcase, hanging (slight swing while he walks)
+  const sw = Math.sin(t * 1.75 * Math.PI) * (1 - stop);
+  a.armL.fk(0.08 + 0.25 * sw - 0.15 * hit, -0.1 - 0.1 * hit, 0.12); a.handL.pose('grip');
+  // umbrella
+  const hp = endW(a.armR, -0.07); umb.position.copy(hp);
+  umb.rotation.set(-0.06 * (1 - lo), 0, lerp(0.15, -(Math.PI - 0.62), lo) + 0.02 * Math.sin(t * 3));
+  const sxz = lerp(0.13, 1, op), sy = lerp(1.65, 0.5, op); canG.scale.set(sxz, sy, sxz); canG.position.y = UL - RS * sy; canG.rotation.y = twirl(t);
+  umb.updateMatrixWorld(true);
+  shelter = op > 0.6 ? (() => { const c = canG.localToWorld(v3(0, RIMY, 0)); return {x: c.x, z: c.z, y: c.y, r: RIMR * sxz * 0.98}; })() : null;
+  // briefcase
+  const lh = endW(a.armL, -0.04); brief.position.copy(lh); brief.rotation.set(0, 0, 0.1 * sw);
+  // wet: colours, hair, moustache, strands, puddle
+  ['shirt', 'pants', 'hair', 'detail', 'shoes'].forEach(k => a.mats[k].color.lerpColors(DRY[k], WETC[k], wet));
+  HAIRB.forEach(({m, sy: s0, y}) => { m.scale.y = s0 * lerp(1, 0.45, wet); m.position.y = y - 0.05 * wet; });
+  STRANDS.forEach((s, i) => { s.visible = wet > 0.5; s.scale.setScalar(clamp((wet - 0.5) * 2)); });
+  MOUS.forEach(({m, rz}) => { m.rotation.z = rz - Math.sign(rz) * 0.55 * wet; });
+  const pk = t < T_CHOF ? 0.35 * wet : 0.35 + 0.65 * (1 - Math.exp(-(t - T_CHOF) * 3.5)); const pr = lerp(0.0, 1.25, pk); myPud.visible = pr > 0.05; myPud.scale.set(pr, pr, 1);
+  // fish (arrives with the water)
+  fish.visible = t >= T_CHOF; if (fish.visible) { const q = t - T_CHOF, hop = Math.abs(Math.sin(q * 11)) * 0.05 * (0.6 + 0.4 * Math.sin(q * 3));
+    fish.position.set(0.04, HCY + HR * 0.95 + hop, 0.03); fish.rotation.set(0.5 * Math.sin(q * 23), 0.3, 0.25 + 0.5 * Math.sin(q * 17)); }
+  // ---------- face
+  if (t < S2) {                       // whistling, delighted, dry
+    a.lookAt(heroLook || camera.position, 0.45); f.set('whistle', 0.8, 'joy'); f.tweak({lookX: 0, lookY: 0});
+  } else if (t < T_CLOSE) {           // smug: "see? dry"
+    a.lookAt(camera.position, 0.6); f.set('smug', 0.9, 'joy'); f.tweak({lookX: 0.05, lidU: 0.3});
+  } else if (t < T_LOW + 0.25) {      // the experiment: determined, snap
+    a.lookAt(camera.position, 0.6); f.set('determined', 0.9); f.tweak({lookX: 0});
+  } else if (t < T_CHOF) {            // rain on him... then he looks up: something big is coming
+    const up = smooth(T_FALL - 0.12, T_FALL + 0.08, t); a.lookAt(camera.position.clone().lerp(headW(3), up), 0.55 + 0.2 * up);
+    f.set('fear', up, 'surprise'); f.tweak({lookY: 0.7 * up});
+  } else if (t < S4) {                // deadpan, soaked
+    a.lookAt(camera.position, 0.5); f.set({lidU: 0.5, lidL: 0.1, browY: -0.05, browR: -0.15, mCurve: -0.25, mW: 0.6, mOpen: 0.0}, 1, 'neutral');
+    if (hit > 0.2) f.set({lidU: 1, browY: 0.6, mOpen: 0.5, mW: 0.5, mCurve: -0.3}, hit, {...f.P});
+  } else {                            // the big discovery: amazed, rays
+    a.lookAt(camera.position, 0.55); f.set('surprise', 1); f.tweak({mOpen: 0.55 + 0.1 * Math.sin(t * 7), mW: 0.38, eyeS: 1.22});
+  }
+  f.anim(t + 1.0); // blinks at ~2.0 / 5.1 s; never in the hook (0-0.6 s) nor in its slow replay
+}
+// rim drips, twirl spray, body drips, splash
+function dropsAt(t) {
+  const op = openK(t);
+  RIMD.forEach((d, i) => { d.visible = false; if (op < 0.9) return; const ph = ((t + i * 0.137) % 0.42); TIPS[i].updateMatrixWorld(true); const p = TIPS[i].getWorldPosition(_V); d.position.set(p.x, p.y - 0.03 - 4.9 * ph * ph, p.z); d.scale.set(0.8, 1.5, 0.8); d.visible = d.position.y > 0.05; });
+  TWIRLD.forEach((d, i) => { d.visible = false; const te = S2 + 0.15 + i * 0.035, q = t - te; if (q < 0 || q > 0.7 || op < 0.9) return; const a = twirl(te) + i * 2.1, r = RIMR;
+    canG.updateMatrixWorld(true); const c = canG.localToWorld(v3(0, RIMY, 0)); const dir = v3(Math.cos(-a), 0, Math.sin(-a)), tan = v3(-dir.z, 0, dir.x);
+    d.position.set(c.x + dir.x * r + (dir.x * 1.1 + tan.x * 2.4) * q, c.y + 0.8 * q - 4.9 * q * q, c.z + dir.z * r + (dir.z * 1.1 + tan.z * 2.4) * q); d.scale.setScalar(0.9); d.visible = d.position.y > 0.05; });
+  // body drips (from T_LOW, faster when soaked)
+  const wet = wetK(t);
+  if (wet > 0.05) { hero.root.updateMatrixWorld(true);
+    const SRC = [[hero.head, v3(0, HCY - 0.04, HR * 1.08), 0.28], [hero.head, v3(0, HCY - HR * 0.86, HR * 0.5), 0.41], [hero.head, v3(-0.12, HCY - 0.16, HR * 0.86), 0.47], [hero.head, v3(0.12, HCY - 0.16, HR * 0.86), 0.36],
+      [hero.armL.end, v3(0, -0.02, 0), 0.33], [hero.armR.end, v3(0, -0.02, 0), 0.39], [hero.spine, v3(-0.16, 0.05, 0.2), 0.44], [hero.spine, v3(0.16, 0.05, 0.2), 0.31], [hero.spine, v3(0, 0.03, 0.24), 0.5],
+      [brief, v3(-0.2, -0.41, 0), 0.35], [brief, v3(0.2, -0.41, 0), 0.43], [hero.legL.end, v3(0, 0.05, 0.12), 0.52], [hero.legR.end, v3(0, 0.05, 0.12), 0.46], [hero.head, v3(-HR * 0.9, HCY - 0.1, 0.05), 0.38], [hero.head, v3(HR * 0.9, HCY - 0.1, 0.05), 0.42], [umb, v3(0, UL + 0.1, 0), 0.3]];
+    BODYD.forEach((d, i) => { const [obj, loc, per] = SRC[i]; const rate = wet < 1 ? per * 1.6 : per; const ph = ((t + rnd(i) * 2) % rate); const p = obj.localToWorld(loc.clone());
+      d.position.set(p.x, p.y - 4.9 * ph * ph, p.z); d.scale.set(0.9, 1.5, 0.9); d.visible = d.position.y > 0.05 && (wet >= 1 || rnd(i + 9) < wet * 2.5); });
+  } else BODYD.forEach(d => d.visible = false);
+  // nose stream (pours while soaked)
+  if (t > T_CHOF + 0.05) { const a0 = hero.head.localToWorld(v3(0, HCY - 0.035, HR * 1.12)), a1 = a0.clone().add(v3(0.01 * Math.sin(t * 13), -0.2 - 0.03 * Math.sin(t * 9), 0.05)); seg(stream, a0, a1); } else stream.position.y = -50;
+  // the bucket of sky
+  blob.visible = t >= T_FALL && t < T_CHOF; if (blob.visible) { const q = (t - T_FALL) / (T_CHOF - T_FALL), hp = headW(); blob.position.set(hp.x, lerp(7.5, hp.y + HR + 0.55, q * q), hp.z + 0.05); blob.scale.set(1.15 - 0.15 * q, 1.35 + 0.4 * q, 1.15 - 0.15 * q); }
+  fallShadow.material.opacity = t >= T_FALL - 0.2 && t < T_CHOF + 0.1 ? 0.35 * smooth(T_FALL - 0.2, T_CHOF, t) : 0; fallShadow.scale.setScalar(0.5 + 0.6 * smooth(T_FALL - 0.2, T_CHOF, t)); fallShadow.position.z = heroZ(t) + 0.1;
+  const q = t - T_CHOF;
+  curtain.visible = q >= 0 && q < 0.24; if (curtain.visible) { const top = lerp(2.75, 0.15, q / 0.24); curtain.scale.set(1 + q, top, 1 + q); curtain.position.set(0, top / 2, 0.05); }
+  crown.visible = q >= 0 && q < 0.45; if (crown.visible) { const k = q / 0.45; crown.scale.set(0.5 + 1.2 * k, 0.5 + 1.2 * k, 1.2 * (1 - k)); crown.position.set(0, 0.06, 0.05); }
+  SPLD.forEach((d, i) => { d.visible = false; if (q < 0 || q > 0.85) return; const a = i / 30 * Math.PI * 2 + rnd(i) * 0.3, sp = 1.6 + rnd(i + 3) * 2.2, up = 1.8 + rnd(i + 7) * 2.6, y0 = 0.4 + rnd(i + 11) * 1.9;
+    d.position.set(Math.cos(a) * (0.35 + sp * q), y0 + up * q - 4.9 * q * q, 0.05 + Math.sin(a) * (0.35 + sp * q)); d.scale.setScalar(1.3 + rnd(i) * 1.6); d.visible = d.position.y > 0.03; });
+  // drops splashing on the canopy
+  for (let i = 0; i < NSP; i++) { const ph = (t * 4.2 + rnd(i * 3)) % 1, a = rnd(i * 7 + Math.floor(t * 4.2 + rnd(i * 3))) * Math.PI * 2, th = 0.2 + 0.85 * rnd(i * 11 + Math.floor(t * 4.2 + rnd(i * 3))) * TH;
+    const s = op > 0.9 && ph < 0.5 ? Math.sin(ph / 0.5 * Math.PI) : 0; _V.set(Math.sin(th) * Math.cos(a) * RS * 1.01, Math.cos(th) * RS * 1.01, Math.sin(th) * Math.sin(a) * RS * 1.01); _S.set(s, s * 2, s); _M.compose(_V, _Q.identity(), _S); spl.setMatrixAt(i, _M); }
+  spl.instanceMatrix.needsUpdate = true;
+}
+
+const L = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['¿Sabías que', 0, 1]],
+  [['si llevas', 2, 3], ['PARAGUAS,', 4, 4, Y]],
+  [['te mojas', 5, 6], ['MENOS', 7, 7, C]],
+  [['que si', 8, 9], ['NO', 10, 10, P], ['lo llevas?', 11, 12]],
+  [['Sígueme', 13, 13, Y], ['para más', 14, 15]],
+  [['DATOS RAROS.', 16, 17, GR]],
+], ws);
+const capEl = document.getElementById('cap');
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ DRAW ============================================================
+let shot = 0;
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0; heroLook = null;
+  let cp, lk, f = 42, shake = 0;
+  heroAt(t); dropsAt(t);
+  const z = heroZ(t);
+  if (t < S2) { // ---------------- S1 HOOK: wide, he walks towards us, dry under the yellow umbrella, rain all around ----------------
+    shot = 1; const k = t / S2; cp = [lerp(1.05, 0.95, k), 1.45, z + lerp(6.9, 6.5, k)]; lk = [0.05, 1.8, z - 0.2]; f = 40; sunAt(v3(0, 1.5, z), 7);
+  } else if (t < S3) { // ---------------- S2: 3/4 medium, he stops, smug, twirls it (spray off the rim) ----------------
+    shot = 2; const k = (t - S2) / (S3 - S2); cp = [lerp(2.15, 1.95, k), 1.3, lerp(4.25, 3.95, k)]; lk = [0.15, 1.95, 0]; f = 44; sunAt(v3(0, 1.5, 0), 6);
+  } else if (t < S3b) { // ---------------- S3: frontal, low: he snaps it shut, lowers it; rain on him; the bucket of sky ----------------
+    shot = 3; const k = (t - S3) / (S3b - S3); cp = [-0.45, 1.25, lerp(5.3, 4.7, k)]; lk = [0, lerp(2.05, 2.25, smooth(T_FALL - 0.3, T_FALL, t)), 0]; f = 46; sunAt(v3(0, 1.5, 0), 6);
+    shake = t > T_CHOF ? 0.1 * Math.exp(-(t - T_CHOF) * 6) : 0;
+  } else if (t < S4) { // ---------------- S3b: drenched, deadpan, full figure from the other side: puddle, fish, nose stream ----------------
+    shot = 4; const k = (t - S3b) / (S4 - S3b); cp = [lerp(-1.6, -1.45, k), 1.25, lerp(3.75, 3.55, k)]; lk = [0.05, 1.42, 0]; f = 44; sunAt(v3(0, 1.5, 0), 6);
+  } else { // ---------------- S4: CU, amazed discovery, rays, dripping; CTA ----------------
+    shot = 5; const k = (t - S4) / (RE - S4), hp = headW(); const d = lerp(3.35, 3.0, smooth(0, 1, k));
+    cp = [hp.x + 0.32, hp.y + 0.02, hp.z + d]; lk = [hp.x + 0.02, hp.y + 0.12, hp.z]; f = 38; sunAt(hp, 4);
+  }
+  fov(f); setCam(camera, cp, lk, shake, t);
+  rainAt(t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.1) return; const a = 1 - q / 0.1; fx.save(); fx.globalAlpha = 0.45 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#e3ecff'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(26,30,70,.34)'); g.addColorStop(0.65, 'rgba(26,30,70,.1)'); g.addColorStop(1, 'rgba(26,30,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+function pop(t, t0, x, y, text, {size = 92, fill = '#ffffff', burst = '#ff4f8b', dur = 0.5, rot = -0.12} = {}) { const q = t - t0; if (q < 0 || q > dur) return; const s = easeOutBack(clamp(q / 0.12)) * clamp((dur - q) / 0.12);
+  fx.save(); fx.translate(clamp(x, 190, W - 190), clamp(y, 440, H - 440)); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(text).width;
+  fx.beginPath(); const n = 12; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? 0.62 : 0.9; fx.lineTo(Math.cos(a) * (w * 0.5 + 40) * r * 1.25, Math.sin(a) * (size * 0.9) * r * 1.25); } fx.closePath();
+  fx.fillStyle = burst; fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#1a1a2e'; fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = 14; fx.strokeText(text, 0, 6); fx.fillStyle = fill; fx.fillText(text, 0, 6); fx.restore(); }
+// «MOJADO» gauge (bottom left, like a speedometer)
+function gauge(t, x, y, r) {
+  const v = gaugeVal(t), hot = v > 95; const sh = hot ? 3 * Math.sin(t * 70) : 0;
+  fx.save(); fx.translate(x + sh, y);
+  if (hot) { fx.beginPath(); fx.arc(0, 0, r + 16 + 6 * Math.sin(t * 18), 0, 7); fx.fillStyle = 'rgba(255,77,94,.35)'; fx.fill(); }
+  fx.beginPath(); fx.arc(0, 0, r, 0, 7); fx.fillStyle = '#171a45'; fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#ffffff'; fx.stroke();
+  const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
+  [[0, 0.45, '#3fe08a'], [0.45, 0.72, '#ffc928'], [0.72, 1, '#ff4d5e']].forEach(([p, q, c]) => { fx.beginPath(); fx.arc(0, 0, r * 0.76, a0 + (a1 - a0) * p, a0 + (a1 - a0) * q); fx.lineWidth = r * 0.15; fx.strokeStyle = c; fx.stroke(); });
+  fx.strokeStyle = '#ffffff'; fx.lineWidth = 4; for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; fx.beginPath(); fx.moveTo(Math.cos(a) * r * 0.56, Math.sin(a) * r * 0.56); fx.lineTo(Math.cos(a) * r * (i % 5 ? 0.62 : 0.66), Math.sin(a) * r * (i % 5 ? 0.62 : 0.66)); fx.stroke(); }
+  const a = a0 + (a1 - a0) * clamp(v / 100, 0, 1.03); fx.save(); fx.rotate(a); fx.beginPath(); fx.moveTo(-r * 0.1, -r * 0.05); fx.lineTo(r * 0.74, 0); fx.lineTo(-r * 0.1, r * 0.05); fx.closePath(); fx.fillStyle = '#ff3d5e'; fx.fill(); fx.lineWidth = 3; fx.strokeStyle = '#ffffff'; fx.stroke(); fx.restore();
+  fx.beginPath(); fx.arc(0, 0, r * 0.1, 0, 7); fx.fillStyle = '#ffffff'; fx.fill();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.font = `800 ${Math.round(r * 0.42)}px B`; fx.fillStyle = hot ? '#ff6b7a' : '#ffffff'; fx.fillText(`${Math.round(clamp(v, 0, 100))}%`, 0, r * 0.4);
+  fx.font = `800 ${Math.round(r * 0.15)}px B`; fx.fillStyle = '#9fd3ff'; fx.fillText('MOJADO', 0, r * 0.7);
+  fx.restore();
+}
+// white tag with an arrow to a 3D point (the obvious label)
+function tag(t, t0, t1, text, lx, ly, target) { const q = t - t0; if (q < 0 || t > t1) return; const [tx, ty, tz] = proj(target); if (tz > 1) return; const s = easeOutBack(clamp(q / 0.18)) * clamp((t1 - t) / 0.1);
+  fx.save(); fx.globalAlpha = clamp(q / 0.1) * clamp((t1 - t) / 0.1); const mx = (lx + tx) / 2 + (ty - ly) * 0.25, my = (ly + ty) / 2 - (tx - lx) * 0.25, k = clamp((q - 0.05) / 0.2);
+  const ex = lerp(lx, tx, k) * 0 + tx, ey = ty; fx.strokeStyle = '#ffffff'; fx.lineWidth = 8; fx.lineCap = 'round'; fx.beginPath(); fx.moveTo(lx, ly); fx.quadraticCurveTo(mx, my, lerp(lx, ex, 1) , lerp(ly, ey, 1)); fx.setLineDash([]); fx.globalAlpha *= k; fx.stroke();
+  const ang = Math.atan2(ey - my, ex - mx); fx.fillStyle = '#ffffff'; fx.beginPath(); fx.moveTo(ex, ey); fx.lineTo(ex - Math.cos(ang - 0.45) * 34, ey - Math.sin(ang - 0.45) * 34); fx.lineTo(ex - Math.cos(ang + 0.45) * 34, ey - Math.sin(ang + 0.45) * 34); fx.closePath(); fx.fill(); fx.restore();
+  fx.save(); fx.translate(lx, ly); fx.rotate(-0.05); fx.scale(s, s); fx.font = '800 66px B'; const w = fx.measureText(text).width + 60;
+  fx.fillStyle = '#ffffff'; fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 8; crr(fx, -w / 2, -48, w, 96, 24); fx.fill(); fx.stroke(); fx.fillStyle = '#1a1a2e'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(text, 0, 4); fx.restore(); }
+// yellow "discovery" rays around the head
+function rays(t, t0) { const q = t - t0; if (q < 0) return; const hp = headW(0.04), [x, y] = proj(hp), [, yt] = proj(hp.clone().add(v3(0, HR, 0))); const r = Math.abs(y - yt) * 1.22, s = easeOutBack(clamp(q / 0.2));
+  fx.save(); fx.translate(x, y); fx.lineCap = 'round';
+  for (let i = 0; i < 11; i++) { const a = -Math.PI * 0.98 + i * Math.PI * 0.96 / 10, len = (58 + 22 * Math.sin(t * 16 + i * 1.7)) * s, r0 = r + 10 + 12 * Math.sin(t * 9 + i);
+    if (Math.abs(a + Math.PI / 2) < 0.2) continue;       // keep the top clear (fish + CTA)
+    fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 20; fx.beginPath(); fx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); fx.lineTo(Math.cos(a) * (r0 + len), Math.sin(a) * (r0 + len)); fx.stroke();
+    fx.strokeStyle = '#ffd21a'; fx.lineWidth = 12; fx.stroke(); }
+  fx.restore(); }
+function fallLines(t) { if (t < T_FALL || t > T_CHOF) return; const j = Math.floor(t * 30); fx.save(); fx.strokeStyle = 'rgba(255,255,255,.55)'; fx.lineCap = 'round';
+  for (let i = 0; i < 22; i++) { const x = 120 + rnd(i * 3 + j) * 840, y = 380 + rnd(i * 7 + j) * 600, l = 120 + rnd(i) * 180; fx.lineWidth = 4 + (i % 3) * 2; fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x, y + l); fx.stroke(); } fx.restore(); }
+function overlays(t) {
+  topShade(); fallLines(t);
+  whip(t - S2, 1); whip(t - S3, -1); whip(t - S3b, 1); whip(t - S4, -1);
+  // the obvious labels
+  if (shot === 1) { umb.updateMatrixWorld(true); tag(t, ws(4) - 0.04, S2, 'PARAGUAS', 830, 820, canG.localToWorld(v3(RIMR * 0.62, RIMY + 0.08, RIMR * 0.55))); }
+  if (shot === 4) tag(t, S3b + 0.06, S4, 'AGUA', 300, 660, hero.head.localToWorld(v3(0, HCY - 0.1, HR * 1.12)).add(v3(0.02, -0.12, 0.05)));
+  // snap shut + the bucket of sky
+  if (shot === 3) { umb.updateMatrixWorld(true); const [x, y] = proj(umb.localToWorld(v3(0, UL, 0))); pop(t, T_CLOSE + 0.12, x + 230, y + 40, '¡CLIC!', {size: 70, burst: '#ffc928', dur: 0.4, rot: 0.1});
+    const [hx, hy] = proj(headW()); pop(t, T_CHOF, hx - 20, hy - 420, '¡CHOF!', {size: 118, burst: '#4fd3ff', fill: '#ffffff', dur: 0.62, rot: -0.1}); }
+  if (shot === 5) rays(t, S4);
+  // gauge (pinned at 100 % from the CHOF on)
+  if (shot === 5) gauge(t, 175, 1365, 112); else gauge(t, 205, 1330, 135);
+  ctaBanner(fx, t, CTA0, RE - 0.02, 'Sígueme para más datos raros');
+}
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+const U = t => t >= RE ? (t - RE) * 0.4 : t;
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(U(t), e), labeler: L, draw: t => draw2(U(t)),
+  after: t => { overlays(U(t)); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  // beds: pizzicato + steady rain under everything (rain <= 0.12, bed <= 0.1)
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.08, trim: END, fadeOut: [END - 0.45, 0.45]},
+  {f: 'sfx/rain.mp3', t: 0.0, v: 0.1, trim: END, fadeOut: [END - 0.3, 0.3]},
+  // rain drumming on the canopy until it snaps shut (<= 0.12 in the first second)
+  {f: 'sfx/drum.mp3', t: 0.0, v: 0.1, trim: 1.7, fadeOut: [1.55, 0.15]},
+  {f: 'sfx/drum.mp3', t: 1.6, v: 0.11, skip: 0.1, trim: T_CLOSE + 0.12 - 1.6, fadeOut: [T_CLOSE - 1.65, 0.15]},
+  // snap shut (voice speaking: <= 0.3)
+  {f: 'sfx/snap.mp3', t: T_CLOSE + 0.06, v: 0.26},
+  // ¡CHOF! in the gap between the lines, then the needle and the drips
+  {f: 'sfx/chof.mp3', t: T_CHOF - 0.02, v: 0.55, trim: 1.0, fadeOut: [0.6, 0.4]},
+  {f: 'sfx/gauge.mp3', t: T_CHOF + 0.1, v: 0.28, trim: 0.8, fadeOut: [0.5, 0.3]},
+  {f: 'sfx/drip.mp3', t: S3b + 0.04, v: 0.24, trim: 1.1, fadeOut: [0.75, 0.35]},
+  {f: 'sfx/flop.mp3', t: S3b + 0.36, v: 0.3, trim: 0.5, fadeOut: [0.35, 0.15]},
+  // after the last word: the fish again; the umbrella reopens into the loop with its drumming
+  {f: 'sfx/flop.mp3', t: we(17) + 0.04, v: 0.18, trim: 0.4, fadeOut: [0.25, 0.15]},
+  {f: 'sfx/snap.mp3', t: RE - 0.04, v: 0.14, trim: 0.4, fadeOut: [0.25, 0.15]},
+  {f: 'sfx/drum.mp3', t: RE, v: 0.1, trim: END - RE, fadeOut: [END - RE - 0.12, 0.12]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
