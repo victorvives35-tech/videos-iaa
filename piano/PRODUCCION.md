@@ -238,7 +238,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Tanda del 19-dic-2026** (el usuario: «no me preguntes las ideas»; elige Claude):
   - `paraguas` (#134) «El paraguas» — obviedad: «¿Sabías que si llevas paraguas, te mojas menos que si no lo llevas?»; medidor «MOJADO %» que sube al cerrarlo. — ENTREGADO (19-dic, 6,8 s, 6 planos)
   - `wifi` (#135) «El wifi lento» — instrucciones absurdas: la mayoría reinicia el router; esto es un error; tejado, antena de perchas, vecinos sin Netflix, mudar la casa al lado del repetidor; finalmente carga… y es un anuncio de 30 s. — ENTREGADO
-  - `chichen` (#136) «La palmada en Chichén Itzá» — básico «te mueres» + lugar del mundo: la palmada devuelve un eco de quetzal (dato real), en el equinoccio baja la serpiente de Kukulkán por los 91 escalones y te traga. — EN CURSO
+  - `chichen` (#136) «La palmada en Chichén Itzá» — básico «te mueres» + lugar del mundo: la palmada devuelve un eco de quetzal (dato real), en el equinoccio baja la serpiente de Kukulkán por los 91 escalones y te traga. — ENTREGADO
   - `unviaje` (#137) «En un solo viaje» — parodia de retransmisión deportiva: subir 14 bolsas de la compra en un solo viaje (37 kg, 4 pisos sin ascensor); en la puerta, las llaves están en el bolsillo. — EN CURSO
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
