@@ -10629,7 +10629,761 @@ def score_padre():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre}
+# ---------------------------------------------------------------- dientes: the pirate with the gold teeth (2002-2017)
+# Everything here is our own: no theme from any film, no song from any ride. The pirate's saloma is an A-dorian swagger.
+DI_BEAT = 2.56 / 6   # 140.625 bpm: "Disney" (0.15 s) on a downbeat, "hundiendo" (2.71) and "eses" (9.55) on beat 3
+_ACC = {}
+
+
+def bend(x, fn):
+    """x resampled along a pitch curve: fn(u) semitones for u = 0..1 over the input (a tipsy fiddle, a sinking tuba)"""
+    n = len(x)
+    idx = np.cumsum(2 ** (fn(np.linspace(0, 1, n)) / 12))
+    idx = idx[idx < n - 1]
+    i0 = idx.astype(int)
+    fr = idx - i0
+    return x[i0] * (1 - fr) + x[i0 + 1] * fr
+
+
+def acc_note(m, dur):
+    """one accordion note, cached (the same note and length is rendered once)"""
+    k = (m, round(dur, 3))
+    if k not in _ACC:
+        _ACC[k] = accordion(m, dur)
+    return _ACC[k]
+
+
+def acc_chord(ms, dur, bellows=0.0):
+    """an accordion chord; bellows > 0 gives it a slow squeeze (it swells and sags with the bellows)"""
+    n = min(len(acc_note(m, dur)) for m in ms)
+    x = norm(sum(acc_note(m, dur)[:n] for m in ms))
+    if bellows:
+        t = np.arange(len(x)) / SR
+        x = x * (1 - bellows + bellows * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 1.5)
+    return x
+
+
+def tipsy(m, dur, depth=1.2, rate=3.5, fall=-4.0):
+    """a fiddle note that staggers: its pitch sways from side to side and then slumps (the pirate's zigzag)"""
+    return bend(fiddle(m, dur), lambda u: depth * np.sin(2 * np.pi * rate * dur * u) * (0.4 + 0.6 * u) + fall * smooth((u - 0.55) / 0.45))
+
+
+def wah(m, dur, fall=0.0):
+    """a plunger-muted trombone note: it opens ("wah"), wobbles and, with fall (semitones), sags at the end"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = mtof(m) * 2 ** (fall * smooth((t / dur - 0.45) / 0.55) / 12) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * t) * smooth((t - 0.2) / 0.2))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    cut = 300 + 1500 * smooth(t / 0.15) * (1 - 0.5 * smooth((t / dur - 0.6) / 0.4))
+    x = sum(np.sin(k * ph) / k / np.sqrt(1 + (k * f / cut) ** 4) for k in range(1, 20))
+    return norm(x) * ar(n, 0.02, 0.1)
+
+
+def tame_peaks(x, ceil, release=0.03):
+    """a gentle look-ahead peak limiter for a music bus (2 ms blocks): drum transients that stick out more than ceil are
+    pulled down to it, so the peak normalisation of the bed doesn't scale the whole score down for one kick and crash"""
+    blk = int(0.002 * SR)
+    nb = len(x) // blk + 1
+    pk = np.concatenate([np.abs(x), np.zeros(nb * blk - len(x))]).reshape(nb, blk).max(axis=1)
+    g = np.minimum(1.0, ceil / (pk + 1e-9))
+    g = np.min([np.roll(g, d) for d in range(-3, 4)], axis=0)
+    out, y = np.empty_like(g), 1.0
+    for k, v in enumerate(g):  # instant attack (the look-ahead already dipped), release ~2 ms / release
+        y = v if v < y else y + (0.002 / release) * (v - y)
+        out[k] = y
+    return x * np.interp(np.arange(len(x)), np.arange(nb) * blk + blk / 2, out)
+
+
+def castanet():
+    n = int(0.06 * SR)
+    t = np.arange(n) / SR
+    return norm(np.sin(2 * np.pi * 2300 * t) * np.exp(-t * 170) + filt(rng.standard_normal(n), lo=1500, hi=7000) * np.exp(-t * 220) * 0.7)
+
+
+def satbeep():
+    """a 2002 satellite phone connecting: two short buzzy electronic beeps"""
+    n = int(0.1 * SR)
+    t = np.arange(n) / SR
+    b = filt(np.sin(2 * np.pi * 1650 * t) + 0.35 * np.sign(np.sin(2 * np.pi * 1650 * t)), hi=4500) * ar(n, 0.003, 0.012)
+    out = np.zeros(int(0.35 * SR))
+    place(out, b, 0.0)
+    place(out, b, 0.16)
+    return norm(out)
+
+
+def build_saloma(major=False):
+    """the pirate's own saloma, a swaggering 4/4 sea shanty at 140.6 bpm with swung eighths. Minor: A dorian
+    (Am | G | D | E7); major (the premiere and the Oscars): A | D | A | E7 with a trumpet on the tune, horns, timpani and
+    a glockenspiel. A bass drum on 1 and 3, the snare on 2 and 4 with a swung ghost, a plucked double bass (root, fifth and
+    a lead-in), the accordion's 'pah' chords on 2 and 4, the tune on the accordion and an octave up on the fiddle, a
+    pizzicato answer off the beat, a shaker"""
+    beat = DI_BEAT
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Ls = int(loop * SR)
+    sw = beat * 0.16
+    if major:
+        prog = ["A", "D", "A", "E7"]
+        mel = [[64, 69, _, 71, 73, _, 71, 69], [66, _, 62, _, 66, 69, 74, _], [76, _, 73, 71, 69, _, 73, _], [74, _, 71, _, 68, _, 64, _]]
+        bassl = [(45, 40, 37), (38, 45, 44), (45, 40, 39), (40, 47, 44)]
+    else:
+        prog = ["Am", "G", "D", "E7"]
+        mel = [[64, 69, _, 71, 72, _, 71, 69], [67, _, 62, _, 67, 69, 71, _], [74, _, 72, 71, 69, _, 66, _], [68, _, 71, _, 64, _, _, _]]
+        bassl = [(45, 40, 44), (43, 38, 37), (38, 45, 39), (40, 47, 44)]
+    chord = {"Am": [57, 60, 64], "G": [55, 59, 62], "D": [54, 57, 62], "E7": [56, 59, 62, 64], "A": [57, 61, 64]}
+    keys = ["kick", "snare", "bass", "acc", "accm", "fid", "pizz", "shk", "cym"] + (["tpt", "hn", "timp", "glk"] if major else [])
+    st = {k: np.zeros(Ls + 3 * SR) for k in keys}
+    bs = lambda m, d: fade_out(pitch(S["bass"], m - BASE["bass"])[: int(d * SR)], 0.06)
+    pz = lambda m: fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.14 * SR)], 0.04)
+    for b in range(bars):
+        t0 = b * bar
+        ch = chord[prog[b]]
+        r, f5, lead = bassl[b]
+        for bi in range(4):
+            tb = t0 + bi * beat
+            if bi % 2 == 0:
+                place(st["kick"], KICK, tb, 0.9 if bi == 0 else 0.75)
+                place(st["bass"], bs(r if bi == 0 else f5, beat * 0.9), tb, 0.9 if bi == 0 else 0.75)
+            else:
+                place(st["snare"], SN, tb, 0.7)
+                place(st["acc"], acc_chord(ch, beat * 0.55), tb, 0.6)
+        place(st["bass"], bs(lead, beat * 0.4), t0 + 3.5 * beat + sw, 0.55)
+        place(st["snare"], SN, t0 + 2.5 * beat + sw, 0.18)
+        for e in range(8):
+            te = t0 + e * beat / 2 + (sw if e % 2 else 0)
+            place(st["shk"], shaker_tick(1.0 if e % 2 else 0.6), te, 0.5)
+            if e % 2:
+                place(st["pizz"], pz(ch[(e // 2) % len(ch)] + 12), te, 0.5)
+        notes = [(e, m) for e, m in enumerate(mel[b]) if m is not None]
+        for i, (e, m) in enumerate(notes):
+            te = t0 + e * beat / 2 + (sw if e % 2 else 0)
+            d = ((notes[i + 1][0] if i + 1 < len(notes) else 8) - e) * beat / 2
+            place(st["accm"], acc_note(m, d * 0.92), te, 0.7 if e % 2 == 0 else 0.6)
+            place(st["fid"], fiddle(m + 12, d * 0.88), te, 0.55 if e % 2 == 0 else 0.45)
+            if major:
+                place(st["tpt"], brass([m], d * 0.85, bright=0.9), te, 0.6)
+                if i == 0:
+                    place(st["glk"], glock(m + 24), te, 0.3)
+        if major:
+            place(st["hn"], brass([c - 12 for c in ch], bar * 0.9, bright=0.5), t0, 0.5)
+            place(st["timp"], timpani(r, 1.0), t0, 0.6)
+        if b in (0, 2):
+            place(st["cym"], CR, t0, 0.35)
+    wrap(st, Ls)
+    return {"stems": st, "L": Ls, "LOOP": loop, "BAR": bar}
+
+
+def build_proj():
+    """the screening room: comic suspicion in D minor at 68.2 bpm (a bar = the 3.52 s from the cut to "borracho"): a
+    plucked bass and a bassoon creeping in staccato eighths, the accordion breathing a low chord, violins tremolando on an
+    open fifth, a clarinet asking "hm?" at each bar end, a soft timpani; for the boss a tuba under the creep and low
+    brass stabs"""
+    beat = 3.52 / 4
+    bar = 4 * beat
+    bars = 2
+    loop = bars * bar
+    Lx = int(loop * SR)
+    creep = [[38, 41, 45, 44, 45, 41, 40, 41], [38, 41, 46, 45, 44, 43, 42, 40]]
+    accs = [[50, 53, 57], [49, 52, 55, 58]]
+    ask = [(69, 70), (72, 73)]
+    st = {k: np.zeros(Lx + 3 * SR) for k in ["creep", "bsn", "tuba", "acc", "trem", "clar", "timp", "brass"]}
+    for b in range(bars):
+        t0 = b * bar
+        for e in range(8):
+            m = creep[b][e]
+            te = t0 + e * beat / 2
+            g = 0.9 if e % 2 == 0 else 0.7
+            place(st["creep"], fade_out(pitch(S["bass"], m - BASE["bass"])[: int(0.24 * SR)], 0.06), te, g)
+            place(st["bsn"], bassoon(m + 12, beat * 0.2), te, 0.6 * g)
+            place(st["tuba"], fade_out(tuba(m, beat * 0.3), 0.04), te, 0.8 * g)
+        place(st["acc"], acc_chord(accs[b], bar + 0.2, bellows=0.5), t0, 0.5)
+        place(st["trem"], tremolo([74, 81], bar + 0.3, rate=12), t0, 0.35)
+        m1, m2 = ask[b]
+        place(st["clar"], clarinet(m1, 0.16), t0 + 3.25 * beat, 0.5)
+        place(st["clar"], clarinet(m2, 0.4), t0 + 3.5 * beat, 0.55)
+        place(st["timp"], timpani(38, 1.2), t0, 0.6)
+        for bt in (0.0, 1.5, 2.0):
+            place(st["brass"], brass([38, 45, 50, 53], beat * 0.4, bright=0.85), t0 + bt * beat, 0.6 if bt == 0 else 0.45)
+    wrap(st, Lx)
+    return {"stems": st, "L": Lx, "LOOP": loop, "BAR": bar}
+
+
+def build_habanera():
+    """the executives' fixes (the subtitles, the teeth, the dentist): a sly habanera in G minor at 95 bpm, a cell every two
+    beats (Gm | D7 | D7 | Gm): the plucked bass on the habanera rhythm, the accordion's held chords squeezed on each cell,
+    castanets, a staccato clarinet tune with a bassoon an octave under it, a triangle on the first cell"""
+    beat = 60 / 95
+    cell = 2 * beat
+    cells = ["Gm", "D7", "D7", "Gm"]
+    loop = len(cells) * cell
+    Lh = int(loop * SR)
+    chord = {"Gm": [55, 58, 62], "D7": [54, 57, 60, 62]}
+    root = {"Gm": (43, 38), "D7": (38, 45)}
+    mel = [[74, _, 70, 69], [66, 69, 72, _], [74, 72, 70, 69], [67, _, _, _]]
+    st = {k: np.zeros(Lh + 3 * SR) for k in ["bass", "acc", "cast", "clar", "bsn", "tri"]}
+    cst = [castanet() for _ in range(3)]
+    for c, ch in enumerate(cells):
+        t0 = c * cell
+        r, f5 = root[ch]
+        for bt, m, d, g in ((0.0, r, 0.7, 0.95), (0.75, f5, 0.22, 0.6), (1.0, r, 0.45, 0.8), (1.5, f5, 0.45, 0.7)):
+            place(st["bass"], fade_out(pitch(S["bass"], m - BASE["bass"])[: int(d * beat * SR)], 0.05), t0 + bt * beat, g)
+        place(st["acc"], acc_chord(chord[ch], cell * 0.96, bellows=0.35), t0, 0.5)
+        for k, bt in enumerate((0.75, 1.0, 1.5, 1.625, 1.75)):
+            place(st["cast"], cst[k % 3], t0 + bt * beat, 0.5 if bt in (1.0, 1.5) else 0.35)
+        notes = [(e, m) for e, m in enumerate(mel[c]) if m is not None]
+        for i, (e, m) in enumerate(notes):
+            d = ((notes[i + 1][0] if i + 1 < len(notes) else 4) - e) * beat / 2
+            te = t0 + e * beat / 2
+            place(st["clar"], clarinet(m, min(d * 0.8, beat * 0.32) if d < beat else d * 0.85), te, 0.55)
+            place(st["bsn"], bassoon(m - 12, min(d * 0.8, beat * 0.3) if d < beat else d * 0.8), te, 0.45)
+        if c == 0:
+            place(st["tri"], bell_tone(3100, 1.2, ((1, 1, 2.5), (2.76, 0.3, 4), (5.4, 0.15, 7)), 0.1), t0, 0.3)
+    wrap(st, Lh)
+    return {"stems": st, "L": Lh, "LOOP": loop, "BAR": cell}
+
+
+def build_shuffle(gtr):
+    """the rock'n'roll in the tube TV: an A shuffle at 122.45 bpm (a bar = the 1.96 s from "Pero" to "imitas"), A | D: a
+    kick on 1 and 3, a backbeat snare, swung hi-hats, a boogie bass, palm-muted guitar chugs on the chord and the
+    accordion's power stabs on 2 and 4"""
+    beat = 1.96 / 4
+    bar = 4 * beat
+    bars = 2
+    loop = bars * bar
+    Lr = int(loop * SR)
+    sw = beat / 6
+    boogie = [[33, 33, 37, 37, 40, 40, 42, 40], [38, 38, 42, 42, 45, 45, 47, 45]]
+    roots = [45, 50]
+    accp = [[57, 64, 69], [62, 69, 74]]
+    st = {k: np.zeros(Lr + 3 * SR) for k in ["kick", "snare", "hat", "bass", "gtr", "accp"]}
+    hc = hat()
+    cache = {}
+
+    def chug(m, d):
+        if m not in cache:
+            cache[m] = filt(pitch(gtr, m - 48.0), hi=1600) * 1.4
+        return fade_out(cache[m][: int(d * SR)], 0.03)
+
+    def sbass(m, d):
+        n = int(d * SR)
+        return norm(filt(additive(mtof(m), n, 14, 1100), hi=1400)) * ar(n, 0.004, 0.05)
+
+    for b in range(bars):
+        t0 = b * bar
+        for bi in range(4):
+            tb = t0 + bi * beat
+            if bi % 2 == 0:
+                place(st["kick"], KICK, tb, 0.9)
+            else:
+                place(st["snare"], SN, tb, 0.8)
+                place(st["accp"], acc_chord(accp[b], beat * 0.45), tb, 0.6)
+        for e in range(8):
+            te = t0 + e * beat / 2 + (sw if e % 2 else 0)
+            place(st["hat"], hc, te, 0.3 if e % 2 == 0 else 0.18)
+            place(st["bass"], sbass(boogie[b][e], beat * 0.42), te, 0.85 if e % 2 == 0 else 0.65)
+            place(st["gtr"], chug(roots[b], beat * 0.4), te, 0.6 if e % 2 == 0 else 0.45)
+    wrap(st, Lr)
+    return {"stems": st, "L": Lr, "LOOP": loop, "BAR": bar}
+
+
+def build_holdbreath():
+    """"despedidme": the music holds its breath - A minor at 60 bpm, one bar: a low string pedal, the accordion breathing a
+    low A and E, a violin harmonic far above, a soft plucked pulse on 1 and 3"""
+    bar = 4.0
+    Lb = int(bar * SR)
+    st = {k: np.zeros(Lb + 3 * SR) for k in ["pedal", "acc", "harm", "pulse"]}
+    place(st["pedal"], strings([33, 45], bar + 0.6, 0.8, 0.8, cut=600), 0.0, 0.7)
+    place(st["acc"], acc_chord([45, 52], bar + 0.3, bellows=0.6), 0.0, 0.5)
+    n = int((bar + 0.5) * SR)
+    t = np.arange(n) / SR
+    f = mtof(88) * (1 + 0.003 * np.sin(2 * np.pi * 5 * t))
+    place(st["harm"], np.sin(2 * np.pi * np.cumsum(f) / SR) * smooth(t / 0.8) * smooth((bar + 0.5 - t) / 0.8), 0.0, 0.25)
+    for bt in (0.0, 2.0):
+        place(st["pulse"], fade_out(pitch(S["bass"], 33 - BASE["bass"])[: int(0.6 * SR)], 0.2), bt, 0.8)
+    wrap(st, Lb)
+    return {"stems": st, "L": Lb, "LOOP": bar, "BAR": bar}
+
+
+def build_gamble():
+    """Disney bets on it: E minor at 120 bpm, two bars: a plucked bass walking E G A B-flat | B B-flat A G, ticking hi-hats,
+    a brushed backbeat, the accordion's muted stabs off the beat, a muted trumpet leaning on the minor sixth; a music box
+    for the ride"""
+    beat = 0.5
+    bar = 4 * beat
+    bars = 2
+    loop = bars * bar
+    Lg = int(loop * SR)
+    walkb = [[40, 43, 45, 46], [47, 46, 45, 43]]
+    stabs = [[52, 55, 59], [52, 55, 60]]
+    mute = [71, 72]
+    box = [[76, 79, 83, 79, 76, 79, 83, 86], [76, 79, 84, 79, 76, 79, 84, 88]]
+    st = {k: np.zeros(Lg + 3 * SR) for k in ["walk", "hat", "brush", "acc", "mute", "box"]}
+    hc = hat()
+    for b in range(bars):
+        t0 = b * bar
+        for bi, m in enumerate(walkb[b]):
+            place(st["walk"], fade_out(pitch(S["bass"], m - BASE["bass"])[: int(0.4 * SR)], 0.1), t0 + bi * beat, 0.9 if bi % 2 == 0 else 0.75)
+            if bi % 2:
+                place(st["brush"], brush(), t0 + bi * beat, 0.6)
+                place(st["acc"], acc_chord(stabs[b], beat * 0.3), t0 + (bi + 0.5) * beat, 0.5)
+        for e in range(8):
+            place(st["hat"], hc, t0 + e * beat / 2, 0.3 if e % 2 == 0 else 0.18)
+            place(st["box"], musicbox(box[b][e]), t0 + e * beat / 2, 0.3)
+        place(st["mute"], filt(brass([mute[b]], bar * 0.95, bright=0.3, swell=True), lo=400, hi=2200), t0, 0.5)
+    wrap(st, Lg)
+    return {"stems": st, "L": Lg, "LOOP": loop, "BAR": bar}
+
+
+def build_grotto():
+    """the ride's dark cave: A minor at 70 bpm, two bars: a deep string drone, a music box picking out the first bar of the
+    pirate's saloma at half speed, a bassoon tiptoeing on 1 and 3, pizzicato drops off the beat, the accordion's ghostly
+    Am | Fmaj7"""
+    beat = 60 / 70
+    bar = 4 * beat
+    bars = 2
+    loop = bars * bar
+    Lc = int(loop * SR)
+    tune = [76, 81, _, 83, 84, _, 83, 81]
+    bsn_ = [(45, 40), (41, 40)]
+    accs = [[57, 60, 64], [53, 57, 60, 64]]
+    st = {k: np.zeros(Lc + 3 * SR) for k in ["drone", "box", "bsn", "pizz", "acc"]}
+    rr = seeded("grotto")
+    for b in range(bars):
+        t0 = b * bar
+        place(st["drone"], strings([33, 40], bar + 0.6, 0.6, 0.6, cut=700), t0, 0.7)
+        place(st["acc"], acc_chord(accs[b], bar + 0.2, bellows=0.7), t0, 0.35)
+        for k, m in enumerate(bsn_[b]):
+            place(st["bsn"], bassoon(m, beat * 0.35), t0 + 2 * k * beat, 0.6)
+        for bi in range(4):
+            m = tune[b * 4 + bi]
+            if m is not None:
+                place(st["box"], musicbox(m), t0 + bi * beat, 0.5)
+            mp = int(rr.choice([69, 72, 76, 81]))
+            place(st["pizz"], fade_out(pitch(S["pizz"], mp - BASE["pizz"])[: int(0.18 * SR)], 0.05), t0 + (bi + 0.5) * beat, 0.35)
+    wrap(st, Lc)
+    return {"stems": st, "L": Lc, "LOOP": loop, "BAR": bar}
+
+
+def score_dientes():
+    word_t, t0, t1, mix_tunes = _score_kit()
+    t_end = words[-1]["end"]
+    clean = lambda s: re.sub(r"[«»¡!¿?.,:;…\"]", "", s).lower()
+
+    def wd(txt, after=0.0, end=False):
+        """the start (or end) of the first word that is exactly txt (punctuation ignored) at or after `after` s"""
+        w = next(w for w in words if w["start"] >= after - 1e-6 and clean(w["text"]) == txt.lower())
+        return w["end"] if end else w["start"]
+
+    GTR = load("guitar")
+    tunes = {"saloma": build_saloma(), "salomaM": build_saloma(True), "proj": build_proj(), "hab": build_habanera(),
+             "shuffle": build_shuffle(GTR), "hold": build_holdbreath(), "gamble": build_gamble(), "grotto": build_grotto()}
+
+    def rs(t, bar, tune, t_in=None):
+        """a restart that puts bar `bar` of tune exactly on t, entered at t_in (default t) - 0.12 s (the plan ramps lag)"""
+        t_in = (t if t_in is None else t_in) - 0.12
+        return (t_in, bar - (t - t_in) / tunes[tune]["BAR"])
+
+    t_smile = 0.40                     # the first grin: the gold teeth flash (the last shot flashes the same at t_cling2)
+    t_hund = wd("hundiendo")           # 2.71: the galleon cracks and goes down (beat 3 of the saloma)
+    t_eses = wd("eses", end=True)      # 9.79: the fiddle staggers after the zigzag
+    t_bor = wd("borracho")             # 13.72: the tense string (a downbeat of the screening-room tune)
+    t_arr = wd("arruinando")           # 17.72: the boss's fist on the desk (a downbeat): the second hero
+    t_hor = wd("horrorizan")           # 24.38: the scare
+    t_alg = wd("algunos")              # 26.63: the gold caps on the tray
+    t_imit = wd("imitas")              # 29.47: the TV's riff (a downbeat of the shuffle)
+    t_desp = wd("despedidme")          # 35.40: the gold grin, alone
+    t_ven = wd("veneno")               # 38.76: the sad trombone
+    t_atr = wd("atracción")            # 41.08: the ride's water
+    t_arra = wd("arrasa")              # 43.41: the band in full
+    t_ding = wd("650", end=True) + 0.02    # 45.43: the box-office reels stop: ding
+    t_osc = wd("óscar")                # 47.89: the fanfare (a downbeat of the saloma in major)
+    t_bien = wd("bien", end=True)      # 61.35: the boat's "oh!"
+    t_eres = wd("eres")                # 61.83: the reveal
+    t_pers = wd("persona")             # 62.95: the final chord of the saloma (with a wink)
+    t_cling2 = t_end + 0.15            # 63.66: the same grin and flash as at 0.40 s: the loop
+
+    # ---- music, following the story. The pirate's own saloma (A dorian, accordion and fiddle, bass drum and snare)
+    # swaggers through the hook, sinks with the galleon (it droops and goes underwater) and staggers with the zigzag. The
+    # screening room: a creeping D-minor suspicion with the accordion breathing; the boss stamps in with tuba and low
+    # brass. The fixes (subtitles, teeth, dentist): a sly G-minor habanera. The truth: a rock'n'roll shuffle whose riff, in
+    # the TV, the accordion copies. "Despedidme": the music holds its breath. The bet: an E-minor walk with a muted trumpet
+    # and a sad trombone, a music box at the ride. The hit: the saloma in A major with brass, a fanfare for the Oscar. The
+    # cave: a music box picking out the saloma; the ride's own (lo-fi) saloma in 2017; the saloma again for the reveal,
+    # ending on an A-major chord with a wink.
+    S_FULL = dict(kick=1, snare=0.9, bass=1, acc=1, accm=1, fid=0.8, pizz=0.5, shk=0.6, cym=1)
+    saloma = [(0.03, t0("hookb"), {k: 1.25 * v for k, v in S_FULL.items()}),
+              (t0("hookb"), t0("you"), dict(kick=0.8, snare=0.6, bass=1, acc=0.9, accm=0.6, fid=1, pizz=0.6, cym=0.6)),
+              (t0("you"), t0("eyes"), dict(bass=1, acc=0.8, pizz=1.2, shk=0.6)),
+              (t0("eyes"), t0("walk"), dict(bass=1, acc=0.9, pizz=1.1, accm=0.8, shk=0.7)),
+              (t0("walk"), t0("execs") - 0.02, dict(S_FULL, fid=1)),
+              (t0("end5") - 0.1, t_pers - 0.02, dict(S_FULL, fid=1))]
+    M_FULL = dict(kick=1, snare=1, bass=1, acc=1, accm=1, fid=1, pizz=0.5, shk=0.7, cym=1, tpt=0.7, glk=0.6)
+    salomaM = [(t0("premiere") - 0.1, t_arra - 0.05, dict(kick=0.8, snare=0.6, bass=1, acc=1, shk=0.8, pizz=0.7)),
+               (t_arra - 0.05, t0("oscar"), M_FULL),
+               (t0("oscar"), t0("oscar2"), dict(M_FULL, hn=1, timp=1, tpt=1, glk=1)),
+               (t0("oscar2"), t0("end") - 0.02, dict(kick=0.8, snare=0.7, bass=1, acc=1, accm=0.8, fid=1, shk=0.6))]
+    proj = [(t0("execs") - 0.1, t0("drunk"), dict(creep=1, bsn=0.8, acc=0.8, trem=0.5, timp=0.6)),
+            (t0("drunk"), t0("phone"), dict(creep=1, bsn=1, acc=1, trem=0.8, clar=1, timp=0.8)),
+            (t0("phone"), t0("boss"), dict(creep=0.9, bsn=0.6, trem=0.6)),
+            (t0("boss"), t0("subs") - 0.05, dict(creep=1, bsn=1, tuba=1, brass=0.9, acc=0.8, trem=0.8, timp=1))]
+    hab = [(t0("subs") - 0.1, t0("teeth"), dict(bass=1, acc=0.9, cast=0.8, clar=1, bsn=0.8)),
+           (t0("teeth"), t0("dentist"), dict(bass=1, acc=1, cast=1, clar=1, bsn=1, tri=1)),
+           (t0("dentist"), t0("rock") - 0.05, dict(bass=1, acc=0.8, cast=0.7, clar=0.9, bsn=0.9, tri=0.8))]
+    shuffle = [(t0("rock") - 0.1, t_imit - 0.05, dict(bass=1, accp=1.3, hat=0.8)),
+               (t_imit - 0.05, t0("boot") - 0.02, dict(kick=1, snare=1, hat=1, bass=1, gtr=0.7, accp=0.8))]
+    hold = [(t0("boot") - 0.05, t0("boot2"), dict(pedal=1, acc=0.6, harm=0.5, pulse=0.7)),
+            (t0("boot2"), t_desp - 0.12, dict(pedal=1, acc=1, harm=1, pulse=0.9)),
+            (t_desp + 0.5, t0("risk") - 0.02, dict(pedal=0.6, harm=0.5))]
+    gamble = [(t0("risk") - 0.1, t0("flop"), dict(walk=1, hat=1, brush=0.8, acc=0.8, mute=0.7)),
+              (t0("flop"), t0("ride"), dict(walk=1, hat=0.8, brush=0.7, acc=0.6, mute=1)),
+              (t0("ride"), t0("premiere") - 0.05, dict(walk=0.8, hat=0.7, acc=0.6, box=1, mute=0.4))]
+    grotto = [(t0("end") - 0.1, t0("end2"), dict(drone=1, box=1, bsn=0.8, pizz=0.6, acc=0.6)),
+              (t0("end2"), t0("end3"), dict(drone=1, box=1, bsn=1, pizz=0.8, acc=0.8)),
+              (t0("end3"), t0("end4"), dict(drone=0.7, bsn=0.4)),
+              (t0("end4"), t0("end5") - 0.05, dict(drone=1, box=0.9, acc=1, pizz=0.5))]
+    BAR_S = tunes["saloma"]["BAR"]
+    # the saloma sinks with the galleon (it droops ~1 semitone and goes underwater) and staggers with the zigzag (a sway);
+    # in the gala it staggers again at "hace eses"
+    sway = lambda a, b: 0.07 * np.sin(2 * np.pi * 1.6 * (tt - a)) * smooth((tt - a) / 0.25) * (1 - smooth((tt - b + 0.1) / 0.1))
+    spd = 1 - 0.06 * smooth((tt - t_hund) / 1.6) * (tt < t0("you")) + sway(wd("haciendo"), t0("execs"))
+    spdM = 1 + sway(wd("hace", 49.5), t0("end"))
+    t_re = t0("you") - 0.12   # back on the grid after the sinking
+    music = np.zeros(N)
+    lv = {"saloma": 1.0, "salomaM": 0.9, "proj": 0.85, "hab": 0.8, "shuffle": 0.8, "hold": 0.4, "gamble": 0.75, "grotto": 0.7}
+    for name, tune, plan, restarts, sp in [
+            ("saloma", "saloma", saloma, [(0.0, -0.15 / BAR_S), (t_re, (t_re - 0.15) / BAR_S), rs(t_pers, 4, "saloma", t_in=t0("end5"))], spd),
+            ("salomaM", "salomaM", salomaM, [rs(t_osc, 4, "salomaM", t_in=t0("premiere"))], spdM),
+            ("proj", "proj", proj, [rs(t0("execs"), 0, "proj"), rs(t_arr, 2, "proj", t_in=t0("boss"))], None),
+            ("hab", "hab", hab, [rs(t0("subs"), 0, "hab")], None),
+            ("shuffle", "shuffle", shuffle, [rs(t0("rock"), 0, "shuffle")], None),
+            ("hold", "hold", hold, [rs(t0("boot"), 0, "hold")], None),
+            ("gamble", "gamble", gamble, [rs(t0("risk"), 0, "gamble")], None),
+            ("grotto", "grotto", grotto, [rs(t0("end"), 0, "grotto")], None)]:
+        x = music_track(plan, (), restarts, M=tunes[tune], speed=sp)
+        if name == "saloma":   # underwater: a low-pass creeps in after "hundiendo" until the cut
+            w = 0.85 * smooth((tt - t_hund) / 1.2) * (1 - smooth((tt - t0("you") + 0.15) / 0.15))
+            x = x * (1 - w) + filt(x, hi=450) * w * 1.6
+            drop(x, t_re - 0.02, t_re + 0.005, 1.0, fin=0.015, fout=0.015)
+        if name == "proj":
+            drop(x, t0("boss") - 0.14, t0("boss") - 0.115, 1.0, fin=0.015, fout=0.015)
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    # 2017: the ride's own music, our saloma on the boat-ride speakers (band-limited, a little overdriven), fading as the
+    # one that moves too well turns up
+    xr = music_track([(t0("end3") - 0.1, t0("end4"), dict(acc=1, accm=1, bass=0.6, pizz=0.8, shk=0.4)),
+                      (t0("end4"), t0("end4") + 0.9, dict(acc=0.35, accm=0.35, pizz=0.3))],
+                     (), [(t0("end3") - 0.12, 0.0)], M=tunes["saloma"])
+    xr = filt(xr, lo=280, hi=2800)
+    xr = np.tanh(1.8 * xr / (np.max(np.abs(xr)) + 1e-9))
+    on = np.abs(xr) > 1e-4
+    if np.any(on):
+        music += xr * 0.35 / (np.sqrt(np.mean(xr[on] ** 2)) + 1e-9)
+    drop(music, t_arr - 0.1, t_arr + 0.35, 0.6, fin=0.04, fout=0.25)      # the fist lands in a hole
+    drop(music, t_pers - 0.03, DUR + 1, 1.0, fin=0.04, fout=0.1)          # the final chord rings on its own
+    music = tame_peaks(music, 4.0)    # the saloma's kick-and-crash downbeats stick out ~15 dB: hold them to ~12 dB
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({k: ("outdoor", 0.12) for k in ("hook", "walk", "phone", "boot", "ride")})
+        ROOMS.update({k: ("room", 0.1) for k in ("you", "eyes", "rock", "keith")})
+        ROOMS.update({k: ("cinema", 0.16) for k in ("execs", "drunk", "subs", "teeth")})
+        ROOMS.update({"boss": "room", "dentist": ("room", 0.12), "risk": ("hall", 0.12), "flop": ("hall", 0.12),
+                      "premiere": "cinema", "money": "cinema", "oscar": "hall", "end": ("cave", 0.24)})
+        swell_gaps(5.0)
+    whoosh_all(sfx)
+    CLING, TIC, SINK, LINER, WHISP, GIB = load("cling"), load("tictic"), load("shipsink"), load("eyeliner"), load("whispers"), load("gibberish")
+    DESK, CAPS, CRT, RIDE, COUNT, PDRILL = load("deskslam"), load("caps"), load("crt"), load("ride"), load("counter"), load("powerdrill")
+    ANIM, PSNAP, BOATOH, LAUGHS, GULLS = load("animatronic"), load("phoneshots"), load("boatoh"), load("audlaugh"), load("gulls")
+    WAVES, FAN, PROJ, STAMP, DRILL, CHEER = load("waves"), load("fan"), load("projector35"), load("stamp"), load("drill"), load("cheer")
+    GALA2, LAUGH2, GULL2 = load("gala", stereo=True), load("audlaugh", stereo=True), load("gulls", stereo=True)
+    CL0 = CLING.copy()   # the hook's flash, never varied: the last shot reuses it exactly (the loop)
+    sec = lambda x, a, b: fade_out(fade_in(x[..., int(a * SR):int(b * SR)], 0.005), 0.04) if np.ndim(x) == 1 else \
+        np.stack([fade_out(fade_in(c[int(a * SR):int(b * SR)], 0.005), 0.04) for c in x])
+    pz = lambda m, d=0.16: fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(d * SR)], 0.04)
+
+    def card(name, gain=0.3):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["slam"], t, gain)
+
+    def bed(x, a, b, gain, width=0.7):
+        if b > a:
+            bed_loop(sfx, x, a, b, gain, width=width)
+
+    def lapping(sec_):
+        """water lapping in the ride's dark channel: low wash in slow swells"""
+        n = int(sec_ * SR)
+        t = np.arange(n) / SR
+        return norm(filt(rng.standard_normal(n), lo=150, hi=900) * (0.55 + 0.45 * np.sin(2 * np.pi * 0.45 * t) ** 2))
+
+    # ---- ambiences: the bay (waves on the hull, gulls, the rigging creaks); the make-up trailer (a little fan); the
+    # screening room (the 35 mm projector, a murmur); the office and the dentist (room tone); the studio corridor; the
+    # ride's queue; the 2003 cinema; the gala; the cave (the channel's water, drips; the boats and visitors in 2017)
+    for a, b in ((0.0, t0("you") + 0.1), (t0("walk") - 0.1, t0("execs") + 0.05), (t0("phone") - 0.05, t0("boss") + 0.05),
+                 (t0("boot") - 0.05, t0("risk") + 0.05)):
+        bed(WAVES, a, b, 0.07)
+    for t_g, g, p in ((0.75, 0.1, -0.4), (3.55, 0.07, 0.5), (8.3, 0.07, -0.5), (14.95, 0.05, 0.4), (32.3, 0.07, 0.4), (34.9, 0.06, -0.3)):
+        place(sfx, sec(GULL2, 0.0, 1.1), t_g, g, pan=p)
+    for t_c in (1.3, 3.0, 8.0, 9.2, 32.6):
+        place(sfx, creak(0.55, 28, 45, 600), t_c, 0.035, pan=-0.3)
+    FANL = filt(FAN, lo=150, hi=1100)
+    bed(FANL, t0("you") - 0.05, t0("walk") + 0.05, 0.03)
+    bed(FANL, t0("rock") - 0.05, t0("boot") + 0.05, 0.025)
+    bed(PROJ, t0("execs") - 0.05, t0("phone") + 0.05, 0.06)
+    bed(PROJ, t0("subs") - 0.05, t0("dentist") + 0.05, 0.05)
+    bed(lambda s_: babble(s_, 8), t0("execs"), t0("phone"), 0.016)
+    sfx += hum(steps([(t0("boss"), t0("subs"), 1.0), (t0("dentist"), t0("rock"), 0.7)], 0.2)) * 0.012
+    bed(lambda s_: babble(s_, 10), t0("risk"), t0("ride"), 0.022)
+    bed(RIDE, t0("ride") - 0.05, t0("premiere") + 0.05, 0.09)
+    bed(lambda s_: babble(s_, 12), t0("ride"), t0("premiere"), 0.03)
+    bed(lambda s_: babble(s_, 14), t0("premiere"), t0("oscar"), 0.035)
+    bed(lapping, t0("end") - 0.05, t0("end3") + 0.1, 0.05)
+    bed(RIDE, t0("end3") - 0.05, DUR, 0.075)
+    for t_d in (51.7, 52.35, 53.4, 54.3, 55.3, 56.2):
+        place(sfx, blup(rng.uniform(700, 1100), 0.05), t_d, 0.05, pan=rng.uniform(-0.6, 0.6))
+
+    # ---- 0 s: the title slams with the saloma's first downbeat (a crash, a timpani A, the accordion's chord, a kick); the
+    # pirate grins at the camera: the gold teeth flash (the cling, with two glockenspiel sparks)
+    card("title", 0.36)
+    place(hits, CR, 0.15, 0.28)
+    place(hits, timpani(45, 1.4), 0.15, 0.4)
+    place(hits, acc_chord([57, 64, 69, 72], 0.8), 0.15, 0.3)
+    place(hits, KICK, 0.15, 0.4)
+    place(sfx, CL0, t_smile, 0.5, pan=0.1)
+    place(hits, glock(93), t_smile + 0.02, 0.08)
+    place(hits, glock(100), t_smile + 0.08, 0.06)
+    # ---- "hundiendo": the galleon cracks (the first hero) and goes down creaking, with big glugs; the saloma's tuba sinks
+    # an octave; the crew jumps into the dinghy (a splash, far shouts); the last glu-glu in the breath before the cut
+    place(sfx, SINK, t0("hookb") - 0.05, 0.45)
+    CRACK = np.zeros(int(0.7 * SR))
+    place(CRACK, wood_crack(), 0.0)
+    place(CRACK, filt(thunk(), hi=900), 0.0, 0.6)
+    hero(norm(CRACK), t_hund, 0.5)
+    place(hits, bend(tuba(45, 1.6), lambda u: -12 * smooth(u)), t_hund, 0.35)
+    place(hits, timpani(33, 1.6), t_hund, 0.25)
+    bubbles(sfx, t_hund + 0.3, t0("you") - 0.1, rate=14, gain=0.18)
+    place(sfx, splash(0.8), 3.35, 0.06, pan=0.5)
+    place(sfx, filt(babble(1.2, 4), lo=400, hi=2500), 3.0, 0.035, pan=0.6)
+    place(sfx, glugs(0.33, 9), wd("caribe", end=True) + 0.02, 0.3)
+
+    # ---- "Tú": the name card; the trailer: the nail taps the new gold caps (tic-tic); the grin in the mirror flashes
+    card("name", 0.24)
+    place(sfx, TIC, wd("dientes") + 0.04, 0.35)
+    place(sfx, CLING, wd("oro", end=True) + 0.02, 0.3, pan=-0.1)
+    # ---- the eye pencil, one eye and then the other; a wink in the mirror (two glockenspiel blinks and a little swish)
+    place(sfx, LINER, wd("pintas") - 0.02, 0.35)
+    place(sfx, LINER, wd("ojos") - 0.02, 0.3)
+    t_wink = wd("ojos", end=True) + 0.05
+    place(sfx, swish(0.12, 2000, 6000), t_wink - 0.03, 0.04)
+    place(hits, glock(91), t_wink, 0.1)
+    place(hits, glock(98), t_wink + 0.06, 0.08)
+    # ---- the deck: staggering steps on the boards (the saloma sways); he just dodges a reflector (a swish, its stand
+    # wobbles); after "eses", the fiddle staggers and slumps
+    for k, ts in enumerate((7.92, 8.16, 8.5, 8.6, 8.98, 9.3, 9.41, 9.86)):
+        place(sfx, footstep(bright=0.7, heavy=1.2), ts, 0.09 if k % 2 else 0.07, pan=0.4 if k % 2 else -0.4)
+    place(sfx, swish(0.25, 500, 3000), 8.72, 0.05, pan=0.5)
+    place(sfx, boing(180, 0.6), 8.85, 0.035, pan=0.5)
+    place(hits, tipsy(76, 0.42), t_eses + 0.02, 0.22)
+
+    # ---- the screening room: the projector rattles, a murmur; one by one the executives lean forward (seats creak);
+    # after "asustan", a gulp
+    for k, ts in enumerate((10.9, 11.25, 11.6)):
+        place(sfx, creak(0.35, 50, 80, 700), ts, 0.03, pan=-0.5 + 0.5 * k)
+    place(sfx, gulp(), wd("asustan", end=True) + 0.08, 0.08)
+    # ---- «¿Qué le pasa?» a whispered "eh?"; "borracho": a tense violin tremolo on the downbeat, a pluck after it
+    place(sfx, sec(WHISP, 0.4, 0.75), wd("pasa", end=True) + 0.02, 0.15, pan=-0.3)
+    place(hits, tremolo([86, 87], 0.6, rate=16, att=0.03, rel=0.25), t_bor, 0.12)
+    place(hits, pz(74), wd("borracho", end=True) + 0.05, 0.15)
+    # ---- the gossip on deck: whispers passing from ear to ear over a rising pizzicato; a walkie squelch; the gold grin
+    # freezes (an icy glockenspiel cluster) and the feather droops (a slide whistle down)
+    place(sfx, sec(WHISP, 0.3, 1.6), t0("phone") + 0.02, 0.4, pan=-0.3)
+    place(sfx, static(0.15), t0("phone") + 0.05, 0.04, pan=0.4)
+    for i, m in enumerate((62, 64, 65, 67, 69, 70, 72, 74)):
+        place(hits, pz(m), t0("phone") + 0.1 + 0.14 * i, 0.16)
+    place(hits, glock(97), 15.5, 0.05)
+    place(hits, glock(98), 15.52, 0.04)
+    place(sfx, slide_whistle(900, 420, 0.3), 15.55, 0.04)
+    # ---- the office: "el gran jefe" lands with a dark timpani and low brass; the quote card; "arruinando": his fist hits
+    # the desk (the second hero) with a timpani, a low brass chord and a crash; the model on the desk jumps (a rattle)
+    stinger(hits, wd("gran"), "dark", 0.3)
+    card("quote", 0.26)
+    FIST = np.zeros(len(DESK) + SR)
+    place(FIST, DESK, 0.0)
+    place(FIST, timpani(38, 1.2), 0.0, 0.5)
+    hero(norm(FIST), t_arr, 0.55, drop_music=0.5)
+    place(hits, brass([38, 45, 50, 53], 0.8, bright=0.9), t_arr, 0.3)
+    place(hits, CR, t_arr, 0.2)
+    place(sfx, rattle(0.4), t_arr + 0.12, 0.04, pan=0.3)
+    place(sfx, gulp(), wd("película", 18.0, end=True) + 0.08, 0.07, pan=-0.3)
+
+    # ---- the subtitles: a pointer taps the screen; the pirate's line comes out as gibberish (in the breaths)
+    place(sfx, filt(knock(), lo=500), wd("subtítulos") + 0.1, 0.06)
+    place(sfx, sec(GIB, 0.0, 0.4), wd("subtítulos", end=True) + 0.01, 0.35)
+    place(sfx, sec(GIB, 1.0, 1.45), wd("entienden", end=True) + 0.02, 0.32)
+    # ---- the teeth: the photo slides across the table and flashes as it turns; "horrorizan": a string stab, another one
+    # in the breath after it, a gasp (one of them covers his eyes)
+    place(sfx, page_flip(), t0("teeth") + 0.1, 0.06)
+    place(sfx, CLING, wd("oro", 23.0, end=True) + 0.03, 0.45, pan=0.2)
+    place(hits, glock(100), wd("oro", 23.0, end=True) + 0.05, 0.06)
+    place(hits, strings([79, 80, 86], 0.35, 0.005, 0.2, cut=5000), t_hor, 0.2)
+    t_hor_e = wd("horrorizan", end=True) + 0.02
+    place(hits, strings([78, 79, 85], 0.4, 0.005, 0.25, cut=5000), t_hor_e, 0.2)
+    place(sfx, gasp(0.3), t_hor_e + 0.05, 0.06, pan=-0.3)
+    # ---- the dentist: a short whine of the drill; the tweezers lift a cap (a clink); "algunos": the caps drop onto the
+    # tray; a sad bassoon "aww" in the breath after it
+    place(sfx, sec(DRILL, 0.0, 0.55), t0("dentist") + 0.08, 0.12)
+    place(sfx, clink(), wd("quitarte"), 0.08)
+    place(sfx, CAPS, t_alg + 0.02, 0.4)
+    t_aw = wd("algunos", end=True) + 0.04
+    place(hits, bassoon(52, 0.15), t_aw, 0.2)
+    place(hits, bend(bassoon(51, 0.35), lambda u: -1.0 * smooth(u)), t_aw + 0.16, 0.2)
+
+    # ---- the trailer again: a finger wags "no, no" (two woodblock ticks); the tea cup pushed aside (a clink); after
+    # "borracho", the remote clicks the tube TV on (a click, a thump, the tube's whine)
+    place(hits, woodblock(1500), t0("rock") + 0.05, 0.1)
+    place(hits, woodblock(1700), t0("rock") + 0.23, 0.08)
+    place(sfx, clink(), wd("estás") + 0.05, 0.05)
+    t_tv = wd("borracho", 28.0, end=True) + 0.02
+    place(sfx, CRT, t_tv, 0.35)
+    place(sfx, static(0.4), t_tv + 0.08, 0.03)
+    sfx += hum(steps([(t_tv, t0("boot"), 1.0)], 0.15)) * 0.008
+    # ---- "imitas": the rocker's riff from the TV (band-limited like its speaker), the accordion copies it, then both
+    # together, mirror-like; the TV crowd cheers far off
+    tv = lambda x: filt(x, lo=180, hi=5500)
+    rb = tunes["shuffle"]["BAR"] / 4
+    riff = [(45, 0.0, 0.45), (48, 0.5, 0.22), (50, 0.75, 0.6), (45, 1.5, 0.4)]
+    for k0, gg, ga in ((0, 0.38, 0.0), (2, 0.0, 0.42), (4, 0.3, 0.32)):
+        for m, b_, d in riff:
+            ts = t_imit + (k0 + b_) * rb
+            dur = min(d * rb, t0("boot") - 0.03 - ts)
+            if dur < 0.08:
+                continue
+            if gg:
+                place(hits, tv(fade_out(pitch(GTR, m - 48.0)[: int(dur * SR)], 0.03)), ts, gg)
+            if ga:
+                place(hits, acc_chord([m + 12, m + 19, m + 24], dur), ts, ga)
+    place(sfx, tv(sec(CHEER, 0.3, 2.3)), t_imit + 0.1, 0.06)
+
+    # ---- the deck: a wave slaps the hull; the hat comes off (a swish) onto the capstan (a soft thud); the satellite phone
+    # beeps in the breath before «Si no os gusta»
+    place(sfx, splash(0.6), t0("boot") + 0.15, 0.06, pan=-0.4)
+    place(sfx, swish(0.25, 400, 2500), wd("ceder"), 0.05, pan=0.3)
+    place(sfx, filt(thunk(), lo=300, hi=2000), wd("ceder") + 0.3, 0.05, pan=0.3)
+    place(sfx, satbeep(), wd("más", 33.0, end=True) + 0.02, 0.12, pan=0.2)
+    # ---- "despedidme": the held breath breaks on a cheeky A-major accordion chord, a timpani and plucks; he opens his arms
+    # and grins with the gold teeth he has left (the cling)
+    place(hits, acc_chord([57, 61, 64, 69], 0.8), t_desp, 0.3)
+    place(hits, timpani(45, 1.2), t_desp, 0.25)
+    for k, m in enumerate((69, 73, 76)):
+        place(hits, pz(m), t_desp + 0.02 + 0.006 * k, 0.12)
+    place(sfx, CLING, t_desp + 0.12, 0.45, pan=-0.1)
+    place(hits, glock(93), wd("despedidme", end=True) + 0.05, 0.08)
+
+    # ---- the studio corridor: two executives hurry (quick steps), pages turn, phones trill down the corridor
+    walk(sfx, t0("risk") + 0.05, t0("flop") + 0.3, 0.22, 0.07, bright=1.1)
+    walk(sfx, t0("risk") + 0.16, t0("flop") + 0.2, 0.24, 0.05, bright=0.9)
+    for ts in (36.6, 36.95, 37.35):
+        place(sfx, page_flip(), ts, 0.06)
+    place(sfx, filt(cell_ring(0.6), hi=3000), 36.45, 0.04, pan=0.6)
+    place(sfx, filt(cell_ring(0.6), hi=2500), 37.05, 0.03, pan=-0.6)
+    # ---- the wall of flops: two FRACASO stamps; "veneno": a muted trombone goes "wah, wah, waaah"
+    place(sfx, STAMP, t0("flop") + 0.04, 0.3)
+    place(sfx, STAMP, t0("flop") + 0.55, 0.25)
+    for k, (m, d, fl) in enumerate(((50, 0.32, 0.0), (49, 0.32, 0.0), (48, 0.5, -2.0))):
+        place(hits, wah(m, d, fl), t_ven + 0.4 * k, 0.3)
+    # ---- the ride: the card; the queue murmurs, the boats splash into the cave; "atracción": a splash and a bright
+    # glockenspiel run; the executive in sunglasses gulps
+    card("ride", 0.24)
+    place(sfx, splash(1.2), t_atr + 0.02, 0.08, pan=0.4)
+    for k, m in enumerate((76, 80, 83, 88)):
+        place(hits, glock(m), t_atr + 0.05 + 0.06 * k, 0.06)
+    place(sfx, gulp(), wd("parque", end=True) + 0.04, 0.1)
+
+    # ---- the 2003 cinema: the house bursts out laughing, popcorn flies; "arrasa": the band in full with a crash and a
+    # timpani; a second wave of laughter in the breath
+    place(sfx, LAUGH2, t0("premiere") + 0.03, 0.3)
+    place(sfx, crunch(0.6, 18), t0("premiere") + 0.2, 0.05, pan=0.4)
+    place(hits, CR, t_arra, 0.25)
+    place(hits, timpani(45, 1.2), t_arra, 0.3)
+    place(hits, brass([45, 52, 57, 61], 0.6, bright=0.9), t_arra, 0.25)
+    place(sfx, sec(LAUGH2, 0.0, 1.2), wd("arrasa", end=True) + 0.02, 0.22)
+    # ---- the box office: the card; the counter's reels roll, slow down and stop on "650": ding! and a few coins
+    card("money", 0.22)
+    t_roll = t0("money") + 0.05
+    place(sfx, glide(sec(COUNT, 0.0, (t_ding - t_roll) * 0.89), 0, -4), t_roll, 0.3)
+    place(sfx, bell_tone(2093, 1.4, ((1, 1, 3), (2.0, 0.4, 5), (3.0, 0.25, 7), (4.2, 0.1, 10)), 0.2), t_ding, 0.4)
+    place(hits, glock(93), t_ding, 0.08)
+    place(sfx, coins_pour(0.6), t_ding + 0.1, 0.05)
+    # ---- the gala: the card; a timpani roll into "Óscar", the fanfare (a bright A-major brass chord, crash, timpani) and
+    # the hall applauds; in the breath after "actor", the trumpets' flourish
+    card("oscar", 0.24)
+    rl = t_osc - (t0("oscar") + 0.05)
+    roll = timp_roll(45, rl)[: int(rl * SR)]
+    place(hits, fade_out(roll * np.linspace(0.25, 1, len(roll)), 0.012), t0("oscar") + 0.05, 0.2)
+    place(hits, brass([45, 52, 57, 61, 64], 1.3, bright=1.0), t_osc, 0.35)
+    place(hits, CR, t_osc, 0.3)
+    place(hits, timpani(45, 1.6), t_osc, 0.4)
+    place(sfx, sec(GALA2, 0.0, t0("end") - 0.12 - (t_osc - 0.1)), t_osc - 0.1, 0.13)
+    t_fl = wd("actor", end=True) + 0.03
+    for k, m in enumerate((57, 61, 64)):
+        place(hits, brass([m, m + 12], 0.12, bright=1.0), t_fl + 0.1 * k, 0.25)
+    place(hits, brass([57, 69], 0.5, bright=1.0), t_fl + 0.3, 0.3)
+    # ---- the actor's seat: he grins (a cling); on the big screen the pirate zigzags and the hall laughs; the saloma
+    # sways at "hace eses" and the fiddle staggers after it
+    place(sfx, CLING, t0("oscar2") + 0.22, 0.25, pan=0.2)
+    place(sfx, sec(LAUGH2, 0.2, 0.2 + t0("end") - 0.05 - wd("hace", 49.5)), wd("hace", 49.5), 0.12)
+    place(hits, tipsy(78, 0.36), wd("eses", 50.0, end=True) + 0.02, 0.2)
+
+    # ---- the ride in 2006, under works: the cordless drill echoes in the cave (in the breaths), the scaffolding clanks,
+    # a winch ratchets the pirate dummy up
+    place(sfx, sec(PDRILL, 0.0, 0.45), t0("end") + 0.6, 0.12, pan=-0.3)
+    place(sfx, sec(PDRILL, 0.5, 0.85), wd("2006", end=True) + 0.02, 0.2, pan=0.3)
+    place(sfx, sec(PDRILL, 1.0, 1.3), wd("reforma", end=True) + 0.02, 0.2, pan=-0.2)
+    place(sfx, filt(metal_clunk(), hi=2500), t0("end") + 0.25, 0.05, pan=0.5)
+    place(sfx, projector(0.8, 14), 52.9, 0.04, pan=0.3)
+    # ---- the dummy switches on (a click) and jerks its arm (zzt-zzt); "tu pirata": its gold grin flashes
+    place(sfx, click(), t0("end2") + 0.05, 0.1)
+    place(sfx, sec(ANIM, 0.0, 1.6), t0("end2") + 0.15, 0.2, pan=0.2)
+    place(sfx, CLING, wd("pirata", 55.0, end=True) + 0.03, 0.4, pan=0.2)
+    # ---- 2017: the boats, the visitors; more animatronics jerk (servos left and right); phones snap photos (in the
+    # breaths)
+    place(sfx, sec(ANIM, 0.3, 1.5), t0("end3") + 0.45, 0.1, pan=-0.5)
+    place(sfx, sec(ANIM, 0.8, 1.9), 58.3, 0.08, pan=0.5)
+    place(sfx, PSNAP, wd("2017", end=True) + 0.02, 0.2, pan=0.3)
+    place(sfx, sec(PSNAP, 0.3, 1.2), wd("muñecos", 58.0, end=True) + 0.02, 0.15, pan=-0.3)
+    # ---- the one that moves too well: an airy string shimmer; he winks at a girl (a glockenspiel twinkle) and laughs;
+    # "bien": the whole boat goes "oh!"; a riser into the reveal
+    place(hits, strings([76, 83, 88], 1.6, 0.6, 0.5, cut=4000), t0("end4") + 0.4, 0.1)
+    place(hits, glock(96), 60.3, 0.06)
+    place(sfx, laugh(0.6, 150, 6.0), 60.45, 0.05, pan=0.2)
+    place(sfx, sec(BOATOH, 0.0, 0.5), t_bien + 0.02, 0.35)
+    riser(hits, t_eres, 1.0, 0.14)
+    # ---- "¡eres tú!": the reveal hits (crash, timpani on E, the accordion's E7) and the saloma comes back on its last
+    # bar; "persona": the final A-major chord (accordion, fiddle, brass, timpani, crash, bass); the grin flashes exactly as
+    # at 0.40 s (the loop), the boat laughs, delighted, and the chord winks (a woodblock and a glockenspiel)
+    place(hits, CR, t_eres, 0.22)
+    place(hits, timpani(40, 1.2), t_eres, 0.3)
+    place(hits, acc_chord([56, 59, 62, 64], 0.6), t_eres, 0.25)
+    place(hits, vary(CR, "final"), t_pers, 0.3)
+    place(hits, timpani(45, 2.2), t_pers, 0.45)
+    place(hits, acc_chord([57, 61, 64, 69], 2.1), t_pers, 0.4)
+    place(hits, fiddle(81, 2.0), t_pers, 0.16)
+    place(hits, brass([45, 52, 57, 61, 64], 2.0, bright=0.6), t_pers, 0.3)
+    place(hits, fade_out(pitch(S["bass"], 33 - BASE["bass"])[: int(1.5 * SR)], 0.3), t_pers, 0.4)
+    place(hits, vary(KICK, "final"), t_pers, 0.4)
+    place(sfx, CL0, t_cling2, 0.5, pan=0.1)
+    place(hits, glock(93), t_cling2 + 0.02, 0.08)
+    place(hits, glock(100), t_cling2 + 0.08, 0.06)
+    place(sfx, sec(BOATOH, 0.9, 1.5), t_cling2 + 0.15, 0.12)
+    place(hits, woodblock(1500), t_cling2 + 0.55, 0.12)
+    place(hits, glock(98), t_cling2 + 0.6, 0.1)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre, "dientes": score_dientes}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
