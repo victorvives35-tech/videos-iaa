@@ -1,0 +1,48 @@
+[
+ {
+  "v": "harry",
+  "text": "[excited] ¡Y Javi sale del súper con catorce bolsas en un solo viaje!",
+  "at": 0.05,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "[excited] Treinta y siete kilos, señores, y el ascensor...",
+  "gap": 0.08,
+  "tempo": 1.15,
+  "lead": 0.08
+ },
+ {
+  "v": "harry",
+  "text": "[sad] averiado.",
+  "gap": 0.12,
+  "tempo": 1.0,
+  "lead": 0.09
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] ¡Primer piso! ¡Segundo! ¡Pierde la sensibilidad en los dedos! ¡Tercero!",
+  "gap": 0.1,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "[excited] ¡Cuarto piso, llega a la puerta, es histórico!",
+  "gap": 0.08,
+  "tempo": 1.15,
+  "lead": 0.11
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Las llaves están en el bolsillo.",
+  "gap": 0.22,
+  "tempo": 1.1,
+  "lead": 0.1
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] ¡Y los huevos... al primer piso!",
+  "gap": 0.12,
+  "tempo": 1.1
+ }
+]

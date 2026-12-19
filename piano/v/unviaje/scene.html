@@ -1,0 +1,561 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #137 «EN UN SOLO VIAJE» — parody of a live sports broadcast. Javi leaves the supermarket with 14 bags in ONE trip (37 kg), the lift is broken,
+// he climbs 4 floors cheered by the neighbours (granny with a scarf, kid with a foam finger) and two commentators in a booth. At his door: the keys
+// are in his pocket and both hands are full. The replay circles the pocket; trying to reach it, the eggs bag flies over the railing down the stairwell
+// and splats on the 1st floor. Loop: back to the supermarket exit (he has to go and buy eggs again).
+// Sets: street + supermarket (day) · stairwell (5 levels, U stair around an open well, furnished landings) · TV commentary booth (stadium window).
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, skyTexture, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {talkAmt} from '/lib/face.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {shout} from '/lib/steps.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+camera.far = 700; camera.near = 0.05; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene); const {ws, we} = wordTimes(WORDS); const capEl = document.getElementById('cap'); const glEl = document.getElementById('gl');
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.g = c.getContext('2d'); if (fn) fn(t.g, w, h); return t; }
+function tube(a, b, r, mat, parent, r2 = r, seg = 8) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const nbox = (w, h, d, mat, x, y, z, parent) => { const m = mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, false); return m; };
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 16) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+function sunAt(p, r, dir = [0.4, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function tmat(tex, rx, ry) { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, roughness: 1}); }
+function label3(text, w, h, {bg = '#f2c14e', fg = '#2b2540', size = 0.62, font = 800, border = null} = {}) { const tx = canvasTex(Math.round(256 * w / h), 256, (g, cw, ch) => { g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
+  if (border) { g.strokeStyle = border; g.lineWidth = 14; g.strokeRect(7, 7, cw - 14, ch - 14); } g.fillStyle = fg; g.font = `${font} ${Math.round(ch * size)}px B`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cw / 2, ch / 2 + ch * 0.04); });
+  return new THREE.MeshBasicMaterial({map: tx}); }
+const UP = v3(0, 1, 0);
+
+// ============================================================ TIMING (all from word times) ============================================================
+const H1 = ws(5) - 0.06, H2 = ws(8) - 0.06, K1 = ws(12) - 0.08, L1 = ws(17) - 0.1, L2 = ws(20) - 0.08;
+const P1 = ws(21) - 0.1, P2 = ws(23) - 0.1, P3 = ws(24) - 0.08, P4 = ws(27) - 0.1, P5 = ws(30) - 0.08;
+const Q1 = ws(31) - 0.08, Q2 = ws(33) - 0.1, Q3 = ws(37) - 0.1, Q4 = ws(38) + 0.28;
+const R1 = ws(39) - 0.15, R1B = ws(41) + 0.05, R2 = ws(45) - 0.12, DROP = ws(47) + 0.12, R3 = ws(47) + 0.42, SPLAT = ws(49) + 0.12, R4 = SPLAT - 0.16, RK = ws(44) + 0.2, R5 = SPLAT + 0.38;
+const END = +(we(50) + 0.6).toFixed(2), RE = END - 0.5;
+const CUTS = [H1, H2, K1, L1, L2, P1, P2, P3, P4, P5, Q1, Q2, Q3, Q4, R1, R1B, R2, R3, R4, R5];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['¡Y', 0], ['Javi', 1, 1, Y], ['sale', 2]], [['del', 3], ['súper', 4, 4, C]], [['con', 5], ['14', 6, 6, Y], ['bolsas', 7, 7, Y]], [['en', 8], ['un', 9], ['solo', 10, 10, O], ['viaje!', 11, 11, O]],
+  [['37', 12, 14, Y], ['kilos,', 15, 15, Y]], [['señores,', 16]], [['y', 17], ['el', 18], ['ascensor…', 19, 19, C]], [['averiado.', 20, 20, P]],
+  [['¡Primer', 21, 21, G], ['piso!', 22, 22, G]], [['¡Segundo!', 23, 23, G]], [['¡Pierde', 24], ['la', 25]], [['sensibilidad', 26, 26, V]], [['en', 27], ['los', 28], ['dedos!', 29, 29, V]], [['¡Tercero!', 30, 30, G]],
+  [['¡Cuarto', 31, 31, G], ['piso,', 32, 32, G]], [['llega', 33], ['a', 34], ['la', 35], ['puerta,', 36, 36, C]], [['es', 37], ['histórico!', 38, 38, Y]],
+  [['Las', 39], ['llaves', 40, 40, Y]], [['están', 41], ['en', 42], ['el', 43], ['bolsillo.', 44, 44, Y]],
+  [['¡Y', 45], ['los', 46], ['huevos…', 47, 47, O]], [['al', 48], ['primer', 49, 49, P], ['piso!', 50, 50, P]],
+], ws);
+
+// ============================================================ LIGHT PRESETS ============================================================
+const SKYDAY = skyTexture([[0, '#2f7fe0'], [0.55, '#7fc4ff'], [0.85, '#cfe8ff'], [1, '#ffe8c8']]);
+const BG_IN = new THREE.Color('#1c2a40'), BG_BOOTH = new THREE.Color('#1a1238');
+function light(mode) { const S = (hc, gc, hi, sc, si, rc, ri) => { hemi.color.set(hc); hemi.groundColor.set(gc); hemi.intensity = hi; sun.color.set(sc); sun.intensity = si; if (rim) { rim.color.set(rc); rim.intensity = ri; } };
+  if (mode === 'street') { scene.background = SKYDAY; S('#f1eeff', '#8f84b4', 1.18, '#ffecd0', 2.6, '#bfd4ff', 0.95); }
+  else if (mode === 'stair') { scene.background = BG_IN; S('#f4f0ff', '#9a8ab8', 1.22, '#ffe6c4', 2.3, '#bfe4ff', 0.8); }
+  else { scene.background = BG_BOOTH; S('#e8e0ff', '#7a5aa8', 1.1, '#ffe2c0', 2.4, '#ff9ad8', 0.9); } }
+
+// ============================================================ STREET: supermarket + building (x = 200) ============================================================
+const ST = grp(); ST.position.set(200, 0, 0);
+{ const sw = pat.tiles('#f2c9a0', '#d9a27a', {n: 3, line: 0.05}); sw.repeat.set(40, 4); const g = mesh(new THREE.PlaneGeometry(80, 7), new THREE.MeshStandardMaterial({map: sw, roughness: 1}), 0, 0, 3.5, ST, false); g.rotation.x = -Math.PI / 2;
+  const road = mesh(new THREE.PlaneGeometry(200, 60), M('#5a4f7a'), 0, -0.01, 37, ST, false); road.rotation.x = -Math.PI / 2;
+  const curb = nbox(80, 0.16, 0.3, M('#e9d6c0'), 0, 0.06, 7.0, ST);
+  for (let i = 0; i < 16; i++) { const d = mesh(new THREE.PlaneGeometry(2.6, 0.25), glow('#f4ecd8'), -40 + i * 5, 0.0, 10.5, ST, false); d.rotation.x = -Math.PI / 2; } }
+// supermarket façade (x -9..1.5)
+const SUPER = grp(ST);
+const SIGN = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b1640'; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16);
+  g.fillStyle = '#e8253a'; g.font = '800 170px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SÚPER', w / 2 + 90, h / 2 + 10);
+  g.save(); g.translate(170, 128); g.strokeStyle = '#1b1640'; g.lineWidth = 12; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-80, -50); g.lineTo(-50, -50); g.lineTo(-25, 30); g.lineTo(60, 30); g.lineTo(75, -25); g.lineTo(-40, -25); g.stroke();
+  g.fillStyle = '#1b1640'; g.beginPath(); g.arc(-15, 55, 14, 0, 7); g.arc(50, 55, 14, 0, 7); g.fill(); g.restore(); });
+const INTER = canvasTex(512, 384, (g, w, h) => { g.fillStyle = '#fff4e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe9c8'; g.fillRect(0, h * 0.78, w, h * 0.22);
+  for (let s = 0; s < 3; s++) { const x0 = 20 + s * 170; g.fillStyle = '#8fd0ff'; g.fillRect(x0, 40, 140, 250); for (let r = 0; r < 5; r++) { g.fillStyle = '#e9e4f2'; g.fillRect(x0, 70 + r * 48, 140, 6);
+    for (let k = 0; k < 7; k++) { g.fillStyle = ['#ff5d7a', '#ffc928', '#2fb3a8', '#ff8a3d', '#8e5bd6', '#3fbf6f'][(s * 5 + r * 3 + k) % 6]; g.fillRect(x0 + 6 + k * 19, 70 + r * 48 - 26, 15, 26); } } } });
+const OFFER = canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#ff5d7a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = '800 64px B'; g.textAlign = 'center'; g.fillText('¡OFERTA!', w / 2, 80);
+  g.fillStyle = '#fff4e0'; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(58 + (i % 3) * 70, 160 + Math.floor(i / 3) * 70, 26, 32, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#ffd21a'; g.font = '800 92px B'; g.fillText('2x1', w / 2, 330); });
+{ const fac = M('#2fb3a8'), trim = M('#fff1dc');
+  nbox(4.9, 5.2, 0.3, fac, -6.55, 2.6, -0.15, SUPER); nbox(2.2, 5.2, 0.3, fac, 0.4, 2.6, -0.15, SUPER); nbox(3.4, 2.4, 0.3, fac, -2.4, 4.0, -0.15, SUPER); nbox(10.8, 0.3, 0.6, trim, -3.75, 5.3, -0.1, SUPER);
+  const sg = mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({map: SIGN}), -2.4, 4.15, 0.03, SUPER, false);
+  // interior behind the doors (seen through the opening)
+  mesh(new THREE.PlaneGeometry(3.4, 2.7), new THREE.MeshBasicMaterial({map: INTER}), -2.4, 1.35, -0.9, SUPER, false);
+  [-1, 1].forEach(s => nbox(0.06, 2.8, 1.0, M('#e9e4f2'), -2.4 + s * 1.65, 1.4, -0.45, SUPER));
+  nbox(3.4, 0.06, 1.0, M('#e9e4f2'), -2.4, 2.78, -0.45, SUPER); mesh(new THREE.PlaneGeometry(3.4, 1.0), M('#ffe9c8'), -2.4, 0.01, -0.45, SUPER, false).rotation.x = -Math.PI / 2;
+  box(3.7, 0.18, 0.2, trim, -2.4, 2.9, 0.05, SUPER, 0.03); [-1, 1].forEach(s => box(0.16, 2.9, 0.2, trim, -2.4 + s * 1.78, 1.45, 0.05, SUPER, 0.03));
+  // shop windows with posters
+  [[-7.2, 2.6], [1.2, 0]].forEach(([x], i) => { if (i) return; mesh(new THREE.PlaneGeometry(3.2, 2.3), new THREE.MeshBasicMaterial({map: INTER}), x, 1.65, 0.02, SUPER, false); box(3.4, 0.14, 0.24, trim, x, 0.45, 0.08, SUPER, 0.03); box(3.4, 0.14, 0.18, trim, x, 2.85, 0.05, SUPER, 0.03); });
+  mesh(new THREE.PlaneGeometry(1.0, 1.4), new THREE.MeshBasicMaterial({map: OFFER}), -7.9, 1.7, 0.05, SUPER, false);
+  mesh(new THREE.PlaneGeometry(2.0, 2.3), new THREE.MeshBasicMaterial({map: INTER}), 0.35, 1.65, 0.02, SUPER, false); box(2.2, 0.14, 0.18, trim, 0.35, 2.85, 0.05, SUPER, 0.03);
+  mesh(new THREE.PlaneGeometry(0.9, 1.26), new THREE.MeshBasicMaterial({map: OFFER}), 0.35, 1.65, 0.05, SUPER, false);
+  const aw = pat.stripes('#ff5d7a', '#fff1dc', {n: 6}); aw.repeat.set(2, 1); const a = mesh(new THREE.BoxGeometry(3.6, 0.06, 1.1), new THREE.MeshStandardMaterial({map: aw, roughness: 1}), -7.2, 3.15, 0.5, SUPER); a.rotation.x = 0.3; }
+// sliding doors (glass panels)
+const DOORS = [-1, 1].map(s => { const d = grp(SUPER); box(1.62, 2.7, 0.06, new THREE.MeshStandardMaterial({color: '#bfe9ff', roughness: 0.4, transparent: true, opacity: 0.35, depthWrite: false}), 0, 1.35, 0, d, 0.02);
+  box(1.62, 0.1, 0.08, M('#9aa3c4'), 0, 2.67, 0, d, 0.02); box(0.08, 2.7, 0.08, M('#9aa3c4'), -s * 0.78, 1.35, 0, d, 0.02); d.position.set(-2.4 + s * 0.8, 0, -0.08); d.s = s; return d; });
+// carts, bench, bin, plant, lamp, tree
+function cart(x, z, ry) { const c = grp(SUPER); c.position.set(x, 0, z); c.rotation.y = ry; const wm = M('#c9c2e6');
+  box(0.9, 0.6, 1.2, new THREE.MeshStandardMaterial({color: '#c9c2e6', roughness: 0.8, transparent: true, opacity: 0.55, depthWrite: false}), 0, 0.85, 0, c, 0.03);
+  [[-0.45, 0], [0.45, 0]].forEach(([dx]) => { tube([dx, 0.15, -0.5], [dx, 1.15, 0.55], 0.025, wm, c); }); tube([-0.45, 1.2, 0.6], [0.45, 1.2, 0.6], 0.035, M('#ff5d7a'), c);
+  [[-0.38, -0.5], [0.38, -0.5], [-0.38, 0.45], [0.38, 0.45]].forEach(([dx, dz]) => { const w = cyl(0.08, 0.08, 0.05, M('#2b2540'), dx, 0.08, dz, c, 12); w.rotation.z = Math.PI / 2; }); }
+cart(1.9, -0.2, 0.2); cart(2.4, 0.3, 0.2); cart(2.9, 0.8, 0.2);
+{ const b = K.bench({w: 1.6, color: '#ffc928'}); b.scale.setScalar(1.3); b.position.set(-6.6, 0, 1.0); ST.add(b);
+  const bin = cyl(0.3, 0.26, 0.95, M('#3fbf6f'), -4.6, 0.48, 1.0, ST, 16); cyl(0.32, 0.32, 0.06, M('#2b8a4f'), -4.6, 0.97, 1.0, ST, 16);
+  const p = K.plant({h: 1.5, pot: '#e8663a'}); p.position.set(-0.4, 0, 0.6); ST.add(p);
+  const l = K.streetLamp({h: 4.6}); l.position.set(-5.6, 0, 6.2); ST.add(l); const tr = K.tree({h: 5.2}); tr.position.set(-9.6, 0, 4.6); ST.add(tr);
+  const tr2 = K.tree({h: 4.8}); tr2.position.set(9.5, 0, 5.6); ST.add(tr2); }
+// apartment building with the portal "17" (x 1.5..12)
+{ const b = K.building({w: 10, h: 15, d: 6, color: '#f08a6c', trim: '#fff1dc', glass: '#8fd3ff', floors: 5, cols: 4, door: null, seed: 3}); b.position.set(6.75, 0, 0); ST.add(b);
+  const pd = grp(ST); pd.position.set(6.2, 0, 0.02); box(1.5, 2.7, 0.1, M('#263a7a'), 0, 1.35, 0, pd, 0.03); box(1.2, 1.6, 0.04, M('#8fd3ff'), 0, 1.6, 0.05, pd, 0.02); box(1.8, 0.16, 0.2, M('#fff1dc'), 0, 2.8, 0.05, pd, 0.02);
+  mesh(new THREE.PlaneGeometry(0.5, 0.36), label3('17', 0.5, 0.36, {bg: '#fff1dc', fg: '#263a7a', size: 0.8, border: '#263a7a'}), 1.15, 2.2, 0.06, pd, false);
+  const pl = K.plant({h: 1.3, pot: '#2f6f8f'}); pl.position.set(5.0, 0, 0.5); ST.add(pl); const pl2 = K.plant({h: 1.3, pot: '#2f6f8f'}); pl2.position.set(7.4, 0, 0.5); ST.add(pl2); }
+{ const b = K.building({w: 9, h: 13, d: 6, color: '#8e5bd6', trim: '#fff1dc', floors: 4, cols: 4, seed: 7}); b.position.set(-14.3, 0, 0.2); ST.add(b);
+  const b2 = K.building({w: 8, h: 18, d: 6, color: '#ffc928', trim: '#fff1dc', floors: 6, cols: 3, seed: 9}); b2.position.set(16.2, 0, 0.2); ST.add(b2); }
+[[-3, 9, 1.4], [6, 10, 1.1], [14, 8.5, 1.3], [-12, 11, 1.2]].forEach(([x, y, s]) => { const c = K.cloud({s}); c.position.set(x, y + 8, -30); ST.add(c); });
+
+// ============================================================ STAIRWELL (origin): U stair around an open well, 5 levels ============================================================
+const FH = 4, NS = 10, RISE = FH / 2 / NS, TREAD = 0.36, ZF = 1.8, SX = 2.4, WX = 0.7, XA = -1.55, XB = 1.55, ZB = -3.6, ZFR = 4.2, TOPY = 5 * FH, FW = SX - WX;
+const SWG = grp();
+const WALLTEX = pat.flowers('#1f6f8a', '#2a87a6', '#ffd166', {r: 0.06}), WT = 1.15;
+const WM = (w, h) => tmat(WALLTEX, w / WT, h / WT);
+const WALL = {
+  L: nbox(0.14, TOPY + 0.4, ZFR - ZB, WM(ZFR - ZB, TOPY), -SX - 0.07, TOPY / 2 - 0.2, (ZFR + ZB) / 2, SWG),
+  R: nbox(0.14, TOPY + 0.4, ZFR - ZB, WM(ZFR - ZB, TOPY), SX + 0.07, TOPY / 2 - 0.2, (ZFR + ZB) / 2, SWG),
+  B: nbox(2 * SX + 0.28, TOPY + 0.4, 0.14, WM(2 * SX, TOPY), 0, TOPY / 2 - 0.2, ZB - 0.07, SWG),
+  F: nbox(2 * SX + 0.28, TOPY + 0.4, 0.14, WM(2 * SX, TOPY), 0, TOPY / 2 - 0.2, ZFR + 0.07, SWG),
+};
+const CEIL = nbox(2 * SX + 0.3, 0.2, ZFR - ZB + 0.3, M('#9fd0e0', {e: '#9fd0e0', ei: 0.35}), 0, TOPY + 0.1, (ZFR + ZB) / 2, SWG);
+{ const sky = mesh(new THREE.PlaneGeometry(1.2, 3.2), glow('#eaf8ff'), 0, TOPY - 0.01, 0, SWG, false); sky.rotation.x = Math.PI / 2; [[-0.66, 0, 0.12, 3.4], [0.66, 0, 0.12, 3.4], [0, -1.66, 1.44, 0.12], [0, 1.66, 1.44, 0.12]].forEach(([x, z, w, d]) => nbox(w, 0.1, d, M('#fff1dc'), x, TOPY - 0.05, z, SWG)); }
+const FLOORTEX = pat.checker('#f3e3c7', '#d9603f'), FT = 0.8;
+const CREAM = M('#fff1dc'), WOOD = M('#b8763f'), IRON = M('#2b2540'), RAILW = M('#7a4a2a'), DADO = M('#8a5a3c');
+// steps + soffits (merged), landings, rails, balusters
+let BALM; { const stepG = [], treadG = [], balG = [], soffG = [];
+  const addBox = (arr, w, h, d, x, y, z, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); arr.push(g); };
+  const addCyl = (arr, r, h, x, y, z) => { const g = new THREE.CylinderGeometry(r, r, h, 6); g.translate(x, y, z); arr.push(g); };
+  const slope = Math.atan2(FH / 2, 2 * ZF), slen = Math.hypot(FH / 2, 2 * ZF);
+  for (let f = 0; f < 4; f++) {
+    for (let k = 1; k <= NS; k++) { // flight A (x = XA, rising towards -z)
+      const ya = f * FH + k * RISE, za = ZF - (k - 0.5) * TREAD; addBox(stepG, FW, RISE, TREAD, XA, ya - RISE / 2, za); addBox(treadG, FW, 0.05, TREAD + 0.04, XA, ya + 0.005, za + 0.02);
+      const yb = f * FH + FH / 2 + k * RISE, zb = -ZF + (k - 0.5) * TREAD; addBox(stepG, FW, RISE, TREAD, XB, yb - RISE / 2, zb); addBox(treadG, FW, 0.05, TREAD + 0.04, XB, yb + 0.005, zb - 0.02);
+      addCyl(balG, 0.022, 1.25, -WX - 0.06, ya + 0.62, za); addCyl(balG, 0.022, 1.25, WX + 0.06, yb + 0.62, zb); }
+    addBox(soffG, FW, 0.22, slen, XA, f * FH + FH / 4 - 0.24, 0, slope); addBox(soffG, FW, 0.22, slen, XB, f * FH + 3 * FH / 4 - 0.24, 0, -slope);
+    // half landing (back) + its well rail balusters
+    const hy = f * FH + FH / 2; addBox(soffG, 2 * SX, 0.3, -ZF - ZB, 0, hy - 0.15, (ZB - ZF) / 2);
+    for (let i = 0; i <= 7; i++) addCyl(balG, 0.022, 1.25, -WX + i * 2 * WX / 7, hy + 0.62, -ZF - 0.06);
+  }
+  for (let f = 1; f <= 4; f++) { addBox(soffG, 2 * SX, 0.3, ZFR - ZF, 0, f * FH - 0.15, (ZFR + ZF) / 2); for (let i = 0; i <= 7; i++) addCyl(balG, 0.022, 1.25, -WX + i * 2 * WX / 7, f * FH + 0.62, ZF + 0.06); }
+  // top floor: the landing edge rail runs over the well AND the void above flight A (no flights above the 4th floor)
+  for (let i = 0; i <= 9; i++) addCyl(balG, 0.022, 1.25, -SX + 0.08 + i * (SX - 0.08 - WX) / 9, 4 * FH + 0.62, ZF + 0.06);
+  const ms = mesh(mergeGeometries(stepG), CREAM, 0, 0, 0, SWG, false), mt = mesh(mergeGeometries(treadG), WOOD, 0, 0, 0, SWG, false);
+  BALM = mesh(mergeGeometries(balG), IRON, 0, 0, 0, SWG, false); mesh(mergeGeometries(soffG), M('#e9dcc8'), 0, 0, 0, SWG, false);
+  // landing floor tops (checker) + crown bands at each slab edge
+  for (let f = 0; f <= 4; f++) { const top = mesh(new THREE.PlaneGeometry(2 * SX, f ? ZFR - ZF : ZFR - ZB), tmat(FLOORTEX, 2 * SX / FT, (f ? ZFR - ZF : ZFR - ZB) / FT), 0, f * FH + 0.006, f ? (ZFR + ZF) / 2 : (ZFR + ZB) / 2, SWG, false); top.rotation.x = -Math.PI / 2; }
+  for (let f = 0; f < 4; f++) { const hy = f * FH + FH / 2, top = mesh(new THREE.PlaneGeometry(2 * SX, -ZF - ZB), tmat(FLOORTEX, 2 * SX / FT, (-ZF - ZB) / FT), 0, hy + 0.006, (ZB - ZF) / 2, SWG, false); top.rotation.x = -Math.PI / 2; }
+  // handrails (wood) along the flights and well edges
+  for (let f = 0; f < 4; f++) { tube([-WX - 0.06, f * FH + 1.25, ZF + 0.1], [-WX - 0.06, f * FH + FH / 2 + 1.25, -ZF - 0.06], 0.05, RAILW, SWG).castShadow = false;
+    tube([WX + 0.06, f * FH + FH / 2 + 1.25, -ZF - 0.06], [WX + 0.06, (f + 1) * FH + 1.25, ZF + 0.1], 0.05, RAILW, SWG).castShadow = false;
+    tube([-WX - 0.06, f * FH + FH / 2 + 1.25, -ZF - 0.06], [WX + 0.06, f * FH + FH / 2 + 1.25, -ZF - 0.06], 0.05, RAILW, SWG).castShadow = false; }
+  for (let f = 1; f <= 4; f++) tube([-WX - 0.06, f * FH + 1.25, ZF + 0.06], [WX + 0.06, f * FH + 1.25, ZF + 0.06], 0.05, RAILW, SWG).castShadow = false;
+  tube([-SX + 0.05, 4 * FH + 1.25, ZF + 0.06], [-WX, 4 * FH + 1.25, ZF + 0.06], 0.05, RAILW, SWG).castShadow = false;
+  // ground floor: closed core under the well (the well bottom is the 1st floor) + its tiled top
+  const core = nbox(2 * WX, FH, 2 * ZF, M('#e2573f'), 0, FH / 2 - 0.15, 0, SWG); const ct = mesh(new THREE.PlaneGeometry(2 * WX, 2 * ZF), tmat(pat.tiles('#f3e3c7', '#c9b59a', {n: 2, line: 0.04}), 2 * WX / 0.6, 2 * ZF / 0.6), 0, FH - 0.14, 0, SWG, false); ct.rotation.x = -Math.PI / 2;
+  // dados (wood panel) on the landings + cream crown bands at every slab
+  for (let f = 0; f <= 4; f++) { const y0 = f * FH; nbox(2 * SX, 1.2, 0.04, DADO, 0, y0 + 0.6, ZFR - 0.02, SWG); [-1, 1].forEach(s => nbox(0.04, 1.2, ZFR - ZF, DADO, s * (SX - 0.02), y0 + 0.6, (ZFR + ZF) / 2, SWG));
+    nbox(2 * SX, 0.07, 0.07, CREAM, 0, y0 + 1.22, ZFR - 0.04, SWG); [-1, 1].forEach(s => nbox(0.07, 0.07, ZFR - ZF, CREAM, s * (SX - 0.04), y0 + 1.22, (ZFR + ZF) / 2, SWG));
+    if (f) { [-1, 1].forEach(s => nbox(0.06, 0.24, ZFR - ZB, CREAM, s * (SX - 0.03), y0 - 0.15, (ZFR + ZB) / 2, SWG)); nbox(2 * SX, 0.24, 0.06, CREAM, 0, y0 - 0.15, ZB + 0.03, SWG); nbox(2 * SX, 0.24, 0.06, CREAM, 0, y0 - 0.15, ZFR - 0.03, SWG); } }
+}
+// ---- landing furniture (doors, lift, plates, mats, plants, racks, lamps, floor numbers, half-landing windows)
+const DOORCOL = ['#263a7a', '#f2b632', '#ff6b5a', '#5ed0a0', '#b48cf0'];
+const LANDING = [], LIFTS = [];
+function plate(text, w, h, x, y, z, parent, ry = 0, o = {}) { const m = mesh(new THREE.PlaneGeometry(w, h), label3(text, w, h, o), x, y, z, parent, false); m.rotation.y = ry; return m; }
+function numTex(n) { return canvasTex(256, 320, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#ffd166'; g.font = '800 300px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), w / 2, h / 2 + 20); }); }
+for (let f = 0; f <= 4; f++) { const LG = grp(SWG); LG.position.y = f * FH; const D = {g: LG};
+  // lift on the front wall (x = +1.65): frame, two panels, call button panel on its left
+  const LF = grp(LG); LF.position.set(1.65, 0, ZFR); box(1.5, 3.05, 0.12, M('#5a4f7a'), 0, 1.52, -0.04, LF, 0.03);
+  D.liftL = box(0.62, 2.85, 0.05, M('#c9c2e6'), -0.32, 1.43, -0.1, LF, 0.01); D.liftR = box(0.62, 2.85, 0.05, M('#c9c2e6'), 0.32, 1.43, -0.1, LF, 0.01);
+  box(0.16, 0.36, 0.04, M('#3a3350'), -0.98, 1.55, -0.04, LF, 0.02); D.btn = sph(0.04, glow('#ffd166'), -0.98, 1.6, -0.075, LF, 1, 1, 0.4, 10); D.btn2 = sph(0.04, glow('#9a93a8'), -0.98, 1.47, -0.075, LF, 1, 1, 0.4, 10);
+  D.disp = mesh(new THREE.PlaneGeometry(0.5, 0.2), label3(f ? String(f) : 'B', 0.5, 0.2, {bg: '#1b1640', fg: '#ff4d5e', size: 0.8}), 0, 3.18, -0.11, LF, false); D.disp.rotation.y = Math.PI;
+  LIFTS.push(D);
+  if (f === 0) { // ground floor: mailboxes at the centre, glass portal door on the left
+    const MB = grp(LG); MB.position.set(0, 0, ZFR - 0.12); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { box(0.3, 0.24, 0.2, M(['#f2b632', '#ff6b5a', '#5ed0a0', '#b48cf0'][(r + c) % 4]), -0.48 + c * 0.32, 1.3 + r * 0.27, 0, MB, 0.02); box(0.14, 0.025, 0.02, M('#2b2540'), -0.48 + c * 0.32, 1.36 + r * 0.27, -0.1, MB, 0.005); }
+    const pd = K.door({w: 0.92, h: 2.05, color: '#8fd3ff', hinge: 'left', hall: '#ffe9b8', glow: true}); pd.scale.setScalar(1.45); pd.position.set(-1.65, 0, ZFR - 0.02); pd.rotation.y = Math.PI; LG.add(pd);
+    const bike = grp(LG); bike.position.set(-2.1, 0, 2.55); bike.rotation.y = Math.PI / 2; [-0.55, 0.55].forEach(x => { const w = mesh(new THREE.TorusGeometry(0.36, 0.045, 8, 26), M('#2b2540'), x, 0.4, 0, bike); sph(0.05, M('#c9c2e6'), x, 0.4, 0, bike); });
+    tube([-0.55, 0.4, 0], [0, 0.45, 0], 0.035, M('#ff5d7a'), bike); tube([0, 0.45, 0], [0.4, 0.95, 0], 0.035, M('#ff5d7a'), bike); tube([-0.55, 0.4, 0], [-0.2, 0.9, 0], 0.035, M('#ff5d7a'), bike); tube([-0.2, 0.9, 0], [0.4, 0.95, 0], 0.035, M('#ff5d7a'), bike);
+    tube([0.4, 0.95, 0], [0.55, 0.4, 0], 0.035, M('#ff5d7a'), bike); box(0.26, 0.06, 0.12, M('#2b2540'), -0.22, 0.98, 0, bike, 0.02); tube([0.36, 1.1, -0.25], [0.36, 1.1, 0.25], 0.025, M('#2b2540'), bike);
+    plate('CORREO', 1.1, 0.26, 0, 2.45, ZFR - 0.03, LG, Math.PI, {bg: '#2b2540', fg: '#ffd166', size: 0.6});
+    const sign = plate('AVERIADO', 0.62, 0.62, 0, 0, 0, LG, Math.PI, {bg: '#fffbe8', fg: '#e8253a', size: 0.22}); D.sign = sign; sign.position.set(1.85, 2.5, ZFR - 0.135); sign.rotation.z = 0.06;
+  } else {
+    // two flat doors: A (x = -1.65) and B (centre, facing the well)
+    [['A', -1.65, 'left'], ['B', 0, 'right']].forEach(([n, x, hinge], i) => { const d = K.door({w: 0.92, h: 2.05, color: DOORCOL[(f + i * 2) % 5], hinge, hall: '#ffb84d', glow: true}); d.scale.setScalar(1.45); d.position.set(x, 0, ZFR - 0.02); d.rotation.y = Math.PI; LG.add(d); D['door' + n] = d;
+      plate(`${f}º${n}`, 0.44, 0.26, x, 3.25, ZFR - 0.06, LG, Math.PI, {bg: '#f2c14e', fg: '#2b2540', size: 0.62, border: '#8a5a1c'});
+      const mat = box(1.15, 0.035, 0.62, M(i ? '#ff8a3d' : '#3fbf6f'), x, 0.02, ZFR - 0.52, LG, 0.01); mat.castShadow = false;
+      plate('HOLA', 0.8, 0.3, x, 0.042, ZFR - 0.52, LG, 0, {bg: i ? '#ff8a3d' : '#3fbf6f', fg: '#fff1dc', size: 0.7}).rotation.set(-Math.PI / 2, 0, Math.PI); });
+  }
+  // side walls: plant + shoe rack (left), lamp + umbrella stand + notice (right), floor number painted on the left wall
+  const pl = K.plant({h: 1.0, pot: ['#e8663a', '#2f6f8f', '#f2b632', '#8e5bd6', '#3fbf6f'][f]}); pl.scale.setScalar(1.35); pl.position.set(-1.95, 0, 3.75); LG.add(pl);
+  if (f) { const rk = grp(LG); rk.position.set(-2.18, 0, 2.55); box(0.36, 0.05, 0.9, M('#c98f5a'), 0, 0.22, 0, rk, 0.01); box(0.36, 0.05, 0.9, M('#c98f5a'), 0, 0.5, 0, rk, 0.01); [-1, 1].forEach(s => box(0.36, 0.55, 0.04, M('#c98f5a'), 0, 0.27, s * 0.44, rk, 0.01));
+    for (let i = 0; i < 3; i++) { const c = ['#ff5d7a', '#2fb3a8', '#ffc928', '#8e5bd6'][(f + i) % 4]; [-0.05, 0.05].forEach(dz => sph(0.08, M(c), 0.04, 0.3, -0.28 + i * 0.28 + dz * 1.4, rk, 1.4, 0.6, 0.7)); sph(0.08, M('#3b6fd6'), 0.04, 0.58, -0.28 + i * 0.28, rk, 1.4, 0.6, 0.7); } }
+  { const lp = grp(LG); lp.position.set(SX - 0.06, 2.6, 2.6); box(0.06, 0.16, 0.16, M('#ffc928'), 0, 0, 0, lp, 0.02); const sh = mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.26, 16, 1, true), new THREE.MeshStandardMaterial({color: '#ffd166', emissive: '#ffb84d', emissiveIntensity: 0.8, side: THREE.DoubleSide}), -0.18, 0.1, 0, lp, false); sph(0.06, glow('#fff3c4'), -0.18, 0.06, 0, lp); }
+  { const us = cyl(0.14, 0.12, 0.5, M('#ff5d7a'), 2.12, 0.25, 2.3, LG, 14); [0, 1].forEach(i => { const u = tube([2.12 + (i - 0.5) * 0.08, 0.3, 2.3], [2.12 + (i - 0.5) * 0.18, 1.05, 2.3 + (i - 0.5) * 0.1], 0.04, M(i ? '#3b6fd6' : '#ffc928'), LG); }); }
+  { const nb = box(0.04, 0.6, 0.8, M('#c98f5a'), SX - 0.03, 1.75, 3.4, LG, 0.01); [[0.1, 0.12], [-0.15, -0.15], [0.12, -0.2]].forEach(([dy, dz], i) => { const p = mesh(new THREE.PlaneGeometry(0.22, 0.26), glow(['#fff4e0', '#ffe08a', '#bfe9ff'][i]), SX - 0.06, 1.75 + dy, 3.4 + dz, LG, false); p.rotation.y = -Math.PI / 2; }); }
+  { const n = mesh(new THREE.PlaneGeometry(0.9, 1.12), new THREE.MeshBasicMaterial({map: numTex(f || 'B'), transparent: true}), -SX + 0.02, 2.7, 2.35, LG, false); n.rotation.y = Math.PI / 2; }
+  if (f < 4) { const w = K.win({w: 1.3, h: 1.5, view: 'day', curtains: false}); w.scale.setScalar(1.3); w.position.set(0, FH / 2 + 2.25, ZB + 0.02); LG.add(w);
+    const p2 = K.plant({h: 0.9, pot: '#e8663a'}); p2.scale.setScalar(1.3); p2.position.set(-1.9, FH / 2, ZB + 0.5); LG.add(p2); }
+  LANDING.push(D);
+}
+const SWLAMP = new THREE.PointLight('#ffd7a0', 4, 9, 2); SWG.add(SWLAMP);
+
+// ============================================================ BOOTH (x = -200): two commentators, stadium window ============================================================
+const BO = grp(); BO.position.set(-200, 0, 0); const BOS = grp(BO); BOS.scale.setScalar(1.45);
+const thb = K.theme('plum');
+{ const r = K.room({w: 6, d: 4.4, h: 3, wall: thb.wall, wallTile: thb.wallTile, floor: thb.floor, floorTile: thb.floorTile, skirt: thb.skirt, ceiling: '#c9a2ee', front: 3}); BOS.add(r); }
+const STADIUM = canvasTex(1024, 420, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1440'); gr.addColorStop(0.5, '#28307a'); gr.addColorStop(1, '#3a3a8f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  [[90, 40], [930, 40]].forEach(([x, y]) => { g.fillStyle = 'rgba(255,250,210,.25)'; g.beginPath(); g.moveTo(x - 40, y); g.lineTo(x + 40, y); g.lineTo(w / 2 + (x < w / 2 ? -100 : 100), h); g.lineTo(w / 2 + (x < w / 2 ? -380 : 380), h); g.fill();
+    g.fillStyle = '#fff8d8'; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(x - 30 + i * 20, y - 10 + j * 16, 7, 0, 7); g.fill(); } });
+  for (let r = 0; r < 7; r++) for (let i = 0; i < 70; i++) { g.fillStyle = ['#ff5d7a', '#ffd21a', '#ffffff', '#5ed0c0', '#ff8a3d'][(i * 7 + r * 3) % 5]; g.beginPath(); g.arc(8 + i * 14.6 + (r % 2) * 7, 150 + r * 22, 5.5, 0, 7); g.fill(); }
+  g.fillStyle = '#2f9e5b'; g.fillRect(0, 310, w, 110); g.fillStyle = '#3fbf6f'; for (let i = 0; i < 8; i++) if (i % 2) g.fillRect(i * w / 8, 310, w / 8, 110); g.strokeStyle = '#e9ffe9'; g.lineWidth = 4; g.strokeRect(60, 330, w - 120, 120); g.beginPath(); g.moveTo(w / 2, 330); g.lineTo(w / 2, 420); g.stroke(); });
+{ const wf = grp(BOS); wf.position.set(0, 1.75, -2.18); mesh(new THREE.PlaneGeometry(4.6, 1.9), new THREE.MeshBasicMaterial({map: STADIUM}), 0, 0, 0.01, wf, false);
+  [[0, 1.0, 4.8, 0.1], [0, -1.0, 4.8, 0.1]].forEach(([x, y, w, h]) => box(w, h, 0.1, M('#fff1dc'), x, y, 0.05, wf, 0.02)); [-2.35, 0, 2.35].forEach(x => box(0.1, 2.0, 0.1, M('#fff1dc'), x, 0, 0.05, wf, 0.02)); }
+const DESKTX = canvasTex(1024, 200, (g, w, h) => { g.fillStyle = '#171a45'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21a'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#ffffff'; g.font = '800 92px B'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('DEPORTES', w / 2 - 120, h / 2 - 10); g.fillStyle = '#ff4d5e'; g.beginPath(); g.arc(w / 2 + 200, h / 2 - 10, 18, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.font = '800 54px B'; g.fillText('DIRECTO', w / 2 + 330, h / 2 - 8); });
+const DESK = grp(BOS); DESK.position.set(0, 0, 0.35);
+{ box(3.4, 0.06, 0.9, M('#ffc928'), 0, 0.78, 0, DESK, 0.02); box(3.3, 0.75, 0.06, M('#171a45'), 0, 0.39, 0.42, DESK, 0.02); mesh(new THREE.PlaneGeometry(3.2, 0.62), new THREE.MeshBasicMaterial({map: DESKTX}), 0, 0.4, 0.455, DESK, false);
+  [-0.45, 0.45].forEach((x, i) => { const mon = grp(DESK); mon.position.set(x + (i ? 0.45 : -0.45), 0.81, -0.05); box(0.5, 0.32, 0.04, M('#2b2540'), 0, 0.26, 0, mon, 0.02); box(0.05, 0.12, 0.05, M('#2b2540'), 0, 0.06, -0.02, mon, 0.01); mon.rotation.y = i ? -0.5 : 0.5;
+    const mic = grp(DESK); mic.position.set(x, 0.81, 0.18); cyl(0.05, 0.06, 0.02, M('#2b2540'), 0, 0.01, 0, mic, 12); tube([0, 0.02, 0], [0, 0.2, -0.05], 0.012, M('#2b2540'), mic); sph(0.045, M('#ff4d5e'), 0, 0.23, -0.06, mic, 1, 1.3, 1);
+    const pap = box(0.26, 0.01, 0.34, M('#fff4e0'), x + (i ? -0.35 : 0.35), 0.815, 0.12, DESK, 0.003); pap.rotation.y = i ? 0.3 : -0.2; const mg = K.mug({color: i ? '#2fb3a8' : '#ff5d7a'}); mg.position.set(x + (i ? 0.62 : -0.62), 0.81, 0.18); DESK.add(mg); });
+  const tvs = K.tv({w: 1.1}); tvs.position.set(2.95, 1.75, -0.6); tvs.rotation.y = -Math.PI / 2; BOS.add(tvs);
+  const pl = K.plant({h: 1.2}); pl.position.set(-2.6, 0, -1.6); BOS.add(pl); const ck = K.clock({rim: '#ffc928'}); ck.position.set(-2.99, 2.3, -0.2); ck.rotation.y = Math.PI / 2; BOS.add(ck);
+  const lamp = K.floorLamp({shade: '#ffd166'}); lamp.position.set(2.6, 0, -1.7); BOS.add(lamp);
+  for (let i = 0; i < 9; i++) { const fl = mesh(new THREE.ConeGeometry(0.11, 0.26, 3), M(['#ffd21a', '#3b6fd6', '#ff5d7a'][i % 3]), -2.2 + i * 0.55, 2.78, -2.12, BOS, false); fl.rotation.z = Math.PI; fl.scale.z = 0.2; } }
+const CHAIRS = [-0.45, 0.45].map(x => { const c = K.chair({color: '#3b6fd6'}); c.position.set(x, 0, -0.45); BOS.add(c); return c; });
+// confetti for the booth celebration
+const CONF = []; for (let i = 0; i < 90; i++) { const m = mesh(new THREE.PlaneGeometry(0.09, 0.05), new THREE.MeshBasicMaterial({color: ['#ffd21a', '#ff5d7a', '#2fb3a8', '#ffffff', '#ff8a3d'][i % 5], side: THREE.DoubleSide}), 0, 0, 0, scene, false); m.visible = false; CONF.push(m); }
+
+// ============================================================ PEOPLE (lib/cast.js, built for this video) ============================================================
+const JAVI = makeActor(scene, {build: 'adult', skin: '#e8b48c', hairStyle: 'curly', hair: '#3a2418', beard: 'goatee', top: 'tee', shirt: '#ffd21a', stripes: '#3b6fd6', pants: '#3b6fd6', shoes: '#ff5d7a', shoes2: '#ffffff', iris: '#5a3a1a', seed: 1});
+const GRAN = makeActor(scene, {build: 'elder', skin: '#f0c4a0', hairStyle: 'bun', hair: '#e8e8f0', top: 'dress', shirt: '#8e5bd6', shoes: '#7a3b52', glasses: 'round', earrings: '#ffd23f', lashes: true, iris: '#5a6a7a', seed: 2});
+const KID = makeActor(scene, {build: 'kid', skin: '#c98d5e', hairStyle: 'spiky', hair: '#1a1210', top: 'tee', shirt: '#3b6fd6', bottom: 'shorts', pants: '#ffd21a', shoes: '#ff5d7a', iris: '#2a1a10', seed: 3});
+const COM1 = makeActor(scene, {build: 'chubby', skin: '#d9a47a', hairStyle: 'balding', hair: '#5a3a22', beard: 'moustache', top: 'jacket', shirt: '#2f4a8a', tie: '#ff4d5e', pants: '#2b2540', glasses: 'square', iris: '#4a2a1a', seed: 4});
+const COM2 = makeActor(scene, {build: 'adult', skin: '#8a5a3a', hairStyle: 'ponytail', hair: '#1a1210', top: 'jacket', shirt: '#ff5d7a', pants: '#2b2540', lashes: true, earrings: '#ffc928', iris: '#3a2418', seed: 5});
+const ALL = [JAVI, GRAN, KID, COM1, COM2];
+// Javi: red sweatband, "14" on the back, pocket with keys (left hip), hands with their own material (they turn purple)
+{ const hr = JAVI.dims.headR, b = mesh(new THREE.TorusGeometry(hr * 0.98, hr * 0.09, 8, 30), M('#ff4d5e'), 0, hr * 1.22, -0.02, JAVI.head); b.rotation.x = Math.PI / 2 - 0.12; b.scale.set(1, 1.04, 1);
+  const num = canvasTex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#3b6fd6'; g.font = '800 200px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('14', w / 2, h / 2 + 12); });
+  const T = 0.56, n = mesh(new THREE.CylinderGeometry(0.262, 0.262, 0.3, 24, 1, true, Math.PI - 0.6, 1.2), new THREE.MeshStandardMaterial({map: num, transparent: true, roughness: 1}), 0, 0.55 * T, 0, JAVI.spine, false); n.scale.set(1, 1, 0.78); }
+const HANDM = M('#e8b48c'); [JAVI.handL, JAVI.handR].forEach(h => h.g.traverse(o => { if (o.isMesh && o.material === JAVI.mats.skin) o.material = HANDM; }));
+const HLS = JAVI.handL.g.scale.x; const KEYS = grp(JAVI.body); { const hp = JAVI.dims.hipY; KEYS.position.set(-0.17, hp + 0.0, 0.16);
+  box(0.16, 0.12, 0.02, M('#2c4fae'), 0, 0.02, 0.0, KEYS, 0.02).rotation.z = -0.2;
+  const ring = mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 16), M('#d8d4e8', {m: 0.6, r: 0.4}), -0.02, -0.03, 0.03, KEYS); KEYS.ring = ring;
+  KEYS.dang = grp(KEYS); KEYS.dang.position.set(-0.02, -0.06, 0.035); box(0.025, 0.11, 0.008, M('#ffd166', {m: 0.5, r: 0.35}), -0.015, -0.05, 0, KEYS.dang, 0.004).rotation.z = 0.25; box(0.025, 0.1, 0.008, M('#c9c2e6', {m: 0.5, r: 0.35}), 0.02, -0.045, 0.005, KEYS.dang, 0.004).rotation.z = -0.2;
+  sph(0.045, M('#ff4f8b'), 0.0, -0.13, 0.01, KEYS.dang, 1, 1.15, 0.8, 12); }
+// commentator headsets
+function headset(a, col) { const hs = grp(a.head), hr = a.dims.headR, cy = hr * 0.94; const band = mesh(new THREE.TorusGeometry(hr * 1.08, 0.04, 8, 24, Math.PI), M('#2b2540'), 0, cy, 0, hs); band.rotation.y = Math.PI / 2;
+  [-1, 1].forEach(s => { const cup = cyl(hr * 0.36, hr * 0.36, 0.14, M(col), s * hr * 1.05, cy, 0, hs, 16); cup.rotation.z = Math.PI / 2; });
+  tube([-hr * 1.05, cy - 0.05, 0.05], [-hr * 0.5, cy - hr * 0.62, hr * 0.88], 0.018, M('#2b2540'), hs); sph(0.045, M(col), -hr * 0.5, cy - hr * 0.62, hr * 0.88, hs); return hs; }
+headset(COM1, '#ff4d5e'); headset(COM2, '#ffd21a');
+// granny: striped scarf (Javi's colours) + little flag; kid: giant foam finger
+const SCARF = grp(GRAN.spine); { const T = 0.52, sm = new THREE.MeshStandardMaterial({map: (() => { const t = pat.stripes('#ffd21a', '#3b6fd6', {n: 4, horizontal: true}); t.repeat.set(1, 2); return t; })(), roughness: 1});
+  const nk = mesh(new THREE.TorusGeometry(0.17, 0.07, 10, 24), sm, 0, 0.98 * T, 0.02, SCARF); nk.rotation.x = Math.PI / 2;
+  [[-0.08, 0.12], [0.06, -0.1]].forEach(([x, rz]) => { const e = box(0.13, 0.42, 0.05, sm, x, 0.98 * T - 0.22, 0.23, SCARF, 0.02); e.rotation.z = rz; }); }
+const FLAG = grp(); { tube([0, -0.2, 0], [0, 0.75, 0], 0.015, M('#7a4a2a'), FLAG); const ft = pat.stripes('#ffd21a', '#3b6fd6', {n: 3, horizontal: true}); FLAG.cloth = mesh(new THREE.PlaneGeometry(0.5, 0.34, 8, 1), new THREE.MeshStandardMaterial({map: ft, side: THREE.DoubleSide, roughness: 1}), 0.25, 0.58, 0, FLAG); }
+const FOAM = grp(); { const fm = M('#ffd21a'); box(0.32, 0.36, 0.16, fm, 0, 0.12, 0, FOAM, 0.07); box(0.11, 0.5, 0.12, fm, -0.06, 0.52, 0, FOAM, 0.05); box(0.1, 0.16, 0.1, fm, 0.17, 0.18, 0.02, FOAM, 0.04);
+  mesh(new THREE.PlaneGeometry(0.22, 0.2), label3('1', 0.22, 0.2, {bg: '#ffd21a', fg: '#3b6fd6', size: 0.95}), 0.0, 0.1, 0.081, FOAM, false); cyl(0.12, 0.14, 0.2, M('#3b6fd6'), 0, -0.12, 0, FOAM, 14); }
+
+// ============================================================ GROCERY BAGS (7 per hand) ============================================================
+const BAGCOL = ['#f4f1ea', '#ffd21a', '#2fb3a8', '#ff8fa8', '#8fd0ff', '#ff8a3d', '#7ee06a'];
+const LOGO = ['#ff4d5e', '#3b6fd6', '#ffd21a', '#2fb3a8', '#ff5d7a', '#ffffff', '#8e5bd6'];
+const EGGM = [M('#f2e2c4'), M('#d9a46a')];
+function bagItems(kind, g, x, z) { const y = 0.1;
+  if (kind === 'bread') { const b = cyl(0.045, 0.045, 0.36, M('#c06f22'), x + 0.04, y + 0.02, z, g, 12); b.rotation.z = 0.5; [0, 1, 2].forEach(i => { const c = box(0.05, 0.012, 0.03, M('#e6a244'), x + 0.04 - 0.06 + i * 0.07 - 0.03, y + 0.07 + i * 0.03, z + 0.04, g, 0.005); c.rotation.z = 0.35; }); }
+  else if (kind === 'leek') { const l = cyl(0.035, 0.035, 0.26, M('#f4f1e0'), x - 0.03, y - 0.03, z + 0.02, g, 10); l.rotation.z = -0.5; const lf = cyl(0.05, 0.025, 0.2, M('#3fbf6f'), x - 0.13, y + 0.16, z + 0.02, g, 10); lf.rotation.z = -0.5; }
+  else if (kind === 'bottle') { cyl(0.05, 0.055, 0.3, M('#2fb3a8'), x + 0.06, y - 0.04, z, g, 12); cyl(0.022, 0.035, 0.1, M('#2fb3a8'), x + 0.06, y + 0.15, z, g, 12); cyl(0.025, 0.025, 0.03, M('#ff4d5e'), x + 0.06, y + 0.21, z, g, 10); }
+  else if (kind === 'apples') [[-0.06, 0], [0.05, 0.03], [0.0, -0.04]].forEach(([dx, dz], i) => sph(0.055, M(i % 2 ? '#e8253a' : '#ff5d3a'), x + dx, y + 0.02 + (i === 2 ? 0.03 : 0), z + dz, g, 1, 1, 1, 12));
+  else if (kind === 'milk') { box(0.11, 0.24, 0.11, M('#f4f1ea'), x - 0.03, y + 0.0, z, g, 0.01); box(0.112, 0.07, 0.112, M('#3b6fd6'), x - 0.03, y + 0.06, z, g, 0.01); }
+  else if (kind === 'chips') { const c = box(0.2, 0.2, 0.07, M('#ff8a3d'), x + 0.02, y + 0.03, z, g, 0.03); c.rotation.z = 0.15; }
+  else if (kind === 'pine') { sph(0.075, M('#e6a244'), x, y + 0.02, z, g, 1, 1.35, 1, 12); for (let i = 0; i < 5; i++) { const l = mesh(new THREE.ConeGeometry(0.025, 0.16, 5), M('#2f9e5b'), x + Math.cos(i * 1.26) * 0.02, y + 0.18, z + Math.sin(i * 1.26) * 0.02, g); l.rotation.set(Math.sin(i * 1.26) * 0.5, 0, -Math.cos(i * 1.26) * 0.5); } }
+  else if (kind === 'eggs') { const c = grp(g); c.position.set(x, y + 0.02, z); c.rotation.x = 0.35; box(0.3, 0.08, 0.15, M('#bfae8a'), 0, 0, 0, c, 0.02); const lid = box(0.3, 0.06, 0.012, M('#bfae8a'), 0, 0.06, -0.08, c, 0.005); lid.rotation.x = -0.4;
+    const eg = []; for (let i = 0; i < 6; i++) { const e = sph(0.034, EGGM[i % 2], -0.1 + (i % 3) * 0.1, 0.05, -0.035 + Math.floor(i / 3) * 0.07, c, 1, 1.3, 1, 12); eg.push(e); } c.eggs = eg; return c; }
+}
+function makeBag(i, side, kind, col, logo, [ox, oy, oz, yaw]) { const g = new THREE.Group(); const x = ox * side, z = oz;
+  const body = grp(g); body.position.set(x, -0.27 + oy, z); body.rotation.y = yaw * side; const bm = M(col);
+  sph(0.15, bm, 0, 0, 0, body, 1.08, 1.0, 0.64, 18); const nk = cyl(0.085, 0.125, 0.08, bm, 0, 0.14, 0, body, 14); nk.scale.z = 0.62;
+  const lg = cyl(0.055, 0.055, 0.012, M(logo), 0, 0.0, 0.091, body, 16); lg.rotation.x = Math.PI / 2 - 0.12; const lg2 = cyl(0.055, 0.055, 0.012, M(logo), 0, 0.0, -0.091, body, 16); lg2.rotation.x = Math.PI / 2 + 0.12;
+  body.updateMatrix(); [[-0.075, 0.035], [0.075, 0.035], [-0.075, -0.035], [0.075, -0.035]].forEach(([hx, hz]) => { const a = v3(hx, 0.17, hz).applyMatrix4(body.matrix); tube([a.x, a.y, a.z], [0, 0.01, hz * 0.3], 0.01, bm, g, 0.01, 5).castShadow = false; });
+  const it = bagItems(kind, body, 0, 0); return {g, body, kind, carton: it}; }
+const LAYOUT = [[0.03, -0.01, 0.16, 0.1], [0.16, 0.0, 0.08, 1.1], [0.19, -0.03, -0.08, 1.7], [0.05, 0.0, -0.16, 3.0], [0.09, -0.07, 0.0, 0.5], [-0.05, -0.03, 0.1, -0.5], [-0.03, -0.02, -0.11, -2.6]], BAGS = 1.45;
+function makeCluster(side, kinds, seed) { const g = grp(); g.scale.setScalar(BAGS); const bags = kinds.map((k, i) => { const b = makeBag(i, side, k, BAGCOL[(i + seed) % 7], LOGO[(i * 3 + seed) % 7], LAYOUT[i]); g.add(b.g); return b; }); return {g, bags, side}; }
+const CL = makeCluster(-1, ['eggs', 'bread', 'milk', 'apples', 'chips', 'leek', 'bottle'], 0); // left hand (local -x): the eggs bag is bags[0]
+const CR = makeCluster(1, ['leek', 'bottle', 'pine', 'bread', 'milk', 'apples', 'chips'], 3);
+const EGGBAG = CL.bags[0];
+// the falling copy of the eggs bag + loose eggs + splat
+const FALLB = makeBag(0, -1, 'eggs', BAGCOL[0], LOGO[0], [0, 0, 0, 0]); scene.add(FALLB.g); FALLB.g.scale.setScalar(BAGS);
+const LOOSE = []; for (let i = 0; i < 6; i++) { const e = sph(0.034, EGGM[i % 2], 0, 0, 0, scene, 1, 1.3, 1, 12); e.visible = false; LOOSE.push(e); }
+const SPL = grp(); { const yk = M('#ffb21a'), wh = M('#fff8ea');
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, r = 0.15 + rnd(i) * 0.45; const w = mesh(new THREE.CircleGeometry(0.16 + rnd(i + 3) * 0.12, 18), wh, Math.cos(a) * r, 0.01 + i * 0.001, Math.sin(a) * r * 1.6, SPL, false); w.rotation.x = -Math.PI / 2; w.scale.set(1, 0.75 + rnd(i + 5) * 0.4, 1);
+    const y = sph(0.07, yk, Math.cos(a) * r + 0.02, 0.025, Math.sin(a) * r * 1.6, SPL, 1, 0.35, 1, 12); }
+  SPL.shells = []; for (let i = 0; i < 14; i++) { const s = mesh(new THREE.TetrahedronGeometry(0.045), EGGM[i % 2], 0, 0, 0, SPL, false); SPL.shells.push(s); } }
+SPL.position.set(0.1, FH - 0.14, 0.2); SPL.visible = false;
+
+// ============================================================ HELPERS: poses ============================================================
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+function put(a, x, z, ry = 0, y = 0) { a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); a.legL.foot.quaternion.identity(); a.legR.foot.quaternion.identity(); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, talk = 0, tw = null} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (at) a.face.lookAt(at); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(t); }
+const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const handW = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+function cam(p, l, f = 40, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
+function levelFoot(Lg, ry) { Lg.end.updateWorldMatrix(true, false); Lg.end.getWorldQuaternion(qa); qb.setFromAxisAngle(UP, ry); Lg.foot.quaternion.copy(qa.invert().multiply(qb)); }
+// bags hanging from both hands: arms pulled down and out
+function carry(a, t, {strain = 1, swing = 1, lift = 0} = {}) { const s = Math.sin(t * 5.2) * 0.06 * swing;
+  a.armL.fk(0.03 + s, -0.36 - 0.05 * strain, 0.1); a.armR.fk(0.03 - s, 0.36 + 0.05 * strain, 0.1); a.handL.pose('grip'); a.handR.pose('grip'); a.spine.rotation.x += 0.06 * strain; }
+function placeBags(a, t, amp = 1) { a.root.updateMatrixWorld(true);
+  [[CL, a.armL], [CR, a.armR]].forEach(([Cc, arm], j) => { const p = arm.end.localToWorld(v3(0, -0.11, 0.02)); Cc.g.visible = true; Cc.g.position.copy(p); Cc.g.rotation.set(0, a.root.rotation.y, 0);
+    Cc.bags.forEach((b, i) => b.g.rotation.set(amp * 0.09 * Math.sin(t * 5.2 + i * 1.3 + j), 0, Cc.side * (0.04 + amp * 0.06 * Math.sin(t * 4.3 + i * 2.1 + j)))); }); }
+function hideBags() { CL.g.visible = CR.g.visible = false; }
+// stair climbing with feet IK on the steps. F = flight (f, 'A' | 'B'); p = progress in steps (0..NS)
+function flight(f, w) { return w === 'A' ? {x: XA, y0: f * FH, z0: ZF, dz: -1} : {x: XB, y0: f * FH + FH / 2, z0: -ZF, dz: 1}; }
+function stepPt(Fl, n) { if (n <= 0) return v3(Fl.x, Fl.y0, Fl.z0 - Fl.dz * (0.18 - n * TREAD)); if (n > NS) return v3(Fl.x, Fl.y0 + FH / 2, Fl.z0 + Fl.dz * (NS * TREAD + (n - NS - 0.5) * TREAD));
+  return v3(Fl.x, Fl.y0 + n * RISE, Fl.z0 + Fl.dz * (n - 0.45) * TREAD); }
+function climb(a, Fl, p, t, {dx = 0, lean = 0.2} = {}) { const ry = Fl.dz > 0 ? 0 : Math.PI, R = v3(Math.cos(ry), 0, -Math.sin(ry));
+  const yb = Fl.y0 + clamp(p - 1.3, 0, NS) * RISE + Math.abs(Math.sin(Math.PI * p)) * 0.04 - 0.02, zb = Fl.z0 + Fl.dz * (p - 0.55) * TREAD;
+  put(a, Fl.x + dx, zb, ry, yb).stand(t); a.spine.rotation.x += lean; a.head.rotation.x -= lean * 0.7;
+  [[a.legL, 0, -1], [a.legR, 1, 1]].forEach(([Lg, j, s]) => { const q = (p - j) / 2, k = Math.floor(q), fr = q - k, n0 = 2 * k + j, sw = smooth(0, 0.5, fr);
+    const P0 = stepPt(Fl, n0), P1 = stepPt(Fl, n0 + 2), Pt = P0.clone().lerp(P1, sw); Pt.y += 0.095 + Math.sin(Math.PI * sw) * (RISE + 0.12); Pt.addScaledVector(R, s * 0.14); Pt.x += dx;
+    Lg.reach(Pt, {pole: [0, 0, 1]}); levelFoot(Lg, ry); }); }
+const flatWalk = (a, t, x0, z0, x1, z1, k, y = 0, sp = 1.6) => { const x = lerp(x0, x1, k), z = lerp(z0, z1, k); put(a, x, z, Math.atan2(x1 - x0, z1 - z0), y).walk(t, {speed: sp}); return a; };
+function hideAll() { ALL.forEach(a => a.root.visible = false); hideBags(); FALLB.g.visible = false; LOOSE.forEach(e => e.visible = false); SPL.visible = false; FLAG.visible = FOAM.visible = false; CONF.forEach(c => c.visible = false);
+  EGGBAG.g.visible = true; BALM.visible = true; HANDM.color.set('#e8b48c'); SWLAMP.intensity = 0; Object.values(WALL).forEach(w => w.visible = true); capEl.style.top = '205px'; glEl.style.filter = 'saturate(1.22) contrast(1.07)';
+  LANDING.forEach(D => { if (D.doorB) D.doorB.leaf.rotation.y = 0; if (D.doorA) D.doorA.leaf.rotation.y = 0; }); KEYS.dang.rotation.set(0, 0, 0); KEYS.scale.setScalar(1); JAVI.handL.g.scale.setScalar(HLS); }
+function world(n) { ST.visible = n === 'street'; SWG.visible = n === 'stair'; BO.visible = n === 'booth'; light(n); }
+function purple(k) { HANDM.color.set('#e8b48c').lerp(new THREE.Color('#8e4fd0'), clamp(k)); }
+// commentators seated at the desk (pose modes: 'talk', 'awe', 'jump', 'despair')
+function commentators(t, mode, k = 0) { BOS.updateMatrixWorld(true);
+  [[COM1, CHAIRS[0], -1], [COM2, CHAIRS[1], 1]].forEach(([a, ch, s], i) => { const p = ch.localToWorld(v3(0, 0, 0)); const seatY = ch.localToWorld(v3(0, 0.46, 0)).y;
+    const mic = BOS.localToWorld(v3(s * 0.45, 1.05, 0.53)), camP = camera.position;
+    if (mode === 'jump' && k > 0) { const j = Math.abs(Math.sin((t - k) * 9 + i)) * 0.35; put(a, p.x + s * 0.15, p.z + 0.25, 0, j).stand(t); a.armL.fk(-2.8, -0.4, 0.3); a.armR.fk(-2.8, 0.4, 0.3); a.handL.pose('fist'); a.handR.pose('fist');
+      fc(a, t, 'laugh', 1, 'joy', {at: camP, tw: {mOpen: 1}}); a.lookAt(camP, 0.4); return; }
+    put(a, p.x, p.z + 0.08, 0, seatY - a.dims.seat).sit(1, t);
+    if (mode === 'despair') { a.armL.fk(-2.6, -0.9, 2.3); a.armR.fk(-2.6, 0.9, 2.3); a.handL.pose('open'); a.handR.pose('open'); fc(a, t, 'panic', 1, 'cry', {at: camP}); a.spine.rotation.x += 0.15; return; }
+    if (i === 0) { a.spine.rotation.x += 0.22; a.point(BOS.localToWorld(v3(0.2, 1.9, 2.6)), 'R'); a.armL.reach(mic.clone().add(v3(0.05, -0.05, 0))); a.handL.pose('grip');
+      fc(a, t, mode === 'awe' ? 'surprise' : 'laugh', 1, 'joy', {at: camP, talk: talkAmt(t, WORDS, VO) * 0.9}); a.lookAt(camP, 0.5); }
+    else { a.armL.fk(-2.4, -0.7, 2.2); a.armR.fk(-2.4, 0.7, 2.2); a.handL.pose('open'); a.handR.pose('open'); fc(a, t, 'surprise', 1, 'joy', {at: camP}); a.lookAt(BOS.localToWorld(v3(-0.45, 1.7, -0.3)), 0.5); } }); }
+
+// ============================================================ DRAW ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll();
+  // ---------------------------------------------------------------- STREET: exit from the supermarket, 14 bags, one trip
+  if (t < K1) { world('street'); ST.updateMatrixWorld(true); const W0 = x => x + 200; const open = smooth(-0.6, 0.25, t);
+    DOORS.forEach(d => d.position.x = -2.4 + d.s * (0.8 + 1.5 * (t < H2 ? open : 1)));
+    if (t < H1) { const q = clamp(t / H1), z = lerp(0.4, 1.7, q); put(JAVI, W0(-2.4), z, 0).walk(t + 0.2, {speed: 1.25, amp: 0.8}); carry(JAVI, t); placeBags(JAVI, t, 1.3);
+      fc(JAVI, t, 'determined', 1, 'joy', {at: camera.position}); JAVI.lookAt(camera.position, 0.4);
+      cam([W0(-2.35), 0.8, z + lerp(6.0, 5.4, q)], [W0(-2.4), 2.15, z], 48, 0.0, t); sunAt(v3(W0(-2.4), 1, z), 6, [0.5, 1, 0.8]); return; }
+    if (t < H2) { const q = smooth(H1, H2, t), z = lerp(1.7, 2.3, clamp((t - H1) / (H2 - H1))); put(JAVI, W0(-2.4), z, 0.35).walk(t + 0.2, {speed: 1.0, amp: 0.6}); carry(JAVI, t); placeBags(JAVI, t, 0.8);
+      fc(JAVI, t, 'determined', 1, 'smug', {at: camera.position}); JAVI.lookAt(camera.position, 0.3); const hp = headW(JAVI);
+      cam([hp.x + lerp(2.4, 2.1, q), hp.y - 0.75, hp.z + lerp(2.9, 2.6, q)], [hp.x + 0.15, hp.y - 0.9, hp.z], 42, 0, t); sunAt(hp, 6, [0.5, 1, 0.8]); return; }
+    { const q = clamp((t - H2) / (K1 - H2)), x = lerp(-1.6, 2.6, q); put(JAVI, W0(x), 2.4, Math.PI / 2).walk(t, {speed: 1.7, amp: 0.9}); carry(JAVI, t); placeBags(JAVI, t, 1.4);
+      fc(JAVI, t, 'determined', 1, 'joy', {look: [0.3, 0]}); cam([W0(x + 0.3), 1.6, 8.6], [W0(x + 0.5), 2.0, 1.2], 42, 0, t); sunAt(v3(W0(x), 1, 2.4), 7, [0.5, 1, 0.8]); return; } }
+  // ---------------------------------------------------------------- BOOTH: «37 kilos, señores» / «¡es histórico!»
+  if (t < L1 || (t >= Q4 && t < R1)) { world('booth'); BO.updateMatrixWorld(true);
+    if (t < L1) { const q = smooth(K1, L1, t); commentators(t, t < K1 + 0.25 ? 'talk' : 'talk'); const c = BOS.localToWorld(v3(lerp(0.2, 0.1, q), 1.65, lerp(2.75, 2.4, q))), l = BOS.localToWorld(v3(0, 1.35, -0.4));
+      cam([c.x, c.y, c.z], [l.x, l.y, l.z], 46, 0, t); sunAt(l, 6, [0.3, 1, 0.9]); return; }
+    { const q = smooth(Q4, R1, t); commentators(t, 'jump', Q4); const c = BOS.localToWorld(v3(-0.15, 1.15, lerp(2.9, 2.7, q))), l = BOS.localToWorld(v3(0, 1.65, -0.4));
+      CONF.forEach((m, i) => { const k = (t - Q4) * (0.8 + rnd(i) * 0.6); m.visible = true; m.position.copy(BOS.localToWorld(v3(-2.2 + rnd(i + 1) * 4.4, 2.9 - k * 1.4 - rnd(i + 2) * 0.5, -0.8 + rnd(i + 3) * 2.6))); m.rotation.set(t * 5 + i, t * 3 + i * 2, i); });
+      cam([c.x, c.y, c.z], [l.x, l.y, l.z], 48, 0.02 * (1 - q), t); sunAt(l, 6, [0.3, 1, 0.9]); return; } }
+  // ---------------------------------------------------------------- STAIRWELL
+  world('stair'); SWG.updateMatrixWorld(true); const D0 = LANDING[0];
+  D0.btn.material.color.set(t > L1 + 0.35 && t < L2 + 0.3 ? '#ff4d5e' : '#9a93a8');
+  if (t < P1) { SWLAMP.position.set(1.6, 2.6, 2.6); SWLAMP.intensity = 4;
+    if (t < L2) { // «y el ascensor…»: he pokes the call button with his elbow
+      const q = smooth(L1, L2, t), poke = smooth(L1 + 0.15, L1 + 0.4, t) * (1 - smooth(L2 - 0.2, L2, t)); put(JAVI, 1.3, 3.45, -0.25).stand(t); carry(JAVI, t, {swing: 0.3});
+      JAVI.armL.fk(-0.6 * poke, -0.36 - 1.0 * poke, 0.1 + 2.1 * poke); JAVI.spine.rotation.y = -0.25 * poke; JAVI.spine.rotation.z = 0.1 * poke; placeBags(JAVI, t, 0.5);
+      fc(JAVI, t, 'joy', 1, 'determined', {at: v3(0.67, 1.6, ZFR)}); JAVI.lookAt(v3(0.67, 1.7, ZFR), 0.6);
+      cam([lerp(-1.8, -1.6, q), 1.7, lerp(3.45, 3.55, q)], [1.3, 1.35, 3.55], 52, 0, t); sunAt(v3(1, 1, 3), 6, [0.2, 1, -0.6]); return; }
+    // «averiado.»: he turns to us, horrified; the sign behind him
+    { const q = smooth(L2, P1, t), turn = smooth(L2, L2 + 0.25, t); put(JAVI, 1.3, 3.45, lerp(-0.25, Math.PI + 0.15, turn)).stand(t); carry(JAVI, t, {swing: 0.4}); placeBags(JAVI, t, 0.6);
+      fc(JAVI, t, turn > 0.5 ? 'panic' : 'surprise', 1, 'fear', {at: camera.position}); JAVI.lookAt(camera.position, 0.7); if (turn > 0.6) JAVI.squash(-0.04);
+      cam([1.05, 1.7, lerp(0.95, 1.2, q)], [1.5, 2.05, 3.8], 48, t < L2 + 0.35 ? 0.012 : 0.003, t); sunAt(v3(1.5, 1, 3.3), 5, [0.2, 1, -0.6]); return; } }
+  if (t < P2) { // «¡Primer piso!»: contrapicado from the well, he climbs flight B (ground -> 1st)
+    const q = smooth(P1, P2, t), Fl = flight(0, 'B'), p = 6.6 + 2.4 * (t - P1); climb(JAVI, Fl, p, t); carry(JAVI, t, {swing: 0.6}); placeBags(JAVI, t, 0.9); purple(0.1);
+    fc(JAVI, t, 'determined', 1, 'fear', {at: camera.position, tw: {sweat: 0.4}}); JAVI.lookAt(camera.position, 0.3);
+    const hp = headW(JAVI); cam([1.2, FH + 0.45, lerp(3.4, 3.15, q)], [hp.x - 0.05, hp.y - 0.45, hp.z], 46, 0.004, t); SWLAMP.position.set(1, 4.5, 1); SWLAMP.intensity = 3; sunAt(hp, 5, [0.3, 1, 0.6]); return; }
+  if (t < P3) { // «¡Segundo!»: arriving at the 2nd floor, granny cheers at her door
+    const q = smooth(P2, P3, t), Fl = flight(1, 'B'), p = 8.3 + 2.4 * (t - P2); climb(JAVI, Fl, Math.min(p, 10.4), t); carry(JAVI, t, {swing: 0.6}); placeBags(JAVI, t, 0.9); purple(0.3);
+    fc(JAVI, t, 'determined', 1, 'joy', {at: headW(GRAN), tw: {sweat: 0.6, blush: 0.6}}); JAVI.lookAt(headW(GRAN), 0.4);
+    const D = LANDING[2]; D.doorB.leaf.rotation.y = -1.7 * smooth(P2 - 0.2, P2 + 0.15, t); put(GRAN, 0.15, ZFR - 0.95, Math.PI + 0.45, 2 * FH).stand(t); GRAN.root.position.y += Math.abs(Math.sin(t * 9)) * 0.08;
+    GRAN.armR.fk(-2.7, 0.5, 0.5 + 0.4 * Math.sin(t * 14)); GRAN.handR.pose('grip'); GRAN.armL.fk(-1.6, -0.6, 1.2); GRAN.handL.pose('fist'); fc(GRAN, t, 'laugh', 1, 'joy', {at: headW(JAVI)}); GRAN.lookAt(headW(JAVI), 0.6);
+    GRAN.root.updateMatrixWorld(true); FLAG.visible = true; FLAG.position.copy(GRAN.armR.end.getWorldPosition(v3())).add(v3(0, -0.05, 0)); FLAG.rotation.set(0, Math.PI + 0.35, Math.sin(t * 14) * 0.4); FLAG.cloth.rotation.y = Math.sin(t * 18) * 0.3;
+    cam([lerp(-0.35, -0.2, q), 2 * FH + 2.35, lerp(-1.55, -1.3, q)], [0.75, 2 * FH + 1.25, 2.6], 46, 0, t); SWLAMP.position.set(1.2, 2 * FH + 2.6, 2.6); SWLAMP.intensity = 4; sunAt(v3(0.8, 2 * FH, 2.4), 5, [0.3, 1, 0.6]); return; }
+  if (t < P4) { // «¡Pierde la sensibilidad…»: face close-up, sweating, red, heart pounding
+    const q = smooth(P3, P4, t), Fl = flight(2, 'A'), p = 2.2 + 2.0 * (t - P3); climb(JAVI, Fl, p, t, {lean: 0.28}); carry(JAVI, t, {swing: 0.5}); placeBags(JAVI, t, 0.8); purple(0.5);
+    fc(JAVI, t, 'panic', 1, 'fear', {at: camera.position, tw: {sweat: 1, blush: 1, mOpen: 0.7}}); JAVI.lookAt(camera.position, 0.5); JAVI.head.rotation.z = Math.sin(t * 22) * 0.03;
+    const hp = headW(JAVI); cam([hp.x + 0.35, hp.y + 0.05, hp.z - lerp(1.85, 1.6, q)], [hp.x + 0.02, hp.y - 0.2, hp.z], 42, 0.008, t); SWLAMP.position.set(-0.5, 2 * FH + 3, 0); SWLAMP.intensity = 3; sunAt(hp, 4, [0.5, 1, -0.6]); return; }
+  if (t < P5) { // «…en los dedos!»: extreme close-up of the left hand turning purple under the handles (the eggs carton peeks out)
+    const q = smooth(P4, P5, t), Fl = flight(2, 'A'), p = 4.0 + 1.6 * (t - P4); climb(JAVI, Fl, p, t, {lean: 0.28}); carry(JAVI, t, {swing: 0.4}); placeBags(JAVI, t, 0.5); purple(0.55 + 0.45 * smooth(P4, P4 + 0.6, t));
+    JAVI.handL.pose('grip'); JAVI.handL.fingers.forEach(f => { f.k.rotation.x = 0.4; f.k2.rotation.x = 0.85; }); fc(JAVI, t, 'panic', 1, 'fear', {tw: {sweat: 1}});
+    const hw = handW(JAVI, 'L'); BALM.visible = false; JAVI.handL.g.scale.setScalar(HLS * 1.2); cam([hw.x + lerp(0.95, 0.85, q), hw.y + 0.1, hw.z - 0.22], [hw.x, hw.y - 0.03, hw.z], 44, 0.004, t); SWLAMP.position.set(0, 2 * FH + 2, 0); SWLAMP.intensity = 3; sunAt(hw, 3, [0.6, 1, -0.4]); return; }
+  if (t < Q1) { // «¡Tercero!»: slow motion across the 3rd floor landing, the kid jumps with the foam finger
+    const u = P5 + (t - P5) * 0.4, q = smooth(P5, Q1, t), k = clamp((u - P5) / 0.45); flatWalk(JAVI, u, 0.75, 2.4, -0.35, 2.5, k, 3 * FH, 1.4); carry(JAVI, u, {swing: 1}); placeBags(JAVI, u, 1.3); purple(1);
+    fc(JAVI, u, 'determined', 1, 'panic', {at: headW(KID), tw: {sweat: 1, blush: 1}}); JAVI.lookAt(headW(KID), 0.4);
+    const D = LANDING[3]; D.doorA.leaf.rotation.y = 1.6; put(KID, -1.65, ZFR - 0.7, Math.PI - 0.4, 3 * FH).stand(u); KID.root.position.y += Math.abs(Math.sin(u * 7)) * 0.3; KID.armR.fk(-2.9, 0.3, 0.2); KID.handR.pose('fist'); KID.armL.fk(-1.2, -0.7, 1.4);
+    fc(KID, u, 'laugh', 1, 'joy', {at: headW(JAVI)}); KID.lookAt(headW(JAVI), 0.5); KID.root.updateMatrixWorld(true); FOAM.visible = true; FOAM.position.copy(KID.armR.end.getWorldPosition(v3())).add(v3(0, 0.05, 0)); FOAM.rotation.set(0, Math.PI - 0.4, 0);
+    cam([lerp(0.45, 0.3, q), 3 * FH + 1.95, lerp(-1.6, -1.4, q)], [lerp(-0.75, -0.95, q), 3 * FH + 1.1, 3.0], 48, 0, t); SWLAMP.position.set(-0.5, 3 * FH + 2.6, 2.6); SWLAMP.intensity = 4; sunAt(v3(-0.5, 3 * FH, 2.6), 5, [0.3, 1, 0.6]); return; }
+  if (t < Q2) { // «¡Cuarto piso!»: drone above the well, he reaches the top flight
+    const q = smooth(Q1, Q2, t), Fl = flight(3, 'B'), p = 6.4 + 2.6 * (t - Q1); climb(JAVI, Fl, p, t); carry(JAVI, t, {swing: 0.7}); placeBags(JAVI, t, 1); purple(1);
+    fc(JAVI, t, 'determined', 1, 'joy', {at: camera.position, tw: {sweat: 1}}); JAVI.lookAt(camera.position, 0.5); const hp = headW(JAVI);
+    cam([lerp(-0.25, 0.1, q), lerp(19.4, 19.0, q), lerp(3.0, 3.4, q)], [hp.x - 0.2, hp.y - 0.6, hp.z], 48, 0, t); SWLAMP.position.set(0.5, 4 * FH + 2.6, 2.6); SWLAMP.intensity = 4; sunAt(hp, 5, [0.3, 1, 0.5]); return; }
+  if (t < Q3) { // «llega a la puerta»: walks to 4ºB
+    const q = smooth(Q2, Q3, t), k = clamp((t - Q2) / 0.75), CP = v3(-1.5, 4 * FH + 1.0, 3.95), face = Math.atan2(CP.x - 0.15, CP.z - 3.25);
+    if (k < 1) flatWalk(JAVI, t, 1.5, 2.0, 0.15, 3.25, k, 4 * FH, 1.3); else put(JAVI, 0.15, 3.25, lerp(-0.82, face, smooth(Q2 + 0.75, Q2 + 0.95, t)), 4 * FH).stand(t); carry(JAVI, t, {swing: k < 1 ? 0.8 : 0.3}); placeBags(JAVI, t, k < 1 ? 0.9 : 0.4); purple(1);
+    fc(JAVI, t, 'joy', 1, 'determined', {at: camera.position, tw: {sweat: 0.8}}); JAVI.lookAt(camera.position, 0.5);
+    { const hp = headW(JAVI); cam([CP.x + 0.1 * q, CP.y, CP.z - 0.1 * q], [lerp(hp.x, 0.0, 0.3), hp.y - 0.4, lerp(hp.z, 4.0, 0.25)], 56, 0, t); } SWLAMP.position.set(0.5, 4 * FH + 2.6, 2.6); SWLAMP.intensity = 4; sunAt(v3(0.2, 4 * FH, 3), 5, [0.3, 1, 0.6]); return; }
+  // ---------------------------------------------------------------- AT THE DOOR (4th floor): triumph, replay, the keys, the eggs
+  SWLAMP.position.set(0.5, 4 * FH + 2.6, 2.6); SWLAMP.intensity = 4; const DOOR = v3(0.15, 4 * FH, 3.15);
+  const triumph = (u, k, ry = Math.PI) => { put(JAVI, DOOR.x, DOOR.z, ry, 4 * FH).stand(u); JAVI.armL.fk(-2.3 * k, -0.55 - 0.3 * k, 0.3); JAVI.armR.fk(-2.3 * k, 0.55 + 0.3 * k, 0.3); JAVI.handL.pose('grip'); JAVI.handR.pose('grip');
+    JAVI.root.position.y += Math.abs(Math.sin(u * 8)) * 0.12 * k; placeBags(JAVI, u, 1.2); fc(JAVI, u, 'laugh', 1, 'joy', {at: camera.position, tw: {sweat: 0.8}}); JAVI.lookAt(camera.position, 0.5); };
+  if (t < Q4) { const q = smooth(Q3, Q4, t), cx = lerp(-1.35, -1.2, q); triumph(t, smooth(Q3, Q3 + 0.2, t), Math.atan2(cx - DOOR.x, 2.05 - DOOR.z)); purple(1);
+    cam([cx, 4 * FH + 0.45, 2.05], [0.1, 4 * FH + 1.45, DOOR.z], 60, 0.01, t); sunAt(DOOR, 5, [0.3, 1, -0.6]); return; }
+  if (t < R1B) { // REPLAY: slow motion of the triumph from another angle, the telestrator circles the pocket
+    const u = Q3 + 0.25 + (t - R1) * 0.35; triumph(u, 1); purple(1); glEl.style.filter = 'saturate(0.55) contrast(1.12) sepia(0.18)'; const q = smooth(R1, R1B, t);
+    cam([lerp(1.3, 1.15, q), 4 * FH + 2.55, lerp(0.55, 0.7, q)], [DOOR.x + 0.15, 4 * FH + 1.0, DOOR.z], 42, 0, t); sunAt(DOOR, 5, [0.3, 1, -0.6]); return; }
+  if (t < R2) { // he looks down at his pocket: hands full
+    put(JAVI, DOOR.x, DOOR.z, Math.PI, 4 * FH).stand(t); carry(JAVI, t, {swing: 0.3}); KEYS.dang.rotation.z = Math.sin(t * 9) * 0.3;
+    if (t < RK) { const q = smooth(R1B, RK, t); JAVI.armL.fk(-0.2, -0.9, 0.4 + 0.2 * Math.sin(t * 10)); placeBags(JAVI, t, 0.4); purple(1); KEYS.scale.setScalar(1.35); JAVI.root.updateMatrixWorld(true);
+      const kp = KEYS.getWorldPosition(v3()); fc(JAVI, t, 'fear', 1, 'surprise', {at: kp, tw: {sweat: 1}}); JAVI.lookAt(kp, 0.8);
+      cam([kp.x + 0.1, kp.y + 0.1, kp.z - lerp(1.05, 0.9, q)], [kp.x - 0.02, kp.y - 0.04, kp.z], 40, 0, t); sunAt(kp, 4, [0.3, 1, -0.6]); return; }
+    { const q = smooth(RK, R2, t), up = smooth(RK + 0.08, RK + 0.25, t); JAVI.armL.fk(-0.3, -0.5, 0.5 + 0.3 * Math.sin(t * 10)); placeBags(JAVI, t, 0.5); purple(1);
+      const kp = KEYS.getWorldPosition(v3()), hp = headW(JAVI), at = kp.clone().lerp(camera.position, up);
+      fc(JAVI, t, up > 0.5 ? 'panic' : 'fear', 1, 'fear', {at, tw: {sweat: 1, mOpen: 0.6 * up}}); JAVI.lookAt(at, 0.8); JAVI.head.rotation.z += Math.sin(t * 26) * 0.03 * up;
+      cam([DOOR.x + 0.1, hp.y + 0.02, lerp(1.45, 1.6, q)], [hp.x, hp.y - 0.15, hp.z], 44, 0.006, t); sunAt(DOOR, 5, [0.3, 1, -0.6]); return; } }
+  if (t < R3) { // the left hand twists towards the pocket… the eggs bag slips off the fingers and flies over the railing
+    const q = smooth(R2, R3, t), tw = smooth(R2, DROP, t); put(JAVI, DOOR.x, DOOR.z, Math.PI, 4 * FH).stand(t); JAVI.squash(0); carry(JAVI, t, {swing: 0.2}); JAVI.legR.fk(-0.9 * tw, 0.1, 1.3 * tw); JAVI.body.position.y = 0.02;
+    JAVI.armL.fk(lerp(0.03, -1.25, tw), lerp(-0.4, -0.25, tw), lerp(0.1, 1.4, tw)); JAVI.spine.rotation.y = 0.35 * tw; JAVI.spine.rotation.x += 0.15 * tw; placeBags(JAVI, t, 0.6); purple(1);
+    const kp = KEYS.getWorldPosition(v3()); fc(JAVI, t, t > DROP ? 'panic' : 'determined', 1, 'fear', {at: t > DROP ? FALLB.g.position : kp, tw: {sweat: 1}}); JAVI.lookAt(t > DROP ? FALLB.g.position : kp, 0.6);
+    if (t > DROP) { EGGBAG.g.visible = false; fallBag(t); }
+    const hw = handW(JAVI, 'L'); cam([0.55, 4 * FH + 1.7, lerp(0.45, 0.6, q)], [DOOR.x, 4 * FH + 1.4, DOOR.z], 52, t > DROP ? 0.01 : 0.003, t); sunAt(hw, 4, [0.3, 1, -0.6]); return; }
+  EGGBAG.g.visible = false;
+  if (t < R4) { // drone straight down the well: the bag falls three floors, the eggs spill
+    put(JAVI, DOOR.x, DOOR.z - 0.6, Math.PI, 4 * FH).stand(t); carry(JAVI, t); JAVI.spine.rotation.x += 0.5; placeBags(JAVI, t, 0.5); fc(JAVI, t, 'panic', 1, 'fear', {at: FALLB.g.position});
+    fallBag(t); camera.up.set(0, 0, 1); cam([0.05, 4 * FH + 2.2, 0.35], [0.0, FH, 0.1], 58, 0, t); SWLAMP.position.set(0, 2.5 * FH, 0); SWLAMP.intensity = 6; sunAt(v3(0, 2 * FH, 0), 10, [0.2, 1, 0.3]); return; }
+  if (t < R5) { // 1st floor: the bag lands on the well bottom — ¡CRAC!
+    fallBag(t); cam([0.0, FH + 0.95, 1.6], [0.05, FH - 0.15, -0.5], 56, t > SPLAT && t < SPLAT + 0.25 ? 0.03 : 0, t); SWLAMP.position.set(0, FH + 2.6, 2.6); SWLAMP.intensity = 5; sunAt(v3(0, FH, 0), 4, [0.3, 1, 0.6]); return; }
+  // despair: from the well below, he leans over the railing and cries
+  { const q = smooth(R5, RE, t); put(JAVI, 0.15, 2.35, Math.PI, 4 * FH).stand(t); JAVI.spine.rotation.x += 0.75; JAVI.head.rotation.x += 0.35; JAVI.armL.fk(-1.1, -0.2, 0.9); JAVI.armR.fk(-1.1, 0.2, 0.9); placeBags(JAVI, t, 0.3); purple(1);
+    fc(JAVI, t, 'cry', 1, 'sad', {look: [0, -0.8], tw: {tears: 1}}); const hp = headW(JAVI);
+    cam([hp.x - 0.15, hp.y - lerp(2.3, 2.1, q), hp.z - 1.9], [hp.x, hp.y - 0.1, hp.z], 46, 0.003, t); sunAt(hp, 5, [0.2, 1, -0.5]); }
+}
+// the eggs bag: flies over the railing (arc) then falls down the well; eggs spill; splat on the 1st-floor well bottom
+let FALL0 = v3(0.62, 4 * FH + 1.2, 2.25); const APEX = v3(0.4, 4 * FH + 1.75, 1.55), FALLX = v3(0.15, 0, 0.35);
+function fallBag(t) { const B = FALLB.g, d = t - DROP; B.visible = true; const T1 = 0.3;
+  if (d < T1) { const k = d / T1; const a = FALL0.clone().lerp(APEX, k), b = APEX.clone().lerp(v3(FALLX.x, 4 * FH + 1.0, FALLX.z), k); B.position.copy(a.lerp(b, k)); B.rotation.set(-k * 1.2, 0, k * 0.5); return; }
+  const T2 = SPLAT - DROP - T1, k = clamp((d - T1) / T2), y = lerp(4 * FH + 1.0, FH + 0.32, k * k);
+  if (k < 1) { B.position.set(FALLX.x, y, FALLX.z); B.rotation.set(-1.2 - k * 2.5, k * 1.5, 0.5 + k * 1.8); B.scale.setScalar(BAGS);
+    if (k > 0.25) LOOSE.forEach((e, i) => { const kk = clamp((k - 0.25) / 0.75); e.visible = true; e.position.set(FALLX.x + Math.cos(i * 1.05) * (0.08 + 0.25 * kk), lerp(y + 0.15, FH - 0.1, clamp(kk * 1.04)) + (i % 3) * 0.12 * (1 - kk), FALLX.z + Math.sin(i * 1.05) * (0.08 + 0.3 * kk)); e.rotation.set(t * 7 + i, t * 5, 0); });
+    return; }
+  B.position.set(FALLX.x, FH - 0.1, FALLX.z); B.rotation.set(-Math.PI / 2 + 0.2, 0.4, 0); B.scale.set(1.15 * BAGS, 0.45 * BAGS, 1.15 * BAGS);
+  const s = clamp((t - SPLAT) / 0.25); SPL.visible = true; SPL.scale.set(0.3 + 0.7 * easeOutBack(s), 1, 0.3 + 0.7 * easeOutBack(s));
+  SPL.shells.forEach((sh, i) => { const a = i * 0.45, v = 0.6 + rnd(i) * 1.2, tt = Math.min(t - SPLAT, 0.6); sh.position.set(Math.cos(a) * v * tt, Math.max(0.02, (1.6 + rnd(i + 2)) * tt - 4.5 * tt * tt), Math.sin(a) * v * tt * 1.4); sh.rotation.set(t * 9 + i, t * 7, i); }); }
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+// live scoreboard bug (top right)
+function scoreBug(t) { const floor = t < P1 ? 0 : t < P2 ? 1 : t < P5 ? 2 : t < Q1 ? 3 : 4, js = t < ws(38) ? 0 : 1, es = t < ws(44) + 0.3 ? 0 : t < SPLAT ? 1 : 2;
+  const g = fx, x = 1036, w = 470, y = 56; g.save(); g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(8,6,30,.4)'; rr(g, x - w + 8, y + 8, w, 112, 18); g.fill(); g.fillStyle = '#171a45'; rr(g, x - w, y, w, 112, 18); g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffffff'; rr(g, x - w, y, w, 112, 18); g.stroke();
+  g.fillStyle = '#e8253a'; rr(g, x - w + 10, y + 9, 210, 40, 12); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - w + 32, y + 29, 8 * (0.7 + 0.3 * Math.abs(Math.sin(t * 4))), 0, 7); g.fill();
+  g.font = '800 27px B'; g.textAlign = 'left'; g.fillText('EN DIRECTO', x - w + 48, y + 31);
+  g.fillStyle = '#ffd21a'; g.font = '800 27px B'; g.fillText('PISO', x - 232, y + 31); for (let i = 0; i < 4; i++) { g.fillStyle = i < floor ? '#3fe08a' : 'rgba(255,255,255,.22)'; rr(g, x - 162 + i * 36, y + 17, 28, 26, 6); g.fill(); }
+  g.fillStyle = '#ffffff'; g.font = '800 22px B'; g.fillText(`${floor}/4`, x - 18 - 26, y + 31);
+  g.fillStyle = '#ffd21a'; rr(g, x - w + 10, y + 60, 12, 40, 4); g.fill(); g.fillStyle = '#2fb3a8'; rr(g, x - 22, y + 60, 12, 40, 4); g.fill();
+  g.fillStyle = '#ffffff'; g.font = '800 34px B'; g.textAlign = 'left'; g.fillText('JAVI', x - w + 32, y + 82); g.textAlign = 'right'; g.fillText('ESCALERA', x - 32, y + 82);
+  const pop = k => 1 + 0.35 * Math.max(0, 1 - k * 4); g.textAlign = 'center'; g.fillStyle = '#ffffff'; rr(g, x - w + 150, y + 61, 110, 40, 10); g.fill();
+  g.fillStyle = '#171a45'; g.font = '800 32px B'; g.save(); g.translate(x - w + 205, y + 82); const sk = Math.max(t > ws(38) ? pop(t - ws(38)) : 1, t > ws(44) + 0.3 ? pop(t - ws(44) - 0.3) : 1, t > SPLAT ? pop(t - SPLAT) : 1);
+  g.scale(sk, sk); g.fillText(`${js} – ${es}`, 0, 1); g.restore(); g.restore(); }
+// numbered telestrator circles over the bags (S2)
+function countBags(t) { if (t < ws(6) - 0.05 || t > H2) return; const all = [...CL.bags, ...CR.bags]; const n = Math.min(14, Math.floor((t - ws(6) + 0.05) / 0.045) + 1);
+  all.slice(0, n).forEach((b, i) => { const p = L.proj(b.body.getWorldPosition(v3())); if (p[1] < 120 || p[1] > H - 100) return; const s = easeOutBack(clamp((t - (ws(6) - 0.05 + i * 0.045)) / 0.12));
+    fx.save(); fx.translate(p[0], p[1]); fx.scale(s, s); fx.fillStyle = '#ffd21a'; fx.strokeStyle = '#1b1640'; fx.lineWidth = 5; fx.beginPath(); fx.arc(0, 0, 30, 0, 7); fx.fill(); fx.stroke();
+    fx.fillStyle = '#1b1640'; fx.font = '800 32px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(String(i + 1), 0, 2); fx.restore(); }); }
+// telestrator circle + arrow on the keys pocket
+function telestrator(t, t0, label = true, s = 1) { if (t < t0) return; const p = L.proj(KEYS.getWorldPosition(v3()).add(v3(0, -0.03, 0))), k = clamp((t - t0) / 0.35);
+  if (s > 1) { fx.save(); fx.strokeStyle = '#ffd21a'; fx.lineWidth = 16; fx.lineCap = 'round'; fx.shadowColor = 'rgba(0,0,0,.45)'; fx.shadowBlur = 10; fx.beginPath(); fx.ellipse(p[0], p[1], 105 * s, 88 * s, -0.2, -1.2, -1.2 + k * Math.PI * 2.15); fx.stroke();
+    if (label && k > 0.6) { const a = clamp((k - 0.6) / 0.4), top = p[1] - 88 * s - 20; fx.globalAlpha = a; fx.beginPath(); fx.moveTo(p[0] + 40, top - 150); fx.quadraticCurveTo(p[0] + 70, top - 70, p[0] + 10, top); fx.stroke();
+      fx.beginPath(); fx.moveTo(p[0] + 10, top); fx.lineTo(p[0] + 52, top - 22); fx.moveTo(p[0] + 10, top); fx.lineTo(p[0] + 8, top - 48); fx.stroke(); fx.shadowBlur = 0; ono(1, 0, 2, p[0] + 40, top - 215, '¡LLAVES!', {size: 92, rot: -0.06}); }
+    fx.restore(); return; } fx.save(); fx.strokeStyle = '#ffd21a'; fx.lineWidth = 11; fx.lineCap = 'round';
+  fx.shadowColor = 'rgba(0,0,0,.45)'; fx.shadowBlur = 8; fx.beginPath(); fx.ellipse(p[0], p[1], 105, 88, -0.2, -1.2, -1.2 + k * Math.PI * 2.15); fx.stroke();
+  if (label && k > 0.6) { const a = clamp((k - 0.6) / 0.4), ax = p[0] + 230, ay = p[1] - 250; fx.globalAlpha = a; fx.beginPath(); fx.moveTo(ax - 30, ay + 50); fx.quadraticCurveTo(ax - 20, p[1] - 90, p[0] + 95, p[1] - 70); fx.stroke();
+    fx.beginPath(); fx.moveTo(p[0] + 95, p[1] - 70); fx.lineTo(p[0] + 130, p[1] - 70); fx.moveTo(p[0] + 95, p[1] - 70); fx.lineTo(p[0] + 108, p[1] - 103); fx.stroke(); fx.shadowBlur = 0; ono(1, 0, 2, ax - 10, ay + 5, '¡LLAVES!', {size: 74, rot: -0.08}); }
+  fx.restore(); }
+function strain(t) { const p = L.proj(handW(JAVI, 'L')), r = 165 + 14 * Math.sin(t * 30); fx.save(); fx.strokeStyle = '#ff4d5e'; fx.lineWidth = 12; fx.lineCap = 'round';
+  [-2.7, -2.1, -1.5, -0.9, -0.3].forEach(a => { fx.beginPath(); fx.moveTo(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r); fx.lineTo(p[0] + Math.cos(a) * (r + 65), p[1] + Math.sin(a) * (r + 65)); fx.stroke(); }); fx.restore(); }
+function replayFrame(t) { fx.save(); fx.globalAlpha = 0.12; fx.fillStyle = '#000'; for (let y = 0; y < H; y += 6) fx.fillRect(0, y, W, 2); fx.restore();
+  const s = easeOutBack(clamp((t - R1) / 0.2)); fx.save(); fx.translate(44, 470); fx.scale(s, s); fx.fillStyle = '#e8253a'; rr(fx, 0, -38, 360, 76, 38); fx.fill(); fx.strokeStyle = '#fff'; fx.lineWidth = 5; rr(fx, 0, -38, 360, 76, 38); fx.stroke();
+  fx.fillStyle = '#fff'; fx.font = '800 40px B'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; fx.fillText('⟲ REPETICIÓN', 26, 3); fx.restore(); }
+function wipe(t, t0, d = 0.3) { if (t < t0 - d / 2 || t > t0 + d / 2) return; const k = (t - (t0 - d / 2)) / d, x = lerp(-700, W + 700, k); fx.save(); fx.translate(x, H / 2); fx.rotate(-0.25);
+  fx.fillStyle = '#171a45'; fx.fillRect(-260, -1400, 520, 2800); fx.fillStyle = '#ffd21a'; fx.fillRect(-300, -1400, 40, 2800); fx.fillRect(260, -1400, 40, 2800); fx.rotate(0.25); fx.fillStyle = '#ffd21a'; fx.beginPath(); fx.arc(0, 0, 120, 0, 7); fx.fill();
+  fx.fillStyle = '#1b1b2f'; fx.font = '800 90px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('DR', 0, 6); fx.restore(); }
+function overlays(t) {
+  scoreBug(t);
+  countBags(t); dataCard(fx, t, ws(6) - 0.05, H2 - 0.04, 14, {label: 'BOLSAS', unit: 'EN 1 VIAJE', from: 0, dur: 0.6, y: 1360, size: 120});
+  if (t >= H2 && t < K1) darkStamp(fx, t, ws(10) - 0.05, K1 - 0.04, 'UN SOLO VIAJE', 'info', {y: 1420, size: 76});
+  dataCard(fx, t, ws(12) - 0.02, L1 - 0.04, 37, {label: 'PESO TOTAL', unit: 'KG', from: 0, dur: 0.7, y: 1420, size: 120});
+  if (t >= L2 && t < P1) { darkPill(fx, t, ws(20) + 0.05, P1 - 0.03, '4 PISOS · SIN ASCENSOR', {x: 60, y: 1440, dot: '#ff4d5e', size: 46}); }
+  if (t >= P2 && t < P3) shout(fx, t, P2 + 0.12, P3 - 0.02, 330, 700, '¡VAMOS, JAVI!', {size: 54});
+  dataCard(fx, t, P3 + 0.05, P4 - 0.03, 182, {label: 'PULSACIONES', unit: 'PPM', from: 95, dur: 0.6, y: 1360, size: 124});
+  dataCard(fx, t, P4, P5, 87, {label: 'DEDOS MORADOS', unit: '%', from: 0, dur: 0.4, y: 1400, size: 130}); if (t >= P4 && t < P5) strain(t);
+  if (t >= P5 && t < Q1) { darkPill(fx, t, P5 + 0.05, Q1 - 0.03, 'CÁMARA LENTA', {x: 60, y: 1360, dot: '#ff4d5e', size: 44}); shout(fx, t, P5 + 0.2, Q1 - 0.02, 300, 720, '¡CRACK!', {size: 54}); }
+  if (t >= Q3 && t < Q4) darkStamp(fx, t, ws(38) - 0.02, Q4 - 0.02, '¡HISTÓRICO!', 'good', {y: 1340, size: 84});
+  if (t >= Q4 && t < R1) { ono(t, Q4 + 0.04, R1, 300, 700, '¡GOOOL!', {size: 110, rot: -0.12}); }
+  if (t >= R1 && t < R1B) { replayFrame(t); telestrator(t, ws(40) - 0.05); }
+  if (t >= R1B && t < R2) { if (t < RK) telestrator(t, R1B + 0.06, true, 2.1); darkPill(fx, t, ws(44), R2 - 0.03, 'MANOS LIBRES: 0', {x: 60, y: 1660, dot: '#ff4d5e', size: 46}); }
+  if (t >= R2 && t < R3) { ono(t, DROP - 0.05, R3, 620, 820, '¡ZAS!', {size: 100, rot: 0.12, col: '#ffffff'}); }
+  if (t >= R3 && t < R4) ono(t, R3 + 0.05, R4, 540, 1200, '¡NOOO!', {size: 96, rot: -0.08, col: '#ff4d5e'});
+  if (t >= R4 && t < R5) { ono(t, SPLAT, R5, 540, 1050, '¡CRAC!', {size: 150, rot: -0.1, col: '#ffd21a'}); }
+  if (t >= R5) darkStamp(fx, t, R5 + 0.02, RE, '6 HUEVOS: 0', 'bad', {y: 1340, size: 76});
+  ctaBanner(fx, t, RE - 1.2, RE, 'Sígueme para más datos raros');
+  [K1, L1, P1, P3, Q1, Q4].forEach((c, i) => whip(t, c, 0.14, i % 2 ? -1 : 1)); wipe(t, R1, 0.34); flash(t, SPLAT, 0.14, 0.5, '255,240,190'); flash(t, P1, 0.1, 0.3);
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= RE ? (t - RE) * 0.4 : t, e), labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+const r2 = x => +x.toFixed(2);
+const S = n => 'sfx/' + n + '.mp3';
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: S('sting'), t: 0, v: 0.1, trim: 1.6, fadeOut: [1.2, 0.4]},                                  // broadcast sting under the hook (<= 0.12 in the 1st second)
+  {f: S('crowd'), t: 0, v: 0.07, trim: 1.8, fadeOut: [1.3, 0.5]},                                 // stadium murmur
+  {f: S('bed'), t: 0.3, v: 0.085, trim: r2(R1B - 0.3), fadeOut: [r2(R1B - 0.9), 0.6]},         // epic bed, cut when he sees the keys
+  {f: S('bags'), t: r2(H1), v: 0.55, trim: 1.3, fadeOut: [1.0, 0.3]},                             // 14 bags rustling
+  {f: S('liftdead'), t: r2(ws(20) - 0.32), v: 0.3},                                                // dead lift clunk
+  {f: S('groan'), t: r2(ws(20) + 0.4), v: 0.09, trim: 0.7, fadeOut: [0.4, 0.3]},                  // crowd «ooh»
+  {f: S('whistle'), t: r2(P1 - 0.06), v: 0.13, trim: 0.5, fadeOut: [0.35, 0.15]},                 // the race starts
+  {f: S('steps'), t: r2(P1), v: 0.7, trim: 3.0},                                                   // climbing
+  {f: S('doors'), t: r2(P2 - 0.2), v: 0.25, trim: 0.9, fadeOut: [0.6, 0.3]},                      // granny opens her door
+  {f: S('heart'), t: r2(P3), v: 0.2, trim: 1.9, fadeOut: [1.5, 0.4]},                              // heart pounding
+  {f: S('steps'), t: r2(P4), v: 0.6, skip: 0.6, trim: 2.0, fadeOut: [1.6, 0.4]},                  // still climbing
+  {f: S('bags'), t: r2(Q3), v: 0.45, trim: 0.9, fadeOut: [0.6, 0.3]},                              // arms up with all the bags
+  {f: S('crowd'), t: r2(ws(37)), v: 0.16, skip: 0.6, trim: 1.15, fadeOut: [0.85, 0.3]},           // the crowd goes wild
+  {f: S('whoosh'), t: r2(R1 - 0.05), v: 0.18, trim: 0.6},                                         // replay wipe
+  {f: S('keys'), t: r2(R1B), v: 0.6, trim: 0.9, fadeOut: [0.6, 0.3]},                              // keys jingling in the pocket
+  {f: S('whoosh'), t: r2(DROP), v: 0.3, trim: 1.0},                                                // the bag flies over the railing
+  {f: S('crack'), t: r2(SPLAT - 0.02), v: 0.85},                                                   // ¡CRAC!
+  {f: S('groan'), t: r2(ws(50) + 0.25), v: 0.12, trim: 1.3, fadeOut: [0.9, 0.4]},                // the whole stadium groans
+];
+draw(DROP - 0.005); FALL0 = CL.g.position.clone();
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
