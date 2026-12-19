@@ -430,10 +430,12 @@ function holdLapUp(t, side = 1, toCam = 0.65, vc = null) { const hp = headW(PRO)
 function lapOnLap(t) { // laptop on his thighs while he sits, screen facing him
   PRO.root.updateMatrixWorld(true); const p = PRO.root.localToWorld(v3(0, PRO.dims.hipY - PRO.dims.seat * 0.97 + 0.12, 0.5)); LAP.visible = true; LAP.position.copy(p); LAP.rotation.set(0, PRO.root.rotation.y + Math.PI, 0); lidTilt(-0.25);
   LAP.updateMatrixWorld(true); PRO.armL.reach(LAP.localToWorld(v3(-0.3, 0.05, 0.3))); PRO.armR.reach(LAP.localToWorld(v3(0.3, 0.05, 0.3))); PRO.handL.pose('relaxed'); PRO.handR.pose('relaxed'); }
-function lapRaised(t, k = 1) { // laptop held high over his head like a trophy (screen to the front)
-  const hp = headW(PRO); const p = hp.clone().add(v3(0, lerp(0.3, 0.78, k), lerp(0.4, 0.22, k))); LAP.visible = true; LAP.position.copy(p).add(v3(0, -0.02, -0.24));
-  LAP.rotation.set(0, PRO.root.rotation.y, 0); lidTilt(-0.2); LAP.updateMatrixWorld(true);
-  PRO.armL.reach(LAP.localToWorld(v3(-0.34, 0.0, 0.24))); PRO.armR.reach(LAP.localToWorld(v3(0.34, 0.0, 0.24))); PRO.handL.pose('grip'); PRO.handR.pose('grip'); }
+function lapRaised(t, k = 1, side = 1) { // laptop held up high in one hand beside his head like a trophy (screen to the front), other fist up
+  PRO.root.updateMatrixWorld(true); const hp = headW(PRO), ry = PRO.root.rotation.y, Rv = v3(Math.cos(ry), 0, -Math.sin(ry)), Fv = v3(Math.sin(ry), 0, Math.cos(ry));
+  const p = hp.clone().addScaledVector(Rv, side * 0.66).add(v3(0, lerp(-0.5, -0.03, k), 0)).addScaledVector(Fv, 0.08); LAP.visible = true; LAP.position.copy(p);
+  LAP.rotation.set(0, ry, side * Math.sin(t * 5) * 0.05); lidTilt(-0.2); LAP.updateMatrixWorld(true);
+  const arm = side > 0 ? PRO.armR : PRO.armL, hand = side > 0 ? PRO.handR : PRO.handL, oa = side > 0 ? PRO.armL : PRO.armR, oh = side > 0 ? PRO.handL : PRO.handR;
+  arm.reach(LAP.localToWorld(v3(-side * 0.2, -0.05, 0.05))); hand.pose('open'); oa.fk(-2.7, -side * 0.45, 0.4); oh.pose('fist'); }
 function screenCam(d, q = 0) { LAP.lid.updateMatrixWorld(true); const sc = LAP.lid.localToWorld(v3(0, 0.235, 0)), n = LAP.lid.localToWorld(v3(0, 0.235, 1)).sub(sc).normalize(), up = LAP.lid.localToWorld(v3(0, 1.235, 0)).sub(sc).normalize();
   camera.up.copy(up); const cp = sc.clone().addScaledVector(n, d - 0.15 * q); cam([cp.x, cp.y, cp.z], [sc.x, sc.y, sc.z], 40); }
 function sitBed(t) { const p = bedW(-1.7, 0, -0.58); put(PRO, p.x, p.z, 0, 0.9 - PRO.dims.seat).sit(1, t); PRO.legL.fk(-1.25, -0.08, 1.1 + 0.15 * Math.sin(t * 9)); PRO.legR.fk(-1.25, 0.08, 1.1 + 0.15 * Math.sin(t * 9 + 2)); }
@@ -447,7 +449,7 @@ function draw(t) {
     const sock = SOCKET(), jack = ROUT.localToWorld(RJACK.clone());
     if (t < H1) { // HOOK: spinner + desperate face (thumbnail), push in to the wheel
       const q = smooth(0, H1, t); sitBed(t); drawScreen('spin', t); fc(PRO, t, 'panic', 1, 'fear', {look: [-0.7, -0.35], tw: {mOpen: 0.35}});
-      const hp = headW(PRO); cam([hp.x - lerp(0.45, 0.62, q), hp.y - lerp(0.38, 0.5, q), hp.z + lerp(2.85, 1.75, q)], [hp.x - lerp(0.33, 0.56, q), hp.y - lerp(0.42, 0.55, q), hp.z + lerp(0.2, 0.42, q)], 42, 0.004, t);
+      const hp = headW(PRO); cam([hp.x - lerp(0.45, 0.6, q), hp.y - lerp(0.38, 0.44, q), hp.z + lerp(2.85, 2.05, q)], [hp.x - lerp(0.33, 0.54, q), hp.y - lerp(0.42, 0.46, q), hp.z + lerp(0.2, 0.42, q)], 42, 0.004, t);
       holdLapUp(t, -1, 0.7, HOOKVC(hp)); PRO.head.rotation.y = -0.35; PRO.head.rotation.x = 0.15; LAP.light.intensity = 0.35; PRO.head.rotation.z += 0.1;
       CABLE.set(jack, sock, 0.1); sunAt(hp, 4, [0.4, 1, 0.9]); return; }
     if (t < H2) { // CU of the face lit by the screen (laptop low, screen facing him)
@@ -460,7 +462,7 @@ function draw(t) {
       LAP.visible = true; LAP.position.copy(bedW(-1.7, 0.68, -1.2)); LAP.rotation.set(0, 0.3, 0); lidTilt(-0.3); drawScreen('spin', t);
       if (run < 1) { put(PRO, lerp(from.x, to.x, run), lerp(from.z, to.z, run), Math.atan2(to.x - from.x, to.z - from.z)).walk(t, {speed: 3, run: 1}); fc(PRO, t, 'rage', 1, 'determined', {look: [0.5, 0]}); }
       else { put(PRO, to.x, to.z, DESKRY()).stand(t); PRO.crouch(0.5); PRO.armR.reach(jack.clone().add(v3(0.02, 0.05, 0.08))); PRO.handR.pose('grip'); PRO.armL.fk(-1.0, -0.3, 1.0); fc(PRO, t, 'determined', 1, 'rage', {at: jack}); PRO.lookAt(jack, 0.6); }
-      { const c = bedW(2.4, 0, -0.5), a = bedW(-0.8, 0, -0.5).lerp(DESK(), smooth(H2 + 0.1, H2 + 0.6, t)); cam([c.x, 1.9, c.z], [a.x, 1.25, a.z], 44); } CABLE.set(jack, sock, 0.1); sunAt(bedW(0.5, 0, -1), 6, [0.3, 1, 0.9]); return; }
+      { const c = bedW(2.55, 0, -1.7), h2 = headW(PRO), a = bedW(-1.0, 0, -0.5).setY(1.3).lerp(v3(h2.x, h2.y - 0.3, h2.z), smooth(H2 + 0.1, H2 + 0.6, t)); cam([c.x, 1.8, c.z], [a.x, a.y, a.z], lerp(48, 58, smooth(H2 + 0.3, H2 + 0.7, t))); } CABLE.set(jack, sock, 0.1); sunAt(bedW(0.5, 0, -1), 6, [0.3, 1, 0.9]); return; }
     if (t < H3) { // ECU router: the plug is yanked out, the LEDs die
       const to = DESK(), yank = smooth(UNPLUG - 0.06, UNPLUG + 0.12, t); put(PRO, to.x, to.z, DESKRY()).stand(t); PRO.crouch(0.5);
       const pp = jack.clone().lerp(jack.clone().add(v3(-0.5, 0.45, 0.6)), yank); PLUG.visible = true; PLUG.position.copy(pp); PLUG.lookAt(jack.clone().add(v3(0, 0, -1))); PLUG.rotation.z = yank * 1.2;
@@ -482,7 +484,7 @@ function draw(t) {
     const fl = [[-3, ROOFY + 1.2, -1.5], [3.5, ROOFY + 1.05, -0.15], [5.5, ROOFY + 1.05, -0.15], [-1.5, ROOFY + 1.05, -0.15]];
     if (t < R2) { const q = smooth(R1, R2, t);
       fl.forEach((p, i) => pig(i, v3(...p), 0.3 * i, false, t)); pig(4, v3(lerp(-6, 4, (t - R1) / 1.4), ROOFY + 4 + Math.sin(t * 3), lerp(2, -3, (t - R1) / 1.4)), 1.2, true, t);
-      cam([lerp(3.5, 3.4, q), lerp(12.5, ROOFY + 3.0, q), lerp(15, 1.8, q)], [1.2, lerp(ROOFY - 3, ROOFY + 1.8, q), lerp(-1, -4.2, q)], lerp(46, 44, q)); sunAt(sp, 8, [-0.6, 0.55, 0.7]); return; }
+      { const qy = smooth(R1, R1 + 0.85, t), qz = smooth(R1 + 0.25, R2, t); cam([3.5, lerp(12.5, ROOFY + 3.2, qy), lerp(15, 1.8, qz)], [1.2, lerp(ROOFY - 3, ROOFY + 1.8, q), lerp(-1, -4.2, qz)], lerp(46, 44, q)); } sunAt(sp, 8, [-0.6, 0.55, 0.7]); return; }
     { const q = smooth(R2, A1, t); [[0, -1.4, 2.8, 2.0, 0], [1, 2.2, 3.0, 1.3, 1]].forEach(([i, x, y, z, o]) => pig(i, v3(sp.x + x + Math.sin(t * 3 + o) * 0.6, ROOFY + y + Math.sin(t * 4 + o) * 0.4, sp.z + z), 1.5 - o * 3, true, t));
       pig(2, v3(sp.x - 2.4, ROOFY + 1.05, sp.z + 3.9), 0.5, false, t);
       cam([sp.x + 2.2, ROOFY + 0.45, sp.z + lerp(3.5, 3.3, q)], [sp.x, ROOFY + 2.2, sp.z], 56, 0.01, t); sunAt(sp, 6, [-0.6, 0.55, 0.7]); return; } }
@@ -494,16 +496,16 @@ function draw(t) {
       fc(PRO, t, 'determined', 1, 'rage', {at: c}); PRO.lookAt(c, 0.5); LAP.visible = true; LAP.position.set(sp.x + 1.6, ROOFY + 0.55, sp.z + 0.3); LAP.rotation.set(0, -0.6, 0); lidTilt(-0.3); drawScreen('spin', t);
       pig(0, v3(sp.x - 1.9, ROOFY + 1.05, 0.0 - 0.15), 0.3, false, t);
       const hp = headW(PRO); cam([hp.x + lerp(0.9, 0.7, q), hp.y - 0.45, hp.z + lerp(3.7, 3.3, q)], [hp.x - 0.35, hp.y - 0.72, hp.z], 40, 0.004, t); sunAt(sp, 5, [0.5, 0.7, 0.8]); return; }
-    if (t < A3) { const q = (t - A2) / (A3 - A2); TOWER.count = Math.floor(NTW * clamp(q * 1.15)); const bp = v3(TWR.x + 1.9, ROOFY, TWR.z + 2.3);
-      put(PRO, bp.x, bp.z, -0.6, ROOFY).walk(t * 3, {speed: 2}); PRO.armR.fk(-2.6, 0.3, 0.6); PRO.handR.pose('grip'); HANG.visible = true; HANG.position.copy(handW(PRO)).add(v3(0, 0.25, 0)); HANG.rotation.set(0, t * 9, 0);
+    if (t < A3) { const q = (t - A2) / (A3 - A2); TOWER.count = Math.floor(NTW * clamp(q * 1.15)); const bp = v3(TWR.x + 2.8, ROOFY, TWR.z + 0.6);
+      put(PRO, bp.x, bp.z, -0.2, ROOFY).walk(t * 3, {speed: 2}); PRO.armR.fk(-2.6, 0.3, 0.6); PRO.handR.pose('grip'); HANG.visible = true; HANG.position.copy(handW(PRO)).add(v3(0, 0.25, 0)); HANG.rotation.set(0, t * 9, 0);
       fc(PRO, t, 'determined', 1, 'joy', {look: [0.5, 0.7]}); PRO.head.rotation.x -= 0.4;
-      cam([TWR.x + 5.5, ROOFY + 1.6, TWR.z + 5.5], [TWR.x + 0.5, ROOFY + lerp(2.6, 5.5, smooth(A2, A3, t)), TWR.z], 56); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; }
-    { const q = smooth(A3, N1, t); STOOL.visible = true; STOOL.position.set(TWR.x + 3.7, ROOFY, TWR.z + 4.0); LAP.visible = true; LAP.position.set(TWR.x + 3.7, ROOFY + 0.7, TWR.z + 4.0); LAP.rotation.set(0, 0.4, 0); lidTilt(-0.25); drawScreen('spin', t);
+      cam([TWR.x + 5.5, ROOFY + 1.6, TWR.z + 5.5], [TWR.x + 1.1, ROOFY + lerp(2.4, 4.4, smooth(A2, A3, t)), TWR.z], 56); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; }
+    { const q = smooth(A3, N1, t); STOOL.visible = true; STOOL.position.set(TWR.x + 0.3, ROOFY, TWR.z + 3.0); LAP.visible = true; LAP.position.set(TWR.x + 0.3, ROOFY + 0.7, TWR.z + 3.0); LAP.rotation.set(0, 0.7, 0); lidTilt(-0.25); drawScreen('spin', t);
       LCABLE.set(LAP.localToWorld(v3(-0.3, 0.05, 0.1)), v3(TWR.x + 1.6, ROOFY + 0.6, TWR.z + 0.8), 0.4);
-      put(PRO, TWR.x + 2.4, TWR.z + 4.8, 0.3, ROOFY).stand(t); PRO.armR.fk(-2.8, 0.45, 0.3); PRO.armL.fk(-2.8, -0.45, 0.3); PRO.handR.pose('fist'); PRO.handL.pose('fist'); PRO.root.position.y += Math.abs(Math.sin(t * 7)) * 0.15;
+      put(PRO, TWR.x + 2.2, TWR.z + 2.4, 0.25, ROOFY).stand(t); PRO.armR.fk(-2.8, 0.45, 0.3); PRO.armL.fk(-2.8, -0.45, 0.3); PRO.handR.pose('fist'); PRO.handL.pose('fist'); PRO.root.position.y += Math.abs(Math.sin(t * 7)) * 0.15;
       fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position}); PRO.lookAt(camera.position, 0.5);
       pig(0, v3(TWR.x, ROOFY + 11.8, TWR.z + 0.3), 0.6, false, t); pig(1, v3(TWR.x + 0.7, ROOFY + 10.3, TWR.z + 1.0), -0.5, false, t);
-      cam([TWR.x + lerp(5.0, 4.6, q), ROOFY + 9.0, TWR.z + lerp(21.5, 20.5, q)], [TWR.x + 0.8, ROOFY + 5.0, TWR.z], 46); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; } }
+      cam([TWR.x + 3.0, ROOFY + 1.1, TWR.z + lerp(5.7, 5.4, q)], [TWR.x + 1.3, ROOFY + 3.0, TWR.z + 0.5], 60); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; } }
   // ---------------------------------------------------------------- ③ FAÇADE at night: the neighbours switch off
   if (t < C0) { light('night'); STOOL.visible = false;
     const offK = t < N5 ? 0 : clamp((t - N5) / (C0 - N5 - 0.1)); WINS.forEach(w => { if (w.hero) return; const on = w.off >= offK; w.backM.emissiveIntensity = on ? 0.7 + 0.25 * Math.sin(t * 9 + w.order * 20) * Math.sin(t * 3.7 + w.order * 7) : 0.0; w.backM.color.set(on ? '#7f8cf0' : '#2a2458'); });
@@ -516,7 +518,7 @@ function draw(t) {
     if (t < N4) { const q = smooth(N3, N4, t), wx = colX(GAMER_W.c), wy = flY(GAMER_W.f); cradleAt(wx - 1.95, wy + 0.75); onCradle(t, wx - 1.95, wy + 0.75, 'plead'); GM.lamp.intensity = 6;
       cam([wx + lerp(1.1, 0.9, q), wy + 1.3, lerp(7.7, 7.3, q)], [wx - 0.5, wy + 1.95, -0.6], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
     if (t < N5) { const q = smooth(N4, N5, t), wx = colX(FAM_W.c), wy = flY(FAM_W.f); cradleAt(wx - 1.7, wy + 0.75); onCradle(t, wx - 1.7, wy + 0.75, 'thumbs'); FM.lamp.intensity = 6;
-      cam([wx + lerp(0.9, 0.7, q), wy + 2.3, lerp(7.9, 7.6, q)], [wx - 0.45, wy + 1.55, -0.8], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
+      cam([wx + lerp(0.9, 0.7, q), wy + 2.3, lerp(7.9, 7.6, q)], [wx - 0.4, wy + 1.55, -0.8], 46); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
     { const q = smooth(N5, C0, t); cradleAt(0.0, flY(2) + 0.75); onCradle(t, 0.0, flY(2) + 0.75, 'cheer'); GR.lamp.intensity = GM.lamp.intensity = FM.lamp.intensity = 3;
       cam([lerp(9, 8, q), 4.5, lerp(21, 20, q)], [0.5, 9.5, 0], 46); sunAt(v3(0, 10, 0), 16, [0.3, 0.8, 1]); return; } }
   // ---------------------------------------------------------------- ④ STREET at dawn: the crane moves his flat next to the mast
@@ -659,8 +661,31 @@ window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= 
 window.__TOTAL = +END.toFixed(2);
 window.__CUTS = CUTS;
 const r2 = x => +x.toFixed(2);
+const VEND = we(74), S = n => 'sfx/' + n + '.mp3';
 window.__audio = [
   {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: S('tick'), t: 0, v: 0.1, trim: 1.85, fadeOut: [1.5, 0.35]},                         // loading spinner under the hook (<= 0.12 in the 1st second)
+  {f: S('unplug'), t: r2(UNPLUG - 0.03), v: 0.28},                                         // ¡CLIC! + router power-down
+  {f: S('stamp'), t: r2(ERR), v: 0.3},                                                     // ✗ ERROR
+  {f: S('roofwind'), t: r2(R1), v: 0.18, skip: 0.1, trim: 2.4, fadeOut: [2.0, 0.4]},       // rooftop wind + pigeons
+  {f: S('bed'), t: r2(R1 - 0.3), v: 0.09, trim: r2(C0 - R1 + 0.3), fadeOut: [r2(C0 - R1 - 0.2), 0.5]}, // heroic mission bed, steps 1-3
+  {f: S('hangers'), t: r2(A1), v: 0.28, skip: 0.45, trim: 2.0, fadeOut: [1.6, 0.4]},       // twisting a hanger
+  {f: S('hangers'), t: r2(A2 + 0.05), v: 0.16, skip: 0.45, trim: 1.2, fadeOut: [0.9, 0.3]},  // time-lapse tower
+  {f: S('tvoff'), t: r2(N2 + 0.39), v: 0.3, skip: 0.5, trim: 0.4},                        // granny's TV off
+  {f: S('grumble'), t: r2(N2 + 0.5), v: 0.1, trim: 1.2, fadeOut: [0.9, 0.3]},             // neighbours grumbling
+  {f: S('tvoff'), t: r2(N3 + 0.47), v: 0.3, skip: 0.5, trim: 0.4},                         // gamer's monitor off
+  {f: S('tvoff'), t: r2(N4 + 0.19), v: 0.3, skip: 0.5, trim: 0.4},                         // family TV off
+  {f: S('tvoff'), t: r2(N5 + 0.12), v: 0.22, skip: 0.5, trim: 0.4},                        // cascade of windows going dark
+  {f: S('tvoff'), t: r2(N5 + 0.3), v: 0.2, skip: 0.5, trim: 0.4},
+  {f: S('grumble'), t: r2(N5 + 0.2), v: 0.1, skip: 0.2, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: S('crane'), t: r2(C0 + 0.1), v: 0.15, trim: 3.0, fadeOut: [2.5, 0.5]},               // crane motor + chains
+  {f: S('bed'), t: r2(C0 - 0.35), v: 0.08, trim: r2(F1 - C0 + 0.35), fadeOut: [r2(F1 - C0 - 0.25), 0.6]}, // bed again for step 4
+  {f: S('thud'), t: r2(LAND - 0.02), v: 0.18},                                              // ¡PUM! house lands at the mast
+  {f: S('powerup'), t: r2(F1), v: 0.22},
+  {f: S('tick'), t: r2(F2), v: 0.12, trim: 0.9, fadeOut: [0.6, 0.3]},                         // loading... on the ECU of the screen                                                    // signal rings + ding
+  {f: S('jingle'), t: r2(G1), v: 0.05, trim: r2(END - G1)},                                // the advert, very low under the last line
+  {f: S('trombone'), t: r2(VEND + 0.02), v: 0.3, skip: 0.3, trim: r2(END - VEND - 0.02)},  // wah-wah right after the last word
+  {f: S('tick'), t: r2(RE), v: 0.1, trim: r2(END - RE)},                                   // spinner again on the loop
 ];
 await document.fonts.ready;
 window.__ready = true;
