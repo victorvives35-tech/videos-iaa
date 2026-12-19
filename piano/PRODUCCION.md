@@ -236,7 +236,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `hipo` (#132) «Hipo en Notre Dame» — súper simple en París: tienes hipo y te cae la campana Emmanuel (13 t); 98 % de morir y 100 % de que se te quite el hipo; bucle: el alma hace «¡hip!». — ENTREGADO (16-dic, 13,2 s, 16 planos)
   - `avion` (#133) «El asiento del avión» — «NO hagas esto»: reclinas tu asiento, dominó de 31 filas (12 cm × 31 = 3,72 m), el carrito baja a 40 km/h hasta la cabina, el piloto se reclina y el avión vuela reclinado 30°; PA: «Señores pasajeros… pónganse cómodos». — ENTREGADO (16-dic, 18,4 s, 20 planos)
 - **Tanda del 19-dic-2026** (el usuario: «no me preguntes las ideas»; elige Claude):
-  - `paraguas` (#134) «El paraguas» — obviedad: «¿Sabías que si llevas paraguas, te mojas menos que si no lo llevas?»; medidor «MOJADO %» que sube al cerrarlo. — EN CURSO
+  - `paraguas` (#134) «El paraguas» — obviedad: «¿Sabías que si llevas paraguas, te mojas menos que si no lo llevas?»; medidor «MOJADO %» que sube al cerrarlo. — ENTREGADO (19-dic, 6,8 s, 6 planos)
   - `wifi` (#135) «El wifi lento» — instrucciones absurdas: la mayoría reinicia el router; esto es un error; tejado, antena de perchas, vecinos sin Netflix, mudar la casa al lado del repetidor; finalmente carga… y es un anuncio de 30 s. — EN CURSO
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
