@@ -235,6 +235,9 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Aprobadas el 16-dic-2026** (el usuario marcó 2 de 4; no marcadas: «Se te duerme la pierna» (instrucciones absurdas), «"Nos vamos en 5 minutos"» (narración directa, familia)):
   - `hipo` (#132) «Hipo en Notre Dame» — súper simple en París: tienes hipo y te cae la campana Emmanuel (13 t); 98 % de morir y 100 % de que se te quite el hipo; bucle: el alma hace «¡hip!». — ENTREGADO (16-dic, 13,2 s, 16 planos)
   - `avion` (#133) «El asiento del avión» — «NO hagas esto»: reclinas tu asiento, dominó de 31 filas (12 cm × 31 = 3,72 m), el carrito baja a 40 km/h hasta la cabina, el piloto se reclina y el avión vuela reclinado 30°; PA: «Señores pasajeros… pónganse cómodos». — ENTREGADO (16-dic, 18,4 s, 20 planos)
+- **Tanda del 19-dic-2026** (el usuario: «no me preguntes las ideas»; elige Claude):
+  - `paraguas` (#134) «El paraguas» — obviedad: «¿Sabías que si llevas paraguas, te mojas menos que si no lo llevas?»; medidor «MOJADO %» que sube al cerrarlo. — EN CURSO
+  - `wifi` (#135) «El wifi lento» — instrucciones absurdas: la mayoría reinicia el router; esto es un error; tejado, antena de perchas, vecinos sin Netflix, mudar la casa al lado del repetidor; finalmente carga… y es un anuncio de 30 s. — EN CURSO
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
@@ -272,6 +275,19 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Datos que destripan el chiste**: ningún rótulo puede adelantar el giro (el termómetro de sopa ponía «GAZPACHO» antes del remate).
 - **`stt_local.py` usa el modelo «base»**, que falla en palabras como «hipo» («tipo») o «Emmanuel» («y manual»). Si la duda es solo de una palabra rara, comprobar con el modelo «small» (`WhisperModel('small', ...)` con las mismas muestras que `stt_local.py`; tarda ~1 min) antes de tocar el audio.
 - **Whisper y las vocales unidas**: «…la novia. Así que…» sale «Sí que» en la mezcla aunque la voz lo diga bien (transcrita sola, sale bien). Si la frase aislada es correcta, es un artefacto; no gastar más tomas.
+
+## Obviedades (desde el 19-dic-2026; referencias del usuario)
+
+**Qué mandó el usuario:** dos vídeos de otra cuenta (no copiar sus chistes ni su marca), de ~7 s cada uno:
+- «¿Sabías que cuando respiras aire estás respirando aire?»: un chico de pie en un prado con valla, árboles y nubes; abre los brazos, unas líneas de viento le entran por la nariz; corte a primer plano con cara de sorpresa y rayos amarillos alrededor de la cabeza; etiqueta «AIRE» con flecha a la boca.
+- «¿Sabías que cuando vas corriendo vas más rápido que cuando vas andando?»: un chico con cinta en la frente corre por un parque; velocímetro abajo a la izquierda que sube (0 → 26 → 58 km/h); frena «¡ÑIIIC!» y anda (3 km/h) junto a un caracol; primer plano con rayos de sorpresa.
+- Cierre: «Sígueme para más curiosidades» con tarjeta de seguir.
+
+**El formato (interpretación de Claude):** un dato evidentísimo dicho con total seriedad, como si fuera un descubrimiento. ~7-9 s. Un solo personaje sencillo y simpático, un escenario simple y limpio, 3-5 planos (general con la acción, el indicador que «demuestra» el dato, primer plano de sorpresa con rayos). Un indicador gracioso (velocímetro, medidor de %, etiqueta con flecha). Voz seria y entusiasmada de Harry. Subtítulos con la palabra clave en color. CTA nuestro: «Sígueme para más datos raros». Se mantiene: personas, cara de `lib/face.js`, sfx a medida, revisión con capturas, bucle si encaja.
+
+## Rotación de formatos (desde el 19-dic-2026: Claude elige las ideas sin preguntar)
+Formatos del canal: (A) básico «lo más probable es que te mueras» con cadena causa→efecto, (B) lugares del mundo, (C) «te quedes sin X y sin Y», (D) instrucciones absurdas, (E) Lo Que Pasa («NO uses/hagas esto», «la mayoría lo hace MAL», crush, «¿A qué edad…?», narración directa), (F) súper simple con %, (G) familia, (H) mundos nuevos/parodias con personas, (I) obviedades. No repetir el formato del vídeo anterior y no repetir el mismo en 3 seguidos.
+Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (CDMX) · 131 E «NO uses esto» (Sevilla) · 132 F (París) · 133 E «NO hagas esto» · 134 I · 135 D.
 
 ## Datos del canal (YouTube «Zian», 14-dic-2026, vía Windsor solo lectura)
 
