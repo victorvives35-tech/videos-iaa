@@ -4,7 +4,7 @@
 //   node scripts/render.mjs build/demo --stills 1,5.2  -> build/demo/still_1.00.jpg ...
 //   node scripts/render.mjs build/demo --probe         -> build/demo/probe.json (what is on screen, for scripts/qa.py)
 //   options: --fps 30 --workers 4 --q 1 (native 1080x1920; --q 0.6667 or 0.5 = faster draft) --from 0 --to <sec>
-//            --out <file.mp4> (default build/X/video.mp4) --outdir <dir> (stills) --warm 3 (see below)
+//            --out <file.mp4> (default build/X/video.mp4) --outdir <dir> (stills) --png (lossless stills) --warm 3 (see below)
 //            --probe-step 0.5 (seconds between probe samples, plus the middle of every shot)
 // Frames are captured as lossless PNG and encoded once per worker: x264 slow, crf 16, tune animation, yuv420p,
 // BT.709 tags, CFR. Every captured frame is preceded by the --warm previous frames when a page starts (first frame
@@ -29,6 +29,7 @@ const Q = opt('q', '1'); // 1 = native 1080x1920 (delivery); 0.6667 / 0.5 = draf
 const stills = opt('stills', null);
 const extra = opt('extra', '');
 const OUTDIR = opt('outdir', null); // --stills: write the stills here instead of build/X
+const PNG = args.includes('--png'); // --stills: lossless PNG instead of JPEG q93 (masters: avatars, thumbnails)
 const WARM = Math.max(0, +opt('warm', 3)); // previous frames rendered (not captured) before a page's first capture
 
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.png': 'image/png', '.jpg': 'image/jpeg' };
@@ -160,9 +161,9 @@ if (stills) {
     const t0 = Date.now();
     await warmUp(page, s);
     await page.evaluate((t) => window.renderAt(t), s);
-    const buf = await shot(page);
+    const buf = await (PNG ? shotPng(page) : shot(page));
     if (OUTDIR) fs.mkdirSync(OUTDIR, { recursive: true });
-    const f = path.join(OUTDIR || build, `still_${s.toFixed(2)}.jpg`);
+    const f = path.join(OUTDIR || build, `still_${s.toFixed(2)}.${PNG ? 'png' : 'jpg'}`);
     fs.writeFileSync(f, buf);
     console.log(f, `${Date.now() - t0}ms`);
   }
