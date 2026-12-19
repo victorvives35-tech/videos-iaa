@@ -136,7 +136,7 @@ const BWIN = K.win({w: 1.5, h: 1.6, view: NIGHTV, curtain: '#ff8a5c'}); BWIN.pos
 { const d = K.table({w: 1.3, d: 0.6, h: 0.75, top: '#f2c14e'}); d.position.set(2.05, 0, -2.15); BEDS.add(d); const m = K.mug({color: '#ff5d7a'}); m.position.set(2.5, 0.75, -2.05); BEDS.add(m);
   const bs = K.bookStack({n: 3, seed: 4}); bs.position.set(2.45, 0.75, -2.3); BEDS.add(bs); }
 { const c = K.chair({color: '#ff5d7a'}); c.position.set(-0.45, 0, -2.1); c.rotation.y = 0.3; BEDS.add(c); const cp = K.clothesPile({n: 4, seed: 3}); cp.position.set(-0.45, 0.47, -2.1); BEDS.add(cp); }
-{ const p = K.plant({h: 1.2}); p.position.set(2.7, 0, -0.2); BEDS.add(p); const rg = K.rug({w: 2.2, d: 1.6, color: th.rug}); rg.position.set(0.4, 0.005, -0.1); BEDS.add(rg); }
+{ const p = K.plant({h: 1.2}); p.position.set(2.65, 0, 1.7); BEDS.add(p); const rg = K.rug({w: 2.2, d: 1.6, color: th.rug}); rg.position.set(0.4, 0.005, -0.1); BEDS.add(rg); }
 { const p = K.picture({w: 0.8, h: 0.6, art: 'abstract', frame: '#ffc928', seed: 5}); p.position.set(-1.7, 2.05, -2.49); BEDS.add(p);
   const p2 = K.picture({w: 0.5, h: 0.7, art: 'hills', frame: '#ff5d7a', seed: 2}); p2.position.set(2.99, 1.85, -1.3); p2.rotation.y = -Math.PI / 2; BEDS.add(p2);
   const ck = K.clock({rim: '#ffc928'}); ck.position.set(-2.99, 2.1, 0.2); ck.rotation.y = Math.PI / 2; BEDS.add(ck);
@@ -145,7 +145,7 @@ const lampL = new THREE.PointLight('#ffc98a', 5, 0, 2); lampL.position.set(-2.6,
 // router on the desk: white body, blinking LEDs, three antennas; cable to the wall socket
 const ROUT = grp(BEDS); ROUT.position.set(1.72, 0.75, -2.25);
 box(0.38, 0.075, 0.26, M('#f4f1ea'), 0, 0.045, 0, ROUT, 0.02); box(0.36, 0.02, 0.02, M('#2b2540'), 0, 0.045, 0.131, ROUT, 0.005);
-const LEDS = [0, 1, 2, 3].map(i => sph(0.012, glow('#3fe08a'), -0.1 + i * 0.065, 0.05, 0.135, ROUT, 1, 1, 1, 8));
+const LEDS = [0, 1, 2, 3].map(i => sph(0.018, glow('#3fe08a'), -0.1 + i * 0.065, 0.05, 0.135, ROUT, 1, 1, 1, 8));
 [-0.13, 0, 0.13].forEach((x, i) => { const a = cyl(0.008, 0.011, 0.26, M('#2b2540'), x, 0.2, -0.1, ROUT, 8); a.rotation.z = (i - 1) * 0.35; });
 const RJACK = v3(0.12, 0.05, -0.14);
 { const s = box(0.1, 0.1, 0.012, M('#fff4e6'), 2.55, 0.32, -2.495, BEDS, 0.01); }
@@ -153,7 +153,7 @@ const SOCKET = () => BEDS.localToWorld(v3(2.55, 0.32, -2.48));
 const PLUG = grp(); { box(0.07, 0.05, 0.1, M('#2b2540'), 0, 0, 0, PLUG, 0.01); [-1, 1].forEach(s => box(0.012, 0.012, 0.05, M('#ffd166'), s * 0.018, 0, -0.07, PLUG, 0)); }
 const CABLE = rope(14, 0.014, M('#2b2540'));
 const bedW = (x, y, z) => BEDS.localToWorld(v3(x, y, z));
-const DESK = () => bedW(2.35, 0, -1.6), DESKRY = () => { const a = DESK(), b = bedW(1.72, 0, -2.25); return Math.atan2(b.x - a.x, b.z - a.z); };
+const DESK = () => bedW(1.2, 0, -1.4), DESKRY = () => { const a = DESK(), b = bedW(1.72, 0, -2.25); return Math.atan2(b.x - a.x, b.z - a.z); };
 
 // ============================================================ LAPTOP (his) ============================================================
 const LAP = grp(); { const base = M('#c9d3e6'), dark = M('#2b2540');
@@ -315,7 +315,7 @@ const GM = heroRoom(GAMER_W, pat.stripes('#263a7a', '#2f4690', {n: 4}), '#84552b
   const ch = grp(s); ch.position.set(0.45, 0, -1.55); ch.rotation.y = SITR; box(0.6, 0.12, 0.6, M('#ff3d6e'), 0, 0.5, 0, ch, 0.05); box(0.6, 1.1, 0.12, M('#ff3d6e'), 0, 1.05, -0.32, ch, 0.06); box(0.4, 0.5, 0.13, M('#1b1640'), 0, 1.15, -0.32, ch, 0.06); cyl(0.05, 0.05, 0.45, M('#1b1640'), 0, 0.22, 0, ch, 8); GM.chair = ch; }
 // family (forest stripes): sofa, tv on a low unit, floor lamp, picture, plant, rug, cushions, popcorn
 const FM = heroRoom(FAM_W, pat.stripes('#1f6b4a', '#27805a', {n: 3}), '#e9d3b0', '#7fc0a0');
-{ const s = FM.set; const so = K.sofa({w: 2.0, color: '#ff8a3d', pillows: ['#ffc928', '#3b6fd6']}); so.position.set(0.6, 0, -1.5); so.rotation.y = SITR; s.add(so); FM.sofa = so;
+{ const s = FM.set; const so = K.sofa({w: 2.0, color: '#ff8a3d', pillows: ['#ffc928', '#3b6fd6']}); so.position.set(0.25, 0, -1.5); so.rotation.y = SITR; s.add(so); FM.sofa = so;
   const un = K.dresser({w: 0.9, h: 0.45, d: 0.4, color: '#fff1dc', drawers: 1, cols: 2}); un.position.set(-1.35, 0, -1.3); un.rotation.y = TVR; s.add(un);
   const tv = K.tv({w: 1.05}); tv.position.set(-1.35, 0.45, -1.3); tv.rotation.y = TVR; s.add(tv); FM.tvm = tvScreen(); tv.screen.material = FM.tvm; FM.tv = tv;
   const fl = K.floorLamp({shade: '#ff8fb8'}); fl.position.set(-0.3, 0, -2.4); s.add(fl); const pc = K.picture({w: 0.8, h: 0.5, art: 'hills', frame: '#fff1dc', seed: 4}); pc.position.set(0.5, 1.85, -2.6); s.add(pc);
@@ -460,13 +460,13 @@ function draw(t) {
       LAP.visible = true; LAP.position.copy(bedW(-1.7, 0.68, -1.2)); LAP.rotation.set(0, 0.3, 0); lidTilt(-0.3); drawScreen('spin', t);
       if (run < 1) { put(PRO, lerp(from.x, to.x, run), lerp(from.z, to.z, run), Math.atan2(to.x - from.x, to.z - from.z)).walk(t, {speed: 3, run: 1}); fc(PRO, t, 'rage', 1, 'determined', {look: [0.5, 0]}); }
       else { put(PRO, to.x, to.z, DESKRY()).stand(t); PRO.crouch(0.5); PRO.armR.reach(jack.clone().add(v3(0.02, 0.05, 0.08))); PRO.handR.pose('grip'); PRO.armL.fk(-1.0, -0.3, 1.0); fc(PRO, t, 'determined', 1, 'rage', {at: jack}); PRO.lookAt(jack, 0.6); }
-      cam([bedW(2.75, 0, 1.0).x, 2.3, bedW(0, 0, 1.0).z], [bedW(0.7, 0, 0).x, 1.35, bedW(0, 0, -1.3).z], 42); CABLE.set(jack, sock, 0.1); sunAt(bedW(0.5, 0, -1), 6, [0.3, 1, 0.9]); return; }
+      { const c = bedW(2.4, 0, -0.5), a = bedW(-0.8, 0, -0.5).lerp(DESK(), smooth(H2 + 0.1, H2 + 0.6, t)); cam([c.x, 1.9, c.z], [a.x, 1.25, a.z], 44); } CABLE.set(jack, sock, 0.1); sunAt(bedW(0.5, 0, -1), 6, [0.3, 1, 0.9]); return; }
     if (t < H3) { // ECU router: the plug is yanked out, the LEDs die
       const to = DESK(), yank = smooth(UNPLUG - 0.06, UNPLUG + 0.12, t); put(PRO, to.x, to.z, DESKRY()).stand(t); PRO.crouch(0.5);
-      const pp = jack.clone().lerp(jack.clone().add(v3(0.55, 0.45, 0.6)), yank); PLUG.visible = true; PLUG.position.copy(pp); PLUG.lookAt(jack.clone().add(v3(0, 0, -1))); PLUG.rotation.z = yank * 1.2;
+      const pp = jack.clone().lerp(jack.clone().add(v3(-0.5, 0.45, 0.6)), yank); PLUG.visible = true; PLUG.position.copy(pp); PLUG.lookAt(jack.clone().add(v3(0, 0, -1))); PLUG.rotation.z = yank * 1.2;
       PRO.armR.reach(pp.clone().add(v3(0.05, 0.03, 0.06))); PRO.handR.pose('grip'); PRO.armL.fk(-1.0, -0.3, 1.0); fc(PRO, t, 'determined', 1);
       CABLE.set(pp, sock, 0.15 + yank * 0.1); const rp = ROUT.localToWorld(v3(0, 0.05, 0.1));
-      cam([rp.x - 0.85, rp.y + 0.22, rp.z + 0.95], [rp.x + 0.05, rp.y + 0.04, rp.z - 0.05], 40, t > UNPLUG && t < UNPLUG + 0.15 ? 0.008 : 0.002, t); sunAt(rp, 3, [0.2, 1, 0.9]); return; }
+      cam([rp.x + 0.95, rp.y + 0.38, rp.z + 1.2], [rp.x - 0.05, rp.y + 0.06, rp.z - 0.05], 40, t > UNPLUG && t < UNPLUG + 0.15 ? 0.008 : 0.002, t); sunAt(rp, 3, [0.2, 1, 0.9]); return; }
     // H3 «Esto es un error»: hopeful with the plug next to his face -> stamp, his smile drops
     { const q = smooth(H3, R1, t), to = bedW(1.0, 0, -1.4); put(PRO, to.x, to.z, -0.25).stand(t); const hp = headW(PRO); const pp = hp.clone().add(v3(0.55, -0.05, 0.35));
       PLUG.visible = true; PLUG.position.copy(pp); PLUG.rotation.set(-0.5, 0.4, 0.3); PRO.armR.reach(pp.clone().add(v3(0.04, -0.04, 0))); PRO.handR.pose('grip'); PRO.armL.fk(-0.9, -0.3, 1.6); PRO.handL.pose('thumbsUp');
@@ -477,7 +477,7 @@ function draw(t) {
   world('city'); placeBox(t);
   // ---------------------------------------------------------------- ① ROOFTOP at sunset
   if (t < A1) { light('sunset'); TOWER.count = 0; PILE.visible = false; const sp = v3(1.2, ROOFY, -4.2);
-    put(PRO, sp.x, sp.z, 0.15, ROOFY).stand(t, {seed: 1}); const up = t < R2 ? smooth(R1 + 0.5, R1 + 1.1, t) : 1; lapRaised(t, up); drawScreen('spin', t);
+    put(PRO, sp.x, sp.z, t < R2 ? 0.15 : 0.57, ROOFY).stand(t, {seed: 1}); const up = t < R2 ? smooth(R1 + 0.5, R1 + 1.1, t) : 1; lapRaised(t, up); drawScreen('spin', t);
     fc(PRO, t, 'determined', 1, 'joy', {look: [0, 0.6]}); PRO.head.rotation.x -= 0.25 * up;
     const fl = [[-3, ROOFY + 1.2, -1.5], [3.5, ROOFY + 1.05, -0.15], [5.5, ROOFY + 1.05, -0.15], [-1.5, ROOFY + 1.05, -0.15]];
     if (t < R2) { const q = smooth(R1, R2, t);
@@ -485,7 +485,7 @@ function draw(t) {
       cam([lerp(3.5, 3.4, q), lerp(12.5, ROOFY + 3.0, q), lerp(15, 1.8, q)], [1.2, lerp(ROOFY - 3, ROOFY + 1.8, q), lerp(-1, -4.2, q)], lerp(46, 44, q)); sunAt(sp, 8, [-0.6, 0.55, 0.7]); return; }
     { const q = smooth(R2, A1, t); [[0, -1.4, 2.8, 2.0, 0], [1, 2.2, 3.0, 1.3, 1]].forEach(([i, x, y, z, o]) => pig(i, v3(sp.x + x + Math.sin(t * 3 + o) * 0.6, ROOFY + y + Math.sin(t * 4 + o) * 0.4, sp.z + z), 1.5 - o * 3, true, t));
       pig(2, v3(sp.x - 2.4, ROOFY + 1.05, sp.z + 3.9), 0.5, false, t);
-      cam([sp.x + 1.3, ROOFY + 0.5, sp.z + lerp(5.0, 4.6, q)], [sp.x - 0.05, ROOFY + 2.25, sp.z], 50, 0.01, t); sunAt(sp, 6, [-0.6, 0.55, 0.7]); return; } }
+      cam([sp.x + 2.2, ROOFY + 0.45, sp.z + lerp(3.5, 3.3, q)], [sp.x, ROOFY + 2.2, sp.z], 56, 0.01, t); sunAt(sp, 6, [-0.6, 0.55, 0.7]); return; } }
   // ---------------------------------------------------------------- ② ROOFTOP at blue hour: the coat-hanger antenna
   if (t < N1) { light('blue'); const sp = v3(0.8, ROOFY, -3.0);
     if (t < A2) { const q = smooth(A1, A2, t); TOWER.count = 0; put(PRO, sp.x, sp.z, -0.4, ROOFY).stand(t); PRO.crouch(0.25);
@@ -497,13 +497,13 @@ function draw(t) {
     if (t < A3) { const q = (t - A2) / (A3 - A2); TOWER.count = Math.floor(NTW * clamp(q * 1.15)); const bp = v3(TWR.x + 1.9, ROOFY, TWR.z + 2.3);
       put(PRO, bp.x, bp.z, -0.6, ROOFY).walk(t * 3, {speed: 2}); PRO.armR.fk(-2.6, 0.3, 0.6); PRO.handR.pose('grip'); HANG.visible = true; HANG.position.copy(handW(PRO)).add(v3(0, 0.25, 0)); HANG.rotation.set(0, t * 9, 0);
       fc(PRO, t, 'determined', 1, 'joy', {look: [0.5, 0.7]}); PRO.head.rotation.x -= 0.4;
-      cam([TWR.x + 5.0, ROOFY + 0.6, TWR.z + 5.4], [TWR.x + 0.3, ROOFY + lerp(2.5, 7.0, smooth(A2, A3, t)), TWR.z], 52); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; }
-    { const q = smooth(A3, N1, t); STOOL.visible = true; STOOL.position.set(TWR.x + 3.2, ROOFY, TWR.z + 3.4); LAP.visible = true; LAP.position.set(TWR.x + 3.2, ROOFY + 0.7, TWR.z + 3.4); LAP.rotation.set(0, 0.4, 0); lidTilt(-0.25); drawScreen('spin', t);
+      cam([TWR.x + 5.5, ROOFY + 1.6, TWR.z + 5.5], [TWR.x + 0.5, ROOFY + lerp(2.6, 5.5, smooth(A2, A3, t)), TWR.z], 56); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; }
+    { const q = smooth(A3, N1, t); STOOL.visible = true; STOOL.position.set(TWR.x + 3.7, ROOFY, TWR.z + 4.0); LAP.visible = true; LAP.position.set(TWR.x + 3.7, ROOFY + 0.7, TWR.z + 4.0); LAP.rotation.set(0, 0.4, 0); lidTilt(-0.25); drawScreen('spin', t);
       LCABLE.set(LAP.localToWorld(v3(-0.3, 0.05, 0.1)), v3(TWR.x + 1.6, ROOFY + 0.6, TWR.z + 0.8), 0.4);
-      put(PRO, TWR.x + 2.0, TWR.z + 4.3, 0.35, ROOFY).stand(t); PRO.armR.fk(-2.8, 0.45, 0.3); PRO.armL.fk(-2.8, -0.45, 0.3); PRO.handR.pose('fist'); PRO.handL.pose('fist'); PRO.root.position.y += Math.abs(Math.sin(t * 7)) * 0.15;
+      put(PRO, TWR.x + 2.4, TWR.z + 4.8, 0.3, ROOFY).stand(t); PRO.armR.fk(-2.8, 0.45, 0.3); PRO.armL.fk(-2.8, -0.45, 0.3); PRO.handR.pose('fist'); PRO.handL.pose('fist'); PRO.root.position.y += Math.abs(Math.sin(t * 7)) * 0.15;
       fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position}); PRO.lookAt(camera.position, 0.5);
       pig(0, v3(TWR.x, ROOFY + 11.8, TWR.z + 0.3), 0.6, false, t); pig(1, v3(TWR.x + 0.7, ROOFY + 10.3, TWR.z + 1.0), -0.5, false, t);
-      cam([TWR.x + lerp(5.0, 4.6, q), ROOFY + 7.2, TWR.z + lerp(21.5, 20.5, q)], [TWR.x + 0.6, ROOFY + 5.2, TWR.z], 46); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; } }
+      cam([TWR.x + lerp(5.0, 4.6, q), ROOFY + 9.0, TWR.z + lerp(21.5, 20.5, q)], [TWR.x + 0.8, ROOFY + 5.0, TWR.z], 46); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; } }
   // ---------------------------------------------------------------- ③ FAÇADE at night: the neighbours switch off
   if (t < C0) { light('night'); STOOL.visible = false;
     const offK = t < N5 ? 0 : clamp((t - N5) / (C0 - N5 - 0.1)); WINS.forEach(w => { if (w.hero) return; const on = w.off >= offK; w.backM.emissiveIntensity = on ? 0.7 + 0.25 * Math.sin(t * 9 + w.order * 20) * Math.sin(t * 3.7 + w.order * 7) : 0.0; w.backM.color.set(on ? '#7f8cf0' : '#2a2458'); });
@@ -512,11 +512,11 @@ function draw(t) {
     if (t < N2) { const q = smooth(N1, N2, t); const cy = lerp(flY(4) + 0.7, flY(3) + 0.75, q); cradleAt(1.2, cy); onCradle(t, 1.2, cy, 'ride');
       cam([lerp(-3.5, -2.5, q), 2.2, 24], [0.5, 10.5, 0], 46); sunAt(v3(0, 10, 0), 16, [0.3, 0.8, 1]); return; }
     if (t < N3) { const q = smooth(N2, N3, t), wx = colX(GRAN_W.c), wy = flY(GRAN_W.f); cradleAt(wx - 1.95, wy + 0.75); onCradle(t, wx - 1.95, wy + 0.75, 'plead'); GR.lamp.intensity = 6;
-      cam([wx + lerp(1.2, 1.0, q), wy + 2.2, lerp(7.6, 7.2, q)], [wx - 0.35, wy + 1.8, -0.6], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
+      cam([wx + lerp(1.0, 0.8, q), wy + 2.2, lerp(7.7, 7.3, q)], [wx - 0.55, wy + 1.8, -0.6], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
     if (t < N4) { const q = smooth(N3, N4, t), wx = colX(GAMER_W.c), wy = flY(GAMER_W.f); cradleAt(wx - 1.95, wy + 0.75); onCradle(t, wx - 1.95, wy + 0.75, 'plead'); GM.lamp.intensity = 6;
-      cam([wx + lerp(1.3, 1.1, q), wy + 1.3, lerp(7.4, 7.0, q)], [wx - 0.3, wy + 1.95, -0.6], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
-    if (t < N5) { const q = smooth(N4, N5, t), wx = colX(FAM_W.c), wy = flY(FAM_W.f); cradleAt(wx - 2.0, wy + 0.75); onCradle(t, wx - 2.0, wy + 0.75, 'thumbs'); FM.lamp.intensity = 6;
-      cam([wx + lerp(1.2, 1.0, q), wy + 2.3, lerp(7.4, 7.1, q)], [wx - 0.25, wy + 1.55, -0.8], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
+      cam([wx + lerp(1.1, 0.9, q), wy + 1.3, lerp(7.7, 7.3, q)], [wx - 0.5, wy + 1.95, -0.6], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
+    if (t < N5) { const q = smooth(N4, N5, t), wx = colX(FAM_W.c), wy = flY(FAM_W.f); cradleAt(wx - 1.7, wy + 0.75); onCradle(t, wx - 1.7, wy + 0.75, 'thumbs'); FM.lamp.intensity = 6;
+      cam([wx + lerp(0.9, 0.7, q), wy + 2.3, lerp(7.9, 7.6, q)], [wx - 0.45, wy + 1.55, -0.8], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
     { const q = smooth(N5, C0, t); cradleAt(0.0, flY(2) + 0.75); onCradle(t, 0.0, flY(2) + 0.75, 'cheer'); GR.lamp.intensity = GM.lamp.intensity = FM.lamp.intensity = 3;
       cam([lerp(9, 8, q), 4.5, lerp(21, 20, q)], [0.5, 9.5, 0], 46); sunAt(v3(0, 10, 0), 16, [0.3, 0.8, 1]); return; } }
   // ---------------------------------------------------------------- ④ STREET at dawn: the crane moves his flat next to the mast
@@ -546,7 +546,7 @@ function draw(t) {
       LAP.light.intensity = 0.35; screenCam(1.75, smooth(F2, F3, t)); sunAt(hp, 4, [0.4, 1, 0.9]); return; }
     if (t < G1) { const q = smooth(F3, G1, t); const p = bedW(-0.4, 0, -1.25); put(PRO, p.x, p.z, 0.1, 0).stand(t); PRO.root.position.y += Math.abs(Math.sin((t - F3) * 7)) * 0.35;
       lapRaised(t, 1); drawScreen('play', t); LAP.light.intensity = 0.25; fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position, tw: {tears: 0.6}}); PRO.lookAt(camera.position, 0.5);
-      const hp = headW(PRO); cam([hp.x + 0.95, hp.y - 0.55, hp.z + lerp(4.7, 4.3, q)], [hp.x + 0.8, hp.y - 0.2, hp.z - 0.5], 44); sunAt(hp, 5, [0.3, 1, 0.9]); return; }
+      const hp = headW(PRO); cam([hp.x + 0.75, hp.y - 0.55, hp.z + lerp(4.7, 4.3, q)], [hp.x + 0.55, hp.y - 0.2, hp.z - 0.5], 44); sunAt(hp, 5, [0.3, 1, 0.9]); return; }
     if (t < G3) { const q = smooth(G1, G3, t); sitBed(t); drawScreen('ad', t); const fall = t > G1 + 0.3; fc(PRO, t, fall ? 'sad' : 'joy', 1, fall ? 'cry' : 'laugh', {look: [-0.7, -0.35], tw: fall ? {tears: 1} : null});
       const hp = headW(PRO); cam([hp.x - 0.45, hp.y - lerp(0.22, 0.3, q), hp.z + lerp(2.95, 2.75, q)], [hp.x - 0.33, hp.y - lerp(0.22, 0.3, q), hp.z + 0.2], 42, 0.004, t);
       holdLapUp(t, -1, 0.7, HOOKVC(hp)); PRO.head.rotation.y = -0.35; PRO.head.rotation.x = 0.15; LAP.light.intensity = 0.35; if (fall) { PRO.spine.rotation.x += 0.15; PRO.head.rotation.z -= 0.15; }
@@ -559,7 +559,7 @@ function draw(t) {
     cam([lerp(5.4, 5.1, q), 11.4, lerp(12.8, 12.3, q)], [2.1, 11.4, 0], 44); sunAt(v3(0, 10, 0), 9, [0.6, 0.8, 0.9]); }
 }
 // PRO in the cradle
-function onCradle(t, x, y, mode) { const p = v3(x, y + 0.14, 1.0); put(PRO, p.x + (mode === 'plead' ? 0.6 : mode === 'plead2' ? -0.6 : 0), p.z - 0.1, mode === 'plead' ? -0.7 : mode === 'plead2' ? 0.7 : mode === 'thumbs' ? -0.6 : 0, p.y).stand(t);
+function onCradle(t, x, y, mode) { const p = v3(x, y + 0.14, 1.0); put(PRO, p.x + (mode === 'plead' ? 0.6 : mode === 'plead2' ? -0.6 : mode === 'thumbs' ? 0.35 : 0), p.z - 0.1, mode === 'plead' ? -0.7 : mode === 'plead2' ? 0.7 : mode === 'thumbs' ? -0.6 : 0, p.y).stand(t);
   if (mode === 'ride') { lapRaised(t, 0.25); PRO.armL.fk(-2.7, -0.4, 0.3); PRO.handL.pose('open'); fc(PRO, t, 'determined', 1, 'joy', {look: [0, -0.5]}); }
   else if (mode === 'plead' || mode === 'plead2') { const hp = headW(PRO), m = hp.clone().add(v3(mode === 'plead' ? 0.25 : -0.25, -0.55, 0.3)); PRO.armL.reach(m.clone().add(v3(-0.05, 0, 0))); PRO.armR.reach(m.clone().add(v3(0.05, 0, 0))); PRO.handL.pose('open'); PRO.handR.pose('open');
     PRO.root.position.y += Math.abs(Math.sin(t * 8)) * 0.04; fc(PRO, t, 'sad', 1, 'love', {at: camera.position, tw: {tears: 0.5}}); PRO.lookAt(camera.position, 0.4); }
@@ -631,8 +631,8 @@ function overlays(t) {
   // ② antenna
   if (t >= A1 && t < A2) { ono(t, A1 + 0.15, A1 + 0.6, 770, 1020, 'ÑIC', {size: 90, rot: 0.15, col: '#ffffff'}); ono(t, A1 + 0.55, A2, 300, 1140, 'ÑIC ÑIC', {size: 84, rot: -0.12, col: '#ffffff'}); }
   if (t >= A2 && t < A3) ono(t, A2 + 0.05, A3, 860, 1470, '⏩', {size: 100, rot: 0, col: '#ffffff'});
-  dataCard(fx, t, ws(33) - 0.05, N1 - 0.04, 400, {label: 'ANTENA CASERA', unit: 'PERCHAS', from: 0, dur: 0.7, y: 1330, size: 120});
-  if (t >= A3 && t < N1) wifiPill(t, A3 + 0.15, N1 - 0.03, 1, '0,2 MB/S');
+  dataCard(fx, t, ws(33) - 0.05, A3 + 0.3, 400, {label: 'ANTENA CASERA', unit: 'PERCHAS', from: 0, dur: 0.7, y: 1330, size: 120});
+  if (t >= A3 && t < N1) wifiPill(t, A3 + 0.32, N1 - 0.03, 1, '0,2 MB/S');
   // ③ neighbours
   const nOff = t < N2 + 0.42 ? 0 : t < N3 + 0.5 ? 1 : t < N4 + 0.22 ? 2 : t < N5 ? 4 : Math.min(42, 4 + Math.round(38 * clamp((t - N5) / (C0 - N5 - 0.1))));
   if (t >= N1 && t < C0) dataCard(fx, t, N1 + 0.1, C0 - 0.04, String(nOff), {label: 'VECINOS SIN NETFLIX', y: 1330, size: 120});
@@ -642,7 +642,7 @@ function overlays(t) {
   if (t >= N5 && t < C0) for (let i = 0; i < 5; i++) ono(t, N5 + 0.08 + i * 0.1, C0, 180 + i * 180, 760 + (i % 2) * 260, 'CLIC', {size: 64, rot: (i % 2 ? 0.12 : -0.12), col: '#ffffff'});
   // ④ crane + mast
   if (t >= C3 && t < F1) { ono(t, LAND, LAND + 0.5, 420, 1180, '¡PUM!', {size: 130, rot: -0.12, col: '#ff4d5e'});
-    if (t > LAND + 0.15) { const a = P2(v3(17.6, 1.6, MZ + 2.2)), b = P2(v3(MX - 3.4, 1.6, MZ + 2.2)); arrow2(a, b, '3 M'); } }
+    if (t > LAND + 0.15) { const a = P2(v3(17.6, 3.0, MZ + 2.2)), b = P2(v3(MX - 3.4, 3.0, MZ + 2.2)); arrow2(a, b, '3 M'); } }
   dataCard(fx, t, LAND + 0.25, F2 - 0.04, '3', {label: 'DISTANCIA A LA ANTENA', unit: 'M', y: 1330, size: 120});
   // finale
   if (t >= F2 && t < G1) wifiPill(t, F2 + 0.05, G1 - 0.03, 4, t < F3 ? '1.000 MB/S' : '1.000 MB/S', {hot: true});

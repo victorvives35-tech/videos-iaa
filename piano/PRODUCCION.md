@@ -238,6 +238,8 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - **Tanda del 19-dic-2026** (el usuario: «no me preguntes las ideas»; elige Claude):
   - `paraguas` (#134) «El paraguas» — obviedad: «¿Sabías que si llevas paraguas, te mojas menos que si no lo llevas?»; medidor «MOJADO %» que sube al cerrarlo. — ENTREGADO (19-dic, 6,8 s, 6 planos)
   - `wifi` (#135) «El wifi lento» — instrucciones absurdas: la mayoría reinicia el router; esto es un error; tejado, antena de perchas, vecinos sin Netflix, mudar la casa al lado del repetidor; finalmente carga… y es un anuncio de 30 s. — EN CURSO
+  - `chichen` (#136) «La palmada en Chichén Itzá» — básico «te mueres» + lugar del mundo: la palmada devuelve un eco de quetzal (dato real), en el equinoccio baja la serpiente de Kukulkán por los 91 escalones y te traga. — EN CURSO
+  - `unviaje` (#137) «En un solo viaje» — parodia de retransmisión deportiva: subir 14 bolsas de la compra en un solo viaje (37 kg, 4 pisos sin ascensor); en la puerta, las llaves están en el bolsillo. — PENDIENTE (cuando acabe `wifi`: máximo 2 agentes)
 - Siguientes: «Tu perro: 5 minutos» (tráiler épico: para él pasan 40 años; con personas).
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
@@ -287,7 +289,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 
 ## Rotación de formatos (desde el 19-dic-2026: Claude elige las ideas sin preguntar)
 Formatos del canal: (A) básico «lo más probable es que te mueras» con cadena causa→efecto, (B) lugares del mundo, (C) «te quedes sin X y sin Y», (D) instrucciones absurdas, (E) Lo Que Pasa («NO uses/hagas esto», «la mayoría lo hace MAL», crush, «¿A qué edad…?», narración directa), (F) súper simple con %, (G) familia, (H) mundos nuevos/parodias con personas, (I) obviedades. No repetir el formato del vídeo anterior y no repetir el mismo en 3 seguidos.
-Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (CDMX) · 131 E «NO uses esto» (Sevilla) · 132 F (París) · 133 E «NO hagas esto» · 134 I · 135 D.
+Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (CDMX) · 131 E «NO uses esto» (Sevilla) · 132 F (París) · 133 E «NO hagas esto» · 134 I · 135 D · 136 A+B · 137 H.
 
 ## Datos del canal (YouTube «Zian», 14-dic-2026, vía Windsor solo lectura)
 
