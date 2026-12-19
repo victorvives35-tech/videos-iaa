@@ -142,7 +142,7 @@ const CSS = `
 const CARDS = {
   // on screen from the very first frame (the cue is on the first word, 0.15)
   title: { html: `<div class="tt">PIRATAS DEL<br><b>CARIBE</b></div><div class="yr">2003</div>`, cls: 'title', style: 'left:0; top:56px; width:1080px', anim: 'pop', delay: -0.45 },
-  name: { html: `<i class="sm">EL PIRATA</i><b class="xxs">JOHNNY DEPP</b><u>SAN VICENTE · 2002</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
+  name: { html: `<i class="sm">EL ACTOR DE JACK SPARROW</i><b class="xxs">JOHNNY DEPP</b><u>SAN VICENTE · 2002</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
   quote: { html: `<div class="q">«¡JOHNNY DEPP<br>ESTÁ <em>ARRUINANDO</em><br>LA PELÍCULA!»</div><br><div class="by">— el gran jefe de Disney, según Depp</div>`, cls: 'quote', style: 'right:40px; top:64px; width:1000px', anim: 'pop' },
   ride: { html: `<div class="c">ATRACCIÓN · 1967</div>`, cls: 'chip', style: 'left:0; top:110px; width:1080px', anim: 'drop', rot: -3 },
   money: { html: `<div class="n"><span data-count="654" data-dur="1.7" data-delay="0.3">0</span></div><br><div class="m">MILLONES $</div>`, cls: 'money', style: 'left:0; top:70px; width:1080px', anim: 'pop' },

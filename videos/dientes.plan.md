@@ -59,7 +59,7 @@ en la sala de proyección y en «despedidme», y triunfal en el estreno y el Ós
 
 ## Tarjetas
 - `title` (s 0, con la primera palabra): «PIRATAS DEL / CARIBE» + chip «2003». Arriba; no tapa la sonrisa dorada.
-- `name` (en «Tú», ~3,5 s): `<i>EL PIRATA</i><b>JOHNNY DEPP</b>` arriba a la izquierda, con chip «SAN VICENTE · 2002»
+- `name` (en «Tú», 4,99 s): `<i>EL ACTOR DE JACK SPARROW</i><b>JOHNNY DEPP</b>` (une el «Jack Sparrow» del gancho con el «tú»; regla «quién es quién») arriba a la izquierda, con chip «SAN VICENTE · 2002»
   (el lugar y el año van aquí, no en la voz). En el plano del espejo, el reflejo va centrado y por debajo de la tarjeta.
 - `quote` (en «Johnny Depp está arruinando», ~17,2 s): globo «¡JOHNNY DEPP ESTÁ *ARRUINANDO* LA PELÍCULA!» + firma
   «— el gran jefe de Disney, según Depp».
@@ -104,6 +104,9 @@ pantalla (en carne y hueso, de actor en la caravana o en la pantalla de proyecci
 | 63,2 | end5 | eres | 8 | contrapicado como el del gancho, push lento a la cara (2 s de remate tras la voz) | el actor, vestido de pirata, se gira a cámara y suelta la misma sonrisa con destello del primer plano: el último fotograma casa con el primero (bucle) | acorde final de saloma con guiño cómico, sin fundido |
 
 ## Comprobaciones de guion (reglas del canal)
+- Hoja de 9 fotogramas (s 3, 4,5 … 15): el pirata, o el actor con los dientes de oro, sale grande en al menos 7;
+  en `drunk` y `phone` no vale verlo en miniatura. Etiqueta la primera vez que sale cada persona real (actor, gran jefe
+  «SEGÚN DEPP», rockero «KEITH RICHARDS · ROLLING STONES»).
 - Frase 1 (0-~3,5 s): «Disney creía que Jack Sparrow... ¡estaba hundiendo Piratas del Caribe!». Paradoja, personaje y
   película en 10 palabras, sin año en la voz (el año va en la tarjeta); el «hundiendo» se ve literal (el galeón).
 - Frase 2 (~3,5 s, antes del s 5): «Tú te pones dientes de oro, te pintas los ojos... y cruzas la cubierta haciendo eses».
