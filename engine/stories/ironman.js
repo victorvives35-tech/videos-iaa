@@ -133,7 +133,7 @@ const CARDS = {
   quote: { html: `<div class="q">«LA VERDAD ES QUE...<br><em>YO SOY IRON MAN</em>»</div>`, cls: 'quote', style: 'right:40px; top:64px; width:1000px', anim: 'pop' },
   script: { html: `<div>NO ESTABA EN EL GUION</div>`, cls: 'stamp', style: 'left:190px; top:280px; width:700px', anim: 'slam', rot: -8 },
   execs: { html: `<i class="sm">LOS JEFES DE MARVEL</i><u>2006</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
-  favreau: { html: `<i class="sm">EL DIRECTOR</i><b class="xxs">JON FAVREAU</b>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
+  favreau: { html: `<i class="sm">EL DIRECTOR</i><b class="xxs">JON FAVREAU</b>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide', dur: 1.95 },
   feige: { html: `<i class="sm">EL PRODUCTOR</i><b class="xxs">KEVIN FEIGE</b><u>HOY, JEFE DE MARVEL STUDIOS</u>`, cls: 'loc r', style: 'right:44px; top:70px', anim: 'slide', from: 'right' },
   money: { html: `<div class="n"><span data-count="585" data-dur="0.71" data-delay="0.05">0</span></div><br><div class="m">MILLONES $</div><div class="yr">2008</div>`, cls: 'money', style: 'left:0; top:80px; width:1080px', anim: 'pop' },
   endgame: { html: `<div class="tt s">«VENGADORES:</div><div class="tt">ENDGAME»</div><div class="yr b">2019</div>`, cls: 'title', style: 'left:0; top:70px; width:1080px', anim: 'pop' },
@@ -790,7 +790,7 @@ export async function build(ctx) {
     ad(g, box(1.0, 0.76, 1.7, '#3a3a42', -2.3, 0.38, -0.6, 0.008)); VI.lt = ad(g, plane(0.9, 1.6, glowMat('#9aa2b2'), -2.3, 0.765, -0.6)); VI.lt.rotation.x = -PI / 2;
     VI.stripD = dyn(220, 1600); VI.strip = plane(0.21, 1.5, toonMat('#ffffff', { map: VI.stripD.tex, transparent: true, emissive: '#5a5a5a' }), -2.4, 0.772, -0.6); VI.strip.rotation.set(-PI / 2, 0, 0); g.add(VI.strip);
     VI.page = plane(0.32, 0.42, toonMat('#ffffff', { map: tex(256, 340, (c, W, H) => { c.fillStyle = '#fbfaf4'; c.fillRect(0, 0, W, H); c.fillStyle = '#2a2a2a'; c.font = `700 15px ${MONO}`; c.textAlign = 'left';
-      const L = ['INT. RUEDA DE PRENSA', '', 'TONY lee las tarjetas.', '', '          TONY', '   Yo no soy... el de', '   la armadura. Es mi', '   guardaespaldas.', '', 'TONY sonríe. Fin.']; L.forEach((s, i) => c.fillText(s, 16, 30 + i * 26));
+      const L = ['INT. RUEDA DE PRENSA', '', 'Lee las tarjetas.', '', '          ÉL', '   Yo no soy... el de', '   la armadura. Es mi', '   guardaespaldas.', '', 'Sonríe. Fin.']; L.forEach((s, i) => c.fillText(s, 16, 30 + i * 26));
       c.strokeStyle = '#c8222a'; c.lineWidth = 5; for (const y of [166, 192, 218]) { c.beginPath(); c.moveTo(40, y - 4); c.lineTo(230, y - 6); c.stroke(); } c.fillStyle = '#c8222a'; c.font = `900 26px ${CH}`; c.save(); c.translate(150, 300); c.rotate(-0.1); c.fillText('¿?', 0, 0); c.restore(); }) }), -2.04, 0.775, -0.25); VI.page.rotation.set(-PI / 2, 0, 0.18); g.add(VI.page);
     VI.chair = officeChair('#1e1e24'); VI.chair.position.set(0.15, 0, 0.6); VI.chair.rotation.y = PI + 0.3; g.add(VI.chair);
     // the right-hand wall: a lit poster box (our own film, a reel and a beam) over a rack of film cans
@@ -1010,11 +1010,11 @@ export async function build(ctx) {
     cam: cam((c) => { const t = c.t, u = sstep(8.52, GI, t);
       if (t >= GI) { const v = sstep(GI, 10.48, t); return { pos: W3('press', lerp(-1.15, -1.2, v), lerp(1.68, 1.66, v), lerp(-1.2, -1.0, v)), look: W3('press', -1.4, 1.15, 1.95), fov: lerp(46, 43, v), roll: 0.03 }; }
       return { pos: W3('press', lerp(0.0, 0.5, u), 1.6, lerp(1.45, 1.4, u)), look: W3('press', lerp(0.38, 0.46, u), 1.68, -1.6), fov: lerp(60, 58, u), roll: 0 }; }, [GI]),
-    act: (c) => { const t = c.t, pat = pulse(t, 9.15, 9.95, 0.12), hit = Math.max(0, Math.sin((t - 9.2) * PI / 0.3)) * (t > 9.2 && t < 9.8 ? 1 : 0);
+    act: (c) => { const t = c.t, pat = pulse(t, 9.15, 9.95, 0.12), PATS = [9.42, 9.69], hit = Math.max(...PATS.map((p) => (t > p - 0.22 && t < p ? Math.sin((t - p + 0.22) * PI / 0.22) : 0)));
       youAt(t, { expr: t > 9.6 ? 'happy' : 'smirk', at: t > 9.55 ? W3('press', -0.6, 1.3, 1.5) : t > 9.0 ? headW(suit) : 'cam', cards: 'lectern', react: [[9.7, 'nod', { k: 0.6 }]] });
       handsOnLectern(you, 1 - pat * 0.0, { w: 0.2 }); if (pat > 0) blendReach(you, 1, headW(suit).add(V(-0.3, -0.5 + 0.06 * hit, 0.05)), pat, { pole: [1, -1, -0.2] });
-      guy(suit, t, 'press', 0.82, -1.78, { y: 0.3, yaw: -0.12, pose: 'stiff', life: true, mouth: 0, headPitch: -0.04, react: [[9.25, 'flinch', { k: 0.15 }], [9.55, 'flinch', { k: 0.15 }]] }); crossArms(suit, 1);
-      if (hit > 0.8) spr('impact', headW(suit).add(V(-0.25, -0.45, 0.2)), 0.22, { top: true, rot: t * 3 });
+      guy(suit, t, 'press', 0.82, -1.78, { y: 0.3, yaw: -0.12, pose: 'stiff', life: true, mouth: 0, headPitch: -0.04, react: [[9.42, 'flinch', { k: 0.15 }], [9.69, 'flinch', { k: 0.15 }]] }); crossArms(suit, 1);
+      for (const p of PATS) if (t >= p - 0.01 && t < p + 0.12) spr('impact', headW(suit).add(V(-0.25, -0.45, 0.2)), 0.22 * popK(t, p - 0.01, 0.06), { top: true, rot: t * 3 });
       crewAt(t, { scr: false }); pressAt(t, {});
       // the insert: j1 frowns, her eyes narrow, her head tilts; a «?» over her
       if (t >= GI - 0.05) { const sq = sstep(10.12, 10.26, t); guy(j1, t, 'press', -1.4, 1.95, { y: seatY(j1, 0.485), sit: 1, yaw: PI - 0.084 + 0.12 * sq, pose: 'idle', expr: sq > 0.4 ? 'bored' : 'neutral', mouth: 0, at: headW(suit), headRoll: -0.14 * sq, headPitch: 0.06 * sq, brows: true, browLift: -0.4 * sq });
@@ -1089,10 +1089,10 @@ export async function build(ctx) {
   const E7A = { pos: [0.12, 1.52, 1.45], look: [0.14, 1.66, -1.45], fov: 58, roll: 0.02 };
   shots.end7 = { set: 'press', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(you),
     cam: cam((c) => mv2('press', E7A, HOOK0, sstep(58.53, 60.6, c.t))),
-    act: (c) => { const t = c.t, sh = sstep(59.55, 60.05, t), wk = pulse(t, 58.95, 59.2, 0.05);
+    act: (c) => { const t = c.t, sh = sstep(59.28, 59.55, t), wk = pulse(t, 58.95, 59.2, 0.05);
       youAt(t, { expr: 'smirk', mouth: sh > 0.2 ? 0 : 'voice', at: 'cam', headRoll: 0.06 * sh, cards: 'lectern' }); shh(you, -1, sh); if (sh < 1) handsOnLectern(you, 1 - sh, { w: 0.2 });
       fx(you, { wink: wk > 0.5 ? 1 : 0 });
-      if (sh > 0.3) spr('shh', headW(you).add(V(-0.36, 0.38, 0.35)), 0.34 * sh * popK(t, 59.75, 0.2), { top: true, rot: -0.12 });
+      if (sh > 0.3) spr('shh', headW(you).add(V(-0.36, 0.38, 0.35)), 0.34 * sh * popK(t, 59.52, 0.2), { top: true, rot: -0.12 });
       armourOnStand(t); crewAt(t, { scr: false }); pressAt(t, {});
       const fl = roomFlash(t, [59.15], 41); PR.flashL.intensity = 1.4 * Math.min(1, fl); },
   };
@@ -1134,9 +1134,9 @@ export async function build(ctx) {
   const F4 = W3('view', -2.4, 0.79, -0.386);
   shots.risk = { set: 'view', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => F4.clone(),
     cam: cam((c) => { const t = c.t, u = sstep(25.54, 28.0, t); return { pos: W3('view', lerp(-2.25, -2.3, u), lerp(1.55, 1.5, u), lerp(0.35, -0.05, u)), look: W3('view', -2.4, 0.78, lerp(-0.55, -0.75, u)), fov: lerp(46, 44, u), roll: lerp(0.06, 0.02, u) }; }),
-    act: (c) => { const t = c.t, op = sstep(25.86, 25.98, t);
-      place(scissors, F4.clone().add(V(0.0, 0.01 + 0.02 * op, 0.02)), PI / 2 + 0.15); openScissors(0.25 + 0.75 * op);
-      if (t > 25.88 && t < 26.3) spr('clic', F4.clone().add(V(0.25, 0.18, 0.05)), 0.18 * popK(t, 25.9, 0.12), { top: true, rot: 0.2 });
+    act: (c) => { const t = c.t, snip = (tc) => sstep(tc - 0.06, tc, t) * (1 - sstep(tc + 0.04, tc + 0.1, t)), op = 1 - Math.max(snip(25.63), snip(25.79));
+      place(scissors, F4.clone().add(V(0.0, 0.01 + 0.02 * op, 0.02)), PI / 2 + 0.15); openScissors(0.15 + 0.85 * op);
+      if (t > 25.62 && t < 26.05) spr('clic', F4.clone().add(V(0.16, 0.18, -0.1)), 0.18 * popK(t, 25.63, 0.1) * (1 + 0.18 * pulse(t, 25.78, 25.9, 0.04)) * (1 - sstep(25.95, 26.05, t)), { top: true, rot: 0.2 });
       place(reel, W3('view', -1.95, 0.8, -1.15), 0.3); },
   };
 
@@ -1246,8 +1246,8 @@ export async function build(ctx) {
   // our own heroes, on into the distance
   shots.universe = { set: 'hall', dof: 'auto', hand: 0.002, cap: 0.72, focus: () => W3('hall', 0, 2, -8),
     cam: cam((c) => { const t = c.t, u = (t - 43.71) / 2.33; return { pos: W3('hall', 0.0, 1.95, lerp(3.0, -24, 1 - Math.pow(1 - u, 1.6))), look: W3('hall', 0, 2.0, lerp(-6, -34, u)), fov: 62, roll: 0.03 * Math.sin(t * 1.5) }; }),
-    act: (c) => { const t = c.t, TUNG = [43.80, 44.11, 44.43, 44.74, 45.06, 45.37]; HA.frames.forEach((f, i) => { const tl = i < 2 ? 43.62 : TUNG[Math.floor(i * 6 / HA.frames.length)] + 0.03 * (i % 5), k = sstep(tl, tl + 0.08, t), fl = i < 2 ? 0 : pulse(t, tl, tl + 0.25, 0.05);
-      f.m.color.set('#5a5a66').lerp(new THREE.Color('#ffffff'), k); f.rim.color.set('#2a2418').lerp(new THREE.Color('#ffd890'), k); f.pool.material.color.set('#000000').lerp(new THREE.Color('#ffc870'), k * 0.8 + fl * 0.4);
+    act: (c) => { const t = c.t, TUNG = [43.80, 44.11, 44.43, 44.74, 45.06, 45.37], zc = (x) => 3 - 27 * (1 - Math.pow(1 - clamp01((x - 43.71) / 2.33), 1.6)); HA.frames.forEach((f, i) => { const tl = i < 2 ? 43.62 : (TUNG.find((x) => zc(x) - f.z < 10) ?? 45.37), k = sstep(tl - 0.03, tl + 0.05, t), fl = i < 2 ? 0 : pulse(t, tl, tl + 0.25, 0.05);
+      f.m.color.set('#7a7a88').lerp(new THREE.Color('#ffffff'), k); f.rim.color.set('#2a2418').lerp(new THREE.Color('#ffd890'), k); f.pool.material.color.set('#000000').lerp(new THREE.Color('#ffc870'), k * 0.8 + fl * 0.4);
       if (fl > 0) spr('glow', W3('hall', f.s * 1.5, 2.15, f.z), 1.8 * fl, { add: true, op: 0.6, col: '#ffe0a0' }); }); },
   };
 
@@ -1336,7 +1336,7 @@ export async function build(ctx) {
     cam: cam((c) => { const t = c.t, u = sstep(56.82, 58.53, t); return { pos: W3('chroma', lerp(0.22, 0.18, u), lerp(1.32, 1.36, u), lerp(2.75, 2.45, u)), look: W3('chroma', 0.02, lerp(1.52, 1.54, u), 0), fov: lerp(46, 44, u), roll: 0.01 }; }),
     act: (c) => { const t = c.t, up = sstep(57.0, 57.5, t), sm = sstep(57.9, 58.3, t);
       CR.old.visible = false; CR.dark.visible = false; CR.green.visible = true; CR.rubble.visible = true; CR.crane.visible = true; CR.dust.visible = true; CR.fans.forEach((f, i) => { f.rotation.z = t * (14 + 3 * i); });
-      guy(you19, t, 'chroma', 0, 0, { yaw: 0.05, pose: 'idle', expr: sm > 0.5 ? 'smirk' : 'sad', mouth: 0, at: up > 0.5 ? 'cam' : W3('chroma', 0.3, 1.0, 2.0), headPitch: 0.15 * (1 - up) }); fx(you19, { dust: 0.55, tear: 0.6 + 0.4 * up }); },
+      guy(you19, t, 'chroma', 0, 0, { yaw: 0.05, pose: 'idle', expr: sm > 0.5 ? 'smirk' : 'sad', mouth: 'voice', at: up > 0.5 ? 'cam' : W3('chroma', 0.3, 1.0, 2.0), headPitch: 0.15 * (1 - up) }); fx(you19, { dust: 0.55, tear: 0.6 + 0.4 * up }); },
   };
 //@@SHOTS@@
 
