@@ -43,8 +43,12 @@ if not any(os.path.basename(e['f']).lower().startswith('bed') for e in ev): warn
 print(f'{name}: TOTAL {TOTAL:.2f} s, {len(words)} words, {len(words) / (words[-1][2] - words[0][1]):.1f} words/s')
 if '--video' in sys.argv:
     mp4 = os.path.join(d, f'{name}.mp4')
-    r = subprocess.run(['ffmpeg', '-nostats', '-i', mp4, '-vf', "select='gt(scene,0.22)',showinfo", '-an', '-f', 'null', '-'], capture_output=True, text=True)
-    cuts = [0.0] + [float(x) for x in re.findall(r'pts_time:([0-9.]+)', r.stderr)] + [TOTAL]
+    # motion-blurred transitions spread a cut over several frames: low threshold, then merge hits < 0.25 s apart
+    r = subprocess.run(['ffmpeg', '-nostats', '-i', mp4, '-vf', "select='gt(scene,0.12)',showinfo", '-an', '-f', 'null', '-'], capture_output=True, text=True)
+    cuts = [0.0]
+    for x in (float(x) for x in re.findall(r'pts_time:([0-9.]+)', r.stderr)):
+        if x - cuts[-1] > 0.25: cuts.append(x)
+    cuts.append(TOTAL)
     shots = [(a, b - a) for a, b in zip(cuts, cuts[1:]) if b - a > 0.05]
     print(f'  shots: {len(shots)}, average {sum(s for _, s in shots) / len(shots):.2f} s, first cut at {cuts[1]:.2f} s')
     for a, s in shots:
