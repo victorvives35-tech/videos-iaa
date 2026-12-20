@@ -1,0 +1,20 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "¿Sabías que cuando hace frío... tienes más frío que cuando hace calor?",
+  "t0": 0.05,
+  "t1": 3.994,
+  "w0": 0,
+  "w1": 11
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 4.794,
+  "t1": 6.597,
+  "w0": 12,
+  "w1": 16
+ }
+]

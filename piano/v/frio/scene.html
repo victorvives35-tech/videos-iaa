@@ -1,0 +1,444 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #146 FRIO — «El frío» (format I, obviedad: an obvious fact told as a big discovery).
+// Two sets far apart: SNOW (world origin: icy lilac street, shop fronts, snowman, -5 °C thermometer) and BEACH (x = BX: hot yellow/coral beach, 35 °C).
+// The same ginger guy (built once per outfit): shivering in a huge scarf with a blue nose + icicle, then sweating in swim trunks with a melting ice cream.
+// FRÍO-ÓMETRO card slams to 100 %, drops to 0 % at the beach; split screen snow | beach with a big «>»; CU of amazed discovery with rays + CTA. Loop: the hook.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {streetLamp, bench, building, cloud} from '/lib/kit.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, O, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi, hq, renderer} = ctx;
+camera.far = 600; camera.updateProjectionMatrix();
+const SKY_S = skyTexture([[0, '#6f8ff0'], [0.4, '#9fb2f6'], [0.75, '#cfcdf6'], [1, '#ebe3fb']]);
+const SKY_B = skyTexture([[0, '#ff7a5c'], [0.35, '#ffa45a'], [0.7, '#ffd36a'], [1, '#fff1a8']]);
+const FOG_S = new THREE.Fog(0xd9d8f6, 14, 62), FOG_B = new THREE.Fog(0xffdc9a, 24, 140);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8, dir = [-6, 15, 10]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 120}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const cone = (r, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.ConeGeometry(r, h, n), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const texM = (t, rx, ry, o = {}) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1, ...o}); };
+const _V = new THREE.Vector3(), _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3();
+function seg(m, a, b) { _V.subVectors(b, a); const L = _V.length(); m.position.copy(a).addScaledVector(_V, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(v3(0, 1, 0), _V.normalize()); }
+function flat(w, d, mat, x, y, z, parent = scene) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, parent, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const pulse = (q, up = 0.08, k = 6.5) => q < 0 ? 0 : q < up ? Math.sin(q / up * Math.PI / 2) : Math.exp(-(q - up) * k);
+const label = (w, h, draw) => new THREE.MeshBasicMaterial({map: canvasTex(w, h, draw)});
+
+// ============================================================ TIMING (all from words) ============================================================
+// 0 ¿Sabías 1 que 2 cuando 3 hace 4 frío... 5 tienes 6 más 7 frío 8 que 9 cuando 10 hace 11 calor? | 12 Sígueme 13 para 14 más 15 datos 16 raros.
+const SH2 = ws(4) - 0.06;           // "frío...": 3/4 medium on the snowy street, the FRÍO-ÓMETRO slams to 100 %
+const T_SLAM = we(4) + 0.01;        // needle hits 100 % in the short pause after "frío..." (its boing starts after the word's tail)
+const SH3 = ws(6) - 0.05;           // "más frío": ECU, icicle on the blue nose (tink), frosted brows, chattering teeth
+const T_TINK = ws(7) - 0.04;
+const SH4 = ws(8) - 0.05;           // whip-pan -> "que cuando hace calor?": beach, same guy sweating, melting ice cream
+const T_DROP = ws(10) - 0.02;       // needle drops to 0 %
+const SH5 = we(11) + 0.06;          // the gap: split screen snow | beach, «>» slam, «FRÍO > CALOR» pill
+const T_GT = SH5 + 0.08, T_PILL = SH5 + 0.34;
+const SH6 = ws(12) - 0.24;          // CU of amazed discovery, rays (sting), CTA
+const END = we(16) + 0.6;
+const RE = END - 0.4;               // loop: replays the hook
+const CTA0 = ws(13) - 0.1;
+
+// ============================================================ SETS ============================================================
+const SNOW = grp(), BEACH = grp(); const BX = 300; BEACH.position.x = BX;
+// ---------------------------------------------------------------- SNOW STREET
+const snowT = pat.custom(512, 512, (g, w) => { g.fillStyle = '#eef0fd'; g.fillRect(0, 0, w, w); for (let i = 0; i < 46; i++) { g.fillStyle = i % 3 ? 'rgba(196,204,244,.5)' : 'rgba(255,255,255,.95)'; const x = rnd(i * 3) * w, y = rnd(i * 3 + 1) * w, r = 6 + rnd(i * 3 + 2) * 24; g.beginPath(); g.ellipse(x, y, r * 1.7, r, 0, 0, 7); g.fill(); } });
+flat(90, 60, texM(snowT, 90 / 2.4, 60 / 2.4), 0, 0, -18, SNOW);
+const roadT = pat.custom(512, 512, (g, w) => { g.fillStyle = '#dcdff8'; g.fillRect(0, 0, w, w); g.fillStyle = '#c6caf0'; [0.3, 0.42, 0.62, 0.74].forEach(f => g.fillRect(0, f * w, w, w * 0.045)); g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.ellipse(rnd(i + 40) * w, rnd(i + 60) * w, 22, 9, 0, 0, 7); g.fill(); } });
+flat(90, 12, texM(roadT, 90 / 5, 1), 0, 0.006, 7.4, SNOW);
+box(90, 0.14, 0.3, M('#c4c8ef'), 0, 0.07, 1.4, SNOW, false); box(90, 0.06, 0.36, M('#f6f7ff'), 0, 0.16, 1.4, SNOW, false);
+const SNOWM = M('#f6f7ff'), ICE = M('#bfe9ff', {e: '#7fd3ff', ei: 0.25});
+// snowbanks along the kerb (never in front of him)
+[[-6.5, 1.1, 1.1], [-4.6, 1.2, 0.9], [-3.1, 1.05, 0.75], [2.9, 1.1, 0.8], [4.4, 1.2, 1.0], [6.3, 1.05, 1.15]].forEach(([x, z, r], i) => { const b = sph(r, SNOWM, x, 0, z, SNOW, true, 20); b.scale.set(1.5, 0.55, 0.8); sph(r * 0.6, SNOWM, x + r * 0.7, 0.05, z + 0.1, SNOW, true, 16).scale.set(1.3, 0.6, 0.9); });
+// shop fronts: deep icy colours, warm lit windows, snow on the roofs, icicles
+const SHOPS = [[-9.2, 4.4, 7.4, '#7a68dc', '#ffc928'], [-4.7, 4.4, 6.2, '#4f7fe4', '#ff5d7a'], [-0.2, 4.4, 7.8, '#e2669a', '#263a7a'], [4.3, 4.4, 6.4, '#3fa9c0', '#ff8a3d'], [8.8, 4.4, 7.6, '#9a74e0', '#ffc928']];
+SHOPS.forEach(([x, w, h, c, door], i) => { const b = building({w, h, d: 4, color: c, trim: '#fff4ea', glass: '#ffe2a0', lit: 0.75, door, seed: 21 + i * 5}); b.position.set(x, 0, -10.6); SNOW.add(b);
+  mesh(RB(w + 0.36, 0.42, 4.4, 0.18), SNOWM, x, h + 0.12, -10.6, SNOW, false);
+  for (let k = 0; k < 9; k++) { const ic = cone(0.05 + rnd(i * 9 + k) * 0.03, 0.22 + rnd(i * 13 + k) * 0.3, ICE, x - w / 2 + 0.25 + k * (w - 0.5) / 8, h - 0.18, -8.36, SNOW, false, 8); ic.rotation.x = Math.PI; } });
+// awnings + signs
+{ const aw = (x, w, a, b) => { const m = mesh(new THREE.BoxGeometry(w, 0.06, 1.2), texM(pat.stripes(a, b, {n: 6}), 1, 1), x, 3.0, -7.95, SNOW, true); m.rotation.x = 0.36; mesh(RB(w, 0.12, 0.5, 0.05), SNOWM, x, 3.12, -8.1, SNOW, false).rotation.x = 0.36; };
+  aw(-0.2, 3.4, '#ffc928', '#fff4e6'); aw(4.3, 3.2, '#ff5d7a', '#fff4e6'); aw(-4.7, 3.2, '#2fb3a8', '#fff4e6');
+  const sign = (x, txt, bg, fg) => mesh(new THREE.PlaneGeometry(1.9, 0.48), label(512, 128, (g, w, h) => { g.fillStyle = bg; crr(g, 0, 0, w, h, 22); g.fill(); g.fillStyle = fg; g.font = '800 84px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 5); }), x, 3.85, -8.56, SNOW, false);
+  sign(-0.2, 'CAFÉ', '#263a7a', '#ffc928'); sign(4.3, 'HELADOS', '#fff4e6', '#e2669a'); sign(-4.7, 'BUFANDAS', '#ffc928', '#263a7a'); }
+// street lamps with snow caps
+[[-1.7, -3.4, 0], [3.5, -3.9, Math.PI], [-6.0, -3.6, 0]].forEach(([x, z, ry]) => { const l = streetLamp({h: 3.8, on: true}); l.position.set(x, 0, z); l.rotation.y = ry; SNOW.add(l); mesh(RB(0.42, 0.12, 0.26, 0.05), SNOWM, 0.66, 3.86, 0, l, false); });
+// bench with snow on it
+{ const bn = bench({w: 1.7, color: '#ff8a3d'}); bn.position.set(-2.7, 0, -2.0); bn.rotation.y = 0.35; bn.scale.setScalar(1.35); SNOW.add(bn); mesh(RB(1.72, 0.09, 0.44, 0.04), SNOWM, 0, 0.52, 0, bn, false); mesh(RB(1.72, 0.08, 0.1, 0.03), SNOWM, 0, 0.9, -0.24, bn, false); }
+// snowman (scarf, top hat, carrot)
+const snowman = grp(SNOW); snowman.position.set(2.7, 0, -2.8); snowman.rotation.y = -0.5;
+{ const s = snowman, coal = M('#2b2540'); sph(0.56, SNOWM, 0, 0.48, 0, s, true, 24).scale.y = 0.9; sph(0.41, SNOWM, 0, 1.2, 0, s, true, 22); sph(0.3, SNOWM, 0, 1.74, 0, s, true, 20);
+  [-1, 1].forEach(k => sph(0.038, coal, k * 0.1, 1.82, 0.26, s, false, 10)); const n = cone(0.05, 0.32, M('#ff8a3d'), 0, 1.74, 0.42, s, false, 10); n.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 5; i++) sph(0.022, coal, (i - 2) * 0.055, 1.625 + 0.014 * Math.pow(Math.abs(i - 2), 1.6), 0.275 - 0.012 * Math.abs(i - 2), s, false, 8);
+  [1.32, 1.18, 1.04].forEach(y => sph(0.035, coal, 0, y, 0.4 - (1.2 - y) * 0.1, s, false, 8));
+  cyl(0.22, 0.22, 0.32, coal, 0, 2.12, 0, s); cyl(0.34, 0.34, 0.035, coal, 0, 1.97, 0, s); cyl(0.225, 0.225, 0.07, M('#ff4f8b'), 0, 2.0, 0, s, false);
+  const sc = mesh(new THREE.TorusGeometry(0.27, 0.07, 8, 20), M('#2fb3a8'), 0, 1.5, 0, s); sc.rotation.x = Math.PI / 2; const st = mesh(RB(0.14, 0.42, 0.05, 0.02), M('#2fb3a8'), 0.16, 1.3, 0.3, s); st.rotation.z = 0.25;
+  [-1, 1].forEach(k => { const a = cyl(0.022, 0.015, 0.7, M('#7a4a2a'), k * 0.62, 1.38, 0, s, true, 6); a.rotation.z = -k * 1.0; const f = cyl(0.014, 0.01, 0.2, M('#7a4a2a'), k * 0.82, 1.6, 0, s, false, 5); f.rotation.z = -k * 0.3; }); }
+// pine trees with snow
+[[-4.3, -5.6, 1.15], [5.4, -6.0, 1.25], [-7.2, -4.4, 1.0], [7.4, -3.6, 0.95]].forEach(([x, z, s]) => { const g = grp(SNOW); g.position.set(x, 0, z); g.scale.setScalar(s); cyl(0.13, 0.16, 0.7, M('#7a4a2a'), 0, 0.35, 0, g);
+  [[1.15, 1.2, 0.9], [0.9, 1.05, 1.6], [0.62, 0.9, 2.25]].forEach(([r, h, y]) => { cone(r, h, M('#2c7f86'), 0, y, 0, g, true, 14); cone(r * 0.62, h * 0.42, SNOWM, 0, y + h * 0.3, 0, g, false, 14); }); });
+// fire hydrant
+{ const g = grp(SNOW); g.position.set(-1.55, 0, -1.1); const r = M('#ff3d4f'); cyl(0.15, 0.17, 0.62, r, 0, 0.31, 0, g); sph(0.16, r, 0, 0.62, 0, g).scale.y = 0.7; [-1, 1].forEach(k => { const n = cyl(0.06, 0.06, 0.14, r, k * 0.17, 0.42, 0, g, false, 10); n.rotation.z = Math.PI / 2; }); mesh(RB(0.36, 0.1, 0.36, 0.05), SNOWM, 0, 0.73, 0, g, false); }
+// the street thermometer (also at the beach): tall board, glass tube, coloured liquid, digital readout on top
+function thermo(parent, {x, z, temp, col, level, snow}) {
+  const g = grp(parent); g.position.set(x, 0, z); g.rotation.y = -0.18; const navy = M('#232a6b');
+  cyl(0.055, 0.065, 2.6, navy, 0, 1.3, -0.1, g); mesh(RB(0.44, 1.32, 0.08, 0.07), M('#ffffff'), 0, 1.42, 0, g);
+  mesh(new THREE.PlaneGeometry(0.4, 1.24), label(128, 400, (gg, w, h) => { gg.fillStyle = '#ffffff'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#232a6b'; for (let i = 0; i <= 16; i++) { const y = 40 + i * (h - 120) / 16; gg.fillRect(i % 4 ? 86 : 74, y, i % 4 ? 26 : 40, i % 4 ? 4 : 7); } }), 0, 1.42, 0.042, g, false);
+  cyl(0.05, 0.05, 1.0, M('#e9f1ff'), -0.04, 1.47, 0.07, g, false, 12); const liq = cyl(0.032, 0.032, 1, M(col), -0.04, 0, 0.085, g, false, 10);
+  const L = 0.95 * level; liq.scale.y = L; liq.position.y = 0.98 + L / 2; sph(0.1, M(col), -0.04, 0.92, 0.08, g, false, 16);
+  mesh(RB(0.66, 0.3, 0.12, 0.05), navy, 0, 2.3, 0, g); mesh(new THREE.PlaneGeometry(0.6, 0.25), label(480, 200, (gg, w, h) => { gg.fillStyle = '#171a45'; gg.fillRect(0, 0, w, h); gg.fillStyle = col; gg.font = '800 150px B'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(temp, w / 2, h / 2 + 10); }), 0, 2.3, 0.062, g, false);
+  if (snow) { mesh(RB(0.74, 0.1, 0.18, 0.05), SNOWM, 0, 2.48, 0, g, false); mesh(RB(0.5, 0.07, 0.14, 0.03), SNOWM, 0, 2.11, 0.02, g, false); }
+  return g; }
+thermo(SNOW, {x: 0.86, z: -0.8, temp: '-5 °C', col: '#4fd3ff', level: 0.12, snow: true});
+// snowflakes
+const NF = 650, FL = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 6, 4), new THREE.MeshBasicMaterial({color: '#ffffff', fog: false}), NF); FL.frustumCulled = false; SNOW.add(FL);
+const F0 = [...Array(NF)].map((_, i) => [lerp(-4.5, 4.5, rnd(i * 4 + 1)), rnd(i * 4 + 2) * 5.5, lerp(-6, 4.6, rnd(i * 4 + 3)), 0.6 + rnd(i * 4 + 4) * 0.9]);
+function flakesAt(t, cams) {
+  for (let i = 0; i < NF; i++) { const [x0, y0, z0, s0] = F0[i]; const y = (((y0 - 0.85 * t) % 5.5) + 5.5) % 5.5, x = x0 + 0.22 * Math.sin(t * 1.4 + i), z = z0 + 0.12 * Math.cos(t * 1.1 + i * 0.7);
+    let s = s0; for (const c of cams) { const dx = x - c.x, dy = y - c.y, dz = z - c.z; if (dx * dx + dy * dy + dz * dz < 0.5) s = 0; }
+    _S.set(s, s, s); _V.set(x, y, z); _M.compose(_V, _Q.identity(), _S); FL.setMatrixAt(i, _M); }
+  FL.instanceMatrix.needsUpdate = true; }
+
+// ---------------------------------------------------------------- BEACH (local coords inside BEACH)
+flat(90, 60, texM(pat.dots('#ffd27a', '#f2bb58', {r: 0.07}), 90 / 1.6, 60 / 1.6), 0, 0, -12, BEACH);
+flat(90, 2.6, M('#e8b25c'), 0, 0.006, -8.0, BEACH);
+const seaT = canvasTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1e8fc9'); gr.addColorStop(0.55, '#1fb2d0'); gr.addColorStop(0.93, '#3fd6d2'); gr.addColorStop(1, '#8ff0e0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const sea = flat(600, 230, new THREE.MeshStandardMaterial({map: seaT, roughness: 1}), 0, 0.012, -124, BEACH);
+const foamT = canvasTex(1024, 64, (g, w, h) => { g.fillStyle = 'rgba(255,255,255,0)'; g.clearRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * 0.45 + Math.sin(x / w * Math.PI * 14) * h * 0.22); g.lineTo(w, h); g.closePath(); g.fill(); });
+const foamM = new THREE.MeshBasicMaterial({map: foamT, transparent: true, depthWrite: false}); foamT.wrapS = THREE.RepeatWrapping; foamT.repeat.set(8, 1);
+const foam1 = flat(90, 0.55, foamM, 0, 0.02, -9.2, BEACH), foam2 = flat(90, 0.4, foamM.clone(), 0, 0.02, -13.5, BEACH); foam2.material.opacity = 0.7;
+// big sun + clouds
+{ const s = sph(9, new THREE.MeshBasicMaterial({color: '#fff6b0', fog: false}), 30, 46, -175, BEACH, false, 28); const halo = mesh(new THREE.CircleGeometry(15, 40), new THREE.MeshBasicMaterial({color: '#ffe58a', transparent: true, opacity: 0.55, fog: false, depthWrite: false}), 30, 46, -176, BEACH, false);
+  [[-40, 30, -150, 10], [60, 26, -160, 8]].forEach(([x, y, z, sc]) => { const c = cloud({s: sc, color: '#fff3e6'}); c.position.set(x, y, z); BEACH.add(c); }); }
+// parasol
+{ const g = grp(BEACH); g.position.set(-2.0, 0, -1.5); g.rotation.z = 0.08; cyl(0.04, 0.04, 2.5, M('#fff4e6'), 0, 1.25, 0, g);
+  const ct = pat.stripes('#ff5d7a', '#fff4e6', {n: 8}); const c = mesh(new THREE.ConeGeometry(1.45, 0.55, 16, 1, true), texM(ct, 1, 1, {side: THREE.DoubleSide}), 0, 2.38, 0, g); sph(0.06, M('#ff5d7a'), 0, 2.68, 0, g, false);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; sph(0.05, M(i % 2 ? '#ff5d7a' : '#ffc928'), Math.cos(a) * 1.44, 2.07, Math.sin(a) * 1.44, g, false, 8); } }
+// towel, beach ball, bucket + spade, sandcastle
+{ const t = flat(1.1, 2.1, texM(pat.stripes('#2fb3a8', '#ffc928', {n: 5, horizontal: true}), 1, 1), 1.9, 0.014, -0.9, BEACH); t.rotation.z = 0.4; }
+{ const bt = canvasTex(256, 128, (g, w, h) => { ['#ff3d4f', '#ffffff', '#3b6fd6', '#ffffff', '#ffc928', '#ffffff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 6, 0, w / 6 + 1, h); }); });
+  const ball = mesh(new THREE.SphereGeometry(0.28, 24, 16), new THREE.MeshStandardMaterial({map: bt, roughness: 1}), 1.35, 0.28, 0.9, BEACH); ball.rotation.set(0.4, 0.3, 0.5); }
+{ const g = grp(BEACH); g.position.set(-1.05, 0, 1.15); cyl(0.17, 0.13, 0.28, M('#3b6fd6'), 0, 0.14, 0, g); const h = mesh(new THREE.TorusGeometry(0.15, 0.012, 6, 16, Math.PI), M('#ffc928'), 0, 0.28, 0, g, false); const sp = box(0.025, 0.5, 0.025, M('#ffc928'), 0.25, 0.3, 0.05, g); sp.rotation.z = -0.4; box(0.12, 0.14, 0.02, M('#ffc928'), 0.36, 0.06, 0.05, g).rotation.z = -0.4; }
+{ const g = grp(BEACH); g.position.set(-1.75, 0, 0.55); const sm = M('#f0b45a'), sd = M('#e2a14a'); mesh(RB(0.95, 0.32, 0.75, 0.05), sm, 0, 0.16, 0, g);
+  [[-0.4, -0.3], [0.4, -0.3], [-0.4, 0.3], [0.4, 0.3]].forEach(([x, z]) => { cyl(0.14, 0.16, 0.58, sd, x, 0.29, z, g); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; box(0.06, 0.07, 0.06, sd, x + Math.cos(a) * 0.1, 0.6, z + Math.sin(a) * 0.1, g, false); } });
+  cyl(0.2, 0.24, 0.62, sm, 0, 0.63, 0, g); cone(0.22, 0.3, sd, 0, 1.08, 0, g); cyl(0.008, 0.008, 0.32, M('#2b2540'), 0, 1.35, 0, g, false, 5); const fl = box(0.16, 0.1, 0.005, M('#ff4f8b'), 0.08, 1.46, 0, g, false); }
+// lifeguard tower
+{ const g = grp(BEACH); g.position.set(3.8, 0, -5.2); g.rotation.y = -0.35; const wh = M('#fff4e6'), rd = M('#ff4f4f');
+  [[-0.55, -0.45], [0.55, -0.45], [-0.55, 0.45], [0.55, 0.45]].forEach(([x, z]) => cyl(0.06, 0.06, 2.2, wh, x, 1.1, z, g, true, 8));
+  mesh(RB(1.5, 0.12, 1.3, 0.03), wh, 0, 2.2, 0, g); mesh(RB(1.4, 0.9, 1.2, 0.05), texM(pat.stripes('#ff4f4f', '#fff4e6', {n: 3, horizontal: true}), 1, 1), 0, 2.72, -0.05, g);
+  const rf = cone(1.15, 0.5, rd, 0, 3.45, 0, g, true, 4); rf.rotation.y = Math.PI / 4; cyl(0.02, 0.02, 1.1, wh, 0.5, 3.8, 0, g, false, 6); box(0.4, 0.26, 0.01, M('#ffc928'), 0.7, 4.2, 0, g, false);
+  for (let i = 0; i < 6; i++) box(0.5, 0.04, 0.05, wh, 0, 0.3 + i * 0.32, 0.75 + i * 0.03, g, false); }
+// palms
+function palm(x, z, h, lean) { const g = grp(BEACH); g.position.set(x, 0, z); let p = v3(0, 0, 0); for (let i = 0; i < 8; i++) { const q = p.clone().add(v3(lean * (0.1 + i * 0.03), h / 8, 0)); const c = cyl(0.13 - i * 0.008, 0.15 - i * 0.008, 1, M(i % 2 ? '#b9824e' : '#a87240'), 0, 0, 0, g, true, 10); seg(c, p, q); c.scale.y = p.distanceTo(q); p = q; }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const l = sph(0.5, M(i % 2 ? '#2f9e5b' : '#3fbf6f'), p.x + Math.cos(a) * 0.55, p.y - 0.12, p.z + Math.sin(a) * 0.55, g, true, 12); l.scale.set(1.5, 0.12, 0.45); l.rotation.y = -a; l.rotation.z = -0.35 * Math.cos(0) ; }
+  [0, 2.1, 4.2].forEach(a => sph(0.11, M('#7a4a2a'), p.x + Math.cos(a) * 0.15, p.y - 0.22, p.z + Math.sin(a) * 0.15, g, false, 10)); return g; }
+palm(-4.6, -4.4, 4.6, 0.8); palm(6.0, -3.0, 4.2, -0.9); palm(-7.5, -7, 5, 0.5);
+// deck chair
+{ const g = grp(BEACH); g.position.set(2.8, 0, -1.8); g.rotation.y = -0.5; const wd = M('#c98f5a'); [-0.32, 0.32].forEach(x => { const a = box(0.05, 1.2, 0.05, wd, x, 0.45, 0, g); a.rotation.x = 0.7; const b = box(0.05, 0.9, 0.05, wd, x, 0.35, 0.1, g); b.rotation.x = -0.6; });
+  const f = mesh(new THREE.PlaneGeometry(0.62, 1.1), texM(pat.stripes('#3b6fd6', '#fff4e6', {n: 4}), 1, 1, {side: THREE.DoubleSide}), 0, 0.5, 0.02, g); f.rotation.x = -0.85; }
+thermo(BEACH, {x: 0.45, z: -2.3, temp: '35 °C', col: '#ff4f3d', level: 1.0, snow: false});
+// seagull crossing the sky in the beach shot
+const gull = grp(BEACH); { const w = M('#ffffff'); const b = sph(0.16, w, 0, 0, 0, gull, false, 12); b.scale.set(1.8, 0.8, 0.8); sph(0.1, w, 0.25, 0.06, 0, gull, false, 10); const bk = cone(0.035, 0.12, M('#ffb02e'), 0.37, 0.05, 0, gull, false, 6); bk.rotation.z = -Math.PI / 2;
+  gull.wings = [-1, 1].map(s => { const pv = grp(gull); pv.position.set(0, 0.05, s * 0.06); const wg = box(0.32, 0.02, 0.6, w, 0, 0, s * 0.3, pv, false); box(0.12, 0.021, 0.18, M('#2b2540'), 0.04, 0, s * 0.55, pv, false); pv.s = s; return pv; }); }
+
+// ============================================================ THE GUY (two outfits, same face) ============================================================
+const BASE = {build: 'chubby', skin: '#f6c6a2', hair: '#d4561f', hairStyle: 'curly', iris: '#2f8f6a', cheek: '#ff7f95', seed: 5};
+const A = makeActor(scene, {...BASE, top: 'hoodie', shirt: '#ff6a55', detail: '#ffffff', pants: '#3a3f93', shoes: '#7a4526', hat: 'beanie', hatColor: '#ff4f8b'}); SNOW.add(A.root);
+const B = makeActor(scene, {...BASE, top: 'tank', shirt: '#f6c6a2', bottom: 'shorts', pants: '#ffffff', shoes: '#f6c6a2', glasses: 'sun', glassesColor: '#ff4f8b'}); BEACH.add(B.root);
+const HR = A.dims.headR, CY = HR * 0.94, TT = A.dims.neckY - A.dims.hipY - 0.06;
+const findNose = a => { let n = null; a.face.g.traverse(m => { if (!n && m.isMesh && m.parent !== a.face.g && m.geometry.type === 'SphereGeometry' && Math.abs(m.geometry.parameters.radius - 0.045) < 1e-6) n = m; }); return n; };
+const AFX = grp(), BFX = grp();   // per-set effects in world coords (puffs | ice cream drops, sweat, steam)
+// --- A: blue nose + icicle, frosted brows, huge striped scarf, mittens, snow on the shoulders
+const noseA = findNose(A); noseA.material = M('#6fa2ff'); noseA.scale.setScalar(1.45);
+const icicle = cone(0.028, 1, ICE, 0, 0, 0, noseA.parent, false, 10); icicle.rotation.x = Math.PI;
+const BROWM = A.face.brows[0].bg.children[0].material, BROW0 = BROWM.color.clone(), FROST = new THREE.Color('#eef7ff');
+const scarfT = pat.stripes('#ffc928', '#ff3d5e', {n: 4}); const scarfM = texM(scarfT, 3, 1);
+const scarf = grp(A.spine); scarf.position.y = TT + 0.02;
+{ const r1 = mesh(new THREE.TorusGeometry(0.21, 0.105, 12, 28), scarfM, 0, 0.0, 0, scarf); r1.rotation.x = Math.PI / 2; r1.scale.set(1.18, 1, 0.98);
+  const r2 = mesh(new THREE.TorusGeometry(0.24, 0.095, 12, 28), scarfM, 0, -0.1, 0.0, scarf); r2.rotation.x = Math.PI / 2 - 0.12; r2.scale.set(1.1, 1, 0.92);
+  sph(0.11, scarfM, 0.12, -0.06, 0.27, scarf, true, 14).scale.set(1.1, 1, 0.8); }
+const tailM = texM(pat.stripes('#ffc928', '#ff3d5e', {n: 4, horizontal: true}), 1, 1.6);
+const tails = [[0.16, 0.0], [0.03, 0.12]].map(([x, d]) => { const pv = grp(scarf); pv.position.set(x, -0.08, 0.28 + d * 0.1); const tl = mesh(RB(0.19, 0.6, 0.06, 0.03), tailM, 0, -0.3, 0, pv); for (let i = 0; i < 5; i++) cyl(0.012, 0.012, 0.08, M(i % 2 ? '#ffc928' : '#ff3d5e'), -0.08 + i * 0.04, -0.63, 0, pv, false, 5); return pv; });
+[A.handL, A.handR].forEach(h => h.g.visible = false); A.parts.hat.position.y = 0.06;   // beanie a bit higher: the frosted brows show
+const mitts = [A.armL, A.armR].map((arm, i) => { const g = grp(arm.end); const mm = M('#ffc928'); sph(0.1, mm, 0, -0.08, 0, g, true, 16).scale.set(1, 1.25, 0.82); sph(0.042, mm, (i ? -1 : 1) * 0.08, -0.05, 0.03, g, false, 10); const cf = mesh(new THREE.TorusGeometry(0.075, 0.03, 8, 16), M('#ffffff'), 0, 0.02, 0, g, false); cf.rotation.x = Math.PI / 2; return g; });
+[-1, 1].forEach(s => { const b = sph(0.1, SNOWM, s * 0.36, TT * 0.9, -0.02, A.spine, false, 12); b.scale.set(1.1, 0.4, 1); });
+// breath puffs
+const PUFFS = [...Array(5)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), new THREE.MeshStandardMaterial({color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 1, transparent: true, opacity: 0.6, depthWrite: false})); m.visible = false; AFX.add(m); return m; });
+// --- B: bare chest (tank in skin colour, no neckline), floral trunks, sunglasses up on the curls, red nose, melting ice cream
+B.spine.children.forEach(m => { if (m.geometry && m.geometry.type === 'TorusGeometry' && Math.abs(m.geometry.parameters.radius - 0.1) < 1e-6) m.visible = false; });
+{ const ft = pat.flowers('#15aeb0', '#ffe14d', '#ff6f61'); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(2, 2); B.mats.pants.map = ft; B.mats.pants.needsUpdate = true; }
+sph(0.02, M('#c98a6c'), 0, TT * 0.3, 0.355, B.spine, false, 8);   // belly button
+const noseB = findNose(B); noseB.material = M('#ff6d6d'); noseB.scale.setScalar(1.25);
+{ const G = B.parts.glasses; G.children.forEach(c => c.position.y -= CY); G.position.y = CY; G.rotation.x = -0.62; G.position.z = -0.01; }
+const ice = grp(BEACH); const ICM = [M('#ff8fb1'), M('#7fe3c3')];
+{ const ct = pat.diamonds('#e3a456', '#c98a3c'); const c = mesh(new THREE.ConeGeometry(0.085, 0.3, 18), texM(ct, 3, 3), 0, -0.05, 0, ice); c.rotation.x = Math.PI; }
+const scoop1 = sph(0.095, ICM[0], 0, 0.13, 0, ice, true, 18), scoop2 = sph(0.082, ICM[1], 0.01, 0.255, 0, ice, true, 18);
+const DRIPS = [[0.7, 0], [2.6, 0], [4.4, 1]].map(([a, k]) => { const d = cyl(0.016, 0.02, 1, ICM[k], 0, 0, 0, ice, false, 8); d.a = a; return d; });
+const ICED = [...Array(6)].map(() => { const d = sph(0.022, ICM[0], 0, -50, 0, BFX, false, 8); d.scale.set(1, 1.5, 1); return d; });
+const icePud = flat(1, 1, new THREE.MeshStandardMaterial({color: '#ff9cbc', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2}), 0, 0.02, 0, BFX);
+// sweat drops + steam
+const SWM = M('#8fd8ff', {e: '#3aa8ff', ei: 0.3}); const SWEAT = [...Array(14)].map(() => { const d = sph(0.024, SWM, 0, -50, 0, BFX, false, 8); d.scale.set(0.9, 1.5, 0.9); return d; });
+const STEAM = [...Array(4)].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshStandardMaterial({color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false})); m.visible = false; BFX.add(m); return m; });
+scene.updateMatrixWorld(true);
+
+// ---------- pose helpers
+const headW = (a, d = 0) => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, CY + d, 0)); };
+const endW = (limb, d = -0.06) => { limb.end.updateMatrixWorld(true); return limb.end.localToWorld(v3(0, d, 0)); };
+const frostK = t => t < SH3 ? lerp(0.25, 0.55, smooth(0, SH3, t)) : 1;
+function poseA(t, look, mode = 'cold') {
+  const a = A, f = a.face; a.root.visible = true; a.root.position.set(0, 0, 0); a.root.rotation.y = 0;
+  a.stand(t);
+  const amp = mode === 'shock' ? 0.45 : 1;
+  a.body.position.x += 0.013 * amp * (Math.sin(t * 61) + 0.6 * Math.sin(t * 83 + 1)); a.body.position.y -= 0.025;
+  a.spine.rotation.x += 0.1 * amp; a.spine.rotation.z += 0.03 * amp * Math.sin(t * 57); a.head.rotation.z += 0.03 * amp * Math.sin(t * 49 + 2);
+  a.legL.fk(-0.12, 0.07, 0.24); a.legR.fk(-0.12, -0.07, 0.24);
+  a.root.updateMatrixWorld(true);
+  const rub = 0.05 * Math.sin(t * 15);
+  if (mode === 'shock') {        // mittens up to the cheeks
+    a.armL.reach(a.head.localToWorld(v3(-HR * 0.95, CY - 0.18, HR * 0.45))); a.armR.reach(a.head.localToWorld(v3(HR * 0.95, CY - 0.18, HR * 0.45)));
+  } else {                       // hugging himself, rubbing the upper arms
+    a.armL.reach(a.spine.localToWorld(v3(0.27, TT * 0.74 + rub, 0.33))); a.armR.reach(a.spine.localToWorld(v3(-0.27, TT * 0.66 - rub, 0.38)));
+  }
+  mitts.forEach((m, i) => m.rotation.set(0, 0, (i ? 1 : -1) * 0.3));
+  // scarf tails flap in the icy wind
+  tails.forEach((p, i) => { p.rotation.z = 0.35 + 0.18 * Math.sin(t * 7.5 + i * 1.3) + 0.08 * Math.sin(t * 17 + i); p.rotation.x = -0.15 + 0.06 * Math.sin(t * 5 + i); });
+  // frost, nose, icicle
+  const fk = frostK(t); BROWM.color.lerpColors(BROW0, FROST, fk);
+  const il = t < SH3 ? 0.05 : lerp(0.05, 0.17, smooth(SH3, T_TINK, t)) + (t > T_TINK ? 0.01 * Math.sin((t - T_TINK) * 40) * Math.exp(-(t - T_TINK) * 5) : 0);
+  icicle.scale.set(1 + 0.4 * (il - 0.05) / 0.12, il, 1 + 0.4 * (il - 0.05) / 0.12); icicle.position.set(0, -0.035 - il / 2, 0.012);
+  // face
+  if (mode === 'shock') { f.set('surprise', 1); f.tweak({eyeS: 1.26, mOpen: 0.62 + 0.08 * Math.sin(t * 9), mW: 0.45, browY: 1.2, pup: 0.7}); }
+  else { const ch = 0.5 + 0.5 * Math.sin(t * 46); f.set('fear', 0.85); f.tweak({sweat: 0, teeth: 1, teethLo: 1, mOpen: 0.1 + 0.2 * ch, mUp: 0.32, mW: 0.95, mWavy: 0.75, mCurve: -0.45, browR: -0.65, browY: 0.6, eyeS: 1.14, pup: 0.75, blush: 0.75}); }
+  a.lookAt(look, 0.5); f.anim(t + 3.0);  // blinks at ~0.3 / 3.4 s (hook / while the beach shot is on): never in the split or the CU
+}
+function poseB(t, look) {
+  const a = B, f = a.face; a.root.visible = true; a.root.position.set(0, 0, 0); a.root.rotation.y = 0;
+  a.stand(t); a.spine.rotation.x -= 0.04; a.spine.rotation.z += 0.04 * Math.sin(t * 2.6); a.head.rotation.z += 0.05 * Math.sin(t * 2.6 + 0.6); a.body.position.y -= 0.01 * Math.abs(Math.sin(t * 4));
+  a.root.updateMatrixWorld(true);
+  a.armR.reach(a.spine.localToWorld(v3(0.3, TT * 0.8, 0.42))); a.handR.pose('grip'); a.handR.g.rotation.set(0, 0.4, -0.2);
+  const fan = Math.sin(t * 24); a.armL.reach(a.head.localToWorld(v3(-HR * 1.32, CY - 0.06 + 0.05 * fan, HR * 0.55))); a.handL.pose('open'); a.handL.g.rotation.set(0.5 * fan, -1.2, 0.2);
+  a.lookAt(look, 0.5);
+  f.set({lidU: 0.42, lidL: 0.12, browY: 0.35, browR: -0.7, mOpen: 0.5 + 0.18 * Math.sin(t * 9), mW: 0.85, mCurve: -0.4, mUp: 0.32, tongue: 1, sweat: 1, blush: 1}); f.lookAt(look);
+  f.anim(t + 0.4);
+  // ice cream: in the right hand, melting
+  const hp = endW(a.armR, -0.04); ice.position.set(hp.x - BX, hp.y + 0.03, hp.z); ice.rotation.set(0, 0, -0.08);
+  const mk = clamp((t - SH4 + 0.4) / 1.6); scoop1.scale.set(1 + 0.18 * mk, 1 - 0.3 * mk, 1 + 0.18 * mk); scoop2.scale.set(1 + 0.22 * mk, 1 - 0.38 * mk, 1 + 0.22 * mk);
+  scoop2.position.set(0.01 + 0.05 * mk, 0.255 - 0.06 * mk, 0); scoop2.rotation.z = -0.4 * mk;
+  DRIPS.forEach((d, i) => { const L = 0.04 + (0.1 + 0.05 * i) * mk + 0.01 * Math.sin(t * 5 + i); const x = Math.cos(d.a) * 0.085, z = Math.sin(d.a) * 0.085; seg(d, v3(x, 0.1, z), v3(x * 0.8, 0.1 - L, z * 0.8)); });
+  ice.updateMatrixWorld(true); const tip = ice.localToWorld(v3(0, -0.2, 0));
+  ICED.forEach((d, i) => { const ph = (t + i * 0.13) % 0.78; d.position.set(tip.x, tip.y - 4.9 * ph * ph, tip.z); d.visible = d.position.y > 0.02; });
+  const pr = 0.15 + 0.35 * mk; icePud.position.set(tip.x, 0.02, tip.z); icePud.scale.set(pr, pr * 0.75, 1);
+  // sweat drops: off the brow, chin, arms, chest
+  const SRC = [[a.head, v3(-HR * 0.6, CY + 0.12, HR * 0.8), 0.3], [a.head, v3(HR * 0.62, CY + 0.08, HR * 0.78), 0.36], [a.head, v3(0, CY - HR * 0.85, HR * 0.5), 0.42], [a.head, v3(-HR * 0.92, CY - 0.1, 0.1), 0.33], [a.head, v3(HR * 0.92, CY - 0.12, 0.1), 0.39],
+    [a.spine, v3(-0.18, TT * 0.6, 0.28), 0.45], [a.spine, v3(0.15, TT * 0.4, 0.32), 0.37], [a.spine, v3(0, TT * 0.2, 0.36), 0.5], [a.armL.mid, v3(0, -0.1, 0.05), 0.41], [a.armR.mid, v3(0, -0.12, 0.05), 0.35]];
+  SWEAT.forEach((d, i) => { if (i < SRC.length) { const [o, loc, per] = SRC[i], ph = (t + rnd(i) * 2) % per, p = o.localToWorld(loc.clone()); d.position.set(p.x, p.y - 5 * ph * ph, p.z); d.visible = d.position.y > 0.03; }
+    else { const k = i - SRC.length, per = 0.5, ph = (t + k * 0.12) % per, s = k % 2 ? 1 : -1, p = a.head.localToWorld(v3(s * HR * 0.7, CY + HR * 0.5, HR * 0.3)); d.position.set(p.x + s * 1.3 * ph, p.y + 1.6 * ph - 5 * ph * ph, p.z + 0.4 * ph); d.visible = true; } });
+  STEAM.forEach((m, i) => { const per = 1.1, q = ((t + i * per / 4) % per) / per, p = a.head.localToWorld(v3((i - 1.5) * 0.18, CY + HR * 0.9, 0)); m.position.set(p.x + 0.08 * Math.sin(q * 6 + i), p.y + 0.55 * q, p.z); m.scale.setScalar(0.5 + 1.3 * q); m.material.opacity = 0.45 * Math.sin(q * Math.PI); m.visible = true; });
+}
+function puffsAt(t, on) {
+  PUFFS.forEach((m, i) => { if (!on) { m.visible = false; return; } const per = 0.95, q = ((t + i * per / 5) % per) / per; A.head.updateMatrixWorld(true);
+    const p = A.head.localToWorld(v3(-0.04, CY - HR * 0.45, HR * 1.06)), d = A.head.localToWorld(v3(-HR * 1.3, CY - HR * 0.62, HR * 1.9)).sub(p).normalize();
+    m.position.copy(p).addScaledVector(d, 0.04 + 0.5 * q); m.position.y += 0.06 * q * q; m.scale.setScalar(0.22 + 0.85 * q); m.material.opacity = 0.55 * (q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85); m.visible = true; });
+}
+function foamAt(t) { foam1.position.z = -9.2 + 0.35 * Math.sin(t * 1.6); foam1.material.opacity = 0.75 + 0.25 * Math.sin(t * 1.6 + 1); foamT.offset.x = t * 0.02; foam2.position.z = -13.5 + 0.3 * Math.sin(t * 1.3 + 2); }
+function gullAt(t) { const q = clamp((t - SH4) / 1.4); gull.position.set(lerp(-3.5, 3.0, q), 3.9 + 0.2 * Math.sin(q * 6), -3.2); gull.rotation.set(0, 0, 0.1 * Math.sin(t * 3)); gull.wings.forEach(w => w.rotation.x = w.s * (0.5 * Math.sin(t * 16))); }
+
+// ---------- set switching (sky, fog, light)
+function useSet(w) {
+  const s = w === 'snow'; SNOW.visible = s; AFX.visible = s; BEACH.visible = !s; BFX.visible = !s;
+  scene.background = s ? SKY_S : SKY_B; scene.fog = s ? FOG_S : FOG_B;
+  if (s) { sun.color.set(0xeef2ff); sun.intensity = 2.35; hemi.color.set(0xeef0ff); hemi.groundColor.set(0x9aa2dc); hemi.intensity = 1.22; }
+  else { sun.color.set(0xfff0c8); sun.intensity = 2.7; hemi.color.set(0xfff3dc); hemi.groundColor.set(0xe7a86a); hemi.intensity = 1.22; }
+}
+
+const L = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['¿Sabías que', 0, 1]],
+  [['cuando hace', 2, 3], ['FRÍO...', 4, 4, C]],
+  [['tienes', 5, 5], ['MÁS FRÍO', 6, 7, C]],
+  [['que cuando hace', 8, 10], ['CALOR?', 11, 11, O]],
+  [['Sígueme', 12, 12, Y], ['para más', 13, 14]],
+  [['DATOS RAROS.', 15, 16, GR]],
+], ws);
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ DRAW ============================================================
+const SPL = document.createElement('canvas'); SPL.width = W / 2; SPL.height = H; const splG = SPL.getContext('2d');
+const CAM_SL = {cp: [0.12, 1.5, 5.3], lk: [0.12, 1.42, 0]}, CAM_SR = {cp: [BX + 0.12, 1.5, 5.3], lk: [BX + 0.12, 1.42, 0]};
+let shot = 0;
+function draw(t, final) {
+  camera.up.set(0, 1, 0); if (camera.view && camera.view.enabled) camera.clearViewOffset();
+  shot = t < SH2 ? 1 : t < SH3 ? 2 : t < SH4 ? 3 : t < SH5 ? 4 : t < SH6 ? 5 : 6;
+  let cp, lk, f = 42, shake = 0, whipY = 0;
+  if (shot === 5) {
+    // ---------------- S5 SPLIT: left = snow (rendered here, copied), right = beach (rendered by the driver) ----------------
+    poseA(t, v3(...CAM_SL.cp)); poseB(t, v3(...CAM_SR.cp)); foamAt(t); gullAt(t);
+    if (final) {
+      useSet('snow'); puffsAt(t, true); flakesAt(t, [v3(...CAM_SL.cp)]); fov(38); setCam(camera, CAM_SL.cp, CAM_SL.lk, 0, t); camera.setViewOffset(W, H, W / 4, 0, W, H); sunAt(v3(0, 1.5, 0), 6);
+      hq.render(); splG.clearRect(0, 0, W / 2, H); splG.drawImage(renderer.domElement, 0, 0, W / 2, H, 0, 0, W / 2, H); camera.clearViewOffset();
+    }
+    useSet('beach'); fov(38); setCam(camera, CAM_SR.cp, CAM_SR.lk, 0, t); camera.setViewOffset(W, H, -W / 4, 0, W, H); sunAt(v3(BX, 1.5, 0), 6, [5, 15, 9]);
+    return;
+  }
+  if (shot === 4) {
+    // ---------------- S4 BEACH: medium 3/4, sweating, melting ice cream, gauge drops to 0 % ----------------
+    useSet('beach'); poseB(t, camera.position); foamAt(t); gullAt(t);
+    const k = (t - SH4) / (SH5 - SH4); cp = [BX + lerp(1.15, 0.95, k), 1.34, lerp(4.75, 4.45, k)]; lk = [BX - 0.12, 1.24, 0]; f = 42; sunAt(v3(BX, 1.5, 0), 7, [5, 15, 9]);
+    whipY = t < SH4 + 0.07 ? 0.5 * (1 - (t - SH4) / 0.07) : 0;
+  } else {
+    useSet('snow'); const shock = shot === 6;
+    poseA(t, camera.position, shock ? 'shock' : 'cold');
+    if (shot === 1) { // ---------------- S1 HOOK: close-medium, shivering violently, -5 °C thermometer beside him ----------------
+      const k = t / SH2; cp = [lerp(0.38, 0.32, k), 1.52, lerp(3.75, 3.45, k)]; lk = [0.3, 1.5, 0]; f = 42; sunAt(v3(0, 1.5, 0), 6); shake = 0.006;
+    } else if (shot === 2) { // ---------------- S2: wider 3/4: snowman, bench, lamps, shops; FRÍO-ÓMETRO card slams ----------------
+      const k = (t - SH2) / (SH3 - SH2); cp = [lerp(-1.25, -1.08, k), 1.3, lerp(4.95, 4.65, k)]; lk = [0.78, 1.24, -1.0]; f = 40; sunAt(v3(0, 1.5, -1), 8);
+      shake = t > T_SLAM ? 0.03 * Math.exp(-(t - T_SLAM) * 7) : 0;
+    } else if (shot === 3) { // ---------------- S3 ECU: blue nose, icicle grows (tink), frosted brows, chattering ----------------
+      const k = (t - SH3) / (SH4 - SH3), hp = headW(A); cp = [hp.x - 0.34, hp.y - 0.05, hp.z + lerp(1.85, 1.68, k)]; lk = [hp.x - 0.03, hp.y - 0.1, hp.z]; f = 36; sunAt(hp, 4);
+      whipY = t > SH4 - 0.07 ? -0.5 * (t - SH4 + 0.07) / 0.07 : 0;
+    } else { // ---------------- S6 CU: amazed discovery, rays, CTA ----------------
+      const k = clamp((t - SH6) / (RE - SH6)), hp = headW(A); const d = lerp(3.45, 3.15, smooth(0, 1, k));
+      cp = [hp.x + 0.22, hp.y + 0.02, hp.z + d]; lk = [hp.x - 0.04, hp.y + 0.1, hp.z]; f = 38; sunAt(hp, 4);
+    }
+    puffsAt(t, !shock); flakesAt(t, [v3(...cp)]);
+  }
+  fov(f); setCam(camera, cp, lk, shake, t); if (whipY) camera.rotateY(whipY);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1, a0 = 0.45) { if (q < -0.07 || q > 0.1) return; const a = q < 0 ? 1 + q / 0.07 : 1 - q / 0.1; fx.save(); fx.globalAlpha = a0 * a; for (let i = 0; i < 46; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#e3ecff'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 5); } fx.restore(); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(30,26,70,.3)'); g.addColorStop(0.65, 'rgba(30,26,70,.08)'); g.addColorStop(1, 'rgba(30,26,70,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+// frost on the corners of the screen (cached)
+const FROSTC = (() => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([x, y]) => { const gr = g.createRadialGradient(x, y, 0, x, y, 520); gr.addColorStop(0, 'rgba(240,248,255,.95)'); gr.addColorStop(0.45, 'rgba(214,232,255,.55)'); gr.addColorStop(1, 'rgba(214,232,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); });
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineCap = 'round';
+  for (let i = 0; i < 26; i++) { const cx = i % 4 < 2 ? 0 : W, cy = i % 2 ? 0 : H, a = Math.atan2(H / 2 - cy, W / 2 - cx) + (rnd(i) - 0.5) * 1.3, r0 = 40 + rnd(i + 5) * 260, x = cx + Math.cos(a) * r0, y = cy + Math.sin(a) * r0, s = 26 + rnd(i + 9) * 40;
+    g.lineWidth = 4; for (let k = 0; k < 3; k++) { const b = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(b) * s, y - Math.sin(b) * s); g.lineTo(x + Math.cos(b) * s, y + Math.sin(b) * s); g.stroke(); } }
+  return c; })();
+const HEATC = (() => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  [[0, 0], [W, 0], [0, H], [W, H]].forEach(([x, y]) => { const gr = g.createRadialGradient(x, y, 0, x, y, 620); gr.addColorStop(0, 'rgba(255,120,40,.55)'); gr.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }); return c; })();
+function cornerFx(img, a) { if (a <= 0) return; fx.save(); fx.globalAlpha = a; fx.drawImage(img, 0, 0); fx.restore(); }
+function heatLines(t) { fx.save(); fx.strokeStyle = 'rgba(255,255,255,.35)'; fx.lineWidth = 5; fx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) { const x0 = 90 + i * 150, ph = (t * 0.9 + rnd(i)) % 1, y0 = 1350 - ph * 600; fx.globalAlpha = 0.55 * Math.sin(ph * Math.PI); fx.beginPath(); for (let k = 0; k <= 12; k++) { const y = y0 - k * 14; fx.lineTo(x0 + 12 * Math.sin(k * 0.9 + t * 8 + i), y); } fx.stroke(); } fx.restore(); }
+// FRÍO-ÓMETRO: dark card with a semicircle dial (sun 0 % -> snowflake 100 %)
+function snowflake(x, y, r, col) { fx.save(); fx.translate(x, y); fx.strokeStyle = col; fx.lineWidth = r * 0.22; fx.lineCap = 'round'; for (let k = 0; k < 3; k++) { fx.rotate(Math.PI / 3); fx.beginPath(); fx.moveTo(-r, 0); fx.lineTo(r, 0); fx.stroke(); [-1, 1].forEach(s => { fx.beginPath(); fx.moveTo(s * r * 0.55, 0); fx.lineTo(s * r * 0.85, r * 0.28); fx.moveTo(s * r * 0.55, 0); fx.lineTo(s * r * 0.85, -r * 0.28); fx.stroke(); }); } fx.restore(); }
+function sunIcon(x, y, r, col) { fx.save(); fx.translate(x, y); fx.fillStyle = col; fx.beginPath(); fx.arc(0, 0, r * 0.55, 0, 7); fx.fill(); fx.strokeStyle = col; fx.lineWidth = r * 0.2; fx.lineCap = 'round'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; fx.beginPath(); fx.moveTo(Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78); fx.lineTo(Math.cos(a) * r, Math.sin(a) * r); fx.stroke(); } fx.restore(); }
+function gaugeV(t) {
+  if (t < T_SLAM) { const k = clamp((t - SH2) / (T_SLAM - SH2)); return lerp(0.2, 1, k * k); }
+  if (t < T_DROP) { const q = t - T_SLAM; return 1 + 0.07 * Math.sin(q * 34) * Math.exp(-q * 7) + 0.006 * Math.sin(t * 55); }
+  const q = t - T_DROP; return q < 0.22 ? 1 - Math.pow(q / 0.22, 2) : -0.05 * Math.sin((q - 0.22) * 26) * Math.exp(-(q - 0.22) * 7);
+}
+function frioGauge(t, x, y, s, t0) {
+  const v = gaugeV(t), p = clamp((t - t0) / 0.2), sc = s * easeOutBack(p) * (1 + 0.1 * pulse(t - T_SLAM, 0.05, 6)); if (sc <= 0.01) return;
+  const cold = v > 0.95, sh = cold ? 4 * Math.sin(t * 70) : 0, w = 420, h = 400;
+  fx.save(); fx.translate(x + sh, y); fx.rotate(-0.035); fx.scale(sc, sc);
+  if (cold) { fx.beginPath(); crr(fx, -w / 2 - 14, -h / 2 - 14, w + 28, h + 28, 46); fx.fillStyle = `rgba(110,210,255,${0.32 + 0.12 * Math.sin(t * 20)})`; fx.fill(); }
+  fx.fillStyle = 'rgba(8,6,30,.45)'; crr(fx, -w / 2 + 10, -h / 2 + 14, w, h, 34); fx.fill();
+  fx.fillStyle = '#171a45'; crr(fx, -w / 2, -h / 2, w, h, 34); fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#ffffff'; crr(fx, -w / 2, -h / 2, w, h, 34); fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.font = '800 46px B'; fx.fillStyle = '#ffffff'; fx.fillText('FRÍO-ÓMETRO', 0, -h / 2 + 50);
+  const cy = 72, r = 140, a0 = Math.PI, a1 = Math.PI * 2;
+  [[0, 0.34, '#ff8a3d'], [0.34, 0.66, '#ffd21a'], [0.66, 1, '#4fd3ff']].forEach(([a, b, c]) => { fx.beginPath(); fx.arc(0, cy, r * 0.84, a0 + (a1 - a0) * a, a0 + (a1 - a0) * b); fx.lineWidth = r * 0.22; fx.strokeStyle = c; fx.stroke(); });
+  fx.strokeStyle = '#ffffff'; fx.lineWidth = 4; for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, r0 = r * 0.6, r1 = r * (i % 5 ? 0.67 : 0.71); fx.beginPath(); fx.moveTo(Math.cos(a) * r0, cy + Math.sin(a) * r0); fx.lineTo(Math.cos(a) * r1, cy + Math.sin(a) * r1); fx.stroke(); }
+  sunIcon(-r * 1.0, cy + 34, 24, '#ffb02e'); snowflake(r * 1.0, cy + 34, 22, '#7fe3ff');
+  const a = a0 + (a1 - a0) * clamp(v, -0.04, 1.05); fx.save(); fx.translate(0, cy); fx.rotate(a); fx.beginPath(); fx.moveTo(-r * 0.12, -r * 0.06); fx.lineTo(r * 0.8, 0); fx.lineTo(-r * 0.12, r * 0.06); fx.closePath(); fx.fillStyle = '#ff3d5e'; fx.fill(); fx.lineWidth = 3; fx.strokeStyle = '#ffffff'; fx.stroke(); fx.restore();
+  fx.beginPath(); fx.arc(0, cy, r * 0.11, 0, 7); fx.fillStyle = '#ffffff'; fx.fill();
+  const pc = Math.round(clamp(v, 0, 1) * 100); fx.font = '800 58px B'; fx.fillStyle = v > 0.5 ? '#7fe3ff' : '#ffb347'; fx.fillText(`FRÍO: ${pc} %`, 0, h / 2 - 50);
+  if (cold) { fx.fillStyle = '#e8f6ff'; for (let i = 0; i < 9; i++) { const ix = -w / 2 + 40 + i * (w - 80) / 8, il = 18 + 22 * rnd(i + 3); fx.beginPath(); fx.moveTo(ix - 10, -h / 2 + 4); fx.lineTo(ix + 10, -h / 2 + 4); fx.lineTo(ix, -h / 2 + 4 + il); fx.closePath(); fx.fill(); } }
+  fx.restore();
+}
+function pop(t, t0, x, y, text, {size = 92, fill = '#ffffff', burst = '#ff4f8b', dur = 0.5, rot = -0.12} = {}) { const q = t - t0; if (q < 0 || q > dur) return; const s = easeOutBack(clamp(q / 0.12)) * clamp((dur - q) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(text).width;
+  fx.beginPath(); const n = 12; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? 0.62 : 0.9; fx.lineTo(Math.cos(a) * (w * 0.5 + 40) * r * 1.25, Math.sin(a) * (size * 0.9) * r * 1.25); } fx.closePath();
+  fx.fillStyle = burst; fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#1a1a2e'; fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = 14; fx.strokeText(text, 0, 6); fx.fillStyle = fill; fx.fillText(text, 0, 6); fx.restore(); }
+// yellow "discovery" rays around the head (upper arc only)
+function rays(t, t0, a) { const q = t - t0; if (q < 0) return; const hp = headW(a, 0.04), [x, y] = proj(hp), [, yt] = proj(hp.clone().add(v3(0, HR, 0))); const r = Math.abs(y - yt) * 1.3, s = easeOutBack(clamp(q / 0.2));
+  fx.save(); fx.translate(x, y); fx.lineCap = 'round';
+  for (let i = 0; i < 12; i++) { const ang = -Math.PI * 1.08 + i * Math.PI * 1.16 / 11, len = (62 + 24 * Math.sin(t * 16 + i * 1.7)) * s, r0 = r + 14 + 12 * Math.sin(t * 9 + i);
+    if (Math.abs(ang + Math.PI / 2) < 0.16) continue;
+    fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 21; fx.beginPath(); fx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0); fx.lineTo(Math.cos(ang) * (r0 + len), Math.sin(ang) * (r0 + len)); fx.stroke();
+    fx.strokeStyle = '#ffd21a'; fx.lineWidth = 13; fx.stroke(); }
+  fx.restore(); }
+// CTA lower (the beanie fills the usual y 560 band)
+function cta(t, t0, t1, text, y) { if (t < t0 || t > t1) return; const p = clamp((t - t0) / 0.25), s = easeOutBack(p) * clamp((t1 - t) / 0.15);
+  fx.save(); fx.translate(W / 2, y); fx.scale(s, s); fx.font = '800 50px B'; const w = fx.measureText(text).width + 130;
+  fx.fillStyle = '#ff3d6e'; fx.strokeStyle = '#fff'; fx.lineWidth = 6; fx.beginPath(); fx.roundRect(-w / 2, -52, w, 104, 52); fx.fill(); fx.stroke();
+  fx.fillStyle = '#fff'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('➤  ' + text, 0, 2); fx.restore(); }
+// split screen: left half (snow) slides in, white divider, big «>» badge, «FRÍO > CALOR» pill
+function split(t) {
+  const k = clamp((t - SH5) / 0.12), xo = -W / 2 * (1 - easeOutBack(k));
+  fx.save(); fx.filter = 'saturate(1.22) contrast(1.07)'; fx.drawImage(SPL, xo, 0); fx.restore();
+  const xd = W / 2 + xo; fx.fillStyle = '#ffffff'; fx.fillRect(xd - 9, 0, 18, H); fx.fillStyle = '#171a45'; fx.fillRect(xd - 13, 0, 4, H); fx.fillRect(xd + 9, 0, 4, H);
+  // temperatures on each half (low, under the bodies)
+  const tp = clamp((t - SH5 - 0.05) / 0.15);
+  if (tp > 0) [[W / 4, '-5 °C', '#7fe3ff'], [W * 3 / 4, '35 °C', '#ffb347']].forEach(([x, txt, c]) => { fx.save(); fx.translate(x, 1200); fx.scale(easeOutBack(tp), easeOutBack(tp)); fx.font = '800 64px B'; const w = fx.measureText(txt).width + 60;
+    fx.fillStyle = '#171a45'; crr(fx, -w / 2, -48, w, 96, 48); fx.fill(); fx.lineWidth = 6; fx.strokeStyle = '#ffffff'; crr(fx, -w / 2, -48, w, 96, 48); fx.stroke(); fx.fillStyle = c; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(txt, 0, 4); fx.restore(); });
+  // the «>» badge
+  const q = t - T_GT; if (q >= 0) { const s = 2.2 - 1.2 * easeOutBack(clamp(q / 0.16)); fx.save(); fx.translate(W / 2, 1000); fx.rotate(-0.06); fx.scale(s, s); fx.globalAlpha = clamp(q / 0.08);
+    fx.beginPath(); fx.arc(0, 0, 92, 0, 7); fx.fillStyle = '#ffd21a'; fx.fill(); fx.lineWidth = 11; fx.strokeStyle = '#171a45'; fx.stroke();
+    fx.strokeStyle = '#171a45'; fx.lineWidth = 26; fx.lineCap = 'round'; fx.lineJoin = 'round'; fx.beginPath(); fx.moveTo(-26, -42); fx.lineTo(30, 0); fx.lineTo(-26, 42); fx.stroke(); fx.restore(); }
+  // the pill
+  const pq = t - T_PILL; if (pq >= 0) { const s = easeOutBack(clamp(pq / 0.2)); fx.save(); fx.translate(W / 2, 1400); fx.rotate(-0.03); fx.scale(s, s); fx.font = '800 76px B';
+    const parts = [['FRÍO ', '#7fe3ff'], ['> ', '#ffd21a'], ['CALOR', '#ffb347']], tw = parts.reduce((a, [s2]) => a + fx.measureText(s2).width, 0), w = tw + 90;
+    fx.fillStyle = 'rgba(8,6,30,.45)'; crr(fx, -w / 2 + 8, -62 + 12, w, 124, 62); fx.fill(); fx.fillStyle = '#171a45'; crr(fx, -w / 2, -62, w, 124, 62); fx.fill(); fx.lineWidth = 8; fx.strokeStyle = '#ffffff'; crr(fx, -w / 2, -62, w, 124, 62); fx.stroke();
+    let xx = -tw / 2; fx.textAlign = 'left'; fx.textBaseline = 'middle'; parts.forEach(([s2, c]) => { fx.fillStyle = c; fx.fillText(s2, xx, 5); xx += fx.measureText(s2).width; }); fx.restore(); }
+}
+function overlays(t) {
+  if (shot === 5) { split(t); topShade(); return; }
+  topShade();
+  if (shot === 1) cornerFx(FROSTC, 0.32);
+  if (shot === 2) { cornerFx(FROSTC, 0.42); frioGauge(t, 760, 1255, 0.9, SH2 + 0.02); }
+  if (shot === 3) { cornerFx(FROSTC, 0.7 + 0.15 * smooth(SH3, SH4, t)); const [nx, ny] = proj(A.head.localToWorld(v3(0, CY - 0.05, HR * 1.1))); pop(t, T_TINK, nx + 250, ny + 170, '¡TINC!', {size: 64, burst: '#7fe3ff', fill: '#ffffff', dur: 0.36, rot: 0.12}); }
+  if (shot === 4) { cornerFx(HEATC, 0.55); heatLines(t); frioGauge(t, 250, 1265, 0.72, SH4 - 1); }
+  if (shot === 6) { cornerFx(FROSTC, 0.4); rays(t, SH6, A); cta(t, CTA0, RE - 0.02, 'Sígueme para más datos raros', 1450); }
+  whip(t - SH2, 1, 0.3); whip(t - SH4, -1, 0.6); whip(t - SH6, 1, 0.35);
+}
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t, false); fx.clearRect(0, 0, W, H); draw(t, true); };
+const U = t => t >= RE ? (t - RE) * 0.4 : t;
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(U(t), e), labeler: L, draw: t => draw2(U(t)),
+  after: t => { overlays(U(t)); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.2},
+  // beds: documentary pizzicato all along; icy wind on the snow shots (<= 0.1 in the first second)
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.08, trim: END, fadeOut: [END - 0.45, 0.45]},
+  {f: 'sfx/wind.mp3', t: 0.0, v: 0.1, trim: SH4 + 0.05, fadeOut: [SH4 - 0.2, 0.25]},
+  {f: 'sfx/wind.mp3', t: SH5, v: 0.08, skip: 2.5, trim: END - SH5, fadeOut: [END - SH5 - 0.3, 0.3]},
+  // chattering teeth (hook <= 0.12; under "más frío" <= 0.2)
+  {f: 'sfx/chatter.mp3', t: 0.0, v: 0.11, skip: 0.3, trim: SH2 - 0.05, fadeOut: [SH2 - 0.25, 0.2]},
+  {f: 'sfx/chatter.mp3', t: SH3, v: 0.18, skip: 0.5, trim: SH4 - SH3, fadeOut: [SH4 - SH3 - 0.12, 0.12]},
+  // needle slams to 100 % in the pause after "frío..."
+  {f: 'sfx/boing.mp3', t: T_SLAM - 0.05, v: 0.42, trim: 0.45, fadeOut: [0.25, 0.2]},
+  // icicle tink (quiet file)
+  {f: 'sfx/tink.mp3', t: T_TINK - 0.07, v: 1.0},
+  // whip to the beach, waves + gull, sizzle, needle drops
+  {f: 'sfx/whoosh.mp3', t: SH4 - 0.29, v: 0.22},
+  {f: 'sfx/waves.mp3', t: SH4, v: 0.065, trim: SH6 - SH4, fadeOut: [SH6 - SH4 - 0.2, 0.2]},
+  {f: 'sfx/sizzle.mp3', t: SH4 + 0.02, v: 1.0, trim: 1.1, fadeOut: [0.8, 0.3]},
+  {f: 'sfx/drop.mp3', t: T_DROP, v: 0.06, trim: 0.45, fadeOut: [0.25, 0.2]},
+  // the gap: split slam «>», pill pop, then the discovery sting
+  {f: 'sfx/whoosh.mp3', t: SH5 - 0.25, v: 0.2, trim: 0.5},
+  {f: 'sfx/slam.mp3', t: T_GT - 0.02, v: 0.45},
+  {f: 'sfx/pop.mp3', t: T_PILL - 0.02, v: 0.35},
+  {f: 'sfx/sting.mp3', t: SH6 - 0.02, v: 0.4, fadeOut: [0.22, 0.4]},
+  // loop: back to the shivering hook
+  {f: 'sfx/chatter.mp3', t: RE, v: 0.1, skip: 0.3, trim: END - RE, fadeOut: [END - RE - 0.1, 0.1]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
