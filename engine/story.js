@@ -41,6 +41,24 @@ import { fbm, noise1 } from './life.js';
 //   window.probe(t, { post }) -> { t, shot, actors: [{ name, x, y, r, onScreen }], cap: { y, box, text }, cards: [{ id, box }], cam }
 //   window.shotList() -> [{ t0, t1, name, whip, cuts: [internal cut times] }]
 //   URL debug flags: &contact=0 (no contact shadows, for A/B), &bokeh=dense (dense DOF at q 0.6667 too), &twopass=1.
+//
+// MOTOR 2 ("@motor: 2" in the script, or story.motor / cine.motor = 2). Without it everything is exactly motor 1
+// (scripts/motor_check.sh proves old stories render pixel-identical). With it:
+//   - temporal window: every frame is posed at t-4..t+4 frames (engine/motor2.js); 1-2 frame jumps of characters/actors
+//     (pose envelopes, snaps) become short S-curves, expression switches cross-fade the face (k) with a take (brow pop,
+//     head dip, blink) centred on the switch, head turns blink, dangles follow body acceleration. Opt-outs:
+//     cine.window = false (off), cine.smooth = { k, sigma, pos, rot, ... } (tuning), cine.snapOK = true (keep 2-frame
+//     snaps), def.smooth = false (a shot keeps its hard snaps), c.keep(obj|character) (one object keeps them), &window=0.
+//   - face (character.js _drawFace2): parametric eyes/lids/brows/mouth that morph between expressions, catchlights, lids
+//     that follow the gaze, cheeks and dimples on smiles. Body follows the voice (phrase postures, beats on stresses,
+//     nods, shrugs, lean); life: { voiceBody: false } turns it off for one character.
+//   - camera: organic operator noise (fbm), c.shake = a real 8-14 Hz jolt, c.hit(t0, amp) for an impact, a gaussian
+//     path smoothing (cine.camSmooth / def.camSmooth = false to keep a locked or snapped move) and true motion blur from
+//     the camera rotation (180-degree shutter).
+//   - cuts: {cam:x!} whip, {cam:x~} cut in motion (the pan carries over the cut), {cam:x^} push-through (zoom in out of
+//     the shot and into the next), {cam:x|} a foreground pillar wipes the frame. audio_story.py gives ~ ^ | their sound.
+//   - tts.mjs: the voice starts 0.05 s in (@lead), silences trimmed by punctuation (@tighten: 0 = off); captions appear
+//     2 frames before their word; qa.py warns about rhythm, the hook shot and repeated transitions.
 
 const qs = new URLSearchParams(location.search);
 const BUILD = qs.get('build') || 'build/emus';

@@ -31,6 +31,27 @@ vídeo ya montado: `PHASE=qa scripts/make.sh videos/demo.txt`.
 Fotogramas sueltos para revisar: `node scripts/render.mjs build/demo --stills 1.5,9.6,21 --outdir /tmp/stills`.
 Vista previa en tiempo real: sirve la carpeta y abre `engine/index.html?build=build/demo&play=1` (clic para empezar).
 
+## Motor 2 (vídeos nuevos)
+
+Se activa con `@motor: 2` en el guion (o `motor: 2` en la historia / `cine`). Sin esa línea todo es el motor 1 y
+los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` lo comprueba contra un commit base:
+`STORIES="ironman dientes padre rugido" scripts/motor_check.sh 14501ad`).
+
+- **Animación**: ventana temporal de ±4 fotogramas; los saltos de pose de 1-2 fotogramas pasan a curvas cortas,
+  los cambios de expresión se funden (con gesto de reacción) y la cara es paramétrica (brillos en los ojos, párpados
+  que siguen la mirada, mejillas al sonreír). El cuerpo sigue la voz (posturas por frase, golpes en las sílabas
+  fuertes). Para conservar un golpe seco a propósito: `def.smooth = false` en el plano, `c.keep(objeto)` o
+  `cine.snapOK = true`; `life: { voiceBody: false }` para un personaje.
+- **Cámara**: pulso de operador orgánico, `c.shake` como sacudida real, `c.hit(t, fuerza)` para impactos,
+  recorrido suavizado (`def.camSmooth = false` para un movimiento bloqueado) y desenfoque de movimiento real.
+- **Cortes**: `{cam:x!}` barrido, `{cam:x~}` corte en movimiento, `{cam:x^}` empuje a través, `{cam:x|}` pase de
+  primer término; cada uno con su sonido en `audio_story.py`.
+- **Voz y ritmo**: `tts.mjs` empieza la voz a 0,05 s (`@lead`) y recorta los silencios según la puntuación
+  (`@tighten: 0` lo desactiva); los subtítulos salen 2 fotogramas antes de la palabra.
+- **QA**: `qa.py` avisa de ritmo monótono, primer plano largo, exceso de barridos y transiciones repetidas.
+
+Coste: unos 5 ms más de lógica por fotograma (la ventana posa la escena 9 veces); el render completo sube un 10-25 %.
+
 ## Escribir un guion
 
 ```text

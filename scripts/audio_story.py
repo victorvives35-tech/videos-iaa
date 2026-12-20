@@ -62,9 +62,14 @@ tt = np.arange(N) / SR
 # ---------------------------------------------------------------- timeline helpers
 cams = [c for c in cues if c["name"] == "cam"]
 SHOTS = []
+MOTOR = int(_num(tl["settings"].get("motor"), 1))
 for i, c in enumerate(cams):
     SHOTS.append({"name": str(c["arg"]).rstrip("!"), "t0": 0.0 if i == 0 else c["t"],
                   "t1": cams[i + 1]["t"] if i + 1 < len(cams) else DUR, "whip": str(c["arg"]).endswith("!")})
+    if MOTOR >= 2:  # motor 2 cut suffixes: ! whip, ~ cut in motion, ^ push-through, | foreground pass
+        a = str(c["arg"])
+        tr = a[-1] if a[-1:] in "!~^|" and len(a) > 1 else ""
+        SHOTS[-1].update(name=a[:-1] if tr else a, trans=tr)
 
 
 def shot(name):
@@ -583,6 +588,33 @@ def whoosh_all(buf):
                 _WHOOSH2.append(load("whoosh", stereo=True))
             k += 1
             place(buf, vary(_WHOOSH2[0], ("whoosh", k)), s["t0"] - 0.12, 0.5, pan=0.5 if k % 2 else -0.5)
+    if MOTOR >= 2:
+        trans_sounds(buf)
+
+
+def _air(dur, lo, hi, key, attack=0.5):
+    """a seeded band of air: rises to its peak at attack*dur and dies away (never touches the global rng)"""
+    n = int(dur * SR)
+    u = np.arange(n) / n
+    env = np.where(u < attack, (u / attack) ** 2, np.exp(-(u - attack) / (1 - attack) * 4))
+    return norm(filt(seeded("air", key).standard_normal(n), lo=lo, hi=hi) * env)
+
+
+def trans_sounds(buf):
+    """motor 2: each kind of cut has its own sound, centred on the movement the picture makes (the engine's transAt):
+    ~ a short soft swish carried across the cut, ^ a rising rush that peaks on the cut, | a low 'whum' as the pillar
+    passes the lens. Quiet (the voice_priority mixer keeps them under the voice) and panned with the movement"""
+    for k, s in enumerate(SHOTS):
+        tr, t0 = s.get("trans", ""), s["t0"]
+        if not tr or tr == "!" or t0 < 0.3:
+            continue
+        pan = 0.35 if k % 2 else -0.35
+        if tr == "~":
+            place(buf, _air(0.34, 900, 5000, ("~", k), 0.45), t0 - 0.15, 0.22, pan=pan)
+        elif tr == "^":
+            place(buf, _air(0.42, 400, 7000, ("^", k), 0.8), t0 - 0.34, 0.3)
+        elif tr == "|":
+            place(buf, _air(0.44, 120, 1400, ("|", k), 0.5), t0 - 0.22, 0.34, pan=pan)
 
 
 # ---------------------------------------------------------------- dynamics helpers (any score, any mix level)

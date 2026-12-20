@@ -101,6 +101,9 @@ export class Timeline {
       this.visemes[i] = acc / w;
     }
     this.captions = buildCaptions(this.words);
+    // motor 2: each caption chunk appears 2 frames before its first word is heard (the eye reads a beat ahead of the ear;
+    // on the exact frame it looks late) and leaves 2 frames earlier, so the chunks keep their order and their gaps
+    if (+(raw.settings?.motor || 1) >= 2) for (const c of this.captions) { c.start -= 0.067; c.until -= 0.067; }
   }
 
   _toggle(on, off, init) {

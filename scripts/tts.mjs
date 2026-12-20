@@ -53,7 +53,7 @@ const DRY = process.argv.includes('--dry');
 if (!src || !out) { console.error('usage: node scripts/tts.mjs <script.txt> <build-dir>'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });
 
-const LEAD = 0.15;  // seconds before the first word: start talking right away
+let LEAD = 0.15;    // seconds before the first word: start talking right away (motor 2: 0.05, or @lead)
 const TAIL = 1.6;   // seconds after the last word (final beat)
 
 // ---------- parse ----------
@@ -67,6 +67,9 @@ for (const line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
   if (m) { settings[m[1]] = isNaN(+m[2]) ? m[2] : +m[2]; continue; }
   body.push(l);
 }
+// @motor: 2 -> the voice starts with the picture and the silences the voice model leaves are tightened (below)
+const MOTOR = Math.max(1, +(settings.motor || 1) || 1);
+if (MOTOR >= 2) LEAD = typeof settings.lead === 'number' ? settings.lead : 0.05;
 const rawText = body.join(' ');
 let clean = '';      // what is said and captioned
 let ttsText = '';    // what is sent to the voice model (clean + [tags])
@@ -175,6 +178,48 @@ const pauses = cues.filter((c) => c.name === 'pause').map((c) => {
   if (dur < 0 && next && cut - dur > next.start) throw new Error(`pause ${dur}: there are only ${(next.start - cut).toFixed(2)} s to cut before "${next.text}"`);
   return { ...c, dur, cut, prevEnd: prev ? prev.end : LEAD };
 }).sort((a, b) => a.cut - b.cut);
+if (MOTOR >= 2 && !DRY && settings.tighten !== 0 && settings.tighten !== 'no') {
+  pauses.push(...tightenCuts());
+  pauses.sort((a, b) => a.cut - b.cut);
+}
+// motor 2: the silence between two words is trimmed to what its punctuation asks for (comma 0.14 s, colon 0.22, full stop
+// 0.26, ellipsis 0.40, none 0.07), only inside the longest really silent run of the gap (the word tails and the breaths stay,
+// 40 ms kept on each side) and never between words that already have a {pause}. The head silence goes too (the voice
+// starts with the picture). @tighten: 0 turns it off. They become negative pauses, spliced with 8 ms fades.
+function tightenCuts() {
+  const src = decodeVoice(path.join(out, 'voice.mp3')), fr = 441, nF = Math.floor(src.length / fr), rms = new Float32Array(nF);
+  for (let i = 0; i < nF; i++) { let e = 0; for (let k = i * fr; k < (i + 1) * fr; k++) e += src[k] * src[k]; rms[i] = Math.sqrt(e / fr); }
+  const srt = Float32Array.from(rms).sort(), quiet = (srt[Math.floor(nF * 0.95)] || 1e-3) * 0.02;   // -34 dB under loud speech
+  const fi = (t) => Math.round((t - LEAD) * 100), ti = (i) => i / 100 + LEAD;
+  const run = (a, b) => {   // the longest run of quiet 10 ms frames between timeline times a and b
+    let best = null, st = -1;
+    const i0 = Math.max(0, fi(a)), i1 = Math.min(nF, fi(b));
+    for (let i = i0; i <= i1; i++) {
+      const q = i < i1 && rms[i] < quiet;
+      if (q && st < 0) st = i;
+      if (!q && st >= 0) { if (!best || i - st > best[1] - best[0]) best = [st, i]; st = -1; }
+    }
+    return best && { t0: ti(best[0]), t1: ti(best[1]) };
+  };
+  const want = (w) => /(\.\.\.|…)[»"”)]*$/.test(w) ? 0.40 : /[.!?][»"”)]*$/.test(w) ? 0.26 : /[:;—][»"”)]*$/.test(w) ? 0.22 : /,[»"”)]*$/.test(w) ? 0.14 : 0.07;
+  const explicit = cues.filter((c) => c.name === 'pause').map((c) => c.pos), M = 0.04, cuts = [];
+  const add = (cut, amt, prev) => cuts.push({ name: 'pause', arg: null, pos: -1, k: -1, off: 0, dur: -amt, cut, prevEnd: prev ? prev.end : LEAD, auto: true });
+  if (words.length && !explicit.some((p) => p <= words[0].i0)) {
+    const r = run(LEAD, words[0].start + 0.02);
+    if (r && r.t0 <= LEAD + 0.011 && r.t1 - M - LEAD > 0.03) add(LEAD, r.t1 - M - LEAD, null);
+  }
+  for (let i = 0; i + 1 < words.length; i++) {
+    const a = words[i], b = words[i + 1];
+    if (explicit.some((p) => p >= a.i1 && p <= b.i0) || b.start - a.end < want(a.text) + 0.06) continue;
+    const r = run(a.end - 0.05, b.start + 0.05);
+    if (!r) continue;
+    const t0 = r.t0 + M, t1 = r.t1 - M, amt = Math.min(r.t1 - r.t0 - want(a.text), t1 - t0);
+    if (amt >= 0.05) add(t0 + (t1 - t0 - amt) / 2, amt, a);
+  }
+  const tot = cuts.reduce((x, c) => x - c.dur, 0);
+  console.log(`tts: motor 2, lead ${LEAD}s, ${cuts.length} silences tightened (-${tot.toFixed(2)} s)`);
+  return cuts;
+}
 const shift = (t) => t + pauses.reduce((acc, p) => acc + (t >= p.cut ? p.dur : 0), 0);
 if (pauses.length) {
   chars = chars.map((ch) => ({ ...ch, start: shift(ch.start), end: shift(ch.end) }));
@@ -188,7 +233,15 @@ function writeVoiceWithPauses() {
   const parts = []; let from = 0;
   for (const p of pauses) {
     const at = Math.max(from, Math.min(src.length, Math.round((p.cut - LEAD) * 44100)));
-    if (p.dur < 0) { parts.push(src.subarray(from, at)); from = Math.min(src.length, at + Math.round(-p.dur * 44100)); continue; }
+    if (p.dur < 0) {
+      parts.push(src.subarray(from, at)); from = Math.min(src.length, at + Math.round(-p.dur * 44100));
+      if (MOTOR >= 2) {   // 8 ms fades on both sides of the splice: no click
+        const F = 353, A = parts.at(-1), B = src.subarray(from, Math.min(src.length, from + F));
+        for (let k = 0; k < Math.min(F, A.length); k++) A[A.length - 1 - k] *= k / F;
+        for (let k = 0; k < B.length; k++) B[k] *= k / F;
+      }
+      continue;
+    }
     parts.push(src.subarray(from, at), new Float32Array(Math.round(p.dur * 44100)));
     from = at;
   }

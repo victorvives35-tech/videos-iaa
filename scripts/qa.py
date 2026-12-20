@@ -80,7 +80,10 @@ if str(tl.get("settings", {}).get("format", "")) == "16:9":  # "@format: 16:9" =
 words, DUR = tl["words"], tl["duration"]
 FPS = 30
 cams = [c for c in tl["cues"] if c["name"] == "cam"]
-shots = [(str(c["arg"]).rstrip("!"), 0.0 if i == 0 else c["t"], cams[i + 1]["t"] if i + 1 < len(cams) else DUR) for i, c in enumerate(cams)]
+MOTOR = int(float(tl.get("settings", {}).get("motor", 1) or 1))
+_strip = (lambda a: a[:-1] if len(a) > 1 and a[-1] in "!~^|" else a) if MOTOR >= 2 else (lambda a: a.rstrip("!"))
+shots = [(_strip(str(c["arg"])), 0.0 if i == 0 else c["t"], cams[i + 1]["t"] if i + 1 < len(cams) else DUR) for i, c in enumerate(cams)]
+TRANS = [(str(c["arg"])[-1] if str(c["arg"])[-1:] in "!~^|" else "") for c in cams[1:]]  # the cut into each shot after the first
 if not shots:
     shots = [("todo", 0.0, DUR)]
 problems, warns, notes = [], [], []
@@ -137,6 +140,28 @@ for name, a, b in shots:
 lens = [b - a for _, a, b in shots]
 notes.append(f"{len(shots)} planos, media {np.mean(lens):.2f} s, máx {max(lens):.2f} s; duración {DUR:.1f} s")
 metrics["planos"] = {"n": len(shots), "media_s": round(float(np.mean(lens)), 3), "max_s": round(float(max(lens)), 3)}
+# editing (warnings only, from the timeline): rhythm, the hook shot, transitions
+if len(lens) >= 6:
+    cv = float(np.std(lens) / max(1e-6, np.mean(lens)))
+    metrics["planos"]["cv"] = round(cv, 3)
+    if cv < 0.25:
+        flag("aviso", "RITMO", f"todos los planos duran casi lo mismo (variación {cv:.2f}): alterna planos cortos y largos según la frase")
+if shots and shots[0][2] - shots[0][1] > 3.2 and len(shots) > 1:
+    flag("aviso", "GANCHO", f"el primer plano dura {shots[0][2] - shots[0][1]:.1f} s: en el gancho, un cambio de plano o de movimiento antes de ~2,5 s", 0.0, shots[0][2], shots[0][0])
+if TRANS:
+    wr = TRANS.count("!") / len(TRANS)
+    metrics["transiciones"] = {k or "corte": TRANS.count(k) for k in sorted(set(TRANS))}
+    if wr > 0.3 and len(TRANS) >= 6:
+        flag("aviso", "BARRIDOS", f"{TRANS.count('!')} de {len(TRANS)} cortes son barridos ({wr * 100:.0f} %): reservarlos para los saltos de lugar o de tiempo" + ("; hay ~ ^ | en el motor 2" if MOTOR >= 2 else ""))
+    k = 0
+    for i, tr in enumerate(TRANS + [None]):
+        if i < len(TRANS) and tr and i and tr == TRANS[i - 1]:
+            k += 1
+            continue
+        if k >= 3:
+            a = shots[i - k][1]
+            flag("aviso", "TRANS", f"{k + 1} transiciones «{TRANS[i - 1]}» seguidas: varía (corte seco, en movimiento...)", a, shots[i][1] if i < len(shots) else DUR)
+        k = 0
 buses = np.load(f"{build}/buses.npz") if os.path.exists(f"{build}/buses.npz") else None
 BSR = int(buses["sr"]) if buses is not None and "sr" in buses.files else 44100  # the mixer's internal rate
 gaps = [(w["start"] - p["end"], p["text"], p["end"]) for p, w in zip(words, words[1:]) if w["start"] - p["end"] > TH["pausa_max_s"]]
