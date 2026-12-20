@@ -1,0 +1,21 @@
+[
+ {
+  "v": "harry",
+  "text": "[excited] Si tienes un gemelo y te atropella el tranvía veintiocho de Lisboa, hay un cincuenta por ciento de probabilidades de que te mueras,",
+  "at": 0.2,
+  "tempo": 1.12
+ },
+ {
+  "v": "harry",
+  "text": "[whispers] porque el conductor no sabe cuál de los dos eres.",
+  "gap": -0.17,
+  "tempo": 1.08,
+  "vol": 1.5
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Así que vuelve a por el otro.",
+  "gap": 0.25,
+  "tempo": 1.0
+ }
+]
