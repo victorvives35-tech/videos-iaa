@@ -635,7 +635,7 @@ def trans_sounds(buf):
         elif tr == "^":
             place(buf, _air(0.42, 400, 7000, ("^", k), 0.8), t0 - 0.34, 0.3)
         elif tr == "|":
-            place(buf, _air(0.44, 120, 1400, ("|", k), 0.5), t0 - 0.22, 0.34, pan=pan)
+            place(buf, _air(0.32, 120, 1400, ("|", k), 0.5), t0 - 0.16, 0.34, pan=pan)
 
 
 # ---------------------------------------------------------------- dynamics helpers (any score, any mix level)

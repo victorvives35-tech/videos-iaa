@@ -61,7 +61,7 @@ import { fbm, noise1 } from './life.js';
 //     stays sharp; capped at 0.03 uv inside a shot, 0.085 around ! ~ ^; def.motionBlur = cap | false for one shot,
 //     cine.motionBlur = false for the story; ?veldebug=1 shows it).
 //   - cuts: {cam:x!} whip, {cam:x~} cut in motion (the pan carries over the cut), {cam:x^} push-through (zoom in out of
-//     the shot and into the next), {cam:x|} a foreground pillar wipes the frame. audio_story.py gives ~ ^ | their sound.
+//     the shot and into the next), {cam:x|} a foreground post wipes the frame. audio_story.py gives ~ ^ | their sound.
 //   - light: a hard-edged toon rim (fresnel) on characters and actors towards the set's rim light (cine.rim = false |
 //     strength), and in close shots a key within 32 degrees of the lens is swung to 32 degrees (cine.keyCheat = false).
 //   - start and end: the hook's title card is on screen and moving from frame 0, a punch-in from 0 to 0.5 s
@@ -952,8 +952,9 @@ function poseWindow(t, seg) {
 
 // ---------- motor 2 camera: organic hand-held (fbm, never periodic), c.shake / c.hit as a real jolt, transitions ----------
 // the transition offsets at t: '!' whip (the old yaw profile), '~' cut in motion (a short pan + slide that carries its speed
-// across the cut), '^' push-through (zoom in on the way out, still zooming in on the way in), '|' a dark foreground pass
+// across the cut), '^' push-through (zoom in on the way out, still zooming in on the way in), '|' a foreground post passes
 const INTRO = cine.intro !== false, BUTTON = cine.button !== false;
+const WIPE_T = 0.16, WIPE_W = 1.06; // '|': the post crosses the frame in +-0.16 s and is 6 % wider than it
 const LASTW = tl.words && tl.words.length ? tl.words[tl.words.length - 1].end : tl.duration;
 function transAt(t) {
   const o = { yaw: 0, slide: 0, push: 0, fovK: 1, wipe: null };
@@ -974,7 +975,7 @@ function transAt(t) {
       if (before > 0 && before < 0.18) { const k = 1 - before / 0.18; o.push += k * k; o.fovK *= 1 - 0.28 * k * k; }
       if (after >= 0 && after < 0.34) { const k = 1 - after / 0.34; o.fovK *= 1 + 0.3 * k * k * k; }
     } else if (s.trans === '|') {
-      if (before > -0.22 && before < 0.22) o.wipe = { x: -s.dir * (t - s.t0) / 0.22 };
+      if (before > -WIPE_T && before < WIPE_T) o.wipe = { x: -s.dir * (t - s.t0) / WIPE_T, s };
     }
   }
   return o;
@@ -1001,35 +1002,70 @@ function applyCam2(raw, t, seg, c) {
   updateWipe(T.wipe, dist);
   return { cam: { pos, look, fov: camera.fov, roll: raw.roll }, w: { yaw: T.yaw, blur: 0, fovK: T.fovK } };
 }
-// '|': a foreground pillar crossing the frame in camera space (rounded shading with a rim light, soft edges, tinted with
-// the set's own colour, then blurred by the DOF). It is a bit wider than the frame, so the cut hides behind it, but it is
-// never flat or black: it reads as something passing in front of the lens
+// '|': a foreground post crossing the frame in camera space, like a door jamb passing close to the lens: a painted wooden
+// moulding (ink outlines, a bevel in shadow, a grooved face with grain, a lit bevel and a thin edge of the set's rim light
+// on its trailing side), in the colours of the shot it leaves (the same through the whole pass, never a colour switch on
+// the cut), blurred by the DOF like the rest of the frame. It is only 6 % wider than the frame and crosses it in 0.32 s:
+// the old shot leaves on one side and the new one comes in on the other, the cut hides behind it and the frame is never
+// covered from edge to edge for more than a frame
 let WIPE = null;
-function wipeTexture() {
-  const W = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = 4;
-  const g = cv.getContext('2d'), im = g.createImageData(W, 4);
+const wipeTex = new Map();
+function wipeTexture(face, light) {
+  const key = face.getHexString() + light.getHexString();
+  if (wipeTex.has(key)) return wipeTex.get(key);
+  const W = 512, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), im = g.createImageData(W, H);
+  const F = face, mix = (c, k) => [c.r * k, c.g * k, c.b * k], lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const L = [light.r, light.g, light.b];
   for (let x = 0; x < W; x++) {
-    const u = x / (W - 1) * 2 - 1, n = Math.sqrt(Math.max(0, 1 - u * u));      // cylinder normal facing the lens
-    const lam = 0.38 + 0.5 * Math.max(0, n * 0.8 - u * 0.45) + 0.55 * Math.pow(Math.max(0, u - 0.62) / 0.38, 2.2);
-    const a = Math.min(1, (1 - Math.abs(u)) / 0.1);
-    const v = Math.round(255 * Math.min(1, lam));
-    for (let y = 0; y < 4; y++) { const k = (y * W + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = Math.round(255 * a); }
+    const u = (x + 0.5) / W * 2 - 1, au = Math.abs(u);
+    // the profile across the post (u: -1 left .. 1 right, the trailing side with the light on the right)
+    let col, wood = 0;
+    if (au > 0.92) col = mix(F, 0.2);                                   // ink outline on both edges
+    else if (u < -0.74) col = mix(F, 0.55);                             // bevel in shadow
+    else if (u < -0.71) col = mix(F, 0.3);                              // groove
+    else if (u < 0.36) { col = mix(F, 1); wood = 1; }                   // the face
+    else if (u < 0.39) col = mix(F, 0.32);                              // groove
+    else if (u < 0.72) { col = mix(F, 1.2); wood = 0.7; }               // lit bevel
+    else if (u < 0.84) col = lerp3(mix(F, 1.25), L, 0.8);               // the edge of light
+    else col = mix(F, 0.7);                                             // falloff to the outline
+    const a = Math.min(1, (1 - au) / 0.035);                            // a soft 2 % edge (the DOF and the motion do the rest)
+    for (let y = 0; y < H; y++) {
+      // vertical grain: long streaks that wander a little along the post
+      const gr = wood ? wood * (0.05 * Math.sin(x * 0.37 + 2.2 * Math.sin(y * 0.011 + x * 0.043)) + 0.03 * Math.sin(x * 1.31 + 1.4 * Math.sin(y * 0.023 + x * 0.11))) : 0;
+      const k = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) im.data[k + c] = Math.round(255 * Math.max(0, Math.min(1, col[c] * (1 + gr))));
+      im.data[k + 3] = Math.round(255 * a);
+    }
   }
   g.putImageData(im, 0, 0);
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  wipeTex.set(key, tx); return tx;
+}
+// the post's colours for the transition into segment s: the set of the shot it leaves
+function wipeLook(s) {
+  if (s._wipe) return s._wipe;
+  const prev = segs[s.idx - 1] || s;
+  let name = prev.def.set;
+  try { if (typeof name === 'function') name = name(makeC(Math.max(prev.t0, s.t0 - 1 / 60), prev)); } catch (e) { name = curSet; }
+  const env = (story.sets[name] || {}).env || {};
+  const face = new THREE.Color(env.fog ? env.fog[0] : (env.bg || '#8a6a50')).lerp(new THREE.Color('#5a3a26'), 0.55).multiplyScalar(0.9);
+  const light = new THREE.Color(env.rim ? env.rim[0] : '#ffd2a0').lerp(new THREE.Color('#ffffff'), 0.3);
+  return (s._wipe = { tex: wipeTexture(face, light) });
 }
 function updateWipe(wp, dist) {
   if (!wp) { if (WIPE) WIPE.visible = false; return; }
   if (!WIPE) {
-    WIPE = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: wipeTexture(), transparent: true, fog: false, depthTest: false, depthWrite: false, toneMapped: false }));
+    WIPE = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, fog: false, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     WIPE.renderOrder = 999; WIPE.frustumCulled = false; WIPE.userData.noProbe = true; scene.add(WIPE);
   }
-  const base = new THREE.Color(curEnv.fog ? curEnv.fog[0] : (curEnv.bg || '#8a6a50')), warm = new THREE.Color('#5a3a26');
-  WIPE.material.color.copy(base).lerp(warm, 0.6).multiplyScalar(0.8);
+  const look = wipeLook(wp.s);
+  if (WIPE.material.map !== look.tex) { WIPE.material.map = look.tex; WIPE.material.needsUpdate = true; }
   const depth = 0.45, hh = depth * Math.tan(camera.fov * Math.PI / 360), fw = 2 * hh * camera.aspect;
   WIPE.visible = true; WIPE.quaternion.copy(camera.quaternion);
   camera.getWorldDirection(_cf); WIPE.position.copy(camera.position).addScaledVector(_cf, depth);
-  WIPE.scale.set(fw * 1.25, hh * 2.4, 1); WIPE.translateX(wp.x * fw * 1.3);
+  // mirrored when it moves right, so the light stays on its trailing edge; at |x| = 1 it is just out of the frame
+  WIPE.scale.set(fw * WIPE_W * (wp.s.dir < 0 ? -1 : 1), hh * 2.4, 1); WIPE.translateX(wp.x * fw * (0.5 + WIPE_W / 2 + 0.01));
   WIPE.updateMatrixWorld(true);
 }
 // the motion-blur cap at t: 0.085 uv from just before a whip ('!'), a cut in motion ('~') or a push-through ('^') until

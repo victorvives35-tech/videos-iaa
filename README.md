@@ -50,7 +50,8 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   (`def.motionBlur = 0.015` o `false` en un plano que deba leerse durante un travelling rápido; `cine.motionBlur = false`
   lo quita en toda la historia; `--extra "&veldebug=1"` en `render.mjs` pinta el campo de velocidades).
 - **Cortes**: `{cam:x!}` barrido, `{cam:x~}` corte en movimiento, `{cam:x^}` empuje a través, `{cam:x|}` pase de
-  primer término; cada uno con su sonido en `audio_story.py`.
+  primer término (un poste de madera con aristas y borde de luz, un 6 % más ancho que el plano, que lo cruza en
+  0,32 s: el plano viejo sale por un lado y el nuevo entra por el otro); cada uno con su sonido en `audio_story.py`.
 - **Luz**: contorno de luz fresnel en personajes y actores hacia la luz de contorno del decorado (`cine.rim = false`
   o un número para la fuerza); en primeros planos, la luz principal que viene casi del eje de cámara se gira a 32°
   para dar volumen a la cara (`cine.keyCheat = false`); el giro se decide una vez por tramo de plano, con la cámara
