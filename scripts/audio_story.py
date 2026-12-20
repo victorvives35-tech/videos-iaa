@@ -12210,7 +12210,770 @@ def score_ironman():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre, "dientes": score_dientes, "ironman": score_ironman}
+# ---------------------------------------------------------------- volvere: «Terminator» (1984), the actor who was to be the hero
+# An 80s synth score of our own (pulse bass, glassy arpeggios with echo, a gated snare, cold pads) in straight 4/4 and in
+# A minor / C major: nothing of the film's music (no irregular metallic rhythm, no melody of it), no sounds from the films.
+VL_NIGHT = 0.77625  # 77.3 bpm, sixteenths at 0.194 s: the hook's hit (0.15) on a downbeat; "Pero acabas" (22.91) and "Y una
+                    # de ellas" (29.12) on downbeats two bars apart, "Quieres" (33.73) on the third beat of the fourth bar
+VL_LUNCH = 0.545    # 110.1 bpm: "Tú" (3.99) and "¡de la máquina!" (8.35) on downbeats; restarted on "Y el director" (12.29),
+                    # so "no deja de mirarte" (14.45) lands on the next, and on "Tú dices" (19.81): "no de malo" (21.98) next
+VL_TRI = 0.55125    # 108.8 bpm: "Y en Terminator 2" (52.25) and "¡de bueno!" (56.66) on downbeats, two bars apart
+VL_POP = 0.5        # 120 bpm: the TV special and the video store
+_VLC = {}
+
+
+def vl_osc(m, n, cut, shape="saw", det=(-7, 7), vib=0.0):
+    """detuned band-limited oscillators (saw: every harmonic, sq: the odd ones) through a 4th-order low-pass curve cut (Hz,
+    a number or one value per sample); vib > 0 adds a slow chorus (each voice drifting at its own rate)"""
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    top = min(11000.0, 4.5 * float(np.max(cut)))
+    for j, d in enumerate(det):
+        f0 = mtof(m) * 2 ** (d / 1200)
+        ph = 2 * np.pi * np.cumsum(f0 * (1 + vib * np.sin(2 * np.pi * (0.6 + 0.37 * j) * t + j))) / SR + 1.3 * j
+        for k in range(1, 120, 1 if shape == "saw" else 2):
+            if k * f0 > top:
+                break
+            out += np.sin(k * ph) / k / np.sqrt(1 + (k * f0 / cut) ** 4)
+    return out
+
+
+def vl_bass(m, dur):
+    """the pulse bass: two saws a few cents apart and a square under a snappy low-pass envelope (cached)"""
+    key = ("bass", m, round(dur, 4))
+    if key not in _VLC:
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        cut = 200 + 1700 * np.exp(-t * 26)
+        x = vl_osc(m, n, cut, "saw", (-5, 5)) + 0.7 * vl_osc(m, n, cut, "sq", (0,))
+        _VLC[key] = norm(filt(x, lo=32)) * ar(n, 0.003, 0.025)
+    return _VLC[key]
+
+
+def vl_arp(m, dur):
+    """a glassy square pluck for the sixteenth-note arpeggios (cached)"""
+    key = ("arp", m, round(dur, 4))
+    if key not in _VLC:
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        x = vl_osc(m, n, 800 + 4500 * np.exp(-t * 28), "sq", (-4, 4))
+        _VLC[key] = norm(x) * np.exp(-t * 7) * ar(n, 0.002, 0.03)
+    return _VLC[key]
+
+
+def vl_pad(ms, dur, cut=1400, att=0.5, rel=0.7):
+    """a cold string-machine pad: four detuned saws a note, slowly chorused, a dark low-pass (cached)"""
+    key = ("pad", tuple(ms), round(dur, 3), cut, att, rel)
+    if key not in _VLC:
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        x = sum(vl_osc(m, n, cut, "saw", (-12, -4, 5, 13), vib=0.0015) for m in ms)
+        _VLC[key] = norm(filt(x, lo=140)) * smooth(t / att) * smooth((dur - t) / rel)
+    return _VLC[key]
+
+
+def vl_lead(m, dur):
+    """a long cold synth lead: two saws slightly apart, a slow attack and a delayed vibrato"""
+    n = int(dur * SR)
+    x = additive(mtof(m), n, 30, 2300, vib=0.006, vib_rate=5.2, vib_delay=0.35)
+    x = x + 0.6 * additive(mtof(m) * 1.004, n, 30, 2100, vib=0.006, vib_rate=4.8, vib_delay=0.4)
+    return norm(x) * ar(n, 0.1, min(0.3, dur / 3))
+
+
+def vl_brass(ms, dur, bright=1.0, swell=0.0):
+    """synth brass: three detuned saws a note whose filter snaps open and settles (swell > 0: opens over swell s)"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    cut = 500 + 3500 * bright * (smooth(t / swell) if swell else np.exp(-t * 3.5))
+    x = sum(vl_osc(m, n, cut, "saw", (-9, 0, 9), vib=0.002) for m in ms)
+    return norm(filt(x, lo=90)) * ar(n, 0.05 if swell else 0.01, min(0.15, dur / 3))
+
+
+def vl_snare(echo=True, key=0, delay=None):
+    """the 80s snare: the noise snare, a short gated room and (echo=True) three repeats a dotted eighth apart, darker each
+    time"""
+    r = seeded("vlsnare", key)
+    n = int(0.22 * SR)
+    t = np.arange(n) / SR
+    room = filt(r.standard_normal(n), lo=700, hi=7000) * (0.7 + 0.3 * np.exp(-t * 20)) * smooth((0.2 - t) / 0.03)
+    out = np.zeros(int(2.0 * SR))
+    place(out, SN, 0.0)
+    place(out, room, 0.0, 0.5)
+    if echo:
+        dry = out[: int(0.3 * SR)].copy()
+        d = 0.75 * VL_NIGHT if delay is None else delay
+        for k, g in ((1, 0.34), (2, 0.17), (3, 0.08)):
+            place(out, filt(dry, lo=500, hi=4200 - 800 * k), k * d, g)
+    return norm(out)
+
+
+def vl_hit(key="hit"):
+    """the synth hit: an A-minor chord of saws stabbed with the filter snapping shut, a sub drop, a noise crack and a cold
+    2.2 s tail"""
+    n = int(2.8 * SR)
+    t = np.arange(n) / SR
+    cut = 280 + 5600 * np.exp(-t * 7)
+    x = norm(sum(vl_osc(m, n, cut, "saw", (-10, 0, 10)) for m in (45, 52, 57, 60, 64))) * np.exp(-t * 2.4)
+    sub = np.sin(2 * np.pi * np.cumsum(55 * (1 + 0.9 * np.exp(-t * 16))) / SR) * np.exp(-t * 3.2)
+    crack = filt(seeded("vlhit", key).standard_normal(n), lo=1500, hi=9000) * np.exp(-t * 45)
+    y = fade_in(x + 0.9 * sub + 0.45 * crack, 0.001)
+    w = conv(y, ir(2.2, 0.03, key=("vlhit", key)))
+    return norm(y + 0.3 * (w[0] + w[1]))
+
+
+def vl_bip(f=2093.0, dur=0.1):
+    """the turquoise eye: one clean electronic bip with a tiny upward chirp"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(f * (1 + 0.05 * (1 - np.exp(-t * 80)))) / SR
+    return norm(np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.06 * np.sign(np.sin(ph))) * ar(n, 0.002, 0.025)
+
+
+def vl_whine(dur=0.3, f0=700, f1=2093, up=True):
+    """the eye powering up into its bip (or, up=False, down and out): a thin gliding whine"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** smooth(t / dur)) / SR
+    env = (0.25 + 0.75 * t / dur) if up else (1 - 0.85 * t / dur)
+    return norm(np.sin(ph) + 0.3 * np.sin(2 * ph)) * env * ar(n, 0.03, 0.03)
+
+
+def vl_servo(dur=0.16, f0=380, f1=620, key=0):
+    """one jerk of the machine's head: a small buzzy motor sliding in pitch and a tick when it stops"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    ph = 2 * np.pi * np.cumsum(f0 + (f1 - f0) * smooth(t / dur)) / SR
+    x = sum(np.sin(k * ph) / k for k in range(1, 14)) * (1 + 0.3 * np.sin(2 * np.pi * 47 * t))
+    x = norm(filt(x, lo=250, hi=4500)) * ar(n, 0.01, 0.02)
+    m = int(0.02 * SR)
+    tick = filt(seeded("servo", key).standard_normal(m), lo=2000, hi=8000) * np.exp(-np.arange(m) / SR * 250)
+    return norm(np.concatenate([x, norm(tick) * 0.6]))
+
+
+def vl_poof(key=0):
+    """a cartoon puff of smoke: a soft low-passed burst with a quick bloom"""
+    n = int(0.45 * SR)
+    t = np.arange(n) / SR
+    x = filt(seeded("poof", key).standard_normal(n), lo=150, hi=2200) * smooth(t / 0.015) * np.exp(-t * 9)
+    x += np.sin(2 * np.pi * np.cumsum(180 * (1 + 1.2 * np.exp(-t * 25))) / SR) * np.exp(-t * 14) * 0.5
+    return norm(x)
+
+
+def vl_stroke(dur=0.05, key=0, lo=2500):
+    """one pencil stroke on paper"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    return norm(filt(seeded("stroke", key).standard_normal(n), lo=lo, hi=9000) * np.sin(np.pi * t / dur) ** 1.5)
+
+
+def build_vl_night():
+    """the night shoot: A minor at 77.3 bpm, four bars (Am | Am7 | F | E): the synth bass pulsing in straight sixteenths
+    (root, octave, a fifth at the turn), a glassy arpeggio in sixteenths with a dotted-eighth echo, a cold pad, a kick on
+    1 and the 'and' of 3, the gated snare with its echo on 2 and 4, eighth hats with the off-beats up, and a long cold
+    lead line of our own"""
+    beat = VL_NIGHT
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Ln = int(loop * SR)
+    s16 = beat / 4
+    roots = [33, 33, 29, 28]
+    pads = [[57, 60, 64], [57, 60, 64, 67], [57, 60, 65], [56, 59, 64]]
+    cells = [[69, 72, 76, 72], [69, 72, 76, 79], [69, 72, 77, 81], [68, 71, 76, 80]]
+    bpat = [0, 0, 12, 0, 0, 12, 0, 12, 0, 0, 12, 0, 0, 12, 7, 12]
+    lead = [[76, _, _, _, _, _, _, _], [72, _, _, _, 74, _, _, _], [77, _, _, _, 76, _, 72, _], [71, _, _, _, _, _, 68, _]]
+    st = {k: np.zeros(Ln + 3 * SR) for k in ["bass", "arp", "pad", "kick", "snare", "hat", "lead"]}
+    sn = vl_snare(True, "night")
+    hc = hat()
+    for b in range(bars):
+        t0 = b * bar
+        r = roots[b]
+        for s in range(16):
+            ts = t0 + s * s16
+            place(st["bass"], vl_bass(r + bpat[s], s16 * 0.8), ts, 0.9 if s % 4 == 0 else 0.7)
+            m = cells[b][s % 4]
+            place(st["arp"], vl_arp(m, s16 * 1.6), ts, 0.55 if s % 4 == 0 else 0.42)
+            place(st["arp"], filt(vl_arp(m, s16 * 1.6), hi=2500), ts + 3 * s16, 0.18)
+        place(st["pad"], vl_pad(pads[b], bar + 0.6), t0, 0.7)
+        for bt, g in ((0, 0.9), (2.5, 0.6)):
+            place(st["kick"], KICK, t0 + bt * beat, g)
+        for bt in (1, 3):
+            place(st["snare"], sn, t0 + bt * beat, 0.8)
+        for e in range(8):
+            place(st["hat"], hc, t0 + e * beat / 2, 0.3 if e % 2 else 0.18)
+        melody(st["lead"], lead[b], t0, bar, vl_lead, 0.5)
+    wrap(st, Ln)
+    return {"stems": st, "L": Ln, "LOOP": loop, "BAR": bar}
+
+
+def build_vl_lunch():
+    """the lunch: C major at 110.1 bpm, four bars (C | Am | F | G7): a plucked bass on 1 and 3, pizzicato chords on 2 and 4,
+    the marimba skipping through a tune of our own (doubled by a soft square an octave down), a muted synth-bass pulse in
+    eighths underneath, a closed hat ticking and a glockenspiel wink at the turn"""
+    beat = VL_LUNCH
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Ll = int(loop * SR)
+    chords = [[60, 64, 67], [57, 60, 64], [57, 60, 65], [55, 59, 65]]
+    roots = [(36, 43), (33, 40), (29, 36), (31, 38)]
+    mel = [[67, 72, 76, 72, 79, _, 76, _], [69, 72, 76, 72, 81, _, 79, _], [77, 76, 74, 72, 74, _, 69, _], [71, 74, 77, 74, 79, _, _, _]]
+    st = {k: np.zeros(Ll + 3 * SR) for k in ["bass", "pizz", "mar", "sq", "pulse", "tick", "glk"]}
+    hc = filt(hat(), hi=9000)
+    soft = {}
+    for b in range(bars):
+        t0 = b * bar
+        r, f5 = roots[b]
+        if r not in soft:
+            soft[r] = filt(vl_bass(r + 12, beat * 0.4), hi=700)
+        for bi in range(4):
+            tb = t0 + bi * beat
+            if bi % 2 == 0:
+                place(st["bass"], fade_out(pitch(S["bass"], (r if bi == 0 else f5) - BASE["bass"])[: int(0.32 * SR)], 0.08), tb, 0.9)
+            else:
+                for k, m in enumerate(chords[b]):
+                    place(st["pizz"], fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(0.14 * SR)]), tb + k * 0.004, 0.4)
+        for e in range(8):
+            te = t0 + e * beat / 2
+            place(st["pulse"], soft[r], te, 0.6 if e % 2 == 0 else 0.45)
+            place(st["tick"], hc, te, 0.2 if e % 2 else 0.12)
+            m = mel[b][e]
+            if m is not None:
+                place(st["mar"], fade_out(pitch(S["marimba"], m - BASE["marimba"])[: int(0.3 * SR)], 0.08), te, 0.6 if e % 2 == 0 else 0.5)
+                place(st["sq"], vl_arp(m - 12, beat * 0.4), te, 0.3)
+        if b == 3:
+            place(st["glk"], glock(91), t0 + 3.5 * beat, 0.3)
+            place(st["glk"], glock(96), t0 + 3.75 * beat, 0.25)
+    wrap(st, Ll)
+    return {"stems": st, "L": Ll, "LOOP": loop, "BAR": bar}
+
+
+def build_vl_tri():
+    """the 1991 set: A minor turning to C major at 108.8 bpm, four bars (Am | F | C | G): the pulse bass in eighths (root
+    and octave), the glassy arpeggio in sixteenths, the pad, a four-on-the-floor kick, the gated snare on 2 and 4 with its
+    echo, sixteenth hats, synth-brass chords pushing on 1 and the 'and' of 3, and a soaring lead of our own"""
+    beat = VL_TRI
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Lt = int(loop * SR)
+    s16 = beat / 4
+    roots = [33, 29, 36, 31]
+    pads = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]]
+    cells = [[69, 72, 76, 81], [69, 72, 77, 81], [67, 72, 76, 79], [67, 71, 74, 79]]
+    tune = [[69, _, 72, _, 76, _, 74, 72], [77, _, 76, _, 72, _, 69, _], [76, _, _, _, 79, _, _, _], [74, _, _, _, 71, _, 74, _]]
+    st = {k: np.zeros(Lt + 3 * SR) for k in ["bass", "arp", "pad", "kick", "snare", "hat", "brass", "lead", "cym"]}
+    sn = vl_snare(True, "tri", delay=0.75 * beat)
+    hc = hat()
+    for b in range(bars):
+        t0 = b * bar
+        r = roots[b]
+        for e in range(8):
+            place(st["bass"], vl_bass(r + (12 if e % 2 else 0), beat / 2 * 0.85), t0 + e * beat / 2, 0.9 if e % 2 == 0 else 0.75)
+        for s in range(16):
+            ts = t0 + s * s16
+            place(st["arp"], vl_arp(cells[b][s % 4], s16 * 1.6), ts, 0.5 if s % 4 == 0 else 0.38)
+            place(st["hat"], hc, ts, 0.22 if s % 2 else 0.1)
+        place(st["pad"], vl_pad([m + 12 for m in pads[b]], bar + 0.5, cut=2000), t0, 0.6)
+        for bi in range(4):
+            place(st["kick"], KICK, t0 + bi * beat, 0.9)
+        for bi in (1, 3):
+            place(st["snare"], sn, t0 + bi * beat, 0.85)
+        place(st["brass"], vl_brass(pads[b], beat * 1.3, bright=0.9), t0, 0.6)
+        place(st["brass"], vl_brass(pads[b], beat * 0.45, bright=0.9), t0 + 2.5 * beat, 0.45)
+        melody(st["lead"], tune[b], t0, bar, vl_lead, 0.55)
+        if b % 2 == 0:
+            place(st["cym"], CR, t0, 0.35)
+    wrap(st, Lt)
+    return {"stems": st, "L": Lt, "LOOP": loop, "BAR": bar}
+
+
+def build_vl_pop():
+    """the TV special and the video store: a bright synth-pop vamp at 120 bpm, two bars (Am7 D7 | Fmaj7 G): electric piano
+    chords on the off-beats, a bouncy synth bass, a drum machine (kick on every beat, handclap on 2 and 4, eighth hats)
+    and synth-brass stabs on the downbeats"""
+    beat = VL_POP
+    bar = 4 * beat
+    loop = 2 * bar
+    Lp = int(loop * SR)
+    halves = [(33, [55, 60, 64, 67]), (38, [54, 57, 60, 66]), (29, [57, 60, 64, 65]), (31, [55, 59, 62, 67])]
+    st = {k: np.zeros(Lp + 3 * SR) for k in ["kick", "clap", "hat", "bass", "ep", "brass"]}
+    clp = filt(load("clap"), hi=8000)
+    hc = hat()
+    for h, (r, ch) in enumerate(halves):
+        t0 = h * bar / 2
+        for e in range(4):
+            te = t0 + e * beat / 2
+            place(st["bass"], vl_bass(r + (12 if e in (1, 3) else 0), beat / 2 * 0.7), te, 0.85)
+            place(st["hat"], hc, te, 0.25 if e % 2 else 0.12)
+            if e % 2:
+                for k, m in enumerate(ch):
+                    place(st["ep"], ep(m, beat * 0.45), te + k * 0.006, 0.3)
+        for bi in range(2):
+            place(st["kick"], KICK, t0 + bi * beat, 0.85)
+        place(st["clap"], clp, t0 + beat, 0.6)
+        place(st["brass"], vl_brass(ch[1:], beat * 0.35, bright=1.0), t0, 0.5 if h % 2 == 0 else 0.35)
+    wrap(st, Lp)
+    return {"stems": st, "L": Lp, "LOOP": loop, "BAR": bar}
+
+
+def score_volvere():
+    word_t, t0, t1, mix_tunes = _score_kit()
+    clean = lambda s: re.sub(r"[«»¡!¿?.,:;…\"]", "", s).lower()
+
+    def wd(txt, after=0.0, end=False):
+        """the start (or end) of the first word that is exactly txt (punctuation ignored) at or after `after` s"""
+        w = next(w for w in words if w["start"] >= after - 1e-6 and clean(w["text"]) == txt.lower())
+        return w["end"] if end else w["start"]
+
+    tunes = {"night": build_vl_night(), "lunch": build_vl_lunch(), "tri": build_vl_tri(), "pop": build_vl_pop()}
+
+    def rs(t, bar, tune, t_in=None):
+        """a restart that puts bar `bar` of tune exactly on t, entered at t_in (default t) - 0.12 s (the plan ramps lag)"""
+        t_in = (t if t_in is None else t_in) - 0.12
+        return (t_in, bar - (t - t_in) / tunes[tune]["BAR"])
+
+    # every sync point (s). The aligned word starts run 0.05-0.3 s behind the spoken ones in a few places; where an effect
+    # must sit on the sound itself (the four bips, the shout) the spoken onset is used and noted
+    t_hit0 = 0.15                               # "En": the title and the synth hit (the first hero)
+    t_turn0 = (0.35, 0.62)                      # the machine's head turns to camera in two jerks
+    t_eye0 = 1.05                               # the turquoise eye lights up: bip, in the pause between "Terminator," and
+                                                # "Schwarzenegger" (spoken 0.95-1.15)
+    t_iba = wd("iba")                           # 2.31: the eye goes out, "puf": the hero poster; the call: G...
+    t_ser = wd("ser")                           # 2.71: ...C...
+    t_bue = wd("bueno")                         # 3.19: ...and the C-major chord
+    t_wink0 = wd("bueno", end=True) + 0.03      # 3.62: the smile's sparkle
+    t_heroe0 = wd("héroe")                      # 6.03: the folder EL HÉROE slaps down on the table
+    t_rob = (wd("paras"), wd("hablar"), wd("hablar", end=True) + 0.06)   # 7.07, 7.43, 7.85: robot jerks (arms, head)
+    t_maq = wd("máquina")                       # 8.35: the brass robot sketch pops up in the air
+    t_parp = wd("no", 9.5)                      # 9.96: the stare: one held high note until "¡ni" (11.05)
+    t_ni = wd("ni")                             # 11.05
+    t_pum = wd("disparar", end=True) + 0.02     # 11.82: the finger gun "¡pum!" = the cork (in the clear after the word)
+    t_gasp = t_pum + 0.13                       # 11.95: the diners jump, the glasses ring
+    t_dir = wd("director", 12.0)                # 12.45: the pencil stops dead
+    t_tach = t0("face") + 0.03                  # 14.48: the excuses crossed out (to 15.03)
+    t_hmm = wd("cara", end=True) + 0.05         # 15.78: "hmm"
+    t_cafe = wd("café")                         # 16.30: the cups land on their saucers (16.30, 16.47)
+    t_push = wd("te", 16.5)                     # 16.78: the sketch pushed across the tablecloth
+    t_sip = wd("suelta", end=True) + 0.15       # 17.41: your slurp, cut short by...
+    t_offer = t0("offer")                       # 17.89: ...¡tan!
+    t_nonono = wd("no", 20.0, end=True) + 0.06  # 20.56: "no-no-no" (after the soft spoken "no", 20.26-20.46)
+    t_heroe1 = wd("héroe", 21.0)                # 21.62: the hero chord (your reflection in the window)
+    t_malo = wd("malo")                         # 22.18: yuck; the sketch pushed away with one finger (22.30)
+    t_van = t0("yes") + 0.35                    # 23.26: the costume van's door
+    t_pages = wd("aunque")                      # 24.39: pages flipping until 25.80
+    t_flop = wd("habla", end=True) + 0.04       # 26.07: the script turned over; crickets
+    t_tally = wd("menos")                       # 26.43: five tally marks (26.45-26.97), the stroke across (27.10)
+    t_bell = wd("frases", end=True) + 0.03      # 27.66: the little bell: she has run out of lines to count
+    t_hl = t0("sound") + 0.4                    # 29.52: the line highlighted in yellow
+    t_fatal = wd("fatal")                       # 31.32: boing
+    t_ear = wd("back", 32.0, end=True) + 0.04   # 33.36: the sound man pulls off one earphone
+    t_stiff = (t0("will") + 0.07, 34.2, 34.62)  # 33.80, 34.20, 34.62: you stiffen up like a robot (servo jerks)
+    beeps = (35.52, 36.12, 36.84, 37.04)        # "I... will... be back" as spoken (aligned: 35.57, 36.41, 36.93, 37.21)
+    t_slam = t0("fight") - 0.04                 # 37.77: the director lands between you and the camera: the snare (hero),
+                                                #        the music stops dead
+    t_dry1 = wd("planta", end=True) + 0.14      # 38.95: a dry knock: the rolled script raised
+    t_dry2 = wd("guionista", end=True) + 0.04   # 40.53: a dry knock: you shake your head (two swishes)
+    t_shout = 40.80                             # "¡No me digas" as spoken (aligned 40.86): the shout hit (hero)
+    t_marker = wd("cómo")                       # 41.34: the red marker strikes WILL out (to 41.70)
+    t_gulp = wd("escribir", end=True) + 0.04    # 42.21: gulp
+    t_clap = t0("take") + 0.02                  # 42.64: the slate (TOMA 3); the pulse comes back
+    t_walk = (43.95, 44.38)                     # you walk off the counter
+    t_yawn = 44.6                               # the director yawns
+    t_check = wd("importancia", end=True) + 0.04   # 46.22: the tick on his shot list
+    t_tv = t0("afi")                            # 46.55: the TV special's fanfare and the canned applause
+    t_37 = wd("más", 47.5)                      # 47.83: the countdown stops on N.º 37: ding and applause
+    t_fam = t0("afi2") + 0.01                   # 48.60: the family on the sofa cheers; popcorn flies (48.68-49.30)
+    t_vhs = t0("again")                         # 49.92: the shop bell (49.97), the rewinder (clunk 49.98, whirr to 51.85)
+    t_tapes = (wd("un", 50.5), wd("montón") + 0.33, wd("películas") + 0.3)   # 50.68, 51.25, 51.70: tapes set on the shelf
+    t_rewpop = 52.15                            # the rewinder clicks off (51.95) and pops open (52.15)
+    t_t2 = t0("end")                            # 52.25: the crew applauds (52.30); the van door (52.40)
+    t_steps = t0("end2") + 0.03                 # 53.60: your steps on the wet asphalt (53.6, 54.15, 54.6, 55.2)
+    t_vuel = wd("vuelves")                      # 54.81: the two-finger salute
+    t_five = wd("vuelves", end=True) + 0.07     # 55.40: the high five
+    t_kid = wd("fin", end=True) + 0.04          # 56.25: the boy on your shoulders laughs
+    t_bueno = wd("de", 56.5)                    # 56.66: the hero chord, big ("¡de bueno!")
+    t_turn1 = (t0("end4") + 0.03, wd("sí", 57.6) - 0.02)   # 57.53, 57.80: the head turns to camera in two jerks
+    t_eye1 = 58.30                              # the eye lights up: bip, the pulse stops - in the pause between "Eso sí..."
+                                                # and "de máquina" (spoken 58.15-58.42)
+    t_end = wd("máquina", 58.0, end=True) + 0.2    # 59.46: the last synth hit (the first one, again) and the wink (59.58),
+                                                # in the clear once the last word has died away
+
+    # ---- music, following the story. The hook: the night pulse (A minor) after the synth hit; "¡iba a ser el bueno!": it
+    # stops for the hero call. The lunch: a skipping C-major comedy (pizzicato, marimba) over a soft synth-bass pulse; it
+    # holds its breath for the stare and the cork; "¿Y por qué no haces tú de Terminator?": the night pulse creeps in under
+    # the offer; "no": the comedy again, stopped for the hero chord and the yuck. The night shoot: the pulse grows layer by
+    # layer (arpeggio, hats, kick, the snare with its echo, the lead) until "I... will... be back", where only the pad holds
+    # under the bips; the director's snare cuts everything; near silence and dry knocks for the row; the slate brings the
+    # pulse back, thinner and bored for "una frase sin importancia". The TV special: a synth-pop vamp through the TV's
+    # speaker; the video store: the same vamp on the shop's speakers. Terminator 2: the triumph (four on the floor, synth
+    # brass, our own lead) up to the hero chord on "¡de bueno!"; "Eso sí...": the hook's pulse again, stopping on "de
+    # máquina" for the eye's bip and, after the last word, the hook's synth hit (the loop)
+    music = np.zeros(N)
+    lv = {"night": 0.8, "lunch": 0.8, "tri": 0.85, "tv": 0.6, "store": 0.55}
+    night = [(0.03, t_iba - 0.05, dict(bass=1, pad=0.8, arp=0.45, kick=0.7, hat=0.35)),
+             (t_offer - 0.05, t0("no") - 0.1, dict(bass=0.8, pad=0.8, hat=0.3)),
+             (t0("yes") - 0.1, t0("mute"), dict(bass=0.7, pad=1)),
+             (t0("mute"), t0("lines"), dict(bass=0.8, pad=0.9, arp=0.6, hat=0.4)),
+             (t0("lines"), t0("sound"), dict(bass=0.9, pad=0.9, arp=0.7, hat=0.5, kick=0.7)),
+             (t0("sound"), t0("sound2"), dict(bass=1, pad=0.9, arp=0.8, hat=0.6, kick=0.8, snare=0.8)),
+             (t0("sound2"), t0("will"), dict(bass=1, pad=0.9, arp=0.8, hat=0.6, kick=0.9, snare=0.9, lead=0.6)),
+             (t0("will"), beeps[0] - 0.05, dict(bass=1, pad=1, arp=0.9, hat=0.7, kick=1, snare=1, lead=0.9)),
+             (beeps[0] - 0.05, t_slam, dict(pad=0.8, bass=0.25)),
+             (t_clap - 0.05, t0("take2"), dict(bass=0.8, pad=0.6, hat=0.5, kick=0.6)),
+             (t0("take2"), t_tv - 0.12, dict(bass=0.55, pad=0.45, hat=0.25)),
+             (t0("end4") - 0.05, t_eye1, dict(bass=1, pad=1, arp=0.8, hat=0.5))]
+    lunch = [(t0("you") - 0.1, t0("talk"), dict(bass=1, pizz=1, pulse=0.7, tick=0.6, mar=0.5, sq=0.3)),
+             (t0("talk"), t0("blink"), dict(bass=1, pizz=1, mar=1, sq=0.6, pulse=0.8, tick=0.8, glk=1)),
+             (t0("blink"), t_parp - 0.1, dict(bass=1, pizz=0.8, mar=0.8, pulse=0.8, tick=0.6)),
+             (t_parp - 0.1, t_ni - 0.1, dict(pulse=0.45, tick=0.25)),
+             (t0("boss") - 0.05, t0("face"), dict(pulse=0.7, bass=0.8, pizz=0.6, tick=0.5)),
+             (t0("face"), t0("coffee"), dict(pulse=0.8, bass=0.9, pizz=0.8, mar=0.5, tick=0.6)),
+             (t0("coffee"), t_offer - 0.12, dict(bass=1, pizz=1, mar=0.9, sq=0.5, pulse=0.7, tick=0.7, glk=1)),
+             (t0("no") - 0.05, t0("no2"), dict(bass=0.9, pizz=0.9, pulse=0.6, tick=0.6)),
+             (t0("no2"), t_heroe1 - 0.08, dict(bass=1, pizz=1, mar=1, sq=0.6, pulse=0.8, tick=0.8))]
+    tri = [(t_t2 - 0.1, t0("end2"), dict(bass=1, pad=1, kick=1, snare=1, hat=0.7, arp=0.8, brass=0.8, cym=1)),
+           (t0("end2"), t0("end3"), dict(bass=1, pad=1, kick=1, snare=1, hat=0.8, arp=0.9, brass=0.9, cym=1, lead=1)),
+           (t0("end3"), t0("end4") - 0.05, dict(bass=1, pad=1, kick=1, snare=1, hat=0.9, arp=1, brass=1, cym=1, lead=1))]
+    tv_plan = [(t_tv + 0.9, t_vhs - 0.12, dict(kick=0.8, clap=0.8, hat=0.8, bass=1, ep=0.8, brass=1))]
+    store = [(t_vhs - 0.05, t_t2 - 0.12, dict(bass=0.8, ep=1, hat=0.5, kick=0.5, clap=0.4))]
+    tv = lambda x: filt(x, lo=380, hi=3600)   # through a 2005 TV's speaker
+    for name, tune, plan, restarts, fx_ in [
+            ("night", "night", night, [(0.0, -t_hit0 / tunes["night"]["BAR"]), rs(t_offer, 0, "night"), rs(t0("yes"), 0, "night"),
+                                       rs(t_clap, 0, "night"), rs(t_eye1, 2, "night", t_in=t0("end4"))], None),
+            ("lunch", "lunch", lunch, [rs(t0("you"), 0, "lunch"), rs(t0("boss"), 2, "lunch"), rs(t0("no"), 1, "lunch")], None),
+            ("tri", "tri", tri, [rs(t_t2, 0, "tri")], None),
+            ("tv", "pop", tv_plan, [rs(t_tv + 1.0, 0, "pop")], tv),
+            ("store", "pop", store, [rs(t_vhs, 1, "pop")], lambda x: filt(x, lo=150, hi=5000))]:
+        x = music_track(plan, (), restarts, M=tunes[tune])
+        if fx_ is not None:
+            x = fx_(x)
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+    drop(music, t_slam, t_clap - 0.1, 1.0, fin=0.02, fout=0.05)   # the director's snare: the music stops dead
+    drop(music, t_eye1 + 0.02, DUR + 1, 1.0, fin=0.05, fout=0.1)  # "de máquina": everything waits for the eye
+    music = tame_peaks(music, 3.5)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({"hook": ("outdoor", 0.14), "yes": ("outdoor", 0.14), "mute": ("outdoor", 0.1), "lines": ("outdoor", 0.08),
+                      "end": ("outdoor", 0.16), "afi": ("room", 0.06), "again": ("room", 0.08)})
+        ROOMS.update({k: ("room", 0.1) for k in ("you", "talk", "blink", "boss", "face", "coffee", "offer", "no")})
+        ROOMS.update({k: ("hall", 0.12) for k in ("sound", "will", "fight", "take")})
+        swell_gaps(5.0)
+    whoosh_all(sfx)
+    DINER, CORK, SAUC, SCRIB, CROSS, JOINTS = load("diner"), load("cork"), load("saucer"), load("scribble"), load("crossout"), load("joints")
+    RAINS, GEN, WALKIE, CFAN, YAWN, TVAPP = load("rainstreet"), load("generator"), load("walkie"), load("ceilingfan"), load("yawn"), load("tvapplause")
+    POPC, REW, SHOPB, KIDL, FAM, WETS = load("popcorn"), load("rewinder"), load("shopbell"), load("kidlaugh"), load("family"), load("wetsteps")
+    TALLY, MARK, SIP, VAN, CLAP, CLING = load("tally"), load("marker"), load("sip"), load("vandoor"), load("clapper"), load("cling")
+    CRICK, BOING, HCLAP, AUDG = load("crickets"), load("boing"), load("clap"), load("audgasp")
+    CREW2 = load("crewclap", stereo=True)
+    sec = lambda x, a, b: fade_out(fade_in(x[..., int(a * SR):int(b * SR)], 0.005), 0.04) if np.ndim(x) == 1 else \
+        np.stack([fade_out(fade_in(c[int(a * SR):int(b * SR)], 0.005), 0.04) for c in x])
+    pz = lambda m, d=0.16: fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(d * SR)], 0.04)
+
+    def card(name, gain=0.3, dt=0.0, x=None):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["slam"] if x is None else x, t + dt, gain)
+
+    def bed(x, a, b, gain, width=0.7):
+        if b > a:
+            bed_loop(sfx, x, a, b, gain, width=width)
+
+    def bed_env(x, a, b, curve, width=0.7):
+        """a bed whose level follows a curve"""
+        tmp = np.zeros(N)
+        bed_loop(tmp, x, a, b, 1.0, width=width)
+        e = SIDE.pop(id(tmp), None)
+        sfx[:] += tmp * curve
+        if e is not None:
+            side_of(sfx)[:] += e[1] * curve
+
+    def breeze(sec_):
+        """a wind with slow gusts"""
+        n = int(sec_ * SR)
+        t = np.arange(n) / SR
+        g = 0.65 + 0.35 * np.sin(2 * np.pi * 0.23 * t) * np.sin(2 * np.pi * 0.11 * t + 1)
+        return norm(filt(rng.standard_normal(n), lo=90, hi=650) * g + filt(rng.standard_normal(n), lo=2500, hi=7000) * 0.1)
+
+    def drizzle(sec_):
+        """fine rain on asphalt: a soft hiss and scattered drops"""
+        n = int(sec_ * SR)
+        x = filt(rng.standard_normal(n), lo=1800, hi=9000) * 0.5 + filt(rng.standard_normal(n), lo=300, hi=1200) * 0.2
+        drops = (rng.random(n) > 0.9975) * rng.uniform(0.2, 1, n)
+        k = np.arange(int(0.006 * SR)) / SR
+        x += np.convolve(drops, np.sin(2 * np.pi * 3000 * k) * np.exp(-k * 900))[:n] * 0.9
+        return norm(x)
+
+    def buzz(sec_, f0=100, bright=1.0):
+        """a sodium street lamp or a shop's tubes: mains harmonics with a little rasp"""
+        n = int(sec_ * SR)
+        t = np.arange(n) / SR
+        x = sum(np.sin(2 * np.pi * f0 * k * t) / k for k in range(1, 6)) + filt(rng.standard_normal(n), lo=2000, hi=6000) * 0.08 * bright
+        return norm(x)
+
+    def hero_chord(t, gain=1.0, dur=1.3, big=False):
+        """the hero chord, our own over-the-top "ta-daa": C major on brass and synth brass, a cymbal and a glockenspiel
+        sparkle running up (big: a low C, timpani and a kick under it)"""
+        place(hits, brass([48, 55, 60, 64, 67, 72] if big else [55, 60, 64, 67, 72], dur, bright=1.0), t, 0.34 * gain)
+        place(hits, vl_brass([60, 64, 67, 72], dur, bright=0.9), t, 0.2 * gain)
+        place(hits, vary(CR, ("hero", round(t, 2))), t, 0.18 * gain)
+        for k, m in enumerate((84, 88, 91, 96)):
+            place(hits, glock(m), t + 0.05 * k, 0.07 * gain)
+        if big:
+            place(hits, timpani(36, 1.6), t, 0.3 * gain)
+            place(hits, KICK, t, 0.35 * gain)
+
+    # ---- ambiences: the night street in the rain (drizzle on the asphalt, the sodium lamps buzzing); the hero poster's wind;
+    # the 1983 restaurant (murmur and cutlery, hushed while the director stares); the night set (the generator, walkie-
+    # talkies; softer under the catering tent); the police-station set (a ceiling fan and the crew murmuring, silent for the
+    # row); the video store's tubes; the 1991 set in the rain to the very end (the loop goes back to the hook's rain)
+    RAINE = even(RAINS, 0.5, 0.15, 2.5)
+    rain_c = steps([(0.0, t_iba + 0.25, 1.0), (t0("yes") - 0.05, t0("mute"), 1.0), (t0("mute"), t0("sound"), 0.55),
+                    (t_t2 - 0.05, DUR + 1, 1.0)], 0.25)
+    bed_env(RAINE, 0.0, t0("sound") + 0.1, rain_c * 0.06)
+    bed_env(RAINE, t_t2 - 0.1, DUR + 0.5, rain_c * 0.06)
+    bed_env(drizzle, 0.0, t0("sound") + 0.1, rain_c * 0.025)
+    bed_env(drizzle, t_t2 - 0.1, DUR + 0.5, rain_c * 0.025)
+    bed(lambda s_: buzz(s_, 100, 1.4), 0.0, t_iba + 0.1, 0.008)
+    bed(lambda s_: buzz(s_, 100, 1.4), t0("yes") - 0.05, t0("mute") + 0.05, 0.006)
+    bed(lambda s_: buzz(s_, 100, 1.4), t_t2 - 0.05, DUR + 0.5, 0.007)
+    bed(breeze, t_iba - 0.05, t0("you") + 0.05, 0.06)
+    din_c = steps([(t0("you") - 0.05, t_parp, 0.075), (t_parp, t_pum, 0.035), (t_pum, t0("boss"), 0.06), (t0("boss"), t0("coffee"), 0.045),
+                   (t0("coffee"), 20.1, 0.065), (20.1, 20.55, 0.03), (20.55, t0("yes") + 0.05, 0.065)], 0.15)
+    bed_env(even(DINER), t0("you") - 0.1, t0("yes") + 0.1, din_c)
+    gen_c = steps([(t0("yes") - 0.05, t0("mute"), 0.04), (t0("mute"), t0("sound"), 0.028), (t_t2 - 0.05, DUR + 1, 0.035)], 0.25)
+    bed_env(even(GEN), t0("yes") - 0.1, t0("sound") + 0.1, gen_c)
+    bed_env(even(GEN), t_t2 - 0.1, DUR + 0.5, gen_c)
+    bed(even(CFAN), t0("sound") - 0.05, t_tv + 0.05, 0.05)
+    crew_c = steps([(t0("sound"), t_slam, 0.016), (t_clap, t_tv, 0.012)], 0.2)
+    bed_env(lambda s_: filt(babble(s_, 6), hi=1600), t0("sound") - 0.05, t_tv + 0.05, crew_c)
+    bed(lambda s_: buzz(s_, 120, 0.8), t_vhs - 0.05, t_t2 + 0.05, 0.008)
+    WK = filt(WALKIE, lo=400, hi=3500)
+    for tw, g, p in ((23.85, 0.07, -0.6), (27.75, 0.04, 0.5), (53.05, 0.05, 0.6)):
+        place(sfx, sec(WK, 0.1, 0.95), tw, g, pan=p)
+        place(sfx, sec(WK, 1.1, 1.45), tw + 0.9, g * 0.8, pan=p)
+
+    # ---- 0 s: the title and the synth hit (hero); the machine turns its head to camera in two jerks; on "Schwarzenegger"
+    # the turquoise eye powers up: bip
+    hero(vl_hit("open"), t_hit0, 0.5)
+    for k, ts in enumerate(t_turn0):
+        place(sfx, vl_servo(0.16, 360 + 60 * k, 560 + 80 * k, ("turn0", k)), ts, 0.16, pan=0.2 - 0.1 * k)
+    place(sfx, vl_whine(0.3, 700, 2093), t_eye0 - 0.3, 0.05)
+    place(sfx, vl_bip(), t_eye0, 0.22)
+    # ---- "¡iba a ser el bueno!": the eye goes out, "puf", the hero poster: the wind in your hair and our hero call - G on
+    # "iba", C on "ser", the C-major chord on "bueno" (a cymbal swelling into it); the smile sparkles
+    place(sfx, vl_whine(0.22, 2093, 500, up=False), t_iba - 0.14, 0.05)
+    place(sfx, vl_poof(), t_iba, 0.3)
+    place(sfx, swish(0.6, 300, 2500), t_iba + 0.05, 0.08, pan=-0.4)
+    for ts, ms in ((t_iba, [55, 67]), (t_ser, [60, 72])):
+        place(hits, brass(ms, 0.3, bright=0.9), ts, 0.3)
+        place(hits, vl_brass(ms, 0.3), ts, 0.15)
+    rc = CR[: int(0.8 * SR)][::-1]
+    place(hits, fade_in(rc, 0.3), t_bue - len(rc) / SR, 0.1)
+    hero_chord(t_bue, 1.0, 1.3)
+    place(sfx, CLING, t_wink0, 0.3, pan=0.3)
+
+    # ---- the restaurant, 1983: the name card; you slide into the green leather booth; the folder EL HÉROE slaps down on
+    # "héroe"
+    card("name", 0.16)
+    place(sfx, creak(0.35, 70, 110, 1300), t0("you") + 0.6, 0.04, pan=-0.2)
+    SLAPF = np.zeros(int(0.4 * SR))
+    place(SLAPF, filt(thunk(), lo=250, hi=3000)[: int(0.25 * SR)], 0.0, 0.8)
+    place(SLAPF, rustle(0.2), 0.0, 0.5)
+    place(sfx, norm(SLAPF), t_heroe0, 0.12)
+    place(hits, glock(88), t_heroe0 + 0.02, 0.05)
+    # ---- you can't stop talking about the machine: arms stiff, head jerking (squeaky joints, little servos); the breadstick
+    # draws the robot in the air (a swish) and the brass sketch pops up on "máquina" (a pop, the visor's soft bip)
+    place(sfx, sec(JOINTS, 0.0, 1.25), wd("no", 6.5), 0.12, pan=-0.2)
+    for k, ts in enumerate(t_rob):
+        place(sfx, vl_servo(0.12, 500 + 90 * k, 700 + 90 * k, ("rob", k)), ts, 0.1 if k < 2 else 0.16, pan=-0.3 + 0.3 * k)
+    place(sfx, swish(0.4, 1500, 6000), t_rob[2] + 0.12, 0.04, pan=0.3)
+    place(sfx, pitch(S["pop"], 2), t_maq, 0.12, pan=0.2)
+    place(sfx, vl_bip(1320, 0.08), t_maq + 0.06, 0.06, pan=0.2)
+    place(hits, glock(91), t_maq, 0.06)
+    # ---- "Una máquina no parpadea...": the stare - a thin high note held without a breath; "¡ni al disparar!": the finger
+    # gun goes "pum" and the waiter's cork pops with it; the diners jump, the glasses ring - you don't blink
+    st_ = strings([88, 89], t_ni - t_parp + 0.05, 0.25, 0.04, cut=6000)
+    place(hits, st_, t_parp, 0.05)
+    place(sfx, CORK, t_pum, 0.7, pan=0.35)
+    place(sfx, filt(noise(0.35), lo=3000, hi=9000) * ar(int(0.35 * SR), 0.01, 0.25), t_pum + 0.03, 0.03, pan=0.35)
+    place(hits, pz(84, 0.1), t_pum, 0.1)
+    place(sfx, filt(sec(AUDG, 0.0, 0.5), lo=300, hi=5000), t_gasp, 0.1, pan=-0.2)
+    for k, (ts, p) in enumerate(((0.02, 0.4), (0.09, -0.3), (0.15, 0.1))):
+        place(sfx, clink(), t_gasp + ts, 0.06, pan=p)
+
+    # ---- the director: the card; his pencil scribbling EXCUSAS stops dead on "director" (a pizzicato and a tense string);
+    # then, without looking, he crosses the excuses out; "hmm"
+    card("cameron", 0.12, 0.0, S["pop"])
+    w_ = sec(SCRIB, 0.25, 0.25 + (t_dir - t0("boss") + 0.06))
+    place(sfx, fade_out(w_, 0.015), t0("boss") - 0.04, 0.18, pan=-0.2)
+    place(hits, pz(76), t_dir, 0.12)
+    place(hits, strings([81, 82], 1.9, 0.3, 0.4, cut=4500), t_dir, 0.05)
+    place(sfx, sec(CROSS, 0.1, 0.65), t_tach, 0.28, pan=-0.2)
+    place(hits, bend(bassoon(45, 0.28), lambda u: -1.5 * np.sin(np.pi * u)), t_hmm, 0.16)
+    # ---- the coffee: the cups land on their saucers; he pushes the robot sketch across the tablecloth; you go for a sip...
+    place(sfx, SAUC, t_cafe, 0.3, pan=-0.2)
+    place(sfx, vary(SAUC, "cup2"), t_cafe + 0.17, 0.26, pan=0.25)
+    place(sfx, filt(rustle(0.4), lo=1000, hi=5000), t_push, 0.06, pan=0.3)
+    place(sfx, fade_out(sec(SIP, 0.08, 0.08 + t_offer - t_sip), 0.03), t_sip, 0.22, pan=-0.1)
+    # ---- ...and "¡tan!": the offer (a synth stab, timpani, a cymbal) - the night pulse creeps in under it; the quote card
+    place(hits, vl_brass([52, 57, 60, 64], 0.9, bright=1.0), t_offer, 0.3)
+    place(hits, timpani(45, 1.2), t_offer, 0.3)
+    place(hits, vary(CR, "tan"), t_offer, 0.14)
+    place(hits, KICK, t_offer, 0.3)
+    card("quote", 0.08, 0.0, S["pop"])
+    # ---- "no": you hug the folder (a rustle) and shake your head: "no-no-no" (three plucks with three swishes), after the
+    # soft spoken "no"
+    place(sfx, rustle(0.3), t0("no") + 0.15, 0.05)
+    for k, (m, p) in enumerate(((79, -0.5), (76, 0.5), (72, -0.5))):
+        place(hits, pz(m, 0.12), t_nonono + 0.09 * k, 0.28)
+        place(hits, woodblock(1500 - 120 * k), t_nonono + 0.09 * k, 0.1)
+        place(sfx, swish(0.1, 900, 3500), t_nonono + 0.09 * k - 0.02, 0.04, pan=p)
+    # ---- "héroe": your reflection in the window strikes the hero pose (the hero chord, the wind); "malo": yuck (a muted
+    # trombone sagging) and the sketch is pushed away with one finger
+    hero_chord(t_heroe1, 0.8, 0.5)
+    place(sfx, swish(0.5, 300, 2000), t_heroe1 + 0.02, 0.04, pan=0.4)
+    place(hits, wah(50, 0.55, fall=-5), t_malo, 0.22)
+    place(sfx, filt(rustle(0.35), lo=1000, hi=5000), t_malo + 0.12, 0.05, pan=0.3)
+
+    # ---- the night set, 1984: the card; the costume van's sliding door; your boots on the wet asphalt; a walkie squawks
+    card("set", 0.12)
+    place(sfx, VAN, t_van, 0.2, pan=0.4)
+    place(sfx, sec(WETS, 0.25, 1.5), t_van + 0.3, 0.1, pan=0.2)
+    # ---- your chair: you flip the script - blank page after blank page - and turn the stack over (a flop); crickets
+    for k in range(10):
+        place(sfx, page_flip(), t_pages + 0.05 + 0.14 * k, 0.09 - 0.003 * k, pan=-0.2)
+    place(sfx, filt(thunk(), lo=200, hi=2500)[: int(0.25 * SR)], t_flop, 0.1)
+    place(sfx, rustle(0.2), t_flop, 0.05)
+    place(sfx, fade_out(sec(CRICK, 0.0, 0.5), 0.15), t_flop + 0.03, 0.12, pan=0.3)
+    # ---- the script supervisor's notebook: the card; five tally marks and the stroke across them; she runs out: a little bell
+    card("lines", 0.08, 0.0, S["pop"])
+    for k in range(5):
+        place(sfx, vl_stroke(0.045, ("tally", k)), t_tally + 0.02 + 0.13 * k, 0.12)
+    place(sfx, sec(TALLY, 0.85, 1.15), t_tally + 0.67, 0.2)
+    place(sfx, bell_tone(2637, 0.8, ((1, 1, 6), (2.76, 0.3, 10)), 0.05), t_bell, 0.06, pan=0.3)
+
+    # ---- the police-station set: a line highlighted in yellow (a marker squeak); "fatal": boing; the sound man pulls one
+    # earphone off
+    place(sfx, sec(MARK, 0.0, 0.45), t_hl, 0.12, pan=0.2)
+    place(sfx, BOING, t_fatal, 0.18)
+    place(sfx, rustle(0.2), t_ear, 0.05, pan=0.5)
+    # ---- "más de máquina": you stiffen like a robot (joints, three servo jerks); "I... will... be back": a jerk, a bip
+    # and a synth stab on each word (stabs on I, will and be: three)
+    place(sfx, sec(JOINTS, 0.0, 0.6), t_stiff[0], 0.1)
+    for k, ts in enumerate(t_stiff):
+        place(sfx, vl_servo(0.14, 420 + 50 * k, 620 + 60 * k, ("stiff", k)), ts, 0.1, pan=-0.2 + 0.2 * k)
+    for k, tb in enumerate(beeps):
+        place(sfx, vl_servo(0.1, 480, 700, ("will", k)), tb - 0.12, 0.08, pan=0.15)
+        place(sfx, vl_bip(2093 if k < 3 else 1760, 0.1 if k < 3 else 0.16), tb - 0.02, 0.2)
+        if k < 3:
+            place(hits, vl_bass(33, 0.3), tb, 0.3)
+            place(hits, vl_brass([57, 60, 64], 0.28, bright=0.8), tb, 0.18)
+
+    # ---- the row: the director lands between you and the camera - the snare with its echo (hero) and the music stops dead;
+    # near silence (the fan); dry knocks in the breaths; "¡No me digas...!": the shout hit (hero) - a dry snare, a kick and a
+    # sour low synth stab; he shakes the rolled script; the red marker strikes WILL out; gulp
+    SL = np.zeros(int(2.2 * SR))
+    place(SL, vl_snare(True, "slam"), 0.0, 1.0)
+    place(SL, KICK, 0.0, 0.8)
+    place(SL, filt(thunk(), lo=80, hi=1200), 0.0, 0.5)
+    hero(norm(SL), t_slam, 0.5)
+
+    def dry(key):
+        x = np.zeros(int(0.4 * SR))
+        place(x, filt(tom(60, 0.35), hi=2500), 0.0, 1.0)
+        place(x, click(), 0.0, 0.5)
+        return norm(x)
+
+    place(hits, dry("d1"), t_dry1, 0.45)
+    place(hits, dry("d2"), t_dry2, 0.4)
+    for k, p in enumerate((-0.4, 0.4)):
+        place(sfx, swish(0.1, 900, 3500), t_dry2 + 0.02 + 0.1 * k, 0.03, pan=p)
+    SH = np.zeros(int(1.6 * SR))
+    place(SH, SN, 0.0, 0.9)
+    place(SH, KICK, 0.0, 0.9)
+    place(SH, vl_brass([38, 44, 50, 51], 0.5, bright=1.0), 0.0, 0.7)
+    hero(norm(SH), t_shout, 0.5)
+    place(sfx, swish(0.15, 800, 5000), t_shout - 0.12, 0.06, pan=0.2)
+    place(sfx, filt(rustle(0.5), lo=900, hi=5000), t_shout + 0.15, 0.04, pan=0.2)
+    place(sfx, sec(MARK, 0.0, 0.45), t_marker, 0.16, pan=-0.2)
+    place(sfx, gulp(), t_gulp, 0.2)
+
+    # ---- the take: the slate (TOMA 3) and the pulse comes back; you walk off the counter; the director yawns; the tick on
+    # his shot list
+    place(sfx, CLAP, t_clap, 0.3, pan=0.2)
+    walk(sfx, t_walk[0], t_walk[1] + 0.2, 0.42, 0.05, heavy=1.2)
+    place(sfx, fade_out(sec(YAWN, 0.0, 1.5), 0.2), t_yawn, 0.22, pan=-0.2)
+    place(sfx, vl_stroke(0.04, "check1", 2000), t_check, 0.14)
+    place(sfx, vl_stroke(0.09, "check2", 2000), t_check + 0.05, 0.12)
+
+    # ---- 2005, the TV special: its fanfare (three quick brass notes and a chord, through the TV's speaker) and canned
+    # applause; the countdown flicks (seven ticks) and stops on N.º 37 on "más famosas" (a ding, the applause swells);
+    # the family cheers on the sofa and the popcorn flies
+    F = np.zeros(int(1.8 * SR))
+    for dt, ms, d in ((0.0, [72], 0.1), (0.13, [72], 0.1), (0.26, [72], 0.1), (0.41, [65, 69, 72, 77], 1.1)):
+        place(F, brass(ms, d + 0.05, bright=1.0), dt, 0.6)
+        place(F, vl_brass(ms, d + 0.05), dt, 0.3)
+    for s in range(6):
+        place(F, SN, 0.11 + 0.05 * s, 0.15 + 0.08 * s)
+    place(F, CR, 0.41, 0.3)
+    place(hits, tv(norm(F)), t_tv, 0.4)
+    place(sfx, tv(sec(TVAPP, 0.0, 1.5)), t_tv + 0.1, 0.16)
+    for k in range(7):
+        place(sfx, tv(vl_bip(1000 + 60 * k, 0.035)), t_37 - 0.85 + 0.12 * k, 0.1)
+    place(sfx, tv(bell_tone(1568, 0.9, ((1, 1, 5), (2.0, 0.4, 8), (3.0, 0.2, 11)), 0.1)), t_37, 0.16)
+    place(sfx, tv(sec(TVAPP, 0.6, 2.4)), t_37 + 0.05, 0.18)
+    place(sfx, sec(FAM, 0.0, 1.4), t_fam, 0.2, pan=-0.2)
+    place(sfx, sec(POPC, 0.0, 0.6), t_fam + 0.08, 0.12, pan=0.2)
+    for k in range(6):
+        place(sfx, pitch(S["pop"], 5 + (3 * k) % 7), t_fam + 0.12 + 0.11 * k, 0.03, pan=-0.5 + 0.2 * k)
+
+    # ---- the video store, 1993: the shop bell; the rewinder (clunk, whirr, click, pop); the clerk sets the tapes on the shelf
+    place(sfx, SHOPB, t_vhs + 0.05, 0.12, pan=-0.6)
+    place(sfx, sec(REW, 0.0, 0.2), t_vhs + 0.06, 0.2, pan=0.4)
+    place(sfx, sec(REW, 0.25, 1.9), t_vhs + 0.28, 0.3, pan=0.4)
+    place(sfx, sec(REW, 2.3, 2.8), t_rewpop - 0.3, 0.22, pan=0.4)
+    for k, ts in enumerate(t_tapes):
+        place(sfx, filt(knock(), lo=500, hi=4500), ts, 0.06, pan=-0.3 + 0.3 * k)
+        place(sfx, filt(rustle(0.08), lo=2000, hi=6000), ts - 0.04, 0.03, pan=-0.3 + 0.3 * k)
+
+    # ---- Terminator 2, 1991: the card; the crew applauds and whistles; the van door; your steps on the wet asphalt with an
+    # echo between the buildings; the salute (a swish and a glockenspiel); the high five; the boy laughs on your shoulders;
+    # "¡de bueno!": the hero chord, big, and the set's wind fan
+    card("t2", 0.16)
+    cw = sec(CREW2, 0.0, 2.8)
+    cw = cw * (1 - 0.6 * smooth((np.arange(cw.shape[1]) / SR - 1.6) / 1.0))
+    place(sfx, cw, t_t2 + 0.05, 0.22)
+    place(sfx, vary(VAN, "t2"), t_t2 + 0.15, 0.16, pan=-0.4)
+    STP = sec(WETS, 0.2, 2.8)
+    place(sfx, STP, t_steps - 0.15, 0.2, pan=0.1)
+    place(sfx, filt(STP, lo=300, hi=3000), t_steps - 0.15 + 0.13, 0.07, pan=-0.4)
+    place(sfx, swish(0.2, 1500, 5000), t_vuel, 0.05, pan=0.3)
+    place(hits, glock(93), t_vuel + 0.05, 0.06)
+    place(sfx, HCLAP, t_five, 0.25, pan=0.3)
+    place(sfx, rustle(0.4), t0("end3") + 0.1, 0.05)
+    place(sfx, sec(KIDL, 0.0, 0.62), t_kid, 0.3, pan=0.2)
+    hero_chord(t_bueno, 1.0, 1.4, big=True)
+    place(sfx, swish(0.8, 300, 2000), t_bueno - 0.05, 0.05, pan=-0.3)
+    bed(breeze, t_bueno - 0.2, t0("end4") + 0.3, 0.04)
+    # ---- the hook again: the head turns to camera in two jerks; "de máquina": the eye powers up - bip; after the last word,
+    # the hook's synth hit and the wink (a sparkle); the cold pad breathes to the end, in the rain (the loop)
+    for k, ts in enumerate(t_turn1):
+        place(sfx, vl_servo(0.16, 360 + 60 * k, 560 + 80 * k, ("turn1", k)), ts, 0.16, pan=0.2 - 0.1 * k)
+    place(sfx, vl_whine(0.25, 700, 2093), t_eye1 - 0.25, 0.05)
+    place(sfx, vl_bip(), t_eye1, 0.22)
+    place(hits, vl_hit("end"), t_end, 0.9)
+    place(hits, vl_pad([57, 60, 64, 71], DUR - t_end + 0.3, att=0.05, rel=0.45), t_end, 0.12)
+    place(sfx, CLING, t_end + 0.12, 0.22, pan=0.3)
+    place(hits, glock(96), t_end + 0.13, 0.06)
+    return music, hits, np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre, "dientes": score_dientes, "ironman": score_ironman, "volvere": score_volvere}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
