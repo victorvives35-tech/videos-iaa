@@ -268,6 +268,72 @@ if (M2ON) {
   grade.material.needsUpdate = true;
 }
 
+// ---------- motor 2: character lighting ----------
+// (1) a toon rim: the characters' and actors' toon materials get a thin, hard-edged fresnel band on the silhouette side
+//     that faces the set's rim light (its colour, scaled by its intensity and by how much it comes from behind), just
+//     inside the black outline: the subject separates from the background like a back-lit film character.
+// (2) the key is "cheated" in close shots: when the camera is close (medium close-up or tighter) and the sun comes from
+//     within 32 degrees of the lens axis (flat, unmodelled face), it is swung round to 32 degrees on the side it already
+//     leans to, so one cheek turns and the face gets volume. Wide shots keep the set's real sun.
+// Opt-outs: cine.rim = false | number (strength x), cine.keyCheat = false, material.userData.noRim = true.
+const RIMU = { uRimCol: { value: new THREE.Color() }, uRimDir: { value: new THREE.Vector3(0, 1, -1) }, uRimAmt: { value: 0 } };
+const RIM_ON = M2ON && cine.rim !== false, CHEAT_ON = M2ON && cine.keyCheat !== false;
+const RIM_GLSL = `
+  {
+    vec3 rn = normalize(normal), rv = normalize(vViewPosition);
+    float fr = 1.0 - clamp(dot(rn, rv), 0.0, 1.0);
+    vec2 rd = uRimDir.xy; float rl = length(rd);
+    float side = rl > 1e-3 ? dot(normalize(rn.xy + vec2(1e-5)), rd / rl) : 1.0;
+    float rm = smoothstep(0.66, 0.71, fr) * smoothstep(-0.2, 0.25, side);
+    outgoingLight += uRimAmt * rm * uRimCol * mix(vec3(1.0), diffuseColor.rgb, 0.45);
+  }`;
+const rimPatched = new WeakSet(); let rimDone = false;
+function patchRim() {
+  if (!RIM_ON) return;
+  const roots = [...Character.all.map((c) => c.root), ...ctx.actors];
+  for (const root of roots) if (root) root.traverse((o) => {
+    if (!o.isMesh || (o.userData && o.userData.outline)) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || !m.isMeshToonMaterial || m.transparent || rimPatched.has(m) || (m.userData && m.userData.noRim)) continue;
+      rimPatched.add(m);
+      const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+      m.onBeforeCompile = function (sh, r) {
+        if (prev) prev.call(this, sh, r);
+        Object.assign(sh.uniforms, RIMU);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimCol, uRimDir; uniform float uRimAmt;')
+          .replace('#include <opaque_fragment>', RIM_GLSL + '\n#include <opaque_fragment>');
+      };
+      m.customProgramCacheKey = function () { return (pk ? pk.call(this) : '') + '|m2rim'; };
+      m.needsUpdate = true;
+    }
+  });
+}
+const _ld = new THREE.Vector3(), _lf = new THREE.Vector3();
+function rimUniforms() {
+  if (!RIM_ON) return;
+  const d = lightDir(rim); _ld.copy(d).transformDirection(camera.matrixWorldInverse);   // towards the light, view space
+  const back = clamp((-_ld.z + 0.2) / 0.6, 0, 1);                                      // 1 = behind the subject
+  RIMU.uRimDir.value.copy(_ld);
+  RIMU.uRimCol.value.copy(rim.color);
+  RIMU.uRimAmt.value = 0.34 * (rim.userData.base ?? rim.intensity) * back * (typeof cine.rim === 'number' ? cine.rim : 1);
+}
+function cheatKey(cam) {
+  if (!CHEAT_ON || sun.userData.cam) return;
+  const dist = cam.pos.distanceTo(cam.look), halfH = dist * Math.tan(camera.fov * Math.PI / 360);
+  const k = 1 - smooth(clamp((halfH - 0.75) / 0.6, 0, 1));                            // 1 = MCU or tighter, 0 = medium shot
+  if (k <= 0) return;
+  const d = sun.userData.dir; camera.getWorldDirection(_lf);
+  const az = Math.atan2(d.x, d.z), toCam = Math.atan2(-_lf.x, -_lf.z);
+  let th = az - toCam; th = Math.atan2(Math.sin(th), Math.cos(th));                    // the key's angle from the lens axis
+  const MIN = 32 * Math.PI / 180;
+  if (Math.abs(th) >= MIN) return;
+  // to the side it already leans to (a camera orbiting across the axis swings it over ~5 degrees of orbit, never a pop)
+  const th2 = th + (MIN * Math.tanh(th / 0.05) - th) * k;
+  const a2 = toCam + th2, h = Math.hypot(d.x, d.z);
+  _ld.set(Math.sin(a2) * h, d.y, Math.cos(a2) * h).normalize();
+  sun.position.copy(sun.target.position).addScaledVector(_ld, 60);
+}
+
 let DENSE = false;
 if (HIQ || NEW || qs.get('bokeh') === 'dense') {
   DENSE = true;
@@ -277,7 +343,7 @@ if (HIQ || NEW || qs.get('bokeh') === 'dense') {
 
 const ov = document.getElementById('ov');
 const overlay = new Overlay(ov, tl);
-const cards = new Cards(ov, tl, story.cards || {}, story.css || '');
+const cards = M2ON ? new Cards(ov, tl, story.cards || {}, story.css || '', { motor: MOTOR }) : new Cards(ov, tl, story.cards || {}, story.css || '');
 
 // shot segments: the first one starts at 0
 const camCues = tl.cues.filter((c) => c.name === 'cam');
@@ -366,8 +432,13 @@ function makeC(t, seg) {
     hit(t0, amp = 1) { if (t >= t0 - 1e-6 && t - t0 < 1.5) this._hit += amp * Math.exp(-(t - t0) / 0.25) * Math.min(1, (t - t0 + 0.034) / 0.034); },
     // motor 2: c.keep(obj | character, ...) = leave these alone in the pop smoother around this frame (a snap you want)
     keep: (...objs) => { if (KEEP) for (const o of objs) if (o) KEEP.add(o.root && o.root.isObject3D ? o.root : o); },
+    // c.mark(name, t0) = the visual event `name` happens at t0 (returns t0, so it can stand in for the time it marks).
+    // node scripts/render.mjs build/X --events writes every mark to build/X/events.json and audio_story.py places the
+    // sound with ev('name', n): one source of truth for picture and sound (scripts/avsync.py measures what is left)
+    mark: (name, t0) => { if (MARKS && Number.isFinite(+t0)) MARKS.push([String(name), +t0]); return t0; },
   };
 }
+let MARKS = null; // window.collectEvents: the c.mark calls of the frame being evaluated
 let KEEP = null; // motor 2: the objects the story asked to keep (c.keep) in the frames of the current window
 
 // ---------- whip direction from the yaw change (story.cine.whip = 'yaw'), computed once at load ----------
@@ -725,8 +796,14 @@ function poseWindow(t, seg) {
 // ---------- motor 2 camera: organic hand-held (fbm, never periodic), c.shake / c.hit as a real jolt, transitions ----------
 // the transition offsets at t: '!' whip (the old yaw profile), '~' cut in motion (a short pan + slide that carries its speed
 // across the cut), '^' push-through (zoom in on the way out, still zooming in on the way in), '|' a dark foreground pass
+const INTRO = cine.intro !== false, BUTTON = cine.button !== false;
+const LASTW = tl.words && tl.words.length ? tl.words[tl.words.length - 1].end : tl.duration;
 function transAt(t) {
   const o = { yaw: 0, slide: 0, push: 0, fovK: 1, wipe: null };
+  // the hook: a punch-in from frame 0 (12 % wider, landing on the author's framing at 0.5 s), so the first frame moves
+  if (INTRO && t < 0.5) { const u = 1 - Math.max(0, t) / 0.5; o.fovK *= 1 + 0.12 * u * u * u; }
+  // the button: after the last word the frame keeps breathing in (5 % tighter by the end), never a frozen last image
+  if (BUTTON && t > LASTW + 0.15 && tl.duration - LASTW > 0.6) o.fovK *= 1 - 0.05 * smooth((t - LASTW - 0.15) / (tl.duration - LASTW - 0.15));
   for (const s of segs) {
     if (!s.trans || s.t0 < 0.3) continue;
     const before = s.t0 - t, after = t - s.t0;
@@ -833,6 +910,7 @@ function renderAt(t, opt = {}) {
   if (camRel) camera.updateMatrixWorld();
   if ((cine.snapShadows || curEnv.shadowSnap) && !sun.userData.cam) at = snapToTexel(at, sun.userData.dir, size);
   for (const L of [sun, fill, rim]) { const d = lightDir(L); L.position.copy(at).addScaledVector(d, 60); L.target.position.copy(at); L.target.updateMatrixWorld(); }
+  if (M2ON) { if (!rimDone) { rimDone = true; patchRim(); } camera.updateMatrixWorld(); cheatKey(cam); rimUniforms(); }
   if (curEnv.flicker) for (const [name, f] of Object.entries(curEnv.flicker)) {
     const L = { sun, fill, rim, hemi }[name]; if (!L) continue;
     if (L.userData.base == null) L.userData.base = L.intensity;
@@ -960,7 +1038,21 @@ checkGrammar();
 window.renderAt = renderAt;
 window.probe = probe;
 window.shotList = shotList;
-window.collectEvents = () => [];
+// every c.mark of the story (the scene logic of every frame, no pixels): [{ name, t, n (index among same-name marks), shot }]
+window.collectEvents = () => {
+  const seen = new Map(), N = Math.ceil(tl.duration * 30);
+  try {
+    for (let f = 0; f <= N; f++) {
+      const t = Math.min(tl.duration, f / 30), seg = segAt(t);
+      MARKS = [];
+      poseScene(t, seg);
+      for (const [name, x] of MARKS) { const k = name + '@' + x.toFixed(3); if (!seen.has(k)) seen.set(k, { name, t: +x.toFixed(4), shot: seg.name }); }
+    }
+  } finally { MARKS = null; }
+  const out = [...seen.values()].sort((a, b) => a.t - b.t), cnt = {};
+  for (const e of out) e.n = (cnt[e.name] = (cnt[e.name] || 0) + 1) - 1;
+  return out;
+};
 window.motor = { version: MOTOR, window: !!SMO, stats: WSTATS };
 window.dbg = { scene, camera, tl, story, ctx };
 window.timeline = { duration: tl.duration, fps: 30 };

@@ -81,11 +81,12 @@ async function warmUp(page, t) {
 }
 
 if (process.argv.includes('--events')) {
-  // impacts of the big bodies, for the sound mix (scripts/audio.py reads events.json)
+  // impacts of the big bodies (scripts/audio.py), or the story's c.mark() events (scripts/audio_story.py ev()): events.json
   const page = await openPage();
+  const t0 = Date.now();
   const ev = await page.evaluate(() => window.collectEvents());
-  fs.writeFileSync(path.join(build, 'events.json'), JSON.stringify(ev));
-  console.log(`events: ${ev.length} impacts -> ${path.join(build, 'events.json')}`);
+  fs.writeFileSync(path.join(build, 'events.json'), JSON.stringify(ev, null, tl.settings?.engine === 'story' ? 1 : 0));
+  console.log(`events: ${ev.length} ${tl.settings?.engine === 'story' ? 'marks' : 'impacts'} in ${((Date.now() - t0) / 1000).toFixed(1)}s -> ${path.join(build, 'events.json')}` + (LOG.errors.length ? `  (${LOG.errors.length} page errors)` : ''));
   for (const b of browsers) await b.close();
   server.close(); process.exit(0);
 }

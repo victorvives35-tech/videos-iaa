@@ -8,8 +8,11 @@ const easeOut = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const backOut = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
 export class Cards {
-  constructor(root, tl, defs = {}, css = '') {
+  // opts.motor >= 2 (engine/story.js, "@motor: 2"): a card cued in the first 0.25 s (the title on the hook) is on screen
+  // from frame 0, fully opaque and already moving (its entry animation starts 35 ms in), never a blank first frame
+  constructor(root, tl, defs = {}, css = '', opts = {}) {
     this.tl = tl;
+    const M2 = (opts.motor || 1) >= 2;
     if (css) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
     const layer = document.createElement('div'); layer.id = 'scards';
     root.insertBefore(layer, root.querySelector('#cap'));
@@ -27,20 +30,21 @@ export class Cards {
       const el = document.createElement('div'); el.className = 'sc ' + (def.cls || '');
       el.innerHTML = typeof def.html === 'function' ? def.html() : def.html;
       pos.appendChild(el); layer.appendChild(pos);
+      if (M2 && t0 < 0.25 && !def.delay) return { key: c.arg, def, t0: 0, t1, pos, el, counts: [...el.querySelectorAll('[data-count]')], intro: 0.035 };
       return { key: c.arg, def, t0, t1, pos, el, counts: [...el.querySelectorAll('[data-count]')] };
     }).filter(Boolean);
   }
 
   update(t) {
     for (const it of this.items) {
-      const s = t - it.t0, out = t - it.t1;
+      const s = t - it.t0 + (it.intro || 0), out = t - it.t1;
       if (s < 0 || out > 0.2) { it.pos.style.display = 'none'; continue; }
       it.pos.style.display = '';
       const a = it.def.anim || 'pop';
-      let tf = '', op = Math.min(1, s / 0.07);
+      let tf = '', op = it.intro ? 1 : Math.min(1, s / 0.07);
       if (a === 'pop') { const k = backOut(s / 0.28); tf = `scale(${(0.5 + 0.5 * k).toFixed(3)})`; }
       else if (a === 'slam') { const k = easeOut(s / 0.13); const sh = s > 0.13 ? 10 * Math.exp(-(s - 0.13) * 14) * Math.sin(s * 70) : 0;
-        tf = `translate(${sh.toFixed(1)}px, ${(sh * 0.6).toFixed(1)}px) rotate(${it.def.rot ?? -10}deg) scale(${(2.6 - 1.6 * k).toFixed(3)})`; op = Math.min(1, s / 0.05); }
+        tf = `translate(${sh.toFixed(1)}px, ${(sh * 0.6).toFixed(1)}px) rotate(${it.def.rot ?? -10}deg) scale(${(2.6 - 1.6 * k).toFixed(3)})`; op = it.intro ? 1 : Math.min(1, s / 0.05); }
       else if (a === 'spin') { const k = easeOut(s / 0.55); tf = `rotate(${(-720 * (1 - k) + (it.def.rot ?? -4)).toFixed(1)}deg) scale(${(0.05 + 0.95 * k).toFixed(3)})`; }
       else if (a === 'slide') { const k = backOut(s / 0.35); tf = `translateX(${((1 - k) * (it.def.from === 'right' ? 1200 : -1200)).toFixed(1)}px)`; }
       else if (a === 'drop') { const k = backOut(s / 0.35); tf = `translateY(${((1 - k) * -900).toFixed(1)}px) rotate(${(it.def.rot ?? 0)}deg)`; }

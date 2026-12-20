@@ -29,7 +29,8 @@ ENGINE="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['setti
 
 if [ "$PHASE" != "qa" ]; then
   echo "== 2/5 render de la escena (q $Q, fase $PHASE)"
-  if [ "$ENGINE" != "story" ]; then
+  MOTOR="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['settings'].get('motor', 1))" "$BUILD/timeline.json")"
+  if [ "$ENGINE" != "story" ] || [ "${MOTOR%.*}" -ge 2 ] 2>/dev/null; then   # motor 2: the story's c.mark() events
     node scripts/render.mjs "$BUILD" --events | { grep -v "GL Driver" || true; }
   fi
   node scripts/render.mjs "$BUILD" --workers "${WORKERS:-4}" --q "$Q" | { grep -v "GL Driver" || true; }
@@ -55,6 +56,9 @@ if [ "$ENGINE" = "story" ]; then
 fi
 QA=0
 python3 scripts/qa.py "$BUILD" "$OUT" || QA=$?
+if [ "$ENGINE" = "story" ] && [ -f "$BUILD/buses.npz" ] && python3 -c "import json,sys; sys.exit(0 if float(json.load(open(sys.argv[1]))['settings'].get('motor', 1)) >= 2 else 1)" "$BUILD/timeline.json"; then
+  python3 scripts/avsync.py "$BUILD" "$OUT" || true   # motor 2: effects against the picture's events
+fi
 if [ -f "$BUILD/prev.mp4" ]; then
   python3 scripts/compare.py "$BUILD" "$BUILD/prev.mp4" "$OUT" || true
 fi

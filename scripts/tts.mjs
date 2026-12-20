@@ -167,6 +167,37 @@ function buildWords() {
   return out;
 }
 let words = buildWords();
+// motor 2: the voice model's alignment puts many word starts 45-90 ms (up to 0.3 s) after the sound really starts, and
+// the captions and every cue followed it. Each word that starts after a gap (where the onset can be heard apart) gets
+// its first letter moved back to where the voice's energy really rises out of quiet and stays up into the word (above
+// 22 % of the word's own peak), at most 0.15 s earlier and never into the previous word. @onset: 0 turns it off.
+if (MOTOR >= 2 && !DRY && settings.onset !== 0 && settings.onset !== 'no') { if (alignOnsets()) words = buildWords(); }
+function alignOnsets() {
+  const src = decodeVoice(path.join(out, 'voice.mp3')), hop = 220, nF = Math.floor(src.length / hop), rms = new Float32Array(nF);
+  for (let i = 0; i < nF; i++) { let e = 0; for (let k = i * hop; k < (i + 1) * hop; k++) e += src[k] * src[k]; rms[i] = Math.sqrt(e / hop); }
+  const at = (t) => rms[Math.max(0, Math.min(nF - 1, Math.round((t - LEAD) / 0.005)))];
+  const srt = Float32Array.from(rms).sort(), floor = (srt[Math.floor(nF * 0.95)] || 1e-3) * 0.03;
+  const moves = [];
+  for (let wi = 0; wi < words.length; wi++) {
+    const w = words[wi], prevEnd = wi ? words[wi - 1].end : LEAD;
+    if (w.start - prevEnd < 0.04) continue;            // connected speech: no onset of its own to hear
+    let pk = 0; for (let t = w.start; t < Math.min(w.end, w.start + 0.15); t += 0.005) pk = Math.max(pk, at(t));
+    const thr = Math.max(floor, 0.22 * pk), lo = Math.max(prevEnd + 0.02, w.start - 0.15);
+    let on = null;
+    // the last rise before the aligned start whose energy then stays up into the word (a breath or a tail with a dip
+    // between it and the word is not the word)
+    for (let t = w.start + 0.03; t >= lo; t -= 0.005) { if (at(t) > thr) on = t; else if (on != null && t < w.start) break; }
+    if (on != null && !(at(on + 0.005) > thr && at(on + 0.01) > thr)) on = null;
+    if (on != null && !(at(on - 0.005) <= thr && at(on - 0.01) <= thr)) on = null;   // a rise out of quiet, or no onset
+    if (on == null || on > w.start - 0.012) continue;
+    let a = -1; for (let k = w.i0; k < w.i1; k++) if (/[\p{L}\p{N}]/u.test(clean[k])) { a = k; break; }
+    if (a < 0) continue;
+    chars[a] = { ...chars[a], start: +on.toFixed(3) };
+    moves.push(w.start - on);
+  }
+  if (moves.length) console.log(`tts: motor 2, ${moves.length} word onsets moved to the voice (mean -${(1000 * moves.reduce((x, y) => x + y, 0) / moves.length).toFixed(0)} ms, max -${(1000 * Math.max(...moves)).toFixed(0)} ms)`);
+  return moves.length;
+}
 
 // ---------- pauses: cut the voice between two words and shift everything after ----------
 let finalVoice = null; // the voice as heard (with the pauses), for the envelope

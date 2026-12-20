@@ -72,6 +72,27 @@ for i, c in enumerate(cams):
         SHOTS[-1].update(name=a[:-1] if tr else a, trans=tr)
 
 
+_EVENTS = None
+
+
+def ev(name, n=0, default=None):
+    """the time (s) of the n-th c.mark(name, t) of the story, from build/X/events.json (node scripts/render.mjs build/X
+    --events): the sound lands where the picture has the event, no times copied by hand. default (or an error) if the
+    mark is missing"""
+    global _EVENTS
+    if _EVENTS is None:
+        p = f"{build}/events.json"
+        _EVENTS = json.load(open(p)) if os.path.exists(p) else []
+        if _EVENTS and os.path.getmtime(p) < os.path.getmtime(f"{build}/timeline.json"):
+            print(f"audio: {p} is older than timeline.json: run node scripts/render.mjs {build} --events again")
+    xs = [e["t"] for e in _EVENTS if e["name"] == name]
+    if n < len(xs):
+        return xs[n]
+    if default is not None:
+        return default
+    raise KeyError(f"ev: no mark '{name}' #{n} in {build}/events.json (c.mark in the story + node scripts/render.mjs {build} --events)")
+
+
 def shot(name):
     return next(s for s in SHOTS if s["name"] == name)
 
@@ -13009,6 +13030,18 @@ SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monali
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
+if MOTOR >= 2 and str(tl["settings"].get("intro", "")) not in ("0", "no"):
+    # motor 2: the first frame is never silent. If the score leaves the first 80 ms quiet (music and effects 24 dB under
+    # their average), a short impact lands on frame 0 with the punch-in of the picture: a low thump sweeping 90 -> 48 Hz
+    # and a breath of air (seeded; @intro: 0 turns it off)
+    _n = int(0.08 * SR)
+    _ref = np.sqrt(np.mean(music ** 2) + np.mean(sfx ** 2)) + 1e-12
+    if np.sqrt(np.mean(music[:_n] ** 2) + np.mean(sfx[:_n] ** 2)) < _ref * 10 ** (-24 / 20):
+        _u = np.arange(int(0.5 * SR)) / SR
+        _thump = np.sin(2 * np.pi * (48 * _u + 42 * 0.04 * (1 - np.exp(-_u / 0.04)))) * (1 - np.exp(-_u / 0.002)) * np.exp(-_u / 0.14)
+        _air = filt(seeded("intro", STORY).standard_normal(len(_u)), lo=1500, hi=9000) * np.exp(-_u / 0.03)
+        place(sfx, norm(_thump + 0.3 * norm(_air)), 0.0, 0.6)
+        print("audio: motor 2, impact on frame 0 (the score started quiet)")
 if _PLOG is not None:
     json.dump({"placements": len(_PLOG), "exact_repeats": len(_PLOG) - len({(p[1], p[2]) for p in _PLOG}),
                "log": _PLOG}, open(f"{build}/places.json", "w"))
