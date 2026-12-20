@@ -74,7 +74,7 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   (`publish/shots_history.json`, lo rellena `qa.py` solo con lo que se publica: `build/X` de la historia X; las
   copias de prueba `_m2`, `_tr`, `_rv`, `_test`… no se guardan ni se comparan; `QA_HISTORY=1` o `0` lo fuerza). Necesita `node scripts/render.mjs build/X --probe` al día.
 
-Coste: la ventana añade unos 5 ms de lógica por fotograma y la luz de contorno no se nota (mediana a q 1: 2,17 s por fotograma y proceso con motor 1, 2,21 s con motor 2). Lo que cuesta es el desenfoque de movimiento de 32 muestras, solo en los fotogramas que se mueven deprisa (el arranque de 0,5 s y los barridos): volvere, 0-6 s con 4 procesos, 116 s con motor 1 y 126-128 s con motor 2; un vídeo de 60 s, unos 23-24 min. `--events` añade unos 3 s.
+Coste: la ventana añade unos 6 ms de lógica por fotograma (12 poses: ±4 y 3 más hacia delante; la luz principal de cada tramo, una pose más por tramo) y la luz de contorno no se nota (mediana a q 1: 2,17 s por fotograma y proceso con motor 1, 2,21 s con motor 2). Lo que cuesta es el desenfoque de movimiento de 32 muestras, solo en los fotogramas que se mueven deprisa (el arranque de 0,5 s y los barridos): volvere, 0-6 s con 4 procesos, 116 s con motor 1 y 126-128 s con motor 2; un vídeo de 60 s, unos 23-24 min. `--events` añade unos 3 s.
 
 ## Escribir un guion
 
