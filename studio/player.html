@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Montserrat";font-weight:900;src:url(node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2)}
+@font-face{font-family:"Montserrat";font-weight:700;src:url(node_modules/@fontsource/montserrat/files/montserrat-latin-700-normal.woff2)}
+body{margin:0;background:#000}canvas{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><canvas id="gl" width="1080" height="1920"></canvas><canvas id="out" width="1080" height="1920" style="display:none"></canvas>
+<script type="module">
+import * as core from './engine/core.js';
+import * as ov from './engine/overlay.js';
+const q=new URLSearchParams(location.search); const name=q.get('v');
+await document.fonts.load('900 100px Montserrat'); await document.fonts.load('700 30px Montserrat');
+const words=await (await fetch(`audio/${name}.words.json`)).json();
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9' ]/g,'');
+// cue(phrase, nth=0, which='s') -> time phrase starts
+const cue=(phrase,n=0,which='s')=>{const ph=norm(phrase).split(/\s+/);let hit=0;
+ for(let i=0;i<=words.length-ph.length;i++){let ok=true;for(let j=0;j<ph.length;j++)if(norm(words[i+j].w)!==ph[j]){ok=false;break}
+  if(ok){if(hit++===n)return which==='s'?words[i].s:words[i+ph.length-1].e}}
+ throw new Error('cue not found: '+phrase)};
+const mod=await import(`./videos/${name}.js`);
+const sfx=[];
+const ctx={core,ov,words,cue,sfx:(n,t,v=1)=>sfx.push({n,t,v})};
+const V=await mod.default(ctx);
+const gl=document.getElementById('gl'), out=document.getElementById('out'), g=out.getContext('2d');
+const caps=ov.makeCaptions(words,V.keywords||{},V.captionOpts||{});
+window.__info={duration:V.duration||words.at(-1).e+1.2,sfx};
+window.__frame=(t,q=0.93)=>{V.update(t);V.render?V.render(t):null;g.drawImage(gl,0,0);if(V.overlay)V.overlay(g,t);ov.vignette(g,0.22);if(!V.noCaptions)caps(g,t);if(V.post)V.post(g,t);return out.toDataURL('image/jpeg',q)};
+window.__ready=true;
+</script></body></html>
