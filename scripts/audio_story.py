@@ -13030,18 +13030,6 @@ SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monali
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
-if MOTOR >= 2 and str(tl["settings"].get("intro", "")) not in ("0", "no"):
-    # motor 2: the first frame is never silent. If the score leaves the first 80 ms quiet (music and effects 24 dB under
-    # their average), a short impact lands on frame 0 with the punch-in of the picture: a low thump sweeping 90 -> 48 Hz
-    # and a breath of air (seeded; @intro: 0 turns it off)
-    _n = int(0.08 * SR)
-    _ref = np.sqrt(np.mean(music ** 2) + np.mean(sfx ** 2)) + 1e-12
-    if np.sqrt(np.mean(music[:_n] ** 2) + np.mean(sfx[:_n] ** 2)) < _ref * 10 ** (-24 / 20):
-        _u = np.arange(int(0.5 * SR)) / SR
-        _thump = np.sin(2 * np.pi * (48 * _u + 42 * 0.04 * (1 - np.exp(-_u / 0.04)))) * (1 - np.exp(-_u / 0.002)) * np.exp(-_u / 0.14)
-        _air = filt(seeded("intro", STORY).standard_normal(len(_u)), lo=1500, hi=9000) * np.exp(-_u / 0.03)
-        place(sfx, norm(_thump + 0.3 * norm(_air)), 0.0, 0.6)
-        print("audio: motor 2, impact on frame 0 (the score started quiet)")
 if _PLOG is not None:
     json.dump({"placements": len(_PLOG), "exact_repeats": len(_PLOG) - len({(p[1], p[2]) for p in _PLOG}),
                "log": _PLOG}, open(f"{build}/places.json", "w"))
@@ -13186,6 +13174,21 @@ if HERO_T:  # hero impacts: the attack (60 ms) level with the voice (at most -4.
     att = np.minimum(1.0, np.convolve(att, np.ones(int(0.04 * SR)) / int(0.04 * SR))[:N] + att)  # 40 ms release
     g = att * vp_gain(hb, 0.0, floor=0.6, side=s_hb) + (1 - att) * vp_gain(hb, 8.0, side=s_hb)
     fx, s_fx = fx + hb * g, s_fx + s_hb * g
+if MOTOR >= 2 and str(tl["settings"].get("intro", "")) not in ("0", "no"):
+    # motor 2: the first frame is never silent. Measured on what will be heard (after the ducking, which already dips
+    # the bed before the first word): if the first 80 ms are 30 dB under the narration, a short impact lands on frame 0
+    # with the punch-in of the picture (a low thump sweeping 90 -> 48 Hz, which hardly masks speech, and a breath of
+    # air), ridden like the effects so it stays 8 dB under the first word (seeded; @intro: 0 turns it off)
+    _n = int(0.08 * SR)
+    _vr = np.sqrt(np.mean(voice[np.abs(voice) > 1e-4] ** 2)) if np.any(np.abs(voice) > 1e-4) else 0.0
+    if _vr > 0 and np.sqrt(np.mean((voice + bed + fx)[:_n] ** 2)) < _vr * 10 ** (-30 / 20):
+        _u = np.arange(int(0.5 * SR)) / SR
+        _thump = np.sin(2 * np.pi * (48 * _u + 42 * 0.04 * (1 - np.exp(-_u / 0.04)))) * (1 - np.exp(-_u / 0.002)) * np.exp(-_u / 0.14)
+        _air = filt(seeded("intro", STORY).standard_normal(len(_u)), lo=1500, hi=9000) * np.exp(-_u / 0.03)
+        _imp = np.zeros(N)
+        _imp[:len(_u)] = norm(_thump + 0.3 * norm(_air)) * 1.4 * _vr
+        fx = fx + _imp * vp_gain(_imp, 8.0)
+        print("audio: motor 2, impact on frame 0 (the opening was silent)")
 mix = voice + bed + fx
 side = s_bed + s_fx  # the stereo side channel: L = mix - side, R = mix + side (all zero unless something was panned)
 if os.environ.get("STEMS"):  # debugging: the buses at their final mix levels (mono keys for qa.py, side_* for stereo)
