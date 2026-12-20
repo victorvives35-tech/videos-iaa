@@ -241,7 +241,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
   - `chichen` (#136) «La palmada en Chichén Itzá» — básico «te mueres» + lugar del mundo: la palmada devuelve un eco de quetzal (dato real), en el equinoccio baja la serpiente de Kukulkán por los 91 escalones y te traga. — ENTREGADO
   - `unviaje` (#137) «En un solo viaje» — parodia de retransmisión deportiva: subir 14 bolsas de la compra en un solo viaje (37 kg, 4 pisos sin ascensor); en la puerta, las llaves están en el bolsillo. — ENTREGADO
 - Descartada «Tu perro: 5 minutos» (tráiler): el 20-dic el usuario pidió ni uno más como `unviaje`.
-- Tanda del 20-dic-2026 (sin preguntar): `saltar` (#138, I obviedad) «¿Sabías que cuando saltas, después vuelves a bajar?» — EN CURSO; `globo` (#139, C «sin X y sin Y») «Se te escapa el globo en la feria» — EN CURSO.
+- Tanda del 20-dic-2026 (sin preguntar): `saltar` (#138, I obviedad) «¿Sabías que cuando saltas, después vuelves a bajar?» — ENTREGADO; `globo` (#139, C «sin X y sin Y») «Se te escapa el globo en la feria» — EN CURSO.
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
 **Aclaración del usuario (11-dic-2026, tras el vídeo 120):** «no han de ser todas diferentes, pero no tan repetitivas; mezcla todos los estilos de vídeos desde el primero súper básico hasta ahora y ve haciendo a medida que te pida, pero todos con la calidad de ahora».
