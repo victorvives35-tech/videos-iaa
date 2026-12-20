@@ -634,11 +634,18 @@ if probe:
             except Exception:  # noqa: BLE001
                 hist = {}
             me = os.path.basename(os.path.normpath(build))
+            story_name = str(tl.get("settings", {}).get("story") or me)
+            # only the videos that go out are kept: a build named after its own story (build/X for @story: X), not a
+            # test copy (build/X_m2, _tr, _rv, _test...); QA_HISTORY=0 never writes, QA_HISTORY=1 always does
+            test_build = lambda n: bool(re.search(r"_(m\d+|tr|rv|test|tmp|prueba|old|new|ab|[a-z]?\d+)$", n))
+            keep = os.environ.get("QA_HISTORY", "")
+            publish = keep == "1" or (keep != "0" and me == story_name and not test_build(me))
+            hist = {k: v for k, v in hist.items() if not test_build(k)}   # test builds saved before this rule
             hook = [(p[0], p[2]) for p in parts[:3]] + [p[4] for p in parts[1:3]]
             tri = lambda ps: {tuple((q[0], q[2]) for q in ps[i:i + 3]) for i in range(len(ps) - 2)}
             mine = tri(parts)
             for other, h in hist.items():
-                if other == me or not h.get("shots"):
+                if other in (me, story_name) or not h.get("shots"):
                     continue
                 o = h["shots"]
                 if len(o) >= 3 and [(p[0], p[2]) for p in o[:3]] + [p[4] for p in o[1:3]] == hook:
@@ -646,12 +653,15 @@ if probe:
                 ot = tri(o)
                 if mine and ot and len(mine & ot) / len(mine | ot) > 0.45:
                     flag("aviso", "REPETIDO", f"{len(mine & ot) / len(mine | ot) * 100:.0f} % de las secuencias de 3 planos se repiten de «{other}»: varía tamaños y movimientos")
-            hist[me] = {"date": probe.get("date"), "motor": (probe.get("motor") or {}).get("version", 1), "shots": parts}
-            try:
-                os.makedirs(os.path.dirname(hist_p), exist_ok=True)
-                json.dump(hist, open(hist_p, "w"), ensure_ascii=False, indent=0)
-            except OSError as e:
-                notes.append(f"no se pudo guardar el historial de planos ({e})")
+            if publish:
+                hist[me] = {"date": probe.get("date"), "motor": (probe.get("motor") or {}).get("version", 1), "shots": parts}
+                try:
+                    os.makedirs(os.path.dirname(hist_p), exist_ok=True)
+                    json.dump(hist, open(hist_p, "w"), ensure_ascii=False, indent=0)
+                except OSError as e:
+                    notes.append(f"no se pudo guardar el historial de planos ({e})")
+            else:
+                notes.append(f"historial de planos: {me} es una prueba (no se guarda; QA_HISTORY=1 para forzarlo)")
 
 # the first second: the picture moves and the sound is there from frame 0; the loop (last frame against the first)
 if nfr > 16:
