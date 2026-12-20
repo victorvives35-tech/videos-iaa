@@ -57,8 +57,17 @@ import { fbm, noise1 } from './life.js';
 //     the camera rotation (180-degree shutter).
 //   - cuts: {cam:x!} whip, {cam:x~} cut in motion (the pan carries over the cut), {cam:x^} push-through (zoom in out of
 //     the shot and into the next), {cam:x|} a foreground pillar wipes the frame. audio_story.py gives ~ ^ | their sound.
-//   - tts.mjs: the voice starts 0.05 s in (@lead), silences trimmed by punctuation (@tighten: 0 = off); captions appear
-//     2 frames before their word; qa.py warns about rhythm, the hook shot and repeated transitions.
+//   - light: a hard-edged toon rim (fresnel) on characters and actors towards the set's rim light (cine.rim = false |
+//     strength), and in close shots a key within 32 degrees of the lens is swung to 32 degrees (cine.keyCheat = false).
+//   - start and end: the hook's title card is on screen and moving from frame 0, a punch-in from 0 to 0.5 s
+//     (cine.intro = false), a low hit on frame 0 if the score starts quiet (@intro: 0); after the last word the frame
+//     keeps breathing in 5 % (cine.button = false).
+//   - sync: c.mark('name', t) marks a visual event (returns t); render.mjs --events -> events.json, audio_story.py
+//     ev('name', n) places its sound there, scripts/avsync.py measures the effects against the marks.
+//   - tts.mjs: the voice starts 0.05 s in (@lead), silences trimmed by punctuation (@tighten: 0 = off), word starts after
+//     a gap moved to the real onset of the voice (@onset: 0 = off); captions appear 2 frames before their word.
+//   - qa.py (every story): rhythm, the hook shot, whips and repeated transitions, jump cuts, cards over cards, the caption
+//     jumping, a still or silent first frame, the loop, and the shots repeated from other videos (publish/shots_history.json).
 
 const qs = new URLSearchParams(location.search);
 const BUILD = qs.get('build') || 'build/emus';
@@ -997,7 +1006,7 @@ function probe(t, o = {}) {
     if (el.style.display === 'none') continue;
     const b = boxOf(el.firstElementChild || el); if (b) cardsOut.push({ id: el.dataset.key || null, box: b });
   }
-  return { t, shot: seg.name ?? null, actors, cap: { y: capY, box: capOn ? boxOf(capEl) : null, text: capOn ? capEl.textContent.trim() : '' }, cards: cardsOut, cam: lastCam };
+  return { t, shot: seg.name ?? null, actors, cap: { y: capY, box: capOn ? boxOf(capEl) : null, text: capOn ? capEl.textContent.trim() : '' }, cards: cardsOut, cam: lastCam, set: curSet };
 }
 
 // ---------- shot list with internal cuts (shot.js cams parts flagged cut: true) ----------
@@ -1023,9 +1032,11 @@ function checkGrammar() {
   const moves = metas.filter(Boolean).flatMap((m) => m.moves || [m.move]).filter(Boolean);
   const pushes = moves.filter((m) => m === 'push').length;
   if (moves.length >= 4 && pushes / moves.length > 0.5) warn(`push-ins are ${pushes}/${moves.length} of the moves (keep them under half)`);
-  const angles = new Set(metas.filter(Boolean).map((m) => m.angle).filter(Boolean));
-  if (n >= 5 && angles.size < 2) warn(`only one camera angle (${[...angles][0]}): add low/high angles`);
-  if (n >= 5 && !metas.some((m) => m && m.offCentre)) warn('every framing is centred (sx 0.5): place subjects off-centre sometimes');
+  // only the shots that carry the data count (cameras written as plain functions have no angle or sx: no false alarms)
+  const withAngle = metas.filter((m) => m && m.angle), angles = new Set(withAngle.map((m) => m.angle));
+  if (withAngle.length >= 5 && angles.size < 2) warn(`only one camera angle (${[...angles][0]}): add low/high angles`);
+  const withSx = metas.filter((m) => m && typeof m.sx === 'number');
+  if (withSx.length >= 5 && !withSx.some((m) => m.offCentre || Math.abs(m.sx - 0.5) > 0.08)) warn('every framing is centred (sx 0.5): place subjects off-centre sometimes');
   let prevSet = null;
   segs.forEach((s, i) => {
     const set = typeof s.def.set === 'string' ? s.def.set : null, m = metas[i];

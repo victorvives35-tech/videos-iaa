@@ -148,7 +148,36 @@ if (process.argv.includes('--probe')) {
     s.grid = gridSet.has(t.toFixed(4));
     samples.push(s);
   }
-  const res = { version: 1, build, duration: D, fps: FPS, step: STEP, q: +Q, shots, samples, errors: logs.errors, warnings: [...new Set(logs.warnings)], date: new Date().toISOString() };
+  // the last frame before and the first frame after every cut (cue cuts and shot.js internal cuts), plus the first and
+  // last frames: camera and on-screen actors, for the editing checks of scripts/qa.py (jump cuts, shot fingerprints).
+  // Kept apart from `samples`, so the framing checks do not change.
+  const camArgs = cams.map((c) => String(c.arg));
+  const cutList = [];
+  shots.forEach((s, i) => {
+    if (i) { const a = camArgs[i] || ''; cutList.push({ t: s.t0, trans: /[!~^|]$/.test(a) && a.length > 1 ? a.slice(-1) : '', internal: false }); }
+    for (const c of s.cuts || []) cutList.push({ t: c, trans: '', internal: true });
+  });
+  const grab = (t) => page.evaluate(({ t, fps, warm }) => {
+    for (let k = warm; k >= 1; k--) if (t - k / fps >= 0) window.renderAt(t - k / fps, { post: false });
+    const P = window.probe(t, { post: false });
+    const roots = [];
+    const sc = window.dbg && window.dbg.scene;
+    if (sc) sc.traverseVisible((o) => { const u = o.userData || {}; if ((u.actor && u.actor.head) || (u.char && u.char.head)) roots.push(o); });
+    const ids = roots.length === (P.actors || []).length ? roots.map((r) => r.uuid.slice(0, 8)) : null;
+    return { t, shot: P.shot, set: P.set ?? null, cam: P.cam, actors: (P.actors || []).map((a, i) => ({ id: ids ? ids[i] : a.name, name: a.name, x: a.x, y: a.y, r: a.r, on: a.onScreen })).filter((a) => a.on) };
+  }, { t, fps: FPS, warm: WARM });
+  const edges = [];
+  const lastF = Math.max(0, Math.ceil(D * FPS) - 1) / FPS;
+  edges.push({ side: 'in', cut: -1, ...(await grab(0)) });
+  cutList.sort((a, b) => a.t - b.t).forEach((c, k) => { c.k = k; });
+  for (const c of cutList) {
+    const tin = Math.ceil(c.t * FPS - 1e-6) / FPS, tout = tin - 1 / FPS;
+    if (tout >= 0) edges.push({ side: 'out', cut: c.k, trans: c.trans, internal: c.internal, ...(await grab(tout)) });
+    if (tin <= lastF) edges.push({ side: 'in', cut: c.k, trans: c.trans, internal: c.internal, ...(await grab(tin)) });
+  }
+  edges.push({ side: 'out', cut: cutList.length, ...(await grab(lastF)) });
+  const motor = await page.evaluate(() => (window.motor ? { version: window.motor.version, window: window.motor.window } : null)).catch(() => null);
+  const res = { version: 1, build, duration: D, fps: FPS, step: STEP, q: +Q, shots, samples, edges, cutList, motor, errors: logs.errors, warnings: [...new Set(logs.warnings)], date: new Date().toISOString() };
   fs.writeFileSync(out, JSON.stringify(res));
   console.log(`probe: ${samples.length} samples (${shots.length} shots, every ${STEP}s) in ${((Date.now() - t0) / 1000).toFixed(1)}s -> ${out}` +
     (logs.errors.length ? `  (${logs.errors.length} page errors)` : ''));

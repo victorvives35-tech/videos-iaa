@@ -46,9 +46,22 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   recorrido suavizado (`def.camSmooth = false` para un movimiento bloqueado) y desenfoque de movimiento real.
 - **Cortes**: `{cam:x!}` barrido, `{cam:x~}` corte en movimiento, `{cam:x^}` empuje a través, `{cam:x|}` pase de
   primer término; cada uno con su sonido en `audio_story.py`.
-- **Voz y ritmo**: `tts.mjs` empieza la voz a 0,05 s (`@lead`) y recorta los silencios según la puntuación
-  (`@tighten: 0` lo desactiva); los subtítulos salen 2 fotogramas antes de la palabra.
-- **QA**: `qa.py` avisa de ritmo monótono, primer plano largo, exceso de barridos y transiciones repetidas.
+- **Luz**: contorno de luz fresnel en personajes y actores hacia la luz de contorno del decorado (`cine.rim = false`
+  o un número para la fuerza); en primeros planos, la luz principal que viene casi del eje de cámara se gira a 32°
+  para dar volumen a la cara (`cine.keyCheat = false`).
+- **Arranque y final**: la tarjeta del gancho está entera y moviéndose desde el fotograma 0, la cámara entra con un
+  punch-in de medio segundo (`cine.intro = false`) y, si la música empieza en silencio, suena un golpe en el
+  fotograma 0 (`@intro: 0`); tras la última palabra el plano sigue acercándose un 5 % (`cine.button = false`).
+- **Sincronía de efectos**: en la historia, `c.mark('pum', t)` marca el suceso visual (devuelve `t`);
+  `node scripts/render.mjs build/X --events` escribe `events.json` (make.sh lo hace con motor 2) y en `audio_story.py`
+  el sonido va en `ev('pum')`. `python3 scripts/avsync.py build/X output/X.mp4` mide efecto contra imagen.
+- **Voz y ritmo**: `tts.mjs` empieza la voz a 0,05 s (`@lead`), recorta los silencios según la puntuación
+  (`@tighten: 0` lo desactiva) y adelanta al inicio real de la voz las palabras que empiezan tras un hueco
+  (`@onset: 0`); los subtítulos salen 2 fotogramas antes de la palabra.
+- **QA** (todas las historias, solo avisos): ritmo monótono, primer plano largo, exceso de barridos, transiciones
+  repetidas, saltos de corte (mismas personas, <30° y mismo tamaño), tarjetas que se tapan, subtítulo que sube y baja,
+  primer medio segundo quieto o en silencio, parecido final-inicio y planos repetidos de otros vídeos
+  (`publish/shots_history.json`, lo rellena `qa.py`). Necesita `node scripts/render.mjs build/X --probe` al día.
 
 Coste: la ventana añade unos 5 ms de lógica por fotograma; a q 1 (≈2,2 s por fotograma y proceso) el render completo tarda lo mismo (volvere, 6 s: 116 s con motor 1 y con motor 2).
 

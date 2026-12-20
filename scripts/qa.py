@@ -331,12 +331,14 @@ err_chunks = []
 th_ = threading.Thread(target=lambda: err_chunks.append(proc.stderr.read()))
 th_.start()
 yavg, ystd, d1, d2 = [], [], [], []
-p1 = p2 = None
+p1 = p2 = first_frame = None
 while True:
     buf = proc.stdout.read(fsz)
     if len(buf) < fsz:
         break
     f = np.frombuffer(buf, np.uint8).astype(np.float32)
+    if not yavg:
+        first_frame = f
     yavg.append(float(f.mean()))
     ystd.append(float(f.std()))
     d1.append(float(np.abs(f - p1).mean()) if p1 is not None else np.nan)
@@ -532,6 +534,142 @@ if probe:
                     face_hits.append((a + (b - a) / 2, run_[len(run_) // 2][1]))
             run_ = [(t, A)] if still else []
     metrics["probe"] = {"muestras": len(probe.get("samples", [])), "avisos": sum(1 for f in flags if f["code"] in ("CARA/SUBT", "TARJ/CARA", "BORDE", "QUIETO"))}
+
+# ---------------------------------------------------------------- 5b. editing: cards, captions, cuts, the first second,
+# the loop and repetition between videos (warnings only, until the thresholds are calibrated on more videos)
+if probe:
+    grid_s = [s for s in probe.get("samples", []) if s.get("grid") and not in_quiet(s["t"])]
+    # two cards on top of each other
+    hits = []
+    for smp in probe.get("samples", []):
+        cs = [c for c in smp.get("cards") or [] if c.get("box")]
+        for i in range(len(cs)):
+            for j in range(i + 1, len(cs)):
+                a, b = cs[i]["box"], cs[j]["box"]
+                ix, iy = max(0, min(a[2], b[2]) - max(a[0], b[0])), max(0, min(a[3], b[3]) - max(a[1], b[1]))
+                amin = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1])) + 1e-9
+                if ix * iy / amin > 0.12:
+                    hits.append((smp["t"], cs[i].get("id"), cs[j].get("id"), ix * iy / amin))
+    done_ = set()
+    for t, i_, j_, k_ in sorted(hits):
+        if (i_, j_) in done_:
+            continue
+        done_.add((i_, j_))
+        flag("aviso", "TARJ/TARJ", f"la tarjeta «{i_}» y la «{j_}» se tapan ({k_ * 100:.0f} % de la menor) en {t:.2f} s", t, t + 0.5)
+    # the caption jumping up and down (a cap change that comes back within 2 s)
+    ys = [(s["t"], (s["cap"]["box"][1] + s["cap"]["box"][3]) / 2) for s in grid_s if s.get("cap", {}).get("box")]
+    yo = 0
+    for k in range(2, len(ys)):
+        (t0_, y0_), (t1_, y1_), (t2_, y2_) = ys[k - 2], ys[k - 1], ys[k]
+        if t2_ - t0_ <= 2.05 and abs(y1_ - y0_) > 0.05 and abs(y2_ - y1_) > 0.05 and (y1_ - y0_) * (y2_ - y1_) < 0:
+            yo += 1
+            flag("aviso", "SUBT/ALTURA", f"el subtítulo sube y baja en 2 s ({y0_:.2f} -> {y1_:.2f} -> {y2_:.2f} de alto): deja la altura quieta entre planos seguidos", t0_, t2_)
+    metrics["subtitulo_yoyo"] = yo
+    edges = probe.get("edges") or []
+    if edges:
+        E = {(e["side"], e["cut"]): e for e in edges}
+
+        def _dir(c):
+            d = np.array(c["look"], float) - np.array(c["pos"], float)
+            n = float(np.linalg.norm(d))
+            return d / (n + 1e-9), n
+
+        def _half(c):  # half the height of the view at the look point (world units): the framing size
+            return _dir(c)[1] * np.tan(np.radians(c["fov"]) / 2)
+
+        def size_cls(e):  # from the biggest head on screen (radius / frame height), else from the camera
+            r = max([x["r"] for x in e["actors"]] or [0])
+            if r > 0:
+                return "PP" if r >= 0.11 else "PMC" if r >= 0.06 else "PM" if r >= 0.035 else "PE" if r >= 0.018 else "PG"
+            h = _half(e["cam"])
+            return "PP" if h < 0.45 else "PMC" if h < 0.9 else "PM" if h < 1.6 else "PE" if h < 3.0 else "PG"
+        angle_cls = lambda c: "picado" if _dir(c)[0][1] < -0.3 else "contrapicado" if _dir(c)[0][1] > 0.12 else "ojos"
+
+        def move_cls(a, b):
+            da, db = _dir(a)[0], _dir(b)[0]
+            ang = float(np.degrees(np.arccos(np.clip(np.dot(da, db), -1, 1))))
+            r = _half(b) / max(1e-6, _half(a))
+            travel = float(np.linalg.norm(np.array(b["pos"], float) - np.array(a["pos"], float)))
+            return "acerca" if r < 0.85 else "aleja" if r > 1.18 else "gira" if ang > 12 else "viaja" if travel > 0.4 else "fijo"
+
+        # jump cuts: a plain cut that keeps the same people at almost the same angle and size
+        jumps = 0
+        for c in probe.get("cutList") or []:
+            a, b = E.get(("out", c["k"])), E.get(("in", c["k"]))
+            if not a or not b or c.get("trans") or not a.get("cam") or not b.get("cam"):
+                continue
+            if a.get("set") and b.get("set") and a["set"] != b["set"]:
+                continue  # another place (or time): a match cut, not a jump
+            ia = {x["id"] for x in a["actors"] if x["r"] > 0.02}
+            ib = {x["id"] for x in b["actors"] if x["r"] > 0.02}
+            if not ia or not ib or len(ia & ib) / len(ia | ib) < 0.5:
+                continue
+            ang = float(np.degrees(np.arccos(np.clip(np.dot(_dir(a["cam"])[0], _dir(b["cam"])[0]), -1, 1))))
+            ra, rb = {x["id"]: x["r"] for x in a["actors"]}, {x["id"]: x["r"] for x in b["actors"]}
+            ratio = float(np.median([rb[i] / max(1e-6, ra[i]) for i in ia & ib]))   # the same people, how much bigger
+            if ang < 30 and 0.77 < ratio < 1.3:
+                jumps += 1
+                flag("aviso", "SALTO", f"corte seco en {c['t']:.2f} s con las mismas personas, {ang:.0f}° de cambio y casi el mismo tamaño: "
+                     "parece un salto; cambia el ángulo (>30°) o el tamaño, o usa ~ (corte en movimiento)", c["t"], c["t"] + 0.1)
+        metrics["saltos"] = jumps
+        # the fingerprint of every shot (size, angle, move) and repetition against the videos already checked
+        parts = []
+        nc = len(probe.get("cutList") or [])
+        for k in range(-1, nc):
+            a, b = E.get(("in", k)), E.get(("out", k + 1))
+            if a and b and a.get("cam") and b.get("cam"):
+                parts.append([size_cls(a), angle_cls(a["cam"]), move_cls(a["cam"], b["cam"]), round(b["t"] - a["t"], 2),
+                              (probe["cutList"][k]["trans"] or "corte") if k >= 0 else ""])
+        metrics["huella_planos"] = parts
+        if parts:
+            sizes = {p[0] for p in parts}
+            angles = {p[1] for p in parts}
+            if len(parts) >= 8 and len(angles) < 2:
+                flag("aviso", "PLANOS", f"todos los planos a la misma altura de cámara ({parts[0][1]}): añade algún picado o contrapicado")
+            if len(parts) >= 8 and len(sizes) < 3:
+                flag("aviso", "PLANOS", f"solo {len(sizes)} tamaños de plano ({', '.join(sorted(sizes))}): alterna generales, medios y primeros planos")
+            hist_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "publish", "shots_history.json")
+            try:
+                hist = json.load(open(hist_p)) if os.path.exists(hist_p) else {}
+            except Exception:  # noqa: BLE001
+                hist = {}
+            me = os.path.basename(os.path.normpath(build))
+            hook = [(p[0], p[2]) for p in parts[:3]] + [p[4] for p in parts[1:3]]
+            tri = lambda ps: {tuple((q[0], q[2]) for q in ps[i:i + 3]) for i in range(len(ps) - 2)}
+            mine = tri(parts)
+            for other, h in hist.items():
+                if other == me or not h.get("shots"):
+                    continue
+                o = h["shots"]
+                if len(o) >= 3 and [(p[0], p[2]) for p in o[:3]] + [p[4] for p in o[1:3]] == hook:
+                    flag("aviso", "ESQUELETO", f"los 3 primeros planos (tamaño, movimiento y cortes) son los mismos que en «{other}»: cambia el arranque")
+                ot = tri(o)
+                if mine and ot and len(mine & ot) / len(mine | ot) > 0.45:
+                    flag("aviso", "REPETIDO", f"{len(mine & ot) / len(mine | ot) * 100:.0f} % de las secuencias de 3 planos se repiten de «{other}»: varía tamaños y movimientos")
+            hist[me] = {"date": probe.get("date"), "motor": (probe.get("motor") or {}).get("version", 1), "shots": parts}
+            try:
+                os.makedirs(os.path.dirname(hist_p), exist_ok=True)
+                json.dump(hist, open(hist_p, "w"), ensure_ascii=False, indent=0)
+            except OSError as e:
+                notes.append(f"no se pudo guardar el historial de planos ({e})")
+
+# the first second: the picture moves and the sound is there from frame 0; the loop (last frame against the first)
+if nfr > 16:
+    mv0 = float(np.nanmean(d1[1:16]))
+    metrics["arranque_mov"] = round(mv0, 3)
+    if mv0 < 0.35:
+        flag("aviso", "ARRANQUE", f"la imagen casi no se mueve en el primer medio segundo (diferencia media {mv0:.2f}): un punch-in o un gesto desde el fotograma 0", 0.0, 0.5)
+pcm0 = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-t", "0.1", "-vn", "-f", "f32le", "-ac", "1", "-ar", "48000", "-"], capture_output=True).stdout
+if pcm0:
+    a0 = np.frombuffer(pcm0, np.float32)
+    db0 = 20 * np.log10(np.sqrt(np.mean(a0.astype(np.float64) ** 2)) + 1e-9) if len(a0) else -200
+    metrics["arranque_db"] = round(float(db0), 1)
+    if db0 < -45:
+        flag("aviso", "ARRANQUE", f"los primeros 100 ms están casi en silencio ({db0:.0f} dBFS): la voz o un golpe desde el fotograma 0", 0.0, 0.1)
+if first_frame is not None and p1 is not None:
+    sim = 1 - float(np.abs(first_frame - p1).mean()) / 255
+    metrics["bucle_parecido"] = round(sim, 3)
+    notes.append(f"bucle: el último fotograma se parece al primero un {sim * 100:.0f} %")
 
 # ---------------------------------------------------------------- 6. contact sheets (one decode, ffmpeg only)
 work = f"{build}/.qa_tmp"
