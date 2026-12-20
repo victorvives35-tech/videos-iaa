@@ -82,7 +82,7 @@ también como capítulo de un vídeo largo.
 5. **Programar en YouTube (canal VYROSTUDIO)** al terminar cada vídeo, en el siguiente hueco libre del calendario
    (hora de Madrid: desde el 15/12/2026, un Short al día a las 10:00; los vídeos largos, el sábado a las 17:00):
    `scripts/publish.py slot` → `prep X` → `host X` → acción `upload_video` del conector de YouTube con
-   `privacy_status: private`, `publish_at` = hueco, título (línea de entrega), descripción con fuentes,
+   `privacy_status: private`, `publish_at` = hueco, título = SIEMPRE la línea de entrega completa (título + los 5 hashtags, ≤95 caracteres), descripción con fuentes,
    `made_for_kids: false` → `unhost X` → `book X HUECO ID` (queda en `publish/schedule.json`). Solo en la cuenta
    VYROSTUDIO (conector `youtube`, cuenta `171793`): si no aparece entre las cuentas conectadas, no subir a otra; pedir que se conecte.
 
