@@ -10,6 +10,7 @@ import { Overlay } from './overlay.js';
 import { Cards } from './cards.js';
 import { Character } from './character.js';
 import * as M2 from './motor2.js';
+import { fbm, noise1 } from './life.js';
 
 // Story mode: a narrated explainer told across several sets. The story module
 // (engine/stories/<name>.js, picked with "@story: <name>") builds the sets and defines
@@ -230,6 +231,25 @@ const MOTOR = Math.max(1, +(tl.settings.motor ?? story.motor ?? cine.motor ?? 1)
 Character.motor = MOTOR;
 const M2ON = MOTOR >= 2;
 
+if (M2ON) {
+  // motor 2 grade: the blur follows the camera's real screen motion (uBlurVec, uv) or a push-through (uZoom, radial), with
+  // 32 tent-weighted taps jittered per pixel (interleaved gradient noise): a smear, never a few ghost copies
+  grade.uniforms.uBlurVec = { value: new THREE.Vector2() }; grade.uniforms.uZoom = { value: 0 };
+  grade.material.uniforms = grade.uniforms;
+  grade.material.fragmentShader = grade.material.fragmentShader
+    .replace('uniform vec3 uLift, uGamma, uGain, uSplitShadow, uSplitHigh;', 'uniform vec3 uLift, uGamma, uGain, uSplitShadow, uSplitHigh; uniform vec2 uBlurVec; uniform float uZoom;')
+    .replace('if (uBlur > 0.0005) { c = vec3(0.0); for (int i = 0; i < 14; i++) { float f = float(i) / 13.0 - 0.5; c += tap(vUv + vec2(f * uBlur, 0.0), d); } c /= 14.0; }',
+      `vec2 bdir = uBlurVec + d * uZoom;
+      if (length(bdir) > 0.0012) {
+        float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        c = vec3(0.0); float ws = 0.0;
+        for (int i = 0; i < 32; i++) { float f = (float(i) + jit) / 32.0 - 0.5; float wt = 1.0 - abs(f) * 1.6; c += tap(vUv + bdir * f, d) * wt; ws += wt; }
+        c /= ws;
+      }`);
+  if (!grade.material.fragmentShader.includes('bdir')) console.error('motor 2: grade shader patch failed');
+  grade.material.needsUpdate = true;
+}
+
 let DENSE = false;
 if (HIQ || NEW || qs.get('bokeh') === 'dense') {
   DENSE = true;
@@ -243,11 +263,15 @@ const cards = new Cards(ov, tl, story.cards || {}, story.css || '');
 
 // shot segments: the first one starts at 0
 const camCues = tl.cues.filter((c) => c.name === 'cam');
+// motor 2 cut suffixes: ! whip, ~ cut in motion, ^ push-through, | foreground wipe (motor 1 knows only !)
+const TRANS_RE = /^(.*?)([!~^|])$/;
 const segs = camCues.map((c, i) => {
-  const whip = String(c.arg).endsWith('!');
-  const name = String(c.arg).replace('!', '');
+  const tm = M2ON ? String(c.arg).match(TRANS_RE) : null;
+  const whip = M2ON ? !!tm && tm[2] === '!' : String(c.arg).endsWith('!');
+  const name = M2ON ? (tm ? tm[1] : String(c.arg)) : String(c.arg).replace('!', '');
   if (!story.shots[name]) console.warn('story: unknown shot', name);
-  return { idx: i, t0: i === 0 ? 0 : c.t, t1: camCues[i + 1] ? camCues[i + 1].t : tl.duration, name, whip, dir: i % 2 ? 1 : -1, def: story.shots[name] || {} };
+  return { idx: i, t0: i === 0 ? 0 : c.t, t1: camCues[i + 1] ? camCues[i + 1].t : tl.duration, name, whip, dir: i % 2 ? 1 : -1, def: story.shots[name] || {},
+    ...(M2ON ? { trans: tm ? tm[2] : '' } : {}) };
 });
 if (!segs.length) segs.push({ idx: 0, t0: 0, t1: tl.duration, name: null, whip: false, dir: -1, def: {} });
 const segAt = (t) => { let s = segs[0]; for (const x of segs) if (x.t0 <= t) s = x; return s; };
@@ -319,7 +343,9 @@ function makeC(t, seg) {
     since: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x && t >= x.t ? t - x.t : -1; },
     word: (text, n = 0, o = {}) => (o.any ? findWord(text, n, 0, Infinity, false) : findWord(text, n, seg.t0, seg.t1, false)),
     wordEnd: (text, n = 0, o = {}) => (o.any ? findWord(text, n, 0, Infinity, true) : findWord(text, n, seg.t0, seg.t1, true)),
-    shake: 0, flash: 0, chroma: 0, blur: 0, focus: null, fade: 0,
+    shake: 0, flash: 0, chroma: 0, blur: 0, focus: null, fade: 0, _hit: 0,
+    // motor 2: c.hit(t0, amp = 1) = an impact at t0: a camera jolt at 8-14 Hz in rotation that dies out in ~0.25 s
+    hit(t0, amp = 1) { if (t >= t0 - 1e-6 && t - t0 < 1.5) this._hit += amp * Math.exp(-(t - t0) / 0.25) * Math.min(1, (t - t0 + 0.034) / 0.034); },
     // motor 2: c.keep(obj | character, ...) = leave these alone in the pop smoother around this frame (a snap you want)
     keep: (...objs) => { if (KEEP) for (const o of objs) if (o) KEEP.add(o.root && o.root.isObject3D ? o.root : o); },
   };
@@ -330,7 +356,7 @@ let KEEP = null; // motor 2: the objects the story asked to keep (c.keep) in the
 if (cine.whip === 'yaw') {
   const fwdAt = (seg, t) => { const c = makeC(t, seg); const r = evalCam(seg.def, c); return r.look.sub(r.pos).setY(0).normalize(); };
   for (let i = 1; i < segs.length; i++) {
-    const s = segs[i]; if (!s.whip) continue;
+    const s = segs[i]; if (!s.whip && !(M2ON && (s.trans === '~' || s.trans === '|'))) continue;
     try {
       const f0 = fwdAt(segs[i - 1], s.t0 - 1 / 60), f1 = fwdAt(s, s.t0 + 1 / 60);
       const cr = f0.z * f1.x - f0.x * f1.z; // +: the new view is to the left (camera turns left = +yaw)
@@ -580,6 +606,7 @@ function poseScene(t, seg) {
 
   // camera
   const cam = evalCam(def, c);
+  if (M2ON) { const raw = { pos: cam.pos.clone(), look: cam.look.clone(), fov: cam.fov, roll: cam.roll }; const A = applyCam2(raw, t, seg, c); return { c, cam: A.cam, w: A.w, raw }; }
   const hand = handAmp(def.hand) + c.shake, sd = swaySeed(seg);
   cam.pos.x += hn(t, 1 + sd) * hand; cam.pos.y += hn(t, 2 + sd) * hand;
   cam.look.x += hn(t, 3 + sd) * hand * 0.6; cam.look.y += hn(t, 4 + sd) * hand * 0.6;
@@ -622,7 +649,7 @@ const WSTATS = { frames: 0, pops: 0, morphs: 0 };
 function poseWindow(t, seg) {
   const def = seg.def, K = SMO.k, [a, b] = partOf(seg, t);
   const objs = M2.collectAnimated(scene, [...Character.all.map((c) => c.root), ...ctx.actors]);
-  const S = new Map(), E = new Map(), C = new Map();
+  const S = new Map(), E = new Map(), C = new Map(), Qc = new Map();
   KEEP = new Set();
   // the future first, then the past in order, then t itself: the frame's state is the one a sequential render would leave
   const order = []; for (let k = 1; k <= K; k++) order.push(k); for (let k = -K; k <= -1; k++) order.push(k);
@@ -630,25 +657,138 @@ function poseWindow(t, seg) {
     const tk = t + k * FR;
     if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
     const P = poseOnce(tk, seg);
-    S.set(k, M2.snapshot(objs)); E.set(k, exprMap()); C.set(k, P.cam);
+    S.set(k, M2.snapshot(objs)); E.set(k, exprMap()); C.set(k, P.raw || P.cam); Qc.set(k, camera.quaternion.clone());
   }
   const P = poseOnce(t, seg);
-  S.set(0, M2.snapshot(objs)); E.set(0, exprMap()); C.set(0, P.cam);
+  S.set(0, M2.snapshot(objs)); E.set(0, exprMap()); C.set(0, P.raw || P.cam); Qc.set(0, camera.quaternion.clone());
   // a camera jump between two samples is a cut the story did not declare: the window stops there
   for (const dir of [1, -1]) for (let k = dir; Math.abs(k) <= K; k += dir) {
-    if (!C.has(k) || camJump(C.get(k - dir), C.get(k))) { for (let j = k; Math.abs(j) <= K; j += dir) { S.delete(j); E.delete(j); } break; }
+    if (!C.has(k) || camJump(C.get(k - dir), C.get(k))) { for (let j = k; Math.abs(j) <= K; j += dir) { S.delete(j); E.delete(j); C.delete(j); Qc.delete(j); } break; }
   }
+  // the author's camera path, gaussian-smoothed (sigma 2 frames, symmetric so a part's first and last frames stay put):
+  // kinks between keyed moves and small in-shot jumps turn into curves; the hand-held and the jolts are added after
+  let m = 0; while (m < K && C.has(m + 1) && C.has(-m - 1)) m++;
+  if (m > 0 && def.camSmooth !== false && cine.camSmooth !== false) {
+    const R = C.get(0), pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 0, roll = 0, ws = 0;
+    for (let k = -m; k <= m; k++) { const x = C.get(k), w = Math.exp(-k * k / 8); pos.addScaledVector(x.pos, w); look.addScaledVector(x.look, w); fov += x.fov * w; roll += (x.roll || 0) * w; ws += w; }
+    pos.divideScalar(ws); look.divideScalar(ws); fov /= ws; roll /= ws;
+    if (pos.distanceToSquared(R.pos) > 1e-10 || look.distanceToSquared(R.look) > 1e-10 || Math.abs(fov - R.fov) > 1e-6) {
+      const A = applyCam2({ pos, look, fov, roll }, t, seg, P.c); P.cam = A.cam; P.w = A.w;
+    }
+  }
+  // motion blur from the camera's rotation over +-1 frame (whips and fast pans; slow moves stay sharp)
+  P.blurVec = blurFromQuats(Qc.get(-1) || camera.quaternion, Qc.get(1) || camera.quaternion, (Qc.has(-1) ? 1 : 0) + (Qc.has(1) ? 1 : 0), camera.fov);
   const keep = KEEP; KEEP = null;
   const S0 = S.get(0);
   if (keep.size) for (const o of keep) o.traverse((x) => S0.delete(x));
   const sm = def.smooth === false ? null : { ...SMO, ...(typeof def.smooth === 'object' ? def.smooth : {}) };
   if (sm) { if (WSTATS.debug) { sm.debug = WSTATS.debug = []; } WSTATS.pops += M2.smoothPops(S, K, sm); }
+  // fast head turns -> a blink (character.js finish); root acceleration along the facing -> secondary motion (_dangles)
+  const S2 = S.get(-2), S2b = S.get(2);
+  for (const ch of Character.all) {
+    ch._turnBlink = 0; ch._acc = 0;
+    const r0 = S0.get(ch.root); if (!r0 || !S2 || !S2b) continue;
+    const a = S2.get(ch.root), b = S2b.get(ch.root), ha = S2.get(ch.head), hb = S2b.get(ch.head);
+    if (!a || !b) continue;
+    const ang = (x, y) => 2 * Math.acos(Math.min(1, Math.abs(x.q[0] * y.q[0] + x.q[1] * y.q[1] + x.q[2] * y.q[2] + x.q[3] * y.q[3])));
+    const turn = ang(a, b) + (ha && hb ? ang(ha, hb) : 0); // rad over 4 frames
+    ch._turnBlink = Math.max(0, Math.min(1, (turn - 0.3) / 0.25));
+    const yaw = ch.root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    ch._acc = ((b.p[0] - 2 * r0.p[0] + a.p[0]) * fx + (b.p[2] - 2 * r0.p[2] + a.p[2]) * fz) / Math.pow(2 * FR, 2); // m/s^2 along the facing
+  }
   // expression switches -> the face morphs (character.js finish, motor 2)
   const X = M2.exprSwitches(E, K);
   for (const ch of Character.all) ch._morph = null;
   for (const [ch, m] of X) { ch._morph = m; WSTATS.morphs++; }
   WSTATS.frames++;
   return P;
+}
+
+// ---------- motor 2 camera: organic hand-held (fbm, never periodic), c.shake / c.hit as a real jolt, transitions ----------
+// the transition offsets at t: '!' whip (the old yaw profile), '~' cut in motion (a short pan + slide that carries its speed
+// across the cut), '^' push-through (zoom in on the way out, still zooming in on the way in), '|' a dark foreground pass
+function transAt(t) {
+  const o = { yaw: 0, slide: 0, push: 0, fovK: 1, wipe: null };
+  for (const s of segs) {
+    if (!s.trans || s.t0 < 0.3) continue;
+    const before = s.t0 - t, after = t - s.t0;
+    if (s.trans === '!') {
+      if (before > 0 && before < 0.12) { const k = 1 - before / 0.12; o.yaw += s.dir * 0.5 * k * k; }
+      if (after >= 0 && after < 0.18) { const k = 1 - after / 0.18; o.yaw -= s.dir * 0.5 * k * k * k; }
+    } else if (s.trans === '~') {
+      if (before > 0 && before < 0.16) { const k = 1 - before / 0.16; o.yaw += s.dir * 0.12 * k * k; o.slide += s.dir * k * k; }
+      if (after >= 0 && after < 0.26) { const k = 1 - after / 0.26; o.yaw -= s.dir * 0.12 * k * k * k; o.slide -= s.dir * k * k * k; }
+    } else if (s.trans === '^') {
+      if (before > 0 && before < 0.18) { const k = 1 - before / 0.18; o.push += k * k; o.fovK *= 1 - 0.28 * k * k; }
+      if (after >= 0 && after < 0.34) { const k = 1 - after / 0.34; o.fovK *= 1 + 0.3 * k * k * k; }
+    } else if (s.trans === '|') {
+      if (before > -0.22 && before < 0.22) o.wipe = { x: -s.dir * (t - s.t0) / 0.22 };
+    }
+  }
+  return o;
+}
+const _cr = new THREE.Vector3(), _cf = new THREE.Vector3();
+function applyCam2(raw, t, seg, c) {
+  const def = seg.def, hand = handAmp(def.hand), sd = swaySeed(seg), sh = c.shake + 0.03 * c._hit;
+  const n = (k) => 1.6 * fbm(t * 0.45, 7 + sd * 13 + k * 5.3);                  // the operator's hands (0.45-2 Hz, organic)
+  const j = (k, hz) => noise1(t * hz, 101 + k * 17 + Math.floor(sd * 7));          // the jolt (8-14 Hz)
+  const pos = raw.pos.clone(), look = raw.look.clone();
+  pos.x += n(1) * hand + j(1, 7.3) * sh * 0.5; pos.y += n(2) * hand + j(2, 6.1) * sh * 0.5;
+  look.x += n(3) * hand * 0.6; look.y += n(4) * hand * 0.6;
+  const T = transAt(t), dist = pos.distanceTo(look);
+  if (T.slide || T.push) {
+    _cf.copy(look).sub(pos).normalize(); _cr.crossVectors(_cf, _u).normalize();
+    pos.addScaledVector(_cr, T.slide * 0.06 * dist); look.addScaledVector(_cr, T.slide * 0.06 * dist);
+    pos.addScaledVector(_cf, T.push * 0.22 * dist);
+  }
+  camera.position.copy(pos); camera.lookAt(look);
+  camera.rotateZ(raw.roll + n(5) * hand * 0.3 + j(3, 10.1) * sh * 1.2);
+  camera.rotateX(j(4, 12.7) * sh * 1.4);
+  camera.rotateY(T.yaw + j(5, 11.3) * sh * 1.0);
+  camera.fov = raw.fov * T.fovK; camera.updateProjectionMatrix();
+  updateWipe(T.wipe, dist);
+  return { cam: { pos, look, fov: camera.fov, roll: raw.roll }, w: { yaw: T.yaw, blur: 0, fovK: T.fovK } };
+}
+// '|': a foreground pillar crossing the frame in camera space (rounded shading with a rim light, soft edges, tinted with
+// the set's own colour, then blurred by the DOF). It is a bit wider than the frame, so the cut hides behind it, but it is
+// never flat or black: it reads as something passing in front of the lens
+let WIPE = null;
+function wipeTexture() {
+  const W = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = 4;
+  const g = cv.getContext('2d'), im = g.createImageData(W, 4);
+  for (let x = 0; x < W; x++) {
+    const u = x / (W - 1) * 2 - 1, n = Math.sqrt(Math.max(0, 1 - u * u));      // cylinder normal facing the lens
+    const lam = 0.38 + 0.5 * Math.max(0, n * 0.8 - u * 0.45) + 0.55 * Math.pow(Math.max(0, u - 0.62) / 0.38, 2.2);
+    const a = Math.min(1, (1 - Math.abs(u)) / 0.1);
+    const v = Math.round(255 * Math.min(1, lam));
+    for (let y = 0; y < 4; y++) { const k = (y * W + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = Math.round(255 * a); }
+  }
+  g.putImageData(im, 0, 0);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+}
+function updateWipe(wp, dist) {
+  if (!wp) { if (WIPE) WIPE.visible = false; return; }
+  if (!WIPE) {
+    WIPE = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: wipeTexture(), transparent: true, fog: false, depthTest: false, depthWrite: false, toneMapped: false }));
+    WIPE.renderOrder = 999; WIPE.frustumCulled = false; WIPE.userData.noProbe = true; scene.add(WIPE);
+  }
+  const base = new THREE.Color(curEnv.fog ? curEnv.fog[0] : (curEnv.bg || '#8a6a50')), warm = new THREE.Color('#5a3a26');
+  WIPE.material.color.copy(base).lerp(warm, 0.6).multiplyScalar(0.8);
+  const depth = 0.45, hh = depth * Math.tan(camera.fov * Math.PI / 360), fw = 2 * hh * camera.aspect;
+  WIPE.visible = true; WIPE.quaternion.copy(camera.quaternion);
+  camera.getWorldDirection(_cf); WIPE.position.copy(camera.position).addScaledVector(_cf, depth);
+  WIPE.scale.set(fw * 1.25, hh * 2.4, 1); WIPE.translateX(wp.x * fw * 1.3);
+  WIPE.updateMatrixWorld(true);
+}
+// the camera's angular velocity -> a motion-blur vector in uv (180-degree shutter), capped
+const _qa2 = new THREE.Quaternion(), _qb2 = new THREE.Quaternion();
+function blurFromQuats(qa, qb, frames, fov) {
+  if (!qa || !qb || !frames) return [0, 0];
+  _qa2.copy(qa).invert().multiply(_qb2.copy(qb)); if (_qa2.w < 0) { _qa2.x = -_qa2.x; _qa2.y = -_qa2.y; _qa2.z = -_qa2.z; _qa2.w = -_qa2.w; }
+  const wx = 2 * _qa2.x * 30 / frames, wy = 2 * _qa2.y * 30 / frames, tv = Math.tan(fov * Math.PI / 360), th = tv * camera.aspect, sh = 1 / 60;
+  let bx = wy * sh / (2 * th), by = wx * sh / (2 * tv); const L = Math.hypot(bx, by);
+  if (L > 0.085) { bx *= 0.085 / L; by *= 0.085 / L; }
+  return [bx, by];
 }
 
 function renderAt(t, opt = {}) {
@@ -700,8 +840,19 @@ function renderAt(t, opt = {}) {
   bokeh.uniforms.uAware.value = aware && DENSE ? 1 : 0;
   let flash = c.flash;
   for (const f of tl.flashes) if (t > f) flash += Math.min(1, (t - f) * 20) * Math.exp(-(t - f) * 3.2);
+  if (M2ON) {
+    // motion blur along the camera's real screen motion (the window), or the transition's analytic yaw rate without it
+    let bv = P.blurVec;
+    if (!bv) { const a = transAt(t - 1 / 60), b = transAt(t + 1 / 60), tv = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; bv = [Math.max(-0.085, Math.min(0.085, (b.yaw - a.yaw) / (2 * tv) / 2)), 0]; }
+    const z0 = transAt(t - 1 / 60).fovK, z1 = transAt(t + 1 / 60).fovK, zoom = Math.max(-0.12, Math.min(0.12, (z0 - z1) / Math.max(0.3, z1) * 0.5));
+    grade.uniforms.uBlurVec.value.set(bv[0] + c.blur, bv[1]);
+    grade.uniforms.uZoom.value = zoom;
+    grade.uniforms.uChroma.value = c.chroma + Math.min(0.085, Math.hypot(bv[0], bv[1]) + Math.abs(zoom) * 0.4) * 0.05;
+    grade.uniforms.uBlur.value = 0;
+  } else {
   grade.uniforms.uChroma.value = c.chroma + w.blur * 0.05;
   grade.uniforms.uBlur.value = w.blur + c.blur;
+  }
   grade.uniforms.uTime.value = t;
   grade.uniforms.uDesat.value = def.desat || 0;
   if (opt.post !== false) composer.render();

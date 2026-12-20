@@ -45,7 +45,9 @@ for p in sorted(glob.glob(a + '/*.png')):
     q = os.path.join(b, os.path.basename(p)); n += 1
     if not os.path.exists(q): print(f'  {s}: missing {os.path.basename(q)}'); bad += 1; continue
     d = np.abs(np.asarray(Image.open(p)).astype(int) - np.asarray(Image.open(q)).astype(int))
-    if d.max(): bad += 1; print(f'  {s} {os.path.basename(p)}: max diff {d.max()}, {(d.max(axis=2) > 0).sum()} px')
+    if d.max():
+        bad += 1; npx = (d.max(axis=2) > 0).sum()
+        print(f'  {s} {os.path.basename(p)}: max diff {d.max()}, {npx} px' + (' (swiftshader puede variar 1 nivel en pixeles sueltos: repetir con STORIES=' + s + ')' if d.max() == 1 and npx < 8 else ''))
 print(f'{s}: {n} frames, {"IDENTICAL" if not bad and n else str(bad) + " DIFFER"}')
 sys.exit(1 if bad or not n else 0)
 EOF

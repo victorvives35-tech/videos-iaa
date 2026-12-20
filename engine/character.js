@@ -1008,7 +1008,7 @@ export class Character {
     // weight shift from one leg to the other (standing only; o.weight 0..1 or false)
     const still = Math.min(clamp(1 - 2 * (walk + run + flail), 0, 1), o.weight === false ? 0 : (o.weight ?? 1)) * (this._lopt('weight') ? 1 : 0);
     let w = 0;
-    if (still > 0) { const W = ev(t, S, P.shiftP, 0.7, 21), sd = (j) => (lh(S, j, 22) < 0.5 ? -1 : 1); w = lerp(sd(W.i - 1), sd(W.i), smooth(W.a / 0.9)) * still; }
+    if (still > 0) { const W = ev(t, S, Character.motor >= 2 ? P.shiftP * 0.55 : P.shiftP, 0.7, 21), sd = (j) => (lh(S, j, 22) < 0.5 ? -1 : 1); w = lerp(sd(W.i - 1), sd(W.i), smooth(W.a / 0.9)) * still; }
     this._breath = b; this._w = w;
     // gesture beats while talking (word stresses for the narrated speaker, a persona rhythm for chatter)
     let hx = 0, hz = 0;
@@ -1023,10 +1023,19 @@ export class Character {
       else if (type === 3) { for (const s of [-1, 1]) { add[s][3] += 0.028 * e; add[s][2] -= 0.22 * e; add[s][1] += s * 0.12 * e; } hz += 0.05 * P.hand * e; } // shrug
       else for (const s of [-1, 1]) { add[s][2] -= 0.28 * e; add[s][0] -= 0.09 * e; }        // two-hand beat
     }
+    // motor 2: the body follows the voice (loudness -> shoulders, lean and head; stresses -> nods and forearm beats) and
+    // every phrase gets its own arm posture (springing in at the phrase start), so a talking character is never rigid
+    const VB = Character.motor >= 2 && talk > 0 && this._lopt('voiceBody') ? this._voiceBody(t, talk, Array.isArray(o.beats)) : null;
+    if (VB) { hx += VB.nod; hz += VB.roll; }
     const pt = o.point ?? nameB, pk = o.mix ? (o.pointK ?? 1) : k;
     for (const a of this.arms) {
       const key = a.side < 0 ? 'R' : 'L', ad = add[a.side];
       let rx = arm(key, 0), rz = arm(key, 1), ex = arm(key, 2);
+      if (VB) {
+        // only arms near the rest pose take the phrase posture (a raised or busy arm stays as the story put it)
+        const busy = clamp(1 - (Math.abs(rx - 0.05) + Math.abs(ex + 0.35)) / 0.9, 0, 1), d = VB.arm[a.side];
+        rx += busy * d[0]; rz += busy * d[1] * -a.side; ex += busy * d[2] - 0.22 * VB.beat * busy * (a.side === P.hand ? 1 : 0.4);
+      }
       rx += ad[0] + talk * 0.07 * fbm(t * 1.1, S * 3 + a.side + 5); ex += ad[2] + talk * 0.1 * fbm(t * 0.9, S * 5 + a.side + 5); rz += ad[1];
       rx += run * 0.9 * Math.sin(t * 13 + (a.side < 0 ? 0 : Math.PI));
       rx += walk * 0.38 * Math.sin(t * WALK_W + (a.side < 0 ? Math.PI : 0));
@@ -1035,7 +1044,7 @@ export class Character {
       // idle: a slow sway (never a metronome) and the arms ride the breath
       rz += 0.035 * fbm(tt * 0.35, S * 7 + a.side) + a.side * 0.01 * b; rx += 0.03 * fbm(tt * 0.3, S * 11 + a.side);
       a.sh.rotation.set(rx, 0, rz); a.el.rotation.set(ex, 0, 0);
-      a.sh.position.y = 0.5 + 0.005 * b + ad[3];
+      a.sh.position.y = 0.5 + 0.005 * b + ad[3] + (VB ? VB.shrug : 0);
     }
     for (let i = 0; i < 2; i++) {
       const L = this.legs[i], side = i ? 1 : -1, ph = i ? Math.PI : 0;
@@ -1049,12 +1058,61 @@ export class Character {
     // hips: the old walk flag bobs the right way round here (lowest at contact); the weight shift moves the pelvis over one foot
     this.hips.position.set(0.022 * w, 0.6 + run * 0.06 * Math.abs(Math.sin(t * 13)) - walk * 0.045 * Math.abs(Math.sin(t * WALK_W)) - 0.004 * Math.abs(w), 0);
     this.hips.rotation.set(0, 0, 0.03 * w);
-    this.torso.rotation.set(run * 0.18 - 0.012 * b + 0.012 * fbm(tt * 0.2, S + 31), 0, -0.045 * w + 0.022 * fbm(tt * 0.27, S + 3));
+    this.torso.rotation.set(run * 0.18 - 0.012 * b + 0.012 * fbm(tt * 0.2, S + 31) + (VB ? VB.lean : 0), VB ? VB.twist : 0, -0.045 * w + 0.022 * fbm(tt * 0.27, S + 3));
     const dr = this._lopt('drift') ? 1 : 0;
     this.head.position.y = 0.95 + 0.006 * b;
     this.head.rotation.set(-run * 0.15 + hx + dr * 0.035 * fbm(tt * 0.32, S + 21) - 0.008 * b,
       dr * 0.07 * fbm(tt * 0.22, S + 23),
       dr * (P.tilt + 0.04 * fbm(tt * 0.27, S + 22)) + hz + 0.02 * w);
+  }
+
+  // motor 2: voice-driven body layer. Loudness is the narration's lip envelope averaged over 0.25 s (no syllable jitter);
+  // a stress is a rise of it. Phrases: the narration split at pauses (voice) or the persona's chatter rhythm (babble).
+  _voiceBody(t, talk, voice) {
+    const P = this.persona, S = this.seed, tl = Character.tl;
+    let e = 0, e0 = 0;
+    if (voice && tl && tl.lips) {
+      for (let i = 0; i < 6; i++) e += tl.lips(t - 0.2 + i * 0.05).open / 6;
+      for (let i = 0; i < 6; i++) e0 += tl.lips(t - 0.38 + i * 0.05).open / 6;
+    } else { e = 0.5 + 0.3 * fbm(t * 1.7, S + 91); e0 = 0.5 + 0.3 * fbm((t - 0.18) * 1.7, S + 91); }
+    e = clamp(e * 1.6, 0, 1); e0 = clamp(e0 * 1.6, 0, 1);
+    const beat = clamp((e - e0) * 3, 0, 1) * talk;
+    // phrase postures (deltas to [shoulder rx, shoulder rz (out), elbow] per arm), springing in 0.25 s before each phrase
+    const POST = [[[0, 0, 0], [0, 0, 0]], [[-0.38, 0.05, -0.6], [0, 0, 0]], [[-0.3, 0.16, -0.42], [-0.3, 0.16, -0.42]],
+      [[0, 0, 0], [-0.38, 0.05, -0.6]], [[-0.26, -0.1, -0.8], [-0.26, -0.1, -0.8]], [[-0.18, 0.28, -0.2], [0, 0, 0]]];
+    const ph = this._phrases(voice);
+    const pick = (j) => { const q = POST[1 + Math.floor(lh(S, j, 71) * (POST.length - 1))]; return P.hand < 0 ? { '-1': q[0], 1: q[1] } : { '-1': q[1], 1: q[0] }; };
+    const arm = { '-1': [0, 0, 0], 1: [0, 0, 0] };
+    let i = -1; for (let j = 0; j < ph.length && ph[j][0] - 0.25 <= t; j++) i = j;
+    for (let j = Math.max(0, i - 2); j <= i; j++) {
+      const prev = j === 0 || ph[j - 1][1] < ph[j][0] - 1.2 ? { '-1': [0, 0, 0], 1: [0, 0, 0] } : pick(j - 1), cur = pick(j);
+      const kk = spring(t - (ph[j][0] - 0.25), 1.5, 0.75);
+      // the posture relaxes once the phrase is over and nothing follows soon
+      const rel = j === i && (j + 1 >= ph.length || ph[j + 1][0] - ph[j][1] > 1.2) ? 1 - spring(t - ph[j][1] - 0.2, 1.1, 0.9) : 1;
+      for (const sd of ['-1', '1']) for (let c = 0; c < 3; c++) {
+        if (j === Math.max(0, i - 2)) arm[sd][c] = prev[sd][c];
+        arm[sd][c] += (cur[sd][c] - prev[sd][c]) * kk;
+        if (j === i) arm[sd][c] *= rel;
+      }
+    }
+    for (const sd of ['-1', '1']) for (let c = 0; c < 3; c++) arm[sd][c] *= talk * P.gest;
+    return { arm, beat, nod: 0.04 * beat - 0.015 * e * talk, roll: 0.025 * fbm(t * 0.5, S + 93) * talk, shrug: 0.01 * e * talk + 0.008 * beat,
+      lean: 0.03 * e * talk, twist: 0.05 * fbm(t * 0.35, S + 95) * talk };
+  }
+  _phrases(voice) {
+    if (voice && this._phr) return this._phr;
+    const tl = Character.tl, out = [];
+    if (voice && tl && tl.words && tl.words.length) {
+      let a = tl.words[0].start, prev = tl.words[0];
+      for (const w of tl.words.slice(1)) {
+        if (w.start - prev.end > 0.28 || /[.!?…:;]$/.test(prev.text)) { out.push([a, prev.end]); a = w.start; }
+        prev = w;
+      }
+      out.push([a, prev.end]);
+      return (this._phr = out);
+    }
+    if (!this._phrB) { this._phrB = []; for (let j = 0; j < 400; j++) { const t0 = evT(j, this.seed + 55, 2.6, 0.8, 72); this._phrB.push([t0, t0 + 2.0]); } }
+    return this._phrB;
   }
 
   // the last three gesture beats: explicit times (word starts) or the persona's jittered rhythm
@@ -1312,6 +1370,8 @@ export class Character {
     const bounce = vn * Math.sin(TAU * 2 * p - 0.9), sway = vn * Math.sin(TAU * p - 0.9);
     let kick = 0;
     for (const r of req.reacts || []) kick += wobble(t - r - 0.04, 3.2, 0.28);
+    // motor 2: the root's acceleration along the facing (from the temporal window) swings hair, ties and coats
+    if (Character.motor >= 2 && this._acc) kick += clamp(-this._acc * 0.04, -1, 1);
     const breeze = fbm(t * 0.6, this.seed + 77), turn = this._turnWob || 0;
     for (const d of this.dangles) {
       const o = d.obj, r0 = d.r0, p0 = d.p0;
