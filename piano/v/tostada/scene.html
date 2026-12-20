@@ -1,0 +1,607 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #142 «LA TOSTADA» — absurd instructions (format D), narrator «marcos». The toast falls butter-side down and most people apply the five-second rule. Error.
+// ① call the fire brigade to cordon off the kitchen, ② analyse the toast with a 3,000,000x electron microscope, ③ put it through the car wash,
+// ④ dry it with a jet engine. Finally you can eat it… but the dog ate it in second 2 (he followed the toast everywhere, a bit closer every set).
+// Sets: teal kitchen (day, fire truck through a real window hole) · plum lab · car-wash tunnel (outdoors) · airport apron · kitchen again + sepia flashback.
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, skyTexture, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeFace} from '/lib/face.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {stepPill} from '/lib/steps.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+camera.far = 900; camera.near = 0.04; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene); const {ws, we} = wordTimes(WORDS); const GL = document.getElementById('gl'), GLF = GL.style.filter;
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.g = c.getContext('2d'); if (fn) fn(t.g, w, h); return t; }
+function tube(a, b, r, mat, parent, r2 = r, seg = 8) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 16) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const patMat = (tex, rx, ry) => { const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+
+// ============================================================ TIMING (all from word times) ============================================================
+const PLAF = ws(5) + 0.1;                                               // the toast hits the floor on «cae»
+const A1 = PLAF - 0.32, A2 = ws(9) + 0.12, A3 = ws(15) - 0.05, A4 = ws(20) - 0.05, A5 = ws(22) - 0.05, ERR = ws(25);
+const C1 = ws(26) - 0.04, C1B = ws(29) - 0.05, C2 = ws(31) - 0.05, C3 = ws(34) - 0.03;
+const D1 = ws(35) - 0.05, D2 = ws(36) - 0.05, D3 = ws(39) - 0.05, D4 = ws(43) - 0.05, D4B = ws(45);
+const E1 = ws(47) - 0.05, E2 = ws(50) - 0.03;
+const F1 = ws(54) - 0.05, F2 = ws(57) - 0.05, F3 = ws(60) - 0.05;
+const G1 = ws(66) - 0.05, G2 = ws(68) - 0.05, G3 = ws(69), REVEAL = ws(73) + 0.18, G4 = ws(74) - 0.05, G5 = ws(80) - 0.05, GULP = ws(83) + 0.12, G6 = we(83) + 0.55;
+const END = +(we(83) + 2.1).toFixed(2), RE = END - 0.5;
+const CUTS = [A1, A2, A3, A4, A5, C1, C1B, C2, C3, D1, D2, D3, D4, D4B, E1, E2, F1, F2, F3, G1, G2, G3, G4, G5, G6, RE];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['¿Sabías', 0], ['que', 1]], [['si', 2], ['se', 3], ['te', 4], ['cae', 5, 5, O]], [['la', 6], ['tostada', 7, 7, Y]], [['al', 8], ['suelo,', 9, 9, O]],
+  [['la', 10], ['mayoría', 11, 11, C]], [['de', 12], ['la', 13], ['gente', 14]], [['aplica', 15], ['la', 16], ['regla', 17, 17, Y]], [['de', 18], ['los', 19], ['5', 20, 20, Y], ['segundos?', 21, 21, Y]],
+  [['Esto', 22], ['es', 23], ['un', 24], ['error.', 25, 25, P]],
+  [['Primero,', 26]], [['llama', 27], ['a', 28], ['los', 29], ['bomberos', 30, 30, P]], [['para', 31], ['acordonar', 32, 32, O]], [['la', 33], ['cocina.', 34, 34, O]],
+  [['Después,', 35]], [['analiza', 36], ['la', 37], ['tostada', 38, 38, Y]], [['con', 39], ['un', 40], ['microscopio', 41, 41, C]], [['de', 42], ['3', 43, 43, Y], ['millones', 44, 44, Y]], [['de', 45], ['aumentos.', 46, 46, Y]],
+  [['Luego,', 47]], [['pásala', 48], ['por', 49], ['el', 50]], [['túnel', 51, 51, C], ['de', 52], ['lavado.', 53, 53, C]],
+  [['Y', 54], ['por', 55], ['último,', 56]], [['seca', 57, 57, O], ['la', 58], ['tostada', 59, 59, Y]], [['con', 60], ['el', 61], ['reactor', 62, 62, P]], [['de', 63], ['un', 64], ['avión.', 65, 65, P]],
+  [['Y', 66], ['así,', 67]], [['finalmente,', 68, 68, G]], [['ya', 69], ['te', 70], ['la', 71], ['puedes', 72]], [['comer…', 73, 73, G]],
+  [['pero', 74], ['el', 75], ['perro', 76, 76, O]], [['se', 77], ['la', 78], ['comió', 79, 79, P]], [['en', 80], ['el', 81], ['segundo', 82, 82, Y], ['2.', 83, 83, Y]],
+], ws);
+
+// ============================================================ SKIES / LIGHT ============================================================
+const SKY = {day: skyTexture([[0, '#3f8ff0'], [0.55, '#8fd0ff'], [1, '#e6f6ff']]), air: skyTexture([[0, '#4a86f0'], [0.6, '#9fd6ff'], [1, '#ffe6c8']])};
+const LABBG = new THREE.Color('#2a1a52');
+function light(mode) { const S2 = (hc, gc, hi, sc, si, rc, ri) => { hemi.color.set(hc); hemi.groundColor.set(gc); hemi.intensity = hi; sun.color.set(sc); sun.intensity = si; if (rim) { rim.color.set(rc); rim.intensity = ri; } };
+  if (mode === 'lab') { scene.background = LABBG; S2('#e6e0ff', '#6a5aa0', 1.15, '#fff0e0', 2.4, '#9fe8ff', 0.9); }
+  else if (mode === 'air') { scene.background = SKY.air; S2('#f1eeff', '#8f84b4', 1.2, '#ffeccc', 2.7, '#bfd4ff', 0.95); }
+  else { scene.background = SKY.day; S2('#f1eeff', '#8f84b4', 1.18, '#ffecd0', 2.6, '#bfd4ff', 0.95); } }
+
+// ============================================================ TOAST (golden, butter on one side) ============================================================
+const TOASTTEX = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, 170); gr.addColorStop(0, '#e9a548'); gr.addColorStop(0.7, '#d0862f'); gr.addColorStop(1, '#a8601f');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 140; i++) { g.fillStyle = rnd(i) > 0.5 ? 'rgba(120,60,15,.35)' : 'rgba(255,220,150,.35)'; g.beginPath(); g.ellipse(rnd(i + 1) * w, rnd(i + 2) * h, 2 + rnd(i + 3) * 5, 1.5 + rnd(i + 4) * 3, rnd(i + 5) * 3, 0, 7); g.fill(); } });
+TOASTTEX.wrapS = TOASTTEX.wrapT = THREE.RepeatWrapping; TOASTTEX.repeat.set(2.6, 2.6); TOASTTEX.offset.set(0.5, 0.5);
+const breadShape = (w, h) => { const s = new THREE.Shape(), hw = w / 2; s.moveTo(-hw, -h / 2); s.lineTo(hw, -h / 2); s.lineTo(hw, h * 0.16);
+  s.bezierCurveTo(hw * 1.2, h * 0.42, hw * 0.86, h * 0.64, hw * 0.42, h * 0.52); s.bezierCurveTo(hw * 0.2, h * 0.66, -hw * 0.2, h * 0.66, -hw * 0.42, h * 0.52);
+  s.bezierCurveTo(-hw * 0.86, h * 0.64, -hw * 1.2, h * 0.42, -hw, h * 0.16); s.closePath(); return s; };
+const TFACE = new THREE.MeshStandardMaterial({map: TOASTTEX, roughness: 1, color: '#ffffff'}), TCRUST = M('#8a4a1a');
+function makeToast() { const g = grp(); const geo = new THREE.ExtrudeGeometry(breadShape(0.34, 0.34), {depth: 0.04, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 10});
+  geo.translate(0, 0, -0.02); const sl = mesh(geo, [TFACE, TCRUST], 0, 0, 0, g); sl.rotation.x = -Math.PI / 2;
+  const bt = new THREE.ShapeGeometry(breadShape(0.27, 0.27), 10); const bm = mesh(bt, M('#ffe27a'), 0, 0.035, 0, g, false); bm.rotation.x = -Math.PI / 2;   // melted butter (+y face)
+  const pt = box(0.09, 0.028, 0.07, M('#fff2a8'), 0.02, 0.05, 0.01, g, 0.012); pt.rotation.y = 0.4; g.butter = [bm, pt]; return g; }
+const TOAST = makeToast();
+// butter splat + droplets + crumbs (the hook)
+const SPLAT = sph(0.2, M('#ffe27a'), 0, 0, 0, scene, 1, 0.06, 0.8, 20);
+const DROPS = [...Array(9)].map((_, i) => sph(0.025 + rnd(i) * 0.02, M('#ffe27a'), 0, 0, 0, scene, 1, 1, 1, 8));
+const CRUMBS = [...Array(10)].map((_, i) => box(0.03, 0.02, 0.025, M(i % 2 ? '#b8692a' : '#e6a244'), 0, 0, 0, scene, 0.006));
+// germs (hop onto the toast in < 1 s)
+const GERMS = ['#5fdc5a', '#c58bff', '#ff6fa8', '#3fd0e0', '#ffd21a', '#5fdc5a'].map((c, i) => { const g = grp(); sph(0.05, M(c), 0, 0.05, 0, g, 1, 0.9, 1, 14);
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const s = sph(0.014, M(c), Math.cos(a) * 0.05, 0.05 + Math.sin(a) * 0.045, -0.01, g, 1, 1, 1, 6); }
+  [-1, 1].forEach(s => { sph(0.017, glow('#ffffff'), s * 0.019, 0.065, 0.04, g, 1, 1, 0.6, 10); sph(0.008, glow('#1b1640'), s * 0.019, 0.065, 0.05, g, 1, 1, 0.6, 8); });
+  g.arm = cyl(0.007, 0.007, 0.05, M(c), 0.05, 0.07, 0, g, 6); g.arm.rotation.z = -0.8; return g; });
+
+// ============================================================ KITCHEN (teal, day) — local units × 1.45 ============================================================
+const SK = 1.45, kw = (x, y, z) => v3(x * SK, y * SK, z * SK);
+const KIT = grp(); const KS = grp(KIT); KS.scale.setScalar(SK);
+const thK = K.theme('teal');
+{ const r = K.room({w: 6, d: 5, h: 3, wall: thK.wall, wallTile: thK.wallTile, floor: thK.floor, floorTile: thK.floorTile, skirt: thK.skirt, ceiling: '#a9e6df', back: false, front: 4}); KS.add(r); }
+// back wall with a real hole for the window (the fire truck is seen through it)
+{ const Z = -2.55; [[-3.1, 0.25, 0, 3], [1.65, 3.1, 0, 3], [0.25, 1.65, 0, 1.15], [0.25, 1.65, 2.35, 3]].forEach(([x0, x1, y0, y1]) => mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.1), patMat(thK.wall, (x1 - x0) / thK.wallTile, (y1 - y0) / thK.wallTile), (x0 + x1) / 2, (y0 + y1) / 2, Z, KS, false));
+  box(6, 0.1, 0.06, M(thK.skirt), 0, 2.95, -2.47, KS, 0); }
+const KWIN = K.win({w: 1.4, h: 1.2, curtain: '#ff8fb8'}); KWIN.position.set(0.95, 1.75, -2.5); KS.add(KWIN); KWIN.pane.visible = false;
+{ const c = K.counter({w: 3.0, body: '#ff7a5c', top: '#fff1dc', handle: '#ffc928', hob: -0.9, uppers: true, splash: pat.tiles('#fff1dc', '#ffd8c0', {n: 3})}); c.position.set(-1.45, 0, -2.19); KS.add(c);
+  const c2 = K.counter({w: 1.6, body: '#ff7a5c', top: '#fff1dc', handle: '#ffc928', sink: 0}); c2.position.set(0.95, 0, -2.19); KS.add(c2);
+  const f = K.fridge({color: '#ffd166'}); f.position.set(2.35, 0, -2.15); KS.add(f);
+  const tb = K.table({w: 1.0, d: 1.0, h: 0.75, round: true, top: '#fff1dc', cloth: pat.checker('#ff5d7a', '#fff4e6'), clothTile: 0.25}); tb.position.set(1.15, 0, -0.75); KS.add(tb);
+  [[0.38, -0.95, Math.PI / 2], [1.92, -0.95, -Math.PI / 2]].forEach(([x, z, r]) => { const ch = K.chair({color: '#ffc928'}); ch.position.set(x, 0, z); ch.rotation.y = r; KS.add(ch); });
+  const ck = K.clock({rim: '#ffc928'}); ck.position.set(2.99, 2.3, -0.9); ck.rotation.y = -Math.PI / 2; KS.add(ck);
+  const pc = K.picture({w: 0.6, h: 0.75, art: 'sun', frame: '#ff5d7a', seed: 3}); pc.position.set(2.99, 1.75, 0.5); pc.rotation.y = -Math.PI / 2; KS.add(pc);
+  const p2 = K.picture({w: 0.55, h: 0.55, art: 'abstract', frame: '#ffc928', seed: 8}); p2.position.set(-2.99, 1.8, -0.4); p2.rotation.y = Math.PI / 2; KS.add(p2);
+  const dr = K.door({hinge: 'left', color: '#ffc928', hall: '#ff9a5c', glow: true}); dr.position.set(-2.99, 0, 1.3); dr.rotation.y = Math.PI / 2; KS.add(dr);
+  const ra = K.radiator({w: 0.8}); ra.position.set(2.93, 0, 1.3); ra.rotation.y = -Math.PI / 2; KS.add(ra);
+  const pl = K.plant({h: 1.15, pot: '#ff5d7a'}); pl.position.set(2.5, 0, 1.95); KS.add(pl);
+  const lp = K.ceilingLamp({shade: '#ffc928'}); lp.position.set(1.15, 3, -0.75); KS.add(lp);
+  const sh = K.wallShelf({w: 0.9, seed: 5}); sh.position.set(2.99, 1.55, 1.3); sh.rotation.y = -Math.PI / 2; KS.add(sh);
+  const mt = K.rug({w: 1.2, d: 0.6, color: '#3b6fd6'}); mt.position.set(0.95, 0.005, -1.55); KS.add(mt);
+  const mg = K.mug({color: '#3b6fd6', s: 1.2}); mg.position.set(1.4, 0.75, -0.9); KS.add(mg);
+  const vs = K.vase({h: 0.24, color: '#2fb3a8'}); vs.position.set(0.55, 0.9, -2.25); KS.add(vs);
+  // toaster on the counter (where it all started)
+  const ts = grp(KS); ts.position.set(-0.4, 0.9, -2.25); box(0.34, 0.24, 0.2, M('#8fd0ff'), 0, 0.12, 0, ts, 0.06); [-0.06, 0.06].forEach(x => box(0.03, 0.02, 0.15, M('#2b2540'), x, 0.245, 0, ts, 0.005)); box(0.03, 0.06, 0.03, M('#ff5d7a'), 0.18, 0.12, 0, ts, 0.01);
+  // jam jar + butter dish on the table
+  cyl(0.05, 0.05, 0.1, M('#d62a5a'), 0.85, 0.8, -0.55, KS, 12); cyl(0.055, 0.055, 0.03, M('#fff1dc'), 0.85, 0.865, -0.55, KS, 12); box(0.2, 0.05, 0.13, M('#fff4e6'), 1.3, 0.78, -0.45, KS, 0.02); }
+// dog bed (basket + cushion + bowl)
+const DOGBED = kw(-0.85, 0, -1.35);
+{ const b = K.basket({r: 0.42, h: 0.2, color: '#ff8a3d'}); b.position.set(-0.85, 0, -1.35); KS.add(b); cyl(0.38, 0.38, 0.08, M('#3b6fd6'), -0.85, 0.12, -1.35, KS, 20);
+  const bw = cyl(0.12, 0.1, 0.07, M('#ff5d7a'), -0.25, 0.035, -1.55, KS, 16); }
+// outside: lawn, road, fence, houses, trees, clouds + FIRE TRUCK (arrives at the window) + firefighters' heads crowding the window
+const OUT = grp(KIT);
+{ const lawn = mesh(new THREE.PlaneGeometry(80, 40), M('#6fcf8a'), 0, -0.02, -24, OUT, false); lawn.rotation.x = -Math.PI / 2;
+  const road = mesh(new THREE.PlaneGeometry(80, 4.5), M('#8f86b8'), 0, 0, -8.6, OUT, false); road.rotation.x = -Math.PI / 2;
+  const fn = K.fence({w: 30, h: 1.1}); fn.position.set(0, 0, -11.5); fn.scale.setScalar(1.4); OUT.add(fn);
+  [[-6, -17, '#ff8a5c'], [5, -18, '#c58bff'], [14, -16, '#ffc928']].forEach(([x, z, c], i) => { const b = K.building({w: 7, h: 8, d: 5, color: c, seed: i + 2}); b.position.set(x, 0, z); OUT.add(b); });
+  [-9, 9, 2].forEach((x, i) => { const tr = K.tree({h: 4.5}); tr.position.set(x, 0, -13 - i); tr.scale.setScalar(1.5); OUT.add(tr); });
+  [[-4, 13, -30], [7, 15, -32]].forEach(([x, y, z]) => { const c = K.cloud({s: 3}); c.position.set(x, y, z); OUT.add(c); }); }
+const TRUCK = grp(KIT); { const red = M('#e8403a'), dk = M('#2b2540'), wh = M('#fff4e6'), ch = M('#c9d2df');
+  box(5.6, 2.5, 2.4, red, 0.9, 1.75, 0, TRUCK, 0.15); box(2.0, 2.1, 2.4, red, -2.9, 1.55, 0, TRUCK, 0.25); box(1.4, 0.9, 2.42, glow('#bfe6ff'), -3.15, 2.05, 0, TRUCK, 0.12);
+  box(5.6, 0.2, 2.42, wh, 0.9, 1.15, 0, TRUCK, 0.02); box(7.7, 0.35, 2.5, ch, -0.15, 0.45, 0, TRUCK, 0.06);
+  [-3.0, -0.6, 2.6].forEach(x => [-1, 1].forEach(s => { const w = cyl(0.55, 0.55, 0.35, dk, x, 0.55, s * 1.15, TRUCK, 20); w.rotation.x = Math.PI / 2; const hb = cyl(0.25, 0.25, 0.37, ch, x, 0.55, s * 1.15, TRUCK, 12); hb.rotation.x = Math.PI / 2; }));
+  for (let i = 0; i < 9; i++) box(0.05, 0.05, 0.9, ch, -1.0 + i * 0.55, 3.2, 0, TRUCK, 0); [-0.45, 0.45].forEach(z => box(5.2, 0.08, 0.08, ch, 1.2, 3.2, z, TRUCK, 0));   // ladder
+  const sign = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#e8403a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21a'; g.font = '800 92px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BOMBEROS', w / 2, h / 2 + 6); });
+  mesh(new THREE.PlaneGeometry(1.9, 0.48), new THREE.MeshBasicMaterial({map: sign}), 0.9, 2.05, 1.215, TRUCK, false);
+  for (let i = 0; i < 4; i++) { const sh = box(0.5, 0.45, 0.04, ch, -1.0 + i * 0.95, 0.85, 1.21, TRUCK, 0.03); }
+  TRUCK.lights = [-0.35, 0.35].map((z, i) => box(0.35, 0.22, 0.5, glow(i ? '#3f7bff' : '#ff3040'), -2.9, 2.72, z, TRUCK, 0.06)); }
+const MINIS = [0, 1, 2, 3, 4, 5].map(i => { const g = grp(KIT); sph(0.3, M(['#f2c29b', '#8a5a3a', '#e0a878', '#c98d5e', '#f0c09a', '#d39a6e'][i]), 0, 0, 0, g, 1, 1, 0.95);
+  const hm = M(i === 2 ? '#fff4e6' : '#e8403a'); const d = mesh(new THREE.SphereGeometry(0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), hm, 0, 0.1, 0, g); mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.04, 18), hm, 0, 0.1, -0.05, g);
+  [-1, 1].forEach(s => { sph(0.06, glow('#ffffff'), s * 0.1, 0.0, 0.27, g, 1, 1.2, 0.5, 10); sph(0.03, glow('#1b1640'), s * 0.1, 0.0, 0.3, g, 1, 1, 0.5, 8); }); return g; });
+// fire tape + cones around the toast
+const TAPETEX = canvasTex(512, 64, (g, w, h) => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1640'; for (let x = -40; x < w; x += 70) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 26, 0); g.lineTo(x + 6, h); g.lineTo(x - 20, h); g.fill(); }
+  g.fillStyle = '#ffd21a'; g.fillRect(150, 10, 212, 44); g.fillStyle = '#e8403a'; g.font = '800 38px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PELIGRO', 256, 34); });
+TAPETEX.wrapS = THREE.RepeatWrapping;
+const TAPES = [0, 1, 2, 3].map(() => [0, 1].map(k => { const m = mesh(new THREE.PlaneGeometry(1, 0.13), new THREE.MeshStandardMaterial({map: TAPETEX.clone(), roughness: 1}), 0, 0, 0, scene, false); m.material.map.needsUpdate = true; m.material.map.wrapS = THREE.RepeatWrapping; return m; }));
+const CONES = [0, 1, 2, 3].map(() => { const g = grp(); cyl(0.03, 0.17, 0.62, M('#ff6a2a'), 0, 0.33, 0, g, 16); cyl(0.11, 0.13, 0.09, M('#fff4e6'), 0, 0.33, 0, g, 16); box(0.38, 0.04, 0.38, M('#ff6a2a'), 0, 0.02, 0, g, 0.01); return g; });
+function tapeSeg(i, A, B) { const d = B.clone().sub(A), Lh = Math.hypot(d.x, d.z); TAPES[i].forEach((m, k) => { m.visible = Lh > 0.01; m.position.copy(A).add(B).multiplyScalar(0.5); m.rotation.set(0, -Math.atan2(d.z, d.x) + (k ? Math.PI : 0), Math.sin(i * 3 + window.__t * 4) * 0.02); m.scale.set(Lh, 1, 1); m.material.map.repeat.set(Lh / 1.3, 1); }); }
+
+// ============================================================ LAB (plum, giant electron microscope) ============================================================
+const LX = 60, lw = (x, y, z) => v3(LX + x * SK, y * SK, z * SK);
+const LAB = grp(); LAB.position.x = LX; const LS = grp(LAB); LS.scale.setScalar(SK);
+const thL = K.theme('plum');
+{ const r = K.room({w: 7, d: 5, h: 3.4, wall: thL.wall, wallTile: thL.wallTile, floor: pat.tiles('#bff0e0', '#8fd8c0', {n: 2, line: 0.04}), floorTile: 1.0, skirt: '#fff4e6', ceiling: '#c9b2f2', front: 4}); LS.add(r); }
+const MIC = grp(LS); MIC.position.set(0.7, 0, -1.55); const RINGS = [];
+{ const cr = M('#fff1dc'), tl = M('#2fb3a8'), dk = M('#2b2540');
+  box(1.6, 0.45, 1.3, cr, 0, 0.225, 0, MIC, 0.08); box(1.05, 0.78, 1.0, tl, 0, 0.84, 0, MIC, 0.1);
+  [[1.23, 0.5, 0.46, cr], [1.73, 0.5, 0.41, tl], [2.23, 0.5, 0.36, cr], [2.71, 0.46, 0.31, tl], [3.1, 0.3, 0.26, cr]].forEach(([y, h, r, m]) => cyl(r, r * 1.04, h, m, 0, y + h / 2, 0, MIC, 28));
+  [1.73, 2.23, 2.71, 3.1].forEach(y => { const rg = mesh(new THREE.TorusGeometry(0.43 - (y - 1.73) * 0.12, 0.035, 8, 32), M('#ffd21a', {e: '#ffd21a', ei: 0}), 0, y, 0, MIC); rg.rotation.x = Math.PI / 2; RINGS.push(rg); });
+  const top = mesh(new THREE.SphereGeometry(0.26, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cr, 0, 3.4, 0, MIC);
+  const stripe = new THREE.MeshStandardMaterial({map: (() => { const t = pat.stripes('#ffd21a', '#2b2540', {n: 8}); t.repeat.set(4, 1); t.rotation = 0.5; return t; })(), roughness: 1}); cyl(0.465, 0.465, 0.12, stripe, 0, 1.3, 0, MIC, 28);
+  tube([0.5, 0.6, 0.3], [0.5, 2.3, 0.25], 0.05, M('#ff5d7a'), MIC); tube([0.5, 2.3, 0.25], [0.3, 2.4, 0.2], 0.05, M('#ff5d7a'), MIC); tube([-0.5, 0.6, -0.3], [-0.42, 2.0, -0.2], 0.05, M('#3b6fd6'), MIC);
+  // sample chamber porthole + door
+  const ph = mesh(new THREE.TorusGeometry(0.2, 0.045, 10, 28), M('#ffd21a'), 0, 0.88, 0.51, MIC); cyl(0.19, 0.19, 0.02, dk, 0, 0.88, 0.505, MIC, 24).rotation.x = Math.PI / 2;
+  MIC.door = grp(MIC); MIC.door.position.set(0.2, 0.88, 0.53); const dd = cyl(0.2, 0.2, 0.04, M('#c9f2ea', {g: 1, r: 0.2}), -0.2, 0, 0, MIC.door, 24); dd.rotation.x = Math.PI / 2;
+  [-0.3, 0, 0.3].forEach((x, i) => sph(0.04, glow(['#ff4d5e', '#3fe08a', '#ffd21a'][i]), x, 0.32, 0.66, MIC, 1, 1, 0.5, 8)); }
+// control desk with the big zoom wheel (faces the camera, the microscope behind it)
+const DESK = grp(LS); DESK.position.set(-0.55, 0, -0.35);
+{ const d = K.table({w: 1.5, d: 0.62, h: 0.75, top: '#3b6fd6'}); DESK.add(d); const sc = K.tv({w: 0.55, color: '#1b1640'}); sc.position.set(-0.4, 0.75, -0.2); DESK.add(sc); sc.screen.material = glow('#3fe08a');
+  [0.12, 0.25, 0.38].forEach((x, i) => sph(0.035, glow(['#ff4d5e', '#ffd21a', '#3fe08a'][i]), x, 0.78, 0.18, DESK, 1, 0.6, 1, 8)); }
+const WHEEL = grp(LS); WHEEL.position.set(-0.3, 0.86, -0.47); WHEEL.rotation.x = Math.PI / 2;
+{ const wm = M('#ff5d7a'); mesh(new THREE.TorusGeometry(0.22, 0.03, 10, 30), wm, 0, 0, 0, WHEEL); for (let i = 0; i < 3; i++) { const s = cyl(0.015, 0.015, 0.44, M('#fff1dc'), 0, 0, 0, WHEEL, 6); s.rotation.z = i * Math.PI / 3; } sph(0.05, M('#ffd21a'), 0, 0, 0, WHEEL); cyl(0.03, 0.03, 0.25, M('#2b2540'), 0, -0.14, -0.05, WHEEL, 8); }
+// big monitor (bacteria waving)
+const BACT = canvasTex(640, 400);
+function drawBact(t) { const g = BACT.g, w = 640, h = 400; g.save(); const gr = g.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, 420); gr.addColorStop(0, '#f0b058'); gr.addColorStop(1, '#a8581a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(110,50,10,.35)'; g.beginPath(); g.ellipse(rnd(i) * w, rnd(i + 7) * h, 18 + rnd(i + 2) * 30, 12 + rnd(i + 3) * 20, rnd(i) * 3, 0, 7); g.fill(); }
+  [[150, 230, '#5fdc5a', 0], [330, 170, '#c58bff', 1], [500, 250, '#ff6fa8', 2], [260, 320, '#3fd0e0', 3]].forEach(([x, y, c, i]) => { const b = Math.sin(t * 6 + i * 1.7) * 8; g.save(); g.translate(x, y + b);
+    g.strokeStyle = c; g.lineWidth = 6; g.lineCap = 'round'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-40, 10 + k * 8); g.quadraticCurveTo(-70, 20 + Math.sin(t * 12 + k) * 12, -95, 14 + k * 10); g.stroke(); }
+    g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 58, 44, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = c; g.lineWidth = 12; const wv = Math.sin(t * 14 + i) * 0.6; g.beginPath(); g.moveTo(40, -16); g.lineTo(40 + Math.cos(-1.2 + wv) * 50, -16 + Math.sin(-1.2 + wv) * 50); g.stroke();
+    g.fillStyle = c; g.beginPath(); g.arc(40 + Math.cos(-1.2 + wv) * 54, -16 + Math.sin(-1.2 + wv) * 54, 12, 0, 7); g.fill();
+    g.fillStyle = '#ffffff'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(s * 18, -10, 12, 15, 0, 0, 7); g.fill(); }); g.fillStyle = '#1b1640'; [-1, 1].forEach(s => { g.beginPath(); g.arc(s * 18 + 3, -8, 6, 0, 7); g.fill(); });
+    g.strokeStyle = '#1b1640'; g.lineWidth = 5; g.beginPath(); g.arc(0, 8, 16, 0.2, Math.PI - 0.2); g.stroke(); g.restore(); });
+  g.fillStyle = 'rgba(20,16,40,.78)'; rr(g, 16, 14, 250, 54, 12); g.fill(); g.fillStyle = '#3fe08a'; g.font = '800 38px B'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('×3.000.000', 32, 42);
+  g.fillStyle = '#ff4d5e'; g.beginPath(); g.arc(600, 38, 12, 0, 7); g.fill(); g.restore(); BACT.needsUpdate = true; }
+const MON = K.tv({w: 1.9, color: '#1b1640'}); MON.position.set(-2.0, 1.25, -2.4); LS.add(MON); MON.screen.material = new THREE.MeshBasicMaterial({map: BACT});
+{ const b = K.counter({w: 2.6, body: '#ffc928', top: '#fff1dc', handle: '#ff5d7a'}); b.position.set(-3.19, 0, 0.9); b.rotation.y = Math.PI / 2; LS.add(b);
+  [['#ff5d7a', -3.2, 0.2], ['#3fe08a', -3.25, 0.6], ['#8fd0ff', -3.2, 1.05], ['#ffd21a', -3.25, 1.5]].forEach(([c, x, z], i) => { cyl(0.05, 0.13, 0.22, M('#e8f6ff', {g: 1, r: 0.15}), x, 1.01, z, LS, 14); cyl(0.045, 0.11, 0.12, M(c), x, 0.97, z, LS, 14); cyl(0.035, 0.035, 0.1, M('#e8f6ff'), x, 1.16, z, LS, 10); });
+  const sh = K.wallShelf({w: 1.1, seed: 9}); sh.position.set(3.49, 1.7, -0.6); sh.rotation.y = -Math.PI / 2; LS.add(sh);
+  const poster = canvasTex(256, 340, (g, w, h) => { g.fillStyle = '#fff4e0'; g.fillRect(0, 0, w, h); g.fillStyle = '#5fdc5a'; g.beginPath(); g.ellipse(128, 170, 80, 60, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; [-1, 1].forEach(s => { g.beginPath(); g.arc(128 + s * 26, 160, 16, 0, 7); g.fill(); });
+    g.fillStyle = '#1b1640'; [-1, 1].forEach(s => { g.beginPath(); g.arc(128 + s * 26, 162, 7, 0, 7); g.fill(); }); g.font = '800 38px B'; g.textAlign = 'center'; g.fillText('BACTERIAS', 128, 60); g.font = '700 26px B'; g.fillText('¡LÁVATE LAS MANOS!', 128, 290); });
+  const pc = K.picture({w: 0.7, h: 0.93, art: poster, frame: '#3fe08a'}); pc.position.set(2.4, 1.85, -2.48); LS.add(pc);
+  const ck = K.clock({rim: '#3fe08a'}); ck.position.set(3.49, 2.55, 1.0); ck.rotation.y = -Math.PI / 2; LS.add(ck);
+  const pl = K.plant({h: 1.2, pot: '#3b6fd6'}); pl.position.set(-3.0, 0, -2.0); LS.add(pl);
+  const st = K.stool({color: '#ff5d7a'}); st.position.set(1.9, 0, 0.6); LS.add(st);
+  const ex = grp(LS); ex.position.set(3.3, 0, 1.9); cyl(0.12, 0.12, 0.6, M('#e8403a'), 0, 0.3, 0, ex, 16); cyl(0.04, 0.05, 0.1, M('#2b2540'), 0, 0.65, 0, ex, 8);
+  [[2.75, -2.1], [3.05, -2.1], [2.9, -1.8]].forEach(([x, z], i) => { cyl(0.13, 0.13, 1.3, M(['#3b6fd6', '#3fe08a', '#ff8a3d'][i]), x, 0.65, z, LS, 16); sph(0.13, M(['#3b6fd6', '#3fe08a', '#ff8a3d'][i]), x, 1.3, z, LS); });
+  const lp = K.ceilingLamp({shade: '#3fe08a'}); lp.position.set(0.5, 3.4, 0); LS.add(lp); }
+const TWEEZ = grp(); { const sm = M('#c9d2df', {m: 0.4, r: 0.4}); [-1, 1].forEach(s => { const a = box(0.03, 0.012, 0.62, sm, s * 0.025, 0, -0.31, TWEEZ, 0.005); a.rotation.y = -s * 0.04; }); box(0.07, 0.03, 0.1, M('#ff5d7a'), 0, 0, 0.0, TWEEZ, 0.01); }
+
+// ============================================================ CAR WASH (outdoors) ============================================================
+const WX = 120; const WASH = grp(); WASH.position.x = WX;
+{ const gT = pat.tiles('#c9b6f0', '#b39ddf', {n: 3, line: 0.04}); gT.repeat.set(30, 30); const gr = mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({map: gT, roughness: 1}), 0, 0, 0, WASH, false); gr.rotation.x = -Math.PI / 2;
+  const pk = M('#ff8fb8'), wt = M('#fff4e6'), bl = M('#3b6fd6');
+  [-1, 1].forEach(s => { box(6.6, 3.8, 0.25, pk, 0, 1.9, s * 2.25, WASH, 0.05); for (let i = 0; i < 3; i++) { const w = cyl(0.42, 0.42, 0.06, glow('#bfe6ff'), -2 + i * 2, 2.3, s * 2.4, WASH, 20); w.rotation.x = Math.PI / 2; const fr = mesh(new THREE.TorusGeometry(0.43, 0.06, 8, 24), wt, -2 + i * 2, 2.3, s * 2.4, WASH); } });
+  const aw = new THREE.MeshStandardMaterial({map: (() => { const t = pat.stripes('#3b6fd6', '#fff4e6', {n: 8}); t.repeat.set(3, 1); return t; })(), roughness: 1}); box(7.0, 0.3, 4.9, aw, 0, 3.95, 0, WASH, 0.05);
+  [-3.3, 3.3].forEach(x => { box(0.35, 4.1, 0.35, bl, x, 2.05, -2.3, WASH, 0.06); box(0.35, 4.1, 0.35, bl, x, 2.05, 2.3, WASH, 0.06); box(0.35, 0.4, 4.95, bl, x, 4.1, 0, WASH, 0.06); });
+  const sign = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#ffd21a'; rr(g, 6, 6, w - 12, h - 12, 40); g.fill(); g.lineWidth = 10; g.strokeStyle = '#3b6fd6'; g.stroke(); g.fillStyle = '#3b6fd6'; g.font = '800 104px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LAVADO', w / 2, h / 2 + 8);
+    g.fillStyle = '#bfe6ff'; [[40, 40, 20], [470, 120, 26], [440, 36, 14], [70, 120, 14]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); });
+  const sg = mesh(new THREE.PlaneGeometry(3.6, 1.12), new THREE.MeshBasicMaterial({map: sign}), -3.55, 4.75, 0, WASH, false); sg.rotation.y = -Math.PI / 2; box(0.1, 1.2, 3.7, bl, -3.45, 4.75, 0, WASH, 0.02);
+  // conveyor
+  box(13, 0.7, 0.9, M('#2b2540'), -0.5, 0.45, 0, WASH, 0.05); [-1, 1].forEach(s => box(13, 0.12, 0.08, M('#ffd21a'), -0.5, 0.86, s * 0.48, WASH, 0.02));
+  const tr = K.tree({h: 4}); tr.position.set(-9, 0, -5); tr.scale.setScalar(1.5); WASH.add(tr); const bu = K.bush({r: 0.6}); bu.position.set(-6.5, 0, 3.6); WASH.add(bu);
+  [[-6, 12, -26], [8, 14, -30]].forEach(([x, y, z]) => { const c = K.cloud({s: 3}); c.position.set(x, y, z); WASH.add(c); });
+  const car = grp(WASH); car.position.set(-10.5, 0, 0); box(4.2, 1.0, 1.9, M('#2fb3a8'), 0, 0.85, 0, car, 0.3); box(2.4, 0.85, 1.75, M('#2fb3a8'), -0.2, 1.65, 0, car, 0.3); box(2.2, 0.6, 1.78, glow('#bfe6ff'), -0.2, 1.7, 0, car, 0.2);
+  [-1.3, 1.3].forEach(xx => [-1, 1].forEach(s => { const w = cyl(0.42, 0.42, 0.3, M('#2b2540'), xx, 0.42, s * 0.9, car, 18); w.rotation.x = Math.PI / 2; })); }
+const BELT = (() => { const t = pat.stripes('#3a3350', '#2b2540', {n: 10}); t.repeat.set(12, 1); const m = mesh(new THREE.PlaneGeometry(13, 0.86), new THREE.MeshStandardMaterial({map: t, roughness: 1}), -0.5, 0.805, 0, WASH, false); m.rotation.x = -Math.PI / 2; return t; })();
+function brush(col1, col2) { const g = grp(WASH), geos = []; for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2, b = new THREE.BoxGeometry(0.06, 2.1, 0.42); b.translate(0.34, 0, 0); b.rotateY(a); geos.push(b); }
+  const all = mergeGeometries(geos); const half = all.clone(); mesh(all, M(col1), 0, 0, 0, g); cyl(0.16, 0.16, 2.3, M('#fff4e6'), 0, 0, 0, g, 12); const s2 = mesh(new THREE.CylinderGeometry(0.565, 0.565, 0.5, 24), M(col2), 0, 0.3, 0, g); return g; }
+const BRUSH = [[-1.6, -0.78, '#ff5d9a', '#ffc928'], [-1.6, 0.78, '#ff5d9a', '#ffc928'], [1.3, -0.78, '#3fb6ff', '#fff4e6'], [1.3, 0.78, '#3fb6ff', '#fff4e6']].map(([x, z, a, b]) => { const g = brush(a, b); g.position.set(x, 1.55, z); return g; });
+const FOAM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), M('#ffffff'), 140); FOAM.frustumCulled = false; WASH.add(FOAM);
+const FOAMP = [...Array(140)].map((_, i) => { const nearB = i < 90, b = BRUSH[i % 4]; return nearB ? [b.position.x + (rnd(i) - 0.5) * 1.2, 0.6 + rnd(i + 1) * 2.2, b.position.z * (0.6 + rnd(i + 2) * 0.7), 0.1 + rnd(i + 3) * 0.16] : [-2.6 + rnd(i + 4) * 5.5, 0.95 + rnd(i + 5) * 0.12, (rnd(i + 6) - 0.5) * 0.8, 0.06 + rnd(i + 7) * 0.08]; });
+const DROPW = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), M('#8fd6ff', {g: 1, r: 0.2}), 60); DROPW.frustumCulled = false; WASH.add(DROPW);
+const SPONGE = box(0.22, 0.12, 0.14, M('#ffd21a'), 0, 0, 0, scene, 0.04);
+
+// ============================================================ AIRPORT APRON ============================================================
+const AX = 200; const AIR = grp(); AIR.position.x = AX;
+const ENG = v3(AX, 1.75, 0);
+{ const gT = pat.tiles('#b8c4f5', '#a3b0ea', {n: 2, line: 0.03}); gT.repeat.set(40, 40); const gr = mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({map: gT, roughness: 1}), 0, 0, 0, AIR, false); gr.rotation.x = -Math.PI / 2;
+  const yl = glow('#ffd21a'); mesh(new THREE.PlaneGeometry(60, 0.25), yl, -10, 0.01, 4.5, AIR, false).rotation.x = -Math.PI / 2; for (let i = 0; i < 6; i++) mesh(new THREE.PlaneGeometry(0.25, 2.5), yl, -14 + i * 4, 0.01, 7.5, AIR, false).rotation.x = -Math.PI / 2;
+  const wh = M('#f4f1ea'), tl = M('#2fb3a8');
+  const fus = cyl(2.4, 2.4, 34, wh, -4, 3.9, -7.2, AIR, 32); fus.rotation.z = Math.PI / 2; const nose = mesh(new THREE.SphereGeometry(2.4, 32, 16, 0, Math.PI), wh, 13, 3.9, -7.2, AIR); nose.rotation.z = -Math.PI / 2; nose.scale.set(1, 1.6, 1);
+  const stp = cyl(2.42, 2.42, 34, tl, -4, 3.9, -7.2, AIR, 32); stp.rotation.z = Math.PI / 2; stp.scale.set(1, 1, 1); stp.position.y = 3.4; stp.scale.set(1, 1, 1); stp.visible = false;
+  box(34, 0.45, 0.1, tl, -4, 3.3, -4.78, AIR, 0.05); for (let i = 0; i < 16; i++) box(0.4, 0.55, 0.1, glow('#bfe6ff'), -18 + i * 1.9, 4.6, -4.83, AIR, 0.15);
+  box(2.2, 2.6, 0.1, glow('#bfe6ff'), 9, 4.0, -4.82, AIR, 0.1);
+  const wing = box(5.5, 0.32, 13, wh, -0.5, 3.6, 0.8, AIR, 0.12); wing.rotation.x = -0.04; box(5.5, 0.06, 0.4, tl, -0.5, 3.62, 7.2, AIR, 0.02);
+  box(2.0, 1.2, 0.5, wh, -0.2, 3.0, 0, AIR, 0.1);   // pylon
+  const tw = grp(AIR); tw.position.set(-40, 0, -60); cyl(1.6, 2.2, 20, M('#fff4e6'), 0, 10, 0, tw, 16); cyl(3.6, 3.0, 3.2, glow('#bfe6ff'), 0, 21.5, 0, tw, 16); cyl(3.8, 3.8, 0.5, M('#2fb3a8'), 0, 23.3, 0, tw, 16);
+  const tb = K.building({w: 40, h: 7, d: 8, color: '#ff8fb8', glass: '#bfe6ff', seed: 4}); tb.position.set(-10, 0, -38); AIR.add(tb);
+  [[-20, 16, -50], [10, 19, -70], [30, 14, -40]].forEach(([x, y, z]) => { const c = K.cloud({s: 4}); c.position.set(x, y, z); AIR.add(c); });
+  [[-6, 3], [-7.5, 5.5], [3, 4.4]].forEach(([x, z]) => { const c = grp(AIR); c.position.set(x, 0, z); cyl(0.04, 0.22, 0.75, M('#ff6a2a'), 0, 0.4, 0, c, 14); cyl(0.12, 0.14, 0.1, M('#fff4e6'), 0, 0.42, 0, c, 14); box(0.45, 0.05, 0.45, M('#ff6a2a'), 0, 0.03, 0, c, 0.01); });
+  const cart = grp(AIR); cart.position.set(-12, 0, 5); box(3.0, 0.3, 1.6, M('#ffc928'), 0, 0.6, 0, cart, 0.05); [[-0.8, '#3b6fd6'], [0.3, '#ff5d7a'], [1.1, '#3fe08a']].forEach(([x, c]) => box(0.8, 0.6, 0.9, M(c), x, 1.05, 0, cart, 0.1));
+  [-1.1, 1.1].forEach(x => [-0.7, 0.7].forEach(z => { const w = cyl(0.25, 0.25, 0.2, M('#2b2540'), x, 0.25, z, cart, 14); w.rotation.x = Math.PI / 2; })); }
+// the engine: nacelle (axis x, intake +x), fan with blades, swirl spinner, exhaust cone
+const NAC = grp(AIR); NAC.position.set(0, 1.75, 0);
+const SPIN = grp(NAC); const FANB = grp(NAC);
+{ const wh = M('#f4f1ea'), dk = M('#2b2540');
+  const shell = mesh(new THREE.CylinderGeometry(1.3, 1.15, 3.4, 40, 1, true), M('#f4f1ea', {}), 0, 0, 0, NAC); shell.rotation.z = Math.PI / 2; shell.material.side = THREE.DoubleSide;
+  const lip = mesh(new THREE.TorusGeometry(1.28, 0.1, 10, 40), M('#2fb3a8'), 1.7, 0, 0, NAC); lip.rotation.y = Math.PI / 2;
+  const inner = mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.05, 40), dk, 1.2, 0, 0, NAC); inner.rotation.z = Math.PI / 2;
+  FANB.position.set(1.3, 0, 0); for (let i = 0; i < 18; i++) { const b = box(0.04, 1.1, 0.22, M('#c9d2df'), 0, 0.6, 0, grp(FANB), 0.01); b.parent.rotation.x = i / 18 * Math.PI * 2; b.rotation.y = 0.5; }
+  const swirl = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#2b2540'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 22; g.beginPath(); for (let a = 0; a < 7.5; a += 0.05) { const r = a * 16; g.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } g.stroke(); });
+  SPIN.position.set(1.35, 0, 0); const sp = mesh(new THREE.ConeGeometry(0.34, 0.6, 28), new THREE.MeshStandardMaterial({map: swirl, roughness: 1}), 0.3, 0, 0, SPIN); sp.rotation.z = -Math.PI / 2;
+  const ex = mesh(new THREE.ConeGeometry(0.62, 1.2, 28), M('#5a4f7a'), -2.1, 0, 0, NAC); ex.rotation.z = Math.PI / 2; const ring = mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.25, 32, 1, true), M('#3a3350'), -1.75, 0, 0, NAC); ring.rotation.z = Math.PI / 2; ring.material.side = THREE.DoubleSide; }
+const TONGS = grp(); { const sm = M('#c9d2df', {m: 0.4, r: 0.4}); [-1, 1].forEach(s => { const a = box(0.035, 0.02, 1.25, sm, s * 0.04, 0, -0.62, TONGS, 0.008); a.rotation.y = -s * 0.03; }); box(0.12, 0.05, 0.18, M('#ff5d7a'), 0, 0, 0.0, TONGS, 0.02); }
+const PUFFS = [...Array(10)].map(() => sph(1, M('#ffffff'), 0, 0, 0, scene, 1, 1, 1, 10));
+const WANDS = [0, 1].map(() => { const g = grp(); cyl(0.045, 0.045, 0.55, glow('#ff6a2a'), 0, 0.2, 0, g, 10); cyl(0.05, 0.05, 0.16, M('#2b2540'), 0, -0.12, 0, g, 10); return g; });
+
+// ============================================================ PEOPLE (lib/cast.js, built for this video) ============================================================
+const PRO = makeActor(scene, {build: 'adult', skin: '#f2c29b', hairStyle: 'side', hair: '#c2562a', beard: 'goatee', top: 'shirt', shirt: '#b58cff', stripes: '#fff1dc', pants: '#b58cff', shoes: '#ff8fb8', iris: '#3f9b5a', seed: 11});
+const FFU = {top: 'jacket', shirt: '#2b3a6b', detail: '#ffd21a', stripes: '#ffd21a', pants: '#2b3a6b', shoes: '#1b1640'};
+const FF1 = makeActor(scene, {build: 'strong', skin: '#8a5a3a', hairStyle: 'short', hair: '#1a1210', beard: 'moustache', iris: '#3a2418', seed: 21, ...FFU});
+const FF2 = makeActor(scene, {build: 'adult', skin: '#f0c09a', hairStyle: 'ponytail', hair: '#d9a441', lashes: true, iris: '#3f6fd8', seed: 22, ...FFU});
+const FF3 = makeActor(scene, {build: 'chubby', skin: '#e0a878', hairStyle: 'short', hair: '#5a3a22', beard: 'full', iris: '#5a3a22', seed: 23, ...FFU});
+const FF4 = makeActor(scene, {build: 'tall', skin: '#c98d5e', hairStyle: 'curly', hair: '#2a1a12', iris: '#2a1a10', seed: 24, ...FFU});
+const SCI = makeActor(scene, {build: 'adult', skin: '#8a5a3a', hairStyle: 'bun', hair: '#2a1a12', top: 'jacket', shirt: '#ffffff', detail: '#2fb3a8', pants: '#3b6fd6', shoes: '#ff5d7a', glasses: 'round', glassesColor: '#ff5d7a', lashes: true, earrings: '#ffc928', iris: '#3a2418', seed: 31});
+const WSH = makeActor(scene, {build: 'adult', skin: '#f4c6a4', hairStyle: 'curly', hair: '#1a1210', hat: 'cap', hatColor: '#2fb3a8', top: 'tee', shirt: '#ffc928', apron: '#3b6fd6', pants: '#3b6fd6', shoes: '#ffd21a', iris: '#5a3a1a', seed: 41});
+const CREW = makeActor(scene, {build: 'strong', skin: '#d39a6e', hairStyle: 'short', hair: '#2a1a12', beard: 'full', top: 'tee', shirt: '#ff8a3d', stripes: '#e9fff0', pants: '#263a7a', shoes: '#1b1640', iris: '#2a1a10', seed: 51});
+const FFS = [FF1, FF2, FF3, FF4], ALL = [PRO, ...FFS, SCI, WSH, CREW];
+// firefighter helmets (dome above the brows, long back brim, gold badge)
+FFS.forEach((a, i) => { const hr = a.dims.headR, cy = hr * 0.94, col = i === 2 ? '#fff4e6' : '#e8403a', g = grp(a.head), hm = M(col);
+  const d = mesh(new THREE.SphereGeometry(hr * 1.1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), hm, 0, cy + hr * 0.46, -0.02, g); d.scale.set(1, 0.95, 1.08);
+  const b = mesh(new THREE.CylinderGeometry(hr * 1.3, hr * 1.42, 0.05, 30), hm, 0, cy + hr * 0.44, -hr * 0.16, g); b.scale.z = 1.18;
+  box(0.05, 0.12, hr * 2.0, M(i === 2 ? '#e8403a' : '#b8302a'), 0, cy + hr * 1.5, -0.03, g, 0.02); const bd = box(0.2, 0.2, 0.03, M('#ffc928'), 0, cy + hr * 0.95, hr * 1.02, g, 0.03); bd.rotation.x = -0.45;
+  if (a.parts.hair && i !== 1) a.parts.hair.visible = false; });
+// lab coat tails (scientist) + goggles strap
+{ const c = mesh(new THREE.CylinderGeometry(0.27, 0.36, 0.5, 26, 1, true), M('#ffffff'), 0, SCI.dims.hipY - 0.2, 0, SCI.body); c.scale.z = 0.8; c.material.side = THREE.DoubleSide; }
+// crew: ear defenders + reflective belt
+const EARD = grp(CREW.head); { const hr = CREW.dims.headR, cy = hr * 0.94; const band = mesh(new THREE.TorusGeometry(hr * 1.12, 0.045, 8, 26, Math.PI), M('#1b1640'), 0, cy, 0, EARD);
+  [-1, 1].forEach(s => { const cp = cyl(hr * 0.42, hr * 0.42, 0.2, M('#ffd21a'), s * hr * 1.06, cy - 0.02, 0, EARD, 20); cp.rotation.z = Math.PI / 2; const pd = cyl(hr * 0.3, hr * 0.3, 0.03, M('#ff5d2a'), s * (hr * 1.06 + 0.11), cy - 0.02, 0, EARD, 16); pd.rotation.z = Math.PI / 2; }); }
+// PRO: bed hair (tufts that the jet blows backwards), goggles for the lab, fluffy slippers
+const TUFTS = []; { const hr = PRO.dims.headR, cy = hr * 0.94, hm = PRO.mats.hair;
+  [[0.1, 1, 0.2], [0.5, 0.8, 0.3], [-0.55, 0.75, 0.2], [0.2, 0.75, -0.6], [-0.3, 0.85, -0.45], [0.85, 0.35, -0.2], [-0.85, 0.4, -0.25], [0.0, 0.55, -0.85], [-0.15, 0.95, 0.35]].forEach((d, i) => {
+    const dir = v3(...d).normalize(), base = dir.clone().multiplyScalar(hr * 0.92).add(v3(0, cy, 0)); const bed = dir.clone().add(v3(rnd(i) - 0.5, rnd(i + 3) * 0.4, rnd(i + 6) - 0.5).multiplyScalar(0.9)).normalize();
+    const blast = v3((rnd(i + 9) - 0.5) * 0.3, 0.18 + rnd(i + 2) * 0.25, -1).normalize(); const len = hr * (0.55 + rnd(i + 4) * 0.35);
+    const m = mesh(new THREE.ConeGeometry(hr * 0.17, len, 8), hm, 0, 0, 0, PRO.head); TUFTS.push({m, base, bed, blast, len}); }); }
+function hair(k, t = 0, flutter = 0) { TUFTS.forEach((u, i) => { const d = u.bed.clone().lerp(u.blast, k); if (flutter) d.add(v3(Math.sin(t * 40 + i) * 0.12, Math.sin(t * 33 + i * 2) * 0.12, 0)).normalize();
+  u.m.position.copy(u.base).addScaledVector(d, u.len * 0.42); u.m.quaternion.setFromUnitVectors(v3(0, 1, 0), d); }); }
+const GOGG = grp(PRO.head); { const hr = PRO.dims.headR, cy = hr * 0.94, hs = hr / 0.4, gm = M('#3fe08a'); [-1, 1].forEach(s => { const r = mesh(new THREE.TorusGeometry(0.135 * hs, 0.028 * hs, 8, 24), gm, s * 0.15 * hs, cy + 0.02 * hs, hr * 0.98, GOGG); r.rotation.y = s * 0.28;
+  const l = mesh(new THREE.CircleGeometry(0.13 * hs, 22), new THREE.MeshStandardMaterial({color: '#dff6ff', transparent: true, opacity: 0.25, roughness: 0.2}), s * 0.15 * hs, cy + 0.02 * hs, hr * 0.985, GOGG, false); l.rotation.y = s * 0.28; });
+  const st = mesh(new THREE.TorusGeometry(hr * 1.0, 0.025 * hs, 6, 30), M('#2b2540'), 0, cy + 0.02 * hs, 0, GOGG); st.rotation.x = Math.PI / 2; st.scale.set(1.02, 1, 0.98); }
+[PRO.legL, PRO.legR].forEach(Lg => { const f = Lg.foot; [-1, 1].forEach(s => sph(0.05, M('#fff4e6'), s * 0.05, 0.05, 0.2, f, 1, 1, 1, 10)); sph(0.07, M('#fff4e6'), 0, 0.07, 0.25, f, 1, 0.8, 1, 10); });
+const PHONE = box(0.08, 0.16, 0.02, M('#2b2540'), 0, 0, 0, scene, 0.015);
+const EXT = grp(); { cyl(0.13, 0.13, 0.55, M('#e8403a'), 0, 0, 0, EXT, 16); cyl(0.05, 0.05, 0.12, M('#2b2540'), 0, 0.32, 0, EXT, 8); const n = cyl(0.03, 0.05, 0.4, M('#2b2540'), 0.1, 0.38, 0.15, EXT, 8); n.rotation.x = 1.2; }
+const PLATE = grp(); { cyl(0.26, 0.2, 0.03, M('#fff4e6'), 0, 0, 0, PLATE, 30); const rim2 = mesh(new THREE.TorusGeometry(0.245, 0.018, 8, 30), M('#3b6fd6'), 0, 0.016, 0, PLATE); rim2.rotation.x = Math.PI / 2;
+  PLATE.crumbs = [...Array(7)].map((_, i) => box(0.025, 0.012, 0.02, M('#c0782a'), (rnd(i) - 0.5) * 0.24, 0.02, (rnd(i + 4) - 0.5) * 0.24, PLATE, 0.004)); }
+const KNIFE = grp(); { box(0.035, 0.012, 0.2, M('#c9d2df', {m: 0.4, r: 0.4}), 0, 0, 0.1, KNIFE, 0.005); box(0.04, 0.025, 0.12, M('#ff5d7a'), 0, 0, -0.06, KNIFE, 0.01); }
+
+// ============================================================ THE DOG (beagle, sitting; face from lib/face.js) ============================================================
+const DOGC = '#c8823a', DOGW = '#fff4e6', DOGD = '#6b3416';
+const DOG = grp(); DOG.scale.setScalar(1.35);
+{ const dm = M(DOGC), dw = M(DOGW), dd = M(DOGD);
+  [-1, 1].forEach(s => { sph(0.15, dm, s * 0.1, 0.15, -0.06, DOG, 0.72, 0.85, 1.1); sph(0.055, dw, s * 0.13, 0.035, 0.08, DOG, 1, 0.7, 1.4); });
+  DOG.body = grp(DOG); DOG.body.position.set(0, 0.12, -0.06);
+  const tor = mesh(new THREE.CapsuleGeometry(0.15, 0.22, 6, 14), dm, 0, 0.2, 0.05, DOG.body); tor.rotation.x = 0.42;
+  sph(0.12, dw, 0, 0.25, 0.16, DOG.body, 1, 1.25, 0.8); sph(0.15, dd, 0, 0.27, -0.03, DOG.body, 0.9, 0.9, 0.9);
+  DOG.legs = [-1, 1].map(s => { const l = grp(DOG.body); l.position.set(s * 0.075, 0.2, 0.15); cyl(0.042, 0.038, 0.26, dm, 0, -0.12, 0, l, 10); sph(0.05, dw, 0, -0.25, 0.025, l, 1, 0.7, 1.35); return l; });
+  DOG.neck = grp(DOG.body); DOG.neck.position.set(0, 0.41, 0.12);
+  const col = mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 20), M('#e8403a'), 0, -0.02, 0, DOG.neck); col.rotation.x = Math.PI / 2 - 0.3; sph(0.03, M('#ffc928'), 0, -0.07, 0.1, DOG.neck, 1, 1, 0.4, 10);
+  DOG.head = grp(DOG.neck); DOG.head.position.set(0, 0.13, 0.03);
+  sph(0.19, dm, 0, 0, 0, DOG.head, 1, 0.95, 0.95, 24); sph(0.07, dw, 0, 0.09, 0.14, DOG.head, 0.55, 1.3, 0.5, 12);
+  DOG.snout = sph(0.105, dw, 0, -0.075, 0.165, DOG.head, 1.05, 0.78, 1.25, 18); sph(0.042, M('#1b1640'), 0, -0.035, 0.29, DOG.head, 1.2, 0.85, 0.9, 12);
+  DOG.ears = [-1, 1].map(s => { const e = grp(DOG.head); e.position.set(s * 0.165, 0.07, -0.01); const m = mesh(new THREE.CapsuleGeometry(0.068, 0.13, 4, 10), dd, 0, -0.11, 0, e); m.scale.set(0.42, 1, 1); e.rotation.z = s * 0.28; return e; });
+  DOG.tongue = grp(DOG.head); DOG.tongue.position.set(0, -0.14, 0.24); const tg = mesh(new THREE.CapsuleGeometry(0.04, 0.05, 4, 10), M('#ff6f8f'), 0, -0.03, 0.02, DOG.tongue); tg.scale.set(1.2, 1, 0.45);
+  DOG.tail = grp(DOG); DOG.tail.position.set(0, 0.1, -0.2); tube([0, 0, 0], [0, 0.1, -0.16], 0.03, dm, DOG.tail, 0.018); sph(0.03, dw, 0, 0.11, -0.17, DOG.tail, 1, 1, 1, 8); }
+const DOGF = makeFace(DOG.head, {pos: [0, 0.045, 0.178], R: 0.19, s: 0.5, lid: new THREE.Color(DOGC).getHex(), brow: new THREE.Color(DOGD).getHex(), iris: '#3a2418', gap: 0.165, mouthY: -0.44, lift: 0.17, mouthW: 0.11, seed: 7});
+function dog(t, p, ry, {e = 'neutral', k = 1, b = 'neutral', at = null, look = null, tw = null, wag = 1, jump = 0, lick = 0, nod = 0, sc = 1.35} = {}) {
+  DOG.visible = true; DOG.head.scale.set(1, 1, 1); DOG.position.copy(p); DOG.rotation.set(0, ry, 0); DOG.scale.setScalar(sc);
+  DOG.body.rotation.x = -0.95 * jump; DOG.legs.forEach((l, i) => l.rotation.x = -0.7 * jump + (jump > 0.2 ? Math.sin(t * 20 + i * 2) * 0.3 * jump : 0));
+  DOG.neck.rotation.x = 0.75 * jump; DOG.tail.rotation.set(0.2, Math.sin(t * 17) * 0.7 * wag, 0);
+  DOG.head.rotation.set(nod + Math.sin(t * 2.3) * 0.05, Math.sin(t * 1.4) * 0.12, Math.sin(t * 1.9) * 0.06); DOG.ears.forEach((ea, i) => ea.rotation.x = Math.sin(t * 5 + i) * 0.08);
+  DOG.tongue.visible = lick > 0; if (lick > 0) { const ph = t * 7; DOG.tongue.position.set(Math.sin(ph) * 0.07, -0.13 + 0.02 * Math.cos(ph * 2), 0.25); DOG.tongue.rotation.set(-0.6, 0, Math.sin(ph) * 0.6); DOG.tongue.scale.setScalar(lick); }
+  DOGF.set(e, k, b); if (tw) DOGF.tweak(tw); if (at) DOGF.lookAt(at); else if (look) DOGF.look(look[0], look[1]); DOGF.anim(t); }
+const dogHead = () => { DOG.updateMatrixWorld(true); return DOG.head.localToWorld(v3(0, 0, 0)); };
+
+// ============================================================ HELPERS ============================================================
+function put(a, x, z, ry = 0, y = 0) { a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, talk = 0, tw = null} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (at) a.face.lookAt(at); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(t); }
+const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const handW = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+const yaw = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+function cam(p, l, f = 42, shake = 0, t = 0) { const A = p.isVector3 ? [p.x, p.y, p.z] : p, B = l.isVector3 ? [l.x, l.y, l.z] : l; setCam(camera, A, B, shake, t); fov(f); }
+const talkK = (t, a, b) => t > a && t < b ? 0.35 + 0.5 * Math.abs(Math.sin(t * 17)) : 0;
+function hideAll() { ALL.forEach(a => a.root.visible = false); [TOAST, SPLAT, ...DROPS, ...CRUMBS, ...GERMS, TRUCK, ...MINIS, ...CONES, TWEEZ, SPONGE, TONGS, ...PUFFS, ...WANDS, PHONE, EXT, PLATE, KNIFE, DOG, FOAM, DROPW].forEach(o => o.visible = false);
+  TAPES.flat().forEach(m => m.visible = false); GOGG.visible = false; hair(0); TFACE.color.set('#ffffff'); TOAST.butter.forEach(b => b.visible = true); TOAST.scale.setScalar(1); GL.style.filter = GLF; }
+function world(n) { KIT.visible = n === 'kit'; LAB.visible = n === 'lab'; WASH.visible = n === 'wash'; AIR.visible = n === 'air'; light(n); }
+const TL = kw(0.15, 0.0, 1.1).setY(0.04);                    // where the toast lands
+const T0 = v3(TL.x - 0.22, 1.02, TL.z - 0.5);                 // where it starts falling (his hand)
+const HK = kw(0.1, 0, 0.42);                                  // PRO in the hook
+const CON = [[-0.75, -0.62], [0.75, -0.62], [0.75, 0.6], [-0.75, 0.6]].map(([x, z]) => v3(TL.x + x, 0, TL.z + z));
+const TAPEY = 0.68;
+function toastFall(t) { const k = clamp(t / PLAF); TOAST.visible = true; const y = lerp(T0.y, TL.y, k * k);
+  TOAST.position.set(lerp(T0.x, TL.x, k), y, lerp(T0.z, TL.z, k)); TOAST.rotation.set(lerp(0.9, Math.PI, Math.pow(k, 1.15)), 0.3, Math.sin(k * 3) * 0.25); }
+function toastDown(t, sq = true) { TOAST.visible = true; const b = t > PLAF && t < PLAF + 0.25 ? Math.sin((t - PLAF) / 0.25 * Math.PI) * 0.025 : 0; TOAST.position.set(TL.x, TL.y + b, TL.z); TOAST.rotation.set(Math.PI, 0.3, 0); }
+function splat(t) { const s = smooth(PLAF - 0.01, PLAF + 0.08, t); if (s <= 0) return; SPLAT.visible = true; SPLAT.position.set(TL.x, 0.012, TL.z); SPLAT.scale.set(0.95 * s, 0.05, 0.75 * s); SPLAT.rotation.y = 0.3;
+  const u = t - PLAF; DROPS.forEach((d, i) => { if (u < 0 || u > 0.7) return; const a = i / DROPS.length * Math.PI * 2 + 0.3, sp = 0.9 + rnd(i) * 0.9; d.visible = true; d.position.set(TL.x + Math.cos(a) * sp * u * 0.9, Math.max(0.02, 0.02 + u * (1.6 + rnd(i + 2)) - 4.9 * u * u), TL.z + Math.sin(a) * sp * u * 0.9); });
+  CRUMBS.forEach((c, i) => { if (u < 0) return; const a = i / CRUMBS.length * Math.PI * 2, sp = 0.6 + rnd(i + 5) * 0.7, uu = Math.min(u, 0.42); c.visible = true; c.position.set(TL.x + Math.cos(a) * sp * uu, Math.max(0.012, 0.03 + uu * (1.2 + rnd(i + 8)) - 4.9 * uu * uu), TL.z + Math.sin(a) * sp * uu); c.rotation.set(u * 9 + i, u * 7, 0); }); }
+function germs(t, t0, onToast = true) { const top = v3(TL.x, TL.y + 0.05, TL.z); GERMS.forEach((g, i) => { const s = t0 + i * 0.09, k = clamp((t - s) / 0.32); g.visible = true; const a = i / GERMS.length * Math.PI * 2 + 0.6;
+  const from = v3(TL.x + Math.cos(a) * 0.48, 0.0, TL.z + Math.sin(a) * 0.4), to = onToast ? v3(TL.x + Math.cos(a * 1.7) * 0.1, top.y, TL.z + Math.sin(a * 1.3) * 0.08) : from;
+  g.position.copy(from).lerp(to, k); g.position.y += Math.sin(k * Math.PI) * 0.22 + (k >= 1 ? Math.abs(Math.sin(t * 9 + i)) * 0.02 : 0); g.rotation.set(0, Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z), Math.sin(t * 8 + i) * 0.15);
+  g.arm.rotation.z = -0.8 - Math.abs(Math.sin(t * 12 + i)) * 0.9; g.scale.setScalar(1.0); }); }
+function kitchen(t, {truck = false} = {}) { world('kit'); sunAt(kw(0.5, 0, 0), 9, [0.35, 1, 0.9]);
+  if (truck) { const k = clamp((t - C1B + 0.1) / 0.45), e = 1 - Math.pow(1 - k, 3); TRUCK.visible = true; TRUCK.position.set(lerp(26, 1.0, e), 0, -8.6); TRUCK.rotation.set(0, 0, k < 1 ? 0 : Math.sin((t - C1B - 0.35) * 18) * 0.015 * Math.exp(-(t - C1B - 0.35) * 4));
+    TRUCK.lights.forEach((l, i) => l.material.color.set(Math.sin(t * 22 + i * Math.PI) > 0 ? (i ? '#3f7bff' : '#ff3040') : '#3a3350')); } }
+function minis(t, n = 6) { MINIS.forEach((m, i) => { if (i >= n) return; m.visible = true; m.position.set(0.5 + i * 0.36, 2.15 + Math.abs(Math.sin(t * 6 + i * 1.3)) * 0.12 + (i % 2) * 0.25, -4.3); m.rotation.y = Math.sin(t * 2 + i) * 0.3; }); }
+function tape(u) { const pts = [...CON, CON[0]].map(p => v3(p.x, TAPEY, p.z)); let rem = u * 4; let end = pts[0].clone();
+  for (let i = 0; i < 4; i++) { const f = clamp(rem); if (f <= 0) break; const B = pts[i].clone().lerp(pts[i + 1], f); tapeSeg(i, pts[i], B); end = B; rem -= 1; } return end; }
+function cones() { CONES.forEach((c, i) => { c.visible = true; c.position.copy(CON[i]); }); }
+
+// ============================================================ DRAW ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll();
+  // ---------------------------------------------------------------- HOOK + 5-SECOND RULE (kitchen)
+  if (t < C1) { kitchen(t);
+    if (t < A1) { // slow-motion fall: the toast spins in front of him, he lunges in panic (the dog sleeps in its basket)
+      const q = smooth(0, A1, t); toastFall(t * 0.55); put(PRO, HK.x, HK.z, 0).stand(t); PRO.crouch(0.32); PRO.spine.rotation.x += 0.28;
+      const tp = TOAST.position; PRO.armL.reach(tp.clone().add(v3(-0.2, 0.12, -0.12))); PRO.armR.reach(tp.clone().add(v3(0.24, 0.02, -0.16))); PRO.handL.pose('open'); PRO.handR.pose('open');
+      fc(PRO, t, 'panic', 1, 'fear', {at: tp}); PRO.head.rotation.x += 0.12;
+      dog(t, DOGBED.clone().setY(0.1), 0.6, {e: 'sleepy', nod: 0.25, wag: 0.1});
+      const hp = headW(PRO); cam([hp.x + 0.55, hp.y - 0.4, hp.z + lerp(3.5, 3.1, q)], [hp.x - 0.02, hp.y - 0.5, hp.z], 42, 0.003, t); return; }
+    if (t < A2) { // floor-level ECU: ¡PLAF! butter-side down
+      const tf = t < PLAF ? A1 * 0.55 + (t - A1) * (PLAF - A1 * 0.55) / (PLAF - A1) : PLAF; if (t < PLAF) toastFall(tf); else toastDown(t); splat(t);
+      const sh = t > PLAF && t < PLAF + 0.25 ? 0.02 : 0; put(PRO, HK.x, HK.z, 0).stand(t); PRO.crouch(0.32 * (1 - smooth(PLAF, A2, t)) + 0.1); fc(PRO, t, 'panic', 1, 'fear', {at: TL});
+      dog(t, DOGBED.clone().setY(0.1), 0.6, {e: 'sleepy', k: 1 - smooth(PLAF + 0.1, PLAF + 0.4, t), b: 'surprise', nod: 0.25 * (1 - smooth(PLAF + 0.1, PLAF + 0.4, t)), at: TL});
+      const q = smooth(PLAF, A2, t); cam([TL.x + 0.35, 0.3, TL.z + lerp(2.8, 2.6, q)], [TL.x - 0.12, 0.72, TL.z - 0.9], 50, sh, t); return; }
+    if (t < A3) { // he crouches over it and checks nobody is looking (the dog is awake now)
+      toastDown(t); splat(t + 1); put(PRO, TL.x - 0.1, TL.z - 0.62, 0).stand(t); PRO.crouch(0.85); PRO.armL.fk(-0.6, -0.3, 1.2); PRO.armR.fk(-0.6, 0.3, 1.2); PRO.handL.pose('open'); PRO.handR.pose('open');
+      PRO.head.rotation.y = Math.sin((t - A2) * 7) * 0.65; fc(PRO, t, 'suspicious', 1, 'neutral', {look: [Math.sin((t - A2) * 7) * 0.9, -0.1]});
+      dog(t, DOGBED.clone().setY(0.1), 0.75, {e: 'suspicious', at: TL, wag: 0.4});
+      const q = smooth(A2, A3, t); cam([TL.x + lerp(1.9, 1.6, q), 1.15, TL.z + 2.4], [TL.x - 0.45, 0.85, TL.z - 0.9], 42, 0, t); return; }
+    if (t < A4) { // CU: «1… 2…» on his fingers
+      toastDown(t); put(PRO, TL.x - 0.1, TL.z - 0.62, 0).stand(t); PRO.crouch(0.85); const hp = headW(PRO); const two = t > ws(17) - 0.05;
+      PRO.armR.reach(hp.clone().add(v3(0.5, -0.08 + Math.sin(t * 10) * 0.02, 0.32))); PRO.handR.pose(two ? 'peace' : 'point'); PRO.armL.fk(-0.6, -0.3, 1.2); PRO.handL.pose('relaxed');
+      fc(PRO, t, 'determined', 1, 'neutral', {at: handW(PRO), tw: {sweat: 0.6}}); PRO.head.rotation.z = -0.1;
+      cam([hp.x + 0.38, hp.y - 0.12, hp.z + 2.45], [hp.x + 0.22, hp.y - 0.12, hp.z], 40, 0, t); return; }
+    if (t < A5) { // top-down: the hand goes for it (greedy face)
+      toastDown(t); put(PRO, TL.x - 0.1, TL.z - 0.62, 0).stand(t); PRO.crouch(0.85); PRO.spine.rotation.x += 0.25; const k = smooth(A4, A5, t);
+      PRO.armR.reach(v3(TL.x + 0.03, TL.y + 0.06 + 0.4 * (1 - k), TL.z - 0.02)); PRO.handR.pose('open'); PRO.armL.fk(-0.6, -0.3, 1.2);
+      fc(PRO, t, 'joy', 1, 'neutral', {at: TL, tw: {mOpen: 0.45, tongue: 0.6}}); PRO.head.rotation.x += 0.12;
+      cam([TL.x - 1.9, 0.8, TL.z + lerp(4.2, 3.9, k)], [TL.x - 0.05, 0.36, TL.z - 0.2], 44, 0, t); return; }
+    // ERROR: floor ECU — germs jump onto the toast in less than a second, his fingers freeze
+    toastDown(t); germs(t, A5 + 0.05); put(PRO, TL.x - 0.1, TL.z - 0.62, 0).stand(t); PRO.crouch(0.85); PRO.spine.rotation.x += 0.25; PRO.armR.reach(v3(TL.x + 0.03, TL.y + 0.12 + (t > ERR ? 0.12 * smooth(ERR, ERR + 0.15, t) : 0), TL.z - 0.02)); PRO.handR.pose(t > ERR ? 'open' : 'open');
+    fc(PRO, t, 'surprise', 1, 'joy', {at: TL});
+    const q = smooth(A5, C1, t); cam([TL.x - 0.62, 0.36, TL.z + lerp(0.95, 0.8, q)], [TL.x + 0.02, -0.05, TL.z - 0.05], 40, t > ERR && t < ERR + 0.2 ? 0.012 : 0, t); return; }
+  // ---------------------------------------------------------------- ① FIRE BRIGADE
+  if (t < D1) { kitchen(t, {truck: t >= C1B}); toastDown(t); germs(t, -9);
+    if (t < C1B) { // on the phone, pointing at the toast
+      put(PRO, -1.2, 0.75, 0.55).stand(t); const hp = headW(PRO); PHONE.visible = true; PHONE.position.copy(hp).add(v3(-0.36, -0.06, 0.12)); PHONE.rotation.set(0, 0.55 + 1.2, 0.2);
+      PRO.armL.reach(PHONE.position.clone().add(v3(0.0, -0.06, 0))); PRO.handL.pose('grip'); PRO.point(TL.clone().setY(0.3), 'R'); PRO.lookAt(TL, 0.35);
+      fc(PRO, t, 'panic', 1, 'fear', {at: TL, talk: talkK(t, C1 + 0.15, C1B - 0.05)}); dog(t, DOGBED.clone().setY(0.1), 0.9, {e: 'neutral', at: TL});
+      const q = smooth(C1, C1B, t); cam([lerp(-0.15, -0.3, q), 1.62, lerp(3.75, 3.5, q)], [-1.12, 1.35, 0.7], 42, 0, t); return; }
+    if (t < C2) { // the fire truck slides in at the window; he turns
+      const pw = kw(0.12, 0, -1.15); put(PRO, pw.x, pw.z, 0.3).stand(t); PRO.lookAt(kw(0.95, 1.75, -3), 0.8); fc(PRO, t, 'surprise', 1, 'fear', {at: kw(0.95, 1.6, -3)}); PRO.armL.fk(-1.4, -0.5, 0.6); PRO.armR.fk(-1.4, 0.5, 0.6); PRO.handL.pose('open'); PRO.handR.pose('open');
+      PHONE.visible = true; PHONE.position.copy(handW(PRO, 'L')); minis(t, Math.floor(clamp((t - C1B - 0.3) / 0.25) * 3));
+      const q = smooth(C1B, C2, t); cam([lerp(0.55, 0.7, q), 1.65, lerp(2.4, 2.1, q)], [0.95, 2.0, -3.6], 44, t > C1B + 0.33 && t < C1B + 0.5 ? 0.01 : 0, t); return; }
+    // tape around the toast + extinguisher + the chief; PRO and the dog outside the tape
+    cones(); const u = smooth(C2 - 0.05, C3 + 0.3, t), hand = tape(u); minis(t, 6);
+    put(FF2, CON[0].x - 0.35, CON[0].z - 0.1, 0.4).stand(t); FF2.armR.reach(v3(CON[0].x, TAPEY + 0.05, CON[0].z)); FF2.handR.pose('grip'); FF2.armL.fk(-0.9, -0.4, 0.8); FF2.handL.pose('thumbsUp'); fc(FF2, t, 'determined', 1, 'neutral', {at: camera.position});
+    { const nx = hand.clone(); const dir = (u < 0.25 ? 0 : u < 0.5 ? 1 : u < 0.75 ? 2 : 3), facing = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][dir];
+      const off = [v3(0, 0, -0.42), v3(0.42, 0, 0), v3(0, 0, 0.42), v3(-0.42, 0, 0)][dir]; put(FF1, nx.x + off.x, nx.z + off.z, facing).walk(t, {speed: 2.2, amp: 0.7}); FF1.armR.reach(v3(nx.x, TAPEY + 0.04, nx.z)); FF1.handR.pose('grip'); fc(FF1, t, 'determined', 1, 'anger', {at: TL}); }
+    put(FF3, TL.x + 0.85, TL.z - 1.3, -0.55).stand(t); EXT.visible = true; const ep = FF3.root.localToWorld(v3(0.25, 0.95, 0.42)); EXT.position.copy(ep); EXT.rotation.set(0.25, -1.0, 0);
+    FF3.armR.reach(ep.clone().add(v3(0.05, 0.2, 0.05))); FF3.handR.pose('grip'); FF3.armL.reach(ep.clone().add(v3(-0.05, -0.2, 0.06))); FF3.handL.pose('grip'); fc(FF3, t, 'anger', 1, 'determined', {at: TL});
+    put(FF4, kw(0.95, 0, -1.6).x, kw(0.95, 0, -1.6).z, 0.2).stand(t); FF4.armR.fk(-2.6, 0.2, 0.3); FF4.handR.pose('open'); FF4.armL.fk(-0.2, -0.3, 0.4); fc(FF4, t, 'fear', 1, 'surprise', {at: TL, talk: 0.4 * Math.abs(Math.sin(t * 9))});
+    put(PRO, TL.x - 0.35, TL.z + 1.35, 0.25).stand(t); PRO.armL.reach(headW(PRO).add(v3(-0.25, -0.12, 0.32))); PRO.armR.reach(headW(PRO).add(v3(0.25, -0.12, 0.32))); PRO.handL.pose('open'); PRO.handR.pose('open'); fc(PRO, t, 'fear', 1, 'sad', {at: TL});
+    dog(t, v3(TL.x + 0.5, 0, TL.z + 1.25), -1.0, {e: 'suspicious', at: TL, wag: 0.8});
+    if (t < C3) { const q = smooth(C2, C3, t); cam([TL.x + 0.2, 1.65, TL.z + lerp(4.0, 3.8, q)], [TL.x - 0.2, 1.15, TL.z - 0.5], 48, 0, t); return; }
+    const q = smooth(C3, D1, t); cam([TL.x + lerp(0.5, 0.6, q), lerp(3.6, 3.95, q), TL.z + lerp(3.3, 3.7, q)], [TL.x - 0.15, 0.0, TL.z - 1.2], 50, 0, t); return; }
+  // ---------------------------------------------------------------- ② LAB: giant electron microscope
+  if (t < E1) { world('lab'); drawBact(t); sunAt(lw(0, 0, 0), 9, [0.4, 1, 0.9]); GOGG.visible = true; const ringOn = i => RINGS.forEach((r, j) => r.material.emissiveIntensity = j <= i ? 1.2 : 0); ringOn(-1); MIC.door.rotation.y = 0;
+    const ph = MIC.localToWorld(v3(0, 0.88, 0.55));
+    if (t < D2) { // wide: the scientist raises the toast with giant tweezers, he is disgusted in pyjamas + goggles; the dog peeks beside the microscope
+      const sp = lw(1.2, 0, 0.15), pp = lw(0.35, 0, 0.55); put(SCI, sp.x, sp.z, -0.2).stand(t); const hs = headW(SCI), up = smooth(D1, D1 + 0.3, t);
+      const tp = hs.clone().add(v3(-0.42, 0.05 + 0.15 * up, 0.38)), dir = v3(0.45, -0.55, 0.1).normalize(), gp = tp.clone().addScaledVector(dir, 0.68);
+      TWEEZ.visible = true; TWEEZ.position.copy(gp); TWEEZ.lookAt(gp.clone().add(dir)); SCI.armR.reach(gp); SCI.handR.pose('grip'); SCI.armL.fk(-0.5, -0.3, 1.3); SCI.handL.pose('point');
+      TOAST.visible = true; TOAST.position.copy(tp); TOAST.rotation.set(Math.PI / 2 - 0.25, 0, 0.18 + Math.sin(t * 6) * 0.05); TOAST.scale.setScalar(0.9);
+      fc(SCI, t, 'determined', 1, 'neutral', {at: tp, talk: talkK(t, D1 + 0.05, D2 - 0.1)}); SCI.lookAt(tp, 0.3);
+      put(PRO, pp.x, pp.z, 0.3).stand(t); fc(PRO, t, 'disgust', 1, 'fear', {at: tp}); PRO.armL.reach(headW(PRO).add(v3(-0.08, -0.32, 0.3))); PRO.handL.pose('open'); PRO.armR.fk(-0.4, 0.5, 0.5); PRO.spine.rotation.x -= 0.1;
+      dog(t, lw(1.85, 0, -1.25), -0.3, {e: 'suspicious', at: tp, sc: 1.2});
+      const q = smooth(D1, D2, t); cam(lw(0.85, 1.2, lerp(3.6, 3.4, q)), lw(0.75, 1.2, -0.9), 52, 0, t); return; }
+    if (t < D3) { // CU: tweezers put the toast into the sample chamber (porthole door swings open)
+      MIC.door.rotation.y = -1.6 * smooth(D2, D2 + 0.3, t); const k = smooth(D2 + 0.15, D3 - 0.25, t);
+      const sp = lw(1.45, 0, -0.55); put(SCI, sp.x, sp.z, yaw(sp, ph) + 0.25).stand(t); SCI.spine.rotation.x += 0.15;
+      const tip = ph.clone().add(v3(0.1, 0.05, 0.75 * (1 - k) + 0.05)); TWEEZ.visible = true; TWEEZ.position.copy(tip.clone().add(v3(0.3, 0.06, 0.55))); TWEEZ.lookAt(tip); TWEEZ.rotateY(Math.PI);
+      TWEEZ.updateMatrixWorld(true); const grip = TWEEZ.localToWorld(v3(0, 0, 0)); SCI.armR.reach(grip); SCI.handR.pose('grip'); SCI.armL.fk(-0.8, -0.3, 1.4); SCI.handL.pose('relaxed');
+      TOAST.visible = true; TOAST.position.copy(TWEEZ.localToWorld(v3(0, 0, -0.68))); TOAST.rotation.set(Math.PI / 2, 0.2, 0); TOAST.scale.setScalar(0.75);
+      fc(SCI, t, 'determined', 1, 'suspicious', {at: tip, tw: {lidU: 0.35}}); SCI.lookAt(tip, 0.5);
+      const q = smooth(D2, D3, t), mid = ph.clone().lerp(headW(SCI), 0.5); cam(v3(LX - 1.0, 1.9, 0.3).lerp(v3(LX - 0.95, 1.85, 0.12), q), mid, 50, 0, t); return; }
+    if (t < D4) { // low angle on the 5-m microscope: he spins the zoom wheel, the rings light up one by one
+      const k = clamp((t - D3) / (D4 - D3)); ringOn(Math.floor(k * 4.2) - 0.5 | 0); RINGS.forEach((r, j) => { if (j <= Math.floor(k * 4.2) - 1) r.material.emissiveIntensity = 1.2; });
+      const wp = WHEEL.getWorldPosition(v3()); WHEEL.rotation.z = -(t - D3) * 6;
+      const pp = lw(-0.3, 0, -0.75); put(PRO, pp.x, pp.z, 0).stand(t); const a = -(t - D3) * 6; PRO.armL.reach(wp.clone().add(v3(Math.cos(a) * 0.3, 0.03, Math.sin(a) * 0.3))); PRO.armR.reach(wp.clone().add(v3(Math.cos(a + Math.PI) * 0.3, 0.03, Math.sin(a + Math.PI) * 0.3)));
+      PRO.handL.pose('grip'); PRO.handR.pose('grip'); fc(PRO, t, 'determined', 1, 'rage', {look: [0.2, 0.75], tw: {mOpen: 0.35}}); PRO.head.rotation.x = -0.25;
+      const sp = lw(0.45, 0, -0.6); put(SCI, sp.x, sp.z, -0.15).stand(t); SCI.armR.fk(-1.2, 0.3, 0.9); SCI.handR.pose('point'); SCI.armL.fk(-0.4, -0.3, 1.6); fc(SCI, t, 'surprise', 1, 'joy', {look: [0.3, 0.8]}); SCI.head.rotation.x = -0.3;
+      { const q = smooth(D3, D4, t); cam(lw(-0.12, lerp(0.86, 0.84, q), lerp(1.45, 1.3, q)), lw(0.05, 1.42, -1.65), 56, 0.003, t); } return; }
+    if (t < D4B) { // the monitor: cartoon bacteria waving hello
+      drawBact(t); const m = MON.getWorldPosition(v3()).add(v3(0, 0.5 * SK, 0)); const q = smooth(D4, D4B, t); cam(m.clone().add(v3(0.15, 0.02, lerp(2.3, 2.0, q))), m.clone().add(v3(0, 0.0, 0)), 42, 0, t); return; }
+    // reaction: both of them disgusted, monitor light on their faces
+    drawBact(t); const m = MON.getWorldPosition(v3()).add(v3(0, 0.5 * SK, 0));
+    const pp = lw(-1.05, 0, 0.95), sp = lw(-1.7, 0, 1.15); dog(t, lw(-1.38, 0, 1.95), Math.PI, {e: 'suspicious', at: m, sc: 1.2}); put(PRO, pp.x, pp.z, yaw(pp, m) ).stand(t); put(SCI, sp.x, sp.z, yaw(sp, m)).stand(t);
+    fc(PRO, t, 'disgust', 1, 'fear', {at: m}); PRO.lookAt(m, 0.4); PRO.spine.rotation.x -= 0.12; PRO.armL.reach(headW(PRO).add(v3(-0.1, -0.35, 0.35))); PRO.handL.pose('open'); PRO.armR.fk(-0.3, 0.6, 0.4);
+    fc(SCI, t, 'fear', 1, 'disgust', {at: m}); SCI.lookAt(m, 0.5); SCI.armR.fk(-1.9, 0.5, 1.6); SCI.handR.pose('open'); SCI.armL.fk(-1.9, -0.5, 1.6); SCI.handL.pose('open');
+    cam(lw(-1.4, 1.35, -2.05), lw(-1.4, 1.15, 1.0), 46, 0, t); return; }
+  // ---------------------------------------------------------------- ③ CAR WASH
+  if (t < F1) { world('wash'); sunAt(v3(WX - 2, 0, 0), 10, [0.3, 1, 0.8]); BELT.offset.x = -t * 1.2; BRUSH.forEach((b, i) => b.rotation.y = t * (i % 2 ? -9 : 9));
+    const kE = (t - E2) / (F1 - E2), tx = lerp(WX - 2.9, WX + 1.9, kE), fdog = t >= E2 ? tx - 1.4 - WX : null;
+    { const m = new THREE.Matrix4(), q = new THREE.Quaternion(); FOAM.visible = true; FOAMP.forEach(([x, y, z, r], i) => { if (t >= E2 && i >= 90 && i < 130 && x > tx - WX + 0.25) { y = -5; } if (i >= 130) { if (fdog === null) { x = 0; y = -5; } else { x = fdog + Math.cos(i * 1.3) * 0.25; y = 1.3 + Math.sin(i * 2.1) * 0.25; z = Math.sin(i * 1.3) * 0.22; r = 0.15; } }
+      const s = r * (1 + 0.15 * Math.sin(t * 7 + i)); m.compose(v3(x + Math.sin(t * 3 + i) * 0.03, y, z), q, v3(s, s, s)); FOAM.setMatrixAt(i, m); }); FOAM.instanceMatrix.needsUpdate = true;
+      DROPW.visible = t < E2; for (let i = 0; i < 60; i++) { const ph = (t * 1.6 + rnd(i)) % 1, x = -2.4 + (i % 6) * 0.9, z = (rnd(i + 2) - 0.5) * 1.4; m.compose(v3(x + ph * 0.2, 3.7 - ph * 2.8, z), q, v3(0.035, 0.08, 0.035)); DROPW.setMatrixAt(i, m); } DROPW.instanceMatrix.needsUpdate = true; }
+    TFACE.color.set('#c9d6ff'); TOAST.butter.forEach(b => b.visible = false);
+    if (t < E2) { // the attendant puts the toast on the conveyor; he watches hopeful; the dog waits behind the conveyor
+      const k = smooth(E1, E1 + 0.45, t); const tp = v3(WX - 4.3 + Math.max(0, t - E1 - 0.45) * 1.2, 0.86 + 0.35 * (1 - k), 0.0); TOAST.visible = true; TOAST.position.copy(tp); TOAST.rotation.set(0, 0.3, 0); TOAST.scale.setScalar(1.15);
+      const wp = v3(WX - 4.6, 0, 0.95); put(WSH, wp.x, wp.z, -0.95).stand(t); WSH.armR.reach(k < 1 ? tp.clone().add(v3(0.05, 0.06, 0.1)) : tp.clone().add(v3(0.1, 0.45, 0.3))); WSH.handR.pose(k < 1 ? 'grip' : 'thumbsUp');
+      SPONGE.visible = true; WSH.armL.fk(-1.4, -0.6, 1.2); WSH.handL.pose('grip'); SPONGE.position.copy(handW(WSH, 'L')).add(v3(0, 0.06, 0.05)); fc(WSH, t, 'joy', 1, 'neutral', {at: camera.position, talk: talkK(t, E1 + 0.2, E1 + 0.6)});
+      const pp = v3(WX - 3.6, 0, -1.4); put(PRO, pp.x, pp.z, -0.6).stand(t); PRO.armL.reach(headW(PRO).add(v3(0.05, -0.62, 0.42))); PRO.armR.reach(headW(PRO).add(v3(0.12, -0.6, 0.42))); PRO.handL.pose('fist'); PRO.handR.pose('fist'); fc(PRO, t, 'love', 0.6, 'joy', {at: tp});
+      dog(t, v3(WX - 4.2, 0, -2.0), -0.6, {e: 'suspicious', at: tp, sc: 1.2});
+      const q = smooth(E1, E2, t); cam([WX - 8.2 + q * 0.3, 1.65, 3.6], [WX - 4.0, 1.4, -0.4], 48, 0, t); return; }
+    // inside the tunnel: the toast rides between the rollers; a foam ball with ears rides behind it
+    const tp = v3(tx, 0.86, 0); TOAST.visible = true; TOAST.position.copy(tp); TOAST.rotation.set(0, 0.3, Math.sin(t * 30) * 0.03); TOAST.scale.setScalar(1.15);
+    dog(t, v3(tx - 1.4, 0.81, 0), Math.PI / 2, {e: 'joy', at: tp, sc: 0.9, wag: 1.5});
+    cam([tx + 2.0, 1.25, 0.0], [tx - 0.6, 0.95, 0], 46, 0.004, t); return; }
+  // ---------------------------------------------------------------- ④ JET ENGINE
+  if (t < G1) { world('air'); sunAt(v3(AX - 3, 0, 0), 12, [0.4, 1, 0.8]); const spin = t < F2 ? 1 : Math.pow(clamp((t - F2) / 0.6), 2) * 40 + 1;
+    SPIN.rotation.x = -(t - F1) * spin; FANB.rotation.x = -(t - F1) * spin * 1.1; const blast = smooth(F3 - 0.05, F3 + 0.3, t);
+    const pp = v3(AX - 5.0, 0, 0.0); put(PRO, pp.x, pp.z, t < F2 ? Math.PI / 2 - 0.75 : Math.PI / 2 - 0.15).stand(t); PRO.spine.rotation.x += 0.22 * blast; PRO.head.rotation.x += 0.1 * blast;
+    TONGS.visible = true; const hp = headW(PRO); const g0 = hp.clone().add(v3(0.55, -0.55, 0.12)); TONGS.position.copy(g0); TONGS.lookAt(g0.clone().add(v3(-1, -0.1 + Math.sin(t * 30) * 0.03 * blast, 0))); TONGS.updateMatrixWorld(true);
+    PRO.armR.reach(g0.clone().add(v3(-0.02, -0.02, 0.06))); PRO.armL.reach(g0.clone().add(v3(-0.18, -0.06, -0.08))); PRO.handR.pose('grip'); PRO.handL.pose('grip');
+    TOAST.visible = true; TOAST.position.copy(TONGS.localToWorld(v3(0, 0, -1.28))); TOAST.rotation.set(Math.PI / 2 + Math.sin(t * 40) * 0.2 * blast, -Math.PI / 2, 0); TOAST.butter.forEach(b => b.visible = false);
+    TFACE.color.set('#c9d6ff').lerp(new THREE.Color('#ffffff'), smooth(F3 + 0.3, G1 - 0.2, t));
+    hair(t >= F3 ? smooth(F3 - 0.05, F3 + 0.25, t) : 0, t, blast);
+    const crewP = v3(AX - 2.6, 0, 3.8); put(CREW, crewP.x, crewP.z, -0.3).stand(t); [CREW.armL, CREW.armR].forEach((a, i) => a.fk(-2.6 + Math.sin(t * 7 + i * Math.PI) * 0.5, (i ? 1 : -1) * (0.4 + Math.sin(t * 7) * 0.3), 0.5)); CREW.handL.pose('grip'); CREW.handR.pose('grip');
+    WANDS.forEach((w, i) => { w.visible = true; CREW.root.updateMatrixWorld(true); const a = i ? CREW.armR : CREW.armL; w.position.copy(a.end.getWorldPosition(v3())); w.quaternion.copy(a.end.getWorldQuaternion(new THREE.Quaternion())); w.rotateX(Math.PI); });
+    fc(CREW, t, blast > 0.5 ? 'panic' : 'determined', 1, 'neutral', {at: PRO.root.position.clone().setY(1.7), talk: blast > 0.5 ? 0 : talkK(t, F1, F2)});
+    dog(t, v3(AX - 5.3, 0, -1.3), 0.6, {e: blast > 0.5 ? 'surprise' : 'suspicious', at: TOAST.position, sc: 1.2}); DOG.ears.forEach((ea, i) => ea.rotation.set(-1.2 * blast + Math.sin(t * 35 + i) * 0.3 * blast, 0, (i ? 1 : -1) * (0.28 + 0.5 * blast)));
+    if (t < F2) { fc(PRO, t, 'fear', 1, 'neutral', {at: ENG}); PRO.lookAt(ENG, 0.5); const q = smooth(F1, F2, t); cam([AX - 3.1 + 0.15 * q, 2.0, 8.5 - 0.5 * q], [AX - 3.4, 1.8, 0], 46, 0, t); return; }
+    if (t < F3) { fc(PRO, t, 'fear', 1, 'panic', {at: ENG}); const q = smooth(F2, F3, t); cam([AX + lerp(4.6, 4.0, q), 1.8, 1.2], [AX + 1.3, 1.75, 0.0], 42, 0.002 + q * 0.01, t); return; }
+    // the blast: hair blown back, cheeks rippling, steam off the toast
+    fc(PRO, t, 'panic', 1, 'fear', {at: camera.position, tw: {mOpen: 0.75, mWavy: 0.8 + 0.2 * Math.sin(t * 50), lidU: 0.35}});
+    PUFFS.forEach((p, i) => { const ph = (t * 2.2 + rnd(i)) % 1; p.visible = true; p.position.copy(TOAST.position).add(v3(-ph * 1.4, -0.1 + ph * 0.15 + Math.sin(i) * 0.08, -0.35 - ph * 0.5 + Math.cos(i * 2) * 0.1)); p.scale.setScalar(0.03 + ph * 0.09); });
+    const q = smooth(F3, G1, t); cam([AX - 2.15 - q * 0.1, 1.45, 0.5], [AX - 4.4, 1.38, 0.0], 50, 0.006 + 0.012 * blast, t); return; }
+  // ---------------------------------------------------------------- FINALE (kitchen): finally… the dog
+  kitchen(t); hair(1, t, 0); const TBL = kw(1.15, 0, -0.75), PLT = v3(TBL.x + 0.05, 1.11, TBL.z - 0.35), DCH = kw(1.92, 0.49, -0.95), PF = v3(TBL.x - 0.25, 0, TBL.z - 0.95);
+  const GC = v3(TBL.x - 1.87, 1.85, TBL.z + 3.39), FL = v3(TBL.x + 0.36, 1.41, TBL.z - 0.51), GD = v3(TBL.x + 1.73, 1.6, TBL.z + 2.89), GDL = v3(TBL.x + 0.36, 1.39, TBL.z - 0.87);
+  const fb = t >= G5 && t < G6; if (fb) GL.style.filter = 'sepia(0.85) saturate(1.05) contrast(1.08) brightness(0.98)';
+  if (t < G2) { // enters behind the table with the plate, sparkling toast, jet-blown hair (the dog waits on the chair)
+    const k = clamp((t - G1) / (G2 - G1)); const p0 = v3(lerp(TBL.x - 2.9, PF.x - 0.15, k), 0, lerp(TBL.z - 0.85, PF.z, k)); put(PRO, p0.x, p0.z, 1.25).walk(t, {speed: 1.7, amp: 0.7});
+    const hp = headW(PRO); PLATE.visible = true; PLATE.position.copy(PRO.root.localToWorld(v3(0, 1.22, 0.55))); PLATE.rotation.set(0, 0, 0); PRO.armL.reach(PLATE.localToWorld(v3(-0.24, 0, 0))); PRO.armR.reach(PLATE.localToWorld(v3(0.24, 0, 0))); PRO.handL.pose('grip'); PRO.handR.pose('grip');
+    TOAST.visible = true; TOAST.position.copy(PLATE.position).add(v3(0, 0.05, 0)); TOAST.rotation.set(0, 0.5, 0); TOAST.butter.forEach(b => b.visible = false); PLATE.crumbs.forEach(c => c.visible = false);
+    fc(PRO, t, 'joy', 1, 'neutral', {at: camera.position}); dog(t, DCH, -Math.PI / 2, {e: 'joy', at: TOAST.position, wag: 1.2});
+    cam([hp.x + 1.6, 1.6, hp.z + 3.6], [hp.x + 0.25, 1.35, hp.z - 0.2], 42, 0, t); return; }
+  if (t < G3 || fb) { // sets the plate down and turns to the counter for the knife (G5 = sepia replay: the dog jumps from the chair and gulps it in second 2)
+    const tt = fb ? G2 + (t - G5) * ((G3 - G2) + 0.6) / (G6 - G5) : t; const k = clamp((tt - G2) / 0.35), turn = smooth(G2 + 0.3, G2 + 0.6, tt);
+    const ry0 = yaw(PF, GC); put(PRO, PF.x - turn * 0.12, PF.z - turn * 0.1, lerp(ry0, -1.45, turn)).stand(tt); if (turn > 0.05 && turn < 0.95) PRO.walk(tt, {speed: 1.6, amp: 0.6});
+    PLATE.visible = true; PLATE.position.copy(PLT); PLATE.rotation.set(0, 0, 0); if (k < 1) { PLATE.position.lerp(PRO.root.localToWorld(v3(0, 1.22, 0.5)), 1 - k); PRO.armL.reach(PLATE.localToWorld(v3(-0.24, 0, 0))); PRO.armR.reach(PLATE.localToWorld(v3(0.24, 0, 0))); PRO.handL.pose('grip'); PRO.handR.pose('grip'); }
+    else if (turn > 0.6) { PRO.armR.reach(PRO.root.localToWorld(v3(0.12, 1.28, 0.6))); PRO.handR.pose('open'); }
+    fc(PRO, tt, turn > 0.5 ? 'whistle' : 'joy', 1, 'neutral', turn > 0.5 ? {look: [-0.5, 0.0]} : {at: PLT});
+    let ate = 0, jmp = 0; if (fb) { jmp = smooth(GULP - 0.55, GULP - 0.25, t) * (1 - smooth(GULP + 0.25, GULP + 0.55, t)); ate = smooth(GULP - 0.2, GULP, t); }
+    const dp = DCH.clone().lerp(v3(PLT.x + 0.5, 1.09, PLT.z + 0.05), jmp); dp.y += Math.sin(jmp * Math.PI) * 0.22;
+    dog(t, dp, yaw(dp, PLT), {e: jmp > 0.3 ? 'joy' : fb && t > GULP ? 'smug' : 'neutral', at: PLT, jump: jmp, tw: jmp > 0.3 ? {mOpen: 0.9, teeth: 0.8} : (fb && t > GULP ? {blush: 0.6} : null), wag: 1.4});
+    PLATE.crumbs.forEach(c => c.visible = ate > 0.9); if (ate < 1) { TOAST.visible = true; const mouth = DOG.head.localToWorld(v3(0, -0.12, 0.28)); TOAST.position.copy(PLT).add(v3(0, 0.05, 0)).lerp(mouth, ate); TOAST.scale.setScalar(1 - 0.7 * ate); TOAST.rotation.set(ate * 1.2, 0.5, 0); TOAST.butter.forEach(b => b.visible = false); }
+    if (fb) DOG.head.scale.set(1 + 0.25 * smooth(GULP, GULP + 0.1, t) * (1 - smooth(GULP + 0.3, GULP + 0.6, t)), 1, 1);
+    const q = fb ? smooth(G5, G6, t) : smooth(G2, G3, t); cam(GC.clone().lerp(FL, 0.1 * q), FL, 52, 0, t); return; }
+  if (t < G4) { // turns back with the knife, lifts the plate proudly… empty
+    put(PRO, PF.x, PF.z, 0.15).stand(t); const hp = headW(PRO); const lift = smooth(G3, G3 + 0.35, t), look = smooth(REVEAL - 0.15, REVEAL + 0.05, t);
+    PLATE.visible = true; PLATE.position.copy(PLT.clone().lerp(hp.clone().add(v3(0.0, -0.52, 0.5)), lift)); PLATE.rotation.set(lerp(0, 1.1, lift), 0, 0); PLATE.crumbs.forEach(c => c.visible = true); PLATE.updateMatrixWorld(true);
+    PRO.armL.reach(PLATE.localToWorld(v3(-0.25, 0, 0))); PRO.armR.reach(PLATE.localToWorld(v3(0.25, 0, 0))); PRO.handL.pose('grip'); PRO.handR.pose('grip');
+    KNIFE.visible = true; KNIFE.position.copy(handW(PRO, 'R')).add(v3(0.05, 0.08, 0.05)); KNIFE.rotation.set(-1.2, 0.3, 0);
+    if (look < 0.5) fc(PRO, t, 'joy', 1, 'neutral', {tw: {lidU: 0.85, lidL: 0.3}}); else fc(PRO, t, 'surprise', 1, 'joy', {at: PLATE.position}); PRO.head.rotation.x += 0.25 * look;
+    dog(t, DCH, -Math.PI / 2, {e: 'whistle', look: [0.8, 0.5], wag: 1});
+    const q = smooth(G3, G4, t); cam([hp.x + 0.25, hp.y - 0.05, hp.z + lerp(3.4, 3.0, q)], [hp.x + 0.05, hp.y - 0.45, hp.z], 42, 0, t); return; }
+  if (t < G5) { // the dog licks his lips on the chair (crumbs on the snout)
+    dog(t, DCH, yaw(DCH, v3(DCH.x - 0.6, 0, DCH.z + 5)), {e: 'smug', look: [0.5, 0.2], lick: 1 - smooth(G5 - 0.3, G5, t), wag: 1.6, tw: {blush: 0.6}});
+    const d = dogHead(); put(PRO, PF.x, PF.z, 0.6).stand(t); fc(PRO, t, 'suspicious', 1, 'surprise', {at: d}); PLATE.visible = true; PLATE.position.copy(handW(PRO, 'R')); PRO.armR.fk(-1.0, 0.3, 1.0);
+    const q = smooth(G4, G5, t); cam([d.x + 0.35, d.y + 0.05, d.z + lerp(2.3, 2.0, q)], [d.x + 0.05, d.y - 0.12, d.z], 40, 0, t); return; }
+  // despair: empty plate behind the table, the dog happy on its chair
+  put(PRO, PF.x, PF.z, yaw(PF, GD)).stand(t); const hp = headW(PRO); PLATE.visible = true; PLATE.crumbs.forEach(c => c.visible = true);
+  PLATE.position.copy(PRO.root.localToWorld(v3(0.1, 1.25, 0.45))); PLATE.rotation.set(0.9, 0, 0.2); PLATE.updateMatrixWorld(true); PRO.armL.reach(PLATE.localToWorld(v3(-0.25, 0, 0))); PRO.armR.reach(PLATE.localToWorld(v3(0.25, 0, 0))); PRO.handL.pose('grip'); PRO.handR.pose('grip');
+  fc(PRO, t, 'cry', 1, 'sad', {tw: {tears: 1}}); PRO.head.rotation.z = Math.sin(t * 9) * 0.05;
+  dog(t, DCH, yaw(DCH, GD), {e: 'joy', look: [-0.6, 0.4], wag: 2, lick: 0.6});
+  cam(GD, GDL, 50, 0, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+function wind(t, a = 0.5) { fx.save(); fx.strokeStyle = '#ffffff'; fx.lineCap = 'round'; for (let i = 0; i < 16; i++) { const y = 480 + rnd(i) * 1000, len = 140 + rnd(i + 2) * 260, x = W - ((t * (2200 + rnd(i + 4) * 1200) + rnd(i + 6) * 2000) % (W + len * 2));
+  fx.globalAlpha = a * (0.4 + 0.6 * rnd(i + 8)); fx.lineWidth = 4 + rnd(i + 9) * 5; fx.beginPath(); fx.moveTo(x, y); fx.quadraticCurveTo(x + len / 2, y - 16, x + len, y); fx.stroke(); } fx.restore(); }
+function sparkles(t, p, n = 6, a = 1) { const [x, y] = L.proj(p); fx.save(); for (let i = 0; i < n; i++) { const ph = (t * 1.8 + rnd(i)) % 1, ang = rnd(i + 3) * 6.28, r = 60 + rnd(i + 5) * 110, s = Math.sin(ph * Math.PI) * (16 + rnd(i) * 16);
+  const cx = x + Math.cos(ang) * r, cy = y + Math.sin(ang) * r * 0.7; fx.globalAlpha = a; fx.fillStyle = i % 2 ? '#fff6b8' : '#ffffff'; fx.beginPath(); for (let k = 0; k < 8; k++) { const rr2 = k % 2 ? s * 0.28 : s, aa = k / 8 * Math.PI * 2; fx.lineTo(cx + Math.cos(aa) * rr2, cy + Math.sin(aa) * rr2); } fx.closePath(); fx.fill(); } fx.restore(); }
+function stopwatch(t, t0, t1, txt) { darkPill(fx, t, t0, t1, txt, {x: 60, y: 470, dot: '#ff4d5e', size: 52}); }
+function overlays(t) {
+  // hook
+  ono(t, PLAF, PLAF + 0.62, 560, 1060, '¡PLAF!', {size: 150, rot: -0.12, col: '#ffe27a'});
+  if (t >= A3 && t < A4) { const h = handW(PRO); const [x, y] = L.proj(h); ono(t, A3 + 0.02, ws(17) - 0.06, Math.max(220, Math.min(x - 10, 900)), y - 180, '1…', {size: 130, rot: 0.08, col: '#ffffff'}); ono(t, ws(17) - 0.05, A4, Math.max(220, Math.min(x - 10, 900)), y - 180, '2…', {size: 130, rot: 0.08, col: '#ffffff'}); }
+  dataCard(fx, t, ws(20) - 0.02, ERR - 0.06, 'FALSA', {label: 'REGLA DE LOS 5 SEGUNDOS', sub: 'Las bacterias pasan en < 1 s · Rutgers, 2016', y: 1300, size: 118, color: '#ff4d5e'});
+  darkStamp(fx, t, ERR - 0.03, C1 + 0.08, 'ERROR', 'bad', {y: 1290, size: 96});
+  // steps
+  stepPill(fx, t, C1 + 0.06, D1 - 0.03, 1, 'LLAMA A LOS BOMBEROS', {y: 1470}); stepPill(fx, t, D1 + 0.05, E1 - 0.03, 2, 'ANALIZA AL MICROSCOPIO', {y: 1470});
+  stepPill(fx, t, E1 + 0.05, F1 - 0.03, 3, 'TÚNEL DE LAVADO', {y: 1470}); stepPill(fx, t, F1 + 0.05, G1 - 0.03, 4, 'SÉCALA CON UN REACTOR', {y: 1470});
+  // ① fire brigade
+  if (t >= C1 && t < C1B) { ono(t, C1 + 0.2, C1B, 800, 490, '¡SOCORRO!', {size: 84, rot: 0.1, col: '#ffffff'}); }
+  if (t >= C1B && t < C2) { ono(t, C1B + 0.32, C2, 760, 1150, '¡NINO NINO!', {size: 80, rot: 0.1, col: '#ff4d5e'}); }
+  dataCard(fx, t, C2 + 0.05, D1 - 0.03, 42, {label: 'BOMBEROS', from: 0, dur: 0.6, y: 1300, size: 120});
+  // ② lab
+  dataCard(fx, t, D3 + 0.05, D4B - 0.03, 3000000, {label: 'MICROSCOPIO', unit: 'AUMENTOS', from: 0, dur: 0.8, y: 1300, size: 104});
+  if (t >= D4 && t < D4B) ono(t, D4 + 0.2, D4B, 740, 1080, '¡HOLA!', {size: 96, rot: 0.1, col: '#3fe08a'});
+  if (t >= D4B && t < E1) ono(t, D4B + 0.05, E1, 540, 600, '¡PUAJ!', {size: 104, rot: -0.12, col: '#3fe08a'});
+  // ③ car wash
+  dataCard(fx, t, E2 + 0.05, F1 - 0.03, 4, {label: 'TÚNEL DE LAVADO', unit: 'RODILLOS', from: 0, dur: 0.5, y: 1300, size: 120});
+  if (t >= E2 && t < F1) ono(t, E2 + 0.1, F1, 760, 430, 'FLOP FLOP', {size: 74, rot: 0.12, col: '#7fe3ff'});
+  // ④ jet engine
+  if (t >= F2 && t < F3) ono(t, F2 + 0.25, F3, 540, 1250, 'FIUUUU…', {size: 92, rot: -0.06, col: '#ffffff'});
+  if (t >= F3 && t < G1) { wind(t, 0.65); }
+  dataCard(fx, t, F3 + 0.08, G1 - 0.03, 400, {label: 'REACTOR', unit: 'KM/H', from: 0, dur: 0.6, y: 1300, size: 120});
+  // finale
+  darkStamp(fx, t, ws(68) - 0.02, G3 - 0.02, 'FINALMENTE', 'good', {y: 1300, size: 84});
+  if (t >= G1 && t < G2 + 0.5 && TOAST.visible) sparkles(t, TOAST.position, 7);
+  if (t >= REVEAL && t < G4) ono(t, REVEAL + 0.04, G4, 880, 430, '¿¡…!?', {size: 110, rot: 0.1, col: '#ffffff'});
+  if (t >= G4 && t < G5) ono(t, G4 + 0.15, G5, 300, 1150, 'SLURP', {size: 96, rot: -0.12, col: '#ff8fb8'});
+  if (t >= G5 && t < G6) { stopwatch(t, G5 + 0.03, G6 - 0.03, t < ws(83) - 0.05 ? '⏱ SEGUNDO 1' : '⏱ SEGUNDO 2'); darkStamp(fx, t, ws(83) - 0.04, G6 - 0.02, 'SEGUNDO 2', 'info', {y: 1300, size: 96}); ono(t, GULP, G6, 760, 1060, '¡ÑAM!', {size: 110, rot: 0.12, col: '#ffd21a'}); }
+  ctaBanner(fx, t, G6 + 0.02, RE, 'Sígueme para más datos raros');
+  // whips at step changes
+  [C1, D1, E1, F1, G1].forEach((c, i) => whip(t, c, 0.14, i % 2 ? -1 : 1)); flash(t, PLAF, 0.1, 0.35); flash(t, G5, 0.16, 0.6, '255,236,190'); flash(t, G6, 0.12, 0.5, '255,236,190');
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= RE ? (t - RE) * 0.4 : t, e), labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+const r2 = x => +x.toFixed(2);
+const VEND = we(83), SF = n => 'sfx/' + n + '.mp3';
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.2},
+  {f: SF('bed'), t: 0, v: 0.08, trim: 21.9, fadeOut: [21.3, 0.6]},                           // quirky pizzicato bed (<= 0.1 in the first second)
+  {f: SF('bed'), t: 21.6, v: 0.08, skip: 2.0, trim: r2(END - 21.6), fadeOut: [r2(END - 21.6 - 0.5), 0.5]},
+  {f: SF('plaf'), t: r2(PLAF - 0.03), v: 0.2, trim: 0.6, fadeOut: [0.4, 0.2]},              // ¡PLAF! (quiet: under «cae la tostada»)
+  {f: SF('stamp'), t: r2(we(25) + 0.01), v: 0.25, trim: 0.35},                              // ✗ ERROR right after the word
+  {f: SF('siren'), t: r2(C1B + 0.05), v: 0.13, trim: 1.5, fadeOut: [1.1, 0.4]},              // the fire truck arrives
+  {f: SF('tape'), t: r2(C2 + 0.05), v: 0.16, trim: 0.8, fadeOut: [0.6, 0.2]},                // unrolling the tape
+  {f: SF('whirr'), t: r2(D3), v: 0.16, trim: 1.5, fadeOut: [1.2, 0.3]},                      // the microscope zooms in
+  {f: SF('wash'), t: r2(E1 + 0.35), v: 0.16, trim: 1.7, fadeOut: [1.3, 0.4]},                // brushes + foam
+  {f: SF('jet'), t: r2(F2), v: 0.13, trim: r2(G1 - F2 + 0.15), fadeOut: [r2(G1 - F2 - 0.25), 0.4]}, // the engine spools up and blasts
+  {f: SF('ding'), t: r2(ws(68) - 0.05), v: 0.14},                                            // ✓ FINALMENTE sparkle
+  {f: SF('womp'), t: r2(we(73) + 0.03), v: 0.16, trim: 0.36, fadeOut: [0.22, 0.14]},         // the plate is empty (short «wah»)
+  {f: SF('gulp'), t: r2(VEND + 0.01), v: 0.3, trim: 0.7},                                    // the gulp of the flashback, after «dos»
+  {f: SF('womp'), t: r2(VEND + 0.55), v: 0.26},                                              // full sad trombone over the despair
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

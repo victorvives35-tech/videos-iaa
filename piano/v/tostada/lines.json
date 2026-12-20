@@ -1,0 +1,10 @@
+[
+ {"v": "marcos", "text": "¿Sabías que si se te cae la tostada al suelo, la mayoría de la gente aplica la regla de los cinco segundos?", "at": 0.05},
+ {"v": "marcos", "text": "Esto es un error.", "gap": 0.1},
+ {"v": "marcos", "text": "Primero, llama a los bomberos para acordonar la cocina.", "gap": 0.1},
+ {"v": "marcos", "text": "Después, analiza la tostada con un microscopio de tres millones de aumentos.", "gap": 0.1},
+ {"v": "marcos", "text": "Luego, pásala por el túnel de lavado.", "gap": 0.1},
+ {"v": "marcos", "text": "Y por último, seca la tostada con el reactor de un avión.", "gap": 0.1},
+ {"v": "marcos", "text": "Y así, finalmente, ya te la puedes comer...", "gap": 0.12},
+ {"v": "marcos", "text": "pero el perro se la comió en el segundo dos.", "gap": 0.15}
+]
