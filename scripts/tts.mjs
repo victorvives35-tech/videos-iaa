@@ -179,12 +179,14 @@ function alignOnsets() {
   for (let i = 0; i < nF; i++) { let e = 0; for (let k = i * hop; k < (i + 1) * hop; k++) e += src[k] * src[k]; rms[i] = Math.sqrt(e / hop); }
   const at = (t) => rms[Math.max(0, Math.min(nF - 1, Math.round((t - LEAD) * SR / hop)))];
   const srt = Float32Array.from(rms).sort(), floor = (srt[Math.floor(nF * 0.95)] || 1e-3) * 0.03;
+  // @onset: 0.35 (a number below 1) widens the 0.15 s cap for a voice whose alignment lags more after long pauses
+  const CAP = typeof settings.onset === 'number' && settings.onset > 0 && settings.onset < 1 ? settings.onset : 0.15;
   const moves = [];
   for (let wi = 0; wi < words.length; wi++) {
     const w = words[wi], prevEnd = wi ? words[wi - 1].end : LEAD;
     if (w.start - prevEnd < 0.04) continue;            // connected speech: no onset of its own to hear
     let pk = 0; for (let t = w.start; t < Math.min(w.end, w.start + 0.15); t += dt) pk = Math.max(pk, at(t));
-    const thr = Math.max(floor, 0.22 * pk), lo = Math.max(prevEnd + 0.02, w.start - 0.15);
+    const thr = Math.max(floor, 0.22 * pk), lo = Math.max(prevEnd + 0.02, w.start - CAP);
     let on = null;
     // the last rise before the aligned start whose energy then stays up into the word (a breath or a tail with a dip
     // between it and the word is not the word)

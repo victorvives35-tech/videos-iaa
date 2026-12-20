@@ -74,6 +74,7 @@
 @endfade: 0
 @mix: 2
 @motor: 2
+@onset: 0.35
 
 {cam:hook}{card:title}En *Terminator*, Schwarzenegger... {cam:hookb}[mischievously] ¡iba a ser el *bueno*!{pause:-0.2}
 {cam:you!}{card:name}Tú vas a comer con el director para hacer del *héroe*... {cam:talk~}y no paras de hablar... ¡de la *máquina*!{pause:-0.15}
