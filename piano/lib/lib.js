@@ -298,7 +298,7 @@ export function driver({renderer, scene, camera, fx, hq}, {END, TOTAL, caption, 
     document.getElementById('bar').style.width = (clamp(t / END) * W) + 'px';
     const endOn = t >= END; document.getElementById('end').style.display = endOn ? 'flex' : 'none';
     document.getElementById('brand').style.display = endOn ? 'none' : 'flex';
-    if (!endOn) { draw(t); caption(t, END); if (hq) hq.render(); else renderer.render(scene, camera); if (after) after(t); }
+    if (!endOn) { draw(t); if (window.__flow) window.__flow(t, camera, fx); caption(t, END); if (hq) hq.render(); else renderer.render(scene, camera); if (after) after(t); }
     else { caption(t, END); fx.clearRect(0, 0, W, H);
       const q = t - END; document.querySelector('#end .logo').style.transform = `scale(${easeOutBack(clamp(q / 0.35))})`;
       const b = clamp((q - 0.4) / 0.3); document.querySelector('#end .btn').style.transform = `scale(${b > 0 ? easeOutBack(b) * (1 + 0.04 * Math.sin(q * 8)) : 0})`; }

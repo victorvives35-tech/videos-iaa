@@ -40,6 +40,16 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   composer.addPass(clampPass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.1, 0.3, 2.2); composer.addPass(bloom);
   const dof = new BokehPass(scene, camera, {focus: 8, aperture: 0.00045, maxblur: 0.0045}); composer.addPass(dof);
+  // motion blur for transitions (lib/flow.js): directional (whip-pans) + radial (zoom-through / punch-ins).
+  // Driven per frame by camera.userData.motion = {dx, dy, zoom, cx, cy} (UV units); off (zero cost) otherwise.
+  const motion = new ShaderPass({uniforms: {tDiffuse: {value: null}, uDir: {value: new THREE.Vector2()}, uZoom: {value: 0}, uC: {value: new THREE.Vector2(0.5, 0.5)}},
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uDir; uniform float uZoom; uniform vec2 uC; varying vec2 vUv;
+      void main() { vec4 acc = vec4(0.0); float tot = 0.0;
+        for (int i = 0; i < 32; i++) { float k = float(i) / 31.0 - 0.5; float w = 1.0 - abs(k) * 1.4;
+          vec2 uv = vUv + uDir * k + (vUv - uC) * uZoom * k; acc += texture2D(tDiffuse, clamp(uv, 0.001, 0.999)) * w; tot += w; }
+        gl_FragColor = acc / tot; }`});
+  motion.enabled = false; composer.addPass(motion);
   composer.addPass(new OutputPass());
   if (o.clean) { bloom.enabled = false; dof.enabled = false; ao.blendIntensity = 0.6; }
   if (o.deep) ao.blendIntensity = 0.85; // clean look: crisp flat image, only soft contact shadows
@@ -48,5 +58,7 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   function detail() { if (o.clean) return; scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || Array.isArray(m)) return; seen.add(m);
     if (!(m.isMeshStandardMaterial) || m.map || m.transparent || m.userData.nodetail) return;
     m.bumpMap = bump; m.bumpScale = 0.9; m.roughnessMap = rough; m.roughness = Math.min(1, m.roughness * 1.05); m.needsUpdate = true; }); }
-  return {composer, ao, bloom, dof, render() { detail(); const f = camera.userData.focus || 8; dof.uniforms.focus.value = f; dof.uniforms.aperture.value = 0.00045 * Math.min(1.6, 6 / Math.max(2, f)); composer.render(); }};
+  return {composer, ao, bloom, dof, render() { detail(); const f = camera.userData.focus || 8; dof.uniforms.focus.value = f; dof.uniforms.aperture.value = 0.00045 * Math.min(1.6, 6 / Math.max(2, f)); const mo = camera.userData.motion; motion.enabled = !!mo && Math.abs(mo.dx || 0) + Math.abs(mo.dy || 0) + Math.abs(mo.zoom || 0) > 2e-4;
+    if (motion.enabled) { motion.uniforms.uDir.value.set(mo.dx || 0, mo.dy || 0); motion.uniforms.uZoom.value = mo.zoom || 0; motion.uniforms.uC.value.set(mo.cx ?? 0.5, mo.cy ?? 0.5); }
+    composer.render(); camera.userData.motion = null; }};
 }

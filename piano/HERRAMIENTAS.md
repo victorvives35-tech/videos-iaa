@@ -104,3 +104,18 @@ ana.squash(0.2);         // estirar/aplastar desde los pies
 - Envejecer a alguien: `mats.hair.color.lerpColors(a, b, k)`, `parts.beard.scale.setScalar(k)`, `spine.rotation.x += 0.2 * k` tras la pose base.
 - Sombrero o accesorio propio: colgarlo de `actor.head` (centro de la cabeza en `y = dims.headR * 0.94`). Objeto en la mano: colgarlo de `armR.end`.
 - Cada vídeo define SUS personas (constitución, pelo, ropa, colores, accesorios distintos); no reutilizar el mismo muñeco.
+
+## Montaje profesional (desde el vídeo 148, 20-dic-2026)
+
+- **`lib/flow.js`**:
+  - `ease.*`, `prog(t,a,b,e)`, `spring(t,t0,{f,z,dur})` (rebote natural) y `wob(t,seed,f)` (balanceo orgánico).
+  - `camPath(keys,t)`: cámara con varias claves, continua (Catmull-Rom) y suavizada en los extremos.
+  - `cuts([...])` se registra una vez y `driver()` lo aplica en cada fotograma.
+  - Tipos de transición: `whip`/`whipV`/`spin` (barrido con desenfoque direccional), `zoom` (zoom-through con desenfoque radial), `punch` (empuje y temblor en un impacto), `flash` y `dip`.
+- **`lib/hq.js`**: pase de desenfoque de movimiento, controlado por `camera.userData.motion = {dx, dy, zoom}`. Se apaga solo cuando no se usa.
+- **`mix2.py`**:
+  - Atenúa `sfx/bed*` bajo `voice.mp3`/`vo/*` con un compresor de cadena lateral.
+  - Normaliza a −14 LUFS en dos pasadas (`--no-duck`, `--no-norm` para desactivarlo).
+  - Ya no hace falta el ajuste de volumen a mano tras el ffmpeg.
+- **`qa.py v/X [--video]`**: avisos de retención y sincronía (gancho, huecos de voz, cola, efectos tapando palabras medidos en dB reales, música). Con `--video` añade la duración de cada plano desde el mp4 final.
+

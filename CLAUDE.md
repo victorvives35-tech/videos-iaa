@@ -44,3 +44,16 @@
 - Nada como `unviaje` (20-dic-2026, el usuario sobre el vídeo 137 «En un solo viaje»: «haz más, pero como el de las bolsas ni uno más, que no me gusta»). Interpretación de Claude: fuera las parodias de retransmisión/tráiler que narran una hazaña cotidiana sin dato ni muerte (formato H en ese estilo); «Tu perro: 5 minutos» (tráiler) queda descartada.
 - Voz Lo Que Pasa (20-dic-2026, el usuario: «mira la voz de Lo Que Pasa y mira si la puedes imitar… hazlo»; envió una grabación de su canal). No se clona la voz de nadie: se eligió la voz de biblioteca de ElevenLabs más parecida comparando con un codificador de locutor (resemblyzer) contra 504 voces españolas masculinas: «Marcos The Agent» (eEyWolF7iBpMA65GbtAm, España) con eleven_multilingual_v2 = 0,91 de similitud (Harry 0,68). Desde el vídeo 142 el narrador es `"v": "marcos"` en lines.json (tts_multi.py usa multilingual_v2 y quita las [etiquetas]: actuar con la puntuación, «¡…!», «…», frases cortas). Harry queda para personajes. Si el usuario no la quiere, volver a Harry.
 - Sin «NO uses esto» (20-dic-2026, el usuario sobre el vídeo 147 `tarro`: «no digas más "no uses esto", sino directamente "no uses un elefante"…»). En el formato «Para [tarea]…» y parecidos, el narrador nombra la cosa directamente: «Para abrir un bote de pepinillos, no uses un elefante de seis toneladas», nunca «NO uses esto: un elefante…». Vale también para el título («Para abrir un bote, NO uses un elefante 🐘») y para «NO hagas esto» (decir directamente lo que no hay que hacer).
+- Calidad profesional y retención (20-dic-2026, desde el vídeo 148; el usuario pidió «mejorar la calidad general de todos los vídeos» y que «cada segundo tenga una razón para estar ahí»). Manda sobre las normas anteriores de ritmo y montaje. Cada vídeo cumple la lista «Calidad profesional y retención» de piano/PRODUCCION.md:
+  - gancho intrigante en el 1-1,5 s, con movimiento ya en el fotograma 0;
+  - un plano nuevo o un cambio fuerte cada 0,6-1,4 s, sin planos parados de más de 1,8 s ni huecos de voz de más de 0,45 s;
+  - movimientos con curvas suaves y muelles; cámara y gestos variados;
+  - transiciones con continuidad (`cuts()` de lib/flow.js: whip, zoom, punch, flash, dip, con desenfoque de movimiento);
+  - cortes, subtítulos y efectos sobre la palabra;
+  - textos grandes de 2-4 palabras con 1-2 claves en color y como mucho una píldora a la vez;
+  - la música se atenúa sola bajo la voz y la mezcla se normaliza a −14 LUFS (mix2.py);
+  - efectos al menos 6 dB por debajo de la voz mientras habla;
+  - datos verificados;
+  - final con última sorpresa o bucle.
+  - El constructor pasa `python3 qa.py v/X` antes de entregar y la sesión principal `qa.py v/X --video` tras el render.
+  - Los vídeos ya entregados no se rehacen salvo que el usuario lo pida.

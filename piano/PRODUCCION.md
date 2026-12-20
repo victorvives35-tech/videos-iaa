@@ -306,3 +306,51 @@ Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (C
 - Hora: casi no influye (mediana 1.205-1.362 entre 10:00, 14:00, 18:00 y 21:00 de España); 18:00 y 21:00 España algo mejores.
 - Público: España 25,5 %, México 24,2 %, Argentina 10,2 %, Colombia 8 %, Perú 6 %, Chile 4,6 %; ~73 % Latinoamérica.
 - El canal se llama «Zian» pero los vídeos dicen «DATO RARO»: conviene unificar nombre y foto (piano/perfil/).
+
+## Calidad profesional y retención (desde el vídeo 148, 20-dic-2026)
+
+Petición del usuario del 20-dic-2026, resumida en sus palabras: gancho mucho más llamativo en el primer o segundo segundo; ritmo sin momentos vacíos; animaciones fluidas y naturales; voz, imagen, subtítulos y efectos sincronizados; narración dinámica; textos grandes y claros; transiciones con continuidad; efectos y música bien medidos; datos correctos; no repetir escenas, personajes, movimientos ni estructuras; finales con sorpresa; más nivel profesional manteniendo la identidad; «cada segundo con una razón para estar ahí».
+
+Lista que cumple cada vídeo. Las medidas son interpretación de Claude.
+
+1. **Gancho (0-1,5 s)**
+   - La imagen más intrigante del vídeo va delante, con algo ya moviéndose en el fotograma 0.
+   - Nada de plano de situación ni de fotograma quieto.
+   - Vale un avance de 0,3-0,6 s del clímax («flash-forward») que plantee una pregunta.
+   - La voz empieza antes de 0,35 s.
+2. **Ritmo**
+   - Un plano nuevo o un cambio fuerte (cámara, acción, rótulo) cada 0,6-1,4 s.
+   - Ningún plano parado de más de 1,8 s.
+   - Ningún hueco de voz de más de 0,45 s, salvo una pausa cómica buscada y cubierta por un golpe visual.
+   - Cola de 0,5-1,8 s tras la última palabra.
+3. **Movimiento**
+   - Nada lineal: usar `ease`/`prog`/`spring` y cámara con `camPath` (lib/flow.js) y empujes, órbitas, grúa, dolly-zoom, dron.
+   - En personajes: anticipación → acción → remate, gestos distintos en cada plano, parpadeos, cambios de expresión en las palabras clave.
+   - Cuando no hay otra cosa, balanceo con `wob`.
+4. **Transiciones**
+   - Cortes con continuidad: corte por raccord de forma o de movimiento, y la dirección del movimiento se mantiene al cortar.
+   - `cuts([{t, type}])` añade whip, whipV, spin o zoom con desenfoque de movimiento real (lib/hq.js), y punch, flash o dip.
+   - El vídeo no debe ser una sucesión de escenas sueltas.
+5. **Sincronía**
+   - Cada corte, impacto y efecto cae en el arranque de una palabra (`ws(i)`, ±1-2 fotogramas).
+   - Los golpes caen en la sílaba tónica.
+6. **Textos**
+   - Subtítulos grandes de 2-4 palabras con 1-2 palabras clave en color.
+   - Nunca encima de caras ni de la acción principal.
+   - Como mucho una píldora de dato a la vez junto al subtítulo (más la etiqueta de paso en el formato D).
+7. **Sonido**
+   - Hay música de fondo (`sfx/bed.mp3`, ~0,08-0,1). mix2.py la atenúa sola bajo la voz (~5-8 dB) y normaliza la mezcla a −14 LUFS / −1,5 dBTP, así que ya no hace falta corregir el volumen después.
+   - Efectos nuevos para cada vídeo, al menos 6 dB por debajo de la voz mientras habla.
+   - Los golpes fuertes van en los huecos.
+8. **Datos**
+   - Cifras verificadas y fáciles de leer.
+   - Las cifras se cuentan hacia arriba hasta el valor dicho, sin revelar nada antes de que la voz lo diga.
+9. **Variedad**
+   - No repetir de forma evidente escenarios, personajes, movimientos de cámara, gestos ni estructura de los últimos vídeos.
+10. **Final**
+    - Última sorpresa o giro visual en el último segundo, y bucle con el fotograma 0 cuando tenga sentido.
+
+**Control**
+- El constructor ejecuta `python3 qa.py v/X`: gancho, huecos, cola, efectos que tapan la voz, música. Corrige o justifica cada aviso.
+- Tras el render, la sesión principal ejecuta `python3 qa.py v/X --video`, que añade la duración de los planos y los planos de más de 2 s.
+
