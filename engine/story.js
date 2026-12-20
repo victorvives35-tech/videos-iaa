@@ -369,7 +369,9 @@ if (M2ON && cine.motionBlur !== false) {
 //     inside the black outline: the subject separates from the background like a back-lit film character.
 // (2) the key is "cheated" in close shots: when the camera is close (medium close-up or tighter) and the sun comes from
 //     within 32 degrees of the lens axis (flat, unmodelled face), it is swung round to 32 degrees on the side it already
-//     leans to, so one cheek turns and the face gets volume. Wide shots keep the set's real sun.
+//     leans to, so one cheek turns and the face gets volume. Wide shots keep the set's real sun. The swing is decided
+//     once per camera part, with the camera of the part's middle frame (a pure function of the part, the same in every
+//     render process): the light never travels with the camera inside a shot, and the shadow texels snap along it.
 // (3) option cine.steps = 5: the characters' toon ramp gets 5 bands instead of 4 (softer modelling on faces and bodies).
 // Opt-outs: cine.rim = false | number (strength x), cine.keyCheat = false, material.userData.noRim = true.
 const RIMU = { uRimCol: { value: new THREE.Color() }, uRimDir: { value: new THREE.Vector3(0, 1, -1) }, uRimAmt: { value: 0 } };
@@ -422,21 +424,38 @@ function rimUniforms() {
   RIMU.uRimCol.value.copy(rim.color);
   RIMU.uRimAmt.value = 0.34 * (rim.userData.base ?? rim.intensity) * back * (typeof cine.rim === 'number' ? cine.rim : 1);
 }
-function cheatKey(cam) {
-  if (!CHEAT_ON || sun.userData.cam) return;
+// the swing (radians about the vertical) the key needs for this camera (the current `camera`): 0 = keep the set's sun
+function cheatSwing(cam) {
+  if (!CHEAT_ON || sun.userData.cam) return 0;
   const dist = cam.pos.distanceTo(cam.look), halfH = dist * Math.tan(camera.fov * Math.PI / 360);
   const k = 1 - smooth(clamp((halfH - 0.75) / 0.6, 0, 1));                            // 1 = MCU or tighter, 0 = medium shot
-  if (k <= 0) return;
+  if (k <= 0) return 0;
   const d = sun.userData.dir; camera.getWorldDirection(_lf);
   const az = Math.atan2(d.x, d.z), toCam = Math.atan2(-_lf.x, -_lf.z);
   let th = az - toCam; th = Math.atan2(Math.sin(th), Math.cos(th));                    // the key's angle from the lens axis
   const MIN = 32 * Math.PI / 180;
-  if (Math.abs(th) >= MIN) return;
-  // to the side it already leans to (a camera orbiting across the axis swings it over ~5 degrees of orbit, never a pop)
-  const th2 = th + (MIN * Math.tanh(th / 0.05) - th) * k;
-  const a2 = toCam + th2, h = Math.hypot(d.x, d.z);
-  _ld.set(Math.sin(a2) * h, d.y, Math.cos(a2) * h).normalize();
-  sun.position.copy(sun.target.position).addScaledVector(_ld, 60);
+  if (Math.abs(th) >= MIN) return 0;
+  // to the side it already leans to (smoothly across the axis, so two parts that straddle it never differ by a flip)
+  return (MIN * Math.tanh(th / 0.05) - th) * k;
+}
+// the swing of the camera part holding t, from the part's middle frame (posed here, before the frame itself is posed)
+const cheatCache = new Map();
+function cheatOfPart(seg, t) {
+  if (!CHEAT_ON) return 0;
+  const [a, b] = partOf(seg, t), key = seg.idx + '|' + a.toFixed(4);
+  if (cheatCache.has(key)) return cheatCache.get(key);
+  let tm = Math.round((a + b) / 2 * 30) / 30; if (tm < a || tm >= b) tm = a;
+  for (const k of [2, 1]) if (tm - k * FR >= a - 1e-6) poseOnce(tm - k * FR, seg);   // the frames before it, as in a render
+  const P = poseOnce(tm, seg); camera.updateMatrixWorld();
+  const sw = cheatSwing(P.cam);
+  cheatCache.set(key, sw);
+  return sw;
+}
+// the key's direction at this frame: the set's sun turned by the part's swing (null = no swing)
+function cheatDir(sw) {
+  if (!sw || sun.userData.cam) return null;
+  const d = sun.userData.dir, a2 = Math.atan2(d.x, d.z) + sw, h = Math.hypot(d.x, d.z);
+  return new THREE.Vector3(Math.sin(a2) * h, d.y, Math.cos(a2) * h).normalize();
 }
 
 let DENSE = false;
@@ -1040,6 +1059,7 @@ function blurFromQuats(qa, qb, frames, fov) {
 function renderAt(t, opt = {}) {
   const seg = segAt(t);
   const def = seg.def;
+  const swing = M2ON ? cheatOfPart(seg, t) : 0;   // first: it poses the part's middle frame (cached per part)
   let P;
   if (SMO) P = poseWindow(t, seg);
   else {
@@ -1059,9 +1079,10 @@ function renderAt(t, opt = {}) {
   if (sc.right !== size) { sc.left = -size; sc.right = size; sc.top = size; sc.bottom = -size; sc.updateProjectionMatrix(); }
   const camRel = sun.userData.cam || fill.userData.cam || rim.userData.cam;
   if (camRel) camera.updateMatrixWorld();
-  if ((cine.snapShadows || curEnv.shadowSnap) && !sun.userData.cam) at = snapToTexel(at, sun.userData.dir, size);
-  for (const L of [sun, fill, rim]) { const d = lightDir(L); L.position.copy(at).addScaledVector(d, 60); L.target.position.copy(at); L.target.updateMatrixWorld(); }
-  if (M2ON) { if (!rimDone) { rimDone = true; patchRim(); } camera.updateMatrixWorld(); cheatKey(cam); rimUniforms(); }
+  const keyDir = M2ON ? cheatDir(swing) : null;
+  if ((cine.snapShadows || curEnv.shadowSnap) && !sun.userData.cam) at = snapToTexel(at, keyDir || sun.userData.dir, size);
+  for (const L of [sun, fill, rim]) { const d = L === sun && keyDir ? keyDir : lightDir(L); L.position.copy(at).addScaledVector(d, 60); L.target.position.copy(at); L.target.updateMatrixWorld(); }
+  if (M2ON) { if (!rimDone) { rimDone = true; patchRim(); } camera.updateMatrixWorld(); rimUniforms(); }
   if (curEnv.flicker) for (const [name, f] of Object.entries(curEnv.flicker)) {
     const L = { sun, fill, rim, hemi }[name]; if (!L) continue;
     if (L.userData.base == null) L.userData.base = L.intensity;

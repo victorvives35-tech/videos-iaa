@@ -53,7 +53,8 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   primer término; cada uno con su sonido en `audio_story.py`.
 - **Luz**: contorno de luz fresnel en personajes y actores hacia la luz de contorno del decorado (`cine.rim = false`
   o un número para la fuerza); en primeros planos, la luz principal que viene casi del eje de cámara se gira a 32°
-  para dar volumen a la cara (`cine.keyCheat = false`).
+  para dar volumen a la cara (`cine.keyCheat = false`); el giro se decide una vez por tramo de plano, con la cámara
+  de su fotograma central, así la luz no viaja con la cámara dentro del plano.
 - **Arranque y final**: la tarjeta del gancho está entera y moviéndose desde el fotograma 0, la cámara entra con un
   punch-in de medio segundo (`cine.intro = false`) y, si la mezcla final está muda en los primeros 80 ms (30 dB
   bajo la voz), suena un golpe grave en el fotograma 0, 8 dB bajo la primera palabra (`@intro: 0` lo quita); tras la última palabra el plano sigue acercándose un 5 % (`cine.button = false`).
