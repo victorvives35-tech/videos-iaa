@@ -296,6 +296,7 @@ const RIM_GLSL = `
     vec2 rd = uRimDir.xy; float rl = length(rd);
     float side = rl > 1e-3 ? dot(normalize(rn.xy + vec2(1e-5)), rd / rl) : 1.0;
     float rm = smoothstep(0.66, 0.71, fr) * smoothstep(-0.2, 0.25, side);
+    rm *= smoothstep(0.0015, 0.005, length(fwidth(rn)));  // only where the surface curves away (a silhouette), never on a flat face seen edge-on (a hat brim)
     outgoingLight += uRimAmt * rm * uRimCol * mix(vec3(1.0), diffuseColor.rgb, 0.45);
   }`;
 const rimPatched = new WeakSet(); let rimDone = false;
