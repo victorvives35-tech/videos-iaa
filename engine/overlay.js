@@ -22,7 +22,7 @@ export function makeUI(el, S) {
       const k0 = i / shown.length, k1 = (i + 1) / shown.length; return { w, s: k0 * l.duration, e: k1 * l.duration };
     });
     const chunks = []; let cur = [];
-    for (const w of words) { cur.push(w); const len = cur.reduce((a, x) => a + x.w.length + 1, 0); if (/[.!?…,]$/.test(w.w) || cur.length >= 3 || len > 15) { chunks.push(cur); cur = []; } }
+    for (const w of words) { cur.push(w); const len = cur.reduce((a, x) => a + x.w.length + 1, 0); if (/[.!?…,]$/.test(w.w) || cur.length >= 4 || len > 14) { chunks.push(cur); cur = []; } }
     if (cur.length) chunks.push(cur);
     // a 1-word tail joins the previous chunk when it fits
     for (let i = chunks.length - 1; i > 0; i--) if (chunks[i].length === 1 && chunks[i - 1].length <= 2 && !/[.!?…]$/.test(chunks[i - 1].at(-1).w)) { chunks[i - 1].push(...chunks[i]); chunks.splice(i, 1); }
@@ -86,9 +86,18 @@ export function makeUI(el, S) {
       const x = lerp(-1.25, 1.25, k) * dir * W;
       html.push(`<div style="left:${x - W * 0.15}px;top:-100px;width:${W * 1.3}px;height:${H + 200}px;background:${color};transform:skewX(-9deg);box-shadow:0 0 60px rgba(0,0,0,.35);"></div>`);
     },
+    // colour dip that peaks exactly on a cut (e.g. flying through a window)
+    dip(at, dur = 0.5, color = '#ffb070') { const k = 1 - Math.abs(S.t - at) / (dur / 2); if (k <= 0) return; html.push(`<div style="left:0;top:0;width:${W}px;height:${H}px;background:${color};opacity:${k * k * (3 - 2 * k)};"></div>`); },
     flash(at, dur = 0.25, color = '#fff') { const k = (S.t - at) / dur; if (k < 0 || k > 1) return; html.push(`<div style="left:0;top:0;width:${W}px;height:${H}px;background:${color};opacity:${1 - k};"></div>`); },
     // black bars for "dramatic" moments
     bars(k) { if (k <= 0) return; const h = 170 * k; html.push(`<div style="left:0;top:0;width:${W}px;height:${h}px;background:#000"></div><div style="left:0;bottom:0;width:${W}px;height:${h}px;background:#000"></div>`); },
+
+    // location / name card sliding in from the left
+    card({ text, sub, at, hold = 1.6, y = 0.255, color = '#ffcb3d' }) {
+      const t = S.t - at; if (t < 0 || t > hold) return; const k = seg(t, 0, 0.22, ease.out) * (1 - seg(t, hold - 0.18, hold, ease.in));
+      html.push(`<div style="left:${lerp(-700, 40, k)}px;top:${y * H}px;padding:12px 28px 6px 22px;background:#1a1208;border-left:14px solid ${color};border-radius:6px 18px 18px 6px;box-shadow:0 8px 0 rgba(0,0,0,.35);">
+        <div style="font:64px/1 Luckiest;color:#fff;white-space:nowrap;">${esc(text)}</div>${sub ? `<div style="font:900 30px/1.3 Mont;color:${color};letter-spacing:3px;white-space:nowrap;">${esc(sub)}</div>` : ''}</div>`);
+    },
 
     // free label (e.g. "SUSPECT #1")
     label({ text, at, hold = 1.5, x = 0.5, y = 0.2, size = 70, color = '#fff', bg = '#e3262d', rot = -3 }) {
@@ -96,24 +105,24 @@ export function makeUI(el, S) {
       html.push(`<div style="left:${x * W}px;top:${y * H}px;transform:translate(-50%,-50%) rotate(${rot}deg) scale(${k});padding:16px 32px 6px;background:${bg};border-radius:18px;border:6px solid #fff;font:${size}px/1 Luckiest;color:${color};white-space:nowrap;box-shadow:0 10px 0 rgba(0,0,0,.35);">${esc(text)}</div>`);
     },
 
-    // THE VOTE: end of part 1. Two options, viewers comment A or B.
-    vote({ at, question = 'WHAT SHOULD RIX DO?', a, b, cta = 'COMMENT  A  OR  B', note = 'PART 2 = YOUR CHOICE' }) {
-      const t = S.t - at; if (t < 0) return;
-      ui.captionY = 0.19;
-      html.push(`<div style="left:0;top:0;width:${W}px;height:${H}px;background:linear-gradient(rgba(10,6,20,${0.25 * clamp(t * 4)}),rgba(10,6,20,${0.72 * clamp(t * 4)}));"></div>`);
-      const q = seg(t, 0.05, 0.3, ease.outBack);
-      html.push(`<div style="left:0;width:${W}px;top:${0.335 * H}px;text-align:center;transform:translateY(-50%) scale(${q}) rotate(-3deg);font:104px/1 Luckiest;color:#ffcb3d;${stroke(20, '#1a1208')}text-shadow:0 12px 0 #1a1208;">${esc(question)}</div>`);
-      const card = (letter, text, delay, color, yy, dir) => {
-        const k = seg(t, delay, delay + 0.3, ease.outBack); const pulse = 1 + Math.max(0, Math.sin((t - delay) * 5 - (letter === 'B' ? 1.6 : 0))) * 0.035 * clamp(t - delay - 0.3, 0, 1);
-        return `<div style="left:${lerp(dir * 1200, 0, k) + 70}px;top:${yy * H}px;width:${W - 140}px;height:250px;transform:scale(${pulse}) rotate(${dir * -1.5}deg);background:#fff;border-radius:44px;border:10px solid #1a1208;box-shadow:0 16px 0 #1a1208;display:flex;align-items:center;">
-          <div style="flex:0 0 210px;height:100%;background:${color};border-radius:32px 0 0 32px;border-right:10px solid #1a1208;display:flex;align-items:center;justify-content:center;font:190px/1 Luckiest;color:#fff;${stroke(16, '#1a1208')}padding-top:22px;box-sizing:border-box;">${letter}</div>
-          <div style="flex:1;text-align:center;font:82px/0.98 Luckiest;color:#1a1208;padding:16px 16px 0;">${text.split('\n').map(esc).join('<br>')}</div></div>`;
+    // THE VOTE: end of part 1. Cards pop in when the character names each option.
+    vote({ atA, atB, atCta, a, b, cta = 'COMMENT  A  OR  B', note = 'PART 2 = YOUR CHOICE', wiggleA = 1e9 }) {
+      const T = S.t; if (T < atA) return;
+      ui.captionY = 0.405;
+      const dim = clamp((T - atA) * 4);
+      html.push(`<div style="left:0;top:${H * 0.3}px;width:${W}px;height:${H * 0.7}px;background:linear-gradient(rgba(10,6,20,0),rgba(10,6,20,${0.7 * dim}) 30%);"></div>`);
+      const card = (letter, text, at, color, yy, dir, wig) => {
+        const t = T - at; if (t < 0) return ''; const k = seg(t, 0, 0.26, ease.outBack);
+        const w = T > wig ? Math.sin((T - wig) * 30) * Math.exp(-(T - wig) * 4) * 5 : 0, big = T > wig ? 1 + Math.exp(-(T - wig) * 3) * 0.08 : 1;
+        return `<div style="left:${lerp(dir * 1200, 0, k) + 80}px;top:${yy * H}px;width:${W - 160}px;height:220px;transform:scale(${big}) rotate(${dir * -1.5 + w}deg);background:#fff;border-radius:42px;border:10px solid #1a1208;box-shadow:0 16px 0 #1a1208;display:flex;align-items:center;">
+          <div style="flex:0 0 190px;height:100%;background:${color};border-radius:30px 0 0 30px;border-right:10px solid #1a1208;display:flex;align-items:center;justify-content:center;font:170px/1 Luckiest;color:#fff;${stroke(16, '#1a1208')}padding-top:20px;box-sizing:border-box;">${letter}</div>
+          <div style="flex:1;text-align:center;font:76px/0.98 Luckiest;color:#1a1208;padding:14px 14px 0;">${text.split('\n').map(esc).join('<br>')}</div></div>`;
       };
-      html.push(card('A', a, 0.35, '#e3262d', 0.42, -1));
-      html.push(card('B', b, 0.55, '#2f7bf5', 0.575, 1));
-      const c = seg(t, 0.9, 1.15, ease.outBack); const bob = Math.sin(t * 7) * 10;
-      html.push(`<div style="left:0;width:${W}px;top:${0.745 * H}px;text-align:center;transform:scale(${c});"><div style="display:inline-block;padding:22px 46px 10px;background:#ffcb3d;border:9px solid #1a1208;border-radius:30px;font:76px/1 Luckiest;color:#1a1208;box-shadow:0 12px 0 #1a1208;">${esc(cta)}</div>
-        <div style="margin-top:${26 + bob}px;font:900 46px/1 Mont;color:#fff;letter-spacing:3px;${stroke(10)}">▼ ${esc(note)} ▼</div></div>`);
+      html.push(card('A', a, atA, '#e3262d', 0.455, -1, wiggleA));
+      html.push(card('B', b, atB, '#2f7bf5', 0.59, 1, 1e9));
+      const tc = T - atCta; if (tc >= 0) { const c = seg(tc, 0, 0.25, ease.outBack); const bob = Math.sin(tc * 7) * 9;
+        html.push(`<div style="left:0;width:${W}px;top:${0.735 * H}px;text-align:center;transform:scale(${c});"><div style="display:inline-block;padding:20px 44px 8px;background:#ffcb3d;border:9px solid #1a1208;border-radius:30px;font:74px/1 Luckiest;color:#1a1208;box-shadow:0 12px 0 #1a1208;">${esc(cta)}</div>
+        <div style="margin-top:${22 + bob}px;font:900 42px/1 Mont;color:#fff;letter-spacing:3px;${stroke(10)}">▼ ${esc(note)} ▼</div></div>`); }
     },
 
     // "You voted" banner that opens part 2

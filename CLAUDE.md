@@ -4,8 +4,9 @@ Read `README.md` first. To produce a new episode from a case idea:
 
 1. Copy `episodes/001-missing-toilet-paper/` to `episodes/<NNN>-<slug>/`; update `number`, `slug`, `title`.
 2. Write `script.js`. Keep the structure:
-   - `part1` (≈30 s): intro (0–3 s, `introShot`), the client reports the case (3–9), investigation with
-     2–3 visual gags (9–20), discovery (20–27), Rix asks the audience and the vote card (last ≈4 s).
+   - `part1` (≈35 s): a <1 s cold open that SHOWS the crime (the hook question is on screen from frame 0),
+     `introShot`, the client reports the case, investigation with 2–3 visual gags, discovery + a twist,
+     then Rix names both options out loud (cards pop on his words), asks for a comment, and a final gag.
    - `part2a` / `part2b` (≈18 s each): intro, "You voted: …", the outcome, "Case closed.", a visual punchline.
    - The first line of every video is exactly `This is Detective Rix.` (reuse the shared `intro` line).
    - Rix speaks little, always deadpan. The comedy is his seriousness against the absurd situation.
@@ -20,3 +21,11 @@ Read `README.md` first. To produce a new episode from a case idea:
 7. `node tools/build.mjs <slug> <video>` for each video. Watch the result before delivering.
 
 Do not render part 2 videos until asked: the user publishes part 1 first and waits for the vote.
+
+Pacing rules (learned on case #001):
+- No gap between lines longer than ~0.5 s unless it is a deliberate beat (a stare, a reveal). Fill deliberate
+  beats with a sound and a music dip (`music.levels`).
+- Every on-screen label must match the word being spoken at that moment (use `S.lineAt(id)` + word offsets
+  printed by `tools/audio.mjs`).
+- Introduce every character and place with `S.ui.card(...)`; keep the client visible in later scenes.
+- Change location with a motivated transition (paper wipe, or follow an object and `S.ui.dip` on the cut).

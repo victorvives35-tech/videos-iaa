@@ -38,9 +38,8 @@ export function bathroom() {
   const duck = rubberDuck(); duck.position.set(-1.02, 0.98, 0.95); duck.rotation.y = Math.PI / 2 - 0.2; duck.scale.setScalar(0.9); g.add(duck);
   // window (open) over the toilet with night sky behind
   const win = group(g, 1.1, 3.25, -1.93);
-  box(win, 1.5, 1.5, 0.06, new THREE.MeshStandardMaterial({ color: 0x0a1030, emissive: 0x1b2f7a, emissiveIntensity: 0.9 }), 0, 0, 0);
+  box(win, 1.5, 1.5, 0.06, new THREE.MeshStandardMaterial({ color: 0x301808, emissive: 0xff9a55, emissiveIntensity: 1.1 }), 0, 0, 0);
   for (const [w, h, x, y] of [[1.7, 0.12, 0, 0.8], [1.7, 0.12, 0, -0.8], [0.12, 1.7, -0.8, 0], [0.12, 1.7, 0.8, 0]]) box(win, w, h, 0.16, mat(0xfafafa, { roughness: 0.4 }), x, y, 0.05);
-  sph(win, 0.16, new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfff3c0, emissiveIntensity: 2 }), 0.35, 0.3, 0.02, 16, 12).scale.z = 0.1;
   const pane = box(win, 0.7, 1.4, 0.04, mat(0xbfe6ff, { transparent: true, opacity: 0.3, roughness: 0.05 }), -1.05, 0, 0.45); pane.rotation.y = 1.1; pane.castShadow = false;
   // the paper trail: from the holder, across the floor, up the tank and out of the window
   const trail = paperStrip([[-0.45, 1.25, -1.62], [-0.46, 0.5, -1.55], [-0.4, 0.02, -1.2], [-0.1, 0.012, -0.3], [0.5, 0.012, 0.35], [1.2, 0.012, 0.2], [1.75, 0.012, -0.5], [1.82, 0.3, -1.3], [1.78, 1.2, -1.82], [1.5, 2.3, -1.86], [1.2, 2.52, -1.86], [1.1, 2.6, -2.2]], 0.34, [0, 0.35, 1]);
@@ -57,6 +56,9 @@ export function bathroom() {
   rowsB.forEach((n, row) => { for (let i = 0; i < n; i++) { const r = tpRoll(0.2, 0.34); r.rotation.x = Math.PI / 2; r.position.set((i - (n - 1) / 2) * 0.41, 0.2 + row * 0.355, 0.36); stash.add(r); rolls.push(r); } });
   rolls.forEach((r) => { r.userData.p = r.position.clone(); });
   const poof = dustCloud(16, 9, 1.6, 0.9); poof.position.set(0.1, 0.6, 0.6); g.add(poof);
+  // the thief's tool: a plunger reaching in through the window (cold open only)
+  const grab = plunger(); grab.scale.setScalar(1.25); grab.visible = false; g.add(grab);
+  const winP = new THREE.Vector3(1.1, 3.25, -1.75);
   // lights (mood 0 = bright bathroom, 1 = interrogation)
   const hemi = new THREE.HemisphereLight(0xe6f6ff, 0x6a7f86, 0.95); g.add(hemi);
   const key = new THREE.DirectionalLight(0xfff6e6, 2.0); key.position.set(-2.5, 6.5, 5); key.target.position.set(0, 1, -0.5); g.add(key, key.target);
@@ -67,7 +69,17 @@ export function bathroom() {
     rollCount: rolls.length,
     // k < 0: stash hidden. 0..: seconds since it was shown; `gone` = seconds since it vanished (or negative)
     stash(gone) { stash.visible = true; rolls.forEach((r, i) => { const d = gone - i * 0.006; const k = d <= 0 ? 1 : Math.max(0.001, 1 - d / 0.12); r.scale.setScalar(k); r.position.y = r.userData.p.y + (d > 0 ? d * 3 : 0); }); poof.userData.update(gone, 1.2); },
-    reset(t) { stash.visible = false; poof.userData.update(-1); hemi.intensity = 0.95; key.intensity = 2.0; spot.intensity = 0; spin.rotation.x = 0; duck.scale.setScalar(0.9); duck.rotation.z = 0; duck.position.y = 0.98; },
+    // cold open: the 47 rolls fly out of the window one by one. t = seconds since it starts
+    heist(t) {
+      stash.visible = true; hemi.intensity = 0.42; key.intensity = 0.75;
+      rolls.forEach((r, i) => { const n = rolls.length - 1 - i; const d = (t - 0.04 - n * 0.0145) / 0.3; const p0 = r.userData.p;
+        if (d <= 0) { r.position.copy(p0); r.scale.setScalar(1); r.rotation.set(Math.PI / 2, 0, 0); return; }
+        const k = Math.min(1, d), e = k * k * (3 - 2 * k); const tx = winP.x - stash.position.x, ty = winP.y, tz = winP.z - stash.position.z;
+        r.position.set(p0.x + (tx - p0.x) * e, p0.y + (ty - p0.y) * e + Math.sin(k * Math.PI) * 0.9, p0.z + (tz - p0.z) * e); r.rotation.set(Math.PI / 2 + k * 9, k * 5, 0); r.scale.setScalar(k >= 1 ? 0.001 : 1 - k * 0.45); });
+      grab.visible = true; const jab = Math.sin(t * 26) * 0.5 + 0.5;
+      grab.position.set(winP.x - 0.15, winP.y - 0.35 - jab * 0.5, winP.z + 0.15 + jab * 0.75); grab.rotation.set(2.2 + jab * 0.25, 0, 0.1);
+    },
+    reset(t) { grab.visible = false; rolls.forEach((r) => { r.position.copy(r.userData.p); r.rotation.set(Math.PI / 2, 0, 0); }); stash.visible = false; poof.userData.update(-1); hemi.intensity = 0.95; key.intensity = 2.0; spot.intensity = 0; spin.rotation.x = 0; duck.scale.setScalar(0.9); duck.rotation.z = 0; duck.position.y = 0.98; },
     mood(k) { hemi.intensity = 0.95 - 0.7 * k; key.intensity = 2.0 - 1.75 * k; spot.intensity = 13 * k; },
     spinHolder(a) { spin.rotation.x = a; },
   };

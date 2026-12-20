@@ -22,6 +22,9 @@ export const SFX = {
   poof:          { prompt: 'cartoon magic poof disappear puff of smoke', duration: 0.9 },
   squeaky_spin:  { prompt: 'empty toilet paper holder spinning with a rusty metal squeak, slowing down', duration: 2.0 },
   counter:       { prompt: 'fast arcade score counter ticking up rapidly then a final cash register ding', duration: 1.6 },
+  bonk:          { prompt: 'cartoon bonk on the head, hollow coconut knock, single hit', duration: 0.6 },
+  heist:         { prompt: 'many small soft objects whooshing away quickly one after another, rapid cartoon swishes, sneaky', duration: 1.2 },
+  crickets:      { prompt: 'awkward silence crickets chirping, comedic', duration: 1.5 },
   magnify:       { prompt: 'funny cartoon zoom-in lens sound, rising blip', duration: 0.6 },
 };
 export const MUSIC = {

@@ -23,7 +23,7 @@ const DEFAULT_POSE = () => ({
   lean: 0, tilt: 0, squash: 1, twist: 0,
   headYaw: 0, headPitch: 0, headTilt: 0,
   lookX: 0, lookY: 0, lid: 0.1, browOn: 0, browTilt: 0, squint: 0, pupil: 1,
-  mouthOpen: 0, mouthWide: 0.25, talkGain: 1,
+  mouthOpen: 0, mouthWide: 0.25, talkGain: 1, skeptic: 0,
   aR: { sx: 0.12, sz: 0.2, el: 0.25 }, aL: { sx: 0.12, sz: 0.2, el: 0.25 },
   walk: 0, walkPhase: 0, hatLift: 0, hatTilt: 0, blink: true, prop: true,
 });
@@ -212,14 +212,15 @@ export function makeCharacter(o) {
     let lid = p.lid;
     if (p.blink) for (const bt of blinkTimes) { const d = t - bt; if (d > -0.01 && d < 0.2) { lid = Math.max(lid, Math.sin((d / 0.2) * Math.PI)); break; } if (bt > t) break; }
     for (const ey of eyes) {
+      const sk = p.skeptic * ey.s;   // one brow up, one down
       ey.aim.rotation.set(-(p.lookY + dartY) * 0.45, (p.lookX + dartX) * 0.5 - ey.s * 0.12, 0);
       ey.pupil.scale.set(p.pupil, 1.12 * p.pupil, 0.3);
-      ey.lid.rotation.set(lerp(-1.5, Math.PI / 2, lid), 0, ey.s * p.browTilt * 0.55 * clamp(lid * 3));
+      ey.lid.rotation.set(lerp(-1.5, Math.PI / 2, clamp(lid - sk * 0.09)), 0, ey.s * p.browTilt * 0.55 * clamp(lid * 3));
       ey.low.rotation.set(lerp(1.5, -0.75, p.squint), 0, 0);
       // brow slides out from under the hat
       const bo = p.browOn;
       ey.browPivot.rotation.set(lerp(-1.3, lerp(-0.75, -0.42, clamp(lid * 2)), bo), 0, 0);
-      ey.brow.rotation.z = ey.s * p.browTilt;
+      ey.brow.rotation.z = ey.s * p.browTilt - sk * 0.14; ey.browPivot.rotation.x -= sk * 0.07;
       ey.brow.visible = bo > 0.02;
     }
     // mouth
