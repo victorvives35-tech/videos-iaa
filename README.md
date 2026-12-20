@@ -63,7 +63,7 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   primer medio segundo quieto o en silencio, parecido final-inicio y planos repetidos de otros vídeos
   (`publish/shots_history.json`, lo rellena `qa.py`). Necesita `node scripts/render.mjs build/X --probe` al día.
 
-Coste: la ventana añade unos 5 ms de lógica por fotograma; a q 1 (≈2,2 s por fotograma y proceso) el render completo tarda lo mismo (volvere, 6 s: 116 s con motor 1 y con motor 2).
+Coste: la ventana añade unos 5 ms de lógica por fotograma y la luz de contorno no se nota (mediana a q 1: 2,17 s por fotograma y proceso con motor 1, 2,21 s con motor 2). Lo que cuesta es el desenfoque de movimiento de 32 muestras, solo en los fotogramas que se mueven deprisa (el arranque de 0,5 s y los barridos): volvere, 0-6 s con 4 procesos, 116 s con motor 1 y 126-128 s con motor 2; un vídeo de 60 s, unos 23-24 min. `--events` añade unos 3 s.
 
 ## Escribir un guion
 
