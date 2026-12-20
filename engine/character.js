@@ -798,11 +798,16 @@ export class Character {
         ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.ellipse(px + pr * 0.4, py + pr * 0.36, cr * 0.42, cr * 0.42, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       }
       // upper lid: the expression's, lower when looking down and lifted when looking up; the blink on top
-      let lid = L('lid'); const tilt = s * L('tilt');
+      let lid = L('lid'); let tilt = s * L('tilt');
       lid = lookDown > 0 ? Math.max(lid, lid + (0.32 - lid) * 0.75 * lookDown) : lid * (1 + 0.6 * lookDown);
       lid = Math.max(lid, blink);
+      // a blink shuts on a lash line in the lower half of the eye (the upper lid stops at 80 %, the lower one rises flat
+      // to meet it), so a closed eye reads as closed and not as an empty outline
+      const shut = clamp((lid - 0.8) / 0.2, 0, 1);
+      lid = Math.min(lid, 0.8); tilt *= 1 - shut;
       // lower lid: smiles and squints push it up (the cheek); never over the upper one
       let low = Math.min(L('low') + (A.happyEye || B.happyEye ? 0.18 * kk * (B.happyEye ? 1 : 0) + 0.18 * (1 - kk) * (A.happyEye ? 1 : 0) : 0), Math.max(0, 0.92 - lid));
+      low = Math.max(low, 0.205 * shut);
       if (lid > 0.002) {
         ctx.fillStyle = skin;
         const ly = y - ry + lid * 2 * ry;
@@ -812,7 +817,7 @@ export class Character {
         ctx.restore();
       }
       if (low > 0.01) {
-        const ly2 = y + ry - low * 2 * ry, bow = 10 * big;
+        const ly2 = y + ry - low * 2 * ry, bow = 10 * big * (1 - shut);
         ctx.fillStyle = skin;
         ctx.beginPath(); ctx.moveTo(x - rx * 1.3, ly2 + bow); ctx.quadraticCurveTo(x, ly2 - bow, x + rx * 1.3, ly2 + bow); ctx.lineTo(x + rx * 1.3, y + ry * 2); ctx.lineTo(x - rx * 1.3, y + ry * 2); ctx.closePath(); ctx.fill();
         ctx.lineWidth = LW * 0.8; ctx.beginPath(); ctx.moveTo(x - rx * 1.3, ly2 + bow); ctx.quadraticCurveTo(x, ly2 - bow, x + rx * 1.3, ly2 + bow); ctx.stroke();
