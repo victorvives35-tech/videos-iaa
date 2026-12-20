@@ -648,9 +648,10 @@ export async function build(ctx) {
     g.add(cylM(0.25, 0.2, 0.5, '#c8783a', 5.3, 0.25, 0.4, 0.008, 14)); for (let i = 0; i < 7; i++) { const lf = ball(0.3, '#3a8a3a', 5.3 + 0.25 * Math.cos(i), 0.8 + 0.12 * i, 0.4 + 0.25 * Math.sin(i * 2), 0.008, 10); lf.scale.set(1, 0.5, 0.6); lf.rotation.y = i; g.add(lf); }
     // things on our table: the folder «EL HÉROE», the sketch of the robot, two coffee cups, glasses, a wine bottle (waiter)
     R.folderTex = tex(320, 420, (c, W, H) => { c.fillStyle = '#e8c878'; c.fillRect(0, 0, W, H); c.fillStyle = '#d8b460'; c.fillRect(0, 0, W, 34); c.strokeStyle = '#111'; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, H - 8);
-      c.fillStyle = '#fffaf0'; c.fillRect(30, 70, W - 60, 230); c.strokeRect(30, 70, W - 60, 230); chLetter(c, 'TERMINATOR', W / 2, 108, W - 90, 46, '#111', 0); fitLetter(c, 'PAPEL:', W / 2, 160, W - 90, 34, '#555', CH);
-      chLetter(c, 'EL HÉROE', W / 2, 212, W - 80, 64, '#2a6ad8', 0); fitLetter(c, '(KYLE REESE)', W / 2, 266, W - 90, 34, '#111', CH);
-      c.save(); c.translate(W * 0.62, H * 0.84); c.rotate(-0.12); c.strokeStyle = '#2a6ad8'; c.lineWidth = 7; c.beginPath(); c.roundRect(-82, -30, 164, 60, 12); c.stroke(); fitLetter(c, '¡YO!', 0, 3, 140, 44, '#2a6ad8', CH); c.restore(); });
+      c.fillStyle = '#fffaf0'; c.fillRect(30, 62, W - 60, 228); c.strokeRect(30, 62, W - 60, 228); chLetter(c, 'TERMINATOR', W / 2, 108, W - 90, 46, '#111', 0); fitLetter(c, 'PAPEL:', W / 2, 160, W - 90, 34, '#555', CH);
+      c.fillStyle = '#c8c4b8'; for (let i = 0; i < 5; i++) c.fillRect(56, 192 + i * 20, (W - 112) * (i === 4 ? 0.55 : 1 - 0.08 * (i % 2)), 8);   // typed lines (under the thumb)
+      // the role, big, in the box at the bottom (below the thumb, which covers 30-75 % of the height)
+      c.save(); c.translate(W * 0.5, H * 0.865); c.fillStyle = '#fffaf0'; c.strokeStyle = '#2a6ad8'; c.lineWidth = 7; c.beginPath(); c.roundRect(-140, -29, 280, 58, 12); c.fill(); c.stroke(); fitLetter(c, 'EL HÉROE', 0, 3, 252, 50, '#2a6ad8', CH); c.restore(); });
     R.folder = prop(new THREE.Group()); { const f = rbox(0.24, 0.016, 0.32, 0.004, '#c8a858', 0, 0, 0, 0.004); R.folder.add(f); const top = plane(0.235, 0.31, toonMat('#ffffff', { map: R.folderTex }), 0, 0.0095, 0); top.rotation.x = -PI / 2; R.folder.add(top); R.folder.userData.top = top; }
     R.sketchTex = tex(300, 400, sketchDraw()); R.sketch = prop(new THREE.Group()); { const p = plane(0.21, 0.28, toonMat('#ffffff', { map: R.sketchTex, side: THREE.DoubleSide }), 0, 0.004, 0); p.rotation.x = -PI / 2; R.sketch.add(p); }
     R.cup = () => { const c = prop(new THREE.Group()); c.add(cylM(0.075, 0.075, 0.012, '#f4f4f0', 0, 0.006, 0, 0.003, 18)); c.add(cylM(0.045, 0.036, 0.07, '#f4f4f0', 0, 0.045, 0, 0.004, 16)); c.add(cylM(0.04, 0.04, 0.004, '#3a1e0e', 0, 0.0815, 0, 0, 14));
@@ -1050,7 +1051,7 @@ export async function build(ctx) {
   shots.blink = { set: 'rest', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => YH,
     cam: cam((c) => { const t = c.t; if (t < 10.85) { const C = BL0(), p = sstep(9.14, 10.85, t); C.fov = lerp(26, 22.5, p); return C; } const C = BL1(), u = sstep(10.85, 12.19, t); C.pos.add(V(0.12 * u, 0, -0.15 * u)); C.fov = lerp(50, 48, u); return C; }, [10.85]),
     act: (c) => { const t = c.t, pop = c.mark('pop', we('disparar') + 0.02), gasp = c.mark('gasp', pop + 0.13), gun = sstep(pop - 0.12, pop, t) * (1 - sstep(12.05, 12.19, t));
-      youSit(t, { pose: 'idle', expr: t > gasp ? 'happy' : 'neutral', mouth: 0, at: t < 10.8 ? 'cam' : t < 11.5 ? DH : 'cam', blink: 0, lean: 0.08, headPitch: -0.03, browLift: -3 });
+      youSit(t, { pose: 'idle', expr: 'neutral', mouth: 0, at: t < 10.8 ? 'cam' : t < 11.5 ? DH : 'cam', blink: 0, lean: 0.08, headPitch: -0.03, browLift: t > gasp ? 8 : -3 });
       if (gun > 0) { pointAt(you, 1, YH.clone().add(V(-0.5, -0.55, 0.9)), gun, { ext: 0.62 }); thumbUp(you, 1, gun); }
       if (t > pop && t < 12.19) spr('pum', handOf(you, 1).add(V(-0.1, -0.25, 0.25)), 0.26 * popK(t, pop, 0.18), { top: true, rot: -0.15 });
       if (t > gasp) spr('smoke', handOf(you, 1).add(V(-0.05, 0.08 + 0.2 * (t - gasp), 0.1)), 0.12, { op: 0.5 * (1 - sstep(gasp, 12.19, t)) });
@@ -1182,7 +1183,7 @@ export async function build(ctx) {
   // and you turn the stack over and shake it, just in case
   const CH0 = (x = 0, y = 0, z = 0) => W3('street', S.chairP[0] + x, y, S.chairP[1] + z);
   const machChair = (t, g = {}) => guy(mach, t, 'street', S.chairP[0], S.chairP[1] + 0.06, Object.assign({ y: seatY(mach, 0.53), sit: 1, yaw: 0, pose: 'idle', expr: 'neutral', mouth: 0 }, g));
-  const MUTE_FL = we('habla') + 0.04;
+  const MUTE_FL = we('habla') + 0.04, MUTE_AT = V();
   const scriptIn = (t, k, flip) => { const q = front(mach, 0.5, 0, -0.62).add(V(0, 0.03 * Math.sin(t * 2.1), 0)), r = rightOf(mach.root);
     S.script.visible = true; S.script.position.copy(q); S.script.rotation.set(0, mach.root.rotation.y, 0); S.script.rotateX(lerp(-0.4, PI / 2 - 0.2, k));
     if (flip > 0) { S.script.rotateZ(PI * flip); S.script.position.y += 0.08 * Math.sin(PI * flip) + 0.025 * Math.sin(t * 40) * pulse(t, MUTE_FL, MUTE_FL + 0.21, 0.05); }
@@ -1190,14 +1191,15 @@ export async function build(ctx) {
   shots.mute = { set: 'street', dof: 'auto', hand: 'operator', cap: 0.88, focus: () => headW(mach),
     cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: CH0(lerp(-1.0, -0.85, u), lerp(1.2, 1.24, u), lerp(2.3, 2.1, u)), look: CH0(0.05, lerp(1.4, 1.38, u), 0.2), fov: lerp(40, 38, u), roll: 0.02 }; }),
     act: (c) => { const t = c.t, PG = c.mark('pages', ws('aunque') + 0.05), FL = c.mark('flop', we('habla') + 0.04), show = sstep(24.45, 24.75, t), flip = sstep(FL - 0.22, FL, t);
-      machChair(t, { expr: t > 24.9 ? 'sad' : 'neutral', at: show > 0.5 && t < FL - 0.22 ? 'cam' : S.script.position, headPitch: show > 0.5 ? 0 : 0.14, browLift: t > 24.8 ? 7 : 0, react: [[FL, 'shake', {}]] });
+      const down = Math.max(1 - show, sstep(FL - 0.45, FL - 0.15, t));
+      machChair(t, { expr: t > 24.9 ? 'sad' : 'neutral', at: MUTE_AT, headPitch: 0.14 * down, browLift: t > 24.8 ? 7 : 0, react: [[FL, 'shake', {}]] });
       S.pages.forEach((p, i) => { const t0 = PG + i * 0.14; p.rotation.z = PI * sstep(t0, t0 + 0.12, t); });
-      scriptIn(t, show, flip);
+      scriptIn(t, show, flip); MUTE_AT.copy(shots.mute.cam(c).pos).lerp(S.script.position, down); // the gaze glides between us and the pages
       if (t > 25.32 && t < 25.93) spr('q', headW(mach).add(V(0.5, 0.55, 0.2)), 0.26 * popK(t, 25.32, 0.2), { top: true });
       // the catering behind: a crew member pours coffee, another one eats a doughnut
       guy(c4, t, 'street', S.chairP[0] + 1.6, S.chairP[1] - 1.3, { yaw: 0.6, pose: 'idle', expr: 'neutral', mouth: 'babble', at: CH0(2.3, 1.5, -0.4) });
       guy(c1, t, 'street', S.chairP[0] + 2.3, S.chairP[1] - 0.5, { yaw: -2.0, pose: 'talk', expr: 'happy', mouth: 'babble', at: headW(c4) });
-      rainAt(t, CH0(0.3, 1.6, 2.4), { n: 10, sx: 2.5, sz: 1.2 }); },
+      rainAt(t, CH0(0.3, 1.6, 0.3), { n: 10, sx: 2.5, sz: 1.0 }); },
   };
 
   // lines^ (25.88 - 28.65): a push-through from the chair; the script supervisor beside your chair holds up her notebook and counts your lines in tally marks...
@@ -1250,7 +1252,7 @@ export async function build(ctx) {
   // sound! (28.65 - 30.33): whip; behind the film camera: the set, the lamps, the boom over your head; you rehearse your line
   // and it comes out crooked: the wonky bubble on «acento» (29.49)
   shots.sound = { set: 'stage', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => MH,
-    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(1.25, 1.2, u), lerp(1.82, 1.8, u), lerp(-5.0, -4.6, u)), look: TS(0.45, 1.72, 0.5), fov: lerp(30, 28, u), roll: 0.01 }; }),
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(1.45, 1.4, u), lerp(2.05, 2.0, u), lerp(-5.0, -4.6, u)), look: TS(0.45, 1.72, 0.5), fov: lerp(30, 28, u), roll: 0.01 }; }),
     act: (c) => { const t = c.t, HL = c.mark('hl', 28.93), say = t > 29.43 && t < 30.28, rd = t < 29.38, hl = sstep(HL, HL + 0.2, t);
       machSet(t, { pose: rd ? 'idle' : 'stiff', expr: say ? 'smirk' : 'neutral', mouth: say ? 'babble' : 0, at: rd ? T.myScript.position : 'cam', headPitch: rd ? 0.12 : -0.03 });
       // your part: held up in front of the chest, the line highlighted in yellow on «Y una de ellas»
@@ -1341,7 +1343,7 @@ export async function build(ctx) {
   // fight3 (39.63 - 41.47): low, behind your shoulder: his face, furious: «¡No me digas cómo tengo que escribir!»; on «escribir»
   // he slashes the air with his rolled script while the red marker crosses «WILL» out in the card
   shots.fight3 = { set: 'stage', dof: 'auto', hand: 'operator', cap: 0.86, focus: () => headW(dir),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(0.42, 0.45, u), lerp(2.15, 2.1, u), lerp(1.75, 1.65, u)), look: TS(0.8, lerp(1.2, 1.25, u), 0.45), fov: lerp(50, 46, u), roll: lerp(-0.06, -0.03, u) }; }),
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(0.42, 0.45, u), lerp(2.15, 2.1, u), lerp(1.75, 1.65, u)), look: TS(0.8, lerp(1.4, 1.37, u), 0.45), fov: lerp(50, 46, u), roll: lerp(-0.06, -0.03, u) }; }),   // his face below the quote card
     act: (c) => { const t = c.t, sl = pulse(t, 39.73, 40.45, 0.1), sw = sstep(39.75, 39.97, t); c.mark('shout', c.t - c.s); c.mark('marker', MARKER);
       capOn(true); guy(dir, t, 'stage', DP[0], DP[1], { yaw: yawTo(DP[0], DP[1], YB[0], YB[1]), y: 0.06, expr: 'angry', mouth: 0.8 + 0.2 * Math.abs(Math.sin(t * 9)), at: 'cam', lean: 0.08, talk: 1 });
       const r = rightOf(dir.root), P = headW(dir).addScaledVector(r, lerp(-0.55, 0.45, sw)).add(V(0, lerp(0.4, -0.2, sw), 0)).addScaledVector(fwd(dir.root), 0.35);
@@ -1355,10 +1357,15 @@ export async function build(ctx) {
   // «I'LL BE BACK», clean (41.95); you walk out of the shot
   shots.take = { set: 'stage', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => MH,
     cam: cam((c) => { const u = smooth(c.u), f = sstep(42.6, 43.35, c.t); return { pos: TS(lerp(1.0, 0.85, u), lerp(1.85, 1.82, u), lerp(-2.7, -2.5, u)), look: TS(lerp(lerp(0.4, 0.2, u), 0.55, f), lerp(1.74, 1.62, f), lerp(0.6, 1.2, f)), fov: lerp(38, 40, u), roll: 0 }; }),
-    act: (c) => { const t = c.t, CL = c.mark('clap', c.t - c.s + 0.02), WK0 = c.mark('walk', 42.6), sl = sstep(CL - 0.14, CL - 0.04, t) * (1 - sstep(41.8, 42.0, t)), clap = 1 - sstep(CL - 0.06, CL, t);
-      const w = walkPath(t, [[WK0, T.you[0], T.you[1]], [WK0 + 0.85, 1.05, 1.85]], { scale: YS, face: [1.6, 2.6] });
-      if (t < WK0) machSet(t, { pose: 'stiff', expr: 'neutral', mouth: t > 41.9 && t < 42.45 ? 'babble' : 0, at: 'cam', blink: 0 });
-      else guy(mach, t, 'stage', null, null, { walk: w, pose: 'stiff', expr: 'neutral', mouth: 0, blink: 0, at: TS(1.6, 1.8, 2.6) });
+    act: (c) => { const t = c.t, CL = c.mark('clap', c.t - c.s + 0.02), WK0 = c.mark('walk', 42.3), sl = sstep(CL - 0.14, CL - 0.04, t) * (1 - sstep(41.8, 42.0, t)), clap = 1 - sstep(CL - 0.06, CL, t);
+      // one walk path for the whole shot (no switch of rig): facing us (yaw0 = PI, as on the set), at the end of the line he turns
+      // round on the spot with little steps (from WK0, the first step) and walks off from WK0 + 0.65
+      const WKS = [[WK0 + 0.65, T.you[0], T.you[1]], [WK0 + 1.5, 1.05, 1.85]], WO = { scale: YS, face: [1.6, 2.6], yaw0: PI };
+      const w = walkPath(t, WKS, WO), wl = walkPath(t + 0.1, WKS, WO);
+      // the gaze turns with the body, 0.1 s ahead of it: from the lens to straight ahead along the way out (no jump of target)
+      const CP = shots.take.cam(c).pos, yc = Math.atan2(CP.x - MH.x, CP.z - MH.z), tk = clamp01(Math.abs(wl.yaw - PI) / 2.69);
+      const ga = wl.yaw + (yc - PI) * (1 - tk), GZ = TS(w.x, 1.73, w.z).add(V(3 * Math.sin(ga), 0, 3 * Math.cos(ga)));
+      guy(mach, t, 'stage', null, null, { walk: w, pose: 'stiff', expr: 'neutral', mouth: t > 41.9 && t < 42.45 ? 'babble' : 0, blink: 0, at: GZ });
       eyeOn(t > 41.9 && t < 42.55 ? 1 : 0.2);
       if (t > 41.9 && t < 42.55) spr('x', MH.clone().add(V(-0.38, 0.45, -0.3)), 0.24 * popK(t, 41.93, 0.18), { map: BUB.clean, sx: 2.3, top: true });
       if (sl > 0) { const P = MH.clone().add(V(0.05, -0.55 + 0.2 * sl, -0.75)); T.slate.visible = true; T.slate.position.copy(P); T.slate.rotation.set(0, 0, 0); T.clap.rotation.z = 0.5 * clap; }
@@ -1369,10 +1376,10 @@ export async function build(ctx) {
   // take2 (43.23 - 45.38): behind the monitor: for him it is a line without importance: he yawns («AAAH...»), glances at his
   // watch and ticks «PLANO 41» off his list
   const DM = [-2.35, -3.7];
-  shots.take2 = { set: 'stage', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(dir),
+  shots.take2 = { set: 'stage', dof: 'auto', hand: 0.003, cap: 0.84, focus: () => headW(dir),
     cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(-0.85, -0.95, u), lerp(1.25, 1.22, u), lerp(-1.6, -1.75, u)), look: TS(-2.45, 1.48, -3.7), fov: lerp(48, 44, u), roll: -0.02 }; }),
-    act: (c) => { const t = c.t, YW = c.mark('yawn', 43.45), CK = c.mark('check', we('importancia') + 0.04), yawn = pulse(t, YW, YW + 0.85, 0.15), wt = pulse(t, 44.35, 44.8, 0.1), tick = sstep(CK - 0.12, CK, t);
-      capOn(true); guy(dir, t, 'stage', DM[0], DM[1], { yaw: yawTo(DM[0], DM[1], -1.25, -2.15) + 0.35, pose: 'idle', expr: yawn > 0.3 ? 'tired' : 'bored', mouth: 0.9 * yawn, at: yawn > 0.3 ? TS(-1.8, 2.6, -2.6) : wt > 0.3 ? TS(-2.0, 0.95, -3.3) : TS(-2.1, 0.9, -3.35), headPitch: yawn > 0.3 ? -0.25 : 0.02 });
+    act: (c) => { const t = c.t, YW = c.mark('yawn', 43.45), CK = c.mark('check', we('importancia') + 0.04), yawn = pulse(t, YW, YW + 0.95, 0.35), yk = yawn, wt = pulse(t, 44.35, 44.8, 0.1), tick = sstep(CK - 0.12, CK, t);
+      capOn(true); guy(dir, t, 'stage', DM[0], DM[1], { yaw: yawTo(DM[0], DM[1], -1.25, -2.15) + 0.35, pose: 'idle', expr: yk > 0.5 ? 'tired' : 'bored', mouth: 0.9 * yawn, at: TS(-2.1, 0.9, -3.35).lerp(TS(-2.0, 0.95, -3.3), smooth(wt)).lerp(TS(-1.8, 2.6, -2.6), yk), headPitch: lerp(0.02, -0.25, yk) });
       if (yawn > 0) { blendReach(dir, -1, headW(dir).add(V(0, -0.2, 0)).addScaledVector(fwd(dir.root), 0.4), yawn * 0.9, { toFace: true }); spr('aah', headW(dir).add(V(0.12, 0.62, 0.0)), 0.3 * popK(t, YW + 0.05, 0.2), { top: true }); }
       holdIn(dir, T.list, 1, { f: 0.36, r: 0.12, dy: -0.57, rx: -0.75 }); T.listD.draw(`k${tick.toFixed(2)}`, T.listDraw(tick));
       if (wt > 0) blendReach(dir, -1, front(dir, 0.42, 0.05, -0.55), wt, {});
@@ -1503,6 +1510,7 @@ export async function build(ctx) {
       const s1 = snap(t, S1), s2 = snap(t, S2), e = eyeAt(t, E1), wk = pulse(t, W1 - 0.03, W1 + 0.27, 0.04); c.keep(mach);
       S.x91.visible = false;
       machAt(t, 0, 0, { yaw: 0, headYaw: lerp(lerp(-0.95, -0.42, s1), 0, s2), headPitch: lerp(0.18, -0.04, s2), expr: t > E1 + 0.05 ? 'smirk' : 'neutral', browLift: t > E1 + 0.05 ? 0 : -6, look: t < S2 ? [-0.5, 0.3] : [0, 0], blink: 0, lean: -0.04 });
+      guy(kid, t, 'street', -1.0, 0.55, { yaw: yawTo(-1.0, 0.55, 0, 0), pose: 'idle', expr: 'happy', mouth: 0, at: headW(mach) });   // the boy from end3, now on the ground
       fx(mach, { wink: wk > 0.5 ? 1 : 0 }); if (t > W1) sparkle(c, headW(mach).add(V(0.4, 0.2, 0.45)), W1, { n: 8, r: 0.4, s: 0.18, top: true });
       eyeOn(t < E1 ? 0.35 * sstep(E1 - 0.25, E1, t) : e); if (t > E1 && t < E1 + 0.6) spr('bip', headW(mach).add(V(-0.4, 0.5, 0.25)), 0.28 * popK(t, E1, 0.18), { top: true, rot: 0.1 });
       for (const s of [S1, S2]) if (t > s && t < s + 0.1) c.shake = 0.004;

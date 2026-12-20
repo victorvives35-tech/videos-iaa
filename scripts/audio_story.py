@@ -12633,7 +12633,7 @@ def score_volvere():
     t_marker = ev("marker")                     # the red marker strikes WILL out
     t_gulp = wd("escribir", end=True) + 0.04    # gulp
     t_clap = ev("clap")                         # the slate (TOMA 3); the pulse comes back
-    t_walk = (ev("walk"), ev("walk") + 0.43)    # you walk off the counter
+    t_walk = (ev("walk"), ev("walk") + 0.68)    # you turn round on the spot and walk off the counter (3 steps before the cut)
     t_yawn = ev("yawn")                         # the director yawns
     t_check = ev("check")                       # the tick on his shot list
     t_tv = t0("afi")                            # the TV special's fanfare and the canned applause
@@ -12899,7 +12899,7 @@ def score_volvere():
 
     # ---- the night set, 1984: the card; the costume van's sliding door; your boots on the wet asphalt; a walkie squawks
     card("set", 0.12)
-    place(sfx, VAN, t_van, 0.2, pan=0.4)
+    place(sfx, VAN, t_van - 0.11, 0.2, pan=0.4)          # the sample's slam is 0.11 s in: it lands when the door stops
     place(sfx, sec(WETS, 0.25, 1.5), t_van + 0.3, 0.1, pan=0.2)
     # ---- your chair: you flip the script - blank page after blank page - and turn the stack over (a flop); crickets
     for k in range(10):
@@ -12918,7 +12918,7 @@ def score_volvere():
     # earphone off
     place(sfx, sec(MARK, 0.0, 0.45), t_hl, 0.12, pan=0.2)
     place(sfx, BOING, t_fatal, 0.18)
-    place(sfx, rustle(0.2), t_ear, 0.05, pan=0.5)
+    place(sfx, rustle(0.2), t_ear + 0.05, 0.3, pan=0.5)    # the pull starts 0.05 s after the cut (in the clear)
     # ---- "más de máquina": you stiffen like a robot (joints, three servo jerks); "I... will... be back": a jerk, a bip
     # and a synth stab on each word (stabs on I, will and be: three)
     place(sfx, sec(JOINTS, 0.0, 0.6), t_stiff[0], 0.1)
