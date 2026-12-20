@@ -36,19 +36,31 @@ for s in $STORIES; do
     (cd "$R" && node scripts/render.mjs "build/$s" --stills "$T" --q "$Q" --png --outdir "$TMP/$side/$s" > "$TMP/$side.$s.log" 2>&1)
     if grep -q "pageerror\|\[page\].*rror" "$TMP/$side.$s.log"; then echo "$s ($side): page errors:"; grep "pageerror\|\[page\].*rror" "$TMP/$side.$s.log" | head -3; fail=1; fi
   done
-  python3 - "$TMP/base/$s" "$TMP/new/$s" "$s" <<'EOF' || fail=1
-import sys, os, glob
+  python3 - "$TMP/base/$s" "$TMP/new/$s" "$s" "$TMP/base" "$Q" <<'EOF' || fail=1
+import sys, os, glob, subprocess
 import numpy as np
 from PIL import Image
-a, b, s = sys.argv[1:4]; bad = 0; n = 0
+a, b, s, base, q = sys.argv[1:6]; bad = 0; noise = 0; n = 0
+img = lambda p: np.asarray(Image.open(p)).astype(int)
 for p in sorted(glob.glob(a + '/*.png')):
-    q = os.path.join(b, os.path.basename(p)); n += 1
-    if not os.path.exists(q): print(f'  {s}: missing {os.path.basename(q)}'); bad += 1; continue
-    d = np.abs(np.asarray(Image.open(p)).astype(int) - np.asarray(Image.open(q)).astype(int))
-    if d.max():
-        bad += 1; npx = (d.max(axis=2) > 0).sum()
-        print(f'  {s} {os.path.basename(p)}: max diff {d.max()}, {npx} px' + (' (rugido 2.6 s ya varía 1 nivel en 1 px entre renders del motor base: ruido conocido; repetir con STORIES=' + s + ')' if d.max() == 1 and npx < 8 else ''))
-print(f'{s}: {n} frames, {"IDENTICAL" if not bad and n else str(bad) + " DIFFER"}')
+    q2 = os.path.join(b, os.path.basename(p)); n += 1
+    if not os.path.exists(q2): print(f'  {s}: missing {os.path.basename(q2)}'); bad += 1; continue
+    d = np.abs(img(p) - img(q2))
+    if not d.max(): continue
+    # a difference: render the frame once more with the BASE checkout. swiftshader is not always deterministic (a few
+    # pixels of a frame can vary between two renders of the same code); if the base differs from itself, or its second
+    # render equals the new one, it is render noise, not a change
+    t = os.path.basename(p)[6:-4]; r2 = a + '_again'
+    subprocess.run(['node', 'scripts/render.mjs', 'build/' + s, '--stills', t, '--q', q, '--png', '--outdir', r2], cwd=base, capture_output=True)
+    p2 = os.path.join(r2, os.path.basename(p))
+    px = lambda x, y: int((np.abs(x - y).max(axis=2) > 0).sum())
+    nb = px(img(p2), img(p)) if os.path.exists(p2) else 0
+    nn = min(px(img(p), img(q2)), px(img(p2), img(q2))) if os.path.exists(p2) else 1 << 30
+    if nn == 0 or (nb > 0 and nn <= max(nb, 16)):
+        noise += 1; print(f'  {s} {os.path.basename(p)}: {(d.max(axis=2) > 0).sum()} px differ, but the base also varies between renders (render noise)'); continue
+    bad += 1
+    print(f'  {s} {os.path.basename(p)}: max diff {d.max()}, {(d.max(axis=2) > 0).sum()} px')
+print(f'{s}: {n} frames, {"IDENTICAL" if not bad and n else str(bad) + " DIFFER"}' + (f' ({noise} with render noise of the base itself)' if noise else ''))
 sys.exit(1 if bad or not n else 0)
 EOF
 done

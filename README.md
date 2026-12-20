@@ -50,7 +50,7 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   (`@tighten: 0` lo desactiva); los subtítulos salen 2 fotogramas antes de la palabra.
 - **QA**: `qa.py` avisa de ritmo monótono, primer plano largo, exceso de barridos y transiciones repetidas.
 
-Coste: unos 5 ms más de lógica por fotograma (la ventana posa la escena 9 veces); el render completo sube un 10-25 %.
+Coste: la ventana añade unos 5 ms de lógica por fotograma; a q 1 (≈2,2 s por fotograma y proceso) el render completo tarda lo mismo (volvere, 6 s: 116 s con motor 1 y con motor 2).
 
 ## Escribir un guion
 
