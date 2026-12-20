@@ -146,8 +146,8 @@ const CARDS = {
   title: { html: `<div class="tt">PIRATAS DEL<br><b>CARIBE</b></div><div class="yr">2003</div>`, cls: 'title', style: 'left:0; top:56px; width:1080px', anim: 'pop', delay: -0.45 },
   name: { html: `<i class="sm">EL ACTOR DE JACK SPARROW</i><b class="xxs">JOHNNY DEPP</b><u>SAN VICENTE · 2002</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
   quote: { html: `<div class="q">«¡JOHNNY DEPP<br>ESTÁ <em>ARRUINANDO</em><br>LA PELÍCULA!»</div><br><div class="by">— el gran jefe de Disney, según Depp</div>`, cls: 'quote', style: 'right:40px; top:64px; width:1000px', anim: 'pop' },
-  ride: { html: `<div class="c">ATRACCIÓN · 1967</div>`, cls: 'chip', style: 'left:0; top:110px; width:1080px', anim: 'drop', rot: -3 },
-  money: { html: `<div class="n">654</div><br><div class="m">MILLONES $</div>`, cls: 'money', style: 'left:0; top:70px; width:1080px', anim: 'slam', rot: -4, delay: 1.02 },   // slams when the reels stop (45.43)
+  ride: { html: `<div class="c">ATRACCIÓN · 1967</div>`, cls: 'chip', style: 'left:0; top:110px; width:1080px', anim: 'drop', rot: -3, dur: 2.0 },   // gone (42.28) before the whip to premiere
+  money: { html: `<div class="n">654</div><br><div class="m">MILLONES $</div>`, cls: 'money', style: 'left:0; top:70px; width:1080px', anim: 'slam', rot: -4, delay: 1.02, dur: 1.48 },   // slams when the reels stop (45.43); gone (47.11) before the whip to oscar
   oscar: { html: `<i>NOMINADO AL ÓSCAR</i><b>MEJOR ACTOR</b><u>2004</u>`, cls: 'oscar', style: 'left:0; top:70px; width:1080px', anim: 'slide', from: 'right' },
 };
 
@@ -1269,16 +1269,18 @@ export async function build(ctx) {
 
   // ---- boot (32.07 - 33.81): «y no piensas ceder»: the assistant holds out the satellite phone; you go serious, take the
   // handset to your ear, lift off your hat and set it down on the capstan, like a captain who is staying put. A low angle
-  const PB = { x: -3.12, z: 0.52 }, PBY = yawTo(PB.x, PB.z, -1.4, -1.2), CAPT = [-2.6, 2.2, 0];
+  // (in boot the capstan stands a little to your right, CAPB, so the hat on it never hides your face; boot2 keeps it at CAPT)
+  const PB = { x: -3.12, z: 0.52 }, PBY = yawTo(PB.x, PB.z, -1.4, -1.2), CAPT = [-2.6, 2.2, 0], CAPB = [-2.41, 2.2, 0.33];
   const hatP = prop(new THREE.Group()); hatP.add(PIR.hat.clone(true));
   // the hat's pose: on the head (k = 0) or resting on the capstan (k = 1), with an arc in between
-  const hatPose = (k) => { const P0 = PIR.hat.getWorldPosition(V()), Q0 = PIR.hat.getWorldQuaternion(new THREE.Quaternion()), sc = PIR.hat.getWorldScale(V()).x;
-    const P1 = W3('bay', CAPT[0], CAPT[1] - 0.2 * sc, CAPT[2]), Q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, PBY + 0.5, -0.04));
+  const hatPose = (k, CP = CAPT) => { const P0 = PIR.hat.getWorldPosition(V()), Q0 = PIR.hat.getWorldQuaternion(new THREE.Quaternion()), sc = PIR.hat.getWorldScale(V()).x;
+    const P1 = W3('bay', CP[0], CP[1] - 0.2 * sc, CP[2]), Q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.06, PBY + 0.5, -0.04));
     hatP.visible = true; hatP.position.copy(P0.lerp(P1, k)).add(V(0, 0.22 * Math.sin(PI * k), 0)); hatP.quaternion.copy(Q0.slerp(Q1, k)); hatP.scale.setScalar(sc);
     return hatP.localToWorld(V(0, 0.6, 0)); };
   shots.boot = { set: 'bay', dof: 'auto', hand: 'operator', cap: 0.72,
-    cam: S.cams('bay', [{ pos: [1.45, 3.0, -2.05], to: [1.1, 2.95, -1.85], look: [-3.0, 2.55, 0.1], lookTo: [-3.0, 2.5, 0.1], fov: 44, ease: 'out' }]),
+    cam: S.cams('bay', [{ pos: [1.45, 3.25, -2.05], to: [1.1, 3.2, -1.85], look: [-3.0, 2.62, -0.12], lookTo: [-3.0, 2.57, -0.12], fov: 44, ease: 'out' }]),
     act: (c) => { const t = c.t, take = sstep(32.3, 32.55, t), grab = sstep(32.62, 32.85, t), mv = sstep(32.9, 33.25, t), rel = sstep(33.27, 33.47, t);
+      BAY.P.capstan.position.set(CAPB[0], 1.5, CAPB[2]);
       pirDef(t, { grin: 0.6 * (1 - sstep(32.2, 32.45, t)), hat: grab < 1 || t < 32.86 });
       guy(pir, t, 'bay', PB.x, PB.z, { y: 1.5, yaw: PBY, pose: 'idle', expr: t < 32.3 ? 'smirk' : 'neutral', mouth: 0, at: t > 33.5 ? 'cam' : t > 32.85 ? null : asst, look: t > 32.85 && t <= 33.5 ? [0, -0.5] : undefined,
         lean: 0.32 * pulse(t, 32.95, 33.6, 0.25), react: [[32.32, 'nod', { k: 0.4 }]] });
@@ -1287,11 +1289,12 @@ export async function build(ctx) {
       blendReach(pir, -1, take < 1 ? handOf(asst, 1).lerp(front(pir, 0.24, 0.3, -0.27), take) : front(pir, 0.24, 0.3, -0.27), sstep(32.15, 32.32, t), { toFace: take >= 1 }); inHand(pir, -1, handset, { rot: [0, 0, 0.3] }); handset.scale.multiplyScalar(1.5);
       // the hat: the left hand comes up to the crown, carries it down onto the capstan and lets go
       if (t < 32.86) { const C0 = PIR.hat.localToWorld(V(0, 0.6, 0)); blendReach(pir, 1, C0, grab, { toFace: true }); }
-      else { const C = hatPose(mv); blendReach(pir, 1, C.add(V(0, 0.08 * rel, 0)), 1 - rel, {}); }
+      else { const C = hatPose(mv, CAPB); blendReach(pir, 1, C.add(V(0, 0.08 * rel, 0)), 1 - rel, {}); }
       if (t > 33.45 && t < 33.5) spr('ting', handOf(asst, -1).add(V(0.1, 0.1, 0.1)), 0.16, { top: true });
-      if (t > 33.25 && t < 33.7) { const a = (t - 33.25) / 0.45; for (let i = 0; i < 5; i++) spr('smoke', W3('bay', CAPT[0] + Math.cos(i * 1.3) * (0.35 + 0.4 * a), CAPT[1] + 0.05 + 0.15 * a, CAPT[2] + Math.sin(i * 1.3) * (0.35 + 0.4 * a)), 0.22 * (1 - a), { op: 0.5 * (1 - a) }); }
-      const ax = lerp(-3.6, -3.15, sstep(32.07, 32.4, t)), az = lerp(-1.6, -0.45, sstep(32.07, 32.4, t));
-      guy(asst, t, 'bay', ax, az, { y: 1.5, yaw: yawTo(ax, az, PB.x, PB.z), pose: 'hold', expr: mv > 0.3 ? 'shock' : 'neutral', at: mv > 0.2 ? hatP : pir, walk: t < 32.4 ? 1 : 0, react: [[33.5, 'take', { k: 0.5 }]] });
+      if (t > 33.25 && t < 33.7) { const a = (t - 33.25) / 0.45; for (let i = 0; i < 5; i++) spr('smoke', W3('bay', CAPB[0] + Math.cos(i * 1.3) * (0.35 + 0.4 * a), CAPB[1] + 0.05 + 0.15 * a, CAPB[2] + Math.sin(i * 1.3) * (0.35 + 0.4 * a)), 0.22 * (1 - a), { op: 0.5 * (1 - a) }); }
+      // the assistant hands over the phone, then steps back out of your face's way (the cord stays taut)
+      const back = sstep(32.62, 32.95, t), ax = lerp(-3.6, -3.15, sstep(32.07, 32.4, t)) - 0.45 * back, az = lerp(-1.6, -0.45, sstep(32.07, 32.4, t)) - 0.08 * back;
+      guy(asst, t, 'bay', ax, az, { y: 1.5, yaw: yawTo(ax, az, PB.x, PB.z), pose: 'hold', expr: mv > 0.3 ? 'shock' : 'neutral', at: mv > 0.2 ? hatP : pir, walk: t < 32.4 || (back > 0.02 && back < 0.98) ? 1 : 0, react: [[33.5, 'take', { k: 0.5 }]] });
       blendReach(asst, 1, front(asst, 0.45, -0.15, -0.35), 1 - take * 0.6, {}); inHand(asst, -1, satPhone, { off: [0, -0.18, 0], rot: [0, 0, 0] });
       lineBetween(cord, handOf(pir, -1), handOf(asst, -1).add(V(0, -0.05, 0))); cord.children[0].visible = true;
       guy(sound, t, 'bay', -4.3, -1.3, { y: 1.5, yaw: 0.6, pose: 'idle', expr: mv > 0.5 ? 'shock' : 'bored', at: pir }); },
@@ -1340,12 +1343,20 @@ export async function build(ctx) {
     cam: S.cams('trailer', [{ pos: [1.75, 1.66, -0.98], to: [1.55, 1.64, -1.04], look: [-0.62, 1.42, -0.16], lookTo: [-0.62, 1.42, -0.16], fov: 40, fovTo: 37, ease: 'io' }]),
     act: (c) => { const t = c.t, k1 = sstep(6.62, 7.0, t), k2 = sstep(7.05, 7.42, t), down = sstep(7.42, 7.58, t), wink = pulse(t, 7.5, 7.83, 0.04);
       fx(act, { gold: GOLD_ALL, liner: [k1, k2], grin: 0.6 * wink, wink: wink > 0.5 ? 1 : 0 });
-      const side2 = t >= 7.02;
-      atMirror(act, t, false, { expr: wink > 0.5 ? 'smirk' : 'neutral', look: [side2 ? -0.1 : 0.1, 0.15], headYaw: -0.5 + 0.15 * down, headRoll: side2 ? -0.06 : 0.08, headPitch: 0.06 * (1 - down), lean: 0.14 * (1 - down), blink: 0 });
+      const sw = sstep(6.99, 7.07, t);   // from the first eye to the second (the hand glides across, no jump)
+      atMirror(act, t, false, { expr: wink > 0.5 ? 'smirk' : 'neutral', look: [lerp(0.1, -0.1, sw), 0.15], headYaw: -0.5 + 0.15 * down, headRoll: lerp(0.08, -0.06, sw), headPitch: 0.06 * (1 - down), lean: 0.14 * (1 - down), blink: 0 });
       act.root.updateMatrixWorld(true); const eye = (sx) => act.head.localToWorld(V(sx * 0.13, -0.02, 0.4));
-      const sx = side2 ? 1 : -1, E = eye(sx).add(V(0.02 * Math.sin(t * 24), 0.01 * Math.cos(t * 19), 0)), H0 = E.clone().addScaledVector(fwd(act.root), 0.1).add(V(0, -0.24, 0)).addScaledVector(rightOf(act.root), side2 ? -0.02 : 0.1);
+      // the pencil tip is where the ring is being drawn (Toon.drawFace: from the outer corner along the lower lash line to the
+      // inner corner); it stops at the inner corner (the far eye: under it) while the ring closes over the top, so it never crosses
+      // the pupil; between the eyes the hand dips under the nose
+      // (a point of the face canvas, 640 x 488, on the face's sphere patch: character.js, R 0.42, PHI 1.9, TH0 1.25, THL 1.45)
+      const lid = (s, k) => { const a = s < 0 ? Math.max(PI * 0.95 - 2 * PI * k, -0.12 * PI) : Math.min(PI * 0.05 + 2 * PI * k, 0.6 * PI);
+        const px = 320 + s * 92 + 66 * Math.cos(a), py = 176 + 72 * Math.sin(a), R = 0.42 * 1.03, ph = PI / 2 - 0.95 + 1.9 * px / 640, th = 1.25 + 1.45 * py / 488;
+        return act.head.localToWorld(V(-R * Math.cos(ph) * Math.sin(th), 0.97 * R * Math.cos(th), 0.92 * R * Math.sin(ph) * Math.sin(th))); };
+      const E = eye(-1).lerp(eye(1), sw), T = lid(-1, k1).lerp(lid(1, k2), sw).add(V(0.005 * Math.sin(t * 40), 0.004 * Math.cos(t * 33) - 0.09 * Math.sin(PI * sw), 0));
+      const H0 = E.clone().addScaledVector(fwd(act.root), 0.1).add(V(0, -0.24, 0)).addScaledVector(rightOf(act.root), lerp(0.1, -0.02, sw));
       blendReach(act, -1, H0, 1 - down, { toFace: true });
-      if (down < 0.6) { const d = E.clone().sub(H0).normalize(); pencil2.visible = true; pencil2.position.copy(E).addScaledVector(d, -0.09); pencil2.quaternion.setFromUnitVectors(V(0, 1, 0), d); pencil2.scale.setScalar(1); }
+      if (down < 0.6) { const d = T.clone().sub(H0).normalize(); pencil2.visible = true; pencil2.position.copy(T).addScaledVector(d, -0.09); pencil2.quaternion.setFromUnitVectors(V(0, 1, 0), d); pencil2.scale.setScalar(1); }
       if (wink > 0.5) glint(c, act, 7.55, { dur: 0.3, s: 0.7 });
       TRL.fanBl.rotation.z = -t * 18; },
   };
@@ -1403,8 +1414,8 @@ export async function build(ctx) {
     act: (c) => { const t = c.t;
       // each one leans in, then the double take: the body twists and the head snaps round to the other one (a profile, an O mouth)
       for (const [ch, r, i, t0, dx, sd] of EXS()) { const k = sstep(t0, t0 + 0.3, t), tw = sstep(t0 + 0.05, t0 + 0.3, t);
-        seatEx(t, ch, r, i, { dx, yaw: -sd * 0.85 * tw, headYaw: -sd * 1.05 * tw, lean: 0.3 * k - 0.12 * tw, headPitch: -0.12 * k, expr: k > 0.3 ? 'shock' : 'neutral', mouth: 0, look: tw > 0.5 ? [sd * 0.5, 0.1] : [0, 0.25], react: [[t0, 'take', { k: 0.7 }]] }); }
-      if (t > 11.72) spr('excl', headW(exB).add(V(0.3, 0.62, 0)), 0.32 * popK(t, 11.74, 0.22), { top: true });
+        seatEx(t, ch, r, i, { dx, yaw: -sd * 1.0 * tw, headYaw: -sd * 1.25 * tw, lean: 0.3 * k - 0.12 * tw, headPitch: -0.12 * k, expr: k > 0.3 ? 'shock' : 'neutral', mouth: 0, look: tw > 0.5 ? [sd * 0.5, 0.1] : [0, 0.25], react: [[t0, 'take', { k: 0.7 }]] }); }
+      if (t > 11.72) spr('excl', headW(exB).add(V(-0.05, 0.6, 0)), 0.32 * popK(t, 11.74, 0.22), { top: true });
       prjScreen(t, 'walk'); for (const r of PRJ.reels) r.rotation.x = -t * 4; },
   };
   // ---- drunk (12.57 - 14.57): over the shoulders of two front-row executives, the screen behind: one takes his glasses
@@ -1481,7 +1492,7 @@ export async function build(ctx) {
         photo.visible = true; photo.position.copy(P).add(V(0, 0.05, 0)); photo.rotation.set(-PI / 2 + 1.05, PI, 0); photo.rotateY(PI * flip); photo.scale.setScalar(2.3);
         if (drop > 0) { photo.position.lerp(W3('office', 0.05, 0.81, -1.4), drop); photo.rotation.set(-PI / 2, 0, 0.3 * drop); photo.scale.setScalar(2.3); } }
       else { photo.visible = true; photo.position.copy(W3('office', 0.05, 0.81, -1.4)); photo.rotation.set(-PI / 2, 0, 0.3); photo.scale.setScalar(2.3); }
-      const gl = pulse(t, 23.18, 23.75, 0.03) + pulse(t, 24.25, 24.6, 0.03); if (gl > 0) { photo.updateMatrixWorld(true); const P = photo.localToWorld(V(0.05, 0.02, 0.02)); spr('glow', P, 0.28 * gl, { add: true, col: '#ffe9a0', op: 0.6, top: true }); spr('spark', P, 0.42 * gl, { add: true, rot: t * 3, col: '#fffbe0', top: true }); }
+      const gl = pulse(t, 23.83, 24.2, 0.02) + pulse(t, 24.25, 24.6, 0.03); if (gl > 0) { photo.updateMatrixWorld(true); const P = photo.localToWorld(V(0.05, 0.02, 0.02)); spr('glow', P, 0.28 * gl, { add: true, col: '#ffe9a0', op: 0.6, top: true }); spr('spark', P, 0.42 * gl, { add: true, rot: t * 3, col: '#fffbe0', top: true }); }
       if (t > 24.75) sparkle(c, W3('office', 0.05, 0.86, -1.4), 24.8, { n: 6, r: 0.25, s: 0.07, add: true }); },
   };
   // ---- dentist (25.51 - 27.51): a medium side shot in the surgery: the dentist pulls a gold cap with his pliers and drops it
@@ -1648,7 +1659,7 @@ export async function build(ctx) {
       seat(girl, 0.35, -0.95, { mouth: 0.5, yaw: PI - 0.25 }); seat(mom, -0.35, -0.95, { mouth: 0.4, yaw: PI - 0.3 });
       seat(teen, 0.35, 0.05, { yaw: PI - 0.25, expr: 'neutral', mouth: 0, at: pir }); seat(dad, -0.35, 0.05, { yaw: PI - 0.3, at: pir, react: [[57.05, 'point', { k: 1 }]] });
       // the phones held up high towards the figures: the screen to the holder, the flash on the back (towards the figures)
-      for (const [ch, side, ph, tt] of [[mom, 1, phone1, 57.2], [teen, -1, phone2, 57.95], [girl, -1, phone3, 58.62]]) {
+      for (const [ch, side, ph, tt] of [[mom, 1, phone1, 57.47], [teen, -1, phone2, 57.95], [girl, -1, phone3, 58.95]]) {
         blendReach(ch, side, front(ch, 0.4, side * -0.4, 0.5), 1, {}); inHand(ch, side, ph, {}); ph.lookAt(headW(ch).add(V(0, 0.05, 0))); ph.rotateY(PI); ph.scale.multiplyScalar(1.6);
         const f = pulse(t, tt, tt + 0.16, 0.02); if (f > 0) { if (t < E3B) spr('flashS', ph.localToWorld(V(0, 0.04, -0.04)), 0.45 * f, { add: true, top: true });
           CAV.key.intensity += 2.5 * f; } }
@@ -1730,7 +1741,7 @@ export async function build(ctx) {
     for (const ch of [act, twin]) fx(ch, { gold: [], liner: [0, 0], grin: 0, wink: 0, sweat: 0 }); fx(tux, { gold: [], liner: [0, 0], grin: 0, wink: 0, sweat: 0 });
     for (const ch of [boss, exA, exB, exC, exD, asst, sound, camop, dentist, kid, fanW, fanM, galaW, wk1, wk2, dad, girl, mom, teen, bot2, bot3]) fx(ch, { grin: 0, wink: 0, sweat: 0 });
     feather(PIR, t, 0); feather(BOT, t, 0, 0); PIR.hat.visible = true; BOT.hat.visible = true;
-    BAY.ship.position.set(0, 0, 0); BAY.ship.rotation.set(0, 0, 0); BAY.gear.visible = true; BAY.cart.visible = true; BAY.launch.visible = false; PRJ.beam.material.uniforms.opacity.value = 0.2;
+    BAY.ship.position.set(0, 0, 0); BAY.ship.rotation.set(0, 0, 0); BAY.gear.visible = true; BAY.cart.visible = true; BAY.P.capstan.position.set(-2.6, 1.5, 0); BAY.launch.visible = false; PRJ.beam.material.uniforms.opacity.value = 0.2;
     BAY.seaT.offset.set(t * 0.004, t * 0.011);
     tvAt(t, 'off');
     if (exA.p.glasses !== EXA_G) { exA.p.glasses = EXA_G; exA._fk2 = exA._fk = null; }
