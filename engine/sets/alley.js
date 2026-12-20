@@ -66,7 +66,7 @@ export function alley() {
     cyl(L, 0.1, 0.15, 0.7, iron, 0, 0.2, 0, 12); cyl(L, 0.06, 0.08, 5.6, iron, 0, 2.9, 0, 12);
     const arm = box(L, 0.07, 0.07, 1.5, iron, 0, 5.62, -0.7); const head = group(L, 0, 5.5, -1.45);
     cyl(head, 0.3, 0.12, 0.22, iron, 0, 0.1, 0, 16); const bulb = sph(head, 0.17, new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false }), 0, -0.02, 0, 16, 10); bulb.castShadow = false;
-    const s = new THREE.SpotLight(0xffc98a, 95, 16, 0.78, 0.75, 1.5); s.position.set(x, 5.4, 1.5); s.target.position.set(x, 0, -0.9); g.add(s, s.target);
+    const s = new THREE.SpotLight(0xffc98a, 50, 18, 0.78, 0.75, 1.5); s.position.set(x, 5.4, 1.5); s.target.position.set(x, 0, -0.9); g.add(s, s.target);
     L.traverse((m) => { m.castShadow = false; });
     return s;
   };

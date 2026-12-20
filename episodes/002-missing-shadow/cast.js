@@ -14,7 +14,7 @@ export const client = {
   gloves: 0xe6c3a6, boots: 0x15120f, trousers: 0x3c4048,
   eyeR: 0.235, eyeGap: 0.22, brow: 0x5a5148,
   base: { lid: 0.3, browOn: 1, browTilt: -0.18 },
-  extraHead(head) { glasses(head); const m = mat(0x6a5f55, { roughness: 0.8 }); const st = sph(head, 0.13, m, 0, -0.1, 0.5, 14, 10); st.scale.set(1.5, 0.4, 0.5); st.castShadow = false; },
+  extraHead(head) { const m = mat(0x6a5f55, { roughness: 0.8 }); const st = sph(head, 0.13, m, 0, -0.1, 0.5, 14, 10); st.scale.set(1.5, 0.4, 0.5); st.castShadow = false; },
   makeHat: bowler(0x2a2c33),
   makeProp() { const b = briefcase(); b.position.set(0, -0.02, 0); b.rotation.y = Math.PI / 2; return b; },
 };

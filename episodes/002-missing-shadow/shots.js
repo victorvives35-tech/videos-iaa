@@ -76,13 +76,13 @@ const part1 = [
   { set: 'alley', from: 0, to: 1.45, run(S, t) {
     noir(S); S.set.neon(0); S.set.stage(0);
     const stop = seg(t, 0.3, 0.6, ease.out), turn = seg(t, 0.55, 0.9, ease.inOut);
-    const c = S.chars.client.place(lerp(-6.9, -5.9, seg(t, 0, 0.6, ease.out)), 0, 0.9, lerp(PI / 2, -0.75, turn)).expr('surprised', turn);
+    const c = S.chars.client.place(lerp(-5.0, -3.9, seg(t, 0, 0.6, ease.out)), 0, 0.9, lerp(PI / 2, -0.75, turn)).expr('surprised', turn);
     c.set({ walk: 1 - stop, walkPhase: t * 9, aL: mixArm(ARM.rest, { sx: 1.3, sz: 0.5, el: 0.3 }, turn), headYaw: -0.3 * turn, squash: 1 + wobble(t, 0.85, 18, 7) * 0.04 });
-    const sx = lerp(-6.7, -9.1, t / 1.45), tip = pulse(t, 0.25, 0.75);
+    const sx = lerp(-4.7, -7.0, t / 1.45), tip = pulse(t, 0.25, 0.75);
     S.x.sax.visible = false;
     S.chars.shade.place(sx, 0, 0, -PI / 2).set({ scale: 1.3, walk: 1, walkPhase: t * 10.5, lean: -0.08, hatLift: 0.25 * tip, aL: mixArm(ARM.rest, { sx: 2.4, sz: 0.2, el: 1.6 }, tip), blink: false, lid: 0.1 });
-    S.camMix({ p: [-6.6, 1.7, 8.6], l: [-6.9, 2.15, -2], f: 38 }, { p: [-6.9, 1.8, 9.2], l: [-7.2, 2.2, -2], f: 38 }, seg(t, 0, 1.45, ease.out));
-    S.focus(9.5, 0.6);
+    S.camMix({ p: [-4.3, 1.7, 12.0], l: [-4.6, 2.3, -2], f: 34 }, { p: [-4.6, 1.8, 12.6], l: [-4.9, 2.35, -2], f: 34 }, seg(t, 0, 1.45, ease.out));
+    S.focus(12.5, 0.5);
     S.ui.hook({ text: HOOK, at: 0, hold: 3.1, y: 0.19 });
   } },
   introShot(1.45, 3.15),
@@ -115,15 +115,15 @@ const part1 = [
     r.set({ skeptic: 0.8, headTilt: 0.06, aR: mixArm(ARM.hold, { sx: 1.25, sz: 0.95, el: 0.1 }, reach), aL: ARM.rest, twist: 0.12 * reach, lean: 0.06 * reach });
     S.camMix({ p: [-0.5, 2.12, 5.9], l: [0, 2.0, 0], f: 30 }, { p: [-0.35, 2.1, 5.5], l: [0, 2.0, 0], f: 30 }, seg(t, 0, 0.85, ease.out));
     S.focusOn(r, 1.4);
-    if (t > 0.74) { S.x.spot.intensity = 260; S.exposure(1.25); }
+    if (t > 0.74) { S.x.spot.intensity = 70; }
   } },
   // the lamp test: the coat rack has a shadow. Walter does not.
   { set: 'office', from: 6.5, to: 7.95, run(S, t) {
-    noir(S); S.x.rack.visible = true; S.x.spot.intensity = 260; S.set.lampLight.intensity = 2;
+    noir(S); S.x.rack.visible = true; S.x.spot.intensity = 70; S.set.lampLight.intensity = 2;
     const wave = seg(t, 0.35, 0.6, ease.out) * (1 - seg(t, 1.1, 1.35)), back = seg(t, 0.75, 1.05);
-    const c = S.chars.client.place(2.9, 0, 2.6, -PI / 2 + 0.25).expr('sad');
+    const c = S.chars.client.place(3.45, 0, 2.65, -PI / 2 + 0.25).expr('sad');
     c.set({ lid: 0.5, squint: 0.4, aL: mixArm(ARM.rest, { sx: 2.5 + Math.sin(t * 13) * 0.3, sz: 0.5, el: 0.3, lock: true }, wave), headYaw: -1.1 * back, lookX: -0.5 * back });
-    S.camMix({ p: [-2.2, 1.8, 3.3], l: [4.5, 1.8, 2.95], f: 37 }, { p: [-1.6, 1.8, 3.25], l: [4.5, 1.82, 2.95], f: 36 }, seg(t, 0, 1.45, ease.out));
+    S.camMix({ p: [-2.6, 1.8, 3.3], l: [4.5, 1.85, 3.05], f: 50 }, { p: [-2.2, 1.8, 3.25], l: [4.5, 1.87, 3.05], f: 48 }, seg(t, 0, 1.45, ease.out));
     S.focus(6.0, 0.5);
     if (t < 0.3) S.shake(0.03 * (1 - t / 0.3));
     S.ui.label({ text: 'SHADOW: NONE', at: 6.85, hold: 1.05, x: 0.5, y: 0.2, size: 92 });

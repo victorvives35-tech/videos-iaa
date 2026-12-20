@@ -63,6 +63,6 @@ export function office() {
   const front = new THREE.DirectionalLight(0xffe2c0, 0.55); front.position.set(1, 3, 6); g.add(front);
   return { group: g, background: new THREE.Color(0x0b0d14), doorX, reset() { hinge.rotation.y = 0; this.night(0); }, lampLight,
     // 0 = warm evening (default), 1 = rainy night: cold light through the blinds, the desk lamp does the work
-    night(k) { key.color.set(0xffa85a).lerp(new THREE.Color(0x86a6ff), k); key.intensity = 3.2 - 1.3 * k; hemi.intensity = 0.5 - 0.22 * k; front.intensity = 0.55 - 0.3 * k; lampLight.intensity = 5 + 6 * k; },
+    night(k) { key.color.set(0xffa85a).lerp(new THREE.Color(0x86a6ff), k); key.intensity = 3.2 - 1.3 * k; hemi.intensity = 0.5 - 0.22 * k; front.intensity = 0.55 - 0.3 * k; lampLight.intensity = 5 + 1 * k; },
     door(k) { hinge.rotation.y = k * 1.9; } };
 }
