@@ -86,6 +86,11 @@ también como capítulo de un vídeo largo.
    `made_for_kids: false` → `unhost X` → `book X HUECO ID` (queda en `publish/schedule.json`). Solo en la cuenta
    VYROSTUDIO (conector `youtube`, cuenta `171793`): si no aparece entre las cuentas conectadas, no subir a otra; pedir que se conecte.
 
+## Comunicación con el usuario (paga cada token)
+- Mensajes mínimos: nada de explicaciones, estados ni resúmenes salvo que sean imprescindibles o los pida.
+- Al terminar un vídeo, enviar solo el mp4 y la línea de entrega (título + 5 hashtags) y, si se programa, la fecha.
+- Preguntar solo cuando sea imprescindible, en una línea.
+
 ## Consumo (mínimo posible sin bajar la calidad)
 - Como máximo **2 agentes a la vez**, y solo si el trabajo es de verdad paralelo; lo que pueda hacer uno, lo hace uno
   (o la conversación principal). Ningún agente en segundo plano si no hace falta.
