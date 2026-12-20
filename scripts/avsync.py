@@ -41,7 +41,7 @@ def onsets(x, thr_db=14, floor_db=-38):
     out = []
     for i in range(1, len(flux) - 1):
         if flux[i] > thr_db and flux[i] >= flux[i - 1] and flux[i] >= flux[i + 1] and le[i + 2] > floor_db:
-            t = (i + 1) * 0.005
+            t = (i + 1) * hop / SR  # the hop is a whole number of samples (220 at 44.1 kHz, not 5 ms): no drift
             if not out or t - out[-1] > 0.12:
                 out.append(t)
     return np.array(out)
