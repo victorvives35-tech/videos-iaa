@@ -6,7 +6,8 @@
 lines.json = list of lines, in order:
   {"v": "harry", "text": "[shouting] ¡NO DESLICES!", "gap": 0.15}     # starts `gap` s after the previous line ends (default 0.15)
   {"v": "bill",  "text": "[bored] Siguiente.", "at": 6.2}              # or at an absolute time (s, relative to the voice track start)
-  optional per line: "stability" (default 0.3; ~0.6 = flatter/bored), "vol" (default 1), "take" (bump to re-roll THAT line only)
+  optional per line: "stability" (default 0.3; ~0.6 = flatter/bored), "vol" (default 1), "take" (bump to re-roll THAT line only),
+  "model" (default eleven_v3; voice "marcos" defaults to eleven_multilingual_v2, where [tags] are stripped: act with punctuation)
 
 Every line is generated ONCE and cached in v/<name>/vo/ (key = voice + text + stability + take): changing "gap"/"at" and
 re-running is FREE, only new/changed lines cost credits (1 credit per character, tags included). Do not re-roll for fun.
@@ -36,16 +37,24 @@ VOICES = {  # premade voices available on this account (all speak Spanish with e
     'alice': 'Xb7hH8MSUJpSbSDYk0k2',    # mature woman, clear
     'matilda': 'XrExE9yKIg1WjnnlVkGX',  # mature woman, upbeat
     'river': 'SAz9YHcvj6GT2YYXdXww',    # neutral, calm (machines, PA systems)
+    'marcos': 'eEyWolF7iBpMA65GbtAm',   # library voice «Marcos The Agent» (Spain): closest to the Lo Que Pasa narrator (0.91)
 }
+MODEL = {'marcos': 'eleven_multilingual_v2'}   # per-voice default model; a line can override it with "model"
 d = sys.argv[1].rstrip('/'); lines = json.load(open(f'{d}/lines.json', encoding='utf8')); os.makedirs(f'{d}/vo', exist_ok=True)
 
 
 def gen(line):
     vid = VOICES.get(line['v'], line['v']); stab = line.get('stability', 0.3)
-    key = hashlib.md5(f"{vid}|{line['text']}|{stab}|{line.get('take', 0)}".encode()).hexdigest()[:12]
+    model = line.get('model', MODEL.get(line['v'], 'eleven_v3'))
+    v3 = model == 'eleven_v3'
+    text = line['text'] if v3 else re.sub(r'\s*\[[^\]]*\]\s*', ' ', line['text']).strip()   # v2 would read [tags] aloud
+    mk = '' if v3 else f'|{model}'   # keeps the cache keys of existing v3 lines unchanged
+    key = hashlib.md5(f"{vid}|{line['text']}|{stab}|{line.get('take', 0)}{mk}".encode()).hexdigest()[:12]
     mp3, meta = f'{d}/vo/{key}.mp3', f'{d}/vo/{key}.json'
     if not (os.path.exists(mp3) and os.path.exists(meta)):
-        body = json.dumps({'text': line['text'], 'model_id': 'eleven_v3', 'language_code': 'es', 'voice_settings': {'stability': stab}}).encode()
+        extra = {'language_code': 'es', 'voice_settings': {'stability': stab}} if v3 else \
+            ({'voice_settings': {k: line[k] for k in ('stability', 'style', 'speed') if k in line}} if any(k in line for k in ('stability', 'style', 'speed')) else {})
+        body = json.dumps({'text': text, 'model_id': model, **extra}).encode()   # v2 without overrides = the voice's own settings
         req = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{vid}/with-timestamps?output_format=mp3_44100_128',
                                      data=body, headers={'Content-Type': 'application/json', 'xi-api-key': 'dummy'})
         for attempt in range(5):   # the free tier allows few concurrent requests: back off and retry on 429/5xx
@@ -54,7 +63,7 @@ def gen(line):
                 if e.code not in (429, 500, 502, 503) or attempt == 4: sys.exit(f'TTS failed: HTTP {e.code} {e.read()[:300]}')
                 time.sleep(4 * (attempt + 1))
         open(mp3, 'wb').write(base64.b64decode(r['audio_base64'])); json.dump(r['alignment'], open(meta, 'w'), ensure_ascii=False)
-        print(f'  generated ({len(line["text"])} credits): {line["text"][:60]}')
+        print(f'  generated ({len(text)} credits, {model}): {text[:60]}')
     a = json.load(open(meta, encoding='utf8')); words, cur, st, en, tag = [], '', None, None, 0
     for ch, t0, t1 in zip(a['characters'], a['character_start_times_seconds'], a['character_end_times_seconds']):
         if ch == '[': tag += 1; continue
