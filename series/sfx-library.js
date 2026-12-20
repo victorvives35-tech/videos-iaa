@@ -18,6 +18,10 @@ export const SFX = {
   paper_rustle:  { prompt: 'toilet paper unrolling and rustling quickly', duration: 1.0 },
   flush:         { prompt: 'toilet flush, short', duration: 1.8 },
   rise:          { prompt: 'short cinematic riser swell building tension', duration: 1.6 },
+  run:           { prompt: 'fast cartoon running footsteps on a wooden floor, frantic scamper, short', duration: 1.3 },
+  poof:          { prompt: 'cartoon magic poof disappear puff of smoke', duration: 0.9 },
+  squeaky_spin:  { prompt: 'empty toilet paper holder spinning with a rusty metal squeak, slowing down', duration: 2.0 },
+  counter:       { prompt: 'fast arcade score counter ticking up rapidly then a final cash register ding', duration: 1.6 },
   magnify:       { prompt: 'funny cartoon zoom-in lens sound, rising blip', duration: 0.6 },
 };
 export const MUSIC = {

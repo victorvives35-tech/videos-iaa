@@ -108,7 +108,7 @@ export function makeCharacter(o) {
   const mkArm = (s) => {
     const sh = group(torso, s * 0.41, 1.36, 0);
     capsule(sh, 0.125, 0.2, coatMat, 0, -0.16, 0);
-    sph(sh, 0.15, coatMat, 0, 0, 0, 16, 12);
+    sph(sh, 0.135, coatMat, 0, 0, 0, 16, 12);
     const el = group(sh, 0, -0.32, 0);
     capsule(el, 0.122, 0.16, coatMat, 0, -0.12, 0);
     const cuff = cyl(el, 0.135, 0.14, 0.07, o.belt ? mat(o.belt.color, { roughness: 0.8 }) : coatMat, 0, -0.2, 0, 20);
@@ -145,6 +145,7 @@ export function makeCharacter(o) {
   const mouthG = group(head, 0, -0.2, 0.5); mouthG.rotation.x = 0.38;
   const mouth = sph(mouthG, 0.1, mat(0x2a0808, { roughness: 0.6 }), 0, 0, 0, 24, 16); mouth.castShadow = false;
   const tongue = sph(mouthG, 0.07, mat(0xe2574f, { roughness: 0.5 }), 0, -0.03, 0.01, 16, 12); tongue.castShadow = false;
+  const teeth = rbox(mouthG, 0.13, 0.035, 0.03, 0.012, mat(0xf7f4ea, { roughness: 0.3 }), 0, 0.05, 0.02); teeth.castShadow = false;
   if (o.extraHead) o.extraHead(head, { skin });
 
   // --- hat
@@ -176,10 +177,14 @@ export function makeCharacter(o) {
   c.apply = (t) => {
     const p = c.p;
     root.visible = p.visible; if (!p.visible) return;
-    const talk = clamp((c.env || 0) * 1.5) * p.talkGain;
+    const talk = clamp((c.env || 0) * 1.6) * p.talkGain;
+    const ph0 = rand.seedPhase;
+    // automatic life: tiny eye darts, weight shifts, and energy while talking
+    const dartI = Math.floor(t / 1.15 + ph0), dartX = (Math.sin(dartI * 91.7 + ph0) * 0.5) * 0.14, dartY = (Math.sin(dartI * 47.3 + ph0 * 2) * 0.5) * 0.1;
+    const gest = talk * Math.sin(t * 8.5 + ph0);
     const breathe = Math.sin(t * 2.1 + rand.seedPhase) * 0.006;
     root.position.set(p.x, p.y, p.z); root.rotation.y = p.ry; root.scale.setScalar(p.scale);
-    const sq = p.squash + breathe;
+    const sq = p.squash + breathe + talk * 0.014;
     body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     // walk cycle
     const w = p.walk, ph = p.walkPhase;
@@ -190,23 +195,24 @@ export function makeCharacter(o) {
       f.rotation.x = -Math.max(0, Math.sin(a)) * 0.5 * w + Math.cos(a) * -0.15 * w;
     });
     torso.position.y = Math.abs(Math.sin(ph)) * 0.07 * w;
-    torso.rotation.set(p.lean, p.twist + Math.sin(ph) * 0.08 * w, p.tilt + Math.cos(ph) * 0.05 * w);
+    torso.rotation.set(p.lean + talk * 0.02, p.twist + Math.sin(ph) * 0.08 * w + Math.sin(t * 0.8 + ph0) * 0.012, p.tilt + Math.cos(ph) * 0.05 * w + Math.sin(t * 0.9 + ph0) * 0.012);
     // arms
     for (const [arm, a, sw] of [[armR, p.aR, 1], [armL, p.aL, -1]]) {
-      arm.sh.rotation.set(-(a.sx + Math.cos(ph) * 0.5 * w * sw * (a.lock ? 0 : 1)), 0, arm.s * a.sz);
-      arm.el.rotation.set(-a.el, 0, 0);
+      const g = a.lock ? 0 : gest * sw;
+      arm.sh.rotation.set(-(a.sx + Math.cos(ph) * 0.5 * w * sw * (a.lock ? 0 : 1) + g * 0.07), 0, arm.s * (a.sz + Math.abs(g) * 0.05));
+      arm.el.rotation.set(-(a.el + g * 0.16 + talk * 0.08), 0, 0);
       arm.hand.rotation.set(a.hx || 0, a.hy || 0, a.hz || 0);
     }
     if (prop) prop.visible = p.prop;
     // head
-    neck.rotation.set(p.headPitch + talk * 0.03 + noise(t * 0.7, rand.seedPhase) * 0.015, p.headYaw + noise(t * 0.5, rand.seedPhase + 9) * 0.03, p.headTilt + noise(t * 0.6, rand.seedPhase + 5) * 0.015);
+    neck.rotation.set(p.headPitch + talk * 0.045 * Math.sin(t * 10 + ph0) + talk * 0.03 + noise(t * 0.7, rand.seedPhase) * 0.015, p.headYaw + noise(t * 0.5, rand.seedPhase + 9) * 0.03, p.headTilt + noise(t * 0.6, rand.seedPhase + 5) * 0.015);
     head.position.y = 0.5 + talk * 0.012;
     hatG.position.y = 0.3 + p.hatLift; hatG.rotation.z = p.hatTilt;
     // eyes
     let lid = p.lid;
     if (p.blink) for (const bt of blinkTimes) { const d = t - bt; if (d > -0.01 && d < 0.2) { lid = Math.max(lid, Math.sin((d / 0.2) * Math.PI)); break; } if (bt > t) break; }
     for (const ey of eyes) {
-      ey.aim.rotation.set(-p.lookY * 0.45, p.lookX * 0.5 - ey.s * 0.12, 0);
+      ey.aim.rotation.set(-(p.lookY + dartY) * 0.45, (p.lookX + dartX) * 0.5 - ey.s * 0.12, 0);
       ey.pupil.scale.set(p.pupil, 1.12 * p.pupil, 0.3);
       ey.lid.rotation.set(lerp(-1.5, Math.PI / 2, lid), 0, ey.s * p.browTilt * 0.55 * clamp(lid * 3));
       ey.low.rotation.set(lerp(1.5, -0.75, p.squint), 0, 0);
@@ -217,11 +223,13 @@ export function makeCharacter(o) {
       ey.brow.visible = bo > 0.02;
     }
     // mouth
-    const open = clamp(p.mouthOpen + talk * 0.75);
-    mouth.scale.set(0.45 + p.mouthWide * 1.5, 0.14 + open * 1.25, 0.35);
-    tongue.scale.set(0.5 + p.mouthWide, clamp(open * 1.6 - 0.3, 0.001, 1), 0.3);
+    let open = clamp(p.mouthOpen + talk * 0.75), wide = p.mouthWide;
+    if (c.vis) { open = clamp(Math.max(p.mouthOpen * 0.4, c.vis.open * (0.25 + 0.75 * talk)) ); wide = lerp(p.mouthWide, c.vis.wide, 0.75); }
+    mouth.scale.set(0.45 + wide * 1.5, 0.14 + open * 1.25, 0.35);
+    tongue.scale.set(0.5 + wide, clamp(open * 1.6 - 0.3, 0.001, 1), 0.3);
     tongue.position.y = -0.02 - open * 0.07;
     tongue.visible = open > 0.3;
+    teeth.visible = open > 0.22; teeth.scale.set(0.5 + wide * 1.1, clamp(open * 1.3, 0.4, 1), 1); teeth.position.y = 0.012 + open * 0.085;
   };
   rand.seedPhase = rand() * 6;
   c.reset();

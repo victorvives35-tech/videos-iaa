@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { W, H, clamp, noise } from './core.js';
 import { makeCharacter, RIX } from './character.js';
@@ -28,6 +29,8 @@ const camera = new THREE.PerspectiveCamera(35, W / H, 0.1, 200);
 
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
+const dof = new BokehPass(scene, camera, { focus: 8, aperture: 0.0012, maxblur: 0.007 });
+composer.addPass(dof);
 const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.28, 0.6, 0.93);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -51,6 +54,11 @@ const S = {
   cam(p, look, fov = 35, roll = 0) { camera.position.set(...p); camera.fov = fov; camera.up.set(Math.sin(roll), Math.cos(roll), 0); camera.lookAt(...look); S._look = look; },
   // blend between two camera setups {p, l, f}
   camMix(a, b, k) { const m = (x, y) => x.map((v, i) => v + (y[i] - v) * k); S.cam(m(a.p, b.p), m(a.l, b.l), (a.f ?? 35) + ((b.f ?? 35) - (a.f ?? 35)) * k); },
+  // depth of field: focus distance (world units from the camera) and strength (1 = normal, 0 = off)
+  focus(dist, strength = 1) { S._focus = dist; S._dof = strength; },
+  focusOn(char, strength = 1) { S._focusChar = char; S._dof = strength; },
+  // whip-pan in/out of a cut: call with local shot time; swings the camera sideways at the edges
+  whip(t, len, dir = 1, amount = 0.9, dur = 0.14) { const a = 1 - clamp(t / dur), b = clamp((t - (len - dur)) / dur); S._whip = (-(a * a * a) + b * b * b) * amount * dir; },
   shake(amount, speed = 22) { S._shake = Math.max(S._shake, amount); S._shakeSpeed = speed; },
   fade(v) { grade.uniforms.uFade.value = v; },
   vignette(v) { grade.uniforms.uVig.value = v; },
@@ -88,20 +96,35 @@ window.__load = async (slug, videoId) => {
   return { duration: video.duration, fps: script.fps };
 };
 
+const VOWEL = { a: [0.55, 1.0], e: [0.8, 0.62], i: [0.95, 0.45], o: [0.12, 0.9], u: [0.02, 0.55], y: [0.9, 0.45] };
+function mouthAt(l, lt) {
+  const f = lt * S.manifest.fps; let env = 0;
+  if (f >= 0 && f < l.env.length - 1) { const i = Math.floor(f); env = l.env[i] + (l.env[i + 1] - l.env[i]) * (f - i); }
+  const w = l.words.find((x) => lt >= x.s - 0.02 && lt <= x.e + 0.02);
+  if (!w) return { env, open: 0, wide: 0.3 };
+  const vs = (w.w.toLowerCase().match(/[aeiouy]/g) || ['e']); const k = clamp((lt - w.s) / Math.max(0.05, w.e - w.s));
+  const v = VOWEL[vs[Math.min(vs.length - 1, Math.floor(k * vs.length))]];
+  const edge = Math.min(1, Math.sin(k * Math.PI) * 2.2 + 0.25);   // lips close between words
+  return { env, open: v[1] * edge, wide: v[0] };
+}
+
 window.__frame = (t) => {
-  S.t = t; S._shake = 0; S._shakeSpeed = 22;
+  S.t = t; S._shake = 0; S._shakeSpeed = 22; S._focus = null; S._focusChar = null; S._dof = 1; S._whip = 0;
   const shot = S.shots.find((s) => t >= s.from && t < s.to) || S.shots[S.shots.length - 1];
   // reset everything to defaults so each frame is a pure function of time
-  for (const c of Object.values(S.chars)) c.reset();
+  for (const c of Object.values(S.chars)) { c.reset(); c.vis = null; }
   S.fade(1); S.vignette(0.85); S.exposure(1); S.bloom(0.28);
   S.ui.begin(t);
   for (const [name, set] of Object.entries(S.sets)) { set.group.visible = name === shot.set; if (set.group.visible) { activeSet = set; set.reset?.(t); } }
   scene.background = activeSet.background; scene.fog = activeSet.fog || null;
   S.set = activeSet; S.shot = shot;
-  // lip-sync: whoever owns the active line gets its loudness envelope
+  // lip-sync: whoever owns the active line gets loudness + a mouth shape from the vowels of the current word
   for (const l of Object.values(S.manifest.lines)) {
-    const f = (t - l.at) * S.manifest.fps;
-    if (f >= 0 && f < l.env.length && S.chars[l.who]) { const i = Math.floor(f); S.chars[l.who].env = l.env[i] + ((l.env[i + 1] ?? 0) - l.env[i]) * (f - i); }
+    const c = S.chars[l.who]; if (!c) continue;
+    const lt = t - l.at; if (lt < -0.1 || lt > l.duration + 0.1) continue;
+    let env = 0, open = 0, wide = 0;
+    for (const dt of [-0.04, 0, 0.04]) { const m = mouthAt(l, lt + dt); env += m.env / 3; open += m.open / 3; wide += m.wide / 3; }
+    c.env = env; c.vis = { open, wide };
   }
   shot.run(S, t - shot.from, clamp((t - shot.from) / (shot.to - shot.from)), t);
   for (const c of Object.values(S.chars)) c.apply(t);
@@ -109,7 +132,11 @@ window.__frame = (t) => {
   const a = 0.012 + S._shake, sp = S._shake > 0 ? S._shakeSpeed : 0.9;
   camera.position.x += noise(t * sp, 1) * a; camera.position.y += noise(t * sp, 2) * a;
   camera.rotation.z += noise(t * sp, 3) * a * 0.15;
-  camera.updateProjectionMatrix();
+  if (S._whip) { camera.rotateY(S._whip); }
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  let fd = S._focus; if (S._focusChar) fd = S._focusChar.headPos().distanceTo(camera.position);
+  if (fd == null) fd = camera.position.distanceTo(new THREE.Vector3(...S._look));
+  dof.uniforms.focus.value = fd; dof.uniforms.aperture.value = 0.0011 * S._dof * (35 / camera.fov); dof.uniforms.maxblur.value = 0.0075;
   S.ui.end(t);
   grade.uniforms.uTime.value = t;
   composer.render();

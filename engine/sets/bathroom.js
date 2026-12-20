@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mat, box, sph, cyl, lathe, torus, group, canvasTex, rng, rbox } from '../core.js';
-import { rubberDuck, plunger, paperStrip, cardboardTube } from '../props.js';
+import { rubberDuck, plunger, paperStrip, cardboardTube, tpRoll, dustCloud } from '../props.js';
 
 // A BATHROOM. Toilet + empty holder on the back wall, tub with a rubber duck
 // on the left, open window with a paper trail escaping through it.
@@ -43,13 +43,20 @@ export function bathroom() {
   sph(win, 0.16, new THREE.MeshStandardMaterial({ color: 0, emissive: 0xfff3c0, emissiveIntensity: 2 }), 0.35, 0.3, 0.02, 16, 12).scale.z = 0.1;
   const pane = box(win, 0.7, 1.4, 0.04, mat(0xbfe6ff, { transparent: true, opacity: 0.3, roughness: 0.05 }), -1.05, 0, 0.45); pane.rotation.y = 1.1; pane.castShadow = false;
   // the paper trail: from the holder, across the floor, up the tank and out of the window
-  const trail = paperStrip([[-0.45, 1.25, -1.62], [-0.46, 0.5, -1.55], [-0.4, 0.02, -1.2], [-0.1, 0.012, -0.3], [0.5, 0.012, 0.35], [1.2, 0.012, 0.2], [1.75, 0.012, -0.5], [1.82, 0.3, -1.3], [1.78, 1.2, -1.82], [1.5, 2.3, -1.86], [1.2, 2.52, -1.86], [1.1, 2.6, -2.2]], 0.28, [0, 0.35, 1]);
+  const trail = paperStrip([[-0.45, 1.25, -1.62], [-0.46, 0.5, -1.55], [-0.4, 0.02, -1.2], [-0.1, 0.012, -0.3], [0.5, 0.012, 0.35], [1.2, 0.012, 0.2], [1.75, 0.012, -0.5], [1.82, 0.3, -1.3], [1.78, 1.2, -1.82], [1.5, 2.3, -1.86], [1.2, 2.52, -1.86], [1.1, 2.6, -2.2]], 0.34, [0, 0.35, 1]);
   g.add(trail);
   // details
   const mat1 = rbox(g, 1.3, 0.9, 0.05, 0.2, mat(0xf29bb5, { roughness: 1 }), 0.0, 0.03, 0.9); mat1.rotation.x = -Math.PI / 2;
   const pl = plunger(); pl.position.set(2.25, 0, -1.5); pl.scale.setScalar(1.3); pl.rotation.x = Math.PI; pl.position.y = 1.51; g.add(pl);
   const shelf = group(g, -0.45, 2.75, -1.82); box(shelf, 1.1, 0.05, 0.3, mat(0xfafafa), 0, 0, 0);
   cyl(shelf, 0.1, 0.1, 0.34, mat(0xff8fd0, { roughness: 0.3 }), -0.3, 0.2, 0, 16); cyl(shelf, 0.08, 0.1, 0.26, mat(0x6fd3ff, { roughness: 0.3 }), 0.05, 0.16, 0, 16); sph(shelf, 0.12, mat(0xffe27a, { roughness: 0.4 }), 0.36, 0.14, 0, 16, 12);
+  // the stash: exactly 47 rolls (only shown in the flashback)
+  const stash = group(g, 0.1, 0, 0.5); const rolls = [];
+  const rowsA = [8, 7, 6, 5, 4, 3], rowsB = [5, 4, 3, 2];   // 33 + 14 = 47
+  rowsA.forEach((n, row) => { for (let i = 0; i < n; i++) { const r = tpRoll(0.2, 0.34); r.rotation.x = Math.PI / 2; r.position.set((i - (n - 1) / 2) * 0.41, 0.2 + row * 0.355, 0); stash.add(r); rolls.push(r); } });
+  rowsB.forEach((n, row) => { for (let i = 0; i < n; i++) { const r = tpRoll(0.2, 0.34); r.rotation.x = Math.PI / 2; r.position.set((i - (n - 1) / 2) * 0.41, 0.2 + row * 0.355, 0.36); stash.add(r); rolls.push(r); } });
+  rolls.forEach((r) => { r.userData.p = r.position.clone(); });
+  const poof = dustCloud(16, 9, 1.6, 0.9); poof.position.set(0.1, 0.6, 0.6); g.add(poof);
   // lights (mood 0 = bright bathroom, 1 = interrogation)
   const hemi = new THREE.HemisphereLight(0xe6f6ff, 0x6a7f86, 0.95); g.add(hemi);
   const key = new THREE.DirectionalLight(0xfff6e6, 2.0); key.position.set(-2.5, 6.5, 5); key.target.position.set(0, 1, -0.5); g.add(key, key.target);
@@ -57,7 +64,10 @@ export function bathroom() {
   const spot = new THREE.SpotLight(0xfff0c8, 0, 12, 0.5, 0.5, 1.2); spot.position.set(-0.4, 4.8, 2.6); spot.target = duck; g.add(spot);
   return {
     group: g, background: new THREE.Color(0xcfe6e6), duck, holderPos: new THREE.Vector3(-0.45, 1.42, -1.64), duckPos: duck.position,
-    reset(t) { hemi.intensity = 0.95; key.intensity = 2.0; spot.intensity = 0; spin.rotation.x = 0; duck.scale.setScalar(0.9); duck.rotation.z = 0; duck.position.y = 0.98; },
+    rollCount: rolls.length,
+    // k < 0: stash hidden. 0..: seconds since it was shown; `gone` = seconds since it vanished (or negative)
+    stash(gone) { stash.visible = true; rolls.forEach((r, i) => { const d = gone - i * 0.006; const k = d <= 0 ? 1 : Math.max(0.001, 1 - d / 0.12); r.scale.setScalar(k); r.position.y = r.userData.p.y + (d > 0 ? d * 3 : 0); }); poof.userData.update(gone, 1.2); },
+    reset(t) { stash.visible = false; poof.userData.update(-1); hemi.intensity = 0.95; key.intensity = 2.0; spot.intensity = 0; spin.rotation.x = 0; duck.scale.setScalar(0.9); duck.rotation.z = 0; duck.position.y = 0.98; },
     mood(k) { hemi.intensity = 0.95 - 0.7 * k; key.intensity = 2.0 - 1.75 * k; spot.intensity = 13 * k; },
     spinHolder(a) { spin.rotation.x = a; },
   };

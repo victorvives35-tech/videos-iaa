@@ -37,7 +37,8 @@ let mixIn = '[vox]', count = 1;
 if (fx.length) { filters.push(`${fx.join('')}amix=inputs=${fx.length}:normalize=0[fx]`); mixIn += '[fx]'; count++; }
 if (v.music) {
   inputs.push('-ss', String(v.music.offset || 0), '-i', manifest.music[v.music.track].file);
-  filters.push(`[${n}:a]aresample=44100,volume=${v.music.gain ?? 0.4},afade=t=in:d=0.15,afade=t=out:st=${D - 1.0}:d=1.0[mraw]`);
+  const auto = (v.music.levels || []).map(([a, b, lv]) => `,volume=enable='between(t,${a},${b})':volume=${lv}`).join('');   // [from, to, level] rides
+  filters.push(`[${n}:a]aresample=44100,volume=${v.music.gain ?? 0.4}${auto},afade=t=in:d=0.05,afade=t=out:st=${D - 1.0}:d=1.0[mraw]`);
   filters.push(`[mraw][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[mus]`);   // music ducks under dialogue
   mixIn += '[mus]'; count++; n++;
 } else filters.push('[key]anullsink');

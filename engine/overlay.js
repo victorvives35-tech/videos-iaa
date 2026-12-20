@@ -53,10 +53,28 @@ export function makeUI(el, S) {
       html.push(`<div style="left:0;width:${W}px;top:${y * H}px;text-align:center;opacity:${op};transform:translateY(-50%);">${row('THE ABSURD', 132, 0, '#ffcb3d')}${row('CASES', 196, 0.1, '#fff')}</div>`);
     },
 
+    // THE HOOK: a question slammed on screen in the very first frame
+    hook({ text, at = 0, hold = 2.2, y = 0.2 }) {
+      const t = S.t - at; if (t < 0 || t > hold) return;
+      const k = lerp(1.25, 1, seg(t, 0, 0.12, ease.out)) * (1 + Math.sin(t * 9) * 0.012); const op = 1 - seg(t, hold - 0.12, hold, ease.lin);
+      const rows = text.split('\n').map((r, i) => `<div style="display:inline-block;margin:5px 0;padding:14px 30px 2px;background:${i % 2 ? '#e3262d' : '#ffcb3d'};color:${i % 2 ? '#fff' : '#1a1208'};border:8px solid #1a1208;border-radius:18px;transform:rotate(${i % 2 ? 2 : -2.5}deg) translateX(${(1 - seg(t + 0.2, i * 0.07, i * 0.07 + 0.14, ease.outBack)) * (i % 2 ? 900 : -900)}px);box-shadow:0 10px 0 #1a1208;">${esc(r)}</div>`).join('<br>');
+      html.push(`<div style="left:0;width:${W}px;top:${y * H}px;text-align:center;opacity:${op};transform:translateY(-50%) scale(${k});font:92px/1 Luckiest;">${rows}</div>`);
+    },
+
+    // number that ticks up (e.g. counting the rolls)
+    counter({ at, dur = 1.2, from = 0, to, hold = 3, label = '', y = 0.2 }) {
+      const t = S.t - at; if (t < 0 || t > hold) return;
+      const n = Math.round(lerp(from, to, seg(t, 0, dur, ease.out))); const done = t >= dur; const k = seg(t, 0, 0.15, ease.outBack) * (1 + (done ? Math.max(0, wobble(t, dur, 26, 8)) * 0.25 : 0)) * (1 - seg(t, hold - 0.12, hold, ease.lin));
+      html.push(`<div style="left:0;width:${W}px;top:${y * H}px;text-align:center;transform:translateY(-50%) scale(${k}) rotate(-3deg);">
+        <div style="font:210px/0.95 Luckiest;color:${done ? '#e3262d' : '#fff'};${stroke(24, done ? '#fff' : '#1a1208')}text-shadow:0 14px 0 #1a1208;">${n}</div>
+        <div style="display:inline-block;padding:14px 30px 4px;background:#1a1208;border-radius:16px;font:62px/1 Luckiest;color:#ffcb3d;">${esc(label)}</div></div>`);
+    },
+
     // small persistent case tag (top-left corner)
     caseTag(text, from = 0, to = 1e9) {
       if (S.t < from || S.t > to) return; const k = seg(S.t, from, from + 0.3, ease.out);
-      html.push(`<div style="left:${lerp(-500, 44, k)}px;top:150px;padding:14px 26px 8px;background:#1a1208;border-radius:16px;border:5px solid #ffcb3d;font:44px/1 Luckiest;color:#ffcb3d;letter-spacing:2px;transform:rotate(-3deg);">${esc(text)}</div>`);
+      html.push(`<div style="left:${lerp(-500, 40, k)}px;top:140px;padding:12px 22px 6px;background:#1a1208;border-radius:16px;border:5px solid #ffcb3d;transform:rotate(-3deg);text-align:center;">
+        <div style="font:30px/1 Luckiest;color:#fff;letter-spacing:2px;">THE ABSURD CASES</div><div style="font:46px/1.05 Luckiest;color:#ffcb3d;letter-spacing:2px;">${esc(text)}</div></div>`);
     },
 
     // comic emote above a character: '!!', '?', 'anger', 'sweat'
@@ -131,8 +149,9 @@ export function makeUI(el, S) {
         let ci = l.chunks.findIndex((ch, i) => lt < (l.chunks[i + 1] ? l.chunks[i + 1][0].s : 1e9));
         const ch = l.chunks[Math.max(0, ci)]; const ct = lt - ch[0].s;
         const pop = lerp(0.82, 1, seg(ct, 0, 0.1, ease.outBack));
-        const spans = ch.map((w) => { const on = lt >= w.s - 0.02 && lt < w.e + 0.06; return `<span style="display:inline-block;margin:0 17px;color:${on ? speakers[l.who] : '#fff'};transform:scale(${on ? 1.06 : 1}) rotate(${on ? -2 : 0}deg);">${esc(w.w.toUpperCase())}</span>`; }).join('');
-        html.push(`<div style="left:50px;width:${W - 100}px;top:${ui.captionY * H}px;text-align:center;transform:translateY(-50%) scale(${pop});font:900 84px/1.12 Mont;${stroke(22)}text-shadow:0 9px 0 rgba(0,0,0,.55);">${spans}</div>`);
+        const chars = ch.reduce((n, w) => n + w.w.length + 1, 0), size = Math.round(Math.min(86, 86 * 15 / Math.max(15, chars)));
+        const spans = ch.map((w) => { const on = lt >= w.s - 0.02 && lt < w.e + 0.05; return `<span style="display:inline-block;margin:0 ${size * 0.14}px;color:${on ? speakers[l.who] : '#fff'};transform:translateY(${on ? -7 : 0}px);">${esc(w.w.toUpperCase())}</span>`; }).join('');
+        html.push(`<div style="left:30px;width:${W - 60}px;top:${ui.captionY * H}px;text-align:center;white-space:nowrap;transform:translateY(-50%) scale(${pop});font:900 ${size}px/1.12 Mont;${stroke(22)}text-shadow:0 9px 0 rgba(0,0,0,.55);">${spans}</div>`);
       }
       el.innerHTML = html.join('');
       ui.captionY = 0.665;
