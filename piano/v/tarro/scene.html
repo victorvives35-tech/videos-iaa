@@ -1,0 +1,618 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #147 «PARA ABRIR UN BOTE DE PEPINILLOS, NO USES ESTO» — format E (Lo Que Pasa). Narrator Marcos (serious, fast).
+// A dad strains at a pickle jar -> an elephant (6.000 kg) sits on it: intact -> a 600 t mining truck parks a tyre on it: intact ->
+// the world's biggest press (80.000 t) slams it: intact -> grandma, 86, opens it with two fingers (¡PLOP!) and eats a pickle, deadpan.
+// Loop: the dad's hands straining on the jar again.
+// Sets (world): kitchen at the origin (walls x = ±4.35, back z = -3.625 with a real window hole, ceiling 4.35) + back yard behind it;
+// circus ring at x = -60; open-pit mine at x = +80; press hall at x = +160 (control booth at x ≈ +171).
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeFace} from '/lib/face.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {dataCard, darkStamp} from '/lib/card.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+camera.far = 700; camera.near = 0.02; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (fn) fn(c.getContext('2d'), w, h); return t; }
+const texM = (t, rx = 1, ry = 1) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: c, roughness: 1}); };
+function tube(a, b, r, mat, parent, r2 = r, seg = 12) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 20) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+const plane = (w, h, mat, x, y, z, parent, ry = 0) => { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent); m.rotation.y = ry; m.castShadow = false; return m; };
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+const kitAdd = (o, parent, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = ry; if (s !== 1) o.scale.setScalar(s); parent.add(o); return o; };
+const ease = k => k * k * (3 - 2 * k);
+const osc = (t, f, a = 1, p = 0) => a * Math.sin(t * f + p);
+const tri = (t, a, b) => (t >= a && t < b) ? Math.sin((t - a) / (b - a) * Math.PI) : 0;
+function textPlane(text, w, h, {col = '#1b1640', stroke = '#ffffff', size = 200, cw = 1024, ch = 320, font = '800'} = {}) {
+  const tex = canvasTex(cw, ch, (g) => { g.font = `${font} ${size}px B`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    if (stroke) { g.lineWidth = size * 0.16; g.strokeStyle = stroke; g.strokeText(text, cw / 2, ch / 2 + size * 0.05); } g.fillStyle = col; g.fillText(text, cw / 2, ch / 2 + size * 0.05); });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({map: tex, transparent: true, roughness: 1, depthWrite: false})); }
+
+// ============================================================ TIMING (all from word times) ============================================================
+const S1 = ws(4) - 0.05;          // «de pepinillos»: kitchen 3/4, the kid cheers
+const S2 = ws(6) - 0.05;          // «no uses esto:»: whip to the circus, low angle, the elephant's foot stomps behind the jar
+const S3 = ws(9) - 0.05;          // «un elefante de seis toneladas»: drone wide of the ring, trumpet
+const S4 = ws(14) - 0.05;         // «Se sienta encima…»: slow motion, the rear comes down on the jar
+const SIT = we(16) + 0.03;        // PUMBA
+const S5 = ws(17) - 0.05;         // «y el bote aguanta.»: sat on the jar, legs dangling, puzzled
+const S6 = ws(21) - 0.05;         // «Ni un camión minero»: the mine, the truck roars at the camera
+const S7 = ws(25) - 0.05;         // «de seiscientas»: the driver in the cab
+const S8 = ws(27) - 0.05;         // «toneladas.»: ground level, the tyre climbs onto the jar
+const CRN = ws(27) + 0.24;        // tyre on the jar: crunch
+const S9 = ws(28) - 0.05;         // «Ni la prensa»: the press hall, towering
+const S10 = ws(31) - 0.05;        // «más grande del mundo:»: control booth, the engineer and the big red button
+const BTN = we(34) - 0.08;        // button slammed
+const S11 = ws(35) - 0.05;        // «ochenta mil toneladas.»: the ram comes down (slow motion)
+const IMP = ws(37) + 0.12;        // BOOM
+const S12 = ws(38) - 0.05;        // «El bote…»: ECU, the ram lifts, the jar glints
+const TING3 = we(39) + 0.04;
+const S12B = ws(40) - 0.05;       // «aguanta.»: booth, the dad drops to his knees
+const S13 = ws(41) - 0.05;        // «Entonces llega»: kitchen wide, the door opens, slippers
+const S14 = ws(43) - 0.05;        // «tu abuela, de ochenta y seis años…»: grandma tracking shot
+const S14B = ws(48) - 0.05;       // «seis años…»: the dad and the kid stare
+const S15 = ws(50) - 0.05;        // «y lo abre con»: ECU two fingers, ¡PLOP!
+const PLOP = we(52) + 0.02;
+const S16 = ws(54) - 0.05;        // «dos dedos.»: jaws drop (the elephant too, through the window)
+const S17 = ws(56) - 0.05;        // «Sígueme…»: grandma eats a pickle, deadpan
+const BITE = we(60) + 0.08;
+const END = we(60) + 0.9, RE = END - 0.5;
+const CUTS = [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S12B, S13, S14, S14B, S15, S16, S17, RE];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Para', 0], ['abrir', 1], ['un', 2], ['bote', 3, 3, G]], [['de', 4], ['pepinillos,', 5, 5, G]],
+  [['NO', 6, 6, P], ['uses', 7], ['esto:', 8, 8, P]],
+  [['un', 9], ['elefante', 10, 10, Y]], [['de', 11], ['6', 12, 12, Y], ['toneladas.', 13, 13, Y]],
+  [['Se', 14], ['sienta', 15, 15, O], ['encima…', 16, 16, O]], [['y', 17], ['el', 18], ['bote', 19, 19, G], ['aguanta.', 20, 20, G]],
+  [['Ni', 21], ['un', 22], ['camión', 23, 23, Y], ['minero', 24, 24, Y]], [['de', 25], ['600', 26, 26, Y], ['toneladas.', 27, 27, Y]],
+  [['Ni', 28], ['la', 29], ['prensa', 30, 30, C]], [['más', 31], ['grande', 32, 32, C], ['del', 33], ['mundo:', 34, 34, C]], [['80.000', 35, 36, Y], ['toneladas.', 37, 37, Y]],
+  [['El', 38], ['bote…', 39, 39, G], ['aguanta.', 40, 40, G]],
+  [['Entonces', 41], ['llega', 42], ['tu', 43], ['abuela,', 44, 44, P]], [['de', 45], ['86', 46, 48, Y], ['años…', 49, 49, Y]],
+  [['y', 50], ['lo', 51], ['abre', 52, 52, O], ['con', 53]], [['2', 54, 54, Y], ['dedos.', 55, 55, Y]],
+  [['Sígueme', 56], ['para', 57], ['más', 58], ['datos', 59, 59, Y], ['raros.', 60, 60, Y]],
+], i => i === 0 ? 0 : ws(i));
+const capEl = document.getElementById('cap');
+
+// ============================================================ MATERIALS ============================================================
+const CREAM = M('#fff1dc'), DARK = M('#2b2540'), YEL = M('#ffc928'), RED = M('#e8303a'), WHITE = M('#ffffff'), GOLD = M('#ffc928', {g: 1, m: 0.45, r: 0.3});
+const PICK = M('#4f8f2a'), PICK2 = M('#6fb43c'), DILL = M('#2f6b2a'), PEPPER = M('#3a2a22');
+const LIDM = M('#2e8b3a', {g: 1, m: 0.35, r: 0.3}), LIDM2 = M('#46a852', {g: 1, m: 0.3, r: 0.3}), LIDD = M('#1f6a2a', {g: 1, m: 0.3, r: 0.35});
+const GLASS = new THREE.MeshStandardMaterial({color: '#e6fff0', transparent: true, opacity: 0.3, roughness: 0.12, depthWrite: false});
+const BRINE = new THREE.MeshStandardMaterial({color: '#d6e46a', transparent: true, opacity: 0.4, roughness: 0.3, depthWrite: false});
+const HILITE = new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide});
+
+// ============================================================ THE JAR (origin at the bottom centre, label faces +z) ============================================================
+const JR = 0.16, JH = 0.36, LIDH = 0.075, JARH = JH + LIDH;
+const LABELT = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#ffe7a3'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f7d32'; g.fillRect(0, 0, w, 30); g.fillRect(0, h - 30, w, 30);
+  g.fillStyle = '#e8303a'; g.fillRect(0, 30, w, 8); g.fillRect(0, h - 38, w, 8);
+  g.fillStyle = '#1f5f2a'; g.font = '800 70px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PEPINILLOS', w / 2, h / 2 + 2);
+  g.font = '800 26px B'; g.fillStyle = '#e8303a'; g.fillText('★ EN VINAGRE ★', w / 2, h / 2 + 58); g.fillText('DE LA ABUELA', w / 2, h / 2 - 54);
+  [w / 2 - 330, w / 2 + 330].forEach((x, i) => { g.save(); g.translate(x, h / 2); g.rotate(i ? 0.5 : -0.5); g.fillStyle = '#4f8f2a'; g.beginPath(); g.ellipse(0, 0, 72, 26, 0, 0, 7); g.fill();
+    g.fillStyle = '#7cc04a'; for (let k = -2; k <= 2; k++) { g.beginPath(); g.arc(k * 24, -8 + (k % 2) * 12, 6, 0, 7); g.fill(); } g.restore(); }); });
+function pickleMesh(parent, len = 0.19, r = 0.042) { const g = grp(parent); const c = mesh(new THREE.CapsuleGeometry(r, len, 6, 12), PICK, 0, 0, 0, g); c.scale.set(1, 1, 0.92);
+  for (let i = 0; i < 7; i++) { const a = i * 2.4, y = (rnd(i + 3) - 0.5) * len; sph(r * 0.26, PICK2, Math.cos(a) * r * 0.92, y, Math.sin(a) * r * 0.85, g, 1, 1, 1, 8); } g.body = c; return g; }
+function makeJar(parent = scene) {
+  const g = grp(parent);
+  const prof = [[0.001, 0], [JR * 0.9, 0], [JR, 0.025], [JR, JH - 0.06], [JR * 0.94, JH - 0.025], [JR * 0.8, JH - 0.008], [JR * 0.8, JH]].map(([r, y]) => new THREE.Vector2(r, y));
+  const gl = mesh(new THREE.LatheGeometry(prof, 40), GLASS, 0, 0, 0, g); gl.castShadow = false; gl.renderOrder = 3;
+  const br = cyl(JR * 0.95, JR * 0.95, JH - 0.085, BRINE, 0, (JH - 0.085) / 2 + 0.01, 0, g, 30); br.castShadow = false; br.renderOrder = 2;
+  for (let i = 0; i < 6; i++) { const a = i / 5 * Math.PI * 2 + 0.4, r = i === 5 ? 0 : JR * 0.56; const p = pickleMesh(g, 0.19, 0.043); p.position.set(Math.cos(a) * r, 0.155, Math.sin(a) * r * 0.9); p.rotation.set(osc(i, 1, 0.12), i, osc(i, 2, 0.14)); }
+  tube([JR * 0.3, 0.02, -JR * 0.4], [JR * 0.45, JH - 0.08, -JR * 0.2], 0.006, DILL, g); tube([-JR * 0.5, 0.03, JR * 0.2], [-JR * 0.35, JH - 0.1, JR * 0.45], 0.006, DILL, g);
+  for (let i = 0; i < 6; i++) sph(0.012, PEPPER, (rnd(i) - 0.5) * JR * 1.4, 0.02 + rnd(i + 2) * 0.03, (rnd(i + 5) - 0.5) * JR * 1.2, g, 1, 1, 1, 8);
+  sph(0.03, M('#fff4e0'), JR * 0.55, 0.04, JR * 0.35, g, 1, 1.2, 1, 10);
+  const lab = mesh(new THREE.CylinderGeometry(JR + 0.004, JR + 0.004, 0.17, 48, 1, true, Math.PI, Math.PI * 2), new THREE.MeshStandardMaterial({map: LABELT, roughness: 1}), 0, 0.165, 0, g); lab.castShadow = false;
+  const hl = mesh(new THREE.CylinderGeometry(JR + 0.007, JR + 0.007, JH * 0.78, 10, 1, true, -0.95, 0.26), HILITE, 0, JH * 0.46, 0, g); hl.castShadow = false; hl.renderOrder = 4;
+  const hl2 = mesh(new THREE.CylinderGeometry(JR + 0.007, JR + 0.007, JH * 0.5, 6, 1, true, 0.75, 0.1), HILITE, 0, JH * 0.55, 0, g); hl2.castShadow = false; hl2.renderOrder = 4;
+  const lid = grp(g); lid.position.y = JH - 0.004;
+  cyl(JR * 0.86, JR * 0.86, LIDH, LIDM, 0, LIDH / 2, 0, lid, 44);
+  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2; const r = box(0.012, LIDH * 0.78, 0.012, LIDD, Math.sin(a) * JR * 0.865, LIDH / 2, Math.cos(a) * JR * 0.865, lid, 0); r.rotation.y = a; r.castShadow = false; }
+  cyl(JR * 0.7, JR * 0.72, 0.008, LIDM2, 0, LIDH + 0.003, 0, lid, 36);
+  const ring = mesh(new THREE.TorusGeometry(JR * 0.6, 0.006, 6, 36), LIDD, 0, LIDH + 0.008, 0, lid); ring.rotation.x = Math.PI / 2;
+  g.lid = lid; return g;
+}
+const JAR = makeJar();
+const LID2 = JAR.lid.clone(); scene.add(LID2);   // the lid once it is off (in grandma's fingers, then on the table)
+function jarFace(J, off = 0) { J.rotation.y = Math.atan2(camera.position.x - J.position.x, camera.position.z - J.position.z) + off; }
+const lidTop = J => { J.updateMatrixWorld(true); return J.lid.localToWorld(v3(0, LIDH, 0)); };
+const lidRim = J => { J.updateMatrixWorld(true); return J.lid.localToWorld(v3(-JR * 0.62, LIDH * 0.9, JR * 0.5)); };
+// mini jars for the kitchen shelf
+function miniJar(parent, x, y, z, s = 0.55, lidC = LIDM) { const g = grp(parent); g.position.set(x, y, z); g.scale.setScalar(s); const gl = cyl(JR, JR, JH - 0.02, GLASS, 0, (JH - 0.02) / 2, 0, g, 20); gl.castShadow = false; gl.renderOrder = 3;
+  const p = pickleMesh(g, 0.18, 0.05); p.position.set(0, 0.16, 0); const p2 = pickleMesh(g, 0.16, 0.045); p2.position.set(0.06, 0.15, 0.03); p2.rotation.z = 0.3; cyl(JR * 0.86, JR * 0.86, LIDH, lidC, 0, JH + 0.02, 0, g, 24); return g; }
+
+// ============================================================ KITCHEN (coral flowers, green checker floor, real window) ============================================================
+const KS = 1.45, RX = 3 * KS, RZB = -2.5 * KS, RH = 3 * KS, FRONT = 1.2;
+const KIT = grp(); const KSC = grp(KIT); KSC.scale.setScalar(KS);
+const KWALL = pat.flowers('#c9472f', '#e86a4c', '#ffd95e', {r: 0.06}), KWT = 0.85;
+KSC.add(K.room({w: 6, d: 5, h: 3, wall: KWALL, wallTile: KWT, floor: pat.checker('#fff1dc', '#3f9b5a'), floorTile: 0.9, skirt: '#fff4e6', front: FRONT, back: false, ceiling: '#f6c3b6'}));
+const WX = 1.3, WW = 2.1, WY0 = 1.6, WY1 = 3.4;   // window in world units (centre x, width, sill, top)
+{ const t = 0.14, w = 6, h = 3, sh = new THREE.Shape(); sh.moveTo(-w / 2 - t, 0); sh.lineTo(w / 2 + t, 0); sh.lineTo(w / 2 + t, h); sh.lineTo(-w / 2 - t, h); sh.closePath();
+  const x0 = (WX - WW / 2) / KS, x1 = (WX + WW / 2) / KS, y0 = WY0 / KS, y1 = WY1 / KS; const hp = new THREE.Path(); hp.moveTo(x0, y0); hp.lineTo(x1, y0); hp.lineTo(x1, y1); hp.lineTo(x0, y1); hp.closePath(); sh.holes.push(hp);
+  const tex = KWALL.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1 / KWT, 1 / KWT);
+  const m = mesh(new THREE.ExtrudeGeometry(sh, {depth: t, bevelEnabled: false}), [new THREE.MeshStandardMaterial({map: tex, roughness: 1}), M('#a83a28')], 0, 0, -2.5 - t, KSC); m.castShadow = false;
+  box(6, 0.14, 0.03, M('#fff4e6'), 0, 0.07, -2.5 + 0.015, KSC, 0); box(6, 0.1, 0.06, M('#fff4e6'), 0, 2.95, -2.5 + 0.03, KSC, 0);
+  const fm = M('#fff4e6'), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ww = x1 - x0, hh = y1 - y0;
+  [-1, 1].forEach(s => box(0.08, hh + 0.16, 0.2, fm, cx + s * (ww / 2 + 0.04), cy, -2.5 - 0.04, KSC, 0.01)); box(ww + 0.24, 0.08, 0.2, fm, cx, y1 + 0.04, -2.5 - 0.04, KSC, 0.01);
+  box(ww + 0.3, 0.06, 0.26, fm, cx, y0 - 0.03, -2.5 + 0.03, KSC, 0.01);
+  const ging = texM(pat.checker('#3f9b5a', '#fff1dc'), 3, 5); [-1, 1].forEach(s => { const c = box(0.34, hh + 0.2, 0.06, ging, cx + s * (ww / 2 + 0.26), cy - 0.05, -2.5 + 0.08, KSC, 0.03); });
+  tube([cx - ww / 2 - 0.5, y1 + 0.14, -2.5 + 0.08], [cx + ww / 2 + 0.5, y1 + 0.14, -2.5 + 0.08], 0.018, M('#ffc928'), KSC); }
+const KCOUNT = kitAdd(K.counter({w: 2.1, body: '#3f9b5a', top: '#fff1dc', handle: '#ffc928', sink: 0.0}), KIT, WX, 0, RZB + 0.62 * KS / 2, 0, KS);
+kitAdd(K.counter({w: 1.2, body: '#3f9b5a', top: '#fff1dc', handle: '#ffc928', hob: 0.0, uppers: true}), KIT, -2.17, 0, RZB + 0.62 * KS / 2, 0, KS);
+kitAdd(K.fridge({color: '#ffd23f', handle: '#fff4e6'}), KIT, -3.62, 0, RZB + 0.5, 0, KS);
+const KDOOR = kitAdd(K.door({color: '#2f6fd6', frame: '#fff4e6', hall: '#ffb36b', glow: true, hinge: 'right'}), KIT, RX - 0.02, 0, -1.25, -Math.PI / 2, KS);
+const TX = -0.95, TZ = -0.25, TABY = 0.75 * KS + 0.02;
+kitAdd(K.table({w: 1.25, d: 0.85, top: '#c98f5a', cloth: pat.checker('#fff1dc', '#e8304a')}), KIT, TX, 0, TZ, 0, KS);
+kitAdd(K.chair({color: '#ffd23f'}), KIT, TX - 1.15, 0, TZ, Math.PI / 2, KS); kitAdd(K.chair({color: '#ffd23f'}), KIT, TX, 0, TZ - 0.95, 0, KS);
+kitAdd(K.ceilingLamp({shade: '#3f9b5a'}), KIT, TX, RH, TZ, 0, KS);
+kitAdd(K.rug({w: 2.3, d: 1.6, color: '#ffd23f', border: '#3f9b5a'}), KIT, TX, 0, TZ + 0.2, 0, KS);
+kitAdd(K.clock({r: 0.22, rim: '#3f9b5a'}), KIT, -RX + 0.02, 3.15, -2.0, Math.PI / 2, KS);
+kitAdd(K.picture({w: 0.6, h: 0.75, frame: '#ffc928', art: 'sun'}), KIT, RX - 0.02, 2.65, 0.75, -Math.PI / 2, KS);
+kitAdd(K.plant({h: 1.2, pot: '#ffd23f'}), KIT, 3.65, 0, 1.6, 0, KS);
+kitAdd(K.plant({h: 0.9, pot: '#e8304a'}), KIT, -3.75, 0, 0.9, 0, KS);
+{ const sh = grp(KIT); sh.position.set(-RX + 0.02, 2.25, -0.35); sh.rotation.y = Math.PI / 2; box(1.5, 0.05, 0.3, M('#c98f5a'), 0, 0, 0.15, sh, 0.01);
+  [-0.55, -0.18, 0.2, 0.56].forEach((x, i) => miniJar(sh, x, 0.025, 0.15, 0.5 + rnd(i) * 0.15, i % 2 ? LIDM : M('#e8303a', {g: 1, m: 0.3, r: 0.35}))); }
+{ const m = K.mug({color: '#2fb3a8', s: 1.4}); kitAdd(m, KIT, 0.55, 0.9 * KS, RZB + 0.35, 0.5); const v = K.vase({h: 0.36, color: '#ffc928'}); kitAdd(v, KIT, 2.15, 0.9 * KS, RZB + 0.32); }
+// back yard behind the window
+const YARD = grp(KIT);
+{ const gr = plane(80, 40, M('#7cc96a'), 0, 0.0, -23.8, YARD); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true;
+  kitAdd(K.fence({w: 16, h: 1.0, color: '#fff4e6'}), YARD, 1.5, 0, -10.5); kitAdd(K.tree({h: 5.2}), YARD, -3.5, 0, -13); kitAdd(K.tree({h: 4.4}), YARD, 6.0, 0, -12);
+  kitAdd(K.bush({r: 0.7}), YARD, 3.8, 0, -9.6); kitAdd(K.bush({r: 0.6}), YARD, -1.5, 0, -9.4);
+  [[-6, 11, 1.5], [5, 13, 1.8], [0, 15, 1.3]].forEach(([x, y, s]) => kitAdd(K.cloud({s}), YARD, x, y, -30)); }
+
+// ============================================================ CIRCUS RING at x = -60 ============================================================
+const CX = -60, CZ = -2; const CIR = grp(); CIR.position.set(CX, 0, CZ);
+{ const sand = mesh(new THREE.CircleGeometry(26, 64), texM(pat.dots('#e8b064', '#dda152', {r: 0.07}), 22, 22), 0, 0, 0, CIR); sand.rotation.x = -Math.PI / 2; sand.castShadow = false; sand.receiveShadow = true;
+  const inner = mesh(new THREE.CircleGeometry(6.5, 64), texM(pat.dots('#f4c983', '#ebb96c', {r: 0.06}), 6, 6), 0, 0.012, 0, CIR); inner.rotation.x = -Math.PI / 2; inner.castShadow = false; inner.receiveShadow = true;
+  const st = pat.stripes('#e8304a', '#fff1dc', {n: 2}); const curb = mesh(new THREE.CylinderGeometry(6.6, 6.6, 0.6, 80, 1, true), texM(st, 26, 1), 0, 0.3, 0, CIR); curb.material.side = THREE.DoubleSide;
+  const top = mesh(new THREE.TorusGeometry(6.6, 0.16, 8, 80), YEL, 0, 0.6, 0, CIR); top.rotation.x = Math.PI / 2;
+  const tw = mesh(new THREE.CylinderGeometry(22, 22, 14, 64, 1, true), texM(pat.stripes('#c8283e', '#fff1dc', {n: 2}), 30, 1), 0, 7, -3, CIR); tw.material.side = THREE.BackSide; tw.castShadow = false;
+  const rf = mesh(new THREE.ConeGeometry(22, 9, 64, 1, true), texM(pat.stripes('#c8283e', '#ffe08a', {n: 2}), 30, 1), 0, 18.5, -3, CIR); rf.material.side = THREE.BackSide; rf.castShadow = false;
+  // bleachers along the back of the tent
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 26; i++) { const a = -1.15 + i / 25 * 2.3, R = 13.5 + r * 1.5; const s = box(1.0, 0.45 + r * 0.9, 1.3, M(['#263a7a', '#2fb3a8', '#ffc928', '#8e5bd6'][(i + r) % 4]), Math.sin(a) * R, (0.45 + r * 0.9) / 2, -3 - Math.cos(a) * R, CIR, 0.05); s.rotation.y = -a; s.castShadow = false; }
+  [-8, 8].forEach(x => { const p = cyl(0.28, 0.32, 20, texM(pat.stripes('#e8304a', '#ffc928', {n: 2, horizontal: true}), 1, 10), x, 10, -7, CIR, 16); });
+  for (let s = 0; s < 3; s++) for (let i = 0; i < 18; i++) { const k = i / 17, x = lerp(-8, 8, k), y = 12.5 - s * 1.6 - Math.sin(k * Math.PI) * 2.2, z = -7 + s * 2.2;
+    const f = mesh(new THREE.ConeGeometry(0.28, 0.6, 3), M(['#ffc928', '#2fb3a8', '#ff5d7a', '#8e5bd6'][(i + s) % 4]), x, y - 0.32, z, CIR); f.rotation.set(Math.PI, 0, 0); f.scale.z = 0.25; f.castShadow = false; }
+  [[-5, 4], [5, 4]].forEach(([x, z]) => { const c = mesh(new THREE.ConeGeometry(3.2, 17, 24, 1, true), new THREE.MeshBasicMaterial({color: '#fff3c4', transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide}), x * 0.6, 8.5, z * 0.3 - 1, CIR); c.castShadow = false; c.rotation.z = x > 0 ? -0.25 : 0.25; }); }
+// the drum pedestal (the jar sits on it)
+const DRUMH = 1.0;
+{ const zz = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#e8304a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffc928'; g.beginPath(); g.moveTo(0, h); for (let i = 0; i <= 16; i++) g.lineTo(i * w / 16, i % 2 ? 22 : h - 22); g.lineTo(w, h); g.fill(); });
+  zz.wrapS = THREE.RepeatWrapping; zz.repeat.set(3, 1); cyl(0.78, 0.78, DRUMH - 0.1, new THREE.MeshStandardMaterial({map: zz, roughness: 1}), 0, (DRUMH - 0.1) / 2 + 0.05, 0, CIR, 40);
+  cyl(0.84, 0.84, 0.08, M('#263a7a'), 0, 0.04, 0, CIR, 40); cyl(0.84, 0.84, 0.08, M('#263a7a'), 0, DRUMH - 0.04, 0, CIR, 40); cyl(0.76, 0.76, 0.02, CREAM, 0, DRUMH + 0.005, 0, CIR, 40); }
+// peanut bucket
+{ const b = grp(CIR); b.position.set(-3.2, 0, 1.6); cyl(0.32, 0.26, 0.5, M('#2fb3a8'), 0, 0.25, 0, b, 18); for (let i = 0; i < 14; i++) sph(0.06, M('#d9a15c'), (rnd(i) - 0.5) * 0.4, 0.5 + rnd(i + 1) * 0.08, (rnd(i + 2) - 0.5) * 0.4, b, 1.4, 0.8, 0.8, 8); }
+
+// ============================================================ ELEPHANT (cartoon, lib/face.js face) ============================================================
+const ESK = M('#8f9bd2'), ESK2 = M('#7480bb'), EPINK = M('#f6a5bb'), ENAIL = M('#fff4e0'), ETUSK = M('#fffaf0');
+function makeElephant() {
+  const root = grp(); const hip = grp(root); hip.position.set(0, 1.35, -1.15); const body = grp(hip); body.position.set(0, -1.35, 1.15);
+  sph(1, ESK, 0, 2.3, 0, body, 1.25, 1.12, 1.75, 30);
+  { const bl = mesh(new THREE.SphereGeometry(1.02, 30, 12, 0, Math.PI * 2, 0, Math.PI * 0.3), M('#e8304a'), 0, 2.3, 0, body); bl.scale.set(1.25, 1.12, 1.75);
+    const tr = mesh(new THREE.TorusGeometry(1.02 * Math.sin(Math.PI * 0.3), 0.055, 8, 40), YEL, 0, 2.3 + 1.12 * 1.02 * Math.cos(Math.PI * 0.3), 0, body); tr.rotation.x = Math.PI / 2; tr.scale.set(1.25, 1.75, 1);
+    [-1, 1].forEach(s => { const st = mesh(new THREE.CircleGeometry(0.2, 5), YEL, s * 0.78, 3.12, 0, body); st.rotation.set(0, s * Math.PI / 2, 0); st.rotation.x = -0.6 * 0; st.castShadow = false; }); }
+  const legs = [[-0.7, 1.0], [0.7, 1.0], [-0.7, -1.0], [0.7, -1.0]].map(([x, z]) => { const p = grp(body); p.position.set(x, 1.7, z);
+    cyl(0.42, 0.47, 1.72, ESK, 0, -0.86, 0, p, 18); cyl(0.49, 0.49, 0.06, ESK2, 0, -1.69, 0, p, 18);
+    [-0.22, 0, 0.22].forEach(dx => sph(0.1, ENAIL, dx, -1.6, 0.4, p, 1, 0.8, 0.6, 10)); return p; });
+  const tail = grp(body); tail.position.set(0, 2.25, -1.72); cyl(0.05, 0.06, 0.9, ESK, 0, -0.45, 0, tail, 8); sph(0.1, M('#5a6290'), 0, -0.92, 0, tail, 1, 1.4, 1, 10);
+  const neck = grp(body); neck.position.set(0, 2.75, 1.35); const head = grp(neck);
+  sph(0.98, ESK, 0, 0.3, 0.6, head, 1, 0.96, 0.95, 32);
+  const ears = [-1, 1].map(s => { const e = grp(head); e.position.set(s * 0.98, 0.4, 0.32); sph(1, ESK, 0, 0, 0, e, 0.86, 0.98, 0.13, 24); sph(1, EPINK, s * 0.04, -0.04, 0.07, e, 0.66, 0.76, 0.09, 22); return e; });
+  const trunk = []; const base = grp(head); base.position.set(0, 0.12, 1.42); let par = base;
+  for (let i = 0; i < 9; i++) { const r0 = 0.3 - i * 0.019, r1 = r0 - 0.019, Ls = 0.3; const s = grp(par); if (i) s.position.y = -Ls;
+    cyl(r1, r0, Ls + 0.05, ESK, 0, -Ls / 2, 0, s, 16); const ring = mesh(new THREE.TorusGeometry(r0 - 0.012, 0.014, 6, 18), ESK2, 0, -Ls * 0.35, 0, s); ring.rotation.x = Math.PI / 2; ring.castShadow = false; trunk.push(s); par = s; }
+  { const tip = grp(par); tip.position.y = -0.31; cyl(0.135, 0.135, 0.05, ESK2, 0, 0, 0, tip, 16); [-1, 1].forEach(s => sph(0.035, DARK, s * 0.05, -0.028, 0, tip, 1, 0.4, 1, 8)); }
+  [-1, 1].forEach(s => { const tk = mesh(new THREE.ConeGeometry(0.075, 0.45, 12), ETUSK, s * 0.38, -0.2, 1.25, head); tk.rotation.set(Math.PI / 2 + 0.55, 0, -s * 0.25); });
+  const face = makeFace(head, {pos: [0, 0.62, 1.47], R: [0.98, 2.4], s: 2.0, lid: 0x8f9bd2, brow: 0x3a4278, iris: 0x3a2a20, gap: 0.17, eye: 0.11, mouthY: -0.34, mouthW: 0.17, lift: 0.06, seed: 21});
+  const fez = grp(head); fez.position.set(0.28, 1.17, 0.4); fez.rotation.z = -0.3; cyl(0.22, 0.28, 0.32, M('#e8304a'), 0, 0.16, 0, fez, 18); cyl(0.225, 0.225, 0.03, YEL, 0, 0.33, 0, fez, 18);
+  tube([0, 0.33, 0], [0.24, 0.12, 0.05], 0.012, YEL, fez); sph(0.05, YEL, 0.25, 0.1, 0.05, fez, 1, 1.4, 1, 8);
+  return {root, hip, body, legs, tail, neck, head, ears, trunk, face, fez};
+}
+const ELE = makeElephant();
+function trunkPose(t, mode = 'hang') { let b, e, w;
+  if (mode === 'up') { b = -2.35; e = 0.17; w = 0.05; } else if (mode === 'curl') { b = -1.3; e = -0.34; w = 0.04; } else if (mode === 'side') { b = -0.5; e = -0.12; w = 0.1; } else { b = -0.12; e = -0.07; w = 0.07; }
+  ELE.trunk.forEach((s, i) => s.rotation.set(i ? e + w * Math.sin(t * 4 - i * 0.6) : b + w * Math.sin(t * 3), 0, i ? 0.035 * Math.sin(t * 3 + i) : 0)); }
+function elePose(t, {sit = 0, walk = 0, trunk = 'hang', flap = 1, nx = 0, ny = 0, imp = 0} = {}) { const E = ELE; E.root.visible = true;
+  E.hip.rotation.set(-1.08 * sit, 0, 0); E.hip.scale.set(1 + 0.07 * imp, 1 - 0.14 * imp, 1 + 0.07 * imp);
+  E.legs.forEach((l, i) => { const fr = i < 2, sd = i % 2 ? 1 : -1, ph = (i === 0 || i === 3) ? 0 : Math.PI, w = walk * 0.32 * Math.sin(t * 5.5 + ph), dang = 0.14 * Math.sin(t * 6 + i * 1.3) * sit;
+    l.rotation.set(fr ? lerp(w, 0.62, sit) + dang : lerp(-w, -0.72, sit) + dang, 0, sd * 0.12 * sit); });
+  E.neck.rotation.set(0.82 * sit + nx, ny, 0); E.ears.forEach((e, i) => { const s = i ? 1 : -1; e.rotation.y = -s * (0.3 + 0.16 * Math.sin(t * 5 * flap + i * 0.8)); });
+  E.tail.rotation.set(0.35 + 0.9 * sit, 0, 0.35 * Math.sin(t * 4)); trunkPose(t, trunk); }
+function eleFace(t, e, k = 1, b = 'neutral', {look = null, at = null, tw = null} = {}) { const f = ELE.face; f.set(e, k, b); if (tw) f.tweak(tw); if (at) f.lookAt(at); else if (look) f.look(look[0], look[1]); f.anim(t, {seed: 21}); }
+function eleSitOn(p, ry, lift = 0) { const off = v3(0, 1.35, -1.15).applyAxisAngle(v3(0, 1, 0), ry); ELE.root.position.copy(p).sub(off).add(v3(0, lift + 0.02, 0)); ELE.root.rotation.set(0, ry, 0); }
+
+// ============================================================ OPEN-PIT MINE at x = +80 + the haul truck ============================================================
+const MX = 80, MJZ = 6; const MIN = grp(); MIN.position.set(MX, 0, 0);
+{ const g = mesh(new THREE.CircleGeometry(150, 48), texM(pat.dots('#dca35e', '#d3974f', {r: 0.05}), 90, 90), 0, 0, 0, MIN); g.rotation.x = -Math.PI / 2; g.castShadow = false; g.receiveShadow = true;
+  const rt = pat.custom(256, 256, (c, w) => { c.fillStyle = '#e9bd7e'; c.fillRect(0, 0, w, w); c.fillStyle = '#d6a466'; c.fillRect(w * 0.12, 0, w * 0.2, w); c.fillRect(w * 0.68, 0, w * 0.2, w); c.fillStyle = '#c99556'; for (let i = 0; i < 8; i++) c.fillRect(w * 0.12, i * 32, w * 0.2, 6); });
+  const road = plane(13, 160, texM(rt, 1, 14), 3.45, 0.01, -40, MIN); road.rotation.x = -Math.PI / 2; road.receiveShadow = true;
+  for (let i = 0; i < 6; i++) { const R = 46 + i * 13, cols = ['#c98a4a', '#e0a866', '#b87840', '#d99a58', '#c4844a', '#e3ad6c'];
+    const strata = pat.stripes(cols[i], cols[(i + 2) % 6], {n: 3, horizontal: true, ratio: 0.3}); const wall = mesh(new THREE.CylinderGeometry(R, R, 7.2, 72, 1, true), texM(strata, 24, 1), 0, 3.6 + i * 7, -20, MIN); wall.material.side = THREE.BackSide; wall.castShadow = false;
+    const ledge = mesh(new THREE.RingGeometry(R, R + 13, 72), M('#e8b878'), 0, 7.2 * (i + 1), -20, MIN); ledge.rotation.x = -Math.PI / 2; ledge.castShadow = false; }
+  for (let i = 0; i < 16; i++) { const r = mesh(new THREE.DodecahedronGeometry(0.4 + rnd(i) * 0.9), M(['#b87840', '#c98a4a', '#9c6436'][i % 3]), (rnd(i + 1) - 0.5) * 40 + (rnd(i + 1) > 0.5 ? 14 : -10), 0.3, -rnd(i + 2) * 40 + 10, MIN); r.rotation.set(i, i * 2, 0); }
+  for (let i = 0; i < 5; i++) { const c = grp(MIN); c.position.set(-4.0, 0, 10 - i * 4.5); cyl(0.05, 0.3, 0.8, M('#ff8a1d'), 0, 0.4, 0, c, 14); cyl(0.17, 0.2, 0.14, WHITE, 0, 0.45, 0, c, 14); box(0.62, 0.05, 0.62, M('#ff8a1d'), 0, 0.025, 0, c, 0.01); }
+  [[-30, 55, -160, 5], [25, 62, -170, 6], [60, 50, -150, 4]].forEach(([x, y, z, s]) => kitAdd(K.cloud({s}), MIN, x, y, z)); }
+const TR = 2.15, TW = 1.4, TYRES = [[-3.45, 3.8], [3.45, 3.8], [-2.7, -3.4], [-4.15, -3.4], [2.7, -3.4], [4.15, -3.4]];
+const TYM = M('#433b5c'), TYM2 = M('#342e4a'), HUBM = M('#ffd23f'), HUBM2 = M('#e8a81c');
+function makeTyre(parent, x, z) { const g = grp(parent); g.position.set(x, TR, z); const sp = grp(g);
+  cyl(TR - 0.12, TR - 0.12, TW, TYM, 0, 0, 0, sp, 40).rotation.z = Math.PI / 2;
+  for (let i = 0; i < 20; i++) for (let s = 0; s < 2; s++) { const a = (i + s * 0.5) / 20 * Math.PI * 2; const b = box(TW * 0.5, 0.3, 0.55, TYM2, (s ? 1 : -1) * TW * 0.25, Math.cos(a) * (TR - 0.12), Math.sin(a) * (TR - 0.12), sp, 0.06); b.rotation.x = a; }
+  [-1, 1].forEach(s => { const h = cyl(1.08, 1.08, 0.08, HUBM, s * (TW / 2 + 0.01), 0, 0, sp, 28); h.rotation.z = Math.PI / 2; const h2 = cyl(0.45, 0.5, 0.18, HUBM2, s * (TW / 2 + 0.06), 0, 0, sp, 18); h2.rotation.z = Math.PI / 2;
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; sph(0.06, DARK, s * (TW / 2 + 0.07), Math.cos(a) * 0.78, Math.sin(a) * 0.78, sp, 1, 1, 1, 8); } });
+  return {g, sp}; }
+function makeTruck() { const T = grp(); const body = grp(T); const Yb = M('#ffc928'), Y2 = M('#f5b014'), D = DARK;
+  const tyres = TYRES.map(([x, z]) => makeTyre(T, x, z));
+  box(3.6, 1.2, 11.8, D, 0, 2.5, 0.2, body, 0.05); [3.8, -3.4].forEach(z => { const a = cyl(0.35, 0.35, 8.8, D, 0, TR, z, body, 12); a.rotation.z = Math.PI / 2; });
+  box(4.4, 2.7, 2.6, Yb, 0, 3.75, 5.35, body, 0.14); box(3.7, 2.2, 0.1, D, 0, 3.75, 6.67, body, 0.03); for (let i = 0; i < 7; i++) box(3.5, 0.09, 0.08, M('#5a5470'), 0, 2.88 + i * 0.29, 6.73, body, 0.02);
+  box(7.4, 0.6, 0.6, Y2, 0, 1.75, 7.0, body, 0.08); [-1, 1].forEach(s => box(2.3, 0.32, 5.0, Yb, s * 3.45, 4.6, 4.0, body, 0.1));
+  box(9.6, 0.28, 2.9, Yb, 0, 5.0, 5.45, body, 0.05);
+  for (let i = 0; i < 9; i++) tube([-4.6 + i * 1.15, 5.1, 6.82], [-4.6 + i * 1.15, 6.1, 6.82], 0.04, D, body); tube([-4.7, 6.1, 6.82], [4.7, 6.1, 6.82], 0.05, D, body);
+  for (let i = 0; i < 9; i++) box(1.0, 0.08, 0.45, D, 4.1 - i * 0.12, 0.7 + i * 0.5, 7.25 - i * 0.05, body, 0.01);
+  tube([4.7, 0.5, 7.5], [3.6, 5.1, 7.1], 0.04, D, body);
+  [-3.4, -2.6, 2.6, 3.4].forEach(x => { box(0.5, 0.35, 0.1, glow('#fff6d0'), x, 4.75, 6.92, body, 0.04); });
+  const CAB = grp(body); CAB.position.set(-3.0, 5.14, 5.25); const cw = 2.5, ch = 2.7, cd = 2.6; CAB.dims = {cw, ch, cd};
+  box(cw, 0.12, cd, Yb, 0, 0.06, 0, CAB, 0.03); box(cw + 0.25, 0.2, cd + 0.25, Yb, 0, ch, 0, CAB, 0.06); box(cw, ch, 0.12, Yb, 0, ch / 2, -cd / 2, CAB, 0.03);
+  box(cw, 1.05, 0.12, Yb, 0, 0.52, cd / 2, CAB, 0.03); [-1, 1].forEach(s => box(0.12, 1.05, cd, Yb, s * cw / 2, 0.52, 0, CAB, 0.03));
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => box(0.15, ch - 1.0, 0.15, Yb, sx * (cw / 2 - 0.07), 1.0 + (ch - 1.0) / 2, sz * (cd / 2 - 0.07), CAB, 0.03));
+  const cg = new THREE.MeshStandardMaterial({color: '#bfe9ff', transparent: true, opacity: 0.12, roughness: 0.1, depthWrite: false}); plane(cw - 0.25, ch - 1.15, cg, 0, 1.6, cd / 2 + 0.01, CAB);
+  box(0.7, 0.18, 0.7, M('#3a3350'), 0, 0.7, -0.55, CAB, 0.05); box(0.7, 0.9, 0.14, M('#3a3350'), 0, 1.2, -0.95, CAB, 0.05);
+  CAB.wheel = mesh(new THREE.TorusGeometry(0.28, 0.035, 8, 24), D, 0, 1.22, 0.5, CAB); CAB.wheel.rotation.x = -1.15; tube([0, 1.0, 0.75], [0, 1.2, 0.55], 0.04, D, CAB);
+  box(cw - 0.3, 0.18, 0.5, M('#3a3350'), 0, 1.08, cd / 2 - 0.3, CAB, 0.04); [-0.6, 0.6].forEach(x => box(0.3, 0.12, 0.04, glow(x < 0 ? '#3fe08a' : '#ff5d7a'), x, 1.2, cd / 2 - 0.06, CAB, 0.01));
+  const BED = grp(body); box(9.2, 3.7, 10.2, Y2, 0, 5.75, -1.9, BED, 0.12); box(9.2, 0.3, 3.9, Y2, 0, 8.6, 5.0, BED, 0.06); box(9.2, 4.9, 0.3, Y2, 0, 6.2, 3.15, BED, 0.04);
+  for (let i = 0; i < 6; i++) [-1, 1].forEach(s => box(0.18, 3.6, 0.3, Yb, s * 4.66, 5.75, -6.4 + i * 1.8, BED, 0.04)); [-1, 1].forEach(s => box(0.3, 0.3, 10.2, Yb, s * 4.66, 7.6, -1.9, BED, 0.05));
+  [-1, 1].forEach(s => { const tp = textPlane('600 T', 5.4, 1.7, {col: '#1b1640', stroke: '#fff4e0', size: 210}); tp.position.set(s * 4.79, 5.75, -1.9); tp.rotation.y = s * Math.PI / 2; BED.add(tp); });
+  return {T, body, tyres, CAB, BED}; }
+const TRK = makeTruck();
+const DUSTM = Array.from({length: 14}, () => new THREE.MeshStandardMaterial({color: '#e8c08a', transparent: true, opacity: 0.6, roughness: 1, depthWrite: false}));
+const DUST = DUSTM.map(m => { const s = mesh(new THREE.SphereGeometry(1, 14, 10), m, 0, 0, 0, scene); s.castShadow = false; return s; });
+function dustBurst(p, k, r = 1, n = 14, up = 0.4) { DUST.forEach((d, i) => { d.visible = i < n && k > 0 && k < 1; if (!d.visible) return; const a = i / n * Math.PI * 2 + rnd(i) * 0.4, rr = r * (0.3 + 1.2 * k) * (0.7 + rnd(i + 3) * 0.5);
+  d.position.set(p.x + Math.cos(a) * rr, p.y + up * k * (0.5 + rnd(i + 5)) + 0.1, p.z + Math.sin(a) * rr * 0.8); d.scale.setScalar(r * (0.18 + 0.32 * k) * (0.7 + rnd(i + 7) * 0.6)); DUSTM[i].opacity = 0.75 * (1 - k); }); }
+function dustTrail(t, p, n = 14, spread = 3) { DUST.forEach((d, i) => { d.visible = i < n; if (!d.visible) return; const ph = (t * 1.3 + rnd(i)) % 1; d.position.set(p.x + (rnd(i + 2) - 0.5) * spread * 2.4, 0.6 + ph * 3.2, p.z - ph * 6 - rnd(i + 4) * 2);
+  d.scale.setScalar(0.8 + ph * 2.4); DUSTM[i].opacity = 0.55 * (1 - ph); }); }
+
+// ============================================================ PRESS HALL at x = +160 ============================================================
+const PX = 160, PZ = -4, BEDY = 3.2; const PRS = grp(); PRS.position.set(PX, 0, 0);
+const STEELB = M('#9cb8e0'), NAVY = M('#22345e'), RAMY = M('#ffc928'), CROWN = M('#3b6fd6');
+const HAZ = pat.custom(512, 64, (g, w, h) => { g.fillStyle = '#ffc928'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1a26'; for (let i = -2; i < 18; i++) { g.beginPath(); g.moveTo(i * 40, h); g.lineTo(i * 40 + 20, h); g.lineTo(i * 40 + 44, 0); g.lineTo(i * 40 + 24, 0); g.fill(); } });
+{ const fl = mesh(new THREE.PlaneGeometry(80, 80), texM(pat.tiles('#5d7fb8', '#4a68a0', {n: 2, line: 0.025}), 32, 32), 0, 0, -4, PRS); fl.rotation.x = -Math.PI / 2; fl.castShadow = false; fl.receiveShadow = true;
+  const wt = pat.stripes('#3e5f98', '#4a6da8', {n: 2, ratio: 0.5}); box(80, 36, 0.5, texM(wt, 26, 1), 0, 18, -17, PRS, 0); [-1, 1].forEach(s => { const w = box(0.5, 36, 80, texM(wt, 26, 1), s * 30, 18, -4, PRS, 0); });
+  for (let i = 0; i < 9; i++) box(4.2, 3.0, 0.2, glow('#bfe9ff'), -26 + i * 6.5, 27, -16.7, PRS, 0.02);
+  box(64, 1.4, 1.2, YEL, 0, 30, -4, PRS, 0.05); box(2.4, 1.6, 2.4, YEL, -9, 29, -4, PRS, 0.05);
+  [['#e8304a', 4.5], ['#3fbf6f', 6.2], ['#ffc928', 7.6]].forEach(([c, y]) => tube([-29, y, -16.4], [29, y, -16.4], 0.3, M(c), PRS));
+  // hazard frame on the floor around the press
+  [[0, PZ + 5.2, 13, 0.5], [0, PZ - 5.2, 13, 0.5]].forEach(([x, z, w, d]) => { const s = plane(w, d, texM(HAZ, 6, 1), x, 0.012, z, PRS); s.rotation.x = -Math.PI / 2; });
+  [-1, 1].forEach(s => { const p2 = plane(10.4, 0.5, texM(HAZ, 5, 1), s * 6.5, 0.012, PZ, PRS); p2.rotation.set(-Math.PI / 2, 0, Math.PI / 2); });
+  // the press: bed, columns, crown, cylinders
+  box(9.2, BEDY - 0.2, 6.8, NAVY, 0, (BEDY - 0.2) / 2, PZ, PRS, 0.08); box(8.4, 0.2, 6.0, M('#5d6f96'), 0, BEDY - 0.1, PZ, PRS, 0.02);
+  { const hz = plane(9.2, 0.55, texM(HAZ, 4, 1), 0, BEDY - 0.55, PZ + 3.42, PRS); }
+  [[-3.8, -2.6], [3.8, -2.6], [-3.8, 2.6], [3.8, 2.6]].forEach(([x, z]) => { cyl(0.82, 0.82, 19, STEELB, x, BEDY + 9.5, PZ + z, PRS, 24); cyl(1.05, 1.05, 0.7, NAVY, x, BEDY + 0.35, PZ + z, PRS, 24); cyl(1.05, 1.05, 0.7, NAVY, x, BEDY + 18.6, PZ + z, PRS, 24); });
+  box(10.6, 5.0, 7.6, CROWN, 0, BEDY + 21.5, PZ, PRS, 0.12); { const tp = textPlane('80.000 T', 8.6, 2.6, {col: '#ffffff', stroke: '#1b1640', size: 200}); tp.position.set(0, BEDY + 21.6, PZ + 3.82); PRS.add(tp); }
+  [-2.2, 0, 2.2].forEach(x => cyl(0.85, 0.85, 4.0, NAVY, x, BEDY + 17.0, PZ, PRS, 20)); }
+const RAM = grp(PRS); { box(8.4, 3.2, 6.0, RAMY, 0, 1.6, PZ, RAM, 0.1); const hz = plane(8.4, 0.5, texM(HAZ, 4, 1), 0, 0.3, PZ + 3.02, RAM); box(8.0, 0.25, 5.6, M('#5d6f96'), 0, 0.12, PZ, RAM, 0.02);
+  [[-3.8, -2.6], [3.8, -2.6], [-3.8, 2.6], [3.8, 2.6]].forEach(([x, z]) => cyl(1.1, 1.1, 2.6, M('#e8a81c'), x, 1.6, PZ + z, RAM, 24)); }
+const RODS = [-2.2, 0, 2.2].map(x => { const r = cyl(0.55, 0.55, 1, M('#e6eef8', {g: 1, m: 0.6, r: 0.25}), x, 0, PZ, PRS, 18); return r; });
+const RAMTOP = 11.0, RAMDOWN = BEDY + JARH;
+function ramAt(t) { let y; if (t < S11) y = RAMTOP; else if (t < IMP) y = lerp(RAMTOP, RAMDOWN, Math.pow(clamp((t - S11) / (IMP - S11)), 1.6)); else if (t < S12 + 0.3) y = RAMDOWN + 0.04 * Math.exp(-(t - IMP) * 9) * Math.sin((t - IMP) * 60);
+  else y = RAMDOWN + 0.95 * ease(smooth(S12 + 0.3, S12B, t)); if (t >= S12B) y = RAMDOWN + 0.95;
+  RAM.position.y = y; RODS.forEach(r => { const top = BEDY + 15.0, bot = y + 3.2; r.scale.y = Math.max(0.01, top - bot); r.position.y = (top + bot) / 2; }); return y; }
+const SPARKM = new THREE.MeshBasicMaterial({color: '#ffd23f'}); const SPARK = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.05, 0.34), SPARKM, 90); SPARK.castShadow = false; scene.add(SPARK); SPARK.frustumCulled = false;
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = v3(1, 1, 1), _p = v3(0, 0, 0), _e = new THREE.Euler();
+function sparksAt(t, t0, p, k = 1) { const tt = t - t0; SPARK.visible = tt > 0 && tt < 1.1; if (!SPARK.visible) return; for (let i = 0; i < 90; i++) { const a = rnd(i) * Math.PI * 2, sp = (2.5 + rnd(i + 3) * 5) * k, up = 1 + rnd(i + 5) * 4, life = 0.4 + rnd(i + 7) * 0.7;
+  const u = Math.min(tt, life); _p.set(p.x + Math.cos(a) * sp * u, p.y + up * u - 4.9 * u * u, p.z + Math.sin(a) * sp * u); _e.set(0, -a + Math.PI / 2, 0); _q.setFromEuler(_e); _s.setScalar(tt < life ? 1 - tt / life * 0.6 : 0.001); _m.compose(_p, _q, _s); SPARK.setMatrixAt(i, _m); } SPARK.instanceMatrix.needsUpdate = true; }
+// control booth (the engineer, the big red button)
+const BX = PX + 11, BZ = PZ + 9; const BOOTH = grp();
+{ box(4.6, 0.15, 6.4, M('#2b3a66'), BX, 0.075, BZ, BOOTH, 0.02); const wx = BX - 1.7;
+  box(0.25, 1.05, 6.4, M('#3b6fd6'), wx, 0.6, BZ, BOOTH, 0.03); box(0.3, 0.3, 6.6, M('#ffc928'), wx, 3.75, BZ, BOOTH, 0.03);
+  [-3.1, -1.05, 1.05, 3.1].forEach(z => box(0.22, 2.7, 0.18, M('#ffc928'), wx, 2.4, BZ + z, BOOTH, 0.03));
+  const gm = new THREE.MeshStandardMaterial({color: '#bfe9ff', transparent: true, opacity: 0.1, roughness: 0.1, depthWrite: false}); plane(6.2, 2.6, gm, wx + 0.02, 2.4, BZ, BOOTH, Math.PI / 2);
+  [-1, 1].forEach(s => { box(4.6, 3.9, 0.2, texM(pat.stripes('#4a6da8', '#5677b0', {n: 2}), 4, 1), BX, 1.95, BZ + s * 3.3, BOOTH, 0.02); });
+  { const ps = textPlane('¡PELIGRO!', 1.4, 0.45, {col: '#1b1640', stroke: '#ffc928', size: 150}); ps.position.set(BX + 0.6, 2.9, BZ - 3.18); BOOTH.add(ps); }
+  const con = grp(BOOTH); con.position.set(BX + 0.45, 0, BZ); box(0.9, 1.15, 3.3, NAVY, 0, 0.6, 0, con, 0.05); const pnl = box(1.0, 0.1, 3.4, M('#3a4a7a'), -0.05, 1.22, 0, con, 0.03); pnl.rotation.z = 0.25;
+  [[-1.42, '#7fe3ff'], [-0.72, '#3fe08a']].forEach(([z, c]) => { const s = box(0.05, 0.5, 0.6, glow(c), -0.2, 1.62, z, con, 0.02); s.rotation.z = 0.15; box(0.12, 0.6, 0.7, DARK, -0.15, 1.62, z, con, 0.03).rotation.z = 0.15; });
+  for (let i = 0; i < 8; i++) sph(0.04, glow(['#ff5d7a', '#3fe08a', '#ffd23f', '#7fe3ff'][i % 4]), -0.05, 1.3, -1.4 + i * 0.25, con, 1, 0.5, 1, 8);
+  cyl(0.2, 0.22, 0.12, YEL, -0.05, 1.32, 1.15, con, 20); }
+const BUTTON = grp(BOOTH); BUTTON.position.set(BX + 0.4, 1.4, BZ + 1.15); { const b = mesh(new THREE.SphereGeometry(0.2, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), M('#ff2a3a', {g: 1, r: 0.35}), 0, 0, 0, BUTTON); b.scale.y = 0.75; }
+const ALARM = grp(BOOTH); ALARM.position.set(BX - 0.4, 3.55, BZ - 2.0); cyl(0.12, 0.14, 0.12, DARK, 0, 0, 0, ALARM, 14); const ALB = sph(0.13, glow('#ff3b3b'), 0, 0.12, 0, ALARM, 1, 1, 1, 14);
+
+// ============================================================ PEOPLE (lib/cast.js, built for this video) ============================================================
+const DAD = makeActor(scene, {build: 'chubby', skin: '#f2c3a0', hairStyle: 'short', hair: '#3a2418', brow: '#2a1a10', beard: 'full', top: 'tee', shirt: '#2f6fd6', stripes: '#ffffff', pants: '#c9a46a', shoes: '#5a3a22', belt: '#5a3a22', iris: '#5a3a22', seed: 31});
+const KID = makeActor(scene, {build: 'teen', skin: '#e9b48e', hairStyle: 'curly', hair: '#8a3a1a', top: 'hoodie', shirt: '#ffd23f', detail: '#ffffff', pants: '#2f4a8a', shoes: '#ff5d7a', iris: '#3a7ed8', seed: 32});
+const KEEP = makeActor(scene, {build: 'tall', skin: '#c98d5e', hairStyle: 'short', hair: '#1a1210', beard: 'moustache', top: 'jacket', shirt: '#d8324a', detail: '#ffd23f', pants: '#1f2a5a', shoes: '#1a1a22', belt: '#ffd23f', iris: '#3a2418', seed: 33});
+const DRV = makeActor(scene, {build: 'strong', skin: '#8d5a3c', hairStyle: 'short', hair: '#1a1210', beard: 'goatee', top: 'jacket', shirt: '#ff8a1d', detail: '#f2f6ff', stripes: '#e8f4ff', pants: '#2f4a8a', shoes: '#5a3a22', iris: '#3a2418', seed: 34});
+const ENG = makeActor(scene, {build: 'adult', skin: '#f4c6a4', hairStyle: 'ponytail', hair: '#5a2a1a', lashes: true, top: 'jacket', shirt: '#2fb3a8', detail: '#ffffff', pants: '#2fb3a8', shoes: '#2b2540', glasses: 'square', glassesColor: '#ff5d7a', iris: '#3f9b5a', earrings: '#ffd23f', seed: 35});
+const GRAN = makeActor(scene, {build: 'elder', skin: '#f3c9ad', hairStyle: 'bun', hair: '#ecebf5', brow: '#cfcbe0', lashes: true, glasses: 'round', glassesColor: '#c23fa8', top: 'jacket', shirt: '#b48be0', detail: '#fff4e6', bottom: 'skirt', pants: '#6a3a9a', shoes: '#ff9fc0', shoes2: '#ffffff', earrings: '#ffffff', iris: '#6a4a3a', seed: 36});
+const ALL = [DAD, KID, KEEP, DRV, ENG, GRAN];
+const GS = 0.84;   // grandma is tiny
+const torso = a => a.dims.neckY - a.dims.hipY - 0.06;
+// keeper: top hat + baton
+{ const hr = KEEP.dims.headR, cy = hr * 0.94; const h = grp(KEEP.head); h.position.set(0, cy + hr * 0.78, -0.03); h.rotation.x = -0.12; cyl(hr * 0.98, hr * 0.98, 0.04, DARK, 0, 0, 0, h, 28); cyl(hr * 0.55, hr * 0.58, hr * 0.95, DARK, 0, hr * 0.48, 0, h, 24); cyl(hr * 0.585, hr * 0.585, hr * 0.16, M('#d8324a'), 0, hr * 0.12, 0, h, 24); }
+const BATON = grp(); { cyl(0.025, 0.025, 0.62, M('#fff4e6'), 0, 0.31, 0, BATON, 8); sph(0.05, GOLD, 0, 0.64, 0, BATON, 1, 1, 1, 10); }
+// driver: hard hat
+{ const hr = DRV.dims.headR, cy = hr * 0.94; const h = grp(DRV.head); h.position.set(0, cy + hr * 0.12, -0.01); const hm = M('#ffffff', {g: 1, r: 0.45});
+  mesh(new THREE.SphereGeometry(hr * 1.1, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), hm, 0, 0, 0, h).scale.set(1, 0.92, 1.02); const br = cyl(hr * 1.22, hr * 1.26, 0.04, hm, 0, 0.0, hr * 0.06, h, 28); br.scale.z = 1.08;
+  box(hr * 0.24, hr * 0.14, hr * 2.0, hm, 0, hr * 0.98, 0, h, 0.03); const lb = box(hr * 0.5, hr * 0.22, 0.03, M('#3fbf6f'), 0, hr * 0.5, hr * 1.02, h, 0.02); lb.rotation.x = -0.45; }
+// engineer: headset
+{ const hr = ENG.dims.headR, cy = hr * 0.94; const hs = grp(ENG.head); hs.position.set(0, cy, 0); const band = mesh(new THREE.TorusGeometry(hr * 1.06, 0.03, 8, 28, Math.PI), DARK, 0, 0, -0.02, hs);
+  [-1, 1].forEach(s => { const c = cyl(hr * 0.26, hr * 0.26, 0.12, DARK, s * hr * 1.04, -hr * 0.05, 0, hs, 18); c.rotation.z = Math.PI / 2; });
+  tube([hr * 1.08, -hr * 0.1, 0.05], [hr * 0.55, -hr * 0.6, hr * 0.85], 0.015, DARK, hs); sph(0.045, DARK, hr * 0.5, -hr * 0.62, hr * 0.88, hs, 1, 1, 1, 10); }
+const CLIP = grp(); { box(0.36, 0.48, 0.03, M('#c98f5a'), 0, 0, 0, CLIP, 0.02); box(0.3, 0.38, 0.01, WHITE, 0, -0.02, 0.02, CLIP, 0.005); box(0.14, 0.05, 0.03, GOLD, 0, 0.23, 0.02, CLIP, 0.01); }
+// grandma: chain on her glasses + a pearl brooch
+{ const hr = GRAN.dims.headR, cy = hr * 0.94; const pts = []; for (let i = 0; i <= 24; i++) { const k = i / 24, a = k * Math.PI; pts.push(v3(-Math.cos(a) * hr * 0.98, cy - 0.02 - Math.sin(a) * hr * 1.25, hr * 0.32 + Math.sin(a) * hr * 0.32)); }
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.012, 5), GOLD, 0, 0, 0, GRAN.head).castShadow = false; }
+// the dad: tongue (out when straining) + steam from the ears
+const DSKIN0 = DAD.mats.skin.color.clone(), REDSKIN = new THREE.Color('#f2382e');
+const TONGUE = grp(DAD.head); { const hr = DAD.dims.headR, cy = hr * 0.94; TONGUE.position.set(hr * 0.24, cy - hr * 0.5, hr * 0.86); TONGUE.rotation.set(0.5, 0.3, 0.75); const tg = mesh(new THREE.CapsuleGeometry(0.055, 0.09, 6, 12), M('#ff6f8a'), 0, -0.07, 0, TONGUE); tg.scale.set(1, 1, 0.55); }
+const STEAMM = Array.from({length: 10}, () => new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false}));
+const STEAM = STEAMM.map(m => { const s = mesh(new THREE.SphereGeometry(1, 12, 8), m, 0, 0, 0, scene); s.castShadow = false; return s; });
+function steam(t, k = 1) { const hr = DAD.dims.headR, cy = hr * 0.94; DAD.root.updateMatrixWorld(true); STEAM.forEach((s, i) => { const side = i % 2 ? 1 : -1, ph = (t * 1.9 + Math.floor(i / 2) * 0.2) % 1; s.visible = k > 0.05;
+  if (!s.visible) return; const p = DAD.head.localToWorld(v3(side * hr * (1.08 + 0.7 * ph), cy + hr * (0.05 + 0.9 * ph), -0.05)); s.position.copy(p); s.scale.setScalar((0.05 + 0.16 * ph) * k); STEAMM[i].opacity = 0.85 * (1 - ph) * k; }); }
+// the pickle grandma eats
+const PICKLE = grp(); { const p = pickleMesh(PICKLE, 0.2, 0.05); p.rotation.z = Math.PI / 2; PICKLE.p = p; }
+const CRUMBS = Array.from({length: 8}, (_, i) => sph(0.022, i % 2 ? PICK2 : M('#d6e46a'), 0, 0, 0, scene, 1, 1, 1, 8));
+// ECU hand: grandma's two fingers (index + middle) with pink nails and the cardigan cuff
+const FING = grp(); { const sk = M('#f3c9ad'), nail = M('#ff6f9f'), cuffM = M('#b48be0');
+  box(0.16, 0.06, 0.15, sk, 0, 0, 0, FING, 0.03); const cuff = cyl(0.085, 0.09, 0.16, cuffM, 0, 0.0, 0.14, FING, 18); cuff.rotation.x = Math.PI / 2; sph(0.016, WHITE, 0.0, 0.088, 0.14, FING, 1, 1, 0.6, 8);
+  const rib = mesh(new THREE.TorusGeometry(0.088, 0.012, 6, 18), cuffM, 0, 0, 0.065, FING);
+  FING.f = [-0.038, 0.038].map((x, i) => { const a = grp(FING); a.position.set(x, -0.005, -0.075); const s1 = mesh(new THREE.CapsuleGeometry(0.02, 0.05, 4, 10), sk, 0, 0, -0.035, a); s1.rotation.x = Math.PI / 2;
+    const b = grp(a); b.position.z = -0.075; const s2 = mesh(new THREE.CapsuleGeometry(0.019, 0.04, 4, 10), sk, 0, 0, -0.03, b); s2.rotation.x = Math.PI / 2; const n = sph(0.017, nail, 0, 0.012, -0.058, b, 1, 0.5, 1.2, 10); return {a, b}; });
+  [[-0.06, 0.6], [0.06, 0.6]].forEach(([x], i) => sph(0.028, sk, x * 1.0 + (i ? 0.02 : -0.02), -0.03, -0.075, FING, 1, 0.9, 1.1, 10));
+  const th = mesh(new THREE.CapsuleGeometry(0.021, 0.05, 4, 10), sk, -0.085, -0.02, -0.04, FING); th.rotation.set(Math.PI / 2, 0, 0.5); }
+
+// ============================================================ HELPERS ============================================================
+function put(a, x, z, ry = 0, y = 0) { a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); a.root.scale.setScalar(a === GRAN ? GS : 1); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at: lookAtP = null, talk = 0, tw = null, still = false} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (lookAtP) a.face.lookAt(lookAtP); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(still ? 0.31 : t); }
+const headW = (a, dy = 0) => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94 + dy, 0)); };
+function cam(p, l, f = 44, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
+const hand = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+const local = (a, x, y, z) => { a.root.updateMatrixWorld(true); return a.root.localToWorld(v3(x, y, z)); };
+function crossArms(a, t) { const T = torso(a), y = a.dims.hipY + T * 0.62; a.armL.reach(local(a, 0.16, y + 0.02 * Math.sin(t * 2), 0.34)); a.armR.reach(local(a, -0.15, y + 0.07, 0.38)); a.handL.pose('fist'); a.handR.pose('fist'); }
+function cheeks(a) { const hr = a.dims.headR, cy = hr * 0.94; a.root.updateMatrixWorld(true); a.armL.reach(a.head.localToWorld(v3(-hr * 0.98, cy - hr * 0.35, hr * 0.3))); a.armR.reach(a.head.localToWorld(v3(hr * 0.98, cy - hr * 0.35, hr * 0.3))); a.handL.pose('open'); a.handR.pose('open'); }
+function headHands(a) { const hr = a.dims.headR, cy = hr * 0.94; a.root.updateMatrixWorld(true); a.armL.reach(a.head.localToWorld(v3(-hr * 0.7, cy + hr * 0.75, 0.0))); a.armR.reach(a.head.localToWorld(v3(hr * 0.7, cy + hr * 0.75, 0.0))); a.handL.pose('open'); a.handR.pose('open'); }
+function cheer(a, t, ph = 0) { const u = Math.sin(t * 13 + ph); a.armL.fk(-2.75 + 0.3 * u, -0.35, 0.45 + 0.35 * u); a.armR.fk(-2.75 - 0.3 * u, 0.35, 0.45 - 0.35 * u); a.handL.pose('fist'); a.handR.pose('fist'); a.body.position.y += 0.05 * Math.abs(u); }
+function sitFloor(a, t, y = 0) { a.sit(1, t); a.root.position.y = y - (a.dims.hipY - a.dims.seat * 0.97) + 0.12; a.legL.fk(-1.45, -0.18, 0.15); a.legR.fk(-1.45, 0.18, 0.35); }
+function thumbsUp(a, t, s = 'R') { const T = torso(a); (s === 'R' ? a.armR : a.armL).reach(local(a, s === 'R' ? 0.42 : -0.42, a.dims.hipY + T * 0.95 + 0.04 * Math.sin(t * 6), 0.32)); (s === 'R' ? a.handR : a.handL).pose('thumbsUp'); }
+function jaw(a, t, k = 1, at = null) { fc(a, t, 'panic', k, 'surprise', {at: at || camera.position, tw: {mOpen: 1.35 * k, sweat: 0, mW: 0.8}}); }
+// the dad straining: red face, vein, gritted teeth, tongue out, steam, trembling
+function strain(t, k = 1) { fc(DAD, t, 'rage', k, 'determined', {look: [0.12 * Math.sin(t * 9), 0.15], tw: {vein: k, sweat: k, lidU: 0.5, lidL: 0.32, slant: 0.95, browY: -0.75, teeth: 1, teethLo: 1, mOpen: 0.55 + 0.12 * Math.sin(t * 23), mW: 1.15}});
+  DAD.mats.skin.color.copy(DSKIN0).lerp(REDSKIN, 0.88 * k); TONGUE.visible = k > 0.5; TONGUE.scale.setScalar(1 + 0.12 * Math.sin(t * 17)); steam(t, k); DAD.head.rotation.z += osc(t, 31, 0.035 * k); DAD.head.rotation.x += osc(t, 27, 0.02 * k); DAD.squash(0.02 * Math.sin(t * 25) * k); }
+// jar in the dad's hands (left hand round the glass, right hand on the lid)
+function dadJar(t, shake = 1, fwd = 0.52, hy = 0.7) { const T = torso(DAD); const jp = local(DAD, 0.0, DAD.dims.hipY + T * hy, fwd); jp.x += osc(t, 47, 0.007 * shake); jp.y += osc(t, 39, 0.007 * shake);
+  JAR.visible = true; JAR.position.copy(jp); JAR.rotation.set(osc(t, 33, 0.025 * shake), DAD.root.rotation.y + osc(t, 9, 0.06), osc(t, 29, 0.025 * shake)); JAR.lid.rotation.y = osc(t, 6, 0.14 * shake); JAR.updateMatrixWorld(true);
+  DAD.armL.reach(JAR.localToWorld(v3(-JR - 0.1, 0.12, 0.04))); DAD.handL.pose('grip'); DAD.armR.reach(JAR.localToWorld(v3(0.1, JH + LIDH + 0.04, 0.05))); DAD.handR.pose('grip'); }
+
+// ============================================================ DRAW ============================================================
+const SETS = [KIT, CIR, MIN, PRS, BOOTH];
+function hideAll() { ALL.forEach(a => { a.root.visible = false; a.head.scale.set(1, 1, 1); a.root.scale.setScalar(1); }); SETS.forEach(s => s.visible = false);
+  [JAR, ELE.root, BATON, CLIP, PICKLE, FING, TRK.T, LID2].forEach(o => o.visible = false); JAR.lid.visible = true; JAR.lid.position.set(0, JH - 0.004, 0); JAR.lid.rotation.set(0, 0, 0); JAR.scale.setScalar(1);
+  STEAM.forEach(s => s.visible = false); DUST.forEach(d => d.visible = false); CRUMBS.forEach(c => c.visible = false); SPARK.visible = false; TONGUE.visible = false; ELE.hip.scale.set(1, 1, 1);
+  DAD.mats.skin.color.copy(DSKIN0); scene.background = new THREE.Color('#8fd0ff'); hemi.intensity = 1.18; sun.intensity = 2.6; capEl.style.top = '205px'; KDOOR.leaf.rotation.y = 0; ALB.material.color.set('#7a1a1a'); }
+const DOORP = v3(RX - 0.75, 0, -1.25), GRANP = v3(TX + 1.2, 0, TZ + 0.42), JART = v3(TX + 0.3, TABY, TZ + 0.12);
+const DADF = v3(2.15, 0, -2.42), KIDK = v3(0.45, 0, -1.95);   // twist: dad slumped under the window, the kid by the counter
+function granWalk(t) { const k = smooth(S13 + 0.2, S14B + 0.2, t); return DOORP.clone().lerp(GRANP, k); }
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll();
+  // ---------------------------------------------------------------- HOOK: ECU, the jar in the dad's hands, his red straining face behind it
+  if (t < S1) { const q = smooth(0, S1, t); KIT.visible = true; sunAt(v3(0, 1.5, -1), 7, [0.45, 1.2, 0.9]);
+    put(DAD, 0.15, -1.0, -0.1).stand(t, {seed: 3}); DAD.spine.rotation.x -= 0.1; strain(t, 1); dadJar(t, 1.3, 0.62, 0.3); jarFace(JAR, 0.1);
+    cam([lerp(0.5, 0.42, q), lerp(1.38, 1.36, q), lerp(1.95, 1.65, q)], [0.1, 1.33, -0.8], 44, 0.003, t); return; }
+  // ---------------------------------------------------------------- S1 3/4: the dad pulls with his whole body, the kid cheers him on
+  if (t < S2) { const q = smooth(S1, S2, t); KIT.visible = true; sunAt(v3(0, 1.5, -1), 7, [0.45, 1.2, 0.9]);
+    put(DAD, 0.95, -1.55, -0.35).stand(t, {seed: 3}); DAD.crouch(0.28); DAD.spine.rotation.x -= 0.32; strain(t, 1); dadJar(t, 1.1, 0.6, 0.3); jarFace(JAR, 0.1);
+    put(KID, -0.4, -2.05, 0.45).stand(t, {seed: 4}); cheer(KID, t); KID.lookAt(headW(DAD), 0.6); fc(KID, t, 'joy', 1, 'determined', {at: headW(DAD), tw: {mOpen: 0.55 + 0.35 * Math.sin(t * 13)}});
+    cam([lerp(0.75, 0.55, q), lerp(1.9, 1.85, q), lerp(3.1, 2.8, q)], [0.3, 1.35, -1.8], 44, 0.002, t); return; }
+  // ---------------------------------------------------------------- S2 circus, low angle: the jar on the drum, the elephant's foot stomps right behind it
+  if (t < S3) { const q = smooth(S2, S3, t); CIR.visible = true; scene.background = new THREE.Color('#5a1a2a'); sunAt(v3(CX, 2, CZ), 9, [0.35, 1.2, 0.8]);
+    const jt = v3(CX, DRUMH, CZ); JAR.visible = true; JAR.position.copy(jt);
+    const step = smooth(S2 + 0.05, S2 + 0.45, t); ELE.root.position.set(CX - 0.4, 0, CZ - 6.0 + 0.6 * step); ELE.root.rotation.set(0, 0.12, 0);
+    elePose(t, {walk: 0.8, trunk: 'side'}); ELE.legs[0].rotation.x = -0.55 * tri(t, S2 + 0.05, S2 + 0.5); eleFace(t, 'determined', 1, 'smug', {look: [0.1, -0.6]});
+    put(KEEP, CX + 2.1, CZ - 1.4, -0.6).stand(t, {seed: 5}); KEEP.point(jt.clone().add(v3(0, 0.3, 0)), 'R'); KEEP.lookAt(camera.position, 0.5); fc(KEEP, t, 'joy', 1, 'smug', {at: camera.position});
+    cam([CX + lerp(1.0, 0.85, q), 1.3, CZ + lerp(3.5, 3.2, q)], [CX - 0.1, 2.1, CZ - 1.5], 50, t > S2 + 0.45 && t < S2 + 0.65 ? 0.02 : 0.002, t); jarFace(JAR); return; }
+  // ---------------------------------------------------------------- S3 drone wide: the elephant trumpets, the keeper presents, the dad and the kid by the ring curb
+  if (t < S4) { const q = ease(smooth(S3, S4, t)); CIR.visible = true; scene.background = new THREE.Color('#5a1a2a'); sunAt(v3(CX, 2, CZ), 10, [0.35, 1.2, 0.8]);
+    const jt = v3(CX, DRUMH, CZ); JAR.visible = true; JAR.position.copy(jt);
+    ELE.root.position.set(CX - 2.7, 0, CZ - 1.0); ELE.root.rotation.set(0, 0.55, 0); elePose(t, {trunk: 'up', flap: 1.6}); eleFace(t, 'joy', 1, 'laugh', {look: [0.3, 0.5]});
+    put(KEEP, CX + 1.7, CZ - 2.0, -0.35).stand(t, {seed: 5}); KEEP.armL.fk(-1.6, -1.0, 0.2); KEEP.armR.fk(-1.6, 1.0, 0.2); KEEP.handL.pose('open'); KEEP.handR.pose('open'); KEEP.lookAt(camera.position, 0.4); fc(KEEP, t, 'joy', 1, 'laugh', {at: camera.position});
+    put(DAD, CX + 2.4, CZ + 2.6, -0.5).stand(t, {seed: 3}); thumbsUp(DAD, t); DAD.lookAt(jt, 0.6); fc(DAD, t, 'determined', 1, 'joy', {at: jt});
+    put(KID, CX + 3.5, CZ + 2.1, -0.7).stand(t, {seed: 4}); cheer(KID, t, 1); KID.lookAt(ELE.head.getWorldPosition(v3()), 0.6); fc(KID, t, 'joy', 1, 'laugh', {look: [-0.4, 0.4]});
+    cam([CX + lerp(4.6, 3.6, q), lerp(9.0, 6.4, q), CZ + lerp(14.5, 12.2, q)], [CX - 0.4, lerp(1.4, 1.9, q), CZ - 0.4], 46, 0.001, t); jarFace(JAR); return; }
+  // ---------------------------------------------------------------- S4 slow motion, profile: the elephant lowers its rear onto the jar
+  if (t < S5) { const q = smooth(S4, S5, t); CIR.visible = true; scene.background = new THREE.Color('#5a1a2a'); sunAt(v3(CX, 2, CZ), 9, [0.35, 1.2, 0.8]);
+    const jt = v3(CX, DRUMH, CZ); JAR.visible = true; JAR.position.copy(jt); const top = jt.clone().add(v3(0, JARH, 0));
+    const d = clamp((t - S4) / (SIT - S4)), imp = t >= SIT ? Math.exp(-(t - SIT) * 7) * Math.cos((t - SIT) * 30) : 0;
+    eleSitOn(top, -Math.PI / 2 + 0.55, 1.5 * (1 - d * d)); elePose(t, {sit: lerp(0.35, 1, ease(d)), trunk: 'side', imp: Math.max(0, imp)}); ELE.neck.rotation.y = 0.5; eleFace(t, t < SIT ? 'smug' : 'surprise', 1, 'neutral', {look: [0.6, -0.5]});
+    put(KEEP, CX + 2.2, CZ + 1.2, -0.5).stand(t, {seed: 5}); cheeks(KEEP); KEEP.lookAt(top, 0.6); fc(KEEP, t, 'fear', 1, 'panic', {at: top});
+    if (t >= SIT) dustBurst(top.clone().setY(0.05), clamp((t - SIT) / 0.5), 2.2, 14, 0.6);
+    cam([CX + lerp(1.9, 1.6, q), lerp(1.8, 1.9, q), CZ + lerp(12.6, 11.9, q)], [CX - 1.0, 3.0, CZ], 46, t >= SIT ? 0.03 * Math.exp(-(t - SIT) * 6) : 0.001, t); jarFace(JAR); return; }
+  // ---------------------------------------------------------------- S5 sat on the jar, facing us, legs dangling; it looks down, puzzled; the jar holds
+  if (t < S6) { const q = smooth(S5, S6, t); CIR.visible = true; scene.background = new THREE.Color('#5a1a2a'); sunAt(v3(CX, 2, CZ), 9, [0.35, 1.2, 0.8]);
+    const jt = v3(CX, DRUMH, CZ); JAR.visible = true; JAR.position.copy(jt); const top = jt.clone().add(v3(0, JARH, 0));
+    eleSitOn(top, 0, 0.0); elePose(t, {sit: 1, trunk: 'hang', flap: 0.6, nx: 0.25 + 0.1 * Math.sin(t * 3)}); eleFace(t, 'suspicious', 1, 'surprise', {look: [0.15 * Math.sin(t * 4), -0.8]});
+    put(KEEP, CX - 2.8, CZ + 1.2, 0.5).stand(t, {seed: 5}); KEEP.armR.reach(headW(KEEP, 0.25).add(v3(0.25, 0, 0.1))); KEEP.handR.pose('point'); KEEP.lookAt(top, 0.5); fc(KEEP, t, 'suspicious', 1, 'surprise', {at: top});
+    put(DAD, CX + 2.6, CZ + 1.6, -0.5).stand(t, {seed: 3}); DAD.lookAt(jt, 0.6); fc(DAD, t, 'surprise', 1, 'fear', {at: jt}); DAD.armL.fk(-0.5, -0.3, 1.2); DAD.armR.fk(-0.5, 0.3, 1.2);
+    put(KID, CX + 3.6, CZ + 0.9, -0.7).stand(t, {seed: 4}); headHands(KID); KID.lookAt(jt, 0.6); fc(KID, t, 'surprise', 1, 'fear', {at: jt});
+    cam([CX + lerp(0.6, 0.45, q), lerp(2.0, 1.95, q), CZ + lerp(12.6, 12.0, q)], [CX + 0.2, 2.75, CZ], 46, 0.001, t); jarFace(JAR); return; }
+  // ---------------------------------------------------------------- MINE: the truck (front-left tyre lines up with the jar at x = MX)
+  if (t < S9) { MIN.visible = true; TRK.T.visible = true; scene.background = new THREE.Color('#9fd8ff');
+    const zt = t < CRN ? lerp(-26, MJZ - 3.8, 1 - Math.pow(1 - clamp((t - S6) / (CRN - S6)), 1.35)) : MJZ - 3.8; TRK.T.position.set(MX + 3.45, 0, zt);
+    const fz = zt + 3.8, dd = Math.max(0, Math.abs(fz - MJZ) - JR * 0.8), cy = Math.max(TR, JARH + Math.sqrt(Math.max(0, TR * TR - dd * dd))), lift = cy - TR;
+    TRK.tyres.forEach((ty, i) => { ty.sp.rotation.x = (zt + 26) / TR; ty.g.position.y = TR + (i === 0 ? lift : 0); }); TRK.body.rotation.set(-lift / 7.2 * 0.5, 0, -lift / 6.9 * 0.5); TRK.body.position.y = lift * 0.5;
+    const bounce = t >= CRN ? 0.06 * Math.exp(-(t - CRN) * 6) * Math.sin((t - CRN) * 35) : 0; TRK.body.position.y += bounce;
+    JAR.visible = true; JAR.position.set(MX, 0, MJZ);
+    // the driver in the cab
+    TRK.T.updateMatrixWorld(true); const seat = TRK.CAB.localToWorld(v3(0, 0.78, -0.5)); put(DRV, seat.x, seat.z, 0); DRV.sit(1, t); DRV.root.position.y = seat.y - DRV.dims.seat - 0.06;
+    DRV.root.rotation.x = TRK.body.rotation.x; DRV.root.updateMatrixWorld(true); const wh = TRK.CAB.wheel.getWorldPosition(v3());
+    DRV.armL.reach(wh.clone().add(v3(-0.26 + 0.05 * Math.sin(t * 7), 0.05, 0))); DRV.armR.reach(wh.clone().add(v3(0.26, 0.05 + 0.05 * Math.sin(t * 7), 0))); DRV.handL.pose('grip'); DRV.handR.pose('grip');
+    // the dad and the kid at the roadside
+    const dP = v3(MX - 5.6, 0, 3.2), kP = v3(MX - 6.6, 0, 4.4); put(DAD, dP.x, dP.z, 0.75).stand(t, {seed: 3}); put(KID, kP.x, kP.z, 0.85).stand(t, {seed: 4});
+    if (t < S7) { const q = smooth(S6, S7, t); sunAt(v3(MX, 3, 2), 16, [0.6, 1.1, 0.7]); dustTrail(t, v3(MX + 3.45, 0, zt - 4), 14, 3.5);
+      const run = (t - S6) * 3.2; put(DAD, MX + 1.05, MJZ - 2.2 + run, 0.05).walk(t, {speed: 2.6, run: 1}); put(KID, MX - 0.75, MJZ - 1.6 + run, -0.05).walk(t + 0.3, {speed: 2.8, run: 1});
+      fc(DAD, t, 'panic', 1, 'fear', {at: camera.position}); fc(KID, t, 'panic', 1, 'fear', {at: camera.position}); fc(DRV, t, 'evil', 1, 'determined', {look: [0, -0.3]});
+      cam([MX + lerp(0.5, 0.4, q), lerp(1.35, 1.3, q), MJZ + lerp(4.6, 4.9, q)], [MX + 0.5, 2.3, MJZ - 8], 50, 0.006, t); jarFace(JAR); return; }
+    if (t < S8) { const q = smooth(S7, S8, t); sunAt(TRK.CAB.getWorldPosition(v3()), 8, [0.5, 1.0, 1.0]);
+      DRV.lookAt(camera.position, 0.5); fc(DRV, t, 'evil', 1, 'determined', {at: camera.position, talk: 0}); DRV.head.rotation.z += osc(t, 23, 0.02);
+      const c = TRK.CAB.localToWorld(v3(lerp(0.55, 0.4, q), lerp(2.15, 2.1, q), TRK.CAB.dims.cd / 2 + lerp(2.6, 2.3, q))), l = TRK.CAB.localToWorld(v3(0.05, 1.62, -0.4));
+      cam([c.x, c.y, c.z], [l.x, l.y, l.z], 42, 0.006, t); return; }
+    { const q = smooth(S8, S9, t); sunAt(v3(MX, 1, MJZ), 8, [-0.4, 1.2, 0.9]); if (t >= CRN) dustBurst(v3(MX + 0.35, 0.05, MJZ - 0.55), clamp((t - CRN) / 0.6), 1.0, 10, 0.3);
+      cam([MX - lerp(2.2, 2.0, q), lerp(0.75, 0.7, q), MJZ + lerp(2.9, 2.6, q)], [MX - 0.1, 1.05, MJZ - 0.2], 48, t >= CRN ? 0.03 * Math.exp(-(t - CRN) * 5) : 0.003, t); jarFace(JAR); return; } }
+  // ---------------------------------------------------------------- PRESS HALL
+  if (t < S13) { PRS.visible = true; BOOTH.visible = true; scene.background = new THREE.Color('#2a3a66'); const ry = ramAt(t); JAR.visible = true; JAR.position.set(PX, BEDY, PZ);
+    put(ENG, BX - 0.45, BZ + 0.85, Math.PI / 2).stand(t, {seed: 6}); put(DAD, BX - 0.95, BZ + 1.95, Math.PI / 2 - 0.35).stand(t, {seed: 3}); put(KID, BX - 0.9, BZ - 0.5, Math.PI / 2 + 0.35).stand(t, {seed: 4});
+    const ramHit = v3(PX, BEDY + JARH, PZ);
+    if (t < S10) { const q = ease(smooth(S9, S10, t)); sunAt(v3(PX, 8, PZ), 16, [0.5, 1.2, 0.8]);
+      cam([PX + lerp(5.2, 4.4, q), lerp(1.7, 2.1, q), PZ + lerp(18.5, 16.5, q)], [PX - 0.3, lerp(9, 10, q), PZ], 50, 0.001, t); jarFace(JAR); return; }
+    if (t < S11) { const q = smooth(S10, S11, t); sunAt(v3(BX, 1.5, BZ), 6, [0.6, 1.2, 0.7]); const pr = tri(t, BTN - 0.12, BTN + 0.25); BUTTON.position.y = 1.4 - 0.06 * (t >= BTN ? 1 : 0);
+      ENG.root.updateMatrixWorld(true); const bp = BUTTON.getWorldPosition(v3()); ENG.armR.reach(bp.clone().add(v3(0.0, 0.08 + 0.14 * (1 - smooth(BTN - 0.2, BTN, t)), 0.04))); ENG.handR.pose('fist');
+      ENG.armL.reach(v3(BX + 0.05, 1.32, BZ + 0.45)); ENG.handL.pose('open');
+      ENG.lookAt(camera.position, 0.5); fc(ENG, t, 'evil', 1, 'determined', {at: camera.position}); if (t >= BTN) ALB.material.color.set(Math.sin(t * 30) > 0 ? '#ff3b3b' : '#7a1a1a');
+      DAD.lookAt(bp, 0.6); fc(DAD, t, 'determined', 1, 'fear', {at: bp}); DAD.armL.fk(-0.5, -0.3, 1.6); DAD.armR.fk(-0.5, 0.3, 1.6); DAD.handL.pose('fist'); DAD.handR.pose('fist');
+      cheer(KID, t); KID.lookAt(camera.position, 0.5); fc(KID, t, 'joy', 1, 'laugh', {at: bp});
+      cam([BX + lerp(4.1, 3.8, q), lerp(2.5, 2.45, q), BZ + lerp(2.5, 2.3, q)], [BX - 0.7, 1.45, BZ + 0.7], 52, t >= BTN ? 0.006 : 0.001, t); return; }
+    if (t < S12) { const q = smooth(S11, S12, t); sunAt(v3(PX, 4, PZ), 9, [0.5, 1.2, 0.8]); sparksAt(t, IMP, ramHit, 1); if (t >= IMP) dustBurst(v3(PX, BEDY + 0.1, PZ), clamp((t - IMP) / 0.7), 2.6, 12, 0.6);
+      cam([PX + lerp(3.0, 2.7, q), lerp(3.95, 4.1, q), PZ + lerp(5.0, 4.5, q)], [PX, 5.4, PZ], 50, t >= IMP ? 0.04 * Math.exp(-(t - IMP) * 4) : 0.001, t); jarFace(JAR); return; }
+    if (t < S12B) { const q = smooth(S12, S12B, t); sunAt(v3(PX, 4, PZ), 6, [0.5, 1.2, 0.8]); sparksAt(t, IMP, ramHit, 1);
+      cam([PX + lerp(1.0, 0.92, q), BEDY + 0.32, PZ + lerp(1.55, 1.4, q)], [PX, BEDY + 0.3, PZ], 46, 0.0015, t); jarFace(JAR); return; }
+    { const q = smooth(S12B, S13, t); sunAt(v3(BX, 1.5, BZ), 6, [0.6, 1.2, 0.7]); const k = smooth(S12B, S12B + 0.3, t); ALB.material.color.set('#7a1a1a');
+      put(DAD, BX - 0.9, BZ + 1.95, Math.PI / 2 - 0.25).stand(t, {seed: 3}); DAD.crouch(0.95 * k); DAD.spine.rotation.x += 0.2 * k; headHands(DAD); fc(DAD, t, 'cry', k, 'fear', {look: [0, -0.4], tw: {tears: 1}}); steam(t, 0.5); DAD.mats.skin.color.copy(DSKIN0).lerp(REDSKIN, 0.4);
+      cheeks(KID); KID.lookAt(camera.position, 0.4); fc(KID, t, 'surprise', 1, 'fear', {at: camera.position, tw: {mOpen: 1.2}});
+      ENG.lookAt(camera.position, 0.5); fc(ENG, t, 'surprise', 1, 'neutral', {at: camera.position, tw: {mOpen: 1.1}}); ENG.armL.reach(v3(BX + 0.05, 1.32, BZ + 0.45)); ENG.handL.pose('open'); ENG.armR.reach(headW(ENG, -0.2).add(v3(0.1, 0, 0.25))); ENG.handR.pose('open');
+      cam([BX + lerp(3.9, 3.6, q), lerp(2.4, 2.35, q), BZ + lerp(2.6, 2.4, q)], [BX - 0.75, 1.3, BZ + 0.8], 52, 0.002, t); return; } }
+  // ---------------------------------------------------------------- KITCHEN, the twist
+  KIT.visible = true; sunAt(v3(0, 1.5, -1), 7.5, [0.45, 1.2, 0.9]); JAR.visible = true; JAR.position.copy(JART);
+  const gp = granWalk(t), walking = t < S14B + 0.2;
+  put(DAD, DADF.x, DADF.z, -0.25); sitFloor(DAD, t); DAD.spine.rotation.x -= 0.28; DAD.mats.skin.color.copy(DSKIN0).lerp(REDSKIN, 0.25);
+  put(KID, KIDK.x, KIDK.z, 0.35).stand(t, {seed: 4}); KID.spine.rotation.x += 0.05;
+  const gR = Math.atan2(GRANP.x - DOORP.x, GRANP.z - DOORP.z);
+  put(GRAN, gp.x, gp.z, gR); if (walking) GRAN.walk(t, {speed: 0.75, amp: 0.55}); else GRAN.stand(t, {seed: 7});
+  if (t < S14) { const q = smooth(S13, S14, t); KDOOR.leaf.rotation.y = -1.7 * ease(smooth(S13, S13 + 0.35, t));
+    fc(DAD, t, 'sleepy', 1, 'sad', {look: [0.3, -0.2], tw: {sweat: 1, tongue: 1, mOpen: 0.55}}); steam(t, 0.35); DAD.armL.fk(-0.2, -0.4, 0.2); DAD.armR.fk(-0.2, 0.4, 0.2); DAD.handL.pose('open'); DAD.handR.pose('open');
+    crossArms(KID, t); KID.lookAt(headW(GRAN), 0.6); fc(KID, t, 'suspicious', 1, 'sad', {at: headW(GRAN)});
+    GRAN.lookAt(JART, 0.5); fc(GRAN, t, 'neutral', 1, 'joy', {at: JART, tw: {lidU: 0.42, mCurve: 0.4}}); jarFace(JAR, -0.3);
+    cam([lerp(-3.3, -3.1, q), lerp(2.55, 2.5, q), lerp(4.6, 4.3, q)], [1.2, 1.05, -1.2], 46, 0.001, t); return; }
+  if (t < S14B) { const q = smooth(S14, S14B, t);
+    fc(DAD, t, 'sleepy', 1, 'sad', {look: [0.4, 0], tw: {sweat: 1}}); crossArms(KID, t); fc(KID, t, 'suspicious', 1, 'sad', {at: headW(GRAN)});
+    GRAN.lookAt(camera.position, 0.35); fc(GRAN, t, 'neutral', 1, 'joy', {at: camera.position, tw: {lidU: 0.42, mCurve: 0.45}}); GRAN.armL.fk(-0.15, -0.2, 0.6); GRAN.armR.fk(-0.15, 0.2, 0.6);
+    const g = granWalk(t); cam([g.x - lerp(2.4, 2.1, q), 1.25, g.z + lerp(1.35, 1.2, q)], [g.x, 1.05, g.z], 44, 0.001, t); jarFace(JAR, -0.3); return; }
+  if (t < S15) { const q = smooth(S14B, S15, t);
+    DAD.lookAt(headW(GRAN), 0.7); fc(DAD, t, 'suspicious', 1, 'sad', {at: headW(GRAN), tw: {sweat: 1, lidU: 0.55}}); DAD.armR.fk(-0.6, 0.4, 1.3); DAD.handR.pose('point');
+    KID.lookAt(headW(GRAN), 0.7); fc(KID, t, 'suspicious', 1, 'neutral', {at: headW(GRAN), tw: {browA: 0.9}}); crossArms(KID, t); KID.head.rotation.z = 0.12;
+    cam([lerp(1.25, 1.35, q), 1.45, lerp(2.6, 2.35, q)], [1.3, 0.95, -2.2], 46, 0.001, t); return; }
+  if (t < S16) { const q = smooth(S15, S16, t), tw = ease(smooth(S15 + 0.1, PLOP - 0.04, t)), pop = t >= PLOP ? clamp((t - PLOP) / 0.45) : 0;
+    jarFace(JAR, -0.15); JAR.lid.rotation.y = -1.3 * tw + pop * 5; JAR.lid.position.y = JH - 0.004 + 0.32 * Math.sin(pop * Math.PI * 0.85) + 0.0 * pop;
+    JAR.updateMatrixWorld(true); FING.visible = true; const lt = JAR.lid.localToWorld(v3(0, LIDH, 0)); const fr = Math.PI / 2 + 0.4 - 1.3 * tw + pop * 1.2;
+    FING.rotation.set(0, fr, 0); FING.position.copy(lt).add(v3(0, 0, 0.17).applyAxisAngle(v3(0, 1, 0), fr)).add(v3(0, 0.075 + 0.1 * pop, 0)); FING.f.forEach(f => { f.a.rotation.x = -0.25; f.b.rotation.x = -0.35; });
+    const c = JART.clone().add(v3(lerp(0.62, 0.55, q), lerp(0.55, 0.52, q), lerp(0.62, 0.55, q))), l = JART.clone().add(v3(0, 0.36, 0));
+    cam([c.x, c.y, c.z], [l.x, l.y, l.z], 40, t >= PLOP ? 0.01 * Math.exp(-(t - PLOP) * 6) : 0.0008, t); return; }
+  if (t < S17) { const q = smooth(S16, S17, t); JAR.lid.visible = false; jarFace(JAR, 0.2);
+    GRAN.root.updateMatrixWorld(true); GRAN.armR.reach(headW(GRAN, -0.05).add(v3(-0.18, 0.15, 0.35))); GRAN.handR.pose('peace'); GRAN.armL.fk(-0.2, -0.2, 0.7);
+    { const hp = hand(GRAN, 'R'); LID2.visible = true; LID2.position.copy(hp).add(v3(0, 0.2, 0.05)); LID2.rotation.set(1.2, 0.3, 0.2); }
+    GRAN.lookAt(camera.position, 0.35); fc(GRAN, t, 'neutral', 1, 'joy', {at: camera.position, tw: {lidU: 0.45, mCurve: 0.5}});
+    DAD.lookAt(headW(GRAN), 0.7); jaw(DAD, t, 1, headW(GRAN)); DAD.armL.fk(-0.9, -0.6, 0.6); DAD.armR.fk(-0.9, 0.6, 0.6); DAD.handL.pose('open'); DAD.handR.pose('open');
+    KID.lookAt(headW(GRAN), 0.7); jaw(KID, t, 1, headW(GRAN)); cheeks(KID);
+    window_(t, 'jaw');
+    cam([lerp(0.55, 0.6, q), lerp(2.05, 2.0, q), lerp(5.6, 5.2, q)], [0.75, 1.65, -1.6], 46, 0.003, t); return; }
+  { const q = smooth(S17, RE, t); JAR.lid.visible = false; jarFace(JAR, 0.3); GRAN.root.rotation.y = 0.42; LID2.visible = true; LID2.position.copy(JART).add(v3(0.36, 0.002, 0.18)); LID2.rotation.set(0, 0.4, 0);
+    GRAN.root.updateMatrixWorld(true); const mouth = GRAN.head.localToWorld(v3(0.0, GRAN.dims.headR * 0.94 - GRAN.dims.headR * 0.42, GRAN.dims.headR * 0.95)); const toMouth = smooth(S17, S17 + 0.6, t);
+    const hp = headW(GRAN, -0.55).add(v3(-0.25, 0, 0.35)).lerp(mouth.clone().add(v3(0.0, -0.02, 0.12)), toMouth); GRAN.armR.reach(hp.clone().add(v3(0.06, -0.08, 0))); GRAN.handR.pose('grip');
+    PICKLE.visible = true; PICKLE.position.copy(hp); PICKLE.rotation.set(0, -0.6, 0.35); const bit = t >= BITE; PICKLE.p.scale.set(bit ? 0.62 : 1, 1, 1); PICKLE.p.position.x = bit ? -0.05 : 0;
+    const chew = bit ? 0.35 + 0.3 * Math.abs(Math.sin((t - BITE) * 14)) : 0;
+    GRAN.lookAt(camera.position, 0.35); fc(GRAN, t, 'neutral', 1, 'joy', {at: camera.position, tw: {lidU: 0.48, mCurve: 0.15, mOpen: chew}}); GRAN.armL.fk(-0.2, -0.2, 0.6);
+    if (bit) CRUMBS.forEach((c, i) => { const u = t - BITE, a = rnd(i) * 6.28; c.visible = u < 0.5; c.position.copy(mouth).add(v3(Math.cos(a) * u * 0.8, 0.3 * u - 2.5 * u * u, Math.sin(a) * u * 0.5 + 0.15)); });
+    DAD.lookAt(headW(GRAN), 0.7); jaw(DAD, t, 1, headW(GRAN)); KID.lookAt(headW(GRAN), 0.7); jaw(KID, t, 1, headW(GRAN)); cheeks(KID);
+    window_(t, 'jaw');
+    const g = headW(GRAN); cam([g.x + lerp(0.95, 0.85, q), g.y - 0.02, g.z + lerp(2.1, 1.9, q)], [g.x - 0.28, g.y - 0.12, g.z - 1.6], 50, 0.001, t); }
+}
+// the elephant (and its keeper) peeping through the kitchen window
+function window_(t, mode) { ELE.root.position.set(WX + 0.05, -0.62, RZB - 3.1); ELE.root.rotation.set(0, 0, 0); elePose(t, {trunk: 'curl', flap: 2.0, nx: 0.12}); eleFace(t, 'panic', 1, 'surprise', {at: headW(GRAN), tw: {mOpen: 1.3}});
+  put(KEEP, WX - 0.62, RZB - 0.75, 0.15).stand(t, {seed: 5}); KEEP.root.position.y = -0.25; jaw(KEEP, t, 1, headW(GRAN)); KEEP.lookAt(headW(GRAN), 0.6); }
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+function burstLines(t, k, cx, cy, col = '255,255,255', n = 28) { if (k <= 0) return; fx.save(); fx.lineCap = 'round'; for (let i = 0; i < n; i++) { const a = rnd(i) * Math.PI * 2, ph = (t * 2.2 + rnd(i + 7)) % 1, r0 = 140 + ph * 600, r1 = r0 + 80 + ph * 200;
+    fx.strokeStyle = `rgba(${col},${0.55 * k * Math.sin(ph * Math.PI)})`; fx.lineWidth = 5 + ph * 8; fx.beginPath(); fx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); fx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); fx.stroke(); } fx.restore(); }
+// the smug glint on the jar: a 4-point star at the projected lid rim
+function sparkle(t, t0, p, size = 130, dur = 0.55) { if (t < t0 || t > t0 + dur) return; const k = (t - t0) / dur, [x, y] = L.proj(p); const s = Math.sin(k * Math.PI) * size;
+  fx.save(); fx.translate(x, y); fx.rotate(k * 1.4); fx.shadowColor = '#fff6b0'; fx.shadowBlur = 40; fx.fillStyle = '#ffffff';
+  for (const [sc, rot] of [[1, 0], [0.55, Math.PI / 4]]) { fx.save(); fx.rotate(rot); fx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? s * sc * 0.14 : s * sc; fx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } fx.closePath(); fx.fill(); fx.restore(); }
+  fx.restore(); }
+let GLINT = null;
+function overlays(t) {
+  if (t < S1) ono(t, 0.0, S1, 300, 1460, '¡NNNGH!', {size: 104, rot: -0.12, col: '#ff8a3d'});
+  if (t >= S1 && t < S2) shout(fx, t, S1 + 0.1, S2 - 0.04, 300, 1250, '¡Vamos, papá!', {size: 54});
+  if (t >= S2 && t < S3) ono(t, S2 + 0.42, S3, 760, 1450, '¡PUM!', {size: 120, rot: 0.1, col: '#ffd21a'});
+  if (t >= S3 && t < S4) ono(t, S3 + 0.08, S4, 300, 620, '¡PRRRUUU!', {size: 84, rot: -0.12, col: '#ffffff'});
+  dataCard(fx, t, ws(10) + 0.05, S4 + 0.55, 6000, {label: 'ELEFANTE', unit: 'KG', from: 0, dur: 0.6, y: 1440, size: 118});
+  if (t >= S4 && t < S5) { ono(t, SIT, S5, 560, 1220, '¡PUMBA!', {size: 150, rot: -0.08, col: '#ff8a3d'}); flash(t, SIT, 0.12, 0.5); burstLines(t, t >= SIT ? 1 : 0, 540, 1050); }
+  if (t >= S5 && t < S6) { darkStamp(fx, t, S5 + 0.25, S6 - 0.02, 'BOTE: INTACTO', 'good', {y: 1460, size: 72}); }
+  if (t >= S6 && t < S7) ono(t, S6 + 0.08, S7, 760, 1380, 'BRRRUUUM', {size: 80, rot: 0.08, col: '#ffd21a'});
+  dataCard(fx, t, ws(26) - 0.02, S8, 600, {label: 'CAMIÓN MINERO', unit: 'T', from: 0, dur: 0.45, y: 1440, size: 118});
+  if (t >= S8 && t < S9) { ono(t, CRN - 0.02, S9, 620, 650, '¡CRUNCH!', {size: 118, rot: -0.1, col: '#ff8a3d'}); darkStamp(fx, t, CRN + 0.1, S9 + 0.02, 'BOTE: INTACTO', 'good', {y: 1180, size: 72}); }
+  if (t >= S10 && t < S11) ono(t, BTN, S11, 760, 1300, '¡CLIC!', {size: 96, rot: 0.1, col: '#ff4d5e'});
+  dataCard(fx, t, ws(35) - 0.02, S12 - 0.02, 80000, {label: 'PRENSA', unit: 'T', from: 0, dur: 0.6, y: 1460, size: 118});
+  if (t >= S11 && t < S12) { ono(t, IMP, S12, 540, 700, '¡BOOOM!', {size: 140, rot: -0.08, col: '#ffd21a'}); flash(t, IMP, 0.14, 0.7, '255,240,200'); burstLines(t, t >= IMP ? 1 : 0, 540, 1000, '255,220,120'); }
+  if (t >= S12B && t < S13) darkStamp(fx, t, S12B + 0.05, S13 - 0.02, 'BOTE: INTACTO', 'good', {y: 560, size: 72});
+  if (t >= S13 && t < S14) ono(t, S13 + 0.3, S14, 820, 1380, 'chof, chof', {size: 58, rot: 0.08, col: '#ffffff'});
+  dataCard(fx, t, ws(46) - 0.05, S15 - 0.03, 86, {label: 'ABUELA', unit: 'AÑOS', from: 0, dur: 0.5, y: 1440, size: 118});
+  if (t >= S15 && t < S16) { ono(t, PLOP, S16, 330, 640, '¡PLOP!', {size: 140, rot: -0.12, col: '#7ee06a'}); burstLines(t, t >= PLOP ? 1 : 0, 540, 900, '255,255,255', 20); }
+  dataCard(fx, t, ws(54), S17 - 0.03, 2, {label: 'CON SOLO', unit: 'DEDOS', from: 2, dur: 0.1, y: 1440, size: 118});
+  if (t >= S17) ono(t, BITE, RE, 760, 1200, '¡CRONCH!', {size: 110, rot: 0.1, col: '#7ee06a'});
+  ctaBanner(fx, t, RE - 1.5, RE, 'Sígueme para más datos raros');
+  // glints: «ting!» on the jar after each machine
+  [[S5 + 0.55, S6], [CRN + 0.25, S9], [TING3, S12B]].forEach(([t0, e]) => { if (t >= t0 && t < Math.min(t0 + 0.6, e) && JAR.visible) { const p = lidRim(JAR); sparkle(t, t0, p, 150, 0.55); const [x, y] = L.proj(p); ono(t, t0 + 0.04, t0 + 0.55, Math.min(900, x + 150), Math.max(380, y - 90), 'ting!', {size: 64, rot: 0.15, col: '#ffffff'}); } });
+  [[S2, 1], [S6, -1], [S9, 1], [S13, -1], [S3, 1], [S7, -1], [S10, 1], [S14, -1], [S16, 1]].forEach(([c, d]) => whip(t, c, 0.13, d));
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= RE ? (t - RE) * 0.4 : t, e), labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.2},
+  {f: 'sfx/bed.mp3', t: 0, v: 0.06, trim: ws(4), fadeOut: [ws(4) - 0.2, 0.2]},
+  {f: 'sfx/bed.mp3', t: ws(4), v: 0.08, skip: ws(4), trim: END - ws(4), fadeOut: [END - ws(4) - 0.5, 0.5]},
+  {f: 'sfx/grunt.mp3', t: 0.0, v: 0.12, trim: 1.0, fadeOut: [0.8, 0.2]},
+  {f: 'sfx/lid.mp3', t: 0.35, v: 0.1, skip: 0.35, trim: 0.6, fadeOut: [0.45, 0.15]},
+  {f: 'sfx/grunt.mp3', t: S1 + 0.05, v: 0.16, skip: 0.3, trim: 0.9, fadeOut: [0.7, 0.2]},
+  {f: 'sfx/whoosh.mp3', t: S2 - 0.08, v: 0.15, trim: 0.45},
+  {f: 'sfx/thud.mp3', t: S2 + 0.43, v: 0.2, trim: 0.45, fadeOut: [0.3, 0.15]},
+  {f: 'sfx/trumpet.mp3', t: we(8) + 0.0, v: 0.16, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/thud.mp3', t: SIT - 0.02, v: 0.5, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/ting.mp3', t: S5 + 0.55, v: 0.3, trim: 0.6},
+  {f: 'sfx/whoosh.mp3', t: S6 - 0.2, v: 0.1, trim: 0.3},
+  {f: 'sfx/diesel.mp3', t: S6 + 0.3, v: 0.16, trim: CRN - S6 - 0.1, fadeOut: [CRN - S6 - 0.4, 0.3]},
+  {f: 'sfx/crunch.mp3', t: CRN - 0.06, v: 0.42, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/ting.mp3', t: CRN + 0.25, v: 0.3, trim: 0.6},
+  {f: 'sfx/whoosh.mp3', t: S9 - 0.08, v: 0.15, trim: 0.45},
+  {f: 'sfx/hiss.mp3', t: S9 + 0.1, v: 0.18, trim: 1.2, fadeOut: [0.9, 0.3]},
+  {f: 'sfx/button.mp3', t: BTN - 0.06, v: 0.7, trim: 0.6},
+  {f: 'sfx/hiss.mp3', t: S11, v: 0.2, trim: IMP - S11, fadeOut: [IMP - S11 - 0.15, 0.15]},
+  {f: 'sfx/boom.mp3', t: IMP - 0.02, v: 0.38, trim: 1.1, fadeOut: [0.7, 0.4]},
+  {f: 'sfx/ting.mp3', t: TING3, v: 0.32, trim: 0.6},
+  {f: 'sfx/whoosh.mp3', t: S13 - 0.08, v: 0.15, trim: 0.45},
+  {f: 'sfx/shuffle.mp3', t: S13 + 0.15, v: 0.5, trim: 1.2, fadeOut: [0.9, 0.3]},
+  {f: 'sfx/lid.mp3', t: S15 + 0.05, v: 0.14, skip: 0.3, trim: 0.45, fadeOut: [0.3, 0.15]},
+  {f: 'sfx/plop.mp3', t: PLOP - 0.1, v: 0.4, trim: 0.5},
+  {f: 'sfx/gasp.mp3', t: we(55) - 0.05, v: 0.16, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: 'sfx/bite.mp3', t: BITE - 0.08, v: 0.5, trim: 0.8, fadeOut: [0.6, 0.2]},
+  {f: 'sfx/grunt.mp3', t: RE + 0.02, v: 0.12, trim: 0.45},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
