@@ -11,6 +11,7 @@
     "build": "node tools/build.mjs"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
     "@fontsource/luckiest-guy": "^5.3.1",
     "@fontsource/montserrat": "^5.3.1",
     "three": "^0.170.0"

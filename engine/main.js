@@ -35,14 +35,14 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.28, 0.6, 0.
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.85 }, uFade: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.85 }, uFade: { value: 1 }, uSat: { value: 1.12 }, uTint: { value: new THREE.Vector3(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uFade; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVig, uFade, uSat; uniform vec3 uTint; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*37.0) * 43758.5453); }
     void main(){ vec4 c = texture2D(tDiffuse, vUv);
       vec2 d = vUv - 0.5; float v = smoothstep(0.95, 0.25, length(d * vec2(0.9, 1.0)) );
       c.rgb *= mix(1.0, v, uVig);
-      c.rgb = mix(vec3(dot(c.rgb, vec3(0.299,0.587,0.114))), c.rgb, 1.12);   // a touch more saturation
+      c.rgb = mix(vec3(dot(c.rgb, vec3(0.299,0.587,0.114))), c.rgb, uSat) * uTint;   // saturation + colour tint (S.look)
       c.rgb += (h(vUv * 900.0) - 0.5) * 0.028;
       gl_FragColor = vec4(c.rgb * uFade, 1.0); }`,
 });
@@ -64,6 +64,8 @@ const S = {
   vignette(v) { grade.uniforms.uVig.value = v; },
   exposure(v) { renderer.toneMappingExposure = v; },
   bloom(v) { bloom.strength = v; },
+  // colour grade: saturation (1.12 = series default) and an RGB tint
+  look(sat = 1.12, tint = [1, 1, 1]) { grade.uniforms.uSat.value = sat; grade.uniforms.uTint.value.set(...tint); },
   // is a dialogue line being spoken right now? returns 0..1 progress or -1
   said(id) { const l = S.manifest.lines[id]; if (!l) return -1; const k = (S.t - l.at) / l.duration; return k >= 0 && k <= 1 ? k : -1; },
   lineAt(id) { return S.manifest.lines[id].at; },
@@ -92,7 +94,7 @@ window.__load = async (slug, videoId) => {
   for (const sh of S.shots) if (!S.sets[sh.set]) { const set = SETS[sh.set](S); set.group.visible = false; scene.add(set.group); S.sets[sh.set] = set; }
   if (shots.setup) shots.setup(S);
   S.ui = makeUI(document.getElementById('ui'), S);
-  await document.fonts.load('900 40px Mont'); await document.fonts.load('40px Luckiest'); await document.fonts.ready;
+  await document.fonts.load('900 40px Mont'); await document.fonts.load('40px Luckiest'); await document.fonts.load('40px Anton'); await document.fonts.ready;
   return { duration: video.duration, fps: script.fps };
 };
 
@@ -113,7 +115,7 @@ window.__frame = (t) => {
   const shot = S.shots.find((s) => t >= s.from && t < s.to) || S.shots[S.shots.length - 1];
   // reset everything to defaults so each frame is a pure function of time
   for (const c of Object.values(S.chars)) { c.reset(); c.vis = null; }
-  S.fade(1); S.vignette(0.85); S.exposure(1); S.bloom(0.28);
+  S.fade(1); S.vignette(0.85); S.exposure(1); S.bloom(0.28); S.look();
   S.ui.begin(t);
   for (const [name, set] of Object.entries(S.sets)) { set.group.visible = name === shot.set; if (set.group.visible) { activeSet = set; set.reset?.(t); } }
   scene.background = activeSet.background; scene.fog = activeSet.fog || null;

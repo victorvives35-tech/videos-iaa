@@ -128,7 +128,7 @@ export function makeCharacter(o) {
   const skull = sph(head, 0.55, skin, 0, 0, 0, 48, 36); skull.scale.set(1, 0.97, 0.98);
   const eyeR = o.eyeR ?? 0.27;
   const white = mat(0xe9e9ea, { roughness: 0.22 });
-  const black = mat(0x0a0a0c, { roughness: 0.15 });
+  const black = mat(0x0a0a0c, { roughness: 0.4 });
   const browMat = mat(o.brow ?? 0x15110f, { roughness: 0.6 });
   const eyes = [-1, 1].map((s) => {
     const e = group(head, s * (o.eyeGap ?? 0.2), 0.09, 0.4);

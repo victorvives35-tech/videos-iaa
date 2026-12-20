@@ -4,6 +4,7 @@
 import { clamp, lerp, ease, seg, pulse, wobble, noise } from '../../engine/core.js';
 import { ARM, mixArm } from '../../engine/poses.js';
 import { client, neighbour } from './cast.js';
+import { tpRoll } from '../../engine/props.js';
 
 const PI = Math.PI;
 const CASE = 'CASE #001';
@@ -236,4 +237,184 @@ const part1 = [
   } },
 ];
 
-export default { cast: { client, neighbour }, videos: { part1, part2a: [introShot(0, 2.0)], part2b: [introShot(0, 2.0)] } };
+// ================================================================== PART 2 — OPTION A: ARREST HIM
+// Extra props for part 2: the roll still sitting on Rix's hat, the rolls the
+// Baron throws, the roll Rix pulls, and Mr. Pipps' armful.
+function setup(S) {
+  const mk = (parent, x, y, z, s = 1) => { const r = tpRoll(); r.position.set(x, y, z); r.scale.setScalar(s); r.visible = false; parent.add(r); return r; };
+  const rix = S.chars.rix, c = S.chars.client;
+  S.x = {
+    hatRoll: mk(rix.hatG, 0, 0.8, 0),
+    handRoll: mk(rix.armL.hand, 0, -0.08, 0.26),
+    thrown: S.sets.backyard ? [mk(S.sets.backyard.group, 0, 0, 0), mk(S.sets.backyard.group, 0, 0, 0)] : [],
+    armful: c ? [mk(c.torso, -0.2, 1.0, 0.62, 0.8), mk(c.torso, 0.2, 1.0, 0.62, 0.8), mk(c.torso, 0, 1.32, 0.6, 0.8)] : [],
+    clientRoll: c ? mk(c.armL.hand, 0, -0.1, 0.25) : null,
+  };
+  S.x.armful.forEach((r, i) => { r.rotation.set(Math.PI / 2, 0, i * 0.4); });
+}
+// per-frame defaults for part 2 props
+function p2(S, o = {}) {
+  const x = S.x; x.hatRoll.visible = o.hat ?? true; x.handRoll.visible = !!o.hand; x.thrown.forEach((r) => { r.visible = false; });
+  x.armful.forEach((r) => { r.visible = !!o.armful; }); if (x.clientRoll) x.clientRoll.visible = !!o.clientRoll;
+}
+const HAT = [-0.75, 3.3, 5.0], KEEP = [0, 7.5, -1.4];
+function thrown(S, i, T, launch, land, side) {
+  const r = S.x.thrown[i]; if (T < launch) return; r.visible = true;
+  if (T < land) { const k = (T - launch) / (land - launch); r.position.set(lerp(KEEP[0], HAT[0], k), lerp(KEEP[1], HAT[1], k) + Math.sin(k * PI) * 1.6, lerp(KEEP[2], HAT[2], k)); }
+  else { const d = T - land; r.position.set(HAT[0] + side * d * 2.4, Math.max(0.25, HAT[1] + 2.2 * d - 8 * d * d), HAT[2] + d * 1.6); }
+  r.rotation.set(T * 11, T * 5, 0);
+}
+const RIXB = [1.9, 0, 1.0];   // where Rix stands at the castle wall
+
+const part2a = [
+  // "This is Detective Rix." — same spot, same roll on his hat
+  { set: 'backyard', from: 0, to: 1.8, run(S, t) {
+    p2(S);
+    S.chars.neighbour.place(0, S.set.castle.topY, -1.8, 0).expr('smug').set({ aR: { sx: 1.3, sz: 0.5, el: 0.2 }, aL: ARM.hip });
+    const snap = seg(t, 0, 0.2, ease.outBack), mag = seg(t, 0.55, 0.8, ease.outBack);
+    const r = S.chars.rix.place(-0.75, 0, 5.0, 0.05).expr('serious');
+    r.set({ headPitch: lerp(0.25, 0, snap), aR: mixArm({ sx: 0.5, sz: 0.3, el: 1.2 }, ARM.hold, mag), aL: mixArm(ARM.rest, ARM.hip, seg(t, 0.2, 0.45, ease.outBack)), skeptic: 0.5 * mag, squash: 1 + wobble(t, 0.18, 20, 7) * 0.05, blink: t > 0.5 });
+    S.camMix({ p: [-0.5, 2.3, 9.4], l: [-0.75, 2.3, 5], f: 30 }, { p: [-0.2 + t * 0.15, 1.9, 13.2 - t * 0.3], l: [-0.72, 2.25, 5], f: 30 }, seg(t, 0, 0.5, ease.out));
+    S.focusOn(r, 1.2); if (t < 0.3) S.shake(0.04 * (1 - t / 0.3));
+    S.ui.hook({ text: 'PART 2: YOU VOTED\nA — ARREST HIM!', at: 0, hold: 3.35, y: 0.16 });
+  } },
+
+  // "You voted: arrest him."
+  { set: 'backyard', from: 1.8, to: 3.45, run(S, t) {
+    p2(S);
+    S.chars.neighbour.place(0, S.set.castle.topY, -1.8, 0).expr('smug').set({ aR: { sx: 1.3 + Math.sin(t * 4) * 0.1, sz: 0.5, el: 0.2 }, aL: ARM.hip });
+    const turn = seg(t, 0.05, 0.32, ease.outBack), pt = seg(t, 0.55, 0.8, ease.outBack);
+    const r = S.chars.rix.place(-0.75, 0, 5.0, lerp(0.05, 2.75, turn)).expr('serious');
+    r.set({ aR: mixArm(ARM.hold, { sx: 2.3, sz: 0.1, el: 0.05 }, pt), aL: ARM.hip, headPitch: -0.3 * pt, lean: -0.06 * pt, squash: 1 + wobble(t, 0.3, 20, 8) * 0.05 });
+    S.camMix({ p: [-3.4, 0.9, 10.2], l: [-0.5, 3.4, 1.5], f: 42 }, { p: [-3.0, 1.0, 9.6], l: [-0.4, 3.7, 1.2], f: 42 }, seg(t, 0, 1.65, ease.out));
+    S.focus(9, 0.4);
+    S.ui.hook({ text: 'PART 2: YOU VOTED\nA — ARREST HIM!', at: 0, hold: 3.35, y: 0.16 });
+  } },
+
+  // "Baron Von Flush! You're under arrest!"
+  { set: 'backyard', from: 3.45, to: 5.85, run(S, t, u, T) {
+    p2(S);
+    const hitT = S.lineAt('under') + 1.06, hit = seg(T, hitT, hitT + 0.15, ease.outBack);
+    const r = S.chars.rix.place(-0.75, 0, 5.0, 2.95).expr('serious').expr('angry', 0.5 + hit * 0.4);
+    r.set({ headPitch: -0.32, lookY: 0.4, aL: mixArm({ sx: 0.8, sz: 0.3, el: 0.9 }, { sx: 2.35, sz: 0.1, el: 0.0 }, hit), aR: ARM.hold, lean: -0.1 * hit, squash: 1 + wobble(T, hitT, 20, 7) * 0.07 });
+    S.camMix({ p: [-0.2, 0.8, 0.6], l: [-0.75, 2.05, 5.0], f: 36 }, { p: [-0.45, 0.95, 1.5], l: [-0.75, 2.2, 5.0], f: 33 }, seg(t, 0, 2.4, ease.out));
+    S.focusOn(r, 1.2);
+    if (hit > 0 && T - hitT < 0.35) S.shake(0.04 * (1 - (T - hitT) / 0.35));
+    S.ui.label({ text: "YOU'RE UNDER ARREST!", at: hitT, hold: 1.2, y: 0.17, size: 84 });
+  } },
+
+  // "You'll never take me alive!" — he starts throwing rolls
+  { set: 'backyard', from: 5.85, to: 7.35, run(S, t, u, T) {
+    p2(S);
+    const w1 = pulse(T, 6.55, 6.95), w2 = pulse(T, 6.95, 7.35);
+    const n = S.chars.neighbour.place(0, S.set.castle.topY + Math.abs(Math.sin(t * 9)) * 0.1, -1.6, 0).expr('angry');
+    n.set({ lean: 0.25, headPitch: 0.28, lookY: -0.5, aR: { sx: 1.6 + Math.sin(t * 12) * 0.25, sz: 0.3, el: 0.2, lock: true }, aL: { sx: 3.0 - (w1 + w2) * 1.7, sz: 0.3, el: 0.3 * (1 - w1 - w2), lock: true }, squash: 1 + Math.sin(t * 15) * 0.03 });
+    thrown(S, 0, T, 6.85, 7.55, 1); thrown(S, 1, T, 7.25, 7.95, -1);
+    S.camMix({ p: [-0.9, 1.3, 6.4], l: [0, 6.3, -1.6], f: 40 }, { p: [-0.6, 2.2, 5.4], l: [0, 6.9, -1.6], f: 35 }, seg(t, 0, 1.5, ease.out));
+    S.focusOn(n, 0.8);
+  } },
+
+  // ...they bounce off Rix. He does not blink. Then he notices something.
+  { set: 'backyard', from: 7.35, to: 8.35, run(S, t, u, T) {
+    p2(S);
+    thrown(S, 0, T, 6.85, 7.55, 1); thrown(S, 1, T, 7.25, 7.95, -1);
+    const h1 = T - 7.55, h2 = T - 7.95, see = seg(T, 8.1, 8.22, ease.out);
+    const r = S.chars.rix.place(-0.75, 0, 5.0, 2.95).expr('serious');
+    r.set({ headPitch: -0.2 + 0.2 * see, aR: ARM.hold, aL: ARM.rest, blink: false, lid: 0.42, lookX: 0.8 * see, lookY: -0.3 * see, headYaw: -0.25 * see, skeptic: 0.6 * see,
+      squash: 1 + (h1 > 0 ? wobble(T, 7.55, 26, 8) * 0.07 : 0) + (h2 > 0 ? wobble(T, 7.95, 26, 8) * 0.07 : 0), hatTilt: (h1 > 0 ? wobble(T, 7.55, 16, 6) * 0.1 : 0) - (h2 > 0 ? wobble(T, 7.95, 16, 6) * 0.1 : 0) });
+    if ((h1 > 0 && h1 < 0.2) || (h2 > 0 && h2 < 0.2)) S.shake(0.04);
+    S.camMix({ p: [-0.6, 1.9, 0.2], l: [-0.75, 2.35, 5.0], f: 32 }, { p: [-0.6, 1.9, 0.6], l: [-0.75, 2.35, 5.0], f: 32 }, seg(t, 0, 1, ease.out));
+    S.focusOn(r, 1.2);
+    S.ui.emote(r, '!!', 8.12, 0.23, 0.9, 0.3);
+  } },
+
+  // "A load-bearing roll."
+  { set: 'backyard', from: 8.35, to: 9.95, run(S, t, u, T) {
+    p2(S);
+    const pp = S.set.castle.pullPos; S.set.castle.hidePulled(true);
+    const roll = S.set.pulled; roll.visible = true; roll.position.set(pp.x + Math.sin(t * 30) * 0.012, pp.y, pp.z + 0.03 + pulse(t, 0.2, 0.6) * 0.05); roll.rotation.set(0, t * 0.5, 0);
+    const inn = seg(t, 0.05, 0.4, ease.outBack);
+    const r = S.chars.rix.place(2.75, 0, 0.75, -1.75).expr('serious');
+    r.set({ lean: 0.32 * inn, aR: { sx: 1.25, sz: 0.0, el: 0.15, lock: true }, aL: ARM.rest, lookY: -0.5, headPitch: 0.15, skeptic: 0.6 });
+    S.camMix({ p: [-0.6, 0.75, 4.4], l: [1.1, 0.75, 0.3], f: 32 }, { p: [-0.2, 0.7, 3.8], l: [1.15, 0.7, 0.3], f: 30 }, seg(t, 0, 1.6, ease.out));
+    S.focus(4.2, 1.0);
+    S.ui.label({ text: 'LOAD-BEARING ROLL', at: S.lineAt('loadbearing') + 0.15, hold: 1.3, x: 0.42, y: 0.4, size: 70, bg: '#e3262d' });
+  } },
+
+  // he pulls it out.  (silence)
+  { set: 'backyard', from: 9.95, to: 10.45, run(S, t) {
+    p2(S, { hand: t > 0.15 }); S.set.castle.hidePulled(true);
+    const yank = seg(t, 0.08, 0.2, ease.outBack);
+    const r = S.chars.rix.place(RIXB[0], 0, RIXB[2], lerp(-2.45, 0.25, yank)).expr('serious');
+    r.set({ aL: mixArm({ sx: 1.2, sz: 0.1, el: 0.3 }, { sx: 1.35, sz: 0.35, el: 0.9 }, yank), aR: ARM.rest, lean: lerp(0.4, -0.05, yank), squash: 1 + wobble(t, 0.18, 22, 8) * 0.08 });
+    S.camMix({ p: [1.2, 1.5, 8.4], l: [1.6, 1.7, 1.0], f: 34 }, { p: [1.3, 1.5, 8.0], l: [1.6, 1.75, 1.0], f: 34 }, seg(t, 0, 0.5, ease.out));
+    S.focusOn(r, 1.0);
+  } },
+
+  // "Uh-oh."
+  { set: 'backyard', from: 10.45, to: 11.4, run(S, t) {
+    p2(S); S.set.castle.hidePulled(true);
+    const n = S.chars.neighbour.place(Math.sin(t * 5) * 0.06 * seg(t, 0.2, 0.9), S.set.castle.topY, -1.7, 0).expr('scared');
+    n.set({ lookY: -0.8, headPitch: 0.25, tilt: Math.sin(t * 5) * 0.08 * seg(t, 0.2, 0.9), aR: { sx: 0.9, sz: 0.8, el: 0.4, lock: true }, aL: { sx: 0.9, sz: 0.8, el: 0.4, lock: true }, pupil: 0.5 });
+    S.cam([-0.3, 8.3, 4.9 - t * 0.6], [0, 8.3, -1.7], 30, Math.sin(t * 5) * 0.03 * seg(t, 0.2, 0.9));
+    S.focusOn(n, 1.2); S.shake(0.012 * seg(t, 0.2, 0.9), 14);
+  } },
+
+  // THE COLLAPSE
+  { set: 'backyard', from: 11.4, to: 14.0, run(S, t) {
+    p2(S, { hand: true });
+    S.set.collapse(t, t);
+    const fall = Math.max(0, t - 0.3), y = Math.max(-2.5, S.set.castle.topY - 9 * fall * fall);
+    S.chars.neighbour.place(0.2, y, -1.6, t * 7).expr('scared').set({ tilt: Math.sin(t * 13) * 0.6, aR: { sx: 2.8 + Math.sin(t * 25) * 0.4, sz: 0.7, el: 0.2, lock: true }, aL: { sx: 2.8 + Math.cos(t * 25) * 0.4, sz: 0.7, el: 0.2, lock: true }, visible: y > 0.3 });
+    const r = S.chars.rix.place(RIXB[0], 0, RIXB[2], 0.25).expr('serious');
+    r.set({ aL: { sx: 1.35, sz: 0.35, el: 0.9 }, aR: ARM.rest, lid: 0.45, blink: false });
+    S.camMix({ p: [2.6, 2.2, 13.5], l: [0.5, 3.6, -1], f: 44 }, { p: [3.0, 1.9, 12.2], l: [0.7, 1.6, 0], f: 40 }, seg(t, 0.2, 1.8, ease.inOut));
+    S.focus(13, 0.3); S.shake(0.06 * pulse(t, 0.1, 2.2), 26);
+  } },
+
+  // the Baron pops out of the pile.  "Case closed."
+  { set: 'backyard', from: 14.0, to: 15.75, run(S, t, u, T) {
+    p2(S, { hand: true });
+    S.set.collapse(2.6 + t, T);
+    const pop = seg(t, 0.05, 0.3, ease.outBack);
+    S.chars.neighbour.place(0.1, lerp(-1.6, 0.55, pop), -0.3, 0.3).expr('sad').set({ lookX: Math.sin(t * 9) * 0.9, lookY: Math.cos(t * 9) * 0.9, headTilt: Math.sin(t * 4.5) * 0.25, mouthOpen: 0.3, hatTilt: 0.5, blink: false, prop: false, aR: { sx: 0.2, sz: 0.2, el: 0.2, lock: true }, aL: { sx: 0.2, sz: 0.2, el: 0.2, lock: true } });
+    const turn = seg(T, S.lineAt('closed') - 0.25, S.lineAt('closed'), ease.outBack);
+    const r = S.chars.rix.place(RIXB[0], 0, RIXB[2] + 1.6, lerp(-1.2, 0.2, turn)).expr('serious');
+    r.set({ aL: { sx: 1.35, sz: 0.35, el: 0.9 }, aR: mixArm(ARM.rest, ARM.hip, turn), skeptic: 0.5 * turn, headTilt: 0.05 });
+    S.camMix({ p: [1.3, 1.7, 10.6], l: [1.1, 1.75, 1.5], f: 34 }, { p: [1.6, 1.8, 9.8], l: [1.3, 1.85, 1.5], f: 33 }, seg(t, 0, 1.75, ease.out));
+    S.focusOn(r, 0.9);
+    S.ui.stamp({ text: 'CASE\nCLOSED', at: 15.2, hold: 0.55, y: 0.22, size: 150, out: 0.01 });
+  } },
+
+  // Mr. Pipps gets his rolls back: "45... 46..."  ...and the one on the hat: "47!"
+  { set: 'backyard', from: 15.75, to: 19.2, run(S, t, u, T) {
+    const grabT = 18.12, got = T > grabT;
+    p2(S, { hand: false, armful: true, hat: !got, clientRoll: got });
+    S.set.collapse(4.4 + t, T);
+    S.chars.neighbour.place(0.1, 0.55, -0.3, 0.3).expr('sad').set({ lookX: Math.sin(t * 6) * 0.6, lookY: Math.cos(t * 6) * 0.6, headTilt: Math.sin(t * 3) * 0.2, hatTilt: 0.5, prop: false, aR: { sx: 0.2, sz: 0.2, el: 0.2, lock: true }, aL: { sx: 0.2, sz: 0.2, el: 0.2, lock: true } });
+    const arrive = seg(t, 0.0, 0.6, ease.out), look = seg(T, 17.4, 17.7), jump = pulse(T, 17.9, 18.4), cheer = seg(T, 18.3, 18.5, ease.outBack);
+    const c = S.chars.client.place(lerp(-2.2, 0.35, arrive), jump * 1.15, 3.0, 0.75).expr('happy', 1 - look * 0.6 + cheer * 0.6);
+    c.set({ walk: 1 - arrive, walkPhase: t * 18, aR: { sx: 1.1, sz: -0.25, el: 1.2, lock: true }, aL: mixArm({ sx: 1.1, sz: -0.25, el: 1.2 }, { sx: 2.9, sz: 0.2, el: 0.1 }, Math.max(seg(T, 17.85, 18.05), cheer)), headPitch: -0.45 * look * (1 - cheer), lookY: 0.7 * look * (1 - cheer), headYaw: 0.25 * look - 0.5 * cheer, squash: 1 - 0.14 * pulse(T, 17.75, 17.92) + wobble(T, 18.4, 20, 7) * 0.1, ry: 0.75 - cheer * 0.7 });
+    const r = S.chars.rix.place(RIXB[0], 0, RIXB[2] + 1.6, 0.2).expr('serious');
+    r.set({ aR: ARM.hip, aL: ARM.rest, lookX: -0.7 * (1 - cheer) * seg(t, 0.3, 0.6), blink: false, lid: Math.max(0.35, pulse(T, 18.3, 18.75) * 1.0), hatLift: got ? Math.max(0, wobble(T, grabT, 16, 6)) * 0.12 : 0, squash: 1 + (got ? wobble(T, grabT, 22, 8) * 0.04 : 0) });
+    S.camMix({ p: [0.9, 1.8, 11.8], l: [1.05, 2.0, 2.6], f: 36 }, { p: [1.1, 1.8, 11.2], l: [1.1, 2.05, 2.6], f: 36 }, seg(t, 0, 3.4, ease.out));
+    S.focus(8.4, 0.8);
+  } },
+
+  // "Next case? You tell me."
+  { set: 'backyard', from: 19.2, to: 22.8, run(S, t, u, T) {
+    p2(S, { hat: false, armful: true, clientRoll: true });
+    S.set.collapse(7.9 + t, T);
+    S.chars.neighbour.place(0.1, 0.55, -0.3, 0.3).expr('sad').set({ hatTilt: 0.5, prop: false, headTilt: Math.sin(t * 3) * 0.15, aR: { sx: 0.2, sz: 0.2, el: 0.2, lock: true }, aL: { sx: 2.6 + Math.sin(t * 6) * 0.3, sz: 0.4, el: 0.2, lock: true } });
+    const away = seg(t, 0.1, 2.2, ease.in);
+    S.chars.client.place(lerp(0.35, -4.5, away), Math.abs(Math.sin(t * 9)) * 0.25, lerp(3.0, 1.5, away), -PI / 2).expr('happy').set({ walk: 1, walkPhase: t * 16, aR: { sx: 1.1, sz: -0.25, el: 1.2, lock: true }, aL: { sx: 2.9, sz: 0.2, el: 0.1, lock: true } });
+    const pt = seg(T, S.lineAt('nextcase') + 0.67, S.lineAt('nextcase') + 0.85, ease.outBack);
+    const r = S.chars.rix.place(RIXB[0], 0, RIXB[2] + 1.6, 0.1).expr('serious');
+    r.set({ aR: mixArm(ARM.hip, ARM.hold, seg(t, 0, 0.3, ease.outBack)), aL: mixArm(ARM.rest, { sx: 1.55, sz: -0.1, el: 0.05 }, pt), skeptic: 0.6, headTilt: 0.06, lean: -0.04 * pt, squash: 1 + wobble(T, S.lineAt('nextcase') + 0.75, 20, 8) * 0.05 });
+    S.camMix({ p: [1.3, 1.9, 11.4], l: [1.6, 2.35, 2.6], f: 32 }, { p: [1.75, 1.9, 10.6], l: [1.88, 2.4, 2.6], f: 30 }, seg(t, 0, 3, ease.out));
+    S.focusOn(r, 1.2);
+    S.ui.endCard({ at: 20.05, y: 0.17, text: "WHAT'S THE\nNEXT CASE?", sub: 'COMMENT IT · FOLLOW RIX' });
+  } },
+];
+
+export default { cast: { client, neighbour }, setup, videos: { part1, part2a, part2b: [introShot(0, 2.0)] } };

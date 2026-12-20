@@ -4,4 +4,5 @@ import { studio } from './sets/studio.js';
 import { office } from './sets/office.js';
 import { bathroom } from './sets/bathroom.js';
 import { backyard } from './sets/backyard.js';
-export const SETS = { studio, office, bathroom, backyard };
+import { alley } from './sets/alley.js';
+export const SETS = { studio, office, bathroom, backyard, alley };

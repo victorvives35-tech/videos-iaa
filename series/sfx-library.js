@@ -25,9 +25,27 @@ export const SFX = {
   bonk:          { prompt: 'cartoon bonk on the head, hollow coconut knock, single hit', duration: 0.6 },
   heist:         { prompt: 'many small soft objects whooshing away quickly one after another, rapid cartoon swishes, sneaky', duration: 1.2 },
   crickets:      { prompt: 'awkward silence crickets chirping, comedic', duration: 1.5 },
+  creak:         { prompt: 'ominous slow wooden creak, something about to fall, short', duration: 1.0 },
+  // noir set (case #002 onwards): realistic, no cartoon sounds
+  rain:          { prompt: 'steady rain falling on a city street at night, distant traffic hum, calm ambience, no thunder', duration: 22, influence: 0.4 },
+  thunder:       { prompt: 'single distant rolling thunder clap over a city, deep', duration: 3 },
+  lamp_click:    { prompt: 'old metal desk lamp switch clicking on, single sharp click with a faint electric hum', duration: 0.8 },
+  noir_sting:    { prompt: 'film noir brass and double bass sting, two dark dramatic notes, vintage detective movie', duration: 2 },
+  sax_lick:      { prompt: 'smoky solo tenor saxophone playing a short cool jazz lick in a small club, slight reverb', duration: 3.5, influence: 0.6 },
+  neon_buzz:     { prompt: 'neon sign flickering on with an electric buzz and hum', duration: 1.5 },
+  wet_steps:     { prompt: 'slow leather shoes walking on wet pavement in the rain, four steps', duration: 2.2 },
+  paper_slide:   { prompt: 'a single sheet of paper sliding across a surface and being picked up', duration: 0.9 },
+  low_hit:       { prompt: 'deep cinematic sub boom impact, dark, short tail', duration: 1.5 },
+  swish:         { prompt: 'soft cinematic air swish transition, subtle', duration: 0.6 },
+  club_murmur:   { prompt: 'muffled jazz club crowd murmur and glasses clinking heard through a wall', duration: 4, influence: 0.4 },
+  finger_snap:   { prompt: 'two crisp jazz finger snaps', duration: 0.8 },
   magnify:       { prompt: 'funny cartoon zoom-in lens sound, rising blip', duration: 0.6 },
 };
 export const MUSIC = {
+  noir: {
+    prompt: 'Instrumental film noir detective jazz with a dry sense of humour. Slow-burning but with a steady confident groove: walking upright bass from the first second, brushed drums, smoky muted trumpet, sparse vibraphone and piano stabs, a hint of tenor saxophone. Tempo 104 bpm. Mysterious, cool, cinematic, grown-up. Builds gently and ends on a held dark chord. No vocals.',
+    lengthMs: 42000,
+  },
   theme: {
     prompt: 'Instrumental sneaky comedic detective theme for a cartoon. Film-noir jazz meets playful mischief: walking upright bass, pizzicato strings, brushed drums, muted trumpet stabs, vibraphone. Tempo 118 bpm, catchy mysterious riff from the very first second, builds energy, ends with a punchy final hit. No vocals.',
     lengthMs: 40000,

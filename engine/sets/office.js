@@ -56,10 +56,13 @@ export function office() {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshStandardMaterial({ map: glassTex, emissive: 0x8899aa, emissiveIntensity: 0.25, emissiveMap: glassTex, roughness: 0.2 })); glass.position.set(0, 2.45, 0.045); door.add(glass);
   sph(door, 0.07, mat(0xd8a43a, { metalness: 0.9, roughness: 0.3 }), -0.56, 1.5, 0.08, 12, 8);
   // lights
-  g.add(new THREE.HemisphereLight(0x7088c0, 0x2a1a10, 0.5));
+  const hemi = new THREE.HemisphereLight(0x7088c0, 0x2a1a10, 0.5); g.add(hemi);
   const key = new THREE.DirectionalLight(0xffa85a, 3.2); key.position.set(-7, 5.2, 2.6); key.target.position.set(0, 1.6, 0.2); g.add(key, key.target);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -4, right: 5, top: 3.5, bottom: -3, near: 1, far: 20 }); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.radius = 3;
   const rim = new THREE.DirectionalLight(0x4f86ff, 1.5); rim.position.set(4, 4, -3); g.add(rim);
   const front = new THREE.DirectionalLight(0xffe2c0, 0.55); front.position.set(1, 3, 6); g.add(front);
-  return { group: g, background: new THREE.Color(0x0b0d14), doorX, reset() { hinge.rotation.y = 0; }, door(k) { hinge.rotation.y = k * 1.9; } };
+  return { group: g, background: new THREE.Color(0x0b0d14), doorX, reset() { hinge.rotation.y = 0; this.night(0); }, lampLight,
+    // 0 = warm evening (default), 1 = rainy night: cold light through the blinds, the desk lamp does the work
+    night(k) { key.color.set(0xffa85a).lerp(new THREE.Color(0x86a6ff), k); key.intensity = 3.2 - 1.3 * k; hemi.intensity = 0.5 - 0.22 * k; front.intensity = 0.55 - 0.3 * k; lampLight.intensity = 5 + 6 * k; },
+    door(k) { hinge.rotation.y = k * 1.9; } };
 }

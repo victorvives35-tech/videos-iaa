@@ -1,6 +1,6 @@
 // Reusable props. Add new ones here as cases need them.
 import * as THREE from 'three';
-import { mat, box, sph, cyl, cone, torus, lathe, group, canvasTex, rng } from './core.js';
+import { mat, box, sph, cyl, cone, torus, lathe, rbox, group, canvasTex, rng } from './core.js';
 
 export const PAPER = 0xf6f3ea;
 const paperMat = () => mat(0xffffff, { roughness: 0.95, vertexColors: true });
@@ -83,4 +83,38 @@ export function dustCloud(count = 26, seed = 3, spread = 4, size = 1.6, color = 
 export function sign(text, { w = 1, h = 0.3, bg = '#1a1208', fg = '#ffcb3d', font = 'bold 90px Georgia', px = 512 } = {}) {
   const tex = canvasTex(px, Math.round(px * h / w), (c, cw, ch) => { c.fillStyle = bg; c.fillRect(0, 0, cw, ch); c.fillStyle = fg; c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle'; const lines = text.split('\n'); lines.forEach((l, i) => c.fillText(l, cw / 2, ch / 2 + (i - (lines.length - 1) / 2) * parseInt(font.match(/(\d+)px/)[1]) * 1.05, cw * 0.92)); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })); m.receiveShadow = true; return m;
+}
+
+// ---- case #002 props
+export function briefcase() {
+  const g = new THREE.Group(); const leather = mat(0x3b2a1e, { roughness: 0.55 }), brass = mat(0xc9a44a, { metalness: 0.9, roughness: 0.3 });
+  rbox(g, 0.62, 0.42, 0.14, 0.04, leather, 0, -0.3, 0);
+  const h = torus(g, 0.09, 0.018, leather, 0, -0.07, 0, 8, 16, Math.PI); for (const x of [-0.16, 0.16]) box(g, 0.07, 0.05, 0.15, brass, x, -0.15, 0);
+  return g;
+}
+// tenor saxophone, built along -y from the mouthpiece (origin), bell pointing +z
+export function saxophone() {
+  const g = new THREE.Group(); const brass = mat(0xd7a93b, { metalness: 0.95, roughness: 0.25 });
+  const neck = torus(g, 0.16, 0.022, brass, 0, -0.16, 0, 8, 14, Math.PI / 2); neck.rotation.y = -Math.PI / 2;          // curved neck
+  cyl(g, 0.03, 0.062, 0.82, brass, 0, -0.57, 0.16, 12);                                                               // body
+  const bow = torus(g, 0.13, 0.066, brass, 0, -0.98, 0.29, 10, 16, Math.PI); bow.rotation.y = -Math.PI / 2; bow.rotation.z = 0; bow.rotation.x = Math.PI;   // U bend
+  const bell = cyl(g, 0.17, 0.07, 0.42, brass, 0, -0.8, 0.45, 16, true); bell.material.side = THREE.DoubleSide; bell.rotation.x = 0.35;
+  for (let i = 0; i < 5; i++) sph(g, 0.03, brass, 0.05, -0.3 - i * 0.11, 0.2, 8, 6);
+  return g;
+}
+export function doubleBass() {
+  const g = new THREE.Group(); const wood = mat(0x7a4420, { roughness: 0.4 });
+  const lo = sph(g, 0.52, wood, 0, 0.62, 0); lo.scale.set(1, 1.05, 0.35); const up = sph(g, 0.4, wood, 0, 1.3, 0); up.scale.set(1, 1, 0.35);
+  box(g, 0.1, 1.25, 0.07, mat(0x1a1210), 0, 2.2, 0.06); const scroll = sph(g, 0.1, wood, 0, 2.86, 0.04, 10, 8); cyl(g, 0.02, 0.02, 0.3, mat(0x555555, { metalness: 0.8 }), 0, 0.05, 0, 6);
+  for (const s of [-1, 1]) box(g, 0.2, 0.04, 0.04, mat(0x1a1210), s * 0.1, 2.62, 0.04);
+  return g;
+}
+export function coatRack() {
+  const g = new THREE.Group(); const wood = mat(0x3a2416, { roughness: 0.5 });
+  cyl(g, 0.04, 0.05, 2.5, wood, 0, 1.25, 0, 10); cyl(g, 0.34, 0.38, 0.06, wood, 0, 0.03, 0, 16);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; const h = cyl(g, 0.02, 0.02, 0.34, wood, Math.cos(a) * 0.13, 2.38, Math.sin(a) * 0.13, 6); h.rotation.z = -Math.cos(a) * 0.9; h.rotation.x = Math.sin(a) * 0.9; }
+  // a spare hat and a scarf, so the rack throws a "person-shaped" shadow
+  const felt2 = mat(0x2b2f3a, { roughness: 0.9 }); lathe(g, [[0.0, 0.3], [0.2, 0.28], [0.27, 0.12], [0.28, 0.0], [0.46, -0.02], [0.47, 0.0], [0.28, 0.03]], felt2, 0, 2.52, 0, 24);
+  const coat = lathe(g, [[0.05, 0], [0.34, 0.05], [0.4, 0.9], [0.3, 1.15], [0.08, 1.25]], mat(0x5a4a3a, { roughness: 0.9, side: THREE.DoubleSide }), 0, 1.1, 0, 20); coat.scale.set(1, 1, 0.5);
+  return g;
 }
