@@ -29,3 +29,14 @@ Pacing rules (learned on case #001):
   printed by `tools/audio.mjs`).
 - Introduce every character and place with `S.ui.card(...)`; keep the client visible in later scenes.
 - Change location with a motivated transition (paper wipe, or follow an object and `S.ui.dip` on the cut).
+
+Tone (asked for after case #001: "more effort, less childish"):
+- New cases use the noir look by default: `theme: 'noir'` in `script.js` (condensed type, flatter cards),
+  `S.look(0.9, [0.96, 1, 1.08])`, night sets, the `noir` music track and the realistic sounds in the noir block of
+  `series/sfx-library.js`. No boings, slide whistles or bouncy squash. The humour is dry.
+- Heads are ≈1.1 units wide: a close-up still needs the camera ≥6 units away, a two-shot ≥11.
+- Never light a wall with a strong spotlight to make silhouettes readable — it burns the actors' faces.
+  Paint the light on the wall instead (additive `pool(...)` in `engine/sets/alley.js`).
+- Living shadows: `engine/shadow.js` (`makeShade`, `mirror`, `castsShadow`). See case #002.
+
+Delivery: every time a video is sent to the user, follow it with title + hashtags (max 95 characters in total).

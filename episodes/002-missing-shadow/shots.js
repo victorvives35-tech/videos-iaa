@@ -7,7 +7,7 @@ import { ARM, mixArm } from '../../engine/poses.js';
 import { RIX } from '../../engine/character.js';
 import { makeShade, mirror, castsShadow } from '../../engine/shadow.js';
 import { coatRack } from '../../engine/props.js';
-import { client, shade, bassist, lady, gent } from './cast.js';
+import { client, shade, bassist, lady } from './cast.js';
 
 const PI = Math.PI;
 const CASE = 'CASE #002';
@@ -18,7 +18,7 @@ const HOOK = 'HIS SHADOW JUST\nWALKED OUT ON HIM';
 function setup(S) {
   const x = (S.x = {});
   castsShadow(S.chars.client, false);                       // the whole case: this man has no shadow
-  for (const n of ['shade', 'rixShade', 'bassist', 'lady', 'gent']) makeShade(S, S.chars[n]).wall(S.sets.alley ? S.sets.alley.WALL_Z + 0.04 : 0);
+  for (const n of ['shade', 'rixShade', 'bassist', 'lady']) makeShade(S, S.chars[n]).wall(S.sets.alley ? S.sets.alley.WALL_Z + 0.04 : 0);
   x.sax = S.chars.shade.torso.userData.sax;
   const of = S.sets.office;
   if (of) {
@@ -38,23 +38,23 @@ function setup(S) {
   // the resignation letter
   const tex = canvasTex(512, 640, (c, w, h) => { c.fillStyle = '#efe6d0'; c.fillRect(0, 0, w, h); c.fillStyle = '#17131a'; c.textAlign = 'center'; c.font = 'italic bold 150px Georgia'; c.fillText('I QUIT.', w / 2, 200);
     c.font = 'italic 44px Georgia'; ['34 years of following', 'you around.', 'You never go anywhere.'].forEach((l, i) => c.fillText(l, w / 2, 300 + i * 58)); c.font = 'italic bold 50px Georgia'; c.fillText('— Your Shadow', w / 2 + 40, 540); });
-  x.letter = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 }));
+  x.letter = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.08 }));
   x.letter.castShadow = true; x.letter.visible = false; S.scene.add(x.letter);
 }
 
 // ------------------------------------------------------------------ shared beats
-const noir = (S) => { S.look(0.9, [0.96, 1.0, 1.08]); S.vignette(1.1); S.x.letter.visible = false; };
+const noir = (S) => { S.look(0.9, [0.96, 1.0, 1.08]); S.vignette(1.1); S.x.letter.visible = false; for (const n of ['shade', 'rixShade']) S.chars[n].eyesOn(0); };
 
 // the house band of THE UMBRA, grooving on the wall. `sax` = how much Walter's shadow is playing (0 = stopped)
-function band(S, T, { sax = 1, front = 0 } = {}) {
+function band(S, T, { sax = 1, front = 0, crowd = true } = {}) {
   const b = T * BEAT, sw = Math.sin(b / 2), bob = Math.abs(Math.sin(b / 2));
   const s = S.chars.shade.place(3.4, 0, 0, lerp(-PI / 2 + 0.12 * sw * sax, 0, front));
   S.x.sax.visible = true;
   s.set({ scale: 1.3, prop: false, lean: lerp(-0.2 - 0.1 * sw * sax, 0, front), squash: 1 + 0.03 * bob * sax, headPitch: -0.12 * sax, lid: 0.15, blink: false,
     aR: { sx: 1.05 + 0.08 * Math.sin(b * 2) * sax, sz: 0.1, el: 1.25, lock: true }, aL: { sx: 0.7, sz: 0.1, el: 1.55 + 0.1 * Math.sin(b * 2 + 1) * sax, lock: true }, walk: 0.25 * sax, walkPhase: b / 2 });
-  S.chars.bassist.place(5.05, 0, 0, -PI / 2 + 0.25).set({ scale: 1.2, lean: 0.1 + 0.03 * sw, squash: 1 + 0.02 * bob, headPitch: 0.1 + 0.08 * Math.sin(b), aR: { sx: 1.0 + 0.25 * Math.sin(b * 2), sz: 0.2, el: 0.9, lock: true }, aL: { sx: 2.0, sz: 0.15, el: 1.3, lock: true } });
-  S.chars.lady.place(1.9 + 0.12 * sw, 0, 0, 0.5 * Math.sin(b / 4)).set({ scale: 1.12, tilt: 0.12 * sw, squash: 1 + 0.03 * bob, aR: { sx: 2.5 + 0.3 * sw, sz: 0.6, el: 0.5, lock: true }, aL: { sx: 1.0 - 0.3 * sw, sz: 0.7, el: 1.0, lock: true }, walk: 0.5, walkPhase: b / 2, headTilt: -0.15 * sw });
-  S.chars.gent.place(0.55, 0, 0, 0.3).set({ scale: 1.15, tilt: -0.06 * sw, squash: 1 + 0.02 * bob, aR: { sx: 1.5 + 0.15 * Math.sin(b / 2 + 1), sz: 0.25, el: 1.0, lock: true }, aL: ARM.hip, headTilt: 0.1 * sw });
+  S.chars.bassist.place(5.45, 0, 0, -PI / 2 + 0.25).set({ scale: 1.2, lean: 0.1 + 0.03 * sw, squash: 1 + 0.02 * bob, headPitch: 0.1 + 0.08 * Math.sin(b), aR: { sx: 1.0 + 0.25 * Math.sin(b * 2), sz: 0.2, el: 0.9, lock: true }, aL: { sx: 2.0, sz: 0.15, el: 1.3, lock: true } });
+  if (!crowd) return;
+  S.chars.lady.place(1.45 + 0.12 * sw, 0, 0, 0.5 * Math.sin(b / 4)).set({ scale: 1.12, tilt: 0.12 * sw, squash: 1 + 0.03 * bob, aR: { sx: 2.5 + 0.3 * sw, sz: 0.6, el: 0.5, lock: true }, aL: { sx: 1.0 - 0.3 * sw, sz: 0.7, el: 1.0, lock: true }, walk: 0.5, walkPhase: b / 2, headTilt: -0.15 * sw });
 }
 
 function introShot(from, to) {
@@ -115,11 +115,11 @@ const part1 = [
     r.set({ skeptic: 0.8, headTilt: 0.06, aR: mixArm(ARM.hold, { sx: 1.25, sz: 0.95, el: 0.1 }, reach), aL: ARM.rest, twist: 0.12 * reach, lean: 0.06 * reach });
     S.camMix({ p: [-0.5, 2.12, 5.9], l: [0, 2.0, 0], f: 30 }, { p: [-0.35, 2.1, 5.5], l: [0, 2.0, 0], f: 30 }, seg(t, 0, 0.85, ease.out));
     S.focusOn(r, 1.4);
-    if (t > 0.74) { S.x.spot.intensity = 70; }
+    if (t > 0.74) { S.x.spot.intensity = 36; }
   } },
   // the lamp test: the coat rack has a shadow. Walter does not.
   { set: 'office', from: 6.5, to: 7.95, run(S, t) {
-    noir(S); S.x.rack.visible = true; S.x.spot.intensity = 70; S.set.lampLight.intensity = 2;
+    noir(S); S.x.rack.visible = true; S.x.spot.intensity = 36; S.set.lampLight.intensity = 2;
     const wave = seg(t, 0.35, 0.6, ease.out) * (1 - seg(t, 1.1, 1.35)), back = seg(t, 0.75, 1.05);
     const c = S.chars.client.place(3.45, 0, 2.65, -PI / 2 + 0.25).expr('sad');
     c.set({ lid: 0.5, squint: 0.4, aL: mixArm(ARM.rest, { sx: 2.5 + Math.sin(t * 13) * 0.3, sz: 0.5, el: 0.3, lock: true }, wave), headYaw: -1.1 * back, lookX: -0.5 * back });
@@ -141,9 +141,9 @@ const part1 = [
   { set: 'office', from: 9.5, to: 12.0, run(S, t, u, T) {
     noir(S);
     const L = S.lineAt('tuesday'), back = seg(T, L + 1.5, L + 1.85, ease.inOut) * (1 - seg(T, L + 2.25, L + 2.45));
-    const c = S.chars.client.place(1.75, 0, 2.3, -2.63).expr('sad');
+    const c = S.chars.client.place(2.2, 0, 3.6, -2.65).expr('sad');
     c.set({ headYaw: 1.25 * back, lookX: 0.6 * back, aL: mixArm(ARM.rest, { sx: -0.5, sz: 0.5, el: 0.3 }, back), headPitch: 0.04, squash: 1 - 0.02 * seg(T, L + 2.3, L + 2.5) });
-    S.camMix({ p: [0.25, 2.05, -0.5], l: [1.75, 1.92, 2.3], f: 36 }, { p: [0.45, 2.02, -0.2], l: [1.75, 1.92, 2.3], f: 35 }, seg(t, 0, 2.5, ease.out));
+    S.camMix({ p: [-0.75, 2.1, -1.75], l: [2.2, 1.95, 3.6], f: 31 }, { p: [-0.55, 2.08, -1.45], l: [2.2, 1.95, 3.6], f: 30 }, seg(t, 0, 2.5, ease.out));
     S.focusOn(c, 1.5);
   } },
   // "They always are."
@@ -151,7 +151,7 @@ const part1 = [
     noir(S);
     const r = S.chars.rix.place(0, 0, 0, 0).expr('serious');
     r.set({ lid: 0.5, aR: ARM.hold, headPitch: 0.05, skeptic: 0.3 * pulse(t, 0.3, 1.2) });
-    S.camMix({ p: [0.3, 2.14, 4.3], l: [0, 2.08, 0], f: 28 }, { p: [0.1, 2.14, 3.5], l: [0, 2.1, 0], f: 28 }, seg(t, 0, 1.3, ease.out));
+    S.camMix({ p: [0.35, 2.14, 5.6], l: [0, 2.02, 0], f: 28 }, { p: [0.1, 2.14, 4.7], l: [0, 2.04, 0], f: 28 }, seg(t, 0, 1.3, ease.out));
     S.focusOn(r, 1.6);
     S.ui.bars(seg(t, 0, 0.25) * (1 - seg(T, 13.15, 13.25)));
     S.ui.stamp({ sub: CASE, text: 'THE MISSING\nSHADOW', at: 13.2, hold: 0.75, y: 0.25, size: 108, out: 0.01 });
@@ -162,14 +162,14 @@ const part1 = [
   { set: 'alley', from: 13.95, to: 17.3, run(S, t, u, T) {
     noir(S); S.set.neon(0); S.set.stage(0);
     S.ui.dip(13.95, 0.36, '#000'); S.ui.caseTag(CASE, 14.15);
-    const x = lerp(-8.3, -5.4, t / 3.35), L = S.lineAt('dark'), point = seg(T, L + 1.75, L + 2.05, ease.out);
+    const x = lerp(-5.5, -2.9, t / 3.35), L = S.lineAt('dark'), point = seg(T, L + 1.75, L + 2.05, ease.out);
     const r = S.chars.rix.place(x, 0, 0.9, PI / 2).expr('serious');
     r.set({ walk: 0.8, walkPhase: t * 7.6, lean: 0.1, aR: mixArm({ sx: 1.0, sz: 0.15, el: 0.4, lock: true }, { sx: 1.5, sz: 0.05, el: 0.05, lock: true }, point), aL: { sx: 0.1, sz: 0.2, el: 0.3 }, headYaw: -0.35 * (1 - point), lookX: -0.4 * (1 - point) });
-    mirror(r, S.chars.rixShade, { dx: 0.35, scale: 1.28 });
-    const c = S.chars.client.place(x - 1.55, 0, 1.35, PI / 2).expr('sad');
+    mirror(r, S.chars.rixShade, { dx: 0.95, scale: 1.3 });
+    const c = S.chars.client.place(x - 1.4, 0, 1.35, PI / 2).expr('sad');
     c.set({ walk: 0.7, walkPhase: t * 7.6 + 1.3, lean: 0.12, headPitch: 0.12, lookY: -0.3 });
-    S.cam([x + 0.2, 1.3, 9.9], [x - 0.55, 2.2, 0], 33);
-    S.focus(9.2, 0.7);
+    S.cam([x + 0.1, 1.3, 13.6], [x - 0.1, 2.3, 0], 37);
+    S.focus(12.8, 0.6);
     S.ui.card({ text: 'DOWNTOWN', sub: '11:47 PM', at: 14.15, hold: 1.7 });
   } },
 
@@ -180,19 +180,20 @@ const part1 = [
     S.set.neon(on); S.set.stage(seg(t, 0.55, 1.0, ease.out));
     band(S, T);
     const look = seg(t, 0.1, 0.5, ease.out);
-    S.chars.rix.place(2.2, 0, 2.3, PI - 0.1).expr('serious').set({ headPitch: -0.2 * look, aR: ARM.hold });
-    S.chars.client.place(3.9, 0, 2.5, PI + 0.1).expr('surprised', seg(t, 1.0, 1.3)).set({ headPitch: -0.22 * look });
-    S.camMix({ p: [3.0, 1.0, 10.8], l: [3.1, 2.2, -2], f: 38 }, { p: [3.05, 1.15, 9.6], l: [3.1, 3.05, -2], f: 38 }, seg(t, 0.2, 1.9, ease.inOut));
-    S.focus(11.5, 0.5);
+    S.chars.rix.place(0.95, 0, 3.6, PI - 0.3).expr('serious').set({ headPitch: -0.2 * look, aR: ARM.hold });
+    S.chars.client.place(5.3, 0, 3.8, PI + 0.3).expr('surprised', seg(t, 1.0, 1.3)).set({ headPitch: -0.22 * look });
+    S.camMix({ p: [3.1, 1.8, 13.4], l: [3.1, 2.6, -2], f: 37 }, { p: [3.1, 2.0, 12.4], l: [3.1, 3.3, -2], f: 37 }, seg(t, 0.2, 1.9, ease.inOut));
+    S.focus(14.5, 0.4);
     S.ui.card({ text: 'THE UMBRA', sub: 'A BAR FOR SHADOWS', at: 18.2, hold: 2.0, y: 0.1, color: '#ff5fa8' });
   } },
   // "That's him!"
   { set: 'alley', from: 19.3, to: 20.45, run(S, t) {
     noir(S); S.ui.caseTag(CASE);
     const pt = seg(t, 0.0, 0.22, ease.out);
-    const c = S.chars.client.place(3.9, 0, 2.5, PI + 0.1).expr('surprised');
-    c.set({ aL: mixArm(ARM.rest, { sx: 1.55, sz: 0.1, el: 0.0, lock: true }, pt), lean: 0.1 * pt, squash: 1 + wobble(t, 0.2, 18, 7) * 0.04, lookY: 0.2 });
-    S.camMix({ p: [4.9, 1.95, -1.5], l: [3.9, 1.95, 2.5], f: 31 }, { p: [4.75, 1.95, -1.3], l: [3.9, 1.97, 2.5], f: 31 }, seg(t, 0, 1.15, ease.out));
+    const c = S.chars.client.place(3.9, 0, 2.5, PI - 0.95).expr('surprised');
+    S.chars.rix.place(1.9, 0, 2.0, PI - 0.6).expr('serious').set({ aR: ARM.hold, headPitch: -0.15 });
+    c.set({ headYaw: 0.5 * (1 - seg(t, 0.5, 0.75)), aR: mixArm(ARM.rest, { sx: 1.6, sz: 0.5, el: 0.0, lock: true }, pt), lean: 0.1 * pt, squash: 1 + wobble(t, 0.2, 18, 7) * 0.04, lookY: 0.2 });
+    S.camMix({ p: [10.6, 2.0, 0.1], l: [3.9, 2.0, 2.5], f: 30 }, { p: [10.0, 2.0, 0.2], l: [3.9, 2.02, 2.5], f: 30 }, seg(t, 0, 1.15, ease.out));
     S.focusOn(c, 1.4);
     S.ui.card({ text: 'THE UMBRA', sub: 'A BAR FOR SHADOWS', at: 18.2, hold: 2.0, y: 0.1, color: '#ff5fa8' });
   } },
@@ -202,15 +203,16 @@ const part1 = [
     const stop = seg(t, 0.95, 1.15), fl = seg(t, 1.3, 1.45, ease.out), fly = seg(t, 1.42, 1.8, ease.in);
     band(S, T, { sax: 1 - stop, front: stop });
     S.chars.shade.set({ aL: mixArm({ sx: 0.7, sz: 0.1, el: 1.55 }, { sx: 1.4, sz: 0.9, el: 0.1 }, fl), lid: lerp(0.15, 0.45, stop), headTilt: 0.1 * stop });
-    S.camMix({ p: [3.0, 2.2, 6.6], l: [3.4, 2.45, -2], f: 30 }, { p: [3.2, 2.3, 5.4], l: [3.4, 2.5, -2], f: 30 }, seg(t, 0, 1.8, ease.out));
-    S.focus(lerp(8.4, 7.4, u), 0.6);
-    if (fly > 0) { const l = S.x.letter; l.visible = true; l.position.set(lerp(4.3, 3.22, fly), lerp(2.6, 2.32, fly), lerp(-1.85, 4.2, fly)); l.rotation.set(0.3 * (1 - fly), 0, (1 - fly) * 5); l.scale.setScalar(lerp(0.25, 1, fly)); }
-    S.ui.label({ text: 'WALTER\'S SHADOW', at: 20.7, hold: 1.0, x: 0.5, y: 0.14, size: 70, bg: '#0b0a0e', color: '#f1c45a' });
+    S.chars.shade.eyesOn(seg(t, 1.05, 1.2));
+    S.camMix({ p: [3.2, 2.1, 10.6], l: [3.6, 2.3, -2], f: 30 }, { p: [3.4, 2.2, 9.4], l: [3.6, 2.35, -2], f: 30 }, seg(t, 0, 1.8, ease.out));
+    S.focus(lerp(12.4, 11.4, u), 0.5);
+    if (fly > 0) { const l = S.x.letter; l.visible = true; l.position.set(lerp(4.3, 3.22, fly), lerp(2.6, 2.32, fly), lerp(-1.85, 8.0, fly)); l.rotation.set(0.3 * (1 - fly), 0, (1 - fly) * 5); l.scale.setScalar(lerp(0.25, 1, fly)); }
+    S.ui.label({ text: 'WALTER\'S SHADOW', at: 20.7, hold: 1.0, x: 0.5, y: 0.2, size: 70, bg: '#0b0a0e', color: '#f1c45a' });
     S.ui.dip(22.25, 0.3, '#efe6d0');
   } },
   // "It says: I quit."
   { set: 'alley', from: 22.25, to: 23.45, run(S, t) {
-    noir(S); S.ui.dip(22.25, 0.3, '#efe6d0'); S.ui.captionY = 0.83;
+    noir(S); S.ui.dip(22.25, 0.3, '#efe6d0'); S.ui.captionY = 0.905;
     const r = S.chars.rix.place(2.3, 0, 2.0, 0).expr('serious');
     r.set({ prop: false, lookY: -0.75, lookX: Math.sin(t * 5) * 0.35, headPitch: 0.1, lid: 0.45, aR: { sx: 1.15, sz: 0.5, el: 0.35, lock: true }, aL: { sx: 1.15, sz: 0.5, el: 0.35, lock: true } });
     const l = S.x.letter; l.visible = true; l.scale.setScalar(1); l.position.set(2.3, 1.27 + wobble(t, 0, 16, 6) * 0.04, 2.72); l.rotation.set(-0.12, 0, 0.02);
@@ -226,8 +228,8 @@ const part1 = [
     r.set({ aR: ARM.hold, aL: ARM.rest, headTilt: 0.06, skeptic: 0.4, lid: 0.45 });
     const sink = seg(t, 0.5, 1.2);
     S.chars.client.place(3.95, 0, 2.0, -PI / 2 + 0.35).expr('sad').set({ squash: 1 - 0.04 * sink, headPitch: 0.2 * sink, lookY: -0.4 * sink });
-    S.camMix({ p: [3.1, 1.75, 10.4], l: [3.08, 1.95, 1.5], f: 34 }, { p: [3.1, 1.75, 9.8], l: [3.08, 1.97, 1.5], f: 34 }, seg(t, 0, 1.45, ease.out));
-    S.focus(8.2, 0.8);
+    S.camMix({ p: [3.1, 1.75, 13.6], l: [3.08, 2.0, 1.5], f: 33 }, { p: [3.1, 1.75, 12.8], l: [3.08, 2.02, 1.5], f: 33 }, seg(t, 0, 1.45, ease.out));
+    S.focus(11.2, 0.6);
   } },
   // "I go places! I go to work."
   { set: 'alley', from: 24.9, to: 27.1, run(S, t, u, T) {
@@ -236,7 +238,7 @@ const part1 = [
     const L = S.lineAt('work'), drop = seg(T, L + 0.85, L + 1.15);
     const c = S.chars.client.place(3.95, 0, 2.0, 0.3).expr('angry', (1 - drop) * 0.6).expr('sad', drop);
     c.set({ aL: mixArm({ sx: 2.2, sz: 0.3, el: 0.9, lock: true }, ARM.rest, drop), lean: lerp(-0.05, 0.1, drop), squash: 1 - 0.05 * drop, headPitch: 0.14 * drop, lookY: -0.3 * drop, headTilt: 0.06 * drop });
-    S.camMix({ p: [5.0, 1.95, 6.9], l: [3.95, 1.92, 2.0], f: 30 }, { p: [4.8, 1.95, 6.3], l: [3.95, 1.92, 2.0], f: 30 }, seg(t, 0, 2.2, ease.out));
+    S.camMix({ p: [5.7, 1.95, 9.4], l: [3.95, 1.95, 2.0], f: 30 }, { p: [5.5, 1.95, 8.7], l: [3.95, 1.95, 2.0], f: 30 }, seg(t, 0, 2.2, ease.out));
     S.focusOn(c, 1.4);
   } },
 
@@ -259,11 +261,11 @@ const part1 = [
         aR: mixArm(ARM.hold, { sx: 0.5, sz: 0.2, el: 0.6 }, prof), aL: mixArm(mixArm(ARM.rest, { sx: 1.0 + 0.3 * Math.sin(b), sz: 0.75, el: 1.3, lock: true }, groove), { sx: 2.4, sz: 0.2, el: 1.6, lock: true }, tip),
         hatLift: 0.22 * tip, walk: prof * (walk < 1 ? 1 : 0), walkPhase: (T - W0) * 8.5, lean: 0.08 * prof, blink: false });
     }
-    band(S, T);
-    S.cam([2.0 + (T - 27.1) * 0.02, 1.5, 11.6 - (T - 27.1) * 0.05], [2.0, 0.55, 1.2], 30);
-    S.focus(10.6, 0.5);
+    band(S, T, { crowd: false });
+    S.cam([2.25 + (T - 27.1) * 0.02, 1.5, 14.2 - (T - 27.1) * 0.05], [2.25, 0.75, 1.2], 30);
+    S.focus(13.0, 0.4);
     S.ui.vote({ atA: L, atB: L + 1.24, atCta: L + 2.35, a: S.script.vote.a, b: S.script.vote.b });
   } },
 ];
 
-export default { cast: { client, shade, rixShade: RIX, bassist, lady, gent }, setup, videos: { part1 } };
+export default { cast: { client, shade, rixShade: RIX, bassist, lady }, setup, videos: { part1 } };

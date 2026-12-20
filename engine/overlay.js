@@ -11,8 +11,8 @@ const stroke = (px, color = '#000') => `-webkit-text-stroke:${px}px ${color};pai
 
 // Overlay looks. 'toon' = chunky sticker style (case #001); 'noir' = condensed poster type, flatter, darker.
 const THEMES = {
-  toon: { font: 'Luckiest', fs: 1, rot: 1, y: '#ffcb3d', red: '#e3262d', ink: '#1a1208', blue: '#2f7bf5' },
-  noir: { font: 'Anton', fs: 1.06, rot: 0.3, y: '#f1c45a', red: '#c4262c', ink: '#0b0a0e', blue: '#2c5f93' },
+  toon: { font: 'Luckiest', fs: 1, rot: 1, sw: 1, lh: 1.0, y: '#ffcb3d', red: '#e3262d', ink: '#1a1208', blue: '#2f7bf5' },
+  noir: { font: 'Anton', fs: 1.06, rot: 0.3, sw: 0.35, lh: 1.2, y: '#f1c45a', red: '#c4262c', ink: '#0b0a0e', blue: '#2c5f93' },
 };
 export function makeUI(el, S) {
   const TH = THEMES[S.script.theme] || THEMES.toon;
@@ -46,8 +46,8 @@ export function makeUI(el, S) {
       const k = seg(t, 0, 0.13, ease.in); const sc = lerp(3.2, 1, k) * (1 + wobble(t, 0.13, 30, 9) * 0.08);
       const op = Math.min(clamp(t / 0.06), 1 - seg(t, hold - out, hold, ease.lin));
       html.push(`<div style="left:0;width:${W}px;top:${y * H}px;text-align:center;opacity:${op};transform:translateY(-50%) rotate(${rot}deg) scale(${sc});">
-        <div style="display:inline-block;padding:18px 44px 6px;border:12px solid ${color};border-radius:26px;background:${bg};font:${(size) * TH.fs}px/1.0 ${TH.font};color:${color};letter-spacing:3px;${stroke(18, '#fff')}text-shadow:0 10px 0 rgba(0,0,0,.35);box-shadow:0 0 0 9px #fff, 0 16px 0 9px rgba(0,0,0,.3);background-clip:padding-box;">
-        ${sub ? `<div style="font-size:${size * 0.5}px;line-height:1.25;letter-spacing:6px;-webkit-text-stroke-width:10px;">${esc(sub)}</div>` : ''}${text.split('\n').map(esc).join('<br>')}</div></div>`);
+        <div style="display:inline-block;padding:18px 44px 6px;border:12px solid ${color};border-radius:26px;background:${bg};font:${(size) * TH.fs}px/${TH.lh} ${TH.font};color:${color};letter-spacing:3px;${stroke(18 * TH.sw, '#fff')}text-shadow:0 10px 0 rgba(0,0,0,.35);box-shadow:0 0 0 9px #fff, 0 16px 0 9px rgba(0,0,0,.3);background-clip:padding-box;">
+        ${sub ? `<div style="font-size:${size * 0.5}px;line-height:1.25;letter-spacing:6px;-webkit-text-stroke-width:${10 * TH.sw}px;">${esc(sub)}</div>` : ''}${text.split('\n').map(esc).join('<br>')}</div></div>`);
       if (t < 0.4) S.shake(0.05 * (1 - t / 0.4) * (t > 0.11 ? 1 : 0), 30);
     },
 

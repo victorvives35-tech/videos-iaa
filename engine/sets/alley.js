@@ -60,6 +60,10 @@ export function alley() {
   const refl = [streak(3.1, 3.6, 9, 0xff2f8e), streak(7.1, 1.4, 6, 0x35d6ff), streak(3.1, 2.2, 3.2, 0xff2f8e, -1.2)]; refl[2].position.y = 0.006;
   // ---- the stage light on the wall
   const stage = new THREE.SpotLight(0xffd7a0, 0, 26, 0.3, 0.45, 1.6); stage.position.set(3.1, 6.5, 8.5); stage.target.position.set(3.1, 2.3, WALL_Z); g.add(stage, stage.target);
+  // pools of light painted on the wall (additive): bright enough for silhouettes to read, without burning the actors
+  const poolTex = canvasTex(256, 256, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const pool = (x, y, w, h, color, op) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: poolTex, color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, y, WALL_Z + 0.015); g.add(m); return m; };
+  pool(-7, 2.2, 8, 7, 0xb9773f, 0.55); const walkPool = pool(-3.6, 2.2, 9, 7, 0xb9773f, 0.55); const stagePool = pool(3.1, 2.5, 9.5, 7.5, 0xd99a5a, 0);
   // ---- street lamps
   const lamp = (x) => {
     const L = group(g, x, 0, 2.95); const iron = mat(0x14161a, { roughness: 0.4, metalness: 0.7 });
@@ -78,7 +82,7 @@ export function alley() {
   const rimL = new THREE.DirectionalLight(0x5f8cff, 0.9); rimL.position.set(-6, 5, -4); g.add(rimL);       // cool back light, separates hats from the dark
   // ---- rain: instanced streaks, position is a pure function of time
   const N = 1100, rainM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.014, 0.62, 0.014), new THREE.MeshBasicMaterial({ color: 0xa9bde6, transparent: true, opacity: 0.3, depthWrite: false }), N);
-  const drops = []; for (let i = 0; i < N; i++) drops.push([lerp(-13, 13, r()), r() * 11, lerp(-1.8, 13, r()), 13 + r() * 5]);
+  const drops = []; for (let i = 0; i < N; i++) drops.push([lerp(-13, 13, r()), r() * 11, lerp(-1.8, 6.2, r()), 13 + r() * 5]);
   rainM.frustumCulled = false; rainM.castShadow = false; g.add(rainM); const M = new THREE.Matrix4(), tiltM = new THREE.Matrix4().makeRotationZ(0.09);
   // splashes on the ground
   const SN = 90, splM = new THREE.InstancedMesh(new THREE.RingGeometry(0.75, 1, 14), new THREE.MeshBasicMaterial({ color: 0x9fb4e0, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }), SN);
@@ -86,7 +90,7 @@ export function alley() {
   const set = {
     group: g, background: new THREE.Color(0x060912), fog: new THREE.FogExp2(0x080c18, 0.03), WALL_Z, lampA, lampB, stageLight: stage,
     neon(k) { big.material.opacity = k; small.material.opacity = clamp(k * 1.2); pink.intensity = 34 * k; cyan.intensity = 12 * k; refl[0].material.opacity = 0.5 * k; refl[1].material.opacity = 0.45 * k; refl[2].material.opacity = 0.22 * k; port.material.color.setScalar(1).multiply(new THREE.Color(0xffb060)).multiplyScalar(0.25 + 0.75 * k); },
-    stage(k) { stage.intensity = 520 * k; },
+    stage(k) { stage.intensity = 160 * k; stagePool.material.opacity = 0.8 * k; },
     reset(t) {
       set.neon(1); set.stage(1);
       for (let i = 0; i < N; i++) { const d = drops[i]; const y = ((d[1] - t * d[3]) % 11 + 11) % 11; M.makeTranslation(d[0] + y * 0.09, y, d[2]).multiply(tiltM); rainM.setMatrixAt(i, M); }

@@ -6,7 +6,9 @@ import * as THREE from 'three';
 export function makeShade(S, c, { eyes = true, color = 0x06060a } = {}) {
   const black = new THREE.MeshBasicMaterial({ color });
   c.root.traverse((m) => { if (m.isMesh) { m.material = black; m.castShadow = false; m.receiveShadow = false; } });
-  if (eyes) for (const e of c.eyes) e.e.children[0].material = new THREE.MeshBasicMaterial({ color: 0xf4ead2 });
+  // eyes stay hidden (black) until a shot calls c.eyesOn(k)
+  const eyeMat = new THREE.MeshBasicMaterial({ color }); for (const e of c.eyes) e.e.children[0].material = eyeMat;
+  c.eyesOn = (k) => { eyeMat.color.set(color).lerp(new THREE.Color(0xf4ead2), k); return c; };
   const holder = new THREE.Group(); holder.scale.set(1, 1, 0.02);
   S.scene.add(holder); holder.add(c.root);
   c.holder = holder; c.isShade = true;
