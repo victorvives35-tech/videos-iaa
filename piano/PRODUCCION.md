@@ -244,6 +244,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - Tanda del 20-dic-2026 (sin preguntar): `saltar` (#138, I obviedad) «¿Sabías que cuando saltas, después vuelves a bajar?» — ENTREGADO; `globo` (#139, C «sin X y sin Y») «Se te escapa el globo en la feria» — ENTREGADO.
 - Tanda 2 del 20-dic-2026: `gemelos` (#140, F + Lisboa) «Si tienes un gemelo y te atropella el tranvía 28 de Lisboa: 50 %» — ENTREGADO; `flores` (#141, E crush) «Si tu crush dice que le encantan las flores, NO hagas esto» (Aalsmeer, alérgica, ¡achís!) — ENTREGADO.
 - Tanda 3 del 20-dic-2026 (primeras con la voz «marcos»): `tostada` (#142, D instrucciones) «Se te cae la tostada: la regla de los 5 segundos es un error» (el perro se la come en el segundo 2) — ENTREGADO; `grifo` (#143, E+G familia) «Si tu padre dice "esto lo arreglo yo en 5 minutos", NO le dejes» (el grifo ya no gotea: han cortado el agua del edificio) — ENTREGADO.
+- Tanda 4 del 20-dic-2026: `viernes` (#144, A muy básico) «Si cumples años un viernes y te cae encima una tarta de 4 toneladas, te mueres» (remate: has apagado todas las velas) — EN CURSO; `gibraltar` (#145, C+B) «Si en Gibraltar un mono te roba las gafas, NO lo persigas» (sin gafas, sin pantalones y sin 4.000 £) — EN CURSO.
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
 **Aclaración del usuario (11-dic-2026, tras el vídeo 120):** «no han de ser todas diferentes, pero no tan repetitivas; mezcla todos los estilos de vídeos desde el primero súper básico hasta ahora y ve haciendo a medida que te pida, pero todos con la calidad de ahora».
@@ -292,7 +293,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 
 ## Rotación de formatos (desde el 19-dic-2026: Claude elige las ideas sin preguntar)
 Formatos del canal: (A) básico «lo más probable es que te mueras» con cadena causa→efecto, (B) lugares del mundo, (C) «te quedes sin X y sin Y», (D) instrucciones absurdas, (E) Lo Que Pasa («NO uses/hagas esto», «la mayoría lo hace MAL», crush, «¿A qué edad…?», narración directa), (F) súper simple con %, (G) familia, (H) mundos nuevos/parodias con personas, (I) obviedades. No repetir el formato del vídeo anterior y no repetir el mismo en 3 seguidos.
-Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (CDMX) · 131 E «NO uses esto» (Sevilla) · 132 F (París) · 133 E «NO hagas esto» · 134 I · 135 D · 136 A+B · 137 H (no gustó: nada más así) · 138 I · 139 C · 140 F+B · 141 E (crush) · 142 D · 143 E+G.
+Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (CDMX) · 131 E «NO uses esto» (Sevilla) · 132 F (París) · 133 E «NO hagas esto» · 134 I · 135 D · 136 A+B · 137 H (no gustó: nada más así) · 138 I · 139 C · 140 F+B · 141 E (crush) · 142 D · 143 E+G · 144 A (muy básico) · 145 C+B.
 
 ## Datos del canal (YouTube «Zian», 14-dic-2026, vía Windsor solo lectura)
 
