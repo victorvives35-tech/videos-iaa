@@ -3,9 +3,11 @@
 // camera part, keeps the transforms of everything that belongs to a character or an actor, then evaluates t again (last,
 // so the frame's state is exactly what it was without the window) and:
 //   - smooths POPS: a joint, a root or a held prop that jumps in one frame (a pose ternary, an IK switched on with k = 1,
-//     a prop re-placed) gets that step replaced by a gaussian-integrated ramp (sigma ~1.5 frames, ~5 frames long); a
-//     2-frame snap is spread the same way unless the story wants it (story.cine.snapOK, shot def.smooth = { fast: false }).
-//     Everything else in the channel is left exactly as the story wrote it (no lag, no damping of walks or shakes).
+//     a prop re-placed) gets that step replaced by a gaussian-integrated ramp (sigma ~1.5 frames, ~5 frames long) that
+//     LANDS on the frame of the jump (centred 1.5 sigma before it: the anticipation comes first, so a hit timed to a
+//     sound is never late); a 2-frame snap is spread the same way unless the story wants it (story.cine.snapOK, shot
+//     def.smooth = { fast: false }). A pop within 3 frames of a c.mark() is left alone (the marked event stays a hard
+//     hit on its frame). Everything else in the channel is left exactly as the story wrote it (no lag, no damping).
 //   - finds EXPRESSION SWITCHES of every character (expression ternaries): the face then morphs over ~0.15 s around the
 //     switch with an automatic take (character.js, motor 2), even if the story never used exprAt keys.
 //   - measures the velocity of every character root (secondary motion, blink on fast head turns).
@@ -31,6 +33,8 @@ export const SMOOTH_DEFAULTS = {
   maxPos: 1.5,   // m: above this it is a teleport (left alone)
   maxRot: 2.9,   // rad
   fast: true,    // also spread two-frame snaps (off with cine.snapOK)
+  lead: 1.5,     // sigmas: the ramp is centred this far before the jump, so it is done (~97 %) on the jump's frame
+  markGap: 3,    // frames: a pop this close to a c.mark() is left as the story wrote it
   camPos: 0.4,   // m: a camera move above this between two frames is a cut (the window stops)
   camAng: 0.2,   // rad: same for the view direction
 };
@@ -59,17 +63,23 @@ export function snapshot(objs) {
   return m;
 }
 
+// the frames the window must look ahead: the ramp of a jump starts lead + 2 sigmas before it, so it has to be seen that
+// early (at most ~1.5 % of the move is left to appear when it enters the window)
+export const lookahead = (o) => o.k + Math.ceil((o.lead ?? 0) * Math.max(o.sigma, o.fast ? o.sigmaFast : 0));
+
 // Replace the one-frame steps (and, with o.fast, the two-frame snaps) of every channel around frame 0 by gaussian ramps.
-// S: Map k -> snapshot (k = -K..K, missing keys = outside the camera part). Modifies the objects of the frame-0 snapshot.
-export function smoothPops(S, K, o) {
+// S: Map k -> snapshot (k = -K..KF, missing keys = outside the camera part). Modifies the objects of the frame-0 snapshot.
+// o.marks: the c.mark() times around frame 0, in frames from it (a pop within o.markGap frames of one is left alone).
+export function smoothPops(S, K, o, KF = K) {
   const S0 = S.get(0); if (!S0) return 0;
   let fixed = 0;
-  const P = new Array(2 * K + 1), Q = new Array(2 * K + 1);
+  const P = new Array(K + KF + 1), Q = new Array(K + KF + 1), lead = o.lead ?? 0, gap = o.markGap ?? 3;
+  const marked = (e) => { if (!o.marks || !o.marks.length) return false; const fe = (e.a + e.b) / 2 + 0.5; return o.marks.some((m) => Math.abs(m - fe) <= gap + 1e-6); };
   for (const [obj, r0] of S0) {
     // the contiguous run of samples around 0 with the same parent
     let lo = 0, hi = 0;
     while (lo > -K) { const r = S.get(lo - 1)?.get(obj); if (!r || r.parent !== r0.parent) break; lo--; }
-    while (hi < K) { const r = S.get(hi + 1)?.get(obj); if (!r || r.parent !== r0.parent) break; hi++; }
+    while (hi < KF) { const r = S.get(hi + 1)?.get(obj); if (!r || r.parent !== r0.parent) break; hi++; }
     if (hi - lo < 3) continue;
     let moving = false;
     for (let k = lo; k <= hi; k++) {
@@ -90,12 +100,13 @@ export function smoothPops(S, K, o) {
       }
       if (o.fast) for (let j = lo + 1; j <= hi - 3; j++) {
         const x = at(j), y = at(j + 1), l = at(j - 1), r = at(j + 2), c = j + 1;
-        if (Math.abs(c) > 2 || events.some((e) => e.a === j || e.a === j + 1)) continue;
+        if (c < -2 || events.some((e) => e.a === j || e.a === j + 1)) continue;
         const tot = kind === 'p' ? Math.hypot(P[j + 2 + K][0] - P[j + K][0], P[j + 2 + K][1] - P[j + K][1], P[j + 2 + K][2] - P[j + K][2]) : qAngle(Q[j + K], Q[j + 2 + K]);
         if (tot > 1.6 * T && tot < MAX && Math.min(x, y) > 0.25 * tot && Math.max(l, r) < 0.2 * Math.min(x, y)) events.push({ a: j, b: j + 2, p: c, s: o.sigmaFast });
       }
       for (const e of events) {
-        const f = Phi(-e.p / e.s);                     // the part of the move the ramp has done at frame 0
+        if (marked(e)) continue;
+        const f = Phi(lead - e.p / e.s);               // the part of the move the ramp (centre p - lead sigma) has done at frame 0
         const done = e.b <= 0 ? 1 : e.a >= 0 ? 0 : -1; // the raw move: 1 = done, 0 = not started, -1 = halfway (frame 0 inside)
         fixed++;
         if (o.debug) o.debug.push({ obj, kind, p: e.p, fast: e.b - e.a === 2, size: kind === 'p' ? dp(e.a) : qAngle(Q[e.a + K], Q[e.b + K]) });

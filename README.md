@@ -37,8 +37,9 @@ Se activa con `@motor: 2` en el guion (o `motor: 2` en la historia / `cine`). Si
 los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` lo comprueba contra un commit base:
 `STORIES="ironman dientes padre rugido" scripts/motor_check.sh 14501ad`).
 
-- **Animación**: ventana temporal de ±4 fotogramas; los saltos de pose de 1-2 fotogramas pasan a curvas cortas,
-  los cambios de expresión se funden (con gesto de reacción) y la cara es paramétrica (brillos en los ojos, párpados
+- **Animación**: ventana temporal de ±4 fotogramas (y 3 más hacia delante para los saltos); los saltos de pose de
+  1-2 fotogramas pasan a curvas cortas que terminan en el fotograma del salto (la anticipación va antes, así un golpe
+  con efecto de sonido no llega tarde) y a ±3 fotogramas de una marca `c.mark()` no se suavizan; los cambios de expresión se funden (con gesto de reacción) y la cara es paramétrica (brillos en los ojos, párpados
   que siguen la mirada, mejillas al sonreír). El cuerpo sigue la voz (posturas por frase, golpes en las sílabas
   fuertes). Para conservar un golpe seco a propósito: `def.smooth = false` en el plano, `c.keep(objeto)` o
   `cine.snapOK = true`; `life: { voiceBody: false }` para un personaje.

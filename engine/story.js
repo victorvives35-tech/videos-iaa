@@ -46,8 +46,9 @@ import { fbm, noise1 } from './life.js';
 //
 // MOTOR 2 ("@motor: 2" in the script, or story.motor / cine.motor = 2). Without it everything is exactly motor 1
 // (scripts/motor_check.sh proves old stories render pixel-identical). With it:
-//   - temporal window: every frame is posed at t-4..t+4 frames (engine/motor2.js); 1-2 frame jumps of characters/actors
-//     (pose envelopes, snaps) become short S-curves, expression switches cross-fade the face (k) with a take (brow pop,
+//   - temporal window: every frame is posed at t-4..t+4 frames (+3 more ahead for the pops; engine/motor2.js); 1-2 frame
+//     jumps of characters/actors (pose envelopes, snaps) become short S-curves that land on the jump's frame (not within
+//     3 frames of a c.mark), expression switches cross-fade the face (k) with a take (brow pop,
 //     head dip, blink) centred on the switch, head turns blink, dangles follow body acceleration. Opt-outs:
 //     cine.window = false (off), cine.smooth = { k, sigma, pos, rot, ... } (tuning), cine.snapOK = true (keep 2-frame
 //     snaps), def.smooth = false (a shot keeps its hard snaps), c.keep(obj|character) (one object keeps them), &window=0.
@@ -542,7 +543,7 @@ function makeC(t, seg) {
     mark: (name, t0) => { if (MARKS && Number.isFinite(+t0)) MARKS.push([String(name), +t0]); return t0; },
   };
 }
-let MARKS = null; // window.collectEvents: the c.mark calls of the frame being evaluated
+let MARKS = null; // window.collectEvents / the motor 2 window: the c.mark calls of the frames being evaluated
 let KEEP = null; // motor 2: the objects the story asked to keep (c.keep) in the frames of the current window
 
 // ---------- whip direction from the yaw change (story.cine.whip = 'yaw'), computed once at load ----------
@@ -855,24 +856,33 @@ function grabWorld(M) {
 }
 function poseWindow(t, seg) {
   const def = seg.def, K = SMO.k, [a, b] = partOf(seg, t);
+  const sm = def.smooth === false ? null : { ...SMO, ...(typeof def.smooth === 'object' ? def.smooth : {}) };
+  // the pop ramps land on the jump's frame, so their start has to be seen a few frames further ahead (pose samples only)
+  const KF = sm ? Math.max(K, M2.lookahead(sm)) : K;
   const objs = M2.collectAnimated(scene, [...Character.all.map((c) => c.root), ...ctx.actors]);
   const S = new Map(), E = new Map(), C = new Map(), Qc = new Map(), Pc = new Map();
+  const prevMarks = MARKS; MARKS = [];
   KEEP = new Set(); VEL.stamp++;
   // the future first, then the past in order, then t itself: the frame's state is the one a sequential render would leave
-  const order = []; for (let k = 1; k <= K; k++) order.push(k); for (let k = -K; k <= -1; k++) order.push(k);
+  const order = []; for (let k = 1; k <= KF; k++) order.push(k); for (let k = -K; k <= -1; k++) order.push(k);
   for (const k of order) {
     const tk = t + k * FR;
     if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
     const P = poseOnce(tk, seg);
-    S.set(k, M2.snapshot(objs)); E.set(k, exprMap()); C.set(k, P.raw || P.cam); Qc.set(k, camera.quaternion.clone()); Pc.set(k, P.c);
+    S.set(k, M2.snapshot(objs)); C.set(k, P.raw || P.cam);
+    if (k > K) continue;
+    E.set(k, exprMap()); Qc.set(k, camera.quaternion.clone()); Pc.set(k, P.c);
     if (velPass && (k === 1 || k === -1)) grabWorld(k < 0 ? VEL.Mp : VEL.Mn);
   }
   const P = poseOnce(t, seg);
   S.set(0, M2.snapshot(objs)); E.set(0, exprMap()); C.set(0, P.raw || P.cam); Qc.set(0, camera.quaternion.clone());
+  // the c.mark() events seen in the window, in frames from t (pops next to them stay hard)
+  const marks = [...new Set(MARKS.map((m) => m[1]))].map((x) => (x - t) / FR); MARKS = prevMarks;
   // a camera jump between two samples is a cut the story did not declare: the window stops there
-  for (const dir of [1, -1]) for (let k = dir; Math.abs(k) <= K; k += dir) {
-    if (!C.has(k) || camJump(C.get(k - dir), C.get(k))) { for (let j = k; Math.abs(j) <= K; j += dir) { S.delete(j); E.delete(j); C.delete(j); Qc.delete(j); } break; }
+  for (const dir of [1, -1]) for (let k = dir, L = dir > 0 ? KF : K; Math.abs(k) <= L; k += dir) {
+    if (!C.has(k) || camJump(C.get(k - dir), C.get(k))) { for (let j = k; Math.abs(j) <= L; j += dir) { S.delete(j); E.delete(j); C.delete(j); Qc.delete(j); } break; }
   }
+  for (let k = K + 1; k <= KF; k++) C.delete(k);   // the camera path, the blur and the faces use +-K only
   // the author's camera path, gaussian-smoothed (sigma 2 frames, symmetric so a part's first and last frames stay put):
   // kinks between keyed moves and small in-shot jumps turn into curves; the hand-held and the jolts are added after
   const camOn = def.camSmooth !== false && cine.camSmooth !== false;
@@ -899,8 +909,7 @@ function poseWindow(t, seg) {
   const keep = KEEP; KEEP = null;
   const S0 = S.get(0);
   if (keep.size) for (const o of keep) o.traverse((x) => S0.delete(x));
-  const sm = def.smooth === false ? null : { ...SMO, ...(typeof def.smooth === 'object' ? def.smooth : {}) };
-  if (sm) { if (WSTATS.debug) { sm.debug = WSTATS.debug = []; } WSTATS.pops += M2.smoothPops(S, K, sm); }
+  if (sm) { sm.marks = marks; if (WSTATS.debug) { sm.debug = WSTATS.debug = []; } WSTATS.pops += M2.smoothPops(S, K, sm, KF); }
   // fast head turns -> a blink (character.js finish); root acceleration along the facing -> secondary motion (_dangles)
   const S2 = S.get(-2), S2b = S.get(2);
   for (const ch of Character.all) {
