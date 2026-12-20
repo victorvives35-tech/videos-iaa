@@ -10,6 +10,7 @@ import { Overlay } from './overlay.js';
 import { Cards } from './cards.js';
 import { Character } from './character.js';
 import * as M2 from './motor2.js';
+import { gradientMap } from './toon.js';
 import { fbm, noise1 } from './life.js';
 
 // Story mode: a narrated explainer told across several sets. The story module
@@ -284,6 +285,7 @@ if (M2ON) {
 // (2) the key is "cheated" in close shots: when the camera is close (medium close-up or tighter) and the sun comes from
 //     within 32 degrees of the lens axis (flat, unmodelled face), it is swung round to 32 degrees on the side it already
 //     leans to, so one cheek turns and the face gets volume. Wide shots keep the set's real sun.
+// (3) option cine.steps = 5: the characters' toon ramp gets 5 bands instead of 4 (softer modelling on faces and bodies).
 // Opt-outs: cine.rim = false | number (strength x), cine.keyCheat = false, material.userData.noRim = true.
 const RIMU = { uRimCol: { value: new THREE.Color() }, uRimDir: { value: new THREE.Vector3(0, 1, -1) }, uRimAmt: { value: 0 } };
 const RIM_ON = M2ON && cine.rim !== false, CHEAT_ON = M2ON && cine.keyCheat !== false;
@@ -297,13 +299,21 @@ const RIM_GLSL = `
     outgoingLight += uRimAmt * rm * uRimCol * mix(vec3(1.0), diffuseColor.rgb, 0.45);
   }`;
 const rimPatched = new WeakSet(); let rimDone = false;
+let GRAD5 = null;
 function patchRim() {
-  if (!RIM_ON) return;
+  const steps5 = M2ON && cine.steps === 5;
+  if (!RIM_ON && !steps5) return;
+  if (steps5 && !GRAD5) {
+    GRAD5 = new THREE.DataTexture(new Uint8Array([88, 145, 192, 230, 255]), 5, 1, THREE.RedFormat);
+    GRAD5.minFilter = GRAD5.magFilter = THREE.NearestFilter; GRAD5.needsUpdate = true;
+  }
   const roots = [...Character.all.map((c) => c.root), ...ctx.actors];
   for (const root of roots) if (root) root.traverse((o) => {
     if (!o.isMesh || (o.userData && o.userData.outline)) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-      if (!m || !m.isMeshToonMaterial || m.transparent || rimPatched.has(m) || (m.userData && m.userData.noRim)) continue;
+      if (!m || !m.isMeshToonMaterial || rimPatched.has(m)) continue;
+      if (steps5 && m.gradientMap === gradientMap()) { m.gradientMap = GRAD5; m.needsUpdate = true; }
+      if (!RIM_ON || m.transparent || (m.userData && m.userData.noRim)) continue;
       rimPatched.add(m);
       const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
       m.onBeforeCompile = function (sh, r) {
