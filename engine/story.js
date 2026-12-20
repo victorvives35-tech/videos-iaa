@@ -386,7 +386,7 @@ const RIM_GLSL = `
     rm *= smoothstep(0.0015, 0.005, length(fwidth(rn)));  // only where the surface curves away (a silhouette), never on a flat face seen edge-on (a hat brim)
     outgoingLight += uRimAmt * rm * uRimCol * mix(vec3(1.0), diffuseColor.rgb, 0.45);
   }`;
-const rimPatched = new WeakSet(); let rimDone = false;
+const rimPatched = new WeakSet();
 let GRAD5 = null;
 function patchRim() {
   const steps5 = M2ON && cine.steps === 5;
@@ -1082,7 +1082,7 @@ function renderAt(t, opt = {}) {
   const keyDir = M2ON ? cheatDir(swing) : null;
   if ((cine.snapShadows || curEnv.shadowSnap) && !sun.userData.cam) at = snapToTexel(at, keyDir || sun.userData.dir, size);
   for (const L of [sun, fill, rim]) { const d = L === sun && keyDir ? keyDir : lightDir(L); L.position.copy(at).addScaledVector(d, 60); L.target.position.copy(at); L.target.updateMatrixWorld(); }
-  if (M2ON) { if (!rimDone) { rimDone = true; patchRim(); } camera.updateMatrixWorld(); rimUniforms(); }
+  if (M2ON) { patchRim(); camera.updateMatrixWorld(); rimUniforms(); }
   if (curEnv.flicker) for (const [name, f] of Object.entries(curEnv.flicker)) {
     const L = { sun, fill, rim, hemi }[name]; if (!L) continue;
     if (L.userData.base == null) L.userData.base = L.intensity;
