@@ -50,8 +50,8 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   o un número para la fuerza); en primeros planos, la luz principal que viene casi del eje de cámara se gira a 32°
   para dar volumen a la cara (`cine.keyCheat = false`).
 - **Arranque y final**: la tarjeta del gancho está entera y moviéndose desde el fotograma 0, la cámara entra con un
-  punch-in de medio segundo (`cine.intro = false`) y, si la música empieza en silencio, suena un golpe en el
-  fotograma 0 (`@intro: 0`); tras la última palabra el plano sigue acercándose un 5 % (`cine.button = false`).
+  punch-in de medio segundo (`cine.intro = false`) y, si la mezcla final está muda en los primeros 80 ms (30 dB
+  bajo la voz), suena un golpe grave en el fotograma 0, 8 dB bajo la primera palabra (`@intro: 0` lo quita); tras la última palabra el plano sigue acercándose un 5 % (`cine.button = false`).
 - **Sincronía de efectos**: en la historia, `c.mark('pum', t)` marca el suceso visual (devuelve `t`);
   `node scripts/render.mjs build/X --events` escribe `events.json` (make.sh lo hace con motor 2) y en `audio_story.py`
   el sonido va en `ev('pum')`. `python3 scripts/avsync.py build/X output/X.mp4` mide efecto contra imagen.
