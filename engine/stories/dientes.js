@@ -137,6 +137,8 @@ const CSS = `
 .sc.oscar { text-align: center; }
 .sc.oscar i { font-style: normal; display: inline-block; background: #ffd43b; border: 7px solid #111; border-radius: 24px; padding: 10px 26px 6px; font: 900 50px/1 'Inter Display'; box-shadow: 0 9px 0 rgba(0,0,0,.3); }
 .sc.oscar b { display: block; margin-top: 8px; font: 900 112px/0.95 'Inter Display'; color: #fff; -webkit-text-stroke: 19px #111; paint-order: stroke fill; letter-spacing: -2px; text-shadow: 0 10px 0 rgba(0,0,0,.35); }
+.sc.tag { display: inline-block; font-style: normal; background: #ffb43a; color: #111; border: 6px solid #111; border-radius: 22px; padding: 10px 22px 6px; font: 900 40px/1 'Inter Display'; box-shadow: 0 8px 0 rgba(0,0,0,.3); white-space: nowrap; transform-origin: 0 50%; }
+.sc.tag em { font-style: normal; color: #c8323a; }
 .sc.oscar u { text-decoration: none; display: inline-block; margin-top: 10px; background: #e8323a; color: #fff; border: 6px solid #111; border-radius: 20px; padding: 8px 24px 6px; font: 900 48px/1 'Inter Display'; transform: rotate(-3deg); }
 `;
 const CARDS = {
@@ -145,7 +147,7 @@ const CARDS = {
   name: { html: `<i class="sm">EL ACTOR DE JACK SPARROW</i><b class="xxs">JOHNNY DEPP</b><u>SAN VICENTE · 2002</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
   quote: { html: `<div class="q">«¡JOHNNY DEPP<br>ESTÁ <em>ARRUINANDO</em><br>LA PELÍCULA!»</div><br><div class="by">— el gran jefe de Disney, según Depp</div>`, cls: 'quote', style: 'right:40px; top:64px; width:1000px', anim: 'pop' },
   ride: { html: `<div class="c">ATRACCIÓN · 1967</div>`, cls: 'chip', style: 'left:0; top:110px; width:1080px', anim: 'drop', rot: -3 },
-  money: { html: `<div class="n"><span data-count="654" data-dur="1.7" data-delay="0.3">0</span></div><br><div class="m">MILLONES $</div>`, cls: 'money', style: 'left:0; top:70px; width:1080px', anim: 'pop' },
+  money: { html: `<div class="n">654</div><br><div class="m">MILLONES $</div>`, cls: 'money', style: 'left:0; top:70px; width:1080px', anim: 'slam', rot: -4, delay: 1.02 },   // slams when the reels stop (45.43)
   oscar: { html: `<i>NOMINADO AL ÓSCAR</i><b>MEJOR ACTOR</b><u>2004</u>`, cls: 'oscar', style: 'left:0; top:70px; width:1080px', anim: 'slide', from: 'right' },
 };
 
@@ -262,7 +264,6 @@ function galleon() {
     for (const [x, z, s] of [[5.2, 1.7, 1], [5.6, 1.15, 0.9], [-4.4, -1.7, 1], [-4.4, -1.05, 0.85], [7.6, -1.2, 0.8]]) { const b = cylM(0.3 * s, 0.26 * s, 0.75 * s, '#9a6a3a', x, DECK(x) + 0.375 * s, z, 0.008, 14); g.add(b); for (const dy of [-0.25, 0.25]) g.add(cylM(0.31 * s, 0.31 * s, 0.05, '#3a3a3a', x, DECK(x) + 0.375 * s + dy * s, z, 0, 14)); }
     for (const [x, z] of [[2.9, -1.9], [-3.6, 1.9], [7.0, 1.6]]) { const c = mesh(new THREE.TorusGeometry(0.28, 0.07, 6, 16), toonMat('#c8a870')); c.rotation.x = PI / 2; c.position.set(x, DECK(x) + 0.07, z); g.add(c); const c2 = c.clone(); c2.scale.setScalar(0.7); c2.position.y += 0.1; g.add(c2); }
     for (const z of [-1.4, 1.4]) { g.add(cylM(0.02, 0.02, 0.6, '#3a2a1a', -9.5, 4.0, z, 0.002, 5)); g.add(box(0.26, 0.36, 0.26, '#2a2a2a', -9.6, 3.6, z, 0.006)); g.add(mesh(new THREE.BoxGeometry(0.18, 0.26, 0.18), glowMat('#ffe4a0'), { cast: false }).translateX(-9.6).translateY(3.6).translateZ(z)); }
-    g.add(cylM(0.12, 0.17, 0.22, '#d8a440', 6.6, 3.5, 0, 0.004, 12)); g.add(box(0.08, 0.6, 0.08, '#5a3a22', 6.6, 3.0, 0, 0.003));
   }
   return { g, P };
 }
@@ -346,7 +347,7 @@ function pirateArt(c, x, y, s, o = {}) {
   c.fillStyle = '#5a3a22'; c.beginPath(); c.moveTo(-0.5, hy - 0.1); c.quadraticCurveTo(-0.62, hy + 0.5, -0.44, hy + 0.66); c.lineTo(0.44, hy + 0.66); c.quadraticCurveTo(0.62, hy + 0.5, 0.5, hy - 0.1); c.closePath(); c.fill(); c.stroke();
   c.fillStyle = '#e6c09a'; c.beginPath(); c.arc(0, hy, R, 0, 7); c.fill(); c.stroke();
   // three-day beard and the thin moustache
-  c.fillStyle = 'rgba(70,45,30,0.35)'; for (let i = 0; i < 90; i++) { const a = PI * (0.1 + 0.8 * hash(i, 3)), r = R * (0.62 + 0.3 * hash(i, 4)); c.beginPath(); c.arc(Math.cos(a) * r, hy + Math.sin(a) * r, 0.012, 0, 7); c.fill(); }
+  c.fillStyle = 'rgba(70,45,30,0.3)'; for (let i = 0; i < 40; i++) { const a = PI * (0.1 + 0.8 * hash(i, 3)), r = R * (0.62 + 0.3 * hash(i, 4)); c.beginPath(); c.arc(Math.cos(a) * r, hy + Math.sin(a) * r, 0.012, 0, 7); c.fill(); }
   const gold = o.gold ?? 5, talk = o.talk || 0, grin = o.grin || 0, op = Math.max(talk, grin);
   // the mouth: a grin with the gold caps
   const mw = 0.16 + 0.08 * grin, mh = 0.05 + 0.13 * op, my = hy + 0.2;
@@ -358,8 +359,8 @@ function pirateArt(c, x, y, s, o = {}) {
   c.strokeStyle = '#3a2416'; c.lineWidth = 0.035; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 0.02, my - 0.07); c.quadraticCurveTo(sd * 0.12, my - 0.1, sd * 0.2, my - 0.03); c.stroke(); }
   // eyes: whites, black liner rings with a wing, pupils; cocky half lids
   c.strokeStyle = '#111';
-  for (const sd of [-1, 1]) { const ex = sd * 0.17, ey = hy - 0.06; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, ey, 0.11, 0.12, 0, 0, 7); c.fill();
-    c.fillStyle = '#111'; c.beginPath(); c.arc(ex + (o.look || 0) * 0.04, ey + 0.02, 0.045, 0, 7); c.fill();
+  for (const sd of [-1, 1]) { const ex = sd * 0.17, ey = hy - 0.06; c.fillStyle = '#e6e0d4'; c.beginPath(); c.ellipse(ex, ey, 0.11, 0.12, 0, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(ex + (o.look || 0) * 0.035, ey + 0.02, 0.059, 0, 7); c.fill();
     const lid = Math.max(0.35, o.blink || 0); c.fillStyle = '#e6c09a'; c.fillRect(ex - 0.13, ey - 0.14, 0.26, 0.24 * lid); c.lineWidth = 0.035; c.beginPath(); c.moveTo(ex - 0.12, ey - 0.14 + 0.24 * lid); c.lineTo(ex + 0.12, ey - 0.14 + 0.24 * lid); c.stroke();
     c.lineWidth = 0.055; c.strokeStyle = '#140c0c'; c.beginPath(); c.ellipse(ex, ey, 0.12, 0.13, 0, 0, 7); c.stroke(); c.beginPath(); c.moveTo(ex + sd * 0.11, ey - 0.02); c.lineTo(ex + sd * 0.2, ey - 0.07); c.stroke(); c.strokeStyle = '#111';
     c.lineWidth = 0.045; c.beginPath(); c.moveTo(ex - 0.1, ey - 0.2 - (sd > 0 ? 0.04 : 0)); c.quadraticCurveTo(ex, ey - 0.25 - (sd > 0 ? 0.04 : 0), ex + 0.1, ey - 0.21); c.stroke(); }
@@ -440,14 +441,15 @@ const photoDraw = (c, W, H) => { c.fillStyle = '#f8f6ee'; c.fillRect(0, 0, W, H)
 const flopDraw = (k) => (c, W, H) => { const P = [['#1a2a4a', '#e8703a'], ['#2a1a2a', '#c8a040'], ['#0a2a3a', '#4ab0c8'], ['#3a1a10', '#e8c070']][k % 4];
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); c.fillStyle = g; c.fillRect(0, 0, W, H);
   c.fillStyle = '#111'; c.strokeStyle = '#111';
-  if (k % 4 === 0) { c.beginPath(); c.moveTo(W * 0.15, H * 0.62); c.lineTo(W * 0.85, H * 0.62); c.lineTo(W * 0.75, H * 0.72); c.lineTo(W * 0.25, H * 0.72); c.fill(); c.fillRect(W * 0.48, H * 0.18, 6, H * 0.45); c.beginPath(); c.moveTo(W * 0.5, H * 0.22); c.quadraticCurveTo(W * 0.75, H * 0.35, W * 0.5, H * 0.55); c.fill(); }
+  if (k % 4 === 0) { c.lineCap = 'round'; c.lineWidth = W * 0.05; c.beginPath(); c.arc(W * 0.5, H * 0.2, W * 0.06, 0, 7); c.stroke(); c.beginPath(); c.moveTo(W * 0.5, H * 0.25); c.lineTo(W * 0.5, H * 0.66); c.moveTo(W * 0.32, H * 0.31); c.lineTo(W * 0.68, H * 0.31); c.stroke();
+    c.beginPath(); c.arc(W * 0.5, H * 0.5, W * 0.24, 0.25, PI - 0.25); c.stroke(); for (const sd of [-1, 1]) { const x = W * 0.5 + sd * W * 0.23, y = H * 0.5 + W * 0.06; c.beginPath(); c.moveTo(x - sd * W * 0.02, y + W * 0.02); c.lineTo(x + sd * W * 0.05, y - W * 0.09); c.lineTo(x + sd * W * 0.07, y + W * 0.03); c.fill(); } }
   if (k % 4 === 1) { c.lineWidth = 10; c.lineCap = 'round'; c.beginPath(); c.moveTo(W * 0.25, H * 0.25); c.lineTo(W * 0.75, H * 0.65); c.moveTo(W * 0.75, H * 0.25); c.lineTo(W * 0.25, H * 0.65); c.stroke(); c.fillStyle = '#e8c040'; for (const [x, y] of [[0.25, 0.25], [0.75, 0.25]]) { c.beginPath(); c.arc(W * x, H * y, 12, 0, 7); c.fill(); } }
   if (k % 4 === 2) { c.fillStyle = '#e8c040'; c.beginPath(); c.arc(W * 0.5, H * 0.45, W * 0.22, 0, 7); c.fill(); c.fillStyle = '#0a2a3a'; c.beginPath(); c.moveTo(0, H * 0.6); for (let i = 0; i <= 10; i++) c.lineTo(i * W / 10, H * (0.58 + 0.04 * Math.sin(i * 1.7))); c.lineTo(W, H); c.lineTo(0, H); c.fill(); }
   if (k % 4 === 3) { c.fillStyle = '#6a4a2a'; c.fillRect(W * 0.25, H * 0.42, W * 0.5, H * 0.22); c.fillStyle = '#e8c040'; c.beginPath(); c.ellipse(W * 0.5, H * 0.42, W * 0.25, H * 0.08, 0, PI, 0); c.fill(); for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(W * (0.3 + 0.4 * hash(i, 2)), H * (0.36 + 0.05 * hash(i, 3)), 6, 0, 7); c.fill(); } }
   c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(0, H * 0.78, W, H * 0.22); fitLetter(c, ['EL ÚLTIMO BUCANERO', 'ESPADAS DEL SUR', 'MAR DE PLOMO', 'EL COFRE MALDITO'][k % 4], W / 2, H * 0.86, W * 0.86, H * 0.08, '#ffffff', CH);
   fitLetter(c, ['1995', '1986', '1983', '1976'][k % 4], W / 2, H * 0.94, W * 0.4, H * 0.045, '#e8e0c8', FONT, 700); };
 const fracasoDraw = (c, W, H) => { c.clearRect(0, 0, W, H); c.save(); c.translate(W / 2, H / 2); c.rotate(-0.14); c.strokeStyle = '#e8222a'; c.lineWidth = H * 0.09; c.beginPath(); c.roundRect(-W * 0.46, -H * 0.38, W * 0.92, H * 0.76, H * 0.12); c.stroke();
-  c.fillStyle = '#e8222a'; c.font = `900 ${H * 0.5}px ${CH}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FRACASO', 0, H * 0.04);
+  c.fillStyle = '#e8222a'; c.font = `900 ${H * 0.5}px ${CH}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FRACASO', 0, H * 0.04, W * 0.8);
   c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 140; i++) { c.beginPath(); c.arc((hash(i, 1) - 0.5) * W, (hash(i, 2) - 0.5) * H, 1 + 3 * hash(i, 3), 0, 7); c.fill(); } c.restore(); };
 // speech bubbles / signs (channel lettering)
 function bubbleDraw(lines, o = {}) { return (c, W, H) => { c.clearRect(0, 0, W, H); const pad = W * 0.03, bh = H * (o.tail === false ? 0.94 : 0.8);
@@ -634,8 +636,8 @@ export async function build(ctx) {
     // the hat
     const hat = new THREE.Group(); c.hatG.add(hat); R.hat = hat; const nv = toonMat('#1e2a4a'), nvS = toonMat('#1e2a4a', { side: THREE.DoubleSide });
     const crown = outline(mesh(new THREE.CylinderGeometry(0.3, 0.385, 0.34, 32), nv), 0.014); crown.position.y = 0.42; crown.scale.z = 0.92; hat.add(crown);
-    const dome = outline(mesh(new THREE.SphereGeometry(0.3, 28, 10, 0, PI * 2, 0, 1.25), nv), 0.012); dome.scale.set(1, 0.42, 0.92); dome.position.y = 0.585; hat.add(dome);
-    const dent = mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20, PI), toonMat('#141c34')); dent.rotation.set(-PI / 2, 0, PI / 2); dent.position.y = 0.66; dent.scale.set(1, 0.6, 1); hat.add(dent);
+    const dome = outline(mesh(new THREE.SphereGeometry(0.3, 28, 10, 0, PI * 2, 0, 1.25), nv), 0.012); dome.scale.set(1, 0.42, 0.92); dome.position.y = 0.548; hat.add(dome);
+    const dent = mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 20, PI), toonMat('#141c34')); dent.rotation.set(-PI / 2, 0, PI / 2); dent.position.y = 0.625; dent.scale.set(1, 0.6, 1); hat.add(dent);
     const band = mesh(new THREE.CylinderGeometry(0.386, 0.392, 0.075, 32, 1, true), toonMat('#0e1426', { side: THREE.DoubleSide })); band.position.y = 0.285; band.scale.z = 0.925; hat.add(band);
     const rg = new THREE.RingGeometry(0.33, 0.76, 56, 4), rp = rg.attributes.position;
     for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), z = rp.getY(i), r = Math.hypot(x, z), a = Math.atan2(x, z), w = sstep(0.36, 0.76, r);
@@ -645,8 +647,8 @@ export async function build(ctx) {
     const fm = toonMat('#3aa04a', { side: THREE.DoubleSide }), fr = toonMat('#d8f0a0');
     const featherSeg = (L, Wd) => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(L * 0.45, Wd, L, Wd * 0.08); sh.quadraticCurveTo(L * 0.5, -Wd * 0.55, 0, 0);
       const g = new THREE.Group(); g.add(outline(mesh(new THREE.ShapeGeometry(sh, 10), fm), 0.008)); const rc = mesh(new THREE.CylinderGeometry(0.008, 0.005, L, 5), fr); rc.rotation.z = -PI / 2; rc.position.set(L / 2, 0.01, 0.002); g.add(rc); return g; };
-    const f1 = featherSeg(0.5, 0.13); f1.position.set(0.3, 0.36, -0.12); f1.rotation.set(0, 1.25, 0.55); hat.add(f1);
-    const f2 = featherSeg(0.46, 0.1); f2.position.set(0.48, 0.0, 0); f2.rotation.z = -0.35; f1.add(f2); R.f1 = f1; R.f2 = f2;
+    const f1 = featherSeg(0.62, 0.16); f1.position.set(0.3, 0.4, -0.06); f1.rotation.set(0, 0.55, 0.85); hat.add(f1);
+    const f2 = featherSeg(0.55, 0.12); f2.position.set(0.6, 0.02, 0); f2.rotation.z = -0.5; f1.add(f2); R.f1 = f1; R.f2 = f2;
     // the waistcoat: open at the front, three brass buttons
     const vest = outline(mesh(new THREE.LatheGeometry(lathe(0.07, 0.66, 0.024, 12), 32, 0.5, 2 * PI - 1.0), toonMat('#d8a43a', { side: THREE.DoubleSide })), 0.01); vest.scale.z = 0.84; c.torso.add(vest); R.vest = vest;
     for (const y of [0.5, 0.38, 0.26]) { const b = ball(0.022, '#c89a3a', RZ(y) * Math.sin(0.5) + 0.028, y, RZ(y) * Math.cos(0.5) * 0.84 + 0.03, 0.004, 10); c.torso.add(b); }
@@ -663,7 +665,7 @@ export async function build(ctx) {
   const ACTH = longHair(act, 0.62), TWH = longHair(twin, 0.62), TUXH = longHair(tux, 0.62);
   // the gala bow tie (the suit's long blade hidden)
   for (const m of tux.torso.children) if (m.isMesh && Math.abs(m.position.y - 0.47) < 0.01) m.visible = false;
-  { const bw = new THREE.Group(); bw.position.set(0, 0.63, RZ(0.63) * 0.82 + 0.03); for (const s of [-1, 1]) { const w = outline(mesh(new THREE.ConeGeometry(0.05, 0.1, 4), toonMat('#111114')), 0.005); w.rotation.z = s * PI / 2; w.position.x = s * 0.05; w.scale.z = 0.4; bw.add(w); } bw.add(ball(0.025, '#111114', 0, 0, 0.01, 0.004, 8)); tux.torso.add(bw); }
+  { const bw = new THREE.Group(); bw.position.set(0, 0.54, RZ(0.54) * 0.92 + 0.035); for (const s of [-1, 1]) { const w = outline(mesh(new THREE.ConeGeometry(0.04, 0.085, 4), toonMat('#111114')), 0.004); w.rotation.z = s * PI / 2; w.position.x = s * 0.042; w.scale.z = 0.4; bw.add(w); } bw.add(ball(0.025, '#111114', 0, 0, 0.01, 0.004, 8)); tux.torso.add(bw); }
   // the big boss: red braces over the shirt, a burgundy tie; his glasses are a prop (in his hand)
   { const bm = toonMat('#a8222a'); for (const s of [-1, 1]) { const pts = [0.06, 0.2, 0.34, 0.48, 0.6, 0.7].map((y) => V(s * (0.13 - 0.02 * (y - 0.06)), y, RZ(y) * 0.82 + 0.015)); boss.torso.add(outline(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.022, 6), bm), 0.005)); }
     const tie = outline(mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.34, 4), toonMat('#6a1a2a')), 0.006); tie.scale.z = 0.35; tie.rotation.y = PI / 4; tie.position.set(0, 0.45, RZ(0.45) * 0.82 + 0.02); tie.rotation.x = -0.12; boss.torso.add(tie); }
@@ -718,10 +720,11 @@ export async function build(ctx) {
 
   // ---- face helpers: the gold grin glint, mouth and eye points in the world
   const mouthW = (ch, dx = 0.06) => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(V(dx, -0.235, 0.37)); };
-  const glint = (c, ch, t0, o = {}) => { const a = c.t - t0, d = o.dur ?? 0.55; if (a < 0 || a > d) return; const k = Math.sin(PI * a / d), P0 = mouthW(ch, o.dx ?? 0.06), sc = ch.root.scale.x * (o.s ?? 1);
-    spr('glow', P0, 0.35 * sc * k, { add: true, col: '#ffe9a0', op: 0.9 }); spr('spark', P0, 0.42 * sc * k, { add: true, rot: a * 3, col: '#fffbe0' }); spr('spark', P0, 0.22 * sc * k, { add: true, rot: -a * 5 + 0.4, col: '#ffffff' }); };
+  // the gold-cap glint: tS is the moment of the «cling» (the flash snaps on in 0.07 s and fades), o.s its size
+  const glint = (c, ch, tS, o = {}) => { const a = c.t - tS + 0.03, d = o.dur ?? 0.6; if (a < 0 || a > d) return; const k = (a < 0.07 ? a / 0.07 : Math.exp(-(a - 0.07) / (d * 0.3))) * (1 - sstep(d * 0.75, d, a)), P0 = mouthW(ch, o.dx ?? 0.06), sc = ch.root.scale.x * (o.s ?? 1);
+    spr('glow', P0, 0.4 * sc * k, { add: true, col: '#ffe9a0', op: 0.9, top: !!o.top }); spr('spark', P0, 0.55 * sc * k, { add: true, rot: 0.3 + a * 2, col: '#fffbe0', top: !!o.top }); spr('spark', P0, 0.3 * sc * k, { add: true, rot: -a * 4 + 1.2, col: '#ffffff', top: !!o.top }); };
   // the pirate's feather: droop (0 proud .. 1 wilted) and a little sway
-  const feather = (R, t, droop = 0, sway = 1) => { R.f1.rotation.set(0, 1.25 + 0.06 * Math.sin(t * 2.3) * sway, 0.55 - 0.9 * droop + 0.05 * Math.sin(t * 3.1) * sway); R.f2.rotation.set(0, 0, -0.35 - 0.9 * droop + 0.12 * Math.sin(t * 3.7 + 1) * sway); };
+  const feather = (R, t, droop = 0, sway = 1) => { R.f1.rotation.set(0, 0.55 + 0.08 * Math.sin(t * 2.3) * sway, 0.85 - 1.5 * droop + 0.07 * Math.sin(t * 3.1) * sway); R.f2.rotation.set(0, 0, -0.5 - 1.1 * droop + 0.16 * Math.sin(t * 3.7 + 1) * sway); };
   // a wobbly «drunk» sway for the pirate: the whole body rolls, the arms float (k 0..1)
   const sway = (ch, t, k = 1, ph = 0) => { ch.root.rotation.z += k * 0.09 * Math.sin(t * 2.6 + ph); ch.torso.rotation.z += k * 0.12 * Math.sin(t * 2.6 + ph + 0.8); ch.head.rotation.z += k * 0.1 * Math.sin(t * 2.6 + ph + 1.6); };
   // the expressive hands: arm angles added on top of a pose (o: rA/lA = [shoulder x, shoulder z, elbow x])
@@ -793,7 +796,9 @@ export async function build(ctx) {
   const onShip = (c, upright = false) => { const Sh = BAY.ship; Sh.updateMatrix(); const lp = c.root.position.clone().sub(O.bay); c.root.position.copy(lp.applyMatrix4(Sh.matrix)).add(O.bay); if (!upright) c.root.quaternion.premultiply(Sh.quaternion); };
   const shipW = (x, y, z) => { const Sh = BAY.ship; Sh.updateMatrix(); return V(x, y, z).applyMatrix4(Sh.matrix).add(O.bay); };
   // the sinking (hook): pitch (bow down), heel and depth by time; h = the forecastle deck height over the water at the bow
-  const sinkAt = (t) => { const ph = kf(t, [[0, -0.075], [2.6, -0.1], [2.85, -0.17], [5.0, -0.24]]), heel = 0.05 + 0.02 * Math.sin(t * 1.3), h = kf(t, [[0, 0.2], [2.6, 0.04], [2.85, -0.26], [5.0, -0.5]]) + 0.04 * Math.sin(t * 2.1);
+  // (the sea is at the pirate's boots from the first frame; at «hundiendo» (2.71) the bow lurches under; by the cut the water
+  // is up to his shoulders and he is still grinning)
+  const sinkAt = (t) => { const ph = kf(t, [[0, -0.08], [2.68, -0.11], [2.9, -0.19], [5.0, -0.25]]), heel = 0.05 + 0.02 * Math.sin(t * 1.3), h = kf(t, [[0, -0.1], [2.68, -0.28], [2.9, -0.6], [3.6, -0.8], [4.6, -1.08], [5.0, -1.2]]) + 0.04 * Math.sin(t * 2.1);
     const d = 7.4 * Math.sin(ph) + 2.3 * Math.cos(ph) - h; return { ph, heel, d }; };
   const sink = (t) => { const k = sinkAt(t), Sh = BAY.ship; Sh.rotation.set(k.heel, 0, k.ph); Sh.position.set(0, -k.d, 0); };
 
@@ -876,7 +881,7 @@ export async function build(ctx) {
       PRJ.reels = []; for (const z of [-0.3, 0.42]) { const r = new THREE.Group(); r.position.set(0, 1.22, z); pj.add(r); r.add(cylM(0.34, 0.34, 0.05, '#8a8a92', 0, 0, 0, 0.004, 24).rotateZ(PI / 2)); r.add(cylM(0.24, 0.24, 0.07, '#2a2018', 0, 0, 0, 0, 24).rotateZ(PI / 2)); for (let k = 0; k < 3; k++) { const s = box(0.08, 0.04, 0.4, '#5a5a62', 0, 0, 0, 0); s.rotation.x = k * PI / 3; r.add(s); } PRJ.reels.push(r); }
       g.add(cylM(0.22, 0.22, 0.06, '#8a8a92', -0.9, 1.84, 8.6, 0.004, 20)); g.add(cylM(0.22, 0.22, 0.06, '#8a8a92', -0.9, 1.9, 8.6, 0.004, 20)); }
     // the screen and its black masking, a low stage under it
-    PRJ.scrD = dyn(640, 344); PRJ.scr = plane(7.6, 4.08, new THREE.MeshBasicMaterial({ map: PRJ.scrD.tex, toneMapped: false }), 0, 3.0, -PD); g.add(PRJ.scr);
+    PRJ.scrD = dyn(640, 344); PRJ.scr = plane(7.6, 4.08, new THREE.MeshBasicMaterial({ map: PRJ.scrD.tex, toneMapped: false }), 0, 3.0, -PD); PRJ.scr.material.color.setScalar(0.8); g.add(PRJ.scr);
     for (const [w, h, x, y] of [[8.4, 0.4, 0, 5.24], [8.4, 0.3, 0, 0.82], [0.4, 4.9, -4.0, 3.0], [0.4, 4.9, 4.0, 3.0]]) g.add(box(w, h, 0.06, '#0e0e12', x, y, -PD + 0.02, 0));
     g.add(box(10.6, 0.5, 0.9, '#2a2230', 0, 0.25, -PD + 0.45, 0.008));
     // the stepped rows: four leather armchairs each, a water bottle on some armrests
@@ -898,7 +903,8 @@ export async function build(ctx) {
   // subtitle band of gibberish)
   const prjScreen = (t, mode) => { const q = Math.round(t * 15), tt = q / 15; PRJ.scrD.draw(mode + q, (c, W, H) => { deckBG(c, W, H, (tt * 0.04) % 1);
     const talk = mode === 'subs' ? 0.5 + 0.5 * Math.sin(tt * 17) : 0;
-    pirateArt(c, W * (0.5 + 0.13 * Math.sin(tt * 1.7)), H * (mode === 'subs' ? 1.25 : 1.02), H * (mode === 'subs' ? 0.4 : 0.3), { walk: mode === 'subs' ? 0 : 1, step: tt * 6, sway: 0.2 * Math.sin(tt * 2.6), armR: [1.1 + 0.5 * Math.sin(tt * 3.1), 0.7], armL: [0.9 + 0.5 * Math.sin(tt * 3.1 + 1.2), 0.5], grin: mode === 'subs' ? 0 : 0.6, talk, gold: 5, look: Math.sin(tt * 2) });
+    const px = mode === 'drunkA' ? 0.24 + 0.04 * Math.sin(tt * 2.2) : mode === 'drunkB' ? 0.76 + 0.04 * Math.sin(tt * 2.2) : 0.5 + 0.1 * Math.sin(tt * 1.7);
+    pirateArt(c, W * px, H * (mode === 'subs' ? 1.25 : 1.22), H * (mode === 'subs' ? 0.4 : 0.42), { walk: mode === 'subs' ? 0 : 1, step: tt * 6, sway: 0.2 * Math.sin(tt * 2.6), armR: [1.1 + 0.5 * Math.sin(tt * 3.1), 0.7], armL: [0.9 + 0.5 * Math.sin(tt * 3.1 + 1.2), 0.5], grin: mode === 'subs' ? 0 : 0.6, talk, gold: 5, look: Math.sin(tt * 2) });
     if (mode === 'subs') { c.fillStyle = 'rgba(0,0,0,0.82)'; c.fillRect(W * 0.22, H * 0.7, W * 0.56, H * 0.24); chLetter(c, '¿¿MMBLRR…', W / 2, H * 0.76, W * 0.5, H * 0.1, '#ffe14a', 0); chLetter(c, 'GRMMF??', W / 2, H * 0.87, W * 0.4, H * 0.1, '#ffe14a', 0); }
     const v = c.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.35)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
     c.fillStyle = 'rgba(255,255,255,0.05)'; for (let i = 0; i < 5; i++) c.fillRect(hash(i, q % 7) * W, 0, 2, H); }); };
@@ -994,7 +1000,7 @@ export async function build(ctx) {
     g.add(ceiling(24, 4, '#f4f2ec', '#000000', 0, 3.2, 0.1)); for (let i = -5; i <= 5; i++) g.add(plane(1.2, 0.6, glowMat('#fffaf0'), i * 2.2, 3.19, 0.1).rotateX(PI / 2));
     COR.posters = []; COR.stamps = [];
     [-6.4, -4.4, -2.4, -0.4, 1.6, 3.6].forEach((x, i) => { const fr = box(1.06, 1.46, 0.05, '#2a2a2e', x, 1.75, -1.76, 0.004); g.add(fr); const p = plane(0.96, 1.36, toonMat('#ffffff', { map: tex(300, 425, flopDraw(i)) }), x, 1.75, -1.73); g.add(p); COR.posters.push(p);
-      const st = plane(0.9, 0.42, signMat(tex(400, 190, fracasoDraw)), x + 0.04, 1.85, -1.71); st.rotation.z = -0.12 + 0.08 * hash(i, 4); st.renderOrder = 4; g.add(st); COR.stamps.push(st); });
+      const st = plane(0.74, 0.35, signMat(tex(400, 190, fracasoDraw)), x + 0.04, 1.85, -1.71); st.rotation.z = -0.12 + 0.08 * hash(i, 4); st.renderOrder = 4; g.add(st); COR.stamps.push(st); });
     for (const x of [-9.2, 6.2]) { g.add(box(1.1, 2.3, 0.06, '#8a5a3a', x, 1.15, -1.76, 0.006)); g.add(ball(0.04, '#c8a050', x + 0.4, 1.05, -1.7, 0.002, 8)); }
     { const wc = new THREE.Group(); wc.position.set(-8, 0, -1.5); g.add(wc); wc.add(box(0.36, 0.95, 0.36, '#e8e8ec', 0, 0.48, 0, 0.006)); wc.add(cylM(0.15, 0.15, 0.42, toonMat('#7ac0e8', { transparent: true, opacity: 0.8 }), 0, 1.17, 0, 0.004, 14)); }
     // the display case with the model of the ride: a little fort, a canal, tiny boats
@@ -1030,6 +1036,12 @@ export async function build(ctx) {
       sg.add(plane(1.7, 0.6, toonMat('#ffffff', { map: tex(340, 120, signDraw('ESPERA 45 MIN', '#e8d8b0', '#5a2a1a')) }), 0, 1.9, 0.07)); }
     for (const [x, z, h] of [[-4.5, 4, 7], [-8, 2, 8.5], [9, 5, 7.5], [13, 1, 8], [-14, 3, 7]]) { const p = palm(h, x * 7 + z); p.position.set(x, 0, z); g.add(p); }
     for (const x of [-3.2, 2.8]) { g.add(cylM(0.06, 0.08, 3.2, '#2a3a2a', x, 1.6, 0.6, 0.004, 8)); g.add(ball(0.18, glowMat('#fff4d0'), x, 3.3, 0.6, 0.004, 12)); }
+    // a fair: bunting over the queue (two more poles), a bunch of balloons tied to the rail
+    for (const x of [8.6, 13.2]) g.add(cylM(0.05, 0.06, 3.4, '#2a3a2a', x, 1.7, 3.3, 0.004, 8));
+    { const cols = ['#e8322a', '#f0c020', '#2a7ad8', '#2aa84a', '#f07ab0']; let k = 0;
+      for (const [A, B] of [[V(2.8, 3.15, 0.6), V(8.6, 3.3, 3.3)], [V(8.6, 3.3, 3.3), V(13.2, 3.3, 3.3)], [V(2.8, 3.15, 0.6), V(8.6, 3.2, 0.2)]]) { g.add(tube(A, B, 0.008, '#3a3a3a', 0)); const n = Math.round(A.distanceTo(B) / 0.42);
+        for (let i = 1; i < n; i++) { const u = i / n, P = A.clone().lerp(B, u); P.y -= 0.45 * 4 * u * (1 - u) + 0.13; const f = mesh(new THREE.CircleGeometry(0.15, 3), toonMat(cols[k++ % 5], { side: THREE.DoubleSide })); f.position.copy(P); f.rotation.set(0, Math.atan2(B.x - A.x, B.z - A.z) + PI / 2, -PI / 2); f.scale.set(1, 0.75, 1); g.add(f); } } }
+    PRK.balloons = new THREE.Group(); g.add(PRK.balloons); for (const [x, y, z, c] of [[6.75, 3.0, 2.7, '#e8322a'], [7.05, 3.3, 2.6, '#f0c020'], [6.5, 3.35, 2.55, '#2a7ad8'], [6.9, 3.6, 2.8, '#2aa84a']]) { PRK.balloons.add(outline(mesh(new THREE.SphereGeometry(0.22, 16, 12).scale(1, 1.18, 1), toonMat(c)), 0.006).translateX(x).translateY(y).translateZ(z)); PRK.balloons.add(tube(V(x, y - 0.26, z), V(6.75, 1.0, 2.6), 0.005, '#f4f4f4', 0)); }
   }
 
   // ================================================================ 8. the 2003 cinema: rows of blue seats with cupholders; the screen off frame (its light on
@@ -1039,7 +1051,12 @@ export async function build(ctx) {
     const g = G.cine;
     g.add(flat(16, 12, toonMat('#ffffff', { map: rtex(256, 256, carpetDraw('#2a2a4a'), 8, 6) }), 0, 0.005, 0));
     for (const x of [-7, 7]) { const w = plane(12, 6, toonMat('#2a2440'), x, 3, 0); w.rotation.y = x < 0 ? PI / 2 : -PI / 2; g.add(w); }
-    { const b = plane(14, 6, toonMat('#241e36'), 0, 3, 5.5); b.rotation.y = PI; g.add(b); } g.add(ceiling(14, 12, '#1a1628', '#000000', 0, 6, 0));
+    { const b = plane(14, 6, toonMat('#3a3052'), 0, 3, 5.5); b.rotation.y = PI; g.add(b); } g.add(ceiling(14, 12, '#2a2440', '#000000', 0, 6, 0));
+    // the back wall: the projection booth window and its beam over the heads, warm sconces along the wall
+    { const w = plane(1.5, 0.62, glowMat('#fff2d0'), 0, 4.55, 5.44); w.rotation.y = PI; g.add(w); g.add(box(1.7, 0.8, 0.08, '#141020', 0, 4.55, 5.47, 0.004));
+      CIN.beam = K.shaft(g, { from: [0, 4.55, 5.35], to: [0, 3.6, -6], r0: 0.12, r1: 1.35, color: '#e8f0ff', opacity: 0.16 });
+      for (const x of [-5.2, -2.6, 2.6, 5.2]) { const sc = ball(0.16, glowMat('#ffc070'), x, 3.3, 5.42, 0.004, 10); sc.scale.set(1, 0.6, 0.4); g.add(sc); }
+      K.screenLight(g, [0, 3.6, 4.6], { color: '#ffd8a8', intensity: 3, distance: 10, flicker: 0.05 }); }
     CIN.rows = [0, 1.15, 2.3, 3.45]; CIN.xs = []; for (let i = 0; i < 9; i++) CIN.xs.push(-3.6 + i * 0.75);
     CIN.rows.forEach((z, r) => { const ry = 0.25 * r; if (r) g.add(box(9, ry, 1.15, '#222038', 0, ry / 2, z, 0.006));
       CIN.xs.forEach((x) => { const s = new THREE.Group(); s.position.set(x, ry, z); g.add(s); s.add(rbox(0.62, 0.14, 0.55, 0.05, '#2a4aa8', 0, 0.42, 0, 0.006)); s.add(rbox(0.64, 0.75, 0.14, 0.06, '#2a4aa8', 0, 0.78, 0.3, 0.006));
@@ -1084,14 +1101,16 @@ export async function build(ctx) {
     for (let i = -5; i <= 5; i++) { const f = box(0.18, 9, 0.3, toonMat('#c8a040', { emissive: '#3a2800' }), i * 1.9, 4.5, -8.8, 0.006); f.scale.y = 1 - Math.abs(i) * 0.06; f.position.y = 4.5 * f.scale.y; g.add(f); }
     for (let k = 0; k < 4; k++) g.add(box(16 - k * 1.6, 0.3, 1.0, toonMat(k % 2 ? '#d8b048' : '#c8a040', { emissive: '#2a1e00' }), 0, 0.15 + k * 0.3, -3.2 - k * 1.0, 0.006));
     g.add(box(16, 1.2, 4, '#2a2040', 0, 0.6, -6.5, 0.006));
-    GAL.d = dyn(1280, 540); GAL.scr = plane(9.6, 4.05, new THREE.MeshBasicMaterial({ map: GAL.d.tex, toneMapped: false }), 0, 4.6, -8.4); g.add(GAL.scr); g.add(box(9.9, 4.3, 0.15, '#0a0a10', 0, 4.6, -8.5, 0.006));
+    GAL.d = dyn(1280, 540); GAL.scr = plane(9.6, 4.05, new THREE.MeshBasicMaterial({ map: GAL.d.tex, toneMapped: false }), 0, 4.6, -8.4); GAL.scr.material.color.setScalar(0.8); g.add(GAL.scr); g.add(box(9.9, 4.3, 0.15, '#0a0a10', 0, 4.6, -8.5, 0.006));
     { const pd = new THREE.Group(); pd.position.set(3.2, 1.2, -5.8); g.add(pd); pd.add(rbox(0.8, 1.1, 0.5, 0.06, '#c8a040', 0, 0.55, 0, 0.008)); pd.add(cylM(0.015, 0.015, 0.35, '#2a2a2e', 0, 1.25, 0.1, 0.002, 6)); GAL.podium = pd; }
-    { const st = new THREE.Group(); st.position.set(-3.0, 1.2, -5.6); g.add(st); st.add(cylM(0.25, 0.3, 0.9, '#2a2a3a', 0, 0.45, 0, 0.006, 16)); st.add(cylM(0.08, 0.11, 0.1, '#1a1a1e', 0, 0.95, 0, 0.004, 12)); st.add(cylM(0.05, 0.07, 0.45, toonMat('#f0c040', { emissive: '#5a3a00' }), 0, 1.22, 0, 0.004, 12)); st.add(ball(0.08, toonMat('#f0c040', { emissive: '#5a3a00' }), 0, 1.5, 0, 0.004, 12)); st.add(ball(0.11, toonMat('#f0c040', { emissive: '#5a3a00' }), 0, 1.33, 0, 0.004, 12)); GAL.statue = st; }
+    { const st = new THREE.Group(); st.position.set(0.35, 0.3, -3.3); st.scale.setScalar(1.6); g.add(st); st.add(cylM(0.25, 0.3, 0.9, '#2a2a3a', 0, 0.45, 0, 0.006, 16)); st.add(cylM(0.08, 0.11, 0.1, '#1a1a1e', 0, 0.95, 0, 0.004, 12)); st.add(cylM(0.05, 0.07, 0.45, toonMat('#f0c040', { emissive: '#5a3a00' }), 0, 1.22, 0, 0.004, 12)); st.add(ball(0.08, toonMat('#f0c040', { emissive: '#5a3a00' }), 0, 1.5, 0, 0.004, 12)); st.add(ball(0.11, toonMat('#f0c040', { emissive: '#5a3a00' }), 0, 1.33, 0, 0.004, 12)); GAL.statue = st; }
     // the stalls: rows of red-brown seats with heads in silhouette (simple shapes)
     GAL.heads = [];
     for (let r = 0; r < 7; r++) for (let i = 0; i < 16; i++) { const x = -7.5 + i + (r % 2) * 0.5, z = 1.5 + r * 1.2, y = r * 0.22; g.add(rbox(0.8, 0.9, 0.2, 0.06, '#5a1e2a', x, y + 0.6, z + 0.35, 0.004));
       if (hash(r, i) > 0.15 && !(r === 0 && i >= 6 && i <= 9)) { const h = ball(0.26, ['#1a1420', '#241a26', '#1e1622'][(r + i) % 3], x, y + 1.25, z, 0.004, 10); g.add(h); GAL.heads.push(h); } }
-    GAL.d2 = dyn(640, 300); { const s2 = plane(8.0, 3.75, new THREE.MeshBasicMaterial({ map: GAL.d2.tex, toneMapped: false }), 0, 5.6, 11.2); s2.rotation.y = PI; g.add(s2); g.add(box(8.3, 4.0, 0.15, '#0a0a10', 0, 5.6, 11.3, 0.006)); g.add(plane(24, 10, toonMat('#141a3a'), 0, 5, 11.4).rotateY(PI)); }
+    GAL.d2 = dyn(640, 300); { const s2 = plane(8.0, 3.75, new THREE.MeshBasicMaterial({ map: GAL.d2.tex, toneMapped: false }), 0, 5.6, 11.2); s2.material.color.setScalar(0.8); s2.rotation.y = PI; g.add(s2); g.add(box(8.3, 4.0, 0.15, '#0a0a10', 0, 5.6, 11.3, 0.006)); g.add(plane(24, 10, toonMat('#141a3a'), 0, 5, 11.4).rotateY(PI)); }
+    GAL.stall = new THREE.PointLight('#ffd890', 0, 9, 1.4); GAL.stall.position.set(0.4, 2.8, -0.6); g.add(GAL.stall);
+    GAL.spot = K.shaft(g, { from: [0.6, 9.5, -1.2], to: [0.35, 0.3, -3.3], r0: 0.1, r1: 0.9, color: '#fff2c8', opacity: 0 });
     GAL.beams = []; for (const [x, c] of [[-6, '#9ac8ff'], [6, '#ffd8a0'], [-2.5, '#ffffff'], [2.5, '#d8a0ff']]) { const b = K.shaft(g, { from: [x, 11, 4], to: [x * 0.3, 0, -5], r0: 0.15, r1: 1.3, color: c, opacity: 0.12 }); GAL.beams.push(b); }
   }
 
@@ -1117,6 +1136,7 @@ export async function build(ctx) {
     CAV.light = [K.screenLight(g, [-2.4, 2.6, 2], { color: '#ffb060', intensity: 3, distance: 9, flicker: 0.15, hz: 3 }), K.screenLight(g, [2.4, 2.6, -6], { color: '#ffb060', intensity: 3, distance: 9, flicker: 0.15, hz: 3, seed: 2 })];
     // ledges for the figures (right: the pirate, left: the others)
     CAV.key = new THREE.PointLight('#ffeed8', 0, 10, 1.3); g.add(CAV.key);
+    CAV.warm = new THREE.PointLight('#ffb060', 0, 7, 1.5); g.add(CAV.warm);   // a warm lantern on the faces (per shot)
     CAV.ledges = { P: V(2.9, 1.0, -4.2), B2: V(-2.9, 1.0, -1.5), B3: V(-2.9, 1.0, -6.5), B4: V(2.9, 1.0, 1.0) };
     for (const k of Object.keys(CAV.ledges)) { const p = CAV.ledges[k]; g.add(rbox(1.5, 0.3, 1.4, 0.08, '#5a4652', p.x, p.y - 0.15, p.z, 0.008)); }
     // 2006: scaffolds, a work light, a little crane, the EN OBRAS sign
@@ -1128,8 +1148,8 @@ export async function build(ctx) {
     CAV.hook = new THREE.Group(); W.add(CAV.hook); CAV.hook.add(mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 12, PI * 1.4), toonMat('#3a3a3a')));
     CAV.rope = new THREE.Group(); W.add(CAV.rope); CAV.rope.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 5), toonMat('#2a2a2a')));
     CAV.strap = new THREE.Group(); W.add(CAV.strap); CAV.strap.add(mesh(new THREE.TorusGeometry(0.33, 0.03, 6, 18), toonMat('#e8c020')));
-    { const lt = new THREE.Group(); lt.position.set(-2.4, 1.0, -3.0); lt.rotation.y = -2.4; W.add(lt); lt.add(cylM(0.03, 0.03, 1.6, '#2a2a2a', 0, 0.8, 0, 0.003, 6)); lt.add(box(0.45, 0.32, 0.12, '#f0b020', 0, 1.7, 0, 0.004)); lt.add(plane(0.38, 0.25, glowMat('#ffffff'), 0, 1.7, 0.065)); K.screenLight(lt, [0, 1.7, 0.4], { color: '#f4f8ff', intensity: 4, distance: 8, flicker: 0.02 }); }
-    { const sg = new THREE.Group(); sg.position.set(-2.4, 1.0, 1.5); sg.rotation.y = 0.5; W.add(sg); sg.add(cylM(0.03, 0.03, 1.2, '#2a2a2a', -0.4, 0.6, 0, 0.003, 6)); sg.add(cylM(0.03, 0.03, 1.2, '#2a2a2a', 0.4, 0.6, 0, 0.003, 6)); sg.add(plane(1.0, 0.5, toonMat('#ffffff', { map: tex(300, 150, signDraw('EN OBRAS', '#f0c020', '#1a1a1a')) }), 0, 1.0, 0.04)); }
+    { const lt = new THREE.Group(); lt.position.set(-2.4, 1.0, -3.0); lt.rotation.y = 1.78; W.add(lt); lt.add(cylM(0.03, 0.03, 1.6, '#2a2a2a', 0, 0.8, 0, 0.003, 6)); lt.add(box(0.45, 0.32, 0.12, '#f0b020', 0, 1.7, 0, 0.004)); lt.add(plane(0.38, 0.25, glowMat('#ffffff'), 0, 1.7, 0.065)); K.screenLight(lt, [0, 1.7, 0.4], { color: '#f4f8ff', intensity: 6, distance: 12, flicker: 0.02 }); }
+    { const sg = new THREE.Group(); sg.position.set(2.85, 3.0, -5.35); sg.rotation.y = -0.6; W.add(sg); for (const x of [-0.5, 0.5]) sg.add(cylM(0.01, 0.01, 0.4, '#2a2a2a', x, 0.42, 0, 0.002, 5)); sg.add(plane(1.15, 0.49, toonMat('#ffffff', { map: tex(300, 127, signDraw('EN OBRAS', '#f0c020', '#1a1a1a')) }), 0, 0, 0)); }
     // the boats: ours (the camera's), and the visitors' boat of 2017
     CAV.boat = new THREE.Group(); g.add(CAV.boat); CAV.boat.add(rbox(1.7, 0.45, 3.4, 0.2, '#7a4a2a', 0, 0.3, 0, 0.008)); for (let k = 0; k < 3; k++) CAV.boat.add(box(1.5, 0.08, 0.22, '#5a3420', 0, 0.55, -1.0 + k * 1.0, 0.004)); CAV.boat.add(box(1.55, 0.06, 3.2, '#3a2418', 0, 0.36, 0, 0)); CAV.boat.add(ball(0.08, glowMat('#ffb050'), 0, 0.75, 1.65, 0.003, 8));
   }
@@ -1137,6 +1157,7 @@ export async function build(ctx) {
 //@@SETS@@
   // ================================================================ shots
   const shots = {};
+  let NOW = 0;   // this frame's time (set in frame(t)): shots whose caption moves at an internal cut read it
   const cam = (fn, cuts = []) => Object.assign(fn, { meta: null, cutTimes: () => cuts });
   const boomP = prop(new THREE.Group()); { boomP.add(cylM(0.018, 0.018, 3.0, '#2a2a30', 0, 1.5, 0, 0.002, 6)); const z = outline(mesh(new THREE.CapsuleGeometry(0.06, 0.32, 4, 10), toonMat('#8a8a90')), 0.006); z.position.set(0, 3.05, 0.12); z.rotation.x = PI / 2; boomP.add(z); }
   const appleBox = prop(box(0.5, 0.3, 0.32, '#c8a070', 0, 0.15, 0, 0.006));
@@ -1153,17 +1174,20 @@ export async function build(ctx) {
   const hookP = (t) => ({ x: 6.6, z: -1.05 });
   shots.hook = { set: 'bayB', dof: 'auto', hand: 0.006, cap: 0.72,
     cam: cam((c) => { sink(c.t); const u = sstep(0, 2.37, c.t), k = sinkAt(c.t);
-      return { pos: shipW(lerp(-2.6, -1.7, u), 2.55, lerp(-1.75, -1.6, u)), look: shipW(6.6, 3.7, -1.0), fov: lerp(31, 26, u), roll: -k.heel * 0.9 }; }),
+      return { pos: shipW(lerp(-2.6, -1.75, u), lerp(2.42, 2.62, u), lerp(-1.75, -1.6, u)), look: shipW(6.6, lerp(3.55, 3.72, u), -1.0), fov: lerp(31, 26.5, u), roll: -k.heel * 0.9 }; }),
     act: (c) => { const t = c.t; sink(t); BAY.gear.visible = false; pirDef(t, { grin: 1 });
       const hp = hookP(t);
-      guy(pir, t, 'bay', hp.x, hp.z, { y: 2.3, yaw: -PI / 2 - 0.2, pose: 'hips', expr: 'smirk', at: 'cam', mouth: 0.15, react: [[1.32, 'nod', { k: 0.6 }]] });
-      sway(pir, t, 0.6); onShip(pir, true); waveArm(pir, 1, t, 1);
-      glint(c, pir, 0.12, { dur: 0.6 }); glint(c, pir, 1.36, { dur: 0.55 });
-      seaFx(c, t, { foamS: 0.35 }); floaters(t); },
+      guy(pir, t, 'bay', hp.x, hp.z, { y: 2.3, yaw: -PI / 2 - 0.2, pose: 'hips', expr: 'smirk', at: 'cam', mouth: 0.15, react: [[1.32, 'nod', { k: 0.6 }]], headRoll: 0.06 * Math.sin(t * 2.2) });
+      sway(pir, t, 0.6); onShip(pir, true); waveArm(pir, 1, t, sstep(0.05, 0.3, t), 1.2);
+      glint(c, pir, 0.4, { dur: 0.7, s: 1.25 }); glint(c, pir, 1.42, { dur: 0.45, s: 0.7 });
+      bootFoam(t, pir); seaFx(c, t, { foamS: 0.35 }); floaters(t); },
   };
   // barrels and a bucket afloat on the flooded deck (hook)
   const floatB = [0, 1, 2].map((i) => prop(new THREE.Group())); floatB.forEach((g, i) => { if (i < 2) { const b = cylM(0.3, 0.3, 0.75, '#9a6a3a', 0, 0, 0, 0.008, 14); b.rotation.z = PI / 2; g.add(b); for (const dx of [-0.25, 0.25]) { const r = cylM(0.31, 0.31, 0.05, '#3a3a3a', dx, 0, 0, 0, 14); r.rotation.z = PI / 2; g.add(r); } } else { g.add(cylM(0.18, 0.14, 0.3, '#c8a050', 0, 0, 0, 0.006, 12)); g.add(mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 12, PI), toonMat('#3a3a3a')).translateY(0.15)); } });
   const floaters = (t) => { [[2.4, -0.6, 0.3], [3.6, 1.2, 1.4], [1.2, 0.8, 2.6]].forEach(([x, z, r], i) => { const P0 = shipW(x + 0.15 * Math.sin(t * 0.8 + i), 1.5, z); P0.y = 0.06 + 0.05 * Math.sin(t * 2.4 + i); place(floatB[i], P0, r + 0.2 * Math.sin(t * 0.6 + i), { rz: 0.1 * Math.sin(t * 2 + i) }); }); };
+  const bootFoam = (t, ch, s = 0.6) => { ch.root.updateMatrixWorld(true); const P0 = ch.root.getWorldPosition(V()); if (P0.y > 0.12) return;
+    for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2 + t * 0.7, r = 0.42 + 0.06 * Math.sin(t * 5 + i); spr('foam', V(P0.x + Math.cos(a) * r, 0.06, P0.z + Math.sin(a) * r), s * (0.75 + 0.25 * Math.sin(t * 6 + i * 2)), { op: 0.9, rot: i }); }
+    for (let i = 0; i < 4; i++) { const a = ((t * 1.3) + i / 4) % 1; spr('splash', V(P0.x + Math.cos(i * 1.7) * 0.5, 0.1 + 0.3 * a, P0.z + Math.sin(i * 1.7) * 0.5), s * 0.9 * (1 - a), { op: 0.8 * (1 - a) }); } };
   // the water: foam where the sea cuts the deck and the bulwarks, bubbles, splashes (deterministic in t)
   const seaFx = (c, t, o = {}) => { const k = sinkAt(t), sp = Math.sin(k.ph), cp = Math.cos(k.ph);
     const xw = (yl) => (k.d - yl * cp) / sp;           // ship-local x where the level yl meets the water (bow down: sp < 0)
@@ -1172,29 +1196,35 @@ export async function build(ctx) {
     for (let i = 0; i < 9; i++) { const z = -2.0 + i * 0.5, x = 5.85; const P0 = shipW(x, 1.5, z); if (P0.y > -0.05 && P0.y < 1.1) { P0.y = 0.07; spr('foam', P0, 0.45 + 0.15 * Math.sin(t * 6 + i), { op: 0.9, rot: i * 2 }); } }
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = xw(HTOP(5) - 0.6) + i * 0.9, P0 = shipW(x, 2.0, s * HW(x)); P0.y = 0.08; spr('splash', P0.add(V(0, 0.15 + 0.12 * Math.sin(t * 6 + i), 0)), 0.9, { op: 0.8 }); }
     for (let i = 0; i < 16; i++) { const a = ((t * 0.7) + i / 16) % 1, x = 3 + 6 * hash(i, 1), z = (hash(i, 2) - 0.5) * 5, P0 = shipW(x, 1.5, z); P0.y = 0.02 + a * 0.5; spr('bubble', P0, 0.12 + 0.1 * hash(i, 3), { op: 0.9 * Math.sin(PI * a) }); }
-    if (o.lurch != null) { const a = t - o.lurch; if (a > 0 && a < 0.8) for (let i = 0; i < 10; i++) { const ang = i / 10 * PI * 2, r = 1.5 + a * 4; const P0 = shipW(8.5, 2.3, 0).add(V(Math.cos(ang) * r, 0, Math.sin(ang) * r)); P0.y = 0.3 + 2.5 * Math.sin(PI * a / 0.8) * (0.5 + 0.5 * hash(i, 4)); spr('splash', P0, 1.6 * (1 - a), { op: 0.9 }); } } };
+    if (o.lurch != null) { const a = t - o.lurch; if (a > 0 && a < 0.8) for (let i = 0; i < 10; i++) { const ang = i / 10 * PI * 2, r = 1.2 + a * 3; const P0 = shipW(5.2, 2.3, -1.6).add(V(Math.cos(ang) * r, 0, Math.sin(ang) * r)); P0.y = 0.2 + 1.8 * Math.sin(PI * a / 0.8) * (0.5 + 0.5 * hash(i, 4)); spr('splash', P0, 0.9 * (1 - a), { op: 0.9 }); } } };
 
-  // ---- hookb (2.37 - 4.99): wide from the crew's launch; the bow goes under with a splash at «hundiendo», you wave from the
-  // forecastle with the water at your knees; the operator films it, the sound man holds the boom
-  const LZ = { x: 23.2, z: 13.5, yaw: Math.atan2(5 - 23.2, 0.5 - 13.5) };
-  const launchAt = (t) => { const L = BAY.launch; L.visible = true; L.position.set(LZ.x, 0.05 * Math.sin(t * 2.2), LZ.z); L.rotation.set(0.04 * Math.sin(t * 1.7), LZ.yaw, 0.05 * Math.sin(t * 2.2 + 1)); L.updateMatrixWorld(true); return L; };
-  const inLaunch = (x, y, z) => BAY.launch.localToWorld(V(x, y, z));
+  // ---- hookb (2.37 - 4.99): from the crew's launch off the starboard bow, low over the water, the camera on a shoulder:
+  // you stay big at the bow while the galleon tilts behind you (the stern climbs); «hundiendo» (2.71): the bow lurches under
+  // with a burst of spray; the sea climbs to your chest, the boom mic dips after you, and you keep grinning and waving, then
+  // salute like a captain going down with his ship
+  const HB = { x: 7.75, z: 0.4 };
+  const hbCam = (t) => { const u = sstep(2.37, 4.99, t), e = 1 - Math.pow(1 - u, 1.6); sink(t); pir.root.updateMatrixWorld(true);
+    const P = shipW(HB.x, 2.3, HB.z), H = V(P.x, Math.max(P.y + 1.75, 0.55), P.z), ang = lerp(0.58, 0.7, e), d = lerp(4.4, 5.0, e);
+    return { pos: V(H.x + Math.cos(ang) * d, 1.15 + 0.1 * Math.sin(t * 2.1) + 0.25 * e, H.z + Math.sin(ang) * d), H }; };
   shots.hookb = { set: 'bayB', dof: 'auto', hand: 'operator', cap: 0.72,
-    cam: cam((c) => { const u = sstep(2.45, 4.99, c.t), e = 1 - Math.pow(1 - u, 2.2); return { pos: V(lerp(13.2, 30, e), lerp(2.5, 1.75, e) + 0.1 * Math.sin(c.t * 2.1), lerp(5.4, 24, e)), look: V(lerp(6.8, 2.0, e), lerp(1.6, 2.9, e), lerp(0.7, 0, e)), fov: lerp(32, 42, e), roll: 0.035 * Math.sin(c.t * 1.9 + 1) - 0.06 * e }; }),
-    act: (c) => { const t = c.t; sink(t); BAY.gear.visible = false; pirDef(t, { grin: 1 }); launchAt(t);
-      guy(pir, t, 'bay', 6.6, 0.5, { y: 2.3, yaw: 0.9, pose: 'hips', expr: 'smirk', at: 'cam', mouth: 0.15, react: [[2.72, 'take', { k: 0.5 }]] }); sway(pir, t, 0.7); onShip(pir, true); waveArm(pir, 1, t, 1, 1.4);
-      glint(c, pir, 3.3, { dur: 0.6, s: 1.6 });
-      // the operator (35 mm camera on his shoulder) and the sound man, standing in the launch
-      const pc = inLaunch(-0.55, 0.1, 0.9).sub(O.bay), ps = inLaunch(0.6, 0.1, 0.4).sub(O.bay);
-      guy(camop, t, 'bay', pc.x, pc.z, { y: pc.y, yaw: LZ.yaw + 0.15, pose: 'hold', expr: 'neutral', look: [0.3, 0] }); camop.root.rotation.z += 0.04 * Math.sin(t * 2.2 + 1);
-      blendReach(camop, -1, front(camop, 0.15, -0.18, 0.05), 1, { toFace: true }); inHand(camop, -1, shoulderCam, { off: [0.02, 0.05, 0.1] }); shoulderCam.quaternion.copy(camop.root.quaternion);
-      guy(sound, t, 'bay', ps.x, ps.z, { y: ps.y, yaw: LZ.yaw - 0.3, pose: 'armsUp', expr: 'shock', look: [0.5, 0.2], react: [[2.75, 'flinch', { k: 0.5 }]] });
-      boomAim(sound, 1, inLaunch(0.2, 3.2, 3.0));
-      seaFx(c, t, { lurch: 2.72 }); },
+    cam: cam((c) => { const t = c.t, { pos, H } = hbCam(t), u = sstep(2.37, 4.99, t);
+      return { pos, look: H.clone().add(V(0, lerp(-0.62, -0.3, u), 0)), fov: lerp(34, 37, u), roll: 0.035 * Math.sin(t * 1.9 + 1) - 0.03 }; }),
+    act: (c) => { const t = c.t; sink(t); BAY.gear.visible = false; pirDef(t, { grin: 1, droop: 0.25 * sstep(2.75, 3.1, t) * (1 - sstep(3.3, 3.8, t)) });
+      const { pos } = hbCam(t), P = shipW(HB.x, 2.3, HB.z), sal = sstep(4.05, 4.3, t);
+      guy(pir, t, 'bay', HB.x, HB.z, { y: 2.3, yaw: yawTo(P.x, P.z, pos.x, pos.z) + 0.15, pose: 'hips', expr: 'smirk', at: 'cam', mouth: 0.15, react: [[2.74, 'flinch', { k: 0.35 }], [3.35, 'nod', { k: 0.5 }]], headRoll: 0.05 * Math.sin(t * 2.4) });
+      sway(pir, t, 0.55); onShip(pir, true);
+      { pir.root.updateMatrixWorld(true); const a = pir.arms.find((x) => x.side === 1), S0 = a.sh.getWorldPosition(V()), sc = pir.root.scale.x, T = S0.addScaledVector(rightOf(pir.root), -(0.42 + 0.2 * Math.sin(t * 9)) * sc).addScaledVector(fwd(pir.root), 0.25 * sc).add(V(0, 0.75 * sc, 0));
+        blendReach(pir, 1, T, 1 - sal, { pole: [1, -0.6, -0.2] }); }
+      if (sal > 0) { const a = pir.arms.find((x) => x.side === -1); blendReach(pir, -1, headW(pir).addScaledVector(fwd(pir.root), 0.3).addScaledVector(rightOf(pir.root), 0.3).add(V(0, 0.32, 0)), sal, { toFace: true, pole: [-1, 0.2, -0.3] }); }
+      glint(c, pir, 3.42, { dur: 0.5, s: 0.9 }); glint(c, pir, 4.42, { dur: 0.5, s: 0.9 });
+      // the boom mic follows you down from the top of the frame (the sound man is in the launch, off frame)
+      const B = headW(pir).add(V(0.35, 1.35 - 0.2 * sstep(2.71, 3.0, t), 0.25)); boomP.visible = true; boomP.position.copy(B).add(V(2.6, 1.6, 1.2)); boomP.quaternion.setFromUnitVectors(V(0, 1, 0), B.clone().sub(boomP.position).normalize());
+      boomP.scale.setScalar(1);
+      bootFoam(t, pir, 0.55); seaFx(c, t, { lurch: 2.71 }); floaters(t); },
   };
   // a big friendly wave (the hand up beside the head, swinging)
   const waveArm = (c, side, t, k = 1, amp = 1) => { c.root.updateMatrixWorld(true); const a = c.arms.find((x) => x.side === side), S0 = a.sh.getWorldPosition(V()), sc = c.root.scale.x;
-    const T = S0.addScaledVector(rightOf(c.root), -side * (0.52 + 0.14 * amp * Math.sin(t * 9)) * sc).addScaledVector(fwd(c.root), 0.3 * sc).add(V(0, (0.56 + 0.04 * Math.sin(t * 18)) * sc, 0));
+    const T = S0.addScaledVector(rightOf(c.root), -side * (0.62 + 0.16 * amp * Math.sin(t * 9)) * sc).addScaledVector(fwd(c.root), 0.28 * sc).add(V(0, (0.7 + 0.05 * Math.sin(t * 18)) * sc, 0));
     blendReach(c, side, T, k, { pole: [side * 1, -0.6, -0.2] }); };
   const shoulderCam = prop(new THREE.Group()); { shoulderCam.add(rbox(0.22, 0.26, 0.5, 0.04, '#2a2c34', 0, 0, 0, 0.006)); const l = cylM(0.06, 0.07, 0.22, '#16161a', 0, 0.02, 0.34, 0.005, 12); l.rotation.x = PI / 2; shoulderCam.add(l); const m = cylM(0.13, 0.13, 0.1, '#3a3c44', 0, 0.2, -0.05, 0.004, 16); m.rotation.z = PI / 2; shoulderCam.add(m); }
 
@@ -1204,7 +1234,7 @@ export async function build(ctx) {
   const walkP = (t) => walkPath(t, WALK, { round: 0.45, ramp: 0.25 });
   shots.walk = { set: 'bay', dof: 'auto', hand: 'operator', cap: 0.72,
     cam: cam((c) => { const t = c.t, w = walkP(t), u = sstep(7.83, 10.2, t); return { pos: W3('bay', w.x + 4.6 - 0.4 * u, 2.1, lerp(0.9, 1.05, u) + 0.2 * (w.z - 1.45)), look: W3('bay', w.x, 2.62, w.z * 0.5 + 0.7), fov: 50, roll: 0.03 * Math.sin(t * 2.6) }; }),
-    act: (c) => { const t = c.t; pirDef(t, { grin: 0.7 }); const w = walkP(t);
+    act: (c) => { const t = c.t; pirDef(t, { grin: 0.7 }); const w = walkP(t); BAY.cart.visible = false;
       guy(pir, t, 'bay', null, null, { walk: w, y: 1.5, expr: 'smirk', mouth: 0.1, at: 'cam' }); sway(pir, t, 1.3);
       arms(pir, [-0.5 - 0.35 * Math.sin(t * 2.6), 0.45 + 0.25 * Math.sin(t * 2.6), -0.9 - 0.3 * Math.sin(t * 5.2)], [-0.4 + 0.3 * Math.sin(t * 2.6 + 1), -0.55 - 0.2 * Math.sin(t * 2.6), -1.1 + 0.3 * Math.sin(t * 5.2 + 1)]);
       glint(c, pir, 8.95, { dur: 0.5 });
@@ -1212,19 +1242,19 @@ export async function build(ctx) {
       guy(sound, t, 'bay', lerp(-2.0, -0.2, sstep(7.83, 10.2, t)), -0.95, { y: 1.5, yaw: 0.9, pose: 'armsUp', expr: 'neutral', at: pir, walk: 0.6 });
       boomAim(sound, 1, headW(pir).add(V(0.3, 1.0, 0)));
       // the assistant and her reflector: the near miss at «eses»
-      const dodge = sstep(8.0, 8.25, t) * (1 - sstep(8.75, 9.05, t));
-      guy(asst, t, 'bay', -3.3, 2.2 + 0.1 * dodge, { y: 1.5, yaw: PI + 0.25, pose: 'hold', expr: dodge > 0.3 ? 'shock' : 'neutral', at: pir, lean: -0.25 * dodge, react: [[8.1, 'flinch', { k: 0.7 }]] });
-      holdBoth(asst, reflH, { f: 0.5, dy: -0.45 + 0.5 * dodge, toFace: dodge > 0.05 }); reflH.rotation.x += -0.6 * dodge;
+      const dodge = sstep(8.55, 8.74, t) * (1 - sstep(9.3, 9.6, t)), boing = t > 8.85 ? Math.exp(-(t - 8.85) * 5) * Math.sin((t - 8.85) * 38) : 0;
+      guy(asst, t, 'bay', -3.3, 2.2 + 0.1 * dodge, { y: 1.5, yaw: PI + 0.25, pose: 'hold', expr: dodge > 0.3 ? 'shock' : 'neutral', at: pir, lean: -0.25 * dodge, react: [[8.7, 'flinch', { k: 0.7 }]] });
+      holdBoth(asst, reflH, { f: 0.5, dy: -0.45 + 0.5 * dodge, toFace: dodge > 0.05 }); reflH.rotation.x += -0.6 * dodge + 0.25 * boing;
       deckCrew(c, { sound: false }); },
   };
 
   // ---- phone (14.57 - 15.85): between takes, the gossip comes down the line: the assistant (on the satellite phone)
   // whispers to the sound man, he whispers to you; your grin freezes and the feather wilts
   shots.phone = { set: 'bay', dof: 'auto', hand: 'operator', cap: 0.72,
-    cam: S.cams('bay', [{ pos: [2.35, 3.05, 2.3], to: [2.15, 3.0, 2.2], look: [1.45, 2.6, -1.3], lookTo: [1.5, 2.55, -1.25], fov: 46, ease: 'io' }]),
-    act: (c) => { const t = c.t, d1 = pulse(t, 14.62, 15.1, 0.1), d2 = pulse(t, 15.02, 15.55, 0.1), froze = sstep(15.3, 15.45, t);
-      pirDef(t, { grin: 1, droop: sstep(15.35, 15.85, t), sweat: froze });
-      const A = [0.45, -2.0], B = [1.3, -1.55], C = [2.05, -0.95];
+    cam: S.cams('bay', [{ pos: [2.35, 3.05, 2.3], to: [2.15, 3.0, 2.2], look: [1.62, 2.6, -1.3], lookTo: [1.7, 2.55, -1.2], fov: 46, ease: 'io' }]),
+    act: (c) => { const t = c.t, d1 = pulse(t, 14.59, 15.05, 0.1), d2 = pulse(t, 14.98, 15.45, 0.1), froze = sstep(15.42, 15.52, t);
+      pirDef(t, { grin: 1, droop: sstep(15.55, 15.82, t), sweat: froze });
+      const A = [0.78, -1.95], B = [1.42, -1.5], C = [2.05, -0.95];
       place(satPhone, W3('bay', -0.3, 1.65, -1.45), 0.4);
       guy(asst, t, 'bay', A[0], A[1], { y: 1.5, yaw: yawTo(...A, 2.2, 2.2) + 0.7 * d1, pose: 'idle', expr: d1 > 0.2 ? 'shock' : 'neutral', mouth: d1 > 0.2 ? 'babble' : 0.3, lean: 0.25 * d1, look: [0.8 * d1, 0] });
       blendReach(asst, -1, front(asst, 0.08, -0.24, 0.05), 1, { toFace: true }); inHand(asst, -1, handset, { rot: [0, 0, 0.3] });
@@ -1234,7 +1264,7 @@ export async function build(ctx) {
       if (d2 > 0.2) { blendReach(sound, 1, front(sound, 0.35, -0.12, -0.25), d2, { toFace: true }); spr('psst', headW(sound).add(V(0.3, 0.6, 0.35)), 0.42 * d2, { top: true }); }
       guy(pir, t, 'bay', C[0], C[1], { y: seatY(pir, 1.8), sit: 1, yaw: yawTo(...C, 2.2, 2.2) - 0.45 * (1 - froze), pose: 'idle', expr: froze > 0.5 ? 'shock' : 'smirk', mouth: 0.2, at: froze > 0.5 ? 'cam' : null, look: froze > 0.5 ? undefined : [-0.6, 0.1] });
       place(appleBox, W3('bay', C[0], 1.5, C[1]), 0); glint(c, pir, 14.75, { dur: 0.4 });
-      if (froze > 0.5) spr('excl', headW(pir).add(V(0.1, 0.85, 0.1)), 0.42 * popK(t, 15.35, 0.25), { top: true }); },
+      if (froze > 0.5) spr('excl', headW(pir).add(V(0.1, 0.85, 0.1)), 0.42 * popK(t, 15.48, 0.25), { top: true }); },
   };
 
   // ---- boot (32.07 - 33.81): «y no piensas ceder»: the assistant holds out the satellite phone; you go serious, take the
@@ -1247,18 +1277,19 @@ export async function build(ctx) {
     hatP.visible = true; hatP.position.copy(P0.lerp(P1, k)).add(V(0, 0.22 * Math.sin(PI * k), 0)); hatP.quaternion.copy(Q0.slerp(Q1, k)); hatP.scale.setScalar(sc);
     return hatP.localToWorld(V(0, 0.6, 0)); };
   shots.boot = { set: 'bay', dof: 'auto', hand: 'operator', cap: 0.72,
-    cam: S.cams('bay', [{ pos: [1.6, 1.9, -1.95], to: [1.3, 1.85, -1.8], look: [-3.0, 2.72, 0.05], lookTo: [-3.0, 2.66, 0.05], fov: 48, ease: 'out' }]),
-    act: (c) => { const t = c.t, take = sstep(32.3, 32.55, t), grab = sstep(32.62, 32.85, t), mv = sstep(32.9, 33.45, t), rel = sstep(33.45, 33.65, t);
+    cam: S.cams('bay', [{ pos: [1.45, 3.0, -2.05], to: [1.1, 2.95, -1.85], look: [-3.0, 2.55, 0.1], lookTo: [-3.0, 2.5, 0.1], fov: 44, ease: 'out' }]),
+    act: (c) => { const t = c.t, take = sstep(32.3, 32.55, t), grab = sstep(32.62, 32.85, t), mv = sstep(32.9, 33.25, t), rel = sstep(33.27, 33.47, t);
       pirDef(t, { grin: 0.6 * (1 - sstep(32.2, 32.45, t)), hat: grab < 1 || t < 32.86 });
       guy(pir, t, 'bay', PB.x, PB.z, { y: 1.5, yaw: PBY, pose: 'idle', expr: t < 32.3 ? 'smirk' : 'neutral', mouth: 0, at: t > 33.5 ? 'cam' : t > 32.85 ? null : asst, look: t > 32.85 && t <= 33.5 ? [0, -0.5] : undefined,
         lean: 0.32 * pulse(t, 32.95, 33.6, 0.25), react: [[32.32, 'nod', { k: 0.4 }]] });
       sway(pir, t, 0.2);
       // the handset: from the assistant's hand to your ear
-      blendReach(pir, -1, take < 1 ? handOf(asst, 1).lerp(front(pir, 0.1, 0.24, 0.0), take) : front(pir, 0.1, 0.24, 0.0), sstep(32.15, 32.32, t), { toFace: take >= 1 }); inHand(pir, -1, handset, { rot: [0, 0, 0.3] });
+      blendReach(pir, -1, take < 1 ? handOf(asst, 1).lerp(front(pir, 0.24, 0.3, -0.27), take) : front(pir, 0.24, 0.3, -0.27), sstep(32.15, 32.32, t), { toFace: take >= 1 }); inHand(pir, -1, handset, { rot: [0, 0, 0.3] }); handset.scale.multiplyScalar(1.5);
       // the hat: the left hand comes up to the crown, carries it down onto the capstan and lets go
       if (t < 32.86) { const C0 = PIR.hat.localToWorld(V(0, 0.6, 0)); blendReach(pir, 1, C0, grab, { toFace: true }); }
       else { const C = hatPose(mv); blendReach(pir, 1, C.add(V(0, 0.08 * rel, 0)), 1 - rel, {}); }
-      if (t > 33.45 && t < 33.9) { const a = (t - 33.45) / 0.45; for (let i = 0; i < 5; i++) spr('smoke', W3('bay', CAPT[0] + Math.cos(i * 1.3) * (0.35 + 0.4 * a), CAPT[1] + 0.05 + 0.15 * a, CAPT[2] + Math.sin(i * 1.3) * (0.35 + 0.4 * a)), 0.22 * (1 - a), { op: 0.5 * (1 - a) }); }
+      if (t > 33.45 && t < 33.5) spr('ting', handOf(asst, -1).add(V(0.1, 0.1, 0.1)), 0.16, { top: true });
+      if (t > 33.25 && t < 33.7) { const a = (t - 33.25) / 0.45; for (let i = 0; i < 5; i++) spr('smoke', W3('bay', CAPT[0] + Math.cos(i * 1.3) * (0.35 + 0.4 * a), CAPT[1] + 0.05 + 0.15 * a, CAPT[2] + Math.sin(i * 1.3) * (0.35 + 0.4 * a)), 0.22 * (1 - a), { op: 0.5 * (1 - a) }); }
       const ax = lerp(-3.6, -3.15, sstep(32.07, 32.4, t)), az = lerp(-1.6, -0.45, sstep(32.07, 32.4, t));
       guy(asst, t, 'bay', ax, az, { y: 1.5, yaw: yawTo(ax, az, PB.x, PB.z), pose: 'hold', expr: mv > 0.3 ? 'shock' : 'neutral', at: mv > 0.2 ? hatP : pir, walk: t < 32.4 ? 1 : 0, react: [[33.5, 'take', { k: 0.5 }]] });
       blendReach(asst, 1, front(asst, 0.45, -0.15, -0.35), 1 - take * 0.6, {}); inHand(asst, -1, satPhone, { off: [0, -0.18, 0], rot: [0, 0, 0] });
@@ -1269,13 +1300,13 @@ export async function build(ctx) {
   // wags), «despedidme» (35.40): arms wide, the gold grin flashes. The assistant gasps behind you
   shots.boot2 = { set: 'bay', dof: 'auto', hand: 0.004, cap: 0.72,
     cam: S.cams('bay', [{ pos: [0.05, 3.15, 2.3], to: [-0.3, 3.12, 2.1], look: [-3.12, 3.0, 0.52], lookTo: [-3.12, 3.02, 0.52], fov: 44, ease: 'io', t1: 35.32 }, { pos: [-0.3, 3.12, 2.1], to: [0.55, 2.9, 2.35], look: [-3.12, 3.02, 0.52], lookTo: [-3.1, 2.82, 0.5], fov: 44, fovTo: 50, ease: 'out3' }]),
-    act: (c) => { const t = c.t, open = sstep(35.35, 35.6, t); pirDef(t, { grin: open > 0.3 ? 1 : 0, droop: 0, hat: false });
+    act: (c) => { const t = c.t, open = sstep(35.3, 35.48, t); pirDef(t, { grin: open > 0.3 ? 1 : 0, droop: 0, hat: false });
       guy(pir, t, 'bay', PB.x, PB.z, { y: 1.5, yaw: PBY - 1.3, pose: open > 0.5 ? 'open' : 'hips', expr: open > 0.5 ? 'smirk' : 'neutral', mouth: open > 0.5 ? 0.2 : 'voice', at: 'cam', browLift: 0.3 * pulse(t, 34.0, 34.9) });
       sway(pir, t, 0.35); hatPose(1);
-      if (open < 0.5) { blendReach(pir, -1, front(pir, 0.1, 0.24, 0.0), 1, { toFace: true }); inHand(pir, -1, handset, { rot: [0, 0, 0.3] });
+      if (open < 0.5) { blendReach(pir, -1, front(pir, 0.24, 0.3, -0.27), 1, { toFace: true }); inHand(pir, -1, handset, { rot: [0, 0, 0.3] }); handset.scale.multiplyScalar(1.5);
         const wag = pulse(t, 33.9, 35.25, 0.15); pointAt(pir, 1, headW(pir).add(V(0, 0.9, 0)).addScaledVector(fwd(pir.root), 0.6).addScaledVector(rightOf(pir.root), -0.35 + 0.12 * Math.sin(t * 14)), wag, { ext: 0.55 }); }
-      else { blendReach(pir, -1, front(pir, 0.35, 0.75, 0.05), open, {}); blendReach(pir, 1, front(pir, 0.35, -0.75, 0.05), open, {}); inHand(pir, -1, handset, { rot: [0, 0, 0.3] }); }
-      glint(c, pir, 35.45, { dur: 0.7, s: 1.2 }); sparkle(c, mouthW(pir), 35.45, { n: 8, r: 0.35, s: 0.12, add: true });
+      else { blendReach(pir, -1, front(pir, 0.35, 0.75, 0.05), open, {}); blendReach(pir, 1, front(pir, 0.35, -0.75, 0.05), open, {}); inHand(pir, -1, handset, { rot: [0, 0, 0.3] }); handset.scale.multiplyScalar(1.5); }
+      glint(c, pir, 35.52, { dur: 0.7, s: 1.2 }); sparkle(c, mouthW(pir), 35.5, { n: 8, r: 0.35, s: 0.12, add: true });
       guy(asst, t, 'bay', -4.05, 0.75, { y: 1.5, yaw: yawTo(-4.05, 0.75, PB.x, PB.z) + 0.6, pose: 'hold', expr: open > 0.3 ? 'shock' : 'neutral', at: pir, react: [[35.5, 'take', { k: 0.8 }]] });
       if (open > 0.3) handsToFace(asst, open); else inHand(asst, -1, satPhone, { off: [0, -0.18, 0] });
       lineBetween(cord, handOf(pir, -1), open > 0.3 ? W3('bay', -3.75, 1.7, 0.55) : handOf(asst, -1)); cord.children[0].visible = true;
@@ -1290,7 +1321,7 @@ export async function build(ctx) {
   // you (or your reflection, m = true) in the make-up chair, facing the glass
   const atMirror = (ch, t, m, o = {}) => {
     guy(ch, t, 'trailer', -0.6, m ? 2 * ZM - AZ : AZ, { y: seatY(ch, 0.57), sit: 1, yaw: m ? 0 : PI, pose: o.pose || 'idle', expr: o.expr || 'neutral', mouth: o.mouth ?? 0, at: o.at ?? null, look: o.look, headYaw: (m ? -1 : 1) * (o.headYaw || 0), headRoll: (m ? -1 : 1) * (o.headRoll || 0), headPitch: o.headPitch || 0, lean: o.lean || 0, blink: o.blink }); };
-  shots.you = { set: 'trailer', dof: 'auto', hand: 0.004, cap: 0.74,
+  shots.you = { set: 'trailer', dof: 'auto', hand: 0.004, cap: 0.88,
     cam: S.cams('trailer', [{ pos: [0.5, 1.64, 0.1], to: [0.38, 1.62, -0.12], look: [-0.62, 1.47, -2.16], lookTo: [-0.62, 1.49, -2.16], fov: 38, fovTo: 35, ease: 'out' }]),
     act: (c) => { const t = c.t, bare = sstep(5.05, 5.3, t), tap = pulse(t, 5.35, 5.95, 0.12), grin = sstep(5.95, 6.08, t);
       const o = { gold: GOLD_ALL, grin: Math.max(0.75 * bare * (1 - grin), grin), liner: [0, 0], wink: 0 };
@@ -1299,15 +1330,15 @@ export async function build(ctx) {
       atMirror(twin, t, true, { expr: grin > 0.5 ? 'smirk' : 'neutral', headYaw: -0.32 + 0.1 * grin, headRoll: 0.08 * grin, headPitch: -0.05 * bare, lean: 0.1, at: grin > 0.5 ? 'cam' : null, look: grin > 0.5 ? undefined : [0.12, -0.18] });
       // the fingernail taps the caps (the reflection's left hand = your right)
       if (tap > 0) { const T = mouthW(twin, 0.16).addScaledVector(fwd(twin.root), 0.08).add(V(0, -0.1 + 0.03 * Math.abs(Math.sin((t - 5.35) * 22)), 0)); pointAt(twin, 1, T, tap, { ext: 0.62 });
-        if (tap > 0.9 && Math.sin((t - 5.35) * 22) > 0.7) spr('ting', mouthW(twin, 0.2).add(V(0.08, 0.12, 0.05)), 0.12, { top: true }); }
-      glint(c, twin, 6.05, { dur: 0.5, s: 1.2, dx: 0.0 }); sparkle(c, mouthW(twin, 0.0), 6.05, { n: 6, r: 0.22, s: 0.07, add: true });
+        if (t > 5.53 && t < 5.78) spr('ting', mouthW(twin, 0.2).add(V(0.1, 0.14, 0.05)), 0.13 * (1 - sstep(5.65, 5.78, t)), { top: true }); }
+      glint(c, twin, 6.29, { dur: 0.55, s: 1.3, dx: 0.0 }); sparkle(c, mouthW(twin, 0.0), 6.26, { n: 6, r: 0.22, s: 0.07, add: true });
       TRL.fanBl.rotation.z = -t * 18; },
   };
   // ---- eyes (6.47 - 7.83): a three-quarter profile at the mirror, a short lateral move: the pencil draws the black liner
   // round one eye, then the other; you wink at yourself
-  shots.eyes = { set: 'trailer', dof: 'auto', hand: 0.004, cap: 0.74,
+  shots.eyes = { set: 'trailer', dof: 'auto', hand: 0.004, cap: 0.86,
     cam: S.cams('trailer', [{ pos: [1.75, 1.66, -0.98], to: [1.55, 1.64, -1.04], look: [-0.62, 1.42, -0.16], lookTo: [-0.62, 1.42, -0.16], fov: 40, fovTo: 37, ease: 'io' }]),
-    act: (c) => { const t = c.t, k1 = sstep(6.62, 7.0, t), k2 = sstep(7.05, 7.42, t), down = sstep(7.42, 7.58, t), wink = pulse(t, 7.55, 7.83, 0.04);
+    act: (c) => { const t = c.t, k1 = sstep(6.62, 7.0, t), k2 = sstep(7.05, 7.42, t), down = sstep(7.42, 7.58, t), wink = pulse(t, 7.5, 7.83, 0.04);
       fx(act, { gold: GOLD_ALL, liner: [k1, k2], grin: 0.6 * wink, wink: wink > 0.5 ? 1 : 0 });
       const side2 = t >= 7.02;
       atMirror(act, t, false, { expr: wink > 0.5 ? 'smirk' : 'neutral', look: [side2 ? -0.1 : 0.1, 0.15], headYaw: -0.5 + 0.15 * down, headRoll: side2 ? -0.06 : 0.08, headPitch: 0.06 * (1 - down), lean: 0.14 * (1 - down), blink: 0 });
@@ -1315,7 +1346,7 @@ export async function build(ctx) {
       const sx = side2 ? 1 : -1, E = eye(sx).add(V(0.02 * Math.sin(t * 24), 0.01 * Math.cos(t * 19), 0)), H0 = E.clone().addScaledVector(fwd(act.root), 0.1).add(V(0, -0.24, 0)).addScaledVector(rightOf(act.root), side2 ? -0.02 : 0.1);
       blendReach(act, -1, H0, 1 - down, { toFace: true });
       if (down < 0.6) { const d = E.clone().sub(H0).normalize(); pencil2.visible = true; pencil2.position.copy(E).addScaledVector(d, -0.09); pencil2.quaternion.setFromUnitVectors(V(0, 1, 0), d); pencil2.scale.setScalar(1); }
-      if (wink > 0.5) glint(c, act, 7.62, { dur: 0.3, s: 0.7 });
+      if (wink > 0.5) glint(c, act, 7.55, { dur: 0.3, s: 0.7 });
       TRL.fanBl.rotation.z = -t * 18; },
   };
   // ---- rock (27.51 - 29.47): «pero tú no estás borracho»: in costume on the trailer sofa you wag a finger (no, no), raise
@@ -1323,67 +1354,85 @@ export async function build(ctx) {
   const SOFA = { x: 0.15, z: 0.82, y: 0.45 };
   shots.rock = { set: 'trailer', dof: 'auto', hand: 0.006, cap: 0.74,
     cam: S.cams('trailer', [{ pos: [2.42, 1.6, 0.12], to: [2.3, 1.55, -0.02], look: [0.15, 1.12, 0.78], lookTo: [0.18, 1.1, 0.78], fov: 58, fovTo: 54, ease: 'io' }]),
-    act: (c) => { const t = c.t, wag = pulse(t, 27.75, 28.4, 0.1), mugUp = pulse(t, 28.4, 29.0, 0.12), rem = sstep(28.95, 29.12, t);
+    act: (c) => { const t = c.t, wag = pulse(t, 27.48, 27.98, 0.08), mugUp = pulse(t, 27.95, 28.6, 0.12), rem = sstep(28.62, 28.82, t);
       pirDef(t, { grin: wag > 0.5 ? 0.2 : mugUp > 0.5 ? 0.7 : 0.35 });
       guy(pir, t, 'trailer', SOFA.x, SOFA.z, { y: seatY(pir, SOFA.y), sit: 1, yaw: 2.0 + 0.25 * rem, pose: 'idle', expr: mugUp > 0.4 ? 'happy' : 'smirk', mouth: 0, at: rem > 0.5 ? null : 'cam', look: rem > 0.5 ? [0.6, 0] : undefined, headYaw: -0.35 * rem, headRoll: 0.1 * Math.sin(t * 2.2) });
       // the finger (no, no) beside the face, right hand; the mug in the left; then the remote in the right
       if (wag > 0) { const T = headW(pir).add(V(0, 0.05, 0)).addScaledVector(fwd(pir.root), 0.45).addScaledVector(rightOf(pir.root), 0.42 + 0.1 * Math.sin(t * 17)); pointAt(pir, -1, T, wag, { ext: 0.6 }); }
       const mug = front(pir, 0.5, -0.3, -0.62 + 0.35 * mugUp); blendReach(pir, 1, mug, 1, {}); inHand(pir, 1, cup, { off: [0, -0.04, 0.03] }); cup.quaternion.identity();
       steam(t, cup.position.clone().add(V(0, 0.12, 0)), { n: 4, s: 0.14, h: 0.3 });
-      if (rem > 0) { blendReach(pir, -1, front(pir, 0.62, 0.3, -0.38), rem, {}); inHand(pir, -1, remote, {}); const s2 = pulse(t, 29.15, 29.47, 0.05); if (s2 > 0) spr('zzt', handOf(pir, -1).addScaledVector(fwd(pir.root), 0.3).add(V(0, 0.1, 0)), 0.3 * s2, { top: true }); }
+      if (rem > 0) { blendReach(pir, -1, front(pir, 0.62, 0.3, -0.38), rem, {}); inHand(pir, -1, remote, {}); const s2 = pulse(t, 28.95, 29.3, 0.04); if (s2 > 0) spr('zzt', handOf(pir, -1).addScaledVector(fwd(pir.root), 0.45).addScaledVector(rightOf(pir.root), 0.25).add(V(0, -0.05, 0)), 0.22 * s2, { top: true }); }
       else place(remote, W3('trailer', SOFA.x - 0.62, 0.48, SOFA.z - 0.05), 0.4);
-      TRL.fanBl.rotation.z = -t * 18; tvAt(t, t > 29.25 ? 'on' : 'off'); },
+      TRL.fanBl.rotation.z = -t * 18; tvAt(t, t > 28.97 ? 'on' : 'off'); if (t > 28.18 && t < 28.4) spr('ting', cup.position.clone().add(V(0.12, 0.2, 0)), 0.16 * (1 - sstep(28.3, 28.4, t)), { top: true }); },
   };
   // the tube TV: off (a dark glass with a sheen), or the 70s rocker on a VHS concert (a white line as it comes on)
   const rockG = (t) => ({ sway: 0.22 * Math.sin(t * 2.3), flick: Math.pow(Math.max(0, Math.sin(t * 3.4)), 6), smile: 0.5 + 0.5 * Math.sin(t * 1.3) });
-  const tvAt = (t, mode, t0 = 29.25) => { if (mode === 'off') TRL.tvD.draw('off', (c, W, H) => { c.fillStyle = '#1e242a'; c.fillRect(0, 0, W, H); const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(0.4, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+  const tvAt = (t, mode, t0 = 28.97) => { if (mode === 'off') TRL.tvD.draw('off', (c, W, H) => { c.fillStyle = '#1e242a'; c.fillRect(0, 0, W, H); const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(0.4, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
     else { const a = t - t0, q = Math.round(t * 20); if (a < 0.15) TRL.tvD.draw('lin' + q, (c, W, H) => { c.fillStyle = '#0a0a0e'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff'; const h = Math.max(2, H * a / 0.15); c.fillRect(0, H / 2 - h / 2, W, h); });
       else TRL.tvD.draw('r' + q, rockerDraw(q / 20, rockG(q / 20))); } };
   // ---- keith (29.47 - 32.07): on the TV the 70s rocker sways with his red guitar; the camera pulls back from the screen,
   // over your shoulder: you, on the sofa, copy him move for move; a cut to your face for the half smile
   const TVW = () => { TRL.tvG.updateMatrixWorld(true); return TRL.tvG.localToWorld(V(0, 1.27, 0.26)); };
   const KC = 30.5;
-  shots.keith = { set: 'trailer', dof: 'auto', hand: 0.004, cap: 0.74,
-    cam: cam((c) => { const t = c.t, S0 = TVW(), f = V(-0.856, 0, 0.517);
-      if (t < KC) { const u = sstep(29.5, KC, t); return { pos: S0.clone().addScaledVector(f, lerp(0.62, 1.25, u)).add(V(0.12 * u, 0.06 * u, 0.25 * u)), look: S0.clone().add(V(0, -0.04 * u, 0)), fov: lerp(36, 40, u), roll: 0.03 * u }; }
-      const u = sstep(KC, 32.07, t); return { pos: W3('trailer', 2.05, 1.5, -0.32).lerp(W3('trailer', 1.88, 1.5, -0.12), u), look: W3('trailer', SOFA.x + 0.05, 1.32, SOFA.z), fov: lerp(48, 44, u), roll: 0 }; }, [KC]),
-    act: (c) => { const t = c.t, g = rockG(t - 0.25); pirDef(t, { grin: 0.25 + 0.35 * g.smile });
-      guy(pir, t, 'trailer', SOFA.x, SOFA.z, { y: seatY(pir, SOFA.y), sit: 1, yaw: 2.2, pose: 'idle', expr: 'smirk', mouth: 0, at: t > 31.45 ? 'cam' : null, look: t > 31.45 ? undefined : [0, 0.05], headYaw: g.sway * 0.8, headRoll: g.sway * 0.9 });
-      pir.torso.rotation.z += g.sway * 0.5;
-      const H0 = front(pir, 0.45, 0.35, -0.3); blendReach(pir, -1, H0.add(V(0, 0.08 * g.flick, 0)), 1, {}); const a = pir.arms.find((x) => x.side === -1); a.el.rotation.z += -0.9 * g.flick;
-      blendReach(pir, 1, front(pir, 0.35, -0.28, -0.62), 1, {}); inHand(pir, 1, remote, {});
-      glint(c, pir, 31.55, { dur: 0.45, s: 0.9 });
+  shots.keith = { set: 'trailer', dof: 'auto', hand: 0.004, cap: 0.76,
+    // close on the screen, then a long pull back that reveals you standing beside the TV doing the same moves
+    cam: cam((c) => { const t = c.t, S0 = TVW(), f = V(-0.856, 0, 0.517), X = V(0.515, 0, 0.857), u = sstep(30.1, 31.15, t), e = 1 - Math.pow(1 - u, 2.2);
+      const e2 = sstep(30.1, 30.7, t), L = S0.clone().addScaledVector(X, 0.56 * e2).add(V(0, -0.18 * e, 0));
+      const P = S0.clone().addScaledVector(f, lerp(0.62 + 0.18 * sstep(29.47, 30.1, t), 3.35 - 0.2 * sstep(31.15, 32.07, t), e)).addScaledVector(X, 0.56 * e2 + 0.04).add(V(0, 0.04 + 0.12 * e, 0));
+      return { pos: P, look: L, fov: lerp(36, 44, e), roll: 0.025 * Math.sin(t * 1.7) * e }; }),
+    act: (c) => { const t = c.t, g = rockG(t - 0.25), PX = 3.0, PZ = 0.15, Y0 = -1.03 + 0.15; pirDef(t, { grin: 0.3 + 0.4 * g.smile });
+      guy(pir, t, 'trailer', PX, PZ, { yaw: Y0 + 0.12 * g.sway, pose: 'idle', expr: 'smirk', mouth: 0, at: t > 31.45 ? 'cam' : null, look: t > 31.45 ? undefined : [-0.7, 0.05], headYaw: t > 31.45 ? 0 : 0.35 + g.sway * 0.5, headRoll: g.sway * 0.9, lean: 0.06 + 0.05 * g.flick });
+      pir.torso.rotation.z += g.sway * 0.5; pir.root.rotation.z += g.sway * 0.15;
+      // the air guitar: the neck hand out to your left, the strumming hand flicking at the hip
+      blendReach(pir, 1, front(pir, 0.38, -0.62, -0.42 + 0.04 * g.sway), 1, { pole: [1, -0.5, 0] });
+      const H0 = front(pir, 0.4, 0.12, -0.78); blendReach(pir, -1, H0.add(V(0, 0.12 * g.flick, 0)), 1, {}); const a = pir.arms.find((x) => x.side === -1); a.el.rotation.z += -0.9 * g.flick;
+      if (g.flick > 0.6) spr('spark', handOf(pir, -1).add(V(0, 0.06, 0)), 0.12 * g.flick, { add: true, col: '#fff2a0', rot: t * 9 });
+      glint(c, pir, 31.6, { dur: 0.45, s: 0.9 });
       TRL.fanBl.rotation.z = -t * 18; tvAt(t, 'on'); },
   };
 
+
   // ---- execs (10.20 - 12.57): from behind the projector in the booth: the reels turn, the beam full of dust; the rows of
   // executives in silhouette; on the screen you zig-zag along the deck; one by one they lean forward
-  const EXS = () => [[exA, 0, 1, 10.75], [exB, 0, 2, 11.15], [exC, 1, 0, 11.5], [exD, 1, 2, 11.85]];
+  // [who, row, seat, time of the take, dx, side towards the other one (+1: towards +x)]
+  const EXS = () => [[exA, 0, 1, 11.3, -0.05, 1], [exB, 0, 2, 11.7, 0.05, -1]];
   const seatEx = (t, ch, r, i, o = {}) => guy(ch, t, 'proj', PRJ.xs[i] + (o.dx || 0), PRJ.rows[r] - 0.05, { y: seatY(ch, 0.32 * r + 0.49), sit: 1, yaw: PI + (o.yaw || 0), pose: o.pose || 'idle', expr: o.expr || 'neutral', mouth: o.mouth ?? 0, at: o.at ?? null, look: o.look, lean: o.lean || 0, headYaw: o.headYaw || 0, headRoll: o.headRoll || 0, headPitch: o.headPitch || 0, react: o.react });
-  shots.execs = { set: 'proj', dof: 'auto', hand: 'calm', cap: 0.86,
-    cam: S.cams('proj', [{ pos: [0.78, 2.62, 8.75], to: [0.66, 2.58, 8.4], look: [0.05, 1.75, -4], lookTo: [0, 1.8, -4], fov: 46, fovTo: 42, ease: 'io' }]),
+  shots.execs = { set: 'proj', dof: 'auto', hand: 'calm', get cap() { return NOW < 10.95 ? 0.66 : 0.5; },
+    cam: cam((c) => { const t = c.t; if (t < 10.95) { const u = sstep(10.2, 10.95, t); return { pos: W3('proj', lerp(0.15, 0.3, u), 2.75, lerp(1.3, 1.9, u)), look: W3('proj', 0.05, 3.05, -6.2), fov: lerp(33, 35, u), roll: 0 }; }
+      const u = sstep(10.95, 12.57, t); return { pos: W3('proj', lerp(0.22, 0.05, u), lerp(2.42, 2.3, u), lerp(5.0, 4.45, u)), look: W3('proj', 0, 2.05, -6.2), fov: lerp(46, 43, u), roll: 0.01 * Math.sin(t * 1.4) }; }, [10.95]),
     act: (c) => { const t = c.t;
-      for (const [ch, r, i, t0] of EXS()) { const k = sstep(t0, t0 + 0.35, t); seatEx(t, ch, r, i, { lean: 0.32 * k, headPitch: -0.1 * k, expr: k > 0.5 ? 'shock' : 'neutral', react: [[t0, 'take', { k: 0.6 }]] }); }
+      // each one leans in, then the double take: the body twists and the head snaps round to the other one (a profile, an O mouth)
+      for (const [ch, r, i, t0, dx, sd] of EXS()) { const k = sstep(t0, t0 + 0.3, t), tw = sstep(t0 + 0.05, t0 + 0.3, t);
+        seatEx(t, ch, r, i, { dx, yaw: -sd * 0.85 * tw, headYaw: -sd * 1.05 * tw, lean: 0.3 * k - 0.12 * tw, headPitch: -0.12 * k, expr: k > 0.3 ? 'shock' : 'neutral', mouth: 0, look: tw > 0.5 ? [sd * 0.5, 0.1] : [0, 0.25], react: [[t0, 'take', { k: 0.7 }]] }); }
+      if (t > 11.72) spr('excl', headW(exB).add(V(0.3, 0.62, 0)), 0.32 * popK(t, 11.74, 0.22), { top: true });
       prjScreen(t, 'walk'); for (const r of PRJ.reels) r.rotation.x = -t * 4; },
   };
   // ---- drunk (12.57 - 14.57): over the shoulders of two front-row executives, the screen behind: one takes his glasses
   // off; the other copies your sway with his hand, then mimes drinking; they look at each other
-  shots.drunk = { set: 'proj', dof: 'auto', hand: 'calm', cap: 0.74,
-    cam: cam((c) => { const t = c.t; if (t < 13.45) { const u = sstep(12.57, 13.45, t); return { pos: W3('proj', lerp(0.12, 0.05, u), 1.32, -2.35 + 0.25 * u), look: W3('proj', 0, 1.3, 0.4), fov: 50, roll: 0 }; }
-      const u = sstep(13.45, 14.57, t); return { pos: W3('proj', lerp(2.75, 2.55, u), 2.3, lerp(5.4, 5.0, u)), look: W3('proj', -0.95, 1.2, -3.0), fov: lerp(46, 44, u), roll: 0 }; }, [13.45]),
-    act: (c) => { const t = c.t, off = sstep(12.75, 13.05, t), down = sstep(13.05, 13.4, t), look2 = sstep(13.45, 13.65, t), swayH = pulse(t, 12.85, 13.5, 0.1), drink = pulse(t, 13.65, 14.4, 0.12);
-      seatEx(t, exA, 0, 1, { dx: 0.27, at: look2 > 0.5 ? exB : null, look: look2 > 0.5 ? undefined : [0, 0.2], expr: 'shock', headYaw: 0.5 * look2, lean: 0.12 });
-      seatEx(t, exB, 0, 2, { dx: -0.27, at: look2 > 0.5 ? exA : null, look: look2 > 0.5 ? undefined : [0, 0.2], expr: drink > 0.3 ? 'happy' : 'bored', headYaw: -0.5 * look2, headPitch: -0.25 * drink, lean: 0.12, mouth: drink > 0.3 ? 0.5 : 0 });
-      // the glasses: hand to the face, then down with the glasses in it
-      if (off > 0 && down < 1) { const F = front(exA, 0.42, -0.12, -0.05), L = front(exA, 0.45, -0.2, -0.55); blendReach(exA, -1, F.lerp(L, down), off, { toFace: down < 0.5 });
-        if (off >= 1) { inHand(exA, -1, glassesP, {}); glassesP.lookAt(V3c(exA.head.getWorldPosition(V(0, 0, 0))).addScaledVector(fwd(exA.root), 2)); } }
-      else if (down >= 1) { blendReach(exA, -1, front(exA, 0.45, -0.2, -0.55), 1, {}); inHand(exA, -1, glassesP, {}); }
+  // a shot and its reverse from the row behind, low, the screen with you on it above: A (12.57 - 13.42) over exB's shoulder on
+  // exA, twisted round to his neighbour: «¿qué le pasa?», he whips his glasses off; B (13.42 - 14.57) over exA's shoulder on exB:
+  // «¿está borracho?», a hand rocking like you, then the thumb to his mouth, head back
+  const DK = 13.42;
+  const faceW = (ch, x, y, z) => { ch.root.updateMatrixWorld(true); return ch.head.localToWorld(V(x, y, z)); };
+  shots.drunk = { set: 'proj', dof: 'auto', hand: 'calm', cap: 0.88,
+    cam: cam((c) => { const t = c.t;
+      if (t < DK) { const u = sstep(12.57, DK, t); return { pos: W3('proj', lerp(1.3, 1.18, u), 1.86, lerp(3.45, 3.3, u)), look: W3('proj', lerp(-0.85, -0.8, u), 1.72, -2.0), fov: 46, roll: 0.012 * Math.sin(t * 1.3) }; }
+      const u = sstep(DK, 14.57, t); return { pos: W3('proj', lerp(-1.3, -1.18, u), 1.84, lerp(3.4, 3.25, u)), look: W3('proj', lerp(0.85, 0.8, u), 1.72, -2.0), fov: 46, roll: -0.012 * Math.sin(t * 1.3) }; }, [DK]),
+    act: (c) => { const t = c.t, off = sstep(12.72, 12.98, t), down = sstep(13.0, 13.3, t), swayH = pulse(t, DK + 0.02, 13.65, 0.08), drink = pulse(t, 13.68, 14.45, 0.12), sA = t > 12.6 && t < 13.35, sB = t > 13.45 && t < 14.45;
+      // twisted towards each other (the end of the take of the last shot): body 0.55, head 0.95
+      seatEx(t, exA, 0, 1, { dx: -0.05, yaw: -0.85, headYaw: -1.05, lean: 0.12, expr: 'neutral', mouth: sA ? 'babble' : 0.1, look: [0.5, 0.1], headRoll: 0.06 * Math.sin(t * 3) });
+      seatEx(t, exB, 0, 2, { dx: 0.05, yaw: 0.85, headYaw: 1.05 + 0.1 * drink, headPitch: -0.28 * drink, lean: 0.12, expr: drink > 0.3 ? 'happy' : t > DK ? 'smirk' : 'shock', mouth: sB ? 'babble' : drink > 0.3 ? 0.5 : 0, look: [-0.5, 0.1] });
+      // the glasses: the hand to the face, then down to the chest with the glasses in it (the painted ones go)
+      const E = faceW(exA, 0.0, 0.0, 0.5), Lo = faceW(exA, -0.14, -0.55, 0.45);
+      if (off > 0) { blendReach(exA, -1, E.clone().lerp(Lo, down), off, { toFace: down < 0.5 });
+        if (off >= 1) { inHand(exA, -1, glassesP, {}); glassesP.quaternion.copy(exA.head.getWorldQuaternion(new THREE.Quaternion())); glassesP.rotateX(0.9 * down); } }
       if (off >= 1 && exA.p.glasses) { exA.p.glasses = null; exA._fk2 = exA._fk = null; }
-      // the sway (a flat hand rocking), then the drink (thumb to the mouth, head back)
-      if (swayH > 0) blendReach(exB, 1, front(exB, 0.5, -0.22 + 0.14 * Math.sin((t - 12.85) * 9), 0.05 + 0.05 * Math.cos((t - 12.85) * 18)), swayH, {});
-      if (drink > 0) { blendReach(exB, 1, front(exB, 0.3, -0.04, 0.05), drink, { toFace: true }); thumbUp(exB, 1, drink); }
-      if (look2 > 0.5) spr('eh', headW(exA).add(V(-0.25, 0.55, 0)), 0.28 * pulse(t, 13.5, 14.1, 0.08), { top: true });
-      prjScreen(t, 'walk'); for (const r of PRJ.reels) r.rotation.x = -t * 4; },
+      // the sway (a flat hand rocking at the side of his face), then the drink (thumb to the mouth, head back)
+      if (swayH > 0) blendReach(exB, 1, faceW(exB, 0.32 + 0.12 * Math.sin((t - DK) * 10), -0.25 + 0.05 * Math.cos((t - DK) * 20), 0.42), swayH, {});
+      if (drink > 0) { blendReach(exB, 1, faceW(exB, 0.04, -0.22, 0.48), drink, { toFace: true }); thumbUp(exB, 1, drink); }
+      spr('eh', faceW(exA, -0.25, 0.62, 0.2), 0.3 * pulse(t, 12.68, 13.25, 0.08), { top: true });
+      if (drink > 0.5) spr('drop', faceW(exB, 0.1, -0.18, 0.52), 0.07, { top: true });
+      prjScreen(t, t < DK ? 'drunkA' : 'drunkB'); for (const r of PRJ.reels) r.rotation.x = -t * 4; PRJ.beam.material.uniforms.opacity.value = 0.07; },
   };
   // ---- subs (19.33 - 22.86): a wide on the screen, a slow push: on screen you talk and a giant band of gibberish subtitles
   // comes up under you (in the upper half of our frame); an executive stands and points at it; another tilts his head to read
@@ -1397,63 +1446,68 @@ export async function build(ctx) {
   };
   // ---- boss (15.85 - 19.33): a low angle in the big office, a fast push: the big boss, standing behind his desk, shouts at
   // two cowering executives (red face, a vein); he slams the desk and the galleon model jumps. The quote card top right
-  const BK = 17.85;
+  const BK = 18.3;
   shots.boss = { set: 'office', dof: 'auto', hand: 'operator', cap: 0.74,
-    cam: cam((c) => { const t = c.t; if (t < BK) { const u = sstep(15.85, 16.4, t) * 0.8 + 0.2 * sstep(16.4, BK, t); return { pos: W3('office', lerp(0.3, 0.1, u), lerp(0.6, 0.72, u), lerp(0.75, -0.2, u)), look: W3('office', 0.02, lerp(1.72, 1.86, u), -2.15), fov: lerp(52, 46, u), roll: lerp(-0.07, -0.03, u) }; }
+    cam: cam((c) => { const t = c.t; if (t < BK) { const u = sstep(15.85, 16.4, t) * 0.8 + 0.2 * sstep(16.4, BK, t); return { pos: W3('office', lerp(0.4, 0.15, u), lerp(0.72, 0.82, u), lerp(1.9, 0.85, u)), look: W3('office', 0.02, lerp(1.42, 1.55, u), -2.15), fov: lerp(50, 44, u), roll: lerp(-0.07, -0.03, u) }; }
       const u = sstep(BK, 19.33, t); return { pos: W3('office', 0.78, lerp(2.8, 2.7, u), lerp(-2.35, -2.15, u)), look: W3('office', 0.1, 1.15, 0.95), fov: lerp(42, 39, u), roll: 0.04 }; }, [BK]),
-    act: (c) => { const t = c.t, slam = pulse(t, 16.55, 17.0, 0.12), hit = sstep(16.62, 16.7, t) * (1 - sstep(16.95, 17.1, t)), hop = Math.max(0, wob(t - 16.68, 2.2, 0.35)), pk = sstep(BK, BK + 0.2, t);
-      guy(boss, t, 'office', 0, -2.15, { yaw: 0, pose: 'open', expr: 'angry', mouth: 0.55 + 0.4 * Math.abs(Math.sin(t * 9)), at: t < BK ? 'cam' : exA, lean: 0.22 + 0.1 * slam, headPitch: -0.05, react: [[16.68, 'flinch', { k: 0.4 }]] });
-      if (slam > 0) blendReach(boss, -1, W3('office', -0.35, 0.86 + 0.25 * (1 - hit), -1.25), slam, {});
+    act: (c) => { const t = c.t, slam = pulse(t, 17.4, 18.0, 0.12), hit = sstep(17.62, 17.72, t) * (1 - sstep(17.95, 18.1, t)), hop = Math.max(0, wob(t - 17.72, 2.2, 0.35)), pk = sstep(BK, BK + 0.2, t);
+      guy(boss, t, 'office', 0, -2.15, { yaw: 0, pose: 'open', expr: 'angry', mouth: 0.86 + 0.14 * Math.abs(Math.sin(t * 9)), round: 0.35, at: t < BK ? 'cam' : exA, lean: 0.22 + 0.1 * slam, headPitch: -0.05, react: [[17.73, 'flinch', { k: 0.4 }]] });
+      if (slam > 0) blendReach(boss, -1, W3('office', -0.26, 0.86 + 0.25 * (1 - hit), -1.3), slam, {});
       if (pk > 0) pointAt(boss, -1, W3('office', -0.1, 1.5, 0.6 + 0.1 * Math.sin(t * 12)), pk, { ext: 0.75 });
       spr('anger', headW(boss).add(V(0.38, 0.32, 0.15)), 0.24 * (1 + 0.15 * Math.sin(t * 14)), { top: true });
+      if (t > 17.04 && t < 18.3) { const Mo = mouthW(boss, 0), F = fwd(boss.root); for (let i = 0; i < 4; i++) { const a = ((t - 17.04) * 2.2 + i / 4) % 1; spr('drop', Mo.clone().addScaledVector(F, 0.1 + 0.7 * a).add(V((i - 1.5) * 0.12 * a, 0.12 * a - 0.35 * a * a, 0)), 0.07 * (1 - a), { top: true, rot: (i - 1.5) * 0.5 }); }
+        for (const sd of [-1, 1]) spr('impact', Mo.clone().addScaledVector(F, 0.25).add(V(sd * 0.32, 0.05, 0)), 0.2 * (0.8 + 0.2 * Math.sin(t * 30 + sd)), { top: true, rot: sd * 0.6 }); }
       if (t >= BK) for (const [ch, x, z, s, kn] of [[exA, -0.15, 0.5, 1, 0.35], [exB, 0.4, 1.3, -1, 0.2]]) guy(ch, t, 'office', x, z, { yaw: PI + s * 0.2, pose: 'cower', k: 0.7 + 0.2 * Math.sin(t * 7 + s), kneel: kn, expr: 'shock', mouth: 0.25, at: boss, lean: -0.12, headPitch: 0.1, react: [[BK + 0.1, 'flinch', { k: 0.7 }]] });
       OFF.hull.position.y = 0.12 + 0.07 * hop; OFF.hull.rotation.z = 0.25 * hop; OFF.hull.rotation.x = 0.12 * hop;
-      if (t > 16.66 && t < 16.95) { spr('impact', W3('office', -0.35, 0.95, -1.25), 0.5 * (1 - sstep(16.66, 16.95, t)), { top: true }); c.shake = Math.max(c.shake || 0, 0.04 * (1 - sstep(16.66, 16.95, t))); } },
+      if (t > 17.71 && t < 18.0) { spr('impact', W3('office', -0.24, 0.95, -1.3), 0.5 * (1 - sstep(17.71, 18.0, t)), { top: true }); c.shake = Math.max(c.shake || 0, 0.05 * (1 - sstep(17.71, 18.0, t))); } },
   };
   // ---- teeth (22.86 - 25.51): high over the desk: the 8x10 of your gold grin passes from hand to hand; it flips, a blinding
   // glint; they all pull back as if it burned; one covers his eyes
-  shots.teeth = { set: 'office', dof: 'auto', hand: 'calm', cap: 0.74,
-    cam: S.cams('office', [{ pos: [0.05, 6.7, -0.2], to: [0.02, 6.4, -0.25], look: [0, 0.8, -0.42], lookTo: [0, 0.8, -0.46], fov: 50, fovTo: 49, ease: 'io' }]),
-    act: (c) => { const t = c.t, pass = sstep(23.3, 23.75, t), flip = sstep(23.6, 23.85, t), drop = sstep(24.1, 24.35, t), rec = sstep(24.25, 24.5, t);
+  shots.teeth = { set: 'office', dof: 'auto', hand: 'calm', cap: 0.87,
+    cam: S.cams('office', [{ pos: [0.2, 3.05, 0.55], to: [0.1, 2.85, 0.25], look: [0, 0.98, -1.75], lookTo: [0, 1.12, -1.85], fov: 46, fovTo: 45, ease: 'io' }]),
+    act: (c) => { const t = c.t, pass = sstep(23.2, 23.6, t), flip = sstep(22.95, 23.2, t), drop = sstep(24.5, 24.75, t), rec = sstep(24.3, 24.45, t);
       OFF.chair.visible = false;
-      guy(exA, t, 'office', -0.55, -2.3, { yaw: 0.2, pose: 'idle', expr: rec > 0.5 ? 'shock' : 'neutral', mouth: rec > 0.5 ? 0.3 : 0, at: null, look: [0, -0.5], headPitch: -0.3 * (1 - rec) + 0.55 * rec, lean: 0.2 - 0.35 * rec });
-      guy(exB, t, 'office', 0.55, -2.3, { yaw: -0.2, pose: 'idle', expr: rec > 0.5 ? 'shock' : 'neutral', mouth: rec > 0.5 ? 0.4 : 0, at: null, look: [0, -0.5], headPitch: -0.3 * (1 - rec) + 0.55 * rec, lean: 0.2 - 0.35 * rec });
-      guy(exC, t, 'office', -0.7, -0.62, { yaw: PI - 0.4, pose: rec > 0.5 ? 'idle' : 'idle', expr: 'shock', mouth: 0.2, at: null, look: [0.3, -0.5], headPitch: -0.25, lean: 0.15 - 0.2 * rec });
-      guy(exD, t, 'office', 0.7, -0.6, { yaw: PI + 0.4, pose: 'idle', expr: rec > 0.5 ? 'shock' : 'neutral', mouth: 0.1, at: null, look: [-0.3, -0.5], headPitch: -0.25, lean: 0.15 - 0.25 * rec, headYaw: 0.7 * rec });
-      if (rec > 0) handsToFace(exC, rec);
+      // before: heads down over the photo (eyes on it, not shut); the recoil: chin up and back, eyes wide, an O mouth
+      guy(exA, t, 'office', -0.45, -2.3, { yaw: 0.2, pose: 'idle', expr: rec > 0.5 ? 'shock' : 'neutral', mouth: rec > 0.5 ? 0.5 : 0, at: null, look: rec > 0.5 ? [0.1, 0.35] : [0.15, -0.25], headPitch: 0.12 * (1 - rec) - 0.32 * rec, lean: 0.2 - 0.5 * rec, react: [[24.3, 'take', { k: 0.5 }]] });
+      guy(exB, t, 'office', 0.45, -2.3, { yaw: -0.2, pose: 'idle', expr: rec > 0.5 ? 'shock' : 'neutral', mouth: rec > 0.5 ? 0.5 : 0, at: null, look: rec > 0.5 ? [-0.1, 0.35] : [-0.15, -0.25], headPitch: 0.12 * (1 - rec) - 0.32 * rec, lean: 0.2 - 0.5 * rec, blink: 0, react: [[24.34, 'take', { k: 0.5 }]] });
+      guy(exC, t, 'office', -0.88, -0.55, { yaw: PI - 0.4, pose: rec > 0.5 ? 'idle' : 'idle', expr: 'shock', mouth: 0.2, at: null, look: [0.3, -0.5], headPitch: -0.25, lean: 0.15 - 0.2 * rec });
+      guy(exD, t, 'office', 0.9, -0.52, { yaw: PI + 0.4, pose: 'idle', expr: rec > 0.5 ? 'shock' : 'neutral', mouth: 0.1, at: null, look: [-0.3, -0.5], headPitch: -0.25, lean: 0.15 - 0.25 * rec, headYaw: 0.7 * rec });
+      // exC: the hands fly to his cheeks (under the eyes, not over them); exA and exB throw up their hands
+      if (rec > 0) for (const s of [-1, 1]) blendReach(exC, s, front(exC, 0.3, (s < 0 ? 1 : -1) * 0.3, -0.36), rec, { toFace: true, pole: [s * 0.9, -1, 0] });
       if (rec > 0) { blendReach(exD, 1, front(exD, 0.35, 0.3, -0.15), rec, {}); }
       // the photo: in A's hand, passed to B, flipped, dropped on the desk
       const PA = front(exA, 0.55, 0.05, -0.75), PB = front(exB, 0.55, -0.05, -0.75);
       if (drop < 1) { const P = PA.clone().lerp(PB, pass); blendReach(exA, 1, PA.clone().lerp(P, 1), 1 - pass * 0.9, {}); if (pass > 0.4) blendReach(exB, -1, P, 1, {});
-        photo.visible = true; photo.position.copy(P).add(V(0, 0.05, 0)); photo.rotation.set(-PI / 2 + 0.6, 0, 0); photo.rotateY(PI * flip); photo.scale.setScalar(1.6);
-        if (drop > 0) { photo.position.lerp(W3('office', 0.05, 0.81, -1.4), drop); photo.rotation.set(-PI / 2, 0, 0.3 * drop); } }
-      else { photo.visible = true; photo.position.copy(W3('office', 0.05, 0.81, -1.4)); photo.rotation.set(-PI / 2, 0, 0.3); photo.scale.setScalar(1.6); }
-      const gl = pulse(t, 23.72, 24.2, 0.08); if (gl > 0) { const P = photo.position.clone().add(V(0, 0.1, 0.05)); spr('glow', P, 0.8 * gl, { add: true, col: '#ffe9a0', op: 0.9, top: true }); spr('spark', P, 0.8 * gl, { add: true, rot: t * 3, col: '#fffbe0', top: true }); }
-      if (t > 24.4) sparkle(c, W3('office', 0.05, 0.86, -1.4), 24.45, { n: 6, r: 0.25, s: 0.07, add: true }); },
+        photo.visible = true; photo.position.copy(P).add(V(0, 0.05, 0)); photo.rotation.set(-PI / 2 + 1.05, PI, 0); photo.rotateY(PI * flip); photo.scale.setScalar(2.3);
+        if (drop > 0) { photo.position.lerp(W3('office', 0.05, 0.81, -1.4), drop); photo.rotation.set(-PI / 2, 0, 0.3 * drop); photo.scale.setScalar(2.3); } }
+      else { photo.visible = true; photo.position.copy(W3('office', 0.05, 0.81, -1.4)); photo.rotation.set(-PI / 2, 0, 0.3); photo.scale.setScalar(2.3); }
+      const gl = pulse(t, 23.18, 23.75, 0.03) + pulse(t, 24.25, 24.6, 0.03); if (gl > 0) { photo.updateMatrixWorld(true); const P = photo.localToWorld(V(0.05, 0.02, 0.02)); spr('glow', P, 0.28 * gl, { add: true, col: '#ffe9a0', op: 0.6, top: true }); spr('spark', P, 0.42 * gl, { add: true, rot: t * 3, col: '#fffbe0', top: true }); }
+      if (t > 24.75) sparkle(c, W3('office', 0.05, 0.86, -1.4), 24.8, { n: 6, r: 0.25, s: 0.07, add: true }); },
   };
   // ---- dentist (25.51 - 27.51): a medium side shot in the surgery: the dentist pulls a gold cap with his pliers and drops it
   // in the steel dish (tink); you, in a bib, pull a sad face and look down at the ones you have left; two more fall
-  const caps = [0, 1, 2].map(() => prop(new THREE.Group())); caps.forEach((g) => g.add(ball(0.024, toonMat('#f0b42a', { emissive: '#5a3a00' }), 0, 0, 0, 0.003, 10)));
+  const caps = [0, 1, 2].map(() => prop(new THREE.Group())); caps.forEach((g) => g.add(ball(0.045, toonMat('#f0b42a', { emissive: '#5a3a00' }), 0, 0, 0, 0.003, 10)));
   const bib = prop(new THREE.Group()); { const b = plane(0.42, 0.34, toonMat('#8ad0e8', { side: THREE.DoubleSide }), 0, 0, 0); bib.add(outline(b, 0.004)); for (const s of [-1, 1]) bib.add(tube(V(s * 0.2, 0.16, 0), V(s * 0.1, 0.33, -0.08), 0.006, '#c8ccd4', 0)); }
-  const PULLS = [26.05, 26.75, 27.15];
+  const PULLS = [25.98, 26.4, 26.4];   // the drops: 26.23 (clink), then two at once 26.65 (caps)
   shots.dentist = { set: 'dent', dof: 'auto', hand: 'calm', cap: 0.76,
-    cam: S.cams('dent', [{ pos: [0.75, 2.0, 2.15], to: [0.55, 1.95, 1.9], look: [-0.3, 1.15, -0.3], lookTo: [-0.28, 1.12, -0.3], fov: 48, fovTo: 45, ease: 'io' }]),
-    act: (c) => { const t = c.t, n = PULLS.filter((p) => t >= p + 0.25).length, sad = sstep(26.3, 26.6, t);
+    cam: S.cams('dent', [{ pos: [3.0, 1.85, 0.95], to: [2.8, 1.8, 0.72], look: [-0.3, 1.12, 0.02], lookTo: [-0.22, 1.1, -0.02], fov: 46, fovTo: 42, ease: 'io' }]),
+    act: (c) => { const t = c.t, n = PULLS.filter((p) => t >= p + 0.25).length, sad = sstep(26.85, 27.07, t);
       pirDef(t, { gold: [[1, 2, 3, 5, 6], [1, 2, 5, 6], [2, 5, 6], [2, 5]][n], hat: false });
       guy(pir, t, 'dent', 0, -0.02, { y: seatY(pir, 0.6), sit: 1, yaw: 0, pose: 'idle', expr: sad > 0.5 ? 'sad' : 'neutral', mouth: 0.35 + 0.25 * (1 - sad), at: null, look: sad > 0.5 ? [0.15, -0.8] : [-0.35, 0.45], lean: -0.55, headYaw: 0.3, headPitch: sad > 0.5 ? 0.15 : 0.05 });
       pir.root.updateMatrixWorld(true); bib.visible = true; pir.torso.getWorldQuaternion(bib.quaternion); bib.position.copy(pir.torso.localToWorld(V(0, 0.12, 0.3)));
       if (sad > 0.5) { const a = pir.arms.find((x) => x.side === 1); a.sh.rotation.z += 0.2; }
       // the dentist: pliers in the right hand: to the mouth, out with a cap, over the dish, release
       const M = mouthW(pir, 0.0).add(V(-0.05, 0.02, 0.06)), D = DEN.dish.getWorldPosition(V(0, 0, 0)).add(V(0, 0.16, 0));
-      let H = M.clone(), carry = -1;
-      for (let i = 0; i < 3; i++) { const p = PULLS[i]; if (t >= p - 0.35 && t < p + 0.35) { const u = sstep(p - 0.05, p + 0.2, t); H = M.clone().lerp(D, u); carry = u < 0.95 ? i : -1; } }
-      guy(dentist, t, 'dent', -0.72, -0.35, { yaw: 1.2, pose: 'idle', expr: 'neutral', mouth: 0, at: pir, lean: 0.25, headPitch: -0.2 });
+      let H = M.clone(); const carry = new Set();
+      for (let i = 0; i < 3; i++) { const p = PULLS[i]; if (t >= p - 0.3 && t < p + 0.3) { const u = sstep(p - 0.05, p + 0.2, t); H = M.clone().lerp(D, u).add(V(0, 0.12 * Math.sin(PI * u), 0)); if (u < 0.95) carry.add(i); } }
+      const peek = Math.max(pulse(t, 26.12, 26.5, 0.08), pulse(t, 26.55, 26.98, 0.08));
+      guy(dentist, t, 'dent', -0.62, 0.42, { yaw: yawTo(-0.62, 0.42, 0.05, -0.1), pose: 'idle', expr: n >= 3 ? 'happy' : 'neutral', mouth: n >= 1 ? 0.25 : 0, at: peek > 0.3 ? 'cam' : pir, headYaw: -0.45 * peek, lean: 0.3, headPitch: -0.25 * (1 - peek), react: [[26.66, 'nod', { k: 0.4 }]] });
       blendReach(dentist, -1, H, 1, {}); inHand(dentist, -1, pliers, {}); pliers.lookAt(H.clone().add(V(0.3, -0.1, 0.2)));
       blendReach(dentist, 1, front(dentist, 0.4, -0.2, -0.45), 1, {});
       caps.forEach((cp, i) => { const p = PULLS[i]; if (t < p - 0.05) { cp.visible = false; return; } cp.visible = true;
-        if (carry === i) { cp.position.copy(handOf(dentist, -1)).addScaledVector(fwd(dentist.root), 0.12); return; }
+        if (carry.has(i)) { cp.position.copy(handOf(dentist, -1)).addScaledVector(fwd(dentist.root), 0.12).add(V(0, 0, (i - 1) * 0.03)); return; }
         const fall = sstep(p + 0.2, p + 0.32, t); cp.position.copy(D.clone().add(V(0, 0.08 * (1 - fall), 0))).add(V(-0.05 + i * 0.05, -0.12, (i - 1) * 0.03)); });
-      for (const p of PULLS) { const k = pulse(t, p + 0.3, p + 0.55, 0.05); if (k > 0) spr('ting', D.clone().add(V(0.05, 0.28, 0.1)), 0.24 * k, { top: true }); }
+      for (const p of [PULLS[0], PULLS[1]]) { const k = pulse(t, p + 0.24, p + 0.5, 0.04); if (k > 0) spr('ting', D.clone().add(V(0.16, 0.1, 0.12)), 0.2 * k, { top: true }); sparkle(c, D.clone().add(V(0, -0.06, 0.04)), p + 0.3, { n: 6, r: 0.12, s: 0.09, add: true, dur: 0.45 }); }
       if (sad > 0.5) spr('drop', headW(pir).add(V(0.15, 0.25, 0.35)), 0.1, { top: true }); },
   };
   // ---- risk (36.36 - 37.80): the studio corridor: two sweating executives stride along, buried in their papers
@@ -1468,7 +1522,7 @@ export async function build(ctx) {
   };
   // ---- flop (37.80 - 40.08): a lateral move along the wall of posters: the red FRACASO stamps slam on one after another; at the
   // end an executive loosens his tie
-  const STAMPT = [37.85, 38.15, 38.5, 38.85, 39.2, 39.55];
+  const STAMPT = [37.84, 38.35, 0, 0, 0, 0];   // the two the camera reaches on the stamp sounds; the rest are already stamped
   shots.flop = { set: 'corr', dof: 'auto', hand: 'calm', cap: 0.74,
     cam: cam((c) => { const t = c.t, u = sstep(37.8, 40.08, t); return { pos: W3('corr', lerp(-8.6, -0.6, u), 1.6, 1.4), look: W3('corr', lerp(-6.0, 2.4, u), 1.72, -1.8), fov: 50, roll: 0 }; }),
     act: (c) => { const t = c.t;
@@ -1480,11 +1534,18 @@ export async function build(ctx) {
   // ---- ride (40.08 - 42.34): outside the ride, a crane down from the top of the fort to the queue of 2003 visitors; boats glide
   // into the cave; an executive in sunglasses looks up at the fort and gulps. The ride card
   const sung = prop(new THREE.Group()); { for (const s of [-1, 1]) { const l = mesh(new THREE.CircleGeometry(0.06, 14), toonMat('#141418')); l.position.x = s * 0.075; sung.add(outline(l, 0.004)); } sung.add(box(0.05, 0.01, 0.01, '#141418', 0, 0.02, 0, 0)); }
-  shots.ride = { set: 'park', dof: 'auto', hand: 'calm', cap: 0.74,
-    cam: cam((c) => { const t = c.t, x = Math.min(1, Math.max(0, (t - 40.08) / 1.2)), u = 1 - Math.pow(1 - x, 2.4), p = sstep(41.25, 42.34, t); return { pos: W3('park', lerp(1.0, 7.4, u) - 0.15 * p, lerp(9.5, 1.95, u), lerp(9.5, 6.5, u) - 0.25 * p), look: W3('park', lerp(0, 5.6, u), lerp(6.2, 1.15, u), lerp(-8, -2.5, u)), fov: lerp(54, 44, u), roll: 0 }; }),
+  const RK = 41.4;
+  shots.ride = { set: 'park', dof: 'auto', hand: 'calm', cap: 0.88,
+    cam: cam((c) => { const t = c.t;
+      if (t < RK) { const u = sstep(40.08, RK, t); return { pos: W3('park', lerp(1.8, 1.35, u), lerp(2.95, 2.45, u), lerp(2.8, 0.4, u)), look: W3('park', lerp(0.05, -0.1, u), lerp(1.95, 1.5, u), -7.4), fov: lerp(50, 46, u), roll: 0.01 }; }
+      const u = sstep(RK, 42.34, t); return { pos: W3('park', lerp(7.65, 7.35, u), lerp(2.4, 2.3, u), lerp(7.3, 6.7, u)), look: W3('park', lerp(5.65, 5.8, u), lerp(1.35, 1.4, u), -1.0), fov: 46, roll: 0 }; }, [RK]),
     act: (c) => { const t = c.t, gulp = pulse(t, 41.5, 42.2, 0.1), turn = sstep(41.05, 41.45, t);
-      PRK.boats.forEach((b, i) => { const z = 4.5 - ((t - 39 + i * 2.2) * 1.2) % 13; b.position.set(0, 0.05 + 0.03 * Math.sin(t * 2 + i), z); b.visible = z > -7.5; });
-      PRK.flag.rotation.y = 0.15 * Math.sin(t * 3);
+      // the visitors' boat: into the arch at «atracción»; the next one, empty, behind
+      const zb = -7.75 + (41.25 - t) * 2.4;
+      PRK.boats.forEach((b, i) => { const z = zb + i * 4.6; b.position.set(0, 0.05 + 0.03 * Math.sin(t * 2 + i), z); b.rotation.set(0, 0, 0.02 * Math.sin(t * 2.4 + i)); b.visible = z > -9.2 && z < 5.5; });
+      if (zb > -9.0) for (const [ch, x, dz, s] of [[fanW, -0.35, 0.45, 1], [fanM, 0.35, 0.45, -1]]) guy(ch, t, 'park', x, zb + dz, { y: 0.05 + seatY(ch, 0.46), sit: 1, yaw: PI - 0.55 * s, pose: 'idle', expr: 'happy', mouth: s > 0 ? 'babble' : 0.35, at: null, headYaw: s * -0.9, look: [s * -0.6, 0.15], react: [[40.5, 'laugh', { k: 0.6 }]] });
+      if (zb > -9.0) pointAt(fanM, 1, W3('park', 0.4, 4.5, -8.0), 1, { ext: 0.8 });
+      PRK.flag.rotation.y = 0.15 * Math.sin(t * 3); PRK.balloons.rotation.set(0.03 * Math.sin(t * 1.7), 0, 0.03 * Math.sin(t * 2.1));
       const ew = sstep(40.35, 41.0, t), ex = lerp(9.2, 6.0, ew), ez = lerp(1.5, 1.95, ew);
       guy(exB, t, 'park', ex, ez, { walk: ew > 0 && ew < 1 ? 1 : 0, yaw: ew < 1 ? -PI / 2 - 0.15 : lerp(PI + 0.4, 0.45, turn), react: [[41.45, 'take', { k: 0.6 }]], pose: 'idle', expr: gulp > 0.4 ? 'shock' : 'neutral', mouth: gulp > 0.4 ? 0.3 : 0, at: turn > 0.5 ? 'cam' : null, look: turn > 0.5 ? undefined : [0, 0.6], headPitch: 0.35 * (1 - turn) });
       fx(exB, { sweat: turn }); exB.root.updateMatrixWorld(true); sung.visible = true; exB.head.getWorldQuaternion(sung.quaternion); sung.position.copy(exB.head.localToWorld(V(0, 0.04, 0.42)));
@@ -1495,29 +1556,24 @@ export async function build(ctx) {
   // ---- premiere (42.34 - 44.41): a 2003 cinema, a lateral move at seat level along a row of laughing faces (the screen off
   // frame, its light on them); popcorn flies; in the aisle a boy copies your zig-zag walk
   shots.premiere = { set: 'cine', dof: 'auto', hand: 'calm', cap: 0.74,
-    cam: cam((c) => { const t = c.t, u = sstep(42.34, 44.41, t); return { pos: W3('cine', lerp(-2.7, 2.0, u), 1.3, -5.3), look: W3('cine', lerp(-2.3, 2.5, u), 1.32, 0.8), fov: 54, roll: 0.02 }; }),
-    act: (c) => { const t = c.t, ROW = 0, z = CIN.rows[ROW], ry = 0.25 * ROW;
-      const FANS = [[fanW, 0], [fanM, 1], [dad, 2], [mom, 3], [teen, 4], [girl, 5], [exD, 6], [sound, 7], [camop, 8]];
-      for (const [ch, i] of FANS) { const x = CIN.xs[i], ph = i * 1.7;
-        guy(ch, t, 'cine', x, z - 0.05, { y: seatY(ch, ry + 0.49), sit: 1, yaw: PI, pose: i % 3 === 1 ? 'belly' : 'idle', expr: 'happy', mouth: 0.45 + 0.3 * Math.abs(Math.sin(t * 8 + ph)), at: null, look: [0.1 * Math.sin(i), 0.35], lean: 0.08 * Math.sin(t * 7 + ph), headRoll: 0.12 * Math.sin(t * 6 + ph), react: [[42.5 + i * 0.25, 'laugh', { k: 0.9 }]] }); }
-      const BACK = [[galaW, 1], [asst, 3], [exC, 5], [exA, 7]];
-      for (const [ch, i] of BACK) { const x = CIN.xs[i], ph = i * 2.3;
-        guy(ch, t, 'cine', x, CIN.rows[1] - 0.05, { y: seatY(ch, 0.25 + 0.49), sit: 1, yaw: PI, pose: i === 5 ? 'belly' : 'idle', expr: 'happy', mouth: 0.4 + 0.3 * Math.abs(Math.sin(t * 7 + ph)), at: null, look: [0.1 * Math.cos(i), 0.3], lean: 0.08 * Math.sin(t * 6 + ph), headRoll: 0.1 * Math.sin(t * 5 + ph), react: [[42.7 + i * 0.2, 'laugh', { k: 0.8 }]] }); }
+    cam: cam((c) => { const t = c.t, u = sstep(42.34, 44.41, t); return { pos: W3('cine', lerp(0.75, 0.6, u), lerp(1.62, 1.68, u), lerp(-4.2, -3.7, u)), look: W3('cine', lerp(0.7, 0.62, u), 1.22, 1.4), fov: lerp(46, 43, u), roll: 0.02 }; }),
+    act: (c) => { const t = c.t;
+      const ROWS = [[[fanM, 5], [dad, 6]], [[teen, 5], [girl, 6]], [[galaW, 4], [mom, 5], [exA, 6], [fanW, 7]], [[asst, 4], [exC, 5], [sound, 6], [camop, 7]]];
+      ROWS.forEach((row, r) => { const z = CIN.rows[r], ry = 0.25 * r; for (const [ch, i] of row) { const x = CIN.xs[i] + 0.15, ph = i * 1.7 + r;
+        guy(ch, t, 'cine', x, z - 0.05, { y: seatY(ch, ry + 0.49), sit: 1, yaw: PI, pose: (i + r) % 3 === 1 ? 'belly' : 'idle', expr: 'happy', mouth: 0.45 + 0.3 * Math.abs(Math.sin(t * 8 + ph)), at: null, look: [0.1 * Math.sin(i), 0.35], lean: 0.08 * Math.sin(t * 7 + ph), headRoll: 0.12 * Math.sin(t * 6 + ph), react: [[42.37 + i * 0.12 + r * 0.2, 'laugh', { k: 0.9 }]] }); } });
       // popcorn: a bucket in two laps, kernels thrown up
       for (const [ch, side, pp] of [[fanM, 1, pop1], [teen, -1, pop2]]) { blendReach(ch, side, front(ch, 0.4, side * -0.05, -0.75), 1, {}); inHand(ch, side, pp, {}); pp.quaternion.identity(); }
       for (let i = 0; i < 14; i++) { const t0 = 42.4 + i * 0.14, a = t - t0; if (a < 0 || a > 0.9) continue; const src = i % 2 ? pop1 : pop2, P0 = src.position.clone(); spr('pop', P0.add(V(Math.sin(i * 3.1) * 0.5 * a, 1.6 * a - 1.4 * a * a + 0.15, -0.3 * a)), 0.075, { rot: a * 6 + i }); }
-      // a flip phone held up (the screen glows)
-      blendReach(mom, 1, front(mom, 0.45, -0.25, -0.15), 1, {}); inHand(mom, 1, phone2, { rot: [0.3, PI, 0] });
-      // the boy in the aisle: arms afloat, swaying, a gold-tooth grin of his own
-      const w = walkPath(t, [[42.3, 3.3, 2.6], [44.5, 3.3, 0.3]], {});
-      guy(kid, t, 'cine', null, null, { walk: w, expr: 'happy', mouth: 0.4, at: 'cam' }); sway(kid, t, 1.3); arms(kid, [-0.4, -0.9 - 0.3 * Math.sin(t * 5), -0.6], [-0.4, 0.9 + 0.3 * Math.sin(t * 5 + 1), -0.6]);
+      // the dad sways his arms like you (arms afloat), the girl copies him
+      for (const [ch, ph] of [[dad, 0], [girl, 1.3]]) { const k = sstep(42.6 + ph * 0.3, 42.9 + ph * 0.3, t); if (k > 0) { blendReach(ch, -1, front(ch, 0.3, 0.55, -0.35 + 0.12 * Math.sin(t * 5 + ph)), k, {}); blendReach(ch, 1, front(ch, 0.3, -0.55, -0.35 - 0.12 * Math.sin(t * 5 + ph)), k, {}); } }
       CIN.glow.at(t); },
   };
+
   // ---- money (44.41 - 47.20): an insert of the box-office board, a push: the drums roll up to 654 MILLONES $; the bulbs chase;
   // confetti and banknotes rain. The money card
   shots.money = { set: 'tally', dof: 'auto', hand: 'calm', cap: 0.78,
     cam: S.cams('tally', [{ pos: [0.35, 2.0, 6.4], to: [0.12, 2.2, 4.6], look: [0, 2.1, -2], lookTo: [0, 2.15, -2], fov: 46, fovTo: 44, ease: 'io' }]),
-    act: (c) => { const t = c.t, u = Math.min(1, Math.max(0, (t - 44.65) / 1.75)), n = 654 * (1 - Math.pow(1 - u, 3));
+    act: (c) => { const t = c.t, u = Math.min(1, Math.max(0, (t - 44.46) / 0.97)), n = 654 * (1 - Math.pow(1 - u, 2.4));
       TAL.d.draw('n' + Math.round(n * 20), talDraw(n));
       TAL.bulbs.forEach((b, i) => { b.material.color.set(((i + Math.floor(t * 8)) % 3 === 0) ? '#fff4c0' : '#8a6a30'); });
       if (t > 46.35) for (let i = 0; i < 26; i++) { const a = ((t - 46.35) * 0.9 + hash(i, 1)) % 1; spr(i % 3 ? 'conf' : 'bill', W3('tally', (hash(i, 2) - 0.5) * 5, 4.4 - a * 4.2, -1.2 + hash(i, 3) * 2.5), i % 3 ? 0.12 : 0.3, { rot: a * 8 + i, col: i % 3 ? ['#ff5a5a', '#ffd43b', '#5ab4ff', '#7aff8a'][i % 4] : '#ffffff' }); }
@@ -1525,23 +1581,25 @@ export async function build(ctx) {
   };
   // ---- oscar (47.20 - 49.40): the 2004 gala, a wide crane over the stalls: on the giant screen five generic nominees; the fifth
   // is your pirate, waving. The oscar card
-  shots.oscar = { set: 'gala', dof: 'auto', hand: 'calm', cap: 0.74,
-    cam: S.cams('gala', [{ pos: [1.0, 6.3, 9.9], to: [2.2, 3.5, 4.6], look: [0, 3.8, -8.4], lookTo: [3.0, 4.45, -8.4], fov: 46, fovTo: 40, ease: 'io' }]),
-    act: (c) => { const t = c.t; GAL.d.draw('n' + Math.round(t * 15), nomineeDraw(Math.round(t * 15) / 15)); GAL.heads.forEach((h, i) => { h.position.y += 0.03 * Math.sin(t * 9 + i) * (i % 4 === 0 ? 1 : 0); });
+  shots.oscar = { set: 'gala', dof: 'auto', hand: 'calm', cap: 0.88,
+    cam: cam((c) => { const t = c.t, u = sstep(47.75, 49.4, t), w = sstep(47.2, 47.75, t); return { pos: W3('gala', lerp(0.3, 2.1, u), lerp(5.4 - 0.15 * w, 3.5, u), lerp(9.8 - 0.3 * w, 4.4, u)), look: W3('gala', lerp(0.15, 3.3, u), lerp(3.75, 4.45, u), -8.4), fov: lerp(57, 40, u), roll: 0.01 * u }; }),
+    act: (c) => { const t = c.t; GAL.spot.material.uniforms.opacity.value = 0.2 * sstep(47.8, 47.95, t);
+      sparkle(c, W3('gala', 0.35, 2.75, -3.2), 47.89, { dur: 0.7, r: 0.6, s: 0.35, add: true }); if (t > 47.86 && t < 48.4) spr('glow', W3('gala', 0.35, 2.6, -3.15), 1.1 * pulse(t, 47.86, 48.4, 0.05), { add: true, col: '#ffe9a0', op: 0.6 }); GAL.d.draw('n' + Math.round(t * 15), nomineeDraw(Math.round(t * 15) / 15)); GAL.heads.forEach((h, i) => { h.position.y += 0.03 * Math.sin(t * 9 + i) * (i % 4 === 0 ? 1 : 0); });
       GAL.beams.forEach((b, i) => { b.rotation.z = 0.08 * Math.sin(t * 0.8 + i); }); galaD2(t); },
   };
   // ---- oscar2 (49.40 - 51.31): a close-up of you in your seat at the gala, in a dinner jacket: behind, on the hall's back screen,
   // your pirate zig-zags across the deck and the stalls laugh; you grin ear to ear and copy the sway with one hand (you don't sway)
-  shots.oscar2 = { set: 'gala', dof: 'auto', hand: 'calm', cap: 0.74,
-    cam: S.cams('gala', [{ pos: [1.4, 1.35, -2.2], to: [1.15, 1.37, -1.75], look: [-0.2, 1.55, 2.2], lookTo: [-0.15, 1.6, 2.2], fov: 44, fovTo: 40, ease: 'io' }]),
-    act: (c) => { const t = c.t; fx(tux, { grin: 0.85 });
-      guy(tux, t, 'gala', 0.5, 1.45, { y: seatY(tux, 0.5), sit: 1, yaw: PI, pose: 'idle', expr: 'happy', mouth: 0.25, at: null, look: [0, 0.4], headRoll: 0.04 * Math.sin(t * 3) });
-      blendReach(tux, -1, front(tux, 0.48, 0.05 + 0.13 * Math.sin(t * 5.2), -0.3 + 0.05 * Math.cos(t * 10.4)), 1, {});
+  shots.oscar2 = { set: 'gala', dof: 'auto', hand: 'calm', cap: 0.86,
+    cam: S.cams('gala', [{ pos: [0.55, 0.95, -1.5], to: [0.42, 0.98, -1.12], look: [0.32, 1.78, 2.0], lookTo: [0.35, 1.8, 2.0], fov: 50, fovTo: 47, ease: 'io' }]),
+    act: (c) => { const t = c.t; fx(tux, { gold: GOLD_ALL, grin: sstep(49.5, 49.6, t) }); GAL.stall.intensity = 3;
+      guy(tux, t, 'gala', 0.5, 1.45, { y: seatY(tux, 0.5), sit: 1, yaw: PI + 0.15, pose: 'idle', expr: 'happy', mouth: 0.25, at: 'cam', headYaw: 0.3 * sstep(50.15, 50.4, t), headPitch: -0.05, react: [[50.29, 'laugh', { k: 0.8 }]] });
+      { const cl = Math.abs(Math.sin((t - 50.25) * 9)), k = sstep(50.15, 50.3, t); if (k > 0) { blendReach(tux, -1, front(tux, 0.5, 0.06 + 0.04 * cl, -0.75), k, {}); blendReach(tux, 1, front(tux, 0.5, -0.06 - 0.04 * cl, -0.75), k, {}); } }
+      glint(c, tux, 49.62, { dur: 0.6, s: 1.1 });
       guy(galaW, t, 'gala', -0.5, 1.45, { y: seatY(galaW, 0.5), sit: 1, yaw: PI, pose: 'belly', expr: 'happy', mouth: 0.5 + 0.3 * Math.abs(Math.sin(t * 8)), at: tux, react: [[49.6, 'laugh', { k: 1 }]] });
       GAL.heads.forEach((h, i) => { h.position.y += 0.05 * Math.abs(Math.sin(t * 8 + i * 1.3)); });
-      galaD2(t); if (t > 50.6) glint(c, tux, 50.65, { dur: 0.5, s: 0.7 }); },
+      galaD2(t); },
   };
-  const galaD2 = (t) => { const q = Math.round(t * 15), tt = q / 15; GAL.d2.draw('w' + q, (c, W, H) => { deckBG(c, W, H, (tt * 0.04) % 1); pirateArt(c, W * (0.5 + 0.15 * Math.sin(tt * 1.7)), H * 1.0, H * 0.3, { walk: 1, step: tt * 6, sway: 0.22 * Math.sin(tt * 2.6), armR: [1.1 + 0.5 * Math.sin(tt * 3.1), 0.7], armL: [0.9 + 0.5 * Math.sin(tt * 3.1 + 1.2), 0.5], grin: 0.7, gold: 5 }); }); };
+  const galaD2 = (t) => { const q = Math.round(t * 15), tt = q / 15; GAL.d2.draw('w' + q, (c, W, H) => { deckBG(c, W, H, (tt * 0.04) % 1); pirateArt(c, W * (0.5 + 0.12 * Math.sin(tt * 1.7)), H * 1.2, H * 0.44, { walk: 1, step: tt * 6, sway: 0.22 * Math.sin(tt * 2.6), armR: [1.1 + 0.5 * Math.sin(tt * 3.1), 0.7], armL: [0.9 + 0.5 * Math.sin(tt * 3.1 + 1.2), 0.5], grin: 0.7, gold: 5 }); }); };
   // ---- the ride inside: figure helpers. A figure moves in steps (jerky); you move smoothly
   const figure = (ch, t, P, yaw, o = {}) => { guy(ch, t, 'cave', P.x, P.z, { y: P.y, yaw: yaw + (o.jy ? steps(t, 0.35, [-0.25, 0.1, 0.3, -0.05], o.ph || 0) : 0), pose: o.pose || 'idle', expr: o.expr || 'smirk', mouth: o.mouth ?? 0, at: null, look: o.look || [0, 0], life: 0, headYaw: o.hy ?? steps(t, 0.45, [0, 0.35, 0.35, -0.3], o.ph || 0), headPitch: 0 });
     if (o.arm !== false) { const a = ch.arms.find((x) => x.side === 1); a.sh.rotation.z += steps(t, 0.3, [0.2, 0.9, 1.6, 0.9], o.ph || 0); a.el.rotation.x += -0.5; } };
@@ -1549,73 +1607,90 @@ export async function build(ctx) {
   // ---- end (51.31 - 54.54): 2006, the ride in works: from a boat gliding in, scaffolds, a work light, the EN OBRAS sign; two
   // workers in helmets hoist a figure of your pirate with a little crane
   shots.end = { set: 'cave', dof: 'auto', hand: 'operator', cap: 0.74,
-    cam: cam((c) => { const t = c.t, u = sstep(51.31, 54.54, t); return { pos: W3('cave', lerp(-0.95, -0.7, u), 1.62 + 0.04 * Math.sin(t * 1.9), lerp(2.7, -0.4, u)), look: W3('cave', lerp(2.5, 2.9, u), lerp(1.9, 2.25, u), lerp(-3.6, -3.4, u)), fov: 48, roll: 0.025 * Math.sin(t * 1.5) }; }),
-    act: (c) => { const t = c.t; CAV.works.visible = true; CAV.boat.visible = false; CAV.key.position.set(0.5, 3.8, -1.6); CAV.key.intensity = 5;
+    cam: cam((c) => { const t = c.t, u = sstep(51.31, 54.54, t); return { pos: W3('cave', lerp(0.05, 0.4, u), lerp(1.75, 1.95, u) + 0.04 * Math.sin(t * 1.9), lerp(-0.35, -1.3, u)), look: W3('cave', lerp(2.85, 2.95, u), lerp(1.85, 2.35, u), lerp(-3.95, -4.1, u)), fov: lerp(54, 50, u), roll: 0.02 * Math.sin(t * 1.5) }; }),
+    act: (c) => { const t = c.t; CAV.works.visible = true; CAV.boat.visible = false; CAV.key.position.set(1.2, 3.4, -2.4); CAV.key.intensity = 3;
       const lift = sstep(51.8, 54.2, t), B = V(3.7, 1.0, -3.3), tip = V(2.95, 0, -4.15), arm = Math.atan2(B.x - tip.x, B.z - tip.z);
       CAV.craneArm.rotation.y = arm; const hy = lerp(2.15, 3.05, lift);
       CAV.hook.position.set(tip.x, hy + 0.55, tip.z); lineBetween(CAV.rope, W3('cave', tip.x, 4.0, tip.z), W3('cave', tip.x, hy + 0.6, tip.z)); CAV.rope.position.sub(O.cave);
-      figure(botP, t, V(tip.x, hy - 1.55, tip.z), -PI / 2 + 0.5 * Math.sin(t * 0.9), { pose: 'stiff', expr: 'neutral', arm: false, hy: 0 }); fx(botP, { grin: 0 }); botP.root.rotation.z = 0.06 * Math.sin(t * 2.2);
+      figure(botP, t, V(tip.x, hy - 1.55, tip.z), -0.7 + 0.35 * Math.sin(t * 0.9), { pose: 'stiff', expr: 'neutral', arm: false, hy: 0 }); fx(botP, { grin: 0 }); botP.root.rotation.z = 0.06 * Math.sin(t * 2.2);
       CAV.strap.position.set(tip.x, hy - 0.62, tip.z); CAV.strap.rotation.set(PI / 2, 0, 0);
       // one worker at the crane's handle, the other guiding the figure's boots onto the ledge
-      guy(wk1, t, 'cave', 3.95, -3.55, { y: 1.0, yaw: yawTo(3.95, -3.55, tip.x, tip.z) + 0.3, pose: 'idle', expr: 'neutral', mouth: 'babble', at: botP, react: [[52.6, 'nod', { k: 0.5 }]] });
+      guy(wk1, t, 'cave', 3.5, -3.75, { y: 1.0, yaw: yawTo(3.5, -3.75, tip.x, tip.z) + 0.5, pose: 'idle', expr: 'neutral', mouth: 'babble', at: botP, react: [[52.6, 'nod', { k: 0.5 }]] });
       blendReach(wk1, 1, W3('cave', 3.72, 2.0, -3.38), 1, {});
-      guy(wk2, t, 'cave', 3.3, -5.25, { y: 1.0, yaw: yawTo(3.3, -5.25, tip.x, tip.z), pose: 'open', expr: lift > 0.9 ? 'happy' : 'shock', mouth: 0.2, at: botP, react: [[53.4, 'nod', { k: 0.6 }]] });
-      blendReach(wk2, 1, W3('cave', tip.x + 0.1, hy - 1.25, tip.z - 0.3), 0.9, {}); blendReach(wk2, -1, W3('cave', tip.x + 0.25, hy - 1.0, tip.z - 0.2), 0.7, {}); },
+      guy(wk2, t, 'cave', 2.35, -4.95, { y: 1.0, yaw: yawTo(2.35, -4.95, tip.x, tip.z) - 0.5, pose: 'open', expr: lift > 0.9 ? 'happy' : 'shock', mouth: 0.2, at: botP, react: [[53.4, 'nod', { k: 0.6 }]] });
+      blendReach(wk2, 1, W3('cave', tip.x - 0.2, hy - 1.25, tip.z - 0.25), 0.9, {}); blendReach(wk2, -1, W3('cave', tip.x - 0.15, hy - 0.95, tip.z - 0.1), 0.7, {}); },
   };
   shots.end2 = { set: 'cave', dof: 'auto', hand: 'calm', cap: 0.74,
     cam: S.cams('cave', [{ pos: [-0.85, 1.95, -2.9], to: [-0.5, 2.0, -3.15], look: [2.8, 2.25, -4.6], lookTo: [2.8, 2.3, -4.6], fov: 52, fovTo: 48, ease: 'io' }]),
-    act: (c) => { const t = c.t, on = t > 54.95; CAV.works.visible = true; CAV.boat.visible = false; CAV.key.position.set(0.4, 3.5, -2.6); CAV.key.intensity = 5;
+    act: (c) => { const t = c.t, on = t > 54.59; CAV.works.visible = true; CAV.boat.visible = false; CAV.key.position.set(0.4, 3.5, -2.6); CAV.key.intensity = 3.5; CAV.warm.position.set(1.5, 2.9, -3.4); CAV.warm.intensity = 0.8;
       CAV.hook.position.set(2.95, 3.7, -4.15); lineBetween(CAV.rope, W3('cave', 2.95, 4.0, -4.15), W3('cave', 2.95, 3.75, -4.15)); CAV.rope.position.sub(O.cave); CAV.strap.position.set(0, -50, 0);
-      const P = CAV.ledges.P; fx(botP, { grin: t > 55.72 ? 1 : 0 });
+      const P = CAV.ledges.P; fx(botP, { grin: t > 56.0 ? 1 : 0 });
       if (on) figure(botP, t, P, -PI / 2, { expr: 'smirk', ph: 0.2 }); else { figure(botP, t, P, -PI / 2, { pose: 'stiff', expr: 'tired', arm: false, hy: 0 }); }
-      if (pulse(t, 54.9, 55.3, 0.05) > 0) for (let i = 0; i < 3; i++) spr('zzt', headW(botP).add(V(-0.3, 0.2 + i * 0.12, (i - 1) * 0.4)), 0.22, { top: true, rot: i });
-      glint(c, botP, 55.8, { dur: 0.55 });
+      if (pulse(t, 54.56, 54.95, 0.04) > 0) for (let i = 0; i < 3; i++) spr('zzt', headW(botP).add(V(-0.3, 0.2 + i * 0.12, (i - 1) * 0.4)), 0.22, { top: true, rot: i });
+      glint(c, botP, 56.09, { dur: 0.55 });
       const up = sstep(55.95, 56.15, t);
       guy(wk1, t, 'cave', 3.05, -5.3, { y: 1.0, yaw: yawTo(3.05, -5.3, -0.6, -3.0), pose: 'idle', expr: up > 0.5 ? 'happy' : 'neutral', mouth: 0, at: up > 0.3 ? 'cam' : botP, react: [[55.0, 'flinch', { k: 0.5 }]] });
       if (up > 0) { blendReach(wk1, -1, front(wk1, 0.45, 0.3, -0.15), up, {}); thumbUp(wk1, -1, up); } },
   };
-  // 2017: the animatronic pirates stand on the banks; the boat of visitors comes towards us between them
-  shots.end3 = { set: 'cave', dof: 'auto', hand: 'calm', cap: 0.74,
-    cam: cam((c) => { const t = c.t, zb = lerp(6.8, 3.4, sstep(56.43, 59.19, t)); return { pos: W3('cave', -0.2, 1.85, zb - 4.1), look: W3('cave', 0.4, 1.45, zb + 1.0), fov: 50, roll: -0.015 }; }),
-    act: (c) => { const t = c.t, zb = lerp(6.8, 3.4, sstep(56.43, 59.19, t)); CAV.works.visible = false; boatAt(zb, 0, t); CAV.key.position.set(0.9, 3.0, zb - 1.3); CAV.key.intensity = 5;
-      const F1 = V(2.75, 1.0, 3.0), F2 = V(2.6, 1.0, 10.6), F3 = V(-2.6, 1.0, 12.4);
-      const seat = (ch, x, dz, o = {}) => guy(ch, t, 'cave', x, zb + dz, { y: 0.55 + seatY(ch, 0.12), sit: 1, yaw: o.yaw ?? PI, pose: o.pose || 'idle', expr: o.expr || 'happy', mouth: o.mouth ?? 0.3, at: o.at ?? bot2, react: o.react });
-      seat(dad, -0.35, 0.0, { pose: 'point', react: [[57.0, 'point', { k: 1 }]], yaw: PI - 0.5 }); seat(mom, 0.35, 0.0, { mouth: 0.4, yaw: PI - 0.4 }); seat(teen, 0.35, 1.0, { mouth: 0.2, yaw: PI - 0.5 }); seat(girl, -0.35, 1.0, { expr: 'shock', mouth: 0.3, yaw: PI - 0.3 });
-      for (const [ch, side, ph, tt] of [[mom, 1, phone1, 57.3], [teen, -1, phone3, 58.1]]) { blendReach(ch, side, front(ch, 0.5, side * -0.15, 0.0), 1, {}); inHand(ch, side, ph, { rot: [0, PI, 0] }); const f = pulse(t, tt, tt + 0.18, 0.03); if (f > 0) spr('flashS', ph.position.clone().addScaledVector(fwd(ch.root), 0.05), 0.7 * f, { add: true, top: true }); }
-      figure(bot2, t, F1, -PI / 2 - 0.3, { ph: 0.1 }); figure(bot3, t, F2, -PI / 2 - 0.4, { ph: 0.33 }); figure(botP, t, F3, PI / 2 + 0.4, { ph: 0.6 }); fx(bot2, { grin: 0 }); fx(bot3, { grin: 0 }); fx(botP, { grin: 0.3 }); },
+  // the two figures of your pirate on the right bank in 2017 (one of them is you, standing stiff): end3, end4, end5
+  const FIG = { bot: V(2.85, 1.0, -4.45), you: V(2.75, 1.0, -3.2) };
+  // 2017 (56.43 - 59.19): A (- 57.75) from the bank, by the figures: the boat of visitors comes down the canal, the family
+  // raise their phones at the figures (a flash); B (57.75 -) the visitors' view, low over the water: the two figures of your
+  // pirate, big, in the lantern light (one of them is you, standing stiff), lit by the flashes
+  const E3B = 57.75;
+  shots.end3 = { set: 'cave', dof: 'auto', hand: 'calm', get cap() { return NOW < E3B ? 0.86 : 0.88; },
+    cam: cam((c) => { const t = c.t;
+      if (t < E3B) { const u = sstep(56.43, E3B, t); return { pos: W3('cave', lerp(1.6, 1.5, u), lerp(1.6, 1.62, u), lerp(-2.7, -2.4, u)), look: W3('cave', lerp(0.0, -0.05, u), lerp(1.5, 1.45, u), lerp(2.3, 1.9, u)), fov: lerp(44, 40, u), roll: 0.012 }; }
+      const u = sstep(E3B, 59.19, t); return { pos: W3('cave', lerp(0.05, 0.3, u), lerp(1.3, 1.36, u), lerp(-0.9, -1.15, u)), look: W3('cave', 2.8, lerp(1.95, 2.05, u), -3.85), fov: lerp(50, 47, u), roll: -0.01 }; }, [E3B]),
+    act: (c) => { const t = c.t, zb = t < E3B ? lerp(3.0, 2.35, sstep(56.2, E3B, t)) : lerp(2.2, 1.6, sstep(E3B, 59.4, t)); CAV.works.visible = false; boatAt(zb, 0, t);
+      if (t < E3B) CAV.key.position.set(2.3, 2.8, 0.2); else CAV.key.position.set(1.0, 3.2, -1.7); CAV.key.intensity = t < E3B ? 4 : 3; CAV.warm.position.set(1.4, 2.4, zb - 1.8); CAV.warm.intensity = 1.2;
+      const seat = (ch, x, dz, o = {}) => guy(ch, t, 'cave', x, zb + dz, { y: 0.55 + seatY(ch, 0.12), sit: 1, yaw: o.yaw ?? PI, pose: o.pose || 'idle', expr: o.expr || 'happy', mouth: o.mouth ?? 0.3, at: o.at ?? botP, react: o.react });
+      seat(girl, 0.35, -0.95, { mouth: 0.5, yaw: PI - 0.25 }); seat(mom, -0.35, -0.95, { mouth: 0.4, yaw: PI - 0.3 });
+      seat(teen, 0.35, 0.05, { yaw: PI - 0.25, expr: 'neutral', mouth: 0, at: pir }); seat(dad, -0.35, 0.05, { yaw: PI - 0.3, at: pir, react: [[57.05, 'point', { k: 1 }]] });
+      // the phones held up high towards the figures: the screen to the holder, the flash on the back (towards the figures)
+      for (const [ch, side, ph, tt] of [[mom, 1, phone1, 57.2], [teen, -1, phone2, 57.95], [girl, -1, phone3, 58.62]]) {
+        blendReach(ch, side, front(ch, 0.4, side * -0.4, 0.5), 1, {}); inHand(ch, side, ph, {}); ph.lookAt(headW(ch).add(V(0, 0.05, 0))); ph.rotateY(PI); ph.scale.multiplyScalar(1.6);
+        const f = pulse(t, tt, tt + 0.16, 0.02); if (f > 0) { if (t < E3B) spr('flashS', ph.localToWorld(V(0, 0.04, -0.04)), 0.45 * f, { add: true, top: true });
+          CAV.key.intensity += 2.5 * f; } }
+      // your figure and you (stiff, as a figure: the same jerky steps; one smooth glance gives you away at 58.75)
+      figure(botP, t, FIG.bot, -PI / 2 + 0.35, { ph: 0.1, jy: true }); fx(botP, { grin: 0.4 });
+      figure(pir, t, FIG.you, -PI / 2 + 0.3, { ph: 0.37, jy: true, look: t > 58.7 && t < 59.1 ? [-0.7, 0.1] : [0, 0] }); pirDef(t, { grin: 0.4, sway: 0 });
+      figure(bot2, t, V(-2.9, 1.0, -1.5), PI / 2 - 0.2, { ph: 0.2, jy: true }); figure(bot3, t, V(-2.9, 1.0, 1.0), PI / 2 + 0.2, { ph: 0.5, jy: true }); fx(bot2, { grin: 0 }); fx(bot3, { grin: 0 }); },
   };
+
+
   // end4: A (59.19 - 60.9) a slow push towards one pirate on the bank: a smooth, natural sway, a wink at the girl in the
   // boat, a laugh he can't hold; B (60.9 - 61.83) the boat from his side: open mouths
   const E4B = 60.9;
   shots.end4 = { set: 'cave', dof: 'auto', hand: 'calm', cap: 0.74,
     cam: cam((c) => { const t = c.t;
-      if (t < E4B) { const u = sstep(59.19, E4B, t); return { pos: W3('cave', lerp(-2.0, -1.55, u), lerp(1.8, 1.85, u), lerp(-5.3, -5.0, u)), look: W3('cave', 2.85, lerp(2.3, 2.38, u), lerp(-4.6, -4.45, u)), fov: lerp(46, 42, u), roll: 0 }; }
+      if (t < E4B) { const u = sstep(59.19, E4B, t); return { pos: W3('cave', lerp(-1.45, -1.05, u), lerp(1.75, 1.8, u), lerp(-4.1, -3.85, u)), look: W3('cave', 2.8, lerp(2.3, 2.36, u), lerp(-3.85, -3.78, u)), fov: lerp(54, 52, u), roll: 0 }; }
       const u = sstep(E4B, 61.83, t); return { pos: W3('cave', 2.55, 2.15, lerp(-5.45, -5.3, u)), look: W3('cave', 0.0, 1.35, -1.45), fov: 46, roll: 0.01 }; }, [E4B]),
-    act: (c) => { const t = c.t, wink = pulse(t, 60.3, 60.72, 0.05), laugh = sstep(60.72, 60.95, t); CAV.works.visible = false; boatAt(-1.65, 0, t);
-      CAV.key.position.set(t < E4B ? -0.4 : 1.2, 3.6, t < E4B ? -4.6 : -2.6); CAV.key.intensity = 5;
+    act: (c) => { const t = c.t, wink = pulse(t, 60.25, 60.5, 0.04), laugh = sstep(60.45, 60.6, t); CAV.works.visible = false; boatAt(-1.65, 0, t);
+      CAV.key.position.set(t < E4B ? -0.4 : 1.2, 3.6, t < E4B ? -4.6 : -2.6); CAV.key.intensity = 4; CAV.warm.position.set(t < E4B ? 1.0 : 1.0, 2.9, t < E4B ? -3.9 : -1.6); CAV.warm.intensity = 0.7;
       pirDef(t, { grin: wink > 0.3 ? 0.6 : laugh > 0.5 ? 1 : 0.15, wink: wink > 0.5 ? 1 : 0 });
-      guy(pir, t, 'cave', 2.85, -4.3, { y: 1.0, yaw: -PI / 2 + 0.25 * Math.sin(t * 1.3), pose: laugh > 0.5 ? 'belly' : 'hips', expr: laugh > 0.5 ? 'happy' : 'smirk', mouth: laugh > 0.5 ? 0.5 + 0.3 * Math.abs(Math.sin(t * 10)) : 0.1, at: girl, react: [[60.75, 'laugh', { k: 1 }]] });
+      guy(pir, t, 'cave', FIG.you.x, FIG.you.z, { y: 1.0, yaw: -PI / 2 + 0.2 + 0.2 * Math.sin(t * 1.3), pose: laugh > 0.5 ? 'belly' : 'hips', expr: laugh > 0.5 ? 'happy' : 'smirk', mouth: laugh > 0.5 ? 0.5 + 0.3 * Math.abs(Math.sin(t * 10)) : 0.1, at: girl, headFollow: 0.35, react: [[60.47, 'laugh', { k: 1 }]] });
       sway(pir, t, 0.45);
-      if (laugh > 0 && t < E4B) spr('ha', headW(pir).add(V(-0.45, 0.5, 0.25)), 0.35 * laugh * (1 + 0.1 * Math.sin(t * 16)), { top: true });
-      figure(botP, t, V(2.95, 1.0, -6.15), -PI / 2 + 0.2, { ph: 0.4 }); fx(botP, { grin: 0.4 });
-      const shock = sstep(60.75, 61.0, t), seat = (ch, x, z, o = {}) => guy(ch, t, 'cave', x, z, { y: 0.55 + seatY(ch, 0.12), sit: 1, yaw: o.yaw ?? PI / 2 + 0.3, pose: o.pose || 'idle', expr: shock > 0.5 ? 'shock' : o.expr || 'happy', mouth: shock > 0.5 ? 0.55 : 0.2, at: pir, react: o.react });
-      seat(girl, 0.4, -2.15, { yaw: PI / 2 + 0.5, react: [[60.4, 'take', { k: 0.6 }]] }); seat(mom, -0.35, -2.15, { yaw: PI / 2 + 0.6, react: [[60.85, 'take', { k: 0.8 }]] });
-      seat(dad, 0.4, -1.15, { yaw: PI / 2 + 0.8, react: [[60.8, 'take', { k: 0.8 }]] }); seat(teen, -0.35, -1.15, { yaw: PI / 2 + 0.8 });
-      if (t > E4B) { handsToFace(mom, shock); spr('ha', W3('cave', 2.0, 2.85, -3.55), 0.32 * (1 + 0.1 * Math.sin(t * 16)), { top: true }); } },
+      if (laugh > 0 && t < E4B) spr('ha', headW(pir).add(V(-0.5, 0.42, -0.05)), 0.32 * laugh * (1 + 0.1 * Math.sin(t * 16)), { top: true });
+      figure(botP, t, FIG.bot, -PI / 2 + 0.2, { ph: 0.4, jy: true }); fx(botP, { grin: 0.4 });
+      const shock = sstep(61.25, 61.4, t), seat = (ch, x, z, o = {}) => guy(ch, t, 'cave', x, z, { y: 0.55 + seatY(ch, 0.12), sit: 1, yaw: o.yaw ?? PI / 2 + 0.3, pose: o.pose || 'idle', expr: shock > 0.5 ? 'shock' : o.expr || 'happy', mouth: shock > 0.5 ? 0.55 : 0.2, at: pir, react: o.react });
+      seat(girl, 0.4, -2.15, { yaw: PI / 2 + 0.5, react: [[61.3, 'take', { k: 0.8 }]] }); seat(mom, -0.35, -2.15, { yaw: PI / 2 + 0.6, react: [[61.35, 'take', { k: 0.8 }]] });
+      seat(dad, 0.4, -1.15, { yaw: PI / 2 + 0.8, react: [[61.33, 'take', { k: 0.8 }]] }); seat(teen, -0.35, -1.15, { yaw: PI / 2 + 0.8 });
+      if (t > E4B) { handsToFace(mom, shock); spr('oh', W3('cave', 0.0, 2.45, -1.7), 0.4 * popK(t, 61.37, 0.2), { top: true }); } },
   };
   // end5 (61.83 - 65.11): «¡eres tú, en persona!»: you turn to us on the bank, the same low angle, the same grin, the same
   // wave and glint as the very first frame (the loop)
-  const E5 = { x: 2.85, z: -4.3 }, E5C = [-1.6, 1.3, 1.0];
+  const E5 = { x: FIG.you.x, z: FIG.you.z }, E5C = [0.1, 1.3, -2.45];
   shots.end5 = { set: 'cave', dof: 'auto', hand: 0.006, cap: 0.72,
-    cam: S.cams('cave', [{ pos: [-2.1, 1.34, 1.6], to: E5C, look: [2.85, 2.3, -4.3], lookTo: [2.85, 2.17, -4.3], fov: 40, ease: 'out', t1: 64.4 }, { pos: E5C, to: E5C, look: [2.85, 2.17, -4.3], fov: 40, ease: 'io' }]),
-    act: (c) => { const t = c.t, turn = sstep(61.9, 62.3, t); CAV.works.visible = false; CAV.boat.visible = false; pirDef(t, { grin: turn > 0.5 ? 1 : 0.3 });
-      CAV.key.position.set(0.6, 3.4, -1.6); CAV.key.intensity = 7;
-      const yc = Math.atan2(E5C[0] - E5.x, E5C[2] - E5.z) - 0.12;
+    cam: S.cams('cave', [{ pos: [-1.1, 1.22, -1.5], to: E5C, look: [2.75, 2.5, -3.2], lookTo: [2.75, 2.42, -3.2], fov: 42, fovTo: 36, ease: 'out' }]),
+    act: (c) => { const t = c.t, turn = sstep(61.9, 62.3, t), wk = pulse(t, 64.18, 64.5, 0.04); CAV.works.visible = false; CAV.boat.visible = false; pirDef(t, { grin: turn > 0.5 ? 1 : 0.3, wink: wk > 0.5 ? 1 : 0 });
+      CAV.key.position.set(0.9, 3.6, -2.2); CAV.key.intensity = 4; CAV.warm.position.set(1.2, 2.6, -2.7); CAV.warm.intensity = 0.6;
+      const yc = Math.atan2(E5C[0] - E5.x, E5C[2] - E5.z) - 0.1;
       guy(pir, t, 'cave', E5.x, E5.z, { y: 1.0, yaw: lerp(yc + 0.9, yc, turn), pose: 'hips', expr: 'smirk', at: turn > 0.5 ? 'cam' : null, look: [0.5, 0], mouth: 0.15, react: [[62.6, 'nod', { k: 0.6 }]] });
-      sway(pir, t, 0.6); waveArm(pir, 1, t, sstep(62.5, 62.85, t));
-      glint(c, pir, 62.25, { dur: 0.6 }); glint(c, pir, 63.45, { dur: 0.55 });
-      figure(botP, t, V(2.95, 1.0, -6.15), -PI / 2 + 0.2, { ph: 0.4 }); fx(botP, { grin: 0.4 }); },
+      sway(pir, t, 0.6); waveArm(pir, 1, t, sstep(62.5, 62.85, t), 1.2);
+      glint(c, pir, 62.3, { dur: 0.45, s: 0.8 }); glint(c, pir, 63.66, { dur: 0.7, s: 1.25 }); },
   };
+
 
 //@@SHOTS@@
 
@@ -1629,16 +1704,25 @@ export async function build(ctx) {
     dent: { group: G.dent, env: RIG.interior({ az: -100, el: 35, practical: '#f4fbff', fog: ['#dceae6', 8, 40], bg: '#cfe8e0', exposure: 1.1, hemi: ['#f4fff8', '#6a7a74', 0.8], fill: ['#f0f8ff', 0.5, 'cam', -1], rim: ['#ffffff', 1.0, 'cam', 1], warm: 0.1, shadowSize: 6 }) },
     corr: { group: G.corr, env: RIG.interior({ az: 30, el: 70, practical: '#fff4e0', fog: ['#e8e0d0', 10, 50], bg: '#d8d0c0', exposure: 1.08, hemi: ['#fff8ec', '#6a5a4a', 0.8], fill: ['#fff0dc', 0.45, 'cam', -1], rim: ['#fff4e0', 0.9, 'cam', 1], shadowSize: 10 }) },
     park: { group: G.park, env: RIG.day({ az: 150, el: 48, fog: ['#dcecf4', 40, 260], bg: '#bfe2f2', exposure: 1.06, sat: 1.15, shadowSize: 24, sky: { top: '#3a88d8', mid: '#9ad0f0', hor: '#f0f4ec' } }) },
-    cine: { group: G.cine, env: RIG.screenGlow({ color: '#cfe4ff', side: -1, hemi: ['#5a5a8a', '#140e18', 0.5], exposure: 1.2, fog: ['#141020', 8, 40], bg: '#141020' }) },
+    cine: { group: G.cine, env: RIG.screenGlow({ color: '#cfe4ff', side: -1, hemi: ['#6a6a9a', '#1a1420', 0.95], exposure: 1.8, fog: ['#141020', 8, 40], bg: '#141020' }) },
     tally: { group: G.tally, env: RIG.interior({ az: 10, el: 40, practical: '#ffd8a0', fog: ['#2a1a14', 8, 40], bg: '#2a1a14', exposure: 1.12, hemi: ['#ffe8d0', '#3a2018', 0.6], fill: ['#ffd8a0', 0.5, 'cam', -1], rim: ['#ffe8c0', 1.1, 'cam', 1], bloom: 0.8, bloomThreshold: 0.9, shadowSize: 10 }) },
-    gala: { group: G.gala, env: RIG.night({ practical: '#ffd890', moon: false, fog: ['#100c22', 10, 70], bg: '#100c22', exposure: 1.2, hemi: ['#6a6aa8', '#100c18', 0.55], fill: ['#ffd890', 0.5, 'cam', -1], rim: ['#c8d8ff', 1.3, 'cam', 1], bloom: 0.8 }) },
-    cave: { group: G.cave, env: RIG.night({ practical: '#ffb060', moon: false, az: 60, el: 50, fog: ['#120c1a', 6, 40], bg: '#0e0a14', exposure: 1.25, hemi: ['#6a5a8a', '#1a1010', 0.62], fill: ['#ffb070', 0.55, 'cam', -1], rim: ['#9ad8e8', 1.3, 'cam', 1], bloom: 0.75 }) },
+    gala: { group: G.gala, env: RIG.night({ practical: '#ffd890', moon: false, fog: ['#100c22', 10, 70], bg: '#100c22', exposure: 1.8, hemi: ['#7a7ab8', '#1a1428', 1.0], fill: ['#ffd890', 0.8, 'cam', -1], rim: ['#c8d8ff', 1.3, 'cam', 1], bloom: 0.8 }) },
+    cave: { group: G.cave, env: RIG.night({ practical: '#ffb060', moon: false, az: 60, el: 50, fog: ['#120c1a', 6, 40], bg: '#0e0a14', exposure: 1.95, hemi: ['#7a6a9a', '#2a1a18', 1.0], fill: ['#ffb070', 0.95, 'cam', -1], rim: ['#9ad8e8', 1.3, 'cam', 1], bloom: 0.75, bloomThreshold: 1.5 }) },
 //@@ENVS@@
   };
 
+  // «who is who»: small labels that slide in from the left at the first appearance (DOM, in the cards layer)
+  const TAGS = [{ html: 'EL GRAN JEFE DE DISNEY', t0: 15.97, t1: 17.0, style: 'left:52px; top:84px' },
+    { html: 'KEITH RICHARDS · <em>ROLLING STONES</em>', t0: 29.83, t1: 31.75, style: 'left:52px; top:84px' },
+    { html: '2006 · <em>EN OBRAS</em>', t0: 52.58, t1: 54.4, style: 'left:52px; top:84px' }, { html: '2017', t0: 56.63, t1: 58.9, style: 'left:52px; top:84px' }];
+  const tagsAt = (t) => { if (typeof document === 'undefined') return; const L = document.getElementById('scards'); if (!L) return;
+    for (const g of TAGS) { if (!g.el) { g.pos = document.createElement('div'); g.pos.className = 'sc-pos'; g.pos.style.cssText = g.style; g.el = document.createElement('div'); g.el.className = 'sc tag'; g.el.innerHTML = g.html; g.pos.appendChild(g.el); L.appendChild(g.pos); }
+      const s0 = t - g.t0, out = t - g.t1; if (s0 < 0 || out > 0.2) { g.pos.style.display = 'none'; continue; }
+      g.pos.style.display = ''; const k = Math.min(1, s0 / 0.3), b = 1 + 2.9 * Math.pow(k - 1, 3) + 1.9 * Math.pow(k - 1, 2); let op = Math.min(1, s0 / 0.07), tf = `translateX(${((1 - b) * -900).toFixed(1)}px)`;
+      if (out > 0) { const u = out / 0.2; op *= 1 - u; tf += ` translateY(${(-40 * u * u).toFixed(1)}px)`; } g.el.style.transform = tf; g.el.style.opacity = op.toFixed(3); } };
   // ================================================================ frame(t): everything a shot changes is reset here; after(): faces
   const frame = (t) => {
-    nSpr = 0; for (const s of sprites) s.visible = false;
+    NOW = t; nSpr = 0; for (const s of sprites) s.visible = false; tagsAt(t); CAV.warm.intensity = 0;
     for (const p of props) { p.visible = false; p.position.set(0, -50, 0); p.rotation.set(0, 0, 0); p.scale.setScalar(p.userData.s0 || 1); }
     thumbReset();
     for (const ch of ALL) { ch.root.scale.setScalar(ch.root.userData.s0); ch.root.rotation.set(0, 0, 0); for (const a of ch.arms) { a.finger.visible = false; a.finger.scale.setScalar(1); } ch.head.visible = true; }
@@ -1646,14 +1730,14 @@ export async function build(ctx) {
     for (const ch of [act, twin]) fx(ch, { gold: [], liner: [0, 0], grin: 0, wink: 0, sweat: 0 }); fx(tux, { gold: [], liner: [0, 0], grin: 0, wink: 0, sweat: 0 });
     for (const ch of [boss, exA, exB, exC, exD, asst, sound, camop, dentist, kid, fanW, fanM, galaW, wk1, wk2, dad, girl, mom, teen, bot2, bot3]) fx(ch, { grin: 0, wink: 0, sweat: 0 });
     feather(PIR, t, 0); feather(BOT, t, 0, 0); PIR.hat.visible = true; BOT.hat.visible = true;
-    BAY.ship.position.set(0, 0, 0); BAY.ship.rotation.set(0, 0, 0); BAY.gear.visible = true; BAY.launch.visible = false;
+    BAY.ship.position.set(0, 0, 0); BAY.ship.rotation.set(0, 0, 0); BAY.gear.visible = true; BAY.cart.visible = true; BAY.launch.visible = false; PRJ.beam.material.uniforms.opacity.value = 0.2;
     BAY.seaT.offset.set(t * 0.004, t * 0.011);
     tvAt(t, 'off');
     if (exA.p.glasses !== EXA_G) { exA.p.glasses = EXA_G; exA._fk2 = exA._fk = null; }
     OFF.chair.visible = true; OFF.hull.position.y = 0.12; OFF.hull.rotation.set(0, 0, 0);
     for (const st of COR.stamps) { st.visible = true; st.scale.setScalar(1); }
     CAV.works.visible = true; CAV.boat.visible = false; CAV.waterT.offset.y = -t * 0.08; CAV.strap.position.set(0, -50, 0); CAV.key.intensity = 0;
-    for (const b of TAL.bulbs) b.material.color.set('#ffe9a0');
+    for (const b of TAL.bulbs) b.material.color.set('#ffe9a0'); GAL.spot.material.uniforms.opacity.value = 0; GAL.stall.intensity = 0;
     { const H0 = GAL.heads; for (let i = 0; i < H0.length; i++) H0[i].position.y = H0[i].userData.y0 ?? (H0[i].userData.y0 = H0[i].position.y); }
 //@@FRAME@@
   };
