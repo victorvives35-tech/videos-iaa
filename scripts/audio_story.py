@@ -12586,71 +12586,75 @@ def score_volvere():
         t_in = (t if t_in is None else t_in) - 0.12
         return (t_in, bar - (t - t_in) / tunes[tune]["BAR"])
 
-    # every sync point (s). The aligned word starts run 0.05-0.3 s behind the spoken ones in a few places; where an effect
-    # must sit on the sound itself (the four bips, the shout) the spoken onset is used and noted
-    t_hit0 = 0.15                               # "En": the title and the synth hit (the first hero)
-    t_turn0 = (0.35, 0.62)                      # the machine's head turns to camera in two jerks
-    t_eye0 = 1.05                               # the turquoise eye lights up: bip, in the pause between "Terminator," and
-                                                # "Schwarzenegger" (spoken 0.95-1.15)
-    t_iba = wd("iba")                           # 2.31: the eye goes out, "puf": the hero poster; the call: G...
-    t_ser = wd("ser")                           # 2.71: ...C...
-    t_bue = wd("bueno")                         # 3.19: ...and the C-major chord
-    t_wink0 = wd("bueno", end=True) + 0.03      # 3.62: the smile's sparkle
-    t_heroe0 = wd("héroe")                      # 6.03: the folder EL HÉROE slaps down on the table
-    t_rob = (wd("paras"), wd("hablar"), wd("hablar", end=True) + 0.06)   # 7.07, 7.43, 7.85: robot jerks (arms, head)
-    t_maq = wd("máquina")                       # 8.35: the brass robot sketch pops up in the air
-    t_parp = wd("no", 9.5)                      # 9.96: the stare: one held high note until "¡ni" (11.05)
-    t_ni = wd("ni")                             # 11.05
-    t_pum = wd("disparar", end=True) + 0.02     # 11.82: the finger gun "¡pum!" = the cork (in the clear after the word)
-    t_gasp = t_pum + 0.13                       # 11.95: the diners jump, the glasses ring
-    t_dir = wd("director", 12.0)                # 12.45: the pencil stops dead
-    t_tach = t0("face") + 0.03                  # 14.48: the excuses crossed out (to 15.03)
-    t_hmm = wd("cara", end=True) + 0.05         # 15.78: "hmm"
-    t_cafe = wd("café")                         # 16.30: the cups land on their saucers (16.30, 16.47)
-    t_push = wd("te", 16.5)                     # 16.78: the sketch pushed across the tablecloth
-    t_sip = wd("suelta", end=True) + 0.15       # 17.41: your slurp, cut short by...
-    t_offer = t0("offer")                       # 17.89: ...¡tan!
-    t_nonono = wd("no", 20.0, end=True) + 0.06  # 20.56: "no-no-no" (after the soft spoken "no", 20.26-20.46)
-    t_heroe1 = wd("héroe", 21.0)                # 21.62: the hero chord (your reflection in the window)
-    t_malo = wd("malo")                         # 22.18: yuck; the sketch pushed away with one finger (22.30)
-    t_van = t0("yes") + 0.35                    # 23.26: the costume van's door
-    t_pages = wd("aunque")                      # 24.39: pages flipping until 25.80
-    t_flop = wd("habla", end=True) + 0.04       # 26.07: the script turned over; crickets
-    t_tally = wd("menos")                       # 26.43: five tally marks (26.45-26.97), the stroke across (27.10)
-    t_bell = wd("frases", end=True) + 0.03      # 27.66: the little bell: she has run out of lines to count
-    t_hl = t0("sound") + 0.4                    # 29.52: the line highlighted in yellow
-    t_fatal = wd("fatal")                       # 31.32: boing
-    t_ear = wd("back", 32.0, end=True) + 0.04   # 33.36: the sound man pulls off one earphone
-    t_stiff = (t0("will") + 0.07, 34.2, 34.62)  # 33.80, 34.20, 34.62: you stiffen up like a robot (servo jerks)
-    beeps = (35.52, 36.12, 36.84, 37.04)        # "I... will... be back" as spoken (aligned: 35.57, 36.41, 36.93, 37.21)
-    t_slam = t0("fight") - 0.04                 # 37.77: the director lands between you and the camera: the snare (hero),
+    # every sync point. The picture's events come from the story's marks (ev: build/volvere/events.json); the rest are
+    # anchored to words and cues. Where the aligned word runs behind the spoken one (the four bips), the story's marks
+    # sit on the voice's real onsets
+    t_hit0 = words[0]["start"]                  # "En": the title and the synth hit (the first hero)
+    t_turn0 = (ev("turn0", 0), ev("turn0", 1))  # the machine's head turns to camera in two jerks
+    t_eye0 = ev("eye0")                         # the turquoise eye lights up: bip, between "Terminator," and "Schwarzenegger"
+    t_iba = wd("iba")                           # the eye goes out, "puf" (ev puf): the hero poster; the call: G...
+    t_puf = ev("puf")
+    t_ser = wd("ser")                           # ...C...
+    t_bue = wd("bueno")                         # ...and the C-major chord
+    t_wink0 = ev("wink0")                       # the smile's sparkle
+    t_heroe0 = ev("folder")                     # the folder EL HÉROE slaps down on the table
+    t_rob = tuple(ev("rob", k) for k in range(3))   # robot jerks (arms, head)
+    t_maq = ev("sketch")                        # the brass robot sketch pops up in the air
+    t_parp = wd("no", t0("blink"))              # the stare: one held high note until "¡ni"
+    t_ni = wd("ni")
+    t_pum = ev("pop")                           # the finger gun "¡pum!" = the cork (in the clear after the word)
+    t_gasp = ev("gasp")                         # the diners jump, the glasses ring
+    t_dir = ev("pencil")                        # the pencil stops dead on "director"
+    t_tach = ev("tach")                         # the excuses crossed out
+    t_hmm = wd("cara", end=True) + 0.05         # "hmm"
+    t_cafe = (ev("cup", 0), ev("cup", 1))       # the cups land on their saucers
+    t_push = ev("push")                         # the sketch pushed across the tablecloth
+    t_sip = wd("suelta", end=True) + 0.15       # your slurp, cut short by...
+    t_offer = t0("offer")                       # ...¡tan!
+    t_nonono = tuple(ev("nonono", k) for k in range(3))   # "no-no-no" (after the soft spoken "no")
+    t_heroe1 = ev("refl")                       # the hero chord (your reflection in the window)
+    t_malo = ev("malo")                         # yuck; the sketch pushed away with one finger
+    t_van = ev("van")                           # the costume van's door
+    t_pages = ev("pages")                       # pages flipping
+    t_flop = ev("flop")                         # the script turned over; crickets
+    t_tally = tuple(ev("tally", k) for k in range(5))   # five tally marks...
+    t_tallyx = ev("tallyx")                     # ...and the stroke across
+    t_bell = ev("bell")                         # the little bell: she has run out of lines to count
+    t_hl = ev("hl")                             # the line highlighted in yellow
+    t_fatal = ev("fatal")                       # boing
+    t_ear = ev("ear")                           # the sound man pulls off one earphone
+    t_stiff = tuple(ev("stiff", k) for k in range(3))   # you stiffen up like a robot (servo jerks)
+    beeps = tuple(ev("beep", k) for k in range(4))      # "I... will... be back" as spoken (the voice's onsets)
+    t_slam = ev("slam")                         # the director lands between you and the camera: the snare (hero),
                                                 #        the music stops dead
-    t_dry1 = wd("planta", end=True) + 0.14      # 38.95: a dry knock: the rolled script raised
-    t_dry2 = wd("guionista", end=True) + 0.04   # 40.53: a dry knock: you shake your head (two swishes)
-    t_shout = 40.80                             # "¡No me digas" as spoken (aligned 40.86): the shout hit (hero)
-    t_marker = wd("cómo")                       # 41.34: the red marker strikes WILL out (to 41.70)
-    t_gulp = wd("escribir", end=True) + 0.04    # 42.21: gulp
-    t_clap = t0("take") + 0.02                  # 42.64: the slate (TOMA 3); the pulse comes back
-    t_walk = (43.95, 44.38)                     # you walk off the counter
-    t_yawn = 44.6                               # the director yawns
-    t_check = wd("importancia", end=True) + 0.04   # 46.22: the tick on his shot list
-    t_tv = t0("afi")                            # 46.55: the TV special's fanfare and the canned applause
-    t_37 = wd("más", 47.5)                      # 47.83: the countdown stops on N.º 37: ding and applause
-    t_fam = t0("afi2") + 0.01                   # 48.60: the family on the sofa cheers; popcorn flies (48.68-49.30)
-    t_vhs = t0("again")                         # 49.92: the shop bell (49.97), the rewinder (clunk 49.98, whirr to 51.85)
-    t_tapes = (wd("un", 50.5), wd("montón") + 0.33, wd("películas") + 0.3)   # 50.68, 51.25, 51.70: tapes set on the shelf
-    t_rewpop = 52.15                            # the rewinder clicks off (51.95) and pops open (52.15)
-    t_t2 = t0("end")                            # 52.25: the crew applauds (52.30); the van door (52.40)
-    t_steps = t0("end2") + 0.03                 # 53.60: your steps on the wet asphalt (53.6, 54.15, 54.6, 55.2)
-    t_vuel = wd("vuelves")                      # 54.81: the two-finger salute
-    t_five = wd("vuelves", end=True) + 0.07     # 55.40: the high five
-    t_kid = wd("fin", end=True) + 0.04          # 56.25: the boy on your shoulders laughs
-    t_bueno = wd("de", 56.5)                    # 56.66: the hero chord, big ("¡de bueno!")
-    t_turn1 = (t0("end4") + 0.03, wd("sí", 57.6) - 0.02)   # 57.53, 57.80: the head turns to camera in two jerks
-    t_eye1 = 58.30                              # the eye lights up: bip, the pulse stops - in the pause between "Eso sí..."
-                                                # and "de máquina" (spoken 58.15-58.42)
-    t_end = wd("máquina", 58.0, end=True) + 0.2    # 59.46: the last synth hit (the first one, again) and the wink (59.58),
-                                                # in the clear once the last word has died away
+    t_dry1 = ev("dry1")                         # a dry knock: the rolled script raised
+    t_dry2 = ev("dry2")                         # a dry knock: you shake your head (two swishes)
+    t_shout = ev("shout")                       # "¡No me digas" (on the spoken onset): the shout hit (hero)
+    t_marker = ev("marker")                     # the red marker strikes WILL out
+    t_gulp = wd("escribir", end=True) + 0.04    # gulp
+    t_clap = ev("clap")                         # the slate (TOMA 3); the pulse comes back
+    t_walk = (ev("walk"), ev("walk") + 0.43)    # you walk off the counter
+    t_yawn = ev("yawn")                         # the director yawns
+    t_check = ev("check")                       # the tick on his shot list
+    t_tv = t0("afi")                            # the TV special's fanfare and the canned applause
+    t_ticks = ev("ticks")                       # the countdown flicks...
+    t_37 = ev("ding")                           # ...and stops on N.º 37: ding and applause
+    t_fam = t0("afi2") + 0.01                   # the family on the sofa cheers
+    t_popc = ev("popcorn")                      # the popcorn flies
+    t_vhs = t0("again")                         # the shop bell, the rewinder (clunk, whirr)
+    t_tapes = tuple(ev("tape", k) for k in range(3))   # tapes set on the shelf
+    t_rewpop = t0("end") - 0.1                  # the rewinder clicks off and pops open
+    t_t2 = t0("end")                            # the crew applauds; the van door (ev door91)
+    t_door91 = ev("door91")
+    t_steps = t0("end2") + 0.03                 # your steps on the wet asphalt
+    t_vuel = ev("salute")                       # the two-finger salute
+    t_kid = wd("fin", end=True) + 0.04          # the boy on your shoulders laughs
+    t_bueno = ev("hero2")                       # the hero chord, big ("¡de bueno!")
+    t_turn1 = (ev("turn1", 0), ev("turn1", 1))  # the head turns to camera in two jerks
+    t_eye1 = ev("eye1")                         # the eye lights up: bip, the pulse stops - in the pause between "Eso sí..."
+                                                # and "de máquina"
+    t_end = wd("máquina", t0("end4"), end=True) + 0.2    # the last synth hit (the first one, again), in the clear once
+    t_wink1 = ev("wink")                        # the last word has died away; the wink
 
     # ---- music, following the story. The hook: the night pulse (A minor) after the synth hit; "¡iba a ser el bueno!": it
     # stops for the hero call. The lunch: a skipping C-major comedy (pizzicato, marimba) over a soft synth-bass pulse; it
@@ -12721,7 +12725,7 @@ def score_volvere():
     RAINS, GEN, WALKIE, CFAN, YAWN, TVAPP = load("rainstreet"), load("generator"), load("walkie"), load("ceilingfan"), load("yawn"), load("tvapplause")
     POPC, REW, SHOPB, KIDL, FAM, WETS = load("popcorn"), load("rewinder"), load("shopbell"), load("kidlaugh"), load("family"), load("wetsteps")
     TALLY, MARK, SIP, VAN, CLAP, CLING = load("tally"), load("marker"), load("sip"), load("vandoor"), load("clapper"), load("cling")
-    CRICK, BOING, HCLAP, AUDG = load("crickets"), load("boing"), load("clap"), load("audgasp")
+    CRICK, BOING, AUDG = load("crickets"), load("boing"), load("audgasp")
     CREW2 = load("crewclap", stereo=True)
     sec = lambda x, a, b: fade_out(fade_in(x[..., int(a * SR):int(b * SR)], 0.005), 0.04) if np.ndim(x) == 1 else \
         np.stack([fade_out(fade_in(c[int(a * SR):int(b * SR)], 0.005), 0.04) for c in x])
@@ -12796,7 +12800,7 @@ def score_volvere():
     bed(lambda s_: buzz(s_, 100, 1.4), t_t2 - 0.05, DUR + 0.5, 0.007)
     bed(breeze, t_iba - 0.05, t0("you") + 0.05, 0.06)
     din_c = steps([(t0("you") - 0.05, t_parp, 0.075), (t_parp, t_pum, 0.035), (t_pum, t0("boss"), 0.06), (t0("boss"), t0("coffee"), 0.045),
-                   (t0("coffee"), 20.1, 0.065), (20.1, 20.55, 0.03), (20.55, t0("yes") + 0.05, 0.065)], 0.15)
+                   (t0("coffee"), t_nonono[0] - 0.46, 0.065), (t_nonono[0] - 0.46, t_nonono[0] - 0.01, 0.03), (t_nonono[0] - 0.01, t0("yes") + 0.05, 0.065)], 0.15)
     bed_env(even(DINER), t0("you") - 0.1, t0("yes") + 0.1, din_c)
     gen_c = steps([(t0("yes") - 0.05, t0("mute"), 0.04), (t0("mute"), t0("sound"), 0.028), (t_t2 - 0.05, DUR + 1, 0.035)], 0.25)
     bed_env(even(GEN), t0("yes") - 0.1, t0("sound") + 0.1, gen_c)
@@ -12806,7 +12810,7 @@ def score_volvere():
     bed_env(lambda s_: filt(babble(s_, 6), hi=1600), t0("sound") - 0.05, t_tv + 0.05, crew_c)
     bed(lambda s_: buzz(s_, 120, 0.8), t_vhs - 0.05, t_t2 + 0.05, 0.008)
     WK = filt(WALKIE, lo=400, hi=3500)
-    for tw, g, p in ((23.85, 0.07, -0.6), (27.75, 0.04, 0.5), (53.05, 0.05, 0.6)):
+    for tw, g, p in ((t0("yes") + 0.94, 0.07, -0.6), (t0("lines") + 1.3, 0.04, 0.5), (t0("end") + 0.8, 0.05, 0.6)):
         place(sfx, sec(WK, 0.1, 0.95), tw, g, pan=p)
         place(sfx, sec(WK, 1.1, 1.45), tw + 0.9, g * 0.8, pan=p)
 
@@ -12820,7 +12824,7 @@ def score_volvere():
     # ---- "¡iba a ser el bueno!": the eye goes out, "puf", the hero poster: the wind in your hair and our hero call - G on
     # "iba", C on "ser", the C-major chord on "bueno" (a cymbal swelling into it); the smile sparkles
     place(sfx, vl_whine(0.22, 2093, 500, up=False), t_iba - 0.14, 0.05)
-    place(sfx, vl_poof(), t_iba, 0.3)
+    place(sfx, vl_poof(), t_puf, 0.3)
     place(sfx, swish(0.6, 300, 2500), t_iba + 0.05, 0.08, pan=-0.4)
     for ts, ms in ((t_iba, [55, 67]), (t_ser, [60, 72])):
         place(hits, brass(ms, 0.3, bright=0.9), ts, 0.3)
@@ -12841,7 +12845,7 @@ def score_volvere():
     place(hits, glock(88), t_heroe0 + 0.02, 0.05)
     # ---- you can't stop talking about the machine: arms stiff, head jerking (squeaky joints, little servos); the breadstick
     # draws the robot in the air (a swish) and the brass sketch pops up on "máquina" (a pop, the visor's soft bip)
-    place(sfx, sec(JOINTS, 0.0, 1.25), wd("no", 6.5), 0.12, pan=-0.2)
+    place(sfx, sec(JOINTS, 0.0, 1.25), wd("no", t0("talk")), 0.12, pan=-0.2)
     for k, ts in enumerate(t_rob):
         place(sfx, vl_servo(0.12, 500 + 90 * k, 700 + 90 * k, ("rob", k)), ts, 0.1 if k < 2 else 0.16, pan=-0.3 + 0.3 * k)
     place(sfx, swish(0.4, 1500, 6000), t_rob[2] + 0.12, 0.04, pan=0.3)
@@ -12869,8 +12873,8 @@ def score_volvere():
     place(sfx, sec(CROSS, 0.1, 0.65), t_tach, 0.28, pan=-0.2)
     place(hits, bend(bassoon(45, 0.28), lambda u: -1.5 * np.sin(np.pi * u)), t_hmm, 0.16)
     # ---- the coffee: the cups land on their saucers; he pushes the robot sketch across the tablecloth; you go for a sip...
-    place(sfx, SAUC, t_cafe, 0.3, pan=-0.2)
-    place(sfx, vary(SAUC, "cup2"), t_cafe + 0.17, 0.26, pan=0.25)
+    place(sfx, SAUC, t_cafe[0], 0.3, pan=-0.2)
+    place(sfx, vary(SAUC, "cup2"), t_cafe[1], 0.26, pan=0.25)
     place(sfx, filt(rustle(0.4), lo=1000, hi=5000), t_push, 0.06, pan=0.3)
     place(sfx, fade_out(sec(SIP, 0.08, 0.08 + t_offer - t_sip), 0.03), t_sip, 0.22, pan=-0.1)
     # ---- ...and "¡tan!": the offer (a synth stab, timpani, a cymbal) - the night pulse creeps in under it; the quote card
@@ -12883,9 +12887,9 @@ def score_volvere():
     # soft spoken "no"
     place(sfx, rustle(0.3), t0("no") + 0.15, 0.05)
     for k, (m, p) in enumerate(((79, -0.5), (76, 0.5), (72, -0.5))):
-        place(hits, pz(m, 0.12), t_nonono + 0.09 * k, 0.28)
-        place(hits, woodblock(1500 - 120 * k), t_nonono + 0.09 * k, 0.1)
-        place(sfx, swish(0.1, 900, 3500), t_nonono + 0.09 * k - 0.02, 0.04, pan=p)
+        place(hits, pz(m, 0.12), t_nonono[k], 0.28)
+        place(hits, woodblock(1500 - 120 * k), t_nonono[k], 0.1)
+        place(sfx, swish(0.1, 900, 3500), t_nonono[k] - 0.02, 0.04, pan=p)
     # ---- "héroe": your reflection in the window strikes the hero pose (the hero chord, the wind); "malo": yuck (a muted
     # trombone sagging) and the sketch is pushed away with one finger
     hero_chord(t_heroe1, 0.8, 0.5)
@@ -12899,15 +12903,15 @@ def score_volvere():
     place(sfx, sec(WETS, 0.25, 1.5), t_van + 0.3, 0.1, pan=0.2)
     # ---- your chair: you flip the script - blank page after blank page - and turn the stack over (a flop); crickets
     for k in range(10):
-        place(sfx, page_flip(), t_pages + 0.05 + 0.14 * k, 0.09 - 0.003 * k, pan=-0.2)
+        place(sfx, page_flip(), t_pages + 0.14 * k, 0.09 - 0.003 * k, pan=-0.2)
     place(sfx, filt(thunk(), lo=200, hi=2500)[: int(0.25 * SR)], t_flop, 0.1)
     place(sfx, rustle(0.2), t_flop, 0.05)
     place(sfx, fade_out(sec(CRICK, 0.0, 0.5), 0.15), t_flop + 0.03, 0.12, pan=0.3)
     # ---- the script supervisor's notebook: the card; five tally marks and the stroke across them; she runs out: a little bell
     card("lines", 0.08, 0.0, S["pop"])
     for k in range(5):
-        place(sfx, vl_stroke(0.045, ("tally", k)), t_tally + 0.02 + 0.13 * k, 0.12)
-    place(sfx, sec(TALLY, 0.85, 1.15), t_tally + 0.67, 0.2)
+        place(sfx, vl_stroke(0.045, ("tally", k)), t_tally[k], 0.12)
+    place(sfx, sec(TALLY, 0.85, 1.15), t_tallyx, 0.2)
     place(sfx, bell_tone(2637, 0.8, ((1, 1, 6), (2.76, 0.3, 10)), 0.05), t_bell, 0.06, pan=0.3)
 
     # ---- the police-station set: a line highlighted in yellow (a marker squeak); "fatal": boing; the sound man pulls one
@@ -12977,13 +12981,13 @@ def score_volvere():
     place(hits, tv(norm(F)), t_tv, 0.4)
     place(sfx, tv(sec(TVAPP, 0.0, 1.5)), t_tv + 0.1, 0.16)
     for k in range(7):
-        place(sfx, tv(vl_bip(1000 + 60 * k, 0.035)), t_37 - 0.85 + 0.12 * k, 0.1)
+        place(sfx, tv(vl_bip(1000 + 60 * k, 0.035)), t_ticks + 0.12 * k, 0.1)
     place(sfx, tv(bell_tone(1568, 0.9, ((1, 1, 5), (2.0, 0.4, 8), (3.0, 0.2, 11)), 0.1)), t_37, 0.16)
     place(sfx, tv(sec(TVAPP, 0.6, 2.4)), t_37 + 0.05, 0.18)
     place(sfx, sec(FAM, 0.0, 1.4), t_fam, 0.2, pan=-0.2)
-    place(sfx, sec(POPC, 0.0, 0.6), t_fam + 0.08, 0.12, pan=0.2)
+    place(sfx, sec(POPC, 0.0, 0.6), t_popc, 0.12, pan=0.2)
     for k in range(6):
-        place(sfx, pitch(S["pop"], 5 + (3 * k) % 7), t_fam + 0.12 + 0.11 * k, 0.03, pan=-0.5 + 0.2 * k)
+        place(sfx, pitch(S["pop"], 5 + (3 * k) % 7), t_popc + 0.04 + 0.11 * k, 0.03, pan=-0.5 + 0.2 * k)
 
     # ---- the video store, 1993: the shop bell; the rewinder (clunk, whirr, click, pop); the clerk sets the tapes on the shelf
     place(sfx, SHOPB, t_vhs + 0.05, 0.12, pan=-0.6)
@@ -12995,19 +12999,18 @@ def score_volvere():
         place(sfx, filt(rustle(0.08), lo=2000, hi=6000), ts - 0.04, 0.03, pan=-0.3 + 0.3 * k)
 
     # ---- Terminator 2, 1991: the card; the crew applauds and whistles; the van door; your steps on the wet asphalt with an
-    # echo between the buildings; the salute (a swish and a glockenspiel); the high five; the boy laughs on your shoulders;
+    # echo between the buildings; the salute (a swish and a glockenspiel); the boy laughs on your shoulders;
     # "¡de bueno!": the hero chord, big, and the set's wind fan
     card("t2", 0.16)
     cw = sec(CREW2, 0.0, 2.8)
     cw = cw * (1 - 0.6 * smooth((np.arange(cw.shape[1]) / SR - 1.6) / 1.0))
     place(sfx, cw, t_t2 + 0.05, 0.22)
-    place(sfx, vary(VAN, "t2"), t_t2 + 0.15, 0.16, pan=-0.4)
+    place(sfx, vary(VAN, "t2"), t_door91, 0.16, pan=-0.4)
     STP = sec(WETS, 0.2, 2.8)
     place(sfx, STP, t_steps - 0.15, 0.2, pan=0.1)
     place(sfx, filt(STP, lo=300, hi=3000), t_steps - 0.15 + 0.13, 0.07, pan=-0.4)
     place(sfx, swish(0.2, 1500, 5000), t_vuel, 0.05, pan=0.3)
     place(hits, glock(93), t_vuel + 0.05, 0.06)
-    place(sfx, HCLAP, t_five, 0.25, pan=0.3)
     place(sfx, rustle(0.4), t0("end3") + 0.1, 0.05)
     place(sfx, sec(KIDL, 0.0, 0.62), t_kid, 0.3, pan=0.2)
     hero_chord(t_bueno, 1.0, 1.4, big=True)
@@ -13021,8 +13024,8 @@ def score_volvere():
     place(sfx, vl_bip(), t_eye1, 0.22)
     place(hits, vl_hit("end"), t_end, 0.9)
     place(hits, vl_pad([57, 60, 64, 71], DUR - t_end + 0.3, att=0.05, rel=0.45), t_end, 0.12)
-    place(sfx, CLING, t_end + 0.12, 0.22, pan=0.3)
-    place(hits, glock(96), t_end + 0.13, 0.06)
+    place(sfx, CLING, t_wink1, 0.22, pan=0.3)
+    place(hits, glock(96), t_wink1 + 0.01, 0.06)
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 

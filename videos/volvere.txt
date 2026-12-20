@@ -73,18 +73,19 @@
 @captions: v2
 @endfade: 0
 @mix: 2
+@motor: 2
 
 {cam:hook}{card:title}En *Terminator*, Schwarzenegger... {cam:hookb}[mischievously] ¡iba a ser el *bueno*!{pause:-0.2}
-{cam:you!}{card:name}Tú vas a comer con el director para hacer del *héroe*... {cam:talk}y no paras de hablar... ¡de la *máquina*!{pause:-0.15}
+{cam:you!}{card:name}Tú vas a comer con el director para hacer del *héroe*... {cam:talk~}y no paras de hablar... ¡de la *máquina*!{pause:-0.15}
 {cam:blink}«Una máquina no *parpadea*... ¡ni al disparar!».{pause:-0.15}
-{cam:boss!}{card:cameron}Y el director, que venía a *rechazarte*, {cam:face}no deja de mirarte la *cara*.{pause:-0.15}
-{cam:coffee!}Con el café, te suelta: {cam:offer}{card:quote}[surprised] «¿Y por qué no haces tú *de Terminator*?».{pause:-0.2}
-{cam:no!}Tú dices que *no*: {cam:no2}¡quieres hacer de *héroe*, no de malo!{pause:-0.15}
-{cam:yes!}{card:set}Pero acabas aceptando... {cam:mute}aunque tu máquina casi no *habla*: {cam:lines}{card:lines}*menos de 30 frases* en toda la película.{pause:-0.15}
+{cam:boss|}{card:cameron}Y el director, que venía a *rechazarte*, {cam:face}no deja de mirarte la *cara*.{pause:-0.15}
+{cam:coffee^}Con el café, te suelta: {cam:offer}{card:quote}[surprised] «¿Y por qué no haces tú *de Terminator*?».{pause:-0.2}
+{cam:no~}Tú dices que *no*:{pause:-0.02} {cam:no2^}¡quieres hacer de *héroe*, no de malo!{pause:-0.15}
+{cam:yes!}{card:set}Pero acabas aceptando... {cam:mute}aunque tu máquina casi no *habla*: {cam:lines^}{card:lines}*menos de 30 frases* en toda la película.{pause:-0.15}
 {cam:sound!}Y una de ellas, con tu acento, {cam:sound2}te suena *fatal*: «I'll be back».{pause:-0.15}
 {cam:will}Quieres decirla más de máquina: {cam:will2}{card:will}«I... *will*... be back».{pause:-0.2}
 {cam:fight!}El director se planta: {cam:fight2}[shouting] «¿Ahora eres tú el *guionista*? {cam:fight3}{card:fight}¡No me digas cómo tengo que *escribir*!».{pause:-0.15}
-{cam:take!}Así que la dices tal cual... {cam:take2}para él, una frase *sin importancia*.{pause:-0.15}
-{cam:afi!}{card:afi}Y hoy está entre las más famosas {cam:afi2}de la historia del *cine*.{pause:-0.15}
+{cam:take|}Así que la dices tal cual... {cam:take2}para él, una frase *sin importancia*.{pause:-0.15}
+{cam:afi!}Y hoy está entre las {card:afi}más famosas {cam:afi2}de la historia del *cine*.{pause:-0.15}
 {cam:again!}La repetirás en un montón de películas...{pause:-0.15}
-{cam:end!}{card:t2}Y en *Terminator 2*, {cam:end2}cumples tu palabra: *vuelves*... {cam:end3}y por fin, ¡de *bueno*!{pause:-0.15} {cam:end4}[mischievously] Eso sí... de *máquina*.
+{cam:end!}{card:t2}Y en *Terminator 2*, {cam:end2~}cumples tu palabra: *vuelves*... {cam:end3}y por fin, ¡de *bueno*!{pause:-0.15} {cam:end4}[mischievously] Eso sí... de *máquina*.

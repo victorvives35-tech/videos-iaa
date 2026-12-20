@@ -926,6 +926,14 @@ export async function build(ctx) {
   // ================================================================ shots
   const shots = {};
   let NOW = 0;   // this frame's time (set in frame(t))
+  // the beats that sit on the voice are anchored to it (they follow a new cut of the voice): ws / we = the start / end of
+  // the first word `text` at or after `after` s (punctuation ignored), onset(t) = where the voice really rises before t (a
+  // word after a pause can be aligned up to 0.3 s late), cueT(name) = the time of a shot's cut
+  const TLW = ctx.tl.words || [], ENV = ctx.tl.env || (ctx.tl.raw && ctx.tl.raw.env), nw = (s) => String(s).toLowerCase().replace(/[¡!¿?.,;:…"«»*]/g, '');
+  const wAt = (text, after = 0) => TLW.find((w) => w.start >= after - 1e-6 && nw(w.text) === nw(text)) || { start: after, end: after };
+  const ws = (text, after) => wAt(text, after).start, we = (text, after) => wAt(text, after).end;
+  const onset = (t) => { if (!ENV || !ENV.data) return t; let i = Math.round(t * ENV.rate); while (i > 0 && ENV.data[i - 1] > 6) i--; return i / ENV.rate; };
+  const cueT = (name) => { const q = (ctx.tl.cues || []).find((x) => x.name === 'cam' && String(x.arg).replace(/[!~^|]$/, '') === name); return q ? q.t : 0; };
   const cam = (fn, cuts = []) => Object.assign(fn, { meta: null, cutTimes: () => cuts });
   const L3 = (a, b, u) => V(lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u));
   const mv2 = (set, A, B, u) => ({ pos: W3(set, ...L3(A.pos, B.pos, u).toArray()), look: W3(set, ...L3(A.look, B.look, u).toArray()), fov: lerp(A.fov, B.fov, u), roll: lerp(A.roll || 0, B.roll || 0, u) });
@@ -947,30 +955,35 @@ export async function build(ctx) {
     W(c3, 4.6, -1.6, { yaw: -1.2, pose: 'pocket', at: W3('street', 0, 1.8, 0) });
     if (o.scr !== false) { W(scr, -2.2, -3.4, { yaw: 0.4, pose: 'hold', at: W3('street', 0, 1.8, 0) }); holdBoth(scr, S.tallyBook, { f: 0.36, dy: -0.75, rx: -0.9, w: 0.12 }); }
   };
+  // the hook's beats: the head turns to the lens in two snaps on «Terminator», the eye lights up in the pause before
+  // «Schwarzenegger»
+  const HK_S = [ws('terminator') - 0.02, ws('terminator') + 0.25], HK_EYE = (we('terminator') + ws('schwarzenegger')) / 2 + 0.02;
   const machAt = (t, x, z, g = {}) => guy(mach, t, 'street', x, z, Object.assign({ pose: 'idle', expr: 'neutral', mouth: 0, blink: 0 }, g));
 
-  // hook (0 - 2.31): the low angle from the asphalt, the crane rising; you (the machine) turn your head in two snaps to the lens
+  // hook (0 - 2.21): the low angle from the asphalt, the crane rising; you (the machine) turn your head in two snaps to the lens
   // and the turquoise eye lights up («bip»); light rain, neon behind; the title card on top
   shots.hook = { set: 'street', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => W3('street', 0, 1.86, 0),
-    cam: cam((c) => mv2('street', HOOK0, HOOK1, sstep(0, 2.31, c.t) * 0.8 + 0.2 * c.t / 2.31)),
-    act: (c) => { const t = c.t, s1 = snap(t, 0.35), s2 = snap(t, 0.62), e = t < 1.05 ? 0.35 * sstep(0.75, 1.05, t) : eyeAt(t, 1.05);
-      machAt(t, 0, 0, { yaw: 0, headYaw: lerp(lerp(-0.95, -0.42, s1), 0, s2), headPitch: -0.04 + 0.05 * s2, headRoll: 0.04 * (1 - s2), expr: 'neutral', browLift: -6, look: t < 0.62 ? [-0.5, 0] : [0, 0], blink: 0, lean: -0.04 });
-      eyeOn(e); if (t > 1.05 && t < 1.65) spr('bip', headW(mach).add(V(-0.4, 0.5, 0.25)), 0.28 * popK(t, 1.05, 0.18), { top: true, rot: 0.1 });
-      if (t > 0.35 && t < 0.47) c.shake = 0.004; if (t > 0.62 && t < 0.74) c.shake = 0.004;
+    cam: cam((c) => mv2('street', HOOK0, HOOK1, smooth(c.u) * 0.8 + 0.2 * c.u)),
+    act: (c) => { const t = c.t, s1 = snap(t, c.mark('turn0', HK_S[0])), s2 = snap(t, c.mark('turn0', HK_S[1])), E = c.mark('eye0', HK_EYE), e = t < E ? 0.35 * sstep(E - 0.3, E, t) : eyeAt(t, E);
+      c.keep(mach);   // the robot's snaps stay snaps
+      machAt(t, 0, 0, { yaw: 0, headYaw: lerp(lerp(-0.95, -0.42, s1), 0, s2), headPitch: -0.04 + 0.05 * s2, headRoll: 0.04 * (1 - s2), expr: 'neutral', browLift: -6, look: t < HK_S[1] ? [-0.5, 0] : [0, 0], blink: 0, lean: -0.04 });
+      eyeOn(e); if (t > E && t < E + 0.6) spr('bip', headW(mach).add(V(-0.4, 0.5, 0.25)), 0.28 * popK(t, E, 0.18), { top: true, rot: 0.1 });
+      for (const s of HK_S) if (t > s && t < s + 0.12) c.shake = 0.004;
       rainAt(t, W3('street', 0.2, 1.6, 1.0), { n: 46, sx: 4, sz: 3 }); streetLife(t, { scr: false }); },
   };
-  // hookb (2.31 - 3.99): a fast push; a cartoon «puff» and the machine becomes the hero who never was: denim, the red vest,
-  // the wind in the curls, the sunburst poster rising behind; a smile and a wink on «bueno» (3.19); the tag «EL BUENO»
+  // hookb (2.21 - 3.89): a fast push; a cartoon «puff» and the machine becomes the hero who never was: denim, the red vest,
+  // the wind in the curls, the sunburst poster rising behind; a smile and a wink on «bueno» (3.09); the tag «EL BUENO»
   shots.hookb = { set: 'street', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => W3('street', 0, 1.86, 0),
-    cam: cam((c) => { const t = c.t, u = sstep(2.31, 3.0, t) * 0.75 + 0.25 * sstep(2.31, 3.99, t); return mv2('street', HOOK1, { pos: [0.22, 1.35, 2.35], look: [0.02, 1.78, 0], fov: 42, roll: 0.015 }, u); }),
-    act: (c) => { const t = c.t, sw = t >= 2.36, rise = sstep(2.36, 2.71, t), wk = pulse(t, 3.5, 3.75, 0.04);
-      if (!sw) { machAt(t, 0, 0, { yaw: 0, expr: 'neutral', browLift: -6, at: 'cam' }); eyeOn(1 - sstep(2.17, 2.27, t)); }
-      else { guy(hero, t, 'street', 0, 0, { yaw: 0, pose: 'hips', expr: 'happy', mouth: t > 2.6 && t < 3.0 ? 0.35 : 0, at: 'cam', lean: -0.1, headPitch: -0.06, headRoll: 0.05, react: [[2.4, 'cheer', { k: 0.35, dur: 0.4 }]] });
-        hairWind(HH, t, 1); fx(hero, { wink: wk > 0.5 ? 1 : 0 }); if (t > 3.6) sparkle(c, headW(hero).add(V(0.55, 0.25, 0.4)), 3.62, { n: 8, r: 0.5, s: 0.22, top: true });
+    cam: cam((c) => { const t = c.t, u = sstep(2.21, 2.9, t) * 0.75 + 0.25 * smooth(c.u); return mv2('street', HOOK1, { pos: [0.22, 1.35, 2.35], look: [0.02, 1.78, 0], fov: 42, roll: 0.015 }, u); }),
+    act: (c) => { const t = c.t, T0 = c.mark('puf', c.t - c.s), W0 = c.mark('wink0', we('bueno') + 0.03), sw = t >= T0 + 0.05, rise = sstep(T0 + 0.05, T0 + 0.4, t), wk = pulse(t, W0 - 0.12, W0 + 0.13, 0.04);
+      c.keep(mach, hero);
+      if (!sw) { machAt(t, 0, 0, { yaw: 0, expr: 'neutral', browLift: -6, at: 'cam' }); eyeOn(1 - sstep(T0 - 0.14, T0 - 0.04, t)); }
+      else { guy(hero, t, 'street', 0, 0, { yaw: 0, pose: 'hips', expr: 'happy', mouth: t > 2.5 && t < 2.9 ? 0.35 : 0, at: 'cam', lean: -0.1, headPitch: -0.06, headRoll: 0.05, react: [[2.3, 'cheer', { k: 0.35, dur: 0.4 }]] });
+        hairWind(HH, t, 1); fx(hero, { wink: wk > 0.5 ? 1 : 0 }); if (t > W0 - 0.02) sparkle(c, headW(hero).add(V(0.55, 0.25, 0.4)), W0, { n: 8, r: 0.5, s: 0.22, top: true });
         // the wind: streaks only at the sides of the face (never across the eyes)
         for (let i = 0; i < 6; i++) { const ph = (t * 1.6 + i / 6) % 1, side = i % 2 ? 1 : -1; spr('wind', headW(hero).add(V(side * 1.0 - 0.4 + 0.8 * ph, -0.55 + 0.32 * Math.floor(i / 2), 0.4)), 0.3, { op: 0.6 * Math.sin(PI * ph), top: true }); } }
-      puff(t, W3('street', 0, 1.6, 0.35), 2.31, { kind: 'puf', n: 9, r: 0.55, s: 0.75, up: 0.6, op: 1, dur: 0.45, flat: 0.4 });
-      S.poster.visible = true; S.poster.position.y = lerp(-8.2, 0, rise) + 0.1 * wob(t - 2.82, 3, 0.15);
+      puff(t, W3('street', 0, 1.6, 0.35), T0, { kind: 'puf', n: 9, r: 0.55, s: 0.75, up: 0.6, op: 1, dur: 0.45, flat: 0.4 });
+      S.poster.visible = true; S.poster.position.y = lerp(-8.2, 0, rise) + 0.1 * wob(t - 2.72, 3, 0.15);
       rainAt(t, W3('street', 0.2, 1.6, 1.0), { n: sw ? 12 : 40, sx: 4, sz: 2.4 }); },
   };
 
@@ -985,58 +998,62 @@ export async function build(ctx) {
     guy(c4, t, 'rest', -1.94, -0.55, { y: seatY(c4, 0.46), sit: 1, yaw: -PI / 2, pose: 'idle', expr: 'happy', mouth: 0, at: W3('rest', -3.46, 1.4, -0.55), react: fl(c4) }); };
   // the things on the table, by the clock of the story (shots change them on top)
   const SK0 = [-0.3, -0.78], SK1 = [0.24, -0.7], SK2 = [-0.12, -0.92];
+  // the table's beats: the folder on «héroe», the excuses crossed out from the cut to «no deja», the cups on «café», the
+  // sketch pushed over to you up to «te suelta» and away from you on «malo»
+  const TB = { folder: ws('héroe') - 0.03, tach: cueT('face') + 0.03, cafe: ws('café'), push: ws('te', 15), malo: ws('malo') };
   const tableAt = (t, o = {}) => { const T0 = (x, z) => W3('rest', x, 0.785, z);
-    if (t > 6.0 && o.folder !== false) place(R.folder, T0(0.3, -0.25).add(V(0, 0.012, 0)), 0.15);
-    const k1 = sstep(16.6, 16.78, t), k2 = sstep(22.2, 22.36, t), sk = [lerp(lerp(SK0[0], SK1[0], k1), SK2[0], k2), lerp(lerp(SK0[1], SK1[1], k1), SK2[1], k2)];
+    if (t > TB.folder && o.folder !== false) place(R.folder, T0(0.3, -0.25).add(V(0, 0.012, 0)), 0.15);
+    const k1 = sstep(TB.push - 0.18, TB.push, t), k2 = sstep(TB.malo + 0.02, TB.malo + 0.18, t), sk = [lerp(lerp(SK0[0], SK1[0], k1), SK2[0], k2), lerp(lerp(SK0[1], SK1[1], k1), SK2[1], k2)];
     if (o.sketch !== false) place(R.sketch, T0(sk[0], sk[1]).add(V(0, 0.004, 0)), lerp(-PI / 2, PI / 2, k1) + 0.3 * k2, {});
-    if (o.note !== false) { place(R.notebook, T0(-0.36, -0.38).add(V(0, 0.008, 0)), PI / 2 + 0.25, {}); R.note.draw(t > 15.03 ? 'x' : 'n0', R.noteDraw(t > 15.03 ? 1 : 0)); }
-    if (t > 16.3 && o.cups !== false) { place(R.cupD, T0(-0.34, -0.22), 0.4); if (o.cupY !== false) place(R.cupY, T0(0.32, -0.3), -0.6); steam(t, T0(-0.34, -0.22).add(V(0, 0.1, 0)), { s: 0.07, h: 0.2, n: 3 }); if (o.cupY !== false) steam(t + 0.4, T0(0.32, -0.3).add(V(0, 0.1, 0)), { s: 0.07, h: 0.2, n: 3 }); }
+    if (o.note !== false) { place(R.notebook, T0(-0.36, -0.38).add(V(0, 0.008, 0)), PI / 2 + 0.25, {}); R.note.draw(t > TB.tach + 0.55 ? 'x' : 'n0', R.noteDraw(t > TB.tach + 0.55 ? 1 : 0)); }
+    if (t > TB.cafe && o.cups !== false) { place(R.cupD, T0(-0.34, -0.22), 0.4); if (o.cupY !== false) place(R.cupY, T0(0.32, -0.3), -0.6); steam(t, T0(-0.34, -0.22).add(V(0, 0.1, 0)), { s: 0.07, h: 0.2, n: 3 }); if (o.cupY !== false) steam(t + 0.4, T0(0.32, -0.3).add(V(0, 0.1, 0)), { s: 0.07, h: 0.2, n: 3 }); }
     R.flame.material.opacity = 0.75 + 0.2 * Math.sin(t * 17) * Math.sin(t * 5.3); };
 
-  // you! (3.99 - 6.71): whip; behind the director (his red hair at the left edge): you slide into the booth in front of him
-  // (the mustard polo), greet him on «director» (5.03) and show him the folder «EL HÉROE» beside your face on «héroe» (6.03)
+  // you! (3.89 - 6.61): whip; behind the director (his red hair at the left edge): you slide into the booth in front of him
+  // (the mustard polo), greet him on «director» (4.84) and show him the folder «EL HÉROE» beside your face on «héroe» (5.93)
   shots['you'] = { set: 'rest', dof: 'auto', hand: 'calm', cap: 0.72, focus: () => headW(you),
-    cam: cam((c) => { const t = c.t, u = sstep(3.99, 6.71, t); return { pos: W3('rest', lerp(-2.7, -2.5, u), lerp(1.78, 1.74, u), lerp(0.8, 0.68, u)), look: W3('rest', 0.7, lerp(1.3, 1.28, u), -0.45), fov: lerp(40, 37, u), roll: 0 }; }),
-    act: (c) => { const t = c.t, sl = sstep(3.99, 4.7, t), wv = pulse(t, 4.95, 5.55, 0.12), up = sstep(5.55, 5.95, t);
-      youSit(t, { y: lerp(0, seatY(you, R.seatTop), sl), sit: sl, pose: 'talk', expr: wv > 0.5 || (t > 6.05 && t < 6.5) ? 'happy' : 'neutral', mouth: t > 4.6 ? 'babble' : 0, at: DH, browLift: 8, react: [[5.03, 'nod', { k: 0.6 }]] });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: W3('rest', lerp(-2.7, -2.5, u), lerp(1.78, 1.74, u), lerp(0.8, 0.68, u)), look: W3('rest', 0.7, lerp(1.3, 1.28, u), -0.45), fov: lerp(40, 37, u), roll: 0 }; }),
+    act: (c) => { const t = c.t, H = c.mark('folder', ws('héroe')), sl = sstep(3.89, 4.6, t), wv = pulse(t, 4.85, 5.45, 0.12), up = sstep(H - 0.48, H - 0.08, t);
+      youSit(t, { y: lerp(0, seatY(you, R.seatTop), sl), sit: sl, pose: 'talk', expr: wv > 0.5 || (t > 5.95 && t < 6.4) ? 'happy' : 'neutral', mouth: t > 4.5 ? 'babble' : 0, at: DH, browLift: 8, react: [[4.84, 'nod', { k: 0.6 }]] });
       if (sl < 1) { you.root.position.x = O.rest.x + lerp(0.95, 0.78, sl); you.root.position.z = O.rest.z + lerp(0.05, -0.55, sl); you.root.rotation.y = lerp(yawTo(0.95, 0.05, -1, -0.55), -PI / 2, sl); }
       waveArm(you, -1, t, wv, 0.8);
       if (up < 0.02) { holdIn(you, R.folder, 1, { f: 0.16, r: 0.44, dy: -0.95 }); R.folder.rotation.set(0, you.root.rotation.y + PI / 2, 0); R.folder.rotateX(PI / 2); }
-      else { holdIn(you, R.folder, 1, { f: lerp(0.2, 0.4, up), r: lerp(0.44, 0.52, up), dy: lerp(-0.95, -0.25, up), toFace: true }); R.folder.rotation.set(0, you.root.rotation.y + lerp(PI / 2, 0.8, up), 0); R.folder.rotateX(PI / 2); R.folder.position.add(V(0, 0.03 * wob(t - 6.03, 3, 0.2), 0)); }
-      if (t > 6.03 && t < 6.6) sparkle(c, R.folder.position.clone().add(V(-0.1, 0.12, 0.1)), 6.05, { n: 8, r: 0.3, s: 0.12, top: true });
-      dirSit(t, { pose: 'idle', expr: t > 5.1 ? 'smirk' : 'neutral', at: headW(you), react: [[5.1, 'nod', { k: 0.5 }]] });
+      else { holdIn(you, R.folder, 1, { f: lerp(0.2, 0.4, up), r: lerp(0.44, 0.52, up), dy: lerp(-0.95, -0.25, up), toFace: true }); R.folder.rotation.set(0, you.root.rotation.y + lerp(PI / 2, 0.8, up), 0); R.folder.rotateX(PI / 2); R.folder.position.add(V(0, 0.03 * wob(t - H, 3, 0.2), 0)); }
+      if (t > H && t < H + 0.57) sparkle(c, R.folder.position.clone().add(V(-0.1, 0.12, 0.1)), H + 0.02, { n: 8, r: 0.3, s: 0.12, top: true });
+      dirSit(t, { pose: 'idle', expr: t > 5.0 ? 'smirk' : 'neutral', at: headW(you), react: [[5.0, 'nod', { k: 0.5 }]] });
       DIR.pencil.visible = false;   // (in front of your mouth from this angle: it read as a cigar)
       tableAt(t, { folder: false }); dinersAt(t);
-      guy(waiter, t, 'rest', null, null, { walk: walkPath(t, [[3.6, -2.6, 2.4], [6.8, 0.2, 2.2]], { face: [0, 0] }), expr: 'neutral', mouth: 0 }); },
+      guy(waiter, t, 'rest', null, null, { walk: walkPath(t, [[3.5, -2.6, 2.4], [6.7, 0.2, 2.2]], { face: [0, 0] }), expr: 'neutral', mouth: 0 }); },
   };
 
-  // talk (6.71 - 9.24): a 3/4 close-up, handheld: you talk and talk; you play the robot (stiff arms, the head in snaps) and,
-  // with a breadstick, draw the brass robot in the air: a glowing sketch with «LA MÁQUINA» appears beside your head (8.35)
+  // talk~ (6.61 - 9.14): a cut in motion; a 3/4 close-up, handheld: you talk and talk; you play the robot (stiff arms, the head in snaps) and,
+  // with a breadstick, draw the brass robot in the air: a glowing sketch with «LA MÁQUINA» appears beside your head (8.25)
   const AIR = W3('rest', -0.08, 2.03, -0.41);
-  const TALKC = (t) => { const u = sstep(6.71, 9.24, t); return { pos: W3('rest', lerp(-1.65, -1.45, u), 1.75, lerp(1.6, 1.45, u)), look: W3('rest', 0.25, 1.45, -0.3), fov: lerp(46, 43, u), roll: 0.02 }; };
+  const TALKC = (t) => { const u = sstep(cueT('talk'), cueT('blink'), t); return { pos: W3('rest', lerp(-1.4, -1.25, u), 1.75, lerp(1.9, 1.75, u)), look: W3('rest', 0.25, 1.45, -0.3), fov: lerp(44, 41, u), roll: 0.02 }; };
   shots.talk = { set: 'rest', dof: 'auto', hand: 'operator', cap: 0.72, focus: () => YH,
     cam: cam((c) => TALKC(c.t)),
-    act: (c) => { const t = c.t, rob = pulse(t, 7.35, 8.0, 0.08), dr = sstep(7.75, 8.45, t), jerk = Math.floor(t * 5) % 2 ? 1 : -1;
-      youSit(t, { pose: rob > 0.5 ? 'stiff' : 'talk', expr: t > 8.4 && t < 8.95 ? 'happy' : 'neutral', mouth: 'babble', talk: 0.9, at: t > 8.0 ? AIR : 'cam', headYaw: rob * 0.22 * jerk, headRoll: rob * 0.05 * jerk, lean: 0.12, browLift: rob > 0.5 ? 0 : 8, blink: rob > 0.5 ? 0 : undefined });
+    act: (c) => { const t = c.t, R0 = ws('hablar') - 0.1, RJ = [0.02, 0.24, 0.46].map((d, i) => c.mark('rob', R0 + d)), M = c.mark('sketch', ws('máquina', 7)),
+        rob = pulse(t, R0, R0 + 0.67, 0.08), dr = sstep(M - 0.6, M + 0.1, t), jerk = RJ.filter((x) => t >= x).length % 2 ? 1 : -1;
+      youSit(t, { pose: rob > 0.5 ? 'stiff' : 'talk', expr: t > 8.3 && t < 8.85 ? 'happy' : 'neutral', mouth: 'babble', talk: 0.9, at: t > 7.9 ? AIR : 'cam', headYaw: rob * 0.22 * jerk, headRoll: rob * 0.05 * jerk, lean: 0.12, browLift: rob > 0.5 ? 0 : 8, blink: rob > 0.5 ? 0 : undefined });
       if (rob > 0) for (const s of [-1, 1]) blendReach(you, s, front(you, 0.42, s * -0.34, -0.62 + 0.05 * jerk * s), rob, { pole: [s * 1, -0.2, -0.6] });
-      if (t > 7.6) { const k = sstep(7.6, 7.8, t), a = dr * PI * 2.2, P = AIR.clone().add(V(0.02, 0.12 * Math.cos(a) - 0.04, 0.14 * Math.sin(a)));
+      if (t > 7.5) { const k = sstep(7.5, 7.7, t), a = dr * PI * 2.2, P = AIR.clone().add(V(0.02, 0.12 * Math.cos(a) - 0.04, 0.14 * Math.sin(a)));
         blendReach(you, -1, P.clone().add(V(0.1, -0.12, -0.05)), k, { pole: [-1, -0.6, -0.3] }); inHand(you, -1, R.stick, { rot: [PI / 2 - 0.4, 0, 0], off: [0, 0.12, 0] }); }
       if (dr > 0) { R.air.draw(`a${q20(dr)}`, (cx, W, H) => robotArt(cx, W / 2, H * 0.48, H * 0.78, { p: dr, air: true, label: true })); R.airM.visible = true; R.airM.position.copy(AIR); R.airM.lookAt(TALKC(t).pos); R.airM.scale.setScalar(0.6 + 0.04 * Math.sin(t * 3)); }
-      if (t > 8.35) sparkle(c, AIR.clone().add(V(0, -0.2, 0)), 8.38, { n: 10, r: 0.3, s: 0.12, add: true, top: true });
-      dirSit(t, { expr: 'neutral', at: headW(you), react: [[8.1, 'nod', { k: 0.3 }]] }); tableAt(t); dinersAt(t); },
+      if (t > M) sparkle(c, AIR.clone().add(V(0, -0.2, 0)), M + 0.03, { n: 10, r: 0.3, s: 0.12, add: true, top: true });
+      dirSit(t, { expr: 'neutral', at: headW(you), react: [[8.0, 'nod', { k: 0.3 }]] }); tableAt(t); dinersAt(t); },
   };
 
-  // blink (9.24 - 12.29): the eyes in detail (no blink at all), then a pull back: the waiter uncorks a bottle right beside you,
-  // the cork flies past your face (11.05), everyone jumps... you don't even blink: a finger gun («¡PUM!»)
+  // blink (9.14 - 12.19): the eyes in detail (no blink at all), then a pull back: the waiter uncorks a bottle right beside you,
+  // the cork flies past your face (10.86), everyone jumps... you don't even blink: a finger gun («¡PUM!»)
   const BL0 = () => ({ pos: W3('rest', -1.3, 1.5, 0.22), look: W3('rest', 0.78, 1.49, -0.5), fov: 24, roll: 0 });
   const BL1 = () => ({ pos: W3('rest', -2.15, 1.7, 2.08), look: W3('rest', 1.3, 1.38, -0.3), fov: 50, roll: 0 });
   shots.blink = { set: 'rest', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => YH,
-    cam: cam((c) => { const t = c.t; if (t < 10.95) { const C = BL0(), p = sstep(9.24, 10.95, t); C.fov = lerp(26, 22.5, p); return C; } const C = BL1(), u = sstep(10.95, 12.29, t); C.pos.add(V(0.12 * u, 0, -0.15 * u)); C.fov = lerp(50, 48, u); return C; }, [10.95]),
-    act: (c) => { const t = c.t, pop = 11.82, gun = sstep(11.7, 11.82, t) * (1 - sstep(12.15, 12.29, t));
-      youSit(t, { pose: 'idle', expr: t > 11.95 ? 'happy' : 'neutral', mouth: 0, at: t < 10.9 ? 'cam' : t < 11.6 ? DH : 'cam', blink: 0, lean: 0.08, headPitch: -0.03, browLift: -3 });
+    cam: cam((c) => { const t = c.t; if (t < 10.85) { const C = BL0(), p = sstep(9.14, 10.85, t); C.fov = lerp(26, 22.5, p); return C; } const C = BL1(), u = sstep(10.85, 12.19, t); C.pos.add(V(0.12 * u, 0, -0.15 * u)); C.fov = lerp(50, 48, u); return C; }, [10.85]),
+    act: (c) => { const t = c.t, pop = c.mark('pop', we('disparar') + 0.02), gasp = c.mark('gasp', pop + 0.13), gun = sstep(pop - 0.12, pop, t) * (1 - sstep(12.05, 12.19, t));
+      youSit(t, { pose: 'idle', expr: t > gasp ? 'happy' : 'neutral', mouth: 0, at: t < 10.8 ? 'cam' : t < 11.5 ? DH : 'cam', blink: 0, lean: 0.08, headPitch: -0.03, browLift: -3 });
       if (gun > 0) { pointAt(you, 1, YH.clone().add(V(-0.5, -0.55, 0.9)), gun, { ext: 0.62 }); thumbUp(you, 1, gun); }
-      if (t > 11.82 && t < 12.29) spr('pum', handOf(you, 1).add(V(-0.1, -0.25, 0.25)), 0.26 * popK(t, 11.82, 0.18), { top: true, rot: -0.15 });
-      if (t > 11.95) spr('smoke', handOf(you, 1).add(V(-0.05, 0.08 + 0.2 * (t - 11.95), 0.1)), 0.12, { op: 0.5 * (1 - sstep(11.95, 12.29, t)) });
+      if (t > pop && t < 12.19) spr('pum', handOf(you, 1).add(V(-0.1, -0.25, 0.25)), 0.26 * popK(t, pop, 0.18), { top: true, rot: -0.15 });
+      if (t > gasp) spr('smoke', handOf(you, 1).add(V(-0.05, 0.08 + 0.2 * (t - gasp), 0.1)), 0.12, { op: 0.5 * (1 - sstep(gasp, 12.19, t)) });
       // the waiter at your side with the bottle: twisting, then «¡POP!»
       guy(waiter, t, 'rest', 2.05, 0.05, { yaw: -PI * 0.35, pose: 'idle', expr: t > pop ? 'shock' : 'neutral', mouth: t > pop ? 0.4 : 0, at: R.bottle.position, react: [[pop + 0.02, 'flinch', { k: 1 }]] });
       holdBoth(waiter, R.bottle, { f: 0.42, dy: -0.72, rx: -0.5, w: 0.06, gy: 0.05 }); R.bottle.rotation.z += 0.15 * Math.sin(t * 9) * (t < pop ? 1 : 0);
@@ -1044,92 +1061,93 @@ export async function build(ctx) {
       if (a < 0) { R.cork.visible = true; R.cork.position.copy(top); }
       else if (a < 0.7) { R.cork.visible = true; R.cork.position.copy(top.clone().add(V(-3.2 * a, 1.2 * a - 2.0 * a * a, -1.0 * a))); R.cork.rotation.set(a * 30, a * 21, 0); spr('streak', R.cork.position.clone().add(V(0.08, -0.04, 0.05)), 0.18, { op: 0.6, rot: 1.1 }); }
       if (a > 0 && a < 0.45) { spr('pop!', top.clone().add(V(0.12, 0.16, 0.1)), 0.32 * popK(t, pop, 0.12), { top: true }); puff(t, top, pop, { kind: 'smoke', n: 6, r: 0.12, s: 0.18, dur: 0.5, op: 0.6 }); c.shake = 0.006 * (1 - a / 0.45); }
-      dirSit(t, { expr: t > pop + 0.05 ? 'shock' : 'neutral', at: t > pop ? top : headW(you), react: [[pop + 0.05, 'flinch', { k: 1 }]] }); tableAt(t); dinersAt(t, { flinch: 11.91 }); },
+      dirSit(t, { expr: t > pop + 0.05 ? 'shock' : 'neutral', at: t > pop ? top : headW(you), react: [[pop + 0.05, 'flinch', { k: 1 }]] }); tableAt(t); dinersAt(t, { flinch: pop + 0.09 }); },
   };
 
-  // boss! (12.29 - 14.45): whip; over the director's shoulder: you, big in the middle, still talking; he had his excuses
+  // boss| (12.19 - 14.22): a booth post passes the lens; over the director's shoulder: you, big in the middle, still talking; he had his excuses
   // ready in the notebook («EXCUSAS: DIFERENCIAS CREATIVAS...»), stops writing and stares
   shots.boss = { set: 'rest', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(dir),
-    cam: cam((c) => { const t = c.t, u = sstep(12.29, 14.45, t); return { pos: W3('rest', lerp(3.0, 2.85, u), lerp(1.72, 1.7, u), lerp(2.3, 2.2, u)), look: W3('rest', -0.6, lerp(1.32, 1.3, u), -0.62), fov: lerp(30, 28, u), roll: 0.01 }; }),
-    act: (c) => { const t = c.t, stop = sstep(12.4, 12.48, t), wr = 1 - stop;
-      youSit(t, { pose: 'talk', expr: t > 13.3 && t < 13.75 ? 'happy' : 'neutral', mouth: 'babble', at: DH, lean: 0.1, browLift: 8, react: [[13.3, 'nod', { k: 0.4 }]] });
-      dirSit(t, { pose: 'idle', expr: t > 12.48 ? 'neutral' : 'bored', at: t > 12.48 ? headW(you) : R.notebook.position, lean: lerp(0.25, 0.05, stop), headPitch: lerp(0.25, -0.02, stop), headYaw: 0.05 });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: W3('rest', lerp(3.0, 2.85, u), lerp(1.72, 1.7, u), lerp(2.3, 2.2, u)), look: W3('rest', -0.6, lerp(1.32, 1.3, u), -0.62), fov: lerp(30, 28, u), roll: 0.01 }; }),
+    act: (c) => { const t = c.t, P0 = c.mark('pencil', ws('director', 12) + 0.03), stop = sstep(P0 - 0.08, P0, t), wr = 1 - stop;
+      youSit(t, { pose: 'talk', expr: t > 13.2 && t < 13.65 ? 'happy' : 'neutral', mouth: 'babble', at: DH, lean: 0.1, browLift: 8, react: [[13.2, 'nod', { k: 0.4 }]] });
+      dirSit(t, { pose: 'idle', expr: t > P0 ? 'neutral' : 'bored', at: t > P0 ? headW(you) : R.notebook.position, lean: lerp(0.25, 0.05, stop), headPitch: lerp(0.25, -0.02, stop), headYaw: 0.05 });
       holdIn(dir, R.notebook, 1, { f: 0.3, r: 0.12, dy: -0.82, rx: -1.0, yaw: -0.25 }); R.note.draw('n0', R.noteDraw(0));
       const nb = R.notebook.position.clone(); blendReach(dir, -1, nb.clone().add(V(0.03 * Math.sin(t * 13) * wr, 0.05, 0.06)), 1, {}); inHand(dir, -1, R.pencil, { rot: [0.5, 0, 0] });
-      if (t > 12.48 && t < 13.4) spr('excl', headW(dir).add(V(0.1, 0.62, 0.15)), 0.22 * popK(t, 12.48, 0.2), { top: true });
+      if (t > P0 && t < P0 + 0.92) spr('excl', headW(dir).add(V(0.1, 0.62, 0.15)), 0.22 * popK(t, P0, 0.2), { top: true });
       tableAt(t, { note: false }); dinersAt(t); },
   };
 
-  // face (14.45 - 16.06): the director's eyes: you seen through his finger frame, pushing in; he tilts the frame; at the
+  // face (14.22 - 15.96): the director's eyes: you seen through his finger frame, pushing in; he tilts the frame; at the
   // bottom his pencil crosses the excuses out without looking
   const FC = () => ({ pos: DH.clone().add(V(-0.45, 0.12, 0.05)), look: YH.clone().add(V(0, -0.03, 0)), fov: 40, roll: 0 });
   shots.face = { set: 'rest', dof: 'auto', hand: 'calm', cap: 0.72, focus: () => YH,
-    cam: cam((c) => { const t = c.t, u = sstep(14.45, 16.06, t), C = FC(); C.fov = lerp(56, 44, u); C.roll = 0.12 * sstep(15.0, 15.5, t) - 0.04 * sstep(15.6, 15.95, t); C.look.add(V(0, -0.12, 0)); return C; }),
-    act: (c) => { const t = c.t, C = FC(); C.fov = lerp(56, 44, sstep(14.45, 16.06, t)); C.roll = 0.12 * sstep(15.0, 15.5, t) - 0.04 * sstep(15.6, 15.95, t); C.look.add(V(0, -0.12, 0)); const B = camBasis(C);
-      youSit(t, { pose: 'talk', expr: t > 15.49 && t < 15.9 ? 'happy' : 'neutral', mouth: 'babble', at: 'cam', lean: 0.12, browLift: 8, react: [[15.5, 'nod', { k: 0.4 }]] });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u), C = FC(); C.fov = lerp(56, 44, u); C.roll = 0.12 * sstep(14.9, 15.4, t) - 0.04 * sstep(15.5, 15.85, t); C.look.add(V(0, -0.12, 0)); return C; }),
+    act: (c) => { const t = c.t, C = FC(); C.fov = lerp(56, 44, smooth(c.u)); C.roll = 0.12 * sstep(14.9, 15.4, t) - 0.04 * sstep(15.5, 15.85, t); C.look.add(V(0, -0.12, 0)); const B = camBasis(C);
+      youSit(t, { pose: 'talk', expr: t > 15.39 && t < 15.8 ? 'happy' : 'neutral', mouth: 'babble', at: 'cam', lean: 0.12, browLift: 8, react: [[15.4, 'nod', { k: 0.4 }]] });
       // the finger frame (in front of the lens, framing your face) and the notebook at the bottom
       const fr = R.frameHands, d = 0.42, sc = d * Math.tan(C.fov * PI / 360) * 1.25; fr.visible = true; fr.position.copy(C.pos).addScaledVector(B.f, d).addScaledVector(B.u, -0.02 * d);
-      fr.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(B.r, B.u, B.f.clone().negate())); fr.rotateZ(-0.08 + 0.15 * sstep(15.0, 15.5, t)); fr.scale.setScalar(sc * 2.5);
+      fr.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(B.r, B.u, B.f.clone().negate())); fr.rotateZ(-0.08 + 0.15 * sstep(14.9, 15.4, t)); fr.scale.setScalar(sc * 2.5);
       const nb = R.notebook; nb.visible = true; nb.position.copy(C.pos).addScaledVector(B.f, 0.5).addScaledVector(B.u, -0.3).addScaledVector(B.r, -0.03); nb.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(B.r, B.f.clone().negate(), B.u.clone().negate()));
-      nb.rotateX(-0.75); const k = sstep(14.48, 15.03, t); R.note.draw(`k${q20(k)}`, R.noteDraw(k)); nb.scale.setScalar(1);
+      nb.rotateX(-0.75); const k = sstep(c.mark('tach', TB.tach), TB.tach + 0.55, t); R.note.draw(`k${q20(k)}${k >= 1 ? 'x' : ''}`, R.noteDraw(k)); nb.scale.setScalar(1);
       if (k > 0 && k < 1) { const P = nb.localToWorld(V(-0.08 + 0.17 * ((k * 5) % 1), 0.03, 0.02 - 0.27 * (Math.floor(k * 5) / 5) + 0.1)); place(R.pencil, P, 0, { rx: 0.4, rz: 0.5 }); }
       tableAt(t, { note: false }); dinersAt(t, { noA: true }); },
   };
 
-  // coffee! (16.06 - 17.89): whip; the table from above (the director at the top, you at the bottom): the waiter's hands set
+  // coffee^ (15.96 - 17.48): a push-through; the table from above (the director at the top, you at the bottom): the waiter's hands set
   // two steaming coffees down; the director slides his sketch of the robot over to your side
   const TOP = { pos: [0.42, 3.75, -0.55], look: [-0.06, 0.77, -0.55] };
   shots.coffee = { set: 'rest', dof: 'auto', hand: 0.003, cap: 0.86, focus: () => W3('rest', 0, 0.8, -0.55),
-    cam: cam((c) => { const t = c.t, u = sstep(16.06, 17.89, t); return { pos: W3('rest', -0.1, lerp(1.72, 1.64, u), lerp(0.5, 0.42, u)), look: W3('rest', lerp(0.0, 0.05, u), 0.79, -0.6), fov: lerp(41, 38, u), roll: lerp(0.04, -0.02, u) }; }),
-    act: (c) => { const t = c.t, cD = sstep(16.0, 16.3, t), cY = sstep(16.2, 16.47, t), push = sstep(16.6, 16.78, t), T0 = (x, z) => W3('rest', x, 0.785, z);
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: W3('rest', -0.1, lerp(1.72, 1.64, u), lerp(0.5, 0.42, u)), look: W3('rest', lerp(0.0, 0.05, u), 0.79, -0.6), fov: lerp(41, 38, u), roll: lerp(0.04, -0.02, u) }; }),
+    act: (c) => { const t = c.t, CF = c.mark('cup', TB.cafe), CY = c.mark('cup', TB.cafe + 0.17), PS = c.mark('push', TB.push - 0.18), cD = sstep(CF - 0.3, CF, t), cY = sstep(CY - 0.27, CY, t), push = sstep(PS, TB.push, t), T0 = (x, z) => W3('rest', x, 0.785, z);
       youSit(t, { pose: 'talk', expr: 'neutral', mouth: 'babble', at: DH, lean: 0.06, browLift: 8 });
       dirSit(t, { pose: 'idle', expr: 'smirk', at: R.sketch.position, lean: 0.25 + 0.12 * push });
-      guy(waiter, t, 'rest', 0.62, 0.22, { yaw: yawTo(0.62, 0.22, 0.0, -0.5), pose: 'idle', expr: 'happy', mouth: 0, at: W3('rest', 0, 0.8, -0.5), lean: 0.35 * (1 - sstep(16.5, 16.9, t)) });
+      guy(waiter, t, 'rest', 0.62, 0.22, { yaw: yawTo(0.62, 0.22, 0.0, -0.5), pose: 'idle', expr: 'happy', mouth: 0, at: W3('rest', 0, 0.8, -0.5), lean: 0.35 * (1 - sstep(16.4, 16.8, t)) });
       const PD = T0(-0.14, -0.42), PY = T0(0.16, -0.5);
-      { const P = PD.clone().add(V(0.25 * (1 - cD), 0.2 * (1 - cD), 0.35 * (1 - cD))); place(R.cupD, P, 0.4); blendReach(waiter, -1, P.clone().add(V(0.05, 0.07, 0.03)), 1 - sstep(16.3, 16.45, t), {}); }
-      { const P = PY.clone().add(V(0.25 * (1 - cY), 0.2 * (1 - cY), 0.35 * (1 - cY))); if (t > 16.12) place(R.cupY, P, -0.6); blendReach(waiter, 1, P.clone().add(V(0.05, 0.07, 0.03)), pulse(t, 16.12, 16.62, 0.08), {}); }
-      if (cD >= 1) { steam(t, PD.clone().add(V(0, 0.1, 0)), { s: 0.08, h: 0.22, n: 3 }); if (t < 16.6) spr('note', PD.clone().add(V(0.08, 0.16, 0)), 0.07 * popK(t, 16.3, 0.15), { top: true, col: '#ffd43b' }); }
+      { const P = PD.clone().add(V(0.25 * (1 - cD), 0.2 * (1 - cD), 0.35 * (1 - cD))); place(R.cupD, P, 0.4); blendReach(waiter, -1, P.clone().add(V(0.05, 0.07, 0.03)), 1 - sstep(16.2, 16.35, t), {}); }
+      { const P = PY.clone().add(V(0.25 * (1 - cY), 0.2 * (1 - cY), 0.35 * (1 - cY))); if (t > 16.02) place(R.cupY, P, -0.6); blendReach(waiter, 1, P.clone().add(V(0.05, 0.07, 0.03)), pulse(t, 16.02, 16.52, 0.08), {}); }
+      if (cD >= 1) { steam(t, PD.clone().add(V(0, 0.1, 0)), { s: 0.08, h: 0.22, n: 3 }); if (t < CF + 0.3) spr('note', PD.clone().add(V(0.08, 0.16, 0)), 0.07 * popK(t, CF, 0.15), { top: true, col: '#ffd43b' }); }
       if (cY >= 1) steam(t + 0.4, PY.clone().add(V(0, 0.1, 0)), { s: 0.08, h: 0.22, n: 3 });
       tableAt(t, { cups: false, sketch: false, folder: false });
       const SP = T0(lerp(-0.16, 0.1, push), lerp(-0.7, -0.74, push)); place(R.sketch, SP.clone().add(V(0, 0.004, 0)), lerp(-PI / 2, PI / 2, push), {});
-      blendReach(dir, -1, SP.clone().add(V(-0.1, 0.05, 0.02)), pulse(t, 16.42, 17.35, 0.15), {}); if (t > 16.78 && t < 17.15) spr('star', SP.clone().add(V(0.12, 0.12, 0.05)), 0.07, { top: true });
+      blendReach(dir, -1, SP.clone().add(V(-0.1, 0.05, 0.02)), pulse(t, 16.32, 17.25, 0.15), {}); if (t > TB.push && t < TB.push + 0.37) spr('star', SP.clone().add(V(0.12, 0.12, 0.05)), 0.07, { top: true });
       dinersAt(t); },
   };
 
-  // offer (17.89 - 19.81): behind you: the director leans over the table and points his pencil at you: «¿Y por qué no haces tú
+  // offer (17.48 - 19.43): behind you: the director leans over the table and points his pencil at you: «¿Y por qué no haces tú
   // de Terminator?»; your cup stops halfway to your mouth (you, in the foreground, in profile)
   shots.offer = { set: 'rest', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(dir),
-    cam: cam((c) => { const t = c.t, u = sstep(17.89, 19.81, t); return { pos: W3('rest', lerp(1.95, 1.75, u), 1.36, lerp(1.05, 0.95, u)), look: W3('rest', -0.55, 1.3, -0.6), fov: lerp(40, 35, u), roll: 0.015 }; }),
-    act: (c) => { const t = c.t, lean = sstep(17.9, 18.3, t), cupK = sstep(17.9, 18.15, t);
-      dirSit(t, { pose: 'talk', expr: 'smirk', mouth: 'voice', at: 'cam', lean: 0.1 * lean, headPitch: -0.35, browLift: 6, react: [[18.86, 'nod', { k: 0.5 }]] });
-      pointAt(dir, -1, headW(you).add(V(0, -0.1, 0)), sstep(17.89, 18.1, t), { ext: 0.68 }); if (t > 17.95) inHand(dir, -1, R.pencil, { rot: [PI / 2, 0, 0], off: [0, 0.05, 0] });
-      youSit(t, { pose: 'idle', expr: t > 18.9 ? 'shock' : 'neutral', mouth: t > 18.95 ? 0.3 : 0, at: headW(dir), lean: -0.05, blink: t > 18.9 ? 0 : undefined, browLift: t > 18.9 ? 10 : 0 });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: W3('rest', lerp(1.95, 1.75, u), 1.36, lerp(1.05, 0.95, u)), look: W3('rest', -0.55, 1.3, -0.6), fov: lerp(40, 35, u), roll: 0.015 }; }),
+    act: (c) => { const t = c.t, lean = sstep(17.52, 17.92, t), cupK = sstep(17.52, 17.77, t);
+      dirSit(t, { pose: 'talk', expr: 'smirk', mouth: 'voice', at: 'cam', lean: 0.1 * lean, headPitch: -0.35, browLift: 6, react: [[18.45, 'nod', { k: 0.5 }]] });
+      pointAt(dir, -1, headW(you).add(V(0, -0.1, 0)), sstep(17.48, 17.72, t), { ext: 0.68 }); if (t > 17.57) inHand(dir, -1, R.pencil, { rot: [PI / 2, 0, 0], off: [0, 0.05, 0] });
+      youSit(t, { pose: 'idle', expr: t > 18.52 ? 'shock' : 'neutral', mouth: t > 18.57 ? 0.3 : 0, at: headW(dir), lean: -0.05, blink: t > 18.52 ? 0 : undefined, browLift: t > 18.52 ? 10 : 0 });
       const P = W3('rest', 0.32, 0.81, -0.3).lerp(front(you, 0.32, -0.12, -0.42), cupK * 0.75); place(R.cupY, P, -0.6); blendReach(you, 1, P.clone().add(V(0.05, 0.02, 0.04)), 1, {});
-      if (t > 19.05) spr('excl', headW(you).add(V(0.1, 0.6, 0.0)), 0.25 * popK(t, 19.05, 0.2), { top: true });
+      if (t > 18.67) spr('excl', headW(you).add(V(0.1, 0.6, 0.0)), 0.25 * popK(t, 18.67, 0.2), { top: true });
       tableAt(t, { cupY: false }); dinersAt(t); },
   };
 
-  // no! (19.81 - 20.90): whip; a medium shot of you, the camera pulling back: you shake your head and hug the folder «EL HÉROE»
+  // no~ (19.43 - 20.5): a cut in motion; a medium shot of you, the camera pulling back: you shake your head and hug the folder «EL HÉROE»
   shots.no = { set: 'rest', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => YH,
-    cam: cam((c) => { const t = c.t, u = sstep(19.81, 20.9, t); return { pos: W3('rest', lerp(-1.5, -1.95, u), lerp(1.8, 1.9, u), lerp(1.6, 2.05, u)), look: W3('rest', 0.75, 1.4, -0.6), fov: 42, roll: -0.02 }; }),
-    act: (c) => { const t = c.t, hug = sstep(19.81, 19.96, t), nn = -0.3 * snap(t, 20.53, 0.05) + 0.6 * snap(t, 20.62, 0.05) - 0.6 * snap(t, 20.71, 0.05) + 0.3 * snap(t, 20.8, 0.06);
-      youSit(t, { pose: 'idle', expr: t > 20.2 ? 'angry' : 'sad', mouth: t > 20.26 && t < 20.8 ? 'babble' : 0, at: DH, headYaw: nn, lean: -0.05 });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: W3('rest', lerp(-1.5, -1.95, u), lerp(1.8, 1.9, u), lerp(1.6, 2.05, u)), look: W3('rest', 0.75, 1.4, -0.6), fov: 42, roll: -0.02 }; }),
+    act: (c) => { const t = c.t, N0 = we('no', 19) + 0.03, nm = [0, 0.09, 0.18].map((d) => c.mark('nonono', N0 + d + 0.03)), hug = sstep(19.43, 19.58, t),
+        nn = -0.3 * snap(t, N0, 0.05) + 0.6 * snap(t, N0 + 0.09, 0.05) - 0.6 * snap(t, N0 + 0.18, 0.05) + 0.3 * snap(t, N0 + 0.27, 0.06);
+      youSit(t, { pose: 'idle', expr: t > 19.82 ? 'angry' : 'sad', mouth: t > 19.87 && t < N0 ? 'babble' : 0, at: DH, headYaw: nn, lean: -0.05 });
       if (hug > 0) holdBoth(you, R.folder, { f: lerp(0.7, 0.3, hug), dy: lerp(-1.0, -0.78, hug), rx: -0.25, w: 0.16 }); else place(R.folder, W3('rest', 0.3, 0.797, -0.25), 0.15);
       if (hug > 0) { R.folder.rotation.set(0, you.root.rotation.y, 0); R.folder.rotateX(PI / 2 - 0.15); }
-      if (t > 20.53 && t < 20.9) spr('no', headW(you).add(V(-0.35, 0.55, 0.35)), 0.36 * popK(t, 20.55, 0.15), { top: true, rot: 0.1 });
+      if (t > N0 && t < N0 + 0.4) spr('no', headW(you).add(V(-0.35, 0.55, 0.35)), 0.36 * popK(t, N0 + 0.02, 0.15), { top: true, rot: 0.1 });
       dirSit(t, { pose: 'talk', expr: 'smirk', at: headW(you) }); tableAt(t, { folder: false }); dinersAt(t, { noA: true }); },
   };
 
-  // no2 (20.90 - 22.91): your profile against the window; on «héroe» the glass shows your reflection as the hero (the red
+  // no2^ (20.5 - 22.51): a push-through; your profile against the window; on «héroe» the glass shows your reflection as the hero (the red
   // vest, the wind); on «malo» you push the robot sketch away with one finger, disgusted
   shots.no2 = { set: 'rest', dof: 'auto', hand: 0.003, cap: 0.86, focus: () => YH,
-    cam: cam((c) => { const t = c.t, u = sstep(20.9, 22.91, t); return { pos: W3('rest', lerp(-0.75, -0.55, u), 1.7, lerp(2.3, 2.0, u)), look: W3('rest', 0.6, 1.25, -0.8), fov: lerp(40, 37, u), roll: 0 }; }),
-    act: (c) => { const t = c.t, rf = sstep(21.4, 21.62, t) * (1 - sstep(22.0, 22.4, t)), pu = pulse(t, 22.1, 22.6, 0.12);
-      youSit(t, { pose: 'idle', expr: t > 21.95 ? 'angry' : rf > 0.3 ? 'smirk' : 'neutral', mouth: t > 20.9 && t < 21.65 ? 'babble' : 0, at: t < 21.9 ? W3('rest', -0.6, 2.1, 0.2) : 'cam', headPitch: rf > 0.3 ? -0.12 : 0, headYaw: t > 21.9 ? 0.25 * sstep(21.9, 22.1, t) : 0, lean: -0.05, browLift: rf > 0.3 ? 7 : 0 });
-      fx(you, { scrunch: t > 22.15 && t < 22.75 ? 1 : 0 });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: W3('rest', lerp(-0.75, -0.55, u), 1.7, lerp(2.3, 2.0, u)), look: W3('rest', 0.6, 1.25, -0.8), fov: lerp(40, 37, u), roll: 0 }; }),
+    act: (c) => { const t = c.t, HR = c.mark('refl', ws('héroe', 20)), ML = c.mark('malo', TB.malo + 0.02), rf = sstep(HR - 0.22, HR, t) * (1 - sstep(HR + 0.38, HR + 0.78, t)), pu = pulse(t, ML - 0.14, ML + 0.4, 0.12);
+      youSit(t, { pose: 'idle', expr: t > 21.55 ? 'angry' : rf > 0.3 ? 'smirk' : 'neutral', mouth: t > 20.5 && t < 21.25 ? 'babble' : 0, at: t < 21.5 ? W3('rest', -0.6, 2.1, 0.2) : 'cam', headPitch: rf > 0.3 ? -0.12 : 0, headYaw: t > 21.5 ? 0.25 * sstep(21.5, 21.66, t) : 0, lean: -0.05, browLift: rf > 0.3 ? 7 : 0 });
+      fx(you, { scrunch: t > 21.75 && t < 22.35 ? 1 : 0 });
       holdIn(you, R.folder, 1, { f: 0.3, r: 0.18, dy: -0.92 }); R.folder.rotation.set(0, you.root.rotation.y, 0); R.folder.rotateX(PI / 2 - 0.3);
       if (pu > 0) pointAt(you, -1, R.sketch.position.clone().add(V(0.06, 0.02, 0)), pu, { ext: 0.7 });
-      R.refl.material.opacity = 0.85 * rf; if (rf > 0.5) sparkle(c, W3('rest', 0.55, 2.05, -1.15), 21.3, { n: 8, r: 0.35, s: 0.14, add: true });
+      R.refl.material.opacity = 0.85 * rf; if (rf > 0.5) sparkle(c, W3('rest', 0.55, 2.05, -1.15), HR - 0.32, { n: 8, r: 0.35, s: 0.14, add: true });
       dirSit(t, { pose: 'idle', expr: 'smirk', at: headW(you) }); tableAt(t); dinersAt(t); },
   };
 
@@ -1143,51 +1161,53 @@ export async function build(ctx) {
     if (o.dir !== false) { capOn(true); guy(dir, t, 'street', -0.2, 1.6, { yaw: yawTo(-0.2, 1.6, -4.0, -1.0), pose: 'idle', expr: 'smirk', at, mouth: 0, react: o.wave ? [[o.wave + 0.1, 'clap', { k: 0.8, dur: 1.0 }]] : null }); inHand(dir, 1, T.roll, { rot: [PI / 2, 0, 0] }); }
   };
 
-  // yes! (22.91 - 24.39): whip; the night street, the crane coming down: you, now in the machine's olive coat, step down from
+  // yes! (22.51 - 23.99): whip; the night street, the crane coming down: you, now in the machine's olive coat, step down from
   // the wardrobe van and wave at the crew; the chip «RODAJE · LOS ÁNGELES · 1984»
-  const exitVan = (t) => walkPath(t, [[23.2, VAN_DOOR[0], -2.45], [23.56, VAN_DOOR[0], -1.6], [24.4, -3.95, -1.0]], { scale: YS, face: [2, 3] });
+  const exitVan = (t) => walkPath(t, [[22.8, VAN_DOOR[0], -2.45], [23.16, VAN_DOOR[0], -1.6], [24.0, -3.95, -1.0]], { scale: YS, face: [2, 3] });
   shots.yes = { set: 'street', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(mach),
-    cam: cam((c) => { const t = c.t, u = sstep(22.91, 24.39, t); return { pos: W3('street', lerp(-2.2, -2.75, u), lerp(3.7, 1.95, u), lerp(2.8, 2.2, u)), look: W3('street', lerp(-4.5, -4.1, u), 1.5, lerp(-1.7, -1.3, u)), fov: lerp(44, 42, u), roll: lerp(0.05, 0.0, u) }; }),
-    act: (c) => { const t = c.t, w = exitVan(t), wv = pulse(t, 23.7, 24.39, 0.15), step = t < 23.42 ? 0.42 : 0.42 * (1 - sstep(23.42, 23.56, t));
-      S.vanDoor.position.x = 0.7 - 1.05 * sstep(23.1, 23.26, t); eyeOn(0); if (t > 23.26 && t < 23.4) c.shake = 0.003;
-      guy(mach, t, 'street', null, null, { walk: w, y: step, expr: 'happy', mouth: t > 23.8 ? 'babble' : 0, at: t > 23.7 ? W3('street', -3.5, 1.5, -2.45) : W3('street', -4.0, 1.4, 1.0) });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: W3('street', lerp(-2.2, -2.75, u), lerp(3.7, 1.95, u), lerp(2.8, 2.2, u)), look: W3('street', lerp(-4.5, -4.1, u), 1.5, lerp(-1.7, -1.3, u)), fov: lerp(44, 42, u), roll: lerp(0.05, 0.0, u) }; }),
+    act: (c) => { const t = c.t, VD1 = c.mark('van', 22.86), w = exitVan(t), wv = pulse(t, 23.3, 23.99, 0.15), step = t < 23.02 ? 0.42 : 0.42 * (1 - sstep(23.02, 23.16, t));
+      S.vanDoor.position.x = 0.7 - 1.05 * sstep(VD1 - 0.16, VD1, t); eyeOn(0); if (t > VD1 && t < VD1 + 0.14) c.shake = 0.003;
+      guy(mach, t, 'street', null, null, { walk: w, y: step, expr: 'happy', mouth: t > 23.4 ? 'babble' : 0, at: t > 23.3 ? W3('street', -3.5, 1.5, -2.45) : W3('street', -4.0, 1.4, 1.0) });
       waveArm(mach, -1, t, wv, 1);
       const at = headW(mach);
-      guy(c1, t, 'street', -5.2, -2.5, { yaw: yawTo(-5.2, -2.5, -4.2, -1.2), pose: 'idle', expr: 'happy', at, mouth: 0, react: [[23.8, 'cheer', { dur: 1.0 }]] }); inHand(c1, 1, WK[0]);
+      guy(c1, t, 'street', -5.2, -2.5, { yaw: yawTo(-5.2, -2.5, -4.2, -1.2), pose: 'idle', expr: 'happy', at, mouth: 0, react: [[23.4, 'cheer', { dur: 1.0 }]] }); inHand(c1, 1, WK[0]);
       guy(c3, t, 'street', -3.1, -3.0, { yaw: yawTo(-3.1, -3.0, -4.2, -1.2), pose: 'idle', expr: 'happy', at, mouth: 'babble' });
-      guy(scr, t, 'street', -5.25, -2.1, { yaw: yawTo(-5.25, -2.1, -4.2, -1.0), pose: 'idle', expr: 'happy', at, mouth: 0, react: [[23.9, 'clap', { dur: 0.6 }]] });
-      capOn(true); guy(dir, t, 'street', -3.85, -2.6, { yaw: yawTo(-3.85, -2.6, -4.3, -1.3), pose: 'idle', expr: 'smirk', at, mouth: 0, react: [[23.75, 'nod', {}]] }); inHand(dir, -1, T.roll, { rot: [PI / 2, 0, 0] });
-      rainAt(t, W3('street', -3.6, 1.6, 0.4), { n: 26, sx: 4, sz: 3 }); S.arm.rotation.z = lerp(0.45, 0.1, sstep(22.91, 24.39, t)); },
+      guy(scr, t, 'street', -5.25, -2.1, { yaw: yawTo(-5.25, -2.1, -4.2, -1.0), pose: 'idle', expr: 'happy', at, mouth: 0, react: [[23.5, 'clap', { dur: 0.6 }]] });
+      capOn(true); guy(dir, t, 'street', -3.85, -2.6, { yaw: yawTo(-3.85, -2.6, -4.3, -1.3), pose: 'idle', expr: 'smirk', at, mouth: 0, react: [[23.35, 'nod', {}]] }); inHand(dir, -1, T.roll, { rot: [PI / 2, 0, 0] });
+      rainAt(t, W3('street', -3.6, 1.6, 0.4), { n: 26, sx: 4, sz: 3 }); S.arm.rotation.z = lerp(0.45, 0.1, smooth(c.u)); },
   };
 
-  // mute (24.39 - 26.43): in your chair «LA MÁQUINA»: you flip through your part... and turn it to us: blank pages; a sad face,
+  // mute (23.99 - 25.88): from low on the left: in your chair «LA MÁQUINA»: you flip through your part... and turn it to us: blank pages; a sad face,
   // and you turn the stack over and shake it, just in case
   const CH0 = (x = 0, y = 0, z = 0) => W3('street', S.chairP[0] + x, y, S.chairP[1] + z);
   const machChair = (t, g = {}) => guy(mach, t, 'street', S.chairP[0], S.chairP[1] + 0.06, Object.assign({ y: seatY(mach, 0.53), sit: 1, yaw: 0, pose: 'idle', expr: 'neutral', mouth: 0 }, g));
+  const MUTE_FL = we('habla') + 0.04;
   const scriptIn = (t, k, flip) => { const q = front(mach, 0.5, 0, -0.62).add(V(0, 0.03 * Math.sin(t * 2.1), 0)), r = rightOf(mach.root);
     S.script.visible = true; S.script.position.copy(q); S.script.rotation.set(0, mach.root.rotation.y, 0); S.script.rotateX(lerp(-0.4, PI / 2 - 0.2, k));
-    if (flip > 0) { S.script.rotateZ(PI * flip); S.script.position.y += 0.08 * Math.sin(PI * flip) + 0.025 * Math.sin(t * 40) * pulse(t, 26.07, 26.43, 0.05); }
+    if (flip > 0) { S.script.rotateZ(PI * flip); S.script.position.y += 0.08 * Math.sin(PI * flip) + 0.025 * Math.sin(t * 40) * pulse(t, MUTE_FL, MUTE_FL + 0.21, 0.05); }
     reach(mach, -1, q.clone().addScaledVector(r, 0.13), {}); reach(mach, 1, q.clone().addScaledVector(r, -0.13), {}); };
   shots.mute = { set: 'street', dof: 'auto', hand: 'operator', cap: 0.88, focus: () => headW(mach),
-    cam: cam((c) => { const t = c.t, u = sstep(24.39, 26.43, t); return { pos: CH0(lerp(0.6, 0.5, u), lerp(1.66, 1.64, u), lerp(2.8, 2.55, u)), look: CH0(0, lerp(1.38, 1.36, u), 0.2), fov: lerp(42, 40, u), roll: -0.02 }; }),
-    act: (c) => { const t = c.t, show = sstep(24.85, 25.15, t), flip = sstep(25.85, 26.07, t);
-      machChair(t, { expr: t > 25.3 ? 'sad' : 'neutral', at: show > 0.5 && t < 25.85 ? 'cam' : S.script.position, headPitch: show > 0.5 ? 0 : 0.14, browLift: t > 25.2 ? 7 : 0, react: [[26.07, 'shake', {}]] });
-      S.pages.forEach((p, i) => { const t0 = 24.44 + i * 0.14; p.rotation.z = PI * sstep(t0, t0 + 0.12, t); });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); return { pos: CH0(lerp(-1.0, -0.85, u), lerp(1.2, 1.24, u), lerp(2.3, 2.1, u)), look: CH0(0.05, lerp(1.4, 1.38, u), 0.2), fov: lerp(40, 38, u), roll: 0.02 }; }),
+    act: (c) => { const t = c.t, PG = c.mark('pages', ws('aunque') + 0.05), FL = c.mark('flop', we('habla') + 0.04), show = sstep(24.45, 24.75, t), flip = sstep(FL - 0.22, FL, t);
+      machChair(t, { expr: t > 24.9 ? 'sad' : 'neutral', at: show > 0.5 && t < FL - 0.22 ? 'cam' : S.script.position, headPitch: show > 0.5 ? 0 : 0.14, browLift: t > 24.8 ? 7 : 0, react: [[FL, 'shake', {}]] });
+      S.pages.forEach((p, i) => { const t0 = PG + i * 0.14; p.rotation.z = PI * sstep(t0, t0 + 0.12, t); });
       scriptIn(t, show, flip);
-      if (t > 25.72 && t < 26.4) spr('q', headW(mach).add(V(0.5, 0.55, 0.2)), 0.26 * popK(t, 25.72, 0.2), { top: true });
+      if (t > 25.32 && t < 25.93) spr('q', headW(mach).add(V(0.5, 0.55, 0.2)), 0.26 * popK(t, 25.32, 0.2), { top: true });
       // the catering behind: a crew member pours coffee, another one eats a doughnut
       guy(c4, t, 'street', S.chairP[0] + 1.6, S.chairP[1] - 1.3, { yaw: 0.6, pose: 'idle', expr: 'neutral', mouth: 'babble', at: CH0(2.3, 1.5, -0.4) });
       guy(c1, t, 'street', S.chairP[0] + 2.3, S.chairP[1] - 0.5, { yaw: -2.0, pose: 'talk', expr: 'happy', mouth: 'babble', at: headW(c4) });
       rainAt(t, CH0(0.3, 1.6, 2.4), { n: 10, sx: 2.5, sz: 1.2 }); },
   };
 
-  // lines (26.43 - 29.12): the script supervisor beside your chair holds up her notebook and counts your lines in tally marks...
+  // lines^ (25.88 - 28.65): a push-through from the chair; the script supervisor beside your chair holds up her notebook and counts your lines in tally marks...
   // she runs out at once; you raise your eyebrows and shrug
-  const TALLY_T = [26.45, 26.58, 26.71, 26.84, 26.97], TALLY_X = 27.1, TALLY_END = 27.66;
+  const TALLY_T = [0, 1, 2, 3, 4].map((k) => ws('menos') + 0.02 + 0.13 * k), TALLY_X = ws('menos') + 0.67, TALLY_END = we('frases') + 0.03;
   shots.lines = { set: 'street', dof: 'auto', hand: 0.003, cap: 0.88, focus: () => (NOW < TALLY_END ? S.tallyBook.position : headW(mach)),
-    cam: cam((c) => { const t = c.t, u = sstep(26.43, 29.12, t), up = sstep(27.6, 28.1, t); return { pos: CH0(lerp(0.05, 0.08, u), lerp(1.42, 1.45, u), lerp(3.0, 2.75, u)), look: CH0(0.08, lerp(1.3, 1.42, up), 0.3), fov: lerp(40, 37, u), roll: 0.015 }; }),
-    act: (c) => { const t = c.t, n = TALLY_T.filter((x) => t >= x + 0.06).length, xk = sstep(TALLY_X - 0.06, TALLY_X + 0.02, t), done = t > TALLY_END;
-      machChair(t, { expr: done ? 'shock' : 'neutral', at: done ? 'cam' : S.tallyBook.position, headPitch: done ? 0 : 0.18, browLift: done ? 13 : t > 27.15 ? 8 : 0, react: done ? [[TALLY_END + 0.04, 'take', { pose: 'shrug', dur: 0.9 }]] : null });
+    cam: cam((c) => { const t = c.t, u = smooth(c.u), up = sstep(TALLY_END - 0.06, TALLY_END + 0.5, t); return { pos: CH0(lerp(0.05, 0.08, up), lerp(1.43, 1.48, up), lerp(2.35 - 0.12 * u, 2.7, up)), look: CH0(0.08, lerp(1.32, 1.42, up), lerp(0.4, 0.3, up)), fov: lerp(38, 37, up), roll: 0.015 }; }),
+    act: (c) => { TALLY_T.forEach((x) => c.mark('tally', x)); c.mark('tallyx', TALLY_X); c.mark('bell', TALLY_END);
+      const t = c.t, n = TALLY_T.filter((x) => t >= x + 0.06).length, xk = sstep(TALLY_X - 0.06, TALLY_X + 0.02, t), done = t > TALLY_END;
+      machChair(t, { expr: done ? 'shock' : 'neutral', at: done ? 'cam' : S.tallyBook.position, headPitch: done ? 0 : 0.18, browLift: done ? 13 : t > TALLY_X + 0.05 ? 8 : 0, react: done ? [[TALLY_END + 0.04, 'take', { pose: 'shrug', dur: 0.9 }]] : null });
       if (!done) crossArms(mach, 1);
       const NB = CH0(0.12, 1.2, 0.62), sp = [0.62, 0.7];
       guy(scr, t, 'street', S.chairP[0] + sp[0], S.chairP[1] + sp[1], { yaw: yawTo(sp[0], sp[1], 0, 0.06), pose: 'idle', expr: done ? 'shock' : 'neutral', at: done ? headW(mach) : NB, mouth: done ? 0.3 : 0, headPitch: done ? 0 : 0.2, react: done ? [[TALLY_END + 0.1, 'take', { pose: 'shrug', dur: 0.8 }]] : null });
@@ -1199,7 +1219,7 @@ export async function build(ctx) {
         else if (t < TALLY_X + 0.02) { cx = 80 + 250 * xk; cy = 225 - 150 * xk; } else { cx = 330; cy = 75 - 40 * sstep(TALLY_X + 0.02, TALLY_END, t); }
         const P = S.tallyBook.localToWorld(V(-0.145 + 0.29 * cx / 400, 0.03, -(0.11 - 0.22 * cy / 300)));
         reach(scr, 1, P.clone().add(V(0.02, -0.03, 0.05)), {}); R.pencil.visible = true; R.pencil.position.copy(P).add(V(0.01, 0.05, 0.03)); R.pencil.rotation.set(0.3, 0, -0.5); }
-      if (done && t < 28.4) spr('excl', headW(mach).add(V(0.45, 0.6, 0.1)), 0.25 * popK(t, TALLY_END + 0.02, 0.2), { top: true });
+      if (done && t < TALLY_END + 0.74) spr('excl', headW(mach).add(V(0.45, 0.6, 0.1)), 0.25 * popK(t, TALLY_END + 0.02, 0.2), { top: true });
       if (t > TALLY_END && t < TALLY_END + 0.5) sparkle(c, S.tallyBook.position.clone().add(V(0.12, 0.18, 0.05)), TALLY_END, { n: 6, r: 0.2, s: 0.08, top: true });
       guy(c4, t, 'street', S.chairP[0] + 1.6, S.chairP[1] - 1.3, { yaw: 0.6, pose: 'idle', expr: 'neutral', mouth: 'babble', at: CH0(2.3, 1.5, -0.4) });
       guy(c1, t, 'street', S.chairP[0] + 2.3, S.chairP[1] - 0.5, { yaw: -2.0, pose: 'talk', expr: 'happy', mouth: 'babble', at: headW(c4) }); },
@@ -1227,33 +1247,34 @@ export async function build(ctx) {
     T.monTex.draw('m', (c, W, H) => { c.fillStyle = '#2a3a4a'; c.fillRect(0, 0, W, H); actorArt(c, W * 0.5, H * 0.62, H * 0.3, { look: 'machine', eye: 1, smile: 0 }); scan(c, W, H, 0.14, 3); });
   };
 
-  // sound! (29.12 - 30.80): whip; behind the film camera: the set, the lamps, the boom over your head; you rehearse your line
-  // and it comes out crooked: the wonky bubble on «acento» (29.96)
+  // sound! (28.65 - 30.33): whip; behind the film camera: the set, the lamps, the boom over your head; you rehearse your line
+  // and it comes out crooked: the wonky bubble on «acento» (29.49)
   shots.sound = { set: 'stage', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => MH,
-    cam: cam((c) => { const u = sstep(29.12, 30.8, c.t); return { pos: TS(lerp(1.25, 1.2, u), lerp(1.82, 1.8, u), lerp(-5.0, -4.6, u)), look: TS(0.45, 1.72, 0.5), fov: lerp(30, 28, u), roll: 0.01 }; }),
-    act: (c) => { const t = c.t, say = t > 29.9 && t < 30.75, rd = t < 29.85, hl = sstep(29.4, 29.6, t);
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(1.25, 1.2, u), lerp(1.82, 1.8, u), lerp(-5.0, -4.6, u)), look: TS(0.45, 1.72, 0.5), fov: lerp(30, 28, u), roll: 0.01 }; }),
+    act: (c) => { const t = c.t, HL = c.mark('hl', 28.93), say = t > 29.43 && t < 30.28, rd = t < 29.38, hl = sstep(HL, HL + 0.2, t);
       machSet(t, { pose: rd ? 'idle' : 'stiff', expr: say ? 'smirk' : 'neutral', mouth: say ? 'babble' : 0, at: rd ? T.myScript.position : 'cam', headPitch: rd ? 0.12 : -0.03 });
       // your part: held up in front of the chest, the line highlighted in yellow on «Y una de ellas»
-      { const up = 1 - sstep(29.8, 30.1, t), Q = front(mach, 0.5, 0.05, lerp(-0.85, -0.42, up)); blendReach(mach, -1, Q.clone().addScaledVector(rightOf(mach.root), -0.1).add(V(0, -0.1, 0)), 1, {});
+      { const up = 1 - sstep(29.33, 29.63, t), Q = front(mach, 0.5, 0.05, lerp(-0.85, -0.42, up)); blendReach(mach, -1, Q.clone().addScaledVector(rightOf(mach.root), -0.1).add(V(0, -0.1, 0)), 1, {});
         T.myScript.visible = true; T.myScript.position.copy(Q); T.myScript.lookAt(shots.sound.cam(c).pos); T.myScript.rotateZ(0.08 * Math.sin(t * 2)); T.myScript.rotateX(-0.25); T.myD.draw(`h${q20(hl)}`, T.myDraw(hl));
-        if (t > 29.6 && t < 29.95) sparkle(c, T.myScript.position.clone().add(V(0, 0.06, -0.06)), 29.6, { n: 6, r: 0.15, s: 0.07, top: true }); }
-      if (say) spr('x', MH.clone().add(V(0.3, 0.55, -0.25)), 0.27 * popK(t, 29.96, 0.2), { map: BUB.wonky, sx: 2.3, top: true, rot: 0.04 * Math.sin(t * 9) });
-      sargeAt(t, { expr: t > 30.1 ? 'bored' : 'neutral' }); boomAt(t, { expr: t > 30.1 ? 'tired' : 'neutral' }); crewSet(t);
+        if (t > HL + 0.2 && t < HL + 0.55) sparkle(c, T.myScript.position.clone().add(V(0, 0.06, -0.06)), HL + 0.2, { n: 6, r: 0.15, s: 0.07, top: true }); }
+      if (say) spr('x', MH.clone().add(V(0.3, 0.55, -0.25)), 0.27 * popK(t, 29.49, 0.2), { map: BUB.wonky, sx: 2.3, top: true, rot: 0.04 * Math.sin(t * 9) });
+      sargeAt(t, { expr: t > 29.63 ? 'bored' : 'neutral' }); boomAt(t, { expr: t > 29.63 ? 'tired' : 'neutral' }); crewSet(t);
       guy(c1, t, 'stage', 2.8, -2.0, { yaw: yawTo(2.8, -2.0, T.you[0], T.you[1]), pose: 'idle', expr: 'neutral', mouth: 0, at: MH }); holdIn(c1, T.slate, -1, { f: 0.3, r: 0.22, dy: -0.9 }); },
   };
 
-  // sound2 (30.80 - 33.73): close: you wrinkle your nose at your own voice («te suena fatal»), try again on «I'll be back»
-  // (32.36) and it comes out crooked again; cut (32.95): the boom operator pulls one cup of his headphones away: «¡UF!»
-  const SND_CUT = 33.36;
+  // sound2 (30.33 - 32.89): close: you wrinkle your nose at your own voice («te suena fatal»), try again on «I'll be back»
+  // (31.48) and it comes out crooked again; cut (SND_CUT, right after «back»): the boom operator pulls one cup of his
+  // headphones away: «¡UF!»
+  const SND_CUT = we('back', 30) + 0.04;
   shots.sound2 = { set: 'stage', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => (NOW < SND_CUT ? MH : headW(snd)),
     cam: cam((c) => { const t = c.t;
-      if (t < SND_CUT) { const u = sstep(30.8, SND_CUT, t); return { pos: TS(lerp(1.5, 1.42, u), lerp(1.85, 1.83, u), lerp(-1.85, -1.7, u)), look: TS(0.42, 1.72, 0.6), fov: lerp(42, 40, u), roll: -0.02 }; }
-      const u = sstep(SND_CUT, 33.73, t); return { pos: TS(lerp(2.75, 2.72, u), 1.5, lerp(1.8, 1.62, u)), look: TS(2.12, 1.22, -0.75), fov: 44, roll: 0.03 }; }, [SND_CUT]),
-    act: (c) => { const t = c.t, scr2 = t > 30.85 && t < 31.6, say = t > 32.3 && t < 33.2, pull = sstep(SND_CUT + 0.05, SND_CUT + 0.3, t);
-      machSet(t, { pose: 'idle', expr: scr2 ? 'angry' : say ? 'smirk' : 'neutral', mouth: say ? 'babble' : 0, at: t < 32.2 ? TS(1.6, 1.4, -1.2) : 'cam', headPitch: scr2 ? 0.05 : -0.03, react: [[31.0, 'shake', {}]] });
-      fx(mach, { scrunch: scr2 ? 1 : 0 }); if (scr2) chin(mach, sstep(30.85, 31.05, t) * (1 - sstep(31.4, 31.6, t)), -1);
-      if (say) spr('x', MH.clone().add(V(-0.02, 0.43, -0.3)), 0.2 * popK(t, 32.36, 0.2), { map: BUB.wonky, sx: 2.3, top: true, rot: -0.05 + 0.05 * Math.sin(t * 11) });
-      if (t > 31.32 && t < 31.95) spr('hmm', headW(mach).add(V(-0.3, 0.55, -0.15)), 0.3 * popK(t, 31.32, 0.2), { top: true });
+      if (t < SND_CUT) { const u = sstep(30.33, SND_CUT, t); return { pos: TS(lerp(1.5, 1.42, u), lerp(1.85, 1.83, u), lerp(-1.85, -1.7, u)), look: TS(0.42, 1.72, 0.6), fov: lerp(42, 40, u), roll: -0.02 }; }
+      const u = sstep(SND_CUT, 32.89, t); return { pos: TS(lerp(2.75, 2.72, u), 1.5, lerp(1.8, 1.62, u)), look: TS(2.12, 1.22, -0.75), fov: 44, roll: 0.03 }; }, [SND_CUT]),
+    act: (c) => { const t = c.t, FT = c.mark('fatal', ws('fatal')), EAR = c.mark('ear', SND_CUT), scr2 = t > 30.38 && t < 31.13, say = t > 31.46 && t < 32.36, pull = sstep(EAR + 0.05, EAR + 0.3, t);
+      machSet(t, { pose: 'idle', expr: scr2 ? 'angry' : say ? 'smirk' : 'neutral', mouth: say ? 'babble' : 0, at: t < 31.36 ? TS(1.6, 1.4, -1.2) : 'cam', headPitch: scr2 ? 0.05 : -0.03, react: [[30.53, 'shake', {}]] });
+      fx(mach, { scrunch: scr2 ? 1 : 0 }); if (scr2) chin(mach, sstep(30.38, 30.58, t) * (1 - sstep(30.93, 31.13, t)), -1);
+      if (say) spr('x', MH.clone().add(V(-0.02, 0.43, -0.3)), 0.2 * popK(t, 31.48, 0.2), { map: BUB.wonky, sx: 2.3, top: true, rot: -0.05 + 0.05 * Math.sin(t * 11) });
+      if (t > FT && t < FT + 0.51) spr('hmm', headW(mach).add(V(-0.3, 0.55, -0.15)), 0.3 * popK(t, FT, 0.2), { top: true });
       sargeAt(t, { expr: 'bored' });
       boomAt(t, { expr: t > SND_CUT ? 'angry' : 'neutral', g: t > SND_CUT ? { react: [[SND_CUT + 0.05, 'wince', { dur: 0.8, side: -1 }]], yaw: yawTo(2.05, -0.75, 2.6, 1.3) - 0.3, browLift: -6 } : {}, free: t > SND_CUT ? 1 : 0, at: t > SND_CUT ? 'cam' : MH, mic: t > SND_CUT ? TS(-0.2, 0.72 + 0.02 * Math.sin(t * 3), 0.6) : null, drop: t > SND_CUT ? 0.55 : 0.35 });
       if (t > SND_CUT) { SND.cup.position.set(0.47 + 0.18 * pull, 0.16 * pull, 0.12 * pull); SND.cup.updateMatrixWorld(true); blendReach(snd, 1, SND.cup.getWorldPosition(V()), sstep(SND_CUT, SND_CUT + 0.12, t), {});
@@ -1262,99 +1283,101 @@ export async function build(ctx) {
       crewSet(t); },
   };
 
-  // will (33.73 - 35.57): low angle: you want it «more machine»: two head snaps, stiff arms, the turquoise eye flickers on
-  // with a «bip» on «máquina» (34.37); the sergeant raises an eyebrow
+  // will (32.89 - 34.46): low angle: you want it «more machine»: two head snaps, stiff arms, the turquoise eye flickers on
+  // with a «bip» on «máquina» (33.53); the sergeant raises an eyebrow
   shots.will = { set: 'stage', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => MH,
-    cam: cam((c) => { const u = sstep(33.73, 35.57, c.t); return { pos: TS(lerp(1.55, 1.4, u), lerp(1.3, 1.36, u), lerp(-1.55, -1.4, u)), look: TS(0.58, 1.86, 0.69), fov: lerp(42, 39, u), roll: lerp(-0.05, -0.02, u) }; }),
-    act: (c) => { const t = c.t, s1 = snap(t, 33.8), s2 = snap(t, 34.2), s3 = snap(t, 34.62), s4 = snap(t, 35.4), e = eyeAt(t, 34.2);
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(1.55, 1.4, u), lerp(1.3, 1.36, u), lerp(-1.55, -1.4, u)), look: TS(0.58, 1.86, 0.69), fov: lerp(42, 39, u), roll: lerp(-0.05, -0.02, u) }; }),
+    act: (c) => { const t = c.t, ST = [c.t - c.s + 0.07, 33.36, 33.78].map((x) => c.mark('stiff', x)), s1 = snap(t, ST[0]), s2 = snap(t, ST[1]), s3 = snap(t, ST[2]), s4 = snap(t, WORDS[0]), e = eyeAt(t, ST[1]);
+      c.keep(mach);
       machSet(t, { pose: 'stiff', expr: 'neutral', mouth: 0, at: 'cam', headYaw: 0.4 * s1 - 0.75 * s2 + 0.35 * s3 + 0.3 * s4, headPitch: -0.05, blink: 0, look: [0, 0], browLift: -4 });
-      eyeOn(e); if (t > 34.2 && t < 34.8) spr('bip', headW(mach).add(V(0.45, 0.5, -0.3)), 0.22 * popK(t, 34.2, 0.18), { top: true });
-      if (t > 35.5) sparkle(c, eyeW(), 35.5, { n: 6, r: 0.18, s: 0.08, add: true, top: true });
+      eyeOn(e); if (t > ST[1] && t < ST[1] + 0.6) spr('bip', headW(mach).add(V(0.45, 0.5, -0.3)), 0.22 * popK(t, ST[1], 0.18), { top: true });
+      if (t > WORDS[0] + 0.09) sparkle(c, eyeW(), WORDS[0] + 0.09, { n: 6, r: 0.18, s: 0.08, add: true, top: true });
       // the robot arms: the forearms snap up and down with the head
       for (const s of [-1, 1]) { const k = s < 0 ? s1 * (1 - s3) : s2 * (1 - s3); blendReach(mach, s, front(mach, 0.42, (s < 0 ? 1 : -1) * 0.42, -0.7), 0.6 * k, {}); }
-      sargeAt(t, { expr: t > 34.25 ? 'shock' : 'neutral', browLift: t > 34.25 ? 9 : 0, react: [[34.25, 'flinch', {}]] }); boomAt(t); },
+      sargeAt(t, { expr: t > 33.41 ? 'shock' : 'neutral', browLift: t > 33.41 ? 9 : 0, react: [[33.41, 'flinch', {}]] }); boomAt(t); },
   };
 
-  // will2 (35.57 - 37.81): the «will» card at the top; close, frontal: «I...» «will...» «be» «back»: a head snap and a flash
-  // of the eye on every word
-  const WORDS = [35.4, 36.0, 36.72, 36.92];
+  // will2 (34.46 - 36.7): the «will» card at the top; close, frontal: «I...» «will...» «be» «back»: a head snap and a flash
+  // of the eye on every word, as the voice really says it (onset(): the aligned «will» and «back» start 0.2-0.3 s late)
+  const WORDS = ['I', 'will', 'be', 'back'].map((w) => onset(ws(w, cueT('will2') - 0.2)) - 0.1);
   shots.will2 = { set: 'stage', dof: 'auto', hand: 0.002, cap: 0.8, focus: () => MH,
-    cam: cam((c) => { const t = c.t, u = sstep(35.57, 37.81, t); let k = 0; for (const w of WORDS) k += 0.25 * snap(t, w, 0.06); return { pos: TS(lerp(0.3, 0.34, k), 1.78, lerp(-3.1, -2.75, k)), look: TS(0.45, lerp(1.88, 1.9, u), 0.62), fov: 38, roll: 0 }; }),
+    cam: cam((c) => { const t = c.t, u = smooth(c.u); let k = 0; for (const w of WORDS) k += 0.25 * snap(t, w, 0.06); return { pos: TS(lerp(0.3, 0.34, k), 1.78, lerp(-3.1, -2.75, k)), look: TS(0.45, lerp(1.88, 1.9, u), 0.62), fov: 38, roll: 0 }; }),
     act: (c) => { const t = c.t, yw = [0.0, 0.3, -0.3, 0.0, 0.0]; let hy = 0, hp = 0, e = 0.25;
+      WORDS.forEach((w) => c.mark('beep', w + 0.1)); c.keep(mach);
       WORDS.forEach((w, i) => { const s = snap(t, w); hy += (yw[i + 1] - yw[i]) * s; if (i === 3) hp += 0.12 * s; const a = t - w - 0.1; if (a > 0 && a < 0.2) e = Math.max(e, 1 - a / 0.2 * 0.5); });
       machSet(t, { pose: 'stiff', expr: 'neutral', mouth: 'voice', at: 'cam', headYaw: hy, headPitch: -0.04 + hp, blink: 0, look: [0, 0] });
       eyeOn(e); WORDS.forEach((w) => { if (t > w + 0.1 && t < w + 0.3) sparkle(c, eyeW(), w + 0.1, { n: 6, r: 0.16, s: 0.07, add: true, top: true, dur: 0.2 }); });
       sargeAt(t, { expr: 'shock' }); boomAt(t); },
   };
 
-  // fight! (37.81 - 39.35): whip; the director storms around the end of the counter and plants himself right in front of you
+  // fight! (36.7 - 38.2): whip; the director storms around the end of the counter and plants himself right in front of you
   // (you step back): he is small, he goes up on tiptoe
   const DP = [0.8, 0.45], YB = [0.4, 1.35];
-  const LAND = 37.77;
-  const dirRun = (t) => walkPath(t, [[37.35, -2.35, -0.75], [37.5, -2.25, 0.45], [LAND, DP[0], DP[1]]], { scale: 0.93, face: [1.6, 2] });
-  const fightPair = (t, g = {}, d = {}) => { const back = sstep(37.82, 38.15, t), y = lerp(T.you[1], YB[1], back);
-    machSet(t, Object.assign({ yaw: PI, at: TS(DP[0], 1.45, DP[1]), expr: t > 37.85 ? 'shock' : 'neutral', browLift: t > 37.85 ? 10 : 0 }, g)); mach.root.position.z = O.stage.z + y;
+  const LAND = cueT('fight') - 0.04, DRY1 = we('planta') + 0.14, DRY2 = we('guionista') + 0.04, MARKER = ws('cómo') - 0.04;
+  const dirRun = (t) => walkPath(t, [[36.28, -2.35, -0.75], [36.43, -2.25, 0.45], [LAND, DP[0], DP[1]]], { scale: 0.93, face: [1.6, 2] });
+  const fightPair = (t, g = {}, d = {}) => { const back = sstep(36.75, 37.08, t), y = lerp(T.you[1], YB[1], back);
+    machSet(t, Object.assign({ yaw: PI, at: TS(DP[0], 1.45, DP[1]), expr: t > 36.78 ? 'shock' : 'neutral', browLift: t > 36.78 ? 10 : 0 }, g)); mach.root.position.z = O.stage.z + y;
     return back; };
   shots.fight = { set: 'stage', dof: 'auto', hand: 'operator', cap: 0.72, focus: () => headW(mach),
-    cam: cam((c) => { const u = sstep(37.81, 39.35, c.t); return { pos: TS(lerp(3.8, 3.6, u), lerp(1.5, 1.4, u), lerp(0.1, 0.3, u)), look: TS(0.62, lerp(1.66, 1.72, u), lerp(0.85, 0.9, u)), fov: lerp(54, 50, u), roll: lerp(0.03, 0.01, u) }; }),
-    act: (c) => { const t = c.t, w = dirRun(t), tip = sstep(38.85, 39.05, t);
-      fightPair(t, { react: [[37.82, 'take', { pose: 'open', dur: 0.8 }]] });
-      capOn(true); guy(dir, t, 'stage', null, null, { walk: w, y: 0.07 * tip, expr: 'angry', mouth: 0, at: headW(mach).add(V(0.5, 0, 0)), lean: -0.04 * tip, headPitch: -0.25 * tip, react: [[38.9, 'fist', { dur: 0.5 }]] });
-      if (t < 38.1) c.shake = 0.006 * (1 - sstep(37.81, 38.1, t));
-      if (t < 38.5) puff(t, TS(DP[0], 0.08, DP[1]), LAND, { kind: 'dust', n: 8, r: 0.35, s: 0.36, up: 0.12, dur: 0.6 });
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(3.8, 3.6, u), lerp(1.5, 1.4, u), lerp(0.1, 0.3, u)), look: TS(0.62, lerp(1.66, 1.72, u), lerp(0.85, 0.9, u)), fov: lerp(54, 50, u), roll: lerp(0.03, 0.01, u) }; }),
+    act: (c) => { const t = c.t, w = dirRun(t), tip = sstep(c.mark('dry1', DRY1) - 0.1, DRY1 + 0.03, t); c.mark('slam', LAND);
+      fightPair(t, { react: [[36.75, 'take', { pose: 'open', dur: 0.8 }]] });
+      capOn(true); guy(dir, t, 'stage', null, null, { walk: w, y: 0.07 * tip, expr: 'angry', mouth: 0, at: headW(mach).add(V(0.5, 0, 0)), lean: -0.04 * tip, headPitch: -0.25 * tip, react: [[DRY1 - 0.05, 'fist', { dur: 0.5 }]] });
+      if (t < 37.03) c.shake = 0.006 * (1 - sstep(36.7, 37.03, t));
+      if (t < 37.43) puff(t, TS(DP[0], 0.08, DP[1]), LAND, { kind: 'dust', n: 8, r: 0.35, s: 0.36, up: 0.12, dur: 0.6 });
       sargeAt(t, { expr: 'shock', at: headW(dir) }); boomAt(t, { at: headW(dir) }); },
   };
 
-  // fight2 (39.35 - 40.86): the profile: on tiptoe, his finger up at your nose: «¿Ahora eres tú el guionista?»
+  // fight2 (38.2 - 39.63): the profile: on tiptoe, his finger up at your nose: «¿Ahora eres tú el guionista?»
   shots.fight2 = { set: 'stage', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(dir),
-    cam: cam((c) => { const u = sstep(39.35, 40.86, c.t); return { pos: TS(lerp(3.45, 3.35, u), 1.55, lerp(2.3, 2.2, u)), look: TS(0.58, 1.6, 0.92), fov: lerp(56, 53, u), roll: 0 }; }),
-    act: (c) => { const t = c.t, pt = pulse(t, 39.4, 40.8, 0.15), poke = 0.04 * Math.max(0, Math.sin((t - 39.4) * 13)) * pt;
-      fightPair(t, { lean: -0.12, expr: 'shock', browLift: 10, headPitch: 0.06, react: [[40.53, 'shake', { dur: 0.35 }]] });
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(3.45, 3.35, u), 1.55, lerp(2.3, 2.2, u)), look: TS(0.58, 1.6, 0.92), fov: lerp(56, 53, u), roll: 0 }; }),
+    act: (c) => { const t = c.t, pt = pulse(t, 38.25, 39.65, 0.15), poke = 0.04 * Math.max(0, Math.sin((t - 38.25) * 13)) * pt;
+      fightPair(t, { lean: -0.12, expr: 'shock', browLift: 10, headPitch: 0.06, react: [[c.mark('dry2', DRY2), 'shake', { dur: 0.35 }]] });
       capOn(true); guy(dir, t, 'stage', DP[0], DP[1], { yaw: yawTo(DP[0], DP[1], YB[0], YB[1]) + 0.3, y: 0.08 + 0.01 * Math.sin(t * 6), expr: 'angry', mouth: 'voice', at: headW(mach).add(V(0.45, 0, 0)), lean: 0.1, headPitch: -0.32, talk: 1 });   // cheated 0.3 rad to the lens
       pointAt(dir, -1, headW(mach).add(V(0, -0.1, 0)), pt, { ext: 0.62 + poke }); inHand(dir, 1, T.roll, { rot: [PI / 2, 0, 0] });
-      if (t > 39.4 && t < 40.1) spr('excl', headW(dir).add(V(0.1, 0.6, 0.0)), 0.22 * popK(t, 39.42, 0.2), { top: true }); },
+      if (t > 38.25 && t < 38.95) spr('excl', headW(dir).add(V(0.1, 0.6, 0.0)), 0.22 * popK(t, 38.27, 0.2), { top: true }); },
   };
 
-  // fight3 (40.86 - 42.62): low, behind your shoulder: his face, furious: «¡No me digas cómo tengo que escribir!»; on «escribir»
+  // fight3 (39.63 - 41.47): low, behind your shoulder: his face, furious: «¡No me digas cómo tengo que escribir!»; on «escribir»
   // he slashes the air with his rolled script while the red marker crosses «WILL» out in the card
   shots.fight3 = { set: 'stage', dof: 'auto', hand: 'operator', cap: 0.86, focus: () => headW(dir),
-    cam: cam((c) => { const u = sstep(40.86, 42.62, c.t); return { pos: TS(lerp(0.42, 0.45, u), lerp(2.15, 2.1, u), lerp(1.75, 1.65, u)), look: TS(0.8, lerp(1.2, 1.25, u), 0.45), fov: lerp(50, 46, u), roll: lerp(-0.06, -0.03, u) }; }),
-    act: (c) => { const t = c.t, sl = pulse(t, 40.88, 41.6, 0.1), sw = sstep(40.9, 41.12, t);
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(0.42, 0.45, u), lerp(2.15, 2.1, u), lerp(1.75, 1.65, u)), look: TS(0.8, lerp(1.2, 1.25, u), 0.45), fov: lerp(50, 46, u), roll: lerp(-0.06, -0.03, u) }; }),
+    act: (c) => { const t = c.t, sl = pulse(t, 39.73, 40.45, 0.1), sw = sstep(39.75, 39.97, t); c.mark('shout', c.t - c.s); c.mark('marker', MARKER);
       capOn(true); guy(dir, t, 'stage', DP[0], DP[1], { yaw: yawTo(DP[0], DP[1], YB[0], YB[1]), y: 0.06, expr: 'angry', mouth: 0.8 + 0.2 * Math.abs(Math.sin(t * 9)), at: 'cam', lean: 0.08, talk: 1 });
       const r = rightOf(dir.root), P = headW(dir).addScaledVector(r, lerp(-0.55, 0.45, sw)).add(V(0, lerp(0.4, -0.2, sw), 0)).addScaledVector(fwd(dir.root), 0.35);
       if (sl > 0) blendReach(dir, 1, P, sl, {}); inHand(dir, 1, T.roll, { rot: [PI / 2, 0, 0] });
-      pointAt(dir, -1, TS(0.42, 1.2, 1.7), pulse(t, 40.86, 41.7, 0.1), { ext: 0.62 });
-      if (t > 40.92 && t < 41.2) spr('streak', P.clone(), 0.5, { rot: 1.0, op: 0.7, top: true });
+      pointAt(dir, -1, TS(0.42, 1.2, 1.7), pulse(t, 39.63, 40.55, 0.1), { ext: 0.62 });
+      if (t > 39.77 && t < 40.05) spr('streak', P.clone(), 0.5, { rot: 1.0, op: 0.7, top: true });
       sargeAt(t, { expr: 'shock', at: headW(dir) }); },
   };
 
-  // take! (42.62 - 44.38): over the sergeant's shoulder: the slate «TOMA 3» claps (42.85) and you say it as written: the bubble
-  // «I'LL BE BACK», clean (43.1); you walk out of the shot
+  // take| (41.47 - 43.23): a post passes the lens; over the sergeant's shoulder: the slate «TOMA 3» claps (41.7) and you say it as written: the bubble
+  // «I'LL BE BACK», clean (41.95); you walk out of the shot
   shots.take = { set: 'stage', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => MH,
-    cam: cam((c) => { const u = sstep(42.62, 44.38, c.t), f = sstep(43.75, 44.5, c.t); return { pos: TS(lerp(1.0, 0.85, u), lerp(1.85, 1.82, u), lerp(-2.7, -2.5, u)), look: TS(lerp(lerp(0.4, 0.2, u), 0.55, f), lerp(1.74, 1.62, f), lerp(0.6, 1.2, f)), fov: lerp(38, 40, u), roll: 0 }; }),
-    act: (c) => { const t = c.t, sl = sstep(42.5, 42.6, t) * (1 - sstep(42.95, 43.15, t)), clap = 1 - sstep(42.58, 42.64, t);
-      const w = walkPath(t, [[43.75, T.you[0], T.you[1]], [44.6, 1.05, 1.85]], { scale: YS, face: [1.6, 2.6] });
-      if (t < 43.75) machSet(t, { pose: 'stiff', expr: 'neutral', mouth: t > 43.05 && t < 43.6 ? 'babble' : 0, at: 'cam', blink: 0 });
+    cam: cam((c) => { const u = smooth(c.u), f = sstep(42.6, 43.35, c.t); return { pos: TS(lerp(1.0, 0.85, u), lerp(1.85, 1.82, u), lerp(-2.7, -2.5, u)), look: TS(lerp(lerp(0.4, 0.2, u), 0.55, f), lerp(1.74, 1.62, f), lerp(0.6, 1.2, f)), fov: lerp(38, 40, u), roll: 0 }; }),
+    act: (c) => { const t = c.t, CL = c.mark('clap', c.t - c.s + 0.02), WK0 = c.mark('walk', 42.6), sl = sstep(CL - 0.14, CL - 0.04, t) * (1 - sstep(41.8, 42.0, t)), clap = 1 - sstep(CL - 0.06, CL, t);
+      const w = walkPath(t, [[WK0, T.you[0], T.you[1]], [WK0 + 0.85, 1.05, 1.85]], { scale: YS, face: [1.6, 2.6] });
+      if (t < WK0) machSet(t, { pose: 'stiff', expr: 'neutral', mouth: t > 41.9 && t < 42.45 ? 'babble' : 0, at: 'cam', blink: 0 });
       else guy(mach, t, 'stage', null, null, { walk: w, pose: 'stiff', expr: 'neutral', mouth: 0, blink: 0, at: TS(1.6, 1.8, 2.6) });
-      eyeOn(t > 43.05 && t < 43.7 ? 1 : 0.2);
-      if (t > 43.05 && t < 43.7) spr('x', MH.clone().add(V(-0.38, 0.45, -0.3)), 0.24 * popK(t, 43.08, 0.18), { map: BUB.clean, sx: 2.3, top: true });
+      eyeOn(t > 41.9 && t < 42.55 ? 1 : 0.2);
+      if (t > 41.9 && t < 42.55) spr('x', MH.clone().add(V(-0.38, 0.45, -0.3)), 0.24 * popK(t, 41.93, 0.18), { map: BUB.clean, sx: 2.3, top: true });
       if (sl > 0) { const P = MH.clone().add(V(0.05, -0.55 + 0.2 * sl, -0.75)); T.slate.visible = true; T.slate.position.copy(P); T.slate.rotation.set(0, 0, 0); T.clap.rotation.z = 0.5 * clap; }
-      if (t > 42.64 && t < 43.0) spr('clac', MH.clone().add(V(0.2, -0.3, -0.6)), 0.3 * popK(t, 42.64, 0.15), { top: true });
-      sargeAt(t, { expr: t > 43.1 ? 'shock' : 'neutral' }); boomAt(t); },
+      if (t > CL && t < CL + 0.36) spr('clac', MH.clone().add(V(0.2, -0.3, -0.6)), 0.3 * popK(t, CL, 0.15), { top: true });
+      sargeAt(t, { expr: t > 41.95 ? 'shock' : 'neutral' }); boomAt(t); },
   };
 
-  // take2 (44.38 - 46.55): behind the monitor: for him it is a line without importance: he yawns («AAAH...»), glances at his
+  // take2 (43.23 - 45.38): behind the monitor: for him it is a line without importance: he yawns («AAAH...»), glances at his
   // watch and ticks «PLANO 41» off his list
   const DM = [-2.35, -3.7];
   shots.take2 = { set: 'stage', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(dir),
-    cam: cam((c) => { const u = sstep(44.38, 46.55, c.t); return { pos: TS(lerp(-0.85, -0.95, u), lerp(1.25, 1.22, u), lerp(-1.6, -1.75, u)), look: TS(-2.45, 1.48, -3.7), fov: lerp(48, 44, u), roll: -0.02 }; }),
-    act: (c) => { const t = c.t, yawn = pulse(t, 44.6, 45.45, 0.15), wt = pulse(t, 45.5, 45.95, 0.1), tick = sstep(46.1, 46.22, t);
+    cam: cam((c) => { const u = smooth(c.u); return { pos: TS(lerp(-0.85, -0.95, u), lerp(1.25, 1.22, u), lerp(-1.6, -1.75, u)), look: TS(-2.45, 1.48, -3.7), fov: lerp(48, 44, u), roll: -0.02 }; }),
+    act: (c) => { const t = c.t, YW = c.mark('yawn', 43.45), CK = c.mark('check', we('importancia') + 0.04), yawn = pulse(t, YW, YW + 0.85, 0.15), wt = pulse(t, 44.35, 44.8, 0.1), tick = sstep(CK - 0.12, CK, t);
       capOn(true); guy(dir, t, 'stage', DM[0], DM[1], { yaw: yawTo(DM[0], DM[1], -1.25, -2.15) + 0.35, pose: 'idle', expr: yawn > 0.3 ? 'tired' : 'bored', mouth: 0.9 * yawn, at: yawn > 0.3 ? TS(-1.8, 2.6, -2.6) : wt > 0.3 ? TS(-2.0, 0.95, -3.3) : TS(-2.1, 0.9, -3.35), headPitch: yawn > 0.3 ? -0.25 : 0.02 });
-      if (yawn > 0) { blendReach(dir, -1, headW(dir).add(V(0, -0.2, 0)).addScaledVector(fwd(dir.root), 0.4), yawn * 0.9, { toFace: true }); spr('aah', headW(dir).add(V(0.12, 0.62, 0.0)), 0.3 * popK(t, 44.65, 0.2), { top: true }); }
+      if (yawn > 0) { blendReach(dir, -1, headW(dir).add(V(0, -0.2, 0)).addScaledVector(fwd(dir.root), 0.4), yawn * 0.9, { toFace: true }); spr('aah', headW(dir).add(V(0.12, 0.62, 0.0)), 0.3 * popK(t, YW + 0.05, 0.2), { top: true }); }
       holdIn(dir, T.list, 1, { f: 0.36, r: 0.12, dy: -0.57, rx: -0.75 }); T.listD.draw(`k${tick.toFixed(2)}`, T.listDraw(tick));
       if (wt > 0) blendReach(dir, -1, front(dir, 0.42, 0.05, -0.55), wt, {});
       if (tick > 0 && tick < 1) { const P = T.list.localToWorld(V(0.06, -0.02, 0.03)); inHand(dir, -1, T.pen); reach(dir, -1, P, {}); }
-      if (t > 46.22) sparkle(c, T.list.localToWorld(V(0.06, -0.02, 0.05)), 46.22, { n: 5, r: 0.12, s: 0.08, top: true });
+      if (t > CK) sparkle(c, T.list.localToWorld(V(0.06, -0.02, 0.05)), CK, { n: 5, r: 0.12, s: 0.08, top: true });
       T.monTex.draw('m', (cc, W, H) => { cc.fillStyle = '#2a3a4a'; cc.fillRect(0, 0, W, H); actorArt(cc, W * 0.5, H * 0.62, H * 0.3, { look: 'machine', eye: 1, smile: 0 }); scan(cc, W, H, 0.14, 3); });
       guy(scr, t, 'stage', -3.25, -3.0, { yaw: yawTo(-3.25, -3.0, DM[0], DM[1]), pose: 'idle', expr: 'neutral', mouth: 0, at: headW(dir) }); holdIn(scr, S.stopwatch, -1, { f: 0.34, r: 0.2, dy: -0.72 }); },
   };
@@ -1364,45 +1387,46 @@ export async function build(ctx) {
   const TVP = LW(0, 0.95, -1.9);
   const famSofa = (t, o = {}) => { const seat = (ch, x, g) => guy(ch, t, 'living', x, 1.42, Object.assign({ y: seatY(ch, 0.56), sit: 1, yaw: PI, pose: 'idle', expr: 'neutral', mouth: 0, at: TVP }, g));
     seat(dad, -0.64, o.dad || {}); seat(girl, -0.08, Object.assign({ y: seatY(girl, 0.56) }, o.girl || {})); seat(mom, 0.64, o.mom || {}); };
-  // the countdown: 44 -> 37 in seven ticks (46.98 - 47.70), the face on the «ding» (47.83)
-  const tvAt = (t) => { const n = 44 - Math.max(0, Math.min(7, Math.floor((t - 46.98) / 0.12) + 1)), face = t > 47.83, eye = face ? eyeAt(t, 47.9) : 0;
+  // the countdown: 44 -> 37 in seven ticks (0.85 s before «más famosas»), the face on the «ding» (on «más»)
+  const DING = ws('más', 45), TICK0 = DING - 0.85;
+  const tvAt = (t) => { const n = 44 - Math.max(0, Math.min(7, Math.floor((t - TICK0) / 0.12) + 1)), face = t > DING, eye = face ? eyeAt(t, DING + 0.07) : 0;
     LV.tv.draw(`${n}${face ? 'f' : ''}${eye > 0.5 ? 'e' : ''}`, tvDraw(n, eye, face)); LV.glow.intensity = 2.0 + 0.5 * Math.sin(t * 23) * Math.sin(t * 7); };
 
-  // afi! (46.55 - 48.59): whip; behind the sofa, a push to the old TV: «LAS 100 MEJORES FRASES» counts down to n.º 37... and
+  // afi! (45.38 - 47.44): whip; behind the sofa, a push to the old TV: «LAS 100 MEJORES FRASES» counts down to n.º 37... and
   // there you are (our drawing), the eye lights up; the AFI card on top
   shots.afi = { set: 'living', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => TVP,
-    cam: cam((c) => { const u = sstep(46.55, 48.59, c.t), v = sstep(47.7, 48.59, c.t); return { pos: LW(lerp(0.3, 0.12, u), lerp(2.6, 1.22, v), lerp(2.4, 0.75, u)), look: LW(0.0, lerp(0.95, 0.98, u), -1.95), fov: lerp(42, 40, u), roll: lerp(0.02, 0, u) }; }),
-    act: (c) => { const t = c.t; tvAt(t);
-      famSofa(t, { dad: { react: [[47.85, 'take', { dur: 0.9 }]], at: t > 47.85 ? TVP : TVP.clone().add(V(0, -0.1, 0)) }, girl: { react: [[47.9, 'cheer', { dur: 0.8 }]] }, mom: { pose: 'hold', react: [[47.95, 'nod', {}]] } });
+    cam: cam((c) => { const u = smooth(c.u), v = sstep(46.55, 47.44, c.t); return { pos: LW(lerp(0.3, 0.12, u), lerp(2.6, 1.22, v), lerp(2.4, 0.75, u)), look: LW(0.0, lerp(0.95, 0.98, u), -1.95), fov: lerp(42, 40, u), roll: lerp(0.02, 0, u) }; }),
+    act: (c) => { const t = c.t; tvAt(t); c.mark('ticks', TICK0); c.mark('ding', DING);
+      famSofa(t, { dad: { react: [[DING + 0.02, 'take', { dur: 0.9 }]], at: t > DING + 0.02 ? TVP : TVP.clone().add(V(0, -0.1, 0)) }, girl: { react: [[DING + 0.07, 'cheer', { dur: 0.8 }]] }, mom: { pose: 'hold', react: [[DING + 0.12, 'nod', {}]] } });
       holdBoth(mom, LV.bowl, { f: 0.3, dy: -0.8, w: 0.12 }); },
   };
 
-  // afi2 (48.59 - 49.92): from the TV: the whole family says it with you, popcorn in the air, the dad snaps his head like a
+  // afi2 (47.44 - 48.77): from the TV: the whole family says it with you, popcorn in the air, the dad snaps his head like a
   // robot: the bubble «I'LL BE BACK»
   shots.afi2 = { set: 'living', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(girl),
-    cam: cam((c) => { const u = sstep(48.59, 49.92, c.t); return { pos: LW(lerp(0.3, 0.24, u), lerp(1.05, 1.02, u), lerp(-1.75, -1.6, u)), look: LW(0.0, lerp(1.08, 1.06, u), 1.45), fov: lerp(60, 57, u), roll: -0.02 }; }),
-    act: (c) => { const t = c.t, say = t > 48.75 && t < 49.5, sn = snap(t, 48.8) - snap(t, 49.15);
-      tvAt(t); LV.glow.intensity = 2.6;
+    cam: cam((c) => { const u = smooth(c.u); return { pos: LW(lerp(0.3, 0.24, u), lerp(1.05, 1.02, u), lerp(-1.75, -1.6, u)), look: LW(0.0, lerp(1.08, 1.06, u), 1.45), fov: lerp(60, 57, u), roll: -0.02 }; }),
+    act: (c) => { const t = c.t, say = t > 47.6 && t < 48.35, sn = snap(t, 47.65) - snap(t, 48.0);
+      tvAt(t); LV.glow.intensity = 2.6; c.keep(dad);
       famSofa(t, { dad: { pose: 'stiff', expr: say ? 'smirk' : 'happy', mouth: say ? 'babble' : 0, at: 'cam', headYaw: 0.3 * sn, blink: 0 },
-        girl: { expr: 'happy', mouth: say ? 'babble' : 0.3, at: 'cam', react: [[49.5, 'laugh', { dur: 0.6 }]] },
-        mom: { pose: 'hold', expr: 'happy', mouth: say ? 'babble' : 0, at: 'cam', react: [[49.55, 'laugh', { dur: 0.6 }]] } });
+        girl: { expr: 'happy', mouth: say ? 'babble' : 0.3, at: 'cam', react: [[48.35, 'laugh', { dur: 0.6 }]] },
+        mom: { pose: 'hold', expr: 'happy', mouth: say ? 'babble' : 0, at: 'cam', react: [[48.4, 'laugh', { dur: 0.6 }]] } });
       holdBoth(mom, LV.bowl, { f: 0.32, dy: -0.78, w: 0.12 });
-      pointAt(dad, -1, LW(-0.3, 1.0, -1.9), pulse(t, 48.8, 49.6, 0.12), { ext: 0.6 });
-      if (say) spr('x', headW(girl).add(V(0.15, 0.75, -0.2)), 0.5 * popK(t, 48.78, 0.2), { map: BUB.tv, sx: 2.3, top: true });
-      for (let i = 0; i < 9; i++) { const a = t - 48.95 - i * 0.05; if (a < 0 || a > 0.9) continue; const P = LV.bowl.position.clone().add(V(0.4 * (hash(i, 7) - 0.5) * a * 2, 0.9 * a - 1.3 * a * a + 0.1, -0.3 * a)); spr('pop', P, 0.07, { rot: i + a * 6 }); } },
+      pointAt(dad, -1, LW(-0.3, 1.0, -1.9), pulse(t, 47.65, 48.45, 0.12), { ext: 0.6 });
+      if (say) spr('x', headW(girl).add(V(0.15, 0.75, -0.2)), 0.5 * popK(t, 47.63, 0.2), { map: BUB.tv, sx: 2.3, top: true });
+      const PC = c.mark('popcorn', 47.8); for (let i = 0; i < 9; i++) { const a = t - PC - i * 0.05; if (a < 0 || a > 0.9) continue; const P = LV.bowl.position.clone().add(V(0.4 * (hash(i, 7) - 0.5) * a * 2, 0.9 * a - 1.3 * a * a + 0.1, -0.3 * a)); spr('pop', P, 0.07, { rot: i + a * 6 }); } },
   };
 
   // ---------------------------------------------------------------- 1993: the video store
   const VW = (x, y, z) => W3('video', x, y, z);
-  // again! (49.92 - 52.25): a lateral track along the wall of tapes with the clerk: he walks along it with an armful of tapes
-  // and slots one more of yours in on every beat (50.68, 51.25, 51.70); «I'LL BE BACK» pops on cover after cover
-  const CLK = (t) => walkPath(t, [[49.92, -2.55, -0.42], [52.3, -1.05, -0.42]], { face: [1, -0.42] });
-  const AG_SLOT = [[50.68, -1.55, 1.46], [51.25, -1.2, 0.98], [51.7, -0.9, 1.46]];
+  // again! (48.77 - 51.1): a lateral track along the wall of tapes with the clerk: he walks along it with an armful of tapes
+  // and slots one more of yours in on every beat (49.53, 50.1, 50.55); «I'LL BE BACK» pops on cover after cover
+  const CLK = (t) => walkPath(t, [[48.77, -2.55, -0.42], [51.15, -1.05, -0.42]], { face: [1, -0.42] });
+  const AG_SLOT = [[ws('un', 48), -1.55, 1.46], [ws('montón') + 0.33, -1.2, 0.98], [ws('películas') + 0.3, -0.9, 1.46]];
   shots.again = { set: 'video', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(clerk),
-    cam: cam((c) => { const t = c.t, u = (t - 49.92) / 2.33, x = lerp(-2.55, -1.05, u); return aim(VW(x + 0.25, 1.4, -0.5), { d: 4.3, az: 0.3, el: 0.06, fov: 40, sx: 0.42, sy: 0.42 }); }),
-    act: (c) => { const t = c.t, w = CLK(t), up = (t0) => sstep(t0 - 0.3, t0 - 0.12, t) * (1 - sstep(t0 + 0.08, t0 + 0.3, t));
+    cam: cam((c) => { const t = c.t, u = c.u, x = lerp(-2.55, -1.05, u); return aim(VW(x + 0.25, 1.4, -0.5), { d: 4.3, az: 0.3, el: 0.06, fov: 40, sx: 0.42, sy: 0.42 }); }),
+    act: (c) => { AG_SLOT.forEach((q) => c.mark('tape', q[0])); const t = c.t, w = CLK(t), up = (t0) => sstep(t0 - 0.3, t0 - 0.12, t) * (1 - sstep(t0 + 0.08, t0 + 0.3, t));
       const nx = AG_SLOT.find((q) => t < q[0] + 0.25);
-      guy(clerk, t, 'video', null, null, { walk: w, expr: 'happy', mouth: t > 51.75 ? 'babble' : 0, at: nx && t > nx[0] - 0.3 && t < nx[0] - 0.05 ? VW(nx[1], nx[2], 0.35) : 'cam', react: [[51.78, 'nod', {}]] });
+      guy(clerk, t, 'video', null, null, { walk: w, expr: 'happy', mouth: t > 50.6 ? 'babble' : 0, at: nx && t > nx[0] - 0.3 && t < nx[0] - 0.05 ? VW(nx[1], nx[2], 0.35) : 'cam', react: [[50.63, 'nod', {}]] });
       holdIn(clerk, VD.stack, -1, { f: 0.32, r: 0.22, dy: -0.78, rx: -0.2 });
       AG_SLOT.forEach(([t0, x, y], i) => { const S0 = VW(x, y, -0.8), k = sstep(t0 - 0.3, t0, t), cv = VD.news[i];
         if (t < t0 - 0.3) return;
@@ -1411,7 +1435,7 @@ export async function build(ctx) {
         if (t < t0 + 0.3) blendReach(clerk, 1, cv.position.clone().add(V(0, -0.12, 0.08)), up(t0), {});
         if (t > t0 && t < t0 + 0.45) sparkle(c, S0.clone().add(V(0, 0, 0.1)), t0, { n: 7, r: 0.28, s: 0.1, top: true });
         if (t > t0 + 0.02 && t < t0 + 0.75) spr('x', S0.clone().add(V(0.1, 0.26, 0.12)), 0.18 * popK(t, t0 + 0.02, 0.18), { map: BUB.clean, sx: 2.3, top: true, rot: 0.06 * Math.sin(t0 * 7) }); });
-      for (const [t0, x, y] of [[50.02, -1.82, 1.94], [50.35, -1.4, 0.5]]) if (t > t0 && t < t0 + 0.7) spr('x', VW(x + 0.12, y + 0.26, -0.7), 0.18 * popK(t, t0, 0.18), { map: BUB.clean, sx: 2.3, top: true, rot: 0.06 * Math.sin(t0 * 7) });
+      for (const [t0, x, y] of [[48.87, -1.82, 1.94], [49.2, -1.4, 0.5]]) if (t > t0 && t < t0 + 0.7) spr('x', VW(x + 0.12, y + 0.26, -0.7), 0.18 * popK(t, t0, 0.18), { map: BUB.clean, sx: 2.3, top: true, rot: 0.06 * Math.sin(t0 * 7) });
     },
   };
 
@@ -1423,64 +1447,65 @@ export async function build(ctx) {
     guy(scr, t, 'street', -7.25, -2.3, { yaw: yawTo(-7.25, -2.3, -7.9, -0.6), pose: 'idle', expr: 'happy', at, mouth: 0, react: o.clap ? [[o.clap + 0.1, 'clap', { dur: 1.4 }]] : null });
     capOn(true); guy(dir, t, 'street', -6.25, -2.1, { yaw: yawTo(-6.25, -2.1, -7.9, -0.6), pose: 'idle', expr: 'happy', at, mouth: 0, react: o.clap ? [[o.clap + 0.05, 'cheer', { dur: 0.9 }]] : null }); inHand(dir, -1, T.roll, { rot: [PI / 2, 0, 0] });
   };
-  // end! (52.25 - 53.57): whip; 1991: the bigger trailer «CAMERINOS»: the door swings open and you come back down the steps in
+  // end! (51.1 - 52.38): whip; 1991: the bigger trailer «CAMERINOS»: the door swings open and you come back down the steps in
   // the olive coat; the crew claps; the chip «TERMINATOR 2 · 1991»
-  const exit91 = (t) => walkPath(t, [[52.45, DOOR91[0], -1.75], [52.95, DOOR91[0], -0.75], [53.6, DOOR91[0] + 0.8, 0.2]], { scale: YS, face: [2, 2] });
+  const exit91 = (t) => walkPath(t, [[51.28, DOOR91[0], -1.75], [51.8, DOOR91[0], -0.75], [52.45, DOOR91[0] + 0.8, 0.2]], { scale: YS, face: [2, 2] });
   shots.end = { set: 'street', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(mach),
-    cam: cam((c) => { const u = sstep(52.25, 53.57, c.t); return { pos: W3('street', lerp(-5.5, -5.75, u), lerp(1.55, 1.65, u), lerp(3.4, 2.9, u)), look: W3('street', -7.45, lerp(1.75, 1.7, u), -0.7), fov: lerp(44, 41, u), roll: lerp(-0.03, 0, u) }; }),
-    act: (c) => { const t = c.t, w = exit91(t), op = sstep(52.3, 52.55, t), y = t < 52.95 ? 0.4 : 0.4 * (1 - sstep(52.95, 53.3, t));
-      S.door91.rotation.y = -1.9 * op + 0.08 * wob(t - 52.55, 3, 0.2) * (op >= 1 ? 1 : 0);
-      guy(mach, t, 'street', null, null, { walk: w, y, expr: 'smirk', mouth: 0, blink: 0, at: t > 52.9 ? 'cam' : W3('street', -6.0, 1.5, 0.5) });
-      crew91(t, headW(mach), { clap: 52.3 });
-      if (t > 52.6 && t < 53.4) for (let i = 0; i < 6; i++) { const a = (t - 52.6) * 1.3 + i * 0.17; spr('spark', W3('street', -7.9 + 1.5 * Math.cos(i * 2.2), 2.5 + 0.4 * Math.sin(i * 3.1 + t * 3), -0.6 + 0.3 * Math.sin(i)), 0.1 + 0.05 * Math.sin(a * 9), { add: true, op: 0.7, top: true }); }
+    cam: cam((c) => { const u = smooth(c.u); return { pos: W3('street', lerp(-5.5, -5.75, u), lerp(1.55, 1.65, u), lerp(3.4, 2.9, u)), look: W3('street', -7.45, lerp(1.75, 1.7, u), -0.7), fov: lerp(44, 41, u), roll: lerp(-0.03, 0, u) }; }),
+    act: (c) => { const t = c.t, D9 = c.mark('door91', c.t - c.s + 0.05), w = exit91(t), op = sstep(D9, D9 + 0.25, t), y = t < 51.8 ? 0.4 : 0.4 * (1 - sstep(51.8, 52.15, t));
+      S.door91.rotation.y = -1.9 * op + 0.08 * wob(t - D9 - 0.25, 3, 0.2) * (op >= 1 ? 1 : 0);
+      guy(mach, t, 'street', null, null, { walk: w, y, expr: 'smirk', mouth: 0, blink: 0, at: t > 51.75 ? 'cam' : W3('street', -6.0, 1.5, 0.5) });
+      crew91(t, headW(mach), { clap: 51.15 });
+      if (t > 51.45 && t < 52.25) for (let i = 0; i < 6; i++) { const a = (t - 51.45) * 1.3 + i * 0.17; spr('spark', W3('street', -7.9 + 1.5 * Math.cos(i * 2.2), 2.5 + 0.4 * Math.sin(i * 3.1 + t * 3), -0.6 + 0.3 * Math.sin(i)), 0.1 + 0.05 * Math.sin(a * 9), { add: true, op: 0.7, top: true }); }
       rainAt(t, W3('street', -7.0, 1.6, 0.8), { n: 24, sx: 4, sz: 3 }); },
   };
 
-  // end2 (53.57 - 55.69): a tracking shot backwards: you walk toward us between the lamps; on «vuelves» (54.81) a two-finger
+  // end2~ (52.38 - 54.42): a cut in motion; wide, then you walk toward us into a medium shot between the lamps; on «vuelves» (53.58) a two-finger
   // salute from the brow: back, as promised
-  const walk91 = (t) => walkPath(t, [[53.57, DOOR91[0] + 0.8, 0.2], [55.7, -4.4, 1.9]], { scale: YS, face: [1, 1] });
+  const walk91 = (t) => walkPath(t, [[52.38, DOOR91[0] + 0.8, 0.2], [54.47, -4.4, 1.9]], { scale: YS, face: [1, 1] });
   shots.end2 = { set: 'street', dof: 'auto', hand: 'calm', cap: 0.72, focus: () => headW(mach),
-    cam: cam((c) => { const t = c.t, u = sstep(53.57, 55.69, t) * 0.7 + 0.3 * (t - 53.57) / 2.12, P = walk91(t); const x = lerp(-6.2, -3.35, u), z = lerp(3.55, 4.65, u);
-      return { pos: W3('street', x + 0.35, 1.55, z), look: W3('street', lerp(-7.0, -4.35, u), 1.75, lerp(0.35, 1.9, u)), fov: 42, roll: 0.01 * Math.sin(t * 2) }; }),
-    act: (c) => { const t = c.t, w = walk91(t), sal = pulse(t, 54.7, 55.45, 0.12), out = sstep(54.95, 55.25, t);
+    cam: cam((c) => { const t = c.t, u = smooth(c.u) * 0.7 + 0.3 * c.u, P = walk91(t); const x = lerp(-5.9, -3.35, u), z = lerp(4.9, 4.65, u);
+      return { pos: W3('street', x + 0.35, 1.55, z), look: W3('street', lerp(-7.0, -4.35, u), 1.75, lerp(0.35, 1.9, u)), fov: lerp(44, 38, u), roll: 0.01 * Math.sin(t * 2) }; }),
+    act: (c) => { const t = c.t, SA = c.mark('salute', ws('vuelves')), w = walk91(t), sal = pulse(t, SA - 0.11, SA + 0.64, 0.12), out = sstep(SA + 0.14, SA + 0.44, t);
       S.film[2].visible = false; S.film[2].userData.glow.visible = false;   // (it passes right in front of the lens)
-      guy(mach, t, 'street', null, null, { walk: w, expr: t > 54.8 ? 'smirk' : 'neutral', mouth: 0, blink: 0, at: 'cam', headPitch: -0.04 });
+      guy(mach, t, 'street', null, null, { walk: w, expr: t > SA - 0.01 ? 'smirk' : 'neutral', mouth: 0, blink: 0, at: 'cam', headPitch: -0.04 });
       if (sal > 0) { const B = headW(mach).add(V(0, 0.18, 0)).addScaledVector(rightOf(mach.root), 0.32).addScaledVector(fwd(mach.root), 0.3 + 0.35 * out).addScaledVector(rightOf(mach.root), 0.3 * out); blendReach(mach, -1, B, sal, { toFace: true, pole: [-1, 0.3, 0] }); const a = sideOf(mach, -1); a.finger.visible = sal > 0.5; }
-      if (t > 54.85 && t < 55.5) sparkle(c, headW(mach).add(V(-0.5, 0.35, 0.3)), 54.9, { n: 6, r: 0.35, s: 0.14, top: true });
-      crew91(t, headW(mach), { clap: 53.6 });
-      guy(c4, t, 'street', -3.4, -0.4, { yaw: yawTo(-3.4, -0.4, -5.0, 1.0), pose: 'idle', expr: 'happy', at: headW(mach), mouth: 0, react: [[54.9, 'cheer', { dur: 0.8 }]] });
+      if (t > SA + 0.04 && t < SA + 0.69) sparkle(c, headW(mach).add(V(-0.5, 0.35, 0.3)), SA + 0.09, { n: 6, r: 0.35, s: 0.14, top: true });
+      crew91(t, headW(mach), { clap: 52.45 });
+      guy(c4, t, 'street', -3.4, -0.4, { yaw: yawTo(-3.4, -0.4, -5.0, 1.0), pose: 'idle', expr: 'happy', at: headW(mach), mouth: 0, react: [[SA + 0.09, 'cheer', { dur: 0.8 }]] });
       rainAt(t, headW(mach).add(V(0.5, -0.2, 1.2)), { n: 22, sx: 3.5, sz: 2.5 }); },
   };
 
-  // end3 (55.69 - 57.50): low hero angle: you lift the boy who plays your new partner onto your shoulder; the wind machine blows
-  // the coat; on «¡de bueno!» (56.66) the free fist goes up
+  // end3 (54.42 - 56.13): low hero angle: you lift the boy who plays your new partner onto your shoulder; the wind machine blows
+  // the coat; on «¡de bueno!» (55.29) the free fist goes up
   const E3 = [-0.6, 0.9];
   shots.end3 = { set: 'street', dof: 'auto', hand: 0.004, cap: 0.86, focus: () => headW(mach),
-    cam: cam((c) => { const u = sstep(55.69, 57.5, c.t); return { pos: W3('street', lerp(0.4, 0.3, u), lerp(1.3, 1.26, u), lerp(4.35, 4.05, u)), look: W3('street', -0.92, lerp(2.05, 2.1, u), 1.0), fov: lerp(50, 47, u), roll: lerp(0.03, 0.01, u) }; }),
-    act: (c) => { const t = c.t, lift = sstep(55.45, 56.05, t), hero = pulse(t, 56.55, 57.5, 0.18);
+    cam: cam((c) => { const u = smooth(c.u); return { pos: W3('street', lerp(0.4, 0.3, u), lerp(1.3, 1.26, u), lerp(4.35, 4.05, u)), look: W3('street', -0.92, lerp(2.05, 2.1, u), 1.0), fov: lerp(50, 47, u), roll: lerp(0.03, 0.01, u) }; }),
+    act: (c) => { const t = c.t, KU = c.mark('kidup', 54.82), HB = c.mark('hero2', ws('de', cueT('end3'))), lift = sstep(KU - 0.6, KU, t), hero = pulse(t, HB - 0.08, c.t - c.s + c.dur, 0.18);
       S.fan.position.set(2.6, 0, 1.3); S.fan.rotation.y = -PI / 2 - 0.1;
-      guy(mach, t, 'street', E3[0], E3[1], { yaw: 0.35, pose: 'idle', expr: t > 56.6 ? 'happy' : 'smirk', mouth: 0, blink: 0, at: t > 56.6 ? 'cam' : W3('street', E3[0] - 0.3, lerp(1.0, 2.5, lift), E3[1] + 0.3), lean: -0.04 * hero, headPitch: -0.08 * hero });
+      guy(mach, t, 'street', E3[0], E3[1], { yaw: 0.35, pose: 'idle', expr: t > HB - 0.03 ? 'happy' : 'smirk', mouth: 0, blink: 0, at: t > HB - 0.03 ? 'cam' : W3('street', E3[0] - 0.3, lerp(1.0, 2.5, lift), E3[1] + 0.3), lean: -0.04 * hero, headPitch: -0.08 * hero });
       hairWind(HM, t, 1); mach.root.updateMatrixWorld(true);
       const sh = sideOf(mach, -1).sh.getWorldPosition(V()), r = rightOf(mach.root), top = sh.clone().addScaledVector(r, 0.42).add(V(0, 0.05, 0));
       const kx = lerp(E3[0] - 0.6, top.x - O.street.x, lift), kz = lerp(E3[1] + 0.4, top.z - O.street.z, lift);
-      guy(kid, t, 'street', kx, kz, { y: lift * seatY(kid, top.y), sit: lift, yaw: 0.35, pose: 'idle', expr: 'happy', mouth: t > 56.6 ? 0.5 : 0, at: 'cam', react: [[56.66, 'cheer', { dur: 0.9 }]] });
+      guy(kid, t, 'street', kx, kz, { y: lift * seatY(kid, top.y), sit: lift, yaw: 0.35, pose: 'idle', expr: 'happy', mouth: t > HB - 0.03 ? 0.5 : 0, at: 'cam', react: [[HB, 'cheer', { dur: 0.9 }]] });
       reach(mach, -1, headW(kid).add(V(0, -0.45, 0.12)), {});
       if (hero > 0) blendReach(mach, 1, headW(mach).add(V(0, 0.6, 0)).addScaledVector(r, -0.3), hero, { pole: [1, 0, 0] });
       for (let i = 0; i < 6; i++) { const ph = (t * 1.8 + i / 6) % 1, side = i % 2 ? 1 : -1; spr('wind', headW(mach).add(V(side * 1.0 + 0.4 - 0.8 * ph, -0.9 + 0.4 * Math.floor(i / 2), 0.3)), 0.32, { op: 0.55 * Math.sin(PI * ph), top: true, rot: PI }); }
-      if (t > 56.66) sparkle(c, headW(mach).add(V(0.2, 0.5, 0.3)), 56.7, { n: 10, r: 0.8, s: 0.2, top: true });
+      if (t > HB) sparkle(c, headW(mach).add(V(0.2, 0.5, 0.3)), HB + 0.07, { n: 10, r: 0.8, s: 0.2, top: true });
       rainAt(t, headW(mach).add(V(-0.5, -0.4, 1.6)), { n: 16, sx: 3, sz: 2 }); },
   };
 
-  // end4 (57.50 - 60.86): «Eso sí... de máquina.»: at your mark (the hook's), you look down at the boy, then the head turns to
-  // the lens in two snaps, the turquoise eye lights up («bip») on «máquina» (58.58), a wink; the push ends on the hook's frame
+  // end4 (56.13 - 59.52): «Eso sí... de máquina.»: at your mark (the hook's), you look down at the boy, then the head turns to
+  // the lens in two snaps, the turquoise eye lights up («bip») on «máquina» (57.21), a wink; the push ends on the hook's frame
   shots.end4 = { set: 'street', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => W3('street', 0, 1.86, 0),
-    cam: cam((c) => { const u = sstep(57.5, 58.6, c.t) * 0.92 + 0.08 * clamp01((c.t - 57.5) / 3.36); return mv2('street', { pos: [-0.35, 1.45, 5.6], look: [-0.35, 1.35, 0], fov: 46, roll: 0.0 }, HOOK0, u); }),
-    act: (c) => { const t = c.t, s1 = snap(t, 57.53), s2 = snap(t, 57.8), e = eyeAt(t, 58.3), wk = pulse(t, 59.55, 59.85, 0.04);
+    cam: cam((c) => { const u = sstep(0, 1.13, c.s) * 0.92 + 0.08 * clamp01(c.u); return mv2('street', { pos: [-0.35, 1.45, 5.6], look: [-0.35, 1.35, 0], fov: 46, roll: 0.0 }, HOOK0, u); }),
+    act: (c) => { const t = c.t, S1 = c.mark('turn1', c.t - c.s + 0.03), S2 = c.mark('turn1', ws('sí', S1) - 0.02), E1 = c.mark('eye1', we('sí', S1) + 0.16), W1 = c.mark('wink', we('máquina', S1) + 0.32);
+      const s1 = snap(t, S1), s2 = snap(t, S2), e = eyeAt(t, E1), wk = pulse(t, W1 - 0.03, W1 + 0.27, 0.04); c.keep(mach);
       S.x91.visible = false;
-      machAt(t, 0, 0, { yaw: 0, headYaw: lerp(lerp(-0.95, -0.42, s1), 0, s2), headPitch: lerp(0.18, -0.04, s2), expr: t > 58.35 ? 'smirk' : 'neutral', browLift: t > 58.35 ? 0 : -6, look: t < 57.8 ? [-0.5, 0.3] : [0, 0], blink: 0, lean: -0.04 });
-      fx(mach, { wink: wk > 0.5 ? 1 : 0 }); if (t > 59.58) sparkle(c, headW(mach).add(V(0.4, 0.2, 0.45)), 59.58, { n: 8, r: 0.4, s: 0.18, top: true });
-      eyeOn(t < 58.3 ? 0.35 * sstep(58.05, 58.3, t) : e); if (t > 58.3 && t < 58.9) spr('bip', headW(mach).add(V(-0.4, 0.5, 0.25)), 0.28 * popK(t, 58.3, 0.18), { top: true, rot: 0.1 });
-      if (t > 57.53 && t < 57.63) c.shake = 0.004; if (t > 57.8 && t < 57.9) c.shake = 0.004;
+      machAt(t, 0, 0, { yaw: 0, headYaw: lerp(lerp(-0.95, -0.42, s1), 0, s2), headPitch: lerp(0.18, -0.04, s2), expr: t > E1 + 0.05 ? 'smirk' : 'neutral', browLift: t > E1 + 0.05 ? 0 : -6, look: t < S2 ? [-0.5, 0.3] : [0, 0], blink: 0, lean: -0.04 });
+      fx(mach, { wink: wk > 0.5 ? 1 : 0 }); if (t > W1) sparkle(c, headW(mach).add(V(0.4, 0.2, 0.45)), W1, { n: 8, r: 0.4, s: 0.18, top: true });
+      eyeOn(t < E1 ? 0.35 * sstep(E1 - 0.25, E1, t) : e); if (t > E1 && t < E1 + 0.6) spr('bip', headW(mach).add(V(-0.4, 0.5, 0.25)), 0.28 * popK(t, E1, 0.18), { top: true, rot: 0.1 });
+      for (const s of [S1, S2]) if (t > s && t < s + 0.1) c.shake = 0.004;
       rainAt(t, W3('street', 0.2, 1.6, 1.0), { n: 46, sx: 4, sz: 3 }); streetLife(t, { scr: false }); },
   };
 
@@ -1494,15 +1519,15 @@ export async function build(ctx) {
   };
 
   // «who is who» / «what is false»: small labels that slide in (DOM, in the cards layer)
-  const TAGS = [{ html: 'EL <em>BUENO</em>', t0: 3.19, t1: 3.79, style: 'left:60px; top:300px', cls: 'g' }];
+  const TAGS = [{ html: 'EL <em>BUENO</em>', t0: 3.09, t1: 3.69, style: 'left:60px; top:300px', cls: 'g' }];
   const tagsAt = (t) => { if (typeof document === 'undefined') return; const L = document.getElementById('scards'); if (!L) return;
     for (const g of TAGS) { if (!g.el) { g.pos = document.createElement('div'); g.pos.className = 'sc-pos'; g.pos.style.cssText = g.style; g.el = document.createElement('div'); g.el.className = 'sc tag ' + (g.cls || ''); g.el.innerHTML = g.html; g.pos.appendChild(g.el); L.appendChild(g.pos); }
       const s0 = t - g.t0, out = t - g.t1; if (s0 < 0 || out > 0.2) { g.pos.style.display = 'none'; continue; }
       g.pos.style.display = ''; const k = Math.min(1, s0 / 0.3), b = 1 + 2.9 * Math.pow(k - 1, 3) + 1.9 * Math.pow(k - 1, 2); let op = Math.min(1, s0 / 0.07), tf = `translateX(${((1 - b) * -900).toFixed(1)}px)`;
       if (out > 0) { const u = out / 0.2; op *= 1 - u; tf += ` translateY(${(-40 * u * u).toFixed(1)}px)`; } g.el.style.transform = tf; g.el.style.opacity = op.toFixed(3); } };
-  // the «will» card: compact over the argument (fight3), the red marker crosses «WILL» out (41.3 - 41.8)
+  // the «will» card: compact over the argument (fight3), the red marker crosses «WILL» out (40.15 - 41.8)
   const willAt = (t) => { if (typeof document === 'undefined') return; const x = document.getElementById('vl-x'), pen = document.getElementById('vl-pen'); if (!x) return;
-    const w = x.closest('.w'), k = sstep(41.3, 41.6, t); if (w) { w.style.transformOrigin = '0 0'; w.style.transform = t >= 40.86 ? 'scale(0.74)' : ''; }
+    const w = x.closest('.w'), k = sstep(MARKER, MARKER + 0.3, t); if (w) { w.style.transformOrigin = '0 0'; w.style.transform = t >= cueT('fight3') ? 'scale(0.74)' : ''; }
     x.style.width = `${(116 * k).toFixed(1)}%`; pen.style.display = k > 0 && k < 1 ? 'block' : 'none'; pen.style.left = `${(-8 + 116 * k).toFixed(1)}%`; };
 
   // ================================================================ frame(t): everything a shot changes is reset here; after(): faces
@@ -1512,7 +1537,7 @@ export async function build(ctx) {
     thumbReset();
     for (const ch of ALL) { ch.root.scale.setScalar(ch.root.userData.s0); ch.root.rotation.set(0, 0, 0); ch.root.position.set(0, -100, 0); for (const a of ch.arms) { a.finger.visible = false; a.finger.scale.setScalar(1); } ch.head.visible = true; fx(ch, {}); }
     hairWind(HH, t, 0); hairWind(HY, t, 0); hairWind(HM, t, 0); eyeOn(0); capOn(false); SND.cup.position.set(0.47, 0, 0); SND.cup.rotation.set(0, 0, 0);
-    R.lamp.visible = true; for (const f of S.film) { f.visible = true; f.userData.glow.visible = true; } R.refl.material.opacity = 0; S.poster.visible = false; S.poster.position.y = -9; S.x91.visible = t > 52; S.vanDoor.position.x = 0.7;
+    R.lamp.visible = true; for (const f of S.film) { f.visible = true; f.userData.glow.visible = true; } R.refl.material.opacity = 0; S.poster.visible = false; S.poster.position.y = -9; S.x91.visible = t > cueT('end') - 0.1; S.vanDoor.position.x = 0.7;
     S.pages.forEach((p, i) => p.rotation.set(0, 0, 0)); S.door91.rotation.y = 0; S.fan.position.set(2.2, 0, 1.2); S.fan.rotation.set(0, 0, 0); T.clap.rotation.z = 0; LV.glow.intensity = 2.4; S.fanB.rotation.z = t * 14; T.fanB.rotation.y = t * 5; T.hand.rotation.z = -t * 0.2; S.arm.rotation.z = 0.25; S.crane.rotation.y = 0.4;
   };
   const after = (t) => { for (const ch of ALL) if (ch._xDrawn !== ch.xKey()) { ch._fk2 = null; ch._fk = null; } };
