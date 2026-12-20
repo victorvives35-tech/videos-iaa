@@ -1,0 +1,20 @@
+[
+ {
+  "v": "marcos",
+  "text": "¿Sabías que si en el lago Ness le tiras una galleta a un pato... y sale Nessie, de quince metros, y se traga la galleta... y a ti, lo más probable es que te mueras?",
+  "at": 0.05,
+  "tempo": 1.07
+ },
+ {
+  "v": "marcos",
+  "text": "Y el único testigo... es un pato.",
+  "gap": 0.35,
+  "tempo": 1.03
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "gap": 0.2,
+  "tempo": 1.04
+ }
+]

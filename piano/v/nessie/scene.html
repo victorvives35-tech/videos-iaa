@@ -1,0 +1,670 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #148 NESSIE — «La galleta del lago Ness» (format A + B: «lo más probable es que te mueras» at a world place, short cause -> effect).
+// HOOK (flash-forward): a biscuit falls in slow motion towards a happy duck... and under the duck a giant yellow eye opens in the dark water.
+// Then: a tourist in a yellow raincoat throws the biscuit from a jetty on Loch Ness, the duck notices the shadow first, Nessie (15 m) bursts
+// out, swallows the biscuit (¡ÑAM!) and then him (¡GLUP!). His camera flies into the duck's wings; the only witness takes the classic blurry
+// photo (¡CLIC!) while Nessie burps and sinks. Loop: the duck again, the biscuit again, the eye again.
+// World: 1 unit = 1 m, water at y = 0, shore for z > 3.4, jetty along z (x = 0) from z = 7 to -4.2, Urquhart Castle on a promontory at (-13, -28).
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeFace} from '/lib/face.js';
+import {makeDeath} from '/lib/death.js';
+import {dataCard, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {cloud, bench} from '/lib/kit.js';
+import {pat} from '/lib/pat.js';
+import {ease, prog, spring, wob, camPath, cuts} from '/lib/flow.js';
+const {Y, C, P, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#3f93c4'], [0.42, '#7fc0d8'], [0.78, '#c6e6e6'], [1, '#eef6f2']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xcfe6e6, 70, 520); camera.far = 3000; camera.near = 0.05; camera.updateProjectionMatrix();
+sun.color.set(0xfff0d8); hemi.color.set(0xeef8ff); hemi.groundColor.set(0x6f8fa8);
+const SUN0 = 2.5, HEMI0 = 1.2;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12, dir = [-9, 17, 12]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const cap = (r, l, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.CapsuleGeometry(r, l, 6, 12), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const texM = (t, rx, ry) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _UP = v3(0, 1, 0), _P = v3(0, 0, 0);
+function seg(m, a, b) { const d = v3(0, 0, 0).subVectors(b, a); const L = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, Math.max(L, 1e-3), 1); m.quaternion.setFromUnitVectors(_UP, d.normalize()); }
+function flat(w, d, mat, x, y, z, parent = scene) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, parent, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const pulse = (q, up = 0.08, k = 6.5) => q < 0 ? 0 : q < up ? Math.sin(q / up * Math.PI / 2) : Math.exp(-(q - up) * k);
+const faceTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+// easing: every move eased, camera stops with a small overshoot and settle
+const eo = k => 1 - Math.pow(1 - clamp(k), 3);
+const eio = k => smooth(0, 1, k);
+const back = (k, s = 0.7) => { k = clamp(k) - 1; return 1 + (s + 1) * k * k * k + s * k * k; };
+const mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+
+// ============================================================ TIMING (all from words; every cut on a word onset) ============================================================
+// 0 ¿Sabías 1 que 2 si 3 en 4 el 5 lago 6 Ness 7 le 8 tiras 9 una 10 galleta 11 a 12 un 13 pato... 14 y 15 sale 16 Nessie, 17 de 18 quince 19 metros,
+// 20 y 21 se 22 traga 23 la 24 galleta... 25 y 26 a 27 ti, 28 lo 29 más 30 probable 31 es 32 que 33 te 34 mueras? | 35 Y 36 el 37 único 38 testigo...
+// 39 es 40 un 41 pato. | 42 Sígueme 43 para 44 más 45 datos 46 raros.
+const S2 = ws(3);                   // "en el lago Ness": the throw, then an orbiting drone pull-back reveals the loch and the castle
+const REL = S2 + 0.2;               // the biscuit leaves his hand
+const S3 = ws(7);                   // "le tiras una galleta": 3/4 front of the duck, the biscuit drops into frame and plops
+const LAND = ws(10) + 0.12;
+const S4 = ws(12);                  // "un pato...": crane down from high above (shadow, eye, bubbles) into the duck's face: ¡CUAC!
+const ALARM = we(13) + 0.02;
+const S5 = ws(14);                  // "y sale Nessie": low angle, she bursts out on "SA-le", dolly-zoom
+const RISE0 = ws(15) - 0.03;
+const S6 = ws(17);                  // "de quince metros": drone crane-up from behind the tourist (scale), 15 M
+const S7 = ws(20);                  // "y se traga": the tourist, thrilled, raises his camera
+const S7b = ws(23);                 // "la galleta...": her head swoops down to the biscuit: ¡ÑAM!
+const NAM = ws(24) + 0.14;
+const S8 = ws(25);                  // "y a ti,": his POV, whip-pan up to her hungry face
+const S9 = ws(28);                  // "lo más probable": his terror; the piper keeps playing behind him
+const S10 = ws(31);                 // "es que te": side low angle, the mouth opens wide above him
+const S11 = ws(34);                 // "mueras": the strike, ¡GLUP!, the camera flies off, the soul rises out of her mouth
+const IMPACT = we(34);
+const SOUL0 = IMPACT + 0.3;
+const S12 = ws(35);                 // "Y el único testigo...": the duck alone with the camera, deadpan (Nessie burps behind)
+const BURP = we(38) + 0.02;
+const S13 = ws(39);                 // "es un pato.": the duck raises the camera: ¡CLIC!
+const CLICK = we(41);
+const S14 = ws(42);                 // CTA: the polaroid, the duck deadpan, Nessie sinking
+const CTA0 = ws(42) - 0.05;
+const END = we(46) + 0.62;
+const RE = END - 0.42;              // loop: replays the hook
+const FLEE0 = RISE0 + 0.08, DUCKLAND = RISE0 + 0.85;
+const CAMF1 = IMPACT + 0.5;         // the camera lands in the duck's wings
+const SINK0 = ws(41) - 0.1, SINK1 = END - 0.75;
+
+// ============================================================ PLACES ============================================================
+const DECK = 0.9;                                  // jetty top
+const TP = v3(0, DECK, -3.6);                      // the tourist (faces -z, towards the loch)
+const D0 = v3(1.15, 0, -9.0), D1 = v3(-2.9, 0, -2.4);   // the duck before / after fleeing
+const BL = v3(1.05, 0.03, -8.3);                  // where the biscuit lands
+const HR0 = v3(0.3, 2.9, -4.45);                   // release point of the throw
+const NB = v3(3.0, -3.2, -15.4);                   // Nessie's neck base (under water)
+const PIP = v3(-1.9, 0.3, 5.0);                    // the piper on the shore
+const EYEP = v3(1.25, 0.016, -7.75);               // her eye under the water (hook + the warning)
+
+// ============================================================ LOCH, SHORE, HILLS, MIST ============================================================
+const waterT = pat.custom(256, 256, (g, w) => { g.fillStyle = '#23868a'; g.fillRect(0, 0, w, w); g.strokeStyle = '#4fb7b0'; g.lineWidth = 6; g.lineCap = 'round';
+  for (let i = 0; i < 7; i++) { const x = rnd(i) * w, y = rnd(i + 4) * w; g.beginPath(); g.arc(x, y, 16, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.beginPath(); g.arc(x + 24, y + 6, 11, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); } });
+waterT.repeat.set(600, 600);
+const WATER = flat(3000, 3000, new THREE.MeshStandardMaterial({map: waterT, roughness: 1}), 0, 0, 0); WATER.receiveShadow = true;
+const grassM = texM(pat.stripes('#5cb86e', '#52ad65', {n: 2}), 400 / 2.6, 160 / 2.6);
+box(400, 2, 160, grassM, 0, -0.7, 3.4 + 80);
+{ const pb = mesh(new THREE.PlaneGeometry(400, 1.75), texM(pat.dots('#b9a8cc', '#9f8bb6', {r: 0.16}), 400 / 0.8, 2), 0, 0.12, 2.55, scene, false); pb.rotation.x = -Math.PI / 2 + 0.2; pb.receiveShadow = true; }
+const rockM = M('#8f86a8'), rockM2 = M('#a59cc0');
+for (let i = 0; i < 26; i++) { const x = -40 + i * 3.2 + rnd(i) * 1.5; if (Math.abs(x) < 1.6) continue; const r = mesh(new THREE.DodecahedronGeometry(0.35 + rnd(i + 2) * 0.45, 0), i % 2 ? rockM : rockM2, x, 0.1, 1.9 + rnd(i + 5) * 0.8); r.rotation.set(rnd(i) * 3, rnd(i + 1) * 3, 0); r.scale.y = 0.6; }
+const hillC = ['#9468b8', '#4f9c6e', '#a77cc4', '#3f8a62', '#8a5fb0', '#5aa874'];
+for (let i = 0; i < 12; i++) { const x = -330 + i * 60 + rnd(i) * 20, z = -150 - rnd(i + 3) * 70, r = 60 + rnd(i + 7) * 40; const h = sph(r, M(hillC[i % 6]), x, -r * 0.28, z, scene, false, 24); h.scale.y = 0.62; }
+for (let i = 0; i < 9; i++) { const x = -260 + i * 65 + rnd(i + 30) * 20, z = 95 + rnd(i + 33) * 50, r = 45 + rnd(i + 37) * 30; const h = sph(r, M(hillC[(i + 3) % 6]), x, -r * 0.3, z, scene, false, 24); h.scale.y = 0.55; }
+const mistT = canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(240,248,248,0)'); gr.addColorStop(0.5, 'rgba(240,248,248,0.85)'); gr.addColorStop(1, 'rgba(240,248,248,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+[[-118, 14, 30, 0.75], [-96, 6, 14, 0.6], [-140, 26, 36, 0.55], [80, 12, 24, 0.6], [-60, 3, 6, 0.35]].forEach(([z, y, h, o]) => { const m = mesh(new THREE.PlaneGeometry(900, h), new THREE.MeshBasicMaterial({map: mistT, transparent: true, opacity: o, depthWrite: false}), 0, y, z, scene, false); if (z > 0) m.rotation.y = Math.PI; });
+[[-160, 120, -420, 26], [90, 150, -460, 30], [260, 110, -300, 22], [-240, 140, 360, 26], [160, 120, 420, 24]].forEach(([x, y, z, s]) => { const c = cloud({s, color: '#ffffff'}); c.position.set(x, y, z); scene.add(c); });
+function pine(x, z, s = 1, y = 0.3) { const g = grp(); g.position.set(x, y, z); g.scale.setScalar(s); cyl(0.12, 0.18, 1.2, M('#7a4a2a'), 0, 0.6, 0, g, true, 8);
+  [[1.2, 2.0, 1.6], [0.95, 1.7, 2.6], [0.65, 1.4, 3.4]].forEach(([r, h, y], i) => mesh(new THREE.ConeGeometry(r, h, 10), M(i % 2 ? '#2f7a55' : '#277048'), 0, y, 0, g, true)); return g; }
+function heather(x, z, s = 1, y = 0.3) { const g = grp(); g.position.set(x, y, z); g.scale.setScalar(s); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 0.25 + rnd(i + x) * 0.25; sph(0.28 + rnd(i + z) * 0.12, M(i % 3 ? '#b56fcf' : '#9858b8'), Math.cos(a) * r, 0.18 + rnd(i) * 0.15, Math.sin(a) * r, g, false, 10); } return g; }
+[[-9, 9, 1.3], [-12, 14, 1.6], [9, 10, 1.4], [13, 16, 1.7], [-6, 22, 1.8], [6, 24, 1.5], [18, 8, 1.3], [-18, 12, 1.5], [-26, 18, 1.8], [24, 20, 1.6]].forEach(([x, z, s]) => pine(x, z, s));
+[[-5.5, 4.4], [-7.5, 5.6], [5.2, 4.6], [7.4, 5.9], [-1.9, 4.1], [2.0, 4.0], [10, 5], [-11, 4.6], [4, 7.5], [-4.5, 7.5]].forEach(([x, z], i) => heather(x, z, 1 + rnd(i) * 0.5));
+{ const b = bench({w: 1.6, color: '#2fb3a8'}); b.scale.setScalar(1.3); b.position.set(5.2, 0.3, 6.4); b.rotation.y = Math.PI; scene.add(b); }
+{ const g = grp(); g.position.set(2.7, 0.3, 4.3); g.rotation.y = Math.PI + 0.25; [-0.85, 0.85].forEach(x => box(0.12, 1.9, 0.12, M('#6b4630'), x, 0.95, 0, g));
+  const st = canvasTex(512, 256, (c, w, h) => { c.fillStyle = '#1f4f6f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 10; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = '#ffffff'; c.font = '800 92px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LOCH NESS', w / 2, 98);
+    c.fillStyle = '#7ee0b0'; c.beginPath(); c.ellipse(170, 198, 34, 14, 0, Math.PI, 0); c.fill(); c.beginPath(); c.ellipse(250, 198, 28, 12, 0, Math.PI, 0); c.fill(); c.beginPath(); c.ellipse(318, 198, 20, 9, 0, Math.PI, 0); c.fill();
+    c.lineWidth = 16; c.strokeStyle = '#7ee0b0'; c.lineCap = 'round'; c.beginPath(); c.moveTo(130, 198); c.quadraticCurveTo(110, 150, 140, 140); c.stroke(); c.fillStyle = '#7ee0b0'; c.beginPath(); c.ellipse(152, 140, 20, 12, 0, 0, 7); c.fill(); });
+  box(1.95, 1.0, 0.08, M('#1f4f6f'), 0, 1.55, 0, g); mesh(new THREE.PlaneGeometry(1.9, 0.95), new THREE.MeshStandardMaterial({map: st, roughness: 1}), 0, 1.55, 0.045, g, false); }
+
+// ============================================================ THE JETTY + BOAT ============================================================
+const plankT = pat.planks('#c98a55', '#bb7c49', '#8a5530', {n: 4});
+const deck = box(2.0, 0.16, 11.2, texM(plankT, 1, 11.2 / 1.2), 0, DECK - 0.08, 1.4); deck.receiveShadow = true;
+const postM = M('#8a5a36');
+for (let z = 6.2; z > -4.3; z -= 1.6) [-1, 1].forEach(s => cyl(0.12, 0.13, 2.4, postM, s * 1.02, DECK - 0.95, z, scene, true, 10));
+[-1, 1].forEach(s => { cyl(0.13, 0.14, 1.3, postM, s * 1.02, DECK + 0.4, -4.1, scene, true, 10); sph(0.15, M('#6b4630'), s * 1.02, DECK + 1.06, -4.1, scene, false, 10); });
+[-1, 1].forEach(s => box(0.14, 0.14, 11.2, M('#6b4630'), s * 1.0, DECK - 0.24, 1.4, scene, false));
+{ const lbT = pat.custom(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#ff3d5e'; g.fillRect(i * w / 8, 0, w / 8, h); } });
+  const lb = mesh(new THREE.TorusGeometry(0.34, 0.1, 10, 28), texM(lbT, 1, 1), -1.16, DECK + 0.45, -2.5, scene, true); lb.rotation.y = Math.PI / 2; cyl(0.1, 0.1, 1.5, postM, -1.02, DECK - 0.1, -2.5, scene, true, 8); }
+{ const B = grp(); B.position.set(2.05, 0.0, -0.8); B.rotation.y = 0.08; const hull = mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#ff5d7a'), 0, 0.32, 0, B); hull.scale.set(0.72, 0.62, 2.0);
+  const rim = mesh(new THREE.TorusGeometry(1, 0.06, 6, 32), M('#fff4e0'), 0, 0.32, 0, B, false); rim.rotation.x = Math.PI / 2; rim.scale.set(0.72, 2.0, 1);
+  const inner = mesh(new THREE.CircleGeometry(1, 28), M('#a9683c'), 0, 0.2, 0, B, false); inner.rotation.x = -Math.PI / 2; inner.scale.set(0.62, 1.85, 1);
+  box(1.3, 0.06, 0.32, M('#c98a55'), 0, 0.3, 0.3, B, false); box(1.1, 0.06, 0.28, M('#c98a55'), 0, 0.3, -0.9, B, false);
+  [-1, 1].forEach(s => { const o = cyl(0.03, 0.03, 2.0, M('#c98a55'), s * 0.5, 0.38, 0.2, B, false, 6); o.rotation.set(Math.PI / 2, 0, s * 0.35); });
+  const tie = cyl(0.02, 0.02, 1, M('#f2e2c0'), 0, 0, 0, scene, false, 5); seg(tie, v3(1.02, DECK + 0.25, -0.75), v3(2.05, 0.36, -0.2)); }
+
+// ============================================================ URQUHART CASTLE (ruins on a promontory) ============================================================
+const stoneT = pat.bricks('#c2a9bd', '#a08aa0', {rows: 6});
+const stoneM = (w, h) => texM(stoneT.clone(), w / 1.6, h / 1.6);
+const PROM = v3(-13, 0, -28);
+{ const m = sph(1, grassM, PROM.x, -1.0, PROM.z, scene, true, 32); m.scale.set(12, 2.2, 9.5);
+  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, r = mesh(new THREE.DodecahedronGeometry(0.6 + rnd(i + 40) * 0.6, 0), i % 2 ? rockM : rockM2, PROM.x + Math.cos(a) * 11.6, 0.1, PROM.z + Math.sin(a) * 9.0); r.scale.y = 0.6; r.rotation.set(rnd(i) * 3, rnd(i + 2) * 3, 0); } }
+const CAST = grp(); CAST.position.set(-14.5, 1.0, -30.5);
+{ const TW = 4.6, TH = 10; box(TW, TH, TW, stoneM(TW, TH), 0, TH / 2, 0, CAST);
+  const mer = M('#c9b2c4');
+  for (let i = 0; i < 5; i++) [[1, 0], [0, 1], [-1, 0]].forEach(([sx, sz], k) => { if (k === 2 && i > 1) return; const p = -TW / 2 + 0.35 + i * (TW - 0.7) / 4; box(0.6, 0.7, 0.6, mer, sx ? sx * (TW / 2 - 0.3) : p, TH + 0.35, sz ? sz * (TW / 2 - 0.3) : p, CAST); });
+  [[1, 1], [1, -1], [-1, 1]].forEach(([sx, sz]) => { cyl(0.62, 0.62, 1.6, stoneM(3.9, 1.6), sx * TW / 2, TH + 0.4, sz * TW / 2, CAST, true, 14); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; box(0.28, 0.42, 0.28, mer, sx * TW / 2 + Math.cos(a) * 0.5, TH + 1.36, sz * TW / 2 + Math.sin(a) * 0.5, CAST, false); } });
+  [[-1.6, 1.2], [-1.0, 0.7], [-0.4, 0.3]].forEach(([x, h]) => box(0.7, h, 0.9, mer, x, TH + h / 2, -TW / 2 + 0.45, CAST, false));
+  const winM = M('#3a2c48');
+  [2.2, 4.8, 7.4].forEach((y, j) => [-1.1, 0.0, 1.1].forEach((x, i) => { if ((i + j) % 2) return; box(0.42, 1.0, 0.1, winM, x, y, TW / 2 + 0.02, CAST, false); box(0.1, 1.0, 0.42, winM, TW / 2 + 0.02, y, x, CAST, false); }));
+  [[0.6, -0.4], [-0.9, 0.8]].forEach(([x, z]) => { const m = sph(0.7, M('#4f9c6e'), x, TH + 0.05, z, CAST, false, 12); m.scale.y = 0.25; }); }
+[[[-14.5, -27.6], [-9.5, -23.0], 2.0], [[-9.5, -23.0], [-5.4, -25.8], 1.5], [[-5.4, -25.8], [-6.6, -31.5], 1.8], [[-6.6, -31.5], [-12.0, -35.4], 1.3], [[-17.0, -33.5], [-21.5, -29.0], 1.6], [[-21.5, -29.0], [-19.5, -24.0], 1.1]].forEach(([a, b, h], i) => {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), n = Math.ceil(L / 1.4);
+  for (let k = 0; k < n; k++) { if (rnd(i * 10 + k) < 0.18) continue; const u = (k + 0.5) / n, hh = h * (0.55 + 0.45 * rnd(i * 7 + k)); const w = box(L / n + 0.05, hh, 0.8, stoneM(L / n, hh), a[0] + dx * u, 1.0 + hh / 2, a[1] + dz * u); w.rotation.y = -Math.atan2(dz, dx); } });
+[[-10.4, -21.9], [-8.2, -23.6]].forEach(([x, z]) => { cyl(1.0, 1.1, 3.2, stoneM(6.3, 3.2), x, 1.0 + 1.6, z, scene, true, 16); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(0.36, 0.5, 0.36, M('#c9b2c4'), x + Math.cos(a) * 0.85, 1.0 + 3.45, z + Math.sin(a) * 0.85, scene, false); } });
+[[-17, -25, 1.0], [-8.5, -31, 1.1], [-19, -33, 1.2], [-5, -29, 0.8]].forEach(([x, z, s]) => pine(x, z, s, 0.9));
+[[-11, -25], [-15, -24.5], [-7, -27], [-18, -27]].forEach(([x, z]) => heather(x, z, 1.1, 1.0));
+
+// ============================================================ BISCUIT + PACKET ============================================================
+const bisM = M('#e9b25a'), bisD = M('#b9792f');
+const BIS = grp(); { cyl(0.11, 0.11, 0.035, bisM, 0, 0, 0, BIS, true, 24); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; sph(0.022, bisM, Math.cos(a) * 0.105, 0, Math.sin(a) * 0.105, BIS, false, 8); }
+  [[-0.04, -0.03], [0.04, -0.03], [-0.04, 0.03], [0.04, 0.03], [0, 0], [0, -0.06], [0, 0.06]].forEach(([x, z]) => [1, -1].forEach(s => { const d = mesh(new THREE.CircleGeometry(0.011, 8), bisD, x, s * 0.0185, z, BIS, false); d.rotation.x = -s * Math.PI / 2; })); }
+BIS.scale.setScalar(1.3);
+const CRUMBS = []; for (let i = 0; i < 8; i++) CRUMBS.push(sph(0.014 + rnd(i) * 0.012, bisM, 0, -50, 0, scene, false, 6));
+const tartanT = pat.custom(256, 256, (g, w) => { g.fillStyle = '#c62e3a'; g.fillRect(0, 0, w, w); g.globalAlpha = 0.55; g.fillStyle = '#1f4f3a'; [40, 160].forEach(x => { g.fillRect(x, 0, 46, w); g.fillRect(0, x, w, 46); });
+  g.globalAlpha = 0.6; g.fillStyle = '#1f2f5a'; [100, 220].forEach(x => { g.fillRect(x, 0, 16, w); g.fillRect(0, x, w, 16); }); g.globalAlpha = 0.8; g.fillStyle = '#ffd23a'; g.fillRect(128, 0, 4, w); g.fillRect(0, 128, w, 4); g.globalAlpha = 1; });
+const PACK = grp(); { box(0.26, 0.15, 0.08, texM(tartanT.clone(), 1, 0.6), 0, 0, 0, PACK); const lt = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#fff4e0'; crr(g, 0, 0, w, h, 12); g.fill(); g.fillStyle = '#c62e3a'; g.font = '800 36px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SHORTBREAD', w / 2, h / 2 + 2); });
+  [1, -1].forEach(s => { const l = mesh(new THREE.PlaneGeometry(0.22, 0.055), new THREE.MeshStandardMaterial({map: lt, roughness: 1}), 0, 0.01, s * 0.0405, PACK, false); if (s < 0) l.rotation.y = Math.PI; }); }
+
+// ============================================================ PEOPLE ============================================================
+// the tourist: yellow raincoat, coral bobble hat, navy jeans, teal wellies, camera round the neck, a packet of shortbread
+const tou = makeActor(scene, {build: 'adult', skin: '#f3c9a8', hair: '#7a4426', hairStyle: 'short', top: 'jacket', shirt: '#ffc928', detail: '#fff4e0', bottom: 'pants', pants: '#2f4f9a', shoes: '#2fb3a8', iris: '#3a7fd0', hat: 'beanie', hatColor: '#ff5d7a', seed: 7});
+const HR = tou.dims.headR, TT = tou.dims.neckY - tou.dims.hipY;
+{ const coatM = tou.mats.shirt, dk = M('#e8b21a'); coatM.side = THREE.DoubleSide;
+  const hem = mesh(new THREE.CylinderGeometry(0.265, 0.33, 0.36, 24, 1, true), coatM, 0, tou.dims.hipY - 0.12, 0, tou.body, true); hem.scale.z = 0.8;
+  [-1, 1].forEach(s => { const p = mesh(RB(0.13, 0.12, 0.03, 0.02), dk, s * 0.15, tou.dims.hipY - 0.12, 0.27, tou.body, false); p.rotation.y = s * 0.35; });
+  const hood = mesh(new THREE.TorusGeometry(0.16, 0.075, 8, 18, Math.PI), coatM, 0, TT * 1.0, -0.12, tou.spine, false); hood.rotation.set(-0.3, 0, 0);
+  [0.62, 0.42, 0.22].forEach(f => { const b = cap(0.016, 0.05, M('#7a4426'), 0.06, f * TT, 0.214, tou.spine, false); b.rotation.z = Math.PI / 2; }); }
+// the camera (scene-level: on his chest, at his face, flying, in the duck's wings)
+const CAMG = grp(); { box(0.22, 0.14, 0.09, M('#2b2540'), 0, 0, 0, CAMG); const l = cyl(0.055, 0.06, 0.08, M('#cfd6e6'), 0, -0.005, 0.08, CAMG, false, 16); l.rotation.x = Math.PI / 2;
+  const gl = cyl(0.04, 0.04, 0.01, M('#3b6fd6', {g: 1, r: 0.2}), 0, -0.005, 0.122, CAMG, false, 16); gl.rotation.x = Math.PI / 2; box(0.06, 0.035, 0.05, M('#fff4e0'), -0.065, 0.085, 0, CAMG, false); cyl(0.018, 0.018, 0.02, M('#ff3d5e'), 0.07, 0.08, 0, CAMG, false, 8); }
+const FLASHL = sph(0.08, new THREE.MeshBasicMaterial({color: '#ffffff'}), -0.065, 0.085, 0.05, CAMG, false, 10); FLASHL.visible = false;
+const strapM = M('#e8403a'); const STRAP = [0, 1].map(() => cyl(0.012, 0.012, 1, strapM, 0, -50, 0, scene, false, 5));
+const LOOP = mesh(new THREE.TorusGeometry(0.16, 0.012, 5, 20), strapM, 0, 0.12, 0, CAMG, false); LOOP.visible = false;
+// the piper: ginger beard, tartan kilt, navy-teal jacket, tam with a red toorie, bagpipes
+const pip = makeActor(scene, {build: 'strong', skin: '#f4c2a0', hair: '#c4572a', hairStyle: 'short', beard: 'full', top: 'jacket', shirt: '#1f4f6f', detail: '#e8403a', bottom: 'skirt', pants: '#ffffff', shoes: '#2b2540', iris: '#3f9b5a', hat: 'beanie', hatColor: '#1f2f5a', seed: 13});
+pip.mats.pants.map = (() => { const t = tartanT.clone(); t.repeat.set(2, 1.5); t.needsUpdate = true; return t; })(); pip.mats.pants.needsUpdate = true;
+const PHR = pip.dims.headR, PHCY = PHR * 0.94, PT = pip.dims.neckY - pip.dims.hipY;
+[pip.legL, pip.legR].forEach(L => { cyl(0.1, 0.095, 0.34, M('#fff4e0'), 0, 0.17, 0, L.end, false, 12); cyl(0.104, 0.104, 0.05, M('#c62e3a'), 0, 0.32, 0, L.end, false, 12); });
+{ const sp = sph(0.11, M('#fff4e0'), 0, pip.dims.hipY - 0.16, 0.3, pip.body, false, 12); sp.scale.set(1, 1.15, 0.5); [-0.04, 0.04].forEach(x => cyl(0.012, 0.012, 0.12, M('#2b2540'), x, pip.dims.hipY - 0.24, 0.35, pip.body, false, 5)); }
+const PPUFF = [-1, 1].map(s => sph(PHR * 0.28, pip.mats.skin, s * PHR * 0.5, PHCY - PHR * 0.36, PHR * 0.7, pip.head, false, 14));
+const BAG = grp(pip.spine); BAG.position.set(-0.3, PT * 0.62, 0.12);
+const bagM = new THREE.MeshStandardMaterial({map: (() => { const t = tartanT.clone(); t.repeat.set(1.5, 1.5); t.needsUpdate = true; return t; })(), roughness: 1});
+const bagBody = sph(0.22, bagM, 0, 0, 0, BAG, true, 16); bagBody.scale.set(0.8, 0.7, 1.15);
+const DRONES = [[0.0, -0.15, 0.95], [0.12, -0.05, 0.75], [-0.1, -0.22, 0.7]].map(([x, b, L], i) => { const g = grp(BAG); g.position.set(x * 0.5, 0.1, -0.05); g.rotation.set(-0.45 + b, 0, 0.35 + x);
+  cyl(0.022, 0.026, L, M('#3a2418'), 0, L / 2, 0, g, false, 8); cyl(0.035, 0.035, 0.05, M('#f2e8d0'), 0, L * 0.5, 0, g, false, 8); cyl(0.04, 0.03, 0.1, M('#f2e8d0'), 0, L + 0.03, 0, g, false, 8);
+  box(0.03, 0.35, 0.005, M(i === 0 ? '#c62e3a' : '#1f4f3a'), 0.03, L * 0.55, 0, g, false); return g; });
+const BLOW = cyl(0.016, 0.016, 1, M('#3a2418'), 0, -50, 0, scene, false, 6);
+const CHANT = cyl(0.025, 0.035, 1, M('#3a2418'), 0, -50, 0, scene, false, 8);
+
+// ============================================================ THE DUCK ============================================================
+const DK = grp(); const DKB = grp(DK);
+const dW = M('#f7f0e2'), dChest = M('#b8693e'), dHeadM = M('#1f9a6a'), dBill = M('#ffb21a'), dWing = M('#a89584'), dFoot = M('#ff8a3d');
+{ sph(0.26, dW, 0, 0.1, 0, DKB).scale.set(1.0, 0.72, 1.3); sph(0.2, dChest, 0, 0.17, 0.2, DKB).scale.set(1, 0.9, 0.8);
+  const tl = mesh(new THREE.ConeGeometry(0.11, 0.28, 10), dW, 0, 0.2, -0.36, DKB); tl.rotation.x = -1.0; const cu = mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 12, Math.PI * 1.4), M('#1a1a22'), 0, 0.34, -0.43, DKB, false); cu.rotation.y = Math.PI / 2;
+  cyl(0.075, 0.09, 0.2, dHeadM, 0, 0.32, 0.2, DKB, true, 12); const ring = mesh(new THREE.TorusGeometry(0.085, 0.02, 6, 18), M('#ffffff'), 0, 0.3, 0.2, DKB, false); ring.rotation.x = Math.PI / 2; }
+const DHD = grp(DKB); DHD.position.set(0, 0.46, 0.22);
+sph(0.17, dHeadM, 0, 0, 0, DHD, true, 20);
+const billU = sph(0.1, dBill, 0, -0.025, 0.17, DHD, false, 14); billU.scale.set(0.9, 0.3, 1.2);
+const DBL = grp(DHD); DBL.position.set(0, -0.045, 0.1); { const b = sph(0.09, dBill, 0, -0.008, 0.075, DBL, false, 12); b.scale.set(0.82, 0.22, 1.12); }
+[-1, 1].forEach(s => sph(0.012, M('#a8701a'), s * 0.035, 0.0, 0.27, DHD, false, 6));
+const dface = makeFace(DHD, {pos: [0, 0.06, 0.15], R: 0.17, s: 0.55, lid: '#1f9a6a', brow: '#0e4f37', iris: '#3a2418', mouthW: 0.0001, cheek: '#ff8fa8', seed: 3});
+const WINGS = [-1, 1].map(s => { const g = grp(DKB); g.position.set(s * 0.24, 0.17, -0.02); const w = sph(0.2, dWing, s * 0.03, -0.02, -0.05, g, true, 14); w.scale.set(0.28, 0.55, 1.05);
+  box(0.02, 0.06, 0.12, M('#3b6fd6'), s * 0.085, 0.0, -0.12, g, false); return g; });
+const FEET = [-1, 1].map(s => { const f = sph(0.08, dFoot, s * 0.09, -0.1, 0.02, DKB, false, 10); f.scale.set(0.9, 0.25, 1.3); f.visible = false; return f; });
+DK.scale.setScalar(1.2);
+
+// ============================================================ NESSIE ============================================================
+const NSK = M('#2fae7a'), NSK2 = M('#1f8a5e'), NLOW = M('#b9e89a'), NMOUTH = new THREE.MeshStandardMaterial({color: '#8a1f45', roughness: 1, side: THREE.DoubleSide}), NTONG = M('#ff6f8f'), NTOOTH = M('#fffaf0');
+const spotT = pat.custom(512, 256, (g, w, h) => { g.fillStyle = '#2fae7a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 34; i++) { g.fillStyle = i % 3 ? '#27996a' : '#58c98e'; g.beginPath(); g.ellipse(rnd(i) * w, rnd(i + 9) * h, 14 + rnd(i + 3) * 18, 9 + rnd(i + 5) * 10, rnd(i) * 3, 0, 7); g.fill(); } });
+const neckM = new THREE.MeshStandardMaterial({map: spotT, roughness: 1});
+const NECK = new THREE.Mesh(new THREE.BufferGeometry(), neckM); NECK.castShadow = true; NECK.receiveShadow = true; NECK.frustumCulled = false; scene.add(NECK);
+const NFIN = 26, finGeo = (() => { const s = new THREE.Shape(); s.moveTo(-0.5, 0); s.quadraticCurveTo(-0.3, 0.9, 0.1, 1.0); s.quadraticCurveTo(0.2, 0.5, 0.5, 0); s.closePath(); const g = new THREE.ExtrudeGeometry(s, {depth: 0.12, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 2, curveSegments: 8}); g.translate(0, 0, -0.06); g.rotateY(Math.PI / 2); return g; })();
+const finM = M('#1fb59a');
+const FINS = new THREE.InstancedMesh(finGeo, finM, NFIN); FINS.frustumCulled = false; FINS.castShadow = true; scene.add(FINS);
+// the head (local: +z forward, jaw hinge at the origin)
+const NH = grp(); const NHB = grp(NH); NH.scale.setScalar(0.92);
+{ const cr = sph(0.9, NSK, 0, 0.32, -0.15, NHB, true, 28); cr.scale.set(1.0, 0.9, 1.0);
+  const up = mesh(new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, 0, Math.PI / 2), NSK, 0, -0.02, 0.85, NHB); up.scale.set(0.8, 0.64, 1.28);
+  const pal = mesh(new THREE.CircleGeometry(1, 30), NMOUTH, 0, -0.024, 0.85, NHB, false); pal.rotation.x = Math.PI / 2; pal.scale.set(0.79, 1.27, 1);
+  sph(0.55, NMOUTH, 0, -0.1, 0.05, NHB, false, 16).scale.set(1, 0.6, 1);
+  for (let i = 0; i < 11; i++) { const a = -1.35 + i * 2.7 / 10, x = 0.79 * Math.sin(a), z = 0.85 + 1.27 * Math.cos(a); const tth = mesh(new THREE.ConeGeometry(0.06, 0.15, 8), NTOOTH, x * 0.97, -0.08, z * 0.985 + 0.01, NHB, false); tth.rotation.x = Math.PI; }
+  [-1, 1].forEach(s => sph(0.065, M('#145a40'), s * 0.17, 0.4, 1.78, NHB, false, 10).scale.set(1, 0.6, 1));
+  [-1, 1].forEach(s => { cyl(0.06, 0.08, 0.42, NSK2, s * 0.36, 1.12, -0.38, NHB, false, 10).rotation.z = -s * 0.25; sph(0.11, finM, s * 0.41, 1.34, -0.38, NHB, false, 12); });
+  [[0, 1.05, -0.75, 0.5], [0, 0.85, -1.05, 0.42]].forEach(([x, y, z, s]) => { const f = mesh(finGeo, finM, x, y, z, NHB, false); f.scale.setScalar(s); f.rotation.x = -0.5; }); }
+const JAW = grp(NHB); JAW.position.set(0, -0.03, 0.06);
+{ const lo = mesh(new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), NLOW, 0, 0, 0.8, JAW); lo.scale.set(0.74, 0.44, 1.22);
+  const fl = mesh(new THREE.CircleGeometry(1, 30), NMOUTH, 0, -0.004, 0.8, JAW, false); fl.rotation.x = -Math.PI / 2; fl.scale.set(0.72, 1.2, 1);
+  sph(0.5, NTONG, 0, 0.03, 0.85, JAW, false, 16).scale.set(0.82, 0.2, 1.25);
+  for (let i = 0; i < 9; i++) { const a = -1.25 + i * 2.5 / 8, x = 0.73 * Math.sin(a), z = 0.8 + 1.2 * Math.cos(a); mesh(new THREE.ConeGeometry(0.055, 0.13, 8), NTOOTH, x * 0.96, 0.05, z * 0.98 + 0.01, JAW, false); } }
+const nface = makeFace(NHB, {pos: [0, 0.8, 0.58], R: 0.9, s: 2.0, eye: 0.11, gap: 0.17, lid: '#2fae7a', brow: '#155c40', iris: '#f2a51a', mouthW: 0.0001, lashes: true, cheek: '#ff8fa8', seed: 5});
+nface.g.rotation.x = -0.55;
+const HUMPS = [[5.2, -17.6, 1.75], [7.6, -19.6, 1.4]].map(([x, z, r]) => { const g = grp(); g.position.set(x, 0, z); const h = sph(r, neckM, 0, 0, 0, g, true, 24); h.scale.set(1, 0.9, 1.3); h.rotation.y = 0.6;
+  for (let k = 0; k < 4; k++) { const f = mesh(finGeo, finM, 0, r * 0.88 - k * 0.12, -r * 0.6 + k * r * 0.42, g, false); f.scale.setScalar(0.55); f.rotation.y = 0.6; } return g; });
+const TAIL = grp(); TAIL.position.set(9.6, 0, -21.4); { const c = new THREE.CatmullRomCurve3([v3(0, -0.6, 0), v3(0.3, 0.5, -0.4), v3(0.9, 1.3, -0.6), v3(1.6, 1.6, -0.3)]); const tb = new THREE.Mesh(new THREE.TubeGeometry(c, 20, 0.35, 10), neckM); tb.castShadow = true; TAIL.add(tb);
+  const pos = tb.geometry.attributes.position, cc = v3(0, 0, 0), p = v3(0, 0, 0); for (let i = 0; i <= 20; i++) { c.getPointAt(i / 20, cc); for (let j = 0; j <= 10; j++) { const k = i * 11 + j; p.fromBufferAttribute(pos, k).sub(cc).multiplyScalar(1 - 0.85 * i / 20).add(cc); pos.setXYZ(k, p.x, p.y, p.z); } } tb.geometry.computeVertexNormals(); }
+// the giant shadow + her eye under the water (flat decals on the surface), ripples, bubbles, splash, cascade
+const shT = canvasTex(256, 512, (g, w, h) => { const c = 'rgba(8,40,52,1)'; g.fillStyle = c; g.beginPath(); g.ellipse(w / 2, h * 0.62, w * 0.3, h * 0.2, 0, 0, 7); g.fill();
+  [[-1, 0.5], [1, 0.5], [-1, 0.75], [1, 0.75]].forEach(([s, y]) => { g.beginPath(); g.ellipse(w / 2 + s * w * 0.34, h * y, w * 0.13, h * 0.05, s * 0.6, 0, 7); g.fill(); });
+  g.lineWidth = w * 0.16; g.lineCap = 'round'; g.strokeStyle = c; g.beginPath(); g.moveTo(w / 2, h * 0.45); g.quadraticCurveTo(w * 0.42, h * 0.25, w / 2, h * 0.12); g.stroke(); g.beginPath(); g.ellipse(w / 2, h * 0.1, w * 0.16, h * 0.07, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(w / 2, h * 0.8); g.quadraticCurveTo(w * 0.6, h * 0.92, w * 0.55, h * 0.98); g.stroke(); });
+const SHADOW = flat(6, 13, new THREE.MeshBasicMaterial({map: shT, transparent: true, opacity: 0, depthWrite: false}), 1.3, 0.012, -13.25); SHADOW.rotation.z = Math.PI; SHADOW.renderOrder = 2;
+const EYE = grp(); EYE.position.copy(EYEP); EYE.rotation.x = -Math.PI / 2;
+const eyeMat = c => new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: 0, depthWrite: false});
+const eyeParts = [['#e8b22a', 1.0, 0.56, 0], ['#c2780f', 0.42, 0.42, 0.002], ['#0c1c24', 0.11, 0.36, 0.004], ['#fff6d0', 0.09, 0.09, 0.006]].map(([c, sx, sy, z], i) => { const m = mesh(new THREE.CircleGeometry(1, 32), eyeMat(c), i === 3 ? -0.22 : 0, i === 3 ? 0.18 : 0, z, EYE, false); m.scale.set(sx, sy, 1); m.renderOrder = 4 + i; return m; });
+{ const rim = mesh(new THREE.CircleGeometry(1, 32), eyeMat('#0b3440'), 0, 0, -0.002, EYE, false); rim.scale.set(1.12, 0.66, 1); rim.renderOrder = 3; eyeParts.unshift(rim); }
+const LIDS = [1, -1].map((s, i) => { const m = mesh(new THREE.CircleGeometry(1, 32, s > 0 ? 0 : Math.PI, Math.PI), eyeMat('#0b3440'), 0, 0, 0.008, EYE, false); m.scale.set(1.06, 0.6, 1); m.renderOrder = 9; return m; });
+EYE.scale.setScalar(0.95);
+function eyeAt(open, alpha, look = 0) { EYE.visible = alpha > 0.01; eyeParts.forEach((m, i) => m.material.opacity = alpha * (i === 1 ? 0.92 : 0.96)); LIDS.forEach((m, i) => { m.material.opacity = alpha; m.scale.y = 0.6 * (1 - clamp(open)) + 0.0001; m.position.y = (i ? -1 : 1) * 0.0; });
+  eyeParts[3].position.x = look * 0.18; eyeParts[2].position.x = look * 0.14; eyeParts[3].scale.x = 0.11 * (1 - 0.4 * clamp(open)); }
+const ringM = () => new THREE.MeshBasicMaterial({color: '#e8fbf8', transparent: true, opacity: 0, depthWrite: false});
+const RINGS = []; for (let i = 0; i < 14; i++) { const r = flat(1, 1, ringM(), 0, 0.02, 0); r.geometry.dispose(); r.geometry = new THREE.RingGeometry(0.9, 1, 48); r.renderOrder = 10; r.visible = false; RINGS.push(r); }
+const RING_EVENTS = [[0.0, EYEP.x, EYEP.z, 2.2, 1.1], [0.45, EYEP.x, EYEP.z, 2.6, 1.0], [LAND, BL.x, BL.z, 1.0, 0.9], [LAND + 0.25, BL.x, BL.z, 0.6, 0.8], [S4 + 0.05, EYEP.x, EYEP.z, 2.6, 1.0], [S4 + 0.4, EYEP.x, EYEP.z, 3.0, 1.0],
+  [RISE0, 1.3, -9.0, 4.5, 1.2], [RISE0 + 0.2, 1.3, -9.0, 6.5, 1.4], [DUCKLAND, D1.x, D1.z, 1.1, 0.9], [NAM, BL.x, BL.z, 1.6, 0.9], [CAMF1 - 0.05, D1.x + 0.4, D1.z + 0.5, 0.8, 0.7],
+  [BURP, 0.9, -9.6, 2.0, 1.0], [SINK0 + 0.6, 1.3, -10.8, 3.0, 1.2], [SINK0 + 1.1, 1.3, -10.8, 4.2, 1.2]];
+function ringsAt(t) { let n = 0; RINGS.forEach(r => r.visible = false);
+  for (const [t0, x, z, mr, d] of RING_EVENTS) { const q = (t0 === 0 || t0 === 0.45) && t >= S2 ? -1 : t - t0; if (q < 0 || q > d || n >= RINGS.length) continue; const r = RINGS[n++]; r.visible = true; r.position.set(x, 0.02 + n * 0.001, z); const s = 0.2 + mr * (1 - Math.pow(1 - q / d, 2)); r.scale.set(s, s, 1); r.material.opacity = 0.85 * (1 - q / d); } }
+const BUB = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({color: '#eafcf9', roughness: 1}), 30); BUB.frustumCulled = false; scene.add(BUB);
+function bubblesAt(t, mouth) { const hook = t < S2, on0 = S4 - 0.05, on1 = RISE0 + 0.3, s0 = SINK0 + 0.4, s1 = SINK1 + 0.6, bp = t > BURP - 0.05 && t < BURP + 0.9;
+  for (let i = 0; i < 30; i++) { let sc = 0; const ph = (t * (1.3 + rnd(i) * 0.8) + rnd(i + 3)) % 1; let x = 0, z = 0, y = null;
+    if (hook || (t > on0 && t < on1)) { const k = hook ? 0.7 : smooth(on0, on0 + 0.5, t); x = EYEP.x + (rnd(i + 7) - 0.5) * 3.0 * (0.4 + k); z = EYEP.z - 0.3 + (rnd(i + 11) - 0.5) * 2.2 * (0.4 + k); sc = (0.05 + 0.1 * rnd(i + 5)) * Math.sin(ph * Math.PI) * k; }
+    else if (t > s0 && t < s1) { const k = smooth(s0, s0 + 0.4, t) * (1 - smooth(s1 - 0.4, s1, t)); x = 1.3 + (rnd(i + 7) - 0.5) * 2.6; z = -10.8 + (rnd(i + 11) - 0.5) * 2.6; sc = (0.06 + 0.12 * rnd(i + 5)) * Math.sin(ph * Math.PI) * k; }
+    else if (bp && i < 16) { const k = 1 - smooth(BURP + 0.5, BURP + 0.9, t); x = mouth.x + (rnd(i + 7) - 0.5) * 1.0; z = mouth.z + (rnd(i + 11) - 0.5) * 1.0; y = mouth.y + 0.1 + ph * 1.3; sc = (0.06 + 0.09 * rnd(i + 5)) * k; }
+    _P.set(x, y ?? 0.03 + sc * 0.6, z); _M.compose(_P, _Q.identity(), _S.set(sc, sc * 0.85, sc)); BUB.setMatrixAt(i, _M); } BUB.instanceMatrix.needsUpdate = true; }
+const DROPS = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({color: '#e2f8f6', roughness: 1}), 90); DROPS.frustumCulled = false; scene.add(DROPS);
+const FOAM = mesh(new THREE.TorusGeometry(1, 0.22, 8, 40), new THREE.MeshStandardMaterial({color: '#f2fdfb', roughness: 1}), 0, -50, 0, scene, false); FOAM.rotation.x = Math.PI / 2;
+const FOAMH = HUMPS.map(() => { const f = mesh(new THREE.TorusGeometry(1, 0.16, 8, 32), new THREE.MeshStandardMaterial({color: '#f2fdfb', roughness: 1}), 0, -50, 0, scene, false); f.rotation.x = Math.PI / 2; return f; });
+const SPL = []; for (let i = 0; i < 26; i++) SPL.push({m: sph(0.16 + rnd(i) * 0.14, new THREE.MeshStandardMaterial({color: '#eefcfa', roughness: 1}), 0, -50, 0, scene, false, 10), a: i / 26 * Math.PI * 2 + rnd(i) * 0.3, v: 1.4 + rnd(i + 1) * 2.0, up: 4.5 + rnd(i + 2) * 5});
+function splashAt(t) { const q = t - RISE0; SPL.forEach(s => { if (q < 0 || q > 1.6) { s.m.position.y = -50; return; } const y = s.up * q - 4.9 * q * q; if (y < -0.2) { s.m.position.y = -50; return; }
+  s.m.position.set(1.3 + Math.cos(s.a) * (0.8 + s.v * q), y, -9.0 + Math.sin(s.a) * (0.8 + s.v * q)); s.m.scale.setScalar(1 - q * 0.4); }); }
+
+// ---------------- Nessie's head path (keys: t, pos, yaw, pitch, roll, jaw) ----------------
+const STRIKE = S11;
+const KEYS = [
+  [RISE0, [1.3, -2.9, -8.8], 0, -0.6, 0, 0],
+  [RISE0 + 0.45, [1.35, 6.2, -11.3], 0, 0.1, 0, 0.7],
+  [RISE0 + 0.9, [1.2, 7.4, -11.0], -0.35, 0.15, 0.2, 0.0],
+  [S7, [1.1, 7.2, -10.9], 0.12, 0.3, -0.15, 0],
+  [S7b - 0.02, [1.05, 6.4, -10.3], 0, 0.55, 0, 0.35],
+  [NAM - 0.07, [0.98, 1.85, -9.5], 0, 0.92, 0, 0.6],
+  [NAM, [0.95, 1.62, -9.38], 0, 0.95, 0, 0],
+  [NAM + 0.4, [0.9, 4.4, -9.6], 0, 0.05, 0.14, 0],
+  [ws(27), [0.5, 5.3, -8.5], -0.04, 0.36, 0, 0.1],
+  [S10, [0.25, 5.9, -7.3], 0, 0.3, 0, 0.6],
+  [STRIKE, [0.2, 5.2, -6.3], 0, 0.55, 0, 1.05],
+  [IMPACT - 0.04, [0.0, 3.25, -4.05], 0, 1.0, 0, 1.0],
+  [IMPACT + 0.05, [0.0, 3.05, -4.0], 0, 1.03, 0, 0.0],
+  [IMPACT + 0.5, [0.3, 4.1, -8.0], -0.35, 0.15, 0.1, 0],
+  [ws(38), [0.25, 3.5, -9.0], -0.4, 0.15, -0.08, 0],
+  [BURP + 0.2, [0.25, 3.7, -9.1], -0.35, -0.08, 0, 0.0],
+  [SINK0, [0.4, 3.4, -9.6], -0.35, 0.12, 0, 0],
+  [SINK1, [1.4, -3.0, -11.4], 0, 0.15, 0, 0],
+];
+function headPose(t) { let i = 0; while (i < KEYS.length - 2 && t >= KEYS[i + 1][0]) i++;
+  const a = KEYS[i], b = KEYS[i + 1], raw = clamp((t - a[0]) / (b[0] - a[0])), k = a[0] === STRIKE ? Math.pow(raw, 2.2) : a[0] === RISE0 ? eo(raw) : smooth(0, 1, raw);
+  const p = v3(lerp(a[1][0], b[1][0], k), lerp(a[1][1], b[1][1], k), lerp(a[1][2], b[1][2], k));
+  const r = {p, yaw: lerp(a[2], b[2], k), pitch: lerp(a[3], b[3], k), roll: lerp(a[4], b[4], k), jaw: lerp(a[5], b[5], k), puff: 0};
+  const calm = t > RISE0 + 0.6 && !(t > STRIKE - 0.1 && t < IMPACT + 0.3);
+  if (calm) { r.p.x += 0.18 * Math.sin(t * 1.6); r.p.y += 0.12 * Math.sin(t * 2.1 + 1); r.roll += 0.05 * Math.sin(t * 1.3); }
+  if (t > NAM && t < NAM + 0.55) r.jaw += 0.14 * Math.abs(Math.sin((t - NAM) * 16));
+  if (t > ws(27) - 0.1 && t < S10) r.jaw += 0.08 * Math.abs(Math.sin(t * 9));
+  r.jaw += 0.42 * pulse(t - BURP, 0.08, 4);
+  r.puff = t >= IMPACT ? pulse(t - IMPACT, 0.1, 1.4) : 0;
+  return r; }
+const NECKJ = v3(0, -0.05, -0.75);
+function mouthW() { NH.updateMatrixWorld(true); return NH.localToWorld(v3(0, -0.05, 1.3)); }
+class NeckCurve extends THREE.Curve { constructor() { super(); this.c = null; } set(a, b, c, d) { this.c = new THREE.CubicBezierCurve3(a, b, c, d); return this; } getPoint(u, o = new THREE.Vector3()) { return o.copy(this.c.getPoint(clamp(u, 0, 1))); } }
+const NC = new NeckCurve();
+let bulgeU = -9;
+const NRAD = u => lerp(1.25, 0.62, smooth(0, 1, u)) * (1 + 0.55 * Math.exp(-Math.pow((u - bulgeU) / 0.06, 2)));
+function nessieAt(t) {
+  const on = t > RISE0 - 0.02 && t < SINK1 + 0.1; NH.visible = NECK.visible = FINS.visible = DROPS.visible = on; HUMPS.forEach(h => h.visible = on); TAIL.visible = on;
+  const hk = smooth(RISE0 + 0.05, RISE0 + 0.9, t) * (1 - smooth(SINK1 - 1.0, SINK1, t));
+  HUMPS.forEach((h, i) => { h.position.y = lerp(-2.4, -0.45 + 0.08 * Math.sin(t * 1.4 + i), hk); }); TAIL.position.y = lerp(-2.4, 0.06 * Math.sin(t * 1.7), hk); TAIL.rotation.y = 0.15 * Math.sin(t * 1.2);
+  FOAMH.forEach((f, i) => { f.visible = on && hk > 0.05; const h = HUMPS[i]; f.position.set(h.position.x, 0.04, h.position.z); const r = [1.75, 1.4][i] * 1.25; f.scale.set(r, r * 1.3, 1); });
+  if (!on) { FOAM.position.y = -50; return; }
+  const hp = headPose(t); NH.position.copy(hp.p); NH.rotation.set(hp.pitch, hp.yaw, hp.roll, 'YXZ'); JAW.rotation.x = clamp(hp.jaw, 0, 1.15);
+  NHB.scale.set(1 + 0.16 * hp.puff, 1 + 0.06 * hp.puff, 1 + 0.03 * hp.puff);
+  NH.updateMatrixWorld(true);
+  const end = NH.localToWorld(NECKJ.clone()), dir = v3(0, 0.45, 1).normalize().transformDirection(NH.matrixWorld);
+  const L = end.distanceTo(NB); bulgeU = t >= IMPACT + 0.05 ? lerp(1.02, 0.12, clamp((t - IMPACT - 0.05) / 0.9)) : -9;
+  NC.set(NB, NB.clone().add(v3(0, L * 0.42, 0.5)), end.clone().addScaledVector(dir, -L * 0.38), end);
+  const TS = 64, RS = 14, geo = new THREE.TubeGeometry(NC, TS, 1, RS, false), pos = geo.attributes.position, c = v3(0, 0, 0), p = v3(0, 0, 0);
+  for (let i = 0; i <= TS; i++) { const u = i / TS; NC.getPoint(u, c); const r = NRAD(u); for (let j = 0; j <= RS; j++) { const k = i * (RS + 1) + j; p.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c); pos.setXYZ(k, p.x, p.y, p.z); } }
+  pos.needsUpdate = true; geo.computeVertexNormals(); NECK.geometry.dispose(); NECK.geometry = geo; spotT.repeat.set(Math.max(2, NC.getLength() / 2.2), 1);
+  const tg = v3(0, 0, 0), q = new THREE.Quaternion(), up = v3(0, 0, 0), m4 = new THREE.Matrix4(), side = v3(0, 0, 0);
+  for (let k = 0; k < NFIN; k++) { const u = 0.28 + 0.66 * k / (NFIN - 1); NC.getPoint(u, c); NC.getTangent(u, tg); up.set(0, 1, 0).addScaledVector(tg, -tg.y); if (up.lengthSq() < 0.01) up.set(0, 0, 1); up.normalize(); side.crossVectors(up, tg).normalize();
+    const r = NRAD(u), s = (0.85 - 0.45 * u) * (c.y > -0.1 ? 1 : 0.001); m4.makeBasis(side, up, tg); q.setFromRotationMatrix(m4); _M.compose(c.clone().addScaledVector(up, r * 0.82), q, _S.set(s, s, s)); FINS.setMatrixAt(k, _M); }
+  FINS.instanceMatrix.needsUpdate = true;
+  let wl = null; for (let i = 0; i < 40; i++) { NC.getPoint(i / 40, c); if (c.y >= 0) { wl = c.clone(); break; } }
+  if (wl) { FOAM.position.set(wl.x, 0.05, wl.z); const r = NRAD(0.15) * 1.3; FOAM.scale.set(r, r, 1 + 0.6 * pulse(t - RISE0, 0.2, 2)); } else FOAM.position.y = -50;
+  // the face: surprise on the way up -> curious -> eyes on the biscuit -> happy chewing -> hungry -> smug -> sleepy burp
+  const f = nface, tHead = headW(tou);
+  if (t < RISE0 + 0.5) { f.set('surprise', 1); f.look(0, 0.6); }
+  else if (t < S7 + 0.25) { f.set('joy', 0.35, 'surprise'); f.tweak({browA: 0.3}); f.lookAt(t < S6 ? DK.position.clone().add(v3(0, 0.5, 0)) : tHead); }
+  else if (t < NAM - 0.05) { f.set('determined', 0.8, 'surprise'); f.lookAt(BIS.position); }
+  else if (t < ws(26)) { f.set('joy', 1); f.tweak({lidL: 0.65, blush: 0.8}); f.look(0.2, 0.1); }
+  else if (t < IMPACT) { f.set('evil', 1); f.tweak({eyeS: t > S10 ? 1.25 : 1.1}); f.lookAt(tHead); }
+  else if (t < BURP - 0.1) { f.set('smug', 1); f.tweak({blush: 0.9}); f.look(0.1, 0.1); }
+  else if (t < BURP + 0.45) { f.set('sleepy', 1); f.tweak({blush: 1}); }
+  else { f.set('smug', 0.8, 'sleepy'); f.tweak({blush: 0.7}); f.lookAt(DK.position.clone().add(v3(0, 0.5, 0))); }
+  f.tweak({mOpen: 0, mW: 1}); f.anim(t + 2.1);
+  // cascade: drops falling off the neck and head while she rises
+  const c0 = RISE0, c1 = RISE0 + 1.7;
+  for (let i = 0; i < 90; i++) { const life = 0.55 + rnd(i) * 0.35, ph = (((t - c0) / life + rnd(i + 3)) % 1 + 1) % 1, born = t - ph * life;
+    if (t < c0 || t > c1 || born < c0 - 0.1) { _M.makeScale(0, 0, 0); DROPS.setMatrixAt(i, _M); continue; }
+    const u = 0.35 + 0.65 * rnd(i + 9); NC.getPoint(u, c); const r = NRAD(u), a = rnd(i + 13) * Math.PI * 2, q2 = ph * life;
+    _P.set(c.x + Math.cos(a) * r * (1 + q2 * 0.8), c.y + Math.sin(a) * r * 0.5 - 4.9 * q2 * q2, c.z + Math.sin(a) * r * (1 + q2 * 0.8)); if (_P.y < 0) { _M.makeScale(0, 0, 0); DROPS.setMatrixAt(i, _M); continue; }
+    const sc = (0.07 + 0.1 * rnd(i + 17)) * (1 - smooth(c1 - 0.4, c1, t)); _M.compose(_P, _Q.identity(), _S.set(sc, sc * 1.6, sc)); DROPS.setMatrixAt(i, _M); }
+  DROPS.instanceMatrix.needsUpdate = true;
+}
+
+// ============================================================ POSES (pure functions of t) ============================================================
+const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const endW = (limb, d = -0.06) => { limb.end.updateMatrixWorld(true); return limb.end.localToWorld(v3(0, d, 0)); };
+const bisPath = u => { const p = HR0.clone().lerp(BL, u); p.y += 4 * 1.4 * u * (1 - u); return p; };
+const bisU = t => eio(clamp((t - REL) / (LAND - REL)) * 0.5) * 0 + clamp((t - REL) / (LAND - REL));
+function biscuitAt(t, handP) { BIS.visible = t < NAM - 0.03; CRUMBS.forEach(c => c.position.y = -50);
+  if (t < S2) { // hook (flash-forward): slow-motion fall towards the duck
+    const k = t / S2; BIS.position.set(D0.x + 0.12, lerp(1.75, 1.25, k), D0.z + lerp(1.05, 0.8, k)); BIS.rotation.set(0.9 + t * 0.7, t * 0.5, 0.35);
+    CRUMBS.forEach((c, i) => c.position.copy(BIS.position).add(v3((rnd(i) - 0.5) * 0.28, 0.06 + rnd(i + 3) * 0.18 + 0.05 * k, (rnd(i + 5) - 0.5) * 0.22))); }
+  else if (t < REL) { BIS.position.copy(handP); BIS.rotation.set(0.3, 0, 1.2); }
+  else if (t < LAND) { const u = bisU(t); BIS.position.copy(bisPath(u)); BIS.rotation.set(0.6 + t * 6, t * 3, 0.3); }
+  else { BIS.position.set(BL.x, 0.03 + 0.015 * Math.sin(t * 3), BL.z); BIS.rotation.set(0.04 * Math.sin(t * 2), 0.6, 0.03 * Math.cos(t * 2.4)); } }
+function touristAt(t) { const a = tou; if (t >= IMPACT) { a.root.visible = false; PACK.visible = false; return {camAt: null, hand: null}; }
+  a.root.visible = true; a.root.position.copy(TP); a.root.rotation.y = Math.PI; a.root.scale.set(1, 1, 1); a.stand(t, {seed: 2}); a.root.updateMatrixWorld(true);
+  const f = a.face, hp = headW(a), chest = a.spine.localToWorld(v3(0, TT * 0.58, 0.32)), fwd = v3(0, 0, -1), rt = v3(-1, 0, 0);
+  let camAt = null, packOn = true;
+  if (t < S3) { // the throw: wind-up (anticipation) -> swing (action) -> arm out after the biscuit (follow-through)
+    const q = t - S2; let tgt;
+    if (t < S2) tgt = hp.clone().addScaledVector(rt, 0.32).add(v3(0, -0.3, -0.85));
+    else if (q < 0.12) tgt = hp.clone().addScaledVector(rt, 0.35).add(v3(0, -0.05, 0.25 * eo(q / 0.12) + 0.1));
+    else if (t < REL) { const k = eio((q - 0.12) / (REL - S2 - 0.12)); tgt = hp.clone().addScaledVector(rt, 0.34).add(v3(0, lerp(-0.05, 0.12, k), lerp(0.35, -0.7, k))); }
+    else { const k = eo((t - REL) / 0.35), d = smooth(S3 - 0.5, S3, t); tgt = hp.clone().addScaledVector(rt, 0.3).add(v3(0, lerp(0.12, -0.3, k) - 0.4 * d, lerp(-0.7, -0.88, k) + 0.3 * d)); }
+    a.armR.reach(tgt); a.handR.pose(t < REL && t >= S2 ? 'grip' : 'open'); a.armL.reach(chest.clone().add(v3(0.18, -0.12, -0.12))); a.handL.pose('grip');
+    a.spine.rotation.x += t >= S2 && t < REL ? -0.08 + 0.2 * eio((t - S2) / (REL - S2)) : 0.12;
+    a.lookAt(t < REL ? HR0.clone().add(v3(0, 0, -1.5)) : BIS.position, 0.7); f.set('laugh', 0.7, 'joy'); f.tweak({mOpen: 0.5}); }
+  else if (t < S4) { // waves at the duck
+    const w = Math.sin(t * 13); a.armR.fk(-0.4, 2.3 + 0.25 * w, 0.5); a.handR.pose('open'); a.armL.reach(chest.clone().add(v3(0.18, -0.12, -0.12))); a.handL.pose('grip');
+    a.lookAt(DK.position.clone().add(v3(0, 0.4, 0)), 0.75); f.set('joy', 1); f.tweak({mOpen: 0.35}); }
+  else if (t < RISE0) { // curious: leans to look at the ripples, head tilt
+    a.spine.rotation.x += 0.2; a.head.rotation.z += 0.18; a.armR.reach(chest.clone().add(v3(-0.22, -0.35, -0.08))); a.handR.pose('relaxed'); a.armL.reach(chest.clone().add(v3(0.18, -0.12, -0.12))); a.handL.pose('grip');
+    a.lookAt(v3(1.3, 0, -10.5), 0.8); f.set('suspicious', 0.6, 'surprise'); }
+  else if (t < S9) { // startled jump, then thrilled: raises the camera (small dip first)
+    const jump = pulse(t - RISE0 - 0.05, 0.1, 5); a.root.position.y += 0.14 * jump; a.spine.rotation.x -= 0.15 * jump;
+    const dip = pulse(t - S7 + 0.05, 0.1, 6), up = eio((t - S6 + 0.1) / 0.55); a.root.position.y -= 0.05 * dip;
+    const face = hp.clone().addScaledVector(rt, 0.02).add(v3(0, -0.33, -0.36)); camAt = chest.clone().lerp(face, up);
+    a.armR.reach(camAt.clone().addScaledVector(rt, 0.12).add(v3(0, -0.05, 0.02))); a.handR.pose('grip'); a.armL.reach(camAt.clone().addScaledVector(rt, -0.13).add(v3(0, -0.06, 0.03))); a.handL.pose('grip'); packOn = false;
+    a.lookAt(NH.position, 0.8); f.set('surprise', 1 - 0.5 * up, 'joy'); f.tweak({mOpen: lerp(1.0, 0.6, up), mCurve: lerp(0, 0.7, up), eyeS: 1.2, browY: 0.9});
+    if (t > S8 - 0.05) { const k = eio((t - S8 + 0.05) / 0.3); f.set('fear', k, 'surprise'); f.tweak({mOpen: 0.7}); } }
+  else { // terror: camera dropped on its strap, arms up, shaking, tears
+    const k = eio((t - S9 + 0.03) / 0.2), sh = Math.sin(t * 40); a.armL.fk(-0.8, -1.1 - 0.15 * sh, 0.7); a.armR.fk(-0.8, 1.1 + 0.15 * sh, 0.7); a.handL.pose('open'); a.handR.pose('open');
+    a.spine.rotation.x -= 0.18 * k; a.root.position.x += 0.02 * sh; a.lookAt(mouthW(), 0.85); f.set('panic', k, 'fear'); f.tweak({mOpen: 1.2, eyeS: 1.35, tears: 0.6}); packOn = false;
+    if (t > IMPACT - 0.2) { const s = 1 - 0.3 * eio((t - IMPACT + 0.2) / 0.2); a.root.scale.set(s, s, s); } }
+  f.anim(t + 1.2);
+  if (packOn) { const hw = endW(a.armL, -0.1); PACK.position.copy(hw); PACK.rotation.set(0.2, Math.PI + 0.3, 0.2); PACK.visible = true; }
+  else { const q = Math.max(0, t - RISE0); PACK.visible = true; const y = Math.max(DECK + 0.08, 1.55 - 4.9 * q * q * 1.6); PACK.position.set(0.25 + q * 0.3, y, TP.z - 0.35 - Math.min(q, 0.45) * 0.5); PACK.rotation.set(Math.min(q, 0.45) * 6, 0.4, y > DECK + 0.09 ? q * 4 : Math.PI / 2); }
+  return {camAt, hand: endW(a.armR, -0.12)}; }
+function duckHold(t) { DK.updateMatrixWorld(true); const raise = eio((t - S13 - 0.08) / 0.35) * (1 - eio((t - S14 - 0.08) / 0.3));
+  const p = DKB.localToWorld(v3(0, lerp(0.22, 0.5, raise), lerp(0.42, 0.4, raise))); const q = new THREE.Quaternion(); DKB.getWorldQuaternion(q); return {p, q, raise}; }
+function cameraPropAt(t, camAt) {
+  const a = tou; LOOP.visible = false; FLASHL.visible = t >= CLICK && t < CLICK + 0.1;
+  if (t < IMPACT) { a.root.updateMatrixWorld(true); const nk = [-1, 1].map(s => a.spine.localToWorld(v3(s * 0.09, TT * 0.97, 0.02)));
+    let p; if (camAt) { p = camAt; CAMG.rotation.set(0, Math.PI + 0.05, 0); } else { p = a.spine.localToWorld(v3(0, TT * 0.5, 0.33)); CAMG.rotation.set(0.15, Math.PI, 0.1 * Math.sin(t * 9)); }
+    CAMG.position.copy(p); CAMG.updateMatrixWorld(true); STRAP.forEach((s, i) => { s.visible = true; seg(s, CAMG.localToWorld(v3(i ? 0.1 : -0.1, 0.06, 0)), nk[i]); }); return; }
+  STRAP.forEach(s => s.visible = false); LOOP.visible = true;
+  const st = v3(TP.x, DECK + 1.3, TP.z), held = duckHold(t);
+  if (t < CAMF1) { const q = (t - IMPACT) / (CAMF1 - IMPACT), p = st.clone().lerp(held.p, q); p.y += 2.2 * 4 * q * (1 - q); CAMG.position.copy(p); CAMG.rotation.set(q * 9, q * 5, q * 3); }
+  else { CAMG.position.copy(held.p); CAMG.quaternion.copy(held.q); } }
+function duckAt(t) {
+  const f = dface; let pos = D0.clone(), yaw = 0, bob = 0.025 * Math.sin(t * 3.1), tilt = 0, flap = 0, fold = 0, beak = 0, puff = 1, fly = false;
+  DHD.rotation.set(0, 0, 0); WINGS.forEach(w => w.position.y = 0.17);
+  if (t < S2) { // hook: happy, beak open, looking up at the biscuit (doesn't see the eye)
+    yaw = -0.3; f.set('joy', 1); f.tweak({eyeS: 1.15}); f.lookAt(BIS.position); DHD.rotation.set(-0.55, -0.15, 0.1 * Math.sin(t * 4)); beak = 0.3 + 0.1 * Math.sin(t * 7); flap = 0.25 + 0.2 * Math.sin(t * 9); }
+  else if (t < FLEE0) { pos.z += 0.25 * smooth(LAND, LAND + 0.6, t); yaw = 0.15 * Math.sin(t * 1.5);
+    if (t < S4) { f.set('joy', 0.8); f.lookAt(BIS.position); beak = t > LAND - 0.1 && t < LAND + 0.4 ? 0.35 * Math.abs(Math.sin((t - LAND) * 18)) : 0.1; DHD.rotation.set(t < LAND ? -0.45 : 0.25, 0, 0); flap = t > LAND && t < LAND + 0.35 ? 0.5 * Math.abs(Math.sin((t - LAND) * 20)) : 0; }
+    else if (t < ALARM - 0.08) { f.set('suspicious', 1); f.look(0, -1); DHD.rotation.set(0.55, 0.25 * Math.sin(t * 5), 0); tilt = 0.06; }
+    else { const up = spring(t, ALARM - 0.1, {f: 2.2, z: 0.4, dur: 0.5}); f.set('panic', 1); f.tweak({eyeS: 1.45}); f.lookAt(camera.position); DHD.rotation.set(-0.75 * up, 0, 0.1 * Math.sin(t * 30)); beak = t < ALARM + 0.3 ? 0.6 : 0.2; puff = 1.12; flap = 0.35 * Math.abs(Math.sin(t * 20)); } }
+  else if (t < DUCKLAND) { const q = eio((t - FLEE0) / (DUCKLAND - FLEE0)); pos = D0.clone().lerp(D1, q); pos.y = 1.6 * 4 * q * (1 - q); yaw = faceTo(D0, D1); fly = true;
+    flap = 0.9 * Math.sin(t * 34); f.set('panic', 1); f.lookAt(NH.position); beak = 0.5; DHD.rotation.set(-0.2, 0, 0); tilt = -0.3; }
+  else { pos = D1.clone(); const toN = faceTo(D1, v3(0.3, 0, -9.0)), toC = faceTo(D1, camera.position);
+    if (t < IMPACT + 0.2) { yaw = toN; f.set('fear', 1); f.lookAt(NH.position); DHD.rotation.set(-0.25, 0, 0); puff = 1.08; }
+    else if (t < S13) { yaw = lerp(toN, toC, eio((t - IMPACT - 0.22) / 0.3)); f.set({lidU: 0.5, lidL: 0.15, browY: -0.15, mCurve: 0}); f.look(0, 0); fold = eio((t - CAMF1 + 0.15) / 0.15); if (t > BURP && t < BURP + 0.3) f.tweak({lidU: 0.62}); }
+    else if (t < S14) { yaw = toC; f.set({lidU: 0.45, lidL: 0.1, browY: -0.1}); f.lookAt(camera.position); DHD.rotation.set(-0.1, 0, 0); fold = 1; if (t > CLICK - 0.08 && t < CLICK + 0.14) f.tweak({lidU: 0.95}); }
+    else { yaw = lerp(toN - 0.4, toC, clamp(spring(t, S14, {f: 1.8, z: 0.5, dur: 0.5}), 0, 1.15)); f.set({lidU: 0.5, lidL: 0.15, browY: -0.2, browR: 0.2}); f.lookAt(camera.position); DHD.rotation.set(0, 0, 0.12 * eio((t - S14 - 0.4) / 0.3)); fold = 1;
+      if (t > S14 + 0.9 && t < S14 + 1.2) WINGS.forEach(w => w.position.y = 0.17 + 0.06 * Math.sin((t - S14 - 0.9) / 0.3 * Math.PI)); } }
+  DK.position.copy(pos); DK.position.y += bob; DK.rotation.set(tilt, yaw, 0); DKB.scale.setScalar(puff);
+  WINGS.forEach((w, i) => { const s = i ? 1 : -1; w.rotation.set(0, -s * 0.9 * fold, s * (flap + 0.05)); w.position.x = s * 0.24 - s * 0.04 * fold; w.position.y += (fly ? 0.05 : 0) + 0.1 * fold; w.position.z = -0.02 + 0.12 * fold; });
+  FEET.forEach(ft => ft.visible = fly); DBL.rotation.x = beak; f.anim(t + 0.4);
+}
+function piperAt(t) { const a = pip; a.root.visible = true; a.root.position.copy(PIP); a.root.rotation.y = Math.PI - 0.15; a.stand(t, {seed: 5});
+  const shock = eio((t - IMPACT - 0.12) / 0.18); a.root.position.y += 0.04 * Math.abs(Math.sin(t * 5.5)) * (1 - shock); a.root.updateMatrixWorld(true);
+  const f = a.face, mouth = a.head.localToWorld(v3(0, PHCY - PHR * 0.4, PHR * 0.98));
+  BAG.updateMatrixWorld(true); const bagW = BAG.localToWorld(v3(0.05, 0.12, 0.12)), ch0 = BAG.localToWorld(v3(0.22, -0.02, 0.2)), ch1 = ch0.clone().add(v3(0.1, -0.55, 0).applyAxisAngle(_UP, a.root.rotation.y));
+  bagBody.scale.set(0.8 * (1 - 0.35 * shock), 0.7 * (1 - 0.3 * shock) + 0.03 * Math.sin(t * 5.5) * (1 - shock), 1.15 * (1 - 0.3 * shock)); DRONES.forEach((d, i) => d.rotation.x = -0.45 + [-0.15, -0.05, -0.22][i] + 0.9 * shock);
+  seg(CHANT, ch0, ch1);
+  if (shock < 0.5) { seg(BLOW, bagW, mouth); a.armL.reach(ch0.clone().lerp(ch1, 0.35)); a.armR.reach(ch0.clone().lerp(ch1, 0.75)); a.handL.pose('grip'); a.handR.pose('grip');
+    f.set({lidU: 0.55, lidL: 0.3, browY: 0.4, mOpen: 0, mW: 0.35, mUp: 0.5, mCurve: 0.1, blush: 0.6}); PPUFF.forEach(m => m.scale.setScalar(1 + 0.05 * Math.sin(t * 9))); a.lookAt(v3(-6, 2, -4), 0.4); a.head.rotation.z += 0.1 * Math.sin(t * 2.7); }
+  else { seg(BLOW, bagW, bagW.clone().add(v3(0.1, 0.35, 0.15))); a.armL.reach(ch0.clone().lerp(ch1, 0.35)); a.handL.pose('grip'); a.armR.fk(-0.6, 0.5, 1.6); a.handR.pose('open');
+    f.set('panic', 1); f.tweak({mOpen: 1.2, eyeS: 1.35}); PPUFF.forEach(m => m.scale.setScalar(0.001)); a.lookAt(NH.position, 0.85); a.root.position.y += 0.06 * pulse(t - IMPACT - 0.15, 0.08, 4); }
+  f.anim(t + 0.3); }
+
+// ============================================================ DEATH + SOUL ============================================================
+fov(42); const death = makeDeath(scene, {fx, camera});
+const halo = death.soul.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.3) < 1e-3);
+const lidMs = new THREE.MeshStandardMaterial({color: '#ffffff', emissive: 0xdfe8ff, emissiveIntensity: 0.5, roughness: 0.4});
+[-0.14, 0.14].forEach(x => { const l = mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), lidMs, x, 0.63, 0.385, death.soul, false); l.rotation.x = 0.35; });
+{ const bh = grp(death.soul); bh.position.set(0, 0.82, 0); const c = mesh(new THREE.SphereGeometry(0.43, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), M('#ff5d7a'), 0, -0.12, 0, bh, false); c.scale.y = 1.1;
+  const rb = mesh(new THREE.TorusGeometry(0.41, 0.06, 8, 24), M('#e84a68'), 0, -0.1, 0, bh, false); rb.rotation.x = Math.PI / 2; sph(0.11, M('#fff4e0'), 0, 0.3, 0, bh, false, 10); }
+if (halo) halo.position.y = 1.32;
+const soulMouth = death.soul.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.07) < 1e-3); if (soulMouth) soulMouth.scale.set(1.1, 0.2, 1);
+const SOUL_FROM = v3(0.0, 3.2, -5.4);
+const SOUL_TO = v3(-2.05, 2.95, -7.6);
+function soulPos(t) { const sq = Math.max(0, t - SOUL0), k = eo(sq / 0.6); return SOUL_FROM.clone().lerp(SOUL_TO, k).add(v3(-0.15 * Math.max(0, sq - 0.6) + 0.1 * Math.sin(sq * 2.2), 0.25 * Math.max(0, sq - 0.6) + 0.06 * Math.sin(sq * 3), 0)); }
+
+const L = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['¿Sabías que si', 0, 2]],
+  [['en el', 3, 4], ['LAGO NESS', 5, 6, C]],
+  [['le tiras una', 7, 9], ['GALLETA', 10, 10, Y]],
+  [['a un', 11, 12], ['PATO...', 13, 13, Y]],
+  [['y sale', 14, 15], ['NESSIE,', 16, 16, GR]],
+  [['de', 17, 17], ['15 METROS,', 18, 19, P]],
+  [['y se', 20, 21], ['TRAGA', 22, 22, P]],
+  [['la', 23, 23], ['GALLETA...', 24, 24, Y]],
+  [['y', 25, 25], ['A TI,', 26, 27, P]],
+  [['lo más', 28, 29], ['probable', 30, 30]],
+  [['es que', 31, 32], ['te MUERAS', 33, 34, P]],
+  [['Y el único', 35, 37], ['TESTIGO...', 38, 38, C]],
+  [['es un', 39, 40], ['PATO.', 41, 41, Y]],
+  [['', 42, 42]],
+], ws);
+const capEl = document.getElementById('cap');
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ DRAW ============================================================
+const S2KEYS = [
+  {t: S2, p: [0.65, 2.75, -5.15], l: [0.0, 2.65, -3.6], fov: 46},
+  {t: REL + 0.12, p: [0.5, 3.95, -0.5], l: [0.25, 1.3, -7.8], fov: 48},
+  {t: S2 + 0.75, p: [1.0, 4.8, 0.8], l: [-0.8, 0.8, -10.5], fov: 52},
+  {t: S3, p: [2.6, 7.2, 4.8], l: [-2.6, 0.5, -14.0], fov: 54},
+];
+let shade = 0, speed = 0, trail = false;
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0; shade = 0; speed = 0; trail = false;
+  waterT.offset.set((t * 0.01) % 1, (t * 0.004) % 1);
+  nessieAt(t); const tr = touristAt(t); biscuitAt(t, tr.hand || HR0); duckAt(t); cameraPropAt(t, tr.camAt); piperAt(t); ringsAt(t); bubblesAt(t, mouthW()); splashAt(t);
+  // the shadow and the eye: in the hook (flash-forward) and as the warning under the duck
+  const hook = t < S2, warn = smooth(S4 - 0.05, S4 + 0.35, t) * (1 - smooth(RISE0 - 0.05, RISE0 + 0.15, t));
+  SHADOW.material.opacity = hook ? 0.6 : 0.62 * warn; SHADOW.scale.setScalar(hook ? 1 : 0.8 + 0.2 * warn);
+  eyeAt(hook ? eo((t - 0.12) / 0.4) : eo((t - (ALARM - 0.25)) / 0.3), hook ? smooth(0, 0.12, t) * 0.92 : warn * 0.9, hook ? lerp(-0.4, 0.5, eio(t / S2)) : 0.4);
+  const hp = headW(tou), dp = DK.position.clone(), nh = NH.position.clone();
+  let cp, lk, f = 46, shake = 0;
+  if (t < S2) { // ---------------- S1 HOOK (flash-forward): the biscuit falls in slow motion to a happy duck... an eye opens under it ----------------
+    const k = eio(t / S2); cp = mix([D0.x + 0.95, 3.1, D0.z + 4.3], [D0.x + 0.7, 2.6, D0.z + 3.55], k); lk = mix([D0.x + 0.15, 0.55, D0.z + 0.2], [D0.x + 0.12, 0.3, D0.z + 0.35], k); f = 42; sunAt(D0.clone(), 5);
+  } else if (t < S3) { // ---------------- S2: the throw, then an orbiting crane/pull-back reveals the loch and the castle ----------------
+    const c = camPath(S2KEYS, t), k = prog(t, S2, S3); cp = c.p; lk = c.l; f = c.fov; trail = t > S2 + 0.5; sunAt(v3(-2, 0, -9), lerp(5, 24, k));
+  } else if (t < S4) { // ---------------- S3: low, in front of the duck: the biscuit drops in from the top of frame and plops (push-in) ----------------
+    const k = eio((t - S3) / (S4 - S3)); cp = mix([1.35, 0.6, -5.75], [1.25, 0.55, -6.6], k); lk = mix([1.02, 0.95, -9.0], [1.08, 0.55, -8.9], k); f = 48; sunAt(D0.clone(), 5);
+  } else if (t < S5) { // ---------------- S4: high angle over the duck: the giant shadow and the eye under it; pushes down (spring) as the duck looks up: ¡CUAC! ----------------
+    const k = 0.55 * prog(t, S4, ALARM - 0.2, ease.outCubic) + 0.45 * spring(t, ALARM - 0.22, {f: 1.6, z: 0.5, dur: 0.6});
+    cp = mix([D0.x + 0.5, 4.6, D0.z + 3.6], [D0.x + 0.3, 2.3, D0.z + 2.5], k); lk = mix([EYEP.x, 0, EYEP.z - 0.6], [D0.x + 0.05, 0.35, D0.z + 0.2], k);
+    f = 50; shake = t > ALARM - 0.1 ? 0.015 : 0; sunAt(D0.clone().add(v3(0, 0, -1.5)), 8);
+  } else if (t < S6) { // ---------------- S5: low angle: she bursts out on "SA-le", dolly-zoom ----------------
+    const k = eio((t - S5) / (S6 - S5)); cp = mix([4.7, 1.3, -2.6], [4.1, 1.5, -3.7], k); lk = [1.25, lerp(1.8, 5.4, eio((t - RISE0) / 0.5)), -9.8]; f = lerp(40, 60, eio((t - RISE0) / 0.55));
+    shake = 0.06 * pulse(t - RISE0, 0.08, 2.5) + 0.008; speed = 0.25 * pulse(t - RISE0, 0.1, 2); sunAt(v3(1.4, 3, -11), 12);
+  } else if (t < S7) { // ---------------- S6: drone crane-up from behind the tourist: the scale ----------------
+    const k = eo((t - S6) / (S7 - S6)); cp = mix([-0.75, 3.0, 1.3], [-1.4, 5.8, 5.4], k); lk = mix([0.9, 3.2, -9.5], [1.2, 3.4, -10.6], k); f = lerp(48, 54, k); sunAt(v3(0.5, 3, -6), 16);
+  } else if (t < S7b) { // ---------------- S7: the tourist, thrilled, raises his camera (push-in) ----------------
+    const k = eo((t - S7) / (S7b - S7)); cp = [hp.x - lerp(1.15, 0.95, k), hp.y - 0.25, hp.z - lerp(2.7, 2.3, k)]; lk = [hp.x + 0.12, hp.y - 0.38, hp.z]; f = 46; sunAt(TP.clone().setY(2), 5);
+  } else if (t < S8) { // ---------------- S7b: her head dives onto the biscuit: ¡ÑAM! (the camera tilts down with it) ----------------
+    const k = eio((t - S7b) / (NAM - S7b)); cp = mix([5.7, 2.7, -3.7], [5.1, 1.45, -4.5], k); lk = mix(mix([nh.x, nh.y - 0.5, nh.z], [1.0, 0.95, -8.9], k), [nh.x, nh.y - 0.3, nh.z], prog(t, NAM + 0.08, NAM + 0.45)); f = 52; shake = 0.03 * pulse(t - NAM, 0.05, 6); sunAt(v3(1, 1, -8.5), 7);
+  } else if (t < S9) { // ---------------- S8: his POV: whip-pan up from the water to her hungry face ----------------
+    const k = eio((t - S8) / 0.2); cp = [hp.x + 0.05, hp.y + 0.02, hp.z - 0.32]; lk = mix([BL.x, 0.2, BL.z], [nh.x, nh.y + 0.25, nh.z], k); f = lerp(50, 42, eio((t - S8) / (S9 - S8))); shake = 0.012; sunAt(nh.clone(), 8);
+  } else if (t < S10) { // ---------------- S9: his terror (push-in); the piper keeps playing behind him ----------------
+    const k = eo((t - S9) / (S10 - S9)); cp = [hp.x - 0.25, hp.y - 0.05, hp.z - lerp(3.2, 2.7, k)]; lk = [hp.x - 0.1, hp.y - 0.12, hp.z]; f = 46; shake = 0.01; shade = 0.1; sunAt(TP.clone().setY(2), 7); sun.intensity = SUN0 * 0.75;
+  } else if (t < S11) { // ---------------- S10: from the side, low: the mouth opens wide above him ----------------
+    const k = eio((t - S10) / (S11 - S10)); cp = mix([7.7, 1.3, -3.6], [7.2, 1.2, -3.75], k); lk = [0.1, 3.3, -4.95]; f = 60; shake = 0.012 + 0.02 * k; shade = 0.1; sunAt(v3(0, 3, -4.5), 8);
+  } else if (t < S12) { // ---------------- S11: the strike + ¡GLUP!, the camera flies off, the soul rises (crane up) ----------------
+    const k = eio((t - S11) / (S12 - S11)); cp = mix([6.2, 3.2, -10.8], [6.6, 4.0, -11.4], k); lk = mix([0.1, 3.2, -4.6], [-0.3, 4.4, -5.4], k); f = 54; shake = t > IMPACT ? 0.12 * Math.exp(-(t - IMPACT) * 5) : 0.02; sunAt(v3(0.5, 3, -6), 12);
+  } else if (t < S13) { // ---------------- S12: the duck alone with the camera, deadpan; Nessie (and his soul) behind it, in line (slow push-in) ----------------
+    const k = eio((t - S12) / (S13 - S12)); cp = mix([-4.55, 0.76, 1.05], [-4.15, 0.72, 0.22], k); lk = mix([0.25, 1.6, -9.0], [0.2, 1.52, -9.0], k); f = 54; sunAt(v3(-1.5, 1, -5), 10);
+  } else if (t < S14) { // ---------------- S13: her point of view: the duck raises the camera at us: ¡CLIC! (slow crane down) ----------------
+    const k = eio((t - S13) / (S14 - S13)); cp = [dp.x + 0.62 + 0.12 * k, lerp(1.5, 1.2, k), dp.z - 2.7 + 0.2 * k]; lk = [dp.x - 0.02, lerp(0.55, 0.6, k), dp.z]; f = 44; sunAt(dp.clone(), 6);
+  } else { // ---------------- S14: CTA: the duck deadpan to camera (left), the polaroid (right), Nessie sinking behind ----------------
+    const k = eio((t - S14) / (RE - S14)); cp = mix([-3.2, 0.64, 1.25], [-3.2, 0.6, 1.0], k); lk = [-2.17, lerp(0.8, 0.84, k), -4.5]; f = 46; sunAt(dp.clone(), 8);
+  }
+  fov(f); setCam(camera, cp, lk, shake, t);
+  if (t >= IMPACT - 0.02 && t < RE) {
+    death.update(t, IMPACT, v3(0, 2.0, TP.z), {word: '¡GLUP!', color: '#7ee06a', soulStart: SOUL0, soulPos: soulPos(SOUL0), punch: 0.15, ringSize: 3.5, wordAt: [560, 800], wordScale: 0.72, ring: false});
+    const rr = camera.fov / 42; fov(f * rr);
+    if (t >= SOUL0) { const sp = soulPos(t); death.soul.scale.multiplyScalar(0.8); death.soul.position.copy(sp); death.soul.rotation.set(0, Math.atan2(camera.position.x - sp.x, camera.position.z - sp.z), 0); if (halo) halo.rotation.z = (t - SOUL0) * 2; }
+    if (t >= S13) death.soul.visible = false;
+  } else { death.update(-10, 0, TP); fov(f); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, 'rgba(16,30,60,.36)'); g.addColorStop(0.6, 'rgba(16,30,60,.1)'); g.addColorStop(1, 'rgba(16,30,60,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 620); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+function pop(t, t0, x, y, text, {size = 92, fill = '#ffffff', burst = '#ff4f8b', dur = 0.5, rot = -0.12} = {}) { const q = t - t0; if (q < 0 || q > dur) return; const s = easeOutBack(clamp(q / 0.12)) * clamp((dur - q) / 0.12);
+  fx.save(); fx.translate(clamp(x, 200, W - 200), clamp(y, 480, H - 420)); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(text).width;
+  fx.beginPath(); const n = 12; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? 0.62 : 0.9; fx.lineTo(Math.cos(a) * (w * 0.5 + 40) * r * 1.25, Math.sin(a) * (size * 0.9) * r * 1.25); } fx.closePath();
+  fx.fillStyle = burst; fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#1a1a2e'; fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = 14; fx.strokeText(text, 0, 6); fx.fillStyle = fill; fx.fillText(text, 0, 6); fx.restore(); }
+function speedL(t, a = 0.3) { if (a <= 0.01) return; const j = Math.floor(t * 30); fx.save(); fx.translate(W / 2, H * 0.42); fx.fillStyle = `rgba(255,255,255,${a})`;
+  for (let i = 0; i < 46; i++) { const ang = i / 46 * Math.PI * 2 + rnd(i + j * 3) * 0.08, r0 = 540 + rnd(i * 7 + j) * 320, w = 0.006 + rnd(i * 3) * 0.008;
+    fx.beginPath(); fx.moveTo(Math.cos(ang - w) * 1500, Math.sin(ang - w) * 1500); fx.lineTo(Math.cos(ang) * r0, Math.sin(ang) * r0); fx.lineTo(Math.cos(ang + w) * 1500, Math.sin(ang + w) * 1500); fx.fill(); } fx.restore(); }
+// slow-motion hint in the hook: soft streaks behind the falling biscuit
+function slowmo(t) { if (t >= S2) return; const [x, y, z] = proj(BIS.position); if (z > 1) return; fx.save(); fx.strokeStyle = 'rgba(255,255,255,.55)'; fx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) { fx.lineWidth = 7 - i; const dx = (i - 2) * 34; fx.beginPath(); fx.moveTo(x + dx, y - 90 - i * 8); fx.lineTo(x + dx * 0.6, y - 210 - i * 22); fx.stroke(); } fx.restore(); }
+function throwTrail(t) { if (!trail) return; fx.save(); const u0 = bisU(t);
+  for (let u = 0.03; u < 0.995; u += 0.06) { const [x, y, z] = proj(bisPath(u)); if (z > 1) continue; const past = u < u0; fx.beginPath(); fx.arc(x, y, past ? 9 : 6, 0, 7); fx.fillStyle = past ? '#ffffff' : 'rgba(255,255,255,.5)'; fx.fill(); if (past) { fx.lineWidth = 4; fx.strokeStyle = '#1a1a2e'; fx.stroke(); } }
+  const [bx, by, bz] = proj(BIS.position); if (bz < 1 && t > REL) { fx.lineWidth = 8; fx.strokeStyle = '#ffd21a'; fx.beginPath(); fx.arc(bx, by, 32 + 4 * Math.sin(t * 14), 0, 7); fx.stroke(); }
+  const [dx, dy, dz] = proj(DK.position.clone().add(v3(0, 0.4, 0))); if (dz < 1) { fx.lineWidth = 7; fx.strokeStyle = '#ffffff'; fx.beginPath(); fx.arc(dx, dy, 40, 0, 7); fx.stroke(); }
+  fx.restore(); }
+function measure(t) { if (t < ws(18) - 0.05 || t >= S7) return; const k = eo((t - ws(18) + 0.05) / 0.45);
+  NH.updateMatrixWorld(true); const pts = [NH.localToWorld(v3(0, 1.6, 0.2)), NC.getPoint(0.75).add(v3(0, 1.3, 0)), NC.getPoint(0.45).add(v3(0, 1.4, 0)), NC.getPoint(0.2).add(v3(0, 1.2, 0)),
+    HUMPS[0].position.clone().add(v3(0, 2.4, 0)), HUMPS[1].position.clone().add(v3(0, 2.0, 0)), TAIL.position.clone().add(v3(1.6, 2.0, -0.3))].map(proj);
+  const seg2 = []; let L = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg2.push(d); L += d; }
+  fx.save(); fx.lineWidth = 9; fx.strokeStyle = '#ffd21a'; fx.lineCap = 'round'; fx.lineJoin = 'round'; fx.setLineDash([26, 18]); fx.shadowColor = 'rgba(10,20,40,.55)'; fx.shadowBlur = 8;
+  fx.beginPath(); fx.moveTo(pts[0][0], pts[0][1]); let left = L * k, end = pts[0];
+  for (let i = 1; i < pts.length && left > 0; i++) { const u = Math.min(1, left / seg2[i - 1]); end = [lerp(pts[i - 1][0], pts[i][0], u), lerp(pts[i - 1][1], pts[i][1], u)]; fx.lineTo(end[0], end[1]); left -= seg2[i - 1]; }
+  fx.stroke(); fx.setLineDash([]); fx.fillStyle = '#ffd21a'; [pts[0], end].forEach(([x, y]) => { fx.beginPath(); fx.arc(x, y, 13, 0, 7); fx.fill(); }); fx.restore(); }
+// the classic blurry photo (with a tiny ghost in a bobble hat waving in the corner), as a polaroid
+const PHOTO = (() => { const c = document.createElement('canvas'); c.width = 400; c.height = 400; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 400); gr.addColorStop(0, '#c9c2b2'); gr.addColorStop(0.55, '#a9a493'); gr.addColorStop(0.56, '#6f6d64'); gr.addColorStop(1, '#55534c'); g.fillStyle = gr; g.fillRect(0, 0, 400, 400);
+  g.filter = 'blur(7px)'; g.fillStyle = '#26241f'; g.strokeStyle = '#26241f'; g.lineCap = 'round'; g.lineWidth = 34; g.beginPath(); g.moveTo(230, 230); g.quadraticCurveTo(180, 120, 140, 110); g.stroke(); g.beginPath(); g.ellipse(124, 112, 34, 20, -0.2, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(250, 236, 60, 22, 0, Math.PI, 0); g.fill(); g.beginPath(); g.ellipse(330, 240, 34, 14, 0, Math.PI, 0); g.fill();
+  g.filter = 'blur(2px)'; g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(318, 70, 22, 0, 7); g.fill(); g.beginPath(); g.moveTo(296, 72); g.lineTo(318, 118); g.lineTo(340, 72); g.fill(); g.fillStyle = '#ff5d7a'; g.beginPath(); g.arc(318, 56, 18, Math.PI, 0); g.fill(); g.fillStyle = '#ffd23a'; g.beginPath(); g.ellipse(318, 38, 16, 5, 0, 0, 7); g.fill(); g.filter = 'none';
+  g.strokeStyle = 'rgba(240,240,230,.5)'; g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(160 + i * 45, 250 + (i % 2) * 8, 26, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd(i) > 0.5 ? '255,255,255' : '0,0,0'},${0.08 + rnd(i + 1) * 0.12})`; g.fillRect(rnd(i + 2) * 400, rnd(i + 3) * 400, 2, 2); } return c; })();
+function polaroid(t, t0, t1) { if (t < t0 || t > t1) return; const q = clamp((t - t0) / 0.3), a = clamp((t1 - t) / 0.15), s = easeOutBack(q) * a; fx.save(); fx.translate(790, 1250 + (1 - q) * 140); fx.rotate(0.1 - 0.06 * q); fx.scale(s, s);
+  fx.fillStyle = 'rgba(8,6,30,.35)'; fx.fillRect(-160, -186, 340, 400); fx.fillStyle = '#fffdf6'; fx.fillRect(-170, -200, 340, 400); fx.drawImage(PHOTO, -150, -180, 300, 300);
+  fx.fillStyle = '#26324f'; fx.font = '800 38px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('FOTO: EL PATO', 0, 162); fx.restore(); }
+function overlays(t) {
+  if (shade > 0) { const g = fx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgba(12,30,50,${shade * 1.6})`); g.addColorStop(1, `rgba(12,30,50,${shade * 0.6})`); fx.fillStyle = g; fx.fillRect(0, 0, W, H); }
+  topShade(); slowmo(t); throwTrail(t); speedL(t, speed); measure(t);
+  darkPill(fx, t, S2 + 0.25, S3 + 0.1, 'LAGO NESS · ESCOCIA', {x: 60, y: 1420, dot: '#4fd3ff', size: 52});
+  if (t >= S4 && t < S5) { const [x, y] = proj(DK.position.clone().add(v3(0, 0.9, 0))); pop(t, S4 + 0.1, x + 120, y - 160, '?', {size: 110, burst: '#ffffff', fill: '#3b6fd6', rot: 0.1, dur: ALARM - S4 - 0.15});
+    pop(t, ALARM - 0.05, x + 200, y - 260, '¡CUAC!', {size: 104, burst: '#ffd23a', fill: '#ffffff', rot: -0.1, dur: S5 - ALARM + 0.05}); }
+  dataCard(fx, t, ws(18) - 0.03, S7 - 0.02, 15, {label: 'NESSIE', unit: 'M', sub: 'DE LA CABEZA A LA COLA', from: 0, dur: 0.35, x: 265, y: 1250, size: 108});
+  if (t >= S7b && t < S8) { const [x, y] = proj(mouthW()); pop(t, NAM - 0.02, x - 140, y + 300, '¡ÑAM!', {size: 92, burst: '#7ee06a', fill: '#ffffff', rot: 0.08, dur: 0.5}); }
+  if (t >= S10 && t < IMPACT) speedL(t, 0.2);
+  darkPill(fx, t, ws(37) - 0.05, S13 + 0.15, 'TESTIGOS: 1', {x: 60, y: 1010, dot: '#ffd23a', size: 54});
+  if (t >= S13 && t < S14 + 0.3) { const [x, y] = proj(CAMG.position.clone().add(v3(0, 0.3, 0))); pop(t, CLICK + 0.02, x + 140, y - 220, '¡CLIC!', {size: 90, burst: '#ffffff', fill: '#ff4f8b', rot: -0.1, dur: 0.3}); }
+  polaroid(t, S14 + 0.1, RE - 0.02);
+  ctaBanner(fx, t, CTA0, RE - 0.02, 'Sígueme para más datos raros');
+}
+
+// transitions with real motion blur (lib/flow.js + lib/hq.js): each cut exactly on a word onset, motion carried across it
+cuts([
+  {t: S2, type: 'zoom'},                       // flash-forward -> the throw (zoom-through)
+  {t: S3, type: 'whipV', dir: -1},             // tilt down with the falling biscuit
+  {t: S4, type: 'whipV', dir: 1},              // tilt up to the high angle over the shadow
+  {t: S5, type: 'zoom', amt: 0.22},            // into the water... she bursts out
+  {t: RISE0 + 0.06, type: 'punch', amt: 0.1},  // the splash
+  {t: S6, type: 'whip', dir: 1},
+  {t: S7, type: 'whip', dir: -1},
+  {t: S7b, type: 'whipV', dir: -1},            // her head swoops down
+  {t: NAM, type: 'punch', amt: 0.08},          // ¡ÑAM!
+  {t: S8, type: 'whipV', dir: 1},              // his POV, up to her face
+  {t: S9, type: 'zoom'},
+  {t: S10, type: 'whip', dir: 1},
+  {t: S11, type: 'whip', dir: -1},
+  {t: IMPACT, type: 'punch', amt: 0.14},       // ¡GLUP!
+  {t: S12, type: 'whip', dir: 1},              // the camera flies to the duck
+  {t: BURP, type: 'punch', amt: 0.05},
+  {t: S13, type: 'whip', dir: -1},
+  {t: CLICK, type: 'flash'},                   // ¡CLIC!
+  {t: S14, type: 'zoom'},
+]);
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+const U = t => t >= RE ? (t - RE) * 0.4 : t;
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(U(t), e), labeler: L, draw: t => draw2(U(t)),
+  after: t => { overlays(U(t)); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+const r2 = x => Math.round(x * 100) / 100;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.2},
+  // music bed (mix2.py ducks it under the voice) + misty loch ambience
+  {f: 'sfx/bed.mp3', t: 0, v: 0.14, trim: r2(END), fadeOut: [r2(END - 0.6), 0.6]},
+  {f: 'sfx/wind.mp3', t: 0, v: 1.6, trim: 6.0, fadeOut: [5.4, 0.6]},
+  {f: 'sfx/wind.mp3', t: 5.8, v: 1.6, skip: 0.3, trim: r2(END - 5.8), fadeOut: [r2(END - 6.4), 0.6]},
+  // hook: slow-mo biscuit + bubbles under the duck (<= 0.12 in the first second)
+  {f: 'sfx/whoosh.mp3', t: 0.0, v: 0.1, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/bubbles.mp3', t: 0.05, v: 0.09, trim: 0.9, fadeOut: [0.6, 0.3]},
+  // the throw
+  {f: 'sfx/whoosh.mp3', t: r2(REL - 0.12), v: 0.08, trim: 0.6, fadeOut: [0.4, 0.2]},
+  // plop + a happy little quack
+  {f: 'sfx/plop.mp3', t: r2(LAND - 0.02), v: 0.2, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: 'sfx/quack.mp3', t: r2(LAND + 0.1), v: 0.1, trim: 0.3, fadeOut: [0.2, 0.1]},
+  // bubbles under the duck
+  {f: 'sfx/bubbles.mp3', t: r2(S4), v: 0.15, trim: r2(RISE0 - S4 + 0.1), fadeOut: [r2(RISE0 - S4 - 0.2), 0.3]},
+  // alarm quack (in the pause after «pato...»)
+  {f: 'sfx/quack.mp3', t: r2(we(13) + 0.005), v: 0.24, skip: 0.76, trim: r2(ws(14) - we(13) - 0.01), fadeOut: [0.09, 0.07]},
+  // she rises: rumble + cascade, short roar
+  {f: 'sfx/rise.mp3', t: r2(RISE0 - 0.02), v: 0.1, trim: 2.2, fadeOut: [1.7, 0.5]},
+  {f: 'sfx/roar.mp3', t: r2(RISE0 + 0.25), v: 0.12, trim: 0.9, fadeOut: [0.6, 0.3]},
+  // ¡ÑAM!
+  {f: 'sfx/crunch.mp3', t: r2(NAM - 0.03), v: 0.26, trim: 0.5, fadeOut: [0.35, 0.15]},
+  // ¡GLUP! (right after «mueras») + the piper's squeak
+  {f: 'sfx/gulp.mp3', t: r2(IMPACT + 0.01), v: 0.6, trim: 0.44, fadeOut: [0.3, 0.14]},
+  {f: 'sfx/pipe.mp3', t: r2(IMPACT + 0.08), v: 0.12, trim: 0.36, fadeOut: [0.2, 0.16]},
+  // the soul
+  {f: 'sfx/shimmer.mp3', t: r2(SOUL0), v: 0.08, trim: 1.2, fadeOut: [0.8, 0.4]},
+  // the satisfied burp (in the pause after «testigo...»)
+  {f: 'sfx/burp.mp3', t: r2(BURP), v: 0.42, trim: 0.19, fadeOut: [0.11, 0.08]},
+  // ¡CLIC! (after «pato.»)
+  {f: 'sfx/click.mp3', t: r2(CLICK), v: 0.32, trim: 0.2, fadeOut: [0.12, 0.08]},
+  // she sinks back
+  {f: 'sfx/bubbles.mp3', t: r2(SINK0 + 0.5), v: 0.08, trim: 1.4, fadeOut: [1.0, 0.4]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

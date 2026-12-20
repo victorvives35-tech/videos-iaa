@@ -339,7 +339,7 @@ Lista que cumple cada vídeo. Las medidas son interpretación de Claude.
    - Nunca encima de caras ni de la acción principal.
    - Como mucho una píldora de dato a la vez junto al subtítulo (más la etiqueta de paso en el formato D).
 7. **Sonido**
-   - Hay música de fondo (`sfx/bed.mp3`, ~0,08-0,1). mix2.py la atenúa sola bajo la voz (~5-8 dB) y normaliza la mezcla a −14 LUFS / −1,5 dBTP, así que ya no hace falta corregir el volumen después.
+   - Hay música de fondo (`sfx/bed.mp3`, ~0,12-0,15; con la atenuación automática ya no hace falta dejarla baja). mix2.py la atenúa sola bajo la voz (~5-8 dB) y normaliza la mezcla a −14 LUFS / −1,5 dBTP, así que ya no hace falta corregir el volumen después.
    - Efectos nuevos para cada vídeo, al menos 6 dB por debajo de la voz mientras habla.
    - Los golpes fuertes van en los huecos.
 8. **Datos**

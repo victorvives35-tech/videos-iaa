@@ -1,0 +1,52 @@
+[
+ {
+  "v": "harry",
+  "text": "[pained] ¡Ay!",
+  "at": 0.05
+ },
+ {
+  "v": "marcos",
+  "text": "¿Sabías que si se te mete una piedra en el zapato, la mayoría de la gente se quita el zapato y la saca?",
+  "gap": 0.12
+ },
+ {
+  "v": "marcos",
+  "text": "Esto es un error.",
+  "gap": 0.1
+ },
+ {
+  "v": "marcos",
+  "text": "Primero, llama a un equipo de geólogos: granito, tres milímetros.",
+  "gap": 0.1
+ },
+ {
+  "v": "marcos",
+  "text": "Después, saca el zapato con una grúa.",
+  "gap": 0.1
+ },
+ {
+  "v": "marcos",
+  "text": "Luego, pásalo por el escáner del aeropuerto.",
+  "gap": 0.1
+ },
+ {
+  "v": "marcos",
+  "text": "Y por último, vuela la piedra con dinamita.",
+  "gap": 0.1
+ },
+ {
+  "v": "marcos",
+  "text": "Y así, finalmente, ya no tienes ninguna piedra en el zapato...",
+  "gap": 1.0
+ },
+ {
+  "v": "marcos",
+  "text": "porque ya no tienes zapato.",
+  "gap": 0.12
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "gap": 0.15
+ }
+]
