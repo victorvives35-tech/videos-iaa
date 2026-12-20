@@ -43,7 +43,10 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   fuertes). Para conservar un golpe seco a propósito: `def.smooth = false` en el plano, `c.keep(objeto)` o
   `cine.snapOK = true`; `life: { voiceBody: false }` para un personaje.
 - **Cámara**: pulso de operador orgánico, `c.shake` como sacudida real, `c.hit(t, fuerza)` para impactos,
-  recorrido suavizado (`def.camSmooth = false` para un movimiento bloqueado) y desenfoque de movimiento real.
+  recorrido suavizado (`def.camSmooth = false` para un movimiento bloqueado) y desenfoque de movimiento por píxel:
+  lo que la cámara sigue (una órbita alrededor de una cara, un travelling con alguien que camina) sale nítido y lo que
+  cruza el plano se emborrona; tope de 0,03 (unos 32 px a 1080) dentro del plano y 0,085 alrededor de `! ~ ^`
+  (`cine.motionBlur = false` lo quita; `--extra "&veldebug=1"` en `render.mjs` pinta el campo de velocidades).
 - **Cortes**: `{cam:x!}` barrido, `{cam:x~}` corte en movimiento, `{cam:x^}` empuje a través, `{cam:x|}` pase de
   primer término; cada uno con su sonido en `audio_story.py`.
 - **Luz**: contorno de luz fresnel en personajes y actores hacia la luz de contorno del decorado (`cine.rim = false`
@@ -57,7 +60,8 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   el sonido va en `ev('pum')`. `python3 scripts/avsync.py build/X output/X.mp4` mide efecto contra imagen.
 - **Voz y ritmo**: `tts.mjs` empieza la voz a 0,05 s (`@lead`), recorta los silencios según la puntuación
   (`@tighten: 0` lo desactiva) y adelanta al inicio real de la voz las palabras que empiezan tras un hueco
-  (`@onset: 0`); los subtítulos salen 2 fotogramas antes de la palabra.
+  (`@onset: 0`); los subtítulos salen 2 fotogramas antes de la palabra, salvo el que abre un plano, que sale con el
+  corte.
 - **QA** (todas las historias, solo avisos): ritmo monótono, primer plano largo, exceso de barridos, transiciones
   repetidas, saltos de corte (mismas personas, <30° y mismo tamaño), tarjetas que se tapan, subtítulo que sube y baja,
   primer medio segundo quieto o en silencio, parecido final-inicio y planos repetidos de otros vídeos

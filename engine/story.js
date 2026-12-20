@@ -5,6 +5,7 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { Timeline, smooth, lerp, clamp } from './timeline.js';
 import { Overlay } from './overlay.js';
 import { Cards } from './cards.js';
@@ -54,8 +55,9 @@ import { fbm, noise1 } from './life.js';
 //     that follow the gaze, cheeks and dimples on smiles. Body follows the voice (phrase postures, beats on stresses,
 //     nods, shrugs, lean); life: { voiceBody: false } turns it off for one character.
 //   - camera: organic operator noise (fbm), c.shake = a real 8-14 Hz jolt, c.hit(t0, amp) for an impact, a gaussian
-//     path smoothing (cine.camSmooth / def.camSmooth = false to keep a locked or snapped move) and true motion blur from
-//     the camera rotation (180-degree shutter).
+//     path smoothing (cine.camSmooth / def.camSmooth = false to keep a locked or snapped move) and per-pixel motion blur
+//     (180-degree shutter: a velocity pass of every mesh and the camera one frame either side, so what the camera follows
+//     stays sharp; capped at 0.03 uv inside a shot, 0.085 around ! ~ ^; cine.motionBlur = false; ?veldebug=1 shows it).
 //   - cuts: {cam:x!} whip, {cam:x~} cut in motion (the pan carries over the cut), {cam:x^} push-through (zoom in out of
 //     the shot and into the next), {cam:x|} a foreground pillar wipes the frame. audio_story.py gives ~ ^ | their sound.
 //   - light: a hard-edged toon rim (fresnel) on characters and actors towards the set's rim light (cine.rim = false |
@@ -66,7 +68,8 @@ import { fbm, noise1 } from './life.js';
 //   - sync: c.mark('name', t) marks a visual event (returns t); render.mjs --events -> events.json, audio_story.py
 //     ev('name', n) places its sound there, scripts/avsync.py measures the effects against the marks.
 //   - tts.mjs: the voice starts 0.05 s in (@lead), silences trimmed by punctuation (@tighten: 0 = off), word starts after
-//     a gap moved to the real onset of the voice (@onset: 0 = off); captions appear 2 frames before their word.
+//     a gap moved to the real onset of the voice (@onset: 0 = off); captions appear 2 frames before their word, or with
+//     the cut when their first word opens a shot.
 //   - qa.py (every story): rhythm, the hook shot, whips and repeated transitions, jump cuts, cards over cards, the caption
 //     jumping, a still or silent first frame, the loop, and the shots repeated from other videos (publish/shots_history.json).
 
@@ -260,22 +263,102 @@ Character.motor = MOTOR;
 const M2ON = MOTOR >= 2;
 
 if (M2ON) {
-  // motor 2 grade: the blur follows the camera's real screen motion (uBlurVec, uv) or a push-through (uZoom, radial), with
-  // 32 tent-weighted taps jittered per pixel (interleaved gradient noise): a smear, never a few ghost copies
-  grade.uniforms.uBlurVec = { value: new THREE.Vector2() }; grade.uniforms.uZoom = { value: 0 };
+  // motor 2 grade: motion blur along each pixel's own screen velocity (tVel, the velocity pass below: what the camera
+  // follows stays sharp, what crosses the frame smears; pixels with no geometry get the camera's rotation), plus a story
+  // blur (uBlurVec) or a push-through (uZoom, radial) when there is no velocity pass. 32 tent-weighted taps jittered per
+  // pixel (interleaved gradient noise): a smear, never a few ghost copies. A tap on something nearer than the pixel counts
+  // only if its own smear reaches the pixel: a still face over a panning background never bleeds outwards, while a zoom
+  // (every pixel moving, a little less towards the centre) still smears the whole frame.
+  Object.assign(grade.uniforms, { uBlurVec: { value: new THREE.Vector2() }, uZoom: { value: 0 }, tVel: { value: null }, uVelOn: { value: 0 }, uVelCap: { value: 0.03 },
+    uVelScale: { value: 0.125 }, uVelDebug: { value: qs.get('veldebug') === '1' ? 1 : 0 }, uInvVP: { value: new THREE.Matrix4() }, uPVP: { value: new THREE.Matrix4() }, uNVP: { value: new THREE.Matrix4() } });
   grade.material.uniforms = grade.uniforms;
   grade.material.fragmentShader = grade.material.fragmentShader
-    .replace('uniform vec3 uLift, uGamma, uGain, uSplitShadow, uSplitHigh;', 'uniform vec3 uLift, uGamma, uGain, uSplitShadow, uSplitHigh; uniform vec2 uBlurVec; uniform float uZoom;')
+    .replace('uniform vec3 uLift, uGamma, uGain, uSplitShadow, uSplitHigh;', `uniform vec3 uLift, uGamma, uGain, uSplitShadow, uSplitHigh; uniform vec2 uBlurVec; uniform float uZoom;
+    uniform sampler2D tVel; uniform float uVelOn, uVelCap, uVelScale, uVelDebug; uniform mat4 uInvVP, uPVP, uNVP;
+    vec2 skyVel(vec2 uv) {
+      vec2 n = uv * 2.0 - 1.0; vec4 a = uInvVP * vec4(n, 1.0, 1.0), b = uInvVP * vec4(n, -1.0, 1.0);
+      vec3 dir = a.xyz / a.w - b.xyz / b.w; vec4 p = uPVP * vec4(dir, 0.0), q = uNVP * vec4(dir, 0.0);
+      return (p.w > 1e-5 && q.w > 1e-5) ? (q.xy / q.w - p.xy / p.w) * uVelScale : vec2(0.0);
+    }`)
     .replace('if (uBlur > 0.0005) { c = vec3(0.0); for (int i = 0; i < 14; i++) { float f = float(i) / 13.0 - 0.5; c += tap(vUv + vec2(f * uBlur, 0.0), d); } c /= 14.0; }',
-      `vec2 bdir = uBlurVec + d * uZoom;
+      `vec2 vc = vec2(0.0); float zc = 1e6;
+      if (uVelOn > 0.5) {
+        vec4 V = texture2D(tVel, vUv);
+        if (V.a > 0.5) { vc = V.xy; zc = V.z; } else vc = skyVel(vUv);
+        float L = length(vc); if (L > uVelCap) vc *= uVelCap / L;
+      }
+      vec2 bdir = vc + uBlurVec + d * uZoom;
       if (length(bdir) > 0.0012) {
         float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
         c = vec3(0.0); float ws = 0.0;
-        for (int i = 0; i < 32; i++) { float f = (float(i) + jit) / 32.0 - 0.5; float wt = 1.0 - abs(f) * 1.6; c += tap(vUv + bdir * f, d) * wt; ws += wt; }
-        c /= ws;
-      }`);
-  if (!grade.material.fragmentShader.includes('bdir')) console.error('motor 2: grade shader patch failed');
+        for (int i = 0; i < 32; i++) {
+          float f = (float(i) + jit) / 32.0 - 0.5, wt = 1.0 - abs(f) * 1.6; vec2 uv = vUv + bdir * f;
+          // a tap on something nearer counts only as far as its own smear reaches this pixel
+          if (uVelOn > 0.5) { vec4 S = texture2D(tVel, uv); if (S.a > 0.5 && S.z < zc * 0.97 - 0.02) wt *= clamp(0.5 * length(S.xy) / max(length(bdir * f), 1e-5), 0.0, 1.0); }
+          c += tap(uv, d) * wt; ws += wt;
+        }
+        c = ws > 1e-3 ? c / ws : tap(vUv, d);
+      }`)
+    // ?veldebug=1: the velocity field instead of the picture (r, g = x, y velocity around grey; b = length / cap)
+    .replace('gl_FragColor = vec4(c, 1.0);', 'gl_FragColor = vec4(c, 1.0); if (uVelDebug > 0.5) gl_FragColor = vec4(0.5 + vc * 8.0, length(vc) / uVelCap, 1.0);');
+  if (!grade.material.fragmentShader.includes('bdir') || !grade.material.fragmentShader.includes('skyVel')) console.error('motor 2: grade shader patch failed');
   grade.material.needsUpdate = true;
+}
+
+// ---------- motor 2: the velocity pass (per-pixel motion blur) ----------
+// Every opaque mesh is drawn once more with its world matrix one frame before and after t (sampled by the temporal window,
+// below) and the camera of those frames: rg = its screen velocity in uv over a 180-degree shutter, b = its depth, a = 1.
+// Sprites, points, lines and see-through layers that do not write depth (glows, dust, the '|' wipe) are left out: they
+// take the velocity of what is behind them. Outlines are extruded like toon.js draws them, with their mesh's motion.
+// Opt-out: cine.motionBlur = false (then only the transitions' analytic blur, as before).
+const VEL = { on: false, stamp: 0, hp: false, hn: false, VPp: new THREE.Matrix4(), VPn: new THREE.Matrix4(), Mp: new Map(), Mn: new Map() };
+let velPass = null, velMat = null;
+if (M2ON && cine.motionBlur !== false) {
+  const velRT = new THREE.WebGLRenderTarget(W * QUALITY, H * QUALITY, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
+  const U = { uPM: { value: new THREE.Matrix4() }, uNM: { value: new THREE.Matrix4() }, uPVP: { value: VEL.VPp }, uNVP: { value: VEL.VPn }, uScale: { value: 0.125 }, uSkip: { value: 0 }, uThick: { value: 0 } };
+  velMat = new THREE.ShaderMaterial({
+    uniforms: U,
+    vertexShader: `uniform mat4 uPM, uNM, uPVP, uNVP; uniform float uSkip, uThick; varying vec4 vP, vN; varying float vZ;
+      void main() {
+        vec4 p = vec4(position, 1.0); vec3 nn = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; nn = mat3(instanceMatrix) * nn;
+        #endif
+        vec4 mv = modelViewMatrix * p;
+        if (uThick > 0.0) mv.xyz += normalize(normalMatrix * nn) * uThick * clamp(-mv.z / 2.6, 0.6, 3.0);
+        gl_Position = uSkip > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+        vP = uPVP * (uPM * p); vN = uNVP * (uNM * p); vZ = -mv.z;
+      }`,
+    fragmentShader: `uniform float uScale; varying vec4 vP, vN; varying float vZ;
+      void main() {
+        vec2 v = (vP.w > 1e-4 && vN.w > 1e-4) ? (vN.xy / vN.w - vP.xy / vP.w) * uScale : vec2(0.0);
+        gl_FragColor = vec4(v, vZ, 1.0);
+      }`,
+  });
+  // per object: its own face culling and depth test, its matrices, or nothing drawn
+  velMat.onBeforeRender = (r, sc, cam, geo, o, group) => {
+    let m = o.material; if (Array.isArray(m)) m = m[group && group.materialIndex != null ? group.materialIndex : 0] || m[0];
+    const skip = !m || o.isSprite || o.isPoints || o.isLine || (m.transparent && m.depthWrite === false) || m.colorWrite === false || !!(o.userData && o.userData.noVel);
+    U.uSkip.value = skip ? 1 : 0;
+    velMat.side = m ? m.side : THREE.FrontSide; velMat.depthTest = !m || m.depthTest !== false;
+    U.uThick.value = !skip && o.userData && o.userData.outline && m.uniforms && m.uniforms.thickness ? m.uniforms.thickness.value : 0;
+    const a = VEL.hp && VEL.Mp.get(o), b = VEL.hn && VEL.Mn.get(o);
+    U.uPM.value.copy(a && a.s === VEL.stamp ? a.m : o.matrixWorld); U.uNM.value.copy(b && b.s === VEL.stamp ? b.m : o.matrixWorld);
+    velMat.uniformsNeedUpdate = true;
+  };
+  velPass = new Pass(); velPass.needsSwap = false;
+  velPass.setSize = (w, h) => velRT.setSize(w, h);
+  const _cc = new THREE.Color();
+  velPass.render = (renderer) => {
+    if (!VEL.on) return;
+    const ov = scene.overrideMaterial, bg = scene.background, au = renderer.shadowMap.autoUpdate, ca = renderer.getClearAlpha();
+    renderer.getClearColor(_cc);
+    scene.overrideMaterial = velMat; scene.background = null; renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(velRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+    scene.overrideMaterial = ov; scene.background = bg; renderer.shadowMap.autoUpdate = au; renderer.setClearColor(_cc, ca);
+  };
+  composer.insertPass(velPass, composer.passes.indexOf(grade));
+  grade.uniforms.tVel.value = velRT.texture;
 }
 
 // ---------- motor 2: character lighting ----------
@@ -755,18 +838,33 @@ function poseOnce(t, seg) {
   return P;
 }
 const WSTATS = { frames: 0, pops: 0, morphs: 0 };
+// the gaussian-smoothed raw camera at window sample k (radius: the symmetric run of samples around k, up to K), or null
+function camSmoothAt(C, k, K, on) {
+  let m = 0; if (on) while (m < K && C.has(k + m + 1) && C.has(k - m - 1)) m++;
+  if (!m) return null;
+  const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 0, roll = 0, ws = 0;
+  for (let j = -m; j <= m; j++) { const x = C.get(k + j), w = Math.exp(-j * j / 8); pos.addScaledVector(x.pos, w); look.addScaledVector(x.look, w); fov += x.fov * w; roll += (x.roll || 0) * w; ws += w; }
+  pos.divideScalar(ws); look.divideScalar(ws); fov /= ws; roll /= ws;
+  return { pos, look, fov, roll };
+}
+// the world matrices of the visible meshes at a window sample (the velocity pass)
+function grabWorld(M) {
+  scene.updateMatrixWorld();
+  scene.traverseVisible((o) => { if (!o.isMesh) return; let e = M.get(o); if (!e) M.set(o, (e = { m: new THREE.Matrix4(), s: 0 })); e.m.copy(o.matrixWorld); e.s = VEL.stamp; });
+}
 function poseWindow(t, seg) {
   const def = seg.def, K = SMO.k, [a, b] = partOf(seg, t);
   const objs = M2.collectAnimated(scene, [...Character.all.map((c) => c.root), ...ctx.actors]);
-  const S = new Map(), E = new Map(), C = new Map(), Qc = new Map();
-  KEEP = new Set();
+  const S = new Map(), E = new Map(), C = new Map(), Qc = new Map(), Pc = new Map();
+  KEEP = new Set(); VEL.stamp++;
   // the future first, then the past in order, then t itself: the frame's state is the one a sequential render would leave
   const order = []; for (let k = 1; k <= K; k++) order.push(k); for (let k = -K; k <= -1; k++) order.push(k);
   for (const k of order) {
     const tk = t + k * FR;
     if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
     const P = poseOnce(tk, seg);
-    S.set(k, M2.snapshot(objs)); E.set(k, exprMap()); C.set(k, P.raw || P.cam); Qc.set(k, camera.quaternion.clone());
+    S.set(k, M2.snapshot(objs)); E.set(k, exprMap()); C.set(k, P.raw || P.cam); Qc.set(k, camera.quaternion.clone()); Pc.set(k, P.c);
+    if (velPass && (k === 1 || k === -1)) grabWorld(k < 0 ? VEL.Mp : VEL.Mn);
   }
   const P = poseOnce(t, seg);
   S.set(0, M2.snapshot(objs)); E.set(0, exprMap()); C.set(0, P.raw || P.cam); Qc.set(0, camera.quaternion.clone());
@@ -776,17 +874,27 @@ function poseWindow(t, seg) {
   }
   // the author's camera path, gaussian-smoothed (sigma 2 frames, symmetric so a part's first and last frames stay put):
   // kinks between keyed moves and small in-shot jumps turn into curves; the hand-held and the jolts are added after
-  let m = 0; while (m < K && C.has(m + 1) && C.has(-m - 1)) m++;
-  if (m > 0 && def.camSmooth !== false && cine.camSmooth !== false) {
-    const R = C.get(0), pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 0, roll = 0, ws = 0;
-    for (let k = -m; k <= m; k++) { const x = C.get(k), w = Math.exp(-k * k / 8); pos.addScaledVector(x.pos, w); look.addScaledVector(x.look, w); fov += x.fov * w; roll += (x.roll || 0) * w; ws += w; }
-    pos.divideScalar(ws); look.divideScalar(ws); fov /= ws; roll /= ws;
-    if (pos.distanceToSquared(R.pos) > 1e-10 || look.distanceToSquared(R.look) > 1e-10 || Math.abs(fov - R.fov) > 1e-6) {
-      const A = applyCam2({ pos, look, fov, roll }, t, seg, P.c); P.cam = A.cam; P.w = A.w;
+  const camOn = def.camSmooth !== false && cine.camSmooth !== false;
+  let R0 = C.get(0);
+  const Sm = camSmoothAt(C, 0, K, camOn);
+  if (Sm) {
+    const R = C.get(0);
+    if (Sm.pos.distanceToSquared(R.pos) > 1e-10 || Sm.look.distanceToSquared(R.look) > 1e-10 || Math.abs(Sm.fov - R.fov) > 1e-6) {
+      const A = applyCam2(Sm, t, seg, P.c); P.cam = A.cam; P.w = A.w; R0 = Sm;
     }
   }
-  // motion blur from the camera's rotation over +-1 frame (whips and fast pans; slow moves stay sharp)
+  // the camera's rotation over +-1 frame: the chromatic fringe of fast pans and whips
   P.blurVec = blurFromQuats(Qc.get(-1) || camera.quaternion, Qc.get(1) || camera.quaternion, (Qc.has(-1) ? 1 : 0) + (Qc.has(1) ? 1 : 0), camera.fov);
+  // the velocity pass: the camera one frame either side exactly as those frames render it (the same smoothed path, with
+  // their hand-held, jolts and transitions), then back to t
+  VEL.hp = !!velPass && C.has(-1); VEL.hn = !!velPass && C.has(1);
+  if (VEL.hp || VEL.hn) {
+    for (const k of [-1, 1]) if (C.has(k)) {
+      applyCam2(camSmoothAt(C, k, K, camOn) || C.get(k), t + k * FR, seg, Pc.get(k)); camera.updateMatrixWorld();
+      (k < 0 ? VEL.VPp : VEL.VPn).multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    }
+    applyCam2(R0, t, seg, P.c);
+  }
   const keep = KEEP; KEEP = null;
   const S0 = S.get(0);
   if (keep.size) for (const o of keep) o.traverse((x) => S0.delete(x));
@@ -895,6 +1003,18 @@ function updateWipe(wp, dist) {
   WIPE.scale.set(fw * 1.25, hh * 2.4, 1); WIPE.translateX(wp.x * fw * 1.3);
   WIPE.updateMatrixWorld(true);
 }
+// the motion-blur cap at t: 0.085 uv from just before a whip ('!'), a cut in motion ('~') or a push-through ('^') until
+// it has settled, 0.03 elsewhere (a fast reframe inside a shot smears, but text and faces stay readable), with ramps
+const _vpc = new THREE.Matrix4();
+function blurCap(t) {
+  let w = 0;
+  for (const s of segs) {
+    if (!s.trans || !'!~^'.includes(s.trans) || s.t0 < 0.3) continue;
+    const x = t - s.t0;
+    w = Math.max(w, x < 0 ? clamp((x + 0.24) / 0.06, 0, 1) : 1 - clamp((x - 0.2) / 0.16, 0, 1));
+  }
+  return 0.03 + 0.055 * w;
+}
 // the camera's angular velocity -> a motion-blur vector in uv (180-degree shutter), capped
 const _qa2 = new THREE.Quaternion(), _qb2 = new THREE.Quaternion();
 function blurFromQuats(qa, qb, frames, fov) {
@@ -957,13 +1077,27 @@ function renderAt(t, opt = {}) {
   let flash = c.flash;
   for (const f of tl.flashes) if (t > f) flash += Math.min(1, (t - f) * 20) * Math.exp(-(t - f) * 3.2);
   if (M2ON) {
-    // motion blur along the camera's real screen motion (the window), or the transition's analytic yaw rate without it
-    let bv = P.blurVec;
+    VEL.on = !!velPass && (VEL.hp || VEL.hn);
+    if (VEL.on) {
+      // per-pixel motion blur (the velocity pass): capped at 0.03 uv (~32 px at 1080) inside a shot, 0.085 around a
+      // whip, a cut in motion or a push-through
+      camera.updateMatrixWorld(); _vpc.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (!VEL.hp) VEL.VPp.copy(_vpc); if (!VEL.hn) VEL.VPn.copy(_vpc);
+      const sc = 0.25 / ((VEL.hp ? 1 : 0) + (VEL.hn ? 1 : 0)), cap = blurCap(t), bv = P.blurVec || [0, 0];
+      velMat.uniforms.uScale.value = sc; grade.uniforms.uVelScale.value = sc; grade.uniforms.uVelOn.value = 1; grade.uniforms.uVelCap.value = cap;
+      grade.uniforms.uInvVP.value.copy(_vpc).invert(); grade.uniforms.uPVP.value.copy(VEL.VPp); grade.uniforms.uNVP.value.copy(VEL.VPn);
+      grade.uniforms.uBlurVec.value.set(c.blur, 0); grade.uniforms.uZoom.value = 0;
+      grade.uniforms.uChroma.value = c.chroma + Math.min(cap, Math.hypot(bv[0], bv[1])) * 0.05;
+    } else {
+    // no window: the transition's analytic yaw rate
+    grade.uniforms.uVelOn.value = 0;
+    let bv = velPass ? P.blurVec : null;
     if (!bv) { const a = transAt(t - 1 / 60), b = transAt(t + 1 / 60), tv = Math.tan(camera.fov * Math.PI / 360) * camera.aspect; bv = [Math.max(-0.085, Math.min(0.085, (b.yaw - a.yaw) / (2 * tv) / 2)), 0]; }
     const z0 = transAt(t - 1 / 60).fovK, z1 = transAt(t + 1 / 60).fovK, zoom = Math.max(-0.12, Math.min(0.12, (z0 - z1) / Math.max(0.3, z1) * 0.5));
     grade.uniforms.uBlurVec.value.set(bv[0] + c.blur, bv[1]);
     grade.uniforms.uZoom.value = zoom;
     grade.uniforms.uChroma.value = c.chroma + Math.min(0.085, Math.hypot(bv[0], bv[1]) + Math.abs(zoom) * 0.4) * 0.05;
+    }
     grade.uniforms.uBlur.value = 0;
   } else {
   grade.uniforms.uChroma.value = c.chroma + w.blur * 0.05;
