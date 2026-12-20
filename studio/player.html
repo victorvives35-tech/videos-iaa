@@ -23,8 +23,15 @@ const sfx=[];
 const ctx={core,ov,words,cue,sfx:(n,t,v=1)=>sfx.push({n,t,v})};
 const V=await mod.default(ctx);
 const gl=document.getElementById('gl'), out=document.getElementById('out'), g=out.getContext('2d');
-const caps=ov.makeCaptions(words,V.keywords||{},V.captionOpts||{});
+const caps=V.phrase?ov.makePhraseCaptions(words,V.captionOpts||{}):ov.makeCaptions(words,V.keywords||{},V.captionOpts||{});
+const tmp=document.createElement('canvas');tmp.width=1080;tmp.height=1920;const tg=tmp.getContext('2d');
+function sky(t){if(!V.sky)return;const [a,b]=V.sky(t);const gr=g.createLinearGradient(0,0,0,1920);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(0,0,1080,1920);}
+function trans(t){for(const tr of (V.transitions||[])){const d=t-tr.t,R=tr.d||0.14;if(Math.abs(d)>R)continue;const k=1-Math.abs(d)/R;tg.clearRect(0,0,1080,1920);tg.drawImage(out,0,0);
+ if(tr.type==='whip'){const dir=tr.dir||1;g.globalAlpha=1;for(let i=1;i<=6;i++){g.globalAlpha=0.22;g.drawImage(tmp,dir*i*k*60,0);}g.globalAlpha=1;}
+ else if(tr.type==='zoom'){for(let i=1;i<=5;i++){const s=1+i*0.035*k;g.globalAlpha=0.25;g.drawImage(tmp,540-540*s,960-960*s,1080*s,1920*s);}g.globalAlpha=1;}
+ else if(tr.type==='dip'){g.fillStyle=`rgba(0,0,0,${k})`;g.fillRect(0,0,1080,1920);}
+ else if(tr.type==='flash'){g.fillStyle=`rgba(255,255,255,${0.8*k})`;g.fillRect(0,0,1080,1920);}}}
 window.__info={duration:V.duration||words.at(-1).e+1.2,sfx};
-window.__frame=(t,q=0.93)=>{V.update(t);V.render?V.render(t):null;g.drawImage(gl,0,0);if(V.overlay)V.overlay(g,t);ov.vignette(g,0.22);if(!V.noCaptions)caps(g,t);if(V.post)V.post(g,t);return out.toDataURL('image/jpeg',q)};
+window.__frame=(t,q=0.93)=>{V.update(t);g.clearRect(0,0,1080,1920);sky(t);g.drawImage(gl,0,0);if(V.grade)V.grade(g,t);trans(t);if(V.overlay)V.overlay(g,t);ov.vignette(g,0.22);if(!V.noCaptions&&!(V.capOff&&V.capOff(t)))caps(g,t);if(V.post)V.post(g,t);return out.toDataURL('image/jpeg',q)};
 window.__ready=true;
 </script></body></html>

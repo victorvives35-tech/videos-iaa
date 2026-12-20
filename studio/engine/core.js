@@ -18,9 +18,10 @@ export const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 export function rng(seed = 1) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // ---------- renderer / scene ----------
-export function setup({ sky = 0xa9d8f5, fog = null, sun = [12, 22, 10], shadowSize = 30 } = {}) {
+export function setup({ sky = 0xa9d8f5, fog = null, sun = [12, 22, 10], shadowSize = 30, canvasSky = false } = {}) {
   const canvas = document.getElementById('gl');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: canvasSky, premultipliedAlpha: false });
+  if (canvasSky) renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
   renderer.shadowMap.enabled = true;
@@ -29,7 +30,7 @@ export function setup({ sky = 0xa9d8f5, fog = null, sun = [12, 22, 10], shadowSi
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  scene.background = skyTexture(sky);
+  if (!canvasSky) scene.background = skyTexture(sky);
   if (fog) scene.fog = new THREE.Fog(fog[0], fog[1], fog[2]);
   const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 800);
   const hemi = new THREE.HemisphereLight(0xdff2ff, 0x9a8a70, 1.25);
@@ -227,3 +228,88 @@ export function moveAlong(p, t, keys, { idleYaw = -Math.PI / 2, speed = 9 } = {}
   return r;
 }
 export const FACE_CAM = -Math.PI / 2;
+
+// ---------- water volume with animated low-poly surface ----------
+// unit-based; place with setBox(x0,x1,y0,level,z0,z1)
+export class WaterVolume {
+  constructor(parent, { color = 0x3c9be0, opacity = 0.7, segX = 24, segZ = 16, amp = 0.05, freq = 1.6, speed = 2.2, side = true } = {}) {
+    this.g = new THREE.Group(); parent.add(this.g);
+    this.mat = new THREE.MeshStandardMaterial({ color, roughness: 0.12, metalness: 0.05, transparent: true, opacity, flatShading: true, depthWrite: false, side: THREE.DoubleSide });
+    this.sideMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).offsetHSL(0, 0, -0.06), roughness: 0.2, transparent: true, opacity: Math.min(1, opacity + 0.05), depthWrite: false });
+    this.body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.sideMat); this.body.visible = side; this.g.add(this.body);
+    this.geo = new THREE.PlaneGeometry(1, 1, segX, segZ); this.geo.rotateX(-Math.PI / 2);
+    this.base = this.geo.attributes.position.array.slice();
+    this.top = new THREE.Mesh(this.geo, this.mat); this.top.receiveShadow = true; this.g.add(this.top);
+    Object.assign(this, { amp, freq, speed, ripples: [] });
+    this.box = [0, 1, 0, 1, 0, 1];
+  }
+  setBox(x0, x1, y0, lvl, z0, z1) {
+    this.box = [x0, x1, y0, lvl, z0, z1];
+    const h = Math.max(0.001, lvl - y0);
+    this.g.visible = lvl - y0 > 0.01 && x1 - x0 > 0.01;
+    this.body.scale.set(x1 - x0, h, z1 - z0); this.body.position.set((x0 + x1) / 2, y0 + h / 2 - 0.02, (z0 + z1) / 2);
+    this.top.scale.set(x1 - x0, 1, z1 - z0); this.top.position.set((x0 + x1) / 2, lvl, (z0 + z1) / 2);
+  }
+  update(t, ampMul = 1) {
+    const a = this.geo.attributes.position.array, b = this.base, [x0, x1, , , z0, z1] = this.box;
+    const sx = x1 - x0, sz = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    for (let i = 0; i < a.length; i += 3) {
+      const wx = cx + b[i] * sx, wz = cz + b[i + 2] * sz;
+      let y = Math.sin(wx * this.freq + t * this.speed) * 0.6 + Math.sin(wz * this.freq * 1.3 - t * this.speed * 0.8) * 0.4 + Math.sin((wx + wz) * 2.7 + t * 3.1) * 0.25;
+      y *= this.amp * ampMul;
+      for (const r of this.ripples) { const d = Math.hypot(wx - r.x, wz - r.z); y += Math.sin(d * 6 - t * 10) * r.a * Math.exp(-d * 0.9); }
+      a[i + 1] = y;
+    }
+    this.geo.attributes.position.needsUpdate = true; this.geo.computeVertexNormals();
+  }
+}
+
+// ---------- rain ----------
+export function makeRain(parent, { n = 700, x = [-15, 25], y = [0, 22], z = [-25, 6], color = 0xcfe6ff } = {}) {
+  const geo = new THREE.BoxGeometry(0.025, 0.55, 0.025);
+  const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55 });
+  const im = new THREE.InstancedMesh(geo, m, n); im.frustumCulled = false; parent.add(im);
+  const r = rng(99), P = [];
+  for (let i = 0; i < n; i++) P.push([x[0] + r() * (x[1] - x[0]), r() * (y[1] - y[0]), z[0] + r() * (z[1] - z[0]), 0.7 + r() * 0.6]);
+  const M = new THREE.Matrix4();
+  return {
+    mesh: im,
+    update(t, k) {
+      im.visible = k > 0.01; m.opacity = 0.55 * k;
+      for (let i = 0; i < n; i++) { const p = P[i]; const yy = y[0] + (((p[1] - t * 16 * p[3]) % (y[1] - y[0])) + (y[1] - y[0])) % (y[1] - y[0]); M.makeTranslation(p[0] + yy * 0.08, yy, p[2]); im.setMatrixAt(i, M); }
+      im.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
+
+// ---------- low-poly cloud ----------
+export function cloud(parent, x, y, z, s = 1) {
+  const g = group(parent, x, y, z); g.scale.setScalar(s);
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+  for (const [dx, dy, r] of [[0, 0, 1.4], [1.4, -0.2, 1.1], [-1.4, -0.3, 1.0], [0.6, 0.6, 1.0]]) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); p.position.set(dx, dy, 0); p.scale.y = 0.7; g.add(p); }
+  g.userData.mat = m; return g;
+}
+
+// ---------- simple particles (debris / splash) ----------
+export function particles(parent, n, color, size = 0.12, seed = 5) {
+  const geo = new THREE.BoxGeometry(size, size, size);
+  const im = new THREE.InstancedMesh(geo, mat(color), n); im.castShadow = true; im.frustumCulled = false; parent.add(im);
+  const r = rng(seed), D = []; for (let i = 0; i < n; i++) D.push([r() - 0.5, r(), r() - 0.5, r()]);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler();
+  // burst(t since start, origin, spread, up, gravity, life)
+  return {
+    mesh: im,
+    burst(tl, o, { spread = 2, up = 3, g = 9, floor = -100, life = 1.5, loop = false } = {}) {
+      im.visible = tl >= 0;
+      for (let i = 0; i < n; i++) {
+        const d = D[i]; let tt = loop ? ((tl + d[3] * life) % life) : tl;
+        const sc = loop ? 1 - tt / life : Math.max(0, 1 - tt / life);
+        const px = o.x + d[0] * spread * tt * 2, pz = o.z + d[2] * spread * tt * 2;
+        const py = Math.max(floor, o.y + (up * (0.5 + d[1])) * tt - 0.5 * g * tt * tt);
+        E.set(tt * 5 * d[0], tt * 4, tt * 6 * d[2]); Q.setFromEuler(E); S.setScalar(Math.max(0.001, sc));
+        M.compose(new THREE.Vector3(px, py, pz), Q, S); im.setMatrixAt(i, M);
+      }
+      im.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
