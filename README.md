@@ -46,7 +46,8 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
   recorrido suavizado (`def.camSmooth = false` para un movimiento bloqueado) y desenfoque de movimiento por píxel:
   lo que la cámara sigue (una órbita alrededor de una cara, un travelling con alguien que camina) sale nítido y lo que
   cruza el plano se emborrona; tope de 0,03 (unos 32 px a 1080) dentro del plano y 0,085 alrededor de `! ~ ^`
-  (`cine.motionBlur = false` lo quita; `--extra "&veldebug=1"` en `render.mjs` pinta el campo de velocidades).
+  (`def.motionBlur = 0.015` o `false` en un plano que deba leerse durante un travelling rápido; `cine.motionBlur = false`
+  lo quita en toda la historia; `--extra "&veldebug=1"` en `render.mjs` pinta el campo de velocidades).
 - **Cortes**: `{cam:x!}` barrido, `{cam:x~}` corte en movimiento, `{cam:x^}` empuje a través, `{cam:x|}` pase de
   primer término; cada uno con su sonido en `audio_story.py`.
 - **Luz**: contorno de luz fresnel en personajes y actores hacia la luz de contorno del decorado (`cine.rim = false`

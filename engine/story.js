@@ -57,7 +57,8 @@ import { fbm, noise1 } from './life.js';
 //   - camera: organic operator noise (fbm), c.shake = a real 8-14 Hz jolt, c.hit(t0, amp) for an impact, a gaussian
 //     path smoothing (cine.camSmooth / def.camSmooth = false to keep a locked or snapped move) and per-pixel motion blur
 //     (180-degree shutter: a velocity pass of every mesh and the camera one frame either side, so what the camera follows
-//     stays sharp; capped at 0.03 uv inside a shot, 0.085 around ! ~ ^; cine.motionBlur = false; ?veldebug=1 shows it).
+//     stays sharp; capped at 0.03 uv inside a shot, 0.085 around ! ~ ^; def.motionBlur = cap | false for one shot,
+//     cine.motionBlur = false for the story; ?veldebug=1 shows it).
 //   - cuts: {cam:x!} whip, {cam:x~} cut in motion (the pan carries over the cut), {cam:x^} push-through (zoom in out of
 //     the shot and into the next), {cam:x|} a foreground pillar wipes the frame. audio_story.py gives ~ ^ | their sound.
 //   - light: a hard-edged toon rim (fresnel) on characters and actors towards the set's rim light (cine.rim = false |
@@ -1004,16 +1005,17 @@ function updateWipe(wp, dist) {
   WIPE.updateMatrixWorld(true);
 }
 // the motion-blur cap at t: 0.085 uv from just before a whip ('!'), a cut in motion ('~') or a push-through ('^') until
-// it has settled, 0.03 elsewhere (a fast reframe inside a shot smears, but text and faces stay readable), with ramps
+// it has settled, `base` elsewhere (0.03: a fast reframe inside a shot smears, but text and faces stay readable; a shot
+// can lower it with def.motionBlur = number, or false for none outside the transitions), with ramps
 const _vpc = new THREE.Matrix4();
-function blurCap(t) {
+function blurCap(t, base = 0.03) {
   let w = 0;
   for (const s of segs) {
     if (!s.trans || !'!~^'.includes(s.trans) || s.t0 < 0.3) continue;
     const x = t - s.t0;
     w = Math.max(w, x < 0 ? clamp((x + 0.24) / 0.06, 0, 1) : 1 - clamp((x - 0.2) / 0.16, 0, 1));
   }
-  return 0.03 + 0.055 * w;
+  return base + (0.085 - base) * w;
 }
 // the camera's angular velocity -> a motion-blur vector in uv (180-degree shutter), capped
 const _qa2 = new THREE.Quaternion(), _qb2 = new THREE.Quaternion();
@@ -1083,7 +1085,7 @@ function renderAt(t, opt = {}) {
       // whip, a cut in motion or a push-through
       camera.updateMatrixWorld(); _vpc.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       if (!VEL.hp) VEL.VPp.copy(_vpc); if (!VEL.hn) VEL.VPn.copy(_vpc);
-      const sc = 0.25 / ((VEL.hp ? 1 : 0) + (VEL.hn ? 1 : 0)), cap = blurCap(t), bv = P.blurVec || [0, 0];
+      const mb = def.motionBlur, sc = 0.25 / ((VEL.hp ? 1 : 0) + (VEL.hn ? 1 : 0)), cap = blurCap(t, mb === false ? 0 : typeof mb === 'number' ? mb : 0.03), bv = P.blurVec || [0, 0];
       velMat.uniforms.uScale.value = sc; grade.uniforms.uVelScale.value = sc; grade.uniforms.uVelOn.value = 1; grade.uniforms.uVelCap.value = cap;
       grade.uniforms.uInvVP.value.copy(_vpc).invert(); grade.uniforms.uPVP.value.copy(VEL.VPp); grade.uniforms.uNVP.value.copy(VEL.VPn);
       grade.uniforms.uBlurVec.value.set(c.blur, 0); grade.uniforms.uZoom.value = 0;
