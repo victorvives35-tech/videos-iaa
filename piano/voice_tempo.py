@@ -10,10 +10,14 @@ Run it again after every tts_multi.py run (tts_multi.py ignores "tempo" and woul
 import hashlib, json, re, subprocess, sys
 import ast, os
 VOICES = ast.literal_eval(re.search(r'VOICES = (\{.*?\n\})', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tts_multi.py'), encoding='utf8').read(), re.S).group(1))
+_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tts_multi.py'), encoding='utf8').read()
+MODEL = ast.literal_eval(re.search(r'MODEL = (\{.*?\})', _src).group(1)) if 'MODEL = {' in _src else {}
 d = sys.argv[1].rstrip('/'); lines = json.load(open(f'{d}/lines.json', encoding='utf8'))
 def load(line):
     vid = VOICES.get(line['v'], line['v']); stab = line.get('stability', 0.3)
-    key = hashlib.md5(f"{vid}|{line['text']}|{stab}|{line.get('take', 0)}".encode()).hexdigest()[:12]
+    model = line.get('model', MODEL.get(line['v'], 'eleven_v3'))   # same cache key as tts_multi.py
+    mk = '' if model == 'eleven_v3' else f'|{model}'
+    key = hashlib.md5(f"{vid}|{line['text']}|{stab}|{line.get('take', 0)}{mk}".encode()).hexdigest()[:12]
     mp3 = f'{d}/vo/{key}.mp3'; a = json.load(open(f'{d}/vo/{key}.json', encoding='utf8'))
     words, cur, st, en, tag = [], '', None, None, 0
     for ch, t0, t1 in zip(a['characters'], a['character_start_times_seconds'], a['character_end_times_seconds']):

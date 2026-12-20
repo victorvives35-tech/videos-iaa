@@ -1,0 +1,655 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #143 «SI TU PADRE DICE "ESTO LO ARREGLO YO EN CINCO MINUTOS", NO LE DEJES» — Lo Que Pasa format + family. Narrator Marcos (serious documentary),
+// the dad's line by roger. A dripping tap (30 L/day) -> 3 h, 14 tutorials, 2 trips to the hardware store -> one nut too many: CRAC -> 4 bar geyser ->
+// the kitchen, the living room and the neighbour below flooded (3.000 L) -> twist: the tap no longer drips... because the caretaker cut the water of the
+// whole building (neighbours with shampoo and toothbrushes at the windows). Loop: the hook drop (dad's face reflected in it).
+// Sets (world): kitchen at the origin (walls x = ±4.35, back z = -3.625, ceiling 4.35) with the sink unit at x = 0; the neighbour's flat right below
+// (y offset -4.6); living room at x = -30; hardware store at x = +30; basement at x = +60; facade at x = +100.
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {talkAmt} from '/lib/face.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi, renderer} = ctx;
+camera.far = 600; camera.near = 0.02; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (fn) fn(c.getContext('2d'), w, h); return t; }
+const texM = (t, rx = 1, ry = 1) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: c, roughness: 1}); };
+function tube(a, b, r, mat, parent, r2 = r, seg = 12) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 20) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+const plane = (w, h, mat, x, y, z, parent, ry = 0) => { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent); m.rotation.y = ry; m.castShadow = false; return m; };
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+const kitAdd = (o, parent, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = ry; if (s !== 1) o.scale.setScalar(s); parent.add(o); return o; };
+const ease = k => k * k * (3 - 2 * k);
+const osc = (t, f, a = 1, p = 0) => a * Math.sin(t * f + p);
+
+// ============================================================ TIMING (all from word times) ============================================================
+const K1 = we(3) + 0.03;          // knuckles close-up (the drop already fell)
+const POP = K1 + 0.16;            // the knuckles crack
+const S2 = ws(6) - 0.05;          // «arreglo yo en cinco minutos»: wide, toolbox, mum rolls her eyes
+const S3 = ws(11) - 0.05;         // «¡No le dejes!»: the kid, horrified
+const S4 = ws(14) - 0.05;         // «Un grifo que gotea»: tap ECU, drip
+const S4B = ws(18) - 0.05;        // «pierde treinta litros al día»: the sink + bucket, data card
+const S5 = ws(23) - 0.05;         // «Tu padre tarda»: dad on the floor among his tools
+const S5B = ws(26) - 0.05;        // «tres horas»: the wall clock spins 10:05 -> 13:05
+const S6 = ws(28) - 0.05;         // «catorce tutoriales»: phone, glasses on the nose
+const S7 = ws(30) - 0.05;         // «y dos viajes»: hardware store, visit 1 (bell)
+const S8 = ws(34) - 0.1;          // «la ferretería»: visit 2, the clerk recognises him
+const S9 = ws(36) - 0.05;         // «Aprieta una tuerca de más…»: POV from inside the cabinet
+const CRK = we(40) + 0.06;        // ¡CRAC! (in the pause)
+const S10 = ws(41) - 0.05;        // «y el agua sale»: the geyser hits the ceiling
+const S11 = ws(46) - 0.05;        // «a cuatro bares»: gauge ECU
+const S11B = ws(48) - 0.1;        // «de presión»: low angle, dad on the floor under the rain
+const S12 = ws(50) - 0.05;        // «Inunda la cocina»: the family floating
+const S13 = ws(53) - 0.05;        // «el salón»: living room, the kid on the duck ring
+const S14 = ws(55) - 0.05;        // «y al vecino de abajo»: cutaway through the floor
+const S15 = ws(60) - 0.05;        // «tres mil litros»: the neighbour, umbrella flips
+const S16 = ws(63) - 0.05;        // «Eso sí, el grifo»: dad proud at the tap
+const S16B = ws(66) - 0.05;       // «grifo ya no gotea…»: ECU of the dry tap, dad behind
+const S17 = ws(70) - 0.05;        // «porque han cortado»: the caretaker shuts the main valve
+const S18 = ws(73) - 0.05;        // «el agua de todo el edificio»: pull back from a neighbour to the whole facade
+const END = we(78) + 0.9, RE = END - 0.5;
+const CUTS = [K1, S2, S3, S4, S4B, S5, S5B, S6, S7, S8, S9, S10, S11, S11B, S12, S13, S14, S15, S16, S16B, S17, S18, RE];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Si', 0], ['tu', 1], ['padre', 2, 2, O], ['dice…', 3]],
+  [['«Esto', 4], ['lo', 5], ['arreglo', 6, 6, Y], ['yo', 7]], [['en', 8], ['5', 9, 9, Y], ['minutos»', 10, 10, Y]],
+  [['¡NO', 11, 11, P], ['le', 12], ['dejes!', 13, 13, P]],
+  [['Un', 14], ['grifo', 15, 15, C], ['que', 16], ['gotea', 17, 17, C]], [['pierde', 18], ['30', 19, 19, Y], ['litros', 20], ['al', 21], ['día.', 22]],
+  [['Tu', 23], ['padre', 24, 24, O], ['tarda', 25], ['3', 26, 26, Y], ['horas,', 27, 27, Y]], [['14', 28, 28, Y], ['tutoriales', 29, 29, C]],
+  [['y', 30], ['2', 31, 31, Y], ['viajes', 32], ['a', 33], ['la', 34], ['ferretería.', 35, 35, O]],
+  [['Aprieta', 36], ['una', 37], ['tuerca', 38, 38, O], ['de', 39], ['más…', 40, 40, P]],
+  [['y', 41], ['el', 42], ['agua', 43, 43, C], ['sale', 44]], [['a', 45], ['4', 46, 46, Y], ['bares', 47, 47, Y], ['de', 48], ['presión.', 49]],
+  [['Inunda', 50, 50, C], ['la', 51], ['cocina,', 52, 52, O]], [['el', 53], ['salón', 54, 54, O]],
+  [['y', 55], ['al', 56], ['vecino', 57, 57, O], ['de', 58], ['abajo:', 59]], [['3.000', 60, 61, Y], ['litros.', 62, 62, C]],
+  [['Eso', 63], ['sí,', 64], ['el', 65], ['grifo', 66, 66, C]], [['ya', 67], ['no', 68, 68, G], ['gotea…', 69, 69, G]],
+  [['porque', 70], ['han', 71], ['cortado', 72, 72, P]], [['el', 73], ['agua', 74, 74, C], ['de', 75], ['todo', 76], ['el', 77], ['edificio.', 78, 78, P]],
+], i => i === 0 ? 0 : ws(i));
+const capEl = document.getElementById('cap');
+
+// ============================================================ STATE (pure functions of t) ============================================================
+const HOOK = t => t < K1;
+const doorsOpen = t => t < S5 ? 0 : 1;
+const burst = t => t >= CRK + 0.18 && t < S16;                                 // the geyser is on
+const LEVEL = t => t < S10 ? 0 : t < S12 ? lerp(0.02, 0.42, smooth(S10, S12, t)) : t < S16 ? 1.15 : 0.62;   // kitchen water level
+const soaked = t => t >= S10 + 0.2;
+
+// ============================================================ TEXTURES / MATERIALS ============================================================
+const STREAK = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#4fc6ec'; g.fillRect(0, 0, w, h); for (let i = 0; i < 18; i++) { g.fillStyle = i % 3 ? '#e9fbff' : '#5ccbe4'; g.fillRect(rnd(i) * w, rnd(i + 3) * h, 3 + rnd(i + 5) * 7, 30 + rnd(i + 7) * 110); } });
+STREAK.wrapS = STREAK.wrapT = THREE.RepeatWrapping;
+const JETM = new THREE.MeshStandardMaterial({map: STREAK, transparent: true, opacity: 0.9, roughness: 0.25, emissive: '#5fcfe6', emissiveIntensity: 0.3, depthWrite: false});
+const WATERM = () => new THREE.MeshStandardMaterial({color: '#3fc2da', transparent: true, opacity: 0.8, roughness: 0.2, emissive: '#1d8fb0', emissiveIntensity: 0.18});
+const DROPLM = M('#bff1ff', {g: 1, r: 0.15});
+const CHROMET = canvasTex(256, 256, (g, w) => { const gr = g.createLinearGradient(0, 0, 0, w); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#cfe0f2'); gr.addColorStop(0.55, '#6f86a6'); gr.addColorStop(0.75, '#b9cce2'); gr.addColorStop(1, '#4a5a78'); g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  const rg = g.createRadialGradient(w * 0.32, w * 0.28, 4, w * 0.32, w * 0.28, w * 0.22); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, w); });
+const CHROME = new THREE.MeshMatcapMaterial({matcap: CHROMET, color: '#ffffff'}), STEEL = M('#b9c7d8', {g: 1, m: 0.35, r: 0.35}), CREAM = M('#fff1dc'), YEL = M('#ffc928'), RED = M('#e8303a'), DARK = M('#2b2540');
+const PVC = M('#f4f1ea'), COPPER = M('#e08a4a', {g: 1, m: 0.4, r: 0.35}), BRASS = M('#e8b33a', {g: 1, m: 0.5, r: 0.3});
+
+// ============================================================ ROOM SETS ============================================================
+const KS = 1.45, RX = 3 * KS, RZB = -2.5 * KS, RH = 3 * KS, FRONT = 1.2, RZF = (2.5 + FRONT) * KS;
+function roomSet(name, pos, opts = {}) { const th = K.theme(name); const g = grp(); g.position.set(...pos); const s = grp(g); s.scale.setScalar(KS);
+  const r = K.room({w: 6, d: 5, h: 3, wall: th.wall, wallTile: th.wallTile, floor: th.floor, floorTile: th.floorTile, skirt: th.skirt, front: FRONT, ...opts}); s.add(r); g.room = r; g.th = th; return g; }
+const at = (g, x, y, z) => v3(g.position.x + x, g.position.y + y, g.position.z + z);
+
+// ---------------------------------------------------------------- KITCHEN (teal tiles, checker floor)
+const KIT = roomSet('teal', [0, 0, 0], {ceiling: '#bfeee9'});
+const TOPY = 0.9 * KS, PINKC = '#ff8fa8';
+kitAdd(K.counter({w: 1.9, body: PINKC, top: '#fff1dc', handle: '#ffc928', hob: 0.15, uppers: true}), KIT, -0.7 - 1.9 * KS / 2, 0, RZB + 0.45, 0, KS);
+kitAdd(K.counter({w: 1.0, body: PINKC, top: '#fff1dc', handle: '#ffc928', uppers: true}), KIT, 0.7 + KS / 2, 0, RZB + 0.45, 0, KS);
+kitAdd(K.fridge({color: '#ffc928', handle: '#fff4e6'}), KIT, 2.74, 0, RZB + 0.5, 0, KS);
+kitAdd(K.win({w: 1.2, h: 1.0, view: 'day', curtain: '#ff7a59'}), KIT, 0, 2.95, RZB + 0.01, 0, KS);
+kitAdd(K.plant({h: 1.15, pot: '#ff5d7a'}), KIT, 3.75, 0, RZB + 0.6, 0, KS);
+kitAdd(K.wallShelf({w: 0.9, color: '#fff1dc', seed: 3}), KIT, -RX + 0.02, 2.75, -1.9, Math.PI / 2, KS);
+kitAdd(K.picture({w: 0.6, h: 0.75, frame: '#ff5d7a', art: 'hills'}), KIT, RX - 0.02, 2.65, -0.6, -Math.PI / 2, KS);
+kitAdd(K.picture({w: 0.5, h: 0.5, frame: '#ffc928', art: 'sun'}), KIT, RX - 0.02, 2.55, 1.0, -Math.PI / 2, KS);
+const KTABLE = kitAdd(K.table({w: 1.2, d: 0.8, top: '#c98f5a', cloth: pat.checker('#fff1dc', '#ff5d7a')}), KIT, -2.35, 0, 1.0, 0, KS);
+const KCH = [kitAdd(K.chair({color: '#ffc928'}), KIT, -2.35, 0, 0.0, 0, KS), kitAdd(K.chair({color: '#ffc928'}), KIT, -2.35, 0, 2.0, Math.PI, KS)];
+kitAdd(K.ceilingLamp({shade: '#ff5d7a'}), KIT, -2.35, RH, 1.0, 0, KS);
+kitAdd(K.rug({w: 1.4, d: 0.8, color: '#ffc928', border: '#ff5d7a'}), KIT, 0, 0, -1.9, 0, KS);
+{ const k = K.mug({color: '#2fb3a8', s: 1.4}); kitAdd(k, KIT, -2.0, TOPY, RZB + 0.4, 0.5); const v = K.vase({h: 0.36, color: '#ffc928'}); kitAdd(v, KIT, 1.6, TOPY, RZB + 0.35); }
+// mop bucket by the fridge
+{ const b = grp(KIT); b.position.set(3.7, 0, 0.2); cyl(0.26, 0.21, 0.42, M('#3b6fd6'), 0, 0.21, 0, b, 20); tube([0.05, 0.3, 0], [0.25, 1.9, -0.25], 0.025, M('#ffc928'), b); }
+// wall clock (left wall): custom so the hands can blur
+const CLK = grp(KIT); CLK.position.set(-RX + 0.04, 3.05, -0.2); CLK.rotation.y = Math.PI / 2;
+{ const r = 0.44; const rim = cyl(r, r, 0.1, M('#ffc928'), 0, 0, 0.05, CLK, 40); rim.rotation.x = Math.PI / 2;
+  const tex = canvasTex(256, 256, (g, w) => { g.fillStyle = '#fff9ec'; g.fillRect(0, 0, w, w); g.fillStyle = '#2b2540'; g.font = '800 34px B'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 1; i <= 12; i++) { const a = i / 12 * Math.PI * 2; g.fillText(String(i), w / 2 + Math.sin(a) * 96, w / 2 - Math.cos(a) * 96); } });
+  mesh(new THREE.CircleGeometry(r * 0.88, 40), new THREE.MeshStandardMaterial({map: tex, roughness: 1}), 0, 0, 0.102, CLK).castShadow = false;
+  CLK.hour = grp(CLK); CLK.hour.position.z = 0.11; box(0.045, r * 0.5, 0.012, DARK, 0, r * 0.22, 0, CLK.hour, 0);
+  CLK.min = grp(CLK); CLK.min.position.z = 0.12; box(0.03, r * 0.76, 0.012, M('#e8303a'), 0, r * 0.34, 0, CLK.min, 0);
+  CLK.ghost = [0.5, 0.3, 0.15].map(o => { const g = grp(CLK); g.position.z = 0.115; box(0.03, r * 0.76, 0.006, new THREE.MeshBasicMaterial({color: '#e8303a', transparent: true, opacity: o}), 0, r * 0.34, 0, g, 0); return g; });
+  sph(0.03, DARK, 0, 0, 0.13, CLK); }
+function clockAt(t) { const k = t < S5B ? 0 : t < S6 ? ease(smooth(S5B + 0.05, S6 - 0.08, t)) : 1; const mins = 5 + k * 180;
+  CLK.min.rotation.z = -mins / 60 * Math.PI * 2; CLK.hour.rotation.z = -(10 + mins / 60) / 12 * Math.PI * 2; const sp = t >= S5B && t < S6 ? Math.sin(k * Math.PI) : 0;
+  CLK.ghost.forEach((g, i) => { g.visible = sp > 0.1; g.rotation.z = CLK.min.rotation.z + (i + 1) * 0.35 * sp; }); }
+
+// ---------------------------------------------------------------- THE SINK UNIT (x = 0, against the back wall), the tap, the drop
+const SINK = grp(KIT); const SZ = RZB + 0.45, SFZ = RZB + 0.9, INSIDE = M('#ffe3bd'), PINK = M(PINKC), PINK2 = M('#ff9fb4');
+box(0.05, 1.12, 0.9, PINK, -0.675, 0.68, SZ, SINK, 0.01); box(0.05, 1.12, 0.9, PINK, 0.675, 0.68, SZ, SINK, 0.01);
+box(1.3, 0.04, 0.86, INSIDE, 0, 0.16, SZ - 0.01, SINK, 0); box(1.3, 1.08, 0.03, INSIDE, 0, 0.7, RZB + 0.02, SINK, 0);
+box(1.4, 0.14, 0.84, DARK, 0, 0.07, SZ - 0.02, SINK, 0); box(1.4, 0.09, 0.05, PINK, 0, TOPY - 0.1, SFZ - 0.02, SINK, 0.01);
+const DOORS = [-1, 1].map(s => { const g = grp(SINK); g.position.set(s * 0.665, 0.16, SFZ + 0.005); box(0.64, 1.0, 0.03, PINK2, -s * 0.32, 0.5, 0.015, g, 0.012);
+  box(0.03, 0.18, 0.03, YEL, -s * 0.55, 0.78, 0.045, g, 0.01); return g; });
+{ const WT = (w, d, x, z) => box(w, 0.06, d, CREAM, x, TOPY - 0.03, z, SINK, 0.01); WT(1.42, 0.2, 0, RZB + 0.1); WT(1.42, 0.24, 0, SFZ - 0.12); WT(0.27, 0.48, -0.585, SZ - 0.01); WT(0.27, 0.48, 0.585, SZ - 0.01); }
+const BY0 = TOPY - 0.3, BZ = SZ - 0.01;
+box(0.9, 0.02, 0.46, STEEL, 0, BY0, BZ, SINK, 0); [-1, 1].forEach(s => { box(0.02, 0.3, 0.46, STEEL, s * 0.45, BY0 + 0.15, BZ, SINK, 0); box(0.9, 0.3, 0.02, STEEL, 0, BY0 + 0.15, BZ + s * 0.23, SINK, 0); });
+cyl(0.045, 0.045, 0.012, M('#5d6878'), 0, BY0 + 0.012, BZ, SINK, 16);
+// the bucket in the basin (S4B)
+const BUCK = grp(SINK); BUCK.position.set(0, BY0 + 0.01, BZ + 0.02); cyl(0.17, 0.13, 0.26, M('#ff5d7a'), 0, 0.13, 0, BUCK, 20);
+const BUCKW = cyl(0.16, 0.16, 0.01, DROPLM, 0, 0.2, 0, BUCK, 20);
+// tap: base + vertical pipe + gooseneck arc + down spout + side lever (pops off)
+const TAPZ = RZB + 0.1, TAPTOP = 1.95, TR = 0.17, OUTZ = TAPZ + 2 * TR, OUTY = 1.855;
+cyl(0.065, 0.075, 0.04, CHROME, 0, TOPY + 0.02, TAPZ, SINK, 24); cyl(0.034, 0.034, TAPTOP - TOPY, CHROME, 0, (TOPY + TAPTOP) / 2, TAPZ, SINK, 16);
+{ const a = mesh(new THREE.TorusGeometry(TR, 0.034, 12, 28, Math.PI), CHROME, 0, TAPTOP, TAPZ + TR, SINK); a.rotation.y = Math.PI / 2; }
+cyl(0.034, 0.034, TAPTOP - OUTY, CHROME, 0, (TAPTOP + OUTY) / 2, OUTZ, SINK, 16); cyl(0.042, 0.042, 0.035, CHROME, 0, OUTY + 0.012, OUTZ, SINK, 16);
+{ const o = mesh(new THREE.CircleGeometry(0.03, 16), DARK, 0, OUTY - 0.007, OUTZ, SINK); o.rotation.x = Math.PI / 2; }
+const SOCK = v3(0.075, 1.55, TAPZ);
+cyl(0.045, 0.045, 0.09, CHROME, 0.04, 1.55, TAPZ, SINK, 16).rotation.z = Math.PI / 2;
+const LEVER = grp(SINK); { box(0.026, 0.2, 0.026, CHROME, 0, 0.09, 0, LEVER, 0.01); sph(0.035, M('#e8303a', {g: 1, r: 0.3}), 0, 0.2, 0, LEVER); }
+function leverAt(t) { if (t < CRK + 0.18 || t >= S16) { LEVER.position.set(SOCK.x + 0.02, SOCK.y + 0.02, SOCK.z); LEVER.rotation.set(0, 0, -0.45); LEVER.visible = true; return; }
+  const τ = t - (CRK + 0.18); const y = SOCK.y + 4.2 * τ - 4.9 * τ * τ; LEVER.position.set(SOCK.x + 0.25 * τ, Math.min(RH - 0.1, Math.max(LEVEL(t), y)), SOCK.z + 0.6 * τ); LEVER.rotation.set(τ * 9, τ * 4, τ * 13); }
+// under the sink: drain + P-trap, two copper supplies with angle stops, the NUT (right), the pressure GAUGE (left), bottles
+tube([0, BY0, BZ], [0, 0.74, BZ], 0.042, PVC, SINK); sph(0.06, PVC, 0, 0.72, BZ, SINK); tube([0, 0.72, BZ], [0, 0.72, RZB + 0.02], 0.042, PVC, SINK);
+[-1, 1].forEach(s => { const x = s * 0.32; tube([x, 0.42, RZB + 0.02], [x, 0.42, -3.32], 0.022, COPPER, SINK); sph(0.03, COPPER, x, 0.42, -3.32, SINK); tube([x, 0.42, -3.32], [x, BY0 - 0.01, -3.32], 0.022, COPPER, SINK);
+  sph(0.045, BRASS, x, 0.42, -3.46, SINK, 1.2, 1, 1); const hd = box(0.1, 0.05, 0.025, M('#3b6fd6'), x, 0.42, -3.415, SINK, 0.012); hd.rotation.z = 0.4; });
+const NUTP = v3(0.32, 0.8, -3.32);
+const NUT = [0, 1].map(i => { const n = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.075, 6, 1, false, i * Math.PI, Math.PI), BRASS, NUTP.x, NUTP.y, NUTP.z, SINK); return n; });
+function nutAt(t) { const tr = t < S9 ? 0 : t < CRK ? (t - S9) * 2.2 : (CRK - S9) * 2.2; const cr = t >= CRK ? smooth(CRK, CRK + 0.25, t) : 0;
+  NUT.forEach((n, i) => { const s = i ? 1 : -1; n.position.set(NUTP.x + s * 0.06 * cr, NUTP.y + 0.03 * cr, NUTP.z + 0.05 * cr); n.rotation.set(0.6 * cr * s, tr, 0.8 * cr * s); }); }
+const GAUGEP = v3(-0.32, 0.86, -3.2);
+tube([-0.32, 0.86, -3.32], [-0.32, 0.86, -3.215], 0.018, BRASS, SINK); sph(0.034, BRASS, -0.32, 0.86, -3.32, SINK);
+const GAUGE = grp(SINK); GAUGE.position.copy(GAUGEP);
+{ cyl(0.085, 0.085, 0.03, M('#2b2540', {g: 1, m: 0.4, r: 0.3}), 0, 0, 0, GAUGE, 32).rotation.x = Math.PI / 2;
+  const tex = canvasTex(256, 256, (g, w) => { g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, w); const cx = w / 2, cy = w / 2 + 14; g.lineWidth = 22;
+    g.strokeStyle = '#3fbf6f'; g.beginPath(); g.arc(cx, cy, 92, Math.PI * 0.75, Math.PI * 1.6); g.stroke(); g.strokeStyle = '#ffc928'; g.beginPath(); g.arc(cx, cy, 92, Math.PI * 1.6, Math.PI * 1.95); g.stroke();
+    g.strokeStyle = '#ff3b3b'; g.beginPath(); g.arc(cx, cy, 92, Math.PI * 1.95, Math.PI * 2.25); g.stroke();
+    g.fillStyle = '#2b2540'; g.font = '800 30px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i <= 4; i++) { const a = Math.PI * 0.75 + i / 4 * Math.PI * 1.5; g.fillText(String(i), cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); }
+    g.font = '800 28px B'; g.fillText('BAR', cx, cy + 58); });
+  mesh(new THREE.CircleGeometry(0.075, 32), new THREE.MeshStandardMaterial({map: tex, roughness: 1}), 0, 0, 0.016, GAUGE).castShadow = false;
+  GAUGE.needle = grp(GAUGE); GAUGE.needle.position.set(0, -0.007, 0.02); box(0.008, 0.062, 0.004, M('#e8303a'), 0, 0.03, 0, GAUGE.needle, 0); sph(0.009, DARK, 0, -0.007, 0.024, GAUGE); }
+function gaugeAt(t) { let v = t < CRK ? 1.2 : t < S11 + 0.02 ? 1.2 + 0.9 * smooth(CRK, CRK + 0.3, t) : lerp(2.1, 4.25, easeOutBack(clamp((t - S11 - 0.02) / 0.22))); if (t >= S11 + 0.24) v = 4.25 + osc(t, 60, 0.06);
+  if (t >= S16) v = 0; const a = Math.PI * 0.75 + v / 4 * Math.PI * 1.5; GAUGE.needle.rotation.z = -(a + Math.PI / 2); }
+[['#3b6fd6', -0.45, 0.32], ['#ffc928', -0.3, 0.26], ['#3fbf6f', 0.42, 0.3]].forEach(([c, x, h], i) => { cyl(0.06, 0.065, h, M(c), x, 0.18 + h / 2, -2.98 + i * 0.02, SINK, 16); cyl(0.022, 0.03, 0.06, M('#fff4e6'), x, 0.18 + h + 0.03, -2.98 + i * 0.02, SINK, 10); });
+box(0.16, 0.06, 0.1, M('#ffe14d'), 0.15, 0.21, -2.95, SINK, 0.02);
+// the drop: matcap of a render target = the dad's face reflected in it
+const RT = new THREE.WebGLRenderTarget(256, 256); const RCAM = new THREE.PerspectiveCamera(78, 1, 0.02, 40); scene.add(RCAM);
+const DROP = grp(KIT); const DROPB = sph(1, new THREE.MeshMatcapMaterial({matcap: RT.texture, color: '#e9faff'}), 0, 0, 0, DROP, 1, 1, 1, 40); DROPB.castShadow = false;
+sph(1.07, new THREE.MeshBasicMaterial({color: '#2a8fc4', side: THREE.BackSide}), 0, 0, 0, DROP, 1, 1, 1, 32).castShadow = false;
+sph(0.2, glow('#ffffff'), -0.38, 0.42, 0.82, DROP, 1, 0.7, 0.35, 12).castShadow = false; sph(0.08, glow('#ffffff'), 0.4, -0.35, 0.86, DROP, 1, 1, 0.4, 8).castShadow = false;
+const SPL = grp(KIT); const SPLR = mesh(new THREE.TorusGeometry(1, 0.08, 6, 32), DROPLM, 0, 0, 0, SPL); SPLR.rotation.x = Math.PI / 2;
+const SPLD = []; for (let i = 0; i < 9; i++) SPLD.push(sph(0.012, DROPLM, 0, 0, 0, SPL, 1, 1.4, 1, 8));
+function splashAt(p, k, s = 1) { SPL.visible = k > 0 && k < 1; if (!SPL.visible) return; SPL.position.copy(p); SPLR.scale.set(0.02 + 0.1 * k * s, 0.02 + 0.1 * k * s, 1); SPLR.material.opacity = 1;
+  SPLD.forEach((d, i) => { const a = i / 9 * Math.PI * 2; const r = 0.05 + 0.1 * k * s; d.position.set(Math.cos(a) * r, (0.09 * Math.sin(k * Math.PI)) * s * (0.7 + rnd(i) * 0.6), Math.sin(a) * r); d.scale.setScalar(1 - k * 0.6); }); }
+function dropAt(p, r, sy = 1) { DROP.visible = true; DROP.position.copy(p); DROP.scale.set(r, r * sy, r); DROP.lookAt(camera.position); }
+function reflect(dropW, face) { RCAM.position.copy(dropW); RCAM.lookAt(face); DROP.visible = false; const prev = renderer.getRenderTarget(); renderer.setRenderTarget(RT); renderer.render(scene, RCAM); renderer.setRenderTarget(prev); DROP.visible = true; }
+
+// ---------------------------------------------------------------- WATER: jet, ceiling splash, rain, flood planes, falling streams
+const JET = grp(KIT); const JETC = mesh(new THREE.CylinderGeometry(0.17, 0.1, 1, 20, 1, true), JETM, 0, 0.5, 0, JET); JETC.castShadow = false;
+const JETCORE = mesh(new THREE.CylinderGeometry(0.08, 0.05, 1, 12, 1, true), new THREE.MeshBasicMaterial({color: '#f2fdff', transparent: true, opacity: 0.8}), 0, 0.5, 0, JET); JETCORE.castShadow = false;
+const SPRAYT = canvasTex(256, 256, (g, w) => { const c = w / 2; for (let i = 0; i < 70; i++) { const a = rnd(i) * 7, r0 = 10 + rnd(i + 1) * 30, r1 = 60 + rnd(i + 2) * 66; g.strokeStyle = `rgba(${i % 2 ? '233,251,255' : '120,215,240'},${0.5 + rnd(i + 4) * 0.5})`; g.lineWidth = 3 + rnd(i + 3) * 6; g.beginPath(); g.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0); g.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.stroke(); } });
+const SPRAY = mesh(new THREE.CircleGeometry(1.4, 40), new THREE.MeshBasicMaterial({map: SPRAYT, transparent: true, depthWrite: false, side: THREE.DoubleSide}), 0, 0, 0, KIT); SPRAY.rotation.x = Math.PI / 2; SPRAY.castShadow = false;
+const RAIN = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 8, 6), DROPLM, 90); RAIN.castShadow = false; KIT.add(RAIN); const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = v3(1, 1, 1), _p = v3(0, 0, 0);
+function jetAt(t, on) { JET.visible = SPRAY.visible = RAIN.visible = on; if (!on) return; const k = clamp((t - CRK - 0.18) / 0.22), top = lerp(SOCK.y, RH, k), h = Math.max(0.01, top - SOCK.y);
+  JET.position.set(SOCK.x + 0.02, SOCK.y, SOCK.z + 0.05); JET.scale.set(1 + osc(t, 40, 0.08), h, 1 + osc(t, 33, 0.08)); STREAK.offset.y = -t * 6;
+  SPRAY.position.set(SOCK.x, RH - 0.03, SOCK.z + 0.3); SPRAY.scale.setScalar(k * (1 + osc(t, 25, 0.06))); SPRAY.rotation.z = t * 3;
+  for (let i = 0; i < 90; i++) { const ph = (t * (1.1 + rnd(i) * 0.6) + rnd(i + 9)) % 1, a = rnd(i + 3) * Math.PI * 2, r = 0.2 + rnd(i + 5) * 2.1 * k; const lv = LEVEL(t);
+    _p.set(SOCK.x + Math.cos(a) * r, lerp(RH - 0.1, lv, ph), SOCK.z + 0.3 + Math.sin(a) * r * 0.9); if (_p.z > SFZ + 2.6) _p.z = SFZ + 2.6; if (_p.z < RZB + 0.1) _p.z = RZB + 0.1;
+    _s.set(1, 2.2, 1).multiplyScalar(k > 0.3 ? 1 : 0.001); _m.compose(_p, _q, _s); RAIN.setMatrixAt(i, _m); } RAIN.instanceMatrix.needsUpdate = true; }
+function waterPlane(parent, w, d, cx, cz) { const geo = new THREE.PlaneGeometry(w, d, 28, 28); geo.rotateX(-Math.PI / 2); const m = mesh(geo, WATERM(), cx, 0, cz, parent); m.castShadow = false; m.userData.base = geo.attributes.position.array.slice(); return m; }
+function waves(m, y, t, amp = 0.04) { m.visible = y > 0.005; if (!m.visible) return; m.position.y = y; const a = m.geometry.attributes.position.array, b = m.userData.base;
+  for (let i = 0; i < a.length; i += 3) a[i + 1] = Math.sin(b[i] * 2.1 + t * 3.1) * amp + Math.cos(b[i + 2] * 1.7 - t * 2.6) * amp * 0.8; m.geometry.attributes.position.needsUpdate = true; m.geometry.computeVertexNormals(); }
+const KWAT = waterPlane(KIT, 2 * RX, RZF - RZB, 0, (RZF + RZB) / 2);
+// floating stuff in the kitchen: the upturned table raft, the laundry basket, the duck ring, the toolbox, fruit, slippers
+const RAFT = grp(KIT); { const tb = K.table({w: 1.2, d: 0.8, top: '#c98f5a'}); tb.rotation.x = Math.PI; tb.position.y = 0.75 * KS * 0.82; tb.scale.setScalar(KS * 0.82); RAFT.add(tb); }
+const BASKET = grp(KIT); { const b = K.basket({r: 0.62, h: 0.5, color: '#3fbf6f'}); BASKET.add(b); }
+const DUCK = grp(); { const y = M('#ffd23f'); const ring = mesh(new THREE.TorusGeometry(0.42, 0.16, 12, 28), y, 0, 0, 0, DUCK); ring.rotation.x = Math.PI / 2;
+  sph(0.17, y, 0, 0.22, -0.42, DUCK); sph(0.12, y, 0, 0.42, -0.5, DUCK); const bk = mesh(new THREE.ConeGeometry(0.05, 0.12, 10), M('#ff8a3d'), 0, 0.4, -0.63, DUCK); bk.rotation.x = -Math.PI / 2;
+  [-1, 1].forEach(s => { sph(0.025, DARK, s * 0.06, 0.47, -0.6, DUCK); }); }
+const FLOATS = []; [['#ff5d7a', 0.12, -1.0, 1.6], ['#ffc928', 0.1, 1.2, 1.9], ['#3fbf6f', 0.1, 2.6, 0.7], ['#ff8a3d', 0.11, -3.0, -1.4]].forEach(([c, r, x, z], i) => FLOATS.push({o: sph(r, M(c), x, 0, z, KIT), x, z, i}));
+{ const sl = grp(KIT); box(0.32, 0.08, 0.14, M('#8a5a3c'), 0, 0, 0, sl, 0.03); FLOATS.push({o: sl, x: 1.6, z: 0.2, i: 7}); }
+// ---------------------------------------------------------------- the dad's toolbox (red) + tools
+function makeToolbox() { const g = new THREE.Group(); const r = M('#e8303a'), dk = M('#a81f2a');
+  box(0.62, 0.3, 0.3, r, 0, -0.32, 0, g, 0.03); box(0.64, 0.06, 0.32, dk, 0, -0.16, 0, g, 0.02); tube([-0.18, -0.12, 0], [-0.18, 0.0, 0], 0.018, DARK, g); tube([0.18, -0.12, 0], [0.18, 0.0, 0], 0.018, DARK, g); tube([-0.19, 0, 0], [0.19, 0, 0], 0.022, DARK, g);
+  [-0.22, 0.22].forEach(x => box(0.06, 0.05, 0.02, YEL, x, -0.2, 0.16, g, 0.01)); box(0.1, 0.03, 0.03, M('#9aa6b8'), 0.1, -0.12, 0.05, g, 0.01); tube([0.22, -0.15, -0.06], [0.3, 0.05, -0.08], 0.015, M('#ffc928'), g); return g; }
+const TOOLBOX = makeToolbox(); scene.add(TOOLBOX);
+function wrenchMesh() { const g = new THREE.Group(); const st = M('#c9d2df', {g: 1, m: 0.5, r: 0.3}); box(0.04, 0.02, 0.3, M('#e8303a'), 0, 0, 0.17, g, 0.008); box(0.03, 0.018, 0.1, st, 0, 0, 0.0, g, 0.006);
+  box(0.11, 0.024, 0.05, st, 0, 0, -0.06, g, 0.008); box(0.024, 0.024, 0.06, st, -0.045, 0, -0.1, g, 0.006); box(0.024, 0.024, 0.06, st, 0.045, 0, -0.1, g, 0.006); return g; }
+const WRENCH = wrenchMesh(); scene.add(WRENCH);
+const FLOORTOOLS = grp(KIT); { const st = M('#c9d2df', {g: 1, m: 0.5, r: 0.3}); [[-0.9, -1.4, 0.4], [1.1, -1.2, 2.0], [0.6, -0.8, 1.0]].forEach(([x, z, r]) => { const w = wrenchMesh(); w.position.set(x, 0.02, z); w.rotation.y = r; FLOORTOOLS.add(w); });
+  [[-0.5, -0.9, 0.7, '#3b6fd6'], [1.4, -1.8, -0.4, '#ffc928']].forEach(([x, z, r, c]) => { const s = grp(FLOORTOOLS); s.position.set(x, 0.035, z); s.rotation.y = r; cyl(0.03, 0.03, 0.14, M(c), 0, 0, 0, s, 10).rotation.x = Math.PI / 2; cyl(0.007, 0.007, 0.18, st, 0, 0, -0.16, s, 6).rotation.x = Math.PI / 2; });
+  [[-1.2, -2.0, 0.2], [0.9, -0.5, 1.3]].forEach(([x, z, r]) => { const p = grp(FLOORTOOLS); p.position.set(x, 0.04, z); p.rotation.y = r; cyl(0.035, 0.035, 0.4, M('#f4f1ea'), 0, 0, 0, p, 12).rotation.z = Math.PI / 2; });
+  const bx2 = makeToolbox(); bx2.position.set(-0.7, 0.47, -1.75); bx2.rotation.y = 0.3; FLOORTOOLS.add(bx2); }
+const PHONE = grp(); { box(0.17, 0.33, 0.02, M('#ff5d7a'), 0, 0, 0, PHONE, 0.025); const sc = plane(0.15, 0.3, glow('#bfe9ff'), 0, 0, -0.011, PHONE, Math.PI); PHONE.screen = sc; sph(0.02, DARK, 0.05, 0.12, 0.012, PHONE, 1, 1, 0.4, 8); }
+
+// ---------------------------------------------------------------- NEIGHBOUR'S FLAT (right below: y offset -4.6, burgundy flowers)
+const NBY = -4.6; const NB = roomSet('burgundy', [0, NBY, 0], {ceiling: '#e7a6b9', dado: '#f1dcc0'});
+kitAdd(K.win({w: 1.3, h: 1.2, view: 'day', curtain: '#f4b740'}), NB, -2.0, 2.4, RZB + 0.01, 0, KS);
+kitAdd(K.picture({w: 0.7, h: 0.55, frame: '#ffc928', art: 'portrait', seed: 3}), NB, 1.7, 2.75, RZB + 0.01, 0, KS);
+kitAdd(K.picture({w: 0.45, h: 0.6, frame: '#fff1dc', art: 'hills'}), NB, -RX + 0.02, 2.55, -1.0, Math.PI / 2, KS);
+const NCLK = kitAdd(K.clock({r: 0.2, rim: '#2fb3a8'}), NB, RX - 0.02, 2.95, -1.2, -Math.PI / 2, KS);
+const ARM = kitAdd(K.armchair({color: '#2f6f8f', pillows: ['#ffc928']}), NB, 0, 0, -1.5, 0, KS);
+kitAdd(K.sideTable ? K.sideTable({color: '#c98f5a'}) : K.stool({color: '#c98f5a'}), NB, 1.25, 0, -1.4, 0, KS);
+{ const m = K.mug({color: '#fff4e6', s: 1.4}); kitAdd(m, NB, 1.25, 0.5 * KS + 0.01, -1.4); }
+kitAdd(K.floorLamp({shade: '#ffd166'}), NB, -1.35, 0, -2.6, 0, KS);
+kitAdd(K.tv({w: 1.0, color: '#2b2540', screen: '#3b4a8f'}), NB, 2.9, 0.55 * KS, -2.6, -0.4, KS);
+kitAdd(K.dresser({w: 1.0, h: 0.55, color: '#c98f5a', drawers: 2, cols: 2}), NB, 2.9, 0, -2.6, -0.4, KS);
+kitAdd(K.rug({w: 2.2, d: 1.5, color: '#234a6b', border: '#ffc928'}), NB, 0, 0, -0.6, 0, KS);
+kitAdd(K.plant({h: 1.2, pot: '#2fb3a8'}), NB, -3.6, 0, -2.8, 0, KS);
+kitAdd(K.bookcase({w: 0.9, h: 1.6, color: '#fff1dc', seed: 4}), NB, -RX + 0.3, 0, 0.4, Math.PI / 2, KS);
+const NBUCK = grp(NB); NBUCK.position.set(-1.4, 0, -0.5); cyl(0.2, 0.16, 0.32, M('#ff5d7a'), 0, 0.16, 0, NBUCK, 18);
+// ceiling stains + three streams from the kitchen above
+const STAINT = canvasTex(256, 256, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 10, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(60,120,160,.75)'); gr.addColorStop(0.7, 'rgba(90,150,190,.45)'); gr.addColorStop(1, 'rgba(90,150,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  g.strokeStyle = 'rgba(40,40,60,.8)'; g.lineWidth = 5; for (let i = 0; i < 6; i++) { let x = w / 2, y = w / 2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd(i * 4 + k) - 0.5) * 70; y += (rnd(i * 4 + k + 30) - 0.5) * 70; g.lineTo(x, y); } g.stroke(); } });
+const STREAMS = [[0.1, -1.55, 0.09], [-1.4, -0.5, 0.06], [1.9, 0.6, 0.05]].map(([x, z, r], i) => { const g = grp(NB); g.position.set(x, RH - 0.02, z);
+  const st = mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({map: STAINT, transparent: true, depthWrite: false}), 0, -0.04, 0, g); st.rotation.x = Math.PI / 2; st.castShadow = false;
+  const c = mesh(new THREE.CylinderGeometry(r, r * 1.3, 1, 14, 1, true), JETM, 0, -0.5, 0, g); c.castShadow = false; g.col = c; g.r = r; return g; });
+function streamsAt(t, k, umbrellaY) { STREAMS.forEach((g, i) => { const on = k > 0; g.col.visible = on; if (!on) return; const bot = i === 0 && umbrellaY ? umbrellaY - NBY : i === 1 ? 0.34 : 0.02;
+  const len = (RH - 0.06 - bot) * clamp(k * 1.5 - i * 0.15); g.col.scale.set(1 + osc(t, 30 + i, 0.1), Math.max(0.001, len), 1); g.col.position.y = -0.04 - len / 2; }); }
+const NWAT = waterPlane(NB, 2 * RX, RZF - RZB, 0, (RZF + RZB) / 2);
+// umbrella (red/white), held by the neighbour; canopy flips at FLIP
+const UMB = grp(); const UMBT = pat.custom(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e8303a'; g.fillRect(i * w / 8, 0, w / 8, h); } });
+const CANOPY = grp(UMB); { const cm = new THREE.MeshStandardMaterial({map: UMBT, roughness: 1, side: THREE.DoubleSide}); const c = mesh(new THREE.ConeGeometry(0.85, 0.32, 16, 1, true), cm, 0, 0, 0, CANOPY); c.castShadow = true;
+  sph(0.035, DARK, 0, 0.17, 0, CANOPY); CANOPY.water = mesh(new THREE.CircleGeometry(0.72, 24), DROPLM, 0, -0.06, 0, CANOPY); CANOPY.water.rotation.x = -Math.PI / 2; }
+tube([0, -0.95, 0], [0, 0.12, 0], 0.016, DARK, UMB); { const hk = mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 16, Math.PI), M('#8a5a3c'), 0.06, -0.95, 0, UMB); hk.rotation.z = Math.PI; }
+const FLIP = S15 + 0.22;
+const RUNOFF = [0, 1, 2, 3, 4, 5].map(i => { const c = mesh(new THREE.CylinderGeometry(0.03, 0.045, 1, 8, 1, true), JETM, 0, 0, 0, scene); c.castShadow = false; return c; });
+
+// ---------------------------------------------------------------- LIVING ROOM (coral flowers) at x = -30
+const SAL = roomSet('coral', [-30, 0, 0], {ceiling: '#f6c3b6'});
+const SOFA = grp(SAL); { const s = K.sofa({w: 2.0, color: '#1f8f8a', pillows: ['#ffc928', '#263a7a']}); s.scale.setScalar(KS); SOFA.add(s); }
+kitAdd(K.tv({w: 1.2, color: '#2b2540', screen: '#3b4a8f'}), SAL, 2.6, 0, -2.9, -0.3, KS);
+kitAdd(K.floorLamp({shade: '#ffd166'}), SAL, -3.3, 0, -2.8, 0, KS);
+kitAdd(K.bookcase({w: 1.0, h: 1.9, color: '#fff1dc', seed: 2}), SAL, -1.6, 0, RZB + 0.25, 0, KS);
+kitAdd(K.win({w: 1.3, h: 1.2, view: 'day', curtain: '#263a7a'}), SAL, 1.2, 2.5, RZB + 0.01, 0, KS);
+kitAdd(K.picture({w: 0.6, h: 0.8, frame: '#ffc928', art: 'abstract', seed: 5}), SAL, -RX + 0.02, 2.6, -0.8, Math.PI / 2, KS);
+kitAdd(K.plant({h: 1.3, pot: '#263a7a'}), SAL, 3.7, 0, -2.6, 0, KS);
+const SALF = [['#ffc928', 0.3], ['#263a7a', 0.28], ['#3fbf6f', 0.25]].map(([c, s], i) => { const k = K.cushion({s, color: c}); k.position.set(-1.4 + i * 1.6, 0, 0.6 - i * 0.6); SAL.add(k); return k; });
+const SWAT = waterPlane(SAL, 2 * RX, RZF - RZB, 0, (RZF + RZB) / 2);
+
+// ---------------------------------------------------------------- HARDWARE STORE (mustard diamonds) at x = +30
+const FER = roomSet('mustard', [30, 0, 0], {ceiling: '#f3d38a', frontWall: true});
+const PEG = pat.custom(256, 256, (g, w) => { g.fillStyle = '#e9c48f'; g.fillRect(0, 0, w, w); g.fillStyle = '#b98f5a'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.beginPath(); g.arc(16 + i * 32, 16 + j * 32, 4, 0, 7); g.fill(); } });
+{ const pb = box(3.4, 1.7, 0.04, texM(PEG, 3, 1.5), -1.3, 2.35, RZB + 0.03, FER, 0); const st = M('#c9d2df', {g: 1, m: 0.5, r: 0.3});
+  for (let i = 0; i < 7; i++) { const w = wrenchMesh(); w.rotation.x = Math.PI / 2; w.scale.setScalar(1.6 + rnd(i) * 0.6); w.position.set(-2.8 + i * 0.5, 2.35 + (rnd(i + 2) - 0.5) * 0.4, RZB + 0.07); FER.add(w); }
+  for (let i = 0; i < 5; i++) { const h = grp(FER); h.position.set(-2.6 + i * 0.62, 1.75, RZB + 0.08); box(0.05, 0.36, 0.05, M(['#e8303a', '#3b6fd6', '#ffc928', '#3fbf6f', '#ff8a3d'][i]), 0, 0, 0, h, 0.015); box(0.2, 0.07, 0.07, st, 0, 0.2, 0, h, 0.02); } }
+kitAdd(K.bookcase({w: 1.2, h: 2.0, color: '#3b6fd6', seed: 7}), FER, 2.3, 0, RZB + 0.25, 0, KS);
+{ const sh = grp(FER); for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const c = ['#e8303a', '#ffffff', '#3fbf6f', '#ff8a3d'][(r + i) % 4]; cyl(0.12, 0.12, 0.2, M(c), 1.55 + i * 0.36, 0.52 + r * 0.72, RZB + 0.5, sh, 16); } }
+const COUNTER = grp(FER); COUNTER.position.set(-0.4, 0, -0.7); box(3.2, 1.15, 0.8, M('#8a4f2c'), 0, 0.575, 0, COUNTER, 0.03); box(3.3, 0.07, 0.9, M('#fff1dc'), 0, 1.18, 0, COUNTER, 0.02);
+{ box(0.5, 0.3, 0.4, M('#263a7a'), 1.1, 1.36, -0.1, COUNTER, 0.05); box(0.4, 0.14, 0.04, glow('#7fe3ff'), 1.1, 1.45, 0.11, COUNTER, 0); box(0.6, 0.1, 0.3, M('#2b2540'), 1.1, 1.24, 0.1, COUNTER, 0.02);
+  const fit = grp(COUNTER); fit.position.set(-0.4, 1.26, 0.15); tube([-0.12, 0, 0], [0.12, 0, 0], 0.035, BRASS, fit); sph(0.05, BRASS, 0, 0, 0, fit); }
+const FDOOR = kitAdd(K.door({color: '#3b6fd6', frame: '#fff4e6', glow: true, hall: '#9fd6ff'}), FER, 2.4, 0, RZF - 0.02 - FRONT * KS, Math.PI, KS);
+const BELL = grp(FER); BELL.position.set(2.4, 3.25, RZF - FRONT * KS - 0.25); { tube([0, 0, 0], [0, -0.2, 0], 0.01, DARK, BELL); const b = cyl(0.03, 0.09, 0.12, M('#ffc928', {g: 1, m: 0.5, r: 0.3}), 0, -0.26, 0, BELL, 16); }
+kitAdd(K.plant({h: 1.1, pot: '#e8303a'}), FER, -3.7, 0, -2.6, 0, KS);
+kitAdd(K.ceilingLamp({shade: '#3b6fd6'}), FER, -0.4, RH, -0.6, 0, KS);
+
+// ---------------------------------------------------------------- BASEMENT (forest stripes) at x = +60: the building's main valve
+const BAS = roomSet('forest', [60, 0, 0], {ceiling: '#bfe3cf'});
+const BLUEP = M('#3b6fd6'), REDP = M('#e8303a');
+tube([-4.3, 1.6, -2.9], [4.3, 1.6, -2.9], 0.16, BLUEP, BAS); tube([-4.3, 2.6, -3.15], [4.3, 2.6, -3.15], 0.11, REDP, BAS); tube([-0.55, 1.6, -2.9], [-0.55, RH, -2.9], 0.16, BLUEP, BAS);
+[-2.6, 1.9].forEach(x => { cyl(0.22, 0.22, 0.12, BLUEP, x, 1.6, -2.9, BAS, 16).rotation.z = Math.PI / 2; });
+const WHEEL = grp(BAS); WHEEL.position.set(0.25, 1.6, -2.55); { const rr = M('#e8202e'); const t = mesh(new THREE.TorusGeometry(0.44, 0.05, 10, 32), rr, 0, 0, 0, WHEEL);
+  for (let i = 0; i < 5; i++) { const s = box(0.05, 0.44, 0.04, rr, 0, 0, 0, grp(WHEEL), 0.015); s.parent.rotation.z = i / 5 * Math.PI * 2; s.position.y = 0.22; } cyl(0.09, 0.09, 0.12, rr, 0, 0, 0, WHEEL, 16).rotation.x = Math.PI / 2;
+  [0, 1, 2].forEach(i => sph(0.05, rr, Math.cos(i * 2.1) * 0.44, Math.sin(i * 2.1) * 0.44, 0.03, WHEEL)); }
+tube([0.25, 1.6, -2.9], [0.25, 1.6, -2.62], 0.07, M('#9aa6b8'), BAS);
+const SIGNT = canvasTex(512, 160, (g, w, h) => { g.fillStyle = '#ffc928'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1b1a26'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = '#1b1a26'; g.font = '800 64px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LLAVE GENERAL', w / 2, h / 2 + 4); });
+plane(0.8, 0.25, new THREE.MeshStandardMaterial({map: SIGNT, roughness: 1, side: THREE.DoubleSide}), 0.03, 0.98, -2.47, BAS, 0.49);
+for (let i = 0; i < 4; i++) { const g = grp(BAS); g.position.set(2.0 + i * 0.5, 2.0, RZB + 0.05); cyl(0.14, 0.14, 0.06, M('#fff4e6'), 0, 0, 0, g, 20).rotation.x = Math.PI / 2; box(0.01, 0.1, 0.01, RED, 0, 0.03, 0.04, g, 0).rotation.z = 0.6 + i; }
+kitAdd(K.bookcase({w: 1.0, h: 1.7, color: '#8a5a3c', seed: 9}), BAS, -3.0, 0, RZB + 0.25, 0, KS);
+kitAdd(K.ceilingLamp({shade: '#ffc928', drop: 0.4}), BAS, 0.6, RH, -1.0, 0, KS);
+{ const b = grp(BAS); b.position.set(-1.8, 0, -1.6); cyl(0.26, 0.21, 0.42, M('#ffc928'), 0, 0.21, 0, b, 20); tube([0.05, 0.3, 0], [-0.2, 1.9, -0.3], 0.025, M('#8a5a3c'), b); }
+kitAdd(K.picture({w: 0.5, h: 0.65, frame: '#fff1dc', art: 'sun'}), BAS, -RX + 0.02, 2.4, -1.0, Math.PI / 2, KS);
+kitAdd(K.stool({color: '#e8303a'}), BAS, 2.3, 0, -1.3, 0, KS);
+
+// ---------------------------------------------------------------- FACADE at x = +100 (front face z = 0), street, trees
+const FAC = grp(); FAC.position.set(100, 0, 0);
+const FLOORS = [3.6, 7.0, 10.4], COLS = [-3.25, 0, 3.25], WWD = [1.9, 2.6, 1.9], WHT = 2.0, SILL = 1.0, FW = 11.6, FH = 14.0;
+{ const sh = new THREE.Shape(); sh.moveTo(-FW / 2, 0); sh.lineTo(FW / 2, 0); sh.lineTo(FW / 2, FH); sh.lineTo(-FW / 2, FH); sh.closePath();
+  FLOORS.forEach(fy => COLS.forEach((cx, ci) => { const w = WWD[ci], hp = new THREE.Path(); hp.moveTo(cx - w / 2, fy + SILL); hp.lineTo(cx + w / 2, fy + SILL); hp.lineTo(cx + w / 2, fy + SILL + WHT); hp.lineTo(cx - w / 2, fy + SILL + WHT); hp.closePath(); sh.holes.push(hp); }));
+  const ft = pat.custom(256, 256, (g, w) => { g.fillStyle = '#ffb59a'; g.fillRect(0, 0, w, w); g.fillStyle = '#f7a586'; for (let i = 0; i < 4; i++) g.fillRect(0, i * 64, w, 5); });
+  ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(1 / 1.6, 1 / 1.6);
+  mesh(new THREE.ExtrudeGeometry(sh, {depth: 0.35, bevelEnabled: false}), [new THREE.MeshStandardMaterial({map: ft, roughness: 1}), M('#f39a7a')], 0, 0, -0.35, FAC);
+  box(FW + 0.6, 0.5, 0.7, M('#fff1dc'), 0, FH + 0.25, 0, FAC, 0.05); box(FW + 0.2, 3.4, 0.2, M('#ff8f7a'), 0, 1.7, 0.08, FAC, 0.02);
+  [3.4, 6.8, 10.2].forEach(y => box(FW + 0.3, 0.18, 0.3, M('#fff1dc'), 0, y, 0.12, FAC, 0.03));
+  kitAdd(K.door({color: '#263a7a', frame: '#fff4e6', w: 1.1, h: 2.3}), FAC, 0, 0, 0.2, 0, 1.2);
+  const lt = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#263a7a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff4e6'; g.font = '800 40px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Nº 7', w / 2, h / 2 + 2); });
+  plane(0.9, 0.23, new THREE.MeshStandardMaterial({map: lt, roughness: 1}), 0, 3.0, 0.2, FAC);
+  FLOORS.forEach((fy, fi) => COLS.forEach((cx, ci) => { const w = WWD[ci], fm = M('#fff4e6');
+    box(w + 0.2, 0.12, 0.2, fm, cx, fy + SILL + WHT + 0.06, 0.05, FAC, 0.02); box(w + 0.36, 0.12, 0.42, fm, cx, fy + SILL - 0.06, 0.12, FAC, 0.02); [-1, 1].forEach(s => box(0.1, WHT, 0.16, fm, cx + s * (w / 2 + 0.05), fy + SILL + WHT / 2, 0.02, FAC, 0.02));
+    [-1, 1].forEach(s => { const sh2 = box(0.55, WHT * 1.02, 0.06, M('#2f9e6f'), cx + s * (w / 2 + 0.42), fy + SILL + WHT / 2, 0.05, FAC, 0.02); });
+    const ic = ['#7a5ab8', '#2f8f8a', '#c8507a', '#3b6fd6', '#d9822b', '#5a8f3a'][(fi * 3 + ci) % 6]; const inn = grp(FAC); inn.position.set(cx, fy, -0.35);
+    box(w + 0.6, 0.06, 2.0, M('#c98f5a'), 0, SILL - 0.08, -1.0, inn, 0); box(w + 0.6, 3.2, 0.05, M(ic), 0, 1.6, -2.0, inn, 0); [-1, 1].forEach(s => box(0.05, 3.2, 2.0, M(ic), s * (w / 2 + 0.3), 1.6, -1.0, inn, 0)); box(w + 0.6, 0.05, 2.0, M('#fff1dc'), 0, 3.15, -1.0, inn, 0);
+    [-1, 1].forEach(s => box(0.38, WHT + 0.2, 0.06, M(['#ffc928', '#ff8fa8', '#7fe3ff'][(fi + ci) % 3]), s * (w / 2 - 0.12), SILL + WHT / 2 + 0.05, -0.18, inn, 0.02));
+    if (fi === 2 || (fi === 0 && ci === 2)) { const p = K.plant({h: 0.7, pot: '#e8303a'}); p.position.set(cx - 0.3, fy + SILL, 0.18); FAC.add(p); const p2 = K.plant({h: 0.6, pot: '#3b6fd6'}); p2.position.set(cx + 0.4, fy + SILL, 0.18); FAC.add(p2); } }));
+  const st = plane(200, 60, M('#9aa3b8'), 0, 0.0, 20, FAC); st.rotation.x = -Math.PI / 2; const sw = box(30, 0.2, 4.0, M('#f1dcc0'), 0, 0.1, 2.0, FAC, 0.02);
+  kitAdd(K.tree({h: 4.6}), FAC, -7.6, 0, 2.2); kitAdd(K.tree({h: 4.2}), FAC, 7.8, 0, 2.6); kitAdd(K.streetLamp({h: 4.2}), FAC, -5.4, 0, 3.4); kitAdd(K.bush({r: 0.6}), FAC, 5.6, 0.2, 1.0);
+  [[-9, 15, 1.6], [7, 17, 2.0], [0, 19.5, 1.4]].forEach(([x, y, s]) => kitAdd(K.cloud({s}), FAC, x, y, -8)); }
+const FWIN = (fi, ci) => at(FAC, COLS[ci], FLOORS[fi], -0.75);
+const DRIPF = [0, 1, 2].map(i => { const c = mesh(new THREE.CylinderGeometry(0.04, 0.06, 1, 8, 1, true), JETM, 0, 0, 0, FAC); c.castShadow = false; return c; });
+
+// ---------------------------------------------------------------- CUTAWAY section plane (kitchen + neighbour's flat), only in S14
+const SECT = grp(); { const sh = new THREE.Shape(); sh.moveTo(-14, -12); sh.lineTo(14, -12); sh.lineTo(14, 12); sh.lineTo(-14, 12); sh.closePath();
+  [[0, RH + 0.12], [NBY, NBY + RH + 0.12]].forEach(([y0, y1]) => { const hp = new THREE.Path(); hp.moveTo(-RX - 0.16, y0); hp.lineTo(RX + 0.16, y0); hp.lineTo(RX + 0.16, y1); hp.lineTo(-RX - 0.16, y1); hp.closePath(); sh.holes.push(hp); });
+  const ht = pat.custom(256, 256, (g, w) => { g.fillStyle = '#f7ead6'; g.fillRect(0, 0, w, w); g.strokeStyle = '#ead2b4'; g.lineWidth = 6; for (let i = -4; i < 8; i++) { g.beginPath(); g.moveTo(i * 48, 0); g.lineTo(i * 48 + w, w); g.stroke(); } });
+  ht.wrapS = ht.wrapT = THREE.RepeatWrapping; ht.repeat.set(1 / 1.2, 1 / 1.2); const m = mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({map: ht}), 0, 0, RZF + 0.03, SECT); m.castShadow = false;
+  [[0, RH + 0.12], [NBY, NBY + RH + 0.12]].forEach(([y0, y1]) => { const d = glow('#5a3a5a'); box(2 * RX + 0.44, 0.1, 0.06, d, 0, y0 - 0.05, RZF + 0.05, SECT, 0); box(2 * RX + 0.44, 0.1, 0.06, d, 0, y1 + 0.05, RZF + 0.05, SECT, 0);
+    [-1, 1].forEach(s => box(0.1, y1 - y0 + 0.2, 0.06, d, s * (RX + 0.21), (y0 + y1) / 2, RZF + 0.05, SECT, 0)); });
+  const lt = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#5a3a5a'; g.font = '800 54px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('2.º B', w * 0.25, h / 2); g.fillText('1.º B', w * 0.75, h / 2); }); }
+
+// ============================================================ PEOPLE (lib/cast.js, built for this video) ============================================================
+const DAD = makeActor(scene, {build: 'chubby', skin: '#f1c09a', hairStyle: 'short', hair: '#5a3a22', brow: '#4a2e1a', beard: 'moustache', top: 'shirt', shirt: '#ff8a3d', detail: '#fff4e0', pants: '#3b4f8a', shoes: '#8a5a3c', belt: '#5a3a22', glasses: 'round', glassesColor: '#2b2540', iris: '#4a6a2a', cheek: '#ff9f8a', watch: '#ffc928', seed: 11});
+const MUM = makeActor(scene, {build: 'adult', skin: '#f4c6a4', hairStyle: 'bun', hair: '#8a2e1a', top: 'tee', shirt: '#b48be0', pants: '#2f4a7a', shoes: '#ff5d7a', lashes: true, earrings: '#ffd23f', iris: '#3f9b5a', seed: 12});
+const KID = makeActor(scene, {build: 'teen', skin: '#f1c4a6', hairStyle: 'spiky', hair: '#2a2220', top: 'hoodie', shirt: '#ffd23f', pants: '#3355aa', shoes: '#ffffff', iris: '#3a7ed8', seed: 13});
+const NBR = makeActor(scene, {build: 'elder', skin: '#efc3a6', hairStyle: 'balding', hair: '#e6e6ee', brow: '#d8d8e2', glasses: 'round', glassesColor: '#5a3a22', top: 'jacket', shirt: '#5ed0c0', detail: '#fff4e0', pants: '#6b5a4a', shoes: '#5a3a22', iris: '#3a7ed8', seed: 14});
+const CLK2 = makeActor(scene, {build: 'tall', skin: '#c98d5e', hairStyle: 'curly', hair: '#2a1a12', beard: 'goatee', glasses: 'square', glassesColor: '#2b2540', top: 'shirt', shirt: '#ffffff', apron: '#263a7a', pants: '#3a3350', shoes: '#5a3a22', iris: '#3a2418', seed: 15});
+const CARE = makeActor(scene, {build: 'strong', skin: '#e2b08a', hairStyle: 'short', hair: '#9a9aa6', beard: 'full', hat: 'cap', hatColor: '#263a7a', top: 'jacket', shirt: '#ff8a3d', detail: '#ffe14d', pants: '#ff8a3d', belt: '#5a3a22', shoes: '#3a2418', iris: '#5a3a22', seed: 16});
+const SHAM = makeActor(scene, {build: 'adult', skin: '#f4c6a4', hairStyle: 'long', hair: '#6a2a1a', top: 'tee', shirt: '#ff8fa8', lashes: true, iris: '#3f9b5a', seed: 17});
+const TOOTH = makeActor(scene, {build: 'tall', skin: '#d9a07a', hairStyle: 'spiky', hair: '#1a1a22', top: 'tank', shirt: '#fff4e6', iris: '#3a2418', seed: 18});
+const CURL = makeActor(scene, {build: 'elder', skin: '#f1c4a6', hairStyle: 'bob', hair: '#b9a2ee', top: 'dress', shirt: '#5ed0c0', lashes: true, glasses: 'round', glassesColor: '#c23fa8', iris: '#3a7ed8', seed: 19});
+const ALL = [DAD, MUM, KID, NBR, CLK2, CARE, SHAM, TOOTH, CURL];
+const torso = a => a.dims.neckY - a.dims.hipY - 0.06;
+// DAD: reading glasses up on the head (the real ones only in the phone shot), bigger moustache, soaked hair
+DAD.parts.moustache.scale.set(1.35, 1, 1);
+const HEADGL = (() => { const hr = DAD.dims.headR, cy = hr * 0.94; const piv = grp(DAD.head); piv.position.set(0, cy, 0); const g = DAD.parts.glasses.clone(); piv.add(g); g.position.set(0, -cy, 0); piv.rotation.x = -0.95; piv.scale.setScalar(1.08); return piv; })();
+const DSHIRT0 = DAD.mats.shirt.color.clone(), DHAIR0 = DAD.mats.hair.color.clone(), DPANTS0 = DAD.mats.pants.color.clone();
+function wet(a, k, c0) { a.mats.shirt.color.copy(c0.shirt).multiplyScalar(1 - 0.28 * k); a.mats.pants.color.copy(c0.pants).multiplyScalar(1 - 0.3 * k); a.mats.hair.color.copy(c0.hair).multiplyScalar(1 - 0.25 * k); }
+const C0 = a => ({shirt: a.mats.shirt.color.clone(), pants: a.mats.pants.color.clone(), hair: a.mats.hair.color.clone()});
+const DC0 = C0(DAD), MC0 = C0(MUM), KC0 = C0(KID), NC0 = C0(NBR);
+const DRIPS = [0, 1, 2, 3].map(i => sph(0.025, DROPLM, 0, 0, 0, scene, 1, 1.5, 1, 8));
+function drips(a, t, on, seed = 0) { DRIPS.forEach((d, i) => { d.visible = on; if (!on) return; const ph = (t * 1.6 + i * 0.25 + seed) % 1; a.root.updateMatrixWorld(true); const hr = a.dims.headR;
+  const p = a.head.localToWorld(v3((i - 1.5) * hr * 0.4, hr * 0.94 - hr * (0.75 + 0.1 * (i % 2)), hr * 0.6)); d.position.set(p.x, p.y - ph * 0.9, p.z + 0.05); }); }
+// CLERK: pencil behind the ear
+{ const hr = CLK2.dims.headR; const p = cyl(0.014, 0.014, 0.26, M('#ffc928'), hr * 1.02, hr * 0.94 + hr * 0.15, -0.02, CLK2.head, 8); p.rotation.set(0.3, 0, 1.2); }
+// SHAM: shampoo foam on the head + bubbles + towel; TOOTH: toothbrush + foam; CURL: curlers
+const FOAM = M('#ffffff'); { const hr = SHAM.dims.headR, cy = hr * 0.94; for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2; sph(hr * (0.32 + rnd(i) * 0.14), FOAM, Math.cos(a) * hr * 0.62, cy + hr * (0.75 + rnd(i + 3) * 0.35), Math.sin(a) * hr * 0.55, SHAM.head); }
+  sph(hr * 0.55, FOAM, 0, cy + hr * 1.25, 0, SHAM.head); sph(hr * 0.22, FOAM, hr * 0.35, cy + hr * 0.55, hr * 0.8, SHAM.head, 1, 1.3, 0.7); const tw = mesh(new THREE.TorusGeometry(0.3, 0.09, 10, 20), M('#7fe3ff'), 0, torso(SHAM) * 0.98, 0, SHAM.spine); tw.rotation.x = Math.PI / 2; tw.scale.set(1, 0.85, 1); }
+{ const hr = TOOTH.dims.headR, cy = hr * 0.94; const tb = grp(TOOTH.head); tb.position.set(hr * 0.12, cy - hr * 0.52, hr * 0.92); tb.rotation.set(0.15, 0.5, 0.1); box(0.035, 0.035, 0.34, M('#2fb3a8'), 0, 0, 0.12, tb, 0.012); box(0.045, 0.05, 0.08, FOAM, 0, 0.03, -0.02, tb, 0.015);
+  [[-0.17, -0.55], [0.2, -0.58], [0.05, -0.68]].forEach(([x, y], i) => sph(hr * 0.12, FOAM, x * hr * 1.8, cy + y * hr, hr * 0.88, TOOTH.head, 1, 0.9, 0.6, 10)); }
+{ const hr = CURL.dims.headR, cy = hr * 0.94; for (let i = 0; i < 8; i++) { const a = -1.3 + i * 0.37; const c = cyl(hr * 0.13, hr * 0.13, hr * 0.5, M(['#ff8fa8', '#7fe3ff'][i % 2]), Math.sin(a) * hr * 0.95, cy + Math.cos(a) * hr * 0.92 * 0.95, -hr * 0.1 + (i % 2) * hr * 0.25, CURL.head, 12); c.rotation.z = -a; c.rotation.x = Math.PI / 2; } }
+
+// ============================================================ HELPERS ============================================================
+function put(a, x, z, ry = 0, y = 0) { a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at: lookAtP = null, talk = 0, tw = null, still = false} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (lookAtP) a.face.lookAt(lookAtP); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(still ? 0.31 : t); }
+const say = (t, i0, i1) => talkAmt(t, WORDS.slice(i0, i1 + 1), VO);
+const headW = (a, dy = 0) => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94 + dy, 0)); };
+function cam(p, l, f = 44, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
+const hand = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+const local = (a, x, y, z) => { a.root.updateMatrixWorld(true); return a.root.localToWorld(v3(x, y, z)); };
+function crossArms(a, t) { const T = torso(a), y = a.dims.hipY + T * 0.62; a.armL.reach(local(a, 0.16, y + 0.02 * Math.sin(t * 2), 0.34)); a.armR.reach(local(a, -0.15, y + 0.07, 0.38)); a.handL.pose('fist'); a.handR.pose('fist'); }
+function rollEyes(a, t, k = 1) { a.face.set({lidU: 0.42, lookY: 0.95, lookX: 0.25 * Math.sin(t * 5), browY: 0.35, browA: 0.4, mCurve: -0.45, mX: 0.25, mTilt: 0.18, mW: 0.7}, k, 'neutral'); a.face.anim(t); }
+function hold(o, a, s = 'R', dy = 0) { o.visible = true; a.root.updateMatrixWorld(true); const p = hand(a, s); o.position.set(p.x, p.y + dy, p.z); o.rotation.set(0, a.root.rotation.y, 0); }
+function thumbsUp(a, t, s = 'R') { const T = torso(a); (s === 'R' ? a.armR : a.armL).reach(local(a, s === 'R' ? 0.42 : -0.42, a.dims.hipY + T * 0.95 + 0.04 * Math.sin(t * 6), 0.32)); (s === 'R' ? a.handR : a.handL).pose('thumbsUp'); }
+function cheeks(a) { const hr = a.dims.headR, cy = hr * 0.94; a.root.updateMatrixWorld(true); a.armL.reach(a.head.localToWorld(v3(-hr * 0.98, cy - hr * 0.35, hr * 0.3))); a.armR.reach(a.head.localToWorld(v3(hr * 0.98, cy - hr * 0.35, hr * 0.3))); a.handL.pose('open'); a.handR.pose('open'); }
+function sitFloor(a, t, y = 0) { a.sit(1, t); a.root.position.y = y - (a.dims.hipY - a.dims.seat * 0.97) + 0.12; a.legL.fk(-1.45, -0.18, 0.15); a.legR.fk(-1.45, 0.18, 0.35); }
+
+// ============================================================ DRAW ============================================================
+const SETS = [KIT, NB, SAL, FER, BAS, FAC];
+function hideAll() { ALL.forEach(a => { a.root.visible = false; a.head.scale.set(1, 1, 1); }); [TOOLBOX, WRENCH, PHONE, UMB, DUCK, SECT].forEach(o => o.visible = false); DRIPS.forEach(d => d.visible = false); RUNOFF.forEach(r => r.visible = false);
+  DROP.visible = false; SPL.visible = false; SETS.forEach(s => s.visible = false); FLOORTOOLS.visible = false; BUCK.visible = false; DAD.parts.glasses.visible = false; HEADGL.visible = true; HEADGL.rotation.z = 0;
+  scene.background = new THREE.Color('#8fd0ff'); hemi.intensity = 1.18; sun.intensity = 2.6; capEl.style.top = '205px'; DRIPF.forEach(d => d.visible = false); }
+function world(t) {
+  const op = doorsOpen(t); DOORS.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * 1.9 * op);
+  clockAt(t); leverAt(t); nutAt(t); gaugeAt(t); jetAt(t, burst(t)); const lv = LEVEL(t); waves(KWAT, lv, t, 0.035 + 0.03 * (burst(t) ? 1 : 0));
+  RAFT.visible = BASKET.visible = lv > 0.5; FLOATS.forEach(f => { f.o.visible = lv > 0.3; f.o.position.set(f.x + osc(t, 0.9, 0.15, f.i), lv + 0.02 + osc(t, 3, 0.03, f.i), f.z + osc(t, 0.7, 0.12, f.i * 2)); f.o.rotation.y = t * 0.5 + f.i; });
+  RAFT.position.set(0.3 + osc(t, 0.8, 0.12), lv + 0.02 + osc(t, 2.6, 0.03), -0.6 + osc(t, 0.6, 0.1)); KTABLE.visible = KCH[0].visible = KCH[1].visible = lv < 0.5; RAFT.rotation.set(osc(t, 2.1, 0.03), 0.4 + osc(t, 0.5, 0.06), osc(t, 1.9, 0.04));
+  BASKET.position.set(-1.6 + osc(t, 0.7, 0.1), lv - 0.3 + osc(t, 2.4, 0.03), -1.4); BASKET.rotation.set(osc(t, 1.7, 0.05), t * 0.2, osc(t, 2.2, 0.05));
+  FLOORTOOLS.visible = t >= S5 && t < S10; }
+function dadKitchen(t, x, z, ry) { put(DAD, x, z, ry).stand(t, {seed: 3}); return DAD; }
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll(); world(t); const lv = LEVEL(t), hk = HOOK(t);
+  KIT.visible = true; sunAt(v3(0, 1.5, -1.5), 7, [0.45, 1.2, 0.9]);
+  if (soaked(t)) { wet(DAD, 1, DC0); wet(MUM, 1, MC0); wet(KID, 1, KC0); } else { wet(DAD, 0, DC0); wet(MUM, 0, MC0); wet(KID, 0, KC0); }
+  wet(NBR, t >= FLIP ? 1 : 0, NC0);
+  // ---------------------------------------------------------------- HOOK: the drop forms under the tap with the dad's face in it; slow-motion fall, «plic»
+  if (hk) { const TD = 0.38, TI = ws(3) + 0.05; const r = 0.033 * (0.75 + 0.25 * smooth(0, TD, t));
+    put(DAD, 0.0, -2.25, Math.PI).stand(t, {seed: 3}); DAD.spine.rotation.x += 0.06; DAD.head.rotation.x -= 0.22; DAD.armL.fk(-0.3, -0.25, 0.6); DAD.armR.fk(-0.3, 0.25, 0.6);
+    fc(DAD, t, 'suspicious', 0.8, 'determined', {look: [0, -0.15], tw: {lidU: 0.18, lidL: 0.15}});
+    let p, sy = 1; if (t < TD) { p = v3(0, OUTY - r * 1.05 - 0.004 * Math.sin(t * 18), OUTZ); sy = 1.05 + 0.15 * smooth(0, TD, t) + 0.03 * Math.sin(t * 22); }
+    else if (t < TI) { const τ = (t - TD) / (TI - TD); p = v3(0, lerp(OUTY - r * 1.2, BY0 + 0.03, τ * τ), OUTZ); sy = 1.18 + 0.1 * Math.sin(τ * 12); }
+    else p = null;
+    const hw = headW(DAD); if (p) { dropAt(p, r, sy); reflect(p, hw); }
+    if (t >= TI) splashAt(v3(0, BY0 + 0.012, OUTZ), clamp((t - TI) / 0.45), 1);
+    DAD.root.visible = false;
+    const fy = p ? p.y : BY0 + 0.05, q = smooth(0, K1, t);
+    cam([lerp(0.05, 0.08, q), lerp(1.86, 1.4, smooth(TD, TI + 0.15, t)), lerp(-2.86, -2.8, q)], [0, fy + (p ? 0.0 : 0.02), OUTZ], 30, 0.0006, t); return; }
+  // ---------------------------------------------------------------- S1 knuckles: the dad, waist up, cracks his knuckles (glasses on the head)
+  if (t < S2) { const q = smooth(K1, S2, t), push = smooth(POP - 0.12, POP, t) * (1 - 0.6 * smooth(POP + 0.1, POP + 0.35, t));
+    put(DAD, 0.25, -1.75, -0.12).stand(t, {seed: 3}); const T = torso(DAD), y = DAD.dims.hipY + T * 0.55;
+    DAD.armL.reach(local(DAD, -0.03, y + 0.05 * push, 0.3 + 0.22 * push)); DAD.armR.reach(local(DAD, 0.03, y + 0.05 * push, 0.3 + 0.22 * push)); DAD.handL.pose('fist'); DAD.handR.pose('fist');
+    DAD.spine.rotation.x -= 0.05 * push; DAD.squash(0.03 * push); DAD.lookAt(camera.position, 0.6);
+    fc(DAD, t, 'smug', 1, 'determined', {at: camera.position, talk: say(t, 4, 5), tw: {browA: 0.5 * push}});
+    TOOLBOX.visible = true; TOOLBOX.position.set(0.95, 0.47, -1.55); TOOLBOX.rotation.set(0, -0.4, 0); put(MUM, -1.9, -2.6, 0.4).stand(t, {seed: 2}); crossArms(MUM, t); rollEyes(MUM, t, 0.6);
+    cam([lerp(0.65, 0.55, q), 1.95, lerp(1.5, 1.25, q)], [0.2, 1.62, -1.75], 40, push > 0.5 ? 0.004 : 0.001, t); return; }
+  // ---------------------------------------------------------------- S2 wide: «…arreglo yo en cinco minutos», toolbox up, the mum rolls her eyes
+  if (t < S3) { const q = smooth(S2, S3, t); dadKitchen(t, 0.35, -1.25, -0.25); DAD.lookAt(camera.position, 0.5);
+    const yo = smooth(ws(7) - 0.1, ws(7) + 0.05, t) * (1 - smooth(ws(8) + 0.1, ws(9), t)); const T = torso(DAD);
+    DAD.armL.fk(-0.9 - 0.4 * (1 - yo), -0.5, 1.1); DAD.handL.pose('grip'); if (yo > 0.5) { DAD.armR.reach(local(DAD, 0.05, DAD.dims.hipY + T * 0.72, 0.42)); DAD.handR.pose('thumbsUp'); } else { DAD.armR.fk(-1.25, 0.25, 0.5); DAD.handR.pose('point'); }
+    dadToolbox(t, true); fc(DAD, t, 'smug', 1, 'joy', {at: camera.position, talk: say(t, 4, 10)});
+    put(MUM, -1.15, -2.65, 0.3).stand(t, {seed: 2}); crossArms(MUM, t); MUM.head.rotation.z = 0.12; rollEyes(MUM, t, smooth(ws(8), ws(9), t));
+    put(KID, 1.05, -2.95, -0.45).stand(t, {seed: 4}); KID.lookAt(headW(DAD), 0.7); fc(KID, t, 'fear', 0.7, 'surprise', {at: headW(DAD)}); KID.armL.fk(-0.4, -0.2, 1.3); KID.armR.fk(-0.4, 0.2, 1.3);
+    cam([lerp(1.45, 1.2, q), lerp(2.05, 1.95, q), lerp(3.6, 3.05, q)], [0.08, 1.45, -1.9], 44, 0.001, t); return; }
+  // ---------------------------------------------------------------- S3 the kid (the «tú»): hands on the cheeks, shaking the head. Mum in the background
+  if (t < S4) { const q = smooth(S3, S4, t); put(KID, 1.85, -1.5, -0.4).stand(t, {seed: 4}); KID.lookAt(camera.position, 0.4); KID.head.rotation.y += 0.28 * Math.sin((t - S3) * 22);
+    cheeks(KID); fc(KID, t, 'panic', 1, 'fear', {at: camera.position}); KID.squash(0.02 * Math.sin(t * 20));
+    put(MUM, -0.4, -2.9, 0.2).stand(t, {seed: 2}); crossArms(MUM, t); rollEyes(MUM, t, 1);
+    cam([lerp(0.75, 0.85, q), 1.55, lerp(0.85, 0.6, q)], [1.75, 1.38, -1.5], 42, 0.002, t); return; }
+  // ---------------------------------------------------------------- S4 tap ECU from the side: a drop swells and falls, «plic»
+  if (t < S4B) { const q = smooth(S4, S4B, t), per = 0.62, ph = ((t - S4 + 0.18) % per) / per, r = 0.03;
+    if (ph < 0.65) dropAt(v3(0, OUTY - r * (0.8 + 0.4 * ph), OUTZ), r * (0.7 + 0.45 * ph), 1 + 0.2 * ph); else dropAt(v3(0, lerp(OUTY - r * 1.2, BY0 + 0.25, ((ph - 0.65) / 0.35) ** 2), OUTZ), r * 0.98, 1.25);
+    DROPB.material = DROPPLAIN; BUCK.visible = true; BUCKW.position.y = 0.06;
+    cam([lerp(0.32, 0.28, q), lerp(1.6, 1.63, q), lerp(-2.72, -2.78, q)], [0, 1.76, OUTZ], 38, 0.0006, t); return; }
+  // ---------------------------------------------------------------- S4B the sink + bucket filling; the dad opens his toolbox on the counter, smug
+  if (t < S5) { const q = smooth(S4B, S5, t); BUCK.visible = true; BUCKW.position.y = lerp(0.08, 0.24, q); const ph = ((t * 1.6) % 1); dropAt(v3(0, lerp(OUTY - 0.03, BY0 + 0.25, ph * ph), OUTZ), 0.028, 1.2); DROPB.material = DROPPLAIN;
+    put(DAD, 1.15, -2.15, -0.55).stand(t, {seed: 3}); DAD.lookAt(camera.position, 0.55); fc(DAD, t, 'smug', 1, 'joy', {at: camera.position});
+    TOOLBOX.visible = true; TOOLBOX.position.set(1.25, TOPY + 0.47, RZB + 0.5); TOOLBOX.rotation.set(0, -0.3, 0); DAD.armL.reach(v3(1.0, TOPY + 0.52, RZB + 0.55)); DAD.handL.pose('grip'); DAD.armR.fk(-1.1, 0.4, 0.9); DAD.handR.pose('point');
+    put(KID, -1.6, -1.2, 0.45).stand(t, {seed: 4}); KID.lookAt(headW(DAD), 0.6); fc(KID, t, 'fear', 0.8, 'neutral', {at: headW(DAD)});
+    cam([lerp(1.4, 1.3, q), lerp(1.95, 1.9, q), lerp(0.75, 0.5, q)], [0.75, 1.35, -2.5], 44, 0.001, t); return; }
+  // ---------------------------------------------------------------- S5 three hours later: the dad on the floor among his tools, sweating, doors open
+  if (t < S5B) { const q = smooth(S5, S5B, t); put(DAD, 0.55, -1.65, 0.55); sitFloor(DAD, t); DAD.lookAt(camera.position, 0.4); DAD.spine.rotation.x -= 0.1;
+    DAD.armR.reach(headW(DAD, 0.12).add(v3(0.15, 0.05, 0.25))); DAD.handR.pose('relaxed'); DAD.armL.fk(-0.4, -0.5, 0.3); DAD.handL.pose('grip'); WRENCH.visible = true; hold(WRENCH, DAD, 'L'); WRENCH.rotation.x = 1.2;
+    fc(DAD, t, 'sad', 1, 'neutral', {look: [0.3, 0.1], tw: {sweat: 1, mOpen: 0.35 + 0.15 * Math.sin(t * 9)}}); HEADGL.rotation.z = 0.25;
+    cam([lerp(2.75, 2.6, q), lerp(1.9, 1.8, q), lerp(1.6, 1.35, q)], [0.3, 0.85, -1.9], 42, 0.001, t); return; }
+  // ---------------------------------------------------------------- S5B the wall clock spins 10:05 -> 13:05
+  if (t < S6) { const q = smooth(S5B, S6, t); cam([-2.1 + 0.15 * q, 3.0, lerp(-0.05, -0.15, q)], [-RX, 3.02, -0.2], 44, 0.003, t); put(DAD, 0.55, -1.65, 0.55); sitFloor(DAD, t); fc(DAD, t, 'sad', 1); return; }
+  // ---------------------------------------------------------------- S6 the phone: glasses on the nose, tutorial 1 -> 14
+  if (t < S7) { const q = smooth(S6, S7, t); put(DAD, 0.55, -1.65, 0.55); sitFloor(DAD, t); DAD.parts.glasses.visible = true; HEADGL.visible = false; DAD.spine.rotation.x += 0.08; DAD.head.rotation.x += 0.08;
+    const ph = local(DAD, 0.0, DAD.dims.hipY + torso(DAD) * 0.75, 0.62); PHONE.visible = true; PHONE.position.copy(ph); PHONE.lookAt(headW(DAD)); PHONE.rotateY(Math.PI); PHONE.rotateX(-0.15);
+    DAD.armL.reach(ph.clone().add(local(DAD, -0.1, 0, 0).sub(local(DAD, 0, 0, 0)))); DAD.armR.reach(ph.clone().add(local(DAD, 0.1, 0, 0).sub(local(DAD, 0, 0, 0)))); DAD.handL.pose('grip'); DAD.handR.pose('point');
+    fc(DAD, t, 'suspicious', 1, 'sad', {at: ph, tw: {sweat: 1, lidU: 0.3 + 0.1 * Math.sin(t * 7)}});
+    { const hw = headW(DAD), f = PHONE.position.clone().sub(hw).setY(0).normalize(), sd = v3(f.z, 0, -f.x), mid = hw.clone().lerp(PHONE.position, 0.4);
+      cam([hw.x + f.x * lerp(2.1, 1.9, q) + sd.x * 1.05, hw.y + 0.3, hw.z + f.z * lerp(2.1, 1.9, q) + sd.z * 1.05], [mid.x, mid.y - 0.05, mid.z], 44, 0.001, t); } return; }
+  // ---------------------------------------------------------------- S7 hardware store, visit 1: bell, the clerk smiles and hands him a fitting
+  KIT.visible = false;
+  if (t < S9) { FER.visible = true; sunAt(at(FER, 0, 1.5, -1), 7, [0.5, 1.2, 0.9]); const v2 = t >= S8;
+    put(CLK2, 29.4, -1.55, v2 ? 0.05 : 0.35).stand(t, {seed: 5}); put(DAD, 30.7, -0.1, -1.15).stand(t, {seed: 3}); dadToolbox(t, false);
+    if (!v2) { const q = smooth(S7, S8, t); CLK2.lookAt(headW(DAD), 0.7); fc(CLK2, t, 'joy', 1, 'neutral', {at: headW(DAD)}); CLK2.armR.reach(at(FER, -0.25, 1.4, -0.4)); CLK2.handR.pose('grip'); CLK2.armL.fk(-0.4, -0.2, 1.0);
+      DAD.lookAt(headW(CLK2), 0.7); fc(DAD, t, 'joy', 1, 'smug', {at: headW(CLK2)}); DAD.armR.fk(-0.6, 0.3, 0.8); DAD.handR.pose('open');
+      BELL.rotation.z = 0.35 * Math.sin((t - S7) * 24) * Math.exp(-(t - S7) * 3); FDOOR.leaf.rotation.y = 0;
+      cam([lerp(30.6, 30.45, q), lerp(1.85, 1.8, q), lerp(3.4, 3.1, q)], [30.05, 1.45, -0.8], 44, 0.001, t); return; }
+    const q = smooth(S8, S9, t); CLK2.lookAt(camera.position, 0.5); crossArms(CLK2, t); fc(CLK2, t, 'suspicious', 1, 'neutral', {at: camera.position, tw: {lidU: 0.5, browA: 0.8}}); CLK2.head.rotation.z = 0.1;
+    DAD.lookAt(headW(CLK2), 0.7); fc(DAD, t, 'embarrassed', 1, 'smug', {at: headW(CLK2)}); DAD.armR.reach(headW(DAD).add(v3(-0.25, 0.1, 0.15))); DAD.handR.pose('open');
+    BELL.rotation.z = 0.35 * Math.sin((t - S8) * 24) * Math.exp(-(t - S8) * 3);
+    cam([lerp(29.85, 29.8, q), lerp(1.95, 1.9, q), lerp(1.1, 0.85, q)], [29.45, 1.75, -1.55], 40, 0.001, t); return; }
+  KIT.visible = true;
+  // ---------------------------------------------------------------- S9 POV from inside the cabinet: the wrench on the nut, one turn too many… ¡CRAC!
+  if (t < S10) { const q = smooth(S9, S10, t); DOORS.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * 1.9);
+    put(DAD, 0.18, -1.55, Math.PI).stand(t, {seed: 3}); DAD.crouch(1); DAD.spine.rotation.x += 0.55; DAD.head.rotation.x -= 0.35;
+    const turn = (t < ws(40) ? 0.5 * Math.sin((t - S9) * 9) : 0.5 + 0.6 * smooth(ws(40), CRK, t)) - (t >= CRK ? 0.15 * Math.exp(-(t - CRK) * 8) : 0);
+    const he = NUTP.clone().add(v3(Math.sin(0.4 + turn) * 0.3, 0, Math.cos(0.4 + turn) * 0.3)); WRENCH.visible = true; WRENCH.position.copy(NUTP); WRENCH.lookAt(he); WRENCH.rotateY(Math.PI);
+    DAD.armR.reach(he.clone().add(v3(0, 0, 0.0))); DAD.handR.pose('grip'); DAD.armL.reach(v3(-0.45, 1.05, SFZ - 0.05)); DAD.handL.pose('grip');
+    const cr = t >= CRK; fc(DAD, t, cr ? 'panic' : t > ws(40) - 0.1 ? 'determined' : 'determined', 1, cr ? 'surprise' : 'smug', {at: NUTP, tw: cr ? {} : {teeth: t > ws(39) ? 1 : 0, mOpen: 0.15}});
+    if (cr) DAD.head.scale.set(1 + 0.05 * Math.sin(t * 40), 1, 1);
+    cam([lerp(0.54, 0.5, q), lerp(0.6, 0.64, q), lerp(-3.56, -3.5, q)], [0.12, 0.92, -2.45], 64, cr ? 0.01 * Math.exp(-(t - CRK) * 4) : 0.0008, t); return; }
+  // ---------------------------------------------------------------- S10 wide: the lever pops, the geyser hits the ceiling, the dad is thrown back
+  if (t < S11) { const q = smooth(S10, S11, t), fall = smooth(S10 - 0.1, S10 + 0.25, t);
+    put(DAD, 0.55, -1.45 + 0.4 * fall, 0.4); sitFloor(DAD, t, lv); DAD.spine.rotation.x -= 0.35 * fall; DAD.armL.fk(-1.2, -1.1, 0.4); DAD.armR.fk(-1.2, 1.1, 0.4); DAD.handL.pose('open'); DAD.handR.pose('open'); DAD.lookAt(v3(0, RH, -3.2), 0.8);
+    fc(DAD, t, 'panic', 1, 'surprise', {look: [0, 0.8]}); put(MUM, -1.3, -1.9, 0.35).stand(t, {seed: 2}); cheeks(MUM); MUM.lookAt(v3(0, RH, -3.2), 0.7); fc(MUM, t, 'surprise', 1, 'fear', {look: [0.2, 0.8]});
+    put(KID, 1.35, -1.7, -0.45).stand(t, {seed: 4}); KID.armL.fk(-2.4, -0.6, 0.3); KID.armR.fk(-2.4, 0.6, 0.3); KID.handL.pose('open'); KID.handR.pose('open'); KID.lookAt(v3(0, RH, -3.2), 0.7); fc(KID, t, 'panic', 1, 'fear', {look: [-0.2, 0.8]});
+    cam([lerp(1.0, 0.9, q), lerp(1.5, 1.6, q), lerp(3.5, 3.1, q)], [0, 2.05, -2.6], 54, 0.008, t); return; }
+  // ---------------------------------------------------------------- S11 gauge ECU: the needle slams to 4 BAR
+  if (t < S11B) { const q = smooth(S11, S11B, t); DOORS.forEach((d, i) => d.rotation.y = (i ? 1 : -1) * 1.9);
+    cam([lerp(-0.27, -0.29, q), 0.9, lerp(-2.86, -2.92, q)], [-0.32, 0.86, -3.2], 40, 0.004 + 0.004 * q, t); return; }
+  // ---------------------------------------------------------------- S11B low angle from the sink: the dad on the wet floor, rain from the ceiling splash
+  if (t < S12) { const q = smooth(S11B, S12, t); put(DAD, 0.05, -1.0, Math.PI + 0.1); sitFloor(DAD, t, lv); DAD.spine.rotation.x -= 0.45; DAD.armL.fk(0.5, -0.5, 0.2); DAD.armR.fk(-2.2, 0.5, 0.4); DAD.handL.pose('open'); DAD.handR.pose('open');
+    DAD.lookAt(v3(0.1, RH, -3.0), 0.9); fc(DAD, t, 'panic', 1, 'fear', {look: [0, 0.9], tw: {sweat: 0}}); drips(DAD, t, true);
+    { const hw = headW(DAD); cam([lerp(0.35, 0.3, q), lerp(1.35, 1.3, q), lerp(-2.75, -2.7, q)], [hw.x, hw.y - 0.3, hw.z], 56, 0.004, t); } return; }
+  // ---------------------------------------------------------------- S12 the kitchen flooded: dad on the table raft, mum in the laundry basket (still rolling her eyes), the kid on a duck ring
+  if (t < S13) { const q = smooth(S12, S13, t); RAFT.updateMatrixWorld(true);
+    put(DAD, RAFT.position.x, RAFT.position.z, 0.35 + RAFT.rotation.y - 0.4); sitFloor(DAD, t, RAFT.position.y + 0.06); DAD.armR.fk(-0.6, 0.6, 0.5); DAD.handR.pose('grip'); DAD.armL.fk(-0.4, -0.4, 0.8);
+    WRENCH.visible = true; hold(WRENCH, DAD, 'R'); WRENCH.rotation.x = -0.6; DAD.lookAt(camera.position, 0.5); fc(DAD, t, 'embarrassed', 1, 'smug', {at: camera.position, tw: {mCurve: 0.5}});
+    put(MUM, BASKET.position.x, BASKET.position.z, 0.5); MUM.sit(1, t); MUM.root.position.y = BASKET.position.y + 0.12 - MUM.dims.seat * 0.2; crossArms(MUM, t); rollEyes(MUM, t, 1); MUM.root.rotation.z = osc(t, 2.4, 0.05);
+    const kx = 1.35 + osc(t, 0.8, 0.12), kz = -1.5; put(KID, kx, kz, -0.5, lv - 0.78 + osc(t, 2.9, 0.04)).stand(t); KID.armL.fk(-0.3, -1.2, 0.5); KID.armR.fk(-0.3, 1.2, 0.5); KID.handL.pose('open'); KID.handR.pose('open');
+    DUCK.visible = true; DUCK.position.set(kx, lv + 0.02, kz); DUCK.rotation.y = -0.5 + Math.PI; fc(KID, t, 'fear', 1, 'panic', {at: camera.position}); KID.lookAt(camera.position, 0.4);
+    cam([lerp(0.4, 0.25, q), lerp(3.0, 2.9, q), lerp(5.3, 5.0, q)], [0, 1.4, -1.0], 50, 0.002, t); return; }
+  // ---------------------------------------------------------------- S13 the living room: the sofa floats, the kid drifts past on the duck
+  if (t < S14) { KIT.visible = false; SAL.visible = true; sunAt(at(SAL, 0, 1.5, -1), 7, [0.5, 1.2, 0.9]); const q = smooth(S13, S14, t), lvs = 1.1; waves(SWAT, lvs, t, 0.05);
+    SOFA.position.set(-0.6 + osc(t, 0.7, 0.1), lvs - 0.45 + osc(t, 2.2, 0.04), -1.8); SOFA.rotation.set(osc(t, 1.8, 0.03), 0.25 + 0.15 * q, osc(t, 2.0, 0.03)); SALF.forEach((c, i) => { c.position.y = lvs - 0.1 + osc(t, 2.5, 0.04, i); c.rotation.set(0.2 * i, t * 0.4 + i, 0.1); });
+    const kx = -30 + lerp(0.5, -0.5, q), kz = 0.4; put(KID, kx, kz, -0.9, lvs - 0.78 + osc(t, 2.9, 0.04)).stand(t); KID.armL.fk(-0.9 + osc(t, 9, 0.6), -0.6, 0.4); KID.armR.fk(-0.9 - osc(t, 9, 0.6), 0.6, 0.4); KID.handL.pose('open'); KID.handR.pose('open');
+    DUCK.visible = true; DUCK.position.set(kx, lvs + 0.02, kz); DUCK.rotation.y = -0.9 + Math.PI; KID.lookAt(camera.position, 0.5); fc(KID, t, 'panic', 1, 'fear', {at: camera.position});
+    cam([lerp(-29.4, -29.6, q), 2.1, lerp(4.4, 4.1, q)], [-30.0, 1.4, -0.8], 46, 0.002, t); return; }
+  // ---------------------------------------------------------------- S14 cutaway: the kitchen flooded above, the neighbour with his umbrella below
+  if (t < S15) { const q = smooth(S14, S15, t); NB.visible = true; SECT.visible = true; sunAt(v3(0, -1, -1), 10, [0.4, 1.2, 1.0]);
+    put(DAD, RAFT.position.x, RAFT.position.z, 0.2); sitFloor(DAD, t, RAFT.position.y + 0.06); DAD.armL.fk(-2.3, -0.6, 0.3); DAD.armR.fk(-2.3, 0.6, 0.3); DAD.handL.pose('open'); DAD.handR.pose('open'); fc(DAD, t, 'panic', 1, 'fear', {look: [0, -0.5]});
+    put(MUM, BASKET.position.x, BASKET.position.z, 0.4); MUM.sit(1, t); MUM.root.position.y = BASKET.position.y + 0.12 - MUM.dims.seat * 0.2; crossArms(MUM, t); rollEyes(MUM, t, 1);
+    put(KID, 1.6, -1.5, -0.3, lv - 0.78 + osc(t, 2.9, 0.04)).stand(t); KID.armL.fk(-2.2, -0.5, 0.4); KID.armR.fk(-2.2, 0.5, 0.4); DUCK.visible = true; DUCK.position.set(1.6, lv + 0.02, -1.5); fc(KID, t, 'panic', 1);
+    neighbour(t, 0.6 + 0.4 * q); cam([0, lerp(-0.35, -0.25, q), lerp(15.2, 14.6, q)], [0, -0.2, 0], 56, 0.001, t); return; }
+  // ---------------------------------------------------------------- S15 the neighbour: the umbrella fills, flips inside out, 3.000 litres on him
+  if (t < S16) { const q = smooth(S15, S16, t); KIT.visible = false; NB.visible = true; sunAt(at(NB, 0, 1.5, -1), 7, [0.5, 1.2, 0.9]); neighbour(t, 1);
+    const hw = headW(NBR); cam([lerp(hw.x + 1.05, hw.x + 0.9, q), lerp(hw.y + 0.25, hw.y + 0.15, q), lerp(hw.z + 2.7, hw.z + 2.35, q)], [hw.x, hw.y - 0.12, hw.z], 46, t >= FLIP ? 0.006 * Math.exp(-(t - FLIP) * 3) : 0.001, t); return; }
+  // ---------------------------------------------------------------- S16 water cut: the dad, soaked, proud in front of the tap («ni una gota»)
+  if (t < S16B) { const q = smooth(S16, S16B, t); put(DAD, 0.85, -2.05, -0.5).stand(t, {seed: 3}); DAD.root.position.y = -0.0; RAFT.position.set(-1.9, RAFT.position.y, 0.2); thumbsUp(DAD, t); DAD.armL.reach(v3(0.12, TOPY + 0.2, -3.3)); DAD.handL.pose('point');
+    DAD.lookAt(camera.position, 0.6); fc(DAD, t, 'joy', 1, 'smug', {at: camera.position}); drips(DAD, t, true, 0.3); HEADGL.rotation.z = 0.3;
+    put(MUM, -1.5, -1.1, 0.55); MUM.sit(1, t); MUM.root.position.y = BASKET.position.y + 0.12 - MUM.dims.seat * 0.2; crossArms(MUM, t); rollEyes(MUM, t, 1); BASKET.position.set(-1.5, lv - 0.3, -1.1);
+    cam([lerp(2.05, 1.9, q), lerp(2.0, 1.95, q), lerp(1.1, 0.85, q)], [0.4, 1.5, -2.6], 44, 0.001, t); return; }
+  // ---------------------------------------------------------------- S16B ECU of the dry tap from behind; the dad's grin and thumbs up beyond it
+  if (t < S17) { const q = smooth(S16B, S17, t); put(DAD, 0.32, -1.95, Math.PI - 0.1).stand(t, {seed: 3}); DAD.spine.rotation.x += 0.15; thumbsUp(DAD, t, 'L'); DAD.lookAt(v3(0, OUTY, OUTZ), 0.8);
+    fc(DAD, t, 'joy', 1, 'laugh', {at: v3(0, OUTY, OUTZ)}); drips(DAD, t, true, 0.6); HEADGL.rotation.z = 0.3;
+    cam([lerp(0.06, 0.07, q), lerp(1.99, 1.97, q), lerp(-3.57, -3.55, q)], [0.06, 1.74, -2.35], 62, 0.0008, t); return; }
+  // ---------------------------------------------------------------- S17 the basement: the caretaker cranks the main valve shut
+  KIT.visible = false;
+  if (t < S18) { const q = smooth(S17, S18, t); BAS.visible = true; sunAt(at(BAS, 0, 1.5, -1.5), 7, [0.5, 1.2, 0.9]); WHEEL.rotation.z = -7 * ease(smooth(S17 + 0.05, S18 + 0.2, t));
+    put(CARE, 61.0, -2.15, -0.75).stand(t, {seed: 6}); CARE.spine.rotation.x += 0.1; CARE.root.updateMatrixWorld(true); WHEEL.updateMatrixWorld(true);
+    CARE.armL.reach(WHEEL.localToWorld(v3(0.44, 0.0, 0.05))); CARE.armR.reach(WHEEL.localToWorld(v3(0.0, -0.44, 0.05))); CARE.handL.pose('grip'); CARE.handR.pose('grip'); CARE.lookAt(camera.position, 0.45);
+    fc(CARE, t, 'rage', 0.7, 'determined', {at: camera.position, tw: {sweat: 0.6}});
+    cam([lerp(62.3, 62.1, q), lerp(1.85, 1.8, q), lerp(1.35, 0.95, q)], [60.6, 1.6, -2.4], 46, 0.003, t); return; }
+  // ---------------------------------------------------------------- S18 the facade: pull back from the shampoo neighbour to the whole furious building; the dad thumbs-up in his window
+  { FAC.visible = true; sunAt(at(FAC, 0, 7, 0), 11, [0.5, 1.0, 1.0]); const q = ease(smooth(S18, S18 + 1.05, t));
+    facade(t); const a = at(FAC, -3.25 + 0.55, 7.0 + 2.25, 3.0), b = at(FAC, 0, 7.6, 11.8); const la = at(FAC, -3.25, 7.0 + 1.95, -0.6), lb = at(FAC, 0, 7.3, 0);
+    cam([lerp(a.x, b.x, q), lerp(a.y, b.y, q), lerp(a.z, b.z, q)], [lerp(la.x, lb.x, q), lerp(la.y, lb.y, q), lerp(la.z, lb.z, q)], lerp(40, 50, q), 0.001, t); }
+}
+// DAD with the toolbox in the left hand (used in S1/S2 and at the hardware store)
+function dadToolbox(t, raise) { TOOLBOX.visible = true; DAD.root.updateMatrixWorld(true); const p = hand(DAD, 'L'); TOOLBOX.position.set(p.x, p.y - 0.02, p.z); TOOLBOX.rotation.set(0, DAD.root.rotation.y + 0.2, raise ? 0.1 : 0); }
+const DROPREF = DROPB.material, DROPPLAIN = new THREE.MeshStandardMaterial({color: '#bff1ff', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.92});
+// the neighbour below in his armchair with the umbrella; streams from the ceiling; at FLIP the canopy flips and he is soaked
+function neighbour(t, k) { NB.visible = true; put(NBR, 0, -1.55, 0); NBR.sit(1, t); NBR.root.position.y = NBY + 0.545 * KS - NBR.dims.seat - 0.06;
+  const fl = t >= FLIP ? smooth(FLIP, FLIP + 0.18, t) : 0; NBR.root.updateMatrixWorld(true); const hw = headW(NBR); UMB.visible = true;
+  const top = hw.clone().add(v3(0.15, 0.95, 0.15)); UMB.position.copy(top); UMB.rotation.set(0.1 + 0.25 * fl, 0, -0.12 - 0.4 * fl); CANOPY.scale.set(1, 1 - 2 * fl, 1); CANOPY.water.visible = fl < 0.5; CANOPY.water.scale.setScalar(0.4 + 0.6 * k);
+  NBR.armR.reach(top.clone().add(v3(0, -0.85, 0))); NBR.handR.pose('grip'); NBR.legL.fk(-1.5, -0.1, 1.45); NBR.legR.fk(-1.5, 0.1, 1.45);
+  if (fl > 0) { NBR.armL.fk(-0.6, -0.9, 0.6); NBR.handL.pose('open'); fc(NBR, t, 'cry', fl, 'surprise', {look: [0, 0.4], tw: {tears: 0}}); drips(NBR, t, true, 0.1); }
+  else { NBR.armL.fk(-0.7, -0.2, 1.3); NBR.handL.pose('relaxed'); NBR.lookAt(top, 0.4); fc(NBR, t, 'sad', 1, 'suspicious', {look: [0.1, 0.9]}); }
+  streamsAt(t, k, top.y + 0.1); NWAT.visible = true; waves(NWAT, 0.04 + 0.12 * k, t, 0.015);
+  RUNOFF.forEach((r, i) => { const on = fl < 0.3 && k > 0.5; r.visible = on; if (!on) return; const a = i / 6 * Math.PI * 2 + 0.3; const p = top.clone().add(v3(Math.cos(a) * 0.82, -0.2, Math.sin(a) * 0.82)); const L2 = Math.max(0.2, p.y - NBY); r.scale.set(1, L2, 1); r.position.set(p.x, p.y - L2 / 2, p.z); });
+  if (fl > 0) { const r = RUNOFF[0]; r.visible = fl < 1 || t < FLIP + 0.6; const L2 = top.y - hw.y; r.scale.set(5, L2 * fl, 5); r.position.set(hw.x, top.y - L2 * fl / 2, hw.z); } }
+// the facade: angry neighbours (shampoo, toothbrush, curlers), the neighbour below, the dad + mum (the dad proud, thumbs up)
+function facade(t) { const sh = (a, fi, ci, dx = 0, ry = 0) => { const p = FWIN(fi, ci); put(a, p.x + dx, p.z, ry, p.y + 0.1).stand(t, {seed: fi * 3 + ci}); return a; };
+  sh(SHAM, 1, 0, 0.0, 0.15); SHAM.armR.fk(-2.3 + osc(t, 14, 0.25), 0.5, 1.2); SHAM.handR.pose('fist'); SHAM.armL.fk(-0.4, -0.2, 0.9); SHAM.lookAt(camera.position, 0.5); fc(SHAM, t, 'rage', 1, 'anger', {at: camera.position, talk: 0.4 + 0.3 * Math.sin(t * 13)});
+  sh(TOOTH, 1, 2, 0.0, -0.15); TOOTH.armL.fk(-2.2 + osc(t, 12, 0.3), -0.5, 1.3); TOOTH.handL.pose('fist'); TOOTH.armR.fk(-0.5, 0.2, 1.0); TOOTH.lookAt(camera.position, 0.5); fc(TOOTH, t, 'rage', 1, 'anger', {at: camera.position});
+  sh(CURL, 0, 0, 0.0, 0.2); CURL.point(at(FAC, -1.0, 3.0, 4), 'R'); CURL.armL.fk(-0.4, -0.2, 1.1); CURL.lookAt(camera.position, 0.5); fc(CURL, t, 'anger', 1, 'rage', {at: camera.position, talk: 0.3 + 0.3 * Math.sin(t * 11)});
+  sh(NBR, 0, 1, 0.0, 0); NBR.armL.fk(-0.4, -0.3, 1.0); NBR.armR.fk(-2.0, 0.3, 0.6); NBR.handR.pose('grip'); fc(NBR, t, 'sad', 1, 'cry', {look: [0, 0.3]}); drips(NBR, t, true, 0.2);
+  UMB.visible = true; NBR.root.updateMatrixWorld(true); const hp = hand(NBR, 'R'); UMB.position.copy(hp).add(v3(0, 0.95, 0)); UMB.rotation.set(0.2, 0, 0.3); CANOPY.scale.set(1, -1, 1); CANOPY.water.visible = false;
+  sh(DAD, 1, 1, -0.55, 0.15); thumbsUp(DAD, t); DAD.armL.fk(-0.4, -0.2, 0.9); DAD.lookAt(camera.position, 0.6); fc(DAD, t, 'joy', 1, 'smug', {at: camera.position}); HEADGL.rotation.z = 0.3;
+  sh(MUM, 1, 1, 0.6, -0.15); MUM.armR.reach(headW(MUM).add(v3(0.05, 0.05, 0.38))); MUM.handR.pose('open'); MUM.armL.fk(-0.3, -0.2, 1.0); fc(MUM, t, 'sad', 1, 'anger', {look: [0, -0.4], tw: {lidU: 0.6}});
+  DRIPF.forEach((d, i) => { d.visible = true; const x = COLS[1] - 0.8 + i * 0.7, top = FLOORS[1] + SILL - 0.1, bot = FLOORS[0] + SILL + WHT + 0.15; d.scale.set(1 + osc(t, 20, 0.15, i), top - bot, 1); d.position.set(x, (top + bot) / 2, 0.36); }); }
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+function burstLines(t, k, cx, cy, col = '255,255,255', n = 28) { if (k <= 0) return; fx.save(); fx.lineCap = 'round'; for (let i = 0; i < n; i++) { const a = rnd(i) * Math.PI * 2, ph = (t * 2.2 + rnd(i + 7)) % 1, r0 = 140 + ph * 600, r1 = r0 + 80 + ph * 200;
+    fx.strokeStyle = `rgba(${col},${0.55 * k * Math.sin(ph * Math.PI)})`; fx.lineWidth = 5 + ph * 8; fx.beginPath(); fx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); fx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); fx.stroke(); } fx.restore(); }
+// the phone screen insert (2D): a generic video player, «TUTORIAL n»
+function phoneUI(t, t0, t1, n) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.2)) * clamp((t1 - t) / 0.12); fx.save(); fx.translate(250, 1340); fx.rotate(-0.06); fx.scale(s, s);
+  fx.fillStyle = 'rgba(8,6,30,.45)'; fx.beginPath(); fx.roundRect(-150 + 10, -270 + 14, 300, 540, 40); fx.fill(); fx.fillStyle = '#ff5d7a'; fx.beginPath(); fx.roundRect(-150, -270, 300, 540, 40); fx.fill();
+  fx.fillStyle = '#171a45'; fx.beginPath(); fx.roundRect(-134, -252, 268, 504, 28); fx.fill(); fx.fillStyle = '#2b3a7a'; fx.fillRect(-120, -200, 240, 150); fx.fillStyle = '#ffffff'; fx.beginPath(); fx.moveTo(-18, -150); fx.lineTo(24, -125); fx.lineTo(-18, -100); fx.closePath(); fx.fill();
+  fx.fillStyle = '#ff3b3b'; fx.fillRect(-120, -52, 240 * ((t * 1.7) % 1), 8); fx.fillStyle = '#ffffff'; fx.font = '800 30px B'; fx.textAlign = 'left'; fx.fillText('CÓMO ARREGLAR', -118, 0); fx.fillText('UN GRIFO', -118, 36);
+  fx.fillStyle = '#ffd21a'; fx.font = '800 46px B'; fx.fillText('PARTE ' + n, -118, 96); fx.fillStyle = '#7fe3ff'; fx.font = '700 24px B'; fx.fillText('▶ siguiente…', -118, 150); fx.restore(); }
+function overlays(t) {
+  if (t < K1) { ono(t, ws(3) + 0.07, K1 + 0.05, 720, 1180, 'plic', {size: 100, rot: 0.1, col: '#bff1ff'}); }
+  if (t >= K1 && t < S2) ono(t, POP - 0.04, S2, 780, 1240, '¡CRIC-CRAC!', {size: 82, rot: -0.12, col: '#ffd21a'});
+  darkPill(fx, t, S2 + 0.08, S3 - 0.03, 'SÁBADO · 10:05', {x: 60, y: 1580, dot: '#ffc928', size: 42});
+  if (t >= S4 && t < S4B) ono(t, S4 + 0.52, S4B, 760, 1300, 'plic', {size: 84, rot: 0.08, col: '#bff1ff'});
+  dataCard(fx, t, S4B + 0.05, S5 - 0.03, 30, {label: 'GRIFO QUE GOTEA', unit: 'L/DÍA', from: 0, dur: 0.6, y: 1380, size: 120});
+  if (t >= S5 && t < S5B) ono(t, S5 + 0.2, S5B, 800, 1250, 'uff…', {size: 74, rot: 0.1, col: '#ffffff'});
+  dataCard(fx, t, S5B + 0.05, S6 - 0.02, '5 MIN → 3 H', {label: 'TIEMPO', y: 1420, size: 104});
+  phoneUI(t, S6 + 0.04, S7 - 0.02, Math.max(1, Math.round(lerp(1, 14, clamp((t - S6) / ((S7 - S6) * 0.8)))))); dataCard(fx, t, S6 + 0.08, S7 - 0.03, 14, {label: 'TUTORIALES', from: 1, dur: 0.75, x: 760, y: 1380, size: 120});
+  if (t >= S7 && t < S8) ono(t, S7 + 0.02, S8, 860, 640, 'ding', {size: 70, rot: 0.15, col: '#ffd21a'});
+  dataCard(fx, t, S7 + 0.06, S8 - 0.01, 1, {label: 'VIAJES A LA FERRETERÍA', y: 1430, size: 110});
+  dataCard(fx, t, S8 + 0.02, S9 - 0.03, 2, {label: 'VIAJES A LA FERRETERÍA', from: 1, dur: 0.2, y: 1500, size: 110, color: '#ff4d5e'});
+  shout(fx, t, S8 + 0.12, S9 - 0.03, 640, 1250, '¿Otra vez usted?', {size: 56});
+  if (t >= S9 && t < S10) { ono(t, S9 + 0.15, ws(39), 760, 1360, 'ñiiic', {size: 70, rot: -0.08, col: '#ffffff'}); ono(t, CRK - 0.02, S10 + 0.05, 560, 1200, '¡CRAC!', {size: 150, rot: -0.1, col: '#ff4d5e'}); flash(t, CRK, 0.12, 0.6); burstLines(t, t >= CRK ? 1 : 0, 760, 1000, '191,241,255'); }
+  if (t >= S10 && t < S11) { ono(t, S10 + 0.04, S11, 540, 1520, '¡FSSSHHH!', {size: 108, rot: -0.06, col: '#bff1ff'}); }
+  dataCard(fx, t, S11 + 0.02, S11B - 0.02, 4, {label: 'PRESIÓN', unit: 'BAR', from: 0, dur: 0.22, y: 1650, size: 124, color: '#ff4d5e'});
+  if (t >= S11 && t < S11B) burstLines(t, 0.8, 540, 900, '191,241,255', 20);
+  darkPill(fx, t, S12 + 0.06, S13 - 0.02, 'COCINA', {x: 60, y: 1560, dot: '#3fc2da', size: 42}); darkPill(fx, t, S13 + 0.04, S14 - 0.02, 'SALÓN', {x: 60, y: 1560, dot: '#3fc2da', size: 42});
+  darkPill(fx, t, S14 + 0.1, S15 - 0.02, '1.º B · VECINO DE ABAJO', {x: 60, y: 1620, dot: '#ff8a3d', size: 40});
+  dataCard(fx, t, S15 + 0.04, S16 - 0.03, 3000, {label: 'AGUA', unit: 'LITROS', from: 0, dur: 0.75, y: 1440, size: 120});
+  if (t >= S15 && t < S16) ono(t, FLIP + 0.02, S16, 740, 430, '¡SPLASH!', {size: 96, rot: -0.12, col: '#bff1ff'});
+  shout(fx, t, S16 + 0.15, S16B - 0.02, 520, 1180, '«Ni una gota.»', {size: 58});
+  darkStamp(fx, t, ws(67) + 0.05, S17 - 0.03, 'YA NO GOTEA', 'good', {y: 1480, size: 80});
+  if (t >= S17 && t < S18) ono(t, S17 + 0.12, S18, 700, 1380, 'ÑIIIIC', {size: 92, rot: 0.1, col: '#ffd21a'});
+  dataCard(fx, t, ws(76) - 0.05, RE, 'CORTADA', {label: 'AGUA DEL EDIFICIO', y: 1560, size: 112, color: '#ff4d5e'});
+  if (t >= S18) ono(t, S18 + 0.3, RE, 820, 1240, 'grrr', {size: 70, rot: 0.12, col: '#ffffff'});
+  ctaBanner(fx, t, RE - 1.0, RE, 'Sígueme para más datos raros');
+  [[S2, 1], [S3, -1], [S4, 1], [S5, -1], [S6, 1], [S7, -1], [S9, 1], [S12, -1], [S13, 1], [S14, -1], [S16, 1], [S17, -1], [S18, 1]].forEach(([c, d]) => whip(t, c, 0.13, d));
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= RE ? (t - RE) * 0.4 : t, e), labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; DROPB.material = DROPREF; draw(u); fx.clearRect(0, 0, W, H); DROPB.material = DROPREF; draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.2},
+  {f: 'sfx/bed.mp3', t: 0, v: 0.06, trim: ws(4) - 0.1, fadeOut: [ws(4) - 0.4, 0.3]},
+  {f: 'sfx/plic.mp3', t: ws(3) + 0.05, v: 0.6, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/knuckles.mp3', t: POP - 0.15, v: 0.35, skip: 0.35, trim: ws(4) - 0.04 - (POP - 0.15), fadeOut: [ws(4) - 0.12 - (POP - 0.15), 0.08]},
+  {f: 'sfx/bed.mp3', t: ws(4), v: 0.04, skip: 1.2, trim: we(10) - ws(4), fadeOut: [we(10) - ws(4) - 0.2, 0.2]},
+  {f: 'sfx/bed.mp3', t: we(10), v: 0.08, skip: 2.5, trim: 17.5, fadeOut: [17.0, 0.5]},
+  {f: 'sfx/plic.mp3', t: S4 + 0.5, v: 0.8, trim: 0.5, fadeOut: [0.35, 0.15]},
+  {f: 'sfx/plic.mp3', t: S4B + 0.55, v: 0.6, trim: 0.5, fadeOut: [0.35, 0.15]},
+  {f: 'sfx/clock.mp3', t: S5B, v: 0.16, trim: S6 - S5B + 0.1, fadeOut: [S6 - S5B - 0.1, 0.2]},
+  {f: 'sfx/tap.mp3', t: S6 + 0.15, v: 0.08, trim: 0.3},
+  {f: 'sfx/tap.mp3', t: S6 + 0.55, v: 0.08, trim: 0.3},
+  {f: 'sfx/bell.mp3', t: S7, v: 0.18, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/bell.mp3', t: S8, v: 0.18, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/wrench.mp3', t: S9 + 0.05, v: 0.22, trim: 1.4, fadeOut: [1.15, 0.25]},
+  {f: 'sfx/crack.mp3', t: CRK - 0.01, v: 0.5, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: 'sfx/geyser.mp3', t: CRK + 0.15, v: 0.26, trim: 3.0, fadeOut: [2.5, 0.5]},
+  {f: 'sfx/flood.mp3', t: S12 - 0.2, v: 0.16, trim: 3.4, fadeOut: [2.9, 0.5]},
+  {f: 'sfx/umbrella.mp3', t: S14, v: 0.16, trim: 1.9, fadeOut: [1.5, 0.4]},
+  {f: 'sfx/flood.mp3', t: FLIP - 0.05, v: 0.2, skip: 1.0, trim: 1.0, fadeOut: [0.6, 0.4]},
+  {f: 'sfx/valve.mp3', t: S17 + 0.02, v: 0.2, trim: 1.1, fadeOut: [0.8, 0.3]},
+  {f: 'sfx/murmur.mp3', t: S18 + 0.05, v: 0.2, trim: END - S18 - 0.1, fadeOut: [END - S18 - 0.6, 0.5]},
+  {f: 'sfx/plic.mp3', t: RE + 0.05, v: 0.7, trim: 0.45},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
