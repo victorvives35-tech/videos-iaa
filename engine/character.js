@@ -64,11 +64,31 @@ export const LIFE_POSES = {
 const _vR = new THREE.Vector3();
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m1 = new THREE.Matrix4(), _q1 = new THREE.Quaternion(), _e1 = new THREE.Euler(), _e2 = new THREE.Euler();
 
+// motor 2 face: every expression as numbers (engine/character.js _drawFace2). brow: [[y, tilt] right eye, [y, tilt] left eye],
+// mouth: a closed curve [x0, y0, cx, cy, x1, y1] (relative to the mouth centre) | 'D' (always open, happy) | 'o' (shock).
+const FACE2 = {
+  neutral: { big: 1, pr: 17, lid: 0, tilt: 0, low: 0, brow: [[92, 0.05], [92, -0.05]], arch: 12, mouth: [-48, 0, 0, 30, 48, 0], lift: 0 },
+  smirk: { big: 1, pr: 17, lid: 0.42, tilt: 0.12, low: 0.14, brow: [[76, 0.2], [104, -0.12]], arch: 12, mouth: [-50, 6, 5, 22, 52, -14], lift: 10 },
+  shock: { big: 1.18, pr: 11, lid: 0, tilt: 0, low: 0, brow: [[70, 0.12], [70, -0.12]], arch: 12, mouth: 'o', lift: 0 },
+  happy: { big: 1, pr: 17, lid: 0, tilt: 0, low: 0, brow: [[80, 0.1], [80, -0.1]], arch: 12, mouth: 'D', lift: 0, happyEye: 1 },
+  bored: { big: 1, pr: 17, lid: 0.55, tilt: 0, low: 0.06, brow: [[114, 0], [114, 0]], arch: 0, mouth: [-40, 0, 0, 0, 40, 0], lift: 0 },
+  angry: { big: 1, pr: 17, lid: 0.35, tilt: -0.35, low: 0.12, brow: [[104, -0.3], [104, 0.3]], arch: 12, mouth: [-48, 0, 0, 30, 48, 0], lift: 0 },
+  sad: { big: 1, pr: 17, lid: 0.3, tilt: 0.3, low: 0, brow: [[86, 0.32], [86, -0.32]], arch: 12, mouth: [-40, 16, 0, -8, 40, 16], lift: 0 },
+  tired: { big: 1, pr: 17, lid: 0.5, tilt: 0.1, low: 0.04, brow: [[100, 0.15], [100, -0.15]], arch: 12, mouth: [-40, 16, 0, -8, 40, 16], lift: 0 },
+  dizzy: { big: 1, pr: 17, lid: 0, tilt: 0, low: 0, brow: [[92, 0.05], [92, -0.05]], arch: 12, mouth: [-48, 0, 0, 30, 48, 0], lift: 0 },
+};
+// eye shapes that cannot morph into each other (the take closes the eyes across the switch)
+const eyeShape = (e) => (e === 'happy' ? 1 : e === 'dizzy' ? 2 : 0);
+
 export class Character {
   // The life layer (breathing, weight shift, blinks, saccades, gaze, gesture beats, gait, dangles) is OPT-IN:
   // Character.life = 1 turns it on for every character, c.life = true | { listen, weight, beats, gaze, sacc, blink, dangle }
   // (false to switch a key off) turns it on for one. With it off, applyPose/drawFace run exactly the old code.
   static life = 0;
+  // motor version (engine/story.js sets it from "@motor: 2"): 2 = parametric face (morphs between expressions, catchlights,
+  // lids that follow the gaze, lower lids and cheeks), automatic expression takes and a body that follows the voice.
+  static motor = 1;
+  static _ws = 0;    // motor 2: the window sample being evaluated (engine/story.js)
   static all = [];   // every character built on this page (registry)
   static tl = null;  // the Timeline, for word beats and lips (engine/people.js sets it)
   static _frame = 0; static _rendered = false; static _hooked = false; static cam = null;
@@ -568,7 +588,8 @@ export class Character {
   // round (0..1) narrows the open mouth for o/u, browLift (px) raises the brows: both default to 0 (the old drawing).
   // With the life layer on, a call from the story is only stored; finish() paints once per frame with blinks/saccades added.
   drawFace(args) {
-    if ((this.life ?? Character.life) && !this._painting) { this._req = { ...args, direct: true }; return; }
+    if ((this.life ?? Character.life) && !this._painting) { this._req = { ...args, direct: true }; this._ws = Character._ws; return; }
+    if (Character.motor >= 2 && !this.p.mannequin) { this._drawFace2(args); return; }
     const { expr = 'neutral', mouth = 0, blink = 0, look = [0, 0], brows = true, soot = 0, round = 0, browLift = 0 } = args;
     const ctx = this.faceCtx, W = 640, H = 488;
     ctx.clearRect(0, 0, W, H);
@@ -727,6 +748,164 @@ export class Character {
     this.faceTex.needsUpdate = true;
   }
 
+  // ---------- face, motor 2 ----------
+  // The same drawing contract as drawFace (canvas 640x488, eyes at cx +- 92 / y 176, mouth at y 326, pupils drawn with
+  // ctx.arc(x, y, 17 or 11, 0, 2PI) so story overrides that recolour them keep working, same layer order), but every
+  // expression is a set of numbers that morph: args.expr2 + args.k (0..1) blend towards a second expression (the pupil
+  // size and the eye or mouth shape switch at k = 0.5). Adds catchlights, an upper lid that follows the vertical gaze,
+  // lower lids that rise in smiles and squints, and cheek creases when happy.
+  _drawFace2(args) {
+    const { expr = 'neutral', expr2 = null, k = 0, mouth = 0, blink = 0, look = [0, 0], brows = true, soot = 0, round = 0, browLift = 0 } = args;
+    const ctx = this.faceCtx, W = 640, H = 488;
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, ey = 176, my = 326, dx = 92, LW = 9;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0b0b';
+    const skin = this.p.skin;
+    const A = FACE2[expr] || FACE2.neutral, B = expr2 ? FACE2[expr2] || FACE2.neutral : A, kk = expr2 ? clamp(k, 0, 1) : 0;
+    const L = (key) => lerp(A[key], B[key], kk), D = kk < 0.5 ? A : B, dExpr = kk < 0.5 ? expr : (expr2 || expr);
+    const big = L('big'), rx = 58 * big, ry = 64 * big, pr = D.pr;
+    const lookDown = clamp(look[1], -1, 1);
+    for (const s of [-1, 1]) {
+      const x = cx + s * dx, y = ey;
+      if (dExpr === 'dizzy') {
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.beginPath();
+        for (let a = 0; a < Math.PI * 5; a += 0.2) { const r = 4 + a * 3.4; ctx.lineTo(x + Math.cos(a * s) * r, y + Math.sin(a * s) * r); }
+        ctx.stroke(); ctx.lineWidth = LW; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+        continue;
+      }
+      if (D.happyEye) {
+        // closed smiling eyes, the cheeks pushing up under them
+        ctx.lineWidth = LW + 2;
+        ctx.beginPath(); ctx.arc(x, y + 18, 40, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        ctx.lineWidth = 5; ctx.globalAlpha = 0.55;
+        ctx.beginPath(); ctx.arc(x + s * 6, y + 70, 26, Math.PI * 1.22, Math.PI * 1.78); ctx.stroke();
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.clip();
+      // pupil (+ the story's iris, see the contract above) and two catchlights from the upper left
+      const px = x + look[0] * 22 - s * 4, py = y + look[1] * 18 + 6;
+      ctx.fillStyle = '#0b0b0b';
+      ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+      if (!blink || blink < 0.5) {
+        const cr = pr * 0.34;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(px - pr * 0.42, py - pr * 0.46, cr, cr * 0.92, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.ellipse(px + pr * 0.4, py + pr * 0.36, cr * 0.42, cr * 0.42, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+      }
+      // upper lid: the expression's, lower when looking down and lifted when looking up; the blink on top
+      let lid = L('lid'); const tilt = s * L('tilt');
+      lid = lookDown > 0 ? Math.max(lid, lid + (0.32 - lid) * 0.75 * lookDown) : lid * (1 + 0.6 * lookDown);
+      lid = Math.max(lid, blink);
+      // lower lid: smiles and squints push it up (the cheek); never over the upper one
+      let low = Math.min(L('low') + (A.happyEye || B.happyEye ? 0.18 * kk * (B.happyEye ? 1 : 0) + 0.18 * (1 - kk) * (A.happyEye ? 1 : 0) : 0), Math.max(0, 0.92 - lid));
+      if (lid > 0.002) {
+        ctx.fillStyle = skin;
+        const ly = y - ry + lid * 2 * ry;
+        ctx.save(); ctx.translate(x, ly); ctx.rotate(tilt);
+        ctx.fillRect(-rx * 1.5, -ry * 3, rx * 3, ry * 3);
+        ctx.lineWidth = LW; ctx.beginPath(); ctx.moveTo(-rx * 1.2, 0); ctx.lineTo(rx * 1.2, 0); ctx.stroke();
+        ctx.restore();
+      }
+      if (low > 0.01) {
+        const ly2 = y + ry - low * 2 * ry, bow = 10 * big;
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.moveTo(x - rx * 1.3, ly2 + bow); ctx.quadraticCurveTo(x, ly2 - bow, x + rx * 1.3, ly2 + bow); ctx.lineTo(x + rx * 1.3, y + ry * 2); ctx.lineTo(x - rx * 1.3, y + ry * 2); ctx.closePath(); ctx.fill();
+        ctx.lineWidth = LW * 0.8; ctx.beginPath(); ctx.moveTo(x - rx * 1.3, ly2 + bow); ctx.quadraticCurveTo(x, ly2 - bow, x + rx * 1.3, ly2 + bow); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.lineWidth = LW;
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    // eyebrows
+    if (brows) {
+      ctx.lineWidth = 15;
+      const arch = L('arch');
+      [-1, 1].forEach((s, i) => {
+        const yb = lerp(A.brow[i][0], B.brow[i][0], kk), tb = lerp(A.brow[i][1], B.brow[i][1], kk);
+        const x = cx + s * dx, by = yb - browLift;
+        ctx.beginPath(); ctx.moveTo(x - 38, by + tb * 38 * s); ctx.quadraticCurveTo(x, by - arch, x + 38, by - tb * 38 * s); ctx.stroke();
+      });
+    }
+    // mouth: closed curves morph point by point; the open "D" morphs its width, depth and lift
+    const m = clamp(mouth, 0, 1);
+    ctx.lineWidth = LW;
+    const mA = A.mouth, mB = B.mouth;
+    if (D.mouth === 'o' && m < 0.15) {
+      ctx.fillStyle = '#3d0f12';
+      ctx.beginPath(); ctx.ellipse(cx, my + 8, 22, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (m < 0.08 && D.mouth !== 'D') {
+      const cA = Array.isArray(mA) ? mA : FACE2.neutral.mouth, cB = Array.isArray(mB) ? mB : FACE2.neutral.mouth;
+      const c = cA.map((v, i) => lerp(v, cB[i], Array.isArray(mA) && Array.isArray(mB) ? kk : kk < 0.5 ? 0 : 1));
+      ctx.beginPath(); ctx.moveTo(cx + c[0], my + c[1]); ctx.quadraticCurveTo(cx + c[2], my + c[3], cx + c[4], my + c[5]); ctx.stroke();
+    } else {
+      const sh = (e) => (e.mouth === 'o' ? 1 : 0), hp = (e) => (e.mouth === 'D' ? 1 : 0);
+      const shock = lerp(sh(A), sh(B), kk), happyM = lerp(hp(A), hp(B), kk);
+      const w = lerp(62 + m * 10, 40, shock) * (1 - 0.35 * round);
+      const h = lerp(14, 40, happyM) + m * 52;
+      const lift = L('lift');
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx - w, my - 4 + lift);
+      ctx.quadraticCurveTo(cx, my + 6, cx + w, my - 4 - lift);
+      ctx.bezierCurveTo(cx + w * 0.9, my + h * 1.1, cx - w * 0.9, my + h * 1.1, cx - w, my - 4 + lift);
+      ctx.closePath();
+      ctx.fillStyle = '#4a1416'; ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = '#e8686e';
+      ctx.beginPath(); ctx.ellipse(cx + 6, my + h * 0.95, w * 0.55, h * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx - w, my - 30, w * 2, 26 + (h > 30 ? 6 : 0));
+      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(cx - w, my - 4 + lift);
+      ctx.quadraticCurveTo(cx, my + 6, cx + w, my - 4 - lift);
+      ctx.bezierCurveTo(cx + w * 0.9, my + h * 1.1, cx - w * 0.9, my + h * 1.1, cx - w, my - 4 + lift);
+      ctx.closePath(); ctx.stroke();
+      // smile dimples at the corners of a happy mouth
+      if (happyM > 0.5) {
+        ctx.lineWidth = 6; ctx.globalAlpha = 0.6 * (happyM - 0.5) * 2;
+        for (const s of [-1, 1]) { const x0 = cx + s * (w + 8), y0 = my - 4 + (s < 0 ? lift : -lift); ctx.beginPath(); ctx.moveTo(x0 - s * 4, y0 - 14); ctx.quadraticCurveTo(x0 + s * 8, y0, x0 - s * 2, y0 + 14); ctx.stroke(); }
+        ctx.globalAlpha = 1; ctx.lineWidth = LW;
+      }
+    }
+    if (this.p.mustache) {
+      ctx.fillStyle = this.p.mustache; ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(cx, my - 30);
+      ctx.bezierCurveTo(cx + 30, my - 52, cx + 92, my - 44, cx + 112, my - 4);
+      ctx.bezierCurveTo(cx + 96, my - 14, cx + 70, my - 4, cx + 44, my - 8);
+      ctx.bezierCurveTo(cx + 24, my - 10, cx + 8, my - 6, cx, my - 12);
+      ctx.bezierCurveTo(cx - 8, my - 6, cx - 24, my - 10, cx - 44, my - 8);
+      ctx.bezierCurveTo(cx - 70, my - 4, cx - 96, my - 14, cx - 112, my - 4);
+      ctx.bezierCurveTo(cx - 92, my - 44, cx - 30, my - 52, cx, my - 30);
+      ctx.fill(); ctx.stroke();
+    }
+    if (soot > 0) {
+      ctx.fillStyle = '#2a2420'; ctx.globalAlpha = 0.55 * Math.min(1, soot);
+      for (const [x, y, r] of [[cx - 170, my - 70, 46], [cx + 160, my - 40, 38], [cx + 40, 60, 54], [cx - 60, my + 70, 30], [cx + 110, 110, 26]]) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, 0.4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    if (this.p.blush) {
+      // the cheeks ride up a little with a smile
+      const up = 10 * lerp(A.happyEye || A.mouth === 'D' ? 1 : 0, B.happyEye || B.mouth === 'D' ? 1 : 0, kk);
+      ctx.fillStyle = this.p.blush; ctx.globalAlpha = 0.55;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + s * 150, my - 52 - up, 40, 24, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    if (this.p.glasses) {
+      ctx.lineWidth = 8; ctx.strokeStyle = this.p.glasses;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + s * dx, ey + 4, 70, 70, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(cx - 24, ey - 6); ctx.quadraticCurveTo(cx, ey - 20, cx + 24, ey - 6); ctx.stroke();
+      ctx.strokeStyle = '#0b0b0b';
+    }
+    this.faceTex.needsUpdate = true;
+  }
+
   // ---------- pose ----------
   applyPose(nameA, nameB, k, t, opts = {}) {
     if (this.life ?? Character.life) return this._poseLife(nameA, nameB, k, t, opts);
@@ -814,7 +993,7 @@ export class Character {
   // Everything is a function of t, the seed and the options: rigid transforms of the existing groups only.
   _poseLife(nameA, nameB, k, t, o) {
     if (Character._rendered) { Character._frame++; Character._rendered = false; }
-    this._stamp = Character._frame; this._lifeUsed = true;
+    this._stamp = Character._frame; this._lifeUsed = true; this._ws = Character._ws;
     if (!Character._hooked) this._autoInstall();
     const P = this.persona, S = this.seed;
     const talk = o.talk || 0, run = o.run || 0, flail = o.flail || 0, walk = o.walk || 0;
@@ -1090,6 +1269,15 @@ export class Character {
       if (req.exprTake !== false) { browLift += 16 * pulse(s, 0.09); this.head.rotation.x -= 0.05 * pulse(s, 0.1); }
       eblink = Math.max(1 - smooth(s / 0.07), isFinite(nx) ? 1 - smooth(nx / 0.07) : 0);
     }
+    // motor 2: an expression switch found by the temporal window (engine/motor2.js) morphs the face and gets an automatic
+    // take: a brow flash and a small head dip centred on the switch, the eyes closing across it when their shape changes
+    const mo = Character.motor >= 2 && this._morph && (this._morph.from === (req.expr || 'neutral') || this._morph.to === (req.expr || 'neutral')) ? this._morph : null;
+    if (mo && !(req.exprSince != null && isFinite(req.exprSince)) && req.exprTake !== false && mo.take > 0) {
+      browLift += 9 * mo.take;
+      if (mo.to === 'shock' || mo.to === 'angry' || mo.to === 'happy') this.head.rotation.x -= 0.035 * mo.take;
+      if (eyeShape(mo.from) !== eyeShape(mo.to)) eblink = Math.max(eblink, 1 - smooth((Math.abs(mo.p) - 0.5) / 2));
+    }
+    if (Character.motor >= 2 && this._turnBlink) eblink = Math.max(eblink, this._turnBlink);
     let blink = req.blinkFixed ? (req.blink || 0) : Math.max(req.blink || 0, this._lopt('blink') ? this._blinkAt(t) : 0, gblink, eblink);
     let sx = 0, sy = 0;
     if (!lod && this._lopt('sacc')) {
@@ -1107,10 +1295,11 @@ export class Character {
     if (expr === 'shock' && !direct) mouth = Math.min(0.12, mouth);
     if (lod) { mouth = Math.round(mouth * 10) / 10; round = Math.round(round * 4) / 4; }
     const look0 = req.look || [0, 0], look = [look0[0] + lx + sx, look0[1] + ly + sy];
-    const key = `${expr}|${mouth.toFixed(2)}|${blink.toFixed(2)}|${look[0].toFixed(2)},${look[1].toFixed(2)}|${round.toFixed(2)}|${browLift.toFixed(1)}|${req.soot || 0}|${req.brows ?? true}`;
+    const m2 = mo && mo.k > 0.001 && mo.k < 0.999 ? mo : null;
+    const key = `${expr}|${mouth.toFixed(2)}|${blink.toFixed(2)}|${look[0].toFixed(2)},${look[1].toFixed(2)}|${round.toFixed(2)}|${browLift.toFixed(1)}|${req.soot || 0}|${req.brows ?? true}` + (m2 ? `|${m2.from}>${m2.to}@${m2.k.toFixed(3)}` : '');
     if (this._fk2 !== key) {
       this._painting = true;
-      try { this.drawFace({ expr, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift }); } finally { this._painting = false; }
+      try { this.drawFace(m2 ? { expr: m2.from, expr2: m2.to, k: m2.k, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift } : { expr, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift }); } finally { this._painting = false; }
       this._fk2 = key;
     }
     if (this.dangles.length && this._lopt('dangle')) this._dangles(t, req);

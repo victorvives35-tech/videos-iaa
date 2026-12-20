@@ -8,6 +8,8 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Timeline, smooth, lerp, clamp } from './timeline.js';
 import { Overlay } from './overlay.js';
 import { Cards } from './cards.js';
+import { Character } from './character.js';
+import * as M2 from './motor2.js';
 
 // Story mode: a narrated explainer told across several sets. The story module
 // (engine/stories/<name>.js, picked with "@story: <name>") builds the sets and defines
@@ -218,10 +220,15 @@ const DENSE_BOKEH = `
 const ctx = { THREE, scene, camera, renderer, tl, W, H, wide: WIDE, quality: QUALITY, lights: { hemi, sun, fill, rim }, actors: new Set() };
 ctx.actor = (o) => { ctx.actors.add(o); o.visible = false; return o; };
 ctx.show = (o) => { o.visible = true; return o; };
+// motor version (see MOTOR 2 at the top): set before the story module loads so build() can read Character.motor
+Character.motor = Math.max(1, +(tl.settings.motor || 1) || 1);
 const mod = await import(`./stories/${tl.settings.story}.js`);
 const story = await mod.build(ctx);
 const cine = story.cine || {};
 const NEW = !!story.cine;
+const MOTOR = Math.max(1, +(tl.settings.motor ?? story.motor ?? cine.motor ?? 1) || 1);
+Character.motor = MOTOR;
+const M2ON = MOTOR >= 2;
 
 let DENSE = false;
 if (HIQ || NEW || qs.get('bokeh') === 'dense') {
@@ -313,8 +320,11 @@ function makeC(t, seg) {
     word: (text, n = 0, o = {}) => (o.any ? findWord(text, n, 0, Infinity, false) : findWord(text, n, seg.t0, seg.t1, false)),
     wordEnd: (text, n = 0, o = {}) => (o.any ? findWord(text, n, 0, Infinity, true) : findWord(text, n, seg.t0, seg.t1, true)),
     shake: 0, flash: 0, chroma: 0, blur: 0, focus: null, fade: 0,
+    // motor 2: c.keep(obj | character, ...) = leave these alone in the pop smoother around this frame (a snap you want)
+    keep: (...objs) => { if (KEEP) for (const o of objs) if (o) KEEP.add(o.root && o.root.isObject3D ? o.root : o); },
   };
 }
+let KEEP = null; // motor 2: the objects the story asked to keep (c.keep) in the frames of the current window
 
 // ---------- whip direction from the yaw change (story.cine.whip = 'yaw'), computed once at load ----------
 if (cine.whip === 'yaw') {
@@ -580,11 +590,76 @@ function poseScene(t, seg) {
   return { c, cam, w };
 }
 
+// ---------- motor 2: the temporal window (engine/motor2.js) ----------
+const SMO = M2ON && cine.window !== false && qs.get('window') !== '0'
+  ? { ...M2.SMOOTH_DEFAULTS, ...(typeof cine.smooth === 'object' ? cine.smooth : {}), ...(cine.snapOK ? { fast: false } : {}) } : null;
+const FR = 1 / 30;
+const partCache = new Map();
+// the camera part [a, b) holding t: the shot cut at its internal cuts (shot.js parts with cut: true, cam(fn, cuts))
+function partOf(seg, t) {
+  let b = partCache.get(seg);
+  if (!b) {
+    let cuts = [];
+    const cam = seg.def.cam;
+    if (typeof cam === 'function' && typeof cam.cutTimes === 'function') { try { cuts = cam.cutTimes(makeC(seg.t0, seg)).filter((x) => x > seg.t0 + 1e-6 && x < seg.t1 - 1e-6); } catch (e) { cuts = []; } }
+    b = [seg.t0, ...cuts.sort((x, y) => x - y), seg.t1]; partCache.set(seg, b);
+  }
+  let lo = b[0], hi = b[b.length - 1];
+  for (let i = 0; i + 1 < b.length; i++) if (t >= b[i] - 1e-6) { lo = b[i]; hi = b[i + 1]; }
+  return [lo, hi];
+}
+let wStamp = 0;
+const exprMap = () => { const m = new Map(); for (const ch of Character.all) if (ch._ws === wStamp && ch._req && ch._shown()) m.set(ch, String(ch._req.expr || 'neutral')); return m; };
+const camJump = (A, B) => { if (!A || !B) return true; const da = A.pos.distanceTo(B.pos), fa = A.look.clone().sub(A.pos).normalize(), fb = B.look.clone().sub(B.pos).normalize();
+  return da > SMO.camPos || fa.angleTo(fb) > SMO.camAng; };
+function poseOnce(t, seg) {
+  wStamp++; Character._ws = wStamp;
+  let P = poseScene(t, seg);
+  if (cine.twoPass || qs.get('twopass') === '1') { scene.updateMatrixWorld(); camera.updateMatrixWorld(); wStamp++; Character._ws = wStamp; P = poseScene(t, seg); }
+  return P;
+}
+const WSTATS = { frames: 0, pops: 0, morphs: 0 };
+function poseWindow(t, seg) {
+  const def = seg.def, K = SMO.k, [a, b] = partOf(seg, t);
+  const objs = M2.collectAnimated(scene, [...Character.all.map((c) => c.root), ...ctx.actors]);
+  const S = new Map(), E = new Map(), C = new Map();
+  KEEP = new Set();
+  // the future first, then the past in order, then t itself: the frame's state is the one a sequential render would leave
+  const order = []; for (let k = 1; k <= K; k++) order.push(k); for (let k = -K; k <= -1; k++) order.push(k);
+  for (const k of order) {
+    const tk = t + k * FR;
+    if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
+    const P = poseOnce(tk, seg);
+    S.set(k, M2.snapshot(objs)); E.set(k, exprMap()); C.set(k, P.cam);
+  }
+  const P = poseOnce(t, seg);
+  S.set(0, M2.snapshot(objs)); E.set(0, exprMap()); C.set(0, P.cam);
+  // a camera jump between two samples is a cut the story did not declare: the window stops there
+  for (const dir of [1, -1]) for (let k = dir; Math.abs(k) <= K; k += dir) {
+    if (!C.has(k) || camJump(C.get(k - dir), C.get(k))) { for (let j = k; Math.abs(j) <= K; j += dir) { S.delete(j); E.delete(j); } break; }
+  }
+  const keep = KEEP; KEEP = null;
+  const S0 = S.get(0);
+  if (keep.size) for (const o of keep) o.traverse((x) => S0.delete(x));
+  const sm = def.smooth === false ? null : { ...SMO, ...(typeof def.smooth === 'object' ? def.smooth : {}) };
+  if (sm) { if (WSTATS.debug) { sm.debug = WSTATS.debug = []; } WSTATS.pops += M2.smoothPops(S, K, sm); }
+  // expression switches -> the face morphs (character.js finish, motor 2)
+  const X = M2.exprSwitches(E, K);
+  for (const ch of Character.all) ch._morph = null;
+  for (const [ch, m] of X) { ch._morph = m; WSTATS.morphs++; }
+  WSTATS.frames++;
+  return P;
+}
+
 function renderAt(t, opt = {}) {
   const seg = segAt(t);
   const def = seg.def;
-  let P = poseScene(t, seg);
-  if (cine.twoPass || qs.get('twopass') === '1') { scene.updateMatrixWorld(); camera.updateMatrixWorld(); P = poseScene(t, seg); }
+  let P;
+  if (SMO) P = poseWindow(t, seg);
+  else {
+    P = poseScene(t, seg);
+    if (cine.twoPass || qs.get('twopass') === '1') { scene.updateMatrixWorld(); camera.updateMatrixWorld(); P = poseScene(t, seg); }
+  }
   const { c, cam, w } = P;
   lastCam = { pos: cam.pos.toArray(), look: cam.look.toArray(), fov: cam.fov };
 
@@ -717,6 +792,7 @@ window.renderAt = renderAt;
 window.probe = probe;
 window.shotList = shotList;
 window.collectEvents = () => [];
+window.motor = { version: MOTOR, window: !!SMO, stats: WSTATS };
 window.dbg = { scene, camera, tl, story, ctx };
 window.timeline = { duration: tl.duration, fps: 30 };
 
