@@ -39,10 +39,12 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
 
 - **Animación**: ventana temporal de ±4 fotogramas (y 3 más hacia delante para los saltos); los saltos de pose de
   1-2 fotogramas pasan a curvas cortas que terminan en el fotograma del salto (la anticipación va antes, así un golpe
-  con efecto de sonido no llega tarde) y a ±3 fotogramas de una marca `c.mark()` no se suavizan; los cambios de expresión se funden (con gesto de reacción) y la cara es paramétrica (brillos en los ojos, párpados
-  que siguen la mirada, mejillas al sonreír). El cuerpo sigue la voz (posturas por frase, golpes en las sílabas
-  fuertes). Para conservar un golpe seco a propósito: `def.smooth = false` en el plano, `c.keep(objeto)` o
-  `cine.snapOK = true`; `life: { voiceBody: false }` para un personaje.
+  con efecto de sonido no llega tarde) y a ±3 fotogramas de una marca `c.mark()` no se suavizan; los cambios de
+  expresión se funden (con gesto de reacción) y la cara llega a la nueva expresión en el fotograma del cambio (la
+  palabra a la que va pegada), no después. La cara es paramétrica (brillos en los ojos, párpados que siguen la mirada,
+  mejillas al sonreír). El cuerpo sigue la voz (posturas por frase, golpes en las sílabas fuertes). Para conservar un
+  golpe seco a propósito: `def.smooth = false` en el plano, `c.keep(objeto)` o `cine.snapOK = true`;
+  `life: { voiceBody: false }` para un personaje.
 - **Cámara**: pulso de operador orgánico, `c.shake` como sacudida real, `c.hit(t, fuerza)` para impactos,
   recorrido suavizado (`def.camSmooth = false` para un movimiento bloqueado) y desenfoque de movimiento por píxel:
   lo que la cámara sigue (una órbita alrededor de una cara, un travelling con alguien que camina) sale nítido y lo que

@@ -132,24 +132,28 @@ export function smoothPops(S, K, o, KF = K) {
   return fixed;
 }
 
-// Expression switches around frame 0: E = Map k -> Map character -> expr. Returns Map character -> { from, to, p, k, take }
-// (k 0..1 = how far the face has morphed, over +-halfFrames around the switch).
-export function exprSwitches(E, K, halfFrames = 2.4) {
+// Expression switches around frame 0: E = Map k -> Map character -> expr (k = -K .. as far ahead as sampled). Returns
+// Map character -> { from, to, p, k, take } (k 0..1 = how far the face has morphed, over 2 * halfFrames centred `lead`
+// frames before the switch: the face is ~85 % there on the switch's frame, the word it is keyed to, never after it).
+export function exprSwitches(E, K, halfFrames = 2.4, lead = 1.2) {
   const out = new Map(), E0 = E.get(0); if (!E0) return out;
+  let KA = 0; while (E.has(KA + 1)) KA++;
   for (const [ch, e0] of E0) {
     let best = null;
     // past switch: between k and k+1 with k+1 <= 0
     for (let k = -1; k >= -K; k--) { const a = E.get(k)?.get(ch); if (a == null) break; const b = E.get(k + 1).get(ch); if (a !== b) { best = { p: k + 0.5, from: a, to: b }; break; } }
     // future switch: between k and k+1 with k >= 0
-    for (let k = 0; k < K; k++) {
+    for (let k = 0; k < KA; k++) {
       const a = E.get(k)?.get(ch), b = E.get(k + 1)?.get(ch); if (a == null || b == null) break;
-      if (a !== b) { if (!best || k + 0.5 < -best.p) best = { p: k + 0.5, from: a, to: b }; break; }
+      if (a !== b) { if (!best || k + 0.5 - lead < lead - best.p) best = { p: k + 0.5, from: a, to: b }; break; }
     }
     if (!best) continue;
-    const u = Math.max(0, Math.min(1, (-best.p + halfFrames) / (2 * halfFrames)));
-    // p: frames from this frame to the switch (+ ahead, - behind); take: a 0..1..0 bump centred on the switch that is zero
-    // at the window's edge (|p| >= K - 0.5), so the brow flash and the head take never jump when the switch leaves the window
-    const e = Math.max(0, 1 - Math.abs(best.p) / (K - 0.5));
+    const u = Math.max(0, Math.min(1, (-best.p + halfFrames + lead) / (2 * halfFrames)));
+    // p: frames from this frame to the switch (+ ahead, - behind); take: a 0..1..0 bump centred with the morph that is
+    // zero W frames from its centre, inside the frames the window sees on both sides (KA - 0.5 ahead, K - 0.5 behind),
+    // so the brow flash and the head take never jump when the switch enters or leaves the window
+    const W = Math.min(K - 0.5, KA - 0.5 - lead);
+    const e = W > 0 ? Math.max(0, 1 - Math.abs(best.p - lead) / W) : 0;
     out.set(ch, { from: best.from, to: best.to, p: best.p, k: u * u * (3 - 2 * u), take: e * e * (3 - 2 * e) });
   }
   return out;

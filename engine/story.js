@@ -49,7 +49,7 @@ import { fbm, noise1 } from './life.js';
 //   - temporal window: every frame is posed at t-4..t+4 frames (+3 more ahead for the pops; engine/motor2.js); 1-2 frame
 //     jumps of characters/actors (pose envelopes, snaps) become short S-curves that land on the jump's frame (not within
 //     3 frames of a c.mark), expression switches cross-fade the face (k) with a take (brow pop,
-//     head dip, blink) centred on the switch, head turns blink, dangles follow body acceleration. Opt-outs:
+//     head dip, blink) that lands on the switch (the face is ~85 % there on the switch's frame), head turns blink, dangles follow body acceleration. Opt-outs:
 //     cine.window = false (off), cine.smooth = { k, sigma, pos, rot, ... } (tuning), cine.snapOK = true (keep 2-frame
 //     snaps), def.smooth = false (a shot keeps its hard snaps), c.keep(obj|character) (one object keeps them), &window=0.
 //   - face (character.js _drawFace2): parametric eyes/lids/brows/mouth that morph between expressions, catchlights, lids
@@ -888,9 +888,9 @@ function poseWindow(t, seg) {
     const tk = t + k * FR;
     if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
     const P = poseOnce(tk, seg);
-    S.set(k, M2.snapshot(objs)); C.set(k, P.raw || P.cam);
+    S.set(k, M2.snapshot(objs)); C.set(k, P.raw || P.cam); E.set(k, exprMap());
     if (k > K) continue;
-    E.set(k, exprMap()); Qc.set(k, camera.quaternion.clone()); Pc.set(k, P.c);
+    Qc.set(k, camera.quaternion.clone()); Pc.set(k, P.c);
     if (velPass && (k === 1 || k === -1)) grabWorld(k < 0 ? VEL.Mp : VEL.Mn);
   }
   const P = poseOnce(t, seg);
@@ -901,7 +901,7 @@ function poseWindow(t, seg) {
   for (const dir of [1, -1]) for (let k = dir, L = dir > 0 ? KF : K; Math.abs(k) <= L; k += dir) {
     if (!C.has(k) || camJump(C.get(k - dir), C.get(k))) { for (let j = k; Math.abs(j) <= L; j += dir) { S.delete(j); E.delete(j); C.delete(j); Qc.delete(j); } break; }
   }
-  for (let k = K + 1; k <= KF; k++) C.delete(k);   // the camera path, the blur and the faces use +-K only
+  for (let k = K + 1; k <= KF; k++) C.delete(k);   // the camera path and the blur use +-K only
   // the author's camera path, gaussian-smoothed (sigma 2 frames, symmetric so a part's first and last frames stay put):
   // kinks between keyed moves and small in-shot jumps turn into curves; the hand-held and the jolts are added after
   const camOn = def.camSmooth !== false && cine.camSmooth !== false;
