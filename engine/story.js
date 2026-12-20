@@ -1015,8 +1015,9 @@ function wipeTexture(face, light) {
   if (wipeTex.has(key)) return wipeTex.get(key);
   const W = 512, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), im = g.createImageData(W, H);
+  // the colours are mixed in linear light and written to the canvas in sRGB (the texture is decoded as sRGB)
   const F = face, mix = (c, k) => [c.r * k, c.g * k, c.b * k], lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  const L = [light.r, light.g, light.b];
+  const L = [light.r, light.g, light.b], enc = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
   for (let x = 0; x < W; x++) {
     const u = (x + 0.5) / W * 2 - 1, au = Math.abs(u);
     // the profile across the post (u: -1 left .. 1 right, the trailing side with the light on the right)
@@ -1034,7 +1035,7 @@ function wipeTexture(face, light) {
       // vertical grain: long streaks that wander a little along the post
       const gr = wood ? wood * (0.05 * Math.sin(x * 0.37 + 2.2 * Math.sin(y * 0.011 + x * 0.043)) + 0.03 * Math.sin(x * 1.31 + 1.4 * Math.sin(y * 0.023 + x * 0.11))) : 0;
       const k = (y * W + x) * 4;
-      for (let c = 0; c < 3; c++) im.data[k + c] = Math.round(255 * Math.max(0, Math.min(1, col[c] * (1 + gr))));
+      for (let c = 0; c < 3; c++) im.data[k + c] = Math.round(255 * enc(Math.max(0, Math.min(1, col[c] * (1 + gr)))));
       im.data[k + 3] = Math.round(255 * a);
     }
   }
@@ -1049,7 +1050,13 @@ function wipeLook(s) {
   let name = prev.def.set;
   try { if (typeof name === 'function') name = name(makeC(Math.max(prev.t0, s.t0 - 1 / 60), prev)); } catch (e) { name = curSet; }
   const env = (story.sets[name] || {}).env || {};
-  const face = new THREE.Color(env.fog ? env.fog[0] : (env.bg || '#8a6a50')).lerp(new THREE.Color('#5a3a26'), 0.55).multiplyScalar(0.9);
+  const wood = new THREE.Color('#8a5a3a'), lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const face = new THREE.Color(env.fog ? env.fog[0] : (env.bg || '#8a6a50')).lerp(wood, 0.55);
+  // a foreground post in the set's shade, as dark as a thing between the lens and the light, but never black (a night
+  // or void set would give one) nor washed out (a pale sky): its face between 5 and 10 % luminance (linear)
+  const L0 = lum(face);
+  if (L0 > 0.1) face.multiplyScalar(0.1 / L0);
+  else if (L0 < 0.05) { const w = wood.clone().multiplyScalar(0.07 / lum(wood)); face.lerp(w, Math.min(1, (0.05 - L0) / Math.max(1e-4, 0.07 - L0))); }
   const light = new THREE.Color(env.rim ? env.rim[0] : '#ffd2a0').lerp(new THREE.Color('#ffffff'), 0.3);
   return (s._wipe = { tex: wipeTexture(face, light) });
 }
