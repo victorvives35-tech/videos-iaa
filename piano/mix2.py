@@ -35,7 +35,7 @@ fl.append("".join(f"[{s}]" for s in final) + f"amix=inputs={len(final)}:normaliz
 out = os.path.join(d, "mix.wav"); raw = os.path.join(d, "mix_raw.wav") if NORM else out
 subprocess.run(["ffmpeg", "-y", "-v", "error", *inp, "-filter_complex", ";".join(fl), "-map", "[out]", "-ar", "44100", "-ac", "2", raw], check=True)
 if NORM:
-    LN = "loudnorm=I=-14:TP=-1.5:LRA=11"
+    LN = "loudnorm=I=-14:TP=-2:LRA=11"   # -2 dBTP leaves room for the AAC encode overshoot
     r = subprocess.run(["ffmpeg", "-nostats", "-i", raw, "-af", LN + ":print_format=json", "-f", "null", "-"], capture_output=True, text=True)
     m = json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
     LN += (f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"

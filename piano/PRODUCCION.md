@@ -246,7 +246,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 - Tanda 3 del 20-dic-2026 (primeras con la voz «marcos»): `tostada` (#142, D instrucciones) «Se te cae la tostada: la regla de los 5 segundos es un error» (el perro se la come en el segundo 2) — ENTREGADO; `grifo` (#143, E+G familia) «Si tu padre dice "esto lo arreglo yo en 5 minutos", NO le dejes» (el grifo ya no gotea: han cortado el agua del edificio) — ENTREGADO.
 - Tanda 4 del 20-dic-2026: `viernes` (#144, A muy básico) «Si cumples años un viernes y te cae encima una tarta de 4 toneladas, te mueres» (remate: has apagado todas las velas) — ENTREGADO; `gibraltar` (#145, C+B) «Si en Gibraltar un mono te roba las gafas, NO lo persigas» (sin gafas, sin pantalones y sin 4.000 £) — ENTREGADO.
 - Tanda 5 del 20-dic-2026: `frio` (#146, I obviedad) «¿Sabías que cuando hace frío, tienes más frío que cuando hace calor?» — ENTREGADO; `tarro` (#147, E «NO uses esto») «Para abrir un bote de pepinillos, NO uses esto» (elefante, camión minero, prensa de 80.000 t; lo abre la abuela con dos dedos) — ENTREGADO.
-- Tanda 6 del 20-dic-2026: `nessie` (#148, A+B) «Si en el lago Ness le tiras una galleta a un pato… te traga Nessie» (remate: el único testigo es un pato) — ENTREGADO; `piedra` (#149, D) «Si se te mete una piedra en el zapato, la mayoría se quita el zapato. Error» (geólogos, grúa, escáner del aeropuerto, dinamita; ya no tienes piedra en el zapato porque ya no tienes zapato) — EN CURSO.
+- Tanda 6 del 20-dic-2026: `nessie` (#148, A+B) «Si en el lago Ness le tiras una galleta a un pato… te traga Nessie» (remate: el único testigo es un pato) — ENTREGADO; `piedra` (#149, D) «Si se te mete una piedra en el zapato, la mayoría se quita el zapato. Error» (geólogos, grúa, escáner del aeropuerto, dinamita; ya no tienes piedra en el zapato porque ya no tienes zapato) — ENTREGADO.
 - En reserva: «El T-Rex y el despertador», «Tu gato tiene jefe», «El vikingo y el armario». («Juicio a la piña» no: ya existe `pinapizza`.)
 
 **Aclaración del usuario (11-dic-2026, tras el vídeo 120):** «no han de ser todas diferentes, pero no tan repetitivas; mezcla todos los estilos de vídeos desde el primero súper básico hasta ahora y ve haciendo a medida que te pida, pero todos con la calidad de ahora».
@@ -339,7 +339,7 @@ Lista que cumple cada vídeo. Las medidas son interpretación de Claude.
    - Nunca encima de caras ni de la acción principal.
    - Como mucho una píldora de dato a la vez junto al subtítulo (más la etiqueta de paso en el formato D).
 7. **Sonido**
-   - Hay música de fondo (`sfx/bed.mp3`, ~0,12-0,15; con la atenuación automática ya no hace falta dejarla baja). mix2.py la atenúa sola bajo la voz (~5-8 dB) y normaliza la mezcla a −14 LUFS / −1,5 dBTP, así que ya no hace falta corregir el volumen después.
+   - Hay música de fondo (`sfx/bed.mp3`, ~0,12-0,15; con la atenuación automática ya no hace falta dejarla baja). mix2.py la atenúa sola bajo la voz (~5-8 dB) y normaliza la mezcla a −14 LUFS / −2 dBTP, así que ya no hace falta corregir el volumen después.
    - Efectos nuevos para cada vídeo, al menos 6 dB por debajo de la voz mientras habla.
    - Los golpes fuertes van en los huecos.
 8. **Datos**
