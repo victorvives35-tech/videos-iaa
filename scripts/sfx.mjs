@@ -105,6 +105,28 @@ export const SFX = {
   boatoh: ['A small group of theme park visitors in a boat exclaiming a surprised oh all at once, then a few delighted laughs, indoor, no music', 2.0],
   audlaugh: ['A full cinema audience bursting into big hearty laughter all at once, then laughing on, indoor hall, no music', 3.0],
   gulls: ['A few seagulls crying over a tropical bay, near and far calls, light breeze, no waves, no music', 3.0],
+  // ironman (the actor who said he WAS the hero): a 2007 press-conference set, a newsstand, a 2006 boardroom and screen
+  // test, an editing room, a premiere, a 2018 chroma stage and a studio backlot. Nothing from any film or its music: no
+  // songs, no themes, no suit or thruster sounds.
+  flashburst: ['A burst of compact digital point-and-shoot cameras at a press conference in 2007: about ten quick shutter clicks and flash pops overlapping, each followed by the rising high pitched whine of the flash recharging, close, no voices, no music', 2.5],
+  pressroom: ['A press conference room before it starts: about forty journalists murmuring quietly, papers rustling, folding chairs creaking, an occasional camera shutter click, indoor, unintelligible voices, no music', 5.0],
+  pressup: ['A room of journalists leaping to their feet at once: folding chairs scraping and clattering back, an excited uproar of reporters shouting questions over each other, unintelligible, a storm of camera shutters, indoor, no music', 3.0],
+  clonk: ['A big hollow metal diving suit armor clonking: one deep resonant clonk of thick rounded steel plates, close and dry, no music', 0.8],
+  metalpat: ['A hand patting the shoulder of a hollow metal armor suit twice: two quick dull hollow metallic pats, close and dry, no music', 0.7],
+  gullcomic: ['A comical cartoon seagull squawk: one funny exaggerated nasal caw with a goofy squeak at the end, dry, no music', 0.8],
+  helm: ['A wooden ship steering wheel spun quickly by hand: a fast ratcheting wooden clicking and a creak of the old wheel, close and dry, no music', 1.2],
+  scissors: ['A big pair of steel scissors opening wide: two crisp metallic clicks, clic clic, very close and dry, no music', 0.6],
+  folderslide: ['A thick cardboard file folder stuffed with papers shoved across a long polished wooden conference table, sliding with a papery swish and stopping, close, no music', 1.2],
+  tablecups: ['A fist banging hard on a big wooden conference table: one heavy bang and four porcelain coffee cups jumping and rattling on their saucers, close, no voices, no music', 1.2],
+  execlaugh: ['A small group of five business executives in a quiet room bursting into hearty laughter all at once, men and women, warm and genuine, then laughing on, indoor, no music', 2.5],
+  sticker: ['A big vinyl sticker peeled quickly off its backing sheet and slapped down hard with a palm onto a metal film can: a short peel and a flat slap, close and dry, no music', 0.8],
+  ovation: ['A packed movie theater on opening night jumping to a standing ovation: thunderous applause, cheering and whistles, big indoor hall, no music', 4.0],
+  tung: ['A huge stage floodlight being switched on: one heavy electrical clunk with a deep resonant metallic tung ringing out and a short low buzz, dry, no music', 1.2],
+  editroom: ['A quiet film editing room: the steady soft hum of computer fans and hard drives with a faint air conditioning hiss, indoor, no voices, no music', 4.0],
+  mouse: ['A computer mouse clicked twice: two crisp small plastic clicks, very close and dry, no music', 0.5],
+  golfcart: ['An electric golf cart driving past slowly on a film studio backlot street: the soft whine of the electric motor and tyres rolling on asphalt, passing by, outdoors, no voices, no music', 3.0],
+  asphalt: ['Slow heavy footsteps of one man walking on asphalt in thick rubber soled boots, with a faint clack of hard plastic costume plates on each step, outdoors, close, no music', 3.0],
+  breath: ['A man taking one slow nervous deep breath in through the nose, then a short sigh out, very close and dry, no music', 1.5],
   // instrument one-shots for the music
   kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
   clap: ['Single snappy hand clap one shot, dry', 0.5],
