@@ -102,8 +102,18 @@ export class Timeline {
     }
     this.captions = buildCaptions(this.words);
     // motor 2: each caption chunk appears 2 frames before its first word is heard (the eye reads a beat ahead of the ear;
-    // on the exact frame it looks late) and leaves 2 frames earlier, so the chunks keep their order and their gaps
-    if (+(raw.settings?.motor || 1) >= 2) for (const c of this.captions) { c.start -= 0.067; c.until -= 0.067; }
+    // on the exact frame it looks late) and leaves 2 frames earlier, so the chunks keep their order and their gaps.
+    // A chunk whose first word opens a shot ({cam} cue on it, or up to 2 frames before it) appears with the cut instead:
+    // 2 frames early it would flash over the end of the previous shot (a stutter on every cut). A chunk that ran up to
+    // the next one still hands over on the frame the next one appears.
+    if (+(raw.settings?.motor || 1) >= 2) {
+      const LEAD = 0.067, cuts = this.cues.filter((c) => c.name === 'cam').map((c) => c.t), orig = this.captions.map((c) => c.start);
+      for (const c of this.captions) { const k = cuts.find((x) => x > c.start - LEAD - 1e-6 && x <= c.start + 1e-3); c.start = k ?? c.start - LEAD; }
+      for (let i = 0; i < this.captions.length; i++) {
+        const c = this.captions[i], n = this.captions[i + 1];
+        c.until = n && Math.abs(c.until - orig[i + 1]) < 1e-9 ? n.start : c.until - LEAD;
+      }
+    }
   }
 
   _toggle(on, off, init) {
