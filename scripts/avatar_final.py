@@ -1,14 +1,25 @@
 # Final profile picture + presentation sheet for Peliscopio.
-#   node scripts/render.mjs build/avatar --stills "4.5" --png --outdir DIR && python3 scripts/avatar_final.py DIR/still_4.50.png output/perfil
+#   node scripts/render.mjs build/avatar --stills "8.5" --png --outdir DIR
+#   node scripts/render.mjs build/avatar --stills "8.5" --png --outdir DIR/bg --extra "&bgonly=1"
+#   python3 scripts/avatar_final.py DIR/still_8.50.png output/perfil --bg DIR/bg/still_8.50.png
+# (cue i of engine/stories/avatar.js, the v3 final; build/avatar/timeline.json: duration 9, one cam cue a..i per second 0..8)
 # -> avatar_final_cuadrado.png (800x800, the file to upload: YouTube crops it to a circle)
 #    avatar_final_redondo.png  (800x800 RGBA, circle with soft anti-aliased edge)
 #    presentacion.png          (the big round avatar; 98/48/32 px on white and on black; name and handle)
+# options: --name PREFIX (files PREFIX_cuadrado/_redondo.png, default avatar_final), --crop x0,y0,x1,y1 (a square of the
+#          1080x1920 frame, default the one the v2 cues are framed and painted for), --no-pres (no presentation sheet),
+#          --bg BGSTILL (the same still rendered with --extra "&bgonly=1": prints the centring of the silhouette in the crop)
 import sys, os
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-src, dst = sys.argv[1], sys.argv[2]
+args = sys.argv[1:]
+def opt(k, d=None):
+    return args[args.index('--' + k) + 1] if '--' + k in args else d
+src, dst = args[0], args[1]
 os.makedirs(dst, exist_ok=True)
-CROP = (0, 420, 1080, 1500)  # square on the frame centre (the framing point of the shot)
+NAME = opt('name', 'avatar_final')
+CROP = tuple(int(v) for v in opt('crop', '0,420,1080,1500').split(','))  # the avatar circle of the v2 cues: centre (540, 960), D 1080
 
 def circle_mask(n, ss=4):
     m = Image.new('L', (n * ss, n * ss), 0)
@@ -20,8 +31,23 @@ def rnd(sq, n):
 
 full = Image.open(src).convert('RGB').crop(CROP)                # 1080x1080 master
 sq = full.resize((800, 800), Image.LANCZOS)
-sq.save(os.path.join(dst, 'avatar_final_cuadrado.png'), optimize=True)
-rnd(full, 800).save(os.path.join(dst, 'avatar_final_redondo.png'), optimize=True)
+sq.save(os.path.join(dst, NAME + '_cuadrado.png'), optimize=True)
+rnd(full, 800).save(os.path.join(dst, NAME + '_redondo.png'), optimize=True)
+
+if opt('bg'):  # centring QA: the silhouette = where the frame differs from the Peli-less frame
+    a = np.asarray(full).astype(int); b = np.asarray(Image.open(opt('bg')).convert('RGB').crop(CROP)).astype(int)
+    m = Image.fromarray(((np.abs(a - b).max(2) > 22) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    ys, xs = np.nonzero(np.asarray(m) > 127); S = full.width; R = S / 2
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    r = np.hypot(xs + 0.5 - R, ys + 0.5 - R) / R
+    print(f'bbox x {x0}-{x1} y {y0}-{y1} of {S}: centre dx {(x0 + x1) / 2 - R:+.1f} px ({((x0 + x1) / 2 - R) / S * 100:+.2f} %), '
+          f'dy {(y0 + y1) / 2 - R:+.1f} px; margins top {y0 / S * 100:.1f} % bottom {(S - y1) / S * 100:.1f} % '
+          f'left {x0 / S * 100:.1f} % right {(S - x1) / S * 100:.1f} %; farthest point {r.max():.3f} R (<= 0.84 = 8 % margin)')
+    up = ys < R  # the top half alone (head, beanie, periscope): a bust cut by the circle fills the bottom edge to edge
+    print(f'top half: x {xs[up].min()}-{xs[up].max() + 1}, centre dx {((xs[up].min() + xs[up].max() + 1) / 2 - R) / S * 100:+.2f} %; '
+          f'mass centre dx {(xs[up].mean() + 0.5 - R) / S * 100:+.2f} %')
+if '--no-pres' in args:
+    sys.exit(0)
 
 # ---------------------------------------------------------------- presentation
 FD = '/usr/share/fonts/opentype/inter/'
