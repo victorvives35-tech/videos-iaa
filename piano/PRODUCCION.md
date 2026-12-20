@@ -354,3 +354,9 @@ Lista que cumple cada vídeo. Las medidas son interpretación de Claude.
 - El constructor ejecuta `python3 qa.py v/X`: gancho, huecos, cola, efectos que tapan la voz, música. Corrige o justifica cada aviso.
 - Tras el render, la sesión principal ejecuta `python3 qa.py v/X --video`, que añade la duración de los planos y los planos de más de 2 s.
 
+**Ajuste del 20-dic-2026 (más calmado, desde el vídeo 150).** Tras el 148 `nessie` el usuario dijo: «no tantos zooms, más calmado, no hay prisa». Esto sustituye a los puntos 2-4 de la lista de arriba:
+- **Planos**: de ~1,5-3 s; uno nuevo cuando lo pide la frase, no cada segundo. Media de ~1,5-2 s.
+- **Transiciones**: como mucho 2-3 llamativas por vídeo (`zoom`, `whip`, `punch`, `flash`) y solo en el golpe principal. El resto, cortes limpios o un `dip` suave.
+- **Cámara**: movimientos lentos con `camPath` y curvas suaves (empuje lento, órbita, grúa). Nada de zooms seguidos, sacudidas ni cambios bruscos de encuadre.
+- `qa.py --video` avisa si un plano pasa de 3,5 s o si la media baja de 1,1 s (demasiado nervioso).
+

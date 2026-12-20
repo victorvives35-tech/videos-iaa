@@ -57,3 +57,9 @@
   - final con última sorpresa o bucle.
   - El constructor pasa `python3 qa.py v/X` antes de entregar y la sesión principal `qa.py v/X --video` tras el render.
   - Los vídeos ya entregados no se rehacen salvo que el usuario lo pida.
+- Más calmado (20-dic-2026, el usuario tras el vídeo 148 `nessie`: «no tantos zooms, más calmado, no hay prisa… para los siguientes»). Matiza «Calidad profesional y retención» desde el vídeo 150:
+  - planos de ~1,5-3 s, que respiren;
+  - pocas transiciones llamativas: como mucho 2-3 por vídeo (zoom, whip o punch) y solo donde haya un golpe de verdad; el resto, cortes limpios o encadenados suaves;
+  - movimientos de cámara lentos y suaves (empuje, órbita, grúa), sin zooms continuos ni temblores;
+  - se mantienen el gancho, la sincronía, los textos, el sonido y que no haya huecos de voz.
+

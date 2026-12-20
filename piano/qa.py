@@ -6,7 +6,7 @@ Prints WARN lines for things that make people swipe or that break sync; exit cod
   * tail: time from the last word to TOTAL (end card) between 0.5 and 1.8 s
   * masking: an sfx less than 6 dB under the voice while a word is spoken
   * music bed present (sfx/bed*.mp3)
-  * --video: shot lengths from scene-cut detection: holds > 2.0 s, average shot length, first cut time
+  * --video: shot lengths from scene-cut detection: holds > 3.5 s, average < 1.1 s (too nervous), first cut time
 """
 import json, os, re, subprocess, sys
 d = sys.argv[1].rstrip('/'); name = os.path.basename(d)
@@ -52,5 +52,7 @@ if '--video' in sys.argv:
     shots = [(a, b - a) for a, b in zip(cuts, cuts[1:]) if b - a > 0.05]
     print(f'  shots: {len(shots)}, average {sum(s for _, s in shots) / len(shots):.2f} s, first cut at {cuts[1]:.2f} s')
     for a, s in shots:
-        if s > 2.0: warn.append(f'hold: shot at {a:.2f} s lasts {s:.2f} s (> 2.0 s): add a cut, a camera move or an action beat')
+        if s > 3.5: warn.append(f'hold: shot at {a:.2f} s lasts {s:.2f} s (> 3.5 s): add a cut, a slow camera move or an action beat')
+    avg = sum(s for _, s in shots) / len(shots)
+    if avg < 1.1: warn.append(f'pace: average shot {avg:.2f} s (< 1.1 s): too nervous, let shots breathe (user: «más calmado, no hay prisa»)')
 print('\n'.join('  WARN ' + w for w in warn) if warn else '  OK: no retention/sync warnings')
