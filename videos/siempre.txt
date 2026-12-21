@@ -95,7 +95,7 @@
 @captions: v2
 @endfade: 0
 @mix: 2
-@motor: 2
+@motor: 3
 
 {cam:hook}{card:title}El secreto de *Snape*... {cam:hookb}[mischievously] ¡su actor lo sabía desde *la primera película*!{pause:-0.2}
 {cam:you!}{card:name}Tú, el profesor que odia a {card:kid}*Harry*, {cam:take~}{card:bad}ruedas una toma *a tu manera*... {cam:why}{card:columbus}y el director corta: «¿Por qué has hecho *eso*?».{pause:-0.15}

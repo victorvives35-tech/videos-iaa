@@ -1760,7 +1760,7 @@ export async function build(ctx) {
   // the end frame matches the hook at 1.5 s: the same low angle and head size, the finger on the same side, the bubble on the right
   shots.end4 = { set: 'park', dof: 'auto', hand: 0.002, cap: 0.72, focus: (c) => c.t < LOW + 0.1 ? DY.position.clone() : headW(you07), get motionBlur() { return NOW > 59.5 ? 0.0015 : 0.008; },
     cam: cam((c) => { const H = PW(-0.42, 1.5, 0.02), k = smooth(sstep(LOW - 0.05, LOW + 0.6, c.t)); return mixCam(aim(H.clone().add(V(0, -0.15, 0.55)), { d: 1.95, az: 0.05, el: 0.0, fov: 40, sx: 0.5, sy: 0.5 }), aim(PW(-0.42, 1.5, 0.06), { d: 3.9, az: 0.2, el: -0.2, fov: 40, sx: 0.5, sy: 0.5 }), k); }),
-    act: (c) => { const t = c.t, B0 = c.mark('bebe', BABY), SE = c.mark('sello', SELLO), S0 = c.mark('chss2', SHH), low = smooth(sstep(LOW, LOW + 0.3, t)), w = clamp01((t - 56.85) / 0.75), st = sstep(SE - 0.07, SE, t), pc = sstep(58.0, 58.12, t);
+    act: (c) => { const t = c.t, B0 = c.mark('bebe', BABY), SE = c.mark('sello', SELLO), _END3 = c.mark('end', SELLO), S0 = c.mark('chss2', SHH), low = smooth(sstep(LOW, LOW + 0.3, t)), w = clamp01((t - 56.85) / 0.75), st = sstep(SE - 0.07, SE, t), pc = sstep(58.0, 58.12, t);
       const still = sstep(59.3, 59.55, t);
       youBench(t, { expr: [[56.76, 'smirk'], [LOW + 0.1, 'happy'], [SHH - 0.3, 'smirk']], at: t > LOW + 0.15 ? 'cam' : null, look: t > LOW + 0.15 ? undefined : [0, -0.2], headPitch: -0.04, headRoll: 0.05 * (1 - still), mouth: 0 });
       diaryDraw('g' + Math.round(w * 20) + '_' + Math.round(st * 8) + '_' + Math.round(pc * 6), [], 1, { doodle: doodle4(w, st, pc) });
