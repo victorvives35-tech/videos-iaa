@@ -6,7 +6,7 @@ const stage = new Stage();
 const ov = new Overlay();
 const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out);
 const octx = out.getContext('2d');
-let shots = [], cur = null, state = null, words = [];
+let shots = [], cur = null, state = null, words = [], lastF = -9;
 
 window.loadProgram = async (modPath, wordsPath) => {
   await Promise.all([document.fonts.load('900 80px Inter'), document.fonts.load('700 40px Inter')]).catch(() => {});
@@ -28,9 +28,13 @@ function drawFrame(f) {
   const T = (f + 0.5) / FPS;
   const s = shots.find((x) => T >= x.start && T < x.end) || (T < shots[0].start ? shots[0] : shots[shots.length - 1]);
   try {
+    const fresh = s !== cur || f !== lastF + 1; lastF = f;
     if (s !== cur) { cur = null; stage.newScene(); state = s.build(ctxFor(s, T)) || {}; cur = s; }
     ov.begin();
     s.update(ctxFor(s, T), T - s.start, state);
+    // a frame that does not follow the previous one (first frame of a shot / of a render chunk / of a still) runs update twice,
+    // so that S.stage.project() calls made before S.stage.cam() see this frame's camera instead of a stale one
+    if (fresh) { ov.begin(); s.update(ctxFor(s, T), T - s.start, state); }
   } catch (e) { e.message = `[shot ${s.id} @ local ${(T - s.start).toFixed(2)}s / abs ${T.toFixed(2)}s] ` + e.message; throw e; }
   stage.render();
   ov.compose(octx, stage.canvas);

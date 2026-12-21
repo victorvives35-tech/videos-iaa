@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from synth import (SR, TAU, autopan, bell, biquad, bp, curve, db, expdec, fade, fm_bell, glock, hp, hz, lp, midi, n_, noise, pan,
+from synth import (SR, TAU, autopan, bell, biquad, bp, curve, cymbal, db, expdec, fade, fm_bell, glock, hp, hz, kick, lp, midi, n_, noise, pan, pluck, timpani, tom, woodblock,
                    reson, rng, saw, sine, square, stack, tt, varfilt, whistle, widen)
 
 
@@ -288,3 +288,458 @@ def record_scratch(vel=1.0, seed=170):
     f = 900 * (1 - 0.75 * u) * (1 + 0.35 * np.sin(u * 9))
     y = varfilt(noise(d, seed), np.maximum(150, f * 2.2), 2.5, 'bp') * 1.4 + 0.5 * saw(np.maximum(40, f * 0.5))
     return fade(lp(y, 5000) * bell(d, 0.15, 1.2), 0.002, 0.02) * vel * 0.4
+
+
+# ═════════════════════ film registry (used by mix_film.py) ═════════════════════
+# SFX[name](opts, seed) -> mono or stereo array, already at its default peak level (dBFS, in the
+# pre-master domain where the voice sits at -17 LUFS) with gain/pitch/n/pan options applied.
+def _seq(items, tail=0.0):
+    """[(t, array, gain[, pan]), ...] -> stereo."""
+    end = max(int(round(it[0] * SR)) + len(it[1]) for it in items) + int(tail * SR)
+    out = np.zeros((end, 2))
+    for it in items:
+        y = pan(it[1], it[3] if len(it) > 3 else 0.0)
+        i = int(round(it[0] * SR)); out[i:i + len(y)] += y * it[2]
+    return out
+
+
+def _tone(f, d, tau, harm=(1.0,), att=0.002):
+    """Sine stack with an exponential decay; f may be an array (then d is its length)."""
+    f = np.full(n_(d), float(f)) if np.isscalar(f) else f
+    ph = TAU * np.cumsum(f) / SR; t = np.arange(len(f)) / SR
+    y = sum(a * np.sin((k + 1) * ph) for k, a in enumerate(harm)) * np.exp(-t / tau)
+    return fade(y, att, 0.012)
+
+
+def _glide(f0, f1, d, shape=1.0):
+    return f0 * (f1 / f0) ** (np.linspace(0, 1, n_(d)) ** shape)
+
+
+def _noiz(d, lo, hi, tau, seed, att=0.001):
+    return fade(bp(noise(d, seed), lo, hi) * np.exp(-tt(d) / tau), att, 0.01)
+
+
+def _voice(f, d, formants, seed=0, breath=0.05, vib=5.0, amp=None):
+    """Buzz source through formant resonators (cute cartoon voices)."""
+    f = np.full(n_(d), float(f)) if np.isscalar(f) else f
+    f = f * (1 + 0.012 * np.sin(TAU * vib * np.arange(len(f)) / SR))
+    src = saw(f) + breath * noise(len(f) / SR, seed)[:len(f)] * 4
+    y = sum(a * reson(src, fc, q) for fc, q, a in formants)
+    return fade(y * (bell(len(f) / SR, 0.3, 0.8)[:len(f)] if amp is None else amp), 0.01, 0.03)
+
+
+def _brass(m, d, bright=2400, att=0.03):
+    f = midi(m); t = tt(d)
+    fr = f * (1 + 0.004 * np.sin(TAU * 5.2 * t) * np.minimum(1, t / 0.3))
+    y = saw(fr) + saw(fr * 1.006, ph=0.37)
+    y = lp(y, bright) * np.minimum(1, t / att) * (0.75 + 0.25 * np.exp(-t / 0.15))
+    return fade(y, 0.004, min(0.12, d * 0.4)) * 0.3
+
+
+def _cello(m, d, detune=0.0, seed=1):
+    t = tt(d)
+    f = midi(m) * 2 ** ((detune + 0.45 * np.sin(TAU * 6.3 * t) * t / d - 0.7 * (t / d) ** 2) / 12)
+    y = saw(f) + 0.3 * square(f * 1.004) + noise(d, seed) * 0.5 * (0.4 + 0.6 * np.abs(np.sin(TAU * 11 * t)))
+    y = lp(y + 1.4 * reson(y, 450, 4) + reson(y, 1300, 5), 3200)
+    return fade(y * np.minimum(1, t / 0.08), 0.005, 0.18) * 0.18
+
+
+def jingle_motif(step=0, vel=1.0):
+    """The boot-up chime of the chapter cards (≈2.2 s). `step` = semitones up. Stereo."""
+    k = 2 ** (step / 12); it = []
+    for i, (t, m) in enumerate([(0.0, 72), (0.13, 76), (0.26, 79), (0.39, 83), (0.62, 84)]):
+        it.append((t, fm_bell(midi(m) * k, 1.5 if i == 4 else 0.7, ratio=2.0, index=1.2, t60=1.4 if i == 4 else 0.55), 0.8, (i - 2) * 0.2))
+    for m in (48, 60, 64, 67):
+        it.append((0.62, _tone(midi(m) * k, 1.55, 0.55, (1, 0.3, 0.12), att=0.02), 0.16, 0.0))
+    it.append((0.66, sparkle(0.5, 0.6, seed=7), 0.35))
+    return _seq(it) * vel
+
+
+# ── new UI / AI ──
+def _click(o, s): return stack(_noiz(0.02, 2000, 8000, 0.003, s), 0.5 * _tone(1900, 0.03, 0.006))
+def _tap(o, s): return stack(_noiz(0.04, 500, 3000, 0.007, s), 0.6 * _tone(320, 0.06, 0.012))
+
+
+def _button(o, s):
+    bloop = _tone(_glide(260, 560, 0.2, 0.5), 0.2, 0.07, (1, 0.35, 0.1), att=0.006)
+    it = [(0.0, bloop, 1.0), (0.0, _click(o, s), 0.3)]
+    for i, m in enumerate((88, 92, 95, 100)):
+        it.append((0.09 + 0.05 * i, glock(midi(m), 0.6), 0.55, (-0.5, 0.3, -0.2, 0.5)[i]))
+    return _seq(it)
+
+
+def _notify(o, s): return chime(('A5', 'E6'), gap=0.11, t60=0.5)
+def _error(o, s): return _seq([(0.0, _tone(392, 0.14, 0.2, (1, 0, 0.4)), 1.0), (0.15, _tone(277, 0.26, 0.18, (1, 0, 0.4)), 1.0)])
+def _type_on(o, s):
+    d = o.get('dur', 0.6); r = rng(s)
+    return _seq([(i / 22 + r.uniform(0, 0.008), _tone(r.uniform(1500, 2600), 0.025, 0.005), r.uniform(0.5, 1)) for i in range(max(2, int(d * 22)))])
+
+
+def _bubble_pop(o, s): return stack(pop(640), 0.4 * _tone(_glide(500, 1400, 0.07), 0.07, 0.03))
+
+
+def _bot(o, s, happy=False):
+    r = rng(s); it = []; t = 0.0
+    notes = [79, 83, 86, 91] if happy else list(r.choice([72, 76, 79, 81, 84, 86], int(r.integers(2, 5))))
+    for m in notes:
+        d = 0.09 if happy else r.uniform(0.07, 0.13)
+        f = _glide(midi(m) * (0.94 if happy else r.uniform(0.85, 1.18)), midi(m), d, 0.4)
+        mod = np.sin(TAU * np.cumsum(f * 2) / SR)
+        y = fade(np.sin(TAU * np.cumsum(f) / SR + 0.9 * mod) * bell(d, 0.3, 0.7), 0.004, 0.01)
+        it.append((t, y, 1.0)); t += d + 0.025
+    if happy:
+        it.append((t - 0.03, glock(midi(98), 0.5), 0.8))
+    return _seq(it)
+
+
+def _glitch(o, s):
+    r = rng(s); d = o.get('dur', 0.35); it = []; t = 0.0
+    while t < d:
+        L = r.uniform(0.012, 0.05)
+        y = square(r.uniform(120, 2400), L) * 0.5 if r.random() < 0.6 else noise(L, int(r.integers(1e6))) * 0.3
+        it.append((t, fade(np.round(y * 6) / 6, 0.001, 0.002), r.uniform(0.4, 1), r.uniform(-0.6, 0.6))); t += L + r.uniform(0, 0.015)
+    return _seq(it)
+
+
+def _jingle(o, s): return jingle_motif()
+
+
+def _rewind(o, s):
+    d = o.get('dur', 1.2); t = tt(d); u = t / d
+    f = (500 + 1700 * u) * (1 + 0.35 * np.sin(TAU * np.cumsum(9 + 14 * u) / SR))
+    y = 0.35 * saw(f) + varfilt(noise(d, s), f * 2, 2.0, 'bp')
+    return fade(lp(y, 6500) * (0.6 + 0.4 * np.sin(TAU * 27 * t)), 0.03, 0.08)
+
+
+def _shutter(o, s): return _seq([(0.0, _noiz(0.03, 1500, 9000, 0.006, s), 1.0), (0.085, _noiz(0.05, 700, 5000, 0.012, s + 1), 0.8)])
+def _stamp(o, s): return _seq([(0.0, thud(f=110, seed=s), 1.0), (0.0, _noiz(0.06, 900, 6000, 0.012, s), 0.7)])
+
+
+def _zap(o, s):
+    f = _glide(2600, 140, 0.28, 0.5)
+    return fade(lp(saw(f) * 0.5 + np.sin(TAU * np.cumsum(f * 1.5) / SR), 7000) * np.exp(-tt(0.28) / 0.11), 0.002, 0.03)
+
+
+def _beep(o, s): return _tone(1320, o.get('dur', 0.13), 1.0, (1, 0.15), att=0.004)
+
+
+# ── world ──
+def _honk(o, s):
+    y = lp(square(370, 0.16) + square(466, 0.16), 2600)
+    return _seq([(0.0, fade(y, 0.01, 0.03), 1.0), (0.22, fade(y, 0.01, 0.05), 1.0)])
+
+
+def _car_pass(o, s):
+    d = o.get('dur', 1.8); u = np.linspace(0, 1, n_(d))
+    f = np.where(u < 0.5, 150.0, 118.0); f = np.convolve(f, np.ones(9600) / 9600, mode='same'); f[:4800] = 150; f[-4800:] = 118
+    y = lp(saw(f), 700) * 0.5 + lp(noise(d, s), 1400) * 0.8
+    return autopan(fade(y * bell(d, 0.5, 2.5), 0.02, 0.05), -0.9, 0.9)
+
+
+def _engine(o, s):
+    d = o.get('dur', 2.5); r = rng(s); it = []; t = 0.0
+    while t < d:
+        g = r.uniform(0.6, 1.0) if r.random() > 0.1 else 0.15
+        it.append((t, stack(_tone(r.uniform(68, 82), 0.09, 0.03, (1, 0.7, 0.5, 0.3)), _noiz(0.07, 150, 1500, 0.018, int(r.integers(1e6)))), g))
+        t += r.uniform(0.075, 0.1) if r.random() > 0.08 else 0.2
+    return _seq(it)
+
+
+def _drone(o, s):
+    d = o.get('dur', 3.0); t = tt(d); w = 1 + 0.02 * np.sin(TAU * 1.7 * t)
+    y = saw(182 * w) + saw(191 * w, ph=0.3) + saw(367 * w, ph=0.6) * 0.5
+    y = lp(y, 2200) * (0.75 + 0.25 * np.sin(TAU * 46 * t)) + bp(noise(d, s), 2000, 6000) * 0.25
+    return fade(y, min(0.3, d / 3), min(0.4, d / 3))
+
+
+def _ambient(y, d): return fade(y, min(0.6, d / 3), min(0.8, d / 3))
+
+
+def _rain(o, s):
+    d = o.get('dur', 4.0); r = rng(s); n = n_(d)
+    y = np.stack([bp(noise(d, s + c), 900, 9000) * 0.35 for c in (0, 1)], axis=1)
+    for c in (0, 1):
+        imp = np.zeros(n); k = int(d * 90); imp[r.integers(0, n, k)] = r.uniform(0.5, 3, k)
+        y[:, c] += reson(imp, 2600 + 500 * c, 4) * 3
+    return _ambient(y, d)
+
+
+def _wind(o, s):
+    d = o.get('dur', 4.0); n = n_(d); r = rng(s); out = []
+    for c in (0, 1):
+        pts = r.uniform(250, 800, int(d) + 2)
+        fc = np.interp(np.arange(n) / SR, np.arange(len(pts)), pts)
+        out.append(varfilt(noise(d, s + c), fc, 2.2, 'bp') * (fc / 500))
+    return _ambient(np.stack(out, axis=1), d)
+
+
+def _fire(o, s):
+    d = o.get('dur', 4.0); r = rng(s); n = n_(d)
+    imp = np.zeros(n); k = int(d * 18); imp[r.integers(0, n, k)] = r.uniform(0.2, 1, k) ** 2 * 5
+    return _ambient(lp(noise(d, s), 350) * 0.5 + bp(imp, 900, 7000), d)
+
+
+def _door(o, s): return _seq([(0.0, _noiz(0.05, 1500, 6000, 0.008, s), 0.4), (0.06, _creak(dict(dur=0.45), s), 0.35), (0.08, swish(0.4, seed=s), 0.6)])
+def _door_close(o, s): return _seq([(0.0, swish(0.18, seed=s), 0.4), (0.15, thud(f=95, seed=s), 1.0), (0.17, _noiz(0.04, 1200, 6000, 0.006, s), 0.5)])
+
+
+def _creak(o, s):
+    d = o.get('dur', 0.8); u = np.linspace(0, 1, n_(d)); r = rng(s)
+    f = 70 + 60 * np.sin(u * math.pi * 1.3) + np.interp(u, np.linspace(0, 1, 12), r.uniform(-12, 12, 12))
+    src = square(f, pw=0.08)
+    return fade((reson(src, 900, 14) + reson(src, 1750, 18)) * bell(d, 0.45, 0.8), 0.02, 0.05)
+
+
+def _splash(o, s):
+    r = rng(s); it = [(0.0, _noiz(0.7, 300, 7000, 0.14, s, att=0.008), 1.0)]
+    for _ in range(14):
+        f = r.uniform(400, 1500); it.append((r.uniform(0.08, 0.6), _tone(_glide(f, f * 1.8, 0.05), 0.05, 0.02), r.uniform(0.1, 0.35), r.uniform(-0.6, 0.6)))
+    return _seq(it)
+
+
+def _paper(o, s): return stack(rustle(0.3, seed=s), _noiz(0.25, 1500, 7000, 0.09, s, att=0.03) * 0.5)
+
+
+def _printer(o, s):
+    d = o.get('dur', 2.0); it = []; r = rng(s); t = 0.0
+    while t < d - 0.2:
+        L = r.uniform(0.16, 0.3); f = r.choice([520, 610, 700])
+        y = lp(square(f, L), 3000) * (0.5 + 0.5 * square(62, L)) * 0.5 + _noiz(L, 1200, 5000, 1.0, int(r.integers(1e6)))
+        it.append((t, fade(y, 0.01, 0.02), 1.0)); t += L + 0.07
+    return _seq(it or [(0.0, _click(o, s), 1.0)])
+
+
+def _coin(o, s): return _seq([(0.0, _tone(988, 0.08, 0.3, (1, 0.2, 0.2)), 0.8), (0.07, _tone(1319, 0.45, 0.14, (1, 0.2, 0.2)), 1.0)])
+def _cash(o, s): return _seq([(0.0, _noiz(0.12, 700, 6000, 0.035, s), 0.8), (0.11, glock(midi(96), 0.9), 1.0), (0.13, glock(midi(100), 0.9), 0.8), (0.1, chain(0.2, seed=s, count=8), 0.7)])
+def _tick(o, s): return woodblock(2100, 1.0, 0.07)
+
+
+def _alarm_bell(o, s):
+    d = o.get('dur', 1.2)
+    return _seq([(i / 19, _ping(2150 if i % 2 else 2320, 0.035, s + i), 1.0) for i in range(max(3, int(d * 19)))])
+
+
+def _snip(o, s): return _seq([(0.0, _noiz(0.03, 3000, 11000, 0.008, s), 0.7), (0.07, _noiz(0.02, 2500, 10000, 0.004, s + 1), 1.0), (0.07, _ping(3900, 0.01, s), 0.3)])
+def _bonk(o, s): return stack(woodblock(420, 1.0, 0.2), _tone(_glide(300, 190, 0.2), 0.2, 0.06, (1, 0.4)))
+
+
+def _wobble(o, s):
+    d = o.get('dur', 0.8); t = tt(d)
+    return fade(_tone(260 * 2 ** (0.35 * np.sin(TAU * 7 * t)), d, d / 2.5, (1, 0.3)), 0.01, 0.05)
+
+
+def _tennis(o, s): return stack(_tone(_glide(950, 620, 0.09), 0.09, 0.025), _noiz(0.02, 800, 5000, 0.004, s))
+
+
+def _whistle_ref(o, s):
+    d = o.get('dur', 0.55); t = tt(d)
+    f = 2900 + 140 * np.sign(np.sin(TAU * 34 * t))
+    return fade(_tone(f, d, 10.0, (1, 0.1)) + bp(noise(d, s), 2500, 4500) * 0.3, 0.015, 0.04)
+
+
+def _heartbeat(o, s): return _seq([(0.0, thud(f=65, seed=s), 1.0), (0.24, thud(f=55, seed=s + 1), 0.7)], tail=0.25)
+
+
+# ── crowd / creature ──
+_AH = [(750, 5, 1.0), (1200, 7, 0.6), (2600, 9, 0.25)]
+_OH = [(500, 5, 1.0), (900, 7, 0.6), (2400, 9, 0.15)]
+
+
+def _claps(d, rate, s, swell):
+    r = rng(s); it = []
+    for i in range(int(d * rate)):
+        t = r.uniform(0, d - 0.06); u = t / d
+        g = min(1.0, u / swell, (1 - u) / 0.45)
+        lo = r.uniform(700, 1400)
+        it.append((t, _noiz(0.05, lo, lo * 3.2, 0.009, int(r.integers(1e6))), g * r.uniform(0.3, 1), r.uniform(-0.8, 0.8)))
+    return _seq(it)
+
+
+def _applause(o, s): return _claps(o.get('dur', 2.2), 110, s, 0.12)
+
+
+def _crowd_cheer(o, s):
+    d = o.get('dur', 2.0); r = rng(s); it = [(0.0, _claps(d, 45, s + 5, 0.1), 0.5)]
+    for i in range(14):
+        f0 = r.uniform(180, 420); L = d * r.uniform(0.6, 0.95)
+        f = _glide(f0, f0 * r.uniform(1.2, 1.6), L, 0.35)
+        it.append((r.uniform(0, d - L), _voice(f, L, _AH, seed=s + i, breath=0.12, vib=r.uniform(4, 7)), 0.35, r.uniform(-0.8, 0.8)))
+    return _seq(it)
+
+
+def _crowd_gasp(o, s):
+    r = rng(s); it = []
+    for i in range(10):
+        f0 = r.uniform(170, 360); L = r.uniform(0.4, 0.6)
+        it.append((r.uniform(0, 0.07), _voice(_glide(f0, f0 * 1.45, L, 0.5), L, _OH, seed=s + i, breath=0.45, amp=bell(L, 0.55, 1.5)), 0.4, r.uniform(-0.8, 0.8)))
+    return _seq(it)
+
+
+def _bark(o, s):
+    L = 0.15
+    y = _voice(_glide(520, 260, L, 0.6), L, [(700, 4, 1.0), (1500, 6, 0.7)], seed=s, breath=0.25, amp=bell(L, 0.2, 1.0))
+    return _seq([(0.0, y, 1.0), (0.21, y, 0.8)])
+
+
+def _meow(o, s):
+    L = 0.65; f = curve([(0, 480), (0.22, 720), (L, 430)], L)
+    a = _voice(f, L, [(500, 5, 1.0), (2300, 8, 0.45)], seed=s)
+    b = _voice(f, L, [(900, 5, 1.0), (1500, 7, 0.7)], seed=s)
+    u = np.linspace(0, 1, len(a))
+    return a * (1 - np.sin(u * math.pi)) + b * np.sin(u * math.pi)
+
+
+def _crunch(o, s):
+    r = rng(s)
+    return _seq([(t, _noiz(0.035, 500, 7000, 0.008, int(r.integers(1e6))), r.uniform(0.4, 1)) for t in (0.0, 0.018, 0.04, 0.085, 0.11, 0.17)])
+
+
+def _slurp(o, s):
+    d = o.get('dur', 0.7); u = np.linspace(0, 1, n_(d))
+    y = varfilt(noise(d, s), 500 + 2200 * u ** 1.5, 4.0, 'bp') * (0.55 + 0.45 * np.sin(TAU * np.cumsum(22 + 20 * u) / SR))
+    return fade(y * bell(d, 0.75, 0.8), 0.02, 0.03)
+
+
+def _gulp(o, s): return _seq([(0.0, _tone(_glide(330, 130, 0.12), 0.12, 0.06), 1.0), (0.13, _tone(_glide(150, 420, 0.1), 0.1, 0.035), 0.8), (0.0, _noiz(0.04, 300, 1500, 0.01, s), 0.3)])
+
+
+# ── musical gags ──
+def _drumroll(o, s):
+    d = o.get('dur', 1.6); r = rng(s); it = []; t = 0.0
+    while t < d:
+        it.append((t, _noiz(0.07, 900, 8000, 0.022, int(r.integers(1e6))) + 0.3 * _tone(190, 0.07, 0.02), (0.3 + 0.7 * (t / d) ** 2) * r.uniform(0.8, 1)))
+        t += 1 / 27
+    it.append((d, cymbal(0.9), 3.0)); it.append((d, kick(1.0), 0.8))
+    return _seq(it)
+
+
+def _rimshot(o, s): return _seq([(0.0, tom(150), 1.0, -0.2), (0.16, tom(105), 1.0, 0.2), (0.45, kick(1.0), 0.8), (0.45, cymbal(1.0), 3.5)])
+
+
+def _sad_trombone(o, s):
+    it = []; t = 0.0
+    for i, (m, L) in enumerate([(55, 0.4), (54, 0.4), (53, 0.4), (52, 1.1)]):
+        tl = tt(L)
+        f = midi(m) * 2 ** (((0.35 * np.sin(TAU * 6 * tl) * (i == 3)) - 0.3 * np.exp(-tl / 0.05)) / 12)
+        wah = 500 + 1300 * np.sin(np.pi * np.clip(tl / (L * 0.8), 0, 1)) ** 2
+        y = varfilt(saw(f) + 0.5 * square(f), wah, 1.6, 'lp')
+        it.append((t, fade(y, 0.03, 0.08) * 0.4, 1.0)); t += L + 0.04
+    return _seq(it)
+
+
+def _fanfare(o, s):
+    it = [(t, _brass(m, L, 3200), 0.7, p) for t, m, L, p in [(0, 67, 0.14, 0), (0.16, 67, 0.14, 0), (0.32, 67, 0.14, 0), (0.48, 72, 0.9, -0.3), (0.48, 76, 0.9, 0.3), (0.48, 79, 0.9, 0), (0.48, 60, 0.9, 0)]]
+    return _seq(it + [(0.48, cymbal(1.2), 1.5), (0.48, timpani('C3'), 0.8)])
+
+
+def _harp(o, s):
+    sc = [0, 2, 4, 7, 9]
+    notes = [60 + 12 * o2 + n for o2 in range(3) for n in sc]
+    return _seq([(i * 0.055, fade(pluck_(midi(m), 1.1, s + i), 0.001, 0.3), 0.7, -0.6 + 1.2 * i / len(notes)) for i, m in enumerate(notes)])
+
+
+def pluck_(f, d, seed):
+    return pluck(f, d, t60=1.2, damp=0.12, bright=0.55, pick=0.4, seed=seed)
+
+
+def _timpani(o, s): return timpani('D2', 1.0, 1.8)
+
+
+def _gong(o, s):
+    d = 3.0; t = tt(d)
+    y = sum(a * np.sin(TAU * 92 * r * t + r) * np.exp(-t / tau) * (1 + 0.2 * np.sin(TAU * r * 1.7 * t)) for r, a, tau in [(1, 1, 1.2), (1.48, 0.7, 1.0), (2.11, 0.6, 0.8), (2.74, 0.45, 0.6), (3.9, 0.3, 0.4), (5.3, 0.2, 0.25)])
+    return fade(stack(y, _noiz(d, 200, 2500, 0.4, s, att=0.05) * 0.5), 0.004, 0.4)
+
+
+def _magic(o, s): return sparkle(o.get('dur', 0.9), 1.0, seed=s)
+def _sour_note(o, s): return _cello(50, o.get('dur', 1.2), 0.3, s)
+def _band_sour(o, s):
+    d = o.get('dur', 1.3)
+    return _seq([(0.02 * i, _brass(m, d, 2000) if i % 2 else _cello(m, d, 0.0, s + i), 0.8, -0.6 + 0.3 * i) for i, m in enumerate([48, 55.4, 60.7, 63.5, 69.6])])
+
+
+def _party(o, s):
+    L = 0.6; f = curve([(0, 300), (0.08, 470), (L, 455)], L)
+    y = lp(square(f, pw=0.3), 3500) * (0.7 + 0.3 * np.sin(TAU * 31 * tt(L)))
+    return _seq([(0.0, fade(y, 0.02, 0.05), 1.0), (0.0, _noiz(0.3, 2000, 8000, 0.15, s, att=0.05), 0.25)])
+
+
+def _balloon(o, s):
+    d = o.get('dur', 1.2); u = np.linspace(0, 1, n_(d))
+    f = (520 - 340 * u) * (1 + 0.12 * np.sin(TAU * np.cumsum(13 - 7 * u) / SR))
+    y = lp(square(f, pw=0.2), 2800) + bp(noise(d, s), 800, 4000) * 0.4
+    return fade(y * (1 - u) ** 0.5, 0.02, 0.08)
+
+
+def _confetti(o, s):
+    r = rng(s)
+    it = [(0.0, _noiz(0.12, 300, 6000, 0.03, s), 1.0)]
+    it += [(r.uniform(0.05, 1.0), _noiz(0.02, 3000, 10000, 0.004, int(r.integers(1e6))), r.uniform(0.08, 0.35), r.uniform(-0.9, 0.9)) for _ in range(45)]
+    return _seq(it)
+
+
+# name: (generator, peak dBFS, reverb send)
+_TABLE = {
+    'whoosh': (lambda o, s: whoosh(o.get('dur', 0.4), seed=s), -17, .10), 'swish': (lambda o, s: swish(o.get('dur', 0.3), seed=s), -23, .08),
+    'pop': (lambda o, s: pop(), -17, .12), 'blip': (lambda o, s: blip('C6'), -20, .2), 'chime': (lambda o, s: chime(), -19, .3),
+    'ding': (lambda o, s: ding(), -19, .35), 'success': (lambda o, s: success(), -17, .35), 'buzz': (lambda o, s: buzz(), -18, .08),
+    'typing': (lambda o, s: typing(o.get('dur', 0.8), seed=s), -23, .06), 'boing': (lambda o, s: boing(230), -19, .1),
+    'slide': (lambda o, s: slide(d=o.get('dur', 0.5)), -19, .15), 'squeak': (lambda o, s: squeak(), -22, .08),
+    'thud': (lambda o, s: thud(seed=s), -13, .15), 'pat': (lambda o, s: pat(seed=s), -20, .08), 'cork': (lambda o, s: cork(), -15, .12),
+    'footstep': (lambda o, s: footstep(seed=s), -21, .1), 'snore': (lambda o, s: snore(seed=s), -20, .1),
+    'cricket': (lambda o, s: cricket(o.get('dur', 0.9), seed=s), -27, .4), 'birds': (lambda o, s: birds(o.get('dur', 4.0), seed=s), -27, .4),
+    'servo': (lambda o, s: servo(o.get('dur', 1.0), seed=s), -24, .08), 'steam': (lambda o, s: steam(o.get('dur', 0.5), seed=s), -24, .1),
+    'hum': (lambda o, s: hum(o.get('dur', 2.0)), -27, .05), 'scrape': (lambda o, s: scrape(o.get('dur', 0.5), seed=s), -20, .1),
+    'clink': (lambda o, s: clink(), -19, .2), 'chain': (lambda o, s: chain(o.get('dur', 0.3), seed=s), -18, .15),
+    'clunk': (lambda o, s: clunk(seed=s), -11, .22), 'rustle': (lambda o, s: rustle(o.get('dur', 0.25), seed=s), -23, .08),
+    'scribble': (lambda o, s: scribble(o.get('dur', 0.35), seed=s), -27, .08), 'riser': (lambda o, s: riser(o.get('dur', 1.5), seed=s), -19, .25),
+    'impact': (lambda o, s: impact(seed=s), -11, .25), 'sparkle': (lambda o, s: sparkle(seed=s), -21, .35),
+    'record_scratch': (lambda o, s: record_scratch(seed=s), -15, .08),
+    'click': (_click, -21, .05), 'tap': (_tap, -20, .06), 'button': (_button, -14, .3), 'notify': (_notify, -19, .3), 'error': (_error, -18, .12),
+    'type_on': (_type_on, -26, .05), 'bubble_pop': (_bubble_pop, -18, .15), 'bot_talk': (_bot, -21, .18),
+    'bot_happy': (lambda o, s: _bot(o, s, True), -19, .25), 'glitch': (_glitch, -20, .08), 'jingle': (_jingle, -14, .3),
+    'rewind': (_rewind, -19, .12), 'shutter': (_shutter, -18, .08), 'stamp': (_stamp, -13, .15), 'zap': (_zap, -19, .2), 'beep': (_beep, -22, .1),
+    'honk': (_honk, -18, .15), 'car_pass': (_car_pass, -19, .12), 'engine': (_engine, -21, .08), 'drone': (_drone, -24, .08),
+    'rain': (_rain, -25, .15), 'wind': (_wind, -25, .2), 'fire': (_fire, -22, .1), 'door_open': (_door, -20, .2), 'door_close': (_door_close, -15, .2),
+    'creak': (_creak, -22, .15), 'splash': (_splash, -16, .2), 'paper': (_paper, -22, .08), 'printer': (_printer, -24, .08),
+    'coin': (_coin, -19, .25), 'cash': (_cash, -17, .25), 'tick': (_tick, -22, .15), 'alarm_bell': (_alarm_bell, -19, .15), 'snip': (_snip, -20, .08),
+    'bonk': (_bonk, -16, .15), 'wobble': (_wobble, -20, .12), 'tennis': (_tennis, -18, .2), 'whistle_ref': (_whistle_ref, -20, .2),
+    'heartbeat': (_heartbeat, -16, .08),
+    'crowd_cheer': (_crowd_cheer, -17, .35), 'applause': (_applause, -19, .3), 'crowd_gasp': (_crowd_gasp, -19, .3), 'bark': (_bark, -19, .2),
+    'meow': (_meow, -20, .2), 'crunch': (_crunch, -18, .08), 'slurp': (_slurp, -21, .1), 'gulp': (_gulp, -19, .08),
+    'drumroll': (_drumroll, -15, .25), 'rimshot': (_rimshot, -14, .25), 'sad_trombone': (_sad_trombone, -16, .25), 'fanfare': (_fanfare, -15, .3),
+    'harp': (_harp, -19, .4), 'timpani': (_timpani, -13, .3), 'gong': (_gong, -15, .35), 'magic': (_magic, -21, .4),
+    'sour_note': (_sour_note, -18, .25), 'band_sour': (_band_sour, -16, .25), 'party_horn': (_party, -19, .2), 'balloon': (_balloon, -20, .15),
+    'confetti': (_confetti, -20, .25),
+}
+_GAP = {'tick': 0.5, 'heartbeat': 0.85, 'footstep': 0.34, 'tennis': 0.75, 'pop': 0.12, 'blip': 0.12, 'coin': 0.16, 'snore': 1.6, 'bark': 0.6}
+_LOOPS = {'typing', 'type_on', 'birds', 'cricket', 'servo', 'steam', 'hum', 'engine', 'drone', 'rain', 'wind', 'fire', 'printer', 'rewind'}
+CONTROL = ('music_stop', 'music_resume', 'music_duck')
+SEND = {k: v[2] for k, v in _TABLE.items()}
+
+
+def _make(name):
+    gen, peak, _ = _TABLE[name]
+
+    def fn(opts=None, seed=0):
+        o = dict(opts or {}); seed = int(seed) % (2 ** 31)
+        y = np.asarray(gen(o, seed), dtype=float)
+        y = y * (db(peak) / (np.max(np.abs(y)) + 1e-12))
+        semis = float(o.get('pitch', 0) or 0)
+        if semis:
+            idx = np.arange(0, len(y) - 1, 2 ** (semis / 12))
+            y = np.interp(idx, np.arange(len(y)), y) if y.ndim == 1 else np.stack([np.interp(idx, np.arange(len(y)), y[:, c]) for c in (0, 1)], axis=1)
+        count = max(1, min(64, int(o.get('n', 1) or 1)))
+        if count > 1:
+            gap = _GAP.get(name, len(y) / SR * 0.9)
+            y = _seq([(i * gap, y, 1.0) for i in range(count)]) if y.ndim == 2 else stack(*[np.concatenate([np.zeros(int(i * gap * SR)), y]) for i in range(count)])
+        p = float(o.get('pan', 0) or 0)
+        if y.ndim == 1:
+            y = pan(y, p)
+        elif p:
+            y = y * np.array([min(1.0, 1 - p), min(1.0, 1 + p)])
+        return y * db(float(o.get('gain', 0) or 0))
+    return fn
+
+
+SFX = {name: _make(name) for name in _TABLE}

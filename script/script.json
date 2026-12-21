@@ -4,8 +4,8 @@
   "lead": 0.6,
   "sections": [
     { "id": 1, "title": "The Hook", "sting": null, "beats": [
-      { "id": "1.1", "gap": 0.55, "reuse": "assets/narration/test20", "text": "Imagine you wake up tomorrow morning... and something feels off. Your alarm didn't go off. Your bed woke you up, gently, at the scientifically perfect moment. Your coffee's already made. Your emails are already answered. And your fridge... has put you on a diet." },
-      { "id": "1.2", "gap": 0.7, "text": "You didn't ask for any of this. But... you didn't exactly say no, either." },
+      { "id": "1.1", "gap": 1.56, "reuse": "assets/narration/test20", "text": "Imagine you wake up tomorrow morning... and something feels off. Your alarm didn't go off. Your bed woke you up, gently, at the scientifically perfect moment. Your coffee's already made. Your emails are already answered. And your fridge... has put you on a diet." },
+      { "id": "1.2", "gap": 1.1, "text": "You didn't ask for any of this. But... you didn't exactly say no, either." },
       { "id": "1.3", "gap": 0.6, "text": "So what actually happens when AI takes over the world? Not the movie version, with the red-eyed robots and the lasers. The realistic version. The one where the takeover is polite, convenient... and comes with free shipping." },
       { "id": "1.4", "gap": 0.9, "text": "Quick disclaimer: none of this has happened. It's a thought experiment, not a prediction. But stay until the end, because the scariest thing in this story... isn't the AI." }
     ] },

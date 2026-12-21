@@ -442,3 +442,4 @@ export const shots = [
     },
   },
 ];
+export { aiScreen, plant, bedroom, kitchen, steam, screenFace };
