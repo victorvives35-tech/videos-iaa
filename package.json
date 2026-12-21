@@ -1,0 +1,10 @@
+{
+  "name": "ai-takes-over-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Procedurally animated 3D explainer: What Happens When AI Takes Over the World?",
+  "type": "module",
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}
