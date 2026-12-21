@@ -1,4 +1,13 @@
 // SECTION 1 · THE HOOK (beats 1.1 – 1.4)
+//
+// Exports for the finale (section 8 re-stages the first morning):
+//   opening                 { A_wake, B_alarm, C_bed, D_coffee, E_email, F_fridge } – the shots of beat 1.1 as { start, end, build(S), update(S, t, R) }.
+//                           Replay one (also backwards) inside your own shot:  build: (S) => opening.C_bed.build(S),
+//                           update: (S, t, R) => opening.C_bed.update(S, tLocal, R)   with tLocal from 0 to end − start (run it from high to low to rewind)
+//   bedroom(S), kitchen(S)  the exact sets of the opening (they return handles such as R.hero, R.fridge, R.fscreen, R.lock, R.mug, R.broc … see test20.js)
+//   kitchenAfterF(S)        the kitchen with the padlocked fridge, toast and broccoli, as the opening leaves it
+//   screenFace(scr, t, { text, wink, glow, size })   draws the smiley (and text) on one of those sets' screens · steam(R, t, on)
+//   eyesBuild(S), eyesFrame(S, t, R, { off, push, reflect, flicker, pose })   the dark close-up with the smiley reflected in Mango's eyes
 import { mesh, geo, toon, group, kf, tw, clamp, lerp, ease, bump, pop, wobble, canvasTex, glow, W, H } from '../engine/core.js';
 import { drawAIFace } from '../engine/overlay.js';
 import { at, bs, section } from '../engine/timeline.js';
@@ -9,7 +18,7 @@ import * as city from '../engine/city.js';
 import * as props from '../engine/props.js';
 import * as ui from '../engine/ui.js';
 import { cyc, voidStage } from '../engine/stages.js';
-import { shots as T20, kitchen, steam, screenFace } from './test20.js';
+import { shots as T20, kitchen, bedroom, steam, screenFace } from './test20.js';
 
 const PI = Math.PI, MINT = '#63f5e1';
 
@@ -286,6 +295,24 @@ const drawWhatIf = (c, w, hh) => { const cx = w * 0.5, cy = hh * 0.4, r = hh * 0
   c.restore(); drawAIFace(c, cx, cy, r * 1.05, { color: '#eafffb' });
   c.fillStyle = '#2a2d45'; c.font = `900 ${hh * 0.2}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('what if…?', cx, hh * 0.9); };
 
+/** The dark close-up that ends the hook (re-used in 8.4). build: eyesBuild(S) → R; every frame: eyesFrame(S, t, R, o).
+ *  o: { off: 0..1 (the mint light and the reflection are gone), push: 0..1 (camera push-in), reflect: 0..1 (opacity of the smiley in his eyes),
+ *       flicker: bool, pose(h): set mood / eyes / sweat between reset() and apply() } */
+export function eyesBuild(S) { const R = { hero: cast('mango') }; S.scene.add(R.hero.root);
+  mesh(geo.plane(40, 40), toon(0x0a0d1c, { rim: 0 }), { parent: S.scene, rot: [-PI / 2, 0, 0], cast: false }); mesh(geo.plane(40, 20), toon(0x070a18, { rim: 0, flat: 1 }), { parent: S.scene, pos: [0, 5, -4], cast: false }); return R; }
+export function eyesFrame(S, t, R, o = {}) {
+  const h = R.hero, off = o.off ?? 0, push = o.push ?? 0;
+  S.stage.look({ skyTop: 0x060814, skyBottom: 0x0c1230, lightCol: mix(0xbff5ea, 0x9a8f98, off), shadeCol: mix(0x16264a, 0x15131f, off), skyCol: mix(0x2a6a7a, 0x2a2838, off), groundCol: 0x0a0d1c, rimCol: mix(0x63f5e1, 0x4a4660, off), rim: 0.9 - 0.5 * off, fogNear: 60, fogFar: 120 });
+  S.stage.light([0.05, 0.1, 1], [0, 1, 0], 2.5);
+  h.reset(t).idle(t, 0.3); if (o.pose) o.pose(h); h.apply();
+  const hc = h.headWorld(0, 0.04, 0);
+  S.stage.cam([0.08, hc.y + 0.02, hc.z + 2.55 - 0.45 * push], [0, hc.y + 0.01, hc.z], 24);
+  const a = (1 - off) * (o.reflect ?? 1) * (o.flicker ? 0.8 + 0.2 * Math.sin(t * 45) : 1);              // the smiley, reflected in both eyes — until it isn't
+  if (a > 0.01) for (const sd of [-1, 1]) { const e = S.stage.project(h.headWorld(sd * 0.158, 0.035, 0.4)), q = S.stage.project(h.headWorld(sd * 0.158 + 0.15, 0.035, 0.4)), r = Math.abs(q[0] - e[0]);
+    S.ov.add((c) => { c.save(); c.globalAlpha = a; drawAIFace(c, e[0], e[1], r * 0.6, { blink: bump(t, 1.4, 0.16) }); c.restore(); }); }
+  S.ov.add((c) => { const g = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95); g.addColorStop(0, 'rgba(4,5,14,0)'); g.addColorStop(1, 'rgba(4,5,14,0.85)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+}
+
 const s14 = [
   { id: '1.4a', start: T14a, build: delivery,
     update(S, t, R) {
@@ -341,25 +368,13 @@ const s14 = [
     sfx: [[0, 'swish'], [0.2, 'pop'], [G.end - 0.3, 'pop', { pitch: 4 }], [G.end - 0.2, 'sparkle', { gain: -8 }]],
     doc: { visual: 'Black stage, one spotlight. A glowing mint progress bar – this very video – runs across the floor: the knob is barely past the start (“you are here”); far away on the right a little golden flag marks “the end”. Mango points at it.', acting: 'Determined point, then a sly sideways smile.',
       camera: 'Wide, slow push-in.', env: 'Darkness; only the spotlight, the bar and the flag.', audio: 'Two pops and a sparkle; the music drops to a low drone.', transition: 'Cut to an extreme close-up on “because”.' } },
-  { id: '1.4d', start: T14d, end: END1,
-    build(S) { const R = { hero: cast('mango') }; S.scene.add(R.hero.root);
-      mesh(geo.plane(40, 40), toon(0x0a0d1c, { rim: 0 }), { parent: S.scene, rot: [-PI / 2, 0, 0], cast: false }); mesh(geo.plane(40, 20), toon(0x070a18, { rim: 0, flat: 1 }), { parent: S.scene, pos: [0, 5, -4], cast: false }); return R; },
+  { id: '1.4d', start: T14d, end: END1, build: eyesBuild,
     update(S, t, R) {
-      const h = R.hero, off = tw(t, Z.isnt + 0.05, Z.isnt + 0.3, 0, 1), push = tw(t, 0, S.dur, 0, 1, ease.inOut);
-      S.stage.look({ skyTop: 0x060814, skyBottom: 0x0c1230, lightCol: mix(0xbff5ea, 0x9a8f98, off), shadeCol: mix(0x16264a, 0x15131f, off), skyCol: mix(0x2a6a7a, 0x2a2838, off), groundCol: 0x0a0d1c, rimCol: mix(0x63f5e1, 0x4a4660, off), rim: 0.9 - 0.5 * off, fogNear: 60, fogFar: 120 });
-      S.stage.light([0.05, 0.1, 1], [0, 1, 0], 2.5);
-      h.reset(t).idle(t, 0.3);
-      h.mood([[0, 'worried'], [Z.isnt + 0.15, 'surprise'], [Z.ai + 0.55, 'awkward']], t, 0.25);
-      h.p.lookX = kf(t, [[0, 0], [Z.ai + 0.5, 0], [Z.ai + 0.62, -0.55], [Z.ai + 1.0, -0.55], [Z.ai + 1.15, 0]]);
-      h.p.lookY = kf(t, [[0, 0.05], [Z.ai + 0.5, 0.05], [Z.ai + 0.62, -0.45], [Z.ai + 1.0, -0.45], [Z.ai + 1.15, 0]]);
-      h.p.sweat = clamp((t - Z.ai - 0.3) / 0.4);
-      h.apply();
-      const hc = h.headWorld(0, 0.04, 0);
-      S.stage.cam([0.08, hc.y + 0.02, hc.z + 2.55 - 0.45 * push], [0, hc.y + 0.01, hc.z], 24);
-      const a = (1 - off) * clamp(t / 0.3) * (t > Z.isnt - 0.3 ? 0.8 + 0.2 * Math.sin(t * 45) : 1);        // the smiley, reflected in both eyes — until it isn't
-      if (a > 0.01) for (const sd of [-1, 1]) { const e = S.stage.project(h.headWorld(sd * 0.158, 0.035, 0.4)), q = S.stage.project(h.headWorld(sd * 0.158 + 0.15, 0.035, 0.4)), r = Math.abs(q[0] - e[0]);
-        S.ov.add((c) => { c.save(); c.globalAlpha = a; drawAIFace(c, e[0], e[1], r * 0.6, { blink: bump(t, 1.4, 0.16) }); c.restore(); }); }
-      S.ov.add((c) => { const g = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.95); g.addColorStop(0, 'rgba(4,5,14,0)'); g.addColorStop(1, 'rgba(4,5,14,0.85)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+      eyesFrame(S, t, R, { off: tw(t, Z.isnt + 0.05, Z.isnt + 0.3, 0, 1), push: tw(t, 0, S.dur, 0, 1, ease.inOut), reflect: clamp(t / 0.3), flicker: t > Z.isnt - 0.3,
+        pose: (h) => { h.mood([[0, 'worried'], [Z.isnt + 0.15, 'surprise'], [Z.ai + 0.55, 'awkward']], t, 0.25);
+          h.p.lookX = kf(t, [[0, 0], [Z.ai + 0.5, 0], [Z.ai + 0.62, -0.55], [Z.ai + 1.0, -0.55], [Z.ai + 1.15, 0]]);
+          h.p.lookY = kf(t, [[0, 0.05], [Z.ai + 0.5, 0.05], [Z.ai + 0.62, -0.45], [Z.ai + 1.0, -0.45], [Z.ai + 1.15, 0]]);
+          h.p.sweat = clamp((t - Z.ai - 0.3) / 0.4); } });
     },
     sfx: [[0, 'hum', { dur: Z.isnt, gain: -12 }], [0.3, 'heartbeat', { n: 4, gain: -6 }], [Z.isnt + 0.05, 'click'], [Z.ai + 0.62, 'gulp']],
     doc: { visual: 'Extreme close-up of Mango’s face in the dark, lit only by cold mint light. The smiley is reflected in both of his huge pupils. On “isn’t the AI” the reflections flicker and go out, the mint light dies, and he is left staring at us… then glances down at himself, a bead of sweat on his temple.',
@@ -367,4 +382,7 @@ const s14 = [
 ];
 
 export const shots = [...s11, ...s12, ...s13, ...s14];
+/** the six shots of beat 1.1, by id, for replays (section 8 rewinds the first morning) */
+export const opening = Object.fromEntries(s11.map((s) => [s.id, { ...s, end: s.end ?? T12a }]));
+export { kitchen, bedroom, kitchenAfterF, screenFace, steam };
 export const END = END1;
