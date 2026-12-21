@@ -1,0 +1,137 @@
+{
+ "series_title": "To the Last Drop",
+ "language": "en",
+ "style_suffix_en": "Stylised 3D animated-film render, glossy fruit skin with visible natural texture, subsurface scattering, warm cinematic telenovela lighting with a soft rim light on the head, shallow depth of field, vertical 9:16 composition, no text, no watermark.",
+ "characters": [
+  {
+   "id": "melba",
+   "name": "Melba",
+   "fruit": "melocotón (durazno)",
+   "voice": "woman1",
+   "short_en": "a young woman with a peach for a head, in a cream dress",
+   "visual_en": "a young woman with a large ripe peach as her head: round velvety pink-orange peach with a soft cleft, a short brown stem and two green leaves on top swept to one side like a fringe; a human face in the middle of the peach with big glossy honey-brown eyes, long lashes, thick soft brown eyebrows, a small nose and an expressive mouth; slim human body with velvety peach-coloured skin; cream-white short-sleeved dress; small gold heart locket necklace"
+  },
+  {
+   "id": "ananias",
+   "name": "Duke",
+   "fruit": "piña",
+   "voice": "man1",
+   "short_en": "a tall man with a golden pineapple for a head, in a navy suit",
+   "visual_en": "a tall man with a golden pineapple as his head: oval golden-yellow pineapple with diamond-patterned scaly skin and a tall spiky green leaf crown on top like swept-up hair; a human face in the middle of the pineapple with big glossy emerald-green eyes, thick dark eyebrows, a small nose and an expressive mouth; broad-shouldered human body with golden-yellow skin; navy blue suit with a white open-collar shirt; red silk pocket square"
+  },
+  {
+   "id": "violeta",
+   "name": "Violet",
+   "fruit": "ciruela",
+   "voice": "woman2",
+   "short_en": "an elegant woman with a dark purple plum for a head, in a red satin dress",
+   "visual_en": "an elegant woman whose entire head is one giant glossy dark purple plum (no human head, no hair, no pale skin): a round smooth deep-violet plum with a thin brown stem and one curled green leaf on top; her face is part of the plum itself, with plum-purple skin all over the face: big glossy ice-grey eyes with long lashes, thick arched dark eyebrows, a small purple nose and an expressive mouth with dark red lipstick; slim human body, and her neck, hands and all visible skin are the same smooth deep plum-purple; scarlet red long-sleeved satin dress with a modest neckline; triple-strand pearl necklace"
+  },
+  {
+   "id": "peralta",
+   "name": "Mr. Bartlett",
+   "fruit": "pera",
+   "voice": "man2",
+   "short_en": "an older man with a green pear for a head, round glasses and a grey three-piece suit",
+   "visual_en": "an older gentleman with a green pear as his head: bell-shaped light-green pear, narrow at the top and wide at the bottom, with tiny freckles, a short brown stem and one small leaf on top; a human face in the middle of the pear with big glossy dark-blue eyes, thick bushy grey eyebrows, a small nose and an expressive mouth; stout human body with light-green skin; charcoal three-piece suit with a burgundy bow tie; round gold-rimmed glasses"
+  }
+ ],
+ "locations": [
+  {
+   "id": "living_room",
+   "name": "Anniversary living room",
+   "visual_en": "Luxurious mansion living room at night decorated for a wedding anniversary: cream velvet sofa, lit candles, red rose petals, crystal chandelier, marble floor, tall windows showing a deep blue night, warm amber lamp light, softly blurred background."
+  },
+  {
+   "id": "staircase",
+   "name": "Grand staircase",
+   "visual_en": "Grand mansion staircase hall at night: sweeping white marble stairs with a red carpet runner, gilded banister, a huge crystal chandelier glowing warm gold, a tall arched window with blue moonlight behind, softly blurred background."
+  },
+  {
+   "id": "gate_storm",
+   "name": "Mansion gate in the storm",
+   "visual_en": "Outside the tall wrought-iron gate of a mansion at night under heavy rain: wet cobblestone street with puddles reflecting the warm glow of distant mansion windows, an old street lamp, cold blue night light, visible rain streaks."
+  },
+  {
+   "id": "law_office",
+   "name": "Lawyer's office",
+   "visual_en": "Old-fashioned lawyer's office at night: dark wood bookshelves with leather-bound books, a heavy mahogany desk, a green banker's lamp casting warm light, rain running down the window behind, blue night outside, softly blurred background."
+  }
+ ],
+ "episodes": [
+  {
+   "number": 0,
+   "title_en": "Sample",
+   "hook_text_en": "SHE LOST EVERYTHING",
+   "end_card_en": "",
+   "shots": [
+    {
+     "id": "smp01",
+     "location": "living_room",
+     "characters": [
+      "melba"
+     ],
+     "speaker": "melba",
+     "framing": "medium close-up",
+     "keyframe_en": "Medium close-up at eye level: {melba}; she is furious and crying, leaning forward, her right hand raised with the index finger pointing accusingly toward the camera, left hand clenched at her chest, mouth open mid-shout, tears on her cheeks.",
+     "motion_en": "She shouts angrily, her lips moving as she speaks, jabbing her pointing finger forward twice, her eyebrows furrowed, tears rolling down her cheeks, the leaves on her head trembling; candle flames flicker behind her. Slow camera push-in.",
+     "line_en": "You married me for my father's land?!",
+     "emotion": "furious",
+     "key_word_en": "land",
+     "sfx": [
+      "sting"
+     ]
+    },
+    {
+     "id": "smp02",
+     "location": "staircase",
+     "characters": [
+      "violeta"
+     ],
+     "speaker": "violeta",
+     "framing": "low-angle",
+     "keyframe_en": "Medium close-up from a slightly low angle on the staircase: {violeta}; she stands on the steps raising a crystal champagne flute in her right hand at shoulder height, left hand resting on the gilded banister, head tilted back a little, laughing triumphantly with her mouth open.",
+     "motion_en": "She laughs and speaks with a cruel smile, her lips moving as she talks, raising the champagne glass in a toast and swirling it, tilting her head, arching one eyebrow, the leaf on her head swaying; the chandelier lights twinkle behind her. Slow camera push-in.",
+     "line_en": "We squeezed you to the last drop, darling.",
+     "emotion": "cold",
+     "key_word_en": "drop",
+     "sfx": []
+    },
+    {
+     "id": "smp03",
+     "location": "gate_storm",
+     "characters": [
+      "melba"
+     ],
+     "speaker": "narrator",
+     "framing": "medium",
+     "keyframe_en": "Medium shot at eye level, the character walks toward the camera in the pouring rain: {melba}; her dress is soaked, she drags a small brown suitcase with her right hand, her left hand wipes tears from her cheek, head lowered, sobbing; the closed iron gate rises behind her.",
+     "motion_en": "She walks slowly toward the camera through the heavy rain dragging the suitcase, her shoulders shaking as she sobs, wiping her cheek with her hand; raindrops splash in the puddles, her wet dress sways, the leaves on her head droop and tremble. The camera tracks backward slowly.",
+     "line_en": "In one night, she lost everything.",
+     "emotion": "suspense",
+     "key_word_en": "everything",
+     "sfx": [
+      "thunder"
+     ]
+    },
+    {
+     "id": "smp04",
+     "location": "law_office",
+     "characters": [
+      "peralta"
+     ],
+     "speaker": "peralta",
+     "framing": "medium close-up",
+     "keyframe_en": "Medium close-up at eye level across the desk: {peralta}; he leans forward over the mahogany desk and pushes a thick cream envelope with a red wax seal toward the camera with his right hand, left hand flat on the desk, serious kind expression, mouth slightly open as if speaking.",
+     "motion_en": "He speaks seriously, his lips moving as he talks, sliding the sealed envelope forward across the desk, leaning in, raising his bushy eyebrows and nodding slowly; rain runs down the window behind him and the lamp light flickers softly. Slow camera push-in.",
+     "line_en": "Your father left you this, Melba.",
+     "emotion": "neutral",
+     "key_word_en": "father",
+     "sfx": [
+      "riser"
+     ]
+    }
+   ]
+  }
+ ]
+}

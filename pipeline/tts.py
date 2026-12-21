@@ -1,11 +1,13 @@
 #!/usr/bin/env python
-"""Local Spanish TTS for frutinovela dialogue. 100% offline/CPU, no cloud API.
+"""Local TTS (Spanish or English) for frutinovela dialogue. 100% offline/CPU, no cloud API.
 
 Usage (venv python):
   /home/user/.venvs/fruti/bin/python pipeline/tts.py --in lines.json --outdir DIR \
       [--manifest DIR/manifest.json] [--engine chatterbox|kokoro] [--skip-existing] [--no-qc]
 
 lines.json : [{"id":"e1s01","voice":"mujer1","text":"...","emotion":"llorando","speed":1.0}]
+             Spanish voices: mujer1 mujer2 hombre1 hombre2 narrador. English voices: woman1 woman2 man1 man2 narrator.
+             The language follows the voice. Emotions accept Spanish or English names (crying, furious, cold...).
 output     : DIR/<id>.wav  (48 kHz mono s16, ~-18 LUFS, 60 ms head/tail silence)
 manifest   : [{"id","voice","wav","duration","words":[{"w","start","end"}], ...}]
              words = ORIGINAL script words (punctuation stripped), times relative to the wav.
@@ -31,6 +33,9 @@ THREADS = int(os.environ.get("FRUTI_THREADS", str(os.cpu_count() or 4)))
 SR_OUT, TARGET_LUFS, PAD_S = 48000, -18.0, 0.06
 REF_TEXT = ("Buenas tardes. Me alegra mucho verte por aquí otra vez. "
             "Siéntate, por favor, que tenemos muchas cosas de qué hablar.")
+REF_TEXTS = {"es": REF_TEXT,
+             "en": "Good evening. I am so glad to see you here again. Please, sit down, because we have so many things to talk about."}
+KOKORO_LANG = {"es": "es-419", "en": "en-us"}
 
 # ---- voice presets ---------------------------------------------------------------------
 # ref     : recipe of the synthetic reference prompt cloned by Chatterbox
@@ -48,7 +53,22 @@ VOICES = {
                      kokoro=dict(blend={"em_santa": 0.5, "am_onyx": 0.5}, pitch=0.0, speed=0.93), exag=0.0, tempo=0.97),
     "narrador": dict(ref=dict(src="piper:es_ES-davefx-medium", pitch=-1.0, tempo=0.92),
                      kokoro=dict(blend={"em_santa": 1.0}, pitch=-1.5, speed=0.88), exag=-0.1, tempo=0.95),
+    # ---- English cast (lang="en"; every other voice is Spanish) ----
+    "woman1":   dict(lang="en", ref=dict(src="kokoro:af_heart", pitch=0.3, tempo=1.0),
+                     kokoro=dict(blend={"af_heart": 1.0}, pitch=0.3, speed=1.0), exag=0.05, tempo=1.0),
+    "woman2":   dict(lang="en", ref=dict(src="kokoro:af_bella=0.65+bf_emma=0.35", pitch=-1.0, tempo=0.96),
+                     kokoro=dict(blend={"af_bella": 0.65, "bf_emma": 0.35}, pitch=-1.0, speed=0.95), exag=-0.05, tempo=0.97),
+    "man1":     dict(lang="en", ref=dict(src="kokoro:am_michael", pitch=-0.3, tempo=1.0),
+                     kokoro=dict(blend={"am_michael": 1.0}, pitch=-0.3, speed=1.0), exag=0.0, tempo=1.0),
+    "man2":     dict(lang="en", ref=dict(src="kokoro:bm_george", pitch=-0.8, tempo=0.95),
+                     kokoro=dict(blend={"bm_george": 1.0}, pitch=-0.8, speed=0.94), exag=0.0, tempo=0.97),
+    "narrator": dict(lang="en", ref=dict(src="kokoro:am_onyx", pitch=-0.5, tempo=0.94),
+                     kokoro=dict(blend={"am_onyx": 1.0}, pitch=-0.8, speed=0.9), exag=-0.1, tempo=0.95),
 }
+
+
+def voice_lang(voice):
+    return VOICES[voice].get("lang", "es")
 
 # ---- emotion presets --------------------------------------------------------------------
 EMOTIONS = {
@@ -68,7 +88,12 @@ ALIASES = {"furia": "furioso", "enojado": "furioso", "ira": "furioso", "rabia": 
            "sollozando": "llorando", "susurro": "susurrando", "sospecha": "susurrando", "nervios": "nervioso",
            "asustado": "nervioso", "miedo": "nervioso", "calculador": "frio", "amenazante": "frio",
            "suspense": "suspenso", "misterio": "suspenso", "alegre": "feliz", "contento": "feliz",
-           "sorpresa": "sorprendido", "normal": "neutral", "": "neutral", "grito": "gritando"}
+           "sorpresa": "sorprendido", "normal": "neutral", "": "neutral", "grito": "gritando",
+           # English names
+           "crying": "llorando", "sobbing": "llorando", "sad": "triste", "furious": "furioso", "angry": "furioso",
+           "shouting": "gritando", "yelling": "gritando", "whispering": "susurrando", "whisper": "susurrando",
+           "nervous": "nervioso", "scared": "nervioso", "cold": "frio", "threatening": "frio", "suspense": "suspenso",
+           "happy": "feliz", "surprised": "sorprendido", "shocked": "sorprendido"}
 
 
 def strip_accents(s):
@@ -78,7 +103,7 @@ def strip_accents(s):
 def emotion_params(name):
     k = strip_accents((name or "neutral").strip().lower())
     k = ALIASES.get(k, k)
-    if k not in EMOTIONS and k.endswith("a"):
+    if k not in EMOTIONS and k.endswith("a") and k[:-1] + "o" in {**EMOTIONS, **ALIASES}:
         k = ALIASES.get(k[:-1] + "o", k[:-1] + "o")  # furiosa -> furioso, fria -> frio
     if k not in EMOTIONS:
         print(f"[tts] unknown emotion '{name}', using neutral", file=sys.stderr)
@@ -215,13 +240,14 @@ def build_reference(voice, kokoro=None, piper=None, force=False):
         return path
     os.makedirs(os.path.dirname(path), exist_ok=True)
     r = VOICES[voice]["ref"]
+    lang = voice_lang(voice)
     kind, name = r["src"].split(":")
     if kind == "kokoro":
         blend = dict((p.split("=")[0], float(p.split("=")[1]) if "=" in p else 1.0) for p in name.split("+"))
-        x, sr = (kokoro or Kokoro()).synth(REF_TEXT, blend), 24000
+        x, sr = (kokoro or Kokoro()).synth(REF_TEXTS[lang], blend, lang=KOKORO_LANG[lang]), 24000
     else:
         name, _, spk = name.partition("#")
-        x, sr = (piper or Piper()).synth(name, REF_TEXT, int(spk) if spk else None)
+        x, sr = (piper or Piper()).synth(name, REF_TEXTS[lang], int(spk) if spk else None)
     x = ffmpeg_fx(x, sr, 24000, r.get("pitch", 0.0), r.get("tempo", 1.0))
     x = normalize_loudness(trim_silence(x, 24000), 24000, -20.0)
     sf.write(path, x, 24000, subtype="PCM_16")
@@ -260,18 +286,18 @@ class Chatterbox:
         return self._cond[voice]
 
     @staticmethod
-    def prep_text(text):
+    def prep_text(text, lang="es"):
         t = re.sub(r"\s+", " ", text.strip())
         for a, b in (("…", "..."), ("—", ", "), ("–", ", "), ("“", '"'), ("”", '"'), ("«", '"'), ("»", '"')):
             t = t.replace(a, b)
         if t and t[-1] not in ".!?,":
             t += "."
-        return "[es]" + unicodedata.normalize("NFKD", t.lower())
+        return f"[{lang}]" + unicodedata.normalize("NFKD", t.lower())
 
-    def _generate(self, text, c, exag, temp, rng, rep_pen=1.2, min_p=0.05):
+    def _generate(self, text, c, exag, temp, rng, rep_pen=1.2, min_p=0.05, lang="es"):
         import onnxruntime as ort
         OV = ort.OrtValue.ortvalue_from_numpy
-        ids = np.array([self.tok.encode(self.prep_text(text)).ids], np.int64)
+        ids = np.array([self.tok.encode(self.prep_text(text, lang)).ids], np.int64)
         pos = np.where(ids >= self.START, 0, np.arange(ids.shape[1])[None, :] - 1).astype(np.int64)
         ex = np.array([exag], np.float32)
         e = self.emb.run(None, {"input_ids": ids, "position_ids": pos, "exaggeration": ex})[0]
@@ -308,7 +334,7 @@ class Chatterbox:
     def synth(self, text, voice, exag=0.5, temp=0.8, seed=0):
         c, rng, outs = self.cond(voice), np.random.default_rng(seed), []
         for sent in split_sentences(text):
-            st = self._generate(sent, c, exag, temp, rng)
+            st = self._generate(sent, c, exag, temp, rng, lang=voice_lang(voice))
             wav = self.dec.run(None, {"speech_tokens": np.concatenate([c["prompt_token"], st], axis=1),
                                       "speaker_embeddings": c["xvec"], "speaker_features": c["feat"]})[0]
             outs += [np.asarray(wav).reshape(-1), np.zeros(int(self.SR * 0.18), np.float32)]
@@ -326,8 +352,10 @@ class Aligner:
     def to16k(x, sr):
         return ffmpeg_fx(x, sr, 16000)
 
+    lang = "es"
+
     def transcribe(self, x16, words=False):
-        segs, _ = self.m.transcribe(x16, language="es", beam_size=3, word_timestamps=words,
+        segs, _ = self.m.transcribe(x16, language=self.lang, beam_size=3, word_timestamps=words,
                                     condition_on_previous_text=False)
         segs = list(segs)
         if words:
@@ -343,7 +371,7 @@ class Aligner:
     def _forced(self, x16, text):
         from faster_whisper.tokenizer import Tokenizer
         from faster_whisper.audio import pad_or_trim
-        tk = Tokenizer(self.m.hf_tokenizer, self.m.model.is_multilingual, task="transcribe", language="es")
+        tk = Tokenizer(self.m.hf_tokenizer, self.m.model.is_multilingual, task="transcribe", language=self.lang)
         feats = self.m.feature_extractor(x16)
         nfr = feats.shape[-1]
         enc = self.m.encode(pad_or_trim(feats))
@@ -442,7 +470,8 @@ class TTS:
         speed = float(line.get("speed") or 1.0)
         if self.engine == "kokoro":
             k = v["kokoro"]
-            x = self.kokoro.synth(line["text"], k["blend"], speed=speed * e["tempo"] * k["speed"])
+            x = self.kokoro.synth(line["text"], k["blend"], speed=speed * e["tempo"] * k["speed"],
+                                  lang=KOKORO_LANG[voice_lang(line["voice"])])
             x = ffmpeg_fx(x, 24000, SR_OUT, pitch=k["pitch"] + e["pitch"])
         else:
             exag = float(np.clip(e["exag"] + v["exag"], 0.1, 1.5))
@@ -457,6 +486,7 @@ class TTS:
         base = int(hashlib.md5(f"{line['id']}|{line['text']}".encode()).hexdigest()[:8], 16)
         best = None
         tries = 1 + (self.retries if (self.qc and self.engine == "chatterbox") else 0)
+        self.aligner.lang = voice_lang(line["voice"])
         for k in range(tries):
             x, emo = self._take(line, base + k)
             x16 = self.aligner.to16k(x, SR_OUT)
