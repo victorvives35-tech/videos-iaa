@@ -13029,7 +13029,689 @@ def score_volvere():
     return music, hits, np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre, "dientes": score_dientes, "ironman": score_ironman, "volvere": score_volvere}
+# ---------------------------------------------------------------- siempre (the actor who knew the professor's secret)
+# Our own chamber mystery: nothing from the films' scores (no celesta, no waltz in 3/8, none of its tunes or intervals).
+# The secret's motif (D-E-F, a fall to A) is ours; its instruments are a vibraphone, a bass clarinet and a pizzicato bass,
+# and, once the secret is out, a steel-comb music box (a plucked tine, never a celesta).
+def sm_box(m, dur=1.5, key=0):
+    """our music box: a steel comb tine plucked by a pin (cantilever partials 1 : 6.27 : 17.5, the high ones dying fast,
+    a twin tine 3 cents off for the shimmer), the pin's tick and the little wooden box answering at ~420 Hz"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = mtof(m)
+    r = seeded("smbox", m, key)
+    x = np.sin(2 * np.pi * f * t + r.uniform(0, 6)) * np.exp(-t * 2.4)
+    x += 0.45 * np.sin(2 * np.pi * f * 2 ** (3 / 1200) * t + r.uniform(0, 6)) * np.exp(-t * 2.8)
+    if f * 6.27 < 16000:
+        x += 0.3 * np.sin(2 * np.pi * f * 6.27 * t) * np.exp(-t * 16)
+    if f * 17.5 < 16000:
+        x += 0.1 * np.sin(2 * np.pi * f * 17.5 * t) * np.exp(-t * 45)
+    x += filt(r.standard_normal(n), lo=3000, hi=9000) * np.exp(-t * 700) * 0.35
+    x += np.sin(2 * np.pi * 420 * t) * np.exp(-t * 55) * 0.12
+    return norm(x) * ar(n, 0.0008, 0.12)
+
+
+def sm_cello(m, dur, att=0.14, rel=0.3):
+    """a solo cello: a bowed tone with a slow vibrato, a woody body and a little bow hair"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = additive(mtof(m), n, 24, 2300, vib=0.006, vib_rate=5.2, vib_delay=0.28)
+    x = x + 0.7 * filt(x, lo=180, hi=900)
+    x = norm(x) + filt(seeded("cello", m, round(dur, 2)).standard_normal(n), lo=1500, hi=5000) * 0.015
+    return norm(x) * smooth(t / att) * smooth((dur - t) / rel)
+
+
+def sm_bcl(m, dur):
+    """a bass clarinet: the clarinet's hollow odd harmonics, darker"""
+    return norm(filt(clarinet(m, dur), hi=2400))
+
+
+def sm_dtmf(digit, dur=0.11):
+    """a push-button phone's tone for one key: its row and column frequencies together"""
+    lo = {1: 697, 2: 697, 3: 697, 4: 770, 5: 770, 6: 770, 7: 852, 8: 852, 9: 852, 0: 941}[digit]
+    hi = {1: 1209, 2: 1336, 3: 1477, 4: 1209, 5: 1336, 6: 1477, 7: 1209, 8: 1336, 9: 1477, 0: 1336}[digit]
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    return norm(np.sin(2 * np.pi * lo * t) + np.sin(2 * np.pi * hi * t)) * ar(n, 0.004, 0.01)
+
+
+def sm_raspberry(dur=0.5, key=0):
+    """a blown raspberry: lips flapping ~30 times a second on a breathy buzz"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    r = seeded("rasp", key)
+    flap = (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (27 + 6 * t) * t))) * (0.6 + 0.4 * r.random(n) ** 3)
+    x = filt(r.standard_normal(n), lo=120, hi=1800) * flap + 0.4 * np.sin(2 * np.pi * 110 * t) * flap
+    return norm(filt(x, lo=90, hi=2500)) * ar(n, 0.02, 0.12)
+
+
+def build_sm_case():
+    """the professor's case: D minor at 84 bpm (Dm | Bb | Gm | A7). The mystery: a pizzicato double bass walking on
+    tiptoe, low strings, a bass clarinet line, the secret's motif on the vibraphone, a soft timpani heartbeat; for the
+    tension, high violins trembling a semitone apart and a harp ticking eighths; for the comedy, pizzicato pairs off the
+    beat, a woodblock tiptoe and a staccato bassoon"""
+    beat = 60 / 84
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Lc = int(loop * SR)
+    prog = ["Dm", "Bb", "Gm", "A7"]
+    walkb = {"Dm": [38, 45, 41, 36], "Bb": [34, 41, 38, 42], "Gm": [43, 38, 46, 44], "A7": [45, 40, 43, 37]}
+    low = {"Dm": [50, 57], "Bb": [46, 53], "Gm": [43, 50], "A7": [45, 52]}
+    chord = {"Dm": [62, 65, 69], "Bb": [62, 65, 70], "Gm": [62, 67, 70], "A7": [61, 64, 67]}
+    trem = {"Dm": [81, 82], "Bb": [81, 82], "Gm": [79, 80], "A7": [80, 81]}
+    bcl = [[50, _, _, _, _, _, 53, 52], [50, _, _, _, 46, _, _, _], [46, _, _, _, _, _, 50, 48], [49, _, _, _, _, _, _, _]]
+    vib = [[_, _, 74, _, 76, _, 77, _], [_, _, _, _, 74, _, 70, _], [_, _, 79, _, 77, _, 74, _], [76, _, _, _, 73, _, _, _]]
+    bsn = [[62, _, 65, _, 64, 62, 61, _], [62, _, 58, _, _, _, 57, 58], [55, _, 58, 62, _, 61, 62, _], [64, _, 61, _, 57, _, _, _]]
+    st = {k: np.zeros(Lc + 3 * SR) for k in ["bass", "low", "bcl", "vib", "pizz", "wood", "bsn", "timp", "trem", "harp"]}
+    pz = lambda m, d=0.11: fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(d * SR)], 0.03)
+    wb = [woodblock(1250), woodblock(1600)]
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        for bi, m in enumerate(walkb[ch]):
+            place(st["bass"], fade_out(pitch(S["bass"], m - BASE["bass"])[: int(0.3 * SR)], 0.1), t0 + bi * beat, 0.9 if bi % 2 == 0 else 0.7)
+            place(st["wood"], wb[bi % 2], t0 + (bi + 0.5) * beat, 0.3 if bi % 2 else 0.24)
+        place(st["low"], strings(low[ch], bar + 0.5, 0.5, 0.5, cut=800), t0, 0.7)
+        place(st["trem"], tremolo(trem[ch], bar + 0.4, rate=12), t0, 0.4)
+        c = chord[ch]
+        for bi in (1, 3):
+            for k, m in enumerate((c[2], c[0]) if bi == 1 else (c[1], c[0])):
+                place(st["pizz"], pz(m), t0 + (bi + 0.5 + 0.22 * k) * beat, 0.42 if k == 0 else 0.32)
+        for e in range(8):
+            place(st["harp"], pluck(81 if e % 2 == 0 else 76, 0.35), t0 + e * beat / 2, 0.3 if e % 2 == 0 else 0.2)
+        if b % 2 == 0:
+            place(st["timp"], timpani(38, 0.8), t0, 0.6)
+            place(st["timp"], timpani(38, 0.5), t0 + 0.3, 0.35)
+        melody(st["bcl"], bcl[b], t0, bar, sm_bcl, 0.5)
+        melody(st["vib"], vib[b], t0, bar, lambda m, d: vibes(m, max(d, 1.3)), 0.5)
+        melody(st["bsn"], bsn[b], t0, bar, lambda m, d: bassoon(m - 12, beat * 0.26), 0.6)
+    wrap(st, Lc)
+    return {"stems": st, "L": Lc, "LOOP": loop, "BAR": bar}
+
+
+def build_sm_warm():
+    """the author and the diary: F major at 72 bpm (F | Dm | Bb | Csus4-C), warm and close - a soft grand piano rolling
+    eighths over its own bass, a solo cello singing a line that answers the secret's motif, a string pad, an upright bass
+    and a single vibraphone note"""
+    beat = 60 / 72
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Lw = int(loop * SR)
+    prog = ["F", "Dm", "Bb", "C"]
+    lh = {"F": 41, "Dm": 38, "Bb": 46, "C": 48}
+    arp = {"F": [57, 60, 65, 69, 72, 69, 65, 60], "Dm": [57, 62, 65, 69, 74, 69, 65, 62],
+           "Bb": [58, 62, 65, 70, 74, 70, 65, 62], "C": [55, 60, 65, 67, 72, 67, 64, 60]}
+    pad = {"F": [53, 57, 60], "Dm": [50, 57, 62], "Bb": [50, 53, 58], "C": [48, 55, 60]}
+    ub = {"F": (41, 48), "Dm": (38, 45), "Bb": (34, 41), "C": (36, 43)}
+    cel = [[57, _, _, _, _, _, 60, _], [62, _, _, _, _, _, 65, 64], [62, _, _, _, 58, _, _, _], [60, _, _, _, _, _, _, _]]
+    st = {k: np.zeros(Lw + 3 * SR) for k in ["pno", "cello", "pad", "bass", "vib"]}
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        place(st["pno"], grand(lh[ch], bar + 0.3, 0.45), t0, 0.7)
+        for e, m in enumerate(arp[ch]):
+            place(st["pno"], grand(m, 1.4, 0.4), t0 + e * beat / 2, 0.42 if e % 4 == 0 else 0.32)
+        place(st["pad"], strings(pad[ch], bar + 0.5, 0.6, 0.6, cut=1200), t0, 0.6)
+        r, f5 = ub[ch]
+        place(st["bass"], fade_out(pitch(S["bass"], r - BASE["bass"])[: int(0.9 * SR)], 0.25), t0, 0.85)
+        place(st["bass"], fade_out(pitch(S["bass"], f5 - BASE["bass"])[: int(0.7 * SR)], 0.2), t0 + 2 * beat, 0.6)
+        melody(st["cello"], cel[b], t0, bar, lambda m, d: sm_cello(m, d + 0.25), 0.6)
+        if b % 2 == 0:
+            place(st["vib"], vibes(77 if b == 0 else 74, 2.2), t0 + beat, 0.4)
+    wrap(st, Lw)
+    return {"stems": st, "L": Lw, "LOOP": loop, "BAR": bar}
+
+
+def build_sm_night():
+    """the bookshop at midnight, 2007: D minor at 128 bpm (Dm | Bb | F | C) - spiccato strings driving eighths, a low
+    string floor, a pulse of soft kicks, timpani on 1 and 3, brass chords on the downbeats, a high violin line, shaker
+    eighths and a crash on the first bar"""
+    beat = 60 / 128
+    bar = 4 * beat
+    bars = 4
+    loop = bars * bar
+    Ln = int(loop * SR)
+    prog = ["Dm", "Bb", "F", "C"]
+    spc = {"Dm": [50, 57, 62, 57], "Bb": [46, 53, 58, 53], "F": [53, 57, 60, 57], "C": [48, 55, 60, 55]}
+    low = {"Dm": [38, 45], "Bb": [34, 41], "F": [41, 48], "C": [36, 43]}
+    br = {"Dm": [50, 57, 62, 65], "Bb": [50, 53, 58, 62], "F": [48, 53, 57, 60], "C": [48, 52, 55, 60]}
+    hi = {"Dm": 81, "Bb": 82, "F": 81, "C": 79}
+    st = {k: np.zeros(Ln + 3 * SR) for k in ["spic", "low", "pulse", "timp", "brass", "hi", "hat", "cym"]}
+    hc = hat()
+    for b in range(bars):
+        t0 = b * bar
+        ch = prog[b]
+        for e in range(8):
+            place(st["spic"], spicc(spc[ch][e % 4], 0.16), t0 + e * beat / 2, 0.6 if e % 2 == 0 else 0.45)
+            place(st["hat"], hc, t0 + e * beat / 2, 0.3 if e % 2 else 0.18)
+        place(st["low"], strings(low[ch], bar + 0.3, 0.2, 0.3, cut=700), t0, 0.8)
+        for bi in range(4):
+            place(st["pulse"], KICK, t0 + bi * beat, 0.7 if bi % 2 == 0 else 0.5)
+        place(st["timp"], timpani(low[ch][0], 0.9), t0, 0.7)
+        place(st["timp"], timpani(low[ch][1] - 12 if low[ch][1] > 47 else low[ch][1], 0.6), t0 + 2 * beat, 0.45)
+        place(st["brass"], brass(br[ch], beat * 1.5, bright=0.7), t0, 0.5)
+        place(st["hi"], strings([hi[ch], hi[ch] - 12], bar + 0.2, 0.15, 0.3, cut=4000), t0, 0.45)
+        if b == 0:
+            place(st["cym"], CR, t0, 0.5)
+    wrap(st, Ln)
+    return {"stems": st, "L": Ln, "LOOP": loop, "BAR": bar}
+
+
+def score_siempre():
+    word_t, t0, t1, mix_tunes = _score_kit()
+    clean = lambda s: re.sub(r"[«»¡!¿?.,:;…\"]", "", s).lower()
+
+    def wd(txt, after=0.0, end=False):
+        """the start (or end) of the first word that is exactly txt (punctuation ignored) at or after `after` s"""
+        w = next(w for w in words if w["start"] >= after - 1e-6 and clean(w["text"]) == txt.lower())
+        return w["end"] if end else w["start"]
+
+    def evs(name, defaults):
+        """every c.mark(name) of the story in order, or the defaults if the picture has none"""
+        out = []
+        while True:
+            try:
+                out.append(ev(name, len(out)))
+            except KeyError:
+                break
+        return out or list(defaults)
+
+    tunes = {"case": build_sm_case(), "warm": build_sm_warm(), "night": build_sm_night()}
+
+    def rs(t, bar, tune, t_in=None):
+        """a restart that puts bar `bar` of tune exactly on t, entered at t_in (default t) - 0.12 s"""
+        t_in = (t if t_in is None else t_in) - 0.12
+        return (t_in, bar - (t - t_in) / tunes[tune]["BAR"])
+
+    # ---- every sync point: the picture's events from the story's marks (ev: build/siempre/events.json, the contract in
+    # marks.md), the rest anchored to words and cues
+    t_hit0 = words[0]["start"]                 # "El": the title, the low vibraphone hit
+    t_giro = ev("giro", default=0.15)          # the professor whips round: the jacket tails crack
+    t_chss = ev("chss", default=1.40)          # finger on the lips: "chsss" (in the gap after "Snape...")
+    t_silla = ev("silla", default=2.10)        # the actor drops into his canvas chair
+    t_sien = evs("sien", (2.70, 2.90))         # two taps on the temple
+    t_guino = ev("guino", default=3.60)        # the wink
+    t_regla = evs("regla", (5.50, 6.10))       # the ruler slapping his palm
+    t_encoge = ev("encoge", default=6.40)      # the boy shrinks
+    t_claq = ev("claqueta", default=7.12)      # the slate (TOMA 4)
+    t_baja = ev("bajaregla", default=8.00)     # the ruler lowered: the held vibraphone note
+    t_corten = ev("corten", default=9.82)      # the director cuts: the music stops dead
+    t_cascos = ev("cascos", default=10.10)     # headphones off, he stands up
+    t_eso = wd("eso", t0("why"), end=True)     # "¿...eso?": the bassoon's question
+    t_susu = ev("susurro", default=11.40)      # the whisper in the director's ear
+    t_boca = ev("boquiabierto", default=12.40)  # jaw drop: the pizzicato laughs
+    t_zip = ev("zip", default=13.00)           # zip the lips...
+    t_llave = ev("llave", default=13.70)       # ...throw away the key...
+    t_llcae = ev("llavecae", default=14.15)    # ...which tinkles on the floor
+    t_gesto = ev("gesto", default=15.10)       # the silhouette director's big gesture
+    t_palma = ev("palma", default=16.62)       # the palm up: "No puedo hacer eso" (the music stops)
+    t_eso2 = wd("eso", t0("refuse2"), end=True)  # the button after "eso»"
+    t_focos = evs("foco", (18.30, 18.90, 19.50))  # the lamps go out one by one
+    t_cenit = ev("cenital", default=20.30)     # one beam of light: the low hit closing the question
+    t_marca = evs("marca", (20.78, 20.93, 21.08, 21.24, 21.40, 21.56, 21.72))  # the keys of the wall phone
+    t_ring = ev("ring", default=22.30)         # the author's phone rings...
+    t_desc = ev("descuelga", default=22.60)    # ...she picks up
+    t_cuer = ev("cuernos", default=24.42)      # the little doodled horns
+    t_borra = ev("borra", default=24.90)       # rubbed out
+    t_tapa = ev("tapa", default=25.70)         # her hand over the mouthpiece
+    t_chispa = ev("chispa", default=26.50)     # the spark runs down the cable
+    t_plin = ev("plin", default=28.10)         # into his ear: plin
+    t_cuelga = ev("cuelga", default=28.75)     # he hangs up slowly
+    t_hueco = ev("hueco", default=30.70)       # the "?" of light in the seventh gap
+    t_carp = ev("carpeta", default=32.00)      # the script pushed away
+    t_dabre = ev("diarioabre", default=33.20)  # the diary's elastic snaps off
+    t_escr = ev("escribe", default=34.11)      # "Llévalo...": the pen
+    t_dcierra = ev("diariocierra", default=36.25)  # the diary shut
+    t_bolsa = ev("bolsa", default=36.45)       # the travel bag shoved aside
+    t_cuenta = evs("cuenta", (36.75, 37.00, 37.20))  # the second hand jumps (the countdown)
+    t_camp = ev("campanada", default=wd("sale"))     # 00:01: the burst
+    t_cajas = ev("cajas", default=37.70)       # the boxes slit open
+    t_conf = ev("confeti", default=37.45)      # confetti
+    t_hielo = evs("hielo", (40.15, 40.40, 40.65))  # frost runs up the readers' arms
+    t_lock = ev("guardapelo", default=41.60)   # the locket opens
+    t_lockc = ev("guardacierra", default=43.50)  # ...and closes
+    t_tach = ev("tachon", default=43.95)       # EL MALO struck out
+    t_siem = ev("siempre", default=44.30)      # SIEMPRE written by hand
+    t_siempre = wd("siempre")                  # the whispered word
+    t_lcierra = ev("librocierra", default=44.80)  # the book shut on the bench
+    t_sien2 = evs("sien2", (45.85, 46.02))     # the two taps on the temple again
+    t_pags = evs("paginas", tuple(46.50 + 1.7 * (1 - (1 - k / 13) ** 1.6) for k in range(14)))  # pages, faster and faster
+    t_zip2 = ev("zip2", default=48.80)         # the author zips her lips...
+    t_llave2 = ev("llave2", default=49.40)     # ...and turns the key
+    t_resp = ev("respingo", default=51.62)     # the man and the boy jump together
+    t_gomi = ev("gominola", default=51.85)     # a gummy sweet offered
+    t_escr2 = ev("escribe2", default=52.60)    # writing in the diary
+    t_tapp = ev("tapapagina", default=53.15)   # the hand over the page
+    t_salu = ev("saludo", default=55.10)       # the doodled professor salutes with his ruler
+    t_lengua = ev("lengua", default=56.40)     # the boy sticks his tongue out
+    t_bebe = ev("bebe", default=57.90)         # the doodle of the baby
+    t_hijo = wd("hijo", end=True)              # the last word: the comic button
+    t_chss2 = ev("chss2", default=58.80)       # "chsss" again (the loop)
+
+    # ---- music, following the story. The hook: the low vibraphone hit and the chamber mystery (pizzicato bass, bass
+    # clarinet, the secret's motif on the vibraphone, the heartbeat); the walk between the desks on tiptoe; the take: only
+    # the low strings and one held vibraphone note; the director's cut stops everything; the pizzicato bass tiptoes back
+    # under "No te lo puedo decir"; dry comedy for the refusals (pizzicato, woodblock, staccato bassoon, a muted trombone
+    # for the director), stopped by your palm; the open
+    # question: trembling violins, the harp ticking, the heartbeat, closed by a low hit under the last beam of light.
+    # The call: the warm piano, the cello for the author, a single vibraphone note running down the cable and "plin";
+    # the seventh gap: the mystery again under an accelerating clock; the kitchen: a lonely piano in D minor; "pero te
+    # dices": the decision rises (piano, cello, strings: C sus4 -> F major on "es tu historia"). The bookshop: the clock
+    # counts down over driving spiccato and lands on the burst at midnight; the readers: the pulse thins; "helados": it
+    # freezes. The page: Bb -> Gm -> D major in the strings and the cello, the music box opening with the locket; "siempre":
+    # only the music box; the bench: the cello takes the phrase home. The pages: the pizzicato comedy, nervous; the park:
+    # the warm piano, the cello entering with the diary; the classroom memory: the secret's motif on the vibraphone;
+    # the end: warm and full, a comic button on "¡a su hijo!", and the music box plays the hook's motif (the loop)
+    music = np.zeros(N)
+    lv = {"case": 0.8, "warm": 0.75, "night": 0.85}
+    sh = lambda a: t0(a)
+    case = [(0.0, sh("you") - 0.05, dict(low=1, bcl=0.8, vib=1, timp=0.8, bass=0.7)),
+            (sh("you") - 0.05, sh("take"), dict(bass=1, pizz=0.9, wood=0.7, bcl=0.7, vib=0.8, low=0.6)),
+            (sh("take"), sh("why"), dict(low=0.8, bcl=0.4)),
+            (sh("why"), t_corten, dict(bass=0.8, pizz=0.6, wood=0.5, low=0.5)),
+            (sh("cant") - 0.05, sh("chairs") - 0.05, dict(bass=0.55, wood=0.45)),
+            (sh("chairs") - 0.05, t_palma, dict(bass=1, pizz=1, wood=0.8, bsn=1)),
+            (sh("what"), t_cenit, dict(low=1, trem=0.8, timp=1, harp=0.9, bcl=0.6)),
+            (sh("shelf") - 0.05, sh("quit") - 0.1, dict(low=0.8, harp=1, timp=0.7, vib=0.7, bcl=0.5)),
+            (sh("end") - 0.05, sh("end2"), dict(bass=1, pizz=1, wood=1, bsn=0.9)),
+            (sh("end2"), sh("end3"), dict(low=0.6, vib=0.6))]
+    warm = [(sh("ask") - 0.05, sh("author"), dict(pno=0.7, bass=0.5)),
+            (sh("author"), sh("ask2"), dict(pno=0.65, bass=0.45, pad=0.4, cello=0.7)),
+            (sh("ask2"), sh("tell"), dict(pno=0.7, pad=0.6, bass=0.6)),
+            (sh("tell"), t_plin - 0.06, dict(pno=0.9, pad=0.8, bass=0.7, cello=1)),
+            (sh("end3") - 0.05, sh("diary"), dict(pno=0.7, bass=0.5)),
+            (sh("diary"), sh("diary2"), dict(pno=0.8, bass=0.6, pad=0.5)),
+            (sh("diary2"), sh("diary3"), dict(pno=0.8, bass=0.7, pad=0.8, cello=1)),
+            (sh("diary3"), sh("end4"), dict(pad=0.6, pno=0.4)),
+            (sh("end4"), t_hijo - 0.02, dict(pno=0.6, bass=0.45, pad=0.45, cello=0.7))]
+    night = [(sh("book") - 0.05, t_camp - 0.02, dict(spic=0.8, timp=0.8, low=0.6, pulse=0.6)),
+             (t_camp - 0.02, sh("readers"), dict(spic=1, low=1, timp=1, brass=0.9, hi=0.8, hat=0.7, pulse=0.8, cym=1)),
+             (sh("readers"), t_hielo[0], dict(spic=0.7, low=0.7, hi=0.6, pulse=0.4))]
+    for name, plan, restarts in [
+            ("case", case, [(0.0, -t_hit0 / tunes["case"]["BAR"]), rs(sh("cant"), 0, "case"), rs(sh("what"), 2, "case"),
+                            rs(sh("shelf"), 0, "case"), rs(sh("end"), 0, "case"), rs(sh("end2"), 3, "case")]),
+            ("warm", warm, [rs(sh("ask"), 0, "warm"), rs(sh("end3"), 0, "warm"), rs(sh("diary2"), 1, "warm"),
+                            rs(sh("end4"), 0, "warm")]),
+            ("night", night, [rs(t_camp, 0, "night", t_in=sh("book"))])]:
+        x = music_track(plan, (), restarts, M=tunes[name])
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music += x * lv[name] / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    def part(lvl, fn):
+        """a written-out passage (fn fills a buffer), brought to the tunes' level by its own RMS"""
+        x = np.zeros(N)
+        fn(x)
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music[:] += x * lvl / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    pz = lambda m, d=0.14: fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(d * SR)], 0.04)
+
+    def take(x):  # the take: one held vibraphone note as the ruler comes down (A4 over the low strings)
+        place(x, vibes(69, 2.6), t_baja - 0.1, 0.6)
+        place(x, vibes(74, 2.0), t0("take") + 0.15, 0.35)
+    part(0.5, take)
+
+    def kitchen(x):  # the doubt: a lonely piano in D minor (Dm | Bb | A), a beat or so per chord
+        a = t0("quit")
+        for m, dt, v in ((38, 0.0, 0.5), (45, 0.0, 0.45), (65, 0.12, 0.4), (69, 0.45, 0.35), (74, 0.8, 0.4), (72, 1.05, 0.3)):
+            place(x, grand(m, 2.2, v), a + dt, 0.6)
+        b = wd("dejarlo")
+        for m, dt, v in ((34, 0.0, 0.5), (41, 0.0, 0.45), (62, 0.1, 0.35), (65, 0.3, 0.35), (70, 0.5, 0.4)):
+            place(x, grand(m, 1.6, v), b + dt, 0.6)
+        for m, dt, v in ((33, 0.0, 0.45), (61, 0.05, 0.35), (64, 0.1, 0.35), (69, 0.15, 0.3)):
+            place(x, grand(m, 1.0, v), wd("pero") - 0.25 + dt, 0.5)
+    part(0.6, kitchen)
+
+    def decision(x):  # "pero te dices": Bb (piano, cello) -> "Llévalo": C sus4 in the strings -> "es tu historia": F major
+        a, l_, e_ = t0("stay"), wd("llévalo"), wd("es", t0("stay"))
+        for m, dt in ((46, 0.0), (53, 0.08), (58, 0.16), (62, 0.24), (65, 0.32)):
+            place(x, grand(m, 1.6, 0.45), a + dt, 0.55)
+        place(x, sm_cello(50, l_ - a - 0.35), a + 0.05, 0.55)
+        place(x, sm_cello(53, 0.8), l_ - 0.4, 0.55)
+        place(x, strings([48, 55, 60, 65], e_ - l_ + 0.35, 0.6, 0.3), l_, 0.5)
+        place(x, grand(36, 1.4, 0.5), l_, 0.5)
+        place(x, sm_cello(55, 0.55), l_, 0.55)
+        place(x, sm_cello(57, e_ - l_ - 0.5), l_ + 0.55, 0.55)
+        place(x, timp_roll(41, 0.55), e_ - 0.55, 0.12)
+        place(x, strings([41, 53, 57, 60, 65, 69], t0("book") - e_ + 0.25, 0.25, 0.3), e_, 0.75)
+        place(x, sm_cello(60, t0("book") - e_ + 0.1), e_, 0.6)
+        for m, dt in ((41, 0.0), (53, 0.0), (57, 0.06), (60, 0.12), (65, 0.18), (69, 0.24)):
+            place(x, grand(m, 1.8, 0.55), e_ + dt, 0.6)
+    part(0.75, decision)
+
+    def freeze(x):  # "helados": the bookshop's pulse freezes into a thin, glassy harmonic
+        place(x, tremolo([88, 89], t0("lily") - t_hielo[0] + 0.1, rate=16, att=0.15, rel=0.2), t_hielo[0], 0.35)
+        place(x, strings([62, 69], t0("lily") - t_hielo[0] + 0.1, 0.3, 0.2, cut=3000), t_hielo[0] + 0.05, 0.25)
+    part(0.35, freeze)
+
+    def reveal(x):  # the page: Bb -> Gm -> D in the strings and the cello; the music box opens with the locket; it stops
+        a = t0("lily")         # for the whispered "siempre", leaving only the music box; the bench: the cello takes it home
+        g = wd("madre")
+        place(x, strings([46, 53, 62, 65, 70], g - a + 0.3, 0.5, 0.35, cut=1500), a, 0.6)
+        place(x, strings([43, 55, 62, 67, 70], t_siempre - g - 0.15, 0.3, 0.45, cut=1600), g, 0.7)
+        place(x, sm_cello(50, g - a + 0.2), a + 0.05, 0.5)
+        place(x, sm_cello(55, 0.9), g, 0.55)
+        place(x, sm_cello(57, t_siempre - g - 1.0), g + 0.85, 0.55)
+        for m, dt in ((74, 0.0), (76, 0.3), (78, 0.6), (69, 1.25)):          # the motif, in D major now
+            place(x, sm_box(m, 1.6, "r"), t_lock + 0.05 + dt, 0.5)
+        h = wd("harry", g, end=True)
+        for m, dt in ((71, 0.05), (69, 0.3), (66, 0.55)):                     # the answer, in the silence before the word
+            place(x, sm_box(m, 1.5, "r2"), h + dt, 0.55)
+        place(x, sm_box(74, 2.2, "s"), t_siempre - 0.02, 0.7)                 # "siempre": one note, alone
+        place(x, sm_box(86, 1.8, "s"), t_siempre - 0.02, 0.18)
+        k = t0("knew")
+        for m, dt in ((79, 0.05), (78, 0.35), (76, 0.65), (74, 1.0)):         # the phrase comes home on the bench
+            place(x, sm_box(m, 1.5, "k"), k + dt, 0.45)
+        place(x, sm_cello(50, t0("end") - k + 0.1, att=0.3), k, 0.55)
+        place(x, sm_cello(57, t0("end") - k - 0.6, att=0.3), k + 0.6, 0.45)
+        place(x, strings([50, 57, 62, 66], t0("end") - k + 0.1, 0.5, 0.2, cut=1300), k + 0.1, 0.45)
+    part(0.6, reveal)
+
+    def memory(x):  # the classroom remembered: the secret's motif on the vibraphone, far away
+        a = t0("diary3")
+        for m, dt in ((74, 0.05), (76, 0.3), (77, 0.55), (69, 0.95)):
+            place(x, vibes(m, 1.4), a + dt, 0.5)
+    part(0.45, memory)
+
+    def finale(x):  # after "¡a su hijo!": the music box plays the hook's motif (D minor, ending open on A) over the
+        a = t_hijo + 0.22   # cello and a soft D minor (add 9) pad that rings to the last frame: the loop
+        for m, dt in ((74, 0.0), (76, 0.28), (77, 0.56), (69, 1.0)):
+            place(x, sm_box(m, 1.8, "f"), a + dt, 0.55)
+        place(x, sm_cello(50, DUR - t_hijo + 0.2, att=0.25, rel=0.4), t_hijo + 0.05, 0.5)
+        place(x, strings([50, 57, 64, 65], DUR - t_hijo + 0.2, 0.4, 0.45, cut=1300), t_hijo + 0.05, 0.4)
+        place(x, vibes(50, 2.4), DUR - 1.1, 0.35)
+    part(0.45, finale)
+
+    drop(music, t_corten + 0.01, sh("cant") - 0.08, 1.0, fin=0.02, fout=0.05)     # "corta": the music stops dead
+    drop(music, t_palma, sh("what") - 0.05, 1.0, fin=0.02, fout=0.05)              # the palm: stop
+    drop(music, t_plin - 0.06, t0("shelf") - 0.08, 0.92, fin=0.05, fout=0.1)       # "solo a ti": only the plin
+    # under the words the score's low end (piano left hand, basses, low strings, cello) steps back ~7 dB below 230 Hz:
+    # the ducker only takes half its dB down there, and it is the lows that crowd a voice; the gaps keep the full warmth
+    talk = steps([(w["start"] - 0.08, w["end"] + 0.08, 1.0) for w in words], 0.2)
+    lows_back = lambda x: x - 0.55 * talk * filt(x, hi=230)
+    music = tame_peaks(lows_back(music), 3.5)
+
+    sfx = np.zeros(N)
+    hits = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({k: ("hall", 0.12) for k in ("hook", "you", "take", "why", "cant", "chairs", "refuse", "what")})
+        ROOMS.update({k: ("room", 0.1) for k in ("ask", "author", "tell", "only", "shelf", "quit", "stay")})
+        ROOMS.update({"book": ("hall", 0.1), "readers": ("hall", 0.08), "knew": ("outdoor", 0.12), "end": ("outdoor", 0.1),
+                      "diary": ("outdoor", 0.1)})
+        swell_gaps(4.0)
+    whoosh_all(sfx)
+    COAT, CHAIR, RULER, KEYD, LOFF, PRING = load("coatflap"), load("canvaschair"), load("ruler"), load("keydrop"), load("lightoff"), load("phonering")
+    RAINW, KETTLE, NOTEB, PEN, BCROWD, BCHEER = load("rainwindow"), load("kettle"), load("notebook"), load("pen"), load("bookcrowd"), load("bookcheer")
+    BOXC, NEWB, FROST, LOCK, PIGE, DUO, SWEET = load("boxcut"), load("newbook"), load("frost"), load("locket"), load("pigeons"), load("duogasp"), load("sweetbag")
+    STAGE, CLASS, CLAP, ZIP, SHH, WHISP = load("stage2000"), load("classroom"), load("clapper"), load("zipper"), load("shh"), load("whispers")
+    CLING, FOLD, TUNG, MARK, EDIT = load("cling"), load("folderslide"), load("tung"), load("marker"), load("editroom")
+    sec = lambda x, a, b: fade_out(fade_in(x[int(a * SR):int(b * SR)], 0.005), 0.04)
+
+    def card(name, gain=0.3, dt=0.0, x=None):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["slam"] if x is None else x, t + dt, gain)
+
+    def bed(x, a, b, gain, width=0.7):
+        if b > a:
+            bed_loop(sfx, x, a, b, gain, width=width)
+
+    def bed_env(x, a, b, curve, width=0.7):
+        tmp = np.zeros(N)
+        bed_loop(tmp, x, a, b, 1.0, width=width)
+        e = SIDE.pop(id(tmp), None)
+        sfx[:] += tmp * curve
+        if e is not None:
+            side_of(sfx)[:] += e[1] * curve
+
+    def breeze(sec_):
+        n = int(sec_ * SR)
+        t = np.arange(n) / SR
+        g = 0.65 + 0.35 * np.sin(2 * np.pi * 0.23 * t) * np.sin(2 * np.pi * 0.11 * t + 1)
+        return norm(filt(rng.standard_normal(n), lo=90, hi=650) * g + filt(rng.standard_normal(n), lo=2500, hi=7000) * 0.1)
+
+    def tap(key, bright=1.0):
+        """a fingertip tapping a temple: a tiny dull knock"""
+        r = seeded("tap", key)
+        n = int(0.06 * SR)
+        t = np.arange(n) / SR
+        return norm(np.sin(2 * np.pi * r.uniform(260, 320) * t) * np.exp(-t * 90) + filt(r.standard_normal(n), lo=600, hi=3000 * bright) * np.exp(-t * 160) * 0.5)
+
+    def book_shut(key):
+        x = np.zeros(int(0.45 * SR))
+        place(x, filt(thunk(), lo=120, hi=2200)[: int(0.3 * SR)], 0.0, 0.8)
+        place(x, filt(rustle(0.12), lo=1500, hi=6000), 0.0, 0.35)
+        return norm(x)
+
+    tick1 = S["tick"]
+    i_t = int(np.argmax(np.abs(tick1[int(1.5 * SR):int(2.5 * SR)]))) + int(1.5 * SR)
+    TICK = fade_out(tick1[max(0, i_t - int(0.01 * SR)):i_t + int(0.09 * SR)], 0.02)
+
+    # ---- ambiences. The hangar stage (2000): the crew far off, the lamps; the children fidgeting at the desks of the set;
+    # the stage dies with its lamps; the production cabin: the airfield's wind and a computer's hum; Edinburgh: fine rain
+    # on the window; the kitchen: rain and the kettle; the bookshop: the crowd waiting, then hushed; the ink page: nothing;
+    # the park: pigeons, plane trees, a bus far off; the memories: the same places, far and filtered
+    stage_c = steps([(0.0, sh("you"), 0.045), (sh("you"), sh("why"), 0.035), (sh("why"), sh("chairs"), 0.05),
+                     (sh("chairs"), sh("refuse"), 0.055), (sh("refuse"), sh("what"), 0.05), (sh("what"), t_focos[-1], 0.03),
+                     (t_focos[-1], sh("ask"), 0.012)], 0.3)
+    bed_env(STAGE, 0.0, sh("ask") + 0.1, stage_c)
+    class_c = steps([(0.0, sh("hookb"), 0.03), (sh("hookb"), sh("you"), 0.015), (sh("you"), sh("why"), 0.04),
+                     (sh("refuse"), sh("what"), 0.02)], 0.25)
+    bed_env(CLASS, 0.0, sh("what") + 0.1, class_c)
+    bed(breeze, sh("ask") - 0.05, sh("author") + 0.05, 0.05)
+    bed(breeze, sh("ask2") - 0.05, sh("tell") + 0.05, 0.045)
+    bed(breeze, sh("only") - 0.05, sh("shelf") + 0.05, 0.035)
+    bed(EDIT, sh("ask") - 0.05, sh("author") + 0.05, 0.03)
+    bed(EDIT, sh("ask2") - 0.05, sh("tell") + 0.05, 0.025)
+    rain_c = steps([(sh("author"), sh("ask2"), 0.035), (sh("tell"), sh("only"), 0.03), (sh("shelf"), sh("quit"), 0.03),
+                    (sh("quit"), sh("stay"), 0.07), (sh("stay"), sh("book"), 0.055), (sh("end2"), sh("end3"), 0.025)], 0.2)
+    bed_env(RAINW, sh("author") - 0.1, sh("book") + 0.1, rain_c)
+    bed_env(RAINW, sh("end2") - 0.1, sh("end3") + 0.1, rain_c)
+    place(sfx, fade_out(fade_in(KETTLE[: int(2.8 * SR)], 0.6), 0.5), t0("quit") + 0.2, 0.06, pan=0.4)
+    crowd_c = steps([(sh("book"), t_camp, 0.06), (t_camp, sh("readers"), 0.03), (sh("readers"), t_hielo[0], 0.022),
+                     (t_hielo[0], sh("lily"), 0.006)], 0.2)
+    bed_env(BCROWD, sh("book") - 0.1, sh("lily") + 0.05, crowd_c)
+    park_c = steps([(sh("knew"), sh("end2"), 0.05), (sh("end3"), sh("diary3"), 0.05), (sh("end4"), DUR + 1, 0.05)], 0.2)
+    bed_env(PIGE, sh("knew") - 0.1, sh("end2") + 0.1, park_c)
+    bed_env(PIGE, sh("end3") - 0.1, sh("diary3") + 0.1, park_c)
+    bed_env(PIGE, sh("end4") - 0.1, DUR + 0.5, park_c)
+    bed(lambda s_: filt(babble(s_, 6), lo=200, hi=1500), sh("diary3") - 0.05, sh("end4") + 0.05, 0.012)
+
+    # ---- 0 s: the title and the low vibraphone hit with a timpani and the low strings (hero); the professor whips round
+    # (the jacket tails crack); "chsss"; the stage opens: the actor drops into his canvas chair, two taps on the temple, a
+    # wink (a glint)
+    H0 = np.zeros(int(0.7 * SR))
+    place(H0, fade_out(vibes(50, 0.7), 0.4), 0.0, 0.7)
+    place(H0, fade_out(timpani(38, 0.7), 0.4), 0.0, 0.8)
+    place(H0, filt(thunk(), lo=60, hi=900)[: int(0.3 * SR)], 0.0, 0.4)
+    hero(norm(H0), t_hit0, 0.3)
+    place(hits, vibes(38, 2.5), t_hit0, 0.35)
+    place(hits, vibes(50, 2.5), t_hit0, 0.25)
+    place(hits, strings([38, 45, 50], 2.2, 0.05, 0.8, cut=700), t_hit0, 0.25)
+    place(sfx, COAT, t_giro - 0.08, 0.22, pan=-0.2)
+    place(sfx, swish(0.22, 500, 3000), t_giro - 0.06, 0.06, pan=0.3)
+    place(sfx, fade_out(sec(SHH, 0.0, 0.42), 0.15), t_chss, 0.22)
+    place(sfx, CHAIR, t_silla - 0.05, 0.3, pan=0.2)
+    for k, ts in enumerate(t_sien):
+        place(sfx, tap(("sien", k)), ts, 0.35)
+    place(sfx, CLING, t_guino, 0.22, pan=0.3)
+    place(hits, vibes(81, 1.2), t_guino + 0.01, 0.05)
+
+    # ---- between the desks: the name card; slow steps on the set's boards, the ruler slapping the palm; the boy shrinks
+    # (a little gulp); the kid's label
+    card("name", 0.14)
+    walk(sfx, t0("you") + 0.1, t_encoge - 0.2, 0.52, 0.06, heavy=1.3)
+    for k, ts in enumerate(t_regla):
+        place(sfx, RULER, ts, 0.28, pan=min(0.4, -0.1 + 0.15 * k))
+    place(sfx, gulp(), t_encoge + 0.05, 0.12, pan=0.2)
+    card("kid", 0.06, 0.0, S["pop"])
+    # ---- the take: the slate snaps; the chip EL MALO pops; the ruler comes down (a soft swish)
+    place(sfx, CLAP, t_claq, 0.32, pan=0.2)
+    card("bad", 0.05, 0.15, S["pop"])
+    place(sfx, swish(0.4, 300, 1800), t_baja - 0.2, 0.04, pan=-0.2)
+    # ---- the video village: the card; the director's cut (a flat slap on his script folder) - the music stops; he pulls
+    # his headphones off and stands up (the canvas chair); "¿...eso?": a bassoon asks, rising
+    card("columbus", 0.1)
+    SLAPF = np.zeros(int(0.4 * SR))
+    place(SLAPF, filt(thunk(), lo=250, hi=3000)[: int(0.25 * SR)], 0.0, 0.8)
+    place(SLAPF, rustle(0.2), 0.0, 0.5)
+    place(sfx, norm(SLAPF), t_corten, 0.2)
+    place(hits, pz(50, 0.2), t_corten, 0.2)
+    place(sfx, filt(rustle(0.3), lo=1200, hi=6000), t_cascos, 0.08, pan=0.3)
+    place(sfx, vary(CHAIR, "up"), t_cascos + 0.1, 0.16, pan=0.3)
+    for k, m in enumerate((45, 50, 56)):
+        place(hits, bassoon(m, 0.12), t_eso + 0.02 + 0.09 * k, 0.2)
+    # ---- "No te lo puedo decir": the whisper in his ear; his jaw drops (a slide down) and the pizzicato laughs
+    place(sfx, filt(sec(WHISP, 0.5, 1.4), lo=500, hi=6000), t_susu, 0.07, pan=0.3)
+    place(sfx, slide_whistle(700, 330, 0.25), t_boca, 0.05, pan=0.3)
+    for k, m in enumerate((81, 79, 77, 74)):
+        place(hits, pz(m, 0.09), t_boca + 0.02 + 0.065 * k, 0.22)
+    # ---- the four directors' chairs: you zip your lips and throw the key over your shoulder; it tinkles on the floor
+    place(sfx, sec(ZIP, 0.55, 0.95), t_zip - 0.05, 0.22, pan=-0.1)
+    place(sfx, swish(0.22, 1500, 6000), t_llave, 0.06, pan=0.4)
+    place(sfx, KEYD, t_llcae, 0.25, pan=0.5)
+    # ---- the silhouette director gestures (a muted trombone wah, then one sagging in the gap)
+    place(hits, wah(50, 0.4), t0("refuse") + 0.02, 0.2)
+    place(sfx, swish(0.3, 400, 2500), t_gesto, 0.05, pan=-0.3)
+    place(hits, wah(48, 0.42, fall=-3), wd("cosa", end=True) + 0.01, 0.22)
+    # ---- "te plantas": the quote card; the palm up on "No" - a dry pizzicato and a woodblock, and the music stops; after
+    # "eso»": plonk-plonk
+    card("quote", 0.06, 0.0, S["pop"])
+    place(hits, pz(38, 0.25), t_palma, 0.35)
+    place(hits, pz(62, 0.12), t_palma, 0.25)
+    place(hits, woodblock(1100), t_palma, 0.14)
+    place(sfx, swish(0.12, 900, 4000), t_palma - 0.05, 0.04)
+    place(hits, pz(57, 0.18), t_eso2 + 0.03, 0.26)
+    place(hits, pz(50, 0.25), t_eso2 + 0.17, 0.3)
+    # ---- "¿Qué sabes tú... que no sabe nadie?": the lamps go out one by one (clunks, hum dying); one beam of light
+    # stays: a low hit (timpani, low strings, the lamp's ring) in the gap after "nadie?"
+    for k, ts in enumerate(t_focos):
+        place(sfx, vary(LOFF, ("foco", k)), ts - 0.05, 0.22, pan=min(0.6, -0.4 + 0.4 * k))
+    place(sfx, TUNG, t_cenit - 0.02, 0.26)
+    place(hits, timpani(38, 1.6), t_cenit, 0.35)
+    place(hits, strings([38, 45, 50], 1.2, 0.02, 0.8, cut=700), t_cenit, 0.2)
+    place(hits, vibes(62, 1.6), t_cenit, 0.08)
+
+    # ---- the production cabin: the wall phone - seven keys (tone dialling, through a cheap earpiece); Edinburgh: the
+    # card, her phone rings and she picks up; the cabin: "¿Soy un malo...?": the doodled horns pop (two pips and a
+    # bassoon's growl) and are rubbed out
+    for k, ts in enumerate(t_marca):
+        place(sfx, filt(sm_dtmf((7, 2, 0, 1, 3, 1, 5, 9, 4, 8)[k % 10]), lo=400, hi=3400), ts, 0.07, pan=0.1)
+        place(sfx, click(), ts - 0.01, 0.06, pan=0.1)
+    card("rowling", 0.1)
+    ring_end = max(t_ring + 0.12, t_desc)
+    place(sfx, fade_out(PRING[: int((ring_end - t_ring) * SR)], 0.02), t_ring, 0.14, pan=-0.2)
+    place(sfx, pickup(), t_desc, 0.18, pan=-0.2)
+    for k, m in enumerate((84, 88)):
+        place(sfx, pitch(S["pop"], 3 + 2 * k), t_cuer + 0.06 * k, 0.1, pan=-0.2 + 0.4 * k)
+    place(hits, bassoon(38, 0.3), t_cuer, 0.2)
+    place(sfx, filt(rustle(0.25), lo=2000, hi=7000), t_borra, 0.05)
+    # ---- "Y ella te cuenta un secreto pequeñito...": her hand over the mouthpiece (a muffled rustle); the spark runs down
+    # the cable (one vibraphone note travelling left to right, a tiny sparkle); "solo a ti": plin, and he hangs up slowly
+    place(sfx, filt(rustle(0.3), lo=300, hi=2500), t_tapa, 0.1, pan=-0.2)
+    for k in range(5):
+        place(hits, vibes(86, 0.9), t_chispa + 0.12 * k, 0.05 * (1 - 0.15 * k), pan=-0.6 + 0.3 * k)
+    place(sfx, glock(98), t_chispa, 0.03, pan=-0.6)
+    place(hits, vibes(86, 2.4), t_plin, 0.16)
+    place(hits, sm_box(98, 1.4, "plin"), t_plin, 0.04, pan=0.3)
+    place(sfx, hangup(), t_cuelga, 0.1, pan=0.2)
+    # ---- the shelf with seven places: a clock ticking faster and faster; the "?" of light in the seventh gap (two
+    # vibraphone notes asking)
+    tk, gap_ = t0("shelf") + 0.05, 0.5
+    while tk < t0("quit") - 0.08:
+        place(sfx, TICK, tk, 0.16, pan=0.2)
+        tk += gap_
+        gap_ = max(0.16, gap_ * 0.86)
+    place(hits, vibes(74, 1.2), t_hueco, 0.12, pan=0.3)
+    place(hits, vibes(77, 1.4), t_hueco + 0.22, 0.12, pan=0.3)
+
+    # ---- the kitchen at night: the rain, the kettle; you push the script folder away across the table; "pero te dices":
+    # the diary's elastic snaps, the pen writes "Llévalo hasta el final...", the diary shut; the bag shoved aside
+    place(sfx, FOLD, t_carp - 0.1, 0.16, pan=0.3)
+    place(sfx, NOTEB, t_dabre - 0.25, 0.2, pan=-0.1)
+    pen_len = min(1.7, wd("historia", end=True) - t_escr)
+    place(sfx, fade_out(fade_in(PEN[: int(pen_len * SR)], 0.03), 0.15), t_escr, 0.13, pan=-0.1)
+    card("story", 0.05, 0.0, S["pop"])
+    place(sfx, book_shut("diary"), t_dcierra, 0.22)
+    place(sfx, filt(rustle(0.35), lo=500, hi=4000), t_bolsa, 0.08, pan=0.4)
+    place(sfx, filt(thunk(), lo=80, hi=1200)[: int(0.25 * SR)], t_bolsa + 0.12, 0.08, pan=0.4)
+
+    # ---- the bookshop, midnight, 2007: the card; the wall clock counts down (the second hand jumps), the crowd's "ooh"
+    # swelling into it; 00:01: the burst (hero: crash, timpani, a brass chord, the clock's chime) - cheers, poppers,
+    # confetti; the boxes slit open
+    card("book", 0.1)
+    for k, ts in enumerate(t_cuenta):
+        place(sfx, pitch(TICK, min(2 * k, 6)), ts, min(0.4, 0.28 + 0.04 * k))
+    riser(hits, t_camp, dur=t_camp - t0("book") + 0.1, gain=0.12)
+    B = np.zeros(int(2.4 * SR))
+    place(B, CR, 0.0, 0.7)
+    place(B, timpani(38, 1.5), 0.0, 0.8)
+    place(B, KICK, 0.0, 0.6)
+    place(B, brass([50, 57, 62, 65, 69], 1.2, bright=1.0), 0.0, 0.5)
+    place(B, bell_tone(1175, 2.0, ((1, 1, 1.5), (2.4, 0.4, 3), (4.1, 0.15, 6)), 0.15), 0.0, 0.35)
+    hero(norm(B), t_camp, 0.45)
+    place(sfx, sec(BCHEER, 0.0, 2.9), t_camp + 0.03, 0.2)
+    place(sfx, filt(rustle(1.2), lo=3000, hi=9000), t_conf, 0.05, pan=0.3)
+    place(sfx, BOXC, t_cajas - 0.15, 0.14, pan=-0.3)
+    # ---- the readers on the floor with their torches: pages turning here and there; "helados": frost runs up their arms
+    for k in range(5):
+        place(sfx, page_flip(), t0("readers") + 0.25 + 0.27 * k, 0.04, pan=-0.5 + 0.25 * k)
+    for k, ts in enumerate(t_hielo):
+        place(sfx, vary(FROST, ("hielo", k)), ts, max(0.1, 0.18 - 0.03 * k), pan=min(0.6, -0.4 + 0.4 * k))
+        place(sfx, clink(), ts + 0.1, 0.03, pan=min(0.6, -0.4 + 0.4 * k))
+
+    # ---- the page: the locket clicks open; closes in the silence before the whisper; EL MALO struck out in red;
+    # SIEMPRE written by hand
+    place(sfx, LOCK, t_lock - 0.02, 0.24, pan=0.1)
+    place(sfx, pitch(LOCK, -3), t_lockc - 0.02, 0.16, pan=0.1)
+    place(sfx, sec(MARK, 0.0, 0.4), t_tach, 0.07, pan=0.2)
+    place(sfx, fade_out(fade_in(PEN[int(0.3 * SR):int(0.75 * SR)], 0.02), 0.1), t_siem, 0.07, pan=0.2)
+    # ---- the bench, 2007: the book shut; two taps on the temple, as on the stage
+    place(sfx, book_shut("bench"), t_lcierra, 0.2)
+    for k, ts in enumerate(t_sien2):
+        place(sfx, tap(("sien2", k)), ts, 0.35)
+    # ---- "Eso sí...": pages flipping faster and faster
+    for k, ts in enumerate(t_pags):
+        place(sfx, page_flip(), ts, min(0.1, 0.07 + 0.003 * k), pan=0.15)
+    place(sfx, sec(NEWB, 0.0, 0.5), t_pags[0] - 0.12, 0.08, pan=0.15)
+    # ---- Edinburgh remembered: she zips her lips and turns the key
+    place(sfx, sec(ZIP, 0.55, 0.95), t_zip2 - 0.05, 0.18, pan=-0.2)
+    place(sfx, click(), t_llave2, 0.12, pan=-0.2)
+    place(sfx, clink(), t_llave2 + 0.03, 0.05, pan=-0.2)
+    place(hits, vibes(81, 1.2), t_llave2 + 0.02, 0.05)
+    # ---- the bench with the boy: you both jump (a duet "oh!" and a pizzicato boing); the gummy sweet offered
+    place(sfx, DUO, t_resp - 0.03, 0.16, pan=0.1)
+    place(hits, pz(74, 0.1), t_resp, 0.18)
+    place(hits, pz(86, 0.1), t_resp + 0.07, 0.14)
+    place(sfx, SWEET, t_gomi, 0.1, pan=0.35)
+    # ---- the diary: the card; the pen; the hand over the page; the doodled professor salutes with his ruler (a glint)
+    card("diary", 0.06, 0.0, S["pop"])
+    place(sfx, fade_out(fade_in(PEN[int(0.2 * SR):int(1.0 * SR)], 0.02), 0.1), t_escr2, 0.1, pan=-0.1)
+    place(sfx, filt(thunk(), lo=600, hi=4000)[: int(0.12 * SR)], t_tapp, 0.06, pan=-0.1)
+    place(sfx, filt(rustle(0.15), lo=1500, hi=6000), t_tapp, 0.05, pan=-0.1)
+    place(sfx, swish(0.2, 1200, 5000), t_salu - 0.08, 0.04, pan=0.2)
+    place(sfx, CLING, t_salu, 0.14, pan=0.2)
+    # ---- the classroom remembered: steps on the boards far away; the boy blows a raspberry behind his back
+    steps_ = np.zeros(N)
+    walk(steps_, t0("diary3") + 0.1, t_lengua - 0.2, 0.5, 0.06, heavy=1.2)
+    place(sfx, filt(steps_, lo=150, hi=3500), 0.0, 1.0)
+    place(sfx, sm_raspberry(0.42, "lengua"), t_lengua, 0.12, pan=0.3)
+    # ---- the end: "¡a su hijo!": the doodle of the baby - a comic button (pizzicato octave, woodblock, a glint) and the
+    # baby's coo; "chsss" (the hook's gesture) while the music box plays the hook's motif
+    place(hits, pz(62, 0.16), t_hijo + 0.02, 0.3)
+    place(hits, pz(74, 0.12), t_hijo + 0.1, 0.26)
+    place(hits, woodblock(1500), t_hijo + 0.1, 0.12)
+    place(sfx, coo(0.45, 560), max(t_bebe + 0.1, t_hijo + 0.05), 0.12, pan=0.25)
+    place(sfx, glock(93), t_bebe, 0.03, pan=0.25)
+    place(sfx, fade_out(sec(SHH, 0.0, 0.5), 0.18), t_chss2, 0.2)
+    return music, lows_back(hits), np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre, "dientes": score_dientes, "ironman": score_ironman, "volvere": score_volvere, "siempre": score_siempre}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
