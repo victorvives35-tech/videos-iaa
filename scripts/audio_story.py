@@ -13227,7 +13227,7 @@ def score_siempre():
 
     # ---- every sync point: the picture's events from the story's marks (ev: build/siempre/events.json, the contract in
     # marks.md), the rest anchored to words and cues
-    t_hit0 = words[0]["start"]                 # "El": the title, the low vibraphone hit
+    t_hit0 = max(words[0]["start"], ev("giro", default=0.15))  # the title hit lands on the professor's whip round
     t_giro = ev("giro", default=0.15)          # the professor whips round: the jacket tails crack
     t_chss = ev("chss", default=1.40)          # finger on the lips: "chsss" (in the gap after "Snape...")
     t_silla = ev("silla", default=2.10)        # the actor drops into his canvas chair
@@ -13289,6 +13289,7 @@ def score_siempre():
     t_bebe = ev("bebe", default=57.90)         # the doodle of the baby
     t_hijo = wd("hijo", end=True)              # the last word: the comic button
     t_chss2 = ev("chss2", default=58.80)       # "chsss" again (the loop)
+    t_sello = ev("sello", default=57.88)       # the red stamp «ALBUS SEVERUS» on the diary page
 
     # ---- music, following the story. The hook: the low vibraphone hit and the chamber mystery (pizzicato bass, bass
     # clarinet, the secret's motif on the vibraphone, the heartbeat); the walk between the desks on tiptoe; the take: only
@@ -13532,8 +13533,8 @@ def score_siempre():
     place(hits, vibes(38, 2.5), t_hit0, 0.35)
     place(hits, vibes(50, 2.5), t_hit0, 0.25)
     place(hits, strings([38, 45, 50], 2.2, 0.05, 0.8, cut=700), t_hit0, 0.25)
-    place(sfx, COAT, t_giro - 0.08, 0.22, pan=-0.2)
-    place(sfx, swish(0.22, 500, 3000), t_giro - 0.06, 0.06, pan=0.3)
+    place(sfx, COAT, t_giro - 0.02, 0.22, pan=-0.2)
+    place(sfx, swish(0.22, 500, 3000), t_giro - 0.1, 0.06, pan=0.3)
     place(sfx, fade_out(sec(SHH, 0.0, 0.42), 0.15), t_chss, 0.22)
     place(sfx, CHAIR, t_silla - 0.05, 0.3, pan=0.2)
     for k, ts in enumerate(t_sien):
@@ -13561,8 +13562,8 @@ def score_siempre():
     place(SLAPF, rustle(0.2), 0.0, 0.5)
     place(sfx, norm(SLAPF), t_corten, 0.2)
     place(hits, pz(50, 0.2), t_corten, 0.2)
-    place(sfx, filt(rustle(0.3), lo=1200, hi=6000), t_cascos, 0.08, pan=0.3)
-    place(sfx, vary(CHAIR, "up"), t_cascos + 0.1, 0.16, pan=0.3)
+    place(sfx, filt(rustle(0.3), lo=1200, hi=6000), t_cascos - 0.05, 0.08, pan=0.3)
+    place(sfx, vary(CHAIR, "up"), t_cascos - 0.09, 0.16, pan=0.3)
     for k, m in enumerate((45, 50, 56)):
         place(hits, bassoon(m, 0.12), t_eso + 0.02 + 0.09 * k, 0.2)
     # ---- "No te lo puedo decir": the whisper in his ear; his jaw drops (a slide down) and the pizzicato laughs
@@ -13626,6 +13627,7 @@ def score_siempre():
         place(sfx, TICK, tk, 0.16, pan=0.2)
         tk += gap_
         gap_ = max(0.16, gap_ * 0.86)
+    place(sfx, CLING, t_hueco, 0.14, pan=0.3)
     place(hits, vibes(74, 1.2), t_hueco, 0.12, pan=0.3)
     place(hits, vibes(77, 1.4), t_hueco + 0.22, 0.12, pan=0.3)
 
@@ -13637,8 +13639,8 @@ def score_siempre():
     place(sfx, fade_out(fade_in(PEN[: int(pen_len * SR)], 0.03), 0.15), t_escr, 0.13, pan=-0.1)
     card("story", 0.05, 0.0, S["pop"])
     place(sfx, book_shut("diary"), t_dcierra, 0.22)
-    place(sfx, filt(rustle(0.35), lo=500, hi=4000), t_bolsa, 0.08, pan=0.4)
-    place(sfx, filt(thunk(), lo=80, hi=1200)[: int(0.25 * SR)], t_bolsa + 0.12, 0.08, pan=0.4)
+    place(sfx, filt(thunk(), lo=80, hi=1200)[: int(0.25 * SR)], t_bolsa - 0.02, 0.12, pan=0.4)
+    place(sfx, filt(rustle(0.35), lo=500, hi=4000), t_bolsa + 0.03, 0.08, pan=0.4)
 
     # ---- the bookshop, midnight, 2007: the card; the wall clock counts down (the second hand jumps), the crowd's "ooh"
     # swelling into it; 00:01: the burst (hero: crash, timpani, a brass chord, the clock's chime) - cheers, poppers,
@@ -13707,6 +13709,8 @@ def score_siempre():
     place(hits, woodblock(1500), t_hijo + 0.1, 0.12)
     place(sfx, coo(0.45, 560), max(t_bebe + 0.1, t_hijo + 0.05), 0.12, pan=0.25)
     place(sfx, glock(93), t_bebe, 0.03, pan=0.25)
+    place(sfx, filt(thunk(), lo=120, hi=2500)[: int(0.3 * SR)], t_sello, 0.26)   # the rubber stamp hits the page
+    place(sfx, knock(), t_sello, 0.2, pan=0.1)
     place(sfx, fade_out(sec(SHH, 0.0, 0.5), 0.18), t_chss2, 0.2)
     return music, lows_back(hits), np.tanh(sfx * 1.2) / 1.2
 

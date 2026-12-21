@@ -106,4 +106,4 @@
 {cam:tell}Y ella te cuenta un secreto *pequeñito*... {cam:only}solo a ti. {cam:shelf~}Faltan *siete años* para el último libro.{pause:-0.15}
 {cam:quit!}Varias veces piensas en *dejarlo*... {cam:stay}pero te dices: {card:story}«Llévalo hasta el final: es *tu* historia».{pause:-0.15}
 {cam:book!}{card:book}En 2007 sale el último libro... {cam:readers}y los lectores se quedan *helados*: {cam:lily^}Snape amaba a la {card:lily}*madre* de Harry... {card:bad2}[whispers] siempre.{pause:-0.15} {cam:knew|}Tu secreto *pequeñito*.{pause:-0.15}
-{cam:end!}Eso sí: cómo *acaba* Snape... {cam:end2}ella no te lo contó. {cam:end3~}Lo lees en el libro, como cualquier *fan*... {cam:diary}{card:diary}y en tu diario apuntas: {cam:diary2}Snape muere como un *héroe*... {cam:diary3}[surprised] ¡y el chico al que odiaba {cam:end4}le pone su nombre a su *hijo*!
+{cam:end~}Eso sí: cómo *acaba* Snape... {cam:end2}ella no te lo contó. {cam:end3~}Lo lees en el libro, como cualquier *fan*... {cam:diary}{card:diary}y en tu diario apuntas: {cam:diary2}Snape muere como un *héroe*... {cam:diary3}[surprised] ¡y el chico al que odiaba {cam:end4}le pone su nombre a su *hijo*!

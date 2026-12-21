@@ -119,6 +119,8 @@ const PAL = {
   bs2: dress('#e8783a', '#c85e28', { outfit: 'shirt', skin: '#d8a880', bob: '#2a1a12', boot: '#2a2a2a', button: '#e8783a' }),
   // the boy reader in the park (2007): a yellow T-shirt, a blond bowl cut
   pk: dress('#f4c430', '#d8a820', { skin: '#f6dcc4', mop: '#e8c070', boot: '#3a6ab0', iris: '#5a7aa8', blush: 'rgba(240,130,120,0.5)' }),
+  // the make-up artist (2000): a lilac smock, a dark bob, a brush belt
+  mua: dress('#c8b0d8', '#a890bc', { outfit: 'shirt', skin: '#c88a60', bob: '#2a1a14', boot: '#3a3a3a', button: '#c8b0d8', blush: 'rgba(240,130,120,0.5)' }),
 };
 
 // ---------------------------------------------------------------- cards (the channel's lettering)
@@ -150,26 +152,29 @@ const CSS = `
 .sc.mal { text-align: center; transform-origin: 50% 100%; }
 .sc.mal .c { position: relative; display: inline-block; background: #e8323a; color: #fff; border: 8px solid #111; border-radius: 28px; padding: 12px 30px 8px; font: 900 64px/1 'Inter Display'; letter-spacing: -1px; box-shadow: 0 10px 0 rgba(0,0,0,.35); -webkit-text-stroke: 3px #111; paint-order: stroke fill; white-space: nowrap; }
 .sc.mal .c s { position: absolute; left: -6%; top: 42%; height: 16px; width: 0; background: #ffe25a; border-radius: 8px; transform: rotate(-8deg); transform-origin: 0 50%; box-shadow: 0 0 0 4px #111; }
-.sc.mal .h { display: block; margin-top: 4px; height: 120px; font: italic 700 118px/1 'FreeSerif', 'DejaVu Serif', serif; color: #fff; -webkit-text-stroke: 14px #111; paint-order: stroke fill; letter-spacing: 2px; clip-path: inset(0 100% 0 0); transform: rotate(-4deg); }
+.sc.mal .h { display: block; margin-top: 10px; height: 160px; font: 900 158px/1 'Inter Display'; text-transform: uppercase; color: #ffe25a; -webkit-text-stroke: 14px #111; paint-order: stroke fill; letter-spacing: 4px; clip-path: inset(0 100% 0 0); transform: rotate(-4deg); }
 `;
 const CARDS = {
   // on screen from the very first frame (the cue is on the first word)
   title: { html: `<div class="tt">HARRY POTTER</div><div class="yr">2001-2011</div>`, cls: 'title', style: 'left:0; top:54px; width:1080px', anim: 'pop', delay: -0.45, hold: true, dur: 3.3 },
-  name: { html: `<i class="sm">EL ACTOR DE SNAPE</i><b>ALAN RICKMAN</b><u>LEAVESDEN · 2000</u>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide' },
+  name: { html: `<i class="sm">EL ACTOR DE SNAPE</i><b>ALAN RICKMAN</b><u>LEAVESDEN · 2000</u>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide', dur: 1.95 },
   // small tags that ride on a head (positioned every frame by tagsAt)
-  kid: { html: `<span id="tg-kid"></span>DANIEL RADCLIFFE · <em>HARRY</em>`, cls: 'tag', style: 'left:0; top:0', anim: 'pop', hold: true, dur: 1.7 },
+  kid: { html: `<span id="tg-kid"></span>DANIEL RADCLIFFE · <em>HARRY</em>`, cls: 'tag', style: 'left:0; top:0', anim: 'pop', hold: true, dur: 0.5 },
   bad: { html: `<span id="tg-bad"></span><div class="c">EL MALO</div>`, cls: 'mal', style: 'left:0; top:0', anim: 'drop', hold: true, dur: 1.58 },
   columbus: { html: `<i class="sm">EL DIRECTOR</i><b class="xs">CHRIS COLUMBUS</b><u>PELÍCULAS 1 Y 2</u>`, cls: 'loc r', style: 'right:44px; top:64px', anim: 'slide', from: 'right' },
   quote: { html: `<div class="q">«¡<em>NO PUEDO</em><br>HACER ESO!»</div><br><div class="by">— tú, según el productor David Heyman</div>`, cls: 'quote', style: 'right:40px; top:70px; width:1000px', anim: 'pop' },
-  rowling: { html: `<i class="sm">LA AUTORA</i><b class="xs">J. K. ROWLING</b><u>EDIMBURGO · 2000</u>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide' },
-  story: { html: `<div class="c ink">TU DIARIO · 2006</div>`, cls: 'chip', style: 'left:0; top:92px; width:1080px', anim: 'drop', rot: -3 },
-  book: { html: `<div class="c">21 DE JULIO DE 2007 · 00:01</div>`, cls: 'chip', style: 'left:0; top:92px; width:1080px', anim: 'drop', rot: -2 },
-  lily: { html: `<span id="tg-lily"></span>LILY · LA <em>MADRE</em> DE HARRY`, cls: 'tag g', style: 'left:0; top:0', anim: 'pop', hold: true, dur: 2.25 },
+  rowling: { html: `<i class="sm">LA AUTORA</i><b class="xs">J. K. ROWLING</b><u>EDIMBURGO · 2000</u>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide', dur: 1.25 },
+  story: { html: `<div class="c ink">TU DIARIO · 2006</div>`, cls: 'chip', style: 'left:0; top:92px; width:1080px', anim: 'drop', rot: -3, dur: 2.2 },
+  book: { html: `<div class="c">21 DE JULIO DE 2007 · 00:01</div>`, cls: 'chip', style: 'left:0; top:260px; width:1080px', anim: 'drop', rot: -2 },
+  lily: { html: `<span id="tg-lily"></span>LILY<br>LA <em>MADRE</em> DE HARRY`, cls: 'tag g', style: 'left:0; top:0; font-size:28px; line-height:1.15; text-align:center; padding:8px 16px 5px; border-width:5px', anim: 'pop', hold: true, dur: 2.25 },
   // «EL MALO» rides above the professor of the drawing from the cut (delay), a yellow stroke crosses it out on «siempre»
   // and «SIEMPRE» is written under it by hand (siempreAt)
-  bad2: { html: `<div class="c">EL MALO<s id="sp-x"></s></div><div class="h" id="sp-h">siempre</div>`, cls: 'mal', style: 'left:0; top:150px; width:1080px', anim: 'drop', delay: -2.86, hold: true, dur: 3.62 },
-  diary: { html: `<i class="sm">TU DIARIO · 27/7/2007</i><b class="xs">PUBLICADO EN 2022</b>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide' },
+  bad2: { html: `<div class="c">EL MALO<s id="sp-x"></s></div><div class="h" id="sp-h">siempre</div>`, cls: 'mal', style: 'left:0; top:115px; width:1080px', anim: 'drop', delay: -2.86, hold: true, dur: 3.62 },
+  diary: { html: `<i class="sm">TU DIARIO · 27/7/2007</i><b class="xs">PUBLICADO EN 2022</b>`, cls: 'loc', style: 'left:48px; top:80px', anim: 'rise' },
 };
+// every card and tag lives only inside its own shots (a card never leaks into the next shot)
+const CARD_SHOTS = { title: ['hook', 'hookb'], name: ['you'], kid: ['you'], bad: ['take'], columbus: ['why'], quote: ['refuse2'], rowling: ['author'], story: ['stay'], book: ['book'], lily: ['lily'], bad2: ['lily'], diary: ['diary'] };
+for (const [k, d] of Object.entries(CARDS)) d.html = `<span id="cd-${k}" style="display:none"></span>` + d.html;
 
 // ---------------------------------------------------------------- the professor drawn (monitor, doodles, the ink panel)
 // (x, y) = the head centre, r = head radius px. o.soft (0..1 the gaze softens), o.look ([-1..1, -1..1]), o.ink: line art
@@ -256,11 +261,18 @@ function spriteTex(kind) {
     else if (kind === 'hmm') say('¿?', '#111', 50);
     else if (kind === 'clac') word('¡CLAC!', '#111', 28, '#ffffff');
     else if (kind === 'ring') word('¡RIIING!', '#111', 22, '#ffd43b');
+    else if (kind === 'corten') { c.save(); c.translate(W, 0); c.scale(-1, 1); say('', '#111', 24, '#fffaf0'); c.restore(); c.font = `900 24px ${CH}`; c.fillStyle = '#e8323a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('¡CORTEN!', 64, 62); }
+    else if (kind === 'chsssR') { c.save(); c.translate(W, 0); c.scale(-1, 1); say('', '#111', 28, '#e8f4ff'); c.restore(); c.font = `900 28px ${CH}`; c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('CHSSS...', 64, 62); }
+    else if (kind === 'yay') say('¡JA!', '#111', 40, '#ffd43b');
     else if (kind === 'confA' || kind === 'confB' || kind === 'confC') { c.fillStyle = { confA: '#ffd43b', confB: '#e8323a', confC: '#3ab0e8' }[kind]; c.lineWidth = 6; c.beginPath(); c.roundRect(40, 22, 48, 84, 10); c.fill(); c.stroke(); }
     else if (kind === 'frost') { c.strokeStyle = '#ffffff'; c.lineWidth = 8; for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); c.stroke(); for (const d of [26, 40]) { c.beginPath(); c.moveTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); c.lineTo(64 + Math.cos(a + 0.5) * (d + 12), 64 + Math.sin(a + 0.5) * (d + 12)); c.moveTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); c.lineTo(64 + Math.cos(a - 0.5) * (d + 12), 64 + Math.sin(a - 0.5) * (d + 12)); c.stroke(); } } c.strokeStyle = 'rgba(120,200,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 10, 0, 7); c.stroke(); }
     else if (kind === 'horns') { c.fillStyle = '#e8323a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64 + s * 18, 100); c.quadraticCurveTo(64 + s * 30, 40, 64 + s * 50, 16); c.quadraticCurveTo(64 + s * 50, 70, 64 + s * 46, 100); c.closePath(); c.fill(); c.stroke(); } }
+    else if (kind === 'palm') { c.fillStyle = '#f6e2c8'; c.lineWidth = 6; const fg = (x, y0, w, h, a = 0) => { c.save(); c.translate(x, y0); c.rotate(a); c.beginPath(); c.roundRect(-w / 2, -h, w, h + 14, w / 2); c.fill(); c.stroke(); c.restore(); };
+      fg(44, 62, 17, 40, -0.12); fg(59, 58, 17, 46, -0.03); fg(74, 59, 17, 44, 0.05); fg(88, 64, 15, 34, 0.16); fg(36, 92, 17, 34, -1.05);
+      c.beginPath(); c.ellipse(66, 86, 30, 32, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#f6e2c8'; c.fillRect(44, 60, 46, 22); }
     else if (kind === 'key') { c.fillStyle = '#ffd43b'; c.lineWidth = 7; c.beginPath(); c.arc(40, 64, 22, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.arc(40, 64, 8, 0, 7); c.fill(); c.fillStyle = '#ffd43b'; c.beginPath(); c.rect(60, 58, 52, 12); c.rect(92, 70, 8, 16); c.rect(104, 70, 8, 12); c.fill(); c.stroke(); }
     else if (kind === 'tap') { c.strokeStyle = '#ffffff'; c.lineWidth = 8; for (let i = 0; i < 3; i++) { const a = -0.9 + i * 0.9; c.beginPath(); c.moveTo(64 + Math.cos(a) * 30, 64 + Math.sin(a) * 30); c.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56); c.stroke(); } }
+    else if (kind === 'leaf') { c.fillStyle = '#c9772e'; c.beginPath(); c.moveTo(64, 10); c.quadraticCurveTo(112, 56, 64, 112); c.quadraticCurveTo(16, 56, 64, 10); c.closePath(); c.fill(); c.lineWidth = 5; c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(64, 18); c.lineTo(64, 122); c.moveTo(64, 52); c.lineTo(84, 38); c.moveTo(64, 74); c.lineTo(44, 60); c.stroke(); }
     else if (kind === 'heart') { c.fillStyle = '#ff5a7a'; c.beginPath(); c.moveTo(64, 104); c.bezierCurveTo(10, 66, 30, 20, 64, 44); c.bezierCurveTo(98, 20, 118, 66, 64, 104); c.fill(); c.stroke(); }
     else if (kind === 'beam') { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,250,230,0.0)'); g.addColorStop(0.3, 'rgba(255,250,230,0.5)'); g.addColorStop(1, 'rgba(255,250,230,0.9)'); c.fillStyle = g; c.beginPath(); c.moveTo(54, 0); c.lineTo(74, 0); c.lineTo(128, H); c.lineTo(0, H); c.closePath(); c.fill(); }
   });
@@ -319,7 +331,7 @@ export async function build(ctx) {
   const { guy, walkPath, reach, front, headW, place, cast, holdIn, holdBoth, handsToFace, crossArms, chin, scratchHead, handOf, fwd, rightOf, seatY } = P;
   const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   // ---------------------------------------------------------------- effects: sprites, dynamic canvases, props
-  const TEX = Object.fromEntries(['star', 'excl', 'q', 'qy', 'glow', 'spark', 'dust', 'steam', 'puf', 'drop', 'rain', 'note', 'chsss', 'zip', 'oh', 'no', 'hmm', 'clac', 'ring', 'confA', 'confB', 'confC', 'frost', 'horns', 'key', 'tap', 'heart', 'beam'].map((k) => [k, spriteTex(k)]));
+  const TEX = Object.fromEntries(['star', 'excl', 'q', 'qy', 'glow', 'spark', 'dust', 'steam', 'puf', 'drop', 'rain', 'note', 'chsss', 'zip', 'oh', 'no', 'hmm', 'clac', 'ring', 'corten', 'chsssR', 'yay', 'confA', 'confB', 'confC', 'frost', 'horns', 'key', 'tap', 'heart', 'beam', 'leaf', 'palm'].map((k) => [k, spriteTex(k)]));
   const sprites = Array.from({ length: 420 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, depthWrite: false })); s.visible = false; scene.add(s); return s; });
   let nSpr = 0;
   const spr = (kind, pos, size = 0.2, o = {}) => { const s = sprites[nSpr++ % sprites.length]; s.visible = true; s.material.map = TEX[kind] || o.map || TEX.glow; s.material.rotation = o.rot || 0; s.material.opacity = o.op ?? 1; s.material.transparent = true; s.material.depthTest = o.depthTest ?? !o.top; s.material.color.set(o.col || '#ffffff'); s.material.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; s.renderOrder = o.top ? 20 : 0; s.position.copy(pos); s.scale.setScalar(size); if (o.sy) s.scale.y = size * o.sy; if (o.sx) s.scale.x = size * o.sx; return s; };
@@ -347,7 +359,7 @@ export async function build(ctx) {
   const tapTemple = (c, side, t, t0, k = 1) => { if (k <= 0) return; const a = sideOf(c, side), b = Math.max(0, Math.sin((t - t0) * PI / 0.2)) * (t > t0 && t < t0 + 0.42 ? 1 : 0);
     blendReach(c, side, front(c, 0.12 - 0.05 * b, (side < 0 ? 1 : -1) * 0.5, 0.02), k, { toFace: true, pole: [side, -0.5, -0.2] }); a.finger.visible = k > 0.5; a.finger.scale.setScalar(1.25); };
   // zip the lips (hand from one corner of the mouth to the other) and throw the key: u 0..1 along the zip, th 0..1 the throw
-  const zipLips = (c, side, u, k = 1) => { if (k <= 0) return; blendReach(c, side, front(c, 0.46, (side < 0 ? 1 : -1) * lerp(0.2, -0.2, u), -0.42), k, { toFace: true, pole: [side * 0.5, -1, 0] }); };
+  const zipLips = (c, side, u, k = 1) => { if (k <= 0) return; blendReach(c, side, front(c, 0.5, (side < 0 ? 1 : -1) * lerp(0.2, -0.2, u), -0.31), k, { toFace: true, pole: [side * 0.5, -1, 0] }); };
   const palmUp = (c, side, k = 1, o = {}) => { if (k <= 0) return; blendReach(c, side, front(c, o.f ?? 0.6, (side < 0 ? 1 : -1) * (o.r ?? 0.32), o.dy ?? -0.25), k, { toFace: true, pole: [side, -0.6, -0.4] }); };
   const inHand = (c, side, p, o = {}) => { c.root.updateMatrixWorld(true); const a = sideOf(c, side); p.visible = true; a.grip.getWorldPosition(p.position); a.grip.getWorldQuaternion(p.quaternion);
     if (o.rot) p.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...o.rot))); if (o.off) p.position.add(V(...o.off).applyQuaternion(p.quaternion)); p.scale.setScalar((o.s ?? 1) * (p.userData.s0 || 1)); return p; };
@@ -387,10 +399,10 @@ export async function build(ctx) {
   const auth = mk(PAL.auth, 31, 0.9);
   const t1 = mk(PAL.t1, 41, 1.0), t2 = mk(PAL.t2, 43, 0.97), t3 = mk(PAL.t3, 45, 1.02);
   const r1 = mk(PAL.r1, 51, 0.86), r2 = mk(PAL.r2, 53, 0.95), r3 = mk(PAL.r3, 55, 0.6), r4 = mk(PAL.r4, 57, 0.92), r5 = mk(PAL.r5, 59, 0.64);
-  const bs1 = mk(PAL.bs1, 61, 0.98), bs2 = mk(PAL.bs2, 63, 0.92), pk = mk(PAL.pk, 65, 0.56);
+  const bs1 = mk(PAL.bs1, 61, 0.98), bs2 = mk(PAL.bs2, 63, 0.92), pk = mk(PAL.pk, 65, 0.56), mua = mk(PAL.mua, 67, 0.88);
   cast({ actor: prof, actor2000: you00, actor2007: you07, chico: kid, alumno1: ex1, alumna2: ex2, alumno3: ex3, alumna4: ex4, director: dir, director2: d2, director3: d3, director4: d4, silueta: sil, autora: auth,
-    tecnico1: t1, tecnico2: t2, tecnico3: t3, lector1: r1, lector2: r2, lector3: r3, lector4: r4, lector5: r5, librero1: bs1, librero2: bs2, nino: pk });
-  const ALL = [prof, you00, you07, kid, ex1, ex2, ex3, ex4, dir, d2, d3, d4, sil, auth, t1, t2, t3, r1, r2, r3, r4, r5, bs1, bs2, pk];
+    tecnico1: t1, tecnico2: t2, tecnico3: t3, lector1: r1, lector2: r2, lector3: r3, lector4: r4, lector5: r5, librero1: bs1, librero2: bs2, nino: pk, maquilladora: mua });
+  const ALL = [prof, you00, you07, kid, ex1, ex2, ex3, ex4, dir, d2, d3, d4, sil, auth, t1, t2, t3, r1, r2, r3, r4, r5, bs1, bs2, pk, mua];
   // the front of the torso capsule (radius 0.27, straight part y 0.26..0.46), as in Character._outfit
   const RZ = (y) => { const d = y > 0.46 ? y - 0.46 : y < 0.26 ? 0.26 - y : 0; return Math.sqrt(Math.max(0, 0.0729 - d * d)); };
   const lathe = (y0, y1, off, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const y = lerp(y0, y1, i / n); return new THREE.Vector2(RZ(y) + off, y); });
@@ -422,6 +434,7 @@ export async function build(ctx) {
     for (const s of [-1, 1]) { const w = outline(mesh(new THREE.ConeGeometry(0.06, 0.12, 4), bowM), 0.005); w.rotation.z = s * PI / 2; w.position.x = s * 0.06; w.scale.set(1, 1, 0.5); bt.add(w); }
     bt.add(ball(0.025, bowM, 0, 0, 0.01, 0.003, 10));
     // the short tails at the back (two flaps on a hinge at the waist: PR.tails rotation.x flares them)
+    PR.vest = []; prof.root.traverse((o) => { for (const m of (o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [])) if (m.color && ['5e2f52', '4a2442', 'c8a050'].includes(m.color.getHexString()) && !PR.vest.some((v) => v.m === m)) PR.vest.push({ m, c: m.color.clone(), lily: m.color.getHexString() === 'c8a050' ? '#f0dca0' : '#c8b49a' }); });
     PR.tails = new THREE.Group(); PR.tails.position.set(0, 0.08, -0.17); prof.torso.add(PR.tails);
     for (const s of [-1, 1]) { const f = outline(mesh(new RoundedBoxGeometry(0.2, 0.34, 0.03, 2, 0.012), tweedM), 0.008); f.position.set(s * 0.105, -0.17, 0); f.rotation.z = s * 0.06; PR.tails.add(f); }
     // the wig: slick black hair swept back, the silver streak from the left temple, the short ponytail; the black goatee
@@ -473,7 +486,8 @@ export async function build(ctx) {
     const sc = outline(mesh(new THREE.TorusGeometry(0.17, 0.05, 8, 24), toonMat('#8a8e94')), 0.007); sc.rotation.x = PI / 2 - 0.2; sc.position.set(0, 0.67, 0.02); dir.torso.add(sc);
     for (const [x, l] of [[0.09, 0.3], [-0.06, 0.24]]) { const e = rbox(0.08, l, 0.03, 0.01, '#8a8e94', x, 0.62 - l / 2, RZ(0.5) * 0.9 + 0.04, 0.005); e.rotation.z = x * 0.6; dir.torso.add(e); }
     const band = outline(mesh(new THREE.TorusGeometry(0.21, 0.025, 8, 30, PI * 1.1), toonMat('#2a2a30')), 0.004); band.rotation.set(PI / 2 + 0.3, 0, PI * 0.95); band.position.set(0, 0.7, -0.02); dir.torso.add(band);
-    DR.cups = []; for (const s of [-1, 1]) { const cup = outline(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 18), toonMat('#2a2a30')), 0.006); cup.rotation.z = PI / 2; cup.position.set(s * 0.2, 0.6, 0.12); cup.rotation.y = s * 0.5; dir.torso.add(cup); DR.cups.push(cup); }
+    DR.cups = []; for (const s of [-1, 1]) { const cup = outline(mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 18), toonMat('#2a2a30')), 0.006); cup.rotation.z = PI / 2; cup.position.set(s * 0.31, 0.56, 0.0); dir.torso.add(cup); DR.cups.push(cup); }
+    { const band = outline(mesh(new THREE.TorusGeometry(0.31, 0.022, 8, 24, PI), toonMat('#2a2a30')), 0.005); band.rotation.x = -PI / 2; band.position.set(0, 0.56, 0); dir.torso.add(band); DR.cups.push(band); }
     // the headphones on the head (why: he whips them off): DR.onHead
     const g = headSpace(dir); DR.onHead = new THREE.Group(); g.add(DR.onHead); DR.onHead.visible = false;
     DR.onHead.add(outline(mesh(new THREE.TorusGeometry(0.46, 0.03, 8, 30, PI), toonMat('#2a2a30')), 0.006)); for (const s of [-1, 1]) { const cp = outline(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 20), toonMat('#2a2a30')), 0.008); cp.rotation.z = PI / 2; cp.position.set(s * 0.46, 0, 0); DR.onHead.add(cp); }
@@ -495,6 +509,7 @@ export async function build(ctx) {
   for (const [c, col] of [[t1, '#8a7a5a'], [t2, '#5a6a4a'], [t3, '#4a4a52']]) limbs(c, { upper: c.p.top, fore: c.p.top, legs: col, legR: 0.1 });
   const pj = (c, draw, sl) => { c.bodyMesh.material = toonMat('#ffffff', { map: rtex(64, 64, draw, 2, 2) }); limbs(c, { upper: sl, fore: sl, legs: toonMat('#ffffff', { map: rtex(64, 64, draw, 2, 2) }), legR: 0.1 }); };
   pj(r1, stripeDraw('#9ab8e8', '#f4f4fa', 5), '#9ab8e8'); pj(r2, checkDraw('#e8d070', '#c86a3a', 4), '#e8d070'); pj(r3, dotsDraw('#c87a9a', '#ffffff', 4), '#c87a9a'); pj(r4, stripeDraw('#7ac8a0', '#2a5a4a', 6, false), '#7ac8a0'); pj(r5, dotsDraw('#e89a5a', '#fff4c8', 3), '#e89a5a');
+  limbs(mua, { upper: '#c8b0d8', fore: '#c8b0d8', legs: '#3a3e4a', legR: 0.09 });
   limbs(bs1, { upper: '#3a8a5a', legs: '#3a3e4a' }); limbs(bs2, { upper: '#e8783a', legs: '#3a3e4a' }); limbs(pk, { upper: '#f4c430', legs: '#3a6ab0', legR: 0.09 });
   const walkie = () => { const g = prop(new THREE.Group()); g.add(rbox(0.08, 0.2, 0.05, 0.012, '#1e1e22', 0, 0, 0, 0.004)); g.add(cylM(0.01, 0.01, 0.16, '#111', 0.025, 0.17, 0, 0.002, 6)); g.add(box(0.05, 0.035, 0.005, '#3a9a5a', 0, 0.04, 0.027, 0)); return g; };
   const WK = [walkie(), walkie()];
@@ -602,6 +617,9 @@ export async function build(ctx) {
     for (const [x, z] of [[-2.6, -1.2], [0, -1.2], [2.4, -1.2], [-1.3, 1.2], [1.4, 1.2]]) { g.add(cylM(0.008, 0.008, 2.4, '#1a1a1a', x, 4.65, z, 0, 5)); g.add(cylM(0.06, 0.08, 0.1, '#c8a050', x, 3.45, z, 0.003, 10));
       const b = mesh(new THREE.SphereGeometry(0.2, 20, 14), K.emissive('#fff0c8', 0.85), { cast: false }); b.position.set(x, 3.25, z); g.add(b); A.globes.push(b); }
     { const pl = new THREE.PointLight('#ffe8c0', 1.4, 9, 1.4); pl.position.set(0.6, 3.7, -1.6); g.add(pl); A.room = pl; }
+    // one more globe on a longer flex that swings (a prop: the pivot at the top)
+    A.pend = prop(new THREE.Group()); { const pd = A.pend; pd.add(cylM(0.008, 0.008, 1.3, '#1a1a1a', 0, -0.65, 0, 0, 5)); pd.add(cylM(0.06, 0.08, 0.1, '#c8a050', 0, -1.33, 0, 0.003, 10));
+      const b = mesh(new THREE.SphereGeometry(0.2, 20, 14), K.emissive('#fff0c8', 0.85), { cast: false }); b.position.y = -1.55; pd.add(b); }
     // --- outside the set: the lighting grid with three big HMIs pointing down, the scaffolds, lamp stands, cables
     for (const x of [-5.8, 5.2]) { for (const z of [-3.6, 0.2, 3.0]) g.add(cylM(0.05, 0.05, 6.2, '#9aa0a4', x, 3.1, z, 0.004, 8));
       for (const y of [1.2, 3.0, 5.6]) ad(g, cylM(0.04, 0.04, 6.6, '#9aa0a4', x, y, -0.3, 0.003, 8)).rotation.x = PI / 2;
@@ -623,8 +641,13 @@ export async function build(ctx) {
       for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; st.add(tube(V(0, 1.0, 0), V(Math.cos(a) * 0.7, 0, Math.sin(a) * 0.7), 0.025, '#9aa0a4', 0.003, 6)); }
       st.add(cylM(0.03, 0.03, 2.4, '#9aa0a4', 0, 1.9, 0, 0.003, 8)); const h = hmi(0.9); h.position.y = 3.1; h.rotation.x = 0.35; h.rotation.y = PI; st.add(h); }
     { const st = new THREE.Group(); st.position.set(-4.55, 0, 1.0); g.add(st); for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; st.add(tube(V(0, 0.9, 0), V(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6), 0.025, '#9aa0a4', 0.003, 6)); }
-      st.add(cylM(0.03, 0.03, 1.4, '#9aa0a4', 0, 1.3, 0, 0.003, 8)); const h = hmi(0.7); h.position.y = 2.05; st.add(h); h.lookAt(-2.6, 1.6, 5.4); A.flare = new THREE.Object3D(); A.flare.position.set(0.25, 2.12, 0.35); st.add(A.flare); }
+      st.add(cylM(0.03, 0.03, 1.4, '#9aa0a4', 0, 1.3, 0, 0.003, 8)); const h = hmi(0.7); h.position.y = 2.05; st.add(h); h.lookAt(-2.6, 1.6, 5.4); A.flare = new THREE.Object3D(); A.flare.position.set(0.25, 2.12, 0.35); st.add(A.flare); A.flareSt = st; }
     A.lampHead = prop(hmi(0.5));
+    // a lamp on a wheeled stand (hookb foreground; pushed by a technician in why / cant; trimmed by an electrician in refuse2)
+    A.stand = prop(new THREE.Group()); { const st = A.stand; for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; st.add(tube(V(0, 0.75, 0), V(Math.cos(a) * 0.55, 0.06, Math.sin(a) * 0.55), 0.025, '#9aa0a4', 0.003, 6)); st.add(ball(0.05, '#1a1a1a', Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.55, 0.003, 8)); }
+      st.add(cylM(0.03, 0.03, 1.5, '#9aa0a4', 0, 1.4, 0, 0.003, 8)); const hd = new THREE.Group(); hd.position.y = 2.15; st.add(hd); const h = hmi(0.75); hd.add(h); A.standHead = hd; A.standLens = h.userData.lens;
+      A.standDoors = h.children.filter((m, i) => i >= h.children.length - 3); }
+
     // the dolly with its tracks and the 35 mm camera (two magazine reels on top, the matte box)
     for (const dx of [-0.32, 0.32]) ad(g, cylM(0.025, 0.025, 6, '#b8bcc0', 0, 0.06, -2.3 + dx, 0.003, 8)).rotation.z = PI / 2;
     for (let x = -2.8; x <= 2.8; x += 0.6) g.add(box(0.08, 0.04, 0.9, '#6a4a2a', x, 0.035, -2.3, 0.002));
@@ -653,6 +676,13 @@ export async function build(ctx) {
       v.add(box(0.5, 0.18, 0.4, '#2a2a2e', 0, 0.42, 0, 0.004)); for (let i = 0; i < 6; i++) v.add(box(0.03, 0.03, 0.01, ['#3ad85a', '#d8a83a', '#d83a3a'][i % 3], -0.18 + i * 0.07, 0.45, -0.205, 0)); }
     A.chairs = []; for (const [x, z, n, y] of [[3.6, 6.2, 'COLUMBUS', 'DIRECTOR'], [2.6, 6.35, '', '']]) { const ch = chairCanvas(n, y); ch.position.set(x, 0, z); ch.rotation.y = PI; g.add(ch); A.chairs.push(ch); }
     A.mine = chairCanvas('', '', '#5a2a3a'); A.mine.position.set(-1.5, 0, 4.15); g.add(A.mine);
+    // a client monitor on a stand that faces the other way (why: the reverse angle sees your face on it)
+    A.monB = prop(new THREE.Group()); { const mb = A.monB; mb.add(cylM(0.03, 0.03, 1.2, '#3a3a40', 0, 0.6, 0, 0.003, 8)); mb.add(cylM(0.22, 0.25, 0.05, '#3a3a40', 0, 0.025, 0, 0.003, 16)); mb.add(box(0.36, 0.04, 0.3, '#3a3a40', 0, 1.2, 0, 0.003));
+      const m = crt(0.44, A.mon.tex); m.position.y = 1.4; mb.add(m); A.monBScr = m.userData.scr; }
+    // your own canvas chair with your name on the back (hookb: slid in and straddled back to front)
+    A.rick = prop(chairCanvas('A. RICKMAN', 'ACTOR', '#6a2a3e'), 1.18);
+    // the make-up artist's powder puff
+    A.puff = prop(new THREE.Group()); { const pf = ball(0.07, '#f4c8d0', 0, 0, 0, 0.004, 14); pf.scale.set(1, 0.45, 1); A.puff.add(pf); A.puff.add(box(0.05, 0.02, 0.012, '#e86a8a', 0, 0.035, 0, 0.002)); }
     // cables, flight cases, a sandbag, a tea urn on a trestle, a coat rack with fleeces
     for (let i = 0; i < 6; i++) { const pts = []; for (let k = 0; k < 8; k++) pts.push(V(-4 + i * 1.5 + 0.4 * Math.sin(k + i), 0.02, 2.8 + k * 0.7)); const cv = new THREE.CatmullRomCurve3(pts); g.add(mesh(new THREE.TubeGeometry(cv, 30, 0.018, 5), toonMat('#1a1a1a'), { cast: false })); }
     for (const [x, z, w] of [[-3.6, 5.8, 0.8], [-2.7, 5.9, 0.6], [5.6, 4.0, 0.7]]) { g.add(rbox(w, 0.5, 0.5, 0.03, '#2a2a2e', x, 0.25, z, 0.006)); g.add(box(w + 0.02, 0.04, 0.52, '#b8bcc0', x, 0.4, z, 0.002)); }
@@ -660,9 +690,9 @@ export async function build(ctx) {
       tr.add(cylM(0.18, 0.18, 0.45, '#c8ccd4', -0.3, 1.05, 0, 0.005, 16)); for (let i = 0; i < 5; i++) tr.add(cylM(0.04, 0.035, 0.09, ['#f4f4f0', '#e8c040', '#3a6ad8'][i % 3], 0.1 + i * 0.1, 0.87, 0.1 * Math.sin(i), 0.002, 10)); }
   }
   // the cards on the monitors: your face as the professor, on a tube screen (scanlines, the time code)
-  const monDraw = (t, o = {}) => A.mon.draw(`${q20(o.soft ?? 0)}|${(t * 4) | 0}|${o.cut ? 1 : 0}`, (c, W, H) => { c.fillStyle = '#3a4a50'; c.fillRect(0, 0, W, H);
+  const monDraw = (t, o = {}) => A.mon.draw(`${q20(o.soft ?? 0)}|${(t * 4) | 0}|${o.cut ? 1 : 0}|${o.r || 66}|${String(o.look ?? 0)}`, (c, W, H) => { c.fillStyle = '#3a4a50'; c.fillRect(0, 0, W, H);
     const gg = c.createLinearGradient(0, 0, 0, H); gg.addColorStop(0, '#6a5a4a'); gg.addColorStop(1, '#2a2220'); c.fillStyle = gg; c.fillRect(0, 0, W, H); c.fillStyle = '#2a3a30'; c.fillRect(0, 0, W * 0.6, H * 0.5);
-    profArt(c, W * 0.5, H * 0.56, 66, { soft: o.soft ?? 0, look: o.look ?? 0 });
+    profArt(c, W * 0.5, H * 0.56 + ((o.r || 66) - 66) * 0.6, o.r || 66, { soft: o.soft ?? 0, look: Array.isArray(o.look) ? o.look : [o.look || 0, 0] });
     c.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
     c.fillStyle = 'rgba(200,255,220,0.06)'; c.fillRect(0, ((t * 60) % H) | 0, W, 18);
     c.fillStyle = '#f4f4f4'; c.font = `700 16px ${CH}`; c.textAlign = 'left'; const f = (t * 24) | 0; c.fillText(`TC 14:02:${String(11 + ((f / 24) | 0)).padStart(2, '0')}:${String(f % 24).padStart(2, '0')}`, 12, H - 12);
@@ -697,6 +727,7 @@ export async function build(ctx) {
 
   // ================================================================ shots
   const shots = {};
+  let NOW = 0;   // the time of the frame being posed (frame(t) sets it; the last pose of a render is the frame itself)
   const TLW = ctx.tl.words || [], ENV = ctx.tl.env || (ctx.tl.raw && ctx.tl.raw.env), nw = (s) => String(s).toLowerCase().replace(/[¡!¿?.,;:…"«»*]/g, '');
   const wAt = (text, after = 0) => TLW.find((w) => w.start >= after - 1e-6 && nw(w.text) === nw(text)) || { start: after, end: after };
   const ws = (text, after) => wAt(text, after).start, we = (text, after) => wAt(text, after).end;
@@ -729,45 +760,78 @@ export async function build(ctx) {
     if (o.t3 !== false) { guy(t3, t, 'aula', o.t3x ?? 1.4, o.t3z ?? 5.6, { yaw: o.t3yaw ?? PI, pose: 'talk', expr: 'neutral', mouth: 'babble', at: o.at3 || AW(3.8, 1.6, 6.0) }); inHand(t3, -1, WK[0], { rot: [0, 0, 0] }); } };
 
   // ---------------------------------------------------------------- hook (0 - 1.83): the professor at the blackboard
-  // a low angle, a slow push, a cold side light; he is caught mid-turn (the tails whip), the left brow climbs, a finger to
-  // the lips: «chsss»; the title on top
+  // a low angle, a slow push, a cold side light from the left (the room behind darker); he is caught mid-turn, scowling (the
+  // tails whip), then the left brow climbs into a smirk and a finger goes to the lips: «chsss» (the bubble on his left)
   const PB = [-0.6, -3.15], PBH = AW(-0.6, 1.8, -3.15);
   const HOOK0 = aim(PBH, { d: 3.5, az: 0.26, el: -0.26, fov: 42, sx: 0.5, sy: 0.47 }), HOOK1 = aim(PBH, { d: 3.05, az: 0.2, el: -0.22, fov: 40, sx: 0.5, sy: 0.47 });
-  const yawHook = (t) => kf(t, [[-0.22, 2.3], [0.27, -0.15], [0.42, 0.05], [0.56, 0]]);
-  shots.hook = { set: 'aula', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(prof),
+  // the turn starts at rest on frame 0 (a sharp first frame) and lands by 0.6 s
+  const yawHook = (t) => kf(t, [[0, 1.15], [0.36, -0.12], [0.5, 0.04], [0.62, 0]]);
+  // the pendant globe that swings over his shoulder, the chalk dust falling from the ledge
+  const pendant = (t, P0, amp = 0.1) => { const g = A.pend; place(g, P0, 0); g.rotation.set(0.04 * Math.sin(t * 1.9 + 1), 0, amp * Math.sin(t * 2.3)); };
+  const chalkDust = (t, x0, x1) => { for (let i = 0; i < 7; i++) { const ph = (t * 0.32 + hash(i, 21)) % 1; spr('dust', AW(lerp(x0, x1, hash(i, 22)) + 0.04 * Math.sin(t * 3 + i), 1.36 - ph * 1.1, -3.82), 0.09 + 0.06 * ph, { op: 0.55 * Math.sin(PI * ph), rot: i + t }); } };
+  shots.hook = { set: 'aulaHook', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(prof), get motionBlur() { return NOW < 0.15 ? 0.002 : 0.012; },
     cam: cam((c) => mixCam(HOOK0, HOOK1, smooth(clamp01(c.t / 1.83)))),
     act: (c) => { const t = c.t, G0 = c.mark('giro', 0.15), C0 = c.mark('chss', 1.4), yv = vel(yawHook, t), kS = clamp01(Math.abs(yv) / 7);
       c.keep(prof, RUL);
       A.dolly.position.x = 2.8;
-      profAt(t, PB[0], PB[1], { yaw: yawHook(t), pose: 'idle', expr: t < 0.36 ? 'neutral' : 'smirk', at: t > 0.3 && t < 1.05 ? HOOK1.pos.clone().add(V(0, 1.1, 0)) : null, look: t < 0.3 ? [0.6, 0.1] : t >= 1.05 ? [0, 0.32] : undefined, headYaw: 0.35 * kS * Math.sign(yv), arch: 0.35 + 0.65 * sstep(0.42, 0.62, t), flare: 0.06 + 0.95 * kS, flareZ: -0.35 * kS * Math.sign(yv), lean: -0.03, headPitch: -0.04 });
+      // the room behind darker: the cold key does the work
+      A.room.intensity = 0.75; for (const T of A.tops) T.sp.intensity = T.I * 0.45; for (const g of A.globes) dim(g, 0.7);
+      profAt(t, PB[0], PB[1], { yaw: yawHook(t), pose: 'idle', expr: [[0, 'angry'], [0.62, 'smirk']], at: t > 0.3 && t < 1.05 ? HOOK1.pos.clone().add(V(0, 1.1, 0)) : null, look: t < 0.3 ? [0.6, 0.1] : t >= 1.05 ? [0, 0.32] : undefined, headYaw: 0.3 * kS * Math.sign(yv), arch: 0.2 + 0.8 * sstep(0.55, 0.75, t), flare: 0.06 + 0.95 * kS, flareZ: -0.35 * kS * Math.sign(yv), lean: -0.03, headPitch: -0.04 });
       shh(prof, 1, sstep(C0 - 0.32, C0 - 0.02, t));
       const H = handOf(prof, -1), f = fwd(prof.root), r = rightOf(prof.root); stick(RUL, H, f.clone().multiplyScalar(0.15).addScaledVector(r, 0.2 + 0.8 * kS).add(V(0, -1 + 0.5 * kS, 0)));
-      if (t > C0) spr('chsss', headW(prof).add(r.clone().multiplyScalar(0.2)).add(V(0, 0.48, 0.3)), 0.46 * popK(t, C0, 0.22), { top: true, rot: 0.08 });
+      // «chsss» on his left (screen right), the tail towards the finger, all of it inside the frame
+      if (t > C0) spr('chsss', headW(prof).add(V(0.27, 0.44, 0.3)), 0.38 * popK(t, C0, 0.22), { top: true, rot: -0.06 });
       puff(t, AW(PB[0], 0.25, PB[1] - 0.1), G0 - 0.1, { kind: 'dust', n: 8, r: 0.5, s: 0.4, op: 0.35, dur: 0.7, flat: 0.5 });
-      motes(t, AW(-0.6, 2.0, -2.6), { n: 16, sx: 2.2, sy: 1.6, sz: 1.2, op: 0.45 }); },
+      pendant(t, AW(-1.75, 4.6, -2.35), 0.12); chalkDust(t, -1.6, -0.9);
+      motes(t, AW(-0.6, 2.0, -2.6), { n: 16, sx: 2.2, sy: 1.6, sz: 1.2, op: 0.45, col: '#e8f0ff' }); },
   };
 
-  // ---------------------------------------------------------------- hookb (1.83 - 4.89): the set is revealed
-  // between takes, you (in costume) drop into your canvas chair, tap your temple twice and wink at the lens; the crane rises
-  // and opens: a set in a hangar, lights, the camera, the crew looking at each other with «?»
-  const CHR = [-1.5, 4.15];
-  shots.hookb = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(prof),
-    cam: cam((c) => { const H = AW(CHR[0], 1.72, CHR[1]), u = smooth(c.u) * 0.85 + 0.15 * c.u; return mixCam(aim(H, { d: 3.0, az: 0.42, el: 0.02, fov: 42, sx: 0.46, sy: 0.44 }), aim(H, { d: 4.6, az: 0.3, el: 0.16, fov: 48, sx: 0.38, sy: 0.46 }), u); }),
-    act: (c) => { const t = c.t, S0 = c.mark('silla', 2.1), T1 = c.mark('sien', 2.7), T2 = c.mark('sien', 2.9), WK0 = c.mark('guino', 3.6);
-      profAt(t, CHR[0], CHR[1], { yaw: 0, y: [[1.83, seatY(prof, 0.52) + 0.22], [S0, seatY(prof, 0.52)]], sit: [[1.83, 0.55], [S0, 1]], pose: 'idle', expr: [[1.83, 'smirk'], [2.25, 'happy'], [3.2, 'smirk']], at: 'cam', headRoll: 0.08 * sstep(3.3, 3.6, t), lean: [[1.83, 0.2], [S0 + 0.05, -0.06]], wink: pulse(t, WK0 - 0.08, WK0 + 0.32, 0.04) > 0.5 ? 1 : 0, flare: 0.25 * (1 - sstep(S0, S0 + 0.3, t)) });
-      tapTemple(prof, 1, t, T1, sstep(2.45, 2.62, t) * (1 - sstep(3.1, 3.3, t)));
-      { const H = handOf(prof, -1); stick(RUL, H, V(0.15, -0.55, 0.85)); }
-      if (t > WK0) sparkle(c, headW(prof).add(V(0.42, 0.28, 0.35)), WK0, { n: 8, r: 0.4, s: 0.18, top: true });
-      for (const T of [T1, T2]) if (t > T && t < T + 0.25) spr('tap', headW(prof).add(V(0.42, 0.18, 0.1)), 0.24 * (1 - (t - T) / 0.25), { top: true });
+  // ---------------------------------------------------------------- hookb (1.83 - 4.89): «¡CORTEN!», the set is revealed
+  // the same moment from behind the film camera: «¡CORTEN!» from the director (right), the work lights; a grip slides your
+  // canvas chair in (back to the lens: «A. RICKMAN») and you drop onto it back to front, arms on the backrest; the
+  // make-up artist dabs your forehead; you tap your temple twice and wink at the lens. The crane pulls back and rises:
+  // the 35 mm camera on its dolly and a lamp in the foreground, the director and a technician puzzled («?») at the right
+  const CHB = [-0.6, -2.86], DROP = 2.12;
+  const HB0 = aim(AW(-0.6, 1.86, -3.12), { d: 3.4, az: 0.3, el: -0.05, fov: 42, sx: 0.5, sy: 0.42 }), HB1 = aim(AW(-0.45, 1.6, -2.9), { d: 5.6, az: 0.1, el: 0.22, fov: 46, sx: 0.35, sy: 0.44 });
+  shots.hookb = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(prof), motionBlur: 0.012,
+    cam: cam((c) => mixCam(HB0, HB1, smooth(clamp01((c.t - 1.92) / 1.8)) * 0.9 + 0.1 * clamp01((c.t - 1.92) / 2.9))),
+    act: (c) => { const t = c.t, S0 = c.mark('silla', DROP), T1 = c.mark('sien', 2.7), T2 = c.mark('sien', 2.9), WK0 = c.mark('guino', 3.6);
+      // the grip slides the chair in from the left (back to the lens), then steps away
+      for (const T of A.tops) { T.sh.material.uniforms.opacity.value = 0.012; T.sp.intensity = T.I * 0.4; }
+      const cu = sstep(1.84, DROP - 0.04, t), CP = AW(lerp(-2.1, CHB[0], cu), 0, CHB[1]);
+      place(A.rick, CP, PI);
+      guy(t1, t, 'aula', CP.x - 0.5 - 1.3 * sstep(2.18, 2.55, t), CP.z + 0.1, { yaw: PI / 2 - 0.7 * sstep(2.18, 2.4, t), walk: t < DROP || (t > 2.18 && t < 2.55) ? 1 : 0, pose: 'idle', expr: 'happy', mouth: 0, at: headW(prof) });
+      if (t < 2.35) { blendReach(t1, -1, CP.clone().add(V(-0.3, 1.5, 0.28)), 1, { pole: [-1, -1, 0] }); blendReach(t1, 1, CP.clone().add(V(-0.3, 1.2, 0.3)), 1, { pole: [1, -1, 0] }); }
+      // you: the pose of the hook, then down onto the chair back to front (sit), arms on the backrest
+      const dk = sstep(DROP - 0.1, DROP + 0.06, t), seatT = AW(CHB[0], 0, CHB[1] - 0.24);
+      profAt(t, lerp(PB[0], seatT.x, dk), lerp(PB[1], seatT.z, dk), { yaw: 0, y: lerp(0, seatY(prof, 0.6) + 0.02, dk) + 0.03 * wob(t - DROP - 0.06, 5, 0.12), sit: dk, pose: 'idle', expr: [[1.83, 'smirk'], [2.3, 'happy'], [3.2, 'smirk']], at: [[1.83, HB0.pos], [2.2, 'cam']], headRoll: 0.06 * sstep(3.3, 3.6, t), lean: 0.04 * dk, wink: pulse(t, WK0 - 0.08, WK0 + 0.32, 0.04) > 0.5 ? 1 : 0, flare: 0.1 });
+      shh(prof, 1, 1 - sstep(1.86, 2.02, t));
+      const top = (dx, dy = 0) => CP.clone().add(V(dx, 1.58 + dy, 0.33));
+      if (t > 2.0) { blendReach(prof, -1, top(-0.31, 0.02), sstep(2.0, 2.2, t), { pole: [-0.6, -0.4, -0.6] }); blendReach(prof, 1, top(0.31, 0.02), sstep(2.0, 2.2, t) * (1 - sstep(2.5, 2.62, t)) + sstep(3.25, 3.45, t), { pole: [0.6, -0.4, -0.6] }); }
+      tapTemple(prof, 1, t, T1, sstep(2.5, 2.62, t) * (1 - sstep(3.1, 3.3, t)));
+      { const H = handOf(prof, -1); stick(RUL, H, V(-0.55, -1, 0.12)); }
+      if (t > WK0) sparkle(c, headW(prof).add(V(0.45, 0.3, 0.35)), WK0, { n: 8, r: 0.4, s: 0.18, top: true });
+      for (const T of [T1, T2]) if (t > T && t < T + 0.25) spr('tap', headW(prof).add(V(0.5, 0.2, 0.15)), 0.24 * (1 - (t - T) / 0.25), { top: true });
       if (t > S0 && t < S0 + 0.12) c.shake = 0.003;
-      // the crew behind you, puzzled: the director shrugs, two technicians look at each other; «?» pop over their heads
-      guy(dir, t, 'aula', -2.2, 3.4, { yaw: yawTo(-2.2, 3.4, -2.9, 2.7), pose: [[1.83, 'idle'], [3.0, 'shrug']], expr: 'neutral', mouth: 0, at: [[1.83, headW(prof)], [3.0, AW(-2.9, 1.6, 2.7)]] }); inHand(dir, 1, DR.folder, { rot: [PI / 2, 0, 0], off: [0, 0.1, 0] });
-      guy(t2, t, 'aula', -2.9, 2.7, { yaw: yawTo(-2.9, 2.7, -2.2, 3.4), pose: [[1.83, 'pocket'], [3.25, 'scratch']], expr: 'neutral', mouth: 0, at: [[1.83, headW(prof)], [3.25, AW(-2.2, 1.6, 3.4)]] });
-      guy(t3, t, 'aula', 1.3, 3.6, { yaw: -2.6, pose: 'hold', expr: 'neutral', mouth: 0, at: headW(prof) }); inHand(t3, -1, WK[0]);
-      guy(t1, t, 'aula', -3.6, 1.9, { yaw: 0.6, pose: 'idle', expr: 'neutral', mouth: 0, at: headW(prof) });
-      for (const [ch, q] of [[dir, 3.05], [t2, 3.3], [t3, 3.55]]) if (t > q) spr(ch === t3 ? 'q' : 'qy', headW(ch).add(V(0, 0.55 * ch.root.scale.x, 0)), 0.42 * popK(t, q, 0.22), { rot: 0.15 * Math.sin(t * 3 + ch.seed) });
-      classLife(t, { at: AW(-1.5, 1.7, 4.0) }); kidSit(t, { at: AW(-1.5, 1.7, 4.0) });
-      motes(t, AW(-1.2, 2.2, 3.2), { n: 14, sx: 3, sy: 1.6, sz: 1.5, op: 0.35 }); },
+      // the make-up artist: in from the left, dabs your forehead with the powder puff (little clouds), steps back
+      { const MX = lerp(-2.3, -1.18, sstep(1.95, 2.35, t)) - 0.9 * sstep(3.35, 3.7, t);
+        guy(mua, t, 'aula', MX, CHB[1] - 0.12, { yaw: yawTo(MX, CHB[1] - 0.12, CHB[0], CHB[1]) - 0.2, walk: t < 2.35 || (t > 3.35 && t < 3.8) ? 1 : 0, pose: 'idle', expr: 'happy', mouth: [[1.83, 0], [2.4, 'babble'], [3.0, 0]], at: headW(prof), lean: 0.08 });
+        const dab = 0.5 + 0.5 * Math.cos((t - 2.4) * PI * 2 / 0.32), Hd = headW(prof).add(V(-0.28 - 0.08 * dab, 0.22, 0.32)), kd = sstep(2.3, 2.45, t) * (1 - sstep(3.2, 3.4, t));
+        blendReach(mua, -1, Hd, kd, { toFace: true, pole: [-0.5, -1, -0.2] }); inHand(mua, -1, A.puff, { rot: [0.4, 0, 0.3] });
+        if (kd > 0.9) for (let i = 0; i < 3; i++) { const d0 = 2.4 + i * 0.32 + 0.16; if (t > d0 && t < d0 + 0.35) puff(t, Hd.clone().add(V(0.06, 0.02, 0.02)), d0, { kind: 'dust', n: 6, r: 0.12, s: 0.16, op: 0.6, dur: 0.35, up: 0.2 }); } }
+      // the crew at the right, puzzled: the director (who called «cut») shrugs, a technician scratches his head; «?»
+      const DXd = lerp(1.6, 0.55, sstep(2.62, 3.02, t)); guy(dir, t, 'aula', DXd, -2.0, { walk: t > 2.62 && t < 3.02 ? 1 : 0, yaw: yawTo(0.55, -2.0, 0.9, 1.0) * sstep(2.9, 3.1, t) + yawTo(0.55, -2.0, -0.6, -3.0) * (1 - sstep(2.9, 3.1, t)), pose: [[1.83, 'point'], [2.3, 'idle'], [3.0, 'shrug']], expr: [[1.83, 'happy'], [3.0, 'neutral']], mouth: [[1.83, 0.8], [2.2, 0]], at: [[1.83, headW(prof)], [3.0, 'cam']] });
+      if (t < 2.3) inHand(dir, 1, DR.folder, { rot: [PI / 2, 0, 0], off: [0, 0.1, 0] });
+      // «¡CORTEN!» comes from off the frame (right), the tail towards the director
+      if (t > 1.9 && t < 2.7) spr('corten', AW(-0.1, 2.22, -2.6), 0.34 * popK(t, 1.9, 0.18) * (1 - sstep(2.55, 2.7, t)), { top: true, rot: 0.06 });
+      const T2x = lerp(2.1, 1.0, sstep(2.8, 3.25, t)); guy(t2, t, 'aula', T2x, -3.85, { walk: t > 2.8 && t < 3.25 ? 1 : 0, yaw: yawTo(1.0, -3.85, 0.55, -2.0), pose: [[1.83, 'pocket'], [3.25, 'scratch']], expr: 'neutral', mouth: 0, at: [[1.83, headW(prof)], [3.25, AW(0.55, 1.6, -2.0)]] });
+      for (const [ch, q] of [[dir, 3.05], [t2, 3.3]]) if (t > q) spr('qy', headW(ch).add(V(0, 0.55 * ch.root.scale.x, 0)), 0.38 * popK(t, q, 0.22), { rot: 0.15 * Math.sin(t * 3 + ch.seed) });
+      // the film camera on its dolly (pushed back a little) and a lamp in the foreground
+      { const dx = lerp(1.55, 1.75, sstep(2.0, 4.5, t)); A.dolly.position.set(dx, 0, -2.3); A.dolly.rotation.set(0, PI + yawTo(dx, -2.3, CHB[0], CHB[1]), 0); }
+      place(A.stand, AW(-1.85, 0, -2.2), 0); A.standHead.rotation.set(0.3, yawTo(-1.85, -2.2, CHB[0], CHB[1]), 0);
+      classLife(t, { at: headW(prof) }); kidSit(t, { at: headW(prof) });
+      chalkDust(t, -1.6, -0.9);
+      motes(t, AW(-0.6, 2.4, -1.6), { n: 14, sx: 3, sy: 1.6, sz: 1.5, op: 0.35 }); },
   };
 
   // ---------------------------------------------------------------- you! (4.89 - 7.07): between the desks
@@ -778,9 +842,9 @@ export async function build(ctx) {
   const rulerTap = (t, ts, o = {}) => { const k = taps(t, ts), L = front(prof, 0.46, -0.12, -0.7); palmUp(prof, 1, o.palmK ?? 1, { f: 0.46, r: 0.12, dy: -0.7 });
     blendReach(prof, -1, front(prof, 0.32, 0.26, -0.68 + 0.12 * (1 - k)), 1, { pole: [-1, -1, -0.2] }); const H = handOf(prof, -1); stick(RUL, H, L.clone().add(V(0, 0.2 * (1 - k) + 0.02, 0)).sub(H)); };
   shots.you = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(prof),
-    cam: cam((c) => { const u = smooth(c.u); return mixCam({ pos: AW(-1.25, 1.95, -3.55), look: AW(-0.1, 1.55, 2.0), fov: 42, roll: 0.01 }, { pos: AW(0.55, 2.35, -3.25), look: AW(0.3, 1.22, 0.6), fov: 44, roll: -0.01 }, u); }),
+    cam: cam((c) => { const u = smooth(c.u); return mixCam({ pos: AW(-1.25, 1.95, -3.55), look: AW(-0.1, 1.55, 2.0), fov: 42, roll: 0.01 }, { pos: AW(1.95, 2.0, -2.95), look: AW(0.3, 1.3, 0.6), fov: 44, roll: -0.01 }, u); }),
     act: (c) => { A.dolly.position.x = 2.8; for (const T of A.tops) T.sh.material.uniforms.opacity.value = 0.012; const t = c.t, R1 = c.mark('regla', 5.5), R2 = c.mark('regla', 6.1), R3 = c.mark('regla', 6.62), E0 = c.mark('encoge', 6.4), ln = LEAN(t);
-      profAt(t, null, null, { walk: PWALK(t), pose: 'idle', expr: 'smirk', at: [[4.89, 'cam'], [5.9, KH()]], lean: 0.32 * ln, headPitch: 0.18 * ln, flare: walkFlare(t, 1 - sstep(6.0, 6.25, t)) });
+      profAt(t, null, null, { walk: PWALK(t), pose: 'idle', expr: 'smirk', at: [[4.89, 'cam'], [5.9, KH()]], lean: 0.22 * ln, headPitch: 0.06 * ln, flare: walkFlare(t, 1 - sstep(6.0, 6.25, t)) });
       if (t < 6.4) rulerTap(t, [R1, R2]);
       else { blendReach(prof, -1, AW(0.46, 0.8 + 0.25 * (1 - taps(t, [R3])), 0.32), 1, { pole: [-1, -1, -0.3] }); const H = handOf(prof, -1); stick(RUL, H, AW(0.62, 0.78, 0.2).sub(H)); }
       kidSit(t, { pose: [[4.89, 'idle'], [E0, 'cower']], expr: [[4.89, 'neutral'], [E0 - 0.05, 'shock']], at: headW(prof), lean: [[4.89, 0], [E0, -0.12]], react: [[E0 - 0.04, 'flinch', { k: 1 }], [R3, 'flinch', { k: 0.6 }]] });
@@ -794,19 +858,25 @@ export async function build(ctx) {
   // «TOMA 4» claps in the foreground, the camera rides with the dolly; you lower the ruler instead of shouting and keep
   // looking at the boy, softer; «EL MALO» floats over you; the boy blinks
   const SOFT = 8.0;
+  // a two-shot from the board side (the same side of the line as «you»: the boy left, you right), both faces in 3/4;
+  // the slate «TOMA 4» claps right in front of the lens and leaves; a short push
+  const TAKE0 = aim(AW(0.15, 1.72, 0.5), { d: 3.5, az: 2.1, el: -0.02, fov: 40, sx: 0.6, sy: 0.33, roll: 0.01 }), TAKE1 = aim(AW(0.15, 1.72, 0.5), { d: 3.15, az: 2.06, el: -0.01, fov: 40, sx: 0.6, sy: 0.33, roll: 0.01 });
   shots.take = { set: 'aula', dof: 'auto', hand: 0.003, cap: 0.72, motionBlur: 0.012, focus: () => headW(prof),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: AW(lerp(1.9, 1.65, u), 1.1, lerp(3.0, 2.8, u)), look: AW(lerp(-0.05, 0.0, u), 1.86, 0.35), fov: lerp(40, 37, u), roll: 0.012 }; }),
+    cam: cam((c) => mixCam(TAKE0, TAKE1, smooth(c.u))),
     act: (c) => { const t = c.t, CL = c.mark('claqueta', 7.12), BR = c.mark('bajaregla', SOFT), u = smooth(clamp01((t - 7.07) / 1.8)), soft = sstep(BR - 0.3, BR + 0.5, t);
-      A.dolly.position.x = 2.6;
-      profAt(t, PSTOP[0], PSTOP[1], { yaw: yawTo(PSTOP[0], PSTOP[1], KID[0], KID[1] - 0.1), pose: 'idle', expr: [[7.07, 'smirk'], [BR - 0.2, 'sad']], at: KH(), lean: 0.3 * (1 - 0.6 * soft), headPitch: 0.16 - 0.06 * soft, arch: 1 - 0.75 * soft, browLift: 6 * soft, headRoll: 0.08 * soft });
+      A.dolly.position.x = 2.6; void u;
+      profAt(t, PSTOP[0], PSTOP[1], { yaw: yawTo(PSTOP[0], PSTOP[1], KID[0], KID[1] - 0.1) + 0.32, pose: 'idle', expr: [[7.07, 'smirk'], [BR - 0.2, 'sad']], at: KH(), lean: 0.22 * (1 - 0.6 * soft), headPitch: 0.08 - 0.04 * soft, arch: 1 - 0.75 * soft, browLift: 6 * soft, headRoll: 0.08 * soft });
       { const up = 1 - soft, Hd = front(prof, 0.12 - 0.1 * up, 0.45, 0.02 * up - 0.5 * soft); blendReach(prof, -1, Hd, 1, { pole: [-1, -0.6, -0.3] }); const H = handOf(prof, -1), b = fwd(prof.root); stick(RUL, H, b.clone().multiplyScalar(-0.55 * up + 0.2 * soft).add(V(0, lerp(0.8, -1, soft), 0))); }
-      kidSit(t, { pose: [[7.07, 'cower'], [8.1, 'idle']], expr: [[7.07, 'shock'], [8.3, 'neutral']], at: headW(prof), lean: [[7.07, -0.12], [8.2, 0]], blink: pulse(t, 8.45, 8.6, 0.03) + pulse(t, 8.62, 8.74, 0.03), headRoll: 0.12 * sstep(8.3, 8.6, t) });
-      classLife(t, { at: headW(prof) });
-      // the clapper loader: in front of the lens until the clap, then out of the way
-      const go = sstep(CL + 0.15, CL + 0.6, t);
-      guy(t2, t, 'aula', lerp(2.55, 3.1, go), lerp(2.25, 2.6, go), { yaw: -2.2 + 0.4 * go, pose: 'hold', expr: 'neutral', mouth: t < CL ? 'babble' : 0, at: AW(1.6, 1.8, 3.0) });
-      { const P = AW(lerp(1.5, 2.6, go), 1.72 - 0.4 * go, lerp(2.2, 2.35, go)); place(A.clap, P, -0.5 + 0.4 * go); A.clapStick.rotation.z = t < CL ? 0.42 * (1 - sstep(CL - 0.2, CL, t)) : 0.0; blendReach(t2, -1, P.clone().add(V(0.12, -0.12, 0.05)), 1); }
-      if (t > CL && t < CL + 0.25) spr('clac', AW(1.3, 2.0, 2.05), 0.26 * popK(t, CL, 0.15), { top: true, rot: -0.1 });
+      kidSit(t, { y: seatY(kid, 0.465) + 0.2, yaw: PI - 0.25, pose: [[7.07, 'cower'], [8.1, 'idle']], expr: [[7.07, 'shock'], [8.3, 'neutral']], at: [[7.07, headW(prof)], [8.3, AW(2.4, 0.9, -0.4)]], lean: [[7.07, -0.12], [8.2, 0]], blink: pulse(t, 8.45, 8.6, 0.03) + pulse(t, 8.62, 8.74, 0.03), headRoll: 0.12 * sstep(8.3, 8.6, t) });
+      classLife(t, { at: headW(prof) }); for (const e of [ex1, ex2, ex3]) e.root.visible = false;
+      // the clapper loader beside the lens: the slate «TOMA 4» fills the upper middle for 0.3 s, claps, and drops away
+      { const C = mixCam(TAKE0, TAKE1, smooth(c.u)), f = C.look.clone().sub(C.pos).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(), up = r.clone().cross(f), go = sstep(CL + 0.12, CL + 0.4, t);
+        const P = C.pos.clone().addScaledVector(f, 1.05).addScaledVector(up, 0.17 - 0.75 * go).addScaledVector(r, -0.03 - 0.35 * go);
+        A.clap.visible = true; A.clap.position.copy(P); A.clap.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, up, f.clone().negate())); A.clap.rotateZ(-0.06 - 0.5 * go);
+        A.clapStick.rotation.z = t < CL ? 0.42 * (1 - sstep(CL - 0.12, CL, t)) : 0.0;
+        const T2 = C.pos.clone().addScaledVector(f, 0.35).addScaledVector(r, -0.7).add(V(0, -1.35, 0)); guy(t2, t, 'aula', T2.x - O.aula.x, T2.z - O.aula.z, { yaw: Math.atan2(f.x, f.z) + 0.9, pose: 'hold', expr: 'neutral', mouth: t < CL ? 'babble' : 0 });
+        blendReach(t2, -1, P.clone().addScaledVector(r, -0.12).addScaledVector(up, -0.1), 1 - go); }
+      if (t > CL && t < CL + 0.22) spr('clac', AW(0.7, 2.05, -0.2), 0.3 * popK(t, CL, 0.12), { top: true, rot: -0.1 });
       motes(t, AW(0.2, 2.0, 0.0), { n: 18, sx: 2.5, sy: 1.6, sz: 2.5, op: 0.45 }); },
   };
 
@@ -814,105 +884,123 @@ export async function build(ctx) {
   // over the director's shoulder: the tube monitor with your face, big; you far away on the set; he calls «cut», pulls off
   // his headphones, stands up and opens his arms: why?
   const DCH = [3.6, 6.2], CUT = 9.82, PH = 10.1;
-  shots.why = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => AW(3.04, 1.2, 5.3),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: AW(lerp(1.6, 1.75, u), lerp(2.2, 2.25, u), lerp(8.9, 8.8, u)), look: AW(lerp(3.37, 3.45, u), 1.3, 5.43), fov: lerp(50, 48, u), roll: -0.01 }; }),
+  // a fixed low reverse angle from behind the video village: in the foreground a client monitor with your face (big,
+  // looking at us), behind it the director in his chair, in 3/4: he calls «cut», whips off his headphones, stands up and
+  // opens his arms on «eso»; behind him a technician wheels a lamp across, a tube monitor flickers
+  const WHYC = { pos: AW(5.35, 0.95, 3.4), look: AW(3.75, 1.45, 6.2), fov: 46, roll: -0.01 };
+  shots.why = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(dir),
+    cam: cam(() => WHYC),
     act: (c) => { const t = c.t, C0 = c.mark('corten', CUT), P0 = c.mark('cascos', PH), up = sstep(PH + 0.05, PH + 0.45, t), hp = t > PH + 0.12;
-      monDraw(t, { soft: 0.4 + 0.6 * sstep(8.9, 9.6, t), cut: t > C0, look: -0.2 });
+      monDraw(t, { soft: 0.4 + 0.6 * sstep(8.9, 9.6, t), cut: t > C0, look: t < 10.6 ? [0, 0] : [-0.7, 0.1], r: 84 });
+      place(A.monB, AW(4.75, 0, 4.77), 2.73); A.village.position.x = 2.35; dim(A.monBScr, 0.86 + 0.14 * hash((t * 24) | 0, 5));
       DR.onHead.visible = !hp; for (const cp of DR.cups) cp.visible = hp;
-      guy(dir, t, 'aula', DCH[0], DCH[1] - 0.12 * up, { yaw: PI, y: lerp(seatY(dir, 0.52), 0, up), sit: 1 - up, pose: [[8.87, 'idle'], [PH + 0.35, 'shrug'], [10.9, 'open']], expr: [[8.87, 'neutral'], [9.5, 'shock'], [PH + 0.3, 'angry']], mouth: t > PH + 0.1 && t < 11.1 ? 'babble' : 0, at: AW(3.04, 1.2, 5.3), headPitch: 0.1 * (1 - up) });
+      guy(dir, t, 'aula', DCH[0], DCH[1] - 0.12 * up, { yaw: PI - 0.12, y: lerp(seatY(dir, 0.52), 0, up), sit: 1 - up, pose: [[8.87, 'idle'], [PH + 0.35, 'shrug'], [10.8, 'open']], expr: [[8.87, 'neutral'], [9.5, 'shock'], [PH + 0.3, 'angry']], mouth: t > 9.45 && t < 9.85 ? 'babble' : t > PH + 0.1 && t < 11.1 ? 'babble' : 0, at: [[8.87, AW(3.4, 1.15, 5.3)], [10.3, WHYC.pos]], headPitch: 0.1 * (1 - up) });
+      // in the background a technician wheels a lamp across
+      { const x = lerp(5.6, 2.2, clamp01((t - 8.87) / 2.46)); guy(t3, t, 'aula', x + 0.55, 8.1, { yaw: -PI / 2, walk: 1, pose: 'idle', expr: 'neutral', mouth: 0 }); place(A.stand, AW(x, 0, 8.1), 0); A.standHead.rotation.set(0.3, -PI / 2 + 0.4, 0);
+        blendReach(t3, -1, AW(x + 0.1, 1.15, 8.05), 1); blendReach(t3, 1, AW(x + 0.1, 1.35, 8.15), 1); }
       if (t < PH) { inHand(dir, 1, DR.folder, { rot: [PI / 2, 0, 0] }); blendReach(dir, -1, front(dir, 0.35, 0.05, -0.75 + 0.2 * taps(t, [C0], 0.07, 0.2)), sstep(9.4, 9.65, t), {}); }
       else if (t < PH + 0.35) { for (const s of [-1, 1]) blendReach(dir, s, front(dir, 0.05 + 0.2 * sstep(PH, PH + 0.3, t), (s < 0 ? 1 : -1) * 0.42, 0.05), 1, { toFace: true, pole: [s, 0, 0] }); }
       if (t > C0 && t < C0 + 0.2) c.shake = 0.003;
-      // you, far away on the set, still by the boy; the crew around
-      profAt(t, PSTOP[0], PSTOP[1], { yaw: yawTo(PSTOP[0], PSTOP[1], 3.0, 6.0) * sstep(10.2, 10.8, t) + yawTo(PSTOP[0], PSTOP[1], KID[0], KID[1]) * (1 - sstep(10.2, 10.8, t)), pose: 'idle', expr: 'happy', at: headW(dir) });
-      { const H = handOf(prof, -1); stick(RUL, H, V(0.1, -1, 0.2)); }
-      kidSit(t, { at: headW(prof) }); classLife(t); crew(t, { t3x: 2.2, t3z: 4.6, t3yaw: -2.2 }); },
+      crew(t, { t3: false, t2x: 2.3, t2z: 6.9, t2yaw: PI - 0.6, at2: headW(dir) }); },
   };
 
   // ---------------------------------------------------------------- cant^ (11.33 - 12.70): a push through the monitors
   // to you (in costume) at the director's ear: a finger on your lips, a whisper, a half smile to the lens; his jaw drops
   const YC = [4.02, 6.08], DC = [4.95, 5.8], JAW = 12.4;
   shots.cant = { set: 'aula', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(prof),
-    cam: cam((c) => { const u = smooth(c.u), H = AW((YC[0] + DC[0]) / 2, 1.78, (YC[1] + DC[1]) / 2); return mixCam(aim(H, { d: 4.6, az: PI + 0.22, el: 0.0, fov: 44, sx: 0.52, sy: 0.43 }), aim(H, { d: 3.9, az: PI + 0.2, el: 0.03, fov: 42, sx: 0.52, sy: 0.43 }), u); }),
+    cam: cam((c) => { const u = smooth(c.u), H = AW((YC[0] + DC[0]) / 2, 1.8, (YC[1] - 0.15 + DC[1]) / 2); return aim(H, { d: 4.3, az: PI + lerp(0.45, 0.05, u), el: 0.02, fov: 44, sx: 0.5, sy: 0.42 }); }),
     act: (c) => { const t = c.t, W0 = c.mark('susurro', 11.4), J0 = c.mark('boquiabierto', JAW), turn = sstep(11.85, 12.15, t);
       monDraw(t, { soft: 1, look: -0.2 });
       DR.onHead.visible = false; for (const cp of DR.cups) cp.visible = true;
-      profAt(t, YC[0], YC[1], { yaw: yawTo(YC[0], YC[1], DC[0], DC[1]) + 0.3, pose: 'idle', expr: [[11.33, 'smirk'], [12.0, 'happy']], mouth: t > W0 && t < 11.95 ? 'babble' : 0, at: [[11.33, headW(dir)], [11.95, 'cam']], lean: 0.18 * (1 - turn), headYaw: -0.25 * turn, headRoll: 0.06, wink: pulse(t, 12.25, 12.55, 0.04) > 0.5 ? 1 : 0 });
-      shh(prof, 1, sstep(11.33, 11.5, t) * (1 - sstep(11.9, 12.1, t)) + 0.0);
-      { const H = handOf(prof, -1); stick(RUL, H, V(0.05, -1, 0.15)); }
+      profAt(t, YC[0], YC[1] - 0.15, { yaw: yawTo(YC[0], YC[1] - 0.15, DC[0], DC[1]) + 0.55, pose: 'idle', expr: [[11.33, 'smirk'], [12.0, 'happy']], mouth: t > W0 && t < 11.95 ? 'babble' : 0, at: [[11.33, headW(dir)], [11.95, 'cam']], lean: 0.12 * (1 - turn), headYaw: -0.25 * turn, headRoll: 0.06, wink: pulse(t, 12.25, 12.55, 0.04) > 0.5 ? 1 : 0 });
+      { const H = handOf(prof, 1); stick(RUL, H, V(-0.05, -1, 0.15)); }
       guy(dir, t, 'aula', DC[0], DC[1], { yaw: PI - 0.25, pose: [[11.33, 'open'], [11.6, 'idle']], expr: [[11.33, 'neutral'], [J0 - 0.06, 'shock']], mouth: [[11.33, 0], [J0, 0.9]], at: [[11.33, headW(prof)], [12.1, headW(prof)]], lean: [[11.33, 0], [J0, -0.08]], headPitch: [[11.33, 0], [J0, -0.06]], react: [[J0, 'take', { k: 0.6 }]] });
+      // a confidential hand on the director's shoulder while you whisper (off when you turn to the lens)
+      { dir.root.updateMatrixWorld(true); const Sh = headW(dir).add(V(0, -0.78 * dir.root.scale.x, 0)).add(rightOf(dir.root).multiplyScalar(-0.3)); blendReach(prof, -1, Sh, sstep(11.36, 11.55, t) * (1 - sstep(11.9, 12.1, t)), { pole: [-1, -1, 0] }); }
       if (t > W0 && t < 11.95) for (let i = 0; i < 3; i++) { const ph = ((t - W0) * 1.4 + i / 3) % 1; spr('note', headW(prof).add(V(0.25 + 0.25 * ph, 0.05 + 0.1 * ph, 0.18)), 0.14 * Math.sin(PI * ph), { top: true, op: 0.9, rot: 0.3 }); }
-      if (t > J0) spr('excl', headW(dir).add(V(0.05, 0.62, 0)), 0.32 * popK(t, J0, 0.2), { top: true }); },
+      if (t > J0) spr('excl', headW(dir).add(V(0.05, 0.62, 0)), 0.32 * popK(t, J0, 0.2), { top: true });
+      motes(t, AW(4.4, 2.1, 6.4), { n: 14, sx: 2.6, sy: 1.6, sz: 0.8, op: 0.4 });
+      dim(A.monBScr, 0.8 + 0.2 * hash((t * 24) | 0, 5)); },
   };
 
   // ---------------------------------------------------------------- chairs! (12.70 - 14.45): behind the classroom
   // the bare hangar, waist-up you in the foreground; behind, four director chairs (COLUMBUS 2000, CUARÓN 2003, NEWELL
   // 2004, YATES 2006), each director from behind scratching his head at his monitor; you zip your lips and throw the key
-  const YB = [-0.75, -7.0], ZIP = 13.0, KEY = 13.7, KEYD = 14.1;
-  shots.chairs = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(prof),
-    cam: cam((c) => { const u = smooth(c.u), H = AW(YB[0], 1.8, YB[1]); return mixCam(aim(H, { d: 2.6, az: 0.3, el: 0.07, fov: 52, sx: 0.3, sy: 0.42 }), aim(H, { d: 2.5, az: 0.26, el: 0.06, fov: 50, sx: 0.3, sy: 0.42 }), u); }),
+  // a low lateral travelling at backrest height in the video village (where Columbus sat in «why»): you, whole, at the left
+  // of the row of four director chairs (COLUMBUS 2000 in its place, then CUARÓN 2003, NEWELL 2004, YATES 2006, empty: the
+  // directors to come); you zip your lips and toss the key, the camera follows it along the backs to Newell's seat
+  const YB = [2.7, 6.3], ZIP = 13.0, KEY = 13.7, KEYD = 14.1, CHX = [3.6, 4.4, 5.2, 6.0];
+  const chairsCam = (t) => { const C = aim(AW(YB[0], 1.85, YB[1]), { d: 3.6, az: 0, el: -0.17, fov: 50, sx: 0.33, sy: 0.36 }), dx = 0.1 * (t - 12.7) + 2.3 * sstep(13.62, 14.6, t); C.pos.x += dx; C.look.x += dx; return C; };
+  shots.chairs = { set: 'aula', dof: 'auto', hand: 0.003, cap: 0.72, focus: (c) => c.t < 13.8 ? headW(prof) : AW(5.0, 0.9, 6.2), motionBlur: 0.012,
+    cam: cam((c) => chairsCam(c.t)),
     act: (c) => { const t = c.t, Z0 = c.mark('zip', ZIP), K0 = c.mark('llave', KEY), K1 = c.mark('llavecae', KEYD), zu = sstep(Z0 - 0.15, Z0 + 0.18, t), th = sstep(K0 - 0.25, K0 + 0.05, t);
-      profAt(t, YB[0], YB[1], { yaw: 0.22, set: 'aula', pose: 'idle', expr: [[12.7, 'smirk'], [ZIP + 0.25, 'happy']], at: 'cam', headRoll: 0.05, headYaw: 0.1 * th, arch: 1 });
+      HB.chairs.forEach((ch, i) => ch.position.set(CHX[i], 0, 6.2)); A.chairs[0].visible = false; A.chairs[1].visible = false;
+      profAt(t, YB[0], YB[1], { yaw: 0.08, set: 'aula', pose: 'idle', expr: [[12.7, 'smirk'], [ZIP + 0.25, 'happy']], at: [[12.7, 'cam'], [K0 - 0.05, AW(5.2, 0.6, 6.2)]], headRoll: 0.05, headYaw: 0.1 * th, arch: 1 });
       const zk = sstep(12.75, 12.85, t) * (1 - sstep(13.25, 13.45, t)); if (zk > 0) zipLips(prof, 1, zu, zk);
-      if (t > 13.25) { const k = sstep(13.3, 13.5, t) * (1 - sstep(14.0, 14.3, t)); blendReach(prof, 1, front(prof, lerp(0.35, -0.25, th), -0.35, lerp(-0.35, 0.25, th)), k, { pole: [1, -0.4, -0.4] }); }
+      if (t > 13.25) { const k = sstep(13.3, 13.5, t) * (1 - sstep(14.0, 14.3, t)); blendReach(prof, 1, front(prof, lerp(0.4, 0.15, th), lerp(-0.3, -0.62, th), lerp(-0.4, 0.1, th)), k, { pole: [1, -0.4, -0.4] }); }
       { const H = handOf(prof, -1); stick(RUL, H, V(0.1, -1, 0.2)); }
-      // the key: from your fingers over the shoulder to the floor behind you (a small bounce on landing)
+      // the key: from your fingers, an arc along the row, onto Newell's seat (a small bounce on landing)
       if (t > 13.0 && t < K0) { const P = handOf(prof, 1); place(HB.key, P, 0, { rz: 0.4 }); }
-      else if (t >= K0) { const P0 = AW(YB[0] - 0.15, 2.15, YB[1] - 0.05), P1 = AW(YB[0] - 0.55, 0.03, YB[1] - 1.0), a = clamp01((t - K0) / (K1 - K0)), b = t > K1 ? 0.06 * Math.abs(Math.sin((t - K1) * 14)) * Math.exp(-(t - K1) * 6) : 0;
-        place(HB.key, P0.clone().lerp(P1, a).add(V(0, 0.45 * Math.sin(PI * a) + b, 0)), t * 12 * (1 - sstep(K1, K1 + 0.3, t)), { rz: a * 6 }); if (t > K1) sparkle(c, P1.clone().add(V(0, 0.05, 0)), K1, { n: 6, r: 0.18, s: 0.1 }); }
-      if (t > Z0 && t < Z0 + 0.5) spr('zip', headW(prof).add(V(0.5, -0.2, 0.3)), 0.36 * popK(t, Z0, 0.18), { top: true, rot: -0.1 });
-      // the four directors from behind, scratching their heads at the monitors
-      [dir, d2, d3, d4].forEach((ch, i) => { const x = -0.35 + i * 0.98; guy(ch, t, 'aula', x, -10.02, { y: seatY(ch, 0.52), sit: 1, yaw: PI + 0.08 * (i - 1.5), pose: 'idle', expr: 'neutral', mouth: 0, at: AW(x, 1.45, -11.3), headRoll: 0.12 * Math.sin(t * 2 + i) });
-        scratchHead(ch, t + i * 0.3, sstep(12.75 + 0.2 * i, 13.0 + 0.2 * i, t), i % 2 ? 1 : -1); });
-      DR.onHead.visible = false; for (const cp of DR.cups) cp.visible = true;
-      for (const [i, q] of [[0, 13.2], [2, 13.5], [3, 13.8]]) if (t > q) spr('q', headW([dir, d2, d3, d4][i]).add(V(0, 0.6, 0)), 0.36 * popK(t, q, 0.2), { rot: 0.2 * Math.sin(t * 3 + i) });
-      motes(t, AW(-0.4, 2.0, -6.5), { n: 14, sx: 3, sy: 2, sz: 2, op: 0.3 }); },
+      else if (t >= K0) { const P0 = AW(YB[0] + 0.55, 2.0, YB[1] + 0.1), P1 = AW(CHX[2], 0.53, 6.22), a = clamp01((t - K0) / (K1 - K0)), b = t > K1 ? 0.06 * Math.abs(Math.sin((t - K1) * 14)) * Math.exp(-(t - K1) * 6) : 0;
+        place(HB.key, P0.clone().lerp(P1, a).add(V(0, 0.7 * Math.sin(PI * a) + b, 0)), t * 12 * (1 - sstep(K1, K1 + 0.3, t)), { rz: a * 6 }); if (t > K1) sparkle(c, P1.clone().add(V(0, 0.05, 0)), K1, { n: 6, r: 0.18, s: 0.1 }); }
+      if (t > Z0 && t < Z0 + 0.5) spr('zip', headW(prof).add(V(0.45, -0.25, 0.3)), 0.34 * popK(t, Z0, 0.18), { top: true, rot: -0.1 });
+      // in the background a technician wheels the lamp stand along the set
+      { const x = lerp(2.4, 6.4, clamp01((t - 12.7) / 1.75)); guy(t3, t, 'aula', x - 0.55, 3.3, { yaw: PI / 2, walk: 1, pose: 'idle', expr: 'neutral', mouth: 0 }); place(A.stand, AW(x, 0, 3.3), 0); A.standHead.rotation.set(0.3, PI / 2 - 0.4, 0);
+        blendReach(t3, -1, AW(x - 0.1, 1.15, 3.25), 1); blendReach(t3, 1, AW(x - 0.1, 1.35, 3.35), 1); }
+      motes(t, AW(4.4, 1.6, 6.0), { n: 14, sx: 3, sy: 2, sz: 1.5, op: 0.3 }); },
   };
 
   // ---------------------------------------------------------------- refuse (14.45 - 15.77): a director against the light
   // a hand-held side two-shot at the front of the set: a featureless silhouette acts out another way to play it; you (in
   // costume), arms crossed, raise the brow
-  const SL = [-3.55, 3.15], YR = [-2.3, 3.2], GST = 15.1;
+  const SL = [-3.42, 3.15], YR = [-2.3, 3.2], GST = 15.1;
   shots.refuse = { set: 'aula', dof: 'auto', hand: 0.012, cap: 0.72, focus: () => headW(prof),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: AW(lerp(-2.6, -2.8, u), 1.85, lerp(8.6, 8.3, u)), look: AW(-2.95, 1.4, 3.0), fov: 50, roll: 0.02 }; }),
+    cam: cam((c) => { const u = smooth(c.u), H = AW(YR[0], 1.85, YR[1]); return mixCam(aim(H, { d: 3.9, az: -0.98, el: 0.03, fov: 46, sx: 0.62, sy: 0.4, roll: 0.02 }), aim(H, { d: 3.75, az: -0.9, el: 0.03, fov: 46, sx: 0.62, sy: 0.4, roll: 0.01 }), u); }),
     act: (c) => { const t = c.t, G1 = c.mark('gesto', GST);
-      guy(sil, t, 'aula', SL[0], SL[1], { yaw: yawTo(SL[0], SL[1], YR[0], YR[1]), pose: [[14.45, 'present'], [14.75, 'flail'], [GST - 0.1, 'armsUp'], [15.4, 'open']], expr: 'neutral', mouth: 0, at: headW(prof), lean: [[14.45, 0.05], [GST, -0.1], [15.5, 0.06]], react: [[14.6, 'nod', {}], [GST, 'point', { k: 0.4 }]] });
-      profAt(t, YR[0], YR[1], { yaw: yawTo(YR[0], YR[1], SL[0], SL[1]) + 0.35, pose: 'idle', expr: 'smirk', at: headW(sil), headRoll: -0.08, browLift: 6 * sstep(15.0, 15.3, t), arch: 1, lean: -0.05 });
+      guy(sil, t, 'aula', SL[0], SL[1], { yaw: yawTo(SL[0], SL[1], YR[0], YR[1]), pose: [[14.45, 'present'], [14.75, 'flail'], [GST - 0.1, 'armsUp'], [15.4, 'open']], expr: 'neutral', mouth: 0, at: headW(prof), lean: [[14.45, 0.05], [GST, -0.02], [15.5, 0.06]], react: [[14.6, 'nod', {}], [GST, 'point', { k: 0.4 }]] });
+      profAt(t, YR[0], YR[1], { yaw: yawTo(YR[0], YR[1], SL[0], SL[1]) + 0.35, pose: 'idle', expr: 'smirk', at: [[14.45, headW(sil)], [15.02, 'cam']], headRoll: -0.08, headYaw: 0.22 * sstep(15.0, 15.3, t), browLift: 6 * sstep(15.0, 15.3, t), arch: 1, lean: -0.05 });
       crossArms(prof, 1); RUL.visible = false;
-      { const H = A.flare.getWorldPosition(V()); spr('glow', H, 3.2 + 0.2 * Math.sin(t * 7), { add: true, op: 0.75, col: '#eaf2ff' }); spr('glow', H, 1.2, { add: true, op: 0.95, col: '#ffffff' }); }
+      // the light is behind the silhouette's head (it eats the glow's core): a director against the light
+      A.flareSt.visible = false; { const C = shots.refuse.cam(c), Hs = headW(sil), H = Hs.clone().addScaledVector(Hs.clone().sub(C.pos).normalize(), 0.45).add(V(0, 0.12, 0)); spr('glow', H, 1.6 + 0.1 * Math.sin(t * 7), { add: true, op: 0.55, col: '#eaf2ff' }); spr('glow', H, 0.75, { add: true, op: 0.8, col: '#ffffff' }); }
       crew(t, { t1: false, t3x: -0.6, t3z: 4.2, t3yaw: -2.2, at3: headW(sil) }); },
   };
 
   // ---------------------------------------------------------------- refuse2 (15.77 - 17.99): the palm, «no»
   // a frontal close-up from the director's place, a short push; you raise your palm like a policeman; the bubble
-  const PALM = ws('no', 16.4) + 0.05;
-  shots.refuse2 = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(prof),
-    cam: cam((c) => { const H = AW(YR[0], 1.82, YR[1]), u = smooth(c.u); return mixCam(aim(H, { d: 3.2, az: -1.47, el: 0.04, fov: 42, sx: 0.46, sy: 0.45 }), aim(H, { d: 2.7, az: -1.42, el: 0.03, fov: 40, sx: 0.46, sy: 0.45 }), u); }),
-    act: (c) => { const t = c.t, P0 = c.mark('palma', PALM); c.mark('globo', 15.77); const pk = sstep(P0 - 0.18, P0 + 0.02, t);
-      profAt(t, YR[0], YR[1], { yaw: -PI / 2 + 0.05, pose: 'idle', expr: [[15.77, 'smirk'], [P0 - 0.1, 'bored'], [17.4, 'smirk']], at: 'cam', headPitch: -0.04, headRoll: [[15.77, -0.04], [P0, 0.06]], arch: 1, browLift: 4, react: [[P0, 'shake', {}]] });
-      blendReach(prof, -1, front(prof, 0.48, 0.34, -0.22 + 0.04 * pk), pk, { toFace: true, pole: [-1, -1, -0.2] });
-      if (pk > 0.6) { const a = sideOf(prof, -1); a.el.rotation.z += 0.0; }
-      if (t < P0 - 0.1) crossArms(prof, 1 - sstep(P0 - 0.3, P0 - 0.1, t)); else crossArms(prof, 0);
-      RUL.visible = false;
-      if (t > P0 && t < P0 + 0.6) spr('no', front(prof, 0.6, 0.62, 0.15), 0.38 * popK(t, P0, 0.2), { top: true, rot: 0.12 });
-      crew(t, { t1: false, t3x: 1.6, t3z: 4.8, t3yaw: -1.8 }); },
+  const PALM = 16.62;
+  const R2C = aim(AW(YR[0], 1.82, YR[1]), { d: 2.95, az: -1.3, el: 0.03, fov: 40, sx: 0.54, sy: 0.32 });
+  shots.refuse2 = { set: 'aula', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(prof), motionBlur: false,
+    cam: cam(() => R2C),
+    act: (c) => { const t = c.t, P0 = c.mark('palma', PALM); c.mark('globo', 15.77);
+      // anticipation (the hand draws back), the thrust on «No», held up to «eso», then down
+      const pk = sstep(16.22, 16.42, t) * (1 - sstep(17.45, 17.75, t)), fw = kf(t, [[16.22, 0.3], [16.45, 0.22], [P0, 0.6], [P0 + 0.08, 0.57]]);
+      profAt(t, YR[0], YR[1], { yaw: -PI / 2 + 0.05, pose: 'idle', lean: [[15.77, 0], [P0 - 0.05, 0], [P0 + 0.12, -0.1], [17.5, -0.04]], expr: [[15.77, 'smirk'], [P0 - 0.1, 'bored'], [17.4, 'smirk']], at: 'cam', headPitch: -0.04, headRoll: [[15.77, -0.04], [P0, 0.06]], arch: 1, browLift: 4, react: [[P0, 'shake', { k: 0.5 }]] });
+      crossArms(prof, 1 - pk); blendReach(prof, -1, front(prof, fw, 0.16, -0.4), pk, { toFace: true, pole: [-1, -1, -0.3] });
+      if (pk > 0.6) { prof.root.updateMatrixWorld(true); spr('palm', handOf(prof, -1).addScaledVector(fwd(prof.root), 0.06).add(V(0, 0.06, 0)), 0.4 * prof.root.scale.x * (0.85 + 0.15 * popK(t, P0, 0.12)), { rot: 0.08 }); }
+      if (t > P0 - 0.02 && t < P0 + 0.25) spr('tap', front(prof, fw + 0.08, 0.16, -0.15), 0.3 * (1 - (t - P0) / 0.27), { top: true, op: 0.8 });
+      RUL.visible = false; A.flareSt.visible = false;
+      // behind, an electrician trims the barn doors of a lamp
+      { place(A.stand, AW(0.35, 0, 4.35), 0); A.standHead.rotation.set(0.2, -PI / 2 - 0.5, 0); const dk = Math.sin(t * 3.1); A.standDoors.forEach((d, i) => { d.rotation.x = (i ? 1 : -1) * 0.25 * dk; });
+        guy(t3, t, 'aula', 0.95, 4.75, { yaw: -2.3, pose: 'idle', expr: 'neutral', mouth: 0, at: A.standLens.getWorldPosition(V()) }); blendReach(t3, -1, A.standLens.getWorldPosition(V()).add(V(0.1, 0.15, 0.05)), 1); }
+      crew(t, { t1: false, t3: false, t2x: 1.9, t2z: 2.4, t2yaw: -2.0 }); },
   };
 
   // ---------------------------------------------------------------- what| (17.99 - 20.63): the set goes dark
   // a technician carrying a lamp crosses the foreground; the three big lights go out one by one; you, alone in the
   // classroom, are left in one beam from above and look at the lens
-  const F1 = ws('sabes', 17.9) + 0.12, F2 = ws('tú', 18.3) + 0.1, F3 = ws('nadie', 19.4) - 0.3, CEN = 20.3;
+  const F1 = ws('sabes', 17.9), F2 = ws('tú', 18.3) + 0.1, F3 = ws('nadie', 19.4) - 0.3, CEN = 20.3;
   const offK = (t, t0) => 1 - sstep(t0, t0 + 0.05, t) + (t > t0 && t < t0 + 0.12 ? 0.3 * (Math.floor((t - t0) / 0.03) % 2) : 0);
   shots.what = { set: 'aulaDark', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(prof),
     cam: cam((c) => { const u = smooth(c.u); const cr = smooth(sstep(18.25, 20.4, c.t)); return { pos: AW(lerp(-0.25, -0.1, u), lerp(1.15, 2.05, cr), lerp(7.6, 5.6, u)), look: AW(0.05, lerp(1.3, 1.45, cr), 0.2), fov: lerp(50, 46, u), roll: 0 }; }),
-    act: (c) => { const t = c.t, PA = c.mark('pase', 18.0), L1 = c.mark('foco', F1), L2 = c.mark('foco', F2), L3 = c.mark('foco', F3), C1 = c.mark('cenital', CEN);
-      [L1, L2, L3].forEach((L, i) => { const k = offK(t, L), T = A.tops[i]; T.sp.intensity = T.I * k; T.sh.material.uniforms.opacity.value = 0.07 * k; dim(T.h.userData.lens, 0.08 + 0.92 * k); });
-      { const k = offK(t, L3); for (const g of A.globes) dim(g, 0.1 + 0.9 * k); A.room.intensity = 1.4 * k; }
+    act: (c) => { const t = c.t, PA = c.mark('pase', 18.07), L1 = c.mark('foco', F1), L2 = c.mark('foco', F2), L3 = c.mark('foco', F3), C1 = c.mark('cenital', CEN);
+      const ks = [L1, L2, L3].map((L, i) => { const k = offK(t, L), T = A.tops[[2, 0, 1][i]]; T.sp.intensity = T.I * k; T.sh.material.uniforms.opacity.value = 0.07 * k; dim(T.h.userData.lens, 0.04 + 0.96 * k);
+        if (k > 0.02) { const P = T.h.userData.lens.getWorldPosition(V()); spr('glow', P, 1.1, { add: true, op: 0.75 * Math.min(1, k), col: '#f2f6ff' }); } return Math.min(1, k); });
+      { const k = offK(t, L3), r = (0.6 + 0.4 * ks[0]) * (0.6 + 0.4 * ks[1]); for (const g of A.globes) dim(g, (0.1 + 0.9 * k) * r); A.room.intensity = 1.4 * k * r; }
       const ck = sstep(C1, C1 + 0.06, t); A.cen.sp.intensity = 11 * ck; A.cen.sh.material.uniforms.opacity.value = 0.09 * ck; A.cen.sh.userData.pool.material.opacity = 0.7 * ck;
       profAt(t, 0.1, 0.4, { yaw: 0, pose: [[17.99, 'idle'], [19.0, 'pocket']], expr: [[17.99, 'neutral'], [C1, 'smirk']], at: [[17.99, AW(-3.6, 5.3, 0.2)], [F2, AW(3.2, 5.3, 0.2)], [F3 - 0.1, AW(0.1, 6, 0.6)], [C1 + 0.1, 'cam']], arch: 1 });
       { const H = handOf(prof, -1); stick(RUL, H, V(0.08, -1, 0.1)); }
       // the pass: a technician carrying a lamp head across the foreground
-      const pu = clamp01((t - 17.9) / 0.7); if (pu < 1) { guy(t3, t, 'aula', lerp(-1.25, 0.85, pu), 7.05, { yaw: PI / 2, walk: 1, pose: 'hold', expr: 'neutral', mouth: 0 }); holdBoth(t3, A.lampHead, { f: 0.35, dy: -0.35 }); }
+      const pu = clamp01((t - 17.95) / 0.3); if (pu > 0 && pu < 1) { guy(t3, t, 'aula', lerp(-1.9, 1.5, pu), 6.2, { y: -0.55, yaw: PI / 2, walk: 1, pose: 'hold', expr: 'neutral', mouth: 0 }); holdBoth(t3, A.lampHead, { f: 0.35, dy: -0.35 }); }
       if (t > C1) motes(t, AW(0.1, 2.9, 0.4), { n: 18, sx: 1.0, sy: 3.0, sz: 1.0, op: 0.5, v: 0.04 }); },
   };
 
@@ -1111,20 +1199,22 @@ export async function build(ctx) {
   const dialPose = (c, h) => { c.root.updateMatrixWorld(true); const s = c.root.scale.x, F = fwd(c.root), P = front(c, 0.62, -0.06, -0.66), up = V(0, 1, 0).addScaledVector(F, 0.8).normalize(), toH = headW(c).sub(P).normalize(), z = toH.clone().sub(up.clone().multiplyScalar(toH.dot(up))).normalize(), x = up.clone().cross(z);
     h.visible = true; h.position.copy(P); h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, z)); h.scale.setScalar(s); return { P, x, up, z, s }; };
   shots.ask = { set: 'office', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(you00),
-    cam: cam((c) => { const u = smooth(c.u), H = OW(0.86, 1.9, -1.78); return mixCam(aim(H, { d: 3.4, az: -0.36, el: 0.06, fov: 46, sx: 0.5, sy: 0.42 }), aim(H, { d: 2.85, az: -0.3, el: 0.04, fov: 44, sx: 0.52, sy: 0.42 }), u); }),
+    // a fixed medium shot that pans and tilts with the handset: from the keypad up to your ear
+    cam: cam((c) => { const H = OW(0.86, 1.9, -1.78), C = aim(H, { d: 3.2, az: -0.33, el: 0.05, fov: 44, sx: 0.5, sy: 0.42 }), L = OF.hs.visible ? OF.hs.position.clone().lerp(headW(you00), 0.62) : H.clone();
+      return { pos: C.pos, look: C.look.clone().lerp(L.add(V(0, 0.12, 0)), 0.55), fov: 44, roll: 0 }; }),
     act: (c) => { const t = c.t; for (const x of DIAL) c.mark('marca', x); const lk = sstep(LIFT - 0.12, LIFT + 0.12, t), tw = sstep(LIFT + 0.05, LIFT + 0.3, t);
       let i = 0; while (i < 4 && t > DIAL[i] + 0.1) i++;
       guy(you00, t, 'office', YO[0], YO[1], { yaw: -0.18, pose: 'idle', expr: [[20.63, 'neutral'], [LIFT + 0.1, 'smirk']], mouth: 0, at: t < LIFT ? null : OW(-3.6, 1.4, -0.4), look: t < LIFT ? [0, -0.55] : undefined, headPitch: 0.3 * (1 - lk), lean: 0.08 * (1 - lk) });
       // the handset: in front of you while you dial, then up to your left ear
       const D = dialPose(you00, OF.hs), P0 = OF.hs.position.clone(), Q0 = OF.hs.quaternion.clone();
-      if (lk > 0) { atEar(you00, 1, OF.hs, { k: 0 }); const P1 = OF.hs.position.clone(), Q1 = OF.hs.quaternion.clone(); OF.hs.position.lerpVectors(P0, P1, lk); OF.hs.quaternion.slerpQuaternions(Q0, Q1, lk); }
-      { const zz = V(0, 0, 1).applyQuaternion(OF.hs.quaternion), yy = V(0, 1, 0).applyQuaternion(OF.hs.quaternion); blendReach(you00, 1, OF.hs.position.clone().addScaledVector(yy, -0.1 * D.s).addScaledVector(zz, -0.07 * D.s), 1, { toFace: lk > 0.5, pole: [1, -1, -0.3] }); }
+      if (lk > 0) { atEar(you00, -1, OF.hs, { k: 0 }); const P1 = OF.hs.position.clone(), Q1 = OF.hs.quaternion.clone(); OF.hs.position.lerpVectors(P0, P1, lk); OF.hs.quaternion.slerpQuaternions(Q0, Q1, lk); }
+      { const zz = V(0, 0, 1).applyQuaternion(OF.hs.quaternion), yy = V(0, 1, 0).applyQuaternion(OF.hs.quaternion); blendReach(you00, -1, OF.hs.position.clone().addScaledVector(yy, -0.1 * D.s).addScaledVector(zz, -0.07 * D.s), 1, { toFace: lk > 0.5, pole: [-1, -1, -0.3] }); }
       if (lk < 1) { const key = (j) => { const r = Math.floor(KSEQ[j] / 3), k = KSEQ[j] % 3; return D.P.clone().addScaledVector(D.up, (0.045 - r * 0.03) * D.s).addScaledVector(D.x, (k - 1) * 0.025 * D.s); };
         const mv = sstep(DIAL[i] - 0.17, DIAL[i] - 0.05, t), pr = 1 - taps(t, [DIAL[i]], 0.05, 0.12), P = key(Math.max(0, i - 1)).lerp(key(i), mv).addScaledVector(D.z, (0.05 + 0.07 * (1 - pr)) * D.s);
-        blendReach(you00, -1, P, 1 - lk, { pole: [-1, -0.8, -0.2] }); sideOf(you00, -1).finger.visible = true;
+        blendReach(you00, 1, P, 1 - lk, { pole: [1, -0.8, -0.2] }); sideOf(you00, 1).finger.visible = true;
         for (const [k, d] of DIAL.entries()) if (t > d - 0.02 && t < d + 0.14) spr('tap', key(k).addScaledVector(D.z, 0.1), 0.14 * (1 - (t - d) / 0.16), { top: true, op: 0.85 }); }
       // the twirl: a finger turning in the cord
-      let F = null; if (tw > 0) { const a = (t - LIFT) * 11; F = OW(0.62 + 0.035 * Math.cos(a), 1.12 + 0.035 * Math.sin(a), -1.52); blendReach(you00, -1, F.clone().add(V(-0.02, -0.03, 0.05)), tw, { pole: [-1, -0.8, 0.2] }); sideOf(you00, -1).finger.visible = true; }
+      let F = null; if (tw > 0) { const a = (t - LIFT) * 11; F = OW(1.08 + 0.035 * Math.cos(a), 1.14 + 0.035 * Math.sin(a), -1.5); blendReach(you00, 1, F.clone().add(V(0.02, -0.03, 0.05)), tw, { pole: [1, -0.8, 0.2] }); sideOf(you00, 1).finger.visible = true; }
       offCord(F);
       steam(t, OW(-0.05, 0.92, -1.78), { n: 3, h: 0.3, s: 0.12 }); OF.sock.rotation.y = 0.15 * Math.sin(t * 1.3); },
   };
@@ -1137,14 +1227,15 @@ export async function build(ctx) {
   const writeHand = (c, t, side = -1, k = 1) => { const P = SW(-0.62 + 0.05 * Math.sin(t * 7), 0.83 + 0.012 * Math.abs(Math.sin(t * 21)), -0.95 + 0.02 * Math.cos(t * 5)); blendReach(c, side, P.clone().add(V(0.02, 0.06, 0.03)), k, { pole: [side, -1, -0.2] });
     if (k > 0.5) { ST.pen.visible = true; ST.pen.position.copy(P); ST.pen.quaternion.setFromUnitVectors(V(0, 1, 0), V(-0.3, 1, 0.5).normalize()); } };
   shots.author = { set: 'study', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(auth),
-    cam: cam((c) => { const u = smooth(c.u), H = SW(-0.6, 1.3, -1.74); return mixCam(aim(H, { d: 3.2, az: 0.2, el: 0.08, fov: 44, sx: 0.48, sy: 0.47 }), aim(H, { d: 2.8, az: 0.12, el: 0.06, fov: 43, sx: 0.5, sy: 0.47 }), u); }),
-    act: (c) => { const t = c.t, R0 = c.mark('ring', RING), P0 = c.mark('descuelga', PICK), lift = sstep(P0 - 0.08, P0 + 0.22, t), gl = sstep(23.0, 23.35, t);
+    // a lateral travelling along the desk (left to right), a medium shot
+    cam: cam((c) => { const u = smooth(c.u), C = aim(SW(-0.6, 1.3, -1.74), { d: 3.0, az: 0.14, el: 0.07, fov: 44, sx: 0.5, sy: 0.47 }), dx = lerp(-0.32, 0.3, u); C.pos.x += dx; C.look.x += dx; return C; }),
+    act: (c) => { const t = c.t, R0 = c.mark('ring', RING), P0 = c.mark('descuelga', PICK), lift = sstep(P0 - 0.08, P0 + 0.22, t), gl = sstep(23.0, 23.5, t);
       authSit(t, { expr: [[22.27, 'neutral'], [R0 + 0.05, 'shock'], [P0 + 0.25, 'happy']], mouth: t > 22.95 && t < 23.4 ? 'babble' : 0, at: t < R0 + 0.05 ? SW(-0.62, 0.8, -0.95) : t < P0 + 0.2 ? ST.cradle() : 'cam', headPitch: t < R0 ? 0.2 : 0, react: [[R0 + 0.02, 'flinch', { k: 0.5 }]] });
       liftTo(auth, 1, ST.hs, stRest, lift);
       if (t < R0 + 0.3) writeHand(auth, t, -1, 1 - sstep(R0 + 0.05, R0 + 0.3, t));
       else if (gl > 0 && gl < 1) blendReach(auth, -1, front(auth, 0.42, -0.05, 0.2), Math.sin(PI * gl), { toFace: true, pole: [-1, -0.5, 0] });
       glassesOn(gl);
-      if (t > R0 && t < P0) { ST.hs.position.y += 0.025 * Math.abs(Math.sin(t * 60)); ST.hs.rotateY(0.06 * Math.sin(t * 47)); for (let k = 0; k < 2; k++) { const a = ((t - R0) * 3 + k / 2) % 1; spr('ring', ST.cradle().add(V(-0.12 - 0.22 * a, 0.28 + 0.25 * a, 0.15)), 0.42 * Math.sin(PI * a), { top: true, rot: 0.3 * Math.sin(t * 30) }); } }
+      if (t > R0 && t < P0) { ST.hs.position.y += 0.025 * Math.abs(Math.sin(t * 60)); ST.hs.rotateY(0.06 * Math.sin(t * 47)); for (let k = 0; k < 2; k++) { const a = ((t - R0) * 3 + k / 2) % 1; spr('ring', ST.cradle().add(V(0.13 - 0.22 * a, 0.28 + 0.25 * a, 0.15)), 0.42 * Math.sin(PI * a), { top: false, rot: 0.3 * Math.sin(t * 30) }); } }
       stCord(); steam(t, ST.spout(), { n: 3, h: 0.3, s: 0.1 }); rainAt(t, SW(-0.6, 1.6, -2.9), { n: 22, sx: 2.2, sy: 1.8, sz: 0.4, op: 0.35, s: 0.12 }); },
   };
 
@@ -1153,10 +1244,11 @@ export async function build(ctx) {
   // and your doubt rubs them out
   const YO2 = [0.98, -1.96], HORN = 24.42, ERASE = 24.9;
   const youPhone = (t, o = {}) => guy(you00, t, 'office', YO2[0], YO2[1], Object.assign({ yaw: -0.22, pose: 'idle', expr: 'neutral', mouth: 0, at: 'cam', lean: -0.05 }, o));
-  shots.ask2 = { set: 'office', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(you00),
-    cam: cam((c) => { const u = smooth(c.u), H = OW(0.98, 1.94, -1.96); return mixCam(aim(H, { d: 2.75, az: -0.22, el: 0.04, fov: 40, sx: 0.5, sy: 0.42 }), aim(H, { d: 2.6, az: -0.13, el: 0.03, fov: 40, sx: 0.5, sy: 0.42 }), u); }),
+  const A2C = aim(OW(0.98, 1.94, -1.96), { d: 2.7, az: -0.2, el: 0.04, fov: 40, sx: 0.5, sy: 0.38 });
+  shots.ask2 = { set: 'office', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(you00), motionBlur: 0.005,
+    cam: cam(() => A2C),
     act: (c) => { const t = c.t, H0 = c.mark('cuernos', HORN), E0 = c.mark('borra', ERASE), pu = sstep(24.66, 24.85, t) * (1 - sstep(25.3, 25.5, t));
-      youPhone(t, { expr: [[23.75, 'neutral'], [24.5, 'sad']], browLift: 7, mouth: t < 25.3 ? 'voice' : 0, at: t < 24.45 ? 'cam' : OW(0.2, 2.3, 0.5), headRoll: 0.08 * sstep(24.6, 25.0, t), react: [[H0 + 0.02, 'take', { k: 0.4 }]] });
+      youPhone(t, { expr: [[23.75, 'neutral'], [24.5, 'sad']], browLift: 7, mouth: t < 25.3 ? 'voice' : 0, at: t < 24.45 ? OW(1.85, 2.0, 0.83) : OW(0.2, 2.3, 0.5), headRoll: 0.08 * sstep(24.6, 25.0, t), react: [[H0 + 0.02, 'take', { k: 0.3 }]] });
       atEar(you00, -1, OF.hs); offCord(null);
       palmUp(you00, 1, pu, { f: 0.55, r: 0.4, dy: -0.35 });
       if (t > H0) { const k = popK(t, H0, 0.22), er = sstep(E0, E0 + 0.25, t), fl = t > E0 && t < E0 + 0.25 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1;
@@ -1171,9 +1263,9 @@ export async function build(ctx) {
   shots.tell = { set: 'study', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(auth),
     cam: cam((c) => { const u = smooth(c.u), H = SW(-0.58, 1.32, -1.7); return mixCam(aim(H, { d: 2.5, az: 0.16, el: 0.05, fov: 40, sx: 0.5, sy: 0.43 }), aim(H, { d: 1.95, az: 0.08, el: 0.03, fov: 40, sx: 0.5, sy: 0.43 }), u); }),
     act: (c) => { const t = c.t, T0 = c.mark('tapa', TAPA), S0 = c.mark('chispa', SPARK), cup = sstep(T0 - 0.1, T0 + 0.15, t) * (1 - sstep(27.7, 28.0, t));
-      authSit(t, { expr: [[25.55, 'neutral'], [26.0, 'smirk'], [27.2, 'happy']], mouth: t > 26.0 && t < 27.6 ? 0.18 + 0.22 * Math.abs(Math.sin(t * 13)) : 0, at: 'cam', headYaw: kf(t, [[25.55, 0], [25.72, 0.55], [25.86, 0.55], [26.0, -0.5], [26.14, -0.5], [26.3, 0]]), lean: 0.16 * sstep(26.0, 26.4, t), browLift: 4 });
+      authSit(t, { expr: [[25.55, 'neutral'], [26.0, 'smirk'], [27.2, 'happy']], mouth: t > 26.0 && t < 27.6 ? 0.18 + 0.22 * Math.abs(Math.sin(t * 13)) : 0, at: SW(-0.9, 1.42, 0.55), headYaw: kf(t, [[25.55, 0], [25.72, 0.55], [25.86, 0.55], [26.0, -0.5], [26.14, -0.5], [26.3, 0]]), lean: 0.16 * sstep(26.0, 26.4, t), browLift: 4 });
       glassesOn(1); atEar(auth, 1, ST.hs);
-      { const M = ST.hs.localToWorld(V(0, -0.2, 0.1)); blendReach(auth, -1, M.add(V(0, 0, 0.06)), cup, { toFace: true, pole: [-1, -0.8, 0] }); }
+      { const M = ST.hs.localToWorld(V(0, -0.2, 0.1)); blendReach(auth, -1, M.add(V(0, -0.08, 0.1)), cup, { toFace: true, pole: [-1, -0.8, 0] }); }
       const path = stCord(); if (t > S0) cordSpark(path, 1 - (t - S0) / 0.8, 0.1);
       if (t > S0 - 0.08 && t < S0 + 0.3) sparkle(c, plugOf(ST.hs), S0 - 0.05, { n: 6, r: 0.18, s: 0.08, add: true, top: true, dur: 0.35 });
       if (t > S0 + 0.8 && t < S0 + 1.4) { const u = (t - S0 - 0.8) / 0.6, wp = new THREE.CatmullRomCurve3(ST.wire.map((p) => p.clone().add(O.study))); cordSpark(wp, u, 0.08); }
@@ -1184,7 +1276,7 @@ export async function build(ctx) {
   // the spark pops into your ear; your eyes go wide; outside, a technician strolls past whistling; you hang up, very slowly
   const PLIN = 28.1, HANG = 28.75;
   shots.only = { set: 'office', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(you00),
-    cam: cam((c) => { const u = smooth(sstep(28.15, 28.95, c.t)), H = OW(0.98, 1.94, -1.96), E = OW(0.55, 1.92, -1.9); return mixCam(aim(E, { d: 2.0, az: -0.85, el: 0.02, fov: 38, sx: 0.56, sy: 0.45 }), aim(H, { d: 3.0, az: -0.55, el: 0.03, fov: 42, sx: 0.36, sy: 0.43 }), u); }),
+    cam: cam((c) => { const u = smooth(sstep(28.15, 28.95, c.t)), H = OW(0.98, 1.94, -1.96), E = OW(0.55, 1.92, -1.9); return mixCam(aim(E, { d: 2.35, az: -0.85, el: 0.02, fov: 38, sx: 0.46, sy: 0.38 }), aim(H, { d: 3.0, az: -0.55, el: 0.03, fov: 42, sx: 0.36, sy: 0.43 }), u); }),
     act: (c) => { const t = c.t, P0 = c.mark('plin', PLIN), C0 = c.mark('cuelga', HANG), hg = sstep(28.4, C0, t);
       youPhone(t, { expr: [[28.07, 'neutral'], [P0 + 0.04, 'shock'], [28.6, 'smirk']], mouth: [[28.07, 0], [P0 + 0.05, 0.5], [28.5, 0]], at: [[28.07, 'cam'], [28.5, OF.hook()]], react: [[P0 + 0.02, 'take', { k: 0.5 }]], browLift: 8 * (1 - sstep(28.5, 28.8, t)) });
       liftTo(you00, -1, OF.hs, offRest, 1 - hg); if (hg >= 1) offRest();
@@ -1198,12 +1290,14 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- shelf~ (28.95 - 31.28): a slow sideways track along her shelf
   // four coloured spines (no titles) and three empty slots with a light silhouette; in the seventh a «?» of light blinks;
   // she keeps writing behind the desk
-  const SLOT7 = 30.4;
-  shots.shelf = { set: 'study', dof: 'auto', hand: 0.002, cap: 0.72, motionBlur: 0.012, focus: (c) => ST.slot(6).lerp(headW(auth), sstep(30.5, 31.1, c.t)),
-    cam: cam((c) => { const u = smooth(c.u); const v = smooth(sstep(28.95, 30.95, c.t)); return { pos: SW(lerp(2.8, 2.6, v), lerp(1.5, 1.6, v), lerp(-0.6, 2.05, v)), look: SW(lerp(2.6, 0.15, v), lerp(1.38, 1.4, v), lerp(-2.2, -2.0, v)), fov: lerp(48, 56, v), roll: 0 }; }),
+  const SLOT7 = 30.39;
+  // a lateral travelling along the shelf only (right to left): the four books on «Faltan siete», the three empty slots light
+  // up on «años», the «?» blinks in the seventh
+  const shelfX = (t) => kf(t, [[28.95, 2.42], [29.62, 1.78], [30.2, 1.22], [31.28, 1.1]]);
+  shots.shelf = { set: 'study', dof: 'auto', hand: 0.002, cap: 0.72, motionBlur: 0.01, focus: () => SW(shelfX(NOW), 1.42, -2.2),
+    cam: cam((c) => { const x = shelfX(c.t); return { pos: SW(x + 0.05, 1.5, 1.05), look: SW(x, 1.4, -2.2), fov: 44, roll: 0 }; }),
     act: (c) => { const t = c.t, Q0 = c.mark('hueco', SLOT7);
-      authSit(t, { expr: 'smirk', at: SW(-0.62, 0.8, -0.95), headPitch: 0.25, yaw: 0.1 }); writeHand(auth, t, -1, 1); glassesOn(1); stRest(); stCord();
-      for (let i = 0; i < 3; i++) ST.ghost[i].material.opacity = 0.75 + 0.25 * Math.sin(t * 3 + i);
+      for (let i = 0; i < 3; i++) ST.ghost[i].material.opacity = sstep(29.72 + 0.1 * i, 29.9 + 0.1 * i, t) * (0.8 + 0.2 * Math.sin(t * 3 + i));
       if (t > Q0 - 0.05) { const bl = (Math.sin((t - Q0) * 22) > -0.3 ? 1 : 0.35) * popK(t, Q0, 0.18); spr('q', ST.slot(6).add(V(0, 0.02, 0.14)), 0.3 * bl, { add: true, top: true, col: '#fff0b8', op: 0.95 }); spr('glow', ST.slot(6).add(V(0, 0, 0.12)), 0.7 * bl, { add: true, top: true, op: 0.5, col: '#ffd890' }); }
       motes(t, SW(1.6, 1.5, -1.8), { n: 14, sx: 2.5, sy: 1.0, sz: 0.6, op: 0.4 }); rainAt(t, SW(-0.6, 1.6, -2.9), { n: 18, sx: 2.2, sy: 1.8, sz: 0.4, op: 0.3, s: 0.12 }); },
   };
@@ -1212,13 +1306,14 @@ export async function build(ctx) {
   // she smiles, zips her lips and turns the key
   const ZIP2 = 48.8, KEY2 = 49.4;
   shots.end2 = { set: 'studyMem', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(auth),
-    cam: cam((c) => { const u = smooth(c.u), H = SW(-0.6, 1.3, -1.74); return mixCam(aim(H, { d: 2.7, az: -0.16, el: 0.05, fov: 42, sx: 0.5, sy: 0.44 }), aim(H, { d: 2.4, az: -0.12, el: 0.04, fov: 41, sx: 0.5, sy: 0.44 }), u); }),
+    cam: cam(() => aim(SW(-0.6, 1.2, -1.74), { d: 3.5, az: -0.78, el: 0.3, fov: 42, sx: 0.52, sy: 0.4 })),
     act: (c) => { const t = c.t, Z0 = c.mark('zip2', ZIP2), K0 = c.mark('llave2', KEY2), zu = sstep(Z0 - 0.12, Z0 + 0.2, t), kk = sstep(48.6, 48.72, t) * (1 - sstep(49.5, 49.66, t));
       authSit(t, { expr: [[48.37, 'happy'], [48.7, 'smirk']], at: 'cam', headRoll: 0.08, lean: 0.08 }); glassesOn(1); stRest(); stCord();
-      if (t < K0 - 0.1) zipLips(auth, -1, zu, kk);
-      else { const r = sstep(K0 - 0.05, K0 + 0.12, t); blendReach(auth, -1, front(auth, 0.5, 0.18, -0.42), kk, { toFace: true, pole: [-1, -1, 0] }); const a = sideOf(auth, -1); a.el.rotation.z += 0.0; auth.root.updateMatrixWorld(true);
-        spr('key', handOf(auth, -1).add(V(0, 0.05, 0.1)), 0.2, { top: true, rot: -1.2 * r }); }
-      if (t > Z0 - 0.05 && t < Z0 + 0.3) spr('zip', front(auth, 0.55, 0, -0.42), 0.2, { top: true, op: 0.9 });
+      const mouth = (x, z = 0.4) => front(auth, z, x, -0.27);
+      if (t < K0 - 0.1) blendReach(auth, -1, mouth(lerp(-0.22, 0.22, zu)), kk, { toFace: true, pole: [-1, -1, 0] });
+      else { const r = sstep(K0 - 0.05, K0 + 0.12, t); blendReach(auth, -1, mouth(-0.2, 0.42), kk, { toFace: true, pole: [-1, -1, 0] }); auth.root.updateMatrixWorld(true);
+        spr('key', handOf(auth, -1).add(V(0, 0.04, 0.04)), 0.16, { top: true, rot: -1.6 * r }); }
+      if (t > Z0 - 0.05 && t < Z0 + 0.3) spr('zip', mouth(0, 0.5), 0.16 * popK(t, Z0 - 0.05, 0.12), { top: true, op: 0.9 });
       steam(t, ST.spout(), { n: 3, h: 0.3, s: 0.1 }); rainAt(t, SW(-0.6, 1.6, -2.9), { n: 18, sx: 2.2, sy: 1.8, sz: 0.4, op: 0.3, s: 0.12 }); },
   };
 
@@ -1289,7 +1384,7 @@ export async function build(ctx) {
     g.add(box(1.5, 0.04, 0.95, hule, -0.7, 0.75, -0.55, 0.005)); g.add(box(1.52, 0.14, 0.97, hule, -0.7, 0.68, -0.55, 0.0)); for (const [x, z] of [[-1.38, -0.95], [-0.02, -0.95], [-1.38, -0.15], [-0.02, -0.15]]) g.add(box(0.06, 0.7, 0.06, '#6a4a2a', x, 0.35, z, 0.003));
     const chair = (x, z, ry) => { const ch = new THREE.Group(); ch.position.set(x, 0, z); ch.rotation.y = ry; g.add(ch); ch.add(box(0.46, 0.05, 0.44, '#7a5032', 0, 0.46, 0, 0.004)); for (const [a, b] of [[-0.2, -0.19], [0.2, -0.19], [-0.2, 0.19], [0.2, 0.19]]) ch.add(box(0.04, 0.46, 0.04, '#6a4228', a, 0.23, b, 0.002));
       for (const a of [-0.2, 0.2]) ch.add(box(0.04, 0.5, 0.04, '#6a4228', a, 0.72, -0.2, 0.002)); ch.add(box(0.44, 0.12, 0.03, '#7a5032', 0, 0.9, -0.2, 0.003)); return ch; };
-    KI.chair = chair(-0.7, -1.18, 0); chair(-0.7, 0.2, PI);
+    KI.chair = chair(-0.7, -1.18, 0); chair(-0.7, 0.2, PI); chair(-2.1, -0.42, PI / 2);
     KI.lamp = K.lamp(g, { kind: 'pendant', x: -0.7, y: 2.6, z: -0.55, color: '#ffd8a0', shade: '#c86a2a', power: 4, light: { intensity: 2.2, distance: 6 } });
     // on the table: the thick script binder (a prop, it slides), a mug; the holdall by your right foot
     KI.binder = prop(new THREE.Group()); KI.binder.add(rbox(0.42, 0.12, 0.34, 0.01, '#8a2a2a', 0, 0.06, 0, 0.004)); KI.binder.add(box(0.4, 0.1, 0.3, '#f2ecd8', 0.012, 0.06, 0, 0.002));
@@ -1392,72 +1487,96 @@ export async function build(ctx) {
       const bd = ball(0.11, '#8a8e9a', 0, 0.13, 0, 0.004, 12); bd.scale.set(0.8, 0.8, 1.3); p.add(bd); const hd = new THREE.Group(); hd.position.set(0, 0.24, 0.1); p.add(hd); hd.add(ball(0.06, '#6a7088', 0, 0, 0, 0.003, 10)); hd.add(cylM(0.012, 0.001, 0.05, '#e8c070', 0, -0.005, 0.07, 0.001, 6)).children; hd.children[1].rotation.x = PI / 2;
       p.add(ball(0.04, '#5a8a6a', 0, 0.2, 0.06, 0.0, 8)); for (const s of [-1, 1]) p.add(box(0.015, 0.08, 0.015, '#d86a6a', s * 0.04, 0.04, 0, 0)); PKS.pigeons.push({ p, hd, i }); }
   }
-  const pigeons = (t) => { for (const { p, hd, i } of PKS.pigeons) { const k = Math.max(0, Math.sin(t * (3 + i) + i * 2)); hd.position.set(0, 0.24 - 0.12 * k, 0.1 + 0.08 * k); } };
+  const pigeons = (t) => { for (const { p, hd, i } of PKS.pigeons) { if (!p.userData.p0) p.userData.p0 = p.position.clone(); p.position.copy(p.userData.p0); const k = Math.max(0, Math.sin(t * (3 + i) + i * 2)); hd.position.set(0, 0.24 - 0.12 * k, 0.1 + 0.08 * k); } };
+  // the park alive: pigeons pecking, plane leaves drifting down, a passer-by reading his newspaper (o.ped: [t0, x0, x1, z])
+  const NEWS = prop(new THREE.Group()); NEWS.add(box(0.42, 0.3, 0.01, toonMat('#ffffff', { map: tex(96, 72, (c, W, H) => { c.fillStyle = '#ecebe4'; c.fillRect(0, 0, W, H); c.fillStyle = '#2a2a2a'; c.fillRect(6, 6, W - 12, 12); c.fillStyle = 'rgba(40,40,40,0.5)'; for (let y = 24; y < H - 4; y += 6) { c.fillRect(6, y, W / 2 - 10, 3); c.fillRect(W / 2 + 4, y, W / 2 - 10, 3); } }) }), 0, 0, 0, 0.002));
+  const parkLife = (t, o = {}) => { pigeons(t);
+    for (let i = 0; i < (o.leaves ?? 6); i++) { const ph = (t * 0.16 + hash(i, 31)) % 1, C = o.leafC || PW(-0.2, 1.6, 0.3); spr('leaf', C.clone().add(V((hash(i, 32) - 0.5) * (o.lx ?? 3) + 0.25 * Math.sin(t * 1.7 + i * 2), 1.2 - 2.8 * ph, (hash(i, 33) - 0.5) * 1.6)), 0.1, { rot: t * (1.5 + hash(i, 34)) + i, op: 0.95 }); }
+    if (o.ped) { const [t0, x0, x1, z] = o.ped, x = x0 + (x1 - x0) * clamp01((t - t0) / 6); guy(t1, t, 'park', x, z, { yaw: x1 > x0 ? PI / 2 : -PI / 2, walk: 1, pose: 'idle', expr: 'neutral', mouth: 0, look: [0, -0.4], headPitch: 0.2 });
+      t1.root.updateMatrixWorld(true); const P = front(t1, 0.45, 0, -0.55); place(NEWS, P, t1.root.rotation.y, { rx: -0.3 }); for (const s of [-1, 1]) blendReach(t1, s, P.clone().add(rightOf(t1.root).multiplyScalar(-s * 0.19)), 1, { pole: [s, -1, 0] }); } };
+  // a thin lamp post swept across the foreground (the «|» pass into the park): u 0..1 across the frame
+  const POST = prop(new THREE.Group()); POST.add(cylM(0.045, 0.06, 4.2, '#1e2a22', 0, 2.1, 0, 0.004, 10)); POST.add(box(0.2, 0.3, 0.2, '#1e2a22', 0, 4.3, 0, 0.004));
   const busAt = (t, t0, x0 = -40, v = 7) => { PKS.bus.position.set(x0 + (t - t0) * v, 0, -14); };
 
   // ================================================================ block 3: the kitchen, the bookshop, the page, the park
   const lay = (p, P, yaw = 0, o = {}) => { p.visible = true; p.position.copy(P); p.rotation.set(-PI / 2, 0, PI + yaw); p.scale.setScalar(o.s ?? 1); return p; };
   const YK = [-0.7, -1.18];
   const youKit = (t, o = {}) => guy(you07, t, 'kitchen', YK[0], YK[1], Object.assign({ y: seatY(you07, 0.48), sit: 1, yaw: 0, pose: 'idle', expr: 'neutral', mouth: 0 }, o));
-  const kitLife = (t) => { steam(t, KW(2.03, 1.24, -1.25), { n: 4, h: 0.4, s: 0.13 }); rainAt(t, KW(-1.1, 1.6, -2.4), { n: 30, sx: 1.6, sy: 1.4, sz: 0.2, op: 0.55, s: 0.14 }); for (let i = 0; i < 6; i++) { const ph = (t * 0.35 + hash(i, 4)) % 1; spr('drop', KW(-1.75 + 1.3 * hash(i, 5), 2.05 - 1.0 * ph, -2.0), 0.05, { op: 0.7 }); } };
+  // the life of the kitchen: the kettle and the mug steaming, the rain on the window (big, bright drops), the radio's green light
+  const kitLife = (t) => { steam(t, KW(2.03, 1.24, -1.25), { n: 4, h: 0.4, s: 0.13 }); steam(t, KI.mug(), { n: 3, h: 0.32, s: 0.1 }); rainAt(t, KW(-1.1, 1.6, -2.4), { n: 34, sx: 1.6, sy: 1.4, sz: 0.2, op: 0.9, s: 0.22 }); for (let i = 0; i < 9; i++) { const ph = (t * 0.35 + hash(i, 4)) % 1; spr('drop', KW(-1.75 + 1.3 * hash(i, 5), 2.05 - 1.0 * ph, -2.0), 0.08, { op: 0.9 }); }
+    dim(KI.radio.children[KI.radio.children.length - 2], 0.75 + 0.25 * Math.sin(t * 5.3)); };
+  // the packed holdall waits on a chair by the door
+  const bagByDoor = () => { place(KI.bag, KW(-2.1, 0.5, -0.42), PI / 2 + 0.2); };
 
   // ---------------------------------------------------------------- quit! (31.28 - 33.14): the kitchen at night, the rain
   // a wide shot: you push the thick script binder away across the oilcloth and rub your forehead; the packed holdall waits
   const PUSH = 32.0;
   shots.quit = { set: 'kitchen', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(you07),
-    cam: cam((c) => { const u = smooth(c.u), H = KW(-0.7, 1.35, -0.9); return mixCam(aim(H, { d: 4.9, az: 0.3, el: 0.2, fov: 46, sx: 0.62, sy: 0.5 }), aim(H, { d: 4.3, az: 0.26, el: 0.17, fov: 45, sx: 0.62, sy: 0.5 }), u); }),
+    cam: cam(() => aim(KW(-0.95, 1.3, -0.9), { d: 4.5, az: 0.36, el: 0.14, fov: 46, sx: 0.6, sy: 0.46 })),
     act: (c) => { const t = c.t, P0 = c.mark('carpeta', PUSH), pu = sstep(P0 - 0.12, P0 + 0.25, t), rub = sstep(32.35, 32.6, t);
       youKit(t, { expr: [[31.28, 'tired'], [P0, 'angry'], [32.4, 'tired']], at: t < 32.3 ? KW(-0.7, 0.8, -0.6) : KW(-0.7, 0.8, -0.2), headPitch: 0.15 + 0.15 * rub, lean: 0.12 * (1 - pu) + 0.05 });
       const B = KW(lerp(-0.72, -0.2, pu), 0.77, lerp(-0.72, -0.28, pu)); place(KI.binder, B, 0.3 * pu);
       if (t < 32.4) for (const s of [-1, 1]) blendReach(you07, s, B.clone().add(V(s * -0.16, 0.14, -0.15)), sstep(31.4, 31.7, t) * (1 - sstep(32.3, 32.45, t)), { pole: [s, -0.6, 0] });
       if (rub > 0) { const a = sideOf(you07, -1), w = 0.04 * Math.sin(t * 9); blendReach(you07, -1, front(you07, 0.45, -0.02 + w, 0.18), rub, { toFace: true, pole: [-1, -1, 0] }); }
       if (t > P0 && t < P0 + 0.35) for (let i = 0; i < 3; i++) spr('dust', B.clone().add(V(-0.25 - 0.12 * i, 0.02, -0.2 - 0.1 * i)), 0.12 * (1 - (t - P0) / 0.35), { op: 0.5 });
-      lay(DY, KW(-1.12, 0.795, -0.68), 0.2); DY.userData.open(0); place(KI.bag, KW(-1.5, 0, -1.25), 0.35); kitLife(t); },
+      lay(DY, KW(-1.12, 0.795, -0.68), 0.2); DY.userData.open(0); bagByDoor(); kitLife(t); },
   };
 
   // ---------------------------------------------------------------- stay (33.14 - 36.59): the diary
   // from above the table (over your shoulder) you open the black diary and write «Llévalo hasta el final: es tu historia»;
   // the camera cranes down to a low angle: you snap it shut, take the binder back, nudge the holdall away with your foot
   const DOPEN = 33.2, WR = 34.1, WR1 = 35.8, DSHUT = 36.25, BAG = 36.45;
-  const LINES1 = [{ s: 'Llévalo hasta', x: 206, y: 78, size: 25 }, { s: 'el final:', x: 214, y: 112, size: 25 }, { s: 'es tu historia.', x: 204, y: 156, size: 25, col: '#8a1a1a' }];
+  const LINES1 = [{ s: 'Llévalo', x: 204, y: 60, size: 46 }, { s: 'hasta el', x: 204, y: 104, size: 46 }, { s: 'final:', x: 208, y: 148, size: 46 }, { s: 'es tu', x: 206, y: 196, size: 44, col: '#8a1a1a' }, { s: 'historia.', x: 200, y: 240, size: 41, col: '#8a1a1a' }];
   // where the pen tip is on the spread (canvas px → world) when a fraction u of LINES1 is written
   const penAt = (DP, u) => { const tot = LINES1.reduce((a, l) => a + l.s.length, 0); let left = u * tot, L = LINES1[0], lu = 0; for (const l of LINES1) { L = l; if (left <= l.s.length) { lu = left / l.s.length; break; } left -= l.s.length; lu = 1; }
     const px = L.x + lu * L.s.length * L.size * 0.47, py = L.y - 4 - lu * L.s.length * L.size * 0.47 * 0.04; return DP.clone().add(V(-(px / 384 - 0.5) * 0.58, 0.035, -(py / 256 - 0.5) * 0.4)); };
-  shots.stay = { set: 'kitchen', dof: 'auto', hand: 0.003, cap: 0.72, focus: (c) => c.t < 34.9 ? KW(-0.72, 0.8, -0.5) : headW(you07),
-    cam: cam((c) => { const k = smooth(sstep(34.85, 35.75, c.t)), A0 = (() => { const pos = KW(lerp(-0.64, -0.7, c.u), lerp(2.55, 2.38, c.u), -0.3), look = KW(-0.72, 0.79, -0.5), f = look.clone().sub(pos).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(), up = r.clone().cross(f), d = V(1, 0, 0).applyQuaternion(DY.quaternion); return { pos, look, fov: 38, roll: Math.atan2(d.dot(up), d.dot(r)) }; })(), H = KW(-0.7, 1.45, -1.16), B = aim(H, { d: 2.7, az: 0.22, el: -0.26, fov: 44, sx: 0.5, sy: 0.42 }); return mixCam(A0, B, k); }),
+  // the page from straight above (the top of the page up), then a cut in the action at 35.0 to a frontal low angle
+  const STAYCUT = 35.0;
+  shots.stay = { set: 'kitchen', dof: 'auto', hand: 0.003, cap: 0.72, focus: (c) => c.t < STAYCUT ? KW(-0.72, 0.8, -0.5) : headW(you07), get motionBlur() { return Math.abs(NOW - STAYCUT) < 0.12 ? 0.0001 : 0.01; },
+    cam: cam((c) => { if (c.t < STAYCUT) { const z = lerp(-0.6, -0.58, c.u); return { pos: KW(-0.72, 2.16, z), look: KW(-0.72, 0.79, -0.47), fov: 50, roll: 0 }; } return aim(KW(-0.7, 1.45, -1.16), { d: 2.7, az: 0.22, el: -0.26, fov: 44, sx: 0.5, sy: 0.42 }); }),
     act: (c) => { const t = c.t, O0 = c.mark('diarioabre', DOPEN), W0 = c.mark('escribe', WR), S0 = c.mark('diariocierra', DSHUT), B0 = c.mark('bolsa', BAG), op = sstep(O0 - 0.05, O0 + 0.25, t) * (1 - sstep(S0 - 0.12, S0, t)), wu = clamp01((t - W0) / (WR1 - W0)), grab = sstep(36.3, 36.5, t);
-      youKit(t, { expr: [[33.14, 'tired'], [34.0, 'neutral'], [35.4, 'smirk'], [S0, 'happy']], at: t < 35.6 ? KW(-0.72, 0.8, -0.5) : 'cam', headPitch: t < 35.6 ? 0.3 : 0, lean: t < 35.6 ? 0.06 : 0.0, react: [[S0, 'nod', { k: 0.6 }]] });
+      youKit(t, { expr: [[33.14, 'tired'], [34.0, 'neutral'], [35.4, 'smirk'], [S0, 'happy']], at: t < 35.6 ? KW(-0.72, 0.8, -0.5) : 'cam', headPitch: t < 35.6 ? 0.3 : 0, lean: t < 35.6 ? -0.06 : 0.0, react: [[S0, 'nod', { k: 0.6 }]] });
       const DP = KW(-0.72, 0.795, -0.5); lay(DY, DP, 0); DY.userData.open(op); diaryDraw('w' + Math.round(wu * 60), LINES1, wu);
       // the pen in your right hand travelling along the line
       if (t > 33.7 && t < S0) { const P = penAt(DP, wu).add(V(0, 0.01 * Math.abs(Math.sin(t * 25)), 0));
-        blendReach(you07, -1, P.clone().add(V(-0.02, 0.07, -0.05)), sstep(33.7, 34.0, t), { pole: [-1, -1, -0.2] }); ST.pen.visible = true; ST.pen.position.copy(P); ST.pen.quaternion.setFromUnitVectors(V(0, 1, 0), V(-0.3, 1, -0.45).normalize()); }
+        blendReach(you07, -1, P.clone().add(V(-0.03, 0.1, -0.07)), sstep(33.7, 34.0, t), { pole: [-1, -1, -0.2] }); you07.root.updateMatrixWorld(true); const Hh = handOf(you07, -1);
+        ST.pen.visible = true; ST.pen.position.copy(P); ST.pen.quaternion.setFromUnitVectors(V(0, 1, 0), Hh.sub(P).normalize()); }
       if (t < 33.7) blendReach(you07, 1, DP.clone().add(V(-0.1, 0.1, 0.05)), sstep(33.0, 33.15, t), { pole: [1, -1, 0] });
       if (t > S0 - 0.2 && t < S0 + 0.1) blendReach(you07, 1, DP.clone().add(V(-0.05, 0.12 - 0.08 * sstep(S0 - 0.12, S0, t), 0.02)), 1, { pole: [1, -1, 0] });
       // the binder: back into your hands, up against your chest
       const BB = KW(-0.2, 0.77, -0.28); if (grab <= 0) place(KI.binder, BB, 0.3); else { const H2 = front(you07, 0.42, 0, -0.75); place(KI.binder, BB.clone().lerp(H2, grab), 0.3 * (1 - grab), { rx: -1.2 * grab }); for (const s of [-1, 1]) blendReach(you07, s, KI.binder.position.clone().add(V(s * -0.2, 0.0, 0.05)), grab, { pole: [s, -0.6, 0] }); }
-      const bx = sstep(B0, B0 + 0.25, t); place(KI.bag, KW(-1.5 - 0.45 * bx, 0, -1.25 + 0.1 * bx), 0.35 + 0.3 * bx); if (t > B0 && t < B0 + 0.4) puff(t, KW(-1.6, 0.05, -1.2), B0, { n: 6, r: 0.3, s: 0.25, op: 0.4 });
+      // («bolsa»: the binder lands against your chest, a rustle and a thud); the holdall stays by the door
+      bagByDoor(); if (t > B0 && t < B0 + 0.3) puff(t, front(you07, 0.5, 0, -0.75), B0, { n: 5, r: 0.2, s: 0.15, op: 0.35, dur: 0.3 });
       if (t > S0 && t < S0 + 0.2) c.shake = 0.002; kitLife(t); },
   };
 
   // ---------------------------------------------------------------- book! (36.59 - 38.83): the bookshop at midnight
   // from the street, a crane in through the door: the clock ticks to midnight; at «sale» the minute hand jumps to 00:01,
   // confetti, the pyjama queue cheers with torches up, the booksellers slit the boxes open
-  const TICK = [36.75, 37.0, 37.2], BOOM = 37.36, CUTB = 37.7, CONF = 37.45;
+  const TICK = [36.75, 37.0, 37.2], BOOM = 37.36, CUTB = 37.7, CONF = 37.38;
   const QUEUE = [[r1, -0.5, -1.9, 0.3], [r2, -0.8, -1.2, 0.5], [r3, 0.4, -0.9, -0.2], [r4, 0.7, -1.8, -0.3], [r5, -0.3, -0.6, 0.4]];
   const TOR = [prop(new THREE.Group()), prop(new THREE.Group())]; for (const tr of TOR) { tr.add(cylM(0.03, 0.035, 0.18, '#3a5aa8', 0, 0, 0, 0.002, 10)); tr.add(cylM(0.04, 0.03, 0.04, '#d8d8d8', 0, 0.1, 0, 0.002, 10)); }
   const RB = [0, 1, 2, 3, 4].map(() => mkBook());
+  const STOOL = prop(new THREE.Group()); STOOL.add(cylM(0.24, 0.22, 0.05, '#8a5a32', 0, 0.4, 0, 0.004, 16)); for (let i = 0; i < 4; i++) { const a = i / 4 * PI * 2 + 0.4; const lg = tube(V(0.16 * Math.cos(a), 0.4, 0.16 * Math.sin(a)), V(0.22 * Math.cos(a), 0, 0.22 * Math.sin(a)), 0.02, '#6a4228', 0.002, 5); STOOL.add(lg); }
   const confetti = (t, t0, C, o = {}) => { if (t < t0) return; const a = t - t0; for (let i = 0; i < (o.n ?? 70); i++) { const ph = a * (0.5 + 0.4 * hash(i, 1)); if (ph > 1.6) continue; spr(['confA', 'confB', 'confC'][i % 3], C.clone().add(V((hash(i, 2) - 0.5) * (o.sx ?? 6) + 0.2 * Math.sin(a * 3 + i), (o.h ?? 2.2) - ph * 2.2 + 0.3 * hash(i, 3), (hash(i, 4) - 0.5) * (o.sz ?? 4))), 0.09, { rot: a * 6 + i, op: 0.95 }); } };
   shots.book = { set: 'shop', dof: 'auto', hand: 0.004, cap: 0.72, motionBlur: 0.012, focus: () => SH(0, 1.6, -2.6),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: SH(lerp(0.15, 0.1, u), lerp(1.6, 1.45, u), lerp(8.2, 2.2, u)), look: SH(0, lerp(1.5, 1.55, u), lerp(-3.0, -3.9, u)), fov: lerp(44, 52, u), roll: 0 }; }),
+    cam: cam((c) => { const u = smooth(c.u); return { pos: SH(lerp(0.15, 0.1, u), lerp(1.6, 1.45, u), lerp(8.2, 2.2, u)), look: SH(0, lerp(1.72, 1.55, u), lerp(-3.0, -3.9, u)), fov: lerp(44, 52, u), roll: 0 }; }),
     act: (c) => { const t = c.t; for (const x of TICK) c.mark('cuenta', x); const B0 = c.mark('campanada', BOOM), K0 = c.mark('cajas', CUTB), C0 = c.mark('confeti', CONF);
       const ss = t < TICK[0] ? 57 : t < TICK[1] ? 58 : t < TICK[2] ? 59 : 60; SHP.setClock(ss >= 60 ? 0 : 23, ss >= 60 ? (t >= B0 ? 1 : 0) : 59, ss % 60);
       const ch = t > B0;
       QUEUE.forEach(([r, x, z, yw], i) => { guy(r, t, 'shop', x, z, { yaw: PI - yw, pose: ch ? 'cheer' : (i % 2 ? 'hold' : 'idle'), expr: ch ? 'happy' : 'neutral', mouth: ch ? 'babble' : 0, at: ch ? SH(0, 2.45, -3.9) : SH(0, 2.45, -3.9), react: ch ? [[B0 + 0.04 * i, 'cheer', { k: 0.8 }]] : null }); });
       for (const [k, i] of [[0, 1], [1, 3]]) { const r = QUEUE[i][0]; inHand(r, -1, TOR[k], { rot: [t > B0 ? -2.6 : -1.2, 0, 0] }); const P = TOR[k].localToWorld(V(0, 0.14, 0)); spr('glow', P, t > B0 ? 0.5 : 0.25, { add: true, op: 0.8, col: '#fff4c8' }); }
       // the booksellers slit the boxes
-      for (const [b, x] of [[bs1, -0.55], [bs2, 0.7]]) { guy(b, t, 'shop', x, -3.4, { yaw: 0, pose: t > B0 ? 'cheer' : 'idle', expr: t > B0 ? 'happy' : 'neutral', at: SH(x * 0.3, 1.2, -2.8), mouth: 0 });
+      for (const [b, x] of (t < 37.9 ? [[bs1, -0.55], [bs2, 0.7]] : [[bs1, -0.55]])) { guy(b, t, 'shop', x, -3.4, { yaw: 0, pose: t > B0 ? 'cheer' : 'idle', expr: t > B0 ? 'happy' : 'neutral', at: SH(x * 0.3, 1.2, -2.8), mouth: 0 });
         const sl = sstep(K0 - 0.1, K0 + 0.15, t), P = SH(x - 0.2 + 0.4 * sl, 1.5 - 0.08 * Math.sin(PI * sl), -2.8); if (t > CUTB - 0.35) blendReach(b, -1, P, sstep(CUTB - 0.35, CUTB - 0.15, t), { pole: [-1, -1, 0] }); }
-      for (const [i, { fl }] of SHP.boxes.entries()) { const o = sstep(K0 + 0.05 * i, K0 + 0.35 + 0.05 * i, t); for (const [h, s] of fl) h.rotation.x = s * 1.9 * o; }
+      for (const [i, { fl }] of SHP.boxes.entries()) { const o = sstep(K0 + 0.05 * i, K0 + 0.25 + 0.05 * i, t); for (const [h, s] of fl) h.rotation.x = s * 1.9 * o; }
+      if (t > K0 - 0.05 && t < K0 + 0.4) for (const x of [-0.55, 0.7]) sparkle(c, SH(x, 1.5, -2.8), K0, { n: 6, r: 0.25, s: 0.1, dur: 0.4 });
+      // a bookseller up on a stool lifts the first blue «7» over the queue (a flash), a reader turns round shouting
+      { const up = sstep(37.9, 38.15, t); STOOL.visible = true; STOOL.position.copy(SH(0.05, 0, -3.3)); STOOL.rotation.set(0, 0, 0);
+        guy(bs2, t, 'shop', 0.05, -3.3, { y: 0.42, yaw: 0, pose: up > 0.5 ? 'cheer' : 'idle', expr: up > 0.3 ? 'happy' : 'neutral', mouth: up > 0.3 ? 'babble' : 0, at: 'cam' });
+        if (up > 0) { const P = headW(bs2).add(V(0, lerp(0.2, 0.78, up), 0.1)); place(BK2, P.clone().add(V(-0.2, 0, 0)), 0, { s: 1.3 }); BK2.userData.open(0); for (const s of [-1, 1]) blendReach(bs2, s, P.clone().add(V(s * 0.16, -0.12, 0.02)), up, { pole: [s, -1, 0] });
+          if (t > 38.12 && t < 38.6) { spr('glow', P.clone().add(V(0, 0, 0.1)), 1.3 * popK(t, 38.12, 0.15), { add: true, op: 0.7, col: '#fff4c8' }); if (t < 38.3) c.flash = Math.max(c.flash || 0, 0.18 * (1 - (t - 38.12) / 0.18)); } } }
+      { const r = QUEUE[2][0], tu = sstep(38.15, 38.4, t); if (tu > 0) { guy(r, t, 'shop', QUEUE[2][1], QUEUE[2][2], { yaw: lerp(PI - QUEUE[2][3], 0.15, tu), pose: 'cheer', expr: 'happy', mouth: 0.95, at: 'cam' }); if (t > 38.3) spr('excl', headW(r).add(V(0.25, 0.6, 0)), 0.3 * popK(t, 38.3, 0.2), { top: true }); } }
       confetti(t, C0, SH(0, 1.0, -1.2), { n: 90, sx: 6, sz: 4, h: 2.6 });
       if (t > B0 && t < B0 + 0.4) { c.flash = 0.25 * (1 - (t - B0) / 0.4); }
       for (const [i, b] of SHP.bulbs.entries()) dim(b, 0.7 + 0.3 * Math.sin(t * 6 + i * 1.7)); },
@@ -1470,8 +1589,8 @@ export async function build(ctx) {
   // each reader sits on a stack of the delivery boxes: low in front, higher at the back, so the heads stagger up the frame
   const SEATS = [[r2, -1.0, -2.6, 0.3, 1.15], [r4, 0.55, -1.0, -0.3, 0.45], [r1, -0.5, -0.3, 0.2, 0.35], [r3, 0.05, -1.9, 0.05, 1.05], [r5, 0.75, -2.5, -0.25, 0.85]];
   const RBX = SEATS.map(() => { const g = prop(new THREE.Group()); g.add(box(0.56, 1, 0.46, '#b88a58', 0, 0.5, 0, 0.004)); g.add(box(0.57, 0.012, 0.09, '#e0d0a8', 0, 1.0, 0, 0.001)); for (const y of [0.33, 0.66]) g.add(box(0.565, 0.008, 0.465, '#8a6438', 0, y, 0, 0)); return g; });
-  shots.readers = { set: 'shopNight', dof: 'auto', hand: 0.004, cap: 0.72, focus: (c) => headW(c.t < ICE[0] + 0.15 ? r4 : c.t < ICE[1] + 0.15 ? r1 : r3),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: SH(lerp(0.35, 0.05, u), lerp(0.72, 0.84, u), lerp(2.3, 2.2, u)), look: SH(lerp(0.1, -0.2, u), 1.2, -1.0), fov: 52, roll: 0.01 }; }),
+  shots.readers = { set: 'shop', dof: 'auto', hand: 0.004, cap: 0.72, focus: (c) => headW(c.t < ICE[0] + 0.15 ? r4 : c.t < ICE[1] + 0.15 ? r1 : r3),
+    cam: cam((c) => { const u = smooth(c.u), dx = lerp(0.0, -0.18, u); return { pos: SH(0.05 + dx, 1.6, 3.0), look: SH(-0.05 + dx, 1.0, -1.2), fov: 54, roll: 0 }; }),
     act: (c) => { const t = c.t; const I = ICE.map((x) => c.mark('hielo', x));
       SEATS.forEach(([r, x, z, yw, h], i) => { const fz = i >= 1 && i <= 3 ? I[i - 1] : 99, f = t > fz, ky = r.root.userData.s0 || 1;
         RBX[i].visible = true; RBX[i].position.copy(SH(x, 0, z)).addScaledVector(V(Math.sin(yw), 0, Math.cos(yw)), -0.06); RBX[i].rotation.set(0, yw, 0); RBX[i].scale.set(1, h, 1);
@@ -1479,8 +1598,8 @@ export async function build(ctx) {
         const BKp = front(r, 0.42, 0, -0.72); RB[i].visible = true; RB[i].position.copy(BKp); RB[i].quaternion.copy(r.root.getWorldQuaternion(tmpQ)); RB[i].rotateY(PI); RB[i].rotateX(-0.75); RB[i].userData.open(1); RB[i].scale.setScalar(r.root.scale.x * 0.9);
         for (const s of [-1, 1]) blendReach(r, s, BKp.clone().add(rightOf(r.root).multiplyScalar(-s * 0.17 * r.root.scale.x)), 1, { pole: [s, -1, 0] });
         spr('glow', BKp.clone().add(V(0, 0.08, 0)), 0.55 * r.root.scale.x, { add: true, op: 0.55, col: '#fff0c0' }); spr('glow', headW(r), 0.9 * r.root.scale.x, { add: true, op: 0.12, col: '#ffe0a0' });
-        if (f) { const k = clamp01((t - fz) / 0.35); for (const s of [-1, 1]) { const a = sideOf(r, s); r.root.updateMatrixWorld(true); const S0 = a.sh.getWorldPosition(V()), Hd = handOf(r, s); for (let j = 0; j < 4; j++) { const q = j / 3; if (q > k) continue; spr('frost', Hd.clone().lerp(S0, q), 0.16 * r.root.scale.x, { op: 0.95, rot: j + s }); } }
-          for (const s of [-1, 1]) spr('frost', headW(r).add(rightOf(r.root).multiplyScalar(s * 0.4 * r.root.scale.x)).add(V(0, -0.3 * r.root.scale.x, 0)), 0.2 * popK(t, fz + 0.15, 0.2) * r.root.scale.x, { op: 0.85 }); } });
+        if (f) { const k = clamp01((t - fz) / 0.35); for (const s of [-1, 1]) { const a = sideOf(r, s); r.root.updateMatrixWorld(true); const S0 = a.sh.getWorldPosition(V()), Hd = handOf(r, s); for (let j = 0; j < 4; j++) { const q = j / 3; if (q > k) continue; spr('frost', Hd.clone().lerp(S0, q), 0.32 * r.root.scale.x, { op: 0.95, rot: j + s }); } }
+          for (const s of [-1, 1]) spr('frost', headW(r).add(rightOf(r.root).multiplyScalar(s * 0.4 * r.root.scale.x)).add(V(0, -0.3 * r.root.scale.x, 0)), 0.4 * popK(t, fz + 0.15, 0.2) * r.root.scale.x, { op: 0.9 }); } });
       SHP.floorConf.visible = true; SHP.setClock(0, 9, 0); for (const { fl } of SHP.boxes) for (const [h, s] of fl) h.rotation.x = s * 1.9; },
   };
 
@@ -1489,10 +1608,13 @@ export async function build(ctx) {
   // «LILY» tag on «madre»; on «siempre» he closes it slowly; «EL MALO» is crossed out in red and «siempre» is written by hand
   const LOPEN = 41.6, LSHUT = 43.5;
   shots.lily = { set: 'page', dof: 'auto', hand: 0.002, cap: 0.72, focus: (c) => c.t < 41.35 ? PGW(0.15, 5.1, -1.6) : headW(prof),
-    cam: cam((c) => { const t = c.t, a = smooth(sstep(40.93, 41.55, t)), b = smooth(sstep(41.6, 44.6, t)); return mixCam(mixCam({ pos: PGW(0.3, 5.3, 2.0), look: PGW(0.15, 5.1, -1.6), fov: 42, roll: 0 }, { pos: PGW(0.4, 1.8, 3.6), look: PGW(0.05, 1.5, 0), fov: 40, roll: 0 }, a), { pos: PGW(0.3, 1.85, 3.0), look: PGW(0.02, 1.55, 0), fov: 40, roll: 0 }, b); }),
-    act: (c) => { const t = c.t, O0 = c.mark('guardapelo', LOPEN), S0 = c.mark('guardacierra', LSHUT), T0 = c.mark('tachon', 43.95), W0 = c.mark('siempre', 44.3), op = sstep(O0 - 0.1, O0 + 0.25, t) * (1 - sstep(S0 - 0.25, S0 + 0.05, t)), heart = sstep(S0 + 0.1, S0 + 0.45, t);
+    // on the professor from the first frame (face above, the locket at the chest); a push to the photo by «madre»
+    cam: cam((c) => { const t = c.t, L = front(prof, 0.66, 0.04, -0.56), a = smooth(sstep(40.95, 42.36, t));
+      return mixCam(aim(L.clone().add(V(0, 0.42, 0)), { d: 3.6, az: 0.22, el: -0.04, fov: 40, sx: 0.5, sy: 0.4 }), aim(L, { d: 2.15, az: 0.2, el: -0.06, fov: 40, sx: 0.5, sy: 0.6 }), a); }),
+    act: (c) => { const t = c.t, O0 = c.mark('guardapelo', LOPEN), S0 = c.mark('guardacierra', LSHUT), T0 = c.mark('tachon', 43.9), W0 = c.mark('siempre', 43.97), op = sstep(O0 - 0.1, O0 + 0.25, t) * (1 - sstep(S0 - 0.25, S0 + 0.05, t)), heart = sstep(S0 + 0.1, S0 + 0.45, t);
       profAt(t, 0, 0, { set: 'page', yaw: 0.12, pose: 'idle', expr: [[40.93, 'neutral'], [O0 + 0.1, 'sad'], [42.9, 'happy'], [S0, 'sad']], at: t < O0 ? null : LK.position.clone(), look: t < O0 ? [0, -0.4] : undefined, arch: 0.15, browLift: 6, headPitch: 0.22, headRoll: 0.06, lean: 0.06 });
-      const LP = front(prof, 0.72, 0.04, -0.12).lerp(front(prof, 0.32, 0.12, -0.85), heart); LK.visible = true; LK.position.copy(LP); LK.quaternion.copy(prof.root.getWorldQuaternion(tmpQ)); LK.rotateX(-0.35 + 0.35 * heart); LK.scale.setScalar(1.25); LK.userData.open(op);
+      for (const v of PR.vest) v.m.color.set(v.lily); 
+      const LP = front(prof, 0.66, 0.04, -0.56).lerp(front(prof, 0.32, 0.12, -0.85), heart); LK.visible = true; LK.position.copy(LP); LK.quaternion.copy(prof.root.getWorldQuaternion(tmpQ)); LK.rotateX(-0.35 + 0.35 * heart); LK.scale.setScalar(1.65); LK.userData.open(op);
       blendReach(prof, 1, LP.clone().add(V(0.02, -0.1, 0.02)), 1, { pole: [1, -1, 0] }); blendReach(prof, -1, LP.clone().add(V(-0.1, 0.02, 0.04)), (t > O0 - 0.3 && t < O0 + 0.3) || (t > S0 - 0.35 && t < S0 + 0.1) ? 1 : heart, { pole: [-1, -1, 0] });
       if (t > O0 && t < O0 + 0.5) sparkle(c, LP.clone().add(V(0, 0.05, 0.05)), O0, { n: 6, r: 0.15, s: 0.07, add: true, dur: 0.5 }); },
   };
@@ -1502,14 +1624,16 @@ export async function build(ctx) {
   const SHUT = 44.8, TAP2 = [45.85, 46.02];
   const youBench = (t, o = {}) => guy(you07, t, 'park', -0.42, 0.02, Object.assign({ y: seatY(you07, 0.47), sit: 1, yaw: 0, pose: 'idle', expr: 'neutral', mouth: 0 }, o));
   const bookLap = (c, B, open, o = {}) => { const P = front(c, o.f ?? 0.42, o.r ?? 0, o.dy ?? -0.78); B.visible = true; B.position.copy(P); B.quaternion.copy(c.root.getWorldQuaternion(tmpQ)); B.rotateX(-(o.tilt ?? 0.9)); B.rotateY(-PI / 2); B.userData.open(open); B.scale.setScalar(c.root.scale.x * (o.s ?? 0.95)); return P; };
+  const KNC = { pos: PW(-2.2, 1.55, 3.3), look: PW(-0.48, 1.22, 0), fov: 40, roll: 0 };
   shots.knew = { set: 'park', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(you07),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: PW(lerp(-2.75, -1.0, u), 1.5, lerp(2.7, 2.45, u)), look: PW(lerp(-0.62, -0.45, u), 1.38, 0), fov: 40, roll: 0 }; }),
-    act: (c) => { const t = c.t; c.mark('pase2', 44.61); const S0 = c.mark('librocierra', SHUT), T = TAP2.map((x) => c.mark('sien2', x)), sh = sstep(S0 - 0.15, S0, t);
+    cam: cam(() => KNC),
+    act: (c) => { const t = c.t; const PA = c.mark('pase2', 44.66); const S0 = c.mark('librocierra', SHUT), T = TAP2.map((x) => c.mark('sien2', x)), sh = sstep(S0 - 0.15, S0, t);
+      { const u = (t - 44.58) / 0.16; if (u > 0 && u < 1) { const f = KNC.look.clone().sub(KNC.pos).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(); place(POST, KNC.pos.clone().addScaledVector(f, 1.3).addScaledVector(r, lerp(0.55, -0.55, u)).add(V(0, -1.55, 0)), 0); } }
       youBench(t, { expr: [[44.61, 'shock'], [S0 + 0.1, 'smirk']], at: t < S0 ? null : 'cam', look: t < S0 ? [0, -0.6] : undefined, headPitch: t < S0 ? 0.25 : 0, react: [[S0, 'nod', { k: 0.5 }]] });
       const P = bookLap(you07, BK1, 1 - sh); for (const s of [-1, 1]) if (!(s < 0 && t > 45.6)) blendReach(you07, s, P.clone().add(rightOf(you07.root).multiplyScalar(-s * 0.2 * (1 - 0.5 * sh))), 1, { pole: [s, -1, 0] });
       if (t > 45.6) tapTemple(you07, -1, t, t < T[1] - 0.05 ? T[0] : T[1], sstep(45.6, 45.78, t));
       if (t > S0 && t < S0 + 0.3) puff(t, P.clone().add(V(0, 0.05, 0.1)), S0, { n: 6, r: 0.25, s: 0.18, op: 0.45 });
-      pigeons(t); busAt(t, 44.6, -24, 8); },
+      parkLife(t, { ped: [44.0, 2.2, -2.6, -3.2] }); busAt(t, 44.6, -24, 8); },
   };
 
   // ================================================================ block 4: the bench, the diary, the loop
@@ -1536,14 +1660,16 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- end! (46.22 - 48.37): the bench, handheld
   // you have opened the book again and turn the pages faster and faster, your eyebrows climbing
   const PAGES = [46.5, 46.85, 47.15, 47.4, 47.6, 47.78, 47.92, 48.04, 48.14, 48.22];
-  shots.end = { set: 'park', dof: 'auto', hand: 0.008, cap: 0.72, focus: () => headW(you07),
-    cam: cam((c) => { const u = smooth(c.u), H = PW(-0.42, 1.45, 0.02); return mixCam(aim(H, { d: 3.4, az: -0.35, el: 0.06, fov: 44, sx: 0.5, sy: 0.43 }), aim(H, { d: 2.9, az: -0.3, el: 0.04, fov: 42, sx: 0.5, sy: 0.43 }), u); }),
+  // handheld from your side (a near profile, the book and the climbing brows), no push
+  const ENDC = aim(PW(-0.42, 1.4, 0.1), { d: 2.35, az: -0.92, el: 0.1, fov: 44, sx: 0.41, sy: 0.42 });
+  shots.end = { set: 'park', dof: 'auto', hand: 0.01, cap: 0.72, focus: () => headW(you07), motionBlur: 0.006,
+    cam: cam(() => ENDC),
     act: (c) => { const t = c.t; let fl = -1; for (const p of PAGES) { c.mark('paginas', p); if (t >= p - 0.02 && t < p + 0.14) fl = (t - p + 0.02) / 0.16; } const up = clamp01((t - 46.3) / 1.9);
       youBench(t, { expr: [[46.22, 'neutral'], [47.3, 'shock']], at: null, look: [0, -0.5], headPitch: 0.22 - 0.1 * up, browLift: 3 + 12 * up, mouth: up > 0.6 ? 0.25 + 0.2 * Math.abs(Math.sin(t * 18)) : 0 });
       const P = bookRead(you07, BK1, { f: 0.55, dy: -0.66 }); BK1.userData.flip(fl);
       if (fl >= 0) blendReach(you07, -1, P.clone().add(rightOf(you07.root).multiplyScalar(0.25 - 0.4 * smooth(fl))).add(V(0, 0.06, 0.05)), 1, { pole: [-1, -1, 0] });
       for (const p of PAGES) if (t > p && t < p + 0.25) spr('puf', P.clone().add(V(0.2 * (hash(p * 10, 1) - 0.5), 0.25, 0.1)), 0.12, { op: 0.5 * (1 - (t - p) / 0.25) });
-      pigeons(t); busAt(t, 45.5, -26, 9); },
+      PKS.lampP.visible = false; parkLife(t, { ped: [44.0, 2.2, -2.6, -3.2] }); busAt(t, 45.5, -26, 9); },
   };
 
   // ---------------------------------------------------------------- end3~ (49.66 - 51.95): the bench with the boy reader
@@ -1551,41 +1677,45 @@ export async function build(ctx) {
   const JUMP = 51.62, GUM = 51.85;
   const GB = prop(new THREE.Group()); GB.add(rbox(0.16, 0.2, 0.05, 0.02, toonMat('#ffffff', { map: tex(64, 80, (c, W, H) => { c.fillStyle = '#e8f4ff'; c.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) { c.fillStyle = ['#e8323a', '#ffd43b', '#5ac86a', '#ff8a2a'][i % 4]; c.beginPath(); c.arc(10 + (i % 3) * 22, 20 + Math.floor(i / 3) * 22, 8, 0, 7); c.fill(); } }) }), 0, 0, 0, 0.003));
   const JELLY = prop(new THREE.Group()); JELLY.add(ball(0.035, '#e8323a', 0, 0, 0, 0.002, 10));
-  shots.end3 = { set: 'park', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => PW(0.0, 1.2, 0),
-    cam: cam((c) => { const u = smooth(c.u), H = PW(0.05, 1.25, 0.05); return mixCam(aim(H, { d: 5.0, az: 0.14, el: 0.08, fov: 44, sx: 0.5, sy: 0.5 }), aim(H, { d: 4.4, az: 0.1, el: 0.06, fov: 43, sx: 0.5, sy: 0.5 }), u); }),
+  // a wide lateral travelling (left to right) along the bench
+  shots.end3 = { set: 'park', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => PW(0.0, 1.2, 0), get motionBlur() { return NOW > 51.5 ? 0.004 : 0.01; },
+    cam: cam((c) => { const u = smooth(c.u), C = aim(PW(0.05, 1.25, 0.05), { d: 5.0, az: 0.12, el: 0.08, fov: 44, sx: 0.5, sy: 0.5 }), dx = lerp(-0.2, 0.12, u); C.pos.x += dx; C.look.x += dx; return C; }),
     act: (c) => { const t = c.t, J0 = c.mark('respingo', JUMP), G0 = c.mark('gominola', GUM), look = sstep(J0 + 0.05, J0 + 0.2, t);
-      youBench(t, { expr: [[49.66, 'neutral'], [J0, 'shock'], [51.9, 'happy']], at: t > J0 ? headW(pk) : null, look: t > J0 ? undefined : [0, -0.5], headPitch: t > J0 ? 0 : 0.22, react: [[J0, 'take', { k: 1 }]], mouth: t > J0 ? 0.6 : 0 });
-      kidBench(t, { expr: [[49.66, 'neutral'], [J0, 'shock'], [51.9, 'happy']], at: t > J0 ? headW(you07) : null, look: t > J0 ? undefined : [0, -0.5], headPitch: t > J0 ? -0.05 : 0.22, react: [[J0, 'take', { k: 1 }]], mouth: t > J0 ? 0.6 : 0 });
+      youBench(t, { expr: [[49.66, 'neutral'], [J0, 'shock'], [51.9, 'happy']], at: t > J0 ? headW(pk) : null, look: t > J0 ? undefined : [0, -0.5], headPitch: t > J0 ? 0 : 0.22, react: [[J0, 'take', { k: 0.3 }]], mouth: t > J0 ? 0.6 : 0 });
+      kidBench(t, { expr: [[49.66, 'neutral'], [J0, 'shock'], [51.9, 'happy']], at: t > J0 ? headW(you07) : null, look: t > J0 ? undefined : [0, -0.5], headPitch: t > J0 ? -0.05 : 0.22, react: [[J0, 'take', { k: 0.3 }]], mouth: t > J0 ? 0.6 : 0 });
       bookRead(you07, BK1, { f: 0.55, dy: -0.66, open: 1, k: 1 }); const Pk = bookRead(pk, BK2, { f: 0.5, dy: -0.66, open: 1, hands: !(t > G0 - 0.2) });
       if (t > J0 && t < J0 + 0.4) { spr('excl', headW(you07).add(V(0, 0.65, 0)), 0.35 * popK(t, J0, 0.15), { top: true }); spr('excl', headW(pk).add(V(0, 0.45, 0)), 0.25 * popK(t, J0, 0.15), { top: true }); }
       if (t > G0 - 0.2) { const k = sstep(G0 - 0.2, G0 + 0.05, t), P = front(pk, 0.45, 0.25, -0.5).lerp(headW(you07).add(V(0.35, -0.55, 0.35)), 0.55 * k); blendReach(pk, -1, P, k, { pole: [-1, -0.8, 0] }); place(GB, P.clone().add(V(0, 0.02, 0.03)), 0.3, { s: pk.root.scale.x * 1.6 }); blendReach(pk, 1, Pk, 1, { pole: [1, -1, 0] }); if (t > G0) place(JELLY, P.clone().add(V(-0.04, 0.16, 0.04)), 0); }
       if (t > G0 && t < G0 + 0.3) spr('star', GB.position.clone().add(V(0, 0.2, 0.05)), 0.12, { top: true, add: true });
-      pigeons(t); busAt(t, 49.5, -30, 8); },
+      parkLife(t, { ped: [49.6, -2.8, 2.4, -3.0] }); busAt(t, 49.5, -30, 8); },
   };
 
   // ---------------------------------------------------------------- diary (51.95 - 53.41): over your shoulder
   // the black diary on your lap, you write; the boy leans in to look, you cover the page with your hand
   const W2 = 52.6, COVER = 53.15;
   const diaryLap = (c, o = {}) => { const P = front(c, o.f ?? 0.46, o.r ?? 0, o.dy ?? -0.92); DY.visible = true; DY.position.copy(P); DY.quaternion.copy(c.root.getWorldQuaternion(tmpQ)); DY.rotateX(-PI / 2 + (o.tilt ?? 0.35)); DY.rotateZ(PI); DY.userData.open(1); DY.scale.setScalar(c.root.scale.x * (o.s ?? 1.0)); return P; };
+  // fixed, over the boy's shoulder (he leans in): you write in the diary on your raised knee, then cover the page
   shots.diary = { set: 'park', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => DY.position.clone(),
-    cam: cam((c) => { const u = smooth(c.u), H = PW(0.05, 1.22, 0.05); return mixCam(aim(H, { d: 3.9, az: -0.14, el: 0.12, fov: 42, sx: 0.5, sy: 0.48 }), aim(H, { d: 3.5, az: -0.1, el: 0.1, fov: 42, sx: 0.5, sy: 0.48 }), u); }),
+    cam: cam((c) => ({ pos: PW(lerp(-1.2, -1.12, smooth(c.u)), 1.36, 3.3), look: PW(-0.32, 0.95, 0.1), fov: 46, roll: 0 })),
     act: (c) => { const t = c.t, E0 = c.mark('escribe2', W2), C0 = c.mark('tapapagina', COVER), cv = sstep(C0 - 0.12, C0 + 0.05, t), lean = sstep(52.7, 53.1, t), wu = clamp01((t - E0) / 2.2);
-      youBench(t, { expr: [[51.95, 'smirk'], [C0, 'happy']], at: t < C0 - 0.1 ? DY.position : headW(pk), headPitch: 0.25, mouth: 0 });
-      kidBench(t, { expr: [[51.95, 'neutral'], [52.8, 'smirk'], [C0, 'shock']], at: t < C0 ? DY.position : headW(you07), lean: 0.3 * lean * (1 - 0.5 * cv), yaw: -0.5 * lean, headRoll: 0.2 * lean });
-      const P = diaryLap(you07); diaryDraw('d' + Math.round(wu * 40), LINES2, wu * 0.5, { doodle: doodle(0, 0) });
+      youBench(t, { yaw: 0.3, expr: [[51.95, 'smirk'], [C0, 'happy']], at: t < C0 - 0.1 ? DY.position : headW(pk), headPitch: 0.25, mouth: 0 });
+      kidBench(t, { expr: [[51.95, 'neutral'], [52.8, 'smirk'], [C0, 'shock']], at: t < C0 ? DY.position : headW(you07), lean: 0.3 * lean * (1 - 0.5 * cv), yaw: -0.35 - 0.4 * lean, headRoll: 0.2 * lean });
+      const P = diaryLap(you07, { dy: -0.72, f: 0.5, tilt: 0.75 }); diaryDraw('d' + Math.round(wu * 40), LINES2, wu * 0.5, { doodle: doodle(0, 0) });
       bookLap(pk, BK2, 0, { f: 0.38, dy: -0.85, tilt: 1.3 }); blendReach(pk, 1, BK2.position, 1, { pole: [1, -1, 0] });
       if (t > E0 - 0.3 && cv < 1) { const Pp = P.clone().add(rightOf(you07.root).multiplyScalar(0.02 + 0.12 * (wu % 0.5) * 2)).add(V(0, 0.06, 0.02)); blendReach(you07, -1, Pp, sstep(E0 - 0.3, E0, t) * (1 - cv), { pole: [-1, -1, 0] }); ST.pen.visible = true; ST.pen.position.copy(Pp); ST.pen.quaternion.setFromUnitVectors(V(0, 1, 0), V(0.3, 1, 0.4).normalize()); }
       if (cv > 0) blendReach(you07, 1, P.clone().add(V(0, 0.1, 0.02)), cv, { pole: [1, -1, 0] });
-      pigeons(t); },
+      parkLife(t, { ped: [49.6, -2.8, 2.4, -3.0], leafC: PW(0.1, 1.5, -0.9), lx: 2.4 }); },
   };
 
   // ---------------------------------------------------------------- diary2 (53.41 - 55.48): the diary page from above your shoulder
   // «Snape muere como un héroe…» in your hand; beside it the professor doodle, who salutes with his ruler
-  const SAL = 55.1;
-  shots.diary2 = { set: 'park', dof: 'auto', hand: 0.002, cap: 0.72, focus: () => DY.position.clone(),
-    cam: cam((c) => { const u = smooth(c.u); you07.root.updateMatrixWorld(true); const P = DY.position.clone(), R = rightOf(you07.root); const pos = P.clone().add(R.clone().multiplyScalar(-0.66 + 0.04 * u)).add(V(0, lerp(1.25, 1.12, u), 0)).add(fwd(you07.root).multiplyScalar(-0.42)), look = P.clone().add(fwd(you07.root).multiplyScalar(0.02)), f = look.clone().sub(pos).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(), up = r.clone().cross(f), d = V(1, 0, 0).applyQuaternion(DY.quaternion); return { pos, look, fov: 40, roll: Math.atan2(d.dot(up), d.dot(r)) }; }),
+  const SAL = 55.1, DX2 = 0, ROLL2 = 0;
+  // straight down on the page (top of the page up), the text and the doodle in the middle of the frame, no blur
+  shots.diary2 = { set: 'park', dof: false, hand: 0.002, cap: 0.72, motionBlur: false, focus: () => DY.position.clone(),
+    cam: cam((c) => { you07.root.updateMatrixWorld(true); const X = V(1, 0, 0).applyQuaternion(DY.quaternion), N = V(0, 0, 1).applyQuaternion(DY.quaternion), C = DY.position.clone().addScaledVector(X, DX2 * DY.scale.x), pos = C.clone().addScaledVector(N, 1.75 * DY.scale.x);
+      const f = C.clone().sub(pos).normalize(), r = f.clone().cross(V(0, 1, 0)).normalize(), up = r.clone().cross(f); return { pos, look: C, fov: 40, roll: Math.atan2(X.dot(up), X.dot(r)) + ROLL2 }; }),
     act: (c) => { const t = c.t, S0 = c.mark('saludo', SAL), wu = clamp01((t - 53.41) / 1.4), a = sstep(S0 - 0.1, S0 + 0.15, t) * (1 - sstep(S0 + 0.3, S0 + 0.5, t));
-      youBench(t, { expr: 'smirk', at: null, look: [0, -0.6], headPitch: 0.3 });
+      youBench(t, { expr: 'smirk', at: null, look: [0, -0.6], headPitch: 0.3 }); you07.head.visible = false;
       const P = diaryLap(you07); diaryDraw('e' + Math.round(wu * 40) + '_' + Math.round(a * 10), LINES2, 0.5 + 0.5 * wu, { doodle: doodle(a, 0) });
       if (t < 54.9) { const Pp = P.clone().add(rightOf(you07.root).multiplyScalar(-0.05 + 0.2 * wu)).add(fwd(you07.root).multiplyScalar(-0.06)).add(V(0, 0.06, 0)); blendReach(you07, -1, Pp, 1 - sstep(54.7, 54.9, t), { pole: [-1, -1, 0] }); ST.pen.visible = true; ST.pen.position.copy(Pp); ST.pen.quaternion.setFromUnitVectors(V(0, 1, 0), V(0.3, 1, 0.4).normalize()); }
       if (t > S0 && t < S0 + 0.35) spr('star', P.clone().add(rightOf(you07.root).multiplyScalar(-0.14)).add(V(0, 0.08, 0)), 0.1 * popK(t, S0, 0.15), { top: true, add: true, col: '#ffe48a' }); },
@@ -1597,31 +1727,56 @@ export async function build(ctx) {
   const TONGUE = 56.4;
   const tongue = new THREE.Group(); kid.head.add(tongue); tongue.position.set(0, -0.2, 0.36); { const tg = outline(mesh(new THREE.SphereGeometry(0.07, 12, 10), toonMat('#e8607a')), 0.004); tg.scale.set(1, 0.6, 1.3); tg.position.z = 0.05; tongue.add(tg); } tongue.visible = false;
   shots.diary3 = { set: 'aulaMem', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => headW(kid),
-    cam: cam((c) => { const u = smooth(c.u); return { pos: AW(lerp(0.9, 0.72, u), lerp(1.3, 1.25, u), lerp(-2.8, -2.45, u)), look: AW(0.24, 1.32, 0.28), fov: 56, roll: 0 }; }),
+    // a slow orbit: the boy at the left, the professor whole at the right
+    cam: cam((c) => aim(AW(0.18, 1.2, 0.25), { d: 3.55, az: PI - lerp(0.12, -0.04, smooth(c.u)), el: 0.04, fov: 54, sx: 0.47, sy: 0.5 })),
     act: (c) => { const t = c.t, L0 = c.mark('lengua', TONGUE), away = sstep(56.0, 56.3, t); A.dolly.position.x = -2.6; A.room.intensity = 0.6;
-      profAt(t, -0.25, -0.15, { yaw: lerp(yawTo(-0.25, -0.15, KID[0], KID[1]), 2.9, away), pose: 'idle', expr: [[55.48, 'smirk'], [56.0, 'bored']], at: away < 0.5 ? KH() : AW(1.2, 1.9, -3.9), headPitch: 0.25 * Math.sin((t - 55.48) * 5) * (1 - away), arch: 1 });
+      profAt(t, -0.25, -0.15, { yaw: lerp(yawTo(-0.25, -0.15, KID[0], KID[1]), -2.55, away), pose: 'idle', expr: [[55.48, 'smirk'], [56.0, 'bored'], [TONGUE - 0.04, 'angry']], at: away < 0.5 ? KH() : t > TONGUE - 0.08 ? AW(2.6, 1.6, -2.2) : AW(-1.2, 1.9, -3.9), headPitch: 0.25 * Math.sin((t - 55.48) * 5) * (1 - away), arch: 1 });
       { const H = handOf(prof, 1); stick(RUL, H, V(0.08, -1, 0.12)); }
       kidSit(t, { expr: [[55.48, 'neutral'], [L0 - 0.05, 'smirk']], at: headW(prof), headYaw: 0, headRoll: L0 < t ? 0.15 : 0, react: L0 < t ? [[L0, 'nod', { k: 0.4 }]] : null });
-      tongue.visible = t > L0 && t < L0 + 0.36; if (tongue.visible) tongue.scale.setScalar(popK(t, L0, 0.1));
+      tongue.visible = t > L0 && t < L0 + 0.36; if (tongue.visible) tongue.scale.setScalar(1.9 * popK(t, L0, 0.1));
       classLife(t, { at: headW(prof) }); ex1.root.visible = false; motes(t, AW(0.2, 2.0, 0.4), { n: 18, sx: 2.5, sy: 1.6, sz: 2.5, op: 0.5, col: '#ffe8c0' }); },
   };
 
   // ---------------------------------------------------------------- end4 (56.76 - 59.88): the page → you (the loop)
   // you hold the open diary up to us: the new doodle (the grown-up boy with a baby and the little sign) inks itself in; you
   // lower it: shining eyes, a smile, a finger to your lips «chsss» — the same frame as the professor in the first shot
-  const BABY = 57.9, SHH = 59.1, LOW = 58.45;
-  shots.end4 = { set: 'park', dof: 'auto', hand: 0.002, cap: 0.72, focus: (c) => c.t < LOW ? DY.position.clone() : headW(you07),
-    cam: cam((c) => { const H = PW(-0.42, 1.5, 0.02), k = smooth(sstep(LOW - 0.1, LOW + 0.85, c.t)); return mixCam(aim(H.clone().add(V(0, -0.15, 0.55)), { d: 1.95, az: 0.05, el: 0.0, fov: 40, sx: 0.5, sy: 0.5 }), aim(H.clone().add(V(0, 0.22, 0)), { d: 3.05, az: 0.2, el: -0.22, fov: 40, sx: 0.5, sy: 0.47 }), k); }),
-    act: (c) => { const t = c.t, B0 = c.mark('bebe', BABY), S0 = c.mark('chss2', SHH), low = smooth(sstep(LOW, LOW + 0.5, t)), b = sstep(B0 - 0.15, B0 + 0.25, t);
-      youBench(t, { expr: [[56.76, 'smirk'], [LOW + 0.2, 'happy'], [SHH - 0.3, 'smirk']], at: t > LOW + 0.2 ? 'cam' : null, look: t > LOW + 0.2 ? undefined : [0, -0.2], headPitch: -0.04, headRoll: 0.05, mouth: 0 });
-      diaryDraw('f' + Math.round(b * 20), LINES2, 1, { doodle: doodle(0, b) });
-      if (low < 1) { const P = headW(you07).add(V(0, -0.15 - 0.85 * low, 0.55 + 0.05 * low)); DY.visible = true; DY.position.copy(P); DY.rotation.set(-0.25 * low, PI * 0, 0); DY.userData.open(1); DY.scale.setScalar(1.25 * (1 - 0.25 * low));
+  const BABY = 57.88, SELLO = 57.88, SHH = 59.1, LOW = 58.1, PKSH = 59.4;
+  // the new page: the grown-up boy (a baby in his arm) writes a name on a label (w); the «ALBUS SEVERUS» stamp slams down
+  // (st); the professor doodle on the other page goes «chsss» (pc)
+  const doodle4 = (w, st, pc) => (c, W, H) => { c.save(); c.lineWidth = 3; c.strokeStyle = '#1a2a5a'; c.fillStyle = '#1a2a5a'; c.lineCap = 'round'; c.lineJoin = 'round';
+    const bx = W * 0.17, by = H * 0.6;
+    c.beginPath(); c.arc(bx, by - 62, 20, 0, 7); c.stroke(); for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(bx - 16 + i * 6.5, by - 80 + 3 * Math.sin(i * 2), 6, 0, 7); c.stroke(); }
+    c.beginPath(); c.arc(bx - 7, by - 64, 2.2, 0, 7); c.fill(); c.beginPath(); c.arc(bx + 7, by - 64, 2.2, 0, 7); c.fill(); c.beginPath(); c.arc(bx, by - 57, 7, 0.3, PI - 0.3); c.stroke();
+    c.beginPath(); c.moveTo(bx - 14, by - 40); c.lineTo(bx - 20, by + 30); c.lineTo(bx + 20, by + 30); c.lineTo(bx + 14, by - 40); c.closePath(); c.stroke();
+    c.beginPath(); c.moveTo(bx - 8, by + 30); c.lineTo(bx - 10, by + 62); c.moveTo(bx + 8, by + 30); c.lineTo(bx + 10, by + 62); c.stroke();
+    c.beginPath(); c.ellipse(bx - 22, by - 14, 15, 10, 0.4, 0, 7); c.stroke(); c.beginPath(); c.arc(bx - 33, by - 25, 7, 0, 7); c.stroke(); c.beginPath(); c.moveTo(bx - 14, by - 34); c.lineTo(bx - 30, by - 8); c.stroke();
+    const lx = bx + 34, ly = by - 6, px = lx + 6 + 56 * w; c.beginPath(); c.moveTo(bx + 14, by - 32); c.lineTo(px, ly - 6); c.stroke(); c.save(); c.strokeStyle = '#a8742a'; c.beginPath(); c.moveTo(px, ly - 6); c.lineTo(px + 8, ly - 26); c.stroke(); c.restore();
+    c.save(); c.translate(lx, ly); c.rotate(-0.08); c.strokeRect(0, -12, 72, 24); c.beginPath(); c.arc(-5, 0, 3, 0, 7); c.stroke(); const name = 'Albus Severus', n = Math.round(name.length * w); c.font = `italic 600 11px ${SERIF}`; c.textBaseline = 'middle'; c.fillText(name.slice(0, n), 4, 1); c.restore();
+    if (pc > 0) { c.globalAlpha = pc; doodle(0, 0)(c, W, H); const hx = W * 0.73 - 44, hy = H * 0.5 - 86; c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(hx, hy, 36, 17, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(hx + 14, hy + 15); c.lineTo(hx + 30, hy + 34); c.lineTo(hx + 24, hy + 13); c.fill(); c.stroke();
+      c.fillStyle = '#1a2a5a'; c.font = `italic 700 16px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('chsss…', hx, hy + 1); c.globalAlpha = 1; }
+    if (st > 0) { c.save(); c.globalAlpha = Math.min(1, st * 1.5); c.translate(W * 0.3, H * 0.8); c.rotate(-0.13); const s = 1 + 0.9 * (1 - st); c.scale(s, s); c.strokeStyle = '#d8262a'; c.lineWidth = 6; c.strokeRect(-102, -28, 204, 56); c.lineWidth = 2; c.strokeRect(-95, -21, 190, 42);
+      c.fillStyle = '#d8262a'; c.font = `900 25px ${CH}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ALBUS SEVERUS', 0, 2); c.restore(); }
+    c.restore(); };
+  // the end frame matches the hook at 1.5 s: the same low angle and head size, the finger on the same side, the bubble on the right
+  shots.end4 = { set: 'park', dof: 'auto', hand: 0.002, cap: 0.72, focus: (c) => c.t < LOW + 0.1 ? DY.position.clone() : headW(you07), get motionBlur() { return NOW > 59.5 ? 0.0015 : 0.008; },
+    cam: cam((c) => { const H = PW(-0.42, 1.5, 0.02), k = smooth(sstep(LOW - 0.05, LOW + 0.6, c.t)); return mixCam(aim(H.clone().add(V(0, -0.15, 0.55)), { d: 1.95, az: 0.05, el: 0.0, fov: 40, sx: 0.5, sy: 0.5 }), aim(PW(-0.42, 1.5, 0.06), { d: 3.9, az: 0.2, el: -0.2, fov: 40, sx: 0.5, sy: 0.5 }), k); }),
+    act: (c) => { const t = c.t, B0 = c.mark('bebe', BABY), SE = c.mark('sello', SELLO), S0 = c.mark('chss2', SHH), low = smooth(sstep(LOW, LOW + 0.3, t)), w = clamp01((t - 56.85) / 0.75), st = sstep(SE - 0.07, SE, t), pc = sstep(58.0, 58.12, t);
+      const still = sstep(59.3, 59.55, t);
+      youBench(t, { expr: [[56.76, 'smirk'], [LOW + 0.1, 'happy'], [SHH - 0.3, 'smirk']], at: t > LOW + 0.15 ? 'cam' : null, look: t > LOW + 0.15 ? undefined : [0, -0.2], headPitch: -0.04, headRoll: 0.05 * (1 - still), mouth: 0 });
+      diaryDraw('g' + Math.round(w * 20) + '_' + Math.round(st * 8) + '_' + Math.round(pc * 6), [], 1, { doodle: doodle4(w, st, pc) });
+      const sh = t > SE && t < SE + 0.28 ? 0.022 * Math.sin((t - SE) * 70) * (1 - (t - SE) / 0.28) : 0;
+      if (low < 1) { const P = headW(you07).add(V(sh, -0.15 - 0.85 * low - Math.abs(sh), 0.55 + 0.05 * low)); DY.visible = true; DY.position.copy(P); DY.rotation.set(-0.25 * low, 0, sh * 2); DY.userData.open(1); DY.scale.setScalar(1.25 * (1 - 0.25 * low));
         for (const s of [-1, 1]) blendReach(you07, s, P.clone().add(V(s * 0.38 * (1 - 0.4 * low), -0.15, -0.04)), 1, { pole: [s, -1, 0] }); }
-      else { diaryLap(you07, { tilt: 0.6 }); blendReach(you07, 1, DY.position.clone().add(V(0.15, 0.05, 0)), 1, { pole: [1, -1, 0] }); }
-      if (t > B0 && t < B0 + 0.5) spr('heart', DY.position.clone().add(V(-0.25, 0.25, 0.08)), 0.15 * popK(t, B0, 0.2), { top: true, add: false });
-      if (t > LOW + 0.3) { const k = sstep(S0 - 0.25, S0, t); if (k > 0) shh(you07, -1, k); if (t > S0 && t < S0 + 0.9) spr('chsss', headW(you07).add(rightOf(you07.root).multiplyScalar(0.16)).add(V(0, 0.5, 0.3)), 0.42 * popK(t, S0, 0.2), { top: true }); }
-      if (t > LOW + 0.3) for (const s of [-1, 1]) spr('spark', headW(you07).add(rightOf(you07.root).multiplyScalar(s * 0.17)).add(V(0, 0.06, 0.42)), 0.06 * (0.6 + 0.4 * Math.sin(t * 9 + s)), { top: true, add: true, col: '#ffffff' });
-      pigeons(t); },
+      else { diaryLap(you07, { tilt: 0.6 }); blendReach(you07, -1, DY.position.clone().add(V(-0.15, 0.05, 0)), 1, { pole: [-1, -1, 0] }); }
+      if (t > SE && t < SE + 0.6) spr('heart', DY.position.clone().add(V(-0.3, 0.32, 0.08)), 0.18 * popK(t, SE + 0.04, 0.2), { top: true });
+      if (t > LOW + 0.3) { const k = sstep(S0 - 0.25, S0, t); if (k > 0) shh(you07, 1, k); if (t > S0) spr('chsss', headW(you07).add(V(0.3, 0.44, 0.3)), 0.36 * popK(t, S0, 0.2), { top: true, rot: -0.06 }); }
+      if (t > LOW + 0.3) for (const s of [-1, 1]) spr('spark', headW(you07).add(rightOf(you07.root).multiplyScalar(s * 0.17)).add(V(0, 0.06, 0.42)), 0.06 * (0.6 + 0.4 * Math.sin(t * 9 + s)) * (1 - 0.5 * still), { top: true, add: true, col: '#ffffff' });
+      // the boy stays at your right; he copies the «chsss»
+      guy(pk, t, 'park', 0.08, 0.04, { y: seatY(pk, 0.47), sit: 1, yaw: -0.25, pose: 'idle', expr: [[56.76, 'neutral'], [PKSH - 0.1, 'smirk']], at: t < PKSH - 0.25 ? headW(you07) : 'cam', mouth: 0, react: [[PKSH, 'nod', { k: 0.3 }]] }); bookLap(pk, BK2, 0, { f: 0.38, dy: -0.85, tilt: 1.3 }); blendReach(pk, -1, BK2.position, 1, { pole: [-1, -1, 0] });
+      { const k = sstep(PKSH - 0.2, PKSH, t); if (k > 0) shh(pk, 1, k); }
+      // a pigeon flutters down onto the backrest; the red bus goes by behind
+      pigeons(t); { const pg = PKS.pigeons[1].p, a = sstep(58.35, 58.9, t); pg.position.copy(PW(lerp(-2.6, -0.98, a), lerp(2.6, 0.98, a) + 0.25 * Math.sin(PI * a), lerp(0.6, -0.22, a))); pg.rotation.y = 1.2; }
+      busAt(t, 58.8, -3.8, 9); },
   };
 
   // placeholders for the shots not built yet (development only)
@@ -1633,10 +1788,12 @@ export async function build(ctx) {
   const STUDY = { az: 178, el: 24, practical: '#ffd9a0', exposure: 1.12, hemi: ['#e8ecf0', '#5a4434', 0.85], sun: ['#dce6f0', 1.5, RIG.dir(178, 24)], fill: ['#ffd8a8', 0.5, 'cam', -1], rim: ['#e8f0ff', 1.1, 'cam', 1], warm: 0.3, sat: 1.05, fog: ['#a8b0b8', 25, 120], bg: '#a8b0b8', bloom: 0.4, bloomThreshold: 1.1, shadowSize: 10, vig: 0.36 };
   const sets = {
     aula: { group: G.aula, env: RIG.interior(AULA) },
+    // the hook: a cold blue-white key from the left of the lens, a weak warm fill from the right, the room behind darker
+    aulaHook: { group: G.aula, env: RIG.interior({ ...AULA, exposure: 1.06, hemi: ['#c8d4ec', '#2a2a30', 0.5], sun: ['#dce8ff', 2.6, 'cam', 1, [-0.25, 0.5, -1.0]], fill: ['#ffd8b0', 0.18, 'cam', 1], rim: ['#d8e8ff', 1.4, 'cam', 1], warm: -0.3, vig: 0.52, fog: ['#1a2026', 10, 40], bg: '#141a1e' }) },
     aulaDark: { group: G.aula, env: RIG.interior({ ...AULA, night: true, exposure: 1.15, hemi: ['#7a84a8', '#141418', 0.32], sun: ['#c8d4ff', 0.25, RIG.dir(-58, 46)], fill: ['#ffe8c8', 0.35, 'cam', -1], rim: ['#c8d8ff', 1.1, 'cam', 1], fog: ['#101418', 14, 50], bg: '#0e1216', warm: -0.1, vig: 0.5, bloom: 0.7, bloomThreshold: 0.9 }) },
     office: { group: G.office, env: RIG.interior({ az: 160, el: 30, practical: '#f4f8ff', exposure: 1.1, hemi: ['#eef4f8', '#6a6458', 0.95], sun: ['#eef2f8', 1.5, RIG.dir(160, 30)], fill: ['#f0f4ff', 0.5, 'cam', -1], rim: ['#ffffff', 0.9, 'cam', 1], warm: 0.05, sat: 1.06, fog: ['#c8d0d4', 30, 160], bg: '#c8d0d4', bloom: 0.3, bloomThreshold: 1.15, shadowSize: 10, vig: 0.3 }) },
     study: { group: G.study, env: RIG.interior(STUDY) },
-    studyMem: { group: G.study, env: RIG.interior({ ...STUDY, warm: 0.95, sat: 0.95, exposure: 1.18, vig: 0.55, bloom: 0.6, bloomThreshold: 0.95, hemi: ['#fff0d8', '#6a5038', 0.9] }) },
+    studyMem: { group: G.study, env: RIG.interior({ ...STUDY, warm: 1.15, sat: 0.95, exposure: 1.18, vig: 0.72, bloom: 0.6, bloomThreshold: 0.95, hemi: ['#fff0d8', '#6a5038', 0.9] }) },
     kitchen: { group: G.kitchen, env: RIG.interior({ night: true, az: 200, el: 30, practical: '#ffd8a0', exposure: 1.22, hemi: ['#8a8aa8', '#2a2018', 0.55], sun: ['#a8c0ff', 0.6, RIG.dir(200, 30)], fill: ['#ffd0a0', 0.6, 'cam', -1], rim: ['#a8c8ff', 1.2, 'cam', 1], warm: 0.2, fog: ['#141826', 12, 60], bg: '#141826', bloom: 0.55, bloomThreshold: 1.0, vig: 0.48, shadowSize: 8 }) },
     shop: { group: G.shop, env: RIG.interior({ az: -30, el: 40, practical: '#ffe0b0', exposure: 1.14, hemi: ['#fff0d8', '#5a4030', 0.85], sun: ['#ffe8c8', 1.3, RIG.dir(-30, 40)], fill: ['#ffe0c0', 0.5, 'cam', -1], rim: ['#a8c8ff', 1.0, 'cam', 1], warm: 0.45, fog: ['#0e1220', 18, 60], bg: '#0e1220', bloom: 0.6, bloomThreshold: 1.0, vig: 0.42, shadowSize: 12 }) },
     shopNight: { group: G.shop, env: RIG.interior({ night: true, az: -30, el: 40, practical: '#ffd8a0', exposure: 1.2, hemi: ['#8a8ab0', '#2a2018', 0.5], sun: ['#c8d0ff', 0.55, RIG.dir(-30, 40)], fill: ['#ffd8a8', 0.55, 'cam', -1], rim: ['#a8c8ff', 1.2, 'cam', 1], warm: 0.1, fog: ['#0e1220', 10, 40], bg: '#0e1220', bloom: 0.7, bloomThreshold: 0.95, vig: 0.5, shadowSize: 10 }) },
@@ -1648,33 +1805,39 @@ export async function build(ctx) {
 
   // ---- DOM: the tags that ride on a head («DANIEL RADCLIFFE · HARRY», «EL MALO», «LILY»): projected every frame with the raw
   // shot camera; «EL MALO» crossed out and «siempre» written by hand (bad2)
-  const TAGPOS = { 'tg-kid': { who: () => kid, dy: 0.62, ox: 0, shots: ['you', 'take'] }, 'tg-bad': { who: () => prof, dy: 0.72, ox: 0, shots: ['take'] }, 'tg-lily': { pos: () => LK.localToWorld(V(0, -0.15, 0.02)), below: true, shots: ['lily'] } };
+  const TAGPOS = { 'tg-kid': { who: () => kid, dy: 0.62, ox: -50, shots: ['you'] }, 'tg-bad': { who: () => prof, dy: 0.72, ox: 0, shots: ['take'] }, 'tg-lily': { fixed: [0.76, 0.512], shots: ['lily'] } };
   const tagsAt = (t, c) => { if (typeof document === 'undefined') return;
     for (const id of Object.keys(TAGPOS)) { const el = document.getElementById(id); if (!el) continue; const T = TAGPOS[id], pos = el.closest('.sc-pos'); if (!pos) continue;
-      if (!T.shots.includes(c.shot)) continue; const C = shots[c.shot].cam(c), H = T.pos ? T.pos() : headW(T.who()).add(V(0, T.dy * T.who().root.scale.x, 0)), [x, y] = project(C, H);
+      if (!T.shots.includes(c.shot)) continue; if (T.fixed) { pos.style.left = `${(T.fixed[0] * 1080).toFixed(1)}px`; pos.style.top = `${(T.fixed[1] * 1920).toFixed(1)}px`; pos.style.transform = 'translate(-50%, -100%)'; continue; } const C = shots[c.shot].cam(c), H = T.pos ? T.pos() : headW(T.who()).add(V(0, T.dy * T.who().root.scale.x, 0)), [x, y] = project(C, H);
       pos.style.left = `${(Math.max(0.33, Math.min(0.67, x)) * 1080 + (T.ox || 0)).toFixed(1)}px`; pos.style.top = `${(Math.max(0.16, y) * 1920).toFixed(1)}px`; pos.style.transform = T.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)'; } };
   const siempreAt = (t) => { if (typeof document === 'undefined') return; const x = document.getElementById('sp-x'), h = document.getElementById('sp-h'); if (!x) return;
-    const T0 = cueT('lily') ? (ws('siempre', cueT('lily')) - 0.05) : 43.85, k = sstep(T0, T0 + 0.28, t), kh = sstep(T0 + 0.3, T0 + 0.95, t);
+    const T0 = cueT('lily') ? ws('siempre', cueT('lily')) : 43.85, k = sstep(T0, T0 + 0.2, t), kh = sstep(T0 + 0.1, T0 + 0.35, t);
     x.style.width = `${(112 * k).toFixed(1)}%`; h.style.clipPath = `inset(0 ${(100 - 100 * kh).toFixed(1)}% 0 0)`; };
 
   // ================================================================ frame(t): everything a shot changes is reset here; after(): faces, tags
   const frame = (t) => {
-    nSpr = 0; for (const s of sprites) s.visible = false;
+    NOW = t; nSpr = 0; for (const s of sprites) s.visible = false;
     for (const p of props) { p.visible = false; p.position.set(0, -50, 0); p.rotation.set(0, 0, 0); p.quaternion.identity(); p.scale.setScalar(p.userData.s0 || 1); }
     for (const ch of ALL) { ch.root.scale.setScalar(ch.root.userData.s0); ch.root.rotation.set(0, 0, 0); ch.root.position.set(0, -100, 0); for (const a of ch.arms) { a.finger.visible = false; a.finger.scale.setScalar(1); } ch.head.visible = true; fx(ch, {}); }
     PR.tails.rotation.set(0.06, 0, 0); DR.onHead.visible = false; for (const cp of DR.cups) cp.visible = true;
+    A.standHead.rotation.set(0, 0, 0); for (const d of A.standDoors) d.rotation.set(0, 0, 0); A.flareSt.visible = true; dim(A.standLens, 1); A.village.position.x = 3.4; HB.chairs.forEach((ch, i) => ch.position.set(-0.35 + i * 0.98, 0, -10.0)); A.chairs[0].visible = true; A.chairs[1].visible = true; ST.ghost.forEach((g) => { g.material.opacity = 0.8; }); for (const v of PR.vest) v.m.color.copy(v.c); for (const { p } of PKS.pigeons) if (p.userData.p0) p.position.copy(p.userData.p0);
     A.dolly.position.set(0.9, 0, -2.3); A.dolly.rotation.set(0, PI, 0); A.camHead.rotation.set(0, 0, 0); A.clapStick.rotation.set(0, 0, 0);
     for (const T of A.tops) { T.sp.intensity = T.I; T.sh.material.uniforms.opacity.value = 0.07; dim(T.h.userData.lens, 1); }
     for (const g of A.globes) dim(g, 1); A.room.intensity = 1.4;
     A.cen.sp.intensity = 0; A.cen.sh.material.uniforms.opacity.value = 0; A.cen.sh.userData.pool.material.opacity = 0;
     monDraw(t, { soft: 0 });
     for (const m of cords) m.visible = false; for (const b of OF.keys) b.position.z = 0.16; OF.sock.rotation.set(0, 0, PI / 2 + 0.25);
-    for (const { fl } of SHP.boxes) for (const [h] of fl) h.rotation.x = 0; SHP.floorConf.visible = false; SHP.setClock(23, 59, 50); for (const b of SHP.bulbs) dim(b, 1); PKS.bus.position.set(0, -50, -14);
+    for (const { fl } of SHP.boxes) for (const [h] of fl) h.rotation.x = 0; SHP.floorConf.visible = false; SHP.setClock(23, 59, 50); for (const b of SHP.bulbs) dim(b, 1); PKS.bus.position.set(0, -50, -14); PKS.lampP.visible = true;
     for (const B of [BK1, BK2, ...RB]) B.userData.open(0); DY.userData.open(0); LK.userData.open(0);
     tongue.visible = false; for (const B of [BK1, BK2, ...RB]) B.userData.flip(-1);
     AU.glasses.position.set(0, 0.36, 0.25); AU.glasses.rotation.set(-0.9, 0, 0); AU.glasses.scale.setScalar(1); for (const gm of ST.ghost) gm.material.opacity = 1;
   };
-  const after = (t, c) => { for (const ch of ALL) if (ch._xDrawn !== ch.xKey()) { ch._fk2 = null; ch._fk = null; } if (c) tagsAt(t, c); siempreAt(t); };
+  // the engine's '|' post (a wooden wipe across the whole frame) is replaced by the story's own foreground passes
+  // (the technician in «what», the lamp-post in «knew»): its material is made invisible
+  const cardsAt = (c) => { if (typeof document === 'undefined') return;
+    for (const k of Object.keys(CARD_SHOTS)) { const m = document.getElementById('cd-' + k), pos = m && m.closest('.sc-pos'); if (pos) { const on = CARD_SHOTS[k].includes(c.shot); pos.style.visibility = on ? '' : 'hidden'; pos.style.marginLeft = on ? '' : '-6000px'; } } };
+  const after = (t, c) => { for (const ch of ALL) if (ch._xDrawn !== ch.xKey()) { ch._fk2 = null; ch._fk = null; } if (c) { tagsAt(t, c); cardsAt(c); } siempreAt(t);
+    const WP = scene.children.find((o) => o.isMesh && o.renderOrder === 999 && o.userData.noProbe); if (WP) WP.material.opacity = 0; };
 
   const dbg = { prof, you00, you07, kid, dir, auth, W3, shots, A, HB, project };
   return { dbg, sets, shots, cards: CARDS, css: CSS, cine: { whip: 'yaw', sway: 'shot', snapShadows: true, dof: 'auto' }, frame, after };
