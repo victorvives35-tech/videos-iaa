@@ -266,7 +266,7 @@ function spriteTex(kind) {
     else if (kind === 'yay') say('¡JA!', '#111', 40, '#ffd43b');
     else if (kind === 'confA' || kind === 'confB' || kind === 'confC') { c.fillStyle = { confA: '#ffd43b', confB: '#e8323a', confC: '#3ab0e8' }[kind]; c.lineWidth = 6; c.beginPath(); c.roundRect(40, 22, 48, 84, 10); c.fill(); c.stroke(); }
     else if (kind === 'frost') { c.strokeStyle = '#ffffff'; c.lineWidth = 8; for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); c.stroke(); for (const d of [26, 40]) { c.beginPath(); c.moveTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); c.lineTo(64 + Math.cos(a + 0.5) * (d + 12), 64 + Math.sin(a + 0.5) * (d + 12)); c.moveTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); c.lineTo(64 + Math.cos(a - 0.5) * (d + 12), 64 + Math.sin(a - 0.5) * (d + 12)); c.stroke(); } } c.strokeStyle = 'rgba(120,200,255,0.9)'; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 10, 0, 7); c.stroke(); }
-    else if (kind === 'horns') { c.fillStyle = '#e8323a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64 + s * 18, 100); c.quadraticCurveTo(64 + s * 30, 40, 64 + s * 50, 16); c.quadraticCurveTo(64 + s * 50, 70, 64 + s * 46, 100); c.closePath(); c.fill(); c.stroke(); } }
+    else if (kind === 'horns') { c.fillStyle = '#e8323a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(64 + s * 12, 100); c.quadraticCurveTo(64 + s * 20, 60, 64 + s * 42, 40); c.quadraticCurveTo(64 + s * 32, 70, 64 + s * 36, 100); c.closePath(); c.fill(); c.stroke(); } }
     else if (kind === 'palm') { c.fillStyle = '#f6e2c8'; c.lineWidth = 6; const fg = (x, y0, w, h, a = 0) => { c.save(); c.translate(x, y0); c.rotate(a); c.beginPath(); c.roundRect(-w / 2, -h, w, h + 14, w / 2); c.fill(); c.stroke(); c.restore(); };
       fg(44, 62, 17, 40, -0.12); fg(59, 58, 17, 46, -0.03); fg(74, 59, 17, 44, 0.05); fg(88, 64, 15, 34, 0.16); fg(36, 92, 17, 34, -1.05);
       c.beginPath(); c.ellipse(66, 86, 30, 32, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#f6e2c8'; c.fillRect(44, 60, 46, 22); }
@@ -792,7 +792,7 @@ export async function build(ctx) {
   // make-up artist dabs your forehead; you tap your temple twice and wink at the lens. The crane pulls back and rises:
   // the 35 mm camera on its dolly and a lamp in the foreground, the director and a technician puzzled («?») at the right
   const CHB = [-0.6, -2.86], DROP = 2.12;
-  const HB0 = aim(AW(-0.6, 1.86, -3.12), { d: 3.4, az: 0.3, el: -0.05, fov: 42, sx: 0.5, sy: 0.42 }), HB1 = aim(AW(-0.45, 1.6, -2.9), { d: 5.6, az: 0.1, el: 0.22, fov: 46, sx: 0.35, sy: 0.44 });
+  const HB0 = aim(AW(-0.6, 1.86, -3.12), { d: 3.4, az: 0.7, el: -0.05, fov: 42, sx: 0.5, sy: 0.42 }), HB1 = aim(AW(-0.45, 1.6, -2.9), { d: 5.6, az: 0.1, el: 0.22, fov: 46, sx: 0.35, sy: 0.44 });
   shots.hookb = { set: 'aula', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(prof), motionBlur: 0.012,
     cam: cam((c) => mixCam(HB0, HB1, smooth(clamp01((c.t - 1.92) / 1.8)) * 0.9 + 0.1 * clamp01((c.t - 1.92) / 2.9))),
     act: (c) => { const t = c.t, S0 = c.mark('silla', DROP), T1 = c.mark('sien', 2.7), T2 = c.mark('sien', 2.9), WK0 = c.mark('guino', 3.6);
@@ -805,7 +805,10 @@ export async function build(ctx) {
       // you: the pose of the hook, then down onto the chair back to front (sit), arms on the backrest
       const dk = sstep(DROP - 0.1, DROP + 0.06, t), seatT = AW(CHB[0], 0, CHB[1] - 0.24);
       profAt(t, lerp(PB[0], seatT.x, dk), lerp(PB[1], seatT.z, dk), { yaw: 0, y: lerp(0, seatY(prof, 0.6) + 0.02, dk) + 0.03 * wob(t - DROP - 0.06, 5, 0.12), sit: dk, pose: 'idle', expr: [[1.83, 'smirk'], [2.3, 'happy'], [3.2, 'smirk']], at: [[1.83, HB0.pos], [2.2, 'cam']], headRoll: 0.06 * sstep(3.3, 3.6, t), lean: 0.04 * dk, wink: pulse(t, WK0 - 0.08, WK0 + 0.32, 0.04) > 0.5 ? 1 : 0, flare: 0.1 });
-      shh(prof, 1, 1 - sstep(1.86, 2.02, t));
+      // the finger stays on the lips across the cut: aimed from the head towards this camera (the head turns to it), so it
+      // reads as the same «chsss» from the new angle, then drops
+      { const k = 1 - sstep(1.86, 2.02, t); if (k > 0) { const a = sideOf(prof, 1), Hh = headW(prof), m = HB0.pos.clone().sub(Hh).normalize().add(V(0, -0.5, 0)).normalize();
+        blendReach(prof, 1, Hh.addScaledVector(m, 0.55 * prof.root.scale.x), k, { toFace: true, pole: [0.4, -1, 0.1] }); a.finger.visible = k > 0.5; a.finger.scale.setScalar(1.45); } }
       const top = (dx, dy = 0) => CP.clone().add(V(dx, 1.58 + dy, 0.33));
       if (t > 2.0) { blendReach(prof, -1, top(-0.31, 0.02), sstep(2.0, 2.2, t), { pole: [-0.6, -0.4, -0.6] }); blendReach(prof, 1, top(0.31, 0.02), sstep(2.0, 2.2, t) * (1 - sstep(2.5, 2.62, t)) + sstep(3.25, 3.45, t), { pole: [0.6, -0.4, -0.6] }); }
       tapTemple(prof, 1, t, T1, sstep(2.5, 2.62, t) * (1 - sstep(3.1, 3.3, t)));
@@ -823,7 +826,7 @@ export async function build(ctx) {
       const DXd = lerp(1.6, 0.55, sstep(2.62, 3.02, t)); guy(dir, t, 'aula', DXd, -2.0, { walk: t > 2.62 && t < 3.02 ? 1 : 0, yaw: yawTo(0.55, -2.0, 0.9, 1.0) * sstep(2.9, 3.1, t) + yawTo(0.55, -2.0, -0.6, -3.0) * (1 - sstep(2.9, 3.1, t)), pose: [[1.83, 'point'], [2.3, 'idle'], [3.0, 'shrug']], expr: [[1.83, 'happy'], [3.0, 'neutral']], mouth: [[1.83, 0.8], [2.2, 0]], at: [[1.83, headW(prof)], [3.0, 'cam']] });
       if (t < 2.3) inHand(dir, 1, DR.folder, { rot: [PI / 2, 0, 0], off: [0, 0.1, 0] });
       // «¡CORTEN!» comes from off the frame (right), the tail towards the director
-      if (t > 1.9 && t < 2.7) spr('corten', AW(-0.1, 2.22, -2.6), 0.34 * popK(t, 1.9, 0.18) * (1 - sstep(2.55, 2.7, t)), { top: true, rot: 0.06 });
+      if (t > 1.83 && t < 2.7) spr('corten', AW(-0.1, 2.22, -2.6), 0.34 * popK(t, 1.83, 0.14) * (1 - sstep(2.55, 2.7, t)), { top: true, rot: 0.06 });
       const T2x = lerp(2.1, 1.0, sstep(2.8, 3.25, t)); guy(t2, t, 'aula', T2x, -3.85, { walk: t > 2.8 && t < 3.25 ? 1 : 0, yaw: yawTo(1.0, -3.85, 0.55, -2.0), pose: [[1.83, 'pocket'], [3.25, 'scratch']], expr: 'neutral', mouth: 0, at: [[1.83, headW(prof)], [3.25, AW(0.55, 1.6, -2.0)]] });
       for (const [ch, q] of [[dir, 3.05], [t2, 3.3]]) if (t > q) spr('qy', headW(ch).add(V(0, 0.55 * ch.root.scale.x, 0)), 0.38 * popK(t, q, 0.22), { rot: 0.15 * Math.sin(t * 3 + ch.seed) });
       // the film camera on its dolly (pushed back a little) and a lamp in the foreground
@@ -1226,7 +1229,7 @@ export async function build(ctx) {
   const glassesOn = (k) => { const e = smooth(clamp01(k)); AU.glasses.position.set(0, lerp(0.36, 0.02, e), lerp(0.25, 0.43, e)); AU.glasses.rotation.x = lerp(-0.9, 0, e); AU.glasses.scale.setScalar(lerp(1, 1.75, e)); };
   const writeHand = (c, t, side = -1, k = 1) => { const P = SW(-0.62 + 0.05 * Math.sin(t * 7), 0.83 + 0.012 * Math.abs(Math.sin(t * 21)), -0.95 + 0.02 * Math.cos(t * 5)); blendReach(c, side, P.clone().add(V(0.02, 0.06, 0.03)), k, { pole: [side, -1, -0.2] });
     if (k > 0.5) { ST.pen.visible = true; ST.pen.position.copy(P); ST.pen.quaternion.setFromUnitVectors(V(0, 1, 0), V(-0.3, 1, 0.5).normalize()); } };
-  shots.author = { set: 'study', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(auth),
+  shots.author = { set: 'study', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => headW(auth), get motionBlur() { return NOW - 22.27 < 0.04 ? 0.0001 : 0.03; },
     // a lateral travelling along the desk (left to right), a medium shot
     cam: cam((c) => { const u = smooth(c.u), C = aim(SW(-0.6, 1.3, -1.74), { d: 3.0, az: 0.14, el: 0.07, fov: 44, sx: 0.5, sy: 0.47 }), dx = lerp(-0.32, 0.3, u); C.pos.x += dx; C.look.x += dx; return C; }),
     act: (c) => { const t = c.t, R0 = c.mark('ring', RING), P0 = c.mark('descuelga', PICK), lift = sstep(P0 - 0.08, P0 + 0.22, t), gl = sstep(23.0, 23.5, t);
@@ -1252,7 +1255,7 @@ export async function build(ctx) {
       atEar(you00, -1, OF.hs); offCord(null);
       palmUp(you00, 1, pu, { f: 0.55, r: 0.4, dy: -0.35 });
       if (t > H0) { const k = popK(t, H0, 0.22), er = sstep(E0, E0 + 0.25, t), fl = t > E0 && t < E0 + 0.25 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1;
-        if (er < 1) spr('horns', headW(you00).add(V(0, 0.5, 0)), 0.62 * k * (1 - 0.3 * er), { top: true, op: (1 - er) * fl }); puff(t, headW(you00).add(V(0, 0.7, 0)), E0, { n: 8, r: 0.3, s: 0.2, op: 0.6, kind: 'puf', dur: 0.5 }); }
+        if (er < 1) spr('horns', headW(you00).add(V(0, 0.45, 0)), 0.5 * k * (1 - 0.3 * er), { top: true, op: (1 - er) * fl }); puff(t, headW(you00).add(V(0, 0.7, 0)), E0, { n: 8, r: 0.3, s: 0.2, op: 0.6, kind: 'puf', dur: 0.5 }); }
       OF.sock.rotation.y = 0.15 * Math.sin(t * 1.3); },
   };
 
@@ -1338,6 +1341,10 @@ export async function build(ctx) {
     back.add(box(0.3, 0.42, 0.018, '#18181c', 0.15, 0, -0.03, 0.004)); back.add(box(0.29, 0.4, 0.03, '#f2ead4', 0.145, 0, -0.008, 0.003));
     front.add(box(0.3, 0.42, 0.018, '#18181c', 0.15, 0, 0.03, 0.004)); front.add(box(0.29, 0.4, 0.03, '#f2ead4', 0.145, 0, 0.008, 0.003));
     const band = box(0.012, 0.43, 0.08, '#2a2a2e', 0.26, 0, 0, 0.002); g.add(band); g.userData.band = band;
+    // the outside of the front cover seen from above (stay): a debossed panel and a lighter rim, so the closed cover reads as a notebook
+    const deco = new THREE.Group(); deco.visible = false; front.add(deco); g.userData.deco = deco;
+    deco.add(plane(0.29, 0.41, toonMat('#3a3640'), 0.15, 0, 0.0392)); deco.add(plane(0.25, 0.37, toonMat('#26232b'), 0.15, 0, 0.0396));
+    deco.add(plane(0.06, 0.012, toonMat('#b89a5a'), 0.07, -0.17, 0.04));
     const spread = plane(0.58, 0.4, toonMat('#ffffff', { map: DI.tex.tex }), 0, 0, 0.0); spread.visible = false; g.add(spread); g.userData.spread = spread;
     g.userData.open = (k) => { front.rotation.y = -PI * k; band.visible = k < 0.05; spread.visible = k > 0.97; spread.position.set(0, 0, 0.013); }; return g; };
   // handwriting on the diary spread: lines of text revealed by u (0..1) along their length
@@ -1535,8 +1542,8 @@ export async function build(ctx) {
   shots.stay = { set: 'kitchen', dof: 'auto', hand: 0.003, cap: 0.72, focus: (c) => c.t < STAYCUT ? KW(-0.72, 0.8, -0.5) : headW(you07), get motionBlur() { return Math.abs(NOW - STAYCUT) < 0.12 ? 0.0001 : 0.01; },
     cam: cam((c) => { if (c.t < STAYCUT) { const z = lerp(-0.6, -0.58, c.u); return { pos: KW(-0.72, 2.16, z), look: KW(-0.72, 0.79, -0.47), fov: 50, roll: 0 }; } return aim(KW(-0.7, 1.45, -1.16), { d: 2.7, az: 0.22, el: -0.26, fov: 44, sx: 0.5, sy: 0.42 }); }),
     act: (c) => { const t = c.t, O0 = c.mark('diarioabre', DOPEN), W0 = c.mark('escribe', WR), S0 = c.mark('diariocierra', DSHUT), B0 = c.mark('bolsa', BAG), op = sstep(O0 - 0.05, O0 + 0.25, t) * (1 - sstep(S0 - 0.12, S0, t)), wu = clamp01((t - W0) / (WR1 - W0)), grab = sstep(36.3, 36.5, t);
-      youKit(t, { expr: [[33.14, 'tired'], [34.0, 'neutral'], [35.4, 'smirk'], [S0, 'happy']], at: t < 35.6 ? KW(-0.72, 0.8, -0.5) : 'cam', headPitch: t < 35.6 ? 0.3 : 0, lean: t < 35.6 ? -0.06 : 0.0, react: [[S0, 'nod', { k: 0.6 }]] });
-      const DP = KW(-0.72, 0.795, -0.5); lay(DY, DP, 0); DY.userData.open(op); diaryDraw('w' + Math.round(wu * 60), LINES1, wu);
+      youKit(t, { expr: [[33.14, 'tired'], [34.0, 'neutral'], [35.4, 'smirk'], [S0, 'happy']], at: t < STAYCUT ? KW(-0.72, 0.8, -0.5) : t < 35.6 ? KW(-0.72, 1.15, -0.5) : 'cam', headPitch: t < STAYCUT ? 0.3 : 0, lean: t < 35.6 ? -0.06 : 0.0, react: [[S0, 'nod', { k: 0.6 }]] });
+      const DP = KW(-0.72, 0.795, -0.5); lay(DY, DP, 0); DY.userData.open(op); DY.userData.deco.visible = true; diaryDraw('w' + Math.round(wu * 60), LINES1, wu);
       // the pen in your right hand travelling along the line
       if (t > 33.7 && t < S0) { const P = penAt(DP, wu).add(V(0, 0.01 * Math.abs(Math.sin(t * 25)), 0));
         blendReach(you07, -1, P.clone().add(V(-0.03, 0.1, -0.07)), sstep(33.7, 34.0, t), { pole: [-1, -1, -0.2] }); you07.root.updateMatrixWorld(true); const Hh = handOf(you07, -1);
@@ -1695,10 +1702,10 @@ export async function build(ctx) {
   const W2 = 52.6, COVER = 53.15;
   const diaryLap = (c, o = {}) => { const P = front(c, o.f ?? 0.46, o.r ?? 0, o.dy ?? -0.92); DY.visible = true; DY.position.copy(P); DY.quaternion.copy(c.root.getWorldQuaternion(tmpQ)); DY.rotateX(-PI / 2 + (o.tilt ?? 0.35)); DY.rotateZ(PI); DY.userData.open(1); DY.scale.setScalar(c.root.scale.x * (o.s ?? 1.0)); return P; };
   // fixed, over the boy's shoulder (he leans in): you write in the diary on your raised knee, then cover the page
-  shots.diary = { set: 'park', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => DY.position.clone(),
+  shots.diary = { set: 'park', dof: 'auto', hand: 0.003, cap: 0.72, focus: () => DY.position.clone(), get motionBlur() { return NOW - 51.95 < 0.04 ? 0.0001 : 0.006; },
     cam: cam((c) => ({ pos: PW(lerp(-1.2, -1.12, smooth(c.u)), 1.36, 3.3), look: PW(-0.32, 0.95, 0.1), fov: 46, roll: 0 })),
     act: (c) => { const t = c.t, E0 = c.mark('escribe2', W2), C0 = c.mark('tapapagina', COVER), cv = sstep(C0 - 0.12, C0 + 0.05, t), lean = sstep(52.7, 53.1, t), wu = clamp01((t - E0) / 2.2);
-      youBench(t, { yaw: 0.3, expr: [[51.95, 'smirk'], [C0, 'happy']], at: t < C0 - 0.1 ? DY.position : headW(pk), headPitch: 0.25, mouth: 0 });
+      youBench(t, { yaw: 0.3, expr: [[51.95, 'smirk'], [C0, 'happy']], at: t < C0 - 0.1 ? DY.position.clone().add(V(0, 0.3, 0)) : headW(pk), headPitch: 0.05, mouth: 0 });
       kidBench(t, { expr: [[51.95, 'neutral'], [52.8, 'smirk'], [C0, 'shock']], at: t < C0 ? DY.position : headW(you07), lean: 0.3 * lean * (1 - 0.5 * cv), yaw: -0.35 - 0.4 * lean, headRoll: 0.2 * lean });
       const P = diaryLap(you07, { dy: -0.72, f: 0.5, tilt: 0.75 }); diaryDraw('d' + Math.round(wu * 40), LINES2, wu * 0.5, { doodle: doodle(0, 0) });
       bookLap(pk, BK2, 0, { f: 0.38, dy: -0.85, tilt: 1.3 }); blendReach(pk, 1, BK2.position, 1, { pole: [1, -1, 0] });
@@ -1828,7 +1835,7 @@ export async function build(ctx) {
     monDraw(t, { soft: 0 });
     for (const m of cords) m.visible = false; for (const b of OF.keys) b.position.z = 0.16; OF.sock.rotation.set(0, 0, PI / 2 + 0.25);
     for (const { fl } of SHP.boxes) for (const [h] of fl) h.rotation.x = 0; SHP.floorConf.visible = false; SHP.setClock(23, 59, 50); for (const b of SHP.bulbs) dim(b, 1); PKS.bus.position.set(0, -50, -14); PKS.lampP.visible = true;
-    for (const B of [BK1, BK2, ...RB]) B.userData.open(0); DY.userData.open(0); LK.userData.open(0);
+    for (const B of [BK1, BK2, ...RB]) B.userData.open(0); DY.userData.open(0); DY.userData.deco.visible = false; LK.userData.open(0);
     tongue.visible = false; for (const B of [BK1, BK2, ...RB]) B.userData.flip(-1);
     AU.glasses.position.set(0, 0.36, 0.25); AU.glasses.rotation.set(-0.9, 0, 0); AU.glasses.scale.setScalar(1); for (const gm of ST.ghost) gm.material.opacity = 1;
   };
