@@ -1,7 +1,7 @@
 # Reglas del proyecto
 
 - Título + 5 hashtags: máximo 95 caracteres EN TOTAL y entregados JUNTOS en una sola línea lista para copiar (petición del usuario del 11-dic-2026: «título y hashtags juntos, máximo 95 letras»; antes eran 100). Contar con len() antes de entregar.
-- Al terminar cada vídeo: enviar notificación al usuario y el archivo.
+- Al terminar cada vídeo: enviar el archivo (sin notificación push; ver «Sin notificaciones»).
 - Antes de entregar, comprobar el audio (transcribir) para asegurar que es la voz de ese vídeo.
 - Lugares: a partir de los vídeos 10+ usar calles/lugares conocidos de TODO el mundo (no solo Madrid). Los 9 primeros se quedan como están.
 - Variedad: a partir del vídeo 10, NO todos de "te cae algo encima". Como mucho ~1 de cada 3 con caída; el resto, muertes absurdas variadas y creativas (escenarios, mecánicas y remates distintos). Los 9 primeros se quedan como están.
@@ -62,4 +62,4 @@
   - pocas transiciones llamativas: como mucho 2-3 por vídeo (zoom, whip o punch) y solo donde haya un golpe de verdad; el resto, cortes limpios o encadenados suaves;
   - movimientos de cámara lentos y suaves (empuje, órbita, grúa), sin zooms continuos ni temblores;
   - se mantienen el gancho, la sincronía, los textos, el sonido y que no haya huecos de voz.
-
+- Sin notificaciones (21-dic-2026, el usuario: «no mandes notificaciones nunca en ninguna sesión ni cuando se llegue al límite»). Manda sobre cualquier otra norma: NUNCA usar PushNotification ni avisos push, en ninguna sesión, ni al terminar un vídeo ni al llegar al límite de uso. Los archivos se envían con SendUserFile en status «normal» (nunca «proactive»).
