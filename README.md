@@ -76,6 +76,36 @@ los vídeos antiguos salen idénticos píxel a píxel (`scripts/motor_check.sh` 
 
 Coste: la ventana añade unos 6 ms de lógica por fotograma (12 poses: ±4 y 3 más hacia delante; la luz principal de cada tramo, una pose más por tramo) y la luz de contorno no se nota (mediana a q 1: 2,17 s por fotograma y proceso con motor 1, 2,21 s con motor 2). Lo que cuesta es el desenfoque de movimiento de 32 muestras, solo en los fotogramas que se mueven deprisa (el arranque de 0,5 s y los barridos): volvere, 0-6 s con 4 procesos, 116 s con motor 1 y 126-128 s con motor 2; un vídeo de 60 s, unos 23-24 min. `--events` añade unos 3 s.
 
+## Motor 3 (vídeos nuevos)
+
+`@motor: 3` en el guion: todo lo del motor 2 y además (detalles en `engine/motor3.js`). Los motores 1 y 2 no cambian
+(`scripts/motor_check.sh a6f89f7`, y para el motor 2 `STORIES=volvere AUDIO=none scripts/motor_check.sh a6f89f7`).
+
+- **Personajes**: inercia en los giros y al pararse (los brazos se quedan atrás y siguen de largo, el torso y la
+  cabeza van por delante, el pelo y los abrigos se balancean; los ojos se adelantan unos 0,13 s a la cabeza), con una
+  primera pasada de la ventana que registra 13 fotogramas atrás y 7 adelante; respiración que sigue las frases,
+  cadera que se balancea y reparte el peso, cabeceo y golpe de mano en las palabras resaltadas (`*palabra*`) del que
+  habla (solo con brazos libres: los objetos nunca se sueltan de la mano), parpadeos menos regulares (dobles, al
+  acabar una frase), las cejas se adelantan a la boca en un cambio de expresión y algo de asimetría por personaje.
+  `cine.secondary = false` o `life: { secondary: false }` en un personaje lo quitan; los personajes en pantalla que la
+  historia no anima en un fotograma respiran y mueven la cabeza (`ch.idle3 = false`).
+- **Fondos vivos**: motas en la luz, escasas, fijas en el mundo (paralaje real), que flotan y brillan a ratos,
+  desenfocadas fuera del foco y nunca pegadas a la lente; `cine.ambient`, `env.ambient` (decorado) o `def.ambient`
+  (plano) = `false` o `{ n, size, color, opacity, speed }`. En `act`: `c.sway(obj, amp, hz, eje)` (balanceo),
+  `c.bob(obj, amp, hz)` (flotar), `c.spin(obj, vel, eje)`, `c.flicker(luz | material | malla, amt, hz)` (parpadeo de
+  luz o neón) y `c.idle(personaje | obj)` (respiración / vaivén leve).
+- **Continuidad**: un solo etalonaje para todo el vídeo (misma curva, saturación y viñeta; el color propio de cada
+  localización queda al 35 %: `cine.look = { colour, sat, … }`, `env.look = 'own'` o 0-1, `cine.look = false` = motor 2);
+  la exposición de la cara principal no salta entre planos seguidos del mismo decorado (±6 % como mucho,
+  `cine.matchExposure = false` / `def.exposure = false`); en un corte seco o `~` entre dos planos que se mueven, la
+  cámara de los dos llega al corte a la misma velocidad y cada uno vuelve a la suya en ~0,5 s, y el `~` sigue la
+  dirección del paneo del plano viejo (`cine.carry = false`).
+- **Título**: la tarjeta del gancho (el cue `title` o el primero antes de 0,25 s; `def.title = false` lo excluye) sale
+  entera en el fotograma 0, dura 1,2 s (`def.titleDur`) con entrada y salida de 0,12 s y se desplaza si tapa una cara.
+
+Coste: en volvere, 3 s a q 1 con 2 procesos, 130 s con motor 3 y 133 s con motor 2 (dentro del ruido; la lógica añade
+unos 3-7 ms por fotograma: 21 poses de la primera pasada y una pose por tramo para la exposición).
+
 ## Escribir un guion
 
 ```text

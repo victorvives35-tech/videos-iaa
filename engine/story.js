@@ -11,6 +11,7 @@ import { Overlay } from './overlay.js';
 import { Cards } from './cards.js';
 import { Character } from './character.js';
 import * as M2 from './motor2.js';
+import * as M3 from './motor3.js';
 import { gradientMap } from './toon.js';
 import { fbm, noise1 } from './life.js';
 
@@ -74,6 +75,13 @@ import { fbm, noise1 } from './life.js';
 //     the cut when their first word opens a shot.
 //   - qa.py (every story): rhythm, the hook shot, whips and repeated transitions, jump cuts, cards over cards, the caption
 //     jumping, a still or silent first frame, the loop, and the shots repeated from other videos (publish/shots_history.json).
+// Motor 3 ("@motor: 3", everything above plus engine/motor3.js; its header has the details): follow-through and lead in
+// turns and stops, breath and weight shifts, beats on the highlighted words, less regular blinks, staggered expression
+// changes; one grade for the whole video (cine.look, env.look); exposure matched between the shots of one set
+// (cine.matchExposure, def.exposure); floating motes in the light (cine/env/def.ambient = false | {n, size, color,
+// opacity, speed}); c.sway / c.bob / c.spin / c.flicker / c.idle for the set; a rest layer on characters left still
+// (ch.idle3 = false); camera moves that meet across a plain cut or a '~' (cine.carry = false); the hook title from frame
+// 0 for 1.2 s (def.titleDur, def.title = false on the hook card), moved off the faces.
 
 const qs = new URLSearchParams(location.search);
 const BUILD = qs.get('build') || 'build/emus';
@@ -263,6 +271,8 @@ const NEW = !!story.cine;
 const MOTOR = Math.max(1, +(tl.settings.motor ?? story.motor ?? cine.motor ?? 1) || 1);
 Character.motor = MOTOR;
 const M2ON = MOTOR >= 2;
+const M3ON = MOTOR >= 3; // motor 3 (engine/motor3.js): everything motor 2 does, plus the layers described there
+if (M3ON) Character.m3 = M3.M3;
 
 if (M2ON) {
   // motor 2 grade: motion blur along each pixel's own screen velocity (tVel, the velocity pass below: what the camera
@@ -545,7 +555,7 @@ function findWord(text, n, t0, t1, end) {
 const firstCue = (name, a, b) => tl.cues.find((x) => x.name === name && x.t >= a - 1e-6 && x.t < b);
 function makeC(t, seg) {
   const dur = Math.max(0.5, seg.t1 - seg.t0);
-  return {
+  const c = {
     t, s: t - seg.t0, u: (t - seg.t0) / dur, dur, shot: seg.name,
     cue: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x ? x.t : null; },
     since: (n) => { const x = firstCue(n, seg.t0, seg.t1); return x && t >= x.t ? t - x.t : -1; },
@@ -561,6 +571,9 @@ function makeC(t, seg) {
     // sound with ev('name', n): one source of truth for picture and sound (scripts/avsync.py measures what is left)
     mark: (name, t0) => { if (MARKS && Number.isFinite(+t0)) MARKS.push([String(name), +t0]); return t0; },
   };
+  // motor 3: c.sway / c.bob / c.spin / c.flicker / c.idle (engine/motor3.js addHelpers)
+  if (M3ON) M3.addHelpers(c, t);
+  return c;
 }
 let MARKS = null; // window.collectEvents / the motor 2 window: the c.mark calls of the frames being evaluated
 let KEEP = null; // motor 2: the objects the story asked to keep (c.keep) in the frames of the current window
@@ -625,7 +638,24 @@ function applySet(name) {
   U.uLift.value.copy(v3(g?.lift ?? 0)); U.uGamma.value.copy(v3(g?.gamma ?? 1)); U.uGain.value.copy(v3(g?.gain ?? 1));
   U.uSplitShadow.value.set(g?.split?.shadow || '#808080'); U.uSplitHigh.value.set(g?.split?.high || '#808080');
   U.uSplitAmt.value = g?.split?.amt ?? 0; U.uSplitBal.value = g?.split?.balance ?? 0.5;
+  // motor 3: one grade for the whole video (engine/motor3.js lookFor): the common tone curve, a share of the set's colour
+  if (M3ON) { const L = look3(); if (L) M3.applyLook(U, M3.lookFor(e, L)); }
   if (set.apply) set.apply();
+}
+// motor 3: the video's common look, from the sets weighted by their screen time (cine.look overrides, false = off)
+let LOOK3;
+function look3() {
+  if (LOOK3 !== undefined) return LOOK3;
+  if (cine.look === false) return (LOOK3 = null);
+  const w = new Map();
+  for (const sg of segs) {
+    let name = sg.def.set;
+    try { if (typeof name === 'function') name = name(makeC((sg.t0 + sg.t1) / 2, sg)); } catch (e) { name = null; }
+    if (name == null || !story.sets[name]) continue;
+    w.set(name, (w.get(name) || 0) + Math.max(0, sg.t1 - sg.t0));
+  }
+  const list = [...w].map(([n, x]) => ({ env: story.sets[n].env || {}, w: x }));
+  return (LOOK3 = list.length ? M3.commonLook(list, typeof cine.look === 'object' ? cine.look : {}) : null);
 }
 
 // ---------- lights relative to the camera, flicker, texel-snapped shadows ----------
@@ -856,8 +886,18 @@ function poseOnce(t, seg) {
   wStamp++; Character._ws = wStamp;
   let P = poseScene(t, seg);
   if (cine.twoPass || qs.get('twopass') === '1') { scene.updateMatrixWorld(); camera.updateMatrixWorld(); wStamp++; Character._ws = wStamp; P = poseScene(t, seg); }
+  if (M3ON) { idle3(t); if (SMO) dangles3(t); }
   return P;
 }
+// motor 3: characters on screen that the story did not pose in this sample (no applyPose) get the rest layer
+function idle3(t) {
+  for (const ch of Character.all) if (ch.idle3 !== false && ch._pw !== Character._ws && !ch.p.mannequin && ch._shown()) M3.idleLayer(ch, t);
+}
+// motor 3, in the temporal window: the dangles (hair, ties, coats) of each sample, before it is recorded
+function dangles3(t) {
+  for (const ch of Character.all) if (ch.dangles.length && ch._req && ch._pw === Character._ws && (ch.life ?? Character.life) && ch._lopt('dangle') && ch._shown()) ch._dangles(t, ch._req, true);
+}
+const setSec3 = (SEC, k) => { for (const ch of Character.all) ch._secNow = SEC ? SEC.get(ch)?.get(k) || null : null; };
 const WSTATS = { frames: 0, pops: 0, morphs: 0 };
 // the gaussian-smoothed raw camera at window sample k (radius: the symmetric run of samples around k, up to K), or null
 function camSmoothAt(C, k, K, on) {
@@ -880,6 +920,20 @@ function poseWindow(t, seg) {
   const KF = sm ? Math.max(K, M2.lookahead(sm)) : K;
   const objs = M2.collectAnimated(scene, [...Character.all.map((c) => c.root), ...ctx.actors]);
   const S = new Map(), E = new Map(), C = new Map(), Qc = new Map(), Pc = new Map();
+  // motor 3: a first pass over the frames behind and ahead records the characters' roots (engine/motor3.js secondaryAt);
+  // the window below then poses each sample with the follow-through of that history (character.js _poseLife)
+  let SEC3 = null;
+  if (M3ON && cine.secondary !== false) {
+    const R = new Map();
+    setSec3(null);
+    for (let k = -M3.M3.past; k <= KF; k++) {
+      const tk = t + k * FR;
+      if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
+      poseOnce(tk, seg); R.set(k, M3.recordChars(Character.all));
+    }
+    const ks = []; for (let k = -K; k <= KF; k++) ks.push(k);
+    SEC3 = M3.secondaryAt(R, ks);
+  }
   const prevMarks = MARKS; MARKS = [];
   KEEP = new Set(); VEL.stamp++;
   // the future first, then the past in order, then t itself: the frame's state is the one a sequential render would leave
@@ -887,13 +941,16 @@ function poseWindow(t, seg) {
   for (const k of order) {
     const tk = t + k * FR;
     if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
+    if (SEC3) setSec3(SEC3, k);
     const P = poseOnce(tk, seg);
     S.set(k, M2.snapshot(objs)); C.set(k, P.raw || P.cam); E.set(k, exprMap());
     if (k > K) continue;
     Qc.set(k, camera.quaternion.clone()); Pc.set(k, P.c);
     if (velPass && (k === 1 || k === -1)) grabWorld(k < 0 ? VEL.Mp : VEL.Mn);
   }
+  if (SEC3) setSec3(SEC3, 0);
   const P = poseOnce(t, seg);
+  if (M3ON) for (const ch of Character.all) ch._sec3 = ch._secNow || null;   // (kept in _secNow for finish())
   S.set(0, M2.snapshot(objs)); E.set(0, exprMap()); C.set(0, P.raw || P.cam); Qc.set(0, camera.quaternion.clone());
   // the c.mark() events seen in the window, in frames from t (pops next to them stay hard)
   const marks = [...new Set(MARKS.map((m) => m[1]))].map((x) => (x - t) / FR); MARKS = prevMarks;
@@ -942,8 +999,8 @@ function poseWindow(t, seg) {
     const yaw = ch.root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw);
     ch._acc = ((b.p[0] - 2 * r0.p[0] + a.p[0]) * fx + (b.p[2] - 2 * r0.p[2] + a.p[2]) * fz) / Math.pow(2 * FR, 2); // m/s^2 along the facing
   }
-  // expression switches -> the face morphs (character.js finish, motor 2)
-  const X = M2.exprSwitches(E, K);
+  // expression switches -> the face morphs (character.js finish, motor 2; motor 3: a little longer, the brows first)
+  const X = M3ON ? M2.exprSwitches(E, K, 3.0, 1.4) : M2.exprSwitches(E, K);
   for (const ch of Character.all) ch._morph = null;
   for (const [ch, m] of X) { ch._morph = m; WSTATS.morphs++; }
   WSTATS.frames++;
@@ -996,9 +1053,12 @@ function applyCam2(raw, t, seg, c) {
   }
   camera.position.copy(pos); camera.lookAt(look);
   camera.rotateZ(raw.roll + n(5) * hand * 0.3 + j(3, 10.1) * sh * 1.2);
-  camera.rotateX(j(4, 12.7) * sh * 1.4);
-  camera.rotateY(T.yaw + j(5, 11.3) * sh * 1.0);
-  camera.fov = raw.fov * T.fovK; camera.updateProjectionMatrix();
+  const CO = M3ON && carry3.size ? carryOff(t) : null;   // motor 3: the moves meet at the cut
+  camera.rotateX(j(4, 12.7) * sh * 1.4 + (CO ? CO.pitch : 0));
+  camera.rotateY(T.yaw + j(5, 11.3) * sh * 1.0 + (CO ? CO.yaw : 0));
+  camera.fov = raw.fov * T.fovK;
+  if (CO && CO.zoom) camera.fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.exp(CO.zoom)) * 360 / (2 * Math.PI);
+  camera.updateProjectionMatrix();
   updateWipe(T.wipe, dist);
   return { cam: { pos, look, fov: camera.fov, roll: raw.roll }, w: { yaw: T.yaw, blur: 0, fovK: T.fovK } };
 }
@@ -1099,14 +1159,128 @@ function blurFromQuats(qa, qb, frames, fov) {
   return [bx, by];
 }
 
+// ---------- motor 3: ambient motes, exposure match per part, carry-over across cuts, the title's place ----------
+const AMB = M3ON && cine.ambient !== false ? new M3.Ambient(scene, QUALITY, H) : null;
+// the biggest head on screen now (world position), for the exposure match
+function mainHead() {
+  camera.updateMatrixWorld();
+  const th = Math.tan(camera.fov * Math.PI / 360); let best = null, br = 0;
+  for (const root of actorRoots()) {
+    const A = actorInfo(root); if (!A) continue;
+    const w = A.head.getWorldPosition(new THREE.Vector3()), v = w.clone().applyMatrix4(camera.matrixWorldInverse);
+    if (-v.z <= camera.near) continue;
+    const n = w.clone().project(camera); if (Math.abs(n.x) > 1 || Math.abs(n.y) > 1) continue;
+    const r = A.R / (-v.z * th); if (r > br) { br = r; best = w; }
+  }
+  return best;
+}
+// the exposure match of the camera part holding t: its face light (engine/motor3.js faceLight, middle frame, with the
+// part's key cheat) against the median of the parts of the same set around it (up to 3 each side, without a change of
+// set between them), so that consecutive shots of one place keep the face at one brightness; cached per part
+const expoCache = new Map(), expoRaw = new Map();
+function partsOf(s) { partOf(s, s.t0); const b = partCache.get(s); const o = []; for (let i = 0; i + 1 < b.length; i++) o.push([s, b[i], b[i + 1]]); return o; }
+function faceE(s, a, b) {
+  const key = s.idx + '|' + a.toFixed(4);
+  if (expoRaw.has(key)) return expoRaw.get(key);
+  let r = null;
+  if (s.def.exposure !== false) {
+    const sw = M2ON ? cheatOfPart(s, a) : 0;
+    let tm = Math.round((a + b) / 2 * 30) / 30; if (tm < a || tm >= b) tm = a;
+    for (const k of [2, 1]) if (tm - k * FR >= a - 1e-6) poseOnce(tm - k * FR, s);
+    poseOnce(tm, s);
+    const hd = mainHead();
+    if (hd && !sun.userData.cam && sun.userData.dir) {
+      const N = camera.position.clone().sub(hd).normalize(), kd = cheatDir(sw) || sun.userData.dir;
+      r = { set: curSet, E: M3.faceLight(N, hemi, [{ intensity: sun.intensity, color: sun.color, dir: kd }, { intensity: fill.intensity, color: fill.color, dir: lightDir(fill) }]) };
+    }
+  }
+  expoRaw.set(key, r);
+  return r;
+}
+function expoOfPart(seg, t) {
+  if (cine.matchExposure === false || seg.def.exposure === false) return 1;
+  const [a, b] = partOf(seg, t), key = seg.idx + '|' + a.toFixed(4);
+  if (expoCache.has(key)) return expoCache.get(key);
+  const all = []; for (const s of segs) all.push(...partsOf(s));
+  const i = all.findIndex((p) => p[0] === seg && Math.abs(p[1] - a) < 1e-6);
+  const me = i >= 0 ? faceE(seg, a, b) : null;
+  let f = 1;
+  if (me) {
+    const E = [me.E];
+    for (const dir of [-1, 1]) for (let k = 1, j = i + dir; k <= 3 && j >= 0 && j < all.length; k++, j += dir) {
+      const r = faceE(...all[j]); if (!r || r.set !== me.set) break; E.push(r.E);
+    }
+    if (E.length > 1) f = M3.exposureMatch(me.E, E);
+  }
+  expoCache.set(key, f);
+  return f;
+}
+// the meeting of the camera moves at a plain cut or a '~' (engine/motor3.js carryPlan), cached per cut: the author's
+// camera two frames before and after the cut; a '~' pans on in the old shot's direction
+const carry3 = new Map(), carryV = new Map(), CARRY_W = 0.75;
+function prepCarry(t) {
+  if (cine.carry === false) return;
+  for (const s of segs) {
+    if (!s.idx || s.t0 < 0.3 || Math.abs(t - s.t0) > CARRY_W + 0.45 || carry3.has(s.idx)) continue;   // (+ the window's reach)
+    let plan = null;
+    if (!s.trans || s.trans === '~') try {
+      const A = segs[s.idx - 1], st = (tk, sg) => { const P = poseOnce(tk, sg); return M3.camState(P.raw || P.cam); };
+      const vA = M3.camVel(st(s.t0 - 2 * FR, A), st(s.t0 - FR, A), FR), vB = M3.camVel(st(s.t0, s), st(s.t0 + FR, s), FR);
+      plan = M3.carryPlan(vA, vB); carryV.set(s.idx, [vA, vB]);
+      if (s.trans === '~' && Math.abs(vA.yaw) > 0.06) s.dir = vA.yaw > 0 ? 1 : -1;
+    } catch (e) { plan = null; }
+    carry3.set(s.idx, plan);
+  }
+}
+function carryOff(t) {
+  const o = { yaw: 0, pitch: 0, zoom: 0 };
+  for (const [i, plan] of carry3) {
+    if (!plan) continue;
+    const x = t - segs[i].t0; if (Math.abs(x) >= CARRY_W) continue;
+    const c = M3.carryAt(plan, x), w = smooth((CARRY_W - Math.abs(x)) / 0.15);
+    o.yaw += c.yaw * w; o.pitch += c.pitch * w; o.zoom += c.zoom * w;
+  }
+  return o;
+}
+// the hook's title card (cards.js, motor 3): moved off the faces of the hook, decided once from three frames of it
+let TITLE3 = !M3ON;
+function prepTitle() {
+  if (TITLE3) return; TITLE3 = true;
+  const items = (cards.items || []).filter((it) => it.title3);
+  if (!items.length) return;
+  const heads = [], T1 = Math.max(...items.map((it) => it.t1 + 0.12));
+  for (const tt of [0.05, T1 * 0.5, T1 - 0.05]) {
+    poseOnce(tt, segAt(tt)); camera.updateMatrixWorld();
+    const th = Math.tan(camera.fov * Math.PI / 360);
+    for (const root of actorRoots()) {
+      const A = actorInfo(root); if (!A) continue;
+      const w = A.head.getWorldPosition(new THREE.Vector3()), vz = -w.clone().applyMatrix4(camera.matrixWorldInverse).z; if (vz <= camera.near) continue;
+      const n = w.clone().project(camera); heads.push({ x: (n.x + 1) / 2, y: (1 - n.y) / 2, r: A.R / (vz * th) / 2 });
+    }
+  }
+  const capY = segs[0].def.cap ?? tl.settings.cap ?? cine.cap ?? 0.7;
+  for (const it of items) {
+    const d = it.pos.style.display, tf = it.el.style.transform;
+    it.pos.style.display = ''; it.el.style.transform = 'none';
+    const box = boxOf(it.el);
+    it.pos.style.display = d; it.el.style.transform = tf;
+    if (box) it.dy = M3.titleShift(box, heads, W / H, 0.012, capY - 0.12) * H;
+  }
+}
+
 function renderAt(t, opt = {}) {
   const seg = segAt(t);
   const def = seg.def;
+  if (M3ON) setSec3(null);   // the cached poses below (and a frame without the window) carry no follow-through
   const swing = M2ON ? cheatOfPart(seg, t) : 0;   // first: it poses the part's middle frame (cached per part)
+  // motor 3 (each cached, posing other frames before this one): the title's place, the cuts' carry-over, the exposure
+  const expo3 = M3ON ? (prepTitle(), prepCarry(t), expoOfPart(seg, t)) : 1;
   let P;
   if (SMO) P = poseWindow(t, seg);
   else {
+    if (M3ON) { wStamp++; Character._ws = wStamp; }
     P = poseScene(t, seg);
+    if (M3ON) idle3(t);
     if (cine.twoPass || qs.get('twopass') === '1') { scene.updateMatrixWorld(); camera.updateMatrixWorld(); P = poseScene(t, seg); }
   }
   const { c, cam, w } = P;
@@ -1180,7 +1354,16 @@ function renderAt(t, opt = {}) {
   }
   grade.uniforms.uTime.value = t;
   grade.uniforms.uDesat.value = def.desat || 0;
+  // motor 3: the ambient motes (engine/motor3.js Ambient) and the part's exposure match (restored after the render)
+  if (AMB) {
+    const sp = (x) => (x && typeof x === 'object' ? x : {});
+    const off = def.ambient === false || curEnv.ambient === false;
+    AMB.update(t, camera, off ? null : { ...sp(cine.ambient), ...sp(curEnv.ambient), ...sp(def.ambient) }, { sun, hemi }, fd);
+  }
+  const expoBase = renderer.toneMappingExposure;
+  if (expo3 !== 1) renderer.toneMappingExposure = expoBase * expo3;
   if (opt.post !== false) composer.render();
+  renderer.toneMappingExposure = expoBase;
 
   // overlays
   const endFade = tl.settings.endfade ?? cine.endFade ?? 0.45;
@@ -1284,7 +1467,7 @@ window.collectEvents = () => {
   for (const e of out) e.n = (cnt[e.name] = (cnt[e.name] || 0) + 1) - 1;
   return out;
 };
-window.motor = { version: MOTOR, window: !!SMO, stats: WSTATS };
+window.motor = { version: MOTOR, window: !!SMO, stats: WSTATS, ...(M3ON ? { m3: { carry: carry3, carryV, expo: expoCache, look: () => look3() } } : {}) };
 window.dbg = { scene, camera, tl, story, ctx };
 window.timeline = { duration: tl.duration, fps: 30 };
 

@@ -77,6 +77,9 @@ const FACE2 = {
   tired: { big: 1, pr: 17, lid: 0.5, tilt: 0.1, low: 0.04, brow: [[100, 0.15], [100, -0.15]], arch: 12, mouth: [-40, 16, 0, -8, 40, 16], lift: 0 },
   dizzy: { big: 1, pr: 17, lid: 0, tilt: 0, low: 0, brow: [[92, 0.05], [92, -0.05]], arch: 12, mouth: [-48, 0, 0, 30, 48, 0], lift: 0 },
 };
+// motor 3: a keyword hand beat around its word (x = t - word start): wind-up, strike just after the word starts, damped settle
+const accent3 = (x) => (x < -0.2 || x > 0.8 ? 0 : x < -0.03 ? smooth((x + 0.2) / 0.17) : x < 0.06 ? lerp(1, -0.4, smooth((x + 0.03) / 0.09))
+  : -0.4 * Math.exp(-(x - 0.06) / 0.12) * Math.cos(TAU * 2.2 * (x - 0.06)));
 // eye shapes that cannot morph into each other (the take closes the eyes across the switch)
 const eyeShape = (e) => (e === 'happy' ? 1 : e === 'dizzy' ? 2 : 0);
 
@@ -762,7 +765,10 @@ export class Character {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b0b0b';
     const skin = this.p.skin;
     const A = FACE2[expr] || FACE2.neutral, B = expr2 ? FACE2[expr2] || FACE2.neutral : A, kk = expr2 ? clamp(k, 0, 1) : 0;
-    const L = (key) => lerp(A[key], B[key], kk), D = kk < 0.5 ? A : B, dExpr = kk < 0.5 ? expr : (expr2 || expr);
+    // motor 3 (finish): the brows, the eyes and the mouth on their own ramps (args.kB, kE, kM), and args.asym = [brow, mouth] px
+    const kE = expr2 && args.kE != null ? clamp(args.kE, 0, 1) : kk, kB = expr2 && args.kB != null ? clamp(args.kB, 0, 1) : kk, kM = expr2 && args.kM != null ? clamp(args.kM, 0, 1) : kk;
+    const asB = args.asym ? args.asym[0] : 0, asM = args.asym ? args.asym[1] : 0;
+    const L = (key) => lerp(A[key], B[key], kE), D = kE < 0.5 ? A : B, DM = kM < 0.5 ? A : B, dExpr = kE < 0.5 ? expr : (expr2 || expr);
     const big = L('big'), rx = 58 * big, ry = 64 * big, pr = D.pr;
     const lookDown = clamp(look[1], -1, 1);
     for (const s of [-1, 1]) {
@@ -806,7 +812,7 @@ export class Character {
       const shut = clamp((lid - 0.8) / 0.2, 0, 1);
       lid = Math.min(lid, 0.8); tilt *= 1 - shut;
       // lower lid: smiles and squints push it up (the cheek); never over the upper one
-      let low = Math.min(L('low') + (A.happyEye || B.happyEye ? 0.18 * kk * (B.happyEye ? 1 : 0) + 0.18 * (1 - kk) * (A.happyEye ? 1 : 0) : 0), Math.max(0, 0.92 - lid));
+      let low = Math.min(L('low') + (A.happyEye || B.happyEye ? 0.18 * kE * (B.happyEye ? 1 : 0) + 0.18 * (1 - kE) * (A.happyEye ? 1 : 0) : 0), Math.max(0, 0.92 - lid));
       low = Math.max(low, 0.205 * shut);
       if (lid > 0.002) {
         ctx.fillStyle = skin;
@@ -829,9 +835,9 @@ export class Character {
     // eyebrows
     if (brows) {
       ctx.lineWidth = 15;
-      const arch = L('arch');
+      const arch = lerp(A.arch, B.arch, kB);
       [-1, 1].forEach((s, i) => {
-        const yb = lerp(A.brow[i][0], B.brow[i][0], kk), tb = lerp(A.brow[i][1], B.brow[i][1], kk);
+        const yb = lerp(A.brow[i][0], B.brow[i][0], kB) + (i ? asB : -asB) * 0.5, tb = lerp(A.brow[i][1], B.brow[i][1], kB);
         const x = cx + s * dx, by = yb - browLift;
         ctx.beginPath(); ctx.moveTo(x - 38, by + tb * 38 * s); ctx.quadraticCurveTo(x, by - arch, x + 38, by - tb * 38 * s); ctx.stroke();
       });
@@ -840,19 +846,20 @@ export class Character {
     const m = clamp(mouth, 0, 1);
     ctx.lineWidth = LW;
     const mA = A.mouth, mB = B.mouth;
-    if (D.mouth === 'o' && m < 0.15) {
+    if (DM.mouth === 'o' && m < 0.15) {
       ctx.fillStyle = '#3d0f12';
       ctx.beginPath(); ctx.ellipse(cx, my + 8, 22, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else if (m < 0.08 && D.mouth !== 'D') {
+    } else if (m < 0.08 && DM.mouth !== 'D') {
       const cA = Array.isArray(mA) ? mA : FACE2.neutral.mouth, cB = Array.isArray(mB) ? mB : FACE2.neutral.mouth;
-      const c = cA.map((v, i) => lerp(v, cB[i], Array.isArray(mA) && Array.isArray(mB) ? kk : kk < 0.5 ? 0 : 1));
+      const c = cA.map((v, i) => lerp(v, cB[i], Array.isArray(mA) && Array.isArray(mB) ? kM : kM < 0.5 ? 0 : 1));
+      if (asM) { c[1] += asM; c[5] -= asM; }
       ctx.beginPath(); ctx.moveTo(cx + c[0], my + c[1]); ctx.quadraticCurveTo(cx + c[2], my + c[3], cx + c[4], my + c[5]); ctx.stroke();
     } else {
       const sh = (e) => (e.mouth === 'o' ? 1 : 0), hp = (e) => (e.mouth === 'D' ? 1 : 0);
-      const shock = lerp(sh(A), sh(B), kk), happyM = lerp(hp(A), hp(B), kk);
+      const shock = lerp(sh(A), sh(B), kM), happyM = lerp(hp(A), hp(B), kM);
       const w = lerp(62 + m * 10, 40, shock) * (1 - 0.35 * round);
       const h = lerp(14, 40, happyM) + m * 52;
-      const lift = L('lift');
+      const lift = lerp(A.lift, B.lift, kM) + asM * 0.5;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(cx - w, my - 4 + lift);
@@ -913,6 +920,7 @@ export class Character {
 
   // ---------- pose ----------
   applyPose(nameA, nameB, k, t, opts = {}) {
+    if (Character.motor >= 3) this._pw = Character._ws;   // motor 3: posed in this sample (engine/story.js rest layer)
     if (this.life ?? Character.life) return this._poseLife(nameA, nameB, k, t, opts);
     if (this._lifeUsed) this._unlife();
     const { talk = 0, run = 0, flail = 0, walk = 0 } = opts;
@@ -1069,6 +1077,78 @@ export class Character {
     this.head.rotation.set(-run * 0.15 + hx + dr * 0.035 * fbm(tt * 0.32, S + 21) - 0.008 * b,
       dr * 0.07 * fbm(tt * 0.22, S + 23),
       dr * (P.tilt + 0.04 * fbm(tt * 0.27, S + 22)) + hz + 0.02 * w);
+    if (Character.motor >= 3) this._life3(t, o, { talk, run, walk, still, b, w, arm, tt, dr });
+  }
+
+  // motor 3: the layer added on top of the motor 2 pose (engine/motor3.js). Phase 1 only, so everything the story does
+  // afterwards (IK, held props, gait) sees and keeps it:
+  //   - the narrated speaker breathes with the voice: a breath in before each phrase (deeper after a longer pause), out
+  //     while talking; everyone breathes a little deeper (chest, shoulders, head)
+  //   - a slow pelvis sway on top of the weight shifts (the shoulders counter it), a weight shift that settles with a
+  //     touch of overshoot, and small head motion at ~1 Hz (fbm: smooth, never per-frame noise)
+  //   - keywords (*word* in the script): a hand beat with a wind-up before the word, the strike on it and a damped
+  //     settle (the favourite hand; the other one echoes it), and a nod that lifts first; free arms only
+  //   - follow-through from the window's history (this._secNow, engine/motor3.js secondaryAt): arms that trail in turns
+  //     and swing past when they stop, swing forward on a stop and back on a start; torso and head turn ahead of the body,
+  //     the head nods and the torso leans on a stop
+  _life3(t, o, L) {
+    const P = this.persona, S = this.seed, voice = Array.isArray(o.beats) && L.talk > 0;
+    // breathing
+    let b3 = L.b;
+    if (voice && this._lopt('breathe')) { const sb = this._speechBreath(t); if (sb != null) b3 = lerp(L.b, sb, clamp(L.talk * 1.4, 0, 1)); }
+    const db = (k3, k2) => k3 * b3 - k2 * L.b;
+    for (const a of this.arms) a.sh.position.y += db(0.008, 0.005);
+    this.torso.rotation.x += -db(0.016, 0.012); this.head.position.y += db(0.008, 0.006); this.head.rotation.x += -db(0.01, 0.008);
+    // pelvis sway (with its counter in the shoulders) and the weight shift's settle
+    const n = fbm(L.tt * 0.18, S + 311) * L.still;
+    let w3 = L.w;
+    if (L.still > 0) { const W = ev(t, S, P.shiftP * 0.55, 0.7, 21), sd = (j) => (lh(S, j, 22) < 0.5 ? -1 : 1); w3 = lerp(sd(W.i - 1), sd(W.i), spring(W.a, 0.95, 0.72)) * L.still; }
+    const dw = w3 - L.w;
+    this.hips.position.x += 0.006 * n + 0.022 * dw; this.hips.rotation.z += 0.012 * n + 0.03 * dw;
+    this.torso.rotation.z += -0.009 * n - 0.045 * dw; this.head.rotation.z += 0.02 * dw;
+    // head micro-motion
+    if (L.dr) { const g = 1 + 0.5 * L.talk; this.head.rotation.x += 0.01 * g * fbm(t * 0.9, S + 301); this.head.rotation.y += 0.014 * g * fbm(t * 0.8, S + 302); this.head.rotation.z += 0.008 * g * fbm(t * 1.0, S + 303); }
+    // keyword beats
+    if (voice && this._lopt('beats')) {
+      const hl = Character._hlTimes(); let acc = 0, nod = 0;
+      for (let i = 0; i < hl.length; i++) {
+        const x = t - hl[i]; if (x < -0.25) break; if (x > 1) continue;
+        acc += accent3(x); nod += x < -0.12 ? 0 : x < 0 ? -0.35 * Math.sin(Math.PI * (x + 0.12) / 0.12) : pulse(x, 0.1);
+      }
+      if (acc || nod) {
+        const e = L.talk * P.gest;
+        this.head.rotation.x += 0.05 * nod * e;
+        for (const a of this.arms) {
+          const key = a.side < 0 ? 'R' : 'L', free = clamp(1 - (Math.abs(L.arm(key, 0) - 0.05) + Math.abs(L.arm(key, 2) + 0.35)) / 0.9, 0, 1), k = (a.side === P.hand ? 1 : 0.35) * free * e;
+          a.el.rotation.x += -0.32 * acc * k; a.sh.rotation.x += -0.12 * acc * k;
+        }
+      }
+    }
+    // follow-through
+    const sc = this._lopt('secondary') ? this._secNow : null;
+    if (sc) {
+      const M = Character.m3 || {};
+      for (const a of this.arms) { a.sh.rotation.x += a.side * (M.armYaw ?? 0.5) * sc.d - (M.armStop ?? 0.28) * sc.dv; a.sh.rotation.z += a.side * (M.armOut ?? 0.18) * Math.abs(sc.d); }
+      this.torso.rotation.y += -(M.torsoLead ?? 0.3) * sc.d; this.torso.rotation.x += (M.torsoStop ?? 0.05) * sc.dv;
+      this.head.rotation.y += sc.lead; this.head.rotation.x += (M.headStop ?? 0.07) * sc.dv;
+    }
+  }
+  // motor 3: the speaker's chest (-1..1): in before each phrase (0.12-0.45 s, deeper after a longer pause), out while talking
+  _speechBreath(t) {
+    const ph = this._phrases(true); if (!ph.length) return null;
+    const inh = (j) => (j ? clamp(ph[j][0] - ph[j - 1][1] - 0.05, 0.12, 0.45) : 0.4), peak = (j) => (j ? clamp((ph[j][0] - ph[j - 1][1]) / 0.35, 0.35, 1) : 1);
+    const ex = (j, x) => peak(j) * (1 - 0.75 * smooth((x - ph[j][0]) / Math.max(0.8, ph[j][1] - ph[j][0] + 0.3)));
+    let i = -1; for (let j = 0; j < ph.length && ph[j][0] - inh(j) <= t; j++) i = j;
+    if (i < 0) return -0.5;
+    const c = t >= ph[i][0] ? ex(i, t) : lerp(i ? ex(i - 1, t) : 0.25, peak(i), smooth((t - (ph[i][0] - inh(i))) / inh(i)));
+    return 2 * c - 1;
+  }
+  // motor 3: the starts of the script's highlighted words (*word*), the keyword beats
+  static _hlTimes() {
+    const tl = Character.tl; if (!tl || !tl.words) return [];
+    if (Character._hlT && Character._hlT.src === tl) return Character._hlT.list;
+    Character._hlT = { src: tl, list: tl.words.filter((w) => w.hl).map((w) => w.start) };
+    return Character._hlT.list;
   }
 
   // motor 2: voice-driven body layer. Loudness is the narration's lip envelope averaged over 0.25 s (no syllable jitter);
@@ -1211,9 +1291,9 @@ export class Character {
   _blinkAt(t) {
     const P = this.persona, S = this.seed;
     const shape = (x) => (x < 0 ? 0 : x < 0.06 ? smooth(x / 0.06) : x < 0.085 ? 1 : x < 0.19 ? 1 - smooth((x - 0.085) / 0.105) : 0);
-    const E = ev(t, S * 7 + 3, P.blinkP, 0.6, 41);
+    const M3 = Character.motor >= 3, E = ev(t, S * 7 + 3, P.blinkP, M3 ? 0.9 : 0.6, 41);   // motor 3: less regular intervals
     let b = shape(E.a);
-    if (lh(S, E.i, 42) < 0.12) b = Math.max(b, shape(E.a - 0.24)); // a double blink now and then
+    if (lh(S, E.i, 42) < (M3 ? 0.16 : 0.12)) b = Math.max(b, shape(E.a - 0.24)); // a double blink now and then
     return b;
   }
 
@@ -1325,6 +1405,9 @@ export class Character {
     let lx = 0, ly = 0, gblink = 0;
     const g = this._lopt('gaze') && !direct ? this._gaze(t, camera, req) : null;
     if (g) { lx = g.lx; ly = g.ly; gblink = g.blink; }
+    // motor 3: with a free gaze the eyes go where the head is turning (engine/motor3.js secondaryAt), ~0.13 s ahead of it
+    const M3 = Character.motor >= 3, s3 = M3 ? this._sec3 : null;
+    if (s3 && s3.eye && g && req.at == null) { lx = clamp(lx + s3.eye[0] / 0.5, -1.15, 1.15); ly = clamp(ly - s3.eye[1] / 0.45, -0.9, 0.9); }
     // expression take: a blink across the switch, a brow pop and a small head take
     let browLift = req.browLift || 0, eblink = 0;
     if (req.exprSince != null && isFinite(req.exprSince)) {
@@ -1341,6 +1424,11 @@ export class Character {
       if (eyeShape(mo.from) !== eyeShape(mo.to)) eblink = Math.max(eblink, 1 - smooth((Math.abs(mo.p) - 0.5) / 2));
     }
     if (Character.motor >= 2 && this._turnBlink) eblink = Math.max(eblink, this._turnBlink);
+    // motor 3: the narrator's character blinks at most phrase ends (people blink in the pauses)
+    if (M3 && req.mouth === 'voice' && this._lopt('blink') && !req.blinkFixed) {
+      const sh = (x) => (x < 0 ? 0 : x < 0.06 ? smooth(x / 0.06) : x < 0.085 ? 1 : x < 0.19 ? 1 - smooth((x - 0.085) / 0.105) : 0);
+      for (const [, e] of this._phrases(true)) { const x = t - e - 0.07; if (x < 0) break; if (x < 0.2 && lh(Math.round(e * 100), S, 911) < 0.6) eblink = Math.max(eblink, sh(x)); }
+    }
     let blink = req.blinkFixed ? (req.blink || 0) : Math.max(req.blink || 0, this._lopt('blink') ? this._blinkAt(t) : 0, gblink, eblink);
     let sx = 0, sy = 0;
     if (!lod && this._lopt('sacc')) {
@@ -1358,11 +1446,21 @@ export class Character {
     if (expr === 'shock' && !direct) mouth = Math.min(0.12, mouth);
     if (lod) { mouth = Math.round(mouth * 10) / 10; round = Math.round(round * 4) / 4; }
     const look0 = req.look || [0, 0], look = [look0[0] + lx + sx, look0[1] + ly + sy];
-    const m2 = mo && mo.k > 0.001 && mo.k < 0.999 ? mo : null;
-    const key = `${expr}|${mouth.toFixed(2)}|${blink.toFixed(2)}|${look[0].toFixed(2)},${look[1].toFixed(2)}|${round.toFixed(2)}|${browLift.toFixed(1)}|${req.soot || 0}|${req.brows ?? true}` + (m2 ? `|${m2.from}>${m2.to}@${m2.k.toFixed(3)}` : '');
+    let m2 = mo && mo.k > 0.001 && mo.k < 0.999 ? mo : null;
+    // motor 3: the features move in turn (brows first, then the eyes, the mouth last, on the word), and every face is a
+    // little asymmetric (one brow higher, one mouth corner up: fixed per character)
+    let st = null, asym = null;
+    if (M3 && !this.p.mannequin) {
+      asym = [(lh(S, 1, 977) - 0.5) * 9, (lh(S, 2, 977) - 0.5) * 7];
+      if (mo && mo.u != null) {
+        const u = mo.u, kB = smooth(u + 0.33), kE = smooth(u + 0.08), kM = mo.k, live = (x) => x > 0.001 && x < 0.999;
+        if (live(kB) || live(kE) || live(kM)) { m2 = mo; st = { kB, kE, kM }; }
+      }
+    }
+    const key = `${expr}|${mouth.toFixed(2)}|${blink.toFixed(2)}|${look[0].toFixed(2)},${look[1].toFixed(2)}|${round.toFixed(2)}|${browLift.toFixed(1)}|${req.soot || 0}|${req.brows ?? true}` + (m2 ? `|${m2.from}>${m2.to}@${m2.k.toFixed(3)}` : '') + (st ? `|${st.kB.toFixed(3)},${st.kE.toFixed(3)}` : '');
     if (this._fk2 !== key) {
       this._painting = true;
-      try { this.drawFace(m2 ? { expr: m2.from, expr2: m2.to, k: m2.k, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift } : { expr, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift }); } finally { this._painting = false; }
+      try { this.drawFace(m2 ? { expr: m2.from, expr2: m2.to, k: m2.k, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift, ...(st || {}), ...(asym ? { asym } : {}) } : { expr, mouth, blink, look, brows: req.brows ?? true, soot: req.soot || 0, round, browLift, ...(asym ? { asym } : {}) }); } finally { this._painting = false; }
       this._fk2 = key;
     }
     if (this.dangles.length && this._lopt('dangle')) this._dangles(t, req);
@@ -1370,14 +1468,22 @@ export class Character {
   }
 
   // secondary motion: phase-lagged copies of the analytic motions (gait bounce and sway, breath, takes, head turns)
-  _dangles(t, req) {
+  // win (motor 3): a sample of the temporal window (story.js poseOnce), evaluated before the meshes are recorded so the
+  // window and the velocity pass see the dangles of that sample, never the ones the last rendered frame left
+  _dangles(t, req, win = false) {
     const g = this._gait, b = this._breath || 0, vn = g ? g.vn : 0, p = g ? g.p : 0;
     const bounce = vn * Math.sin(TAU * 2 * p - 0.9), sway = vn * Math.sin(TAU * p - 0.9);
     let kick = 0;
     for (const r of req.reacts || []) kick += wobble(t - r - 0.04, 3.2, 0.28);
     // motor 2: the root's acceleration along the facing (from the temporal window) swings hair, ties and coats
-    if (Character.motor >= 2 && this._acc) kick += clamp(-this._acc * 0.04, -1, 1);
-    const breeze = fbm(t * 0.6, this.seed + 77), turn = this._turnWob || 0;
+    // (motor 3: from the window's own history, the same in every sample of it)
+    const s3 = Character.motor >= 3 ? this._secNow : null;
+    const acc = s3 ? s3.acc || 0 : win ? 0 : this._acc;
+    if (Character.motor >= 2 && acc) kick += clamp(-acc * 0.04, -1, 1);
+    const breeze = fbm(t * 0.6, this.seed + 77);
+    let turn = win ? 0 : this._turnWob || 0;
+    // motor 3: hair, ties and coats swing with the body's turn (the follow-through lag, engine/motor3.js)
+    if (s3) { turn += 0.6 * s3.d; kick += clamp(0.12 * s3.dv, -0.5, 0.5); }
     for (const d of this.dangles) {
       const o = d.obj, r0 = d.r0, p0 = d.p0;
       if (d.kind === 'skirt' || d.kind === 'hem') {

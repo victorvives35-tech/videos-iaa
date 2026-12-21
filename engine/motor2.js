@@ -154,7 +154,7 @@ export function exprSwitches(E, K, halfFrames = 2.4, lead = 1.2) {
     // so the brow flash and the head take never jump when the switch enters or leaves the window
     const W = Math.min(K - 0.5, KA - 0.5 - lead);
     const e = W > 0 ? Math.max(0, 1 - Math.abs(best.p - lead) / W) : 0;
-    out.set(ch, { from: best.from, to: best.to, p: best.p, k: u * u * (3 - 2 * u), take: e * e * (3 - 2 * e) });
+    out.set(ch, { from: best.from, to: best.to, p: best.p, k: u * u * (3 - 2 * u), take: e * e * (3 - 2 * e), u });   // u: the linear ramp (motor 3 staggers the features on it)
   }
   return out;
 }
