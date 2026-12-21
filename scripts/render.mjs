@@ -87,6 +87,13 @@ if (process.argv.includes('--events')) {
   const ev = await page.evaluate(() => window.collectEvents());
   fs.writeFileSync(path.join(build, 'events.json'), JSON.stringify(ev, null, tl.settings?.engine === 'story' ? 1 : 0));
   console.log(`events: ${ev.length} ${tl.settings?.engine === 'story' ? 'marks' : 'impacts'} in ${((Date.now() - t0) / 1000).toFixed(1)}s -> ${path.join(build, 'events.json')}` + (LOG.errors.length ? `  (${LOG.errors.length} page errors)` : ''));
+  // motor 3: the shot table (scale and camera move of every camera part, the caption height of every shot, the end hit)
+  // -> shots.json, for scripts/qa.py
+  if (+(tl.settings?.motor || 1) >= 3 && await page.evaluate(() => typeof window.shotStats === 'function')) {
+    const t1 = Date.now(), st = await page.evaluate(() => window.shotStats());
+    fs.writeFileSync(path.join(build, 'shots.json'), JSON.stringify({ version: 1, ...st, date: new Date().toISOString() }, null, 1));
+    console.log(`shots: ${st.shots.length} camera parts, ${st.caps.filter((c) => c.auto).length} automatic caption heights in ${((Date.now() - t1) / 1000).toFixed(1)}s -> ${path.join(build, 'shots.json')}`);
+  }
   for (const b of browsers) await b.close();
   server.close(); process.exit(0);
 }

@@ -102,9 +102,41 @@ Coste: la ventana añade unos 6 ms de lógica por fotograma (12 poses: ±4 y 3 m
   dirección del paneo del plano viejo (`cine.carry = false`).
 - **Título**: la tarjeta del gancho (el cue `title` o el primero antes de 0,25 s; `def.title = false` lo excluye) sale
   entera en el fotograma 0, dura 1,2 s (`def.titleDur`) con entrada y salida de 0,12 s y se desplaza si tapa una cara.
+- **Pausas** (`tts.mjs`): los silencios entre palabras se recortan a 0,28 s tras puntos suspensivos, 0,20 tras punto,
+  ¡! o ¿?, 0,16 tras dos puntos o punto y coma, 0,10 tras coma y 0,05 sin signo (solo dentro del tramo de verdad
+  callado: colas y respiraciones se quedan, 40 ms de margen a cada lado). Un hueco con `{pause:-x}` se recorta además
+  si lo que deja sigue por encima del objetivo (fuera del corte escrito); `{pause:+x}` es una pausa pedida y no se toca.
+  El caché de voz no cambia (solo `timeline.json` y `voice.wav`). Tras la última palabra quedan 1,45 s (`@tail`).
+  `qa.py` avisa (HUECO) de cada silencio de la voz de más de 0,35 s que el guion no pide.
+- **Subtítulos automáticos**: en un plano sin `cap`, el motor elige una altura para todo el plano (la de siempre:
+  `@cap` / `cine.cap` / 0,7; si no, 0,85; si no, 0,24) proyectando, cada ~0,2 s mientras se ve cada frase, las caras de
+  los personajes visibles, los objetos marcados con `c.key(obj)` en `act` y las tarjetas en pantalla contra la caja
+  medida de esa frase (limpia = ninguna cara ni objeto tapado más de un 5 %, ninguna tarjeta tocada). Mantiene la altura
+  del plano anterior mientras esté limpia y vuelve a la de siempre solo tras 2 s o con un cambio de decorado, y nunca si
+  tuviera que volver a bajar en menos de 2 s: el subtítulo no salta. Se decide una vez al cargar (igual en todos los
+  procesos). Un `cap` en el plano manda; `cine.autoCap = false` o `@autocap: 0` lo quitan; `--extra "&autocap=force"`
+  en `render.mjs` lo aplica también a los planos con `cap` (pruebas).
+- **Tabla de planos**: `render.mjs build/X --events` escribe también `shots.json`: por cada tramo de cámara (cortes
+  internos incluidos) la escala según la cabeza del sujeto principal (la mayor en el fotograma central: primer plano =
+  MCU o más cerca, medio = de plano entero a plano medio, general = más abierto; sin cabeza, detalle / medio / general
+  por lo que abarca la cámara) y el movimiento de la cámara del autor (sin cámara en mano ni transiciones) entre su
+  primer, central y último fotograma: acercamiento, alejamiento, travelling, grúa, paneo, inclinación, órbita, fijo o al
+  hombro (fijo con `hand` ≥ 0,012); además, la altura del subtítulo de cada plano y el momento del golpe final.
+  `qa.py` imprime la tabla y avisa si los primeros planos y detalles pasan de 1/3 (PP), los acercamientos de 1/4 (ZOOM)
+  o dos planos seguidos tienen la misma escala y el mismo movimiento (IGUALES).
+- **Final**: el golpe final cae en `c.mark('end', t)` de la historia, o 0,1 s tras la última palabra. Imagen: un
+  punch-in del 3 % en 0,16 s y una sacudida leve (`c.hit` 0,4), y sigue el 5 % de respiración de la cola
+  (`cine.button = false` lo quita todo). Sonido (`audio_story.py`, `@button: 0` lo quita): la música resuelve en un
+  golpe (un `stinger` "hit", salvo que la partitura ya tenga un acento entre -0,12 y +0,26 s de esa marca, que se
+  respeta), la música de fondo se corta en él (los `hits` siguen sonando), el ambiente continúa bajo la cola (si los
+  efectos se apagan, se repite su segundo más estable de antes del golpe) y el máster acaba con 0,12 s de fundido
+  anticlic en vez de 0,4 s a silencio. En la partitura, `ev('end')` da el mismo momento.
 
 Coste: en volvere, 3 s a q 1 con 2 procesos, 130 s con motor 3 y 133 s con motor 2 (dentro del ruido; la lógica añade
 unos 3-7 ms por fotograma: 21 poses de la primera pasada y una pose por tramo para la exposición).
+Con pausas, subtítulos automáticos y golpe final: 137,6 s con motor 3 y 137,1 s con motor 2 en la misma
+prueba (la elección de alturas y del golpe se hace una vez al cargar, en menos de 1 s; la tabla de planos, solo con
+`--events`).
 
 ## Escribir un guion
 

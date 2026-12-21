@@ -54,7 +54,7 @@ if (!src || !out) { console.error('usage: node scripts/tts.mjs <script.txt> <bui
 fs.mkdirSync(out, { recursive: true });
 
 let LEAD = 0.15;    // seconds before the first word: start talking right away (motor 2: 0.05, or @lead)
-const TAIL = 1.6;   // seconds after the last word (final beat)
+let TAIL = 1.6;     // seconds after the last word (final beat; motor 3: 1.45, or @tail)
 
 // ---------- parse ----------
 const settings = { voice: 'TX3LPaxmHKxFdv7VOQHJ', model: 'eleven_v4', lang: 'es', speed: 1.05, stability: 0.5, style: 0.45 };
@@ -70,6 +70,8 @@ for (const line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
 // @motor: 2 -> the voice starts with the picture and the silences the voice model leaves are tightened (below)
 const MOTOR = Math.max(1, +(settings.motor || 1) || 1);
 if (MOTOR >= 2) LEAD = typeof settings.lead === 'number' ? settings.lead : 0.05;
+// motor 3: the button (the end hit, audio_story.py) lands ~0.1 s after the last word and the picture lives 1-1.5 s after it
+if (MOTOR >= 3) TAIL = typeof settings.tail === 'number' ? settings.tail : 1.45;
 const rawText = body.join(' ');
 let clean = '';      // what is said and captioned
 let ttsText = '';    // what is sent to the voice model (clean + [tags])
@@ -221,6 +223,9 @@ if (MOTOR >= 2 && !DRY && settings.tighten !== 0 && settings.tighten !== 'no') {
 // 0.26, ellipsis 0.40, none 0.07), only inside the longest really silent run of the gap (the word tails and the breaths stay,
 // 40 ms kept on each side) and never between words that already have a {pause}. The head silence goes too (the voice
 // starts with the picture). @tighten: 0 turns it off. They become negative pauses, spliced with 8 ms fades.
+// motor 3: tighter (comma 0.10, colon 0.16, full stop 0.20, ellipsis 0.28, none 0.05), and a gap with an explicit
+// {pause:-x} is trimmed further when what that cut leaves is still above the target (outside the explicit cut). A
+// {pause:+x} is a pause asked for: never touched.
 function tightenCuts() {
   const src = decodeVoice(path.join(out, 'voice.mp3')), fr = 441, nF = Math.floor(src.length / fr), rms = new Float32Array(nF);
   for (let i = 0; i < nF; i++) { let e = 0; for (let k = i * fr; k < (i + 1) * fr; k++) e += src[k] * src[k]; rms[i] = Math.sqrt(e / fr); }
@@ -236,8 +241,10 @@ function tightenCuts() {
     }
     return best && { t0: ti(best[0]), t1: ti(best[1]) };
   };
-  const want = (w) => /(\.\.\.|…)[»"”)]*$/.test(w) ? 0.40 : /[.!?][»"”)]*$/.test(w) ? 0.26 : /[:;—][»"”)]*$/.test(w) ? 0.22 : /,[»"”)]*$/.test(w) ? 0.14 : 0.07;
+  const T = MOTOR >= 3 ? [0.28, 0.20, 0.16, 0.10, 0.05] : [0.40, 0.26, 0.22, 0.14, 0.07];
+  const want = (w) => /(\.\.\.|…)[»"”)]*$/.test(w) ? T[0] : /[.!?][»"”)]*$/.test(w) ? T[1] : /[:;—][»"”)]*$/.test(w) ? T[2] : /,[»"”)]*$/.test(w) ? T[3] : T[4];
   const explicit = cues.filter((c) => c.name === 'pause').map((c) => c.pos), M = 0.04, cuts = [];
+  const asked = pauses.filter((p) => p.k >= 0);   // the script's own {pause} cues (source times: cut, dur)
   const add = (cut, amt, prev) => cuts.push({ name: 'pause', arg: null, pos: -1, k: -1, off: 0, dur: -amt, cut, prevEnd: prev ? prev.end : LEAD, auto: true });
   if (words.length && !explicit.some((p) => p <= words[0].i0)) {
     const r = run(LEAD, words[0].start + 0.02);
@@ -245,14 +252,37 @@ function tightenCuts() {
   }
   for (let i = 0; i + 1 < words.length; i++) {
     const a = words[i], b = words[i + 1];
-    if (explicit.some((p) => p >= a.i1 && p <= b.i0) || b.start - a.end < want(a.text) + 0.06) continue;
+    if (explicit.some((p) => p >= a.i1 && p <= b.i0)) {
+      if (MOTOR >= 3) trimAfterExplicit(a, b);
+      continue;
+    }
+    if (b.start - a.end < want(a.text) + 0.06) continue;
     const r = run(a.end - 0.05, b.start + 0.05);
     if (!r) continue;
     const t0 = r.t0 + M, t1 = r.t1 - M, amt = Math.min(r.t1 - r.t0 - want(a.text), t1 - t0);
     if (amt >= 0.05) add(t0 + (t1 - t0 - amt) / 2, amt, a);
   }
+  // motor 3: a gap whose {pause:-x} leaves more quiet than the target loses the rest of it, in the longer quiet stretch
+  // on either side of the explicit cut (never across it); any {pause:+x} in the gap keeps the whole gap as written
+  function trimAfterExplicit(a, b) {
+    const mine = asked.filter((p) => p.pos >= a.i1 && p.pos <= b.i0);
+    if (!mine.length || mine.some((p) => p.dur > 0)) return;
+    const r = run(a.end - 0.05, b.start + 0.05);
+    if (!r) return;
+    let quiet = r.t1 - r.t0, pieces = [[r.t0, r.t1]];
+    for (const p of mine) {
+      const x0 = p.cut, x1 = p.cut - p.dur, nxt = [];
+      quiet -= Math.max(0, Math.min(r.t1, x1) - Math.max(r.t0, x0));
+      for (const [u, v] of pieces) { if (x0 > u) nxt.push([u, Math.min(v, x0)]); if (x1 < v) nxt.push([Math.max(u, x1), v]); }
+      pieces = nxt.filter(([u, v]) => v - u > 1e-3);
+    }
+    const best = pieces.sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+    if (!best) return;
+    const t0 = best[0] + M, t1 = best[1] - M, amt = Math.min(quiet - want(a.text), t1 - t0);
+    if (amt >= 0.05) add(t0 + (t1 - t0 - amt) / 2, amt, a);
+  }
   const tot = cuts.reduce((x, c) => x - c.dur, 0);
-  console.log(`tts: motor 2, lead ${LEAD}s, ${cuts.length} silences tightened (-${tot.toFixed(2)} s)`);
+  console.log(`tts: motor ${Math.min(MOTOR, 3)}, lead ${LEAD}s, ${cuts.length} silences tightened (-${tot.toFixed(2)} s)`);
   return cuts;
 }
 const shift = (t) => t + pauses.reduce((acc, p) => acc + (t >= p.cut ? p.dur : 0), 0);

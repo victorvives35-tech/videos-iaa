@@ -13033,6 +13033,43 @@ SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monali
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
+
+
+def end_button():
+    """motor 3: the end (@button: 0 turns it off). On the story's c.mark('end', t) (events.json), else 0.1 s after the
+    last word (engine/story.js puts the picture's punch-in on the same time), the music resolves on a hit: a stinger,
+    unless the score already has an accent from 0.12 s before to 0.26 s after it (that one is kept and used); the music
+    bed stops under it (the hits ring out, no fade to silence) and the ambience goes on under the picture's tail: when the
+    effects have died 0.4 s after the hit, the steadiest 1.2 s of them before it is looped to the last frame"""
+    t_b = ev("end", default=words[-1]["end"] + 0.1) if words else DUR - 1.2
+    blk = int(0.01 * SR)
+    nb = N // blk
+    rms = lambda x: np.sqrt(np.mean(x[: nb * blk].reshape(nb, blk) ** 2, axis=1))
+    r = rms(music * 0.22 + hits * 0.2)
+    ref = np.percentile(r[r > 1e-6], 90) if np.any(r > 1e-6) else 1.0
+    hit = None
+    for i in range(max(9, int((t_b - 0.12) * 100)), min(nb - 4, int((t_b + 0.26) * 100))):
+        if r[i:i + 4].mean() > 0.3 * ref and r[i:i + 4].mean() > 2.0 * r[i - 8:i - 1].mean():   # +6 dB, a loud one
+            hit = i / 100
+            break
+    if hit is None:
+        stinger(hits, t_b, "hit", 0.9, key=("button", STORY))
+        hit = t_b
+    drop(music, hit + 0.03, DUR + 1, 1.0, fin=0.08, fout=0.1)
+    e = rms(sfx)
+    a, b = int(max(0, hit - 5) * 100), int((hit - 0.3) * 100)
+    tail = e[int((hit + 0.4) * 100):int(DUR * 100)]
+    lvl = np.percentile(e[a:b], 20) if b - a > 150 else 0.0
+    if lvl > 1e-4 and len(tail) and np.median(tail) < 0.5 * lvl:
+        w = 120
+        best = min(range(a, b - w, 5), key=lambda i: e[i:i + w].max() / (e[i:i + w].mean() + 1e-9) + (0 if e[i:i + w].mean() > 0.5 * lvl else 1e3))
+        bed_loop(sfx, sfx[best * blk:(best + w) * blk].copy(), hit, DUR + 0.3, 1.0, xfade=0.3, key=("tail", STORY))
+        print(f"audio: motor 3, the ambience goes on under the tail (from {best / 100:.2f} s)")
+    print(f"audio: motor 3, the end hit at {hit:.2f} s" + (" (the score's own)" if hit != t_b else " (stinger)"))
+
+
+if MOTOR >= 3 and str(tl["settings"].get("button", "")) not in ("0", "no"):
+    end_button()
 if _PLOG is not None:
     json.dump({"placements": len(_PLOG), "exact_repeats": len(_PLOG) - len({(p[1], p[2]) for p in _PLOG}),
                "log": _PLOG}, open(f"{build}/places.json", "w"))
@@ -13198,7 +13235,7 @@ if os.environ.get("STEMS"):  # debugging: the buses at their final mix levels (m
     extra = {k: v for k, v in (("side_bed", s_bed), ("side_sfx", s_fx)) if np.any(v)}
     np.savez(f"{build}/buses.npz", bed=bed, sfx=fx, voice=voice, **extra)
 end_i = int(DUR * SR)
-fade_n = int(0.4 * SR)
+fade_n = int((0.12 if MOTOR >= 3 else 0.4) * SR)   # motor 3: the ambience runs to the last frame (no fade to silence)
 fade = np.ones(end_i)
 fade[end_i - fade_n:] = np.linspace(1, 0, fade_n)
 mix, side = mix[:end_i] * fade, side[:end_i] * fade
