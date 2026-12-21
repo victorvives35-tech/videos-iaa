@@ -18,3 +18,4 @@ Poly Haven hdri empty_warehouse_01 | CC0 | https://polyhaven.com/a/empty_warehou
 Poly Haven texture large_floor_tiles_02 | CC0 | https://polyhaven.com/a/large_floor_tiles_02
 Poly Haven texture large_square_pattern_01 | CC0 | https://polyhaven.com/a/large_square_pattern_01
 Poly Haven texture factory_wall | CC0 | https://polyhaven.com/a/factory_wall
+Quaternius Animated Men Pack + Animated Women Pack (8 people, 12 clips each) | CC0 | https://quaternius.com (GLB repack: huggingface.co/datasets/codepawl/quaternius-glb, engine tier) -> assets/people/
