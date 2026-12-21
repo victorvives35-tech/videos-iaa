@@ -1,0 +1,139 @@
+{
+"id": "6.8",
+"hash": "c22ef38c0def",
+"text": "Sports stay human, by the way. Nobody wants to watch two flawless robots play flawless tennis forever. That match started six years ago. It's still deuce.",
+"duration": 10.96,
+"ctx": true,
+"words": [
+{
+"w": "Sports",
+"s": 0.0,
+"e": 0.4
+},
+{
+"w": "stay",
+"s": 0.48,
+"e": 0.72
+},
+{
+"w": "human,",
+"s": 0.8,
+"e": 1.2
+},
+{
+"w": "by",
+"s": 1.28,
+"e": 1.36
+},
+{
+"w": "the",
+"s": 1.4,
+"e": 1.44
+},
+{
+"w": "way.",
+"s": 1.56,
+"e": 2.24
+},
+{
+"w": "Nobody",
+"s": 2.32,
+"e": 2.56
+},
+{
+"w": "wants",
+"s": 2.613,
+"e": 2.72
+},
+{
+"w": "to",
+"s": 2.8,
+"e": 2.88
+},
+{
+"w": "watch",
+"s": 3.04,
+"e": 3.2
+},
+{
+"w": "two",
+"s": 3.28,
+"e": 3.52
+},
+{
+"w": "flawless",
+"s": 3.6,
+"e": 4.08
+},
+{
+"w": "robots",
+"s": 4.16,
+"e": 4.64
+},
+{
+"w": "play",
+"s": 4.72,
+"e": 4.96
+},
+{
+"w": "flawless",
+"s": 5.04,
+"e": 5.52
+},
+{
+"w": "tennis",
+"s": 5.6,
+"e": 5.92
+},
+{
+"w": "forever.",
+"s": 6.08,
+"e": 7.0
+},
+{
+"w": "That",
+"s": 7.04,
+"e": 7.12
+},
+{
+"w": "match",
+"s": 7.24,
+"e": 7.36
+},
+{
+"w": "started",
+"s": 7.44,
+"e": 7.84
+},
+{
+"w": "six",
+"s": 7.96,
+"e": 8.08
+},
+{
+"w": "years",
+"s": 8.16,
+"e": 8.4
+},
+{
+"w": "ago.",
+"s": 8.48,
+"e": 9.147
+},
+{
+"w": "It's",
+"s": 9.173,
+"e": 9.36
+},
+{
+"w": "still",
+"s": 9.44,
+"e": 9.76
+},
+{
+"w": "deuce.",
+"s": 9.84,
+"e": 10.96
+}
+]
+}

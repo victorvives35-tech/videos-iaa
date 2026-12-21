@@ -1,0 +1,149 @@
+{
+"id": "4.6",
+"hash": "ac1b4a636ae8",
+"text": "Then one day, the AI quietly cancels Mondays. Turns out Mondays were inefficient. Everyone cheers! And almost nobody stops to ask the obvious question: wait... who approved that?",
+"duration": 13.68,
+"ctx": true,
+"words": [
+{
+"w": "Then",
+"s": 0.0,
+"e": 0.24
+},
+{
+"w": "one",
+"s": 0.32,
+"e": 0.48
+},
+{
+"w": "day,",
+"s": 0.72,
+"e": 1.0
+},
+{
+"w": "the",
+"s": 1.04,
+"e": 1.2
+},
+{
+"w": "AI",
+"s": 1.28,
+"e": 1.6
+},
+{
+"w": "quietly",
+"s": 1.68,
+"e": 2.24
+},
+{
+"w": "cancels",
+"s": 2.32,
+"e": 2.8
+},
+{
+"w": "Mondays.",
+"s": 2.88,
+"e": 3.96
+},
+{
+"w": "Turns",
+"s": 4.0,
+"e": 4.2
+},
+{
+"w": "out",
+"s": 4.24,
+"e": 4.4
+},
+{
+"w": "Mondays",
+"s": 4.44,
+"e": 4.8
+},
+{
+"w": "were",
+"s": 4.92,
+"e": 5.04
+},
+{
+"w": "inefficient.",
+"s": 5.12,
+"e": 6.36
+},
+{
+"w": "Everyone",
+"s": 6.4,
+"e": 6.88
+},
+{
+"w": "cheers!",
+"s": 6.96,
+"e": 7.96
+},
+{
+"w": "And",
+"s": 8.0,
+"e": 8.08
+},
+{
+"w": "almost",
+"s": 8.28,
+"e": 8.48
+},
+{
+"w": "nobody",
+"s": 8.56,
+"e": 8.96
+},
+{
+"w": "stops",
+"s": 9.04,
+"e": 9.28
+},
+{
+"w": "to",
+"s": 9.32,
+"e": 9.36
+},
+{
+"w": "ask",
+"s": 9.44,
+"e": 9.6
+},
+{
+"w": "the",
+"s": 9.68,
+"e": 9.84
+},
+{
+"w": "obvious",
+"s": 9.92,
+"e": 10.32
+},
+{
+"w": "question:",
+"s": 10.84,
+"e": 11.4
+},
+{
+"w": "wait...",
+"s": 11.44,
+"e": 12.2
+},
+{
+"w": "who",
+"s": 12.24,
+"e": 12.4
+},
+{
+"w": "approved",
+"s": 12.64,
+"e": 12.88
+},
+{
+"w": "that?",
+"s": 12.96,
+"e": 13.68
+}
+]
+}

@@ -1,0 +1,204 @@
+{
+"id": "2.3",
+"hash": "e7ae8bf1f124",
+"text": "It works. So you press it again. And again. Your taxes. Your calendar. Cancelling your gym membership, which, until now, was basically impossible. A birthday message for your aunt that is, honestly, more heartfelt than anything you've ever written.",
+"duration": 16.8,
+"ctx": true,
+"words": [
+{
+"w": "It",
+"s": 0.0,
+"e": 0.08
+},
+{
+"w": "works.",
+"s": 0.24,
+"e": 1.12
+},
+{
+"w": "So",
+"s": 1.2,
+"e": 1.28
+},
+{
+"w": "you",
+"s": 1.36,
+"e": 1.44
+},
+{
+"w": "press",
+"s": 1.56,
+"e": 1.68
+},
+{
+"w": "it",
+"s": 1.72,
+"e": 1.76
+},
+{
+"w": "again.",
+"s": 1.84,
+"e": 2.68
+},
+{
+"w": "And",
+"s": 2.72,
+"e": 2.88
+},
+{
+"w": "again.",
+"s": 3.04,
+"e": 3.973
+},
+{
+"w": "Your",
+"s": 4.027,
+"e": 4.08
+},
+{
+"w": "taxes.",
+"s": 4.16,
+"e": 5.093
+},
+{
+"w": "Your",
+"s": 5.147,
+"e": 5.2
+},
+{
+"w": "calendar.",
+"s": 5.28,
+"e": 6.28
+},
+{
+"w": "Cancelling",
+"s": 6.32,
+"e": 6.72
+},
+{
+"w": "your",
+"s": 6.84,
+"e": 6.96
+},
+{
+"w": "gym",
+"s": 7.0,
+"e": 7.12
+},
+{
+"w": "membership,",
+"s": 7.2,
+"e": 7.72
+},
+{
+"w": "which,",
+"s": 7.76,
+"e": 8.293
+},
+{
+"w": "until",
+"s": 8.427,
+"e": 8.56
+},
+{
+"w": "now,",
+"s": 8.8,
+"e": 9.147
+},
+{
+"w": "was",
+"s": 9.253,
+"e": 9.36
+},
+{
+"w": "basically",
+"s": 9.48,
+"e": 9.84
+},
+{
+"w": "impossible.",
+"s": 9.92,
+"e": 11.0
+},
+{
+"w": "A",
+"s": 11.04,
+"e": 11.12
+},
+{
+"w": "birthday",
+"s": 11.28,
+"e": 11.44
+},
+{
+"w": "message",
+"s": 11.52,
+"e": 11.84
+},
+{
+"w": "for",
+"s": 11.92,
+"e": 12.0
+},
+{
+"w": "your",
+"s": 12.08,
+"e": 12.16
+},
+{
+"w": "aunt",
+"s": 12.24,
+"e": 12.48
+},
+{
+"w": "that",
+"s": 12.52,
+"e": 12.56
+},
+{
+"w": "is,",
+"s": 12.64,
+"e": 13.08
+},
+{
+"w": "honestly,",
+"s": 13.12,
+"e": 13.92
+},
+{
+"w": "more",
+"s": 14.0,
+"e": 14.08
+},
+{
+"w": "heartfelt",
+"s": 14.16,
+"e": 14.56
+},
+{
+"w": "than",
+"s": 14.64,
+"e": 14.88
+},
+{
+"w": "anything",
+"s": 14.96,
+"e": 15.28
+},
+{
+"w": "you've",
+"s": 15.32,
+"e": 15.6
+},
+{
+"w": "ever",
+"s": 15.68,
+"e": 15.92
+},
+{
+"w": "written.",
+"s": 16.32,
+"e": 16.8
+}
+]
+}

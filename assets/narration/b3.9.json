@@ -1,0 +1,209 @@
+{
+"id": "3.9",
+"hash": "f84488671b24",
+"text": "And your daily routine? Optimized. Your calendar fits together like a perfect game of Tetris. Dinner shows up before you knew you were hungry. Your assistant knows you'll want pizza on Thursday... and has already scheduled the regret for Friday.",
+"duration": 14.8,
+"ctx": true,
+"words": [
+{
+"w": "And",
+"s": 0.0,
+"e": 0.16
+},
+{
+"w": "your",
+"s": 0.24,
+"e": 0.32
+},
+{
+"w": "daily",
+"s": 0.48,
+"e": 0.64
+},
+{
+"w": "routine?",
+"s": 1.16,
+"e": 1.72
+},
+{
+"w": "Optimized.",
+"s": 1.76,
+"e": 3.0
+},
+{
+"w": "Your",
+"s": 3.04,
+"e": 3.12
+},
+{
+"w": "calendar",
+"s": 3.2,
+"e": 3.6
+},
+{
+"w": "fits",
+"s": 3.68,
+"e": 3.84
+},
+{
+"w": "together",
+"s": 3.92,
+"e": 4.24
+},
+{
+"w": "like",
+"s": 4.32,
+"e": 4.4
+},
+{
+"w": "a",
+"s": 4.64,
+"e": 4.773
+},
+{
+"w": "perfect",
+"s": 4.907,
+"e": 5.04
+},
+{
+"w": "game",
+"s": 5.12,
+"e": 5.28
+},
+{
+"w": "of",
+"s": 5.36,
+"e": 5.44
+},
+{
+"w": "Tetris.",
+"s": 5.52,
+"e": 6.52
+},
+{
+"w": "Dinner",
+"s": 6.56,
+"e": 6.8
+},
+{
+"w": "shows",
+"s": 6.92,
+"e": 7.04
+},
+{
+"w": "up",
+"s": 7.12,
+"e": 7.2
+},
+{
+"w": "before",
+"s": 7.36,
+"e": 7.52
+},
+{
+"w": "you",
+"s": 7.6,
+"e": 7.68
+},
+{
+"w": "knew",
+"s": 7.76,
+"e": 7.92
+},
+{
+"w": "you",
+"s": 7.96,
+"e": 8.0
+},
+{
+"w": "were",
+"s": 8.08,
+"e": 8.16
+},
+{
+"w": "hungry.",
+"s": 8.28,
+"e": 9.0
+},
+{
+"w": "Your",
+"s": 9.04,
+"e": 9.12
+},
+{
+"w": "assistant",
+"s": 9.2,
+"e": 9.68
+},
+{
+"w": "knows",
+"s": 9.8,
+"e": 9.947
+},
+{
+"w": "you'll",
+"s": 9.973,
+"e": 10.08
+},
+{
+"w": "want",
+"s": 10.2,
+"e": 10.32
+},
+{
+"w": "pizza",
+"s": 10.52,
+"e": 10.72
+},
+{
+"w": "on",
+"s": 10.8,
+"e": 10.88
+},
+{
+"w": "Thursday...",
+"s": 10.96,
+"e": 11.88
+},
+{
+"w": "and",
+"s": 11.92,
+"e": 12.16
+},
+{
+"w": "has",
+"s": 12.24,
+"e": 12.32
+},
+{
+"w": "already",
+"s": 12.48,
+"e": 12.64
+},
+{
+"w": "scheduled",
+"s": 12.72,
+"e": 13.04
+},
+{
+"w": "the",
+"s": 13.08,
+"e": 13.12
+},
+{
+"w": "regret",
+"s": 13.24,
+"e": 13.6
+},
+{
+"w": "for",
+"s": 13.68,
+"e": 13.84
+},
+{
+"w": "Friday.",
+"s": 14.28,
+"e": 14.8
+}
+]
+}

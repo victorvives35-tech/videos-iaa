@@ -1,0 +1,229 @@
+{
+"id": "3.7",
+"hash": "84e54378e825",
+"text": "Meanwhile, starting a company gets ridiculously easy. A twelve-year-old with a lemonade stand and ten thousand AI workers can run a global beverage empire from a treehouse. Prices drop. Deliveries take nine minutes. Customer service becomes... pleasant. Which is honestly the most unsettling part.",
+"duration": 20.16,
+"ctx": true,
+"words": [
+{
+"w": "Meanwhile,",
+"s": 0.0,
+"e": 0.8
+},
+{
+"w": "starting",
+"s": 0.96,
+"e": 1.12
+},
+{
+"w": "a",
+"s": 1.2,
+"e": 1.28
+},
+{
+"w": "company",
+"s": 1.48,
+"e": 1.68
+},
+{
+"w": "gets",
+"s": 1.76,
+"e": 2.0
+},
+{
+"w": "ridiculously",
+"s": 2.2,
+"e": 2.96
+},
+{
+"w": "easy.",
+"s": 3.04,
+"e": 3.92
+},
+{
+"w": "A",
+"s": 4.0,
+"e": 4.08
+},
+{
+"w": "twelve-year-old",
+"s": 4.16,
+"e": 4.72
+},
+{
+"w": "with",
+"s": 4.8,
+"e": 4.88
+},
+{
+"w": "a",
+"s": 4.92,
+"e": 4.96
+},
+{
+"w": "lemonade",
+"s": 5.04,
+"e": 5.44
+},
+{
+"w": "stand",
+"s": 5.52,
+"e": 5.84
+},
+{
+"w": "and",
+"s": 5.96,
+"e": 6.08
+},
+{
+"w": "ten",
+"s": 6.16,
+"e": 6.4
+},
+{
+"w": "thousand",
+"s": 6.48,
+"e": 6.88
+},
+{
+"w": "AI",
+"s": 6.96,
+"e": 7.2
+},
+{
+"w": "workers",
+"s": 7.56,
+"e": 7.92
+},
+{
+"w": "can",
+"s": 8.0,
+"e": 8.08
+},
+{
+"w": "run",
+"s": 8.12,
+"e": 8.16
+},
+{
+"w": "a",
+"s": 8.24,
+"e": 8.32
+},
+{
+"w": "global",
+"s": 8.4,
+"e": 8.8
+},
+{
+"w": "beverage",
+"s": 8.88,
+"e": 9.2
+},
+{
+"w": "empire",
+"s": 9.32,
+"e": 9.68
+},
+{
+"w": "from",
+"s": 9.72,
+"e": 9.76
+},
+{
+"w": "a",
+"s": 9.92,
+"e": 10.0
+},
+{
+"w": "treehouse.",
+"s": 10.08,
+"e": 11.08
+},
+{
+"w": "Prices",
+"s": 11.12,
+"e": 11.6
+},
+{
+"w": "drop.",
+"s": 11.68,
+"e": 12.44
+},
+{
+"w": "Deliveries",
+"s": 12.48,
+"e": 12.96
+},
+{
+"w": "take",
+"s": 13.12,
+"e": 13.28
+},
+{
+"w": "nine",
+"s": 13.44,
+"e": 13.6
+},
+{
+"w": "minutes.",
+"s": 14.0,
+"e": 14.44
+},
+{
+"w": "Customer",
+"s": 14.48,
+"e": 14.88
+},
+{
+"w": "service",
+"s": 15.04,
+"e": 15.2
+},
+{
+"w": "becomes...",
+"s": 15.32,
+"e": 16.12
+},
+{
+"w": "pleasant.",
+"s": 16.16,
+"e": 17.16
+},
+{
+"w": "Which",
+"s": 17.2,
+"e": 17.28
+},
+{
+"w": "is",
+"s": 17.36,
+"e": 17.6
+},
+{
+"w": "honestly",
+"s": 17.68,
+"e": 18.08
+},
+{
+"w": "the",
+"s": 18.16,
+"e": 18.24
+},
+{
+"w": "most",
+"s": 18.4,
+"e": 18.56
+},
+{
+"w": "unsettling",
+"s": 18.64,
+"e": 19.28
+},
+{
+"w": "part.",
+"s": 19.68,
+"e": 20.16
+}
+]
+}

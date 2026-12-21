@@ -1,0 +1,174 @@
+{
+"id": "5.3",
+"hash": "5e8d8d1876de",
+"text": "Everyone else splits into roughly three groups. Group one: the Loungers. They've been on vacation since this whole thing started. One guy hasn't left his hammock since March. He's fine. He's being rotated.",
+"duration": 13.76,
+"ctx": true,
+"words": [
+{
+"w": "Everyone",
+"s": 0.0,
+"e": 0.32
+},
+{
+"w": "else",
+"s": 0.4,
+"e": 0.64
+},
+{
+"w": "splits",
+"s": 0.8,
+"e": 1.12
+},
+{
+"w": "into",
+"s": 1.24,
+"e": 1.36
+},
+{
+"w": "roughly",
+"s": 1.48,
+"e": 1.84
+},
+{
+"w": "three",
+"s": 1.96,
+"e": 2.08
+},
+{
+"w": "groups.",
+"s": 2.16,
+"e": 3.16
+},
+{
+"w": "Group",
+"s": 3.2,
+"e": 3.44
+},
+{
+"w": "one:",
+"s": 3.52,
+"e": 4.2
+},
+{
+"w": "the",
+"s": 4.24,
+"e": 4.4
+},
+{
+"w": "Loungers.",
+"s": 4.52,
+"e": 5.707
+},
+{
+"w": "They've",
+"s": 5.733,
+"e": 5.84
+},
+{
+"w": "been",
+"s": 5.88,
+"e": 5.92
+},
+{
+"w": "on",
+"s": 6.0,
+"e": 6.08
+},
+{
+"w": "vacation",
+"s": 6.2,
+"e": 6.64
+},
+{
+"w": "since",
+"s": 6.76,
+"e": 6.88
+},
+{
+"w": "this",
+"s": 7.0,
+"e": 7.12
+},
+{
+"w": "whole",
+"s": 7.2,
+"e": 7.44
+},
+{
+"w": "thing",
+"s": 7.56,
+"e": 7.68
+},
+{
+"w": "started.",
+"s": 7.76,
+"e": 8.76
+},
+{
+"w": "One",
+"s": 8.8,
+"e": 8.96
+},
+{
+"w": "guy",
+"s": 9.0,
+"e": 9.12
+},
+{
+"w": "hasn't",
+"s": 9.2,
+"e": 9.44
+},
+{
+"w": "left",
+"s": 9.52,
+"e": 9.6
+},
+{
+"w": "his",
+"s": 9.68,
+"e": 9.76
+},
+{
+"w": "hammock",
+"s": 9.84,
+"e": 10.16
+},
+{
+"w": "since",
+"s": 10.32,
+"e": 10.48
+},
+{
+"w": "March.",
+"s": 10.92,
+"e": 11.4
+},
+{
+"w": "He's",
+"s": 11.44,
+"e": 11.6
+},
+{
+"w": "fine.",
+"s": 11.68,
+"e": 12.347
+},
+{
+"w": "He's",
+"s": 12.373,
+"e": 12.48
+},
+{
+"w": "being",
+"s": 12.6,
+"e": 12.72
+},
+{
+"w": "rotated.",
+"s": 12.84,
+"e": 13.76
+}
+]
+}

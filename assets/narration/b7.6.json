@@ -1,0 +1,129 @@
+{
+"id": "7.6",
+"hash": "9a8b0c1f096a",
+"text": "Three: the Partnership. The machines do the heavy lifting, and humans still choose where we're going. Not because we're smarter. Because it's our trip.",
+"duration": 10.08,
+"ctx": true,
+"words": [
+{
+"w": "Three:",
+"s": 0.0,
+"e": 0.88
+},
+{
+"w": "the",
+"s": 0.96,
+"e": 1.04
+},
+{
+"w": "Partnership.",
+"s": 1.12,
+"e": 2.32
+},
+{
+"w": "The",
+"s": 2.36,
+"e": 2.4
+},
+{
+"w": "machines",
+"s": 2.52,
+"e": 2.88
+},
+{
+"w": "do",
+"s": 2.96,
+"e": 3.04
+},
+{
+"w": "the",
+"s": 3.12,
+"e": 3.2
+},
+{
+"w": "heavy",
+"s": 3.32,
+"e": 3.44
+},
+{
+"w": "lifting,",
+"s": 3.52,
+"e": 4.2
+},
+{
+"w": "and",
+"s": 4.24,
+"e": 4.4
+},
+{
+"w": "humans",
+"s": 4.52,
+"e": 4.88
+},
+{
+"w": "still",
+"s": 5.04,
+"e": 5.28
+},
+{
+"w": "choose",
+"s": 5.36,
+"e": 5.6
+},
+{
+"w": "where",
+"s": 5.68,
+"e": 5.76
+},
+{
+"w": "we're",
+"s": 5.84,
+"e": 5.92
+},
+{
+"w": "going.",
+"s": 6.0,
+"e": 6.84
+},
+{
+"w": "Not",
+"s": 6.88,
+"e": 7.04
+},
+{
+"w": "because",
+"s": 7.16,
+"e": 7.28
+},
+{
+"w": "we're",
+"s": 7.32,
+"e": 7.44
+},
+{
+"w": "smarter.",
+"s": 7.52,
+"e": 8.28
+},
+{
+"w": "Because",
+"s": 8.32,
+"e": 8.56
+},
+{
+"w": "it's",
+"s": 8.6,
+"e": 8.8
+},
+{
+"w": "our",
+"s": 8.88,
+"e": 9.12
+},
+{
+"w": "trip.",
+"s": 9.2,
+"e": 10.08
+}
+]
+}

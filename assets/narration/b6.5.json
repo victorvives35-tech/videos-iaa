@@ -1,0 +1,199 @@
+{
+"id": "6.5",
+"hash": "b847b6a92ac0",
+"text": "A little reality here. AI really is helping scientists today, with things like predicting the shapes of proteins, a job that used to take years. Curing everything by Wednesday, and Moon hotels? That's our story getting carried away.",
+"duration": 16.16,
+"ctx": true,
+"words": [
+{
+"w": "A",
+"s": 0.0,
+"e": 0.08
+},
+{
+"w": "little",
+"s": 0.16,
+"e": 0.32
+},
+{
+"w": "reality",
+"s": 0.4,
+"e": 0.96
+},
+{
+"w": "here.",
+"s": 1.04,
+"e": 2.0
+},
+{
+"w": "AI",
+"s": 2.08,
+"e": 2.4
+},
+{
+"w": "really",
+"s": 2.56,
+"e": 2.88
+},
+{
+"w": "is",
+"s": 3.04,
+"e": 3.28
+},
+{
+"w": "helping",
+"s": 3.4,
+"e": 3.68
+},
+{
+"w": "scientists",
+"s": 3.84,
+"e": 4.24
+},
+{
+"w": "today,",
+"s": 4.4,
+"e": 4.96
+},
+{
+"w": "with",
+"s": 5.04,
+"e": 5.12
+},
+{
+"w": "things",
+"s": 5.2,
+"e": 5.36
+},
+{
+"w": "like",
+"s": 5.44,
+"e": 5.6
+},
+{
+"w": "predicting",
+"s": 5.76,
+"e": 6.0
+},
+{
+"w": "the",
+"s": 6.08,
+"e": 6.16
+},
+{
+"w": "shapes",
+"s": 6.28,
+"e": 6.4
+},
+{
+"w": "of",
+"s": 6.48,
+"e": 6.64
+},
+{
+"w": "proteins,",
+"s": 6.76,
+"e": 7.68
+},
+{
+"w": "a",
+"s": 7.76,
+"e": 7.8
+},
+{
+"w": "job",
+"s": 7.84,
+"e": 8.08
+},
+{
+"w": "that",
+"s": 8.2,
+"e": 8.32
+},
+{
+"w": "used",
+"s": 8.4,
+"e": 8.56
+},
+{
+"w": "to",
+"s": 8.64,
+"e": 8.72
+},
+{
+"w": "take",
+"s": 8.88,
+"e": 9.04
+},
+{
+"w": "years.",
+"s": 9.12,
+"e": 10.2
+},
+{
+"w": "Curing",
+"s": 10.24,
+"e": 10.56
+},
+{
+"w": "everything",
+"s": 10.76,
+"e": 10.96
+},
+{
+"w": "by",
+"s": 11.04,
+"e": 11.12
+},
+{
+"w": "Wednesday,",
+"s": 11.2,
+"e": 12.24
+},
+{
+"w": "and",
+"s": 12.32,
+"e": 12.4
+},
+{
+"w": "Moon",
+"s": 12.52,
+"e": 12.64
+},
+{
+"w": "hotels?",
+"s": 12.76,
+"e": 13.72
+},
+{
+"w": "That's",
+"s": 13.76,
+"e": 13.92
+},
+{
+"w": "our",
+"s": 14.0,
+"e": 14.08
+},
+{
+"w": "story",
+"s": 14.16,
+"e": 14.48
+},
+{
+"w": "getting",
+"s": 14.6,
+"e": 14.72
+},
+{
+"w": "carried",
+"s": 14.8,
+"e": 14.96
+},
+{
+"w": "away.",
+"s": 15.04,
+"e": 16.16
+}
+]
+}

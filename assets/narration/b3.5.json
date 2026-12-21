@@ -1,0 +1,109 @@
+{
+"id": "3.5",
+"hash": "ad8cdbde545e",
+"text": "New job titles appear. Like \"AI Supervisor,\" which means watching the AI work... and nodding thoughtfully. It pays surprisingly well.",
+"duration": 10.48,
+"ctx": true,
+"words": [
+{
+"w": "New",
+"s": 0.0,
+"e": 0.24
+},
+{
+"w": "job",
+"s": 0.32,
+"e": 0.56
+},
+{
+"w": "titles",
+"s": 0.64,
+"e": 0.96
+},
+{
+"w": "appear.",
+"s": 1.2,
+"e": 1.84
+},
+{
+"w": "Like",
+"s": 2.08,
+"e": 2.32
+},
+{
+"w": "\"AI",
+"s": 2.44,
+"e": 2.8
+},
+{
+"w": "Supervisor,\"",
+"s": 2.96,
+"e": 4.12
+},
+{
+"w": "which",
+"s": 4.16,
+"e": 4.32
+},
+{
+"w": "means",
+"s": 4.52,
+"e": 4.72
+},
+{
+"w": "watching",
+"s": 4.88,
+"e": 5.2
+},
+{
+"w": "the",
+"s": 5.28,
+"e": 5.36
+},
+{
+"w": "AI",
+"s": 5.52,
+"e": 5.8
+},
+{
+"w": "work...",
+"s": 5.84,
+"e": 6.6
+},
+{
+"w": "and",
+"s": 6.64,
+"e": 6.88
+},
+{
+"w": "nodding",
+"s": 6.96,
+"e": 7.36
+},
+{
+"w": "thoughtfully.",
+"s": 7.48,
+"e": 8.453
+},
+{
+"w": "It",
+"s": 8.507,
+"e": 8.56
+},
+{
+"w": "pays",
+"s": 8.6,
+"e": 8.8
+},
+{
+"w": "surprisingly",
+"s": 8.88,
+"e": 9.52
+},
+{
+"w": "well.",
+"s": 9.6,
+"e": 10.48
+}
+]
+}

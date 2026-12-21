@@ -1,0 +1,239 @@
+{
+"id": "6.3",
+"hash": "56f2c3d569f0",
+"text": "Science has gone completely off the rails. In a good way. Discoveries drop daily, like weather reports. Diseases your grandparents feared get cured on a Wednesday afternoon. Research papers are written by AI, checked by AI, and summarized for humans in three words: \"Good news. Again.\"",
+"duration": 19.92,
+"ctx": true,
+"words": [
+{
+"w": "Science",
+"s": 0.0,
+"e": 0.48
+},
+{
+"w": "has",
+"s": 0.56,
+"e": 0.64
+},
+{
+"w": "gone",
+"s": 0.76,
+"e": 0.88
+},
+{
+"w": "completely",
+"s": 0.96,
+"e": 1.68
+},
+{
+"w": "off",
+"s": 1.8,
+"e": 1.92
+},
+{
+"w": "the",
+"s": 1.96,
+"e": 2.0
+},
+{
+"w": "rails.",
+"s": 2.08,
+"e": 2.96
+},
+{
+"w": "In",
+"s": 3.0,
+"e": 3.04
+},
+{
+"w": "a",
+"s": 3.12,
+"e": 3.16
+},
+{
+"w": "good",
+"s": 3.2,
+"e": 3.28
+},
+{
+"w": "way.",
+"s": 3.36,
+"e": 4.08
+},
+{
+"w": "Discoveries",
+"s": 4.32,
+"e": 4.8
+},
+{
+"w": "drop",
+"s": 4.96,
+"e": 5.12
+},
+{
+"w": "daily,",
+"s": 5.44,
+"e": 5.8
+},
+{
+"w": "like",
+"s": 5.84,
+"e": 6.0
+},
+{
+"w": "weather",
+"s": 6.12,
+"e": 6.24
+},
+{
+"w": "reports.",
+"s": 6.32,
+"e": 7.387
+},
+{
+"w": "Diseases",
+"s": 7.413,
+"e": 7.84
+},
+{
+"w": "your",
+"s": 7.92,
+"e": 8.08
+},
+{
+"w": "grandparents",
+"s": 8.24,
+"e": 8.64
+},
+{
+"w": "feared",
+"s": 8.72,
+"e": 9.2
+},
+{
+"w": "get",
+"s": 9.28,
+"e": 9.44
+},
+{
+"w": "cured",
+"s": 9.52,
+"e": 9.76
+},
+{
+"w": "on",
+"s": 9.8,
+"e": 9.84
+},
+{
+"w": "a",
+"s": 9.92,
+"e": 10.08
+},
+{
+"w": "Wednesday",
+"s": 10.28,
+"e": 10.48
+},
+{
+"w": "afternoon.",
+"s": 10.56,
+"e": 11.8
+},
+{
+"w": "Research",
+"s": 11.84,
+"e": 12.16
+},
+{
+"w": "papers",
+"s": 12.24,
+"e": 12.56
+},
+{
+"w": "are",
+"s": 12.64,
+"e": 12.72
+},
+{
+"w": "written",
+"s": 12.84,
+"e": 12.96
+},
+{
+"w": "by",
+"s": 13.04,
+"e": 13.2
+},
+{
+"w": "AI,",
+"s": 13.28,
+"e": 13.96
+},
+{
+"w": "checked",
+"s": 14.0,
+"e": 14.24
+},
+{
+"w": "by",
+"s": 14.32,
+"e": 14.48
+},
+{
+"w": "AI,",
+"s": 14.56,
+"e": 15.24
+},
+{
+"w": "and",
+"s": 15.28,
+"e": 15.44
+},
+{
+"w": "summarized",
+"s": 15.52,
+"e": 15.92
+},
+{
+"w": "for",
+"s": 16.0,
+"e": 16.08
+},
+{
+"w": "humans",
+"s": 16.16,
+"e": 16.48
+},
+{
+"w": "in",
+"s": 16.56,
+"e": 16.72
+},
+{
+"w": "three",
+"s": 16.8,
+"e": 17.04
+},
+{
+"w": "words:",
+"s": 17.48,
+"e": 17.947
+},
+{
+"w": "\"Good",
+"s": 17.973,
+"e": 18.08
+},
+{
+"w": "news.",
+"s": 18.16,
+"e": 19.2
+},
+{
+"w": "Again.\"",
+"s": 19.52,
+"e": 19.92
+}
+]
+}

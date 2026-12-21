@@ -12,27 +12,55 @@ window.loadProgram = async (modPath, wordsPath) => {
   await Promise.all([document.fonts.load('900 80px Inter'), document.fonts.load('700 40px Inter')]).catch(() => {});
   if (wordsPath) words = (await (await fetch(wordsPath)).json()).words || [];
   const mod = await import(modPath);
-  shots = mod.shots;
+  shots = mod.shots.slice().sort((a, b) => a.start - b.start);
+  // a shot that declares no `end` runs until the next shot starts (the last one needs `end` or the module exports END)
+  shots.forEach((s, i) => { if (s.end === undefined) s.end = i + 1 < shots.length ? shots[i + 1].start : (mod.END ?? s.start + 1); });
   const end = Math.max(...shots.map((s) => s.end));
   return { frames: Math.round(end * FPS), duration: end, shots: shots.map((s) => ({ id: s.id, start: s.start, end: s.end })) };
 };
 
 function ctxFor(s, T) {
-  return { stage, ov, scene: stage.scene, T, dur: s.end - s.start, words, FPS };
+  return { stage, ov, scene: stage.scene, T, dur: s.end - s.start, words, FPS, shot: s };
 }
 
-window.renderFrame = async (f, quality = 0.93, type = 'image/jpeg') => {
+/** draw frame f into the `out` canvas (no encoding) */
+function drawFrame(f) {
   const T = (f + 0.5) / FPS;
-  const s = shots.find((x) => T >= x.start && T < x.end) || shots[shots.length - 1];
-  if (s !== cur) { stage.newScene(); state = s.build(ctxFor(s, T)) || {}; cur = s; }
-  ov.begin();
-  s.update(ctxFor(s, T), T - s.start, state);
+  const s = shots.find((x) => T >= x.start && T < x.end) || (T < shots[0].start ? shots[0] : shots[shots.length - 1]);
+  try {
+    if (s !== cur) { cur = null; stage.newScene(); state = s.build(ctxFor(s, T)) || {}; cur = s; }
+    ov.begin();
+    s.update(ctxFor(s, T), T - s.start, state);
+  } catch (e) { e.message = `[shot ${s.id} @ local ${(T - s.start).toFixed(2)}s / abs ${T.toFixed(2)}s] ` + e.message; throw e; }
   stage.render();
   ov.compose(octx, stage.canvas);
-  const blob = await new Promise((r) => out.toBlob(r, type, quality));
+  return s;
+}
+async function encode(canvas, quality, type) {
+  const blob = await new Promise((r) => canvas.toBlob(r, type, quality));
   const buf = new Uint8Array(await blob.arrayBuffer());
   let str = ''; const CH = 0x8000;
   for (let i = 0; i < buf.length; i += CH) str += String.fromCharCode.apply(null, buf.subarray(i, i + CH));
   return btoa(str);
+}
+window.renderFrame = async (f, quality = 0.93, type = 'image/jpeg') => { drawFrame(f); return encode(out, quality, type); };
+
+/** contact sheet: frames[] tiled `cols` wide at tile width `tw`, each with a label; returns {b64, ms[]} */
+window.renderSheet = async (frames, labels, cols = 3, tw = 640, quality = 0.88) => {
+  const th = Math.round(tw * H / W), rows = Math.ceil(frames.length / cols);
+  const sh = document.createElement('canvas'); sh.width = cols * tw; sh.height = rows * th; const c = sh.getContext('2d');
+  c.fillStyle = '#111'; c.fillRect(0, 0, sh.width, sh.height); c.imageSmoothingQuality = 'high';
+  const ms = [];
+  for (let i = 0; i < frames.length; i++) {
+    const t0 = performance.now(); drawFrame(frames[i]); ms.push(Math.round(performance.now() - t0));
+    const x = (i % cols) * tw, y = Math.floor(i / cols) * th;
+    c.drawImage(out, x, y, tw, th);
+    c.font = '700 20px Inter, sans-serif'; c.textBaseline = 'top'; const txt = labels[i] || ''; const w = c.measureText(txt).width + 12;
+    c.fillStyle = 'rgba(0,0,0,0.72)'; c.fillRect(x, y, w, 26); c.fillStyle = '#ffe14a'; c.fillText(txt, x + 6, y + 3);
+    c.strokeStyle = '#111'; c.lineWidth = 2; c.strokeRect(x, y, tw, th);
+  }
+  return { b64: await encode(sh, quality, 'image/jpeg'), ms };
 };
+/** static data of every shot (id, times, sfx cues, doc) for the cue sheet / shot list */
+window.shotData = () => shots.map((s) => ({ id: s.id, start: s.start, end: s.end, sfx: s.sfx || [], doc: s.doc || null, music: s.music || null }));
 window.ready = true;

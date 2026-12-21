@@ -1,0 +1,174 @@
+{
+"id": "3.4",
+"hash": "f995667404d8",
+"text": "Meetings turn into laptops talking to laptops, while the humans stand around holding coffee. Brad from accounting now has exactly one task: he clicks \"approve.\" Four hundred times a day. Brad is exhausted.",
+"duration": 15.2,
+"ctx": true,
+"words": [
+{
+"w": "Meetings",
+"s": 0.0,
+"e": 0.4
+},
+{
+"w": "turn",
+"s": 0.48,
+"e": 0.64
+},
+{
+"w": "into",
+"s": 0.76,
+"e": 0.88
+},
+{
+"w": "laptops",
+"s": 0.96,
+"e": 1.6
+},
+{
+"w": "talking",
+"s": 1.64,
+"e": 1.92
+},
+{
+"w": "to",
+"s": 2.0,
+"e": 2.08
+},
+{
+"w": "laptops,",
+"s": 2.12,
+"e": 3.173
+},
+{
+"w": "while",
+"s": 3.227,
+"e": 3.28
+},
+{
+"w": "the",
+"s": 3.32,
+"e": 3.36
+},
+{
+"w": "humans",
+"s": 3.44,
+"e": 3.84
+},
+{
+"w": "stand",
+"s": 3.92,
+"e": 4.08
+},
+{
+"w": "around",
+"s": 4.16,
+"e": 4.4
+},
+{
+"w": "holding",
+"s": 4.56,
+"e": 4.72
+},
+{
+"w": "coffee.",
+"s": 4.8,
+"e": 5.88
+},
+{
+"w": "Brad",
+"s": 5.92,
+"e": 6.16
+},
+{
+"w": "from",
+"s": 6.24,
+"e": 6.32
+},
+{
+"w": "accounting",
+"s": 6.52,
+"e": 6.96
+},
+{
+"w": "now",
+"s": 7.04,
+"e": 7.12
+},
+{
+"w": "has",
+"s": 7.2,
+"e": 7.28
+},
+{
+"w": "exactly",
+"s": 7.36,
+"e": 8.0
+},
+{
+"w": "one",
+"s": 8.08,
+"e": 8.32
+},
+{
+"w": "task:",
+"s": 8.8,
+"e": 9.333
+},
+{
+"w": "he",
+"s": 9.387,
+"e": 9.44
+},
+{
+"w": "clicks",
+"s": 9.6,
+"e": 9.92
+},
+{
+"w": "\"approve.\"",
+"s": 9.96,
+"e": 11.2
+},
+{
+"w": "Four",
+"s": 11.28,
+"e": 11.44
+},
+{
+"w": "hundred",
+"s": 11.52,
+"e": 11.84
+},
+{
+"w": "times",
+"s": 11.92,
+"e": 12.24
+},
+{
+"w": "a",
+"s": 12.32,
+"e": 12.4
+},
+{
+"w": "day.",
+"s": 12.48,
+"e": 13.4
+},
+{
+"w": "Brad",
+"s": 13.44,
+"e": 13.68
+},
+{
+"w": "is",
+"s": 13.76,
+"e": 13.84
+},
+{
+"w": "exhausted.",
+"s": 13.96,
+"e": 15.2
+}
+]
+}
