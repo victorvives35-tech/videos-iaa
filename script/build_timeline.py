@@ -17,6 +17,15 @@ for f in sorted(glob.glob(f"{ROOT}/script/holds/*.json")):
     try: d = json.load(open(f))
     except Exception as e: sys.exit(f"cannot parse {f}: {e}")
     gaps.update(d.get("gaps", {})); holds += [tuple(h) + (os.path.basename(f),) for h in d.get("holds", [])]
+_pcm = {}
+def quiet_point(bid, a, b):
+    """quietest 100 ms of a narration take between a and b seconds -> (time, dB relative to the loud parts of the take)"""
+    import numpy as np, subprocess
+    if bid not in _pcm:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"{ROOT}/assets/narration/b{bid}.mp3", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], check=True, capture_output=True).stdout
+        x = np.frombuffer(raw, "<f4").astype(float); _pcm[bid] = np.convolve(x * x, np.ones(1600) / 1600, mode="same")
+    p = _pcm[bid]; i0, i1 = max(0, int(a * 16000)), min(len(p), int(b * 16000)); k = i0 + int(np.argmin(p[i0:i1]))
+    return k / 16000, 10 * np.log10((p[k] + 1e-12) / (np.percentile(p, 90) + 1e-12))
 STING = S["sting_duration"]; t = S["lead"]; out = {"fps": 30, "sections": [], "beats": {}}; audio = {}
 problems = []
 for si, sec in enumerate(S["sections"]):
@@ -33,12 +42,12 @@ for si, sec in enumerate(S["sections"]):
             if len(idx) < n: problems.append(f"{src}: hold word {word!r} #{n} not found in beat {bid}"); continue
             i = idx[n - 1]
             if i + 1 >= len(ws): problems.append(f"{src}: hold after the LAST word of beat {bid} – use gaps instead"); continue
-            pause = ws[i + 1][1] - ws[i][2]
-            if pause < 0.1: problems.append(f"{src}: no natural pause after {word!r} #{n} in beat {bid} ({pause:.2f}s) – pick a word at the end of a sentence/clause"); continue
-            hs.append((i, float(secs)))
+            # the aligner glues the silence after a sentence to the word before it, so the cut point is searched in the audio itself
+            cut, lev = quiet_point(bid, max(ws[i][1] + 0.4 * (ws[i][2] - ws[i][1]), ws[i][2] - 0.4), ws[i + 1][1] + 0.08)
+            if lev > -22: problems.append(f"{src}: no real silence after {word!r} #{n} in beat {bid} (quietest point {lev:.0f} dB) – pick a word at the end of a sentence/clause"); continue
+            hs.append((i, float(secs), cut))
         hs.sort(); segs = []; shift = 0.0; a = 0.0; k0 = 0
-        for (i, secs) in hs:
-            cut = (ws[i][2] + ws[i + 1][1]) / 2          # middle of the natural pause
+        for (i, secs, cut) in hs:
             segs.append([round(a, 3), round(cut, 3), round(t + a + shift, 3)])
             for w in ws[k0:i + 1]: w[1] += shift; w[2] += shift
             k0 = i + 1; a = cut; shift += secs

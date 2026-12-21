@@ -24,7 +24,7 @@ function ctxFor(s, T) {
 }
 
 /** draw frame f into the `out` canvas (no encoding) */
-function drawFrame(f) {
+function drawFrame(f, render = true) {
   const T = (f + 0.5) / FPS;
   const s = shots.find((x) => T >= x.start && T < x.end) || (T < shots[0].start ? shots[0] : shots[shots.length - 1]);
   try {
@@ -36,10 +36,30 @@ function drawFrame(f) {
     // so that S.stage.project() calls made before S.stage.cam() see this frame's camera instead of a stale one
     if (fresh) { ov.begin(); s.update(ctxFor(s, T), T - s.start, state); }
   } catch (e) { e.message = `[shot ${s.id} @ local ${(T - s.start).toFixed(2)}s / abs ${T.toFixed(2)}s] ` + e.message; throw e; }
-  stage.render();
-  ov.compose(octx, stage.canvas);
+  if (render) stage.render();
+  ov.compose(octx, render ? stage.canvas : blank);
   return s;
 }
+const blank = document.createElement('canvas'); blank.width = 16; blank.height = 9;
+/** fast check without 3-D rendering: runs build / update / overlay for frames f0..f1 (every step-th) and reports exceptions, NaN transforms and update cost per shot */
+window.smoke = (f0, f1, step = 2) => {
+  const errs = [], bad = new Set(), cost = {}; const fin = (v) => Number.isFinite(v.x + v.y + v.z);
+  for (let f = f0; f < f1; f += step) {
+    const T = (f + 0.5) / FPS, s = shots.find((x) => T >= x.start && T < x.end) || shots[shots.length - 1];
+    if (bad.has(s.id)) continue;
+    const t0 = performance.now(), isNew = s !== cur; lastF = f - 1;
+    try {
+      drawFrame(f, false);
+      let nan = null; const c = stage.camera;
+      stage.scene.traverse((o) => { if (!nan && !(fin(o.position) && fin(o.scale) && Number.isFinite(o.quaternion.x + o.quaternion.y + o.quaternion.z + o.quaternion.w))) nan = o.name || o.type; });
+      if (!(fin(c.position) && Number.isFinite(c.quaternion.x + c.quaternion.w + c.fov))) nan = 'the camera';
+      if (nan) { errs.push({ id: s.id, t: +(T - s.start).toFixed(2), msg: 'NaN transform on ' + nan }); bad.add(s.id); }
+    } catch (e) { errs.push({ id: s.id, t: +(T - s.start).toFixed(2), msg: String(e.message).slice(0, 400) }); bad.add(s.id); cur = null; }
+    const ms = performance.now() - t0, k = cost[s.id] || (cost[s.id] = { n: 0, sum: 0, build: 0 });
+    if (isNew) k.build += ms; else { k.n++; k.sum += ms; }
+  }
+  return { errs, cost };
+};
 async function encode(canvas, quality, type) {
   const blob = await new Promise((r) => canvas.toBlob(r, type, quality));
   const buf = new Uint8Array(await blob.arrayBuffer());
