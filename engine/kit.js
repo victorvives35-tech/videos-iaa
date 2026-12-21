@@ -789,6 +789,7 @@ export function lamp(root, o = {}) {
     const cord = mesh(new THREE.CylinderGeometry(0.006, 0.006, o.drop ?? 0.8, 6), toonMat('#1a1a1a'), { cast: false }); cord.position.y = (o.drop ?? 0.8) / 2; g.add(cord);
     shade = outline(mesh(new THREE.ConeGeometry(0.24, 0.2, 24, 1, true), sh), 0.006); shade.position.y = -0.02; g.add(shade);
     bulb.position.y = -0.1; lp = [0, -0.2, 0];
+    g.userData.sway = { amp: o.sway ?? 0.018, pivot: o.drop ?? 0.8 };   // motor 3 (motor3.js liveSet): it swings a little from its cord
   } else if (kind === 'floor') {
     const base = outline(mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 20), metal), 0.005); base.position.y = 0.02; g.add(base);
     const pole = outline(mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.5, 8), metal), 0.004); pole.position.y = 0.77; g.add(pole);

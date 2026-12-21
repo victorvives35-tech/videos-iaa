@@ -18,6 +18,7 @@ Checks:
 Problems (✗) make the exit code 1; warnings (⚠) are to look at; notes (·) are information.
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -35,6 +36,9 @@ TH = {
     "plano_max_s": 4.2,               # longer shot = problem
     "plano_min_s": 0.6,               # shorter shot = note
     "pausa_max_s": 0.9,               # gap between words
+    "hueco_max_s": 0.35,              # motor 3: a silence in the voice the script does not ask for ({pause:+x}) = warning
+    # motor 3 shot table (build/X/shots.json from render.mjs --events)
+    "pp_max": 1 / 3, "acercamientos_max": 1 / 4,   # share of the camera parts (close-ups and details / push-ins)
     # spec
     "ancho": 1080, "alto": 1920, "fps": "30/1", "pix_fmt": "yuv420p", "codec_v": "h264", "color": "bt709",
     "color_range": "tv", "duracion_tol_s": 0.25, "fotogramas_tol": 1,
@@ -176,6 +180,48 @@ for g, txt, t0 in gaps:
             notes.append(f"hueco de {g:.1f} s tras «{txt}» ocupado por la voz (risa o respiración)")
             continue
     flag("problema", "PAUSA", f"pausa de {g:.1f} s en la voz después de «{txt}» ({t0:.2f} s)", t0, t0 + g)
+if MOTOR >= 3:
+    # motor 3: every silence of the voice longer than 0.35 s between two words that the script did not ask for with a
+    # {pause:+x} (tts.mjs trims them to 0.05-0.28 s): its longest quiet run (10 ms blocks 34 dB under the loud speech,
+    # like tts.mjs), so word tails and breaths are not counted as silence
+    vq, vsr = None, BSR
+    if vbus is not None:
+        vq = vbus
+    else:
+        vf = next((f for f in (f"{build}/voice.wav", f"{build}/voice.mp3") if os.path.exists(f)), None)
+        if vf:
+            _pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", vf, "-f", "f32le", "-ac", "1", "-ar", "44100", "-"], capture_output=True).stdout
+            vq, vsr = np.concatenate([np.zeros(int(float(tl.get("lead", 0.15)) * 44100)), np.frombuffer(_pcm, np.float32).astype(np.float64)]), 44100
+    # the pauses the script asks for (tts.mjs timeline.asked, as heard: a bare {pause} is 1 s); older timelines: the cues
+    # ({pause} with no argument counts too, {pause:-x} only removes silence)
+    def _asked_dur(c):
+        try:
+            return float(c.get("arg")) if str(c.get("arg") or "").strip() not in ("", "None") else 1.0
+        except ValueError:
+            return 1.0
+    if isinstance(tl.get("asked"), list):
+        asked = [(float(a_["t0"]), float(a_["t1"])) for a_ in tl["asked"]]
+    else:
+        asked = [(c["t"] - 0.05, c["t"]) for c in tl["cues"] if c["name"] == "pause" and _asked_dur(c) > 0]
+    if vq is not None and len(vq):
+        blk = vsr // 100
+        nbq = len(vq) // blk
+        rq = np.sqrt(np.mean(vq[: nbq * blk].reshape(nbq, blk) ** 2, axis=1))
+        quiet_ = rq < np.sort(rq)[int(nbq * 0.95)] * 0.02
+        huecos = 0
+        for p_, w_ in zip(words, words[1:]):
+            if w_["start"] - p_["end"] <= TH["hueco_max_s"] or any(a1_ >= p_["end"] - 0.05 and a0_ <= w_["start"] + 0.05 for a0_, a1_ in asked):
+                continue
+            i0, i1 = int(p_["end"] * 100), min(nbq, int(w_["start"] * 100))
+            best = cur = 0
+            for q_ in quiet_[i0:i1]:
+                cur = cur + 1 if q_ else 0
+                best = max(best, cur)
+            if best / 100 > TH["hueco_max_s"]:
+                huecos += 1
+                flag("aviso", "HUECO", f"silencio de {best / 100:.2f} s en la voz tras «{p_['text']}» ({p_['end']:.2f} s) que el guion no pide: "
+                     "{pause:+x} si es a propósito, si no vuelve a pasar tts.mjs", p_["end"], w_["start"])
+        metrics["huecos_voz"] = huecos
 
 # ---------------------------------------------------------------- 2. spec (ffprobe, no decoding)
 pr = json.loads(run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", video]).stdout or "{}")
@@ -663,6 +709,72 @@ if probe:
             else:
                 notes.append(f"historial de planos: {me} es una prueba (no se guarda; QA_HISTORY=1 para forzarlo)")
 
+# ---------------------------------------------------------------- 5c. motor 3: the shot table (shots.json, render.mjs --events)
+sj, table3 = f"{build}/shots.json", []
+if os.path.exists(sj):
+    try:
+        st3 = json.load(open(sj))
+    except Exception as e:  # noqa: BLE001
+        st3 = None
+        warns.append(f"shots.json ilegible ({e})")
+    if st3 and st3.get("shots"):
+        if os.path.getmtime(sj) < os.path.getmtime(f"{build}/timeline.json"):
+            notes.append("shots.json es anterior a timeline.json: vuelve a ejecutar node scripts/render.mjs build/X --events")
+        P3 = st3["shots"]
+        table3.append("  planos (escala · movimiento de cámara · altura del subtítulo):")
+        capd = {c["shot"]: c for c in st3.get("caps") or []}
+        for p_ in P3:
+            c_ = capd.get(p_["shot"]) or {}
+            cap_s = f"{c_['cap']:.2f}{' auto' if c_.get('auto') else ''}" if c_.get("cap") is not None else ""
+            table3.append(f"    {p_['t0']:6.2f}-{p_['t1']:6.2f}  {p_['shot'][:12]:12s} {p_['escala']:12s} {p_['mov']:12s} {cap_s}")
+        n3 = len(P3)
+        cerr = [p_ for p_ in P3 if p_["escala"] in ("primer plano", "detalle")]
+        acer = [p_ for p_ in P3 if p_["mov"] == "acercamiento"]
+        metrics["tabla_planos"] = {"n": n3, "primeros_planos": len(cerr), "acercamientos": len(acer),
+                                   "escalas": {k: sum(p_["escala"] == k for p_ in P3) for k in sorted({p_["escala"] for p_ in P3})},
+                                   "movimientos": {k: sum(p_["mov"] == k for p_ in P3) for k in sorted({p_["mov"] for p_ in P3})}}
+        if n3 >= 6 and len(cerr) / n3 > TH["pp_max"]:
+            flag("aviso", "PP", f"{len(cerr)} de {n3} planos son primeros planos o detalles ({len(cerr) / n3 * 100:.0f} %, máximo un tercio): "
+                 "abre con planos medios y generales, contrapicados o travellings")
+        if n3 >= 6 and len(acer) / n3 > TH["acercamientos_max"]:
+            flag("aviso", "ZOOM", f"{len(acer)} de {n3} planos son acercamientos ({len(acer) / n3 * 100:.0f} %, máximo un cuarto): "
+                 "cambia algunos por travelling, grúa, órbita, alejamiento o plano fijo")
+        # the exposure match (story.js expoOfPart): the engine eases a part's face light toward its neighbours' within
+        # +-6 %; a part that wants more has a light of its own that needs a hand (the set's lights or env.exposure)
+        for p_ in P3:
+            w_ = p_.get("expoWant")
+            if w_ is not None and abs(math.log(w_)) > math.log(1.06) + 1e-3:
+                flag("aviso", "EXPOSICIÓN", f"'{p_['shot']}' ({p_['t0']:.2f} s): la cara principal pide {(w_ - 1) * 100:+.0f} % de exposición para "
+                     f"igualarse a los planos vecinos del mismo decorado y el motor solo corrige ±6 % (aplica {(p_.get('expo', 1) - 1) * 100:+.1f} %): "
+                     "ajusta la luz del plano", p_["t0"], p_["t1"], p_["shot"])
+        for a_, b_ in zip(P3, P3[1:]):
+            # two parts of one shot (the camera's keys, no cut), a part under 0.5 s, a push-through ('^', both zoom in on
+            # purpose), a cut on a flash (c.flash) or a match cut the story declares (match: true in the shot) are not two
+            # equal shots in a row
+            if a_["shot"] == b_["shot"] or min(a_["t1"] - a_["t0"], b_["t1"] - b_["t0"]) < 0.5 or b_.get("trans") == "^" or b_.get("flash") or b_.get("match"):
+                continue
+            if a_["escala"] == b_["escala"] and a_["mov"] == b_["mov"]:
+                flag("aviso", "IGUALES", f"'{a_['shot']}' y '{b_['shot']}' seguidos con la misma escala ({a_['escala']}) y el mismo movimiento "
+                     f"({a_['mov']}) en {b_['t0']:.2f} s: cambia uno de los dos", b_["t0"], b_["t1"], b_["shot"])
+    # the end hit: one instant for the picture (shots.json button: punch, jolt, light pop), the sound (mix_stats.json
+    # button: audio_story.py end_button) and the story's mark it sits on
+    bi = st3.get("button") if st3 else None
+    ms_ = f"{build}/mix_stats.json"
+    if bi is not None and os.path.exists(ms_):
+        try:
+            ba = (json.load(open(ms_)).get("button") or {}).get("t")
+        except Exception:  # noqa: BLE001
+            ba = None
+        if ba is not None:
+            metrics["golpe_final"] = {"imagen": round(float(bi), 3), "sonido": round(float(ba), 3)}
+            if abs(float(bi) - float(ba)) > 1 / 30 + 1e-3:
+                flag("aviso", "GOLPE", f"el golpe final de la imagen ({float(bi):.2f} s) y el del sonido ({float(ba):.2f} s) no caen en el mismo "
+                     "fotograma: vuelve a pasar render.mjs --events y audio_story.py", min(float(bi), float(ba)), max(float(bi), float(ba)))
+        elif MOTOR >= 3:
+            notes.append("mix_stats.json sin golpe final (audio_story.py anterior): no se compara con la imagen")
+elif MOTOR >= 3:
+    notes.append("sin shots.json (node scripts/render.mjs build/X --events): no se revisa la variedad de planos")
+
 # the first second: the picture moves and the sound is there from frame 0; the loop (last frame against the first)
 if nfr > 16:
     mv0 = float(np.nanmean(d1[1:16]))
@@ -791,6 +903,8 @@ json.dump(metrics, open(f"{build}/qa.json", "w"), ensure_ascii=False, indent=1, 
 print("QA", video)
 for n in notes:
     print("  ·", n)
+for ln in table3:
+    print(ln)
 for w in warns:
     print("  ⚠", w)
 print(f"  {'OK: nada que corregir' if not problems else str(len(problems)) + ' problema(s):'}" + (f" ({len(warns)} aviso(s) que mirar)" if warns else ""))

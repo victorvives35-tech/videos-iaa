@@ -3,7 +3,8 @@
 Canal de curiosidades: historia, animales y sucesos sorprendentes, contados en español de España, en segunda
 persona («tú»), con el estilo toon de este repo (three.js, contornos, personajes de cabeza grande, tarjetas y
 subtítulos palabra a palabra). No cambiar la identidad ni el estilo: perfeccionarlo. Cada vídeo debe parecer
-una pequeña película animada. Calidad y retención por encima de la velocidad.
+una pequeña película animada, una sola producción y no escenas sueltas. Calidad y retención por encima de la velocidad.
+**Los vídeos nuevos llevan `@motor: 3`** (README, «Motor 3»).
 **Temas ahora: películas muy conocidas** (historias reales de su rodaje que casi nadie sabe), cada Short pensado
 también como capítulo de un vídeo largo.
 
@@ -17,6 +18,7 @@ también como capítulo de un vídeo largo.
   rueda la historia de…»): fue la frase que más audiencia se llevó en keiko y en et.
 - **Duración 60-75 s** (más de 80 s solo si cada frase lo justifica) y **ni un segundo de relleno**: fuera
   repeticiones, datos secundarios y pausas. Cada frase aporta un dato o hace avanzar la historia. Frases cortas.
+  El motor 3 deja los silencios en 0,05-0,28 s; una pausa dramática se pide con `{pause:+x}` (qa.py avisa de las demás).
 - **Los segundos 3-20 deciden el vídeo** (datos del canal, dic. 2026: los que despegan pierden ≤36 % de la audiencia
   en ese tramo; los que no, 42-63 %, casi siempre en la frase que presenta en vez de contar):
   - Frase 2 (antes del s 5): una acción o la consecuencia del gancho, sin «Eres…», años ni lugares.
@@ -31,13 +33,15 @@ también como capítulo de un vídeo largo.
 - **Última frase: un dato nuevo o un chiste que remita al principio** (alimenta el bucle, los likes y los suscriptores).
   Nunca un resumen ni el título repetido («Así es como…», «La película que X… la salvó Y», «Gracias a ti»).
 - Estructura de película: gancho → desarrollo que mantiene la curiosidad (giros, consecuencias) → final que
-  sorprende o deja algo que pensar. El final se narra con calma: remate + 1-3 s de imagen para que respire.
+  sorprende o deja algo que pensar. **Final contundente**: remate visual que remite al principio + golpe sonoro
+  (`c.mark('end', t)` en la historia) + 1-1,5 s de imagen viva.
 - Voz natural y expresiva, con entonaciones distintas (`[surprised]`, `[whispers]`, `[mischievously]`…),
   sin abusar de las etiquetas.
 
 ## Imagen
 - **Del s 3 al 15, el objeto o personaje del gancho sigue en pantalla**: nada de calendarios a pantalla completa,
-  fachadas ni paisajes con el personaje diminuto en ese tramo. La tarjeta de título sale con el gancho (s 0), no después.
+  fachadas ni paisajes con el personaje diminuto en ese tramo. La tarjeta de título sale con el gancho (s 0) y dura
+  ≤1,2 s: el primer plano ya tiene que enganchar por sí mismo (acción, gesto, golpe), no por el título.
 - **Lo que se nombra, se ve en ese momento**: personaje, objeto, lugar o suceso aparece cuando la voz lo dice
   (los cues del guion caen en la palabra exacta). Nada de planos sin relación con lo que se cuenta.
 - **Quién es quién** (en padre, 4 de 9 comentarios fueron «no entendí»): cada persona real lleva su etiqueta la primera
@@ -45,15 +49,20 @@ también como capítulo de un vídeo largo.
   LUKE»), y lo que es falso dentro de la historia se marca en pantalla («GUION FALSO»). La duda tiene que ser
   «¿cómo es posible?», nunca «¿quién es este?».
 - **Variedad de planos**: generales, medios, primeros planos, contrapicados, cámara al hombro, travellings,
-  acercamientos y alejamientos. Ningún plano parado más de ~4 s; cambiar de composición a menudo.
-  No repetir los mismos planos/movimientos entre vídeos.
-- **Personajes vivos**: gestos, expresiones y reacciones (sorpresa, risa, enfado), interacción con el escenario
-  y entre ellos. Nunca quietos mientras se narra. Si un personaje solo estorba en el plano, se quita.
+  grúas, órbitas, acercamientos y alejamientos. Ningún plano parado más de ~4 s; cambiar de composición a menudo.
+  **Primeros planos ≤1/3 y acercamientos ≤1/4 de los planos; nunca dos seguidos con la misma escala y el mismo
+  movimiento** (tabla de `qa.py`). No repetir los mismos planos/movimientos entre vídeos.
+- **Continuidad**: una sola película: etalonaje, luz y tamaño de cara coherentes entre planos seguidos, movimientos
+  que enlazan en el corte (`~`, match cut), sin saltos de estilo entre localizaciones.
+- **Personajes vivos**: gestos con anticipación y remate, expresiones y reacciones (sorpresa, risa, enfado),
+  interacción con el escenario y entre ellos. Nunca quietos mientras se narra. Si un personaje solo estorba, se quita.
 - **Escenarios con profundidad y detalle**, una localización por momento de la historia cuando lo pide,
-  fieles a la época y al lugar (vestuario, vehículos, carteles, arquitectura).
+  fieles a la época y al lugar (vestuario, vehículos, carteles, arquitectura), y **con movimiento en cada plano**
+  (gente, luces, humo, ramas, vehículos: `c.sway`, `c.bob`, `c.flicker`…): ningún fondo estático.
 - **Subtítulos**: mismo estilo; frases cortas; palabras clave resaltadas en color (`*palabra*`); sincronía exacta
-  con la voz. **Nunca tapan caras ni el objeto importante**: si el sujeto cae a la altura del subtítulo, reencuadrar
-  o mover el subtítulo con `cap` (0-1, por defecto 0.7) en el plano. Las tarjetas tampoco tapan caras.
+  con la voz. **Nunca tapan caras ni el objeto importante** y **no saltan de altura** entre planos seguidos: el motor 3
+  elige la altura de cada plano sin `cap` (marca el objeto importante con `c.key(obj)`); un `cap` (0-1) en el plano
+  manda. Las tarjetas tampoco tapan caras.
 - **Transiciones**: con sentido (barrido `!`, corte en movimiento, match cut). Prohibido: fundidos a negro que
   parezcan error (`dip`), pantallas negras, imágenes congeladas, fotogramas vacíos o con errores de render.
 
@@ -106,3 +115,7 @@ también como capítulo de un vídeo largo.
 - `scripts/render.mjs build/X --stills "t1,t2"` para revisar encuadres antes del render completo.
 - Encuadres: comprobar con proyección (cabezas dentro, sujeto fuera de la franja del subtítulo ~y 0.62-0.78).
 - Los vídeos van a `output/` y los intermedios a `build/` (ninguno entra en git).
+- Pasar una historia del motor 2 al 3 (volvere, siempre): poner `@motor: 3` y volver a ejecutar `tts.mjs` sobre su
+  build: la base de tiempos 2 es automática y los tiempos escritos a mano siguen cayendo en su palabra (README, Motor 3).
+  En historias nuevas del motor 3, el golpe final en `c.mark('end', t)` y los objetos importantes con `c.key(obj)` o
+  `userData.keyProp = true` (el subtítulo automático no los tapa).
