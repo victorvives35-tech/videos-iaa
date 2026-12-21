@@ -20,7 +20,12 @@ use `hash(n)`, `noise1(x, seed)` and closed-form functions of `t`.
 | `src/render/main.js` | in-page runner (`loadProgram`, `renderFrame`) |
 | `src/render/still.cjs` | `node src/render/still.cjs <program.js> <outDir> <t1,t2,...>` → JPEG stills (prints ms/frame) |
 | `src/render/render.cjs` | parallel renderer → mp4 |
-| `src/shots/test20.js` | **the reference example** of finished shots (study it) |
+| `src/engine/cast.js` | every character (`cast('gary')`, `new Hero()` = Mango) – superset of hero.js; API in `docs/api/cast.md` |
+| `src/engine/{bot,animals,rooms,stages,city,nature,props,fx,ui}.js` | the shared library – API notes in `docs/api/*.md`, pictures in `docs/api/img/` |
+| `src/engine/timeline.js` | narration timing: `at(beat, phrase)`, `bs`, `be`, `section` |
+| `src/render/sheet.cjs` | contact sheets (several frames in one JPEG) – the normal way to check work |
+| `src/shots/s1.js` | **the reference example** of finished shots; `src/shots/film.js` assembles the whole film |
+| `docs/AUTHORING.md` | how to write a section file (binding) |
 
 ## A program
 ```js
