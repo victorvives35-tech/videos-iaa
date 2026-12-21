@@ -236,3 +236,58 @@ export function buildCaptions(words) {
   }
   return out;
 }
+
+// Motor 3, TIMEBASE 2 (scripts/tts.mjs): a story written on the motor 2 timeline runs on that clock (t2) while the video
+// plays the motor 3 one (t, the voice with its silences trimmed tighter). knots = [[t, t2], ...] at every word's start and
+// end and every cue (increasing on both). Inside a word both clocks run together (rate 1: the lips, the beats and every
+// mark on a word stay on it); a trimmed gap runs faster on the story clock, with a smooth speed-up that is back to rate 1
+// at both ends (no jolt where the words start and stop). fwd(t) = t2, inv(t2) = t, rate(t) = dt2/dt.
+export class Clock {
+  constructor(knots, d, d2) {
+    const K = (knots || []).map(([a, b]) => [+a, +b]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+    if (!K.length || K[0][0] > 1e-9 || K[0][1] > 1e-9) K.unshift([0, 0]);
+    const L = K[K.length - 1];
+    if (d > L[0] + 1e-6 && d2 > L[1] + 1e-6) K.push([d, d2]);
+    this.K = K; this.R = 0.3; this.Hk = 1 / (1 - this.R);
+    // each piece: the trimmed time E, and plain linear when the smooth profile would nearly stop the story clock
+    this.P = [];
+    for (let i = 0; i + 1 < K.length; i++) {
+      const d3 = K[i + 1][0] - K[i][0], d2_ = K[i + 1][1] - K[i][1], E = d2_ - d3;
+      this.P.push({ d3, d2: d2_, E, lin: Math.abs(E) < 1e-9 || 1 + this.Hk * E / d3 < 0.25 });
+    }
+  }
+  _find(x, s) { const K = this.K; let lo = 0, hi = K.length - 1; if (x <= K[0][s]) return -1; if (x >= K[hi][s]) return hi; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (K[m][s] <= x) lo = m; else hi = m; } return lo; }
+  // the share of the trimmed time spent by u (0..1): flat rate in the middle, smoothstep ramps of R at both ends
+  _G(u) {
+    const R = this.R, S = (x) => x * x * x - x * x * x * x / 2;
+    if (u <= 0) return 0; if (u >= 1) return 1;
+    if (u < R) return this.Hk * R * S(u / R);
+    if (u > 1 - R) return this.Hk * (1 - R - R * S((1 - u) / R));
+    return this.Hk * (R / 2 + u - R);
+  }
+  _g(u) { const R = this.R, ss = (x) => x * x * (3 - 2 * x); return u <= 0 || u >= 1 ? 0 : this.Hk * (u < R ? ss(u / R) : u > 1 - R ? ss((1 - u) / R) : 1); }
+  fwd(t) {
+    const i = this._find(t, 0), K = this.K;
+    if (i < 0) return t;
+    if (i >= this.P.length) return K[K.length - 1][1] + (t - K[K.length - 1][0]);
+    const p = this.P[i], s = t - K[i][0];
+    if (s <= 0) return K[i][1];
+    return K[i][1] + (p.lin ? s * p.d2 / p.d3 : s + p.E * this._G(s / p.d3));
+  }
+  inv(t2) {
+    const i = this._find(t2, 1), K = this.K;
+    if (i < 0) return t2;
+    if (i >= this.P.length) return K[K.length - 1][0] + (t2 - K[K.length - 1][1]);
+    const p = this.P[i], y = t2 - K[i][1];
+    if (y <= 0) return K[i][0];
+    if (p.lin) return K[i][0] + y * p.d3 / p.d2;
+    let lo = 0, hi = p.d3;   // s + E G(s / d3) = y, increasing in s
+    for (let k = 0; k < 48 && hi - lo > 1e-10; k++) { const m = (lo + hi) / 2; if (m + p.E * this._G(m / p.d3) < y) lo = m; else hi = m; }
+    return K[i][0] + (lo + hi) / 2;
+  }
+  rate(t) {
+    const i = this._find(t, 0);
+    if (i < 0 || i >= this.P.length) return 1;
+    const p = this.P[i]; return p.lin ? p.d2 / p.d3 : 1 + p.E / p.d3 * this._g((t - this.K[i][0]) / p.d3);
+  }
+}

@@ -632,7 +632,7 @@ export async function build(ctx) {
     for (const x of [-2.7, 0, 2.7]) R.booth(x);
     R.flame = glowSpr(g, '#ffb050', 0.08, 0, 1.08, -0.98, 0.9);
     // the fringe lamp over the main table (hidden in the top shot)
-    R.lamp = new THREE.Group(); R.lamp.position.set(0, 2.3, -1.0); g.add(R.lamp);
+    R.lamp = new THREE.Group(); R.lamp.position.set(0, 2.3, -1.0); g.add(R.lamp); R.lamp.userData.sway = { amp: 0.022, pivot: 1.5 };   // motor 3: it swings from its cord
     { const sh = outline(mesh(new THREE.CylinderGeometry(0.12, 0.3, 0.24, 20, 1, true), toonMat('#d8902a', { side: THREE.DoubleSide })), 0.008); R.lamp.add(sh);
       for (let i = 0; i < 28; i++) { const a = i / 28 * PI * 2; R.lamp.add(cylM(0.006, 0.006, 0.08, '#8a3a1a', Math.cos(a) * 0.3, -0.16, Math.sin(a) * 0.3, 0, 4)); }
       R.lamp.add(cylM(0.008, 0.008, 1.4, '#2a2a2a', 0, 0.8, 0, 0, 4)); const b = mesh(new THREE.SphereGeometry(0.06, 12, 8), K.emissive('#ffd890', 4), { cast: false }); b.position.y = -0.05; R.lamp.add(b);
@@ -653,6 +653,7 @@ export async function build(ctx) {
       // the role, big, in the box at the bottom (below the thumb, which covers 30-75 % of the height)
       c.save(); c.translate(W * 0.5, H * 0.865); c.fillStyle = '#fffaf0'; c.strokeStyle = '#2a6ad8'; c.lineWidth = 7; c.beginPath(); c.roundRect(-140, -29, 280, 58, 12); c.fill(); c.stroke(); fitLetter(c, 'EL HÉROE', 0, 3, 252, 50, '#2a6ad8', CH); c.restore(); });
     R.folder = prop(new THREE.Group()); { const f = rbox(0.24, 0.016, 0.32, 0.004, '#c8a858', 0, 0, 0, 0.004); R.folder.add(f); const top = plane(0.235, 0.31, toonMat('#ffffff', { map: R.folderTex }), 0, 0.0095, 0); top.rotation.x = -PI / 2; R.folder.add(top); R.folder.userData.top = top; }
+    R.folder.userData.keyProp = true;   // motor 3: «EL HÉROE» stays readable
     R.sketchTex = tex(300, 400, sketchDraw()); R.sketch = prop(new THREE.Group()); { const p = plane(0.21, 0.28, toonMat('#ffffff', { map: R.sketchTex, side: THREE.DoubleSide }), 0, 0.004, 0); p.rotation.x = -PI / 2; R.sketch.add(p); }
     R.cup = () => { const c = prop(new THREE.Group()); c.add(cylM(0.075, 0.075, 0.012, '#f4f4f0', 0, 0.006, 0, 0.003, 18)); c.add(cylM(0.045, 0.036, 0.07, '#f4f4f0', 0, 0.045, 0, 0.004, 16)); c.add(cylM(0.04, 0.04, 0.004, '#3a1e0e', 0, 0.0815, 0, 0, 14));
       const hd = outline(mesh(new THREE.TorusGeometry(0.022, 0.007, 6, 12), toonMat('#f4f4f0')), 0.003); hd.position.set(0.052, 0.045, 0); c.add(hd); return c; };
@@ -786,6 +787,7 @@ export async function build(ctx) {
       for (let k = 0; k < Math.min(5, n); k++) { const [gx, gy] = S.TALLY(k); c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + 6, gy + 150); c.stroke(); }
       if (x > 0) { c.beginPath(); c.moveTo(80, 225); c.lineTo(80 + 250 * x, 225 - 150 * x); c.stroke(); } };
     S.tallyBook = prop(new THREE.Group()); { S.tallyBook.add(rbox(0.3, 0.014, 0.23, 0.004, '#2a4a8a', 0, 0, 0, 0.003)); const p = plane(0.29, 0.22, toonMat('#ffffff', { map: S.tally.tex, side: THREE.DoubleSide }), 0, 0.008, 0); p.rotation.x = -PI / 2; S.tallyBook.add(p); }
+    S.tallyBook.userData.keyProp = true;   // motor 3: the automatic caption height keeps off it
     S.stopwatch = prop(new THREE.Group()); { const b = cylM(0.04, 0.04, 0.02, '#c8ccd4', 0, 0, 0, 0.003, 16); b.rotation.x = PI / 2; S.stopwatch.add(b); const f = mesh(new THREE.CircleGeometry(0.033, 16), toonMat('#ffffff')); f.position.z = 0.011; S.stopwatch.add(f); S.stopwatch.add(cylM(0.008, 0.008, 0.02, '#c8ccd4', 0, 0.048, 0, 0.002, 6)); }
     // rain: streak sprites spawned per frame near the camera's target (rainAt)
   }
@@ -974,7 +976,7 @@ export async function build(ctx) {
   };
   // hookb (2.21 - 3.89): a fast push; a cartoon «puff» and the machine becomes the hero who never was: denim, the red vest,
   // the wind in the curls, the sunburst poster rising behind; a smile and a wink on «bueno» (3.09); the tag «EL BUENO»
-  shots.hookb = { set: 'street', dof: 'auto', hand: 0.004, cap: 0.72, focus: () => W3('street', 0, 1.86, 0),
+  shots.hookb = { set: 'street', dof: 'auto', hand: 0.004, cap: 0.72, match: true, focus: () => W3('street', 0, 1.86, 0),
     cam: cam((c) => { const t = c.t, u = sstep(2.21, 2.9, t) * 0.75 + 0.25 * smooth(c.u); return mv2('street', HOOK1, { pos: [0.22, 1.35, 2.35], look: [0.02, 1.78, 0], fov: 42, roll: 0.015 }, u); }),
     act: (c) => { const t = c.t, T0 = c.mark('puf', c.t - c.s), W0 = c.mark('wink0', we('bueno') + 0.03), sw = t >= T0 + 0.05, rise = sstep(T0 + 0.05, T0 + 0.4, t), wk = pulse(t, W0 - 0.12, W0 + 0.13, 0.04);
       c.keep(mach, hero);
@@ -1548,7 +1550,13 @@ export async function build(ctx) {
     R.lamp.visible = true; for (const f of S.film) { f.visible = true; f.userData.glow.visible = true; } R.refl.material.opacity = 0; S.poster.visible = false; S.poster.position.y = -9; S.x91.visible = t > cueT('end') - 0.1; S.vanDoor.position.x = 0.7;
     S.pages.forEach((p, i) => p.rotation.set(0, 0, 0)); S.door91.rotation.y = 0; S.fan.position.set(2.2, 0, 1.2); S.fan.rotation.set(0, 0, 0); T.clap.rotation.z = 0; LV.glow.intensity = 2.4; S.fanB.rotation.z = t * 14; T.fanB.rotation.y = t * 5; T.hand.rotation.z = -t * 0.2; S.arm.rotation.z = 0.25; S.crane.rotation.y = 0.4;
   };
-  const after = (t) => { for (const ch of ALL) if (ch._xDrawn !== ch.xKey()) { ch._fk2 = null; ch._fk = null; } };
+  const after = (t, c) => {
+    for (const ch of ALL) if (ch._xDrawn !== ch.xKey()) { ch._fk2 = null; ch._fk = null; }
+    // motor 3 only (c.sway: engine/motor3.js addHelpers): the sets' own small life, after the shot's act: the TV light
+    // breathes with the picture, the boom mic drifts in the operator's hands. The tagged lamps (userData.sway), the neon
+    // and the candle live on their own (motor3.js liveSet); the coffee already steams (steam()).
+    if (c && c.sway) { c.flicker(LV.glow, 0.22, 3.2); if (T.boom.visible) c.sway(T.boom, 0.018, 0.33, 'z'); }
+  };
 
   const dbg = { you, mach, hero, dir, W3, shots, R, S, T, LV, VD };
   return { dbg, sets, shots, cards: CARDS, css: CSS, cine: { whip: 'yaw', sway: 'shot', snapShadows: true, dof: 'auto' }, frame, after };

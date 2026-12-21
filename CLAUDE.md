@@ -115,3 +115,7 @@ también como capítulo de un vídeo largo.
 - `scripts/render.mjs build/X --stills "t1,t2"` para revisar encuadres antes del render completo.
 - Encuadres: comprobar con proyección (cabezas dentro, sujeto fuera de la franja del subtítulo ~y 0.62-0.78).
 - Los vídeos van a `output/` y los intermedios a `build/` (ninguno entra en git).
+- Pasar una historia del motor 2 al 3 (volvere, siempre): poner `@motor: 3` y volver a ejecutar `tts.mjs` sobre su
+  build: la base de tiempos 2 es automática y los tiempos escritos a mano siguen cayendo en su palabra (README, Motor 3).
+  En historias nuevas del motor 3, el golpe final en `c.mark('end', t)` y los objetos importantes con `c.key(obj)` o
+  `userData.keyProp = true` (el subtítulo automático no los tapa).

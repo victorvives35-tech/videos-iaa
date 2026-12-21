@@ -35,7 +35,8 @@ export class Cards {
       const el = document.createElement('div'); el.className = 'sc ' + (def.cls || '');
       el.innerHTML = typeof def.html === 'function' ? def.html() : def.html;
       pos.appendChild(el); layer.appendChild(pos);
-      if (M3 && c === titleCue) return { key: c.arg, def, t0: 0, t1: Math.min(t1, (def.titleDur ?? opts.titleDur ?? 1.2) - 0.12), pos, el, counts: [...el.querySelectorAll('[data-count]')], title3: true, dy: 0 };
+      // (opts.clock: a story on the motor 2 clock, timebase 2: the title still lasts its time on screen)
+      if (M3 && c === titleCue) { const d = (def.titleDur ?? opts.titleDur ?? 1.2) - 0.12; return { key: c.arg, def, t0: 0, t1: Math.min(t1, opts.clock ? opts.clock.fwd(d) : d), pos, el, counts: [...el.querySelectorAll('[data-count]')], title3: true, dy: 0 }; }
       if (M2 && t0 < 0.25 && !def.delay) return { key: c.arg, def, t0: 0, t1, pos, el, counts: [...el.querySelectorAll('[data-count]')], intro: 0.035 };
       return { key: c.arg, def, t0, t1, pos, el, counts: [...el.querySelectorAll('[data-count]')] };
     }).filter(Boolean);

@@ -154,8 +154,8 @@ else {
   chars = mapped;
 }
 
-function buildWords() {
-  const out = [];
+function buildWords(chars_ = chars) {
+  const chars = chars_, out = [];
   let i = 0;
   while (i < clean.length) {
     if (clean[i] === ' ') { i++; continue; }
@@ -215,7 +215,9 @@ const pauses = cues.filter((c) => c.name === 'pause').map((c) => {
   if (dur < 0 && next && cut - dur > next.start) throw new Error(`pause ${dur}: there are only ${(next.start - cut).toFixed(2)} s to cut before "${next.text}"`);
   return { ...c, dur, cut, prevEnd: prev ? prev.end : LEAD };
 }).sort((a, b) => a.cut - b.cut);
-if (MOTOR >= 2 && !DRY && settings.tighten !== 0 && settings.tighten !== 'no') {
+const asked0 = pauses.slice();   // the script's own {pause} cues
+const TIGHTEN = MOTOR >= 2 && !DRY && settings.tighten !== 0 && settings.tighten !== 'no';
+if (TIGHTEN) {
   pauses.push(...tightenCuts());
   pauses.sort((a, b) => a.cut - b.cut);
 }
@@ -223,10 +225,11 @@ if (MOTOR >= 2 && !DRY && settings.tighten !== 0 && settings.tighten !== 'no') {
 // 0.26, ellipsis 0.40, none 0.07), only inside the longest really silent run of the gap (the word tails and the breaths stay,
 // 40 ms kept on each side) and never between words that already have a {pause}. The head silence goes too (the voice
 // starts with the picture). @tighten: 0 turns it off. They become negative pauses, spliced with 8 ms fades.
-// motor 3: tighter (comma 0.10, colon 0.16, full stop 0.20, ellipsis 0.28, none 0.05), and a gap with an explicit
-// {pause:-x} is trimmed further when what that cut leaves is still above the target (outside the explicit cut). A
-// {pause:+x} is a pause asked for: never touched.
-function tightenCuts() {
+// motor 3: the sentence keeps its breath (comma 0.14 as in motor 2, colon 0.18, full stop 0.22, ellipsis 0.28) and only
+// the joins inside a clause go tighter (none 0.05); a gap with an explicit {pause:-x} is trimmed further when what that cut leaves
+// is still above the target (outside the explicit cut). A {pause:+x} is a pause asked for: never touched.
+// m = the motor whose targets are used (the motor 2 ones also build the "@timebase: 2" view below).
+function tightenCuts(m = MOTOR) {
   const src = decodeVoice(path.join(out, 'voice.mp3')), fr = 441, nF = Math.floor(src.length / fr), rms = new Float32Array(nF);
   for (let i = 0; i < nF; i++) { let e = 0; for (let k = i * fr; k < (i + 1) * fr; k++) e += src[k] * src[k]; rms[i] = Math.sqrt(e / fr); }
   const srt = Float32Array.from(rms).sort(), quiet = (srt[Math.floor(nF * 0.95)] || 1e-3) * 0.02;   // -34 dB under loud speech
@@ -241,7 +244,7 @@ function tightenCuts() {
     }
     return best && { t0: ti(best[0]), t1: ti(best[1]) };
   };
-  const T = MOTOR >= 3 ? [0.28, 0.20, 0.16, 0.10, 0.05] : [0.40, 0.26, 0.22, 0.14, 0.07];
+  const T = m >= 3 ? [0.28, 0.22, 0.18, 0.14, 0.05] : [0.40, 0.26, 0.22, 0.14, 0.07];
   const want = (w) => /(\.\.\.|…)[»"”)]*$/.test(w) ? T[0] : /[.!?][»"”)]*$/.test(w) ? T[1] : /[:;—][»"”)]*$/.test(w) ? T[2] : /,[»"”)]*$/.test(w) ? T[3] : T[4];
   const explicit = cues.filter((c) => c.name === 'pause').map((c) => c.pos), M = 0.04, cuts = [];
   const asked = pauses.filter((p) => p.k >= 0);   // the script's own {pause} cues (source times: cut, dur)
@@ -253,7 +256,7 @@ function tightenCuts() {
   for (let i = 0; i + 1 < words.length; i++) {
     const a = words[i], b = words[i + 1];
     if (explicit.some((p) => p >= a.i1 && p <= b.i0)) {
-      if (MOTOR >= 3) trimAfterExplicit(a, b);
+      if (m >= 3) trimAfterExplicit(a, b);
       continue;
     }
     if (b.start - a.end < want(a.text) + 0.06) continue;
@@ -282,10 +285,24 @@ function tightenCuts() {
     if (amt >= 0.05) add(t0 + (t1 - t0 - amt) / 2, amt, a);
   }
   const tot = cuts.reduce((x, c) => x - c.dur, 0);
-  console.log(`tts: motor ${Math.min(MOTOR, 3)}, lead ${LEAD}s, ${cuts.length} silences tightened (-${tot.toFixed(2)} s)`);
+  if (m === MOTOR) console.log(`tts: motor ${Math.min(MOTOR, 3)}, lead ${LEAD}s, ${cuts.length} silences tightened (-${tot.toFixed(2)} s)`);
   return cuts;
 }
-const shift = (t) => t + pauses.reduce((acc, p) => acc + (t >= p.cut ? p.dur : 0), 0);
+const shiftBy = (P) => (t) => t + P.reduce((acc, p) => acc + (t >= p.cut ? p.dur : 0), 0);
+const shift = shiftBy(pauses);
+// motor 3, TIMEBASE 2 (a story whose scene code was written on the motor 2 timeline: literal times, sstep(a, b, t),
+// c.mark('x', 54.82)): the same voice cut with the motor 2 targets, kept in timeline.json as m2 (words, cues, chars,
+// envelope) with the map between the two clocks (m2map: [t, t2] knots at every word's start and end and every cue);
+// the engine runs the story on the motor 2 clock and shows it on this one (engine/timeline.js Clock, engine/story.js),
+// so everything stays on its word. On with "@timebase: 2", or by itself when this build's previous timeline.json was a
+// motor 2 one of the same story (a motor 2 story moved to "@motor: 3") or already ran on timebase 2; "@timebase: 3"
+// keeps the story on the motor 3 clock (a story written for it).
+let prevTL = null; try { prevTL = JSON.parse(fs.readFileSync(path.join(out, 'timeline.json'), 'utf8')); } catch (e) { prevTL = null; }
+const TBS = settings.timebase == null ? null : String(settings.timebase);
+const TB_AUTO = TBS == null && !!prevTL && prevTL.settings?.story === settings.story && (prevTL.timebase === 2 || +(prevTL.settings?.motor || 1) === 2);
+const TB2 = MOTOR >= 3 && TIGHTEN && (TBS === '2' || TB_AUTO);
+if (MOTOR >= 3 && TBS == null && prevTL && prevTL.settings?.story === settings.story && +(prevTL.settings?.motor || 1) === 1) console.warn('tts: this build was a motor 1 one: its story was written on the motor 1 clock (lead 0.15 s, no trimmed silences); check its times or keep "@motor: 1"');
+const chars0 = chars, pauses2 = TB2 ? [...asked0, ...tightenCuts(2)].sort((a, b) => a.cut - b.cut) : null;
 if (pauses.length) {
   chars = chars.map((ch) => ({ ...ch, start: shift(ch.start), end: shift(ch.end) }));
   words = buildWords();
@@ -293,10 +310,23 @@ if (pauses.length) {
   if (!DRY) writeVoiceWithPauses();
 }
 function writeVoiceWithPauses() {
+  const parts = voiceParts(pauses);
+  const n = parts.reduce((a, x) => a + x.length, 0);
+  finalVoice = new Float32Array(n); { let o2 = 0; for (const x of parts) { finalVoice.set(x, o2); o2 += x.length; } }
+  const wav = Buffer.alloc(44 + n * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(44100, 24); wav.writeUInt32LE(88200, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
+  let o = 44;
+  for (const x of parts) for (let k = 0; k < x.length; k++) { wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x[k])) * 32767), o); o += 2; }
+  fs.writeFileSync(path.join(out, 'voice.wav'), wav);
+}
+// the voice with the pauses P applied, as a list of pieces
+function voiceParts(P) {
   const dec = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(out, 'voice.mp3'), '-f', 'f32le', '-ac', '1', '-ar', '44100', '-'], { maxBuffer: 1 << 30 });
   const src = new Float32Array(dec.stdout.buffer, dec.stdout.byteOffset, dec.stdout.length / 4);
   const parts = []; let from = 0;
-  for (const p of pauses) {
+  for (const p of P) {
     const at = Math.max(from, Math.min(src.length, Math.round((p.cut - LEAD) * 44100)));
     if (p.dur < 0) {
       parts.push(src.subarray(from, at)); from = Math.min(src.length, at + Math.round(-p.dur * 44100));
@@ -311,26 +341,22 @@ function writeVoiceWithPauses() {
     from = at;
   }
   parts.push(src.subarray(from));
-  const n = parts.reduce((a, x) => a + x.length, 0);
-  finalVoice = new Float32Array(n); { let o2 = 0; for (const x of parts) { finalVoice.set(x, o2); o2 += x.length; } }
-  const wav = Buffer.alloc(44 + n * 2);
-  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(44100, 24); wav.writeUInt32LE(88200, 28);
-  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
-  let o = 44;
-  for (const x of parts) for (let k = 0; k < x.length; k++) { wav.writeInt16LE(Math.round(Math.max(-1, Math.min(1, x[k])) * 32767), o); o += 2; }
-  fs.writeFileSync(path.join(out, 'voice.wav'), wav);
+  return parts;
 }
 if (!pauses.length) fs.rmSync(path.join(out, 'voice.wav'), { force: true });
 
-const lastEnd = Math.max(words.at(-1).end, ...pauses.map((p) => shift(p.cut)));
-const timedCues = cues.map((c) => {
-  // a cue written before a pause (same position) fires when the pause starts
-  const p = pauses.find((p) => p.pos === c.pos && p.k >= c.k);
-  if (p) return { t: +(shift(p.prevEnd) + 0.08).toFixed(3), name: c.name, arg: c.arg };
-  const w = words.find((w) => w.i0 >= c.pos);
-  return { t: +((w ? w.start : lastEnd + 0.12) + c.off).toFixed(3), name: c.name, arg: c.arg };
-});
+// the cues on a clock: P = its pauses, W = its words, sh = its shift
+function timeCues(P, W, sh) {
+  const lastEnd = Math.max(W.at(-1).end, ...P.map((p) => sh(p.cut)));
+  return { lastEnd, cues: cues.map((c) => {
+    // a cue written before a pause (same position) fires when the pause starts
+    const p = P.find((p) => p.pos === c.pos && p.k >= c.k);
+    if (p) return { t: +(sh(p.prevEnd) + 0.08).toFixed(3), name: c.name, arg: c.arg };
+    const w = W.find((w) => w.i0 >= c.pos);
+    return { t: +((w ? w.start : lastEnd + 0.12) + c.off).toFixed(3), name: c.name, arg: c.arg };
+  }) };
+}
+const { lastEnd, cues: timedCues } = timeCues(pauses, words, shift);
 
 const timeline = {
   duration: +(lastEnd + TAIL).toFixed(3), lead: LEAD, voiceDuration: lastEnd - LEAD,
@@ -339,6 +365,25 @@ const timeline = {
 if (!DRY) {
   try { timeline.env = voiceEnv(finalVoice || decodeVoice(path.join(out, 'voice.mp3')), 44100, LEAD, timeline.duration); }
   catch (e) { console.warn('tts: no voice envelope:', e.message); }
+}
+// motor 3: the pauses the script asks for ({pause:x}, x > 0; a bare {pause} is 1 s), as heard (scripts/qa.py: HUECO)
+if (MOTOR >= 3) timeline.asked = asked0.filter((p) => p.dur > 0).map((p) => ({ t0: +(shift(p.cut) - p.dur).toFixed(3), t1: +shift(p.cut).toFixed(3), dur: p.dur }));
+if (TB2) {
+  const sh2 = shiftBy(pauses2), chars2 = chars0.map((ch) => ({ ...ch, start: sh2(ch.start), end: sh2(ch.end) })), words2 = buildWords(chars2);
+  const T2 = timeCues(pauses2, words2, sh2), dur2 = +(T2.lastEnd + 1.6).toFixed(3);
+  let env2 = null;
+  try { const parts = voiceParts(pauses2), n = parts.reduce((a, x) => a + x.length, 0), v = new Float32Array(n); let o = 0; for (const x of parts) { v.set(x, o); o += x.length; } env2 = voiceEnv(v, 44100, LEAD, dur2); }
+  catch (e) { console.warn('tts: no motor 2 envelope:', e.message); }
+  // the knots of the map between the clocks (every word's start and end, every cue), increasing on both
+  const K = [[0, 0]];
+  words.forEach((w, i) => { K.push([w.start, words2[i].start], [w.end, words2[i].end]); });
+  timedCues.forEach((c, i) => K.push([c.t, T2.cues[i].t]));
+  K.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const map = [];
+  for (const k of K) { const l = map.at(-1); if (!l || (k[0] > l[0] + 1e-4 && k[1] > l[1] + 1e-4)) map.push([+k[0].toFixed(6), +k[1].toFixed(6)]); }
+  timeline.m2 = { duration: dur2, lead: LEAD, voiceDuration: T2.lastEnd - LEAD, words: words2, cues: T2.cues, chars: chars2, ...(env2 ? { env: env2 } : {}) };
+  timeline.m2map = map; timeline.timebase = 2;
+  console.log(`tts: timebase 2${TB_AUTO ? ' (automatic: this build was motor 2; "@timebase: 3" = the motor 3 clock)' : ''}, the story runs on the motor 2 clock (${dur2.toFixed(2)} s, ${map.length} knots) and is shown on this one (${timeline.duration.toFixed(2)} s)`);
 }
 fs.writeFileSync(path.join(out, 'timeline.json'), JSON.stringify(timeline, null, 1));
 console.log(`timeline: ${words.length} words, ${timedCues.length} cues, ${timeline.duration.toFixed(2)}s -> ${path.join(out, 'timeline.json')}`);

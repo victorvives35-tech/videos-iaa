@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
-import { Timeline, smooth, lerp, clamp } from './timeline.js';
+import { Timeline, Clock, smooth, lerp, clamp } from './timeline.js';
 import { Overlay } from './overlay.js';
 import { Cards } from './cards.js';
 import { Character } from './character.js';
@@ -79,14 +79,18 @@ import { fbm, noise1 } from './life.js';
 // turns and stops, breath and weight shifts, beats on the highlighted words, less regular blinks, staggered expression
 // changes; one grade for the whole video (cine.look, env.look); exposure matched between the shots of one set
 // (cine.matchExposure, def.exposure); floating motes in the light (cine/env/def.ambient = false | {n, size, color,
-// opacity, speed}); c.sway / c.bob / c.spin / c.flicker / c.idle for the set; a rest layer on characters left still
-// (ch.idle3 = false); camera moves that meet across a plain cut or a '~' (cine.carry = false); the hook title from frame
-// 0 for 1.2 s (def.titleDur, def.title = false on the hook card), moved off the faces.
-// Motor 3, editing: the caption height chosen per shot when it has no cap (off the faces, the c.key objects and the
-// cards; cine.autoCap = false, @autocap: 0, &autocap=force), the shot table for qa.py (window.shotStats, written by
-// render.mjs --events to shots.json), and the button on the end hit (c.mark('end') or 0.1 s after the last word: a 3 %
-// punch-in and a light jolt; cine.button = false). tts.mjs trims the silences tighter and audio_story.py lands the
-// music on the same hit.
+// opacity, speed}); c.sway / c.bob / c.spin / c.flicker / c.idle for the set, and the set's own life (neon, flames,
+// userData.sway / .steam; cine/env.live = false); a rest layer on characters left still (ch.idle3 = false); camera moves
+// that meet across a plain cut or a '~' (cine.carry = false); the author's camera varied where it repeats itself (a third
+// push-in in a row turns into an arc, a second close-up in a row opens up; cine.vary = false, def.vary = false); the
+// hook title from frame 0 for 1.2 s (def.titleDur, def.title = false on the hook card), moved off the faces.
+// Motor 3, editing: the caption height chosen per shot when it has no cap (off the faces, the focus point, the c.key and
+// userData.keyProp objects and the cards; cine.autoCap = false, @autocap: 0, &autocap=force), the shot table for qa.py
+// (window.shotStats, written by render.mjs --events to shots.json), and ONE end hit (c.mark('end'), else the story's
+// last mark near the last word, else 0.1 s after it: a 3 % punch-in, a light jolt and a light pop; cine.button = false).
+// tts.mjs trims the silences tighter and audio_story.py lands the music on the same hit. Timebase 2 (a motor 2 story
+// moved to motor 3, timeline.json m2 + m2map): the story runs on the motor 2 clock (CLK.fwd), the video, the captions,
+// the cards and every time written out (marks, shots, probe) on the tightened one (CLK.inv).
 
 const qs = new URLSearchParams(location.search);
 const BUILD = qs.get('build') || 'build/emus';
@@ -94,8 +98,16 @@ const QUALITY = parseFloat(qs.get('q') || '0.6667');
 const HIQ = QUALITY > 0.7; // native resolution: the compensation pack below keeps the q 0.6667 look, only sharper
 const V3 = (a) => (a.isVector3 ? a.clone() : new THREE.Vector3(...a));
 
-const raw = await fetch(`/${BUILD}/timeline.json`).then((r) => r.json());
+const raw0 = await fetch(`/${BUILD}/timeline.json`).then((r) => r.json());
+// motor 3, TIMEBASE 2 (scripts/tts.mjs: "@timebase: 2", or a motor 2 story moved to motor 3): the story runs on the motor 2
+// clock it was written on (tl, its words, cues and voice envelope) and the video plays the motor 3 one (engine/timeline.js
+// Clock): every frame t of the video is drawn at the story's time CLK.fwd(t); the captions and the overlay keep the heard
+// clock (TL3); the window, the motion blur and the follow-through sample the video's frames; events.json, shots.json, the
+// probe and the shot list come out on the heard clock. &timebase=3 runs the story on the heard clock (A/B)
+const CLK = raw0.m2 && raw0.m2map && +(raw0.settings?.motor || 1) >= 3 && qs.get('timebase') !== '3' ? new Clock(raw0.m2map, raw0.duration, raw0.m2.duration) : null;
+const raw = CLK ? { ...raw0, ...raw0.m2, settings: raw0.settings } : raw0;
 const tl = new Timeline(raw);
+const TL3 = CLK ? new Timeline(raw0) : null;
 // "@format: 16:9" = horizontal 1920x1080 (long videos); default vertical 1080x1920 (Shorts)
 const WIDE = String(tl.settings.format || '') === '16:9';
 const W = WIDE ? 1920 : 1080, H = WIDE ? 1080 : 1920;
@@ -481,8 +493,8 @@ if (HIQ || NEW || qs.get('bokeh') === 'dense') {
 }
 
 const ov = document.getElementById('ov');
-const overlay = new Overlay(ov, tl);
-const cards = M2ON ? new Cards(ov, tl, story.cards || {}, story.css || '', { motor: MOTOR }) : new Cards(ov, tl, story.cards || {}, story.css || '');
+const overlay = new Overlay(ov, TL3 || tl);
+const cards = M2ON ? new Cards(ov, tl, story.cards || {}, story.css || '', CLK ? { motor: MOTOR, clock: CLK } : { motor: MOTOR }) : new Cards(ov, tl, story.cards || {}, story.css || '');
 
 // shot segments: the first one starts at 0
 const camCues = tl.cues.filter((c) => c.name === 'cam');
@@ -858,6 +870,7 @@ function poseScene(t, seg) {
 
   // camera
   const cam = evalCam(def, c);
+  if (VARY && VARY.size && !VARY_OFF) varyCam(cam, t, seg);
   if (M2ON) { const raw = { pos: cam.pos.clone(), look: cam.look.clone(), fov: cam.fov, roll: cam.roll }; const A = applyCam2(raw, t, seg, c); return { c, cam: A.cam, w: A.w, raw }; }
   const hand = handAmp(def.hand) + c.shake, sd = swaySeed(seg);
   cam.pos.x += hn(t, 1 + sd) * hand; cam.pos.y += hn(t, 2 + sd) * hand;
@@ -924,6 +937,8 @@ function grabWorld(M) {
 }
 function poseWindow(t, seg) {
   const def = seg.def, K = SMO.k, [a, b] = partOf(seg, t);
+  // the sample k frames of the video away from t (timebase 2: through the clocks, so a trimmed gap is still k frames)
+  const T0 = CLK ? CLK.inv(t) : 0, tkOf = CLK ? (k) => (k ? CLK.fwd(T0 + k * FR) : t) : (k) => t + k * FR;
   const sm = def.smooth === false ? null : { ...SMO, ...(typeof def.smooth === 'object' ? def.smooth : {}) };
   // the pop ramps land on the jump's frame, so their start has to be seen a few frames further ahead (pose samples only)
   const KF = sm ? Math.max(K, M2.lookahead(sm)) : K;
@@ -936,7 +951,7 @@ function poseWindow(t, seg) {
     const R = new Map();
     setSec3(null);
     for (let k = -M3.M3.past; k <= KF; k++) {
-      const tk = t + k * FR;
+      const tk = tkOf(k);
       if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
       poseOnce(tk, seg); R.set(k, M3.recordChars(Character.all));
     }
@@ -948,7 +963,7 @@ function poseWindow(t, seg) {
   // the future first, then the past in order, then t itself: the frame's state is the one a sequential render would leave
   const order = []; for (let k = 1; k <= KF; k++) order.push(k); for (let k = -K; k <= -1; k++) order.push(k);
   for (const k of order) {
-    const tk = t + k * FR;
+    const tk = tkOf(k);
     if (tk < a - 1e-6 || tk >= b - 1e-6 || tk < 0 || tk > tl.duration) continue;
     if (SEC3) setSec3(SEC3, k);
     const P = poseOnce(tk, seg);
@@ -962,7 +977,7 @@ function poseWindow(t, seg) {
   if (M3ON) for (const ch of Character.all) ch._sec3 = ch._secNow || null;   // (kept in _secNow for finish())
   S.set(0, M2.snapshot(objs)); E.set(0, exprMap()); C.set(0, P.raw || P.cam); Qc.set(0, camera.quaternion.clone());
   // the c.mark() events seen in the window, in frames from t (pops next to them stay hard)
-  const marks = [...new Set(MARKS.map((m) => m[1]))].map((x) => (x - t) / FR); MARKS = prevMarks;
+  const marks = [...new Set(MARKS.map((m) => m[1]))].map((x) => (CLK ? CLK.inv(x) - T0 : x - t) / FR); MARKS = prevMarks;
   // a camera jump between two samples is a cut the story did not declare: the window stops there
   for (const dir of [1, -1]) for (let k = dir, L = dir > 0 ? KF : K; Math.abs(k) <= L; k += dir) {
     if (!C.has(k) || camJump(C.get(k - dir), C.get(k))) { for (let j = k; Math.abs(j) <= L; j += dir) { S.delete(j); E.delete(j); C.delete(j); Qc.delete(j); } break; }
@@ -986,7 +1001,7 @@ function poseWindow(t, seg) {
   VEL.hp = !!velPass && C.has(-1); VEL.hn = !!velPass && C.has(1);
   if (VEL.hp || VEL.hn) {
     for (const k of [-1, 1]) if (C.has(k)) {
-      applyCam2(camSmoothAt(C, k, K, camOn) || C.get(k), t + k * FR, seg, Pc.get(k)); camera.updateMatrixWorld();
+      applyCam2(camSmoothAt(C, k, K, camOn) || C.get(k), tkOf(k), seg, Pc.get(k)); camera.updateMatrixWorld();
       (k < 0 ? VEL.VPp : VEL.VPn).multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     }
     applyCam2(R0, t, seg, P.c);
@@ -1174,19 +1189,32 @@ function blurFromQuats(qa, qb, frames, fov) {
 }
 
 // ---------- motor 3: ambient motes, exposure match per part, carry-over across cuts, the title's place ----------
-const AMB = M3ON && cine.ambient !== false ? new M3.Ambient(scene, QUALITY, H) : null;
+const AMB = M3ON && cine.ambient !== false && qs.get('ambient') !== '0' ? new M3.Ambient(scene, QUALITY, H) : null;
+// the practical lights on now (point and spot lights of the sets and the actors), for the dust: listed once per set
+const PRACT = new Map();
+function practicals() {
+  let L = PRACT.get(curSet);
+  if (!L) { L = []; scene.traverse((o) => { if ((o.isPointLight || o.isSpotLight) && o !== sun && o !== fill && o !== rim) L.push(o); }); PRACT.set(curSet, L); }
+  return L.filter((o) => o.intensity > 0 && visibleChain(o));
+}
 // the biggest head on screen now (world position), for the exposure match
-function mainHead() {
+// the face the shot is about: among the heads on screen at least half the size of the biggest, the one nearest (on
+// screen) to the shot's point of interest (c.focus / def.focus, else the camera's look point); else the biggest
+function mainHead(at) {
   camera.updateMatrixWorld();
-  const th = Math.tan(camera.fov * Math.PI / 360); let best = null, br = 0;
+  const th = Math.tan(camera.fov * Math.PI / 360), H0 = [];
   for (const root of actorRoots()) {
     const A = actorInfo(root); if (!A) continue;
     const w = A.head.getWorldPosition(new THREE.Vector3()), v = w.clone().applyMatrix4(camera.matrixWorldInverse);
     if (-v.z <= camera.near) continue;
     const n = w.clone().project(camera); if (Math.abs(n.x) > 1 || Math.abs(n.y) > 1) continue;
-    const r = A.R / (-v.z * th); if (r > br) { br = r; best = w; }
+    H0.push({ w, n, r: A.R / (-v.z * th) });
   }
-  return best;
+  if (!H0.length) return null;
+  const rmax = Math.max(...H0.map((h) => h.r)), big = H0.filter((h) => h.r >= 0.5 * rmax);
+  if (!at) return big.reduce((x, h) => (h.r > x.r ? h : x)).w;
+  const q = at.clone().project(camera), d = (h) => Math.hypot((h.n.x - q.x) * W / H, h.n.y - q.y);
+  return big.reduce((x, h) => (d(h) < d(x) ? h : x)).w;
 }
 // the exposure match of the camera part holding t: its face light (engine/motor3.js faceLight, middle frame, with the
 // part's key cheat) against the median of the parts of the same set around it (up to 3 each side, without a change of
@@ -1201,8 +1229,8 @@ function faceE(s, a, b) {
     const sw = M2ON ? cheatOfPart(s, a) : 0;
     let tm = Math.round((a + b) / 2 * 30) / 30; if (tm < a || tm >= b) tm = a;
     for (const k of [2, 1]) if (tm - k * FR >= a - 1e-6) poseOnce(tm - k * FR, s);
-    poseOnce(tm, s);
-    const hd = mainHead();
+    const P = poseOnce(tm, s);
+    const hd = mainHead(focusOf(s, P.c) || (P.raw || P.cam).look);
     if (hd && !sun.userData.cam && sun.userData.dir) {
       const N = camera.position.clone().sub(hd).normalize(), kd = cheatDir(sw) || sun.userData.dir;
       r = { set: curSet, E: M3.faceLight(N, hemi, [{ intensity: sun.intensity, color: sun.color, dir: kd }, { intensity: fill.intensity, color: fill.color, dir: lightDir(fill) }]) };
@@ -1224,11 +1252,12 @@ function expoOfPart(seg, t) {
     for (const dir of [-1, 1]) for (let k = 1, j = i + dir; k <= 3 && j >= 0 && j < all.length; k++, j += dir) {
       const r = faceE(...all[j]); if (!r || r.set !== me.set) break; E.push(r.E);
     }
-    if (E.length > 1) f = M3.exposureMatch(me.E, E);
+    if (E.length > 1) { f = M3.exposureMatch(me.E, E); expoWant.set(key, M3.exposureMatch(me.E, E, Infinity)); }
   }
   expoCache.set(key, f);
   return f;
 }
+const expoWant = new Map();   // the match each part would want with no limit (shots.json, qa.py EXPOSICIÓN)
 // the meeting of the camera moves at a plain cut or a '~' (engine/motor3.js carryPlan), cached per cut: the author's
 // camera two frames before and after the cut; a '~' pans on in the old shot's direction
 const carry3 = new Map(), carryV = new Map(), CARRY_W = 0.75;
@@ -1237,7 +1266,7 @@ function prepCarry(t) {
   for (const s of segs) {
     if (!s.idx || s.t0 < 0.3 || Math.abs(t - s.t0) > CARRY_W + 0.45 || carry3.has(s.idx)) continue;   // (+ the window's reach)
     let plan = null;
-    if (!s.trans || s.trans === '~') try {
+    if ((!s.trans || s.trans === '~') && s.def.carry !== false && segs[s.idx - 1].def.carry !== false && s.def.hand !== 'locked' && segs[s.idx - 1].def.hand !== 'locked') try {
       const A = segs[s.idx - 1], st = (tk, sg) => { const P = poseOnce(tk, sg); return M3.camState(P.raw || P.cam); };
       const vA = M3.camVel(st(s.t0 - 2 * FR, A), st(s.t0 - FR, A), FR), vB = M3.camVel(st(s.t0, s), st(s.t0 + FR, s), FR);
       plan = M3.carryPlan(vA, vB); carryV.set(s.idx, [vA, vB]);
@@ -1343,13 +1372,29 @@ function screenStuff(keys) {
   }
   return { heads, boxes };
 }
+// the objects that matter in a frame: the story's c.key ones and every visible object tagged userData.keyProp
+function keyProps(keys) {
+  const out = new Set(keys || []);
+  scene.traverseVisible((o) => { if (o.userData.keyProp) out.add(o); });
+  return out;
+}
+// the shot's point of interest now: c.focus, else def.focus (a point or a function of c), else null
+function focusOf(s, c) {
+  try {
+    if (c && c.focus) return V3(c.focus);
+    const f = s.def.focus; if (!f) return null;
+    return V3(typeof f === 'function' ? f(c) : f);
+  } catch (e) { return null; }
+}
 const setOf = (sg, t) => { let n = sg.def.set; try { if (typeof n === 'function') n = n(makeC(t, sg)); } catch (e) { n = null; } return n; };
 const CAPDBG = [], DBGCAP = qs.get('capdebug') === '1' ? (window.capDebug = []) : null;
 function prepCaps() {
   if (CAPS3_DONE) return; CAPS3_DONE = true;
   // the size of every caption chunk, measured on the caption element (then put back as it was)
   const el = overlay.cap, html = el.innerHTML, wide = document.body.classList.contains('wide'), size = new Map();
-  for (const ch of tl.captions) {
+  // the chunks as shown (timebase 2: the heard clock's, with their times on the story clock)
+  const capList = CLK ? TL3.captions.map((ch) => ({ ...ch, start: CLK.fwd(ch.start), until: CLK.fwd(ch.until) })) : tl.captions;
+  for (const ch of capList) {
     el.textContent = ch.words.map((w) => w.text).join(' ');
     let w = el.scrollWidth; if (tl.settings.captions === 'v2') w = Math.min(w, wide ? 1560 : 800);
     size.set(ch, [w * 1.08 / W, (el.offsetHeight + 26) * 1.08 / H]);   // + the stroke, + the pop-in's overshoot
@@ -1374,7 +1419,7 @@ function prepCaps() {
       if (!CAP_FORCE && s.def.cap != null) continue;
       const worst = new Map(C.map((c) => [c, 0])), sum = new Map(C.map((c) => [c, 0]));
       let n = 0;
-      for (const ch of tl.captions) {
+      for (const ch of capList) {
         const a = Math.max(ch.start, s.t0), b = Math.min(ch.until, s.t1); if (b - a < FR) continue;
         const m = Math.max(2, Math.ceil((b - a) / 0.2) + 1), [cw, chh] = size.get(ch);
         for (let k = 0; k < m; k++) {
@@ -1382,8 +1427,10 @@ function prepCaps() {
           if (swing.some((w) => tk - w >= -0.18 && tk - w < 0.2)) continue;
           for (const j of [2, 1]) if (tk - j * FR >= s.t0 - 1e-6) { MARKS = null; KEYS = null; poseOnce(tk - j * FR, s); }
           KEYS = new Set(); MARKS = null;
-          poseOnce(tk, s);
-          const { heads, boxes } = screenStuff(KEYS); KEYS = null; n++;
+          const P3 = poseOnce(tk, s);
+          const { heads, boxes } = screenStuff(keyProps(KEYS)); KEYS = null; n++;
+          // the point the shot is about (its focus: def.focus, else c.focus) weighs as a face (a disc 0.06 of the frame)
+          const fp = focusOf(s, P3.c); if (fp) { const q = fp.clone().project(camera); if (q.z < 1 && Math.abs(q.x) <= 1 && Math.abs(q.y) <= 1) heads.push({ x: (q.x + 1) / 2, y: (1 - q.y) / 2, r: 0.06, root: null }); }
           const cb = cardBox.filter((x) => tk >= x.t0 && tk <= x.t1).map((x) => x.box);
           for (const c of C) {
             const box = [0.5 - cw / 2, c - chh / 2, 0.5 + cw / 2, c + chh / 2];
@@ -1400,8 +1447,8 @@ function prepCaps() {
       cost[s.idx] = { n, worst, sum };
     }
   } finally { KEYS = prevKeys; MARKS = prevMarks; }
-  // the choice, shot after shot: the previous height while it stays clean; back to the default when that is clean and
-  // the other height has been held 2 s (never a caption that goes down and up again within 2 s) or the set changes
+  // the choice, shot after shot: the previous height while it stays clean; back to the default when that is clean, the
+  // set changes and the other height has been held 2 s (never a caption that goes down and up again within 2 s)
   // (clean: no face disc and no key box more than 5 % under the caption, no card touched; qa.py warns from 8 %)
   const cleanAt = (i, c) => { const K = cost[i]; return K ? !K.n || K.worst.get(c) < 0.05 : segs[i].def.cap === c; };
   const staysD = (i) => segs.every((x, j) => j <= i || x.t0 >= segs[i].t0 + 2 || cleanAt(j, D));   // no way back down within 2 s
@@ -1412,7 +1459,8 @@ function prepCaps() {
     if (!K) pick = s.def.cap;
     else {
       const clean = (c) => cleanAt(s.idx, c), score = (c) => K.sum.get(c) / K.n + 0.5 * K.worst.get(c);
-      if (prev != null && C.includes(prev) && clean(prev)) pick = prev !== D && clean(D) && (set !== prevSet || s.t0 - since >= 2) && staysD(s.idx) ? D : prev;
+      // (within one set the height stays while it is clean: back to the default only at a change of set)
+      if (prev != null && C.includes(prev) && clean(prev)) pick = prev !== D && clean(D) && set !== prevSet && s.t0 - since >= 2 && staysD(s.idx) ? D : prev;
       else pick = [D, ...ALT].find(clean) ?? [D, ...ALT].reduce((x, y) => (score(y) < score(x) ? y : x));
       CAPS3.set(s.idx, pick);
       CAPDBG.push({ shot: s.name, cap: pick, n: K.n, worst: Object.fromEntries([D, ...ALT].map((c) => [c, +K.worst.get(c).toFixed(3)])) });
@@ -1422,15 +1470,26 @@ function prepCaps() {
   }
 }
 // SHOT TABLE (window.shotStats, render.mjs --events -> shots.json, read by qa.py): every camera part's scale from the
-// main subject's head (the biggest head on screen in its middle frame: primer plano = MCU or tighter, medio = full to
-// medium shot, general = wider; with no head, detalle / medio / general from the height the view covers at the look
-// point) and its move, from the author's camera (no hand-held, no transition) at its first, middle and last frames.
+// main subject (the biggest head on screen in its middle frame): for a character, where the frame's bottom edge cuts its
+// body (corte: 0 = feet in frame -> general; 0-1 feet to hips, 1-1.5 up to half the torso -> medio; higher, or a head
+// half the frame's height or bigger -> primer plano); for other actors their head's size; with no head, detalle / medio / general from the height the view covers
+// at the look point) and its move, from the author's camera (no hand-held, no transition) at its first, middle and last frames.
 function shotStats() {
   const out = [], deg = 180 / Math.PI;
   const pose = (tk, s) => {
     for (const j of [2, 1]) if (tk - j * FR >= s.t0 - 1e-6) poseOnce(tk - j * FR, s);
-    const P = poseOnce(tk, s), st = screenStuff(null);
-    return { cam: P.raw || P.cam, heads: st.heads.map((h) => ({ ...h, w: actorInfo(h.root).head.getWorldPosition(new THREE.Vector3()) })) };
+    const P = poseOnce(tk, s), st = screenStuff(null); camera.updateMatrixWorld();
+    const ndcY = (o) => o.getWorldPosition(new THREE.Vector3()).project(camera).y;
+    return { cam: P.raw || P.cam, flash: +(P.c && P.c.flash) || 0, heads: st.heads.map((h) => {
+      const I = actorInfo(h.root), ch = I.char, out = { ...h, w: I.head.getWorldPosition(new THREE.Vector3()) };
+      // a character's body on screen (NDC y, -1 = the bottom edge): feet, hips, shoulders, head; the scale is read from
+      // where the bottom edge cuts it (big toon heads make the head's size alone call a medium shot a close-up)
+      if (ch && ch.hips && ch.arms && ch.arms.length) {
+        const sh = ch.arms.reduce((x, a2) => x + ndcY(a2.sh), 0) / ch.arms.length;
+        out.body = { feet: h.root.getWorldPosition(new THREE.Vector3()).project(camera).y, hips: ndcY(ch.hips), sh, head: ndcY(I.head) };
+      }
+      return out;
+    }) };
   };
   const prevMarks = MARKS; MARKS = null;
   try {
@@ -1440,8 +1499,16 @@ function shotStats() {
       const main = M.heads.reduce((x, h) => (!x || h.r > x.r ? h : x), null);
       const rOf = (P) => { if (!main) return null; const h = P.heads.find((q) => q.root === main.root); return h ? h.r : null; };
       const half = (c) => c.pos.distanceTo(c.look) * Math.tan(c.fov * Math.PI / 360);
-      let escala;
-      if (main) escala = main.r * 1920 >= 306 ? 'primer plano' : main.r * 1920 >= 124 ? 'medio' : 'general';
+      let escala, corte = null;
+      if (main && main.body) {
+        // the bottom edge on the body: feet in frame = general (or a full figure), between feet and hips = medio
+        // (americano), up to half the torso = medio (corto), higher = primer plano (head and shoulders or tighter)
+        const B = main.body;
+        if (B.feet >= -1) corte = 0; else if (B.hips >= -1) corte = (-1 - B.feet) / Math.max(1e-6, B.hips - B.feet);
+        else corte = 1 + clamp((-1 - B.hips) / Math.max(1e-6, B.sh - B.hips), 0, 2);
+        // ...or the face fills the frame anyway (head 50 % of the frame's height or more: what the viewer reads)
+        escala = corte >= 1.5 || main.r >= 0.25 ? 'primer plano' : corte === 0 ? 'general' : 'medio';
+      } else if (main) escala = main.r * 1920 >= 306 ? 'primer plano' : main.r * 1920 >= 124 ? 'medio' : 'general';
       else { const h = half(M.cam); escala = h < 0.6 ? 'detalle' : h < 1.8 ? 'medio' : 'general'; }
       // the move: the share of the subject distance travelled sideways / up, the orbit about the look point, the turn
       // of the view, the change of size (the subject's head, else the view's height at the look point)
@@ -1469,36 +1536,118 @@ function shotStats() {
       let mov = Object.entries(score).reduce((x, y) => (y[1] > x[1] ? y : x), ['fijo', 0.999])[0];
       if (mov === 'fijo' && handAmp(s.def.hand) >= 0.012) mov = 'al hombro';
       const r3 = (x) => (x == null ? null : +x.toFixed(4));
-      out.push({ shot: s.name, t0: +a.toFixed(3), t1: +b.toFixed(3), escala, mov, r: [r3(ra), r3(main && main.r), r3(rb)],
+      out.push({ shot: s.name, t0: +a.toFixed(3), t1: +b.toFixed(3), escala, mov, r: [r3(ra), r3(main && main.r), r3(rb)], corte: r3(corte), trans: s.trans || '', ...(A.flash > 0.15 ? { flash: true } : {}), ...(s.def.match ? { match: true } : {}),
         m: { lat: r3(lat), vert: r3(vert), fwd: r3(fwd), turn: r3(turn), orbit: r3(orbit), scale: r3(scale) }, hand: handAmp(s.def.hand) });
     }
   } finally { MARKS = prevMarks; }
   return out;
 }
-// BUTTON: the end hit of the picture, with the sound's (audio_story.py): on the story's c.mark('end', t), else 0.1 s after
-// the last word, a quick 3 % punch-in (0.16 s) and a light jolt; the 5 % breathing-in of the tail goes on. cine.button = false
-// turns it off with the breathing.
+// VARIETY (motor 3; cine.vary = false or a shot's vary: false to keep the author's camera): the shot table of the author's
+// camera (shotStats), then two changes where it repeats itself. From the third push-in in a row (separate shots), the
+// push-in becomes a slow arc around the subject at the size of its middle frame (no zoom: the author's look point, so
+// the subject stays where it was framed, turning 0.09 rad/s, 0.16-0.3 rad in all);
+// from the second close-up in a row, the shot opens 30 % (a wider lens from the same place: the camera never backs
+// into a wall). Never in the hook (first 3 s), a part under 1 s, a locked camera or next to a push-through ('^').
+let VARY = null, VARY_OFF = false;
+function prepVary() {
+  if (VARY) return; VARY = new Map();
+  if (!M3ON || cine.vary === false || qs.get('vary') === '0') return;
+  let st = [];
+  VARY_OFF = true; const prevMarks = MARKS; MARKS = null;
+  try { st = shotStats(); } catch (e) { st = []; } finally { VARY_OFF = false; MARKS = prevMarks; }
+  let runZ = 0, runP = 0, prevShot = null, lastDir = 1;
+  for (const p of st) {
+    const s = segs.find((x) => x.name === p.shot && p.t0 >= x.t0 - 1e-3 && p.t1 <= x.t1 + 1e-3); if (!s) continue;
+    const next = segs[s.idx + 1], same = prevShot === s.idx; prevShot = s.idx;
+    const ok = p.t0 >= 3 && p.t1 - p.t0 >= 1 && s.def.vary !== false && s.def.hand !== 'locked' && s.trans !== '^' && !(next && next.trans === '^');
+    if (!same) { runZ = p.mov === 'acercamiento' ? runZ + 1 : 0; runP = p.escala === 'primer plano' ? runP + 1 : 0; }
+    const key = s.idx + '|' + p.t0.toFixed(3);
+    if (ok && !same && runZ >= 3) {
+      // the author's camera at the middle frame: its offset from the look point and its lens
+      const tm = (p.t0 + p.t1) / 2, c = makeC(tm, s), M = evalCam(s.def, c);
+      const dur = p.t1 - p.t0, th0 = clamp(0.09 * dur, 0.16, 0.3), d0 = hashDir(s.idx, lastDir);
+      // the side and the size of the arc that hide the subject's face no more than the author's camera does (a
+      // foreground head of an over-the-shoulder shot): both sides, then half the angle, else no arc
+      const fa = Math.ceil(p.t0 * 30 - 1e-6) / 30 + FR, fb = Math.ceil(p.t1 * 30 - 1e-6) / 30 - 2 * FR;
+      const occ = () => Math.max(...[fa, fb].map((tk) => { const P = poseOnce(tk, s), L = (P.raw || P.cam).look; camera.updateMatrixWorld(); return faceHidden(screenStuff(null).heads, L.clone().project(camera)); }));
+      VARY.delete(key); const base = occ();
+      let pick = null;
+      for (const th of [th0, th0 / 2]) {
+        for (const dir of [d0, -d0]) {
+          VARY.set(key, { kind: 'arc', a: p.t0, b: p.t1, off: M.pos.clone().sub(M.look), fov: M.fov, th, dir });
+          if (occ() <= base + 0.05) { pick = VARY.get(key); break; }
+        }
+        if (pick) break;
+      }
+      if (pick) { VARY.set(key, pick); runZ = 0; lastDir = pick.dir; } else VARY.delete(key);
+    } else if (ok && !same && runP >= 2) {
+      VARY.set(key, { kind: 'wide', a: p.t0, b: p.t1, k: 1.3 });
+      runP = 0;
+    }
+  }
+}
+// how much of the subject's face (the head nearest the camera's look point on screen: L, NDC) the heads in front of
+// it cover (0-1)
+function faceHidden(heads, L) {
+  if (!heads.length) return 0;
+  const dist = (h) => actorInfo(h.root).head.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position);
+  const lx = (L.x + 1) / 2, ly = (1 - L.y) / 2, sd = (h) => Math.hypot((h.x - lx) * W / H, h.y - ly);
+  const main = heads.reduce((x, h) => (sd(h) < sd(x) ? h : x)), dm = dist(main);
+  let worst = 0;
+  for (const h of heads) {
+    if (h === main || dist(h) >= dm) continue;
+    const dx = (h.x - main.x) * W / H, dy = h.y - main.y, d = Math.hypot(dx, dy), r1 = main.r, r2 = h.r;
+    let ov;   // the share of the main disc covered by the other disc
+    if (d >= r1 + r2) ov = 0;
+    else if (d <= Math.abs(r2 - r1)) ov = r2 >= r1 ? 1 : (r2 * r2) / (r1 * r1);
+    else {
+      const a1 = Math.acos(clamp((d * d + r1 * r1 - r2 * r2) / (2 * d * r1), -1, 1)), a2 = Math.acos(clamp((d * d + r2 * r2 - r1 * r1) / (2 * d * r2), -1, 1));
+      ov = (r1 * r1 * (a1 - Math.sin(2 * a1) / 2) + r2 * r2 * (a2 - Math.sin(2 * a2) / 2)) / (Math.PI * r1 * r1);
+    }
+    worst = Math.max(worst, ov);
+  }
+  return worst;
+}
+const hashDir = (i, prev) => (((i * 2654435761) >>> 0) % 3 === 0 ? prev : -prev) || 1;
+function varyCam(cam, t, seg) {
+  const [a] = partOf(seg, t), V = VARY.get(seg.idx + '|' + a.toFixed(3)); if (!V) return;
+  if (V.kind === 'arc') {
+    const u = clamp((t - V.a) / Math.max(1e-6, V.b - V.a), 0, 1), ang = V.dir * V.th * (u - 0.5);
+    const o = V.off.clone().applyAxisAngle(_u, ang);
+    cam.pos.copy(cam.look).add(o); cam.fov = V.fov;
+  } else if (V.kind === 'wide') {
+    cam.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * V.k) * 180 / Math.PI;
+  }
+}
+// BUTTON: ONE end hit, picture and sound together (audio_story.py end_button finds the same time in events.json): on the
+// story's c.mark('end', t); else on the story's own last beat, its last mark from 0.1 s before to 0.6 s after the last
+// word (a wink, a sparkle: the flash the story already has); else 0.1 s after the last word. There: a quick 3 % punch-in
+// (0.16 s), a light jolt and a short light pop (+12 % exposure, gone in ~0.3 s); the 5 % breathing-in of the tail goes on.
+// cine.button = false turns it off with the breathing.
 let BTN3 = null, BTN3_DONE = !M3ON || !BUTTON;
 function prepButton() {
   if (BTN3_DONE) return; BTN3_DONE = true;
-  const prevMarks = MARKS; let tEnd = null;
+  const prevMarks = MARKS; let tEnd = null, last = null;
   try {
     for (let f = Math.max(0, Math.floor((LASTW - 3) * 30)); f <= Math.ceil(tl.duration * 30) && tEnd == null; f++) {
       MARKS = []; const t = Math.min(tl.duration, f / 30); poseScene(t, segAt(t));
       const e = MARKS.find((m) => m[0] === 'end'); if (e) tEnd = e[1];
+      for (const [, x] of MARKS) if (x >= LASTW - 0.1 - 1e-6 && x <= LASTW + 0.6 + 1e-6 && (last == null || x > last)) last = x;
     }
   } finally { MARKS = prevMarks; }
-  BTN3 = tEnd ?? LASTW + 0.1;
+  BTN3 = tEnd ?? last ?? LASTW + 0.1;
   if (BTN3 > tl.duration - 0.3) BTN3 = null;
 }
+// the button's light pop (exposure factor) at t
+const buttonPop = (t) => (BTN3 != null && t >= BTN3 - 1e-6 ? 1 + 0.12 * Math.exp(-(t - BTN3) / 0.1) * Math.min(1, (t - BTN3 + 0.034) / 0.034) : 1);
 
 function renderAt(t, opt = {}) {
   const seg = segAt(t);
   const def = seg.def;
   if (M3ON) setSec3(null);   // the cached poses below (and a frame without the window) carry no follow-through
-  // motor 3, once per process and before anything else is cached (so every process decides the same): the end hit, the
-  // caption heights
-  if (M3ON) { prepButton(); prepCaps(); }
+  // motor 3, once per process and before anything else is cached (so every process decides the same): the variety of
+  // the camera, the end hit, the caption heights
+  if (M3ON) { prepVary(); prepButton(); prepCaps(); }
   const swing = M2ON ? cheatOfPart(seg, t) : 0;   // first: it poses the part's middle frame (cached per part)
   // motor 3 (each cached, posing other frames before this one): the title's place, the cuts' carry-over, the exposure
   const expo3 = M3ON ? (prepTitle(), prepCarry(t), expoOfPart(seg, t)) : 1;
@@ -1585,10 +1734,11 @@ function renderAt(t, opt = {}) {
   if (AMB) {
     const sp = (x) => (x && typeof x === 'object' ? x : {});
     const off = def.ambient === false || curEnv.ambient === false;
-    AMB.update(t, camera, off ? null : { ...sp(cine.ambient), ...sp(curEnv.ambient), ...sp(def.ambient) }, { sun, hemi }, fd);
+    AMB.update(t, camera, off ? null : { ...sp(cine.ambient), ...sp(curEnv.ambient), ...sp(def.ambient) }, { sun, hemi, practical: practicals() }, fd);
   }
-  const expoBase = renderer.toneMappingExposure;
-  if (expo3 !== 1) renderer.toneMappingExposure = expoBase * expo3;
+  if (M3ON && cine.live !== false && curEnv.live !== false) M3.liveSet(scene, t);
+  const expoBase = renderer.toneMappingExposure, pop3 = M3ON ? buttonPop(t) : 1;
+  if (expo3 * pop3 !== 1) renderer.toneMappingExposure = expoBase * expo3 * pop3;
   if (opt.post !== false) composer.render();
   renderer.toneMappingExposure = expoBase;
 
@@ -1597,7 +1747,8 @@ function renderAt(t, opt = {}) {
   let fade = endFade > 0 ? smooth((t - (tl.duration - endFade)) / endFade) : 0;
   for (const d of tl.cues) if (d.name === 'dip') { const x = Math.abs(t - d.t); fade = Math.max(fade, 1 - smooth((x - 0.08) / 0.3)); }
   fade = Math.max(fade, c.fade);
-  overlay.update(t, { simT: t, debug: 0, flash: Math.min(1, flash), crateScreen: null, fade, capY: M3ON ? capOf(seg) : def.cap ?? tl.settings.cap ?? cine.cap ?? 0.7 });
+  const T3 = CLK ? opt.T3 ?? CLK.inv(t) : t;   // timebase 2: the captions and the overlay run on the heard clock
+  overlay.update(T3, { simT: T3, debug: 0, flash: Math.min(1, flash), crateScreen: null, fade, capY: M3ON ? capOf(seg) : def.cap ?? tl.settings.cap ?? cine.cap ?? 0.7 });
   cards.update(t);
   return true;
 }
@@ -1611,7 +1762,7 @@ function boxOf(el) {
   return [(r.left - s.left) / sx / W, (r.top - s.top) / sy / H, (r.right - s.left) / sx / W, (r.bottom - s.top) / sy / H].map((v) => +v.toFixed(4));
 }
 function probe(t, o = {}) {
-  renderAt(t, { post: o.post });
+  renderAt(t, { post: o.post, T3: o.T3 });
   camera.updateMatrixWorld();
   const seg = segAt(t), actors = [], th = Math.tan(camera.fov * Math.PI / 360), names = new Map();
   for (const root of actorRoots()) {
@@ -1636,7 +1787,7 @@ function probe(t, o = {}) {
     if (el.style.display === 'none') continue;
     const b = boxOf(el.firstElementChild || el); if (b) cardsOut.push({ id: el.dataset.key || null, box: b });
   }
-  return { t, shot: seg.name ?? null, actors, cap: { y: capY, box: capOn ? boxOf(capEl) : null, text: capOn ? capEl.textContent.trim() : '' }, cards: cardsOut, cam: lastCam, set: curSet };
+  return { t: CLK ? o.T3 ?? CLK.inv(t) : t, shot: seg.name ?? null, actors, cap: { y: capY, box: capOn ? boxOf(capEl) : null, text: capOn ? capEl.textContent.trim() : '' }, cards: cardsOut, cam: lastCam, set: curSet };
 }
 
 // ---------- shot list with internal cuts (shot.js cams parts flagged cut: true) ----------
@@ -1645,6 +1796,7 @@ function shotList() {
     let cuts = [];
     const cam = s.def.cam;
     if (typeof cam === 'function' && typeof cam.cutTimes === 'function') { try { cuts = cam.cutTimes(makeC(s.t0, s)).filter((x) => x > s.t0 && x < s.t1); } catch (e) { cuts = []; } }
+    if (CLK) return { t0: CLK.inv(s.t0), t1: CLK.inv(s.t1), name: s.name, whip: s.whip, cuts: cuts.map((x) => CLK.inv(x)) };
     return { t0: s.t0, t1: s.t1, name: s.name, whip: s.whip, cuts };
   });
 }
@@ -1676,28 +1828,42 @@ function checkGrammar() {
 }
 checkGrammar();
 
-window.renderAt = renderAt;
-window.probe = probe;
+// the page's clock is the heard one (timebase 2: drawn at the story's time)
+window.renderAt = CLK ? (T, o = {}) => renderAt(CLK.fwd(T), { ...o, T3: T }) : renderAt;
+window.probe = CLK ? (T, o = {}) => probe(CLK.fwd(T), { ...o, T3: T }) : probe;
 window.shotList = shotList;
-if (M3ON) window.shotStats = () => { renderAt(0, { post: false }); return { shots: shotStats(), caps: segs.map((s) => ({ shot: s.name, t0: s.t0, cap: capOf(s), auto: CAPS3.has(s.idx), worst: (CAPDBG.find((d) => d.shot === s.name && d.cap === capOf(s)) || {}).worst })), button: BTN3 }; };
+const T3of = (x) => (CLK && x != null ? +CLK.inv(x).toFixed(4) : x);
+if (M3ON) window.shotStats = () => {
+  renderAt(0, { post: false });
+  const shots = shotStats();
+  // the exposure match of each part (expo) and the one it would want with no limit (expoWant: qa.py EXPOSICIÓN)
+  for (const x of shots) {
+    const s = segs.find((q) => q.name === x.shot && x.t0 >= q.t0 - 1e-3 && x.t1 <= q.t1 + 1e-3); if (!s) continue;
+    const f = expoOfPart(s, x.t0 + 1e-4), [a] = partOf(s, x.t0 + 1e-4), wnt = expoWant.get(s.idx + '|' + a.toFixed(4));
+    x.expo = +f.toFixed(4); if (wnt != null) x.expoWant = +wnt.toFixed(4);
+  }
+  if (CLK) for (const x of shots) { x.t0 = T3of(x.t0); x.t1 = T3of(x.t1); }
+  return { shots, caps: segs.map((s) => ({ shot: s.name, t0: T3of(s.t0), cap: capOf(s), auto: CAPS3.has(s.idx), worst: (CAPDBG.find((d) => d.shot === s.name && d.cap === capOf(s)) || {}).worst })), button: T3of(BTN3), ...(CLK ? { timebase: 2 } : {}) };
+};
 // every c.mark of the story (the scene logic of every frame, no pixels): [{ name, t, n (index among same-name marks), shot }]
+// (timebase 2: every frame of the video, the marks' story times put on the heard clock)
 window.collectEvents = () => {
-  const seen = new Map(), N = Math.ceil(tl.duration * 30);
+  const seen = new Map(), N = Math.ceil((CLK ? raw0.duration : tl.duration) * 30);
   try {
     for (let f = 0; f <= N; f++) {
-      const t = Math.min(tl.duration, f / 30), seg = segAt(t);
+      const t = CLK ? CLK.fwd(Math.min(raw0.duration, f / 30)) : Math.min(tl.duration, f / 30), seg = segAt(t);
       MARKS = [];
       poseScene(t, seg);
-      for (const [name, x] of MARKS) { const k = name + '@' + x.toFixed(3); if (!seen.has(k)) seen.set(k, { name, t: +x.toFixed(4), shot: seg.name }); }
+      for (const [name, x] of MARKS) { const k = name + '@' + x.toFixed(3); if (!seen.has(k)) seen.set(k, { name, t: +(CLK ? CLK.inv(x) : x).toFixed(4), shot: seg.name }); }
     }
   } finally { MARKS = null; }
   const out = [...seen.values()].sort((a, b) => a.t - b.t), cnt = {};
   for (const e of out) e.n = (cnt[e.name] = (cnt[e.name] || 0) + 1) - 1;
   return out;
 };
-window.motor = { version: MOTOR, window: !!SMO, stats: WSTATS, ...(M3ON ? { m3: { carry: carry3, carryV, expo: expoCache, look: () => look3() } } : {}) };
+window.motor = { version: MOTOR, window: !!SMO, stats: WSTATS, ...(M3ON ? { m3: { carry: carry3, carryV, expo: expoCache, look: () => look3(), timebase: CLK ? 2 : 3, clock: CLK } } : {}) };
 window.dbg = { scene, camera, tl, story, ctx };
-window.timeline = { duration: tl.duration, fps: 30 };
+window.timeline = { duration: CLK ? raw0.duration : tl.duration, fps: 30 };
 
 if (qs.get('play') === '1') {
   const stage = document.getElementById('stage');
@@ -1706,7 +1872,7 @@ if (qs.get('play') === '1') {
   const audio = new Audio(`/${BUILD}/${qs.get('audio') || 'final_audio.wav'}`);
   let t0 = null;
   addEventListener('click', () => { audio.currentTime = 0; audio.play(); t0 = performance.now(); });
-  const loop = () => { renderAt(t0 == null ? 0 : Math.min((performance.now() - t0) / 1000, tl.duration)); requestAnimationFrame(loop); };
+  const loop = () => { window.renderAt(t0 == null ? 0 : Math.min((performance.now() - t0) / 1000, window.timeline.duration)); requestAnimationFrame(loop); };
   loop();
 } else renderAt(0);
 window.ready = true;

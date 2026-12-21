@@ -1108,21 +1108,46 @@ export class Character {
     this.torso.rotation.z += -0.009 * n - 0.045 * dw; this.head.rotation.z += 0.02 * dw;
     // head micro-motion
     if (L.dr) { const g = 1 + 0.5 * L.talk; this.head.rotation.x += 0.01 * g * fbm(t * 0.9, S + 301); this.head.rotation.y += 0.014 * g * fbm(t * 0.8, S + 302); this.head.rotation.z += 0.008 * g * fbm(t * 1.0, S + 303); }
-    // keyword beats
-    if (voice && this._lopt('beats')) {
-      const hl = Character._hlTimes(); let acc = 0, nod = 0;
-      for (let i = 0; i < hl.length; i++) {
-        const x = t - hl[i]; if (x < -0.25) break; if (x > 1) continue;
-        acc += accent3(x); nod += x < -0.12 ? 0 : x < 0 ? -0.35 * Math.sin(Math.PI * (x + 0.12) / 0.12) : pulse(x, 0.1);
+    // the head's attitude: a talking character takes a new one with every phrase (a turn, a tilt, chin up or down,
+    // springing in just before the phrase: the head shows the thought changing, which reads even in a close-up); a
+    // listener changes it now and then, smaller (never a statue)
+    this._kw3 = 0;
+    if (L.dr && this._lopt('voiceBody') && L.run + L.walk < 0.5) {
+      const att = (j, a) => [(lh(S, j, 81) - 0.5) * 2 * a[0], (lh(S, j, 82) - 0.45) * 2 * a[1], (lh(S, j, 83) - 0.5) * 2 * a[2]];
+      let A = null;
+      if (L.talk > 0) {
+        const ph = this._phrases(voice), amp = [0.11, 0.05, 0.08];
+        let i = -1; for (let j = 0; j < ph.length && ph[j][0] - 0.2 <= t; j++) i = j;
+        if (i >= 0) {
+          const a0 = i ? att(i - 1, amp) : [0, 0, 0], a1 = att(i, amp), k = spring(t - (ph[i][0] - 0.2), 1.4, 0.7);
+          const rel = i + 1 >= ph.length || ph[i + 1][0] - ph[i][1] > 1.2 ? 1 - smooth((t - ph[i][1] - 0.3) / 0.8) : 1;
+          A = [0, 1, 2].map((c) => lerp(a0[c], a1[c], k) * rel * L.talk * P.gest);
+        }
+      } else if (!this.p.mannequin) {
+        const E = ev(t, S + 17, P.lookP * 0.55, 0.7, 84), amp = [0.065, 0.03, 0.05], k = spring(E.a, 1.1, 0.75);
+        const a0 = att(E.i - 1 + 1000, amp), a1 = att(E.i + 1000, amp);
+        A = [0, 1, 2].map((c) => lerp(a0[c], a1[c], k) * L.still);
       }
-      if (acc || nod) {
+      if (A) { this.head.rotation.y += A[0]; this.head.rotation.x += A[1]; this.head.rotation.z += A[2]; this.torso.rotation.y += 0.25 * A[0]; }
+    }
+    // keyword beats (the speaker: hand, nod and brows on the word); a listener lifts the head and the brows on some of
+    // them, a beat later (it is taking it in)
+    if (this._lopt('beats') && !this.p.mannequin) {
+      const hl = Character._hlTimes(); let acc = 0, nod = 0, brow = 0, take = 0;
+      for (let i = 0; i < hl.length; i++) {
+        const x = t - hl[i]; if (x < -0.25) break; if (x > 1.2) continue;
+        if (voice) { acc += accent3(x); nod += x < -0.12 ? 0 : x < 0 ? -0.35 * Math.sin(Math.PI * (x + 0.12) / 0.12) : pulse(x, 0.1); brow += pulse(x + 0.04, 0.12); }
+        else if (L.talk <= 0 && lh(S, Math.round(hl[i] * 100), 85) < 0.55) take += pulse(x - 0.16, 0.16);
+      }
+      if (acc || nod || brow) {
         const e = L.talk * P.gest;
-        this.head.rotation.x += 0.05 * nod * e;
+        this.head.rotation.x += 0.08 * nod * e; this._kw3 = clamp(brow * e, 0, 1.2);
         for (const a of this.arms) {
           const key = a.side < 0 ? 'R' : 'L', free = clamp(1 - (Math.abs(L.arm(key, 0) - 0.05) + Math.abs(L.arm(key, 2) + 0.35)) / 0.9, 0, 1), k = (a.side === P.hand ? 1 : 0.35) * free * e;
-          a.el.rotation.x += -0.32 * acc * k; a.sh.rotation.x += -0.12 * acc * k;
+          a.el.rotation.x += -0.5 * acc * k; a.sh.rotation.x += -0.2 * acc * k; a.sh.rotation.z += -a.side * 0.06 * Math.max(0, acc) * k;
         }
       }
+      if (take) { const e = take * L.still * P.gest; this.head.rotation.x -= 0.045 * e; this.head.position.y += 0.006 * e; this._kw3 = clamp(0.8 * e, 0, 1); }
     }
     // follow-through
     const sc = this._lopt('secondary') ? this._secNow : null;
@@ -1419,11 +1444,15 @@ export class Character {
     // take: a brow flash and a small head dip centred on the switch, the eyes closing across it when their shape changes
     const mo = Character.motor >= 2 && this._morph && (this._morph.from === (req.expr || 'neutral') || this._morph.to === (req.expr || 'neutral')) ? this._morph : null;
     if (mo && !(req.exprSince != null && isFinite(req.exprSince)) && req.exprTake !== false && mo.take > 0) {
-      browLift += 9 * mo.take;
-      if (mo.to === 'shock' || mo.to === 'angry' || mo.to === 'happy') this.head.rotation.x -= 0.035 * mo.take;
+      browLift += (M3 ? 13 : 9) * mo.take;
+      if (mo.to === 'shock' || mo.to === 'angry' || mo.to === 'happy') this.head.rotation.x -= (M3 ? 0.055 : 0.035) * mo.take;
+      // motor 3: the reaction reads in the whole head (a tilt away on a shock, towards on a laugh)
+      if (M3 && (mo.to === 'shock' || mo.to === 'happy')) this.head.rotation.z += (mo.to === 'shock' ? -0.04 : 0.035) * P.hand * mo.take;
       if (eyeShape(mo.from) !== eyeShape(mo.to)) eblink = Math.max(eblink, 1 - smooth((Math.abs(mo.p) - 0.5) / 2));
     }
     if (Character.motor >= 2 && this._turnBlink) eblink = Math.max(eblink, this._turnBlink);
+    // motor 3: the brows rise on a keyword (the speaker's emphasis, a listener's take: _life3)
+    if (M3 && this._kw3 && req.brows !== false) browLift += 9 * this._kw3;
     // motor 3: the narrator's character blinks at most phrase ends (people blink in the pauses)
     if (M3 && req.mouth === 'voice' && this._lopt('blink') && !req.blinkFixed) {
       const sh = (x) => (x < 0 ? 0 : x < 0.06 ? smooth(x / 0.06) : x < 0.085 ? 1 : x < 0.19 ? 1 - smooth((x - 0.085) / 0.105) : 0);

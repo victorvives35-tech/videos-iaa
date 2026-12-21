@@ -23,9 +23,11 @@
 //     light (its middle frame, with its key cheat) is matched half way (in stops) to the median of the parts of the same
 //     set around it (3 each side), within +-6 % of exposure (exposureMatch). Decided once per part
 //     (cine.matchExposure = false, def.exposure = false).
-//   - AMBIENT (Ambient): sparse motes floating in the light around the camera's subject, world-fixed (real parallax),
-//     drifting, catching the light now and then, bigger and softer out of focus, never in the lens. env.ambient /
-//     def.ambient / cine.ambient = false | { n, size, color, opacity, speed }.
+//   - AMBIENT (Ambient): a few motes of dust around the camera's subject, world-fixed (real parallax), drifting, seen only
+//     where light catches them (the key and the practical lights, forward scattering: they glow against the light),
+//     always soft, bigger and softer out of focus, never in the lens. env.ambient / def.ambient / cine.ambient = false |
+//     { n, size, color, opacity, speed }. LIVE SET (liveSet): neon signs breathe and a faulty one stutters, small flames
+//     flicker, objects tagged userData.sway swing from a pivot and userData.steam steam (env.live / cine.live = false).
 //   - STORY HELPERS (c in act): c.sway(obj, amp, hz, axis), c.bob(obj, amp, hz), c.spin(obj, speed, axis),
 //     c.flicker(light | material | mesh, amt, hz), c.idle(character | obj) (see addHelpers). Characters on screen that the
 //     story never poses in a frame get a rest layer (breathing, head drift) (idleLayer; ch.idle3 = false opts out).
@@ -231,36 +233,51 @@ export function faceLight(N, hemi, lights) {
   return E;
 }
 // the exposure that brings a face lit E to the median of its neighbours' (same set): half way in stops (a gentle match,
-// the author's light still reads), within +-6 %
-export function exposureMatch(E, list) {
+// the author's light still reads), eased into +-6 % (a soft knee, no hard stop: tanh in stops); lim = Infinity: the
+// whole match (what the part would want: qa.py warns when that is past the limit, the light of the shot needs a hand)
+export function exposureMatch(E, list, lim = 0.06) {
   const v = list.filter((x) => x > 1e-4).sort((x, y) => x - y); if (!(E > 1e-4) || !v.length) return 1;
   const med = v.length % 2 ? v[v.length >> 1] : 0.5 * (v[v.length / 2 - 1] + v[v.length / 2]);
-  return clamp(Math.pow(med / E, 0.5), 0.94, 1.06);
+  const x = 0.5 * Math.log(med / E); if (!Number.isFinite(lim)) return Math.exp(x);
+  const L = Math.log(1 + lim);
+  return Math.exp(L * Math.tanh(x / L));
 }
 
-// ------------------------------------------------------------------ ambient motes
+// ------------------------------------------------------------------ ambient motes: dust in the light
+// Few motes in frame (about 18: spec.n), world-fixed around the camera's subject (real parallax), drifting. They are
+// only seen where light catches them, as dust is: each one is lit by the set's key (a directional light) and by the practical lights near it
+// (point and spot lights: lamps, street lamps, film lights), through a forward-scattering phase function, so they glow
+// looking into a light (backlight, a lamp in frame) and almost vanish front-lit or in the dark. Always soft (a gaussian
+// spot, never a crisp dot), bigger, softer and dimmer out of focus, never in the lens.
 const MOTE_VS = `
-  attribute float aSize; attribute float aAlpha; varying float vA;
+  attribute float aSize; attribute float aAlpha; varying float vA; varying float vS;
   uniform float uScale, uFocus, uPx;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0); float z = max(0.05, -mv.z);
     float coc = abs(1.0 / z - 1.0 / max(0.1, uFocus)) * 1.4;     // out of focus: bigger, softer, dimmer
-    float s = clamp(aSize * uScale / z, 1.6 * uPx, 6.0 * uPx) * (1.0 + 1.6 * coc);
-    gl_PointSize = min(s, 14.0 * uPx);
-    vA = aAlpha / (1.0 + 1.2 * coc * coc);
+    float s = clamp(aSize * uScale / z, 3.4 * uPx, 7.0 * uPx) * (1.0 + 1.8 * coc);
+    gl_PointSize = min(s, 16.0 * uPx);
+    vS = clamp(coc * 1.5, 0.0, 1.0);
+    vA = aAlpha * (0.5 + 0.5 * vS) / (1.0 + 1.1 * coc * coc);   // in focus: less contrast (never a dead pixel)
     gl_Position = projectionMatrix * mv;
   }`;
 const MOTE_FS = `
-  uniform vec3 uCol; varying float vA;
+  uniform vec3 uCol; varying float vA; varying float vS;
   void main() {
     float r = length(gl_PointCoord - 0.5) * 2.0;
-    float a = (1.0 - smoothstep(0.55, 1.0, r)) * (0.65 + 0.35 * (1.0 - smoothstep(0.0, 0.5, r)));
-    if (a * vA < 0.004) discard;
+    float a = exp(-r * r * mix(3.6, 2.4, vS)) * (1.0 - smoothstep(0.8, 1.0, r));   // gaussian, a flatter disc out of focus
+    if (a * vA < 0.003) discard;
     gl_FragColor = vec4(uCol * a * vA, 1.0);
   }`;
+const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+// forward scattering (Henyey-Greenstein, g 0.6) relative to looking straight into the light, with a small isotropic floor:
+// dust shows against the light (a window, a lamp, a film light ahead), front-lit it is all but gone
+const HG = 0.6, HG1 = (1 + HG) / ((1 - HG) * (1 - HG));
+const phase = (c) => 0.08 + 0.92 * (1 - HG * HG) / Math.pow(1 + HG * HG - 2 * HG * c, 1.5) / HG1;
+const _m = new THREE.Vector3(), _vd = new THREE.Vector3(), _ld = new THREE.Vector3(), _lp = new THREE.Vector3();
 export class Ambient {
   constructor(scene, quality = 1, H = 1920) {
-    this.n = 160;
+    this.n = 400;   // pool: the tiling cell holds many more motes than the frame shows (the view is a thin wedge of it)
     const g = new THREE.BufferGeometry();
     this.pos = new Float32Array(this.n * 3); this.size = new Float32Array(this.n); this.alpha = new Float32Array(this.n);
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(this.alpha, 1));
@@ -271,13 +288,27 @@ export class Ambient {
     this.B = Array.from({ length: this.n }, (_, i) => [hash(i, 1, 801), hash(i, 2, 801), hash(i, 3, 801), hash(i, 4, 801) * TAU, 0.6 + 0.8 * hash(i, 5, 801), hash(i, 6, 801)]);
     scene.add(this.pts);
   }
-  // spec: { n, size (box, m), color, opacity, speed, scale } | null (hidden). env: the set's env (light colours).
+  // spec: { n, size (box, m), color, opacity, speed, scale } | null (hidden). lights: { sun, hemi, practical: [lights] }
   update(t, camera, spec, lights, focus) {
     if (!spec) { this.pts.visible = false; return; }
-    const S = spec.size ?? 5, n = Math.min(this.n, spec.n ?? 90), sp = spec.speed ?? 1, op = spec.opacity ?? 0.85, sz = spec.scale ?? 0.014;
+    const S = spec.size ?? 5, sp = spec.speed ?? 1, op = spec.opacity ?? 0.9, sz = spec.scale ?? 0.016;
     camera.getWorldDirection(_f);
-    const C = camera.position.clone().addScaledVector(_f, Math.min(S * 0.45, Math.max(1, focus * 0.8)));
+    const cd = Math.min(S * 0.45, Math.max(1, focus * 0.8)), C = camera.position.clone().addScaledVector(_f, cd);
+    // spec.n = motes inside the frame (about): the cell holds n / (the share of the cell the view's wedge takes)
+    const th = Math.tan(camera.fov * Math.PI / 360), d0 = Math.max(0.45, cd - S / 2), d1 = cd + S / 2;
+    const wedge = (4 / 3) * th * th * camera.aspect * (d1 * d1 * d1 - d0 * d0 * d0) / (S * S * S);
+    const nf = Math.min(this.n - 1, (spec.n ?? 18) / clamp(wedge, 0.02, 1)), n = Math.ceil(nf);   // the last one fades in/out with nf
     const wrap01 = (x) => x - Math.floor(x);
+    // the lights: the key (directional: its direction and strength) and the practicals within reach of the box
+    const sun = lights.sun, sd = sun.userData && sun.userData.dir, kS = sd ? clamp(sun.intensity * lumOf(sun.color) / 3, 0, 1.2) : 0;
+    const P = [];
+    for (const L of lights.practical || []) {
+      if (!(L.intensity > 0)) continue;
+      L.getWorldPosition(_lp); const range = L.distance > 0 ? L.distance : 8;
+      if (_lp.distanceTo(C) > range + S) continue;
+      P.push({ p: _lp.clone(), I: L.intensity * lumOf(L.color), range, col: L.color });
+    }
+    const col = new THREE.Color(0, 0, 0); let wsum = 0;
     for (let i = 0; i < this.n; i++) {
       const k = i * 3;
       if (i >= n) { this.alpha[i] = 0; this.pos[k] = this.pos[k + 1] = this.pos[k + 2] = 0; continue; }
@@ -288,23 +319,118 @@ export class Ambient {
       const px = C.x + (ux - 0.5) * S, py = C.y + (uy - 0.5) * S, pz = C.z + (uz - 0.5) * S;
       this.pos[k] = px; this.pos[k + 1] = py; this.pos[k + 2] = pz;
       const edge = Math.min(1, Math.min(ux, 1 - ux, uy, 1 - uy, uz, 1 - uz) * 6);
-      const dc = Math.hypot(px - camera.position.x, py - camera.position.y, pz - camera.position.z);
+      _m.set(px, py, pz); _vd.copy(camera.position).sub(_m); const dc = _vd.length(); _vd.divideScalar(dc || 1);
+      // the light it catches
+      let lit = 0;
+      if (kS > 0) { const w = 0.9 * kS * phase(-sd.x * _vd.x - sd.y * _vd.y - sd.z * _vd.z); lit += w; col.r += sun.color.r * w; col.g += sun.color.g * w; col.b += sun.color.b * w; wsum += w; }
+      for (const L of P) {
+        _ld.copy(_m).sub(L.p); const d = _ld.length(); if (d > L.range) continue; _ld.divideScalar(d || 1);
+        const w = 0.5 * L.I / (1 + (d / 0.8) * (d / 0.8)) * (1 - smooth(d / L.range)) * phase(_ld.dot(_vd));
+        lit += w; col.r += L.col.r * w; col.g += L.col.g * w; col.b += L.col.b * w; wsum += w;
+      }
       // they catch the light now and then (a glint), never right in the lens
-      const glint = 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(t * (0.5 + 0.9 * g) + ph * 3)), 6);
-      this.alpha[i] = op * edge * glint * smooth((dc - 0.45) / 0.6);
+      const glint = 0.55 + 0.45 * Math.pow(Math.max(0, Math.sin(t * (0.5 + 0.9 * g) + ph * 3)), 6);
+      this.alpha[i] = op * edge * glint * Math.min(1.1, lit) * smooth((dc - 0.45) / 0.6) * clamp(nf - i, 0, 1);
       this.size[i] = sz * (0.7 + 0.6 * s);
     }
     const geo = this.pts.geometry; geo.attributes.position.needsUpdate = true; geo.attributes.aSize.needsUpdate = true; geo.attributes.aAlpha.needsUpdate = true;
-    // the colour of the light they float in (the key and the sky), a little dimmer in dark sets
-    const col = this.mat.uniforms.uCol.value;
-    if (spec.color) col.set(spec.color); else {
-      col.copy(lights.sun.color).multiplyScalar(Math.min(1.2, lights.sun.intensity * 0.35)).add(lights.hemi.color.clone().multiplyScalar(lights.hemi.intensity * 0.25));
-      const m = Math.max(col.r, col.g, col.b); if (m > 1e-4) col.multiplyScalar(Math.min(1, 0.55 + 0.25 * m) / m);
-    }
+    // the colour of the light they float in, as bright as the light's own hue allows
+    const u = this.mat.uniforms.uCol.value;
+    if (spec.color) u.set(spec.color);
+    else if (wsum > 1e-6) { u.setRGB(col.r / wsum, col.g / wsum, col.b / wsum); const m = Math.max(u.r, u.g, u.b); if (m > 1e-4) u.multiplyScalar(0.85 / m); }
+    else u.setRGB(0, 0, 0);
     this.mat.uniforms.uFocus.value = focus;
     this.pts.visible = true;
   }
 }
+
+// ------------------------------------------------------------------ the set's own life (automatic)
+// what the sets already have, made to live without the story asking: neon signs (glowing additive planes) breathe and a
+// faulty one buzzes and stutters now and then; small warm glows (candle and match flames) flicker and dance. Every
+// change is relative to what the story set this frame (tracked), a pure function of t and the object; per set
+// env.live = false, per story cine.live = false.
+const _kind = new WeakMap();
+function kindOf(o) {
+  if (_kind.has(o)) return _kind.get(o);
+  let k = null;
+  const m = o.material;
+  if (m && !Array.isArray(m) && m.blending === THREE.AdditiveBlending && !o.userData.noLive) {
+    if (o.isSprite && m.color) { const c = m.color, sc = Math.max(o.scale.x, o.scale.y); if (sc < 0.25 && c.r > 0.8 && c.g > 0.4 && c.g < 0.85 && c.b < 0.55) k = 'flame'; }
+    else if (o.isMesh && m.isMeshBasicMaterial && m.toneMapped === false && m.map) k = 'neon';
+  }
+  _kind.set(o, k);
+  return k;
+}
+// Tagged objects (userData, read only here: motors 1 and 2 ignore the tags): sway = amp (rad) | { amp, pivot } swings
+// a hanging thing (a pendant lamp, a sign, a plant, a cable) about a point pivot metres above its origin; steam = true |
+// { size, op } puts a few soft wisps rising from its top (a hot cup, a pot, a chimney: size = the object's width).
+const _sb = new THREE.Box3(), _sv = new THREE.Vector3();
+let STEAM_TEX = null;
+function steamTex() {
+  if (STEAM_TEX || typeof document === 'undefined') return STEAM_TEX;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); STEAM_TEX = new THREE.CanvasTexture(cv); STEAM_TEX.colorSpace = THREE.SRGBColorSpace;
+  return STEAM_TEX;
+}
+const STEAM_N = 7, STEAM_T = 2.8;
+function steamOf(o) {
+  let S = o.userData._steam3; if (S) return S;
+  const spec = typeof o.userData.steam === 'object' ? o.userData.steam : {};
+  o.updateWorldMatrix(true, true); _sb.setFromObject(o); if (_sb.isEmpty()) return null;
+  const ws = o.getWorldScale(new THREE.Vector3()).x || 1, w = (spec.size ?? Math.max(_sb.max.x - _sb.min.x, _sb.max.z - _sb.min.z)) / ws;
+  const top = o.worldToLocal(_sv.set((_sb.min.x + _sb.max.x) / 2, _sb.max.y, (_sb.min.z + _sb.max.z) / 2).clone());
+  const g = new THREE.Group(); g.position.copy(top); o.add(g);
+  const tex = steamTex(); if (!tex) return null;
+  const puffs = [];
+  for (let i = 0; i < STEAM_N; i++) {
+    const m = new THREE.SpriteMaterial({ map: tex, color: '#ffffff', transparent: true, depthWrite: false, opacity: 0 });
+    const sp = new THREE.Sprite(m); sp.userData.noProbe = true; sp.userData.noVel = true; sp.userData.noSmooth = true; sp.userData.noLive = true; sp.renderOrder = 4;
+    g.add(sp); puffs.push(sp);
+  }
+  S = { g, puffs, w: Math.max(0.03, w), op: spec.op ?? 0.32, seed: o.id * 2.17 };
+  o.userData._steam3 = S; return S;
+}
+function steamAt(S, t) {
+  const w = S.w, H = 3.2 * w;
+  S.puffs.forEach((sp, i) => {
+    const u = ((t / STEAM_T + i / STEAM_N + 0.13 * hash(i, 3, 820)) % 1 + 1) % 1;
+    const curl = fbm(t * 0.6 + i * 1.7, S.seed + i), side = 0.35 * w * u * (0.6 * Math.sin(TAU * (0.45 * t + i / STEAM_N)) + curl);
+    sp.position.set(side, H * u, 0.25 * w * u * fbm(t * 0.5 + i, S.seed + 40));
+    sp.scale.setScalar(w * (0.35 + 1.1 * u));
+    sp.material.opacity = S.op * Math.pow(Math.sin(Math.PI * u), 1.3) * (1 - 0.55 * u) * (0.8 + 0.2 * fbm(t * 2 + i, S.seed + 9));
+    sp.material.rotation = 0.8 * curl;
+  });
+}
+export function liveSet(scene, t) {
+  scene.traverseVisible((o) => {
+    const ud = o.userData;
+    if (ud.sway) {
+      const a = typeof ud.sway === 'number' ? ud.sway : ud.sway.amp ?? 0.025, pv = typeof ud.sway === 'object' ? ud.sway.pivot ?? 0 : 0, sd = o.id * 5.3;
+      const az = a * fbm(t * 0.24, sd), ax = 0.7 * a * fbm(t * 0.19, sd + 5);
+      o.rotation.z = track(o, 'lsz', o.rotation.z, az); o.rotation.x = track(o, 'lsx', o.rotation.x, ax);
+      if (pv) { o.position.x = track(o, 'lspx', o.position.x, pv * Math.sin(az)); o.position.z = track(o, 'lspz', o.position.z, -pv * Math.sin(ax)); }
+    }
+    if (ud.steam) { const S = steamOf(o); if (S) steamAt(S, t); }
+    const k = (o.isMesh || o.isSprite) ? kindOf(o) : null; if (!k) return;
+    const m = o.material, sd = (m.id || 1) * 3.71;
+    if (k === 'neon') {
+      let f = 1 + 0.05 * fbm(t * 0.9, sd + 1);
+      if (hash(m.id, 7, 811) < 0.45) {   // a faulty tube: every few seconds a short stutter (two or three dips)
+        const E = ev3(t, sd, 4.2), a = E.a;
+        if (hash(m.id, E.i, 812) < 0.5 && a < 0.32) f *= 1 - 0.6 * Math.max(0, Math.sin(a * 60)) * (1 - a / 0.32);
+      }
+      m.opacity = clamp(track(m, 'lv', m.opacity, 0) * f, 0, 1);
+    } else if (k === 'flame') {
+      const f = 1 + 0.16 * fbm(t * 7, sd + 2) + 0.07 * noise1(t * 15, sd + 3);
+      m.opacity = clamp(track(m, 'lv', m.opacity, 0) * f, 0, 1);
+      const sc = 1 + 0.12 * fbm(t * 5, sd + 4);
+      o.scale.y = track(o, 'lvy', o.scale.y, 0) * sc; o.scale.x = track(o, 'lvx', o.scale.x, 0) * (1 + 0.5 * (sc - 1));
+    }
+  });
+}
+// a jittered event grid (as life.js ev) local to this module
+function ev3(t, seed, P) { const j0 = Math.floor(t / P), T = (j) => (j + 0.5 + 0.8 * (hash(seed, j, 813) - 0.5)) * P; const i = T(j0) <= t ? j0 : j0 - 1; return { i, a: t - T(i) }; }
 
 // ------------------------------------------------------------------ motion across cuts
 // cam: { pos, look, fov } -> view yaw, pitch and the log of the framing scale (zoom + dolly)
@@ -314,10 +440,12 @@ export function camState(c) {
 }
 // the camera velocity (yaw, pitch, zoom per second) from two states dt apart
 export function camVel(a, b, dt) { return { yaw: wrap(b.yaw - a.yaw) / dt, pitch: (b.pitch - a.pitch) / dt, zoom: (b.zoom - a.zoom) / dt }; }
-const moving = (v) => Math.abs(v.yaw) + Math.abs(v.pitch) > 0.06 || Math.abs(v.zoom) > 0.05;
-// the meeting of two moves at a cut: off = (vB - vA) / 2 on the old side, (vA - vB) / 2 on the new, in rad/s (zoom: /s)
+const moving = (v) => Math.abs(v.yaw) + Math.abs(v.pitch) > 0.02 || Math.abs(v.zoom) > 0.015;
+// the meeting of two moves at a cut: off = (vB - vA) / 2 on the old side, (vA - vB) / 2 on the new, in rad/s (zoom: /s).
+// Slow moves count too (0.02 rad/s, 0.015/s), and one moving side is enough: a still shot cut against a moving one picks
+// up half its motion at the cut and settles (the eye carries the movement across), the moving one eases to meet it.
 export function carryPlan(vA, vB) {
-  if (!vA || !vB || !moving(vA) || !moving(vB)) return null;
+  if (!vA || !vB || (!moving(vA) && !moving(vB))) return null;
   const lim = (x, m) => clamp(x, -m, m);
   return { yaw: lim((vB.yaw - vA.yaw) / 2, 0.8), pitch: lim((vB.pitch - vA.pitch) / 2, 0.5), zoom: lim((vB.zoom - vA.zoom) / 2, 0.6) };
 }

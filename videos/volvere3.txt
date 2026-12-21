@@ -74,6 +74,8 @@
 @endfade: 0
 @mix: 2
 @motor: 3
+# the story module (engine/stories/volvere.js) was written on the motor 2 clock: it runs on it and is shown on this one
+@timebase: 2
 @onset: 0.35
 
 {cam:hook}{card:title}En *Terminator*, Schwarzenegger... {cam:hookb}[mischievously] ¡iba a ser el *bueno*!{pause:-0.2}

@@ -18,6 +18,7 @@ Checks:
 Problems (✗) make the exit code 1; warnings (⚠) are to look at; notes (·) are information.
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -191,7 +192,17 @@ if MOTOR >= 3:
         if vf:
             _pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", vf, "-f", "f32le", "-ac", "1", "-ar", "44100", "-"], capture_output=True).stdout
             vq, vsr = np.concatenate([np.zeros(int(float(tl.get("lead", 0.15)) * 44100)), np.frombuffer(_pcm, np.float32).astype(np.float64)]), 44100
-    asked = [c["t"] for c in tl["cues"] if c["name"] == "pause" and float(c.get("arg") or 0) > 0]
+    # the pauses the script asks for (tts.mjs timeline.asked, as heard: a bare {pause} is 1 s); older timelines: the cues
+    # ({pause} with no argument counts too, {pause:-x} only removes silence)
+    def _asked_dur(c):
+        try:
+            return float(c.get("arg")) if str(c.get("arg") or "").strip() not in ("", "None") else 1.0
+        except ValueError:
+            return 1.0
+    if isinstance(tl.get("asked"), list):
+        asked = [(float(a_["t0"]), float(a_["t1"])) for a_ in tl["asked"]]
+    else:
+        asked = [(c["t"] - 0.05, c["t"]) for c in tl["cues"] if c["name"] == "pause" and _asked_dur(c) > 0]
     if vq is not None and len(vq):
         blk = vsr // 100
         nbq = len(vq) // blk
@@ -199,7 +210,7 @@ if MOTOR >= 3:
         quiet_ = rq < np.sort(rq)[int(nbq * 0.95)] * 0.02
         huecos = 0
         for p_, w_ in zip(words, words[1:]):
-            if w_["start"] - p_["end"] <= TH["hueco_max_s"] or any(p_["end"] - 0.05 <= a_ <= w_["start"] + 0.05 for a_ in asked):
+            if w_["start"] - p_["end"] <= TH["hueco_max_s"] or any(a1_ >= p_["end"] - 0.05 and a0_ <= w_["start"] + 0.05 for a0_, a1_ in asked):
                 continue
             i0, i1 = int(p_["end"] * 100), min(nbq, int(w_["start"] * 100))
             best = cur = 0
@@ -728,10 +739,39 @@ if os.path.exists(sj):
         if n3 >= 6 and len(acer) / n3 > TH["acercamientos_max"]:
             flag("aviso", "ZOOM", f"{len(acer)} de {n3} planos son acercamientos ({len(acer) / n3 * 100:.0f} %, máximo un cuarto): "
                  "cambia algunos por travelling, grúa, órbita, alejamiento o plano fijo")
+        # the exposure match (story.js expoOfPart): the engine eases a part's face light toward its neighbours' within
+        # +-6 %; a part that wants more has a light of its own that needs a hand (the set's lights or env.exposure)
+        for p_ in P3:
+            w_ = p_.get("expoWant")
+            if w_ is not None and abs(math.log(w_)) > math.log(1.06) + 1e-3:
+                flag("aviso", "EXPOSICIÓN", f"'{p_['shot']}' ({p_['t0']:.2f} s): la cara principal pide {(w_ - 1) * 100:+.0f} % de exposición para "
+                     f"igualarse a los planos vecinos del mismo decorado y el motor solo corrige ±6 % (aplica {(p_.get('expo', 1) - 1) * 100:+.1f} %): "
+                     "ajusta la luz del plano", p_["t0"], p_["t1"], p_["shot"])
         for a_, b_ in zip(P3, P3[1:]):
+            # two parts of one shot (the camera's keys, no cut), a part under 0.5 s, a push-through ('^', both zoom in on
+            # purpose), a cut on a flash (c.flash) or a match cut the story declares (match: true in the shot) are not two
+            # equal shots in a row
+            if a_["shot"] == b_["shot"] or min(a_["t1"] - a_["t0"], b_["t1"] - b_["t0"]) < 0.5 or b_.get("trans") == "^" or b_.get("flash") or b_.get("match"):
+                continue
             if a_["escala"] == b_["escala"] and a_["mov"] == b_["mov"]:
                 flag("aviso", "IGUALES", f"'{a_['shot']}' y '{b_['shot']}' seguidos con la misma escala ({a_['escala']}) y el mismo movimiento "
                      f"({a_['mov']}) en {b_['t0']:.2f} s: cambia uno de los dos", b_["t0"], b_["t1"], b_["shot"])
+    # the end hit: one instant for the picture (shots.json button: punch, jolt, light pop), the sound (mix_stats.json
+    # button: audio_story.py end_button) and the story's mark it sits on
+    bi = st3.get("button") if st3 else None
+    ms_ = f"{build}/mix_stats.json"
+    if bi is not None and os.path.exists(ms_):
+        try:
+            ba = (json.load(open(ms_)).get("button") or {}).get("t")
+        except Exception:  # noqa: BLE001
+            ba = None
+        if ba is not None:
+            metrics["golpe_final"] = {"imagen": round(float(bi), 3), "sonido": round(float(ba), 3)}
+            if abs(float(bi) - float(ba)) > 1 / 30 + 1e-3:
+                flag("aviso", "GOLPE", f"el golpe final de la imagen ({float(bi):.2f} s) y el del sonido ({float(ba):.2f} s) no caen en el mismo "
+                     "fotograma: vuelve a pasar render.mjs --events y audio_story.py", min(float(bi), float(ba)), max(float(bi), float(ba)))
+        elif MOTOR >= 3:
+            notes.append("mix_stats.json sin golpe final (audio_story.py anterior): no se compara con la imagen")
 elif MOTOR >= 3:
     notes.append("sin shots.json (node scripts/render.mjs build/X --events): no se revisa la variedad de planos")
 

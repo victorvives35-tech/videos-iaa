@@ -13035,26 +13035,56 @@ music, hits, sfx = SCORES[STORY]()
 _SCORING = False
 
 
+BUTTON3 = None
+
+
+def button_time():
+    """motor 3: the time of the end hit, the picture's rule (engine/story.js prepButton) on events.json: the story's
+    c.mark('end', t), else its last mark from 0.1 s before to 0.6 s after the last word, else 0.1 s after the last word"""
+    lw = words[-1]["end"] if words else DUR - 1.3
+    t_e = ev("end", default=-1.0)
+    if t_e >= 0:
+        return t_e, "end"
+    near = [e["t"] for e in (_EVENTS or []) if lw - 0.1 - 1e-6 <= e["t"] <= lw + 0.6 + 1e-6]
+    if near:
+        return max(near), "mark '%s'" % next(e["name"] for e in _EVENTS if e["t"] == max(near))
+    return lw + 0.1, "last word + 0.1 s"
+
+
 def end_button():
-    """motor 3: the end (@button: 0 turns it off). On the story's c.mark('end', t) (events.json), else 0.1 s after the
-    last word (engine/story.js puts the picture's punch-in on the same time), the music resolves on a hit: a stinger,
-    unless the score already has an accent from 0.12 s before to 0.26 s after it (that one is kept and used); the music
-    bed stops under it (the hits ring out, no fade to silence) and the ambience goes on under the picture's tail: when the
-    effects have died 0.4 s after the hit, the steadiest 1.2 s of them before it is looped to the last frame"""
-    t_b = ev("end", default=words[-1]["end"] + 0.1) if words else DUR - 1.2
+    """motor 3: ONE end hit (@button: 0 turns it off), on the picture's button (button_time: the same time as the
+    punch-in, the jolt and the light pop of engine/story.js). The music resolves on a hit there: the score's own accent if
+    it already falls within 0.05 s of it, else a stinger exactly on it; a score accent close to it but off (0.22 s before
+    to 0.26 s after) is ducked out of the music and the hits, so only one hit is heard. The music bed stops under it (the
+    hits ring out, no fade to silence) and the ambience goes on under the picture's tail: when the effects have died 0.4 s
+    after the hit, the steadiest 1.2 s of them before it is looped to the last frame"""
+    global BUTTON3
+    t_b, src = button_time()
     blk = int(0.01 * SR)
     nb = N // blk
     rms = lambda x: np.sqrt(np.mean(x[: nb * blk].reshape(nb, blk) ** 2, axis=1))
     r = rms(music * 0.22 + hits * 0.2)
     ref = np.percentile(r[r > 1e-6], 90) if np.any(r > 1e-6) else 1.0
-    hit = None
-    for i in range(max(9, int((t_b - 0.12) * 100)), min(nb - 4, int((t_b + 0.26) * 100))):
+    acc = []
+    for i in range(max(9, int((t_b - 0.22) * 100)), min(nb - 4, int((t_b + 0.26) * 100))):
         if r[i:i + 4].mean() > 0.3 * ref and r[i:i + 4].mean() > 2.0 * r[i - 8:i - 1].mean():   # +6 dB, a loud one
-            hit = i / 100
-            break
-    if hit is None:
+            if not acc or i / 100 - acc[-1] > 0.08:
+                acc.append(i / 100)
+    on = [a for a in acc if abs(a - t_b) <= 0.05]
+    hit, how = (on[0], "the score's own") if on else (t_b, "stinger")
+    if not on:
+        for a in acc:   # an accent near the button but off it: out of the music and the hits (5 ms ramps)
+            a0, a1 = a - 0.02, (t_b - 0.005 if a < t_b else a + 0.09)
+            g = np.ones(N)
+            i0, i1, k = int(a0 * SR), int(a1 * SR), int(0.005 * SR)
+            g[i0:i1] = 0.0
+            g[i0 - k:i0] = np.linspace(1, 0, k)
+            g[i1:i1 + k] = np.linspace(0, 1, k)
+            music[:] *= g
+            hits[:] *= g
+            how += f", the score's accent at {a:.2f} s ducked"
         stinger(hits, t_b, "hit", 0.9, key=("button", STORY))
-        hit = t_b
+    BUTTON3 = {"t": round(hit, 3), "src": src, "how": how.split(",")[0]}
     drop(music, hit + 0.03, DUR + 1, 1.0, fin=0.08, fout=0.1)
     e = rms(sfx)
     a, b = int(max(0, hit - 5) * 100), int((hit - 0.3) * 100)
@@ -13065,7 +13095,7 @@ def end_button():
         best = min(range(a, b - w, 5), key=lambda i: e[i:i + w].max() / (e[i:i + w].mean() + 1e-9) + (0 if e[i:i + w].mean() > 0.5 * lvl else 1e3))
         bed_loop(sfx, sfx[best * blk:(best + w) * blk].copy(), hit, DUR + 0.3, 1.0, xfade=0.3, key=("tail", STORY))
         print(f"audio: motor 3, the ambience goes on under the tail (from {best / 100:.2f} s)")
-    print(f"audio: motor 3, the end hit at {hit:.2f} s" + (" (the score's own)" if hit != t_b else " (stinger)"))
+    print(f"audio: motor 3, the end hit at {hit:.2f} s on the button ({src}): {how}")
 
 
 if MOTOR >= 3 and str(tl["settings"].get("button", "")) not in ("0", "no"):
@@ -13425,7 +13455,8 @@ stats = {"sample_rate": OUT_SR, "channels": 2, "mix_level": globals().get("MIX",
          "rooms": sorted({(v if isinstance(v, str) else v[0]) for v in ROOMS.values()}), "hero_hits": len(HERO_T),
          "swell_db": MIXOPT["swell"],
          "gaps_db": gap_stats(voice, {"bed": bed, "sfx": fx}),
-         "gaps_speech_band_db": gap_stats(voice, {"bed": bed, "sfx": fx}, band=(300, 5000))}
+         "gaps_speech_band_db": gap_stats(voice, {"bed": bed, "sfx": fx}, band=(300, 5000)),
+         **({"button": BUTTON3} if BUTTON3 else {})}
 json.dump(stats, open(f"{build}/mix_stats.json", "w"), indent=1)
 print(f"audio: {DUR:.2f}s, mix {MIX}, side {stats['stereo']['side_to_mid_db']} dB, measured {info['measured_lufs']} LUFS -> "
       f"{m['I']} LUFS, TP {m['TP']} dBTP, LRA {m['LRA']} LU (limiter on words p95 {stats['limiter_gr_db']['words']['p95']} dB) "

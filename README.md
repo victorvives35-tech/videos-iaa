@@ -87,48 +87,87 @@ Coste: la ventana añade unos 6 ms de lógica por fotograma (12 poses: ±4 y 3 m
   cadera que se balancea y reparte el peso, cabeceo y golpe de mano en las palabras resaltadas (`*palabra*`) del que
   habla (solo con brazos libres: los objetos nunca se sueltan de la mano), parpadeos menos regulares (dobles, al
   acabar una frase), las cejas se adelantan a la boca en un cambio de expresión y algo de asimetría por personaje.
-  `cine.secondary = false` o `life: { secondary: false }` en un personaje lo quitan; los personajes en pantalla que la
+  El que habla toma una actitud de cabeza nueva con cada frase (giro, inclinación, barbilla: hasta ~6°, entra con un
+  muelle 0,2 s antes de la frase) y el torso la acompaña; el que escucha la cambia de vez en cuando y reacciona a la mitad
+  de las palabras resaltadas un instante después (levanta la cabeza y las cejas). En las palabras resaltadas, el golpe
+  de mano, el cabeceo y las cejas son más visibles que en el motor 2. `cine.secondary = false` o `life: { secondary: false }` en un personaje lo quitan; los personajes en pantalla que la
   historia no anima en un fotograma respiran y mueven la cabeza (`ch.idle3 = false`).
-- **Fondos vivos**: motas en la luz, escasas, fijas en el mundo (paralaje real), que flotan y brillan a ratos,
-  desenfocadas fuera del foco y nunca pegadas a la lente; `cine.ambient`, `env.ambient` (decorado) o `def.ambient`
-  (plano) = `false` o `{ n, size, color, opacity, speed }`. En `act`: `c.sway(obj, amp, hz, eje)` (balanceo),
+- **Fondos vivos**: motas de polvo en la luz, unas 18 en cuadro (`n`), fijas en el mundo (paralaje real), que flotan:
+  cada una la ilumina la luz principal y las lámparas cercanas con dispersión hacia delante, así que se ven a contraluz
+  (una ventana, una farola, un foco por delante) y casi desaparecen con la luz de frente o a oscuras; siempre blandas
+  (nunca un píxel duro), más grandes y tenues fuera del foco, nunca pegadas a la lente; `cine.ambient`, `env.ambient`
+  (decorado) o `def.ambient` (plano) = `false` o `{ n, size, color, opacity, speed }` (`--extra "&ambient=0"`: prueba
+  sin ellas). Vida automática del decorado (`motor3.js liveSet`; `cine.live = false` o `env.live = false` la quitan):
+  los neones respiran y casi la mitad tiene un tubo que tartamudea cada pocos segundos; las llamas pequeñas (velas,
+  cerillas) titilan; un objeto con `userData.sway = amp` o `{ amp, pivot }` se balancea colgado de un punto `pivot` m
+  por encima (las lámparas colgantes de `K.lamp` ya lo llevan) y uno con `userData.steam = true` o `{ size, op }`
+  echa vapor (una taza, una olla, una chimenea). Las etiquetas no hacen nada en los motores 1 y 2. En `act`: `c.sway(obj, amp, hz, eje)` (balanceo),
   `c.bob(obj, amp, hz)` (flotar), `c.spin(obj, vel, eje)`, `c.flicker(luz | material | malla, amt, hz)` (parpadeo de
   luz o neón) y `c.idle(personaje | obj)` (respiración / vaivén leve).
 - **Continuidad**: un solo etalonaje para todo el vídeo (misma curva, saturación y viñeta; el color propio de cada
   localización queda al 35 %: `cine.look = { colour, sat, … }`, `env.look = 'own'` o 0-1, `cine.look = false` = motor 2);
-  la exposición de la cara principal no salta entre planos seguidos del mismo decorado (±6 % como mucho,
-  `cine.matchExposure = false` / `def.exposure = false`); en un corte seco o `~` entre dos planos que se mueven, la
-  cámara de los dos llega al corte a la misma velocidad y cada uno vuelve a la suya en ~0,5 s, y el `~` sigue la
-  dirección del paneo del plano viejo (`cine.carry = false`).
+  la exposición de la cara del plano (la más cercana en pantalla al foco del plano o al punto al que mira la cámara,
+  entre las de al menos la mitad del tamaño de la mayor) no salta entre planos seguidos del mismo decorado: se acerca a
+  la mediana de sus vecinos con una rodilla suave hasta ±6 % (`cine.matchExposure = false` / `def.exposure = false`);
+  si un plano pide más, `qa.py` avisa (EXPOSICIÓN) para que se ajuste su luz. En un corte seco o `~` en el que al menos
+  uno de los dos planos se mueve (desde 0,02 rad/s o 0,015/s de zoom), la cámara de los dos llega al corte a la misma
+  velocidad y cada uno vuelve a la suya en ~0,5 s, y el `~` sigue la dirección del paneo del plano viejo
+  (`cine.carry = false`, o `carry: false` / `hand: 'locked'` en un plano).
+- **Variedad de planos**: el motor lee la tabla de planos de la cámara del autor y la corrige donde se repite: desde
+  el tercer acercamiento seguido (planos distintos), ese acercamiento se convierte en un arco lento alrededor del
+  sujeto al tamaño de su fotograma central (0,09 rad/s, 0,16-0,3 rad en total, al lado que no tapa su cara con otra
+  cabeza; si los dos la tapan, medio arco o nada), y desde el segundo primer plano seguido, el plano se abre un 30 %
+  (óptica más abierta desde el mismo sitio: la cámara nunca retrocede contra una pared). Nunca en el gancho (3 s), en
+  tramos de menos de 1 s, con `hand: 'locked'` ni junto a un `^`. `cine.vary = false` o `vary: false` en un plano lo
+  quitan (`--extra "&vary=0"`: prueba sin ella).
 - **Título**: la tarjeta del gancho (el cue `title` o el primero antes de 0,25 s; `def.title = false` lo excluye) sale
   entera en el fotograma 0, dura 1,2 s (`def.titleDur`) con entrada y salida de 0,12 s y se desplaza si tapa una cara.
-- **Pausas** (`tts.mjs`): los silencios entre palabras se recortan a 0,28 s tras puntos suspensivos, 0,20 tras punto,
-  ¡! o ¿?, 0,16 tras dos puntos o punto y coma, 0,10 tras coma y 0,05 sin signo (solo dentro del tramo de verdad
-  callado: colas y respiraciones se quedan, 40 ms de margen a cada lado). Un hueco con `{pause:-x}` se recorta además
-  si lo que deja sigue por encima del objetivo (fuera del corte escrito); `{pause:+x}` es una pausa pedida y no se toca.
-  El caché de voz no cambia (solo `timeline.json` y `voice.wav`). Tras la última palabra quedan 1,45 s (`@tail`).
-  `qa.py` avisa (HUECO) de cada silencio de la voz de más de 0,35 s que el guion no pide.
+- **Pausas** (`tts.mjs`): los silencios entre palabras se recortan a 0,28 s tras puntos suspensivos, 0,22 tras punto,
+  ¡! o ¿?, 0,18 tras dos puntos o punto y coma, 0,14 tras coma (como el motor 2: una coma más corta suena atropellada)
+  y 0,05 sin signo (solo dentro del tramo de verdad callado: colas y respiraciones se quedan, 40 ms de margen a cada
+  lado). Un hueco con `{pause:-x}` se recorta además si lo que deja sigue por encima del objetivo (fuera del corte
+  escrito); `{pause:+x}` y `{pause}` (1 s) son pausas pedidas y no se tocan: `timeline.json` las lista en `asked` y
+  `qa.py` avisa (HUECO) de cada silencio de la voz de más de 0,35 s que no esté entre ellas. El caché de voz no cambia
+  (solo `timeline.json` y `voice.wav`). Tras la última palabra quedan 1,45 s (`@tail`).
+- **Historias del motor 2 en el motor 3** (base de tiempos 2): al pasar `@motor: 3` y volver a ejecutar `tts.mjs` sobre
+  un build del motor 2 de la misma historia (volvere, siempre), los tiempos escritos a mano (`sstep(54.8, …)`,
+  `c.mark('kidup', 54.82)`, cortes internos) siguen valiendo sin tocar la historia: `timeline.json` guarda además la
+  vista del motor 2 (`m2`: palabras, cues, voz sin apretar) y un mapa por tramos anclado a las palabras (`m2map`:
+  velocidad 1 dentro de cada palabra, el reloj corre más deprisa, con rampas suaves, por los silencios recortados).
+  La historia se evalúa en el reloj del motor 2 y el vídeo se muestra en el apretado: subtítulos, tarjetas, marcas,
+  `events.json`, `shots.json`, el probe y el desenfoque de movimiento van en el reloj del vídeo, así que la partitura
+  (anclada con `ev()`/`wd()`) se mueve sola. `@timebase: 2` la fuerza, `@timebase: 3` la quita (historias escritas ya
+  para el motor 3, las nuevas: es lo normal sin build anterior); `--extra "&timebase=3"` la desactiva en una prueba.
 - **Subtítulos automáticos**: en un plano sin `cap`, el motor elige una altura para todo el plano (la de siempre:
   `@cap` / `cine.cap` / 0,7; si no, 0,85; si no, 0,24) proyectando, cada ~0,2 s mientras se ve cada frase, las caras de
   los personajes visibles, los objetos marcados con `c.key(obj)` en `act` y las tarjetas en pantalla contra la caja
-  medida de esa frase (limpia = ninguna cara ni objeto tapado más de un 5 %, ninguna tarjeta tocada). Mantiene la altura
-  del plano anterior mientras esté limpia y vuelve a la de siempre solo tras 2 s o con un cambio de decorado, y nunca si
-  tuviera que volver a bajar en menos de 2 s: el subtítulo no salta. Se decide una vez al cargar (igual en todos los
+  medida de esa frase; el punto del que trata el plano (`c.focus` o `def.focus`) cuenta como una cara y los objetos con
+  `userData.keyProp = true` como los de `c.key` (limpia = ninguna cara ni objeto tapado más de un 5 %, ninguna tarjeta
+  tocada). Mantiene la altura del plano anterior mientras esté limpia, dentro del mismo decorado no vuelve a la de
+  siempre y, al cambiar de decorado, solo si la otra lleva 2 s y no tendría que volver a bajar en menos de 2 s: el
+  subtítulo no salta. Se decide una vez al cargar (igual en todos los
   procesos). Un `cap` en el plano manda; `cine.autoCap = false` o `@autocap: 0` lo quitan; `--extra "&autocap=force"`
   en `render.mjs` lo aplica también a los planos con `cap` (pruebas).
 - **Tabla de planos**: `render.mjs build/X --events` escribe también `shots.json`: por cada tramo de cámara (cortes
-  internos incluidos) la escala según la cabeza del sujeto principal (la mayor en el fotograma central: primer plano =
-  MCU o más cerca, medio = de plano entero a plano medio, general = más abierto; sin cabeza, detalle / medio / general
-  por lo que abarca la cámara) y el movimiento de la cámara del autor (sin cámara en mano ni transiciones) entre su
+  internos incluidos) la escala del sujeto principal (la cabeza mayor en el fotograma central) según dónde corta el
+  borde inferior del encuadre su cuerpo (`corte`: se ven los pies = general; entre pies y cadera, o hasta la mitad del
+  torso = medio; más arriba, o una cabeza de la mitad de la altura del cuadro o más = primer plano: con cabezas grandes
+  el tamaño de la cabeza sola llamaba primer plano a planos medios); otros actores, por el tamaño de la cabeza; sin
+  cabeza, detalle / medio / general por lo que abarca la cámara) y el movimiento de la cámara del autor (sin cámara en mano ni transiciones) entre su
   primer, central y último fotograma: acercamiento, alejamiento, travelling, grúa, paneo, inclinación, órbita, fijo o al
   hombro (fijo con `hand` ≥ 0,012); además, la altura del subtítulo de cada plano y el momento del golpe final.
   `qa.py` imprime la tabla y avisa si los primeros planos y detalles pasan de 1/3 (PP), los acercamientos de 1/4 (ZOOM)
-  o dos planos seguidos tienen la misma escala y el mismo movimiento (IGUALES).
-- **Final**: el golpe final cae en `c.mark('end', t)` de la historia, o 0,1 s tras la última palabra. Imagen: un
-  punch-in del 3 % en 0,16 s y una sacudida leve (`c.hit` 0,4), y sigue el 5 % de respiración de la cola
-  (`cine.button = false` lo quita todo). Sonido (`audio_story.py`, `@button: 0` lo quita): la música resuelve en un
-  golpe (un `stinger` "hit", salvo que la partitura ya tenga un acento entre -0,12 y +0,26 s de esa marca, que se
-  respeta), la música de fondo se corta en él (los `hits` siguen sonando), el ambiente continúa bajo la cola (si los
+  o dos planos seguidos tienen la misma escala y el mismo movimiento (IGUALES; no cuentan dos tramos del mismo plano,
+  los de menos de 0,5 s, un `^`, un corte con `c.flash` ni un match cut declarado con `match: true` en el plano). También guarda la exposición de cada tramo (`expo`, `expoWant`).
+- **Final**: UN golpe final, imagen y sonido en el mismo fotograma: en `c.mark('end', t)` de la historia; si no, en su
+  última marca entre 0,1 s antes y 0,6 s después de la última palabra (el guiño, el destello que la historia ya tiene);
+  si no, 0,1 s tras la última palabra. Imagen: un punch-in del 3 % en 0,16 s, una sacudida leve (`c.hit` 0,4) y un
+  golpe de luz (+12 % de exposición que se va en ~0,3 s), y sigue el 5 % de respiración de la cola
+  (`cine.button = false` lo quita todo). Sonido (`audio_story.py`, `@button: 0` lo quita; lee el mismo momento de
+  `events.json`): la música resuelve en un golpe justo ahí (un `stinger` "hit"; un acento de la partitura a ±0,05 s se
+  respeta y los que caen cerca pero fuera, de -0,22 a +0,26 s, se apagan para que no haya dos golpes), queda en
+  `mix_stats.json` (`button`) y `qa.py` avisa (GOLPE) si imagen y sonido no caen en el mismo fotograma; la música de
+  fondo se corta en él (los `hits` siguen sonando), el ambiente continúa bajo la cola (si los
   efectos se apagan, se repite su segundo más estable de antes del golpe) y el máster acaba con 0,12 s de fundido
   anticlic en vez de 0,4 s a silencio. En la partitura, `ev('end')` da el mismo momento.
 
@@ -136,7 +175,9 @@ Coste: en volvere, 3 s a q 1 con 2 procesos, 130 s con motor 3 y 133 s con motor
 unos 3-7 ms por fotograma: 21 poses de la primera pasada y una pose por tramo para la exposición).
 Con pausas, subtítulos automáticos y golpe final: 137,6 s con motor 3 y 137,1 s con motor 2 en la misma
 prueba (la elección de alturas y del golpe se hace una vez al cargar, en menos de 1 s; la tabla de planos, solo con
-`--events`).
+`--events`). Con la base de tiempos 2, la variedad de planos, la vida del decorado y las motas de polvo (dic. 2026,
+volvere3 40-43 s contra el mismo tramo de volvere, q 1, 2 procesos, uno tras otro): 161,5 s con motor 3 y 165,5 s con
+motor 2 (la variedad se decide al cargar con la tabla de planos, ~0,2 s por proceso).
 
 ## Escribir un guion
 
