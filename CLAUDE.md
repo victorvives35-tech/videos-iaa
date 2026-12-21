@@ -11,6 +11,9 @@ también como capítulo de un vídeo largo.
 ## Guion y ritmo
 - **Gancho en el primer segundo**: la voz empieza a la vez que la imagen (sin pausa al principio) y la primera
   escena ya es impactante o plantea la pregunta. El tema principal se presenta en la primera frase.
+- **La frase 1 empieza por el título de la película** (petición del usuario, dic. 2026): «En *Harry Potter y la piedra
+  filosofal*, …» y, en la misma frase y sin pausa, la paradoja. Título por el que se conoce en España, sin año; si es
+  muy largo, el de la saga. Nada de argumento después del título.
 - **Premisa** (récord del canal, «padre», 39k vistas en 29 h): el gancho lleva la contraria a algo que cualquiera tiene
   en la cabeza de la película (su giro, su protagonista, su criatura, su frase famosa: «Darth Vader… ¡no sabía que era
   el padre!») o plantea una situación que se entiende sola (la caja vacía, el pollo sin cabeza). Un detalle secundario
