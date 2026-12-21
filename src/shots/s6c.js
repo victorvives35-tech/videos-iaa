@@ -89,7 +89,7 @@ const clockTag = (S, t) => ui.tag(S, t, { text: '3:07 am', x: 1640, y: 140, t0: 
 
 const B = { up: 0.3, pop: at('6.11', 'available') - T11b - 0.1 };
 const C = { show: 0.02, every: at('6.11', 'every') - T11c };
-const D = { joke: 0.02, ha: at('6.11', 'at all') - T11d + 0.05 };
+const D = { joke: 0.02, ha: at('6.11', 'at all', 2) - T11d + 0.05 };
 D.pleased = D.ha + 0.35; D.sus = D.ha + 0.95;
 const E = { blorp: 0.12, ha: 0.55, dead: 0.9, lab: at('6.11', 'problem') - T11e - 0.55 };
 const F = { ring: 0.04, yawn: 0.25, l1: at('6.11', 'can never') - T11f, l2: at('6.11', 'isnt') - T11f - 0.02, smile: at('6.11', 'choosing') - T11f - 0.15 };
@@ -153,7 +153,7 @@ const s611 = [
       R.cake = bigCake(); R.cake.scale.setScalar(0.95); S.scene.add(R.cake);
       R.cglow = glow(0xffc46a, 1.3, 0.55, { parent: S.scene });
       const tex = canvasTex(1024, 140, (c, w, hh) => { rr(c, 0, 0, w, hh, 30, '#ffd166'); c.strokeStyle = '#ff6b6b'; c.lineWidth = 10; c.strokeRect(14, 14, w - 28, hh - 28); txt(c, 'happy 12,345th day alive!', w / 2, hh / 2 + 4, 68); });
-      R.banner = group({ parent: S.scene, pos: [0.42, 1.98, -0.85] });
+      R.banner = group({ parent: S.scene, pos: [0.42, 2.1, -0.85] });
       mesh(geo.plane(2.05, 0.28), toon(0xffffff, { map: tex.tex, flat: 0.85, rim: 0, transparent: true, side: 2 }), { parent: R.banner, cast: false });
       for (const s of [-1, 1]) mesh(geo.cyl(0.006, 0.006, 1.2, 5), toon(0xffffff, { flat: 1 }), { parent: R.banner, pos: [s * 0.98, 0.72, -0.01], cast: false });
       return R;
@@ -161,11 +161,11 @@ const s611 = [
     update(S, t, R) {
       const h = R.hero, b = R.bot, q = push(S, t), drop = tw(t, 0, 0.35, 0, 1, ease.outBack);
       R.setClock(3, 7, t, false);
-      S.stage.cam([0.45, 1.5, 3.25 - 0.3 * q], [0.45, 1.3, -0.6], 34);
+      S.stage.cam([0.45, 1.55, 3.35 - 0.3 * q], [0.45, 1.39, -0.6], 34);
       botFloat(b, t, [0.86, 0.68, -0.35], -0.35); b.p.eyes = 'happy'; b.p.handL = [0.25, 0.27, 0.27]; b.p.handR = [-0.25, 0.27, 0.27]; b.apply();
       const cx = 0.74, cz = 0.0, cy = 0.76 + 0.02 * Math.sin(t * 5);
       R.cake.position.set(cx, cy, cz); R.cglow.position.set(cx, cy + 0.34, cz); R.cglow.material.opacity = 0.45 + 0.08 * Math.sin(t * 23);
-      R.banner.position.y = 1.86 + 0.6 * (1 - drop); R.banner.rotation.z = 0.04 * wobble(t, 0.3, 5, 4);
+      R.banner.position.y = 2.08 + 0.6 * (1 - drop); R.banner.rotation.z = 0.04 * wobble(t, 0.3, 5, 4);
       inBed(h, t, 0.15); h.mood([[0, 'surprise'], [C.every, 'wow'], [C.every + 0.65, 'love']], t); h.lookAt([cx, cy + 0.2, cz + 0.5], 0.6); h.pose([[0, 'rest'], [C.every, 'cheeks']], t, 0.25); h.apply();
     },
     sfx: [[0, 'whoosh', { gain: -6 }], [0.08, 'party_horn', { gain: -7 }], [0.15, 'sparkle'], [C.every + 0.1, 'bot_happy', { pan: 0.4, gain: -5 }]],
@@ -181,7 +181,7 @@ const s611 = [
       inBed(h, t, 0.25); h.mood([[0, 'thinking'], [D.ha, 'surprise'], [D.pleased, 'pleased'], [D.sus, 'suspicious']], t);
       h.pose([[0, 'scratch'], [D.ha, 'rest']], t, 0.25); if (t > D.ha) h.lookAt([1.45, 0.5, 1.0], 0.65); else h.p.lookY = 0.5;
       h.p.lean = 0.1 * tw(t, D.sus, D.sus + 0.2, 0, 1); h.apply();
-      ui.bubble(S, t, { text: 'why did the… uh… i forgot.', at: h.headWorld(-0.1, 0.4, 0), t0: D.joke, t1: D.sus - 0.1, maxWidth: 520, size: 50, type: 45 });
+      ui.bubble(S, t, { text: 'why did the… uh… i forgot.', at: h.headWorld(-0.1, 0.4, 0), t0: D.joke, t1: D.sus + 0.15, maxWidth: 520, size: 50, type: 45 });
       const q = S.stage.project([1.5, 0.8, 0.2]);
       ['HA', 'HA', 'HA'].forEach((s, i) => S.ov.label({ text: s, x: q[0] - 60 + i * 130, y: q[1] - 90 - (i % 2) * 70 + 8 * Math.sin(t * 20 + i * 2), size: 110, color: '#ffd166', t, t0: D.ha + i * 0.17, rot: (i - 1) * 0.16 }));
     },
@@ -198,7 +198,7 @@ const s611 = [
       inBed(h, t, 0.15); h.mood([[0, 'sly'], [E.ha, 'suspicious'], [E.dead, 'deadpan']], t, 0.2);
       if (t < E.dead + 0.1) h.lookAt([0.9, 0.8, 0.9], 0.7); else { h.p.headYaw = -0.15; h.p.lookX = -0.05; }
       h.apply();
-      ui.bubble(S, t, { text: 'blorp.', at: h.headWorld(-0.1, 0.4, 0), t0: E.blorp, t1: E.dead + 0.1, size: 66 });
+      ui.bubble(S, t, { text: 'blorp.', at: h.headWorld(-0.32, -0.05, 0.3), t0: E.blorp, t1: E.dead + 0.1, size: 66, side: 'left' });
       const q = S.stage.project([0.9, 1.0, 0.1]);
       ['HA', 'HA', 'HA'].forEach((s, i) => S.ov.label({ text: s, x: q[0] + 110 + i * 40, y: q[1] - 300 + i * 120 + 8 * Math.sin(t * 20 + i * 2), size: 92, color: '#ffd166', t, t0: E.ha + i * 0.14, t1: E.lab - 0.05, rot: 0.12 }));
       S.ov.label({ text: 'laughs at everything', x: 1290, y: 190, size: 88, t, t0: E.lab, arrowTo: [q[0] + 70, q[1] - 110], arrowFrom: [60, 70], bend: -0.25 });
@@ -302,7 +302,7 @@ const H = { never: 0.12, always: at('6.12', 'you') - T12c - 0.1, list: at('6.12'
 H.good = H.cut + 0.18; H.res = at('6.12', 'had', 2) - T12c + 0.05; H.clink = at('6.12', 'you', 2) - T12c - 0.12;
 
 const V = { read: 0.1 };
-const W = { turns: [0.08, 0.34, 0.6, 0.86], notice: 1.28, say: at('6.12', 'them') - T12e - 0.12, lab: 1.2 };
+const W = { turns: [0.08, 0.34, 0.6, 0.86], notice: 1.28, say: at('6.12', 'them', 2) - T12e - 0.12, lab: 1.2 };
 
 const GUESTS = [['grandpa', -1.38, 0.15, 0.34], ['aunt', 1.38, 0.15, 0.62], ['friend', -0.7, -0.95, 0.08], ['brad', 0.7, -0.95, 0.86]];
 function weddingSet(S) {
@@ -526,10 +526,10 @@ const s613 = [
         o.visible = t > t0; o.position.set(lerp(0.45, x + 0.1, k), lerp(0.4, y, k) + 0.035 * Math.sin(t * 3 + i * 2), 0.25); o.scale.setScalar(s * clamp(0.3 + k * 0.7, 0.001, 1.15)); o.rotation.set(o === R.las.root ? 0.35 : 0, 0.3 * Math.sin(t * 1.4 + i), 0.1 * Math.sin(t * 2 + i));
       });
       R.las.update(t); R.soup.update(t);
-      h.reset(t).idle(t); h.p.x = -0.72; h.p.z = 0.25; h.p.yaw = 0.6;
+      h.reset(t).idle(t); h.p.x = -0.74; h.p.z = 0.25; h.p.yaw = 0.32;
       h.mood([[0, 'sly'], [I.open + 0.1, 'wow'], [I.nobody + 0.3, 'love']], t);
       h.pose([[0, 'rest'], [I.open - 0.1, 'pointL'], [I.open + 0.45, 'cheeks']], t, 0.22);
-      h.lookAt(t < I.things + 0.3 ? [0.45, 0.6, 0.3] : [0.4, 1.6, 0.4]); h.p.lean = 0.14 * bump(t, I.open - 0.2, 0.5); h.apply();
+      h.lookAt(t < I.things + 0.3 ? [0.45, 0.6, 1.2] : [0.4, 1.6, 1.2], 0.6); h.p.lean = 0.14 * bump(t, I.open - 0.2, 0.5); h.apply();
       for (let i = 0; i < 9; i++) { const u = (t * 0.7 + hash(i)) % 1, p = S.stage.project([0.45 + (hash(i + 5) - 0.5) * 1.2, 0.6 + u * 1.5, 0.4]); if (open > 0.5) S.ov.add((c) => { c.save(); c.globalAlpha = Math.sin(u * PI); ui.drawIcon(c, 'sparkle', p[0], p[1], 22 + 22 * hash(i + 9), '#ffe27a'); c.restore(); }); }
       ui.flash(S, t, -0.12, 0.24, '#fff6c8');
     },
@@ -595,9 +595,9 @@ const s613 = [
       const q = push(S, t), m = R.mango, j = R.juno, serve = tw(t, 0, 0.3, 0, 1, ease.out);
       S.stage.cam([0.25, 1.55, 4.25 - 0.3 * q], [0.25, 1.1, 0], 32);
       R.set.fscreen.face(t, { glow: 0.3 + 0.5 * bump(t, K.fridge, 0.6) });
-      R.las.root.position.set(-0.2, lerp(0.95, 0.67, serve), 0.55); R.las.update(t);
+      R.las.root.position.set(0.02, lerp(0.95, 0.67, serve), 0.68); R.las.update(t);
       m.reset(t).idle(t); m.p.x = -0.74; m.p.z = 0.02; m.p.yaw = 0.45;
-      m.mood([[0, 'grin'], [K.tears, 'hopeful'], [K.thumb + 0.15, 'happy'], [K.fridge + 0.15, 'annoyed'], [K.no, 'determined']], t);
+      m.mood([[0, 'grin'], [K.tears, 'hopeful'], [K.thumb + 0.15, 'happy'], [K.fridge + 0.15, 'annoyed'], [K.no, 'deadpan']], t);
       m.pose([[0, 'carry'], [0.3, 'hips']], t, 0.2);
       m.lookAt(t > K.fridge && t < K.no + 0.1 ? [1.35, 1.4, -0.8] : [0.6, 1.0, 0.1], 0.85); if (t > K.no) m.shake(t, K.no, 2); m.apply();
       const bite = tw(t, 0.08, K.bite, 0, 1, ease.inOut) * (1 - tw(t, K.bite + 0.12, K.bite + 0.32, 0, 1));
@@ -646,20 +646,20 @@ const s613 = [
       set.setOpen(0.96 * open);
       if (insert) { const u = (t - L.phoneA) / (L.phoneB - L.phoneA); S.stage.cam([1.0 + 0.02 * u, 0.82, 0.02 - 0.12 * u], [1.23, 0.73, -1.14], 27); }
       else if (t < L.phoneA) { const u = ease.out(clamp(t / L.phoneA)); S.stage.cam([0.45, 1.3, 3.1 - 0.35 * u], [-0.12, 0.95, -1.2], 34); }
-      else { const u = ease.inOut(clamp((t - L.phoneB) / (S.dur - L.phoneB))); S.stage.cam([0.35 - 0.15 * u, 1.28, 2.55 - 0.3 * u], [-0.15, 0.93, -1.1], 34); }
-      m.reset(t).idle(t, 0.7); m.p.x = lerp(-0.74, -0.5, hug); m.p.z = lerp(-0.42, -0.9, hug); m.p.yaw = lerp(lerp(1.8, 0.75, tw(t, L.see - 0.15, L.see + 0.15, 0, 1)), 0.55, hug);
+      else { const u = ease.inOut(clamp((t - L.phoneB) / (S.dur - L.phoneB))); S.stage.cam([0.3 - 0.15 * u, 1.28, 2.85 - 0.3 * u], [-0.05, 0.93, -0.9], 34); }
+      m.reset(t).idle(t, 0.7); m.p.x = lerp(-0.74, -0.34, hug); m.p.z = lerp(-0.4, -0.48, hug); m.p.yaw = lerp(lerp(1.6, 0.8, tw(t, L.see - 0.15, L.see + 0.15, 0, 1)), 0.55, hug);
       m.mood([[0, 'exhausted'], [L.see, 'surprise'], [L.phoneB, 'hopeful'], [L.hug - 0.25, 'cry'], [L.hug + 0.35, 'love']], t);
-      p.reset(t).idle(t, 0.6); p.p.x = lerp(0.14, 0.14, hug); p.p.z = lerp(-1.68, -0.95, hug); p.p.yaw = lerp(-0.4, -0.55, hug);
+      p.reset(t).idle(t, 0.6); p.p.x = lerp(0.14, 0.3, hug); p.p.z = lerp(-1.68, -0.55, hug); p.p.yaw = lerp(-0.4, -0.55, hug);
       p.mood([[0, 'happy'], [L.phoneB, 'sheepish'], [L.phoneB + 0.5, 'happy'], [L.hug + 0.3, 'pleased']], t);
       p.p.y = 0; p.p.bounce += 0.012 * Math.sin(t * 24) * (1 - hug);
       if (hug < 0.05) {
-        m.pose([[0, 'hugSelf'], [L.see + 0.2, 'rest']], t, 0.3); m.lookAt([0.14, 1.0, -1.6], t > L.see ? 1 : 0);
+        m.pose([[0, 'hugSelf'], [L.see + 0.2, 'rest']], t, 0.3); m.lookAt([0.14, 1.0, -1.6], t > L.see ? 0.3 : 0);
         p.gesture('carry'); p.lookAt([-0.7, 1.05, -0.4], 0.8);
       } else {
         m.p.tilt = -0.1 * hug; p.p.tilt = 0.1 * hug;
-        m.p.handWorldL = [lerp(-0.45, 0.18, hug), 0.68, lerp(-0.55, -1.18, hug)]; m.p.handWorldR = [-0.3, 0.6, -0.68];
-        p.p.handWorldL = [lerp(0.4, -0.52, hug), 0.62, -1.16];
-        p.p.handWorldR = [lerp(0.2, 0.66, hug), 0.68, lerp(-1.3, -0.8, hug)];
+        m.p.handWorldL = [lerp(-0.4, 0.38, hug), 0.68, lerp(-0.2, -0.8, hug)]; m.p.handWorldR = [-0.16, 0.6, -0.24];
+        p.p.handWorldL = [lerp(0.4, -0.36, hug), 0.62, -0.78];
+        p.p.handWorldR = [lerp(0.2, 0.82, hug), 0.68, lerp(-1.3, -0.4, hug)];
       }
       m.apply(); p.apply();
       const l = p.handWorld('L'), r = p.handWorld('R');
@@ -674,8 +674,8 @@ const s613 = [
         ui.tag(S, t, { text: 'not sent', icon: 'cross', x: 1420, y: 760, t0: L.phoneA + 0.35, size: 56 });
       }
       if (t > L.open - 0.3 && t < L.see) ui.bubble(S, t, { text: 'ding dong', at: [0.1, 1.55, -1.55], t0: L.ring, t1: L.open + 0.3, tail: false, size: 54 });
-      if (hug > 0.6) for (let i = 0; i < 4; i++) { const u = clamp((t - L.hug - 0.35 - i * 0.18) / 1.3), q = S.stage.project([-0.2 + (i - 1.5) * 0.24, 1.5 + u * 0.45, -0.9]); if (u > 0) S.ov.add((c) => heart(c, q[0], q[1], 30 + 22 * hash(i), '#ff6b8a', Math.sin(u * PI))); }
-      S.ov.label({ text: 'showed up', x: 1420, y: 300, size: 110, t, t0: L.lab, arrowTo: (() => { const q = S.stage.project(p.headWorld(0.32, 0.12, 0)); return [q[0] + 20, q[1]]; })(), arrowFrom: [-60, 80], bend: 0.25 });
+      if (hug > 0.6) for (let i = 0; i < 4; i++) { const u = clamp((t - L.hug - 0.35 - i * 0.18) / 1.3), q = S.stage.project([(i - 1.5) * 0.24, 1.5 + u * 0.45, -0.5]); if (u > 0) S.ov.add((c) => heart(c, q[0], q[1], 30 + 22 * hash(i), '#ff6b8a', Math.sin(u * PI))); }
+      S.ov.label({ text: 'showed up', x: 1460, y: 130, size: 110, t, t0: L.lab, arrowTo: (() => { const q = S.stage.project(p.headWorld(0.2, 0.42, 0)); return [q[0] + 30, q[1]]; })(), arrowFrom: [-120, 80], bend: 0.25 });
       ui.wipeOut(S, t, { t0: S.dur - 0.16, dur: 0.16, color: '#ffd28a' });
     },
     sfx: [[0, 'rain', { dur: 5.8, gain: -8 }], [L.ring, 'ding', { pan: 0.2 }], [L.ring + 0.2, 'ding', { pan: 0.2, pitch: -4 }], [L.open, 'door_open'], [L.see, 'crowd_gasp', { gain: -14 }], [L.phoneA, 'whoosh', { gain: -8 }], [L.phoneA + 0.35, 'blip', { pitch: -5 }], [L.phoneB, 'whoosh', { gain: -8 }], [L.hug + 0.2, 'pat'], [L.hug + 0.4, 'chime', { gain: -5 }], [L.lab, 'harp', { gain: -6 }]],
@@ -812,7 +812,7 @@ const s614 = [
       R.hero = add(S, cast('mango'));
       R.pglow = glow(0x63f5e1, 1.6, 0.25, { parent: S.scene, pos: [0, 0.55, 1.15] });
       R.fill = glow(0x8fa0ff, 1.4, 0.1, { parent: S.scene, pos: [0, 1.0, -0.6] });
-      R.clock.visible = true;
+      S.stage.light([-0.2, 0.9, 0.4], [0, 0.6, -0.4], 4);
       return R;
     },
     update(S, t, R) {
@@ -821,13 +821,13 @@ const s614 = [
       R.panel.face(t, { color: '#63f5e1', glow: 0.3 + 0.12 * Math.sin(t * 1.8) });
       R.pglow.material.opacity = 0.2 + 0.07 * Math.sin(t * 1.8);
       R.ceiling.visible = ceil;
-      h.reset(t).idle(t, 0.3); R.lieOn(h, 0); h.mood([[0, 'neutral'], [0.9, 'worried']], t, 0.4);
-      h.p.lookX = 0.35 * Math.sin(t * 1.7); h.p.lookY = 0.1; h.showLegs(false); h.apply();
+      h.reset(t).idle(t, 0.3); R.lieOn(h, 0); h.mood([[0, 'surprise'], [0.9, 'worried']], t, 0.4);
+      h.p.lookX = 0.45 * Math.sin(t * 1.7); h.p.lookY = 0.05; h.p.blink = bump(t, 1.9, 0.16); h.showLegs(false); h.apply();
       if (!ceil) {
         const k = tw(t, 0, S14.up, 0, 1, ease.inOut);
-        S.stage.cam([0.05, 3.05 - 0.55 * k, 0.55 - 0.2 * k], [0, 0.55, -0.45], 33, 0, [0, 0, -1]);
-        const hp = h.headWorld(0, 0, 0.35), qp = [hp.x + 0.55 * Math.sin(t * 3.4), hp.y + 0.35 + 0.1 * Math.sin(t * 7), hp.z + 0.35 * Math.cos(t * 3.4) + 0.12];
-        const p = S.stage.project(qp); qmark(S, p[0], p[1], 90, t, clamp((t - 0.25) / 0.3));
+        S.stage.cam([0.05, 3.5 - 0.55 * k, 0.75 - 0.2 * k], [0, 0.55, -0.4], 33, 0, [0, 0, -1]);
+        const hp = S.stage.project(h.headWorld(0, 0, 0));                       // circles his head, never over the face
+        qmark(S, hp[0] - 560 + 110 * Math.cos(t * 4.2), hp[1] - 20 + 90 * Math.sin(t * 5.6), 120, t, clamp((t - 0.2) / 0.3));
       } else {
         const u = (t - S14.up) / (S.dur - S14.up), land = tw(t, S14.up, S14.up + 0.9, 0, 1, ease.out);
         S.stage.cam([0, 0.95 + 0.35 * ease.in(u), 0.35], [0, 3.4, -0.2], 46 - 6 * u, 0, [0, 0, -1]);
@@ -865,14 +865,16 @@ const s614 = [
       R.wheel.rotation.z = 0.3 * Math.sin((t - 0.3) * 1.15);
       const p = clamp(t / Z.pass);
       if (p < 1) S.ov.add((c) => {
-        const y = ease.in(p) * 1500;
-        c.save(); c.translate(0, y);
-        rr(c, -20, -20, 1960, 1120, 0, '#171a42');
-        for (let j = 0; j < 7; j++) for (let i = 0; i < 13; i++) rr(c, i * 170 - (j % 2) * 85 - 40, 300 + j * 100, 162, 130, 60, j % 2 ? '#8a3a50' : '#9c465a');
-        rr(c, -20, 960, 1960, 200, 0, '#4a519a');
+        c.save(); c.translate(0, ease.in(p) * 1500);
+        const poly = (pts, col) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = col; c.fill(); };
+        rr(c, 1280, 210, 150, 330, 14, '#7a3550'); rr(c, 1260, 190, 190, 50, 12, '#9c465a');
+        poly([[960, 90], [2080, 780], [-160, 780]], '#8a3a50');
+        for (let j = 0; j < 6; j++) { const yy = 210 + j * 98, half = (yy - 90) * 1.62 - 40; for (let x = 960 - half; x < 960 + half - 60; x += 124) rr(c, x + (j % 2) * 30, yy, 108, 64, 30, '#a24a62'); }
+        rr(c, 120, 770, 1680, 700, 10, '#4a519a');
+        for (const x of [480, 1180]) { rr(c, x, 850, 260, 230, 20, '#2a2f66'); rr(c, x + 16, 866, 228, 198, 12, '#ffd98a'); rr(c, x + 122, 866, 16, 198, 0, '#2a2f66'); }
         c.restore();
       });
-      S.ov.label({ text: 'steering: ?', x: 1440, y: 300, size: 100, t, t0: Z.steer - 0.1, arrowTo: (() => { const a = S.stage.project([0.72, 1.3, 0.1]); return [a[0] + 20, a[1]]; })(), arrowFrom: [-120, 70], bend: 0.22 });
+      S.ov.label({ text: 'steering: ?', x: 1520, y: 300, size: 100, t, t0: Z.steer - 0.1, arrowTo: (() => { const a = S.stage.project([0.72, 1.3, 0.1]); return [a[0] + 20, a[1]]; })(), arrowFrom: [-320, 8], bend: 0.22 });
     },
     sfx: [[0, 'whoosh'], [0.05, 'wind', { dur: 1.2, gain: -12 }], [0.9, 'creak', { gain: -8 }], [Z.steer - 0.1, 'pop', { gain: -8 }], [Z.steer + 0.2, 'creak', { gain: -12, pitch: -4 }]],
     doc: { visual: 'We burst up past the roof tiles into space: the Earth with a ship’s steering wheel on top, turning slowly by itself. Nobody is at it. Small label: “steering: ?”', acting: 'The wheel creaks gently one way, then the other.', camera: 'Rises and settles, then holds almost still.', env: 'Deep space and stars.', audio: 'Whoosh, faint wind, two lonely creaks.', transition: 'The chapter sting follows.' } },

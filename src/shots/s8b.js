@@ -174,10 +174,10 @@ function keepItems(R, t, te) {
   put(R.chess, -0.04, TY + 0.2, TZ - 0.12, 0.08, -0.06, 1.15);
   put(R.lasagna.root, -0.33, TY + 0.19, TZ + 0.03, 0.16); R.lasagna.update(t);
   put(R.soup.root, 0.14, TY + 0.19, TZ + 0.05, 0.24); R.soup.update(t);
-  const u = clamp((te - 0.34) / 0.34), d = R.dog;
-  d.reset(t).idle(t); d.root.visible = te > 0.34;
+  const u = clamp((te - 0.28) / 0.3), d = R.dog;
+  d.reset(t).idle(t); d.root.visible = te > 0.28;
   d.p.x = lerp(-1.0, -0.12, u); d.p.z = lerp(1.35, TZ + 0.02, u); d.p.y = lerp(0, TY + 0.12, u) + 0.55 * Math.sin(u * PI); d.p.yaw = lerp(0.9, 0.05, u);
-  d.p.sit = tw(te, 0.66, 0.85, 0, 1); d.p.squash = 1 - 0.2 * bump(te, 0.66, 0.2); d.p.tail = 1.6; d.p.tongue = tw(te, 0.7, 0.85, 0, 1); d.express(u < 1 ? 'excited' : 'happy'); d.apply();
+  d.p.sit = tw(te, 0.58, 0.74, 0, 1); d.p.squash = 1 - 0.2 * bump(te, 0.58, 0.2); d.p.tail = 1.6; d.p.tongue = tw(te, 0.62, 0.76, 0, 1); d.express(u < 1 ? 'excited' : 'happy'); d.apply();
 }
 /** the three things to give away: tossed to the Bot at times `toss`, then juggled */
 function juggle(R, t, tg, toss) {
@@ -187,14 +187,14 @@ function juggle(R, t, tg, toss) {
   b.p.handL = [0.32, 0.46 + 0.12 * s * on, 0.2]; b.p.handR = [-0.32, 0.46 - 0.12 * s * on, 0.2]; b.p.eyes = tg > toss[0] ? 'happy' : 'pill';
   b.p.headRoll = 0.1 * Math.sin(tg * 4.7) * on; b.lookAt([-2.1, 1.5, 1.5], 0.6); b.apply();
   R.junk.forEach((o, i) => {
-    const u = clamp((tg - toss[i]) / 0.38), ph = (tg - toss[i] - 0.38) * 5.2 - PI * 0.1;
-    const air = V3(-2.12 + 0.43 * Math.cos(ph), 1.34 + 0.27 * Math.sin(ph), 0.62);
+    const u = clamp((tg - toss[i]) / 0.38), ph = tg * 5.2 - i * 2.094, ph1 = (toss[i] + 0.38) * 5.2 - i * 2.094;
+    const air = V3(-2.12 + 0.46 * Math.cos(ph), 1.36 + 0.29 * Math.sin(ph), 0.62);
     const rest = V3(-1.25 + i * 0.2, TY + 0.25 + 0.04 * (i === 0 ? 1 : 0), TZ + 0.02 - 0.03 * i);
-    if (u <= 0) o.position.copy(rest); else if (u < 1) { o.position.copy(rest).lerp(V3(-2.12 + 0.43 * Math.cos(-PI * 0.1), 1.34 + 0.27 * Math.sin(-PI * 0.1), 0.62), ease.inOut(u)); o.position.y += 0.35 * Math.sin(u * PI); } else o.position.copy(air);
+    if (u <= 0) o.position.copy(rest); else if (u < 1) { o.position.copy(rest).lerp(V3(-2.12 + 0.46 * Math.cos(ph1), 1.36 + 0.29 * Math.sin(ph1), 0.62), ease.inOut(u)); o.position.y += 0.35 * Math.sin(u * PI); } else o.position.copy(air);
     o.rotation.set(0, 0, u < 1 ? u * 0.5 * (i - 1) : 0.25 * Math.sin(ph + i));
   });
 }
-const TOSS = [Dd.give - 0.12, Dd.give + 0.16, Dd.give + 0.44];
+const TOSS = [Dd.give - 0.45, Dd.give - 0.18, Dd.give + 0.09];
 function d85(S, t, R) {
   const h = R.hero, push = tw(t, 0, S.dur, 0, 1, ease.out);
   S.stage.cam([-0.75, 1.7, 5.45 - 0.35 * push], [-0.8, 0.82, 0.3], 31);
@@ -213,8 +213,8 @@ function e85(S, t, R) {
   kitchenLive(R, t);
   juggle(R, t, t + T5e - T5d, TOSS);
   h.reset(t).idle(t, 0.5); h.p.x = 0.42; h.p.z = -0.15; h.p.yaw = -0.3;
-  h.mood([[0, 'pleased'], [0.45, 'surprise'], [0.75, 'laugh']], t, 0.12);
-  h.pose([[0, 'rest'], [0.66, 'cheer']], t, 0.2); h.lookAt([-0.2, 0.75, 1.4], 0.7);
+  h.mood([[0, 'pleased'], [0.36, 'surprise'], [0.62, 'grin']], t, 0.12);
+  h.pose([[0, 'rest'], [0.6, 'cheer']], t, 0.2); h.lookAt([-0.2, 1.0, 2.5], 0.6);
   h.apply();
   keepItems(R, t, t);
 }
@@ -301,7 +301,7 @@ function chores(S) {
   const bk = R.basket = group({ parent: sc });
   mesh(geo.cyl(0.33, 0.25, 0.27, 20), toon(0xe0a35a), { parent: bk, pos: [0, 0.135, 0] }); for (const y of [0.07, 0.17, 0.27]) mesh(geo.torus(0.26 + 0.25 * y, 0.018, 6, 26), toon(0xc48440), { parent: bk, pos: [0, y, 0], rot: [PI / 2, 0, 0] });
   [[-0.17, 0.3, 0.05, 0x6fc7e8], [0.12, 0.33, 0.06, 0xff8fb3], [0, 0.42, -0.04, 0xfbf7ef], [0.16, 0.29, -0.1, 0xffd166], [-0.08, 0.32, -0.12, 0x9b5de5]].forEach(([x, y, z, c], i) => mesh(geo.sphere(0.15, 14, 10), toon(c), { parent: bk, pos: [x, y, z], scale: [1, 0.65, 0.9], rot: [0, i, 0.3 * (i % 2)] }));
-  R.sock = mesh(geo.rbox(0.09, 0.24, 0.035, 0.02), toon(0xe8453c), { parent: sc });
+  R.sock = group({ parent: sc }); mesh(geo.rbox(0.09, 0.22, 0.035, 0.02), toon(0xe8453c), { parent: R.sock }); mesh(geo.rbox(0.16, 0.09, 0.036, 0.03), toon(0xe8453c), { parent: R.sock, pos: [0.045, -0.11, 0] }); mesh(geo.rbox(0.1, 0.04, 0.04, 0.012), toon(0xfbf7ef), { parent: R.sock, pos: [0, 0.1, 0] });
   return R;
 }
 function catSit(R, t) {
@@ -316,7 +316,7 @@ function chorePose(S, te, R) {
   const c = catSit(R, te); c.p.headYaw = -0.1; c.express('smug'); c.apply();
   h.reset(te).idle(te, 0.5); h.p.x = x; h.p.z = 0.7; h.p.yaw = -0.6 + 0.35 * tw(te, E6.house - 0.2, E6.house + 0.2, 0, 1);
   if (te < E6.runs) h.walk(te * 1.6, 0.7);
-  h.mood([[0, 'determined'], [1.3, 'exhausted'], [E6.runs + 0.1, 'annoyed'], [E6.house + 0.1, 'exhausted']], te);
+  h.mood([[0, 'determined'], [1.3, 'exhausted'], [E6.runs + 0.1, 'annoyed'], [E6.house + 0.1, 'deadpan']], te);
   h.p.sweat = clamp((te - 0.8) / 0.4); h.p.lean = 0.1;
   const head = V3(x - 0.36 - 0.12 * stroke, 0.07, 1.12 + 0.08 * stroke);
   h.p.handWorldR = [x - 0.3 - 0.1 * stroke, 0.56, 0.98];
@@ -326,7 +326,7 @@ function chorePose(S, te, R) {
   R.vac.position.set(head.x, 0, head.z); R.vac.rotation.y = -0.6;
   const hr = h.handWorld('R'); stick(R.pipe, V3(head.x, 0.1, head.z), hr);
   const top = h.headWorld(0.06, 0.42, 0); R.basket.position.set(top.x, top.y - 0.04, top.z); R.basket.rotation.z = -0.1 + 0.07 * Math.sin(te * 5.4) + 0.12 * wobble(te, E6.runs, 9, 4);
-  const sk = clamp((te - E6.runs - 0.1) / 0.7); R.sock.position.set(top.x + 0.3 + 0.25 * sk, top.y + 0.2 - 1.6 * sk * sk, top.z + 0.1); R.sock.rotation.z = sk * 7; if (sk >= 1) R.sock.position.y = 0.03;
+  const sk = clamp((te - E6.runs - 0.1) / 0.7); R.sock.position.set(top.x + 0.3 + 0.25 * sk, top.y + 0.2 - 1.6 * sk * sk, top.z + 0.1); R.sock.rotation.z = sk * 7; if (sk >= 1) { R.sock.position.y = 0.03; R.sock.rotation.x = -PI / 2; } else R.sock.rotation.x = 0;
 }
 const camA = (S, te) => S.stage.cam([1.0 - 0.15 * tw(te, 0, 3.7, 0, 1), 1.5, 5.1 - 0.35 * tw(te, 0, 3.7, 0, 1, ease.out)], [0.75, 0.95, 0.4], 31);
 function a86(S, t, R) {
@@ -414,7 +414,7 @@ function drawContrib(S, t) {
 }
 function d86(S, t, R) {
   const push = tw(t, 0, S.dur, 0, 1, ease.out);
-  S.stage.cam([0.3, 1.25, 4.65 - 0.3 * push], [0.15, 0.69, 1.2], 30);
+  S.stage.cam([0.3, 1.25, 4.65 - 0.3 * push], [0.15, 0.6, 1.2], 30);
   const c = R.cat; c.reset(t).idle(t); c.p.yaw = -0.12;
   c.p.swipe = tw(t, D6.swipe, D6.swipe + 0.18, 0, 1) * (1 - 0.7 * tw(t, D6.fall + 0.2, D6.fall + 0.5, 0, 1));
   c.express('judging'); c.p.headYaw = 0.12; c.p.lidU = 0.34 + 0.3 * bump(t, D6.crash + 0.22, 0.4); c.p.lookX = 0; c.p.lookY = 0; c.apply();
@@ -462,15 +462,15 @@ function courtPose(S, t, R) {
   const h = R.hero; h.reset(t).idle(t, 0.5); h.p.x = -0.62; h.p.z = 0.75; h.p.yaw = 0.35; h.p.lean = 0.12 * tw(t, 0, 0.4, 0, 1);
   h.mood([[0, 'determined'], [E6e.din, 'proud'], [E6e.din + 0.7, 'hopeful'], [E6e.din + 1.3, 'deadpan']], t);
   const tx = -0.12, ty = 0.66, tz = 1.05;
-  const cl = V3(lerp(tx, -1.3, lift), lerp(ty + 0.01, 1.0, lift) + 0.2 * Math.sin(lift * PI), lerp(tz, 0.95, lift));
+  const cl = V3(lerp(tx, -1.2, lift), lerp(ty + 0.01, 1.02, lift) + 0.2 * Math.sin(lift * PI), lerp(tz, 0.95, lift));
   h.p.handWorldL = [tx - 0.04, ty - 0.07, tz]; h.p.handWorldR = [cl.x + lerp(-0.02, 0.1, lift), cl.y + lerp(0.3, 0.27, lift), cl.z]; h.p.elbowR = [-1, -0.4, 0];
-  if (t > E6e.din + 0.4) h.lookAt([c.p.x, 1.1, c.p.z]); else h.lookAt([tx, ty, tz]);
+  if (t > E6e.din + 0.4) h.lookAt([c.p.x, 1.1, c.p.z + 1.2], 0.75); else h.lookAt([tx, ty, tz]);
   h.apply();
   R.tray.position.set(tx, ty, tz);
   R.cloche.position.copy(cl); R.cloche.rotation.z = -0.35 * lift; R.cloche.scale.setScalar(1 - 0.12 * lift);
   R.fish.visible = lift > 0.02; R.spark.position.set(tx, ty + 0.12, tz + 0.15); R.spark.material.opacity = 0.55 * bump(t, E6e.din, 0.8);
 }
-const courtCam = (S, push) => S.stage.cam([0.5, 1.45, 5.15 - 0.3 * push], [0.45, 0.94, 0.75], 30);
+const courtCam = (S, push) => S.stage.cam([0.3, 1.45, 5.25 - 0.3 * push], [0.22, 0.94, 0.75], 30);
 function e86(S, t, R) {
   courtCam(S, tw(t, 0, S.dur, 0, 1, ease.out)); courtPose(S, t, R);
   const q = S.stage.project([0.85, 1.38, 0.75]);
@@ -492,7 +492,7 @@ function a87(S, t, R) {
     const s0 = W / 1254, s = lerp(s0, 1, k), o = lerp(-36 * s0, 0, k);
     c.save(); c.fillStyle = '#f1f0fa'; c.fillRect(0, 0, W, H); c.translate(o, o); c.scale(s, s); c.drawImage(pg, 0, 0); c.restore();
   });
-  S.ov.label({ text: 'this one', x: 700, y: 620, size: 96, t, t0: P7.video - 0.3, color: MINT });
+  S.ov.label({ text: 'this one', x: 700, y: 620, size: 96, t, t0: P7.video - 0.35 });
 }
 /** this video's tile at the top of the sidebar (ribbon 0..1) */
 function thisThumb(p, img, ribbon) {
@@ -587,9 +587,9 @@ function factPose(S, te, R, cam) {
   h.reset(te).idle(te, 0.5); h.p.x = -0.55; h.p.z = 0.9; h.p.yaw = 0.15;
   h.mood([[0, 'neutral'], [0.55, 'proud'], [P7d.big + 0.2, 'happy'], [P7d.most, 'thinking'], [P7d.watched + 0.1, 'deadpan'], [fic - 0.3, 'determined'], [fic + 0.75, 'smug']], te);
   const by = 1.12 + 1.6 * (1 - land) + 0.02 * Math.sin(te * 2.3), bx = 0.58;
-  h.p.handWorldL = [bx - 0.66, lerp(1.5, by - 0.4, land), 1.0]; h.p.elbowL = [0.5, -1, 0];
+  h.p.handWorldL = [bx - 0.73, lerp(1.5, by - 0.5, land), 1.0]; h.p.elbowL = [0.5, -1, 0];
   const pt = tw(te, fic - 0.05, fic + 0.25, 0, 1, ease.outBack);
-  if (pt > 0) { h.p.handWorldR = [lerp(-0.9, -0.62, pt), lerp(0.45, 0.86, pt), lerp(1.0, 1.55, pt)]; h.p.elbowR = [-1, -0.6, 0]; h.p.gripR = 'point'; h.p.lean = 0.1 * pt; }
+  if (pt > 0) { h.p.handWorldR = [lerp(-0.9, -0.68, pt), lerp(0.45, 0.72, pt), lerp(1.0, 1.9, pt)]; h.p.elbowR = [-1, -0.6, 0]; h.p.gripR = 'point'; h.p.lean = 0.1 * pt; }
   if (te < 0.7) h.lookAt([bx, by, 0.95]); else if (te > P7d.most - 0.1 && te < P7d.watched + 0.1) h.lookAt([bx, by, 1.1], 0.75); else h.lookAt(cam, 0.85);
   h.apply();
   R.board.position.set(bx, by, 0.98); R.board.rotation.set(0, -0.08, -0.04 + 0.1 * wobble(te, 0.55, 8, 5));
@@ -606,7 +606,9 @@ function e87(S, t, R) {
   const push = tw(t, 0, S.dur, 0, 1, ease.out), cam = [-0.45 + 0.1 * push, 1.2, 5.0 - 0.45 * push];
   S.stage.cam(cam, [0.08, 1.02, 0.95], 30);
   factPose(S, t + T7e - T7d, R, cam);
-  S.ov.label({ text: 'yes, you', x: 330, y: 200, size: 96, t, t0: P7e.isnt + 0.25, arrowTo: S.stage.project([-0.82, 1.05, 1.5]).slice(0, 2), arrowFrom: [20, 80], bend: -0.2 });
+  S.ov.label({ text: 'yes, you', x: 300, y: 250, size: 96, t, t0: P7e.isnt + 0.25, arrowTo: S.stage.project([-0.82, 0.82, 1.9]).slice(0, 2), arrowFrom: [-10, 80], bend: 0.25 });
+  const u = ((t - P7e.isnt - 0.1) % 0.7) / 0.7;
+  if (t > P7e.isnt + 0.1) { const q = S.stage.project([-0.68, 0.8, 1.95]); S.ov.add((c) => { c.save(); c.globalAlpha = 1 - u; c.strokeStyle = MINT; c.lineWidth = 9 * (1 - u) + 2; c.beginPath(); c.arc(q[0], q[1], 30 + 80 * ease.out(u), 0, 7); c.stroke(); c.restore(); }); }
 }
 
 // ───────── 8.8 — golden hour on the roof ─────────
@@ -614,7 +616,7 @@ const A8 = { enjoy: loc('8.8', T8a)('Enjoy'), ride: loc('8.8', T8a)('ride') };
 const B8 = { story: loc('8.8', T8b)('story') };
 const C8 = { army: loc('8.8', T8c)('army') };
 const D8 = { shows: loc('8.8', T8d)('shows'), button: loc('8.8', T8d)('button') };
-const E8 = { think: loc('8.8', T8e)('think'), before: loc('8.8', T8e)('before'), you: loc('8.8', T8e)('you'), press: loc('8.8', T8e)('press'), black: loc('8.8', T8e)('it', 1, 'e') };
+const E8 = { think: loc('8.8', T8e)('think'), before: loc('8.8', T8e)('before'), you: loc('8.8', T8e)('you'), press: loc('8.8', T8e)('press'), black: loc('8.8', T8e)('it', 2, 'e') };
 /** the table's two painted glasses are collapsed: here the drinks are held */
 function clearTable(scene) {
   scene.traverse((m) => {
@@ -645,7 +647,7 @@ const phoneScreen = (R, on, k, t) => R.phone.redraw((c, w, h) => {
 });
 function roofLife(R, t, o = {}) {
   R.set.update(t + (o.tOff || 0));
-  R.set.pods.forEach((p) => { p.root.position.y = -1.3; });
+  R.set.pods.forEach((p) => { p.root.position.y = -1.75; });
   const d = R.dog; d.reset(t).idle(t); d.p.x = -1.75; d.p.z = 0.45; d.p.yaw = 0.55; d.p.sit = 1; d.p.tail = 1.2; d.p.tongue = 0.7; d.express(o.dog || 'happy'); d.apply();
   const c = R.cat; c.reset(t).idle(t); c.p.x = 2.3; c.p.y = 0.59; c.p.z = -2.7; c.p.yaw = -0.35; c.p.loaf = 0; c.express('smug'); c.apply();
 }
@@ -653,11 +655,12 @@ function seated(R, t) { const h = R.hero; h.reset(t).idle(t, 0.5); city.sitIn(h,
 function botSeat(R, t) { const b = R.bot; b.reset(t).idle(t); b.p.x = 0.95; b.p.y = 0.2; b.p.z = -0.22; b.p.yaw = -0.45; b.p.ground = 0.35; b.p.hover = 0.5; return b; }
 /** golden-hour wash over the picture */
 function golden(S, a = 1) {
-  S.ov.add((c) => { c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, `rgba(255,190,80,${0.75 * a})`); g.addColorStop(1, `rgba(140,70,180,${0.4 * a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore(); });
+  S.ov.add((c) => { c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, `rgba(255,170,60,${0.6 * a})`); g.addColorStop(1, `rgba(110,50,170,${0.55 * a})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'multiply'; const v = c.createLinearGradient(0, H * 0.55, 0, H); v.addColorStop(0, '#ffffff'); v.addColorStop(1, '#c9a6d8'); c.fillStyle = v; c.fillRect(0, 0, W, H); c.restore(); });
 }
 function a88(S, t, R) {
   const k = tw(t, 0, S.dur, 0, 1, ease.inOut), clink = A8.ride, toast = tw(t, clink - 0.55, clink, 0, 1, ease.inOut) * (1 - 0.6 * tw(t, clink + 0.25, clink + 0.7, 0, 1, ease.inOut));
-  S.stage.cam([0.55 - 0.45 * k, 2.15 - 0.45 * k, 6.5 - 1.2 * k], [-0.05, 0.9, -0.8], 34);
+  S.stage.cam([0.65 - 0.55 * k, 2.05 - 0.55 * k, 5.6 - 1.4 * k], [-0.1, 0.93, -0.6], 34);
   roofLife(R, t);
   const P = [0.0, 1.0, 0.25];
   const h = seated(R, t);
@@ -694,7 +697,8 @@ function b88(S, t, R) {
 
 // ── the clouds that look, for a heartbeat, like an army
 const BOT_PUFFS = [[0, 3.5, 1.25], [-0.55, 3.6, 0.85], [0.55, 3.6, 0.85], [0, 5.0, 0.38], [-0.75, 1.7, 1.15], [0.75, 1.7, 1.15], [0, 1.0, 1.2], [-2.05, 2.0, 0.65], [2.05, 2.0, 0.65], [-2.45, 0.85, 0.6], [2.45, 0.85, 0.6], [-0.75, -0.5, 0.7], [0.75, -0.5, 0.7], [-0.85, -1.6, 0.75], [0.85, -1.6, 0.75]];
-const SQUAD = [[-15, 6.2, -46, 0.9], [-7.4, 6.8, -42, 1.05], [0.4, 7.4, -38, 1.25], [8.4, 6.8, -42, 1.05], [16, 6.2, -46, 0.9]];
+const SQUAD = [[-17, 8.0, -46, 1.15], [-8.6, 8.7, -42, 1.3], [0.4, 9.2, -38, 1.45], [9.6, 8.7, -42, 1.3], [18.5, 8.0, -46, 1.15]];
+const BOXY = [0, 1, 2, 4, 5, 6, 11, 12, 13, 14];
 function sky(S) {
   const R = roof(S);
   R.set.clouds.root.visible = false;
@@ -702,15 +706,16 @@ function sky(S) {
     const g = group({ parent: S.scene, pos: [x, y, z], scale: s });
     const mat = toon(0x8a4a86, { shade: 0.3, rim: 0.6, emissive: 0x140a18 });
     const puffs = BOT_PUFFS.map((_, i) => mesh(geo.sphere(1, 18, 12), mat, { parent: g, cast: false }));
-    const eyes = [-0.5, 0.5].map((ex) => glow(0xff5a3a, 1.3, 0, { parent: g, pos: [ex, 3.55, 1.6] }));
-    return { g, puffs, mat, eyes, x, y };
+    const boxes = BOXY.map(() => mesh(geo.rbox(2, 2, 2, 0.4), mat, { parent: g, cast: false }));
+    const eyes = [-0.52, 0.52].map((ex) => glow(0xffd23a, 1.7, 0, { parent: g, pos: [ex, 3.6, 2.0] }));
+    return { g, puffs, boxes, mat, eyes, x, y };
   });
   R.far = [[-22, 14, -55], [13, 15, -52], [25, 9, -58]].map(([x, y, z], j) => { const g = group({ parent: S.scene, pos: [x, y, z] }); const m = toon(0xffb09a, { shade: 0.25, rim: 0, emissive: 0x302020 }); [-2.4, -1, 0.5, 2].forEach((dx, i) => mesh(geo.sphere(1, 16, 10), m, { parent: g, pos: [dx, (i % 2) * 0.5, 0], scale: [1.8, 1.2 + (i % 2) * 0.6, 1.2], cast: false })); return g; });
   return R;
 }
 function c88(S, t, R) {
   const push = tw(t, 0, S.dur, 0, 1, ease.inOut), m = tw(t, C8.army + 0.02, C8.army + 0.62, 0, 1, ease.inOut);
-  S.stage.cam([0.1, 1.35, 5.4 - 0.4 * push], [0, 4.4, -10], 42);
+  S.stage.cam([0.1, 1.35, 5.4 - 0.4 * push], [0, 4.7, -10], 42);
   roofLife(R, t, { tOff: T8c - T8a, dog: 'confused' });
   const h = seated(R, t); h.express('neutral'); h.apply(); const b = botSeat(R, t); b.apply();
   R.lemA.position.set(0.22, 0.66, 0.02); R.lemB.position.set(0.22, 0.66, 0.24); R.phone.root.position.set(PHONE_T[0], 0.56, 0.16); R.phone.root.rotation.set(-PI / 2, 0, 0.3); phoneScreen(R, 0, 0, t);
@@ -721,7 +726,9 @@ function c88(S, t, R) {
       const [x, y, r] = BOT_PUFFS[i], legS = i >= 11 ? (x < 0 ? 1 : -1) * Math.sin(t * 6.5 + j) * 0.3 * (1 - m) : 0;
       const col = i % 5, fx = (i - 7) * 0.42 + 0.3 * hash(i + j * 7), fy = 1.5 + (col === 0 ? 0.55 : col === 2 ? 0.3 : -0.1) * (1 - Math.abs(i - 7) / 9), fr = 1.35 - Math.abs(i - 7) * 0.09;
       p.position.set(lerp(x + legS, fx, m), lerp(y, fy, m), lerp(0, (hash(i) - 0.5), m));
-      p.scale.set(lerp(r, fr, m), lerp(r, fr * 0.72, m), lerp(r, fr * 0.8, m));
+      const b = BOXY.indexOf(i), ball = b < 0 ? 1 : ease.inOut(clamp(m * 1.6));
+      p.scale.set(lerp(r, fr, m) * ball + 0.001, lerp(r, fr * 0.72, m) * ball + 0.001, lerp(r, fr * 0.8, m) * ball + 0.001);
+      if (b >= 0) { const q = a.boxes[b]; q.position.copy(p.position); q.scale.setScalar(r * 0.92 * (1 - ball) + 0.001); if (i === 0) q.scale.x *= 1.2; q.visible = ball < 0.99; }
     });
     a.mat.color.set(mixHex(0x7a3f7c, 0xffb6a0, m)); a.mat.emissive.set(mixHex(0x100814, 0x302020, m));
     a.eyes.forEach((e) => { e.material.opacity = 0.95 * tw(t, 0.25, 0.6, 0, 1) * (1 - clamp(m * 3)); });
@@ -735,12 +742,12 @@ const mixHex = (a, b, k) => (Math.round(lerp(a >> 16, b >> 16, k)) << 16) | (Mat
 function holdPhone(R, pos, cam, scale) { R.phone.root.position.set(...pos); R.phone.root.scale.setScalar(scale); R.phone.root.lookAt(...cam); R.phone.root.rotateZ(-0.05); }
 function d88(S, t, R) {
   const push = tw(t, 0, S.dur, 0, 1, ease.inOut), tb = D8.button - 0.06;
-  const pos = [-0.28, 0.86, 0.5], cam = [0.32 - 0.12 * push, 1.34 - 0.06 * push, 3.05 - 0.45 * push];
-  S.stage.cam(cam, [-0.36, 0.89, 0.2], 30);
+  const pos = [-0.08, 0.89, 0.66], cam = [0.32 - 0.12 * push, 1.34 - 0.06 * push, 3.2 - 0.45 * push];
+  S.stage.cam(cam, [-0.44, 0.82, 0.2], 30);
   roofLife(R, t, { tOff: T8d - T8a, dog: 'confused' });
   const h = seated(R, t);
   h.mood([[0, 'thinking'], [tb + 0.08, 'surprise'], [tb + 0.6, 'suspicious']], t);
-  h.p.handWorldR = [pos[0] - 0.17, pos[1] - 0.17, pos[2] - 0.04]; h.p.handWorldL = [pos[0] + 0.17, pos[1] - 0.17, pos[2] - 0.04];
+  h.p.handWorldL = [pos[0] - 0.16, pos[1] - 0.17, pos[2] - 0.08]; h.p.handR = [-0.3, 0.14, 0.24];
   h.lookAt(pos); h.p.lookY = -0.7; h.apply();
   botSeat(R, t).apply();
   holdPhone(R, [pos[0], pos[1] + 0.02 * bump(t, tb, 0.3), pos[2] + 0.04], cam, 1.6);
@@ -748,15 +755,15 @@ function d88(S, t, R) {
   R.phGlow.position.set(pos[0], pos[1] - 0.12, pos[2] + 0.1); R.phGlow.material.opacity = 0.1 + 0.4 * bump(t, tb, 0.7);
   R.lemA.position.set(0.22, 0.66, 0.02); R.lemB.position.set(0.22, 0.66, 0.24);
   golden(S, 0.9);
-  ui.aiButton(S, t, { x: 960, y: 950, w: 720, t0: tb + 0.04 });
+  ui.aiButton(S, t, { x: 960, y: 985, w: 640, t0: tb + 0.04 });
 }
 function e88(S, t, R) {
   if (t >= E8.black) { S.stage.cam([0, 1.2, 4], [0, 1, 0], 30); S.ov.fade = 1; return; }
   const push = tw(t, 0, E8.black, 0, 1, ease.inOut), turn = tw(t, E8.before - 0.12, E8.before + 0.33, 0, 1, ease.inOut), sly = tw(t, E8.you - 0.05, E8.you + 0.2, 0, 1, ease.outBack);
-  const pos = [-0.45, 0.67, 0.56], cam = [-0.55 + 0.04 * push, 1.14, 3.6 - 0.55 * push];
-  S.stage.cam(cam, [-0.71, 0.875, 0], 28);
+  const pos = [-0.48, 0.66, 0.52], cam = [-0.6 + 0.02 * push, 1.1, 3.4 - 0.7 * push];
+  S.stage.cam(cam, [-0.76, 0.875, 0], 28);
   roofLife(R, t, { tOff: T8e - T8a });
-  R.bot.root.visible = false; R.cat.root.visible = false;
+  botSeat(R, t).apply();
   const h = seated(R, t);
   h.p.handWorldL = [pos[0] + 0.1, pos[1] - 0.15, pos[2] - 0.04];
   // the finger comes closer… and stops
@@ -766,15 +773,15 @@ function e88(S, t, R) {
   h.lookAt(pos, 1 - turn); h.lookAt(cam, turn);
   if (turn < 0.5) h.p.lookY = -0.7;
   h.p.lookX *= 1 - turn; h.p.lookY *= 1 - turn; h.p.headRoll += -0.07 * sly;
-  h.p.browY_L += 0.085 * sly; h.p.browY_R -= 0.012 * sly; h.p.browRot_L -= 0.08 * sly; h.p.smile = lerp(h.p.smile, 0.75, sly); h.p.lidU_R += 0.08 * sly; h.p.mwidth = lerp(h.p.mwidth, 0.82, sly);
-  if (turn > 0.5) h.p.blink = bump(t, E8.before + 0.55, 0.2);
+  h.p.browY_L += 0.125 * sly; h.p.browY_R -= 0.032 * sly; h.p.browRot_L -= 0.2 * sly; h.p.browRot_R += 0.08 * sly; h.p.smile = lerp(h.p.smile, 0.75, sly); h.p.lidU_R += 0.08 * sly; h.p.mwidth = lerp(h.p.mwidth, 0.82, sly);
+  if (turn > 0.5) h.p.blink = 0;
   h.apply();
   holdPhone(R, pos, cam, 1.12);
   phoneScreen(R, 1, 1, t);
   R.phGlow.position.set(pos[0], pos[1] - 0.1, pos[2] + 0.08); R.phGlow.material.opacity = 0.22 + 0.08 * Math.sin(t * 4);
   R.lemA.position.set(0.22, 0.66, 0.02); R.lemB.position.set(0.22, 0.66, 0.24);
   golden(S, 0.9);
-  ui.aiButton(S, t, { x: 960, y: 975, w: 600, t0: -1 });
+  ui.aiButton(S, t, { x: 960, y: 990, w: 560, t0: -1 });
 }
 const f88 = (S, t) => {
   S.stage.cam([0, 1, 5], [0, 1, 0], 30);
@@ -795,7 +802,7 @@ export const shots = [
     D('Mango holds the little globe toward the helper Bot’s open hands, then draws it back to his chest; label “still yours”.', 'Hopeful, then warmly pleased; the Bot nods with happy eyes.', 'Medium two-shot, gentle push-in.', 'The bright kitchen with the padlocked fridge.', 'Soft swish, pop, chime and a happy chirp.', 'Cut to a table with three boxes.')),
   shot('8.5d', T5d, sorting, d85, [...TOSS.map((x, i) => [x, 'swish', { pitch: 2 * i, gain: -5 }]), ...TOSS.map((x, i) => [x + 0.38, 'pop', { pitch: 3 * i, pan: -0.4 }]), [TOSS[2] + 0.5, 'bot_happy', { gain: -8, pan: -0.4 }]],
     D('Three boxes read “give away”, “keep” and “check twice”; Mango tosses the taxes, the gym cancellation and a spam email to the Bot, who juggles them.', 'Thinking, grinning with each toss, then amazed; the Bot sways happily.', 'Framed on the give-away box and the Bot, slow push-in.', 'The same kitchen.', 'Three swishes and pops and a delighted chirp.', 'Cut across to the keep box.')),
-  shot('8.5e', T5e, sorting, e85, [[0.24, 'thud', { gain: -6 }], [0.32, 'clunk', { gain: -10 }], [0.42, 'pat'], [0.5, 'pat', { pitch: 3 }], [0.66, 'bark'], [0.68, 'boing', { gain: -8 }]],
+  shot('8.5e', T5e, sorting, e85, [[0.24, 'thud', { gain: -6 }], [0.32, 'clunk', { gain: -10 }], [0.42, 'pat'], [0.5, 'pat', { pitch: 3 }], [0.58, 'bark'], [0.6, 'boing', { gain: -8 }]],
     D('The cello, the charred lasagna, the chess board and Pip’s soup drop into “keep” – and Biscuit jumps in by himself.', 'Mango goes from pleased to surprised to laughing, hands to cheeks.', 'Closer on the middle box.', 'The same table; the Bot keeps juggling at the edge.', 'Quick thuds, a bark and a boing.', 'Cut closer on the third box.')),
   shot('8.5f', T5f, checking, f85, [[0.1, 'paper', { gain: -5 }], [Ff.twice, 'scribble'], [Ff.open - 0.05, 'chain'], [Ff.open, 'door_open'], [Ff.open + 0.14, 'cork'], [Ff.open + 0.4, 'sparkle', { gain: -5 }], [Ff.open + 0.62, 'success', { gain: -5 }]],
     D('In reading glasses Mango studies the endless terms with a magnifier and strikes out “…including the fridge”: the padlock drops, the fridge swings open and a donut with sprinkles flies out; he shakes the Bot’s hand. Label: “read it this time”.', 'Suspicious, determined, amazed, then a big grin.', 'Close on the small print, then pulls wide to the fridge.', 'Kitchen; the “how it works” hatch and padlock sit in the third box, the scroll runs across the floor.', 'Paper, marker stroke, chain, door, cork pop and a success jingle.', 'Cut to the living room.')),

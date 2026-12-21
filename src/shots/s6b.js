@@ -163,22 +163,22 @@ const s66 = [
       mesh(geo.rbox(1.2, 1.74, 0.06, 0.03), toon(0xffc83d, { spec: 0.5 }), { parent: R.poster, pos: [0, 0, -0.04] });
       card(R.poster, 1.1, 1.64, drawPoster, { res: 768 });
       R.bulbs = []; for (let i = 0; i < 22; i++) { const side = i < 6 ? [-0.5 + i * 0.2, 0.84] : i < 11 ? [0.575, 0.66 - (i - 6) * 0.33] : i < 17 ? [0.5 - (i - 11) * 0.2, -0.84] : [-0.575, -0.66 + (i - 17) * 0.33]; R.bulbs.push(mesh(geo.sphere(0.028, 8, 6), toon(0xfff6c8, { flat: 1 }), { parent: R.poster, pos: [side[0], side[1], 0.02], cast: false })); }
-      R.pop = popcorn(S); return R;
+      R.pop = popcorn(S); R.spill = glow(0xffd9a8, 1.6, 0, { parent: S.scene, pos: [-0.5, 1.1, 0.5] }); return R;
     },
     update(S, t, R) {
       const h = R.hero, push = tw(t, 0, S.dur, 0, 1, ease.out), dim = tw(t, B66.made - 0.1, B66.made + 0.35);
       cam(S, [-0.45 + 0.15 * push, 1.32, 4.55 - 0.45 * push], [-0.33, 1.08, -0.1], 30);
-      S.stage.look({ lightCol: mix(0xffdcb0, 0xc8b0d8, dim), shadeCol: mix(0x9a6aa0, 0x4a3878, dim) });
+      S.stage.look({ lightCol: mix(0xffdcb0, 0xf0d0d0, dim), shadeCol: mix(0x9a6aa0, 0x6a5090, dim) });
       R.set.lamp.setOn(1 - dim);
       const k = pop(t, 0.02, 0.32); R.poster.scale.setScalar(0.3 + 0.7 * k);
       R.bulbs.forEach((b, i) => b.scale.setScalar((i + Math.floor(t * 8)) % 3 ? 0.75 : 1.35));
       h.reset(t).idle(t); rooms.sitAt(h, R.set.anchors.sofaMid, { yaw: 0.15 });
-      h.mood([[0, 'surprise'], [B66.movie, 'wow'], [B66.you, 'love']], t);
+      h.mood([[0, 'surprise'], [B66.movie, 'wow'], [B66.you, 'grin']], t);
       h.lookAt([0.42, 1.25, 1.2], 0.7);
       const munch = t > B66.made ? Math.max(0, Math.sin((t - B66.made) * 8)) : 0;
       h.gesture('carry'); h.p.handR = [-0.08, 0.1 + 0.3 * munch, 0.42]; h.p.handL = [0.2, 0.08, 0.4]; h.apply();
       const hl = h.handWorld('L'); R.pop.position.set(hl.x - 0.08, hl.y - 0.04, hl.z + 0.05);
-      glowDim(S, dim);
+      R.spill.material.opacity = 0.16 * dim; glowDim(S, dim);
     },
     sfx: [[0.02, 'pop'], [0.05, 'sparkle', { gain: -8 }], [B66.made, 'click'], [B66.made + 0.25, 'crunch', { gain: -5 }], [B66.you + 0.1, 'crunch', { gain: -7, pitch: 2 }]],
     doc: { visual: 'A movie poster framed in chasing bulbs pops up beside the sofa: “MANGO: THE MOVIE — one viewer. one legend.” The lights dim; Mango has popcorn.', acting: 'Surprised → dazzled → in love with himself, shovelling popcorn.', camera: 'Medium, gentle push-in.',
@@ -429,7 +429,7 @@ const s67 = [
         h.reset(t).idle(t, 0.4); h.p.x = seat.pos[0]; h.p.z = seat.pos[2]; h.p.y = seat.seatY - 0.28; h.p.yaw = PI; h.showLegs(false);
         h.mood([[0, 'neutral'], [g, 'shock'], [l, 'laugh'], [D67.on + 0.15, 'happy'], [D67.strangers + 0.1, 'pleased']], t, 0.12);
         h.p.y += 0.16 * jump + 0.075 * laughing;
-        if (t > g && t < l) h.gesture('cheeks');
+        if (t > g && t < l && i !== 1) h.gesture('cheeks');
         h.p.lookY = 0.2;
         if (close && i === 1) { h.p.headYaw = -0.55 * share; h.p.lookX = -0.8 * share; h.p.handWorldL = [seat.pos[0] + 0.36 + 0.05 * share, 0.66, -0.34]; }
         if (close && i === 2) { if (t > D67.with) { h.p.headYaw = 0.4 * share; h.p.lookX = 0.7; } h.p.handR = [-0.3, 0.25 + 0.12 * bump(t, D67.strangers + 0.25, 0.4), 0.42]; }
@@ -558,7 +558,7 @@ const s68 = [
       k.gesture('up'); k.p.footL = [0.3, 0, 0]; k.p.footR = [-0.3, 0, 0]; k.mood([[0, 'grin']], t); k.apply();
       R.mum.forEach((h, i) => { h.reset(t).idle(t); h.p.x = 1.2 + i * 1.0; h.p.z = -2.75; h.p.yaw = -0.15; h.mood([[0, 'grin'], [0.5 + i * 0.3, 'laugh']], t); h.pose([[0, 'cheer']], t); h.jump(t, 0.15 + i * 0.22, 0.3, 0.45); if (t > 1.2) h.jump(t, 1.25 + i * 0.18, 0.3, 0.45); h.apply(); });
       const q = S.stage.project([bx - 0.55, 0.95, bz]);
-      S.ov.label({ text: 'human', x: 560, y: 210, size: 110, t, t0: A68.human - 0.05, arrowTo: [q[0] - 30, q[1] - 10], arrowFrom: [50, 75] });
+      S.ov.label({ text: 'human', x: 440, y: 200, size: 110, t, t0: A68.human - 0.05, arrowTo: [q[0] - 30, q[1] - 10], arrowFrom: [50, 75] });
     },
     sfx: [[0, 'whistle_ref', { gain: -8 }], [0.15, 'crowd_cheer', { dur: 2, gain: -10 }], [0.4, 'footstep', { n: 6 }], [A68.human - 0.05, 'pop'], [1.6, 'boing', { gain: -9 }]],
     doc: { visual: 'Scruffy kids’ football: the whole team chases the ball in one clump, one kid picks a flower, the keeper does cartwheels, parents go wild. Label: “human”.', acting: 'Frantic running, dreamy flower-sniffing, jumping parents.', camera: 'High wide, drifting push-in.',
@@ -607,7 +607,7 @@ const s68 = [
       rallyPose(R, t, T); R.ball.visible = false; R.bots.forEach((b) => { b.root.visible = false; b.racket.visible = false; });
     },
     sfx: [[0, 'tennis', { pan: -0.4 }], [RALLY - 0.3, 'tennis', { pan: 0.4 }], [2 * RALLY - 0.3, 'tennis', { pan: -0.4 }], [0.5, 'creak', { gain: -8 }], [1.2, 'cricket', { gain: -10 }]],
-    doc: { visual: 'In the stands, three fans are draped in cobwebs — a yard of beard, a bird nesting on one head — still swivelling left, right, left. The scoreboard reads “match day 2,190”.', acting: 'Glazed, exhausted faces turning in perfect time.', camera: 'Medium on the stands, push-in.',
+    doc: { visual: 'In the stands, three fans are draped in cobwebs — a yard of beard, a bird nesting on one head — still swivelling left, right, left. The scoreboard reads “day 2,190”.', acting: 'Glazed, exhausted faces turning in perfect time.', camera: 'Medium on the stands, push-in.',
       env: 'Courtside bleachers.', audio: 'Distant pocks, a creak, a cricket.', transition: 'Cut to the score.' } },
   { id: '6.8d', start: T68d,
     build(S) {
@@ -757,21 +757,21 @@ const s69 = [
   { id: '6.9c', start: T69c,
     build(S) { const R = school(S); R.star = starMesh(S.scene); return R; },
     update(S, t, R) {
-      const u = tw(t, 0, S.dur, 0, 1, ease.out), gasp = C69.q - 0.05, give = C69.q + 0.3;
+      const u = tw(t, 0, S.dur, 0, 1, ease.out), gasp = C69.q - 0.05, give = C69.q + 0.18;
       cam(S, [0.55 - 0.25 * u, 1.3, 4.9 - 0.4 * u], [0.1, 1.08, 0], 31);
       floatBots(R, t); R.bots[0].root.visible = false;
       const k = R.kids[0]; k.reset(t).idle(t); k.p.x = -0.75; k.p.z = 0.55; k.sit(0.36); k.p.yaw = 0.55;
       k.mood([[0, 'thinking'], [C69.asking, 'hopeful'], [gasp + 0.1, 'surprise'], [give + 0.2, 'grin']], t); k.pose([[0, 'raiseR'], [give + 0.2, 'cheer']], t, 0.2); k.apply();
-      const h = R.teacher; h.reset(t).idle(t); h.p.x = 1.05; h.p.z = 0.15; h.p.yaw = -0.6;
+      const h = R.teacher; h.reset(t).idle(t); h.p.x = 0.8; h.p.z = 1.0; h.p.yaw = -0.6;
       h.mood([[0, 'pleased'], [gasp, 'shock'], [give, 'love']], t); h.pose([[0, 'rest'], [gasp, 'cheeks'], [give, 'offer']], t, 0.18); h.jump(t, gasp, 0.14, 0.35); h.apply();
-      R.kids.slice(1).forEach((c, j) => { const i = j + 1; beanKid(c, t, i, [0, 2.3, -2.6, -0.8][i]); if (i === 1) { c.p.x = -1.9; c.p.z = -0.6; c.p.yaw = 0.6; } c.lookAt([-0.75, 1.0, 0.55]); c.mood([[0, 'neutral'], [gasp + 0.2, 'wow']], t); c.apply(); });
+      R.kids.slice(1).forEach((c, j) => { const i = j + 1; beanKid(c, t, i, 0); const [x, z, yaw] = [[0, 0, 0], [-1.85, -0.5, 0.6], [0.15, -0.9, -0.1], [1.9, -0.45, -0.7]][i]; c.p.x = x; c.p.z = z; c.p.yaw = yaw; c.lookAt([-0.75, 1.0, 0.55]); c.mood([[0, 'neutral'], [gasp + 0.2, 'wow']], t); c.apply(); });
       const hw = h.handWorld('R'), fly = tw(t, give + 0.05, give + 0.4, 0, 1, ease.inOut), over = k.headWorld(0.05, 0.62, 0.2);
       R.star.visible = t > give; R.star.position.set(lerp(hw.x, over.x, fly), lerp(hw.y + 0.1, over.y, fly) + 0.3 * Math.sin(PI * fly), lerp(hw.z + 0.1, over.z, fly)); R.star.rotation.y = (1 - fly) * 8; R.star.scale.setScalar(pop(t, give, 0.3));
-      ui.bubble(S, t, { text: 'but who decides what the bot optimises?', at: k.headWorld(0.05, 0.3, 0.2), t0: 0.12, maxWidth: 700, size: 54, dy: -40 });
+      ui.bubble(S, t, { text: 'but who decides what the bot optimises?', at: k.headWorld(0.05, 0.3, 0.2), t0: 0.12, t1: give + 0.12, maxWidth: 700, size: 54, dy: -40 });
       const q = S.stage.project(R.star.position);
-      ui.tag(S, t, { text: 'A+ question', icon: 'star', x: q[0] - 250, y: q[1] + 20, t0: give + 0.3, size: 58 });
+      ui.tag(S, t, { text: 'A+ question', icon: 'star', x: q[0] + 330, y: q[1] - 10, t0: give + 0.3, size: 58 });
     },
-    sfx: [[0.1, 'bubble_pop'], [C69.q - 0.05, 'crowd_gasp'], [C69.q + 0.3, 'magic', { gain: -8 }], [C69.q + 0.65, 'ding']],
+    sfx: [[0.1, 'bubble_pop'], [C69.q - 0.05, 'crowd_gasp'], [C69.q + 0.18, 'magic', { gain: -8 }], [C69.q + 0.5, 'ding']],
     doc: { visual: 'A kid raises a hand: “but who decides what the bot optimises?” The teacher gasps and sends a gold star flying: “A+ question”.', acting: 'Thoughtful → hopeful; the teacher claps hands to cheeks, hops, melts; the kid cheers.', camera: 'Medium two-shot, push-in.',
       env: 'Future classroom.', audio: 'Bubble, gasp, magic twinkle, ding.', transition: 'Cut to the report card.' } },
   { id: '6.9d', start: T69d,
@@ -830,7 +830,7 @@ const s69 = [
       else {
         S.ov.add((c) => { const g = pop(t, win + 0.2, 0.3); if (g <= 0) return; c.save(); c.translate(1620, 320); c.scale(g, g); c.rotate(-0.08); c.shadowColor = 'rgba(0,0,0,0.5)'; c.shadowBlur = 16; txt(c, '1%', 0, 0, 200, '#fff'); c.restore(); });
         ui.circleMark(S, t, { x: 1620, y: 315, rx: 210, ry: 140, t0: win + 0.35, dur: 0.35, color: '#ff3a4a', width: 18 });
-        S.ov.label({ text: 'caught the 1%', x: 410, y: 300, size: 100, t, t0: win + 0.45 });
+        S.ov.label({ text: 'caught the 1%', x: 500, y: 135, size: 100, t, t0: win + 0.45 });
       }
     },
     sfx: [[0.05, 'bot_talk', { pan: 0.4 }], [F69.one - 0.14, 'squeak'], [F69.one + 0.08, 'crowd_gasp'], [F69.one + 0.3, 'record_scratch'], [F69.isnt + 0.3, 'buzz'], [F69.isnt + 0.32, 'fanfare'], [F69.isnt + 0.35, 'confetti'], [F69.isnt + 0.6, 'crowd_cheer', { dur: 1, gain: -5 }]],
@@ -883,14 +883,14 @@ function story(S) {
   R.kids = ['kidA', 'kidC', 'kidB'].map((n) => who(S, n));
   return R;
 }
-const KIDPOS = [[-0.8, 0.35, 0.85], [-1.45, -0.15, 1.05], [-0.25, -0.9, 0.35]];
+const KIDPOS = [[-0.75, 0.5, 0.4], [-1.55, -0.1, 0.65], [-0.3, -0.9, 0.2]];
 function storyKid(k, t, i) { k.reset(t).idle(t); const [x, z, yaw] = KIDPOS[i]; k.p.x = x; k.p.z = z; k.sit(0.34); k.p.yaw = yaw; }
 
 const s610 = [
   { id: '6.10a', start: T610a,
     build(S) {
       const R = { set: camp(S), kid: who(S, 'kidA') };
-      R.paper = sheetOfPaper(S.scene, drawDivision(1));
+      R.paper = sheetOfPaper(S.scene, drawDivision(1), 0.36, 0.38);
       R.tongue = group(); mesh(geo.sphere(0.055, 12, 8), toon(0xff6a8a), { parent: R.tongue, scale: [1, 0.55, 1.1] }); R.kid.attach(R.tongue, 'head', { pos: [0.09, -0.19, 0.355] });
       R.calc = calculator(S);
       N.bush({ parent: S.scene, color: 0x3f9a6a, color2: 0x23604a, pos: [1.72, 0, -0.3], scale: 0.85 });
@@ -898,24 +898,24 @@ const s610 = [
     },
     update(S, t, R) {
       R.set.update(t);
-      const u = tw(t, 0, S.dur, 0, 1, ease.out), peek = A610.camp - 0.4, shoo = A610.camp + 0.35, flee = tw(t, shoo + 0.2, shoo + 0.65, 0, 1, ease.in);
-      cam(S, [0.1 + 0.15 * u, 1.45 - 0.1 * u, 5.0 - 0.55 * u], [0.15, 0.82, -0.3], 33);
-      const k = R.kid; k.reset(t).idle(t); k.p.x = -0.85; k.p.z = 0.35; k.sit(0.34); k.p.yaw = 0.45;
+      const u = tw(t, 0, S.dur, 0, 1, ease.out), peek = A610.camp - 0.95, shoo = A610.camp - 0.1, flee = tw(t, shoo + 0.2, shoo + 0.65, 0, 1, ease.in);
+      cam(S, [-0.15 + 0.2 * u, 1.45 - 0.1 * u, 4.6 - 0.45 * u], [0.1, 0.82, -0.1], 33);
+      const k = R.kid; k.reset(t).idle(t); k.p.x = -0.85; k.p.z = 0.35; k.sit(0.34); k.p.yaw = 0.25;
       k.mood([[0, 'determined'], [peek + 0.25, 'surprise'], [shoo, 'angry'], [shoo + 0.75, 'determined']], t);
       k.p.handL = [0.2, 0.14, 0.42]; k.p.handR = [-0.12 + 0.05 * Math.sin(t * 17), 0.18 + 0.025 * Math.sin(t * 23), 0.48];
       if (t > shoo && t < shoo + 0.7) { k.p.handL = [0.62, 0.5 + 0.18 * Math.sin((t - shoo) * 24), 0.25]; k.lookAt([1.4, 0.5, 0]); }
       else if (t > peek + 0.2 && t < shoo) k.lookAt([1.4, 0.5, 0]);
-      else { k.p.headPitch += 0.14; k.p.lookY = -0.6; }
+      else { k.p.headPitch += 0.06; k.p.lookY = -0.6; }
       k.apply();
-      R.paper.position.set(-0.55, 0.72, 0.82); R.paper.rotation.set(-0.35, 0.05, 0.06); R.paper.draw(drawDivision(1 + Math.min(3, Math.floor(t / 0.7))));
+      R.paper.position.set(-0.5, 0.45, 0.88); R.paper.rotation.set(-0.45, 0.05, 0.06); R.paper.draw(drawDivision(1 + Math.min(3, Math.floor(t / 0.7))));
       const up = tw(t, peek, peek + 0.25, 0, 1, ease.outBack), rustle = bump(t, peek - 0.5, 0.45);
       R.calc.position.set(1.22 + 1.9 * flee, -0.55 + 0.6 * up + 0.3 * Math.abs(Math.sin(flee * 9)) + 0.05 * rustle, 0.1); R.calc.rotation.set(0, -0.3 + 1.6 * flee, 0.09 * Math.sin(t * 27) * (rustle + (t > shoo ? 1 : 0)) - 0.1);
       R.calc.eyes.forEach((e) => e.scale.set(1, 1 - 0.9 * bump(t, peek + 0.45, 0.16), 1));
       const q = S.stage.project([1.25, 0.8, 0.1]);
-      if (t > shoo && t < shoo + 0.7) S.ov.label({ text: 'shoo!', x: 720, y: 330, size: 90, t, t0: shoo });
+      if (t > shoo && t < shoo + 0.7) S.ov.label({ text: 'shoo!', x: 360, y: 330, size: 90, t, t0: shoo });
       S.ov.label({ text: 'wild calculator', x: 1500, y: 930, size: 80, t, t0: peek + 0.15, t1: shoo + 0.55, arrowTo: [q[0] + 40, q[1] + 60], arrowFrom: [-40, -75] });
     },
-    sfx: [[0, 'fire', { dur: 3.3, gain: -10 }], [0.3, 'scribble', { gain: -8 }], [A610.camp - 0.9, 'rustle'], [A610.camp - 0.4, 'beep', { pitch: 5 }], [A610.camp + 0.35, 'swish'], [A610.camp + 0.55, 'boing', { pan: 0.5 }]],
+    sfx: [[0, 'fire', { dur: 3.3, gain: -10 }], [0.3, 'scribble', { gain: -8 }], [A610.camp - 1.45, 'rustle'], [A610.camp - 0.95, 'beep', { pitch: 5 }], [A610.camp - 0.1, 'swish'], [A610.camp + 0.1, 'boing', { pan: 0.5 }]],
     doc: { visual: 'Dusk camp under the banner “camp think-a-lot — no devices”. A kid does long division by firelight, tongue out. A wild calculator with glowing eyes peeks from the bushes and gets shooed away.', acting: 'Heroic concentration → startled → annoyed flapping → back to work.', camera: 'Wide on fire and kid, push-in.',
       env: 'Pine forest at dusk, tent, campfire.', audio: 'Crackling fire, pencil scratch, a beep, a boing as it flees.', transition: 'Cut to Mango’s weekend.' } },
   { id: '6.10b', start: T610b,
@@ -924,9 +924,6 @@ const s610 = [
       R.set.banner.visible = false; R.set.lantern.visible = false;
       R.kids = ['kidB', 'kidC'].map((n) => who(S, n));
       R.paper = sheetOfPaper(S.scene, null, 0.56, 0.4);
-      R.badge = group();
-      mesh(geo.cyl(0.085, 0.085, 0.025, 20), toon(0xffc83d, { spec: 0.6 }), { parent: R.badge, rot: [PI / 2, 0, 0] });
-      card(R.badge, 0.13, 0.13, (c, w, h) => { c.clearRect(0, 0, w, h); txt(c, '7×8', w / 2, h / 2, h * 0.42, '#5a2a10'); }, { res: 128, transparent: true, pos: [0, 0, 0.016] });
       return R;
     },
     update(S, t, R) {
@@ -941,54 +938,57 @@ const s610 = [
       R.paper.visible = t < flex;
       const hl = h.handWorld('L'), hr = h.handWorld('R'); R.paper.position.set((hl.x + hr.x) / 2, (hl.y + hr.y) / 2 + 0.04, (hl.z + hr.z) / 2 + 0.06); R.paper.rotation.x = -0.15;
       R.paper.draw((c, w, hh) => { c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w, hh); txt(c, '7 × 8 =', w / 2, hh * 0.3, hh * 0.27, '#2a2d45'); txt(c, t < got ? '…' : '56!!', w / 2, hh * 0.72, hh * 0.4, '#e8453c'); });
-      // the badge flies in and sticks to the sash
-      const fly = tw(t, pin - 0.3, pin, 0, 1, ease.inOut), chest = h.headWorld(0.09, -0.56, 0.36);
-      R.badge.visible = t > pin - 0.3; R.badge.position.set(lerp(-1.5, chest.x, fly), lerp(1.7, chest.y, fly) + 0.3 * Math.sin(PI * fly), lerp(1.3, chest.z, fly)); R.badge.scale.setScalar(1.15 + 0.6 * bump(t, pin, 0.3)); R.badge.rotation.z = (1 - fly) * 9;
       R.kids.forEach((k, i) => { const s = i ? 1 : -1; k.reset(t).idle(t); k.p.x = s * 1.2; k.p.z = 0.55; k.p.yaw = -s * 0.6; k.mood([[0, 'thinking'], [got + 0.1, 'wow'], [flex + 0.2, 'laugh']], t);
         if (t > got + 0.15) { const c = Math.abs(Math.sin(t * 13 + i)); k.gesture('clap'); k.p.handL[0] += 0.13 * c; k.p.handR[0] -= 0.13 * c; k.jump(t, flex + 0.1 + i * 0.15, 0.18, 0.4); } else k.lookAt([0, 0.9, 1.2]); k.apply(); });
-      const q = S.stage.project(chest);
-      if (t > pin) { F.emote(S, t, { x: q[0] - 10, y: q[1] - 10, t0: pin, kind: '!', size: 1, dur: 0.01 }); }
-      ui.tag(S, t, { text: 'merit badge: mental arithmetic', icon: 'star', x: 960, y: 960, t0: pin, size: 56 });
+      // the badge flies in and sticks to the sash
+      const fly = tw(t, pin - 0.3, pin, 0, 1, ease.inOut), q = S.stage.project(h.headWorld(0.1, -0.52, 0.38));
+      if (t > pin - 0.3) S.ov.add((c) => { const r0 = 50 * (1 + 0.6 * bump(t, pin, 0.3));
+        c.save(); c.translate(lerp(150, q[0], fly), lerp(420, q[1], fly) - 160 * Math.sin(PI * fly)); c.rotate((1 - fly) * 9);
+        c.fillStyle = '#3d5afe'; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * r0 * 0.2, r0 * 0.5); c.lineTo(d * r0 * 0.95, r0 * 1.6); c.lineTo(d * r0 * 0.25, r0 * 1.45); c.fill(); }
+        c.shadowColor = 'rgba(0,0,0,0.45)'; c.shadowBlur = 12; c.fillStyle = '#ffc83d'; c.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, rr = i % 2 ? r0 * 0.87 : r0; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.fill(); c.shadowColor = 'transparent';
+        c.fillStyle = '#fff3c0'; c.beginPath(); c.arc(0, 0, r0 * 0.68, 0, 7); c.fill(); txt(c, '7×8', 0, 2, r0 * 0.6, '#5a2a10'); c.restore(); });
+      ui.tag(S, t, { text: 'merit badge: mental arithmetic', icon: 'star', x: 960, y: 150, t0: pin, size: 56 });
     },
     sfx: [[0, 'fire', { dur: 3, gain: -12 }], [B610.week - 0.05, 'ding'], [B610.week + 0.15, 'applause', { dur: 1.8, gain: -8 }], [B610.prove, 'boing', { gain: -8 }], [B610.can - 0.1, 'stamp', { gain: -6 }], [B610.can - 0.08, 'success', { gain: -6 }]],
     doc: { visual: 'Mango works out 7 × 8 on paper — “56!!” — and flexes while campers applaud. A golden merit badge flies onto his sash: “merit badge: mental arithmetic”.', acting: 'Furrowed effort → amazement → strongman flex → melted pride.', camera: 'Medium, push-in.',
       env: 'The same camp.', audio: 'Ding, applause, a badge thunk and a little fanfare.', transition: 'Cut to story time by the fire.' } },
-  { id: '6.10c', start: T610c, build: story,
+  { id: '6.10c', start: T610c, build(S) { const R = story(S); R.set.banner.visible = false; return R; },
     update(S, t, R) {
       R.set.update(t);
       const u = tw(t, 0, S.dur, 0, 1, ease.inOut), lean = tw(t, C610.math - 0.2, C610.head + 0.1);
       cam(S, [0.25 - 0.35 * u, 1.4, 5.0 - 0.8 * u], [-0.05 - 0.3 * u, 0.88, 0], 32);
       const g = R.gp; g.reset(t).idle(t, 0.5); g.p.x = 1.05; g.p.z = 0.15; g.sit(0.34); g.p.yaw = -0.7;
       g.mood([[0, 'pleased'], [C610.math, 'thinking'], [C610.head + 0.2, 'sly']], t); g.lookAt([-0.8, 1.0, 0.35], t < C610.head ? 1 : 0.4); g.apply();
-      R.kids.forEach((k, i) => { storyKid(k, t, i); k.p.lean = 0.3 * lean * (1 + 0.1 * i); k.p.x += 0.12 * lean; k.mood([[0, i ? 'neutral' : 'hopeful'], [C610.math - 0.1 + i * 0.15, 'wow'], [C610.head + 0.1 + i * 0.1, i ? 'scared' : 'wow']], t); k.lookAt([1.05, 1.1, 0.15]); if (i === 0) { k.talkAuto(t, t < C610.head + 0.35 ? 1 : 0); k.pose([[0, 'rest'], [C610.true_, 'plead']], t); } else if (i === 1) k.pose([[0, 'rest'], [C610.head, 'cheeks']], t); k.apply(); });
+      R.kids.forEach((k, i) => { storyKid(k, t, i); k.p.lean = 0.3 * lean * (1 + 0.1 * i); k.p.x += 0.12 * lean; k.mood([[0, i ? 'neutral' : 'hopeful'], [C610.math - 0.1 + i * 0.15, 'wow'], [C610.head + 0.1 + i * 0.1, i ? 'scared' : 'wow']], t); k.lookAt([1.05, 1.1, 1.3], 0.7); if (i === 0) { k.talkAuto(t, t < C610.head + 0.35 ? 1 : 0); k.pose([[0, 'rest'], [C610.true_, 'plead']], t); } else if (i === 1) k.pose([[0, 'rest'], [C610.head, 'cheeks']], t); k.apply(); });
       ui.bubble(S, t, { text: 'grandpa… you did math IN YOUR HEAD?', at: R.kids[0].headWorld(0.1, 0.36, 0), t0: 0.15, maxWidth: 680, size: 58, type: 26, dy: -30 });
     },
     sfx: [[0, 'fire', { dur: 4, gain: -9 }], [0.15, 'bubble_pop'], [C610.math, 'rustle', { gain: -8 }], [C610.head + 0.1, 'crowd_gasp', { gain: -12 }], [C610.head + 0.3, 'cricket', { gain: -8 }]],
     doc: { visual: 'By the fire a kid asks, wide-eyed: “grandpa… you did math IN YOUR HEAD?” The others lean in as if it were a ghost story.', acting: 'Pleading wonder; grandpa’s face turns sly.', camera: 'Medium wide, push-in toward the kids.',
       env: 'Campfire at dusk.', audio: 'Fire, a small gasp, a cricket.', transition: 'Cut to grandpa’s face.' } },
   { id: '6.10d', start: T610d, end: END_T,
-    build(S) { const R = story(S); R.set.banner.visible = false; R.owl = owl(S, [2.05, 1.85, -0.6]); R.under = glow(0xff9a30, 2.2, 0, { parent: S.scene, pos: [0.9, 0.35, 0.75] }); return R; },
+    build(S) { const R = story(S); R.set.banner.visible = false; R.owl = owl(S, [2.05, 1.85, -0.6]); R.stars = F.stars({ parent: S.scene, n: 5, r: 0.34, size: 0.17 }); R.under = glow(0xff9a30, 2.2, 0, { parent: S.scene, pos: [0.9, 0.35, 0.75] }); return R; },
     update(S, t, R) {
       R.set.update(t);
-      const wide = t >= D610.ways + 0.3, gasp = D610.gasp, faint = tw(t, gasp + 0.2, gasp + 0.55, 0, 1, ease.in), hoot = gasp + 0.5;
+      const wide = t >= D610.ways + 0.3, gasp = D610.gasp, faint = tw(t, gasp + 0.08, gasp + 0.4, 0, 1, ease.in), hoot = gasp + 0.45;
       // firelight from below
       S.stage.look({ lightCol: 0xffa850, shadeCol: 0x2a2458, skyCol: 0x34407a, groundCol: 0xff7020, rimCol: 0x6a8aff, rim: 0.8, skyTop: 0x0e1238, skyBottom: 0x38306a });
-      S.stage.light([-0.3, -0.35, 0.85], [0.3, 1, 0], 4);
+      S.stage.light([-0.3, -0.18, 0.9], [0.3, 1, 0], 4);
       const g = R.gp; g.reset(t).idle(t, 0.35); g.p.x = 0.75; g.p.z = 0.25; g.sit(0.34); g.p.yaw = -0.15;
-      g.express(t < D610.both - 0.1 ? 'deadpan' : 'determined'); g.p.lookX = 0.55; g.p.lookY = 0.25; g.p.headPitch -= 0.08; g.p.headYaw = 0.12; g.p.handL = [0.16, 0.2, 0.36]; g.p.handR = [-0.16, 0.2, 0.36]; g.apply();
-      R.kids.forEach((k, i) => { storyKid(k, t, i); if (i === 2) { k.p.x = -0.45; }
+      g.express(t < D610.both - 0.1 ? 'deadpan' : 'determined'); g.p.lookX = 0.55; g.p.lookY = 0.25; g.p.headPitch -= 0.08; g.p.headYaw = 0.12; g.apply();
+      R.kids.forEach((k, i) => { storyKid(k, t, i); k.root.visible = wide || i !== 2; if (i === 2) { k.p.x = -0.45; }
         k.mood([[0, 'wow'], [gasp, 'shock'], [gasp + 0.7, i === 0 ? 'dizzy' : 'scared']], t, 0.12); k.lookAt([0.75, 1.1, 0.25]);
         if (i !== 0) k.pose([[0, 'rest'], [gasp, 'cheeks']], t, 0.15); k.jump(t, gasp, 0.12, 0.3);
-        if (i === 0) { k.p.pitch = -1.35 * faint; k.p.y = lerp(k.p.y, 0.2, faint); k.p.z -= 0.1 * faint; k.p.yaw = lerp(k.p.yaw, 0.9, faint); } k.apply(); });
+        if (i === 0) { k.p.rollZ = 1.45 * faint; k.p.x = lerp(k.p.x, -0.3, faint); k.p.y = lerp(k.p.y, 0.32, faint) + 0.2 * Math.sin(PI * faint); k.p.z = lerp(k.p.z, 0.85, faint); k.p.yaw = lerp(k.p.yaw, 0.1, faint); if (faint > 0.5) k.showLegs(true); } k.apply(); });
+      const fh = R.kids[0].headWorld(0, 0.1, 0.35); R.stars.root.position.copy(fh); R.stars.update(t - gasp - 0.4); R.stars.root.visible = t > gasp + 0.4;
       const o = R.owl, ho = bump(t, hoot, 0.25) + bump(t, hoot + 0.3, 0.25); o.scale.setScalar(1 + 0.12 * ho); o.rotation.z = 0.12 * ho; o.eyes.forEach((e) => e.scale.set(1, 1 - 0.9 * bump(t, hoot - 0.25, 0.16), 1));
       o.visible = wide;
       R.under.material.opacity = 0.3 + 0.08 * noise1(t * 9, 2);
       if (!wide) { const u = tw(t, 0, D610.ways + 0.3, 0, 1, ease.out); cam(S, [0.55, 0.75, 3.0 - 0.45 * u], [0.7, 1.1, 0.25], 30); }
-      else { const u = tw(t, D610.ways + 0.3, S.dur, 0, 1, ease.out); cam(S, [0.3, 1.25, 4.9 - 0.3 * u], [0.25, 1.0, 0], 33); }
+      else { const u = tw(t, D610.ways + 0.3, S.dur, 0, 1, ease.out); cam(S, [0.3, 1.4, 4.9 - 0.3 * u], [0.25, 0.88, 0], 33); }
       ui.bubble(S, t, { text: t < D610.both - 0.08 ? 'uphill.' : 'uphill. both ways.', at: g.headWorld(-0.12, wide ? 0.36 : 0.25, 0.3), side: wide ? 'up' : 'left', t0: D610.up, size: 70, dy: wide ? -10 : -120 });
       if (t > hoot) { const q = S.stage.project(o.position); F.floatText(S, t, { text: 'hoo-hoo', x: q[0] - 40, y: q[1] - 110, t0: hoot, rise: 30, dur: 1.4, size: 64 }); }
     },
-    sfx: [[0, 'fire', { dur: 2.9, gain: -9 }], [0.02, 'music_stop', { dur: 1.7 }], [D610.up, 'timpani', { gain: -8 }], [D610.gasp, 'crowd_gasp'], [D610.gasp + 0.5, 'thud'], [D610.gasp + 0.55, 'wobble', { pitch: -5, gain: -6 }], [D610.gasp + 0.8, 'wobble', { pitch: -5, gain: -8 }]],
+    sfx: [[0, 'fire', { dur: 2.9, gain: -9 }], [0.02, 'music_stop', { dur: 1.7 }], [D610.up, 'timpani', { gain: -8 }], [D610.gasp, 'crowd_gasp'], [D610.gasp + 0.4, 'thud'], [D610.gasp + 0.45, 'wobble', { pitch: -5, gain: -6 }], [D610.gasp + 0.8, 'wobble', { pitch: -5, gain: -8 }]],
     doc: { visual: 'Grandpa, lit from below by the fire, stares into the distance: “uphill. both ways.” The kids gasp, one keels over backwards and an owl hoots from a branch.', acting: 'Thousand-yard stare; hands to cheeks; a clean faint.', camera: 'Low close-up, then cut wide for the reaction.',
       env: 'Night falling at camp.', audio: 'Music stops, one drum, gasp, thud, owl.', transition: 'Hand over to the next section.' } },
 ];

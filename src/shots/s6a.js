@@ -135,7 +135,7 @@ const s61c = {
   update(S, t, R) {
     const push = tw(t, 0, S.dur, 0, 1, ease.out), h = R.mango;
     S.stage.cam([-0.5, 2.15 - 0.1 * push, 7.7 - 0.5 * push], [-0.3, 1.2, -3], 38);
-    R.set.update(t * 0.45 + 1.6);
+    R.set.update(t * 0.45 + 4.1);
     h.reset(t).idle(t, 0.5); h.p.x = -2.05; h.p.z = 1.1; h.p.yaw = 0.25;
     h.mood([[0, 'pleased'], [C1.land + 0.08, 'surprise']], t);
     const peek = tw(t, C1.land + 0.05, C1.land + 0.2, 0, 1);
@@ -277,9 +277,9 @@ const s62c = {
     R.sign.userData.tex.redraw((c, w, h) => drawPark(c, w, h, t));
     R.sign.scale.setScalar(1 + 0.1 * bump(t, L2[3], 0.3));
     R.kids.forEach((k, i) => {
-      const t0 = C2.turned + 0.05 + i * 0.16, t1 = t0 + 0.95;
+      const t0 = C2.turned - 0.35 + i * 0.12, t1 = t0 + 0.95;
       k.reset(t).idle(t);
-      k.walkBetween(t, t0, t1, [[6.0, 5.2], [-7.0, 5.0], [-7.8, 3.9]][i], [[0.7, 4.8], [-3.1, 4.7], [-4.4, 4.0]][i], { cycles: 4 });
+      k.walkBetween(t, t0, t1, [[-5.6, 4.1], [-7.2, 3.7], [-8.2, 2.8]][i], [[0.55, 3.9], [-2.9, 3.6], [-4.2, 2.7]][i], { cycles: 4 });
       if (t > t1) k.p.yaw = [-0.25, 0.25, 0.45][i];
       k.mood([[0, 'grin'], [t1, i === 1 ? 'wow' : 'laugh']], t); k.pose([[0, 'cheer'], [t1 + 0.1, i === 1 ? 'armsWide' : 'cheer']], t);
       k.jump(t, t1 + 0.02 + i * 0.04, 0.3, 0.45);
@@ -293,8 +293,8 @@ const s62c = {
     env: 'Car park turning into a flowery park, skyline behind.', audio: 'Harp sweep, two pops and a ding for the letters, small cheer.', transition: 'Cut on “Buildings” to a night sky.' } };
 
 // ═════════ 6.2d · printed overnight ═════════
-const D2 = { ding: at('6.2', 'overnight') - T2d + 0.25 };
-D2.open = D2.ding + 0.05; D2.drop = D2.ding + 0.3;
+const D2 = { ding: at('6.2', 'overnight') - T2d + 0.05 };
+D2.open = D2.ding + 0.05; D2.drop = D2.ding + 0.22;
 const s62d = {
   id: '6.2d', start: T2d,
   build(S) {
@@ -320,23 +320,23 @@ const s62d = {
   update(S, t, R) {
     const day = tw(t, 0.1, D2.ding, 0, 1, ease.inOut), push = tw(t, 0, S.dur, 0, 1, ease.out);
     S.stage.look({ skyTop: mix(0x0c1038, 0x4f9fe8, day), skyBottom: mix(0x2c2f6a, 0xffd9b0, day), lightCol: mix(0x8c9cff, 0xfff0d6, day), shadeCol: mix(0x3c3c80, 0xa488c8, day), rimCol: mix(0x6c8cff, 0xffd0a0, day), fogNear: 60, fogFar: 200 });
-    S.stage.cam([0.1, 1.65, 5.9 - 0.45 * push], [0, 1.45, -0.6], 34);
+    S.stage.cam([0.1, 1.8, 6.9 - 0.45 * push], [-0.1, 1.72, -0.6], 34);
     R.stars.visible = day < 0.6; R.stars.position.y = 2 * day;
     R.sun.position.set(lerp(-6.5, -5.0, day), lerp(-1, 5.0, day), -13);
     R.pr.setProgress(tw(t, 0.02, D2.ding, 0.05, 1));
     R.pr.root.scale.y = 1 + 0.05 * wobble(t, D2.ding, 7, 6);
     const open = tw(t, D2.open, D2.open + 0.18, 0, 1, ease.outBack);
     R.curtains.forEach((m, i) => { const s = i ? 1 : -1; m.position.x = s * (0.3 + 0.32 * open); m.scale.x = 1 - 0.55 * open; });
-    const h = R.man; h.reset(t).idle(t); h.p.x = 1.55; h.p.y = 0.62; h.p.z = 0.2; h.p.yaw = -0.3; h.showLegs(false);
+    const h = R.man; h.reset(t).idle(t); h.p.x = 1.55; h.p.y = 0.62; h.p.z = -0.02; h.p.yaw = -0.3; h.showLegs(false);
     h.mood([[0, 'sleepy'], [D2.open + 0.14, 'shock'], [D2.drop + 0.35, 'wow']], t);
     if (t > D2.open + 0.1) h.lookAt([-1.7, 2, -2.4], 0.6);
-    const hold = [1.2, 1.12, 0.78];
+    const hold = [1.2, 1.12, lerp(0.22, 0.8, open)];
     h.p.handWorldR = [hold[0], hold[1] + 0.2 * bump(t, D2.drop - 0.1, 0.2), hold[2]];
     if (t > D2.drop) { h.p.handWorldL = [2.0, 1.3, 0.75]; h.p.gripL = 'open'; }
     h.apply();
     const f = t - D2.drop, fy = Math.max(0.1, hold[1] - (f > 0 ? 6 * f * f : 0));
     R.mug.root.position.set(hold[0] - (f > 0 ? 0.35 * Math.min(f, 0.42) : 0), fy, hold[2] + 0.06 + (f > 0 ? 0.5 * Math.min(f, 0.42) : 0));
-    R.mug.root.rotation.z = f > 0 ? Math.min(f, 0.42) * 6 : 0; R.mug.update(t);
+    R.mug.root.rotation.z = f > 0 ? Math.min(f, 0.42) * 6 : 0; R.mug.root.visible = open > 0.2; R.mug.update(t);
     const [dx, dy] = pj(S, [-1.7, 3.6, -1.4]);
     ui.tag(S, t, { text: 'ding!', icon: null, x: dx, y: Math.max(130, dy), t0: D2.ding, size: 74, bg: '#ffc83d', color: INK, rot: -0.1 });
   },
@@ -358,7 +358,7 @@ function hardHat(d) {
 const s62e = {
   id: '6.2e', start: T2e,
   build(S) {
-    const R = { set: city.street(S, { time: 'day', future: 1, traffic: 0, parked: 0 }), hole: city.pothole({ parent: S.scene, pos: CRACK, r: 0.5 }), mango: hero(S, 'mango') };
+    const R = { set: city.street(S, { time: 'day', future: 0, traffic: 0, parked: 0 }), hole: city.pothole({ parent: S.scene, pos: CRACK, r: 0.5 }), mango: hero(S, 'mango') };
     R.crack = card(S.scene, 1.5, 0.7, (c, w, h) => {
       c.clearRect(0, 0, w, h); c.strokeStyle = '#1d1420'; c.lineCap = 'round'; c.lineJoin = 'round';
       const line = (pts, lw) => { c.lineWidth = lw; c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x * w, y * h)); c.stroke(); };
@@ -370,7 +370,7 @@ const s62e = {
     R.sign = group({ parent: S.scene, pos: [0.15, 0, -2.35] });
     for (const s of [-1, 1]) mesh(geo.cyl(0.035, 0.035, 0.5, 10), toon(0x8a6a4a), { parent: R.sign, pos: [s * 0.6, 0.25, -0.04] });
     N.textPanel({ parent: R.sign, w: 1.62, h: 0.82, text: 'sorry for the\ninconvenience', sub: '(there wasn’t any)', bg: '#ffd166', fg: '#2a2440', subFg: '#8a2b4a', border: '#2a2440', pos: [0, 0.83, 0] });
-    R.puff = F.puff({ parent: S.scene, pos: [CRACK[0], 0.2, CRACK[2]], r: 0.8, color: 0xffffff });
+    R.puff = F.puff({ parent: S.scene, pos: [CRACK[0], 0.15, CRACK[2]], r: 0.32, n: 8, color: 0xf1ead8, dur: 0.45 });
     return R;
   },
   update(S, t, R) {
@@ -415,18 +415,18 @@ const s62f = {
     const rail = group({ parent: S.scene, pos: [1.2, 0, -0.35] });
     toonBox(rail, 0x34508a, 2.5, 0.07, 0.07, [0, 0.9, 0]); toonBox(rail, 0x34508a, 2.5, 0.05, 0.05, [0, 0.45, 0]);
     for (let i = 0; i < 5; i++) toonBox(rail, 0x34508a, 0.07, 0.92, 0.07, [-1.22 + i * 0.61, 0.46, 0]);
-    R.perch = [0.3, 0.92, 1.54, 2.16].map((x, i) => ({ x, d: new Drone({ parent: S.scene, seed: i + 3, scale: 0.95 }) }));
-    R.server = new Drone({ parent: S.scene, seed: 9 });
+    R.perch = [0.28, 1.06, 1.84].map((x, i) => ({ x, d: new Drone({ parent: S.scene, seed: i + 3, scale: 1.4 }) }));
+    R.server = new Drone({ parent: S.scene, seed: 9, scale: 1.25 });
     R.soup = props.soupBowl({ parent: S.scene, color: 0xff8a5c, scale: 1.15 });
     R.pigeons = [0, 1].map((i) => new Pigeon({ parent: S.scene, seed: i + 1 }));
     return R;
   },
   update(S, t, R) {
     const push = tw(t, 0, S.dur, 0, 1, ease.inOut);
-    S.stage.cam([0.45 - 0.25 * push, 1.4, 5.15 - 0.55 * push], [0.2 - 0.2 * push, 0.82, 0], 32);
+    S.stage.cam([0.4 - 0.25 * push, 1.42, 4.75 - 0.45 * push], [0.18 - 0.18 * push, 0.86, 0], 32);
     R.set.update(t);
     R.perch.forEach(({ x, d }, i) => {
-      d.reset(t); d.p.x = x; d.p.y = 1.06 + 0.05 * bump(t, 0.3 + i * 0.37, 0.25) + 0.05 * bump(t, F2.take + 0.2 + i * 0.1, 0.25); d.p.z = -0.35;
+      d.reset(t); d.p.x = x; d.p.y = 1.13 + 0.05 * bump(t, 0.3 + i * 0.37, 0.25) + 0.05 * bump(t, F2.take + 0.2 + i * 0.1, 0.25); d.p.z = -0.35;
       d.p.yaw = kf(t, [[0, -0.2 + 0.4 * (i % 2)], [0.7 + i * 0.2, 0.5 - 0.3 * i], [1.8 + i * 0.1, -0.3 + 0.2 * i], [F2.take, -0.7]]);
       d.p.tilt = 0.12 * bump(t, 1.1 + i * 0.5, 0.4); d.p.hover = 0; d.p.spin = 0; d.apply();
     });
@@ -453,7 +453,7 @@ const s62f = {
       p.p.squash = 1 + 0.12 * bump(t, F2.except + i * 0.1, 0.3);
       p.apply();
     });
-    const [ax, ay] = pj(S, [0.95, 1.22, -0.35]);
+    const [ax, ay] = pj(S, [1.06, 1.35, -0.35]);
     S.ov.label({ text: 'the new pigeons', x: 1330, y: 180, size: 88, t, t0: F2.new_, t1: F2.take + 0.3, arrowTo: [ax + 60, ay - 30], arrowFrom: [-60, 75], bend: 0.2 });
     const [ex, ey] = pj(S, R.pigeons[1].headWorld(0, 0.1, 0));
     ui.bubble(S, t, { text: 'seriously?', at: [ex, ey], t0: F2.take + 0.35, size: 54, side: 'up' });
@@ -476,7 +476,7 @@ const s62g = {
   id: '6.2g', start: T2g,
   build(S) {
     const R = { set: city.street(S, { time: 'day', future: 1, traffic: 0, parked: 0 }), mango: hero(S, 'mango'), drone: new Drone({ parent: S.scene }) };
-    R.bb = city.billboard({ w: 3.3, h: 1.85, legs: 1.45, parent: S.scene, pos: [1.55, 0, -1.3], rot: [0, -0.15, 0] });
+    R.bb = city.billboard({ w: 3.3, h: 1.85, legs: 1.45, parent: S.scene, pos: [1.55, 0, -0.85], rot: [0, -0.15, 0] });
     R.umb = canopy(S.scene);
     R.drop = group({ parent: S.scene });
     mesh(geo.sphere(0.075, 14, 10), toon(0x4fb8ff, { spec: 0.8 }), { parent: R.drop }); mesh(geo.cone(0.066, 0.15, 12), toon(0x4fb8ff), { parent: R.drop, pos: [0, 0.095, 0] });
@@ -485,13 +485,13 @@ const s62g = {
     R.eyes = [-0.11, 0.11].map((x) => { mesh(geo.sphere(0.07, 14, 10), toon(0xffffff), { parent: R.cloud, pos: [x, 0.02, 0.28] }); return mesh(geo.sphere(0.036, 10, 8), toon(INK_HEX), { parent: R.cloud, pos: [x, 0.01, 0.34] }); });
     for (const s of [-1, 1]) mesh(geo.sphere(0.05, 10, 8), toon(0xff9ab0, { flat: 1 }), { parent: R.cloud, pos: [s * 0.21, -0.07, 0.27], scale: [1.2, 0.7, 0.4] });
     R.rain = F.rain({ parent: S.scene, area: [0.8, 0.4], n: 38, height: 2.3, speed: 4, color: 0x6fc4ff });
-    R.splash = F.puff({ parent: S.scene, r: 0.3, n: 9, color: 0x9fdcff, dur: 0.5 });
+    R.splash = F.puff({ parent: S.scene, r: 0.2, n: 8, color: 0xd8f0ff, dur: 0.3 });
     return R;
   },
   update(S, t, R) {
     const h = R.mango, MX = -0.85, k = tw(t, G2.cloud - 0.1, G2.cloud + 0.7, 0, 1, ease.inOut), grey = tw(t, G2.do_ - 0.6, G2.do_ + 0.4, 0, 1);
     S.stage.look({ skyTop: mix(0x4f9fe8, 0x6a7cb8, grey), skyBottom: mix(0xbfe6ff, 0xc4cbe4, grey), lightCol: mix(0xfff0d6, 0xdde4ff, grey) });
-    S.stage.cam([lerp(0.1, -0.55, k), lerp(1.5, 1.55, k), lerp(6.4, 5.4, k)], [lerp(0.25, -0.55, k), lerp(1.6, 1.65, k), -0.3], 34);
+    S.stage.cam([lerp(0.1, -0.35, k), lerp(1.5, 1.55, k), lerp(6.4, 5.7, k)], [lerp(0.25, -0.35, k), lerp(1.6, 1.65, k), -0.3], 34);
     R.set.update(t);
     const flipU = clamp((t - G2.flip + 0.12) / 0.24), again = clamp((t - G2.sorry + 0.12) / 0.24);
     R.bb.screen.mesh.scale.y = Math.max(0.04, Math.abs(Math.cos(PI * flipU)) * Math.abs(Math.cos(PI * again)));
@@ -531,7 +531,7 @@ const A3 = { off: at('6.3', 'off') - T3a, good: at('6.3', 'good') - T3a };
 const END_X = 0.3, RAIL_Y = 0.55;
 function trainPath(t) {
   const u = t - A3.off;
-  if (u <= 0) return { x: END_X - 1.9 * -u - 0.6, y: RAIL_Y, a: 0 };
+  if (u <= 0) return { x: END_X - 1.25 * -u - 0.6, y: RAIL_Y, a: 0 };
   const g = Math.max(0, t - A3.good);
   const x = END_X - 0.6 + 1.9 * u - 0.55 * u * u * (u < 1.3 ? 1 : 0) - (u >= 1.3 ? 0.55 * (2.6 * u - 1.69) : 0) + 0.35 * g * g;
   const y = RAIL_Y - 0.35 * bump(u, 0, 0.55) + 0.25 * u * u * (u < 1 ? 1 : 0) + (u >= 1 ? 0.25 + 0.5 * (u - 1) : 0) + 0.3 * g * g;
@@ -564,10 +564,10 @@ const s63a = {
     return R;
   },
   update(S, t, R) {
-    R.sky(t); R.clouds.update(t);
+    R.sky.update?.(t); R.clouds.update(t);
     const p = trainPath(t), fly = tw(t, A3.off, A3.off + 1.2, 0, 1, ease.inOut), rocket = t > A3.good;
-    const cx = lerp(-0.4, p.x + 0.1, fly), cy = lerp(1.05, p.y + 0.55, fly);
-    S.stage.cam([cx + 0.6 - 1.0 * fly, cy + 0.2 - 0.55 * fly, 6.0 - 0.3 * fly], [cx, cy, 0], 34);
+    const cx = lerp(-1.1, p.x + 0.1, fly), cy = lerp(1.05, p.y + 0.55, fly);
+    S.stage.cam([cx + 0.6 - 1.0 * fly, cy + 0.2 - 0.55 * fly, 6.4 - 0.7 * fly], [cx, cy, 0], 34);
     R.train.position.set(p.x, p.y, 0); R.train.rotation.z = p.a;
     R.riders.forEach(({ h, x, y }, i) => {
       h.reset(t).idle(t); h.p.x = x; h.p.y = y + 0.04 * Math.abs(Math.sin(t * 9 + i * 2)); h.p.z = -0.02; h.p.scale = 0.66; h.p.yaw = 0.3; h.showLegs(false);
@@ -593,7 +593,7 @@ const s63a = {
 
 // ═════════ 6.3b · the discovery forecast ★ ═════════
 const B3 = { drop: at('6.3', 'drop') - T3b, daily: at('6.3', 'daily') - T3b, weather: at('6.3', 'weather') - T3b };
-const DAYS = [['mon', 'better\nbatteries', 'bolt'], ['tue', 'new\nantibiotic', 'pill'], ['wed', 'cure\n(afternoon)', 'heart'], ['thu', 'scattered\nbreakthroughs', 'cloud'], ['fri', '80% chance\nof eureka', 'bulb']];
+const DAYS = [['mon', 'better\nbatteries', 'bolt'], ['tue', 'new\nantibiotic', 'pill'], ['wed', 'cure\n(afternoon)', 'heart'], ['thu', 'scattered\nbreak-\nthroughs', 'cloud'], ['fri', '80%\nchance of\neureka', 'bulb']];
 function drawWeek(c, w, h, sel) {
   fill(c, '#bfe4ff', w, h); c.fillStyle = '#2b3170'; c.fillRect(0, 0, w, h * 0.19); txt(c, 'discovery forecast', w / 2, h * 0.1, h * 0.115, '#fff');
   const cw = w / 5;
@@ -602,7 +602,7 @@ function drawWeek(c, w, h, sel) {
     rrect(c, x - cw * 0.47, h * (on ? 0.21 : 0.24), cw * 0.94, h * (on ? 0.77 : 0.72), 18, on ? '#ffe566' : '#ffffff');
     txt(c, d, x, h * 0.33, h * 0.12, '#2b3170');
     ui.drawIcon(c, icon, x, h * 0.55, h * (on ? 0.27 : 0.22), ['#f5a623', '#e8453c', '#ff5f9e', '#8a9ac8', '#f5a623'][i]);
-    s.split('\n').forEach((ln, k) => { let fs = h * 0.082; c.font = `900 ${fs}px ${FONT}`; const m = c.measureText(ln).width; if (m > cw * 0.88) fs *= cw * 0.88 / m; txt(c, ln, x, h * (0.76 + k * 0.11), fs, '#2b3170'); });
+    s.split('\n').forEach((ln, k) => { let fs = h * 0.082; c.font = `900 ${fs}px ${FONT}`; const m = c.measureText(ln).width; if (m > cw * 0.88) fs *= cw * 0.88 / m; txt(c, ln, x, h * (0.73 + k * 0.095), fs, '#2b3170'); });
   });
 }
 const s63b = {
@@ -652,7 +652,7 @@ const s63c = {
     S.stage.look({ lightCol: mix(0xc0a8d8, 0xfff0d6, safe), shadeCol: mix(0x5a4a80, 0x9c82c4, safe), rimCol: mix(0xff8878, 0xffd9a0, safe) });
     const sh = F.shake(t, C3.hit, 0.06, 0.3);
     S.stage.cam([0.15 - 0.35 * push + sh[0], 1.55 + sh[1], 6.0 - 0.5 * push], [-0.1 - 0.15 * push, 1.18, -0.3], 32);
-    R.spot.root.visible = safe < 0.5; R.spot.update(t);
+    R.spot.update(t); R.spot.root.visible = safe < 0.5;
     const g = R.germ; g.reset(t).idle(t); g.p.x = 0.6; g.p.z = -0.2; g.p.scale = 2.55; g.p.yaw = -0.05;
     g.mood([[0, 'menacing'], [C3.cured - 0.2, 'scared'], [C3.hit + 0.05, 'plush']], t);
     g.p.shrink = tw(t, C3.hit + 0.02, C3.hit + 0.45, 0, 1, ease.outBack); g.p.plush = tw(t, C3.hit, C3.hit + 0.3, 0, 1);
@@ -666,14 +666,14 @@ const s63c = {
     b.apply();
     R.stamp.position.set(sp[0], sp[1] - 0.2, sp[2]);
     const mk = pop(t, C3.hit, 0.3);
-    R.mark.mesh.visible = mk > 0.01; R.mark.mesh.position.set(0.55, lerp(0.95, 0.28, g.p.shrink), lerp(1.0, 0.72, g.p.shrink)); R.mark.mesh.scale.setScalar(Math.max(0.01, mk * (1 - 0.3 * g.p.shrink))); R.mark.mesh.rotation.z = -0.14;
+    R.mark.mesh.visible = mk > 0.01; R.mark.mesh.position.set(0.6, lerp(0.95, 0.13, g.p.shrink), lerp(1.0, 0.85, g.p.shrink)); R.mark.mesh.scale.setScalar(Math.max(0.01, mk * (1 - 0.42 * g.p.shrink))); R.mark.mesh.rotation.z = -0.14;
     R.puff.update(t - C3.hit);
     const cal = pop(t, C3.wed - 0.1, 0.35);
     R.cal.mesh.visible = cal > 0.01; R.cal.mesh.scale.setScalar(Math.max(0.01, cal));
     // behind the sofa: two veterans of the bad old days
     [[R.gp, -2.05, 0.3], [R.aunt, -1.05, 0.12]].forEach(([h, x, yaw], i) => {
       const up = tw(t, C3.hit + 0.35 + i * 0.1, C3.hit + 0.75 + i * 0.1, 0, 1, ease.outBack);
-      h.reset(t).idle(t); h.p.x = x; h.p.z = -0.45; h.p.yaw = yaw; h.p.y = lerp(0.0, 0.2, up) + 0.012 * Math.sin(t * 30 + i * 2) * (1 - up);
+      h.reset(t).idle(t); h.p.x = x; h.p.z = -0.45; h.p.yaw = yaw; h.p.y = lerp(0.2, 0.34, up) + 0.012 * Math.sin(t * 30 + i * 2) * (1 - up);
       h.mood([[0, 'worried'], [C3.gp + i * 0.1, 'scared'], [C3.hit + 0.15 + i * 0.1, 'surprise'], [C3.wed + i * 0.15, i ? 'relieved' : 'confused'], [C3.line, i ? 'happy' : 'annoyed']], t);
       h.lookAt(t > C3.wed && t < C3.line ? [0.1, 2.3, -1.5] : [0.6, 0.8, -0.2], 0.85);
       if (i === 0 && t > C3.line - 0.05) { h.p.handL = [0.5, 0.42, 0.34]; h.p.gripL = 'open'; h.talkAuto(t, t < C3.line + 0.6 ? 1 : 0); }
@@ -748,7 +748,7 @@ const s63e = {
     R.pile = group({ parent: S.scene, pos: [0, 0.46, 0] });
     for (let i = 0; i < 18; i++) toonBox(R.pile, i % 3 ? 0xfffbf2 : 0xe6e0f2, 0.9 + 0.2 * hash(i), 0.066, 0.6, [0.14 * (hash(i + 3) - 0.5), 0.035 + i * 0.07, 0], { r: 0.01, rot: [0, 0.35 * (hash(i + 9) - 0.5), 0] });
     R.note = card(S.scene, 0.62, 0.62, noteDraw, [0, 0, 0], undefined, { res: 512, flat: 0.95 });
-    R.puff = F.puff({ parent: S.scene, pos: [0, 0.7, 0.4], r: 1.2, color: 0xffffff });
+    R.puff = F.puff({ parent: S.scene, pos: [0, 0.6, 0.55], r: 0.6, n: 10, color: 0xf6f0ff, dur: 0.45 });
     R.sheets = F.paperFlurry({ parent: S.scene, pos: [0, 0.7, 0.2], n: 22, area: 1.2, up: 2.6 });
     return R;
   },
@@ -772,7 +772,7 @@ const s63e = {
     env: 'Lilac studio with a toy-factory press.', audio: 'Falling whistle, boom, paper, servo, pop and ding.', transition: 'Cut on “words” to Mango with the note.' } };
 
 // ═════════ 6.3f · the summary ★ ═════════
-const F3 = { good: at('6.3', 'Good') - T3f, again: at('6.3', 'Again') - T3f };
+const F3 = { good: at('6.3', 'Good', 2) - T3f, again: at('6.3', 'Again') - T3f };
 F3.shrug = F3.good + 0.8; F3.stick = F3.again + 0.1;
 const GAP = [0.72, 1.3, -0.68];
 const s63f = {
@@ -911,7 +911,7 @@ const s64b = {
 const C4 = { hotel: at('6.4', 'hotel') - T4c, moon: at('6.4', 'Moon') - T4c };
 function helmet(h) {
   const g = group();
-  mesh(geo.sphere(0.54, 28, 20), toon(0xbfe4ff, { transparent: true, opacity: 0.16, rim: 2.0, spec: 0.9 }), { parent: g, cast: false, order: 4 });
+  mesh(geo.sphere(0.54, 28, 20), toon(0xbfe4ff, { transparent: true, opacity: 0.22, rim: 2.6, spec: 0.9 }), { parent: g, cast: false, order: 4 });
   mesh(geo.torus(0.36, 0.06, 10, 28), toon(0xfbf7ef, { spec: 0.5 }), { parent: g, pos: [0, -0.4, 0], rot: [HP, 0, 0] });
   mesh(geo.torus(0.33, 0.014, 6, 24, PI * 0.35), toon(0xffffff, { flat: 1 }), { parent: g, pos: [0, 0.08, 0.4], rot: [0, 0, PI * 0.55], cast: false });
   h.attach(g, 'head', { pos: [0, 0.03, 0.02] });
@@ -931,7 +931,7 @@ const s64c = {
   },
   update(S, t, R) {
     const k = tw(t, 0.15, S.dur, 0, 1, ease.inOut);
-    S.stage.cam([0.3 + 0.35 * k, 1.55 - 0.1 * k, 6.2 - 1.6 * k], [0.15 + 0.35 * k, 1.6 - 0.2 * k, -2], 40);
+    S.stage.cam([0.3 + 0.55 * k, 1.5 - 0.2 * k, 5.7 - 1.7 * k], [0.15 + 0.6 * k, 1.5 - 0.42 * k, -1.2], 40);
     R.set.update(t);
     const h = R.dave; h.reset(t).idle(t); h.p.x = 0.85; h.p.z = 0.5; h.p.yaw = -0.25;
     h.mood([[0, 'happy'], [C4.moon - 0.45, 'surprise'], [C4.moon + 0.1, 'confused']], t);
@@ -973,7 +973,7 @@ const s64d = {
   build: moonSet,
   update(S, t, R) {
     const push = tw(t, 0, S.dur, 0, 1, ease.inOut);
-    S.stage.cam([0.75 - 0.2 * push, 1.1, 4.3 - 0.45 * push], [0.55 - 0.1 * push, 1.02, 0], 32);
+    S.stage.cam([0.7 - 0.2 * push, 1.1, 4.9 - 0.45 * push], [0.45 - 0.1 * push, 1.02, 0], 32);
     R.set.update(t);
     const h = R.dave, sh = tw(t, D4.end + 0.05, D4.end + 0.3, 0, 1, ease.outBack);
     h.reset(t).idle(t); h.p.x = -0.4; h.p.z = 0.35; h.p.yaw = 0.3;
@@ -984,8 +984,8 @@ const s64d = {
     h.apply();
     reviewCard(S, t, 0.15, { x: 1310, y: 385, w: 940, h: 500, stars: 3, lines: [['“great view.', D4.great], ['no atmosphere.”', D4.no]], by: '— dave', rot: -0.025, big: true });
     reviewCard(S, t, D4.mixed, { x: 1420, y: 820, w: 620, h: 220, stars: 2, lines: [['“pool floated away.”', D4.mixed + 0.15]], by: '— also dave', rot: 0.045, big: false });
-    const [dx, dy] = pj(S, h.headWorld(0, 0.55, 0));
-    S.ov.label({ text: 'dave', x: 330, y: 180, size: 90, t, t0: 0.4, arrowTo: [dx - 40, dy - 20], arrowFrom: [90, 40] });
+    const [bx, by] = pj(S, [-0.4, 0.3, 0.5]);
+    S.ov.label({ text: 'dave', x: 960, y: 930, size: 90, t, t0: 0.4, arrowTo: [bx + 80, by], arrowFrom: [-140, -10] });
   },
   sfx: [[0.15, 'pop'], [D4.mixed, 'pop', { pitch: -3 }], [D4.great, 'type_on'], [D4.no, 'type_on', { pitch: -3 }], [D4.end + 0.02, 'music_stop', { dur: 0.9 }], [D4.end + 0.06, 'rimshot', { gain: 2 }]],
   doc: { visual: 'Review cards pop up beside Dave on the Moon: three stars, “great view. no atmosphere.” — dave; and two stars, “pool floated away.” Dave shrugs in his bubble helmet.',
@@ -1003,7 +1003,15 @@ const ROWS = () => [
 ];
 const chart = (S, o = {}) => ui.realityCheck(S, S.T, { t0: R5.t0, t1: R5.roll, rows: ROWS(), ...o });
 function host(S) {
-  const R = { set: cyc(S, 'mint'), mango: hero(S, 'mango', { acc: ['goggles'] }) };
+  const R = { set: cyc(S, 'mint'), mango: hero(S, 'mango') };
+  const g = group();
+  for (const s of [-1, 1]) {
+    mesh(geo.torus(0.095, 0.028, 10, 24), toon(0x2f7de1, { spec: 0.6 }), { parent: g, pos: [s * 0.115, 0, 0] });
+    mesh(geo.circle(0.09, 24), toon(0xbfe9ff, { transparent: true, opacity: 0.55, spec: 0.9 }), { parent: g, pos: [s * 0.115, 0, 0], cast: false });
+    toonBox(g, 0x2a2d45, 0.2, 0.04, 0.04, [s * 0.27, 0, -0.07], { rot: [0, s * 0.7, 0] });
+  }
+  toonBox(g, 0x2a2d45, 0.06, 0.03, 0.03, [0, 0, 0]);
+  R.mango.attach(g, 'head', { pos: [0, 0.23, 0.33], rot: [-0.55, 0, 0] });
   R.ptr = props.pointerStick({ parent: S.scene, len: 0.85 });
   return R;
 }
@@ -1017,11 +1025,11 @@ const s65a = {
   update(S, t, R) {
     const push = tw(t, 0, S.dur, 0, 1, ease.out), h = R.mango;
     S.stage.cam([1.15, 1.3, 4.7 - 0.25 * push], [1.1, 0.92, 0], 30);
-    h.reset(t).idle(t); h.p.x = 0.05; h.p.yaw = 0.35;
+    h.reset(t).idle(t); h.p.x = -0.38; h.p.yaw = 0.35;
     h.mood([[0, 'surprise'], [0.55, 'deadpan'], [A5.here, 'determined']], t);
     if (t < 0.6) h.lookAt([1.6, 2.4, 0.3]); else if (t > A5.here) h.lookAt([2.2, 1.5, 0.8], 0.55);
     h.pose([[0, 'rest'], [0.6, 'pointL']], t, 0.25); h.p.handR = [-0.42, 0.06, 0.12];
-    h.apply(); aimPointer(R, [1.7, 1.6, 0.2]);
+    h.apply(); aimPointer(R, [1.2, 1.3, 0.3]);
     chart(S);
   },
   sfx: [[R5.t0 - T5a, 'slide', { pitch: 6, gain: -8 }], [R5.t0 - T5a + 0.45, 'thud', { gain: -8 }], [R5.t0 - T5a + 0.5, 'scribble', { gain: -6 }], [A5.here, 'tap', { gain: 3 }]],
@@ -1047,36 +1055,36 @@ const s65b = {
   build(S) {
     const R = { set: cyc(S, 'mint'), sci: hero(S, 'sciA'), bot: new Bot({ parent: S.scene, scale: 1.05 }) };
     R.rib = ribbon(S.scene);
-    R.base = group({ parent: S.scene, pos: [-1.25, 0, -0.1] });
+    R.base = group({ parent: S.scene, pos: [-1.3, 0, -0.25] });
     mesh(geo.cyl(0.26, 0.32, 0.5, 24), toon(0x2a2d45), { parent: R.base, pos: [0, 0.25, 0] });
     mesh(geo.torus(0.22, 0.02, 8, 30), toon(0x63f5e1, { flat: 1 }), { parent: R.base, pos: [0, 0.51, 0], rot: [HP, 0, 0] });
-    R.glow = glow(0x63f5e1, 1.4, 0.35, { parent: S.scene, pos: [-1.25, 1.2, -0.35] });
+    R.glow = glow(0x63f5e1, 1.4, 0.35, { parent: S.scene, pos: [-1.3, 1.45, -0.5] });
     R.spark = F.sparkles({ parent: S.scene, r: 0.3, n: 10, size: 0.16, color: 0xfff3b0 });
     return R;
   },
   update(S, t, R) {
     const push = tw(t, 0, S.dur, 0, 1, ease.inOut);
-    S.stage.cam([-0.15 + 0.15 * push, 1.3, 5.25 - 0.35 * push], [0, 0.98, 0], 30);
-    R.rib.position.set(-1.25, 1.35, -0.1); R.rib.rotation.set(0.12, t * 1.1, 0.12); R.rib.scale.setScalar(Math.max(0.01, pop(t, 0.15, 0.5) * (1 + 0.08 * bump(t, B5.shapes, 0.4))));
+    S.stage.cam([-0.15 + 0.15 * push, 1.4, 5.85 - 0.35 * push], [0, 1.06, 0], 30);
+    R.rib.position.set(-1.3, 1.62, -0.25); R.rib.rotation.set(0.12, t * 1.1, 0.12); R.rib.scale.setScalar(Math.max(0.01, pop(t, 0.15, 0.5) * (1 + 0.08 * bump(t, B5.shapes, 0.4))));
     R.glow.material.opacity = 0.3 + 0.08 * Math.sin(t * 3);
     const five = tw(t, B5.five - 0.3, B5.five, 0, 1, ease.in) * (1 - tw(t, B5.five + 0.25, B5.five + 0.55, 0, 1));
-    const meet = [-1.2, 0.86, 0.5];
-    const h = R.sci; h.reset(t).idle(t); h.p.x = -0.6; h.p.z = 0.25; h.p.yaw = -0.6;
+    const meet = [-1.27, 0.88, 0.45];
+    const h = R.sci; h.reset(t).idle(t); h.p.x = lerp(-0.42, -0.68, five); h.p.z = 0.25; h.p.yaw = -0.35;
     h.mood([[0, 'thinking'], [B5.pred, 'wow'], [B5.five, 'laugh'], [B5.five + 0.6, 'happy']], t);
-    if (t < B5.five - 0.4) { h.lookAt([-1.25, 1.35, -0.1]); h.pose([[0, 'chin'], [B5.pred, 'clap']], t, 0.25); }
+    if (t < B5.five - 0.4) { h.lookAt([-1.3, 1.62, -0.25], 0.7); h.pose([[0, 'chin'], [B5.pred, 'clap']], t, 0.25); }
     else { h.lookAt([-1.8, 0.9, 0.5], 0.7); h.pose([[0, 'rest']], t); }
     const rest = h.p.handR ? [...h.p.handR] : [-0.3, 0.2, 0.2];
     if (five > 0) h.p.handWorldR = [lerp(-0.95, meet[0] + 0.09, five), lerp(0.55, meet[1], five), meet[2]]; else h.p.handR = rest;
     h.jump(t, B5.five - 0.15, 0.12, 0.4); h.apply();
-    const b = R.bot; b.reset(t).idle(t); b.p.x = -1.95; b.p.z = 0.3; b.p.yaw = 0.55; b.p.y = 0.12;
+    const b = R.bot; b.reset(t).idle(t); b.p.x = -2.1; b.p.z = 0.3; b.p.yaw = 0.55; b.p.y = 0.12;
     b.p.eyes = t > B5.pred ? 'happy' : 'pill';
-    if (t < B5.five - 0.4) b.lookAt([-1.25, 1.35, -0.1]);
-    if (five > 0) b.p.handWorldL = [lerp(-1.6, meet[0] - 0.09, five), lerp(0.6, meet[1], five), meet[2]];
+    if (t < B5.five - 0.4) b.lookAt([-1.3, 1.62, -0.25]);
+    if (five > 0) b.p.handWorldL = [lerp(-1.75, meet[0] - 0.09, five), lerp(0.6, meet[1], five), meet[2]];
     b.apply();
     R.spark.root.position.set(meet[0], meet[1] + 0.08, meet[2] + 0.1); R.spark.root.visible = t > B5.five && t < B5.five + 0.6; R.spark.update(t);
     const [mx, my] = pj(S, meet);
     ring(S, mx, my, t, B5.five, 130, '#ffffff');
-    chart(S, { w: 900 });
+    chart(S, { w: 860 });
   },
   sfx: [[0.15, 'magic', { gain: -6 }], [R5.predict - T5b, 'scribble'], [R5.predict - T5b + 0.42, 'ding'], [B5.shapes, 'sparkle', { gain: -8 }], [B5.five, 'pat', { gain: 6 }], [B5.five + 0.02, 'success', { gain: -8 }]],
   doc: { visual: 'Row one writes itself: “AI helps predict protein shapes — real today”. Beside the chart a little robot and a wild-haired scientist admire a rotating hologram of a colourful twisted ribbon, then high-five.',
@@ -1093,7 +1101,7 @@ const s65c = {
     toonBox(R.old3, 0x8a5a3a, 1.2, 0.07, 0.5, [0, 0.6, 0.45]);
     for (const x of [-0.52, 0.52]) toonBox(R.old3, 0x6a4228, 0.08, 0.58, 0.4, [x, 0.29, 0.45]);
     R.webs = [props.cobweb({ parent: R.old3, size: 0.42, pos: [-0.52, 0.56, 0.72] }), props.cobweb({ parent: R.old3, size: 0.55, pos: [-1.25, 1.75, -0.2], spider: true })];
-    R.tube = group({ parent: S.scene, pos: [0.28, 0.64, 0.5] });
+    R.tube = group({ parent: S.scene, pos: [0.36, 0.64, 0.55], scale: 1.4 });
     mesh(geo.cyl(0.06, 0.06, 0.3, 16), toon(0xbfe4ff, { transparent: true, opacity: 0.4, rim: 1.6 }), { parent: R.tube, pos: [0, 0.17, 0], cast: false });
     mesh(geo.cyl(0.048, 0.048, 0.14, 14), toon(0x54d66a), { parent: R.tube, pos: [0, 0.1, 0] });
     toonBox(R.tube, 0xc9885a, 0.2, 0.05, 0.14, [0, 0.015, 0]);
@@ -1142,14 +1150,14 @@ const s65d = {
   update(S, t, R) {
     const push = tw(t, 0, S.dur, 0, 1, ease.inOut), h = R.mango;
     S.stage.cam([1.0, 1.2, 4.3 - 0.3 * push], [1.0, 0.9, 0], 30);
-    h.reset(t).idle(t); h.p.x = 0.05; h.p.yaw = 0.3;
+    h.reset(t).idle(t); h.p.x = -0.38; h.p.yaw = 0.3;
     h.mood([[0, 'suspicious'], [D5.wed, 'awkward'], [D5.moon - 0.15, 'thinking'], [D5.moon + 0.5, 'sly']], t);
     h.pose([[0, 'pointL'], [D5.wed + 0.3, 'shrug'], [D5.moon - 0.1, 'pointL']], t, 0.25);
     h.shake(t, D5.wed + 0.15, 2);
     if (t < D5.wed || (t > D5.moon && t < D5.moon + 0.6)) h.lookAt([2.2, 1.4, 0.8], 0.6);
     h.apply();
     R.ptr.visible = t < D5.wed + 0.25 || t > D5.moon;
-    aimPointer(R, [1.7, 1.25, 0.2]);
+    aimPointer(R, [1.2, 1.1, 0.3]);
     chart(S);
   },
   sfx: [[R5.cure - T5d, 'scribble'], [R5.cure - T5d + 0.42, 'buzz', { gain: -8 }], [R5.moon - T5d, 'scribble'], [R5.moon - T5d + 0.42, 'buzz', { gain: -8, pitch: 3 }]],
@@ -1170,32 +1178,33 @@ const s65e = {
       txt(c, 'what happens', w / 2, h * 0.19, 98, '#fff'); txt(c, 'when AI takes', w / 2, h * 0.37, 98, '#fff'); txt(c, 'over the world?', w / 2, h * 0.55, 98, '#fff');
       drawAIFace(c, w / 2, h * 0.8, h * 0.24);
     }, [0, 0, 0.055], undefined, { res: 1024 });
-    R.balloons = [[-0.62, 1.12], [-0.32, 1.38], [0.02, 1.18], [0.34, 1.42], [0.64, 1.12], [-0.02, 1.62]].map(([x, y], i) => {
+    R.balloons = [[-0.62, 0.98], [-0.32, 1.2], [0.02, 1.02], [0.34, 1.24], [0.64, 0.98], [-0.02, 1.4]].map(([x, y], i) => {
       const g = group({ parent: S.scene });
       mesh(geo.sphere(0.2, 22, 16), toon([0xff5f6e, 0xffd23d, 0x3dc9ff, 0x54d66a, 0xc98aff, 0xff9a3d][i], { spec: 0.8 }), { parent: g, scale: [1, 1.2, 1] });
       mesh(geo.cone(0.045, 0.07, 10), toon(0x2a2d45), { parent: g, pos: [0, -0.26, 0] });
       const str = mesh(geo.cyl(0.006, 0.006, 1, 6), toon(0x2a2440, { flat: 1 }), { parent: S.scene, cast: false });
       return { g, str, x, y, i };
     });
+    props.bookStack({ parent: S.scene, pos: [-1.05, 0, -0.1], n: 5 });
     R.rope = mesh(geo.cyl(0.014, 0.014, 1, 8), toon(0x8a5a3a), { parent: S.scene, cast: false });
     return R;
   },
   update(S, t, R) {
     const lift = tw(t, E5.carried - 0.1, E5.carried + 1.0, 0, 1, ease.inOut), drift = Math.max(0, t - E5.carried);
     const tug = 0.12 * bump(t, E5.carried - 0.45, 0.4);
-    S.stage.cam([0, 1.5 + 0.15 * lift, 7.3], [0, 1.5 + 0.28 * lift, 0], 30);
+    S.stage.cam([0, 1.4 + 0.15 * lift, 7.1 + 0.6 * lift], [0, 1.45 + 0.5 * lift, 0], 30);
     const h = R.mango, sway = 0.13 * Math.sin(drift * 3.4) * lift;
-    h.reset(t).idle(t, 0.5); h.p.x = 0.1 + sway + 0.12 * drift * lift; h.p.y = 0.7 * lift + 0.04 * drift * lift; h.p.yaw = 0.1; h.p.rollZ = -sway * 0.8;
+    h.reset(t).idle(t, 0.5); h.p.x = 0.1 + sway + 0.12 * drift * lift; h.p.y = 0.85 * lift + 0.05 * drift * lift; h.p.yaw = 0.1; h.p.rollZ = -sway * 0.8;
     h.mood([[0, 'happy'], [E5.carried - 0.4, 'surprise'], [E5.carried + 0.1, 'shock'], [E5.away + 0.25, 'deadpan']], t);
     if (t < E5.carried - 0.1) h.lookAt([0, 3.2, 1.5], 0.8);
-    h.gesture('reachUpR'); h.p.handL = [0.55, 0.2 + 0.16 * Math.sin(t * 9) * lift, 0.15]; h.p.gripL = 'open';
-    if (lift > 0) { h.p.footL = null; h.p.footR = null; h.walk(t * 1.8, 0.5 * lift); }
+    h.p.handR = [-0.64, 0.7, 0.12]; h.p.gripR = 'fist'; h.p.handL = [0.55, 0.2 + 0.16 * Math.sin(t * 9) * lift, 0.15]; h.p.gripL = 'open';
+    if (lift > 0) h.walk(t * 1.8, 0.5 * lift);
     h.apply();
     const hand = h.handWorld('R');
-    const bx = hand.x + 0.34 - 0.5 * sway, by = hand.y + 0.95 + tug + 0.15 * lift, bz = 0.05;
+    const bx = hand.x + 0.3 - 0.5 * sway, by = hand.y + 0.86 + tug + 0.06 * lift, bz = 0.05;
     R.book.position.set(bx, by, bz); R.book.rotation.set(-0.04, -0.06, 0.05 * Math.sin(t * 2.3) - sway * 0.6);
     const link = (m, a, b) => { const d = b.clone().sub(a), len = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); };
-    link(R.rope, hand, V3(bx - 0.18, by - 0.38, bz));
+    link(R.rope, hand, V3(bx - 0.32, by - 0.38, bz));
     R.balloons.forEach(({ g, str, x, y, i }) => {
       const p = V3(bx + x + 0.04 * Math.sin(t * 2 + i * 1.7) - sway * 0.3, by + y - 0.3 + 0.05 * Math.sin(t * 2.6 + i) + tug, bz - 0.1 + 0.05 * (i % 3));
       g.position.copy(p); g.rotation.z = -x * 0.3 + 0.05 * Math.sin(t * 3 + i);

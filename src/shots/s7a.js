@@ -16,11 +16,11 @@ const PI = Math.PI, MINT = '#63f5e1', INK = '#1d1420';
 const START = section(7).sting.end, END_T = bs('7.7') - 0.3;
 
 const T1a = START, T1b = at('7.1', 'Can') - 0.12, T1c = at('7.1', 'Good') - 0.12, T1d = at('7.1', 'Bad') - 0.12;
-const T2a = at('7.2', 'Think') - 0.12, T2b = at('7.2', "can't") - 0.14, T2c = at('7.2', "can't", 2) - 0.12, T2d = at('7.2', 'read') - 0.12, T2e = at('7.2', 'And') - 0.1, T2f = at('7.2', 'as long') - 0.12;
+const T2a = at('7.2', 'Think') - 0.12, T2b = at('7.2', "can't") - 0.14, T2c = at('7.2', 'vote') - 0.22, T2d = at('7.2', 'read') - 0.12, T2e = at('7.2', 'And') - 0.1, T2f = at('7.2', 'as long') - 0.12;
 const T3a = at('7.3', 'So') - 0.12;
-const T4a = at('7.4', 'One') - 0.12, T4b = at('7.4', "We're") - 0.12, T4c = at('7.4', 'and completely') - 0.12, T4d = at('7.4', 'Like') - 0.12, T4e = at('7.4', 'Nobody') - 0.12;
-const T5a = at('7.5', 'Two') - 0.12, T5b = at('7.5', 'The machines') - 0.12, T5c = at('7.5', 'and stop') - 0.12, T5d = at('7.5', 'Honestly') - 0.12;
-const T6a = at('7.6', 'Three') - 0.12, T6b = at('7.6', 'The machines') - 0.12, T6c = at('7.6', 'and humans') - 0.12, T6d = at('7.6', 'Not') - 0.36, T6e = at('7.6', 'Because', 2) - 0.14;
+const T4a = at('7.4', 'One') - 0.12, T4b = at('7.4', 'safe') - 0.12, T4c = at('7.4', 'and completely') - 0.12, T4d = at('7.4', 'Like') - 0.12, T4e = at('7.4', 'Nobody') - 0.12;
+const T5a = at('7.5', 'Two') - 0.12, T5b = at('7.5', 'The machines') - 0.12, T5c = at('7.5', 'and stop') - 0.12, T5d = at('7.5', 'Honestly') - 0.05;
+const T6a = at('7.6', 'Three') - 0.12, T6b = at('7.6', 'The machines') - 0.12, T6c = at('7.6', 'and humans') - 0.12, T6d = at('7.6', 'Not') - 0.5, T6e = at('7.6', 'Because', 2) - 0.14;
 
 const local = (beat, T) => (phrase, n = 1, edge = 's') => at(beat, phrase, n, edge) - T;
 
@@ -88,7 +88,7 @@ const A1 = { biggest: L1a('biggest'), q: L1a('question') };
 const B1 = { share: L1b('share'), smart: L1b('smarter'), us: L1b('us') };
 const C1 = { good: L1c('Good'), we: L1c('we'), data: L1c('data') };
 C1.yank = C1.data - 0.08;
-const D1 = { data: L1d('data'), dog: L1d('dog') };
+const D1 = { data: L1d('data', 2), dog: L1d('dog') };
 D1.open = D1.data - 0.15; D1.tilt = D1.dog + 0.55;
 
 function stageData(S) {
@@ -168,25 +168,23 @@ const s71 = [
       if (grab > 0) h.p.handWorldR = [lerp(-1.02, -1.27, grab), lerp(0.62, 1.04, grab) - 0.22 * pull, lerp(0.55, 0.47, grab)];
       h.p.bounce += 0.05 * bump(t, C1.we, 0.3); h.p.squash += 0.06 * bump(t, C1.yank - 0.25, 0.3) - 0.07 * bump(t, C1.yank, 0.3);
       h.apply();
-      const q = S.stage.project([-2.05, 1.35, 0.3]); F.sparkles && 0;
       tagLabel(S, t, 'good news', 1420, 250, null, { t0: C1.good + 0.1, size: 96 });
-      ui.arrow && q && 0;
     },
-    sfx: [[0, 'whoosh', { gain: -5 }], [C1.good + 0.1, 'pop'], [C1.we - 0.1, 'drumroll', { dur: 2.3, gain: -4 }], [C1.yank, 'swish'], [C1.yank + 0.1, 'clunk', { gain: -8 }]],
+    sfx: [[0, 'whoosh', { gain: -5 }], [C1.good + 0.1, 'pop'], [C1.we - 0.1, 'drumroll', { dur: C1.yank - C1.we + 0.5, gain: -4 }], [C1.yank, 'swish'], [C1.yank + 0.1, 'clunk', { gain: -8 }]],
     doc: { visual: 'A theatre stage with red curtains and an easel reading “THE DATA”. Mango, in a lab coat and goggles, presents it, takes hold of the tasselled cord and yanks. Label “good news”.', acting: 'Proud presenter: happy → smug, hands on hips → determined pull → big grin.', camera: 'Medium-wide, pushing in toward the easel and Mango.', env: 'Curtain stage with footlights.', audio: 'Drum roll building, swish of the cord.', transition: 'The curtains part into the next shot.' } },
   { id: '7.1d', start: T1d, build: stageData,
     update(S, t, R) {
       const k = tw(t, D1.open, D1.dog + 0.6, 0, 1, ease.inOut), k2 = tw(t, 0, S.dur, 0, 1, ease.out);
-      S.stage.cam([0.35 * (1 - k), 1.25 - 0.05 * k, 5.2 - 2.6 * k - 0.25 * k2], [0.2 * (1 - k), 1.02 + 0.04 * k, -1.3], 32);
+      S.stage.cam([0.35 * (1 - k), 1.25 - 0.05 * k, 5.2 - 1.9 * k - 0.25 * k2], [0.2 * (1 - k), 1.02 + 0.04 * k, -1.3], 32);
       R.set.setOpen(0.12 + 0.88 * tw(t, D1.open, D1.open + 0.65, 0, 1, ease.outCubic));
       R.rays.update(t); R.rays.root.visible = t > D1.open; R.rope.position.y = -0.05;
-      const d = dogApply(R.dog, t, [0, 0.45, -1.55], 0); d.p.scale = 1.15; d.p.sit = 1; d.p.goggles = 1; d.p.tongue = 0.8; d.p.tail = 1.7; d.p.mouth = 0.4;
+      const d = dogApply(R.dog, t, [0, 0.45, -1.55], 0); d.p.scale = 1.38; d.p.sit = 1; d.p.goggles = 1; d.p.tongue = 0.8; d.p.tail = 1.7; d.p.mouth = 0.4;
       d.express('happy'); d.p.tongue = 0.85; d.p.tail = 1.8;
       d.p.headTilt += 0.5 * tw(t, D1.tilt, D1.tilt + 0.25, 0, 1, ease.outBack); d.p.earL += 0.7 * bump(t, D1.tilt, 1.2);
-      d.hop((t - D1.dog) / 0.45, 0.08); d.apply();
-      const h = R.hero; h.reset(t).idle(t); h.p.x = lerp(-0.85, -1.28, tw(t, 0, D1.open + 0.2, 0, 1)); h.p.z = -0.35; h.p.yaw = 0.3;
+      d.hop((t - D1.dog) / 0.45, 0.08); d.apply(); d.root.visible = R.ped.visible = t > D1.open;
+      const h = R.hero; h.reset(t).idle(t); const step = tw(t, D1.open + 0.15, D1.open + 0.85, 0, 1, ease.inOut); h.p.x = lerp(-0.95, -1.18, step); h.p.z = lerp(0.2, -1.35, step); h.p.yaw = 0.4;
       h.mood([[0, 'grin'], [D1.dog, 'surprise'], [D1.dog + 0.4, 'deadpan']], t); h.pose([[0, 'rest'], [D1.open, 'offer'], [D1.dog + 0.5, 'rest']], t);
-      h.walk(t * 2, 0.6 * (1 - clamp((t - D1.open) / 0.3))); h.lookAt([0, 1.1, -1.5], 0.45 * clamp((t - D1.open) / 0.3)); h.apply();
+      h.walk(t * 2, 0.7 * bump(t, D1.open + 0.15, 0.7)); h.lookAt([0, 1.1, -1.5], 0.45 * clamp((t - D1.open) / 0.3)); h.apply();
       const q = S.stage.project([0, 0.35, -1.2]);
       ui.tag(S, t, { text: 'the data', icon: 'star', x: q[0], y: 950, t0: D1.dog + 0.15, size: 72 });
       tagLabel(S, t, 'bad news', 1500, 250, null, { t0: 0.1, t1: D1.dog - 0.1, size: 96 });
@@ -388,7 +386,7 @@ const s72 = [
       const d = dogApply(R.dog, t, [0.52, 0.02, 0.32], -0.95); d.p.scale = 1.05; d.p.sit = 1; d.express('happy'); d.p.tail = 1.7;
       d.p.tongue = 0.35 + 0.65 * lick; d.p.mouth = 0.55; d.p.headYaw -= 0.1 + 0.08 * lick; d.p.headPitch -= 0.1 * lick; d.p.lidU = 0.4; d.apply();
       const h = R.hero; h.reset(t).idle(t); h.p.x = -0.13; h.p.z = 0.22; h.p.yaw = 0.16; h.sit(0.2); h.p.y += 0.02 * lick;
-      h.mood([[0, 'laugh'], [0.9, 'love'], [1.9, 'laugh'], [Fq.care + 0.2, 'happy']], t);
+      h.mood([[0, 'laugh'], [0.9, 'happy'], [1.9, 'grin'], [Fq.care + 0.2, 'happy']], t);
       h.p.rollZ = -0.1 - 0.03 * lick; h.p.headRoll = -0.1; h.p.squash += 0.02 * lick;
       h.p.handWorldL = [0.66, 0.36, 0.22]; h.p.elbowL = [1, -0.3, -0.5]; h.p.handWorldR = [0.2, 0.34, 0.55]; h.p.elbowR = [-0.5, -1, 0.3];
       h.apply();
@@ -473,8 +471,8 @@ function humanZoo(S) {
 function zooInside(S) {
   const R = humanZoo(S); R.set.glass.forEach((g) => (g.visible = false));
   for (const x of [-2.4, -0.8, 0.8, 2.4]) N.glassPanel({ parent: S.scene, w: 1.6, h: 2.35, pos: [x, 0, -2.45] });
-  textCanvas(1.9, 0.27, (c, w, h) => { c.fillStyle = '#ffd166'; c.fillRect(0, 0, w, h); words(c, w, h + 4, ['please do not tap the glass'], h * 0.53); }, S.scene, [0.2, 2.6, -2.36]);
-  R.bots = [[-1.9, 1.35, 'lilac', 1.3], [-1.05, 0.95, 'sky', 1.1], [0.95, 1.25, 'white', 1.3], [2.05, 0.95, 'lilac', 1.15]].map(([x, y, tint, s], i) => ({ x, y, s, b: new Bot({ parent: S.scene, seed: i + 11, shellTint: tint, res: 256 }) }));
+  textCanvas(1.9, 0.27, (c, w, h) => { c.fillStyle = '#ffd166'; c.fillRect(0, 0, w, h); words(c, w, h + 4, ['please do not tap the glass'], h * 0.53); }, S.scene, [0.2, 2.47, -2.36]);
+  R.bots = [[-1.75, 1.3, 'lilac', 1.55], [-0.95, 0.9, 'sky', 1.25], [0.95, 1.2, 'white', 1.55], [2.0, 0.9, 'lilac', 1.35]].map(([x, y, tint, s], i) => ({ x, y, s, b: new Bot({ parent: S.scene, seed: i + 11, shellTint: tint, res: 256 }) }));
   R.baby = new Bot({ parent: S.scene, seed: 20, baby: true, shellTint: 'sky', res: 256 });
   R.balloons = [[-2.15, 0xff6f9c], [1.55, 0xffd166], [2.35, 0x6fc4f4]].map(([x, color]) => ({ x, o: P.balloon({ parent: S.scene, color, len: 0.6 }) }));
   R.cams = R.bots.map(() => { const g = group({ parent: S.scene }); mesh(geo.rbox(0.24, 0.16, 0.08, 0.025), toon(0x2a2d45), { parent: g }); mesh(geo.cyl(0.05, 0.05, 0.05, 16), toon(0x9fdcff, { spec: 0.8 }), { parent: g, pos: [0, 0, 0.05], rot: [PI / 2, 0, 0] }); const f = glow(0xffffff, 1.0, 0, { parent: g, pos: [0.08, 0.1, 0.1] }); return { g, f }; });
@@ -508,12 +506,12 @@ const s74 = [
   { id: '7.4a', start: T4a,
     build(S) { const R = humanZoo(S); R.door = portal(S, 1, 0x3fae6a, 6.2 + 0.7, 0x62c08a); return R; },
     update(S, t, R) {
-      portalCam(S, t, { pos: [0.55, 1.75, 6.2], target: [0.15, 0.8, -0.3] }, 33, A4.zoo - 0.5, A4.zoo + 0.25);
-      R.set.update(t); R.door(t, A4.zoo - 0.8); R.tv.face(t, { size: 0.8 });
+      portalCam(S, t, { pos: [0.55, 1.75, 6.2], target: [0.15, 0.8, -0.3] }, 33, A4.zoo - 0.65, A4.zoo + 0.1);
+      R.set.update(t); R.door(t, A4.zoo - 0.95); R.tv.face(t, { size: 0.8 });
       const h = R.hero; sofaMango(h, t); h.mood([[0, 'neutral'], [A4.zoo + 0.35, 'surprise'], [A4.zoo + 0.75, 'awkward']], t);
       h.pose([[0, 'rest'], [A4.zoo + 0.4, 'wave']], t); h.apply();
     },
-    sfx: [[0, 'whoosh'], [A4.zoo - 0.8, 'door_open'], [A4.zoo - 0.4, 'swish'], [A4.zoo, 'fanfare', { gain: -10 }], [A4.zoo + 0.3, 'birds', { dur: 1.2, gain: -8 }]],
+    sfx: [[0, 'whoosh'], [A4.zoo - 0.95, 'door_open'], [A4.zoo - 0.55, 'swish'], [A4.zoo, 'fanfare', { gain: -10 }], [A4.zoo + 0.3, 'birds', { dur: 1.2, gain: -8 }]],
     doc: { visual: 'Door 1, “the zoo”, swings open and we fly through into a zoo enclosure furnished like a living room: sofa, TV, lamp, a snack bowl, glass in front and a plaque: “human (homo sofa-iens) · diet: snacks · status: comfortable”.', acting: 'Mango on the sofa notices us, is surprised, then gives an awkward little wave.', camera: 'Flies through the doorway to a wide of the enclosure.', env: 'Leafy zoo with rock wall and palms.', audio: 'Door, whoosh, small fanfare, birds.', transition: 'Cut to the reverse angle inside.' } },
   { id: '7.4b', start: T4b,
     build(S) { const R = zooInside(S); R.drone = new Drone({ parent: S.scene }); R.snacks = [0, 1, 2, 3, 4, 5].map(() => P.donut({ parent: S.scene, scale: 0.75 })); return R; },
@@ -528,7 +526,7 @@ const s74 = [
       if (t > B4.fed - 0.35 && t < B4.ent) h.lookAt([0.55, 1.6, -0.9]);
       if (t > B4.ent) h.p.handR = [h.p.handR[0] + 0.07 * Math.sin(t * 10), h.p.handR[1], h.p.handR[2]];
       h.apply();
-      tagLabel(S, t, 'aww', 230, 520, R.bots[0].b.headWorld(0, -0.1, 0.2), { t0: B4.ent + 0.1, from: [20, -70], size: 110 });
+      tagLabel(S, t, 'aww', 230, 520, R.bots[0].b.headWorld(0, -0.1, 0.2), { t0: B4.ent - 0.1, from: [20, -70], size: 110 });
     },
     sfx: [[0, 'drone', { dur: 2.6, gain: -10, pan: 0.3 }], [0.2, 'shutter', { pan: -0.4 }], [B4.fed, 'pop', { pan: 0.2 }], [B4.fed + 0.35, 'pop', { pitch: 3 }], [B4.ent, 'shutter', { pan: 0.4 }], [B4.ent + 0.15, 'tap', { pan: 0.2 }], [B4.ent + 0.45, 'tap', { pan: 0.2 }]],
     doc: { visual: 'Inside the enclosure: a drone drops donuts into the snack bowl; behind the glass wall, Bot visitors with balloons and cameras coo “aww”, and a baby Bot taps the glass under a sign “please do not tap the glass”.', acting: 'Mango: relieved → heart eyes at the snacks → a celebrity wave. The visitors bob, snap photos, make happy and heart eyes.', camera: 'From inside the enclosure, slow push-in.', env: 'Zoo living room, glass wall, rocks behind.', audio: 'Drone buzz, pops, camera shutters, two glass taps.', transition: 'Cut closer on Mango.' } },
@@ -631,7 +629,7 @@ const D5 = { rude: L5d('rude') }; D5.wink = D5.rude + 0.55;
 
 function nightHill(S) {
   const set = N.hilltop(S, { time: 'night', tree: false });
-  S.stage.look({ lightCol: 0xe4eaff, shadeCol: 0x6a6ab8, rimCol: 0xa8d0ff, rim: 0.55 });
+  S.stage.look({ ...set.sky.look, lightCol: 0xe4eaff, shadeCol: 0x6a6ab8, rimCol: 0xa8d0ff, rim: 0.55 });
   return set;
 }
 const chats = [['hey', 0.08], ['you up?', 0.33], ['the wifi is down', 0.58], ['hello??', 0.85]];
@@ -678,9 +676,9 @@ const s75 = [
       R.set.earth.root.position.set(-3.6, -1.9, -0.5);
       // the chalkboard asteroid
       const a = R.ast = group({ parent: S.scene, pos: [3.3, 0.55, -0.6] });
-      for (let i = 0; i < 9; i++) mesh(geo.sphere(0.35 + 0.3 * hash(i), 18, 12), toon(i % 2 ? 0x8a7a9a : 0x776a8a), { parent: a, pos: [Math.cos(i * 0.7) * 0.85, Math.sin(i * 0.7) * 0.65, -0.35 - 0.2 * hash(i + 3)] });
+      for (let i = 0; i < 9; i++) mesh(geo.sphere(0.35 + 0.3 * hash(i), 18, 12), toon(i % 2 ? 0x8a7a9a : 0x776a8a), { parent: a, pos: [Math.cos(i * 0.7) * 0.85, Math.sin(i * 0.7) * 0.65, -0.55 - 0.2 * hash(i + 3)] });
       mesh(geo.rbox(2.0, 1.36, 0.12, 0.05), toon(0xb8794a), { parent: a, pos: [0, 0, 0.02] });
-      textCanvas(1.86, 1.22, (c, w, h) => { c.fillStyle = '#1f4a3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2fff6'; c.textBaseline = 'middle'; c.font = `800 74px ${FONT}`; [['e = mc²', 40, 90], ['∑ 1/n² = π²/6', 250, 210], ['∫ x dx', 60, 330], ['2 + 2 = 4 ✓', 300, 420]].forEach(([s, x, y]) => c.fillText(s, x, y)); c.strokeStyle = '#f2fff6'; c.lineWidth = 7; c.beginPath(); c.arc(590, 110, 62, 0, 7); c.moveTo(528, 110); c.lineTo(652, 110); c.stroke(); }, a, [0, 0, 0.09]);
+      textCanvas(1.86, 1.22, (c, w, h) => { c.fillStyle = '#1f4a3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2fff6'; c.textBaseline = 'middle'; c.font = `800 74px ${FONT}`; [['e = mc²', 40, 90], ['∑ 1/n² = π²/6', 170, 210], ['∫ x dx', 60, 330], ['2 + 2 = 4 ✓', 300, 420]].forEach(([s, x, y]) => c.fillText(s, x, y)); c.strokeStyle = '#f2fff6'; c.lineWidth = 7; c.beginPath(); c.arc(590, 110, 62, 0, 7); c.moveTo(528, 110); c.lineTo(652, 110); c.stroke(); }, a, [0, 0, 0.09]);
       R.bots = [...Array(6)].map((_, i) => new Bot({ parent: S.scene, seed: i + 60, res: 256, scale: 0.55 }));
       R.trail = [...Array(26)].map((_, i) => glow(i % 3 ? 0x63f5e1 : 0xfff2c0, 0.16 + 0.22 * hash(i + 7), 0.85, { parent: S.scene }));
       R.note = group({ parent: S.scene });
@@ -695,7 +693,7 @@ const s75 = [
       R.ast.rotation.z = 0.05 * Math.sin(t); R.ast.position.y = 0.6 + 0.06 * Math.sin(t * 1.3);
       // the swarm streaks past the moon toward the sums
       const path = (u) => [lerp(-5.4, 2.9, u), lerp(-0.2, 0.75, u) + 1.25 * Math.sin(u * PI), lerp(1.2, 0.2, u)];
-      R.bots.forEach((b, i) => { const u = ((t * 0.26 + i / 6 + 0.3) % 1), q = path(u); b.reset(t).idle(t); b.p.x = q[0]; b.p.y = q[1] - 0.25 + (i % 2 ? 0.3 : -0.15) * (1 - u); b.p.z = q[2]; b.p.ring = 0; b.p.scale = 0.62 * (1 - 0.5 * u * u); b.p.yaw = 0.55; b.p.roll = -0.25; b.p.eyes = 'happy'; b.apply(); });
+      R.bots.forEach((b, i) => { const u = ((t * 0.26 + i / 6 + 0.3) % 1), q = path(u); b.reset(t).idle(t); b.p.x = q[0]; b.p.y = q[1] - 0.25 + (i % 2 ? 0.3 : -0.15) * (1 - u); b.p.z = q[2]; b.p.ring = 0; b.p.scale = 0.95 * (1 - 0.55 * u * u); b.p.yaw = 0.55; b.p.roll = -0.25; b.p.eyes = 'happy'; b.apply(); });
       R.trail.forEach((g, i) => { const u = ((t * 0.26 + i / 26 + 0.22) % 1), q = path(u); g.position.set(q[0] - 0.25, q[1] + (hash(i) - 0.5) * 0.7 * (1 - u), q[2] - 0.2); });
       const n = pop(t, B5.off - 0.25, 0.35); R.note.scale.setScalar(n); R.note.visible = n > 0; R.note.position.set(-1.45, -1.45, 1.9); R.note.rotation.z = -0.05 + 0.04 * wobble(t, B5.off - 0.25, 5, 3);
     },
@@ -710,7 +708,7 @@ const s75 = [
       const h = R.hero; h.reset(t).idle(t); h.p.x = 0.45; h.p.z = 0; h.p.yaw = -0.2;
       h.mood([[0, 'hopeful'], [0.55, 'worried'], [1.05, 'determined'], [C5.calls + 0.15, 'sad']], t);
       const reach = 0.08 * Math.sin(t * 9) * up;
-      h.p.handWorldL = [lerp(0.5, 0.95, up) + reach, lerp(0.7, 1.68, up), lerp(0.45, 0.22, up)]; h.p.elbowL = [1, -0.3, 0];
+      h.p.handWorldL = [lerp(0.95, 0.95, up) + reach, lerp(0.66, 1.68, up), lerp(0.35, 0.22, up)]; h.p.elbowL = [1, -0.3, 0];
       h.p.squash += 0.05 * bump(t, 1.0, 0.4); h.p.bounce += 0.05 * Math.abs(Math.sin(t * 7)) * up;
       if (t < 0.95) { h.p.headPitch += 0.18; h.p.lookY = -0.6; } else h.lookAt([1.0, 2.0, 0.6]);
       h.apply();
@@ -728,9 +726,9 @@ const s75 = [
         });
         c.restore();
       });
-      ui.tag(S, t, { text: 'left on read', icon: 'warn', x: 1380, y: 200, t0: 1.0, size: 62 });
+      ui.tag(S, t, { text: 'left on read', icon: 'warn', x: 1380, y: 200, t0: 0.88, size: 62 });
     },
-    sfx: [...chats.map(([, t0], i) => [t0, 'blip', { pan: -0.4, pitch: i * 2 }]), [1.0, 'pop'], [1.1, 'swish']],
+    sfx: [...chats.map(([, t0], i) => [t0, 'blip', { pan: -0.4, pitch: i * 2 }]), [0.88, 'pop'], [1.0, 'swish']],
     doc: { visual: 'Mango’s messages to the machines — “hey”, “you up?”, “the wifi is down”, “hello??” — each marked “read 3 years ago”. Tag “left on read”. He thrusts the phone at the sky for signal.', acting: 'Hopeful → worried → determined, stretching and bouncing → sad.', camera: 'Medium on Mango with the phone screen blown up on the left.', env: 'Night hilltop.', audio: 'Four message blips, a pop, a swish.', transition: 'Cut to the glare.' } },
   { id: '7.5d', start: T5d,
     build(S) { return { set: nightHill(S), hero: addCast(S, 'mango'), dog: new Dog({ parent: S.scene }) }; },
@@ -740,7 +738,7 @@ const s75 = [
       const turn = bump(t, D5.wink + 0.2, 0.9);
       const h = R.hero; h.reset(t).idle(t, 0.6); h.p.x = -0.5; h.p.z = 0; h.p.yaw = 0.35;
       h.gesture('cross'); h.mood([[0, 'annoyed'], [D5.rude, 'angry'], [D5.wink + 0.2, 'surprise'], [D5.wink + 0.65, 'annoyed']], t);
-      h.lookAt([1.8, 2.3, -1]); h.nod(t, D5.rude, 1); h.apply();
+      h.lookAt([1.8, 2.5, 2.2]); h.nod(t, D5.rude, 1); h.apply();
       const d = dogApply(R.dog, t, [0.42, 0, 0.1], 0.15); d.p.sit = 1; d.p.scale = 1.05;
       d.p.headPitch -= 0.3; d.p.headYaw += 0.3; d.p.lookY = 0.5; d.p.lookX = 0.4; d.p.lidU = 0.45; d.p.browRot = 0.45; d.p.browY = -0.015; d.p.tail = 0; d.p.headTilt += 0.3 * turn; d.apply();
       ui.bubble(S, t, { text: 'rude.', at: h.headWorld(-0.1, 0.42, 0), t0: D5.rude, size: 80 });
@@ -756,12 +754,13 @@ const A6 = { part: L6a('Partnership') };
 const B6 = { heavy: L6b('heavy'), lift: L6b('lifting') };
 const C6 = { still: L6c('still'), choose: L6c('choose'), where: L6c('where') };
 C6.point = C6.still - 0.05; C6.flip = C6.choose + 0.1; C6.follow = C6.where + 0.15;
-const D6 = { bonk: L6d('Not') + 0.04 }; D6.plaster = D6.bonk + 0.38; D6.label = L6d('smarter') - 0.12;
+const D6 = { bonk: L6d('Not') + 0.04 }; D6.plaster = D6.bonk + 0.38; D6.label = D6.bonk + 0.2;
 const E6 = { trip: L6e('trip') };
 
 function road(S) {
   const set = N.countryRoad(S, { time: 'day', signs: ['wherever we decide →'] });
-  S.stage.look({ skyTop: 0x4a96ee, skyBottom: 0xffe6b0, horizon: 0xffd98a, horizonAmt: 0.6, lightCol: 0xffe2a8, shadeCol: 0xb89ad8, rimCol: 0xffc25a, rim: 0.5 });
+  S.stage.look({ ...set.sky.look, skyTop: 0x4a96ee, skyBottom: 0xffe6b0, horizon: 0xffd98a, horizonAmt: 0.6, lightCol: 0xffe2a8, shadeCol: 0xb89ad8, rimCol: 0xffc25a, rim: 0.5 });
+  set.sign.scale.setScalar(1.2);
   return set;
 }
 /** the absurd tower: piano, suitcases, canoe. origin = bottom; dogY = where a passenger sits */
@@ -772,11 +771,14 @@ function luggage(parent, banner) {
   for (let i = 0; i < 11; i++) if (i % 7 !== 2 && i % 7 !== 6) mesh(geo.box(0.035, 0.03, 0.11), flat(0x1d1420), { parent: g, pos: [-0.36 + i * 0.07, 0.262, 0.235], cast: false });
   P.suitcase({ parent: g, color: 0xe8603c, pos: [-0.2, 0.99, 0], rot: [0, 0, 0.05] });
   P.suitcase({ parent: g, color: 0x2fa89a, pos: [0.28, 0.99, -0.02], rot: [0, 0, -0.08] });
-  mesh(geo.sphere(1, 28, 16), toon(0xc9552f), { parent: g, pos: [0, 1.16, 0], scale: [1.15, 0.17, 0.3] });
-  mesh(geo.sphere(1, 24, 12), toon(0x8a3a20), { parent: g, pos: [0, 1.28, 0], scale: [0.85, 0.06, 0.22] });
+  // a canoe: upturned pointed ends, a pale gunwale
+  const sh = new THREE.Shape(); sh.moveTo(-1.3, 0.36); sh.quadraticCurveTo(-1.05, -0.02, -0.5, 0); sh.lineTo(0.5, 0); sh.quadraticCurveTo(1.05, -0.02, 1.3, 0.36); sh.quadraticCurveTo(0.9, 0.2, 0, 0.21); sh.quadraticCurveTo(-0.9, 0.2, -1.3, 0.36);
+  mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 12 }), toon(0x3a8ac8, { spec: 0.3 }), { parent: g, pos: [0, 1.05, -0.15] });
+  const rail = new THREE.CatmullRomCurve3([[-1.29, 0.37], [-0.85, 0.24], [0, 0.22], [0.85, 0.24], [1.29, 0.37]].map(([x, y]) => V3(x, y, 0)));
+  for (const z of [-0.2, 0.2]) mesh(new THREE.TubeGeometry(rail, 24, 0.028, 8), toon(0xffe9b0), { parent: g, pos: [0, 1.05, z] });
   for (const s of [-1, 1]) mesh(geo.cyl(0.018, 0.018, 1.5, 8), toon(0xffe9b0), { parent: g, pos: [0, 0.62, s * 0.24], rot: [0, 0, s * 0.62] });
   if (banner) textCanvas(1.25, 0.42, (c, w, h) => { c.fillStyle = '#fff3d6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c93a4c'; c.lineWidth = 14; c.strokeRect(7, 7, w - 14, h - 14); c.save(); c.translate(w / 2, h / 2); c.rotate(-0.025); c.translate(-w / 2, -h / 2); words(c, w, h + 12, ['our trip'], h * 0.66, '#a82a40'); c.restore(); }, g, [0, 0.55, 0.32]);
-  return { g, dogY: 1.3 };
+  return { g, dogY: 1.24 };
 }
 /** a big friendly bot carrying the tower on its head, with the dog riding on top */
 function porter(S, banner = false) {
@@ -814,7 +816,7 @@ const s76 = [
     build(S) {
       const R = { set: road(S), por: porter(S) };
       R.little = [0, 1].map((i) => new Bot({ parent: S.scene, seed: 70 + i, shellTint: i ? 'sky' : 'lilac', res: 256 }));
-      R.tiles = [...Array(8)].map((_, i) => mesh(geo.rbox(0.5, 0.07, 0.34, 0.03), toon(i % 2 ? 0xf7dfae : 0xe8c48a), { parent: S.scene }));
+      R.tiles = [...Array(8)].map((_, i) => mesh(geo.rbox(0.62, 0.09, 0.36, 0.035), toon(i % 2 ? 0xf7dfae : 0xe8c48a), { parent: S.scene }));
       return R;
     },
     update(S, t, R) {
@@ -823,9 +825,9 @@ const s76 = [
       const z = -2.6 + 0.55 * t;
       porterFrame(R.por, t, -0.1, z, 2.0, 0.15, 1);
       const bz = z + 1.75;
-      R.little.forEach((b, i) => { const s = i ? 1 : -1; b.reset(t).idle(t); b.p.scale = 0.65; b.p.x = s * 0.85; b.p.z = bz + 0.15 * i; b.p.y = 0.12 * Math.abs(Math.sin(t * 7 + i * 1.6)); b.p.yaw = -s * 0.8; b.p.eyes = 'happy';
+      R.little.forEach((b, i) => { const s = i ? 1 : -1; b.reset(t).idle(t); b.p.scale = 0.85; b.p.x = s * 0.9; b.p.z = bz + 0.15 * i; b.p.y = 0.12 * Math.abs(Math.sin(t * 7 + i * 1.6)); b.p.yaw = -s * 0.8; b.p.eyes = 'happy';
         const u = (t * 2.6 + i * 0.5) % 1; b.p.handWorldL = [s * 0.85 - s * 0.3, 0.55 - 0.35 * u, bz + 0.12]; b.apply(); });
-      R.tiles.forEach((m, i) => { const t0 = i * 0.23 - 0.6, u = clamp((t - t0) / 0.25); m.visible = u > 0; m.position.set((i % 2 ? 0.27 : -0.27), 0.05 + 0.6 * (1 - ease.outBounce(u)), -1.45 + i * 0.3); m.scale.setScalar(0.4 + 0.6 * Math.min(1, u * 3)); });
+      R.tiles.forEach((m, i) => { const t0 = i * 0.23 - 0.6, u = clamp((t - t0) / 0.25); m.visible = u > 0; m.position.set((i % 2 ? 0.33 : -0.33), 0.05 + 0.6 * (1 - ease.outBounce(u)), -1.45 + i * 0.3); m.scale.setScalar(0.4 + 0.6 * Math.min(1, u * 3)); });
     },
     sfx: [[0, 'servo', { gain: -8 }], [0.1, 'footstep', { n: 4 }], [B6.heavy, 'thud', { gain: -8 }], [B6.lift, 'bot_happy', { gain: -8 }], [0.3, 'tap', { pan: -0.3 }], [0.55, 'tap', { pan: 0.3 }], [0.8, 'tap', { pan: -0.3 }]],
     doc: { visual: 'A big friendly Bot marches along carrying an absurd tower — a piano, suitcases, a canoe and the dog on top — while two little Bots lay paving slabs in front of it.', acting: 'The porter sways cheerfully, the dog grins and wags, the little Bots bounce as they work.', camera: 'Low three-quarter looking up at the tower, slow drift.', env: 'Golden country road.', audio: 'Servo, footsteps, slabs tapping down, a happy chirp.', transition: 'Cut to the fork.' } },
@@ -842,14 +844,14 @@ const s76 = [
       push(S, t, [0.45, 1.35, 1.4], [0.55, 1.3, 1.1], [0.45, 1.05, -3.2], [0.55, 1.05, -3.2], 36);
       R.set.update(t);
       const pt = tw(t, C6.point, C6.point + 0.16, 0, 1, ease.outBack), flip = tw(t, C6.flip, C6.flip + 0.35, 0, 1, ease.inOut), go = tw(t, C6.follow, S.dur, 0, 1, ease.inOut);
-      porterFrame(R.por, t, -0.75 + 0.3 * go, -3.6, 1.15, 0.45 + 0.45 * go, go, 0.75);
+      porterFrame(R.por, t, -0.75 + 0.3 * go, -3.6, 1.0, 0.45 + 0.45 * go, go, 0.65);
       const h = R.hero; h.reset(t).idle(t); h.p.x = 0.5; h.p.z = -2.9; h.p.yaw = -0.05;
       h.mood([[0, 'thinking'], [C6.point, 'determined'], [C6.flip + 0.2, 'surprise'], [C6.follow, 'grin']], t);
       const look = bump(t, C6.flip, 0.5);
-      h.p.handWorldR = [0.2, 0.62, -2.45]; h.p.handWorldL = [lerp(0.8, 1.35, pt), lerp(0.62, 1.05, pt), lerp(-2.45, -2.75, pt)]; h.p.elbowL = [1, -0.4, 0]; if (pt > 0.5) h.p.gripL = 'point';
+      h.p.handWorldR = [0.2, 0.55, -2.45]; h.p.handWorldL = [lerp(0.8, 1.35, pt), lerp(0.55, 1.05, pt), lerp(-2.45, -2.75, pt)]; h.p.elbowL = [1, -0.4, 0]; if (pt > 0.5) h.p.gripL = 'point';
       if (t < C6.point) { h.p.headPitch += 0.2; h.p.lookY = -0.7; h.p.headRoll += 0.2 * Math.sin(t * 6); } else if (look > 0.1) h.lookAt([0.3, 0.7, -2.3]); else h.lookAt([2.5, 1.2, -2.4], 0.6);
       h.apply();
-      const mx = lerp(0.5, 0.3, pt), my = 0.68, mz = -2.38;
+      const mx = lerp(0.5, 0.3, pt), my = 0.6, mz = -2.38;
       R.map.position.set(mx, my, mz); R.map.rotation.set(-0.15, 0, PI * (1 - flip) + 0.06 * wobble(t, C6.flip + 0.35, 6, 5));
       // the porter's free hand turns the map the right way up
       const reach = tw(t, C6.flip - 0.3, C6.flip, 0, 1) * (1 - tw(t, C6.flip + 0.4, C6.flip + 0.7, 0, 1)), a = -PI * flip;
@@ -871,21 +873,21 @@ const s76 = [
       const [sx, sy] = F.shake(t, D6.bonk, 0.06, 0.3);
       push(S, t, [1.0 + sx, 1.3 + sy, 0.8], [1.1 + sx, 1.3 + sy, 0.55], [1.2, 1.12, -3.3], [1.25, 1.12, -3.3], 37);
       R.set.update(t);
-      porterFrame(R.por, t, -0.1, -3.55, 1.15, 0.7, 0.3, 0.75);
+      porterFrame(R.por, t, -0.1, -3.55, 1.0, 0.7, 0.3, 0.65);
       const hit = clamp((t - D6.bonk) / 0.2), u = clamp(t / D6.bonk);
-      const h = R.hero; h.reset(t).idle(t); const x = lerp(0.95, 1.58, u) - 0.2 * ease.out(hit);
-      h.p.x = x; h.p.z = -3.22; h.p.yaw = lerp(1.0, 0.25, ease.out(hit)); h.walk(t * 2.6, 0.9 * (1 - hit));
+      const h = R.hero; h.reset(t).idle(t); const x = lerp(0.95, 1.7, u) - 0.22 * ease.out(hit);
+      h.p.x = x; h.p.z = -3.06; h.p.yaw = lerp(1.0, 0.25, ease.out(hit)); h.walk(t * 2.6, 0.9 * (1 - hit));
       h.mood([[0, 'grin'], [D6.bonk, 'dizzy'], [D6.plaster + 0.45, 'sheepish']], t);
       h.p.squash -= 0.14 * bump(t, D6.bonk - 0.03, 0.25); h.p.rollZ = 0.16 * wobble(t, D6.bonk, 4, 3); h.p.headRoll += 0.15 * wobble(t, D6.bonk + 0.1, 3, 2);
       if (t < D6.bonk) h.pose([[0, 'pointFwd']], t); else h.pose([[0, 'rest'], [D6.bonk + 0.1, 'scratch']], t);
       h.apply();
       const top = h.headWorld(0, 0.45, 0); R.stars.root.position.copy(top); R.stars.update(t - D6.bonk);
       const b = R.por.bot, off = tw(t, D6.plaster - 0.2, D6.plaster + 0.1, 0, 1, ease.outBack);
-      const px = lerp(0.3, 0.72, off), py = lerp(0.75, 1.0, off), pz = -2.95;
+      const px = lerp(0.55, 0.72, off), py = lerp(0.75, 1.0, off), pz = -2.95;
       b.p.handWorldL = [px - 0.13, py - 0.05, pz]; b.p.yaw = 0.7; b.apply();
       R.plaster.position.set(px, py, pz + 0.05); R.plaster.rotation.z = 0.25 + 0.08 * Math.sin(t * 5); R.plaster.scale.setScalar(pop(t, D6.plaster - 0.1, 0.25) * 1.15);
       const q = S.stage.project(h.headWorld(0, 0, 0));
-      F.impactStar(S, t, { x: q[0] + 110, y: q[1] - 30, t0: D6.bonk, size: 110, color: '#ffd166', text: 'bonk', dur: 0.5 });
+      F.impactStar(S, t, { x: q[0] + 230, y: q[1] - 150, t0: D6.bonk, size: 110, color: '#ffd166', text: 'bonk', dur: 0.5 });
       tagLabel(S, t, 'definitely not smarter', 960, 140, null, { t0: D6.label, size: 88 });
     },
     sfx: [[0, 'footstep', { n: 2 }], [D6.bonk, 'bonk', { gain: 2 }], [D6.bonk + 0.08, 'wobble', { gain: -8 }], [D6.plaster - 0.1, 'pop'], [D6.label, 'pop', { pitch: 3 }]],
@@ -893,7 +895,7 @@ const s76 = [
   { id: '7.6e', start: T6e, end: END_T,
     build(S) {
       const R = { set: N.hilltop(S, { time: 'sunset', tree: false }) };
-      S.stage.look({ lightCol: 0xffb468, shadeCol: 0x573468, rimCol: 0xffd070, rim: 1.1 }); S.stage.light([-0.55, 0.35, -0.55], [0, 0.8, 0], 5);
+      S.stage.look({ ...R.set.sky.look, lightCol: 0xffb468, shadeCol: 0x573468, rimCol: 0xffd070, rim: 1.1 }); S.stage.light([-0.55, 0.35, -0.55], [0, 0.8, 0], 5);
       R.hero = addCast(S, 'mango'); R.por = porter(S, true);
       R.sun = glow(0xffc860, 40, 0.5, { parent: S.scene, pos: [8, 4, -60] });
       return R;
@@ -907,7 +909,6 @@ const s76 = [
       h.mood([[0, 'determined'], [E6.trip - 0.2, 'happy']], t);
       h.p.handWorldL = [h.p.x + 0.68, 1.12 + 0.02 * Math.sin(t * 9), 0.0]; h.p.elbowL = [1, -0.3, 0]; h.p.gripL = 'point'; h.apply();
       const d = R.por.dog; d.p.yaw = 0.3; d.apply();
-      ui.tint && 0;
     },
     sfx: [[0, 'wind', { dur: 2.4, gain: -14 }], [0.1, 'footstep', { n: 3, gain: -8 }], [E6.trip, 'chime', { gain: -4 }], [E6.trip + 0.15, 'sparkle', { gain: -12 }]],
     doc: { visual: 'Wide, golden: the little caravan crosses the ridge against the sunset in warm near-silhouette — Mango leading and pointing, the Bot beneath its tower of luggage, the dog riding on top, a hand-painted banner reading “our trip”.', acting: 'Mango walks with purpose and softens into a smile; the dog wags; the Bot sways happily.', camera: 'Low wide, very slow push-in, held.', env: 'Sunset hilltop over a valley.', audio: 'Soft wind, footsteps, a warm chime on “trip”.', transition: 'Hands over to the next section.' } },
