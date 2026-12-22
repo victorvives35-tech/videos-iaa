@@ -1,0 +1,29 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si en Lisboa te haces un selfi en una calle estrecha y justo pasa el tranvía veintiocho, lo más probable es que te mueras, porque entre el tranvía y la pared quedan... unos centímetros.",
+  "t0": 0.05,
+  "t1": 9.363,
+  "w0": 0,
+  "w1": 33
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Pero el selfi... ha quedado perfecto.",
+  "t0": 9.783,
+  "t1": 12.395,
+  "w0": 34,
+  "w1": 39
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 12.615,
+  "t1": 14.284,
+  "w0": 40,
+  "w1": 44
+ }
+]

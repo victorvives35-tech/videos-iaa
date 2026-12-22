@@ -1,0 +1,37 @@
+[
+ {
+  "v": "marcos",
+  "text": "Tu padre abre un mueble sueco y tira las instrucciones.",
+  "at": 0.05
+ },
+ {
+  "v": "roger",
+  "text": "[confident] ¡Esto lo monto yo en cinco minutos!",
+  "gap": 0.12
+ },
+ {
+  "v": "marcos",
+  "text": "Las instrucciones no tienen ni una palabra: solo dibujos.",
+  "gap": 0.12
+ },
+ {
+  "v": "marcos",
+  "text": "Seis horas después, la estantería ya es una escalera, un armario... y una lancha.",
+  "gap": 0.15
+ },
+ {
+  "v": "marcos",
+  "text": "Tu madre coge los dibujos... y la monta en cuatro minutos.",
+  "gap": 0.15
+ },
+ {
+  "v": "marcos",
+  "text": "Y a tu padre le sobran tres tornillos... del sofá.",
+  "gap": 0.15
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "gap": 0.42
+ }
+]

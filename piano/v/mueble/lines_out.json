@@ -1,0 +1,65 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Tu padre abre un mueble sueco y tira las instrucciones.",
+  "t0": 0.05,
+  "t1": 3.002,
+  "w0": 0,
+  "w1": 9
+ },
+ {
+  "i": 1,
+  "v": "roger",
+  "text": "[confident] ¡Esto lo monto yo en cinco minutos!",
+  "t0": 3.122,
+  "t1": 5.556,
+  "w0": 10,
+  "w1": 16
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Las instrucciones no tienen ni una palabra: solo dibujos.",
+  "t0": 5.676,
+  "t1": 8.967,
+  "w0": 17,
+  "w1": 25
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Seis horas después, la estantería ya es una escalera, un armario... y una lancha.",
+  "t0": 9.117,
+  "t1": 13.715,
+  "w0": 26,
+  "w1": 39
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "Tu madre coge los dibujos... y la monta en cuatro minutos.",
+  "t0": 13.865,
+  "t1": 17.209,
+  "w0": 40,
+  "w1": 50
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Y a tu padre le sobran tres tornillos... del sofá.",
+  "t0": 17.359,
+  "t1": 20.363,
+  "w0": 51,
+  "w1": 60
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 20.783,
+  "t1": 22.533,
+  "w0": 61,
+  "w1": 65
+ }
+]

@@ -1,0 +1,515 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #155 «MUEBLE» — family (G) with a Lo Que Pasa direct-narration opening. Narrator «marcos»; dad's boast by «roger».
+// Hook: dad rips the flat-pack box open (flaps and foam peanuts flying in frame 0), then flicks the instruction booklet into the bin in slow motion.
+// Data (verified): IKEA assembly instructions have no words, only drawings (IKEA customer service); IKEA estimates one BILLY bookcase is sold every 5 s.
+// Story: «Esto lo monto yo en cinco minutos» → 6 hours later the bookcase is a staircase + a wardrobe + a boat with an outboard motor →
+// mum fishes the booklet out of the bin and builds it in 4:00 → dad proudly shows 3 leftover screws… of the SOFA → the sofa collapses under the kid.
+// One living room (burgundy flowers), lit for day until the clock spins 6 hours, then warm evening.
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {ease, prog, spring, wob, camPath, cuts} from '/lib/flow.js';
+import {loadPerson} from '/lib/people.js';
+import {talkAmt} from '/lib/face.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+camera.far = 200; camera.near = 0.02; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene); const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); if (parent) parent.add(g); return g; };
+const eio = x => ease.inOutCubic(clamp(x)), eo = x => ease.outCubic(clamp(x));
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.g = c.getContext('2d'); if (fn) fn(t.g, w, h); return t; }
+function tube(a, b, r, mat, parent, seg = 8) { const A = a.isVector3 ? a : v3(...a), B = b.isVector3 ? b : v3(...b), d = B.clone().sub(A), L = Math.max(1e-4, d.length()); const m = mesh(new THREE.CylinderGeometry(r, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.03) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 18) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 30) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function plane(w, h, mat, x, y, z, parent, ry = 0, rx = 0) { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent, false); m.rotation.set(rx, ry, 0); return m; }
+const texMat = (tex, o = {}) => new THREE.MeshStandardMaterial({map: tex, roughness: 1, ...o});
+
+// ============================================================ TIMING (every cut on a word onset) ============================================================
+const cut = i => ws(i) - 0.03;
+const B0 = cut(7), C0 = cut(10), D0 = cut(17), D2 = cut(24), E0 = cut(26), F0 = cut(29), G0 = cut(37), H0 = cut(40), I0 = cut(45), J0 = cut(51), K1 = cut(59), K2 = cut(61);
+const RIP = 0.0;                                  // the flaps were ripped open just before frame 0 (we join it mid-burst)
+const GRAB = 0.62, LIFT = 1.05;                   // dad fishes the booklet out of the box and lifts it to his smirk
+const LAND = we(9) - 0.08;                        // the booklet drops into the bin on «instrucciones»
+const FLIP1 = ws(19) - 0.05, FLIP2 = ws(22) - 0.05; // pages flip on «no» and «una»
+const SPIN0 = E0 + 0.12, SPIN1 = ws(28) + 0.25;   // the clock spins six hours
+const STEPS = ws(34) - 0.04, DOOR = ws(36) - 0.04; // «escalera», «armario»
+const YANK = ws(39) - 0.06;                       // «lancha»: the motor starts
+const BUILD0 = I0 + 0.08, DONE = we(50) - 0.12;   // mum's 4-minute timelapse
+const SHOW = ws(56) - 0.1;                        // dad opens his palm: three screws
+const CRASH = ws(60) + 0.06;                      // «sofá»: the sofa gives way
+const TOSS = we(65) - 0.55;                       // loop gag: dad flicks the screws over his shoulder, like the booklet
+const END = +(we(65) + 1.0).toFixed(2);
+const CUTS = [B0, C0, D0, D2, E0, F0, G0, H0, I0, J0, K1, K2];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['Tu', 0], ['padre', 1, 1, Y], ['abre', 2]], [['un', 3], ['mueble', 4, 4, O], ['sueco', 5, 5, C]], [['y', 6], ['tira', 7, 7, P]], [['las', 8], ['instrucciones.', 9, 9, P]],
+  [['«¡Esto', 10], ['lo', 11], ['monto', 12, 12, Y], ['yo', 13]], [['en', 14], ['cinco', 15, 15, G], ['minutos!»', 16, 16, G]],
+  [['Las', 17], ['instrucciones', 18, 18, C]], [['no', 19], ['tienen', 20], ['ni', 21]], [['una', 22], ['palabra:', 23, 23, P]], [['solo', 24], ['dibujos.', 25, 25, Y]],
+  [['Seis', 26, 26, Y], ['horas', 27, 27, Y], ['después,', 28]], [['la', 29], ['estantería', 30, 30, O]], [['ya', 31], ['es', 32], ['una', 33], ['escalera,', 34, 34, C]], [['un', 35], ['armario…', 36, 36, P]], [['y', 37], ['una', 38], ['lancha.', 39, 39, G]],
+  [['Tu', 40], ['madre', 41, 41, P], ['coge', 42]], [['los', 43], ['dibujos…', 44, 44, Y]], [['y', 45], ['la', 46], ['monta', 47]], [['en', 48], ['cuatro', 49, 49, G], ['minutos.', 50, 50, G]],
+  [['Y', 51], ['a', 52], ['tu', 53], ['padre', 54, 54, Y]], [['le', 55], ['sobran', 56, 56, O]], [['tres', 57, 57, Y], ['tornillos…', 58, 58, Y]], [['del', 59], ['sofá.', 60, 60, P]],
+  [['Sígueme', 61], ['para', 62], ['más', 63]], [['datos', 64, 64, Y], ['raros.', 65, 65, Y]],
+], ws);
+
+// ============================================================ LIGHT ============================================================
+const BG = new THREE.Color('#2a1030');
+function light(mode) { scene.background = BG; const S2 = (hc, gc, hi, sc, si, rc, ri) => { hemi.color.set(hc); hemi.groundColor.set(gc); hemi.intensity = hi; sun.color.set(sc); sun.intensity = si; if (rim) { rim.color.set(rc); rim.intensity = ri; } };
+  if (mode === 'eve') S2('#ffeadb', '#7a4a5a', 1.14, '#ffc796', 2.4, '#c9b8ff', 0.95);
+  else S2('#f6f2ff', '#8a5a6a', 1.18, '#ffecd0', 2.6, '#bfd4ff', 0.95); }
+
+// ============================================================ MATERIALS ============================================================
+// birch flat-pack board: pale wood with a soft grain and a few pre-drilled holes
+const BIRCHT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#efc995'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 46; i++) { c.strokeStyle = `rgba(${170 + rnd(i) * 40 | 0},${110 + rnd(i + 3) * 30 | 0},60,${0.1 + rnd(i + 5) * 0.12})`; c.lineWidth = 1 + rnd(i + 7) * 2.5; const y = rnd(i + 9) * h;
+    c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 32) c.lineTo(x, y + Math.sin(x * 0.03 + i) * 4); c.stroke(); }
+  c.fillStyle = 'rgba(120,70,30,.55)'; [[40, 40], [216, 40], [40, 216], [216, 216], [128, 30]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }); });
+BIRCHT.wrapS = BIRCHT.wrapT = THREE.RepeatWrapping; BIRCHT.repeat.set(1.6, 1.6);
+const BIRCH = texMat(BIRCHT), BIRCH2 = texMat(BIRCHT, {color: '#f6dcb4'}), EDGE = M('#fff1dc'), HOLLOW = M('#4a2a1c'), STEEL = M('#d9dee8'), STEELD = M('#7f8798');
+const CARD = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#c98f55'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(120,70,30,.16)'; c.lineWidth = 3; for (let x = 0; x < w; x += 9) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } });
+CARD.wrapS = CARD.wrapT = THREE.RepeatWrapping; const CARDM = texMat(CARD), CARDIN = M('#b67d47');
+
+// ============================================================ ROOM (burgundy living room) ============================================================
+const TH = K.theme('burgundy');
+const RW = 7, RD = 5.5, RH = 2.9, BZ = -RD / 2;
+const ROOM = grp();
+ROOM.add(K.room({w: RW, d: RD, h: RH, wall: TH.wall, wallTile: TH.wallTile, floor: TH.floor, floorTile: TH.floorTile, dado: '#6b3f26', dadoH: 0.9, ceiling: '#e7a3b8'}));
+const WIN_DAY = K.win({w: 1.2, h: 1.4, view: 'day', curtain: TH.curtain}); WIN_DAY.position.set(RW / 2 - 0.01, 1.62, -1.35); WIN_DAY.rotation.y = -Math.PI / 2; ROOM.add(WIN_DAY);
+const WIN_EVE = K.win({w: 1.2, h: 1.4, view: 'sunset', curtain: TH.curtain}); WIN_EVE.position.copy(WIN_DAY.position); WIN_EVE.rotation.y = -Math.PI / 2; ROOM.add(WIN_EVE);
+const CLOCK = K.clock({r: 0.27, rim: '#ffc928'}); CLOCK.position.set(0.72, 2.22, BZ + 0.01); ROOM.add(CLOCK);
+{ const add = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; ROOM.add(o); return o; };
+  add(K.picture({w: 0.62, h: 0.5, art: 'hills', frame: '#ffc928'}), RW / 2 - 0.01, 1.78, 0.45, -Math.PI / 2);
+  add(K.picture({w: 0.45, h: 0.58, art: 'portrait', frame: '#2fb3a8', seed: 3}), RW / 2 - 0.01, 1.7, 1.35, -Math.PI / 2);
+  add(K.picture({w: 0.7, h: 0.55, art: 'sun', frame: '#fff1dc'}), -RW / 2 + 0.01, 1.85, 0.6, Math.PI / 2);
+  add(K.dresser({w: 1.5, h: 0.52, d: 0.46, color: '#2f6f8f', drawers: 2, cols: 2, knob: '#ffc928'}), -RW / 2 + 0.25, 0, 0.6, Math.PI / 2);
+  const tv = add(K.tv({w: 1.1, screen: '#25305f'}), -RW / 2 + 0.25, 0.52, 0.6, Math.PI / 2);
+  add(K.vase({h: 0.3, color: '#ffc928'}), -RW / 2 + 0.25, 0.52, 1.2);
+  add(K.floorLamp({shade: '#ffc928'}), 2.62, 0, -2.38);
+  add(K.plant({h: 1.35, pot: '#2fb3a8'}), 3.12, 0, -2.36);
+  add(K.plant({h: 1.45, pot: '#ffc928', leaf: '#2f9e5b'}), -3.05, 0, 2.05);
+  add(K.rug({w: 3.0, d: 2.2, color: TH.rug, border: '#ffc928'}), 0.3, 0.005, 0.5);
+  const st = add(K.sideTable({top: '#ffc928'}), 3.12, 0, -0.5); add(K.tableLamp({shade: '#ff8fa8', base: '#2fb3a8'}), 3.1, 0.5, -0.56); add(K.mug({color: '#ffffff'}), 3.0, 0.5, -0.38);
+  add(K.radiator({w: 0.9}), RW / 2 - 0.01, 0, -1.35, -Math.PI / 2);
+  const cl = K.ceilingLamp({drop: 0.42, shade: '#ffc928', r: 0.3}); cl.position.set(0.3, RH, 0.3); ROOM.add(cl);
+  add(K.basket({r: 0.2, h: 0.3}), -2.6, 0, 1.2); }
+// sofa along the right wall, facing the middle of the room (where dad works): the kid's grandstand
+const SOFAG = grp(ROOM); SOFAG.position.set(RW / 2 - 0.5, 0, 0.9); SOFAG.rotation.y = -Math.PI / 2;
+const SOF = K.sofa({w: 2.0, color: '#2f6f8f', pillows: ['#ffc928', '#ff5d7a']}); SOFAG.add(SOF);
+const SOFLEGS = SOF.children.filter(m => m.geometry && m.geometry.type === 'CylinderGeometry');
+const SOFBODY = grp(SOF); SOF.children.slice().forEach(m => { if (m !== SOFBODY && !SOFLEGS.includes(m)) SOFBODY.attach(m); });
+SOFLEGS.forEach(l => l.userData.p0 = l.position.clone());
+const SOFPARTS = SOFBODY.children.slice(); SOFPARTS.forEach(o => { o.userData.p0 = o.position.clone(); o.userData.r0 = o.rotation.clone(); });
+const SOFBACK = SOFPARTS.filter(o => o.position.z < -0.1 && o.position.y > 0.55 && !SOF.pillows.includes(o)), SOFSEATS = SOFPARTS.filter(o => Math.abs(o.position.y - 0.46) < 0.01);
+const DUST = []; for (let i = 0; i < 9; i++) DUST.push(sph(0.12, new THREE.MeshStandardMaterial({color: '#f3e2c6', roughness: 1, transparent: true, opacity: 0.45, depthWrite: false}), 0, 0, 0, scene));
+function dust(t) { const c = SOFBODY.getWorldPosition(v3()); DUST.forEach((m, i) => { const u = t - CRASH - i * 0.02; m.visible = u > 0 && u < 0.9; if (!m.visible) return; const a = i * 0.7;
+  m.position.set(c.x + Math.cos(a) * (0.55 + u * 0.8) * 0.5, 0.05 + u * 0.22, c.z + Math.sin(a) * (0.45 + u * 0.9)); m.scale.setScalar(0.45 + u * 1.3); m.material.opacity = 0.45 * (1 - u / 0.9); }); }
+
+// ============================================================ THE FLAT-PACK BOX (upright, ripped open in frame 0) ============================================================
+const BOXP = v3(0.6, 0, 0.1), BL = 1.7, BHh = 0.75, BT = 0.32;
+const BOX = grp(ROOM); BOX.position.copy(BOXP);
+const BOXPRINT = canvasTex(680, 300, (c, w, h) => { c.fillStyle = '#c98f55'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(120,70,30,.14)'; c.lineWidth = 3; for (let x = 0; x < w; x += 10) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
+  c.fillStyle = '#2f5cb8'; c.fillRect(0, h - 46, w, 30); c.fillStyle = '#ffd21a'; c.fillRect(0, h - 30, w, 10);
+  c.strokeStyle = '#1b1640'; c.lineWidth = 7; c.strokeRect(70, 40, 120, 190); for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(70, 40 + i * 47); c.lineTo(190, 40 + i * 47); c.stroke(); }   // bookcase pictogram
+  c.beginPath(); c.arc(300, 95, 34, 0, 7); c.stroke(); c.beginPath(); c.arc(288, 90, 4, 0, 7); c.arc(312, 90, 4, 0, 7); c.fillStyle = '#1b1640'; c.fill(); c.beginPath(); c.arc(300, 102, 14, 0.2, Math.PI - 0.2); c.stroke();   // smiling figure
+  c.beginPath(); c.moveTo(300, 130); c.lineTo(300, 200); c.moveTo(300, 145); c.lineTo(265, 180); c.moveTo(300, 145); c.lineTo(340, 170); c.moveTo(300, 200); c.lineTo(275, 240); c.moveTo(300, 200); c.lineTo(325, 240); c.stroke();
+  c.lineWidth = 6; c.strokeRect(430, 60, 90, 90); c.beginPath(); c.moveTo(475, 60); c.lineTo(475, 30); c.moveTo(460, 45); c.lineTo(475, 30); c.lineTo(490, 45); c.stroke();   // «this side up»
+  [[570, 150], [610, 150]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y - 40, 16, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x, y - 24); c.lineTo(x, y + 30); c.stroke(); }); });
+const BOXFRONT = new THREE.MeshStandardMaterial({map: BOXPRINT, roughness: 1});
+{ const t = 0.015; box(BL, BHh, t, [CARDM, CARDM, CARDM, CARDM, BOXFRONT, CARDIN], 0, BHh / 2, BT / 2 - t / 2, BOX, 0); box(BL, BHh, t, CARDM, 0, BHh / 2, -BT / 2 + t / 2, BOX, 0);
+  box(t, BHh, BT, CARDM, -BL / 2 + t / 2, BHh / 2, 0, BOX, 0); box(t, BHh, BT, CARDM, BL / 2 - t / 2, BHh / 2, 0, BOX, 0); box(BL, 0.02, BT, CARDIN, 0, 0.01, 0, BOX, 0);
+  box(BL - 0.04, 0.012, BT - 0.04, M('#3a2418'), 0, BHh - 0.01, 0, BOX, 0);                                                      // dark inside seen from above
+  [0.08, 0.16].forEach((dz, i) => box(BL - 0.06, 0.28 + i * 0.07, 0.025, BIRCH, 0, BHh - 0.12 + i * 0.03, -BT / 2 + 0.05 + dz, BOX, 0.005)); }   // boards sticking out
+const FLAPF = grp(BOX), FLAPB = grp(BOX); FLAPF.position.set(0, BHh, BT / 2); FLAPB.position.set(0, BHh, -BT / 2);
+box(BL, 0.012, BT / 2, CARDM, 0, 0, -BT / 4, FLAPF, 0); box(BL, 0.012, BT / 2, CARDM, 0, 0, BT / 4, FLAPB, 0);
+box(BL * 0.9, 0.014, 0.05, M('#e8c48a'), 0, 0.004, -BT / 2 + 0.02, FLAPF, 0);   // torn tape strip
+const flaps = k => { FLAPF.rotation.x = 2.5 * k; FLAPB.rotation.x = -2.35 * k; };
+// packing peanuts bursting out of the box (deterministic ballistic flight, slow motion)
+const PEAN = []; { const pm = [M('#fff6e6'), M('#f3e9ff'), M('#e8f8ff')];
+  for (let i = 0; i < 36; i++) { const m = sph(0.026, pm[i % 3], 0, 0, 0, ROOM, 1.4, 0.75, 0.75, 8); const a = rnd(i) * Math.PI * 2, sp = 0.5 + rnd(i + 4) * 1.0;
+    m.userData = {p0: v3(BOXP.x + (rnd(i + 8) - 0.5) * BL * 0.8, BHh - 0.05, BOXP.z + (rnd(i + 2) - 0.5) * 0.2), v: v3(Math.cos(a) * sp * 0.7, 1.9 + rnd(i + 6) * 1.6, Math.sin(a) * sp * 0.5 + 0.35), rs: rnd(i + 10) * 9}; PEAN.push(m); } }
+function peanuts(t, on) { PEAN.forEach((m, i) => { m.visible = on; if (!on) return; const u = (t + 0.32) * 0.75, d = m.userData; const p = d.p0.clone().addScaledVector(d.v, u); p.y += -4.2 * u * u;
+  if (p.y < 0.03) { const tl = (d.v.y + Math.sqrt(d.v.y * d.v.y + 4 * 4.2 * (d.p0.y - 0.03))) / (2 * 4.2); p.copy(d.p0).addScaledVector(d.v, tl); p.y = 0.03; }
+  m.position.copy(p); m.rotation.set(u * d.rs, u * d.rs * 0.7, 0); }); }
+
+// ============================================================ BOOKLET (no words, only drawings) ============================================================
+function inkFig(c, x, y, s, {smile = true, arm = 0} = {}) { c.save(); c.translate(x, y); c.scale(s, s); c.strokeStyle = '#1b1640'; c.fillStyle = '#1b1640'; c.lineWidth = 5; c.lineCap = 'round';
+  c.beginPath(); c.arc(0, -60, 26, 0, 7); c.stroke(); c.beginPath(); c.arc(-9, -64, 3.5, 0, 7); c.arc(9, -64, 3.5, 0, 7); c.fill();
+  c.beginPath(); if (smile) c.arc(0, -56, 11, 0.2, Math.PI - 0.2); else c.arc(0, -46, 9, Math.PI + 0.3, -0.3); c.stroke();
+  c.beginPath(); c.moveTo(0, -34); c.lineTo(0, 22); c.moveTo(0, -22); c.lineTo(-26, 8 - arm * 40); c.moveTo(0, -22); c.lineTo(28, 6 - arm * 50); c.moveTo(0, 22); c.lineTo(-18, 64); c.moveTo(0, 22); c.lineTo(18, 64); c.stroke(); c.restore(); }
+function pageTex(kind, mirror = false) { return canvasTex(300, 424, (c, w, h) => { if (mirror) { c.translate(w, 0); c.scale(-1, 1); }
+  c.fillStyle = '#fbf7ee'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1b1640'; c.fillStyle = '#1b1640'; c.lineWidth = 4; c.lineCap = 'round'; c.lineJoin = 'round';
+  const num = (n, x, y) => { c.font = '800 30px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, x, y); };
+  if (kind === 'parts') { // parts list: icons + quantities (numbers only)
+    [[60, 80, 'dowel', '16x'], [180, 80, 'screw', '12x'], [60, 220, 'cam', '12x'], [180, 220, 'key', '1x'], [60, 340, 'nail', '28x'], [180, 340, 'shelf', '4x']].forEach(([x, y, k, n]) => {
+      if (k === 'dowel') { c.strokeRect(x - 8, y - 34, 16, 60); for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(x - 8, y - 24 + i * 14); c.lineTo(x + 8, y - 20 + i * 14); c.stroke(); } }
+      else if (k === 'screw') { c.beginPath(); c.moveTo(x - 14, y - 34); c.lineTo(x + 14, y - 34); c.moveTo(x, y - 34); c.lineTo(x, y + 26); c.stroke(); for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x - 7, y - 22 + i * 10); c.lineTo(x + 7, y - 18 + i * 10); c.stroke(); } }
+      else if (k === 'cam') { c.beginPath(); c.arc(x, y, 24, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x + 14, y); c.stroke(); }
+      else if (k === 'key') { c.lineWidth = 9; c.beginPath(); c.moveTo(x - 22, y - 30); c.lineTo(x - 22, y + 20); c.lineTo(x + 22, y + 20); c.stroke(); c.lineWidth = 4; }
+      else if (k === 'nail') { c.beginPath(); c.moveTo(x - 10, y - 30); c.lineTo(x + 10, y - 30); c.moveTo(x, y - 30); c.lineTo(x, y + 24); c.stroke(); }
+      else { c.strokeRect(x - 34, y - 10, 68, 20); }
+      num(n, x + 62, y); }); }
+  else if (kind === 'step' || kind === 'step2') { // panel + dowels going in, zoom circle, step number
+    num(kind === 'step' ? '1' : '2', 34, 36); c.strokeRect(50, 120, 200, 46); c.strokeRect(70, 180, 46, 190);
+    for (let i = 0; i < 3; i++) { const x = 85 + i * 50; c.beginPath(); c.moveTo(x, 70); c.lineTo(x, 108); c.moveTo(x - 9, 96); c.lineTo(x, 110); c.lineTo(x + 9, 96); c.stroke(); }
+    c.beginPath(); c.arc(205, 290, 62, 0, 7); c.stroke(); c.strokeRect(178, 270, 54, 40); c.beginPath(); c.moveTo(195, 250); c.lineTo(195, 228); c.moveTo(215, 250); c.lineTo(215, 228); c.stroke();
+    if (kind === 'step2') { c.lineWidth = 7; c.beginPath(); c.arc(230, 70, 26, -0.5, 4); c.stroke(); c.beginPath(); c.moveTo(250, 40); c.lineTo(258, 62); c.lineTo(236, 60); c.stroke(); } }
+  else if (kind === 'people') { // two people carry the board ✓ — one person alone ✗
+    inkFig(c, 80, 140, 0.9, {arm: 0.6}); inkFig(c, 220, 140, 0.9, {arm: 0.6}); c.strokeRect(70, 92, 170, 16);
+    c.strokeStyle = '#2aa35a'; c.lineWidth = 9; c.beginPath(); c.moveTo(250, 30); c.lineTo(264, 48); c.lineTo(290, 14); c.stroke();
+    c.strokeStyle = '#1b1640'; c.lineWidth = 4; inkFig(c, 120, 340, 0.9, {smile: false, arm: 0.6}); c.save(); c.translate(150, 290); c.rotate(0.5); c.strokeRect(-70, -8, 140, 16); c.restore();
+    c.strokeStyle = '#e8403a'; c.lineWidth = 9; c.beginPath(); c.moveTo(236, 250); c.lineTo(276, 290); c.moveTo(276, 250); c.lineTo(236, 290); c.stroke(); }
+  else if (kind === 'done') { num('3', 34, 36); c.strokeRect(90, 70, 120, 300); for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(90, 70 + i * 60); c.lineTo(210, 70 + i * 60); c.stroke(); }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { c.fillRect(98 + i * 18, 82 + r * 60 + (i % 2) * 6, 10, 44 - (i % 2) * 6); } }
+  else if (kind === 'figure') { // the big smiling assembly figure with a question bubble: the classic «call us» page
+    inkFig(c, 150, 250, 2.2, {arm: 0.25}); c.lineWidth = 5; rr(c, 196, 34, 84, 70, 18); c.stroke(); c.beginPath(); c.moveTo(206, 104); c.lineTo(196, 126); c.lineTo(226, 104); c.stroke();
+    c.font = '800 56px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 238, 72); }
+  else { // cover: bookcase + figure pictogram (no words)
+    c.fillStyle = '#2f5cb8'; c.fillRect(0, 0, w, 54); c.fillStyle = '#ffd21a'; c.fillRect(0, 54, w, 12); c.fillStyle = '#1b1640';
+    c.strokeRect(46, 130, 110, 230); for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(46, 130 + i * 57); c.lineTo(156, 130 + i * 57); c.stroke(); } inkFig(c, 222, 290, 0.95); } }); }
+const PAGEM = k => new THREE.MeshStandardMaterial({map: pageTex(k), roughness: 1});
+const PAGEMR = k => new THREE.MeshStandardMaterial({map: pageTex(k, true), roughness: 1});
+const PW = 0.22, PH = 0.31;
+// closed booklet (held, tossed): cover on +z
+const BOOK = grp(scene); { const side = M('#fbf7ee'); box(PW, PH, 0.014, [side, side, side, side, PAGEM('cover'), M('#2f5cb8')], 0, 0, 0, BOOK, 0); }
+// open booklet lying in the bin: two base pages + two pages that flip over the spine (z axis), each a front + mirrored back, never a double-sided plane
+const OPEN = grp(ROOM);
+function pageMesh(mat, back = false) { const g = new THREE.PlaneGeometry(PW, PH); g.rotateX(back ? Math.PI / 2 : -Math.PI / 2); g.translate(PW / 2, 0, 0); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m; }
+{ const lb = pageMesh(PAGEM('parts')); lb.position.set(-PW, 0, 0); OPEN.add(lb); const rb = pageMesh(PAGEM('figure')); OPEN.add(rb);
+  box(0.012, 0.01, PH, M('#2f5cb8'), 0, -0.004, 0, OPEN, 0); }
+const FLIP = [['step', 'people'], ['step2', 'done']].map(([f, b], i) => { const pv = new THREE.Group(); OPEN.add(pv); pv.add(pageMesh(PAGEM(f))); pv.add(pageMesh(PAGEMR(b), true)); pv.userData.i = i; return pv; });
+function flips(t) { FLIP.forEach((pv, i) => { const k = eio((t - [FLIP1, FLIP2][i]) / 0.42); pv.rotation.z = Math.PI * k; pv.rotation.x = 0; pv.position.y = k > 0.5 ? 0.004 + i * 0.002 : 0.004 - i * 0.002;
+  pv.children[0].rotation.z = 0; pv.scale.y = 1; }); }
+// bin with crumpled paper (the booklet ends up on top)
+const BINP = v3(-0.8, 0, 1.4), BINH = 0.46;
+const BIN = grp(ROOM); BIN.position.copy(BINP);
+{ const wall = new THREE.MeshStandardMaterial({color: '#2fb3a8', roughness: 1, side: THREE.DoubleSide}); mesh(new THREE.CylinderGeometry(0.22, 0.17, BINH, 28, 1, true), wall, 0, BINH / 2, 0, BIN);
+  cyl(0.17, 0.17, 0.02, M('#23968c'), 0, 0.01, 0, BIN, 24); mesh(new THREE.TorusGeometry(0.22, 0.014, 8, 32), M('#ffc928'), 0, BINH, 0, BIN).rotation.x = Math.PI / 2;
+  mesh(new THREE.TorusGeometry(0.2, 0.012, 8, 32), M('#ffc928'), 0, 0.12, 0, BIN).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 0.1 : 0; const b = mesh(new THREE.IcosahedronGeometry(0.07 + rnd(i) * 0.03, 1), M(['#fbf7ee', '#f0e6ff', '#fff4c9'][i % 3]), Math.cos(a) * r, BINH - 0.14 + rnd(i + 3) * 0.03, Math.sin(a) * r, BIN); b.rotation.set(i, i * 2, 0); } }
+OPEN.position.set(BINP.x + 0.01, BINH + 0.1, BINP.z - 0.01); OPEN.rotation.set(1.0, 0.1, 0.02);
+
+// ============================================================ DAD'S MONSTER: a staircase + a wardrobe + a boat with an outboard motor ============================================================
+const MON = grp(ROOM); MON.position.set(-1.2, 0, -1.9); const DECK = 0.6;
+{ // hull (profile seen from the front: flat stern, rising pointed prow), waterline stripes, life ring
+  const s = new THREE.Shape(); s.moveTo(-0.95, 0.02); s.lineTo(0.72, 0.02); s.lineTo(1.32, 0.84); s.lineTo(0.95, DECK); s.lineTo(-0.95, DECK); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, {depth: 0.86, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2}); g.translate(0, 0, -0.43); mesh(g, BIRCH, 0, 0, 0, MON);
+  [[0.02, 0.16, '#263a7a'], [0.44, 0.07, '#e8403a']].forEach(([y, h, c]) => { const x1 = y < 0.1 ? 0.78 : 1.02; [1, -1].forEach(sz => box(x1 + 0.95, h, 0.012, M(c), (x1 - 0.95) / 2, y + h / 2, sz * 0.456, MON, 0)); });
+  const ring = grp(MON); ring.position.set(0.1, 0.3, 0.47); for (let i = 0; i < 4; i++) { const a = mesh(new THREE.TorusGeometry(0.15, 0.045, 10, 14, Math.PI / 2), M(i % 2 ? '#ffffff' : '#ff7a29'), 0, 0, 0, ring); a.rotation.z = i * Math.PI / 2; }
+  tube([-0.9, DECK + 0.02, 0.45], [0.9, DECK + 0.02, 0.45], 0.012, M('#fff1dc'), MON); }
+MON.steps = [];
+[[0.58, 0.95, 1.1], [0.21, 0.58, 1.6], [-0.15, 0.21, 2.1]].forEach(([x0, x1, top], i) => { const w = x1 - x0, h = top - DECK, col = grp(MON); col.position.set((x0 + x1) / 2, DECK, 0); MON.steps.push(col);
+  box(w, h, 0.72, BIRCH, 0, h / 2, 0, col, 0.008);
+  for (let k = 0; k < Math.round(h / 0.5); k++) { const yy = 0.25 + k * 0.5; box(w - 0.07, 0.4, 0.02, HOLLOW, 0, yy, 0.352, col, 0);
+    for (let b = 0; b < 4; b++) { const bw = 0.04 + rnd(i * 9 + k * 3 + b) * 0.025, bh = 0.2 + rnd(i * 7 + k + b * 5) * 0.12; box(bw, bh, 0.03, M(K.BRIGHT[(i * 3 + k + b * 2) % 8]), -w / 2 + 0.07 + b * 0.065, yy - 0.2 + bh / 2, 0.366, col, 0); } }
+  box(w + 0.05, 0.045, 0.78, BIRCH2, 0, h + 0.022, 0, col, 0.01); box(w + 0.05, 0.02, 0.02, EDGE, 0, h + 0.02, 0.39, col, 0); });
+{ const top = grp(MON); top.position.set(-0.33, 2.6, 0); box(0.37, 0.27, 0.72, BIRCH, 0, 0.135, 0, top, 0.008); box(0.42, 0.03, 0.78, BIRCH2, 0, 0.27, 0, top, 0.01); MON.steps.push(top); }
+// the wardrobe (hollow, door hinged on its left edge, shirts inside)
+const WARD = grp(MON); WARD.position.set(-0.55, DECK, 0);
+{ const ww = 0.8, wh = 2.0, wd = 0.72; [-1, 1].forEach(s => box(0.03, wh, wd, BIRCH, s * (ww / 2 - 0.015), wh / 2, 0, WARD, 0.006)); box(ww, 0.03, wd, BIRCH, 0, wh - 0.015, 0, WARD, 0.006); box(ww, 0.03, wd, BIRCH, 0, 0.015, 0, WARD, 0.006);
+  box(ww, wh, 0.02, BIRCH, 0, wh / 2, -wd / 2 + 0.01, WARD, 0); plane(ww - 0.06, wh - 0.06, M('#5a3020'), 0, wh / 2, -wd / 2 + 0.025, WARD);
+  tube([-0.36, 1.72, 0], [0.36, 1.72, 0], 0.012, STEELD, WARD);
+  [[-0.2, '#ff5d7a', 0.06], [0.03, '#3fbf6f', -0.04], [0.24, '#ffc928', 0.05]].forEach(([x, c, dz], i) => { const sh = grp(WARD); sh.position.set(x, 1.72, dz); const cm = M(c);
+    tube([0, 0.0, 0], [0, -0.06, 0], 0.006, STEELD, sh); tube([-0.14, -0.13, 0], [0, -0.06, 0], 0.006, STEELD, sh); tube([0.14, -0.13, 0], [0, -0.06, 0], 0.006, STEELD, sh);
+    box(0.3, 0.5, 0.05, cm, 0, -0.4, 0, sh, 0.02); [-1, 1].forEach(s => { const sl = box(0.1, 0.22, 0.05, cm, s * 0.19, -0.24, 0, sh, 0.02); sl.rotation.z = s * 0.6; });
+    if (i === 1) box(0.05, 0.3, 0.06, M('#e8403a'), 0, -0.32, 0.01, sh, 0.01); });
+  WARD.door = grp(WARD); WARD.door.position.set(ww / 2 - 0.01, 0, wd / 2 + 0.015);
+  box(ww - 0.01, wh - 0.01, 0.03, BIRCH2, -ww / 2, wh / 2, 0, WARD.door, 0.008); [[1.45, 0.75], [0.55, 0.7]].forEach(([y, h]) => box(ww * 0.7, h, 0.012, BIRCH, -ww / 2, y, 0.018, WARD.door, 0.004));
+  sph(0.03, M('#ffc928'), -(ww - 0.08), 1.0, 0.03, WARD.door); }
+{ const fl = grp(MON); fl.position.set(-0.22, 2.9 - 0.02, 0.25); }
+// outboard motor on the transom (x = -0.95): red cowling, shaft, propeller (spins), pull-cord handle facing +z
+const MOT = grp(MON); MOT.position.set(-0.97, 0, 0);
+{ box(0.08, 0.16, 0.16, M('#3a3350'), -0.04, 0.56, 0, MOT, 0.01); MOT.head = grp(MOT); MOT.head.position.set(-0.2, 0.82, 0);
+  box(0.3, 0.34, 0.26, M('#e8403a'), 0, 0, 0, MOT.head, 0.08); box(0.31, 0.05, 0.27, M('#fff4e6'), 0, -0.06, 0, MOT.head, 0.02); box(0.25, 0.08, 0.21, M('#2b2540'), 0, 0.18, 0, MOT.head, 0.03);
+  cyl(0.032, 0.032, 0.6, M('#3a3350'), -0.2, 0.42, 0, MOT, 12); box(0.16, 0.12, 0.1, M('#3a3350'), -0.2, 0.14, 0, MOT, 0.04); box(0.03, 0.12, 0.06, M('#3a3350'), -0.12, 0.06, 0, MOT, 0.01);
+  MOT.prop = grp(MOT); MOT.prop.position.set(-0.31, 0.14, 0); const hub = cyl(0.03, 0.03, 0.06, M('#c9cfdb'), 0, 0, 0, MOT.prop, 12); hub.rotation.z = Math.PI / 2;
+  for (let i = 0; i < 3; i++) { const b = box(0.015, 0.13, 0.06, M('#c9cfdb'), 0, 0, 0, MOT.prop, 0.01); b.position.set(0, Math.cos(i * 2.094) * 0.07, Math.sin(i * 2.094) * 0.07); b.rotation.x = -i * 2.094; b.rotation.y = 0.4; }
+  MOT.handle = box(0.09, 0.03, 0.03, M('#1b1640'), -0.2, 0.92, 0.145, MOT, 0.01); }
+const MOTHANDLE0 = () => { MON.updateMatrixWorld(true); return MOT.localToWorld(v3(-0.2, 0.92, 0.145)); };
+const CORD = mesh(new THREE.CylinderGeometry(0.005, 0.005, 1, 6), M('#fff4e6'), 0, 0, 0, scene); CORD.visible = false;
+const SMOKE = []; for (let i = 0; i < 7; i++) { const m = sph(0.1, new THREE.MeshStandardMaterial({color: '#e9e4f2', roughness: 1, transparent: true, opacity: 0.45, depthWrite: false}), 0, 0, 0, scene); SMOKE.push(m); }
+function smoke(t, t0, src) { SMOKE.forEach((m, i) => { const u = t - t0 - i * 0.12; m.visible = u > 0 && u < 1.1; if (!m.visible) return; m.position.copy(src).add(v3(-0.18 - u * 0.35, u * 0.5 + 0.06, (rnd(i) - 0.5) * 0.2)); m.scale.setScalar(0.5 + u * 1.6); m.material.opacity = 0.85 * (1 - u / 1.1); }); }
+
+// floor clutter after six hours: loose boards, dowels, screws, Allen keys, a drill, a hammer, the flattened box
+const CLUT = grp(ROOM);
+{ const add = (m, x, y, z, ry = 0, rz = 0, rx = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
+  add(box(1.1, 0.02, 0.3, BIRCH, 0, 0, 0, CLUT, 0.005), 0.9, 0.012, 0.9, 0.5); add(box(0.8, 0.02, 0.28, BIRCH, 0, 0, 0, CLUT, 0.005), 1.15, 0.032, 0.75, -0.3);
+  add(box(1.6, 0.02, 0.5, CARDM, 0, 0, 0, CLUT, 0), -2.2, 0.012, 0.8, 0.2);
+  for (let i = 0; i < 14; i++) { const a = rnd(i * 3) * 6.28, r = 0.3 + rnd(i * 5) * 1.0; const x = 0.4 + Math.cos(a) * r, z = 0.3 + Math.sin(a) * r * 0.7;
+    if (i % 3 === 0) { const k = grp(CLUT); tube([0, 0, 0], [0.12, 0, 0], 0.008, STEELD, k); tube([0, 0, 0], [0, 0, 0.04], 0.008, STEELD, k); add(k, x, 0.01, z, a); }
+    else if (i % 3 === 1) { const s = grp(CLUT); cyl(0.007, 0.007, 0.06, STEEL, 0, 0, 0, s, 6).rotation.z = Math.PI / 2; cyl(0.014, 0.014, 0.006, STEEL, -0.03, 0, 0, s, 10).rotation.z = Math.PI / 2; add(s, x, 0.012, z, a); }
+    else { add(cyl(0.012, 0.012, 0.07, M('#d9a15c'), 0, 0, 0, CLUT, 8), x, 0.012, z, a, Math.PI / 2); } }
+  const dr = grp(CLUT); box(0.22, 0.1, 0.07, M('#ffc928'), 0, 0.12, 0, dr, 0.03); box(0.07, 0.14, 0.065, M('#2b2540'), 0.03, 0.04, 0, dr, 0.02); cyl(0.012, 0.012, 0.08, STEELD, -0.15, 0.12, 0, dr, 8).rotation.z = Math.PI / 2; add(dr, -0.1, 0, 0.95, 0.8, 0, 0);
+  const hm = grp(CLUT); cyl(0.016, 0.018, 0.3, M('#c98f5a'), 0, 0, 0, hm, 8).rotation.z = Math.PI / 2; box(0.05, 0.05, 0.12, M('#5d6e8f'), -0.15, 0, 0, hm, 0.01); add(hm, 1.5, 0.025, 1.25, -0.6); }
+
+// ============================================================ MUM'S BOOKCASE (assembled in a 4-minute timelapse) ============================================================
+const BCP = v3(1.62, 0, BZ + 0.17), BWc = 0.84, BHc = 2.02, BDc = 0.3, TK = 0.03;
+const BC = grp(ROOM); BC.position.copy(BCP);
+const BCPARTS = [];
+function bcPart(m, fin, pile, pileRot) { m.userData = {fin: v3(...fin), pile: v3(...pile), q0: new THREE.Quaternion().setFromEuler(new THREE.Euler(...pileRot)), q1: new THREE.Quaternion()}; BCPARTS.push(m); return m; }
+bcPart(box(BWc, 0.08, BDc, BIRCH, 0, 0, 0, BC, 0.006), [0, 0.04, 0], [-0.6, 0.04, 0.95], [0, 0.3, 0]);
+bcPart(box(TK, BHc, BDc, BIRCH, 0, 0, 0, BC, 0.006), [-BWc / 2 + TK / 2, BHc / 2, 0], [-0.75, 0.1, 1.05], [0, 0.2, Math.PI / 2]);
+bcPart(box(TK, BHc, BDc, BIRCH, 0, 0, 0, BC, 0.006), [BWc / 2 - TK / 2, BHc / 2, 0], [-0.7, 0.14, 1.0], [0, 0.1, Math.PI / 2]);
+bcPart(box(BWc - 2 * TK, BHc - 0.02, 0.012, M('#fff1dc'), 0, 0, 0, BC, 0), [0, BHc / 2, -BDc / 2 + 0.006], [-0.65, 0.18, 1.1], [-Math.PI / 2, 0, 0]);
+bcPart(box(BWc, TK, BDc, BIRCH, 0, 0, 0, BC, 0.006), [0, BHc - TK / 2, 0], [-0.55, 0.21, 0.9], [0, -0.2, 0]);
+const SHELVES = [0.48, 0.9, 1.3, 1.68];
+SHELVES.forEach((y, i) => bcPart(box(BWc - 2 * TK, TK, BDc - 0.02, BIRCH2, 0, 0, 0, BC, 0.004), [0, y, 0.005], [-0.5 - i * 0.04, 0.24 + i * 0.03, 0.95 + i * 0.02], [0, 0.15 * i, 0]));
+const BOOKS = [0.08 + 0.0, ...SHELVES].map((y, r) => { const g = grp(BC); let x = -BWc / 2 + TK + 0.03, i = 0; const ih = r < 4 ? (SHELVES[r] ?? 2) - y - 0.06 : BHc - y - 0.07;
+  while (x < BWc / 2 - TK - 0.08) { const k = r * 31 + i++; const bw = 0.035 + rnd(k) * 0.035, bh = Math.min(ih - 0.02, 0.2 + rnd(k + 7) * 0.12);
+    if (i === 5 && r % 2) { const v = K.vase({h: 0.2, color: K.BRIGHT[(k * 3) % 6], flowers: false}); v.position.set(x + 0.08, y + 0.015, 0.0); g.add(v); x += 0.18; continue; }
+    const b = box(bw, bh, BDc * 0.72, M(K.BRIGHT[(k * 3 + r) % 8]), x + bw / 2, y + 0.015 + bh / 2, 0.01, g, 0.004); x += bw + 0.005; }
+  g.userData.y = y; return g; }).slice(0, 5);
+{ const pl = K.plant({h: 0.45, pot: '#ff5d7a', n: 6}); pl.position.set(0.18, BHc, 0); BC.add(pl); BC.topPlant = pl; const v = K.vase({h: 0.22, color: '#2fb3a8'}); v.position.set(-0.2, BHc, 0.02); BC.add(v); BC.topVase = v; }
+function bcBuild(k) { // k: 0 = pile on the floor, 1 = built and full of books
+  const n = BCPARTS.length, span = 0.78; BCPARTS.forEach((m, i) => { const a = i / n * span, u = clamp((k - a) / (1 - span)); const e = easeOutBack(Math.min(1, u * 1.05));
+    m.position.lerpVectors(m.userData.pile, m.userData.fin, clamp(e, 0, 1.08)); if (u > 0 && u < 1) m.position.y += Math.sin(u * Math.PI) * 0.35; m.quaternion.slerpQuaternions(m.userData.q0, m.userData.q1, clamp(u * 1.2)); });
+  BOOKS.forEach((g, r) => { const s = eo((k - 0.62 - r * 0.06) / 0.14); g.visible = s > 0.01; g.scale.set(1, Math.max(0.01, s), 1); });
+  [BC.topPlant, BC.topVase].forEach(o => { const s = eo((k - 0.9) / 0.1); o.visible = s > 0.01; o.scale.setScalar(Math.max(0.01, s)); }); }
+
+// ============================================================ PEOPLE (lib/people.js) ============================================================
+const DAD = await loadPerson('Male_Casual', {height: 1.8, colors: {skin: '#eab48c', hair: '#4a2a18', shirt: '#ffc928', pants: '#2f4a8a', socks: '#ffffff', shoes: '#e8403a'}, face: {iris: '#5a3a22'}, seed: 21});
+const MUM = await loadPerson('Female_Casual', {height: 1.7, colors: {skin: '#f2c29b', hair: '#8a2f1c', shirt: '#2fb3a8', pants: '#263a7a', socks: '#ffffff', shoes: '#ffc928'}, face: {iris: '#3f9b5a', lashes: true}, seed: 8});
+const KID = await loadPerson('Male_LongSleeve', {height: 1.3, headScale: 1.5, colors: {skin: '#f6cfae', hair: '#d0702a', shirt: '#ff5d7a', pants: '#3b6fd6', shoes: '#ffffff'}, face: {iris: '#3a7ed8'}, seed: 4});
+const ALL = [DAD, MUM, KID]; ALL.forEach(p => scene.add(p.root));
+// dad: moustache, messy hair tufts (after six hours), captain's cap (from the boat on)
+{ const mu = grp(null); const mm = M('#4a2a18'); [-1, 1].forEach(s => { const h = sph(0.034, mm, s * 0.03, 0, 0, mu, 1.25, 0.55, 0.6, 12); h.rotation.z = s * 0.25; }); DAD.attach(mu, 'mouth', {pos: [0, 0.034, 0.012]}); }
+const TUFTS = grp(null); { const hm = M('#4a2a18'); for (let i = 0; i < 7; i++) { const a = -1.3 + i * 0.43; const c = mesh(new THREE.ConeGeometry(0.035, 0.12, 8), hm, Math.sin(a) * 0.09, 0.08 + Math.cos(a) * 0.02, -0.02 + Math.cos(a * 2) * 0.03, TUFTS); c.rotation.set(-0.3 + rnd(i) * 0.6, 0, -a * 0.9); } DAD.attach(TUFTS, 'head', {pos: [0, -0.04, 0]}); }
+const CAP = grp(null); { cyl(0.13, 0.12, 0.08, M('#ffffff'), 0, 0.04, 0, CAP, 24); cyl(0.135, 0.135, 0.035, M('#263a7a'), 0, 0.0, 0, CAP, 24); const v = box(0.2, 0.014, 0.09, M('#1b1640'), 0, -0.01, 0.13, CAP, 0.005); v.rotation.x = 0.25;
+  sph(0.022, M('#ffc928'), 0, 0.03, 0.125, CAP, 1, 1, 0.4); CAP.scale.set(1.05, 1, 1.1); DAD.attach(CAP, 'head', {pos: [0, -0.02, 0.0], rot: [-0.12, 0, 0]}); }
+// mum: hair bun, reading glasses
+{ const bun = grp(null); sph(0.075, M('#8a2f1c'), 0, 0, 0, bun); MUM.attach(bun, 'head', {pos: [0, -0.02, -0.1]});
+  const gl = grp(null), fm = M('#8e5bd6'); [-1, 1].forEach(s => mesh(new THREE.TorusGeometry(0.036, 0.006, 8, 22), fm, s * 0.047, 0, 0, gl, false)); box(0.03, 0.006, 0.006, fm, 0, 0.004, 0, gl, 0); MUM.attach(gl, 'eyes', {pos: [0, 0, 0.03]}); }
+// kid: popcorn bucket (left hand)
+const BUCKET = grp(null); { const st = canvasTex(128, 64, (c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#e8403a'; c.fillRect(i * 16, 0, 16, h); } });
+  mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.16, 20, 1, true), new THREE.MeshStandardMaterial({map: st, roughness: 1, side: THREE.DoubleSide}), 0, 0.08, 0, BUCKET); cyl(0.065, 0.065, 0.01, M('#e8403a'), 0, 0.005, 0, BUCKET, 16);
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.012 + rnd(i) * 0.06; mesh(new THREE.IcosahedronGeometry(0.022, 0), M(i % 4 ? '#fff3c9' : '#ffd66b'), Math.cos(a) * r, 0.15 + rnd(i + 4) * 0.04, Math.sin(a) * r, BUCKET); } }
+KID.attach(BUCKET, 'handL', {pos: [0, 0.03, 0.05], rot: [Math.PI / 2, 0, 0]});
+// three screws (dad's palm)
+const SCREWS = grp(null); { for (let i = 0; i < 3; i++) { const s = grp(SCREWS); s.position.set(-0.03 + i * 0.03, 0.02 + i * 0.012, 0.0); s.rotation.set(0, 0, 0.4 - i * 0.35);
+  cyl(0.009, 0.009, 0.075, STEEL, 0, 0, 0, s, 8); cyl(0.018, 0.018, 0.008, STEEL, 0, 0.04, 0, s, 12); for (let k = 0; k < 4; k++) mesh(new THREE.TorusGeometry(0.0095, 0.0025, 4, 10), STEELD, 0, -0.025 + k * 0.016, 0, s).rotation.x = Math.PI / 2; } }
+DAD.attach(SCREWS, 'handR', {pos: [0, 0.07, 0.035], rot: [Math.PI / 2, 0, 0]});
+// popcorn burst when the sofa gives way
+const POP = []; { const pm = [M('#fff3c9'), M('#ffd66b')]; for (let i = 0; i < 26; i++) { const m = mesh(new THREE.IcosahedronGeometry(0.026, 0), pm[i % 2], 0, 0, 0, scene); m.userData = {v: v3((rnd(i) - 0.5) * 1.4, 1.6 + rnd(i + 3) * 1.6, (rnd(i + 7) - 0.5) * 1.4), rs: 4 + rnd(i + 9) * 8}; POP.push(m); } }
+function popcorn(t, src) { POP.forEach((m, i) => { const u = (t - CRASH) * 0.8; m.visible = u > 0; if (!m.visible) return; const d = m.userData; const p = src.clone().addScaledVector(d.v, u); p.y -= 3.2 * u * u; p.y = Math.max(p.y, 0.03 + (i % 3) * 0.01); m.position.copy(p); m.rotation.set(u * d.rs, u * d.rs * 0.6, 0); }); }
+
+// sitting kid: hips on the second seat of the sofa (seat surface y = sofa.seatY), facing -x
+const SITK = KID.clipPoint('Sitting'), KROT = -Math.PI / 2;
+const KSEAT = (() => { SOFAG.updateMatrixWorld(true); return SOF.localToWorld(v3(0.42, SOF.seatY, 0.1)); })();
+const KROOT = KSEAT.clone().sub(v3(SITK.x, SITK.y, SITK.z).applyAxisAngle(v3(0, 1, 0), KROT));
+const DADW = WORDS.slice(10, 17);
+const BOARD = box(0.9, 0.3, 0.02, BIRCH, 0, 0, 0, scene, 0.005); BOARD.visible = false;
+const FLYS = [0, 1, 2].map(i => { const s = grp(scene); cyl(0.012, 0.012, 0.1, STEEL, 0, 0, 0, s, 8); cyl(0.024, 0.024, 0.01, STEEL, 0, 0.055, 0, s, 12); s.visible = false; return s; });
+
+// ============================================================ HELPERS ============================================================
+function put(p, x, z, ry = 0, y = 0) { p.root.visible = true; p.root.position.set(x, y, z); p.root.rotation.set(0, ry, 0); return p; }
+function camK(keys, t) { const c = camPath(keys, t); setCam(camera, c.p, c.l, 0, 0); fov(c.fov ?? 40); camera.updateMatrixWorld(true); }
+const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+// frame a near person N (screen-left) and a far one F (screen-right) staggered in depth: camera dn metres behind N on the N→F line, shifted sideways
+// so that N sits at -a rad and F at +a rad from the centre (vertical frames are narrow: side by side never fits)
+function pairCam(N, F, {dn = 1.8, a = 0.1, y = 1.42, ly = 1.05, side = 1} = {}) { const f = v3(F.x - N.x, 0, F.z - N.z), D = f.length(); f.normalize(); const r = v3(-f.z, 0, f.x).multiplyScalar(side);
+  const s = 2 * a / (1 / dn - 1 / (dn + D)), phi = -a + s / dn; const p = v3(N.x, y, N.z).addScaledVector(f, -dn).addScaledVector(r, s);
+  const dir = f.clone().multiplyScalar(Math.cos(phi)).addScaledVector(r, -Math.sin(phi)); const l = p.clone().addScaledVector(dir, dn + D); l.y = ly; return {p: p.toArray(), l: l.toArray()}; }
+function state(t) { // what exists at time t (one room, the story moves on)
+  const after6 = t >= E0, eve = t >= SPIN0 + 0.45 && t >= E0;
+  ALL.forEach(a => a.root.visible = false); BOOK.visible = false; BOARD.visible = false; DUST.forEach(m => m.visible = false); FLYS.forEach(m => m.visible = false); CORD.visible = false; SMOKE.forEach(m => m.visible = false); POP.forEach(m => m.visible = false);
+  BOX.visible = !after6; CLUT.visible = after6; MON.visible = after6; BC.visible = t >= I0; OPEN.visible = t >= LAND && t < H0 + 0.35;
+  WIN_DAY.visible = !eve; WIN_EVE.visible = eve; light(eve ? 'eve' : 'day');
+  TUFTS.visible = after6; CAP.visible = t >= G0; SCREWS.visible = t >= SHOW && t < TOSS + 0.08; BUCKET.visible = true;
+  const h = t < SPIN0 ? 11 : t < SPIN1 ? 11 + 6 * eio((t - SPIN0) / (SPIN1 - SPIN0)) : 17; CLOCK.set(Math.floor(h), (h % 1) * 60);
+  WARD.door.rotation.y = 1.75 * eo((t - DOOR) / 0.55) - (t > DOOR + 0.55 ? 0.06 * Math.sin((t - DOOR) * 9) * Math.exp(-(t - DOOR - 0.55) * 3) : 0);
+  MON.steps.forEach((s, i) => { const u = t - STEPS - i * 0.1; s.scale.y = 1 + (u > 0 && u < 0.4 ? 0.06 * Math.sin(u / 0.4 * Math.PI) : 0); });
+  bcBuild(t < BUILD0 ? 0 : t > DONE ? 1 : clamp((t - BUILD0) / (DONE - BUILD0)) * 0.98);
+  // the motor: off → yank → running (prop spinning, the whole boat-thing shaking)
+  const run = t >= YANK + 0.18; MOT.prop.rotation.x = run ? (t - YANK) * 60 : 0; MON.position.y = run && t < H0 ? 0.012 * Math.sin(t * 70) : 0; MON.rotation.z = run && t < H0 ? 0.006 * Math.sin(t * 43) : 0;
+  // the sofa: fine until «sofá», then the legs shoot out and the frame drops with a bounce
+  const cr = t - CRASH; SOFPARTS.forEach(o => { o.position.copy(o.userData.p0); o.rotation.copy(o.userData.r0); });
+  if (cr > 0) { const k = Math.min(1, cr / 0.09), bounce = cr > 0.09 ? 0.04 * Math.exp(-(cr - 0.09) * 7) * Math.abs(Math.sin((cr - 0.09) * 22)) : 0;
+    SOFBODY.position.y = -0.12 * k + bounce; SOFBODY.rotation.z = 0.06 * k;
+    const fb = eo(cr / 0.35); SOFBACK.forEach(o => { o.rotation.x = o.userData.r0.x - 0.55 * fb; o.position.z = o.userData.p0.z - 0.2 * fb; o.position.y = o.userData.p0.y - 0.12 * fb; });
+    SOFSEATS.forEach((o, i) => { const u = Math.min(cr, 0.45); o.position.y = o.userData.p0.y + Math.max(0, u * 1.1 - 3 * u * u); o.rotation.z = (i ? -1 : 1) * 0.22 * eo(cr / 0.3); o.rotation.x = 0.12 * eo(cr / 0.3); });
+    SOFLEGS.forEach((l, i) => { const u = Math.min(cr, 0.9); const dir = v3(l.userData.p0.x, 0, l.userData.p0.z).normalize(); l.position.copy(l.userData.p0).addScaledVector(dir, u * 1.4); l.position.y = Math.max(0.03, l.userData.p0.y + u * 1.6 - 5 * u * u); l.rotation.set(u * 9 + i, 0, u * 6); });
+    SOF.pillows.forEach((p, i) => { const u = Math.min(cr, 0.75); p.position.x = p.userData.p0.x + (i ? 1 : -1) * u * 0.9; p.position.z = p.userData.p0.z + u * 0.5; p.position.y = Math.max(-0.0, p.userData.p0.y + u * 1.3 - 3.2 * u * u); p.rotation.x = p.userData.r0.x + u * 4 * (i ? 1 : -1); }); }
+  else { SOFBODY.position.y = 0; SOFBODY.rotation.set(0, 0, 0); SOFLEGS.forEach(l => { l.position.copy(l.userData.p0); l.rotation.set(0, 0, 0); }); }
+  peanuts(t, !after6); flips(t);
+  sunAt(v3(0.2, 0, -0.4), 4.6, [0.55, 1, 0.75]);
+}
+// the kid on the sofa (always the same seat): drops with the sofa
+function kid(t, {face, look = null, eat = true, extra = []} = {}) {
+  const cr = t - CRASH; const drop = cr > 0 ? -0.12 * Math.min(1, cr / 0.09) + (cr > 0.09 ? 0.04 * Math.exp(-(cr - 0.09) * 7) * Math.abs(Math.sin((cr - 0.09) * 22)) : 0) - 0.06 * eo(cr / 0.3) : 0;
+  put(KID, KROOT.x, KROOT.z, KROT, KROOT.y + drop);
+  KID.update(t, {clips: [{clip: 'Sitting', at: 30}], poses: [{name: 'hold', side: 'L', at: [0.12, -0.52, 0.48], curl: 0.4}, ...extra], look: look ?? {target: v3(0.5, 1.1, 0.3), w: 0.8}, face});
+  if (eat && cr < 0) { const ph = (t * 1.25) % 1, k = ph < 0.5 ? Math.sin(ph / 0.5 * Math.PI) : 0; if (k > 0.01) { const m = KID.socket('mouth'), hb = KID.handPos('L');
+    KID.armIK('R', hb.clone().lerp(m.clone().add(v3(-0.06, -0.02, 0)), k), m.clone().add(v3(0.1, -0.4, -0.25)), 0.95); } }
+}
+const DADHAND0 = (() => { put(DAD, BOXP.x - 0.02, BOXP.z - 0.52, 0.12); DAD.update(B0, {clips: [{clip: 'Idle'}], poses: [{name: 'point', side: 'R', target: v3(BINP.x, BINH + 0.3, BINP.z), look: false}], face: [{e: 'smug'}]}); return DAD.handPos('R'); })();
+function bookletArc(t) { const u = clamp((t - B0) / (LAND - B0)), e = u; const a = DADHAND0, b = v3(BINP.x + 0.01, BINH + 0.06, BINP.z + 0.01);
+  const p = a.clone().lerp(b, e); p.y += Math.sin(u * Math.PI) * 0.28; BOOK.position.copy(p); BOOK.rotation.set(-1.2 * u - 0.3, 0.5 + u * 2.2, 0.3 + u * 1.4); BOOK.visible = u < 1; }
+
+// ============================================================ DRAW (camera first, then the people) ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); state(t);
+  // ---------------------------------------------------------------- A · HOOK: the box rips open (flaps + peanuts already flying), dad fishes out the booklet with a smirk
+  if (t < B0) { flaps(eo((t + 0.18) / 0.5));
+    camK([{t: 0, p: [BOXP.x + 0.3, 1.12, BOXP.z + 2.05], l: [BOXP.x - 0.02, 1.3, BOXP.z - 0.4], fov: 42}, {t: B0, p: [BOXP.x + 0.22, 1.15, BOXP.z + 1.8], l: [BOXP.x - 0.04, 1.36, BOXP.z - 0.4], fov: 42}], t);
+    put(DAD, BOXP.x - 0.02, BOXP.z - 0.52, 0.12); const inBox = v3(BOXP.x - 0.25, BHh - 0.12, BOXP.z), up = v3(BOXP.x - 0.3, 1.32, BOXP.z - 0.05);
+    const rw = 0.6 * (1 - eo((t - 0.25) / 0.3));
+    DAD.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'lean', fwd: 0.42 * rw + 0.1}, {name: 'reach', side: 'L', target: v3(BOXP.x + 0.35, BHh + 0.25, BOXP.z + 0.25), t1: 0.3, fadeOut: 0.25, look: false},
+      {name: 'hips', t0: 0.55, fade: 0.3}, {name: 'reach', side: 'R', target: inBox, t0: GRAB - 0.25, fade: 0.25, t1: LIFT, fadeOut: 0.3, look: false}, {name: 'hold', side: 'R', at: [-0.12, 0.5, 0.5], t0: LIFT, fade: 0.3, curl: 0.6}],
+      look: [{target: camera.position, w: 0.9, t1: 0.42, fadeOut: 0.2}, {target: inBox, t0: 0.42, fade: 0.2, t1: LIFT + 0.1, fadeOut: 0.2}, {target: camera.position, t0: LIFT + 0.1, fade: 0.2}], face: [{e: 'evil'}, {e: 'determined', t0: 0.45, fade: 0.2}, {e: 'smug', t0: LIFT, fade: 0.2}]});
+    if (t >= GRAB) { BOOK.visible = true; const hp = DAD.handPos('R'); BOOK.position.copy(hp).add(v3(-0.04, 0.12, 0.04)); BOOK.rotation.set(-0.1, 0.25, 0.15); } return; }
+  // ---------------------------------------------------------------- B · slow motion: the booklet flies over to the bin, dad already smug with hands on hips
+  if (t < C0) { flaps(1);
+    camK([{t: B0, p: [BINP.x - 0.6, 1.12, BINP.z + 1.35], l: [BINP.x + 0.95, 0.78, BINP.z - 1.4], fov: 46}, {t: C0, p: [BINP.x - 0.62, 1.02, BINP.z + 1.22], l: [BINP.x + 0.75, 0.68, BINP.z - 1.2], fov: 46}], t);
+    put(DAD, BOXP.x - 0.02, BOXP.z - 0.52, 0.12); bookletArc(t);
+    DAD.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'point', side: 'R', target: v3(BINP.x, BINH + 0.3, BINP.z), look: false, t1: B0 + 0.45, fadeOut: 0.35}, {name: 'hips', t0: B0 + 0.5, fade: 0.35}],
+      look: {target: BOOK.position.clone(), w: 0.7}, face: [{e: 'smug'}]}); return; }
+  // ---------------------------------------------------------------- C · «¡Esto lo monto yo en cinco minutos!» — the kid on the sofa behind, popcorn ready
+  if (t < D0) { flaps(1);
+    const DC = v3(0.5, 0, 0.62), c0 = pairCam(DC, KSEAT, {dn: 2.6, a: 0.065, y: 1.5, ly: 1.2}), c1 = pairCam(DC, KSEAT, {dn: 2.4, a: 0.07, y: 1.5, ly: 1.2});
+    camK([{t: C0, ...c0, fov: 40}, {t: D0, ...c1, fov: 40}], t);
+    put(DAD, DC.x, DC.z, yawTo(DC, v3(...c0.p)) + 0.25);
+    DAD.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'hips', fade: 0.2}, {name: 'wave', side: 'L', speed: 1.2, t0: ws(14) - 0.2, fade: 0.25}, {name: 'lean', fwd: -0.08}],
+      look: {target: camera.position, w: 0.85}, face: [{e: 'smug'}, {e: 'joy', t0: ws(15), fade: 0.2}], talk: talkAmt(t, DADW, VO)});
+    kid(t, {face: [{e: 'suspicious'}, {e: 'laugh', t0: ws(15), fade: 0.2}], look: {target: DAD.headPos(), w: 0.8}}); return; }
+  // ---------------------------------------------------------------- D · the booklet in the bin, pages turning: not a single word
+  if (t < D2) {
+    camK([{t: D0, p: [BINP.x - 0.1, 1.0, BINP.z + 1.3], l: [BINP.x + 0.02, 0.74, BINP.z - 2.0], fov: 44}, {t: D2, p: [BINP.x - 0.07, 0.98, BINP.z + 1.15], l: [BINP.x + 0.02, 0.74, BINP.z - 2.0], fov: 44}], t);
+    put(DAD, -0.62, -1.75, 0.1); BOARD.visible = true;
+    DAD.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'hold', side: 'L', at: [0.3, -0.2, 0.5]}, {name: 'hold', side: 'R', at: [-0.3, -0.2, 0.5], t1: D0 + 1.0, fadeOut: 0.3}, {name: 'think', side: 'R', t0: D0 + 1.0, fade: 0.3}],
+      look: {target: BOARD.getWorldPosition(v3()), w: 0.7}, face: [{e: 'suspicious'}, {e: 'sad', t0: D0 + 1.3, fade: 0.3}]}); const hl = DAD.handPos('L'); BOARD.position.copy(hl).add(v3(-0.2, 0.08, 0.05)); BOARD.rotation.set(0.2, 0.15, 0.5); return; }
+  if (t < E0) { // D2 · «solo dibujos»: closer on the right page, the little assembly man with his «?»
+    OPEN.updateMatrixWorld(true); const pc = OPEN.localToWorld(v3(PW / 2, 0, 0));
+    camK([{t: D2, p: [pc.x + 0.03, pc.y + 0.3, pc.z + 0.48], l: [pc.x, pc.y + 0.01, pc.z - 0.02], fov: 40}, {t: E0, p: [pc.x + 0.01, pc.y + 0.25, pc.z + 0.4], l: [pc.x, pc.y + 0.01, pc.z - 0.02], fov: 40}], t); return; }
+  // ---------------------------------------------------------------- E · six hours later: the clock spins, crane down to dad, sweaty and wrecked, the monster behind him
+  if (t < F0) {
+    camK([{t: E0, p: [0.82, 2.1, -1.5], l: [0.72, 2.2, BZ], fov: 40}, {t: F0, p: [0.79, 2.15, -1.72], l: [0.72, 2.21, BZ], fov: 40}], t); return; }
+  // ---------------------------------------------------------------- F · the reveal: a staircase (steps pop on «escalera») and a wardrobe (door swings on «armario»)
+  if (t < G0) {
+    camK([{t: F0, p: [-0.3, 1.48, 2.6], l: [-0.55, 1.35, -1.6], fov: 42}, {t: STEPS + 0.2, p: [-0.62, 1.45, 3.9], l: [-0.95, 1.46, -1.9], fov: 44}, {t: G0, p: [-0.72, 1.45, 4.25], l: [-1.02, 1.48, -1.9], fov: 44}], t);
+    put(DAD, -0.05, -0.88, 0.12); DAD.update(t, {clips: [{clip: 'Idle', speed: 1.5}], poses: [{name: 'handsOnHead', t1: DOOR - 0.1, fadeOut: 0.2}, {name: 'point', side: 'R', target: v3(-1.75, 1.6, -1.4), t0: DOOR - 0.1, fade: 0.2}],
+      look: [{target: camera.position, w: 0.7, t1: DOOR - 0.1}, {target: v3(-1.75, 1.6, -1.4), t0: DOOR - 0.1, fade: 0.2}], face: [{e: 'cry'}, {e: 'panic', t0: DOOR, fade: 0.15}], tweak: {sweat: 1}});
+    kid(t, {face: [{e: 'laugh'}]}); return; }
+  // ---------------------------------------------------------------- G · «…y una lancha»: dad (captain's cap) yanks the cord, the outboard coughs into life
+  if (t < H0) {
+    camK([{t: G0, p: [-0.85, 1.28, 1.55], l: [-2.5, 1.02, -1.7], fov: 44}, {t: H0, p: [-0.95, 1.26, 1.35], l: [-2.52, 1.0, -1.7], fov: 44}], t);
+    const hd = MOTHANDLE0(); put(DAD, -2.88, -1.45, Math.PI / 2 + 0.35);
+    const pull = eo((t - YANK) / 0.16), back = hd.clone().add(v3(-0.32, 0.22, 0.3));
+    DAD.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'lean', fwd: 0.18 - 0.3 * pull, twist: 0.25 * pull}], look: {target: t < YANK + 0.2 ? hd : camera.position, w: 0.8},
+      face: [{e: 'determined'}, {e: 'surprise', t0: YANK + 0.22, fade: 0.12}, {e: 'joy', t0: YANK + 0.6, fade: 0.25}], tweak: {sweat: 1}});
+    const hand = hd.clone().lerp(back, pull); DAD.armIK('R', hand, hand.clone().add(v3(0.1, -0.5, 0.4)), 1); DAD.armIK('L', DAD.chestPos().add(v3(0.25, -0.1, 0.25)), DAD.chestPos().add(v3(0.6, -0.7, 0.2)), 0.6 * (1 - pull));
+    if (pull > 0) { const hp = DAD.handPos('R'); CORD.visible = true; const d = hp.clone().sub(hd); CORD.position.copy(hd).addScaledVector(d, 0.5); CORD.scale.set(1, d.length(), 1); CORD.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); }
+    MON.updateMatrixWorld(true); smoke(t, YANK + 0.18, MOT.head.getWorldPosition(v3())); return; }
+  // ---------------------------------------------------------------- H · mum fishes the drawings out of the bin, reading glasses on, totally calm
+  if (t < I0) { OPEN.visible = false;
+    camK([{t: H0, p: [-0.35, 1.52, 3.75], l: [-0.8, 1.2, 0.7], fov: 40}, {t: I0, p: [-0.42, 1.5, 3.5], l: [-0.8, 1.22, 0.7], fov: 40}], t);
+    put(MUM, BINP.x + 0.05, BINP.z - 0.5, 0.18); const lift = eio((t - H0 - 0.05) / 0.55);
+    const inBin = v3(BINP.x + 0.02, BINH + 0.08, BINP.z + 0.02);
+    MUM.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'reach', side: 'R', target: inBin, t1: H0 + 0.35, fadeOut: 0.35, look: false}, {name: 'lean', fwd: 0.35 * (1 - lift)},
+      {name: 'hold', side: 'R', at: [-0.1, 0.35, 0.55], t0: H0 + 0.3, fade: 0.4}, {name: 'hold', side: 'L', at: [0.12, 0.32, 0.55], t0: H0 + 0.45, fade: 0.35}],
+      look: {target: t < H0 + 0.5 ? inBin : MUM.chestPos().add(v3(0, 0.05, 0.5)), w: 0.85}, face: [{e: 'neutral'}, {e: 'suspicious', t0: H0 + 0.7, fade: 0.3}, {e: 'smug', t0: ws(45), fade: 0.25}]});
+    const hp = MUM.handPos('R'); BOOK.visible = true; BOOK.position.copy(hp).add(v3(0.08, 0.08, 0.03)); BOOK.rotation.set(-0.35, Math.PI + 0.15, 0.05);
+    put(DAD, 0.15, -1.05, -0.2); DAD.update(t, {clips: [{clip: 'Idle', speed: 1.4}], poses: [{name: 'handsOnHead'}], look: {target: MUM.headPos(), w: 0.7}, face: [{e: 'cry'}], tweak: {sweat: 1}}); return; }
+  // ---------------------------------------------------------------- I · the 4-minute timelapse: parts fly into place, books pop in, ding
+  if (t < J0) {
+    camK([{t: I0, p: [2.3, 1.48, 0.4], l: [1.3, 1.08, -2.2], fov: 46}, {t: J0, p: [2.15, 1.46, 0.15], l: [1.3, 1.08, -2.2], fov: 46}], t);
+    put(MUM, 0.98, -1.95, Math.PI / 2 - 0.3); BC.updateMatrixWorld(true);
+    const n = BCPARTS.length, kk = clamp((t - BUILD0) / (DONE - BUILD0)) * 0.98, idx = Math.min(n - 1, Math.floor(kk / 0.78 * n)), part = BCPARTS[idx];
+    const tg = t < DONE ? BC.localToWorld(part.userData.fin.clone()) : v3(1.6, 1.2, -2.2), side = idx % 2 ? 'L' : 'R';
+    MUM.update(t, {clips: [{clip: 'Idle', speed: 2.5}], poses: t < DONE ? [{name: 'reach', side, target: tg, look: false}, {name: 'lean', fwd: 0.1, twist: 0.1 * Math.sin(t * 20)}] : [{name: 'hips', t0: DONE, fade: 0.2}],
+      look: {target: t < DONE ? tg : camera.position, w: 0.8}, face: [{e: 'determined'}, {e: 'smug', t0: DONE, fade: 0.15}]});
+    return; }
+  // ---------------------------------------------------------------- J · dad, proud: three leftover screws in his open palm (the kid behind, still eating)
+  if (t < K1) {
+    const DJ = v3(0.75, 0, 0.55), c0 = pairCam(DJ, KSEAT, {dn: 2.4, a: 0.08, y: 1.52, ly: 1.2}), c1 = pairCam(DJ, KSEAT, {dn: 2.2, a: 0.085, y: 1.5, ly: 1.2});
+    camK([{t: J0, ...c0, fov: 40}, {t: K1, ...c1, fov: 40}], t);
+    put(DAD, DJ.x, DJ.z, yawTo(DJ, v3(...c0.p)) + 0.2);
+    DAD.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'hips', fade: 0.2}, {name: 'hold', side: 'R', at: [-0.16, 0.42, 0.62], t0: SHOW - 0.3, fade: 0.3, curl: 0.15}],
+      look: [{target: camera.position, w: 0.85, t1: SHOW + 0.1, fadeOut: 0.2}, {target: SCREWS.getWorldPosition(v3()), w: 0.45, t0: SHOW + 0.1, fade: 0.2, t1: ws(57) - 0.1, fadeOut: 0.2}, {target: camera.position, w: 0.85, t0: ws(57) - 0.1, fade: 0.2}], face: [{e: 'joy'}, {e: 'smug', t0: SHOW, fade: 0.2}], tweak: {sweat: 0.5}});
+    kid(t, {face: [{e: 'joy'}], look: {target: DAD.headPos(), w: 0.6}}); return; }
+  // ---------------------------------------------------------------- K1 · «…del sofá»: the sofa gives way under the kid, popcorn everywhere
+  if (t < K2) {
+    camK([{t: K1, p: [KSEAT.x - 2.25, 1.2, KSEAT.z + 0.95], l: [KSEAT.x - 0.1, 0.78, KSEAT.z - 0.05], fov: 42}, {t: K2, p: [KSEAT.x - 2.4, 1.22, KSEAT.z + 1.02], l: [KSEAT.x - 0.1, 0.72, KSEAT.z - 0.05], fov: 42}], t);
+    MON.updateMatrixWorld(true); dust(t);
+    kid(t, {face: [{e: 'joy'}, {e: 'surprise', t0: CRASH + 0.02, fade: 0.08}], extra: [{name: 'armsUp', side: 'R', t0: CRASH + 0.04, fade: 0.12}]});
+    KID.root.updateMatrixWorld(true); popcorn(t, BUCKET.getWorldPosition(v3()).add(v3(0, 0.15, 0))); return; }
+  // ---------------------------------------------------------------- K2 · the wreck: the kid laughing under the popcorn, dad caught out… flicks the screws over his shoulder (like the booklet)
+  { dust(t); const DK = v3(0.75, 0, 0.55), c0 = pairCam(DK, KSEAT, {dn: 2.9, a: 0.085, y: 1.62, ly: 1.42}), c1 = pairCam(DK, KSEAT, {dn: 2.75, a: 0.085, y: 1.6, ly: 1.42});
+    camK([{t: K2, ...c0, fov: 41}, {t: END, ...c1, fov: 41}], t);
+    kid(t, {face: [{e: 'surprise'}, {e: 'laugh', t0: K2 + 0.5, fade: 0.25}], eat: false, look: {target: camera.position, w: 0.5}});
+    KID.root.updateMatrixWorld(true); popcorn(t, BUCKET.getWorldPosition(v3()).add(v3(0, 0.15, 0)));
+    put(DAD, DK.x, DK.z, yawTo(DK, v3(...c0.p)) + 0.2);
+    DAD.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'hold', side: 'R', at: [-0.16, 0.3, 0.62], curl: 0.15, t1: TOSS - 0.2, fadeOut: 0.2}, {name: 'wave', side: 'R', t0: TOSS - 0.2, fade: 0.15, speed: 5}],
+      look: {target: camera.position, w: 0.8}, face: [{e: 'fear'}, {e: 'embarrassed', t0: K2 + 0.5, fade: 0.25}, {e: 'whistle', t0: TOSS - 0.25, fade: 0.15}], tweak: {sweat: 1}});
+    const from = DAD.socket('head').add(v3(0, 0.1, 0)), to = KSEAT.clone().add(v3(0.1, 0.35, 0.2)); FLYS.forEach((m, i) => { const u = (t - TOSS - i * 0.05) / 0.7; m.visible = u > 0 && u < 1;
+      if (m.visible) { m.position.lerpVectors(from, to, u); m.position.y += Math.sin(u * Math.PI) * 0.45; m.rotation.set(u * 14 + i, u * 9, 0); } }); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function sparkles(t, t0, cx, cy) { const u = t - t0; if (u < 0 || u > 0.7) return; for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3, r = 120 + u * 260, s = (1 - u / 0.7) * 26;
+  fx.save(); fx.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8); fx.rotate(u * 3); fx.fillStyle = i % 2 ? '#ffd21a' : '#ffffff'; fx.beginPath();
+  for (let k = 0; k < 8; k++) { const rr2 = k % 2 ? s * 0.35 : s; fx.lineTo(Math.cos(k * 0.785) * rr2, Math.sin(k * 0.785) * rr2); } fx.fill(); fx.restore(); } }
+const mmss = v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+function overlays(t) {
+  darkPill(fx, t, ws(5) + 0.05, C0 - 0.05, 'SE VENDE UNA CADA 5 SEGUNDOS', {x: 60, y: 1420, dot: '#ffd21a', size: 40});
+  darkStamp(fx, t, ws(15) - 0.02, D0 - 0.03, '5 MINUTOS', 'info', {y: 1460, size: 80});
+  dataCard(fx, t, ws(22) - 0.02, D2 - 0.03, 0, {label: 'INSTRUCCIONES', unit: 'PALABRAS', from: 0, dur: 0.2, y: 1330, size: 120});
+  darkStamp(fx, t, D2 + 0.04, E0 - 0.03, 'SOLO DIBUJOS', 'good', {y: 1560, size: 80});
+  dataCard(fx, t, ws(26) - 0.02, F0 - 0.04, 6, {label: 'DESPUÉS DE', unit: 'HORAS', from: 0, dur: 0.6, y: 1330, size: 120});
+  if (t >= YANK + 0.18) ono(t, YANK + 0.18, H0 - 0.02, 760, 760, '¡BRRUM!', {size: 104, rot: 0.08, col: '#ffd21a'});
+  dataCard(fx, t, I0 + 0.04, J0 - 0.03, 240, {label: 'TU MADRE', unit: 'MIN', from: 0, dur: ws(49) - I0 - 0.06, fmt: mmss, y: 1360, size: 120});
+  if (t >= DONE) { ono(t, DONE, J0 - 0.02, 300, 800, '¡DING!', {size: 96, rot: -0.08, col: '#3fe08a'}); sparkles(t, DONE, 700, 900); }
+  dataCard(fx, t, ws(57) - 0.02, K1 - 0.03, 3, {label: 'SOBRAN', unit: 'TORNILLOS', from: 0, dur: 0.25, y: 1480, size: 110});
+  if (t >= CRASH) ono(t, CRASH, K2 - 0.02, 300, 1180, '¡CLONC!', {size: 120, rot: -0.12, col: '#ff8a3d'});
+  darkStamp(fx, t, CRASH + 0.08, K2 - 0.03, 'DEL SOFÁ', 'bad', {y: 1480, size: 84});
+  ctaBanner(fx, t, ws(61) - 0.02, END, 'Sígueme para más datos raros');
+}
+
+// transitions: calm — clean cuts, a soft dip for the six hours, a whip to mum, a punch when the sofa goes
+cuts([
+  {t: E0, type: 'dip', col: '#1b1640', dur: 0.26},
+  {t: H0, type: 'whip', dir: -1},
+  {t: CRASH, type: 'punch', amt: 0.06},
+]);
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t, e), labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+const r2 = x => +x.toFixed(2);
+const SF = n => 'sfx/' + n + '.mp3';
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.15},
+  {f: SF('bed'), t: 0, v: 0.14, trim: 21.9, fadeOut: [21.4, 0.5]},
+  {f: SF('bed'), t: 21.6, v: 0.14, skip: 2.0, trim: r2(END - 21.6), fadeOut: [r2(END - 21.6 - 0.5), 0.5]},
+  {f: SF('tear'), t: 0, v: 0.2, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: SF('toss'), t: r2(B0 + 0.05), v: 0.12, trim: r2(LAND - B0 + 0.2)},
+  {f: SF('whoosh'), t: r2(E0 - 0.1), v: 0.1, trim: 0.5},
+  {f: SF('tick'), t: r2(SPIN0 - 0.05), v: 0.14, trim: r2(SPIN1 - SPIN0 + 0.3), fadeOut: [r2(SPIN1 - SPIN0), 0.3]},
+  {f: SF('drill'), t: r2(F0 - 0.45), v: 0.1, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: SF('creak'), t: r2(DOOR), v: 0.14, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: SF('motor'), t: r2(YANK + 0.1), v: 0.028, trim: r2(H0 - YANK + 0.05), fadeOut: [r2(H0 - YANK - 0.25), 0.3]},
+  {f: SF('whoosh'), t: r2(H0 - 0.12), v: 0.09, trim: 0.5},
+  {f: SF('click'), t: r2(BUILD0), v: 0.13, trim: r2(DONE - BUILD0), fadeOut: [r2(DONE - BUILD0 - 0.2), 0.2]},
+  {f: SF('ding'), t: r2(DONE), v: 0.2, trim: 0.8},
+  {f: SF('rattle'), t: r2(SHOW + 0.15), v: 0.14, trim: 0.7},
+  {f: SF('creak'), t: r2(ws(59) - 0.05), v: 0.12, trim: 0.35},
+  {f: SF('clonc'), t: r2(CRASH - 0.02), v: 0.26, trim: 1.1, fadeOut: [0.8, 0.3]},
+  {f: SF('rattle'), t: r2(TOSS + 0.05), v: 0.12, trim: 0.6},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

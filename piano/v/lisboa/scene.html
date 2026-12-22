@@ -1,0 +1,635 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #154 LISBOA — «Si en Lisboa te haces un selfi en una calle estrecha y justo pasa el tranvía 28, lo más probable es que te mueras…» (format A + B).
+// HOOK: we ARE his phone: a tourist (sunglasses on his head, camera strap, backpack) smiles into the selfie while, up the steep Alfama street
+// behind him, the yellow tram 28 comes round the bend. High wide of the narrow street (laundry, azulejos), the tram's front (28E MARTIM MONIZ,
+// 10.730 kg), click: he sees the tram in the photo, turns, plasters himself against the azulejo wall; top-down: the tram's side passes
+// «unos centímetros» from the wall... and he is in that gap. The tram flattens him into a sticker on the wall (¡CHOF!, lib/death.js), the phone
+// flies over the tram and lands on the calçada: the selfie is perfect (him smiling, the 28 behind, the cat photobombing). CTA: his soul takes
+// a selfie with his own sticker... and the next 28 comes round the bend (the frame-0 image again).
+// World: 1 unit = 1 m. The street runs along x (the tram goes towards +x, downhill), the azulejo wall (back) at z = WZ facing +z, the
+// opposite façades at z = OZ facing -z, the rails centred at z = TZ: the tram's wall-side flank passes 6 cm from the wall.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeFace} from '/lib/face.js';
+import {makeDeath} from '/lib/death.js';
+import {dataCard, darkPill, darkStamp} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {pat} from '/lib/pat.js';
+import {ease, prog, spring, wob, camPath, cuts} from '/lib/flow.js';
+import {loadPerson} from '/lib/people.js';
+const {Y, C, P, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi, renderer} = ctx;
+const SKY = skyTexture([[0, '#2c78d2'], [0.5, '#6fb6ec'], [0.86, '#cde7f5'], [1, '#ffe3bf']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xcfe2f1, 45, 150); camera.far = 400; camera.near = 0.02; camera.updateProjectionMatrix();
+sun.color.set(0xffe6c2); hemi.color.set(0xf3efff); hemi.groundColor.set(0x8f80a8);
+const SUN0 = 2.6, HEMI0 = 1.18;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12, dir = [7, 19, 4]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 90}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _UP = v3(0, 1, 0), _E = new THREE.Euler();
+const eo = k => 1 - Math.pow(1 - clamp(k), 3);
+const eio = k => smooth(0, 1, k);
+const mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+function seg(m, a, b) { const d = v3(0, 0, 0).subVectors(b, a); const L = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, Math.max(L, 1e-3), 1); m.quaternion.setFromUnitVectors(_UP, d.normalize()); }
+function inst(geo, mat, sh = true) { const L = []; return {add(p, rot = [0, 0, 0], s = [1, 1, 1]) { _E.set(rot[0], rot[1], rot[2], 'YXZ'); L.push(new THREE.Matrix4().compose(v3(...p), new THREE.Quaternion().setFromEuler(_E), v3(...s))); },
+  build() { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, L.length)); L.forEach((x, i) => m.setMatrixAt(i, x)); m.count = L.length; m.castShadow = sh; m.receiveShadow = true; scene.add(m); return m; }}; }
+
+// ============================================================ TIMING (all from words; every cut on a word onset) ============================================================
+// 0 Si 1 en 2 Lisboa 3 te 4 haces 5 un 6 selfi 7 en 8 una 9 calle 10 estrecha 11 y 12 justo 13 pasa 14 el 15 tranvía 16 veintiocho, 17 lo 18 más 19 probable
+// 20 es 21 que 22 te 23 mueras, 24 porque 25 entre 26 el 27 tranvía 28 y 29 la 30 pared 31 quedan... 32 unos 33 centímetros. | 34 Pero 35 el 36 selfi...
+// 37 ha 38 quedado 39 perfecto. | 40 Sígueme 41 para 42 más 43 datos 44 raros.
+const S2 = ws(9);                  // "calle estrecha y justo": high wide of the narrow street, the tram rounding the bend
+const S3 = ws(13);                 // "pasa el tranvía veintiocho": the tram's front, low 3/4 (bell, 10.730 kg)
+const S4 = ws(17);                 // "lo más probable es que te mueras": close-up: click, he sees it in the photo, turns his head
+const T_SHOT = ws(18) - 0.02;      // the selfie is taken (shutter + flash) on "más"
+const S5 = ws(24);                 // "porque entre el tranvía y la pared": he plasters himself against the wall, the tram coming
+const TURN = S5 - 0.3;
+const S6 = ws(31);                 // "quedan... unos": top-down: the tram's side line passes through him, a few cm from the wall
+const S7 = ws(33);                 // "centímetros.": street level, the tram's front reaches him -> squash
+const IMPACT = we(33) + 0.07;      // ¡CHOF! in the pause after «centímetros.»
+const SOUL0 = IMPACT + 0.32;
+const S8 = ws(34);                 // "Pero el selfi... ha quedado perfecto.": the phone on the calçada, the perfect selfie, the soul admires it
+const S9 = ws(40);                 // CTA: the soul's own selfie with the sticker... and the next 28 coming round the bend (loop)
+const CTA0 = S9 - 0.05;
+const END = we(44) + 0.62;
+const NEXT0 = END - (IMPACT - 0.05); // the next tram's clock (same path and timing as the first): at END its front reaches the sticker again
+const XT = 1.0;                    // the tourist's x
+
+// ============================================================ STREET GEOMETRY ============================================================
+const WZ = -2.0, OZ = 3.0, TZ = -0.75, SIDE_Z = 1.6, CURB = 0.12;   // azulejo wall, opposite façades, rail centre, sidewalk edge, sidewalk height
+const TW = 2.378, TL = 8.385, TH = 3.19;                            // Carris historical tram: 8.385 m x 2.378 m x 3.19 m, 10.730 kg (tare)
+const gy = x => { const u = -5 - x; return u <= 0 ? 0 : u < 2 ? 0.1 * u * u / 4 : 0.1 * (u - 1); };   // the street climbs up-hill towards -x
+const X0 = -28, X1 = 34;
+function texM(t, rx, ry, o = {}) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1, ...o}); }
+// sloped ground strip between z0..z1 (x from xa to xb), y = gy(x) + dy
+function groundStrip(xa, xb, z0, z1, mat, dy = 0, tile = 1.6) {
+  const n = Math.max(2, Math.round((xb - xa) / 0.5)), g = new THREE.PlaneGeometry(xb - xa, z1 - z0, n, 1); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) + (xa + xb) / 2, z = p.getZ(i) + (z0 + z1) / 2; p.setXYZ(i, x, gy(x) + dy, z); uv.setXY(i, x / tile, -z / tile); }
+  g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m; }
+const setT = pat.custom(512, 512, (g, w) => { g.fillStyle = '#4f4a5c'; g.fillRect(0, 0, w, w); const cols = ['#8f8899', '#857f93', '#9a92a6', '#7c768c', '#a39bab', '#8a8296'];
+  const rows = 9, rh = w / rows; for (let r = 0; r < rows; r++) { const n = 7, cw = w / n, off = r % 2 ? cw / 2 : 0;
+    for (let c = -1; c <= n; c++) { const x = c * cw + off + 3, y = r * rh + 3; g.fillStyle = cols[Math.floor(rnd(r * 13 + c * 7 + 3) * cols.length)]; crr(g, x, y, cw - 6, rh - 6, 10); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.10)'; crr(g, x + 5, y + 4, cw - 22, 8, 4); g.fill(); } } });
+groundStrip(X0, X1, WZ, SIDE_Z, new THREE.MeshStandardMaterial({map: setT, roughness: 1}));
+// the white calçada sidewalk with black waves (Lisbon's «mar largo»)
+const calT = pat.custom(512, 512, (g, w) => { g.fillStyle = '#efeadf'; g.fillRect(0, 0, w, w); g.fillStyle = '#2b2733';
+  for (let b = 0; b < 2; b++) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, w * (0.25 + b * 0.5) + Math.sin(x / w * Math.PI * 2) * w * 0.12 - w * 0.06); for (let x = w; x >= 0; x -= 4) g.lineTo(x, w * (0.25 + b * 0.5) + Math.sin(x / w * Math.PI * 2) * w * 0.12 + w * 0.06); g.fill(); }
+  g.strokeStyle = 'rgba(70,60,80,.16)'; g.lineWidth = 2; for (let i = 0; i <= w; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 3, w); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i + 3); g.stroke(); } });
+groundStrip(-20.5, X1, SIDE_Z, OZ + 0.5, new THREE.MeshStandardMaterial({map: calT, roughness: 1}), CURB, 2.2);
+{ // curb stones
+  const n = Math.round((X1 + 20.5) / 0.5), g = new THREE.BoxGeometry(0.5, 0.14, 0.16); const cm = new THREE.InstancedMesh(g, M('#cfc6b8'), n);
+  for (let i = 0; i < n; i++) { const x = -20.25 + i * 0.5; _E.set(0, 0, Math.atan(-(gy(x + 0.25) - gy(x - 0.25)) / 0.5) * -1); cm.setMatrixAt(i, _M.compose(v3(x, gy(x) + 0.06, SIDE_Z), _Q.setFromEuler(_E), _S.set(1, 1, 1))); }
+  cm.receiveShadow = true; scene.add(cm); }
+// side street (where the tram comes from, round the bend) and the street floor beyond the end
+groundStrip(-28, -20.4, SIDE_Z, 26, new THREE.MeshStandardMaterial({map: setT.clone(), roughness: 1}), 0.004);
+
+// ============================================================ TRAM PATH (rails, wire) ============================================================
+const PATH = new THREE.CatmullRomCurve3([v3(-23.6, 0, 24), v3(-23.6, 0, 12), v3(-23.4, 0, 4.2), v3(-22.0, 0, 0.6), v3(-19.4, 0, -0.55), v3(-16, 0, -TZ * 0 - 0.75),
+  v3(-10, 0, -0.75), v3(0, 0, -0.75), v3(20, 0, -0.75), v3(48, 0, -0.75)], false, 'centripetal');
+const PLEN = PATH.getLength();
+const pathAt = (s, out = v3(0, 0, 0)) => { PATH.getPointAt(clamp(s / PLEN, 0, 1), out); out.y = gy(out.x); return out; };
+const tanAt = s => PATH.getTangentAt(clamp(s / PLEN, 0, 1));
+const sOfX = x => { let lo = 0, hi = PLEN; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (pathAt(m).x < x) lo = m; else hi = m; } return (lo + hi) / 2; };
+// rails: two steel strips + groove, sampled every 0.4 m along the path
+{ const rail = inst(new THREE.BoxGeometry(1, 0.035, 0.075), M('#c9c6d4', {m: 0.4, r: 0.5}), false), groove = inst(new THREE.BoxGeometry(1, 0.012, 0.05), M('#2a2632'), false);
+  const p0 = v3(0, 0, 0), p1 = v3(0, 0, 0);
+  for (let s = 0; s < PLEN - 0.4; s += 0.4) { pathAt(s, p0); pathAt(s + 0.4, p1); const d = p1.clone().sub(p0), yaw = Math.atan2(-d.z, d.x), n = v3(-d.z, 0, d.x).normalize();
+    if (p0.x > X1) break;
+    [-0.45, 0.45].forEach(o => { const c = p0.clone().add(p1).multiplyScalar(0.5).addScaledVector(n, o); _E.set(0, yaw, Math.atan2(d.y, Math.hypot(d.x, d.z)), 'YZX');
+      const pit = Math.atan2(d.y, Math.hypot(d.x, d.z)); rail.add([c.x, c.y + 0.01, c.z], [0, yaw, pit], [d.length() + 0.02, 1, 1]); groove.add([c.x + n.x * 0.06 * Math.sign(o), c.y + 0.004, c.z + n.z * 0.06 * Math.sign(o)], [0, yaw, 0], [d.length() + 0.02, 1, 1]); }); }
+  rail.build(); groove.build(); }
+// overhead trolley wire 5.6 m above the rails + span wires to the façades with rosettes
+const WIRE_H = 5.6;
+{ const wm = M('#25222e'), wire = inst(new THREE.CylinderGeometry(0.014, 0.014, 1, 5), wm, false), ros = inst(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10), M('#3a3446'), false);
+  const p0 = v3(0, 0, 0), p1 = v3(0, 0, 0);
+  for (let s = 0; s < PLEN - 0.8; s += 0.8) { pathAt(s, p0); pathAt(s + 0.8, p1); if (p0.x > X1) break; const a = p0.clone().add(v3(0, WIRE_H, 0)), b = p1.clone().add(v3(0, WIRE_H, 0)), d = b.clone().sub(a);
+    _Q.setFromUnitVectors(_UP, d.clone().normalize()); _E.setFromQuaternion(_Q, 'YXZ'); wire.add(a.clone().addScaledVector(d, 0.5).toArray(), [_E.x, _E.y, _E.z], [1, d.length(), 1]); }
+  for (const x of [-17.5, -10.5, -3.4, 3.8, 10.5, 17.5, 24.5, 31]) { const y = gy(x) + WIRE_H + 0.06, a = v3(x, y + 0.35, WZ + 0.03), b = v3(x, y + 0.35, OZ - 0.03), m = v3(x, y, TZ);
+    [[a, m], [m, b]].forEach(([u, v]) => { const d = v.clone().sub(u); _Q.setFromUnitVectors(_UP, d.clone().normalize()); _E.setFromQuaternion(_Q, 'YXZ'); wire.add(u.clone().addScaledVector(d, 0.5).toArray(), [_E.x, _E.y, _E.z], [0.7, d.length(), 0.7]); });
+    ros.add([x, y + 0.35, WZ + 0.02], [Math.PI / 2, 0, 0]); ros.add([x, y + 0.35, OZ - 0.02], [Math.PI / 2, 0, 0]); }
+  wire.build(); ros.build(); }
+
+// ============================================================ FAÇADES (azulejos, plaster, windows, balconies, laundry) ============================================================
+// azulejo tile (one tile = TILE m): quatrefoil + corner quarter circles that join into rings when repeated
+function azul(base, motif, accent, {tile = 0.42, kind = 'flower'} = {}) {
+  const t = pat.custom(256, 256, (g, w) => { g.fillStyle = base; g.fillRect(0, 0, w, w);
+    if (kind === 'flower') { g.fillStyle = accent; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, w * 0.3, 0, 7); g.fill(); });
+      g.fillStyle = base; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, w * 0.19, 0, 7); g.fill(); });
+      g.fillStyle = motif; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.ellipse(w / 2 + Math.cos(a) * w * 0.15, w / 2 + Math.sin(a) * w * 0.15, w * 0.15, w * 0.09, a, 0, 7); g.fill(); }
+      g.fillStyle = accent; g.beginPath(); g.arc(w / 2, w / 2, w * 0.07, 0, 7); g.fill();
+      g.fillStyle = motif; [[0, 0], [w, 0], [0, w], [w, w]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, w * 0.07, 0, 7); g.fill(); }); }
+    else if (kind === 'diamond') { g.fillStyle = motif; g.beginPath(); g.moveTo(w / 2, w * 0.08); g.lineTo(w * 0.92, w / 2); g.lineTo(w / 2, w * 0.92); g.lineTo(w * 0.08, w / 2); g.fill();
+      g.fillStyle = base; g.beginPath(); g.moveTo(w / 2, w * 0.24); g.lineTo(w * 0.76, w / 2); g.lineTo(w / 2, w * 0.76); g.lineTo(w * 0.24, w / 2); g.fill();
+      g.fillStyle = accent; g.beginPath(); g.arc(w / 2, w / 2, w * 0.1, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, w - 3); });
+  const m = new THREE.MeshStandardMaterial({map: t, roughness: 1}); m.userData.tile = tile; return m; }
+function plaster(col, {tile = 1.2} = {}) { const c = new THREE.Color(col), hi = '#' + c.clone().offsetHSL(0, -0.02, 0.05).getHexString(), lo = '#' + c.clone().offsetHSL(0, 0.02, -0.05).getHexString();
+  const t = pat.custom(256, 256, (g, w) => { g.fillStyle = col; g.fillRect(0, 0, w, w); for (let i = 0; i < 26; i++) { g.fillStyle = i % 2 ? hi : lo; g.globalAlpha = 0.35; g.beginPath(); g.ellipse(rnd(i * 3) * w, rnd(i * 7 + 1) * w, 12 + rnd(i) * 30, 8 + rnd(i + 4) * 18, rnd(i + 9) * 3, 0, 7); g.fill(); } g.globalAlpha = 1; });
+  const m = new THREE.MeshStandardMaterial({map: t, roughness: 1}); m.userData.tile = tile; return m; }
+const WALLS = {
+  cobalt: azul('#1d44a3', '#f3efe2', '#78a2ee'), green: azul('#0e6c5b', '#f6c445', '#55bd9d'), teal: azul('#138088', '#f4efe0', '#f6c445', {kind: 'diamond', tile: 0.36}),
+  yellowAz: azul('#e0a224', '#1d44a3', '#f4efe0'), ochre: plaster('#e19d27'), pink: plaster('#d4496a'), terra: plaster('#c4532c'), lilac: plaster('#8459c6'),
+  green2: plaster('#2f8a5e'), blue2: plaster('#2c64b8'),
+};
+// a rectangle of wall in the façade frame (u along the façade, y up), UVs in world metres / tile so pieces join seamlessly
+function wallRect(F, u0, u1, y0, y1, mat) { const g = new THREE.PlaneGeometry(u1 - u0, y1 - y0); const uv = g.attributes.uv, tile = mat.userData.tile || 1;
+  for (let i = 0; i < uv.count; i++) { const u = lerp(u0, u1, uv.getX(i)), y = lerp(y0, y1, uv.getY(i)); uv.setXY(i, (u + F.useed) / tile, y / tile); }
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.position.copy(F.at((u0 + u1) / 2, (y0 + y1) / 2)); m.rotation.y = F.yaw; scene.add(m); return m; }
+// shared façade dressing (instanced)
+const glassT = canvasTex(128, 224, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#3d5590'); gr.addColorStop(0.5, '#1f2c56'); gr.addColorStop(1, '#2a3a6c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(w * 0.15, h); g.lineTo(w * 0.55, 0); g.lineTo(w * 0.75, 0); g.lineTo(w * 0.35, h); g.fill();
+  g.fillStyle = '#f4ead6'; g.fillRect(w / 2 - 4, 0, 8, h); g.fillRect(0, h * 0.34, w, 8); });
+const D = {frame: inst(new THREE.BoxGeometry(1.08, 1.9, 0.06), M('#f4ead6'), false), glass: inst(new THREE.PlaneGeometry(0.88, 1.66), new THREE.MeshStandardMaterial({map: glassT, roughness: 1}), false),
+  sill: inst(new THREE.BoxGeometry(1.25, 0.08, 0.18), M('#f4ead6'), true), slab: inst(new THREE.BoxGeometry(1.45, 0.12, 0.6), M('#f4ead6')),
+  pot: inst(new THREE.CylinderGeometry(0.12, 0.09, 0.2, 10), M('#c8643a'), false), flower: inst(new THREE.IcosahedronGeometry(0.1, 0), M('#ff3d6e'), false), flower2: inst(new THREE.IcosahedronGeometry(0.09, 0), M('#ffd23a'), false),
+  leaf: inst(new THREE.IcosahedronGeometry(0.12, 0), M('#2f9e5b'), false), cornice: inst(new THREE.BoxGeometry(1, 0.28, 0.5), M('#f4ead6')), band: inst(new THREE.BoxGeometry(1, 0.14, 0.08), M('#f4ead6'), false),
+  door: inst(new THREE.BoxGeometry(1.1, 2.4, 0.04), M('#6b3a22'), false), doorF: inst(new THREE.BoxGeometry(1.36, 2.62, 0.04), M('#f4ead6'), false),
+  roof: inst(new THREE.BoxGeometry(1, 0.16, 1), M('#c8643a')), ridge: inst(new THREE.BoxGeometry(1, 0.1, 0.12), M('#a84e2c'), false), plinth: inst(new THREE.BoxGeometry(1, 0.55, 0.05), M('#6f667e'), false)};
+const SHUT = ['#2f7a55', '#6b3f26', '#263a7a', '#1f6b6b', '#8a2a3a'].map(c => inst(new THREE.BoxGeometry(0.42, 1.7, 0.04), M(c), false));
+const railT = canvasTex(256, 192, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#25212e'; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 12, w, 12); g.fillRect(0, h * 0.62, w, 6);
+  for (let x = 6; x < w; x += 21) g.fillRect(x, 0, 5, h); g.strokeStyle = '#25212e'; g.lineWidth = 5; for (let x = 6; x < w - 20; x += 42) { g.beginPath(); g.arc(x + 21, h * 0.62 + 18, 14, Math.PI, 0); g.stroke(); } });
+const railMat = new THREE.MeshStandardMaterial({map: railT, transparent: true, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1});
+D.railF = inst(new THREE.PlaneGeometry(1.45, 0.95), railMat, false); D.railS = inst(new THREE.PlaneGeometry(0.6, 0.95), railMat, false);
+const LAMPS = [], GF = 3.7, FH = 2.9;
+// building: side 'back' (z = WZ, faces +z), 'opp' (z = OZ, faces -z), 'end' (x = -27.2, faces +x), 'corner' (x = -20.4, faces -x); a..b along the façade axis
+function building({side, a, b, nf, wall, seed, shut = 0, holes = [], shop = null, lamp = false, noBalc = false}) {
+  let O, U, N; const w = Math.abs(b - a);
+  if (side === 'back') { O = v3(Math.min(a, b), 0, WZ); U = v3(1, 0, 0); N = v3(0, 0, 1); }
+  else if (side === 'opp') { O = v3(Math.max(a, b), 0, OZ); U = v3(-1, 0, 0); N = v3(0, 0, -1); }
+  else if (side === 'end') { O = v3(-27.2, 0, Math.max(a, b)); U = v3(0, 0, -1); N = v3(1, 0, 0); }
+  else { O = v3(-20.4, 0, Math.min(a, b)); U = v3(0, 0, 1); N = v3(-1, 0, 0); }
+  const at = (u, y, out = 0) => O.clone().addScaledVector(U, u).add(v3(0, y, 0)).addScaledVector(N, out);
+  const F = {at, yaw: Math.atan2(N.x, N.z), useed: (seed * 3.7) % 5};
+  const xs = [at(0, 0).x, at(w, 0).x], gmin = Math.min(gy(xs[0]), gy(xs[1])), gmax = Math.max(gy(xs[0]), gy(xs[1])), L = gy(at(w / 2, 0).x);
+  const top = L + GF + nf * FH + 0.4, bot = gmin - 0.6;
+  // wall pieces (with rectangular holes)
+  const hs = holes.map(hh => ({u0: hh.u - hh.w / 2, u1: hh.u + hh.w / 2, y0: L + hh.y0, y1: L + hh.y1}));
+  if (!hs.length) wallRect(F, 0, w, bot, top, wall);
+  else { const h0 = hs[0]; wallRect(F, 0, h0.u0, bot, top, wall); wallRect(F, h0.u1, w, bot, top, wall); wallRect(F, h0.u0, h0.u1, bot, h0.y0, wall); wallRect(F, h0.u0, h0.u1, h0.y1, top, wall); }
+  // body behind (shadows from high angles) + cornice + roof
+  { const bk = box(w, top - bot, 5.5, M('#5a4a6a'), 0, 0, 0, scene, side !== 'opp'); bk.position.copy(at(w / 2, (top + bot) / 2, -2.8 - (hs.length ? 1.0 : 0))); bk.rotation.y = F.yaw; bk.receiveShadow = false; }
+  D.cornice.add(at(w / 2, top - 0.05, 0.18).toArray(), [0, F.yaw, 0], [w + 0.04, 1, 1]);
+  D.roof.add(at(w / 2, top + 0.55, -1.35).toArray(), [0.42, F.yaw, 0], [w + 0.1, 1, 3.0]);
+  D.ridge.add(at(w / 2, top + 1.1, -2.75).toArray(), [0, F.yaw, 0], [w + 0.1, 1, 1]);
+  D.band.add(at(w / 2, L + GF - 0.05, 0.03).toArray(), [0, F.yaw, 0], [w, 1, 1]);
+  D.plinth.add(at(w / 2, gmax + 0.2, 0.012).toArray(), [0, F.yaw, 0], [w, 1, 1]);
+  // windows on the upper floors
+  const nb = Math.max(2, Math.round(w / 1.85)), bays = []; for (let i = 0; i < nb; i++) bays.push(w * (i + 0.5) / nb);
+  const tram = side === 'back';            // nothing below 3.5 m may stick out more than 4 cm on the tram's side
+  for (let f = 1; f <= nf; f++) for (let k = 0; k < bays.length; k++) { const u = bays[k], yc = L + GF + (f - 1) * FH + 1.3, r = rnd(seed * 31 + f * 7 + k);
+    D.frame.add(at(u, yc, 0.03).toArray(), [0, F.yaw, 0]); D.glass.add(at(u, yc, 0.062).toArray(), [0, F.yaw, 0]);
+    [-1, 1].forEach(s => SHUT[(shut + (r < 0.5 ? 0 : 1)) % SHUT.length].add(at(u + s * 0.76, yc, 0.04).toArray(), [0, F.yaw + s * 0.25, 0]));
+    if (r < 0.4 && f <= 2 && !noBalc) { D.slab.add(at(u, yc - 0.98, 0.3).toArray(), [0, F.yaw, 0]); D.railF.add(at(u, yc - 0.48, 0.59).toArray(), [0, F.yaw, 0]);
+      [-1, 1].forEach(s => D.railS.add(at(u + s * 0.72, yc - 0.48, 0.3).toArray(), [0, F.yaw + Math.PI / 2, 0])); }
+    else { D.sill.add(at(u, yc - 0.98, 0.09).toArray(), [0, F.yaw, 0]); if (r < 0.8) for (let j = -1; j <= 1; j += 2) { const pp = at(u + j * 0.32, yc - 0.84, 0.12); D.pot.add(pp.toArray());
+      for (let q = 0; q < 4; q++) (q % 2 ? D.flower2 : D.flower).add([pp.x + (rnd(q + f + k) - 0.5) * 0.22, pp.y + 0.16 + rnd(q + k) * 0.08, pp.z + (rnd(q + 9 + k) - 0.5) * 0.18]);
+      D.leaf.add([pp.x, pp.y + 0.1, pp.z], [0, 0, 0], [1.3, 0.7, 1.3]); } } }
+  // ground floor: doors and windows (flat on the tram side)
+  if (!shop) for (let k = 0; k < bays.length; k++) { const u = bays[k], yb = gy(at(u, 0).x); if (holes.some(hh => Math.abs(hh.u - u) < 1.2)) continue;
+    if ((k + seed) % 3 === 0) { D.doorF.add(at(u, yb + 1.31, 0.02).toArray(), [0, F.yaw, 0]); D.door.add(at(u, yb + 1.2, 0.025).toArray(), [0, F.yaw, 0]); }
+    else { D.frame.add(at(u, yb + 2.0, 0.025).toArray(), [0, F.yaw, 0], [0.85, 0.75, 0.6]); D.glass.add(at(u, yb + 2.0, 0.045).toArray(), [0, F.yaw, 0], [0.85, 0.75, 1]); if (!tram) D.sill.add(at(u, yb + 1.28, 0.06).toArray(), [0, F.yaw, 0], [0.8, 1, 0.6]); } }
+  if (lamp) LAMPS.push({p: at(w * 0.5, L + GF + 0.55, 0), yaw: F.yaw});
+  return {F, at, w, L, top};
+}
+const BACK = [], OPP = [];
+[[-27.2, -21.8, 3, 'yellowAz', 2], [-21.8, -16.9, 4, 'pink', 3], [-16.9, -11.9, 3, 'teal', 4], [-11.9, -7.3, 4, 'ochre', 5], [-7.3, -3.0, 3, 'green', 6]].forEach(([a, b, nf, wl, s]) => BACK.push(building({side: 'back', a, b, nf, wall: WALLS[wl], seed: s, shut: s, lamp: s % 2 === 0})));
+const HERO = building({side: 'back', a: -3.0, b: 4.9, nf: 3, wall: WALLS.cobalt, seed: 7, shut: 0, holes: [{u: 0.05 + 3.0, w: 0.92, y0: 0.98, y1: 2.42}], noBalc: true});
+[[4.9, 9.8, 4, 'pink', 8], [9.8, 14.6, 3, 'yellowAz', 9], [14.6, 20.2, 4, 'terra', 10], [20.2, 26, 3, 'green', 11], [26, 34, 4, 'lilac', 12]].forEach(([a, b, nf, wl, s]) => BACK.push(building({side: 'back', a, b, nf, wall: WALLS[wl], seed: s, shut: s, lamp: s % 2 === 1})));
+[[26, 34, 3, 'teal', 13], [20.4, 26, 4, 'ochre', 14], [14.8, 20.4, 3, 'cobalt', 15], [9.0, 14.8, 4, 'pink', 16], [4.9, 9.0, 3, 'green2', 17]].forEach(([a, b, nf, wl, s]) => OPP.push(building({side: 'opp', a, b, nf, wall: WALLS[wl], seed: s, shut: s + 2})));
+const SHOPB = building({side: 'opp', a: 0.7, b: 4.9, nf: 3, wall: WALLS.yellowAz, seed: 18, shut: 2, shop: true});
+[[-4.4, 0.7, 4, 'lilac', 19], [-9.2, -4.4, 3, 'green', 20], [-14.2, -9.2, 4, 'terra', 21], [-20.4, -14.2, 3, 'blue2', 22]].forEach(([a, b, nf, wl, s]) => OPP.push(building({side: 'opp', a, b, nf, wall: WALLS[wl], seed: s, shut: s, lamp: s % 2 === 1})));
+building({side: 'corner', a: OZ, b: 14, nf: 3, wall: WALLS.blue2, seed: 23}); building({side: 'corner', a: 14, b: 26, nf: 4, wall: WALLS.ochre, seed: 24});
+building({side: 'end', a: WZ, b: 8, nf: 4, wall: WALLS.pink, seed: 25}); building({side: 'end', a: 8, b: 26, nf: 3, wall: WALLS.green, seed: 26});
+// the hill behind the end of the street: stacked houses with red roofs + a white church tower (Alfama climbs to the castle)
+{ const cols = ['#f2e4c8', '#e8a33a', '#d4496a', '#2c64b8', '#f4ead6', '#c4532c', '#8459c6', '#0e6c5b'];
+  for (let i = 0; i < 26; i++) { const x = -31 - rnd(i) * 16, z = -12 + rnd(i + 5) * 34, h = 6 + rnd(i + 2) * 6, y = 2.4 + (-29 - x) * 0.55, w = 4 + rnd(i + 8) * 4;
+    const b = box(w, h, 5, M(cols[i % cols.length]), x, y + h / 2, z, scene, false); const r = box(w + 0.3, 0.3, 5.6, M('#c8643a'), x, y + h + 0.6, z, scene, false); r.rotation.z = 0.25 * (i % 2 ? 1 : -1); }
+  const tw = grp(); tw.position.set(-38, 10, 6); box(3.2, 14, 3.2, M('#f6f0e2'), 0, 7, 0, tw, false); box(3.6, 0.5, 3.6, M('#e4d8c0'), 0, 14.2, 0, tw, false);
+  for (let s = -1; s <= 1; s += 2) { box(0.9, 1.6, 0.1, M('#2a2433'), s * 0.6, 12.4, 1.62, tw, false); }
+  const cone = mesh(new THREE.ConeGeometry(2.1, 3.4, 4), M('#c8643a'), 0, 16.1, 0, tw, false); cone.rotation.y = Math.PI / 4; }
+// laundry lines across the street (above the trolley wire)
+{ const lineM = M('#f4f1ea'), cloth = ['#ff5d7a', '#ffc928', '#4fd3ff', '#fff4e0', '#3fbf6f', '#8e5bd6', '#ff8a3d', '#ffffff', '#3b6fd6'];
+  const shirtG = (() => { const s = new THREE.Shape(); s.moveTo(-0.2, 0); s.lineTo(-0.34, -0.12); s.lineTo(-0.27, -0.22); s.lineTo(-0.18, -0.16); s.lineTo(-0.18, -0.6); s.lineTo(0.18, -0.6); s.lineTo(0.18, -0.16); s.lineTo(0.27, -0.22); s.lineTo(0.34, -0.12); s.lineTo(0.2, 0); s.lineTo(0.07, 0); s.quadraticCurveTo(0, -0.07, -0.07, 0); s.closePath(); return new THREE.ShapeGeometry(s); })();
+  const pantsG = (() => { const s = new THREE.Shape(); s.moveTo(-0.2, 0); s.lineTo(0.2, 0); s.lineTo(0.22, -0.8); s.lineTo(0.05, -0.8); s.lineTo(0, -0.25); s.lineTo(-0.05, -0.8); s.lineTo(-0.22, -0.8); s.closePath(); return new THREE.ShapeGeometry(s); })();
+  const sockG = (() => { const s = new THREE.Shape(); s.moveTo(-0.05, 0); s.lineTo(0.05, 0); s.lineTo(0.05, -0.2); s.lineTo(0.12, -0.26); s.lineTo(0.1, -0.3); s.lineTo(-0.05, -0.27); s.closePath(); return new THREE.ShapeGeometry(s); })();
+  const sheetG = new THREE.PlaneGeometry(0.9, 1.1); sheetG.translate(0, -0.55, 0);
+  const GEO = [shirtG, pantsG, sockG, sheetG, shirtG, sockG];
+  const L = inst(new THREE.CylinderGeometry(0.008, 0.008, 1, 4), lineM, false);
+  [[-21, 7.4], [-15.5, 7.0], [-9.6, 6.9], [-4.6, 7.1], [6.4, 6.9], [11.5, 7.2], [17, 7.0]].forEach(([x, y0], li) => { const n = 14, pts = [];
+    const ya = gy(x) + y0, yb = gy(x) + y0 - 0.25;
+    for (let i = 0; i <= n; i++) { const u = i / n; pts.push(v3(x + 0.4 * u, lerp(ya, yb, u) - 0.55 * 4 * u * (1 - u), lerp(WZ, OZ, u))); }
+    for (let i = 0; i < n; i++) { const d = pts[i + 1].clone().sub(pts[i]); _Q.setFromUnitVectors(_UP, d.clone().normalize()); _E.setFromQuaternion(_Q, 'YXZ'); L.add(pts[i].clone().addScaledVector(d, 0.5).toArray(), [_E.x, _E.y, _E.z], [1, d.length(), 1]); }
+    let u = 0.12 + rnd(li) * 0.05; let j = 0; while (u < 0.9) { const k = Math.floor(rnd(li * 17 + j) * GEO.length), geo = GEO[k], i = Math.floor(u * n), f = u * n - i, p = pts[i].clone().lerp(pts[Math.min(i + 1, n)], f);
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: cloth[(li * 5 + j * 3) % cloth.length], roughness: 1, side: THREE.DoubleSide})); m.position.copy(p); m.rotation.y = Math.PI / 2 + 0.08 * Math.sin(j + li); m.rotation.x = 0.04 * Math.sin(j * 2.3);
+      m.castShadow = true; scene.add(m); u += (k === 3 ? 0.2 : k === 2 || k === 5 ? 0.06 : 0.12) + rnd(j + li * 3) * 0.04; j++; } });
+  L.build(); }
+// Lisbon wall lanterns (iron arm + six-sided lantern), all above the tram
+const lampM = M('#25212e'), lampG = new THREE.MeshStandardMaterial({color: '#ffe7a0', emissive: '#ffd36a', emissiveIntensity: 0.3, roughness: 1});
+LAMPS.forEach(({p, yaw}) => { const g = grp(); g.position.copy(p); g.rotation.y = yaw; box(0.05, 0.05, 0.62, lampM, 0, 0.1, 0.31, g, false); box(0.04, 0.4, 0.04, lampM, 0, -0.08, 0.03, g, false);
+  const L = grp(g); L.position.set(0, -0.05, 0.6); cyl(0.17, 0.12, 0.42, lampG, 0, -0.2, 0, L, false, 6); mesh(new THREE.ConeGeometry(0.24, 0.22, 6), lampM, 0, 0.1, 0, L, false); cyl(0.13, 0.13, 0.05, lampM, 0, -0.43, 0, L, false, 6); });
+// the pastelaria (opposite side): striped awning, sign, display window with pastéis de nata, A-frame board on the calçada
+{ const S = SHOPB, L = S.L;
+  const sT = canvasTex(512, 96, (g, w, h) => { g.fillStyle = '#1f4f8f'; crr(g, 0, 0, w, h, 14); g.fill(); g.lineWidth = 7; g.strokeStyle = '#f6c445'; crr(g, 5, 5, w - 10, h - 10, 10); g.stroke();
+    g.fillStyle = '#fff4e0'; g.font = '800 54px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PASTELARIA', w / 2, h / 2 + 3); });
+  const sg = mesh(new THREE.PlaneGeometry(2.9, 0.55), new THREE.MeshStandardMaterial({map: sT, roughness: 1}), 0, 0, 0, scene, false); sg.position.copy(S.at(S.w / 2, L + 3.25, 0.03)); sg.rotation.y = S.F.yaw;
+  const win = mesh(new THREE.PlaneGeometry(2.4, 1.55), new THREE.MeshStandardMaterial({color: '#2a2440', roughness: 1}), 0, 0, 0, scene, false); win.position.copy(S.at(S.w / 2 - 0.5, L + 1.55, 0.03)); win.rotation.y = S.F.yaw;
+  const fr = mesh(new THREE.BoxGeometry(2.6, 1.75, 0.05), M('#1f4f8f'), 0, 0, 0, scene, false); fr.position.copy(S.at(S.w / 2 - 0.5, L + 1.55, 0.0)); fr.rotation.y = S.F.yaw;
+  const dr = mesh(new THREE.BoxGeometry(0.95, 2.3, 0.05), M('#1f4f8f'), 0, 0, 0, scene, false); dr.position.copy(S.at(S.w / 2 + 1.35, L + 1.27, 0.03)); dr.rotation.y = S.F.yaw;
+  // trays of pastéis de nata in the window
+  const cupM = M('#c98a3a'), custM = M('#f2b72e'), burnM = M('#7a3b12');
+  const cups = inst(new THREE.CylinderGeometry(0.075, 0.055, 0.05, 12), cupM, false), cust = inst(new THREE.CylinderGeometry(0.062, 0.062, 0.01, 12), custM, false), burn = inst(new THREE.SphereGeometry(0.02, 6, 4), burnM, false);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) { const p = S.at(S.w / 2 - 1.5 + i * 0.22 + r * 0.11, L + 1.05 + r * 0.42, 0.12); cups.add(p.toArray()); cust.add([p.x, p.y + 0.028, p.z]);
+    burn.add([p.x + 0.02, p.y + 0.034, p.z + 0.01], [0, 0, 0], [1, 0.35, 1]); burn.add([p.x - 0.025, p.y + 0.034, p.z - 0.015], [0, 0, 0], [0.8, 0.3, 0.8]); }
+  for (let r = 0; r < 2; r++) { const tr = mesh(new THREE.BoxGeometry(2.1, 0.03, 0.3), M('#f4ead6'), 0, 0, 0, scene, false); tr.position.copy(S.at(S.w / 2 - 0.62, L + 1.0 + r * 0.42, 0.14)); tr.rotation.y = S.F.yaw; }
+  cups.build(); cust.build(); burn.build();
+  // awning
+  const awT = pat.stripes('#e8283a', '#fff4e0', {n: 8}); const aw = mesh(new THREE.BoxGeometry(3.6, 0.04, 0.85), new THREE.MeshStandardMaterial({map: awT, roughness: 1}), 0, 0, 0, scene, true);
+  aw.position.copy(S.at(S.w / 2, L + 2.85, 0.42)); aw.rotation.set(0, S.F.yaw, 0); aw.rotateX(0.32);
+  const valT = canvasTex(256, 32, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#fff4e0' : '#e8283a'; g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 16, 0); g.lineTo(i * 16 + 8, h); g.fill(); } });
+  const val = mesh(new THREE.PlaneGeometry(3.6, 0.22), new THREE.MeshStandardMaterial({map: valT, roughness: 1, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide}), 0, 0, 0, scene, false);
+  val.position.copy(S.at(S.w / 2, L + 2.62, 0.82)); val.rotation.y = S.F.yaw;
+  // A-frame board
+  const bT = canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#7a4a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#232a2a'; g.fillRect(14, 14, w - 28, h - 28); g.fillStyle = '#fff4e0'; g.textAlign = 'center'; g.font = '800 38px B';
+    g.fillText('PASTÉIS', w / 2, 70); g.fillText('DE NATA', w / 2, 116); g.fillStyle = '#c98a3a'; g.beginPath(); g.ellipse(w / 2, 220, 62, 30, 0, 0, 7); g.fill(); g.fillStyle = '#f2b72e'; g.beginPath(); g.ellipse(w / 2, 212, 50, 22, 0, 0, 7); g.fill();
+    g.fillStyle = '#7a3b12'; [[-18, 208], [14, 216], [24, 204]].forEach(([dx, y]) => { g.beginPath(); g.arc(w / 2 + dx, y, 7, 0, 7); g.fill(); }); g.fillStyle = '#ffd23a'; g.font = '800 34px B'; g.fillText('HOJE!', w / 2, 310); });
+  const af = grp(); af.position.copy(S.at(S.w / 2 + 1.35, gy(S.at(S.w / 2 + 1.35, 0).x) + CURB, 0.9)); af.rotation.y = S.F.yaw + Math.PI;
+  [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(0.55, 0.78), new THREE.MeshStandardMaterial({map: bT, roughness: 1}), 0, 0.42, s * 0.12, af, true); p.rotation.set(s * 0.25, s < 0 ? Math.PI : 0, 0); }); }
+// graffiti tag on the opposite ground floor + a fado poster
+{ const gT = canvasTex(512, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.lineJoin = 'round'; g.font = '800 170px B'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 26; g.strokeStyle = '#1b1530'; g.strokeText('LX', w / 2, h / 2); g.fillStyle = '#ff4f8b'; g.fillText('LX', w / 2, h / 2); g.fillStyle = '#4fd3ff'; g.fillRect(w / 2 - 150, h / 2 + 40, 300, 14);
+    g.fillStyle = '#ffd23a'; [[90, 50], [430, 60], [400, 200]].forEach(([x, y]) => { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, r = k % 2 ? 10 : 24; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); }); });
+  const gm = mesh(new THREE.PlaneGeometry(2.0, 1.0), new THREE.MeshStandardMaterial({map: gT, roughness: 1, transparent: true, alphaTest: 0.1}), -6.2, gy(-6.2) + 1.1, OZ - 0.02, scene, false); gm.rotation.y = Math.PI;
+  const fT = canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#1b1530'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd23a'; g.font = '800 64px B'; g.textAlign = 'center'; g.fillText('FADO', w / 2, 92);
+    g.fillStyle = '#e8283a'; g.beginPath(); g.ellipse(w / 2, 200, 46, 70, 0, 0, 7); g.fill(); g.fillStyle = '#f4ead6'; g.fillRect(w / 2 - 6, 120, 12, 60); g.font = '700 30px B'; g.fillText('HOJE 21H', w / 2, 320); });
+  const fp = mesh(new THREE.PlaneGeometry(0.6, 0.84), new THREE.MeshStandardMaterial({map: fT, roughness: 1}), 5.4, 1.7, WZ + 0.012, scene, false); }
+Object.values(D).forEach(x => x.build()); SHUT.forEach(x => x.build());
+// the cat's window: a real recess in the hero wall (the cat sits INSIDE it, safe from the tram)
+const XC = 0.05, CW = {y0: 0.98, y1: 2.42, w: 0.92};
+{ const R = grp(); R.position.set(XC, 0, WZ); const inM = new THREE.MeshStandardMaterial({color: '#9a3f5a', roughness: 1, side: THREE.BackSide});
+  const ib = mesh(new THREE.BoxGeometry(CW.w, CW.y1 - CW.y0, 0.9), inM, 0, (CW.y0 + CW.y1) / 2, -0.45, R, false); ib.receiveShadow = true;
+  const lace = canvasTex(128, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,250,240,.92)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,0)'; g.globalCompositeOperation = 'destination-out';
+    for (let y = 10; y < h; y += 22) for (let x = 8 + (y % 44 ? 11 : 0); x < w; x += 22) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } });
+  [-1, 1].forEach(s => { const c = mesh(new THREE.PlaneGeometry(0.3, CW.y1 - CW.y0 - 0.05), new THREE.MeshStandardMaterial({map: lace, roughness: 1, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide}), s * 0.3, (CW.y0 + CW.y1) / 2, -0.62, R, false); });
+  const frM = M('#f4ead6'); box(CW.w + 0.16, 0.08, 0.04, frM, 0, CW.y1 + 0.04, 0.015, R, false); [-1, 1].forEach(s => box(0.08, CW.y1 - CW.y0 + 0.16, 0.04, frM, s * (CW.w / 2 + 0.04), (CW.y0 + CW.y1) / 2, 0.015, R, false));
+  box(CW.w + 0.1, 0.06, 0.42, frM, 0, CW.y0 - 0.03, -0.19, R, true);   // inner sill (the cat sits on it)
+  const pot = cyl(0.1, 0.08, 0.17, M('#c8643a'), 0.3, CW.y0 + 0.08, -0.3, R, false, 10); [0, 1, 2].forEach(q => sph(0.07, M(q % 2 ? '#ffd23a' : '#ff3d6e'), 0.3 + (q - 1) * 0.06, CW.y0 + 0.22 + (q % 2) * 0.04, -0.3, R, false, 6)); }
+
+// ============================================================ THE TRAM (hand-built toon Remodelado: 8.385 x 2.378 x 3.19 m) ============================================================
+const YEL = '#f7c21b';
+function makeTram() {
+  const R = grp(), B = grp(R); const Lc = TL - 2.0, Re = 1.0, hw = TW / 2;
+  const yel = M(YEL), cream = M('#f6efdc'), dark = M('#2a2536'), wood = M('#94532a'), brass = M('#d8a93a');
+  const glassM = new THREE.MeshStandardMaterial({map: canvasTex(64, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4f6aa8'); gr.addColorStop(0.55, '#1f2b52'); gr.addColorStop(1, '#2c3d70'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }), roughness: 1});
+  // side panels (one texture, both flanks)
+  const sideT = canvasTex(768, 284, (g, w, h) => { const k = w / Lc, Yv = y => h - (y - 0.42) * k;
+    g.fillStyle = YEL; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2536'; g.fillRect(0, Yv(0.6), w, 0.18 * k);
+    g.strokeStyle = '#d99c0c'; g.lineWidth = 4; for (let i = 0; i < 4; i++) { const x0 = 12 + i * (w - 24) / 4; g.strokeRect(x0 + 6, Yv(1.3), (w - 24) / 4 - 12, 0.62 * k); }
+    g.fillStyle = '#f6efdc'; g.fillRect(0, Yv(1.42), w, 0.1 * k);
+    const nwin = 6, ww = (w - 30) / nwin; for (let i = 0; i < nwin; i++) { const x = 15 + i * ww; g.fillStyle = '#94532a'; crr(g, x + 7, Yv(2.42), ww - 14, 0.98 * k, 10); g.fill();
+      const gr = g.createLinearGradient(0, Yv(2.36), 0, Yv(1.5)); gr.addColorStop(0, '#5571b0'); gr.addColorStop(0.5, '#1f2b52'); gr.addColorStop(1, '#2d3f74'); g.fillStyle = gr; crr(g, x + 14, Yv(2.36), ww - 28, 0.86 * k, 6); g.fill();
+      g.fillStyle = '#94532a'; g.fillRect(x + 14, Yv(2.12), ww - 28, 7); g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(x + 22, Yv(1.55)); g.lineTo(x + ww * 0.45, Yv(2.3)); g.lineTo(x + ww * 0.6, Yv(2.3)); g.lineTo(x + 34, Yv(1.55)); g.fill(); }
+    g.fillStyle = '#f6efdc'; g.fillRect(0, 0, w, Yv(2.45)); g.fillStyle = '#2a2536'; g.fillRect(0, Yv(2.47), w, 5);
+    [[34, '28'], [w - 34 - 84, '28']].forEach(([x, s]) => { g.fillStyle = '#1b1530'; crr(g, x, 6, 84, Yv(2.45) - 12, 8); g.fill(); g.fillStyle = '#ffd23a'; g.font = '800 30px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x + 42, Yv(2.45) / 2 + 2); });
+    g.fillStyle = '#ffffff'; g.font = '800 34px B'; g.textAlign = 'center'; g.fillText('557', w / 2, Yv(0.98)); });
+  [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(Lc, 2.36), new THREE.MeshStandardMaterial({map: sideT, roughness: 1}), 0, 0.42 + 1.18, s * (hw + 0.004), B, false); p.rotation.y = s > 0 ? 0 : Math.PI; });
+  box(Lc, 2.36, TW, yel, 0, 0.42 + 1.18, 0, B, true);
+  // the two rounded ends (half elliptic cylinders): lower yellow, glass band with wooden mullions, cream letterboard
+  [1, -1].forEach(e => { const end = grp(B); end.position.x = e * Lc / 2; end.scale.set(e * Re / hw, 1, 1);
+    const half = (h, mat, y, r = hw) => { const m = mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, false, 0, Math.PI), mat, 0, y, 0, end, true); return m; };
+    half(0.18, dark, 0.51); half(0.82, yel, 1.01); half(0.1, cream, 1.47); half(0.94, glassM, 1.99, hw - 0.01); half(0.06, wood, 1.55, hw + 0.012); half(0.06, wood, 2.44, hw + 0.012); half(0.32, cream, 2.63);
+    [-1.05, -0.4, 0.4, 1.05].forEach(a => { const b = mesh(new THREE.BoxGeometry(0.07, 0.94, 0.05), wood, Math.sin(a + Math.PI / 2) * hw, 1.99, Math.cos(a + Math.PI / 2) * hw, end, false); b.rotation.y = a + Math.PI / 2; }); });
+  // roof + clerestory + bell + trolley base
+  box(Lc, 0.22, TW * 0.95, cream, 0, 2.9, 0, B, true);
+  [1, -1].forEach(e => { const r = mesh(new THREE.CylinderGeometry(hw * 0.95, hw * 0.95, 0.22, 28, 1, false, e > 0 ? 0 : Math.PI, Math.PI), cream, e * Lc / 2, 2.9, 0, B, true); r.scale.x = Re / hw; });
+  mesh(RB(Lc * 0.62, 0.16, 1.1, 0.06), cream, 0, 3.08, 0, B, true); box(Lc * 0.62, 0.04, 1.14, dark, 0, 3.0, 0, B, false);
+  const bell = sph(0.1, brass, Lc / 2 + 0.55, 2.98, 0.35, B, false, 12); bell.scale.y = 0.75;
+  // destination boxes: front (MARTIM MONIZ) and rear (PRAZERES)
+  [[1, 'MARTIM MONIZ'], [-1, 'PRAZERES']].forEach(([e, dest]) => { const tx = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#15121e'; crr(g, 0, 0, w, h, 14); g.fill();
+      g.fillStyle = '#ffd23a'; crr(g, 10, 10, 150, h - 20, 10); g.fill(); g.fillStyle = '#15121e'; g.font = '800 78px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('28E', 85, h / 2 + 4);
+      g.fillStyle = '#ffffff'; let fs = 56; g.font = `800 ${fs}px B`; while (g.measureText(dest).width > w - 200 && fs > 20) { fs -= 2; g.font = `800 ${fs}px B`; } g.fillText(dest, 172 + (w - 182) / 2, h / 2 + 3); });
+    const db = mesh(new THREE.BoxGeometry(0.3, 0.32, 1.3), [new THREE.MeshStandardMaterial({map: tx, roughness: 1, emissive: '#ffffff', emissiveMap: tx, emissiveIntensity: 0.25}), dark, dark, dark, dark, dark], e * (Lc / 2 + Re - 0.13), 2.64, 0, B, false);
+    if (e < 0) db.rotation.y = Math.PI;
+    // headlight + lifeguard tray + bumper
+    const hl = cyl(0.13, 0.13, 0.1, dark, e * (Lc / 2 + Re + 0.02), 0.86, 0, B, false, 16); hl.rotation.z = Math.PI / 2;
+    const lens = cyl(0.1, 0.1, 0.02, new THREE.MeshStandardMaterial({color: '#fff6d0', emissive: '#ffe9a0', emissiveIntensity: 0.9, roughness: 1}), e * (Lc / 2 + Re + 0.075), 0.86, 0, B, false, 16); lens.rotation.z = Math.PI / 2;
+    const tray = box(0.42, 0.1, TW * 0.7, dark, e * (Lc / 2 + Re - 0.02), 0.25, 0, B, false);
+    for (let i = 0; i < 5; i++) box(0.36, 0.03, 0.04, M('#4a4458'), e * (Lc / 2 + Re + 0.02), 0.31, -0.6 + i * 0.3, B, false); });
+  // wheels + undercarriage
+  box(Lc * 0.8, 0.3, TW * 0.7, dark, 0, 0.32, 0, B, false);
+  const WH = []; [-1.5, 1.5].forEach(x => [-0.45, 0.45].forEach(z => { const w = cyl(0.34, 0.34, 0.1, dark, x, 0.34, z, B, false, 18); w.rotation.x = Math.PI / 2; WH.push(w); }));
+  // trolley pole (to the wire, trailing) with its rope
+  const pole = grp(B); pole.position.set(-1.0, 3.14, 0); box(0.5, 0.12, 0.34, dark, 0, 0, 0, pole, false);
+  const rod = cyl(0.025, 0.025, 1, M('#25212e'), 0, 0, 0, pole, false, 6); const shoe = box(0.16, 0.06, 0.07, M('#25212e'), 0, 0, 0, pole, false);
+  const rope = cyl(0.008, 0.008, 1, M('#f4ead6'), 0, 0, 0, B, false, 4);
+  const spark = sph(0.09, new THREE.MeshBasicMaterial({color: '#bfe9ff'}), 0, 0, 0, pole, false, 8);
+  return {R, B, WH, pole, rod, shoe, rope, spark, Lc};
+}
+const TRAM = makeTram();
+// kinematics: the front face's arc length sF(t), integrated once (speed eases down in the narrow part, picks up after the «accident»)
+const vT = t => t < IMPACT + 0.12 ? lerp(2.75, 2.0, prog(t, 1.0, 5.4, ease.inOutSine)) : lerp(2.0, 3.6, prog(t, IMPACT + 0.12, IMPACT + 1.7, ease.inOutSine));
+const DT = 1 / 240, TMAX = 18, tabS = [];
+{ let s = 0; for (let i = 0; i * DT <= TMAX; i++) { tabS.push(s); s += vT(i * DT) * DT; } }
+const lookT = t => { const x = clamp(t, 0, TMAX) / DT, i = Math.floor(x), f = x - i; return lerp(tabS[i], tabS[Math.min(i + 1, tabS.length - 1)], f); };
+const S_HIT = sOfX(XT + 0.06);                 // the front face reaches his x (+6 cm) at IMPACT
+const SOFF = S_HIT - lookT(IMPACT);
+const frontS = (t, next = false) => next ? lookT(t - NEXT0) + SOFF : lookT(t) + SOFF;
+const WB = 3.0;                                // wheelbase
+function tramAt(t, next = false) {
+  const sF = frontS(t, next), sc = sF - TL / 2, a = pathAt(sc + WB / 2), b = pathAt(sc - WB / 2), d = a.clone().sub(b).normalize();
+  const c = a.clone().add(b).multiplyScalar(0.5);
+  TRAM.R.position.copy(c); TRAM.R.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(d.y), 'YZX');
+  const v = vT(next ? t - NEXT0 : t), dist = sF;
+  TRAM.B.rotation.x = 0.006 * Math.sin(dist * 2.1); TRAM.B.position.y = 0.006 * Math.abs(Math.sin(dist * 3.3));
+  TRAM.WH.forEach(w => w.rotation.y = -dist / 0.34);
+  // trolley pole: from its base up-back to the wire (5.6 m above the rails)
+  TRAM.R.updateMatrixWorld(true); const base = TRAM.pole.getWorldPosition(v3(0, 0, 0)), back = v3(-Math.cos(TRAM.R.rotation.y), 0, Math.sin(TRAM.R.rotation.y));
+  const tipW = pathAt(sc - 3.7).add(v3(0, WIRE_H, 0)); const tipL = TRAM.pole.worldToLocal(tipW.clone()); const baseL = v3(0, 0.05, 0);
+  seg(TRAM.rod, baseL, tipL); TRAM.shoe.position.copy(tipL); TRAM.spark.position.copy(tipL); const fl = Math.sin(t * 37) * Math.sin(t * 23);
+  TRAM.spark.scale.setScalar(fl > 0.55 ? 0.6 + fl : 0.001);
+  const rl = TRAM.B.worldToLocal(TRAM.pole.localToWorld(tipL.clone().multiplyScalar(0.75))); seg(TRAM.rope, rl, v3(-TL / 2 + 0.05, 2.75, 0));
+  return {front: pathAt(sF), sF, v, c, d}; }
+
+// ============================================================ THE CAT (photobomber, lives inside the window recess) ============================================================
+const CAT = (() => { const R = grp(); const fur = M('#f08a2a'), fur2 = M('#c8641a'), wh = M('#fff4e6'), pink = M('#ff8fa8');
+  const body = sph(0.15, fur, 0, 0.16, -0.04, R, true, 16); body.scale.set(1, 1.15, 1.25);
+  sph(0.09, wh, 0, 0.17, 0.1, R, false, 12).scale.set(1, 1.3, 0.7);
+  [-1, 1].forEach(s => { const p = sph(0.05, wh, s * 0.07, 0.03, 0.12, R, false, 10); p.scale.set(1, 0.6, 1.4); });
+  for (let i = 0; i < 3; i++) { const st = box(0.2, 0.025, 0.02, fur2, 0, 0.18 + i * 0.07, -0.21, R, false); st.rotation.z = 0.1; }
+  const HD = grp(R); HD.position.set(0, 0.36, 0.02);
+  const sk = sph(0.12, fur, 0, 0, 0, HD, true, 18); sk.scale.set(1.12, 0.95, 1);
+  [-1, 1].forEach(s => { const e = mesh(new THREE.ConeGeometry(0.055, 0.11, 4), fur, s * 0.075, 0.11, -0.01, HD, false); e.rotation.z = -s * 0.35; const i2 = mesh(new THREE.ConeGeometry(0.03, 0.07, 4), pink, s * 0.074, 0.1, 0.012, HD, false); i2.rotation.z = -s * 0.35; });
+  [-1, 1].forEach(s => { const m = sph(0.04, wh, s * 0.032, -0.045, 0.1, HD, false, 10); m.scale.set(1, 0.75, 0.8); });
+  sph(0.016, pink, 0, -0.018, 0.128, HD, false, 8);
+  for (let s = -1; s <= 1; s += 2) for (let k = 0; k < 2; k++) { const w = cyl(0.002, 0.002, 0.14, M('#ffffff'), s * 0.1, -0.04 + k * 0.022, 0.1, HD, false, 3); w.rotation.z = Math.PI / 2 + s * (0.1 - k * 0.2); }
+  const face = makeFace(HD, {pos: [0, 0.015, 0.1], R: 0.12, s: 0.3, gap: 0.19, lid: '#f08a2a', brow: '#8a4a12', iris: '#8bd14a', mouthW: 0.0001, seed: 4});
+  const tongue = sph(0.022, pink, 0, -0.085, 0.11, HD, false, 8); tongue.scale.set(1, 1.4, 0.5);
+  const TL0 = grp(R); TL0.position.set(0, 0.08, -0.2); const TS = []; { let p = TL0; for (let i = 0; i < 5; i++) { const s = grp(p); s.position.set(0, i ? 0.07 : 0, i ? 0.0 : 0); cyl(0.022, 0.02, 0.08, fur, 0, 0.04, 0, s, false, 6); TS.push(s); p = s; } }
+  const paw = sph(0.045, wh, 0.1, 0.28, 0.1, R, false, 10); paw.visible = false;
+  return {R, HD, face, tongue, TS, paw}; })();
+function catAt(t) {
+  const R = CAT.R, base = v3(XC, CW.y0, WZ - 0.2);
+  // slips back into the room while the tram passes, peeks out again later
+  const hide = prog(t, S5 + 0.6, S5 + 1.1, ease.inOutCubic) * (1 - prog(t, IMPACT + 2.3, IMPACT + 2.8, ease.inOutCubic));
+  R.position.copy(base).add(v3(0, 0, -0.32 * hide)); R.scale.setScalar(1.15);
+  const pb = prog(t, T_SHOT - 0.55, T_SHOT - 0.25) * (1 - prog(t, T_SHOT + 0.35, T_SHOT + 0.6));     // the photobomb: up, head tilted, tongue out, paw up
+  R.rotation.set(0, 0.25 + 0.35 * pb * Math.sin(1.2), 0);
+  CAT.HD.rotation.set(-0.15 + 0.12 * Math.sin(t * 1.7), 0.5 * Math.sin(t * 0.8) * (1 - pb) + 0.2 * pb, 0.35 * pb + 0.05 * Math.sin(t * 2.2));
+  CAT.HD.position.y = 0.36 + 0.06 * pb;
+  CAT.TS.forEach((s, i) => { s.rotation.x = -0.35 + 0.08 * i; s.rotation.z = 0.35 * Math.sin(t * 3 - i * 0.7); });
+  CAT.tongue.visible = pb > 0.3; CAT.paw.visible = pb > 0.2; CAT.paw.position.set(0.12, 0.3 + 0.12 * pb, 0.12);
+  const f = CAT.face;
+  if (pb > 0.05) { f.set('laugh', 1); f.tweak({lidL: 0.4, lidU: 0.15, mOpen: 0.001}); f.look(0.1, 0.05); }
+  else if (t > S5 && t < IMPACT + 2.4) { f.set('surprise', 1); f.tweak({mOpen: 0.001}); f.lookAt(v3(XT, 1.6, WZ + 0.3)); }
+  else if (t >= IMPACT + 2.4) { f.set('surprise', 1); f.tweak({mOpen: 0.001, eyeS: 1.2}); f.lookAt(v3(XT, 1.3, WZ)); }
+  else { f.set('suspicious', 1); f.tweak({mOpen: 0.001}); f.lookAt(v3(XT, 1.7, -1.4)); }
+  f.anim(t + 3); }
+
+// ============================================================ THE TOURIST (rigged: lib/people.js) ============================================================
+const TOUR = await loadPerson('Male_Casual', {height: 1.78, colors: {skin: '#f4c6a4', hair: '#d9a441', shirt: '#ff6f5e', shirt2: '#ff6f5e', pants: '#e9d9bd', shoes: '#f4f4f4', socks: '#ffffff'}, face: {iris: '#3a7ed8'}, seed: 7});
+scene.add(TOUR.root);
+const SQ = TOUR.root.children[0];   // the squash group (root > squash > fit > model)
+// camera at the hip + backpack
+{
+  const cam = new THREE.Group(); const cb = new THREE.Mesh(RB(0.15, 0.1, 0.07, 0.015), M('#2a2536')); cam.add(cb); const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.038, 0.06, 16), M('#1b1530')); ln.rotation.x = Math.PI / 2; ln.position.z = 0.06; cam.add(ln);
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 14), new THREE.MeshStandardMaterial({color: '#3d5590', roughness: 0.4})); gl.rotation.x = Math.PI / 2; gl.position.z = 0.092; cam.add(gl);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.025, 0.04), M('#2a2536')); top.position.set(-0.03, 0.06, 0); cam.add(top); TOUR.attach(cam, 'hips', {pos: [-0.15, 0.0, 0.1], rot: [0, -0.4, 0.1]});
+  const bp = new THREE.Group(); const bb = new THREE.Mesh(RB(0.3, 0.38, 0.16, 0.06), M('#2fb3a8')); bp.add(bb); const pk = new THREE.Mesh(RB(0.22, 0.15, 0.06, 0.03), M('#1f8f8a')); pk.position.set(0, -0.08, -0.09); bp.add(pk);
+  TOUR.attach(bp, 'back', {pos: [0, -0.02, -0.06]}); }
+// his phone (pink case; the screen shows the photo he takes) on a selfie stick; the same phone loose in the world (pops off the stick, flies over the tram, lands on the calçada)
+const RT = new THREE.WebGLRenderTarget(540, 960, {type: THREE.HalfFloatType}); const PCAM = new THREE.PerspectiveCamera(66, 9 / 16, 0.02, 300);
+function makePhone() { const g = new THREE.Group(); const body = new THREE.Mesh(RB(0.078, 0.16, 0.011, 0.012), M('#ff4f8b')); body.castShadow = true; g.add(body);
+  const bez = new THREE.Mesh(new THREE.PlaneGeometry(0.074, 0.156), M('#15121e')); bez.position.z = 0.0058; g.add(bez);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.069, 0.148), new THREE.MeshBasicMaterial({map: RT.texture})); scr.position.z = 0.0062; g.add(scr);
+  [[0.022, 0.06], [0.022, 0.035]].forEach(([x, y]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 12), M('#15121e')); l.rotation.x = Math.PI / 2; l.position.set(x, y, -0.007); g.add(l); });
+  return {g, scr}; }
+const PH_H = makePhone(), PH_W = makePhone(); scene.add(PH_W.g);
+const STICK = new THREE.Group(), ROD = 0.86;
+cyl(0.01, 0.012, ROD - 0.32, M('#1b1530'), 0, (ROD - 0.32) / 2, 0, STICK, false, 8); const ROD_TOP = cyl(0.009, 0.01, 0.32, M('#1b1530'), 0, ROD - 0.16, 0, STICK, false, 8); cyl(0.02, 0.02, 0.15, M('#2a2536'), 0, 0.0, 0, STICK, false, 10);
+const CLAMP = box(0.03, 0.04, 0.1, M('#1b1530'), 0, ROD + 0.01, 0, STICK, false);
+PH_H.g.position.set(0, ROD + 0.035, 0); PH_H.g.rotation.set(Math.PI / 2, 0, 0); STICK.add(PH_H.g);   // screen facing back down the rod, at him
+TOUR.attach(STICK, 'handR', {pos: [0, 0.0, 0.0]});
+// selfie: hand and stick-tip targets in his local frame (x = his left, z = forward)
+const HANDL = v3(-0.2, 1.18, 0.55), CAML = v3(-0.17, 2.02, 1.1);
+const ZPOSE = -1.42, ZWALL = -1.80;
+function tourPlace(t) {
+  const k = clamp(spring(t, TURN, {f: 1.7, z: 0.55, dur: 0.75}), 0, 1.08);
+  TOUR.root.position.set(XT + 0.04 * wob(t, 3, 0.6) * (1 - k), 0.05 * Math.sin(Math.PI * clamp((t - TURN) / 0.3)), lerp(ZPOSE, ZWALL, clamp(k)));
+  TOUR.root.rotation.set(0, lerp(Math.PI / 2, 0, k) + 0.04 * Math.sin(t * 1.3) * (1 - k), 0);
+  TOUR.root.updateMatrixWorld(true); }
+const sway = t => v3(0.02 * wob(t, 1, 0.8), 0.015 * wob(t, 2, 0.7), 0.01 * wob(t, 5, 0.6));
+const camTarget = t => TOUR.root.localToWorld(CAML.clone().add(sway(t)));
+function squashK(t) { const x = pathAt(frontS(t)).x; return t < S6 ? 0 : clamp((x - (XT - 0.4)) / 0.46); }
+function tourAt(t, {pov = false} = {}) {
+  const P = TOUR, tramF = pathAt(frontS(t)).add(v3(0, 2.2, 0));
+  const ct = camTarget(t), hand = TOUR.root.localToWorld(HANDL.clone().add(sway(t).multiplyScalar(0.6)));
+  const selfW = 1 - prog(t, TURN, TURN + 0.22, ease.inOutSine);
+  const ahead = TOUR.root.localToWorld(v3(0, 1.6, 4)), look = t < TURN ? ct : (t > IMPACT - 0.02 ? ahead : tramF);
+  const face = [{e: 'smug'}, {e: 'joy', t0: 1.05, fade: 0.25}, {e: 'laugh', t0: 2.4, fade: 0.2}, {e: 'smug', t0: 3.55, fade: 0.2},
+    {e: 'surprise', t0: T_SHOT + 0.24, fade: 0.08}, {e: 'fear', t0: T_SHOT + 0.62, fade: 0.12}, {e: 'panic', t0: S5 - 0.25, fade: 0.12},
+    {e: 'cry', t0: S6 + 0.15, fade: 0.2}, {e: 'panic', t0: IMPACT - 0.45, fade: 0.1}, {e: 'dead', t0: IMPACT - 0.05, fade: 0.05}];
+  const poses = [{name: 'armsUp', t0: TURN + 0.05, fade: 0.2, w: 0.92, tremble: 1.4}, {name: 'lean', fwd: -0.12, t0: TURN + 0.1, fade: 0.2},
+    {name: 'lean', fwd: -0.06, side: 0.05, t0: T_SHOT + 0.3, t1: TURN, fade: 0.25, fadeOut: 0.1}];
+  P.play(t, [{clip: 'Idle'}]);
+  P.pose(t, poses);
+  if (selfW > 0) { // right hand: the selfie stick pointing at the lens position; left hand: a little wave beside his face
+    const dir = ct.clone().sub(hand).normalize(), left = v3(1, 0, 0).applyQuaternion(TOUR.root.quaternion), nrm = left.addScaledVector(dir, -left.dot(dir)).normalize();
+    P.armIK('R', hand, TOUR.root.localToWorld(v3(-0.6, 0.95, 0.05)), selfW, {fingers: dir, normal: nrm}, 0.9);
+    const wv = (1 - prog(t, T_SHOT + 0.25, T_SHOT + 0.5)) * selfW, osc = Math.sin(t * 7.5) * (t < T_SHOT ? 1 : 0);
+    if (wv > 0) { const hl = TOUR.root.localToWorld(v3(0.36 + 0.03 * osc, 1.72, 0.3)); P.armIK('L', hl, TOUR.root.localToWorld(v3(0.75, 1.1, -0.1)), wv,
+      {fingers: v3(0, 1, 0).applyQuaternion(TOUR.root.quaternion).add(v3(1, 0, 0).applyQuaternion(TOUR.root.quaternion).multiplyScalar(0.25 * osc)).normalize(), normal: ct.clone().sub(hl).normalize()}, 0.05); } }
+  P.lookAt(look, t < TURN ? 1 : 0.6);
+  P.express(t, face, {tweak: t > S5 && t < IMPACT - 0.05 ? {sweat: 1, tears: t > S6 ? 0.8 : 0} : (t < T_SHOT + 0.2 ? {blush: 0.5} : undefined),
+    look: t < TURN ? (pov ? camera.position : ct) : (t > IMPACT - 0.02 ? ahead : tramF), blink: t > 0.7});
+  // the squash: flattened against the wall into the 6 cm gap (z), spread like a sticker (x)
+  const k = squashK(t);
+  if (k > 0) { SQ.scale.set(1 + 0.4 * k, 1 + 0.06 * k, lerp(1, 0.1, k)); TOUR.root.position.z = lerp(ZWALL, WZ + 0.028, k); TOUR.root.updateMatrixWorld(true); }
+  PH_H.g.visible = !pov && t < IMPACT; STICK.visible = !pov; }
+
+// ============================================================ DEATH + SOUL ============================================================
+fov(42); const death = makeDeath(scene, {fx, camera});
+const SOUL = death.soul;
+SOUL.children.filter(o => o.geometry && ((o.geometry.type === 'SphereGeometry' && Math.abs(o.geometry.parameters.radius - 0.06) < 1e-3) || (o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.07) < 1e-3))).forEach(o => o.visible = false);
+const sface = makeFace(SOUL, {pos: [0, 0.6, 0.42], R: 0.42, s: 0.72, lid: '#ffffff', brow: '#8a8fb0', iris: '#3a7ed8', mouthW: 0.2, cheek: '#ff8fa8', seed: 21});
+const SOUL_HAND = SOUL.children.find(o => o.geometry && o.geometry.type === 'SphereGeometry' && Math.abs(o.geometry.parameters.radius - 0.11) < 1e-3);
+function soulAt(t) {
+  const f = sface;
+  if (t < SOUL0) { f.set('neutral'); f.anim(t); return null; }
+  let pos, sc = 0.8, yawTo = camera.position;
+  if (t < S8) { const q = t - SOUL0; pos = v3(XT + 0.1 * Math.sin(q * 2.2), 0.9 + 0.9 * eo(q / 0.5), WZ + 0.35); sc = 0.7; f.set('dizzy', 1); }
+  else if (t < S9) { const q = t - S8; const P0 = PH_REST.clone(); pos = v3(P0.x + 0.006 * Math.sin(t * 2.3), P0.y + 0.07 + 0.008 * Math.sin(t * 2.7), P0.z - 0.12); sc = 0.065;
+    if (t < ws(37)) { f.set('love', 1); f.lookAt(PH_REST); } else { f.set('joy', 1); f.tweak({blush: 1, mOpen: 0.7, teeth: 0.5, tongue: 0.4}); f.lookAt(camera.position); } }
+  else { pos = SOUL_SELFIE.clone().add(v3(0.02 * Math.sin(t * 2), 0.03 * Math.sin(t * 2.6), 0)); sc = 0.28;
+    f.set('joy', 1); f.tweak({blush: 0.9, mOpen: 0.6, teeth: 0.5, lidL: 0.3}); f.lookAt(camera.position);
+    if (t > END - 0.55) { f.set('surprise', 1); f.tweak({eyeS: 1.3}); f.lookAt(pathAt(frontS(t, true)).add(v3(0, 2, 0))); } }
+  f.anim(t); return {pos, sc}; }
+
+// ============================================================ CAPTIONS ============================================================
+const L = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['Si en', 0, 1], ['LISBOA', 2, 2, Y]],
+  [['te haces un', 3, 5], ['SELFI', 6, 6, P]],
+  [['en una calle', 7, 9], ['ESTRECHA', 10, 10, C]],
+  [['y justo', 11, 12], ['pasa el', 13, 14]],
+  [['TRANVÍA 28,', 15, 16, Y]],
+  [['lo más', 17, 18], ['probable', 19, 19]],
+  [['es que te', 20, 22], ['MUERAS,', 23, 23, P]],
+  [['porque entre', 24, 25], ['el TRANVÍA', 26, 27, Y]],
+  [['y la', 28, 29], ['PARED', 30, 30, C]],
+  [['quedan...', 31, 31]],
+  [['UNOS', 32, 32, Y], ['CENTÍMETROS.', 33, 33, Y]],
+  [['Pero el', 34, 35], ['SELFI...', 36, 36, P]],
+  [['ha quedado', 37, 38], ['PERFECTO.', 39, 39, G]],
+  [['', 40, 40]],
+], ws);
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ THE PHONE IN THE WORLD (flight after the impact, rest on the calçada) ============================================================
+const PH_REST = v3(2.3, gy(2.3) + CURB + 0.007, 2.15);
+const LAND = S8 + 0.12;
+function phoneWorld(t) {
+  const W0 = PH_W.g; if (t < IMPACT) { W0.visible = false; return; } W0.visible = true;
+  const q = clamp((t - IMPACT) / (LAND - IMPACT)), a = v3(XT - 0.2, 3.05, WZ + 0.3), p = a.clone().lerp(PH_REST, q); p.y = lerp(a.y, PH_REST.y, q) + 2.4 * Math.sin(Math.PI * q);
+  if (t < LAND) { W0.position.copy(p); W0.rotation.set(-Math.PI / 2 + q * 9.4, q * 5.2, q * 3.1); }
+  else { const b = Math.exp(-(t - LAND) * 9) * Math.abs(Math.sin((t - LAND) * 26)) * 0.035; W0.position.copy(PH_REST).add(v3(0, b, 0)); W0.rotation.set(-Math.PI / 2, 0, 0.12); } }
+// the perfect selfie, frozen at T_SHOT, rendered once into RT
+function selfieCam(t) { const ph = PH_H.g.getWorldPosition(v3(0, 0, 0)), head = TOUR.headPos(); const n = head.clone().sub(ph).normalize(); return {p: ph.addScaledVector(n, 0.012), l: head.add(v3(0, -0.04, 0))}; }
+
+// ============================================================ PER-FRAME WORLD ============================================================
+function placeWorld(t) {
+  const next = t >= S9 - 0.02;
+  tramAt(next ? t : t, next); TRAM.R.visible = true;
+  catAt(t); tourPlace(t); phoneWorld(t); }
+
+const SCAM = v3(2.9, 1.6, 1.0), SLOOK = v3(1.54, 1.35, -2.0);
+const _sf = SLOOK.clone().sub(SCAM).normalize(), _sr = _sf.clone().cross(v3(0, 1, 0)).normalize();
+const SOUL_SELFIE = SCAM.clone().addScaledVector(_sf, 1.0).addScaledVector(_sr, 0.2).add(v3(0, -0.06 - 0.6 * 0.28, 0));
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0;
+  placeWorld(t);
+  const tf = pathAt(frontS(t)); const xf = tf.x;
+  let cp, lk, f = 42, pov = false;
+  if (t < S2) { // ---------------- S1 HOOK: we are his phone: selfie, the tram coming round the bend behind him ----------------
+    pov = true; f = 66; sunAt(v3(-6, 0, -1), 22);
+  } else if (t < S3) { // ---------------- S2: high wide from an opposite balcony: the narrow street, laundry, him at the wall, the tram ----------------
+    const k = eio((t - S2) / (S3 - S2)); cp = mix([10.2, 6.6, 2.45], [9.6, 6.0, 2.4], k); lk = mix([-3.5, 1.2, -1.15], [-3.2, 1.0, -1.15], k); f = 46; sunAt(v3(-4, 0, 0), 20);
+  } else if (t < S4) { // ---------------- S3: the tram's front, low 3/4 on the sidewalk, tracking back with it ----------------
+    const k = eio((t - S3) / (S4 - S3)); cp = [xf + lerp(4.6, 3.9, k), tf.y + 0.75 + CURB, lerp(1.55, 1.4, k)]; lk = [xf - 0.4, tf.y + 1.85, TZ - 0.1]; f = 40; sunAt(v3(xf, tf.y, 0), 10);
+  } else if (t < S5) { // ---------------- S4: close-up: click, the photo, he turns his head back: the tram behind him ----------------
+    const k = eio((t - S4) / (S5 - S4)); cp = mix([XT + 1.6, 1.6, -1.86], [XT + 1.38, 1.62, -1.84], k); lk = [XT - 0.05, 1.7, -1.38]; f = 33; sunAt(v3(XT - 3, 0, -1), 14);
+  } else if (t < S6) { // ---------------- S5: he plasters himself against the azulejos; the tram coming (3/4 from the opposite sidewalk) ----------------
+    const k = eio((t - S5) / (S6 - S5)); cp = mix([XT - 1.95, 1.5, -0.6], [XT - 1.7, 1.52, -0.72], k); lk = [XT + 0.05, 1.62, -1.74]; f = 38; sunAt(v3(XT - 2, 0, -1), 12);
+  } else if (t < S7) { // ---------------- S6: top-down: the tram's flank will pass a few cm from the wall... through him ----------------
+    const k = eio((t - S6) / (S7 - S6)); camera.up.set(-1, 0, 0); cp = [XT - 0.55 - 0.15 * k, lerp(5.0, 4.7, k), -1.25]; lk = [XT - 0.55 - 0.15 * k, 0, -1.45]; f = 54; sunAt(v3(XT, 0, -1), 8);
+  } else if (t < S8) { // ---------------- S7: street level, the front reaches him: squash ----------------
+    const k = eio((t - S7) / (S8 - S7)); cp = mix([XT + 4.5, 1.2, 1.25], [XT + 4.2, 1.25, 1.2], k); lk = [XT - 0.6, 1.4, -1.55]; f = 38; sunAt(v3(XT - 1, 0, -1), 10);
+  } else if (t < S9) { // ---------------- S8: the phone on the calçada: the perfect selfie; the soul admires it; the tram leaves -> the sticker ----------------
+    const k = eio((t - S8) / (S9 - S8)); cp = mix([PH_REST.x + 0.02, PH_REST.y + 0.42, PH_REST.z + 0.3], [PH_REST.x + 0.01, PH_REST.y + 0.36, PH_REST.z + 0.25], k); lk = [PH_REST.x, PH_REST.y + 0.07, PH_REST.z - 0.08]; f = 42; sunAt(v3(XT + 1, 0, 0), 9);
+  } else { // ---------------- S9: CTA: the soul's selfie with the sticker; the next tram round the bend ----------------
+    pov = true; f = 70; sunAt(v3(-5, 0, -1), 22);
+  }
+  if (!pov) { fov(f); setCam(camera, cp, lk, 0, t); }
+  // rigs (after the camera for the look targets)
+  if (t < S9) tourAt(t, {pov});
+  else { tourAt(t); }
+  if (pov && t < S2) { const c = selfieCam(t); fov(f); setCam(camera, c.p.toArray(), c.l.toArray(), 0, t); camera.userData.focus = 6; tourAt(t, {pov: true}); }
+  // death + soul
+  if (t >= IMPACT - 0.02) {
+    death.update(t >= S8 ? Math.max(t, IMPACT + 0.9) : t, IMPACT, v3(XT, 1.2, WZ + 0.2), {word: '¡CHOF!', color: '#ffd21a', soulStart: SOUL0, soulPos: v3(XT, 1.2, WZ + 0.3), punch: 0.12, ringSize: 1.2, ring: false, wordAt: [700, 700], wordScale: 0.66});
+    const s = soulAt(t);
+    if (s) { SOUL.position.copy(s.pos); SOUL.scale.setScalar(s.sc); SOUL.rotation.set(0, Math.atan2(camera.position.x - s.pos.x, camera.position.z - s.pos.z), 0.06 * Math.sin(t * 2)); }
+    if (pov && t >= S9) { // the soul holds the phone up: camera = phone
+      SOUL.updateMatrixWorld(true);
+      fov(f); setCam(camera, SCAM.clone().add(v3(0.015 * Math.sin(t * 1.7), 0.012 * Math.sin(t * 2.1), 0)).toArray(), SLOOK.toArray(), 0, t); camera.userData.focus = 6; SOUL.rotation.set(0, Math.atan2(camera.position.x - SOUL.position.x, camera.position.z - SOUL.position.z), 0.05 * Math.sin(t * 2)); SOUL.updateMatrixWorld(true);
+      if (SOUL_HAND) SOUL_HAND.position.set(0.42, 0.85, 0.35); PH_W.g.visible = false; }
+  } else { death.update(-10, 0, v3(0, 0, 0)); fov(f); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, 'rgba(16,24,60,.32)'); g.addColorStop(0.6, 'rgba(16,24,60,.1)'); g.addColorStop(1, 'rgba(16,24,60,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 620); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+function phoneUI(t, who) { // generic camera app chrome: focus brackets on the face, mode row, shutter
+  const g = fx; g.save();
+  const [hx, hy] = proj(who); const s = 230, a = 0.9; g.strokeStyle = `rgba(255,214,58,${a})`; g.lineWidth = 7; g.lineCap = 'round';
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const x = hx + sx * s, y = hy + sy * s * 1.15; g.beginPath(); g.moveTo(x, y - sy * 50); g.lineTo(x, y); g.lineTo(x - sx * 50, y); g.stroke(); });
+  g.font = '800 34px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8;
+  [['VÍDEO', -210], ['FOTO', 0], ['RETRATO', 220]].forEach(([s2, dx]) => { g.fillStyle = dx === 0 ? '#ffd23a' : 'rgba(255,255,255,.85)'; g.fillText(s2, W / 2 + dx, 1268); });
+  g.shadowBlur = 0; g.lineWidth = 9; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(W / 2, 1380, 64, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(W / 2, 1380, 50, 0, 7); g.fill();
+  g.fillStyle = 'rgba(20,18,30,.55)'; g.beginPath(); g.arc(W / 2 - 300, 1380, 46, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
+  g.beginPath(); g.arc(W / 2 + 300, 1380, 46, 0, 7); g.fill(); g.stroke(); g.lineWidth = 5; g.beginPath(); g.arc(W / 2 + 300, 1380, 20, 0.3, 5.2); g.stroke();
+  g.fillStyle = 'rgba(20,18,30,.5)'; crr(g, W / 2 - 38, 1172, 76, 46, 23); g.fill(); g.fillStyle = '#fff'; g.font = '800 26px B'; g.fillText('1×', W / 2, 1196);
+  g.restore(); }
+function tape(t) { // S6: the gap between the tram's flank and the wall, measured
+  if (t < S6 || t >= S7) return; const q = t - S6;
+  const xm = XT + 0.85, a = proj(v3(xm, 1.3, WZ)), b = proj(v3(xm, 1.3, TZ - TW / 2)), c = proj(v3(xm, 1.3, TZ + TW / 2));
+  const g = fx; g.save(); const al = clamp(q / 0.2);
+  // the tram's flank line (dashed) along the whole frame
+  g.globalAlpha = al; g.setLineDash([26, 18]); g.lineWidth = 8; g.strokeStyle = '#ffd23a'; const l0 = proj(v3(XT - 4, 1.3, TZ - TW / 2)), l1 = proj(v3(XT + 4, 1.3, TZ - TW / 2));
+  g.beginPath(); g.moveTo(l0[0], l0[1]); g.lineTo(l1[0], l1[1]); g.stroke(); g.setLineDash([]);
+  // label: the arrow from the label to the gap
+  const gp = proj(v3(XT - 0.45, 1.3, (WZ + TZ - TW / 2) / 2)), lx = gp[0] - 14, ly = gp[1] + 10, tx = 90, ty = 1330; const on = t >= ws(32) - 0.03;
+  g.lineWidth = 7; g.strokeStyle = '#ffffff'; g.beginPath(); g.moveTo(tx + 330, ty - 34); g.quadraticCurveTo(lx - 120, ty - 60, lx, ly + 8); g.stroke();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(lx + 4, ly); g.lineTo(lx - 30, ly + 14); g.lineTo(lx - 6, ly + 36); g.fill();
+  g.restore();
+  darkPill(fx, t, S6 + 0.05, S7, on ? 'UNOS CM' : '¿CUÁNTO QUEDA?', {x: tx, y: ty, dot: on ? '#ff4f5e' : '#ffd23a', size: 46}); }
+function overlays(t) {
+  topShade();
+  if (t < S2) phoneUI(t, TOUR.headPos());
+  if (t >= S9) phoneUI(t, SOUL.localToWorld(v3(0, 0.6, 0.2)));
+  darkPill(fx, t, S2 + 0.1, S3 - 0.02, 'ALFAMA · LISBOA', {x: 56, y: 1420, dot: '#ffd23a', size: 46});
+  dataCard(fx, t, ws(15) + 0.05, S4 - 0.03, 10730, {label: 'TRANVÍA 28', unit: 'KG', from: 0, dur: 0.5, y: 1400, size: 108});
+  tape(t);
+  // the selfie flash
+  if (t >= T_SHOT && t < T_SHOT + 0.2) { fx.fillStyle = `rgba(255,255,255,${0.85 * (1 - (t - T_SHOT) / 0.2)})`; fx.fillRect(0, 0, W, H); }
+  darkStamp(fx, t, ws(39) - 0.02, S9 - 0.03, 'PERFECTO', 'good', {y: 1040, size: 80});
+  ctaBanner(fx, t, CTA0, END - 0.02, 'Sígueme para más datos raros');
+}
+
+// ============================================================ TRANSITIONS (calm: two that stand out) ============================================================
+cuts([
+  {t: S3, type: 'whip', dir: -1},
+  {t: IMPACT, type: 'punch', amt: 0.1},
+  {t: S9, type: 'dip', col: '#ffffff', dur: 0.16},
+]);
+
+// the selfie (frozen at T_SHOT) rendered once into the phone's screen
+{ placeWorld(T_SHOT); tourAt(T_SHOT); const c0 = selfieCam(T_SHOT); camera.position.copy(c0.p); tourAt(T_SHOT, {pov: true}); const c = selfieCam(T_SHOT); PCAM.position.copy(c.p); PCAM.lookAt(c.l); PCAM.updateMatrixWorld(true);
+  PH_H.g.visible = false; sunAt(v3(-6, 0, -1), 22); sun.intensity = SUN0; hemi.intensity = HEMI0; renderer.setRenderTarget(RT); renderer.render(scene, PCAM); renderer.setRenderTarget(null); PH_H.g.visible = true; }
+
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: draw2, after: t => overlays(t)});
+window.__TOTAL = +END.toFixed(2);
+const r2 = x => Math.round(x * 100) / 100;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.1},
+  {f: 'sfx/bed.mp3', t: 0, v: 0.14, trim: r2(END), fadeOut: [r2(END - 0.7), 0.7]},
+  {f: 'sfx/gulls.mp3', t: 0, v: 0.07, trim: 2.6, fadeOut: [1.8, 0.8]},
+  {f: 'sfx/rumble.mp3', t: 0.1, v: 0.07, trim: 2.9, fadeOut: [2.2, 0.7]},
+  {f: 'sfx/whoosh.mp3', t: r2(S3 - 0.12), v: 0.1, trim: 0.5, fadeOut: [0.35, 0.15]},
+  {f: 'sfx/bell.mp3', t: r2(S3 + 0.02), v: 0.12, trim: 1.2, fadeOut: [0.9, 0.3]},
+  {f: 'sfx/rumble.mp3', t: r2(S3), v: 0.12, trim: 4.5, fadeOut: [3.6, 0.9]},
+  {f: 'sfx/spark.mp3', t: r2(ws(16) + 0.2), v: 0.08, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/shutter.mp3', t: r2(T_SHOT - 0.02), v: 0.14, trim: 0.5, fadeOut: [0.35, 0.15]},
+  {f: 'sfx/screech.mp3', t: r2(S5 + 0.3), v: 0.07, trim: 2.0, fadeOut: [1.4, 0.6]},
+  {f: 'sfx/rumble.mp3', t: r2(S6), v: 0.1, skip: 1.0, trim: r2(IMPACT - S6 + 0.4), fadeOut: [r2(IMPACT - S6), 0.4]},
+  {f: 'sfx/squash.mp3', t: r2(IMPACT - 0.03), v: 0.85, trim: 0.55, fadeOut: [0.4, 0.15]},
+  {f: 'sfx/ding.mp3', t: r2(SOUL0), v: 0.08, trim: 1.4, fadeOut: [0.9, 0.5]},
+  {f: 'sfx/drop.mp3', t: r2(LAND - 0.02), v: 0.1, trim: 0.7, fadeOut: [0.5, 0.2]},
+  {f: 'sfx/bell.mp3', t: r2(we(44) + 0.04), v: 0.35, trim: 0.6, fadeOut: [0.45, 0.15]},
+  {f: 'sfx/meow.mp3', t: r2(we(36) + 0.01), v: 0.09, trim: 0.36, fadeOut: [0.24, 0.12]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
