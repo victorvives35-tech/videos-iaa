@@ -1,0 +1,107 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si viajas al Titanic, no avises al capitán.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "vol": 1.4
+ },
+ {
+  "v": "harry",
+  "text": "[panicking] [shouting] ¡Vamos a chocar con un iceberg!",
+  "gap": 0.24,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.9
+ },
+ {
+  "v": "daniel",
+  "text": "[calm] [dignified] ¿Y usted cómo lo sabe?",
+  "gap": 0.27,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "[nervous] [out of breath] He visto la película.",
+  "gap": 0.26,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.9
+ },
+ {
+  "v": "daniel",
+  "text": "[interested] [curious] ¿Y es buena?",
+  "gap": 0.29,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 1.35
+ },
+ {
+  "v": "harry",
+  "text": "[hesitant] Se hace larga.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.9
+ },
+ {
+  "v": "daniel",
+  "text": "[calm] [curious] ¿Cuánto dura?",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Más que el hundimiento.",
+  "gap": 0.31,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.9
+ },
+ {
+  "v": "marcos",
+  "text": "Y es verdad: la película dura tres horas y cuarto, y el barco se hundió en dos horas y cuarenta.",
+  "gap": 0.31,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "vol": 1.4
+ },
+ {
+  "v": "harry",
+  "text": "[shivering] [pleading] ¡Hazme sitio, que cabemos los dos!",
+  "gap": 0.25,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.9
+ },
+ {
+  "v": "laura",
+  "text": "[sleepy] [bored] Búscate otra puerta, pringado.",
+  "gap": 0.26,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 1.35
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que a ti tampoco te iban a hacer sitio.",
+  "gap": 0.3,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "vol": 1.4
+ }
+]

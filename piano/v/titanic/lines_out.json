@@ -1,0 +1,110 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si viajas al Titanic, no avises al capitán.",
+  "t0": 0.05,
+  "t1": 2.369,
+  "w0": 0,
+  "w1": 7
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[panicking] [shouting] ¡Vamos a chocar con un iceberg!",
+  "t0": 2.609,
+  "t1": 4.54,
+  "w0": 8,
+  "w1": 13
+ },
+ {
+  "i": 2,
+  "v": "daniel",
+  "text": "[calm] [dignified] ¿Y usted cómo lo sabe?",
+  "t0": 4.81,
+  "t1": 6.493,
+  "w0": 14,
+  "w1": 18
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[nervous] [out of breath] He visto la película.",
+  "t0": 6.753,
+  "t1": 8.299,
+  "w0": 19,
+  "w1": 22
+ },
+ {
+  "i": 4,
+  "v": "daniel",
+  "text": "[interested] [curious] ¿Y es buena?",
+  "t0": 8.589,
+  "t1": 9.649,
+  "w0": 23,
+  "w1": 25
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[hesitant] Se hace larga.",
+  "t0": 9.899,
+  "t1": 11.215,
+  "w0": 26,
+  "w1": 28
+ },
+ {
+  "i": 6,
+  "v": "daniel",
+  "text": "[calm] [curious] ¿Cuánto dura?",
+  "t0": 11.465,
+  "t1": 12.163,
+  "w0": 29,
+  "w1": 30
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "[deadpan] Más que el hundimiento.",
+  "t0": 12.473,
+  "t1": 13.877,
+  "w0": 31,
+  "w1": 34
+ },
+ {
+  "i": 8,
+  "v": "marcos",
+  "text": "Y es verdad: la película dura tres horas y cuarto, y el barco se hundió en dos horas y cuarenta.",
+  "t0": 14.187,
+  "t1": 19.339,
+  "w0": 35,
+  "w1": 54
+ },
+ {
+  "i": 9,
+  "v": "harry",
+  "text": "[shivering] [pleading] ¡Hazme sitio, que cabemos los dos!",
+  "t0": 19.589,
+  "t1": 21.875,
+  "w0": 55,
+  "w1": 60
+ },
+ {
+  "i": 10,
+  "v": "laura",
+  "text": "[sleepy] [bored] Búscate otra puerta, pringado.",
+  "t0": 22.135,
+  "t1": 24.449,
+  "w0": 61,
+  "w1": 64
+ },
+ {
+  "i": 11,
+  "v": "marcos",
+  "text": "Sígueme, que a ti tampoco te iban a hacer sitio.",
+  "t0": 24.749,
+  "t1": 27.518,
+  "w0": 65,
+  "w1": 74
+ }
+]
