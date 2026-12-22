@@ -2,7 +2,7 @@
 // a mosquito, swarm helpers and their props (perch, hive, hollow, birdhouse, fries, UV daisy, nest). Original designs.
 // Same eye language and rig plumbing as animals.js:   const b = new Bird({ kind: 'robin', parent: S.scene });
 // each frame:  b.reset(t).idle(t) → set b.p.* / b.express(..) / b.walk(..) → b.apply()          API: docs/api/birds.md
-import { THREE, toon, mesh, group, geo, Hose, canvasTex, clamp, lerp, ease, noise1, hash, V3, DEG, bump, track } from './core.js';
+import { THREE, toon, mesh, group, geo, Hose, canvasTex, glow, clamp, lerp, ease, noise1, hash, V3, DEG, bump, track } from './core.js';
 import { C } from './palette.js';
 import { Rig, makeEye, eyeMats, makeCap, surfZ, Tube, limb } from './animals.js';
 
@@ -75,6 +75,7 @@ function place(root, o = {}) {
   if (o.pos) root.position.set(...o.pos); if (o.rot) root.rotation.set(...o.rot);
   if (o.scale !== undefined) { if (Array.isArray(o.scale)) root.scale.set(...o.scale); else root.scale.setScalar(o.scale); }
   if (o.parent) o.parent.add(root);
+  root.root = root;        // so both `x` and `x.root` work
   return root;
 }
 /** named local anchors → obj.anchor(name) gives the world position [x, y, z] */
@@ -126,7 +127,7 @@ const KSONG = {
   body: { y: 0.43, r: [0.33, 0.31, 0.37], pitch: -0.18 },
   head: { at: [0, 0.74, 0.12], r: [0.285, 0.27, 0.275], follow: 1, peck: [0, 0.42, 0.34] },
   eye: { r: 0.112, x: 0.135, y: 0.035, z: 0.185, yaw: 0.2 },
-  beak: { y: -0.085, z: 0.235, len: 0.17, w: 0.062, h: 0.05, lowH: 0.034, hook: 0, gape: 0.75 },
+  beak: { y: -0.085, z: 0.232, len: 0.2, w: 0.08, h: 0.06, lowH: 0.04, hook: 0.006, gape: 0.75 },
   brow: { len: 0.1, r: 0.022, dy: 0.128 },
   wing: { at: [0.285, 0.07, 0.05], r: [0.06, 0.17, 0.27], drop: -0.42, span: 1.5 },
   tail: { at: [0, 0.04, -0.3], len: 0.36, w: 0.2, th: 0.055, up: 0.62, f: [[0, 0, 1, 1]] },
@@ -151,11 +152,11 @@ const KGULL = {
 const KGOOSE = {
   s: 0.8, A: 0.12, bob: 0.012, swy: 0.1, hb: 0.06, jerk: 0.4, turn: 0.45, crouch: 0.15,
   body: { y: 0.34, r: [0.2, 0.185, 0.31], pitch: -0.14 },
-  neck: { from: [0, 0.07, 0.2], r0: 0.092, r1: 0.066 },
-  head: { at: [0, 0.875, 0.26], low: [0, 0.31, 0.72], fly: [0, 0.42, 0.75], r: [0.115, 0.108, 0.125], follow: 0.3, peck: [0, 0.27, 0.6] },
-  eye: { r: 0.05, x: 0.062, y: 0.025, z: 0.072, yaw: 0.34 },
-  beak: { y: -0.028, z: 0.1, len: 0.17, w: 0.05, h: 0.042, lowH: 0.03, hook: 0.01, gape: 0.6 },
-  brow: { len: 0.075, r: 0.019, dy: 0.068 },
+  neck: { from: [0, 0.07, 0.2], r0: 0.095, r1: 0.074 },
+  head: { at: [0, 0.862, 0.26], low: [0, 0.31, 0.72], fly: [0, 0.42, 0.75], r: [0.138, 0.13, 0.15], follow: 0.3, peck: [0, 0.27, 0.6] },
+  eye: { r: 0.061, x: 0.074, y: 0.028, z: 0.087, yaw: 0.34 },
+  beak: { y: -0.036, z: 0.122, len: 0.2, w: 0.06, h: 0.05, lowH: 0.036, hook: 0.012, gape: 0.6 },
+  brow: { len: 0.07, r: 0.015, dy: 0.064 },
   wing: { at: [0.17, 0.07, 0.1], r: [0.045, 0.125, 0.3], drop: -0.05, span: 1.9 },
   tail: { at: [0, 0.05, -0.28], len: 0.2, w: 0.2, th: 0.05, up: 0.35, f: [[0, 0, 1, 1]] },
   leg: { x: 0.095, hy: -0.13, hz: -0.03, r: 0.03, fz: 0 },
@@ -205,14 +206,14 @@ const KINDS = {
     patches: [['body', [0, -1, 0.1], 0.9, 0.8, 'belly', 1.008], ['head', [0, 1, 0.35], 0.8, 0.42, 'cap', 1.012]] },
   sparrow: { ...KSONG,
     col: { body: 0xa8794f, breast: 0xf3e3c9, head: 0x8f5f3a, bib: 0x3a2a22, wing: 0x8a5f3c, wingTip: 0x5f4028, wingBar: 0xf3e3c9, tail: 0x7a5234, beak: 0x4a3a36, legs: 0xc98a6a, brow: 0x4a2f1c, line: 0x4a2f1c, mouth: MOUTH },
-    patches: [['body', [0, -0.45, 1], 1.0, 1.1, 'breast', 1.012], ['head', [0, -0.42, 1], 1.25, 0.82, 'breast', 1.012], ['head', [0, -0.85, 0.75], 0.42, 0.36, 'bib', 1.022]] },
+    patches: [['body', [0, -0.45, 1], 1.0, 1.1, 'breast', 1.012], ['head', [0, -0.42, 1], 1.25, 0.82, 'breast', 1.012]] },
   parrot: { ...KSONG, s: 0.26, jerk: 0.7,
     beak: { y: -0.07, z: 0.225, len: 0.15, w: 0.075, h: 0.095, lowH: 0.045, hook: 0.1, gape: 0.6 },
     tail: { at: [0, -0.02, -0.3], len: 0.7, w: 0.16, th: 0.05, up: -0.2, f: [[0, 0, 1, 1]] },
     col: { body: 0x3fbf5a, belly: 0xa8e06a, head: 0x3fbf5a, face: 0xffe066, wing: 0x2f9a4a, wingTip: 0x2f72d6, tail: 0x2f72d6, beak: 0xe8453c, legs: 0x8d97a8, brow: 0x1f6a34, line: 0x1f6a34, mouth: 0x5a1a20 },
     patches: [['body', [0, -0.6, 1], 0.9, 0.95, 'belly', 1.01], ['head', [0, -0.75, 0.75], 0.95, 0.5, 'face', 1.012]] },
   seagull: { ...KGULL,
-    col: { body: 0xfdfcf7, head: 0xfdfcf7, back: 0xa9b2c6, wing: 0xa9b2c6, wingTip: 0x25242e, tail: 0xfdfcf7, beak: 0xffc83d, beakSpot: 0xe8453c, legs: 0xffc83d, web: 0xffb52e, brow: 0x4a4f63, line: 0x8d97a8, mouth: 0x9a3a36 },
+    col: { body: 0xfdfcf7, head: 0xfdfcf7, back: 0xa9b2c6, wing: 0xa9b2c6, wingTip: 0x25242e, tail: 0xfdfcf7, beak: 0xffb21f, beakSpot: 0xe8453c, legs: 0xffc83d, web: 0xffb52e, brow: 0x4a4f63, line: 0x8d97a8, mouth: 0x9a3a36 },
     patches: [['body', [0, 1, -0.25], 1.0, 1.15, 'back', 1.01]] },
   goose: { ...KGOOSE,
     col: { body: 0x957c66, breast: 0xd2c0a6, rear: 0xf7f3ea, head: 0x221f29, neck: 0x221f29, chin: 0xf7f3ea, wing: 0x735d4b, wingTip: 0x4f3f33, tail: 0x26232c, beak: 0x383541, legs: 0x2e2b36, web: 0x3a3742, brow: 0x6b6878, line: 0x0f0d12, mouth: 0xb0505a },
@@ -238,8 +239,8 @@ function patchM(rad, dir, lift = 1.012) {
 }
 /** all static geometry of one kind / colour set / level of detail, baked into a handful of vertex-coloured meshes */
 function birdGeo(K, col, hi) {
-  const c = (k) => col[k] ?? col.body, sp = geo.sphere(1, hi ? 30 : 16, hi ? 22 : 11), sp2 = geo.sphere(1, hi ? 16 : 10, hi ? 12 : 7);
-  const cap = (ax, ay) => { const q = makeCap(1, hi ? 8 : 5, hi ? 30 : 18); q.set(ax, ay); return q.geometry; };
+  const c = (k) => col[k] ?? col.body, sp = geo.sphere(1, 30, 22), sp2 = geo.sphere(1, hi ? 16 : 10, hi ? 12 : 7);     // (coarser spheres let the patches poke through)
+  const cap = (ax, ay) => { const q = makeCap(1, 8, 30); q.set(ax, ay); return q.geometry; };
   const patches = (mg, on, rad) => { for (const P of K.patches || []) if (P[0] === on) mg.add(cap(P[2], P[3]), c(P[4]), patchM(rad, P[1], P[5])); };
   const G = {}, T = K.tail, Bk = K.beak, HR = K.head.r, E = K.eye;
   // body (+ tail when it is the crowd version)
@@ -309,7 +310,7 @@ export class Bird extends Rig {
     mesh(G.body, vc, { parent: BS });
     if (hi) { this.tailG = group({ parent: BS, pos: K.tail.at }); mesh(G.tail, vc, { parent: this.tailG }); }
     this.wings = [['L', 1], ['R', -1]].map(([side, sg]) => { const g = group({ parent: BS, pos: [sg * K.wing.at[0], K.wing.at[1], K.wing.at[2]] }); mesh(sg > 0 ? G.wingL : G.wingR, vc, { parent: g }); return { side, s: sg, g }; });
-    if (K.neck) this.neck = new Tube(solid(col.neck ?? col.head, { rim: 0.9 }), { segs: hi ? 8 : 5, radial: hi ? 12 : 8, cap: 1, parent: U });
+    if (K.neck) this.neck = new Tube(solid(col.neck ?? col.head, { rim: 0.9 }), { segs: hi ? 8 : 5, radial: hi ? 12 : 8, cap: 1, capStart: true, parent: U });
     const hc = this.headC = group({ parent: U });
     mesh(G.head, vc, { parent: hc });
     this.jawG = group({ parent: hc, pos: [0, K.beak.y, K.beak.z - 0.015] }); mesh(G.jaw, vc, { parent: this.jawG });
@@ -397,7 +398,8 @@ export class Bird extends Rig {
       const L = _f.distanceTo(_g), up = nk * (1 - pk) * (1 - fly);
       _c.copy(_f).lerp(_g, 0.35); _c.y += L * 0.12 * up; _c.z -= L * 0.1 * up;
       _d.copy(_f).lerp(_g, 0.7); _d.z -= L * 0.14 * up;
-      this.neck.bez3(_f, _c, _d, _g).build((v) => lerp(N.r0, N.r1, v) * (1 + 0.45 * (1 - v) ** 3) * (1 + 0.12 * fl));
+      const flare = Math.min(0.45, 0.86 * K.body.r[0] / N.r0 - 1);              // the base widens into the body, but never pokes out of it
+      this.neck.bez3(_f, _c, _d, _g).build((v) => lerp(N.r0, N.r1, v) * (1 + flare * (1 - v) ** 3) * (1 + 0.12 * fl));
     }
     // wings: folded → spread (outer face up), beats about the body axis
     const fa = Math.sin(p.flapPh * TAU) * 0.95 * p.flapAmt;
@@ -738,12 +740,13 @@ export class Mosquito extends Rig {
     const land = clamp(p.land), wg = clamp(p.wings), dk = clamp(p.drink), hov = p.hover * (1 - land);
     this.root.position.y += hov * 0.009 * p.scale * Math.sin(t * 5.3 + sd); this.root.position.x += hov * 0.007 * p.scale * noise1(t * 2.3, sd);
     const B = this.bodyG, fp = 0.3 * (1 - land);
-    B.position.set(0, land * (K.stand - 0.04 * dk), 0);
-    B.rotation.set(-fp + 0.14 * dk * land, 0, hov * 0.08 * Math.sin(t * 3.7 + sd), 'YXZ');
-    this.headC.rotation.set(p.headPitch + fp * 0.8 + 0.28 * dk, p.headYaw, p.headTilt + p.xTilt, 'YXZ');
-    this.strawG.rotation.x = lerp(0.5, 1.12, dk);
-    // the abdomen fills up and turns red
-    const fill = ease.inOut(dk); this.abdG.scale.set(1 + 0.85 * fill, 1 + 0.95 * fill, 1 + 0.22 * fill); this.abdG.rotation.x = -0.12 - 0.22 * fill;
+    B.position.set(0, land * K.stand, 0);
+    B.rotation.set(-fp, 0, hov * 0.08 * Math.sin(t * 3.7 + sd), 'YXZ');
+    this.headC.rotation.set(p.headPitch + fp * 0.8 + 0.1 * dk, p.headYaw, p.headTilt + p.xTilt, 'YXZ');
+    this.strawG.rotation.x = lerp(0.5, 1.1, dk);                       // the straw tips down (its tip ends just under the feet plane)
+    // the abdomen fills up (with a little pumping) and turns red
+    const fill = ease.inOut(dk), pump = 0.03 * dk * (1 - 0.6 * dk) * Math.sin(t * 11 + sd);
+    this.abdG.scale.set(1 + 0.85 * fill + pump, 1 + 0.95 * fill + pump, 1 + 0.22 * fill); this.abdG.rotation.x = -0.12 - 0.22 * fill;
     this.abdM.color.set(K.col.abd).lerp(_cb.set(K.col.blood), fill); this.abdM.uniforms.uSpec.value = 0.25 + 0.5 * fill;
     const fr = Math.floor(t * 30 + 0.01), fk = hash(fr * 3.1 + sd);
     this.wingM.uniforms.uOpacity.value = 0.62 * (1 - wg); for (const g of this.wingsG) g.visible = wg < 0.98;
@@ -760,4 +763,141 @@ export class Mosquito extends Rig {
   }
 }
 
-// ═══ END ═══
+// ═════════════════════════ PROPS ═════════════════════════
+const BARK = 0x8a5a3a, BARK_D = 0x6e4630, BARK_L = 0xa87248, CUT = 0xeac592, LEAF = 0x4fb85f, LEAF_L = 0x7dd66c, WOOD = 0xdba56f, WOOD_D = 0x9a6240;
+const FRY = 0xffe08a, FRY_D = 0xf6c65a, UPV = V3(0, 1, 0);
+/** adds a round stick from a to b (radius r) to a Merge */
+function stick(mg, a, b, r, col) {
+  const d = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
+  mg.add(geo.capsule(1, 4, 3, 8), col, new THREE.Matrix4().compose(V3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), new THREE.Quaternion().setFromUnitVectors(UPV, d.normalize()), V3(r, (L + 2 * r) / 6, r)));
+}
+
+/**
+ * A leafy perch along X (thick end at −X), origin at its middle (on the branch axis). o: { parent, pos, rot, scale, len: 1.6, leaves: true, flip: false, seed }
+ * → { root, spots: local [x, y, z] on top of the branch every 0.21 m, spot(i) → world [x, y, z], len }.  Twigs and leaves grow to the back (−Z).
+ */
+export function birdBranch(o = {}) {
+  const len = o.len ?? 1.6, seed = o.seed ?? 1, root = place(group(), o), h = (k) => hash(seed * 9.7 + k * 3.31), N = 14;
+  const yAt = (x) => 0.06 * len * Math.sin((x / len + 0.5) * PI * 0.85), zAt = (x) => 0.025 * len * Math.sin((x / len + 0.5) * 4.2 + seed), rAt = (x) => lerp(0.055, 0.032, x / len + 0.5);
+  const tb = new Tube(undefined, { segs: N, radial: 10, cap: 3, capStart: true });
+  for (let i = 0; i <= N; i++) { const x = lerp(-len / 2, len / 2, i / N); tb.P[i].set(x, yAt(x), zAt(x)); }
+  tb.build((u) => lerp(0.055, 0.032, u));
+  const mg = new Merge().add(tb.mesh.geometry, (x, y, z, c) => c.set(BARK_D).lerp(_cb.set(BARK), clamp(0.5 + (y - yAt(x)) / 0.08)));
+  const leaf = geo.sphere(1, 10, 7), leafAt = (p, yaw, pitch, s, k) => mg.add(leaf, k % 2 ? LEAF : LEAF_L, mat(['t', p[0], p[1], p[2]], ['y', yaw], ['x', pitch], ['t', 0, 0, 0.085 * s], ['s', 0.05 * s, 0.014 * s, 0.1 * s]));
+  const nt = Math.max(2, Math.round(len / 0.45));
+  for (let i = 0; i < nt; i++) {
+    const x = lerp(-len / 2 + 0.2, len / 2 - 0.1, (i + 0.5) / nt) + (h(i) - 0.5) * 0.1, a = [x, yAt(x), zAt(x)], up = i % 2 ? 1 : -0.35, tl = 0.16 + 0.1 * h(i + 20);
+    const b = [x + (h(i + 40) - 0.3) * 0.12, a[1] + up * tl * 0.8, a[2] - tl * (0.7 + 0.3 * h(i + 60))];
+    stick(mg, a, b, 0.016, BARK);
+    if (o.leaves !== false) for (let j = 0; j < 3; j++) leafAt(b, PI + (j - 1) * 0.9 + (h(i * 7 + j) - 0.5) * 0.5, -0.35 * up + (h(i * 5 + j + 3) - 0.5) * 0.5, 1 + 0.3 * h(i + j * 11), i + j);
+  }
+  if (o.leaves !== false) { const x = len / 2, e = [x, yAt(x), zAt(x)]; for (let j = 0; j < 4; j++) leafAt(e, PI / 2 + (j - 1.5) * 0.55, -0.2 + 0.25 * (j % 2), 1.15, j); }
+  const sx = o.flip ? -1 : 1; mesh(mg.build(), vcMat(0.5), { parent: root, scale: [sx, 1, 1] });      // flip: thin end toward −X
+  const spots = []; for (let x = -len / 2 + 0.16; x <= len / 2 - 0.12; x += 0.21) spots.push([sx * x, yAt(x) + rAt(x) * 0.96, zAt(x)]);
+  const spot = (i) => { root.updateWorldMatrix(true, false); const s = spots[((i % spots.length) + spots.length) % spots.length], v = root.localToWorld(V3(s[0], s[1], s[2])); return [v.x, v.y, v.z]; };
+  return { root, spots, spot, len };
+}
+
+/** White wooden beehive box on a stand with a landing board (0.56 × 0.77 × 0.56 m, front = +Z). Anchors: entrance, board, top. o: { parent, pos, rot, scale, color } */
+export function hiveBox(o = {}) {
+  const root = place(group(), o), mg = new Merge(), rb = geo.rbox;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) mg.add(rb(0.07, 0.14, 0.07, 0.015), WOOD_D, mat(['t', sx * 0.2, 0.07, sz * 0.19]));     // stand
+  mg.add(rb(0.54, 0.045, 0.52, 0.012), WOOD, mat(['t', 0, 0.16, 0]));                                                    // bottom board
+  mg.add(rb(0.44, 0.03, 0.2, 0.01), WOOD, mat(['t', 0, 0.148, 0.33], ['x', 0.28]));                                       // landing board
+  mg.add(rb(0.5, 0.27, 0.5, 0.02), o.color ?? 0xfffaf0, mat(['t', 0, 0.315, 0])).add(rb(0.5, 0.25, 0.5, 0.02), 0xf1e9da, mat(['t', 0, 0.578, 0]));
+  mg.add(rb(0.3, 0.035, 0.03, 0.01), 0x2a1d18, mat(['t', 0, 0.2, 0.245]));                                                // entrance slot
+  for (const y of [0.34, 0.6]) mg.add(rb(0.14, 0.035, 0.02, 0.01), 0xd6cbb6, mat(['t', 0, y, 0.246]));                     // hand holds
+  mg.add(rb(0.56, 0.07, 0.56, 0.02), 0xb8c2d0, mat(['t', 0, 0.735, 0]));                                                  // metal cover
+  mesh(mg.build(), vcMat(0.5), { parent: root });
+  return withAnchors(root, { entrance: [0, 0.2, 0.27], board: [0, 0.175, 0.36], top: [0, 0.77, 0] });
+}
+
+/** A chunk of trunk (r 0.36, 1.5 m) with a dark knothole facing +Z — a candidate home. Anchors: hole, top. o: { parent, pos, rot, scale, h: 1.5 } */
+export function treeHollow(o = {}) {
+  const root = place(group(), o), mg = new Merge(), R = 0.36, Ht = o.h ?? 1.5, hy = Math.min(0.86, Ht - 0.4);
+  const prof = [[0.0001, 0], [R * 1.28, 0], [R * 1.1, 0.12], [R, 0.32], [R * 0.97, 0.8], [R, 1.1], [R * 0.95, Ht - 0.03], [R * 0.9, Ht]].map((p) => new THREE.Vector2(p[0], p[1]));
+  mg.add(new THREE.LatheGeometry(prof, 22), (x, y, z, c) => c.set(BARK_D).lerp(_cb.set(BARK), clamp(y / 0.5)));
+  mg.add(geo.circle(R * 0.9, 22), CUT, mat(['t', 0, Ht, 0], ['x', -PI / 2]));
+  for (const k of [0.3, 0.58]) mg.add(geo.torus(R * k, 0.012, 5, 22), 0xcfa26a, mat(['t', 0, Ht, 0], ['x', PI / 2]));
+  mg.add(geo.sphere(1, 16, 10), 0x24160f, mat(['t', 0, hy, R * 0.93], ['s', 0.15, 0.19, 0.03]));                          // the hole
+  mg.add(geo.torus(0.165, 0.045, 8, 22), BARK_L, mat(['t', 0, hy, R * 0.96], ['s', 1, 1.26, 0.8]));                       // its rim
+  stick(mg, [R * 0.8, Ht * 0.7, 0.05], [R * 0.8 + 0.2, Ht * 0.7 + 0.14, 0.1], 0.06, BARK);                               // broken stub
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.6; mg.add(geo.sphere(1, 10, 7), BARK_D, mat(['t', Math.cos(a) * R * 1.15, 0.04, Math.sin(a) * R * 1.15], ['y', -a], ['s', 0.2, 0.08, 0.11])); }
+  mesh(mg.build(), vcMat(0.4), { parent: root });
+  return withAnchors(root, { hole: [0, hy, R + 0.02], top: [0, Ht, 0] });
+}
+
+/** A birdhouse on a post (1.69 m; the house alone with post: false). Anchors: hole, perch, roof. o: { parent, pos, rot, scale, color, roof, post: true } */
+export function birdhouse(o = {}) {
+  const root = place(group(), o), mg = new Merge(), post = o.post !== false, y0 = post ? 1.15 : 0, rr = 0.215;
+  if (post) mg.add(geo.cyl(0.035, 0.045, 1.15, 10), WOOD_D, mat(['t', 0, 0.575, 0]));
+  mg.add(geo.rbox(0.36, 0.03, 0.34, 0.01), WOOD, mat(['t', 0, y0 + 0.015, 0.02]));
+  mg.add(geo.rbox(0.3, 0.3, 0.26, 0.02), o.color ?? 0x7ec8e3, mat(['t', 0, y0 + 0.18, 0]));
+  mg.add(geo.cyl(rr, rr, 0.36, 3), o.roof ?? C.red, mat(['t', 0, y0 + 0.31 + 0.35 * rr, 0], ['s', 1, 0.7, 1], ['x', -PI / 2]));   // solid gable roof
+  mg.add(geo.sphere(1, 14, 8), 0x24160f, mat(['t', 0, y0 + 0.2, 0.126], ['s', 0.058, 0.058, 0.012]));
+  mg.add(geo.torus(0.062, 0.014, 6, 20), 0xfffaf0, mat(['t', 0, y0 + 0.2, 0.131]));
+  stick(mg, [0, y0 + 0.1, 0.12], [0, y0 + 0.1, 0.22], 0.014, WOOD);
+  mesh(mg.build(), vcMat(0.5), { parent: root });
+  return withAnchors(root, { hole: [0, y0 + 0.2, 0.15], perch: [0, y0 + 0.114, 0.2], roof: [0, y0 + 0.31 + 1.05 * rr, 0] });
+}
+
+/** One fry (0.11 m, long axis X, origin at its middle): attach it to a beak, or put it in a hand. o: { parent, pos, rot, scale } */
+export function fry(o = {}) {
+  const g = place(group(), o); mesh(geo.rbox(0.11, 0.018, 0.018, 0.006), solid(FRY, { rim: 0.6 }), { parent: g, rot: [0.3, 0, 0] });
+  return g;
+}
+/** A striped paper cone of fries (0.27 m tall, origin at the grip in the middle of the cone). o: { parent, pos, rot, scale, n: 9, color } */
+export function fries(o = {}) {
+  const n = o.n ?? 9, root = place(group(), o), mg = new Merge(), prof = [[0.012, -0.12], [0.075, 0.08], [0.066, 0.08], [0.006, -0.112]].map((p) => new THREE.Vector2(p[0], p[1]));
+  for (let i = 0; i < 12; i++) mg.add(new THREE.LatheGeometry(prof, 2, i / 12 * TAU, TAU / 12), i % 2 ? (o.color ?? C.red) : 0xfffaf0);
+  const fg = geo.rbox(0.017, 0.15, 0.017, 0.006);
+  for (let i = 0; i < n; i++) { const a = i * 2.39996, rr = 0.045 * Math.sqrt((i + 0.5) / n), hgt = 0.03 + 0.05 * hash(i * 3.7 + 1);
+    mg.add(fg, i % 3 ? FRY : FRY_D, mat(['t', Math.cos(a) * rr, hgt, Math.sin(a) * rr], ['y', -a], ['z', -0.07 - 0.3 * rr / 0.045], ['y', hash(i) * 3])); }
+  mesh(mg.build(), vcMat(0.5), { parent: root });
+  return withAnchors(root, { top: [0, 0.14, 0] });
+}
+
+/**
+ * A big daisy (0.5 m across on a 0.62 m stem, origin at the foot of the stem, facing +Z and up). Its petals hide a bullseye that
+ * only a bee can see: setUV(k) fades the magenta-violet pattern in (k = 0..1).
+ * o: { parent, pos, rot, scale, color (petals), centre, uv: 0, petals: 13, h: 0.62, tilt: 0.95 } → { root, head, setUV(k), anchor('centre') }
+ */
+export function flower(o = {}) {
+  const root = place(group(), o), col = o.color ?? 0xfffdf5, n = o.petals ?? 13, Hh = o.h ?? 0.62, R = 0.25, tilt = o.tilt ?? 0.95;
+  const tb = new Tube(undefined, { segs: 8, radial: 8, cap: 1 }); tb.bez(V3(0, 0, 0), V3(0, Hh * 0.6, -0.06), V3(0, Hh, 0.06)).build(0.026, 0.02);
+  const ms = new Merge().add(tb.mesh.geometry, 0x3fae6a);
+  for (const sg of [-1, 1]) ms.add(geo.sphere(1, 10, 7), sg > 0 ? LEAF : 0x45a85a, mat(['t', 0, Hh * (0.3 + 0.12 * sg), -0.03], ['y', sg * 1.3], ['x', -0.5], ['t', 0, 0, 0.11], ['s', 0.055, 0.012, 0.12]));
+  mesh(ms.build(), vcMat(0.5), { parent: root });
+  const head = group({ parent: root, pos: [0, Hh, 0.06], rot: [tilt, 0, 0] });
+  // petals lie in the head's XZ plane; u = distance from the centre (drives the hidden pattern)
+  const mp = new Merge(), uvf = (x, y, z) => [clamp(Math.hypot(x, z) / R), 0.5];
+  for (let i = 0; i < n; i++) { const k = i % 2; mp.add(geo.sphere(1, 12, 8), 0xffffff, mat(['y', i / n * TAU], ['x', -0.14 - 0.06 * k], ['t', 0, 0.004 * k, 0.045 + R * 0.41], ['s', 0.056, 0.012, R * 0.41]), uvf); }
+  const pg = mp.build(), pm = toon(col, { vcol: true, rim: 0.7 }); mesh(pg, pm, { parent: head });
+  const tex = once('uvDaisy', () => canvasTex(256, 4, (c, w, hh) => { c.clearRect(0, 0, w, hh); const g = c.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, '#3a0f6a'); g.addColorStop(0.3, '#5a1a9a'); g.addColorStop(0.36, '#c2188f'); g.addColorStop(0.54, '#e23fb6'); g.addColorStop(0.62, 'rgba(214,170,255,0.5)'); g.addColorStop(1, 'rgba(226,205,255,0.4)');
+    c.fillStyle = g; c.fillRect(0, 0, w, hh); }).tex);
+  const uvM = toon(0xffffff, { map: tex, flat: 0.6, rim: 0, transparent: true, opacity: 0, polygonOffset: 2 }), uvMesh = mesh(pg, uvM, { parent: head, cast: false });
+  const cm = toon(o.centre ?? 0xffb52e, { rim: 0.5 }); mesh(geo.sphere(1, 18, 12), cm, { parent: head, pos: [0, 0.012, 0], scale: [0.078, 0.042, 0.078] });
+  const gl = glow(0xd040ff, 0.95, 0, { parent: head, pos: [0, 0.05, 0] });
+  const cA = new THREE.Color(col), cB = new THREE.Color(0xe9dcff), yA = new THREE.Color(o.centre ?? 0xffb52e), yB = new THREE.Color(0x3a0f6a);
+  withAnchors(root, { centre: [0, Hh + 0.05 * Math.cos(tilt), 0.06 + 0.05 * Math.sin(tilt)] });
+  const api = { root, head, anchor: root.anchor, setUV(k) {
+    k = clamp(k); uvM.uniforms.uOpacity.value = k; uvMesh.visible = k > 0.003; pm.color.copy(cA).lerp(cB, 0.6 * k);
+    cm.color.copy(yA).lerp(yB, k); cm.emissive.setRGB(0.1 * k, 0, 0.18 * k); uvM.emissive.setRGB(0.16 * k, 0.02 * k, 0.2 * k);
+    gl.material.opacity = 0.4 * k; gl.visible = k > 0.003; return api; } };
+  return api.setUV(o.uv ?? 0);
+}
+
+/** A twig nest with eggs (0.3 m across at r = 0.11). Anchor: sit. o: { parent, pos, rot, scale, eggs: 3, r: 0.11, eggColor } */
+export function nest(o = {}) {
+  const root = place(group(), o), mg = new Merge(), n = o.eggs ?? 3, R = o.r ?? 0.11, tw = [BARK, BARK_L, BARK_D, 0xc49a6c];
+  mg.add(geo.torus(R, R * 0.36, 8, 20), tw[0], mat(['t', 0, R * 0.34, 0], ['x', PI / 2]));
+  mg.add(geo.sphere(1, 14, 8), tw[2], mat(['t', 0, R * 0.2, 0], ['s', R * 0.95, R * 0.2, R * 0.95]));
+  for (let i = 0; i < 16; i++) { const a = i * 2.39996, b = a + 1.1 + hash(i) * 0.8, y = R * (0.2 + 0.45 * hash(i * 3.1)), r1 = R * (0.95 + 0.3 * hash(i * 1.7));
+    stick(mg, [Math.cos(a) * r1, y, Math.sin(a) * r1], [Math.cos(b) * r1, y + R * 0.2 * (hash(i * 9.1) - 0.3), Math.sin(b) * r1], R * 0.07, tw[1 + i % 3]); }
+  for (let i = 0; i < n; i++) { const a = i / Math.max(1, n) * TAU + 0.5, d = n > 1 ? R * 0.36 : 0;
+    mg.add(geo.sphere(1, 12, 9), o.eggColor ?? 0xbfe9ff, mat(['t', Math.cos(a) * d, R * 0.52, Math.sin(a) * d], ['z', 0.3 * Math.cos(a)], ['s', R * 0.3, R * 0.4, R * 0.3])); }
+  mesh(mg.build(), vcMat(0.5), { parent: root });
+  return withAnchors(root, { sit: [0, R * 0.55, 0] });
+}
+

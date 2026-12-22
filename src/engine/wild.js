@@ -218,14 +218,14 @@ Elephant.STRIDE = 0.88;
 // ═════════════════════════ BAT (fruit bat) ═════════════════════════
 const BTC = { fur: 0xb9834f, light: 0xe8bb78, cream: 0xf7e2ba, wing: 0x5a4668, rib: 0x80627a, ear: 0x5a4458, pink: 0xdc9c8e, nose: 0x2e2030, mouth: 0x5a1020, tongue: 0xff8fa0, tooth: 0xffffff, brow: 0x4a2f22, line: 0x7a5230 };
 const BH = [0.08, 0.07, 0.068];
-const BAT_X = { lidU: 0.12, lidD: 0.04, lidTilt: 0, browY: 0, browRot: 0, browY_L: 0, browY_R: 0, pupil: 1.18, eyeScale: 1, xMouth: 0, xEars: 0, xTilt: 0, xPitch: 0, xLookX: 0, xLookY: 0 };
+const BAT_X = { lidU: 0.12, lidD: 0.04, lidTilt: 0, browY: 0, browRot: 0, browY_L: 0, browY_R: 0, pupil: 1.5, eyeScale: 1, xMouth: 0, xEars: 0, xTilt: 0, xPitch: 0, xLookX: 0, xLookY: 0 };   // big dark eyes: the pupil fills most of the eye
 export const BAT_EXPR = {
   neutral: {},
-  annoyed: { lidU: 0.42, lidD: 0.14, lidTilt: 0.26, browRot: 0.4, browY: -0.12, pupil: 1.0, xEars: -0.45 },
-  angry: { lidU: 0.26, lidD: 0.1, lidTilt: 0.42, browRot: 0.62, browY: -0.2, pupil: 0.85, xMouth: 0.6, xEars: -0.85, xPitch: 0.06 },
+  annoyed: { lidU: 0.42, lidD: 0.14, lidTilt: 0.26, browRot: 0.4, browY: -0.12, pupil: 1.3, xEars: -0.45 },
+  angry: { lidU: 0.26, lidD: 0.1, lidTilt: 0.42, browRot: 0.62, browY: -0.2, pupil: 1.15, xMouth: 0.6, xEars: -0.85, xPitch: 0.06 },
   smug: { lidU: 0.52, lidD: 0.32, lidTilt: 0.08, browY_L: 0.3, xTilt: 0.14, xPitch: -0.12 },
-  sleepy: { lidU: 0.82, lidD: 0.1, browRot: -0.2, pupil: 1.1, xEars: -0.35, xPitch: 0.14 },
-  shocked: { lidU: 0, lidD: 0, browY: 0.45, pupil: 0.62, eyeScale: 1.16, xMouth: 0.9, xEars: 0.7 },
+  sleepy: { lidU: 0.82, lidD: 0.1, browRot: -0.2, pupil: 1.45, xEars: -0.35, xPitch: 0.14 },
+  shocked: { lidU: 0, lidD: 0, browY: 0.45, pupil: 0.72, eyeScale: 1.16, xMouth: 0.9, xEars: 0.7 },
 };
 // hanging layout (rig space): feet at the origin, body below, head lowest. The body bean:
 const BB = { L: 0.088, R: 0.06, n: 2.2, front: 0.82, rear: 1.1, yc: -0.125 };
@@ -718,9 +718,9 @@ export class PrairieDog extends Rig {
   reset(t = 0) { return this._reset(t, { alarm: 0, duck: 0, headYaw: 0, headPitch: 0, headTilt: 0, mouth: 0, lean: 0 }); }
   /** a sentinel's life: breathing and sudden looks left and right */
   idle(t, amt = 1) {
-    const p = this.p, sd = this.seed * 7.7, k = Math.floor(t * 0.9 + hash(sd));
+    const p = this.p, sd = this.seed * 7.7, u = t * 0.9 + hash(sd), k = Math.floor(u), f = ease.inOut(clamp((u - k) / 0.14));
     p.squash += 0.012 * Math.sin(t * 2.7 + sd) * amt;
-    p.headYaw += (hash(k + sd) - 0.5) * 0.9 * amt; p.headTilt += (hash(k + sd + 40) - 0.5) * 0.12 * amt;
+    p.headYaw += lerp(hash(k - 1 + sd) - 0.5, hash(k + sd) - 0.5, f) * 0.9 * amt; p.headTilt += lerp(hash(k + sd + 39) - 0.5, hash(k + sd + 40) - 0.5, f) * 0.12 * amt;
     p.lookX += 0.08 * noise1(t * 0.9, sd + 7) * amt;
     return this;
   }

@@ -510,3 +510,197 @@ DEFAULT_MAP = [
     ['sting:7', 'sting'], ['7.1', 'gameshow'], ['7.2', 'comedy_bounce'], ['7.3', 'gameshow'], ['7.6@Not', 'tender'], ['7.7', 'tension'],
     ['sting:8', 'sting'], ['8.1', 'tension'], ['8.3', 'eerie'], ['8.5', 'tender'], ['8.6', 'comedy_bounce'], ['8.7', 'finale'], ['outro', 'outro'],
 ]
+
+
+# ═════════════════════ film 2: “What Happens When AI Lets Animals Talk?” ═════════════════════
+# Appended only: nothing above this line is changed (build/film2/audio_dev/md5all.py proves that film 1 renders the same samples).
+from synth import reson  # noqa: E402
+
+
+def _tuba(m, d):
+    f = midi(m); t = tt(d)
+    y = lp(saw(f, d) + 0.5 * square(f, d), min(900, f * 7)) + 0.6 * np.sin(2 * math.pi * f * t)
+    return fade(y * np.minimum(1, t / 0.025) * (0.7 + 0.3 * np.exp(-t / 0.12)), 0.004, min(0.08, d * 0.4)) * 0.3
+
+
+def _clar(m, d):
+    f = midi(m); t = tt(d)
+    y = lp(square(f * (1 + 0.004 * np.sin(2 * math.pi * 5 * t) * np.minimum(1, t / 0.25))), min(2600, f * 6))
+    return fade(y * np.minimum(1, t / 0.03), 0.004, min(0.07, d * 0.4)) * 0.22
+
+
+def _mtpt(m, d):
+    """Muted trumpet: thin and nasal, with a tiny scoop into each note."""
+    f = midi(m); t = tt(d)
+    y = saw(f * (1 + 0.006 * np.sin(2 * math.pi * 5.5 * t) * np.minimum(1, t / 0.2)) * 2 ** (-0.3 * np.exp(-t / 0.03) / 12))
+    y = 0.5 * hp(lp(y, 3500), 700) + 1.2 * reson(y, 1700, 3.5)
+    return fade(y * np.minimum(1, t / 0.02) * (0.8 + 0.2 * np.exp(-t / 0.2)), 0.004, min(0.07, d * 0.4)) * 0.28
+
+
+def _horn(m, d):
+    return X._brass(m, d, 1250, att=0.07) * 1.5
+
+
+def _harp(m, d):
+    return fade(pluck(midi(m), d, t60=1.6, damp=0.1, bright=0.5, pick=0.4, seed=m), 0.001, min(0.3, d * 0.4)) * 0.35
+
+
+def _kal(m, d):
+    f = midi(m); t = tt(d)
+    y = np.sin(2 * math.pi * f * t) * np.exp(-t / 0.3) + 0.12 * np.sin(4 * math.pi * f * t) * np.exp(-t / 0.18) + 0.25 * np.sin(2 * math.pi * f * 5.87 * t) * np.exp(-t / 0.04)
+    k = lp(noise(0.008, m), 5000) * np.linspace(1, 0, n_(0.008)) * 0.3
+    y[:len(k)] += k[:len(y)]
+    return fade(y, 0.001, min(0.03, d * 0.4)) * 0.45
+
+
+_INST.update(tuba=_tuba, clar=_clar, mtpt=_mtpt, horn=_horn, harp=_harp, kal=_kal)
+
+
+@lru_cache(maxsize=16)
+def _hand(kind):
+    """Hand drums for `savanna`: low and high open tones and a slap."""
+    return {'lo': lambda: tom(150, 0.9, 0.3), 'hi': lambda: tom(225, 0.8, 0.2),
+            'slap': lambda: fade(tom(280, 0.5, 0.09)[:n_(0.09)] + X._noiz(0.09, 900, 4500, 0.012, 21) * 0.5, 0.0005, 0.02)}[kind]()
+
+
+def _last_bar(s, bar, last):
+    return s.t(bar + 1, 0) >= last - 0.3
+
+
+def _hand_drums(s, bar, ch, last):
+    if bar < 2: return
+    patt = [(0, 'lo', .8), (1 if bar % 2 else .75, 'hi', .4), (1.5, 'hi', .6), (2, 'lo', .55), (2.5, 'hi', .5), (3, 'slap', .6), (3.5, 'hi', .4)]
+    for q, k, g in patt:
+        if s.t(bar, q) < last:
+            s.play(_hand(k), s.t(bar, q), g * 0.55, {'lo': -0.25, 'hi': 0.3, 'slap': 0.1}[k], send=0.2, human=0.004)
+
+
+def _far_bell(s, bar, ch, last):
+    if bar % 4 == 2 and s.t(bar, 1) < last:
+        s.n('bell', voicing(ch, 84)[int(s.R.integers(3))], s.t(bar, 1), 3.0, 0.16, s.R.uniform(-0.7, 0.7), 1.2)
+
+
+def _timp_touch(s, bar, ch, last):
+    root, _ = chord(ch); m = 36 + (root - 2) % 12 + 2                     # D2…C#3
+    if bar % 4 == 0 and s.t(bar, 0) < last:
+        s.n('timp', m, s.t(bar, 0), 1.6, 0.55, 0.0, 0.4)
+    if bar % 8 == 7:
+        for k in range(4):
+            if s.t(bar, 3 + k / 4) < last: s.n('timp', m, s.t(bar, 3 + k / 4), 0.6, 0.18 + 0.07 * k, 0.0, 0.4)
+        if s.t(bar, 4) - 1.4 < last - 1.0: s.play(drum('sw'), s.t(bar, 4) - 1.4, 0.3, send=0.3, human=0)
+
+
+def _oompah(s, bar, ch, last):
+    root, _ = chord(ch); base = (36 if root < 8 else 24) + root
+    for q, m, g in [(0, base, .8), (2, base + 7 if base < 40 else base - 5, .7)] + ([(3.5, base + 2, .5)] if bar % 4 == 3 else []):
+        if s.t(bar, q) < last: s.n('tuba', m, s.t(bar, q), 0.42, g, 0.0, 0.08)
+    if _last_bar(s, bar, last):
+        s.n('tuba', 41, last, 1.0, 0.8, 0.0, 0.1)
+
+
+def _wink(s, bar, ch, last):
+    if bar % 8 == 7 and s.t(bar, 3.5) < last:                             # a major-key ting over the turnaround
+        s.n('glock', 81, s.t(bar, 3), 0.8, 0.2, 0.4, 0.6); s.n('glock', 86, s.t(bar, 3.5), 1.0, 0.24, 0.5, 0.6)
+
+
+SPECS.update({
+    'walkies': dict(bpm=118, swing=.1, A=['D', 'G', 'D', 'A7', 'D', 'Bm', 'Em', 'A7'], B=['G', 'A', 'F#m', 'Bm', 'G', 'Gm', 'D', 'A7'], end='D', scale=(2, 4, 6, 9, 11),
+                    bass=BOUNCE, comp=('uke', [0, 1.5, 2, 3.5], .5), strum=.014, drums=[('k', 'x...x...', .3), ('br', 'x.xxx.xx', .7)],
+                    melody=('whistle', 72, .36), alt=('mar', 72, .45), rhythms=R_BOUNCY, fill='wl', intro=1),
+    'slink': dict(bpm=92, swing=.17, A=['Gm', 'Gm', 'Cm7', 'D7', 'Gm', 'Eb7', 'D7', 'D7'], B=['Cm7', 'F7', 'Bb', 'Eb', 'Cm7', 'Ad', 'D7', 'D7'], end='G6',
+                  scale=(7, 10, 12, 13, 14, 17), bass=[(0, 'r', 1.5), (1.5, '3', .5), (2, '5', 1), (3, '6', .5), (3.5, '5', .5)], comp=('pizz', [1, 2.5], .4),
+                  drums=[('br', 'x.xox.xo', .7), ('sn', '..x...x.', .35)], melody=('mtpt', 60, .5), alt=('pizz', 72, .5), rhythms=R_BOUNCY, call=True, rt=1.2,
+                  intro=2, extra=_wink),
+    'ocean': dict(bpm=66, A=['AM7', 'F#m7', 'DM7', 'E', 'AM7', 'C#m7', 'DM7', 'Es'], end='AM7', scale=(9, 11, 13, 16, 18), arp=True,
+                  comp=('harp', [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], .3), len=1.4, pad=.6, cut=1200, padlo=52, subbass=True, bass=[(0, 'r', 3.5)],
+                  melody=('bell', 72, .16), rhythms=R_SPARSE, rt=2.6, intro=2, extra=_far_bell, call=True),
+    'savanna': dict(bpm=100, A=['E', 'E', 'A', 'E', 'C#m', 'A', 'B', 'E'], B=['A', 'B', 'E', 'C#m', 'A', 'B', 'E', 'B'], end='E', scale=(4, 6, 8, 11, 13), arp=True,
+                    comp=('kal', [0, .5, 1.5, 2, 2.5, 3.5], .4), len=.5, bass=[(0, 'r', 1.5), (1.5, '5', .5), (2.5, 'r', .5), (3, '5', 1)],
+                    drums=[('sh', 'xoxoxoxo', .5)], melody=('mar', 60, .5), alt=('kal', 72, .5), rhythms=R_BOUNCY, fill='tm', intro=2, extra=_hand_drums),
+    'pasture': dict(bpm=76, A=['G', 'Em', 'C', 'D', 'G', 'Bm', 'C', 'Cm'], B=['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'Ds'], end='G', scale=(7, 9, 11, 14, 16), arp=True,
+                    comp=('uke', [0, .5, 1, 1.5, 2, 2.5, 3, 3.5], .5), len=.9, bass=[(0, 'r', 2), (2, '5', 2)], pad=.25, cut=900,
+                    melody=('glock', 72, .22), rhythms=R_SPARSE, rt=1.6, intro=2),
+    'naturedoc': dict(bpm=72, A=['Eb', 'Bb', 'Cm', 'Ab', 'Eb', 'Ab', 'Bbs', 'Bb'], B=['Ab', 'Bb', 'Gm', 'Cm', 'Ab', 'Fm', 'Bbs', 'Bb'], end='Eb', scale=(3, 5, 7, 10, 12),
+                      comp=('horn', [], .3), pad=.7, cut=1700, padlo=55, subbass=True, bass=[(0, 'r', 3.5)], melody=('horn', 48, .55), rhythms=R_SPARSE,
+                      rt=2.2, intro=1, extra=_timp_touch, sparse_b=False),
+    'bureau': dict(bpm=104, A=['F', 'C7', 'F', 'C7', 'Bb', 'F', 'G7', 'C7'], B=['Dm', 'A7', 'Dm', 'G7', 'Bb', 'Bd', 'C7', 'C7'], end='F', scale=(5, 7, 9, 12, 14),
+                   comp=('clar', [1, 3], .3), len=.16, drums=[('wh', 'x...x...', .5), ('wl', '..x...xo', .5), ('br', '.o.o.o.o', .3)],
+                   melody=('clar', 72, .4), alt=('mar', 72, .45), rhythms=R_BOUNCY, fill='tk', intro=1, extra=_oompah),
+})
+
+H2_BPM = 104.0
+_H2A = [[(2.5, 71), (3, 74), (3.5, 76)], [(0, 79), (1.5, 78), (2, 76), (3, 71)], [(0.5, 72), (1, 76), (1.5, 79), (2.5, 76), (3, 72)], [(0, 71), (1, 75), (1.5, 78), (2, 81), (3, 78)],
+        [(2.5, 71), (3, 74), (3.5, 76)], [(0, 79), (1, 81), (1.5, 83), (2.5, 79), (3, 76)], [(0, 81), (0.5, 79), (1, 76), (2, 72), (3, 69)], [(0, 71), (1.5, 75), (2, 78), (3, 83)]]
+_H2B = [[(0, 79), (1, 76), (1.5, 72), (2.5, 76), (3, 79)], [(0, 81), (1, 78), (1.5, 74), (2.5, 78), (3, 81)], [(0, 83), (1.5, 81), (2, 79), (3, 74)], [(0, 75), (1, 78), (2, 81), (3, 83)],
+        [(0, 84), (1.5, 83), (2, 79), (3, 76)], [(0, 81), (1.5, 79), (2, 76), (3, 72)], [(0, 71), (0.5, 75), (1, 78), (1.5, 81), (2, 83)], [(2.5, 71), (3, 74), (3.5, 76)]]
+
+
+def hook2(dur, seed=0, **kw):
+    """Film 2 opening for any length from 10 to 70 s: a few seconds of morning (soft pad + glock), then a sneaky pizzicato/marimba
+    groove in E minor that adds a layer every few bars and lands on a button chord about a second before the end."""
+    t0 = min(4.0, dur * 0.3); last = dur - min(1.0, dur * 0.2)
+    nb = max(1, int(round((last - t0) / (240.0 / H2_BPM))))                # whole bars: the tempo bends a little so the button is a downbeat
+    s = Song(dur, 240.0 * nb / (last - t0), seed, swing=0.08); R = s.R
+    p_ = pad(['E3', 'B3', 'G4', 'D5', 'F#5'], round(t0 + 1.4, 2), attack=1.0, release=1.3, cutoff=1300, seed=7)
+    s.bus.add(p_, 0.0, 0.5); s.rev.add(p_, 0.0, 0.3)
+    for t, nn, g in [(0.55, 'B5', .5), (1.3, 'D6', .7), (2.05, 'F#6', .45), (2.8, 'E6', .55), (3.4, 'B5', .35)]:
+        if t < t0 - 0.2: s.play(glock(nn, 1.4), t, g * 0.5, R.uniform(-.4, .4), send=0.6, human=0)
+    A = ['Em', 'Em', 'C', 'B7', 'Em', 'Em', 'Am', 'B7']; Bs = ['C', 'D', 'G', 'B7', 'C', 'Am', 'B7', 'B7']
+    stabs, tune, drums, dbl = min(2, nb // 4), min(4, nb // 3), min(8, nb // 2), min(12, 3 * nb // 4)
+
+    def T(bar, q): return t0 + s.t(bar, q)
+    for bar in range(nb):
+        sec, i = (bar // 8) % 3, bar % 8
+        ch = (Bs if sec == 2 else A)[i]; root, _ = chord(ch); base = (36 if root < 8 else 24) + root; end = bar == nb - 1
+        for q, st, g in [(0, 0, 1.0), (1.5, 0, .7), (2, 7, .9), (3, 12, .7), (3.5, 10, .7)]:
+            s.play(note('bass', base + st, 0.7), T(bar, q), 0.8 * g, 0.0, send=0.06, human=0.003)
+        for e in range(8):
+            s.d('wh' if e % 2 == 0 else 'wl', T(bar, e / 2), 0.3 if e % 2 == 0 else 0.2, 0.3 if e % 2 == 0 else -0.3, send=0.3)
+        if bar >= stabs:
+            for q in (.5, 1.5, 2.5, 3.5):
+                for k, m in enumerate(voicing(ch, 64)):
+                    s.n('pizz', m, T(bar, q) + k * 0.004, 0.5, 0.3 + 0.012 * min(bar, 12), (k - 1) * 0.4, 0.3)
+        if bar >= tune:
+            for q, m in (_H2B if sec == 2 else _H2A)[i]:
+                s.n('mar', m, T(bar, q), 0.7, 0.5, 0.2, 0.35)
+                if bar >= dbl: s.n('glock', m + 12, T(bar, q), 1.0, 0.16, -0.3, 0.5)
+        if bar >= drums:
+            for q in (0, 2): s.play(drum('k'), T(bar, q), 0.5, 0.0, send=0.03, human=0.002)
+            for q in (1, 3): s.d('sn', T(bar, q), 0.45, -0.15, send=0.35)
+            for e in range(8): s.d('sh', T(bar, e / 2), 0.5 if e % 2 else 0.3, 0.35, send=0.2)
+        if end or i == 7:
+            for k in range(4): s.d('wl' if k % 2 else 'wh', T(bar, 3 + k / 4), 0.3 + 0.08 * k, -0.3 + 0.2 * k, send=0.3)
+    for k, m in enumerate((64, 67, 71, 76)):                               # the button: E minor, short
+        s.play(note('pizz', m, 0.3), last + k * 0.004, 0.6, -0.3 + 0.2 * k, send=0.3, human=0)
+    s.play(note('mar', 76, 0.4), last, 0.55, 0.2, human=0); s.play(note('bass', 40, 0.35), last, 1.0, 0.0, send=0.05, human=0)
+    s.play(drum('k'), last, 0.6, 0.0, send=0.03, human=0); s.play(drum('sn'), last, 0.45, 0.0, send=0.3, human=0)
+    return s.out(0.9, tail=0.3)
+
+
+def listening(dur, seed=0, **kw):
+    """Very sparse: one soft repeated note, a wide dark pad that changes every two bars and a far bell now and then;
+    the last seconds open into a warm F → C."""
+    s = Song(dur, 80, seed); bl = 4 * s.beat; R = s.R
+    prog = ['Cs', 'Am7', 'FM7', 'Cs', 'Am7', 'FM7', 'Dm7', 'Gs']
+    res = min(4.6, dur * 0.4); end_at = max(0.0, dur - res); a = res * 0.36
+    for bar in range(int(math.ceil(dur / bl))):
+        t = s.t(bar, 0)
+        if t >= end_at - 0.5: break
+        ch = prog[(bar // 2) % len(prog)]
+        if bar % 2 == 0:
+            s.play(padc(ch, round(min(2 * bl + 0.8, end_at - t + 0.4), 2), 48, 800), t, 0.6, send=0.5, human=0)
+        for q, g in ((0, 1.0), (2, 0.6)):
+            if s.t(bar, q) < end_at - 0.2: s.n('ep', 67, s.t(bar, q), 1.2, 0.22 * g, 0.0, 0.5)
+        if bar % 4 == 3 and s.t(bar, 1) < end_at - 1.0:
+            s.n('bell', voicing(ch, 84)[int(R.integers(3))], s.t(bar, 1), 2.5, 0.1, R.uniform(-.6, .6), 1.0)
+    for t1, ch, ln in [(end_at, 'F', a), (end_at + a, 'C', res - a)]:
+        s.play(padc(ch, round(ln + 0.5, 2), 52, 1500), t1, 0.8, send=0.4, human=0)
+        s.n('sub', 36 + chord(ch)[0], t1, round(ln, 2), 0.55)
+        for k, m in enumerate(voicing(ch, 60) + [voicing(ch, 72)[0]]):
+            s.n('ep', m, t1 + k * 0.08, 2.4, 0.4, -.4 + .25 * k, 0.5)
+    s.n('bell', 88, end_at + a + 0.3, 2.5, 0.2, 0.2, 0.8)
+    return s.out(2.4, tail=0.25)
+
+
+MOODS.update({name: _mk(name) for name in ('walkies', 'slink', 'ocean', 'savanna', 'pasture', 'naturedoc', 'bureau')})
+MOODS.update(hook2=hook2, listening=listening)

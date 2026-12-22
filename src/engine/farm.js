@@ -13,6 +13,10 @@ const _a = V3(), _b = V3(), _c = V3(), _d = V3(), _f = V3(), _g = V3(), _h = V3(
 const _q = new THREE.Quaternion(), _e = new THREE.Euler();
 const _vP = V3(), _vS = V3(), _qQ = new THREE.Quaternion(), _eE = new THREE.Euler(), _cA = new THREE.Color(), _cB = new THREE.Color();
 const UP = V3(0, 1, 0), FWD = V3(0, 0, 1);
+/** animals.js Tube with its triangles wound outward (as shipped they face inward, so a tube shows its far wall and is lit from behind) */
+class TubeO extends Tube {
+  constructor(mat, o) { super(mat, o); const ix = this.mesh.geometry.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } this.mesh.geometry.index.needsUpdate = true; }
+}
 const mul = (hex, k) => { _cA.set(hex); return _cB.setRGB(clamp(_cA.r * k), clamp(_cA.g * k), clamp(_cA.b * k)).getHex(); };
 const mix = (a, b, t) => _cA.set(a).lerp(_cB.set(b), clamp(t)).getHex();
 
@@ -107,19 +111,19 @@ function step(v, u, A, lift, amt) {
 }
 
 // ═════════════════════════ COW ═════════════════════════
-const COWC = { white: 0xfffaf2, patch: 0x302b38, muzzle: 0xf9aeb6, nostril: 0xbd6079, lip: 0xa2506a, horn: 0xf4e4bc, hoof: 0x4c434c, inner: 0xf7b3bb, udder: 0xf9b4bc, brow: 0x2a2430, line: 0x3a3340,
+const COWC = { white: 0xfffaf2, patch: 0x302b38, muzzle: 0xf9aeb6, nostril: 0xbd6079, lip: 0x8f3f5c, horn: 0xf4e4bc, hoof: 0x4c434c, inner: 0xf7b3bb, udder: 0xf9b4bc, brow: 0x2a2430, line: 0x3a3340,
   tag: 0xffd23f, tagInk: '#4a3208', mouth: 0x5a1020, strap: 0x9a5a34, bell: 0xffc83d };
 const HR = [0.265, 0.25, 0.25];                                 // skull radii
 const MZ = [0, -0.15, 0.17], MR = [0.2, 0.14, 0.175];           // muzzle centre / radii (head space)
-const CE = { r: 0.1, x: 0.122, y: 0.045, z: 0.166, sc: [1, 1.1, 0.9] };
+const CE = { r: 0.1, x: 0.14, y: 0.045, z: 0.192, sc: [1, 1.1, 0.9] };
 const HOFF = V3(0, 0.04, 0.2);                                  // the head turns about the point −HOFF (back of the skull)
 const LIPY = -0.226;
 const mzZ = (x, y) => MZ[2] + MR[2] * Math.sqrt(Math.max(0.03, 1 - (x / MR[0]) ** 2 - ((y - MZ[1]) / MR[1]) ** 2)) + 0.004;
 // proportions: adult (1.35 m at the shoulder, 2.1 m long) and calf (0.87 m at the shoulder)
-const COW_G = { k: 1, by: 0.92, BR: [0.48, 0.46, 0.78], head: [0, 1.34, 1.0], graze: [0, 0.6, 1.2], hs: 1, hipF: [0.23, -0.2, 0.42], hipH: [0.24, -0.18, -0.44], footF: [0.24, 0.44], footH: [0.25, -0.48],
-  legR: [0.11, 0.092], hoof: [0.098, 0.118, 0.13], legL: 0.6, neck0: [0, 0.14, 0.52], neckR: [0.3, 0.215], A: 0.224, lift: 0.11 };
-const CALF_G = { k: 0.6, by: 0.6, BR: [0.27, 0.27, 0.42], head: [0, 0.95, 0.6], graze: [0, 0.465, 0.74], hs: 0.76, hipF: [0.13, -0.12, 0.23], hipH: [0.14, -0.1, -0.24], footF: [0.135, 0.24], footH: [0.145, -0.26],
-  legR: [0.07, 0.06], hoof: [0.064, 0.077, 0.09], legL: 0.4, neck0: [0, 0.09, 0.28], neckR: [0.18, 0.15], A: 0.14, lift: 0.08 };
+const COW_G = { k: 1, by: 0.92, BR: [0.48, 0.46, 0.74], head: [0, 1.36, 1.08], graze: [0, 0.66, 1.26], hs: 1.12, hipF: [0.23, -0.2, 0.4], hipH: [0.24, -0.18, -0.42], footF: [0.24, 0.42], footH: [0.25, -0.46],
+  legR: [0.125, 0.105], hoof: [0.112, 0.132, 0.14], legL: 0.6, neck0: [0, 0.16, 0.46], neckR: [0.31, 0.24], A: 0.224, lift: 0.11 };
+const CALF_G = { k: 0.6, by: 0.6, BR: [0.27, 0.27, 0.42], head: [0, 0.96, 0.66], graze: [0, 0.48, 0.78], hs: 0.8, hipF: [0.13, -0.12, 0.23], hipH: [0.14, -0.1, -0.24], footF: [0.135, 0.24], footH: [0.145, -0.26],
+  legR: [0.078, 0.066], hoof: [0.07, 0.084, 0.09], legL: 0.4, neck0: [0, 0.1, 0.26], neckR: [0.19, 0.16], A: 0.14, lift: 0.08 };
 // patch layouts on the body ellipsoid: [dir x, y, z, half-angle x, y, roll]
 const COW_SPOTS = [
   [[0.35, 0.8, -0.3, 0.95, 0.6, 0.4], [-0.8, 0.3, 0.5, 0.6, 0.45, -0.3], [0.9, -0.05, 0.45, 0.42, 0.34, 0.6], [-0.6, 0.35, -0.75, 0.52, 0.4, 0.2], [0.8, 0.05, -0.62, 0.33, 0.3, 0]],
@@ -153,12 +157,12 @@ export class Cow extends Rig {
     lay.forEach(([x, y, z, ax, ay, roll], i) => { const j = (n) => hash(sd * 9.1 + i * 5.3 + n) - 0.5, kk = 1 + 0.3 * j(4);
       patch(B, BR, [(x * mir + 0.3 * j(1)) * BR[0], (y + 0.2 * j(2)) * BR[1], (z + 0.3 * j(3)) * BR[2]], ax * kk, ay * kk, M.patch, { roll: roll * mir + j(5) }); });
     if (!calf) { const ub = new Bake(); ub.sph(1, 0, { pos: [0, -BR[1] * 0.9, -BR[2] * 0.42], scale: [0.17, 0.12, 0.2], ws: 20, hs: 14 });
-      for (const s of [-1, 1]) ub.sph(1, 0, { pos: [s * 0.07, -BR[1] * 0.9 - 0.105, -BR[2] * 0.42 + 0.05], scale: [0.03, 0.045, 0.03], ws: 10, hs: 8 });
+      for (const s of [-1, 1]) ub.sph(1, 0, { pos: [s * 0.07, -BR[1] * 0.9 - 0.105, -BR[2] * 0.42 + 0.05], scale: [0.024, 0.034, 0.024], ws: 10, hs: 8 });
       ub.build({ parent: B, mat: M.udder }); }
-    this.tail = new Tube(M.white, { segs: 10, radial: 10, parent: B });
+    this.tail = new TubeO(M.white, { segs: 10, radial: 10, parent: B });
     this.tuft = mesh(geo.sphere(1, 14, 10), M.patch, { parent: B });
     this._slot('back', B, [0, BR[1], 0]);
-    this.neck = new Tube(M.white, { segs: 8, radial: 14, parent: rig });
+    this.neck = new TubeO(M.white, { segs: 8, radial: 14, parent: rig });
     // head: skull, forelock, muzzle and horns are one mesh
     const hc = this.headC = group({ parent: rig, scale: G.hs }), hb = new Bake();
     hb.sph(1, col.white, { scale: HR, ws: 40, hs: 28 });
@@ -166,7 +170,7 @@ export class Cow extends Rig {
     for (const [x, y, z, r] of [[0, 0.232, 0.07, 0.078], [-0.058, 0.226, 0.03, 0.058], [0.06, 0.23, 0.035, 0.054]]) hb.sph(r, col.white, { pos: [x, y, z], ws: 14, hs: 10 });
     for (const s of [-1, 1]) {
       if (calf) hb.sph(0.04, col.horn, { pos: [s * 0.115, 0.215, -0.04], ws: 10, hs: 8 });
-      else { const h = new Tube(M.white, { segs: 7, radial: 9 }); h.bez(V3(s * 0.115, 0.19, -0.045), V3(s * 0.25, 0.24, -0.05), V3(s * 0.245, 0.385, -0.03)).build(0.052, 0.024); hb.add(h.mesh.geometry, col.horn); }
+      else { const h = new TubeO(M.white, { segs: 7, radial: 9 }); h.bez(V3(s * 0.115, 0.19, -0.045), V3(s * 0.25, 0.24, -0.05), V3(s * 0.245, 0.385, -0.03)).build(0.052, 0.024); hb.add(h.mesh.geometry, col.horn); }
     }
     hb.build({ parent: hc, mat: M.v });
     patch(hc, HR, [-mir * 0.8 * HR[0], 0.5 * HR[1], -0.35 * HR[2]], 0.75, 0.6, M.patch, { roll: 0.3 * mir });
@@ -174,8 +178,8 @@ export class Cow extends Rig {
     for (const s of [-1, 1]) patch(mg, MR, [s * 0.34 * MR[0], 0.42 * MR[1], 0.84 * MR[2]], 0.21, 0.15, M.nostril, { roll: s * 0.5, segs: 20, rings: 4, lift: 1.008 });
     this.mouthIn = mesh(geo.sphere(1, 16, 10), M.mouth, { parent: hc, pos: [0, -0.236, 0.17], scale: [0.125, 0.05, 0.11], cast: false });
     const jg = this.jawG = group({ parent: hc, pos: [0, -0.2, 0.02] });
-    mesh(geo.sphere(1, 24, 16), M.muzzle, { parent: jg, pos: [0, -0.068, 0.145], scale: [0.155, 0.075, 0.15] });
-    this.lip = new Tube(M.lip, { segs: 10, radial: 8, cap: 2, capStart: true, cast: false, parent: hc });
+    mesh(geo.sphere(1, 24, 16), M.muzzle, { parent: jg, pos: [0, -0.056, 0.105], scale: [0.14, 0.06, 0.13] });
+    this.lip = new TubeO(M.lip, { segs: 10, radial: 8, cap: 2, capStart: true, cast: false, parent: hc });
     // ears: big soft leaves, pink inside
     this.ears = {};
     for (const [side, s] of [['L', 1], ['R', -1]]) {
@@ -195,10 +199,10 @@ export class Cow extends Rig {
     // eyes: Mango's eye language + lashes on the upper lids, thick brows
     this.eyes = {};
     for (const [side, s] of [['L', 1], ['R', -1]]) {
-      const e = makeEye(hc, { r: CE.r, pos: [s * CE.x, CE.y, CE.z], sc: CE.sc, rot: [0, s * 0.16, 0], s, M, lid: M.white, line: M.line });
+      const e = makeEye(hc, { r: CE.r, pos: [s * CE.x, CE.y, CE.z], sc: CE.sc, rot: [0, s * 0.5, 0], s, M, lid: M.white, line: M.line });
       const lb = new Bake(), R1 = CE.r * 1.07;
-      for (const [ph, len] of [[0.75, 0.05], [1.05, 0.06], [1.35, 0.05]]) { const d = _a.set(s * Math.sin(ph), 0.5, Math.cos(ph)).normalize();
-        lb.caps(0.0115, len, 0, { pos: [R1 * s * Math.sin(ph) + d.x * (len / 2 - 0.004), d.y * (len / 2 - 0.004), R1 * Math.cos(ph) + d.z * (len / 2 - 0.004)], q: new THREE.Quaternion().setFromUnitVectors(UP, d), segs: 8 }); }
+      for (const [ph, len, up] of [[0.72, 0.04, 0.75], [1.02, 0.05, 0.55], [1.32, 0.042, 0.3]]) { const d = _a.set(s * Math.sin(ph), up, Math.cos(ph)).normalize();
+        lb.caps(0.0095, len, 0, { pos: [R1 * s * Math.sin(ph) + d.x * (len / 2 - 0.004), d.y * (len / 2 - 0.004), R1 * Math.cos(ph) + d.z * (len / 2 - 0.004)], q: new THREE.Quaternion().setFromUnitVectors(UP, d), segs: 8 }); }
       lb.build({ parent: e.up.lid, mat: M.line, cast: false });
       e.bg = group({ parent: hc });
       mesh(geo.capsule(0.021, 0.082, 6, 12), M.brow, { parent: e.bg, rot: [0, 0, PI / 2], scale: [1, 1, 0.7], cast: false });
@@ -263,31 +267,32 @@ export class Cow extends Rig {
     const n2 = _g.set(0, -0.03, -0.13).multiplyScalar(hs).applyQuaternion(_q).add(H.position);
     const n1 = _h.addVectors(n0, n2).multiplyScalar(0.5); n1.y += (0.06 - 0.03 * gz) * k; n1.z += 0.05 * gz * k;
     this.neck.bez(n0, n1, n2).build(G.neckR[0], G.neckR[1]);
-    const P = this.neck.P, nr = lerp(G.neckR[0], G.neckR[1], 5 / 8) + 0.012 * k;      // collar / bell position on the neck
-    _c.subVectors(P[6], P[4]).normalize(); _d.copy(UP).addScaledVector(_c, -_c.y).normalize();
-    if (this.strap) { this.strap.position.copy(P[5]); this.strap.quaternion.setFromUnitVectors(FWD, _c); this.strap.scale.setScalar(nr); }
-    const ns = this.slots.neck, sw2 = Math.sin(p._ph * TAU * 2) * p._wk;
-    ns.position.copy(P[5]).addScaledVector(_d, -nr - 0.015 * k); ns.rotation.set(0.14 * sw2 + 0.1 * gz, yaw * 0.4, 0.16 * Math.cos(p._ph * TAU * 2) * p._wk + tilt * 0.3);
+    const P = this.neck.P, nr = lerp(G.neckR[0], G.neckR[1], 3 / 8) + 0.02 * k;       // collar round the base of the neck; the bell hangs from its lowest point, kept in front of the chest
+    _c.subVectors(P[4], P[2]).normalize(); _d.copy(UP).addScaledVector(_c, -_c.y).normalize();
+    if (this.strap) { this.strap.position.copy(P[3]); this.strap.quaternion.setFromUnitVectors(FWD, _c); this.strap.scale.setScalar(nr); }
+    const ns = this.slots.neck, sw2 = Math.sin(p._ph * TAU * 2) * p._wk, np = ns.position.copy(P[3]).addScaledVector(_d, -nr), dyb = clamp((np.y - B.position.y) / BR[1], -0.98, 0.98);
+    np.z = Math.max(np.z, B.position.z + BR[2] * Math.sqrt(1 - dyb * dyb) + 0.04 * k);
+    ns.rotation.set(0.14 * sw2, 0, 0.16 * Math.cos(p._ph * TAU * 2) * p._wk + 0.04 * j1);
     // ears: −1 drooping .. 1 pricked, plus the idle flick
     for (const side of ['L', 'R']) { const eg = this.ears[side], s = side === 'L' ? 1 : -1, f = p._fl[s > 0 ? 0 : 1];
       const e = clamp(p.xEars + p['ear' + side] - 0.6 * br - 0.45 * sh, -1, 1), up = Math.max(0, e), dn = Math.max(0, -e);
       eg.rotation.set(0.5 * f, -s * (0.22 + 0.3 * up - 0.3 * dn - 0.35 * f), s * (-0.2 + 0.7 * up - 0.95 * dn - 0.3 * f + 0.05 * j1)); }
     if (this.tagG) { const s = this.tagS, eg = this.ears[s > 0 ? 'L' : 'R'];
-      this.tagG.position.set(s * 0.15, -0.078, 0.014).applyEuler(eg.rotation).add(eg.position); this.tagG.rotation.set(0.05, s * 0.3, eg.rotation.z * 0.2); }
+      this.tagG.position.set(s * 0.16, -0.05, 0.062).applyEuler(eg.rotation).add(eg.position); this.tagG.rotation.set(0.05, s * 0.3, eg.rotation.z * 0.2); }
     // eyes + brows
     const blink = this._blink(4.3, 0.24);
     for (const side of ['L', 'R']) { const e = this.eyes[side], s = e.s;
-      e.set(p.lookX + p.xLookX, p.lookY + p.xLookY, p.lidU, p.lidD, p.lidTilt, p.pupil, blink, p.eyeScale);
+      e.set(p.lookX + p.xLookX - s * 0.42, p.lookY + p.xLookY, p.lidU, p.lidD, p.lidTilt, p.pupil, blink, p.eyeScale);
       const by = CE.y + 0.148 + p.browY + p['browY_' + side], bx = s * (CE.x + 0.008), dy = (by - CE.y) / (CE.r * CE.sc[1] * 1.09);
       const zE = CE.z + CE.r * CE.sc[2] * 1.09 * Math.sqrt(Math.max(0, 1 - dy * dy)) - Math.max(0, dy - 1) * 0.25;
       e.bg.position.set(bx, by, Math.max(surfZ(HR, bx, by), zE) + 0.013); e.bg.rotation.set(-0.42, 0, s * p.browRot); }
     // jaw: opens, and chews in a sideways circle; the lip line carries the smile
     const open = clamp(Math.max(p.mouth, this.slots.mouth.children.length ? 0.25 : 0));
-    this.jawG.rotation.x = open * 0.5 + chew * 0.07 * (0.5 - 0.5 * cy); this.jawG.position.x = 0.026 * chew * cx;
+    this.jawG.rotation.x = open * 0.5 + chew * 0.09 * (0.5 - 0.5 * cy); this.jawG.position.x = 0.036 * chew * cx;
     this.mouthIn.visible = open > 0.03;
     const sm = clamp(p.smile, -1, 1), lx = 0.128, jx = 0.008 * chew * cx, yc = LIPY + 0.04 * sm, ym = LIPY - 0.014 * sm;
     _f.set(-lx, yc, mzZ(lx, yc)); _h.set(lx, yc, mzZ(lx, yc)); _g.set(jx * 4, 2 * ym - yc, 2 * mzZ(0, ym) - mzZ(lx, yc));
-    this.lip.bez(_f, _g, _h).build((u) => 0.006 + 0.006 * Math.sin(PI * u));
+    this.lip.bez(_f, _g, _h).build((u) => 0.008 + 0.007 * Math.sin(PI * u));
     // legs
     for (const L of this.legs) {
       const s = L.s, f = L.f, off = p['hoof' + L.k], hp = f ? G.hipF : G.hipH, ft = f ? G.footF : G.footH;
@@ -312,17 +317,17 @@ Cow.STRIDE = 2 * COW_G.A / (1 - SWING);
 Cow.BROWN = { patch: 0xb5683a, brow: 0x4a2a16, line: 0x5a3520, hoof: 0x5a4438 };
 
 // ═════════════════════════ SHEEP ═════════════════════════
-const SHC = { wool: 0xfff6e4, woolD: 0xf0dcc2, skin: 0xf6e2d0, face: 0x4b4050, faceL: 0x685b6e, nose: 0x2c2430, hoof: 0x2a242e, brow: 0xfff1d8, line: 0x241c28, mouth: 0x8a2a44 };
+const SHC = { wool: 0xfff6e4, woolD: 0xf0dcc2, skin: 0xf6e2d0, face: 0x4b4050, faceL: 0x8a7c90, nose: 0x2c2430, hoof: 0x2a242e, brow: 0xfff1d8, line: 0x241c28, mouth: 0x8a2a44 };
 const SR = [0.17, 0.16, 0.26], SWR = [0.24, 0.235, 0.33];       // shorn body / wool radii
 const SF = [0.1, 0.115, 0.11], SMZ = [0, -0.055, 0.07], SMR = [0.07, 0.065, 0.075];   // face radii, muzzle centre / radii
 const SE = { r: 0.045, x: 0.047, y: 0.022, z: 0.062, sc: [1, 1.08, 0.9] };
-const SBY = 0.42, SHEAD = [0, 0.5, 0.35], SGRAZE = [0, 0.254, 0.466], SOFF = V3(0, 0, 0.1), SA = 0.072;
+const SBY = 0.42, SHEAD = [0, 0.51, 0.37], SGRAZE = [0, 0.285, 0.485], SOFF = V3(0, 0, 0.1), SA = 0.072, SHS = 1.22;   // SHS: head scale
 const smz = (x, y) => SMZ[2] + SMR[2] * Math.sqrt(Math.max(0.03, 1 - (x / SMR[0]) ** 2 - ((y - SMZ[1]) / SMR[1]) ** 2)) + 0.002;
 const SH_X = { lidU: 0.2, lidD: 0.05, lidTilt: 0, browY: 0, browRot: 0, browY_L: 0, browY_R: 0, pupil: 1, eyeScale: 1, smile: 0.15, xMouth: 0, xEars: 0, xTilt: 0, xPitch: 0, xLookX: 0, xLookY: 0 };
 export const SHEEP_EXPR = {
   neutral: {},
   alarmed: { lidU: 0, lidD: 0, browY: 0.016, browRot: -0.25, pupil: 0.6, eyeScale: 1.18, smile: -0.3, xMouth: 0.75, xEars: 1, xPitch: -0.14 },
-  blissful: { lidU: 0.95, lidD: 0.5, browY: 0.008, browRot: -0.25, smile: 1, xEars: -0.6, xPitch: -0.16, xTilt: 0.08 },
+  blissful: { lidU: 0.78, lidD: 0.3, browY: 0.008, browRot: -0.25, smile: 1, xEars: -0.6, xPitch: -0.16, xTilt: 0.08 },
   suspicious: { lidU: 0.5, lidD: 0.42, lidTilt: 0.14, browY: -0.008, browY_L: 0.014, browRot: 0.3, pupil: 0.8, smile: -0.4, xEars: 0.25, xLookX: 0.7, xTilt: -0.1, xPitch: 0.04 },
 };
 function woolBake(b, n, sd, cols, fine) {
@@ -344,7 +349,7 @@ export class Sheep extends Rig {
     const wb = new Bake(); woolBake(wb, lod ? 12 : 18, sd, wc, !lod);
     this.woolG = wb.build({ parent: B, mat: M.v });
     this._slot('back', B, [0, SWR[1] + 0.07, 0]);
-    const hc = this.headC = group({ parent: rig }), hb = new Bake();
+    const hc = this.headC = group({ parent: rig, scale: SHS }), hb = new Bake();
     hb.sph(1, col.face, { scale: SF, ws: lod ? 14 : 30, hs: lod ? 10 : 22 });
     hb.sph(1, col.faceL, { pos: SMZ, scale: SMR, ws: lod ? 10 : 22, hs: lod ? 8 : 16 });
     hb.sph(1, col.nose, { pos: [0, -0.03, 0.137], scale: [0.026, 0.017, 0.014], ws: 10, hs: 8 });
@@ -354,29 +359,29 @@ export class Sheep extends Rig {
         hb.sph(0.04, 0xffffff, { pos: [s * SE.x, SE.y, SE.z + 0.012], ws: 10, hs: 8 }); hb.sph(0.021, 0x1d1420, { pos: [s * SE.x, SE.y, SE.z + 0.036], ws: 8, hs: 6 }); }
       for (const [x, y, z, r] of SCAP) hb.sph(r, wc, { pos: [x, y, z], ws: 9, hs: 6 });
       hb.build({ parent: hc, mat: M.v });
-      this.legs = [['FL', 1, 1], ['FR', -1, 1], ['HL', 1, 0], ['HR', -1, 0]].map(([k, s, f]) => ({ k, s, f, m: mesh(geo.capsule(0.036, 0.19, 3, 8), M.face, { parent: rig }) }));
+      this.legs = [['FL', 1, 1], ['FR', -1, 1], ['HL', 1, 0], ['HR', -1, 0]].map(([k, s, f]) => ({ k, s, f, m: mesh(geo.capsule(0.045, 0.19, 3, 8), M.face, { parent: rig }) }));
       this.reset(0); return;
     }
-    Object.assign(M, { faceL: toon(col.faceL, { rim: 0.5 }), brow: toon(col.brow, { rim: 0.2 }), line: toon(col.line, { flat: 0.5, rim: 0 }), mouth: toon(col.mouth, { rim: 0 }), ...eyeMats() });
+    Object.assign(M, { faceL: toon(col.faceL, { rim: 0.5 }), brow: toon(col.brow, { rim: 0.2 }), line: toon(col.line, { flat: 0.5, rim: 0 }), lidl: toon(col.brow, { flat: 0.5, rim: 0 }), mouth: toon(col.mouth, { rim: 0 }), ...eyeMats() });
     hb.build({ parent: hc, mat: M.v });
     const cb = new Bake(); for (const [x, y, z, r] of SCAP) cb.sph(r, wc, { pos: [x, y - 0.07, z], ws: 12, hs: 9 });
     this.capG = cb.build({ parent: hc, pos: [0, 0.07, 0], mat: M.v });                   // wool top-knot (shrinks when shorn)
-    this.neck = new Tube(M.face, { segs: 6, radial: 10, parent: rig });
+    this.neck = new TubeO(M.face, { segs: 6, radial: 10, parent: rig });
     this.mouthIn = mesh(geo.sphere(1, 12, 8), M.mouth, { parent: hc, pos: [0, -0.098, 0.085], scale: [0.04, 0.02, 0.04], cast: false });
     const jg = this.jawG = group({ parent: hc, pos: [0, -0.08, 0.01] });
     mesh(geo.sphere(1, 16, 12), M.faceL, { parent: jg, pos: [0, -0.026, 0.07], scale: [0.052, 0.028, 0.058] });
-    this.lip = new Tube(M.line, { segs: 8, radial: 6, cap: 2, capStart: true, cast: false, parent: hc });
+    this.lip = new TubeO(M.line, { segs: 8, radial: 6, cap: 2, capStart: true, cast: false, parent: hc });
     this.ears = {}; this.eyes = {};
     for (const [side, s] of [['L', 1], ['R', -1]]) {
       const eg = this.ears[side] = group({ parent: hc, pos: [s * 0.085, 0.03, -0.02] });
       mesh(geo.sphere(1, 16, 12), M.face, { parent: eg, pos: [s * 0.07, -0.008, 0], scale: [0.078, 0.036, 0.046] });
-      const e = this.eyes[side] = makeEye(hc, { r: SE.r, pos: [s * SE.x, SE.y, SE.z], sc: SE.sc, rot: [0, s * 0.12, 0], s, M, lid: M.face, line: M.line });
+      const e = this.eyes[side] = makeEye(hc, { r: SE.r, pos: [s * SE.x, SE.y, SE.z], sc: SE.sc, rot: [0, s * 0.12, 0], s, M, lid: M.face, line: M.lidl });
       e.bg = group({ parent: hc });
       mesh(geo.capsule(0.0085, 0.034, 5, 10), M.brow, { parent: e.bg, rot: [0, 0, PI / 2], scale: [1, 1, 0.7], cast: false });
     }
     this.legs = [['FL', 1, 1], ['FR', -1, 1], ['HL', 1, 0], ['HR', -1, 0]].map(([k, s, f]) => {
-      const hose = new Hose(0.04, M.face, { endRadius: 0.034, segs: 6, radial: 10 }); rig.add(hose.mesh);
-      return { k, s, f, hose, hoof: mesh(geo.cyl(0.036, 0.044, 0.05, 12), M.hoof, { parent: rig }) };
+      const hose = new Hose(0.05, M.face, { endRadius: 0.043, segs: 6, radial: 10 }); rig.add(hose.mesh);
+      return { k, s, f, hose, hoof: mesh(geo.cyl(0.046, 0.055, 0.055, 12), M.hoof, { parent: rig }) };
     });
     this.reset(0);
   }
@@ -407,7 +412,7 @@ export class Sheep extends Rig {
     const H = this.headC, yaw = p.headYaw;
     _a.set(SHEAD[0], SHEAD[1], SHEAD[2]).lerp(_b.set(SGRAZE[0], SGRAZE[1], SGRAZE[2]), gz); _a.y += p.bounce * 0.8; _a.z -= 0.04 * shn * (1 - gz);
     _q.setFromEuler(_e.set(p.headPitch + p.xPitch + 0.06 + gz, yaw, p.headTilt + p.xTilt, 'YXZ'));
-    _b.copy(SOFF).applyQuaternion(_q).sub(SOFF); H.position.copy(_a).add(_b); H.quaternion.copy(_q);
+    _b.copy(SOFF).applyQuaternion(_q).sub(SOFF).multiplyScalar(SHS); H.position.copy(_a).add(_b); H.quaternion.copy(_q);
     for (const L of this.legs) {
       const s = L.s, f = L.f, off = p['hoof' + L.k], hip = _hip.set(s * 0.09, -0.14, f ? 0.15 : -0.16).applyMatrix4(B.matrix);
       const fx = s * 0.1 + off[0], fy = Math.max(0, off[1]), fz = (f ? 0.16 : -0.17) + off[2];
@@ -417,8 +422,8 @@ export class Sheep extends Rig {
     }
     if (this.lod) { this.root.updateMatrixWorld(true); return this; }
     this.capG.scale.setScalar(lerp(1, 0.5, shn));
-    _f.set(0, 0.02, 0.2).applyMatrix4(B.matrix); _g.set(0, -0.02, -0.05).applyQuaternion(_q).add(H.position); _h.addVectors(_f, _g).multiplyScalar(0.5);
-    this.neck.bez(_f, _h, _g).build(0.08, 0.068);
+    _f.set(0, 0.02, 0.2).applyMatrix4(B.matrix); _g.set(0, -0.02, -0.05).multiplyScalar(SHS).applyQuaternion(_q).add(H.position); _h.addVectors(_f, _g).multiplyScalar(0.5);
+    this.neck.bez(_f, _h, _g).build(0.09, 0.08);
     for (const side of ['L', 'R']) { const eg = this.ears[side], e = this.eyes[side], s = e.s, fl = p._fl[s > 0 ? 0 : 1];
       const ea = clamp(p.xEars + p['ear' + side], -1, 1);
       eg.rotation.set(0.4 * fl, -s * 0.15, s * (-0.45 + 0.75 * Math.max(0, ea) - 0.5 * Math.max(0, -ea) - 0.3 * fl));
@@ -445,7 +450,7 @@ const PG_X = { lidU: 0.14, lidD: 0.05, lidTilt: 0, browY: 0, browRot: 0, browY_L
 export const PIG_EXPR = {
   neutral: {},
   happy: { lidU: 0.08, lidD: 0.74, browY: 0.022, browRot: -0.12, smile: 1, blush: 1, curl: 1.15, xMouth: 0.3, xEars: 0.9, xPitch: -0.1, xTail: 1 },
-  unhappy: { lidU: 0.36, lidD: 0.08, lidTilt: 0.22, browY: -0.02, browRot: 0.46, pupil: 0.92, smile: -1, blush: 0, curl: 0.2, xEars: -1, xPitch: 0.15, xLookY: -0.15, xTail: 0 },
+  unhappy: { lidU: 0.44, lidD: 0.06, lidTilt: 0.1, browY: -0.018, browRot: 0.36, pupil: 0.95, smile: -1, blush: 0, curl: 0.2, xEars: -1, xPitch: 0.17, xLookY: -0.2, xTail: 0 },
   surprised: { lidU: 0, lidD: 0, browY: 0.04, pupil: 0.66, eyeScale: 1.16, smile: 0, blush: 0.3, curl: 1.3, xMouth: 0.75, xEars: 1, xPitch: -0.06, xTail: 0 },
 };
 
@@ -458,7 +463,7 @@ export class Pig extends Rig {
       lip: toon(col.brow, { flat: 0.4, rim: 0 }), mouth: toon(col.mouth, { rim: 0 }), blush: toon(col.blush, { flat: 0.45, rim: 0 }), ...eyeMats() };
     const B = this.bodyG = group({ parent: rig });
     mesh(geo.sphere(1, 40, 28), M.pink, { parent: B, scale: PR });
-    this.tail = new Tube(M.pink, { segs: 18, radial: 8, parent: B });
+    this.tail = new TubeO(M.pink, { segs: 18, radial: 8, parent: B });
     this._slot('back', B, [0, PR[1], 0]);
     // head: skull, snout disc and nostrils are one mesh
     const hc = this.headC = group({ parent: rig }), hb = new Bake();
@@ -467,7 +472,7 @@ export class Pig extends Rig {
     for (const s of [-1, 1]) hb.sph(1, col.nostril, { pos: [s * 0.028, -0.052, 0.2505], scale: [0.015, 0.022, 0.006], ws: 10, hs: 8 });
     hb.build({ parent: hc, mat: M.v });
     this.mouthM = mesh(geo.sphere(1, 14, 10), M.mouth, { parent: hc, cast: false });
-    this.lip = new Tube(M.lip, { segs: 12, radial: 8, cap: 2, capStart: true, cast: false, parent: hc });
+    this.lip = new TubeO(M.lip, { segs: 12, radial: 8, cap: 2, capStart: true, cast: false, parent: hc });
     this.blush = [1, -1].map((s) => mesh(geo.sphere(1, 12, 8), M.blush, { parent: hc, pos: [s * 0.152, -0.04, 0.108], rot: [0, s * 0.8, 0], cast: false }));
     this.ears = {}; this.eyes = {};
     for (const [side, s] of [['L', 1], ['R', -1]]) {
@@ -527,10 +532,10 @@ export class Pig extends Rig {
       const zE = PE.z + PE.r * PE.sc[2] * 1.09 * Math.sqrt(Math.max(0, 1 - dy * dy)) - Math.max(0, dy - 1) * 0.2;
       e.bg.position.set(bx, by, Math.max(surfZ(PH, bx, by), zE) + 0.009); e.bg.rotation.set(-0.5, 0, s * p.browRot); }
     // mouth: a wide line whose corners show beside the snout; opening it grows a dark shape under the line
-    const open = clamp(Math.max(p.mouth, p.xMouth)), sm = clamp(p.smile, -1, 1), lx = 0.112, yc = -0.105 + 0.042 * sm, ym = -0.142 - 0.012 * sm;
-    const zc = surfZ(PH, lx, yc) + 0.005, zm = surfZ(PH, 0, ym) + 0.005;
-    _f.set(-lx, yc, zc); _h.set(lx, yc, zc); _g.set(0, 2 * ym - yc, 2 * zm - zc);
-    this.lip.bez(_f, _g, _h).build((u) => 0.0055 + 0.0055 * Math.sin(PI * u));
+    const open = clamp(Math.max(p.mouth, p.xMouth)), sm = clamp(p.smile, -1, 1), up = Math.max(0, sm), dn = Math.max(0, -sm);
+    const lx = 0.112 + 0.026 * dn, yc = -0.105 + 0.042 * up - 0.022 * dn, ym = -0.142 - 0.012 * up + 0.097 * dn, LP = this.lip.P, ln = this.lip.n, zm = surfZ(PH, 0, ym) + 0.005;
+    for (let i = 0; i <= ln; i++) { const u = i / ln, x = lerp(-lx, lx, u), y = yc + (ym - yc) * 4 * u * (1 - u); LP[i].set(x, y, surfZ(PH, x, y) + 0.004); }
+    this.lip.build((u) => (0.0055 + 0.0055 * Math.sin(PI * u)) * (1 + 0.9 * dn));
     this.mouthM.visible = open > 0.03; this.mouthM.position.set(0, ym - 0.022 * open, zm - 0.012); this.mouthM.scale.set(0.045 + 0.02 * open, 0.004 + 0.04 * open, 0.022);
     const bl = clamp(p.blush); for (const m of this.blush) { m.visible = bl > 0.05; m.scale.set(0.04 * bl, 0.026 * bl, 0.01); }
     // legs; sitting folds the hind legs forward and lays the trotters down
@@ -734,17 +739,17 @@ export function farm(S, o = {}) {
   if (o.trees !== false) TREES.forEach(([x, z, s, kind], i) => N.tree({ parent: root, kind, s, seed: seed * 3 + i, pos: [x, H(x, z) - 0.05, z], rot: [0, hash(i * 7.7 + seed) * TAU, 0] }));
   for (const [x, z, r, h, c] of [[-46, -84, 46, 13, 0x68be66], [36, -92, 52, 16, 0x58b070], [-6, -135, 70, 15, 0x5aa58e], [-96, -44, 42, 11, 0x62b86a], [92, -40, 46, 12, 0x5cb46c]]) N.hill({ parent: root, r, h, color: c, pos: [x, -0.3, z] });
   const t0 = trackAt(0), t1 = trackAt(1);
-  const anchors = { cowFence: [-1.25, 0, 1], cowField: [-5.2, 0, -1.2], emptySpot: ES, otherField: [4.6, 0, 0.8], gate: [-GX, 0, Z1 + 1.6], trough: [-1.05, 0, -5], barnDoor: [-5.5, 0, -11.9],
+  const anchors = { cowFence: [-1.45, 0, 1], cowField: [-5.2, 0, -1.2], emptySpot: ES, otherField: [4.6, 0, 0.8], gate: [-GX, 0, Z1 + 1.6], trough: [-1.05, 0, -5], barnDoor: [-5.5, 0, -11.9],
     trackStart: t0.pos, trackEnd: t1.pos, crowd: [15.5, 0, 3], visitor: [11.4, 0, 3.2], coopFront: cp ? cp.anchor('front') : [14.5, 0, -2.3] };
   const yaw = { cowFence: PI / 2, cowField: 0.3, otherField: -PI / 2, gate: PI, trough: PI / 2, barnDoor: 0, trackStart: t0.yaw, trackEnd: t1.yaw, visitor: 1.3, coopFront: 2.6 };
   const cams = {
     wide: CAM([7, 7.5, 27], [0.5, 1.2, -6], 36, [1, 0, -4], 32),
-    fence: CAM([1.7, 2.0, 10.5], [-0.45, 1.0, 0], 28, [-0.5, 0, 1], 9),
-    cow: CAM([2.3, 1.5, 3.4], [-0.3, 1.3, 1.0], 22, [-1, 0, 1], 4.5),
+    fence: CAM([0.9, 3.0, 9.6], [-0.15, 0.95, -1], 26, [-0.5, 0, 1], 9),
+    cow: CAM([2.3, 1.5, 3.4], [-0.36, 1.32, 1.0], 22, [-1, 0, 1], 4.5),
     field: CAM([-2.6, 1.6, 5.4], [-4.4, 1.0, -1.5], 30, [-4.4, 0, -1.4], 6),
     coop: CAM([12.4, 1.5, 3.4], [15.3, 0.9, -4.2], 32, [15, 0, -2], 8),
     crowd: CAM([15.5, 7, 14.5], [15.5, 0.3, 2.5], 30, [15.5, 0, 2.5], 10),
-    track: CAM([-8.2, 1.7, 0.2], [6, 1.5, -10.6], 32, [0, 0, -7], 18),
+    track: CAM([-3.7, 1.8, 5.3], [-1.8, 1.3, -6.5], 34, [-3, 0, -4], 14),
     gate: CAM([-3.6, 1.6, -1.8], [-5, 0.9, -8], 36, [-5, 0, -7], 7),
     barn: CAM([-3.4, 1.7, -2.5], [-5.4, 2.7, -13.4], 42, [-5.5, 0, -12], 12),
   };
@@ -777,12 +782,12 @@ export function lorry(o = {}) {
   const kz = 2.08, kh = 1.72, ky = 0.88 + kh / 2;                                                           // cab: z 1.1 .. 3.06, y 0.88 .. 2.6
   b.rbox(2.24, kh, 1.96, 0.24, cab, { pos: [0, ky, kz] });
   b.rbox(1.86, 0.7, 0.1, 0.045, glass, { pos: [0, 2.08, kz + 0.945], k: 's' });                             // windscreen (opaque)
-  b.rbox(1.0, 0.3, 0.08, 0.035, mul(cab, 0.8), { pos: [0, 1.22, kz + 0.955] });                             // grille
+  b.rbox(0.9, 0.3, 0.08, 0.035, mul(cab, 0.8), { pos: [0, 1.24, kz + 0.955] });                             // grille
   b.rbox(2.36, 0.3, 0.3, 0.1, cream, { pos: [0, 0.84, kz + 0.93] });                                         // bumper
   for (const s of [-1, 1]) {
     b.rbox(0.1, 0.62, 0.9, 0.045, glass, { pos: [s * 1.085, 2.08, kz + 0.25], k: 's' });                    // side windows
     b.rbox(0.12, 0.36, 0.22, 0.05, mul(cab, 0.8), { pos: [s * 1.2, 2.05, kz + 0.86] });                      // mirrors
-    b.cyl(0.15, 0.15, 0.08, cream, { pos: [s * 0.76, 1.22, kz + 0.965], rot: [PI / 2, 0, 0], segs: 18 });   // headlights
+    b.cyl(0.17, 0.17, 0.1, 0xffe9a6, { pos: [s * 0.8, 1.24, kz + 0.97], rot: [PI / 2, 0, 0], segs: 18 });     // headlights
     b.torus(WR + 0.1, 0.085, mul(cab, 0.8), { pos: [s * 1.08, WR, 2.1], rot: [0, PI / 2, 0], scale: [1, 1, 2], arc: PI, ts: 16 });   // front mudguards
     for (const q of [-1, 1]) b.sph(0.085, mul(cab, 0.8), { pos: [s * 1.08, WR, 2.1 + q * (WR + 0.1)], scale: [2, 1, 1], ws: 10, hs: 8 });
   }

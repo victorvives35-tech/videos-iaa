@@ -115,7 +115,7 @@ const SHOTS = [
         put(b[0], s2[1][0], 0, 0, null, 0, (c, p) => { p.y = y0 + s2[1][1]; p.headYaw = 0.3; });
         put(b[1], s2[2][0], 0, 0, null, 0, (c, p) => { p.y = y0 + s2[2][1]; p.wrap = 0; c.express('smug'); });
         put(b[2], 0.72, 0.25, -0.5, null, 0, (c, p) => { p.hang = 0; p.y = 1.18; c.flap(0.12); p.mouth = 0.8; });
-        tag('roost({ len: 1.6 })', [-0.25, 1.62, 0]);
+        tag('roost({ len: 1.6 })', [0.32, 1.5, 0]);
         S.stage.cam([0.3, 1.2, 1.45], [0.3, 1.19, 0], 30);
       }
       flush(S);
@@ -124,24 +124,24 @@ const SHOTS = [
     build(S) {
       studio(S, 'green', 2.2, [0, 0.15, 0]);
       const R = { s: [0, 1, 2, 3, 4, 5].map((i) => new Squirrel({ parent: S.scene, seed: i + 1 })) };
-      R.ac = [0, 2].map((i) => R.s[i].attach(acorn(), 'hands'));
-      R.props = group({ parent: S.scene }); acornPile({ parent: R.props, pos: [1.12, 0, 0.3] }); acorn({ parent: R.props, pos: [1.3, 0.027, 0.6] });
+      R.ac = [0, 2].map((i) => R.s[i].attach(acorn(), 'hands')); R.ac2 = R.s[3].attach(acorn(), 'mouth', { rot: [1.2, 0, 0] });
+      R.props = group({ parent: S.scene }); acornPile({ parent: R.props, pos: [1.15, 0, 0.1] }); acorn({ parent: R.props, pos: [1.0, 0.027, 0.95] });
       return R;
     },
     update(S, t, R) {
-      const page = Math.floor(t), s = R.s; begin(s); R.props.visible = page === 1; R.ac.forEach((a) => { a.visible = page !== 1; });
+      const page = Math.floor(t), s = R.s; begin(s); R.props.visible = page === 1; R.ac.forEach((a) => { a.visible = page !== 1; }); R.ac2.visible = page === 3;
       if (page === 0) {
         put(s[0], -0.95, 0, 0.5, "acorn() in 'hands'", 0.5);
-        put(s[1], -0.57, 0, 0.3, 'paranoid + armL', 0.57, (c, p) => { c.express('paranoid'); p.armL = [0.13, 0.22, 0.05]; p.headYaw = 0.35; });
+        put(s[1], -0.57, 0, 0.3, 'paranoid + armL', 0.63, (c, p) => { c.express('paranoid'); p.armL = [0.13, 0.22, 0.05]; p.headYaw = 0.35; });
         put(s[2], -0.19, 0, 0.1, 'smug, cheeks = 1', 0.5, (c, p) => { c.express('smug'); p.cheeks = 1; });
-        put(s[3], 0.19, 0, -0.1, 'guilty', 0.57, (c, p) => { c.express('guilty'); });
+        put(s[3], 0.19, 0, -0.1, 'guilty', 0.63, (c, p) => { c.express('guilty'); });
         put(s[4], 0.57, 0, -0.3, 'shocked + both arms', 0.5, (c, p) => { c.express('shocked'); p.armL = [0.06, 0.285, 0.03]; p.armR = [-0.06, 0.285, 0.03]; });
-        put(s[5], 0.95, 0, -0.5, 'thinking', 0.57, (c, p) => { c.express('thinking'); p.armR = [-0.02, 0.2, 0.085]; });
+        put(s[5], 0.95, 0, -0.5, 'thinking', 0.63, (c, p) => { c.express('thinking'); p.armR = [-0.02, 0.2, 0.085]; });
         S.stage.cam([0, 0.42, 2.5], [0, 0.2, 0], 30);
       } else if (page === 1) {
         put(s[0], -1.25, 0, PI / 2 - 0.5, 'up = 0', 0.5, (c, p) => { p.up = 0; });
         [0, 0.25, 0.5, 0.75].forEach((f, i) => put(s[i + 1], -0.7 + i * 0.5, 0, PI / 2 - 0.2, 'run ' + f, 0.5, (c) => c.run(f)));
-        tag('acornPile()', [1.12, 0.27, 0.3]); tag('acorn()', [1.3, 0.14, 0.6]);
+        tag('acornPile()', [1.15, 0.27, 0.1]); tag('acorn()', [1.0, 0.15, 0.95]);
         S.stage.cam([0, 0.45, 3.3], [0, 0.17, 0], 30);
       } else if (page === 2) {
         put(s[1], -0.2, 0, 0.45, null, 0, (c, p) => { c.express('paranoid'); p.armL = [0.13, 0.22, 0.05]; p.headYaw = 0.3; });
@@ -168,9 +168,9 @@ const SHOTS = [
       const selfie = (c, p) => { c.express('smug'); p.handR = [-0.13, 0.4, 0.27]; p.gripR = 'fist'; p.headYaw = -0.25; p.lookX = -0.4; };
       if (page === 0) {
         put(r[0], -1.5, 0, 0.5, 'default', 0.78);
-        put(r[1], -0.9, 0, 0.3, 'handL + handR', 0.86, (c, p) => { c.express('delighted'); p.handL = [0.2, 0.5, 0.1]; p.handR = [-0.2, 0.5, 0.1]; });
+        put(r[1], -0.9, 0, 0.3, 'handL + handR', 0.98, (c, p) => { c.express('delighted'); p.handL = [0.2, 0.5, 0.1]; p.handR = [-0.2, 0.5, 0.1]; });
         put(r[2], -0.3, 0, 0.1, "gripR = 'pinch'", 0.78, (c, p) => { c.express('delighted'); p.handR = [-0.05, 0.4, 0.2]; p.gripR = 'pinch'; p.mouth = 0; p.headTilt = 0.15; });
-        put(r[3], 0.3, 0, 0.9, "gripR = 'fist'", 0.86, selfie);
+        put(r[3], 0.3, 0, 0.9, "gripR = 'fist'", 0.98, selfie);
         put(r[4], 0.95, 0, PI / 2 - 0.4, 'stand = 0', 0.6, (c, p) => { p.stand = 0; c.walk(0.15); });
         put(r[5], 1.6, 0, PI / 2 - 0.3, 'walk', 0.78, (c, p) => { c.walk(0.15); });
         S.stage.cam([0, 0.75, 4.2], [0, 0.34, 0], 30);
@@ -181,9 +181,9 @@ const SHOTS = [
         put(r[0], -0.36, 0, 0.4, null, 0, (c, p) => { c.idle(T); }); put(r[3], 0.3, 0, 0.75, null, 0, selfie);
         S.stage.cam([0, 0.5, 2.0], [0, 0.4, 0], 30);
       } else if (page === 4) {
-        [0, 0.25, 0.5].forEach((f, i) => put(r[i], -1.45 + i * 0.5, 0, PI / 2 - 0.15, 'walk ' + f, 0.78, (c) => c.walk(f)));
-        [0, 0.25, 0.5].forEach((f, i) => put(r[i + 3], 0.25 + i * 0.75, 0, PI / 2 - 0.15, 'stand = 0, walk ' + f, 0.56, (c, p) => { p.stand = 0; c.walk(f); }));
-        S.stage.cam([0.15, 0.6, 3.9], [0.15, 0.3, 0], 30);
+        [0, 0.25, 0.5].forEach((f, i) => put(r[i], -1.75 + i * 0.6, 0, PI / 2 - 0.15, 'walk ' + f, 0.8, (c) => c.walk(f)));
+        [0, 0.25, 0.5].forEach((f, i) => put(r[i + 3], 0.3 + i * 0.85, 0, PI / 2 - 0.15, (i ? '' : 'stand = 0: walk ') + f, 0.62, (c, p) => { p.stand = 0; c.walk(f); }));
+        S.stage.cam([0.15, 0.65, 4.9], [0.15, 0.3, 0], 30);
       } else {
         put(r[0], -0.62, 0, 0.7, null, 0, (c, p) => { p.stand = 0; p.headYaw = -0.4; });
         put(r[1], -0.02, 0, PI / 2 - 0.25, null, 0, (c, p) => { p.stand = 0; c.walk(0.4); });
@@ -233,7 +233,7 @@ const SHOTS = [
         put(d[0], -3.0, 0, 0.9, 'graze = 1', 1.3, (c, p) => { p.graze = 1; });
         put(d[1], -1.6, 0, 0.3, 'squint', 1.85, (c) => c.express('squint'));
         put(R.buck, -0.3, 0, 0.4, 'antlers: true', 2.2, (c) => c.express('alert'));
-        put(R.fawn, 0.9, 0, 0.5, 'fawn: true, scale: 0.6', 1.3, (c) => c.express('pleased'));
+        put(R.fawn, 0.9, 0, 0.5, 'fawn: true', 1.12, (c) => c.express('pleased'));
         put(d[2], 2.0, 0, PI + 0.5, 'flag = 1', 1.85, (c, p) => { p.flag = 1; c.express('alert'); });
         put(d[3], 3.2, 0, -0.5, "glasses: 'shades'", 2.05);
         S.stage.cam([0, 1.3, 9], [0.1, 0.8, 0], 30);
@@ -331,6 +331,30 @@ const SHOTS = [
         put(R.b3, 0.75, 0.3, 2.6, null, 0, (c, p) => { p.hang = 0; p.y = 0.72; c.flap(0.3); });
         S.stage.cam([0.2, 1.0, 1.9], [0.2, 0.8, 0], 30);
       }
+    } },
+  // torture test (no need to look at it): extreme pose values must never give NaN geometry — smoke.cjs reports the throw
+  { id: 'edge', pages: 2,
+    build(S) {
+      studio(S, 'lilac', 6, [0, 0.8, 0]);
+      return { e: new Elephant({ parent: S.scene, pos: [-3, 0, 0] }), b: new Bat({ parent: S.scene, pos: [0, 2, 0] }), s: new Squirrel({ parent: S.scene, pos: [1, 0, 0] }), r: new Raccoon({ parent: S.scene, pos: [2, 0, 0] }),
+        p: new PrairieDog({ parent: S.scene, pos: [3, 0, 0] }), d: new Deer({ parent: S.scene, pos: [4.5, 0, 0], antlers: true, fawn: true, glasses: 'shades' }) };
+    },
+    update(S, t, R) {
+      const k = Math.floor(t * 15) % 6, big = [0, 1, -1, 5, -5, 0.5][k], far = [[0, 0, 50], [0, 2.06, 1.62], [0, -9, 0], [0.043, 0.166, 0.026], [0.085, 0.3, 0.02], [0, 0, 0]][k];
+      for (const c of Object.values(R)) c.reset(t).idle(t * 7, 3);
+      Object.assign(R.e.p, { trunk: big, trunkCurl: big, trunkSway: big, earL: big, earR: -big, rumble: big, mouth: big, tail: big, headYaw: big, trunkTip: k % 2 ? far : null }); R.e.walk(t * 9, big);
+      Object.assign(R.b.p, { hang: Math.abs(big) % 1.01, wrap: big, sway: big, lean: big, wingL: big, wingR: -big, mouth: big, ears: big }); R.b.flap(t * 9, big);
+      Object.assign(R.s.p, { up: big, armL: far, armR: k % 2 ? far : null, cheeks: big, tail: big, tailSide: big, mouth: big }); R.s.run(t * 9, Math.abs(big));
+      Object.assign(R.r.p, { stand: big, handL: far, handR: k % 2 ? far : null, gripL: 'nope', gripR: 'pinch', tail: big, mouth: big, hunch: big }); R.r.walk(t * 9, big);
+      Object.assign(R.p.p, { alarm: big, duck: big, mouth: big, headYaw: big, lean: big });
+      Object.assign(R.d.p, { graze: big, earL: big, earR: -big, flag: big, mouth: big, headYaw: big }); R.d.walk(t * 9, big);
+      for (const [n, c] of Object.entries(R)) {
+        const ex = Object.keys(c.XT); c.express(ex[k % ex.length], big); c.apply();
+        c.root.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.position.array, e = o.matrixWorld.elements;
+          for (let i = 0; i < 16; i++) if (!Number.isFinite(e[i])) throw new Error('NaN matrix in ' + n + ' (case ' + k + ')');
+          for (let i = 0; i < a.length; i += 7) if (!Number.isFinite(a[i])) throw new Error('NaN geometry in ' + n + ' (case ' + k + ')'); });
+      }
+      S.stage.cam([0.5, 2, 13], [0.5, 1.2, 0], 30);
     } },
 ];
 let t0 = 0;
