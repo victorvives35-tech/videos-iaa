@@ -1,0 +1,95 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si viajas a la Edad Media, no digas que vienes del futuro, porque te van a preguntar.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "bill",
+  "text": "[solemn] ¿Cómo se hace la luz?",
+  "gap": 0.227,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[proud] [confident] Le das al interruptor.",
+  "gap": 0.201,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "bill",
+  "text": "[solemn] ¿Y el interruptor?",
+  "gap": 0.287,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[hesitant] [nervous] En la pared.",
+  "gap": 0.208,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "marcos",
+  "text": "Mil años de progreso, y no sabes hacer ni un puto enchufe.",
+  "gap": 0.301,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "bill",
+  "text": "[stern] ¿De qué trabajas?",
+  "gap": 0.221,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[embarrassed] Soy influencer.",
+  "gap": 0.129,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "bill",
+  "text": "[solemn] A la hoguera.",
+  "gap": 0.262,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "callum",
+  "text": "[polite] [courteous waiter] ¿Lo quiere al punto, o muy hecho?",
+  "gap": 0.201,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "bill",
+  "text": "[deadpan] Muy hecho, que es gilipollas.",
+  "gap": 0.274,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que tú tampoco sabes cómo funciona una tostadora.",
+  "gap": 0.258,
+  "tempo": 1.0,
+  "cap": 0.24
+ }
+]
