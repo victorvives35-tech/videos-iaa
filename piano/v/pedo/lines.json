@@ -1,0 +1,73 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si se te escapa un pedo en la cena de Nochebuena, no le eches la culpa al perro.",
+  "at": 0.05,
+  "tempo": 1.26,
+  "cap": 0.14
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] [panicking] ¡Ha sido el perro!",
+  "gap": 0.2,
+  "tempo": 1.05,
+  "cap": 0.14,
+  "take": 1
+ },
+ {
+  "v": "marcos",
+  "text": "El perro murió en dos mil diecinueve, gilipollas.",
+  "gap": 0.29,
+  "tempo": 1.05,
+  "cap": 0.2
+ },
+ {
+  "v": "alice",
+  "text": "[shouting] [outraged old grandmother] ¡A Toby ni lo nombres, guarro!",
+  "gap": 0.15,
+  "tempo": 1.08,
+  "cap": 0.14
+ },
+ {
+  "v": "marcos",
+  "text": "Solo huele el uno por ciento del gas, pero ya ha tumbado a tu tío Paco.",
+  "gap": 0.15,
+  "tempo": 1.26,
+  "cap": 0.14
+ },
+ {
+  "v": "matilda",
+  "text": "[shouting] ¡Abrid las ventanas, coño!",
+  "gap": 0.12,
+  "tempo": 1.1,
+  "cap": 0.12
+ },
+ {
+  "v": "marcos",
+  "text": "Se mustia el árbol, el Papá Noel del balcón se larga, y el langostino, que ya estaba muerto, se muere otra vez.",
+  "gap": 0.15,
+  "tempo": 1.24,
+  "cap": 0.16
+ },
+ {
+  "v": "bill",
+  "text": "[proud] [delighted] Ese ha sido mío. ¡Y a mucha honra!",
+  "gap": 0.27,
+  "tempo": 1.12,
+  "cap": 0.18
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] [furious] ¡Abuelo, cabronazo!",
+  "gap": 0.3,
+  "tempo": 1.1,
+  "cap": 0.14
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que en tu casa también pasa, cerdo.",
+  "gap": 0.2,
+  "tempo": 1.2,
+  "cap": 0.16
+ }
+]

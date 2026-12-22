@@ -1,0 +1,92 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si se te escapa un pedo en la cena de Nochebuena, no le eches la culpa al perro.",
+  "t0": 0.05,
+  "t1": 3.402,
+  "w0": 0,
+  "w1": 17
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[shouting] [panicking] ¡Ha sido el perro!",
+  "t0": 3.602,
+  "t1": 4.753,
+  "w0": 18,
+  "w1": 21
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "El perro murió en dos mil diecinueve, gilipollas.",
+  "t0": 5.043,
+  "t1": 7.601,
+  "w0": 22,
+  "w1": 29
+ },
+ {
+  "i": 3,
+  "v": "alice",
+  "text": "[shouting] [outraged old grandmother] ¡A Toby ni lo nombres, guarro!",
+  "t0": 7.751,
+  "t1": 9.793,
+  "w0": 30,
+  "w1": 35
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "Solo huele el uno por ciento del gas, pero ya ha tumbado a tu tío Paco.",
+  "t0": 9.943,
+  "t1": 12.63,
+  "w0": 36,
+  "w1": 51
+ },
+ {
+  "i": 5,
+  "v": "matilda",
+  "text": "[shouting] ¡Abrid las ventanas, coño!",
+  "t0": 12.911,
+  "t1": 14.748,
+  "w0": 52,
+  "w1": 55
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Se mustia el árbol, el Papá Noel del balcón se larga, y el langostino, que ya estaba muerto, se muere otra vez.",
+  "t0": 14.898,
+  "t1": 19.213,
+  "w0": 56,
+  "w1": 77
+ },
+ {
+  "i": 7,
+  "v": "bill",
+  "text": "[proud] [delighted] Ese ha sido mío. ¡Y a mucha honra!",
+  "t0": 19.483,
+  "t1": 22.466,
+  "w0": 78,
+  "w1": 85
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "[shouting] [furious] ¡Abuelo, cabronazo!",
+  "t0": 22.735,
+  "t1": 24.278,
+  "w0": 86,
+  "w1": 87
+ },
+ {
+  "i": 9,
+  "v": "marcos",
+  "text": "Sígueme, que en tu casa también pasa, cerdo.",
+  "t0": 24.478,
+  "t1": 26.378,
+  "w0": 88,
+  "w1": 95
+ }
+]
