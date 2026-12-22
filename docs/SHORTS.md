@@ -139,6 +139,18 @@ numbered steps, one character (Brad) and a punchline (“It pays surprisingly we
 | 0:38 | “Watching the AI work… and nodding thoughtfully” | Hard hat, clipboard, “hmm. yes.” — the clipboard holds a drawing of a cat |
 | 0:45 | Punchline: “It pays surprisingly well” | It rains money; the office music runs straight into the loop |
 
+## Shorts 04–06 — parked, not finished
+
+Work on these stopped on 22-12-2026 at the channel owner's request (“no más shorts”). Nothing here has been delivered.
+
+| | Idea | State |
+|---|---|---|
+| 04 | “What if AI cancels Mondays?” (beats 4.6–4.7, new opening line “Imagine AI runs the world.”) | `src/shots/short4.js` complete and rendered once; the picture was reviewed on preview stills only, the sound mix was never checked |
+| 05 | “Can we share the planet with a smarter AI?” (the dog, beats 7.1–7.2, and the cat, beat 8.6) | `src/shots/short5.js` builds; framing reviewed on preview stills, a few shots still to adjust; never rendered |
+| 06 | “Three kinds of humans” (beats 5.3–5.5) | only the opening line “Imagine AI does all the work.” is recorded (`s6_hook`) |
+
+To pick one up again: `python3 script/make_short.py 4` (or `5`), then check picture and sound before publishing anything.
+
 ## How it is built
 
 ```

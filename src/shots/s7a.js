@@ -213,6 +213,20 @@ D2.take = D2.baths + 0.55;
 const E2 = { deal: L2e('deal') }; E2.ticks = [0.35, 0.8, 1.25, E2.deal - 0.1];
 const Fq = { smart: L2f('smart'), care: L2f('cares') }; Fq.lbl = Fq.smart + 0.05; Fq.bot = L2f('actually') - 0.2; Fq.dots = Fq.care + 0.05;
 
+/** the dog's screen, blown up: x, y = top left corner, sc = size (the film's own placement by default) */
+export function dogScreen(S, t, x = 1130, y = 130, sc = 1) {
+  const n = Math.floor(t * 22), s = 'gggghhhjjjjjjkkk;;;;gggggghhhhhhjjj';
+  S.ov.add((c) => {
+    const w = 690, hh = 350; c.save(); c.translate(x + w * sc / 2, y + hh * sc / 2); const k = pop(t, 0.02, 0.2) * sc; c.scale(k, k); c.translate(-w / 2, -hh / 2);
+    c.fillStyle = '#2a2d45'; c.beginPath(); c.roundRect(0, 0, w, hh, 26); c.fill(); c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect(14, 62, w - 28, hh - 76, 14); c.fill();
+    ['#ff6a5e', '#ffd166', '#6fd08c'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(40 + i * 36, 32, 11, 0, 7); c.fill(); });
+    c.fillStyle = '#fff'; c.font = `700 30px ${FONT}`; c.textBaseline = 'middle'; c.fillText('report.doc', 170, 33);
+    c.fillStyle = INK; c.font = `900 70px ${FONT}`; const txt = s.repeat(3).slice(0, clamp(n + 3, 0, 36));
+    for (let i = 0; i * 12 < txt.length; i++) c.fillText(txt.slice(i * 12, i * 12 + 12), 50, 125 + i * 80);
+    c.restore();
+  });
+}
+
 const s72 = [
   { id: '7.2a', start: T2a,
     build(S) {
@@ -259,17 +273,7 @@ const s72 = [
       const h = R.hero; h.reset(t).idle(t); h.p.x = -0.52; h.p.z = 0.25; h.p.yaw = 0.15;
       h.mood([[0, 'thinking'], [B2.thumb, 'pleased']], t); h.pose([[0, 'chin'], [B2.thumb - 0.1, 'thumbsUp']], t, 0.16);
       h.lookAt(t < B2.thumb ? [0.4, 0.4, 0.6] : d.headWorld(0, 0, 0), t < B2.thumb ? 0.7 : 0.35); h.p.headPitch += 0.06; h.nod(t, B2.thumb + 0.2, 2); h.apply();
-      // the screen, blown up
-      const n = Math.floor(t * 22), s = 'gggghhhjjjjjjkkk;;;;gggggghhhhhhjjj';
-      S.ov.add((c) => {
-        const x = 1130, y = 130, w = 690, hh = 350; c.save(); c.translate(x + w / 2, y + hh / 2); const k = pop(t, 0.02, 0.2); c.scale(k, k); c.translate(-w / 2, -hh / 2);
-        c.fillStyle = '#2a2d45'; c.beginPath(); c.roundRect(0, 0, w, hh, 26); c.fill(); c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect(14, 62, w - 28, hh - 76, 14); c.fill();
-        ['#ff6a5e', '#ffd166', '#6fd08c'].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(40 + i * 36, 32, 11, 0, 7); c.fill(); });
-        c.fillStyle = '#fff'; c.font = `700 30px ${FONT}`; c.textBaseline = 'middle'; c.fillText('report.doc', 170, 33);
-        c.fillStyle = INK; c.font = `900 70px ${FONT}`; const txt = s.repeat(3).slice(0, clamp(n + 3, 0, 36));
-        for (let i = 0; i * 12 < txt.length; i++) c.fillText(txt.slice(i * 12, i * 12 + 12), 50, 125 + i * 80);
-        c.restore();
-      });
+      dogScreen(S, t);                                   // the screen, blown up
       ui.bubble(S, t, { text: 'great review.', at: h.headWorld(-0.15, 0.4, 0), t0: B2.thumb + 0.03, size: 62 });
     },
     sfx: [[0, 'typing', { dur: 1.4 }], [B2.thumb, 'ding', { pan: -0.4 }], [B2.thumb + 0.05, 'bubble_pop', { pan: -0.3 }]],

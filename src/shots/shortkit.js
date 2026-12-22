@@ -9,11 +9,12 @@
 //          { va, vb }          the part of a…b whose film narration is kept (default all; va = vb → none)
 //          { shot: 'id' }      render the whole clip with this one film shot, even before its start or after its end (a pre-roll or a hold)
 //          { rate }            film seconds per Short second (default 1; only for clips without narration)
-//   view   per film shot id:   { k, cx, cy, ov, fade, mute, extra(S, t, R, fs), sfx(fs) }
+//   view   per film shot id:   { k, cx, cy, ov, fade, mute, hide, place, under, extra, sfx(fs) }
 //          k       fraction of the film frame's width that the 9:16 frame shows        cx, cy  film-frame point (−1…1) it is centred on
 //          ov      the film shot's own overlay: 'drop' | 'keep' (as queued) | 'fit' (scaled and moved with the re-framed picture) | [scale, dx, dy]
 //          fade    false: ignore the film's fade in that shot
 //          hide    names of set pieces to leave out (they would sit behind the Short's own labels)
+//          under   (S, t, R, fs) drawn below the film shot's own overlay (a backdrop for a shot that is all 2-D)      extra   the same, drawn above it
 //          place   (x, y, dist) => [x, y]: where a 3D card that the film pins to a screen position goes in the vertical frame
 //          mute    names of film sound effects to leave out                            (k, cx, cy may be functions of the shot's local time)
 import { THREE, W, H, clamp, ease, lerp, bump } from '../engine/core.js';
@@ -168,7 +169,9 @@ export function makeShort(cfg) {
         return R;
       },
       update(S, t, R) {
-        const tl = p.in + t * c.rate, st = S.stage, cam0 = st.cam, proj0 = st.project, q0 = S.ov.q.length, val = (x) => (typeof x === 'function' ? x(tl) : x);
+        const tl = p.in + t * c.rate, st = S.stage, cam0 = st.cam, proj0 = st.project, val = (x) => (typeof x === 'function' ? x(tl) : x);
+        if (v.under) v.under(S, tl, R, fs, p.start + t);
+        const q0 = S.ov.q.length;
         // 'fit': where a point of the film's 1920×1080 overlay lands once the picture has been re-framed
         const m = v.ov === 'fit' ? [0.5625 / val(v.k), 540 - 540 * (1 + val(v.cx)) / val(v.k), 960 - 303.75 * (1 - val(v.cy)) / val(v.k)] : v.ov;
         st.cam = function (pos, target, fov, roll, up) { st._ff = fov || st._ff; cam0.call(st, pos, target, st._ff, roll, up); reframe(st, v, tl); };

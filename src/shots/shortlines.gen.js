@@ -65,5 +65,82 @@ export const LINES = {
     4.32
    ]
   ]
+ },
+ "s4_hook": {
+  "file": "assets/narration/short/s4_hook.mp3",
+  "text": "Imagine AI runs the world.",
+  "duration": 2.4,
+  "speech": [
+   0.042,
+   1.963
+  ],
+  "words": [
+   [
+    "Imagine",
+    0.0,
+    0.56
+   ],
+   [
+    "AI",
+    0.64,
+    1.12
+   ],
+   [
+    "runs",
+    1.2,
+    1.52
+   ],
+   [
+    "the",
+    1.56,
+    1.6
+   ],
+   [
+    "world.",
+    1.76,
+    2.4
+   ]
+  ]
+ },
+ "s6_hook": {
+  "file": "assets/narration/short/s6_hook.mp3",
+  "text": "Imagine AI does all the work.",
+  "duration": 2.32,
+  "speech": [
+   0.046,
+   1.928
+  ],
+  "words": [
+   [
+    "Imagine",
+    0.0,
+    0.56
+   ],
+   [
+    "AI",
+    0.64,
+    1.04
+   ],
+   [
+    "does",
+    1.2,
+    1.36
+   ],
+   [
+    "all",
+    1.44,
+    1.6
+   ],
+   [
+    "the",
+    1.64,
+    1.68
+   ],
+   [
+    "work.",
+    1.76,
+    2.32
+   ]
+  ]
  }
 };

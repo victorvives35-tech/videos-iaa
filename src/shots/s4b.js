@@ -345,11 +345,11 @@ const s47c = {
     S.stage.cam([0, 1, 5], [0, 1, 0], 30);
     const scroll = tw(t, 0, PL.drop + 0.2, 0, 1, ease.out), x = lerp(1700, 1000, scroll), Y = 830, land = tw(t, PL.drop - 0.22, PL.drop, 0, 1, ease.in), pk = pop(t, PL.drop + 0.05, 0.35), z = 1 + 0.06 * tw(t, 0, S.dur, 0, 1);
     S.ov.add((c) => {
-      c.save(); fill(c, '#f3e6c8', W, H);
+      c.save(); fill(c, '#f3e6c8', 1920, 1080);
       c.translate(960, 620); c.scale(z, z); c.translate(-960, -620);
-      for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(150,110,60,0.07)'; c.beginPath(); c.arc(hash(i) * W, hash(i + 40) * H, 6 + hash(i + 9) * 50, 0, 7); c.fill(); }
+      for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(150,110,60,0.07)'; c.beginPath(); c.arc(hash(i) * 1920, hash(i + 40) * 1080, 6 + hash(i + 9) * 50, 0, 7); c.fill(); }
       txt(c, 'history', 960, 120, 100, '#6a4a3a');
-      c.strokeStyle = '#6a4a3a'; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(-100, Y); c.lineTo(W + 100, Y); c.stroke();
+      c.strokeStyle = '#6a4a3a'; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(-100, Y); c.lineTo(2020, Y); c.stroke();
       [['fire', -1250], ['the wheel', -840], ['the internet', -430], ['', 0]].forEach(([s, dx]) => { c.fillStyle = dx ? '#6a4a3a' : '#e8283c'; c.beginPath(); c.arc(x + dx, Y, dx ? 22 : 34, 0, 7); c.fill(); if (s) txt(c, s, x + dx, Y + 75, 46, '#6a4a3a'); });
       c.setLineDash([4, 28]); c.beginPath(); c.moveTo(x + 80, Y); c.lineTo(x + 900, Y); c.strokeStyle = '#f3e6c8'; c.lineWidth = 18; c.stroke(); c.setLineDash([]);
       txt(c, 'the moment', x, Y + 90, 64, '#e8283c');

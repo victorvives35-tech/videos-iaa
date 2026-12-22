@@ -1,7 +1,7 @@
 {
   "lines": [
-    { "id": "s3_hook", "text": "Imagine AI takes over the world. What happens to your job?",
-      "next_text": "It doesn't vanish overnight. It gets... thinner. First, the AI helps you write the report.",
-      "match": ["assets/narration/b3.3.mp3", 1.4, 9.0], "match_text": "It doesn't vanish overnight. It gets... thinner. First, the AI helps you write the report. Then it writes the report." }
+    { "id": "s3_hook", "text": "Imagine AI takes over the world. What happens to your job?", "next_text": "It doesn't vanish overnight. It gets... thinner. First, the AI helps you write the report.", "match": ["assets/narration/b3.3.mp3", 1.4, 9.0], "match_text": "It doesn't vanish overnight. It gets... thinner. First, the AI helps you write the report. Then it writes the report." },
+    { "id": "s4_hook", "text": "Imagine AI runs the world.", "next_text": "Then one day, the AI quietly cancels Mondays. Turns out Mondays were inefficient.", "match": ["assets/narration/b4.6.mp3", 0.0, 8.0], "match_text": "Then one day, the AI quietly cancels Mondays. Turns out Mondays were inefficient. Everyone cheers!" },
+    { "id": "s6_hook", "text": "Imagine AI does all the work.", "next_text": "Everyone else splits into roughly three groups. Group one: the Loungers.", "match": ["assets/narration/b5.3.mp3", 0.0, 5.8], "match_text": "Everyone else splits into roughly three groups. Group one: the Loungers." }
   ]
 }
