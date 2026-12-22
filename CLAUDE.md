@@ -6,7 +6,13 @@ Preferencias que el dueño del canal ha dado de palabra. Entre comillas van sus 
 ## Cómo trabajar con él
 - Escribe en español y se le responde en español. El contenido de los vídeos (voz, textos en pantalla, títulos,
   descripciones) va en inglés nativo.
-- «no gastes tokens, envíame los mensajes importantes solo»: solo hitos y bloqueos reales, sin informes de progreso largos.
+- «no gastes tokens, envíame los mensajes importantes solo» (durante el primer vídeo).
+- 22-12-2026, durante el segundo vídeo largo, tras varias líneas mías de estado: «enviame solo los mensajes que sea necesario
+  que yo lea o directamente pasame solo el video con titulo y hastags trabaja en silencio no me digas lo que haces».
+  Vigente: nada de mensajes de progreso, ni cortos. Solo se le escribe para (a) entregar el vídeo con su título y hashtags
+  justo debajo, o (b) algo que no puede seguir sin él. Interpretación: tampoco se contesta con estado a los recordatorios
+  automáticos de «el usuario no sabe de ti»; y lo que deba saber del resultado (p. ej. un límite de la comprobación)
+  va en una línea al entregar, no antes.
 
 ## Shorts: solo cuando los pida
 - 22-12-2026, por la mañana: «cada vez que te pida un video largo vas a tener que hacer 6 shorts, piensa en eso».
@@ -22,6 +28,9 @@ Preferencias que el dueño del canal ha dado de palabra. Entre comillas van sus 
 
 ## Contenido
 - Personajes, diseños, animación y música originales; otros canales sirven de referencia de estilo, no se recrean.
+- Segundo vídeo largo: «What Happens When AI Lets Animals Talk?» (idea elegida por mí tras «haz otro video largo con otra idea»;
+  no puso condiciones nuevas). Interpretación: le aplico el mismo criterio que al primero (experimento mental declarado, ciencia
+  real separada de lo inventado). Fuentes y estado en `docs/film2/`; se trabaja con `FILM=2` (ver `script/filmcfg.py`).
 - Encargo de «What Happens When AI Takes Over the World?» (vale también para sus Shorts): el escenario es hipotético;
   distinguir la ficción de lo que la IA hace de verdad y no presentar especulación como hecho. En cada Short, etiqueta
   «a thought experiment» y/o «Imagine…» en la narración.
