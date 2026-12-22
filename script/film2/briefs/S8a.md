@@ -1,4 +1,4 @@
-# S8a — “Final Twist and Ending”, beats 8.1 – 8.4  (the one species the app can't do: us)
+# S8a — “The One It Can't Translate”, beats 8.1 – 8.4  (the one species the app can't do: us)
 Tone: the reveal, then the funniest minute of human behaviour in the film, then the point. Story mode: pill “made up (for now)” on 8.1a.
 Your first shot starts at `section(8).sting.end`; your last shot ends at `bs('8.5') - 0.3`. Sets: `stages.cyc`, `rooms.livingRoom`, `city.street`, a birthday table (`rooms.kitchen` + balloons), `stages.voidStage`.
 In 8.2 the app is pointed at PEOPLE: their words go in `tr.subtitle` bars (not bubbles), with the app's verdict as the coral chip underneath.

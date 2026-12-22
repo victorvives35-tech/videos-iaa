@@ -1,4 +1,4 @@
-# S8b — “Final Twist and Ending”, beats 8.5 – 8.8 + the outro card  (learn five of his words; the door; the eyebrow muscle; listen)
+# S8b — “The One It Can't Translate”, beats 8.5 – 8.8 + the outro card  (learn five of his words; the door; the eyebrow muscle; listen)
 Tone: the warm landing. Real life, real facts: **the pill “real today” is on from 8.5a to 8.7d. There are NO translated bubbles in this file** (8.5 uses hand-written flashcards, 8.6 has no UI at all). Long, simple shots; let the animals act.
 Your first shot starts at `bs('8.5') - 0.3`; your last shot ends at `TL.total` (import `TL` from `timeline2.js`; the outro card runs from `TL.outro.start` to `TL.total`). Sets: `rooms.livingRoom` (morning, then evening), the street at dusk, the front door / hallway, `rooms.kitchen`, a campfire (`nature.campsite`), `sea.underwater`.
 
