@@ -7,6 +7,7 @@ lines.json = list of lines, in order:
   {"v": "harry", "text": "[shouting] ¡NO DESLICES!", "gap": 0.15}     # starts `gap` s after the previous line ends (default 0.15)
   {"v": "bill",  "text": "[bored] Siguiente.", "at": 6.2}              # or at an absolute time (s, relative to the voice track start)
   optional per line: "stability" (default 0.3; ~0.6 = flatter/bored), "vol" (default 1), "take" (bump to re-roll THAT line only),
+  "af" (ffmpeg audio filter for that line, free to change: radio/phone voice = "highpass=f=420,lowpass=f=2900"),
   "model" (default eleven_v3; voice "marcos" defaults to eleven_multilingual_v2, where [tags] are stripped: act with punctuation)
 
 Every line is generated ONCE and cached in v/<name>/vo/ (key = voice + text + stability + take): changing "gap"/"at" and
@@ -90,7 +91,7 @@ for i, line in enumerate(lines):
     t1 = t0 + tail - lead; cursor = max(cursor, t1)
     out_lines.append({'i': i, 'v': line['v'], 'text': line['text'], 't0': round(t0, 3), 't1': round(t1, 3), 'w0': w0, 'w1': len(out_words) - 1})
     inputs += ['-i', mp3]; ms = int(t0 * 1000)
-    filt.append(f'[{i}]atrim={lead:.3f}:{tail:.3f},asetpts=PTS-STARTPTS,volume={line.get("vol", 1)},adelay={ms}|{ms}[a{i}]')
+    filt.append(f'[{i}]atrim={lead:.3f}:{tail:.3f},asetpts=PTS-STARTPTS,{line["af"] + "," if line.get("af") else ""}volume={line.get("vol", 1)},adelay={ms}|{ms}[a{i}]')
 n = len(lines)
 filt.append(''.join(f'[a{i}]' for i in range(n)) + f'amix=inputs={n}:normalize=0,alimiter=limit=0.97[out]')
 subprocess.run(['ffmpeg', '-y', '-v', 'error', *inputs, '-filter_complex', ';'.join(filt), '-map', '[out]', '-ar', '44100', '-ac', '2', '-b:a', '160k', f'{d}/voice.mp3'], check=True)

@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "¿Qué prefieres? A: un millón de euros, pero tu cuñado se muda a tu casa.",
+  "t0": 0.05,
+  "t1": 3.094,
+  "w0": 0,
+  "w1": 14
+ },
+ {
+  "i": 1,
+  "v": "roger",
+  "text": "[shouting] ¡Ponme una birra, pringao!",
+  "t0": 3.194,
+  "t1": 5.01,
+  "w0": 15,
+  "w1": 18
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "O B: dos euros, y lo mandamos a tomar por culo.",
+  "t0": 5.17,
+  "t1": 7.239,
+  "w0": 19,
+  "w1": 29
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Concretamente, a la Luna.",
+  "t0": 7.549,
+  "t1": 8.894,
+  "w0": 30,
+  "w1": 33
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "Con la A eres rico, pero el muy cabrón ronca a noventa y tres decibelios, te gasta el agua caliente y te explica tu propio trabajo.",
+  "t0": 9.214,
+  "t1": 14.483,
+  "w0": 34,
+  "w1": 59
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[shouting] [desperate] ¡Que soy cirujano, gilipollas!",
+  "t0": 14.583,
+  "t1": 16.655,
+  "w0": 60,
+  "w1": 63
+ },
+ {
+  "i": 6,
+  "v": "roger",
+  "text": "[calm] [smug] Pues eso lo arreglo yo con cinta americana.",
+  "t0": 16.955,
+  "t1": 19.328,
+  "w0": 64,
+  "w1": 71
+ },
+ {
+  "i": 7,
+  "v": "marcos",
+  "text": "Con la B no te llega ni para un kebab.",
+  "t0": 19.578,
+  "t1": 20.95,
+  "w0": 72,
+  "w1": 81
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "[sighs] [blissful, relaxed] Joder, qué paz.",
+  "t0": 21.05,
+  "t1": 23.113,
+  "w0": 82,
+  "w1": 84
+ },
+ {
+  "i": 9,
+  "v": "roger",
+  "text": "[shouting] ¡Oye! ¡Por este cohete te han timado, imbécil!",
+  "t0": 23.423,
+  "t1": 26.001,
+  "w0": 85,
+  "w1": 92
+ },
+ {
+  "i": 10,
+  "v": "marcos",
+  "text": "¿A o B? Comenta, y sígueme, cagón.",
+  "t0": 26.201,
+  "t1": 27.941,
+  "w0": 93,
+  "w1": 99
+ }
+]

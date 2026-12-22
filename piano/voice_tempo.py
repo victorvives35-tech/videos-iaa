@@ -5,7 +5,8 @@ and tighter gaps. Harry reads slowly at natural speed (~0.065 s per character); 
   python3 voice_tempo.py v/<name>
 
 lines.json: add "tempo" to each line (narrator up to 1.3, characters up to 1.15; default 1) and shorten "gap" (0.08 narrator,
-0.2-0.3 before a character line). Writes voice.mp3, words.json and lines_out.json like tts_multi.py.
+0.2-0.3 before a character line). "cap": s = longest silence allowed INSIDE that line (detected in the audio, before tempo;
+longer ones are cut and the word times shifted; also trims the dead tail). "af": ffmpeg filter for that line (radio voice...). Writes voice.mp3, words.json and lines_out.json like tts_multi.py.
 Run it again after every tts_multi.py run (tts_multi.py ignores "tempo" and would undo it)."""
 import hashlib, json, re, subprocess, sys
 import ast, os
@@ -33,18 +34,33 @@ def load(line):
     words = [w for w in words if re.search(r'\w', w[0])]
     dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3], capture_output=True, text=True).stdout)
     return mp3, words, dur
+def keep_ranges(mp3, lead, tail, cap):   # [(a, b), ...] parts of the line to keep so that no silence is longer than `cap`
+    if cap is None: return [(lead, tail)]
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', mp3, '-af', 'silencedetect=noise=-34dB:d=0.06', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    st = [float(x) for x in re.findall(r'silence_start: (-?[\d.]+)', r)]; en = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', r)]
+    out, t = [], lead
+    for a, b in zip(st, en + [1e9] * (len(st) - len(en))):
+        a, b = max(a, lead), min(b, tail)
+        if b - a <= 0.02: continue
+        if a <= lead + 0.01: t = max(t, b - 0.07); continue          # leading silence
+        if b >= tail - 0.01: tail = min(tail, a + 0.07); break         # trailing silence
+        if b - a > cap: out.append((t, a + cap * 0.6)); t = b - cap * 0.4
+    out.append((t, tail)); return out
 ow, ol, inp, filt, cur = [], [], [], [], 0.0
 for i, line in enumerate(lines):
     mp3, words, dur = load(line); k = line.get('tempo', 1.0)
     lead = line.get('lead', max(0.0, words[0][1] - 0.04)); tail = min(dur, words[-1][2] + 0.12)  # "lead" (s) in lines.json overrides the trim start when the alignment clips the first syllable
     if 'lead' in line: words[0][1] = min(words[0][1], lead + 0.02)
     t0 = line['at'] if 'at' in line else cur + line.get('gap', 0.15)
-    w0 = len(ow)
-    for w, a, b in words: ow.append([w, round(t0 + (a - lead) / k, 3), round(t0 + (b - lead) / k, 3), i])
-    t1 = t0 + (tail - lead) / k; cur = max(cur, t1)
+    w0 = len(ow); keep = keep_ranges(mp3, lead, tail, line.get('cap'))
+    def mp(x): return sum(max(0.0, min(x, b) - a) for a, b in keep)   # source time -> time inside the trimmed line
+    for w, a, b in words: ow.append([w, round(t0 + mp(a) / k, 3), round(t0 + mp(b) / k, 3), i])
+    t1 = t0 + mp(1e9) / k; cur = max(cur, t1)
     ol.append({'i': i, 'v': line['v'], 'text': line['text'], 't0': round(t0, 3), 't1': round(t1, 3), 'w0': w0, 'w1': len(ow) - 1})
     inp += ['-i', mp3]; ms = int(t0 * 1000)
-    filt.append(f'[{i}]atrim={lead:.3f}:{tail:.3f},asetpts=PTS-STARTPTS,atempo={k},volume={line.get("vol", 1)},adelay={ms}|{ms}[a{i}]')
+    m = len(keep); filt.append(f'[{i}]asplit={m}' + ''.join(f'[s{i}_{j}]' for j in range(m)))
+    for j, (a, b) in enumerate(keep): filt.append(f'[s{i}_{j}]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st={max(b - a - 0.006, 0):.3f}:d=0.006[k{i}_{j}]')
+    filt.append(''.join(f'[k{i}_{j}]' for j in range(m)) + f'concat=n={m}:v=0:a=1,atempo={k},{line["af"] + "," if line.get("af") else ""}volume={line.get("vol", 1)},adelay={ms}|{ms}[a{i}]')
 n = len(lines)
 filt.append(''.join(f'[a{i}]' for i in range(n)) + f'amix=inputs={n}:normalize=0,alimiter=limit=0.97[out]')
 subprocess.run(['ffmpeg', '-y', '-v', 'error', *inp, '-filter_complex', ';'.join(filt), '-map', '[out]', '-ar', '44100', '-ac', '2', '-b:a', '160k', f'{d}/voice.mp3'], check=True)

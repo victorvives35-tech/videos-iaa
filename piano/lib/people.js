@@ -421,6 +421,14 @@ export async function loadPerson(name = 'Male_Casual', o = {}) {
   P.fingers = (sd, c, w = 1) => { fingers(sd, c, w); return P; };
   P.lean = (fwd = 0, side = 0, twist = 0) => { [B.Abdomen, B.Torso].forEach(b => { turn(b, V(1, 0, 0), fwd / 2); turn(b, V(0, 0, 1), -side / 2); turn(b, V(0, 1, 0), twist / 2); }); return P; };
   P.armIK = (sd, hand, pole, w = 1, palm = null, curl) => { armIK(sd, hand, pole, w, palm, curl); return P; };
+  // two-bone LEG IK (the clips bake the feet; call it after play(): sit with crossed legs, feet on a table, kicks...): ankle to `foot` (world), knee towards
+  // `pole` (world point), foot pointing along `toe` with its top towards `up` (world directions). Move the hips with bones.Body / the root first.
+  P.legIK = (sd, foot, pole, w = 1, {toe = null, up = V(0, 1, 0)} = {}) => { const ul = B['UpperLeg' + sd], ll = B['LowerLeg' + sd], ft = B['Foot' + sd], bl = (a, b) => T.bindP[bi[a]].distanceTo(T.bindP[bi[b]]);
+    frame(); const H = wp(ul), u = Fs.y, L1 = bl('UpperLeg' + sd, 'LowerLeg' + sd) * u, L2 = bl('LowerLeg' + sd, 'Foot' + sd) * u, d = V().subVectors(foot, H); let dist = d.length(); const dir = d.normalize(); dist = clamp(dist, Math.abs(L1 - L2) + 1e-3, (L1 + L2) * 0.999);
+    const ca = clamp((L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), -1, 1), sa = Math.sqrt(1 - ca * ca), pv = V().subVectors(pole, H); pv.addScaledVector(dir, -pv.dot(dir)); if (pv.lengthSq() < 1e-8) pv.set(0, 0, 1); pv.normalize();
+    const E = H.clone().addScaledVector(dir, L1 * ca).addScaledVector(pv, L1 * sa), Wt = H.clone().addScaledVector(dir, dist), F0 = V(0, 0, 1);
+    aim(ul, bdir('UpperLeg' + sd, 'LowerLeg' + sd), F0, V().subVectors(E, H), pv, w); aim(ll, bdir('LowerLeg' + sd, 'Foot' + sd), F0, V().subVectors(Wt, wp(ll)), pv, w);
+    ft.position.lerp(ft.parent.worldToLocal(Wt.clone()), w); ft.updateMatrixWorld(true); if (toe) aim(ft, F0, V(0, 1, 0), toe, up, w); return P; };
   P.aimBone = (bone, dir, up, w = 1) => { const b = typeof bone === 'string' ? B[bone] : bone; aim(b, V(0, 0, 1), V(0, 1, 0), dir, up, w); return P; };
 
   // ---------- 2. procedural acting (after play): [{name, t0, t1, fade, fadeOut, w, side, target, ...}] in list order, each blended by its eased weight
