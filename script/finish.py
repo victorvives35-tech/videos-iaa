@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """After script/render_film.py: the delivery encode (one MP4 with chapter markers) and chapter files small enough for the repository.
-   python3 script/finish.py [--crf 20] [--skip-encode]"""
+   python3 script/finish.py [--crf 22.5] [--skip-encode]"""
 import json, os, subprocess, sys, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 TL = json.load(open('build/timeline.json')); total = TL['total']; args = sys.argv[1:]
-crf = args[args.index('--crf') + 1] if '--crf' in args else '20'
+crf = args[args.index('--crf') + 1] if '--crf' in args else '22.5'   # about 3 Mbit/s: keeps the single file under the 500 MiB a chat upload allows
 OUT = 'output/What_Happens_When_AI_Takes_Over_the_World.mp4'
 TITLES = {1: 'Imagine waking up tomorrow', 2: 'How it begins: one tiny button', 3: 'The first big changes', 4: 'When AI becomes too powerful', 5: 'Humans in the new world',
           6: 'The world, 10 years later', 7: 'The biggest question', 8: 'The twist'}
@@ -27,10 +27,13 @@ kf = [float(x.split(',')[0]) for x in subprocess.run(['ffprobe', '-v', 'error', 
       capture_output=True, text=True).stdout.split() if ',K' in x]
 def cut(a, b, name):
     f = f'output/chapters/{name}.mp4'
-    run(['ffmpeg', '-y', '-v', 'error', '-ss', str(a), '-to', str(b), '-i', OUT, '-c', 'copy', '-map', '0:v', '-map', '0:a', '-map_chapters', '-1', '-avoid_negative_ts', 'make_zero', '-movflags', '+faststart', f])
+    # Seek a hair after the keyframe (the rounded time can fall just before the real frame time). The video is limited by a frame
+    # count, not by time: with stream copy a time limit works on decode order and lets two frames of the next chapter through.
+    run(['ffmpeg', '-y', '-v', 'error', '-ss', str(a + 0.004 if a > 0 else 0), '-i', OUT, '-map', '0:v', '-map', '0:a', '-c', 'copy', '-frames:v', str(round((b - a) * 30)), '-t', f'{b - a:.4f}',
+         '-map_chapters', '-1', '-movflags', '+faststart', f])
     return f
 for i, s in enumerate(TL['sections']):
-    a, b = starts[i], (starts[i + 1] if i + 1 < len(starts) else total + 1)
+    a, b = starts[i], (starts[i + 1] if i + 1 < len(starts) else total)
     name = f'{s["id"]}_{slug(s["title"])}'; f = cut(a, b, name); n = -(-os.path.getsize(f) // int(LIMIT))
     if n > 1:
         os.remove(f); edges = [a] + [min(kf, key=lambda k: abs(k - (a + (b - a) * j / n))) for j in range(1, n)] + [b]
