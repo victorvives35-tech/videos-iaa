@@ -1,0 +1,128 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si viajas al antiguo Egipto, no digas que buscas trabajo.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 1.55
+ },
+ {
+  "v": "brian",
+  "text": "[deadpan] [stern] Hay que mover dos millones de piedras.",
+  "gap": 0.26,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.05
+ },
+ {
+  "v": "harry",
+  "text": "[cheerful] [friendly] ¿Se puede teletrabajar?",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.195
+ },
+ {
+  "v": "brian",
+  "text": "[deadpan] [confused] ¿Qué es eso?",
+  "gap": 0.28,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.225
+ },
+ {
+  "v": "harry",
+  "text": "[cheerful] [proud] Trabajar desde casa.",
+  "gap": 0.24,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.09
+ },
+ {
+  "v": "brian",
+  "text": "[deadpan] [flat] Pues llévate la piedra.",
+  "gap": 0.28,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.09
+ },
+ {
+  "v": "harry",
+  "text": "[strained] [straining under a heavy weight] ¿Y cuánto se cobra?",
+  "gap": 0.27,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.3
+ },
+ {
+  "v": "brian",
+  "text": "[deadpan] Cuatro litros de cerveza al día.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.11
+ },
+ {
+  "v": "harry",
+  "text": "[excited] ¿Dónde firmo?",
+  "gap": 0.28,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.04
+ },
+ {
+  "v": "marcos",
+  "text": "Veinte años después, la acabas.",
+  "gap": 0.3,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 1.65
+ },
+ {
+  "v": "callum",
+  "text": "[delighted] [fussy] Preciosa. ¿Y si la movemos un poquito a la izquierda?",
+  "gap": 0.28,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.11,
+  "af": "asetrate=48510,aresample=44100,atempo=0.909091"
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] [furious] ¡Me cago en tus muertos!",
+  "gap": 0.28,
+  "stability": 0.3,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.13,
+  "af": "aecho=0.9:0.9:190|380:0.22|0.1"
+ },
+ {
+  "v": "callum",
+  "text": "[calm] [helpful] Justo ahí van.",
+  "gap": 0.28,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "lead": 0.11,
+  "af": "asetrate=48510,aresample=44100,atempo=0.909091"
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que a ti también te explotan, y sin cerveza.",
+  "gap": 0.28,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 1.25
+ }
+]
