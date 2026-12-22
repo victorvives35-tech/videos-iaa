@@ -63,3 +63,4 @@
   - movimientos de cámara lentos y suaves (empuje, órbita, grúa), sin zooms continuos ni temblores;
   - se mantienen el gancho, la sincronía, los textos, el sonido y que no haya huecos de voz.
 - Sin notificaciones (21-dic-2026, el usuario: «no mandes notificaciones nunca en ninguna sesión ni cuando se llegue al límite»). Manda sobre cualquier otra norma: NUNCA usar PushNotification ni avisos push, en ninguna sesión, ni al terminar un vídeo ni al llegar al límite de uso. Los archivos se envían con SendUserFile en status «normal» (nunca «proactive»).
+- Sin pausas innecesarias (22-dic-2026, el usuario: «vigila que a veces hay pausas innecesarias»). Manda sobre «Pausas» y sobre los huecos de 0,45 s de «Calidad profesional y retención»: nada de «…» dramáticos en los guiones; dentro de una frase ningún hueco de voz > 0,25 s y entre frases > 0,35 s (recortar con splice.py). `qa.py` lo avisa. Los vídeos entregados no se rehacen salvo que el usuario lo pida.

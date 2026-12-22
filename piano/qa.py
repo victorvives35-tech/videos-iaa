@@ -2,7 +2,7 @@
 usage: python3 qa.py v/<name> [--video]      (run after timeline.json exists; --video also checks the final mp4)
 Prints WARN lines for things that make people swipe or that break sync; exit code 0 always (it informs, you decide):
   * hook: first spoken word must start <= 0.35 s (no silent intro)
-  * dead air: voice gaps > 0.45 s (unless something big covers them: say so in the report)
+  * pauses: voice gaps > 0.25 s inside a sentence or > 0.35 s after one, and «…» in the script (user, 22-dic-2026: no unnecessary pauses)
   * tail: time from the last word to TOTAL (end card) between 0.5 and 1.8 s
   * masking: an sfx less than 6 dB under the voice while a word is spoken
   * music bed present (sfx/bed*.mp3)
@@ -18,7 +18,11 @@ warn = []
 if words[0][1] > 0.35: warn.append(f'hook: first word "{words[0][0]}" starts at {words[0][1]:.2f} s (> 0.35 s): start talking at once')
 for a, b in zip(words, words[1:]):
     g = b[1] - a[2]
-    if g > 0.45: warn.append(f'dead air: {g:.2f} s between "{a[0]}" and "{b[0]}" at {a[2]:.2f} s: tighten (splice.py) or fill it with a strong visual beat')
+    # 22-dic-2026, user: «vigila que a veces hay pausas innecesarias»: no dramatic «…» pauses.
+    end = a[0].rstrip().endswith(('.', '?', '!', '»', '"'))
+    lim = 0.35 if end else 0.25
+    if g > lim: warn.append(f'pause: {g:.2f} s between "{a[0]}" and "{b[0]}" at {a[2]:.2f} s (max {lim} s {"after a sentence" if end else "inside a sentence"}): cut it with splice.py — the user dislikes unnecessary pauses')
+    if '…' in a[0] or '...' in a[0]: warn.append(f'script: "{a[0]}" has «…»: write it without the dramatic pause')
 tail = TOTAL - words[-1][2]
 if not 0.5 <= tail <= 1.8: warn.append(f'tail: {tail:.2f} s after the last word (want 0.5-1.8 s)')
 import numpy as np
