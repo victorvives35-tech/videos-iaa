@@ -236,13 +236,13 @@ function appFrame(c, W, H, o = {}) {
 
 // ---------------------------------------------------------------- sprites
 function spriteTex(kind) {
-  return canvasTex(128, 128, (c, W, H) => {
+  return canvasTex(256, 256, (c) => { const W = 128, H = 128; c.scale(2, 2);
     c.clearRect(0, 0, W, H); c.lineWidth = 9; c.strokeStyle = '#111'; c.lineJoin = 'round'; c.lineCap = 'round';
     const txt = (s, col, size = 110) => { c.fillStyle = col; c.font = `900 ${size}px ${CH}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(s, 64, 68); c.fillText(s, 64, 68); };
     const burst = (n, r0, r1, col) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * PI * 2, r = i % 2 ? r0 : r1; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); };
     const soft = (r, a) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); };
     const say = (s, col = '#111', size = 36, bg = '#ffffff', flip = false) => { c.save(); if (flip) { c.translate(W, 0); c.scale(-1, 1); } c.fillStyle = bg; c.beginPath(); c.ellipse(64, 60, 60, 38, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(40, 92); c.lineTo(30, 118); c.lineTo(62, 98); c.fill(); c.restore(); c.font = `900 ${size}px ${CH}`; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 64, 62); };
-    const word = (s, col, size, bcol) => { burst(9, 34, 60, bcol); c.font = `900 ${size}px ${CH}`; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeText(s, 64, 66); c.fillText(s, 64, 66); };
+    const word = (s, col, size, bcol) => { burst(9, 34, 60, bcol); c.font = `900 ${size}px ${CH}`; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = col === '#111' ? '#ffffff' : '#111'; c.lineWidth = 6; c.strokeText(s, 64, 66); c.fillText(s, 64, 66); };
     if (kind === 'star') { c.fillStyle = '#ffe04a'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2 - PI / 2, r = i % 2 ? 22 : 54; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
     else if (kind === 'excl') txt('!', '#ffd43b');
     else if (kind === 'q') txt('?', '#ffffff');
@@ -266,6 +266,8 @@ function spriteTex(kind) {
     else if (kind === 'ja') say('¡JA!', '#111', 40, '#ffd43b');
     else if (kind === 'jaR') say('¡JA!', '#111', 40, '#ffd43b', true);
     else if (kind === 'bello') say('¡BELLO!', '#e8501a', 28, '#ffffff');
+    else if (kind === 'belloR') say('¡BELLO!', '#e8501a', 28, '#ffffff', true);
+    else if (kind === 'hola') say('¿HOLA?', '#1a5ab8', 30, '#ffffff');
     else if (kind === 'yuju') word('¡YUJU!', '#111', 26, '#8af0e8');
     else if (kind === 'confA' || kind === 'confB' || kind === 'confC' || kind === 'confD') { c.fillStyle = { confA: '#ffd43b', confB: '#e8323a', confC: '#3ab0e8', confD: '#f7891f' }[kind]; c.lineWidth = 6; c.beginPath(); c.roundRect(40, 22, 48, 84, 10); c.fill(); c.stroke(); }
     else if (kind === 'heart') { c.fillStyle = '#ff5a7a'; c.beginPath(); c.moveTo(64, 104); c.bezierCurveTo(10, 66, 30, 20, 64, 44); c.bezierCurveTo(98, 20, 118, 66, 64, 104); c.fill(); c.stroke(); }
@@ -359,7 +361,7 @@ const CARDS = {
   boss: { html: `<i class="xsm">EL JEFE DEL ESTUDIO · PRODUCTOR</i><b class="xxs">CHRIS MELEDANDRI</b>`, cls: 'loc', style: 'left:40px; top:120px', anim: 'slide', dur: 1.9 },
   quote: { html: `<div class="q">«¿Y NO PUEDES<br>PONERLES LA VOZ <em>TÚ</em>?»</div><br><div class="by">— según Coffin (Variety, 2026)</div>`, cls: 'quote', style: 'left:40px; top:120px; width:1000px', anim: 'pop', delay: 0.1 },
   langs: { html: `<div id="mn-langs"><span class="mn-lang y">ESPAÑOL</span><span class="mn-lang b">ITALIANO</span><br><span class="mn-lang p">JAPONÉS</span><span class="mn-lang g">INDONESIO</span></div>`, cls: 'chip', style: 'left:0; top:150px; width:1080px', anim: 'rise', hold: true, dur: 3.8 },
-  menu: { html: `<div class="c ink">LO CUENTA COFFIN, 2015</div>`, cls: 'chip', style: 'left:0; top:190px; width:1080px', anim: 'drop', rot: 2, delay: 0.9 },
+  menu: { html: `<div class="c ink">LO CUENTA COFFIN, 2015</div>`, cls: 'chip', style: 'left:0; top:190px; width:1080px', anim: 'drop', rot: 2, delay: 0.65, dur: 1.4 },
   money: { html: `<i class="xsm">GRU, MI VILLANO FAVORITO · 2010</i><b class="xs">543 MILLONES $</b>`, cls: 'loc', style: 'left:44px; top:130px', anim: 'slide', delay: 0.3, dur: 1.4 },
   spin: { html: `<i class="xsm">LOS MINIONS · 2015</i><b class="xxs">+ DE 1.150 MILLONES $</b><u>TODAS LAS VOCES: COFFIN</u>`, cls: 'loc', style: 'left:40px; top:120px', anim: 'slide', delay: 0.2 },
   end: { html: `<div class="c ink">2010 → 2026 · 7 PELÍCULAS</div>`, cls: 'chip', style: 'left:0; top:180px; width:1080px', anim: 'drop', rot: -2, delay: 0.15 },
@@ -376,7 +378,7 @@ export async function build(ctx) {
   const { guy, walkPath, reach, front, headW, place, cast, holdIn, holdBoth, handsToFace, crossArms, chin, scratchHead, handOf, fwd, rightOf, seatY, clap } = P;
   const yawTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
   // ---------------------------------------------------------------- effects: sprites, dynamic canvases, props
-  const TEX = Object.fromEntries(['star', 'excl', 'q', 'glow', 'spark', 'dust', 'steam', 'rain', 'note', 'note2', 'gib', 'gib2', 'clonk', 'plof', 'plaf', 'clic', 'achis', 'bzz', 'oooh', 'oooh2', 'ja', 'jaR', 'bello', 'yuju', 'confA', 'confB', 'confC', 'confD', 'heart', 'tick', 'web'].map((k) => [k, spriteTex(k)]));
+  const TEX = Object.fromEntries(['star', 'excl', 'q', 'glow', 'spark', 'dust', 'steam', 'rain', 'note', 'note2', 'gib', 'gib2', 'clonk', 'plof', 'plaf', 'clic', 'achis', 'bzz', 'oooh', 'oooh2', 'ja', 'jaR', 'bello', 'belloR', 'hola', 'yuju', 'confA', 'confB', 'confC', 'confD', 'heart', 'tick', 'web'].map((k) => [k, spriteTex(k)]));
   const sprites = Array.from({ length: 420 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, depthWrite: false })); s.visible = false; scene.add(s); return s; });
   let nSpr = 0;
   const spr = (kind, pos, size = 0.2, o = {}) => { const s = sprites[nSpr++ % sprites.length]; s.visible = true; s.material.map = TEX[kind] || o.map || TEX.glow; s.material.rotation = o.rot || 0; s.material.opacity = o.op ?? 1; s.material.transparent = true; s.material.depthTest = o.depthTest ?? !o.top; s.material.color.set(o.col || '#ffffff'); s.material.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; s.renderOrder = o.top ? 20 : 0; s.position.copy(pos); s.scale.setScalar(size); if (o.sy) s.scale.y = size * o.sy; if (o.sx) s.scale.x = size * o.sx; return s; };
@@ -597,32 +599,39 @@ export async function build(ctx) {
   // ---- the clay orc (life size in the workshop; small ones on the long table): slate green-grey, shoulders like wardrobes, a small
   // head with a rock brow, an underbite with two tusks, huge knuckles, iron bracelets, a leather loincloth. O.pose({ flex, roar, look })
   function mkOrc(o = {}) {
-    const th = o.th ?? 0.014, g = new THREE.Group(), Q = { g }, sk = toonMat(o.col || '#6f7d6e'), sk2 = toonMat(o.col2 || '#5e6b5d'), iron = toonMat('#4a4a50'), lea = toonMat('#6a4424');
+    const th = o.th ?? 0.014, g = new THREE.Group(), Q = { g }, sk = toonMat(o.col || '#a3b89c'), sk2 = toonMat(o.col2 || '#87a081'), dk = toonMat('#5f755c'), iron = toonMat('#4a4a50'), lea = toonMat('#6a4424');
     const hips = new THREE.Group(); hips.position.y = 0.95; g.add(hips); Q.hips = hips;
     for (const s of [-1, 1]) { const L = outline(mesh(new THREE.CapsuleGeometry(0.17, 0.55, 6, 14), sk), th); L.position.set(s * 0.24, -0.5, 0); hips.add(L); adx(hips, outline(mesh(new THREE.SphereGeometry(0.2, 14, 10), sk2), th)).position.set(s * 0.26, -0.92, 0.08); }
     hips.add(box(0.6, 0.32, 0.4, lea, 0, -0.08, 0.02, th));
     const T = new THREE.Group(); hips.add(T); Q.T = T;
     const ch = outline(mesh(new THREE.SphereGeometry(0.5, 24, 16), sk), th); ch.scale.set(1.25, 0.95, 0.8); ch.position.y = 0.5; T.add(ch);
     for (const s of [-1, 1]) { const sh2 = outline(mesh(new THREE.SphereGeometry(0.3, 18, 12), sk2), th); sh2.position.set(s * 0.6, 0.78, 0); T.add(sh2); }
-    const Hd = new THREE.Group(); Hd.position.set(0, 1.02, 0.12); T.add(Hd); Q.head = Hd;
+    // muscles: pecs, a six-pack, traps
+    for (const s of [-1, 1]) { const pc = outline(mesh(new THREE.SphereGeometry(0.27, 20, 14), sk), th * 0.7); pc.scale.set(1.12, 0.8, 0.5); pc.position.set(s * 0.27, 0.66, 0.3); pc.rotation.set(-0.15, s * 0.3, s * 0.12); T.add(pc);
+      const tr = outline(mesh(new THREE.SphereGeometry(0.2, 14, 10), sk2), th * 0.7); tr.scale.set(1.3, 0.8, 0.8); tr.position.set(s * 0.28, 0.98, -0.02); tr.rotation.z = -s * 0.45; T.add(tr);
+      for (let i = 0; i < 3; i++) { const ab = outline(mesh(new THREE.SphereGeometry(0.1, 14, 10), sk), th * 0.5); ab.scale.set(1.15, 0.8, 0.5); ab.position.set(s * 0.115, 0.4 - i * 0.145, 0.385 - 0.025 * i - 0.012 * i * i); T.add(ab); } }
+    const Hd = new THREE.Group(); Hd.position.set(0, 1.08, 0.16); Hd.scale.setScalar(1.45); T.add(Hd); Q.head = Hd;
     Hd.add(outline(mesh(new THREE.SphereGeometry(0.17, 18, 12), sk), th));
     Hd.add(box(0.34, 0.08, 0.12, sk2, 0, 0.06, 0.1, th));
     const jaw = new THREE.Group(); jaw.position.set(0, -0.06, 0.06); Hd.add(jaw); Q.jaw = jaw;
     jaw.add(rbox(0.3, 0.12, 0.2, 0.04, sk2, 0, -0.05, 0.06, th));
     for (const s of [-1, 1]) { const tk = outline(mesh(new THREE.ConeGeometry(0.025, 0.1, 8), toonMat('#f0e8d0')), th * 0.5); tk.position.set(s * 0.09, 0.04, 0.13); jaw.add(tk); }
-    for (const s of [-1, 1]) { const e = ball(0.022, '#ffd43b', s * 0.07, 0.01, 0.15, th * 0.4, 8); Hd.add(e); }
+    for (const s of [-1, 1]) { const e = ball(0.04, '#fff2b0', s * 0.075, 0.0, 0.135, th * 0.35, 14); e.scale.set(1.1, 0.85, 0.8); Hd.add(e); Hd.add(ball(0.017, '#1a1208', s * 0.068, -0.002, 0.168, 0, 8));
+      const bw = box(0.15, 0.045, 0.07, dk, s * 0.08, 0.052, 0.15, th * 0.4); bw.rotation.z = s * 0.32; Hd.add(bw);
+      const er = outline(mesh(new THREE.ConeGeometry(0.05, 0.16, 8), sk2), th * 0.5); er.position.set(s * 0.2, 0.05, -0.01); er.rotation.z = -s * 1.15; Hd.add(er); }
     Q.mouthIn = mesh(new THREE.SphereGeometry(0.08, 12, 8), toonMat('#3a1010')); Q.mouthIn.scale.set(1.3, 0.2, 0.5); Q.mouthIn.position.set(0, -0.07, 0.13); Hd.add(Q.mouthIn);
     Q.arms = [];
     for (const s of [-1, 1]) { const S = new THREE.Group(); S.position.set(s * 0.68, 0.78, 0); T.add(S);
       adx(S, outline(mesh(new THREE.CapsuleGeometry(0.16, 0.3, 6, 12), sk), th)).position.y = -0.24;
+      const bi = outline(mesh(new THREE.SphereGeometry(0.17, 18, 12), sk), th * 0.8); bi.position.set(-s * 0.05, -0.27, 0.06); S.add(bi);
       const E = new THREE.Group(); E.position.y = -0.5; S.add(E);
       adx(E, outline(mesh(new THREE.CapsuleGeometry(0.14, 0.26, 6, 12), sk), th)).position.y = -0.2;
       const br = outline(mesh(new THREE.TorusGeometry(0.15, 0.04, 8, 18), iron), th * 0.6); br.rotation.x = PI / 2; br.position.y = -0.3; E.add(br);
       const fist = outline(mesh(new THREE.SphereGeometry(0.2, 16, 12), sk2), th); fist.position.y = -0.5; E.add(fist);
       for (let i = 0; i < 4; i++) E.add(ball(0.05, sk2, -0.1 + i * 0.065, -0.48, 0.17, th * 0.5, 8));
-      Q.arms.push({ S, E, side: s }); }
+      Q.arms.push({ S, E, bi, side: s }); }
     Q.pose = (p = {}) => { const fl = p.flex || 0, ro = p.roar || 0;
-      for (const a of Q.arms) { a.S.rotation.set(0, 0, a.side * lerp(0.15, 1.45, fl)); a.E.rotation.set(0, 0, -a.side * lerp(0.1, 2.0, fl)); }
+      for (const a of Q.arms) { a.S.rotation.set(-0.12 * fl, 0, a.side * lerp(0.22, 1.5, fl)); a.E.rotation.set(0, 0, a.side * lerp(-0.12, 2.15, fl)); const b = 0.9 + 0.42 * fl; a.bi.scale.set(b, 1, b); a.bi.position.set(a.side * lerp(-0.05, 0.12, fl), -0.27, 0.06); }
       jaw.rotation.x = 0.5 * ro; Q.mouthIn.scale.y = 0.2 + 1.6 * ro; Hd.rotation.set(-0.25 * ro + (p.nod || 0), p.turn || 0, 0); T.rotation.set(p.lean || 0, p.twist || 0, 0); };
     Q.pose({});
     return Q;
@@ -762,10 +771,12 @@ export async function build(ctx) {
     // the clay maquette of a helper (lives on the cart next to the laptop)
     BX.maq = mkHench({ ant: 1, th: 0.005, base: true }); prop(BX.maq.g); BX.maq.i = 0;
     // the CD, the flip phone, the sticker, a feather duster, a banana
-    BX.cd = prop(new THREE.Group()); { const d2 = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.003, 28), toonMat('#ffffff', { map: tex(64, 64, (c, W, H) => { c.fillStyle = '#dfe6ee'; c.fillRect(0, 0, W, H); for (let i = 0; i < 6; i++) { c.fillStyle = ['rgba(255,200,240,0.5)', 'rgba(200,240,255,0.5)', 'rgba(240,255,200,0.5)'][i % 3]; c.beginPath(); c.moveTo(W / 2, H / 2); c.arc(W / 2, H / 2, W / 2, i, i + 0.5); c.fill(); } c.fillStyle = '#fffaf0'; c.fillRect(0, H * 0.58, W, H * 0.3); c.fillStyle = '#c8322a'; c.font = `900 9px ${CH}`; c.textAlign = 'center'; c.fillText('VOZ DE', W / 2, H * 0.69); c.fillText('PRUEBA', W / 2, H * 0.82); c.fillStyle = '#9a9aa2'; c.beginPath(); c.arc(W / 2, H / 2, 5, 0, 7); c.fill(); }) }));
+    BX.cd = prop(new THREE.Group()); { const d2 = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.003, 36), toonMat('#ffffff', { map: tex(512, 512, (c, W, H) => { c.fillStyle = '#dfe6ee'; c.fillRect(0, 0, W, H); for (let i = 0; i < 6; i++) { c.fillStyle = ['rgba(255,190,235,0.6)', 'rgba(185,235,255,0.6)', 'rgba(235,255,185,0.6)'][i % 3]; c.beginPath(); c.moveTo(W / 2, H / 2); c.arc(W / 2, H / 2, W / 2, i, i + 0.5); c.fill(); }
+      c.fillStyle = '#ffd43b'; c.beginPath(); c.arc(W / 2, H / 2, W * 0.43, 0, 7); c.fill(); fitLetter(c, 'VOZ DE', W / 2, H * 0.28, W * 0.56, H * 0.19, '#c8201a', CH); fitLetter(c, 'PRUEBA', W / 2, H * 0.72, W * 0.62, H * 0.2, '#c8201a', CH); c.fillStyle = '#4a4a52'; c.beginPath(); c.arc(W / 2, H / 2, W * 0.07, 0, 7); c.fill(); c.fillStyle = '#e8e8ec'; c.beginPath(); c.arc(W / 2, H / 2, W * 0.035, 0, 7); c.fill(); }) }));
       BX.cd.add(outline(d2, 0.002)); }
-    BX.phone = prop(new THREE.Group()); { BX.phone.add(box(0.06, 0.11, 0.018, '#2a2a30', 0, 0, 0, 0.002)); BX.phoneS = screen(BX.phone, 0.05, 0.075, 0, 0.008, 0.0095, 0, 128, 1); BX.phone.add(box(0.06, 0.03, 0.014, '#3a3a42', 0, -0.07, 0.0, 0.002)); }
+    BX.phone = prop(new THREE.Group()); { BX.phone.add(box(0.066, 0.116, 0.018, '#dfe4ec', 0, 0, 0, 0.003)); BX.phoneS = screen(BX.phone, 0.05, 0.075, 0, 0.008, 0.0095, 0, 128, 1); BX.phone.add(box(0.066, 0.075, 0.014, '#c2c8d4', 0, -0.098, 0.004, 0.003)); }
     BX.sticker = prop(new THREE.Group()); textPlane(BX.sticker, (c, W, H) => { c.fillStyle = '#e8323a'; c.beginPath(); c.roundRect(2, 2, W - 4, H - 4, 14); c.fill(); c.strokeStyle = '#fffaf0'; c.lineWidth = 6; c.beginPath(); c.roundRect(10, 10, W - 20, H - 20, 10); c.stroke(); fitLetter(c, 'VOZ', W / 2, H * 0.33, W * 0.7, H * 0.32, '#fffaf0', CH); fitLetter(c, 'PROVISIONAL', W / 2, H * 0.7, W * 0.84, H * 0.24, '#fffaf0', CH); }, 0.22, 0.13, 0, 0, 0, 0, 256, true);
+    BX.wad = prop(new THREE.Group()); { const wg = new THREE.IcosahedronGeometry(0.075, 1), wp = wg.attributes.position; for (let i = 0; i < wp.count; i++) { const k = 0.82 + 0.36 * hash(Math.round((wp.getX(i) * 31 + wp.getY(i) * 57 + wp.getZ(i) * 83) * 10), 5); wp.setXYZ(i, wp.getX(i) * k, wp.getY(i) * k, wp.getZ(i) * k); } wg.computeVertexNormals(); BX.wad.add(outline(mesh(wg, toonMat('#f03a3a')), 0.007)); for (let i = 0; i < 4; i++) { const st = box(0.05, 0.012, 0.012, '#fffaf0', 0.05 * Math.cos(i * 1.7), 0.045 * Math.sin(i * 2.3), 0.055 * Math.sin(i * 1.7 + 0.6), 0); st.rotation.set(i, i * 2, i * 0.7); BX.wad.add(st); } }
     BX.duster = prop(new THREE.Group()); { BX.duster.add(cylM(0.006, 0.006, 0.16, '#8a5a2a', 0, 0.08, 0, 0.001, 6)); for (let i = 0; i < 7; i++) { const f2 = outline(mesh(new THREE.ConeGeometry(0.025, 0.08, 6), toonMat(['#e8a0c0', '#ffd0e0', '#c87aa0'][i % 3])), 0.002); f2.position.set(0.02 * Math.cos(i), 0.18 + 0.01 * (i % 3), 0.02 * Math.sin(i)); f2.rotation.set(Math.sin(i) * 0.6, 0, Math.cos(i) * 0.6); BX.duster.add(f2); } }
     BX.banana = prop(new THREE.Group()); { const pts = []; for (let i = 0; i <= 12; i++) { const a = -0.7 + i / 12 * 1.4; pts.push(V(Math.sin(a) * 0.12, Math.cos(a) * 0.12 - 0.12, 0)); } const bn = outline(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.022, 8), toonMat('#f6d43a')), 0.002); BX.banana.add(bn); BX.banana.add(ball(0.012, '#5a3a1e', pts[0].x, pts[0].y, 0, 0.001, 6)); }
   }
@@ -786,17 +797,19 @@ export async function build(ctx) {
     if (mode === 'hook' || mode === 'end') {
       // the three run and jump at the lens, shouting; the middle one splats against the glass and slides down
       const a = o.k, SPL = o.splat ?? 0.6, SLD = o.slide ?? 1.9;   // seconds into the action; the splat; the slide
-      const order = [0, 2, 1];
+      const SP2 = o.splat2 ?? 1e9, order = [0, 2, 1];   // the second splat (the short wide one)
       for (const i of order) { const B2 = BOX3[i], d0 = i === 1 ? 0.0 : 0.08, dur = i === 1 ? SPL : 1.0, jp = clamp01((a - d0) / dur), near = i === 1 ? jp * jp : 0.6 * smooth(jp);
         const sc = lerp(0.7, i === 1 ? 2.6 : 1.3, near), hop = Math.abs(Math.sin((a - d0) * (i === 1 ? 5 : 7.5))) * vh * 0.12 * (1 - near * 0.6);
         const x = vx + vw * lerp(B2.x, i === 1 ? 0.5 : B2.x + (i ? 0.1 : -0.1), near), y = gy + vh * 0.25 * near - hop;
-        if (i === 1 && a > SPL) continue;
-        const laugh = i !== 1 && a > SPL + 0.25;
-        henchArt(c, x, y, S * sc, { h: B2.h, w: B2.w, ant: B2.ant, mouth: laugh ? 0.7 + 0.25 * Math.sin(a * 22 + i) : 0.35 + 0.6 * Math.abs(Math.sin((a + i) * 11)), arms: laugh ? 'belly' : i === 1 ? 'up' : 'cheer', look: laugh ? [i ? -0.7 : 0.7, -0.3] : [0, 0.1], lid: laugh ? 0.55 : 0.05, tilt: laugh ? -0.2 : 0, antA: 0.3 * Math.sin(a * 9 + i), sq: laugh ? 0.12 * Math.sin(a * 24 + i) : -0.1 * Math.sin(a * 15 + i), rot: laugh ? (i ? 0.12 : -0.12) * Math.sin(a * 12) : 0 });
+        if ((i === 1 && a > SPL) || (i === 2 && a > SP2)) continue;
+        const run = i === 2 ? clamp01((a - (SP2 - 0.5)) / 0.5) : 0, r2 = run * run, back = i === 0 ? sstep(SP2 + 0.05, SP2 + 0.35, a) : 0;   // its run-up; the third peeks between the two
+        const laugh = i !== 1 && a > SPL + 0.25 && run <= 0;
+        henchArt(c, lerp(lerp(x, vx + vw * 0.66, r2), vx + vw * 0.47, back), y + vh * 0.34 * r2 - vh * 0.2 * Math.sin(PI * run) - back * vh * (0.36 + 0.16 * Math.abs(Math.sin(a * 8))), S * lerp(sc, 2.5, r2), { h: B2.h, w: B2.w, ant: B2.ant, mouth: laugh ? 0.7 + 0.25 * Math.sin(a * 22 + i) : 0.35 + 0.6 * Math.abs(Math.sin((a + i) * 11)), arms: laugh ? (back > 0.5 ? 'cheer' : 'belly') : i === 1 || run > 0 ? 'up' : 'cheer', look: laugh ? [i ? -0.7 : 0.7, -0.3] : [0, 0.1], lid: laugh ? 0.55 : 0.05, tilt: laugh ? -0.2 : 0, antA: 0.3 * Math.sin(a * 9 + i), sq: laugh ? 0.12 * Math.sin(a * 24 + i) : -0.1 * Math.sin(a * 15 + i), rot: laugh ? (i ? 0.12 : -0.12) * Math.sin(a * 12) : 0 });
       }
       if (a > SPL) { // the splat: pressed flat on the glass (big, wide), then sliding down slowly
-        const u = a - SPL, slide = smooth(clamp01((a - SLD) / 2.0)), sq = 0.55 * (1 - 0.3 * smooth(clamp01(u / 0.2)));
-        c.save(); c.globalAlpha = 1; henchArt(c, vx + vw * 0.5, vy + vh * (1.42 + 0.55 * slide), vh * 1.55, { h: 1.15, w: 0.92, ant: 2, sq, mouth: 0.25, mw: 1.25, arms: 'wide', lid: 0.35, look: [0, 0], big: 1.15 }); c.restore();
+        const u = a - SPL, slide = smooth(clamp01((a - SLD) / 2.0)), sq = 0.55 * (1 - 0.3 * smooth(clamp01(u / 0.2))), k2 = sstep(SP2, SP2 + 0.1, a), w2 = a > SP2 ? wob(a - SP2, 6, 0.18) : 0;
+        c.save(); c.globalAlpha = 1; henchArt(c, vx + vw * (0.5 - 0.2 * k2), vy + vh * (1.42 + 0.55 * slide), vh * 1.55, { h: 1.15, w: 0.92, ant: 2, sq: sq + 0.25 * w2, mouth: 0.25 + 0.25 * k2, mw: 1.25, arms: 'wide', lid: lerp(0.35, 0.15, k2), look: [0.8 * k2, 0], big: 1.15, rot: -0.1 * k2 + 0.06 * w2 }); c.restore();
+        if (a > SP2) { const v = a - SP2, s2 = smooth(clamp01((v - 0.45) / 1.6)), q2 = 0.6 * (1 - 0.35 * smooth(clamp01(v / 0.2))); henchArt(c, vx + vw * 0.73, vy + vh * (1.36 + 0.4 * s2), vh * 1.5, { h: 0.86, w: 1.14, ant: 3, sq: q2, mouth: 0.4, mw: 1.2, arms: 'wide', lid: 0.1, look: [0, 0], big: 1.2, rot: 0.1 }); }
         c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 6; c.beginPath(); c.moveTo(vx + vw * 0.2, vy + vh * 0.1); c.lineTo(vx + vw * 0.32, vy + vh * 0.04); c.stroke();
         if (u > 0.4) { c.fillStyle = 'rgba(247,137,31,0.25)'; c.fillRect(vx + vw * 0.38, vy, vw * 0.24, vh * 0.55 * slide); }
       }
@@ -891,45 +904,47 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- hook (0.05 - 3.49): low, from the desk: the monitor big; the three
   // helpers run and jump at the lens shouting; the middle one splats against the glass (0.62) and slides down (1.95); the other two
   // laugh. A slow pull-back. (The director stands at the mic, off frame right; the camera is where his laptop cart is not.)
-  const HK0 = aim(BW(-0.45, 1.61, -1.5), { d: 1.02, az: -0.08, el: -0.2, fov: 50, sx: 0.5, sy: 0.42 }), HK1 = aim(BW(-0.45, 1.56, -1.5), { d: 1.55, az: -0.14, el: -0.2, fov: 50, sx: 0.5, sy: 0.4 });
+  const HK0 = aim(BW(-0.45, 1.61, -1.5), { d: 1.04, az: -0.08, el: -0.2, fov: 50, sx: 0.5, sy: 0.53 }), HK1 = aim(BW(-0.45, 1.58, -1.5), { d: 1.3, az: -0.14, el: -0.2, fov: 50, sx: 0.5, sy: 0.51 }), HK2 = aim(BW(-0.42, 1.6, -1.5), { d: 1.62, az: 0.12, el: -0.16, fov: 50, sx: 0.5, sy: 0.46 });
+  const HSP2 = 2.0;
   shots.hook = { set: 'box', cap: 0.85, dof: 'auto', hand: 0.004, focus: () => monW(0.5, 0.45), get motionBlur() { return NOW > 0.5 && NOW < 0.75 ? 0.014 : 0.008; },
-    cam: cam((c) => mixCam(HK0, HK1, smooth(clamp01((c.t - 0.05) / 3.4)))),
-    act: (c) => { const t = c.t; c.mark('saltan', 0.08); const SP = c.mark('cristal', 0.62); c.mark('resbala', 1.95); boxLife(t, c, {}); c.key(BX.mon.mesh);
-      monAt(t, 'hook', { k: t, splat: SP, slide: 1.95 });
-      if (t > SP) spr('plaf', monW(0.52, 0.32), 0.3 * popK(t, SP, 0.12) * (1 - sstep(SP + 0.45, SP + 0.62, t)), { top: true, rot: -0.12 });
-      if (t > 1.25 && t < 3.4) for (let i = 0; i < 2; i++) spr(i ? 'jaR' : 'ja', monW(i ? 0.86 : 0.14, 0.14 + 0.03 * Math.sin(t * 6 + i)), 0.13 * popK(t, 1.3 + 0.35 * i, 0.15), { top: true });
-      dirAt(t, DIRP[0], DIRP[1], { yaw: -0.3, expr: 'happy', mouth: gib(t, 0.9), pose: 'open', at: monW(0.5, 0.5) });
+    cam: cam((c) => { const t = c.t, C = t < HSP2 ? mixCam(HK0, HK1, smooth(clamp01((t - 0.05) / 1.95))) : mixCam(HK1, HK2, 1 - Math.pow(1 - clamp01((t - HSP2) / 1.5), 3)); const j1 = wob(t - 0.62, 9, 0.12), j2 = wob(t - HSP2, 8, 0.16);
+      C.pos.add(V(0.016 * j2, 0.014 * j1 + 0.02 * j2, 0)); C.look.add(V(0.022 * j2, 0.018 * j1 + 0.03 * j2, 0)); C.roll = 0.025 * j2; return C; }),
+    act: (c) => { const t = c.t; c.mark('saltan', 0.08); const SP = c.mark('cristal', 0.62); c.mark('resbala', 1.3); const S2 = c.mark('cristal2', HSP2); boxLife(t, c, {}); c.key(BX.mon.mesh);
+      monAt(t, 'hook', { k: t, splat: SP, slide: 1.3, splat2: S2 });
+      if (t > SP) spr('plaf', monW(0.61, 0.86), 0.24 * popK(t, SP, 0.12) * (1 - sstep(SP + 0.5, SP + 0.66, t)), { top: true, rot: -0.12 });
+      if (t > S2) spr('plaf', monW(0.6, 1.0), 0.26 * popK(t, S2, 0.12) * (1 - sstep(S2 + 0.5, S2 + 0.66, t)), { top: true, rot: 0.1 });
+      if (t > 2.5 && t < 3.49) for (let i = 0; i < 2; i++) spr(i ? 'jaR' : 'ja', monW(i ? 0.82 : 0.2, -0.07 + 0.03 * Math.sin(t * 6 + i)), 0.13 * popK(t, 2.5 + 0.3 * i, 0.15), { top: true });
+      dirAt(t, 1.35, -0.3, { yaw: -0.6, expr: 'happy', mouth: gib(t, 0.9), pose: 'open', at: monW(0.5, 0.5) });
       maqAt(t, { look: [-0.4, 0], arms: [[0.3, 1.2], [0.3, 1.2]], mouth: 0.4 });
     },
   };
   // ---------------------------------------------------------------- hookb (3.49 - 4.94): handheld, wide: the voice was his: the director at
   // the mic (headphones on) ejects the CD «VOZ DE PRUEBA» from the laptop on the cart (3.52), flicks it backhand at the BASURA bin
   // (3.85): it clangs off the rim (4.15) and drops onto the desk (4.72), spinning flat; the screen helpers cover their mouths
-  const CD_T = 3.85, CD_RIM = 4.15, CD_LAND = 4.72;
-  const CD_RIMP = () => binTop().add(V(0.12, 0.02, 0.06)), CD_END = () => BW(-0.52, BX.DESK.y + 0.006, -1.22);
-  const CD_FROM0 = () => BW(DIRP[0] - 0.42, 1.12, DIRP[1] + 0.42);
-  const cdPath = (t) => { if (t < CD_RIM) { const u = clamp01((t - CD_T) / (CD_RIM - CD_T)), B = CD_RIMP(); const p = CD_FROM0().lerp(B, u); p.y += 0.3 * Math.sin(PI * u); return { p, r: u * 9 }; }
-    const u = clamp01((t - CD_RIM) / (CD_LAND - CD_RIM - 0.08)), A = CD_RIMP(), B = CD_END(); const p = A.clone().lerp(B, u); p.y += 0.34 * Math.sin(PI * u); return { p, r: 9 + u * 7, landed: u >= 1 }; };
-  const HB0 = aim(BW(-0.05, 1.05, -0.85), { d: 4.1, az: 0.4, el: 0.15, fov: 48, sx: 0.5, sy: 0.47 }), HB1 = aim(BW(-0.02, 1.05, -0.85), { d: 3.95, az: 0.32, el: 0.14, fov: 48, sx: 0.5, sy: 0.47 });
-  shots.hookb = { set: 'box', dof: 'auto', hand: 0.012, focus: () => DH(), get motionBlur() { return NOW > CD_T && NOW < CD_LAND ? 0.016 : 0.009; },
-    cam: cam((c) => mixCam(HB0, HB1, smooth(clamp01((c.t - 3.49) / 1.45)))),
-    act: (c) => { const t = c.t; c.mark('cd', 3.52); const RIM = c.mark('papelera', CD_RIM), LD = c.mark('cdmesa', CD_LAND); boxLife(t, c, { walkT: 4.3 }); c.key(BX.mon.mesh, BX.binG);
+  const CD_T = 3.82, CD_RIM = 4.15, CD_LAND = 4.6, CD_S = 2.3;
+  const CD_RIMP = () => binTop().add(V(0.1, 0.13, 0.26)), CD_END = () => binTop().add(V(0.0, 0.05, 0.02));
+  const cdPath = (t, P0) => { if (t < CD_RIM) { const u = clamp01((t - CD_T) / (CD_RIM - CD_T)); const p = P0.clone().lerp(CD_RIMP(), u); p.y += 0.22 * Math.sin(PI * u); p.z += 0.3 * Math.sin(PI * u); return { p, r: -u * 2 * PI }; }
+    const u = clamp01((t - CD_RIM) / (CD_LAND - CD_RIM)); const p = CD_RIMP().lerp(CD_END(), smooth(u) * 0.4 + u * 0.6); p.y += 0.34 * Math.sin(PI * u); p.z += 0.42 * Math.sin(PI * u); return { p, r: -2 * PI * (1 + u), landed: u >= 1 }; };
+  // the CD's label turned to the lens, tumbling r rad about its horizontal axis
+  const cdFace = (C, r, z = 0) => { BX.cd.scale.setScalar(CD_S); BX.cd.lookAt(C.pos); BX.cd.rotateZ(z); BX.cd.rotateX(PI / 2 + r); BX.cd.rotateY(PI / 2); };
+  const HB0 = aim(BW(0.24, 1.32, -0.7), { d: 2.3, az: 0.08, el: 0.06, fov: 48, sx: 0.5, sy: 0.44 }), HB1 = aim(BW(-0.08, 0.92, -0.75), { d: 2.95, az: -0.07, el: 0.2, fov: 48, sx: 0.5, sy: 0.45 });
+  shots.hookb = { set: 'box', cap: 0.87, dof: 'auto', hand: 0.01, focus: () => (NOW < CD_T + 0.1 ? DH() : binTop()), get motionBlur() { return NOW > CD_T && NOW < CD_LAND ? 0.012 : 0.007; },
+    cam: cam((c) => mixCam(HB0, HB1, smooth(clamp01((c.t - 3.76) / 0.42)))),
+    act: (c) => { const t = c.t; c.mark('cd', 3.52); const RIM = c.mark('papelera', CD_RIM), LD = c.mark('cdmesa', CD_LAND); boxLife(t, c, { walkT: 4.3 }); c.key(BX.binG); BX.micStand.position.x = -1.3; BX.chair.position.x = BX.CHR.x - 0.42;
       monAt(t, 'cover', { k: sstep(CD_T, CD_T + 0.12, t) });
-      // the director: half turned to the cart (ejects, takes the CD), the backhand flick across his body, then back to the mic
-      const turn = sstep(3.49, 3.56, t) * (1 - sstep(CD_T - 0.05, CD_T + 0.15, t));
-      const look = t < CD_T ? lapW(0.5, 0.9) : t < RIM - 0.02 ? 'cam' : t < RIM + 0.35 ? BW(-0.55, 1.25, 0.05) : 'cam';
-      dirAt(t, DIRP[0], DIRP[1], { yaw: lerp(-0.15, 0.55, turn) - 0.25 * sstep(CD_T, CD_T + 0.2, t) * (1 - sstep(LD, LD + 0.2, t)), expr: [[3.49, 'smirk'], [RIM, 'shock'], [LD + 0.02, 'happy']], at: look, mouth: t < 3.6 ? gib(t, 0.6) : t > RIM && t < RIM + 0.25 ? 0.6 : 0, react: [[RIM, 'take', { k: 0.6 }]], lean: [[3.49, 0], [3.6, 0.12], [CD_T, 0.05], [CD_T + 0.2, 0]] });
-      // the left hand: eject (3.52), take the CD out, hold it up (a glance), the flick across to the right
-      const L = 1, eject = cartW(0.25, BX.CART.y + 0.03, 0.0), hold = front(dir, 0.42, -0.32, -0.45), wind = front(dir, 0.35, 0.05, -0.55), rel = front(dir, 0.55, 0.45, -0.45);
-      const T0 = t < 3.62 ? eject : t < 3.74 ? eject.clone().lerp(hold, sstep(3.62, 3.74, t)) : t < CD_T - 0.04 ? hold.clone().lerp(wind, sstep(3.74, CD_T - 0.04, t)) : wind.clone().lerp(rel, sstep(CD_T - 0.04, CD_T + 0.08, t));
-      blendReach(dir, L, T0, sstep(3.49, 3.53, t) * (1 - sstep(CD_T + 0.12, CD_T + 0.4, t)), { pole: [1, -0.6, -0.2] });
-      BX.tray.position.x = 0.2 + 0.1 * sstep(3.52, 3.56, t) * (1 - sstep(3.66, 3.75, t));
-      if (t < CD_T) { if (t >= 3.56) { inHand(dir, L, BX.cd, { rot: [PI / 2, 0, 0] }); } else { BX.cd.visible = true; BX.cd.position.copy(cartW(0.32, BX.CART.y + 0.02, 0.02)); } }
-      else { const P2 = cdPath(t); BX.cd.visible = true; BX.cd.position.copy(handOf(dir, L).lerp(P2.p, sstep(CD_T, CD_T + 0.1, t)));
-        if (P2.landed) { const a = t - (CD_LAND - 0.08); BX.cd.rotation.set(0.12 * Math.exp(-a * 3) * Math.sin(a * 30), a * 8 * Math.exp(-a), 0.12 * Math.exp(-a * 3) * Math.cos(a * 30)); } else BX.cd.rotation.set(0.5 + P2.r * 0.15, P2.r, 0.2); }
-      if (t > 3.52 && t < 3.75) spr('clic', cartW(0.3, BX.CART.y + 0.12, 0.0), 0.12 * popK(t, 3.52, 0.1), { top: true });
-      if (t > RIM) spr('clonk', CD_RIMP().add(V(0.05, 0.3, 0.1)), 0.3 * popK(t, RIM, 0.12) * (1 - sstep(RIM + 0.4, RIM + 0.55, t)), { top: true, rot: 0.15 });
-      c.sway(BX.binG, 0.06 * wob(t - RIM, 4, 0.25), 1, 'z');
+      // the director shows the CD «VOZ DE PRUEBA» to the lens, a glance at the bin, the backhand flick across his body, a wince at the clang
+      const C = shots.hookb.cam(c);
+      const look = t < CD_T - 0.06 ? 'cam' : t < LD + 0.02 ? binTop().add(V(0, 0.15, 0)) : 'cam';
+      dirAt(t, DIRP[0], DIRP[1], { yaw: lerp(0.12, -0.22, sstep(CD_T - 0.04, CD_T + 0.18, t)) + 0.15 * sstep(LD, LD + 0.2, t), expr: [[3.49, 'smirk'], [RIM, 'shock'], [LD, 'happy']], at: look, mouth: t < 3.6 ? gib(t, 0.6) : 0, react: [[RIM, 'take', { k: 0.3 }]], lean: [[3.49, 0], [CD_T, 0.02], [CD_T + 0.15, 0.1], [LD, 0.02]] });
+      const L = 1, eject = front(dir, 0.4, -0.42, -0.62), hold = front(dir, 0.46, -0.2, -0.52), wind = front(dir, 0.36, -0.36, -0.42), rel = front(dir, 0.52, 0.34, -0.5);
+      const T0 = t < 3.6 ? eject.clone().lerp(hold, sstep(3.44, 3.57, t)) : t < CD_T - 0.02 ? hold.clone().lerp(wind, sstep(3.74, CD_T - 0.02, t)) : wind.clone().lerp(rel, sstep(CD_T - 0.02, CD_T + 0.09, t));
+      blendReach(dir, L, T0, 1 - sstep(CD_T + 0.12, CD_T + 0.34, t), { pole: [1, -0.6, -0.2] });
+      BX.cd.visible = true; const hp = handOf(dir, L), up = hp.clone().add(V(0.0, 0.1, 0.0)).add(C.pos.clone().sub(hp).normalize().multiplyScalar(0.09));
+      if (t < CD_T) { BX.cd.position.copy(up); cdFace(C, 0, 0.12 * Math.sin((t - 3.49) * 9)); }
+      else { const P2 = cdPath(t, up); BX.cd.position.copy(P2.p); cdFace(C, P2.r, P2.landed ? 0.14 + 0.16 * wob(t - LD, 6, 0.12) : 0.14 * clamp01((t - RIM) / 0.4)); }
+      if (t > RIM) spr('clonk', binTop().add(V(0.38, 0.02, 0.35)), 0.36 * popK(t, RIM, 0.12) * (1 - sstep(RIM + 0.42, RIM + 0.56, t)), { top: true, rot: 0.15 });
+      BX.binG.rotation.z = 0.07 * wob(t - RIM, 5, 0.22) + 0.04 * wob(t - LD, 6, 0.15);
+      if (t > LD) puff(t, binTop(), LD, { n: 6, r: 0.16, s: 0.14, dur: 0.4, op: 0.5 });
       maqAt(t, { look: t > CD_T ? [-0.6, -0.1] : [0.3, -0.2], lid: 0.1, arms: t > RIM ? [[0.6, 1.9], [0.6, 1.9]] : [[0, 0.3], [0, 0.3]], mouth: t > RIM && t < LD + 0.4 ? 0.5 : 0, big: t > RIM ? 1.12 : 1 });
     },
   };
@@ -946,13 +961,13 @@ export async function build(ctx) {
       BX.knob.rotation.y = 6 * sstep(PIE - 0.1, PIE + 0.25, t); BX.mic.position.y = BX.MIC.y - 0.05 * pulse(t, PIE, 5.45, 0.08) + 0.04 * sstep(5.3, 5.7, t); BX.pop.position.y = BX.MIC.y + 0.05 + 0.04 * sstep(5.3, 5.7, t);
       BX.mic.rotation.x = 0.25 * sstep(MIC - 0.05, MIC + 0.15, t);
       const R = -1, kKnob = sstep(4.98, 5.1, t) * (1 - sstep(5.55, 5.75, t)), kMic = sstep(5.95, 6.15, t);
-      dirAt(t, DIRP[0], DIRP[1], { yaw: -0.12, expr: [[4.94, 'happy'], [5.55, 'neutral'], [6.6, 'smirk']], at: t < 5.55 ? knob : t < 6.1 ? micB : 'cam', lean: [[4.94, 0], [5.05, 0.16], [5.5, 0.16], [5.7, 0]], headPitch: [[4.94, 0], [5.05, 0.2], [5.5, 0.2], [5.7, -0.06], [6.0, 0]], mouth: t > 6.45 && t < 6.9 ? 0.25 : 0 });
+      dirAt(t, DIRP[0], DIRP[1], { yaw: -0.12, expr: [[4.94, 'happy'], [5.55, 'neutral'], [6.6, 'smirk']], at: t < 5.72 ? 'cam' : t < 6.1 ? micB : 'cam', lean: [[4.94, 0], [5.05, 0.05], [5.5, 0.05], [5.7, 0]], headPitch: [[4.94, 0], [5.05, 0.03], [5.5, 0.03], [5.75, 0.06], [6.05, 0]], mouth: t > 6.45 && t < 6.9 ? 0.25 : 0 });
       blendReach(dir, R, knob.clone().add(V(0.03, 0.0, 0.04)), kKnob, { pole: [-1, -0.5, 0] });
       if (kMic > 0) blendReach(dir, R, micB.clone().add(V(0.0, -0.02, 0.0)), kMic, { pole: [-1, -0.6, 0.2] });
       // the left index taps the grille twice (6.3, 6.5)
       const tap = Math.max(pulse(t, 6.28, 6.4, 0.05), pulse(t, 6.46, 6.58, 0.05)), kTap = sstep(6.15, 6.25, t) * (1 - sstep(6.7, 6.85, t));
       if (kTap > 0) { pointAt(dir, 1, micB.clone().add(V(0, 0.1, 0.04 - 0.05 * tap)), kTap, { ext: 0.55 + 0.05 * tap }); }
-      if (t > 6.28 && t < 6.7) spr('tick', micB.clone().add(V(0.12, 0.22, 0.05)), 0.1 * popK(t, 6.28, 0.1), { top: true });
+      if (t > 6.28 && t < 6.7) spr('tick', micB.clone().add(V(-0.2, 0.2, 0.05)), 0.2 * popK(t, 6.28, 0.1) * (1 - sstep(6.62, 6.7, t)), { top: true });
       // the maquette copies him: grabs its own aerial, taps it, a serious face
       const mk2 = sstep(5.1, 5.35, t);
       maqAt(t, { look: [-0.5, -0.1], lid: 0.2 + 0.3 * sstep(5.55, 5.8, t), tilt: -0.25 * sstep(5.55, 5.8, t), arms: [[lerp(0, 2.6, mk2), lerp(0.3, 0.2, mk2)], [0.2 + 2.2 * Math.max(pulse(t, 6.33, 6.45, 0.04), pulse(t, 6.51, 6.63, 0.04)) * sstep(6.2, 6.3, t), 0.3]], ant: 0.3 * wob(t - 6.33, 5, 0.3) + 0.3 * wob(t - 6.51, 5, 0.3), squash: -0.08 * mk2 });
@@ -969,7 +984,7 @@ export async function build(ctx) {
       const f = faceAt(t), m = t > 7.08 && t < 9.9 ? gib(t, 1) : 0;
       monAt(t, 'gibber', { m: t > 7.08 ? m : 0, face: f });
       BX.mic.rotation.x = 0.25; BX.mic.position.y = BX.MIC.y + 0.04; BX.pop.position.y = BX.MIC.y + 0.09;
-      const EX = ['smirk', 'happy', 'shock', 'angry', 'dizzy'];
+      const EX = ['smirk', 'happy', 'shock', 'angry', 'dizzy']; BX.micStand.position.x = BX.MIC.x - 0.14;
       dirAt(t, DIRP[0], DIRP[1], { yaw: -0.18, expr: [[6.94, 'smirk'], [7.1, 'happy'], [7.72, 'shock'], [8.45, 'angry'], [8.95, 'dizzy'], [9.34, 'smirk']], mouth: m, at: 'cam',
         pose: [[6.94, 'idle'], [7.1, 'open'], [7.72, 'flail'], [8.45, 'armsUp'], [8.95, 'shrug'], [9.34, 'point']],
         headRoll: [[6.94, 0], [7.1, 0.22], [7.72, -0.18], [8.45, 0.05], [8.95, 0.25], [9.34, 0]], headPitch: [[6.94, 0], [7.72, -0.15], [8.45, 0.12], [8.95, 0], [9.34, 0.05]],
@@ -1048,7 +1063,7 @@ export async function build(ctx) {
   shots.wait = { set: 'box', dof: 'auto', hand: 0.005, focus: () => DH(),
     cam: cam((c) => mixCam(WT0, WT1, smooth(clamp01((c.t - 15.56) / 1.58)))),
     act: (c) => { const t = c.t, SI = c.mark('silla', 16.05); boxLife(t, c, { walkT: 16.3 }); c.key(BX.tent, BX.mon.mesh);
-      monAt(t, 'peek', { k: sstep(15.7, 16.1, t) });
+      monAt(t, 'peek', { k: sstep(15.7, 16.1, t) }); BX.micStand.position.x = -1.3;
       BX.mic.rotation.x = 0.25; BX.mic.position.y = BX.MIC.y + 0.04; BX.pop.position.y = BX.MIC.y + 0.09;
       const seat = chairW(-0.08, 0.5, 0.05), turn = sstep(15.75, 15.95, t);
       dirAt(t, DIRP[0], DIRP[1], { yaw: lerp(0, -1.05, turn), expr: [[15.56, 'neutral'], [16.3, 'happy']], at: t < 16.4 ? seat : 'cam', lean: [[15.56, 0], [15.9, 0.25], [16.15, 0.25], [16.35, 0]], pose: [[15.56, 'idle'], [16.25, 'present']] });
@@ -1110,6 +1125,7 @@ export async function build(ctx) {
     AT.fanHead.rotation.y = -PI / 2 - 0.3;
     // the pallet for the giant orc, the sheet (a draped bell), the giant clay orc
     AT.ORC = { x: -1.3, z: -1.45 };
+    AT.orcL = new THREE.PointLight('#fff2dc', 0, 7, 1.2); AT.orcL.position.set(AT.ORC.x + 0.9, 2.7, AT.ORC.z + 2.5); g.add(AT.orcL);
     g.add(box(1.4, 0.12, 1.1, '#9a7448', AT.ORC.x, 0.06, AT.ORC.z, 0.006));
     AT.orc = mkOrc({ th: 0.018 }); prop(AT.orc.g, 1.15);
     { const pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14, y = u * 2.55; const r = u < 0.15 ? 0.85 - u * 0.4 : u < 0.72 ? 0.8 - (u - 0.15) * 0.25 + 0.03 * Math.sin(u * 40) : 0.66 * Math.cos((u - 0.72) / 0.28 * PI / 2) + 0.05; pts.push(new THREE.Vector2(Math.max(0.01, r), y)); }
@@ -1120,8 +1136,8 @@ export async function build(ctx) {
     AT.TBL = { x0: 0.2, x1: 3.2, z: 1.3, y: 0.88 };
     g.add(box(3.1, 0.06, 0.8, '#c8a878', 1.7, AT.TBL.y - 0.03, AT.TBL.z, 0.008));
     for (const x of [0.3, 3.1]) for (const s of [-1, 1]) g.add(box(0.06, AT.TBL.y - 0.06, 0.06, '#7a5a3a', x, (AT.TBL.y - 0.06) / 2, AT.TBL.z + s * 0.33, 0.004));
-    AT.mini = [mkOrc({ th: 0.006, col: '#6f7d6e' }), mkOrc({ th: 0.005, col: '#7a8a6a' })]; for (const m of AT.mini) prop(m.g);
-    AT.mid = mkHench({ ant: 2, th: 0.006, mat: toonMat('#8a9a6a'), base: true }); prop(AT.mid.g); AT.mid.i = 2;
+    AT.mini = [mkOrc({ th: 0.006 }), mkOrc({ th: 0.005, col: '#a8b886', col2: '#8ea070' })]; for (const m of AT.mini) prop(m.g);
+    AT.mid = mkHench({ ant: 2, th: 0.006, mat: toonMat('#b0b070'), base: true }); prop(AT.mid.g); AT.mid.i = 2;
     AT.pale = mkHench({ ant: 3, th: 0.005, mat: toonMat('#e8b070'), base: true }); prop(AT.pale.g); AT.pale.i = 4;
     AT.last = mkHench({ ant: 1, th: 0.004, base: true }); prop(AT.last.g); AT.last.i = 0;
     for (let i = 0; i < 5; i++) g.add(box(0.12, 0.05, 0.08, ['#6f7d6e', '#f7891f', '#c4a57a', '#7a1e2e', '#f7891f'][i], 0.5 + i * 0.6, AT.TBL.y + 0.025, AT.TBL.z + 0.28, 0.003));
@@ -1137,7 +1153,7 @@ export async function build(ctx) {
     // the workbench against the back wall with the monitor (the villain's test animation), shelves with clay boxes and tool boxes
     AT.WB = { x: 1.2, z: -2.55, y: 0.8 };
     g.add(box(1.8, 0.06, 0.7, '#a8845a', AT.WB.x, AT.WB.y - 0.03, AT.WB.z, 0.008)); for (const s of [-1, 1]) g.add(box(0.06, AT.WB.y - 0.06, 0.6, '#6a4a30', AT.WB.x + s * 0.85, (AT.WB.y - 0.06) / 2, AT.WB.z, 0.004));
-    AT.AV = { x: 0.55, z: -1.55 }; const av = new THREE.Group(); av.position.set(AT.AV.x, 0, AT.AV.z); av.rotation.y = 0.9; g.add(av);
+    AT.AV = { x: 0.55, z: -1.55 }; const av = new THREE.Group(); AT.avG = av; av.position.set(AT.AV.x, 0, AT.AV.z); av.rotation.y = 0.9; g.add(av);
     for (const y of [0.16, 0.6]) av.add(box(0.62, 0.04, 0.46, '#3a3a40', 0, y, 0, 0.005)); for (const sx2 of [-1, 1]) for (const sz of [-1, 1]) { av.add(box(0.03, 0.6, 0.03, '#8a8a90', sx2 * 0.29, 0.33, sz * 0.21, 0.003)); av.add(ball(0.03, '#1a1a1a', sx2 * 0.29, 0.03, sz * 0.21, 0.002, 8)); }
     av.add(box(0.4, 0.09, 0.3, '#222228', 0, 0.225, 0, 0.004)); av.add(box(0.06, 0.012, 0.005, '#ff4030', 0.12, 0.23, 0.152, 0));
     const amg = new THREE.Group(); amg.position.set(0, 1.32, 0); av.add(amg); AT.monG = amg;
@@ -1153,14 +1169,14 @@ export async function build(ctx) {
   }
   const ATT = () => AW(AT.TT.x, AT.TT.y + 0.02, AT.TT.z);
   // the drawn test animation on the workshop monitor: the villain walks, his helpers trip all round him
-  const atMonAt = (t) => AT.mon.d.draw(`${Math.floor(t * 12)}`, (c, W, H) => { const [vx, vy, vw, vh] = appFrame(c, W, H, { t, title: 'villano_prueba_anim_v07', sky: '#c8b0e8', sky2: '#e8dcf4', floor: '#9a8a7a', floor2: '#7a6a5a', rec: false });
+  const atMonAt = (t, big) => AT.mon.d.draw(`${Math.floor(t * 12)}|${big ? 1 : 0}`, (c, W, H) => { const [vx, vy, vw, vh] = appFrame(c, W, H, { t, title: 'villano_prueba_anim_v07', sky: '#c8b0e8', sky2: '#e8dcf4', floor: '#9a8a7a', floor2: '#7a6a5a', rec: false });
     c.save(); c.beginPath(); c.rect(vx, vy, vw, vh); c.clip(); const gy = vy + vh * 0.92, walk = (t * 0.12) % 1;
-    const vxp = vx + vw * (0.2 + 0.5 * walk); villainArt(c, vxp, gy, vh * 0.72, { mood: 'patient', arms: 'hips', rot: 0.03 * Math.sin(t * 8) });
-    for (let i = 0; i < 4; i++) { const ph = t * 5 + i * 1.7, fall = (i === 1 && Math.sin(t * 2) > 0.6); henchArt(c, vxp + (i - 1.5) * vh * 0.22 + 10 * Math.sin(ph), gy - (i === 2 ? vh * 0.42 : 0) - Math.abs(Math.sin(ph)) * vh * 0.05, vh * 0.3, { ant: 1 + (i % 3), arms: fall ? 'up' : ['grab', 'cheer', 'head', 'wave'][i], mouth: 0.3 + 0.3 * Math.abs(Math.sin(ph * 2)), rot: fall ? 1.4 : 0.15 * Math.sin(ph), step: ph, lid: 0.1 }); }
+    const vxp = big ? vx + vw * (0.5 + 0.05 * Math.sin(t * 1.6)) : vx + vw * (0.2 + 0.5 * walk), K1 = big ? 1.32 : 1; villainArt(c, vxp, gy + (big ? vh * 0.05 : 0), vh * 0.72 * (big ? 1.22 : 1), { mood: 'patient', arms: 'hips', rot: 0.03 * Math.sin(t * 8) });
+    for (let i = 0; i < 4; i++) { const ph = t * 5 + i * 1.7, fall = (i === 1 && Math.sin(t * 2) > 0.6); henchArt(c, vxp + (i - 1.5) * vh * 0.22 * (big ? 1.9 : 1) + 10 * Math.sin(ph), gy + (big ? vh * 0.05 : 0) - (i === 2 ? vh * 0.42 * (big ? 0 : 1) : 0) - Math.abs(Math.sin(ph)) * vh * 0.05, vh * 0.3 * K1, { ant: 1 + (i % 3), arms: fall ? 'up' : ['grab', 'cheer', 'head', 'wave'][i], mouth: 0.3 + 0.3 * Math.abs(Math.sin(ph * 2)), rot: fall ? 1.4 : 0.15 * Math.sin(ph), step: ph, lid: 0.1 }); }
     c.restore(); });
   const atelLife = (t, c, o = {}) => { c.spin(AT.blades, 22); AT.fanHead.rotation.y = -PI / 2 - 0.3 + 0.5 * Math.sin(t * 0.9);
     for (const S of AT.sheets) { const wind = 0.5 + 0.5 * Math.sin(t * 0.9 + S.x * 0.6); c.sway(S.g, (0.08 + 0.12 * wind) * (S.x > -1.6 ? 1 : 0.6), 1.3 + 0.2 * hash(S.i, 1), 'x'); c.sway(S.g, 0.04, 0.9, 'z'); }
-    AT.drawSheets(o.march ?? 0, !!o.army); atMonAt(t); };
+    AT.drawSheets(o.march ?? 0, !!o.army); atMonAt(t, !!o.big); };
   const OSC = 1.15;   // the giant orc's scale
   const orcAt = (t, p = {}) => { place(AT.orc.g, AW(AT.ORC.x, 0.12, AT.ORC.z), p.yaw ?? 0.25); AT.orc.pose({ ...p, nod: (p.nod || 0) + 0.02 * Math.sin(t * 1.3) }); return AT.orc; };
   const orcHead = () => { AT.orc.g.updateMatrixWorld(true); return AT.orc.head.getWorldPosition(V()); };
@@ -1187,20 +1203,19 @@ export async function build(ctx) {
   });
   // ---------------------------------------------------------------- orcs! (17.14 - 18.72): wide, a crane rising: the sculptor yanks the
   // sheet (17.16): under it, a giant clay orc, taller than him (17.65, a cloud of dust); at its feet, the tiny orange helper looks up
-  const OR0 = aim(AW(-0.9, 1.3, -1.3), { d: 5.4, az: 0.2, el: -0.04, fov: 50, sx: 0.5, sy: 0.6 }), OR1 = aim(AW(-0.9, 1.5, -1.3), { d: 5.6, az: 0.1, el: 0.12, fov: 50, sx: 0.5, sy: 0.62 });
+  const OR0 = aim(AW(-0.92, 1.3, -1.3), { d: 5.6, az: 0.12, el: -0.04, fov: 52, sx: 0.5, sy: 0.6 }), OR1 = aim(AW(-0.95, 1.5, -1.3), { d: 5.8, az: 0.02, el: 0.12, fov: 52, sx: 0.5, sy: 0.62 });
   shots.orcs = { set: 'atel', dof: 'auto', hand: 0.005, focus: () => AW(AT.ORC.x, 1.4, AT.ORC.z),
     cam: cam((c) => mixCam(OR0, OR1, smooth(clamp01((c.t - 17.14) / 1.58)))),
-    act: (c) => { const t = c.t, SB = c.mark('sabana', 17.16), OC = c.mark('orco', 17.65); c.mark('sello_orcs', 17.94); atelLife(t, c); c.key(AT.orc.g, HN[0].g);
+    act: (c) => { const t = c.t, SB = c.mark('sabana', 17.16), OC = c.mark('orco', 17.65); c.mark('sello_orcs', 17.94); atelLife(t, c); c.key(AT.orc.g, HN[0].g); AT.orcL.intensity = 2.2;
       const pull = sstep(SB, SB + 0.42, t), fly = clamp01((t - SB) / 0.45);
       orcAt(t, { flex: 0.05, nod: -0.05 * wob(t - OC, 3, 0.3), lean: 0.03 * wob(t - OC, 3, 0.3) });
       if (t < SB + 0.48) { const S = AT.sheet; S.visible = true; S.position.copy(AW(AT.ORC.x + 1.6 * fly * fly, 0.12 + 1.2 * Math.sin(PI * fly * 0.8) * fly, AT.ORC.z + 0.4 * fly)); S.rotation.set(0, 0.3, -1.3 * fly); S.scale.set(1 - 0.4 * fly, 1 - 0.5 * fly, 1 - 0.2 * fly); }
       else place(AT.heap, AW(AT.ORC.x + 1.55, 0, AT.ORC.z + 0.55), 0.4, { s: 0.9 });
       if (t > OC - 0.1) puff(t, AW(AT.ORC.x, 0.25, AT.ORC.z + 0.3), OC - 0.1, { n: 14, r: 0.9, s: 0.9, dur: 1.0, op: 0.5, up: 0.4 });
       // the sculptor pulls with both hands and stumbles back; two colleagues watch, impressed
-      const sx = -0.55 + 0.25 * pull;
+      const sx = -0.32 + 0.22 * pull;
       guy(an1, t, 'atel', sx, -0.6, { yaw: -1.2, expr: [[17.14, 'happy'], [17.5, 'shock'], [17.9, 'happy']], at: [[17.14, AW(AT.ORC.x, 1.4, AT.ORC.z)], [17.6, orcHead()]], lean: [[17.14, 0.15], [SB + 0.2, -0.25], [17.9, -0.05]], react: [[OC, 'take', { k: 0.5 }]] });
       if (t < SB + 0.45) { const hp = AT.sheet.visible ? AW(AT.ORC.x + 0.5 + 1.2 * fly, 1.3 + 0.5 * fly, AT.ORC.z + 0.2) : null; if (hp) for (const s of [-1, 1]) blendReach(an1, s, hp.clone().add(V(0, 0, s * 0.08)), 1 - sstep(SB + 0.3, SB + 0.45, t), { pole: [s, -0.5, 0] }); }
-      guy(an2, t, 'atel', -2.5, -0.7, { yaw: 0.9, expr: [[17.14, 'neutral'], [OC, 'shock']], at: orcHead(), react: [[OC + 0.05, 'take', { k: 0.8 }]] });
       guy(an3, t, 'atel', 1.05, -0.35, { yaw: -1.3, expr: [[17.14, 'neutral'], [OC + 0.1, 'happy']], at: orcHead(), react: [[OC + 0.15, 'clap', { k: 0.7 }]] });
       // the tiny helper at the orc's feet: looks up, gulps
       hench(HN[0], AW(AT.ORC.x + 0.45, 0.12, AT.ORC.z + 0.5), 0.5, 0.24, henchLife(t, 0, { look: [0, -1], lid: 0, big: 1 + 0.2 * sstep(OC, OC + 0.2, t), arms: t > OC ? [[0.3, 2.3], [0.3, 2.3]] : [[0, 0.3], [0, 0.3]], mouth: t > OC && t < OC + 0.5 ? 0.6 : 0, lean: -0.3, squash: -0.1 * pulse(t, OC, OC + 0.3, 0.08) }));
@@ -1211,29 +1226,32 @@ export async function build(ctx) {
   // charcoal sketches of an orc army with maces; the sheets sway in the fan's breeze; the sculptors below point and argue; on
   // «ejército» (20.0) the drawn army marches (four steps)
   const MARCH = [20.0, 20.18, 20.36, 20.54];
-  const O20 = aim(AW(-1.75, 2.4, -2.9), { d: 4.4, az: -0.06, el: -0.36, fov: 44, sx: 0.5, sy: 0.42 }), O21 = aim(AW(-1.4, 2.4, -2.9), { d: 4.4, az: 0.06, el: -0.36, fov: 44, sx: 0.5, sy: 0.42 });
-  shots.orcs2 = { set: 'atel', dof: 'auto', hand: 0.005, focus: () => AW(-1.6, 2.0, -2.85),
+  const O20 = aim(AW(-1.72, 2.24, -2.9), { d: 4.15, az: -0.1, el: 0.0, fov: 44, sx: 0.5, sy: 0.5 }), O21 = aim(AW(-1.5, 2.24, -2.9), { d: 3.95, az: 0.1, el: -0.03, fov: 44, sx: 0.5, sy: 0.5 });
+  shots.orcs2 = { set: 'atel', cap: 0.2, dof: 'auto', hand: 0.005, focus: () => AW(-1.6, 2.0, -2.85),
     cam: cam((c) => mixCam(O20, O21, smooth(clamp01((c.t - 18.72) / 2.36)))),
     act: (c) => { const t = c.t; c.mark('bocetos', 18.75); c.mark('marcha', 20.0); let mk2 = 0; for (const m of MARCH) if (t >= m) mk2++;
-      atelLife(t, c, { army: t > 19.9, march: mk2 + clamp01((t - 20.54) * 2) * 0 }); c.key(...AT.sheets.slice(0, 6).map((s) => s.mesh));
-      if (t > 19.98 && t < 20.8) for (let i = 0; i < 4; i++) if (t > MARCH[i] && t < MARCH[i] + 0.25) spr('star', AW(-2.6 + i * 0.6, 2.95, -2.75), 0.12 * popK(t, MARCH[i], 0.08) * (1 - sstep(MARCH[i] + 0.15, MARCH[i] + 0.25, t)), { top: true });
-      guy(an1, t, 'atel', -1.95, -2.55, { yaw: 0.75, pose: [[18.72, 'point'], [19.6, 'talk'], [20.3, 'point']], expr: [[18.72, 'happy'], [20.0, 'smirk']], at: [[18.72, AW(-1.6, 2.5, -2.9)], [19.3, an2], [20.0, AW(-1.7, 2.5, -2.9)]], mouth: 'babble' });
-      guy(an2, t, 'atel', -1.2, -2.5, { yaw: -0.75, pose: [[18.72, 'shrug'], [19.5, 'facepalm'], [20.2, 'talk']], expr: [[18.72, 'angry'], [19.5, 'bored'], [20.2, 'shock']], at: [[18.72, an1], [19.9, AW(-2.4, 2.3, -2.9)]], mouth: 'babble', react: [[20.0, 'take', { k: 0.6 }]] });
-      guy(an3, t, 'atel', 0.2, -2.0, { yaw: -1.6, pose: [[18.72, 'think'], [20.0, 'cheer']], expr: [[18.72, 'neutral'], [20.0, 'happy']], at: AW(-0.6, 2.3, -2.9) });
+      atelLife(t, c, { army: t > 19.9, march: mk2 + clamp01((t - 20.54) * 2) * 0 }); AT.orcL.intensity = 1.6; AT.orcL.position.set(-1.0, 2.6, -0.4); for (const S of AT.sheets) S.g.scale.set(1.28, 1.1, 1);
+      if (t > 19.98 && t < 20.8) for (let i = 0; i < 4; i++) if (t > MARCH[i] && t < MARCH[i] + 0.25) spr('star', AW(-2.6 + i * 0.6, 3.0, -2.75), 0.12 * popK(t, MARCH[i], 0.08) * (1 - sstep(MARCH[i] + 0.15, MARCH[i] + 0.25, t)), { top: true });
+      // the two animators, low at the sides, three quarters to us: one points at the drawings, the other can't believe it
+      guy(an1, t, 'atel', -2.08, -2.42, { yaw: 0.55, size: 0.9, y: -0.12, pose: [[18.72, 'point'], [19.6, 'talk'], [20.3, 'point']], expr: [[18.72, 'happy'], [20.0, 'smirk']], at: [[18.72, AW(-1.2, 2.3, -1.6)], [19.4, 'cam'], [20.0, AW(-1.2, 2.3, -1.6)]], mouth: 0.25 });
+      guy(an2, t, 'atel', -1.12, -2.42, { yaw: -0.55, size: 0.9, y: -0.12, pose: [[18.72, 'shrug'], [19.5, 'facepalm'], [20.2, 'talk']], expr: [[18.72, 'neutral'], [19.5, 'bored'], [20.0, 'shock']], at: [[18.72, an1], [19.9, AW(-1.9, 2.4, -1.6)]], mouth: 0, react: [[20.0, 'take', { k: 0.8 }]] });
     },
   };
   // ---------------------------------------------------------------- orcs3 (21.08 - 22.65): close-up, low angle, slight drift: the clay orc
   // comes alive for a moment: flexes its biceps (21.15)... opens its mouth to roar (22.36) and out comes a tiny squeak; it looks
   // at its own mouth, baffled
-  const O30 = () => aim(orcHead().add(V(0, 0.1, 0)), { d: 3.5, az: 0.34, el: -0.26, fov: 46, sx: 0.5, sy: 0.42 }), O31 = () => aim(orcHead().add(V(0, 0.1, 0)), { d: 3.3, az: 0.2, el: -0.24, fov: 46, sx: 0.5, sy: 0.42 });
-  shots.orcs3 = { set: 'atel', dof: 'auto', hand: 0.004, focus: () => orcHead(),
-    cam: cam((c) => { orcAt(c.t, {}); return mixCam(O30(), O31(), smooth(clamp01((c.t - 21.08) / 1.57))); }),
-    act: (c) => { const t = c.t, BI = c.mark('biceps', 21.15), RU = c.mark('rugido', 22.36); atelLife(t, c); c.key(AT.orc.g);
-      const fl = sstep(BI - 0.05, BI + 0.3, t) - 0.15 * Math.sin(t * 8) * sstep(BI + 0.3, BI + 0.4, t) * (1 - sstep(22.0, 22.2, t)), ro = pulse(t, RU - 0.1, RU + 0.35, 0.06);
-      orcAt(t, { flex: fl * (1 - 0.7 * sstep(RU + 0.15, RU + 0.3, t)), roar: ro, lean: -0.08 * sstep(22.0, RU, t), nod: 0.35 * sstep(RU + 0.15, RU + 0.3, t), twist: 0.1 * Math.sin(t * 3) * fl });
-      if (t > BI + 0.1 && t < BI + 0.6) { AT.orc.g.updateMatrixWorld(true); for (const a of AT.orc.arms) sparkle(t, a.E.localToWorld(V(0, -0.1, 0)), BI + 0.1, { n: 6, r: 0.25, s: 0.12, dur: 0.5 }); }
-      if (t > RU) spr('note', orcHead().add(V(0.25, 0.1 + (t - RU) * 0.4, 0.2)), 0.14 * popK(t, RU, 0.1) * (1 - sstep(RU + 0.25, RU + 0.3, t)), { top: true, rot: 0.2 });
-      if (t > RU + 0.12) spr('q', orcHead().add(V(-0.25, 0.4, 0.1)), 0.16 * popK(t, RU + 0.12, 0.12), { top: true });
+  const O30 = aim(AW(AT.ORC.x, 1.62, AT.ORC.z), { d: 5.3, az: 0.2, el: -0.2, fov: 52, sx: 0.5, sy: 0.53 }), O31 = aim(AW(AT.ORC.x, 1.75, AT.ORC.z), { d: 5.0, az: -0.12, el: -0.22, fov: 53, sx: 0.5, sy: 0.55 });
+  shots.orcs3 = { set: 'atel', cap: 0.17, dof: 'auto', hand: 0.005, focus: () => AW(AT.ORC.x, 2.1, AT.ORC.z + 0.3),
+    cam: cam((c) => { const t = c.t, C = mixCam(O30, O31, smooth(clamp01((t - 21.08) / 1.45))), j = wob(t - 21.2, 8, 0.1) + wob(t - 21.76, 8, 0.12); C.pos.y += 0.02 * j; C.look.y += 0.035 * j; return C; }),
+    act: (c) => { const t = c.t, BI = c.mark('biceps', 21.15), RU = c.mark('rugido', 22.36), B2 = 21.72; atelLife(t, c); c.key(AT.orc.g); AT.orcL.intensity = 2.8; place(AT.heap, AW(AT.ORC.x + 1.55, 0, AT.ORC.z + 0.55), 0.4, { s: 0.9 });
+      const f1 = sstep(BI - 0.07, BI + 0.13, t), dip = pulse(t, BI + 0.3, B2 + 0.06, 0.12), back = 1 - 0.85 * sstep(RU + 0.12, RU + 0.24, t);
+      const fl = f1 * (1 - 0.42 * dip) * (1 + 0.07 * Math.sin(t * 34) * pulse(t, B2 + 0.05, 22.2, 0.08)) * back, ro = pulse(t, RU - 0.1, RU + 0.3, 0.06);
+      orcAt(t, { yaw: 0.2, flex: Math.min(1.08, fl), roar: ro, lean: -0.1 * sstep(22.05, RU - 0.05, t) + 0.05 * dip, nod: 0.3 * sstep(RU + 0.12, RU + 0.24, t), twist: 0.32 * (sstep(BI, BI + 0.2, t) - 2 * sstep(B2 - 0.12, B2 + 0.08, t) * 0.8), turn: -0.2 * sstep(BI, BI + 0.2, t) + 0.35 * sstep(B2 - 0.12, B2 + 0.08, t) });
+      AT.orc.g.updateMatrixWorld(true); for (const T0 of [BI + 0.08, B2]) for (const a of AT.orc.arms) sparkle(t, a.bi.getWorldPosition(V()).add(V(0, 0.15, 0.25)), T0, { n: 6, r: 0.28, s: 0.16, dur: 0.4 });
+      // the tiny helper at its feet copies the pose
+      const h1 = sstep(BI + 0.05, BI + 0.25, t); hench(HN[0], AW(AT.ORC.x + 0.72, 0.12, AT.ORC.z + 0.62), 0.3, 0.36, henchLife(t, 0, { arms: [[0, 0.3 + 2.0 * h1], [0, 0.3 + 2.0 * h1]], squash: 0.18 * Math.sin(t * 20) * pulse(t, B2, 22.2, 0.1), lid: t > RU ? 0 : 0.35, big: t > RU ? 1.2 : 1, look: t > RU ? [-0.5, -1] : [0, 0], mouth: t > RU ? 0.7 : 0.1 }));
+      if (t > RU) spr('note', orcHead().add(V(0.3, 0.1 + (t - RU) * 0.5, 0.3)), 0.24 * popK(t, RU, 0.08), { top: true, rot: 0.2 });
+      if (t > RU + 0.12) spr('q', orcHead().add(V(-0.35, 0.42, 0.1)), 0.26 * popK(t, RU + 0.12, 0.1), { top: true });
     },
   };
   // ---------------------------------------------------------------- shrink~ (22.65 - 26.50): medium, travelling along the long table: the
@@ -1245,7 +1263,7 @@ export async function build(ctx) {
     cam: cam((c) => { const t = c.t, x = kf(t, [[22.65, ROWX[0] - 0.12], [23.1, ROWX[0]], [23.75, ROWX[1]], [24.45, ROWX[2]], [25.05, ROWX[3] - 0.04], [25.6, ROWX[3] + 0.06], [26.15, ROWX[4] - 0.12], [26.5, ROWX[4] - 0.16]]), us = clamp01((x - ROWX[0]) / (ROWX[4] - ROWX[0])); return SH(x, lerp(AT.TBL.y + 0.36, AT.TBL.y + 0.17, us), lerp(1.75, 1.3, us)); }),
     act: (c) => { const t = c.t; for (const h of HOPS.slice(0, 4)) c.mark('maqueta', h); const CA = c.mark('cae', 25.18), TR = c.mark('tropieza', 26.22); atelLife(t, c); c.key(AT.last.g, AT.pale.g);
       rowAt(t, c, { hops: HOPS, fall: CA, trip: TR });
-      if (t > CA) { puff(t, AW(ROWX[3], AT.TBL.y + 0.02, AT.TBL.z + 0.15), CA, { n: 6, r: 0.08, s: 0.1, dur: 0.4, op: 0.5 }); spr('plof', AW(ROWX[3], AT.TBL.y + 0.25, AT.TBL.z + 0.15), 0.14 * popK(t, CA, 0.1) * (1 - sstep(CA + 0.4, CA + 0.55, t)), { top: true }); }
+      if (t > CA) { puff(t, AW(ROWX[3], AT.TBL.y + 0.02, AT.TBL.z + 0.15), CA, { n: 6, r: 0.08, s: 0.1, dur: 0.4, op: 0.5 }); spr('plof', AW(ROWX[3], AT.TBL.y + 0.25, AT.TBL.z + 0.15), 0.17 * popK(t, CA, 0.1) * (1 - sstep(CA + 0.45, CA + 0.6, t)), { top: true }); }
       AT.stick.rotation.z = PI / 2 + 0.25 * wob(t - (TR - 0.3), 6, 0.15);
       if (t > TR) spr('excl', AW(ROWX[4] + 0.02, AT.TBL.y + 0.2, AT.TBL.z + 0.05), 0.07 * popK(t, TR, 0.1), { top: true });
 
@@ -1256,7 +1274,7 @@ export async function build(ctx) {
   // his quiff (26.95), one dangles from his arm; he wears a face of infinite patience
   const VILP = () => ATT();
   const VI0 = () => aim(VILP().add(V(0, 0.28, 0)), { d: 1.55, az: 0.6, el: 0.14, fov: 44, sx: 0.5, sy: 0.54 }), VI1 = () => aim(VILP().add(V(0, 0.28, 0)), { d: 1.5, az: 0.18, el: 0.1, fov: 44, sx: 0.5, sy: 0.54 });
-  shots.villain = { set: 'atel', dof: 'auto', hand: 0.004, focus: () => VILP().add(V(0, 0.35, 0)),
+  shots.villain = { set: 'atel', cap: 0.86, dof: 'auto', hand: 0.004, focus: () => VILP().add(V(0, 0.35, 0)),
     cam: cam((c) => mixCam(VI0(), VI1(), smooth(clamp01((c.t - 26.5) / 1.96)))),
     act: (c) => { const t = c.t, TO = c.mark('torno', 26.52), TU = c.mark('tupe', 26.95); atelLife(t, c); c.key(vil.root);
       const rot = 0.5 * Math.max(0, t - TO) * Math.min(1, (t - TO) * 2);
@@ -1280,22 +1298,19 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- villain2 (28.46 - 30.36): wide, panning to the animators: on the
   // workshop monitor, the villain's test animation with his useless helpers; the four animators in front laugh and go «ooohh» (29.4),
   // one with a hand on her heart; laughter (30.12)
-  const VCP = AW(0.05, 1.65, 1.4), VL = [[28.46, AW(1.8, 1.45, -1.8)], [28.85, AW(1.82, 1.45, -1.8)], [29.4, AW(1.88, 1.45, -1.8)], [30.36, AW(1.92, 1.45, -1.8)]];
-  shots.villain2 = { set: 'atel', dof: 'auto', hand: 0.005, focus: () => AW(1.0, 1.4, -1.7),
-    cam: cam((c) => { const t = c.t; let i = 0; while (i < VL.length - 2 && t >= VL[i + 1][0]) i++; const [a, A] = VL[i], [b, B] = VL[i + 1]; const u = smooth(clamp01((t - a) / (b - a))); return { pos: VCP.clone().add(V(0.1 * clamp01((t - 28.46) / 1.9), 0, -0.15 * clamp01((t - 28.46) / 1.9))), look: A.clone().lerp(B, u), fov: lerp(46, 50, smooth(clamp01((t - 28.85) / 0.6))), roll: 0 }; }),
-    act: (c) => { const t = c.t, OH = c.mark('ooh', 29.4), RS = c.mark('risas', 30.12); atelLife(t, c); c.key(AT.mon.mesh);
-      const MON = AW(AT.AV.x, 1.32, AT.AV.z);
-      guy(an1, t, 'atel', 1.55, -1.75, { yaw: -1.25, expr: [[28.46, 'happy']], at: MON, react: [[OH, 'laugh', { k: 0.6 }], [RS, 'laugh', { k: 0.8 }]], mouth: t > RS ? 0.6 : 0 });
-      guy(an2, t, 'atel', 2.0, -2.15, { yaw: -1.35, expr: [[28.46, 'neutral'], [OH - 0.1, 'happy']], at: MON, react: [[OH + 0.1, 'cheer', { k: 0.5 }], [RS, 'laugh', { k: 0.9 }]] });
-      guy(an3, t, 'atel', 2.45, -1.7, { yaw: -1.15, expr: [[28.46, 'happy'], [OH, 'sad'], [RS, 'happy']], at: MON, mouth: t > OH && t < OH + 0.6 ? 0.5 : 0, headRoll: [[28.46, 0], [OH, 0.25], [RS, 0.05]] });
-      handsToFace(an3, 0); blendReach(an3, 1, front(an3, 0.3, -0.08, -0.72), sstep(OH - 0.1, OH + 0.1, t) * (1 - sstep(RS, RS + 0.2, t)), { pole: [1, -0.5, 0.2] });
-      guy(an4, t, 'atel', 2.9, -2.1, { yaw: -1.3, expr: [[28.46, 'smirk'], [RS - 0.1, 'happy']], at: MON, react: [[RS, 'laugh', { k: 1 }]], pose: [[28.46, 'hips'], [29.6, 'belly']] });
-      if (t > OH && t < OH + 0.9) spr('heart', AW(2.45, 2.25 + (t - OH) * 0.3, -1.7), 0.15 * popK(t, OH, 0.12), { top: true, op: 1 - (t - OH) / 0.9 });
-      if (t > OH) spr('oooh', AW(1.8, 2.02, -1.9), 0.4 * popK(t, OH, 0.15) * (1 - sstep(OH + 0.6, OH + 0.75, t)), { top: true });
-      if (t > RS) for (let i = 0; i < 2; i++) spr(i ? 'jaR' : 'ja', AW(1.5 + i * 1.4, 2.25, -1.75 - i * 0.35), 0.22 * popK(t, RS + i * 0.06, 0.12), { top: true });
-      // on the turntable in the background, the villain maquette keeps turning slowly
-      AT.disc.rotation.y = 0.5 * (t - 26.52);
-      const P0 = VILP(); guy(vil, t, 'atel', P0.x - O.atel.x, P0.z - O.atel.z, { y: P0.y - O.atel.y, yaw: 0.3 + AT.disc.rotation.y, pose: 'hips', expr: 'tired' });
+  const V20 = aim(AW(0.1, 1.6, -1.3), { d: 4.25, az: 0.08, el: -0.02, fov: 48, sx: 0.5, sy: 0.47 }), V21 = aim(AW(0.1, 1.66, -1.3), { d: 4.05, az: -0.04, el: 0.24, fov: 48, sx: 0.5, sy: 0.47 });
+  shots.villain2 = { set: 'atel', cap: 0.87, dof: 'auto', hand: 0.005, focus: () => AW(0.1, 1.5, -1.0),
+    cam: cam((c) => mixCam(V20, V21, smooth(clamp01((c.t - 28.46) / 1.9)))),
+    act: (c) => { const t = c.t, OH = c.mark('ooh', 29.4), RS = c.mark('risas', 30.12); atelLife(t, c, { big: true }); c.key(AT.mon.mesh); AT.orcL.intensity = 3; AT.orcL.position.set(0.3, 2.5, 1.2);
+      // the test monitor wheeled to the middle, higher and bigger: the villain and his useless helpers
+      AT.avG.position.set(0.1, 0, -1.75); AT.avG.rotation.y = 0; AT.monG.position.y = 1.86; AT.monG.scale.setScalar(1.42);
+      const MON = AW(0.1, 1.86, -1.2);
+      guy(an1, t, 'atel', -0.56, -1.12, { yaw: 0.75, expr: [[28.46, 'happy']], at: [[28.46, MON], [29.55, 'cam'], [30.0, MON]], react: [[OH + 0.05, 'laugh', { k: 0.6 }], [RS, 'laugh', { k: 0.8 }]], pose: [[28.46, 'idle'], [28.6, 'point'], [29.4, 'belly']], mouth: t > RS ? 0.6 : 0.2 });
+      guy(an3, t, 'atel', 0.76, -1.12, { yaw: -0.75, expr: [[28.46, 'happy'], [OH, 'sad'], [RS - 0.08, 'happy']], at: [[28.46, MON], [29.3, 'cam'], [29.9, MON]], mouth: t > OH && t < OH + 0.6 ? 0.5 : t > RS ? 0.5 : 0, headRoll: [[28.46, 0], [OH, 0.25], [RS, 0.05]], react: [[RS, 'laugh', { k: 0.6 }]] });
+      blendReach(an3, 1, front(an3, 0.3, -0.08, -0.72), sstep(OH - 0.12, OH + 0.08, t) * (1 - sstep(RS, RS + 0.2, t)), { pole: [1, -0.5, 0.2] });
+      if (t > OH) for (let i = 0; i < 3; i++) spr('heart', AW(0.5 - 0.26 * i, 2.02 + (t - OH) * 0.45 + 0.1 * (i % 2), -0.95), (0.2 - 0.03 * i) * popK(t, OH + 0.1 * i, 0.12), { top: true, op: 1 - clamp01((t - OH - 0.45) / 0.5) });
+      if (t > OH) spr('oooh2', AW(0.5, 2.1, -0.95), 0.42 * popK(t, OH, 0.15) * (1 - sstep(OH + 0.58, OH + 0.7, t)), { top: true });
+      if (t > RS) spr('ja', AW(-0.2, 2.08, -0.95), 0.36 * popK(t, RS, 0.1), { top: true });
     },
   };
 
@@ -1348,7 +1363,7 @@ export async function build(ctx) {
     // the keyboard on the desk's front shelf
     SD.kb = new THREE.Group(); SD.kb.position.set(0.55, 0.86, 0.5); dk.add(SD.kb); SD.kb.add(box(0.5, 0.025, 0.16, '#d8d8dc', 0, 0, 0, 0.003)); for (let i = 0; i < 4; i++) SD.kb.add(box(0.46, 0.006, 0.025, '#8a8a92', 0, 0.015, -0.055 + i * 0.037, 0));
     // the computer screen above the desk (the helpers, synthesised): turned towards the front
-    SD.scrG = new THREE.Group(); SD.scrG.position.set(-0.85, 1.72, -1.85); SD.scrG.rotation.y = 0.12; g.add(SD.scrG);
+    SD.scrG = new THREE.Group(); SD.scrG.position.set(-0.5, 2.18, -1.95); SD.scrG.rotation.y = 0.1; SD.scrG.scale.setScalar(1.5); g.add(SD.scrG);
     SD.scrG.add(box(1.02, 0.62, 0.05, '#101014', 0, 0, -0.03, 0.006)); SD.scrG.add(box(0.06, 0.5, 0.04, '#2a2a30', 0, -0.5, -0.06, 0.004));
     SD.scr = screen(SD.scrG, 0.95, 0.55, 0, 0, 0.0, 0, 512, 0.95);
     // two big monitor speakers on stands
@@ -1379,16 +1394,16 @@ export async function build(ctx) {
     for (let i = 0; i < 3; i++) { const ph = t * (R > 0.5 ? 14 : 4) + i * 2; const stiff = R > 0.5; henchArt(c, vx + vw * (0.22 + i * 0.28), gy - (stiff ? Math.abs(Math.round(Math.sin(ph))) * 6 : 0), vh * 0.55, { ant: 1 + i, robot: R > 0.5, mouth: R > 0.3 ? (Math.sin(ph * 2) > 0 ? 0.7 : 0.1) : 0, arms: stiff ? (Math.floor(ph) % 2 ? 'up' : 'down') : 'down', rot: stiff ? 0 : 0.05 * Math.sin(ph), lid: stiff ? 0.45 : 0.1, look: [0, 0] }); }
     if (R > 0.3) { c.strokeStyle = '#5ad0ff'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 60; i++) { const x = vx + vw * 0.05 + i / 60 * vw * 0.9; c.lineTo(x, vy + vh * 0.16 + (Math.sign(Math.sin(i * 1.3 + t * 30)) * 0.5 + 0.5) * vh * 0.1 * R); } c.stroke(); }
     c.restore();
-    const S = o.stamp ?? 0; if (S > 0) { c.save(); c.translate(W / 2, H * 0.52); c.rotate(-0.18); const sc = 1 + 1.2 * (1 - Math.min(1, S * 1.6)); c.scale(sc, sc); c.globalAlpha = Math.min(1, S * 3); c.strokeStyle = '#e8323a'; c.lineWidth = H * 0.03; c.strokeRect(-W * 0.36, -H * 0.11, W * 0.72, H * 0.22); fitLetter(c, 'DESCARTADO', 0, 0, W * 0.66, H * 0.16, '#e8323a', CH); c.restore(); } });
+    const S = o.stamp ?? 0; if (S > 0) { c.save(); c.translate(W / 2, H * 0.52); c.rotate(-0.18); const sc = 1 + 1.2 * (1 - Math.min(1, S * 1.6)); c.scale(sc, sc); c.globalAlpha = Math.min(1, S * 3); c.strokeStyle = '#e8323a'; c.lineWidth = H * 0.03; c.fillStyle = 'rgba(255,250,240,0.95)'; c.fillRect(-W * 0.4, -H * 0.13, W * 0.8, H * 0.26); c.strokeRect(-W * 0.4, -H * 0.13, W * 0.8, H * 0.26); fitLetter(c, 'DESCARTADO', 0, 0, W * 0.66, H * 0.16, '#e8323a', CH); c.restore(); } });
   const meterAt = (t, k) => SD.meter.d.draw(`${Math.floor(t * 20)}`, (c, W, H) => { c.fillStyle = '#0a0a0e'; c.fillRect(0, 0, W, H); for (let i = 0; i < 32; i++) { const v = (0.3 + 0.7 * Math.abs(Math.sin(t * (3 + i % 5) + i))) * k; for (let j = 0; j < 10; j++) { if (j / 10 > v) break; c.fillStyle = j > 7 ? '#ff4030' : j > 5 ? '#ffd040' : '#3aff6a'; c.fillRect(i * W / 32 + 2, H - (j + 1) * H / 10 + 1, W / 32 - 4, H / 10 - 2); } } });
   const soundLife = (t, c, o = {}) => { for (const [i, L] of SD.leds.entries()) L.visible = Math.sin(t * (2 + (i % 5)) + i * 1.7) > -0.3; for (const r of SD.reels) c.spin(r, -2.2, 'z');
-    for (const [i, b] of SD.blobs.entries()) b.position.y = 0.12 + 0.09 * (0.5 + 0.5 * Math.sin(t * 0.8 + i * 2.1)); c.flicker(SD.air, 0.1, 1.2);
+    for (const [i, b] of SD.blobs.entries()) b.position.y = 0.12 + 0.09 * (0.5 + 0.5 * Math.sin(t * 0.8 + i * 2.1)); SD.air.material.opacity = 1; c.flicker(SD.air, 0.1, 1.2);
     for (const [i, f] of SD.faders.entries()) f.position.z = 0.18 + 0.07 * Math.sin(t * 0.7 + i) * (o.faders ?? 0.3);
     meterAt(t, o.meter ?? 0.7); for (const s2 of SD.spk) s2.cone.scale.setScalar(1 + 0.08 * (o.pump ?? 0.3) * Math.abs(Math.sin(t * 13 + s2.position.x))); };
   // ---------------------------------------------------------------- robot2! (31.44 - 34.80): wide, travelling left along the desk: the sound
   // expert types (31.65), all pride; on the screen the helpers speak like robots (33.15), DESCARTADO stamps the screen (34.05), the synth
   // sparks and spits smoke (34.52); he jumps back
-  const R20 = aim(SW(0.0, 1.3, -1.1), { d: 3.6, az: 0.2, el: 0.24, fov: 48, sx: 0.5, sy: 0.46 }), R21 = aim(SW(-0.35, 1.3, -1.2), { d: 3.6, az: -0.05, el: 0.26, fov: 48, sx: 0.5, sy: 0.46 });
+  const R20 = aim(SW(-0.1, 1.55, -1.3), { d: 3.75, az: 0.22, el: 0.12, fov: 48, sx: 0.5, sy: 0.47 }), R21 = aim(SW(-0.28, 1.6, -1.3), { d: 3.5, az: -0.06, el: 0.14, fov: 48, sx: 0.5, sy: 0.47 });
   shots.robot2 = { set: 'sound', cap: 0.85, dof: 'auto', hand: 0.005, focus: () => headW(exp),
     cam: cam((c) => mixCam(R20, R21, smooth(clamp01((c.t - 31.44) / 3.36)))),
     act: (c) => { const t = c.t, TE = c.mark('teclea', 31.65), RO = c.mark('robot', 33.15), SE = c.mark('sello', 34.05), CH2 = c.mark('chispazo', 34.52);
@@ -1397,11 +1412,11 @@ export async function build(ctx) {
       place(SD.chair, SW(0.9, 0, -1.45), 0.9 + 0.08 * Math.sin(t * 1.3));
       // the expert: types fast (hands bobbing on the keyboard), shows off at «robot», shrugs at the stamp, jumps at the spark
       const jump = sstep(CH2, CH2 + 0.15, t);
-      guy(exp, t, 'sound', 0.15 + 0.2 * jump, -1.15 - 0.1 * jump, { yaw: -0.15 + 0.5 * jump, expr: [[31.44, 'smirk'], [RO, 'happy'], [SE, 'shock'], [SE + 0.3, 'sad'], [CH2, 'shock']], at: [[31.44, 'cam'], [32.5, SD.scr.mesh.getWorldPosition(V())], [33.3, 'cam'], [SE, SD.scr.mesh.getWorldPosition(V())], [CH2, SW(SD.SY.x, 1.3, SD.SY.z)]], mouth: 0,
+      guy(exp, t, 'sound', 0.15 + 0.2 * jump, -1.15 - 0.1 * jump, { yaw: -0.15 + 0.5 * jump, expr: [[31.44, 'smirk'], [RO, 'happy'], [SE, 'shock'], [SE + 0.3, 'sad'], [CH2, 'shock']], at: [[31.44, 'cam'], [32.05, SW(-0.9, 1.9, 0.2)], [32.55, 'cam'], [SE, SW(-1.0, 2.1, -0.2)], [CH2, SW(SD.SY.x + 0.4, 1.3, 0.0)]], mouth: t > RO && t < SE ? 0.35 : 0,
         react: [[CH2, 'take', { k: 1 }]], pose: [[31.44, 'idle'], [RO + 0.2, 'fist'], [SE + 0.1, 'shrug']] });
       const kbP = SD.kb.getWorldPosition(V());
       if (t < RO + 0.15) for (const s of [-1, 1]) blendReach(exp, s, kbP.clone().add(V(s * -0.12, 0.05 + 0.03 * Math.abs(Math.sin(t * 22 + s)) * sstep(TE - 0.1, TE, t), 0)), sstep(31.44, 31.6, t) * (1 - sstep(RO, RO + 0.15, t)), { pole: [s, -0.6, 0] });
-      if (t > RO && t < RO + 0.9) for (let i = 0; i < 2; i++) spr('bzz', SD.scr.mesh.getWorldPosition(V()).add(V(-0.3 + i * 0.6, 0.45, 0.1)), 0.18 * popK(t, RO + i * 0.15, 0.1) * (1 - sstep(RO + 0.7, RO + 0.9, t)), { top: true, rot: 0.15 * (i ? 1 : -1) });
+      if (t > RO && t < RO + 0.9) for (let i = 0; i < 2; i++) spr('bzz', SD.scr.mesh.getWorldPosition(V()).add(V(-0.5 + i * 1.02, -0.4 + 0.8 * i, 0.12)), 0.34 * popK(t, RO + i * 0.15, 0.1) * (1 - sstep(RO + 0.7, RO + 0.9, t)), { top: true, rot: 0.15 * (i ? 1 : -1) });
       if (t > CH2 - 0.02) { const P = SW(SD.SY.x + 0.25, 1.35, SD.SY.z + 0.35); sparkle(t, P, CH2, { n: 12, r: 0.5, s: 0.16, dur: 0.6 }); puff(t, P.clone().add(V(0, 0.1, 0)), CH2 + 0.05, { n: 8, r: 0.35, s: 0.3, dur: 0.9, op: 0.55, up: 0.6 }); spr('star', P, 0.3 * popK(t, CH2, 0.06) * (1 - sstep(CH2 + 0.12, CH2 + 0.22, t)), { add: true }); }
     },
   };
@@ -1418,7 +1433,7 @@ export async function build(ctx) {
       const mw = cartW(BX.mouse.position.x, BX.CART.y + 0.05, BX.mouse.position.z);
       blendReach(dir, 1, mw.clone().add(V(0, 0.01 - 0.008 * click, 0)), 1, { pole: [1, -0.5, -0.3] });
       maqAt(t, { look: [-0.4, 0.5], lid: 0, big: 1.1, arms: [[1.6, -0.5], [1.6, -0.5]], squash: 0.05 * Math.sin(t * 9), mouth: 0, tilt: 0.15 * Math.sin(t * 2) }, { pos: lapL(0.3, 0, -0.06), yaw: BX.CART.ry - 0.8, size: 0.2 });
-      if (t > EN) { sparkle(t, lapW(0.8, 0.15), EN, { n: 6, r: 0.08, s: 0.03, dur: 0.4 }); spr('clic', lapW(0.9, 0.5).add(V(0, 0.08, 0)), 0.09 * popK(t, EN, 0.08) * (1 - sstep(EN + 0.15, EN + 0.19, t)), { top: true }); }
+      if (t > EN) { sparkle(t, lapW(0.8, 0.15), EN, { n: 6, r: 0.08, s: 0.03, dur: 0.4 }); spr('clic', lapW(0.9, 0.5).add(V(0, 0.08, 0)), 0.12 * popK(t, EN, 0.08) * (1 - sstep(EN + 0.15, EN + 0.19, t)), { top: true }); }
     },
   };
 
@@ -1472,40 +1487,48 @@ export async function build(ctx) {
       if (t > TF && t < TF + 0.2) spr('excl', OF.HS0.clone().add(V(0, 0.15, 0)), 0.07 * popK(t, TF, 0.08), { top: true });
     },
   };
+  // his flip phone at the left ear: a bit bigger than life, outside the curls, the handset along the cheek
+  const phoneEar = (t) => { const R = rightOf(dir.root), Fw = fwd(dir.root), h = DH(); blendReach(dir, 1, h.clone().addScaledVector(R, -0.53).addScaledVector(Fw, 0.12).add(V(0, -0.3, 0)), 1, { pole: [1, -0.6, 0.2], toFace: true });
+    BX.phone.visible = true; BX.phone.scale.setScalar(2.1); BX.phone.position.copy(h).addScaledVector(R, -0.56).addScaledVector(Fw, 0.17).add(V(0, -0.03, 0)); BX.phone.rotation.set(0, dir.root.rotation.y + PI / 2 - 0.55, 0); BX.phone.rotateZ(-0.25); phoneAt(t, { on: true }); };
   // ---------------------------------------------------------------- quote^ (37.92 - 39.67): close-up, push-in: in the booth, the director
   // with his flip phone at his ear; the boss's line on screen; his eyes go wide and his mouth falls open
-  const QT0 = () => aim(DH().add(V(0, -0.1, 0)), { d: 2.5, az: 0.5, el: 0.05, fov: 44, sx: 0.5, sy: 0.58 }), QT1 = () => aim(DH().add(V(0, -0.1, 0)), { d: 1.9, az: 0.4, el: 0.03, fov: 44, sx: 0.5, sy: 0.6 });
+  const QH = BW(DIRP[0] + 0.03, 1.4, DIRP[1] + 0.04), QT0 = aim(QH, { d: 2.5, az: 0.56, el: 0.05, fov: 46, sx: 0.44, sy: 0.55 }), QT1 = aim(QH, { d: 2.25, az: 0.62, el: 0.03, fov: 46, sx: 0.43, sy: 0.56 });
   shots.quote = { set: 'box', dof: 'auto', hand: 0.003, focus: () => DH(),
-    cam: cam((c) => { dirAt(c.t, DIRP[0], DIRP[1], { yaw: 0.25 }); return mixCam(QT0(), QT1(), smooth(clamp01((c.t - 37.92) / 1.75))); }),
+    cam: cam((c) => { const C = mixCam(QT0, QT1, smooth(clamp01((c.t - 37.92) / 1.25))); const j = wob(c.t - 39.24, 7, 0.12); C.look.y += 0.02 * j; return C; }),
     act: (c) => { const t = c.t; boxLife(t, c, {});
-      dirAt(t, DIRP[0], DIRP[1], { yaw: 0.25, expr: [[37.92, 'neutral'], [38.6, 'shock']], at: [[37.92, BW(0.6, 1.5, 0.8)], [38.7, 'cam']], mouth: [[37.92, 0], [38.9, 0.55]], browLift: kf(t, [[37.92, 0], [38.7, 14]]), lean: [[37.92, 0], [38.8, -0.08]], react: [[38.62, 'take', { k: 0.5 }]] });
-      const ear = DH().add(rightOf(dir.root).multiplyScalar(-0.5)).add(fwd(dir.root).multiplyScalar(0.12)).add(V(0, -0.06, 0)); blendReach(dir, 1, ear, 1, { pole: [1, -0.6, 0.2], toFace: true });
-      inHand(dir, 1, BX.phone, { rot: [0, PI / 2, 0.2] }); phoneAt(t, { on: true });
-      monAt(t, 'look', { k: 1, look: [0.6, 0.2] });
+      const HIT = 39.2, hk = sstep(HIT - 0.02, HIT + 0.12, t); BX.micStand.position.x = -1.3;
+      dirAt(t, DIRP[0], DIRP[1], { yaw: 0.25, expr: [[37.92, 'smirk'], [38.6, 'neutral'], [HIT, 'shock']], at: [[37.92, BW(1.2, 1.6, 1.2)], [38.9, BW(0.9, 1.45, 1.6)], [HIT - 0.04, 'cam']], mouth: 0, browLift: kf(t, [[37.92, 0], [38.5, 5], [HIT - 0.05, 2], [HIT + 0.12, 22]]), lean: -0.12 * hk, headPitch: kf(t, [[37.92, 0.06], [38.2, -0.03], [38.5, 0.05], [38.8, -0.02], [HIT - 0.05, 0.05], [HIT + 0.12, -0.12]]), headRoll: kf(t, [[37.92, 0.1], [38.9, 0.12], [HIT, 0]]), react: [[HIT, 'take', { k: 1 }]] });
+      phoneEar(t);
+      
+      monAt(t, t < 39.24 ? 'look' : 'watch', { k: t < 39.24 ? 1 : sstep(39.24, 39.4, t), look: [0.6, 0.2] });
     },
   };
   // ---------------------------------------------------------------- keep! (39.67 - 42.26): medium, low angle, handheld: still on the phone,
   // he rips the «VOZ PROVISIONAL» sticker off the monitor (40.30), screws it up and shoots it into the bin: in (41.20); the helpers on the
   // monitor jump for joy: «¡YUJU!» (41.65)
-  const KP0 = aim(BW(-0.05, 1.18, -0.95), { d: 2.7, az: 0.42, el: -0.2, fov: 50, sx: 0.5, sy: 0.5 }), KP1 = aim(BW(-0.15, 1.15, -0.95), { d: 2.6, az: 0.22, el: -0.18, fov: 50, sx: 0.5, sy: 0.5 });
-  shots.keep = { set: 'box', dof: 'auto', hand: 0.012, focus: () => DH(), get motionBlur() { return 0.004; },
+  const KP0 = aim(BW(0.12, 1.12, -1.0), { d: 3.05, az: 0.1, el: -0.12, fov: 50, sx: 0.5, sy: 0.43 }), KP1 = aim(BW(0.08, 1.12, -1.0), { d: 3.2, az: -0.14, el: -0.1, fov: 50, sx: 0.5, sy: 0.43 });
+  shots.keep = { set: 'box', cap: 0.88, dof: 'auto', hand: 0.01, focus: () => DH(), get motionBlur() { return 0.004; },
     cam: cam((c) => mixCam(KP0, KP1, smooth(clamp01((c.t - 39.67) / 2.59)))),
-    act: (c) => { const t = c.t, AR = c.mark('arranca', 40.3), EC = c.mark('encesta', 41.2), YU = c.mark('yuju', 41.65); boxLife(t, c, { monL: 0.5, dim: true }); c.key(BX.mon.mesh, BX.binG);
-      monAt(t, t < YU - 0.1 ? 'look' : 'joy', { k: 1, look: [0.6, 0.1], sticker: t < AR ? 1 : 0 });
-      const turnB = sstep(39.95, 40.2, t) * (1 - sstep(40.5, 40.75, t));
-      dirAt(t, 0.42, -0.95, { yaw: lerp(-0.35, -2.2, turnB), expr: [[39.67, 'shock'], [40.0, 'smirk'], [40.6, 'happy']], at: [[39.67, 'cam'], [39.95, STK()], [40.55, BW(-0.5, 0.5, -0.86)], [41.3, 'cam']], mouth: [[39.67, 0.5], [39.95, 0.1], [41.3, 0.6]], react: [[YU, 'cheer', { k: 0.6 }]] });
-      const ear = DH().add(rightOf(dir.root).multiplyScalar(-0.5)).add(fwd(dir.root).multiplyScalar(0.12)).add(V(0, -0.06, 0)); blendReach(dir, 1, ear, 1, { pole: [1, -0.6, 0.2], toFace: true }); inHand(dir, 1, BX.phone, { rot: [0, PI / 2, 0.2] }); phoneAt(t, { on: true });
-      // the right hand: reach the sticker (40.3), pull, ball it, wind up and throw (40.95): it arcs into the bin (41.2)
-      const P = STK(), reach = sstep(40.0, AR, t) * (1 - sstep(40.45, 40.6, t)), wind = sstep(40.65, 40.85, t) * (1 - sstep(40.9, 41.0, t)), TH = 40.95;
-      if (reach > 0) blendReach(dir, -1, P.clone().add(V(0, 0, 0.04)), reach, { pole: [-1, -0.4, 0.3] });
-      if (wind > 0) blendReach(dir, -1, DH().add(rightOf(dir.root).multiplyScalar(0.35)).add(V(0, 0.15, 0.1)), wind, { pole: [-1, 0.2, 0] });
-      const bin = binTop();
+    act: (c) => { const t = c.t, AR = c.mark('arranca', 40.3), EC = c.mark('encesta', 41.2), YU = c.mark('yuju', 41.45), TH = 40.82; boxLife(t, c, { monL: 0.5, dim: false }); c.key(BX.mon.mesh, BX.binG); BX.micStand.position.x = -1.3; BX.chair.position.x = BX.CHR.x - 0.55;
+      monAt(t, t < YU - 0.03 ? 'look' : 'joy', { k: 1, look: [0.6, 0.1], sticker: 0 });
+      // in profile to the monitor: rips the sticker off, screws it up, throws; then to us, arms up
+      const toUs = sstep(41.28, 41.5, t), rip = sstep(AR - 0.02, AR + 0.12, t);
+      dirAt(t, 0.66, -0.98, { yaw: lerp(lerp(-0.6, -1.25, sstep(39.8, 40.05, t)), -0.25, toUs), expr: [[39.67, 'shock'], [39.95, 'smirk'], [TH, 'neutral'], [EC + 0.03, 'happy']], at: [[39.67, 'cam'], [39.9, STK().add(V(0.02, -0.1, 0.5))], [40.48, BW(0.1, 1.2, -0.2)], [40.66, binTop()], [EC + 0.08, 'cam']], mouth: [[39.67, 0.4], [39.95, 0.1], [EC, 0.1], [EC + 0.1, 0.7]], lean: [[39.8, 0], [40.15, 0.1], [AR + 0.1, -0.08], [40.6, 0], [TH - 0.06, -0.1], [TH + 0.08, 0.14], [EC, 0.05]], react: [[YU, 'cheer', { k: 0.6 }]] });
+      phoneEar(t);
+      // the right hand: reaches the corner (40.3), tears it off, balls it up in front of him, winds up and throws (40.82): a high arc into the bin
+      const P = STK(), F0 = fwd(dir.root), ballP = DH().addScaledVector(F0, 0.56).add(V(0, -0.42, 0.18)), wndP = DH().addScaledVector(F0, 0.18).add(V(0, 0.3, 0.34)), relP = DH().addScaledVector(F0, 0.72).add(V(0, -0.02, 0.22));
+      const jig = V(0.02 * Math.sin(t * 38), 0.02 * Math.cos(t * 31), 0).multiplyScalar(pulse(t, 40.42, 40.64, 0.05));
+      const T1 = t < AR ? P.clone().add(V(0.02, 0, 0.05)) : t < 40.62 ? P.clone().add(V(0.02, 0, 0.05)).lerp(ballP, sstep(AR, AR + 0.14, t)).add(jig) : t < TH - 0.02 ? ballP.clone().lerp(wndP, sstep(40.62, TH - 0.04, t)) : wndP.clone().lerp(relP, sstep(TH - 0.02, TH + 0.07, t));
+      blendReach(dir, -1, T1, sstep(39.9, AR - 0.08, t) * (1 - sstep(TH + 0.2, TH + 0.45, t)), { pole: [-1, -0.4, 0.3] });
+      const wad = sstep(AR + 0.1, AR + 0.2, t);
       if (t < AR) { BX.sticker.visible = true; BX.sticker.position.copy(P); BX.monG.getWorldQuaternion(BX.sticker.quaternion); BX.sticker.rotateZ(-0.12); }
-      else if (t < TH) { BX.sticker.visible = true; inHand(dir, -1, BX.sticker, {}); BX.sticker.scale.setScalar(1 - 0.75 * sstep(AR + 0.1, 40.6, t)); }
-      else if (t < EC + 0.2) { const u = clamp01((t - TH) / (EC - TH)), A = BW(0.1, 1.55, -0.75), B = bin.clone().add(V(0, -0.05, 0)); const p = A.clone().lerp(B, u); p.y += Math.sin(PI * u) * 0.55; BX.sticker.visible = u < 1; BX.sticker.position.copy(p); BX.sticker.scale.setScalar(0.25); BX.sticker.rotation.set(t * 12, t * 9, 0); }
-      if (t > AR && t < AR + 0.3) { spr('excl', P.clone().add(V(0, 0.1, 0.05)), 0.06 * popK(t, AR, 0.08), { top: true }); }
-      if (t > EC) { BX.binG.rotation.z = 0.08 * wob(t - EC, 7, 0.25); spr('clonk', bin.clone().add(V(0.05, 0.28, 0)), 0.14 * popK(t, EC, 0.1) * (1 - sstep(EC + 0.35, EC + 0.45, t)), { top: true }); puff(t, bin.clone(), EC, { n: 5, r: 0.1, s: 0.08, dur: 0.35, op: 0.4 }); }
-      if (t > YU) { spr('yuju', monW(0.5, 0.9).add(V(0, 0.2, 0.1)), 0.3 * popK(t, YU, 0.12), { top: true }); confetti(t, monW(0.5, 0.8).add(V(0, 0, 0.2)), YU, { n: 24, sx: 1.4, sz: 0.8, dur: 0.6 }); }
+      else if (wad < 1) { BX.sticker.visible = true; BX.sticker.position.copy(handOf(dir, -1)).add(V(0, 0.02, 0.05)); BX.sticker.rotation.set(0.2, 0.2, 0.5 * rip); BX.sticker.scale.setScalar(1 - 0.5 * wad); }
+      if (wad > 0) { const bin = binTop(); BX.wad.visible = true;
+        if (t < TH) { BX.wad.position.copy(handOf(dir, -1)).add(V(0, 0.05, 0.06)); BX.wad.scale.setScalar(lerp(1.6, 1.15, sstep(40.45, 40.62, t)) * wad); BX.wad.rotation.set(t * 15 * pulse(t, 40.4, 40.64, 0.05), t * 5, 0); }
+        else { const u = clamp01((t - TH) / (EC - TH)), A = relP.clone().add(V(0, 0.1, 0.05)), p = A.lerp(bin.clone().add(V(0, 0.02, 0)), u); p.y += Math.sin(PI * u) * 0.42; if (t > EC) p.y = bin.y + 0.02 - 0.03 * sstep(EC, EC + 0.08, t); BX.wad.position.copy(p); BX.wad.scale.setScalar(1.15); BX.wad.rotation.set(Math.min(t, EC) * 13, Math.min(t, EC) * 9, 0); } }
+      if (t > AR && t < AR + 0.35) spr('star', P.clone().add(V(0.05, 0.12, 0.08)), 0.2 * popK(t, AR, 0.08) * (1 - sstep(AR + 0.22, AR + 0.35, t)), { top: true, rot: 0.3 });
+      if (t > EC) { const bin = binTop(); BX.binG.rotation.z = 0.08 * wob(t - EC, 7, 0.25); sparkle(t, bin.clone().add(V(0, 0.12, 0.15)), EC, { n: 8, r: 0.24, s: 0.12, dur: 0.4, top: true }); puff(t, bin, EC, { n: 5, r: 0.14, s: 0.1, dur: 0.35, op: 0.45 }); }
+      if (t > YU) { spr('yuju', monW(0.36, -0.12).add(V(0, 0.02, 0.1)), 0.46 * popK(t, YU, 0.12), { top: true, rot: 0.1 }); confetti(t, monW(0.5, 0.6).add(V(0.1, 0, 0.3)), YU, { n: 34, sx: 1.8, sz: 0.8, dur: 0.9 }); }
       maqAt(t, { look: [0.6, 0.3], lid: 0, arms: t > YU ? [[2.8, 0.3], [2.8, 0.3]] : [[0.3, 0.4], [0.3, 0.4]], mouth: t > YU ? 0.7 : 0.2, squash: t > YU ? 0.1 * Math.abs(Math.sin(t * 12)) : 0 });
     },
   };
@@ -1553,9 +1576,9 @@ export async function build(ctx) {
     // the dictionaries (they slam open), a pencil and a pad of post-its, a mug of tea, the folded Indian menu, the takeaway box
     FL.books = [['ESPAÑOL', '#ffd43b'], ['ITALIANO', '#8ad0ff'], ['JAPONÉS', '#ffb0c8']].map(([w, col], i) => { const bk = new THREE.Group(); bk.position.set(FL.T.x - 0.32 + i * 0.27, FL.T.y + 0.004, FL.T.z + 0.18 - 0.06 * i); bk.rotation.y = -0.3 + 0.25 * i; g.add(bk);
       bk.add(box(0.2, 0.05, 0.27, '#f4f0e4', 0.0, 0.025, 0, 0.003)); bk.add(box(0.2, 0.01, 0.27, col, 0, 0.005, 0, 0.002)); const cv = new THREE.Group(); cv.position.set(-0.1, 0.055, 0); bk.add(cv);
-      const cov = box(0.2, 0.012, 0.27, col, 0.1, 0, 0, 0.003); cv.add(cov); const lab = textPlane(cv, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); fitLetter(c, w, W / 2, H * 0.45, W * 0.86, H * 0.2, '#1a1a1a', CH); c.fillStyle = '#1a1a1a'; c.fillRect(W * 0.1, H * 0.62, W * 0.8, H * 0.02); }, 0.19, 0.26, 0.1, 0.0065, 0, 0, 256); lab.rotation.x = -PI / 2; lab.rotation.z = -PI / 2;
-      const pg = textPlane(bk, (c, W, H) => { c.fillStyle = '#f8f4e8'; c.fillRect(0, 0, W, H); c.fillStyle = '#3a3a3a'; for (let k = 0; k < 14; k++) c.fillRect(W * 0.1, H * (0.08 + k * 0.065), W * (0.5 + 0.3 * hash(i, k)), H * 0.02); c.fillStyle = '#c8322a'; c.fillRect(W * 0.1, H * (0.08 + 5 * 0.065), W * 0.45, H * 0.035); }, 0.19, 0.26, 0, 0.052, 0, 0, 128); pg.rotation.x = -PI / 2; pg.rotation.z = -PI / 2;
-      return { g: bk, cv, word: w }; });
+      const cov = box(0.2, 0.012, 0.27, col, 0.1, 0, 0, 0.003); cv.add(cov); const lab = textPlane(cv, (c, W, H) => { c.fillStyle = col; c.fillRect(0, 0, W, H); fitLetter(c, w, W / 2, H * 0.45, W * 0.86, H * 0.2, '#1a1a1a', CH); c.fillStyle = '#1a1a1a'; c.fillRect(W * 0.1, H * 0.62, W * 0.8, H * 0.02); }, 0.19, 0.26, 0.1, 0.0065, 0, 0, 256); lab.rotation.x = -PI / 2;
+      const pg = textPlane(bk, (c, W, H) => { c.fillStyle = '#f8f4e8'; c.fillRect(0, 0, W, H); c.fillStyle = '#3a3a3a'; for (let k = 0; k < 14; k++) c.fillRect(W * 0.1, H * (0.08 + k * 0.065), W * (0.5 + 0.3 * hash(i, k)), H * 0.02); c.fillStyle = '#c8322a'; c.fillRect(W * 0.1, H * (0.08 + 5 * 0.065), W * 0.45, H * 0.035); }, 0.19, 0.26, 0, 0.052, 0, 0, 128); pg.rotation.x = -PI / 2;
+      return { g: bk, cv, word: w, p0: bk.position.clone(), ry: bk.rotation.y }; });
     FL.pad = new THREE.Group(); FL.pad.position.set(FL.T.x + 0.38, FL.T.y + 0.01, FL.T.z - 0.05); g.add(FL.pad); FL.pad.add(box(0.08, 0.02, 0.08, '#ffe14a', 0, 0, 0, 0.002));
     FL.pencil = new THREE.Group(); FL.pencil.add(cylM(0.006, 0.006, 0.16, '#e8b040', 0, 0, 0, 0.001, 6)); FL.pencil.add(cylM(0.006, 0.001, 0.02, '#3a2a1a', 0, 0.09, 0, 0, 6)); prop(FL.pencil);
     FL.mug = new THREE.Group(); FL.mug.position.set(FL.T.x - 0.42, FL.T.y, FL.T.z - 0.25); g.add(FL.mug); FL.mug.add(cylM(0.045, 0.04, 0.1, '#3a8ae8', 0, 0.05, 0, 0.003, 14));
@@ -1564,7 +1587,12 @@ export async function build(ctx) {
     const mDraw = (k) => (c, W, H) => { c.fillStyle = '#7a1a2a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e8b040'; c.lineWidth = 6; c.strokeRect(10, 10, W - 20, H - 20); c.fillStyle = '#f8e8c0';
       if (k === 0) { fitLetter(c, 'RESTAURANTE', W / 2, H * 0.3, W * 0.8, H * 0.08, '#e8b040', CH); fitLetter(c, 'INDIO', W / 2, H * 0.45, W * 0.7, H * 0.16, '#f8e8c0', CH); c.beginPath(); c.arc(W / 2, H * 0.72, W * 0.16, 0, 7); c.strokeStyle = '#e8b040'; c.stroke(); }
       else { fitLetter(c, k === 1 ? 'ENTRANTES' : 'PRINCIPALES', W / 2, H * 0.12, W * 0.8, H * 0.07, '#e8b040', CH); c.font = `600 ${H * 0.045}px ${FONT}`; c.textAlign = 'left'; const L = k === 1 ? ['Samosa', 'Pakora', 'Papadum', 'Bhaji', 'Raita'] : ['Pollo tikka', 'Korma', 'Biryani', 'Dal', 'Naan']; L.forEach((s, j) => { c.fillText(s, W * 0.12, H * (0.26 + j * 0.13)); c.fillText('· · · ' + (4 + j) + ' €', W * 0.55, H * (0.26 + j * 0.13)); }); } };
-    FL.mp = [0, 1, 2].map((k) => { const pv = new THREE.Group(); FL.menu.add(pv); const pl = textPlane(pv, mDraw(k), 0.16, 0.24, 0.08, 0.002 + k * 0.002, 0, 0, 256); pl.rotation.x = -PI / 2; pl.rotation.z = -PI / 2; const back = plane(0.16, 0.24, M('#5a121e'), 0.08, -0.0005 + k * 0.002, 0); back.rotation.x = PI / 2; back.rotation.z = -PI / 2; pv.add(back); return pv; });
+    // page (PRINCIPALES) on the table; the cover (RESTAURANTE INDIO, the starters inside) hinged on its left edge: menuOpen(k)
+    { const card = (p, k, y) => { const pl = textPlane(p, mDraw(k), 0.17, 0.25, 0.085, y, 0, 0, 512); pl.rotation.x = -PI / 2; return pl; };
+      FL.menu.add(box(0.172, 0.003, 0.252, '#5a121e', 0.085, 0.0, 0, 0.002)); card(FL.menu, 2, 0.0025);
+      FL.cover = new THREE.Group(); FL.cover.position.y = 0.005; FL.menu.add(FL.cover); FL.cover.add(box(0.172, 0.003, 0.252, '#5a121e', 0.085, 0.002, 0, 0.002)); card(FL.cover, 0, 0.0045);
+      const inn = textPlane(FL.cover, mDraw(1), 0.17, 0.25, 0.085, -0.0005, 0, 0, 512); inn.rotation.order = 'ZYX'; inn.rotation.set(-PI / 2, 0, PI); }
+    FL.menuP0 = FL.menu.position.clone();
     FL.box = new THREE.Group(); FL.box.position.set(FL.T.x + 0.28, FL.T.y, FL.T.z + 0.02); FL.box.rotation.y = -0.4; g.add(FL.box);
     FL.box.add(box(0.2, 0.15, 0.17, '#f4f0e8', 0, 0.075, 0, 0.004)); textPlane(FL.box, (c, W, H) => { c.fillStyle = '#f4f0e8'; c.fillRect(0, 0, W, H); c.fillStyle = '#c8322a'; c.beginPath(); c.arc(W / 2, H / 2, H * 0.3, 0, 7); c.fill(); fitLetter(c, 'CURRY', W / 2, H / 2, W * 0.5, H * 0.2, '#fff', CH); }, 0.2, 0.15, 0, 0.075, 0.0855, 0, 128);
     FL.boxLid = new THREE.Group(); FL.boxLid.position.set(0, 0.15, -0.085); FL.box.add(FL.boxLid); FL.boxLid.add(box(0.2, 0.01, 0.17, '#f4f0e8', 0, 0, 0.085, 0.003)); FL.boxLid.rotation.x = -1.9;
@@ -1577,6 +1605,7 @@ export async function build(ctx) {
   // the director at the table (sitting, facing the camera side), and the two helpers on the tablecloth
   const flatDir = (t, o = {}) => { place(FL.chairs[0], FW(FL.T.x, 0, FL.T.z - 0.78), 0); guy(dir, t, 'flat', FL.T.x, FL.T.z - 0.72, Object.assign({ yaw: 0, sit: 1, pose: 'idle', expr: 'neutral', mouth: 0 }, o)); return dir; };
   const TOP = (x, z) => FW(FL.T.x + x, FL.T.y, FL.T.z + z);
+  const menuOpen = (k) => { FL.cover.rotation.z = PI * k; };
   const bookOpen = (i, k) => { FL.books[i].cv.rotation.z = PI * 0.92 * k; };
   // ---------------------------------------------------------------- langs! (42.26 - 43.51): wide, craning down from the rainy window to the
   // table: two clay helpers babble at each other (43.22); he scratches his head: what language do they speak?
@@ -1612,23 +1641,27 @@ export async function build(ctx) {
   };
   // ---------------------------------------------------------------- menu (47.31 - 50.35): detail rising to a medium: the folded Indian
   // menu flaps open (48.80); the camera cranes up as the two helpers clamber onto the steaming takeaway box (50.15)
-  shots.menu = { set: 'flat', dof: 'auto', hand: 0.004, focus: () => (NOW < 49.4 ? FL.menu.getWorldPosition(V()) : FL.box.getWorldPosition(V()).add(V(0, 0.18, 0))),
-    cam: cam((c) => { const u = smooth(clamp01((c.t - 48.9) / 1.3)); const A = aim(FL.menu.getWorldPosition(V()).add(V(0.1, 0, 0)), { d: 0.75, az: 0.3, el: 1.15, fov: 46, sx: 0.5, sy: 0.5 }), B = aim(TOP(0.18, 0.12).add(V(0, 0.12, 0)), { d: 1.8, az: 0.2, el: 0.2, fov: 48, sx: 0.5, sy: 0.62 }); return mixCam(A, B, u); }),
-    act: (c) => { const t = c.t, CA = c.mark('carta', 48.8), CJ = c.mark('caja', 50.15); flatLife(t, c); c.key(FL.menu, FL.box, HN[0].g, HN[1].g); for (let i = 0; i < 3; i++) bookOpen(i, 1);
-      // the tri-fold: closed (panels stacked), then the two side panels flap out
-      const op = sstep(CA - 0.12, CA + 0.05, t), b2 = op > 0.99 ? 0.05 * wob(t - CA, 6, 0.15) : 0;
-      FL.mp[0].position.set(0, 0, 0); FL.mp[0].rotation.set(0, 0, 0);
-      FL.mp[1].position.set(0, 0, 0); FL.mp[1].rotation.z = PI * (1 - op) + b2; FL.mp[2].position.set(0.16, 0, 0); FL.mp[2].rotation.z = -PI * (1 - op) * 0.98 - b2;
-      FL.menu.position.y = FL.T.y + 0.006;
-      if (t > CA && t < CA + 0.35) spr('excl', FL.menu.getWorldPosition(V()).add(V(0.08, 0.15, 0)), 0.06 * popK(t, CA, 0.08), { top: true });
-      // his finger slides down the menu (reading), then he points at the takeaway box
-      flatDir(t, { expr: [[47.31, 'tired'], [47.9, 'bored'], [CA, 'happy']], at: [[47.31, FL.menu.getWorldPosition(V())], [49.6, FL.box.getWorldPosition(V())]], lean: 0.22, headPitch: 0.2 });
-      const M2 = FL.menu.getWorldPosition(V()).add(V(0.08 + 0.05 * Math.sin(t * 1.5), 0.03, 0.05 * Math.sin(t * 2))); blendReach(dir, -1, M2, sstep(47.9, 48.2, t) * (1 - sstep(49.5, 49.7, t)), { pole: [-1, -0.5, 0.2] });
+  // the dictionaries closed in a pile at the back of the table, the menu in the middle, in front of him
+  const booksAside = () => FL.books.forEach((b, i) => { b.g.position.set(FL.T.x - 0.38 + 0.012 * i, FL.T.y + 0.004 + 0.063 * i, FL.T.z + 0.02); b.g.rotation.y = 0.5 - 0.14 * i; b.cv.rotation.z = 0; });
+  const MN = () => TOP(-0.06, 0.24);
+  shots.menu = { set: 'flat', cap: 0.86, dof: 'auto', hand: 0.004, focus: () => (NOW < 49.4 ? FL.menu.getWorldPosition(V()) : FL.box.getWorldPosition(V()).add(V(0, 0.18, 0))),
+    cam: cam((c) => { const t = c.t, u = smooth(clamp01((t - 49.1) / 1.0)), w = smooth(clamp01((t - 47.31) / 1.5)), H = MN().add(V(lerp(0.12, 0.0, smooth(clamp01((t - 48.62) / 0.35))), 0, 0));
+      const A = aim(H, { d: lerp(0.98, 0.84, w), az: lerp(0.34, 0.1, w), el: lerp(0.86, 1.08, w), fov: 46, sx: 0.5, sy: 0.5 }), B = aim(TOP(0.18, 0.12).add(V(0, 0.12, 0)), { d: 1.8, az: 0.2, el: 0.2, fov: 48, sx: 0.5, sy: 0.6 }); return mixCam(A, B, u); }),
+    act: (c) => { const t = c.t, CA = c.mark('carta', 48.8), CJ = c.mark('caja', 50.15); flatLife(t, c); c.key(FL.menu, FL.box, HN[0].g, HN[1].g); booksAside();
+      FL.menu.position.set(FL.T.x - 0.06, FL.T.y + 0.006, FL.T.z + 0.24); FL.menu.rotation.y = 0.06; FL.menu.scale.setScalar(1.35);
+      // the cover: tapped, lifted a little, then flapped open on «carta»
+      const op = sstep(CA - 0.16, CA + 0.04, t); menuOpen(op > 0.99 ? 1 - 0.05 * Math.abs(wob(t - CA, 6, 0.14)) : Math.max(op, 0.06 * pulse(t, 48.3, CA - 0.1, 0.12)));
+      const mW = (x, z) => { FL.menu.updateMatrixWorld(true); return FL.menu.localToWorld(V(x, 0.03, z)); };
+      if (t > CA && t < CA + 0.35) puff(t, mW(-0.08, 0), CA, { n: 6, r: 0.1, s: 0.07, dur: 0.35, op: 0.4 });
+      // his finger runs along the name of the restaurant from the first frame, opens the cover, then goes down the dishes
+      const fx = t < 48.35 ? kf(t, [[47.31, 0.02], [47.75, 0.15], [47.95, 0.04], [48.35, 0.15]]) : kf(t, [[48.35, 0.16], [CA, -0.12], [48.95, 0.03], [49.2, 0.05], [49.5, 0.05]]), fz = t < 48.35 ? kf(t, [[47.31, -0.02], [47.75, -0.02], [47.95, 0.04], [48.35, 0.04]]) : kf(t, [[48.35, 0.02], [CA, 0.0], [48.95, -0.07], [49.45, 0.09]]);
+      flatDir(t, { expr: [[47.31, 'tired'], [47.9, 'bored'], [CA, 'happy']], at: [[47.31, mW(0.08, 0)], [49.6, FL.box.getWorldPosition(V())]], lean: 0.3, headPitch: 0.12 });
+      pointAt(dir, -1, mW(fx, fz), 1 - sstep(49.5, 49.7, t), { ext: DH().distanceTo(mW(fx, fz)) }); if (t < 49.6) reach(dir, -1, mW(fx, fz).add(V(0, 0.05, -0.05)), { pole: [-0.8, 0.2, -0.3] });
       if (t > 49.6) pointAt(dir, -1, FL.box.getWorldPosition(V()).add(V(0, 0.1, 0)), sstep(49.6, 49.8, t), { ext: 0.5 });
       FL.boxLid.rotation.x = -1.9 - 0.1 * Math.sin(t * 2);
       // the helpers: watching the menu, then they climb the box (one boosts the other)
       const cl = clamp01((t - (CJ - 0.5)) / 0.5), Bx = FL.box.getWorldPosition(V());
-      hench(HN[0], Bx.clone().add(V(-0.26, 0, -0.12)).lerp(Bx.clone().add(V(-0.125, 0.15, 0.03)), cl).add(V(0, 0.05 * Math.sin(PI * cl), 0)), 0.4, 0.24, henchLife(t, 0, { arms: cl > 0 && cl < 1 ? [[2.6, 0.2], [2.6, 0.2]] : [[0.3, 0.4], [0.3, 0.4]], legs: cl > 0 && cl < 1 ? [0.6 * Math.sin(t * 14), -0.6 * Math.sin(t * 14)] : [0, 0], look: [0.3, 0.3], mouth: cl >= 1 ? 0.5 : 0.1 }));
+      hench(HN[0], Bx.clone().add(V(0.1, 0, 0.12)).lerp(Bx.clone().add(V(-0.125, 0.15, 0.03)), cl).add(V(0, 0.05 * Math.sin(PI * cl), 0)), lerp(-1.1, 0.4, cl), 0.24, henchLife(t, 0, { arms: cl > 0 && cl < 1 ? [[2.6, 0.2], [2.6, 0.2]] : t > CA && t < CA + 0.5 ? [[0.5, 2.0], [0.5, 2.0]] : [[0.3, 0.4], [0.3, 0.4]], legs: cl > 0 && cl < 1 ? [0.6 * Math.sin(t * 14), -0.6 * Math.sin(t * 14)] : [0, 0], look: cl > 0 ? [0.3, 0.3] : [0, 0.6], mouth: cl >= 1 || (t > CA && t < CA + 0.5) ? 0.5 : 0.1 }));
       const cl2 = clamp01((t - CJ) / 0.4);
       hench(HN[1], Bx.clone().add(V(0.26, 0, -0.14)).lerp(Bx.clone().add(V(0.125, 0.15, 0.02)), cl2).add(V(0, 0.05 * Math.sin(PI * cl2), 0)), -0.3, 0.24, henchLife(t, 1, { arms: cl2 > 0 && cl2 < 1 ? [[2.6, 0.2], [2.6, 0.2]] : [[0.4, 0.4], [0.4, 0.4]], legs: cl2 > 0 && cl2 < 1 ? [0.6 * Math.sin(t * 14), -0.6 * Math.sin(t * 14)] : [0, 0], look: [-0.3, 0.2], mouth: 0.2 }));
       for (let i = 0; i < 2; i++) { const P = FL.posts[i]; P.visible = true; HN[i].B.updateMatrixWorld(true); P.position.copy(HN[i].B.localToWorld(V(0, 0.32, 0.47))); P.quaternion.copy(HN[i].g.quaternion); if (i) P.rotateZ(PI); P.scale.setScalar(0.8); }
@@ -1636,22 +1669,26 @@ export async function build(ctx) {
   };
   // ---------------------------------------------------------------- words! (50.35 - 52.61): medium, handheld: on top of the takeaway box one
   // helper waves its post-it «HOLA = BELLO» (51.05), «bello!»; they shake hands so hard both tumble off the box (52.36)
-  shots.words = { set: 'flat', dof: 'auto', hand: 0.01, focus: () => FL.box.getWorldPosition(V()).add(V(0, 0.25, 0)),
-    cam: cam((c) => aim(FL.box.getWorldPosition(V()).add(V(0.0, 0.26, 0)), { d: lerp(1.35, 1.2, smooth(clamp01((c.t - 50.35) / 2.26))), az: lerp(0.25, 0.05, smooth(clamp01((c.t - 50.35) / 2.26))), el: 0.05, fov: 48, sx: 0.5, sy: 0.5 })),
-    act: (c) => { const t = c.t, SA = c.mark('saluda', 51.05), PL = c.mark('plof', 52.36); flatLife(t, c); c.key(HN[0].g, HN[1].g, FL.posts[1]); for (let i = 0; i < 3; i++) bookOpen(i, 1);
-      for (let i = 0; i < 3; i++) FL.mp[i].rotation.z = 0; FL.mp[2].position.set(0.16, 0, 0);
-      const Bx = FL.box.getWorldPosition(V()), shake = sstep(51.75, 51.9, t), fall = clamp01((t - (PL - 0.25)) / 0.25), off = sstep(PL - 0.25, PL, t);
+  shots.words = { set: 'flat', cap: 0.86, dof: 'auto', hand: 0.008, focus: () => FL.box.getWorldPosition(V()).add(V(0, 0.25, 0)),
+    cam: cam((c) => aim(FL.box.getWorldPosition(V()).add(V(0.0, 0.3, 0)), { d: lerp(1.68, 1.42, smooth(clamp01((c.t - 50.35) / 2.26))), az: lerp(0.3, 0.02, smooth(clamp01((c.t - 50.35) / 2.26))), el: 0.07, fov: 48, sx: 0.5, sy: 0.55 })),
+    act: (c) => { const t = c.t, SA = c.mark('saluda', 51.05), PL = c.mark('plof', 52.38); flatLife(t, c); c.key(HN[0].g, HN[1].g, FL.posts[1]); booksAside();
+      menuOpen(1); FL.menu.position.set(FL.T.x - 0.12, FL.T.y + 0.006, FL.T.z + 0.34); FL.menu.rotation.y = 0.2;
+      const Bx = FL.box.getWorldPosition(V()), BE = 51.98, LEAP = 52.14, off = clamp01((t - LEAP) / (PL - LEAP)), hug = sstep(LEAP - 0.06, LEAP + 0.06, t), hi = sstep(50.6, 50.75, t) * (1 - sstep(51.0, 51.2, t));
+      // «hola»: the left one waves; the right one lifts its note over its head: «HOLA = BELLO»; «¡bello!» and it leaps on its friend: both off the box
       for (let i = 0; i < 2; i++) { const s = i ? 1 : -1;
-        const base = Bx.clone().add(V(0.125 * s - 0.02 * s * shake, 0.15, 0.02 + 0.01 * i)), out = Bx.clone().add(V(0.26 * s, -0.0, 0.12));
-        const pos = base.clone().lerp(out, off); pos.y += 0.08 * Math.sin(PI * off);
-        const wave = i === 1 && t > SA - 0.1 && t < 51.75 ? Math.sin((t - SA) * 18) : 0;
-        const hold = i === 1 ? sstep(SA - 0.3, SA - 0.1, t) * (1 - sstep(51.62, 51.78, t)) : 0;
-        hench(HN[i], pos, -s * (1.0 - 0.6 * hold), 0.24, { ...henchLife(t, i, { mouth: i === 1 && t > 51.3 && t < 52.0 ? 0.3 + 0.5 * Math.abs(Math.sin(t * 12)) : (shake > 0 ? 0.6 : 0.15), look: [s * 0.9, 0.0], lid: fall > 0.5 ? 1 : 0.1,
-          arms: shake > 0 ? [[1.3 + 0.5 * Math.sin(t * 30) * (1 - off), 0.1], [0.4, 0.5]] : i === 1 && t > SA - 0.2 ? [[1.75 + 0.15 * wave, 0.05], [1.75 - 0.15 * wave, 0.05]] : [[0.3, 0.4], [0.3, 0.4]], squash: 0.05 * Math.sin(t * 30) * shake * (1 - off) }), tip: 1.2 * off * (i ? 1 : -1) * 0.6, rollG: -s * 1.2 * off });
-        if (i === 1) { const P = FL.posts[1]; P.visible = true; if (t > SA - 0.2 && shake < 0.5) { const C = shots.words.cam(c); HN[1].B.updateMatrixWorld(true); const hp = HN[1].B.localToWorld(V(0, 0.2, 0.62)); P.position.copy(hp.add(C.pos.clone().sub(hp).normalize().multiplyScalar(0.02))); P.lookAt(C.pos); P.rotateZ(0.12 * wave); P.scale.setScalar(1.5); } else { HN[1].B.updateMatrixWorld(true); P.position.copy(HN[1].B.localToWorld(V(0, 0.32, 0.47))); P.quaternion.copy(HN[1].g.quaternion); P.scale.setScalar(0.8); } }
-        if (i === 0) { const P = FL.posts[0]; P.visible = true; HN[0].B.updateMatrixWorld(true); P.position.copy(HN[0].B.localToWorld(V(0, 0.32, 0.47))); P.quaternion.copy(HN[0].g.quaternion); P.scale.setScalar(0.8); } }
-      if (t > 51.3 && t < 52.05) spr('bello', henchHead(HN[1]).add(V(0.08, 0.18, 0)), 0.16 * popK(t, 51.3, 0.12), { top: true });
-      if (t > PL) { spr('plof', Bx.clone().add(V(0, 0.1, 0.15)), 0.16 * popK(t, PL, 0.08) * (1 - sstep(PL + 0.15, PL + 0.25, t)), { top: true }); puff(t, Bx.clone().add(V(0, 0.02, 0.1)), PL, { n: 6, r: 0.15, s: 0.08, dur: 0.3, op: 0.4 }); }
+        const base = Bx.clone().add(V(0.125 * s - (i ? 0.1 * hug : 0), 0.15, 0.02 + 0.01 * i)), out = Bx.clone().add(V(i ? -0.02 : -0.27, 0.0, 0.19 - 0.05 * i));
+        const pos = base.clone().lerp(out, off); pos.y = lerp(base.y, out.y, off * off) + 0.1 * Math.sin(PI * off);
+        const hold = i === 1 ? sstep(SA - 0.22, SA - 0.02, t) * (1 - sstep(LEAP - 0.03, LEAP + 0.05, t)) : 0, bounce = i === 1 ? Math.abs(Math.sin((t - SA) * 9)) * sstep(SA, SA + 0.1, t) * (1 - hug) : 0;
+        pos.y += 0.02 * bounce;
+        const arms = i === 0 ? (hug > 0 ? [[1.2 * hug, 1.5], [1.2 * hug, 1.5]] : [[0.2, 0.3 + 2.3 * hi + 0.35 * hi * Math.sin(t * 22)], [0.3, 0.4]]) : hug > 0 ? [[1.6, 0.1], [1.6, 0.1]] : [[lerp(0.3, 3.0, hold), lerp(0.4, 0.12, hold)], [lerp(0.3, 3.0, hold), lerp(0.4, 0.12, hold)]];
+        hench(HN[i], pos, i ? lerp(-0.28, -1.2, hug) : lerp(0.55, 0.9, hug), 0.24, { ...henchLife(t, i, { mouth: i === 1 ? (t > BE - 0.03 && t < 52.36 ? 0.55 + 0.4 * Math.abs(Math.sin((t - BE) * 11)) : 0.25) : hi > 0.3 ? 0.55 : off > 0 ? 0.7 : 0.15, look: i ? [t > BE ? 0 : -0.3, 0] : t > SA ? [0.8, -0.5] : [0.5, 0], lid: t > PL - 0.02 ? 1 : i ? 0.05 : t > SA ? 0 : 0.2, big: i === 0 && t > SA ? 1.12 : 1, arms, squash: i ? 0.12 * bounce - 0.14 * pulse(t, BE - 0.02, BE + 0.16, 0.05) : 0 }), rollG: (i ? 0.9 : 1.35) * off, tip: 0.35 * off });
+        const P = FL.posts[i]; P.visible = true; HN[i].B.updateMatrixWorld(true);
+        if (i === 1 && hold > 0) { const C = shots.words.cam(c), hp = HN[1].B.localToWorld(V(0, 1.14, 0.12)); P.position.copy(hp).add(V(0, 0.06 * hold, 0)); P.lookAt(C.pos); P.rotateZ(0.09 * Math.sin((t - SA) * 9)); P.scale.setScalar(lerp(0.8, 2.3, hold)); }
+        else if (i === 1 && hug > 0) { P.position.copy(Bx).add(V(0.16 + 0.1 * off, 0.5 + 0.08 * Math.sin(PI * off * 0.7), 0.05)); P.rotation.set(0, 0, -0.9 * off); P.scale.setScalar(2.3); }
+        else { P.position.copy(HN[i].B.localToWorld(V(0, 0.32, 0.47))); P.quaternion.copy(HN[i].g.quaternion); P.scale.setScalar(0.8); } }
+      if (t > 50.62 && t < 51.3) spr('hola', henchHead(HN[0]).add(V(-0.03, 0.2, 0.05)), 0.2 * popK(t, 50.62, 0.12) * (1 - sstep(51.2, 51.3, t)), { top: true });
+      if (t > BE) spr('belloR', Bx.clone().add(V(-0.06, 0.62, 0.02)), 0.3 * popK(t, BE, 0.1), { top: true, rot: 0.05 });
+      if (t > PL) { spr('plof', Bx.clone().add(V(0.2, 0.13, 0.2)), 0.22 * popK(t, PL, 0.07), { top: true, rot: -0.1 }); puff(t, Bx.clone().add(V(-0.1, 0.02, 0.18)), PL, { n: 8, r: 0.2, s: 0.12, dur: 0.35, op: 0.5 }); }
       // behind, the director laughs, his chin on his hand
       flatDir(t, { expr: [[50.35, 'happy']], at: Bx, react: [[PL, 'laugh', { k: 0.7 }]], lean: 0.15, pose: [[50.35, 'idle'], [50.6, 'think']] });
     },
@@ -1691,18 +1728,18 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- premiere! (52.61 - 54.33): wide, crane rising past the giant balloon:
   // confetti (52.63), the band, the crowd; the box office rolls up to 543 MILLONES (54.02)
   shots.premiere = { set: 'parade', dof: 'auto', hand: 0.006, focus: () => PW(0, 3.0, -4.5),
-    cam: cam((c) => { const u = smooth(clamp01((c.t - 52.61) / 1.72)); return { pos: PW(lerp(2.2, 2.9, u), lerp(1.3, 4.2, u), lerp(6.0, 6.8, u)), look: PW(lerp(0.4, 1.2, u), lerp(2.2, 3.6, u), -4.5), fov: 52, roll: 0 }; }),
+    cam: cam((c) => { const u = smooth(clamp01((c.t - 52.61) / 1.72)); return { pos: PW(lerp(1.7, 2.6, u), lerp(1.2, 3.2, u), lerp(6.6, 7.2, u)), look: PW(lerp(0.1, 0.9, u), lerp(2.7, 3.0, u), -4.0), fov: 54, roll: 0 }; }),
     act: (c) => { const t = c.t, CF = c.mark('confeti', 52.63), TQ = c.mark('taquilla', 54.02); paradeLife(t, c); c.key(PR.ball.g, PR.board.mesh);
       prBoardAt(t, clamp01((t - 52.9) / (TQ - 52.9)));
       // the balloon bobs on its ropes
-      const BP = PW(-0.9 + 0.15 * Math.sin(t * 0.9), 4.1 + 0.2 * Math.sin(t * 1.3), -2.2); hench(PR.ball, BP, 0.5 + 0.1 * Math.sin(t * 0.7), 3.0, { ...henchLife(t, 2, { arms: [[2.4 + 0.2 * Math.sin(t * 2), 0.6], [2.2, 0.6]], mouth: 0.5, lid: 0, big: 1.05, look: [0.4, -0.3] }), rollG: 0.08 * Math.sin(t * 1.1) });
+      const BP = PW(-0.75 + 0.15 * Math.sin(t * 0.9), 2.25 + 0.2 * Math.sin(t * 1.3), -2.6); hench(PR.ball, BP, 0.34 + 0.1 * Math.sin(t * 0.7), 2.9, { ...henchLife(t, 2, { arms: [[2.4 + 0.2 * Math.sin(t * 2), 0.6], [2.2, 0.6]], mouth: 0.5, lid: 0, big: 1.05, look: [0.4, -0.3] }), rollG: 0.08 * Math.sin(t * 1.1) });
       const hands = [[-2.0, -0.6], [0.6, -0.4], [-2.2, -3.2], [0.9, -3.3]];
       for (const [i, R] of PR.ropes.entries()) { const A = PW(hands[i][0], 1.0, hands[i][1]), B2 = PR.ball.B.localToWorld(V((i % 2 ? 0.45 : -0.45), 0.1, i < 2 ? 0.3 : -0.3)); R.visible = true; R.position.copy(A).add(B2).multiplyScalar(0.5); R.scale.set(1, A.distanceTo(B2), 1); R.quaternion.setFromUnitVectors(V(0, 1, 0), B2.clone().sub(A).normalize()); }
       // handlers, the band marching along the carpet, the crowd cheering behind the ropes
-      for (const [i, ch] of [p1, p2, k1, k2].entries()) guy(ch, t, 'parade', hands[i][0] + (i % 2 ? 0.25 : -0.25), hands[i][1] + 0.15, { yaw: 0.6, pose: 'armsUp', expr: 'happy', at: BP, lean: -0.15 });
-      guy(tuba, t, 'parade', 0.75, 1.8 - (t - 52.61) * 0.6, { yaw: PI, walk: 1, pose: 'hold', expr: 'happy', mouth: 0.3 });
-      guy(drum, t, 'parade', 0.1, 2.4 - (t - 52.61) * 0.6, { yaw: PI, walk: 1, pose: 'hold', expr: 'happy', react: [[52.65, 'cheer', { k: 0.4 }]] });
-      for (const [i, ch] of [p3, k3, an1, an2].entries()) guy(ch, t, 'parade', 1.45 + 0.38 * i, 0.8 - 0.9 * (i % 2), { yaw: -1.4, pose: 'cheer', expr: 'happy', mouth: 0.4 + 0.2 * Math.sin(t * 8 + i), react: [[CF + 0.05 * i, 'cheer', { k: 0.8 }]] });
+      for (const [i, ch] of [p1, p2, k1, k2].entries()) guy(ch, t, 'parade', hands[i][0] + (i % 2 ? 0.25 : -0.25), hands[i][1] + 0.15, { yaw: 0.35, pose: 'armsUp', expr: 'happy', mouth: 0.5, at: i % 2 ? BP : 'cam', lean: -0.08 });
+      guy(tuba, t, 'parade', 0.8, 0.3 + (t - 52.61) * 0.7, { yaw: 0.12, walk: 1, pose: 'cheer', expr: 'happy', mouth: 0.5, at: 'cam' });
+      guy(drum, t, 'parade', -0.45, -0.3 + (t - 52.61) * 0.7, { yaw: 0.2, walk: 1, pose: 'armsUp', expr: 'happy', mouth: 0.4, at: 'cam', react: [[52.65, 'cheer', { k: 0.4 }]] });
+      for (const [i, ch] of [p3, k3, an1, an2].entries()) guy(ch, t, 'parade', 1.45 + 0.38 * i, 0.8 - 0.9 * (i % 2), { yaw: i % 2 ? -0.9 : -0.1, at: i % 2 ? BP : 'cam', pose: 'cheer', expr: 'happy', mouth: 0.4 + 0.2 * Math.sin(t * 8 + i), react: [[CF + 0.05 * i, 'cheer', { k: 0.8 }]] });
       confetti(t, PW(0.5, 3.5, -1.0), CF, { n: 60, sx: 7, sz: 4, dur: 1.8 }); confRain(t, PW(0.8, 3.5, -1.5), { n: 30, sx: 8, sy: 6, sz: 5 });
       if (t > TQ) { sparkle(t, PR.board.mesh.getWorldPosition(V()), TQ, { n: 12, r: 1.2, s: 0.35, dur: 0.6 }); spr('excl', PR.board.mesh.getWorldPosition(V()).add(V(0, 0.9, 0.3)), 0.4 * popK(t, TQ, 0.1), { top: true }); }
     },
@@ -1730,6 +1767,9 @@ export async function build(ctx) {
     { const fw = mesh(new THREE.BoxGeometry(10, 5, 0.1), pan); fw.position.set(0, 2.5, 4.2); g.add(fw); RC.glass = plane(3.6, 1.3, emis('#3a5a7a', 1.0), 0.2, 1.75, 4.14); RC.glass.rotation.y = PI; g.add(RC.glass); g.add(box(3.8, 1.5, 0.06, '#151518', 0.2, 1.75, 4.17, 0.006)); g.add(box(3.8, 0.9, 0.6, '#2a2a32', 0.2, 0.45, 3.85, 0.006));
       RC.leds = []; for (let i = 0; i < 18; i++) { const L = ball(0.02, '#fff', -1.4 + i * 0.19, 0.93, 3.62, 0, 6); L.material = emis(['#ff4030', '#3aff6a', '#ffd040'][i % 3], 1.4); g.add(L); RC.leds.push(L); }
       RC.eng = textPlane(g, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(10,14,24,0.85)'; for (const [x, s2] of [[0.3, 1], [0.66, 0.9]]) { c.beginPath(); c.arc(W * x, H * 0.42, H * 0.17 * s2, 0, 7); c.fill(); c.beginPath(); c.ellipse(W * x, H * 0.95, H * 0.3 * s2, H * 0.36 * s2, 0, PI, 0); c.fill(); } }, 3.4, 1.2, 0.2, 1.72, 4.1, PI, 256); }
+    // nothing between the key and his face throws a shadow on it; a soft fill in front of him
+    for (const o of [RC.mic, pop, ms, ...g.children.filter((o) => Math.abs(o.position.x - (RC.MIC.x + 0.35)) < 0.25 && Math.abs(o.position.z - RC.MIC.z) < 0.3 && o.position.y > 0.3)]) o.traverse((m) => { m.castShadow = false; });
+    RC.fill = new THREE.PointLight('#ffe8d0', 0, 5, 1.3); RC.fill.position.set(0.5, 1.75, -1.75); g.add(RC.fill);
     // the plinth by the screen: the old villain maquette and the helper maquettes that will shove him off
     RC.PL = { x: -0.62, z: -0.4, y: 0.82 };
     g.add(box(0.55, RC.PL.y, 0.4, '#c8b8a8', RC.PL.x, RC.PL.y / 2, RC.PL.z, 0.006));
@@ -1743,8 +1783,9 @@ export async function build(ctx) {
     if (A <= 0) { c.fillStyle = '#8ac86a'; c.fillRect(0, H * 0.8, W, H * 0.2); for (let i = 0; i < 3; i++) { const ph = t * 5 + i * 2; henchArt(c, W * (0.3 + i * 0.2), H * 0.84 - Math.abs(Math.sin(ph)) * H * 0.04, H * 0.42, { ant: 1 + i, arms: ['wave', 'cheer', 'point'][i], mouth: 0.3 + 0.3 * Math.abs(Math.sin(ph * 2)), lid: 0.1, step: ph }); } return; }
     // tiers of helpers, hundreds, each row smaller (a stadium)
     for (let r = 0; r < 9; r++) { const y = H * (0.18 + r * 0.095), s = H * (0.06 + r * 0.016), n = Math.round(W / (s * 0.75)); c.fillStyle = r % 2 ? '#c8a878' : '#b8986a'; c.fillRect(0, y + s * 0.05, W, H * 0.02);
-      for (let i = 0; i < n; i++) { if (hash(r, i) > 0.15 + 0.85 * A) continue; const x = (i + 0.5) * W / n + (r % 2 ? s * 0.2 : 0), ph = t * 6 + i * 0.7 + r; henchArt(c, x, y + s * 0.05 - Math.abs(Math.sin(ph)) * s * 0.08 * (1 - S), s, { ant: 1 + ((i + r) % 3), arms: S > 0.5 ? 'cheer' : ['down', 'wave', 'belly'][(i + r) % 3], mouth: S > 0.5 ? 0.85 : 0.1 + 0.2 * Math.abs(Math.sin(ph)), lid: 0.1, sketch: r < 2 }); } } });
-  const recLife = (t, c) => { c.flicker(RC.win, 0.15, 0.8); c.flicker(RC.glass, 0.08, 0.6); for (const [i, L] of RC.leds.entries()) L.visible = Math.sin(t * (2 + i % 4) + i * 1.9) > -0.2; c.sway(RC.eng, 0.01, 0.3, 'z'); };
+      for (let i = 0; i < n; i++) { if (hash(r, i) > 0.15 + 0.85 * A) continue; const x = (i + 0.5) * W / n + (r % 2 ? s * 0.2 : 0), ph = t * 6 + i * 0.7 + r; henchArt(c, x, y + s * 0.05 - Math.abs(Math.sin(ph)) * s * 0.08 * (1 - S), s, { ant: 1 + ((i + r) % 3), arms: S > 0.5 ? 'cheer' : ['down', 'wave', 'belly'][(i + r) % 3], mouth: S > 0.5 ? 0.85 : 0.1 + 0.2 * Math.abs(Math.sin(ph)), lid: 0.1 }); }
+      if (r < 3) { c.fillStyle = `rgba(70,110,160,${0.26 - r * 0.08})`; c.fillRect(0, y - s * 1.05, W, s * 1.1 + H * 0.02); } } });
+  const recLife = (t, c) => { RC.win.material.opacity = 1; RC.glass.material.opacity = 1; c.flicker(RC.win, 0.15, 0.8); c.flicker(RC.glass, 0.08, 0.6); for (const [i, L] of RC.leds.entries()) L.visible = Math.sin(t * (2 + i % 4) + i * 1.9) > -0.2; c.sway(RC.eng, 0.01, 0.3, 'z'); };
   // ---------------------------------------------------------------- spin (54.33 - 56.70): medium, low angle, frontal travelling: the slate
   // «LOS MINIONS · 2015» claps (54.36); he records at the mic; on the plinth two helper maquettes shove the villain maquette out of
   // shot (56.35)
@@ -1785,7 +1826,7 @@ export async function build(ctx) {
     cam: cam((c) => mixCam(EN0, EN1, smooth(clamp01((c.t - 59.49) / 1.99)))),
     act: (c) => { const t = c.t, RE = c.mark('reloj', 59.52); boxLife(t, c, { y26: true, steam: false, dim: true, monL: 0.8 }); c.key(BX.tent, BX.clock);
       monAt(t, 'peek', { k: sstep(59.9, 60.3, t) }); BX.micStand.position.x = BX.MIC.x - 0.42;
-      if (t > RE && t < RE + 0.4) spr('clic', BX.clock.getWorldPosition(V()).add(V(0.15, 0.15, 0.05)), 0.08 * popK(t, RE, 0.08), { top: true });
+      if (t > RE && t < RE + 0.4) spr('tick', BX.clock.getWorldPosition(V()).add(V(0.2, 0.16, 0.05)), 0.17 * popK(t, RE, 0.08), { top: true });
       const seat = chairW(-0.08, 0.5, 0.05);
       dirAt(t, DIRP[0], DIRP[1], { yaw: lerp(0.1, -0.6, sstep(59.95, 60.3, t)), expr: [[59.49, 'tired'], [60.4, 'bored']], at: [[59.49, BX.clock.getWorldPosition(V())], [60.2, seat]], headPitch: [[59.49, -0.1], [60.2, 0.1]] });
       DR.phones.visible = true;
@@ -1794,15 +1835,15 @@ export async function build(ctx) {
   };
   // ---------------------------------------------------------------- end2 (61.48 - 64.36): wide, panning towards the door: the maquette has
   // climbed onto the chair and dusts the headphones with a feather duster (62.10); a cloud of dust; it sneezes (64.00)
-  shots.end2 = { set: 'box26', dof: 'auto', hand: 0.005, focus: () => chairW(0, 0.6, 0),
-    cam: cam((c) => { const u = smooth(clamp01((c.t - 61.48) / 2.88)); return aim(BW(lerp(-0.7, -0.25, u), lerp(0.85, 1.0, u), lerp(-0.4, -0.85, u)), { d: lerp(1.9, 2.6, u), az: lerp(0.45, 0.0, u), el: 0.16, fov: 48, sx: 0.5, sy: 0.5 }); }),
+  shots.end2 = { set: 'box26', cap: 0.86, dof: 'auto', hand: 0.005, focus: () => chairW(0, 0.6, 0),
+    cam: cam((c) => { const t = c.t, u = smooth(clamp01((t - 61.48) / 2.5)), j = wob(t - 64.0, 8, 0.12); const C = aim(BW(lerp(-0.72, -0.64, u), lerp(0.7, 0.76, u), -0.27), { d: lerp(1.92, 1.64, u), az: lerp(0.74, 0.08, u), el: lerp(0.24, 0.12, u), fov: 48, sx: 0.5, sy: 0.5 }); C.look.y += 0.02 * j; C.pos.x += 0.012 * j; return C; }),
     act: (c) => { const t = c.t, PL = c.mark('plumero', 62.1), ES = c.mark('estornudo', 64.0); boxLife(t, c, { y26: true, steam: false, dim: true, monL: 0.8 }); c.key(BX.chair, BX.maq.g);
-      monAt(t, 'look', { k: 1, look: [0.6, 0.3] });
+      monAt(t, 'look', { k: 1, look: [0.6, 0.3] }); BX.micStand.position.x = -1.45; BX.micStand.position.z = 0.35;
       const seat = chairW(-0.08, 0.5, 0.05), sneeze = pulse(t, ES - 0.25, ES + 0.2, 0.05), pre = sstep(ES - 0.5, ES - 0.1, t) * (1 - sstep(ES, ES + 0.1, t));
       maqAt(t, { look: [0.0, -0.6], lid: pre > 0.3 ? 0.8 : 0.1, arms: [[1.6 + 0.6 * Math.sin(t * 14) * sstep(PL - 0.1, PL, t) * (1 - pre), 0.2], [0.4, 0.4]], mouth: pre > 0.2 ? 0.7 : 0.1, lean: -0.3 * pre + 0.5 * sneeze, squash: 0.1 * sneeze, big: 1 + 0.15 * pre }, { pos: seat.clone().add(V(0.1, 0.05, 0.08)), yaw: BX.CHR.ry + 0.6, size: 0.2 });
       const g2 = BX.maq.arms[0].grip.getWorldPosition(V()); BX.duster.visible = true; BX.duster.position.copy(g2); BX.duster.rotation.set(0.4 + 0.3 * Math.sin(t * 14), BX.CHR.ry, -0.6);
       if (t > PL) puff(t, seat.clone().add(V(-0.05, 0.08, 0)), PL + ((t - PL) % 0.6) - ((t - PL) % 0.6), { n: 6, r: 0.25, s: 0.12, dur: 2.0, op: 0.4 });
-      if (t > ES) { puff(t, seat.clone().add(V(0.1, 0.15, 0.1)), ES, { n: 14, r: 0.6, s: 0.25, dur: 0.5, op: 0.6, up: 0.3 }); spr('achis', seat.clone().add(V(0.15, 0.55, 0.1)), 0.2 * popK(t, ES, 0.1), { top: true }); }
+      if (t > ES) { puff(t, seat.clone().add(V(0.1, 0.15, 0.1)), ES, { n: 14, r: 0.6, s: 0.25, dur: 0.5, op: 0.6, up: 0.3 }); spr('achis', seat.clone().add(V(0.3, 0.42, 0.1)), 0.36 * popK(t, ES, 0.1), { top: true, rot: 0.12 }); }
       dirAt(t, DIRP[0], DIRP[1], { yaw: -0.6, expr: [[61.48, 'bored'], [ES, 'shock']], at: seat, react: [[ES + 0.05, 'take', { k: 0.4 }]] });
       DR.phones.visible = true;
     },
@@ -1816,7 +1857,7 @@ export async function build(ctx) {
     cam: cam((c) => { const t = c.t, a = mixCam(E30, E31, smooth(clamp01((t - 64.36) / 1.1))); const u = smooth(clamp01((t - 65.48) / 0.38)); if (u <= 0) return a;
       const q = 1 - u, P = a.pos.clone().multiplyScalar(q * q).addScaledVector(E3C, 2 * q * u).addScaledVector(HK0.pos, u * u); return { pos: P, look: a.look.clone().lerp(HK0.look, clamp01(u * 1.6)), fov: lerp(a.fov, HK0.fov, u), roll: 0 }; }),
     act: (c) => { const t = c.t, PU = c.mark('puerta', 64.4), EN = c.mark('entra', 65.2), END = c.mark('end', 65.8); boxLife(t, c, { y26: true, steam: false, dim: true, monL: 0.8 }); c.key(dir, BX.mon.mesh);
-      BX.door(0.55 + 1.07 * sstep(PU, PU + 0.45, t) + 0.04 * wob(t - PU - 0.45, 4, 0.3));
+      BX.micStand.position.x = -1.45; BX.micStand.position.z = 0.35; BX.door(0.55 + 1.07 * sstep(PU, PU + 0.45, t) + 0.04 * wob(t - PU - 0.45, 4, 0.3));
       // a little helper waddles in through the door with a banana over its head, stops in the doorway and lobs it to him; he catches it
       // one-handed and gives us a deadpan look
       const wk = sstep(64.6, 65.0, t), hp = BW(lerp(1.22, 1.25, wk), 0, lerp(-2.1, -1.45, wk)), TOSS = 65.14, CATCH = 65.36;
@@ -1833,8 +1874,8 @@ export async function build(ctx) {
       if (reachK > 0) blendReach(dir, 1, t < CATCH ? catchP : catchP.clone().add(V(0, -0.1 * sstep(CATCH, CATCH + 0.15, t), 0)), reachK, { pole: [1, -0.4, 0.3] });
       BX.banana.visible = true; BX.banana.scale.setScalar(1.8); BX.banana.position.copy(t < CATCH ? banP : handOf(dir, 1)); BX.banana.rotation.set(0.3 + (t < CATCH ? 9 * tossK : 0), 0.5, 1.3);
       // the monitor: the helpers jump at the lens and splat (the hook again)
-      const A0 = 65.18; monAt(t, t < A0 ? 'look' : 'end', { k: t < A0 ? 1 : t - A0, look: [0.6, 0.1], splat: END - A0, slide: END - A0 + 1.0 });
-      if (t > END) spr('plaf', monW(0.52, 0.32), 0.3 * popK(t, END, 0.12) * (1 - sstep(END + 0.45, END + 0.62, t)), { top: true, rot: -0.12 });
+      const A0 = 65.18; monAt(t, t < A0 ? 'look' : 'end', { k: t < A0 ? 1 : t - A0, look: [0.6, 0.1], splat: END - A0, slide: END - A0 + 0.7 });
+      if (t > END) spr('plaf', monW(0.61, 0.86), 0.24 * popK(t, END, 0.12) * (1 - sstep(END + 0.45, END + 0.62, t)), { top: true, rot: -0.12 });
       if (t > END + 0.6) for (let i = 0; i < 2; i++) spr(i ? 'jaR' : 'ja', monW(i ? 0.86 : 0.14, 0.14 + 0.03 * Math.sin(t * 6 + i)), 0.13 * popK(t, END + 0.6 + 0.3 * i, 0.15), { top: true });
       maqAt(t, { look: [-0.4, 0], arms: t > END ? [[0.3, 1.2], [0.3, 1.2]] : [[0.2, 0.4], [0.2, 0.4]], mouth: t > END ? 0.4 : 0, lid: 0.1 });
     },
@@ -1853,18 +1894,22 @@ export async function build(ctx) {
   const extrasAt = (t, c) => { for (const f of EXTRA) f(t, c); };
 
   // ================================================================ frame(t): everything a shot changes is reset here; after(): faces, tags
-  const frame = (t) => {
+  const frame = (t, c) => {
     NOW = t; nSpr = 0; for (const s2 of sprites) s2.visible = false;
     for (const p2 of props) { p2.visible = false; p2.position.set(0, -50, 0); p2.rotation.set(0, 0, 0); p2.quaternion.identity(); p2.scale.setScalar(p2.userData.s0 || 1); }
     for (const ch of ALL) { ch.root.scale.setScalar(ch.root.userData.s0); ch.root.rotation.set(0, 0, 0); ch.root.position.set(0, -100, 0); for (const a of ch.arms) { a.finger.visible = false; a.finger.scale.setScalar(1); } ch.head.visible = true; }
     for (const H of HN) H.pose({}); BX.maq.pose({});
-    const y26 = t >= 59.4; for (const m of DR.sleeves) m.material = y26 ? DR.knitM : DR.knitG; dir.bodyMesh.material = y26 ? DR.knitM : DR.knitG; for (const m of DR.grey) m.visible = y26; DR.pony.material = y26 ? DR.ponyGrey : DR.ponyBlack;
+    const y26 = c && c.shot ? /^end/.test(c.shot) : t >= 59.489; for (const m of DR.sleeves) m.material = y26 ? DR.knitM : DR.knitG; dir.bodyMesh.material = y26 ? DR.knitM : DR.knitG; for (const m of DR.grey) m.visible = y26; DR.pony.material = y26 ? DR.ponyGrey : DR.ponyBlack;
     DR.phones.visible = t < 15.72; BS.phones.visible = false;
     BX.door(0.55); BX.tray.position.set(0.2, 0.016, 0.02); BX.lapLid.rotation.x = -0.32; BX.binG.rotation.set(0, 0.25, 0);
-    BX.micStand.position.x = BX.MIC.x; BX.mic.position.set(0, BX.MIC.y, 0); BX.mic.rotation.set(0, 0, 0); BX.pop.position.set(0, BX.MIC.y + 0.05, -0.15); BX.knob.rotation.set(0, 0, 0); BX.mouse.position.set(-0.2, BX.CART.y, 0.12);
+    BX.micStand.position.x = BX.MIC.x; BX.micStand.position.z = BX.MIC.z; BX.chair.position.x = BX.CHR.x; BX.mic.position.set(0, BX.MIC.y, 0); BX.mic.rotation.set(0, 0, 0); BX.pop.position.set(0, BX.MIC.y + 0.05, -0.15); BX.knob.rotation.set(0, 0, 0); BX.mouse.position.set(-0.2, BX.CART.y, 0.12);
     for (const s2 of BX.spk) s2.cone.scale.set(1, 1, 1);
     AT.disc.rotation.set(0, 0, 0); AT.stick.rotation.set(0, 0.3, PI / 2);
-    FL.mp[1].rotation.z = PI; FL.mp[2].position.set(0.16, 0, 0); FL.mp[2].rotation.z = -PI * 0.98;
+    menuOpen(0); FL.menu.position.copy(FL.menuP0); FL.menu.rotation.y = 0.15; FL.menu.scale.setScalar(1);
+    for (const b of FL.books) { b.g.position.copy(b.p0); b.g.rotation.y = b.ry; }
+    AT.avG.position.set(AT.AV.x, 0, AT.AV.z); AT.avG.rotation.y = 0.9; AT.monG.position.y = 1.32; AT.monG.scale.setScalar(1);
+    AT.orcL.intensity = 0; AT.orcL.position.set(AT.ORC.x + 0.9, 2.7, AT.ORC.z + 2.5); for (const S of AT.sheets) S.g.scale.set(1, 1, 1);
+    RC.fill.intensity = 2.2;
   };
   const after = (t, c) => { tagsAt(t, c); extrasAt(t, c); };
 

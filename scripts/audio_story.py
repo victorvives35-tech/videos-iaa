@@ -15212,7 +15212,6 @@ def score_bandeja():
     t_cuadra = E("cuadra", 30.40)                  # he squares up, tray high
     t_heroe = E("heroe", wd("superhéroe"))         # the hero pose against the lamps
     t_tele = E("tele", sh("nocgi") + 0.01)         # the 2002 plasma TV shows our scene
-    t_bot = E("botella", 33.80)                    # the water bottle handed over
     t_globo = E("globo", wd("no", 33.5))           # the quote balloon
     t_hmi = E("hmi", sh("win") + 0.01)             # the big lamps go half off: golden light
     t_resb2 = E("resbala2", 37.60)                 # the good take: she slips again
@@ -15676,7 +15675,7 @@ def score_bandeja():
     for k, nm in enumerate(("hookb", "ask2", "quote", "press2", "end3")):   # plain cuts: a breath of air with the move
         place(sfx, _air(0.3, 700, 4500, ("bj_cut", nm), 0.5), sh(nm) - 0.15, 0.12, pan=0.3 if k % 2 else -0.3)
     CAFE, TRAY, GLUE, SLIP, JUICE, JELLY = (load(n) for n in ("cafeset", "traycatch", "glue", "shoeslip", "juicesplat", "jellyslap"))
-    FLOOR, BELL, MEGA, MOP, GROAN, BOTTLE = (load(n) for n in ("foodfloor", "setbell", "megaphone", "mopbucket", "crewgroan", "bottle"))
+    FLOOR, BELL, MEGA, MOP, GROAN = (load(n) for n in ("foodfloor", "setbell", "megaphone", "mopbucket", "crewgroan"))
     LIFT, DOORS, PRESS, BUNDLE, SPROOM, BRUSH = (load(n) for n in ("liftride", "liftdoors", "printpress", "paperbundle", "spiderroom", "paintbrush"))
     CLAPB, COUNT, SCIS, STAGE, LAMPS, EDIT = (load(n) for n in ("clapper", "counter", "scissors", "stage2000", "lamps", "editroom"))
     CRT, TCLAP, CLING, LOFF, SLOWMO, CHAIR = (load(n) for n in ("crt", "toyclap", "cling", "lightoff", "slowmo", "canvaschair"))
@@ -15798,9 +15797,8 @@ def score_bandeja():
     place(sfx, pitch(knock(), 6), t_cuadra, 0.06)
     place(sfx, filt(LAMPS, lo=80, hi=2000)[: int(1.6 * SR)] * np.linspace(0.2, 1, int(1.6 * SR)), sh("ask2"), 0.04)
     place(sfx, CLING, t_heroe + 0.1, 0.08, pan=-0.2)
-    # ---- the DVD room: the plasma TV on (in the bed: our caper through its speaker); the water bottle; the quote
+    # ---- the DVD room: the plasma TV on (in the bed: our caper through its speaker); the quote
     place(sfx, sec(CRT, 0.0, 0.7), t_tele - 0.02, 0.06, pan=0.3)
-    place(sfx, BOTTLE, t_bot - 0.11, 0.24, pan=-0.2)
     card("quote", 0.06)
     place(sfx, S["pop"], t_globo, 0.06)
     # ---- the good take: the lamps half off; her slip; everything lands (the tray, at normal speed now); silence; the
@@ -16487,8 +16485,10 @@ def score_minions():
     place(sfx, spk(gib(0.2, 0.9, 9)), t_jump, 0.12, pan=-0.15)
     place(sfx, spk(gib(1.0, 1.6, 7)), t_jump + 0.04, 0.09, pan=0.2)
     place(sfx, GLASS, t_glass - 0.02, 0.38)
+    place(sfx, GLASS, ev("cristal2", default=t_glass + 1.38) - 0.02, 0.46, pan=0.2)    # and the second one shoves in beside it
     place(sfx, CDE, t_cd - 0.19, 0.3, pan=0.2)
     place(sfx, BINB, t_bin - 0.04, 0.42, pan=-0.15)
+    place(sfx, sec(BINB, 0.0, 0.3), ev("cdmesa", default=t_bin + 0.45) - 0.04, 0.16, pan=-0.15)   # and in it goes
     # ---- the mic: the stand's screw squeaks, the mic taken and tapped twice; "farfullas": your own mumble, low; the three
     # on the monitor pull the same face (a boing and a squeaky echo of it)
     card("name", 0.06)
@@ -16564,7 +16564,8 @@ def score_minions():
     # ---- "¡se queda!": the model tears the sticker off (rip) and drops it into the BASURA bin (the hook's clonk); the
     # helpers on the monitor jump for joy
     place(sfx, rip(0.35), t_rip, 0.12)
-    place(sfx, sec(BINB, 0.0, 0.5), t_dunk - 0.04, 0.38, pan=-0.15)
+    place(sfx, filt(rip(0.25), lo=1200, hi=7000), t_rip + 0.16, 0.06)      # screwed up into a ball
+    place(sfx, sec(BINB, 0.0, 0.5), t_dunk - 0.04, 1.5, pan=-0.15)
     place(sfx, under_words(spk(sec(CRITM, 0.4, 2.0)), t_yay), t_yay, 0.2)
     # ---- Paris: two of them chatter; the dictionaries slam open; the pencil; the post-it; the menu unfolded; they climb on
     # the steaming takeaway box; "hola": a toy horn as one waves the post-it; they fall on their bums (plof)
