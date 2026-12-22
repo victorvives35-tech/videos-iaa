@@ -8,7 +8,7 @@ Todo el vídeo está generado por código en este repositorio: guion, voz (Eleve
 | Qué | Dónde |
 |---|---|
 | Vídeo por capítulos (listo para ver / subir) | `output/chapters/` |
-| Miniatura para YouTube (1280×720) | `output/thumbnail.jpg` |
+| Miniatura para YouTube (1280×720) | `output/thumbnail.jpg` (y `output/thumbnail_B.jpg`, texto alternativo para probar) |
 | Título, descripción, capítulos, etiquetas, comentario fijado | `docs/YOUTUBE.md` |
 | Guion completo de la narración (2.687 palabras) | `docs/SCRIPT.md` |
 | Lista de planos: narración, visual, actuación, cámara, entorno, sonido y transición de los 376 planos | `docs/SHOT_LIST.md` |

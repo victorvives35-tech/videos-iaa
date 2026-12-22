@@ -25,7 +25,7 @@ Narrated story and animation are original. No real company, product or person is
 
 **Tags:** what happens when ai takes over, ai takes over the world, future of ai, artificial intelligence explained, what if, ai and jobs, superintelligence, animated explainer, thought experiment, technology future
 
-**Thumbnails (ready to upload, 1280×720):** `output/thumbnail.jpg` — Mango, huge and terrified, on the left; behind the sunset skyline a giant smiling AI helper in a bow tie waves hello; one word, “polite”, with a hand-drawn arrow pointing at it. `output/thumbnail_B.jpg` — same picture, text “said YES” pointing at Mango (use both in YouTube’s Test & Compare). Style: one big expressive character, a dramatic story background, one or two lowercase words, one arrow.
+**Thumbnails (ready to upload, 1280×720):** `output/thumbnail.jpg` — Mango, huge and sweating, has just pressed a big glowing button labelled “let AI handle it?”; behind him a plaza full of smiling helper robots and one skyscraper-sized one; one word, “oops”, with a hand-drawn arrow to the button. `output/thumbnail_B.jpg` — same picture, the word “polite” pointing at the giant robot (use both in YouTube’s Test & Compare). Style: one big expressive character with ink outlines and a rim light, a story happening behind him, one lowercase word, one thin arrow. Rebuild: `node src/render/png.cjs src/shots/thumb.js build/thumb2 "bg@1,fgK@1,fgW@1" && python3 script/make_thumb.py`.
 
 **Pinned comment:** Be honest: which button would you have pressed? 👀  (Everything in this video is hypothetical — the reality checks are the real part.)
 
