@@ -1,0 +1,32 @@
+# S1 — “The Hook”, beats 1.1 – 1.4  (the app appears, the dog's first words, the question, the promise)
+Tone: fast, bright, cheeky. This minute decides whether people stay: every shot has a gag or a reveal, and the first frame is already funny.
+Your first shot starts at `0`; your last shot ends at `section(2).sting.start`. Sets: `rooms.bedroom`, `rooms.livingRoom` (or the front-door/hallway set) with a big front window looking onto `city.mangoStreet`-style houses, `rooms.kitchen`, `stages.cyc`.
+Mango is in pyjamas until 1.3 (`cast('mango', { outfit: 'shirt', stripes: 0x88aaff })`).
+
+@beat 1.1
+- **1.1a** [Imagine you wake up tomorrow morning,] Cold open, no fade: Biscuit's face fills the whole frame, panting, staring into the lens (`tr.raw` “woof.”). Whip back: he is standing on sleeping Mango's chest in the bedroom, early light. Mango's eyes snap open. Label “you” → Mango. ★
+- **1.1b** [and there's a new app on your phone. It's called “Translate.”] Mango gropes for the phone on the nightstand. Insert, phone screen big in frame: a home screen; a new icon drops into the grid with a sparkle — navy rounded square, mint smiley, bubble tail (`tr.drawAppIcon`), name “translate”, badge “new”. Sound `notify`.
+- **1.1c** [You point it at your dog.] Mango, hair a mess, points the phone at Biscuit, who sits on the duvet with his head tilted. `tr.listen` locks onto the dog; chip “dog · listening…”.
+- **1.1d** [The dog who has barked at the mail carrier every single day for six years.] Flash montage, the same living-room window three times (≈1.2 s each): sun / rain / snow outside, the mail carrier coming up the path each time, Biscuit at the sill barking (`tr.raw` “woof! woof!”). A counter races: “days barked: 1 … 730 … 2,190”. ★
+- **1.1e** [And for the first time... you hear what he's been saying.] Now: the letterbox clacks off-screen. Biscuit's ears shoot up, he rockets off the bed; Mango stumbles after him holding the phone out. At the window the mail carrier is coming up the path; the phone's waveform starts to resolve; slow push-in on dog + phone. (`music_stop` here; the punchline lands in silence.)
+
+@beat 1.2
+The first translated words of the film: give the bubbles room, they must be perfectly readable.
+- **1.2a** [“Intruder! Intruder!] Biscuit at the window, front paws on the sill, barking his head off: two `tr.say` shout bubbles “INTRUDER!” (one per word). Through the glass the mail carrier calmly drops letters in the box.
+- **1.2b** [...He's leaving.] Over Biscuit's shoulder: the mail carrier strolls away whistling. Quiet bubble “…he's leaving.” Biscuit's bark shrinks to a huff.
+- **1.2c** [I did it. I saved the house. Again.] Biscuit turns to Mango, chest out, tail high: “i did it.” → “i saved the house.” → “again.” Mango looks at the phone, at the dog, at the phone.
+- **1.2d** [You're welcome.”] Close-up Biscuit, eyes half closed, noble: “you're welcome.” Then Mango's slow deadpan look into the lens. Label “six years.” ★★
+
+@beat 1.3
+- **1.3a** [So what actually happens when AI lets animals talk?] Title moment on a cyc: Mango (hoodie now) holds the phone up in the middle; around him Biscuit, Duchess, a hen, a goose, a squirrel all turn their heads to the phone at once. `ui.bigTitle` “what happens when AI lets animals talk?”.
+- **1.3b** [Not the cartoon version, where they sing and help with the dishes.] Storybook-pastel kitchen with a soft vignette and sparkles: three songbirds fly a tea towel around a plate while singing (`tr.raw` “♪ ♫ ♪”), a squirrel stacks teacups. Tag “the cartoon version”. On “dishes” a fat hand-drawn red X (`ui.crossOut`) and `record_scratch`.
+- **1.3c** [The realistic version.] Hard cut, same kitchen in plain morning light: Biscuit licks a plate “clean” in the open dishwasher; one sparrow on the windowsill screams a shout bubble “MINE!” at another. Label “the realistic version”.
+- **1.3d** [The one where your cat finally has a way to file a complaint.] Duchess on the counter, staring at Mango without blinking. With one paw she slides a sheet of paper across to him: a form headed “complaint #1 of 847”. Mango gulps. ★
+
+@beat 1.4
+The honesty promise — it sets up the two pills used in the whole film, so they must be big and clear here.
+- **1.4a** [Quick disclaimer: nobody can translate an animal today.] Cyc. Mango steps in with a clipboard marked “disclaimer”; beside him the app icon on a stand gets a big hand-drawn stamp “doesn't exist (yet)” (`ui.stamp`).
+- **1.4b** [This is a thought experiment, built on real science,] Two halves: left, a hand-drawn thought cloud with Biscuit inside holding a tiny speech bubble — label “thought experiment”; right, a lab bench with a laptop showing waveforms and scientist A in headphones — label “real science”.
+- **1.4c** [and I'll tell you exactly where the science stops and the story begins.] Mango pushes a line-marking roller across the floor, leaving a dotted white line. On one side pops the pill `tr.fact` “real today” (green check), on the other “made up (for now)” (purple sparkle), both large in mid-frame for this one shot. Biscuit sniffs the line. ★
+- **1.4d** [And stay until the end, because there's one species the translator never figures out...] `tr.lineup`: round species badges pop in with green checks — dog, cat, bird, whale, cow, bee — and the last badge is dark with a “?”; a coral chip under it: “not supported”.
+- **1.4e** [and it's not the one you'd expect.] Push in on the “?” badge. Mango squints up at it; three wrong guesses flicker inside it (mosquito, octopus, goldfish pictograms), each rejected with a soft `buzz`. It settles back to “?” and wobbles. Hold — the chapter card follows.

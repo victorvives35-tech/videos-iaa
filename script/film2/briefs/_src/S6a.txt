@@ -1,0 +1,25 @@
+# S6a — “The World 10 Years Later”, beats 6.1 – 6.3  (signs in Pigeon; green bridges; the ocean's complaints department)
+Tone: a tour of a slightly better, slightly sillier future. Story mode (pill “made up (for now)” on 6.1a) except 6.2c and 6.3c–6.3d, which are real (pill “real today”).
+Your first shot starts at `section(6).sting.end`; your last shot ends at `bs('6.4') - 0.3`. Sets: `city.mangoStreet` / `city.street`, `rooms.office` or `stages.grandHall` (planning meeting), `city.highway` + `petkit.wildlifeBridge`, a night road, `sea.underwater` (shallow, with `surface: true`), `sea.seaSurface`.
+From here on Mango wears a scarf and Biscuit is ten years older (see guide §16).
+
+@beat 6.1
+- **6.1a** [Now jump ahead ten years.] The same front door as in 4.1b. Calendar pages whirl past the lens (`rewind` pitched up, or `whoosh`); a little tree by the path is now a big tree. Lower third “10 years later”. Pill “made up (for now)”.
+- **6.1b** [You step outside, and the first thing you notice is... the signs.] Mango (scarf) and Biscuit step out. Signs everywhere, at three heights: people height, dog height (knee-high on every lamp post), bird height (clipped to the wires).
+- **6.1c** [They come in four hundred languages now.] One big street sign (`tr.drawPigeonSign`): “welcome / bienvenue / willkommen / bienvenido / …” scrolling; counter “languages: 400”.
+- **6.1d** [One of them is Pigeon.] Tilt down to the last line: little three-toed footprints and peck marks. A pigeon stands in front of it, reads along with its head, nods — then pecks in a correction (`tap` ×2). Label “pigeon” → the line. ★
+
+@beat 6.2
+- **6.2a** [Cities get redesigned, because for the first time, the other residents were asked.] A planning meeting around a model of the town: the mayor, an engineer — and a deer, a raccoon, a squirrel and a pigeon, each with a sticky note. The pigeon nudges a tiny statue into the middle of the model square; the squirrel plants a tiny tree.
+- **6.2b** [Highways grow green bridges so animals can cross.] The motorway with the green overpass (`petkit.wildlifeBridge` on `city.highway`). Cars stream underneath; on top a deer and a fawn walk across at their own pace, a raccoon behind them. First from the road, then from above.
+- **6.2c** [That part is real: wildlife crossings already exist, and where they've been built, collisions have dropped dramatically.] Pill “real today”. A plain two-bar chart on a `ui.holo` card: “collisions — before” (tall) / “after” (short), no invented numbers; caption “where crossings were built”.
+- **6.2d** [The difference is, now the deer file the request themselves.] An office counter with a take-a-number post and a sign “roads department”. A buck stands at the counter, a form in its mouth: “form 12-b: bridge request”. The clerk stamps it (`stamp`). Pill “made up (for now)”.
+- **6.2e** [And they'd like a word about your headlights.] A country road at night: Mango's car, full beams, a deer in the road with the `squint` face. Instead of freezing it walks round to the driver's window and taps on the glass: “we need to talk about these.” Mango dips the lights (`click`). The deer puts on sunglasses. ★
+
+@beat 6.3
+- **6.3a** [The ocean finally gets a complaints department.] Sunlit seabed: a small desk on the sand with a sign “complaints”, a take-a-number dispenser on a post, a clerk in a diving helmet (scientist A, or the Bot in a bubble helmet).
+- **6.3b** [It is very busy.] Pull back and back: the queue — a sperm whale, an octopus, a school of fish, a goldfish in a bag of water — winding away into the blue. A display: “now serving: 4” … the whale's ticket: “9,000,417”. ★
+- **6.3c** [Whales have been trying to talk over our engine noise for about a century.] Seen from below against the bright surface: a container ship's hull grinds past (`sea.cargoShip`, `ship_engine`), its noise drawn as a wide jagged band (`tr.wave`, kind `'noise'`). A whale's click dots try to cross it and are swallowed; the whale, `annoyed`, clicks bigger. Pill “real today”.
+- **6.3d** [So ships slow down. Shipping lanes move.] Above water: the ship passes a buoy that reads “slow: whales talking”, its bow wave shrinking (`ship.update` speed 1 → 0.3). Then a chart insert: a dotted shipping lane bends away from a whale pictogram. Pill “real today” with the note “a few places already do”.
+- **6.3e** [And after all that work decoding the clicks,] The research boat, years of work on every face: scientists A and B and Mango pressed around a speaker; the hydrophone cable taut. The whale rises beside the boat until its eye is level with them. `drumroll`.
+- **6.3f** [the first thing a sperm whale says to humanity is: “Finally. Now. About the boats.”] `music_stop`. “finally.” — a long blow of spray. “now.” — it lifts one flipper and points up at the ship on the horizon: “about the boats.” The scientists freeze mid-celebration, a champagne cork hanging in the air. ★★
