@@ -158,12 +158,12 @@ const CARDS = {
   weeks: { html: `<div class="c red big"><span data-count="0" data-from="14" data-dur="2.0" data-delay="0.75" data-prefix="DÍAS: "></span></div>`, cls: 'chip', style: 'left:0; top:180px; width:1080px', anim: 'drop', rot: 3 },
   katz: { html: `<i class="xsm">LA NOTA DEL JEFE DE CINE DE DISNEY</i><b class="x3">JEFFREY KATZENBERG</b><u>1993</u>`, cls: 'loc', style: 'left:40px; top:120px', anim: 'slide' },
   quote: { html: `<div class="q">«WOODY ERA<br>UN <em>CRETINO</em>»</div><br><div class="by">— John Lasseter, 2015</div>`, cls: 'quote', style: 'right:40px; top:110px; width:1000px', anim: 'pop', delay: 1.3 },
-  team: { html: `<i class="sm">LOS GUIONISTAS</i><b class="x3">STANTON · DOCTER · RANFT</b>`, cls: 'loc c', style: 'left:0; top:120px; width:1080px', anim: 'drop', dur: 1.62 },
+  team: { html: `<i class="sm">LOS GUIONISTAS</i><b class="x3">STANTON · DOCTER · RANFT</b>`, cls: 'loc c', style: 'left:0; top:120px; width:1080px', anim: 'drop', dur: 1.42, delay: 0.2 },
   new: { html: `<div class="c grn">VERSIÓN NUEVA · 1994</div>`, cls: 'chip', style: 'left:0; top:150px; width:1080px', anim: 'drop', rot: -2, hold: true, dur: 3.4 },
   green: { html: `<div class="c grn">FEBRERO DE 1994</div>`, cls: 'chip', style: 'left:0; top:160px; width:1080px', anim: 'drop', rot: 2, dur: 1.85 },
   hanks: { html: `<div id="hk1" style="display:flex;flex-direction:column;align-items:flex-start;gap:12px"><i class="sm">LA VOZ DE WOODY</i><b class="xs">TOM HANKS</b></div>`, cls: 'loc', style: 'left:44px; top:150px', anim: 'slide' },
   premiere: { html: `<div class="c">ESTRENO EN EE. UU. · 22 NOV. 1995</div>`, cls: 'chip', style: 'left:0; top:160px; width:1080px', anim: 'drop', rot: -2, dur: 1.5 },
-  money: { html: `<i class="sm">N.º 1 DE 1995 EN EE. UU.</i><b class="xs">191,8 MILLONES $</b>`, cls: 'loc', style: 'left:44px; top:130px; background:rgba(18,24,44,0.94); padding:12px 20px 14px; border-radius:18px', anim: 'slide', dur: 2.6 },
+  money: { html: `<i class="sm">N.º 1 DE 1995 EN EE. UU.</i><b class="xs">191,8 MILLONES $</b>`, cls: 'loc', style: 'left:44px; top:130px; background:rgba(18,24,44,0.94); padding:12px 20px 14px; border-radius:18px', anim: 'slide', dur: 1.6, delay: 1.2 },
   oscar: { html: `<i class="sm">NOMINADA AL ÓSCAR</i><b class="xxs">MEJOR GUION ORIGINAL</b><u>LA 1.ª DE ANIMACIÓN · 1996</u>`, cls: 'loc', style: 'left:40px; top:120px', anim: 'slide' },
   song: { html: `<i class="xsm">EN LATINOAMÉRICA, «YO SOY TU AMIGO FIEL»</i><b class="xxs">«HAY UN AMIGO EN MÍ»</b>`, cls: 'loc c', style: 'left:0; top:130px; width:1080px', anim: 'pop', delay: 0.95, hold: true },
 };
@@ -1169,7 +1169,7 @@ export async function build(ctx) {
     const esc = (x, dir) => { const e = new THREE.Group(); e.position.set(x, 0, -3.0); g.add(e); const L = 9.6, ang = Math.atan2(5, 8);
       const stTx = rtex(64, 64, (c, W, H) => { c.fillStyle = '#5a5e66'; c.fillRect(0, 0, W, H); c.fillStyle = '#8a8e96'; for (let i = 0; i < 8; i++) c.fillRect(0, i * 8, W, 3); c.fillStyle = '#f0c030'; c.fillRect(0, 0, 4, H); c.fillRect(W - 4, 0, 4, H); }, 1, 10);
       const ramp = plane(1.4, L, std('#ffffff', { map: stTx }), 0, 0, 0); ramp.rotation.x = -PI / 2 + ang * dir; ramp.position.set(0, 2.5, 0); ramp.rotation.order = 'YXZ'; e.add(ramp); MA.steps.push(stTx);
-      for (const sx of [-0.8, 0.8]) { const side = box(0.12, 1.1, L, std('#c8ccd4'), sx, 2.9, 0, 0.006); side.rotation.x = ang * dir; e.add(side); const hr = box(0.14, 0.08, L, std('#1a1a1a'), sx, 3.5, 0, 0.003); hr.rotation.x = ang * dir; e.add(hr); } return e; };
+      for (const sx of [-0.8, 0.8]) { const side = box(0.12, 1.1, L, std('#7e828a'), sx, 2.9, 0, 0.006); side.rotation.x = ang * dir; e.add(side); const hr = box(0.14, 0.08, L, std('#1a1a1a'), sx, 3.5, 0, 0.003); hr.rotation.x = ang * dir; e.add(hr); } return e; };
     MA.esc1 = esc(-5.0, 1); MA.esc2 = esc(-2.8, -1);
     // the fountain (a round basin, three jets as animated sprites), planters with palms
     { const fn = new THREE.Group(); fn.position.set(4.5, 0, 1.0); g.add(fn); MA.fountain = fn; fn.add(cylM(2.2, 2.3, 0.6, '#d8d0c0', 0, 0.3, 0, 0.01, 32)); fn.add(cylM(2.0, 2.0, 0.05, new THREE.MeshBasicMaterial({ color: '#58b8e0', toneMapped: false }), 0, 0.56, 0, 0, 32)); fn.add(cylM(0.4, 0.5, 1.0, '#d8d0c0', 0, 0.9, 0, 0.006, 16)); }
@@ -1313,7 +1313,7 @@ export async function build(ctx) {
   const HK0 = aim(RW(-2.95, 3.65, -3.55), { d: 5.0, az: -0.06, el: -0.34, fov: 46, sx: 0.5, sy: 0.5 }), HK1 = aim(RW(-2.95, 3.7, -3.55), { d: 4.6, az: 0.06, el: -0.08, fov: 44, sx: 0.5, sy: 0.47 });
   // «insoportable» (1.97): a cut in to a low-angle medium shot from his right, a slow arc: he laughs at the cowering toys and
   // dusts his shoulder, the duck runs off, the bear hides
-  const HK_CUT = 1.97, HK2 = aim(RW(-3.0, 3.45, -3.9), { d: 4.4, az: 0.16, el: -0.2, fov: 46, sx: 0.5, sy: 0.47 }), HK3 = aim(RW(-3.0, 3.5, -3.9), { d: 4.2, az: -0.2, el: -0.22, fov: 46, sx: 0.5, sy: 0.47 });
+  const HK_CUT = 1.97, HK2 = aim(RW(-3.3, 3.35, -3.85), { d: 3.75, az: -0.55, el: -0.15, fov: 46, sx: 0.4, sy: 0.56 }), HK3 = aim(RW(-3.3, 3.4, -3.85), { d: 3.5, az: -0.43, el: -0.17, fov: 46, sx: 0.4, sy: 0.56 });
   shots.hook = { set: 'room93', dof: 'auto', hand: 0.004, focus: () => headW(cow), get motionBlur() { return NOW > 0.85 && NOW < 1.6 ? 0.016 : 0.008; },
     cam: cam((c) => (c.t < HK_CUT ? mixCam(HK0, HK1, smooth(clamp01(c.t / 2.1))) : mixCam(HK2, HK3, smooth(clamp01((c.t - HK_CUT) / 1.71)))), [HK_CUT]),
     act: (c) => { const t = c.t, F0 = c.mark('relampago', 0.05), P0 = c.mark('patada', KICK); c.mark('bloques', BLK_LAND); const TP = c.mark('tapan', 1.75);
@@ -1321,7 +1321,7 @@ export async function build(ctx) {
       // the cowboy: thumbs in the belt, a crooked grin at the lens; the knee comes up (0.6), the kick (0.9), the follow-through;
       // then he laughs at the cowering toys and dusts his shoulder («insoportable»)
       const ant = sstep(0.55, 0.84, t) * (1 - sstep(KICK, KICK + 0.06, t)), ext = sstep(KICK - 0.05, KICK + 0.03, t) * (1 - sstep(1.2, 1.55, t));
-      cowAt(t, 'room', COWH[0], COWH[1], { y: RM.LID, yaw: lerp(1.12, 0.6, sstep(1.95, 2.3, t)), pose: [[0, 'hips'], [1.6, 'point'], [2.5, 'hips']], expr: [[0, 'smirk'], [0.85, 'angry'], [1.1, 'smirk'], [1.75, 'happy'], [2.7, 'smirk']],
+      cowAt(t, 'room', COWH[0], COWH[1], { y: RM.LID, yaw: lerp(1.12, 0.15, sstep(1.95, 2.3, t)), pose: [[0, 'hips'], [1.6, 'point'], [2.5, 'hips']], expr: [[0, 'smirk'], [0.85, 'angry'], [1.1, 'smirk'], [1.75, 'happy'], [2.7, 'smirk']],
         at: t < 0.55 ? HK0.pos : t < 1.6 ? RW(-2.0, 1.0, -1.6) : t < HK_CUT ? RW(-1.0, 0.8, -0.8) : t > 2.55 && t < 2.8 ? RW(-1.85, RM.LID + 1.0, -4.35) : HK3.pos, mouth: t > 1.75 && t < 2.6 ? 0.5 + 0.3 * Math.sin(t * 22) : 0,
         lean: -0.12 * ant + 0.1 * ext, react: [[1.78, 'laugh', { k: 0.9 }]] });
       const L = cow.legs[0]; L.pivot.rotation.x = -0.9 * ant - 1.35 * ext; L.knee.rotation.x = 1.4 * ant + 0.15 * ext;
@@ -1521,8 +1521,8 @@ export async function build(ctx) {
   // ---------------------------------------------------------------- screen! (13.06 - 16.09): behind the sofa, a slow lateral track; the big TV
   // fills half the frame with the reel (pencil and flat colour: the push «a medio hacer»); the Pixar team stands by the cart in
   // the TV glow; the executives sunk in the sofa, in silhouette at the bottom; one of them coughs (15.82)
-  const SC0 = { pos: OW(-3.0, 2.5, -1.5), look: OW(2.4, 1.42, -0.86), fov: 38, roll: 0.01 }, SC1 = { pos: OW(-3.0, 2.46, -1.12), look: OW(2.4, 1.4, -0.62), fov: 37, roll: -0.01 };
-  const TEAM_SC = { dir: [3.3, -1.62], pr1: [3.78, -1.4], pr2: [3.45, 0.28] };
+  const SC0 = { pos: OW(-3.0, 2.5, -1.5), look: OW(2.4, 1.42, -0.86), fov: 38, roll: 0.01 }, SC1 = { pos: OW(-3.0, 2.46, -1.26), look: OW(2.4, 1.4, -0.66), fov: 37, roll: -0.01 };
+  const TEAM_SC = { dir: [3.3, -1.38], pr1: [3.78, -1.4], pr2: [3.45, 0.28] };
   shots.screen = { set: 'office93', cap: 0.85, dof: 'auto', hand: 0.003, focus: () => TVC(), motionBlur: 0.005,
     cam: cam((c) => mixCam(SC0, SC1, smooth(clamp01((c.t - 13.06) / 3.03)))),
     act: (c) => { const t = c.t, TS = c.mark('tos', 15.82); officeLife(t, c, { glow: 0.1, tvI: 2.0 }); c.key(OF.screen); OF.faceL.position.copy(OW(2.15, 1.85, -0.75)); OF.faceL.intensity = 1.6;
@@ -2018,7 +2018,7 @@ export async function build(ctx) {
   shots.trash = { set: 'studio', cap: 0.85, dof: 'auto', hand: 0.012, focus: () => NOW < 49.5 ? headW(voice) : headW(dir), get motionBlur() { return NOW > 47.85 && NOW < 48.3 ? 0.016 : 0.009; },
     cam: cam((c) => { const A = mixCam(TR0, TR1, smooth(clamp01((c.t - 47.78) / 1.0))); A.look.y += 0.35 * pulse(c.t, 48.1, 49.3, 0.4); return A; }),
     act: (c) => { const t = c.t, MZ = c.mark('manotazo', 47.9), BS = c.mark('basura', 49.35), RS = c.mark('risa', 49.8); c.key(voice, ST.bin);
-      ST.datAt(t, false); c.flicker(ST.lamp.light, 0.04, 2); c.sway(ST.lamp.group, 0.006, 0.4);
+      ST.datAt(t, false); ST.lamp.light.intensity = 0.7; c.flicker(ST.lamp.light, 0.04, 2); c.sway(ST.lamp.group, 0.006, 0.4);
       // the tapes: the tower, the burst, the arcs, into the bin
       DATS.forEach((tp, i) => { const F = tapeFly(i, t); tp.visible = F.st < 2 || t < BS + 0.1; tp.position.copy(F.p); tp.rotation.set(...F.r); if (F.st === 2) tp.visible = false; });
       ST.ribbons.forEach((m, k) => { if (t > MZ + 0.05 && t < BS + 0.05) ribbonAt(m, 3 + k * 3, t); });
@@ -2040,9 +2040,9 @@ export async function build(ctx) {
   // foot of the escalator with a family going up to the multiplex; the kid turns round and shows us his toy cowboy (ours);
   // camera flashes up by the marquee; a bunch of balloons gets away to the glass roof (52.35); the banner «TOY STORY · HOY»
   const ESC_X = -5.0, escP = (u, dx = 0) => MW(ESC_X + dx, 5 * u, 1.07 - 8.14 * u), escU = (u0, t) => u0 + 0.075 * (t - 50.09);
-  const PR0 = { pos: MW(-4.2, 2.6, 3.8), look: MW(-4.95, 2.25, -0.8), fov: 50, roll: 0.0 }, PR1 = { pos: MW(-5.2, 6.6, 6.6), look: MW(-2.5, 6.45, -5.0), fov: 62, roll: 0.0 };
+  const PR0 = { pos: MW(-4.2, 2.6, 3.8), look: MW(-4.95, 2.45, -0.8), fov: 50, roll: 0.0 }, PR1 = { pos: MW(-5.2, 6.6, 6.6), look: MW(-3.8, 4.6, -5.0), fov: 70, roll: 0.0 };
   const FLASHES = [50.5, 51.0, 51.4, 51.85];
-  const prCam = (t) => { const u = smooth(clamp01((t - 50.8) / 1.84)), A = mixCam(PR0, PR1, u), kh = escP(escU(0.15, t), 0.22).add(V(0, 0.95, 0)); A.look.lerp(kh, 0.25 * (1 - sstep(50.6, 51.9, t))); A.look.x += 1.1 * Math.sin(PI * u); return A; };   // mid-rise the view drifts right: the family sinks out past the caption's left end
+  const prCam = (t) => { const u = smooth(clamp01((t - 50.8) / 1.84)), A = mixCam(PR0, PR1, u), kh = escP(escU(0.15, t), 0.22).add(V(0, 0.95, 0)); A.look.lerp(kh, 0.25 * (1 - sstep(50.6, 51.9, t))); A.look.x += 0.3 * Math.sin(PI * u); return A; };   // mid-rise the view drifts right: the family sinks out past the caption's left end
   shots.premiere = { set: 'mall', cap: 0.85, dof: 'auto', hand: 0.003, focus: () => (NOW < 51.6 ? headW(k1) : MA.banner.getWorldPosition(V())), motionBlur: 0.008,
     cam: cam((c) => prCam(c.t)),
     act: (c) => { const t = c.t, FL = FLASHES.map((x, i) => c.mark('flash', x)), GB = c.mark('globos', 52.35); c.key(k1, dollC);
@@ -2053,7 +2053,7 @@ export async function build(ctx) {
       MA.shoppers.forEach((f, i) => { const u = f.userData; f.position.x = u.x0 + u.dir * u.sp * (t - 50.09); f.position.y = u.y0 + 0.04 * Math.abs(Math.sin(t * 6.5 + i)); f.rotation.set(0, u.dir * PI / 2, 0.05 * Math.sin(t * 6.5 + i)); });
       // family 1 on the escalator: the mum a step up (back to us), the kid turns round with the doll and holds it up to us
       const uk = escU(0.15, t), turn = sstep(50.3, 50.65, t), show = sstep(50.55, 50.85, t);
-      const mP = escP(uk + 0.13, -0.25), kP = escP(uk, 0.22);
+      const mP = escP(uk + 0.09, -0.25), kP = escP(uk, 0.22);
       guy(m1, t, 'mall', mP.x - O.mall.x, mP.z - O.mall.z, { y: mP.y, yaw: PI + 0.15, pose: 'idle', expr: 'happy', at: MA.mx.getWorldPosition(V()).add(V(0, 3, 0)), headPitch: -0.15 });
       blendReach(m1, -1, front(m1, 0.15, 0.3, -0.35).add(V(0.15, 0.25, 0)), 1, { pole: [-1, -0.5, 0] });
       guy(k1, t, 'mall', kP.x - O.mall.x, kP.z - O.mall.z, { y: kP.y, yaw: lerp(PI - 0.1, 0.35, turn), pose: [[0, 'idle'], [50.6, 'present']], expr: [[0, 'neutral'], [50.45, 'happy']], at: prCam(t).pos, mouth: show > 0.5 ? 0.45 : 0.1,
@@ -2061,7 +2061,7 @@ export async function build(ctx) {
       blendReach(k1, -1, headW(k1).addScaledVector(fwd(k1.root), 0.3).addScaledVector(rightOf(k1.root), 0.3).add(V(0, -0.34 + 0.04 * Math.sin(t * 7) * show, 0)), show, { pole: [-1, -0.4, 0.2] });
       { const H = handOf(k1, -1); guy(dollC, t, 'mall', 0, 0, { pose: 'cheer', expr: 'happy' }); DC.mode(0); dollC.root.position.copy(H).add(V(0, 0.02, 0)); dollC.root.rotation.set(0, k1.root.rotation.y + 0.2 * Math.sin(t * 5) * show, 0.15 * Math.sin(t * 6) * show); }
       // family 2 further up (the kid with the bunch of balloons) and family 3 on the other escalator
-      const u2 = escU(0.47, t), m2P = escP(u2 + 0.06, -0.2), k2P = escP(u2, 0.22);
+      const u2 = escU(0.47, t), m2P = escP(u2 - 0.035, -0.22), k2P = escP(u2, 0.22);
       guy(m2, t, 'mall', m2P.x - O.mall.x, m2P.z - O.mall.z, { y: m2P.y, yaw: PI, pose: 'idle', expr: 'happy', at: MA.mx.getWorldPosition(V()).add(V(0, 3, 0)) });
       guy(k2, t, 'mall', k2P.x - O.mall.x, k2P.z - O.mall.z, { y: k2P.y, yaw: PI + 0.3, pose: 'idle', expr: [[0, 'happy'], [GB + 0.05, 'shock']], at: t < GB ? MW(-4.6, 4.2, -3.6) : MW(-4.5, 11, -6), react: [[GB + 0.05, 'take', { dur: 0.6 }]] });
       blendReach(k2, 1, front(k2, 0.2, -0.25, -0.1).add(V(0, 0.35 * (1 - sstep(GB, GB + 0.2, t)) + 0.4 * sstep(GB + 0.05, GB + 0.25, t), 0)), 1, { pole: [1, -0.4, 0] });

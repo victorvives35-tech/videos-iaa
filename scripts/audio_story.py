@@ -13964,6 +13964,20 @@ def score_woody():
 
     E = lambda name, d: ev(name, default=d)
     sh = t0
+    # the onset of «eres» (12.29-12.38 s) is a hard attack 4.4 dB over the limiter's ceiling: the limiter slams it in 2 ms
+    # and the AAC encoder overshoots that edge by 1 dB (-0.46 dBTP in the mp4). The narration is dipped 5 dB there before
+    # the master (20 ms ramps; the limiter was already pulling it 3-4.4 dB, so it sounds the same): the voice decode of
+    # this story is wrapped, nothing else changes
+    _te = wd("eres", 12.0) - tl["lead"]
+    _vc = globals()["voice_clean"]
+
+    def _vc_dip(v, _vc=_vc):
+        v = _vc(v)
+        tt = np.arange(len(v)) / SR
+        a, b, r = _te + 0.02, _te + 0.125, 0.02
+        k = np.clip(np.minimum((tt - (a - r)) / r, ((b + r) - tt) / r), 0, 1)
+        return v * 10 ** (-5.0 * k / 20)
+    globals()["voice_clean"] = _vc_dip
     tunes = {"brat": build_wd_brat(), "tense": build_wd_tense(), "sly": build_wd_sly(), "work": build_wd_work(),
              "warm": build_wd_warm(), "win": build_wd_win()}
 
