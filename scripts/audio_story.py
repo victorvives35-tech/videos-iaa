@@ -14000,6 +14000,7 @@ def score_woody():
     t_tach = E("tachar", 21.40)                # the first of the 14 red strokes...
     t_tachf = E("tachafin", 22.50)             # ...and the last
     t_suda = E("suda", 22.00)                  # the clay cowboy sweats (a drop)
+    t_ccae = E("cinta_cae", 23.32)             # the tape of reel 1 drops into the waste bin
     t_gulp = E("gulp", 23.72)                  # the Pixar team gulps
     t_enco = E("encoge", 25.76)                # the clay cowboy shrugs: the trombone sags
     t_desp = E("despega", 26.20)               # the fax note comes off the cork...
@@ -14305,7 +14306,7 @@ def score_woody():
     place(sfx, pitch(CLONK, 9), t_emp, 0.3)
     place(sfx, filt(thunk(), lo=150, hi=2500)[: int(0.25 * SR)], t_emp, 0.15)
     place(sfx, SCREAM, t_grito, 0.24, pan=0.35)
-    place(sfx, MUD, t_plaf - 0.02, 0.5)
+    place(sfx, MUD, t_plaf - 0.1, 0.5)            # the sample's splash comes ~80 ms in (avsync)
     # ---- the bunk: orders through the paper cone (toy gibberish, nasal), the elephant's hat, the jack-in-the-box;
     # far lightning
     place(sfx, filt(pitch(sec(GIB, 0.3, 0.95), 5), lo=700, hi=2400), t_cucu, 0.09, pan=0.2)
@@ -14336,7 +14337,10 @@ def score_woody():
         ts = t_tach + (t_tachf - t_tach) * k / 13
         place(sfx, sec(MARK, 0.05 + 0.02 * (k % 5), 0.2 + 0.02 * (k % 5)), ts, 0.06, pan=-0.1 + 0.02 * k)
     place(sfx, blup(900, 0.05), t_suda, 0.06, pan=0.3)
-    # ---- the bin: the Pixar team gulps (two of them)
+    # ---- the bin: the tape drops and jams in the wire bin (a plastic clonk, the paper balls), the Pixar team gulps (two of them)
+    place(sfx, sec(TAPES, 0.0, 0.3), t_ccae - 0.02, 0.2, pan=0.1)
+    place(sfx, filt(thunk(), lo=70, hi=1200)[: int(0.3 * SR)], t_ccae, 0.2, pan=0.1)
+    place(sfx, filt(flaps(0.3, 14), lo=1500, hi=6000), t_ccae + 0.04, 0.03, pan=0.15)
     place(sfx, gulp(), t_gulp - 0.02, 0.22, pan=-0.2)
     place(sfx, pitch(gulp(), 3), t_gulp + 0.08, 0.16, pan=0.2)
     # ---- the story room at night: the fax note comes off the cork (a pin pops) and flutters down onto his head
@@ -14367,7 +14371,7 @@ def score_woody():
     place(sfx, filt(rustle(0.25), lo=1000, hi=5000), t_cruza - 0.05, 0.05)
     # ---- the window, 1994: the chest dragged, the marble, the scream out of the window (by accident), a soft landing
     place(sfx, CHEST, t_baul - 0.11, 0.24, pan=-0.2)
-    place(sfx, MARB, t_canica - 0.03, 0.22, pan=0.1)
+    place(sfx, MARB, t_canica - 0.13, 0.22, pan=0.1)  # the click comes ~0.1 s in (avsync)
     place(sfx, vary(SCREAM, ("wd", 2)), t_cae, 0.18, pan=0.35)
     place(sfx, filt(rustle(0.35), lo=300, hi=3000), t_plaf2, 0.22, pan=0.3)
     place(sfx, filt(thunk(), lo=80, hi=1200)[: int(0.2 * SR)], t_plaf2, 0.18, pan=0.3)
