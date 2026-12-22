@@ -1,0 +1,284 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #160 CHANCLAS — «¿Sabías que si llevas calcetines con chanclas y te atropella el crucero más grande del mundo, te mueres? Y bien merecido, gilipollas.»
+// (súper simple + humor gamberro: six voices' worth of insults, one death, one heaven.) Script by the main session.
+// HOOK: white tube socks in flip-flops slap the sand of Benidorm at Christmas, tilt up to the proud owner; the pensioners stare at his feet in disgust;
+// a shadow, and the bow of the biggest cruise ship in the world ploughs up the beach. «¿Y si me quito los calcetines?» Under the white sock there is...
+// a Christmas sock. ¡CHOF! (lib/death.js): only his two feet stick out of the sand; crane up the 365 m hull, 7.600 passengers taking photos; the captain
+// calms them down over the PA; the bouncer of heaven looks at his feet and opens the hatch; he lands head first next to his own feet (now there are four),
+// and a pensioner who wears the same thing gives him a thumbs up. Loop: the flip-flops slap the sand again.
+// DATA (checked 22-dic-2026): Legend of the Seas (3rd Icon-class ship, in service since July 2026), the world's largest cruise ship: 1.196-1.198 ft ≈ 365 m,
+// 5.610 guests in double occupancy, 7.600 at maximum. The ship on screen is invented («REINA DEL BUFFET»), at real size (365 x 48 m).
+// Files: chars.js (cast, socks and flip-flops), world.js (beach + ship), sets.js (bridge, buffet, heaven). World units = metres (see world.js).
+import {THREE, setup, skyTexture, makeMesh, M, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {talkAmt} from '/lib/face.js';
+import {makeDeath} from '/lib/death.js';
+import {dataCard, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {ease, prog, spring, wob, camPath, cuts} from '/lib/flow.js';
+import {loadPerson} from '/lib/people.js';
+import {V, rnd, mk, makeProta, makeOld, makeCaptain, makeBouncer, deadLeg, looseSock, sockFoot} from './chars.js';
+import {makeBeach, makeShip, makeShade, deckchair, stemZ} from './world.js';
+import {makeBridge, makeBuffet, makeHeaven, plate, HATCH} from './sets.js';
+const {Y, C, P, G} = COL, WORDS = window.WORDS;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {renderer, scene, camera, sun, hemi, fx} = ctx;
+camera.far = 1700; camera.updateProjectionMatrix();
+const SKY = skyTexture([[0, '#0b6fc4'], [0.3, '#1c9be0'], [0.5, '#7fd3ee'], [0.62, '#ffe2b0'], [1, '#ffd08a']]), SKYH = skyTexture([[0, '#1a0a4a'], [0.4, '#4a1f9c'], [0.66, '#c23fb0'], [0.86, '#ff9a6a'], [1, '#ffd27a']]);
+const {ws, we} = wordTimes(WORDS);
+const WL = i => WORDS.filter(w => w[3] === i).map(w => [w[0], w[1] + VO, w[2] + VO]);
+const mesh = makeMesh(scene);
+function sunAt(p, r = 6, dir = [7, 15, 11]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 60}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+const io = (t, a, b) => prog(t, a, b, ease.inOutSine);
+
+// ============================================================ TIMING (every cut on a word onset)
+// 0 ¿Sabías 1 que 2 si 3 llevas 4 calcetines 5 con 6 chanclas 7 y 8 te 9 atropella 10 el 11 crucero 12 más 13 grande 14 del 15 mundo, 16 te 17 mueres? | 18 Y 19 bien
+// 20 merecido, 21 gilipollas. | 22 ¿Y 23 si 24 me 25 quito 26 los 27 calcetines? | 28 Te 29 mueres 30 igual, 31 imbécil, 32 pero 33 con 34 dignidad. | 35 Son
+// 36 trescientos 37 sesenta 38 y 39 cinco 40 metros 41 de 42 barco, 43 y 44 siete 45 mil 46 seiscientos 47 pasajeros 48 haciéndole 49 una 50 foto 51 a 52 tus 53 pies.
+// 54 Señores 55 pasajeros, 56 tranquilos: 57 solo 58 hemos 59 pillado 60 a 61 un 62 hortera. | 63 ¿Con 64 eso 65 en 66 los 67 pies? 68 Aquí 69 no 70 entras, 71 payaso.
+// 72 ¡Me 73 cago 74 en 75 la 76 puta! | 77 Sígueme, 78 y 79 quítate 80 eso, 81 anda, 82 que 83 das 84 pena.
+const S2 = ws(6);                 // «chanclas»: the pensioners look at his feet
+const S3 = ws(10);                // «el crucero más grande del mundo, te mueres?»: the bow over the beach
+const S4 = ws(18);                // «Y bien merecido»: the pensioners nod
+const S5 = ws(21);                // «gilipollas»: his offended face + his question, the bow frozen behind him
+const S6 = ws(28);                // «Te mueres igual, imbécil»: he pulls the sock off
+const POP = ws(31) + 0.12;        // the sock comes off: another sock
+const S7 = ws(32);                // «pero con dignidad»: chin up, sock in hand, the bow arrives
+const IMPACT = we(34) + 0.03;     // ¡CHOF!
+const S9 = ws(36);                // «trescientos sesenta y cinco metros»: the feet in the sand, crane up the hull
+const S10 = ws(43);               // «y siete mil seiscientos pasajeros»: the rails
+const S11 = ws(48);               // «haciéndole una foto a tus pies»: through a passenger's phone
+const S12 = we(53) + 0.08;        // the bridge: ding-dong + the captain
+const S13 = ws(59);               // «pillado a un hortera»: the buffet
+const S14 = we(62) + 0.12;        // heaven: the bouncer and the soul
+const S16 = ws(68);               // «Aquí no entras, payaso»: the bouncer from below; he pulls the chain
+const PULL = we(71) - 0.12;
+const S17 = ws(72) - 0.1;         // the hatch opens
+const DROP = ws(73) - 0.06;
+const S18 = ws(77) - 0.06;        // back on the beach: four feet and a thumb
+const LANDT = S18 + 0.1;
+const END = we(84) + 0.68, RE = we(84) + 0.12;  // the last frames are the first ones again
+
+// ============================================================ WORLD
+const BEACH = makeBeach(scene), RAILK = 4, RZ = -63;   // rail shot: deck 4, 7 rigged passengers around z = RZ (ship space)
+const SH = makeShip(scene, {skip: (k, x, z) => k === RAILK && x > 0 && z < RZ + 1.6 && z > RZ - 5.4}), SHADE = makeShade(scene);
+const BRIDGE = makeBridge(scene), BUFFET = makeBuffet(scene), HEAVEN = makeHeaven(scene);
+BRIDGE.position.set(3000, 0, 0); BUFFET.position.set(3100, 0, 0); const HP = V(0, 520, 2.4); HEAVEN.position.copy(HP);
+const CHAIRS = [[2.72, 0.86, -1.18, '#ff5a2a', '#fff4e0'], [2.95, -0.12, -1.0, '#12a9b5', '#fff4e0'], [2.75, -1.12, -0.8, '#ffc21f', '#fff4e0']].map(([x, z, yaw, a, b]) => { const d = deckchair(scene, a, b); d.position.set(x, 0, z); d.rotation.y = yaw; d.scale.setScalar(1.12); return {d, x, z, yaw}; });
+
+// ============================================================ CAST
+const PR = await makeProta(scene), GH = await makeProta(scene, {ghost: true}); GH.sockR('xmas');
+const OLD = [await makeOld(scene, 'puri'), await makeOld(scene, 'paco'), await makeOld(scene, 'loli')], MAN = await makeOld(scene, 'manolo');
+const CAP = await makeCaptain(scene), BOU = await makeBouncer(scene);
+const FP = []; for (const [n, c, h, w, hs, iris] of [['Female_Casual', {skin: '#f4c6a4', hair: '#e8c872', shirt: '#ffc928', pants: '#e8403a', shoes: '#fff'}, 1.66, 1.12, 1, '#3f9b5a'], ['Male_Shirt', {skin: '#e9a27c', hair: '#b3521e', shirt: '#ff5d7a', shirt2: '#fff4e0', pants: '#2f4a8a', shoes: '#fff'}, 1.8, 1.3, 1, '#3a7ed8'], ['Female_TankTop', {skin: '#8a5a3a', hair: '#1a1210', shirt: '#ff8a3d', pants: '#fff4e0', shoes: '#ffc928'}, 1.68, 1.05, 1, '#5a3a22'], ['Male_LongSleeve', {skin: '#c98d5e', hair: '#1a1210', shirt: '#8e5bd6', pants: '#e9d9bd', shoes: '#fff'}, 1.74, 1.15, 1, '#5a3a22']])
+  { const p = await loadPerson(n, {height: h, width: w, headScale: 1.5, handScale: 1.2, colors: c, seed: FP.length + 11, face: {iris, lashes: n[0] === 'F', nose: '#' + new THREE.Color(c.skin).offsetHSL(-0.01, 0.05, -0.05).getHexString(), noseR: 0.046, noseY: -0.1}}); scene.add(p.root); p.root.rotation.order = 'YXZ'; p.pl = plate(FP.length); p.attach(p.pl, 'handR', {pos: [0, 0.02, 0.05], rot: [Math.PI / 2, 0, 0]}); FP.push(p); }
+const RAIL = []; { const N = ['Male_Casual', 'Female_Dress', 'Male_Shirt', 'Female_Casual', 'Male_LongSleeve', 'Female_TankTop', 'Male_Casual'], ph = () => { const g = new THREE.Group(); mk(new THREE.BoxGeometry(0.105, 0.2, 0.014), M('#15151f'), 0, 0, 0, g); mk(new THREE.CylinderGeometry(0.014, 0.014, 0.01, 12), M('#6a7ab0'), 0.028, 0.07, 0.01, g).rotation.x = Math.PI / 2; return g; };
+  for (let i = 0; i < 7; i++) { const p = await loadPerson(N[i], {height: 1.62 + rnd(i) * 0.24, width: 1.05 + rnd(i + 2) * 0.25, headScale: 1.45, handScale: 1.2, seed: i * 3 + 5, colors: {shirt: ['#ff5d7a', '#ffc928', '#2fb3a8', '#ff8a3d', '#8e5bd6', '#3fbf6f', '#ffffff'][i], dress: '#ffc928'}, face: {noseR: 0.045, noseY: -0.1}}); scene.add(p.root); p.root.rotation.order = 'YXZ'; p.ph = ph(); scene.add(p.ph); RAIL.push(p); } }
+const LEG = [deadLeg(1), deadLeg(-1, {sock: 'xmas'})], GLEG = [deadLeg(1, {skin: '#c9d8ee'}), deadLeg(-1, {sock: 'xmas', skin: '#c9d8ee'})]; [...LEG, ...GLEG].forEach(l => scene.add(l.g));
+const LOOSE = looseSock(); scene.add(LOOSE); const SPARE = sockFoot(-1); SPARE.foot.visible = false; scene.add(SPARE.g); SPARE.g.scale.setScalar(1.22);
+const STRETCH = mk(new THREE.CylinderGeometry(0.03, 0.05, 1, 16), M('#f4f1e8'), 0, 0, 0, scene);
+const FINGER = mk(new THREE.CapsuleGeometry(0.0155, 0.075, 4, 10), PR.mats.skin.clone(), 0, 0, 0); FINGER.material.onBeforeCompile = () => {}; PR.attach(FINGER, 'handR', {pos: [0.026, 0.085, 0.012]});
+const THUMB = mk(new THREE.CapsuleGeometry(0.026, 0.075, 5, 12), MAN.mats.skin.clone(), 0, 0, 0, scene); THUMB.material.onBeforeCompile = () => {};
+const HALO2 = mk(new THREE.TorusGeometry(0.15, 0.021, 10, 36), new THREE.MeshStandardMaterial({color: '#ffd84a', emissive: '#ffc21f', emissiveIntensity: 0.9}), 0, 0, 0, scene);
+const BURST = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.055, 0), M('#eaa642'), 70); BURST.frustumCulled = false; scene.add(BURST);
+const PEOPLE_ALL = [PR, GH, ...OLD, MAN, CAP, BOU, ...FP, ...RAIL];
+
+// ---------- helpers
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
+function burst(t, t0, p, amt = 1, size = 1) { const q = t - t0; BURST.visible = q > 0 && q < 0.9; if (!BURST.visible) return; for (let i = 0; i < 70; i++) { const a = rnd(i) * 6.283, v = (0.8 + rnd(i + 1) * 2.0) * amt, vy = (1.6 + rnd(i + 2) * 3.4) * amt, y = 0.05 + vy * q - 4.9 * q * q, k = y > 0 ? (0.5 + rnd(i + 3) * 1.2) * size : 0.0001; BURST.setMatrixAt(i, _m.compose(V(p.x + Math.cos(a) * v * q, y, p.z + Math.sin(a) * v * q), _q.identity(), V(k, k, k))); } BURST.instanceMatrix.needsUpdate = true; }
+const L2W = (p, x, y, z) => p.root.localToWorld(V(x, y, z)), DIR = (p, x, y, z) => V(x, y, z).applyQuaternion(p.root.getWorldQuaternion(new THREE.Quaternion())).normalize();
+function thumbUp(p, sd, at, w = 1) { const s = sd === 'L' ? 1 : -1; p.armIK(sd, at, L2W(p, s * 0.55, 0.5, -0.2), w, {fingers: DIR(p, -s * 0.35, 0, 1), normal: DIR(p, -s, 0, -0.35)}, 1); ['Thumb1', 'Thumb2'].forEach(b => { p.bones[b + sd].quaternion.slerp(p.T.rest[b + sd].q, w); }); p.bones['Palm' + sd].updateMatrixWorld(true); }
+function seated(p, c, t, off = 0) { p.root.position.set(c.x - Math.sin(c.yaw) * -0.03, 0.02, c.z - Math.cos(c.yaw) * -0.03); p.root.rotation.set(0, c.yaw, 0); p.play(t, [{clip: 'Sitting', at: 9}]); p.lean(-0.13 + 0.012 * Math.sin(t * 1.7 + off), 0, 0); }
+const show = (list) => PEOPLE_ALL.forEach(p => { p.root.visible = list.includes(p); });
+const hideHands = p => {};
+
+// ---------- the walk (S1 and the loop): footfalls -> slaps
+const W1 = {p: V(-1.3, 0.03, 2.5), yaw: 0.93, sp: 1.32}; const fwd = V(Math.sin(W1.yaw), 0, Math.cos(W1.yaw));
+const vWalk = PR.gaitSpeed('Walk') * W1.sp;
+function walkAt(t, face = true) { const q = W1.p.clone().addScaledVector(fwd, vWalk * t); PR.root.position.copy(q); PR.root.rotation.set(0, W1.yaw, 0); PR.play(t, [{clip: 'Walk', speed: W1.sp, offset: 0.24}]); return q; }
+
+// ============================================================ THE SHIP'S CLOCK
+function shipZ(t) {
+  if (t < S3) return -90; if (t < S4) return lerp(-74, -31, prog(t, S3 - 0.1, S4 + 0.2, x => 1 - Math.pow(1 - x, 1.35)));
+  if (t < S5) return -22; if (t < S6) return lerp(-15.6, -14.4, (t - S5) / (S6 - S5)); if (t < S7) return lerp(-6.9, -5.9, (t - S6) / (S7 - S6));
+  const T0 = IMPACT - 0.05; if (t < T0) return lerp(-5.7, -2.73, prog(t, S7, T0, x => 0.45 * x + 0.55 * x * x)); return lerp(-2.73, 0.3, prog(t, T0, T0 + 0.42, x => 1 - Math.pow(1 - x, 2.2))); }
+const availH = Z => Z <= -2.73 ? 9 : Z >= 0 ? 0.02 : 3.2 * (1 - Math.sqrt(Math.max(0, 1 - (-Z) / 3.4)));   // free height under the forefoot at his spot
+const FEET = V(0, 0, 3.35);
+
+// ============================================================ DEATH
+fov(42); const death = makeDeath(scene, {fx, camera});
+
+// ============================================================ DRAW
+function draw(t) {
+  camera.up.set(0, 1, 0); GH.root.scale.setScalar(1); PR.root.scale.set(1, 1, 1);
+  if (t >= RE) return drawShot(t - END, true); drawShot(t, false); }
+function drawShot(t, loop) {
+  BEACH.userData.far(t >= S17 && t < S18 ? 1 : 0); const nr = t >= S17 && t < S18 ? 0.45 : 0.1; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); }
+  // ---------- set visibility
+  const inBeach = t < S12 || t >= S18, heaven = t >= S14 && t < S18, hatch = t >= S17 && t < S18;
+  BEACH.visible = inBeach || hatch; SH.S.visible = (t >= S3 && t < S12) || t >= S17; SHADE.visible = t >= S2 && t < S9; BRIDGE.visible = t >= S12 && t < S13; BUFFET.visible = t >= S13 && t < S14; HEAVEN.visible = heaven;
+  CHAIRS.forEach(c => { c.d.visible = inBeach; }); scene.background = heaven && !hatch ? SKYH : SKY; scene.fog = null;
+  [LOOSE, SPARE.g, STRETCH, THUMB, HALO2, BURST, ...LEG.map(l => l.g), ...GLEG.map(l => l.g), CAP.cup, CAP.mic, ...RAIL.map(p => p.ph)].forEach(o => { o.visible = false; });
+  FINGER.visible = false; PR.shades.position.set(0, 0, 0.045); PR.shades.rotation.set(0, 0, 0); PR.sockR(t >= POP ? 'xmas' : 'tube'); PR.feet.R.f.ff.visible = !(t >= S6 && t < S9);
+  sun.intensity = 2.6; hemi.intensity = 1.18; hemi.groundColor.set(0x8f84b4); sun.color.set(0xffecd0);
+  // ---------- ship
+  const Z = shipZ(t); SH.S.position.z = Z; if (SH.S.visible) { SH.flashes(t, camera, 0); SH.spray(t < S5 ? t : t < S7 ? S5 + (t - S5) * 0.14 : t, t < S9 ? 1 : 0, t < S4 ? 1 : 0.42); }
+  SHADE.position.z = t < S3 ? lerp(-9, 7, prog(t, S2 + 0.25, S3 + 0.1, ease.inOutSine)) : Z + 46;
+  if (t < S2) { // ---------------- S1 HOOK: the socks, clap, clap, tilt up to the owner ----------------
+    show([PR]); const q = walkAt(t); const k = prog(t, 0.5, 1.22, ease.inOutSine), back = lerp(1.32, 2.15, k); fov(lerp(38, 44, k)); sunAt(q, 5);
+    const c = q.clone().addScaledVector(fwd, back), sd = V(fwd.z, 0, -fwd.x); c.addScaledVector(sd, 0.18); setCam(camera, [c.x, lerp(0.2, 0.5, k), c.z], [q.x, lerp(0.17, 1.2, k), q.z], 0, t);
+    PR.pose(t, [{name: 'lean', fwd: -0.1}, {name: 'lean', side: 0.05 * Math.sin(t * 6.4)}, {name: 'fist', k: 0.6}]); PR.lookAt(camera.position, 0.75); PR.express(t, [{e: 'smug'}, {e: 'joy', t0: 0.95, fade: 0.2, k: 0.9}], {look: camera.position}); PR.flapFeet();
+  } else if (t < S3) { // ---------------- S2: the pensioners follow his feet with disgust; the shadow arrives ----------------
+    show([PR, ...OLD]); const k = io(t, S2, S3), up = S3 - 0.36, z = 0.35 + 1.75 * (t - S2 + 0.02); PR.root.position.set(0.3, 0.03, z - 0.14); PR.root.rotation.set(0, 0, 0); PR.play(t, [{clip: 'Walk', speed: 1.35, offset: 0.1}]); PR.pose(t, [{name: 'lean', fwd: -0.08}]); PR.express(t, ['smug']); PR.flapFeet();
+    fov(43); setCam(camera, [-0.98, 0.52, lerp(2.5, 2.44, k)], [2.7, 0.62, 0.0], 0, t); sunAt(V(1.8, 0, 0.6), 5); const sh = io(t, up - 0.25, S3); sun.intensity = lerp(2.6, 1.2, sh);
+    const f = PR.footPos(), u = V(-2, 6, -9); OLD.forEach((p, i) => { seated(p, CHAIRS[i], t, i); if (i === 1) p.pose(t, [{name: 'point', target: f, side: 'R', t0: S2 - 0.1, t1: up, fade: 0.2, look: false}]); if (i === 2) p.pose(t, [{name: 'coverMouth', t0: S2 - 0.2, t1: up, fade: 0.25}]);
+      const g = f.clone().lerp(u, prog(t, up + i * 0.03, up + 0.24 + i * 0.03, ease.outCubic)); p.lookAt(g, 0.95, {pitch: 0.75}); p.express(t, [{e: i === 2 ? 'surprise' : i ? 'anger' : 'disgust'}, {e: 'surprise', t0: up + 0.08, fade: 0.1}], {look: g}); });
+  } else if (t < S4) { // ---------------- S3: the bow of the biggest cruise ship in the world, low angle ----------------
+    show([PR, ...OLD]); const k = io(t, S3, S4), z = lerp(-1.4, 0.3, (t - S3) / (S4 - S3)); PR.root.position.set(-0.15, 0.03, z); PR.root.rotation.set(0, 0.05, 0); PR.play(t, [{clip: 'Walk', speed: 1.25}]);
+    fov(54); setCam(camera, [lerp(0.95, 0.75, k), 0.5, lerp(3.7, 3.95, k)], [lerp(-0.2, 0, k), lerp(2.35, 3.0, k), -3], 0, t); sunAt(V(0, 0, 0), 6); sun.intensity = 2.3;
+    const late = ws(16); PR.pose(t, [{name: 'lean', fwd: -0.1}, {name: 'lean', side: 0.05 * Math.sin(t * 6)}]); PR.lookAt(camera.position, 0.7); PR.express(t, [{e: 'smug'}, {e: 'whistle', t0: S3 + 0.4, fade: 0.2}, {e: 'suspicious', t0: late, fade: 0.15}], {look: t > late ? V(3, 2, 0) : camera.position}); PR.flapFeet();
+    OLD.forEach((p, i) => { seated(p, CHAIRS[i], t, i); const u = V(0, 14, Z + 10); p.lookAt(u, 0.9); p.express(t, ['surprise'], {look: u}); });
+  } else if (t < S5) { // ---------------- S4: «Y bien merecido»: they nod, in the shade ----------------
+    show([PR, ...OLD]); PR.root.visible = OLD[0].root.visible = CHAIRS[0].d.visible = false; const k = io(t, S4, S5); fov(34); setCam(camera, [lerp(0.8, 0.95, k), 1.12, lerp(3.35, 3.2, k)], [2.42, 0.98, 0.35], 0, t); sunAt(V(2.6, 0, 0.5), 4); sun.intensity = 1.35; hemi.intensity = 1.3;
+    const nod = Math.max(0, Math.sin((t - ws(19) + 0.12) * 11.5)) * (t > ws(19) - 0.12 ? 1 : 0); OLD.forEach((p, i) => { seated(p, CHAIRS[i], t, i); const c = camera.position, tg = V(c.x, 1.05 - 1.5 * nod * (i === 1 ? 0.8 : 1), c.z); if (i === 0) p.pose(t, [{name: 'hold', side: 'R', at: [-0.12, -0.32, 0.55], curl: 0.6}, {name: 'hold', side: 'L', at: [0.12, -0.42, 0.5], curl: 0.6}]); if (i === 1) p.pose(t, [{name: 'think', side: 'R'}]); p.lookAt(tg, 0.95); p.express(t, [{e: i === 1 ? 'determined' : i ? 'smug' : 'disgust'}], {look: camera.position, tweak: {lidU: i === 0 ? 0.5 : 0.4, mCurve: -0.7, mOpen: 0}}); });
+  } else if (t < S6) { // ---------------- S5: offended; the question, finger up; the bow frozen behind him ----------------
+    show([PR]); const k = io(t, S5, S6); fov(48); setCam(camera, [lerp(0.4, 0.26, k), lerp(0.98, 1.02, k), lerp(2.3, 2.08, k)], [0.03, lerp(1.6, 1.58, k), 0], 0, t); sunAt(V(0, 0, 0), 5); sun.intensity = 1.9; hemi.intensity = 1.3;
+    PR.root.position.set(0, 0.03, 0); const turn = prog(t, S5, S5 + 0.3, ease.outCubic); PR.root.rotation.set(0, lerp(-0.55, 0.08, turn), 0); PR.play(t, [{clip: 'Idle'}]); const q0 = ws(22) - 0.18;
+    PR.pose(t, [{name: 'lean', fwd: 0.1, t0: q0, fade: 0.3}, {name: 'lean', side: 0.04 * Math.sin(t * 5.2)}]);
+    const up = prog(t, q0, q0 + 0.28, ease.outCubic); { const b = 0.03 * Math.sin((t - q0) * 13) * (t < we(27) ? 1 : 0.2); PR.armIK('R', L2W(PR, -0.32, 1.02, 0.12), L2W(PR, -0.8, 0.9, -0.5), 1, {fingers: DIR(PR, 0.5, -0.8, 0.3), normal: DIR(PR, 1, 0, 0)}, 0.5); PR.armIK('R', L2W(PR, -0.35, 1.2 + b, 0.42), L2W(PR, -0.62, 0.8, -0.1), up, {fingers: DIR(PR, 0.05, 1, 0.12), normal: DIR(PR, 0.45, 0, 1)}, 1); PR.armIK('L', L2W(PR, 0.32, 1.02, 0.12), L2W(PR, 0.8, 0.9, -0.5), 1, {fingers: DIR(PR, -0.5, -0.8, 0.3), normal: DIR(PR, -1, 0, 0)}, 0.5); FINGER.visible = up > 0.35; }
+    PR.lookAt(camera.position, 0.95); const dn = prog(t, S5 + 0.02, S5 + 0.24, ease.outCubic); PR.shades.position.set(0, -0.042 * dn, 0.045 + 0.016 * dn); PR.shades.rotation.x = 0.2 * dn;
+    PR.express(t, [{e: 'surprise'}, {e: 'anger', t0: S5 + 0.2, fade: 0.16, k: 0.8}, {e: 'suspicious', t0: q0 + 0.1, fade: 0.2}, {e: 'neutral', t0: ws(25), fade: 0.2}], {talk: talkAmt(t, WL(2)), look: camera.position, blink: false, tweak: t > ws(24) ? {browY: 0.9, browA: 0.5, lidU: 0.05} : null});
+  } else if (t < S7) { // ---------------- S6: he pulls the white sock off... and there is a Christmas sock underneath ----------------
+    show([PR]); const k = io(t, S6, S7); fov(41); setCam(camera, [lerp(1.75, 1.62, k), 0.8, lerp(2.5, 2.36, k)], [0.16, 1.02, 0.1], 0, t); sunAt(V(0, 0, 0), 5); sun.intensity = 1.9; hemi.intensity = 1.3;
+    const tug = t < POP ? Math.sin((t - S6) * 26) * 0.5 + 0.5 : 0, po = clamp((t - POP) / 0.16), kick = Math.exp(-Math.max(0, t - POP) * 9) * (t >= POP ? 1 : 0);
+    PR.root.position.set(0.04 * Math.sin(t * 9), 0.03 + 0.03 * kick, -0.05 * kick); PR.root.rotation.set(-0.05 * kick, 1.3, 0.05 * Math.sin(t * 8)); PR.play(t, [{clip: 'Idle'}]); PR.root.updateMatrixWorld(true);
+    PR.lean(lerp(0.2, -0.08, po) - 0.09 * tug, 0, 0); const ft = L2W(PR, -0.12, 0.72 + 0.015 * tug, 0.5 + 0.02 * tug); PR.legIK('R', ft, L2W(PR, -0.55, 0.95, 1.2), 1, {toe: DIR(PR, 0.12, 0.5, 1), up: DIR(PR, 0, 1, -0.5)}); PR.root.updateMatrixWorld(true);
+    const toe = PR.feet.R.f.g.localToWorld(V(0, 0.01, 0.2)), hp = t < POP ? L2W(PR, -0.08, 0.98 + 0.03 * tug, 0.74 + 0.05 * tug) : L2W(PR, lerp(-0.08, -0.05, po), lerp(1.0, 1.62, po), lerp(0.78, 0.6, po));
+    PR.armIK('R', hp, L2W(PR, -0.8, 0.9, -0.1), 1, {fingers: DIR(PR, 0.2, t < POP ? -0.7 : 0.3, 0.8), normal: DIR(PR, 1, 0, 0)}, 0.9); if (t < POP) PR.armIK('L', hp.clone().add(DIR(PR, 1, -0.3, 0).multiplyScalar(0.07)), L2W(PR, 0.8, 0.9, -0.1), 1, {fingers: DIR(PR, -0.2, -0.7, 0.8), normal: DIR(PR, -1, 0, 0)}, 0.9); else PR.armIK('L', L2W(PR, 0.62, 1.2, 0.2), L2W(PR, 0.8, 0.6, -0.4), po, {fingers: DIR(PR, 1, 0.2, 0.2), normal: DIR(PR, 0, -1, 0)}, 0.1);
+    const lk = t < POP + 0.32 ? toe : camera.position, hk = t < POP + 0.32 ? toe.clone().lerp(camera.position, 0.45).add(V(0, 0.35, 0)) : camera.position; PR.lookAt(hk, 0.9, {pitch: 0.5}); PR.shades.position.set(0, -0.042, 0.061); PR.shades.rotation.x = 0.2;
+    if (t < POP) { const h = PR.handPos('R'), d = h.clone().sub(toe), L = d.length(); STRETCH.visible = true; STRETCH.position.copy(toe).addScaledVector(d, 0.5); STRETCH.scale.set(1, L, 1); STRETCH.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }
+    else { LOOSE.visible = true; const h = PR.handPos('R'); LOOSE.position.copy(h).add(V(0, 0.02, 0)); LOOSE.rotation.set(0.5 * Math.sin((t - POP) * 15) * Math.exp(-(t - POP) * 3), 0.5, 0.9 * Math.exp(-(t - POP) * 5)); LOOSE.scale.setScalar(1.05); }
+    SPARE.g.visible = true; SPARE.g.position.set(-0.62, 0.045, 0.42); SPARE.g.rotation.y = -0.35; PR.express(t, [{e: 'determined'}, {e: 'surprise', t0: POP, fade: 0.05}, {e: 'smug', t0: POP + 0.28, fade: 0.12}], {look: lk, tweak: t < POP ? {tongue: 0.5, mOpen: 0.25, sweat: 0.7, lidU: 0.35} : null});
+  } else if (t < S9) { // ---------------- S7-S8: «pero con dignidad»: chin up, the sock held like a trophy... ¡CHOF! ----------------
+    show([PR]); const k = io(t, S7, S9), hh = availH(Z); const rc = prog(t, IMPACT - 0.06, IMPACT + 0.34, ease.outCubic); fov(42); setCam(camera, [lerp(lerp(2.55, 2.4, k), 2.3, rc), lerp(lerp(0.95, 0.9, k), 1.5, rc), lerp(lerp(3.55, 3.4, k), 8.2, rc)], [0.08, lerp(lerp(1.2, 1.12, k), 1.75, rc), lerp(-0.1, 0.6, rc)], 0, t); sunAt(V(0, 0, 0), 5); sun.intensity = 1.9; hemi.intensity = 1.3;
+    PR.root.position.set(0, 0.03, 0); PR.root.rotation.set(0, 0.5, 0); PR.play(t, [{clip: 'Idle'}]); PR.lean(-0.12 - 0.05 * io(t, S7, S7 + 0.5), 0, 0); const hd = L2W(PR, -0.36, 1.5 + 0.02 * Math.sin(t * 5), 0.42); PR.armIK('R', hd, L2W(PR, -0.7, 0.8, -0.2), 1, {fingers: DIR(PR, -0.4, 0.55, 0.6), normal: DIR(PR, 0.3, -0.5, 0.8)}, 0.8); PR.armIK('L', L2W(PR, 0.08, 1.12, 0.25), L2W(PR, 0.75, 0.9, 0.1), 1, {fingers: DIR(PR, -1, 0.25, 0.1), normal: DIR(PR, 0, 0, -1)}, 0.1);
+    const up = L2W(PR, 0.5, 2.7, 2.6); PR.lookAt(up, 0.85); PR.shades.position.set(0, -0.042, 0.061); PR.shades.rotation.x = 0.2; PR.express(t, [{e: 'smug'}, {e: 'surprise', t0: IMPACT - 0.1, fade: 0.05}], {look: up, tweak: t < IMPACT - 0.1 ? {lidU: 0.96, browY: 1.0, mCurve: 0.7, browA: 0} : null, blink: false});
+    const s = clamp(hh / 1.9, 0.02, 1); if (s < 1) { PR.root.visible = true; PR.root.scale.set(1 + 0.75 * (1 - s), s, 1 + 0.75 * (1 - s)); if (s < 0.05) PR.root.visible = false; } else PR.root.scale.set(1, 1, 1);
+    PR.root.updateMatrixWorld(true); LOOSE.visible = true; const h = PR.handPos('R'), fl = t - IMPACT; if (fl < 0) { LOOSE.position.copy(h).add(V(0, 0.02, 0)); LOOSE.rotation.set(0.12 * Math.sin(t * 6), 0.9, 0.1 * Math.sin(t * 5)); } else { LOOSE.position.set(-0.75 - 0.9 * fl, 1.5 + 2.2 * fl - 2.2 * fl * fl, 0.9 + 1.6 * fl); LOOSE.rotation.set(fl * 5, fl * 4, fl * 3); } LOOSE.scale.setScalar(1.05);
+    SPARE.g.visible = t < IMPACT; SPARE.g.position.set(-0.62, 0.045, 0.42); SPARE.g.rotation.y = -0.35; burst(t, IMPACT, V(0, 0, 1.3), 1.5, 1.2);
+  } else if (t < S10) { // ---------------- S9: only the feet stick out of the sand; the soul leaves; crane up 365 metres of hull ----------------
+    show([GH]); const T1 = S9 + 0.55, h = (t - S9) / (T1 - S9), kk = prog(t, T1 - 0.12, S10 + 0.18, ease.inOutSine), bz = (a, b, c) => a.map((x, i) => (1 - kk) * (1 - kk) * x + 2 * kk * (1 - kk) * b[i] + kk * kk * c[i]), rise = 0.05 * h;
+    fov(lerp(40, 50, kk)); setCam(camera, bz([1.0 + rise, 0.8 + rise, 6.9], [10, 9, 27], [47, 66, 44]), bz([-0.3, 0.86 + rise, 3.2], [4, 22, 0], [3, 34, -88]), 0, t); sunAt(V(0, 0, 2.2), 6);
+    SH.flashes(t, camera, io(t, S9 + 0.5, S9 + 1.1), 'all', 1.5); feet(t, S9 + 0.02, true); burst(t, S9 + 0.02, FEET, 0.75, 0.5);
+    const q = t - S9; GH.root.scale.setScalar(0.45); GH.root.position.set(-0.47 - 0.05 * Math.sin(q * 7), 0.12 + 0.75 * q + 0.9 * q * q, 3.8); GH.root.rotation.set(0, 0.3, 0); GH.play(t, [{clip: 'Idle'}]); GH.pose(t, [{name: 'shrug', t0: S9 + 0.1, fade: 0.2}]); GH.flapWings(t); GH.lookAt(camera.position, 0.9); GH.shades.position.set(0, -0.042, 0.061); GH.shades.rotation.x = 0.2; GH.express(t, ['sad'], {look: camera.position, tweak: {browY: 0.8, mCurve: -0.7}});
+  } else if (t < S11) { // ---------------- S10: the rails: thousands of phones ----------------
+    show(RAIL); const k = io(t, S10, S11), y = SH.Y0 + RAILK * SH.DH; fov(46); setCam(camera, [lerp(27.5, 27.2, k), y + lerp(2.35, 2.1, k), Z + RZ + lerp(4.3, 3.6, k)], [22.3, y + 0.95, Z + RZ - 2.6], 0, t); sunAt(V(22.6, y, Z + RZ - 2), 7, [12, 9, 6]); SH.flashes(t, camera, 1, 'near', 1.0);
+    rails(t, y, Z);
+  } else if (t < S12) { // ---------------- S11: through a passenger's phone: his feet ----------------
+    show(OLD); const k = prog(t, S11 + 0.06, S11 + 0.62, ease.inOutCubic); fov(lerp(27, 7.4, k)); setCam(camera, [6.6, 8.6, 15.5], [lerp(0.4, 0.02, k), lerp(1.4, 0.5, k), lerp(2.2, FEET.z, k)], 0, t); sunAt(V(0, 0, 2.2), 6); feet(t, 0, true); OLD.forEach((p, i) => { seated(p, CHAIRS[i], t, i); p.lookAt(FEET, 0.9); p.express(t, ['surprise'], {look: FEET}); });
+  } else if (t < S13) { bridge(t); } else if (t < S14) { buffet(t); } else if (t < S17) { heavenDoor(t); } else if (t < S18) { fall(t); }
+  else { // ---------------- S18: back on the beach: two more feet, a halo on an ankle, and a pensioner who approves ----------------
+    show([MAN]); const k = io(t, S18, RE); fov(41); setCam(camera, [lerp(0.2, 0.1, k), 1.15, lerp(9.1, 8.7, k)], [0.05, 1.2, 3.25], 0, t); sunAt(V(0, 0, 3.2), 6); feet(t, 0, true); LOOSE.position.set(-0.02, 0.06, FEET.z + 0.95);
+    const q = t - LANDT, gx = -0.72, gz = FEET.z + 0.3; GLEG.forEach((l, i) => { const s = i ? -1 : 1; l.g.visible = true; l.g.position.set(gx + s * 0.13, q < 0 ? -q * 26 : -0.02 - 0.05 * Math.exp(-q * 6) * Math.cos(q * 22), gz); l.g.rotation.set(0, -s * 1.15, 0); const w = q > 0 ? 0.32 * Math.exp(-q * 2.2) * Math.sin(q * 19 + i * 1.4) : 0.4; l.sh.rotation.set(Math.PI + 0.05, 0, s * 0 + 0.16 + w * 0.5); l.ft.rotation.x = 0.35 + w; l.f.flap(clamp(0.2 + w)); });
+    burst(t, LANDT, V(gx, 0, gz), 0.85, 0.6); const hq = clamp((t - LANDT - 0.25) / 0.4); HALO2.visible = q > 0; HALO2.position.set(gx + 0.16, lerp(2.7, 0.33, hq * hq), gz + 0.0); HALO2.rotation.set(Math.PI / 2 + 0.35 + (hq >= 1 ? 0.12 * Math.sin(t * 9) * Math.exp(-(t - LANDT - 0.65) * 2) : 0), 0.2, hq * 3);
+    MAN.root.position.set(0.74, 0.03, 3.5); MAN.root.rotation.set(0, -0.28, 0); MAN.play(t, [{clip: 'Idle'}]); const th = ws(79) - 0.28, a = prog(t, th, th + 0.3, x => easeOutBack(x)); MAN.lean(-0.06, 0.03 * Math.sin(t * 5), 0); MAN.pose(t, [{name: 'hips', w: 0}]);
+    if (a > 0) thumbUp(MAN, 'R', L2W(MAN, -0.5, 1.2 + 0.025 * Math.sin((t - th) * 12) * Math.exp(-(t - th) * 1.5), 0.5), clamp(a)); if (a > 0.45) { const h = MAN.handPos('R'); THUMB.visible = true; THUMB.position.copy(h).add(V(0.0, 0.085 * clamp(a), 0.02)); THUMB.rotation.set(-0.1, 0, 0.1); THUMB.scale.setScalar(clamp((a - 0.45) * 3)); } MAN.armIK('L', L2W(MAN, 0.33, 0.96, 0.06), L2W(MAN, 0.9, 0.9, -0.5), 1, {fingers: DIR(MAN, -0.4, -1, 0.3), normal: DIR(MAN, -1, 0, 0)}, 0.5); const lk = t < th ? V(gx, 0.4, gz) : t < ws(82) ? V(gx, 0.6, gz + 0.5) : camera.position; MAN.lookAt(lk, 0.85); MAN.express(t, [{e: 'surprise'}, {e: 'joy', t0: th - 0.05, fade: 0.2}, {e: 'laugh', t0: ws(82), fade: 0.2, k: 0.8}], {look: lk}); MAN.flapFeet();
+  }
+  // ---------- death package: the punch, the lines, the onomatopoeia (our own soul replaces its ghost)
+  if (!loop && t >= IMPACT - 0.02 && t < S9) { death.update(t, IMPACT, V(0, 0, 0.8), {word: '¡CHOF!', color: '#ffd21a', soulStart: 1e9, ringSize: 2.6, punch: 0.1, wordAt: [400, 1330], wordScale: 0.85}); }
+  else { const f0 = camera.fov; death.update(-10, 0, V(0, 0, 0)); fov(f0); }
+}
+// his feet in the sand: V shape, toes outwards, one flip-flop flapping
+function feet(t, t0, twitch) { const up = t0 ? clamp(spring(t, t0, {f: 3.2, z: 0.3, dur: 1}), 0, 1.25) : 1; LEG.forEach((l, i) => { const s = i ? -1 : 1; l.g.visible = up > 0.01; l.g.position.set(FEET.x + s * 0.13, -0.62 * (1 - up) - 0.02, FEET.z); l.g.rotation.set(0, -s * 1.15, 0); const w = twitch ? 0.09 * Math.sin(t * 9 + i * 2) * (Math.sin(t * 2.3 + i) > 0 ? 1 : 0.2) : 0; l.sh.rotation.set(Math.PI + 0.05, 0, 0.14); l.ft.rotation.x = 0.32 + w; l.f.flap(clamp(0.12 + w * 1.5)); }); LOOSE.visible = true; LOOSE.position.set(0.62, 0.06, FEET.z + 0.3); LOOSE.rotation.set(-1.45, 0, 0.9); LOOSE.scale.set(1.05, 1.05, 1.05); }
+function rails(t, y, Z) { RAIL.forEach((p, i) => { const z = Z + RZ + 0.9 - i * 0.86, x = 22.62; p.root.position.set(x, y, z); p.root.rotation.set(0, 1.25 + (rnd(i) - 0.5) * 0.3, 0); p.play(t + i, [{clip: 'Idle'}]); p.lean(0.14 + 0.04 * Math.sin(t * 3 + i), 0.05 * Math.sin(t * 2 + i * 2), 0); const c = L2W(p, 0.02 * Math.sin(t * 4 + i), 1.12 + rnd(i + 4) * 0.12 + 0.02 * Math.sin(t * 5 + i * 1.7), 0.56); ['L', 'R'].forEach(sd => { const s = sd === 'L' ? 1 : -1; p.armIK(sd, c.clone().add(DIR(p, s, 0, 0).multiplyScalar(0.085)).add(V(0, -0.05, 0)), L2W(p, s * 0.6, 0.7, 0), 1, {fingers: DIR(p, -s * 0.3, 1, 0.25), normal: DIR(p, -s, 0, 0)}, 0.6); }); p.ph.visible = true; p.ph.position.copy(c); p.ph.quaternion.copy(p.root.quaternion); p.ph.rotateX(0.5); const tg = V(x + 9, y - 22, Z + 6); p.lookAt(tg, 0.55); p.express(t, [{e: ['laugh', 'joy', 'surprise', 'laugh', 'smug', 'joy', 'laugh'][i]}], {look: V(x + 8, y - 1, z + 6)}); }); }
+
+function bridge(t) { // ---------------- S12: the captain: impeccable, coffee, no emotion ----------------
+  show([CAP]); const O = BRIDGE.position, k = io(t, S12, S13), p = CAP; hemi.intensity = 1.22; fov(37); setCam(camera, [O.x + lerp(0.5, 0.32, k), 1.6, lerp(3.25, 3.0, k)], [O.x + 0.02, 1.5, 0], 0, t); sunAt(V(O.x, 0, 0), 4, [3, 7, 8]); sun.intensity = 2.1;
+  p.root.position.set(O.x, 0, 0); p.root.rotation.set(0, 0.06, 0); p.play(t, [{clip: 'Idle'}]); const sip = 1 - prog(t, ws(54) - 0.24, ws(54) - 0.02, ease.inOutSine), end = prog(t, S13 - 0.16, S13 + 0.1);
+  const R = L2W(p, -0.17, lerp(1.27, 1.08, sip), 0.38), Lh = L2W(p, lerp(0.27, 0.13, sip), lerp(1.14, 1.4, sip) + 0.006 * Math.sin(t * 3), lerp(0.36, 0.31, sip)); p.armIK('R', R, L2W(p, -0.75, 0.9, 0), 1, {fingers: DIR(p, 0.35, 0.75, -0.1), normal: DIR(p, 0.35, 0, -1)}, 0.75); p.armIK('L', Lh, L2W(p, 0.8, 0.85, 0), 1, {fingers: DIR(p, -0.55, 0.1, 0.8), normal: DIR(p, -1, 0, -0.3)}, 0.7);
+  CAP.cup.visible = CAP.mic.visible = true; const hl = p.handPos('L'); CAP.cup.position.copy(hl).add(V(-0.035, 0.085, 0.075)); CAP.cup.scale.setScalar(2.0); CAP.cup.rotation.set(-0.75 * sip, 0.0, 0); const hr = p.handPos('R'); CAP.mic.position.copy(hr).add(V(0.03, 0.085, 0.05)); CAP.mic.scale.setScalar(1.9); CAP.mic.rotation.set(-0.35, Math.PI + 0.35, 0.1);
+  p.lookAt(camera.position, 0.9); p.express(t, [{e: 'neutral'}], {talk: 0.8 * talkAmt(t, WL(5)), look: camera.position, tweak: {lidU: 0.4, browY: t > ws(57) - 0.05 && t < ws(58) ? 0.5 : -0.05, mCurve: -0.08, browA: t > ws(56) ? 0.35 : 0}}); }
+function buffet(t) { // ---------------- S13: «a un hortera»: ah, bueno. Back to the buffet ----------------
+  show(FP); const O = BUFFET.position, k = io(t, S13, S14), nodT = ws(62), turnT = we(62) - 0.2; hemi.intensity = 1.25; fov(40); setCam(camera, [O.x + lerp(0.12, 0, k), 1.45, lerp(5.3, 5.05, k)], [O.x, 1.58, -0.4], 0, t); sunAt(V(O.x, 0, 0), 5, [4, 9, 9]); sun.intensity = 2.2;
+  const pos = [[-0.68, 0.35], [0.0, 0.0], [0.66, 0.3], [0.3, 0.95]], sp = V(O.x, 3.0, 2.6); FP.forEach((p, i) => { const tu = prog(t, turnT + i * 0.05, turnT + 0.38 + i * 0.05, ease.inOutSine) * (i === 1 ? 1 : 0.9); p.root.position.set(O.x + pos[i][0], 0, pos[i][1] - 0.18 * tu); p.root.rotation.set(0, (i % 2 ? -0.1 : 0.15) + (i % 2 ? -1 : 1) * 2.5 * tu, 0); p.play(t + i * 2, [{clip: 'Idle'}]);
+    if (i === 3) { p.root.visible = false; return; } p.pose(t, [{name: 'hold', side: 'R', at: [-0.2, -0.3, 0.6], curl: 0.35}]); p.armIK('L', L2W(p, 0.28, 1.0, 0.36), L2W(p, 0.7, 0.8, -0.2), 1, {fingers: DIR(p, -0.4, 0.5, 0.8), normal: DIR(p, -1, 0, 0)}, 0.6);
+    const n = t > nodT - 0.08 ? Math.max(0, Math.sin((t - nodT + 0.08) * 14 - i * 0.35)) : 0; const c = camera.position, tg = t < nodT - 0.1 ? sp : V(c.x, 1.6 - 1.8 * n, c.z); if (tu < 0.5) p.lookAt(tg, 0.9); p.express(t, [{e: 'fear'}, {e: i === 1 ? 'smug' : 'joy', t0: nodT - 0.06, fade: 0.14}], {look: tg, tweak: t > nodT ? {mOpen: i === 0 ? 0.35 : 0} : null}); });
+  const w = Math.abs(Math.sin(t * 40)) * (talkAmt(t, WL(5)) > 0 ? 1 : 0); BUFFET.userData.speaker.cones.forEach(c => c.scale.set(1, 1, 1 + 0.5 * w)); BUFFET.userData.speaker.g.scale.setScalar(1 + 0.03 * w); }
+function club(t) { const b = Math.abs(Math.sin((t - S14) * Math.PI * 2.1)), c = HEAVEN.userData; c.club.material.color.setHSL((Math.floor((t - S14) * 4.2) * 0.23 + 0.86) % 1, 0.95, 0.5 + 0.18 * b); c.doors.forEach(d => { d.rotation.y = d.userData.s * -0.0 + d.userData.s * (0.42 + 0.03 * b); }); c.sign.material.color.setScalar(Math.sin(t * 47) > 0.985 ? 0.6 : 1); c.halo.rotation.z = t; }
+function heavenDoor(t) { // ---------------- S14: he arrives; the bouncer looks at his feet · S16: «Aquí no entras, payaso», the chain ----------------
+  show([GH, BOU]); club(t); const O = HP, close = t >= S16; hemi.intensity = 1.3; hemi.groundColor.set(0xb08fd8); sun.intensity = 2.0; sunAt(V(O.x, O.y, O.z), 6, [5, 10, 10]);
+  const wl = f => V(O.x + f[0], O.y + f[1], O.z + f[2]); if (!close) { const k = io(t, S14, S16); fov(39); setCam(camera, wl([lerp(0.15, 0.05, k), 1.35, lerp(6.6, 6.2, k)]).toArray(), wl([0, 1.62, 0]).toArray(), 0, t); } else { const k = io(t, S16, S17); fov(38); setCam(camera, wl([lerp(0.6, 0.5, k), 1.3, lerp(2.8, 2.65, k)]).toArray(), wl([-0.8, 1.7, 0]).toArray(), 0, t); }
+  BOU.root.position.copy(wl([-0.68, 0, 0])); BOU.root.rotation.set(0, close ? 0.75 : 0.95, 0); BOU.root.updateMatrixWorld(true);
+  // the soul
+  const q = prog(t, S14 - 0.15, S14 + 0.55, ease.outCubic); GH.root.position.copy(wl([HATCH[0] + 0.5 * (1 - q), 0.03 + 0.55 * (1 - q) + 0.012 * Math.sin(t * 4), HATCH[2]])); GH.root.rotation.set(0, -0.95, 0); GH.play(t, [{clip: 'Idle'}]); GH.pose(t, [{name: 'wave', side: 'R', t0: S14 - 0.2, t1: ws(65), fade: 0.15}, {name: 'shrug', t0: ws(67), fade: 0.2, w: 0.0}]); GH.flapWings(t, 12, 0.35); const fe = GH.footPos(), lookF = t > ws(66); const bh = BOU.root.localToWorld(V(0, 1.85, 0.1)); GH.lookAt(lookF ? fe : bh, 0.85, {pitch: 0.7}); GH.shades.position.set(0, -0.042, 0.061); GH.shades.rotation.x = 0.2; GH.express(t, [{e: 'joy'}, {e: 'embarrassed', t0: ws(66), fade: 0.18}], {look: lookF ? fe : bh}); GH.flapFeet();
+  // the bouncer: arms crossed over the list, eyes down to the feet and up again
+  const b = BOU; b.play(t, [{clip: 'Idle'}]); b.lean(0.02 + 0.01 * Math.sin(t * 2), 0, 0); const pl = close ? prog(t, PULL - 0.42, PULL - 0.14, ease.inOutSine) : 0, pd = close ? prog(t, PULL, PULL + 0.12, ease.outCubic) : 0;
+  b.armIK('L', L2W(b, 0.22, 1.0, 0.42), L2W(b, 0.8, 0.8, 0), 1, {fingers: DIR(b, -0.8, 0.35, 0.5), normal: DIR(b, -0.1, 0.55, -1)}, 0.35); b.list.visible = !close || true;
+  const restR = L2W(b, -0.36, 0.95, 0.2), chP = wl([-1.05, 1.98 - 0.3 * pd, 0.42]), Rh = restR.clone().lerp(chP, pl); HEAVEN.userData.chain.position.set(-1.05, -0.3 * pd * (t < S17 ? 1 : 0), 0.42); b.armIK('R', Rh, L2W(b, -0.95, 1.0, -0.1), 1, {fingers: pl > 0.5 ? DIR(b, 0, 1, 0.3) : DIR(b, 0, -1, 0.3), normal: DIR(b, 1, 0, 0.2)}, 0.5 + 0.5 * pl);
+  const eyes = io(t, ws(64) - 0.1, ws(66)) * (1 - (close ? 1 : 0)), tgt = GH.headPos().lerp(fe, eyes), lk = close ? camera.position : tgt; b.lookAt(lk, close ? 0.9 : 0.85, {pitch: 0.75}); b.express(t, [{e: 'suspicious'}, {e: 'disgust', t0: ws(67), fade: 0.2, k: 0.8}, {e: 'anger', t0: S16, fade: 0.05, k: 0.55}, {e: 'smug', t0: PULL - 0.1, fade: 0.12}], {talk: talkAmt(t, WL(6)), look: lk, blink: !close, tweak: {lidU: 0.42, browA: close ? 0.6 : 0.3, sweat: 0}}); }
+function fall(t) { // ---------------- S17: the hatch opens; he hangs in the air, looks at us, falls towards Benidorm ----------------
+  show([GH]); const O = HP, q = Math.max(0, t - DROP), op = prog(t, S17 + 0.02, S17 + 0.2, ease.outCubic); club(t); HEAVEN.userData.leafs.forEach(h => { h.rotation.z = h.userData.s * 1.75 * op; }); HEAVEN.userData.chain.visible = false;
+  const y = -(2.6 * q + 9.5 * q * q), k = io(t, DROP - 0.02, DROP + 0.62), cx = O.x + HATCH[0], cz = O.z + HATCH[2]; camera.up.set(0, 0, -1); fov(52); setCam(camera, [cx + 0.02, O.y + lerp(4.15, 0.75, k), cz + lerp(0.62, 0.05, k)], [cx, O.y - 60 * k, cz - 0.1 - 0.6 * k], 0, t); sunAt(V(cx, O.y + (q > 0 ? y : 0), cz), 5, [5, 14, 9]); hemi.intensity = 1.35;
+  GH.root.position.set(cx + 0.35 * Math.sin(q * 5) * clamp(q), O.y + 0.03 + y, cz); GH.root.rotation.set(-0.35 * clamp(q * 3), Math.sin(q * 3) * 0.5, 0.18 * Math.sin(q * 9)); { const hd = V(0, 1.5, 0).applyEuler(GH.root.rotation); GH.root.position.x -= 0.75 * hd.x; GH.root.position.z -= 0.75 * hd.z; } GH.play(t, [{clip: 'Idle'}, {clip: 'Run', t0: DROP - 0.12, fade: 0.1, speed: 2.4}]); GH.pose(t, [{name: 'armsUp', t0: DROP - 0.1, fade: 0.12, tremble: 6}]); GH.flapWings(t, 40, 0.8); const lk = t < DROP - 0.06 ? GH.footPos() : camera.position; GH.lookAt(lk, 1, {pitch: 1.15}); GH.shades.position.set(0, 0.1, 0.05); GH.express(t, [{e: 'surprise'}, {e: 'panic', t0: DROP - 0.08, fade: 0.08}], {talk: talkAmt(t, WL(7)), look: lk}); }
+
+// ============================================================ CAPTIONS (each character in their own colour)
+const HRR = '#ffa24a', CPT = '#7fe3ff', BNC = '#ffe27a', L = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['¿Sabías que si', 0, 2]], [['llevas', 3, 3], ['CALCETINES', 4, 4, Y]], [['con', 5, 5], ['CHANCLAS', 6, 6, Y]], [['y te', 7, 8], ['ATROPELLA', 9, 9, P]], [['el', 10, 10], ['CRUCERO', 11, 11, C]], [['más grande', 12, 13, Y], ['del mundo,', 14, 15]], [['te', 16, 16], ['MUERES?', 17, 17, P]],
+  [['Y bien', 18, 19], ['MERECIDO,', 20, 20, G]], [['GILIPOLLAS.', 21, 21, P]],
+  [['¿Y si me', 22, 24, HRR], ['QUITO', 25, 25, HRR]], [['los', 26, 26, HRR], ['CALCETINES?', 27, 27, HRR]],
+  [['Te mueres', 28, 29], ['IGUAL,', 30, 30, Y]], [['IMBÉCIL,', 31, 31, P]], [['pero con', 32, 33], ['DIGNIDAD.', 34, 34, Y]],
+  [['Son', 35, 35], ['trescientos', 36, 36]], [['sesenta y cinco', 37, 39]], [['METROS', 40, 40, Y], ['de barco,', 41, 42]], [['y siete mil', 43, 45]], [['seiscientos', 46, 46], ['PASAJEROS', 47, 47, Y]], [['haciéndole', 48, 48], ['una FOTO', 49, 50, C]], [['a tus', 51, 52], ['PIES.', 53, 53, P]],
+  [['Señores', 54, 54, CPT], ['pasajeros,', 55, 55, CPT]], [['TRANQUILOS:', 56, 56, CPT]], [['solo hemos', 57, 58, CPT], ['pillado', 59, 59, CPT]], [['a un', 60, 61, CPT], ['HORTERA.', 62, 62, CPT]],
+  [['¿Con ESO', 63, 64, BNC]], [['en los', 65, 66, BNC], ['PIES?', 67, 67, BNC]], [['Aquí', 68, 68, BNC], ['NO ENTRAS,', 69, 70, BNC]], [['PAYASO.', 71, 71, BNC]],
+  [['¡Me CAGO', 72, 73, HRR]], [['en la', 74, 75, HRR], ['PUTA!', 76, 76, HRR]],
+  [['SÍGUEME,', 77, 77, Y]], [['y', 78, 78], ['QUÍTATE', 79, 79, P], ['eso,', 80, 80]], [['anda, que das', 81, 83], ['PENA.', 84, 84, Y]], [['', 84, 84]],
+], ws);
+const capEl = document.getElementById('cap');
+const caption = (t, e) => { caption0(t < ws(0) - 0.08 ? ws(0) + 0.02 : t, e); if (t >= RE) capEl.innerHTML = ''; };
+
+// ============================================================ OVERLAYS
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, 'rgba(14,18,60,.36)'); g.addColorStop(0.6, 'rgba(14,18,60,.12)'); g.addColorStop(1, 'rgba(14,18,60,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 560); }
+const FL11 = [S11 + 0.34, ws(50), ws(53) + 0.02];
+function phoneUI(t) { const g = fx; if (t < S11 || t >= S12) return; g.save(); const k = prog(t, S11 + 0.06, S11 + 0.62, ease.inOutCubic), z = 1 + 11 * k;
+  g.fillStyle = '#0d0d16'; g.beginPath(); g.rect(0, 0, W, H); g.roundRect(34, 150, W - 68, H - 380, 70); g.fill('evenodd'); g.lineWidth = 10; g.strokeStyle = '#3a3a52'; g.beginPath(); g.roundRect(34, 150, W - 68, H - 380, 70); g.stroke();
+  const p = FEET.clone().add(V(0, 0.42, 0)).project(camera), x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H, s = lerp(90, 330, k); g.strokeStyle = 'rgba(255,210,40,.95)'; g.lineWidth = 8; g.lineCap = 'round'; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const X = x + a * s, Yy = y + b * s; g.beginPath(); g.moveTo(X, Yy - b * 60 * (0.4 + 0.6 * k)); g.lineTo(X, Yy); g.lineTo(X - a * 60 * (0.4 + 0.6 * k), Yy); g.stroke(); });
+  g.fillStyle = 'rgba(13,13,22,.7)'; g.beginPath(); g.roundRect(W / 2 - 80, 1440, 160, 70, 35); g.fill(); g.fillStyle = '#ffd21f'; g.font = '800 42px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(z.toFixed(z < 10 ? 1 : 0).replace('.', ',') + '×', W / 2, 1478);
+  const pr = FL11.some(f => t >= f && t < f + 0.12); g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(W / 2, 1600, 62, 0, 7); g.stroke(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(W / 2, 1600, pr ? 38 : 48, 0, 7); g.fill();
+  g.restore(); FL11.forEach(f => { const q = t - f; if (q >= 0 && q < 0.16) { fx.fillStyle = `rgba(255,255,255,${0.8 * (1 - q / 0.16)})`; fx.beginPath(); fx.roundRect(34, 150, W - 68, H - 380, 70); fx.fill(); } }); }
+function paWaves(t) { const src = t >= S13 && t < S14 ? V(BUFFET.position.x, 2.95, -1.8) : null; if (!src || t > we(62) + 0.05) return; const p = src.project(camera), x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H; fx.save(); fx.lineCap = 'round'; for (let i = 0; i < 3; i++) { const u = ((t * 2.6 + i / 3) % 1); fx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - u)})`; fx.lineWidth = 10; [0, Math.PI].forEach(a => { fx.beginPath(); fx.arc(x, y, 120 + u * 130, a - 0.5, a + 0.5); fx.stroke(); }); } fx.restore(); }
+function overlays(t) {
+  topShade(); if (t >= RE) return;
+  darkPill(fx, t, S2 + 0.12, S3 + 0.02, 'BENIDORM, NAVIDAD', {x: 56, y: 1440, dot: '#ff3b4e', size: 46});
+  dataCard(fx, t, ws(37), S10 - 0.02, 365, {label: 'MIDE', unit: 'METROS', from: 0, dur: we(39) - ws(37), y: 1400, size: 132});
+  dataCard(fx, t, ws(44), S11 - 0.02, 7600, {label: 'CABEN', unit: 'PASAJEROS', from: 0, dur: we(46) - ws(44), y: 1400, size: 112});
+  phoneUI(t); paWaves(t);
+  ctaBanner(fx, t, S18 + 0.35, RE - 0.02, 'Sígueme para más datos raros');
+}
+
+// ============================================================ TRANSITIONS (calm: two that stand out)
+cuts([{t: IMPACT, type: 'punch', amt: 0.09}, {t: S14, type: 'dip', col: '#ffffff', dur: 0.14}, {t: LANDT, type: 'punch', amt: 0.05}]);
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw, after: t => overlays(t)});
+window.__TOTAL = +END.toFixed(2);
+const r2 = x => Math.round(x * 100) / 100;
+// footfalls of the walk clip -> slap times
+const SLAP = []; { const N = 260, ys = {L: [], R: []}, T = S2 + 0.6; for (let i = 0; i <= N; i++) { const t = -0.6 + i / N * T; walkAt(t); ['L', 'R'].forEach(sd => { const q = new THREE.Quaternion(); PR.feet[sd].f.g.getWorldQuaternion(q); ys[sd].push(V(0, 0, 1).applyQuaternion(q).y); }); } ['L', 'R'].forEach(sd => { for (let i = 1; i <= N; i++) if (ys[sd][i - 1] < -0.1 && ys[sd][i] >= -0.1) SLAP.push(r2(-0.6 + i / N * T)); }); SLAP.sort((a, b) => a - b); }
+window.__info = {S2, S3, S4, S5, S6, POP, S7, IMPACT, S9, S10, S11, S12, S13, S14, S16, PULL, S17, DROP, S18, RE, END, SLAP};
+const cut = (t0, t1) => r2(t1 - t0), ev = (f, t, v, trim, x = {}) => ({f: 'sfx/' + f + '.mp3', t: r2(Math.max(0, t)), v, ...(trim ? {trim: r2(trim)} : {}), ...x});
+window.__audio = [{f: 'voice.mp3', t: VO, v: 1.1},
+  // the cheesy beach band stops dead on «Te mueres igual, imbécil» and on «¿Con eso en los pies?»
+  ev('bed', 0, 0.15, cut(0, ws(28) - 0.04)), ev('bed', S9, 0.14, cut(S9, ws(63) - 0.04), {skip: 8}), ev('bed', LANDT, 0.15, cut(LANDT, END), {skip: 17, fadeOut: [r2(END - LANDT - 0.35), 0.35]}),
+  ...SLAP.filter(t => t > -0.05 && t < S2 + 0.55).map((t, i) => ev('slap', t, i ? 1.5 : 2.2, 0.4)), ...SLAP.filter(t => t + END > RE - 0.05 && t < -0.05).map(t => ev('slap', t + END, 2.6, 0.4)),
+  ev('horn', S3 - 0.12, 0.1, 2.4, {fadeOut: [1.5, 0.9]}), ev('plough', S3, 0.095, cut(S3, S5), {skip: 0.3, fadeOut: [r2(S5 - S3 - 0.3), 0.3]}), ev('plough', S7 - 0.1, 0.09, cut(S7 - 0.1, IMPACT), {skip: 1}),
+  ev('stretch', S6 + 0.05, 0.4, cut(S6 + 0.05, POP)), ev('pop', POP, 0.32, 0.6), ev('squash', IMPACT - 0.02, 0.95, 0.95, {fadeOut: [0.3, 0.6]}), ev('pop', S9 + 0.08, 0.2, 0.5), ev('angel', S9 + 0.15, 0.13, 1.4),
+  ev('shutters', S10 + 0.05, 0.85, cut(S10 + 0.05, S11 + 0.2), {fadeOut: [r2(S11 - S10 - 0.15), 0.25]}), ...FL11.map((t, i) => ev('click', t, i < 2 ? 1.7 : 0.6, 0.4)),
+  ev('dingdong', S12 - 0.04, 0.3, 0.85, {fadeOut: [0.4, 0.45]}), ev('sip', S12 - 0.06, 0.45, 0.32, {skip: 0.1}), ev('club', S14, 0.07, cut(S14, S17)), ev('trap', PULL + 0.05, 2.4, 0.9), ev('fall', DROP, 0.11, cut(DROP, S18), {fadeOut: [r2(S18 - DROP - 0.3), 0.3]}), ev('thud', LANDT - 0.3, 0.6, 0.9),
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

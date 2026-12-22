@@ -1,0 +1,83 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "¿Sabías que si llevas calcetines con chanclas y te atropella el crucero más grande del mundo, te mueres?",
+  "t0": 0.05,
+  "t1": 4.26,
+  "w0": 0,
+  "w1": 17
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Y bien merecido, gilipollas.",
+  "t0": 4.38,
+  "t1": 5.778,
+  "w0": 18,
+  "w1": 21
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[offended] ¿Y si me quito los calcetines?",
+  "t0": 5.918,
+  "t1": 7.425,
+  "w0": 22,
+  "w1": 27
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Te mueres igual, imbécil, pero con dignidad.",
+  "t0": 7.725,
+  "t1": 9.797,
+  "w0": 28,
+  "w1": 34
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "Son trescientos sesenta y cinco metros de barco, y siete mil seiscientos pasajeros haciéndole una foto a tus pies.",
+  "t0": 10.097,
+  "t1": 14.633,
+  "w0": 35,
+  "w1": 53
+ },
+ {
+  "i": 5,
+  "v": "brian",
+  "text": "[calm] [professional] Señores pasajeros, tranquilos: solo hemos pillado a un hortera.",
+  "t0": 14.913,
+  "t1": 18.4,
+  "w0": 54,
+  "w1": 62
+ },
+ {
+  "i": 6,
+  "v": "bill",
+  "text": "[tired] [deadpan] ¿Con eso en los pies? Aquí no entras, payaso.",
+  "t0": 18.68,
+  "t1": 21.282,
+  "w0": 63,
+  "w1": 71
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "[shouting] ¡Me cago en la puta!",
+  "t0": 21.442,
+  "t1": 23.139,
+  "w0": 72,
+  "w1": 76
+ },
+ {
+  "i": 8,
+  "v": "marcos",
+  "text": "Sígueme, y quítate eso, anda, que das pena.",
+  "t0": 23.259,
+  "t1": 25.071,
+  "w0": 77,
+  "w1": 84
+ }
+]
