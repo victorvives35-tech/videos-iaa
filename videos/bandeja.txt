@@ -1,0 +1,84 @@
+# «Spider-Man» (Sam Raimi, 2002): la escena de la bandeja del comedor, la de los superreflejos de Peter Parker, no tiene
+# ni un efecto digital: el actor llevaba la bandeja pegada a la mano y cazó la comida de verdad, toma tras toma. Tú eres
+# Tobey Maguire, el actor que hace de Peter Parker. Datos verificados (confianza entre paréntesis):
+# - Sin efectos digitales. John Dykstra, jefe de efectos visuales («visual effects designer»), en su comentario del DVD:
+#   «This next gag here, where he catches all this stuff, he actually did that. Pretty good. Take 156». Kirsten Dunst
+#   (Mary Jane), en el suyo: «Not CGI, by the way, that's all Tobey, which is pretty impressive. They used sticky glue
+#   stuff to stick his hand to the tray» (media-alta: lo publicó The Independent en 2018 y lo recogen Snopes, el
+#   fact-check de Yahoo (2024, «Research In Progress»: citan los comentarios, pero no lograron que los implicados lo
+#   confirmaran), SlashFilm, Screen Rant, CinemaBlend, Far Out, GeekTyrant y ScreenGeek; The Star (Malasia), QuickCheck
+#   del 17/12/2025: que la escena use efectos visuales es FALSO; el Michigan Daily (2002) confirma que el DVD traía un
+#   comentario de efectos de Dykstra y otro del reparto). Looper: «some sticky tape was used to give Maguire more control
+#   of the lunch tray, [but] the big secret [...] was simply many, many takes». Por eso el gancho es una broma con verdad
+#   dentro («los reflejos eran pegamento») y la frase 3 la aclara: el pegamento solo sujeta la bandeja; la comida la
+#   caza él de verdad. La cita de Dunst se traduce «No es por ordenador... es todo Tobey».
+# - 156 tomas: es el «Take 156» de Dykstra en su comentario (media: todas las webs lo sacan de ahí; Business Insider
+#   avisa de que no está claro si lo decía en broma; la productora Laura Ziskin, en el tercer comentario, habla de
+#   «muchas tomas» sin cifra). Por eso la voz lo atribuye: «Según el jefe de efectos... ¡en la ciento cincuenta y
+#   seis!», y la tarjeta firma «SEGÚN DYKSTRA».
+# - 16 horas de rodaje en un día (media: Dykstra en el DVD, vía The Independent, SlashFilm y ComicBook.com).
+# - El estudio quería cortarla: «Dykstra says Sony wanted to cut the cafeteria scene and only kept it because Raimi had
+#   already "wasted" 16 hours to shoot it» (media: ComicBook.com; Screen Rant y Koimoi cuentan lo mismo; Collider lo
+#   da como «allegedly», porque la escena llevaba demasiado tiempo). Fue después de rodarla. Va atribuido en la tarjeta
+#   («SEGÚN DYKSTRA»).
+# - Taquilla: 114,8 millones de dólares en su primer fin de semana en EE. UU. (3-5/5/2002), la primera película de la
+#   historia que pasa de 100 millones en un fin de semana (alta: Box Office Mojo, History.com, The Numbers).
+# - Final: la araña que pica a Peter hizo un casting. El entomólogo Steven Kutcher montó unas «olimpiadas de arañas»
+#   («spider Olympics») para que Raimi eligiera (media-alta: National Geographic, 2002, vía Looper y Cracked; The Digital
+#   Fix: «a rigorous audition process for the spiders that would be used in the iconic bite scene»). Ganó una Steatoda
+#   marrón, pariente inofensiva de la viuda negra, y la pintaron a mano con pintura no tóxica (alta: American Humane,
+#   informe de rodaje de «Spider-Man»: «trainers selected a brown-colored Steatoda [...] a trainer carefully colored the
+#   arachnid with [...] non-toxic paint»; Looper y We Got This Covered: Steatoda grossa, la pintó un artista). Ojo: el
+#   plano del mordisco en sí es digital (Looper, Cracked): la voz no dice que la picadura sea real.
+# - Rodaje: del 8 de enero al 30 de junio de 2001, en los platós de Sony Pictures en Culver City y en Nueva York (alta:
+#   IMDb, Digital Production 2003). Va en la tarjeta del nombre, no en la voz.
+# - QUITADO: los imanes y los tramoyistas que dejaban caer la comida desde arriba y la comida pegada a los platos (una
+#   sola fuente, WhatCulture); que Raimi «peleara» con Sony (sale del mismo comentario de Dykstra, sin palabras de
+#   Raimi); que primero se pensara hacerla por ordenador (Collider: «unconfirmed reports»); los alimentos concretos
+#   (ninguna fuente los enumera); una supuesta frase de Maguire («I just held the tray») que no aparece en ninguna fuente.
+# - Revisión del crítico (22/12/2026), con búsquedas propias: sin efectos digitales, pegamento en la mano (Dunst), «Take
+#   156» y las 16 horas (Dykstra) y que Sony quisiera cortarla salen todos de los comentarios del DVD (Far Out, CBR,
+#   CinemaBlend, Comicbook, Koimoi, Business Insider: «hard to tell whether he was joking»); Comicbook llama la cifra
+#   «leyenda de Hollywood». Por eso la voz atribuye el 156 y las tarjetas firman «SEGÚN DYKSTRA». Araña: el informe de
+#   American Humane dice «brown-colored Steatoda» pintada con pintura no tóxica (de rojo y azul); el casting, Looper
+#   (National Geographic 2002). Cambios: «tienes que agarrarla... y cazar al vuelo» (antes «cazas toda su comida», que la
+#   frase 3 contradecía; además el plano `fly~` pasaba de 4,2 s); «la comida cae de verdad» (antes «lo demás»); «y no
+#   puedes soltar la bandeja» (antes repetía «pegada a tu mano» por tercera vez); fuera «Nada de efectos digitales», que
+#   repetía la cita de Dunst, y «Mary Jane lo contará en el DVD» (antes «después», sin decir dónde); fuera «es» y «de
+#   dólares» en la taquilla; la tarjeta de Dykstra entra en «Según», cuando se le nombra. 196 palabras: ~66-70 s.
+# Basado en hechos reales, dramatizado. No se recrea nada de la película: ni el traje, la máscara, la telaraña ni el
+# logotipo de la araña del héroe; ni el comedor, el instituto, el laboratorio ni el piso de la película; ni las gafas de
+# Peter ni el pelo rojo de Mary Jane; ni la picadura, los lanzarredes, el beso bocabajo, Nueva York con sus edificios
+# reconocibles, logotipos, música o planos reales. Personajes toon genéricos: actores, director, jefe de efectos y
+# ejecutivo de diseño propio, sin parecido con los reales; la araña es un muñeco toon marrón de cuerpo redondo, pintado
+# con los colores de NUESTRO héroe (verde azulado y naranja), nunca de rojo y azul. Se ve el rodaje: el decorado del
+# comedor dentro de un plató de 2001, la mesa de atrezo de detrás, la sala del comentario del DVD (2002), un ascensor del
+# estudio, una rotativa de periódico y el cuarto de pruebas de arañas. Plan de planos en videos/bandeja.plan.md.
+@engine: story
+@story: bandeja
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: comedia
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+@motor: 3
+
+{cam:hook}{card:title}En *Spider-Man*, los reflejos arácnidos {cam:hookb}de Peter Parker... [mischievously] ¡eran *pegamento*!{pause:-0.2}
+{cam:you!}{card:name}Tú, con la bandeja *pegada* a la mano, {cam:slip}{card:dunst}ves resbalar a Mary Jane... {cam:catch}tienes que agarrarla con un brazo... {cam:fly~}y cazar al vuelo, con la bandeja, *toda su comida*.{pause:-0.15}
+{cam:glue!}Pero el pegamento solo te sujeta la bandeja: {cam:fall}la comida cae *de verdad*... [surprised] ¡y se te escapa!{pause:-0.15}
+{cam:cut!}{card:raimi}«¡Corten! ¡Otra!». Recogen la comida... {cam:miss2}y otra vez, *al suelo*.{pause:-0.15}
+{cam:takes!}{card:take}Otra toma... y otra... y otra. {cam:hours}{card:hours}Pasan las *horas*... y no puedes soltar la bandeja.{pause:-0.15}
+{cam:ask}[whispers] ¿Cuántas veces hay que repetir unos segundos... {cam:ask2}para parecer un *superhéroe*?{pause:-0.2}
+{cam:nocgi!}Mary Jane lo contará en el *DVD*: {cam:quote}{card:quote}«No es por ordenador... es todo *Tobey*».{pause:-0.15}
+{cam:win!}Hasta que, por fin... todo cae, {cam:win2}todo *encaja*... ¡y no se mueve *nada*!{pause:-0.15}
+{cam:count!}¿En qué toma? {card:dykstra}Según el jefe de efectos... {cam:count2}{card:take156}[surprised] ¡en la *ciento cincuenta y seis*!{pause:-0.2}
+{cam:lift!}{card:sony}Y aun así, el estudio quiere *cortarla*... {cam:lift2}Se salva por una razón: {cam:lift3}[mischievously] ¡ya habíais gastado *dieciséis horas* en ella!{pause:-0.15}
+{cam:press!}{card:money}Y la película *arrasa*: la primera de la historia {cam:press2}que pasa de *cien millones* {cam:press3}en su primer fin de semana.{pause:-0.15}
+{cam:end!}¿Y la araña que te da los poderes? {cam:end2}{card:spider}También hizo *casting*: unas olimpiadas de arañas... {cam:end3}y la ganadora era *marrón*... {cam:end4}[mischievously] ¡la pintaron *a mano*!
