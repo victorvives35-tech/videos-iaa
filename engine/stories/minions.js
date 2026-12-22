@@ -1569,7 +1569,7 @@ export async function build(ctx) {
     FL.box.add(box(0.2, 0.15, 0.17, '#f4f0e8', 0, 0.075, 0, 0.004)); textPlane(FL.box, (c, W, H) => { c.fillStyle = '#f4f0e8'; c.fillRect(0, 0, W, H); c.fillStyle = '#c8322a'; c.beginPath(); c.arc(W / 2, H / 2, H * 0.3, 0, 7); c.fill(); fitLetter(c, 'CURRY', W / 2, H / 2, W * 0.5, H * 0.2, '#fff', CH); }, 0.2, 0.15, 0, 0.075, 0.0855, 0, 128);
     FL.boxLid = new THREE.Group(); FL.boxLid.position.set(0, 0.15, -0.085); FL.box.add(FL.boxLid); FL.boxLid.add(box(0.2, 0.01, 0.17, '#f4f0e8', 0, 0, 0.085, 0.003)); FL.boxLid.rotation.x = -1.9;
   }
-  const flatLife = (t, c, o = {}) => { c.sway(FL.lamp.group, 0.03, 0.4, 'z'); c.flicker(FL.lamp.light, 0.04, 4); FL.catB.scale.y = 0.7 * (1 + 0.04 * Math.sin(t * 2.2)); c.sway(FL.tail, 0.25, 0.6, 'z');
+  const flatLife = (t, c, o = {}) => { c.sway(FL.lamp.group, 0.03, 0.4, 'z'); FL.lamp.light.intensity = 1.0; c.flicker(FL.lamp.light, 0.04, 4); FL.catB.scale.y = 0.7 * (1 + 0.04 * Math.sin(t * 2.2)); c.sway(FL.tail, 0.25, 0.6, 'z');
     for (const [i, P] of FL.chims.entries()) steam(t + i * 0.7, P, { n: 3, s: 0.35, h: 0.8, w: 0.12, op: 0.35, v: 0.25 });
     rainAt(t, FW(FL.WIN.x, FL.WIN.y, -2.15), { n: 26, sx: 2.0, sy: 1.6, sz: 0.1, op: 0.35, s: 0.14, v: 1.4 });
     for (let i = 0; i < 2; i++) c.sway(FL['cur' + i], 0.03, 0.3 + 0.1 * i, 'z');
