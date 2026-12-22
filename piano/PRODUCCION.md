@@ -295,7 +295,7 @@ El canal de referencia tiene colores profundos y saturados (burdeos con flores, 
 
 ## Rotación de formatos (desde el 19-dic-2026: Claude elige las ideas sin preguntar)
 Formatos del canal: (A) básico «lo más probable es que te mueras» con cadena causa→efecto, (B) lugares del mundo, (C) «te quedes sin X y sin Y», (D) instrucciones absurdas, (E) Lo Que Pasa («NO uses/hagas esto», «la mayoría lo hace MAL», crush, «¿A qué edad…?», narración directa), (F) súper simple con %, (G) familia, (H) mundos nuevos/parodias con personas, (I) obviedades. No repetir el formato del vídeo anterior y no repetir el mismo en 3 seguidos.
-Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (CDMX) · 131 E «NO uses esto» (Sevilla) · 132 F (París) · 133 E «NO hagas esto» · 134 I · 135 D · 136 A+B · 137 H (no gustó: nada más así) · 138 I · 139 C · 140 F+B · 141 E (crush) · 142 D · 143 E+G · 144 A (muy básico) · 145 C+B · 146 I · 147 E «NO uses esto» (al usuario no le gustó decir «esto»: nombrar la cosa directamente) · 148 A+B · 149 D.
+Historial reciente: 128 F (Río) · 129 E «mayoría MAL» (familia) · 130 C (CDMX) · 131 E «NO uses esto» (Sevilla) · 132 F (París) · 133 E «NO hagas esto» · 134 I · 135 D · 136 A+B · 137 H (no gustó: nada más así) · 138 I · 139 C · 140 F+B · 141 E (crush) · 142 D · 143 E+G · 144 A (muy básico) · 145 C+B · 146 I · 147 E «NO uses esto» (al usuario no le gustó decir «esto»: nombrar la cosa directamente) · 148 A+B · 149 D · 150 F+B (fermin, primeras personas con esqueleto: lib/people.js) · 151 E «¿A qué edad…?» (ascensor).
 
 ## Datos del canal (YouTube «Zian», 14-dic-2026, vía Windsor solo lectura)
 
