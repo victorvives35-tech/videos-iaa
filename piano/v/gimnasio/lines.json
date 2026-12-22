@@ -1,0 +1,65 @@
+[
+ {
+  "v": "marcos",
+  "text": "En enero te apuntas al gimnasio y, para impresionar, intentas levantar quinientos once kilos. El récord del mundo, tonto del culo.",
+  "at": 0.05,
+  "tempo": 0.97,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[cocky] [grinning] ¡Sujétame el batido!",
+  "gap": 0.08,
+  "tempo": 1.0,
+  "cap": 0.18,
+  "lead": 0.02
+ },
+ {
+  "v": "marcos",
+  "text": "La barra no se mueve. Tú sí: se te salen los ojos, se te raja el pantalón y te llega un huevo a Cuenca.",
+  "gap": 0.16,
+  "tempo": 0.94,
+  "cap": 0.22
+ },
+ {
+  "v": "laura",
+  "text": "[bored] [deadpan] ¿Ese imbécil está bien?",
+  "gap": 0.13,
+  "tempo": 1.0,
+  "cap": 0.18,
+  "stability": 0.5,
+  "lead": 0.04
+ },
+ {
+  "v": "roger",
+  "text": "[relaxed] [shrugging] Qué va, ha pagado el año entero.",
+  "gap": 0.21,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "stability": 0.5,
+  "lead": 0.08
+ },
+ {
+  "v": "marcos",
+  "text": "Y entonces llega la señora de la limpieza.",
+  "gap": 0.2,
+  "tempo": 0.97,
+  "cap": 0.2
+ },
+ {
+  "v": "alice",
+  "text": "[annoyed] [no-nonsense older woman] Levanta los pies, capullo, que estoy fregando.",
+  "gap": 0.08,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "stability": 0.4,
+  "lead": 0.02
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que tú tampoco vas a volver en febrero.",
+  "gap": 0.1,
+  "tempo": 0.97,
+  "cap": 0.2
+ }
+]
