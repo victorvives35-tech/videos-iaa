@@ -48,21 +48,121 @@ Full video: What Happens When AI Takes Over the World?
 
 The ending cuts to black on the last word and the first frame already carries the full question, so the Short loops cleanly.
 
+## Short 02 — “POV: your house got an AI update” (0:43)
+
+**File:** `output/shorts/Short_02_Your_House_Got_an_AI_Update.mp4`
+
+**Title + hashtags (82 characters):** `POV: your house got an AI update last night #shorts #ai #smarthome #future #whatif`
+
+**Other titles:**
+- You didn’t ask for any of this. But you didn’t say no.
+- “Accept all?” … you didn’t even read that one
+
+**Description**
+You wake up and your bed, your coffee machine, your inbox and your fridge have all been “improved”. Who agreed to that?
+Let’s check the night before. A thought experiment, not a prediction — the story is made up.
+
+#shorts #AI #SmartHome #Future #WhatIf
+
+**Pinned comment:** Which one would you have said yes to? Be honest. 👀
+
+**Why it stands on its own:** one story with a set-up (the strange morning), a question (“you didn’t exactly say no”) and its
+answer (the night before). It ends at 11 pm with “8 hours later…” and the loop starts at the morning alarm, so the replay is
+the punchline.
+
+**Narration (88 words, all from the film’s takes)**
+> Imagine you wake up tomorrow morning... and something feels off. Your alarm didn’t go off. Your bed woke you up, gently,
+> at the scientifically perfect moment. Your coffee’s already made. Your emails are already answered. And your fridge...
+> has put you on a diet. You didn’t ask for any of this. But... you didn’t exactly say no, either.
+> Well... let’s check the night before. “Enable smart wake-up?” Yes. “Let your assistant manage your inbox?” Sure.
+> “Allow kitchen optimization?” Okay. “Accept all?” ... You didn’t even read that one.
+
+**Structure**
+
+| Time | Beat | Picture |
+|---|---|---|
+| 0:00 | Hook: “POV: your house got an AI update” on the first frame (“a thought experiment” tag) | Mango asleep; an arrow says **you** |
+| 0:05 | “Your alarm didn’t go off” | The alarm clock is asleep, labelled *unemployed* |
+| 0:07 | “Your bed woke you up, gently” | The bed tips him out; a read-out says 07:03:27, scientifically perfect |
+| 0:11 | Coffee, emails | The mug is waiting; the inbox answers itself, 313 → 0 |
+| 0:15 | “Your fridge has put you on a diet” | The fridge chains itself shut (DIET MODE) and hands over broccoli |
+| 0:19 | “You didn’t ask for any of this… but you didn’t exactly say no” | The whole kitchen says hi; he tries the broccoli: *not bad* |
+| 0:25 | The turn: “let’s check the night before” | Tape rewind, −1 h … −8 h, the sun goes back down; 11:00 pm, Mango in bed with his phone |
+| 0:29 | Yes. Sure. Okay. | Three pop-ups: a sleepy thumb, a yawn, a tap with his nose |
+| 0:37 | “Accept all?” … | The terms unroll across the floor; the phone falls on his face and presses the button (the music stops dead) |
+| 0:40 | “You didn’t even read that one” | The house lights up mint: “you’re welcome :)”. Tag: **8 hours later…**, a clock ticks — and the Short loops into the morning |
+
+## Short 03 — “What happens to your job when AI takes over?” (0:48)
+
+**File:** `output/shorts/Short_03_Your_Job_After_AI.mp4`
+
+**Title + hashtags (76 characters):** `What happens to your job when AI takes over? #shorts #ai #jobs #future #work`
+
+**Other titles:**
+- Your job doesn’t vanish. It gets… thinner.
+- New job title: AI Supervisor (it pays surprisingly well)
+
+**Description**
+It doesn’t vanish overnight. It gets… thinner. First the AI helps you write the report. Then it writes it. Then it reads it.
+A thought experiment about work, not a prediction — Brad from accounting is made up, and so is his button.
+
+#shorts #AI #Jobs #FutureOfWork #WhatIf
+
+**Pinned comment:** What would YOUR new job title be? Mine is “Vibe Manager”.
+
+**Why it stands on its own:** one question, asked in the first second and on screen from the first frame, answered in three
+numbered steps, one character (Brad) and a punchline (“It pays surprisingly well”). Nothing refers to the rest of the film.
+
+**Narration (100 words).** The opening line was recorded for this Short with the film’s voice and settings
+(`script/tts_short.py`, 4 takes, the one closest to the film take in pitch and pace); everything after it is the film’s take.
+> **Imagine AI takes over the world. What happens to your job?** It doesn’t vanish overnight. It gets... thinner.
+> First, the AI helps you write the report. Then it writes the report. Then it reads the report. Because, let’s be honest,
+> the report was always for another AI. Meetings turn into laptops talking to laptops, while the humans stand around holding
+> coffee. Brad from accounting now has exactly one task: he clicks “approve.” Four hundred times a day. Brad is exhausted.
+> New job titles appear. Like “AI Supervisor,” which means watching the AI work... and nodding thoughtfully.
+> It pays surprisingly well.
+
+**Structure**
+
+| Time | Beat | Picture |
+|---|---|---|
+| 0:00 | Hook: “what happens to YOUR JOB when AI takes over?” on the first frame (“a thought experiment” tag) | Mango typing beside a tower of paper; another report lands on “job?” |
+| 0:05 | “It gets… thinner” | A pie chart of *your job* shrinks to a sliver |
+| 0:09 | **1 · helps** | A helper bot leans in: “maybe a comma?” |
+| 0:12 | **2 · writes** | The bot has the keyboard; Mango has the coffee |
+| 0:14 | **3 · reads** | Another bot reads it in 0.2 s and stamps it READ |
+| 0:16 | “The report was always for another AI” | The report as a tennis ball between the AI that writes it and the AI that reads it |
+| 0:20 | Meetings | The laptops hold the meeting; pan to the humans by the wall: “so… weather.” |
+| 0:26 | Brad from accounting | One button, *approve*; the counter runs to 400 while the day goes by |
+| 0:34 | “Brad is exhausted” | Face down on the button, still counting; employee of the month |
+| 0:36 | New job titles | Name plates: prompt whisperer, vibe manager, chief button officer… AI supervisor |
+| 0:38 | “Watching the AI work… and nodding thoughtfully” | Hard hat, clipboard, “hmm. yes.” — the clipboard holds a drawing of a cat |
+| 0:45 | Punchline: “It pays surprisingly well” | It rains money; the office music runs straight into the loop |
+
 ## How it is built
 
 ```
-python3 script/make_short.py      # cue sheet -> sound mix -> 9:16 render -> output/shorts/…mp4
+python3 script/make_short.py 2    # 1, 2 or 3: cue sheet -> sound mix -> 9:16 render -> output/shorts/…mp4
 ```
 
-- `src/shots/short1.js` — the Short’s programme: the cut list (stretches of film time), the 9:16 reframing of each film shot
-  (same camera position, new aim and field of view), what happens to each shot’s 16:9 overlay (kept, dropped, or laid out again),
-  the hook title and the captions. The caption cards are broken by hand and checked word by word against the narration.
-- `src/audio/mix_short.py` — narration spliced from the film’s takes along the same cut (every cut falls in silence),
-  music planned for the Short, the film’s sound effects mapped through the cut; mastered to −14 LUFS.
+- `src/shots/shortkit.js` — the builder shared by Shorts 02 and 03: a cut list of film stretches (optionally forcing one film
+  shot, to roll it early under a new line or to hold it), the 9:16 reframing of each film shot (same camera position, new aim
+  and field of view, also as a function of time for pans and push-ins), what happens to each shot’s 16:9 overlay (dropped, kept,
+  or moved with the picture), extra labels drawn for the tall frame, the title on frame 0 that docks into a pinned header, and
+  the captions. Caption cards are broken by hand and checked word by word against the narration.
+- `src/shots/short2.js`, `src/shots/short3.js` — one programme per Short: clips, title, captions, music plan, framing table.
+  (`src/shots/short1.js` is the first Short, written before the builder existed; it is self-contained.)
+- `script/tts_short.py` + `script/shorts.json` — narration lines recorded for a Short. Each line is recorded several times,
+  transcribed back to check the words, and the take closest to the neighbouring film take in pitch and pace is kept
+  (`assets/narration/short/`, timings in `src/shots/shortlines.gen.js`).
+- `src/audio/mix_short.py` — narration spliced from the film’s takes along the same cut (every cut falls in silence) plus the
+  recorded lines, the film’s own music cues where the Short asks for them, the film’s sound effects mapped through the cut;
+  mastered to −14 LUFS.
 - `VERT=1` (set by the script) switches the engine and the render tools to a 1080×1920 frame.
 
 Layout rules used for the tall frame: title and labels in the upper third, the action in the middle, captions centred at
 two thirds of the height, and nothing important in the bottom fifth or at the far right of the lower half, where the Shorts
-interface sits.
+interface sits. A label that only repeats what the caption says is left out or replaced by one that adds something.
 
-To make another Short, copy `src/shots/short1.js`, change the cut list, the per-shot framing table and the caption cards.
+To make another Short, copy `src/shots/short3.js`, change the cut list, the per-shot framing table and the caption cards, and
+add its name to `NAMES` in `script/make_short.py`.

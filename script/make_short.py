@@ -1,9 +1,9 @@
 """Build a Short (9:16, under 60 s) end to end: cue sheet -> sound mix -> vertical render -> MP4 with sound.
 
-   python3 script/make_short.py [--skip-render] [--crf 17]
-   -> output/shorts/Short_01_The_Polite_AI_Takeover.mp4   (1080x1920, 30 fps, H.264 + AAC)
+   python3 script/make_short.py [1|2|3] [--skip-render] [--crf 17]
+   -> output/shorts/Short_0N_….mp4   (1080x1920, 30 fps, H.264 + AAC)
 
-The Short is a re-edit of the film: src/shots/short1.js holds the cut list, the 9:16 reframing of every film shot,
+A Short is a re-edit of the film: src/shots/short<N>.js holds the cut list, the 9:16 reframing of every film shot,
 the hook title and the captions; src/audio/mix_short.py splices the narration and rebuilds music and effects along the same cut."""
 import os
 import subprocess
@@ -13,8 +13,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 args = sys.argv[1:]
 crf = args[args.index('--crf') + 1] if '--crf' in args else '17'
-PROG, B = 'src/shots/short1.js', 'build/shorts/s1'
-OUT = 'output/shorts/Short_01_The_Polite_AI_Takeover.mp4'
+NAMES = {'1': 'Short_01_The_Polite_AI_Takeover', '2': 'Short_02_Your_House_Got_an_AI_Update', '3': 'Short_03_Your_Job_After_AI'}
+N = next((a for a in args if a in NAMES), '1')
+PROG, B = f'src/shots/short{N}.js', f'build/shorts/s{N}'
+OUT = f'output/shorts/{NAMES[N]}.mp4'
 env = dict(os.environ, VERT='1')                      # VERT=1 switches the engine and the render tools to a 1080x1920 frame
 
 

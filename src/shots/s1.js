@@ -71,7 +71,7 @@ function toast(parent) {
 /** the kitchen exactly as shot F leaves it */
 function kitchenAfterF(S) { const R = kitchen(S); R.mug.visible = false; R.laptop.visible = false; R.lock.visible = true; R.broc.visible = true; R.toast = toast(S.scene); return R; }
 function ring(S, x, y, t, t0, r = 110) { const u = (t - t0) / 0.5; if (u <= 0 || u >= 1) return; S.ov.add((c) => { c.save(); c.globalAlpha = 1 - u; c.strokeStyle = MINT; c.lineWidth = 12 * (1 - u) + 2; c.beginPath(); c.arc(x, y, 24 + r * ease.out(u), 0, 7); c.stroke(); c.restore(); }); }
-function hi(S, t, t0, p3, dx, dy, text = 'hi') { const [x, y] = S.stage.project(p3); ring(S, x, y, t, t0); S.ov.label({ text, x: x + dx, y: y + dy, size: 70, color: MINT, t, t0: t0 + 0.04, t1: t0 + 1.25, rot: dx < 0 ? -0.08 : 0.08 }); }
+export function hi(S, t, t0, p3, dx, dy, text = 'hi', size = 70) { const [x, y] = S.stage.project(p3); ring(S, x, y, t, t0); S.ov.label({ text, x: x + dx, y: y + dy, size, color: MINT, t, t0: t0 + 0.04, t1: t0 + 1.25, rot: dx < 0 ? -0.08 : 0.08 }); }
 
 const s12 = [
   { id: '1.2a', start: T12a,

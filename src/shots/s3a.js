@@ -440,7 +440,7 @@ const DESK_Y = 0.66;
 function officeRoom(S, o = {}) {
   const rm = rooms.room(S, { w: 13, d: 9, h: 5, wallZ: -2.4, wall: 0xaebbd4, wall2: 0x9aa9c6, floor: 'carpet', look: { lightCol: 0xfff8ee, shadeCol: 0xb0b4e4, rimCol: 0xfff0c0 }, light: { focus: [0, 0.6, -0.3], size: 5 } });
   for (const x of [-2.6, 2.6]) rm.addToWall(rooms.windowWall({ view: 'city', w: 1.9, h: 1.4, curtains: false }), x, 1.75);
-  if (o.poster !== false) rm.addToWall(rooms.poster({ text: 'teamwork!', bg: 0xffc83d, color: 0x2a2d45, w: 1.7, h: 0.4, res: 512 }), 0, 2.55);
+  if (o.poster !== false) { const ps = rooms.poster({ text: 'teamwork!', bg: 0xffc83d, color: 0x2a2d45, w: 1.7, h: 0.4, res: 512 }); ps.name = 'poster'; rm.addToWall(ps, 0, 2.55); }
   rooms.plant({ parent: S.scene, pos: [-4.2, 0, -1.7], kind: 'tall', scale: 1.1 }); rooms.waterCooler({ parent: S.scene, pos: [4.1, 0, -1.8] });
   return rm;
 }
@@ -705,7 +705,7 @@ const shot34b = { id: '3.4b', start: T34b,
   doc: { visual: 'An empty desk with one enormous green button marked “approve”. Brad from accounting raises a finger, pauses, and presses: the screen reads “approved ✓ 1”. Name card: “brad · accounting”.', acting: 'Calm → solemn concentration → squint → enormous pride.',
     camera: 'Straight-on, slow push-in that tightens before the press.', env: 'Bare office, window, wall clock.', audio: 'A tiny riser, a loud click, a success jingle.', transition: 'Time-lapse cut.' } };
 
-const countAt = (t) => Math.max(1, Math.round(lerp(1, 400, tw(t, 0.05, W5.day - 0.05, 0, 1, ease.in))));
+export const countAt = (t) => Math.max(1, Math.round(lerp(1, 400, tw(t, 0.05, W5.day - 0.05, 0, 1, ease.in))));
 function messyBrad(S, o = {}) { const b = cast('brad', { hairStyle: 'messy', ...o }); S.scene.add(b.root); const knot = group(); mesh(geo.box(0.09, 0.3, 0.03), toon(0xd8383f), { parent: knot }); mesh(geo.cone(0.065, 0.1, 4), toon(0xd8383f), { parent: knot, pos: [0, -0.18, 0], rot: [PI, 0, 0] }); b.attach(knot, 'body', { pos: [0.07, 0.08, 0.31], rot: [-0.1, 0, 0.5] }); return b; }
 const CUPS = [[0.22, 0.3], [-0.95, 0.12], [0.36, 0.14], [-0.98, 0.36], [0.18, 0.46], [-0.9, -0.14], [0.44, 0.38], [1.02, 0.3]];
 const shot34c = { id: '3.4c', start: T34c,

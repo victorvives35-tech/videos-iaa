@@ -11,7 +11,10 @@
 //          { rate }            film seconds per Short second (default 1; only for clips without narration)
 //   view   per film shot id:   { k, cx, cy, ov, fade, mute, extra(S, t, R, fs), sfx(fs) }
 //          k       fraction of the film frame's width that the 9:16 frame shows        cx, cy  film-frame point (−1…1) it is centred on
-//          ov      the film shot's own overlay: 'drop' | 'keep' | [scale, dx, dy]       fade: false  ignore the film's fade in that shot
+//          ov      the film shot's own overlay: 'drop' | 'keep' (as queued) | 'fit' (scaled and moved with the re-framed picture) | [scale, dx, dy]
+//          fade    false: ignore the film's fade in that shot
+//          hide    names of set pieces to leave out (they would sit behind the Short's own labels)
+//          place   (x, y, dist) => [x, y]: where a 3D card that the film pins to a screen position goes in the vertical frame
 //          mute    names of film sound effects to leave out                            (k, cx, cy may be functions of the shot's local time)
 import { THREE, W, H, clamp, ease, lerp, bump } from '../engine/core.js';
 import { TL, at } from '../engine/timeline.js';
@@ -85,6 +88,7 @@ export function makeShort(cfg) {
       c.t0 = c.words[0].s - 0.06; const last = c.words[c.words.length - 1], nx = CHUNKS[k + 1], cut = last.clip.s + last.clip.len;
       c.t1 = nx && nx.words[0].clip === last.clip && nx.words[0].s - 0.06 - last.e < 0.7 ? nx.words[0].s - 0.06 : Math.min(last.e + 0.4, Math.max(last.e + 0.05, cut - 0.1));
       if (nx) c.t1 = Math.min(c.t1, nx.words[0].s - 0.06);
+      for (const p of pieces.slice(1)) if (p.start > last.s + 0.3 && p.start < c.t1 && p.start > c.t1 - 0.3) c.t1 = p.start - 0.02;   // …nor for a few frames into the next shot
     });
   }
   function captions(S, T) {
@@ -142,7 +146,7 @@ export function makeShort(cfg) {
   function hud(S, T) { if (T < title.end) bigTitle(S, T); header(S, T); captions(S, T); if (cfg.hud) cfg.hud(S, T); }
 
   // ───────────── the programme ─────────────
-  const seen = {};
+  const seen = {}, mySfx = typeof cfg.sfx === 'function' ? cfg.sfx({ clips, END, toShort }) : (cfg.sfx || []);
   const shots = pieces.map((p) => {
     const fs = p.fs, c = p.clip, v = { ...DEF, ...(cfg.def || {}), ...((cfg.view || {})[fs.id] || {}), ...((c.view || {})[fs.id] || {}) }, dur = fs.end - fs.start, len = p.end - p.start, lenF = len * c.rate;
     const ctx = (S, tl) => ({ ...S, dur, shot: fs, T: fs.start + tl });
@@ -154,16 +158,24 @@ export function makeShort(cfg) {
       const t1 = Math.max(0, t0 - p.in) / c.rate;
       sfx.push([t1, name, o && o.dur ? { ...o, dur: Math.min((o.dur - (running ? p.in - t0 : 0)) / c.rate, len - t1 + 0.15) } : o]);
     }
-    for (const [T, name, o] of cfg.sfx || []) if (T >= p.start - 1e-6 && T < p.end - 1e-6) sfx.push([T - p.start, name, o]);
+    for (const [T, name, o] of mySfx) if (T >= p.start - 1e-6 && T < p.end - 1e-6) sfx.push([T - p.start, name, o]);
     seen[fs.id] = (seen[fs.id] || 0) + 1;
     return {
       id: seen[fs.id] > 1 ? `${fs.id}+${seen[fs.id] - 1}` : fs.id, start: p.start, end: p.end, sfx, doc: fs.doc || null,
-      build(S) { S.stage._ff = 35; return fs.build ? fs.build(ctx(S, p.in)) : {}; },
+      build(S) {
+        S.stage._ff = 35; const R = fs.build ? fs.build(ctx(S, p.in)) : {};
+        if (v.hide) S.scene.traverse((o) => { if (v.hide.includes(o.name)) o.visible = false; });
+        return R;
+      },
       update(S, t, R) {
-        const tl = p.in + t * c.rate, st = S.stage, cam0 = st.cam, proj0 = st.project, q0 = S.ov.q.length, m = v.ov;
+        const tl = p.in + t * c.rate, st = S.stage, cam0 = st.cam, proj0 = st.project, q0 = S.ov.q.length, val = (x) => (typeof x === 'function' ? x(tl) : x);
+        // 'fit': where a point of the film's 1920×1080 overlay lands once the picture has been re-framed
+        const m = v.ov === 'fit' ? [0.5625 / val(v.k), 540 - 540 * (1 + val(v.cx)) / val(v.k), 960 - 303.75 * (1 - val(v.cy)) / val(v.k)] : v.ov;
         st.cam = function (pos, target, fov, roll, up) { st._ff = fov || st._ff; cam0.call(st, pos, target, st._ff, roll, up); reframe(st, v, tl); };
         if (Array.isArray(m)) st.project = function (x) { const r = proj0.call(st, x); return [(r[0] - m[1]) / m[0], (r[1] - m[2]) / m[0], r[2]]; };
-        try { fs.update(ctx(S, tl), tl, R); } finally { delete st.cam; delete st.project; }
+        const s2w0 = st.screenToWorld;
+        if (v.place || Array.isArray(m)) st.screenToWorld = function (x, y, d) { const q = v.place ? v.place(x, y, d, tl) : [x * m[0] + m[1], y * m[0] + m[2]]; return s2w0.call(st, q[0], q[1], d); };
+        try { fs.update(ctx(S, tl), tl, R); } finally { delete st.cam; delete st.project; delete st.screenToWorld; }
         const mine = S.ov.q.splice(q0);
         if (m === 'keep') S.ov.q.push(...mine);
         else if (Array.isArray(m)) for (const d of mine) S.ov.add((cx) => { cx.save(); cx.translate(m[1], m[2]); cx.scale(m[0], m[0]); d(cx); cx.restore(); });

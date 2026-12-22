@@ -1,5 +1,6 @@
-"""Sound mix of a Short: the narration is spliced from the film's takes along the Short's cut list, the music follows the
-Short's own plan and the film's sound effects come mapped through the same cut (cues.json of the Short programme).
+"""Sound mix of a Short: the narration is spliced from the film's takes along the Short's cut list (plus any line recorded
+for the Short itself, script/tts_short.py), the music follows the Short's own plan and the film's sound effects come mapped
+through the same cut (cues.json of the Short programme).
 
 usage: python3 src/audio/mix_short.py build/shorts/s1
    needs  <dir>/meta.json + <dir>/cues.json   (VERT=1 node src/render/cues.cjs src/shots/short1.js <dir>/cues.json)
@@ -32,16 +33,19 @@ def main():
     # ── narration: every film take goes through the film's voice chain as a whole (same sound, same level), then the kept ranges are cut out ──
     voice = np.zeros((N, 2)); takes = {}; marks = []
     for c in meta['clips']:
+        va = c.get('va', c['a'])                                                           # the stretch of film narration this clip keeps: va … vb
+        if c['vb'] - va < 0.02:
+            continue
         for bid, au in tl['audio'].items():
             b = tl['beats'][bid]
-            if b['end'] < c['a'] - 1 or b['start'] > c['vb'] + 1:
+            if b['end'] < va - 1 or b['start'] > c['vb'] + 1:
                 continue
             if bid not in takes:
                 takes[bid] = MF.beat_voice((bid, os.path.join(ROOT, au['file']), [[0.0, None, 0.0]]))[0][1]
             y = takes[bid]
             for sa, sb, dst in au['segs']:
                 sb = len(y) / SR if sb is None else sb
-                f0, f1 = max(c['a'], dst), min(c['vb'], dst + sb - sa)            # film seconds of this piece of the take that the clip keeps
+                f0, f1 = max(va, dst), min(c['vb'], dst + sb - sa)                # film seconds of this piece of the take that the clip keeps
                 if f1 - f0 < 0.02:
                     continue
                 x = y[int((sa + f0 - dst) * SR):int((sa + f1 - dst) * SR)].copy()
@@ -50,18 +54,25 @@ def main():
                 loud = np.flatnonzero(np.abs(x) > db(-45) * np.abs(x).max())
                 if len(loud) and np.abs(x).max() > db(-40):                                # a piece that is only the pause between two sentences is not listed
                     marks.append((t + loud[0] / SR, t + loud[-1] / SR, bid, 20 * math.log10(np.abs(x[:k * 2]).max() + 1e-9), 20 * math.log10(np.abs(x[-k * 2:]).max() + 1e-9)))
+    for ln in meta.get('lines') or []:                                                      # a line recorded for the Short: same voice chain, laid in at its own time
+        y = MF.beat_voice((ln['id'], os.path.join(ROOT, ln['file']), [[0.0, None, 0.0]]))[0][1]
+        place(voice, y, ln['t'], 0.0); loud = np.flatnonzero(np.abs(y) > db(-45) * np.abs(y).max()); k = n_(0.016)
+        marks.append((ln['t'] + loud[0] / SR, ln['t'] + loud[-1] / SR, ln['id'], 20 * math.log10(np.abs(y[:k]).max() + 1e-9), 20 * math.log10(np.abs(y[-k:]).max() + 1e-9)))
     marks.sort()
     rep.append('narration pieces (speech from – to, level at the two cut points in dBFS; anything above about -45 dB at a cut would click):')
     for i, (a, b, bid, e0, e1) in enumerate(marks):
         gap = f'   pause before: {a - marks[i - 1][1]:.2f} s' if i else ''
-        rep.append(f'  {a:6.2f} – {b:6.2f}  beat {bid:5s}  cut-in {e0:6.1f}  cut-out {e1:6.1f}{gap}')
+        rep.append(f'  {a:6.2f} – {b:6.2f}  {bid:8s}  cut-in {e0:6.1f}  cut-out {e1:6.1f}{gap}')
     talk = MF.speech_mask(voice)
 
     # ── music ──
     plan = sorted(meta['music'], key=lambda m: m[0]); last = meta['lastword']; segs = []
-    for i, (t, mood) in enumerate(plan):
-        end, cross = (plan[i + 1][0], 0.45) if i + 1 < len(plan) else (last, 0.0)             # the last cue is cut dead on the last word
-        segs.append(dict(t=t, dur=end - t + cross, mood=mood, key=f'short@{t:.2f}', cross=cross, kw={}, seed=MF.seed_of('short', i, mood) % 100000))
+    for i, m in enumerate(plan):
+        t, mood = m[0], m[1]; kw = dict(m[2]) if len(m) > 2 and m[2] else {}
+        end, cross = (plan[i + 1][0], 0.45) if i + 1 < len(plan) else (last, 0.0)             # the last cue is cut dead (on the last word unless the Short says otherwise)
+        film = kw.pop('film', None)                                                             # { film: '1.1' } = the very cue the film plays at that beat
+        seed = MF.seed_of(film, mood) if film else MF.seed_of('short', i, mood)
+        segs.append(dict(t=t, dur=end - t + cross, mood=mood, key=f'short@{t:.2f}', cross=cross, kw=kw, seed=seed % 100000))
     music = np.zeros((N, 2))
     for sg in segs:
         place(music, MF.render_seg(sg), sg['t'], 0.0)
