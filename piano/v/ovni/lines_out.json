@@ -1,0 +1,128 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si te abducen los extraterrestres, no intentes impresionarlos.",
+  "t0": 0.05,
+  "t1": 3.294,
+  "w0": 0,
+  "w1": 7
+ },
+ {
+  "i": 1,
+  "v": "brian",
+  "text": "[solemn] ¿Qué ha conseguido vuestra especie?",
+  "t0": 3.311,
+  "t1": 5.284,
+  "w0": 8,
+  "w1": 12
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[proud] Llegamos a la Luna.",
+  "t0": 5.476,
+  "t1": 7.098,
+  "w0": 13,
+  "w1": 16
+ },
+ {
+  "i": 3,
+  "v": "brian",
+  "text": "[impressed] ¿Y después?",
+  "t0": 7.245,
+  "t1": 8.336,
+  "w0": 17,
+  "w1": 18
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[casual] Nos volvimos a casa.",
+  "t0": 8.405,
+  "t1": 9.796,
+  "w0": 19,
+  "w1": 22
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Desde mil novecientos setenta y dos no la ha pisado nadie.",
+  "t0": 9.921,
+  "t1": 13.088,
+  "w0": 23,
+  "w1": 33
+ },
+ {
+  "i": 6,
+  "v": "brian",
+  "text": "[curious] ¿Y ese aparato?",
+  "t0": 13.103,
+  "t1": 14.394,
+  "w0": 34,
+  "w1": 36
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "[proud] Toda la sabiduría de la humanidad.",
+  "t0": 14.566,
+  "t1": 16.398,
+  "w0": 37,
+  "w1": 42
+ },
+ {
+  "i": 8,
+  "v": "brian",
+  "text": "[fascinated] ¿Y para qué lo usáis?",
+  "t0": 16.616,
+  "t1": 18.123,
+  "w0": 43,
+  "w1": 47
+ },
+ {
+  "i": 9,
+  "v": "harry",
+  "text": "[embarrassed] Para ver a gente cayéndose.",
+  "t0": 18.377,
+  "t1": 20.23,
+  "w0": 48,
+  "w1": 52
+ },
+ {
+  "i": 10,
+  "v": "jessica",
+  "text": "[excited] Jefe, ¿lo diseccionamos?",
+  "t0": 20.423,
+  "t1": 22.192,
+  "w0": 53,
+  "w1": 55
+ },
+ {
+  "i": 11,
+  "v": "brian",
+  "text": "[deadpan] No, que lo mismo se pega.",
+  "t0": 22.459,
+  "t1": 24.436,
+  "w0": 56,
+  "w1": 61
+ },
+ {
+  "i": 12,
+  "v": "marcos",
+  "text": "Y te devuelven, pero se quedan con la vaca, que es más lista.",
+  "t0": 24.486,
+  "t1": 27.441,
+  "w0": 62,
+  "w1": 74
+ },
+ {
+  "i": 13,
+  "v": "marcos",
+  "text": "Sígueme, que a ti ni te abducían.",
+  "t0": 27.464,
+  "t1": 29.254,
+  "w0": 75,
+  "w1": 81
+ }
+]

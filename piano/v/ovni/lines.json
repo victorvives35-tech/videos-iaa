@@ -1,0 +1,110 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si te abducen los extraterrestres, no intentes impresionarlos.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "brian",
+  "text": "[solemn] ¿Qué ha conseguido vuestra especie?",
+  "gap": 0.017,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[proud] Llegamos a la Luna.",
+  "gap": 0.192,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "brian",
+  "text": "[impressed] ¿Y después?",
+  "gap": 0.147,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[casual] Nos volvimos a casa.",
+  "gap": 0.069,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "marcos",
+  "text": "Desde mil novecientos setenta y dos no la ha pisado nadie.",
+  "gap": 0.125,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "brian",
+  "text": "[curious] ¿Y ese aparato?",
+  "gap": 0.015,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[proud] Toda la sabiduría de la humanidad.",
+  "gap": 0.172,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "brian",
+  "text": "[fascinated] ¿Y para qué lo usáis?",
+  "gap": 0.218,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[embarrassed] Para ver a gente cayéndose.",
+  "gap": 0.254,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "jessica",
+  "text": "[excited] Jefe, ¿lo diseccionamos?",
+  "gap": 0.193,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "brian",
+  "text": "[deadpan] No, que lo mismo se pega.",
+  "gap": 0.267,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "marcos",
+  "text": "Y te devuelven, pero se quedan con la vaca, que es más lista.",
+  "gap": 0.05,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que a ti ni te abducían.",
+  "gap": 0.023,
+  "tempo": 1.0,
+  "cap": 0.24
+ }
+]
