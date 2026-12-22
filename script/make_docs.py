@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Generate docs/SCRIPT.md, docs/SHOT_LIST.md and docs/YOUTUBE.md from the timeline and the cue sheet.
    node src/render/cues.cjs && python3 script/make_docs.py"""
-import json, re, os
+import json, re, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TL = json.load(open(f'{ROOT}/build/timeline.json')); SC = json.load(open(f'{ROOT}/script/script.json'))
-cues = json.load(open(f'{ROOT}/build/cues.json')) if os.path.exists(f'{ROOT}/build/cues.json') else []
-mmap = json.load(open(f'{ROOT}/script/music_map.json'))
+sys.path.insert(0, f'{ROOT}/script'); import filmcfg as FC   # FILM=2 … selects another film (its texts are in script/film2/docs_text.py)
+TL = json.load(open(f'{ROOT}/{FC.TIMELINE}')); SC = json.load(open(f'{ROOT}/{FC.SCRIPT}'))
+cues = json.load(open(f'{ROOT}/{FC.CUES}')) if os.path.exists(f'{ROOT}/{FC.CUES}') else []
+mmap = json.load(open(f'{ROOT}/{FC.MUSIC_MAP}'))
+DOCS = f'{ROOT}/{FC.DOCS}'; os.makedirs(DOCS, exist_ok=True)
+X = None
+if FC.FILM != '1':
+    sys.path.insert(0, f'{ROOT}/script/film{FC.FILM}'); import docs_text as X
 B, SECS = TL['beats'], TL['sections']
 norm = lambda w: re.sub(r'[^a-z0-9]+', '', w.lower())
 def fmt(t, dec=1): m = int(t // 60); s = t - 60 * m; return f'{m}:{s:04.1f}' if dec else f'{m}:{int(s):02d}'
@@ -15,6 +20,7 @@ MOOD = {'hook': 'dreamy pad that turns sour, then a sneaky pizzicato groove', 'g
   'eerie': 'sparse, eerie pad with a heartbeat pulse', 'holiday': 'ukulele holiday strum', 'noir': 'brushed-drum noir with walking bass', 'tender': 'warm pad and electric piano (the emotional theme)',
   'comedy_bounce': 'bouncy comedy cue', 'wonder': 'airy, wide-eyed arpeggios', 'gameshow': 'brassy game-show stabs', 'tension': 'ticking, rising tension', 'finale': 'full reprise of the emotional theme',
   'quiet': 'near silence', 'outro': 'jingle and one last ding'}
+if X: MOOD.update(X.MOOD)
 def pos(p):
     if p.startswith('sting:'): return next(s for s in SECS if s['id'] == int(p[6:]))['sting']['start']
     if p == 'outro': return TL['outro']['start']
@@ -33,14 +39,14 @@ def sec_of(t): return max((s for s in SECS if s['start'] <= t + 1e-6), key=lambd
 
 # ── SCRIPT.md ──
 nwords = sum(len(b['text'].split()) for b in B.values())
-out = [f'# What Happens When AI Takes Over the World? — narration script', '',
+out = [f'# {X.TITLE if X else "What Happens When AI Takes Over the World?"} — narration script', '',
        f'{nwords} spoken words · running time {fmt(TL["total"], 0)} · voice: warm, dry, conversational (ElevenLabs “Chris”).',
-       'Everything is a hypothetical; the reality-check beats (2.4, 3.10, 4.10, 6.5 and the tags in 5.6 / 8.7) say what is real today.', '']
+       X.SCRIPT_NOTE if X else 'Everything is a hypothetical; the reality-check beats (2.4, 3.10, 4.10, 6.5 and the tags in 5.6 / 8.7) say what is real today.', '']
 for s in SECS:
     out += [f'## {s["id"]}. {s["title"]}  ·  {fmt(s["start"], 0)} – {fmt(s["end"], 0)}', '']
-    if s.get('sting'): out += [f'*Chapter card ({fmt(s["sting"]["start"], 0)}): “installing the future… {s["sting"]["pct"]}%” — {s["sting"]["line"]}*', '']
+    if s.get('sting'): out += [f'*Chapter card ({fmt(s["sting"]["start"], 0)}): “{X.HEAD if X else "installing the future…"} {s["sting"]["pct"]}%” — {s["sting"]["line"]}*', '']
     for bid in s['beats']: out += [f'**[{fmt(B[bid]["start"])}]** {B[bid]["text"]}', '']
-open(f'{ROOT}/docs/SCRIPT.md', 'w').write('\n'.join(out))
+open(f'{DOCS}/SCRIPT.md', 'w').write('\n'.join(out))
 
 # ── SHOT_LIST.md ──
 out = ['# Shot list — every scene of the film', '', f'{len(cues)} shots · {fmt(TL["total"], 0)} · 1920×1080, 30 fps. Times are m:ss.s. “Narration” is exactly what is spoken while the shot is on screen.', '']
@@ -58,9 +64,12 @@ for c in cues:
     sfx = ', '.join(k + (f' ×{v}' if v > 1 else '') for k, v in names.items())
     out += [f'- **Sound & music:** {d.get("audio", "—")} *(music: {MOOD.get(mood_at(c["start"] + min(0.6, (c["end"] - c["start"]) / 2)), "underscore")}{"; the music cuts out for the punchline" if stops else ""}{"; effects: " + sfx.replace("_", " ") if sfx else ""})*',
             f'- **Transition:** {d.get("transition", "—")}', '']
-open(f'{ROOT}/docs/SHOT_LIST.md', 'w').write('\n'.join(out))
+open(f'{DOCS}/SHOT_LIST.md', 'w').write('\n'.join(out))
 
 # ── YOUTUBE.md ──
+if X:
+    open(f'{DOCS}/YOUTUBE.md', 'w').write(X.youtube(SECS, fmt)); open(f'{DOCS}/SOURCES.md', 'w').write(X.SOURCES)
+    print('docs written:', len(cues), 'shots ->', FC.DOCS); raise SystemExit
 CH = {1: 'Imagine waking up tomorrow…', 2: 'How it begins: one tiny button', 3: 'The first big changes', 4: 'When AI becomes too powerful', 5: 'Humans in the new world', 6: 'The world, 10 years later', 7: 'The biggest question', 8: 'The twist'}
 chap = '\n'.join(f'{fmt(0 if s["id"] == 1 else s["start"], 0)} {CH[s["id"]]}' for s in SECS)
 open(f'{ROOT}/docs/YOUTUBE.md', 'w').write(f'''# YouTube publishing kit

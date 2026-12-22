@@ -3,30 +3,36 @@
    python3 script/finish.py [--crf 24] [--skip-encode]"""
 import json, os, subprocess, sys, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-TL = json.load(open('build/timeline.json')); total = TL['total']; args = sys.argv[1:]
+sys.path.insert(0, 'script'); import filmcfg as FC   # FILM=2 … selects another film
+TL = json.load(open(FC.TIMELINE)); total = TL['total']; args = sys.argv[1:]
 crf = args[args.index('--crf') + 1] if '--crf' in args else '24'   # about 2.4 Mbit/s: keeps the single file under the 400 MiB a chat upload allows
 OUT = 'output/What_Happens_When_AI_Takes_Over_the_World.mp4'
 TITLES = {1: 'Imagine waking up tomorrow', 2: 'How it begins: one tiny button', 3: 'The first big changes', 4: 'When AI becomes too powerful', 5: 'Humans in the new world',
           6: 'The world, 10 years later', 7: 'The biggest question', 8: 'The twist'}
+META = 'title=What Happens When AI Takes Over the World?\ncomment=A thought experiment, not a prediction.\n'
+if FC.FILM != '1':
+    sys.path.insert(0, f'script/film{FC.FILM}'); import docs_text as X
+    OUT, TITLES, META = f'{FC.OUT}/{X.FILE}', X.CHAPTERS, f'title={X.TITLE}\ncomment={X.COMMENT}\n'
+FD, CHDIR = FC.FILMDIR, f'{FC.OUT}/chapters'
 starts = [0.0 if s['id'] == 1 else round(round(s['start'] * 30) / 30, 4) for s in TL['sections']]
-meta = ';FFMETADATA1\ntitle=What Happens When AI Takes Over the World?\ncomment=A thought experiment, not a prediction.\n'
+meta = ';FFMETADATA1\n' + META
 for i, s in enumerate(TL['sections']):
     a, b = starts[i], (starts[i + 1] if i + 1 < len(starts) else total)
     meta += f'[CHAPTER]\nTIMEBASE=1/1000\nSTART={round(a * 1000)}\nEND={round(b * 1000)}\ntitle={TITLES[s["id"]]}\n'
-open('build/film/chapters.ffmeta', 'w').write(meta)
+open(f'{FD}/chapters.ffmeta', 'w').write(meta)
 run = lambda c: subprocess.run(c, check=True)
 if '--skip-encode' not in args:
-    run(['ffmpeg', '-y', '-v', 'error', '-stats', '-i', 'build/film/picture.mp4', '-i', 'build/audio/mix.wav', '-i', 'build/film/chapters.ffmeta', '-map', '0:v', '-map', '1:a', '-map_metadata', '2', '-map_chapters', '2',
+    run(['ffmpeg', '-y', '-v', 'error', '-stats', '-i', f'{FD}/picture.mp4', '-i', f'{FC.AUDIO}/mix.wav', '-i', f'{FD}/chapters.ffmeta', '-map', '0:v', '-map', '1:a', '-map_metadata', '2', '-map_chapters', '2',
          '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', crf, '-pix_fmt', 'yuv420p', '-g', '60', '-force_key_frames', ','.join(str(x) for x in starts[1:]),
          '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-shortest', '-movflags', '+faststart', OUT])
-os.makedirs('output/chapters', exist_ok=True)
-for f in os.listdir('output/chapters'): os.remove(f'output/chapters/{f}')
+os.makedirs(CHDIR, exist_ok=True)
+for f in os.listdir(CHDIR): os.remove(f'{CHDIR}/{f}')
 slug = lambda s: re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_')
 LIMIT = 92e6   # GitHub refuses files over 100 MB: a chapter that is too big is split at a keyframe, so the parts still join without re-encoding
 kf = [float(x.split(',')[0]) for x in subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', OUT],
       capture_output=True, text=True).stdout.split() if ',K' in x]
 def cut(a, b, name):
-    f = f'output/chapters/{name}.mp4'
+    f = f'{CHDIR}/{name}.mp4'
     # Seek a hair after the keyframe (the rounded time can fall just before the real frame time). The video is limited by a frame
     # count, not by time: with stream copy a time limit works on decode order and lets two frames of the next chapter through.
     run(['ffmpeg', '-y', '-v', 'error', '-ss', str(a + 0.004 if a > 0 else 0), '-i', OUT, '-map', '0:v', '-map', '0:a', '-c', 'copy', '-frames:v', str(round((b - a) * 30)), '-t', f'{b - a:.4f}',
@@ -43,6 +49,6 @@ def probe(f):
     v = next(x for x in r['streams'] if x['codec_type'] == 'video'); return float(r['format']['duration']), int(r['format']['size']), int(v.get('nb_frames', 0))
 d, size, nf = probe(OUT); print(f'{OUT}: {d:.2f} s (timeline {total:.2f}), {nf} frames (expected {round(total * 30)}), {size / 1e6:.0f} MB')
 tot = 0
-for f in sorted(os.listdir('output/chapters')):
-    d, size, nf = probe(f'output/chapters/{f}'); tot += d; print(f'  {f}: {d:.1f} s, {size / 1e6:.1f} MB' + ('   TOO BIG FOR GITHUB' if size > 95e6 else ''))
+for f in sorted(os.listdir(CHDIR)):
+    d, size, nf = probe(f'{CHDIR}/{f}'); tot += d; print(f'  {f}: {d:.1f} s, {size / 1e6:.1f} MB' + ('   TOO BIG FOR GITHUB' if size > 95e6 else ''))
 print(f'  chapters total {tot:.1f} s')
