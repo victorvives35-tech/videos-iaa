@@ -15114,7 +15114,1508 @@ def score_doomsday():
     return music, lows_back(hits), np.tanh(sfx * 1.2) / 1.2
 
 
-SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre, "dientes": score_dientes, "ironman": score_ironman, "volvere": score_volvere, "siempre": score_siempre, "woody": score_woody, "doomsday": score_doomsday}
+# ---------------------------------------------------------------- bandeja (2026-12): the tray catch was glue and 156 takes
+# Our own score, written out shot by shot: a film-set caper in F major (a plucked upright bass, bongos, pizzicato
+# off-beats, a xylophone riff, a plunger-muted trombone, a slide whistle); four rising xylophone notes are the tray (F A C
+# F: the hook's slow-motion catch, the good take and the last hit); slow-motion vibraphone and a reversed cymbal for the
+# flying lunch; a tick-tock, low strings, tremolo and timpani that tighten at every fall and stop dead on "¡Corten!"; the
+# riff's first bar again at every clapperboard, a semitone higher, then slower and lower as the hours go by; a hushed
+# question; a mellow 2002 electric piano in the DVD room; a held breath, the four notes and a short fanfare for the good
+# take; lift muzak (a soft bossa through the car's speaker) that speeds up; the caper at full tilt in G for the press; a
+# tiptoe and a toy march for the spider Olympics, "ta-dá", and the riff of the beginning back for the last hit on
+# c.mark('end') (the loop). Nothing from any film or cartoon: no hero theme, no 1967 song, no epic choir, no organ.
+BJ_BAR = 2.415     # 99.4 bpm: "En" (0.05) and "Tú" (4.88) two bars apart
+_BJ = {}
+
+
+def bj_bongo(hi=1, k=0):
+    """a bongo (cached, 4 variants a drum): a tight skin with a quick pitch drop and a slap"""
+    key = ("bongo", hi, k % 4)
+    if key not in _BJ:
+        n = int(0.22 * SR)
+        t = np.arange(n) / SR
+        f0 = (430 if hi else 300) * (1 + 0.012 * ((k % 4) - 1.5))
+        ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.35 * np.exp(-t * 60))) / SR
+        x = np.sin(ph) * np.exp(-t * (26 if hi else 18)) + 0.25 * np.sin(2.3 * ph) * np.exp(-t * 40)
+        x += filt(seeded("bongo", hi, k % 4).standard_normal(n), lo=1200, hi=7000) * np.exp(-t * 160) * 0.5
+        _BJ[key] = norm(fade_in(x, 0.0008))
+    return _BJ[key]
+
+
+def bj_xylo(m, dur=0.4):
+    """a xylophone note (cached): a hard mallet on a rosewood bar - the fundamental, its tuned 3rd partial and a little
+    of the 6th, a short ring"""
+    key = ("xylo", m, round(dur, 2))
+    if key not in _BJ:
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        f = mtof(m)
+        x = np.sin(2 * np.pi * f * t) * np.exp(-t * 7)
+        if 3 * f < 12000:
+            x += 0.35 * np.sin(2 * np.pi * 3 * f * t) * np.exp(-t * 18)
+        if 6.2 * f < 12000:
+            x += 0.08 * np.sin(2 * np.pi * 6.2 * f * t) * np.exp(-t * 30)
+        x += filt(seeded("xylo", m).standard_normal(n), lo=2500) * np.exp(-t * 400) * 0.25
+        _BJ[key] = norm(fade_in(x, 0.0005)) * ar(n, 0.0005, min(0.05, dur / 4))
+    return _BJ[key]
+
+
+def score_bandeja():
+    word_t, t0, t1, mix_tunes = _score_kit()
+    clean = lambda s: re.sub(r"[«»¡!¿?.,:;…\"]", "", s).lower()
+
+    def wd(txt, after=0.0, end=False):
+        """the start (or end) of the first word that is exactly txt (punctuation ignored) at or after `after` s"""
+        w = next(w for w in words if w["start"] >= after - 1e-6 and clean(w["text"]) == txt.lower())
+        return w["end"] if end else w["start"]
+
+    def evs(name, defaults):
+        """every c.mark(name) of the story in order, or the defaults if the picture has none"""
+        out = []
+        while True:
+            try:
+                out.append(ev(name, len(out)))
+            except KeyError:
+                break
+        return out or list(defaults)
+
+    E = lambda name, d: ev(name, default=d)
+    sh = t0
+    # ---- every sync point: the picture's events from the story's marks (ev: build/bandeja/events.json, the contract in
+    # marks.md), the rest anchored to words and cues
+    T0 = words[0]["start"]                         # "En": the first downbeat
+    t_barre = E("barre", T0 + 0.03)                # the green tray sweeps under the falling lunch (slow motion)
+    t_tac = evs("tac", (0.45, 0.95, 1.45, 1.95))   # each thing lands in its slot: the four notes of the tray
+    t_guino = E("guino", 2.10)                     # the superhero wink
+    t_eran = wd("eran")                            # the band stops on "¡eran..."
+    t_pegote = E("pegote", 3.25)                   # the glue strands stretch between palm and tray
+    t_flecha = E("flecha", wd("pegamento"))        # the PEGAMENTO arrow pops up
+    t_rueda = E("serueda", sh("you") + 0.02)       # the stage bell: rolling
+    t_sacude = E("sacude", 5.15)                   # he shakes his hand: the tray won't come off
+    t_resb = E("resbala", wd("resbalar"))          # Mary Jane's feet go on the juice
+    t_bmj = E("bandejaMJ", 8.30)                   # her tray flies up
+    t_agarra = E("agarra", wd("agarrarla"))        # the arm round her waist
+    t_vuela = E("vuela", sh("fly") + 0.04)         # the lunch flies (slow motion)
+    t_casi = evs("casi", (11.35, 12.15))           # the tray slides under one thing, then another
+    t_estira = E("estira", wd("pegamento", 13.0))  # the strands stretch (top shot)
+    t_somb = E("sombras", 15.00)                   # the shadows of the falling lunch grow on the empty tray
+    t_reb = E("rebote", wd("cae", 15.0))           # the pear bounces off the rim
+    t_brik = E("brik", 17.20)                      # the juice carton bursts on his shirt
+    t_frente = E("frente", 18.20)                  # the jelly hits his forehead
+    t_mega = E("megafono", wd("corten"))           # "¡Corten!": the director's megaphone
+    t_freg = E("fregona", 19.60)                   # the props girl runs in with mop and bucket
+    t_rec = wd("recogen")
+    t_splat = evs("splat", (21.60, 21.90, 22.25))  # take two, from above: the lunch on the floor
+    t_clac = evs("clac", (wd("otra", 22.3) + 0.04, 23.30, 24.25))   # the clapperboard: TAKE 7, 23, 48
+    t_reloj = E("reloj", wd("pasan"))              # the stage clock starts racing
+    t_bonk = E("bonk", 26.05)                      # he scratches his head with the tray hand
+    t_cuadra = E("cuadra", 30.40)                  # he squares up, tray high
+    t_heroe = E("heroe", wd("superhéroe"))         # the hero pose against the lamps
+    t_tele = E("tele", sh("nocgi") + 0.01)         # the 2002 plasma TV shows our scene
+    t_bot = E("botella", 33.80)                    # the water bottle handed over
+    t_globo = E("globo", wd("no", 33.5))           # the quote balloon
+    t_hmi = E("hmi", sh("win") + 0.01)             # the big lamps go half off: golden light
+    t_resb2 = E("resbala2", 37.60)                 # the good take: she slips again
+    t_enc = evs("encaja", (38.60, 39.40, 39.75, 40.00))   # everything lands and stays
+    t_ova = E("ovacion", wd("nada", 40.0, end=True))      # the crew erupts
+    t_pulgar = E("pulgar", wd("según"))            # the effects chief: glasses off, thumb up
+    t_trag = E("tragaperras", sh("count2") + 0.01)  # the slate's numbers spin like a slot machine...
+    t_ding = E("ding156", wd("seis"))              # ...and stop on 156 (hero)
+    t_tumba = E("tumba", 45.05)                    # the actor lies down, tray on his chest
+    t_asc = E("ascensor", sh("lift") + 0.04)       # the lift's floor chime
+    t_tij = evs("tijeras", (wd("cortarla"), 47.50))   # the giant scissors snip
+    t_puertas = E("puertas", sh("lift2") + 0.03)   # the doors open
+    t_entra = E("entra", 49.00)                    # the director jumps in
+    t_r16 = E("reloj16", wd("dieciséis"))          # the stage clock planted in front of him: 16 HOURS
+    t_gulp = E("gulp", 51.55)                      # the executive gulps
+    t_rot = E("rotativa", sh("press") + 0.03)      # the press runs
+    t_arrasa = E("arrasa", 53.30)                  # ¡RÉCORD! flies past
+    t_pila = E("pila", wd("cien"))                 # the bundle drops on the belt
+    t_atrapa = E("atrapa", 57.25)                  # the last pressman catches cup and sandwich on the paper
+    t_lupa = E("lupa", wd("araña"))                # the magnifier's ring light
+    t_silb = E("silbato", wd("también"))           # the trainer's whistle
+    t_aro = evs("aro", (60.10, 61.00))             # spiders through the hoops / off the trampoline
+    t_tada = E("tada", wd("marrón"))               # the winner waves from the podium
+    t_pincel = E("pincel", wd("pintaron"))         # the fine brush paints the stripes
+    t_salta = E("salta", wd("mano", 64.0))         # the painted spider jumps out of frame
+    lw = words[-1]["end"]                          # the end hit: the picture's rule (button_time): c.mark('end'), else
+    t_end = ev("end", default=-1.0)                # its last mark from 0.1 s before to 0.6 s after the last word,
+    if t_end < 0:                                  # else +0.1 s
+        near = [e_["t"] for e_ in (_EVENTS or []) if lw - 0.1 - 1e-6 <= e_["t"] <= lw + 0.6 + 1e-6]
+        t_end = max(near) if near else lw + 0.1
+
+    music = np.zeros(N)
+    hits = np.zeros(N)
+
+    def part(lvl, fn):
+        """a written-out passage (fn fills a buffer), brought to the score's level by its own RMS"""
+        x = np.zeros(N)
+        fn(x)
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music[:] += x * lvl / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    def grid(a, b, anchor, step):
+        """(k, t) for every t = anchor + k * step inside [a, b)"""
+        k = int(np.ceil((a - anchor) / step - 1e-6))
+        out = []
+        while anchor + k * step < b - 1e-6:
+            out.append((k, anchor + k * step))
+            k += 1
+        return out
+
+    def swell(x):
+        return x * np.linspace(0.05, 1.0, len(x)) ** 2
+
+    def roll(buf, a, b, g0=0.15, g1=0.8, rate=22, gain=1.0):
+        """a snare roll from a to b, swelling"""
+        k, n = 0, int((b - a) * rate)
+        while k < n:
+            place(buf, SN, a + k / rate, gain * (g0 + (g1 - g0) * (k / max(1, n)) ** 1.5))
+            k += 1
+
+    def cached(tag, fn, *args):
+        key = (tag,) + tuple(round(a, 3) if isinstance(a, float) else a for a in args)
+        if key not in _BJ:
+            _BJ[key] = fn(*args)
+        return _BJ[key]
+
+    pz = lambda m, d=0.12: cached("pz", lambda m_, d_: fade_out(pitch(S["pizz"], m_ - BASE["pizz"])[: int(d_ * SR)], 0.04), m, d)
+    pb = lambda m, d=0.3: cached("pb", lambda m_, d_: fade_out(pitch(S["bass"], m_ - BASE["bass"])[: int(d_ * SR)], min(0.08, d_ / 3)), m, d)
+    xy = bj_xylo
+    bongo = bj_bongo
+    br_ = lambda ms, d, bright=0.9: cached("br", lambda ms_, d_, b_: brass(list(ms_), d_, bright=b_), tuple(ms), d, bright)
+    HAT_, HATO = hat(), hat(True)
+    WB_HI, WB_LO = woodblock(1500), woodblock(1100)
+
+    # ---- the caper (F | Bb | F | C7), 16 slots a bar: the plucked bass walking root-fifth with a chromatic step into
+    # the next bar, pizzicato chords on the off-beats, a bongo pattern, the xylophone riff (dry, every note short) and,
+    # when asked, brass stabs, a snare, the press's machine hats and the trombone's turnaround
+    CH = {"F": (41, 48, [65, 69, 72]), "Bb": (46, 41, [65, 70, 74]), "C7": (36, 43, [64, 67, 70])}
+    PROG = ["F", "Bb", "F", "C7"]
+    RIFF = [[77, _, 72, _, 69, 72, _, 77, _, _, 76, 77, 79, _, 77, _],
+            [74, _, 70, _, 65, 70, _, 74, _, _, 73, 74, 77, _, 74, _],
+            [72, 74, 76, 77, 79, _, 81, _, 77, _, 72, _, 69, _, 72, _],
+            [70, _, 67, _, 64, _, 67, 70, 72, _, _, _, 60, _, 64, 67]]
+    BONGO = [(0, 1, .9), (2, 0, .45), (3, 1, .5), (4, 0, .8), (6, 1, .55), (7, 1, .35), (8, 1, .85), (10, 0, .45),
+             (11, 1, .5), (12, 0, .8), (14, 1, .55), (15, 1, .4)]
+
+    def caper(x, a, b, anchor, bar=BJ_BAR, tr=0, bar0=0, **lay):
+        """the caper's notes inside [a, b), bar `bar0` of the phrase starting at anchor (s), transposed tr semitones;
+        lay: gains per layer (bass, pizz, bongo, xylo, brass, sn, mech, bone); default the four core layers"""
+        L = lay or dict(bass=1.0, pizz=1.0, bongo=1.0, xylo=1.0)
+        s = bar / 16
+
+        def put(y, t_, g):
+            if a - 1e-6 <= t_ < b - 1e-6 and g > 0:
+                place(x, y, t_, g)
+        k = int(np.floor((a - anchor) / bar + 1e-6))
+        while anchor + k * bar < b - 1e-6:
+            tb = anchor + k * bar
+            pi = (bar0 + k) % 4
+            r, f5, ch = CH[PROG[pi]]
+            nr = CH[PROG[(pi + 1) % 4]][0]
+            if L.get("bass"):
+                for sl, m, g, d in ((0, r, .95, .45), (4, f5, .7, .3), (8, r, .85, .3), (11, r, .45, .12), (12, f5, .75, .25), (14, nr - 1, .6, .2)):
+                    put(pb(m + tr, d), tb + sl * s, 0.6 * g * L["bass"])
+            if L.get("pizz"):
+                for sl in (2, 6, 10, 14):
+                    for j, m in enumerate(ch):
+                        put(pz(m + tr, 0.1), tb + sl * s + 0.004 * j, 0.26 * L["pizz"])
+            if L.get("bongo"):
+                for sl, hi, g in BONGO:
+                    put(bongo(hi, sl), tb + sl * s, g * 0.5 * L["bongo"])
+            if L.get("xylo"):
+                row = RIFF[pi]
+                for sl, m in enumerate(row):
+                    if m is None:
+                        continue
+                    ln = 1
+                    while sl + ln < 16 and row[sl + ln] is None:
+                        ln += 1
+                    put(xy(m + tr, min(0.34, ln * s * 0.9)), tb + sl * s, (0.62 if sl == 0 else 0.5) * L["xylo"])
+            if L.get("brass"):
+                put(br_(tuple(m - 12 + tr for m in ch) + (r + 12 + tr,), s * 5), tb, 0.5 * L["brass"])
+                put(br_(tuple(m - 12 + tr for m in ch), s * 1.6), tb + 10 * s, 0.35 * L["brass"])
+            if L.get("sn"):
+                for sl in range(16):
+                    put(SN, tb + sl * s, (0.5 if sl in (4, 12) else 0.12 if sl % 2 else 0.0) * L["sn"])
+            if L.get("mech"):
+                for sl in range(16):
+                    put(HATO if sl % 4 == 0 else HAT_, tb + sl * s, (0.4 if sl % 2 == 0 else 0.22) * L["mech"])
+            if L.get("bone") and pi == 3:
+                put(wah(58 + tr, s * 1.7), tb + 12 * s, 0.4 * L["bone"])
+                put(wah(55 + tr, s * 2.5, fall=-2), tb + 14 * s, 0.4 * L["bone"])
+            k += 1
+
+    TRAYN = [65, 69, 72, 77]   # the tray: F A C F
+
+    # ---- A. the hook and the catch: the caper from the first word, only bass, pizzicato and bongos under the
+    # slow-motion catch (the four landings are the tune, on the xylophone); it stops on "¡eran" for the sticky trombone
+    # ("pegamento"), a bongo pickup, the whole caper from "Tú"; the slip: stop-time (bongos only, a slide whistle up)
+    # until the catch; out on the cut in motion
+    def cap_a(x):
+        caper(x, T0, t_eran - 0.03, T0, bass=1.0, pizz=0.8, bongo=0.9)
+        caper(x, sh("you"), t_resb - 0.08, sh("you"), bass=1.0, pizz=1.0, bongo=1.0, xylo=1.0, bone=0.8)
+        caper(x, t_resb - 0.08, t_agarra - 0.02, sh("you"), bongo=0.8)
+        caper(x, t_agarra - 0.02, sh("fly") - 0.03, sh("you"), bass=1.0, pizz=1.0, bongo=1.0, xylo=1.0, bone=0.8)
+        for k, dt in enumerate((-BJ_BAR / 8, -BJ_BAR / 16)):
+            place(x, bongo(1, k), sh("you") + dt, 0.3 + 0.1 * k)
+    part(0.8, cap_a)
+    place(hits, KICK, T0, 0.45)
+    place(hits, pb(29, 0.6), T0, 0.5)
+    place(hits, vary(CR, ("bj", "hook")), T0, 0.2)
+    for k, ts in enumerate(t_tac[:4]):
+        place(hits, xy(TRAYN[k % 4], 0.6), ts, 0.38)
+        place(hits, glock(TRAYN[k % 4] + 12), ts, 0.07)
+    # "pegamento": the muted trombone sags as the glue stretches and snaps back; a pizzicato snap
+    place(hits, bend(wah(60, 0.8), lambda u: -2.0 * np.sin(np.pi * np.clip(u / 0.85, 0, 1))), t_flecha - 0.02, 0.32)
+    place(hits, pz(84, 0.08), t_flecha + 0.72, 0.18)
+    place(hits, slide_whistle(500, 1600, 0.45), t_resb - 0.05, 0.15)     # the slip
+    for k, m in enumerate(TRAYN):                                         # the catch: a xylophone run up and a "hop"
+        place(hits, xy(m + 12, 0.2), t_agarra - 0.12 + 0.04 * k, 0.22)
+    place(hits, wah(65, 0.18), t_agarra + 0.04, 0.2)
+    place(hits, woodblock(1300), t_agarra + 0.04, 0.12)
+
+    # ---- B. the flying lunch in slow motion: held strings, a vibraphone climbing slowly, a reversed cymbal that swells
+    # into the whip to the glue
+    def slowmo(x):
+        a, b = sh("fly"), sh("glue")
+        d = b - a
+        place(x, strings([53, 60, 65, 69], d + 0.2, 0.4, 0.15, cut=1400), a, 0.4)
+        place(x, pb(29, 1.2), a, 0.6)
+        for k, m in enumerate((65, 69, 72, 76, 77, 81, 79, 76)):
+            place(x, vibes(m, 1.4), a + 0.05 + k * d / 8.5, 0.5)
+    part(0.42, slowmo)
+    place(hits, CR[::-1], sh("glue") - len(CR) / SR - 0.01, 0.2)
+    for k, ts in enumerate(t_casi):
+        place(hits, vibes((84, 88)[k % 2], 0.9), ts, 0.18)
+
+    # ---- C. the glue and the falls: a tick-tock on the beat (high and low woodblock), the bass on a low F that creeps up
+    # a semitone at every fall, nervous pizzicato off-beats, low strings on a tritone, a tremolo that swells to
+    # "¡Corten!"; every impact a timpani or a muted trombone; "¡Corten!": a dissonant stab and the music stops dead
+    def tense(x):
+        a, b = sh("glue"), t_mega
+        beat = BJ_BAR / 4
+        for k, t_ in grid(a + 0.02, b - 0.05, a + 0.02, beat / 2):
+            up = sum(t_ >= s_ for s_ in (t_reb, t_brik, t_frente))
+            if k % 2 == 0:
+                place(x, WB_HI if (k // 2) % 2 == 0 else WB_LO, t_, 0.4)
+                place(x, pb(29 + up, 0.3), t_, 0.7)
+            else:
+                place(x, pz(53 + up, 0.08), t_, 0.25)
+        place(x, strings([41, 47], b - a + 0.1, 0.8, 0.05, cut=700), a, 0.4)
+        place(x, swell(tremolo([65, 66, 71], b - sh("fall") + 0.05, rate=13, att=0.3, rel=0.02)), sh("fall"), 0.35)
+    part(0.6, tense)
+    place(hits, slide_whistle(1800, 520, 0.6), t_somb - 0.05, 0.12)       # the shadows grow: something is falling
+    place(hits, pz(65, 0.1), t_reb, 0.22)
+    place(hits, pz(77, 0.1), t_reb + 0.08, 0.18)
+    place(hits, timpani(41, 1.0), t_brik, 0.35)
+    place(hits, br_((41, 47), 0.3, 0.6), t_brik, 0.22)
+    place(hits, timpani(42, 1.0), t_frente, 0.38)
+    place(hits, wah(53, 0.35, fall=-4), t_frente + 0.02, 0.26)
+    place(hits, timpani(43, 1.4), t_mega, 0.45)
+    place(hits, br_((42, 48, 54), 0.4, 0.9), t_mega, 0.32)
+    place(hits, SN, t_mega, 0.25)
+
+    # ---- D. "Recogen la comida... y otra vez, al suelo": the pizzicato starts over from the bottom and climbs a semitone
+    # a beat, a snare roll swells, and the floor: a tuba and timpani "bwomp", a sagging trombone
+    def again(x):
+        a, b = t_rec - 0.05, t_splat[0]
+        beat = BJ_BAR / 4
+        for k, t_ in grid(a, b - 0.02, a, beat / 2):
+            m = 41 + k // 2
+            place(x, pb(m, 0.2), t_, 0.7 if k % 2 == 0 else 0.35)
+            place(x, pz(m + 24, 0.08), t_, 0.3 if k % 2 else 0.2)
+        roll(x, max(a, b - 1.3), b - 0.02, gain=0.6)
+        place(x, strings([53, 59], b - a, 0.5, 0.05, cut=900), a, 0.3)
+    part(0.55, again)
+    place(hits, tuba(29, 0.5), t_splat[0], 0.35)
+    place(hits, timpani(36, 1.0), t_splat[0], 0.35)
+    place(hits, pz(48, 0.12), t_splat[1], 0.2)
+    place(hits, wah(48, 0.45, fall=-5), t_splat[min(2, len(t_splat) - 1)], 0.26)
+
+    # ---- E. "Otra toma... y otra... y otra": the riff's opening at every clapperboard, a semitone higher and a little
+    # faster each take. F. the hours: the same phrase again and again, slower and lower each time (a tired bassoon
+    # doubles the xylophone), the clock racing against it in the effects; it sags on "bandeja"
+    def takes(x):
+        for k, tc in enumerate(t_clac[:3]):
+            nxt = t_clac[k + 1] if k + 1 < len(t_clac) else sh("hours")
+            caper(x, tc + 0.02, min(nxt - 0.05, tc + 0.95), tc + 0.02, bar=1.7 - 0.12 * k, tr=k,
+                  bass=1.0, bongo=0.8, xylo=1.0, pizz=0.6)
+    part(0.72, takes)
+    for tc in t_clac[:3]:
+        place(hits, woodblock(1600), tc, 0.12)
+
+    def hours(x):
+        a, b = sh("hours"), sh("ask")
+        mot = [77, _, 72, _, 69, 72]
+        t_, s, k = a + 0.03, 0.15, 0
+        while t_ < b - 0.3:
+            tr = -(0, 1, 3, 5, 7)[min(k, 4)]
+            for sl, m in enumerate(mot):
+                tn = t_ + sl * s
+                if m is None or tn >= b - 0.15:
+                    continue
+                place(x, xy(m + tr, 0.3), tn, 0.5)
+                place(x, bassoon(m - 12 + tr, s * 1.7), tn, 0.3)
+            place(x, pb(41 + tr, 0.6), t_, 0.8)
+            t_ += 7 * s
+            s *= 1.22
+            k += 1
+        place(x, strings([41, 48, 53], b - a, 0.5, 0.3, cut=600), a, 0.3)
+    part(0.6, hours)
+    place(hits, wah(53, 0.6, fall=-5), wd("bandeja", 27.0) + 0.06, 0.22)
+
+    # ---- G. the open question, whispered: high strings, a low fifth, the vibraphone asks and is left hanging, a soft
+    # heartbeat; "superhéroe": one long mock-heroic trumpet note that swells and bends up
+    def ask(x):
+        a, b = sh("ask"), sh("nocgi")
+        place(x, strings([65, 72, 77], b - a + 0.3, 0.8, 0.4, cut=2200), a, 0.35)
+        place(x, strings([41, 48], b - a + 0.3, 0.8, 0.4, cut=500), a, 0.3)
+        for tk, m in ((a + 0.1, 72), (a + 0.75, 77), (a + 1.4, 76), (t_cuadra, 74)):
+            place(x, vibes(m, 1.6), tk, 0.45)
+        for tb in np.arange(a + 0.3, b - 0.2, 0.85):
+            place(x, timpani(41, 0.5), tb, 0.3)
+            place(x, timpani(41, 0.4), tb + 0.22, 0.15)
+    part(0.32, ask)
+    place(hits, bend(brass([72, 60], 1.0, bright=0.8, swell=True), lambda u: 0.7 * smooth((u - 0.7) / 0.3)), t_heroe - 0.05, 0.22)
+
+    # ---- H. the DVD room, 2002: a mellow electric piano (Fmaj9 -> Bbmaj7 -> Gm7 -> C), a soft shaker and a plucked
+    # bass; "Tobey": a glockenspiel sparkle
+    def dvd(x):
+        a, q, b = sh("nocgi"), sh("quote"), sh("win")
+        chords = [(a, 41, [53, 57, 64, 67]), (q, 46, [58, 62, 65, 69]), (q + 1.2, 43, [55, 58, 62, 65]), (q + 1.8, 36, [52, 55, 58, 64])]
+        for i, (tc, r, ch) in enumerate(chords):
+            te = chords[i + 1][0] if i + 1 < len(chords) else b
+            d = te - tc
+            for j, m in enumerate(ch):
+                place(x, ep(m, min(d + 0.2, 1.6)), tc + 0.006 * j, 0.35)
+            if d > 0.9:
+                for j, m in enumerate(ch):
+                    place(x, ep(m, 0.5), tc + 0.9 + 0.006 * j, 0.18)
+            place(x, pb(r, min(d, 0.8)), tc, 0.6)
+        for k, t_ in grid(a + 0.05, b - 0.1, a + 0.05, 0.3):
+            place(x, shaker_tick(1.0 if k % 2 else 0.6), t_, 0.12)
+    part(0.42, dvd)
+    place(hits, glock(84), wd("tobey") + 0.06, 0.1)
+    place(hits, glock(89), wd("tobey") + 0.14, 0.07)
+
+    # ---- I. the good take: a held breath (a faster heartbeat, a thin high tremolo, a snare roll from her slip); the four
+    # notes of the tray as everything lands; "¡y no se mueve nada!": silence; the crew erupts: the triumph's hit and a
+    # short fanfare, and the caper at full tilt (brass, snare) for the effects chief
+    def breath(x):
+        a, b = sh("win"), t_enc[0]
+        for tb in np.arange(a + 0.25, b - 0.1, 0.75):
+            place(x, timpani(41, 0.5), tb, 0.45)
+            place(x, timpani(41, 0.4), tb + 0.2, 0.22)
+        place(x, swell(tremolo([77, 78], b - a, rate=14, att=0.3, rel=0.02)), a, 0.25)
+        roll(x, min(t_resb2, b - 0.4), b - 0.03, gain=0.5)
+        place(x, strings([77, 84], t_enc[-1] - b + 0.25, 0.05, 0.2, cut=3000), b, 0.15)
+    part(0.4, breath)
+    for k, ts in enumerate(t_enc[:4]):
+        place(hits, xy(TRAYN[k % 4], 0.7), ts, 0.28 + 0.05 * k)
+        place(hits, glock(TRAYN[k % 4] + 12), ts, 0.06 + 0.02 * k)
+    place(hits, pb(41, 0.8), t_enc[min(3, len(t_enc) - 1)], 0.35)
+    place(hits, br_((53, 57, 60, 65, 69), 1.6, 1.0), t_ova, 0.42)
+    place(hits, timpani(41, 1.6), t_ova, 0.45)
+    place(hits, vary(CR, ("bj", "ova")), t_ova, 0.3)
+    for m, dt, d in ((72, 0.0, 0.12), (72, 0.14, 0.12), (77, 0.28, 0.7)):
+        place(hits, br_((m, m - 12), d, 1.0), t_ova + dt, 0.26)
+
+    def triumph(x):
+        caper(x, t_ova + 0.4, t_trag - 0.02, t_ova, bass=1.0, pizz=0.8, bongo=1.0, xylo=0.9, brass=0.6, sn=0.5)
+    part(0.7, triumph)
+
+    # ---- J. take 156: the slate spins like a slot machine (a xylophone run that slows like the reels, a snare roll), the
+    # ding (hero, in the effects) with a fanfare chord; he lies down: a pizzicato plonk, then silence for the lift
+    def slot(x):
+        k, t_ = 0, t_trag
+        while t_ < t_ding - 0.03:
+            place(x, xy(72 + (k % 12), 0.1), t_, 0.35)
+            t_ += 0.07 + 0.002 * k
+            k += 1
+        roll(x, t_trag, t_ding - 0.02, gain=0.6)
+    part(0.5, slot)
+    place(hits, br_((53, 57, 60, 65, 69, 72), 1.2, 1.0), t_ding, 0.4)
+    place(hits, timpani(41, 1.4), t_ding, 0.4)
+    place(hits, vary(CR, ("bj", "156")), t_ding, 0.28)
+    place(hits, glock(89), t_ding + 0.02, 0.12)
+    place(hits, pz(41, 0.3), t_tumba, 0.3)
+    place(hits, bongo(0, 2), t_tumba, 0.2)
+
+    # ---- K. the studio lift: muzak, a soft bossa in Bb through the car's speaker (bass, electric piano comping, a rim
+    # click, a shaker, the vibraphone's tune); from the director's entrance it speeds up, a semitone higher each bar,
+    # and stops dead on the gulp
+    def muzak(x):
+        a, b = sh("lift") - 0.02, t_gulp
+        prog = [(34, 41, [57, 62, 65, 69]), (31, 38, [58, 62, 65, 69]), (36, 43, [58, 63, 67, 70]), (29, 36, [57, 63, 65, 69])]
+        mel = [[74, _, _, 72, 74, _, 77, _], [74, _, 70, _, 69, 70, 72, _], [75, _, _, 74, 72, _, 70, _], [72, _, 69, _, 67, 69, 70, _]]
+        t_, k, bar, tr = a, 0, 2.3, 0
+        while t_ < b - 0.05:
+            s = bar / 8
+            r, f5, ch = prog[k % 4]
+
+            def put(y, tn, g):
+                if tn < b - 0.02:
+                    place(x, y, tn, g)
+            for sl, m, g, dl in ((0, r, 0.9, 3), (3, f5, 0.6, 1), (4, f5, 0.7, 3), (7, r, 0.5, 1)):
+                put(pb(m + tr, s * dl * 0.9), t_ + sl * s, g)
+            for sl, g in (((0, 0.4), (3, 0.35), (5, 0.3)) if k % 2 == 0 else ((1, 0.35), (3, 0.3), (6, 0.35))):
+                for j, m in enumerate(ch):
+                    put(ep(m + tr, s * 1.5), t_ + sl * s + 0.005 * j, g * 0.5)
+            for sl in ((0, 3, 6) if k % 2 == 0 else (2, 4)):
+                put(woodblock(1700), t_ + sl * s, 0.18)
+            for sl in range(8):
+                put(shaker_tick(1.0 if sl % 2 else 0.6), t_ + sl * s, 0.14)
+            row = mel[k % 4]
+            for sl, m in enumerate(row):
+                if m is None:
+                    continue
+                ln = 1
+                while sl + ln < 8 and row[sl + ln] is None:
+                    ln += 1
+                put(vibes(m + tr, min(1.4, ln * s * 1.2)), t_ + sl * s, 0.45)
+            t_ += bar
+            k += 1
+            if t_ >= t_entra - 0.2:
+                bar *= 0.84
+                tr += 1
+        x[:] = filt(x, lo=280, hi=3800)
+    part(0.5, muzak)
+    place(hits, timpani(41, 1.0), t_r16, 0.3)
+    place(hits, pz(53, 0.12), t_r16, 0.2)
+    place(hits, wah(58, 0.35, fall=-6), t_gulp + 0.02, 0.2)
+
+    # ---- L. the press: euphoria - the caper in G at 131 bpm with brass, snare and the press's machine hats, landing its
+    # last downbeat on the pressman's catch
+    bp = (t_atrapa - sh("press") - 0.03) / 3
+    anc = t_atrapa - 3 * bp
+
+    def press(x):
+        caper(x, sh("press") - 0.02, t_atrapa - 0.02, anc, bar=bp, tr=2,
+              bass=1.0, pizz=0.8, bongo=1.0, xylo=1.0, brass=0.7, sn=0.6, mech=0.5)
+    part(0.8, press)
+    place(hits, vary(CR, ("bj", "press")), sh("press"), 0.22)
+    place(hits, vary(CR, ("bj", "arrasa")), t_arrasa, 0.14)
+    place(hits, timpani(43, 1.0), t_pila, 0.28)
+    place(hits, br_((55, 59, 62, 67, 71), 1.2, 1.0), t_atrapa, 0.4)
+    place(hits, timpani(43, 1.2), t_atrapa, 0.35)
+    place(hits, vary(CR, ("bj", "atrapa")), t_atrapa, 0.22)
+    place(hits, xy(79, 0.2), t_atrapa - 0.12, 0.25)
+    place(hits, xy(83, 0.4), t_atrapa, 0.3)
+
+    # ---- M. the spider room: pizzicato on tiptoe (a chromatic creep in D minor), a glint for the magnifier; the
+    # Olympics: a toy march (snare, oom-pah, a piccolo tune); a soft roll to the podium and "ta-dá"
+    def spider(x):
+        a, b = sh("end"), sh("end2")
+        s = BJ_BAR / 8
+        for k, t_ in grid(a + 0.05, b - 0.05, a + 0.05, s):
+            place(x, pz((62, 65, 64, 67, 66, 69, 68, 71)[k % 8], 0.1), t_, 0.5 if k % 2 == 0 else 0.35)
+            if k % 2 == 0:
+                place(x, pb(38 if k % 4 == 0 else 45, 0.2), t_, 0.6)
+        place(x, glock(86), t_lupa, 0.25)
+        a, b = sh("end2"), sh("end3")
+        bar = 1.6
+        s8 = bar / 8
+        tune = [[77, _, 77, 79, 81, _, 77, _], [79, _, 76, _, 72, _, _, _]]
+        for kb, tb in grid(a + 0.02, b - 0.05, a + 0.02, bar):
+            row = tune[kb % 2]
+            for e in range(8):
+                te = tb + e * s8
+                if te >= b - 0.05:
+                    break
+                place(x, SN, te, 0.22 if e % 2 == 0 else 0.08)
+                if e % 4 == 0:
+                    place(x, pb(41 if e == 0 else 36, 0.25), te, 0.7)
+                if e % 4 == 2:
+                    for j, m in enumerate((65, 69, 72)):
+                        place(x, pz(m, 0.1), te + 0.004 * j, 0.22)
+                if row[e] is not None:
+                    ln = 1
+                    while e + ln < 8 and row[e + ln] is None:
+                        ln += 1
+                    place(x, piccolo(row[e], ln * s8 * 0.85), te, 0.45)
+        roll(x, sh("end3") + 0.1, t_tada - 0.02, gain=0.4)
+        place(x, pb(36, 0.5), t_tada - 0.6, 0.5)
+    part(0.48, spider)
+    place(hits, xy(72, 0.25), t_tada - 0.13, 0.28)
+    place(hits, xy(77, 0.7), t_tada, 0.34)
+    place(hits, br_((53, 57, 60, 65), 0.6, 0.9), t_tada, 0.22)
+    place(hits, vary(CR, ("bj", "tada")), t_tada, 0.12)
+
+    # ---- N. the loop: the riff of the beginning comes back for its turnaround (the C7 bar) and lands its F on the last
+    # hit: the plucked bass, a kick, both bongos, the cymbal, a brass F chord and the four notes of the tray rippling up
+    def loop_(x):
+        caper(x, max(sh("end4"), t_end - BJ_BAR / 2), t_end - 0.01, t_end - BJ_BAR, bar0=3,
+              bass=1.0, pizz=1.0, bongo=1.0, xylo=1.0, bone=0.8)
+    part(0.75, loop_)
+    drop(music, t_end - 0.12, t_end - 0.005, 0.85, fin=0.04, fout=0.005)          # a breath before the last hit
+    place(hits, KICK, t_end, 0.7)
+    place(hits, pb(29, 0.9), t_end, 0.7)
+    place(hits, bongo(1, 0), t_end, 0.5)
+    place(hits, bongo(0, 1), t_end + 0.005, 0.45)
+    place(hits, vary(CR, ("bj", "end")), t_end, 0.4)
+    place(hits, br_((53, 57, 60, 65, 69), 1.4, 1.0), t_end, 0.4)
+    for k, m in enumerate(TRAYN):
+        place(hits, xy(m + 12, 0.5 if k == 3 else 0.2), t_end + 0.07 * k, 0.3)
+
+    # under the words the score's low end steps back ~7 dB below 230 Hz (the lows crowd a voice); the gaps keep it
+    talk = steps([(w["start"] - 0.08, w["end"] + 0.08, 1.0) for w in words], 0.2)
+    lows_back = lambda x: x - 0.55 * talk * filt(x, hi=230)
+    music = tame_peaks(lows_back(music), 3.5)
+
+    sfx = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({k: ("hall", 0.1) for k in ("hook", "you", "slip", "catch", "fly", "glue", "fall", "miss2", "takes", "ask", "win")})
+        ROOMS.update({k: ("hall", 0.14) for k in ("cut", "hours", "count")})
+        ROOMS.update({"nocgi": ("room", 0.06), "quote": ("room", 0.06), "lift": ("room", 0.07), "press": ("hall", 0.16),
+                      "end": ("room", 0.08)})
+        swell_gaps(4.0)
+    whoosh_all(sfx)
+    for k, nm in enumerate(("hookb", "ask2", "quote", "press2", "end3")):   # plain cuts: a breath of air with the move
+        place(sfx, _air(0.3, 700, 4500, ("bj_cut", nm), 0.5), sh(nm) - 0.15, 0.12, pan=0.3 if k % 2 else -0.3)
+    CAFE, TRAY, GLUE, SLIP, JUICE, JELLY = (load(n) for n in ("cafeset", "traycatch", "glue", "shoeslip", "juicesplat", "jellyslap"))
+    FLOOR, BELL, MEGA, MOP, GROAN, BOTTLE = (load(n) for n in ("foodfloor", "setbell", "megaphone", "mopbucket", "crewgroan", "bottle"))
+    LIFT, DOORS, PRESS, BUNDLE, SPROOM, BRUSH = (load(n) for n in ("liftride", "liftdoors", "printpress", "paperbundle", "spiderroom", "paintbrush"))
+    CLAPB, COUNT, SCIS, STAGE, LAMPS, EDIT = (load(n) for n in ("clapper", "counter", "scissors", "stage2000", "lamps", "editroom"))
+    CRT, TCLAP, CLING, LOFF, SLOWMO, CHAIR = (load(n) for n in ("crt", "toyclap", "cling", "lightoff", "slowmo", "canvaschair"))
+    CHEER = load("crewcheer", stereo=True)
+    sec = lambda x, a, b: fade_out(fade_in(x[int(a * SR):int(b * SR)], 0.005), 0.04)
+
+    def card(name, gain=0.06, dt=0.0, x=None):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["pop"] if x is None else x, t + dt, gain)
+
+    def bed(x, a, b, gain, width=0.7):
+        if b > a:
+            bed_loop(sfx, x, a, b, gain, width=width)
+
+    tick1 = S["tick"]
+    i_t = int(np.argmax(np.abs(tick1[int(1.5 * SR):int(2.5 * SR)]))) + int(1.5 * SR)
+    TICK = fade_out(tick1[max(0, i_t - int(0.01 * SR)):i_t + int(0.09 * SR)], 0.02)
+
+    # ---- ambiences: the cafeteria set inside the stage (extras, trays, the steam table, the soda machine; muffled in
+    # the slow-motion hook, hushed for the question and the good take); behind the set (the crew far off, lamps); the DVD
+    # room (air, the plasma TV playing our caper); the lift; the press; the spider room; the cafeteria again after the
+    # match cut, under the last second and a half
+    CAFEB = even(CAFE)
+    LAMPH = filt(LAMPS, lo=90, hi=3000)
+    bed(filt(CAFEB, hi=800), 0.0, sh("hookb") + 0.05, 0.05)
+    bed(CAFEB, sh("hookb") - 0.05, sh("cut") + 0.05, 0.05)
+    bed(CAFEB, sh("miss2") - 0.05, sh("hours") + 0.05, 0.045)
+    bed(CAFEB, sh("ask") - 0.05, sh("nocgi") + 0.05, 0.03)
+    bed(CAFEB, sh("win") - 0.05, sh("count") + 0.05, 0.022)
+    bed(CAFEB, sh("count2") - 0.05, sh("lift") + 0.05, 0.035)
+    bed(CAFEB, t_end - 0.08, DUR + 0.3, 0.065)
+    bed(LAMPH, 0.0, sh("nocgi") + 0.05, 0.01)
+    bed(LAMPH, sh("win") - 0.05, sh("lift") + 0.05, 0.01)
+    bed(even(STAGE), sh("cut") - 0.05, sh("miss2") + 0.05, 0.05)
+    bed(even(STAGE), sh("hours") - 0.05, sh("ask") + 0.05, 0.045)
+    bed(even(STAGE), sh("count") - 0.05, sh("count2") + 0.05, 0.05)
+    bed(EDIT, sh("nocgi") - 0.05, sh("win") + 0.05, 0.03)
+    tvb = np.zeros(N)
+    caper(tvb, sh("nocgi"), sh("win"), sh("nocgi") - 0.3)
+    on = np.abs(tvb) > 1e-4
+    if np.any(on):
+        tvb = np.tanh(2.0 * filt(tvb, lo=500, hi=3500) / (np.sqrt(np.mean(tvb[on] ** 2)) + 1e-9))
+        place(sfx, tvb * steps([(sh("nocgi"), sh("win"), 1.0)], 0.05), 0.0, 0.016)
+    bed(sec(LIFT, 0.7, 3.4), sh("lift") - 0.05, sh("press") + 0.05, 0.05)
+    bed(even(PRESS), sh("press") - 0.05, sh("end") + 0.05, 0.065)
+    bed(SPROOM, sh("end") - 0.05, t_end + 0.05, 0.05)
+    bed(S["crickets"], sh("end") - 0.05, t_end + 0.05, 0.012)
+
+    # ---- the hook (slow motion): a deep slow-motion whoomp and the tray's sweep (hero); each landing slowed down; the
+    # wink; the title card
+    H0 = np.zeros(int(1.8 * SR))
+    place(H0, sec(SLOWMO, 0.55, 2.27), 0.0, 0.8)
+    place(H0, KICK, 0.0, 0.6)
+    hero(norm(H0), T0, 0.3)
+    place(sfx, swish(0.35, 400, 3000), t_barre - 0.15, 0.12)
+    segs = [(0.12, 0.30), (0.30, 0.45), (0.45, 0.62), (0.62, 0.95)]
+    on_ = (0.19, 0.34, 0.49, 0.67)
+    for k, ts in enumerate(t_tac[:4]):
+        a_, b_ = segs[k % 4]
+        place(sfx, pitch(sec(TRAY, a_, b_), -4), ts - (on_[k % 4] - a_) * 2 ** (4 / 12), 0.4, pan=-0.1 + 0.07 * k)
+    place(sfx, CLING, t_guino, 0.1, pan=0.2)
+    card("title", 0.08, 0.0, S["slam"])
+    # ---- the hand: the glue stretches (and again from the top); the arrow pops up
+    place(sfx, GLUE, t_pegote - 0.13, 0.3)
+    card("name", 0.06)
+    place(sfx, S["pop"], t_flecha, 0.1)
+    # ---- "Tú": the stage bell (rolling); he shakes the hand: the plastic tray rattles but stays
+    place(sfx, BELL, t_rueda - 0.1, 0.12, pan=-0.3)
+    place(sfx, filt(rattle(0.3), lo=900, hi=6000), t_sacude, 0.08)
+    place(sfx, sec(GLUE, 0.5, 0.95), t_sacude + 0.05, 0.12)
+    # ---- the slip: her sneaker skids on the juice, her tray flies up; the catch (cloth and a grab)
+    card("dunst", 0.06)
+    place(sfx, SLIP, t_resb - 0.05, 0.3, pan=0.2)
+    place(sfx, swish(0.25, 700, 4000), t_bmj - 0.1, 0.1, pan=0.25)
+    place(sfx, pitch(knock(), 4), t_bmj, 0.08, pan=0.25)
+    place(sfx, filt(rustle(0.3), lo=500, hi=5000), t_agarra - 0.05, 0.14)
+    place(sfx, filt(thunk(), lo=120, hi=2000)[: int(0.2 * SR)], t_agarra, 0.12)
+    # ---- the flying lunch (slow motion): a long low whoosh; near misses, slowed down
+    place(sfx, pitch(_air(1.2, 250, 2500, ("bj", "vuela"), 0.35), -2), t_vuela - 0.1, 0.14)
+    for k, ts in enumerate(t_casi):
+        place(sfx, pitch(filt(knock(), lo=300), -5), ts, 0.1, pan=0.2 - 0.4 * k)
+    # ---- the glue from above; the shadows of the falling lunch (a falling rush); the falls: the pear bounces, the carton
+    # bursts on the shirt, the jelly on the forehead
+    place(sfx, GLUE, t_estira - 0.13, 0.24)
+    place(sfx, _air(max(0.3, sh("fall") - t_somb), 300, 3500, ("bj", "somb"), 0.9), t_somb, 0.1)
+    place(sfx, boing(260, 0.5), t_reb, 0.12, pan=0.2)
+    place(sfx, filt(thunk(), lo=150, hi=3000)[: int(0.2 * SR)], t_reb, 0.14, pan=0.2)
+    place(sfx, JUICE, t_brik - 0.02, 0.34)
+    place(sfx, JELLY, t_frente - 0.03, 0.34, pan=-0.1)     # the slap starts at the sample's head (avsync)
+    # ---- "¡Corten!": the director jumps out of his chair with the megaphone (click and a squeal); the card; the props
+    # girl runs in with mop and bucket
+    place(sfx, CHAIR, t_mega - 0.35, 0.1, pan=0.3)
+    place(sfx, MEGA, t_mega - 0.12, 0.16, pan=0.2)
+    card("raimi", 0.06)
+    walk(sfx, t_mega + 0.25, t_freg - 0.05, 0.2, 0.05, bright=1.2)
+    place(sfx, MOP, t_freg - 0.09, 0.24, pan=-0.2)
+    # ---- take two from above: the lunch hits the floor in a chain; the crew groans
+    place(sfx, sec(FLOOR, 0.5, 0.8), t_splat[0] - 0.06, 0.32)
+    place(sfx, vary(JUICE, ("bj", "floor")), t_splat[min(1, len(t_splat) - 1)] - 0.02, 0.22, pan=0.2)
+    place(sfx, sec(FLOOR, 0.78, 1.36), t_splat[min(2, len(t_splat) - 1)] - 0.04, 0.28, pan=-0.2)
+    place(sfx, GROAN, t_splat[min(2, len(t_splat) - 1)] + 0.06, 0.1)
+    # ---- the clapperboard, three times; the card
+    card("take", 0.05)
+    for k, tc in enumerate(t_clac[:3]):
+        place(sfx, CLAPB, tc - 0.01, 0.34, pan=-0.1 + 0.1 * k)
+    # ---- the hours: the stage clock racing (ticks faster and faster), a fly over the bin; the tray bonks his head
+    card("hours", 0.05)
+    t_, gap = t_reloj, 0.45
+    while t_ < sh("ask") - 0.05:
+        place(sfx, TICK, t_, 0.14, pan=-0.3)
+        t_ += gap
+        gap = max(0.07, gap * 0.86)
+    place(sfx, fly_buzz(2.2), sh("hours") + 0.3, 0.02, pan=0.3)
+    place(sfx, filt(knock(), lo=250), t_bonk, 0.22)
+    place(sfx, boing(170, 0.4), t_bonk + 0.01, 0.06)
+    # ---- back on the mark: he squares up (a swish, the tray's plastic); the hero pose: the big lamps' hum swells, a glint
+    place(sfx, swish(0.25, 500, 3500), t_cuadra - 0.12, 0.08)
+    place(sfx, pitch(knock(), 6), t_cuadra, 0.06)
+    place(sfx, filt(LAMPS, lo=80, hi=2000)[: int(1.6 * SR)] * np.linspace(0.2, 1, int(1.6 * SR)), sh("ask2"), 0.04)
+    place(sfx, CLING, t_heroe + 0.1, 0.08, pan=-0.2)
+    # ---- the DVD room: the plasma TV on (in the bed: our caper through its speaker); the water bottle; the quote
+    place(sfx, sec(CRT, 0.0, 0.7), t_tele - 0.02, 0.06, pan=0.3)
+    place(sfx, BOTTLE, t_bot - 0.11, 0.24, pan=-0.2)
+    card("quote", 0.06)
+    place(sfx, S["pop"], t_globo, 0.06)
+    # ---- the good take: the lamps half off; her slip; everything lands (the tray, at normal speed now); silence; the
+    # crew erupts
+    place(sfx, LOFF, t_hmi - 0.12, 0.18, pan=0.3)
+    place(sfx, vary(SLIP, ("bj", 2)), t_resb2 - 0.05, 0.22, pan=0.2)
+    segs2 = [(0.12, 0.30), (0.30, 0.45), (0.45, 0.62), (0.62, 0.95)]
+    for k, ts in enumerate(t_enc[:4]):
+        a_, b_ = segs2[k % 4]
+        place(sfx, sec(TRAY, a_, b_), ts - (on_[k % 4] - a_), 0.4 + 0.04 * k)
+    place(sfx, CHEER, t_ova - 0.15, 0.36)
+    # ---- the effects chief: his card, glasses off, a thumb up (a swish); the slate spins (the counter's reels) and
+    # stops on 156: the ding (hero); the card; he lies down
+    card("dykstra", 0.06)
+    place(sfx, click(), t_pulgar, 0.06, pan=0.2)
+    place(sfx, swish(0.2, 900, 4000), t_pulgar + 0.15, 0.06, pan=0.2)
+    place(sfx, sec(COUNT, 0.4, 1.58), t_trag, 0.22)
+    H1 = np.zeros(int(1.4 * SR))
+    place(H1, COUNT[int(1.58 * SR):], 0.0, 1.0)
+    place(H1, bell_tone(1568, 1.2, ((1, 1, 2.5), (2.0, 0.3, 5), (3.0, 0.12, 8)), 0.25), 0.0, 0.5)
+    hero(norm(H1), t_ding, 0.3)
+    card("take156", 0.08, 0.0, S["slam"])
+    place(sfx, S["thud"], t_tumba - 0.02, 0.16)
+    place(sfx, pitch(knock(), 3), t_tumba + 0.04, 0.08)
+    # ---- the lift: the floor chime; the card; the giant scissors (pitched down); the doors; the director jumps in; the
+    # clock planted in front of the executive; the gulp
+    place(sfx, bell_tone(1319, 1.0, ((1, 1, 3), (2.0, 0.25, 6)), 0.1), t_asc, 0.08, pan=0.2)
+    card("sony", 0.06)
+    for k, ts in enumerate(t_tij):
+        place(sfx, pitch(SCIS, -5), ts, 0.3, pan=-0.15)
+    place(sfx, DOORS, t_puertas - 0.22, 0.26)
+    place(sfx, swish(0.25, 500, 3000), t_entra - 0.15, 0.08, pan=0.3)
+    place(sfx, S["thud"], t_entra, 0.12, pan=0.3)
+    place(sfx, filt(thunk(), lo=100, hi=2500)[: int(0.25 * SR)], t_r16, 0.16)
+    place(sfx, TICK, t_r16 + 0.12, 0.08)
+    place(sfx, gulp(), t_gulp - 0.02, 0.22, pan=-0.2)
+    # ---- the press: it clanks into speed; the card; ¡RÉCORD! flies past (a paper rush); the bundle on the belt; the
+    # catch: tac-tac and the cup's clink
+    place(sfx, metal_clunk(), t_rot, 0.18)
+    card("money", 0.08, 0.0, S["slam"])
+    place(sfx, _air(0.5, 1200, 7000, ("bj", "paper"), 0.5), t_arrasa - 0.25, 0.1, pan=0.3)
+    place(sfx, BUNDLE, t_pila - 0.56, 0.3, pan=-0.2)
+    place(sfx, pitch(knock(), 5), t_atrapa - 0.12, 0.12)
+    place(sfx, pitch(knock(), 8), t_atrapa, 0.12)
+    place(sfx, clink(), t_atrapa + 0.03, 0.1, pan=0.2)
+    # ---- the spider room: the magnifier's ring light clicks on; the trainer's whistle; the card; hoops and trampoline;
+    # tiny applause; ta-dá
+    place(sfx, click(), t_lupa - 0.02, 0.08, pan=0.2)
+    place(sfx, police_whistle(0.3), t_silb, 0.05, pan=0.3)
+    place(sfx, police_whistle(0.2), t_silb + 0.38, 0.04, pan=0.3)
+    card("spider", 0.06)
+    for k, ts in enumerate(t_aro):
+        place(sfx, boing(520 + 80 * k, 0.35), ts, 0.06, pan=-0.2 + 0.3 * k)
+    place(sfx, TCLAP, max(t_aro[-1] + 0.25, sh("end2") + 1.6), 0.12)
+    place(sfx, TCLAP, t_tada + 0.08, 0.16)
+    # ---- the brush paints the stripes; the spider jumps out of frame (a boing, a swish)... and lands on the tray in the
+    # cafeteria (the hook's framing): a plastic tap on the end hit
+    place(sfx, BRUSH, t_pincel - 0.14, 0.22)
+    place(sfx, boing(420, 0.4), t_salta, 0.08, pan=0.2)
+    place(sfx, swish(0.3, 700, 4500), t_salta + 0.05, 0.08, pan=0.3)
+    place(sfx, sec(TRAY, 0.12, 0.30), t_end - 0.07, 0.3)
+    # ...he tries to let go of the tray and can't (the glue stretches again); two extras giggle behind him
+    place(sfx, GLUE, t_end + 0.32, 0.2, pan=-0.1)
+    place(sfx, filt(squeak(1500, 2, 0.1), lo=800), t_end + 0.55, 0.03, pan=0.3)
+    return music, lows_back(hits), np.tanh(sfx * 1.2) / 1.2
+
+
+def score_minions():
+    """minions (2010): the director's temp voice for the little helpers was meant for the bin... and stayed. Our own music,
+    nothing from any film: a cheeky F-major polka (tuba, accordion, bassoon, clarinet, woodblock) whose downbeat lands on
+    "basura"; in the storage-room booth it shrinks to a lone accordion; "seis semitonos": six glockenspiel steps and the
+    polka again two octaves up on a music box ("diminuto"); a muted trombone sags on "relleno" and an accordion waits on an
+    open chord; the orcs' heavy D-minor march (tuba, timpani, toy war drums, low brass) shrinks step by step from tuba to
+    piccolo and staggers; a tender clarinet for the lovable villain; a hush; a cold synth for the robot; a snare roll cut
+    dead before the boss's line; the whole polka on "¡se queda!"; a Paris musette waltz with a light nod from each language
+    (a guitar strum and castanets, a mandolin, a koto) and an Indian colour on the takeaway menu (a drone, tabla and a
+    sitar-like pluck); the parade band; the hook's tune alone on a tired accordion, a silence, the door, and the hook's hit"""
+    word_t, t0, t1, mix_tunes = _score_kit()
+    clean = lambda s: re.sub(r"[«»¡!¿?.,:;…\"]", "", s).lower()
+
+    def wd(txt, after=0.0, end=False):
+        """the start (or end) of the first word that is exactly txt (punctuation ignored) at or after `after` s"""
+        w = next(w for w in words if w["start"] >= after - 1e-6 and clean(w["text"]) == txt.lower())
+        return w["end"] if end else w["start"]
+
+    sh = t0
+    T0 = words[0]["start"]                              # 0.05 "En": the hook's hit
+    t_bas = wd("basura")                                # 4.10: the polka's third downbeat (the tuba slides into the bin)
+    BT = (t_bas - T0) / 8                               # one beat: 118.5 bpm, two bars from "En" to "basura"
+    # ---- every sync point: the picture's events from the story's marks (ev: build/minions/events.json, the contract in
+    # marks.md), the rest anchored to words and cues
+    t_jump = ev("saltan", default=T0 + 0.03)            # the three helpers on the monitor jump at the camera
+    t_glass = ev("cristal", default=wd("gru", end=True) + 0.09)   # one smacks into the glass
+    t_cd = ev("cd", default=sh("hookb") + 0.03)         # the test CD out of the laptop
+    t_bin = ev("papelera", default=t_bas + 0.05)        # it bounces off the BASURA bin's rim
+    t_stand = ev("pie", default=wd("tú", 4.5, end=True) + 0.1)    # the mic stand's screw
+    t_mic = ev("micro", default=wd("coges") + 0.06)     # the mic taken and tapped
+    t_farf = ev("farfulla", default=wd("farfullas") + 0.02)
+    t_mueca = ev("mueca", default=wd("tonterías", end=True) + 0.07)
+    t_click = ev("clic", default=sh("pitch") + 0.06)
+    t_slider = ev("slider", default=wd("subes") - 0.08)
+    t_play = ev("play", default=wd("seis") + 0.04)
+    t_tiny = ev("vocecita", default=wd("semitonos", end=True) + 0.03)
+    t_laugh = ev("risa", default=wd("diminuto", end=True) + 0.03)
+    t_stick = ev("pegatina", default=sh("temp") + 0.04)
+    t_seal1 = ev("sello_temp", default=t_stick + 0.09)
+    t_pena = ev("pena", default=wd("relleno", end=True) + 0.02)
+    t_chair = ev("silla", default=wd("llegue"))
+    t_sheet = ev("sabana", default=sh("orcs") + 0.02)
+    t_orc = ev("orco", default=wd("único"))
+    t_seal2 = ev("sello_orcs", default=wd("provisional") + 0.01)
+    t_sketch = ev("bocetos", default=sh("orcs2") + 0.03)
+    t_march = ev("marcha", default=wd("ejército"))
+    t_flex = ev("biceps", default=wd("enormes") + 0.07)
+    t_roar = ev("rugido", default=wd("musculosos", end=True) + 0.04)
+    maq = [ev("maqueta", k, default=sh("shrink") + 0.35 + 0.65 * k) for k in range(4)]
+    t_fall = ev("cae", default=wd("pequeños", end=True) + 0.05)
+    t_trip = ev("tropieza", default=wd("torpes", end=True) + 0.05)
+    t_turn = ev("torno", default=sh("villain") + 0.02)
+    t_quiff = ev("tupe", default=wd("razón", end=True) + 0.09)
+    t_ooh = ev("ooh", default=wd("bien"))
+    t_lol = ev("risas", default=wd("público", end=True) + 0.02)
+    t_bulb = ev("bombilla", default=sh("robot") + 0.02)
+    t_keys = ev("teclea", default=wd("experto") + 0.05)
+    t_bot = ev("robot", default=wd("intenta", end=True) + 0.03)
+    t_seal3 = ev("sello", default=wd("robot") + 0.05)
+    t_spark = ev("chispazo", default=wd("robot", end=True) + 0.04)
+    t_send = ev("enviar", default=wd("prueba") + 0.05)
+    t_drum = ev("tamborilea", default=wd("jefe"))
+    t_phone = ev("telefono", default=wd("contesta", end=True) + 0.06)
+    t_rip = ev("arranca", default=wd("iba", sh("keep")))
+    t_dunk = ev("encesta", default=wd("basura", sh("keep"), end=True) + 0.11)
+    t_queda = wd("se", sh("keep"))                      # 41.45 "¡se queda!": the whole polka
+    t_yay = ev("yuju", default=wd("queda"))
+    t_chat = ev("parloteo", default=wd("hablan", end=True) + 0.02)
+    t_dic = [ev("dicc", k, default=wd(w_)) for k, w_ in enumerate(("español", "italiano", "japonés"))]
+    t_postit = ev("posit", default=wd("japonés", end=True) + 0.05)
+    t_menu = ev("carta", default=wd("carta"))
+    t_box = ev("caja", default=wd("indio", end=True) + 0.05)
+    t_wave = ev("saluda", default=wd("hola", end=True) + 0.09)
+    t_plof = ev("plof", default=wd("bello", end=True) + 0.04)
+    t_conf = ev("confeti", default=sh("premiere") + 0.02)
+    t_till = ev("taquilla", default=wd("arrasa", end=True) + 0.05)
+    t_slate = ev("claqueta", default=sh("spin") + 0.03)
+    t_shove = ev("empujon", default=wd("propia", end=True) + 0.06)
+    t_crowd = ev("cientos", default=wd("cientos") + 0.02)
+    t_all = ev("todos", default=wd("todos"))
+    t_clock = ev("reloj", default=sh("end") + 0.03)
+    t_dust = ev("plumero", default=wd("años"))
+    t_sneeze = ev("estornudo", default=wd("después", end=True) + 0.04)
+    t_door = ev("puerta", default=sh("end3") + 0.04)
+    t_enter = ev("entra", default=wd("esperando") + 0.04)
+    t_end = ev("end", default=words[-1]["end"] + 0.1)  # THE END HIT: the hook's hit again (the loop)
+
+    music = np.zeros(N)
+    hits = np.zeros(N)
+
+    def part(lvl, fn):
+        """a written-out passage (fn fills a buffer), brought to the score's level by its own RMS"""
+        x = np.zeros(N)
+        fn(x)
+        on = np.abs(x) > 1e-4
+        if np.any(on):
+            music[:] += x * lvl / (np.sqrt(np.mean(x[on] ** 2)) + 1e-9)
+
+    def grid(a, b, anchor, step):
+        """(k, t) for every t = anchor + k * step inside [a, b)"""
+        k = int(np.ceil((a - anchor) / step - 1e-6))
+        out = []
+        while anchor + k * step < b - 1e-6:
+            out.append((k, anchor + k * step))
+            k += 1
+        return out
+
+    _c = {}
+
+    def cc(fn, *a):
+        """fn(*a), rendered once (the same note and length is cached)"""
+        k = (fn.__name__,) + tuple(tuple(v) if isinstance(v, list) else (round(v, 4) if isinstance(v, float) else v) for v in a)
+        if k not in _c:
+            _c[k] = fn(*a)
+        return _c[k]
+
+    def _pz(m, d):
+        return fade_out(pitch(S["pizz"], m - BASE["pizz"])[: int(d * SR)], 0.04)
+
+    def _pb(m, d):
+        return fade_out(pitch(S["bass"], m - BASE["bass"])[: int(d * SR)], 0.08)
+
+    pz = lambda m, d=0.16: cc(_pz, m, d)
+    pb = lambda m, d=0.3: cc(_pb, m, d)
+
+    def roll(buf, a, b, g0=0.15, g1=0.8, rate=22, gain=1.0):
+        """a snare roll from a to b, swelling"""
+        k, n = 0, int((b - a) * rate)
+        while k < n:
+            place(buf, SN, a + k / rate, gain * (g0 + (g1 - g0) * (k / max(1, n)) ** 1.5))
+            k += 1
+
+    def swell(x):
+        return x * np.linspace(0.05, 1.0, len(x)) ** 2
+
+    # ---- our polka: F major, 8 bars (F | C7 | C7 | F | Bb | F | C7 | F), a cheeky tune with chromatic grace notes
+    TUNE = [[72, 71, 72, 77, 76, _, 72, _], [70, 69, 70, 76, 74, _, 70, _], [67, _, 72, _, 70, 69, 67, _], [65, _, 69, _, 72, _, _, _],
+            [74, 73, 74, 77, 79, _, 77, _], [72, 71, 72, 76, 77, _, 72, _], [70, 72, 74, 76, 79, _, 76, _], [77, _, 72, _, 65, _, _, _]]
+    HARM = ["F", "C7", "C7", "F", "Bb", "F", "C7", "F"]
+    CHD = {"F": (41, 36, [57, 60, 65]), "C7": (36, 43, [58, 60, 64]), "Bb": (34, 41, [58, 62, 65])}
+    LEAD = {"bsn": (lambda m, d: cc(bassoon, m - 12, min(d, BT * 0.42)), 0.5),
+            "clar": (lambda m, d: cc(clarinet, m, d * 0.85), 0.3),
+            "acc": (lambda m, d: acc_note(m, round(d * 0.85, 3)), 0.42),
+            "glock": (lambda m, d: cc(glock, m + 12), 0.16),
+            "pic": (lambda m, d: cc(piccolo, m + 12, d * 0.8), 0.3),
+            "box": (lambda m, d: cc(sm_box, m + 12, 0.8), 0.4),
+            "brass": (lambda m, d: cc(brass, [m, m - 12], d * 0.9, 0.9), 0.36)}
+
+    def polka(x, a, b, k0=0, bt=BT, lead=("bsn",), oom="tuba", pah="acc", perc=1.0, wood=0.0, shift=0, g=1.0):
+        """the polka from a to b (s), starting at bar k0 of the tune: oom (tuba, accordion basses or pizzicato) on 1 and 3,
+        pah (accordion chord or pizzicato) on 2 and 4, a kick and snare (perc), a woodblock tiptoe (wood), the lead(s)"""
+        bar = 4 * bt
+        k = 0
+        while a + k * bar < b - 0.03:
+            ta = a + k * bar
+            r, f5, ch = CHD[HARM[(k0 + k) % 8]]
+            for bi in range(4):
+                tb_ = ta + bi * bt
+                if tb_ >= b - 0.03:
+                    break
+                if bi % 2 == 0:
+                    m = r if bi == 0 else f5
+                    if oom == "tuba":
+                        place(x, cc(tuba, m, bt * 0.75), tb_, 0.85 * g)
+                    elif oom == "acc":
+                        place(x, acc_note(m + 12, round(bt * 0.55, 3)), tb_, 0.5 * g)
+                    elif oom == "pizz":
+                        place(x, pz(m + 12 + shift, 0.2), tb_, 0.6 * g)
+                    if perc:
+                        place(x, KICK, tb_, 0.38 * perc * g)
+                else:
+                    if pah == "acc":
+                        place(x, acc_chord([c + shift for c in ch], round(bt * 0.32, 3)), tb_, 0.38 * g)
+                    elif pah == "pizz":
+                        for j, c in enumerate(ch):
+                            place(x, pz(c + 12 + shift, 0.14), tb_ + j * 0.004, 0.22 * g)
+                    if perc:
+                        place(x, SN, tb_, 0.26 * perc * g)
+                if wood and tb_ + bt / 2 < b - 0.03:
+                    place(x, cc(woodblock, 1500 if bi % 2 else 1150), tb_ + bt / 2, 0.07 * wood * g)
+            mel = TUNE[(k0 + k) % 8]
+            for nm in lead:
+                fn, lg = LEAD[nm]
+                for e, m in enumerate(mel):
+                    te = ta + e * bar / 8
+                    if m is None or te >= b - 0.03:
+                        continue
+                    ln = 1
+                    while e + ln < 8 and mel[e + ln] is None:
+                        ln += 1
+                    place(x, fn(m + shift, min(ln * bar / 8, b - te)), te, lg * g)
+            k += 1
+
+    def big_hit(buf, t, gain=1.0, key="hit"):
+        """the hook's hit (and the end's): a kick, a crash, the tuba and the accordion on F, a brass chord, a glockenspiel"""
+        place(buf, KICK, t, 0.7 * gain)
+        place(buf, vary(CR, key), t, 0.38 * gain)
+        place(buf, cc(tuba, 41, 1.1), t, 0.6 * gain)
+        place(buf, acc_chord([53, 57, 60, 65, 69], 0.9), t, 0.4 * gain)
+        place(buf, cc(brass, [53, 60, 65, 69], 0.8, 1.0), t, 0.3 * gain)
+        place(buf, cc(glock, 89), t + 0.02, 0.1 * gain)
+
+    # ---- A. the hook: the polka with the bassoon and the clarinet on the tune, a woodblock tiptoe; two bars from "En" to
+    # "basura", where the tuba slides down into the bin and the accordion sags
+    def hook(x):
+        polka(x, T0, t_bas, 0, lead=("bsn", "clar"), oom="tuba", pah="acc", perc=0.8, wood=1.0)
+        place(x, bend(cc(tuba, 41, 0.75), lambda u: -10 * smooth(u)), t_bas, 0.95)
+        place(x, bend(acc_chord([57, 60, 65], 0.6), lambda u: -3 * smooth(u)), t_bas, 0.35)
+    part(0.85, hook)
+    big_hit(hits, T0, 1.0, "hook")
+    H0 = np.zeros(int(0.8 * SR))
+    place(H0, KICK, 0.0, 0.8)
+    place(H0, filt(thunk(), lo=50, hi=900)[: int(0.4 * SR)], 0.0, 0.6)
+    hero(norm(H0), T0, 0.25)
+
+    # ---- B. the booth: the polka shrinks to a lone accordion (basses, chords and the tune) and the woodblock; the
+    # bassoon mutters along with you and pulls faces with the helpers
+    def booth(x):
+        polka(x, sh("you"), sh("pitch"), 2, lead=("acc",), oom="acc", pah="acc", perc=0.0, wood=1.0, g=0.8)
+        r_ = seeded("farf", STORY)
+        for t_m, n_, lo in ((t_farf, 9, 48), (t_mueca, 4, 55)):
+            for j in range(n_):
+                m = lo + int(r_.choice([0, 2, 4, 5, 7, 9, 12]))
+                place(x, cc(bassoon, m, 0.06), t_m + j * 0.075 + 0.008 * r_.standard_normal(), 0.45)
+    part(0.6, booth)
+
+    # ---- C. the computer: a pizzicato tiptoe and a breathing accordion chord; the slider: six semitones up, a
+    # glockenspiel note each (F to B); "¡y suenas diminuto!": the polka two octaves up and faster on a music box and a
+    # piccolo, tiny
+    def computer(x):
+        a, tn = sh("pitch"), wd("y", wd("semitonos"))
+        for k, t_ in grid(a + 0.03, t_slider - 0.05, a + 0.03, BT):
+            place(x, pz([53, 60, 57, 60][k % 4], 0.14), t_, 0.5)
+        place(x, acc_chord([58, 60, 64], round(t_slider - a + 0.2, 3), bellows=0.6), a + 0.03, 0.25)
+        ts = np.linspace(t_slider, max(t_slider + 0.9, wd("semitonos", end=True) - 0.05), 7)
+        for k, t_ in enumerate(ts):
+            place(x, cc(glock, 77 + k), t_, 0.35 + 0.04 * k)
+            place(x, pz(65 + k, 0.12), t_, 0.35)
+        polka(x, tn, sh("temp"), 0, bt=BT * 0.75, lead=("box", "pic"), oom="pizz", pah="pizz", perc=0.0, wood=0.6, shift=12, g=0.7)
+    part(0.55, computer)
+    for k, m in enumerate((96, 100, 103)):                                    # "diminuto": a tiny sparkle
+        place(hits, cc(glock, m), wd("diminuto") + 0.05 * k, 0.07)
+
+    # ---- D. "relleno...": the muted trombone sags; "hasta que llegue la voz de verdad": an accordion waits on an open
+    # chord (C7sus, never resolved) over a pizzicato clock
+    def waiting(x):
+        w, o = sh("wait"), sh("orcs")
+        place(x, wah(55, 0.7, fall=-4), t_pena - 0.05, 0.5)
+        place(x, acc_chord([53, 55, 58, 60], round(o - w + 0.15, 3), bellows=0.5), w, 0.3)
+        place(x, pb(36, 0.6), w, 0.4)
+        for k, t_ in grid(w + 0.02, o - 0.05, w + 0.02, BT):
+            place(x, pz(72 if k % 2 == 0 else 67, 0.1), t_, 0.3)
+    part(0.5, waiting)
+
+    # ---- E. the orcs: a heavy D-minor march, same tempo: the tuba and timpani on every beat, toy war drums, low brass
+    # with its own tune; the sheet comes off on a swell; "enormes y musculosos": brass stabs; the roar is cut (a squeak)
+    def orcs(x):
+        a, b = sh("orcs"), t_roar - 0.03
+        ost = [38, 38, 45, 46]
+        place(x, swell(strings([38, 45, 50], t_orc - a + 0.05, 0.05, 0.02, cut=900)), a, 0.5)
+        for k, t_ in grid(t_orc, b, t_orc, BT):
+            m = ost[k % 4]
+            place(x, cc(tuba, m, BT * 0.8), t_, 0.9)
+            place(x, cc(timpani, m, 0.9), t_, 0.55 if k % 2 == 0 else 0.35)
+            place(x, cc(tom, 70 if k % 2 == 0 else 95, 0.4), t_, 0.4)
+            if k % 2:
+                place(x, SN, t_ + BT / 2, 0.18)
+        t_, mel = t_orc, [(62, 2), (65, 1), (64, 1), (62, 2), (57, 2), (58, 2), (57, 1), (55, 1), (57, 4)]
+        for m, nb in mel:
+            if t_ >= b - 0.05:
+                break
+            d = min(nb * BT, b - t_)
+            place(x, filt(cc(brass, [m - 12, m - 24], d * 0.92, 0.6), hi=1600), t_, 0.5)
+            t_ += nb * BT
+        for j in range(4):                                                    # "ejército": a toy war-drum ruff
+            place(x, cc(tom, 110 - 12 * j, 0.3), t_march - 0.24 + 0.06 * j, 0.35)
+        for t_ in (wd("enormes"), wd("musculosos")):
+            place(x, filt(cc(brass, [38, 45, 50, 53], 0.35, 0.8), hi=2200), t_, 0.55)
+    part(0.75, orcs)
+    place(hits, cc(timpani, 38, 1.6), t_orc, 0.55)
+    place(hits, filt(cc(brass, [26, 38, 45, 50, 53], 1.2, 0.7), hi=2000), t_orc, 0.45)
+    place(hits, vary(CR, "orc"), t_orc, 0.22)
+
+    # ---- F. the shrinking: the march goes on, each model smaller: tuba, then bassoon, clarinet, piccolo, an octave up each
+    # time, shorter and clumsier (late, wrong notes); "y más torpes": the clarinet staggers and slumps, the pizzicato trips
+    def shrink(x):
+        ost = [38, 38, 45, 46]
+        inst = [(lambda m, d: cc(tuba, m, d), 0, 0.85), (lambda m, d: cc(bassoon, m, d), 12, 0.6),
+                (lambda m, d: cc(clarinet, m, d), 24, 0.45), (lambda m, d: cc(piccolo, m, d), 36, 0.35)]
+        bounds = [sh("shrink"), maq[1], maq[2], maq[3], t_fall]
+        r_ = seeded("shrink", STORY)
+        k = 0
+        for s in range(4):
+            fn, up, lg = inst[s]
+            step = BT * (1.0, 0.85, 0.72, 0.6)[s]
+            t_ = bounds[s] + 0.02
+            while t_ < bounds[s + 1] - 0.05:
+                m = ost[k % 4] + up + (1 if s >= 2 and k % 3 == 2 else 0)
+                jit = 0.03 * r_.standard_normal() if s >= 2 else 0.0
+                place(x, fn(m, round(step * 0.6, 3)), max(bounds[s], t_ + jit), lg)
+                place(x, cc(woodblock, 900 + 250 * s), t_ + step / 2, 0.08)
+                t_ += step
+                k += 1
+        place(x, bend(cc(clarinet, 69, 0.8), lambda u: 1.0 * np.sin(2 * np.pi * 3 * u) - 5 * smooth((u - 0.5) / 0.5)), wd("más", t_fall), 0.5)
+        for dt, m in ((0.0, 72), (0.11, 71), (0.17, 65), (0.33, 60)):
+            place(x, pz(m, 0.12), t_trip + dt, 0.45)
+    part(0.6, shrink)
+
+    # ---- G. the lovable villain: "¿La razón?" two pizzicato notes asking; then F major, tender: strings, a pizzicato
+    # pulse and the clarinet's tune; a clumsy bassoon blip on "inútiles"; "bien": a harp glissando into the warm chord
+    def tender(x):
+        a, v2, r = sh("villain"), sh("villain2"), sh("robot")
+        place(x, pz(67, 0.2), a + 0.01, 0.5)
+        place(x, pz(72, 0.3), wd("razón"), 0.55)
+        t_r, t_b = wd("rodeado"), wd("bien")
+        place(x, strings([53, 60, 65, 69], v2 - t_r + 0.3, 0.3, 0.3, cut=1500), t_r, 0.45)
+        place(x, strings([58, 62, 65, 70], t_b - v2 + 0.2, 0.3, 0.2, cut=1600), v2, 0.5)
+        place(x, strings([53, 60, 65, 69, 72], r - t_b + 0.1, 0.15, 0.3, cut=2200), t_b, 0.55)
+        for k, t_ in grid(t_r, r - 0.15, t_r, BT):
+            place(x, pz([53, 60, 57, 60][k % 4], 0.14), t_, 0.35)
+        ti, tv, tp = wd("inútiles"), wd("villano", v2), wd("público")
+        tune = [(t_r, 72, ti), (ti, 70, ti + 0.25), (ti + 0.25, 69, tv), (tv, 72, t_b), (t_b, 77, tp), (tp, 76, tp + 0.3), (tp + 0.3, 77, r)]
+        for t_, m, e_ in tune:
+            place(x, cc(clarinet, m, round(max(0.15, e_ - t_) * 0.95, 3)), t_, 0.4)
+        harp_gliss(x, t_b - 0.35, 0.35, 0.5, 65, 89)
+    part(0.5, tender)
+    place(hits, cc(bassoon, 41, 0.18), wd("inútiles") + 0.1, 0.25)
+    place(hits, cc(bassoon, 40, 0.25), wd("inútiles") + 0.3, 0.25)
+    place(hits, cc(glock, 89), wd("bien") + 0.02, 0.08)
+    # ---- H. "¿Y la voz de verdad?": a hush; one thin high string note hangs
+    place(hits, strings([84], sh("robot2") - sh("robot") + 0.1, 0.3, 0.2, cut=4000), sh("robot") + 0.05, 0.03)
+
+    # ---- I. the sound studio: a cold A-minor synth (a square arpeggio in sixteenths, a pulse bass, a string-machine pad);
+    # "suena a robot": the arpeggio goes wrong (tritones), then powers off
+    def synth(x):
+        a, b = sh("robot2"), sh("send")
+        arp, s16 = [57, 60, 64, 69, 64, 60], BT / 4
+        for k, t_ in grid(a + 0.02, b - 0.08, a + 0.02, s16):
+            m = arp[k % 6] + 12 + (6 if t_ >= t_bot - 0.05 and k % 3 == 1 else 0)
+            place(x, vl_arp(m, s16 * 0.9), t_, 0.35)
+        for k, t_ in grid(a + 0.02, b - 0.08, a + 0.02, BT * 2):
+            place(x, vl_bass([33, 33, 29, 31][k % 4], BT * 1.8), t_, 0.6)
+        place(x, vl_pad([57, 60, 64], b - a, cut=1200, att=0.3, rel=0.3), a, 0.35)
+    part(0.5, synth)
+
+    # ---- J. the test sent to the boss: a snare roll and a tremolo swell over a timpani pulse... cut dead before his line
+    def tension(x):
+        a, cut = sh("send"), sh("quote") - 0.04
+        r_ = np.zeros(int((cut - a + 0.5) * SR))
+        roll(r_, 0.0, cut - a - 0.02, 0.08, 0.75, 22, 0.8)
+        place(x, r_[: int((cut - a) * SR)], a, 1.0)
+        place(x, swell(tremolo([64, 65, 69, 72], cut - a, rate=12, att=0.2, rel=0.01)), a, 0.45)
+        place(x, swell(strings([36, 48, 55], cut - a, 0.1, 0.01, cut=900)), a, 0.5)
+        for k, t_ in grid(a + 0.02, cut - 0.1, a + 0.02, BT):
+            place(x, cc(timpani, 36, 0.6), t_, 0.25 + 0.04 * k)
+    part(0.6, tension)
+    tq = wd("tú", sh("quote"), end=True)                # «¿Y no puedes ponerles la voz tú?»: two pizzicato notes ask back
+    place(hits, pz(67, 0.16), tq + 0.03, 0.3)
+    place(hits, pz(72, 0.25), tq + 0.15, 0.32)
+
+    # ---- L. "Y la voz que iba a la basura...": an accordion chord swells over a little roll... "¡se queda!": the whole polka
+    # (tuba, accordion, clarinet, brass, glockenspiel, drums) and the hook's hit
+    def keep(x):
+        a = sh("keep")
+        rl = t_queda - a - 0.02
+        place(x, swell(acc_chord([48, 52, 55, 58, 60], round(rl, 3))), a, 0.5)
+        r_ = np.zeros(int((rl + 0.5) * SR))
+        roll(r_, 0.0, rl - 0.02, 0.05, 0.6, 20, 0.7)
+        place(x, r_[: int(rl * SR)], a, 1.0)
+        polka(x, t_queda, sh("langs") + 0.2, 0, lead=("acc", "clar", "glock", "brass"), oom="tuba", pah="acc", perc=1.2, wood=1.0)
+    part(0.8, keep)
+    big_hit(hits, t_queda, 0.9, "queda")
+    HQ = np.zeros(int(1.2 * SR))
+    place(HQ, KICK, 0.0, 0.8)
+    place(HQ, CR, 0.0, 0.5)
+    hero(norm(HQ), t_queda - 0.02, 0.3)
+
+    # ---- M. Paris at night: a slow musette waltz (F | F | C7 | C7 | Gm | C7 | F | F) and a light nod from each language: a
+    # guitar strum and castanets, a mandolin, three koto plucks; the takeaway menu: the waltz rests under a drone, tabla and
+    # a sitar-like phrase; "Y «hola»... se dice bello": the waltz again, a glockenspiel "bel-lo"
+    WB = 0.43
+    WH = ["F", "F", "C7", "C7", "Gm", "C7", "F", "F"]
+    WCH = {"F": (41, [57, 60, 65]), "C7": (36, [58, 60, 64]), "Gm": (43, [58, 62, 67])}
+    WMEL = [[72, _, 74, 72, 69, _], [65, _, _, _, 67, 69], [70, _, 72, 70, 67, _], [64, _, _, _, 65, 67],
+            [70, _, 74, 70, 67, _], [72, _, 70, 69, 67, _], [69, _, 65, _, _, _], [_, _, _, _, _, _]]
+
+    def waltz(x, a, b, k0=0, g=1.0):
+        bar = 3 * WB
+        k = 0
+        while a + k * bar < b - 0.03:
+            ta = a + k * bar
+            r, ch = WCH[WH[(k0 + k) % 8]]
+            for bi in range(3):
+                tb_ = ta + bi * WB
+                if tb_ >= b - 0.03:
+                    break
+                if bi == 0:
+                    place(x, pb(r, 0.35), tb_, 0.7 * g)
+                else:
+                    place(x, acc_chord(ch, round(WB * 0.5, 3)), tb_, 0.3 * g)
+            row = WMEL[(k0 + k) % 8]
+            for e, m in enumerate(row):
+                te = ta + e * bar / 6
+                if m is None or te >= b - 0.03:
+                    continue
+                ln = 1
+                while e + ln < 6 and row[e + ln] is None:
+                    ln += 1
+                place(x, acc_note(m, round(min(ln * bar / 6, b - te) * 0.9, 3)), te, 0.35 * g)
+            k += 1
+
+    def koto(m, d=0.9):
+        """a koto pluck: a bright plucked string that bends down into the note"""
+        return norm(bend(pluck(m, d), lambda u: 1.0 * (1 - smooth(u * 8))))
+
+    def sitar(m, d=0.9, slide=0.0):
+        """a sitar-like pluck: a buzzing bright string (the bridge's buzz is a soft clip of the upper harmonics), a slide"""
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f = mtof(m) * 2 ** (slide * (1 - smooth(t / 0.18)) / 12)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        x = sum(np.sin(k * ph) / k ** 0.8 * np.exp(-t * (1.5 + 0.9 * k)) for k in range(1, 16))
+        x = x + 0.35 * filt(np.tanh(4 * x), lo=1500, hi=7000)
+        return norm(x * smooth(t / 0.002))
+
+    def tabla(kind):
+        """a tabla stroke: na (the small drum's ring), tin (a damped ring), ge (the big drum's bending boom)"""
+        n = int(0.5 * SR)
+        t = np.arange(n) / SR
+        if kind == "ge":
+            f = 95 * (1 + 0.35 * smooth(t / 0.12))
+            x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 7)
+        else:
+            f0, dec = (520, 9) if kind == "na" else (520, 22)
+            x = sum(a_ * np.sin(2 * np.pi * f0 * r_ * t) * np.exp(-t * dec * r_ ** 0.5) for r_, a_ in ((1, 1), (2, 0.5), (3, 0.3), (4, 0.15)))
+            x = x + filt(seeded("tabla", kind).standard_normal(n), lo=2000, hi=8000) * np.exp(-t * 120) * 0.4
+        return norm(x * smooth(t / 0.001))
+
+    def paris(x):
+        a, m_, w_, pr = sh("langs"), sh("menu"), sh("words"), sh("premiere")
+        waltz(x, a + 0.05, m_ + 0.1, 0, 0.9)
+        es, it, jp = t_dic
+        place(x, wd_strum([41, 48, 53, 57, 60, 65], True, 0.012, 0.6), es, 0.5)       # a rasgueo down and up
+        place(x, wd_strum([41, 48, 53, 57, 60, 65], False, 0.008, 0.5), es + 0.14, 0.35)
+        for j in range(3):
+            place(x, castanet(), es + 0.3 + 0.07 * j, 0.25)
+        mandolin(x, it, [[72, 77]], 0.55, 0.9)
+        for j, m in enumerate((77, 81, 84)):
+            place(x, cc(koto, m, 0.9), jp + 0.12 * j, 0.45)
+        # the menu: a drone on F and C, tabla (dha dhin dhin dha) and a sitar-like phrase on the menu and on "indio"
+        n_ = int((w_ - m_ + 0.3) * SR)
+        tq_ = np.arange(n_) / SR
+        dr = sum(np.sin(2 * np.pi * mtof(m) * k * tq_) / k * (0.6 + 0.4 * np.sin(2 * np.pi * 0.7 * tq_ + k)) for m in (41, 48, 53) for k in range(1, 7))
+        place(x, norm(dr) * smooth(tq_ / 0.4) * smooth((n_ / SR - tq_) / 0.3), m_ + 0.05, 0.3)
+        theka = ["dha", "dhin", "dhin", "dha", "dha", "dhin", "dhin", "dha"]
+        for k, t_ in grid(m_ + 0.05, w_ - 0.1, m_ + 0.05, BT / 2):
+            s = theka[k % 8]
+            place(x, cc(tabla, "ge"), t_, 0.35 if s == "dha" else 0.25)
+            place(x, cc(tabla, "na" if s == "dha" else "tin"), t_, 0.3)
+        for j, (m, s) in enumerate(((65, 0.0), (67, 0.0), (69, -1.0), (72, -2.0))):
+            place(x, cc(sitar, m, 0.8, s), t_menu + 0.16 * j, 0.4)
+        for j, (m, s) in enumerate(((72, 0.0), (70, 1.0), (69, 0.0))):
+            place(x, cc(sitar, m, 0.9, s), wd("indio") + 0.15 * j, 0.4)
+        waltz(x, w_ + 0.03, pr, 4, 0.8)
+    part(0.5, paris)
+    place(hits, cc(glock, 84), t_wave - 0.05, 0.06)                           # "hola" waved on the post-it
+    place(hits, cc(glock, 81), wd("bello"), 0.1)                              # "bel-lo"
+    place(hits, cc(glock, 89), wd("bello") + 0.16, 0.1)
+    place(hits, bend(cc(tuba, 41, 0.45), lambda u: -2 * smooth(u)), t_plof + 0.02, 0.35)   # they fall: a tuba honk
+
+    # ---- N. the premiere and the army: the parade band plays the polka at full tilt (snare march, cymbals); "cientos de
+    # Minions": a choir and strings swell; "¡y todos con tu voz!": a crash and the brass at the top
+    def parade(x):
+        a, b, ca = sh("premiere"), sh("end"), sh("army")
+        polka(x, a + 0.02, b, 0, lead=("clar", "acc", "brass"), oom="tuba", pah="acc", perc=1.3, wood=0.0)
+        for k, t_ in grid(a + 0.02, b - 0.05, a + 0.02, BT / 2):
+            place(x, SN, t_, 0.3 if k % 4 == 2 else 0.1)
+        for k, t_ in grid(a + 0.02, b - 0.05, a + 0.02, BT * 2):
+            mel = TUNE[(k // 2) % 8]
+            place(x, cc(glock, mel[0 if k % 2 == 0 else 4] + 12), t_, 0.2)
+        place(x, swell(choir([65, 69, 72, 77], b - ca)), ca, 0.45)
+        place(x, swell(strings([53, 60, 65, 69, 72, 77], b - ca, 0.1, 0.1, cut=3000)), ca, 0.45)
+    part(0.75, parade)
+    place(hits, vary(CR, "confetti"), t_conf, 0.3)
+    place(hits, cc(brass, [53, 60, 65, 69, 72], 0.6, 1.0), t_conf, 0.3)
+    place(hits, vary(CR, "todos"), t_all, 0.3)
+    place(hits, cc(brass, [53, 60, 65, 69, 72, 77], 0.9, 1.0), t_all, 0.32)
+    place(hits, cc(timpani, 41, 1.2), t_all, 0.4)
+
+    # ---- O. the end: the hook's tune alone on a tired, slower accordion; "siete películas": seven soft music-box notes;
+    # a silence (the sneeze, the door); "¡aún lo estás esperando!": the bassoon tiptoes up into the hook's hit (the loop)
+    def ending(x):
+        a = sh("end")
+        polka(x, a + 0.03, wd("después", end=True) + 0.05, 0, bt=BT * 1.35, lead=("acc",), oom="acc", pah="acc", perc=0.0, g=0.8)
+        ts = [wd("aún"), wd("lo", wd("aún")), wd("estás", wd("aún")), wd("esperando")]
+        for m, t_ in zip([48, 52, 55, 58], ts):
+            place(x, cc(bassoon, m, 0.12), t_, 0.5)
+            place(x, pz(m + 12, 0.1), t_, 0.3)
+    part(0.5, ending)
+    for k, t_ in enumerate(np.linspace(wd("siete"), wd("películas", end=True) - 0.05, 7)):
+        place(hits, cc(sm_box, [77, 79, 81, 82, 84, 86, 89][k], 0.9), t_, 0.05)
+    big_hit(hits, t_end, 0.85, "end")
+    place(hits, cc(tuba, 29, 1.4), t_end, 0.35)                                # the tuba's honk under it
+    place(hits, pz(72, 0.18), t_end + 0.5, 0.1)                              # and a cheeky wink: ta...
+    place(hits, cc(woodblock, 1500), t_end + 0.5, 0.045)
+    place(hits, pz(65, 0.3), t_end + 0.66, 0.12)                              # ...dum
+    place(hits, cc(woodblock, 1150), t_end + 0.66, 0.05)
+    HE = np.zeros(int(0.8 * SR))
+    place(HE, KICK, 0.0, 0.8)
+    place(HE, filt(thunk(), lo=50, hi=900)[: int(0.4 * SR)], 0.0, 0.6)
+    hero(norm(HE), t_end, 0.3)
+
+    drop(music, t_roar - 0.03, sh("shrink") - 0.02, 1.0, fin=0.02, fout=0.03)          # the orc's roar: only a squeak
+    drop(music, sh("robot") - 0.03, sh("robot2") - 0.03, 0.95, fin=0.05, fout=0.03)     # the hush
+    drop(music, wd("robot", end=True) + 0.02, sh("send") - 0.03, 1.0, fin=0.05, fout=0.03)   # the synth powered off
+    drop(music, sh("quote") - 0.05, sh("keep") - 0.03, 1.0, fin=0.01, fout=0.03)         # the roll cut dead: his line
+    drop(music, wd("después", end=True) + 0.03, wd("aún") - 0.02, 1.0, fin=0.08, fout=0.03)   # a silence, the door
+    drop(music, t_end - 0.13, DUR + 1, 1.0, fin=0.03, fout=0.1)                         # a breath, then the end hit
+    talk = steps([(w["start"] - 0.08, w["end"] + 0.08, 1.0) for w in words], 0.2)
+    lows_back = lambda x: x - 0.55 * talk * filt(x, hi=230)
+    music = tame_peaks(lows_back(music), 3.5)
+
+    # ======================================================================== effects
+    sfx = np.zeros(N)
+    if MIX >= 2:
+        ROOMS.update({k: ("room", 0.05) for k in ("hook", "you", "gibber", "pitch", "tiny", "temp", "wait", "send", "keep", "end")})
+        ROOMS.update({"orcs": ("room", 0.12), "shrink": ("room", 0.12), "villain": ("room", 0.12), "robot": ("room", 0.07),
+                      "boss": ("room", 0.08), "quote": ("room", 0.06), "langs": ("room", 0.06), "menu": ("room", 0.06),
+                      "words": ("room", 0.06), "premiere": ("outdoor", 0.12), "spin": ("hall", 0.08), "army": ("hall", 0.1)})
+        swell_gaps(3.0)
+    whoosh_all(sfx)
+    BOOTH, MICS, CDE, BINB, GLASS, SHOP = load("booth09"), load("micstand"), load("cdeject"), load("binbounce"), load("glassbonk"), load("workshop")
+    SHEET, OGRE, CLAY, STUD, SEA, PARADE = load("sheetpull"), load("ogresteps"), load("clay"), load("studio09"), load("seaoffice"), load("parade")
+    CONF, CRIT, CREAK, SNEEZE, SKETCH = load("confetti"), load("crittercrowd", stereo=True), load("doorcreak"), load("tinysneeze"), load("sketches")
+    GIB, STICK, STAMP, MLAUGH, OOH, BOOK = load("gibberish"), load("sticker"), load("stamp"), load("manlaugh"), load("ooh"), load("newbook")
+    UNFOLD, COUNT, SLATE, MOUSE, TYPE = load("unfold"), load("counter"), load("clapper"), load("mouse"), load("typing")
+    RAIN, EDIT, CHAIR, ELAUGH, PBOX, PDOWN = load("rainwindow"), load("editroom"), load("canvaschair"), load("execlaugh"), load("pizzabox"), load("powerdown")
+    SCRIB, BREATH = load("scribble"), load("breath")
+    CRITM = norm(CRIT[0] + CRIT[1])
+    sec = lambda x, a, b: fade_out(fade_in(x[..., int(a * SR):int(b * SR)], 0.005), 0.04) if np.ndim(x) == 1 else \
+        np.stack([fade_out(fade_in(c[int(a * SR):int(b * SR)], 0.005), 0.04) for c in x])
+    spk = lambda x: filt(x, lo=400, hi=5500)        # through a monitor's or a laptop's speakers
+    phone = lambda x: filt(x, lo=350, hi=3200)
+
+    def gib(a, b, semis):
+        """our generic gibberish (a cartoon man mumbling nonsense, no real words) from a to b s, pitched semis up: the
+        director's own voice, sped up the way the story tells it"""
+        return fade_out(fade_in(pitch(GIB[int(a * SR):int(b * SR)], semis), 0.01), 0.05)
+
+    def robot_voice(x, f=70.0):
+        """a voice through a ring modulator and a bit crusher: a robot"""
+        t = np.arange(len(x)) / SR
+        y = x * np.sign(np.sin(2 * np.pi * f * t))
+        return norm(filt(np.round(y * 6) / 6, lo=200, hi=4500))
+
+    def card(name, gain=0.06, dt=0.0, x=None):
+        t = cue_t("card", name)
+        if t is not None:
+            place(sfx, S["pop"] if x is None else x, t + dt, gain)
+
+    def bed(x, a, b, gain, width=0.7):
+        if b > a:
+            bed_loop(sfx, x, a, b, gain, width=width)
+
+    def bed_env(x, a, b, curve, width=0.7):
+        tmp = np.zeros(N)
+        bed_loop(tmp, x, a, b, 1.0, width=width)
+        e = SIDE.pop(id(tmp), None)
+        sfx[:] += tmp * curve
+        if e is not None:
+            side_of(sfx)[:] += e[1] * curve
+
+    def buzz(sec_, f0=100, bright=1.0):
+        n = int(sec_ * SR)
+        t = np.arange(n) / SR
+        x = sum(np.sin(2 * np.pi * f0 * k * t) / k for k in range(1, 6)) + filt(seeded("buzz", f0).standard_normal(n), lo=2000, hi=6000) * 0.08 * bright
+        return norm(x)
+
+    def under_words(x, t):
+        """x (mono or stereo) placed at t, dipped ~7 dB under the narration's words: a crowd surges in the breaths"""
+        i0 = int(round(t * SR))
+        k = np.ones(x.shape[-1])
+        j = min(len(k), N - i0)
+        k[:j] = 1 - 0.55 * talk[i0:i0 + j]
+        return x * k
+
+    # ---- ambiences: the booth (padded room, laptop fan, the bare bulb's buzz; far keyboards through the open door), the
+    # attic workshop (a fan, pigeons), the sound studio (console hum), the office by the sea, the Paris attic in the rain,
+    # the parade, the 2014 recording room, the booth again in 2026 with a clock
+    BOOTHB = even(BOOTH)
+    booth_spans = [(0.0, sh("orcs")), (sh("robot"), sh("robot2")), (sh("send"), sh("boss")), (sh("quote") + 0.7, sh("langs")), (sh("end"), DUR + 0.5)]
+    for a_, b_ in booth_spans:
+        bed(BOOTHB, max(0.0, a_ - 0.05), b_ + 0.05, 0.05)
+        bed(lambda s_: buzz(s_, 100, 0.6), max(0.0, a_ - 0.05), b_ + 0.05, 0.006)
+    bed(filt(TYPE, lo=300, hi=2500), sh("wait") - 0.05, sh("orcs") + 0.05, 0.012)      # far keyboards, the door ajar
+    bed(even(SHOP), sh("orcs") - 0.05, sh("robot") + 0.05, 0.06)
+    bed(STUD[int(0.6 * SR):int(4.6 * SR)], sh("robot2") - 0.05, sh("send") + 0.05, 0.06)
+    bed(even(SEA), sh("boss") - 0.05, sh("quote") + 0.75, 0.07)
+    bed(RAIN, sh("langs") - 0.05, sh("premiere") + 0.05, 0.06)
+    par_c = steps([(sh("premiere") - 0.05, sh("spin") + 0.05, 0.09)], 0.15) * (1 - 0.5 * talk)
+    bed_env(even(PARADE), sh("premiere") - 0.05, sh("spin") + 0.1, par_c)
+    bed(EDIT, sh("spin") - 0.05, sh("end") + 0.05, 0.03)
+    tick1 = S["tick"]
+    i_t = int(np.argmax(np.abs(tick1[int(1.5 * SR):int(2.5 * SR)]))) + int(1.5 * SR)
+    TICK = fade_out(tick1[max(0, i_t - int(0.01 * SR)):i_t + int(0.09 * SR)], 0.02)
+    for k, t_ in grid(t_clock, DUR + 0.5, t_clock, 0.5):
+        place(sfx, TICK if k % 2 == 0 else pitch(TICK, -2), t_, 0.1, pan=0.4)
+    for k, t_ in grid(t_send, sh("boss"), t_send, 0.5):                       # the waiting clock while it sends
+        place(sfx, TICK, t_, 0.06, pan=0.4)
+
+    # ---- the plain cuts that have no sound of their own get a soft breath of air with the camera's move
+    for k, nm in enumerate(("hookb", "gibber", "tiny", "wait", "orcs2", "orcs3", "villain2", "robot", "boss", "langs2", "menu", "spin", "army", "end2", "end3")):
+        place(sfx, _air(0.32, 700, 4200, ("cut", nm), 0.55), sh(nm) - 0.17, 0.08, pan=0.3 if k % 2 else -0.3)
+
+    # ---- the hook: the helpers jump at the camera (high-pitched nonsense on the monitor), one smacks into the glass; the
+    # test CD out of the laptop, into the bin's rim (clonk) and down on the desk
+    place(sfx, spk(gib(0.2, 0.9, 9)), t_jump, 0.12, pan=-0.15)
+    place(sfx, spk(gib(1.0, 1.6, 7)), t_jump + 0.04, 0.09, pan=0.2)
+    place(sfx, GLASS, t_glass - 0.02, 0.38)
+    place(sfx, CDE, t_cd - 0.19, 0.3, pan=0.2)
+    place(sfx, BINB, t_bin - 0.04, 0.42, pan=-0.15)
+    # ---- the mic: the stand's screw squeaks, the mic taken and tapped twice; "farfullas": your own mumble, low; the three
+    # on the monitor pull the same face (a boing and a squeaky echo of it)
+    card("name", 0.06)
+    place(sfx, sec(MICS, 0.0, 0.6), t_stand - 0.05, 0.3)
+    place(sfx, sec(MICS, 0.7, 1.2), t_mic - 0.16, 0.3)
+    place(sfx, filt(gib(0.0, 1.1, 0), lo=150, hi=1800), t_farf, 0.1)
+    place(sfx, boing(240, 0.4), t_mueca, 0.12)
+    place(sfx, spk(gib(0.4, 0.75, 8)), t_mueca + 0.03, 0.1, pan=0.3)
+    # ---- the computer: a click; the slider slides; play; the tiny voice from the laptop's speakers (+6 semitones); you laugh
+    card("pitch", 0.06)
+    place(sfx, sec(MOUSE, 0.32, 0.48), t_click - 0.05, 0.3)
+    place(sfx, filt(rustle(max(0.4, wd("semitonos", end=True) - t_slider)), lo=2500, hi=8000), t_slider, 0.05)
+    place(sfx, click(), t_play, 0.12)
+    place(sfx, spk(gib(0.5, 1.2, 6)), t_tiny, 0.32)
+    place(sfx, sec(MLAUGH, 0.0, 0.55), t_laugh - 0.05, 0.14)
+    # ---- the sticker on the monitor (VOZ PROVISIONAL), its stamp; the headphones left on the RESERVADO chair
+    place(sfx, STICK, t_stick - 0.11, 0.3)
+    place(sfx, STAMP, t_seal1 - 0.05, 0.15)
+    place(sfx, CHAIR, t_chair - 0.1, 0.22, pan=0.25)
+    place(sfx, filt(rustle(0.25), lo=1000, hi=5000), t_chair - 0.12, 0.05, pan=0.25)
+    # ---- the workshop: the sheet pulled off, the giant clay orc (a heavy step, dust), the DESCARTADO stamp; the sketches
+    # flutter in the fan; the drawn army's heavy steps; the clay biceps; the roar that comes out as a squeak
+    place(sfx, SHEET, t_sheet - 0.16, 0.4)
+    place(sfx, sec(OGRE, 0.0, 0.55), t_orc - 0.02, 0.32)
+    place(sfx, filt(rustle(0.6), lo=1500, hi=7000), t_orc + 0.05, 0.05)
+    place(sfx, STAMP, t_seal2 - 0.05, 0.25)
+    place(sfx, SKETCH, t_sketch - 0.1, 0.12, pan=-0.2)
+    place(sfx, filt(OGRE, lo=60, hi=1500), t_march - 0.02, 0.16)
+    place(sfx, CLAY, t_flex - 0.05, 0.25)
+    place(sfx, roar(0.16, 95, 1.0), t_roar - 0.06, 0.18)
+    place(sfx, slide_whistle(1100, 2300, 0.2), t_roar + 0.07, 0.14)
+    place(sfx, gib(0.9, 1.2, 10), t_roar + 0.1, 0.12)
+    # ---- the models: a slide-whistle blip for each, smaller and higher; one falls on its nose (plof); the last trips (boing)
+    for k, t_ in enumerate(maq):
+        place(sfx, slide_whistle(900 * 1.25 ** k, 650 * 1.25 ** k, 0.14 - 0.015 * k), t_, 0.1, pan=-0.3 + 0.2 * k)
+    place(sfx, filt(thunk(), lo=150, hi=2500)[: int(0.25 * SR)], t_fall, 0.25)
+    place(sfx, sec(CLAY, 0.8, 1.1), t_fall, 0.15)
+    place(sfx, boing(260, 0.6), t_trip, 0.2, pan=0.3)
+    place(sfx, cc(woodblock, 1900), t_trip - 0.04, 0.08, pan=0.3)
+    # ---- the villain on the turntable: it creaks round; they pull his quiff (boing) and he sighs; the animators "ooh" and
+    # laugh
+    card("villain", 0.06)
+    place(sfx, creak(0.7, 30, 45, 1500), t_turn, 0.05)
+    place(sfx, boing(180, 0.45), t_quiff, 0.16)
+    place(sfx, filt(sec(BREATH, 0.0, 0.8), lo=150, hi=3000), t_quiff + 0.3, 0.06)
+    place(sfx, filt(sec(OOH, 0.2, 1.5), lo=200, hi=3500), t_ooh - 0.3, 0.07)
+    l_ = sec(ELAUGH, 0.0, 1.0)
+    place(sfx, l_ * (1 - smooth((np.arange(len(l_)) / SR - (sh("robot") - t_lol)) / 0.06)), t_lol, 0.12)
+    # ---- the hush: the bulb buzzes; the sound studio: keys and beeps; the helpers on the big screen sound like a robot;
+    # DESCARTADO (stamp and a wrong buzzer); sparks fly from an antenna and it all powers down
+    place(sfx, buzz(sh("robot2") - t_bulb, 100, 1.0) * ar(int((sh("robot2") - t_bulb) * SR), 0.05, 0.08), t_bulb, 0.03)
+    card("robot", 0.06)
+    place(sfx, sec(TYPE, 0.0, 0.7), t_keys - 0.05, 0.12, pan=-0.2)
+    for j in range(4):
+        place(sfx, vl_bip(1400 + 300 * (j % 3), 0.07), t_keys + 0.3 + 0.17 * j, 0.05, pan=-0.2)
+    place(sfx, spk(robot_voice(gib(0.3, 1.3, 3))), t_bot, 0.26)
+    place(sfx, STAMP, t_seal3 - 0.05, 0.3)
+    place(sfx, buzzer(0.3), t_seal3 + 0.02, 0.06)
+    place(sfx, zap(0.3), t_spark, 0.1, pan=0.3)
+    place(sfx, crackle(0.4), t_spark + 0.05, 0.1, pan=0.3)
+    place(sfx, PDOWN, t_spark + 0.05, 0.12)
+    # ---- the e-mail: a click and a rising "zum" across the screen; the boss's card; his fingers drum on the glass desk;
+    # your tiny voice leaks from his huge headphones; he takes the speakerphone (a click and the line)
+    place(sfx, click(), t_send - 0.01, 0.12)
+    place(sfx, _air(0.45, 800, 7000, "mail", 0.7), t_send + 0.02, 0.16, pan=0.3)
+    card("boss", 0.06)
+    for j in range(4):
+        place(sfx, filt(knock(), lo=800, hi=6000), t_drum + 0.09 * j, 0.07 - 0.008 * j, pan=0.2)
+    place(sfx, filt(gib(0.2, 1.4, 6), lo=1200, hi=5000), sh("boss") + 0.25, 0.04, pan=-0.2)
+    place(sfx, pickup(), t_phone, 0.18)
+    place(sfx, phone(filt(seeded("line").standard_normal(int(1.4 * SR)), lo=300, hi=3000)) * ar(int(1.4 * SR), 0.05, 0.2), sh("quote"), 0.01)
+    card("quote", 0.05)
+    # ---- "¡se queda!": the model tears the sticker off (rip) and drops it into the BASURA bin (the hook's clonk); the
+    # helpers on the monitor jump for joy
+    place(sfx, rip(0.35), t_rip, 0.12)
+    place(sfx, sec(BINB, 0.0, 0.5), t_dunk - 0.04, 0.38, pan=-0.15)
+    place(sfx, under_words(spk(sec(CRITM, 0.4, 2.0)), t_yay), t_yay, 0.2)
+    # ---- Paris: two of them chatter; the dictionaries slam open; the pencil; the post-it; the menu unfolded; they climb on
+    # the steaming takeaway box; "hola": a toy horn as one waves the post-it; they fall on their bums (plof)
+    place(sfx, gib(0.8, 1.3, 8), t_chat, 0.12, pan=-0.3)
+    place(sfx, gib(1.3, 1.8, 9), t_chat + 0.06, 0.1, pan=0.3)
+    card("langs", 0.05)
+    for k, t_ in enumerate(t_dic):
+        place(sfx, vary(sec(BOOK, 0.0, 0.5), ("dic", k)), t_ - 0.02, 0.18, pan=-0.2 + 0.2 * k)
+        card("langs", 0.035, dt=0.2 * (k + 1))
+    place(sfx, sec(SCRIB, 0.0, 0.6), t_dic[0] + 0.35, 0.05)
+    place(sfx, filt(sec(STICK, 0.0, 0.3), lo=1500), t_postit, 0.12)
+    card("menu", 0.05)
+    place(sfx, UNFOLD, t_menu - 0.6, 0.22)
+    place(sfx, sec(PBOX, 0.0, 0.5), t_box - 0.02, 0.18)
+    place(sfx, hiss(0.8, 2000, 7000), t_box + 0.05, 0.03)
+    place(sfx, honk(), t_wave, 0.1)
+    place(sfx, filt(thunk(), lo=150, hi=2500)[: int(0.25 * SR)], t_plof, 0.25)
+    place(sfx, sec(PBOX, 0.0, 0.4), t_plof + 0.01, 0.12)
+    # ---- the parade: the confetti cannon; the box office counter rolls to its bell; the slate; the villain shoved out of
+    # the frame ("hop!", a whoosh and a bump); hundreds of helpers on the big screen, then all of them at once
+    place(sfx, CONF, t_conf - 0.03, 0.35)
+    card("money", 0.06)
+    place(sfx, sec(COUNT, 0.25, 2.0), t_till - 1.36, 0.12, pan=0.2)
+    place(sfx, SLATE, t_slate, 0.35)
+    card("spin", 0.06)
+    place(sfx, gib(0.6, 0.85, 10), t_shove - 0.1, 0.12)
+    place(sfx, swish(0.25, 600, 3500), t_shove - 0.05, 0.1, pan=0.4)
+    place(sfx, filt(thunk(), lo=200, hi=2500)[: int(0.2 * SR)], t_shove + 0.15, 0.12, pan=0.6)
+    crowd = sec(CRIT, 0.0, 3.0)
+    crowd = crowd * np.linspace(0.4, 1.0, crowd.shape[1])
+    place(sfx, under_words(crowd, t_crowd), t_crowd, 0.28)
+    for j in range(6):
+        g_ = gib(0.1 + 0.25 * j, 0.9 + 0.25 * j, 6 + j % 4)
+        place(sfx, under_words(spk(g_), t_crowd + 0.15 * j), t_crowd + 0.15 * j, 0.04, pan=-0.6 + 0.24 * j)
+    place(sfx, under_words(sec(CRIT, 0.5, 2.3), t_all), t_all, 0.26)
+    # ---- 2026: the clock (above); the feather duster; the sneeze and a puff of dust; the door creaks open; tiny steps come
+    # in; on the end hit the three on the monitor jump at the camera again and one smacks into the glass (the loop)
+    card("end", 0.06)
+    for j in range(2):
+        place(sfx, filt(rustle(0.3), lo=2500, hi=9000), t_dust + 0.35 * j, 0.08)
+    place(sfx, SNEEZE, t_sneeze - 0.3, 0.3)
+    place(sfx, vl_poof("dust"), t_sneeze + 0.05, 0.12)
+    place(sfx, sec(CREAK, 0.0, 1.0), t_door - 0.1, 0.3, pan=0.4)
+    for j in range(5):
+        place(sfx, footstep(1.6, 0.3), t_enter + 0.11 * j, 0.05, pan=0.4 - 0.05 * j)
+    place(sfx, spk(gib(0.2, 0.9, 9)), t_end + 0.05, 0.14, pan=-0.15)
+    place(sfx, GLASS, t_end + 0.35, 0.3)
+    return music, lows_back(hits), np.tanh(sfx * 1.2) / 1.2
+
+
+SCORES = {"emus": score_emus, "cobayas": score_cobayas, "monalisa": score_monalisa, "mike": score_mike, "wojtek": score_wojtek, "togo": score_togo, "rayos": score_rayos, "balto": score_balto, "noel": score_noel, "bruce": score_bruce, "borrado": score_borrado, "caja": score_caja, "futuro": score_futuro, "jurassic": score_jurassic, "rocky": score_rocky, "indy": score_indy, "titanic": score_titanic, "oz": score_oz, "solo": score_solo, "shrek": score_shrek, "torres": score_torres, "et": score_et, "keiko": score_keiko, "inm1": score_inm1, "inm2": score_inm2, "inm3": score_inm3, "inm4": score_inm4, "inm5": score_inm5, "inm6": score_inm6, "inm7": score_inm7, "inm8": score_inm8, "inm9": score_inm9, "rugido": score_rugido, "fabrica": score_fabrica, "padre": score_padre, "dientes": score_dientes, "ironman": score_ironman, "volvere": score_volvere, "siempre": score_siempre, "woody": score_woody, "doomsday": score_doomsday, "bandeja": score_bandeja, "minions": score_minions}
 _SCORING = True
 music, hits, sfx = SCORES[STORY]()
 _SCORING = False
