@@ -654,7 +654,7 @@ function roofLife(R, t, o = {}) {
 function seated(R, t) { const h = R.hero; h.reset(t).idle(t, 0.5); city.sitIn(h, R.seat); h.p.footL = [0.15, 0.04, 0.42]; h.p.footR = [-0.15, 0.04, 0.42]; return h; }
 function botSeat(R, t) { const b = R.bot; b.reset(t).idle(t); b.p.x = 0.95; b.p.y = 0.2; b.p.z = -0.22; b.p.yaw = -0.45; b.p.ground = 0.35; b.p.hover = 0.5; return b; }
 /** golden-hour wash over the picture */
-function golden(S, a = 1) {
+export function golden(S, a = 1) {
   S.ov.add((c) => { c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, `rgba(255,170,60,${0.6 * a})`); g.addColorStop(1, `rgba(110,50,170,${0.55 * a})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'multiply'; const v = c.createLinearGradient(0, H * 0.55, 0, H); v.addColorStop(0, '#ffffff'); v.addColorStop(1, '#c9a6d8'); c.fillStyle = v; c.fillRect(0, 0, W, H); c.restore(); });
 }

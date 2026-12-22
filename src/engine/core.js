@@ -6,7 +6,9 @@ export { THREE };
 
 THREE.ColorManagement.enabled = false; // author colours directly in display space (flat toon look)
 
-export const W = 1920, H = 1080, FPS = 30;
+// ?vert=1 on the page URL (VERT=1 for the node tools) switches the whole engine to a 9:16 frame for Shorts
+const PORTRAIT = typeof location !== 'undefined' && /[?&]vert=1\b/.test(location.search);
+export const W = PORTRAIT ? 1080 : 1920, H = PORTRAIT ? 1920 : 1080, FPS = 30;
 
 // ───────────────────────── math / animation helpers ─────────────────────────
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));

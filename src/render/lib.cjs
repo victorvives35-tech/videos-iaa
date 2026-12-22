@@ -15,10 +15,11 @@ function serve(port = 0) {
 async function openPage(port, program, words, quiet = false) {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
-  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const VERT = process.env.VERT === '1';                                  // VERT=1 → 1080×1920 (Shorts)
+  const page = await browser.newPage({ viewport: VERT ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.error('[pageerror]', String(e.stack || e).slice(0, 1500)));
   page.on('console', (m) => { const x = m.text(); if ((m.type() === 'error' || (m.type() === 'warning' && !quiet)) && !/GPU stall due to ReadPixels/.test(x)) console.error('[console.' + m.type() + ']', x.slice(0, 600)); });
-  await page.goto(`http://127.0.0.1:${port}/src/render/page.html`);
+  await page.goto(`http://127.0.0.1:${port}/src/render/page.html${VERT ? '?vert=1' : ''}`);
   await page.waitForFunction('window.ready===true', null, { timeout: 60000 });
   const info = await page.evaluate(([p, w]) => window.loadProgram(p, w), [program, words || null]);
   return { browser, page, info };

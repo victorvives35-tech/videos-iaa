@@ -14,6 +14,7 @@ Todo el vídeo está generado por código en este repositorio: guion, voz (Eleve
 | Lista de planos: narración, visual, actuación, cámara, entorno, sonido y transición de los 376 planos | `docs/SHOT_LIST.md` |
 | Biblia de personajes (Mango y el reparto) | `docs/CHARACTERS.md` |
 | Prueba inicial de 20 s | `output/test_20s.mp4` |
+| **Short nº 1** (vertical 1080×1920, 56 s) y su ficha de publicación | `output/shorts/Short_01_The_Polite_AI_Takeover.mp4` · `docs/SHORTS.md` |
 
 El vídeo completo en un solo archivo (~600 MB) supera el límite de 100 MB por archivo de GitHub; por eso aquí está por capítulos.
 Para unirlos sin pérdida: `ls output/chapters/*.mp4 | sed "s/^/file '/;s/$/'/" > list.txt && ffmpeg -f concat -safe 0 -i list.txt -c copy video.mp4`
@@ -27,6 +28,7 @@ python3 script/render_film.py           # render por trozos de 30 s (reanudable)
 python3 script/finish.py                # exportación final con capítulos -> output/
 python3 script/make_docs.py             # docs/SCRIPT.md, SHOT_LIST.md, YOUTUBE.md
 node src/render/png.cjs src/shots/thumb.js build/thumb2 "bg@1,fgK@1,fgW@1" && python3 script/make_thumb.py   # miniatura
+python3 script/make_short.py            # Short vertical (remontaje 9:16 del vídeo: src/shots/short1.js) -> output/shorts/
 ```
 Cada capítulo vive en `src/shots/s<n>*.js`; el motor y la biblioteca (personajes, decorados, utilería, interfaz) en `src/engine/`.
 Guía para escribir planos: `docs/AUTHORING.md`; motor: `docs/ENGINE.md`.

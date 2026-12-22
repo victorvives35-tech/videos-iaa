@@ -33,7 +33,7 @@ function icon(c, name, x, y, s) {
   c.restore();
 }
 /** the big permission pop-up; centre (x, y) */
-function popup(S, o) {
+export function popup(S, o) {
   const { x, y, k = 1 } = o; if (k <= 0.01) return;
   S.ov.add((c) => { c.save(); c.translate(x, y); c.scale(k, k); c.rotate(o.rot ?? -0.015); paintCard(c, o); c.restore(); });
 }
@@ -49,7 +49,7 @@ function paintCard(c, o) {
     c.fillStyle = NAVY; c.font = `900 70px ${FONT}`; c.fillText(done ? btn + ' ✓' : btn, 0, by + 3);
 }
 /** a big sleepy cartoon thumb that comes up from below and lands on (x, y) at time t0 */
-function thumb(S, t, x, y, t0) {
+export function thumb(S, t, x, y, t0) {
   const k = kf(t, [[t0 - 0.55, 0], [t0 - 0.2, 0.82, ease.out], [t0, 1, ease.in], [t0 + 0.18, 1], [t0 + 0.6, 0, ease.in]]);
   if (k <= 0.001) return;
   S.ov.add((c) => {

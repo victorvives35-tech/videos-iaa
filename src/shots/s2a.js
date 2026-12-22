@@ -39,7 +39,7 @@ function finger2d(S, x, y, dx = 0.5, dy = 0.86, s = 1) {
   });
 }
 /** the film's button sliding up, tapped by a finger at tp */
-function tapButton(S, t, t0, tp, o = {}) {
+export function tapButton(S, t, t0, tp, o = {}) {
   const y = o.y ?? 935, x = o.x ?? 960, w = o.w ?? 620;
   ui.aiButton(S, t, { x, y, w, t0, t1: o.t1, press: [tp] });
   const k = kf(t, [[tp - 0.35, 1], [tp, 0, ease.in], [tp + 0.14, 0], [tp + 0.45, 1, ease.in]]);
@@ -95,7 +95,7 @@ function macro(S, t, R, { press = 0, finger = null, gl = 0.5, side = 0, k = 1 } 
     R.finger.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(0.75 + side, -0.28, 0.5).normalize());
   }
 }
-function burst(S, t, t0, p3, r = 420) {
+export function burst(S, t, t0, p3, r = 420) {
   const u = (t - t0) / 0.6; if (u <= 0 || u >= 1) return;
   const [x, y] = S.stage.project(p3);
   S.ov.add((c) => { c.save(); c.globalAlpha = 1 - u; c.strokeStyle = MINT; c.lineWidth = 16 * (1 - u) + 2;

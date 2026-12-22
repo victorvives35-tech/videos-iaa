@@ -13,6 +13,7 @@ window.loadProgram = async (modPath, wordsPath) => {
   if (wordsPath) words = (await (await fetch(wordsPath)).json()).words || [];
   const mod = await import(modPath);
   shots = mod.shots.slice().sort((a, b) => a.start - b.start);
+  window.META = mod.META || null;   // optional data of a programme for the node tools (cues.cjs writes it next to the cues)
   // a shot that declares no `end` runs until the next shot starts (the last one needs `end` or the module exports END)
   shots.forEach((s, i) => { if (s.end === undefined) s.end = i + 1 < shots.length ? shots[i + 1].start : (mod.END ?? s.start + 1); });
   const end = Math.max(...shots.map((s) => s.end));
