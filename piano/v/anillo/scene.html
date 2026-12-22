@@ -1,0 +1,753 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #153 ANILLO — format C («te quedes sin X y sin Y», final line at the END) in the Lo Que Pasa style (real giant machine + exact data).
+// «¿Sabías que si en tu boda se te cae el anillo por una alcantarilla, lo más recomendable es comprar otro, y no alquilar la excavadora
+// más grande del mundo, porque la Bagger 293 pesa 14.200 toneladas, levanta la plaza entera en diez minutos, encuentra el anillo...
+// Y también la tubería del agua. Así que lo más probable es que te quedes sin novia y sin plaza.»
+// HOOK: the ring already tumbling in slow motion in the foreground, the groom's horrified face behind. It bounces and drops through the
+// drain grille. The groom phones... the bucket wheel rises over the roofs, the full Bagger 293 dwarfs the church, it digs the whole square,
+// a bucket brings the ring up (✓) and rips the water main: a geyser soaks everybody and launches the cake onto the groom's head. The bride
+// leaves on the excavator's cab with the driver; the groom alone in the crater... and the ring slips out of his wet fingers again (loop).
+// World: 1 unit = 1 m. Square centred at the origin; church façade at z = -16 (faces +z); ceremony arch at z = -7.5; guests in rows towards +z;
+// the crater region x ∈ [-11, 11], z ∈ [-9, 8]; the excavator stands far behind the back-right houses at E and reaches in with its boom.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {dataCard, darkPill, darkStamp} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {pat} from '/lib/pat.js';
+import {ease, prog, spring, wob, camPath, cuts} from '/lib/flow.js';
+import {loadPerson, makeCrowd} from '/lib/people.js';
+import {streetLamp, tree, bench, chair, table, vase, cloud, plant} from '/lib/kit.js';
+const {Y, C, P, G, O} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#2f86d6'], [0.5, '#72bdec'], [0.86, '#cfe9f6'], [1, '#ffe9c8']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xcfe3f2, 140, 620); camera.far = 1600; camera.near = 0.03; camera.updateProjectionMatrix();
+sun.color.set(0xffe9c8); hemi.color.set(0xf3efff); hemi.groundColor.set(0x9a86a6);
+const SUN0 = 2.6, HEMI0 = 1.18;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12, dir = [-9, 20, 11]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const rbox = (w, h, d, r, mat, x, y, z, parent = scene, sh = true) => mesh(RB(w, h, d, r), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const texM = (t, rx, ry, extra = {}) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1, ...extra}); };
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _UP = v3(0, 1, 0), _P = v3(0, 0, 0), _E = new THREE.Euler();
+const eio = k => smooth(0, 1, k);
+const eo = k => 1 - Math.pow(1 - clamp(k), 3);
+const mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+const V = a => v3(a[0], a[1], a[2]);
+function inst(geo, mat, sh = true, parent = scene) { const L = []; return {L, add(p, rot = [0, 0, 0], s = [1, 1, 1]) { _E.set(rot[0], rot[1], rot[2], 'YXZ'); L.push(new THREE.Matrix4().compose(v3(...p), new THREE.Quaternion().setFromEuler(_E), v3(...s))); return L.length - 1; },
+  addM(m) { L.push(m.clone()); }, build() { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, L.length)); L.forEach((x, i) => m.setMatrixAt(i, x)); m.count = L.length; m.castShadow = sh; m.receiveShadow = true; parent.add(m); this.m = m; return m; }}; }
+const segM = (a, b, th) => { const d = v3(0, 0, 0).subVectors(b, a), L = d.length(); return new THREE.Matrix4().compose(a.clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(_UP, d.normalize()), v3(th, L, th)); };
+function segSet(m, a, b) { const d = v3(0, 0, 0).subVectors(b, a); const L = d.length(); m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, Math.max(L, 1e-3), 1); m.quaternion.setFromUnitVectors(_UP, d.normalize()); }
+
+// ============================================================ TIMING (every cut on a word onset) ============================================================
+// 0 ¿Sabías 1 que 2 si 3 en 4 tu 5 boda 6 se 7 te 8 cae 9 el 10 anillo 11 por 12 una 13 alcantarilla, 14 lo 15 más 16 recomendable 17 es 18 comprar 19 otro,
+// 20 y 21 no 22 alquilar 23 la 24 excavadora 25 más 26 grande 27 del 28 mundo, 29 porque 30 la 31 Bagger 32 doscientos 33 noventa 34 y 35 tres 36 pesa
+// 37 catorce 38 mil 39 doscientas 40 toneladas, 41 levanta 42 la 43 plaza 44 entera 45 en 46 diez 47 minutos, 48 encuentra 49 el 50 anillo... |
+// 51 Y 52 también 53 la 54 tubería 55 del 56 agua. | 57 Así 58 que 59 lo 60 más 61 probable 62 es 63 que 64 te 65 quedes 66 sin 67 novia 68 y 69 sin 70 plaza. | 71 Sígueme 72 para 73 más 74 datos 75 raros.
+const S2 = ws(10);          // "anillo por una alcantarilla": over the grille, the ring rolls in
+const S3 = ws(14);          // "lo más recomendable es comprar otro": the couple; the bride points at the jeweller's
+const S4 = ws(20);          // "y no alquilar la excavadora más grande del mundo": groom on the phone, the wheel rises over the roofs
+const S5 = ws(29);          // "porque la Bagger 293": the scale reveal (wide, slow crane)
+const S6 = ws(36);          // "pesa 14.200 toneladas": from the guests, the wheel comes down
+const S7 = ws(41);          // "levanta la plaza entera en diez minutos": the dig (timelapse)
+const S8 = ws(48);          // "encuentra el anillo...": riding with the bucket: the ring ✓
+const S9 = ws(51);          // "Y también la tubería del agua.": in the crater, the pipe, the geyser
+const S10 = ws(57);         // "Así que lo más probable es que te quedes": the cake lands, the bride turns to the driver
+const S11 = ws(66);         // "sin novia y sin plaza.": the cab rises with the bride + driver, crane up over the crater
+const S12 = ws(71);         // CTA: the groom alone... the ring slips again (loop)
+const END = we(75) + 0.75;
+const HIT = ws(8) + 0.06;            // the ring hits the cobbles ("cae")
+const DROP = ws(13) + 0.3;           // it drops through the grille ("alcan-TA-rilla")
+const RUMB = ws(24) - 0.05;          // "excavadora": the ground shakes, the wheel rises
+const DIG0 = S7, DIG1 = S8 - 0.04;
+const RUN0 = S7 - 0.45;              // the guests run (from the end of S6)
+const FOUND = ws(50);
+const CATCH = S9 + 0.42;
+const HOOK = ws(54);                 // a bucket hooks the pipe ("tubería")
+const BURST = ws(56);                // "agua": the main bursts
+const CAKE_LAND = ws(58) + 0.22;
+const TURN = ws(62);                 // the bride turns to the driver
+const RISE2 = S11 + 0.12;            // the boom lifts the cab
+const SLIP = ws(74) - 0.05;          // the ring slips out of his wet fingers again
+
+// ============================================================ MATERIALS / PALETTE ============================================================
+const PAL = {cob1: '#e9c79d', cob2: '#dfb88a', cobL: '#c9a074', walk: '#f4e3c4', grass: '#7cc96a', dirt: '#d8b083', stone: '#f3dcb0', stone2: '#e5c690'};
+const cobT = (n = 4) => pat.custom(256, 256, (g, w) => { g.fillStyle = PAL.cobL; g.fillRect(0, 0, w, w); const cols = ['#ecc9a0', '#e3bb8e', '#f0d2ab', '#dcb287', '#e8c399'];
+  const rows = n, rh = w / rows; for (let r = 0; r < rows; r++) { const k = 3, cw = w / k, off = r % 2 ? cw / 2 : 0;
+    for (let c = -1; c <= k; c++) { const x = c * cw + off + 4, y = r * rh + 4; g.fillStyle = cols[Math.floor(rnd(r * 13 + c * 7 + 3) * cols.length)]; crr(g, x, y, cw - 8, rh - 8, 16); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.14)'; crr(g, x + 7, y + 6, cw - 30, 9, 5); g.fill(); } } });
+// ============================================================ GROUND: square (with the crater region in tiles), outskirts ============================================================
+const CX = 11, CZ0 = -9, CZ1 = 8, DEP = 4.5;           // crater region and depth
+function plane(x0, x1, z0, z1, mat, y = 0) { const w = x1 - x0, d = z1 - z0; const m = mesh(new THREE.PlaneGeometry(w, d), mat, (x0 + x1) / 2, y, (z0 + z1) / 2, scene, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+function cobMat(x0, x1, z0, z1) { const t = cobT(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x1 - x0, z1 - z0); t.offset.set(x0, -z1); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1}); }
+const SQ = 24;                                          // square half size
+[[-SQ, SQ, -SQ, CZ0], [-SQ, SQ, CZ1, SQ], [-SQ, -CX, CZ0, CZ1], [CX, SQ, CZ0, CZ1]].forEach(([a, b, c, d]) => plane(a, b, c, d, cobMat(a, b, c, d)));
+{ const om = M('#d9b88f'); [[-700, 700, -700, -SQ], [-700, 700, SQ, 700], [-700, -SQ, -SQ, SQ], [SQ, 700, -SQ, SQ]].forEach(([a, b, c, d]) => plane(a, b, c, d, om, -0.02)); }   // outskirts (a frame around the square: the crater stays open)
+// tiles of the crater region: 1 m cobble tiles that the bucket wheel scoops up
+const TILE_M = new THREE.MeshStandardMaterial({map: (() => { const t = cobT(); t.needsUpdate = true; return t; })(), roughness: 1});
+const TILES = []; for (let x = -CX + 0.5; x < CX; x += 1) for (let z = CZ0 + 0.5; z < CZ1; z += 1) TILES.push({x, z});
+const tileMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.12, 1), [M(PAL.cobL), M(PAL.cobL), TILE_M, M(PAL.cobL), M(PAL.cobL), M(PAL.cobL)], TILES.length);
+tileMesh.receiveShadow = true; tileMesh.castShadow = false; tileMesh.frustumCulled = false; scene.add(tileMesh);
+// the crater: a bowl under the tiles, deepening while it is dug
+const craterF = (x, z) => { const u = Math.min(CX - Math.abs(x), z - CZ0, CZ1 - z); return u <= 0 ? 0 : smooth(0, 2.4, u); };
+const CRATER = (() => { const g = new THREE.PlaneGeometry(2 * CX, CZ1 - CZ0, 66, 51); g.rotateX(-Math.PI / 2); g.translate(0, 0, (CZ0 + CZ1) / 2); const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  const strata = [[0, '#6b4a33'], [0.12, '#8a5a3a'], [0.3, '#c27b45'], [0.5, '#d99a5e'], [0.62, '#b8703f'], [0.8, '#e0a96a'], [1, '#9a6a44']].map(([k, c]) => [k, new THREE.Color(c)]);
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), f = craterF(x, z) * (1 + 0.04 * Math.sin(x * 1.7) * Math.sin(z * 1.3)); pos.setY(i, -DEP * f);
+    let c = strata[strata.length - 1][1]; for (let j = 0; j < strata.length - 1; j++) if (f >= strata[j][0] && f < strata[j + 1][0]) { c = strata[j][1].clone().lerp(strata[j + 1][1], (f - strata[j][0]) / (strata[j + 1][0] - strata[j][0])); break; }
+    const n = 0.92 + 0.1 * rnd(i * 3.1); col[i * 3] = c.r * n; col[i * 3 + 1] = c.g * n; col[i * 3 + 2] = c.b * n; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1});
+  const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = false; scene.add(o); return o; })();
+// rocks and roots in the crater walls
+{ const R = inst(new THREE.DodecahedronGeometry(0.35, 0), M('#9c8a7a'), false, CRATER); for (let i = 0; i < 70; i++) { const x = (rnd(i) - 0.5) * 2 * CX * 0.95, z = lerp(CZ0, CZ1, rnd(i + 40)); const f = craterF(x, z); if (f < 0.15 || f > 0.92) continue;
+  R.add([x, -DEP * f + 0.05, z], [rnd(i + 3) * 3, rnd(i + 5) * 3, 0], [0.6 + rnd(i + 7), 0.5 + rnd(i + 8) * 0.5, 0.6 + rnd(i + 9)]); } R.build(); }
+const PUDDLE = plane(-CX + 2.6, CX - 2.6, CZ0 + 2.6, CZ1 - 2.6, new THREE.MeshStandardMaterial({color: '#5cc3ef', roughness: 0.35, transparent: true, opacity: 0.88}), -DEP); PUDDLE.visible = false;
+// sweep plan of the dig (3 passes of the wheel along x, a timelapse): removal time of any point of the square
+const BANDS = [7.2, 0, -7.2], ZS0 = CZ0 + 0.3, ZS1 = CZ1 - 0.3, NB = 3, BD = (DIG1 - DIG0) / NB;
+const bandOf = x => x > 3.6 ? 0 : x > -3.6 ? 1 : 2;           // pass 0 = right third (nearest the machine), 1 = middle, 2 = left
+const bandDir = b => b % 2 ? -1 : 1;                         // pass 0: back -> front, pass 1: front -> back, pass 2: back -> front
+function tileT(x, z) { if (Math.abs(x) > CX || z < CZ0 || z > CZ1) return 1e9; const b = bandOf(x), d = bandDir(b); const f = clamp(d > 0 ? (z - ZS0) / (ZS1 - ZS0) : (ZS1 - z) / (ZS1 - ZS0)); return DIG0 + (b + f) * BD; }
+const digK = t => prog(t, DIG0, DIG1 + 0.1, ease.inOutSine);
+const groundY = (x, z, t) => t < tileT(x, z) + 0.05 ? 0 : -DEP * craterF(x, z) * digK(t);
+
+// ============================================================ BUILDINGS AROUND THE SQUARE ============================================================
+const PXM = 40;
+function facadeTex(w, h, b) {
+  return canvasTex(Math.round(w * PXM), Math.round(h * PXM), (g, cw, ch) => { const Y0 = v => ch - v * PXM, X = u => u * PXM;
+    g.fillStyle = b.color; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = 'rgba(255,255,255,.07)'; for (let v = 4.5; v < h; v += 0.6) g.fillRect(0, Y0(v + 0.3), cw, 0.3 * PXM);
+    g.fillStyle = b.base; g.fillRect(0, Y0(4.2), cw, 4.2 * PXM); g.fillStyle = '#fff1dc'; g.fillRect(0, Y0(4.45), cw, 0.25 * PXM); g.fillRect(0, Y0(h - 0.05), cw, 0.4 * PXM);
+    const nb = Math.max(2, Math.round(w / 2.3)), bays = []; for (let i = 0; i < nb; i++) bays.push(w * (i + 0.5) / nb);
+    // ground floor: arches (soportal look) or shop windows + door
+    bays.forEach((u, i) => { if (b.shop && i === b.shopBay) return; g.fillStyle = '#fff1dc'; crr(g, X(u - 0.85), Y0(3.3), X(1.7), 3.3 * PXM, 0.85 * PXM); g.fill(); g.fillStyle = i % 2 ? '#2a2f4e' : b.door; crr(g, X(u - 0.7), Y0(3.15), X(1.4), 3.15 * PXM, 0.7 * PXM); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(X(u - 0.5), Y0(2.9), X(0.16), 2.5 * PXM); });
+    if (b.shop) { const u = bays[b.shopBay], sw = Math.min(3.6, w / nb + 1); g.fillStyle = b.shop[1]; g.fillRect(X(u - sw / 2 - 0.1), Y0(3.4), X(sw + 0.2), 3.4 * PXM);
+      g.fillStyle = '#2a2f4e'; g.fillRect(X(u - sw / 2 + 0.12), Y0(2.7), X(sw - 0.24), 2.55 * PXM); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(X(u - sw / 2 + 0.3), Y0(2.5), X(0.3), 2.1 * PXM);
+      g.fillStyle = '#ffd34d'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(X(u - sw / 2 + 0.7 + k * (sw - 1.2) / 3), Y0(1.25), 9, 0, 7); g.fill(); } }
+    // upper floors: balcony doors with shutters and rails
+    for (let f = 0; f < b.floors; f++) bays.forEach((u, i) => { const v0 = 4.9 + f * 3.0, dw = 0.95, dh = 1.95;
+      g.fillStyle = '#fff1dc'; g.fillRect(X(u - dw / 2 - 0.12), Y0(v0 + dh + 0.18), X(dw + 0.24), (dh + 0.2) * PXM);
+      g.fillStyle = '#2a2f4e'; g.fillRect(X(u - dw / 2), Y0(v0 + dh), X(dw), dh * PXM); g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(X(u - dw / 2 + 0.08), Y0(v0 + dh - 0.1), X(0.16), (dh - 0.3) * PXM);
+      [-1, 1].forEach(s => { g.fillStyle = b.shut; g.fillRect(X(u + s * (dw / 2 + 0.06) - (s < 0 ? 0.42 : 0)), Y0(v0 + dh), X(0.42), dh * PXM); g.fillStyle = 'rgba(0,0,0,.15)'; for (let k = 0.12; k < dh; k += 0.17) g.fillRect(X(u + s * (dw / 2 + 0.06) - (s < 0 ? 0.42 : 0)), Y0(v0 + k), X(0.42), 3); });
+      g.fillStyle = '#2b2540'; g.fillRect(X(u - 0.7), Y0(v0 + 0.95), X(1.4), 5); g.fillRect(X(u - 0.7), Y0(v0 + 0.02), X(1.4), 5); for (let k = 0; k <= 8; k++) g.fillRect(X(u - 0.7 + k * 0.175), Y0(v0 + 0.95), 3, 0.93 * PXM);
+      if (rnd(b.seed * 7 + f * 3 + i) < 0.5) { g.fillStyle = '#ff5d7a'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(X(u - 0.55 + k * 0.27), Y0(v0 + 1.05), 7, 0, 7); g.fill(); } g.fillStyle = '#3fa757'; g.fillRect(X(u - 0.65), Y0(v0 + 1.0), X(1.3), 5); } });
+  });
+}
+// building facing +z in its own frame, front face at local z = 0, body behind
+function bld(w, h, b, x, z, yaw) {
+  const g = grp(); g.position.set(x, 0, z); g.rotation.y = yaw;
+  const fm = new THREE.MeshStandardMaterial({map: facadeTex(w, h, b), roughness: 1}), sm = M(b.color);
+  const body = mesh(new THREE.BoxGeometry(w, h, 10), [sm, sm, M('#b5655a'), sm, fm, sm], 0, h / 2, -5, g, true); body.receiveShadow = true;
+  rbox(w + 0.5, 0.45, 1.0, 0.08, M('#fff1dc'), 0, h + 0.15, -0.3, g, true);                  // cornice
+  const roof = mesh(new THREE.CylinderGeometry(0.01, 6.2, w + 0.4, 4, 1), M(b.roof || '#c8644a'), 0, h + 1.2, -5, g, true); roof.rotation.z = Math.PI / 2; roof.rotation.x = Math.PI / 4; roof.scale.set(1, 1, 0.42);
+  // 3D balcony slabs for depth
+  const nb = Math.max(2, Math.round(w / 2.3)); for (let f = 0; f < b.floors; f++) for (let i = 0; i < nb; i++) { const u = -w / 2 + w * (i + 0.5) / nb; box(1.55, 0.12, 0.6, M('#fff1dc'), u, 4.9 + f * 3.0, 0.3, g, true); }
+  if (b.sign) { const [txt, col] = b.sign; const tx = canvasTex(512, 150, (c, cw, ch) => { c.fillStyle = col; crr(c, 0, 0, cw, ch, 30); c.fill(); c.lineWidth = 12; c.strokeStyle = '#fff4e0'; crr(c, 10, 10, cw - 20, ch - 20, 24); c.stroke();
+      c.fillStyle = '#fff4e0'; c.font = '800 92px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, cw / 2 + (b.ringIcon ? 40 : 0), ch / 2 + 6);
+      if (b.ringIcon) { c.strokeStyle = '#ffd34d'; c.lineWidth = 12; c.beginPath(); c.arc(78, 86, 30, 0, 7); c.stroke(); c.fillStyle = '#bff3ff'; c.beginPath(); c.moveTo(78, 22); c.lineTo(100, 44); c.lineTo(78, 62); c.lineTo(56, 44); c.closePath(); c.fill(); } });
+    const u = -w / 2 + w * (b.shopBay + 0.5) / nb; const s = mesh(new THREE.BoxGeometry(3.4, 1.0, 0.16), [M(col), M(col), M(col), M(col), new THREE.MeshStandardMaterial({map: tx, roughness: 1}), M(col)], u, 3.85, 0.25, g, true); }
+  return g;
+}
+const BCOL = [['#e2573f', '#b8463a', '#2f7a55'], ['#f2b134', '#c98a1f', '#263a7a'], ['#2f8a86', '#256f6c', '#d9603f'], ['#c4547e', '#a03f64', '#2f7a55'], ['#5a6fd0', '#4658b0', '#f2b134'], ['#e08a3a', '#c06f22', '#5a3a8a'], ['#7e4a88', '#633a6c', '#3fa757'], ['#3f9b6a', '#2f7a55', '#c4547e']];
+const mk = (i, extra = {}) => ({color: BCOL[i % 8][0], base: BCOL[i % 8][1], shut: BCOL[i % 8][2], door: '#5a3424', floors: 3, seed: i, ...extra});
+// left side (faces +x)
+[[-17.0, -9.5, 7.0, 14, mk(0, {floors: 3, shop: ['JOYERÍA', '#263a7a'], shopBay: 2, sign: ['JOYERÍA', '#263a7a'], ringIcon: true})], [-17.0, -1.5, 8.0, 13.5, mk(1)], [-17.0, 6.5, 8.0, 14.5, mk(2, {floors: 3})], [-17.0, 15, 9.0, 13, mk(3)]].forEach(([x, z, w, h, b]) => bld(w, h, b, x, z, Math.PI / 2));
+// right side (faces -x): LOW houses, so the machine can be seen beyond them
+[[17.5, -9.0, 8.0, 8.4, mk(4, {floors: 1})], [17.5, -1.0, 8.0, 8.4, mk(5, {floors: 1})], [17.5, 7.0, 8.0, 8.4, mk(6, {floors: 1})], [17.5, 15.5, 9.0, 8.4, mk(7, {floors: 1})]].forEach(([x, z, w, h, b]) => bld(w, h, b, x, z, -Math.PI / 2));
+// front (faces -z)
+[[-12, 21, 9, 14, mk(5)], [-3, 21, 9, 13, mk(6)], [6, 21, 9, 14.5, mk(0)], [15, 21, 9, 13, mk(2)]].forEach(([x, z, w, h, b]) => bld(w, h, b, x, z, Math.PI));
+// back left of the church + back right (low, beyond the side street)
+bld(8.5, 13, mk(7), -15.9, -16.5, 0); bld(9, 8.0, mk(3, {floors: 1}), 13.5, -20.5, 0); bld(10, 8.0, mk(1, {floors: 1}), 24, -21, 0);
+
+// ============================================================ THE CHURCH (backdrop of the ceremony) ============================================================
+{ const CH = grp(); CH.position.set(0, 0, -16);
+  const ft = canvasTex(16 * PXM, 15 * PXM, (g, cw, ch) => { const Y0 = v => ch - v * PXM, X = u => (u + 8) * PXM;
+    g.fillStyle = PAL.stone; g.fillRect(0, 0, cw, ch); g.fillStyle = 'rgba(160,110,60,.10)'; for (let v = 0.5; v < 15; v += 0.55) g.fillRect(0, Y0(v), cw, 3);
+    [-6.2, -2.6, 2.6, 6.2].forEach(u => { g.fillStyle = PAL.stone2; g.fillRect(X(u - 0.45), Y0(14.5), X(0.9) - X(0), 14.5 * PXM); });
+    g.fillStyle = '#e8c48a'; crr(g, X(-2.1), Y0(7.4), X(4.2) - X(0), 7.4 * PXM, 2.1 * PXM); g.fill(); g.fillStyle = '#6b3f26'; crr(g, X(-1.7), Y0(6.8), X(3.4) - X(0), 6.8 * PXM, 1.7 * PXM); g.fill();
+    g.fillStyle = '#8a5434'; g.fillRect(X(-0.05), Y0(5.2), 4, 5.2 * PXM); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(X(0.35), Y0(2.6), 7, 0, 7); g.fill(); g.beginPath(); g.arc(X(-0.35), Y0(2.6), 7, 0, 7); g.fill();
+    const rc = [X(0), Y0(10.6)]; g.fillStyle = '#e8c48a'; g.beginPath(); g.arc(rc[0], rc[1], 2.0 * PXM, 0, 7); g.fill(); g.fillStyle = '#3b6fd6'; g.beginPath(); g.arc(rc[0], rc[1], 1.65 * PXM, 0, 7); g.fill();
+    const cs = ['#ff5d7a', '#ffc928', '#2fb3a8', '#8e5bd6']; for (let k = 0; k < 12; k++) { g.fillStyle = cs[k % 4]; g.beginPath(); g.moveTo(rc[0], rc[1]); g.arc(rc[0], rc[1], 1.6 * PXM, k * Math.PI / 6, (k + 0.5) * Math.PI / 6); g.closePath(); g.fill(); }
+    g.fillStyle = '#fff1dc'; g.beginPath(); g.arc(rc[0], rc[1], 0.45 * PXM, 0, 7); g.fill();
+    [-4.4, 4.4].forEach(u => { g.fillStyle = '#e8c48a'; crr(g, X(u - 0.75), Y0(10.2), X(1.5) - X(0), 4.2 * PXM, 0.75 * PXM); g.fill(); g.fillStyle = '#2f6fb0'; crr(g, X(u - 0.55), Y0(10.0), X(1.1) - X(0), 3.9 * PXM, 0.55 * PXM); g.fill(); });
+    g.fillStyle = PAL.stone2; g.fillRect(0, Y0(13.4), cw, 0.35 * PXM); });
+  const fm = new THREE.MeshStandardMaterial({map: ft, roughness: 1}), sm = M(PAL.stone);
+  mesh(new THREE.BoxGeometry(16, 15, 1.2), [sm, sm, sm, sm, fm, sm], 0, 7.5, -0.6, CH, true);
+  const ped = mesh(new THREE.CylinderGeometry(0.01, 9.6, 1.2, 3, 1), M(PAL.stone2), 0, 15 + 2.0, -0.6, CH, true); ped.rotation.x = Math.PI / 2; ped.rotation.y = 0; ped.rotation.z = 0; ped.scale.set(1, 1, 0.42);
+  mesh(new THREE.BoxGeometry(15, 12, 22), M('#e9cf9f'), 0, 6, -12.2, CH, true);
+  const rf = mesh(new THREE.CylinderGeometry(0.01, 8.6, 22, 4, 1), M('#c8644a'), 0, 12 + 2.4, -12.2, CH, true); rf.rotation.x = Math.PI / 2; rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, 0.38);
+  // bell tower (left)
+  const tt = canvasTex(5 * PXM, 9 * PXM, (g, cw, ch) => { g.fillStyle = PAL.stone2; g.fillRect(0, 0, cw, ch); g.fillStyle = '#5a3a2a'; crr(g, cw * 0.25, ch * 0.18, cw * 0.5, ch * 0.5, cw * 0.25); g.fill();
+    g.fillStyle = '#ffc94d'; g.beginPath(); g.arc(cw / 2, ch * 0.5, cw * 0.14, Math.PI, 0); g.lineTo(cw * 0.64, ch * 0.6); g.lineTo(cw * 0.36, ch * 0.6); g.fill(); g.fillStyle = '#fff1dc'; g.fillRect(0, ch * 0.86, cw, 8); });
+  const tm = new THREE.MeshStandardMaterial({map: tt, roughness: 1});
+  mesh(new THREE.BoxGeometry(4.5, 18, 4.5), M(PAL.stone), -9.0, 9, -2.0, CH, true);
+  mesh(new THREE.BoxGeometry(4.6, 9, 4.6), [tm, tm, M(PAL.stone2), M(PAL.stone2), tm, tm], -9.0, 22.5, -2.0, CH, true);
+  rbox(5.3, 0.5, 5.3, 0.1, M('#fff1dc'), -9.0, 27.2, -2.0, CH, true);
+  const sp = mesh(new THREE.ConeGeometry(3.3, 7, 4), M('#c8644a'), -9.0, 31, -2.0, CH, true); sp.rotation.y = Math.PI / 4;
+  // steps
+  for (let i = 0; i < 3; i++) box(12 - i * 1.2, 0.18, 1.6 - i * 0.45, M(i % 2 ? '#f0d7a8' : '#e6c690'), 0, 0.09 + i * 0.18, 0.8 - i * 0.22, CH, true);
+}
+// ============================================================ SQUARE DRESSING (ceremony) ============================================================
+const PROPS = [];                                     // things in the crater region that get scooped up: {o, x, z, y0}
+const addProp = (o, x, z) => { PROPS.push({o, x, z, y0: o.position.y, r0: o.rotation.clone(), s: rnd(PROPS.length + 3)}); return o; };
+// aisle runner + petals
+const runner = addProp(plane(-0.7, 0.7, -6.8, 6.5, M('#e8455f'), 0.012), 0, -0.2);
+{ const pet = inst(new THREE.CircleGeometry(0.05, 6), M('#ffc1d0'), false); for (let i = 0; i < 90; i++) pet.add([(rnd(i) - 0.5) * 1.6, 0.02, lerp(-6.6, 6.3, rnd(i + 9))], [-Math.PI / 2, rnd(i + 2) * 6, 0]); addProp(pet.build(), 0, 0); }
+// flower arch
+const ARCH = grp(); ARCH.position.set(0, 0, -7.6); addProp(ARCH, 0, -7.6);
+{ const am = M('#fff4e6'); [-1.65, 1.65].forEach(x => cyl(0.07, 0.08, 2.4, am, x, 1.2, 0, ARCH)); const tor = mesh(new THREE.TorusGeometry(1.65, 0.07, 10, 40, Math.PI), am, 0, 2.4, 0, ARCH, true);
+  const fl = inst(new THREE.IcosahedronGeometry(0.13, 1), M('#ff8fa8'), true, ARCH), fl2 = inst(new THREE.IcosahedronGeometry(0.12, 1), M('#fff4e6'), true, ARCH), lf = inst(new THREE.IcosahedronGeometry(0.11, 0), M('#3fa757'), false, ARCH), fl3 = inst(new THREE.IcosahedronGeometry(0.11, 1), M('#ffc94d'), true, ARCH);
+  for (let i = 0; i < 60; i++) { const a = Math.PI * i / 59, p = [Math.cos(a) * 1.65, 2.4 + Math.sin(a) * 1.65, 0]; const j = [(rnd(i) - 0.5) * 0.16, (rnd(i + 1) - 0.5) * 0.16, (rnd(i + 2) - 0.5) * 0.2];
+    (i % 3 === 0 ? fl2 : i % 3 === 1 ? fl : fl3).add([p[0] + j[0], p[1] + j[1], p[2] + j[2]]); lf.add([p[0] - j[1], p[1] + j[0], p[2] - 0.08], [rnd(i) * 3, 0, 0], [1.3, 0.6, 1.3]); }
+  [-1.65, 1.65].forEach((x, s) => { for (let k = 0; k < 9; k++) { const y = 0.3 + k * 0.24; (k % 2 ? fl : fl2).add([x + (rnd(k + s * 9) - 0.5) * 0.14, y, (rnd(k + 3) - 0.5) * 0.14]); lf.add([x, y + 0.1, -0.06], [0, rnd(k) * 3, 0], [1.2, 0.6, 1.2]); } });
+  fl.build(); fl2.build(); lf.build(); fl3.build(); }
+// the drain grille (just behind the groom)
+const GRILLE = v3(1.5, 0, -6.5);
+const grilleG = grp(); grilleG.position.copy(GRILLE); addProp(grilleG, GRILLE.x, GRILLE.z);
+{ const fm = M('#d6c2a0'); box(1, 0.13, 0.27, fm, 0, -0.05, -0.365, grilleG, false); box(1, 0.13, 0.27, fm, 0, -0.05, 0.365, grilleG, false); box(0.19, 0.13, 0.46, fm, -0.405, -0.05, 0, grilleG, false); box(0.19, 0.13, 0.46, fm, 0.405, -0.05, 0, grilleG, false);
+  const pit = mesh(new THREE.BoxGeometry(0.62, 0.7, 0.46), new THREE.MeshBasicMaterial({color: '#0c0a14', side: THREE.BackSide}), 0, -0.35, 0, grilleG, false);
+  const gm = M('#3a3446'); box(0.66, 0.05, 0.05, gm, 0, 0.0, -0.225, grilleG, false); box(0.66, 0.05, 0.05, gm, 0, 0.0, 0.225, grilleG, false); for (let k = 0; k < 7; k++) box(0.045, 0.05, 0.46, gm, -0.27 + k * 0.09, 0.0, 0, grilleG, false);
+  const wt = mesh(new THREE.PlaneGeometry(0.6, 0.44), new THREE.MeshStandardMaterial({color: '#2e4f6a', roughness: 0.3}), 0, -0.55, 0, grilleG, false); wt.rotation.x = -Math.PI / 2; }
+const tileHide = TILES.findIndex(q => Math.abs(q.x - GRILLE.x) < 0.01 && Math.abs(q.z - GRILLE.z) < 0.01);  // the tile under the grille
+// chairs with bows (rows), flower stands
+const ROWS = [-3.3, -1.75, -0.2, 1.35], COLS = [-4.7, -3.3, -1.9, 1.9, 3.3, 4.7];
+const SEATS = []; ROWS.forEach((z, r) => COLS.forEach((x, c) => SEATS.push({x: x + (r % 2 ? 0.15 : -0.1), z, r, c})));
+SEATS.forEach((s, i) => { const ch = chair({color: '#fff4e6', seat: '#fff9f0'}); ch.position.set(s.x, 0, s.z + 0.62); ch.rotation.y = Math.PI; scene.add(ch); addProp(ch, s.x, s.z + 0.62);
+  const bow = sph(0.09, M(i % 2 ? '#ff8fa8' : '#ffc94d'), 0, 0.98, 0.21, ch, false, 10); bow.scale.set(1.8, 1, 0.6); });
+[[-6, -4.3], [6, -4.3], [-6, 1.4], [6, 1.4], [-1.25, -6.2], [-2.4, -7.8], [2.4, -7.8]].forEach(([x, z], i) => { const g = grp(); g.position.set(x, 0, z); cyl(0.16, 0.22, 1.0, M('#fff4e6'), 0, 0.5, 0, g); const v = vase({h: 0.36, color: i % 2 ? '#2fb3a8' : '#ff8fa8'}); v.position.y = 1.0; v.scale.setScalar(1.7); g.add(v); addProp(g, x, z); });
+// cake table (on the right rim: it survives the dig... until the geyser)
+const CAKE_T = v3(-6.2, 0, -11.0);
+{ const tb = table({w: 1.6, d: 0.9, h: 0.78, top: '#fff4e6', cloth: pat.stripes('#fff4e6', '#ffd6e0', {n: 6}), clothTile: 0.4}); tb.position.copy(CAKE_T); scene.add(tb);
+  for (let i = 0; i < 6; i++) { const gl = cyl(0.035, 0.03, 0.16, M('#bfe9ff', {g: 1, r: 0.2}), CAKE_T.x - 0.6 + i * 0.12, 0.87, CAKE_T.z + (i % 2 ? 0.25 : -0.25), scene, false); } }
+const CAKE = grp(); CAKE.position.set(CAKE_T.x + 0.2, 0.79, CAKE_T.z);
+{ const w = M('#fff9f0'), pk = M('#ff8fa8'); [[0.36, 0.26, 0], [0.27, 0.22, 0.26], [0.18, 0.2, 0.48]].forEach(([r, h, y], i) => { cyl(r, r, h, w, 0, y + h / 2, 0, CAKE, true, 28); const dr = mesh(new THREE.TorusGeometry(r, 0.03, 6, 28), pk, 0, y + h - 0.01, 0, CAKE, false); dr.rotation.x = Math.PI / 2;
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; sph(0.035, M(k % 2 ? '#e8455f' : '#ff8fa8'), Math.cos(a) * r, y + h - 0.03, Math.sin(a) * r, CAKE, false, 8); } });
+  sph(0.07, M('#e8455f'), 0, 0.75, 0, CAKE, false, 12); sph(0.05, M('#3fa757'), 0.05, 0.8, 0, CAKE, false, 8); }
+const CAKE_HOME = CAKE.position.clone();
+// fountain (left rim), lamp posts, trees, benches, bunting, clouds
+{ const F = grp(); F.position.set(-14.6, 0, 1.5); const st = M('#f0d7a8'); cyl(2.3, 2.4, 0.6, st, 0, 0.3, 0, F, true, 32); const wtr = cyl(2.05, 2.05, 0.05, M('#6fd0f5', {g: 1, r: 0.3}), 0, 0.56, 0, F, false, 32);
+  cyl(0.28, 0.36, 1.6, st, 0, 1.1, 0, F, true, 16); cyl(0.9, 0.5, 0.25, st, 0, 1.95, 0, F, true, 24); cyl(0.12, 0.16, 0.7, st, 0, 2.3, 0, F, true, 12); sph(0.22, M('#ffd34d'), 0, 2.75, 0, F, true, 14);
+  const jm = new THREE.MeshStandardMaterial({color: '#bff0ff', transparent: true, opacity: 0.7, roughness: 0.3}); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const j = mesh(new THREE.TorusGeometry(0.45, 0.04, 6, 16, Math.PI * 0.8), jm, Math.cos(a) * 0.95, 1.95, Math.sin(a) * 0.95, F, false); j.rotation.y = -a; } }
+[[-11.8, -10.3], [11.8, -10.3], [-11.8, 9.6], [11.8, 9.6], [-11.8, -0.4], [11.8, 1.6]].forEach(([x, z], i) => { const l = streetLamp({h: 4.4, color: '#2b2540'}); l.position.set(x, 0, z); l.rotation.y = x < 0 ? 0 : Math.PI; scene.add(l); });
+[[-13.6, -6.5], [-13.6, 7.5], [13.8, 5.5], [13.8, 12.5], [-13.6, 13]].forEach(([x, z], i) => { const t = tree({h: 5.2 + rnd(i) * 1.2}); t.position.set(x, 0, z); scene.add(t); const pl = cyl(0.8, 0.9, 0.5, M('#f0d7a8'), x, 0.25, z, scene, true, 20); });
+[[-13.4, 4.4, Math.PI / 2], [13.9, 9.2, -Math.PI / 2]].forEach(([x, z, r]) => { const b = bench({w: 1.6, color: '#2fb3a8'}); b.position.set(x, 0, z); b.rotation.y = r; scene.add(b); });
+const BUNT = [];
+{ const flagG = (() => { const s = new THREE.Shape(); s.moveTo(-0.17, 0); s.lineTo(0.17, 0); s.lineTo(0, -0.4); s.closePath(); return new THREE.ShapeGeometry(s); })();
+  const cols = ['#ff5d7a', '#ffc928', '#2fb3a8', '#fff4e6', '#8e5bd6'];
+  [[[-11.2, 4.5, -10.3], [11.2, 4.5, -10.3]], [[-11.2, 4.5, 9.6], [11.2, 4.5, 9.6]], [[-11.2, 4.5, -10.3], [-11.2, 4.5, 9.6]], [[11.2, 4.5, -10.3], [11.2, 4.5, 9.6]], [[-6, 7.5, -16.2], [-11.2, 4.5, 9.6]], [[6, 7.5, -16.2], [11.2, 4.5, 9.6]]].forEach(([a, b], k) => {
+    const g = grp(); const n = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.55), sag = 1.0; const FL = cols.map(c => inst(flagG, new THREE.MeshStandardMaterial({color: c, roughness: 1, side: THREE.DoubleSide}), false, g));
+    const ST = inst(new THREE.CylinderGeometry(0.012, 0.012, 1, 4), M('#3a3446'), false, g); let prev = null;
+    for (let i = 0; i <= n; i++) { const u = i / n, p = v3(lerp(a[0], b[0], u), lerp(a[1], b[1], u) - sag * 4 * u * (1 - u), lerp(a[2], b[2], u));
+      if (prev) ST.addM(segM(prev, p, 1)); if (i > 0 && i < n) { const yaw = Math.atan2(b[2] - a[2], b[0] - a[0]); FL[(i + k) % 5].add(p.toArray(), [0.08 * Math.sin(i + k), -yaw, 0]); } prev = p; }
+    FL.forEach(f => f.build()); ST.build(); BUNT.push({g, mid: [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2], cross: k < 2 || k >= 4}); }); }
+[[-40, 70, -160, 7], [55, 62, -210, 9], [-110, 85, -230, 8], [120, 95, -170, 10], [10, 110, -300, 12]].forEach(([x, y, z, s]) => { const c = cloud({s}); c.position.set(x, y, z); scene.add(c); });
+// dirt mounds / spoil heaps around the machine (mine side)
+[[45, -95, 18], [95, -60, 14], [30, -130, 24], [110, -110, 20]].forEach(([x, z, r], i) => { const m = sph(r, M(i % 2 ? '#d1a06e' : '#c48d5c'), x, -r * 0.55, z, scene, true, 20); m.scale.y = 0.6; });
+
+// ============================================================ THE BAGGER 293 (hand-built toon bucket-wheel excavator, 96 m tall) ============================================================
+const EXC = {w2: M('#dfe3ea'), y: M('#f6b42b'), y2: M('#e0961a'), w: M('#f4efe6'), d: M('#2b2b3a'), n: M('#25336b'), r: M('#e2483d'), gr: M('#6c7385'), bk: M('#e4572e'), dirt: M('#9a6a44'), teeth: M('#c9ccd6'), glass: M('#8fd3ff', {g: 1, r: 0.25})};
+const E = v3(96, 0, -14);                                    // crawler centre (east, behind the low right-hand houses)
+const EX = grp(); EX.position.copy(E);
+const YAW0 = Math.atan2(-E.x, -E.z);                       // the crawlers face the square
+EX.rotation.y = YAW0;
+// lattice truss along +z (0..L), chords at the 4 corners, braces on the 4 faces; returns group
+function truss(parent, L, w, h, n, mat, th = 0.5, chord = 0.9) {
+  const g = grp(parent); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => box(chord, chord, L, mat, sx * w / 2, sy * h / 2, L / 2, g, true));
+  const B = inst(new THREE.BoxGeometry(1, 1, 1), mat, true, g);
+  for (let i = 0; i < n; i++) { const z0 = L * i / n, z1 = L * (i + 1) / n;
+    [[-1, -1, 1, -1], [-1, 1, 1, 1], [-1, -1, -1, 1], [1, -1, 1, 1]].forEach(([ax, ay, bx2, by], f) => { const a = v3(ax * w / 2, ay * h / 2, i % 2 ? z0 : z1), b = v3(bx2 * w / 2, by * h / 2, i % 2 ? z1 : z0);
+      B.addM(segM(a, b, th)); B.addM(segM(v3(ax * w / 2, ay * h / 2, z1), v3(bx2 * w / 2, by * h / 2, z1), th)); }); }
+  B.build(); return g;
+}
+// crawlers (3 groups) + chassis
+const treadT = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#2b2b3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a4a5e'; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 12); });
+[[0, 20, 0], [-17, -14, 0.0], [17, -14, 0.0]].forEach(([x, z]) => { const c = grp(EX); c.position.set(x, 0, z);
+  const tr = mesh(RB(9, 5, 20, 1.8), texM(treadT.clone(), 1, 6), 0, 2.5, 0, c, true); [-1, 1].forEach(s => { for (let k = 0; k < 5; k++) { const wh = cyl(1.3, 1.3, 0.5, EXC.y2, s * 4.6, 2.3, -7.6 + k * 3.8, c, false, 16); wh.rotation.z = Math.PI / 2; } });
+  rbox(7, 2.2, 15, 0.4, EXC.y, 0, 6.1, 0, c, true); cyl(1.6, 2.2, 4, EXC.y2, 0, 8.6, 0, c, true, 12); });
+cyl(20, 21, 3.4, EXC.y, 0, 10.2, 0, EX, true, 36); cyl(15, 15, 2.2, EXC.d, 0, 12.5, 0, EX, true, 36);
+// upper (slews)
+const UP = grp(EX); UP.position.y = 13.6;
+rbox(26, 8, 40, 0.8, EXC.y, 0, 4, -2, UP, true);
+rbox(20, 10, 22, 0.8, EXC.w, 0, 13, -9, UP, true);
+{ const wt = canvasTex(1024, 128, (g, w, h) => { g.fillStyle = '#f4efe6'; g.fillRect(0, 0, w, h); g.fillStyle = '#25336b'; for (let i = 0; i < 14; i++) crr(g, 20 + i * 72, 34, 54, 60, 8), g.fill(); });
+  [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(21, 2.6), new THREE.MeshStandardMaterial({map: wt, roughness: 1}), s * 10.05, 14.5, -9, UP, false); p.rotation.y = s * Math.PI / 2; }); }
+// painted name + mass on both sides of the deck (the machine carries its figure, as in the reference channel)
+const nameT = canvasTex(1600, 360, (g, w, h) => { g.fillStyle = '#25336b'; crr(g, 0, 0, w, h, 40); g.fill(); g.lineWidth = 18; g.strokeStyle = '#ffffff'; crr(g, 14, 14, w - 28, h - 28, 30); g.stroke();
+  g.fillStyle = '#ffffff'; g.font = '800 190px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BAGGER 293', w / 2, h * 0.4); g.fillStyle = '#ffd21a'; g.font = '800 96px B'; g.fillText('14.200 t', w / 2, h * 0.8); });
+[-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(30, 6.75), new THREE.MeshStandardMaterial({map: nameT, roughness: 1}), s * 13.08, 4.2, -2, UP, false); p.rotation.y = s * Math.PI / 2; });
+// front A-frame mast (to 96 m total) and rear pylon, as lattice legs
+function leg(parent, a, b, w, mat, n) { const g = grp(parent); g.position.copy(a); g.lookAt(parent.localToWorld(b.clone())); const L = a.distanceTo(b); truss(g, L, w, w, n, mat, 0.35, 0.6); return g; }
+UP.updateMatrixWorld(true);
+const MAST_TOP = v3(0, 96 - 13.6, -4);
+[-1, 1].forEach(s => { leg(UP, v3(s * 9, 8, 6), MAST_TOP.clone().add(v3(s * 1.2, 0, 0)), 2.2, EXC.w2, 12); leg(UP, v3(s * 8, 8, -18), MAST_TOP.clone().add(v3(s * 1.2, 0, -1.5)), 1.8, EXC.w2, 12); });
+rbox(5, 2.4, 5, 0.4, EXC.r, 0, MAST_TOP.y + 1.0, MAST_TOP.z, UP, true);
+const PY2 = v3(0, 52, -34); [-1, 1].forEach(s => leg(UP, v3(s * 7, 8, -20), PY2.clone().add(v3(s, 0, 0)), 1.8, EXC.w2, 8));
+// counterweight boom (back) + weight
+{ const a = v3(0, 30, -20), b = v3(0, 40, -66); const g = grp(UP); g.position.copy(a); g.lookAt(UP.localToWorld(b.clone())); truss(g, a.distanceTo(b), 6, 5, 9, EXC.y, 0.4, 0.8);
+  rbox(15, 11, 12, 1, EXC.n, 0, 35, -70, UP, true); rbox(15.2, 1.6, 12.2, 0.3, EXC.r, 0, 39.5, -70, UP, false); }
+// discharge boom (back, long, low)
+{ const a = v3(0, 14, -22), b = v3(0, 26, -118); const g = grp(UP); g.position.copy(a); g.lookAt(UP.localToWorld(b.clone())); truss(g, a.distanceTo(b), 5, 4, 16, EXC.w, 0.35, 0.7); box(3, 0.5, a.distanceTo(b), EXC.d, 0, 2.3, a.distanceTo(b) / 2, g, false); }
+// static cables (to the counterweight end)
+const CABLE_M = M('#3a3446');
+function cable(parent, a, b, r = 0.18) { const c = mesh(new THREE.CylinderGeometry(r, r, 1, 6), CABLE_M, 0, 0, 0, parent, false); segSet(c, a, b); return c; }
+[-1, 1].forEach(s => { cable(UP, MAST_TOP.clone().add(v3(s * 1.2, 0, 0)), v3(s * 6, 40, -66)); cable(UP, PY2.clone().add(v3(s, 0, 0)), v3(s * 6, 41, -64)); });
+// WHEEL BOOM (pivot at the front of the upper; points along +z; pitch > 0 = down)
+const PIV = v3(0, 30, 18);
+const BOOM = grp(UP); BOOM.position.copy(PIV);
+const L0 = 80, BW = 7, BH = 6;
+const BTR = grp(BOOM); truss(BTR, L0, BW, BH, 14, EXC.y, 0.45, 0.85); box(3.2, 0.5, L0, EXC.d, 0, BH / 2 + 0.3, L0 / 2, BTR, false);   // conveyor on top
+const WOFF = 5.6;                                             // the wheel sits beside the boom end (boom-local +x = towards the camera side)
+const WH = grp(BOOM);                                        // the bucket wheel (spins about boom-local x)
+const R = 10.8, NBK = 18, RB_ = R - 1.3;
+{ const rimM = EXC.y2; [-1.35, 1.35].forEach(x => { const t = mesh(new THREE.TorusGeometry(RB_ - 0.6, 0.42, 8, 48), rimM, x, 0, 0, WH, true); t.rotation.y = Math.PI / 2;
+    const t2 = mesh(new THREE.TorusGeometry(3.2, 0.35, 8, 24), rimM, x, 0, 0, WH, false); t2.rotation.y = Math.PI / 2; });
+  for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; [-1.35, 1.35].forEach(x => { const s = mesh(new THREE.BoxGeometry(0.5, RB_ - 3.6, 0.6), rimM, x, 0, 0, WH, true); s.position.set(x, Math.cos(a) * (RB_ / 2 + 1.0), Math.sin(a) * (RB_ / 2 + 1.0)); s.rotation.x = -a; }); }
+  const hub = cyl(1.8, 1.8, 4.2, EXC.d, 0, 0, 0, WH, true, 20); hub.rotation.z = Math.PI / 2; const hc = cyl(1.0, 1.0, 4.6, EXC.r, 0, 0, 0, WH, false, 16); hc.rotation.z = Math.PI / 2; }
+// buckets: open scoop with teeth, instanced; dirt in them after the dig starts
+const BKT = [];
+const bucketGeo = (() => { const g = RB(3.1, 2.3, 2.6, 0.5); g.translate(0, 0, 0); return g; })();
+const BK = inst(bucketGeo, EXC.bk, true, WH), BKIN = inst(new THREE.BoxGeometry(2.5, 0.1, 1.9), EXC.d, false, WH), TEETH = inst(new THREE.ConeGeometry(0.2, 0.75, 6), EXC.teeth, false, WH), DIRT = inst(new THREE.SphereGeometry(1, 12, 8), EXC.dirt, false, WH);
+for (let i = 0; i < NBK; i++) { const th = i / NBK * Math.PI * 2; const o = new THREE.Object3D(); o.position.set(0, Math.cos(th) * (R - 1.15), Math.sin(th) * (R - 1.15)); o.rotation.x = -th; WH.add(o); o.updateMatrix(); BKT.push({o, th});
+  BK.addM(o.matrix); const inner = o.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(0, 1.16, 0.1)); BKIN.addM(inner);
+  for (let k = 0; k < 5; k++) TEETH.addM(o.matrix.clone().multiply(new THREE.Matrix4().compose(v3(-1.2 + k * 0.6, 1.1, 1.35), new THREE.Quaternion().setFromEuler(new THREE.Euler(1.15, 0, 0)), v3(1, 1, 1))));
+  DIRT.addM(o.matrix.clone().multiply(new THREE.Matrix4().compose(v3(0, 1.15, 0.05), new THREE.Quaternion(), v3(1.25, 0.45, 0.95)))); }
+BK.build(); BKIN.build(); TEETH.build(); const DIRTM = DIRT.build(); DIRTM.visible = false;
+// cab hanging under the boom near the wheel, on the right of the boom: kept level; its balcony floor is `CABH` below the hanger
+const COFF = -11.0, CABH = 6.4;
+const CABG = grp(BOOM); const CAB = grp(CABG); const CARM = box(1, 0.9, 0.9, EXC.y2, 0, 0, 0, BOOM, true);
+{ box(0.5, CABH - 2.8, 0.5, EXC.d, 0, -(CABH - 2.8) / 2, 0, CAB, true);
+  rbox(3.6, 2.9, 3.8, 0.35, EXC.w, -0.4, -CABH + 1.45, 0, CAB, true); box(3.66, 1.2, 3.2, EXC.glass, -0.4, -CABH + 1.85, 0.05, CAB, false); rbox(3.8, 0.35, 4.0, 0.12, EXC.r, -0.4, -CABH + 3.0, 0, CAB, false);
+  box(3.0, 0.2, 4.4, EXC.gr, 2.9, -CABH - 0.1, 0, CAB, true);                                  // balcony floor (outer side, +x)
+  const rm = EXC.y; box(0.08, 0.08, 4.4, rm, 4.35, -CABH + 1.0, 0, CAB, false); [-2.15, 2.15].forEach(z => box(3.0, 0.08, 0.08, rm, 2.9, -CABH + 1.0, z, CAB, false));
+  for (let k = 0; k < 7; k++) box(0.06, 1.0, 0.06, rm, 4.35, -CABH + 0.5, -2.1 + k * 0.7, CAB, false); }
+const CAB_SPOT = (side) => v3(3.0, -CABH, side * 0.75);            // where the driver (side -1) and the bride (side 1) stand, cab-local
+// moving cables: mast top -> boom points
+const MC = [[-1, 0.62], [1, 0.62], [-1, 0.96], [1, 0.96]].map(([s, f]) => ({s, f, m: cable(UP, v3(0, 0, 0), v3(0, 1, 0), 0.2)}));
+// ---- control: given the wheel centre W (world), slew + luff + reach
+const W0 = new THREE.Vector3();
+function exPose(Wt, spin) {
+  // slew so that the boom end (W minus the side offset) is on the line from the turntable
+  let psi = Math.atan2(Wt.x - E.x, Wt.z - E.z);
+  for (let k = 0; k < 3; k++) { const side = v3(Math.cos(psi), 0, -Math.sin(psi)).multiplyScalar(WOFF); const Bt = Wt.clone().sub(side); psi = Math.atan2(Bt.x - E.x, Bt.z - E.z); }
+  UP.rotation.y = psi - YAW0; EX.updateMatrixWorld(true);
+  const side = v3(Math.cos(psi), 0, -Math.sin(psi)).multiplyScalar(WOFF), Bt = Wt.clone().sub(side), Pw = UP.localToWorld(PIV.clone());
+  const d = Bt.clone().sub(Pw), hz = Math.hypot(d.x, d.z), pitch = Math.atan2(-d.y, hz), len = d.length();
+  BOOM.rotation.x = pitch; BTR.scale.z = len / L0; WH.position.set(WOFF, 0, len); WH.rotation.x = spin;
+  CABG.position.set(COFF, 0, len - 3.2); CABG.rotation.x = -pitch; CARM.position.set(COFF / 2, 0, len - 3.2); CARM.scale.x = Math.abs(COFF);
+  EX.updateMatrixWorld(true);
+  MC.forEach(c => { const a = MAST_TOP.clone().add(v3(c.s * 1.2, 0, 0)), b = UP.worldToLocal(BOOM.localToWorld(v3(c.s * BW / 2, BH / 2, len * c.f))); segSet(c.m, a, b); });
+  return {psi, pitch, len};
+}
+// wheel spin: integrated angular speed (pure lookup afterwards). Buckets rise on the front face (spin decreasing).
+const omega = t => 0.55 + 3.2 * prog(t, DIG0 - 0.3, DIG0) * (1 - prog(t, DIG1 - 0.1, DIG1 + 0.1)) - 0.4 * (t > S8 && t < S9 ? 1 : 0);
+const SDT = 1 / 240, SPIN = []; { let s = 0; for (let i = 0; i * SDT <= 30; i++) { SPIN.push(s); s -= omega(i * SDT) * SDT; } }
+const spinAt = t => { const x = clamp(t, 0, 29.9) / SDT, i = Math.floor(x); return lerp(SPIN[i], SPIN[i + 1], x - i); };
+// the ring's bucket: the one that is low on the front face (rising) when S8 starts
+const KR = (() => { let best = 0, bd = 9; BKT.forEach((b, i) => { let a = b.th + spinAt(S8 + 0.75); a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); const d = Math.abs(a - 2.05); if (d < bd) { bd = d; best = i; } }); return best; })();
+// ---- the wheel's path (world): rise behind the roofs, hover, come down, dig in 3 passes, the ring, the pipe, the cab next to the bride, lift away
+const PIPE_X = -3.5, PIPE_Y = -3.45, PIPE_Z = -7.4;           // the water main runs along x in the back wall of the crater (chunk centred at PIPE_X)
+function digW(t) { const u = clamp((t - DIG0) / BD, 0, NB - 1e-4), b = Math.floor(u), f = u - b, d = bandDir(b);
+  const z = d > 0 ? lerp(ZS0, ZS1, f) : lerp(ZS1, ZS0, f); let x = BANDS[b]; if (b > 0 && f < 0.1) x = lerp(BANDS[b - 1], BANDS[b], eio(f / 0.1));
+  return v3(x, R - DEP * digK(t) + 0.25, z); }
+const WR0 = v3(17, -6, -23), WR1 = v3(15, 20, -21), WR1b = v3(12, 31, -17), WR2 = v3(8, 36, -12), WR3 = v3(8, 25, -8);
+const W8 = v3(-1.5, R - DEP + 0.5, 0.8);
+// W9: the wheel plane passes through the pipe chunk; bottom just above the crater floor
+const W9 = v3(PIPE_X + 0.4, PIPE_Y + 0.25 + R, PIPE_Z);
+let W10 = v3(5.0, R - DEP + 1.2, 2.2);
+function wheelTarget(t) {
+  if (t < S6 + 0.2) { const p = prog(t, RUMB, S6 + 0.2), k = 1 - (1 - p) * (1 - p); const c = new THREE.CatmullRomCurve3([WR0, WR1, WR1b, WR2]); return c.getPoint(k); }
+  if (t < DIG0) { const k = prog(t, S6 + 0.2, DIG0, ease.inOutSine); const c = new THREE.CatmullRomCurve3([WR2, WR3, digW(DIG0)]); return c.getPoint(k); }
+  if (t < S8) return digW(t);
+  if (t < S9) return W8;
+  if (t < S10) return W9;
+  if (t < S11) return W10;
+  const k = prog(t, RISE2, END + 0.6, ease.inOutSine); return W10.clone().add(v3(-2 * k, 24 * k, -4 * k));
+}
+const exAt = t => { const on = t >= RUMB - 0.3; EX.visible = on; if (!on) return null; W0.copy(wheelTarget(t)); return exPose(W0, spinAt(t)); };
+// solve W10 so that the cab balcony floor sits on the front rim at CAB_TGT (next to where the bride stands)
+const CAB_TGT = v3(8.4, 0.3, -10.4);
+const cabFloor = (out = v3(0, 0, 0)) => CAB.localToWorld(out.copy(v3(2.9, -CABH, 0)));
+for (let k = 0; k < 8; k++) { exPose(W10, 0); const f = cabFloor(); W10.add(CAB_TGT.clone().sub(f).multiplyScalar(0.9)); }
+// the excavator's flank height marker (S5): EX-local points (crawler frame)
+const H96A = v3(26, 0, -4), H96B = v3(26, 96, -4);
+
+// ============================================================ PIPE (water main), GEYSER, RAIN ============================================================
+const PIPE_M = M('#3b8fd6'), PIPE_M2 = M('#2a6fb0');
+const PIPE_A = cyl(0.55, 0.55, 1, PIPE_M, 0, 0, 0, scene, true, 18), PIPE_B = cyl(0.55, 0.55, 1, PIPE_M, 0, 0, 0, scene, true, 18);
+segSet(PIPE_A, v3(-CX - 3, PIPE_Y, PIPE_Z), v3(PIPE_X - 1.1, PIPE_Y, PIPE_Z)); segSet(PIPE_B, v3(PIPE_X + 1.1, PIPE_Y, PIPE_Z), v3(CX + 3, PIPE_Y, PIPE_Z));
+PIPE_A.scale.x = PIPE_A.scale.z = 1; [PIPE_A, PIPE_B].forEach(p => p.visible = false);
+const FLANGES = [PIPE_X - 1.1, PIPE_X + 1.1, PIPE_X - 6, PIPE_X + 6].map(x => { const f = cyl(0.68, 0.68, 0.22, PIPE_M2, x, PIPE_Y, PIPE_Z, scene, false, 18); f.rotation.z = Math.PI / 2; f.visible = false; return f; });
+const CHUNK = grp(); { const c = cyl(0.55, 0.55, 2.2, PIPE_M, 0, 0, 0, CHUNK, true, 18); c.rotation.z = Math.PI / 2; [-1.1, 1.1].forEach(x => { const f = cyl(0.68, 0.68, 0.22, PIPE_M2, x, 0, 0, CHUNK, false, 18); f.rotation.z = Math.PI / 2; }); } CHUNK.visible = false;
+const CHUNK_HOME = v3(PIPE_X, PIPE_Y, PIPE_Z);
+const waterM = new THREE.MeshStandardMaterial({color: '#e4f6ff', roughness: 0.6, transparent: true, opacity: 0.86, depthWrite: false});
+const waterM2 = new THREE.MeshStandardMaterial({color: '#7fd0f5', roughness: 0.5, transparent: true, opacity: 0.8, depthWrite: false});
+const GEY = grp(); GEY.position.copy(CHUNK_HOME); GEY.visible = false;
+const GCORE = cyl(0.75, 1.5, 1, waterM2, 0, 0.5, 0, GEY, false, 20); const GCORE2 = cyl(0.45, 1.0, 1, waterM, 0, 0.5, 0, GEY, false, 16);
+const GP = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), waterM, 110); GP.frustumCulled = false; GEY.add(GP);
+const RAIN = new THREE.InstancedMesh(new THREE.BoxGeometry(0.025, 0.55, 0.025), new THREE.MeshBasicMaterial({color: '#dff3ff', transparent: true, opacity: 0.6, depthWrite: false}), 520); RAIN.frustumCulled = false; scene.add(RAIN);
+const DUST = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({color: '#d9b48a', roughness: 1, transparent: true, opacity: 0.78, depthWrite: false}), 60); DUST.frustumCulled = false; scene.add(DUST);
+const CHIPS = new THREE.InstancedMesh(new THREE.BoxGeometry(0.4, 0.12, 0.4), M(PAL.cob2), 60); CHIPS.frustumCulled = false; scene.add(CHIPS);
+
+// ============================================================ THE RING ============================================================
+const RING = grp(); { const gold = M('#ffc531', {m: 0.6, r: 0.3, g: 1}); const t = mesh(new THREE.TorusGeometry(0.042, 0.011, 12, 36), gold, 0, 0, 0, RING, true); const seat = cyl(0.016, 0.01, 0.018, gold, 0, 0.048, 0, RING, false, 8);
+  const dia = mesh(new THREE.OctahedronGeometry(0.024, 0), new THREE.MeshStandardMaterial({color: '#e9fbff', emissive: '#9fe8ff', emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.2}), 0, 0.066, 0, RING, false); dia.scale.set(1, 0.8, 1); }
+scene.add(RING);
+
+// ============================================================ PEOPLE (rigged: lib/people.js) ============================================================
+const GR = await loadPerson('Male_Suit', {height: 1.8, colors: {skin: '#f2c29b', hair: '#3a2418', shirt: '#2f4a9a', pants: '#2f4a9a', details: '#ffffff', tie: '#ff5d7a', shoes: '#22222c'}, face: {iris: '#5a3a22'}, seed: 3});
+scene.add(GR.root);
+{ const bt = new THREE.Group(); [[0, 0, '#ffffff'], [0.022, 0.012, '#ff8fa8'], [-0.02, 0.015, '#ff8fa8']].forEach(([x, y, c]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), M(c)); s.position.set(x, y, 0); bt.add(s); });
+  const lf = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), M('#3fa757')); lf.position.set(0, -0.025, -0.005); lf.scale.set(1.6, 0.6, 0.6); bt.add(lf); GR.attach(bt, 'chest', {pos: [0.1, 0.06, 0.02]}); }
+const PHONE = new THREE.Group(); { const b = new THREE.Mesh(RB(0.075, 0.15, 0.012, 0.01), M('#22222c')); PHONE.add(b); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.13), new THREE.MeshBasicMaterial({color: '#7fd8ff'})); sc.position.z = -0.007; sc.rotation.y = Math.PI; PHONE.add(sc); }
+GR.attach(PHONE, 'handR', {pos: [0, 0.07, 0.025], rot: [0, 0, 0]});
+const CAKEHAT = new THREE.Group(); { const w = M('#fff9f0'), pk = M('#ff8fa8'); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.16, 24), w); CAKEHAT.add(b); const d = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.03, 6, 24), pk); d.rotation.x = Math.PI / 2; d.position.y = 0.07; CAKEHAT.add(d);
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, dr = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.05 + 0.04 * rnd(k), 4, 8), w); dr.position.set(Math.cos(a) * 0.25, -0.06, Math.sin(a) * 0.25); CAKEHAT.add(dr); }
+  const st = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M('#e8455f')); st.position.set(0.04, 0.12, 0.02); CAKEHAT.add(st); }
+GR.attach(CAKEHAT, 'head', {pos: [0.02, 0.08, -0.02], rot: [-0.12, 0, 0.2], scale: 0.8});
+const BR = await loadPerson('Female_Dress', {height: 1.7, colors: {skin: '#f4c6a4', hair: '#7a3b12', dress: '#fbf6ee', shoes: '#fbf6ee'}, face: {iris: '#3f9b5a', lashes: true}, seed: 8});
+scene.add(BR.root);
+const VEIL = new THREE.Group(); { const vm = new THREE.MeshStandardMaterial({color: '#ffffff', transparent: true, opacity: 0.55, roughness: 1, side: THREE.DoubleSide, depthWrite: false});
+  const v = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.95, 24, 1, true, Math.PI * 0.15, Math.PI * 1.7), vm); v.position.set(0, -0.42, -0.06); v.rotation.y = Math.PI; VEIL.add(v);
+  const tia = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 20, Math.PI), M('#ffd34d')); tia.position.set(0, 0.02, 0.04); tia.rotation.x = -0.5; VEIL.add(tia);
+  for (let k = 0; k < 3; k++) { const g = new THREE.Mesh(new THREE.OctahedronGeometry(0.014, 0), M('#bff3ff')); g.position.set(-0.05 + k * 0.05, 0.1 + (k === 1 ? 0.02 : 0), 0.04); VEIL.add(g); } }
+BR.attach(VEIL, 'head', {pos: [0, -0.02, -0.02]});
+const BOUQ = new THREE.Group(); { const cs = ['#ff8fa8', '#fff4e6', '#ffc94d', '#ff5d7a', '#ffb3c6']; for (let k = 0; k < 9; k++) { const a = k * 2.4, r = k ? 0.05 : 0; const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 1), M(cs[k % 5])); f.position.set(Math.cos(a) * r, 0.06 + (k ? 0 : 0.01), Math.sin(a) * r); BOUQ.add(f); }
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.16, 8), M('#3fa757')); st.position.y = -0.03; BOUQ.add(st); }
+BR.attach(BOUQ, 'handL', {pos: [0, 0.06, 0.03], rot: [0, 0, 0]});
+const DR = await loadPerson('Male_Shirt', {height: 1.86, colors: {skin: '#c98d5e', hair: '#1a1210', shirt: '#ff8a3d', shirt2: '#ffe14d', pants: '#2a3550', shoes: '#5a3a22', socks: '#2a3550'}, face: {iris: '#5a3a22'}, seed: 12});
+scene.add(DR.root);
+{ const hat = new THREE.Group(); const hm = M('#ffd21a'); const d = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), hm); d.scale.set(1, 0.85, 1.1); hat.add(d);
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 20), hm); b.position.set(0, 0.0, 0.04); b.scale.set(1, 1, 1.15); hat.add(b); DR.attach(hat, 'head', {pos: [0, -0.06, 0]});
+  const vest = new THREE.Group(); [-0.05, 0.05].forEach(y => { const s = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.035, 0.02), M('#e9eef5')); s.position.set(0, y - 0.08, 0.0); vest.add(s); }); DR.attach(vest, 'chest', {pos: [0, -0.02, 0.07]}); }
+// guests: a crowd in party clothes, standing in front of their chairs, facing the arch
+const GPTS = SEATS.filter((s, i) => ![7, 10, 13, 22].includes(i)).slice(0, 18);
+const GU = await makeCrowd(scene, {count: GPTS.length, points: GPTS.map(s => [s.x, s.z]), yaw: Math.PI, yawJitter: 0.12, clips: ['Idle'], face: true, seed: 6, heights: [1.58, 1.86],
+  palette: {clothes: ['#ff5d7a', '#ffc928', '#2fb3a8', '#3b6fd6', '#8e5bd6', '#3fbf6f', '#ff8a3d', '#ff8fa8', '#1f8f8a', '#6b8cff']}, names: ['Male_Suit', 'Female_Dress', 'Male_Shirt', 'Female_Casual', 'Female_Alternative', 'Male_LongSleeve', 'Female_Dress']});
+// their escape: everybody runs to the front rim (or to the side rims), fast
+const GRUN = GPTS.map((s, i) => { const right = s.x > 3.6, zl = rnd(i + 9) < 0.5 ? lerp(-7, -1.8, rnd(i + 4)) : lerp(4.6, 7, rnd(i + 4));
+  const to = right ? v3(lerp(4.5, 9.5, rnd(i * 3 + 2)), 0, 9.6 + rnd(i * 7) * 2.4) : v3(-12.2 - rnd(i) * 1.2, 0, zl);
+  return {from: v3(s.x, 0, s.z), to, t0: right ? RUN0 - 0.85 + rnd(i * 11) * 0.25 : RUN0 + rnd(i * 11) * 0.3, pose: ['armsUp', 'handsOnHead', 'coverMouth', 'cower'][i % 4], e: ['fear', 'panic', 'surprise', 'fear'][i % 4]}; });
+
+// ============================================================ PER-FRAME: wet look ============================================================
+const wetK = t => prog(t, BURST + 0.35, BURST + 1.1);
+const cl = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+// ============================================================ CAPTIONS ============================================================
+const Lb = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['¿Sabías que si', 0, 2], ['en tu BODA', 3, 5, P]],
+  [['se te cae', 6, 8], ['el ANILLO', 9, 10, Y]],
+  [['por una', 11, 12], ['ALCANTARILLA,', 13, 13, C]],
+  [['lo más', 14, 15], ['recomendable', 16, 16]],
+  [['es', 17, 17], ['COMPRAR OTRO,', 18, 19, G]],
+  [['y no', 20, 21], ['ALQUILAR', 22, 22, O]],
+  [['la EXCAVADORA', 23, 24, Y]],
+  [['más grande', 25, 26], ['del MUNDO,', 27, 28, P]],
+  [['porque la', 29, 30], ['BAGGER 293', 31, 35, Y]],
+  [['pesa', 36, 36], ['14.200', 37, 39, Y], ['TONELADAS,', 40, 40]],
+  [['levanta', 41, 41], ['la PLAZA', 42, 43, C], ['entera', 44, 44]],
+  [['en', 45, 45], ['10 MINUTOS,', 46, 47, Y]],
+  [['encuentra', 48, 48], ['el ANILLO...', 49, 50, Y]],
+  [['Y también', 51, 52], ['la TUBERÍA', 53, 54, C], ['del agua.', 55, 56]],
+  [['Así que', 57, 58], ['lo más probable', 59, 61]],
+  [['es que te', 62, 64], ['quedes', 65, 65]],
+  [['sin NOVIA', 66, 67, P]],
+  [['y sin PLAZA.', 68, 70, P]],
+  [['', 71, 71]],
+], ws);
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ ACTORS ============================================================
+const G0 = v3(0.6, 0, -7.15), B0 = v3(-0.62, 0, -7.15);
+const GW = v3(3.1, 0, -5.6);                   // he steps aside (edge of the middle third) while the right third is dug...
+const GJ = v3(6.2, 0, -3.2);                   // ... and jumps into the freshly dug right third
+const GC = v3(-1.2, -DEP, -3.2);                // crater bottom, in front of the pipe (S8-S9)
+const G10 = v3(4.8, -DEP, -4.3);               // near the back-right wall, below the bride (S10-S12)
+let BRIM = v3(6.3, 0, -10.0);                  // the bride's spot on the back rim, next to the cab
+// camera keys of the shots (also used to turn people towards the lens)
+const CK = {
+  S1: [[1.78, 1.2, -6.2], [1.78, 0.5, -6.16], [0.7, 1.45, -7.1], [1.02, 0.14, -6.85], 50],
+  S2: [[2.2, 1.25, -5.7], [2.12, 1.15, -5.78], [1.35, 0.05, -6.6], [1.42, 0.02, -6.55], 46],
+  S3: [[2.7, 1.6, -5.75], [2.45, 1.58, -5.95], [-1.2, 1.55, -7.6], [-1.3, 1.55, -7.65], 42],
+  S4: [[-1.25, 1.12, -5.45], [-1.4, 0.95, -5.3], [8.5, 4.0, -15.0], [10.5, 12.5, -17.0], 58],
+  S6: [[-2.6, 1.3, 7.6], [-2.4, 1.2, 7.2], [5.5, 13.5, -9], [5.5, 7.5, -9], 60],
+  S7: [[-6, 36, 22], [-5, 34, 20.5], [1, -4, -2], [1, -4.5, -1.5], 50],
+  S9: [[0.4, -3.1, 2.6], [0.2, -3.15, 2.9], [-2.2, -2.2, -7.4], [-2.3, -2.0, -7.4], 48],
+  S10: [[3.8, -3.3, 0.3], [3.9, -3.25, 0.5], [5.4, -1.0, -8.5], [5.5, -0.9, -8.6], 50],
+  S12: [[G10.x + 0.95, -DEP + 1.62, G10.z + 2.15], [G10.x + 0.88, -DEP + 1.58, G10.z + 2.02], [G10.x, -DEP + 1.5, G10.z], [G10.x, -DEP + 1.42, G10.z], 50],
+};
+const yawTo = (from, to) => Math.atan2(to[0] - from.x, to[2] - from.z);
+const ringHome = () => GR.handPos('R').add(v3(0, 0.02, 0));
+function ringAt(t) { // returns world position + rotation for the ring, or null (hidden / attached to the bucket)
+  if (t < HIT) { const k = t / HIT; return {p: v3(lerp(0.92, 1.06, k), lerp(1.04, 0.045, k * k), lerp(-6.88, -6.78, k)), r: [2.4 * t + 0.4, 1.3 * t, 0.9 + 0.8 * t]}; }
+  if (t < S2) { const q = t - HIT, hop = Math.abs(Math.sin(q * 15)) * 0.14 * Math.exp(-q * 7); return {p: v3(lerp(1.06, 1.08, q / 0.35), 0.045 + hop, lerp(-6.78, -6.72, q / 0.35)), r: [Math.PI / 2 - 0.25 * Math.sin(q * 20) * Math.exp(-q * 5), 0.4, 0]}; }
+  if (t < DROP) { const k = eio((t - S2) / (DROP - S2)); const p = v3(lerp(1.08, GRILLE.x - 0.045, k), 0.045, lerp(-6.72, GRILLE.z, k)); return {p, r: [Math.PI / 2 + 0.12 * Math.sin(t * 9), 0.55, -k * 6]}; }
+  if (t < DROP + 0.4) { const q = (t - DROP) / 0.4; return {p: v3(GRILLE.x - 0.045, 0.045 - 1.0 * q * q, GRILLE.z), r: [Math.PI / 2, 0.55, -6 - q * 3]}; }
+  if (t < S8) return null;
+  if (t < S9) return 'bucket';
+  if (t < CATCH) { const k = (t - S9) / (CATCH - S9); const h = ringHome(); return {p: h.clone().add(v3(-0.8 * (1 - k), 5.5 * (1 - k * k), 0.5 * (1 - k))), r: [t * 9, t * 5, 0]}; }
+  if (t < SLIP) return 'hand';
+  const q = (t - SLIP) / (END - SLIP); const h0 = SLIP_P; return {p: v3(lerp(h0.x, SLIP_TO.x, q), lerp(h0.y, SLIP_TO.y, q * q), lerp(h0.z, SLIP_TO.z, q)), r: [2.4 * q + 0.4, 1.3 * q, 0.9 + 0.8 * q]};
+}
+let SLIP_P = v3(0, 0, 0), SLIP_TO = v3(0, 0, 0);
+function groomPlace(t) {
+  let p = G0.clone(), yaw = 0.9, clips = [{clip: 'Idle'}];
+  if (t >= S4) yaw = yawTo(G0, CK.S4[0]);
+  if (t >= S5) yaw = 2.2;
+  const a0 = RUN0 + 0.05, a1 = DIG0 + 0.3, j0 = DIG0 + 0.62, j1 = DIG0 + 1.1;
+  if (t >= a0 && t < S8) {
+    if (t < a1) { const k = (t - a0) / (a1 - a0); p = G0.clone().lerp(GW, eio(k)); yaw = Math.atan2(GW.x - G0.x, GW.z - G0.z); clips = [{clip: 'Run', at: (t - a0) * 1.6}]; }
+    else if (t < j0) { p = GW.clone(); yaw = 1.2; }
+    else { const k = clamp((t - j0) / (j1 - j0)); p = GW.clone().lerp(GJ, k); p.y = Math.min(0, groundY(p.x, p.z, t)) + 0.6 * Math.sin(Math.PI * Math.min(k * 1.6, 1)) * (k < 0.62 ? 1 : 0);
+      if (k >= 1) p.y = groundY(GJ.x, GJ.z, t); yaw = k < 1 ? Math.atan2(GJ.x - GW.x, GJ.z - GW.z) : -0.6; clips = k < 1 ? [{clip: 'Run', at: (t - j0) * 1.7}] : [{clip: 'Idle'}]; } }
+  if (t >= S8) { p = GC.clone(); yaw = yawTo(GC, CK.S9[0]); clips = [{clip: 'Idle'}, {clip: 'Jump', t0: CATCH + 0.12, fade: 0.1, t1: CATCH + 0.95, fadeOut: 0.2}]; }
+  if (t >= S10) { p = G10.clone(); yaw = yawTo(G10, CK.S10[0]); clips = [{clip: 'Idle'}]; }
+  if (t >= S12) { p = G10.clone(); yaw = yawTo(G10, CK.S12[0]); }
+  GR.root.position.copy(p); GR.root.rotation.set(0, yaw, 0); return clips;
+}
+function groomAt(t, clips) {
+  const ring = RING.position, wheel = W0, bride = BR.headPos();
+  let poses = [], face = [{e: 'joy'}], look = {target: camera.position, w: 0.6}, tweak = null;
+  if (t < S2) { poses = [{name: 'reach', target: ring.clone().add(v3(-0.26, 0.1, -0.22)), side: 'R', t0: -1, w: 0.9}, {name: 'reach', target: ring.clone().add(v3(-0.45, 0.0, -0.2)), side: 'L', w: 0.5}, {name: 'lean', fwd: 0.25 + 0.12 * prog(t, 0.6, HIT)}];
+    face = [{e: 'surprise'}, {e: 'panic', t0: 0.7, fade: 0.3}]; look = {target: ring, w: 1}; tweak = {mOpen: 0.85, eyeS: 1.2}; }
+  else if (t < S3) { poses = [{name: 'lean', fwd: 0.62}, {name: 'reach', target: GRILLE.clone().add(v3(-0.1, 0.5, 0.3)), side: 'R', t0: S2 + 0.5, fade: 0.4}]; face = [{e: 'panic'}, {e: 'cry', t0: DROP + 0.15, fade: 0.2}]; look = {target: GRILLE, w: 1}; tweak = {tears: prog(t, DROP, DROP + 0.4)}; }
+  else if (t < S4) { poses = [{name: 'handsOnHead', t1: ws(18) - 0.05, fade: 0.2, fadeOut: 0.25}, {name: 'think', t0: ws(19) + 0.1, fade: 0.3, side: 'R'}];
+    face = [{e: 'cry'}, {e: 'surprise', t0: ws(18), fade: 0.15}, {e: 'evil', t0: ws(19) + 0.15, fade: 0.25}]; look = {target: t < ws(18) ? GRILLE : t < ws(19) + 0.1 ? bride : v3(20, 12, -30), w: 0.9}; tweak = {tears: t < ws(18) ? 1 : 0}; }
+  else if (t < S5) { poses = [{name: 'phone', side: 'R', fade: 0.25}, {name: 'hips', side: 'L', w: 0}]; face = [{e: 'evil'}, {e: 'smug', t0: ws(22), fade: 0.2}, {e: 'joy', t0: RUMB + 0.3, fade: 0.25}];
+    look = {target: t < RUMB + 0.25 ? camera.position : wheel, w: 0.9}; tweak = {mOpen: t > ws(22) && t < ws(23) ? 0.5 : 0}; }
+  else if (t < DIG0 + 0.2) { poses = [{name: 'cheer', speed: 6}]; face = [{e: 'laugh'}]; look = {target: wheel, w: 1}; }
+  else if (t < S9) { poses = t > DIG0 + 1.25 ? [{name: 'hold', at: [0.12, -0.2, 0.62], side: 'R', curl: 0.4}] : []; face = [{e: 'determined'}, {e: 'joy', t0: FOUND, fade: 0.2}]; look = {target: wheel, w: 0.8}; }
+  else if (t < S10) { const tr = GR.handPos('R'); poses = [{name: 'hold', at: [0.18, -0.15, 0.55], side: 'R', curl: 0.3, t1: CATCH, fadeOut: 0.15}, {name: 'hold', at: [-0.18, -0.15, 0.55], side: 'L', curl: 0.3, t1: CATCH, fadeOut: 0.15},
+      {name: 'cheer', t0: CATCH, t1: BURST, fade: 0.15, fadeOut: 0.12, speed: 8}, {name: 'cower', t0: BURST + 0.02, fade: 0.08}];
+    face = [{e: 'surprise'}, {e: 'laugh', t0: CATCH, fade: 0.12}, {e: 'panic', t0: BURST, fade: 0.06}]; look = {target: t < CATCH ? RING.position : t < BURST ? camera.position : GEY.position.clone().add(v3(0, 3, 0)), w: 0.9}; tweak = {sweat: t > BURST ? 1 : 0}; }
+  else if (t < S11) { poses = [{name: 'hold', at: [0.22, 0.35, 0.5], side: 'R', curl: 0.4}, {name: 'hips', side: 'L', w: 0.0}, {name: 'flinch', t0: CAKE_LAND - 0.02, t1: CAKE_LAND + 0.3, fade: 0.05, fadeOut: 0.2}];
+    face = [{e: 'laugh'}, {e: 'dizzy', t0: CAKE_LAND, fade: 0.05}, {e: 'joy', t0: CAKE_LAND + 0.55, fade: 0.2}]; look = {target: camera.position, w: 0.8}; tweak = {sweat: 1, blush: 0.6}; }
+  else if (t < S12) { poses = [{name: 'shrug'}]; face = [{e: 'sad'}]; look = {target: CAB.localToWorld(v3(2.9, -CABH + 1.6, 0)), w: 1}; tweak = {tears: 1}; }
+  else { poses = [{name: 'hold', at: [0.1, -0.05, 0.5], side: 'R', curl: 0.35, t1: SLIP, fadeOut: 0.12}, {name: 'reach', target: RING.position.clone().add(v3(0, 0.15, 0.05)), side: 'R', t0: SLIP + 0.05, fade: 0.25}, {name: 'reach', target: RING.position.clone().add(v3(-0.1, 0.2, 0.05)), side: 'L', t0: SLIP + 0.15, fade: 0.3, w: 0.7}, {name: 'lean', fwd: 0.14, t0: SLIP, fade: 0.4}];
+    face = [{e: 'sad'}, {e: 'joy', t0: S12 + 0.6, fade: 0.3}, {e: 'surprise', t0: SLIP, fade: 0.1}, {e: 'panic', t0: SLIP + 0.5, fade: 0.3}]; look = {target: t < SLIP || t > SLIP + 0.3 ? camera.position : RING.position, w: t < SLIP || t > SLIP + 0.3 ? 1 : 0.45}; tweak = t > SLIP ? {mOpen: 0.85, eyeS: 1.2, tears: 0.4} : {tears: 0.6}; }
+  PHONE.visible = t >= S4 - 0.1 && t < S5;
+  CAKEHAT.visible = t >= CAKE_LAND;
+  const wk = wetK(t); GR.setColor('shirt', cl('#2f4a9a', '#1f2f66', wk)); GR.setColor('pants', cl('#2f4a9a', '#1f2f66', wk)); GR.setColor('hair', cl('#3a2418', '#1a100a', wk));
+  GR.update(t, {clips, poses, look, face, tweak});
+  if (t >= CAKE_LAND && t < CAKE_LAND + 0.4) { const s = spring(t, CAKE_LAND, {f: 3, z: 0.3, dur: 0.4}); GR.squash(0.12 * (1 - clamp(s))); }
+}
+function bridePlace(t) {
+  let p = B0.clone(), yaw = Math.PI / 2 - 0.38, clips = [{clip: 'Idle', speed: 0.9}];
+  const r0 = RUN0 + 0.1, r1 = RUN0 + 1.2;
+  if (t >= S5) yaw = 2.4;
+  if (t >= r0) { const k = clamp((t - r0) / (r1 - r0)); const mid = v3(2.4, 0, -10.4); const c = new THREE.QuadraticBezierCurve3(B0, mid, BRIM); p = c.getPoint(eio(k)); const tg = c.getTangent(k);
+    yaw = k < 1 ? Math.atan2(tg.x, tg.z) : 0.3; clips = k < 1 ? [{clip: 'Run', at: (t - r0) * 1.7}] : [{clip: 'Idle'}]; }
+  if (t >= S10) { p = BRIM.clone(); const toG = Math.atan2(G10.x - BRIM.x, G10.z - BRIM.z), toD = Math.atan2(CAB_TGT.x - BRIM.x, CAB_TGT.z - BRIM.z); yaw = lerp(toG, toD, eio((t - TURN) / 0.45)); clips = [{clip: 'Idle'}]; }
+  if (t >= S11) { CAB.updateMatrixWorld(true); p = CAB.localToWorld(CAB_SPOT(1)); yaw = Math.atan2(camera.position.x - p.x, camera.position.z - p.z) - 0.35; }
+  BR.root.position.copy(p); BR.root.rotation.set(0, yaw, 0); return clips;
+}
+function brideAt(t, clips) {
+  let poses = [], face = [{e: 'joy'}], look = {target: GR.headPos(), w: 0.7}, tweak = null;
+  if (t < S3) { poses = [{name: 'coverMouth', t0: HIT - 0.4, fade: 0.25}]; face = [{e: 'love'}, {e: 'surprise', t0: 0.4, fade: 0.2}, {e: 'fear', t0: DROP, fade: 0.2}]; look = {target: RING.position, w: 0.9}; }
+  else if (t < S4) { poses = [{name: 'coverMouth', t1: ws(18) - 0.1, fadeOut: 0.2}, {name: 'point', target: v3(-16.5, 3.6, -10.5), t0: ws(18) - 0.05, fade: 0.25, side: 'L'}]; face = [{e: 'sad'}, {e: 'determined', t0: ws(18), fade: 0.2}]; look = {target: t < ws(18) ? GR.headPos() : v3(-16.5, 3.6, -10.5), w: 0.9}; }
+  else if (t < S5) { poses = [{name: 'hips'}]; face = [{e: 'suspicious'}, {e: 'surprise', t0: RUMB + 0.3, fade: 0.2}]; look = {target: t < RUMB + 0.3 ? GR.headPos() : W0, w: 0.9}; }
+  else if (t < S10) { poses = [{name: 'coverMouth', w: t < RUN0 + 0.1 ? 1 : 0}]; face = [{e: 'fear'}, {e: 'panic', t0: RUN0, fade: 0.2}]; look = {target: W0, w: 0.8}; tweak = t > BURST ? {sweat: 1} : null; }
+  else if (t < S11) { poses = [{name: 'hips', t1: TURN, fadeOut: 0.2}, {name: 'shrug', w: 0}]; face = [{e: 'anger'}, {e: 'love', t0: TURN + 0.15, fade: 0.25}]; look = {target: t < TURN + 0.1 ? GR.headPos() : DR.headPos(), w: 1}; tweak = {sweat: 1}; }
+  else { poses = [{name: 'wave', side: 'L', speed: 8}]; face = [{e: 'love'}]; look = {target: DR.headPos(), w: 0.7}; }
+  const wk = wetK(t); BR.setColor('dress', cl('#fbf6ee', '#c9d6e4', wk)); BR.setColor('hair', cl('#7a3b12', '#3e1d08', wk));
+  VEIL.rotation.x = 0.25 * wk; VEIL.scale.y = 1 + 0.15 * wk;
+  BR.update(t, {clips, poses, look, face, tweak});
+}
+function driverAt(t) {
+  const on = t >= S9 - 0.1 && EX.visible; DR.show(on); if (!on) return;
+  CAB.updateMatrixWorld(true); const p = CAB.localToWorld(CAB_SPOT(-1)); DR.root.position.copy(p); const bh = BR.headPos();
+  DR.root.rotation.set(0, t < S11 ? Math.atan2(bh.x - p.x, bh.z - p.z) : Math.atan2(camera.position.x - p.x, camera.position.z - p.z) - 0.5, 0);
+  const poses = t < S10 ? [{name: 'wave', side: 'R'}] : t < S11 ? [{name: 'hold', side: 'R', at: [0.25, -0.1, 0.65], curl: 0.1}, {name: 'wave', side: 'L', t0: TURN + 0.2, fade: 0.2, speed: 7}] : [{name: 'wave', side: 'R', speed: 7}];
+  DR.update(t, {clips: [{clip: 'Idle'}], poses, look: {target: t < S11 ? bh : camera.position, w: 0.8}, face: [{e: 'smug'}, {e: 'love', t0: TURN + 0.2, fade: 0.2}, {e: 'laugh', t0: S11 + 0.4, fade: 0.2}]});
+}
+function guestsAt(t) {
+  GPTS.forEach((s, i) => { const r = GRUN[i], p = GU.people[i]; const d = r.to.clone().sub(r.from), L = d.length(), dur = L / 6.2, k = clamp((t - r.t0) / dur);
+    if (t < r.t0) { p.root.position.copy(r.from); p.root.rotation.y = Math.PI + (rnd(i) - 0.5) * 0.24; }
+    else { p.root.position.copy(r.from).addScaledVector(d, k); p.root.rotation.y = k < 1 ? Math.atan2(d.x, d.z) : Math.atan2(-r.to.x * 0.3 + 2 - r.to.x, -r.to.z) * 0.0 + Math.atan2(W0.x - r.to.x, W0.z - r.to.z); } });
+  GU.update(t, camera, {clips: (p, i) => { const r = GRUN[i], d = r.to.distanceTo(r.from), dur = d / 6.2; return t >= r.t0 && t < r.t0 + dur ? [{clip: 'Run', at: (t - r.t0) * 1.8 + i * 0.3}] : [{clip: 'Idle'}]; },
+    after: (p, i) => { const r = GRUN[i]; let poses = [], e = 'joy';
+      if (t < S3) { poses = i % 3 === 0 ? [{name: 'coverMouth', t0: DROP + 0.1 + rnd(i) * 0.2, fade: 0.2}] : []; e = t > DROP + 0.1 ? 'surprise' : 'joy'; }
+      else if (t < S6 - 0.2) { e = t > RUMB + 0.4 ? 'surprise' : 'neutral'; if (t > RUMB + 0.4) p.lookAt(W0, 0.8); }
+      else if (t < r.t0) { poses = [{name: r.pose}]; e = r.e; p.lookAt(W0, 0.9); }
+      else if (t < r.t0 + r.to.distanceTo(r.from) / 6.2) { e = 'panic'; }
+      else { poses = [{name: t > BURST ? 'cower' : r.pose}]; e = t > BURST ? 'surprise' : r.e; p.lookAt(t > BURST ? GEY.position.clone().add(v3(0, 6, 0)) : W0, 0.8); }
+      if (poses.length) p.pose(t, poses); p.express(t, [{e}], {tweak: t > BURST + 0.4 ? {sweat: 1} : null}); } });
+}
+// props, tiles, debris: scooped up when the wheel passes
+function digAt(t) {
+  const on = t >= DIG0 - 0.05; CRATER.visible = on && t > DIG0; CRATER.scale.y = Math.max(0.002, digK(t)); CRATER.position.y = 0.0;
+  const wc = W0.clone().add(v3(0, -R + 0.8, 0));
+  TILES.forEach((q, i) => { const tr = tileT(q.x, q.z), dt = t - tr; let hide = i === tileHide;
+    if (dt > 0.32) hide = true;
+    if (hide) { _M.makeScale(0, 0, 0); tileMesh.setMatrixAt(i, _M); return; }
+    if (dt > 0) { const k = dt / 0.32, p = v3(q.x, -0.06, q.z).lerp(wc.clone().add(v3(0, 1.5 + 4 * k, 0)), eio(k)); _E.set(k * 5, k * 3, 0); _Q.setFromEuler(_E); _M.compose(p, _Q, _S.set(1 - 0.6 * k, 1, 1 - 0.6 * k)); }
+    else _M.compose(v3(q.x, -0.06, q.z), _Q.identity(), _S.set(1, 1, 1));
+    tileMesh.setMatrixAt(i, _M); });
+  tileMesh.instanceMatrix.needsUpdate = true;
+  PROPS.forEach(pr => { const tr = tileT(pr.x, pr.z) - 0.05, dt = t - tr; if (dt > 0.35) { pr.o.visible = false; return; } pr.o.visible = true;
+    if (dt > 0) { const k = dt / 0.35; pr.o.position.y = pr.y0 + 5 * k * k; pr.o.rotation.set(pr.r0.x + k * 3 * (pr.s - 0.5), pr.r0.y + k * 2, pr.r0.z + k * 2.5 * pr.s); } else { pr.o.position.y = pr.y0; pr.o.rotation.copy(pr.r0); } });
+  BUNT.forEach(b => b.g.visible = !(b.cross && t > tileT(b.mid[0], clamp(b.mid[1], CZ0 + 0.5, CZ1 - 0.5))));
+  DIRTM.visible = t > DIG0 + 0.1;
+  // dust + flying chips at the bite during the dig
+  const dg = t > DIG0 && t < DIG1 + 0.4;
+  for (let i = 0; i < 60; i++) { const age = ((t * 1.3 + rnd(i) * 7) % 1), q = age; if (!dg) { _M.makeScale(0, 0, 0); DUST.setMatrixAt(i, _M); continue; }
+    const sc = (0.6 + 2.2 * q) * (1 - q * q) * (t > DIG1 ? clamp((DIG1 + 0.4 - t) / 0.4) : 1); _P.copy(wc).add(v3((rnd(i + 1) - 0.5) * 7, 0.2 + 4 * q, (rnd(i + 2) - 0.5) * 7)); _M.compose(_P, _Q.identity(), _S.set(sc, sc * 0.8, sc)); DUST.setMatrixAt(i, _M); }
+  DUST.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < 60; i++) { const age = ((t * 1.7 + rnd(i + 30) * 5) % 0.8) / 0.8; if (!dg) { _M.makeScale(0, 0, 0); CHIPS.setMatrixAt(i, _M); continue; }
+    _P.copy(wc).add(v3((rnd(i + 4) - 0.5) * 6 * (1 + age), 0.5 + 9 * age - 9 * age * age * 0.9, (rnd(i + 5) - 0.5) * 6 * (1 + age))); _E.set(age * 9 + i, age * 7, 0); _Q.setFromEuler(_E); _M.compose(_P, _Q, _S.set(1, 1, 1)); CHIPS.setMatrixAt(i, _M); }
+  CHIPS.instanceMatrix.needsUpdate = true;
+  PIPE_A.visible = PIPE_B.visible = t > DIG0 + 0.4; FLANGES.forEach(f => f.visible = t > DIG0 + 0.4);
+  PUDDLE.visible = t > BURST + 0.4; PUDDLE.position.y = -DEP + 0.04 + 0.35 * prog(t, BURST + 0.4, END);
+}
+function pipeAt(t) {
+  CHUNK.visible = t > DIG0 + 0.4; const b = BKT[(KR + 6) % NBK];
+  if (t < HOOK) { CHUNK.position.copy(CHUNK_HOME); CHUNK.rotation.set(0, 0, 0); }
+  else { const bw = b.o.getWorldPosition(v3(0, 0, 0)), k = eio((t - HOOK) / 0.35); CHUNK.position.copy(CHUNK_HOME).lerp(bw, k * 0.85); CHUNK.rotation.set(0.6 * k, 0.4 * k, 0.9 * k);
+    if (t > BURST) { const q = t - BURST; CHUNK.position.add(v3(-2 * q, 9 * q - 4.9 * q * q * 1.6, -3 * q)); CHUNK.rotation.x += q * 6; } }
+  // geyser
+  const g = t > BURST - 0.02; GEY.visible = g; if (!g) return;
+  const q = t - BURST, Hg = 2 + 24 * eo(q / 0.55) * (1 - 0.25 * prog(t, S11, END)) + 0.8 * Math.sin(t * 13);
+  GCORE.scale.set(1 + 0.1 * Math.sin(t * 17), Hg, 1 + 0.1 * Math.cos(t * 19)); GCORE2.scale.set(1, Hg * 1.04, 1);
+  for (let i = 0; i < 110; i++) { const ph = rnd(i * 1.7), life = 0.9, age = ((q * 1.0 + ph * life) % life) / life; const up = i < 70;
+    if (up) { const y = Hg * age, r = 0.5 + 1.1 * age; _P.set(Math.cos(i * 2.4) * r * 0.6, y, Math.sin(i * 2.4) * r * 0.6); const s = (0.55 + 0.8 * rnd(i + 3)) * (0.6 + 0.6 * age); _M.compose(_P, _Q.identity(), _S.set(s, s, s)); }
+    else { const a = i * 2.4, rr = 1 + 7 * age, y = Hg + 1.5 * Math.sin(age * Math.PI) * 2 - 10 * age * age; _P.set(Math.cos(a) * rr, y, Math.sin(a) * rr); const s = 0.6 + 0.6 * (1 - age); _M.compose(_P, _Q.identity(), _S.set(s, s, s)); }
+    if (q < 0.05) _M.makeScale(0, 0, 0); GP.setMatrixAt(i, _M); }
+  GP.instanceMatrix.needsUpdate = true;
+}
+function cakeAt(t) {
+  if (t < BURST + 0.1) { CAKE.position.copy(CAKE_HOME); CAKE.rotation.set(0, 0, 0); CAKE.visible = true; return; }
+  if (t < S10) { const q = t - BURST - 0.1; CAKE.position.copy(CAKE_HOME).add(v3(-2.2 * q, 16 * q - 3 * q * q, 0.4 * q)); CAKE.rotation.set(q * 3, q * 2, q * 4); CAKE.visible = true; return; }
+  if (t < CAKE_LAND) { const k = (t - S10) / (CAKE_LAND - S10), hp = GR.headPos().add(v3(0, 0.16, 0)); CAKE.position.copy(hp).add(v3(0.4 * (1 - k), 9 * (1 - k * k), 0.2 * (1 - k))); CAKE.rotation.set(0.6 * (1 - k), (1 - k) * 2, 0.3 * (1 - k)); CAKE.visible = true; return; }
+  CAKE.visible = false;
+}
+function rainAt(t) {
+  const k = prog(t, BURST + 0.45, BURST + 0.9) * (1 - 0.45 * prog(t, S11, END)); RAIN.visible = k > 0; if (!k) return;
+  const f = v3(0, 0, -1).applyQuaternion(camera.quaternion), c = camera.position.clone().addScaledVector(f, 7);
+  for (let i = 0; i < 520; i++) { if (rnd(i + 0.5) > k) { _M.makeScale(0, 0, 0); RAIN.setMatrixAt(i, _M); continue; }
+    const H0 = 14, y = c.y + 7 - ((t * 15 + rnd(i) * H0) % H0); _P.set(c.x + (rnd(i + 1) - 0.5) * 16, y, c.z + (rnd(i + 2) - 0.5) * 16); _M.compose(_P, _Q.identity(), _S.set(1, 1, 1)); RAIN.setMatrixAt(i, _M); }
+  RAIN.instanceMatrix.needsUpdate = true;
+}
+
+// ============================================================ CAMERA + DRAW ============================================================
+let sunDir = [-9, 20, 11];
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0; sunDir = [-9, 20, 11];
+  // the machine first (the actors look at it, the cab carries people)
+  const ex = exAt(t);
+  // the ring and the ground
+  const gClips = groomPlace(t), bClips = bridePlace(t);
+  digAt(t); pipeAt(t); cakeAt(t);
+  const gp = GR.root.position.clone(), bp = BR.root.position.clone();
+  let cp, lk, f = 40, shake = 0;
+  const key = (c, k) => { cp = mix(c[0], c[1], k); lk = mix(c[2], c[3], k); f = c[4]; };
+  if (t < S2) { // ---------------- S1 HOOK: the ring tumbling in slow motion in front of the groom's horrified face (low, slow tilt down) ----------------
+    key(CK.S1, eio(t / S2)); sunAt(v3(0, 0, -7), 6);
+  } else if (t < S3) { // ---------------- S2: over the grille: the ring rolls in and drops; his hand comes in too late ----------------
+    key(CK.S2, eio((t - S2) / (S3 - S2))); sunAt(GRILLE, 5);
+  } else if (t < S4) { // ---------------- S3: the couple; the jeweller's behind the bride; slow push ----------------
+    key(CK.S3, eio((t - S3) / (S4 - S3))); sunAt(v3(-1, 0, -7), 8);
+  } else if (t < S5) { // ---------------- S4: the groom on the phone; behind him the wheel rises over the roofs (slow tilt up) ----------------
+    key(CK.S4, eio((t - S4) / (S5 - S4))); sunAt(v3(2, 0, -8), 12);
+  } else if (t < S6) { // ---------------- S5: SCALE REVEAL: wide, slow crane up/back: the Bagger 293 dwarfing the church ----------------
+    const c = camPath([{t: S5, p: [-70, 26, -8], l: [60, 34, -14], fov: 58}, {t: S6, p: [-80, 34, -5], l: [60, 38, -14], fov: 58}], t); cp = c.p; lk = c.l; f = c.fov; sunAt(v3(40, 0, -14), 80, [-60, 120, 80]);
+  } else if (t < S7) { // ---------------- S6: from behind the guests: the wheel comes down over the wedding ----------------
+    key(CK.S6, eio((t - S6) / (S7 - S6))); sunAt(v3(0, 0, -3), 14); shake = 0.01 * prog(t, S6, S7);
+  } else if (t < S8) { // ---------------- S7: the dig (timelapse): high 3/4, the sun swings ----------------
+    key(CK.S7, eio((t - S7) / (S8 - S7)));
+    const a = lerp(-0.9, 1.1, (t - S7) / (S8 - S7)); sunDir = [20 * Math.sin(a), 20, 16 * Math.cos(a)]; sunAt(v3(0, -2, 0), 24, sunDir);
+  } else if (t < S9) { // ---------------- S8: riding with the bucket: the ring sparkles on the dirt ----------------
+    const ax = v3(1, 0, 0).applyQuaternion(WH.getWorldQuaternion(new THREE.Quaternion()));
+    const rp = RING.position.clone(); const out = rp.clone().sub(W0).normalize();
+    cp = rp.clone().addScaledVector(ax, 1.3).addScaledVector(out, 3.0).add(v3(0, 0.5, 0)).toArray(); lk = rp.clone().add(v3(0, -0.1, 0)).toArray(); f = 42; sunAt(rp, 6);
+  } else if (t < S10) { // ---------------- S9: in the crater: the groom catches the ring; the bucket rips the pipe; the geyser (tilt up) ----------------
+    key(CK.S9, eio((t - S9) / (BURST - S9))); const k2 = eio((t - BURST) / (S10 - BURST));
+    lk = mix(lk, [-3.2, 4.5, -7.4], k2); cp = mix(cp, [0.2, -2.9, 3.4], k2); f = lerp(46, 54, k2); sunAt(v3(-1, -3, -5), 12);
+  } else if (t < S11) { // ---------------- S10: in front of the groom (ring up, proud); the cake lands; the bride on the rim turns to the driver ----------------
+    key(CK.S10, eio((t - S10) / (S11 - S10))); sunAt(v3(5, -2, -6), 10);
+  } else if (t < S12) { // ---------------- S11: the cab rises with the bride + driver; crane up over the crater (the groom alone) ----------------
+    const cb = CAB.localToWorld(v3(2.9, -CABH + 1.2, 0)); const k = eio((t - S11) / (S12 - S11));
+    cp = mix([cb.x - 5.5, cb.y + 0.6, cb.z + 3.5], [-14, 10, 8], k); lk = mix(cb.toArray(), [5.5, -3.5, -8.5], k); f = lerp(46, 58, k); sunAt(v3(4, 0, -6), 20);
+  } else { // ---------------- S12: CTA: the groom alone in the crater... the ring slips again (match of the hook) ----------------
+    key(CK.S12, eio((t - S12) / (END - S12))); sunAt(v3(G10.x, -DEP, G10.z), 6);
+  }
+  fov(f); setCam(camera, cp, lk, shake, t);
+  // ring
+  const ra = ringAt(t);
+  if (ra === null) RING.visible = false;
+  else if (ra === 'bucket') { RING.visible = true; const b = BKT[KR].o; b.updateMatrixWorld(true); RING.position.copy(b.localToWorld(v3(0.2, 1.62, 0.2))); RING.rotation.set(0.3, t * 0.6, 0.2); RING.scale.setScalar(1.8); }
+  else if (ra === 'hand') { RING.visible = true; RING.scale.setScalar(1); RING.position.copy(GR.handPos('R').add(v3(0, 0.06, 0.02))); RING.rotation.set(0.3, 0, 0); }
+  else { RING.visible = true; RING.position.copy(ra.p); RING.rotation.set(...ra.r); RING.scale.setScalar(1); }
+  // people (after the camera)
+  if (t >= SLIP) { groomAt(SLIP, groomPlace(SLIP)); SLIP_P.copy(GR.handPos('R')); const fwd = v3(0, 0, -1).applyQuaternion(camera.quaternion); SLIP_TO.copy(SLIP_P).add(v3(0, -1.6, 0)).addScaledVector(fwd, -0.35); groomPlace(t); }
+  groomAt(t, gClips); brideAt(t, bClips); driverAt(t); guestsAt(t);
+  if (ra === 'hand' || (t >= SLIP && t < SLIP + 0.03)) RING.position.copy(GR.handPos('R').add(v3(0, 0.06, 0.02)));
+  rainAt(t);
+  if (t >= S12) { const r2 = ringAt(t); if (r2 && r2.p) { RING.position.copy(r2.p); RING.rotation.set(...r2.r); } }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, 'rgba(16,24,60,.36)'); g.addColorStop(0.6, 'rgba(16,24,60,.1)'); g.addColorStop(1, 'rgba(16,24,60,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 640); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+function sparkle(x, y, s, a) { fx.save(); fx.globalAlpha = a; fx.translate(x, y); fx.fillStyle = '#ffffff'; fx.shadowColor = '#fff6c8'; fx.shadowBlur = 24 * s;
+  for (let k = 0; k < 2; k++) { fx.rotate(k * Math.PI / 4); fx.beginPath(); fx.moveTo(0, -46 * s * (k ? 0.6 : 1)); fx.quadraticCurveTo(0, 0, 10 * s, 0); fx.quadraticCurveTo(0, 0, 0, 46 * s * (k ? 0.6 : 1)); fx.quadraticCurveTo(0, 0, -10 * s, 0); fx.quadraticCurveTo(0, 0, 0, -46 * s * (k ? 0.6 : 1)); fx.fill(); }
+  fx.restore(); }
+function overlays(t) {
+  topShade();
+  // ring glints
+  if (RING.visible) { const [x, y, z] = proj(RING.position.clone().add(v3(0, 0.066, 0))); if (z < 1) { const tw = 0.5 + 0.5 * Math.sin(t * 9);
+    if (t < S3) sparkle(x, y, 0.8 + 0.4 * tw, 0.85); else if (t >= S8 && t < S9) sparkle(x, y, 1.0 + 0.5 * tw, 0.95); else if (t >= S12) sparkle(x, y, 0.7 + 0.4 * tw, 0.85); else if (t >= S9 && t < S10) sparkle(x, y, 0.4 + 0.2 * tw, 0.8); } }
+  darkStamp(fx, t, ws(18) - 0.02, S4 - 0.06, 'COMPRAR OTRO', 'good', {y: 1520, size: 74});
+  darkPill(fx, t, ws(31) - 0.02, S6 - 0.04, 'BAGGER 293 · LA MÁS GRANDE', {x: 56, y: 1580, dot: '#ffd21a', size: 44});
+  if (t >= S5 && t < S6) { const a = proj(EX.localToWorld(H96A.clone())), b = proj(EX.localToWorld(H96B.clone())); const p = clamp((t - S5 - 0.25) / 0.6);
+    if (p > 0) { fx.save(); fx.strokeStyle = '#ffffff'; fx.lineWidth = 7; fx.lineCap = 'round'; const yb = lerp(a[1], b[1], eo(p)); fx.beginPath(); fx.moveTo(a[0], a[1]); fx.lineTo(b[0], yb); fx.stroke();
+      [a[1], yb].forEach(y => { fx.beginPath(); fx.moveTo(b[0] - 26, y); fx.lineTo(b[0] + 26, y); fx.stroke(); });
+      fx.font = '800 64px B'; fx.textAlign = 'right'; fx.textBaseline = 'middle'; fx.lineWidth = 12; fx.strokeStyle = 'rgba(18,22,46,.85)'; const lab = `${Math.round(96 * eo(p))} m`; fx.strokeText(lab, b[0] - 34, (a[1] + yb) / 2); fx.fillStyle = '#ffd21a'; fx.fillText(lab, b[0] - 34, (a[1] + yb) / 2); fx.restore(); } }
+  dataCard(fx, t, ws(37) - 0.02, S7 - 0.05, 14200, {label: 'PESO', unit: 't', from: 0, dur: 0.8, y: 1480, size: 124});
+  dataCard(fx, t, ws(46) - 0.02, S8 - 0.04, 10, {label: 'TIEMPO', unit: 'MIN', from: 0, dur: 0.4, y: 1500, size: 118});
+  darkStamp(fx, t, FOUND + 0.05, S9 - 0.05, 'ANILLO', 'good', {y: 1480, size: 80});
+  ctaBanner(fx, t, S12 - 0.05, END - 0.02, 'Sígueme para más datos raros');
+}
+
+// ============================================================ TRANSITIONS (calm: three that stand out) ============================================================
+cuts([
+  {t: S5, type: 'dip', col: '#ffffff', dur: 0.14},   // into the reveal
+  {t: S7, type: 'whip', dir: 1},                     // into the dig
+  {t: BURST, type: 'punch', amt: 0.1},               // the main bursts
+]);
+
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: Lb, draw: draw2, after: t => overlays(t)});
+window.__TOTAL = +END.toFixed(2);
+const r2 = x => Math.round(x * 100) / 100;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bed.mp3', t: 0, v: 0.12, trim: r2(S5 + 0.2), fadeOut: [r2(S5 - 0.5), 0.7]},
+  {f: 'sfx/bed2.mp3', t: r2(S5 - 0.5), v: 0.14, trim: 16, fadeOut: [15.2, 0.8]},
+  {f: 'sfx/bed2.mp3', t: r2(S5 + 15.2), v: 0.14, skip: 4, trim: r2(END - S5 - 15.2), fadeOut: [r2(END - S5 - 15.8), 0.6]},
+  {f: 'sfx/clink.mp3', t: r2(HIT - 0.02), v: 0.12, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/plop.mp3', t: r2(DROP + 0.28), v: 0.16, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/gasp.mp3', t: r2(DROP + 0.5), v: 0.105, trim: 1.2, fadeOut: [0.8, 0.4]},
+  {f: 'sfx/beep.mp3', t: r2(ws(22) - 0.05), v: 0.075, trim: 0.7, fadeOut: [0.5, 0.2]},
+  {f: 'sfx/rumble.mp3', t: r2(RUMB), v: 0.26, trim: 4, fadeOut: [3.2, 0.8]},
+  {f: 'sfx/rumble.mp3', t: r2(S6 - 0.2), v: 0.24, skip: 0.8, trim: r2(DIG0 - S6 + 0.4), fadeOut: [r2(DIG0 - S6), 0.4]},
+  {f: 'sfx/grind.mp3', t: r2(DIG0 - 0.15), v: 0.3, trim: 4, fadeOut: [3.2, 0.8]},
+  {f: 'sfx/sparkle.mp3', t: r2(FOUND - 0.05), v: 0.2, trim: 1, fadeOut: [0.7, 0.3]},
+  {f: 'sfx/burst.mp3', t: r2(BURST - 0.06), v: 0.3, trim: 2, fadeOut: [1.4, 0.6]},
+  {f: 'sfx/splash.mp3', t: r2(BURST + 0.55), v: 0.22, trim: 2, fadeOut: [1.4, 0.6]},
+  {f: 'sfx/splash.mp3', t: r2(CAKE_LAND - 0.04), v: 0.2, skip: 0.6, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/horn.mp3', t: r2(S11 + 0.08), v: 0.085, trim: 1.5, fadeOut: [1.1, 0.4]},
+  {f: 'sfx/bells.mp3', t: r2(ws(69) - 0.1), v: 0.1, trim: 3, fadeOut: [2.2, 0.8]},
+  {f: 'sfx/clink.mp3', t: r2(SLIP + 0.02), v: 0.08, trim: 0.5, fadeOut: [0.3, 0.2]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
