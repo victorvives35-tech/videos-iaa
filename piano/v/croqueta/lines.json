@@ -1,0 +1,50 @@
+[
+ {
+  "v": "harry",
+  "text": "[excited] Si en el plato queda la última croqueta, nunca la cojas. Se llama «la de la vergüenza», y nadie la toca.",
+  "at": 0,
+  "tempo": 1.15
+ },
+ {
+  "v": "alice",
+  "text": "[cheerful] Cógela tú, que yo ya no puedo más.",
+  "gap": 0.2,
+  "tempo": 1.05
+ },
+ {
+  "v": "lily",
+  "text": "[sweet] No, no, para el niño.",
+  "gap": 0.15,
+  "tempo": 1.05
+ },
+ {
+  "v": "harry",
+  "text": "Tres horas de negociación. [whispers] Interviene la ONU.",
+  "gap": 0.12,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "[excited] Y entonces llega tu padre de trabajar...",
+  "gap": 0.12,
+  "tempo": 1.15
+ },
+ {
+  "v": "roger",
+  "text": "[cheerful] ¡Anda, una croqueta!",
+  "gap": 0.2,
+  "tempo": 1.05
+ },
+ {
+  "v": "harry",
+  "text": "[laughs] Y se la come. Así que lo más probable es que te quedes sin croqueta... [whispers] y tu padre sin saber por qué nadie le habla.",
+  "gap": 0.12,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "gap": 0.08,
+  "tempo": 1.25
+ }
+]

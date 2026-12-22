@@ -1,0 +1,20 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "¿Sabías que cuando saltas, después vuelves a bajar?",
+  "t0": 0.05,
+  "t1": 3.524,
+  "w0": 0,
+  "w1": 7
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[excited] Sígueme para más datos raros.",
+  "t0": 4.324,
+  "t1": 6.33,
+  "w0": 8,
+  "w1": 12
+ }
+]

@@ -1,0 +1,518 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #151 «ASCENSOR» — «¿A qué edad te diste cuenta…?» (format E, Lo Que Pasa). Narrator «marcos»; the grandma's «¡Hola, hija!» by the library voice «Granny».
+// Hook: extreme close-up of Marta hammering the lift call button, a tally climbing ×1 → ×40 on «cuarenta». New York lobby, 8:59, the lift stuck on 14.
+// Data: the controller registers the call on the first press (the machine-room monitor: ✓ REGISTRADA, the other 39 ignored); in many US lifts the
+// door-close button does nothing for passengers (ADA, 1990): a businessman on floor 9 hammers it, the doors stay open. Marta takes the stairs, 14 floors,
+// arrives destroyed… the doors open: her grandma, calmly eating a sandwich, pressed ONCE. Loop: next day, Marta presses once (×1) → ding → grandma again.
+// Sets (world x): LOBBY 0 · MACHINE ROOM 40 · FLOOR 9 80 · STAIRWELL 120 · FLOOR 14 160. People: lib/people.js (rigged Quaternius GLBs + lib/face.js faces).
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {ease, prog, spring, wob, camPath, cuts} from '/lib/flow.js';
+import {loadPerson} from '/lib/people.js';
+import {talkAmt} from '/lib/face.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+camera.far = 400; camera.near = 0.02; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene); const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); if (parent) parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+const eio = x => ease.inOutCubic(clamp(x)), eo = x => ease.outCubic(clamp(x));
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.g = c.getContext('2d'); if (fn) fn(t.g, w, h); return t; }
+function tube(a, b, r, mat, parent, seg = 8) { const A = a.isVector3 ? a : v3(...a), B = b.isVector3 ? b : v3(...b), d = B.clone().sub(A), L = Math.max(1e-4, d.length()); const m = mesh(new THREE.CylinderGeometry(r, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.03) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 18) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 30) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const patMat = (tex, rx, ry, ox = 0, oy = 0) => { const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.offset.set(ox, oy); return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+function plane(w, h, mat, x, y, z, parent, ry = 0, rx = 0) { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent, false); m.rotation.set(rx, ry, 0); return m; }
+function txt(g, s, x, y, size, col, {weight = 800, align = 'center'} = {}) { g.font = `${weight} ${size}px B`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); }
+const texMat = (tex, o = {}) => new THREE.MeshStandardMaterial({map: tex, roughness: 1, ...o});
+// brushed pastel metal: fine vertical streaks over a flat colour (matte with a hint of sheen)
+const brushed = (base, vertical = true) => canvasTex(256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(255,255,255,${0.05 + rnd(i) * 0.09})`; const p = rnd(i + 3) * w, s = 1 + rnd(i + 7) * 1.6; vertical ? g.fillRect(p, 0, s, h) : g.fillRect(0, p, w, s); }
+  for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(20,30,60,${0.03 + rnd(i + 11) * 0.05})`; const p = rnd(i + 13) * w; vertical ? g.fillRect(p, 0, 1, h) : g.fillRect(0, p, w, 1); } });
+const metal = (base, rough = 0.55) => new THREE.MeshStandardMaterial({map: brushed(base), roughness: rough, metalness: 0.18});
+const GOLD = metal('#d9a93a', 0.5), GOLDF = M('#dcae45');
+
+// ============================================================ TIMING (every cut on a word onset) ============================================================
+const cut = i => ws(i) - 0.03;
+const A0 = 0, B1 = cut(12), C1 = cut(20), D1 = cut(28), E1 = cut(37), F1 = cut(42), G1 = cut(47), H1 = cut(50), I1 = cut(55), J1 = cut(62), K1 = cut(64);
+const DING14 = ws(52) - 0.02, OPEN14 = DING14 + 0.12;                     // «se ABREN las puertas»
+const NOPE = [E1 + 0.12, E1 + 0.42, E1 + 0.72];                            // the dead door-close button
+const PRESS1 = ws(67) + 0.02, DINGK = we(68) + 0.03, OPENK = DINGK + 0.08;   // next day: ONE press… ding at once
+const END = +(we(68) + 1.25).toFixed(2);
+const CUTS = [B1, C1, D1, E1, F1, G1, H1, I1, J1, K1];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['¿A', 0], ['qué', 1], ['edad', 2, 2, Y]], [['te', 3], ['diste', 4], ['cuenta', 5]], [['de', 6], ['que', 7], ['pulsar', 8, 8, O]], [['40', 9, 9, Y], ['veces', 10, 10, Y]],
+  [['el', 11], ['botón', 12, 12, O]], [['del', 13], ['ascensor', 14, 14, C]], [['no', 15], ['hace', 16], ['que', 17]], [['llegue', 18], ['antes?', 19, 19, P]],
+  [['El', 20], ['ascensor', 21, 21, C]], [['registra', 22, 22, G], ['tu', 23], ['llamada', 24]], [['a', 25], ['la', 26], ['primera.', 27, 27, G]],
+  [['Y', 28], ['en', 29], ['muchos', 30]], [['de', 31], ['Estados', 32, 32, C], ['Unidos,', 33, 33, C]], [['el', 34], ['botón', 35, 35, O]], [['de', 36], ['cerrar', 37, 37, O], ['puertas', 38, 38, O]],
+  [['ni', 39], ['siquiera', 40]], [['funciona.', 41, 41, P]],
+  [['Así', 42], ['que', 43], ['Marta', 44, 44, Y]], [['subió', 45], ['14', 46, 46, Y], ['pisos', 47, 47, Y]], [['andando…', 48, 48, O]],
+  [['y', 49], ['arriba,', 50]], [['se', 51], ['abren', 52, 52, C]], [['las', 53], ['puertas…', 54]],
+  [['su', 55], ['abuela,', 56, 56, P]], [['que', 57], ['había', 58], ['pulsado', 59, 59, O]], [['una', 60, 60, G], ['vez.', 61, 61, G]],
+  [['«¡Hola,', 62, 62, P], ['hija!»', 63, 63, P]],
+  [['Sígueme', 64], ['para', 65], ['más', 66]], [['datos', 67, 67, Y], ['raros.', 68, 68, Y]],
+], ws);
+
+// ============================================================ LIGHT ============================================================
+const INBG = new THREE.Color('#1b1640');
+function light(mode) { scene.background = INBG; const S2 = (hc, gc, hi, sc, si, rc, ri) => { hemi.color.set(hc); hemi.groundColor.set(gc); hemi.intensity = hi; sun.color.set(sc); sun.intensity = si; if (rim) { rim.color.set(rc); rim.intensity = ri; } };
+  if (mode === 'machine') S2('#fff2e0', '#8a6a40', 1.15, '#ffe6c4', 2.4, '#bfd4ff', 0.9);
+  else if (mode === 'stairs') S2('#f0fff6', '#5a8f70', 1.2, '#fff4dc', 2.5, '#cfe8ff', 0.9);
+  else if (mode === 'f14') S2('#fff0f6', '#8a5a8f', 1.18, '#ffecd6', 2.6, '#bfd4ff', 0.95);
+  else if (mode === 'f9') S2('#fff4ec', '#a0705a', 1.18, '#ffecd0', 2.6, '#bfd4ff', 0.95);
+  else S2('#f1fbff', '#5f8f9a', 1.18, '#ffecd0', 2.6, '#bfd4ff', 0.95); }
+
+// ============================================================ SHARED BUILDERS ============================================================
+// a wall at z (inner face) with rectangular holes [{x, w, h}] (lift openings), keeping the pattern continuous across the pieces + skirting, dado and crown
+function holeWall(parent, {w, h, z = 0, t = 0.14, tex, tile = 1, dado = null, dadoH = 0.95, skirt = '#fff1dc', holes = []}) {
+  const sk = M(skirt), dm = dado ? M(dado) : null, rail = dado ? M(new THREE.Color(dado).multiplyScalar(0.85)) : null, segs = []; let x = -w / 2 - t;
+  holes.forEach(hl => { segs.push([x, hl.x - hl.w / 2, 0, h]); segs.push([hl.x - hl.w / 2, hl.x + hl.w / 2, hl.h, h]); x = hl.x + hl.w / 2; }); segs.push([x, w / 2 + t, 0, h]);
+  segs.forEach(([a, b, y0, y1]) => { const sw = b - a, sh = y1 - y0; if (sw < 1e-3 || sh < 1e-3) return; const cx = (a + b) / 2;
+    box(sw, sh, t, patMat(tex, sw / tile, sh / tile, a / tile, y0 / tile), cx, (y0 + y1) / 2, z - t / 2, parent, 0);
+    if (y0 === 0) { box(sw, 0.14, 0.03, sk, cx, 0.07, z + 0.015, parent, 0); if (dado) { box(sw, dadoH, 0.02, dm, cx, dadoH / 2, z + 0.01, parent, 0); box(sw, 0.06, 0.05, rail, cx, dadoH, z + 0.025, parent, 0); } }
+    box(sw, 0.1, 0.06, sk, cx, h - 0.05, z + 0.03, parent, 0); });
+}
+// floor indicator (amber digits on navy glass): ind.set('14', '▼')
+function indicator(parent, x, y, z, s = 1) { const tex = canvasTex(256, 112); const g = grp(parent); g.position.set(x, y, z); g.scale.setScalar(s);
+  box(0.66, 0.3, 0.06, GOLDF, 0, 0, 0.03, g, 0.02); plane(0.58, 0.24, new THREE.MeshBasicMaterial({map: tex}), 0, 0, 0.062, g);
+  let last = ''; g.set = (n, arrow = '', on = 1) => { const key = n + arrow + on; if (key === last) return; last = key; const c = tex.g; c.fillStyle = '#14102e'; c.fillRect(0, 0, 256, 112);
+    c.shadowColor = '#ff9a2a'; c.shadowBlur = 14; txt(c, n, 150, 60, 92, '#ffb347'); if (arrow) txt(c, arrow, 52, 58, 64, on ? '#ffb347' : '#5a3a28'); c.shadowBlur = 0; tex.needsUpdate = true; };
+  g.set('0'); return g; }
+// lift doors in a wall hole: brushed pastel leaves that slide into the wall, gold art-deco frame, fan crest and floor indicator
+function liftDoor(parent, x, z, {leaf = '#a8dcd0'} = {}) {
+  const g = grp(parent); g.position.set(x, 0, z); const OW = 1.1, OH = 2.15, lm = metal(leaf, 0.6);
+  box(0.16, OH + 0.16, 0.1, GOLD, -OW / 2 - 0.08, (OH + 0.16) / 2, 0.05, g, 0.02); box(0.16, OH + 0.16, 0.1, GOLD, OW / 2 + 0.08, (OH + 0.16) / 2, 0.05, g, 0.02);
+  box(OW + 0.32, 0.16, 0.1, GOLD, 0, OH + 0.08, 0.05, g, 0.02);
+  [-1, 1].forEach(s => box(0.02, OH, 0.14, GOLDF, s * (OW / 2 - 0.01), OH / 2, -0.07, g, 0));                          // reveal of the hole
+  box(OW, 0.02, 0.16, GOLDF, 0, 0.01, -0.07, g, 0);
+  g.leafL = box(OW / 2, OH, 0.04, lm, -OW / 4, OH / 2, -0.04, g, 0.01); g.leafR = box(OW / 2, OH, 0.04, lm, OW / 4, OH / 2, -0.04, g, 0.01);
+  // a thin deco line on each leaf
+  [g.leafL, g.leafR].forEach(l => { box(0.36, 0.025, 0.01, GOLDF, 0, 0.35, 0.022, l, 0); box(0.36, 0.025, 0.01, GOLDF, 0, -0.55, 0.022, l, 0); });
+  g.ind = indicator(g, 0, OH + 0.42, 0.02);
+  const fan = canvasTex(256, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#e9c46a'; c.beginPath(); c.arc(w / 2, h, h * 0.96, Math.PI, 0); c.fill(); c.strokeStyle = '#b8892e'; c.lineWidth = 5;
+    for (let i = 1; i < 8; i++) { const a = Math.PI + i * Math.PI / 8; c.beginPath(); c.moveTo(w / 2, h); c.lineTo(w / 2 + Math.cos(a) * h, h + Math.sin(a) * h); c.stroke(); } c.beginPath(); c.arc(w / 2, h, h * 0.4, Math.PI, 0); c.stroke(); });
+  plane(0.62, 0.31, new THREE.MeshStandardMaterial({map: fan, transparent: true, roughness: 1}), 0, OH + 0.72, 0.03, g);
+  g.open = k => { const d = OW / 2 * 0.98 * clamp(k); g.leafL.position.x = -OW / 4 - d; g.leafR.position.x = OW / 4 + d; };
+  return g;
+}
+// lift car interior behind a hole (origin at the threshold, extends to -z): wood panels, mirror, brass rail, glowing ceiling, button panel
+const CARPANEL = canvasTex(160, 520, (c, w, h) => { c.fillStyle = '#e9c46a'; c.fillRect(0, 0, w, h); c.fillStyle = '#c99a3e'; c.fillRect(6, 6, w - 12, h - 12); c.fillStyle = '#f3d68a'; c.fillRect(10, 10, w - 20, h - 20);
+  c.fillStyle = '#14102e'; rr(c, 22, 24, w - 44, 54, 8); c.fill(); txt(c, '▲ 9', w / 2, 52, 34, '#ffb347');
+  for (let i = 0; i <= 14; i++) { const col = i % 2, row = 7 - Math.floor(i / 2), x = col ? 112 : 48, y = 120 + row * 40; c.fillStyle = '#fff7e0'; c.beginPath(); c.arc(x, y, 16, 0, 7); c.fill(); c.strokeStyle = '#8a6a2a'; c.lineWidth = 3; c.stroke(); txt(c, i === 0 ? 'PB' : String(i), x, y + 1, i === 0 ? 14 : 18, '#2b2540'); }
+  c.fillStyle = '#fff7e0'; [[48, 470], [112, 470]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 25, 0, 7); c.fill(); }); txt(c, '◀▶', 48, 471, 22, '#2b2540'); txt(c, '▶◀', 112, 471, 22, '#e8403a'); });
+function makeCar(parent, {wood = '#c98f5a', carpet = '#b8323f'} = {}) {
+  const g = grp(parent); const w = 1.5, d = 1.45, h = 2.3, z0 = -d / 2;
+  const wm = patMat(pat.planks(wood, new THREE.Color(wood).multiplyScalar(0.92).getStyle(), '#7a4a2a', {n: 3}), 1, 1.6);
+  box(w, 0.04, d, texMat((() => { const t = pat.dots(carpet, '#ffc928', {r: 0.05}); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; })()), 0, 0.02, z0, g, 0);
+  box(0.05, h, d, wm, -w / 2 - 0.025, h / 2, z0, g, 0); box(0.05, h, d, wm, w / 2 + 0.025, h / 2, z0, g, 0); box(w, h, 0.05, wm, 0, h / 2, -d - 0.025, g, 0);
+  box(w + 0.1, 0.06, d, M('#fff6e0', {e: '#fff6e0', ei: 1.1}), 0, h + 0.03, z0, g, 0);                                      // glowing ceiling
+  const mir = K.mirror({w: 1.1, h: 1.25, frame: '#e9c46a'}); mir.position.set(0, 1.45, -d + 0.005); g.add(mir);
+  const rail = M('#e9c46a'); tube([-w / 2 + 0.06, 0.95, -d + 0.08], [w / 2 - 0.06, 0.95, -d + 0.08], 0.022, rail, g); [-1, 1].forEach(s => tube([s * (w / 2 - 0.06), 0.95, -0.25], [s * (w / 2 - 0.06), 0.95, -d + 0.08], 0.022, rail, g));
+  g.panel = plane(0.2, 0.65, new THREE.MeshStandardMaterial({map: CARPANEL, roughness: 0.8}), w / 2 - 0.005, 1.38, -0.28, g, -Math.PI / 2);
+  // the door-close button as a real (pressable) disc over the painted one
+  g.closeBtn = cyl(0.03, 0.03, 0.012, M('#ff8a8a'), w / 2 - 0.012, 1.38 - 0.65 * (470 - 260) / 520, -0.28 + 0.2 * (112 - 80) / 160, g, 20); g.closeBtn.rotation.z = Math.PI / 2;
+  const sp = canvasTex(64, 64, c => { c.fillStyle = '#e9c46a'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#6b4a1a'; for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) { c.beginPath(); c.arc(8 + i * 12, 8 + j * 12, 3, 0, 7); c.fill(); } });
+  plane(0.2, 0.2, texMat(sp), 0.45, h - 0.01, -1.0, g, 0, Math.PI / 2);                                                       // muzak speaker
+  return g;
+}
+
+// ============================================================ LOBBY (x = 0): New York, deep teal art-deco ============================================================
+const DECO = pat.custom(256, 256, (c, w, h) => { c.fillStyle = '#0f5a5e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d6b25a'; c.lineWidth = 4;
+  [[w / 2, h / 2], [0, h], [w, h], [0, 0], [w, 0]].forEach(([x, y]) => { for (let r = 30; r <= 110; r += 26) { c.beginPath(); c.arc(x, y, r, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); } });
+  c.fillStyle = '#17767a'; [[w / 2, h / 2], [0, h], [w, h], [0, 0], [w, 0]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 18, Math.PI, 0); c.fill(); }); });
+const LOB = grp(); const LOBW = 8.6, LOBD = 6, LOBH = 3.5, LIFTX = 0.5, LBZ = -LOBD / 2;
+{ const r = K.room({w: LOBW, d: LOBD, h: LOBH, wall: DECO, wallTile: 1.1, floor: pat.checker('#f3e3c7', '#d9603f'), floorTile: 1.1, dado: '#8a5a3c', ceiling: '#a7dcd6', back: false}); LOB.add(r); }
+holeWall(LOB, {w: LOBW, h: LOBH, z: LBZ, tex: DECO, tile: 1.1, dado: '#8a5a3c', holes: [{x: LIFTX, w: 1.1, h: 2.15}]});
+const LIFT0 = liftDoor(LOB, LIFTX, LBZ, {leaf: '#a8dcd0'}); const CAR0 = makeCar(LOB); CAR0.position.set(LIFTX, 0, LBZ - 0.14);
+const LIFTB = liftDoor(LOB, -1.75, LBZ + 0.001, {leaf: '#f4b6c2'}); LIFTB.ind.set('—');
+{ // «FUERA DE SERVICIO» tape across lift B
+  const tape = canvasTex(512, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#1b1640' : '#ffc928'; c.beginPath(); c.moveTo(i * 40, 0); c.lineTo(i * 40 + 40, 0); c.lineTo(i * 40 + 10, h); c.lineTo(i * 40 - 30, h); c.fill(); } });
+  [[0.5, 1], [-0.5, 1.5]].forEach(([r, y]) => { const m = plane(1.45, 0.11, texMat(tape), -1.75, y, LBZ + 0.075, LOB); m.rotation.z = r * 0.55; });
+  const sg = canvasTex(256, 160, (c, w, h) => { c.fillStyle = '#fff4e0'; rr(c, 4, 4, w - 8, h - 8, 14); c.fill(); c.strokeStyle = '#e8403a'; c.lineWidth = 8; rr(c, 10, 10, w - 20, h - 20, 10); c.stroke(); txt(c, 'FUERA DE', w / 2, 60, 38, '#e8403a'); txt(c, 'SERVICIO', w / 2, 106, 38, '#e8403a'); });
+  plane(0.5, 0.31, texMat(sg), -1.75, 1.3, LBZ + 0.085, LOB); }
+// call panel right of lift A: tall brass plate whose upper half is POLISHED (a real mirror: her desperate face reflected in it), ▲ ▼ below
+const PANX = LIFTX + 0.92, PANY = 1.08, PANZ = LBZ;
+const CALL = grp(LOB); CALL.position.set(PANX, PANY, PANZ);
+box(0.3, 0.62, 0.03, GOLD, 0, 0.16, 0.015, CALL, 0.014); box(0.26, 0.58, 0.01, M('#c99a3e'), 0, 0.16, 0.032, CALL, 0.004);
+const MIRROR = new Reflector(new THREE.PlaneGeometry(0.24, 0.3), {textureWidth: 400, textureHeight: 500, color: '#e8d6a8', clipBias: 0.003, multisample: 0});
+MIRROR.position.set(0, 0.27, 0.039); CALL.add(MIRROR);
+box(0.24, 0.012, 0.012, GOLDF, 0, 0.1, 0.04, CALL, 0); box(0.24, 0.012, 0.012, GOLDF, 0, 0.427, 0.04, CALL, 0);
+const ARROWTEX = a => canvasTex(64, 64, c => { c.fillStyle = '#fff7e0'; c.fillRect(0, 0, 64, 64); txt(c, a, 32, 34, 34, '#2b2540'); });
+const BTNUP = grp(CALL); BTNUP.position.set(0, 0.0, 0.04); const BTNDN = grp(CALL); BTNDN.position.set(0, -0.08, 0.04);
+const BTNM = new THREE.MeshStandardMaterial({map: ARROWTEX('▲'), roughness: 0.7, emissive: '#ffb347', emissiveIntensity: 0});
+[[BTNUP, BTNM], [BTNDN, new THREE.MeshStandardMaterial({map: ARROWTEX('▼'), roughness: 0.7})]].forEach(([gb, m]) => { const rim2 = cyl(0.03, 0.032, 0.012, GOLDF, 0, 0, 0, gb, 24); rim2.rotation.x = Math.PI / 2;
+  const d = cyl(0.024, 0.024, 0.016, m, 0, 0, 0.008, gb, 24); d.rotation.x = Math.PI / 2; d.rotation.y = Math.PI; gb.disc = d; });
+const BTNRING = mesh(new THREE.TorusGeometry(0.027, 0.004, 8, 28), glow('#ffcf6a'), 0, 0, 0.012, BTNUP); BTNRING.visible = false;
+// mailboxes (brass grid), notice board, clock, sconces, plants, bench, rug, lamp, window with skyline, stairs door
+{ const mb = grp(LOB); mb.position.set(3.15, 1.45, LBZ); box(1.3, 0.98, 0.12, M('#8a5a3c'), 0, 0, 0.06, mb, 0.02);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = -0.47 + i * 0.315, y = 0.3 - j * 0.3; box(0.27, 0.25, 0.02, GOLD, x, y, 0.125, mb, 0.01); box(0.12, 0.02, 0.01, M('#6b4a1a'), x, y + 0.06, 0.14, mb, 0); sph(0.012, M('#6b4a1a'), x + 0.09, y - 0.05, 0.14, mb); }
+  const nb = grp(LOB); nb.position.set(-3.35, 1.55, LBZ); box(1.0, 0.72, 0.04, M('#c98f5a'), 0, 0, 0.02, nb, 0.01); box(0.92, 0.64, 0.01, M('#d9a15c'), 0, 0, 0.045, nb, 0);
+  [['#fff4e0', -0.28, 0.12, 0.1], ['#ffc928', 0.05, 0.15, -0.08], ['#ff8fa8', 0.3, 0.05, 0.12], ['#9fd8ff', -0.15, -0.16, -0.05], ['#fff4e0', 0.22, -0.18, 0.06]].forEach(([c, x, y, r]) => { const p = plane(0.24, 0.28, M(c), x, y, 0.052, nb); p.rotation.z = r; sph(0.014, M('#e8403a'), x, y + 0.11, 0.06, nb); });
+  const ck = K.clock({r: 0.2, rim: '#e9c46a'}); ck.position.set(-0.62, 2.75, LBZ + 0.01); ck.set(8, 59); LOB.add(ck);
+  [-0.62, 1.75, -2.9].forEach(x => { const s = grp(LOB); s.position.set(x, 2.05, LBZ + 0.02); const h = cyl(0.12, 0.05, 0.3, M('#fff1c9', {e: '#ffe6a0', ei: 0.9}), 0, 0, 0.08, s, 16); h.scale.z = 0.5; box(0.06, 0.12, 0.04, GOLDF, 0, -0.18, 0.02, s, 0.01); });
+  const p1 = K.plant({h: 1.4, pot: '#e9c46a'}); p1.position.set(-3.85, 0, LBZ + 0.45); LOB.add(p1); const p2 = K.plant({h: 1.0, pot: '#ff8a5c', leaf: '#2f9e5b'}); p2.position.set(2.2, 0, LBZ + 0.4); LOB.add(p2);
+  const rg = K.rug({w: 2.8, d: 1.9, color: '#263a7a', border: '#e9c46a'}); rg.position.set(LIFTX, 0.005, -0.4); LOB.add(rg);
+  const bn = K.bench({w: 1.6, color: '#ff8a5c'}); bn.position.set(3.85, 0, 0.6); bn.rotation.y = -Math.PI / 2; LOB.add(bn);
+  const fl = K.floorLamp({shade: '#ffd166'}); fl.position.set(3.9, 0, 1.9); LOB.add(fl);
+  const um = cyl(0.13, 0.11, 0.5, M('#e8403a'), -3.9, 0.25, 0.7, LOB, 18); [0, 1].forEach(i => tube([-3.9 + i * 0.05 - 0.02, 0.3, 0.7], [-3.92 + i * 0.08, 0.95 - i * 0.1, 0.72 - i * 0.04], 0.018, M(i ? '#3b6fd6' : '#ffc928'), LOB));
+  [-1.2, 2.2].forEach(x => { const c = K.ceilingLamp({drop: 0.4, shade: '#e9c46a', r: 0.3}); c.position.set(x, LOBH, 0.2); LOB.add(c); });
+  // window with a New York skyline (generic towers, one with a spire), right wall
+  const sky = canvasTex(384, 432, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5aa8f0'); gr.addColorStop(0.7, '#a9dcff'); gr.addColorStop(1, '#ffe6c8'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fff'; [[70, 80, 1], [280, 120, 0.8]].forEach(([x, y, s]) => [[0, 0, 22], [24, -8, 26], [52, 0, 20]].forEach(([dx, dy, r]) => { c.beginPath(); c.arc(x + dx * s, y + dy * s, r * s, 0, 7); c.fill(); }));
+    const T = [[0, 60, 250, '#6f86c9'], [50, 70, 300, '#8a9ad6'], [110, 54, 220, '#5f74b8'], [160, 46, 360, '#7a8fd0'], [205, 70, 260, '#6a7fc4'], [270, 60, 320, '#8496d4'], [325, 70, 230, '#5f74b8']];
+    T.forEach(([x, bw, bh, col]) => { c.fillStyle = col; c.fillRect(x, h - bh, bw, bh); c.fillStyle = 'rgba(255,240,190,.55)'; for (let yy = h - bh + 14; yy < h - 10; yy += 18) for (let xx = x + 8; xx < x + bw - 8; xx += 14) if (rnd(xx * 3 + yy) > 0.35) c.fillRect(xx, yy, 7, 9); });
+    c.fillStyle = '#7a8fd0'; c.fillRect(170, h - 400, 26, 40); c.fillRect(178, h - 440, 10, 40); c.fillRect(181.5, h - 470, 3, 30); });
+  const wn = K.win({w: 1.5, h: 1.7, view: sky, curtain: '#ff8a5c'}); wn.position.set(LOBW / 2 - 0.01, 1.75, 0.5); wn.rotation.y = -Math.PI / 2; LOB.add(wn);
+  const sd = K.door({w: 0.95, color: '#ff8a5c', frame: '#e9c46a', hall: '#ffcf8a', glow: true}); sd.position.set(-LOBW / 2 + 0.01, 0, -1.2); sd.rotation.y = Math.PI / 2; LOB.add(sd); LOB.stairDoor = sd;
+  const es = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#1f9e5b'; rr(c, 0, 0, w, h, 14); c.fill(); txt(c, '⇧ ESCALERA', w / 2, h / 2 + 3, 46, '#ffffff'); });
+  plane(0.8, 0.24, new THREE.MeshBasicMaterial({map: es}), -LOBW / 2 + 0.03, 2.4, -1.2, LOB, Math.PI / 2);
+  const dm = box(1.0, 0.02, 0.6, texMat((() => { const t = pat.stripes('#5a3b28', '#6b4630', {n: 6}); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })()), -3.75, 0.01, -1.2, LOB, 0.01); }
+
+// ============================================================ MACHINE ROOM (x = 40): mustard, the controller ============================================================
+const MX = 40; const MAC = grp(); MAC.position.x = MX; const MT = K.theme('mustard');
+{ const r = K.room({w: 6, d: 5, h: 3.3, wall: MT.wall, wallTile: MT.wallTile, floor: pat.tiles('#5d6e8f', '#4a5878', {n: 2, line: 0.03}), floorTile: 1.0, dado: '#7a3b2a', ceiling: '#f3c96a'}); MAC.add(r); }
+const SHEAVE = grp(MAC); SHEAVE.position.set(-1.0, 1.25, -1.2);
+{ box(2.2, 0.5, 1.0, M('#2f6f8f'), -0.4, -1.0, 0, SHEAVE, 0.04);                               // bed plate
+  const mo = cyl(0.36, 0.36, 0.9, M('#2fb3a8'), -1.0, -0.3, 0, SHEAVE, 24); mo.rotation.z = Math.PI / 2; for (let i = 0; i < 6; i++) { const f = cyl(0.39, 0.39, 0.03, M('#23968c'), -1.35 + i * 0.14, -0.3, 0, SHEAVE, 24); f.rotation.z = Math.PI / 2; }
+  box(0.5, 0.35, 0.5, M('#e8403a'), -1.0, 0.12, 0, SHEAVE, 0.04);
+  SHEAVE.drum = grp(SHEAVE); const dr = cyl(0.5, 0.5, 0.5, M('#ffc928'), 0, 0, 0, SHEAVE.drum, 32); dr.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 5; i++) { const gr2 = mesh(new THREE.TorusGeometry(0.5, 0.018, 8, 40), M('#3a3350'), 0, 0, -0.2 + i * 0.1, SHEAVE.drum); }
+  for (let i = 0; i < 6; i++) { const sp = box(0.08, 0.9, 0.04, M('#e0a81a'), 0, 0, 0.27, SHEAVE.drum, 0.01); sp.rotation.z = i * Math.PI / 6; }
+  const ax = cyl(0.08, 0.08, 0.8, M('#3a3350'), 0, 0, 0, SHEAVE, 12); ax.rotation.x = Math.PI / 2;
+  // ropes: down from the drum through the floor slot
+  for (let i = 0; i < 5; i++) tube([0.5, 0, -0.2 + i * 0.1], [0.5, -3.6, -0.2 + i * 0.1], 0.014, M('#2b2540'), SHEAVE, 6);
+  box(0.4, 0.02, 0.8, glow('#120e24'), 0.5, -1.249, 0, SHEAVE, 0); }
+const ROPEMARK = [0, 1, 2].map(i => box(0.03, 0.08, 0.6, M('#ff5d7a'), MX - 0.5, 0.6 + i * 0.6, -1.2, scene, 0));   // red marks on the ropes (they move)
+const MON = canvasTex(640, 440);
+const CAB = grp(MAC); CAB.position.set(1.35, 0, -2.15);
+{ box(1.1, 2.45, 0.55, M('#3b6fd6'), 0, 1.225, 0, CAB, 0.03); box(0.96, 0.66, 0.04, M('#1b1640'), 0, 1.85, 0.28, CAB, 0.02);
+  CAB.screen = plane(0.88, 0.6, new THREE.MeshBasicMaterial({map: MON}), 0, 1.85, 0.302, CAB);
+  for (let i = 0; i < 6; i++) sph(0.025, glow(['#3fe08a', '#ffc928', '#ff4d5e'][i % 3]), -0.35 + i * 0.14, 1.4, 0.28, CAB);
+  box(0.9, 0.5, 0.02, M('#2f5cb8'), 0, 0.45, 0.28, CAB, 0.01); for (let i = 0; i < 7; i++) box(0.7, 0.015, 0.01, M('#24489a'), 0, 0.27 + i * 0.06, 0.295, CAB, 0);
+  const sg = canvasTex(384, 96, (c, w, h) => { c.fillStyle = '#fff4e0'; rr(c, 0, 0, w, h, 12); c.fill(); txt(c, 'SALA DE MÁQUINAS', w / 2, h / 2 + 2, 38, '#1b1640'); });
+  plane(1.0, 0.25, texMat(sg), -1.6, 2.55, -2.49, MAC);
+  const ex = cyl(0.09, 0.09, 0.5, M('#e8403a'), -2.75, 0.5, -2.35, MAC, 16); sph(0.09, M('#e8403a'), -2.75, 0.75, -2.35, MAC); box(0.08, 0.1, 0.08, M('#2b2540'), -2.75, 0.85, -2.35, MAC, 0.01);
+  const tb = box(0.55, 0.28, 0.28, M('#e8403a'), 0.2, 0.14, -2.2, MAC, 0.03); box(0.3, 0.04, 0.05, M('#2b2540'), 0.2, 0.31, -2.2, MAC, 0.01);
+  tube([-3, 2.9, -2.4], [3, 2.9, -2.4], 0.06, M('#ff8a5c'), MAC, 12); tube([-3, 3.05, -2.4], [3, 3.05, -2.4], 0.045, M('#2fb3a8'), MAC, 12);
+  const vf = grp(MAC); vf.position.set(2.99, 2.2, -0.6); vf.rotation.y = -Math.PI / 2; const vr = mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 32), M('#fff4e0'), 0, 0, 0, vf); for (let i = 0; i < 4; i++) { const b = box(0.08, 0.5, 0.01, M('#fff4e0'), 0, 0, 0, vf, 0); b.rotation.z = i * 0.785; }
+  const cl = K.ceilingLamp({drop: 0.5, shade: '#2fb3a8', r: 0.28}); cl.position.set(0.2, 3.3, -0.6); MAC.add(cl);
+  const st = K.stool({color: '#ff5d7a', h: 0.5}); st.position.set(1.35, 0, -1.3); MAC.add(st); MAC.stool = st;
+  const mg = K.mug({color: '#fff4e0', s: 1.3}); mg.position.set(1.72, 0.0, -1.5); MAC.add(mg);
+  const cb = grp(MAC); cb.position.set(2.99, 1.3, -1.5); cb.rotation.y = -Math.PI / 2; box(0.3, 0.42, 0.02, M('#8a5a3c'), 0, 0, 0, cb, 0.01); plane(0.26, 0.34, M('#fff4e0'), 0, -0.02, 0.012, cb);
+  // hazard stripes around the rope slot
+  const hz = canvasTex(256, 32, (c, w, h) => { for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#1b1640' : '#ffc928'; c.beginPath(); c.moveTo(i * 24, 0); c.lineTo(i * 24 + 24, 0); c.lineTo(i * 24 + 8, h); c.lineTo(i * 24 - 16, h); c.fill(); } });
+  [[0, 0.5], [0, -0.5]].forEach(([dx, dz]) => plane(0.8, 0.08, texMat(hz), -0.5 + dx, 0.004, -1.2 + dz, MAC, 0, -Math.PI / 2)); }
+function drawMonitor(t) { const c = MON.g, w = 640, h = 440; c.fillStyle = '#0d1b3a'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(127,227,255,.12)'; c.lineWidth = 2; for (let y = 0; y < h; y += 4) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+  c.fillStyle = '#1d3566'; c.fillRect(0, 0, w, 66); txt(c, 'ASCENSOR 1 · LLAMADAS', 24, 36, 34, '#7fe3ff', {align: 'left'}); txt(c, '08:59', w - 24, 36, 34, '#ffffff', {align: 'right'});
+  // first row: the call, registered
+  c.fillStyle = 'rgba(63,224,138,.16)'; c.fillRect(14, 82, w - 28, 70); txt(c, 'PB ▲  LLAMADA', 30, 118, 36, '#ffffff', {align: 'left'}); txt(c, '✓ REGISTRADA', w - 30, 118, 36, '#3fe08a', {align: 'right'});
+  // repeated presses scroll in, greyed out
+  const n = Math.min(39, Math.floor(clamp((t - C1 + 0.4) / 1.9) * 39)); const rows = Math.min(n, 4);
+  for (let i = 0; i < rows; i++) { const y = 186 + i * 52; txt(c, 'PB ▲  pulsación repetida', 30, y, 28, '#6f7fa8', {align: 'left'}); txt(c, 'ignorada', w - 30, y, 28, '#6f7fa8', {align: 'right'}); }
+  c.fillStyle = '#2a1430'; c.fillRect(14, h - 70, w - 28, 56); txt(c, `IGNORADAS: ×${n}`, w / 2, h - 41, 38, '#ff6b7a'); MON.needsUpdate = true; }
+
+// ============================================================ FLOOR 9 (x = 80): coral landing, the lift open with the businessman inside ============================================================
+const F9X = 80; const F9 = grp(); F9.position.x = F9X; const T9 = K.theme('coral');
+{ const r = K.room({w: 6, d: 5, h: 3.1, wall: T9.wall, wallTile: T9.wallTile, floor: T9.floor, floorTile: T9.floorTile, dado: '#1f8f8a', ceiling: '#f7b9a8', back: false}); F9.add(r); }
+holeWall(F9, {w: 6, h: 3.1, z: -2.5, tex: T9.wall, tile: T9.wallTile, dado: '#1f8f8a', holes: [{x: 0, w: 1.1, h: 2.15}]});
+const LIFT9 = liftDoor(F9, 0, -2.5, {leaf: '#c9c2f2'}); LIFT9.open(1); LIFT9.ind.set('9', '▼'); const CAR9 = makeCar(F9, {wood: '#d39a63', carpet: '#263a7a'}); CAR9.position.set(0, 0, -2.64);
+{ const p = K.plant({h: 1.2, pot: '#263a7a'}); p.position.set(-1.5, 0, -2.1); F9.add(p);
+  const pic = K.picture({w: 0.7, h: 0.55, art: 'abstract', seed: 4}); pic.position.set(1.7, 1.75, -2.49); F9.add(pic);
+  const d = K.door({w: 0.92, color: '#263a7a', frame: '#fff1dc'}); d.position.set(2.99, 0, -0.6); d.rotation.y = -Math.PI / 2; F9.add(d);
+  const np = canvasTex(128, 64, c => { c.fillStyle = '#e9c46a'; rr(c, 0, 0, 128, 64, 10); c.fill(); txt(c, '9B', 64, 34, 40, '#1b1640'); }); plane(0.24, 0.12, texMat(np), 2.97, 1.7, -0.6, F9, -Math.PI / 2);
+  const mat = box(0.9, 0.02, 0.55, M('#ffc928'), 2.5, 0.01, -0.6, F9, 0.01);
+  const rd = K.radiator({w: 0.9}); rd.position.set(-2.99, 0, 0.2); rd.rotation.y = Math.PI / 2; F9.add(rd);
+  const ck = K.clock({r: 0.18, rim: '#263a7a'}); ck.position.set(-1.6, 2.3, -2.49); ck.set(8, 59); F9.add(ck);
+  const big = canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); txt(c, '9', w / 2, h / 2 + 10, 230, '#fff1dc'); });
+  plane(0.9, 0.9, new THREE.MeshStandardMaterial({map: big, transparent: true, roughness: 1}), -2.97, 1.9, -1.3, F9, Math.PI / 2);
+  const cl = K.ceilingLamp({drop: 0.35, shade: '#ffc928'}); cl.position.set(0, 3.1, -0.6); F9.add(cl); }
+
+// ============================================================ STAIRWELL (x = 120): forest green, floor 7 → 8, switchback ============================================================
+const SX = 120; const ST = grp(); ST.position.x = SX; const TS = K.theme('forest');
+const STEP = 9, RISE = 1.5 / STEP, RUN = 2.6 / STEP;
+const stairY = z => clamp((2.6 - z) / 2.6) * 1.5;                                     // flight A: floor 7 (z = 2.6, y = 0) → mid landing (z = 0, y = 1.5)
+{ const conc = M('#e9d3b0'), nose = M('#ffc928'), side = M('#1f6b4a');
+  box(3.3, 0.2, 2.2, M('#d9603f'), 0.2, -0.1, 3.7, ST, 0); box(3.3, 0.2, 2.2, M('#d9603f'), 0.2, 2.9, 3.7, ST, 0);           // floor 7 + floor 8 slabs
+  box(3.3, 0.2, 1.5, M('#d9603f'), 0.2, 1.4, -0.75, ST, 0);                                                             // mid landing
+  for (let i = 0; i < STEP; i++) { const z1 = 2.6 - i * RUN, y1 = (i + 1) * RISE; box(1.2, y1, RUN, conc, -0.6, y1 / 2, z1 - RUN / 2, ST, 0); box(1.2, 0.03, 0.05, nose, -0.6, y1 - 0.015, z1 - 0.025, ST, 0);
+    const zb = i * RUN, yb = 1.5 + (i + 1) * RISE; box(1.2, RISE * 1.6, RUN, conc, 1.0, yb - RISE * 0.8, zb + RUN / 2, ST, 0); box(1.2, 0.03, 0.05, nose, 1.0, yb - 0.015, zb + RUN + 0.025 - 0.05, ST, 0); }
+  // flight B's painted stringer (the side we see) + the lower flight (6½ → 7) under it
+  for (let i = 0; i < STEP; i++) { const zb = i * RUN, yb = (i + 1) * RISE - 1.5; box(1.2, RISE * 1.6, RUN, conc, 1.0, yb - RISE * 0.8, zb + RUN / 2, ST, 0); }
+  const wl = (w, h, x, y, z, ry) => { const m = box(w, h, 0.14, patMat(TS.wall, w / TS.wallTile, h / TS.wallTile), x, y, z, ST, 0); m.rotation.y = ry; return m; };
+  wl(6.2, 6.2, -1.27, 1.5, 1.6, Math.PI / 2); wl(6.2, 6.2, 1.67, 1.5, 1.6, -Math.PI / 2); wl(3.3, 6.2, 0.2, 1.5, 4.87, 0); wl(3.3, 6.2, 0.2, 1.5, -1.57, 0);
+  // painted bands (deep green lower half) following the flight + big floor numbers
+  const band = M('#155a3c'); box(0.02, 1.0, 2.2, band, -1.19, 0.5, 3.7, ST, 0); box(3.3, 1.0, 0.02, band, 0.2, 0.5, 4.79, ST, 0);
+  const num = (s, col) => canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.lineWidth = 18; c.strokeStyle = '#0c3a26'; c.font = '800 220px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(s, w / 2, h / 2 + 10); txt(c, s, w / 2, h / 2 + 10, 220, col); });
+  ST.n7 = plane(1.7, 1.7, new THREE.MeshStandardMaterial({map: num('7', '#ffc928'), transparent: true, roughness: 1}), 0.2, 1.45, 4.78, ST, Math.PI);
+  ST.n8 = plane(1.3, 1.3, new THREE.MeshStandardMaterial({map: num('8', '#ff8fa8'), transparent: true, roughness: 1}), 1.59, 4.2, 2.2, ST, -Math.PI / 2);
+  const ar = canvasTex(256, 96, (c, w, h) => { c.clearRect(0, 0, w, h); txt(c, '↑ 8  ·  ↓ 6', w / 2, h / 2, 54, '#fff1dc'); }); plane(0.9, 0.34, new THREE.MeshStandardMaterial({map: ar, transparent: true, roughness: 1}), -1.19, 1.3, 3.5, ST, Math.PI / 2);
+  // handrails: on the well side of flight A and flight B
+  const hr = M('#ffc928'), post = M('#fff1dc');
+  tube([0.02, 0.95, 2.6], [0.02, 2.45, 0.0], 0.03, hr, ST); tube([0.38, 2.45, 0.0], [0.38, 3.95, 2.6], 0.03, hr, ST);
+  for (let i = 0; i <= 4; i++) { const z = 2.6 - i * 0.65, y = stairY(z); tube([0.02, y, z], [0.02, y + 0.95, z], 0.018, post, ST); const z2 = i * 0.65; tube([0.38, 1.5 + z2 / 2.6 * 1.5, z2], [0.38, 2.45 + z2 / 2.6 * 1.5, z2], 0.018, post, ST); }
+  tube([-1.18, 0.95, 2.6], [-1.18, 2.45, 0], 0.025, M('#fff1dc'), ST);                                               // wall rail
+  const lamp = grp(ST); lamp.position.set(0.2, 2.75, 3.7); box(0.6, 0.06, 0.2, M('#fff6d8', {e: '#fff1c0', ei: 1}), 0, 0, 0, lamp, 0.02);
+  const ex = cyl(0.08, 0.08, 0.45, M('#e8403a'), -1.12, 0.6, 4.3, ST, 14); sph(0.08, M('#e8403a'), -1.12, 0.83, 4.3, ST);
+  const cd = K.door({w: 0.9, color: '#ffc928', frame: '#fff1dc'}); cd.position.set(1.6, 0, 3.75); cd.rotation.y = -Math.PI / 2; ST.add(cd);
+  const pl = K.plant({h: 0.9, pot: '#ff5d7a'}); pl.position.set(-0.85, 0, 4.4); ST.add(pl);
+  const nt = canvasTex(192, 256, (c, w, h) => { c.fillStyle = '#fff4e0'; c.fillRect(0, 0, w, h); txt(c, 'PISO 7', w / 2, 40, 34, '#1f6b4a'); c.fillStyle = '#9fb8a8'; for (let i = 0; i < 6; i++) c.fillRect(24, 80 + i * 26, w - 48 - (i % 2) * 40, 10); });
+  plane(0.3, 0.4, texMat(nt), -1.19, 1.55, 2.0, ST, Math.PI / 2); }
+
+// ============================================================ FLOOR 14 (x = 160): plum landing, the lift opens on the grandma ============================================================
+const F14X = 160; const F14 = grp(); F14.position.x = F14X; const T14 = K.theme('plum');
+const F14R = K.room({w: 6, d: 5, h: 3.1, wall: T14.wall, wallTile: T14.wallTile, floor: T14.floor, floorTile: T14.floorTile, dado: '#2fb3a8', ceiling: '#c9a8ee', back: false, frontWall: true}); F14.add(F14R);
+holeWall(F14, {w: 6, h: 3.1, z: -2.5, tex: T14.wall, tile: T14.wallTile, dado: '#2fb3a8', holes: [{x: 0.4, w: 1.1, h: 2.15}]});
+const LIFT14 = liftDoor(F14, 0.4, -2.5, {leaf: '#ffd1a8'}); const CAR14 = makeCar(F14, {wood: '#c98f5a', carpet: '#b8323f'}); CAR14.position.set(0.4, 0, -2.64);
+const BIG14 = canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.lineWidth = 16; c.strokeStyle = '#3a1a5a'; c.font = '800 200px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText('14', w / 2, h / 2 + 10); txt(c, '14', w / 2, h / 2 + 10, 200, '#ffc928'); });
+{ plane(1.1, 1.1, new THREE.MeshStandardMaterial({map: BIG14, transparent: true, roughness: 1}), -1.55, 1.85, -2.48, F14);
+  const sd = K.door({w: 0.95, color: '#2fb3a8', frame: '#fff1dc', hall: '#ffcf8a', glow: true, hinge: 'right'}); sd.position.set(-2.99, 0, -0.9); sd.rotation.y = Math.PI / 2; F14.add(sd); F14.stairDoor = sd;
+  const es = canvasTex(320, 96, (c, w, h) => { c.fillStyle = '#1f9e5b'; rr(c, 0, 0, w, h, 14); c.fill(); txt(c, '⇧ ESCALERA', w / 2, h / 2 + 3, 46, '#ffffff'); });
+  plane(0.8, 0.24, new THREE.MeshBasicMaterial({map: es}), -2.97, 2.38, -0.9, F14, Math.PI / 2);
+  const p = K.plant({h: 1.3, pot: '#ffc928'}); p.position.set(2.4, 0, -2.05); F14.add(p);
+  const pic = K.picture({w: 0.6, h: 0.75, art: 'portrait', seed: 2}); pic.position.set(1.75, 1.7, -2.49); F14.add(pic);
+  const rd = K.radiator({w: 0.8}); rd.position.set(2.99, 0, 0.6); rd.rotation.y = -Math.PI / 2; F14.add(rd);
+  const um = cyl(0.12, 0.1, 0.5, M('#ff5d7a'), -2.55, 0.25, -2.1, F14, 16);
+  const cl = K.ceilingLamp({drop: 0.35, shade: '#ff8fa8'}); cl.position.set(0.2, 3.1, -0.5); F14.add(cl);
+  // the opposite (front) wall, seen from inside the lift: flat door 14A, mat, picture, plant, sconce
+  const fd = K.door({w: 0.92, color: '#ffc928', frame: '#fff1dc'}); fd.position.set(1.4, 0, 2.49); fd.rotation.y = Math.PI; F14.add(fd); F14.front = [fd];
+  const np = canvasTex(128, 64, c => { c.fillStyle = '#2fb3a8'; rr(c, 0, 0, 128, 64, 10); c.fill(); txt(c, '14A', 64, 34, 38, '#fff'); }); F14.front.push(plane(0.24, 0.12, texMat(np), 1.4, 1.72, 2.47, F14, Math.PI));
+  const pf = K.picture({w: 0.8, h: 0.6, art: 'sun'}); pf.position.set(-0.7, 1.65, 2.49); pf.rotation.y = Math.PI; F14.add(pf); F14.front.push(pf);
+  const pl = K.plant({h: 1.1, pot: '#ff5d7a'}); pl.position.set(-1.9, 0, 2.1); F14.add(pl); F14.front.push(pl);
+  const mt = box(0.9, 0.02, 0.5, M('#ff8a5c'), 1.4, 0.01, 2.05, F14, 0.01); F14.front.push(mt); }
+// grandma's lift props: folding stool, knitting basket with wool, thermos, handbag
+const GPROPS = grp(CAR14);
+{ const st = K.stool({color: '#2fb3a8', h: 0.45}); st.position.set(-0.3, 0, -0.8); GPROPS.add(st);
+  const bk = K.basket({r: 0.17, h: 0.24}); bk.position.set(0.38, 0, -0.55); GPROPS.add(bk); sph(0.08, M('#ff5d7a'), 0.33, 0.27, -0.55, GPROPS); sph(0.07, M('#7fc8ff'), 0.43, 0.26, -0.5, GPROPS);
+  tube([0.33, 0.3, -0.55], [0.4, 0.55, -0.45], 0.008, M('#e9c46a'), GPROPS, 6); tube([0.37, 0.3, -0.55], [0.3, 0.56, -0.42], 0.008, M('#e9c46a'), GPROPS, 6);
+  cyl(0.05, 0.05, 0.3, M('#e8403a'), 0.55, 0.15, -1.1, GPROPS, 14); box(0.32, 0.24, 0.12, M('#8e5bd6'), -0.58, 0.12, -1.2, GPROPS, 0.04); }
+
+// ============================================================ PROPS (carried) ============================================================
+function makeCoffee() { const g = grp(); cyl(0.042, 0.034, 0.13, M('#fff4e0'), 0, 0, 0, g, 18); cyl(0.044, 0.044, 0.035, M('#8a5a3c'), 0, 0.005, 0, g, 18); cyl(0.045, 0.043, 0.015, M('#ffffff'), 0, 0.072, 0, g, 18); return g; }
+function makeBag(col = '#e8403a') { const g = grp(); box(0.34, 0.26, 0.1, M(col), 0, 0, 0, g, 0.04); box(0.34, 0.06, 0.11, M('#b8323f'), 0, 0.08, 0.002, g, 0.02); return g; }
+function makeSandwich() { const g = grp(); const b = M('#d99a4e'), f = M('#3fbf6f'), ch = M('#ffc928'), ham = M('#ff8fa8');
+  box(0.16, 0.025, 0.1, b, 0, -0.03, 0, g, 0.01); box(0.17, 0.012, 0.11, f, 0, -0.012, 0, g, 0.005); box(0.16, 0.014, 0.1, ham, 0, 0.002, 0, g, 0.005); box(0.15, 0.01, 0.105, ch, 0, 0.014, 0, g, 0.004); box(0.16, 0.025, 0.1, b, 0, 0.032, 0, g, 0.01); return g; }
+function makeWatch() { const g = grp(); const r = mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 20), M('#2b2540'), 0, 0, 0, g); const f = cyl(0.026, 0.026, 0.012, M('#ffc928'), 0, 0.045, 0, g, 18); cyl(0.02, 0.02, 0.014, M('#fff9ec'), 0, 0.046, 0, g, 18); return g; }
+function makePaper() { const g = grp(); const t = canvasTex(256, 192, (c, w, h) => { c.fillStyle = '#f4f1e8'; c.fillRect(0, 0, w, h); txt(c, 'DAILY', w / 2, 30, 34, '#1b1640'); c.fillStyle = '#8f8fa8'; for (let i = 0; i < 9; i++) c.fillRect(16 + (i % 2) * 120, 62 + Math.floor(i / 2) * 26, 104, 10); });
+  const m = new THREE.MeshStandardMaterial({map: t, roughness: 1, side: THREE.DoubleSide}); const p = plane(0.42, 0.32, m, 0, 0, 0, g); return g; }
+const COFFEE = makeCoffee(), BAG = makeBag(), SANDW = makeSandwich(), WATCH = makeWatch(), PAPER = makePaper(); [COFFEE, BAG, SANDW, WATCH, PAPER].forEach(o => scene.remove(o));
+
+// ============================================================ PEOPLE (lib/people.js: rigged Quaternius GLBs, recoloured, face.js faces) ============================================================
+const MARTA = await loadPerson('Female_Casual', {height: 1.68, colors: {skin: '#f2c29b', hair: '#3a2418', shirt: '#ffc928', pants: '#2f4a8a', socks: '#ffffff', shoes: '#e8403a'}, face: {iris: '#3f9b5a', lashes: true}, seed: 3});
+const BOSS = await loadPerson('Male_Suit', {height: 1.84, colors: {skin: '#d9a077', hair: '#2a1a12', shirt: '#33405c', pants: '#33405c', details: '#ffffff', tie: '#e8455f', shoes: '#22222c'}, face: {iris: '#5a3a22'}, seed: 7});
+const GRAN = await loadPerson('Female_Dress', {height: 1.55, headScale: 1.42, colors: {skin: '#f4c6a4', hair: '#dcdce4', dress: '#2fb3a8', shoes: '#8e5bd6'}, face: {iris: '#3a7ed8', lashes: true}, seed: 11});
+const TECH = await loadPerson('Male_LongSleeve', {height: 1.78, colors: {skin: '#8a5a3a', hair: '#1a1210', shirt: '#ff8a3d', pants: '#2f4a8a', shoes: '#22222c'}, face: {iris: '#2a1a10'}, seed: 5});
+const ALL = [MARTA, BOSS, GRAN, TECH]; ALL.forEach(p => scene.add(p.root));
+// Marta: takeaway coffee (left hand), office badge on a lanyard, shoulder bag
+MARTA.attach(COFFEE, 'handL', {pos: [0, 0.07, 0.05], rot: [Math.PI, 0, 0]});
+{ const badge = grp(null); box(0.07, 0.095, 0.006, M('#ffffff'), 0, 0, 0, badge, 0.004); box(0.05, 0.02, 0.008, M('#3b6fd6'), 0, 0.03, 0, badge, 0); MARTA.attach(badge, 'chest', {pos: [0, -0.16, 0.06]}); }
+MARTA.attach(BAG, 'hips', {pos: [-0.21, 0.02, -0.02], rot: [0, Math.PI / 2, 0]});
+// grandma: grey bun, round glasses, pearl necklace, brooch, sandwich (left hand)
+{ const bun = grp(null); sph(0.07, M('#dcdce4'), 0, 0, 0, bun); GRAN.attach(bun, 'head', {pos: [0, -0.02, -0.09]});
+  const gl = grp(null), fm = M('#8e5bd6'); [-1, 1].forEach(s => { mesh(new THREE.TorusGeometry(0.034, 0.006, 8, 22), fm, s * 0.045, 0, 0, gl, false); }); box(0.03, 0.006, 0.006, fm, 0, 0.004, 0, gl, 0); GRAN.attach(gl, 'eyes', {pos: [0, 0, 0.03]});
+  const pearls = grp(null); for (let i = 0; i < 14; i++) { const a = -2.4 + i * 4.8 / 13; sph(0.011, M('#fff9ec'), Math.sin(a) * 0.075, -0.02 - Math.cos(a) * 0.02, Math.cos(a) * 0.065, pearls, 1, 1, 1, 8); } GRAN.attach(pearls, 'neck', {pos: [0, -0.02, 0.01]});
+  const brooch = grp(null); sph(0.022, M('#ffc928'), 0, 0, 0, brooch); GRAN.attach(brooch, 'chest', {pos: [0.08, -0.02, 0.1]}); }
+GRAN.attach(SANDW, 'handL', {pos: [0, 0.07, 0.05], rot: [0, 0, Math.PI / 2]});
+BOSS.attach(WATCH, 'handL', {pos: [0, -0.07, 0], rot: [0, 0, 0]});
+{ const cap = grp(null); const cm = M('#3b6fd6'); const d = sph(0.13, cm, 0, 0, 0, cap); d.scale.set(1, 0.55, 1.05); box(0.2, 0.015, 0.13, cm, 0, -0.02, 0.13, cap, 0.006); TECH.attach(cap, 'head', {pos: [0, -0.03, 0.0]}); }
+TECH.attach(PAPER, 'handR', {pos: [0.12, 0.08, 0.04], rot: [0, 0, 0.2]});
+// seats placed where the Sitting clip puts the hips
+const SITT = TECH.clipPoint('Sitting'), SITG = GRAN.clipPoint('Sitting');
+MAC.stool.scale.y = (SITT.y - 0.04) / 0.5; GPROPS.children[0].scale.y = (SITG.y - 0.04) / 0.45;
+const GSEAT = v3(-0.3, 0, -0.8);                                    // grandma's root inside a car (car-local), facing out (+z); stool behind her hips
+GPROPS.children[0].position.set(GSEAT.x + SITG.x, 0, GSEAT.z + SITG.z);
+const GWORDS = WORDS.slice(62, 64);
+
+// ============================================================ HELPERS ============================================================
+function put(p, x, z, ry = 0, y = 0) { p.root.visible = true; p.root.position.set(x, y, z); p.root.rotation.set(0, ry, 0); return p; }
+function cam(p, l, f = 40) { setCam(camera, p, l, 0, 0); fov(f); }
+function camK(keys, t) { const c = camPath(keys, t); cam(c.p, c.l, c.fov ?? 40); camera.updateMatrixWorld(true); }
+function hideAll() { ALL.forEach(a => a.root.visible = false); BTNRING.visible = false; BTNM.emissiveIntensity = 0; BTNUP.disc.position.z = 0.008; }
+function world(n) { if (F14R.front) F14R.front.visible = false; LOB.visible = n === 'lobby'; MAC.visible = n === 'machine'; ROPEMARK.forEach(m => m.visible = n === 'machine'); F9.visible = n === 'f9'; ST.visible = n === 'stairs'; F14.visible = n === 'f14'; light(n);
+  if (n === 'lobby') sunAt(v3(0.5, 0, -1), 6, [0.6, 1, 0.9]); else if (n === 'machine') sunAt(v3(MX, 0, -1), 5, [0.4, 1, 0.9]); else if (n === 'f9') sunAt(v3(F9X, 0, -1.5), 5, [0.5, 1, 0.9]);
+  else if (n === 'stairs') sunAt(v3(SX, 1.5, 1.5), 6, [-0.3, 1, -0.6]); else sunAt(v3(F14X, 0, -1), 5, [-0.5, 1, 0.9]); }
+const lobbyFloor = t => t < D1 ? 14 - Math.floor(clamp(t / D1) * 5) : 9;          // the lift crawls down from 14 (the businessman holds it on 9)
+function pressBtn(k) { BTNUP.disc.position.z = 0.008 - 0.007 * k; }
+const BTNW = () => { LOB.updateMatrixWorld(true); return BTNUP.getWorldPosition(v3()); };
+const INDW = () => { LOB.updateMatrixWorld(true); return LIFT0.ind.getWorldPosition(v3()); };
+function tally(t, t0, t1, n, x, y, {size = 150, col = '#ffffff', rot = -0.08, pop = 0} = {}) { if (t < t0 || t > t1) return; const a = clamp((t - t0) / 0.12) * clamp((t1 - t) / 0.12), s = 1 + 0.18 * pop;
+  fx.save(); fx.globalAlpha = a; fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640';
+  fx.strokeText('×' + n, 0, 0); fx.fillStyle = col; fx.fillText('×' + n, 0, 0); fx.restore(); }
+const P40 = we(9) - 0.04;
+const hookCount = t => Math.max(1, Math.min(40, Math.round(1 + 39 * Math.pow(clamp(t / P40), 1.25))));
+const hammer = (t, f = 6.5) => { const ph = (t * f) % 1; return ph < 0.45 ? Math.sin(ph / 0.45 * Math.PI) : 0; };   // 0..1 push of each hit
+// Marta hammering the ▲ button (right hand), coffee in the left
+function martaHammer(t, k, face, {look = null, f = null} = {}) { const bw = BTNW(); const tg = bw.clone().add(v3(0, 0, 0.11 * (1 - k)));
+  MARTA.update(t, {clips: [{clip: 'Idle', speed: 1.4}], poses: [{name: 'press', side: 'R', target: tg, look: false}, {name: 'lean', fwd: 0.06 + 0.04 * k}], look: {target: look ?? bw, w: 0.85}, face, tweak: {sweat: 1}}); }
+// both hands on the knees, bent over, panting
+function exhausted(p, t, w = 1) { p.lean(0.85 * w, 0, 0); ['L', 'R'].forEach(sd => { p.root.updateMatrixWorld(true); const kn = p.bones['LowerLeg' + sd].getWorldPosition(v3()); const fwd = v3(0, 0, 1).applyQuaternion(p.root.quaternion);
+  p.armIK(sd, kn.clone().addScaledVector(fwd, 0.12).add(v3(0, 0.02, 0)), kn.clone().addScaledVector(fwd, -0.5).add(v3(0, 0.7, 0)), w); }); }
+const pant = t => 0.55 + 0.35 * Math.abs(Math.sin(t * 9));
+
+// ============================================================ DRAW (camera first, then the people: look-at reads it) ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll();
+  // ---------------------------------------------------------------- A · HOOK (0 → «botón»): in the polished call panel, her desperate face; the hand hammering ▲, ×1 → ×40
+  if (t < B1) { world('lobby'); LIFT0.ind.set(String(lobbyFloor(t)), '▼'); LIFT0.open(0);
+    const k = hammer(t, 6.5 + 2.5 * clamp(t / P40)); pressBtn(k); BTNM.emissiveIntensity = 0.9; BTNRING.visible = true;
+    camK([{t: 0, p: [PANX - 0.17, PANY + 0.13, PANZ + 0.56], l: [PANX + 0.0, PANY + 0.14, PANZ], fov: 50}, {t: B1, p: [PANX - 0.15, PANY + 0.14, PANZ + 0.5], l: [PANX + 0.0, PANY + 0.15, PANZ], fov: 49}], t);
+    put(MARTA, PANX + 0.14, PANZ + 0.74, Math.PI); martaHammer(t, k, [{e: 'panic'}, {e: 'rage', t0: ws(9) - 0.05, fade: 0.15}]); return; }
+  // ---------------------------------------------------------------- B · lobby: Marta hammering, eyes on the indicator stuck up high, 8:59
+  if (t < C1) { world('lobby'); LIFT0.ind.set(String(lobbyFloor(t)), '▼'); LIFT0.open(0); const k = hammer(t, 7); pressBtn(k); BTNM.emissiveIntensity = 0.9;
+    camK([{t: B1, p: [PANX - 1.0, 1.5, PANZ + 1.75], l: [PANX + 0.3, 1.3, PANZ + 0.3], fov: 42}, {t: C1, p: [PANX - 0.8, 1.48, PANZ + 1.45], l: [PANX + 0.3, 1.32, PANZ + 0.32], fov: 42}], t);
+    put(MARTA, PANX + 0.34, PANZ + 0.44, -Math.PI / 2 - 0.3); const ind = INDW();
+    martaHammer(t, k, [{e: 'rage'}, {e: 'panic', t0: ws(15), fade: 0.2}, {e: 'cry', t0: ws(18), fade: 0.25}], {look: t < ws(14) ? BTNW() : ind}); return; }
+  // ---------------------------------------------------------------- C · machine room: the call registered at the first press, the other 39 ignored; the technician couldn't care less
+  if (t < D1) { world('machine'); drawMonitor(t); SHEAVE.drum.rotation.z = t * 0.8; ROPEMARK.forEach((m, i) => m.position.y = 0.6 + ((i * 0.6 + t * 0.4) % 1.8));
+    camK([{t: C1, p: [MX - 0.9, 1.75, 1.4], l: [MX - 0.75, 1.05, -1.2], fov: 44}, {t: C1 + 1.15, p: [MX + 0.3, 1.7, 1.2], l: [MX + 0.8, 1.35, -1.6], fov: 42}, {t: D1, p: [MX + 1.3, 1.55, 0.95], l: [MX + 1.35, 1.48, -1.9], fov: 40}], t);
+    put(TECH, MX + 1.35, -1.3 - SITT.z, 0); const paper = PAPER.getWorldPosition(v3());
+    TECH.update(t, {clips: [{clip: 'Sitting', at: 30}], poses: [{name: 'hold', side: 'R', at: [-0.1, -0.12, 0.5], t1: ws(26)}, {name: 'shrug', t0: ws(26), fade: 0.25}],
+      look: [{target: paper, t1: ws(23), w: 1}, {target: CAB.screen.getWorldPosition(v3()), t0: ws(23), t1: ws(26)}, {target: camera.position, t0: ws(26), fade: 0.2}],
+      face: [{e: 'sleepy'}, {e: 'suspicious', t0: ws(23)}, {e: 'smug', t0: ws(26), fade: 0.2}]}); return; }
+  // ---------------------------------------------------------------- D · floor 9: the lift open, the businessman inside hammering the close button
+  const CB = () => { F9.updateMatrixWorld(true); return CAR9.closeBtn.getWorldPosition(v3()); };
+  const bossHammer = (t, k, face, extra = []) => { const cb = CB(); BOSS.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'press', side: 'L', target: cb.clone().add(v3(-0.1 * (1 - k), 0.05, 0.01)), look: false}, ...extra],
+    look: {target: v3(F9X, 1.4, 0.5), w: 0.7}, face, tweak: {vein: 1}}); };
+  if (t < E1) { world('f9'); LIFT9.open(1); const k = hammer(t, 5); CAR9.closeBtn.position.x = 1.5 / 2 - 0.012 + 0.007 * k;
+    camK([{t: D1, p: [F9X - 0.05, 1.55, 0.35], l: [F9X + 0.22, 1.3, -3.2], fov: 40}, {t: E1, p: [F9X + 0.0, 1.55, -0.25], l: [F9X + 0.25, 1.32, -3.2], fov: 40}], t);
+    put(BOSS, F9X + 0.2, -3.25, 0.25); bossHammer(t, k, [{e: 'anger'}, {e: 'rage', t0: ws(33)}]); return; }
+  // ---------------------------------------------------------------- E · the close button does nothing → he checks his watch
+  if (t < F1) { world('f9'); LIFT9.open(1); const cb = CB();
+    const hit = t < ws(39) ? NOPE.reduce((a, p) => Math.max(a, t > p - 0.1 && t < p + 0.12 ? Math.sin(clamp((t - p + 0.1) / 0.22) * Math.PI) : 0), 0) : 0; CAR9.closeBtn.position.x = 1.5 / 2 - 0.012 + 0.007 * hit;
+    camK([{t: E1, p: [cb.x - 0.6, cb.y + 0.02, cb.z + 0.5], l: [cb.x - 0.02, cb.y + 0.06, cb.z - 0.04], fov: 40}, {t: ws(39) - 0.05, p: [cb.x - 0.66, cb.y + 0.08, cb.z + 0.58], l: [cb.x - 0.08, cb.y + 0.12, cb.z - 0.1], fov: 40},
+      {t: ws(39) + 0.45, p: [F9X - 0.05, 1.62, -1.45], l: [F9X + 0.2, 1.5, -3.3], fov: 40}, {t: F1, p: [F9X - 0.02, 1.6, -1.25], l: [F9X + 0.2, 1.45, -3.3], fov: 40}], t);
+    put(BOSS, F9X + 0.2, -3.25, 0.25);
+    if (t < ws(39)) bossHammer(t, hit, [{e: 'rage'}]);
+    else BOSS.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'phone', side: 'L', t0: ws(39), fade: 0.3}, {name: 'hips', side: 'R', t0: ws(39) + 0.2, fade: 0.3}],
+      look: {target: BOSS.handPos('L'), w: 0.9}, face: [{e: 'anger'}, {e: 'rage', t0: ws(41), fade: 0.2}], tweak: {vein: 1}});
+    return; }
+  // ---------------------------------------------------------------- F · lobby: Marta gives up (hands on her head) and runs for the stairs
+  if (t < G1) { world('lobby'); LIFT0.ind.set('9', '▼'); const RUN0 = ws(44) - 0.05;
+    camK([{t: F1, p: [-2.6, 1.5, 0.9], l: [PANX - 0.2, 1.3, PANZ + 0.3], fov: 40}, {t: G1, p: [-2.95, 1.45, 0.75], l: [-0.9, 1.3, -1.9], fov: 40}], t);
+    if (t < RUN0) { put(MARTA, PANX + 0.34, PANZ + 0.44, -Math.PI / 2 - 0.3); MARTA.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'handsOnHead', t0: F1, fade: 0.15}], look: {target: INDW(), w: 0.9}, face: [{e: 'cry'}, {e: 'rage', t0: F1 + 0.15}], tweak: {sweat: 1, vein: 1}}); }
+    else { const cl = MARTA.travel(t, {from: [PANX + 0.34, 0, PANZ + 0.44], to: [-3.5, 0, -1.35], t0: RUN0, t1: G1 + 0.45, clip: 'Run'}); MARTA.root.visible = true;
+      MARTA.update(t, {clips: cl, face: [{e: 'determined'}], tweak: {sweat: 1}}); }
+    LOB.stairDoor.leaf.rotation.y = -1.3 * eo((t - G1 + 0.4) / 0.35); return; }
+  // ---------------------------------------------------------------- G · stairwell, floor 7: she runs up towards us, sweating
+  if (t < H1) { world('stairs');
+    camK([{t: G1, p: [SX - 0.5, 2.75, -1.05], l: [SX - 0.6, 1.0, 3.6], fov: 44}, {t: H1, p: [SX - 0.45, 3.1, -1.25], l: [SX - 0.6, 2.0, 1.2], fov: 44}], t);
+    const z = lerp(3.9, 0.35, prog(t, G1, H1, x => x)); MARTA.root.visible = true; const cl = MARTA.travel(t, {from: [SX - 0.6, 0, 3.9], to: [SX - 0.6, 0, 0.35], t0: G1, t1: H1, clip: 'Run'});
+    MARTA.root.position.y = z < 2.6 ? stairY(z) + RISE * 0.7 : 0; cl[1].speed *= 0.85;
+    MARTA.update(t, {clips: cl, poses: [{name: 'lean', fwd: 0.18}], look: {target: camera.position, w: 0.5}, face: [{e: 'panic'}], tweak: {sweat: 1, tongue: 0.6}}); return; }
+  // ---------------------------------------------------------------- H · floor 14: she staggers out of the stairs, hands on knees… ding, the doors open behind her
+  if (t < I1) { world('f14'); F14.front.forEach(o => o.visible = false); LIFT14.ind.set('14', t >= DING14 ? '' : '▲'); LIFT14.open(eio((t - OPEN14) / 0.9));
+    camK([{t: H1, p: [F14X - 0.85, 1.3, 1.3], l: [F14X - 0.3, 1.05, -1.6], fov: 42}, {t: I1, p: [F14X - 0.8, 1.32, 0.95], l: [F14X - 0.25, 1.12, -1.6], fov: 42}], t);
+    put(MARTA, F14X - 0.6, -0.95, -0.1); MARTA.play(t, [{clip: 'Idle', speed: 1.6}]); const bend = 1 - 0.75 * prog(t, DING14 + 0.05, DING14 + 0.5);
+    exhausted(MARTA, t, bend); const lw = prog(t, DING14 + 0.05, DING14 + 0.4); if (lw > 0) MARTA.lookAt(LIFT14.ind.getWorldPosition(v3()), lw);
+    MARTA.express(t, [{e: 'dizzy'}, {e: 'surprise', t0: DING14 + 0.05, fade: 0.2}], {tweak: {sweat: 1, mOpen: t < DING14 ? pant(t) : 0.7}});
+    put(GRAN, F14X + 0.4 + GSEAT.x, -2.64 + GSEAT.z, 0); GRAN.update(t, {clips: [{clip: 'Sitting', at: 30}], face: [{e: 'joy'}]}); return; }
+  // ---------------------------------------------------------------- I · over her shoulder: the grandma, calm on her stool with a sandwich — she pressed ONCE
+  if (t < J1) { world('f14'); F14.front.forEach(o => o.visible = false); LIFT14.ind.set('14', ''); LIFT14.open(1);
+    camK([{t: I1, p: [F14X + 0.05, 1.35, -0.75], l: [F14X + 0.1, 0.95, -3.45], fov: 40}, {t: J1, p: [F14X + 0.08, 1.25, -1.55], l: [F14X + 0.1, 0.95, -3.45], fov: 40}], t);
+    put(MARTA, F14X - 0.6, -0.95, Math.PI - 0.1); MARTA.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'lean', fwd: 0.25}], look: {target: GRAN.headPos(), w: 0.8}, face: [{e: 'surprise'}], tweak: {sweat: 1}});
+    put(GRAN, F14X + 0.4 + GSEAT.x, -2.64 + GSEAT.z, 0); const BITE = ws(57);
+    GRAN.update(t, {clips: [{clip: 'Sitting', at: 30}], poses: [{name: 'hold', side: 'L', at: [0.2, -0.3, 0.45]}, {name: 'wave', side: 'R', t0: ws(60) - 0.1, fade: 0.25, speed: 6}],
+      look: {target: MARTA.headPos(), w: 0.8}, face: [{e: 'joy'}, {e: 'laugh', t0: BITE + 0.5, fade: 0.2}, {e: 'joy', t0: ws(60)}], talk: t > BITE + 0.5 && t < ws(60) ? 0.35 + 0.25 * Math.abs(Math.sin(t * 11)) : 0});
+    const bw = prog(t, BITE - 0.25, BITE + 0.05, ease.inOutSine) * (1 - prog(t, BITE + 0.35, BITE + 0.65, ease.inOutSine));   // the sandwich up to her mouth: a calm bite
+    if (bw > 0) { const h = GRAN.headPos(); GRAN.armIK('L', h.clone().add(v3(0.05, -0.17, 0.2)), h.clone().add(v3(0.4, -0.55, 0.05)), bw); } return; }
+  // ---------------------------------------------------------------- J · reverse from inside the lift: «¡Hola, hija!» — Marta faints on the landing
+  if (t < K1) { world('f14'); F14.front.forEach(o => o.visible = true); F14R.front.visible = true; LIFT14.open(1);
+    camK([{t: J1, p: [F14X + 0.42, 1.3, -3.25], l: [F14X + 0.05, 1.25, -0.9], fov: 40}, {t: K1, p: [F14X + 0.42, 1.22, -3.2], l: [F14X + 0.05, 0.9, -0.9], fov: 40}], t);
+    put(MARTA, F14X + 0.05, -1.05, Math.PI); const FAINT = ws(63) + 0.1;
+    MARTA.update(t, {clips: [{clip: 'Idle'}, {clip: 'Death', t0: FAINT, fade: 0.2}], look: {target: GRAN.headPos(), w: t < FAINT ? 0.8 : 0}, face: [{e: 'surprise'}, {e: 'dizzy', t0: FAINT, fade: 0.15}], tweak: {sweat: 1}});
+    put(GRAN, F14X + 0.4 + GSEAT.x, -2.64 + GSEAT.z, 0);
+    GRAN.update(t, {clips: [{clip: 'Sitting', at: 30}], poses: [{name: 'hold', side: 'L', at: [0.2, -0.3, 0.45]}, {name: 'wave', side: 'R', speed: 7}], look: {target: MARTA.headPos(), w: 0.8}, face: [{e: 'joy'}, {e: 'laugh', t0: ws(63)}], talk: talkAmt(t, GWORDS, VO)}); return; }
+  // ---------------------------------------------------------------- K · next day: ONE press, ×1… ding — and the doors open on grandma again
+  { world('lobby'); LIFT0.ind.set(t > DINGK ? '0' : '1', t > DINGK ? '' : '▼'); LIFT0.open(eio((t - OPENK) / 0.7));
+    const k = t > PRESS1 && t < PRESS1 + 0.25 ? Math.sin((t - PRESS1) / 0.25 * Math.PI) : 0; pressBtn(k); BTNM.emissiveIntensity = t > PRESS1 && t < DINGK ? 0.9 : 0; BTNRING.visible = t > PRESS1 && t < DINGK;
+    camK([{t: K1, p: [PANX - 0.17, PANY + 0.13, PANZ + 0.56], l: [PANX + 0.0, PANY + 0.14, PANZ], fov: 50}, {t: DINGK - 0.1, p: [PANX - 0.16, PANY + 0.14, PANZ + 0.58], l: [PANX - 0.01, PANY + 0.15, PANZ], fov: 50},
+      {t: END, p: [LIFTX + 0.15, 1.35, PANZ + 1.75], l: [LIFTX - 0.05, 1.1, PANZ - 0.6], fov: 44}], t);
+    put(MARTA, PANX + 0.14, PANZ + 0.74, Math.PI); const bw = BTNW(), reach = eio((t - K1 - 0.15) / (PRESS1 - K1 - 0.15)), back = eio((t - PRESS1 - 0.3) / 0.4);
+    MARTA.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'press', side: 'R', target: bw.clone().add(v3(0, 0, 0.11 * (1 - k))), look: false, t0: K1 + 0.15, fade: PRESS1 - K1 - 0.25, t1: PRESS1 + 0.3, fadeOut: 0.4}],
+      look: {target: t < DINGK ? bw : INDW(), w: 0.8}, face: [{e: 'smug'}, {e: 'joy', t0: DINGK - 0.2}, {e: 'surprise', t0: OPENK + 0.35, fade: 0.15}]});
+    put(GRAN, LIFTX - 0.05, LBZ - 0.75, 0); GRAN.update(t, {clips: [{clip: 'Idle'}], poses: [{name: 'hold', side: 'L', at: [0.2, -0.3, 0.45]}, {name: 'wave', side: 'R', speed: 7, t0: OPENK + 0.3, fade: 0.2}], look: {target: camera.position, w: 0.7}, face: [{e: 'joy'}, {e: 'laugh', t0: OPENK + 0.3}]}); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function overlays(t) {
+  // hook tally: climbs with every hit, lands on ×40 with «cuarenta»
+  if (t < B1) { const n = hookCount(t); tally(t, 0, B1 + 0.02, n, 300, 1250, {size: n >= 40 ? 170 : 150, col: n >= 40 ? '#ff4d5e' : '#ffffff', pop: n >= 40 ? Math.max(0, 1 - (t - P40) / 0.25) : hammer(t) * 0.3}); }
+  darkPill(fx, t, B1 + 0.08, C1 - 0.04, 'NUEVA YORK · 8:59', {x: 60, y: 1290, dot: '#ff4d5e'});
+  darkStamp(fx, t, ws(27) - 0.02, D1 - 0.02, 'REGISTRADA', 'good', {y: 1480, size: 74});
+  darkPill(fx, t, ws(32) - 0.02, E1 - 0.04, 'EE. UU. · LEY ADA (1990)', {x: 60, y: 1330, dot: '#7fe3ff'});
+  darkStamp(fx, t, ws(41) - 0.02, F1 - 0.02, 'DE ADORNO', 'bad', {y: 1330, size: 88});
+  dataCard(fx, t, ws(46) - 0.02, H1 - 0.04, 14, {label: 'ANDANDO', unit: 'PISOS', from: 0, dur: 0.45, y: 1320, size: 120});
+  if (t >= DING14 && t < DING14 + 0.6) ono(t, DING14, DING14 + 0.6, 760, 820, '¡DING!', {size: 100, rot: 0.08, col: '#ffd21a'});
+  dataCard(fx, t, ws(60) - 0.02, J1 - 0.04, 1, {label: 'LA ABUELA', unit: 'PULSACIÓN', from: 0, dur: 0.3, y: 1330, size: 120});
+  // next day
+  darkPill(fx, t, K1 + 0.06, PRESS1 - 0.05, 'AL DÍA SIGUIENTE', {x: 60, y: 1250, dot: '#ffd21a'});
+  if (t >= PRESS1) tally(t, PRESS1, OPENK + 0.45, 1, 300, 1250, {size: 170, col: '#3fe08a', pop: Math.max(0, 1 - (t - PRESS1) / 0.25)});
+  if (t >= DINGK && t < DINGK + 0.6) ono(t, DINGK, DINGK + 0.6, 760, 820, '¡DING!', {size: 100, rot: 0.08, col: '#ffd21a'});
+  ctaBanner(fx, t, ws(64) - 0.02, END, 'Sígueme para más datos raros');
+}
+
+// transitions: calm (clean cuts) except the zoom into the machine room and the dip to the next day
+cuts([
+  {t: C1, type: 'zoom', amt: 0.16},              // through the wall into the lift's brain on «El ascensor»
+  {t: G1, type: 'whipV', dir: 1},                // up the stairs
+  {t: K1, type: 'dip', col: '#f4e9dc', dur: 0.24}, // next day
+]);
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t, e), labeler: L, draw, after: overlays});
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+const r2 = x => +x.toFixed(2);
+const SF = n => 'sfx/' + n + '.mp3';
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.15},
+  {f: SF('bed'), t: 0, v: 0.14, trim: 21.9, fadeOut: [21.4, 0.5]},
+  {f: SF('bed'), t: 21.6, v: 0.14, skip: 2.0, trim: r2(END - 21.6), fadeOut: [r2(END - 21.6 - 0.5), 0.5]},
+  // hook: the frantic button
+  {f: SF('mash'), t: 0, v: 0.22, skip: 0.09, trim: 1.5},
+  {f: SF('mash'), t: 1.5, v: 0.22, skip: 0.09, trim: r2(B1 - 1.5 + 0.05), fadeOut: [r2(B1 - 1.5 - 0.2), 0.25]},
+  {f: SF('mash'), t: r2(B1 + 0.05), v: 0.1, skip: 0.6, trim: 0.9, fadeOut: [0.6, 0.3]},
+  // machine room
+  {f: SF('whoosh'), t: r2(C1 - 0.12), v: 0.1, trim: 0.4},
+  {f: SF('hum'), t: r2(C1), v: 0.14, trim: r2(D1 - C1), fadeOut: [r2(D1 - C1 - 0.4), 0.4]},
+  {f: SF('stamp'), t: r2(ws(27) + 0.04), v: 0.18, trim: 0.4},
+  // floor 9: the dead close button, the watch
+  {f: SF('pop'), t: r2(ws(32) - 0.02), v: 0.12, trim: 0.25},
+  ...NOPE.map(p => ({f: SF('nope'), t: r2(p), v: 0.12, trim: 0.32})),
+  {f: SF('watch'), t: r2(ws(39) + 0.1), v: 0.12, trim: 1.2, fadeOut: [0.9, 0.3]},
+  {f: SF('stamp'), t: r2(ws(41) + 0.04), v: 0.16, trim: 0.4},
+  // the stairs
+  {f: SF('whoosh'), t: r2(G1 - 0.12), v: 0.1, trim: 0.4},
+  {f: SF('stairs'), t: r2(F1 + 0.5), v: 0.16, trim: r2(H1 - F1 - 0.4), fadeOut: [r2(H1 - F1 - 0.8), 0.4]},
+  {f: SF('pant'), t: r2(H1), v: 0.14, trim: r2(I1 - H1 + 0.3), fadeOut: [r2(I1 - H1 - 0.2), 0.5]},
+  {f: SF('ding'), t: r2(DING14), v: 0.22, trim: 1.0},
+  {f: SF('doors'), t: r2(OPEN14), v: 0.11, trim: 1.2, fadeOut: [0.9, 0.3]},
+  // grandma
+  {f: SF('pop'), t: r2(ws(60) - 0.02), v: 0.12, trim: 0.25},
+  {f: SF('bite'), t: r2(ws(57) + 0.02), v: 0.14, trim: 0.7, fadeOut: [0.45, 0.25]},
+  // next day
+  {f: SF('press'), t: r2(PRESS1 - 0.02), v: 0.3, trim: 0.5},
+  {f: SF('ding'), t: r2(DINGK), v: 0.24, trim: 1.0},
+  {f: SF('doors'), t: r2(OPENK), v: 0.14, trim: r2(END - OPENK), fadeOut: [r2(END - OPENK - 0.3), 0.3]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

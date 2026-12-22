@@ -1,0 +1,83 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] ¿Sabías que los «cinco minutitos más» de la alarma duran exactamente cero coma tres segundos?",
+  "t0": 0,
+  "t1": 4.919,
+  "w0": 0,
+  "w1": 14
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "Cierras los ojos, y tu madre activa el protocolo. Fase uno: la voz.",
+  "t0": 4.999,
+  "t1": 8.805,
+  "w0": 15,
+  "w1": 27
+ },
+ {
+  "i": 2,
+  "v": "alice",
+  "text": "[shouting] ¡Arriba!",
+  "t0": 8.89,
+  "t1": 9.697,
+  "w0": 28,
+  "w1": 28
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Fase dos: la persiana. [shouting] ¡Luz de mil soles!",
+  "t0": 9.797,
+  "t1": 12.712,
+  "w0": 29,
+  "w1": 36
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Fase tres: [whispers] te quita la manta.",
+  "t0": 12.792,
+  "t1": 15.153,
+  "w0": 37,
+  "w1": 42
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "Te vistes en once segundos, corres al instituto y... [sad] cerrado. Es sábado.",
+  "t0": 15.233,
+  "t1": 19.229,
+  "w0": 43,
+  "w1": 54
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[whispers] Y tu madre, en tu cama, con tu manta.",
+  "t0": 19.329,
+  "t1": 22.109,
+  "w0": 55,
+  "w1": 63
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin sueño... y sin cama.",
+  "t0": 22.189,
+  "t1": 25.233,
+  "w0": 64,
+  "w1": 77
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 25.313,
+  "t1": 27.001,
+  "w0": 78,
+  "w1": 82
+ }
+]

@@ -1,0 +1,29 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si tienes un gemelo y te atropella el tranvía veintiocho de Lisboa, hay un cincuenta por ciento de probabilidades de que te mueras,",
+  "t0": 0.2,
+  "t1": 6.425,
+  "w0": 0,
+  "w1": 22
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[whispers] porque el conductor no sabe cuál de los dos eres.",
+  "t0": 6.255,
+  "t1": 9.115,
+  "w0": 23,
+  "w1": 32
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[deadpan] Así que vuelve a por el otro.",
+  "t0": 9.365,
+  "t1": 11.006,
+  "w0": 33,
+  "w1": 39
+ }
+]

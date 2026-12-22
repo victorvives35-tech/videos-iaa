@@ -1,0 +1,6 @@
+[
+ {"v": "harry", "text": "[excited] Si el de delante te reclina el asiento en el avión, no hagas esto: reclinar el tuyo.", "at": 0.05, "tempo": 1.2},
+ {"v": "harry", "text": "[deadpan] Cada asiento baja doce centímetros... y el de detrás hace lo mismo.", "gap": 0.08, "tempo": 1.2},
+ {"v": "harry", "text": "[excited] Treinta y una filas de dominó, hasta el carrito de las bebidas, que baja por el pasillo a cuarenta kilómetros por hora... [shouting] ¡directo a la cabina!", "gap": 0.08, "tempo": 1.2},
+ {"v": "george", "text": "[sleepy] Señores pasajeros... pónganse cómodos.", "gap": 0.35, "tempo": 1.0, "stability": 0.5}
+]

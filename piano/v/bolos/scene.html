@@ -1,0 +1,120 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, buildStreet, car, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx} = ctx;
+scene.background = skyTexture([[0, '#2f63b8'], [.55, '#7fb1e3'], [1, '#dcecf7']]);
+scene.fog = new THREE.Fog(0xcfe2f2, 50, 140);
+buildStreet(scene, {sign: 'C/ DE PRECIADOS', signX: 5.5, extend: true, colors: [0xf2e2c4, 0xe9c7b0, 0xf5efe0, 0xdfcca8, 0xf0d6c6, 0xe6d8bf]});
+car(scene, 16, 3.3, 0xe2b33c);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- character with a jar of olives ----------
+const CZ = 6, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x8b4a1f, brows: 0x6b3412, shirt: 0x2b6cb0, pants: 0xc9b38a, eyes: 0x3f7f3f});
+const jar = new THREE.Group(); ch.handR.add(jar); jar.position.set(0, -0.05, 0.14);
+mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.36, 18), new THREE.MeshStandardMaterial({color: 0xcfe8d0, roughness: .1, transparent: true, opacity: 0.45}), 0, 0, 0, jar, false);
+mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.07, 18), M(0xd23c3c, {r: .4}), 0, 0.21, 0, jar, false);
+for (let i = 0; i < 9; i++) mesh(new THREE.SphereGeometry(0.06, 10, 8), M(0x6f8f2a, {r: .4}), Math.sin(i * 2.4) * 0.09, -0.13 + (i % 4) * 0.07, Math.cos(i * 2.4) * 0.09, jar, false);
+const pick = new THREE.Group(); ch.handL.add(pick); pick.position.set(0, -0.02, 0.1);
+mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 4), M(0xe8d3a0), 0, 0.12, 0, pick, false);
+mesh(new THREE.SphereGeometry(0.06, 10, 8), M(0x6f8f2a, {r: .4}), 0, 0.22, 0, pick, false);
+// trash bin for the aftermath
+const bin = new THREE.Group(); scene.add(bin); bin.position.set(10.2, 0, 0.4);
+mesh(new THREE.CylinderGeometry(0.62, 0.52, 1.1, 20), M(0x2f7d3a, {r: .5}), 0, 0.55, 0, bin);
+mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 24), M(0x245f2c), 0, 1.1, 0, bin).rotation.x = Math.PI / 2;
+mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 8), M(0x2a2a2e), 0.7, 0.5, 0, bin);
+
+// ---------- giant bowling ball ----------
+const BR = 1.7;
+const ball = new THREE.Group(); scene.add(ball);
+const spin = new THREE.Group(); ball.add(spin); spin.position.y = BR;
+{ const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#3b1f7a'; g.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 26; i++) { g.strokeStyle = i % 2 ? 'rgba(255,79,139,.55)' : 'rgba(79,211,255,.45)'; g.lineWidth = 6 + (i % 4) * 4; g.beginPath();
+    const y = (i * 41) % 256; g.moveTo(0, y); for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x / 40 + i) * 24); g.stroke(); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  mesh(new THREE.SphereGeometry(BR, 48, 32), new THREE.MeshStandardMaterial({map: tx, roughness: .15, metalness: .1}), 0, 0, 0, spin); }
+[[0.0, 0.45], [0.28, 0.2], [-0.28, 0.2]].forEach(([a, b]) => { const h = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 16), M(0x0d0d12, {r: 1}), 0, 0, 0, spin, false);
+  const n = new THREE.Vector3(a, b, 1).normalize(); h.position.copy(n).multiplyScalar(BR - 0.02); h.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); });
+const dust = makeDust(scene, 20);
+const VB = 7; // visual speed (units/s)
+const IMPACT = ws(34) + 0.05;
+const ballX = t => -BR - 0.2 + (t - IMPACT) * VB;
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['gustan', 4], ['las', 5], ['aceitunas', 6, 6, '#7ee06a']],
+  [['y', 7], ['te', 8], ['arrolla', 9, 9, P], ['una', 10], ['bola', 11, 11, C], ['de', 12, 12, C], ['bolos', 13, 13, C], ['gigante', 14, 14, C]],
+  [['de', 15], ['8', 16, 16, Y], ['toneladas', 17, 17, Y]],
+  [['a', 18], ['40', 19, 19, Y], ['km/h', 20, 22, Y]],
+  [['por', 23], ['la', 24], ['calle', 25, 25, C], ['de', 26, 26, C], ['Preciados,', 27, 27, C]],
+  [['lo', 28], ['más', 29], ['probable', 30], ['es', 31], ['que', 32], ['te', 33], ['mueras?', 34, 34, P]],
+  [['Sígueme', 35, 35, Y], ['para', 36], ['más', 37], ['datos.', 38, 38, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(6) - 0.1, C: ws(8) - 0.05, D: ws(18) - 0.05, E: ws(23) - 0.05, F: ws(28) - 0.1, G: ws(35) - 0.1, END: we(38) + 0.55};
+
+function placeBall(t) { const x = ballX(t); ball.position.set(x, GY, CZ); spin.rotation.z = -x / BR; }
+function olivePose(t) { ch.armL.rotation.x = -1.9 + Math.max(0, Math.sin(t * 4)) * 0.2; ch.armL.rotation.z = 0.35; ch.armR.rotation.x = -0.9; ch.armR.rotation.z = -0.2;
+  if (Math.sin(t * 4) > 0.5) { ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.7, 0.7, 0.3); } }
+
+function draw(t) {
+  ch.reset(t); ch.mouthO.scale.set(0.8, 1.1, 0.3); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); dust.hide(); pick.visible = true;
+  placeBall(t);
+  if (t < T.B) { const k = t / T.B; olivePose(t);
+    setCam(camera, [lerp(1.2, 0.8, k), 1.6, lerp(12.4, 11.6, k)], [0, 1.3, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); olivePose(t);
+    setCam(camera, [lerp(0.45, 0.3, k), 1.9, lerp(9.0, 8.6, k)], [0.05, 1.7, CZ]);
+    L.label('ACEITUNAS', 800, 1380, t, ws(6) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C), x = ballX(t);
+    setCam(camera, [x + lerp(11.5, 9.5, k), lerp(1.2, 1.6, k), CZ + lerp(7.5, 6.5, k)], [x, BR, CZ]);
+    L.label('BOLA DE BOLOS', 540, 700, t, ws(11) - 0.05, ws(16) - 0.1);
+    L.label('8 t', 540, 700, t, ws(16) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const x = ballX(t);
+    setCam(camera, [x + 3.6, 0.5, CZ + 4.0], [x + 0.5, 1.2, CZ], 0.03, t);
+    speedLines(fx, t, {alpha: .45});
+    const v = Math.round(40 * clamp((t - ws(19) + 0.05) / 0.6));
+    L.label(v + ' km/h', 790, 1280, t, ws(19) - 0.1, T.E - 0.02, true, false);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); olivePose(t);
+    setCam(camera, [lerp(5.6, 5.0, k), 2.0, lerp(14.5, 13.8, k)], [-12, 1.6, CZ]);
+    L.label('CALLE DE PRECIADOS · MADRID', 540, 1500, t, ws(25) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F);
+    const look = smooth(ws(31), ws(31) + 0.3, t);
+    if (t < IMPACT) { olivePose(t); if (look > 0.4) { ch.scared(); ch.head.rotation.y = -1.0 * look; ch.armL.rotation.x = -0.3; } }
+    let sh = 0;
+    if (t >= IMPACT) { const q = t - IMPACT; ch.scared(); pick.visible = false;
+      ch.root.position.set(q * 5, GY + 1.0 * q * 9 - 9.8 * q * q * 0.5 * 1.3, CZ - q * 1.2); ch.root.rotation.set(q * 3, 0, -q * 11);
+      ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; ch.legL.rotation.x = 0.8; ch.legR.rotation.x = -0.8;
+      dust.update(q, 0.4, GY, CZ, {spread: 0.6, size: 0.7, rise: 0.6}); sh = Math.max(0, 0.22 * (1 - q / 0.5));
+      fx.fillStyle = `rgba(255,255,255,${clamp(0.55 - q * 3)})`; fx.fillRect(0, 0, W, H);
+      L.label('¡STRIKE!', 540, 980, t, IMPACT + 0.02, T.G - 0.02, true, false); }
+    setCam(camera, [lerp(2.0, 2.6, k), 1.6, lerp(11.5, 12.8, k)], [lerp(-0.6, 0.8, smooth(IMPACT, IMPACT + 0.6, t)), lerp(1.3, 2.4, smooth(IMPACT, IMPACT + 0.6, t)), CZ], sh, t);
+  } else { const k = (t - T.G) / (T.END - T.G);
+    // upside down in the bin, legs kicking
+    pick.visible = false; ch.root.position.set(10.2, 2.65, 0.4); ch.root.rotation.set(0, 0.3, Math.PI);
+    ch.legL.rotation.x = Math.sin(t * 9) * 0.5; ch.legR.rotation.x = -Math.sin(t * 9) * 0.5;
+    const a = lerp(-0.2, 0.25, k);
+    setCam(camera, [10.2 + Math.sin(a) * 6.5, 2.6, 0.4 + Math.cos(a) * 6.5], [10.2, 1.4, 0.4]);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(6) - 0.05, ws(11) - 0.05, ws(16) - 0.05, ws(19) - 0.1, ws(25) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.5})),
+  {f: 'sfx/roll.mp3', t: T.C, v: 0.4, trim: 5, fadeOut: [4.3, 0.7]},
+  {f: 'sfx/whoosh.mp3', t: T.D - 0.05, v: 0.5},
+  {f: 'sfx/roll.mp3', t: IMPACT - 2.0, v: 0.45, trim: 2.0},
+  {f: 'sfx/strike.mp3', t: IMPACT - 0.03, v: 0.9},
+];
+window.__ready = true;
+</script>
+</body></html>

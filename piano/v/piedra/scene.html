@@ -1,0 +1,672 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #149 «LA PIEDRA EN EL ZAPATO» — absurd instructions (format D). Narrator «marcos»; the protagonist's «¡Ay!» by harry.
+// Cold open (0-0.3 s): flash-forward of the climax, a shoe on a rock in a crown of dynamite goes BOOM. Then «¡AY!» on a busy pavement.
+// A stone gets into an office worker's shoe. Most people take the shoe off and shake the stone out: error.
+// ① geologists (granite, 3 mm) ② tower crane ③ airport X-ray ④ dynamite. Finally there is no stone in the shoe… because there is
+// no shoe (only the laces fall from the sky). Button: barefoot in his sock, he steps on a new pebble — «¡AY!».
+// Sets (world x): MACRO inside the shoe -100 · STREET 0 · LAB 60 · SITE 140 · AIRPORT 220 · QUARRY 300.
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, skyTexture, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {stepPill} from '/lib/steps.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {ease, prog, spring, wob, cuts} from '/lib/flow.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+camera.far = 900; camera.near = 0.03; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene); const {ws, we} = wordTimes(WORDS); const GL = document.getElementById('gl'), GLF = GL.style.filter;
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+const eio = x => ease.inOutCubic(clamp(x)), eo = x => ease.outCubic(clamp(x));
+const settle = (t, t0, dur) => spring(t, t0, {f: 1.6, z: 0.45, dur});                                // push-in that overshoots a hair and settles
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.g = c.getContext('2d'); if (fn) fn(t.g, w, h); return t; }
+function tube(a, b, r, mat, parent, r2 = r, seg = 8) { const A = a.isVector3 ? a : v3(...a), B = b.isVector3 ? b : v3(...b), d = B.clone().sub(A), L = Math.max(1e-4, d.length()); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+function setTube(m, A, B) { const d = B.clone().sub(A), L = Math.max(1e-4, d.length()); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); m.scale.set(1, L, 1); }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 16) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+const patMat = (tex, rx, ry) => { const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+function plane(w, h, mat, x, y, z, parent, ry = 0, rx = 0) { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, parent, false); m.rotation.set(rx, ry, 0); return m; }
+function sign(w, h, tex, x, y, z, parent, ry = 0) { return plane(w, h, new THREE.MeshBasicMaterial({map: tex}), x, y, z, parent, ry); }
+function txt(g, s, x, y, size, col, {weight = 800, align = 'center'} = {}) { g.font = `${weight} ${size}px B`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); }
+// granite (grey with black, white and pink specks): the stone everywhere
+const GRANITE = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a7a2b4'; g.fillRect(0, 0, w, h); for (let i = 0; i < 520; i++) { g.fillStyle = ['#4a4458', '#f4f1fa', '#e7a0b4', '#7c7690', '#2e2a3a'][i % 5]; g.beginPath(); g.ellipse(rnd(i) * w, rnd(i + 1) * h, 1.5 + rnd(i + 2) * 4.5, 1 + rnd(i + 3) * 3, rnd(i + 4) * 3, 0, 7); g.fill(); } });
+GRANITE.wrapS = GRANITE.wrapT = THREE.RepeatWrapping;
+function stoneGeo(r, seed = 1) { const g = new THREE.IcosahedronGeometry(r, 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = v3(p.getX(i), p.getY(i), p.getZ(i)); const n = 1 + 0.16 * Math.sin(v.x * 9 / r + seed) * Math.cos(v.z * 7 / r + seed * 2) + 0.08 * Math.sin(v.y * 13 / r + seed * 3); v.multiplyScalar(n); p.setXYZ(i, v.x, v.y * 0.78, v.z); } g.computeVertexNormals(); return g; }
+const STONEM = new THREE.MeshStandardMaterial({map: GRANITE, roughness: 1});
+
+// ============================================================ TIMING (every cut on a word onset) ============================================================
+const cut = i => ws(i) - 0.03;
+const FFB = 0.12, FFE = cut(0);                                            // cold open: fizzing fuse → BOOM at 0.12 → «¡AY!»
+const H1 = FFE, H2 = cut(1), HK = cut(8), HIT = ws(8) + 0.1, H3 = cut(12), H4 = cut(17);
+const POPOFF = ws(18) + 0.2, FLIP = ws(21) - 0.05, DROP = ws(23) + 0.02, H5 = cut(24), ERR = ws(27), FRZ = H5 + 0.02;
+const L1 = cut(28), L2 = cut(34), L3 = cut(35), L4 = cut(37), TINK = ws(37) + 0.16;
+const C1 = cut(38), C2 = cut(40), C3 = cut(42), POP = C3 + 0.25;
+const A1 = cut(45), A2 = cut(49), ALARM = ws(49) + 0.17, A3 = cut(51);
+const Q1 = cut(52), Q2 = cut(55), Q3 = cut(58), PLUNGE = we(59) + 0.02, BOOM = PLUNGE + 0.08, Q4 = BOOM - 0.02;
+const CD = [0, 1, 2].map(i => Q2 + 0.08 + i * (PLUNGE - Q2 - 0.08) / 3);   // «3, 2, 1»
+const F1 = cut(60), F2 = cut(63), F2B = cut(67), CATCH = F2B + 0.32, F3 = cut(71), F4 = cut(75), F5 = cut(76), F6 = cut(79);
+const F7 = we(80) + 0.02, HIT2 = F7 + 0.2, F8 = F7 + 0.4, END = +(F8 + 0.62).toFixed(2);
+const CUTS = [FFE, H2, HK, H3, H4, H5, L1, L2, L3, L4, C1, C2, C3, A1, A2, A3, Q1, Q2, Q3, Q4, F1, F2, F2B, F3, F4, F5, F6, F7, F8];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['¿Sabías', 1], ['que', 2]], [['si', 3], ['se', 4], ['te', 5], ['mete', 6]], [['una', 7], ['piedra', 8, 8, Y]], [['en', 9], ['el', 10], ['zapato,', 11, 11, O]],
+  [['la', 12], ['mayoría', 13, 13, C]], [['de', 14], ['la', 15], ['gente', 16]], [['se', 17], ['quita', 18, 18, O]], [['el', 19], ['zapato', 20, 20, O]], [['y', 21], ['la', 22], ['saca?', 23, 23, Y]],
+  [['Esto', 24], ['es', 25], ['un', 26], ['error.', 27, 27, P]],
+  [['Primero,', 28]], [['llama', 29], ['a', 30], ['un', 31], ['equipo', 32]], [['de', 33], ['geólogos:', 34, 34, C]], [['granito,', 35, 35, Y]], [['3', 36, 36, Y], ['milímetros.', 37, 37, Y]],
+  [['Después,', 38]], [['saca', 39], ['el', 40], ['zapato', 41, 41, O]], [['con', 42], ['una', 43], ['grúa.', 44, 44, Y]],
+  [['Luego,', 45]], [['pásalo', 46], ['por', 47], ['el', 48]], [['escáner', 49, 49, C]], [['del', 50], ['aeropuerto.', 51, 51, C]],
+  [['Y', 52], ['por', 53], ['último,', 54]], [['vuela', 55, 55, O], ['la', 56], ['piedra', 57, 57, Y]], [['con', 58], ['dinamita.', 59, 59, P]],
+  [['Y', 60], ['así,', 61]], [['finalmente,', 62, 62, G]], [['ya', 63], ['no', 64], ['tienes', 65]], [['ninguna', 66], ['piedra', 67, 67, Y]], [['en', 68], ['el', 69], ['zapato…', 70, 70, O]],
+  [['porque', 71], ['ya', 72], ['no', 73], ['tienes', 74]], [['zapato.', 75, 75, P]],
+  [['Sígueme', 76], ['para', 77], ['más', 78]], [['datos', 79, 79, Y], ['raros.', 80, 80, Y]],
+], ws);
+
+// ============================================================ SKIES / LIGHT ============================================================
+const SKY = {day: skyTexture([[0, '#3f8ff0'], [0.55, '#8fd0ff'], [1, '#e6f6ff']]), warm: skyTexture([[0, '#4a86f0'], [0.6, '#9fd6ff'], [1, '#ffe6c8']])};
+const INBG = new THREE.Color('#1f3a5a');
+function light(mode) { const S2 = (hc, gc, hi, sc, si, rc, ri) => { hemi.color.set(hc); hemi.groundColor.set(gc); hemi.intensity = hi; sun.color.set(sc); sun.intensity = si; if (rim) { rim.color.set(rc); rim.intensity = ri; } };
+  if (mode === 'macro') { scene.background = SKY.day; S2('#fff0e0', '#7a5a40', 1.15, '#fff2dc', 2.3, '#bfe0ff', 0.8); }
+  else if (mode === 'lab') { scene.background = INBG; S2('#e6fff6', '#5a8f88', 1.2, '#fff6e8', 2.4, '#bfe8ff', 0.9); }
+  else if (mode === 'site') { scene.background = SKY.warm; S2('#fff2e0', '#a07a50', 1.2, '#ffe6bf', 2.7, '#bfd4ff', 0.95); }
+  else if (mode === 'air') { scene.background = INBG; S2('#eef4ff', '#7f8fb8', 1.22, '#ffffff', 2.3, '#cfe0ff', 0.9); }
+  else if (mode === 'quarry') { scene.background = SKY.warm; S2('#fff0dc', '#b08050', 1.16, '#ffdcaa', 2.7, '#bfd4ff', 0.95); }
+  else { scene.background = SKY.day; S2('#f1eeff', '#8f84b4', 1.18, '#ffecd0', 2.6, '#bfd4ff', 0.95); } }
+
+// ============================================================ THE SHOE (brown oxford, red laces) + SOCK ============================================================
+const LACEM = M('#ff3048');
+function makeShoe({upper = '#8a4a22', sole = '#3a2418', lace = LACEM, inside = '#2a1a10'} = {}) {
+  const g = grp(); const um = M(upper);
+  box(0.25, 0.04, 0.42, M(sole), 0, -0.088, 0.075, g, 0.02);
+  sph(0.118, um, 0, -0.03, 0.075, g, 1.03, 0.66, 1.62, 22);
+  sph(0.072, M(inside), 0, 0.018, -0.03, g, 1.08, 0.5, 1.3, 14);
+  const tg = box(0.1, 0.02, 0.12, um, 0, 0.042, 0.06, g, 0.01); tg.rotation.x = -0.35;
+  sph(0.07, M(new THREE.Color(upper).multiplyScalar(0.8)), 0, -0.035, 0.22, g, 1.45, 0.75, 0.9, 14);
+  [0.07, 0.105, 0.14].forEach(z => [-1, 1].forEach(sd => { const b = mesh(new THREE.CapsuleGeometry(0.008, 0.1, 3, 6), lace, 0, 0.052 - (z - 0.07) * 0.12, z, g); b.rotation.set(0, sd * 0.55, Math.PI / 2); }));
+  [-1, 1].forEach(sd => { const lp = mesh(new THREE.TorusGeometry(0.034, 0.009, 6, 16), lace, sd * 0.036, 0.085, 0.045, g); lp.rotation.set(0.3, sd * 0.4, sd * 0.5);
+    const tl = mesh(new THREE.CapsuleGeometry(0.008, 0.07, 3, 6), lace, sd * 0.03, 0.045, 0.02, g); tl.rotation.set(0.9, 0, sd * 0.5); });
+  sph(0.016, lace, 0, 0.062, 0.046, g, 1.2, 1, 1, 8);
+  g.bow = v3(0, 0.1, 0.045); return g; }
+const SOCKTEX = pat.dots('#ff6fa8', '#ffd21a', {r: 0.16}); const SOCKM = patMat(SOCKTEX, 2, 2);
+function hideFoot(a, side) { const f = (side === 'L' ? a.legL : a.legR).foot; f.children.slice(0, 2).forEach(c => c.visible = false); return f; }
+function addSock(a, side, mat) { const f = (side === 'L' ? a.legL : a.legR).foot; const g = grp(f); sph(0.112, mat, 0, -0.036, 0.075, g, 1, 0.62, 1.55, 18); cyl(0.075, 0.08, 0.16, mat, 0, 0.02, 0, g, 14); return g; }
+
+// ============================================================ PEOPLE (lib/cast.js, built for this video) ============================================================
+const PRO = makeActor(scene, {build: 'adult', skin: '#f4c6a4', hairStyle: 'side', hair: '#5a3a22', top: 'jacket', shirt: '#2b3a6b', detail: '#ffffff', tie: '#ff3b5c', pants: '#2b3a6b', shoes: '#8a4a22', iris: '#3f6fd8', seed: 7});
+const GEO1 = makeActor(scene, {build: 'adult', skin: '#c98d5e', hairStyle: 'bun', hair: '#e9e4f0', top: 'jacket', shirt: '#ffffff', detail: '#7fd8c0', pants: '#3b6fd6', shoes: '#ff5d7a', glasses: 'round', glassesColor: '#2b2540', lashes: true, earrings: '#ffc928', iris: '#3a2418', seed: 31});
+const GEO2 = makeActor(scene, {build: 'chubby', skin: '#f2c29b', hairStyle: 'balding', hair: '#8a5a3a', beard: 'full', top: 'jacket', shirt: '#ffffff', detail: '#ff8a3d', pants: '#5a4f7a', shoes: '#3a2418', glasses: 'square', glassesColor: '#c0392b', iris: '#5a3a1a', seed: 32});
+const OP = makeActor(scene, {build: 'strong', skin: '#8a5a3a', hairStyle: 'short', hair: '#1a1210', beard: 'moustache', top: 'tee', shirt: '#ff8a3d', stripes: '#f4fff0', pants: '#263a7a', shoes: '#1b1640', iris: '#2a1a10', seed: 41});
+const OFF = makeActor(scene, {build: 'adult', skin: '#e0a878', hairStyle: 'ponytail', hair: '#2a1a12', top: 'shirt', shirt: '#bfe0ff', tie: '#263a7a', pants: '#263a7a', shoes: '#1b1640', hat: 'cap', hatColor: '#263a7a', lashes: true, iris: '#3a2418', seed: 51});
+const DEMO = makeActor(scene, {build: 'tall', skin: '#d39a6e', hairStyle: 'short', hair: '#3a2418', beard: 'goatee', top: 'tee', shirt: '#3b6fd6', stripes: '#ffd21a', pants: '#3b6fd6', shoes: '#1b1640', iris: '#2a1a10', seed: 61});
+const BY1 = makeActor(scene, {build: 'adult', skin: '#8a5a3a', hairStyle: 'afro', hair: '#1a1210', top: 'dress', shirt: '#ff5d7a', shoes: '#ffc928', lashes: true, earrings: '#ffd21a', iris: '#2a1a10', seed: 71});
+const BY2 = makeActor(scene, {build: 'teen', skin: '#f0c09a', hairStyle: 'spiky', hair: '#d9a441', top: 'hoodie', shirt: '#3fbf6f', pants: '#3b6fd6', shoes: '#ffffff', iris: '#3f6fd8', seed: 72});
+const BY3 = makeActor(scene, {build: 'elder', skin: '#f2c29b', hairStyle: 'balding', hair: '#e8e4ee', beard: 'moustache', top: 'jacket', shirt: '#c58bff', detail: '#fff4e6', pants: '#5a4f7a', shoes: '#6b3416', glasses: 'round', glassesColor: '#6b3416', iris: '#3a2418', seed: 73});
+const BY4 = makeActor(scene, {build: 'tall', skin: '#c98d5e', hairStyle: 'curly', hair: '#2a1a12', top: 'shirt', shirt: '#ffc928', pants: '#2fb3a8', shoes: '#ff5d7a', iris: '#2a1a10', seed: 74});
+const CREW = [GEO1, GEO2, OP, OFF, DEMO], BYS = [BY1, BY2, BY3, BY4], ALL = [PRO, ...CREW, ...BYS];
+hideFoot(PRO, 'L'); hideFoot(PRO, 'R');
+const SOCK = addSock(PRO, 'R', SOCKM);
+const SHOE_L = makeShoe(); PRO.legL.foot.add(SHOE_L); const SHOE_R = makeShoe(); PRO.legR.foot.add(SHOE_R);
+const SHOE = makeShoe();                                   // the free shoe (hands, crane, belt, rock)
+const BSH = [[BY1, '#ffc928', '#3fbf6f', '#ffffff'], [BY3, '#6b3416', '#c58bff', '#ffd21a'], [BY4, '#ff5d7a', '#3b6fd6', '#ffffff']].map(([a, up, sk, lc]) => { hideFoot(a, 'R'); addSock(a, 'R', M(sk)); return makeShoe({upper: up, lace: M(lc)}); });
+[GEO1, GEO2].forEach(a => { const k = a === GEO2 ? 1.2 : 1; const c = mesh(new THREE.CylinderGeometry(0.27 * k, 0.37 * k, 0.55, 26, 1, true), M('#ffffff'), 0, a.dims.hipY - 0.22, 0, a.body); c.scale.z = 0.8; c.material.side = THREE.DoubleSide; });
+{ const a = OP, hr = a.dims.headR, cy = hr * 0.94, g = grp(a.head), hm = M('#ffd21a');
+  const d = mesh(new THREE.SphereGeometry(hr * 1.1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), hm, 0, cy + hr * 0.4, -0.02, g); d.scale.set(1, 0.9, 1.08);
+  const b = mesh(new THREE.CylinderGeometry(hr * 1.22, hr * 1.25, 0.04, 30), hm, 0, cy + hr * 0.4, 0.04, g); b.scale.z = 1.15; box(0.06, 0.1, hr * 2.0, M('#ffe680'), 0, cy + hr * 1.35, -0.02, g, 0.02);
+  if (a.parts.hair) a.parts.hair.visible = false; }
+{ const a = DEMO, hr = a.dims.headR, cy = hr * 0.94, g = grp(a.head); mesh(new THREE.TorusGeometry(hr * 1.12, 0.045, 8, 26, Math.PI), M('#1b1640'), 0, cy, 0, g);
+  [-1, 1].forEach(s => { const cp = cyl(hr * 0.42, hr * 0.42, 0.2, M('#ffd21a'), s * hr * 1.06, cy - 0.02, 0, g, 20); cp.rotation.z = Math.PI / 2; const pd = cyl(hr * 0.3, hr * 0.3, 0.03, M('#ff5d2a'), s * (hr * 1.06 + 0.11), cy - 0.02, 0, g, 16); pd.rotation.z = Math.PI / 2; }); }
+box(0.09, 0.11, 0.02, M('#ffd21a'), -0.1, OFF.dims.hipY + 0.42, 0.2, OFF.body, 0.01);
+const BRIEF = grp(); { box(0.42, 0.32, 0.1, M('#c0602a'), 0, 0, 0, BRIEF, 0.03); mesh(new THREE.TorusGeometry(0.06, 0.014, 6, 12, Math.PI), M('#3a2418'), 0, 0.16, 0, BRIEF); box(0.42, 0.03, 0.105, M('#ffc928'), 0, 0.06, 0, BRIEF, 0.01); }
+const MAG = grp(); const EYETEX = canvasTex(256, 256);
+{ mesh(new THREE.TorusGeometry(0.3, 0.035, 10, 36), M('#ffc928'), 0, 0, 0, MAG); cyl(0.035, 0.03, 0.42, M('#ff5d7a'), 0, -0.53, 0, MAG, 12); cyl(0.045, 0.045, 0.05, M('#ffc928'), 0, -0.32, 0, MAG, 12);
+  mesh(new THREE.CircleGeometry(0.29, 30), new THREE.MeshStandardMaterial({color: '#dff6ff', transparent: true, opacity: 0.22, roughness: 0.15, depthWrite: false}), 0, 0, 0.004, MAG, false);
+  MAG.eye = mesh(new THREE.CircleGeometry(0.29, 30), new THREE.MeshBasicMaterial({map: EYETEX}), 0, 0, -0.004, MAG, false); }
+function drawEye(t) { const g = EYETEX.g; g.clearRect(0, 0, 256, 256); g.fillStyle = '#c98d5e'; g.fillRect(0, 0, 256, 256); const bl = Math.max(0, 1 - Math.abs(((t * 0.9) % 1.6) - 0.8) * 12);
+  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(128, 140, 112, 78 * (1 - bl), 0, 0, 7); g.fill(); g.save(); g.beginPath(); g.ellipse(128, 140, 112, 78 * (1 - bl), 0, 0, 7); g.clip();
+  const lx = 128 + Math.sin(t * 3) * 14; g.fillStyle = '#5a3418'; g.beginPath(); g.arc(lx, 146, 58, 0, 7); g.fill(); g.fillStyle = '#1b1640'; g.beginPath(); g.arc(lx, 146, 30, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(lx + 18, 124, 12, 0, 7); g.fill(); g.restore(); g.lineWidth = 10; g.strokeStyle = '#2b2540'; g.beginPath(); g.ellipse(128, 140, 112, 78 * (1 - bl), 0, Math.PI, 2 * Math.PI); g.stroke();
+  g.fillStyle = '#e9e4f0'; g.beginPath(); g.ellipse(128, 34, 100, 16, -0.08, 0, 7); g.fill(); EYETEX.needsUpdate = true; }
+const HAMMER = grp(); { cyl(0.025, 0.025, 0.5, M('#c98f5a'), 0, 0.25, 0, HAMMER, 10); cyl(0.032, 0.032, 0.16, M('#3b6fd6'), 0, 0.08, 0, HAMMER, 10);
+  const hd = box(0.08, 0.07, 0.07, M('#c9d2df'), 0, 0.5, 0, HAMMER, 0.01); hd.rotation.z = Math.PI / 2; const pk = mesh(new THREE.ConeGeometry(0.035, 0.22, 8), M('#c9d2df'), -0.15, 0.5, 0, HAMMER); pk.rotation.z = Math.PI / 2; box(0.06, 0.07, 0.075, M('#c9d2df'), 0.08, 0.5, 0, HAMMER, 0.01); }
+
+// ============================================================ MACRO: inside the shoe (x = -100) ============================================================
+const MX = -100, MAC = grp(); MAC.position.x = MX;
+const INSOLE = new THREE.MeshStandardMaterial({map: (() => { const t = pat.dots('#efd2a8', '#d8b384', {r: 0.07}); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(7, 7); return t; })(), roughness: 1});
+const GRAVEL = new THREE.MeshStandardMaterial({map: (() => { const t = pat.dots('#e8b04f', '#cf923a', {r: 0.1}); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); return t; })(), roughness: 1});
+const MFLOOR = plane(16, 16, INSOLE, 0, 0, 0, MAC, 0, -Math.PI / 2);
+const MWALL = grp(MAC);
+{ const w = mesh(new THREE.CylinderGeometry(6.2, 5.6, 9, 48, 1, true), M('#2a6f8f'), 0, 4.5, -1, MWALL, false); w.material.side = THREE.BackSide;
+  const st = mesh(new THREE.TorusGeometry(5.62, 0.05, 6, 80), M('#ffd166'), 0, 0.6, -1, MWALL, false); st.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; box(0.05, 1.2, 0.02, M('#ffd166'), Math.sin(a) * 5.55, 2.4, -1 + Math.cos(a) * 5.55, MWALL, 0).rotation.y = a; } }
+const MPEB = [...Array(14)].map((_, i) => mesh(stoneGeo(0.12 + rnd(i) * 0.2, i), STONEM, (rnd(i + 3) - 0.5) * 7, 0.08, -1.5 - rnd(i + 5) * 4, MAC));
+const BIGSTONE = mesh(stoneGeo(0.45, 3), STONEM, 0, 0.3, 0, MAC);
+const HEEL = grp(MAC); { const hm = patMat(SOCKTEX, 9, 6); sph(1.3, hm, 0, 0, 0, HEEL, 1.0, 0.62, 1.45, 36); const an = cyl(0.95, 1.05, 6, hm, 0, 3.2, -0.3, HEEL, 36); an.rotation.x = -0.12; }
+
+// ============================================================ STREET (x = 0) ============================================================
+const STREET = grp();
+{ plane(70, 14, patMat(pat.tiles('#ffd9c2', '#f0bfa0', {n: 2, line: 0.04}), 35, 7), 0, 0, -1, STREET, 0, -Math.PI / 2);
+  box(70, 0.16, 0.35, M('#fff4e6'), 0, 0.08, 6.1, STREET, 0); plane(70, 14, M('#8f86b8'), 0, -0.01, 13.2, STREET, 0, -Math.PI / 2);
+  for (let i = 0; i < 12; i++) plane(2.2, 0.25, glow('#fff4e6'), -30 + i * 5.5, 0.0, 11, STREET, 0, -Math.PI / 2);
+  const COLS = ['#ff9a8b', '#c9a7ff', '#ffd166', '#7fd8c0', '#ff8fb8', '#8fb8ff', '#ffb36b'];
+  const AWN = [['#ff5d7a', '#fff4e6'], ['#3b6fd6', '#fff4e6'], ['#2fb3a8', '#fff4e6'], ['#ffc928', '#ff5d7a'], ['#8e5bd6', '#fff4e6'], ['#ff8a3d', '#fff4e6'], ['#3fbf6f', '#fff4e6']];
+  const SHOPS = ['CAFÉ', 'PAN', 'FLORES', 'LIBROS', 'ZAPATOS', 'HELADOS', 'FRUTAS'];
+  for (let i = 0; i < 7; i++) { const x = -21 + i * 7; const b = K.building({w: 6.6, h: 9 + (i % 3) * 2.2, d: 4, color: COLS[i], seed: i + 3}); b.position.set(x, 0, -10); STREET.add(b);
+    const aw = box(5.4, 0.22, 1.5, patMat(pat.stripes(AWN[i][0], AWN[i][1], {n: 6}), 4, 1), x, 3.15, -7.3, STREET, 0.04); aw.rotation.x = 0.28;
+    const st = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#fff4e6'; rr(g, 4, 4, w - 8, h - 8, 30); g.fill(); g.lineWidth = 8; g.strokeStyle = AWN[i][0]; g.stroke(); txt(g, SHOPS[i], w / 2, h / 2 + 6, 76, '#2b2540'); });
+    sign(2.6, 0.65, st, x, 3.95, -7.97, STREET);
+    box(4.6, 2.2, 0.08, glow('#bfe6ff'), x - 0.4, 1.25, -7.97, STREET, 0); box(0.9, 2.3, 0.1, M(AWN[i][0]), x + 2.3, 1.15, -7.95, STREET, 0.02); }
+  [-12, -2, 8, 18].forEach(x => { const l = K.streetLamp({h: 3.6}); l.position.set(x, 0, -5.4); l.scale.setScalar(1.4); STREET.add(l); });
+  [-7, 13].forEach(x => { cyl(0.75, 0.75, 0.5, M('#ff8a3d'), x, 0.25, -5.6, STREET, 20); const tr = K.tree({h: 3.6}); tr.position.set(x, 0.45, -5.6); tr.scale.setScalar(1.35); STREET.add(tr); });
+  const bin = grp(STREET); bin.position.set(7.6, 0, -4.7); cyl(0.32, 0.28, 1.0, M('#3fbf6f'), 0, 0.5, 0, bin, 16); cyl(0.35, 0.35, 0.08, M('#2b2540'), 0, 1.02, 0, bin, 16);
+  const hy = grp(STREET); hy.position.set(-4.4, 0, -4.9); cyl(0.16, 0.2, 0.8, M('#e8403a'), 0, 0.4, 0, hy, 14); sph(0.17, M('#e8403a'), 0, 0.82, 0, hy); cyl(0.07, 0.07, 0.48, M('#ffd21a'), 0, 0.55, 0, hy, 10).rotation.z = Math.PI / 2;
+  for (let i = 0; i < 12; i++) { cyl(0.11, 0.13, 0.9, M('#2b2540'), -27 + i * 5, 0.45, 5.6, STREET, 10); sph(0.12, M('#ffc928'), -27 + i * 5, 0.92, 5.6, STREET); }
+  const ki = grp(STREET); ki.position.set(-15, 0, -5.4); box(2.4, 2.4, 1.6, M('#2fb3a8'), 0, 1.2, 0, ki, 0.08); box(2.8, 0.25, 2.0, patMat(pat.stripes('#ffc928', '#fff4e6', {n: 6}), 3, 1), 0, 2.55, 0.1, ki, 0.04);
+  for (let i = 0; i < 6; i++) box(0.3, 0.42, 0.04, M(K.BRIGHT[i]), -0.9 + i * 0.36, 1.5, 0.82, ki, 0.01);
+  const ct = grp(STREET); ct.position.set(11.5, 0, -5.2); cyl(0.42, 0.42, 0.05, M('#fff4e6'), 0, 1.05, 0, ct, 20); cyl(0.05, 0.05, 2.6, M('#2b2540'), 0, 1.3, 0, ct, 8);
+  mesh(new THREE.ConeGeometry(1.5, 0.55, 16, 1, true), patMat(pat.stripes('#ff5d7a', '#fff4e6', {n: 8}), 4, 1), 0, 2.6, 0, ct).material.side = THREE.DoubleSide;
+  [[-7, 14, -40], [9, 16, -44], [24, 13, -38]].forEach(([x, y, z]) => { const c = K.cloud({s: 3.5}); c.position.set(x, y, z); STREET.add(c); }); }
+const BX = 4.2, BZ = -4.0;
+{ const b = K.bench({w: 2.7, color: '#3fa757'}); b.position.set(BX, 0, BZ); b.scale.setScalar(1.45); STREET.add(b); }
+const PEBS = [...Array(4)].map((_, i) => mesh(stoneGeo(0.028, i + 9), STONEM, 0, 0, 0, scene));
+
+// ============================================================ LAB (x = 60, mint, geology): local units × 1.45 ============================================================
+const SK = 1.45, LX = 60; const LAB = grp(); LAB.position.x = LX; const LS = grp(LAB); LS.scale.setScalar(SK); const lw = (x, y, z) => v3(LX + x * SK, y * SK, z * SK);
+const thL = K.theme('teal');
+{ const r = K.room({w: 7, d: 5, h: 3.2, wall: thL.wall, wallTile: thL.wallTile, floor: pat.tiles('#e9fff6', '#bfe8da', {n: 2, line: 0.05}), floorTile: 1.0, skirt: '#fff4e6', ceiling: '#9fe0d6', front: 4}); LS.add(r); }
+const STONEV = canvasTex(640, 400);
+function drawStoneView(t, k = 1) { const g = STONEV.g, w = 640, h = 400; g.fillStyle = '#14233b'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(127,227,255,.18)'; g.lineWidth = 2; for (let x = 0; x < w; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y < h; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.save(); g.translate(w / 2, h / 2 + 10); const s = 0.55 + 0.45 * k; g.scale(s, s); g.rotate(Math.sin(t * 0.8) * 0.06); g.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, r = 150 + Math.sin(a * 3 + 1) * 18 + Math.cos(a * 5) * 10; g.lineTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 0.8); } g.closePath();
+  g.save(); g.clip(); g.fillStyle = '#a7a2b4'; g.fillRect(-220, -160, 440, 320); for (let i = 0; i < 260; i++) { g.fillStyle = ['#4a4458', '#f4f1fa', '#e7a0b4', '#7c7690', '#2e2a3a'][i % 5]; g.beginPath(); g.ellipse((rnd(i) - 0.5) * 420, (rnd(i + 1) - 0.5) * 300, 4 + rnd(i + 2) * 10, 3 + rnd(i + 3) * 7, rnd(i) * 3, 0, 7); g.fill(); }
+  const gr = g.createRadialGradient(-60, -60, 10, 0, 0, 220); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = gr; g.fillRect(-220, -160, 440, 320); g.restore(); g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.stroke(); g.restore();
+  g.strokeStyle = '#3fe08a'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, h / 2 + 10, 40, 0, 7); g.moveTo(w / 2 - 70, h / 2 + 10); g.lineTo(w / 2 + 70, h / 2 + 10); g.moveTo(w / 2, h / 2 - 60); g.lineTo(w / 2, h / 2 + 80); g.stroke();
+  const sy = ((t * 160) % (h + 40)) - 20; g.fillStyle = 'rgba(63,224,138,.25)'; g.fillRect(0, sy, w, 10);
+  g.fillStyle = 'rgba(20,16,40,.8)'; rr(g, 14, 12, 150, 50, 12); g.fill(); txt(g, '×400', 90, 38, 34, '#3fe08a'); g.fillStyle = '#ff4d5e'; g.beginPath(); g.arc(612, 34, 11, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.fillRect(470, 360, 130, 8); txt(g, '3 mm', 535, 338, 28, '#ffffff'); STONEV.needsUpdate = true; }
+const MON = K.tv({w: 1.6, color: '#1b1640'}); MON.position.set(0.9, 1.6, -2.45); LS.add(MON); MON.screen.material = new THREE.MeshBasicMaterial({map: STONEV});
+{ const c = K.counter({w: 2.8, body: '#ffc928', top: '#fff1dc', handle: '#ff5d7a'}); c.position.set(-1.95, 0, -2.19); LS.add(c);
+  for (let i = 0; i < 6; i++) mesh(stoneGeo(0.06 + rnd(i) * 0.03, i + 20), new THREE.MeshStandardMaterial({map: GRANITE, color: K.BRIGHT[i], roughness: 1}), -3.0 + i * 0.26, 0.97, -2.15 + (i % 2) * 0.12, LS);
+  const mc = grp(LS); mc.position.set(-1.1, 0.9, -2.2); box(0.3, 0.05, 0.3, M('#fff4e6'), 0, 0.025, 0, mc, 0.02); cyl(0.03, 0.03, 0.45, M('#3b6fd6'), -0.08, 0.25, -0.08, mc, 8); const tb = cyl(0.05, 0.04, 0.3, M('#fff4e6'), 0, 0.42, 0, mc, 12); tb.rotation.x = 0.5; box(0.16, 0.02, 0.16, M('#2b2540'), 0, 0.16, 0, mc, 0.005);
+  const poster = canvasTex(256, 340, (g, w, h) => { g.fillStyle = '#fff4e0'; g.fillRect(0, 0, w, h); txt(g, 'ROCAS', 128, 42, 46, '#1f7f86');
+    [['#a7a2b4', 70, 120, 'GRANITO'], ['#c96f3a', 186, 120, 'ARENISCA'], ['#3a3350', 70, 230, 'BASALTO'], ['#f4f1fa', 186, 230, 'MÁRMOL']].forEach(([c, x, y, n]) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 42, 30, 0.3, 0, 7); g.fill(); g.lineWidth = 4; g.strokeStyle = '#2b2540'; g.stroke(); txt(g, n, x, y + 48, 19, '#2b2540'); }); });
+  const pc = K.picture({w: 0.8, h: 1.06, art: poster, frame: '#ff5d7a'}); pc.position.set(2.5, 1.85, -2.48); LS.add(pc);
+  const bc = K.bookcase({w: 1.1, h: 1.9, color: '#fff1dc', back: '#ff8a3d', seed: 4}); bc.position.set(3.3, 0, 0.6); bc.rotation.y = -Math.PI / 2; LS.add(bc);
+  const ge = grp(LS); ge.position.set(2.7, 0, -1.55); cyl(0.26, 0.3, 0.8, M('#fff4e6'), 0, 0.4, 0, ge, 18); sph(0.3, M('#8a7a9a'), 0, 0.95, 0, ge, 1, 0.75, 1);
+  for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, cr = mesh(new THREE.ConeGeometry(0.05 + rnd(i) * 0.04, 0.2 + rnd(i + 1) * 0.16, 6), M(i % 2 ? '#b46cff' : '#d9a8ff'), Math.cos(a) * 0.15, 1.05, Math.sin(a) * 0.15, ge); cr.rotation.set(Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6); }
+  const pl = K.plant({h: 1.2, pot: '#ff5d7a'}); pl.position.set(-3.05, 0, 1.6); LS.add(pl);
+  const ck = K.clock({rim: '#ffc928'}); ck.position.set(-3.49, 2.4, -0.6); ck.rotation.y = Math.PI / 2; LS.add(ck);
+  [[-1.2, 0.2], [1.4, 0.2]].forEach(([x, z]) => { const lp = K.ceilingLamp({shade: '#ffc928'}); lp.position.set(x, 3.2, z); LS.add(lp); });
+  const rg = K.rug({w: 2.2, d: 1.6, color: '#ff5d7a', round: true}); rg.position.set(-0.6, 0.005, 0.4); LS.add(rg);
+  const sh = K.wallShelf({w: 1.0, seed: 6}); sh.position.set(-3.49, 1.6, 0.6); sh.rotation.y = Math.PI / 2; LS.add(sh); }
+const LDOOR = K.door({hinge: 'left', color: '#ff8a3d', hall: '#ffb35c', glow: true}); LDOOR.position.set(-3.49, 0, 1.4); LDOOR.rotation.y = Math.PI / 2; LS.add(LDOOR);
+const LCHAIR = K.chair({color: '#3b6fd6'}); LS.add(LCHAIR);
+const POUF = grp(scene); { cyl(0.3, 0.32, 1, M('#ffc928'), 0, 0.5, 0, POUF, 22); cyl(0.31, 0.31, 0.06, M('#ff8a3d'), 0, 1.0, 0, POUF, 22); }
+const SCOPE = grp(scene); { [0, 1, 2].forEach(i => { const a = i * 2.094; const l = cyl(0.02, 0.02, 1.4, M('#2b2540'), Math.sin(a) * 0.25, 0.65, Math.cos(a) * 0.25, SCOPE, 6); l.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); });
+  const hd = grp(SCOPE); hd.position.y = 1.35; SCOPE.head = hd; const b = cyl(0.1, 0.13, 0.45, M('#3fbf6f'), 0, 0, 0, hd, 16); b.rotation.x = Math.PI / 2; cyl(0.11, 0.11, 0.04, glow('#bfe6ff'), 0, 0, 0.24, hd, 16).rotation.x = Math.PI / 2; box(0.18, 0.12, 0.2, M('#fff4e6'), 0, 0.12, -0.08, hd, 0.03); }
+
+// ============================================================ CONSTRUCTION SITE (x = 140) ============================================================
+const CX = 140, SITE = grp(); SITE.position.x = CX; const HM = 34, PS = v3(CX - 4, 0, -2), MAST = v3(CX + 8, 0, -2);
+const LATTICE = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffc928'; g.lineCap = 'square'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, h - 14); g.lineWidth = 9; g.beginPath(); g.moveTo(8, 8); g.lineTo(w - 8, h - 8); g.stroke(); });
+const latMat = (rx, ry) => { const t = LATTICE.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: t, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1}); };
+{ plane(240, 240, patMat(pat.dots('#f6c27a', '#e6a656', {r: 0.08}), 80, 80), 0, 0, 0, SITE, 0, -Math.PI / 2);
+  const mx = MAST.x - CX, mz = MAST.z; box(3.2, 0.5, 3.2, M('#d9d4f0'), mx, 0.25, mz, SITE, 0.05);
+  mesh(new THREE.BoxGeometry(1.8, HM, 1.8), latMat(1, HM / 1.8), mx, HM / 2, mz, SITE, false);
+  box(2.6, 0.7, 2.6, M('#ffc928'), mx, HM + 0.35, mz, SITE, 0.05);
+  mesh(new THREE.BoxGeometry(27, 1.3, 1.3), latMat(27 / 1.3, 1), mx - 13.5, HM + 1.35, mz, SITE, false);
+  mesh(new THREE.BoxGeometry(10, 1.0, 1.4), latMat(10, 1), mx + 5, HM + 1.0, mz, SITE, false);
+  [0, 1, 2].forEach(i => box(1.0, 1.6, 1.8, M('#b9a2ee'), mx + 7.6 + i * 1.05, HM + 0.0, mz, SITE, 0.06));
+  const ap = mesh(new THREE.CylinderGeometry(0.15, 0.9, 6, 4), latMat(2, 4), mx, HM + 4.7, mz, SITE, false); ap.rotation.y = Math.PI / 4;
+  tube([mx, HM + 7.6, mz], [mx - 14, HM + 2.0, mz], 0.04, M('#2b2540'), SITE); tube([mx, HM + 7.6, mz], [mx + 9.5, HM + 1.4, mz], 0.04, M('#2b2540'), SITE);
+  const cab = grp(SITE); cab.position.set(mx - 2.0, HM - 0.6, mz + 1.55); SITE.cab = cab;
+  const cw = M('#ffc928'), ci = M('#ff8a3d'); box(2.4, 0.15, 2.2, cw, 0, -1.1, 0, cab, 0.03); box(2.4, 0.15, 2.2, cw, 0, 1.1, 0, cab, 0.03); box(0.12, 2.3, 2.2, ci, 1.15, 0, 0, cab, 0.02);
+  [-1, 1].forEach(s => { box(2.4, 2.3, 0.12, ci, 0, 0, s * 1.05, cab, 0.02); box(1.2, 1.0, 0.13, glow('#bfe6ff'), -0.1, 0.25, s * 1.05, cab, 0.05); });
+  [[-1.15, -0.9], [-1.15, 0.9]].forEach(([x, z]) => box(0.14, 2.3, 0.14, cw, x, 0, z, cab, 0.02)); box(0.16, 0.5, 2.2, cw, -1.15, -0.9, 0, cab, 0.02);
+  box(0.7, 0.18, 0.7, M('#2b2540'), 0.25, -0.62, 0, cab, 0.05); box(0.18, 0.9, 0.7, M('#2b2540'), 0.62, -0.2, 0, cab, 0.05);
+  [-1, 1].forEach(s => { cyl(0.04, 0.04, 0.4, M('#2b2540'), -0.3, -0.45, s * 0.42, cab, 8); sph(0.07, M('#ff3048'), -0.3, -0.22, s * 0.42, cab); });
+  box(0.5, 0.35, 1.2, M('#3b6fd6'), -0.75, -0.75, 0, cab, 0.05); [-0.35, 0, 0.35].forEach((z, i) => sph(0.05, glow(['#ff4d5e', '#3fe08a', '#ffd21a'][i]), -0.6, -0.55, z, cab, 1, 0.5, 1, 8));
+  const bd = grp(SITE); bd.position.set(-4, 0, -16); const cr = M('#f1e6d6');
+  for (let f = 0; f < 4; f++) { box(14, 0.4, 8, M('#e2d4c0'), 0, f * 3.6 + 0.2, 0, bd, 0.04); if (f < 3) [-6.6, -2.2, 2.2, 6.6].forEach(x => [-3.6, 3.6].forEach(z => box(0.5, 3.2, 0.5, cr, x, f * 3.6 + 2.0, z, bd, 0.04))); }
+  plane(9, 7, new THREE.MeshStandardMaterial({map: pat.stripes('#ff8a3d', '#ff9f5c', {n: 8, horizontal: true}), roughness: 1, side: THREE.DoubleSide}), 4.2, 5.5, 4.05, bd);
+  for (let i = 0; i < 6; i++) cyl(0.06, 0.06, 11, M('#3b6fd6'), -7 + i * 1.6, 5.5, 4.6, bd, 6); for (let j = 0; j < 4; j++) { const r = cyl(0.06, 0.06, 9, M('#3b6fd6'), -3, 1.2 + j * 3.0, 4.6, bd, 6); r.rotation.z = Math.PI / 2; }
+  mesh(new THREE.ConeGeometry(2.4, 1.9, 20), M('#f2c879'), -10.5, 0.95, -6, SITE);
+  const bp = grp(SITE); bp.position.set(-8.5, 0, 0.5); box(1.3, 0.12, 1.1, M('#c98f5a'), 0, 0.06, 0, bp, 0.01); box(1.2, 0.8, 1.0, patMat(pat.bricks('#e8663a', '#fff1dc'), 1.5, 1), 0, 0.52, 0, bp, 0.02);
+  const mxr = grp(SITE); mxr.position.set(3.5, 0, -7.5); const dr = cyl(0.7, 0.45, 1.5, M('#ff8a3d'), 0, 1.4, 0, mxr, 20); dr.rotation.z = 1.0; box(1.4, 0.2, 0.9, M('#3b6fd6'), 0, 0.5, 0, mxr, 0.03); [-0.5, 0.5].forEach(x => { const w = cyl(0.32, 0.32, 0.15, M('#2b2540'), x, 0.32, 0.5, mxr, 14); w.rotation.x = Math.PI / 2; });
+  const cb = grp(SITE); cb.position.set(-14, 0, -6); box(5, 2.6, 2.4, M('#3b6fd6'), 0, 1.3, 0, cb, 0.05); box(1.4, 0.9, 0.1, glow('#bfe6ff'), -1, 1.6, 1.21, cb, 0.03); box(0.9, 2.0, 0.1, M('#ffc928'), 1.4, 1.0, 1.21, cb, 0.02);
+  const os = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, w, h); g.lineWidth = 10; g.strokeStyle = '#2b2540'; g.strokeRect(5, 5, w - 10, h - 10); txt(g, 'OBRA', w / 2, h / 2 + 4, 76, '#2b2540'); }); sign(1.6, 0.8, os, -14, 3.1, -4.75, SITE);
+  for (let i = 0; i < 9; i++) { const f = K.fence({w: 4, h: 1.3, color: '#ff8a3d'}); f.position.set(-18 + i * 4, 0, 7); SITE.add(f); }
+  [[-1.5, 1.2], [1.6, 1.4], [-6, -3.6], [4.8, -0.2]].forEach(([x, z]) => { const c = grp(SITE); c.position.set(x, 0, z); cyl(0.04, 0.22, 0.75, M('#ff6a2a'), 0, 0.4, 0, c, 14); cyl(0.12, 0.14, 0.1, M('#fff4e6'), 0, 0.42, 0, c, 14); box(0.45, 0.05, 0.45, M('#ff6a2a'), 0, 0.03, 0, c, 0.01); });
+  const brr = grp(SITE); brr.position.set(-5.8, 0, 2.6); box(2.2, 0.35, 0.12, patMat(pat.stripes('#ff3048', '#fff4e6', {n: 6}), 2, 1), 0, 0.9, 0, brr, 0.02); [-0.95, 0.95].forEach(x => box(0.1, 1.0, 0.5, M('#fff4e6'), x, 0.5, 0, brr, 0.02));
+  const wb = grp(SITE); wb.position.set(2.5, 0, 2.8); wb.rotation.y = 0.6; box(0.9, 0.35, 0.65, M('#3fbf6f'), 0, 0.55, 0, wb, 0.08); const ww = cyl(0.18, 0.18, 0.08, M('#2b2540'), 0.55, 0.18, 0, wb, 12); ww.rotation.x = Math.PI / 2; [-1, 1].forEach(s => cyl(0.025, 0.025, 1.1, M('#c98f5a'), -0.5, 0.6, s * 0.25, wb, 6).rotation.z = 1.3);
+  [[-20, 18, -60], [12, 22, -70], [30, 15, -50]].forEach(([x, y, z]) => { const c = K.cloud({s: 4.5}); c.position.set(x, y, z); SITE.add(c); }); }
+const TROLLEY = box(1.2, 0.35, 1.2, M('#ff3048'), 0, 0, 0, scene, 0.05);
+const CABLE = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), M('#2b2540'), 0, 0, 0, scene, false);
+const HOOK = grp(); { const sm = new THREE.MeshStandardMaterial({map: (() => { const t = pat.stripes('#ffc928', '#2b2540', {n: 6}); t.rotation = 0.6; return t; })(), roughness: 1});
+  box(0.34, 0.4, 0.26, sm, 0, 1.75, 0, HOOK, 0.06); cyl(0.02, 0.02, 1.5, M('#2b2540'), 0, 0.85, 0, HOOK, 6);
+  const hk = mesh(new THREE.TorusGeometry(0.13, 0.035, 8, 20, Math.PI * 1.45), M('#c9d2df'), 0, 0.0, 0, HOOK); hk.rotation.z = Math.PI * 0.9; sph(0.04, M('#ff3048'), 0.11, 0.06, 0, HOOK, 1, 1, 1, 8); }
+
+// ============================================================ AIRPORT SECURITY (x = 220, blue-grey) ============================================================
+const AX = 220, AIR = grp(); AIR.position.x = AX; const AS = grp(AIR); AS.scale.setScalar(SK);
+{ const r = K.room({w: 8, d: 6, h: 3.2, wall: pat.diamonds('#46639e', '#5373b0'), wallTile: 1.0, floor: pat.tiles('#e4ebf7', '#c4d0e8', {n: 2, line: 0.04}), floorTile: 1.2, skirt: '#fff4e6', ceiling: '#c8d6f0', front: 4}); AS.add(r);
+  [-2.4, 2.4].forEach(x => { const wn = K.win({w: 2.2, h: 1.5, view: 'day', curtains: false}); wn.position.set(x, 1.75, -2.98); AS.add(wn); });
+  const dep = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#14233b'; g.fillRect(0, 0, w, h); txt(g, 'SALIDAS', w / 2, 34, 40, '#ffd21a'); [['ROMA', '9:15'], ['TOKIO', '9:40'], ['LIMA', '10:05'], ['OSLO', '10:20']].forEach(([c, hh], i) => { txt(g, c, 40, 90 + i * 46, 34, '#ffffff', {align: 'left'}); txt(g, hh, 330, 90 + i * 46, 34, '#ffd21a', {align: 'left'}); txt(g, i === 1 ? 'RETRASO' : 'A TIEMPO', 500, 90 + i * 46, 26, i === 1 ? '#ff4d5e' : '#3fe08a', {align: 'right'}); }); });
+  sign(1.7, 0.85, dep, 0, 2.55, -2.97, AS);
+  const pl = K.plant({h: 1.2, pot: '#ffc928'}); pl.position.set(3.4, 0, -2.4); AS.add(pl); const pl2 = K.plant({h: 1.0, pot: '#ff5d7a'}); pl2.position.set(-3.5, 0, -2.4); AS.add(pl2);
+  const ck = K.clock({rim: '#ff5d7a'}); ck.position.set(3.99, 2.4, 0); ck.rotation.y = -Math.PI / 2; AS.add(ck);
+  const lmp = K.ceilingLamp({shade: '#fff4e6'}); lmp.position.set(0, 3.2, 0); AS.add(lmp); }
+const XRAY = grp(AIR); { const bd = M('#f4f1ea'), bl = M('#3b6fd6'), dk = M('#2b2540');
+  box(2.6, 1.45, 1.6, bd, 0, 1.68, 0, XRAY, 0.12); box(2.62, 0.16, 1.62, bl, 0, 1.55, 0, XRAY, 0.02); box(2.0, 0.95, 1.4, M('#5a4f7a'), 0, 0.48, 0, XRAY, 0.06);
+  [-1, 1].forEach(s => { box(0.05, 0.75, 1.05, dk, s * 1.31, 1.38, 0, XRAY, 0.01); for (let i = 0; i < 7; i++) box(0.03, 0.7, 0.13, M('#4a4060'), s * 1.33, 1.37, -0.45 + i * 0.15, XRAY, 0.01); });
+  box(9.0, 0.12, 1.0, dk, -0.6, 0.94, 0, XRAY, 0.02); [-1, 1].forEach(s => box(9.0, 0.08, 0.06, M('#ffd21a'), -0.6, 1.01, s * 0.52, XRAY, 0.01)); box(9.0, 0.85, 0.8, M('#7f8fb8'), -0.6, 0.45, 0, XRAY, 0.04);
+  const lab = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#3b6fd6'; g.fillRect(0, 0, w, h); txt(g, 'RAYOS X', w / 2, h / 2 + 3, 40, '#ffffff'); }); sign(0.9, 0.22, lab, 0, 2.05, 0.81, XRAY);
+  XRAY.beacon = sph(0.2, glow('#ff3048'), 0.8, 2.45, 0, XRAY, 1, 0.9, 1, 16); cyl(0.22, 0.24, 0.1, dk, 0.8, 2.42, 0, XRAY, 16); }
+const BELTT = (() => { const t = pat.stripes('#3a3350', '#2b2540', {n: 10}); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 1); plane(9.0, 0.95, new THREE.MeshStandardMaterial({map: t, roughness: 1}), -0.6, 1.005, 0, XRAY, 0, -Math.PI / 2); return t; })();
+const TRAY = grp(); { box(0.95, 0.12, 0.7, M('#8fa3c8'), 0, 0.06, 0, TRAY, 0.03); box(0.85, 0.02, 0.6, M('#6f83a8'), 0, 0.125, 0, TRAY, 0.005); }
+const TRAYS = [0, 1].map(i => { const g = grp(AIR); box(0.95, 0.12, 0.7, M('#8fa3c8'), 0, 0.06, 0, g, 0.03); if (i === 0) box(0.5, 0.06, 0.35, M('#2b2540'), 0, 0.15, 0, g, 0.02); else box(0.4, 0.35, 0.25, M('#ff5d7a'), 0, 0.3, 0, g, 0.08); return g; });
+const XSCR = canvasTex(640, 400);
+function drawXray(t, k, on) { const g = XSCR.g, w = 640, h = 400; g.fillStyle = '#0b1736'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(127,180,255,.12)'; g.lineWidth = 2; for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  const ox = lerp(-300, 0, eo(k / 0.5)); g.save(); g.translate(w / 2 + ox, h / 2 + 30);
+  g.fillStyle = 'rgba(255,154,61,.85)'; g.beginPath(); g.ellipse(10, 0, 220, 80, 0, Math.PI, 2 * Math.PI); g.lineTo(230, 50); g.lineTo(-210, 50); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,120,40,.9)'; g.fillRect(-215, 40, 450, 28); g.fillStyle = 'rgba(11,23,54,.8)'; g.beginPath(); g.ellipse(-90, -50, 70, 22, 0, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(63,224,200,.9)'; g.lineWidth = 6; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-10 + i * 34, -62 + i * 6); g.lineTo(26 + i * 34, -40 + i * 6); g.stroke(); }
+  const pul = 0.5 + 0.5 * Math.sin(t * 18); if (on) { const gr = g.createRadialGradient(-120, 8, 2, -120, 8, 60); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, '#ff3048'); gr.addColorStop(1, 'rgba(255,48,72,0)'); g.fillStyle = gr; g.beginPath(); g.arc(-120, 8, 60, 0, 7); g.fill();
+    g.strokeStyle = `rgba(255,77,94,${0.4 + 0.6 * pul})`; g.lineWidth = 6; g.beginPath(); g.arc(-120, 8, 34 + pul * 26, 0, 7); g.stroke(); }
+  else { g.fillStyle = 'rgba(167,162,180,.9)'; g.beginPath(); g.arc(-120, 8, 16, 0, 7); g.fill(); }
+  g.restore(); if (on) { g.fillStyle = `rgba(255,48,72,${0.75 + 0.25 * pul})`; rr(g, 16, 14, 300, 56, 12); g.fill(); txt(g, '⚠ ¡OBJETO!', 166, 43, 38, '#ffffff'); }
+  else { g.fillStyle = 'rgba(20,16,40,.8)'; rr(g, 16, 14, 200, 56, 12); g.fill(); txt(g, 'BANDA 3', 116, 43, 32, '#7fe3ff'); } XSCR.needsUpdate = true; }
+const XMON = grp(AIR); { const tv = K.tv({w: 0.95, color: '#1b1640'}); XMON.add(tv); tv.screen.material = new THREE.MeshBasicMaterial({map: XSCR}); XMON.tv = tv; }
+const XDESK = grp(AIR); { const d = K.table({w: 1.3, d: 0.7, h: 0.75, top: '#fff4e6'}); d.scale.setScalar(1.3); XDESK.add(d); }
+const XCHAIR = K.chair({color: '#ff5d7a'}); XCHAIR.scale.setScalar(1.3); AIR.add(XCHAIR);
+{ const arch = grp(AIR); arch.position.set(-8.4, 0, 1.4); [-0.62, 0.62].forEach(x => box(0.24, 2.5, 0.55, M('#c8d2e6'), x, 1.25, 0, arch, 0.05)); box(1.5, 0.3, 0.6, M('#c8d2e6'), 0, 2.6, 0, arch, 0.05); box(0.12, 0.6, 0.05, glow('#3fe08a'), -0.62, 2.0, 0.29, arch, 0.02);
+  for (let i = 0; i < 5; i++) { const x = -7 + i * 1.3, z = 3.6; cyl(0.05, 0.05, 1.0, M('#c9d2df'), x, 0.5, z, AIR, 8); cyl(0.17, 0.17, 0.04, M('#c9d2df'), x, 0.02, z, AIR, 12); if (i < 4) box(1.3, 0.08, 0.02, M('#3b6fd6'), x + 0.65, 0.92, z, AIR, 0); }
+  const sg = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#263a7a'; rr(g, 0, 0, w, h, 20); g.fill(); txt(g, 'CONTROL DE SEGURIDAD', w / 2, h / 2 + 4, 44, '#ffd21a'); });
+  box(3.4, 0.85, 0.08, M('#263a7a'), -1.2, 3.65, 1.4, AIR, 0.03); sign(3.3, 0.82, sg, -1.2, 3.65, 1.45, AIR); sign(3.3, 0.82, sg, -1.2, 3.65, 1.35, AIR, Math.PI);
+  [-2.6, 0.2].forEach(x => cyl(0.012, 0.012, 1.3, M('#2b2540'), x, 4.3, 1.4, AIR, 4));
+  [['#3fbf6f', -6.2, 2.2], ['#ff8a3d', -5.2, 2.9], ['#c58bff', -7.4, 2.6]].forEach(([c, x, z]) => { const s = grp(AIR); s.position.set(x, 0, z); box(0.5, 0.75, 0.3, M(c), 0, 0.5, 0, s, 0.08); cyl(0.015, 0.015, 0.4, M('#2b2540'), -0.15, 1.05, 0, s, 6); cyl(0.015, 0.015, 0.4, M('#2b2540'), 0.15, 1.05, 0, s, 6); box(0.34, 0.04, 0.05, M('#2b2540'), 0, 1.25, 0, s, 0.01); }); }
+const ALIGHT = new THREE.PointLight('#ff3048', 0, 9, 1.4); scene.add(ALIGHT);
+
+// ============================================================ QUARRY (x = 300, ochre) ============================================================
+const QX = 300, QUA = grp(); QUA.position.x = QX; const BARZ = 3.0, BOOMP = v3(QX, 1.7, -5);
+{ plane(260, 260, patMat(pat.dots('#e8b04f', '#d4963a', {r: 0.07}), 90, 90), 0, 0, 0, QUA, 0, -Math.PI / 2);
+  const strata = (a, b) => patMat(pat.stripes(a, b, {n: 4, horizontal: true}), 1, 1);
+  [[-24, 6, '#d98a3a', '#c97a30'], [-31, 12, '#e6a24a', '#d58f3c'], [-38, 19, '#cf7f36', '#bf7030']].forEach(([z, hgt, a, b]) => { box(90, hgt, 7, strata(a, b), 0, hgt / 2, z, QUA, 0.3); box(90, hgt, 7, strata(a, b), 0, hgt / 2, -z + 4, QUA, 0.3); box(7, hgt, 90, strata(a, b), z + 2, hgt / 2, 0, QUA, 0.3); box(7, hgt, 90, strata(a, b), -z - 2, hgt / 2, 0, QUA, 0.3); });
+  const rk = mesh(new THREE.DodecahedronGeometry(1.25, 1), M('#b07a48'), 0, 0.55, -5, QUA); rk.scale.set(1.35, 0.62, 1.1);
+  for (let i = 0; i < 16; i++) { const a = rnd(i) * Math.PI * 2, d = 7 + rnd(i + 2) * 12; const b = mesh(new THREE.DodecahedronGeometry(0.4 + rnd(i + 4) * 1.1, 0), M(i % 2 ? '#c08850' : '#a86c3c'), Math.cos(a) * d, 0.2, -5 + Math.sin(a) * d * 0.8, QUA); b.rotation.set(rnd(i) * 3, rnd(i + 1) * 3, 0); }
+  const pk = patMat(pat.stripes('#ff3048', '#fff4e6', {n: 8}), 6, 1); [0.4, 0.82, 1.24].forEach(y => box(10, 0.3, 0.12, pk, 0, y, BARZ, QUA, 0.03)); [-4.8, -1.6, 1.6, 4.8].forEach(x => box(0.18, 1.5, 0.18, M('#8a5a3a'), x, 0.75, BARZ + 0.1, QUA, 0.02));
+  const ps = canvasTex(512, 200, (g, w, h) => { g.fillStyle = '#ffd21a'; rr(g, 4, 4, w - 8, h - 8, 18); g.fill(); g.lineWidth = 12; g.strokeStyle = '#e8403a'; g.stroke(); txt(g, '¡PELIGRO!', w / 2, 66, 76, '#e8403a'); txt(g, 'EXPLOSIVOS', w / 2, 146, 60, '#2b2540'); });
+  box(2.5, 1.0, 0.08, M('#2b2540'), -2.6, 1.7, BARZ - 0.08, QUA, 0.02); sign(2.4, 0.94, ps, -2.6, 1.7, BARZ - 0.13, QUA, Math.PI);
+  box(0.75, 0.62, 0.6, M('#c98f5a'), 3.6, 0.31, BARZ + 0.85, QUA, 0.03); box(0.55, 0.42, 0.45, M('#e8403a'), 3.6, 0.83, BARZ + 0.85, QUA, 0.04);
+  const tk = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#ffd21a'; g.fillRect(0, 0, w, h); txt(g, 'TNT', w / 2, h / 2 + 3, 40, '#2b2540'); }); sign(0.36, 0.18, tk, 3.6, 0.85, BARZ + 0.85 - 0.231, QUA, Math.PI);
+  const dt = grp(QUA); dt.position.set(-9.5, 0, -2.5); dt.rotation.y = 0.5; box(4.2, 1.6, 2.4, M('#ffc928'), 0.6, 1.9, 0, dt, 0.15); box(1.6, 1.6, 2.2, M('#ffc928'), -2.2, 1.7, 0, dt, 0.2); box(1.0, 0.7, 2.22, glow('#bfe6ff'), -2.4, 2.1, 0, dt, 0.1);
+  [-2.2, 0.0, 1.8].forEach(x => [-1, 1].forEach(s => { const w = cyl(0.65, 0.65, 0.5, M('#2b2540'), x, 0.65, s * 1.15, dt, 18); w.rotation.x = Math.PI / 2; }));
+  [[5.5, -1], [6.4, 1.2], [-5.8, 1.6]].forEach(([x, z]) => { const c = grp(QUA); c.position.set(x, 0, z); cyl(0.04, 0.22, 0.75, M('#ff6a2a'), 0, 0.4, 0, c, 14); cyl(0.12, 0.14, 0.1, M('#fff4e6'), 0, 0.42, 0, c, 14); box(0.45, 0.05, 0.45, M('#ff6a2a'), 0, 0.03, 0, c, 0.01); });
+  [[-26, 30, -80], [16, 34, -90], [40, 26, -70]].forEach(([x, y, z]) => { const c = K.cloud({s: 5}); c.position.set(x, y, z); QUA.add(c); }); }
+const PLUNG = grp(QUA); { cyl(0.04, 0.04, 0.35, M('#c9d2df'), 0, 0.175, 0, PLUNG, 8); const tb = cyl(0.05, 0.05, 0.6, M('#ffc928'), 0, 0.35, 0, PLUNG, 10); tb.rotation.z = Math.PI / 2; } PLUNG.position.set(3.6, 1.0, BARZ + 0.85);
+const DYN = grp(QUA); { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; cyl(0.06, 0.06, 0.5, M('#e8403a'), Math.cos(a) * 0.56, 0.25, Math.sin(a) * 0.46, DYN, 10); cyl(0.061, 0.061, 0.04, M('#fff4e6'), Math.cos(a) * 0.56, 0.44, Math.sin(a) * 0.46, DYN, 10); }
+  const tp = mesh(new THREE.TorusGeometry(0.6, 0.035, 6, 24), M('#2b2540'), 0, 0.2, 0, DYN); tp.rotation.x = Math.PI / 2; tp.scale.set(1, 0.8, 1); } DYN.position.set(0, 1.15, -5); DYN.rotation.y = 0.6;
+{ const pts = [v3(0.5, 1.4, -4.62), v3(0.6, 0.05, -3.6), v3(2.0, 0.03, -1.0), v3(3.2, 0.03, 1.5), v3(3.6, 0.03, BARZ + 0.5), v3(3.6, 0.7, BARZ + 0.62)]; mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.025, 6), M('#2b2540'), 0, 0, 0, QUA, false); }
+const SPARK = sph(0.07, glow('#fff3a0'), 0, 0, 0, scene, 1, 1, 1, 10);
+const SCORCH = mesh(new THREE.CircleGeometry(0.9, 24), glow('#3a2a20'), QX, 1.27, -5, scene, false); SCORCH.rotation.x = -Math.PI / 2;
+const FIRE = [...Array(16)].map((_, i) => sph(1, glow(['#ffffff', '#fff3a0', '#ffd21a', '#ff9a2a', '#ff5d2a'][i % 5]), 0, 0, 0, scene, 1, 1, 1, 14));
+const SMOKEM = [...Array(18)].map(() => new THREE.MeshStandardMaterial({color: '#f4e9dc', roughness: 1, transparent: true, opacity: 1}));
+const SMOKE = SMOKEM.map(m => sph(1, m, 0, 0, 0, scene, 1, 1, 1, 14));
+const DEB = [...Array(16)].map((_, i) => mesh(new THREE.DodecahedronGeometry(0.08 + rnd(i) * 0.12, 0), M(i % 3 ? '#a86c3c' : '#8a4a22'), 0, 0, 0, scene));
+const LACES = grp(); { [-1, 1].forEach(s => { const pts = [...Array(9)].map((_, i) => v3(s * 0.08 + Math.sin(i * 1.3 + s) * 0.06, -i * 0.085, Math.cos(i * 1.1) * 0.05)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.02, 6), LACEM, 0, 0, 0, LACES); [pts[0], pts[8]].forEach(p => cyl(0.025, 0.025, 0.05, M('#fff4e6'), p.x, p.y, p.z, LACES, 6)); }); }
+
+// ============================================================ HELPERS ============================================================
+function put(a, x, z, ry = 0, y = 0) { a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, talk = 0, tw = null} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (at) a.face.lookAt(at); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(t); }
+const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const handW = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+const footW = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.legR : a.legL).foot.localToWorld(v3(0, -0.03, 0.075)); };
+const yaw = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+function cam(p, l, f = 42, shake = 0, t = 0) { const A = p.isVector3 ? [p.x, p.y, p.z] : p, B = l.isVector3 ? [l.x, l.y, l.z] : l; setCam(camera, A, B, shake, t); fov(f); }
+const talkK = (t, a, b) => t > a && t < b ? 0.35 + 0.5 * Math.abs(Math.sin(t * 17)) : 0;
+const PAIN = {tears: 0.5, teeth: 1, teethLo: 1, mOpen: 0.65, lidU: 0.55, vein: 0.8};
+function shoeOn(on) { SHOE_R.visible = on; }
+function hideAll() { ALL.forEach(a => a.root.visible = false); [SHOE, BRIEF, MAG, HAMMER, POUF, SCOPE, TROLLEY, CABLE, HOOK, TRAY, XMON, XDESK, XCHAIR, LACES, SCORCH, SPARK, ...TRAYS, ...FIRE, ...SMOKE, ...DEB, ...PEBS, ...BSH].forEach(o => o.visible = false);
+  shoeOn(true); MAG.eye.visible = false; ALIGHT.intensity = 0; DYN.visible = true; SHOE.scale.setScalar(1); PEBS.forEach(p => p.scale.setScalar(1)); }
+function world(n) { MAC.visible = n === 'macro'; STREET.visible = n === 'street'; LAB.visible = n === 'lab'; SITE.visible = n === 'site'; AIR.visible = n === 'air'; QUA.visible = n === 'quarry'; light(n); }
+function holdShoe(p, rot) { SHOE.visible = true; SHOE.position.copy(p); SHOE.rotation.set(...rot); SHOE.updateMatrixWorld(true); }
+function limp(a, t, speed = 1.5) { a.walk(t, {speed, amp: 0.8}); const ph = (t * speed * 0.5) % 1, hit = Math.max(0, Math.sin(ph * Math.PI * 2)); a.body.position.y -= 0.06 * hit; a.spine.rotation.z += 0.12 * hit; a.spine.rotation.x += 0.1; return hit; }
+function walkers(t, list) { list.forEach(([a, x0, z, v, ry, ph]) => { put(a, x0 + v * t, z, ry).walk(t + ph, {speed: 1.6, amp: 0.8}); fc(a, t, 'neutral', 1, 'neutral', {look: [wob(t, ph, 0.6) * 0.6, 0]}); }); }
+
+// ============================================================ DRAW ============================================================
+function macro(t, ground, t0, hit, t1) { world('macro'); sunAt(v3(MX, 0, 0), 6, [0.2, 1, 0.5]); MFLOOR.material = ground === 'insole' ? INSOLE : GRAVEL; MWALL.visible = ground === 'insole'; MPEB.forEach(p => p.visible = ground !== 'insole');
+  const k = clamp((t - t0) / (hit - t0)), y = lerp(2.7, 1.3, k * k), sq = t > hit ? 1 - 0.16 * Math.exp(-(t - hit) * 10) : 1;
+  HEEL.position.set(0, y, -0.55); HEEL.scale.set(1 + (1 - sq) * 0.6, sq, 1); HEEL.rotation.set(0.08, 0.15, 0.05);
+  BIGSTONE.position.set(0, 0.3 - (t > hit ? 0.05 : 0), 0); BIGSTONE.rotation.set(0.2, t > hit ? 0.25 : 0.2, 0);
+  const q = prog(t, t0, t1, ease.outCubic); cam([MX + 1.2, 0.62, lerp(4.3, 3.7, q)], [MX - 0.05, 0.95, -0.5], 50, t > hit && t < hit + 0.16 ? 0.025 : 0, t); }
+function street() { world('street'); sunAt(v3(2, 0, -2), 12, [0.45, 1, 0.8]); }
+function benchPeople(t, shake = 1) {
+  [[BY1, -1.25, 0], [BY3, -0.15, 1], [BY4, 0.95, 2]].forEach(([a, dx, i]) => { put(a, BX + dx, BZ + 0.12, 0.1).sit(1, t); const hp = headW(a), up = Math.sin(t * 13 + i * 2) * 0.07 * shake;
+    const p = hp.clone().add(v3(0.12, -0.75 + up, 0.5)); const sh = BSH[i]; sh.visible = true; sh.position.copy(p); sh.rotation.set(Math.PI - 0.3, 0.4 + i * 0.3, Math.sin(t * 13 + i) * 0.3 * shake);
+    a.armR.reach(p.clone().add(v3(0.1, 0.0, -0.08))); a.armL.reach(p.clone().add(v3(-0.12, 0.02, -0.06))); a.handR.pose('grip'); a.handL.pose('grip'); a.legR.fk(-1.1, 0.12, 0.9);
+    fc(a, t, ['determined', 'suspicious', 'anger'][i], 1, 'neutral', {at: p, tw: {mOpen: 0.2}}); a.lookAt(p, 0.5);
+    if (shake) { const pb = PEBS[i + 1], ph = ((t * 1.3 + i * 0.37) % 1); pb.visible = ph < 0.5; pb.position.copy(p).add(v3(0, -0.12 - ph * 1.4, 0.02)); } }); }
+// the quarry from Q1 to F1 (and the flash-forward cold open)
+function quarry(t, shot) { world('quarry'); sunAt(v3(QX, 0, 0), 12, [0.4, 1, 0.8]); shoeOn(false); const boom = t >= BOOM, b = t - BOOM;
+  SHOE.visible = !boom; SHOE.position.set(QX, 1.33, -5); SHOE.rotation.set(0, 0.6, 0); SHOE.scale.setScalar(1.6); DYN.visible = !boom;
+  if (!boom && t > Q1) { const u = clamp((t - Q1) / (BOOM - Q1)); SPARK.visible = true; SPARK.scale.setScalar(0.8 + 0.5 * Math.abs(Math.sin(t * 40))); const c = [v3(3.6, 0.05, BARZ + 0.5), v3(3.2, 0.05, 1.5), v3(2.0, 0.05, -1.0), v3(0.6, 0.1, -3.6), v3(0.5, 1.4, -4.62)]; const s = u * 4, i = Math.min(3, Math.floor(s)); SPARK.position.copy(c[i].clone().lerp(c[i + 1], s - i)).add(v3(QX, 0, 0)); }
+  const row = [[PRO, 2.2], [GEO1, 1.0], [GEO2, -0.2], [OP, -1.4], [OFF, -2.6]], duck = boom ? 1 : prog(t, Q2 - 0.1, Q2 + 0.3) * 0.55;
+  row.forEach(([a, x], i) => { put(a, QX + x, BARZ + 1.25, Math.PI).stand(t + i); a.crouch(0.45 + 0.4 * duck); const hp = headW(a);
+    if (i === 0) { a.armL.reach(hp.clone().add(v3(0.48, -0.05, 0.05))); a.armR.reach(hp.clone().add(v3(-0.48, -0.05, 0.05))); a.handL.pose('open'); a.handR.pose('open'); }
+    else if (i === 1) { a.armR.reach(hp.clone().add(v3(-0.3, -0.45, -0.3))); a.handR.pose('point'); a.armL.reach(hp.clone().add(v3(0.48, -0.05, 0.05))); a.handL.pose('open'); }
+    else if (i === 2) { a.armL.reach(hp.clone().add(v3(0.3, -0.5, -0.35))); a.armR.reach(hp.clone().add(v3(-0.3, -0.5, -0.35))); a.handL.pose('grip'); a.handR.pose('grip'); }
+    else if (i === 3) { a.armR.reach(hp.clone().add(v3(-0.1, 0.4, -0.2))); a.handR.pose('open'); a.armL.fk(-0.3, -0.3, 0.6); }
+    else { a.armL.reach(hp.clone().add(v3(0.25, -0.15, -0.35))); a.armR.reach(hp.clone().add(v3(-0.25, -0.15, -0.35))); a.handL.pose('open'); a.handR.pose('open'); }
+    a.lookAt(BOOMP, 0.6); fc(a, t, boom ? 'panic' : ['fear', 'suspicious', 'fear', 'determined', 'fear'][i], 1, 'surprise', {at: BOOMP, tw: boom ? {mOpen: 0.9} : null}); });
+  const press = prog(t, PLUNGE - 0.14, PLUNGE); PLUNG.position.y = 1.0 + 0.22 * (1 - press); const dp = v3(QX + 3.6, 0, BARZ + 1.45); put(DEMO, dp.x, dp.z, Math.PI).stand(t);
+  DEMO.crouch(0.04 + 0.16 * press - 0.04 * prog(t, PLUNGE - 0.4, PLUNGE - 0.14) * (1 - press)); DEMO.spine.rotation.x += 0.28 + 0.18 * press;
+  PLUNG.updateMatrixWorld(true); DEMO.armL.reach(PLUNG.localToWorld(v3(-0.22, 0.35, 0))); DEMO.armR.reach(PLUNG.localToWorld(v3(0.22, 0.35, 0))); DEMO.handL.pose('grip'); DEMO.handR.pose('grip');
+  fc(DEMO, t, t > PLUNGE - 0.1 ? 'evil' : 'determined', 1, 'anger', {at: BOOMP}); DEMO.lookAt(BOOMP, 0.5);
+  if (boom) { const k = clamp(b / 0.55);
+    FIRE.forEach((f, i) => { const a = rnd(i) * Math.PI * 2, e = rnd(i + 3) * 1.2, r = (0.6 + rnd(i + 5) * 1.4) * easeOutBack(clamp(b / 0.25)) * (1 - 0.6 * smooth(0.35, 0.8, b)); f.visible = b < 0.8; f.position.copy(BOOMP).add(v3(Math.cos(a) * e * k * 2, 0.4 + rnd(i + 7) * 2.6 * k, Math.sin(a) * e * k * 1.4)); f.scale.setScalar(Math.max(0.01, r)); });
+    SMOKE.forEach((s, i) => { const a = rnd(i + 11) * Math.PI * 2, d = 1 + rnd(i + 13) * 2.6, kk = 1 - Math.exp(-b * 3); s.visible = b > 0.12; s.position.copy(BOOMP).add(v3(Math.cos(a) * d * kk, 0.5 + rnd(i + 17) * 4 * kk, Math.sin(a) * d * kk * 0.7)); s.scale.setScalar(0.8 + rnd(i) * 1.2 + kk * 0.8); SMOKEM[i].opacity = 1; });
+    DEB.forEach((d, i) => { const a = rnd(i + 21) * Math.PI * 2, sp = 3 + rnd(i + 23) * 5, vy = 6 + rnd(i + 25) * 7; d.visible = true; d.position.copy(BOOMP).add(v3(Math.cos(a) * sp * b, Math.max(-1.6, vy * b - 4.9 * b * b), Math.sin(a) * sp * b * 0.6)); d.rotation.set(b * 9 + i, b * 7, 0); }); }
+  if (shot === 'ff') { // flash-forward: close on the shoe in its crown of dynamite, the spark fizzing, fast push-in… BOOM, the camera is blown back
+    const q = prog(t, BOOM - FFB, BOOM, ease.inCubic), r = prog(t, BOOM, BOOM + 0.25, ease.outExpo);
+    if (!boom) { SPARK.position.set(QX + 0.5, 1.42, -4.62); SPARK.scale.setScalar(0.5 + 0.4 * Math.abs(Math.sin(t * 50))); }
+    cam([QX + lerp(1.0, 0.8, q) + 2.4 * r, lerp(2.5, 2.25, q) + 2.6 * r, -5 + lerp(2.2, 1.7, q) + 5.5 * r], [QX - 0.05, 1.35 + 1.4 * r, -5], 50, b > 0 ? 0.03 * Math.exp(-b * 5) : 0.004, t); return; }
+  if (shot === 'wide') { // the shoe on the rock, the spark runs along the wire (crane-down + push)
+    const q = prog(t, Q1, Q2); cam([QX - 3.4 + q * 1.4, lerp(4.2, 2.1, q), -10.8 + q * 2.6], [QX + 0.1, lerp(0.8, 1.25, q), -3.6], 48, 0, t); return; }
+  if (shot === 'row') { // the row of heads behind the barrier covering their ears; the expert at the plunger (slow lateral dolly)
+    const q = prog(t, Q2, Q3); cam([QX + 6.6 - q * 0.8, 1.55, BARZ - 1.8 + q * 0.3], [QX + 1.4, 1.3, BARZ + 1.2], 46, 0, t); return; }
+  if (shot === 'plunger') { // CU: anticipation (he rises) → PUSH; push-in with a settle
+    const pl = PLUNG.getWorldPosition(v3()).setY(1.0); const q = settle(t, Q3, PLUNGE - Q3 + 0.15); cam([pl.x + 1.3, pl.y + 0.95, pl.z - lerp(2.9, 2.2, q)], [pl.x + 0.25, pl.y + 0.85, pl.z + 0.3], 46, 0, t); return; }
+  // ¡BOOM!: drone pull-back and up from the side, everyone ducks
+  const q = ease.outCubic(clamp(b / 0.8)); const sh = b < 0.5 ? 0.05 * (1 - b / 0.5) : 0; cam([QX + lerp(7.5, 14.5, q), lerp(2.4, 7.5, q), lerp(0.8, 6.5, q)], [QX - 0.4, lerp(3.0, 3.6, q), -4.0], 54, sh, t); }
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll(); GL.style.filter = GLF;
+  // ---------------------------------------------------------------- COLD OPEN: flash-forward of the climax (the shoe blows up)
+  if (t < FFE) { quarry(t < FFB ? BOOM - FFB + t : BOOM + (t - FFB), 'ff'); return; }
+  // ---------------------------------------------------------------- HOOK: «¡AY!» on the pavement → limping → macro: the stone inside the shoe
+  if (t < HK) { street();
+    if (t < H2) { // CU: mid-step, the foot jerks up, face of pain; people walk past behind him
+      const pp = v3(-2.6, 0, 0.4); put(PRO, pp.x, pp.z, 0.35).stand(t); const jolt = spring(t, H1, {f: 2.2, z: 0.4, dur: 0.6}); PRO.legR.fk(-0.2 - 0.5 * jolt, 0.05, 0.4 + 1.1 * jolt); PRO.body.position.y += 0.1 * Math.abs(Math.sin((t - H1) * 14)) * Math.exp(-(t - H1) * 2); PRO.spine.rotation.x += 0.22 * jolt; PRO.spine.rotation.z = 0.1 * jolt;
+      PRO.armL.fk(-0.3, -1.1 * jolt, 0.4); PRO.handL.pose('open'); PRO.armR.fk(-0.4, 0.8, 1.2); PRO.handR.pose('grip'); BRIEF.visible = true; BRIEF.position.copy(handW(PRO)).add(v3(0, -0.2, 0)); BRIEF.rotation.set(0, 0.35, 0.2);
+      fc(PRO, t, 'panic', 1, 'rage', {tw: PAIN, look: [0.3 * Math.sin(t * 6), 0.2]}); PRO.head.rotation.z = Math.sin(t * 30) * 0.05 * Math.exp(-(t - H1) * 1.5); PRO.head.rotation.x -= 0.1 * jolt;
+      walkers(t, [[BY2, -9, -2.6, 2.2, Math.PI / 2, 0], [BY4, 6, -3.4, -1.9, -Math.PI / 2, 0.4], [BY1, -12, -1.6, 2.0, Math.PI / 2, 0.8]]);
+      const hp = headW(PRO); const q = settle(t, H1, H2 - H1); cam([hp.x + 0.6, hp.y - 0.25, hp.z + lerp(3.4, 2.7, q)], [hp.x + 0.05, hp.y - 0.35, hp.z], 44, t < H1 + 0.15 ? 0.012 : 0.003, t); return; }
+    // limping towards camera along the busy pavement, the camera tracks back and drops towards the bad foot (zoom-through into the shoe on «piedra»)
+    const u = t - H2, pp = v3(-4.2 + u * 1.0, 0, 0.6); put(PRO, pp.x, pp.z, Math.PI / 2 - 0.55); const hit = limp(PRO, t, 1.7);
+    PRO.armR.fk(0.1, 0.25, 0.2); PRO.handR.pose('grip'); BRIEF.visible = true; BRIEF.position.copy(handW(PRO)).add(v3(0, -0.2, 0)); BRIEF.rotation.set(0, Math.PI / 2 - 0.55, 0); PRO.armL.fk(-0.5 - 0.4 * hit, -0.6, 0.8); PRO.handL.pose(hit > 0.4 ? 'fist' : 'open');
+    fc(PRO, t, 'panic', hit > 0.3 ? 1 : 0.4, hit > 0.3 ? 'rage' : 'fear', {tw: hit > 0.3 ? PAIN : {sweat: 0.8}, look: [0.1, -0.2]});
+    walkers(t, [[BY2, -14, -2.4, 2.2, Math.PI / 2, 0], [BY1, 9, -3.2, -2.0, -Math.PI / 2, 0.8], [BY3, 4, -1.2, -1.2, -Math.PI / 2, 1.6]]);
+    const q = prog(t, H2, HK), f = footW(PRO, 'R'); const lk = v3(pp.x + 0.2, 1.25, pp.z).lerp(f, ease.inCubic(clamp((t - H2 - 0.6) / (HK - H2 - 0.6))));
+    cam([pp.x + 3.4 + q * 0.4, lerp(1.65, 1.0, q), pp.z + 3.3 - q * 0.6], lk, 46, 0, t); return; }
+  if (t < H3) { macro(t, 'insole', HK, HIT, H3); return; }
+  // ---------------------------------------------------------------- THE BENCH (the majority) → he takes the shoe off → ERROR (freeze-frame)
+  if (t < L1) { street(); const frozen = t >= H5, tt = frozen ? FRZ : t;
+    if (tt < H4) { // the majority: everybody on the bench already shaking out a shoe; he limps in (same direction, +x) and sits at the end
+      benchPeople(tt); const k = prog(tt, H3, H4 - 0.12), pp = v3(lerp(BX - 2.8, BX + 2.15, k), 0, BZ + 0.12 + lerp(1.1, 0, k));
+      if (k < 0.97) { put(PRO, pp.x, pp.z, Math.PI / 2 - 0.2 * k); limp(PRO, tt, 1.9); } else put(PRO, pp.x, pp.z, 0.1).sit(1, tt);
+      fc(PRO, tt, 'surprise', 1, 'fear', {at: BSH[1].position, tw: {sweat: 0.6}}); PRO.lookAt(BSH[1].position, 0.4);
+      const q = prog(tt, H3, H4); cam([BX + lerp(1.4, 3.9, q), 1.55, BZ + 3.7], [BX + lerp(-0.6, 0.6, q), 1.0, BZ + 0.2], 48, 0, tt); return; }
+    benchPeople(tt, 0.6); const pp = v3(BX + 2.15, 0, BZ + 0.12); put(PRO, pp.x, pp.z, -0.2).sit(1, tt); const hp = headW(PRO);
+    const off = prog(tt, H4 + 0.05, POPOFF), flip = prog(tt, POPOFF + 0.1, FLIP), shk = tt > FLIP && tt < DROP + 0.1 ? Math.sin(tt * 34) : 0;
+    PRO.legR.fk(lerp(-1.25, -0.55, flip), 0.1, lerp(0.7, 0.9, flip)); const foot = footW(PRO, 'R');
+    if (off < 1) { shoeOn(off < 0.15); const p = foot.clone().lerp(hp.clone().add(v3(0.1, -0.72, 0.62)), off); if (off >= 0.15) holdShoe(p, [0, -0.2, 0]); PRO.armL.reach(foot.clone().lerp(p, off).add(v3(-0.1, 0.05, -0.05))); PRO.armR.reach(foot.clone().lerp(p, off).add(v3(0.1, 0.08, 0.05))); PRO.spine.rotation.x += 0.3 * (1 - off); }
+    else { shoeOn(false); const p = hp.clone().add(v3(0.1, -0.72 + 0.25 * flip + shk * 0.04, 0.62)); holdShoe(p, [Math.PI * flip * 0.85, -0.2, shk * 0.25]); PRO.armL.reach(p.clone().add(v3(-0.14, 0.0, -0.04))); PRO.armR.reach(p.clone().add(v3(0.14, 0.02, -0.04))); }
+    PRO.handL.pose('grip'); PRO.handR.pose('grip');
+    const dr = tt - DROP; if (dr > -0.02) { const pb = PEBS[0]; pb.visible = true; const op = SHOE.localToWorld(v3(0, 0.02, -0.02)); pb.position.set(op.x, Math.max(0.03, op.y - 4.9 * Math.max(0, dr) ** 2), op.z); pb.scale.setScalar(1.8); }
+    fc(PRO, tt, tt > DROP ? 'joy' : 'determined', 1, 'neutral', {at: SHOE.visible ? SHOE.position : foot, tw: tt > DROP ? {blush: 0.4} : null}); PRO.head.rotation.z = tt > DROP ? 0.12 : 0;
+    if (!frozen) { const q = prog(tt, H4, H5); cam([pp.x + 0.9 - q * 0.3, 1.6, pp.z + lerp(3.6, 3.2, q)], [pp.x + 0.05, 1.1, pp.z + 0.2], 44, 0, tt); return; }
+    // ERROR: freeze-frame, desaturated, punch-in that overshoots and settles on the stone in mid-air and his relieved face
+    GL.style.filter = 'saturate(0.3) contrast(1.08) brightness(0.92)'; const z = settle(t, H5, 0.5); const pb = PEBS[0].position;
+    cam([pp.x + lerp(0.7, 0.45, z), lerp(1.6, 1.45, z), pp.z + lerp(3.2, 2.3, z)], [lerp(pp.x + 0.05, pb.x, 0.3), lerp(1.1, 1.25, z), pp.z + 0.3], 44, 0, t); return; }
+  // ---------------------------------------------------------------- ① GEOLOGISTS (mint lab)
+  if (t < C1) { world('lab'); sunAt(lw(0, 0, 0), 9, [0.4, 1, 0.9]); drawStoneView(t, eo((t - L3) / 0.5)); drawEye(t);
+    const cp = lw(-1.2, 0, 0.1); LCHAIR.position.set(-1.2, 0, 0.1); LCHAIR.rotation.y = 0.9; put(PRO, cp.x, cp.z, 0.9).sit(1, t); PRO.legR.fk(-1.5, 0.08, 0.12); PRO.legL.fk(-1.5, -0.05, 1.45);
+    const foot = footW(PRO, 'R'); POUF.visible = true; POUF.position.set(foot.x + 0.15, 0, foot.z + 0.12); POUF.scale.set(1, Math.max(0.2, foot.y - 0.11), 1);
+    SCOPE.visible = true; SCOPE.position.set(foot.x + 0.6, 0, foot.z - 1.1); SCOPE.head.lookAt(foot);
+    if (LDOOR.leaf) LDOOR.leaf.rotation.y = -1.5 * spring(t, L1, {f: 1.8, z: 0.35, dur: 0.6}) * (1 - prog(t, L1 + 1.1, L1 + 1.5));
+    const g1 = foot.clone().add(v3(-0.1, 0, -0.85)), g2 = foot.clone().add(v3(0.95, 0, -0.35));
+    MAG.visible = true; HAMMER.visible = true;
+    if (t < L2) { // the door bursts open: two very serious geologists march in (round behind his chair) with a giant magnifying glass and a hammer; the camera pans with them
+      const via = (a, b, c, k) => k < 0.5 ? a.clone().lerp(b, k * 2) : b.clone().lerp(c, k * 2 - 1);
+      const k = prog(t, L1 + 0.05, L2 - 0.1, ease.inOutSine), k2 = prog(t, L1 + 0.3, L2 + 0.05, ease.inOutSine), a1 = via(lw(-3.2, 0, 1.4), lw(-2.1, 0, -1.25), g1, k), a2 = via(lw(-3.2, 0, 1.5), lw(-1.4, 0, -1.1), g2, k2);
+      const d1 = via(lw(-3.2, 0, 1.4), lw(-2.1, 0, -1.25), g1, Math.min(1, k + 0.05)), d2 = via(lw(-3.2, 0, 1.5), lw(-1.4, 0, -1.1), g2, Math.min(1, k2 + 0.05));
+      put(GEO1, a1.x, a1.z, k < 0.97 ? yaw(a1, d1) : yaw(g1, foot)); if (k < 0.97) GEO1.walk(t, {speed: 2.4, amp: 0.9}); else GEO1.stand(t);
+      put(GEO2, a2.x, a2.z, k2 < 0.97 ? yaw(a2, d2) : yaw(g2, foot)); if (k2 < 0.97) GEO2.walk(t + 0.3, {speed: 2.4, amp: 0.9}); else GEO2.stand(t);
+      const m1 = headW(GEO1).add(v3(0, 0.1, 0)); MAG.position.copy(m1).add(v3(0.1, 0.3, 0.1)); MAG.rotation.set(0, GEO1.root.rotation.y, 0.3); GEO1.armR.reach(MAG.localToWorld(v3(0, -0.72, 0))); GEO1.handR.pose('grip'); GEO1.armL.fk(-0.3, -0.2, 0.6);
+      HAMMER.position.copy(headW(GEO2)).add(v3(0.35, -0.15, 0.25)); HAMMER.rotation.set(0, 0, -0.3 + Math.sin(t * 6) * 0.15); GEO2.armR.reach(HAMMER.localToWorld(v3(0, 0.12, 0))); GEO2.handR.pose('grip');
+      fc(GEO1, t, 'determined', 1, 'anger', {at: foot}); fc(GEO2, t, 'anger', 1, 'determined', {at: foot});
+      const sp = spring(t, L1 + 0.05, {f: 2, z: 0.35, dur: 0.6}); fc(PRO, t, 'surprise', Math.min(1, sp), 'neutral', {at: headW(GEO1), tw: {sweat: 0.5}}); PRO.lookAt(headW(GEO1), 0.5); PRO.armL.fk(-0.6 * sp, -0.4, 1.0); PRO.armR.fk(-0.6 * sp, 0.4, 1.0); PRO.handL.pose('open'); PRO.handR.pose('open'); PRO.body.position.y += 0.06 * Math.sin(clamp(sp) * Math.PI);
+      const q = prog(t, L1 + 0.35, L2 - 0.1), mid = a1.clone().lerp(a2, 0.5).setY(1.2), lk = v3(LX - 4.3, 1.25, 1.5).lerp(mid, prog(t, L1 + 0.2, L1 + 0.6)).lerp(v3(LX - 1.25, 1.05, -0.1), prog(t, L2 - 0.55, L2 - 0.1)); cam([LX - 0.4 - 0.3 * q, 2.0, 5.0 - 0.4 * q], lk, 50, 0, t); return; }
+    put(GEO1, g1.x, g1.z, yaw(g1, foot)).stand(t); GEO1.spine.rotation.x += 0.42; put(GEO2, g2.x, g2.z, yaw(g2, foot)).stand(t); GEO2.spine.rotation.x += 0.3;
+    if (t < L3) { // through the lens: her giant eye (camera = the shoe's point of view) … zoom-through into the lens
+      GEO1.root.updateMatrixWorld(true); const hr = GEO1.dims.headR, hs = hr / 0.4, cy = hr * 0.94;
+      const lc = GEO1.head.localToWorld(v3(-0.15 * hs, cy + 0.02 * hs, hr + 0.3)); MAG.position.copy(lc); MAG.quaternion.copy(GEO1.head.getWorldQuaternion(new THREE.Quaternion())); MAG.eye.visible = true;
+      GEO1.armL.reach(MAG.localToWorld(v3(0, -0.72, 0))); GEO1.handL.pose('grip'); GEO1.armR.fk(-0.5, 0.3, 1.2); GEO1.handR.pose('point');
+      fc(GEO1, t, 'suspicious', 1, 'determined', {at: foot, tw: {lidU: 0.35}}); GEO1.head.rotation.z = 0.12 * Math.sin((t - L2) * 3); HAMMER.position.set(0, -50, 0);
+      const fw = GEO1.head.localToWorld(v3(0, cy - 0.3, hr + 2.7)); const p = fw.clone().lerp(lc, 0.35 * prog(t, L2, L3, ease.inCubic));
+      cam(p, lc, 44, 0, t); return; }
+    if (t < L4) { // the monitor (camera on the tripod): granite, 3 mm; the geologist points at it with the hammer, pull-back
+      const m = MON.getWorldPosition(v3()).add(v3(0, 0.45 * SK, 0)); const gp = m.clone().add(v3(1.25, -2.0, 0.9)); put(GEO2, gp.x, gp.z, -0.5).stand(t);
+      GEO2.armR.reach(m.clone().add(v3(0.55, -0.15, 0.25))); GEO2.handR.pose('grip'); HAMMER.position.copy(handW(GEO2)); HAMMER.rotation.set(0, 0, 1.2); GEO2.armL.fk(-0.4, -0.2, 1.2);
+      fc(GEO2, t, 'determined', 1, 'neutral', {at: camera.position, talk: talkK(t, L3 + 0.1, L4 - 0.1)}); MAG.position.set(0, -50, 0); GEO2.head.rotation.z = -0.1 + 0.06 * wob(t, 2, 2);
+      const q = prog(t, L3, L4, ease.outCubic); cam(m.clone().add(v3(lerp(0.12, 0.4, q), -0.05, lerp(1.85, 2.75, q))), m.clone().add(v3(lerp(0.0, 0.25, q), -0.08, 0)), 46, 0, t); return; }
+    // TINK: anticipation (hammer back) → tap → follow-through; she holds the lens over the shoe; he is hopeful. Push-in on the shoe (match cut to the crane)
+    const sw = t < TINK ? prog(t, L4, TINK, ease.inCubic) : 1 - eo((t - TINK) / 0.2) * 0.5; const hp2 = headW(GEO2); const tip = foot.clone().add(v3(0.02, 0.12, 0));
+    const back = hp2.clone().add(v3(0.25, 0.1, 0.25)); const hpos = back.lerp(tip, sw); HAMMER.position.copy(hpos).add(v3(0.25, 0.25, 0)); HAMMER.rotation.set(0, 0, 0.9 - sw * 0.6);
+    GEO2.armR.reach(HAMMER.localToWorld(v3(0, 0.12, 0))); GEO2.handR.pose('grip'); fc(GEO2, t, 'determined', 1, 'anger', {at: tip}); GEO2.armL.fk(-0.2, -0.3, 0.5);
+    const lp = foot.clone().add(v3(0.05, 0.5, -0.1)); MAG.position.copy(lp); MAG.rotation.set(Math.PI / 2 - 0.35, 0, 0); GEO1.armR.reach(MAG.localToWorld(v3(0, -0.72, 0))); GEO1.handR.pose('grip'); fc(GEO1, t, t > TINK ? 'surprise' : 'suspicious', 1, 'determined', {at: tip});
+    fc(PRO, t, t > TINK ? 'joy' : 'fear', 1, 'surprise', {at: tip}); PRO.armR.fk(-1.0, 0.3, 1.2); PRO.handR.pose(t > TINK ? 'thumbsUp' : 'open'); PRO.armL.fk(-0.4, -0.3, 0.8); PRO.handL.pose('open');
+    const q = prog(t, L4, C1, ease.inCubic); cam(foot.clone().add(v3(lerp(0.5, 0.5, q), lerp(1.15, 0.45, q), lerp(2.6, 1.25, q))), foot.clone().add(v3(lerp(-0.05, 0, q), lerp(0.55, 0.08, q), lerp(-0.35, 0, q))), 46, t > TINK && t < TINK + 0.12 ? 0.008 : 0, t); return; }
+  // ---------------------------------------------------------------- ② TOWER CRANE (construction site)
+  if (t < A1) { world('site'); sunAt(PS.clone().add(v3(2, 0, 0)), 10, [0.4, 1, 0.8]);
+    const pp = PS; put(PRO, pp.x, pp.z, 0.35); const lift = t < C3 ? 0 : prog(t, C3, POP), popped = t >= POP; let hookP;
+    if (!popped) { PRO.stand(t); PRO.legR.fk(-0.35 - 0.9 * lift, 0.05, 0.3 + 0.4 * lift); PRO.spine.rotation.x -= 0.15 * lift; PRO.body.position.y += 0.05 * lift;
+      SHOE_R.updateMatrixWorld(true); const bow = SHOE_R.localToWorld(SHOE_R.bow.clone()); const desc = t < C2 ? spring(t, C1, {f: 1.4, z: 0.5, dur: C2 - C1}) : 1; hookP = bow.clone().add(v3(0, 6 * (1 - desc), 0)); }
+    else { const u = t - POP; PRO.stand(t); shoeOn(false); PRO.legR.fk(-1.1, 0.1, 1.6); PRO.legL.fk(-0.15, 0, 0.3); PRO.body.position.y += Math.abs(Math.sin(u * 9)) * 0.35; PRO.armL.fk(-0.4, -1.3, 0.3); PRO.armR.fk(-0.4, 1.3, 0.3);
+      PRO.root.updateMatrixWorld(true); const f0 = footW(PRO, 'R'); hookP = v3(f0.x, f0.y + 0.6 + u * 5 + u * u * 9, f0.z); SHOE.visible = true; SHOE.position.copy(hookP).add(v3(0, -0.12 - 0.08 * Math.sin(u * 6), 0)); SHOE.rotation.set(0.2 + Math.sin(u * 5) * 0.3, u * 2, Math.sin(u * 7) * 0.25); }
+    HOOK.visible = true; HOOK.position.copy(hookP).add(v3(0.0, 0.1, 0)); HOOK.rotation.set(0, 0.3, 0); TROLLEY.visible = true; TROLLEY.position.set(hookP.x, HM + 0.55, MAST.z); CABLE.visible = true; setTube(CABLE, hookP.clone().add(v3(0, 1.95, 0)), v3(hookP.x, HM + 0.45, MAST.z));
+    const cab = SITE.cab; cab.updateMatrixWorld(true); const op = cab.localToWorld(v3(0.25, -1.17, 0)); put(OP, op.x, op.z, -Math.PI / 2, op.y).sit(1, t);
+    const lev = t < C3 ? prog(t, C2 + 0.08, C3 - 0.04) : 1; OP.armR.reach(cab.localToWorld(v3(-0.3 + 0.18 * lev, -0.2, 0.42))); OP.armL.reach(cab.localToWorld(v3(-0.3, -0.22, -0.42))); OP.handR.pose('grip'); OP.handL.pose('grip');
+    if (t < C2) { // match cut from the lab: same shoe CU, the hook arrives … crane-up to reveal the tower crane
+      fc(PRO, t, 'surprise', 1, 'fear', {at: HOOK.position.clone().add(v3(0, 1, 0))}); PRO.lookAt(HOOK.position.clone().add(v3(0, 2, 0)), 0.5); PRO.armL.fk(-0.5, -0.5, 0.8); PRO.armR.fk(-0.3, 0.6, 0.6); PRO.handL.pose('open'); PRO.handR.pose('open');
+      fc(OP, t, 'determined', 1, 'neutral', {look: [0, -0.6]}); const f = footW(PRO, 'R'); const q = prog(t, C1 + 0.12, C2 + 0.05);
+      cam(f.clone().add(v3(0.55, 0.45, 1.25)).lerp(v3(CX - 6, 1.7, 10), q), f.clone().add(v3(0, 0.08, 0)).lerp(v3(CX + 1.5, 15, -2), q), lerp(46, 64, q), 0, t); return; }
+    if (t < C3) { // CU in the cab, 40 m up: he pulls the lever, deadly serious (slight push-in)
+      fc(OP, t, 'determined', 1, 'anger', {look: [-0.2, -0.65], tw: {mOpen: 0.15 + 0.2 * lev}}); OP.lookAt(PS, 0.3); OP.head.rotation.z = 0.1 * lev;
+      const hp = headW(OP); const q = prog(t, C2, C3, ease.outCubic); cam([hp.x - lerp(3.0, 2.55, q), hp.y + 0.05, hp.z + 0.35], [hp.x, hp.y - 0.25, hp.z], 44, 0, t); return; }
+    // the shoe rips off by its laces and flies up out of frame; he hops on one foot in his polka-dot sock (camera tilts up after it)
+    fc(OP, t, 'joy', 1, 'determined', {}); fc(PRO, t, popped ? 'panic' : 'fear', 1, 'surprise', {at: SHOE.visible ? SHOE.position : HOOK.position, tw: popped ? {sweat: 1} : null}); PRO.lookAt(popped ? SHOE.position : HOOK.position, 0.6);
+    if (!popped) { PRO.armL.fk(-0.4, -1.2, 0.3); PRO.armR.fk(-0.4, 1.2, 0.3); } PRO.handL.pose('open'); PRO.handR.pose('open');
+    const q = prog(t, C3, A1), tu = prog(t, POP, A1); cam([pp.x + 3.1, lerp(0.7, 1.3, q), pp.z + 3.4], [pp.x - 0.3, lerp(1.5, 4.2, tu), pp.z - 0.2], 54, popped && t < POP + 0.15 ? 0.012 : 0, t); return; }
+  // ---------------------------------------------------------------- ③ AIRPORT X-RAY
+  if (t < Q1) { world('air'); sunAt(v3(AX, 0, 0), 9, [0.3, 1, 0.9]); BELTT.offset.x = -t * 1.2; const al = t > ALARM; drawXray(t, clamp((t - A2) / 0.5), al); shoeOn(false);
+    const op = v3(AX + 3.2, 0, -2.55); XCHAIR.visible = true; XCHAIR.position.set(op.x, 0, op.z + 0.05); XCHAIR.rotation.y = 0; put(OFF, op.x, op.z, 0).sit(1, t);
+    XDESK.visible = true; XDESK.position.set(AX + 2.3, 0, -1.65); XMON.visible = true; XMON.position.set(AX + 2.2, 1.0, -1.55); XMON.rotation.y = Math.PI + 0.75;
+    TRAYS.forEach((tr, i) => tr.position.set(-5.6 + i * 1.15 + (t - A1) * 0.8, 1.0, 0));
+    XRAY.beacon.material.color.set(al && Math.sin(t * 22) > 0 ? '#ff3048' : '#7a2030'); if (al) ALIGHT.intensity = 4 * (0.5 + 0.5 * Math.sin(t * 22)); ALIGHT.position.set(AX + 2.3, 2.4, -1.2);
+    [[BY1, -4.6, 2.3, 1.2], [BY2, -5.7, 2.9, 1.4], [BY4, -6.8, 2.5, 1.0]].forEach(([a, x, z, r], i) => { put(a, AX + x, z, r).stand(t + i); fc(a, t, i === 1 ? 'suspicious' : 'surprise', 1, 'neutral', {at: SHOE.position}); a.lookAt(SHOE.position, 0.5); });
+    if (t < A2) { // the shoe drops from above into a tray (movement carried from the crane), rides into the tunnel; he hops after it; the queue stares
+      const dropK = prog(t, A1, A1 + 0.28, ease.inCubic), bounce = t > A1 + 0.28 ? Math.abs(Math.sin((t - A1 - 0.28) * 14)) * 0.06 * Math.exp(-(t - A1 - 0.28) * 8) : 0;
+      const tx = lerp(AX - 3.4, AX - 1.25, prog(t, A1 + 0.2, A2 + 0.1)); TRAY.visible = true; TRAY.position.set(tx, 1.0, 0); SHOE.visible = true; SHOE.position.set(tx, lerp(3.6, 1.21, dropK) + bounce, 0); SHOE.rotation.set(0, 0.4 + (1 - dropK) * 1.5, (1 - dropK) * 0.5);
+      const pp = v3(tx - 0.9, 0, 1.15); put(PRO, pp.x, pp.z, 0.75).stand(t); PRO.legR.fk(-0.7, 0.1, 1.4); PRO.body.position.y += Math.abs(Math.sin((t - A1) * 9)) * 0.3; PRO.armL.reach(SHOE.position.clone().add(v3(-0.25, 0.25, 0.3))); PRO.handL.pose('open'); PRO.armR.fk(-0.3, 1.0, 0.4); PRO.handR.pose('open');
+      fc(PRO, t, 'fear', 1, 'sad', {at: SHOE.position}); PRO.lookAt(SHOE.position, 0.4); fc(OFF, t, 'neutral', 1, 'suspicious', {at: XMON.position});
+      const q = prog(t, A1, A2), d = prog(t, A1, A1 + 0.3, ease.outCubic); cam([tx - 0.55 + q * 0.2, lerp(2.6, 1.7, d), lerp(4.6, 3.8, q)], [tx - 0.5 + 0.2 * q, lerp(2.4, 1.15, d), 0.4], 48, 0, t); return; }
+    if (t < A3) { // the screen: the stone glows inside the shoe, alarm (push-in)
+      const s = XMON.tv.screen.getWorldPosition(v3()); const nrm = v3(Math.sin(XMON.rotation.y), 0, Math.cos(XMON.rotation.y)); const q = settle(t, A2, A3 - A2 + 0.1);
+      cam(s.clone().addScaledVector(nrm, lerp(2.3, 1.95, q)).add(v3(0, 0.02, 0)), s, 42, 0, t); return; }
+    // the officer's shocked face under the flashing red light: dolly-zoom (the room stretches behind her)
+    fc(OFF, t, 'panic', 1, 'surprise', {at: XMON.position.clone().add(v3(0, 0.4, 0)), tw: {sweat: 1}}); OFF.lookAt(XMON.position.clone().add(v3(0, 0.4, 0)), 0.3); const rs = spring(t, A3, {f: 2.2, z: 0.4, dur: 0.5});
+    OFF.armL.fk(-1.8 * rs, -0.5, 1.6 * rs); OFF.armR.fk(-1.8 * rs, 0.5, 1.6 * rs); OFF.handL.pose('open'); OFF.handR.pose('open');
+    const hp = headW(OFF), q = prog(t, A3, Q1), d = lerp(2.0, 3.4, q), f = 2 * Math.atan(0.62 / d) * 180 / Math.PI; cam([hp.x + 0.2, hp.y - 0.1, hp.z + d], [hp.x + 0.05, hp.y - 0.22, hp.z], f, 0.003, t); return; }
+  // ---------------------------------------------------------------- ④ QUARRY: dynamite
+  if (t < F1) { quarry(t, t < Q2 ? 'wide' : t < Q3 ? 'row' : t < Q4 ? 'plunger' : 'boom'); return; }
+  // ---------------------------------------------------------------- FINALLY: the smoke clears… only the laces fall from the sky
+  if (t < F7) { world('quarry'); sunAt(v3(QX, 0, 0), 12, [0.4, 1, 0.8]); shoeOn(false); DYN.visible = false; SCORCH.visible = true; PLUNG.position.y = 1.0;
+    const sm = prog(t, F1 - 0.2, F2 + 0.6); SMOKE.forEach((s, i) => { const a = rnd(i + 11) * Math.PI * 2, d = 3.5 + rnd(i + 13) * 3, u = t - BOOM; s.visible = sm < 0.99; s.position.copy(BOOMP).add(v3(Math.cos(a) * d * (1 + sm), 1 + rnd(i + 17) * 4 + u * 0.4, Math.sin(a) * d * 0.7 * (1 + sm))); s.scale.setScalar((1.6 + rnd(i) * 1.2) * (1 - 0.5 * sm)); SMOKEM[i].opacity = 1 - sm; });
+    const pp = t < F2 ? v3(QX + 2.2, 0, BARZ + 1.25) : v3(QX + 1.2, 0, 1.4);
+    [[GEO1, 1.0], [GEO2, -0.2], [OP, -1.4], [OFF, -2.6]].forEach(([a, x], i) => { put(a, QX + x, BARZ + 1.25, Math.PI).stand(t + i); a.crouch(lerp(0.85, 0.3, prog(t, F1 + i * 0.08, F2 + i * 0.08))); const lookP = t < F2B ? BOOMP.clone().add(v3(0, 3, 0)) : pp.clone().setY(1.6); a.lookAt(lookP, 0.6);
+      fc(a, t, t < F4 ? 'surprise' : 'sad', 1, 'fear', {at: lookP}); a.armL.fk(-0.2, -0.2, 0.3); a.armR.fk(-0.2, 0.2, 0.3); if (i === 2 && t > F5) { a.armR.reach(headW(a).add(v3(-0.1, 0.45, 0.1))); a.handR.pose('open'); } });
+    put(DEMO, QX + 3.6, BARZ + 1.45, Math.PI).stand(t); DEMO.armR.fk(-2.6, 0.3, 0.4); DEMO.handR.pose('thumbsUp'); fc(DEMO, t, 'joy', 1, 'evil', {at: pp.clone().setY(1.6)});
+    const fall = prog(t, F2 - 0.1, CATCH, ease.inOutSine); LACES.visible = t >= F2 - 0.1; const land = pp.clone().add(v3(0.05, 1.2, -0.55));
+    LACES.position.copy(land).add(v3(Math.sin(t * 3) * 0.6 * (1 - fall), 4.5 * (1 - fall), 0)); LACES.rotation.set(Math.sin(t * 5) * 0.6 * (1 - fall), t * 2 * (1 - fall), Math.sin(t * 4) * 0.5 * (1 - fall));
+    if (t < F2) { // smoke clearing over the scorched, empty rock; heads rise behind the barrier (slow push)
+      put(PRO, pp.x, pp.z, Math.PI).stand(t); PRO.crouch(lerp(0.85, 0.3, prog(t, F1, F2))); fc(PRO, t, 'surprise', 1, 'fear', {at: BOOMP}); PRO.lookAt(BOOMP, 0.6); PRO.armL.fk(-0.2, -0.2, 0.3); PRO.armR.fk(-0.2, 0.2, 0.3);
+      const q = prog(t, F1, F2); cam([QX + 0.9, 2.0, lerp(-9.4, -8.2, q)], [QX + 0.6, 1.3, 0.5], 46, 0, t); return; }
+    put(PRO, pp.x, pp.z, Math.PI - 0.25).stand(t); const hp = headW(PRO);
+    if (t < F2B) { // low angle: two red laces flutter down out of the sky in slow motion; he looks up, hopeful
+      fc(PRO, t, 'joy', 0.7, 'surprise', {at: LACES.position}); PRO.lookAt(LACES.position, 0.8); PRO.armL.reach(hp.clone().add(v3(0.4, -0.55, -0.35))); PRO.armR.reach(hp.clone().add(v3(-0.4, -0.55, -0.35))); PRO.handL.pose('open'); PRO.handR.pose('open');
+      const q = prog(t, F2, F2B); cam([pp.x - 1.3, 0.75, pp.z - 2.2], LACES.position.clone().add(v3(0.1, lerp(-0.6, -0.4, q), 0.3)), 56, 0, t); return; }
+    const cupL = pp.clone().add(v3(-0.2, 1.15, -0.5)), cupR = pp.clone().add(v3(0.25, 1.15, -0.5));
+    if (t < F3) { // they land in his cupped hands (orbit). No stone ✓
+      PRO.armL.reach(cupL); PRO.armR.reach(cupR); PRO.handL.pose('open'); PRO.handR.pose('open'); if (t >= CATCH) { LACES.position.copy(pp.clone().add(v3(0.02, 1.27, -0.5))); LACES.rotation.set(0, 0.3, Math.PI / 2); }
+      fc(PRO, t, t < CATCH ? 'joy' : 'laugh', 1, 'joy', {at: LACES.position}); PRO.lookAt(LACES.position, 0.4);
+      const q = prog(t, F2B, F3), a = lerp(0.45, -0.1, q), r = 4.2; cam([pp.x + Math.sin(a) * r, 1.65, pp.z - Math.cos(a) * r], [pp.x + 0.05, 1.3, pp.z], 46, 0, t); return; }
+    // the laces dangle from his fingers
+    PRO.armR.reach(hp.clone().add(v3(-0.3, -0.75, -0.45))); PRO.handR.pose('grip'); PRO.armL.fk(0.05, -0.15, 0.2); PRO.handL.pose('relaxed'); PRO.root.updateMatrixWorld(true); const hw = handW(PRO); LACES.position.copy(hw).add(v3(0, -0.04, 0)); LACES.rotation.set(Math.sin(t * 3) * 0.12, 0, Math.sin(t * 2.3) * 0.1);
+    if (t < F4) { // realization: the smile freezes, he looks down (camera cranes down his body)
+      const dn = prog(t, F3 + 0.15, F3 + 0.65); fc(PRO, t, 'surprise', dn, 'joy', {look: [0, -0.8 * dn]}); PRO.head.rotation.x += 0.35 * dn; const f = footW(PRO, 'R'); const q = prog(t, F3, F4);
+      cam(hp.clone().add(v3(-0.4, -0.2, -2.9)).lerp(f.clone().add(v3(-0.35, 0.55, -1.7)), q), hp.clone().add(v3(0, -0.3, 0)).lerp(f.clone().add(v3(0.15, 0.05, 0.05)), q), lerp(44, 50, q), 0, t); return; }
+    if (t < F5) { // CU of his feet: one shoe … and one polka-dot sock. No shoe ✓
+      fc(PRO, t, 'sad', 1, 'surprise', {look: [0, -0.8]}); PRO.head.rotation.x += 0.35; const f = footW(PRO, 'R'); const q = prog(t, F4, F5, ease.outCubic); PRO.legR.fk(-0.15 * Math.sin((t - F4) * 6), 0, 0.2);
+      cam([f.x - 0.3, 0.72, f.z - lerp(1.6, 1.35, q)], [f.x + 0.15, -0.12, f.z - 0.1], 50, 0, t); return; }
+    if (t < F6) { // deadpan devastation, seen from above (the CTA sits above his head)
+      fc(PRO, t, 'sad', 1, 'cry', {tw: {tears: 0.7, mWavy: 0.4}, look: [0, 0.25]}); PRO.head.rotation.x -= 0.2; PRO.spine.rotation.x += 0.1; const q = prog(t, F5, F6);
+      cam([hp.x - 0.3, hp.y + lerp(1.7, 1.5, q), hp.z - lerp(3.6, 3.2, q)], [hp.x, hp.y - 0.5, hp.z], 44, 0, t); return; }
+    // drone pull-back: alone in the quarry with his laces; the team behind the barrier
+    fc(PRO, t, 'sad', 1, 'cry', {tw: {tears: 0.6}, look: [0, -0.3]}); PRO.spine.rotation.x += 0.15; const q = prog(t, F6, F7, ease.outCubic);
+    cam([pp.x - lerp(1.2, 2.4, q), lerp(3.0, 7.5, q), pp.z - lerp(5.2, 10.5, q)], [pp.x + 0.2, 1.0, pp.z + 0.9], 46, 0, t); return; }
+  // ---------------------------------------------------------------- BUTTON: a sad step… onto a new pebble (macro on the gravel) → «¡AY!»
+  if (t < F8) { macro(t, 'gravel', F7, HIT2, F8); return; }
+  { world('quarry'); sunAt(v3(QX, 0, 0), 12, [0.4, 1, 0.8]); shoeOn(false); DYN.visible = false; SCORCH.visible = true; const pp = v3(QX + 1.2, 0, 1.0);
+    put(PRO, pp.x, pp.z, Math.PI - 0.25).stand(t); const jolt = spring(t, F8, {f: 2.2, z: 0.4, dur: 0.6}); PRO.legR.fk(-0.2 - 0.5 * jolt, 0.05, 0.4 + 1.1 * jolt); PRO.spine.rotation.x += 0.2 * jolt; PRO.body.position.y += 0.1 * Math.abs(Math.sin((t - F8) * 14));
+    PRO.armR.fk(-0.4, 0.9, 0.6); PRO.handR.pose('grip'); LACES.visible = true; LACES.position.copy(handW(PRO)); LACES.rotation.set(Math.sin(t * 9) * 0.3, 0, Math.sin(t * 7) * 0.3); PRO.armL.fk(-0.3, -1.1 * jolt, 0.4); PRO.handL.pose('open');
+    fc(PRO, t, 'panic', 1, 'rage', {tw: PAIN, look: [0.3 * Math.sin(t * 6), 0.2]}); PRO.head.rotation.z = Math.sin(t * 30) * 0.05;
+    const hp = headW(PRO); const q = settle(t, F8, END - F8); cam([hp.x - 0.55, hp.y - 0.25, hp.z - lerp(3.4, 2.7, q)], [hp.x, hp.y - 0.35, hp.z], 44, t < F8 + 0.15 ? 0.012 : 0.003, t); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function burst(t, t0, d, x, y, {n = 14, r0 = 80, r1 = 330, col = '#ffffff', w = 12} = {}) { if (t < t0 || t > t0 + d) return; const k = (t - t0) / d; fx.save(); fx.strokeStyle = col; fx.lineCap = 'round'; fx.globalAlpha = 1 - k; fx.lineWidth = w;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rnd(i) * 0.3, a0 = r0 + k * 120, a1 = r1 * (0.7 + rnd(i + 2) * 0.4) + k * 80; fx.beginPath(); fx.moveTo(x + Math.cos(a) * a0, y + Math.sin(a) * a0); fx.lineTo(x + Math.cos(a) * a1, y + Math.sin(a) * a1); fx.stroke(); } fx.restore(); }
+function redPulse(t, a = 0.3) { const k = 0.5 + 0.5 * Math.sin(t * 22); const g = fx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.75); g.addColorStop(0, 'rgba(255,48,72,0)'); g.addColorStop(1, `rgba(255,48,72,${a * k})`); fx.fillStyle = g; fx.fillRect(0, 0, W, H); }
+function checklist(t, t0, t1, t2) { if (t < t0 || t > t1) return; const a = clamp((t - t0) / 0.15) * clamp((t1 - t) / 0.14); fx.save(); fx.globalAlpha = a; fx.translate(W / 2, 1300); fx.rotate(-0.03);
+  const rows = [['SIN PIEDRA', t0], ['SIN ZAPATO', t2]].filter(([, s]) => t >= s), w = 640, h = 70 + rows.length * 92; fx.fillStyle = 'rgba(8,6,30,.45)'; rr(fx, -w / 2 + 10, -h / 2 + 14, w, h, 28); fx.fill(); fx.fillStyle = '#171a45'; rr(fx, -w / 2, -h / 2, w, h, 28); fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#ffffff'; rr(fx, -w / 2, -h / 2, w, h, 28); fx.stroke();
+  rows.forEach(([s, s0], i) => { const p = easeOutBack(clamp((t - s0) / 0.25)), y = -h / 2 + 80 + i * 92; fx.save(); fx.translate(0, y); fx.font = '800 64px B'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; fx.fillStyle = '#ffffff'; fx.fillText(s, -w / 2 + 50, 4);
+    fx.translate(w / 2 - 80, 0); fx.scale(p, p); fx.fillStyle = '#3fe08a'; fx.beginPath(); fx.arc(0, 0, 38, 0, 7); fx.fill(); fx.font = '800 54px B'; fx.textAlign = 'center'; fx.fillStyle = '#171a45'; fx.fillText('✓', 0, 4); fx.restore(); }); fx.restore(); }
+function countdown(t) { CD.forEach((c, i) => { const n = 3 - i, t1 = i < 2 ? CD[i + 1] - 0.02 : PLUNGE; if (t < c || t > t1) return; const k = clamp((t - c) / 0.18); fx.save(); fx.translate(W / 2 + (i - 1) * 170, 640); fx.scale(2 - easeOutBack(k), 2 - easeOutBack(k)); fx.globalAlpha = clamp((t1 - t) / 0.08);
+  fx.font = '800 230px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = 32; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round'; fx.strokeText(String(n), 0, 0); fx.fillStyle = n === 1 ? '#ff4d5e' : '#ffd21a'; fx.fillText(String(n), 0, 0); fx.restore(); }); }
+function overlays(t) {
+  // cold open + hook
+  if (t < FFE) { burst(t, FFB, 0.2, 540, 900, {col: '#fff3a0', r0: 180, r1: 700, w: 18, n: 20}); ono(t, FFB + 0.01, FFE + 0.02, 540, 780, '¡BOOM!', {size: 210, rot: -0.08, col: '#ffd21a'}); }
+  if (t >= H1 && t < H2) ono(t, H1 + 0.03, H2 - 0.02, 290, 1180, '¡AY!', {size: 190, rot: -0.14, col: '#ff4d5e'});
+  darkPill(fx, t, H2 + 0.05, HK - 0.05, 'LUNES · 8:58', {x: 60, y: 470, dot: '#ff4d5e'});
+  if (t >= HK && t < H3) { burst(t, HIT, 0.22, 560, 1180, {col: '#ffffff', r0: 110, r1: 380}); ono(t, HIT, H3, 640, 760, '¡CRAC!', {size: 120, rot: -0.12, col: '#ffffff'}); }
+  if (t >= DROP + 0.26 && t < H5) ono(t, DROP + 0.26, H5, 780, 1150, 'TIC', {size: 84, rot: 0.1, col: '#ffffff'});
+  darkStamp(fx, t, ERR, L1 + 0.06, 'ERROR', 'bad', {y: 1300, size: 100});
+  // steps
+  stepPill(fx, t, L1 + 0.06, C1 - 0.03, 1, 'LLAMA A LOS GEÓLOGOS', {y: 1470}); stepPill(fx, t, C1 + 0.05, A1 - 0.03, 2, 'SÁCALO CON UNA GRÚA', {y: 1470});
+  stepPill(fx, t, A1 + 0.05, Q1 - 0.03, 3, 'ESCÁNER DEL AEROPUERTO', {y: 1470}); stepPill(fx, t, Q1 + 0.05, F1 - 0.03, 4, 'VUELA LA PIEDRA', {y: 1470});
+  // ① lab
+  if (t >= L1 && t < L1 + 0.6) ono(t, L1 + 0.02, L1 + 0.6, 300, 760, '¡PLAM!', {size: 96, rot: -0.12, col: '#ffffff'});
+  dataCard(fx, t, ws(35) - 0.02, C1 - 0.03, 3, {label: 'GRANITO', unit: 'MM', from: 0, dur: 0.5, y: 1290, size: 120});
+  if (t >= TINK && t < C1) ono(t, TINK, C1, 700, 860, '¡TINK!', {size: 96, rot: 0.1, col: '#7fe3ff'});
+  // ② crane
+  if (t >= POP && t < A1) ono(t, POP, A1, 300, 900, '¡PLOP!', {size: 110, rot: -0.12, col: '#ffd21a'});
+  dataCard(fx, t, C3 + 0.05, A1 - 0.03, 40, {label: 'GRÚA', unit: 'M', from: 0, dur: 0.5, y: 1290, size: 120});
+  // ③ airport
+  if (t >= ALARM && t < Q1) { redPulse(t, t < A3 ? 0.28 : 0.38); ono(t, ALARM + 0.05, A3, 540, 640, '¡PIII PIII!', {size: 92, rot: -0.08, col: '#ff4d5e'}); }
+  dataCard(fx, t, A2 + 0.2, Q1 - 0.03, 1, {label: 'ESCÁNER', unit: 'PIEDRA', from: 1, dur: 0.3, y: 1290, size: 120});
+  // ④ quarry
+  dataCard(fx, t, Q1 + 0.1, Q2 - 0.03, 9, {label: 'DINAMITA', unit: 'CARTUCHOS', from: 0, dur: 0.5, y: 1290, size: 120});
+  if (t >= Q2 && t < BOOM) countdown(t);
+  if (t >= BOOM && t < F1) { burst(t, BOOM, 0.35, 540, 900, {col: '#fff3a0', r0: 180, r1: 700, w: 18, n: 20}); ono(t, BOOM + 0.03, F1 - 0.05, 540, 780, '¡BOOM!', {size: 210, rot: -0.08, col: '#ffd21a'}); }
+  // finale
+  darkStamp(fx, t, ws(62) - 0.02, F2 + 0.1, 'FINALMENTE', 'good', {y: 1300, size: 84});
+  checklist(t, ws(67) - 0.02, F5 - 0.02, ws(75) - 0.02);
+  ctaBanner(fx, t, F5 + 0.02, F7 - 0.02, 'Sígueme para más datos raros');
+  if (t >= F7 && t < F8) { burst(t, HIT2, 0.22, 560, 1180, {col: '#ffffff', r0: 110, r1: 380}); ono(t, HIT2, F8, 640, 760, '¡CRAC!', {size: 120, rot: -0.12, col: '#ffffff'}); }
+  if (t >= F8) ono(t, F8, END + 1, 790, 1180, '¡AY!', {size: 190, rot: 0.14, col: '#ff4d5e'});
+}
+
+// transitions with real motion blur (lib/flow.js + lib/hq.js): each one on its cut (= word onset − 1 frame), the movement carried across it
+cuts([
+  {t: FFB, type: 'flash', col: '#fff4d6'}, {t: FFB, type: 'punch', amt: 0.14},   // flash-forward: BOOM
+  {t: H1, type: 'punch', amt: 0.1},                                              // ¡AY!
+  {t: HK, type: 'zoom', amt: 0.2},                                               // into the shoe on «piedra»
+  {t: HIT, type: 'punch', amt: 0.07},
+  {t: H3, type: 'whip', dir: 1},                                                 // to the bench, «la mayoría»
+  {t: ERR, type: 'punch', amt: 0.1},                                             // ✗ ERROR
+  {t: L1, type: 'whip', dir: -1},                                                // ① «Primero»
+  {t: L3, type: 'zoom'},                                                         // through her lens… onto the monitor
+  {t: TINK, type: 'punch', amt: 0.05},
+  {t: C2, type: 'whipV', dir: 1},                                                // the crane-up keeps rising to the cab
+  {t: POP, type: 'punch', amt: 0.08},
+  {t: A1, type: 'whipV', dir: 1},                                                // the shoe flies up… and falls into the airport tray
+  {t: A2, type: 'zoom'},                                                         // into the X-ray screen
+  {t: ALARM, type: 'punch', amt: 0.07},
+  {t: Q1, type: 'whip', dir: 1},                                                 // ④ «Y por último»
+  {t: PLUNGE, type: 'punch', amt: 0.05},
+  {t: BOOM, type: 'flash', col: '#fff4d6'}, {t: BOOM, type: 'punch', amt: 0.16}, // ¡BOOM!
+  {t: F1, type: 'dip', col: '#f4e9dc', dur: 0.2},                                // through the smoke
+  {t: F4, type: 'whipV', dir: -1},                                               // down to his feet
+  {t: F7, type: 'zoom'},                                                         // into the sock… the new pebble
+  {t: HIT2, type: 'punch', amt: 0.07},
+  {t: F8, type: 'punch', amt: 0.1},                                              // ¡AY!
+]);
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t, e), labeler: L, draw: t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); }, after: overlays}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+const r2 = x => +x.toFixed(2);
+const SF = n => 'sfx/' + n + '.mp3', AYSKIP = r2(ws(0) - VO - 0.04);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.2},
+  {f: SF('bed'), t: 0, v: 0.14, trim: 21.9, fadeOut: [21.3, 0.6]},
+  {f: SF('bed'), t: 21.6, v: 0.14, skip: 2.0, trim: r2(END - 21.6), fadeOut: [r2(END - 21.6 - 0.5), 0.5]},
+  // cold open
+  {f: SF('fuse'), t: 0, v: 0.3, trim: 0.13, fadeOut: [0.08, 0.05]},                           // the fizzing fuse at frame 0
+  {f: SF('boom'), t: r2(FFB - 0.01), v: 0.45, trim: 0.19, fadeOut: [0.1, 0.09]},              // flash-forward boom, gone before «¡Ay!»
+  {f: SF('crunch'), t: r2(HIT - 0.02), v: 0.2, trim: 0.3, fadeOut: [0.15, 0.15]},             // the heel on the stone (on «piedra»)
+  // street
+  {f: SF('whoosh'), t: r2(H3 - 0.1), v: 0.1, trim: 0.3},
+  {f: SF('tic'), t: r2(DROP + 0.25), v: 0.6, trim: 0.4},                                      // the stone hits the pavement
+  {f: SF('stamp'), t: r2(ERR + 0.06), v: 0.18, trim: 0.35},                                   // ✗ ERROR
+  // ① lab
+  {f: SF('whoosh'), t: r2(L1 - 0.1), v: 0.07, trim: 0.3},
+  {f: SF('door'), t: r2(L1 + 0.01), v: 0.16, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: SF('whirr'), t: r2(L3), v: 0.1, trim: 0.8, fadeOut: [0.5, 0.3]},
+  {f: SF('tink'), t: r2(TINK - 0.02), v: 0.2, trim: 0.5},
+  // ② crane
+  {f: SF('crane'), t: r2(C1 + 0.05), v: 0.12, trim: r2(POP - C1 + 0.2), fadeOut: [r2(POP - C1 - 0.2), 0.4]},
+  {f: SF('boing'), t: r2(POP + 0.04), v: 0.16, trim: 0.5},
+  // ③ airport
+  {f: SF('airport'), t: r2(A1), v: 0.07, trim: r2(Q1 - A1), fadeOut: [r2(Q1 - A1 - 0.3), 0.3]},
+  {f: SF('belt'), t: r2(A1 + 0.2), v: 0.1, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: SF('alarm'), t: r2(ALARM), v: 0.12, trim: 0.9, fadeOut: [0.6, 0.3]},
+  // ④ quarry
+  {f: SF('whoosh'), t: r2(Q1 - 0.1), v: 0.045, trim: 0.3},
+  {f: SF('fuse'), t: r2(Q1 + 0.1), v: 0.08, trim: r2(PLUNGE - Q1 - 0.1), fadeOut: [r2(PLUNGE - Q1 - 0.4), 0.3]},
+  ...CD.map(c => ({f: SF('beeps'), t: r2(c), v: 0.14, skip: 0.5, trim: 0.12})),
+  {f: SF('plunger'), t: r2(we(59) + 0.01), v: 0.45, trim: 0.4},                                    // in the gap after «dinamita»
+  {f: SF('boom'), t: r2(BOOM - 0.01), v: 0.55, trim: r2(ws(60) - BOOM - 0.01), fadeOut: [0.3, r2(ws(60) - BOOM - 0.31)]},   // fills the gap, gone before «Y así»
+  // finale
+  {f: SF('ding'), t: r2(ws(62) - 0.03), v: 0.14},
+  {f: SF('flutter'), t: r2(F2 - 0.05), v: 0.35, trim: 1.1, fadeOut: [0.8, 0.3]},
+  {f: SF('trombone'), t: r2(we(75) + 0.03), v: 0.09, trim: 1.6, fadeOut: [1.1, 0.5]},
+  {f: SF('whoosh'), t: r2(we(80) + 0.005), v: 0.1, trim: 0.3},
+  {f: SF('crunch'), t: r2(HIT2 - 0.02), v: 0.5, trim: 0.3, fadeOut: [0.15, 0.15]},
+  {f: 'voice.mp3', t: r2(F8 - 0.03), v: 1.2, skip: AYSKIP, trim: 0.6},                       // «¡Ay!» again
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

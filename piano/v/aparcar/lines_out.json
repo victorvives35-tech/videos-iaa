@@ -1,0 +1,47 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] ¿Sabías que si tu padre te pide ayuda para aparcar, lo más recomendable es decirle: «¡dale, dale, dale!»...",
+  "t0": 0.0,
+  "t1": 6.316,
+  "w0": 0,
+  "w1": 17
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "y no llamar a un portacontenedores de cuatrocientos metros y doscientas veinte mil toneladas,",
+  "t0": 6.396,
+  "t1": 12.117,
+  "w0": 18,
+  "w1": 31
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "porque el barco no cabe, se cruza en tu calle como en el canal de Suez, y tardan seis días en sacarlo.",
+  "t0": 12.167,
+  "t1": 18.201,
+  "w0": 32,
+  "w1": 53
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[laughs] Así que lo más probable es que te quedes sin coche... y sin calle.",
+  "t0": 18.321,
+  "t1": 22.613,
+  "w0": 54,
+  "w1": 67
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 22.763,
+  "t1": 24.566,
+  "w0": 68,
+  "w1": 72
+ }
+]

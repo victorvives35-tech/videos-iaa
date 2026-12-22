@@ -1,0 +1,674 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #145 «¿SABÍAS QUE SI EN GIBRALTAR UN MONO TE ROBA LAS GAFAS…?» — format C («te quedes sin X y sin Y») + world place. Narrator Marcos.
+// A sunburnt tourist poses for a photo on the Upper Rock -> a macaque snatches his glasses (ZAS, the world goes blurry) -> he chases it up the
+// Rock (426 m) -> 300 monkeys -> one steals his phone (selfie), another his bermudas (heart boxers) -> at the top he offers a banana for the
+// glasses: the monkey takes the banana AND keeps the glasses -> a ranger whistles: 4.000 £ fine for feeding the monkeys -> sin gafas, sin
+// pantalones y sin 4.000 £. Loop: the monkey wearing glasses + bermudas takes a selfie with the stolen phone; back to the opening pose.
+// World: 1 unit = 1 m. Sea at y = 0. The Rock is a heightfield ridge along x (sheer north face at x ≈ -165, summit ~134 m), western slope
+// towards +z (town at the foot). Site A (path + steps, mid-height) and site B (Upper Rock viewpoint) are flattened shelves on the western slope.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeFace} from '/lib/face.js';
+import {makeLimb, makeHand} from '/lib/rig.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {ctaBanner} from '/lib/promo.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+camera.far = 4000; camera.near = 0.03; camera.updateProjectionMatrix(); scene.add(camera);
+const SKY = skyTexture([[0, '#2a7fe0'], [0.42, '#5fb8f2'], [0.78, '#a9e0fb'], [1, '#d9f3ff']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xc9ecfb, 420, 3200);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (fn) fn(c.getContext('2d'), w, h); return t; }
+const texM = (t, rx = 1, ry = 1) => { const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({map: c, roughness: 1}); };
+function tube(a, b, r, mat, parent, r2 = r, seg = 10) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 20) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+function sunAt(p, r, dir = [0.55, 1.1, 0.75], dist = 60) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+const kitAdd = (o, parent, x, y, z, ry = 0, s = 1) => { o.position.set(x, y, z); o.rotation.y = ry; if (s !== 1) o.scale.setScalar(s); parent.add(o); return o; };
+const ease = k => k * k * (3 - 2 * k);
+const osc = (t, f, a = 1, p = 0) => a * Math.sin(t * f + p);
+const ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const hop = (t, t0, d, h) => t > t0 && t < t0 + d ? 4 * h * ((t - t0) / d) * (1 - (t - t0) / d) : 0;
+const GLC = document.getElementById('gl'), GLF0 = GLC.style.filter;
+
+// ============================================================ TIMING (all from word times) ============================================================
+const SNATCH = 0.24;               // the monkey's hand closes on the glasses (frame 0 = the reach)
+const H0B = 0.52;                  // blurry POV: the thief hops away along the wall
+const S1 = ws(4) - 0.05;           // «Gibraltar»: drone, the Rock from the north
+const S2 = ws(8) - 0.05;           // «te roba las gafas»: the monkey on the wall tries them on
+const S3 = ws(11) - 0.05;          // «lo más recomendable es»: the tourist squints, the partner laughs and films
+const S4 = ws(15) - 0.05;          // «esperar»: on the bench, waiting (✓)
+const S5 = ws(18) - 0.05;          // «perseguirlo por el»: the chase (✗)
+const S6 = ws(21) - 0.1;           // «Peñón, porque allí»: drone pull-up, 426 M
+const S8 = ws(24) - 0.05;          // «viven trescientos monos»: monkeys everywhere, 300
+const S9 = ws(27) - 0.05;          // «Mientras subes»: the steps + the cable car
+const S10 = ws(29) - 0.05;         // «uno te roba el»: the phone is snatched
+const GRABP = ws(31) + 0.06;
+const S11 = ws(33) - 0.02;         // «móvil…»: monkey selfie, CLIC
+const CLIC = we(33) + 0.02;
+const S12 = ws(34) - 0.05;         // «y otro,»: a second monkey grabs the bermudas hem
+const S13 = ws(36) - 0.05;         // «los pantalones»: the yank, heart boxers, laughter
+const YANK = ws(37) + 0.02;
+const S14 = ws(38) - 0.05;         // «Arriba»: the Upper Rock viewpoint
+const S15 = ws(40) - 0.05;         // «le ofreces un»: kneels with the banana
+const S16 = ws(42) - 0.05;         // «plátano por las gafas…»: the monkey takes the banana and puts the glasses ON
+const GRABB = ws(42) + 0.14, GLON = ws(45) + 0.02;
+const S17 = ws(46) - 0.05;         // «y un guarda»: ¡PRIIIT!
+const S18 = ws(50) - 0.05;         // «te multa con»: the booklet
+const S18B = ws(52) - 0.08;        // «cuatro mil libras»: the ticket, 4.000 £
+const S19 = ws(55) - 0.05;         // «por dar de comer a los monos»: the sign, the troop arrives for the banana
+const S20 = ws(62) - 0.05;         // «Así que lo más probable es que te quedes»: on the bench, defeated
+const S21 = ws(71) - 0.05;         // «sin gafas»: squint ECU
+const S22 = ws(73) - 0.05;         // «sin pantalones…»: full shot, boxers, the thief runs past with them
+const S23 = ws(75) - 0.05;         // «y sin cuatro mil libras»: the empty wallet, a moth
+const S24 = ws(80) - 0.05;         // CTA: the selfie of the gang
+const END = we(84) + 0.2, RE = END - 0.5;
+const CUTS = [H0B, S1, S2, S3, S4, S5, S6, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S18B, S19, S20, S21, S22, S23, S24, RE];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['¿Sabías', 0], ['que', 1], ['si', 2]], [['en', 3], ['Gibraltar', 4, 4, O]],
+  [['un', 5], ['mono', 6, 6, Y], ['te', 7], ['roba', 8, 8, P]], [['las', 9], ['gafas,', 10, 10, C]],
+  [['lo', 11], ['más', 12], ['recomendable', 13, 13, G]], [['es', 14], ['esperar', 15, 15, G]],
+  [['y', 16], ['no', 17, 17, P], ['perseguirlo', 18, 18, P]], [['por', 19], ['el', 20], ['Peñón,', 21, 21, O]],
+  [['porque', 22], ['allí', 23], ['viven', 24]], [['300', 25, 25, Y], ['monos.', 26, 26, Y]],
+  [['Mientras', 27], ['subes,', 28]], [['uno', 29], ['te', 30], ['roba', 31, 31, P], ['el', 32], ['móvil…', 33, 33, C]],
+  [['y', 34], ['otro,', 35]], [['los', 36], ['pantalones.', 37, 37, P]],
+  [['Arriba', 38, 38, O], ['le', 39], ['ofreces', 40]], [['un', 41], ['plátano', 42, 42, Y]], [['por', 43], ['las', 44], ['gafas…', 45, 45, C]],
+  [['y', 46], ['un', 47], ['guarda', 48, 48, O]], [['te', 49], ['multa', 50, 50, P], ['con', 51]], [['4.000', 52, 53, Y], ['libras', 54, 54, Y]],
+  [['por', 55], ['dar', 56], ['de', 57], ['comer', 58, 58, P]], [['a', 59], ['los', 60], ['monos.', 61, 61, Y]],
+  [['Así', 62], ['que', 63], ['lo', 64], ['más', 65], ['probable', 66]], [['es', 67], ['que', 68], ['te', 69], ['quedes', 70]],
+  [['sin', 71], ['gafas,', 72, 72, C]], [['sin', 73], ['pantalones…', 74, 74, P]], [['y', 75], ['sin', 76], ['4.000', 77, 78, Y], ['libras.', 79, 79, Y]],
+], i => i === 0 ? 0 : ws(i));
+const capEl = document.getElementById('cap');
+
+// ============================================================ TERRAIN: the Rock ============================================================
+const crestZ = x => -10 + 0.05 * x;
+function crestH(x) { const n = ss(-182, -150, x); return n * (lerp(134, 4, ss(-25, 200, x)) + 5 * Math.sin(x * 0.045 + 1) + 3 * Math.sin(x * 0.13 + 2)); }
+function baseH(x, z) { const P = crestH(x), dz = z - crestZ(x); const f = dz >= 0 ? Math.pow(1 - clamp(dz / 145), 1.6) : Math.pow(1 - clamp(-dz / 48), 0.7);
+  const n = 3 * Math.sin(x * 0.21 + z * 0.13) + 2.2 * Math.sin(x * 0.07 - z * 0.29 + 1) + 1.2 * Math.sin(x * 0.5 + z * 0.41); return (P + n) * f - 2.5; }
+const AX = 10, AZ = 55, AY = +baseH(AX, AZ).toFixed(2);
+const BX = -50, BZ = 12, BY = +baseH(BX, BZ).toFixed(2);
+const SITES = [{x: AX - 2, z: AZ - 0.75, hx: 19.5, hz: 3.75, blend: 9, y: AY}, {x: BX, z: BZ - 2.4, hx: 10.5, hz: 5.2, blend: 7, y: BY}];
+function siteW(x, z) { let w = 0; for (const s of SITES) { const dx = Math.max(Math.abs(x - s.x) - s.hx, 0), dz = Math.max(Math.abs(z - s.z) - s.hz, 0); w = Math.max(w, 1 - ss(0, s.blend, Math.hypot(dx, dz))); } return w; }
+function terrH(x, z) { let h = baseH(x, z); for (const s of SITES) { const dx = Math.max(Math.abs(x - s.x) - s.hx, 0), dz = Math.max(Math.abs(z - s.z) - s.hz, 0); const w = 1 - ss(0, s.blend, Math.hypot(dx, dz)); h = lerp(h, s.y - 0.03, w); } return h; }
+const Aw = (x, y, z) => v3(AX + x, AY + y, AZ + z), Aa = (x, y, z) => [AX + x, AY + y, AZ + z];
+const Bw = (x, y, z) => v3(BX + x, BY + y, BZ + z), Ba = (x, y, z) => [BX + x, BY + y, BZ + z];
+{ const geo = new THREE.PlaneGeometry(470, 330, 320, 220); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 35); const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, terrH(p.getX(i), p.getZ(i)));
+  geo.computeVertexNormals(); const n = geo.attributes.normal, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  const ROCK1 = new THREE.Color('#f4e4c2'), ROCK2 = new THREE.Color('#e6cfa2'), SCR1 = new THREE.Color('#78bd5e'), SCR2 = new THREE.Color('#58a04e'), SCR3 = new THREE.Color('#a3d06c'), SAND = new THREE.Color('#f7e5b5'), DIRT = new THREE.Color('#ecd3a0');
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), slope = 1 - n.getY(i);
+    const nz = 0.5 + 0.5 * Math.sin(x * 0.11 + z * 0.07) * Math.sin(x * 0.05 - z * 0.13 + 2);
+    const scrub = c.copy(SCR1).lerp(nz > 0.55 ? SCR2 : SCR3, Math.abs(nz - 0.55) * 1.6).clone();
+    const rock = (Math.sin(y * 0.55) > 0.25 ? ROCK2 : ROCK1).clone(); const k = ss(0.32, 0.55, slope + 0.12 * (nz - 0.5));
+    c.copy(scrub).lerp(rock, k); if (y < 3.5) c.lerp(SAND, 1 - ss(1.5, 3.5, y)); const sw = siteW(x, z); if (sw > 0.6) c.lerp(DIRT, ss(0.6, 0.95, sw));
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const T = mesh(geo, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1}), 0, 0, 0); T.castShadow = false; T.receiveShadow = true; }
+// maquis: instanced round shrubs on the gentle slopes
+{ const geo = new THREE.IcosahedronGeometry(1, 1), m = new THREE.MeshStandardMaterial({roughness: 1}), N = 900, im = new THREE.InstancedMesh(geo, m, N); let k = 0; const q = new THREE.Matrix4(), c = new THREE.Color();
+  for (let i = 0; i < 6000 && k < N; i++) { const x = -200 + rnd(i) * 400, z = -60 + rnd(i + 7.3) * 200, y = terrH(x, z); if (y < 4 || siteW(x, z) > 0.02) continue;
+    const e = 0.6, dx = terrH(x + e, z) - terrH(x - e, z), dz = terrH(x, z + e) - terrH(x, z - e); if (Math.hypot(dx, dz) / (2 * e) > 0.75) continue;
+    const s = 0.9 + rnd(i + 3.1) * 2.2; q.compose(v3(x, y + s * 0.25, z), new THREE.Quaternion(), v3(s, s * 0.7, s)); im.setMatrixAt(k, q); im.setColorAt(k, c.set(['#4f9a48', '#62ad52', '#3f8a44', '#7dbb5a'][i % 4])); k++; }
+  im.count = k; im.castShadow = false; im.receiveShadow = true; scene.add(im); }
+// isthmus (flat land to the north) with the runway, the sea, distant coasts, the town at the western foot, boats, clouds
+{ const isth = mesh(new THREE.PlaneGeometry(800, 700), M('#e9d9a6'), -560, 0.6, 60); isth.rotation.x = -Math.PI / 2; isth.castShadow = false;
+  const rw = mesh(new THREE.PlaneGeometry(46, 700), texM(pat.custom(64, 512, (g, w, h) => { g.fillStyle = '#8f86b8'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; for (let y = 0; y < h; y += 64) g.fillRect(w / 2 - 3, y, 6, 34); g.fillRect(3, 0, 3, h); g.fillRect(w - 6, 0, 3, h); }), 1, 6), -235, 0.7, 40); rw.rotation.x = -Math.PI / 2; rw.castShadow = false;
+  const seaT = pat.custom(256, 256, (g, w) => { g.fillStyle = '#2ec4d6'; g.fillRect(0, 0, w, w); g.strokeStyle = '#6fe0ea'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = rnd(i) * w, y = rnd(i + 4) * w; g.beginPath(); g.arc(x, y, 14, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } });
+  seaT.repeat.set(260, 260); const SEA = mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({map: seaT, roughness: 1}), 0, 0, 0); SEA.rotation.x = -Math.PI / 2; SEA.castShadow = false; window.__SEA = seaT;
+  const coast = (x, z, r, h, c) => { const m = sph(r, M(c), x, 0, z, scene, 1, h / r, 1, 16); m.castShadow = false; };
+  [[2500, -400, 620, 190, '#a8a2e0'], [2750, 350, 650, 150, '#b1aee6'], [2400, 950, 560, 120, '#b7b6ea'], [2850, -1250, 620, 150, '#b1aee6']].forEach(a => coast(...a));        // Africa (Jebel Musa) to the south
+  [[-500, 1250, 420, 150, '#b8c4ee'], [-100, 1450, 380, 210, '#b3bdec'], [-1100, 900, 420, 180, '#bcc6ef'], [-900, -900, 520, 120, '#c4ccf0']].forEach(a => coast(...a));   // Spain, across the bay
+  const N = 150, hg = new THREE.BoxGeometry(1, 1, 1), im = new THREE.InstancedMesh(hg, new THREE.MeshStandardMaterial({roughness: 1}), N), rf = new THREE.InstancedMesh(new THREE.ConeGeometry(0.74, 0.5, 4), M('#e56a43'), N);
+  let k = 0; const q = new THREE.Matrix4(), c = new THREE.Color(), rq = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), Math.PI / 4);
+  for (let i = 0; i < 2000 && k < N; i++) { const x = -150 + rnd(i * 3.3) * 300, z = crestZ(x) + 96 + rnd(i * 5.1) * 34, y = terrH(x, z); if (y < 0.4 || y > 16) continue;
+    const w = 6 + rnd(i) * 6, h = 5 + rnd(i + 2) * 9, d = 6 + rnd(i + 5) * 5; q.compose(v3(x, y + h / 2 - 1, z), new THREE.Quaternion(), v3(w, h + 2, d)); im.setMatrixAt(k, q);
+    im.setColorAt(k, c.set(['#fff4e2', '#ffd9a8', '#ffc2c8', '#bfe3ff', '#fff0b0', '#d9f0c8'][i % 6])); q.compose(v3(x, y + h + 1, z), rq, v3(w, 3.2, d)); rf.setMatrixAt(k, q); k++; }
+  im.count = rf.count = k; im.castShadow = rf.castShadow = false; scene.add(im, rf);
+  for (let i = 0; i < 7; i++) { const b = grp(); b.position.set(-80 + i * 36 + rnd(i) * 20, 0, crestZ(0) + 150 + rnd(i + 2) * 70); b.rotation.y = rnd(i + 5) * 6;
+    box(9, 2.2, 3.2, M('#ffffff'), 0, 0.8, 0, b, 0.6); box(4, 1.6, 2.4, M('#3b6fd6'), 1, 2.4, 0, b, 0.3); if (i % 2) { const s = mesh(new THREE.ConeGeometry(2.2, 9, 3), M('#fff4e6'), -1, 6.5, 0, b); s.scale.z = 0.15; } }
+  [[-600, 520, -900, 3], [600, 600, -700, 2.6], [200, 460, 1500, 3.4], [-1300, 380, 600, 3], [1200, 420, 900, 2.4], [-300, 380, -1600, 3.2]].forEach(([x, y, z, s]) => { const c2 = K.cloud({s: s * 30}); c2.position.set(x, y, z); c2.lookAt(0, y, 0); scene.add(c2); }); }
+
+// ============================================================ PATTERNS / MATERIALS ============================================================
+const STONE = texM(pat.bricks('#f1dfb7', '#d7bf8d', {rows: 4}), 1, 1), STONE_T = pat.bricks('#f1dfb7', '#d7bf8d', {rows: 4});
+const COPING = M('#fff3d6'), RAIL = M('#2f9a74'), CREAMR = M('#f3e2bf');
+const stoneBox = (w, h, d, x, y, z, parent) => { const m = mesh(new THREE.BoxGeometry(w, h, d), texM(STONE_T, Math.max(w, d) / 1.6, h / 1.6), x, y, z, parent); return m; };
+function rock(r, x, y, z, parent, seed = 0) { const m = mesh(new THREE.DodecahedronGeometry(r, 0), M(['#f4e4c2', '#ead5ab', '#f7ead0'][seed % 3]), x, y, z, parent); m.rotation.set(rnd(seed) * 3, rnd(seed + 1) * 3, rnd(seed + 2) * 3); m.scale.set(1.2, 0.75, 1); return m; }
+function agave(x, z, parent, s = 1) { const g = grp(parent); g.position.set(x, 0, z); g.scale.setScalar(s); for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2, l = mesh(new THREE.ConeGeometry(0.09, 1.1, 5), M(i % 2 ? '#5fae9a' : '#76c2ab'), 0, 0.45, 0, g); l.position.set(Math.cos(a) * 0.25, 0.45, Math.sin(a) * 0.25); l.rotation.set(Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8); l.scale.z = 0.45; } return g; }
+function signBoard(text, sub, w, h, bg, fg, parent) { const t = canvasTex(512, Math.round(512 * h / w), (g, W2, H2) => { g.fillStyle = bg; g.fillRect(0, 0, W2, H2); g.strokeStyle = fg; g.lineWidth = 12; g.strokeRect(10, 10, W2 - 20, H2 - 20);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${Math.round(H2 * (sub ? 0.3 : 0.42))}px B`; g.fillText(text, W2 / 2, H2 * (sub ? 0.36 : 0.52)); if (sub) { g.font = `700 ${Math.round(H2 * 0.2)}px B`; g.fillText(sub, W2 / 2, H2 * 0.72); } });
+  const m = new THREE.MeshStandardMaterial({map: t, roughness: 1}); const b = box(w, h, 0.05, M(bg), 0, 0, 0, parent, 0.01); mesh(new THREE.PlaneGeometry(w * 0.98, h * 0.98), m, 0, 0, 0.027, b).castShadow = false; return b; }
+
+// ============================================================ SITE A: the path, the low wall, the steps ============================================================
+const SA = grp(); SA.position.set(AX, AY, AZ);
+const stepTop = x => x > -10 ? 0 : x < -16 ? 1.6 : 0.2 * Math.ceil((-10 - x) / 0.75 - 1e-6);
+const stepRamp = x => clamp((-10 - x) / 6, 0, 1) * 1.6;
+{ const path = mesh(new THREE.PlaneGeometry(27.5, 3.6), texM(pat.tiles('#f6e8c8', '#dcc59c', {n: 2}), 27.5 / 1.1, 3.6 / 1.1), 3.75, 0.03, 0, SA); path.rotation.x = -Math.PI / 2; path.castShadow = false;
+  [-1.85, 1.95].forEach(z => box(27.5, 0.1, 0.18, CREAMR, 3.75, 0.05, z, SA, 0.03));
+  stoneBox(27.5, 0.95, 0.5, 3.75, 0.475, 2.45, SA); box(27.7, 0.08, 0.62, COPING, 3.75, 0.99, 2.45, SA, 0.03);
+  for (let i = 0; i < 8; i++) { const x0 = -10 - 0.75 * (i + 1), top = 0.2 * (i + 1); const s = stoneBox(0.75, top, 4.0, x0 + 0.375, top / 2, 0.2, SA); box(0.8, 0.05, 4.0, COPING, x0 + 0.375, top + 0.02, 0.2, SA, 0.01);
+    stoneBox(0.75, top + 0.95, 0.5, x0 + 0.375, (top + 0.95) / 2, 2.45, SA); box(0.8, 0.08, 0.62, COPING, x0 + 0.375, top + 0.99, 2.45, SA, 0.02);
+    stoneBox(0.75, top, 0.35, x0 + 0.375, top / 2, -2.0, SA); }
+  stoneBox(5.5, 1.6, 4.35, -18.75, 0.8, 0.0, SA); box(5.5, 0.05, 4.35, COPING, -18.75, 1.62, 0.0, SA, 0.01);
+  const lt = mesh(new THREE.PlaneGeometry(5.4, 4.1), texM(pat.tiles('#f6e8c8', '#dcc59c', {n: 2}), 5, 4), -18.75, 1.66, 0.0, SA); lt.rotation.x = -Math.PI / 2; lt.castShadow = false;
+  stoneBox(5.5, 2.55, 0.5, -18.75, 1.275, 2.45, SA); box(5.6, 0.08, 0.62, COPING, -18.75, 2.59, 2.45, SA, 0.02);
+  // stair railing (uphill side)
+  const PX = [-10, -12, -14, -16, -18.2, -20.6]; PX.forEach(x => cyl(0.05, 0.05, 1.0, RAIL, x, stepTop(x - 0.01) + 0.5, -1.95, SA, 10));
+  for (let i = 0; i < PX.length - 1; i++) { const a = PX[i], b = PX[i + 1]; [1.0, 0.55].forEach(h => tube([a, stepTop(a - 0.01) + h, -1.95], [b, stepTop(b - 0.01) + h, -1.95], 0.035, RAIL, SA)); }
+  // uphill dressing: bench, olive, bushes, agaves, rocks, signpost, bin, lamp
+  SA.bench = kitAdd(K.bench({w: 1.6, color: '#2f9a74', leg: '#3a3350'}), SA, 4.0, 0, -2.75, 0, 1.45);
+  kitAdd(K.tree({h: 3.1, trunk: '#8a6a4a', leaf: '#7f9f4c', leaf2: '#9cbb5e'}), SA, 9.6, 0, -4.1, 0, 1.45);
+  [[-4.2, -4.3, 0.55], [14.2, -4.0, 0.6], [0.6, -4.7, 0.5], [17.2, -3.6, 0.5], [-7.8, -3.9, 0.45]].forEach(([x, z, r]) => kitAdd(K.bush({r, color: '#4f9a48', color2: '#6cb556'}), SA, x, 0, z, rnd(x) * 3, 1.45));
+  agave(-6.3, -3.2, SA, 1.1); agave(15.6, -2.8, SA, 0.9);
+  [[12.2, -3.9, 0.8, 1], [-1.6, -4.4, 1.0, 2], [7.0, -4.6, 0.7, 3], [-9.2, -4.6, 1.1, 4], [3.0, -5.2, 0.9, 5]].forEach(([x, z, r, s]) => rock(r, x, r * 0.35, z, SA, s));
+  const SP = grp(SA); SP.position.set(13.4, 0, -2.45); cyl(0.06, 0.07, 2.6, M('#6b4630'), 0, 1.3, 0, SP, 10);
+  { const b1 = signBoard('UPPER ROCK', '↑ MIRADOR', 1.3, 0.55, '#2f6f5a', '#fff4e0', SP); b1.position.set(0.45, 2.2, 0.06); b1.rotation.z = 0.04; const b2 = signBoard('MONOS', '¡CUIDADO!', 1.0, 0.45, '#ffc928', '#2b2540', SP); b2.position.set(-0.3, 1.6, 0.06); b2.rotation.z = -0.05; }
+  cyl(0.24, 0.2, 0.8, M('#2f9a74'), 6.7, 0.4, -2.45, SA, 16);
+  kitAdd(K.streetLamp({h: 3.5, color: '#2f6f5a'}), SA, -3.0, 0, -2.4, 0, 1); }
+
+// ============================================================ SITE B: Upper Rock viewpoint ============================================================
+const SB = grp(); SB.position.set(BX, BY, BZ);
+{ const fl = mesh(new THREE.PlaneGeometry(20, 9.4), texM(pat.checker('#f3dfb6', '#e8b88c'), 20 / 1.6, 9.4 / 1.6), 0, 0.03, -2.5, SB); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  stoneBox(20, 1.0, 0.6, 0, 0.5, 2.5, SB); box(20.2, 0.08, 0.72, COPING, 0, 1.04, 2.5, SB, 0.03);
+  const RL = grp(SB); SB.rail = RL; for (let x = -9.6; x <= 9.7; x += 1.6) cyl(0.04, 0.04, 0.78, RAIL, x, 1.47, 2.76, RL, 8); [1.86, 1.5].forEach(h => tube([-9.6, h, 2.76], [9.6, h, 2.76], 0.035, RAIL, RL));
+  // coin telescope
+  const TL = grp(SB); TL.position.set(-4.6, 0, 1.3); cyl(0.09, 0.14, 1.15, M('#2f6f5a'), 0, 0.575, 0, TL, 12); const hd = grp(TL); hd.position.y = 1.25; hd.rotation.y = 0.3;
+  box(0.36, 0.26, 0.5, M('#ffc928'), 0, 0, 0, hd, 0.08); [-0.09, 0.09].forEach(x => { const e = cyl(0.07, 0.07, 0.2, M('#2b2540'), x, 0.02, 0.3, hd, 12); e.rotation.x = Math.PI / 2; }); SB.tele = TL;
+  SB.bench = kitAdd(K.bench({w: 1.6, color: '#2f9a74', leg: '#3a3350'}), SB, 5.6, 0, 1.15, Math.PI, 1.45);
+  // the rule, on a post
+  const SG = grp(SB); SG.position.set(-2.6, 0, 1.55); SG.rotation.y = Math.PI - 0.5; cyl(0.05, 0.05, 1.9, M('#6b4630'), 0, 0.95, 0, SG, 8);
+  { const t = canvasTex(512, 384, (g, w, h) => { g.fillStyle = '#fff4e0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#e8303a'; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16);
+      g.save(); g.translate(w / 2, h * 0.4); g.fillStyle = '#ffc928'; g.beginPath(); g.ellipse(0, 0, 70, 26, -0.5, 0, 7); g.fill(); g.fillStyle = '#7a4a1a'; g.beginPath(); g.arc(-58, 32, 12, 0, 7); g.fill();
+      g.strokeStyle = '#e8303a'; g.lineWidth = 18; g.beginPath(); g.arc(0, 0, 96, 0, 7); g.stroke(); g.beginPath(); g.moveTo(-68, -68); g.lineTo(68, 68); g.stroke(); g.restore();
+      g.fillStyle = '#2b2540'; g.textAlign = 'center'; g.font = '800 46px B'; g.fillText('NO DAR DE COMER', w / 2, h * 0.8); g.font = '800 38px B'; g.fillText('A LOS MONOS', w / 2, h * 0.92); });
+    const b = box(1.15, 0.86, 0.05, M('#fff4e0'), 0, 1.75, 0.05, SG, 0.01); mesh(new THREE.PlaneGeometry(1.12, 0.84), new THREE.MeshStandardMaterial({map: t, roughness: 1}), 0, 0, 0.027, b).castShadow = false; }
+  SB.sign = SG;
+  [[-7.5, -8.6, 1.0, 6], [2.5, -8.2, 0.9, 7], [8.5, -7.6, 1.2, 8], [-3.0, -9.0, 0.8, 9]].forEach(([x, z, r, s]) => rock(r, x, r * 0.35, z, SB, s));
+  [[-5.4, -7.4, 0.55], [6.6, -6.9, 0.6], [0.5, -7.8, 0.5], [9.6, -5.0, 0.5]].forEach(([x, z, r]) => kitAdd(K.bush({r, color: '#4f9a48', color2: '#6cb556'}), SB, x, 0, z, rnd(z) * 3, 1.45));
+  agave(-8.8, -4.6, SB, 1.0); agave(9.2, -2.0, SB, 0.85); kitAdd(K.streetLamp({h: 3.5, color: '#2f6f5a'}), SB, 2.2, 0, -6.2, 0, 1); }
+
+// ============================================================ CABLE CAR (top station beside the viewpoint -> over site A -> the town) ============================================================
+const STG = terrH(BX + 16, BZ - 3) - BY;
+const CTOP = Bw(16, 12, -3), CQ = Aw(4, 16, 7), CD = CQ.clone().sub(CTOP), SBOT = (CTOP.y - 8) / (CTOP.y - CQ.y), CBOT = CTOP.clone().addScaledVector(CD, SBOT);
+const CSIDE = v3(-CD.z, 0, CD.x).normalize().multiplyScalar(1.3);
+const CABLEG = grp();
+[-1, 1].forEach(s => { const a = CTOP.clone().addScaledVector(CSIDE, s), b = CBOT.clone().addScaledVector(CSIDE, s); tube(a.toArray(), b.toArray(), 0.05, M('#3a3350'), CABLEG, 0.05, 6).castShadow = false; });
+{ const mid = CTOP.clone().addScaledVector(CD, 0.7); const gy = terrH(mid.x, mid.z); const P = grp(CABLEG); P.position.set(mid.x, gy, mid.z); const h = mid.y - gy + 1.2;
+  [-1, 1].forEach(s => tube([CSIDE.x * s * 1.8, 0, CSIDE.z * s * 1.8], [CSIDE.x * s, h, CSIDE.z * s], 0.25, M('#e8e2f2'), P, 0.45)); tube([CSIDE.x * 1.5, h, CSIDE.z * 1.5], [-CSIDE.x * 1.5, h, -CSIDE.z * 1.5], 0.3, M('#e8e2f2'), P); }
+{ const ST = grp(SB); ST.position.set(16, STG, -3); box(7, 11.5, 6, M('#ff9fb4'), 0, 2.75, 0, ST, 0.1); box(7.6, 0.45, 6.6, M('#fff4e6'), 0, 8.7, 0, ST, 0.08); box(3.2, 3.0, 0.2, M('#7a3b5a'), -1.2, 1.5, 3.05, ST, 0.05);
+  box(3.4, 2.2, 3.4, M('#fff4e6'), 1.4, 12 - STG - 0.6, 1.2, ST, 0.2); for (let i = 0; i < 3; i++) box(1.0, 1.2, 0.12, M('#2b3a7a', {g: 1, r: 0.3}), -2.2 + i * 1.5, 5.6, 3.04, ST, 0.05);
+  const b = signBoard('TELEFÉRICO', null, 3.4, 0.8, '#fff4e6', '#e8303a', ST); b.position.set(0, 7.3, 3.08); }
+function makeCabin(col) { const g = grp(CABLEG), b = grp(g); b.position.y = -3.2; box(2.6, 2.1, 2.1, M(col), 0, 0, 0, b, 0.3); box(2.66, 0.7, 2.16, M('#2b3a7a', {g: 1, r: 0.3}), 0, 0.35, 0, b, 0.2); box(2.0, 0.3, 1.6, M('#fff4e6'), 0, 1.2, 0, b, 0.1);
+  tube([0, -2.0, 0], [0, 0, 0], 0.06, M('#3a3350'), g); box(1.0, 0.3, 0.3, M('#3a3350'), 0, 0.05, 0, g, 0.08); return g; }
+const CAB = [makeCabin('#e8303a'), makeCabin('#ffc928')];
+function cabinsAt(t) { const s0 = 1.2 + (t - S9 - 0.5) * (7 / CD.length()); CAB.forEach((c, i) => { const s = clamp(i ? 2.3 - s0 : s0, 0.15, SBOT - 0.05); const p = CTOP.clone().addScaledVector(CD, s).addScaledVector(CSIDE, i ? -1 : 1); c.position.copy(p); c.rotation.y = Math.atan2(CD.x, CD.z) + osc(t, 1.3, 0.02); c.rotation.z = osc(t, 1.1, 0.03); }); }
+
+// ============================================================ SEAGULLS ============================================================
+const GULLS = [0, 1, 2, 3, 4].map(i => { const g = grp(); sph(0.16, M('#ffffff'), 0, 0, 0, g, 1, 0.8, 2.2, 10); sph(0.09, M('#ffffff'), 0, 0.06, 0.32, g, 1, 1, 1, 8); const bk = mesh(new THREE.ConeGeometry(0.03, 0.1, 6), M('#ffb020'), 0, 0.05, 0.44, g); bk.rotation.x = Math.PI / 2;
+  g.wings = [-1, 1].map(s => { const w = grp(g); w.position.set(s * 0.1, 0.05, 0); const m = box(0.75, 0.03, 0.22, M('#f4f4fa'), s * 0.38, 0, 0, w, 0.01); box(0.2, 0.031, 0.18, M('#3a3350'), s * 0.66, 0, -0.02, w, 0.01); return w; }); g.castShadow = false; return g; });
+function gullsAt(c, t, r = 9, y = 6) { GULLS.forEach((g, i) => { g.visible = true; const a = t * (0.35 + 0.08 * i) + i * 1.3, rr = r * (0.7 + 0.25 * i); g.position.set(c.x + Math.cos(a) * rr, c.y + y + i * 1.4 + osc(t, 1.7, 0.5, i), c.z + Math.sin(a) * rr);
+  g.rotation.set(0, -a, 0.25); g.scale.setScalar(1.4); g.wings.forEach((w, s) => w.rotation.z = (s ? 1 : -1) * 0.5 * Math.sin(t * 9 + i)); }); }
+
+// ============================================================ PEOPLE ============================================================
+// THE TOURIST («tú»): ~35, sunburnt, Hawaiian shirt, big red round glasses, bucket sunhat, camera bag, bermudas over heart boxers
+const TU = makeActor(scene, {build: 'chubby', skin: '#f8c6a2', hairStyle: 'side', hair: '#7a4320', brow: '#5a2e14', top: 'shirt', shirt: '#ffffff', detail: '#fff4e0', bottom: 'shorts', pants: '#ffffff', shoes: '#ffffff', shoes2: '#2fb3d6',
+  glasses: 'round', glassesColor: '#ff3d5a', iris: '#3a7ed8', cheek: '#ff6a5a', watch: '#2b2540', seed: 21});
+TU.mats.shirt.map = pat.flowers('#20aed6', '#ffe14d', '#ff5d7a', {r: 0.075}); TU.mats.shirt.map.repeat.set(4, 2); TU.mats.shirt.needsUpdate = true;
+TU.mats.pants.map = pat.custom(256, 256, (g, w) => { g.fillStyle = '#fff2f6'; g.fillRect(0, 0, w, w); g.fillStyle = '#ff3d6e'; const heart = (x, y, s) => { g.beginPath(); g.moveTo(x, y + s * 0.9); g.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.75, y - s * 1.15, x, y - s * 0.45); g.bezierCurveTo(x + s * 0.75, y - s * 1.15, x + s * 1.5, y - s * 0.1, x, y + s * 0.9); g.fill(); };
+  [[64, 64], [192, 192], [192, 64 - 256], [-64, 192], [320, 64]].forEach(([x, y]) => heart(x, y, 34)); }); TU.mats.pants.map.repeat.set(3, 2); TU.mats.pants.needsUpdate = true;
+const HR = TU.dims.headR, HS = HR / 0.4, CY = HR * 0.94, EZ = 0.469 * HS, EYE = v3(0, CY + 0.02 * HS, EZ - 0.035 * HS);
+const GLASS2 = TU.parts.glasses.clone(); TU.parts.glasses.scale.setScalar(1.15); TU.parts.glasses.position.copy(EYE).multiplyScalar(-0.15);
+const GLP = grp(); GLP.add(GLASS2); GLASS2.scale.setScalar(1.15); GLASS2.position.copy(EYE).multiplyScalar(-1.15);
+// sunburnt nose, bucket hat, camera bag
+sph(0.05 * HS, M('#ff6450'), 0, CY + 0.02 * HS - 0.088 * HS, 0.94 * HR + 0.022, TU.head, 1, 0.9, 0.8);
+const HAT = grp(TU.head); HAT.position.set(0, CY + HR * 0.52, -0.03); HAT.rotation.x = -0.26;
+{ const straw = M('#f7dc9a'); cyl(HR * 0.86, HR * 1.0, HR * 0.62, straw, 0, HR * 0.3, 0, HAT, 28); cyl(HR * 0.84, HR * 0.86, 0.04, straw, 0, HR * 0.62, 0, HAT, 28);
+  const br = cyl(HR * 1.62, HR * 1.72, 0.045, straw, 0, 0.0, 0, HAT, 32); const band = cyl(HR * 1.005, HR * 1.01, HR * 0.17, M('#ff5d7a'), 0, HR * 0.1, 0, HAT, 28); }
+{ const T = TU.dims.neckY - TU.dims.hipY - 0.06; const strap = mesh(new THREE.TorusGeometry(0.33, 0.018, 6, 30), M('#2b2540'), 0, T * 0.5, 0.02, TU.spine); strap.rotation.set(Math.PI / 2, 0.75, 0); strap.scale.set(1, 0.8, 1);
+  const bag = box(0.24, 0.2, 0.12, M('#2b2540'), 0.33, 0.08, 0.1, TU.spine, 0.04); box(0.25, 0.07, 0.13, M('#ffc928'), 0, 0.07, 0.0, bag, 0.03); }
+// bermudas worn over the boxers (follow the thighs); the prop version is used once they come off
+const BERMC = '#e3a95c', BERMM = M(BERMC), BERMD = M('#c98d42');
+const BERM_ON = [];
+{ const lr = 0.105 * 1.15, lu = TU.dims.seat; [TU.legL, TU.legR].forEach((L, i) => { const tb = cyl(lr * 1.3, lr * 1.42, lu * 0.86, BERMM, 0, -lu * 0.45, 0, L.root, 18); BERM_ON.push(tb); const pk = box(0.06, 0.13, 0.14, BERMD, (i ? 1 : -1) * lr * 1.38, -lu * 0.5, 0, L.root, 0.02); BERM_ON.push(pk); });
+  const hip = sph(0.24 * 1.22 * 1.07, BERMM, 0, TU.dims.hipY + 0.01, 0, TU.body, 1, 0.72, 0.8); BERM_ON.push(hip); }
+function bermProp() { const g = grp(), m = BERMM; const lu = TU.dims.seat, lr = 0.105 * 1.15; sph(0.3, m, 0, 0, 0, g, 1, 0.55, 0.8); g.legs = [-1, 1].map(s => { const p = grp(g); p.position.set(s * 0.15, -0.02, 0); cyl(lr * 1.3, lr * 1.42, lu * 0.86, m, 0, -lu * 0.43, 0, p, 14); box(0.06, 0.13, 0.14, BERMD, s * lr * 1.38, -lu * 0.5, 0, p, 0.02); return p; }); return g; }
+const BERMP = bermProp();
+// THE PARTNER: films everything and can't stop laughing
+const PA = makeActor(scene, {build: 'adult', skin: '#e9b08a', hairStyle: 'ponytail', hair: '#2a1a12', top: 'tank', shirt: '#ffd23f', bottom: 'shorts', pants: '#ff8fa8', shoes: '#ffffff', hat: 'cap', hatColor: '#ff5d7a', lashes: true, earrings: '#ffd23f', iris: '#3f9b5a', seed: 22});
+// THE RANGER: generic park-ranger uniform, cap with «GUARDA», whistle, fine booklet
+const GU = makeActor(scene, {build: 'strong', skin: '#c98d5e', hairStyle: 'short', hair: '#1a1410', beard: 'moustache', top: 'shirt', shirt: '#7c9a48', detail: '#e8d9a0', pants: '#4a5a2a', shoes: '#3a2418', hat: 'cap', hatColor: '#3f5a2a', iris: '#3a2418', seed: 23});
+{ const hr = GU.dims.headR, cy = hr * 0.94; const t = canvasTex(256, 72, (g, w, h) => { g.fillStyle = '#3f5a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe14d'; g.font = '800 52px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GUARDA', w / 2, h / 2 + 3); });
+  const lab = mesh(new THREE.PlaneGeometry(hr * 0.95, hr * 0.27), new THREE.MeshBasicMaterial({map: t}), 0, cy + hr * 0.62, hr * 0.98, GU.head); lab.rotation.x = -0.42; lab.castShadow = false;
+  const T = GU.dims.neckY - GU.dims.hipY - 0.06; box(0.16, 0.07, 0.02, M('#ffc928'), 0.13, T * 0.72, 0.27, GU.spine, 0.01); }
+const WHIS = grp(); { const w = cyl(0.035, 0.035, 0.13, M('#ff8a3d'), 0, 0, 0, WHIS, 12); w.rotation.x = Math.PI / 2; sph(0.045, M('#ff8a3d'), 0, -0.01, -0.05, WHIS); }
+const BOOK = grp(); { box(0.22, 0.3, 0.03, M('#3f5a2a'), 0, 0, 0, BOOK, 0.01); const pg = mesh(new THREE.PlaneGeometry(0.19, 0.26), new THREE.MeshStandardMaterial({roughness: 1, map: canvasTex(128, 176, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#9ab'; g.lineWidth = 2; for (let y = 30; y < h; y += 18) { g.beginPath(); g.moveTo(8, y); g.lineTo(w - 8, y); g.stroke(); } g.fillStyle = '#e8303a'; g.font = '800 22px B'; g.fillText('MULTA', 10, 22); g.strokeStyle = '#2b2540'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 5; i++) { g.moveTo(10, 44 + i * 18); for (let x = 10; x < w - 14; x += 6) g.lineTo(x, 44 + i * 18 - 4 * Math.abs(Math.sin(x * 0.7 + i))); } g.stroke(); })}), 0, 0, 0.017, BOOK); pg.castShadow = false; }
+const PEN = grp(); { const p = cyl(0.012, 0.012, 0.17, M('#2b3a7a'), 0, 0, 0, PEN, 8); p.rotation.x = Math.PI / 2; }
+const TICKET = grp(); { const pg = mesh(new THREE.PlaneGeometry(0.2, 0.27), new THREE.MeshStandardMaterial({roughness: 1, side: THREE.DoubleSide, map: canvasTex(128, 172, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8303a'; g.fillRect(0, 0, w, 34); g.fillStyle = '#fff'; g.font = '800 24px B'; g.textAlign = 'center'; g.fillText('MULTA', w / 2, 25); g.fillStyle = '#2b2540'; g.font = '800 30px B'; g.fillText('4.000 £', w / 2, 92); g.font = '700 14px B'; g.fillText('DAR DE COMER', w / 2, 122); g.fillText('A LOS MONOS', w / 2, 140); })}), 0, 0, 0, TICKET); pg.castShadow = false; }
+// other tourists
+const OT1 = makeActor(scene, {build: 'elder', skin: '#f1c4a6', hairStyle: 'balding', hair: '#e6e6ee', brow: '#d8d8e2', top: 'tee', shirt: '#ff8a3d', bottom: 'shorts', pants: '#3b6fd6', shoes: '#8a5a3c', shoes2: '#ffffff', glasses: 'square', glassesColor: '#2b2540', iris: '#3a7ed8', seed: 24});
+const OT2 = makeActor(scene, {build: 'adult', skin: '#a8714a', hairStyle: 'bob', hair: '#b48be0', top: 'dress', shirt: '#5ed0c0', lashes: true, earrings: '#ffffff', iris: '#3a2418', seed: 25});
+{ const T = OT1.dims.neckY - OT1.dims.hipY - 0.06; const c = box(0.26, 0.18, 0.14, M('#2b2540'), 0, T * 0.45, 0.33, OT1.spine, 0.04); const l = cyl(0.06, 0.06, 0.12, M('#3a3350'), 0, 0, 0.1, c, 14); l.rotation.x = Math.PI / 2; }
+const PEOPLE = [TU, PA, GU, OT1, OT2];
+// phones, banana, wallet, moth
+function makePhone(col) { const g = grp(); box(0.1, 0.19, 0.016, M(col), 0, 0, 0, g, 0.012); const scr = mesh(new THREE.PlaneGeometry(0.088, 0.17), glow('#7fd8ff'), 0, 0, 0.0085, g); scr.castShadow = false;
+  sph(0.012, M('#2b2540'), -0.028, 0.068, -0.009, g, 1, 1, 0.4); g.flash = sph(0.008, glow('#ffffff'), -0.01, 0.07, -0.01, g, 1, 1, 0.4); return g; }
+const PH = makePhone('#2b2540'), PH2 = makePhone('#ff5d7a');
+const BAN = grp(); { const pts = [v3(0, -0.13, 0.02), v3(0, -0.03, 0), v3(0, 0.07, 0.015), v3(0, 0.15, 0.06)]; const fruit = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.032, 10), M('#fff3c0'), 0, 0, 0, BAN);
+  BAN.fruit = fruit; sph(0.032, M('#fff3c0'), 0, 0.15, 0.06, BAN); BAN.peel = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2; const p = grp(BAN); p.position.set(0, -0.06, 0.01); p.rotation.y = a; const l = box(0.06, 0.16, 0.012, M('#ffd23f'), 0, -0.07, 0.035, p, 0.005); p.rotation.x = 0; return p; });
+  cyl(0.02, 0.03, 0.05, M('#7a5a2a'), 0, -0.165, 0.02, BAN, 8); }
+const WAL = grp(); { WAL.a = grp(WAL); WAL.b = grp(WAL); box(0.2, 0.14, 0.02, M('#8a5a3c'), -0.1, 0, 0, WAL.a, 0.02); box(0.2, 0.14, 0.02, M('#8a5a3c'), 0.1, 0, 0, WAL.b, 0.02); box(0.17, 0.11, 0.004, M('#5a3a22'), -0.1, 0, 0.012, WAL.a, 0.002); box(0.17, 0.11, 0.004, M('#5a3a22'), 0.1, 0, 0.012, WAL.b, 0.002); }
+const MOTH = grp(); { sph(0.025, M('#8c84a8'), 0, 0, 0, MOTH, 1, 1, 2, 8); MOTH.w = [-1, 1].map(s => { const w = grp(MOTH); const m = sph(0.06, M('#c9c2dd'), s * 0.06, 0, 0, w, 1, 0.12, 0.8, 8); return w; }); }
+
+// ============================================================ MONKEYS (Barbary macaques, cartoon) ============================================================
+const dark = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+function makeMonkey({fur, fur2, skin, s = 1, seed = 0, tuft = 0, chub = 0, ear = 1, brow = '#6a4426', iris = '#8a4b1a'}) {
+  const root = grp(), sc = grp(root); sc.scale.setScalar(s); const FUR = M(fur), FUR2 = M(fur2), SKIN = M(skin), PAD = M(dark(skin, 0.72));
+  const body = grp(sc), spine = grp(body); spine.position.y = 0.04;
+  sph(0.25 + 0.05 * chub, FUR, 0, 0.25, -0.02, spine, 1, 1.12, 0.9); sph(0.18 + 0.05 * chub, FUR2, 0, 0.22, 0.11 + 0.04 * chub, spine, 1, 1.1, 0.62);
+  const head = grp(spine); head.position.y = 0.55;
+  sph(0.23, FUR, 0, 0, -0.01, head, 1, 0.96, 0.9); [-1, 1].forEach(sd => sph(0.1, FUR, sd * 0.18, -0.08, 0.03, head, 0.75, 1.05, 0.9));
+  sph(0.17, SKIN, 0, 0.0, 0.065, head, 1.08, 1.0, 0.95); sph(0.085, SKIN, 0, -0.085, 0.165, head, 1.35, 0.8, 0.62);
+  [-1, 1].forEach(sd => sph(0.07 * ear, SKIN, sd * 0.22, 0.04, -0.02, head, 0.45, 1, 0.85));
+  for (let i = 0; i < 5 + tuft * 3; i++) { const a = (i / (4 + tuft * 3) - 0.5) * 1.6; const c = mesh(new THREE.ConeGeometry(0.05, 0.13 + 0.06 * tuft, 6), FUR, Math.sin(a) * 0.12, 0.2 + Math.cos(a) * 0.03, -0.02, head); c.rotation.z = -a * 0.8; c.rotation.x = -0.3; }
+  const face = makeFace(head, {pos: [0, 0.035, 0.065 + Math.sqrt(0.17 * 0.17 - 0.035 * 0.035) * 0.95], R: 0.17, s: 0.44, lid: skin, brow, iris, eye: 0.13, gap: 0.185, mouthY: -0.27, mouthW: 0.15, lift: 0.08, nose: dark(skin, 0.62), noseY: -0.13, noseR: 0.032, cheek: '#ff7f86', seed});
+  const arms = [-1, 1].map(sd => makeLimb(spine, {at: [sd * (0.2 + 0.04 * chub), 0.4, 0.02], len: [0.25, 0.24], r: [0.062, 0.052], mat: FUR}));
+  const hands = arms.map((a, i) => makeHand(a.end, {mat: PAD, side: i ? 1 : -1, s: 0.62}));
+  const legs = [-1, 1].map(sd => makeLimb(body, {at: [sd * 0.13, 0.1, 0], len: [0.22, 0.22], r: [0.085, 0.06], mat: FUR, knee: true, pole: [0, 0.4, 1]}));
+  legs.forEach(L => { const f = grp(L.end); sph(0.055, PAD, 0, -0.025, 0.06, f, 0.95, 0.55, 1.7); });
+  const tail = grp(body); tail.position.set(0, 0.12, -0.2); sph(0.045, FUR, 0, 0.02, -0.03, tail, 0.9, 1.4, 0.9);
+  const Mk = {root, sc, body, spine, head, face, arms, hands, legs, tail, s, seed,
+    base(t) { root.updateMatrixWorld(true); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); spine.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0); tail.rotation.set(0.5 + 0.35 * Math.sin(t * 9 + seed), 0, 0.35 * Math.sin(t * 7 + seed));
+      hands.forEach(h => { h.pose('relaxed'); h.g.rotation.set(0, 0, 0); }); return Mk; },
+    foot(i, x, y, z) { root.updateMatrixWorld(true); legs[i].reach(sc.localToWorld(v3(x, y, z))); return Mk; },
+    sit(t) { Mk.base(t); body.position.y = 0.0; spine.rotation.x = -0.05 + 0.04 * Math.sin(t * 2.4 + seed); Mk.foot(0, -0.17, 0.03, 0.26); Mk.foot(1, 0.17, 0.03, 0.26);
+      arms[0].fk(-0.5, -0.12, 0.8); arms[1].fk(-0.5, 0.12, 0.8); return Mk; },
+    stand(t) { Mk.base(t); body.position.y = 0.36 + 0.01 * Math.sin(t * 3 + seed); spine.rotation.x = 0.12; Mk.foot(0, -0.14, 0.03, 0.06); Mk.foot(1, 0.14, 0.03, 0.06); arms[0].fk(0.1, -0.25, 0.4); arms[1].fk(0.1, 0.25, 0.4); return Mk; },
+    run(t, sp = 2.6) { Mk.base(t); const ph = t * sp * Math.PI * 2, c = Math.sin(ph); body.position.y = 0.3 + 0.1 * Math.abs(Math.sin(ph)); body.rotation.x = 0.95; spine.rotation.x = -0.1; head.rotation.x = -0.75;
+      arms[0].fk(-1.5 + 0.7 * c, -0.15, 0.25); arms[1].fk(-1.5 + 0.7 * c, 0.15, 0.25); legs[0].fk(-0.9 - 0.8 * c, -0.05, 0.9 + 0.4 * c); legs[1].fk(-0.9 - 0.8 * c, 0.05, 0.9 + 0.4 * c); tail.rotation.x = 1.1; return Mk; },
+    lookAt(w, k = 0.8) { spine.updateWorldMatrix(true, false); const p = spine.worldToLocal(w.clone()).sub(head.position); head.rotation.y = clamp(Math.atan2(p.x, p.z), -1.1, 1.1) * k; head.rotation.x = clamp(-Math.atan2(p.y, Math.hypot(p.x, p.z)), -0.6, 0.6) * k; face.lookAt(w); return Mk; },
+    eye() { root.updateMatrixWorld(true); return head.localToWorld(v3(0, 0.035, 0.24)); },
+  };
+  return Mk;
+}
+const MG = makeMonkey({fur: '#c8945a', fur2: '#ecd0a0', skin: '#f4a99a', s: 0.92, seed: 31, tuft: 1});            // the glasses thief (the boss)
+const MP = makeMonkey({fur: '#dcb47e', fur2: '#f5e2bc', skin: '#f8b9a9', s: 0.78, seed: 32, ear: 1.3, iris: '#6a3a12'}); // the phone thief (young)
+const MB = makeMonkey({fur: '#a8743f', fur2: '#dcb07c', skin: '#e99a8c', s: 1.02, seed: 33, chub: 1, brow: '#3a2214'});  // the bermudas thief (chubby)
+const MONKS = [MG, MP, MB];
+function putM(m, p, ry = 0) { m.root.visible = true; m.root.position.copy(p); m.root.rotation.set(0, ry, 0); return m; }
+function mface(m, t, e, k = 1, b = 'neutral', {at = null, look = null, tw = null} = {}) { m.face.set(e, k, b); if (tw) m.face.tweak(tw); if (at) m.face.lookAt(at); else if (look) m.face.look(look[0], look[1]); m.face.anim(t); }
+
+// ---------------------------------------------------------------- the troop: ~34 simple instanced macaques (sitting), heads turn to a target
+const NC = 34, CROWD = [];
+{ const parts = [ // [geometry, colour ('fur' = per-instance), position, scale, onHead]
+    [new THREE.SphereGeometry(0.25, 14, 10), 'fur', [0, 0.36, 0], [1, 1.12, 0.88], 0], [new THREE.SphereGeometry(0.17, 12, 8), 'fur2', [0, 0.32, 0.12], [1, 1.1, 0.6], 0],
+    [new THREE.SphereGeometry(0.1, 10, 8), 'fur', [-0.15, 0.13, 0.16], [0.9, 0.75, 1.4], 0], [new THREE.SphereGeometry(0.1, 10, 8), 'fur', [0.15, 0.13, 0.16], [0.9, 0.75, 1.4], 0],
+    [new THREE.CapsuleGeometry(0.05, 0.26, 4, 8), 'fur', [-0.2, 0.3, 0.13], [1, 1, 1], 0, [-0.45, 0, 0.1]], [new THREE.CapsuleGeometry(0.05, 0.26, 4, 8), 'fur', [0.2, 0.3, 0.13], [1, 1, 1], 0, [-0.45, 0, -0.1]],
+    [new THREE.SphereGeometry(0.22, 14, 10), 'fur', [0, 0, 0], [1, 0.96, 0.9], 1], [new THREE.SphereGeometry(0.155, 12, 8), '#f4a99a', [0, 0, 0.07], [1.08, 1, 0.92], 1],
+    [new THREE.SphereGeometry(0.075, 10, 8), '#f4a99a', [0, -0.08, 0.16], [1.35, 0.8, 0.62], 1],
+    [new THREE.SphereGeometry(0.065, 8, 6), '#f4a99a', [-0.21, 0.03, -0.02], [0.45, 1, 0.85], 1], [new THREE.SphereGeometry(0.065, 8, 6), '#f4a99a', [0.21, 0.03, -0.02], [0.45, 1, 0.85], 1],
+    [new THREE.SphereGeometry(0.048, 10, 8), '#ffffff', [-0.065, 0.035, 0.195], [0.95, 1.15, 0.5], 1], [new THREE.SphereGeometry(0.048, 10, 8), '#ffffff', [0.065, 0.035, 0.195], [0.95, 1.15, 0.5], 1],
+    [new THREE.SphereGeometry(0.026, 8, 6), '#1a1418', [-0.065, 0.03, 0.218], [1, 1, 0.4], 1], [new THREE.SphereGeometry(0.026, 8, 6), '#1a1418', [0.065, 0.03, 0.218], [1, 1, 0.4], 1],
+    [new THREE.CapsuleGeometry(0.012, 0.07, 3, 6), '#1a1418', [0, -0.1, 0.205], [1, 1, 1], 1, [0, 0, Math.PI / 2]] ];
+  CROWD.parts = parts.map(([geo, col, p, s, onHead, r = [0, 0, 0]]) => { const fur = col === 'fur' || col === 'fur2'; const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({color: fur ? '#ffffff' : col, roughness: 1}), NC);
+    im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); const Lm = new THREE.Matrix4().compose(v3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), v3(...s));
+    if (fur) for (let i = 0; i < NC; i++) { const c = new THREE.Color(['#c8945a', '#b98650', '#d6a86e', '#a97a48', '#cf9c62', '#bd8a52'][i % 6]); if (col === 'fur2') c.lerp(new THREE.Color('#f4dfb4'), 0.6); im.setColorAt(i, c); }
+    return {im, Lm, onHead}; }); }
+const _m = new THREE.Matrix4(), _h = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+// spots: [x, y, z, ry, scale, popDelay] in world coordinates; target = where they look
+function crowdAt(t, spots, target, pop0 = -99) { const n = Math.min(spots.length, NC);
+  for (let i = 0; i < NC; i++) { if (i >= n) { CROWD.parts.forEach(pp => pp.im.setMatrixAt(i, ZERO)); continue; } const [x, y, z, ry, s, d = 0] = spots[i];
+    const k = pop0 < -50 ? 1 : easeOutBack(clamp((t - pop0 - d) / 0.22)); const sc = Math.max(s * k, 0.0001), b = 0.015 * Math.sin(t * 3 + i);
+    _p.set(x, y + Math.max(0, hop(t, pop0 + d, 0.3, 0.25)), z); _q.setFromAxisAngle(v3(0, 1, 0), ry); _m.compose(_p, _q, _s.set(sc, sc * (1 + b), sc));
+    let yaw = 0, pitch = 0; if (target) { const dx = target.x - x, dz = target.z - z, dy = target.y - (y + 0.82 * s); const a = Math.atan2(dx, dz) - ry; yaw = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.1, 1.1); pitch = clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -0.5, 0.5); }
+    yaw += 0.2 * Math.sin(t * 1.3 + i * 2); _h.compose(v3(0, 0.82, 0.02), _q.setFromEuler(_e.set(pitch, yaw, 0.12 * Math.sin(t * 1.7 + i), 'YXZ')), _s.set(1, 1, 1)); _h.premultiply(_m);
+    CROWD.parts.forEach(pp => { pp.im.setMatrixAt(i, (pp.onHead ? _h : _m).clone().multiply(pp.Lm)); }); }
+  CROWD.parts.forEach(pp => { pp.im.instanceMatrix.needsUpdate = true; pp.im.visible = true; }); }
+function crowdOff() { CROWD.parts.forEach(pp => pp.im.visible = false); }
+// troop layout at site A (wall top, steps, railing, landing, bank, bench, tree, sign)
+const bank = (x, z) => terrH(AX + x, AZ + z) - AY;
+const SPOTS_A = [[-8, 0.99, 2.45, 2.6, 0.82, 0.0], [-5.3, 0.99, 2.45, 3.0, 0.9, 0.05], [-2.6, 0.99, 2.4, 3.4, 0.78, 0.1], [1.2, 0.99, 2.45, 2.8, 0.85, 0.02], [5.8, 0.99, 2.45, 3.3, 0.8, 0.14],
+  [-11.1, 1.0 + 0.2, 0.9, -2.2, 0.85, 0.08], [-12.6, 0.8 + 0.2, -0.9, -2.0, 0.75, 0.16], [-14.1, 1.2 + 0.2, 1.3, -2.4, 0.8, 0.04], [-11.6, 2.0, -1.95, 0.4, 0.78, 0.12], [-15.2, 2.6, -1.95, 0.2, 0.82, 0.2],
+  [-17.4, 1.62, -0.8, -1.6, 0.85, 0.06], [-19.6, 1.62, 1.0, -2.0, 0.9, 0.18], [-12.2, 2.19 + 0.2, 2.45, -2.6, 0.8, 0.1], [-16.4, 2.59, 2.45, -2.9, 0.85, 0.22],
+  [-6.2, bank(-6.2, -5.6), -5.6, 0.3, 0.95, 0.03], [-3.0, bank(-3, -6.2), -6.2, -0.2, 0.9, 0.11], [1.8, bank(1.8, -6.0), -6.0, 0.1, 0.85, 0.07], [-9.8, bank(-9.8, -6.4), -6.4, 0.5, 0.9, 0.15],
+  [5.6, bank(5.6, -6.2), -6.2, -0.3, 0.9, 0.2], [-13.5, bank(-13.5, -6.8), -6.8, 0.6, 1.0, 0.09], [3.4, 0.67, -2.8, 0.15, 0.8, 0.13], [4.7, 0.67, -2.75, -0.15, 0.75, 0.17],
+  [9.6, 2.65, -3.7, 0.4, 0.8, 0.24], [13.4, 2.65, -2.4, -0.3, 0.72, 0.21], [-1.2, 0.04, -3.2, 0.5, 0.85, 0.05], [-7.2, 0.04, -2.6, 0.7, 0.8, 0.19], [9.2, 0.99, 2.45, 3.1, 0.82, 0.23],
+  [-0.8, bank(-0.8, -8.5), -8.5, 0.2, 1.0, 0.25], [-7.6, bank(-7.6, -8.8), -8.8, 0.4, 1.0, 0.18], [-17.8, bank(-17.8, -6.5) , -6.5, 0.7, 0.95, 0.26]].map(([x, y, z, ry, s, d]) => [AX + x, AY + y, AZ + z, ry, s, d]);
+const bankB = (x, z) => terrH(BX + x, BZ + z) - BY;
+const SPOTS_B = [[-8.4, 1.08, 2.36, Math.PI, 0.8], [-6.6, 1.08, 2.36, Math.PI + 0.2, 0.85], [-1.6, 1.08, 2.36, Math.PI - 0.3, 0.78], [3.2, 1.08, 2.36, Math.PI + 0.3, 0.82], [7.6, 1.08, 2.36, Math.PI, 0.86], [9.2, 1.08, 2.36, Math.PI - 0.2, 0.8],
+  [14.5, STG + 8.95, -3.4, 0.2, 0.85], [17.2, STG + 8.95, -1.0, -0.4, 0.8], [-7.4, bankB(-7.4, -7.6), -7.6, 0.4, 0.95], [1.4, bankB(1.4, -7.4), -7.4, 0.1, 0.9], [5.2, bankB(5.2, -7.0), -7.0, -0.2, 0.9], [8.2, bankB(8.2, -6.2), -6.2, -0.4, 0.85],
+  [-4.6, 1.45, 1.3, 0.4, 0.62], [5.0, 0.67, 1.1, Math.PI, 0.78], [-9.2, 0.04, -3.6, 0.9, 0.85], [8.6, 0.04, -3.2, -0.9, 0.8]].map(([x, y, z, ry, s, d = 0]) => [BX + x, BY + y, BZ + z, ry, s, d]);
+
+// ============================================================ HELPERS ============================================================
+function put(a, p, ry = 0) { a.root.visible = true; a.root.position.copy(p); a.root.rotation.set(0, ry, 0); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, tw = null} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (at) a.face.lookAt(at); else if (look) a.face.look(look[0], look[1]); a.face.anim(t); }
+const torso = a => a.dims.neckY - a.dims.hipY - 0.06;
+const headW = (a, dy = 0) => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94 + dy, 0)); };
+const local = (a, x, y, z) => { a.root.updateMatrixWorld(true); return a.root.localToWorld(v3(x, y, z)); };
+function cam(p, l, f = 42, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
+const _wq = new THREE.Quaternion();
+function pin(o, parent, lp = [0, 0, 0], lr = [0, 0, 0], s = 1) { parent.updateWorldMatrix(true, false); o.visible = true; o.position.copy(parent.localToWorld(v3(...lp))); parent.getWorldQuaternion(_wq);
+  o.quaternion.copy(_wq).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...lr))); const ws2 = new THREE.Vector3(); parent.getWorldScale(ws2); o.scale.setScalar(s); return o; }
+// glasses: on the tourist (built-in) or pinned to a monkey's face / hand
+function glassesOnTourist(on) { TU.parts.glasses.visible = on; }
+function glassesOnMonkey(m) { glassesOnTourist(false); pin(GLP, m.head, [0, 0.035, 0.235], [0, 0, 0], 0.64 * m.s); }
+function glassesInHand(m, i = 1, swing = 0) { glassesOnTourist(false); pin(GLP, m.arms[i].end, [0, -0.13, 0.03], [Math.PI / 2 + swing, 0, 0], 0.64 * m.s); }
+function filmPose(a, t, target, side = 'R') { a.root.updateMatrixWorld(true); const hw = headW(a, -0.02), d = target.clone().sub(hw).setY(0).normalize(); const p = hw.clone().addScaledVector(d, 0.42).add(v3(0, -0.04 + 0.01 * Math.sin(t * 9), 0));
+  (side === 'R' ? a.armR : a.armL).reach(p); const hd = side === 'R' ? a.handR : a.handL; hd.pose('grip'); pin(PH2, (side === 'R' ? a.armR : a.armL).end, [0, -0.1, 0.03], [0, 0, 0]); PH2.lookAt(hw); }
+function laughBody(a, t, k = 1) { a.spine.rotation.x += 0.12 * k + 0.05 * k * Math.sin(t * 16); a.squash(0.02 * k * Math.sin(t * 16)); }
+function hideAll() { PEOPLE.forEach(a => { a.root.visible = false; a.head.scale.set(1, 1, 1); }); MONKS.forEach(m => m.root.visible = false); crowdOff();
+  [GLP, BERMP, PH, PH2, BAN, WHIS, BOOK, PEN, TICKET, WAL, MOTH, CABLEG].forEach(o => o.visible = false); WAL.scale.setScalar(1); GULLS.forEach(g => g.visible = false);
+  glassesOnTourist(true); BERM_ON.forEach(b => b.visible = true); hemi.intensity = 1.18; sun.intensity = 2.6; capEl.style.top = '205px'; GLC.style.filter = GLF0; SB.rail.visible = true; scene.fog.near = 420; scene.fog.far = 3200; }
+function blur(px) { GLC.style.filter = px > 0.05 ? GLF0 + ` blur(${px.toFixed(2)}px)` : GLF0; }
+function world(t) { cabinsAt(t); window.__SEA.offset.set((t * 0.004) % 1, (t * 0.002) % 1); BAN.peel.forEach((p, i) => p.rotation.x = 0); }
+function tourist(t, p, ry, {pantsOff = false} = {}) { put(TU, p, ry); BERM_ON.forEach(b => b.visible = !pantsOff); fc(TU, t, 'neutral'); return TU; }
+const phoneInHand = (a, s = 'R') => pin(PH, (s === 'R' ? a.armR : a.armL).end, [0, -0.12, 0.04], [0.2, 0, 0]);
+
+// ============================================================ DRAW ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll(); world(t); const pantsOff = t >= YANK, hasPhone = t < GRABP;
+  // ---------------------------------------------------------------- H0a: the photo pose, the monkey leaps in from the right and snatches the glasses — ¡ZAS!
+  if (t < H0B) { sunAt(Aw(3, 1, 0), 9); const P0 = Aw(3, 0, 0.35); tourist(t, P0, Math.PI); const hw = headW(TU); const snatched = t >= SNATCH;
+    TU.lookAt(v3(P0.x - 0.1, hw.y, P0.z - 3), 0.5); TU.root.updateMatrixWorld(true);
+    if (!snatched) { TU.armR.reach(local(TU, 0.42, TU.dims.headY + 0.02, 0.3)); TU.handR.pose('peace'); TU.armL.fk(0.05, -0.2, 0.3); fc(TU, t, 'joy', 1, 'neutral', {at: v3(P0.x, hw.y, P0.z - 3), tw: {blush: 0.7}}); }
+    else { const k = smooth(SNATCH, SNATCH + 0.12, t); TU.armR.reach(local(TU, 0.5, TU.dims.headY + 0.25 * k, 0.25)); TU.handR.pose('open'); TU.armL.reach(local(TU, -0.5, TU.dims.headY + 0.2 * k, 0.25)); TU.handL.pose('open');
+      fc(TU, t, 'surprise', 1, 'joy', {look: [0.5, 0.1], tw: {lidU: 0.35 * k, lidL: 0.3 * k, blush: 0.6}}); TU.squash(-0.03 * k); TU.head.rotation.z = -0.1 * k; }
+    // the leap: from screen right (-x) above the shoulder, across the face, out to screen left (+x)
+    const u = t / H0B, mp = v3(P0.x - 0.36 + 0.85 * u, hw.y - 0.45 - 0.25 * u * u + 0.12 * Math.sin(u * Math.PI), P0.z - 0.55); putM(MG, mp, -Math.PI / 2 - 0.5); MG.stand(t);
+    MG.body.rotation.x = 0.6; MG.body.rotation.z = -0.25; MG.legs[0].fk(0.6, -0.2, 1.3); MG.legs[1].fk(0.9, 0.2, 1.6); MG.tail.rotation.x = 1.2;
+    const gl = TU.head.localToWorld(EYE.clone()); MG.root.updateMatrixWorld(true);
+    if (!snatched) { MG.arms[1].reach(gl.clone().add(v3(0.06, 0.02, -0.05))); MG.hands[1].pose('open'); MG.arms[0].fk(-0.6, -0.6, 0.5); MG.hands[0].pose('open'); }
+    else { MG.arms[1].fk(-1.2, 0.4, 0.4); MG.hands[1].pose('grip'); MG.arms[0].fk(-0.4, -0.7, 0.4); glassesInHand(MG, 1, 0.3); }
+    MG.lookAt(gl, 0.6); mface(MG, t, snatched ? 'laugh' : 'evil', 1, 'smug', {at: gl});
+    cam(Aa(3.05, hw.y - AY + 0.02, -2.05), [P0.x - 0.05, hw.y + 0.06, P0.z], 44, t > SNATCH && t < SNATCH + 0.15 ? 0.01 : 0.002, t); return; }
+  // ---------------------------------------------------------------- H0b: blurry POV — the thief hops away along the wall top and looks back, glasses held up
+  if (t < S1) { sunAt(Aw(6, 1, 1), 10); const q = smooth(H0B, S1, t); blur(9 * smooth(H0B, H0B + 0.12, t));
+    const mx = lerp(5.4, 7.6, q); putM(MG, Aw(mx, 0.99 + hop(t, H0B, 0.28, 0.3) + hop(t, H0B + 0.28, 0.28, 0.25), 2.4), -0.9 + 1.6 * q); if (q < 0.55) MG.run(t, 3.2); else { MG.stand(t); MG.arms[1].fk(-2.6, 0.3, 0.2); MG.hands[1].pose('grip'); }
+    glassesInHand(MG, 1, 0.2); MG.lookAt(camera.position, 0.7); mface(MG, t, 'laugh', 1, 'smug', {at: camera.position});
+    PA.root.visible = false; MG.root.updateMatrixWorld(true); cam(Aa(3.2, 1.75, 0.2), MG.root.position.clone().add(v3(-0.2, 0.5, 0)).toArray(), 46, 0.004, t); return; }
+  // ---------------------------------------------------------------- S1 drone: the Rock of Gibraltar from the north (the runway, the town, the strait)
+  if (t < S2) { const q = smooth(S1, S2, t); sunAt(v3(-60, 60, 20), 60, [0.4, 1.0, 0.8], 200); scene.fog.near = 600; scene.fog.far = 4200;
+    gullsAt(v3(-330, 70, 120), t, 14, 0); GULLS.forEach(g => g.scale.setScalar(4)); CABLEG.visible = true;
+    cam([lerp(-470, -420, q), lerp(78, 86, q), lerp(205, 185, q)], [-60, lerp(52, 56, q), lerp(20, 18, q)], 44, 0, t); return; }
+  // ---------------------------------------------------------------- S2 the thief on the wall tries the glasses on; the tourist gropes in the background
+  if (t < S3) { const q = smooth(S2, S3, t); sunAt(Aw(6, 1, 1), 9); const mp = Aw(6.3, 0.99, 2.4); putM(MG, mp, Math.PI - 0.35); MG.sit(t);
+    const on = t >= S2 + 0.42, lift = smooth(S2 + 0.12, S2 + 0.42, t);
+    if (on) { glassesOnMonkey(MG); MG.arms[1].fk(-2.1, 0.5, 1.2); MG.hands[1].pose('thumbsUp'); MG.arms[0].fk(-0.5, -0.12, 0.8); mface(MG, t, 'smug', 1, 'joy', {at: camera.position, tw: {blush: 0.5}}); }
+    else { MG.arms[1].reach(MG.eye().add(v3(0.1, -0.25 + 0.27 * lift, 0.2))); MG.arms[0].reach(MG.eye().add(v3(-0.1, -0.25 + 0.27 * lift, 0.2))); MG.hands[0].pose('grip'); MG.hands[1].pose('grip'); glassesInHand(MG, 1, -0.6); mface(MG, t, 'evil', 1, 'smug', {at: camera.position}); }
+    MG.lookAt(camera.position, 0.5);
+    const tp = Aw(lerp(4.4, 4.9, q), 0, 1.0); tourist(t, tp, 2.3).walk(t, {speed: 0.9, amp: 0.5}); TU.armL.reach(local(TU, -0.3, TU.dims.neckY + 0.1, 0.6)); TU.armR.reach(local(TU, 0.3, TU.dims.neckY + 0.15 + 0.1 * Math.sin(t * 6), 0.65)); TU.handL.pose('open'); TU.handR.pose('open');
+    glassesOnTourist(false); TU.lookAt(v3(tp.x + 3, tp.y + 1.5, tp.z - 1), 0.4); fc(TU, t, 'suspicious', 1, 'fear', {look: [0.6, 0.1], tw: {lidU: 0.45, lidL: 0.35, blush: 0.6}});
+    cam(Aa(lerp(5.2, 5.35, q), 1.65, lerp(-2.7, -2.45, q)), Aa(5.5, 1.25, 1.8), 50, 0.002, t); return; }
+  // ---------------------------------------------------------------- S3 «lo más recomendable es…»: the tourist squints, the partner films and laughs
+  if (t < S4) { const q = smooth(S3, S4, t); sunAt(Aw(2, 1, 0), 9); glassesOnTourist(false);
+    const tp = Aw(2.6, 0, 0.25); tourist(t, tp, -0.15).stand(t); TU.lookAt(camera.position, 0.5); TU.armL.reach(local(TU, -0.35, TU.dims.neckY + 0.05, 0.55)); TU.armR.reach(local(TU, 0.32, TU.dims.neckY + 0.1 + 0.08 * Math.sin(t * 7), 0.6)); TU.handL.pose('open'); TU.handR.pose('open');
+    TU.spine.rotation.x += 0.12; TU.head.rotation.x -= 0.05; fc(TU, t, 'suspicious', 1, 'sad', {look: [0.1 * Math.sin(t * 4), 0], tw: {lidU: 0.48, lidL: 0.4, mCurve: -0.3, blush: 0.6}});
+    put(PA, Aw(0.8, 0, -0.7), 0.85).stand(t); filmPose(PA, t, headW(TU)); PA.armL.reach(local(PA, -0.05, PA.dims.hipY + torso(PA) * 0.55, 0.32)); PA.handL.pose('fist'); PA.lookAt(headW(TU), 0.3); laughBody(PA, t);
+    fc(PA, t, 'laugh', 1, 'joy', {at: headW(TU), tw: {tears: 0.6}});
+    cam(Aa(lerp(2.5, 2.2, q), 1.85, lerp(5.6, 5.0, q)), Aa(1.75, 1.3, -0.1), 44, 0.002, t); return; }
+  // ---------------------------------------------------------------- S4 «esperar» (✓): on the bench, waiting; the thief on the backrest dangles the glasses
+  if (t < S5) { const q = smooth(S4, S5, t); sunAt(Aw(4, 1, -2), 9); glassesOnTourist(false);
+    put(TU, Aw(3.85, 0, -2.6), 0); TU.sit(1, t); TU.root.position.y = AY + 0.667 + 0.1 - TU.dims.hipY + 0.97 * TU.dims.seat; TU.root.updateMatrixWorld(true);
+    TU.armL.reach(local(TU, 0.16, TU.dims.hipY + torso(TU) * 0.62, 0.36)); TU.armR.reach(local(TU, -0.15, TU.dims.hipY + torso(TU) * 0.68, 0.4)); TU.handL.pose('fist'); TU.handR.pose('fist');
+    TU.legR.fk(-1.5, 0.06, 1.5 - 0.25 * Math.max(0, Math.sin(t * 14))); fc(TU, t, 'whistle', 1, 'neutral', {look: [0.5, 0.45], tw: {lidU: 0.2}}); TU.lookAt(Aw(5, 2.5, -2.4), 0.4);
+    putM(MG, Aw(4.75, 0.667 + 0.5, -3.08), 0.25); MG.sit(t); MG.arms[1].fk(-1.4, 0.3, 0.2 + 0.15 * Math.sin(t * 5)); MG.hands[1].pose('point'); glassesInHand(MG, 1, 0.5 * Math.sin(t * 5)); MG.lookAt(headW(TU), 0.6); mface(MG, t, 'suspicious', 1, 'neutral', {at: headW(TU)});
+    cam(Aa(lerp(4.6, 4.4, q), 1.55, lerp(1.9, 1.6, q)), Aa(4.1, 1.15, -2.7), 42, 0.001, t); return; }
+  // ---------------------------------------------------------------- S5 «y no perseguirlo» (✗): the chase along the path (camera tracks backwards)
+  if (t < S6) { const q = (t - S5) / (S6 - S5); sunAt(Aw(0, 1, 0), 10); glassesOnTourist(false); const tx = lerp(6.0, 2.2, q);
+    tourist(t, Aw(tx, 0, -0.1), -Math.PI / 2).walk(t, {speed: 2.6, run: 1}); TU.lookAt(Aw(tx - 4, 0.8, 0), 0.4); fc(TU, t, 'determined', 1, 'rage', {look: [0, -0.2], tw: {lidU: 0.55, sweat: 0.8, blush: 0.6}});
+    putM(MG, Aw(tx - 2.0 + 0.1 * Math.sin(t * 7), hop(t % 0.4, 0, 0.4, 0.22), 0.6), -Math.PI / 2); MG.run(t, 2.5); glassesOnMonkey(MG); MG.lookAt(camera.position, 0.5); mface(MG, t, 'laugh', 1, 'smug', {at: camera.position});
+    put(PA, Aw(tx + 3.2, 0, -0.9), -Math.PI / 2).walk(t, {speed: 2.0, run: 0.6}); fc(PA, t, 'laugh', 1, 'joy', {at: camera.position}); filmPose(PA, t, headW(TU));
+    cam(Aa(tx - 5.4, 1.3, -0.55), Aa(tx - 0.8, 1.05, 0.25), 46, 0.006, t); return; }
+  // ---------------------------------------------------------------- S6 drone pull-up: the path is a tiny shelf on a 426 m rock
+  if (t < S8) { const q = ease(smooth(S6, S8 + 0.1, t)); sunAt(Aw(0, 1, 0), 40, [0.55, 1.1, 0.75], 120); scene.fog.near = 600; scene.fog.far = 4200; glassesOnTourist(false);
+    tourist(t, Aw(0.5 - 3 * (t - S6), 0, -0.1), -Math.PI / 2).walk(t, {speed: 2.6, run: 1}); putM(MG, Aw(-1.8 - 3 * (t - S6), 0, 0.5), -Math.PI / 2); MG.run(t, 2.5); glassesOnMonkey(MG);
+    const p0 = v3(AX + 6, AY + 6, AZ + 14), p1 = v3(AX + 95, AY + 70, AZ + 175); const cp = p0.clone().lerp(p1, q); const l0 = Aw(-1, 0.5, 0), l1 = v3(-45, 95, 5);
+    cam(cp.toArray(), l0.clone().lerp(l1, ease(smooth(S6, S8, t))).toArray(), 46, 0, t); gullsAt(Aw(0, 0, 6), t, 10, 5); CABLEG.visible = true; return; }
+  // ---------------------------------------------------------------- S8 «viven trescientos monos»: he stops, panting — monkeys pop up everywhere (crane up)
+  if (t < S9) { const q = smooth(S8, S9, t), POP = ws(25) - 0.12; sunAt(Aw(-6, 1, 0), 13); glassesOnTourist(false);
+    const tp = Aw(-7.3, 0, 0.3); tourist(t, tp, 1.15).stand(t); const fear = smooth(POP, POP + 0.3, t); TU.spine.rotation.x += 0.45 * (1 - fear); TU.root.updateMatrixWorld(true);
+    if (fear < 0.5) { TU.armL.reach(local(TU, -0.2, TU.dims.hipY - 0.15, 0.35)); TU.armR.reach(local(TU, 0.2, TU.dims.hipY - 0.15, 0.35)); TU.handL.pose('open'); TU.handR.pose('open'); fc(TU, t, 'sleepy', 1, 'sad', {look: [0, -0.4], tw: {mOpen: 0.5 + 0.3 * Math.sin(t * 14), sweat: 1, blush: 0.7}}); }
+    else { TU.armL.reach(local(TU, -0.5, TU.dims.neckY + 0.05, 0.3)); TU.armR.reach(local(TU, 0.5, TU.dims.neckY + 0.05, 0.3)); TU.handL.pose('open'); TU.handR.pose('open'); TU.head.rotation.y = 0.5 * Math.sin((t - POP) * 6); fc(TU, t, 'panic', 1, 'fear', {look: [Math.sin((t - POP) * 6), 0.2], tw: {lidU: 0.3, blush: 0.6}}); TU.squash(-0.04); }
+    crowdAt(t, SPOTS_A, headW(TU), POP);
+    cam(Aa(lerp(-3.0, -2.4, q), lerp(1.55, 2.9, q), lerp(1.0, 1.4, q)), Aa(-7.6, lerp(1.25, 1.1, q), -0.5), 50, 0.002, t); return; }
+  // ---------------------------------------------------------------- S9 «Mientras subes»: up the steps; the cable car glides overhead; monkeys on the railing
+  if (t < S10) { const q = smooth(S9, S10, t); sunAt(Aw(-13, 1.5, 0), 12); glassesOnTourist(false);
+    const tx = lerp(-10.0, -11.5, q); tourist(t, Aw(tx, stepRamp(tx), 0.35), -Math.PI / 2 + 0.25).walk(t, {speed: 1.6, run: 0.3}); TU.lookAt(CAB[0].position, 0.35); fc(TU, t, 'fear', 0.7, 'determined', {at: CAB[0].position, tw: {lidU: 0.5, sweat: 1, blush: 0.6}});
+    phoneInHand(TU); crowdAt(t, SPOTS_A, headW(TU)); CABLEG.visible = true;
+    cam(Aa(-14.6, 2.3, -1.2), Aa(-10.2, lerp(2.75, 2.95, q), 1.15), 50, 0.002, t); return; }
+  // ---------------------------------------------------------------- S10 «uno te roba el»: phone up (looking at the map) — the young monkey on the railing grabs it
+  if (t < S11) { const q = smooth(S10, S11, t); sunAt(Aw(-13, 1.5, 0), 12); glassesOnTourist(false); const tx = -12.7, ty = stepTop(tx);
+    tourist(t, Aw(tx, ty, -1.2), -Math.PI / 2 + 0.3).stand(t); TU.root.updateMatrixWorld(true); const ph0 = local(TU, 0.02, TU.dims.neckY + 0.1, 0.45);
+    const rp = Aw(-13.5, stepTop(-13.5) + 1.04, -1.95), grab = t >= GRABP; const dir = rp.clone().sub(ph0).setY(0).normalize(), tgt = ph0.clone().addScaledVector(dir, 0.3).add(v3(0, -0.32, 0));
+    const k = grab ? 1 - smooth(GRABP + 0.05, GRABP + 0.32, t) : smooth(S10 + 0.25, GRABP, t); const mp = rp.clone().lerp(tgt, k).add(v3(0, 0.3 * Math.sin(k * Math.PI), 0));
+    putM(MP, mp, Math.atan2(ph0.x - rp.x, ph0.z - rp.z)); MP.sit(t); MP.body.rotation.x = 0.35 * Math.sin(k * Math.PI); MP.root.updateMatrixWorld(true);
+    if (!grab) { TU.armR.reach(ph0); TU.handR.pose('grip'); phoneInHand(TU); TU.lookAt(PH.position, 0.6); fc(TU, t, 'suspicious', 1, 'neutral', {at: PH.position, tw: {lidU: 0.42, lidL: 0.3, blush: 0.6}});
+      MP.arms[1].reach(ph0); MP.hands[1].pose('open'); MP.arms[0].fk(-0.6, -0.4, 0.5); MP.lookAt(ph0, 0.8); mface(MP, t, 'evil', 1, 'smug', {at: ph0}); }
+    else { const kk = smooth(GRABP, GRABP + 0.15, t); TU.armR.reach(ph0.clone().add(v3(0, 0.08, 0))); TU.handR.pose('open'); TU.armL.reach(local(TU, -0.4, TU.dims.neckY + 0.1, 0.3)); TU.handL.pose('open');
+      fc(TU, t, 'panic', 1, 'surprise', {at: MP.eye(), tw: {lidU: 0.2, blush: 0.6}}); TU.lookAt(MP.eye(), 0.6 * kk); TU.squash(-0.03 * kk);
+      MP.arms[1].fk(-2.3, 0.3, 0.6); MP.hands[1].pose('grip'); pin(PH, MP.arms[1].end, [0, -0.1, 0.04], [0, 0, 0]); MP.lookAt(camera.position, 0.6); mface(MP, t, 'laugh', 1, 'joy', {at: camera.position}); }
+    crowdAt(t, [0, 1, 2, 3, 4, 5, 8, 9].map(i => SPOTS_A[i]), headW(TU));
+    cam(Aa(-15.0, 2.6, 0.5), Aa(-13.0, 2.15, -1.45), 54, 0.002, t); return; }
+  // ---------------------------------------------------------------- S11 «móvil…»: CU — the young monkey takes a selfie with the stolen phone (CLIC + flash)
+  if (t < S12) { const q = smooth(S11, S12, t); sunAt(Aw(-15, 2, -1), 8); const rp = Aw(-15.3, stepTop(-15.3) + 1.04, -1.95); putM(MP, rp, 0.2); MP.sit(t); MP.root.updateMatrixWorld(true);
+    const e = MP.eye(); const cp = e.clone().add(v3(0.06, 0.04, 1.35)); const php = e.clone().add(v3(0.26, 0.24, 0.42)); MP.arms[1].reach(php); MP.hands[1].pose('grip'); pin(PH, MP.arms[1].end, [0, -0.1, 0.04]); PH.lookAt(e);
+    PH.flash.material.color.set(t >= CLIC && t < CLIC + 0.1 ? '#ffffff' : '#bbbbbb'); MP.arms[0].reach(e.clone().add(v3(-0.25, 0.12, 0.18))); MP.hands[0].pose('peace'); MP.lookAt(php, 0.4); MP.head.rotation.z = 0.2;
+    mface(MP, t, 'joy', 1, 'neutral', {at: php, tw: {lidL: 0.25, mOpen: 0.5, blush: 0.6}});
+    glassesOnTourist(false); tourist(t, Aw(-13.4, stepRamp(-13.4), 0.6), -1.9).stand(t); TU.lookAt(e, 0.6); fc(TU, t, 'rage', 1, 'surprise', {at: e, tw: {blush: 0.6}}); TU.armR.fk(-1.2, 0.3, 0.4); TU.handR.pose('point');
+    cam(cp.toArray(), e.clone().add(v3(0.02, -0.05, 0)).toArray(), 46, 0.001, t); return; }
+  // ---------------------------------------------------------------- S12 «y otro,»: low shot — the chubby monkey sneaks up and grabs the bermudas hem
+  if (t < S13) { const q = smooth(S12, S13, t); sunAt(Aw(-18, 2, 0), 8); glassesOnTourist(false); const tp = Aw(-17.6, 1.62, 0.2);
+    tourist(t, tp, 1.35).stand(t); TU.lookAt(Aw(-14, 3.0, 1.5), 0.4); fc(TU, t, 'sad', 1, 'anger', {look: [0.6, 0.2], tw: {lidU: 0.55, blush: 0.6}}); TU.armR.fk(-0.4, 0.3, 0.8); TU.armL.fk(-0.3, -0.2, 0.6);
+    const mp = Aw(-18.25, 1.62, -0.25); putM(MB, mp, 0.75); MB.stand(t); MB.body.position.y -= 0.08; MB.root.updateMatrixWorld(true); TU.root.updateMatrixWorld(true);
+    const hem = TU.legL.root.localToWorld(v3(0, -TU.dims.seat * 0.88, 0)), hem2 = TU.legR.root.localToWorld(v3(0, -TU.dims.seat * 0.88, 0)); MB.arms[1].reach(hem.add(v3(-0.05, 0, -0.08))); MB.arms[0].reach(hem2.add(v3(-0.05, 0, -0.1))); MB.hands[0].pose('grip'); MB.hands[1].pose('grip');
+    MB.lookAt(camera.position, 0.6); mface(MB, t, 'evil', 1, 'smug', {at: camera.position, tw: {browR: 0.9}});
+    cam(Aa(-15.4, 2.45, -1.5), Aa(-17.75, 2.7, 0.2), 54, 0.002, t); return; }
+  // ---------------------------------------------------------------- S13 «los pantalones»: the yank — heart boxers; the partner and two tourists crack up
+  if (t < S14) { const q = smooth(S13, S14, t); sunAt(Aw(-18, 2, 0), 10); glassesOnTourist(false); const tp = Aw(-17.6, 1.62, 0.2), y = smooth(YANK - 0.06, YANK + 0.14, t);
+    tourist(t, tp, 1.35, {pantsOff}).stand(t); TU.root.updateMatrixWorld(true);
+    if (!pantsOff) { fc(TU, t, 'surprise', 1, 'sad', {look: [0.4, -0.4]}); TU.armR.fk(-0.4, 0.3, 0.8); }
+    else { TU.armL.reach(local(TU, 0.05, TU.dims.hipY - 0.05, 0.42)); TU.armR.reach(local(TU, -0.05, TU.dims.hipY - 0.02, 0.44)); TU.handL.pose('open'); TU.handR.pose('open'); TU.legL.fk(-0.05, 0.12, 0.25); TU.legR.fk(-0.05, -0.12, 0.25); TU.spine.rotation.x += 0.12;
+      fc(TU, t, 'embarrassed', 1, 'panic', {look: [-0.2, -0.5], tw: {blush: 1, sweat: 1, mWavy: 1}}); TU.squash(-0.04 * y); }
+    // the bermudas: worn -> slide to the ankles -> carried off by the chubby monkey
+    const rk = smooth(YANK + 0.1, S14, t), mx = pantsOff ? lerp(-18.2, -15.2, rk) : -18.25; putM(MB, Aw(mx, mx > -16 ? stepTop(mx) : 1.62, pantsOff ? lerp(-0.25, -1.1, rk) : -0.25), pantsOff ? Math.PI / 2 - 0.25 : 0.75);
+    if (pantsOff) { MB.run(t, 2.8); MB.arms[1].fk(-2.8, 0.2, 0.2); MB.hands[1].pose('grip'); MB.root.updateMatrixWorld(true); const hd = MB.arms[1].end.getWorldPosition(v3());
+      const slide = smooth(YANK, YANK + 0.12, t), drop = TU.root.position.clone().add(v3(0, 0.25, 0)); const atHand = smooth(YANK + 0.12, YANK + 0.32, t);
+      BERMP.visible = true; BERMP.position.copy(local(TU, 0, TU.dims.hipY, 0)).lerp(drop, slide).lerp(hd.clone().add(v3(0, -0.15, 0)), atHand); BERMP.rotation.set(0.4 * atHand, TU.root.rotation.y + 2 * atHand, 0.3 * atHand); BERMP.scale.setScalar(1);
+      BERMP.legs.forEach((l, i) => l.rotation.set(0.5 * atHand * Math.sin(t * 20 + i), 0, (i ? 1 : -1) * 0.2 * atHand)); MB.lookAt(camera.position, 0.6); mface(MB, t, 'laugh', 1, 'joy', {at: camera.position}); }
+    else { MB.stand(t); MB.root.updateMatrixWorld(true); const hem = TU.legL.root.localToWorld(v3(0, -TU.dims.seat * 0.88, 0)); MB.arms[1].reach(hem); MB.arms[0].reach(hem.clone().add(v3(0.25, 0, 0))); MB.hands[0].pose('grip'); MB.hands[1].pose('grip'); MB.body.rotation.x = -0.3; mface(MB, t, 'determined', 1, 'evil', {at: camera.position}); }
+    put(PA, Aw(-19.9, 1.62, 1.1), 1.9).stand(t); filmPose(PA, t, headW(TU)); laughBody(PA, t, 1.2); PA.armL.reach(local(PA, -0.05, PA.dims.hipY + torso(PA) * 0.4, 0.3)); PA.handL.pose('fist');
+    fc(PA, t, 'laugh', 1, 'joy', {at: headW(TU), tw: {tears: 1}});
+    put(OT1, Aw(-20.3, 1.62, -0.9), 1.45).stand(t); OT1.lookAt(headW(TU), 0.6); laughBody(OT1, t, 1); OT1.point(headW(TU, -0.9), 'R'); fc(OT1, t, 'laugh', 1, 'joy', {at: headW(TU)});
+    put(OT2, Aw(-19.8, 1.62, -1.55), 1.0).stand(t); OT2.lookAt(headW(TU), 0.6); laughBody(OT2, t, 1); OT2.armR.reach(headW(OT2, -0.2).add(v3(0.1, 0, 0.3))); OT2.handR.pose('open'); fc(OT2, t, 'laugh', 1, 'joy', {at: headW(TU), tw: {tears: 0.7}});
+    crowdAt(t, [SPOTS_A[10], SPOTS_A[12], SPOTS_A[13]], headW(TU));
+    cam(Aa(lerp(-13.3, -13.6, q), 2.95, lerp(0.8, 0.7, q)), Aa(-17.7, 2.65, 0.1), 50, pantsOff && t < YANK + 0.15 ? 0.008 : 0.002, t); return; }
+  // ---------------------------------------------------------------- S14 «Arriba»: the Upper Rock viewpoint from the air — he arrives in boxers
+  if (t < S15) { const q = smooth(S14, S15, t); sunAt(Bw(0, 1, 0), 14); glassesOnTourist(false);
+    tourist(t, Bw(lerp(-0.6, 0.3, q), 0, lerp(-2.3, -1.8, q)), Math.PI / 2 + 0.4, {pantsOff}).walk(t, {speed: 1.7, run: 0.4}); fc(TU, t, 'determined', 1, 'sad', {look: [0.3, 0], tw: {lidU: 0.55, blush: 0.8, sweat: 0.6}});
+    putM(MG, Bw(0.6, 1.08, 2.36), Math.PI - 0.4); MG.sit(t); glassesInHand(MG, 1, 0.3 * Math.sin(t * 4)); MG.arms[1].fk(-1.2, 0.4, 0.3); MG.lookAt(headW(TU), 0.6); mface(MG, t, 'smug', 1, 'neutral', {at: headW(TU)});
+    crowdAt(t, SPOTS_B, headW(TU)); gullsAt(Bw(0, 0, 10), t, 7, 4);
+    cam(Ba(lerp(0.6, 0.9, q), lerp(2.9, 2.6, q), lerp(-7.2, -6.6, q)), Ba(0.2, 1.4, 1.5), 48, 0, t); return; }
+  // ---------------------------------------------------------------- S15 «le ofreces un»: kneeling, the peeled banana held out to the thief on the parapet
+  if (t < S16) { const q = smooth(S15, S16, t); sunAt(Bw(0, 1, 1), 8); glassesOnTourist(false);
+    const tp = Bw(-0.1, 0, 0.85); tourist(t, tp, 0.45, {pantsOff}).stand(t); TU.crouch(0.75); TU.root.updateMatrixWorld(true);
+    const mp = Bw(0.7, 1.08, 2.36); putM(MG, mp, Math.PI - 0.55); MG.sit(t); MG.root.updateMatrixWorld(true); const off = MG.eye().add(v3(-0.1, -0.35, -0.45));
+    TU.armR.reach(off); TU.handR.pose('grip'); pin(BAN, TU.armR.end, [0, -0.12, 0.05], [0.3, 0, 0]); TU.armL.fk(-0.5, -0.4, 0.9); TU.handL.pose('open'); TU.lookAt(MG.eye(), 0.6); fc(TU, t, 'joy', 1, 'embarrassed', {at: MG.eye(), tw: {lidU: 0.45, blush: 0.8}});
+    MG.arms[0].fk(-1.3, -0.5, 0.4); MG.hands[0].pose('grip'); glassesInHand(MG, 0, 0.4 + 0.3 * Math.sin(t * 5)); MG.lookAt(BAN.position, 0.7); mface(MG, t, 'suspicious', 1, 'love', {at: BAN.position});
+    crowdAt(t, SPOTS_B.slice(0, 6), BAN.position);
+    cam(Ba(lerp(3.4, 3.2, q), 1.45, lerp(-0.4, -0.2, q)), Ba(0.25, 1.1, 1.55), 42, 0.001, t); return; }
+  // ---------------------------------------------------------------- S16 «plátano por las gafas…»: CU — grabs the banana… and puts the glasses ON (smug)
+  if (t < S17) { const q = smooth(S16, S17, t); sunAt(Bw(0, 1, 2), 7); const mp = Bw(0.7, 1.08, 2.36); putM(MG, mp, Math.PI - 0.2); MG.sit(t); MG.root.updateMatrixWorld(true); const e = MG.eye();
+    const grabbed = t >= GRABB, on = t >= GLON, rise = smooth(GLON - 0.35, GLON, t);
+    if (!grabbed) { MG.arms[1].reach(e.clone().add(v3(0.05 + 0.2 * smooth(S16, GRABB, t), -0.32, -0.5))); MG.hands[1].pose('open'); }
+    else { MG.arms[1].reach(e.clone().add(v3(0.18, -0.12 - 0.05 * Math.sin(t * 9), -0.32))); MG.hands[1].pose('grip'); }
+    if (on) { glassesOnMonkey(MG); MG.arms[0].fk(-0.6, -0.15, 0.9); MG.hands[0].pose('relaxed'); } else { MG.arms[0].reach(e.clone().add(v3(-0.15, -0.35 + 0.33 * rise, -0.25 + 0.05 * rise))); MG.hands[0].pose('grip'); glassesInHand(MG, 0, -0.9 * rise); }
+    mface(MG, t, on ? 'smug' : grabbed ? 'evil' : 'love', 1, 'joy', {at: camera.position, tw: on ? {blush: 0.6, lidU: 0.35} : null}); MG.lookAt(camera.position, 0.45);
+    // the banana: in the tourist's hand (bottom of frame) -> snatched
+    glassesOnTourist(false); const tp = Bw(-0.3, 0, 0.7); tourist(t, tp, 0.25, {pantsOff}).stand(t); TU.crouch(0.75); TU.root.updateMatrixWorld(true); TU.armR.reach(e.clone().add(v3(0.05, -0.36, -0.55))); TU.handR.pose(grabbed ? 'open' : 'grip'); fc(TU, t, 'joy', 1);
+    if (!grabbed) pin(BAN, TU.armR.end, [0, -0.12, 0.05], [0.3, 0, 0]); else { pin(BAN, MG.arms[1].end, [0, -0.08, 0.05], [0.4, 0, 0.3]); }
+    crowdAt(t, SPOTS_B.slice(0, 6), e);
+    cam(Ba(lerp(1.3, 1.2, q), 1.62, lerp(0.95, 1.15, q)), [e.x - 0.02, e.y - 0.12, e.z], 40, 0.001, t); return; }
+  // ---------------------------------------------------------------- S17 «y un guarda»: low angle — the ranger blows the whistle and points: ¡PRIIIT!
+  if (t < S18) { const q = smooth(S17, S18, t); sunAt(Bw(-4, 1, -2), 8); const gp = Bw(-4.3, 0, -2.4); put(GU, gp, 0.65).stand(t); GU.root.updateMatrixWorld(true);
+    pin(WHIS, GU.head, [0, GU.dims.headR * 0.94 - 0.2, GU.dims.headR * 1.02], [0, 0, 0]); GU.armL.reach(local(GU, -0.1, GU.dims.neckY - 0.05 + 0.08, 0.38)); GU.handL.pose('grip');
+    GU.point(Bw(0, 1.0, 1.0), 'R'); GU.lookAt(camera.position, 0.5); fc(GU, t, 'anger', 1, 'rage', {at: camera.position, tw: {mOpen: 0.3, mW: 0.35, mCurve: 0, browY: -0.7}}); GU.squash(0.02 * Math.sin(t * 30));
+    tourist(t, Bw(-0.4, 0, 0.6), -2.2, {pantsOff}).stand(t); glassesOnTourist(false); fc(TU, t, 'fear', 1, 'surprise'); TU.lookAt(headW(GU), 0.7);
+    crowdAt(t, SPOTS_B.slice(6, 12), headW(GU));
+    cam(Ba(lerp(-2.4, -2.6, q), 0.9, lerp(0.7, 0.9, q)), Ba(-4.4, 2.0, -2.5), 46, 0.004, t); return; }
+  // ---------------------------------------------------------------- S18 «te multa con»: the booklet — he writes, stern
+  if (t < S18B) { const q = smooth(S18, S18B, t); sunAt(Bw(-3, 1, -2), 6); const gp = Bw(-3.2, 0, -1.8); put(GU, gp, 0.9).stand(t); GU.root.updateMatrixWorld(true); const T = torso(GU);
+    const bp = local(GU, -0.05, GU.dims.hipY + T * 0.85, 0.45); GU.armL.reach(bp); GU.handL.pose('grip'); pin(BOOK, GU.armL.end, [0, -0.12, 0.07], [-0.9, 0, 0.1]);
+    GU.armR.reach(bp.clone().add(v3(0.06 + 0.05 * Math.sin(t * 22), 0.05 + 0.02 * Math.sin(t * 31), 0.05))); GU.handR.pose('grip'); pin(PEN, GU.armR.end, [0, -0.1, 0.06], [0.6, 0, 0]);
+    GU.lookAt(BOOK.position, 0.8); GU.head.rotation.x = 0.28; fc(GU, t, 'determined', 1, 'anger', {at: BOOK.position, tw: {lidU: 0.5}});
+    cam(Ba(-1.7, 1.3, -0.62), Ba(-3.1, 1.55, -1.65), 46, 0.001, t); return; }
+  // ---------------------------------------------------------------- S18B «cuatro mil libras»: the ticket is torn off and handed over — 4.000 £
+  if (t < S19) { const q = smooth(S18B, S19, t); sunAt(Bw(-2, 1, -1), 8); const HAND = ws(52) + 0.25;
+    const gp = Bw(-3.0, 0, -2.6); put(GU, gp, 1.0).stand(t); GU.root.updateMatrixWorld(true); const tp = Bw(-1.2, 0, -2.6); tourist(t, tp, -1.0, {pantsOff}).stand(t); glassesOnTourist(false); TU.root.updateMatrixWorld(true);
+    const mid = local(GU, 0, 0, 0).lerp(local(TU, 0, 0, 0), 0.5).setY(BY + 1.35); const k = smooth(S18B + 0.05, HAND, t);
+    GU.armR.reach(local(GU, 0.25, GU.dims.neckY - 0.25, 0.4).lerp(mid, k)); GU.handR.pose('grip'); GU.armL.fk(-0.6, -0.2, 1.2); GU.handL.pose('grip'); pin(BOOK, GU.armL.end, [0, -0.12, 0.07], [-0.9, 0, 0.1]);
+    GU.lookAt(headW(TU), 0.6); fc(GU, t, 'smug', 1, 'anger', {at: headW(TU), tw: {lidU: 0.45}});
+    if (t < HAND + 0.1) pin(TICKET, GU.armR.end, [0, -0.15, 0.04], [0.2, 0, 0]); else { TU.armR.reach(mid.clone().add(v3(0.05, 0.08, 0.05))); TU.handR.pose('grip'); pin(TICKET, TU.armR.end, [0, -0.15, 0.04], [0.1, 0, 0]); }
+    TU.armL.reach(local(TU, 0.05, TU.dims.hipY - 0.05, 0.42)); TU.handL.pose('open'); TU.lookAt(t < HAND + 0.1 ? TICKET.position : headW(GU), 0.6); fc(TU, t, t < HAND ? 'fear' : 'panic', 1, 'surprise', {at: TICKET.position, tw: {blush: 0.9, sweat: 1}}); TU.squash(t > HAND ? -0.04 : 0);
+    cam(Ba(lerp(-1.9, -2.05, q), 1.7, lerp(1.9, 1.6, q)), Ba(-1.95, 1.4, -2.6), 44, 0.002, t); return; }
+  // ---------------------------------------------------------------- S19 «por dar de comer a los monos»: the sign; the troop swarms in for bananas, the ranger points at it
+  if (t < S20) { const q = smooth(S19, S20, t); sunAt(Bw(-1, 1, 0), 12); glassesOnTourist(false);
+    const tp = Bw(-1.0, 0, -0.2); tourist(t, tp, 2.5, {pantsOff}).stand(t); TU.root.updateMatrixWorld(true); pin(TICKET, TU.armR.end, [0, -0.15, 0.04], [0.1, 0, 0]); TU.armR.fk(-0.9, 0.35, 0.6); TU.armL.fk(-2.4, -0.4, 0.5); TU.handL.pose('open');
+    TU.lookAt(camera.position, 0.4); fc(TU, t, 'panic', 1, 'fear', {look: [0.6 * Math.sin(t * 5), -0.3], tw: {blush: 0.9}}); TU.head.rotation.y += 0.3 * Math.sin(t * 5);
+    put(GU, Bw(-3.2, 0, -0.25), 1.75).stand(t); GU.point(Bw(-2.6, 1.75, 1.6), 'R'); GU.lookAt(camera.position, 0.5); fc(GU, t, 'anger', 1, 'determined', {at: camera.position}); GU.armL.fk(-0.6, -0.2, 1.2); pin(BOOK, GU.armL.end, [0, -0.12, 0.07], [-0.9, 0, 0.1]);
+    putM(MG, Bw(-1.7, 1.08, 2.36), Math.PI - 0.3); MG.sit(t); glassesOnMonkey(MG); MG.root.updateMatrixWorld(true); MG.arms[1].reach(MG.eye().add(v3(0.12, -0.1, 0.2))); MG.hands[1].pose('grip'); pin(BAN, MG.arms[1].end, [0, -0.08, 0.05], [0.4, 0, 0.3]);
+    BAN.scale.set(1, 1 - 0.4 * q, 1); mface(MG, t, 'joy', 1, 'smug', {look: [0.5, -0.2], tw: {mOpen: 0.3 + 0.3 * Math.abs(Math.sin(t * 10)), blush: 0.5}});
+    const sw = SPOTS_B.slice(0, 10).concat([[-1.6, 0.04, 0.9], [0.9, 0.04, -0.9], [-1.9, 0.04, -1.2], [1.6, 0.04, 0.6], [0.3, 0.04, 1.3], [-2.6, 0.04, 0.2]].map(([x, y, z], i) => { const a = smooth(S19 + i * 0.1, S19 + 0.5 + i * 0.1, t); return [BX + x * (1 + 2.5 * (1 - a)), BY + y + hop(t, S19 + i * 0.1, 0.4, 0.3), BZ + z * (1 + 2.5 * (1 - a)) - 3 * (1 - a), Math.atan2(-x, -z), 0.85]; }));
+    crowdAt(t, sw, headW(TU));
+    cam(Ba(lerp(1.6, 1.3, q), lerp(2.5, 2.3, q), lerp(-5.7, -5.3, q)), Ba(-1.9, 1.35, 0.3), 48, 0.002, t); return; }
+  // ---------------------------------------------------------------- S20 «Así que lo más probable…»: on the bench, ticket in hand, defeated; the partner can't breathe
+  if (t < S21) { const q = smooth(S20, S21, t); sunAt(Bw(5, 1, 1), 8); glassesOnTourist(false);
+    put(TU, Bw(5.45, 0, 1.05), Math.PI); TU.sit(1, t); BERM_ON.forEach(b => b.visible = false); TU.root.position.y = BY + 0.667 + 0.1 - TU.dims.hipY + 0.97 * TU.dims.seat; TU.root.updateMatrixWorld(true);
+    TU.spine.rotation.x += 0.28; TU.head.rotation.x += 0.15; TU.armR.reach(local(TU, 0.08, TU.dims.hipY + 0.12, 0.5)); TU.handR.pose('grip'); pin(TICKET, TU.armR.end, [0, -0.15, 0.04], [-0.6, 0, 0]); TU.armL.reach(local(TU, -0.2, TU.dims.hipY + 0.05, 0.38)); TU.handL.pose('relaxed');
+    TU.legL.fk(-1.5, 0.12, 1.5); TU.legR.fk(-1.5, -0.12, 1.5); fc(TU, t, 'sad', 1, 'cry', {look: [0, -0.5], tw: {blush: 0.9, tears: 0.4}});
+    put(PA, Bw(4.45, 0, 0.25), 1.9).stand(t); filmPose(PA, t, headW(TU)); laughBody(PA, t, 1.3); PA.armL.reach(local(PA, -0.05, PA.dims.hipY + torso(PA) * 0.4, 0.3)); PA.handL.pose('fist'); fc(PA, t, 'laugh', 1, 'joy', {at: headW(TU), tw: {tears: 1}});
+    putM(MB, Bw(6.2, 0.667, 1.15), Math.PI); MB.sit(t); MB.lookAt(headW(TU), 0.6); mface(MB, t, 'smug', 1, 'joy', {at: headW(TU)});
+    crowdAt(t, SPOTS_B.slice(0, 6), headW(TU));
+    cam(Ba(lerp(5.35, 5.25, q), 1.65, lerp(-4.4, -3.9, q)), Ba(5.25, 1.05, 0.9), 46, 0.001, t); return; }
+  // ---------------------------------------------------------------- S21 «sin gafas»: ECU — squinting at nothing
+  if (t < S22) { const q = smooth(S21, S22, t); sunAt(Bw(5, 1, 1), 6); glassesOnTourist(false);
+    put(TU, Bw(5.45, 0, 1.05), Math.PI); TU.sit(1, t); BERM_ON.forEach(b => b.visible = false); TU.root.position.y = BY + 0.667 + 0.1 - TU.dims.hipY + 0.97 * TU.dims.seat; TU.root.updateMatrixWorld(true);
+    TU.armR.reach(headW(TU).add(v3(0.25, -0.05, -0.32))); TU.handR.pose('point'); TU.armL.fk(-0.4, -0.2, 1.0); fc(TU, t, 'suspicious', 1, 'sad', {look: [0.3 * Math.sin(t * 3), 0], tw: {lidU: 0.45, lidL: 0.35, slant: -0.2, mCurve: -0.5, blush: 0.9}}); TU.head.rotation.z = 0.1;
+    const hw = headW(TU); cam([hw.x + 0.25, hw.y - 0.1, hw.z - lerp(2.55, 2.3, q)], [hw.x, hw.y - 0.3, hw.z], 40, 0.001, t); return; }
+  // ---------------------------------------------------------------- S22 «sin pantalones…»: full shot — boxers, knees together; the chubby thief runs past waving the bermudas
+  if (t < S23) { const q = smooth(S22, S23, t); sunAt(Bw(4, 1, 0), 9); glassesOnTourist(false);
+    tourist(t, Bw(4.6, 0, -0.2), Math.PI - 0.15, {pantsOff}).stand(t); TU.root.updateMatrixWorld(true); TU.armL.reach(local(TU, 0.05, TU.dims.hipY - 0.05, 0.42)); TU.armR.reach(local(TU, -0.05, TU.dims.hipY - 0.02, 0.44)); TU.handL.pose('open'); TU.handR.pose('open');
+    TU.legL.fk(-0.05, 0.12, 0.25); TU.legR.fk(-0.05, -0.12, 0.25); TU.spine.rotation.x += 0.1; fc(TU, t, 'embarrassed', 1, 'sad', {look: [0.6, -0.2], tw: {blush: 1, sweat: 1}}); TU.lookAt(MB.root.position.clone().add(v3(0, 0.6, 0)), 0.6);
+    const mx = lerp(2.7, 6.3, q); putM(MB, Bw(mx, 1.08, 2.45), Math.PI / 2); MB.run(t, 3.0); MB.arms[1].fk(-3.0, 0.3, 0.2); MB.hands[1].pose('grip'); MB.root.updateMatrixWorld(true);
+    BERMP.visible = true; BERMP.position.copy(MB.arms[1].end.getWorldPosition(v3())).add(v3(0, 0.05, 0)); BERMP.rotation.set(0.3, t * 9, 0.4 * Math.sin(t * 12)); BERMP.scale.setScalar(1); BERMP.legs.forEach((l, i) => l.rotation.set(0.6 * Math.sin(t * 20 + i), 0, (i ? 1 : -1) * 0.3));
+    MB.lookAt(camera.position, 0.6); mface(MB, t, 'laugh', 1, 'joy', {at: camera.position});
+    crowdAt(t, SPOTS_B.slice(0, 6), headW(TU));
+    cam(Ba(lerp(4.25, 4.1, q), 1.35, -5.0), Ba(4.4, 0.6, 0.0), 46, 0.002, t); return; }
+  // ---------------------------------------------------------------- S23 «y sin cuatro mil libras»: the wallet, wide open: empty. A moth flies out
+  if (t < S24) { const q = smooth(S23, S24, t); sunAt(Bw(4, 1, 0), 7); glassesOnTourist(false);
+    tourist(t, Bw(4.5, 0, 0.0), Math.PI - 0.1, {pantsOff}).stand(t); TU.root.updateMatrixWorld(true); const wp = local(TU, 0, TU.dims.neckY - 0.12, 0.5);
+    TU.armL.reach(wp.clone().add(v3(0.12, 0, 0))); TU.armR.reach(wp.clone().add(v3(-0.12, 0, 0))); TU.handL.pose('grip'); TU.handR.pose('grip');
+    const op = smooth(S23 + 0.1, S23 + 0.35, t); WAL.visible = true; WAL.position.copy(wp); WAL.rotation.set(-0.25, TU.root.rotation.y, 0); WAL.scale.setScalar(1.4); WAL.a.rotation.y = 0.9 * op; WAL.b.rotation.y = -0.9 * op;
+    const mk = clamp((t - S23 - 0.4) / 1.0); MOTH.visible = mk > 0; MOTH.position.copy(wp).add(v3(0.3 * Math.sin(mk * 9) * mk, 0.05 + 0.9 * mk, -0.5 * mk)); MOTH.w.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * 0.8 * Math.sin(t * 40)); MOTH.rotation.y = t * 3;
+    TU.lookAt(mk > 0.2 ? MOTH.position : wp, 0.7); fc(TU, t, mk > 0.3 ? 'cry' : 'sad', 1, 'surprise', {at: mk > 0 ? MOTH.position : wp, tw: {blush: 0.9}});
+    cam(Ba(4.3, 1.5, lerp(-3.0, -2.75, q)), Ba(4.5, 1.25, 0.0), 42, 0.001, t); return; }
+  // ---------------------------------------------------------------- S24 CTA: the gang's selfie — glasses + bermudas + the stolen phone (we are the phone)
+  { const q = smooth(S24, RE, t); sunAt(Bw(0.5, 1, 0), 9); glassesOnTourist(false); SB.rail.visible = false; const mp = Bw(0.55, 1.08, 2.36); putM(MG, mp, 0.05); MG.sit(t); glassesOnMonkey(MG); MG.root.updateMatrixWorld(true); const e = MG.eye();
+    const cp = e.clone().add(v3(0.05, 0.55, 2.2)); MG.arms[1].reach(e.clone().lerp(cp, 0.5).add(v3(0.12, -0.02, 0))); MG.hands[1].pose('grip'); MG.arms[0].reach(e.clone().add(v3(-0.32, 0.12, 0.12))); MG.hands[0].pose('peace');
+    MG.lookAt(cp, 0.5); mface(MG, t, 'joy', 1, 'neutral', {at: cp, tw: {mOpen: 0.6, blush: 0.6}}); MG.root.updateMatrixWorld(true);
+    BERMP.visible = true; BERMP.position.copy(MG.body.localToWorld(v3(0, 0.08, 0.04))); BERMP.rotation.set(0, MG.root.rotation.y, 0); BERMP.scale.setScalar(0.62); BERMP.legs.forEach(l => l.rotation.set(-1.3, 0, 0));
+    putM(MP, Bw(-0.05, 1.08, 2.42), -0.25); MP.sit(t); MP.arms[0].fk(-2.6, -0.4, 0.3); MP.hands[0].pose('peace'); MP.lookAt(cp, 0.6); mface(MP, t, 'joy', 1, 'neutral', {at: cp, tw: {lidL: 0.25}});
+    putM(MB, Bw(1.15, 1.08, 2.45), 0.3); MB.sit(t); MB.arms[1].fk(-2.6, 0.4, 0.3); MB.hands[1].pose('thumbsUp'); MB.lookAt(cp, 0.6); mface(MB, t, 'smug', 1, 'joy', {at: cp});
+    tourist(t, Bw(0.3, 0, -2.4), 0, {pantsOff: true}).stand(t); TU.lookAt(e, 0.3); fc(TU, t, 'cry', 1, 'sad', {at: e, tw: {blush: 0.9, tears: 1}}); TU.armL.reach(local(TU, 0.05, TU.dims.hipY - 0.05, 0.42)); TU.armR.reach(local(TU, -0.05, TU.dims.hipY - 0.02, 0.44)); TU.handL.pose('open'); TU.handR.pose('open');
+    put(PA, Bw(-0.9, 0, -2.0), 0.3).stand(t); filmPose(PA, t, headW(TU)); laughBody(PA, t, 1.2); fc(PA, t, 'laugh', 1, 'joy', {at: headW(TU), tw: {tears: 1}});
+    gullsAt(Bw(0, 3, -6), t, 6, 2);
+    cam(cp.toArray(), [e.x - 0.03, e.y + 0.18 + 0.02 * q, e.z - 1.2], 52, 0.001, t); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+function burstLines(t, k, cx, cy, col = '255,255,255', n = 28) { if (k <= 0) return; fx.save(); fx.lineCap = 'round'; for (let i = 0; i < n; i++) { const a = rnd(i) * Math.PI * 2, ph = (t * 2.2 + rnd(i + 7)) % 1, r0 = 160 + ph * 600, r1 = r0 + 80 + ph * 200;
+    fx.strokeStyle = `rgba(${col},${0.55 * k * Math.sin(ph * Math.PI)})`; fx.lineWidth = 5 + ph * 8; fx.beginPath(); fx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); fx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); fx.stroke(); } fx.restore(); }
+function selfieFrame(t, t0, t1) { if (t < t0 || t > t1) return; const a = clamp((t - t0) / 0.15) * clamp((t1 - t) / 0.1); fx.save(); fx.globalAlpha = a; fx.strokeStyle = 'rgba(255,255,255,.9)'; fx.lineWidth = 10; fx.beginPath(); fx.roundRect(40, 120, W - 80, H - 380, 60); fx.stroke();
+  fx.fillStyle = 'rgba(255,255,255,.95)'; fx.beginPath(); fx.arc(W / 2, H - 330, 58, 0, 7); fx.fill(); fx.strokeStyle = 'rgba(23,26,69,.5)'; fx.lineWidth = 6; fx.beginPath(); fx.arc(W / 2, H - 330, 46, 0, 7); fx.stroke(); fx.restore(); }
+function overlays(t) {
+  if (t < H0B) { ono(t, SNATCH - 0.02, H0B, 330, 820, '¡ZAS!', {size: 150, rot: -0.14, col: '#ffd21a'}); burstLines(t, t >= SNATCH && t < SNATCH + 0.3 ? 1 : 0, 560, 880); }
+  if (t >= H0B && t < S1) ono(t, H0B + 0.15, S1, 760, 1320, '¿¿??', {size: 120, rot: 0.1, col: '#ffffff'});
+  darkPill(fx, t, S1 + 0.1, S2 - 0.04, 'GIBRALTAR', {x: 60, y: 1470, dot: '#ff5d7a', size: 46});
+  if (t >= S2 && t < S3) ono(t, S2 + 0.44, S3, 760, 1250, 'jiji', {size: 84, rot: 0.12, col: '#ffffff'});
+  darkStamp(fx, t, ws(15) + 0.02, S5 - 0.03, 'ESPERAR', 'good', {y: 1380, size: 84});
+  darkStamp(fx, t, ws(17) + 0.02, S6 - 0.03, 'PERSEGUIRLO', 'bad', {y: 1420, size: 84});
+  dataCard(fx, t, ws(21) + 0.02, S8 - 0.04, 426, {label: 'PEÑÓN', unit: 'M', from: 0, dur: 0.55, y: 1330, size: 128});
+  dataCard(fx, t, ws(25) + 0.02, S9 - 0.04, 300, {label: 'MONOS', from: 0, dur: 0.6, y: 1420, size: 128});
+  if (t >= S11 && t < S12) { ono(t, CLIC, S12, 760, 1380, '¡CLIC!', {size: 110, rot: 0.1, col: '#ffffff'}); flash(t, CLIC, 0.16, 0.85); }
+  if (t >= S13 && t < S14) { ono(t, YANK, S14, 700, 1300, '¡RAAAS!', {size: 120, rot: -0.1, col: '#ff5d7a'}); burstLines(t, t >= YANK && t < YANK + 0.35 ? 1 : 0, 540, 1000); ono(t, YANK + 0.25, S14, 300, 1500, 'JAJAJA', {size: 74, rot: 0.08, col: '#ffd21a'}); }
+  if (t >= S16 && t < S17) { ono(t, GRABB, S17, 250, 1350, '¡ÑAM!', {size: 96, rot: -0.12, col: '#ffd21a'}); }
+  if (t >= S17 && t < S18) { ono(t, S17 + 0.03, S18, 640, 1240, '¡PRIIIT!', {size: 120, rot: -0.1, col: '#ffffff'}); burstLines(t, 1, 420, 880, '255,240,200', 22); }
+  if (t >= S18 && t < S18B) ono(t, S18 + 0.05, S18B, 760, 1430, 'ris ris ris', {size: 62, rot: 0.08, col: '#ffffff'});
+  dataCard(fx, t, ws(52) + 0.02, S19 - 0.04, 4000, {label: 'MULTA', unit: '£', from: 0, dur: 0.6, y: 1400, size: 128, color: '#ff4d5e'});
+  darkStamp(fx, t, ws(71) + 0.08, S24 - 0.05, 'SIN GAFAS', 'good', {y: 1400, size: 70, rot: -0.06});
+  darkStamp(fx, t, ws(73) + 0.08, S24 - 0.05, 'SIN PANTALONES', 'good', {y: 1530, size: 70, rot: -0.04});
+  darkStamp(fx, t, ws(76) + 0.08, S24 - 0.05, 'SIN 4.000 £', 'good', {y: 1660, size: 70, rot: -0.07});
+  if (t >= S24) { selfieFrame(t, S24 + 0.02, RE); flash(t, S24 + 0.55, 0.18, 0.9); ono(t, S24 + 0.55, RE, 820, 1380, '¡CLIC!', {size: 90, rot: 0.1, col: '#ffffff'}); }
+  ctaBanner(fx, t, S24 + 0.1, RE, 'Sígueme para más datos raros');
+  [[S1, 1], [S2, -1], [S5, 1], [S9, -1], [S12, 1], [S14, -1], [S17, 1], [S19, -1], [S22, 1]].forEach(([c, d]) => whip(t, c, 0.13, d));
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= RE ? (t - RE) * 0.4 : t, e), labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.2},
+  {f: 'sfx/bed.mp3', t: 0, v: 0.08, trim: 21.6, fadeOut: [21.0, 0.6]},
+  {f: 'sfx/bed.mp3', t: 21.4, v: 0.08, skip: 2.0, trim: END - 21.4, fadeOut: [END - 21.4 - 0.4, 0.4]},
+  {f: 'sfx/swish.mp3', t: SNATCH - 0.12, v: 0.12, trim: 0.4, fadeOut: [0.25, 0.15]},
+  {f: 'sfx/screech.mp3', t: SNATCH + 0.02, v: 0.1, trim: 0.55, fadeOut: [0.35, 0.2]},
+  {f: 'sfx/gulls.mp3', t: S1 - 0.05, v: 0.12, trim: 1.3, fadeOut: [0.9, 0.4]},
+  {f: 'sfx/giggle.mp3', t: S2 + 0.42, v: 0.16, trim: 0.55, fadeOut: [0.35, 0.2]},
+  {f: 'sfx/gravel.mp3', t: S5, v: 0.2, trim: S6 - S5 + 0.15, fadeOut: [S6 - S5 - 0.1, 0.25]},
+  {f: 'sfx/gulls.mp3', t: S6, v: 0.1, skip: 1.2, trim: 1.0, fadeOut: [0.6, 0.4]},
+  {f: 'sfx/chatter.mp3', t: ws(25) - 0.1, v: 0.14, trim: S9 - ws(25) + 0.4, fadeOut: [S9 - ws(25), 0.4]},
+  {f: 'sfx/cable.mp3', t: S9, v: 0.16, trim: S10 - S9 + 0.2, fadeOut: [S10 - S9 - 0.2, 0.4]},
+  {f: 'sfx/swish.mp3', t: GRABP - 0.08, v: 0.18, trim: 0.4, fadeOut: [0.25, 0.15]},
+  {f: 'sfx/shutter.mp3', t: CLIC - 0.02, v: 0.32, trim: 0.4},
+  {f: 'sfx/giggle.mp3', t: CLIC + 0.08, v: 0.14, skip: 0.4, trim: 0.45, fadeOut: [0.3, 0.15]},
+  {f: 'sfx/rip.mp3', t: YANK - 0.04, v: 0.22, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/laugh.mp3', t: YANK + 0.25, v: 0.2, trim: S14 - YANK + 0.1, fadeOut: [S14 - YANK - 0.3, 0.35]},
+  {f: 'sfx/gulls.mp3', t: S14 - 0.05, v: 0.1, trim: 1.1, fadeOut: [0.7, 0.4]},
+  {f: 'sfx/peel.mp3', t: S15 + 0.05, v: 0.22, trim: 0.5},
+  {f: 'sfx/screech.mp3', t: GRABB - 0.02, v: 0.12, skip: 0.1, trim: 0.4, fadeOut: [0.25, 0.15]},
+  {f: 'sfx/giggle.mp3', t: we(45), v: 0.2, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: 'sfx/whistle.mp3', t: S17 - 0.04, v: 0.2, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: 'sfx/scribble.mp3', t: S18 + 0.02, v: 0.22, trim: S18B - S18 + 0.05, fadeOut: [S18B - S18 - 0.12, 0.15]},
+  {f: 'sfx/stamp.mp3', t: ws(52) + 0.1, v: 0.18, trim: 0.4},
+  {f: 'sfx/chatter.mp3', t: S19 + 0.05, v: 0.12, skip: 0.5, trim: S20 - S19, fadeOut: [S20 - S19 - 0.4, 0.4]},
+  {f: 'sfx/laugh.mp3', t: S20 + 0.2, v: 0.08, skip: 0.6, trim: 1.3, fadeOut: [0.9, 0.4]},
+  {f: 'sfx/stamp.mp3', t: ws(71) + 0.12, v: 0.18, trim: 0.4},
+  {f: 'sfx/stamp.mp3', t: ws(73) + 0.12, v: 0.18, trim: 0.4},
+  {f: 'sfx/gravel.mp3', t: S22 + 0.1, v: 0.1, skip: 0.5, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/stamp.mp3', t: ws(76) + 0.12, v: 0.18, trim: 0.4},
+  {f: 'sfx/shutter.mp3', t: S24 + 0.53, v: 0.3, trim: 0.4},
+  {f: 'sfx/giggle.mp3', t: S24 + 0.75, v: 0.14, trim: 0.6, fadeOut: [0.4, 0.2]},
+  {f: 'sfx/swish.mp3', t: RE - 0.05, v: 0.12, trim: 0.4, fadeOut: [0.25, 0.15]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

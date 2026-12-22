@@ -1,0 +1,110 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] ¡Cierras el microondas… y empieza la fiesta!",
+  "t0": 0,
+  "t1": 2.481,
+  "w0": 0,
+  "w1": 6
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "El plato es la pista: gira solo, seis vueltas por minuto.",
+  "t0": 2.561,
+  "t1": 6.301,
+  "w0": 7,
+  "w1": 17
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Las ondas entran a tope y lo calientan todo. Bueno… todo no.",
+  "t0": 6.381,
+  "t1": 10.707,
+  "w0": 18,
+  "w1": 29
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[whispers] En el centro está la zona VIP.",
+  "t0": 10.787,
+  "t1": 13.238,
+  "w0": 30,
+  "w1": 36
+ },
+ {
+  "i": 4,
+  "v": "brian",
+  "text": "[deep voice] Tú no entras.",
+  "t0": 13.438,
+  "t1": 14.905,
+  "w0": 37,
+  "w1": 39
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "Ahí no pasa el calor. Ni con dos minutos, ni con cuatro.",
+  "t0": 15.105,
+  "t1": 18.533,
+  "w0": 40,
+  "w1": 51
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[shouting] ¡Hasta que alguien cuela un tenedor!",
+  "t0": 18.613,
+  "t1": 20.412,
+  "w0": 52,
+  "w1": 57
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Tres, dos, uno…",
+  "t0": 20.492,
+  "t1": 23.036,
+  "w0": 58,
+  "w1": 60
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "[urgent] ¡Todos quietos, que abre!",
+  "t0": 23.486,
+  "t1": 24.898,
+  "w0": 61,
+  "w1": 64
+ },
+ {
+  "i": 9,
+  "v": "harry",
+  "text": "Quema por fuera, congelado por dentro.",
+  "t0": 25.298,
+  "t1": 27.639,
+  "w0": 65,
+  "w1": 70
+ },
+ {
+  "i": 10,
+  "v": "alice",
+  "text": "Treinta segunditos más.",
+  "t0": 27.839,
+  "t1": 29.406,
+  "w0": 71,
+  "w1": 73
+ },
+ {
+  "i": 11,
+  "v": "harry",
+  "text": "Sígueme… [laughs] y que siga la fiesta.",
+  "t0": 29.606,
+  "t1": 32.511,
+  "w0": 74,
+  "w1": 79
+ }
+]

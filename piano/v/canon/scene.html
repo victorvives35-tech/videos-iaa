@@ -1,0 +1,143 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.7, bg: false});
+scene.background = skyTexture([[0, '#2f6fc4'], [.6, '#9cc6ea'], [1, '#f3d2a8']]); scene.fog = new THREE.Fog(0xe8b890, 160, 1300);
+sun.intensity = 3; sun.color.set(0xffdcb0); hemi.intensity = 0.6; hemi.groundColor.set(0xb05a30);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 30, p.y + 40, p.z + 25); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ======================= CANYON =======================
+const STR = ['#b5502c', '#c8653a', '#d98a52', '#e8b27a', '#a8442a', '#cf7444', '#efc79a', '#9a3a22', '#c45a34'];
+function strata(seed, rep = 1) { const t = canvasTex(256, 512, (g, w, h) => { let y = 0, i = seed; while (y < h) { const bh = 14 + rnd(i) * 50; g.fillStyle = STR[Math.floor(rnd(i + 7) * STR.length)]; g.fillRect(0, y, w, bh + 1); for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(60,20,10,${rnd(i * 3 + k) * 0.18})`; g.fillRect(rnd(i + k * 5) * w, y + rnd(k + i) * bh, 4 + rnd(k) * 40, 2 + rnd(k + 2) * 5); } y += bh; i++; } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, 1); return new THREE.MeshStandardMaterial({map: t, roughness: .95}); }
+const wallM = [0, 1, 2, 3].map(i => strata(i * 13, 3));
+function butte(x, z, w, d, h, y0, mi, tiers = 3) { for (let k = 0; k < tiers; k++) { const s = 1 - k * 0.22, hh = h / tiers; mesh(new THREE.BoxGeometry(w * s, hh, d * s), wallM[(mi + k) % 4], x + (rnd(x + k) - .5) * w * 0.1, y0 + hh * (k + 0.5), z); } }
+const FLOOR = -140;
+mesh(new THREE.BoxGeometry(3000, 2, 3000), M(0xa8583a, {r: 1}), 0, FLOOR - 1, 0, scene, false).receiveShadow = true;
+const river = mesh(new THREE.PlaneGeometry(3000, 14), new THREE.MeshStandardMaterial({color: 0x3f8a7a, roughness: .2, metalness: .1}), 0, FLOOR + 0.2, 110, scene, false); river.rotation.x = -Math.PI / 2;
+// near ledge (kid) + tall cliff behind
+mesh(new THREE.BoxGeometry(400, 140, 14), wallM[0], 0, -70, -4, scene);
+mesh(new THREE.BoxGeometry(400, 200, 80), wallM[1], 0, -40, -51, scene);
+const ledgeTop = mesh(new THREE.BoxGeometry(400, 0.6, 14), M(0xc89064, {r: 1}), 0, -0.3, -4, scene); ledgeTop.receiveShadow = true;
+// far wall + plateau, buttes in the gorge
+for (let i = 0; i < 9; i++) mesh(new THREE.BoxGeometry(160, 180 + rnd(i) * 40, 60), wallM[i % 4], -640 + i * 160, FLOOR + 90, 230 + rnd(i + 2) * 30, scene);
+[[-60, 70, 50, 40, 110], [50, 130, 70, 50, 130], [-150, 160, 60, 60, 150], [140, 60, 40, 30, 90], [230, 150, 80, 50, 140], [-260, 90, 60, 50, 120]].forEach(([x, z, w, d, h], i) => butte(x, z, w, d, h, FLOOR, i, 3));
+// pebbles on ledge, little cactus, sign
+for (let i = 0; i < 18; i++) mesh(new THREE.DodecahedronGeometry(0.1 + rnd(i) * 0.25, 0), M(0xb86a40, {f: true}), (rnd(i + 1) - .5) * 14, 0.08, -9 + rnd(i + 4) * 11, scene);
+{ const s = new THREE.Group(); scene.add(s); s.position.set(-3, 0, -6); mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8), M(0x6a4a2a), 0, 0.8, 0, s); mesh(RB(1.4, 0.6, 0.08, 0.05), M(0x5a3a1e), 0, 1.6, 0, s);
+  const lbl = mesh(new THREE.PlaneGeometry(1.3, 0.5), new THREE.MeshBasicMaterial({map: canvasTex(256, 100, g => { g.fillStyle = '#5a3a1e'; g.fillRect(0, 0, 256, 100); g.fillStyle = '#f3e0b0'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.fillText('GRAND CANYON', 128, 45); g.font = '24px sans-serif'; g.fillText('NO GRITAR', 128, 82); })}), 0, 1.6, 0.05, s, false); }
+// crack lines on the cliff face above the kid
+const cracks = []; for (let i = 0; i < 7; i++) { const c = mesh(new THREE.BoxGeometry(0.6, 6 + rnd(i) * 8, 0.05), M(0x1a0a05), (rnd(i + 3) - .5) * 14, 30 + rnd(i + 5) * 15, -10.97, scene, false); c.rotation.z = (rnd(i + 8) - .5) * 1.4; cracks.push(c); }
+const NR = 30, rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), M(0xb05a34, {f: true}), NR); rocks.castShadow = true; rocks.frustumCulled = false; scene.add(rocks); const ro = new THREE.Object3D();
+const boulder = mesh(new THREE.DodecahedronGeometry(2.3, 1), new THREE.MeshStandardMaterial({color: 0xa85232, roughness: 1, flatShading: true}), 0, 50, -9, scene);
+{ const p = boulder.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const f = 0.85 + rnd(Math.round(p.getX(i) * 10) + Math.round(p.getY(i) * 7) * 13 + Math.round(p.getZ(i) * 3)) * 0.3; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); } boulder.geometry.computeVertexNormals(); }
+// echo letters + rings
+const ecoTex = canvasTex(512, 200, g => { g.font = '900 150px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 18; g.strokeStyle = '#1a1a2e'; g.lineJoin = 'round'; g.strokeText('ECO', 256, 105); g.fillStyle = '#ffffff'; g.fillText('ECO', 256, 105); });
+const ecoMat = new THREE.MeshBasicMaterial({map: ecoTex, transparent: true, depthWrite: false, fog: false});
+const ecos = [0, 1, 2, 3, 4].map(() => { const m = mesh(new THREE.PlaneGeometry(5, 2), ecoMat.clone(), 0, -500, 0, scene, false); return m; });
+const ringM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide, fog: false});
+const rings = [0, 1, 2, 3, 4].map(() => mesh(new THREE.TorusGeometry(1, 0.06, 6, 40), ringM.clone(), 0, -500, 0, scene, false));
+// eagle
+const eagle = new THREE.Group(); scene.add(eagle); mesh(new THREE.CapsuleGeometry(0.3, 0.8, 6, 10), M(0x3a2a1a), 0, 0, 0, eagle).rotation.x = Math.PI / 2; const wingsE = [-1, 1].map(s => { const w = mesh(RB(2, 0.08, 0.8, 0.04), M(0x3a2a1a), s * 1.1, 0, 0, eagle); return w; }); mesh(new THREE.SphereGeometry(0.2, 10, 8), M(0xffffff), 0, 0.1, 0.6, eagle);
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0xe0a030, hairStyle: 'spiky', shirt: 0xff6b3d, pants: 0x4a5a3a, shoes: 0x6a4a2a, eyes: 0x3a6a8a});
+const capG = new THREE.Group(); kid.head.add(capG); mesh(new THREE.SphereGeometry(0.44, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x2a6a3a, {r: .7}), 0, 0.2, 0, capG, false); mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), M(0x2a6a3a), 0, 0.24, 0.38, capG, false).scale.set(1, 1, 0.8);
+const death = makeDeath(scene, {fx, camera});
+const dust = makeDust(scene, 50, 0xd09060), dust2 = makeDust(scene, 30, 0xc07850);
+await texReady();
+
+// ======================= TIMING =======================
+const SHOUT = ws(7) - 0.05, BACK = ws(19), CRK = ws(25), FALL = ws(29), IMPACT = ws(35) + 0.1;
+const T = {B: ws(11) - 0.08, C: ws(18) - 0.08, D: ws(25) - 0.08, E: ws(28) - 0.08, F: IMPACT - 0.02, END: we(46) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['el', 4], ['Gran', 5, 5, O], ['Cañón', 6, 6, O]],
+  [['gritas', 7, 7, P], ['eco', 8, 8, Y], ['demasiado', 9], ['fuerte,', 10, 10, P]],
+  [['lo', 11], ['más', 12], ['probable', 13, 13, P], ['es', 14], ['que', 15], ['te', 16], ['mueras,', 17, 17, P]],
+  [['porque', 18], ['el', 19], ['eco', 20, 20, Y], ['vuelve', 21, 21, C], ['tan', 22], ['fuerte', 23, 23, P]],
+  [['que', 24], ['provoca', 25], ['un', 26], ['desprendimiento,', 27, 27, O]],
+  [['y', 28], ['una', 29], ['roca', 30, 30, O], ['de', 31], ['doce', 32, 32, Y], ['toneladas', 33, 33, Y]],
+  [['te', 34], ['aplasta', 35, 35, P], ['como', 36], ['una', 37], ['tortita.', 38, 38, Y]],
+  [['¡Envíaselo', 39, 39, Y], ['a', 40], ['quien', 41], ['siempre', 42], ['grita', 43, 43, P], ['en', 44], ['todas', 45], ['partes!', 46]],
+], ws);
+const L = makeLabeler(camera);
+const KID = v3(0, 0, 0.5), MOUTH = v3(0, 1.75, 1.0), FAR = v3(0, 10, 225), CLIFF = v3(0, 20, -11);
+const BTOP = v3(0, 52, -9);
+function boulderAt(t) { const q = t - FALL, D = IMPACT - FALL; if (q < 0) return {p: BTOP.clone(), r: 0}; if (t < IMPACT) { const u = q / D; return {p: v3(lerp(BTOP.x, KID.x, u), lerp(BTOP.y, 2.1, u * u), lerp(BTOP.z, KID.z, u)), r: q * 4}; }
+  const b = t - IMPACT; return {p: v3(-b * 3.2, 2.1 + Math.max(0, Math.sin(Math.min(b, 0.6) / 0.6 * Math.PI)) * 1.4 - (b > 1.2 ? (b - 1.2) * (b - 1.2) * 30 : 0), KID.z + b * 4.5 * (b > 0.8 ? 1.6 : 1)), r: 4 + b * 5}; }
+function ecoFly(t, t0, from, to, dur, s0, s1, n, out) { for (let i = 0; i < 5; i++) { const q = (t - t0 - i * 0.28) / dur; const e = ecos[i], r = rings[i];
+  if (q < 0 || q > 1 || i >= n) { if (out) { e.position.y = -500; r.position.y = -500; } continue; }
+  const p = from.clone().lerp(to, q); p.y += Math.sin(q * Math.PI) * 6; e.position.copy(p); e.lookAt(camera.position); const s = lerp(s0, s1, q) * (0.8 + i * 0.12); e.scale.setScalar(s); e.material.opacity = Math.min(1, q * 6, (1 - q) * 6);
+  r.position.copy(p); r.lookAt(to); r.scale.setScalar(s * 1.6); r.material.opacity = 0.5 * e.material.opacity; } }
+
+function draw(t) {
+  fov(46); kid.reset(t); kid.root.visible = true; kid.root.position.copy(KID); kid.root.rotation.set(0, 0, 0); kid.root.scale.set(1, 1, 1); dust.hide(); dust2.hide();
+  ecos.forEach(e => e.position.y = -500); rings.forEach(r => r.position.y = -500); rocks.visible = false; cracks.forEach((c, i) => { c.visible = t > CRK + i * 0.12; });
+  const b = boulderAt(t); boulder.position.copy(b.p); boulder.rotation.set(b.r, b.r * 0.6, 0);
+  eagle.position.set(Math.sin(t * 0.3) * 60 + 20, 25 + Math.sin(t) * 3, 90 + Math.cos(t * 0.3) * 40); eagle.rotation.y = t * 0.3 + Math.PI / 2; wingsE.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(t * 5) * 0.3);
+  // falling debris
+  if (t > CRK && t < T.F + 1) { rocks.visible = true; for (let i = 0; i < NR; i++) { const q = ((t - CRK) * 0.6 + rnd(i)) % 1; ro.position.set((rnd(i + 1) - .5) * 16, 46 - q * 50, -10 + q * 4 + rnd(i + 2) * 2); ro.rotation.set(q * 9 + i, q * 5, 0); ro.scale.setScalar(0.2 + rnd(i + 5) * 0.6); ro.updateMatrix(); rocks.setMatrixAt(i, ro.matrix); } rocks.instanceMatrix.needsUpdate = true; }
+  const shoutPose = () => { kid.armL.rotation.set(-2.0, 0, -0.5); kid.armR.rotation.set(-2.0, 0, 0.5); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(1.3, 1.6, 1); kid.body.rotation.x = -0.15; kid.head.rotation.x = -0.2; };
+
+  if (t < T.B) { // ---- the canyon, then the shout ----
+    if (t < SHOUT) { const k = smooth(0, SHOUT, t); fov(50); const k2 = k * k * (3 - 2 * k); setCam(camera, [lerp(220, 4, k2), lerp(25, 3.2, k2), lerp(110, 7, k2)], [lerp(0, 0, k2), lerp(-50, 1.4, k2), lerp(100, 0.5, k2)]); camera.userData.focus = lerp(150, 7, k); sunAt(KID, lerp(60, 10, k)); kid.smile.scale.set(1.4, 1.4, 1); kid.armR.rotation.set(-0.3, 0, -0.3);
+      L.label('GRAN CAÑÓN · ARIZONA', 540, 560, t, 0.3, SHOUT, true); }
+    else { shoutPose(); const k = (t - SHOUT) / (T.B - SHOUT); fov(46); setCam(camera, [lerp(1.8, 1.5, k), 1.6, lerp(4.4, 3.6, k)], [0, 1.6, 0.4], 0.012, t); camera.userData.focus = 4; sunAt(KID, 8);
+      shout(fx, t, SHOUT + 0.1, T.B, 540, 700, '¡ECOOOOO!', {size: 96});
+      if (t > ws(8)) ecoFly(t, ws(8), MOUTH, FAR, 3.5, 0.2, 2, 2, false); }
+  } else if (t < T.C) { // ---- waiting: the echo travels to the far wall ----
+    const k = (t - T.B) / (T.C - T.B); kid.armR.rotation.set(-0.6, 0, -2.4); kid.head.rotation.z = -0.2; kid.smile.scale.set(1.5, 1.5, 1);
+    fov(50); setCam(camera, [lerp(0.7, 0.9, k), lerp(2.5, 2.8, k), lerp(-3, -3.6, k)], [0, 0.4, 20]); camera.userData.focus = 90; sunAt(KID, 30);
+    ecoFly(t, ws(8), MOUTH, FAR, 3.5, 0.6, 9, 5, false);
+    L.label('ESPERANDO EL ECO...', 540, 1450, t, ws(11), T.C - 0.05, true);
+  } else if (t < T.D) { // ---- the echo comes back HUGE ----
+    kid.scared(); kid.armL.rotation.set(-2.6, 0, -0.4); kid.armR.rotation.set(-2.6, 0, 0.4); kid.body.rotation.x = -0.25;
+    const k = (t - T.C) / (T.D - T.C); fov(54); setCam(camera, [lerp(1.4, 1.1, k), lerp(1.3, 1.1, k), lerp(-3.2, -2.8, k)], [-0.3, 5, 30], 0.02 + smooth(BACK, T.D, t) * 0.08, t); camera.userData.focus = 30; sunAt(KID, 40);
+    ecoFly(t, BACK - 0.2, v3(0, 10, 110), CLIFF, 2.0, 1.2, 4, 5, false);
+    dust.update(clamp((t - BACK - 1) / 1.5), 0, 4, -9, {spread: 10, size: 3, rise: 3});
+    L.label('¡ECO × 1000!', 540, 1450, t, ws(21), T.D - 0.05, true);
+  } else if (t < T.E) { // ---- the cliff cracks ----
+    kid.scared(); kid.head.rotation.x = -0.7; const k = (t - T.D) / (T.E - T.D);
+    fov(55); setCam(camera, [lerp(3.5, 3, k), 1.0, 6], [0, lerp(18, 26, k), -9], 0.05, t); camera.userData.focus = 30; sunAt(v3(0, 20, -8), 40);
+    dust.update(clamp((t - CRK) / 1.6), 0, 40, -10, {spread: 12, size: 4, rise: -4});
+    L.label('DESPRENDIMIENTO', 540, 1450, t, ws(27) - 0.05, T.E, true);
+  } else if (t < T.F) { // ---- 12 tonnes falling ----
+    kid.scared(); kid.head.rotation.x = -0.8; kid.armL.rotation.set(-2.8, 0, -0.3); kid.armR.rotation.set(-2.8, 0, 0.3); kid.legL.rotation.x = Math.sin(t * 30) * 0.15; kid.legR.rotation.x = -Math.sin(t * 30) * 0.15;
+    const k = (t - T.E) / (T.F - T.E); const look = KID.clone().lerp(boulder.position, lerp(0.7, 0.4, k)); fov(52); setCam(camera, [lerp(9, 7, k), lerp(4, 3, k), lerp(9, 8, k)], [look.x, look.y, look.z], 0.04, t); camera.userData.focus = 10; sunAt(KID, 14);
+    bigCounter(fx, t, ws(32) - 0.05, T.F, 12, 'TONELADAS', {y: 1400, dur: 0.6});
+  } else { // ---- squashed like a pancake ----
+    const q = t - IMPACT; kid.root.scale.set(1.7, 0.07, 1.7); kid.root.position.set(KID.x, 0.03, KID.z); kid.scared();
+    const k = clamp(q / (T.END - IMPACT)); fov(46); setCam(camera, [lerp(5, 7, k), lerp(4.5, 6.5, k), lerp(5.5, 8, k)], [0, 0.4 + k * 1.5, 0.5], q < 0.6 ? 0.25 * (1 - q / 0.6) : 0, t); camera.userData.focus = 8; sunAt(KID, 12);
+    dust2.update(clamp(q / 1.4), 0, 0.3, 0.5, {spread: 3, size: 2.2, rise: 1.2});
+    L.label('TORTITA', 540, 1450, t, ws(38) - 0.05, T.END, true);
+  }
+  if (t >= T.F) death.update(t, IMPACT, v3(KID.x, 0.1, KID.z), {word: '¡CHOF!', soulStart: IMPACT + 0.9, soulPos: v3(KID.x, 0.1, KID.z), ringSize: 3});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(39), T.END, 'ENVÍASELO A QUIEN SIEMPRE GRITA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/canyon.mp3', t: 0, v: 0.3}, {f: 'sfx/shout.mp3', t: SHOUT + 0.3, v: 0.25}, {f: 'sfx/echo.mp3', t: BACK - 0.3, v: 0.4},
+  {f: 'sfx/rumble.mp3', t: CRK, v: 0.5}, {f: 'sfx/boom.mp3', t: IMPACT - 0.05, v: 0.7}, {f: 'sfx/canyon.mp3', t: IMPACT + 1.5, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>

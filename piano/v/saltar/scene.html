@@ -1,0 +1,372 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #138 SALTAR — «Saltar» (format I, obviedad: an obvious fact told as a big discovery). A sunny schoolyard at P.E. time.
+// A sporty kid winds up (squash, arms back) and jumps: the ALTURA gauge climbs 0,00 → 0,45 m. Cartoon hold at the top: he looks at us,
+// blinks twice, then looks down at the ground (SUELO), pedals in the air and drops like a stone: ¡PLOF!, dust, GRAVEDAD ✓.
+// CU of amazed discovery with yellow rays + ding + CTA. Loop: hook replay (the wind-up crouch).
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {ctaBanner} from '/lib/promo.js';
+import {darkStamp} from '/lib/card.js';
+import {tree, bench, cloud, building, bush, fence, clock} from '/lib/kit.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#2f8fe6'], [0.4, '#5cb6f2'], [0.75, '#98d6fa'], [1, '#d2f0ff']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xbfe6fb, 30, 120); camera.far = 400; camera.updateProjectionMatrix();
+sun.color.set(0xfff1d6); hemi.color.set(0xeef6ff); hemi.groundColor.set(0xc9a98a);
+const SUN0 = 2.6, HEMI0 = 1.18;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8, dir = [-6, 16, 10]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 120}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const texM = (t, rx, ry, o = {}) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1, ...o}); };
+const _V = new THREE.Vector3(), _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3();
+function flat(w, d, mat, x, y, z, parent = scene) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, parent, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const pulse = (q, up = 0.08, k = 6.5) => q < 0 ? 0 : q < up ? Math.sin(q / up * Math.PI / 2) : Math.exp(-(q - up) * k);
+
+// ============================================================ TIMING (all from words) ============================================================
+// 0 ¿Sabías 1 que 2 cuando 3 saltas, 4 después 5 vuelves 6 a 7 bajar? | 8 Sígueme 9 para 10 más 11 datos 12 raros.
+const T_UP = ws(3) + 0.02;          // take-off on "saltas"
+const T_PEAK = T_UP + 0.36;         // top of the jump (0,45 m)
+const S2 = T_UP + 0.2;              // low angle at the top: sky, sun, the gauge pinned at 0,45 (MÁX)
+const T_LOOK = ws(4) - 0.04;        // "después": the cartoon hold; he notices he is up there, looks at us, blinks twice
+const S3 = ws(5) - 0.06;            // "vuelves a bajar": medium frontal; he looks down at the ground (SUELO), pedals
+const T_DROP = we(7) - 0.34;        // ...drops like a stone
+const T_LAND = we(7) + 0.02;        // ¡PLOF! right after the voice
+const S4 = T_LAND - 0.05;           // feet close-up: dust, PLOF, GRAVEDAD ✓
+const S5 = T_LAND + 0.36;           // "Sígueme...": CU of amazed discovery, rays, ding, CTA
+const END = we(12) + 0.5;
+const RE = END - 0.4;               // loop: replays the hook (the wind-up crouch)
+const CTA0 = ws(8) - 0.02;
+const HJ = 0.62;                    // jump height in scene units (= 0,45 m on the gauge)
+
+// ============================================================ THE SCHOOLYARD ============================================================
+// patio: big warm tiles
+const tileT = pat.tiles('#f6cfa4', '#e8b688', {n: 2, line: 0.03});
+flat(90, 90, texM(tileT, 90 / 2.4, 90 / 2.4), 0, 0, -20);
+// the court (mint with a coral band and white lines), 11 x 14 m, 100 px per metre; canvas top = far (z = -10.5)
+const CZ = -3.5, CW = 11, CD = 14;
+const courtT = canvasTex(1100, 1400, (g, w, h) => {
+  g.fillStyle = '#ff8270'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#5fd0b6'; g.fillRect(60, 60, w - 120, h - 120);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.strokeRect(95, 95, w - 190, h - 190);
+  g.beginPath(); g.moveTo(95, 700); g.lineTo(w - 95, 700); g.stroke();
+  g.beginPath(); g.arc(550, 700, 170, 0, 7); g.stroke();
+  g.beginPath(); g.arc(550, 95, 300, 0, Math.PI); g.stroke(); g.strokeRect(390, 95, 320, 380);
+  // little painted lane dashes around the coral band
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 6; g.setLineDash([26, 22]); g.strokeRect(30, 30, w - 60, h - 60); g.setLineDash([]);
+  // hopscotch (rayuela) on the right of the boy: x 1.7..2.8 m, going away from the camera
+  const hx = 550 + 225, hz = 1050, s = 52, cols = ['#ffd21a', '#ff8fb8', '#b9a2ff', '#8fd3ff'];
+  const cells = [[0, 0, '1'], [0, -1, '2'], [-0.5, -2, '3'], [0.5, -2, '4'], [0, -3, '5'], [-0.5, -4, '6'], [0.5, -4, '7'], [0, -5, '8']];
+  cells.forEach(([cx, cz, n], i) => { const x = hx + cx * s * 2 - s, y = hz + cz * s * 2 - s; g.fillStyle = cols[i % 4]; g.fillRect(x, y, s * 2, s * 2); g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeRect(x, y, s * 2, s * 2);
+    g.fillStyle = '#ffffff'; g.font = '800 62px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + s, y + s + 4); });
+  g.fillStyle = '#ffd21a'; g.beginPath(); g.arc(hx, hz - 6 * s * 2 + s, s * 1.2, Math.PI, 0); g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
+});
+const court = flat(CW, CD, new THREE.MeshStandardMaterial({map: courtT, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1}), 0, 0.008, CZ);
+// P.E. spot markers (he stands on the yellow one)
+const SPOTS = [[0, 0, '#ffd21a', 0.36], [-1.5, -1.8, '#ff6f9a', 0.3], [1.1, -3.4, '#3b8fe6', 0.3], [-2.2, 0.6, '#b98aff', 0.3], [-0.4, -5.2, '#ff8a3d', 0.3]];
+SPOTS.forEach(([x, z, c, r]) => { const m = cyl(r, r, 0.016, M(c), x, 0.016, z, scene, false, 28); m.receiveShadow = true; });
+// grass beds with trees and bushes on both sides
+const grassT = pat.stripes('#6fcf7f', '#7fdb8c', {n: 8});
+[[-8.6, -4, 4, 16], [8.6, -4, 4, 16]].forEach(([x, z, w, d]) => { flat(w, d, texM(grassT, w / 1.6, d / 1.6, {polygonOffset: true, polygonOffsetFactor: -1}), x, 0.01, z); box(w + 0.2, 0.16, 0.2, M('#fff4e6'), x, 0.08, z + d / 2, scene, false); });
+[[-7.6, -7.0, 5.2], [7.8, -9.0, 5.6], [-9.0, -1.2, 4.6], [8.9, -2.6, 4.8], [-8.2, -10.5, 4.9]].forEach(([x, z, h]) => { const tr = tree({h, leaf: '#2f9e5b', leaf2: '#4fc27a'}); tr.position.set(x, 0, z); scene.add(tr); });
+[[-6.6, -3.4, 0.55], [6.7, -5.0, 0.6], [-7.0, 1.6, 0.5], [7.2, 0.6, 0.55]].forEach(([x, z, r]) => { const b = bush({r, color: '#3fa757', color2: '#5cc66d'}); b.position.set(x, 0, z); scene.add(b); });
+// side fences
+[[-6.9, -4, Math.PI / 2], [6.9, -4, -Math.PI / 2]].forEach(([x, z, ry]) => { const f = fence({w: 14, h: 0.95, color: '#fff4e6'}); f.position.set(x, 0, z); f.rotation.y = ry; scene.add(f); });
+// ---------- the school: butter yellow, sign, big clock; neighbours in pink and lilac
+const school = building({w: 24, h: 9.5, d: 4, color: '#ffd77a', trim: '#fff6ea', glass: '#9fd8ff', door: '#2f6fd6', seed: 9}); school.position.set(0, 0, -14); scene.add(school);
+{ const sg = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#263a7a'; crr(g, 0, 0, w, h, 22); g.fill(); g.fillStyle = '#ffd21a'; g.font = '800 80px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('COLEGIO', w / 2, h / 2 + 4); });
+  mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshStandardMaterial({map: sg, roughness: 1}), 0, 2.85, -13.92, scene, false);
+  const ck = clock({r: 0.62, rim: '#ff5d7a'}); ck.position.set(0, 8.0, -13.95); scene.add(ck); }
+[[-17.5, -15.5, 8, 7.5, '#ff9fb5'], [17.5, -15.5, 8, 8.5, '#b9a2ff']].forEach(([x, z, w, h, c], i) => { const b = building({w, h, d: 4, color: c, trim: '#fff6ea', glass: '#9fd8ff', seed: 21 + i * 4}); b.position.set(x, 0, z); scene.add(b); });
+// basketball hoop on the right
+{ const hp = grp(); hp.position.set(4.6, 0, -7.4); const nv = M('#2b3a8a');
+  cyl(0.08, 0.1, 3.3, nv, 0, 1.65, 0, hp); box(0.12, 0.12, 0.7, nv, 0, 3.2, 0.32, hp);
+  const bbT = canvasTex(256, 172, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ff6a3d'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.strokeRect(w * 0.33, h * 0.45, w * 0.34, h * 0.42); });
+  mesh(RB(1.5, 1.0, 0.07, 0.03), M('#ffffff'), 0, 3.35, 0.7, hp); mesh(new THREE.PlaneGeometry(1.42, 0.94), new THREE.MeshStandardMaterial({map: bbT, roughness: 1}), 0, 3.35, 0.737, hp, false);
+  const rim = mesh(new THREE.TorusGeometry(0.25, 0.022, 8, 28), M('#ff6a3d'), 0, 3.0, 1.0, hp); rim.rotation.x = Math.PI / 2;
+  const netT = canvasTex(128, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffffff'; g.lineWidth = 3; for (let i = -4; i < 12; i++) { g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 32, h); g.stroke(); g.beginPath(); g.moveTo(i * 16 + 32, 0); g.lineTo(i * 16, h); g.stroke(); } });
+  mesh(new THREE.CylinderGeometry(0.25, 0.17, 0.42, 16, 1, true), new THREE.MeshStandardMaterial({map: netT, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false}), 0, 2.78, 1.0, hp, false); }
+// bunting across the yard
+{ const pts = []; for (let i = 0; i <= 24; i++) { const x = -7 + 14 * i / 24; pts.push(v3(x, 4.45 - 0.85 * (1 - Math.pow(x / 7, 2)), -9.2)); }
+  const curve = new THREE.CatmullRomCurve3(pts); mesh(new THREE.TubeGeometry(curve, 48, 0.015, 5, false), M('#fff4e6'), 0, 0, 0, scene, false);
+  [-7, 7].forEach(x => cyl(0.06, 0.07, 4.6, M('#2b3a8a'), x, 2.3, -9.2));
+  const triG = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.2, 0), new THREE.Vector2(0.2, 0), new THREE.Vector2(0, -0.46)]));
+  const FL = ['#ff5d7a', '#ffd21a', '#4fd3b0', '#b98aff', '#5cb6f2', '#ff8a3d'];
+  for (let i = 0; i < 26; i++) { const u = (i + 0.5) / 26, p = curve.getPointAt(u); const tri = new THREE.Mesh(triG, new THREE.MeshStandardMaterial({color: FL[i % 6], roughness: 1, side: THREE.DoubleSide})); tri.position.copy(p); tri.rotation.z = (rnd(i) - 0.5) * 0.12; scene.add(tri); } }
+// bench with a backpack and a water bottle
+{ const bn = bench({w: 1.7, color: '#3b8fe6'}); bn.position.set(-4.3, 0, -5.6); bn.rotation.y = 0.35; bn.scale.setScalar(1.35); scene.add(bn);
+  const bp = grp(bn); bp.position.set(-0.35, 0.49, -0.02); bp.rotation.y = 0.2; mesh(RB(0.4, 0.46, 0.22, 0.09), M('#2fb3a8'), 0, 0.23, 0, bp); mesh(RB(0.28, 0.2, 0.06, 0.04), M('#ffd21a'), 0, 0.15, 0.12, bp, false);
+  const hd = mesh(new THREE.TorusGeometry(0.06, 0.015, 6, 14, Math.PI), M('#1f6f8a'), 0, 0.46, 0, bp, false);
+  const bt = grp(bn); bt.position.set(0.45, 0.49, 0.02); cyl(0.045, 0.045, 0.22, M('#ff5d7a'), 0, 0.11, 0, bt); cyl(0.03, 0.03, 0.05, M('#ffffff'), 0, 0.245, 0, bt, false); }
+// orange P.E. cones in a slalom, hula hoops, a basketball
+const coneM = M('#ff8a3d'), whiteM = M('#ffffff');
+[[-2.7, -2.3], [-3.0, -3.9], [-2.7, -5.5], [-3.0, -7.1]].forEach(([x, z]) => { const c = grp(); c.position.set(x, 0, z); box(0.36, 0.03, 0.36, coneM, 0, 0.015, 0, c); cyl(0.02, 0.15, 0.42, coneM, 0, 0.24, 0, c, true, 20); cyl(0.065, 0.1, 0.07, whiteM, 0, 0.26, 0, c, false, 20); });
+[[2.0, -1.6, '#ff5d7a'], [3.0, -0.9, '#ffd21a'], [-1.4, -3.4, '#4fd3b0']].forEach(([x, z, c]) => { const h = mesh(new THREE.TorusGeometry(0.46, 0.028, 8, 44), M(c), x, 0.03, z); h.rotation.x = Math.PI / 2; });
+{ const ballT = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#ff7a2e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4a2410'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); [0.25, 0.75].forEach(f => { g.beginPath(); g.moveTo(w * f, 0); g.lineTo(w * f, h); g.stroke(); }); g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.12, h * 0.5, 0, 0, 7); g.stroke(); });
+  const ball = mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshStandardMaterial({map: ballT, roughness: 1}), -1.7, 0.13, -1.3); ball.rotation.set(0.4, 0.7, 0.2); }
+// sky: a cartoon sun + big round clouds
+{ const sg = grp(); sg.position.set(-9, 27, -52); sph(3.2, new THREE.MeshBasicMaterial({color: '#fff3a6', fog: false}), 0, 0, 0, sg, false, 24);
+  mesh(new THREE.CircleGeometry(5.2, 40), new THREE.MeshBasicMaterial({color: '#fff6c8', transparent: true, opacity: 0.35, fog: false, depthWrite: false}), 0, 0, -0.5, sg, false); }
+[[-26, 20, -70, 5], [16, 26, -80, 6.5], [38, 17, -64, 4.5], [-4, 34, -90, 7], [24, 40, -60, 4], [-34, 36, -75, 5]].forEach(([x, y, z, s]) => { const c = cloud({s, color: '#ffffff'}); c.position.set(x, y, z); scene.add(c); });
+
+// ============================================================ THE KID ============================================================
+// sporty teen-ish adult: curly hair, coral tee with a yellow badge, royal blue shorts, white trainers with mint, sweatbands, striped socks
+const hero = makeActor(scene, {build: 'adult', skin: '#e3a97f', hair: '#2a1a12', hairStyle: 'curly', top: 'tee', shirt: '#ff5470', print: '#ffd21a', bottom: 'shorts', pants: '#2f4fb0',
+  shoes: '#ffffff', shoes2: '#3fd0b0', iris: '#5a3a22', seed: 4});
+const HR = hero.dims.headR, HCY = HR * 0.94;
+// sweatbands (both wrists) and knee socks with two stripes
+[hero.armL, hero.armR].forEach(a => { const y = a.end.position.y * 0.8; cyl(0.083, 0.083, 0.085, M('#ffd21a'), 0, y, 0, a.mid, false, 16); });
+[hero.legL, hero.legR].forEach(l => { const L2 = -l.end.position.y; cyl(0.1, 0.098, L2 * 0.5, whiteM, 0, -L2 * 0.72, 0, l.mid, true, 16);
+  [0.5, 0.56].forEach(f => cyl(0.103, 0.103, 0.025, M('#ff5470'), 0, -L2 * f, 0, l.mid, false, 16)); });
+// contact blob shadow (shrinks with height: reads the jump)
+const blob = mesh(new THREE.CircleGeometry(0.52, 32), new THREE.MeshBasicMaterial({color: '#2a3a5a', transparent: true, opacity: 0.3, depthWrite: false}), 0, 0.028, 0.06, scene, false); blob.rotation.x = -Math.PI / 2; blob.renderOrder = 2;
+// dust: a small puff at take-off, a big one at landing + a ring
+const ND = 34, dustM = new THREE.MeshStandardMaterial({color: '#fbe8cc', roughness: 1, transparent: true, opacity: 0.86});
+const dust = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 7), dustM, ND); dust.frustumCulled = false; scene.add(dust);
+const ring = mesh(new THREE.TorusGeometry(1, 0.05, 8, 36), new THREE.MeshStandardMaterial({color: '#fff6ea', roughness: 1, transparent: true, opacity: 0.9}), 0, 0.05, 0.05, scene, false); ring.rotation.x = -Math.PI / 2;
+
+// ---------- jump curve
+function jumpY(t) {
+  if (t < T_UP) return 0;
+  if (t < T_PEAK) { const q = (t - T_UP) / (T_PEAK - T_UP); return HJ * (1 - (1 - q) * (1 - q)); }
+  const hold = q => HJ + 0.035 * Math.sin(q * 6.5) * clamp(q * 3);           // floaty cartoon hold
+  if (t < T_DROP) return hold(t - T_PEAK);
+  if (t < T_LAND) { const h0 = hold(T_DROP - T_PEAK), q = (t - T_DROP) / (T_LAND - T_DROP); return h0 * (1 - q * q); }
+  return 0;
+}
+// the gauge (metres): exact 0,45 during the hold
+function gaugeV(t) { if (t < T_UP || t >= T_LAND) return 0; if (t >= T_PEAK && t < T_DROP) return 0.45; return clamp(jumpY(t) / HJ) * 0.45; }
+const headW = (d = 0) => { hero.root.updateMatrixWorld(true); return hero.head.localToWorld(v3(0, HCY + d, 0)); };
+const GROUND = v3(0, 0, 0.35);
+const T_HOP = ws(11) - 0.06;          // a tiny excited hop in the CU on "datos raros" (the joke again, small)
+const miniHop = t => { const q = (t - T_HOP) / 0.32; return q > 0 && q < 1 ? 0.075 * Math.sin(q * Math.PI) : 0; };
+function heroAt(t) {
+  const a = hero, f = a.face, y = jumpY(t);
+  a.root.visible = true; a.root.position.set(0, 0, 0); a.root.rotation.set(0, 0, 0);
+  a.stand(t, {arms: 0.4});
+  a.root.position.y = y + miniHop(t);
+  const qL = t - T_LAND;
+  // ---------- legs, crouch, squash & stretch
+  let cr = 0, sq = 0, tuck = 0, pedal = 0;
+  if (t < T_UP) {
+    const bob = 0.5 + 0.5 * Math.cos(t * 2 * Math.PI * 1.7), wind = smooth(0.5, T_UP - 0.09, t);
+    cr = lerp(0.32 + 0.2 * bob, 0.82, wind) * (1 - smooth(T_UP - 0.07, T_UP, t));
+    sq = -0.07 * wind * (1 - smooth(T_UP - 0.07, T_UP, t)) + 0.2 * smooth(T_UP - 0.05, T_UP, t);
+  } else if (t < T_LAND) {
+    const qu = t - T_UP;
+    sq = 0.2 * Math.exp(-qu * 7) + 0.13 * smooth(T_DROP, T_LAND, t);
+    tuck = smooth(T_UP + 0.04, T_PEAK, t) * (1 - smooth(S3 - 0.05, S3 + 0.15, t)) * (1 - smooth(T_DROP - 0.04, T_DROP + 0.14, t));
+    pedal = smooth(S3 - 0.05, S3 + 0.15, t) * (1 - smooth(T_DROP - 0.04, T_DROP + 0.12, t));
+  } else {
+    cr = 0.62 * smooth(T_LAND - 0.02, T_LAND + 0.04, t) * (1 - smooth(T_LAND + 0.1, T_LAND + 0.55, t));
+    sq = -0.26 * Math.exp(-qL * 7) * Math.cos(qL * 20);
+    const qh = t - T_HOP; if (qh > -0.08 && qh < 0.5) sq += qh < 0 ? -0.06 * Math.sin((qh + 0.08) / 0.08 * Math.PI / 2) : qh < 0.32 ? 0.06 * Math.sin(qh / 0.32 * Math.PI) : -0.07 * Math.sin((qh - 0.32) / 0.18 * Math.PI);
+  }
+  if (tuck > 0 || pedal > 0) {
+    [a.legL, a.legR].forEach((L, i) => { const s = i ? 1 : -1, ph = t * 17 + i * Math.PI;
+      const rx = lerp(0, -0.95, tuck) + pedal * (-0.75 + 0.6 * Math.sin(ph)), bend = lerp(0, 1.75, tuck) + pedal * (1.05 + 0.65 * Math.cos(ph));
+      L.fk(rx + 0.04 * Math.sin(t * 5 + i), s * 0.08, bend); });
+  }
+  if (cr > 0) a.crouch(cr);
+  // ---------- spine
+  const air = t >= T_UP && t < T_LAND ? 1 : 0;
+  a.spine.rotation.x += air * (-0.14 * smooth(T_UP, T_PEAK, t) * (1 - smooth(S3 - 0.05, S3 + 0.2, t)) + 0.18 * smooth(S3 - 0.05, S3 + 0.2, t) * (1 - smooth(T_DROP, T_LAND, t)));
+  // ---------- arms
+  const arm = (lim, s) => {
+    let rx, rz, bend;
+    if (t < T_UP - 0.08) { const bob = 0.5 + 0.5 * Math.cos(t * 2 * Math.PI * 1.7), wind = smooth(0.5, T_UP - 0.1, t); rx = lerp(0.45 + 0.55 * bob, 1.35, wind); rz = s * 0.16; bend = 0.25; }
+    else if (t < T_UP + 0.26) { const q = clamp((t - T_UP + 0.08) / 0.34), e = 1 - Math.pow(1 - q, 3); rx = lerp(1.35, -2.75, e); rz = s * lerp(0.16, 0.5, e); bend = 0.2; }
+    else if (t < S3) { const w = 0.1 * Math.sin(t * 9 + s); const frz = smooth(T_LOOK - 0.05, T_LOOK + 0.05, t); rx = -2.75 + w * (1 - frz); rz = s * (0.5 + 0.06 * Math.sin(t * 7) * (1 - frz)); bend = 0.15; }
+    else if (t < T_DROP - 0.02) { const ph = t * 15 + (s > 0 ? Math.PI : 0), k = smooth(S3 - 0.04, S3 + 0.12, t); rx = lerp(-2.75, -1.55 + 1.35 * Math.sin(ph), k); rz = s * lerp(0.5, 0.75 + 0.3 * Math.cos(ph), k); bend = 0.3; }
+    else if (t < T_LAND) { const k = smooth(T_DROP - 0.02, T_DROP + 0.1, t); rx = lerp(-1.4, -2.95, k); rz = s * lerp(0.9, 0.3, k); bend = 0.1; }
+    else if (t < S5 - 0.05) { const k = smooth(T_LAND, T_LAND + 0.08, t); rx = lerp(-2.6, -0.85, k); rz = s * lerp(0.4, 1.05, k); bend = 0.35; }
+    else { return false; }
+    lim.fk(rx, rz, bend); return true;
+  };
+  const fkL = arm(a.armL, -1), fkR = arm(a.armR, 1);
+  if (!fkL || !fkR) {     // the discovery: open hands up by the chest ("¡!"), a small tremble
+    a.root.updateMatrixWorld(true); const k = smooth(S5 - 0.05, S5 + 0.15, t), tr = 0.008 * Math.sin(t * 31);
+    a.armL.reach(a.root.localToWorld(v3(-0.26 + tr, 1.38 + 0.06 * k, 0.34)));
+    a.armR.reach(a.root.localToWorld(v3(0.26 - tr, 1.38 + 0.06 * k, 0.34)));
+  }
+  [a.handL, a.handR].forEach(h => h.pose(t < T_UP - 0.08 ? 'fist' : t < T_LAND ? 'open' : t < S5 - 0.05 ? 'open' : 'open'));
+  a.squash(sq);
+  // ---------- face
+  let blink = 0;
+  if (t < T_UP - 0.05) {               // wind-up: determined, at us
+    a.lookAt(camera.position, 0.45); f.set('determined', 1); f.tweak({mCurve: 0.55, mW: 0.9});
+  } else if (t < T_LOOK) {             // whee!
+    a.lookAt(camera.position.clone().add(v3(0, 1.2, 0)), 0.4); f.set('laugh', 0.85, 'joy');
+  } else if (t < S3) {                 // the hold: frozen grin, wide eyes at us, two blinks
+    a.lookAt(camera.position, 0.55); f.set('joy', 0.55, 'surprise'); f.tweak({eyeS: 1.18, lidU: 0, browY: 0.9, mOpen: 0.05, sweat: 0.4});
+    const qb = t - T_LOOK - 0.12; [0, 0.24].forEach(o => { const p = (qb - o) / 0.13; if (p > 0 && p < 1) blink = Math.max(blink, Math.sin(p * Math.PI)); });
+  } else if (t < T_LAND) {             // looks down at the ground: uh-oh
+    a.lookAt(GROUND.clone().add(v3(0, 0, 0.6)), 0.5); f.set('fear', 1, 'panic'); f.tweak({lookY: -0.85, lookX: 0});
+    if (t > T_DROP) f.set('panic', 1); if (t > T_DROP) f.tweak({lookY: -0.6});
+  } else if (t < S5 - 0.04) {          // impact: eyes squeezed
+    a.lookAt(camera.position, 0.3); f.set({lidU: 1, lidL: 0.6, browY: -0.35, browR: 0.4, mCurve: -0.35, mW: 0.85, mOpen: 0.25, teeth: 0.8, teethLo: 0.8}, 1);
+  } else {                             // the big discovery: amazed, rays
+    a.lookAt(camera.position, 0.55); f.set('surprise', 1); f.tweak({mOpen: 0.5 + 0.08 * Math.sin(t * 7), mW: 0.36, eyeS: 1.24, pup: 0.85, browY: 1.1 + 0.25 * Math.max(0, Math.sin((t - S5) * 9))});
+    const pb = (t - ws(9) - 0.05) / 0.13; if (pb > 0 && pb < 1) blink = Math.sin(pb * Math.PI);
+  }
+  if (blink > 0) f.tweak({lidU: blink});
+  f.anim(t, {blink: false});
+  // ---------- shadow
+  const h = y / HJ; blob.scale.setScalar(1 - 0.42 * h); blob.material.opacity = 0.3 * (1 - 0.45 * h);
+}
+function dustAt(t) {
+  for (let i = 0; i < ND; i++) {
+    const big = i >= 10, t0 = big ? T_LAND : T_UP, q = t - t0, n = big ? ND - 10 : 10, j = big ? i - 10 : i;
+    let s = 0;
+    if (q >= 0 && q < (big ? 0.9 : 0.55)) { const a = j / n * Math.PI * 2 + rnd(i) * 0.4, sp = (big ? 1.0 : 0.42) * (0.7 + 0.5 * rnd(i + 3)), out = 1 - Math.exp(-q * 7);
+      const r0 = big ? 0.34 : 0.22; _V.set(Math.cos(a) * (r0 + sp * out), 0.05 + (big ? 0.2 : 0.08) * out * (0.5 + rnd(i + 5)), 0.05 + Math.sin(a) * (r0 + sp * out) * 0.75);
+      s = (big ? 0.75 : 0.5) * (0.55 + 0.6 * rnd(i + 7)) * Math.sin(clamp(q / 0.08) * Math.PI / 2) * (1 - clamp((q - (big ? 0.35 : 0.2)) / (big ? 0.55 : 0.35))); }
+    _S.set(s, s * 0.8, s); _M.compose(_V, _Q.identity(), _S); dust.setMatrixAt(i, _M);
+  }
+  dust.instanceMatrix.needsUpdate = true;
+  const q = t - T_LAND; ring.visible = q >= 0 && q < 0.45; if (ring.visible) { const k = q / 0.45; ring.scale.set(0.35 + 1.1 * (1 - Math.pow(1 - k, 2)), 0.35 + 1.1 * (1 - Math.pow(1 - k, 2)), 1); ring.material.opacity = 0.9 * (1 - k); }
+}
+
+const L = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['¿Sabías que', 0, 1]],
+  [['cuando', 2, 2], ['SALTAS,', 3, 3, Y]],
+  [['después', 4, 4], ['vuelves', 5, 5]],
+  [['a', 6, 6], ['BAJAR?', 7, 7, C]],
+  [['Sígueme', 8, 8, Y], ['para más', 9, 10]],
+  [['DATOS RAROS.', 11, 12, GR]],
+], ws);
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ DRAW ============================================================
+let shot = 0;
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0;
+  let cp, lk, f = 42, shake = 0;
+  heroAt(t); dustAt(t);
+  if (t < S2) { // ---------------- S1 HOOK: 3/4 medium-wide, the wind-up crouch, arms pumping; take-off ----------------
+    shot = 1; const k = t / S2; cp = [lerp(2.45, 2.15, k), lerp(1.3, 1.4, k), lerp(5.5, 5.0, k)]; lk = [0.15, 1.12 + 0.72 * smooth(T_UP - 0.1, S2, t), 0]; f = 40; sunAt(v3(0, 1, 0), 6);
+  } else if (t < S3) { // ---------------- S2: low angle at the top: sky, sun, bunting; gauge 0,45 (MÁX); "después": he looks at us ----------------
+    shot = 2; const k = (t - S2) / (S3 - S2); cp = [lerp(-0.95, -0.7, k), 0.34, lerp(4.05, 3.75, k)]; lk = [-0.3, 2.02, 0]; f = 46; sunAt(v3(0, 1.4, 0), 6);
+  } else if (t < S4) { // ---------------- S3: medium frontal: he looks down at the ground (SUELO), pedals, drops ----------------
+    shot = 3; const k = (t - S3) / (S4 - S3), dn = smooth(T_DROP - 0.04, T_LAND, t);
+    cp = [lerp(0.85, 0.7, k), lerp(2.6, 1.7, dn), lerp(5.6, 5.3, k)]; lk = [-0.22, lerp(1.58, 1.05, dn), 0]; f = 42; sunAt(v3(0, 1.2, 0), 6);
+  } else if (t < S5) { // ---------------- S4: feet close-up, low: ¡PLOF!, dust ring, GRAVEDAD ✓ ----------------
+    shot = 4; const q = t - T_LAND; cp = [1.2, 0.36, 3.4]; lk = [0, 0.24, 0.05]; f = 19; sunAt(v3(0, 0.4, 0), 4);
+    shake = q > 0 ? 0.07 * Math.exp(-q * 9) : 0;
+  } else { // ---------------- S5: CU, amazed discovery, rays, CTA ----------------
+    shot = 5; const k = (t - S5) / (RE - S5), hp = headW(); hp.y -= miniHop(t); const d = lerp(3.25, 2.95, smooth(0, 1, k));
+    cp = [hp.x + 0.24, hp.y + 0.03, hp.z + d]; lk = [hp.x - 0.04, hp.y + 0.14, hp.z]; f = 37; sunAt(hp, 4);
+  }
+  fov(f); setCam(camera, cp, lk, shake, t);
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.1) return; const a = 1 - q / 0.1; fx.save(); fx.globalAlpha = 0.45 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#e3f4ff'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function topShade() { const g = fx.createLinearGradient(0, 0, 0, 520); g.addColorStop(0, 'rgba(20,40,90,.3)'); g.addColorStop(0.65, 'rgba(20,40,90,.08)'); g.addColorStop(1, 'rgba(20,40,90,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 520); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+function pop(t, t0, x, y, text, {size = 92, fill = '#ffffff', burst = '#ff4f8b', dur = 0.5, rot = -0.12} = {}) { const q = t - t0; if (q < 0 || q > dur) return; const s = easeOutBack(clamp(q / 0.12)) * clamp((dur - q) / 0.12);
+  fx.save(); fx.translate(clamp(x, 190, W - 190), clamp(y, 440, H - 440)); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(text).width;
+  fx.beginPath(); const n = 12; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? 0.62 : 0.9; fx.lineTo(Math.cos(a) * (w * 0.5 + 40) * r * 1.25, Math.sin(a) * (size * 0.9) * r * 1.25); } fx.closePath();
+  fx.fillStyle = burst; fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#1a1a2e'; fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = 14; fx.strokeText(text, 0, 6); fx.fillStyle = fill; fx.fillText(text, 0, 6); fx.restore(); }
+// «ALTURA» gauge: tall navy ruler on the left, colour fill, moving arrow label with the value
+function altGauge(t, al = 1) {
+  if (al <= 0.01) return;
+  const v = gaugeV(t), max = v >= 0.449, x0 = 40, bw = 150, Y0 = 1330, Y1 = 790, yv = m => Y0 - (Y0 - Y1) * m / 0.5;
+  fx.save(); fx.globalAlpha = al;
+  // panel
+  fx.fillStyle = 'rgba(8,10,40,.38)'; crr(fx, x0 + 8, Y1 - 52, bw, Y0 - Y1 + 112, 30); fx.fill();
+  fx.fillStyle = '#171a45'; crr(fx, x0, Y1 - 62, bw, Y0 - Y1 + 112, 30); fx.fill(); fx.lineWidth = 7; fx.strokeStyle = '#ffffff'; fx.stroke();
+  // title pill
+  fx.font = '800 40px B'; const tw = fx.measureText('ALTURA').width + 44; fx.fillStyle = '#ffd21a'; crr(fx, x0 - 6, Y1 - 128, tw, 60, 30); fx.fill(); fx.lineWidth = 6; fx.strokeStyle = '#171a45'; fx.stroke();
+  fx.fillStyle = '#171a45'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; fx.fillText('ALTURA', x0 + 16, Y1 - 96);
+  // track + fill
+  const tx = x0 + 30, tW = 34;
+  fx.fillStyle = '#2c3274'; crr(fx, tx, Y1 - 14, tW, Y0 - Y1 + 28, 17); fx.fill();
+  const g = fx.createLinearGradient(0, Y0, 0, Y1); g.addColorStop(0, '#3fe08a'); g.addColorStop(0.55, '#ffd21a'); g.addColorStop(1, '#ff4f8b');
+  const yy = yv(v); fx.fillStyle = g; crr(fx, tx, yy - 14, tW, Y0 - yy + 28, 17); fx.fill();
+  // ticks + labels
+  fx.strokeStyle = '#ffffff'; fx.lineCap = 'round';
+  for (let i = 0; i <= 10; i++) { const y = yv(i * 0.05), big = i % 2 === 0; fx.lineWidth = big ? 5 : 3; fx.beginPath(); fx.moveTo(tx + tW + 8, y); fx.lineTo(tx + tW + (big ? 30 : 20), y); fx.stroke();
+    if (big) { fx.font = '800 25px B'; fx.fillStyle = '#9fd3ff'; fx.textAlign = 'left'; fx.fillText((i * 0.05).toFixed(1).replace('.', ','), tx + tW + 34, y + 1); } }
+  fx.font = '800 22px B'; fx.fillStyle = '#9fd3ff'; fx.textAlign = 'center'; fx.fillText('metros', x0 + bw / 2, Y0 + 32);
+  // moving arrow label
+  const pk = max ? 1 + 0.12 * pulse(t - T_PEAK, 0.06, 4) : 1, txt = v.toFixed(2).replace('.', ',') + ' m';
+  fx.save(); fx.translate(x0 + bw + 6, yy); fx.scale(pk, pk); fx.font = '800 50px B'; const lw = fx.measureText(txt).width + 40;
+  fx.fillStyle = 'rgba(8,10,40,.35)'; crr(fx, 30, -34, lw, 74, 22); fx.fill();
+  fx.fillStyle = max ? '#ffd21a' : '#ffffff'; fx.strokeStyle = '#171a45'; fx.lineWidth = 6;
+  fx.beginPath(); fx.moveTo(0, 0); fx.lineTo(24, -18); fx.lineTo(24, 18); fx.closePath(); fx.fill(); fx.stroke();
+  crr(fx, 22, -38, lw, 76, 22); fx.fill(); fx.stroke(); fx.fillStyle = '#171a45'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; fx.fillText(txt, 42, 3);
+  if (max && t < T_DROP) { fx.font = '800 38px B'; fx.fillStyle = '#ff4f8b'; fx.strokeStyle = '#ffffff'; fx.lineWidth = 8; fx.strokeText('¡MÁX!', 34, -62); fx.fillText('¡MÁX!', 34, -62); }
+  fx.restore(); fx.restore();
+}
+// white tag with an arrow to a 3D point (the obvious label)
+function tag(t, t0, t1, text, lx, ly, target) { const q = t - t0; if (q < 0 || t > t1) return; const [tx, ty, tz] = proj(target); if (tz > 1) return; const s = easeOutBack(clamp(q / 0.18)) * clamp((t1 - t) / 0.1);
+  fx.save(); fx.globalAlpha = clamp(q / 0.1) * clamp((t1 - t) / 0.1); const mx = (lx + tx) / 2 + (ty - ly) * 0.25, my = (ly + ty) / 2 - (tx - lx) * 0.25, k = clamp((q - 0.05) / 0.2);
+  fx.strokeStyle = '#ffffff'; fx.lineWidth = 8; fx.lineCap = 'round'; fx.globalAlpha *= k; fx.beginPath(); fx.moveTo(lx, ly); fx.quadraticCurveTo(mx, my, tx, ty); fx.stroke();
+  const ang = Math.atan2(ty - my, tx - mx); fx.fillStyle = '#ffffff'; fx.beginPath(); fx.moveTo(tx, ty); fx.lineTo(tx - Math.cos(ang - 0.45) * 34, ty - Math.sin(ang - 0.45) * 34); fx.lineTo(tx - Math.cos(ang + 0.45) * 34, ty - Math.sin(ang + 0.45) * 34); fx.closePath(); fx.fill(); fx.restore();
+  fx.save(); fx.translate(lx, ly); fx.rotate(-0.05); fx.scale(s, s); fx.font = '800 66px B'; const w = fx.measureText(text).width + 60;
+  fx.fillStyle = '#ffffff'; fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 8; crr(fx, -w / 2, -48, w, 96, 24); fx.fill(); fx.stroke(); fx.fillStyle = '#1a1a2e'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText(text, 0, 4); fx.restore(); }
+// yellow "discovery" rays around the head (top kept clear for the CTA)
+function rays(t, t0) { const q = t - t0; if (q < 0) return; const hp = headW(0.04), [x, y] = proj(hp), [, yt] = proj(hp.clone().add(v3(0, HR, 0))); const r = Math.abs(y - yt) * 1.22, s = easeOutBack(clamp(q / 0.2));
+  fx.save(); fx.translate(x, y); fx.lineCap = 'round';
+  for (let i = 0; i < 13; i++) { const a = -Math.PI * 1.08 + i * Math.PI * 1.16 / 12, len = (60 + 22 * Math.sin(t * 16 + i * 1.7)) * s, r0 = r + 10 + 12 * Math.sin(t * 9 + i);
+    if (Math.abs(a + Math.PI / 2) < 0.3) continue;
+    fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 20; fx.beginPath(); fx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); fx.lineTo(Math.cos(a) * (r0 + len), Math.sin(a) * (r0 + len)); fx.stroke();
+    fx.strokeStyle = '#ffd21a'; fx.lineWidth = 12; fx.stroke(); }
+  fx.restore(); }
+// speed streaks around him (up on the take-off, down on the drop)
+function streaks(t) { const up = t >= T_UP && t < T_PEAK - 0.05, dn = t >= T_DROP && t < T_LAND; if (!up && !dn) return; const [hx] = proj(headW(-0.6)), j = Math.floor(t * 30);
+  fx.save(); fx.strokeStyle = 'rgba(255,255,255,.7)'; fx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) { const side = i % 2 ? 1 : -1, x = hx + side * (170 + rnd(i * 3 + j) * 200), y = 620 + rnd(i * 7 + j) * 760, l = 110 + rnd(i) * 160; fx.lineWidth = 5 + (i % 3) * 2; fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x, y + l); fx.stroke(); }
+  fx.restore(); }
+function overlays(t) {
+  topShade(); streaks(t);
+  whip(t - S2, 1); whip(t - S3, -1); whip(t - S5, 1);
+  if (shot === 3) tag(t, ws(7) - 0.12, S4, 'SUELO', 800, 1290, GROUND);
+  if (shot === 4) pop(t, T_LAND, 700, 640, '¡PLOF!', {size: 116, burst: '#ffd21a', fill: '#ffffff', dur: 0.5, rot: -0.08});
+  if (shot === 4 && t < T_LAND + 0.05) { const a = clamp(1 - (t - T_LAND) / 0.05); if (t >= T_LAND) { fx.fillStyle = `rgba(255,255,255,${0.5 * a})`; fx.fillRect(0, 0, W, H); } }
+  if (shot === 5) { rays(t, S5); const hp = headW(), [hx, hy] = proj(hp); pop(t, S5 + 0.04, hx + 330, hy - 150, '¡!', {size: 104, burst: '#ff4f8b', dur: RE - S5 - 0.05, rot: 0.14}); }
+  darkStamp(fx, t, T_LAND + 0.1, S5 + 0.5, 'GRAVEDAD ✓', '#3fe08a', {x: 560, y: 1395, size: 66});
+  altGauge(t, shot === 5 ? 1 - clamp((t - S5) / 0.15) : 1);
+  ctaBanner(fx, t, CTA0, RE - 0.02, 'Sígueme para más datos raros');
+}
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+const U = t => t >= RE ? (t - RE) * 0.4 : t;
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(U(t), e), labeler: L, draw: t => draw2(U(t)),
+  after: t => { overlays(U(t)); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  // beds: pizzicato + sunny park ambience (the park file is very quiet: -43 dB raw, so 0.3 is ~-53 dB)
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.075, trim: END, fadeOut: [END - 0.45, 0.45]},
+  {f: 'sfx/park.mp3', t: 0.0, v: 0.3, trim: END, fadeOut: [END - 0.35, 0.35]},
+  // take-off: whoosh + rising slide whistle (under "saltas": low)
+  {f: 'sfx/whoosh.mp3', t: T_UP - 0.07, v: 0.18, trim: 0.7, fadeOut: [0.5, 0.2]},
+  {f: 'sfx/slideup.mp3', t: T_UP - 0.02, v: 0.13, trim: 0.6, fadeOut: [0.42, 0.18]},
+  // the drop: falling slide whistle (end of "bajar?": low)
+  {f: 'sfx/slidedown.mp3', t: T_DROP - 0.03, v: 0.13, trim: 0.45, fadeOut: [0.3, 0.15]},
+  // ¡PLOF! right after the voice
+  {f: 'sfx/plof.mp3', t: T_LAND - 0.02, v: 0.75, trim: 0.9, fadeOut: [0.6, 0.3]},
+  // the discovery ding (fades before "Sígueme")
+  {f: 'sfx/ding.mp3', t: S5 - 0.01, v: 1.5, trim: 0.85, fadeOut: [0.4, 0.42]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

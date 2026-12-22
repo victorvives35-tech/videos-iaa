@@ -1,0 +1,11 @@
+# Subidas a YouTube (Windsor upload_video, cuenta 146968, private + publish_at). Huecos: 10:00 y 18:00 (+01:00), dos al día (desde 2026-12-07)
+2026-12-02T18:00:00+01:00 pulpo
+2026-12-16T10:00:00+01:00 hambre
+2026-12-16T14:00:00+01:00 mando
+2026-12-16T18:00:00+01:00 rinoceronte
+2026-12-16T21:00:00+01:00 ducha
+2026-12-17T10:00:00+01:00 papel x4awbUK2Rzk
+2026-12-17T14:00:00+01:00 chicle UBdsRWF9V94
+2026-12-17T18:00:00+01:00 praga _wAomuD6sOM
+2026-12-18T10:00:00+01:00 atrapado MQnxWjz0oKU
+# 2026-12-09: el usuario pide NO subir ni programar más vídeos (ver CLAUDE.md). Sin subir: mimica, gordo, aparcar, flota. Avisos de subida de mimica y gordo desactivados.

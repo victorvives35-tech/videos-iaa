@@ -1,0 +1,47 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Sabías que si en Gibraltar un mono te roba las gafas, lo más recomendable es esperar y no perseguirlo por el Peñón, porque allí viven trescientos monos.",
+  "t0": 0.05,
+  "t1": 8.644,
+  "w0": 0,
+  "w1": 26
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Mientras subes, uno te roba el móvil... y otro, los pantalones.",
+  "t0": 8.744,
+  "t1": 12.741,
+  "w0": 27,
+  "w1": 37
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Arriba le ofreces un plátano por las gafas... y un guarda te multa con cuatro mil libras por dar de comer a los monos.",
+  "t0": 12.841,
+  "t1": 19.189,
+  "w0": 38,
+  "w1": 61
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Así que lo más probable es que te quedes sin gafas, sin pantalones... y sin cuatro mil libras.",
+  "t0": 19.309,
+  "t1": 24.638,
+  "w0": 62,
+  "w1": 79
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 24.788,
+  "t1": 26.538,
+  "w0": 80,
+  "w1": 84
+ }
+]

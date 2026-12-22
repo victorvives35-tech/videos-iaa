@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// KIT DEMO (not a video): four furnished sets built with lib/kit.js under setup({look: 'clean', grade: 'deep'}) + lib/card.js overlays.
+// t 0-1 living room (burgundy) · 1-2 bedroom (navy, night window) · 2-3 kitchen (teal) · 3-4 street. Snap: node snap.js v/_kit/scene.html v/_kit/words.json <out> 0.5 1.5 2.5 3.5
+import {THREE, setup, skyTexture, wordTimes, makeCaptions, makeLabeler, driver, COL, W, H} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+const {Y, C, P} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#3f9bf2'], [.6, '#9fd6ff'], [1, '#e8f7ff']]); scene.background = SKY; scene.add(camera);
+const {ws} = wordTimes(WORDS); const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 7) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 12, p.z + 10); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 80}); sun.shadow.camera.updateProjectionMatrix(); }
+const put = (o, x, y, z, ry = 0, parent = scene) => { o.position.set(x, y, z); o.rotation.y = ry; parent.add(o); return o; };
+const sets = [], SC = 1.45; // characters are ~2.1 m tall with big heads: scale kit sets x1.45 so furniture matches them
+// ---- 1 living room ----
+{ const T = K.theme('burgundy'), g = new THREE.Group(); scene.add(g); sets.push(g);
+  put(K.room({w: 6, d: 4.6, h: 3, wall: T.wall, wallTile: T.wallTile, floor: T.floor, floorTile: T.floorTile, dado: T.dado, skirt: T.skirt, ceiling: '#fff1dc'}), 0, 0, 0, 0, g);
+  put(K.rug({w: 2.6, d: 1.7, color: pat.stripes(T.rug, '#2d5d84', {n: 2}), tile: 0.4}), 0, 0, 0.3, 0, g);
+  put(K.sofa({w: 2.2, color: T.fabric}), -0.3, 0, -1.75, 0, g); put(K.floorLamp({shade: T.accent}), 1.25, 0, -1.9, 0, g);
+  put(K.win({w: 1.3, h: 1.3, curtain: T.curtain}), -0.4, 1.95, -2.3, 0, g); put(K.picture({art: 'portrait', frame: T.accent}), 1.55, 1.9, -2.3, 0, g); put(K.picture({w: 0.42, h: 0.42, art: 'sun', frame: '#fff1dc'}), 2.25, 2.15, -2.3, 0, g);
+  put(K.bookcase({w: 1.0, h: 1.9, color: T.skirt}), -2.45, 0, -2.1, 0, g); put(K.plant({h: 1.2}), 2.55, 0, -1.9, 0, g);
+  put(K.dresser({w: 1.3, h: 0.6, color: T.wood, drawers: 2, cols: 2, knob: T.accent}), 2.65, 0, 0.2, -Math.PI / 2, g); put(K.tv({w: 1.1}), 2.65, 0.6, 0.2, -Math.PI / 2, g);
+  put(K.clock({rim: T.accent2}), -1.75, 2.35, -2.3, 0, g); put(K.sideTable(), -1.75, 0, -1.6, 0, g); put(K.vase({color: T.accent2}), -1.75, 0.5, -1.6, 0, g);
+  put(K.door({color: T.dado}), -2.99, 0, 0.6, Math.PI / 2, g); put(K.ceilingLamp({shade: T.accent}), 0, 3, -0.2, 0, g); }
+// ---- 2 bedroom ----
+{ const T = K.theme('navy'), g = new THREE.Group(); g.position.x = 20; scene.add(g); sets.push(g);
+  put(K.room({w: 5.4, d: 4.4, h: 2.9, wall: T.wall, wallTile: T.wallTile, floor: T.floor, floorTile: T.floorTile, skirt: T.skirt, ceiling: '#fff1dc'}), 0, 0, 0, 0, g);
+  put(K.bed({w: 1.3, duvet: pat.dots('#e8455f', '#fff1dc', {r: 0.1}), duvetTile: 0.35, frame: T.wood}), -0.9, 0, -1.1, 0, g); put(K.nightstand({color: T.accent}), 0.25, 0, -1.9, 0, g); put(K.tableLamp(), 0.25, 0.56, -1.9, 0, g);
+  put(K.win({w: 1.2, h: 1.2, view: 'night', curtain: T.curtain}), 1.4, 1.85, -2.2, 0, g); put(K.wardrobe({w: 1.3, color: '#f1dcc0', knob: T.fabric}), 2.35, 0, -0.6, -Math.PI / 2, g);
+  put(K.rug({w: 1.6, round: true, color: T.rug}), 0.6, 0, 0.3, 0, g); put(K.chair({color: T.accent}), 1.55, 0, -1.7, -0.5, g); put(K.clothesPile({n: 7}), 1.55, 0.49, -1.7, 0.3, g);
+  put(K.picture({art: 'abstract', frame: T.fabric}), -0.9, 2.0, -2.2, 0, g); put(K.wallShelf({w: 0.9}), -2.69, 1.7, -0.6, Math.PI / 2, g); put(K.basket(), -2.2, 0, 0.5, 0, g); put(K.bookStack({n: 5}), -2.2, 0, -0.3, 0, g); }
+// ---- 3 kitchen ----
+{ const T = K.theme('teal'), g = new THREE.Group(); g.position.x = 40; scene.add(g); sets.push(g);
+  put(K.room({w: 5.6, d: 4.2, h: 2.9, wall: pat.stripes('#f0a21c', '#f7b233', {n: 3}), wallTile: 0.8, floor: T.floor, floorTile: T.floorTile, skirt: T.skirt, ceiling: '#fff1dc'}), 0, 0, 0, 0, g);
+  put(K.counter({w: 3.0, body: T.wallFlat, sink: -0.7, hob: 0.7, uppers: true, splash: pat.tiles('#fff1dc', '#e2cfb0', {n: 2})}), -0.6, 0, -1.79, 0, g); put(K.fridge({color: '#ff8fa8'}), 1.6, 0, -1.72, 0, g);
+  put(K.table({w: 1.3, d: 0.8, cloth: pat.checker('#e8455f', '#fff1dc'), clothTile: 0.24}), -0.2, 0, 0.3, 0, g); put(K.chair({color: T.wood}), -0.2, 0, -0.35, 0, g); put(K.chair({color: T.wood}), -1.1, 0, 0.3, Math.PI / 2, g);
+  put(K.win({w: 1.0, h: 0.9, curtain: '#e8455f', open: 0.2}), 2.3, 1.9, -2.1, 0, g); put(K.clock({rim: '#e8455f'}), -2.4, 2.3, -2.1, 0, g); put(K.plant({h: 0.5, pot: '#fff1dc'}), -1.9, 0.9, -1.8, 0, g); put(K.mug(), 0.1, 0.762, 0.35, 0, g); put(K.stool(), 2.2, 0, -0.2, 0, g); }
+// ---- 4 street ----
+{ const g = new THREE.Group(); g.position.x = 60; scene.add(g); sets.push(g);
+  const gr = new THREE.Mesh(new THREE.BoxGeometry(40, 0.1, 30), new THREE.MeshStandardMaterial({color: '#6b6f8a', roughness: 1})); gr.position.y = -0.05; gr.receiveShadow = true; g.add(gr);
+  const sw = new THREE.Mesh(new THREE.BoxGeometry(40, 0.16, 3.2), new THREE.MeshStandardMaterial({map: (() => { const t = pat.tiles('#e9dcc6', '#c9b79a', {n: 2}); t.repeat.set(40, 3.2); return t; })(), roughness: 1})); sw.position.set(0, 0.08, -2.2); sw.receiveShadow = true; g.add(sw);
+  put(K.building({w: 4.2, h: 7.5, color: '#e2573f'}), -3.4, 0.16, -3.8, 0, g); put(K.building({w: 3.6, h: 6, color: '#2f8f8a', door: '#ffc928', seed: 4}), 0.6, 0.16, -3.8, 0, g); put(K.building({w: 4.4, h: 8.5, color: '#d99a1c', door: '#7c2242', seed: 9}), 4.7, 0.16, -3.8, 0, g);
+  put(K.tree({h: 3.2}), -1.5, 0.16, -2.6, 0, g); put(K.streetLamp(), 2.4, 0.16, -1.2, 0, g); put(K.bench({}), 0.6, 0.16, -3.2, 0, g); put(K.bush({r: 0.45}), -3.2, 0.16, -3.2, 0, g); put(K.fence({w: 3}), 4.4, 0.16, -1.1, 0, g);
+  put(K.cloud({s: 1.6}), -3, 9.5, -10, 0, g); put(K.cloud({s: 1.2}), 3.5, 11, -10, 0, g); }
+sets.forEach((g, i) => { if (i < 3) g.scale.setScalar(SC); });
+const A = makeCharacter2(scene, {hair: 0x2a2220, hairStyle: 'spiky', shirt: 0xffd23f, pants: 0x3355aa, shoes: 0xffffff, eyes: 0x3a7ed8});
+const B = makeCharacter2(scene, {hair: 0x6b3f2a, hairStyle: 'bun', shirt: 0xff6f91, pants: 0x4b5f9e, shoes: 0xffffff, eyes: 0x5a3a22});
+const L = makeLabeler(camera); const caption = makeCaptions([[['kit', 0, 0, Y], ['demo', 1, 1, C]]], ws);
+const CAM = [[[1.2, 2.3, 8.2], [-0.1, 1.75, -1.0], 40], [[0.9, 2.3, 7.9], [0.1, 1.7, -1.0], 40], [[0.9, 2.3, 7.8], [0.0, 1.75, -1.0], 40], [[0.9, 2.1, 6.4], [0.4, 2.6, -2.5], 44]];
+function draw(t) {
+  const i = Math.min(3, Math.floor(t)), ox = i * 20; A.reset(t); B.reset(t);
+  A.root.position.set(ox - 0.75, i === 3 ? 0.16 : 0, i === 3 ? -1.6 : 1.3); A.root.rotation.y = 0.35; B.root.position.set(ox + 0.95, i === 3 ? 0.16 : 0, i === 3 ? -1.9 : 0.9); B.root.rotation.y = -0.4;
+  A.armR.rotation.z = -1.2; sunAt(v3(ox, 1, 0)); if (i === 1) { hemi.intensity = 0.95; sun.intensity = 1.9; } else { hemi.intensity = 1.18; sun.intensity = 2.6; }
+  const [p, l, f] = CAM[i]; camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(ox + p[0], p[1], p[2]); camera.lookAt(ox + l[0], l[1], l[2]);
+}
+function overlays(t) {
+  const i = Math.floor(t), t0 = i, t1 = i + 1.2;
+  if (i === 0) { dataCard(fx, t, t0 - 1, t1, 850, {label: 'DINERO DE LA COMUNIÓN', unit: '€', y: 1330, from: 850}); darkPill(fx, t, t0 - 1, t1, 'SALÓN · 17:42', {y: 330}); }
+  if (i === 1) darkStamp(fx, t, t0 - 1, t1, 'ERROR', 'bad', {y: 1300});
+  if (i === 2) { dataCard(fx, t, t0 - 1, t1, '3 h 12 min', {label: 'TIEMPO DE SOBREMESA', sub: 'RÉCORD FAMILIAR', y: 1330, color: '#7fe3ff', size: 110}); }
+  if (i === 3) darkStamp(fx, t, t0 - 1, t1, 'FINALMENTE', 'good', {y: 1300});
+}
+window.renderAt = driver(ctx, {END: 4, TOTAL: 4, caption, labeler: L, draw, after: overlays});
+await document.fonts.ready; window.__ready = true;
+</script></body></html>

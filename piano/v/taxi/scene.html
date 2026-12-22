@@ -1,0 +1,138 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {buildPlace} from '/lib/places.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx} = ctx;
+scene.background = skyTexture([[0, '#2a4f9a'], [.55, '#7aa6d8'], [1, '#d6e6f2']]);
+scene.fog = new THREE.Fog(0xcfe0ee, 60, 170);
+buildPlace(scene, 'nyc', {sign: 'TIMES SQ', signX: 5.0});
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- character: hoodie, cap, hot dog + ketchup ----------
+const CZ = 6, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x2b1d14, brows: 0x2b1d14, shirt: 0x8e959e, pants: 0x2d3e63, eyes: 0x5a3a20, skin: 0xe0b08a});
+{ const cap = new THREE.Group(); ch.head.add(cap); cap.position.set(0, 0.66, 0);
+  mesh(new THREE.SphereGeometry(0.36, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x1f3b7a, {r: .6}), 0, -0.04, 0, cap);
+  mesh(RB(0.5, 0.05, 0.35, 0.02), M(0x1f3b7a, {r: .6}), 0, -0.02, 0.4, cap); }
+const hotdog = new THREE.Group(); ch.handR.add(hotdog); hotdog.position.set(0, -0.05, 0.14); hotdog.rotation.set(1.4, 0, 0);
+mesh(RB(0.16, 0.5, 0.16, 0.07), M(0xe0a85a), 0, 0, 0, hotdog, false);
+mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 10), M(0xb5452e), 0, 0, 0.05, hotdog, false);
+mesh(RB(0.03, 0.5, 0.03, 0.01), M(0xd61f1f), 0, 0, 0.12, hotdog, false);
+const bottle = new THREE.Group(); ch.handL.add(bottle); bottle.position.set(0, 0.02, 0.1);
+mesh(RB(0.17, 0.36, 0.13, 0.05), M(0xd61f1f, {r: .3}), 0, 0.05, 0, bottle, false);
+mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.1, 8), M(0xffffff), 0, 0.28, 0, bottle, false);
+const hotdogFly = new THREE.Group(); scene.add(hotdogFly); hotdogFly.visible = false;
+mesh(RB(0.16, 0.5, 0.16, 0.07), M(0xe0a85a), 0, 0, 0, hotdogFly); mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 10), M(0xb5452e), 0, 0, 0.05, hotdogFly);
+const capFly = new THREE.Group(); scene.add(capFly); capFly.visible = false;
+mesh(new THREE.SphereGeometry(0.36, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x1f3b7a, {r: .6}), 0, 0, 0, capFly); mesh(RB(0.5, 0.05, 0.35, 0.02), M(0x1f3b7a, {r: .6}), 0, 0.02, 0.4, capFly);
+
+// ---------- hungry giant taxi (front = +x) ----------
+const S = 2.6;
+const taxi = new THREE.Group(); scene.add(taxi); const tb = new THREE.Group(); taxi.add(tb); tb.scale.setScalar(S);
+const yel = M(0xf7c600, {r: .35}), blk = M(0x161616, {r: .5}), glass = M(0x23344a, {r: .2, m: .3});
+mesh(RB(4.4, 0.9, 2.0, 0.25), yel, -0.2, 0.75, 0, tb);
+mesh(RB(2.3, 0.8, 1.84, 0.22), yel, -0.7, 1.55, 0, tb); mesh(RB(2.1, 0.6, 1.88, 0.12), glass, -0.7, 1.55, 0, tb);
+for (let i = 0; i < 10; i++) [-1.01, 1.01].forEach(z => mesh(new THREE.BoxGeometry(0.2, 0.1, 0.02), i % 2 ? blk : M(0xffffff), -1.6 + i * 0.2, 0.95, z, tb, false));
+{ const tx = textTexture('TAXI', {w: 400, h: 160, bg: '#fff6c2', fg: '#161616', size: 110});
+  const sgn = mesh(RB(0.8, 0.3, 0.35, 0.05), M(0xfff6c2, {e: 0xffe066, ei: .4}), -0.7, 2.1, 0, tb);
+  [0.18, -0.18].forEach(z => { const p = mesh(new THREE.PlaneGeometry(0.7, 0.26), new THREE.MeshStandardMaterial({map: tx, emissive: 0x444422}), -0.7, 2.1, z * 1.01, tb, false); if (z < 0) p.rotation.y = Math.PI; }); }
+const wheels = [];
+[[-1.5, 0.95], [1.3, 0.95], [-1.5, -0.95], [1.3, -0.95]].forEach(([x, z]) => { const w = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 18), blk, x, 0.42, z, tb); w.rotation.x = Math.PI / 2; wheels.push(w); });
+// face: mouth cavity, jaws with teeth, eyes (headlights)
+mesh(RB(1.25, 0.55, 1.7, 0.1), M(0x5a0f14, {r: .9}), 1.45, 0.95, 0, tb, false);
+const tongue = mesh(RB(0.9, 0.12, 0.9, 0.06), M(0xe86a7a, {r: .7}), 1.45, 0.78, 0, tb, false);
+const hood = new THREE.Group(); tb.add(hood); hood.position.set(0.85, 1.22, 0);
+mesh(RB(1.35, 0.14, 1.98, 0.06), yel, 0.67, 0, 0, hood);
+for (let i = 0; i < 7; i++) { const t1 = mesh(new THREE.ConeGeometry(0.09, 0.25, 6), M(0xffffff, {r: .3}), 1.28, -0.16, -0.78 + i * 0.26, hood, false); t1.rotation.z = Math.PI; }
+for (let i = 0; i < 6; i++) mesh(new THREE.ConeGeometry(0.09, 0.22, 6), M(0xffffff, {r: .3}), 2.0, 0.78, -0.65 + i * 0.26, tb, false);
+mesh(RB(0.25, 0.35, 2.0, 0.08), M(0xb8bcc2, {m: .7, r: .3}), 2.05, 0.5, 0, tb);
+const eyes = [-1, 1].map(s => { const e = new THREE.Group(); hood.add(e); e.position.set(1.15, 0.2, s * 0.6);
+  mesh(new THREE.SphereGeometry(0.26, 18, 12), M(0xffffff, {r: .2, e: 0xfff4c0, ei: .3}), 0, 0, 0, e, false);
+  mesh(new THREE.SphereGeometry(0.12, 12, 10), blk, 0.2, 0, 0, e, false);
+  const lid = mesh(new THREE.SphereGeometry(0.27, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), yel, 0, 0, 0, e, false); lid.rotation.z = -0.6; e.userData.lid = lid; return e; });
+const dust = makeDust(scene, 16);
+
+const IMPACT = ws(29) + 0.05;
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['gusta', 4], ['el', 5, 5, P], ['kétchup', 6, 6, P]],
+  [['y', 7], ['te', 8], ['traga', 9, 9, P], ['un', 10], ['taxi', 11, 11, Y], ['amarillo', 12, 12, Y], ['gigante', 13, 13, Y]],
+  [['con', 14, 14, O], ['hambre', 15, 15, O]],
+  [['en', 16], ['pleno', 17], ['Times', 18, 18, C], ['Square', 19, 19, C], ['de', 20], ['Nueva', 21, 21, C], ['York,', 22, 22, C]],
+  [['lo', 23], ['más', 24], ['probable', 25], ['es', 26], ['que', 27], ['te', 28], ['mueras?', 29, 29, P]],
+  [['Sígueme', 30, 30, Y], ['para', 31], ['más', 32], ['datos.', 33, 33, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(6) - 0.1, C: ws(8) - 0.05, E: ws(16) - 0.05, F: ws(23) - 0.1, G: ws(30) - 0.1, END: we(33) + 0.55};
+const xT = t => t < T.E ? -17 : t < IMPACT ? lerp(-17, -5.2, smooth(T.E, IMPACT - 0.25, t)) : -5.2;
+function setMouth(open) { hood.rotation.z = open * 0.85; tongue.position.y = 0.78 + open * 0.05; }
+
+function draw(t) {
+  ch.reset(t); ch.root.position.set(0, GY, CZ); ch.root.scale.set(1, 1, 1); ch.root.visible = true; hotdog.visible = true; bottle.visible = true;
+  hotdogFly.visible = false; capFly.visible = false; dust.hide();
+  const x = xT(t); taxi.position.set(x, GY, CZ); taxi.scale.set(1, 1, 1); tb.rotation.set(0, 0, Math.sin(t * 30) * 0.004);
+  wheels.forEach(w => w.rotation.y = -x * 0.8);
+  let open = 0; eyes.forEach(e => { e.userData.lid.rotation.z = -0.6; e.rotation.set(0, 0, 0); });
+  // eat pose: squirt ketchup on hot dog
+  const pose = () => { ch.armR.rotation.x = -1.3; ch.armR.rotation.z = -0.25; ch.armL.rotation.x = -1.5 + Math.sin(t * 8) * 0.08; ch.armL.rotation.z = 0.5; };
+  if (t < T.B) { const k = t / T.B; pose(); setMouth(0);
+    setCam(camera, [lerp(1.2, 0.8, k), 1.6, lerp(12.4, 11.6, k)], [0, 1.3, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); pose(); setMouth(0);
+    setCam(camera, [lerp(0.5, 0.35, k), 1.85, lerp(9.0, 8.6, k)], [0.05, 1.6, CZ]);
+    L.label('KÉTCHUP', 800, 1380, t, ws(6) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C);
+    const hungry = smooth(ws(15) - 0.1, ws(15) + 0.25, t); open = hungry * (0.75 + Math.sin(t * 7) * 0.15); setMouth(open);
+    eyes.forEach(e => e.userData.lid.rotation.z = lerp(-0.6, -0.15, hungry));
+    tongue.position.x = 1.45 + hungry * Math.sin(t * 9) * 0.15;
+    setCam(camera, [x + lerp(17, 14.5, k), lerp(2.2, 2.8, k), CZ + lerp(8, 6.5, k)], [x + 3, 3.0, CZ]);
+    L.label('TAXI GIGANTE', 540, 640, t, ws(11) - 0.05, ws(14) - 0.1);
+    L.label('CON HAMBRE', 540, 640, t, ws(14) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); pose(); setMouth(0.25 + Math.sin(t * 5) * 0.1);
+    setCam(camera, [lerp(9, 8, k), 3.0, lerp(22, 20, k)], [-6, lerp(8, 9, k), 0]);
+    L.label('TIMES SQUARE · NUEVA YORK', 540, 1520, t, ws(18) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F);
+    const look = smooth(ws(25), ws(25) + 0.3, t);
+    if (t < IMPACT - 0.3) { pose(); if (look > 0.4) { ch.scared(); ch.head.rotation.y = -1.1 * look; } setMouth(lerp(0.3, 1, smooth(T.F, IMPACT - 0.35, t))); }
+    let sh = 0;
+    if (t >= IMPACT - 0.3 && t < IMPACT) { ch.scared(); setMouth(1); const q = clamp((t - (IMPACT - 0.3)) / 0.3);
+      const m = new THREE.Vector3(1.7 * S, 0.95 * S, 0).add(taxi.position); ch.root.position.lerpVectors(new THREE.Vector3(0, GY, CZ), m.add(new THREE.Vector3(0, -0.6, 0)), q * q);
+      ch.root.scale.setScalar(1 - q * 0.5); ch.root.rotation.z = q * 1.5; ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; }
+    if (t >= IMPACT) { const q = t - IMPACT; ch.root.visible = false; setMouth(Math.max(0, Math.sin(q * 14) * 0.25 * Math.exp(-q * 2)));
+      tb.scale.set(S * (1 + Math.sin(q * 14) * 0.03 * Math.exp(-q * 2)), S * (1 - Math.sin(q * 14) * 0.04 * Math.exp(-q * 2)), S);
+      sh = Math.max(0, 0.2 * (1 - q / 0.5)); fx.fillStyle = `rgba(255,255,255,${clamp(0.4 - q * 3)})`; fx.fillRect(0, 0, W, H); }
+    setCam(camera, [lerp(6.5, 7.2, k), 2.3, CZ + lerp(13, 14, k)], [-3.2, 2.6, CZ], sh, t);
+  } else { const k = (t - T.G) / (T.END - T.G), q = t - (T.G + 0.35);
+    ch.root.visible = false; setMouth(0);
+    eyes.forEach(e => e.userData.lid.rotation.z = -0.15); // satisfied, half-closed
+    if (q > 0) { const b = Math.exp(-q * 3) * Math.sin(q * 18); setMouth(clamp(0.7 * Math.exp(-q * 2.5))); tb.scale.set(S * (1 + b * 0.04), S * (1 + b * 0.05), S);
+      hotdogFly.visible = capFly.visible = true;
+      const hx = x + 1.9 * S; hotdogFly.position.set(hx + q * 3, Math.max(GY + 0.1, 2.4 + q * 5 - 6 * q * q), CZ + q * 1.6); hotdogFly.rotation.set(q * 8, q * 3, q * 6);
+      if (hotdogFly.position.y <= GY + 0.1) hotdogFly.rotation.set(Math.PI / 2, 0, 0.5);
+      capFly.position.set(hx + q * 2, Math.max(GY + 0.05, 2.6 + q * 6.5 - 6 * q * q), CZ - 0.6 + q * 0.8); capFly.rotation.set(q * 6, q * 2, 0);
+      if (capFly.position.y <= GY + 0.05) capFly.rotation.set(0, 0.6, 0);
+      L.label('¡BURP!', 540, 760, t, T.G + 0.35, T.END - 0.05, true, false); }
+    const a = lerp(0.1, 0.35, k);
+    setCam(camera, [x + Math.cos(a) * 21, 4.2, CZ + Math.sin(a) * 21 + 2], [x + 3.0, 3.0, CZ]);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(6) - 0.05, ws(11) - 0.05, ws(14) - 0.05, ws(18) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.5})),
+  {f: 'sfx/horn.mp3', t: T.E + 0.25, v: 0.55},
+  {f: 'sfx/engine.mp3', t: T.E, v: 0.25, trim: 4, fadeOut: [3.2, 0.8]},
+  {f: 'sfx/chomp.mp3', t: IMPACT - 0.05, v: 0.9},
+  {f: 'sfx/burp.mp3', t: T.G + 0.3, v: 0.8},
+];
+window.__ready = true;
+</script>
+</body></html>

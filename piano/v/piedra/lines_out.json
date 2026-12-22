@@ -1,0 +1,92 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[pained] ¡Ay!",
+  "t0": 0.05,
+  "t1": 1.249,
+  "w0": 0,
+  "w1": 0
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "¿Sabías que si se te mete una piedra en el zapato, la mayoría de la gente se quita el zapato y la saca?",
+  "t0": 1.369,
+  "t1": 6.28,
+  "w0": 1,
+  "w1": 23
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Esto es un error.",
+  "t0": 6.38,
+  "t1": 7.582,
+  "w0": 24,
+  "w1": 27
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Primero, llama a un equipo de geólogos: granito, tres milímetros.",
+  "t0": 7.682,
+  "t1": 11.861,
+  "w0": 28,
+  "w1": 37
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "Después, saca el zapato con una grúa.",
+  "t0": 11.961,
+  "t1": 14.286,
+  "w0": 38,
+  "w1": 44
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Luego, pásalo por el escáner del aeropuerto.",
+  "t0": 14.386,
+  "t1": 16.737,
+  "w0": 45,
+  "w1": 51
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Y por último, vuela la piedra con dinamita.",
+  "t0": 16.837,
+  "t1": 19.293,
+  "w0": 52,
+  "w1": 59
+ },
+ {
+  "i": 7,
+  "v": "marcos",
+  "text": "Y así, finalmente, ya no tienes ninguna piedra en el zapato...",
+  "t0": 20.293,
+  "t1": 23.715,
+  "w0": 60,
+  "w1": 70
+ },
+ {
+  "i": 8,
+  "v": "marcos",
+  "text": "porque ya no tienes zapato.",
+  "t0": 23.835,
+  "t1": 25.402,
+  "w0": 71,
+  "w1": 75
+ },
+ {
+  "i": 9,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 25.552,
+  "t1": 27.407,
+  "w0": 76,
+  "w1": 80
+ }
+]

@@ -1,0 +1,174 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+scene.background = skyTexture([[0, '#1a1210'], [.6, '#3a2618'], [1, '#5a3a22']]);
+scene.fog = new THREE.Fog(0x2a1c12, 30, 70); hemi.intensity = 0.9; sun.position.set(4, 30, 10); sun.intensity = 2.8;
+const spot = new THREE.PointLight(0xfff0d0, 260, 40, 1.4); spot.position.set(0, 10, 2); scene.add(spot);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 63.7 + 9.1) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- arena ----------
+const RY = 0.6;
+mesh(new THREE.BoxGeometry(80, 0.2, 80), M(0x6b4a2f, {r: .9}), 0, -0.1, 0);
+mesh(new THREE.BoxGeometry(8, RY, 8), M(0xc9a06a, {r: 1}), 0, RY / 2, 0);
+const straw = mesh(new THREE.TorusGeometry(2.4, 0.09, 8, 48), M(0xd8c48a, {r: 1}), 0, RY + 0.02, 0); straw.rotation.x = Math.PI / 2;
+[-1, 1].forEach(s => mesh(RB(0.1, 0.02, 0.5, 0.01), M(0xffffff), s * 0.5, RY + 0.012, 0, scene, false));
+const roof = new THREE.Group(); scene.add(roof); roof.position.set(0, 10, 0);
+mesh(new THREE.ConeGeometry(6.2, 2.4, 4), M(0x3a2a1e, {r: .8}), 0, 1.2, 0, roof).rotation.y = Math.PI / 4;
+mesh(new THREE.BoxGeometry(8.6, 1.1, 8.6), M(0x5b2a86, {r: .7}), 0, -0.3, 0, roof);
+[[4, 4, 0x2f8f3a], [4, -4, 0xd52b1e], [-4, -4, 0xffffff], [-4, 4, 0x111111]].forEach(([x, z, c]) => { mesh(new THREE.CylinderGeometry(0.35, 0.2, 2.2, 12), M(c, {r: .9}), x, -1.9, z, roof); mesh(new THREE.SphereGeometry(0.35, 12, 8), M(c), x, -0.8, z, roof); });
+// audience (instanced)
+const crowdPos = []; for (let r = 0; r < 5; r++) for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, R = 10 + r * 1.6; const x = Math.cos(a) * R, z = Math.sin(a) * R; if (x > 7.5 && Math.abs(z) < 9) continue; crowdPos.push([x, r * 0.7, z, a]); }
+const stands = new THREE.InstancedMesh(new THREE.BoxGeometry(1.4, 0.7, 1.4), M(0x4a3020), crowdPos.length); scene.add(stands);
+const bodies = new THREE.InstancedMesh(RB(0.55, 0.7, 0.45, 0.12), new THREE.MeshStandardMaterial({roughness: .8}), crowdPos.length); scene.add(bodies);
+const heads = new THREE.InstancedMesh(RB(0.34, 0.34, 0.34, 0.1), new THREE.MeshStandardMaterial({roughness: .8}), crowdPos.length); scene.add(heads);
+const ob = new THREE.Object3D(), cc = new THREE.Color();
+const shirts = [0x2f5f9f, 0xd0021b, 0xffffff, 0x222222, 0x8a8f99, 0xf2c14e, 0x3a7d44, 0x5b3fa0, 0xff8fb1];
+crowdPos.forEach(([x, y, z, a], i) => { ob.position.set(x, y + 0.35, z); ob.rotation.set(0, -a - Math.PI / 2, 0); ob.updateMatrix(); stands.setMatrixAt(i, ob.matrix);
+  bodies.setColorAt(i, cc.setHex(shirts[i % shirts.length])); heads.setColorAt(i, cc.setHex([0xf2c39b, 0xe8b48c, 0xd9a27a][i % 3])); });
+[stands, bodies, heads].forEach(m => m.frustumCulled = false);
+function placeCrowd(t, cheer) { crowdPos.forEach(([x, y, z, a], i) => { const j = cheer * Math.abs(Math.sin(t * 9 + i)) * 0.25;
+  ob.rotation.set(0, -a - Math.PI / 2, 0); ob.position.set(x, y + 1.05 + j, z); ob.updateMatrix(); bodies.setMatrixAt(i, ob.matrix);
+  ob.position.set(x, y + 1.62 + j, z); ob.updateMatrix(); heads.setMatrixAt(i, ob.matrix); }); bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true; }
+// paper shoji wall with a dynamic cut-out
+const WX = 10.5, SC = document.createElement('canvas'); SC.width = 512; SC.height = 256; const sg = SC.getContext('2d');
+function paintShoji(hole) { sg.clearRect(0, 0, 512, 256); sg.fillStyle = '#f4ecd8'; sg.fillRect(0, 0, 512, 256);
+  sg.strokeStyle = '#6b4a2a'; sg.lineWidth = 6; for (let x = 0; x <= 512; x += 64) { sg.beginPath(); sg.moveTo(x, 0); sg.lineTo(x, 256); sg.stroke(); } for (let y = 0; y <= 256; y += 64) { sg.beginPath(); sg.moveTo(0, y); sg.lineTo(512, y); sg.stroke(); }
+  if (hole) { sg.globalCompositeOperation = 'destination-out'; sg.fillStyle = '#000'; const cx = 256, cy = 120; // spread-eagle silhouette
+    sg.beginPath(); sg.arc(cx, cy - 58, 22, 0, Math.PI * 2); sg.fill(); sg.fillRect(cx - 22, cy - 38, 44, 56);
+    sg.save(); sg.translate(cx - 18, cy - 30); sg.rotate(-0.9); sg.fillRect(-8, -50, 16, 52); sg.restore(); sg.save(); sg.translate(cx + 18, cy - 30); sg.rotate(0.9); sg.fillRect(-8, -50, 16, 52); sg.restore();
+    sg.save(); sg.translate(cx - 12, cy + 16); sg.rotate(0.35); sg.fillRect(-9, 0, 18, 62); sg.restore(); sg.save(); sg.translate(cx + 12, cy + 16); sg.rotate(-0.35); sg.fillRect(-9, 0, 18, 62); sg.restore();
+    sg.globalCompositeOperation = 'source-over'; } shojiTex.needsUpdate = true; }
+const shojiTex = new THREE.CanvasTexture(SC); shojiTex.colorSpace = THREE.SRGBColorSpace;
+const shoji = mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshStandardMaterial({map: shojiTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: .9}), WX, 2, 0, scene, false);
+shoji.rotation.y = -Math.PI / 2; paintShoji(false); let holed = false;
+[-4.1, 4.1].forEach(z => mesh(new THREE.BoxGeometry(0.3, 4.4, 0.3), M(0x4a3020), WX, 2.2, z)); mesh(new THREE.BoxGeometry(0.3, 0.3, 8.4), M(0x4a3020), WX, 4.1, 0);
+// garden behind the wall (seen through the hole)
+mesh(new THREE.BoxGeometry(20, 0.2, 20), M(0x4f8a3a), WX + 11, 0, 0); mesh(new THREE.IcosahedronGeometry(2.5, 1), M(0xff9ab0, {f: true}), WX + 9, 3, 1, scene);
+mesh(new THREE.CylinderGeometry(0.2, 0.3, 3, 8), M(0x5a3a22), WX + 9, 1.4, 1);
+const bg = mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({color: 0x8fc8f0}), WX + 18, 6, 0, scene, false); bg.rotation.y = -Math.PI / 2;
+
+// ---------- character with a sad cheese-less pizza ----------
+const CX = 1.1, CZ = 0;
+const ch = makeCharacter(scene, {hair: 0x2b1d14, brows: 0x2b1d14, shirt: 0xffc928, pants: 0x2d3e63, eyes: 0x5a3a20});
+const slice = new THREE.Group(); ch.handR.add(slice); slice.position.set(0, 0, 0.05); slice.rotation.set(1.57, 0, 0);
+{ const s = new THREE.Shape(); s.moveTo(0, 0.42); s.lineTo(-0.2, 0); s.lineTo(0.2, 0); s.lineTo(0, 0.42);
+  mesh(new THREE.ExtrudeGeometry(s, {depth: 0.035, bevelEnabled: false}), M(0xc0301e), 0, 0, -0.017, slice, false); mesh(RB(0.46, 0.08, 0.07, 0.03), M(0xc98a3c), 0, 0, 0, slice, false); }
+const sliceFly = slice.clone(); scene.add(sliceFly); sliceFly.visible = false;
+
+// ---------- sumo wrestler (faces +x) ----------
+const sumo = new THREE.Group(); scene.add(sumo); const sm = new THREE.Group(); sumo.add(sm);
+const sk = M(0xf0c3a0, {r: .7}), belt = M(0x1f2f6f, {r: .6});
+const belly = mesh(new THREE.SphereGeometry(1.1, 24, 18), sk, 0.1, 1.85, 0, sm); belly.scale.set(1.0, 1.05, 1.1);
+mesh(new THREE.CylinderGeometry(1.08, 1.05, 0.45, 24), belt, 0.05, 1.2, 0, sm);
+for (let i = 0; i < 7; i++) mesh(RB(0.06, 0.4, 0.04, 0.02), belt, 1.1, 0.9, -0.3 + i * 0.1, sm, false);
+const sHead = new THREE.Group(); sm.add(sHead); sHead.position.set(0.35, 3.15, 0);
+mesh(RB(0.62, 0.6, 0.6, 0.2), sk, 0, 0, 0, sHead); mesh(RB(0.64, 0.2, 0.62, 0.09), M(0x111111), -0.02, 0.28, 0, sHead); mesh(new THREE.SphereGeometry(0.14, 12, 8), M(0x111111), -0.05, 0.45, 0, sHead);
+[-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.06, 8, 6), M(0x111111), 0.31, 0.06, s * 0.13, sHead, false); const b = mesh(RB(0.16, 0.04, 0.04, 0.01), M(0x111111), 0.31, 0.16, s * 0.13, sHead, false); b.rotation.x = s * 0.4; });
+const sMouth = mesh(RB(0.05, 0.05, 0.22, 0.02), M(0x5a1a1a), 0.31, -0.14, 0, sHead, false);
+const sArms = [-1, 1].map(s => { const a = new THREE.Group(); sm.add(a); a.position.set(0.2, 2.55, s * 1.0); mesh(RB(0.42, 1.2, 0.42, 0.18), sk, 0, -0.55, 0, a); mesh(new THREE.SphereGeometry(0.25, 12, 10), sk, 0, -1.2, 0, a); return a; });
+const sLegs = [-1, 1].map(s => { const l = new THREE.Group(); sm.add(l); l.position.set(0, 1.05, s * 0.55); mesh(RB(0.6, 1.05, 0.6, 0.22), sk, 0, -0.5, 0, l); return l; });
+const SX0 = -1.6;
+const salt = []; for (let i = 0; i < 26; i++) salt.push(mesh(new THREE.SphereGeometry(0.04, 6, 4), M(0xffffff, {e: 0xffffff, ei: .3}), 0, -50, 0, scene, false));
+const dust = makeDust(scene, 22, 0xc9a06a), paper = makeDust(scene, 26, 0xf4ecd8);
+const death = makeDeath(scene, {fx, camera}), death2 = makeDeath(scene, {fx, camera});
+
+const RI = ws(30) + 0.25, WP = makeWarp(RI, {pre: 0.7, slow: 0.25, stop: 0.16, post: 0.45, postRate: 0.4}), SI = WP.SI;
+const FLY = 0.55; let RH = 0; for (let t = RI; t < RI + 5; t += 0.005) if (WP.tau(t) - SI >= FLY) { RH = t; break; }
+const flightAt = q => new THREE.Vector3(CX + (WX - CX) * (q / FLY), RY + 0.3 + Math.sin(q / FLY * Math.PI) * 0.8 + (q / FLY) * 0.2, CZ);
+const STOMP = [ws(14) - 0.1, ws(16) + 0.2];
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['pides', 3, 3, O], ['la', 4, 4, O], ['pizza', 5, 5, O], ['sin', 6, 6, O], ['queso', 7, 7, O]],
+  [['y', 8], ['te', 9], ['empuja', 10, 10, P], ['un', 11], ['luchador', 12, 12, C], ['de', 13, 13, C], ['sumo', 14, 14, C]],
+  [['de', 15], ['250', 16, 17, Y], ['kilos', 18, 18, Y]],
+  [['en', 19], ['pleno', 20], ['torneo', 21, 21, C], ['de', 22], ['Tokio,', 23, 23, C]],
+  [['lo', 24], ['más', 25], ['probable', 26], ['es', 27], ['que', 28], ['te', 29], ['mueras?', 30, 30, P]],
+  [['Sígueme', 31, 31, Y], ['para', 32], ['más', 33], ['datos.', 34, 34, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: ws(9) - 0.05, E: ws(19) - 0.05, F: ws(24) - 0.1, G: RI + 0.7, END: Math.max(we(34) + 0.6, RH + 1.8)};
+
+function eat(t) { const b = Math.max(0, Math.sin(t * 4)); ch.armR.rotation.x = -1.4 - b * 0.5; ch.armR.rotation.z = -0.3 * b; ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.6, 0.4, 0.3);
+  ch.brows.forEach((br, i) => br.rotation.z = (i ? -1 : 1) * 0.3); }
+function stompPose(t) { let lift = 0, sh = 0; STOMP.forEach((st, i) => { const q = t - st; if (q > -0.5 && q < 0) lift = Math.max(lift, smooth(-0.5, -0.1, q)); if (q >= 0 && q < 0.4) sh = Math.max(sh, 0.25 * (1 - q / 0.4)); });
+  const side = Math.floor((t - ws(12)) / 0.9) % 2; sLegs[side ? 0 : 1].rotation.x = (side ? -1 : 1) * 1.3 * lift; sm.rotation.x = (side ? 1 : -1) * 0.25 * lift; sArms.forEach(a => a.rotation.x = (a === sArms[0] ? -1 : 1) * 0.5); return sh; }
+
+function draw(t) {
+  const s = WP.tau(t);
+  ch.reset(s); ch.root.position.set(CX, RY, CZ); ch.root.rotation.set(0, -Math.PI / 2, 0); ch.root.visible = true; slice.visible = true; sliceFly.visible = false;
+  sumo.position.set(SX0, RY, CZ); sm.rotation.set(0, 0, 0); sLegs.forEach(l => l.rotation.set(0, 0, 0)); sArms.forEach(a => a.rotation.set(0, 0, 0)); sMouth.scale.set(1, 1, 1);
+  salt.forEach(p => p.position.y = -50); dust.hide(); paper.hide();
+  if (holed !== (s >= SI + FLY)) { holed = s >= SI + FLY; paintShoji(holed); }
+  placeCrowd(t, t > RI ? 1 : t > ws(12) ? 0.3 : 0);
+  if (t < T.B) { const k = t / T.B; eat(t); ch.root.rotation.y = 0;
+    setCam(camera, [CX + lerp(1.2, 0.8, k), RY + 1.7, lerp(6.4, 5.6, k)], [CX, RY + 1.4, 0]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); eat(t); ch.root.rotation.y = 0;
+    setCam(camera, [CX + lerp(0.6, 0.45, k), RY + 1.85, lerp(2.9, 2.6, k)], [CX + 0.15, RY + 1.6, 0]);
+    L.label('PIZZA SIN QUESO', 540, 1380, t, ws(5) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { const k = (t - T.C) / (T.E - T.C); eat(t); let sh = stompPose(t);
+    if (t > ws(17)) { const q = t - ws(17); sArms[1].rotation.x = -2.2 * smooth(0, 0.2, q); salt.forEach((p, i) => { const u = clamp((q - 0.15) * 1.3); if (u > 0) p.position.set(SX0 + 0.5 + u * 2.5 * (0.6 + rnd(i) * 0.6), RY + 3.4 + u * 2 * (0.5 + rnd(i + 3)) - u * u * 4, (rnd(i + 7) - 0.5) * 2.5 * u); }); }
+    STOMP.forEach(st => { if (t > st && t < st + 0.6) dust.update(t - st, SX0, RY, CZ, {spread: 0.5, size: 0.6, rise: 0.4}); });
+    setCam(camera, [SX0 + lerp(6.5, 5.5, k), RY + lerp(1.6, 2.0, k), lerp(6.5, 5.5, k)], [SX0, RY + 2.0, 0], sh, t);
+    L.label('LUCHADOR DE SUMO', 540, 620, t, ws(12) - 0.05, ws(16) - 0.1);
+    L.label('250 kg', 540, 620, t, ws(16) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); eat(t);
+    sm.rotation.z = 0.25; sLegs.forEach(l => l.rotation.z = 0.2); sArms.forEach(a => a.rotation.z = 0.3);   // crouched, ready
+    setCam(camera, [lerp(4, 3, k), lerp(8, 7, k), lerp(17, 15, k)], [0, 2.5, 0]);
+    L.label('TORNEO DE SUMO · TOKIO', 540, 1500, t, ws(21) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { // tachiai + slow-mo palm strike
+    const charge = smooth(T.F + 0.1, SI, s); sumo.position.x = lerp(SX0, CX - 1.75, charge); sm.rotation.z = lerp(0.25, -0.15, charge);
+    const thrust = clamp((s - (SI - 0.18)) / 0.18); sArms[1].rotation.z = 1.3 * thrust; sArms[1].position.x = 0.2 + thrust * 0.5; sMouth.scale.set(1, 3, 1.4);
+    sLegs.forEach((l, i) => l.rotation.z = Math.sin(s * 14 + i * Math.PI) * 0.4 * (1 - thrust));
+    if (s < SI) { const look = smooth(SI - 0.6, SI - 0.25, s); if (look < 0.5) eat(t); else { ch.scared(); ch.root.rotation.y = lerp(-Math.PI / 2, 0, 0); ch.head.rotation.y = 0.6; } }
+    else { const q = s - SI; slice.visible = false; sliceFly.visible = true; sliceFly.position.set(CX + q * 2, RY + 2 + q * 3 - 5 * q * q, 0.6); sliceFly.rotation.set(q * 8, 0, q * 6);
+      const p = flightAt(Math.min(q, FLY)); ch.root.position.copy(p); ch.root.rotation.set(0, -Math.PI / 2, -Math.PI / 2 * clamp(q / 0.15)); ch.scared(); ch.armL.rotation.z = -2.5; ch.armR.rotation.z = 2.5; ch.legL.rotation.z = 0.4; ch.legR.rotation.z = -0.4;
+      ch.body.scale.set(1, 1, 1 + 0.4 * Math.exp(-q * 8)); }
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.45) / 0.2));
+    const fol = s > SI ? smooth(SI, SI + 0.3, s) : 0, cp = ch.root.position;
+    setCam(camera, [lerp(lerp(0.5, 0.25, slowk), cp.x - 3, fol), lerp(RY + lerp(2.4, 2.0, slowk), RY + 2.4, fol), lerp(lerp(9.0, 6.6, slowk), 6.5, fol)], [lerp(lerp(-0.2, 0.25, slowk), cp.x + 1, fol), RY + 1.8, 0], t > RI ? Math.max(0, 0.25 * (1 - (t - RI) / 0.5)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+    death.update(t, RI, new THREE.Vector3(CX, RY, CZ), {word: '¡PAF!', soulStart: 1e9, ringSize: 1.5});
+  } else { // through the shoji wall
+    const q = s - SI; sumo.position.x = CX - 1.75; sArms[1].rotation.z = 1.3; sArms[1].position.x = 0.7; sm.rotation.z = -0.1;
+    if (q < FLY) { const p = flightAt(q); ch.root.position.copy(p); ch.root.rotation.set(0, -Math.PI / 2, -Math.PI / 2); ch.scared(); ch.armL.rotation.z = -2.5; ch.armR.rotation.z = 2.5; }
+    else { ch.root.visible = false; paper.update(q - FLY, WX, 1.8, 0, {spread: 0.8, size: 0.35, rise: 1.2}); }
+    const k = clamp((t - T.G) / (T.END - T.G));
+    setCam(camera, [lerp(5.5, 5.0, k), lerp(2.4, 2.8, k), lerp(5.5, 5.0, k)], [WX, lerp(1.9, 2.6, k), 0]);
+    death.update(t, RI, new THREE.Vector3(CX, RY, CZ), {word: '¡PAF!', soulStart: 1e9});
+    death2.update(t, RH, new THREE.Vector3(WX - 0.3, 0, 0), {word: '¡RAS!', color: '#f4ecd8', soulStart: RH + 0.4, soulPos: new THREE.Vector3(WX - 0.6, 1.4, 0.3), ringSize: 0.01, punch: 0.06});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+  if (t < T.G) death2.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(5) - 0.05, ws(12) - 0.05, ws(16) - 0.05, ws(21) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.13, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/bgm.mp3', t: RH + 0.4, v: 0.11, trim: 4, fadeOut: [1.8, 1.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  ...STOMP.map(t => ({f: 'sfx/thud.wav', t, v: 1.0})), ...STOMP.map(t => ({f: 'sfx/boom.mp3', t, v: 0.3})),
+  {f: 'sfx/crowd.mp3', t: ws(12), v: 0.18, trim: 4, fadeOut: [3, 1]},
+  {f: 'sfx/swing.wav', t: ws(17) + 0.1, v: 0.5},
+  {f: 'sfx/run.mp3', t: T.F + 0.05, v: 0.45, trim: WP.slowFrom - T.F},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9},
+  {f: 'sfx/punch.mp3', t: RI - 0.1, v: 1.0}, {f: 'sfx/boom.mp3', t: RI, v: 0.5},
+  {f: 'sfx/whoosh.mp3', t: RI + 0.15, v: 0.5},
+  {f: 'sfx/rip.wav', t: RH - 0.02, v: 1.0}, {f: 'sfx/crash.mp3', t: RH, v: 0.4},
+  {f: 'sfx/crowd.mp3', t: RH + 0.1, v: 0.45, trim: 3, fadeOut: [2, 1]},
+  {f: 'sfx/ding.wav', t: RH + 0.6, v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>

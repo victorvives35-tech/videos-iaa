@@ -1,0 +1,194 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, speedLines, W, H, VO} from '/lib/lib.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.7, bg: false});
+const SKY = skyTexture([[0, '#3a86d0'], [.6, '#a6d0ee'], [1, '#f8e2b0']]); scene.background = SKY; scene.fog = new THREE.Fog(0xf0dcae, 120, 900);
+sun.intensity = 3; sun.color.set(0xffe2b0); hemi.intensity = 0.6; hemi.groundColor.set(0xb09040);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 30, p.y + 40, p.z + 25); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ======================= SAVANNA =======================
+const ground = mesh(new THREE.PlaneGeometry(4000, 4000, 80, 80), pbr('grass_path_2', [400, 400], {color: 0xe0c070}), 0, 0, 0, scene, false); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+{ const p = ground.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x - 300, y); p.setZ(i, r < 450 ? 0 : Math.sin(x * 0.01) * Math.cos(y * 0.013) * 18 * Math.min(1, (r - 450) / 300)); } ground.geometry.computeVertexNormals(); }
+// grass tufts (instanced)
+const NT = 1600, tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.25, 0.9, 4), M(0xc8a848, {r: 1}), NT); scene.add(tufts); { const o = new THREE.Object3D(); for (let i = 0; i < NT; i++) { o.position.set(-60 + rnd(i) * 760, 0.35, -70 + rnd(i + 9) * 140); o.rotation.set(0, rnd(i + 3) * 6, (rnd(i + 5) - .5) * 0.4); o.scale.setScalar(0.6 + rnd(i + 7) * 0.9); o.updateMatrix(); tufts.setMatrixAt(i, o.matrix); } }
+function acacia(x, z, s = 1) { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z); g.scale.setScalar(s); const bark = M(0x5a4030, {r: 1});
+  const tr = mesh(new THREE.CylinderGeometry(0.25, 0.4, 5, 8), bark, 0, 2.5, 0, g); tr.rotation.z = 0.1; [-1, 1].forEach(k => { const b = mesh(new THREE.CylinderGeometry(0.12, 0.2, 2.6, 6), bark, k * 0.8, 5.2, 0, g); b.rotation.z = -k * 0.6; });
+  const can = mesh(new THREE.SphereGeometry(4, 16, 8), M(0x6a8a30, {r: .9}), 0, 6.6, 0, g); can.scale.set(1.1, 0.25, 0.9); mesh(new THREE.SphereGeometry(3, 14, 8), M(0x7a9a38), 1.4, 6.9, 0.6, g).scale.set(1, 0.22, 0.8); }
+[[18, -20, 1.4], [-25, -35, 1.6], [60, -60, 2], [-60, 20, 1.5], [120, -40, 1.8], [8, 40, 1.2], [560, -40, 1.6], [680, 30, 1.4], [480, 50, 1.7], [620, -80, 2]].forEach(a => acacia(...a));
+// Kilimanjaro far away
+const kili = mesh(new THREE.ConeGeometry(260, 160, 24, 1), M(0x7a7090, {r: 1}), 520, 70, -720, scene, false); mesh(new THREE.ConeGeometry(70, 44, 24, 1), M(0xffffff), 520, 128, -720, scene, false);
+
+// ======================= GIRAFFE =======================
+const spotT = canvasTex(512, 512, g => { g.fillStyle = '#f3d08a'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#b8682a'; for (let i = 0; i < 60; i++) { const x = (i % 8) * 64 + (Math.floor(i / 8) % 2) * 32 + rnd(i) * 10, y = Math.floor(i / 8) * 68 + rnd(i + 4) * 10; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, r = 24 + rnd(i * 6 + k) * 8; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); } });
+spotT.wrapS = spotT.wrapT = THREE.RepeatWrapping; const gM = new THREE.MeshStandardMaterial({map: spotT, roughness: .8});
+const gir = new THREE.Group(); scene.add(gir);
+const GP = v3(0, 0, 0); gir.position.copy(GP); gir.rotation.y = 0; // faces -x (head toward truck)
+mesh(new THREE.CapsuleGeometry(0.75, 1.6, 8, 16), gM, 0, 3.2, 0, gir).rotation.z = Math.PI / 2 - 0.15;
+const gLegs = [[-0.8, -0.35], [-0.8, 0.35], [0.9, -0.35], [0.9, 0.35]].map(([x, z]) => mesh(new THREE.CylinderGeometry(0.13, 0.1, 2.8, 8), gM, x, 1.4, z, gir));
+mesh(new THREE.CylinderGeometry(0.04, 0.02, 1.0, 6), M(0x3a2a1a), 1.4, 3.1, 0, gir).rotation.z = 1;
+const neck = new THREE.Group(); gir.add(neck); neck.position.set(-0.9, 3.7, 0);
+mesh(new THREE.CylinderGeometry(0.22, 0.38, 3.2, 12), gM, 0, 1.5, 0, neck); neck.rotation.z = 0.25;
+const gHead = new THREE.Group(); neck.add(gHead); gHead.position.set(0, 3.2, 0);
+mesh(new THREE.CapsuleGeometry(0.3, 0.7, 8, 12), gM, -0.35, 0, 0, gHead).rotation.z = Math.PI / 2 + 0.3;
+[-0.12, 0.12].forEach(z => { mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 6), gM, 0.05, 0.4, z, gHead); mesh(new THREE.SphereGeometry(0.08, 8, 6), M(0x5a3a1a), 0.05, 0.62, z, gHead); });
+[-0.28, 0.28].forEach(z => { mesh(new THREE.SphereGeometry(0.1, 12, 10), M(0xffffff), -0.25, 0.15, z, gHead, false); mesh(new THREE.SphereGeometry(0.06, 10, 8), M(0x111111), -0.3, 0.16, z * 1.18, gHead, false); const e = mesh(new THREE.SphereGeometry(0.1, 8, 6), gM, 0.25, 0.25, z * 1.4, gHead); e.scale.set(0.5, 1, 1.6); });
+const gMouth = new THREE.Object3D(); gHead.add(gMouth); gMouth.position.set(-0.85, -0.15, 0);
+// ======================= FIRE TRUCK + LADDER =======================
+const truck = new THREE.Group(); scene.add(truck); const TP = v3(-9, 0, 0); truck.position.copy(TP);
+{ const red = M(0xd8222a, {r: .35}); mesh(RB(6, 1.6, 2.4, 0.2), red, 0, 1.4, 0, truck); mesh(RB(1.8, 1.6, 2.4, 0.25), red, -3.6, 1.9, 0, truck); mesh(new THREE.BoxGeometry(0.1, 0.8, 2), M(0x223344, {r: .1, m: .4}), -4.5, 2.2, 0, truck);
+  [-3.4, -1, 2].forEach(x => [-1.2, 1.2].forEach(z => { const w = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.4, 18), M(0x1a1a1a), x, 0.55, z, truck); w.rotation.x = Math.PI / 2; }));
+  mesh(new THREE.BoxGeometry(0.4, 0.2, 1), M(0x3a7aff, {e: 0x2244ff}), -3.6, 2.8, 0, truck); mesh(new THREE.BoxGeometry(6, 0.18, 0.05), M(0xffffff), 0, 1.6, 1.23, truck, false); }
+const ladderPivot = new THREE.Group(); scene.add(ladderPivot); ladderPivot.position.set(TP.x + 2.2, 2.4, 0);
+const ladder = new THREE.Group(); ladderPivot.add(ladder);
+const LMAT = M(0xd8d8d8, {m: .6, r: .35});
+{ const parts = []; [-0.35, 0.35].forEach(z => { const g = new THREE.BoxGeometry(1, 0.1, 0.1); g.translate(0.5, 0, z); parts.push(g); }); for (let i = 0; i < 4; i++) { const g = new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6); g.rotateX(Math.PI / 2); g.translate(0.12 + i * 0.25, 0, 0); parts.push(g); }
+  const seg = mergeGeometries(parts); ladder.userData.seg = seg; }
+const NL = 50, lad = new THREE.InstancedMesh(ladder.userData.seg, LMAT, NL); lad.castShadow = true; ladder.add(lad); const lo = new THREE.Object3D();
+function setLadder(len) { for (let i = 0; i < NL; i++) { lo.position.set(i, 0, 0); lo.scale.setScalar(i < Math.ceil(len) ? 1 : 0); lo.updateMatrix(); lad.setMatrixAt(i, lo.matrix); } lad.instanceMatrix.needsUpdate = true; }
+// souvenir stall
+const stall = new THREE.Group(); scene.add(stall); stall.position.set(-40, 0, 30);
+{ mesh(RB(4, 1.1, 1.4, 0.1), M(0x9a6a3a), 0, 0.55, 0, stall); [-1.9, 1.9].forEach(x => mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6), M(0x6a4a2a), x, 1.4, 0.6, stall)); const aw = mesh(new THREE.BoxGeometry(4.4, 0.1, 2), new THREE.MeshStandardMaterial({map: canvasTex(256, 64, g => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#2a9a4a'; g.fillRect(i * 32, 0, 32, 64); } })}), 0, 2.8, 0.2, stall); aw.rotation.x = 0.15;
+  mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({map: textTexture('SOMBREROS 5$', {w: 512, h: 128, bg: '#ffc928', fg: '#14233b', size: 72})}), 0, 2.3, 0.8, stall, false); }
+const hatGeo = () => { const g = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 24), M(0xd8c088, {r: .9}), 0, 0, 0, g); mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.34, 20), M(0xd8c088, {r: .9}), 0, 0.18, 0, g); mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.08, 20), M(0x5a3a20), 0, 0.06, 0, g, false); return g; };
+for (let i = 0; i < 4; i++) { const h = hatGeo(); stall.add(h); h.position.set(-1.4 + i * 0.9, 1.15, 0.1); }
+// ======================= GNUS (instanced) =======================
+const gnuGeo = (() => { const ps = []; const b = new THREE.CapsuleGeometry(0.45, 1.1, 4, 8); b.rotateZ(Math.PI / 2); b.translate(0, 1.15, 0); ps.push(b); const hump = new THREE.SphereGeometry(0.5, 8, 6); hump.translate(-0.5, 1.45, 0); ps.push(hump);
+  [[-0.6, -0.2], [-0.6, 0.2], [0.55, -0.2], [0.55, 0.2]].forEach(([x, z]) => { const l = new THREE.CylinderGeometry(0.08, 0.06, 0.9, 5); l.translate(x, 0.45, z); ps.push(l); });
+  const h = new THREE.CapsuleGeometry(0.2, 0.45, 4, 8); h.rotateZ(1.1); h.translate(-1.1, 1.2, 0); ps.push(h); [-1, 1].forEach(s => { const hr = new THREE.TorusGeometry(0.18, 0.04, 4, 8, Math.PI); hr.rotateX(Math.PI / 2); hr.rotateY(s * 0.6); hr.translate(-1.0, 1.55, s * 0.15); ps.push(hr); });
+  return mergeGeometries(ps.map(g => g.toNonIndexed ? (g.index ? g.toNonIndexed() : g) : g).map(g => { g.deleteAttribute('uv'); return g; })); })();
+const HERD = v3(600, 0, 0), NG = 700;
+const gnus = new THREE.InstancedMesh(gnuGeo, M(0x3a3028, {r: .9}), NG); gnus.castShadow = true; gnus.frustumCulled = false; scene.add(gnus); const go = new THREE.Object3D();
+function herd(t) { for (let i = 0; i < NG; i++) { const ox = (rnd(i) - .5) * 200, oz = (rnd(i + 11) - .5) * 160; let z = oz - t * 9 * (0.9 + rnd(i + 3) * 0.2); z = ((z + 80) % 160 + 160) % 160 - 80; const x = ox; if (Math.hypot(x - 2, z) < 2.6) { go.position.set(0, -10, 0); } else go.position.set(HERD.x + x, Math.abs(Math.sin(t * 9 + i)) * 0.25, HERD.z + z); go.rotation.set(0, Math.PI / 2, 0); go.scale.setScalar(0.9 + rnd(i + 5) * 0.25); go.updateMatrix(); gnus.setMatrixAt(i, go.matrix); } gnus.instanceMatrix.needsUpdate = true; }
+const ride = new THREE.Mesh(gnuGeo, M(0x4a4440, {r: .9})); ride.castShadow = true; scene.add(ride);
+const tzSign = new THREE.Group(); scene.add(tzSign); tzSign.position.set(HERD.x - 4, 0, -6); mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), M(0x6a4a2a), 0, 1.3, 0, tzSign); mesh(new THREE.PlaneGeometry(3, 1), new THREE.MeshBasicMaterial({map: textTexture('TANZANIA', {w: 512, h: 170, bg: '#1eb53a', fg: '#ffffff', size: 100}), side: THREE.DoubleSide}), 0, 2.6, 0, tzSign, false); tzSign.rotation.y = 0.5;
+const clouds = []; for (let i = 0; i < 14; i++) { const c = mesh(new THREE.SphereGeometry(8 + rnd(i) * 6, 12, 8), new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 1, emissive: 0xffffff, emissiveIntensity: .25}), 40 + i * 45, 70 + rnd(i + 3) * 60, -30 + (rnd(i + 6) - .5) * 80, scene, false); c.scale.set(1.8, 0.6, 1); clouds.push(c); }
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0x6a3a1a, hairStyle: 'spiky', shirt: 0xe8d8a8, pants: 0x8a7a4a, shoes: 0x5a3a20, eyes: 0x3a6a3a});
+const hatK = hatGeo(); kid.head.add(hatK); hatK.position.set(0, 0.5, 0);
+const hatN = hatGeo(); kid.head.add(hatN); hatN.position.set(0, 0.5, 0); hatN.scale.setScalar(0.9);
+const hatF = hatGeo(); scene.add(hatF);
+const binoc = new THREE.Group(); kid.body.add(binoc); binoc.position.set(0, 1.1, 0.3); [-0.08, 0.08].forEach(x => mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 10), M(0x1a1a1a), x, 0, 0, binoc).rotation.x = Math.PI / 2);
+const dust = makeDust(scene, 50, 0xd8c090), dust2 = makeDust(scene, 40, 0xc8b080);
+await texReady();
+
+// ======================= TIMING =======================
+const GRAB = ws(11), BUY = ws(18), EXT = ws(27), CLIMB0 = ws(29), DUCK = ws(36), SNAP = ws(38) + 0.05, LAND = ws(46) + 0.3;
+const T = {B: ws(14) - 0.08, C: ws(20) - 0.08, D: ws(33) - 0.08, E: SNAP + 0.55, F: ws(45) - 0.08, G: ws(59) - 0.08, END: we(79) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['un', 4], ['safari', 5, 5, O], ['en', 6], ['Kenia', 7, 7, G]],
+  [['una', 8], ['jirafa', 9, 9, Y], ['te', 10], ['roba', 11, 11, P], ['el', 12], ['sombrero,', 13, 13, O]],
+  [['lo', 14], ['más', 15], ['recomendable', 16, 16, G], ['es', 17], ['comprarte', 18, 18, G], ['otro', 19, 19, G]],
+  [['y', 20], ['no', 21, 21, P], ['subir', 22], ['a', 23], ['recuperarlo', 24, 24, P]],
+  [['con', 25], ['una', 26], ['escalera', 27, 27, C], ['de', 28], ['bomberos', 29, 29, P], ['de', 30], ['cuarenta', 31, 31, Y], ['metros,', 32, 32, Y]],
+  [['porque', 33], ['la', 34], ['jirafa', 35, 35, Y], ['se', 36], ['agacha,', 37, 37, P]],
+  [['¡la', 38], ['escalera', 39, 39, C], ['sale', 40], ['disparada', 41, 41, P], ['como', 42], ['una', 43], ['catapulta,', 44, 44, O]],
+  [['y', 45], ['aterrizas', 46, 46, P], ['en', 47], ['mitad', 48], ['de', 49], ['la', 50], ['gran', 51, 51, Y], ['migración,', 52, 52, Y]],
+  [['rodeado', 53], ['de', 54], ['un', 55], ['millón', 56, 56, P], ['de', 57], ['ñus!', 58, 58, O]],
+  [['Así', 59], ['que', 60], ['lo', 61], ['más', 62], ['probable', 63, 63, P], ['es', 64], ['que', 65], ['te', 66], ['quedes', 67]],
+  [['sin', 68, 68, P], ['sombrero', 69, 69, O], ['y', 70], ['en', 71], ['Tanzania.', 72, 72, G]],
+  [['¡Envíaselo', 73, 73, Y], ['a', 74], ['quien', 75], ['siempre', 76], ['pierde', 77, 77, P], ['el', 78], ['sombrero!', 79, 79, O]],
+], ws);
+const L = makeLabeler(camera);
+const KID0 = v3(-3.5, 0, 1.6);
+const ANG0 = 0.55; // ladder pitch reaching the giraffe's head
+function ladderState(t) { // returns {len, ang}
+  const len = 1 + 6.8 * smooth(EXT, EXT + 1.6, t);
+  let ang = ANG0; if (t > DUCK) ang = lerp(ANG0, -0.25, smooth(DUCK, SNAP, t)); if (t > SNAP) { const q = t - SNAP; ang = 1.1 + Math.exp(-q * 4) * Math.sin(q * 18) * 0.4 - 0.25 * Math.exp(-q * 30); }
+  return {len, ang}; }
+function headDuck(t) { return smooth(DUCK - 0.1, SNAP - 0.05, t) * (1 - smooth(SNAP + 0.4, SNAP + 1.2, t)); }
+const LAUNCH = v3(0, 0, 0);
+function flight(t) { const q = clamp((t - SNAP) / (LAND - SNAP)); const x = lerp(LAUNCH.x, HERD.x + 2, q), y = LAUNCH.y + Math.sin(q * Math.PI) * 140 * (1 - q * 0.02) + (1 - q) * 0; return v3(x, Math.max(0.9, y + (q > 0.95 ? 0 : 0)), lerp(LAUNCH.z, 0, q)); }
+
+function draw(t) {
+  fov(46); kid.reset(t); kid.root.visible = true; kid.root.position.copy(KID0); kid.root.rotation.set(0, -Math.PI / 2 + 0.3, 0); kid.body.rotation.set(0, 0, 0); dust.hide(); dust2.hide();
+  hatK.visible = t < GRAB; hatN.visible = t > BUY && t < T.C; hatF.visible = false; binoc.visible = t < T.C; ride.position.y = -50; gnus.visible = false; tzSign.visible = false;
+  // giraffe neck
+  const d = headDuck(t); neck.rotation.z = lerp(0.25, 1.45, d) + (t < GRAB + 0.4 && t > GRAB - 0.6 ? Math.sin(clamp((t - GRAB + 0.6) / 1) * Math.PI) * 0.75 : 0) + Math.sin(t * 1.3) * 0.03; gHead.rotation.z = lerp(0, -1.1, d);
+  gLegs.forEach((l, i) => l.rotation.z = i < 2 ? -d * 0.4 : d * 0.2);
+  const ls = ladderState(t); setLadder(ls.len); ladderPivot.rotation.z = ls.ang; ladder.visible = t > T.C - 0.2;
+  const giraffeHat = () => { hatF.visible = true; gir.updateMatrixWorld(true); const p = new THREE.Vector3(); gMouth.getWorldPosition(p); const u = clamp((t - GRAB) / 0.35); if (u < 1) { const kh = KID0.clone().add(v3(0, 2.5, 0)); p.lerp(kh, 1 - u); p.y += Math.sin(u * Math.PI) * 0.8; } hatF.position.copy(p); hatF.rotation.set(0.5, 0, 0.6); };
+  // hat stolen
+  if (t >= GRAB && t < T.C) giraffeHat();
+
+  if (t < T.B) { // ---- Kenya safari, giraffe steals the hat ----
+    if (t < GRAB - 0.9) { const k = t / (GRAB - 0.9); fov(48); setCam(camera, [lerp(30, 4, k), lerp(14, 4, k), lerp(30, 12, k)], [lerp(0, -2, k), lerp(4, 3.4, k), 0]); camera.userData.focus = lerp(40, 12, k); sunAt(v3(-3, 0, 0), 20);
+      L.label('SAFARI · KENIA', 540, 560, t, 0.3, GRAB - 0.9, true); kid.armL.rotation.set(-2.2, 0, -0.3); kid.armR.rotation.set(-2.2, 0, 0.3); kid.head.rotation.x = -0.4; }
+    else { const k = (t - GRAB + 0.9) / (T.B - GRAB + 0.9); fov(46); setCam(camera, [lerp(-0.5, 0, k), lerp(3.2, 3.6, k), lerp(11, 12, k)], [-2.6, 3.0, 0.8], 0, t); camera.userData.focus = 11; sunAt(v3(-2, 2, 0), 10);
+      if (t > GRAB) { kid.scared(); kid.armR.rotation.set(-2.8, 0, 0.3); kid.head.rotation.x = -0.6; shout(fx, t, GRAB + 0.4, T.B, 400, 760, '¡MI SOMBRERO!', {size: 64}); }
+      else { kid.armL.rotation.set(-2.2, 0, -0.3); kid.armR.rotation.set(-2.2, 0, 0.3); kid.head.rotation.x = -0.4; } }
+  } else if (t < T.C) { // ---- the sensible thing: buy another ----
+    kid.root.position.set(stall.position.x + 0.2, 0, stall.position.z + 2.2); kid.root.rotation.y = 0.2; kid.smile.scale.set(1.5, 1.5, 1); hatN.visible = t > BUY;
+    if (t < BUY) { kid.armR.rotation.set(-1.4, 0, 0); } else { kid.armR.rotation.set(-2.6, 0, 0.3); kid.armL.rotation.set(-0.3, 0, 0.5); }
+    const k = (t - T.B) / (T.C - T.B); fov(46); setCam(camera, [stall.position.x + lerp(2.5, 2, k), 2.2, stall.position.z + lerp(7.5, 6.5, k)], [stall.position.x, 1.5, stall.position.z + 1]); camera.userData.focus = 6; sunAt(stall.position, 10);
+    L.label('LO RECOMENDABLE: OTRO ✓', 540, 1450, t, ws(16) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { // ---- fire ladder 40 m ----
+    const climb = smooth(CLIMB0, T.D - 0.1, t); const ls2 = ladderState(t), u = climb * Math.min(ls2.len, 7.4) - 0.2;
+    ladderPivot.updateMatrixWorld(true); const lp = new THREE.Vector3(Math.max(0, u), 0.1, 0).applyMatrix4(ladderPivot.matrixWorld);
+    if (t < CLIMB0) { kid.root.position.set(TP.x + 1, 0, 1.6); kid.root.rotation.y = 0.3; kid.head.rotation.x = -0.5; kid.armR.rotation.set(-2.6, 0, 0.2); }
+    else { kid.root.position.copy(lp); kid.root.rotation.set(0, -Math.PI / 2, -0.0); kid.body.rotation.x = 0; kid.armL.rotation.set(-2.6 + Math.sin(t * 12) * 0.4, 0, 0); kid.armR.rotation.set(-2.6 - Math.sin(t * 12) * 0.4, 0, 0); kid.legL.rotation.x = Math.sin(t * 12) * 0.5; kid.legR.rotation.x = -Math.sin(t * 12) * 0.5; }
+    const k = (t - T.C) / (T.D - T.C); fov(50); setCam(camera, [lerp(-2, 1, k), lerp(3, 5, k), lerp(17, 15, k)], [-4, lerp(3, 5, k), 0]); camera.userData.focus = 16; sunAt(v3(-4, 3, 0), 14);
+    bigCounter(fx, t, ws(31) - 0.05, T.D - 0.02, 40, 'METROS', {y: 1400, dur: 0.5});
+    L.label('ESCALERA DE BOMBEROS', 540, 560, t, ws(27), ws(31) - 0.1, true);
+  } else if (t < T.E) { // ---- the giraffe ducks -> catapult ----
+    ladderPivot.updateMatrixWorld(true); const tip = new THREE.Vector3(Math.min(ladderState(t).len, 7.4) - 0.2, 0.1, 0).applyMatrix4(ladderPivot.matrixWorld);
+    if (t < SNAP) { kid.root.position.copy(tip); kid.root.rotation.set(0, -Math.PI / 2, 0); kid.scared(); kid.armL.rotation.set(-2.8, 0, -0.3); kid.armR.rotation.set(-2.8, 0, 0.3); LAUNCH.copy(tip); }
+    else { const q = t - SNAP; const p = LAUNCH.clone().add(v3(q * 20, q * 46 - q * q * 4, 0)); kid.root.position.copy(p); kid.root.rotation.set(0, 0, -q * 9); kid.scared(); kid.armL.rotation.set(-3, 0, -0.6); kid.armR.rotation.set(-3, 0, 0.6); }
+    fov(52); setCam(camera, [-2, 3.5, 17], [-2, t < SNAP ? 4 : 4 + (t - SNAP) * 10, 0], t > SNAP ? 0.12 * Math.exp(-(t - SNAP) * 5) : 0.01, t); camera.userData.focus = 17; sunAt(v3(-3, 3, 0), 14);
+    if (t > SNAP) shout(fx, t, SNAP, T.E, 540, 760, '¡BOIIING!', {size: 96});
+    L.label('SE AGACHA', 540, 1450, t, DUCK, SNAP - 0.02, true);
+  } else if (t < T.F) { // ---- flying over Africa ----
+    const q = t - SNAP; const p = LAUNCH.clone().add(v3(q * 20, q * 46 - q * q * 4, 0)); kid.root.position.copy(p); kid.root.rotation.set(0, 0, -q * 9); kid.scared(); kid.armL.rotation.set(-3, 0, -0.6); kid.armR.rotation.set(-3, 0, 0.6);
+    fov(55); setCam(camera, [p.x - 6, p.y + 2, p.z + 9], [p.x, p.y, p.z], 0.03, t); camera.userData.focus = 10; sunAt(p, 10); speedLines(fx, t, {alpha: 0.4});
+    L.label('KENIA → TANZANIA', 540, 1450, t, T.E, T.F, true);
+  } else { // ---- the great migration ----
+    gnus.visible = true; herd(t);
+    if (t < T.G) { const q = t - LAND; let p;
+      if (t < LAND) { const u = (t - T.F) / (LAND - T.F); p = v3(HERD.x + 2 - (1 - u) * 30, 1.2 + (1 - u) * 60, -(1 - u) * 10); kid.root.position.copy(p); kid.root.rotation.set(0, 0, -t * 9); kid.scared(); kid.armL.rotation.set(-3, 0, -0.6); kid.armR.rotation.set(-3, 0, 0.6);
+        fov(52); setCam(camera, [HERD.x + 12, 4, 14], [lerp(p.x, HERD.x, 0.4), lerp(p.y, 1, 0.5), 0]); }
+      else { ride.position.set(HERD.x + 2, Math.abs(Math.sin(t * 9)) * 0.25, 0); ride.rotation.y = Math.PI / 2; kid.root.position.set(HERD.x + 2, 1.05 + ride.position.y, -0.1); kid.root.rotation.set(0, 0.6, 0); kid.legL.rotation.set(-1.4, 0, -0.4); kid.legR.rotation.set(-1.4, 0, 0.4); kid.scared(); kid.armL.rotation.set(-1.2, 0, -0.8); kid.armR.rotation.set(-1.2, 0, 0.8);
+        const k = clamp(q / (T.G - LAND)); fov(50); setCam(camera, [HERD.x + lerp(8, 14, k), lerp(3, 7, k), lerp(8, 16, k)], [HERD.x + 1, 1.5, -2], q < 0.5 ? 0.2 * (1 - q / 0.5) : 0.01, t); }
+      camera.userData.focus = 12; sunAt(v3(HERD.x, 0, 0), 30);
+      dust.update(clamp((t - LAND) / 0.8), HERD.x + 2, 0.3, 0, {spread: 3, size: 1.0, rise: 0.8});
+      if (t > LAND) shout(fx, t, LAND, LAND + 1.0, 540, 760, '¡PLOF!', {size: 90});
+      L.label('GRAN MIGRACIÓN', 540, 560, t, ws(51) - 0.05, ws(55) - 0.1, true);
+      bigCounter(fx, t, ws(56) - 0.05, T.G - 0.02, 1000000, 'ÑUS', {y: 1400, dur: 0.7, fmt: v => Math.round(v).toLocaleString('es-ES')});
+    } else { // no hat, in Tanzania
+      const k = clamp((t - T.G) / (T.END - T.G)); tzSign.visible = true; tzSign.position.set(HERD.x - 3 , 0, lerp(-2, -26, k));
+      ride.position.set(HERD.x + 2, Math.abs(Math.sin(t * 9)) * 0.25, 0); ride.rotation.y = Math.PI / 2; kid.root.position.set(HERD.x + 2, 1.05 + ride.position.y, -0.1); kid.root.rotation.set(0, 1.2, 0); kid.legL.rotation.set(-1.4, 0, -0.4); kid.legR.rotation.set(-1.4, 0, 0.4); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.4, 1); kid.armL.rotation.set(-0.4, 0, -0.9); kid.armR.rotation.set(-0.4, 0, 0.9); kid.head.rotation.z = 0.2;
+      fov(46); setCam(camera, [HERD.x + lerp(6, 7, k), lerp(2.6, 3.2, k), lerp(5, 6.5, k)], [HERD.x + 0.5, 1.7, -3]); camera.userData.focus = 7; sunAt(v3(HERD.x, 0, 0), 12);
+      L.label('SIN SOMBRERO', 540, 1450, t, ws(68) - 0.05, T.END - 0.05, true); L.label('EN TANZANIA', 540, 1590, t, ws(71) - 0.05, T.END - 0.05, true);
+    }
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(73), T.END, 'ENVÍASELO A QUIEN SIEMPRE PIERDE EL SOMBRERO'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/savanna.mp3', t: 0, v: 0.28}, {f: 'sfx/giraffe.mp3', t: GRAB - 0.1, v: 0.45}, {f: 'sfx/ladder.mp3', t: EXT, v: 0.35},
+  {f: 'sfx/boing.mp3', t: SNAP - 0.05, v: 0.6}, {f: 'sfx/whoosh.mp3', t: SNAP + 0.3, v: 0.4}, {f: 'sfx/thud.mp3', t: LAND - 0.05, v: 0.55},
+  {f: 'sfx/stampede.mp3', t: T.F, v: 0.3}, {f: 'sfx/stampede.mp3', t: T.F + 2.8, v: 0.25}, {f: 'sfx/stampede.mp3', t: T.F + 5.6, v: 0.2}, {f: 'sfx/savanna.mp3', t: T.G + 1, v: 0.15},
+];
+window.__ready = true;
+</script>
+</body></html>

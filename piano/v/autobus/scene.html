@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {buildPlace} from '/lib/places.js';
+import {makeDeath} from '/lib/death.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx} = ctx;
+scene.background = skyTexture([[0, '#5b7fb5'], [.55, '#a9c0dc'], [1, '#e6ebf0']]);
+scene.fog = new THREE.Fog(0xdde4ec, 60, 170);
+buildPlace(scene, 'london', {sign: 'ABBEY ROAD NW8', signX: 4.5});
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- gentleman with tea (no milk!) ----------
+const GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x6b4a2a, brows: 0x4a2a14, shirt: 0x2f3542, pants: 0x2f3542, eyes: 0x3a8ee6, shoes: 0x111111});
+mesh(RB(0.2, 0.35, 0.02, 0.02), M(0xffffff), 0, 1.22, 0.205, ch.body, false); mesh(RB(0.08, 0.28, 0.02, 0.01), M(0xc8102e), 0, 1.2, 0.215, ch.body, false);
+const hat = new THREE.Group(); ch.head.add(hat); hat.position.set(0, 0.7, 0);
+mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 24), M(0x111111, {r: .5}), 0, 0, 0, hat); mesh(new THREE.SphereGeometry(0.3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x111111, {r: .5}), 0, 0, 0, hat);
+mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.06, 20), M(0x7a1f2b), 0, 0.04, 0, hat, false);
+const cup = new THREE.Group(); ch.handR.add(cup); cup.position.set(0, 0.02, 0.12);
+mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.12, 16), M(0xffffff, {r: .3}), 0, 0.02, 0, cup, false);
+mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.01, 16), M(0x7a3a12, {r: .2}), 0, 0.075, 0, cup, false);
+mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.015, 16), M(0xffffff, {r: .3}), 0, -0.045, 0, cup, false);
+const steam = []; for (let i = 0; i < 3; i++) steam.push(mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0xffffff, {t: true, o: 0.6}), 0, 0, 0, cup, false));
+const cupFly = new THREE.Group(); scene.add(cupFly); cupFly.visible = false;
+mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.12, 16), M(0xffffff, {r: .3}), 0, 0, 0, cupFly);
+const puddle = mesh(new THREE.CircleGeometry(0.6, 20), M(0x7a3a12, {r: .1}), 0, -50, 0, scene, false); puddle.rotation.x = -Math.PI / 2;
+const hatFly = new THREE.Group(); scene.add(hatFly); hatFly.visible = false;
+mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 24), M(0x111111, {r: .5}), 0, 0, 0, hatFly); mesh(new THREE.SphereGeometry(0.3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0x111111), 0, 0, 0, hatFly);
+
+// ---------- double-decker bus: origin at rear axle, front toward +x ----------
+const bus = new THREE.Group(); scene.add(bus); const busIn = new THREE.Group(); bus.add(busIn);
+const red = M(0xc8102e, {r: .4}), dk = M(0x1d2a3a, {r: .2, m: .2}), wh = M(0xf5f5f0);
+mesh(RB(9, 4.3, 2.55, 0.3), red, 2.3, 2.55, 0, busIn);
+[1.65, 3.75].forEach(y => { mesh(new THREE.BoxGeometry(8.4, 1.0, 2.6), dk, 2.3, y, 0, busIn, false); });
+mesh(new THREE.BoxGeometry(9.02, 0.18, 2.58), wh, 2.3, 2.6, 0, busIn, false);
+mesh(new THREE.BoxGeometry(0.1, 1.9, 2.1), dk, 6.82, 2.05, 0, busIn, false);
+{ const tx = textTexture('ABBEY RD', {w: 512, h: 160, bg: '#111111', fg: '#ffd21a', size: 100});
+  mesh(new THREE.PlaneGeometry(1.9, 0.5), new THREE.MeshStandardMaterial({map: tx, emissive: 0x332a00}), 6.84, 4.2, 0, busIn, false).rotation.y = Math.PI / 2; }
+[[-0.8], [0.8]].forEach(([z]) => mesh(new THREE.SphereGeometry(0.2, 12, 8), M(0xfff6c0, {e: 0xfff2a0, ei: .8}), 6.82, 0.95, z, busIn, false));
+mesh(RB(0.3, 0.4, 2.6, 0.1), M(0x222222), 6.85, 0.55, 0, busIn);
+const wheels = [];
+[[0, 1.1], [0, -1.1], [5.0, 1.1], [5.0, -1.1]].forEach(([x, z]) => { const w = mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.4, 20), M(0x161616), x, 0.58, z, busIn); w.rotation.x = Math.PI / 2; wheels.push(w);
+  mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.42, 12), M(0xbfbfbf, {m: .7}), x, 0.58, z, busIn, false).rotation.x = Math.PI / 2; });
+// driver silhouette
+mesh(RB(0.5, 0.6, 0.5, 0.15), M(0x2b2b2b), 6.1, 2.0, 0.6, busIn, false); mesh(RB(0.45, 0.45, 0.45, 0.15), M(0xf2c39b), 6.1, 2.55, 0.6, busIn, false);
+const dust = makeDust(scene, 26, 0xcfc8bc);
+const death = makeDeath(scene, {fx, camera});
+
+const IMPACT = ws(35) + 0.05, BZ = 9;
+const busX = t => -5.6 + (Math.min(t, IMPACT) - IMPACT) * 7.5;
+const wheelie = t => t < IMPACT - 0.22 ? 0.5 * smooth(ws(18) - 0.2, ws(18) + 0.2, t) * (1 + 0.08 * Math.sin(t * 7)) : t < IMPACT ? 0.5 * (1 - clamp((t - (IMPACT - 0.22)) / 0.22) ** 2) : 0;
+const charZ = t => lerp(3.2, BZ, smooth(0, IMPACT - 0.3, t));
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['bebes', 3], ['el', 4, 4, O], ['té', 5, 5, O], ['sin', 6, 6, O], ['leche', 7, 7, O]],
+  [['y', 8], ['te', 9], ['atropella', 10, 10, P], ['un', 11], ['autobús', 12, 12, C], ['de', 13, 13, C], ['dos', 14, 14, Y], ['pisos', 15, 15, Y]],
+  [['haciendo', 16], ['un', 17], ['caballito', 18, 18, O]],
+  [['en', 19], ['el', 20], ['paso', 21, 21, C], ['de', 22, 22, C], ['cebra', 23, 23, C], ['de', 24], ['Abbey', 25, 25, C], ['Road,', 26, 26, C], ['en', 27], ['Londres,', 28, 28, C]],
+  [['lo', 29], ['más', 30], ['probable', 31], ['es', 32], ['que', 33], ['te', 34], ['mueras?', 35, 35, P]],
+  [['Sígueme', 36, 36, Y], ['para', 37], ['más', 38], ['datos.', 39, 39, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(5) - 0.1, C: ws(9) - 0.05, D: ws(16) - 0.05, E: ws(19) - 0.05, F: ws(29) - 0.1, G: ws(36) - 0.1, END: we(39) + 0.55};
+
+function walk(t) { const s = Math.sin(t * 6); ch.legL.rotation.x = s * 0.45; ch.legR.rotation.x = -s * 0.45; ch.armL.rotation.x = -s * 0.4; ch.body.position.y = Math.abs(s) * 0.04;
+  ch.armR.rotation.x = -1.15; ch.armR.rotation.z = -0.2; }
+
+function draw(t) {
+  ch.reset(t); const cz = charZ(t); ch.root.position.set(0, GY, cz); ch.root.rotation.set(0, 0, 0); ch.root.scale.set(1, 1, 1); ch.root.visible = true; cup.visible = true; hat.visible = true;
+  cupFly.visible = false; hatFly.visible = false; puddle.position.y = -50; dust.hide();
+  steam.forEach((s, i) => { const q = (t * 0.8 + i / 3) % 1; s.position.set(Math.sin(q * 6 + i) * 0.03, 0.12 + q * 0.35, 0); s.scale.setScalar(0.6 + q); s.material.opacity = 0.6 * (1 - q); });
+  const bx = busX(t), wa = wheelie(t); bus.position.set(bx, GY, BZ); busIn.rotation.z = wa; wheels.forEach(w => w.rotation.y = -bx * 1.7);
+  busIn.position.y = t < IMPACT ? Math.sin(t * 30) * 0.02 : 0;
+  const soulPos = new THREE.Vector3(0.6, GY, BZ + 2.4);
+  if (t < T.B) { const k = t / T.B; walk(t);
+    setCam(camera, [lerp(1.2, 0.8, k), 1.7, cz + lerp(6.6, 5.8, k)], [0, 1.4, cz]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); walk(t);
+    setCam(camera, [lerp(0.5, 0.35, k), 1.85, cz + lerp(3.0, 2.7, k)], [0.1, 1.65, cz]);
+    L.label('TÉ SIN LECHE', 790, 1380, t, ws(5) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C);
+    setCam(camera, [bx + lerp(17, 15, k), lerp(1.4, 1.8, k), BZ + lerp(7, 6, k)], [bx + 3, 2.6, BZ]);
+    L.label('AUTOBÚS', 540, 700, t, ws(12) - 0.05, ws(14) - 0.1);
+    L.label('2 PISOS', 540, 700, t, ws(14) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D);
+    setCam(camera, [bx + 4, 0.6, BZ + 10], [bx + 3, 3.2, BZ], 0.04, t); speedLines(fx, t, {alpha: .3});
+    L.label('¡CABALLITO!', 540, 700, t, ws(18) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); walk(t); ch.armL.rotation.x = -0.4 + Math.sin(t * 6) * 0.4;
+    setCam(camera, [lerp(7, 6, k), 2.4, lerp(24, 22, k)], [-9, 3.2, BZ]);
+    L.label('ABBEY ROAD · LONDRES', 540, 1500, t, ws(25) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F); let sh = 0;
+    if (t < IMPACT) { walk(t); const look = smooth(ws(32), ws(32) + 0.25, t); if (look > 0.3) { ch.scared(); ch.head.rotation.y = -1.3 * look; ch.armL.rotation.z = -2.4; }
+      const sq = clamp((t - (IMPACT - 0.08)) / 0.08); ch.root.scale.set(1 + sq * 0.4, 1 - sq * 0.9, 1);
+    } else { const q = t - IMPACT; ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, BZ + 0.6);
+      dust.update(q, 3, GY, BZ, {spread: 1.2, size: 1.0, rise: 1.0}); sh = Math.max(0, 0.35 * (1 - q / 0.7));
+      busIn.position.y = Math.max(0, Math.sin(q * 12) * Math.exp(-q * 5) * 0.35);
+      cupFly.visible = hatFly.visible = true; cupFly.position.set(1.2 + q * 2.5, Math.max(GY + 0.08, 1.5 + q * 5 - 6 * q * q), BZ + 1.6 + q * 1.5); cupFly.rotation.set(q * 9, 0, q * 7);
+      hatFly.position.set(-0.6 - q * 1.5, Math.max(GY + 0.05, 2.0 + q * 6 - 6 * q * q), BZ + 1.8 + q); hatFly.rotation.set(q * 5, q * 3, 0);
+      if (q > 0.6) { puddle.position.set(1.2 + 2.5 * 0.9, GY + 0.01, BZ + 3.0); puddle.scale.setScalar(clamp((q - 0.6) * 3)); } }
+    setCam(camera, [lerp(5.5, 6.2, k), 2.2, BZ + lerp(10, 11, k)], [-0.5, 2.2, BZ], sh, t);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, BZ), {word: '¡CRASH!', soulPos, ringSize: 4});
+  } else { const k = (t - T.G) / (T.END - T.G), q = t - IMPACT;
+    ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.set(0, GY + 0.01, BZ + 0.6);
+    cupFly.visible = hatFly.visible = true; cupFly.position.set(3.45, GY + 0.08, BZ + 2.95); cupFly.rotation.set(Math.PI / 2, 0, 0.4);
+    hatFly.position.set(-1.6, GY + 0.05, BZ + 2.6); hatFly.rotation.set(0, 0.4, 0);
+    puddle.position.set(3.45, GY + 0.01, BZ + 3.0); puddle.scale.setScalar(1);
+    dust.update(q, 3, GY, BZ, {spread: 1.2, size: 1.0, rise: 1.0});
+    setCam(camera, [lerp(7.5, 7.0, k), lerp(2.6, 3.4, k), BZ + lerp(6.5, 6.0, k)], [0.3, lerp(1.4, 3.0, k), BZ + 1.2]);
+    death.update(t, IMPACT, new THREE.Vector3(0, GY, BZ), {word: '¡CRASH!', soulPos});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(5) - 0.05, ws(12) - 0.05, ws(14) - 0.05, ws(18) - 0.05, ws(25) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.5})),
+  {f: 'sfx/bus.mp3', t: ws(17), v: 0.5},
+  {f: 'sfx/engine.mp3', t: T.E, v: 0.25, trim: 3, fadeOut: [2.2, 0.8]},
+  {f: 'sfx/crash.mp3', t: IMPACT - 0.02, v: 0.8},
+  {f: 'sfx/boom.mp3', t: IMPACT - 0.02, v: 0.5},
+  {f: 'sfx/splat.mp3', t: IMPACT, v: 0.7},
+];
+window.__ready = true;
+</script>
+</body></html>

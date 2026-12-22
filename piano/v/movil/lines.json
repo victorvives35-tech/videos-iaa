@@ -1,0 +1,8 @@
+[
+ {"v": "harry", "text": "Si se te cae el móvil en la cara en la cama, la mayoría lo hace mal.", "at": 0.2, "tempo": 1.18},
+ {"v": "harry", "text": "[deadpan] Un móvil pesa doscientos gramos, cae desde treinta centímetros, tres veces por noche: mil noventa y cinco golpes al año.", "gap": 0.1, "tempo": 1.22},
+ {"v": "harry", "text": "[excited] Lo correcto: un casco, un airbag y una red de circo.", "gap": 0.12, "tempo": 1.15},
+ {"v": "harry", "text": "[smug] Ya no te puede tocar... y entonces, suena.", "gap": 0.1, "tempo": 1.12},
+ {"v": "matilda", "text": "[shouting] ¿Estás despierto? ¡Son las tres de la mañana!", "gap": 0.2, "tempo": 1.05},
+ {"v": "harry", "text": "[deadpan] Te llama desde la habitación de al lado.", "gap": 0.25, "tempo": 1.1}
+]

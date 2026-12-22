@@ -1,0 +1,20 @@
+[
+ {
+  "v": "harry",
+  "text": "[excited] Si das una palmada frente a la pirámide de Chichén Itzá, lo más probable es que te mueras, porque el eco suena como el canto de un quetzal.",
+  "at": 0.3,
+  "tempo": 1.12
+ },
+ {
+  "v": "harry",
+  "text": "Y en el equinoccio, la serpiente de Kukulkán baja sus noventa y un escalones [whispers] para ver quién la llama...",
+  "gap": 0.12,
+  "tempo": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] y te traga.",
+  "gap": 0.3,
+  "tempo": 1.0
+ }
+]

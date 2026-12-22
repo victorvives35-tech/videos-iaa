@@ -1,0 +1,12 @@
+[
+ {"v": "will", "text": "[excited] ¡Estoy llegando!", "at": 0.1, "tempo": 1.1},
+ {"v": "harry", "text": "Si tu amigo te escribe «estoy llegando», la mayoría de la gente le espera de pie.", "gap": 0.15, "tempo": 1.15},
+ {"v": "harry", "text": "[deadpan] Esto es un error.", "gap": 0.08, "tempo": 1.1},
+ {"v": "harry", "text": "Primero, siéntate: sigue en la cama.", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "Después, monta una tienda de campaña: le falta ducharse.", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "Luego, empadrónate en esa esquina y busca trabajo en el quiosco.", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "[excited] Y por último, cásate con ella y forma una familia.", "gap": 0.1, "tempo": 1.15},
+ {"v": "harry", "text": "Y así, finalmente, cuarenta años después...", "gap": 0.1, "tempo": 1.1},
+ {"v": "bill", "text": "[sighs] Perdona, tío... había tráfico.", "gap": 0.3, "tempo": 1.05},
+ {"v": "will", "text": "[excited] ¡Estoy llegando!", "gap": 0.5, "tempo": 1.1}
+]

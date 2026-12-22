@@ -1,0 +1,38 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si el de delante te reclina el asiento en el avión, no hagas esto: reclinar el tuyo.",
+  "t0": 0.05,
+  "t1": 4.539,
+  "w0": 0,
+  "w1": 16
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[deadpan] Cada asiento baja doce centímetros... y el de detrás hace lo mismo.",
+  "t0": 4.619,
+  "t1": 8.293,
+  "w0": 17,
+  "w1": 28
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[excited] Treinta y una filas de dominó, hasta el carrito de las bebidas, que baja por el pasillo a cuarenta kilómetros por hora... [shouting] ¡directo a la cabina!",
+  "t0": 8.373,
+  "t1": 15.643,
+  "w0": 29,
+  "w1": 54
+ },
+ {
+  "i": 3,
+  "v": "george",
+  "text": "[sleepy] Señores pasajeros... pónganse cómodos.",
+  "t0": 15.993,
+  "t1": 18.829,
+  "w0": 55,
+  "w1": 58
+ }
+]

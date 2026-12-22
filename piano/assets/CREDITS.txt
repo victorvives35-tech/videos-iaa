@@ -1,0 +1,21 @@
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/trevi.glb Trevi Fountain | mohamedhussien | CC Attribution | https://sketchfab.com/3d-models/trevi-fountain-9e3d0105a0c1436495f2d8730f38a386
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/colosseum.glb Colosseum | Carlos.Maciel | CC Attribution | https://sketchfab.com/3d-models/colosseum-e749705838044be78ced42205f9f9dda
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/icecream.glb Ice-Cream | MIKErowaveoven | CC Attribution | https://sketchfab.com/3d-models/ice-cream-22296c115d064f89bee065d5d6082a90
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/tanker.glb Frieghtliner Oil Tanker | ROGUE | CC Attribution | https://sketchfab.com/3d-models/frieghtliner-oil-tanker-41ac5e159b5a49819206f196509c0427
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/burj.glb Burj Khalifa | ManySince910 | CC Attribution | https://sketchfab.com/3d-models/burj-khalifa-59e6dd74e5f647158de568b5a7f9cab7
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/burj2.glb ( FREE ) Burj Khalifa Dubai | SDC PERFORMANCE™️ | CC Attribution | https://sketchfab.com/3d-models/free-burj-khalifa-dubai-c1d6f5884c9c4a56b8d8f9c5555f1902
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/dish.glb Realistic 3D Satellite Dish | foxb56239 | CC Attribution | https://sketchfab.com/3d-models/realistic-3d-satellite-dish-f27854825eab4e9ca72a4d928c622770
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/satellite.glb Satellite Comms | Duane's Mind | CC Attribution | https://sketchfab.com/3d-models/satellite-comms-4be56951da39429a963ee12140bbff57
+/tmp/claude-0/-home-user-videos-iaa/a9dd4045-d14c-58c3-816e-6cd2a06e4059/scratchpad/raw/selfie.glb Selfie Stick | Mason | CC Attribution | https://sketchfab.com/3d-models/selfie-stick-4b5cf17b53f94f87a23770f6df2ec7e1
+Poly Haven texture cobblestone_floor_04 | CC0 | https://polyhaven.com/a/cobblestone_floor_04
+Poly Haven texture medieval_blocks_03 | CC0 | https://polyhaven.com/a/medieval_blocks_03
+Poly Haven texture clay_roof_tiles_02 | CC0 | https://polyhaven.com/a/clay_roof_tiles_02
+Poly Haven texture metal_plate_02 | CC0 | https://polyhaven.com/a/metal_plate_02
+Poly Haven hdri quattro_canti | CC0 | https://polyhaven.com/a/quattro_canti
+Poly Haven texture plastered_wall_04 | CC0 | https://polyhaven.com/a/plastered_wall_04
+Poly Haven hdri belfast_sunset_puresky | CC0 | https://polyhaven.com/a/belfast_sunset_puresky
+Poly Haven hdri empty_warehouse_01 | CC0 | https://polyhaven.com/a/empty_warehouse_01
+Poly Haven texture large_floor_tiles_02 | CC0 | https://polyhaven.com/a/large_floor_tiles_02
+Poly Haven texture large_square_pattern_01 | CC0 | https://polyhaven.com/a/large_square_pattern_01
+Poly Haven texture factory_wall | CC0 | https://polyhaven.com/a/factory_wall
+Quaternius Animated Men Pack + Animated Women Pack (8 people, 12 clips each) | CC0 | https://quaternius.com (GLB repack: huggingface.co/datasets/codepawl/quaternius-glb, engine tier) -> assets/people/

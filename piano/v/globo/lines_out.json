@@ -1,0 +1,38 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Sabías que si se te escapa el globo en la feria, lo más recomendable es decirle adiós y no agarrarte al puesto entero del globero, porque para levantar a una persona hacen falta cinco mil globos de helio...",
+  "t0": 0.05,
+  "t1": 9.297,
+  "w0": 0,
+  "w1": 37
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[whispers] y el globero tenía cinco mil uno.",
+  "t0": 9.447,
+  "t1": 11.95,
+  "w0": 38,
+  "w1": 44
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[excited] Subes a dos mil metros, un águila real va a por tu algodón de azúcar, pincha trescientos globos y bajas en espiral... hasta la noria.",
+  "t0": 12.07,
+  "t1": 19.89,
+  "w0": 45,
+  "w1": 69
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[deadpan] Así que lo más probable es que te quedes sin globo y sin algodón de azúcar.",
+  "t0": 20.07,
+  "t1": 23.713,
+  "w0": 70,
+  "w1": 85
+ }
+]

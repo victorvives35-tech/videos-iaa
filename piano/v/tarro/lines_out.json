@@ -1,0 +1,65 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Para abrir un bote de pepinillos, no uses esto: un elefante de seis toneladas.",
+  "t0": 0.05,
+  "t1": 4.648,
+  "w0": 0,
+  "w1": 13
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Se sienta encima... y el bote aguanta.",
+  "t0": 4.748,
+  "t1": 7.255,
+  "w0": 14,
+  "w1": 20
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Ni un camión minero de seiscientas toneladas.",
+  "t0": 7.355,
+  "t1": 9.706,
+  "w0": 21,
+  "w1": 27
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Ni la prensa más grande del mundo: ochenta mil toneladas.",
+  "t0": 9.956,
+  "t1": 13.3,
+  "w0": 28,
+  "w1": 37
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "El bote... aguanta.",
+  "t0": 13.4,
+  "t1": 15.098,
+  "w0": 38,
+  "w1": 40
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Entonces llega tu abuela, de ochenta y seis años... y lo abre con dos dedos.",
+  "t0": 15.218,
+  "t1": 19.763,
+  "w0": 41,
+  "w1": 55
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 19.913,
+  "t1": 21.716,
+  "w0": 56,
+  "w1": 60
+ }
+]

@@ -1,0 +1,65 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si tu crush te deja en visto, lo más recomendable es esperar tranquilamente...",
+  "t0": 0.0,
+  "t1": 4.177,
+  "w0": 0,
+  "w1": 12
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "y no escribirle «¿hola?» en el cielo con una avioneta y cuatro kilómetros de humo,",
+  "t0": 4.277,
+  "t1": 10.39,
+  "w0": 13,
+  "w1": 27
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "plantarte bajo su ventana a las tres de la mañana con doce mariachis,",
+  "t0": 10.51,
+  "t1": 14.559,
+  "w0": 28,
+  "w1": 40
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "y mandarle noventa y siete audios de seis minutos.",
+  "t0": 14.679,
+  "t1": 17.761,
+  "w0": 41,
+  "w1": 49
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[laughs] Porque lo más probable es que te quedes sin crush, sin batería...",
+  "t0": 17.911,
+  "t1": 21.634,
+  "w0": 50,
+  "w1": 61
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[whispers] y con doce mariachis que cobran por hora.",
+  "t0": 21.784,
+  "t1": 24.181,
+  "w0": 62,
+  "w1": 69
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 24.381,
+  "t1": 26.262,
+  "w0": 70,
+  "w1": 74
+ }
+]

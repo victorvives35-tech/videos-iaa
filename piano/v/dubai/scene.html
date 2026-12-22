@@ -1,0 +1,162 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi, renderer} = ctx;
+scene.background = skyTexture([[0, '#141a4a'], [.45, '#5a3a8a'], [.75, '#e8705a'], [1, '#ffc27a']]);
+scene.fog = new THREE.Fog(0xd89070, 160, 700); sun.color.setHex(0xffb070); sun.intensity = 2.0; sun.position.set(-30, 20, 30); hemi.intensity = 0.8;
+camera.far = 1500; camera.updateProjectionMatrix();
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 23.1 + 8.3) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- desert city + Burj Khalifa ----------
+mesh(new THREE.BoxGeometry(2000, 0.4, 2000), M(0xd9b27a, {r: 1}), 0, -0.2, 0);
+mesh(new THREE.BoxGeometry(2000, 0.2, 800), new THREE.MeshStandardMaterial({color: 0x2a5a8a, roughness: .2, metalness: .4}), 0, 0.05, -900, scene, false);
+const glassT = M(0x7a90a8, {r: .2, m: .6});
+const TH = 120, segs = 14;
+const tower = new THREE.Group(); scene.add(tower);
+for (let i = 0; i < segs; i++) { const u = i / segs, h = TH / segs, r = 9 * (1 - u * 0.82); const y = i * h;
+  for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; const lobe = mesh(RB(r * 0.8, h * 0.98, r * 1.5, 0.6), glassT, Math.cos(a) * r * 0.45, y + h / 2, Math.sin(a) * r * 0.45, tower); lobe.rotation.y = -a; }
+  mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, h, 12), M(0x9aaabd, {r: .3, m: .5}), 0, y + h / 2, 0, tower); }
+mesh(new THREE.ConeGeometry(1.6, 34, 10), M(0xc8d0da, {m: .7, r: .3}), 0, TH + 17, 0, tower);
+const tipLight = mesh(new THREE.SphereGeometry(0.6, 10, 8), M(0xff2a2a, {e: 0xff2a2a, ei: 3}), 0, TH + 34, 0, tower, false);
+for (let i = 0; i < 60; i++) { const a = rnd(i) * Math.PI * 2, d = 45 + rnd(i + 1) * 180, h = 12 + rnd(i + 2) * 55, w = 6 + rnd(i + 3) * 10;
+  const b = mesh(new THREE.BoxGeometry(w, h, w), M([0x4a5a70, 0x6a7a90, 0x8a9ab0, 0x5a4a5a][i % 4], {r: .4, m: .4}), Math.cos(a) * d, h / 2, Math.sin(a) * d - 40, scene, false);
+  for (let k = 0; k < 4; k++) mesh(new THREE.PlaneGeometry(w * 0.8, 0.5), M(0xffe0a0, {e: 0xffc060, ei: 1.5}), Math.cos(a) * d, h * (0.25 + k * 0.18), Math.sin(a) * d - 40 + w / 2 + 0.02, scene, false); }
+// ---------- glass elevator on the outside of the tower ----------
+const EX = 7.6, EZ = 3.2;
+const elev = new THREE.Group(); scene.add(elev);
+const frameM = M(0xd8dde2, {m: .8, r: .25});
+mesh(RB(2.4, 0.2, 2.4, 0.05), frameM, 0, 0, 0, elev); mesh(RB(2.4, 0.2, 2.4, 0.05), frameM, 0, 2.8, 0, elev);
+[[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15]].forEach(([x, z]) => mesh(new THREE.BoxGeometry(0.1, 2.8, 0.1), frameM, x, 1.4, z, elev));
+const gl = new THREE.MeshPhysicalMaterial({color: 0xbfe6ff, transparent: true, opacity: 0.18, roughness: 0, depthWrite: false});
+[[0, 1.4, 1.2, 2.3, 0], [0, 1.4, -1.2, 2.3, 0], [1.2, 1.4, 0, 2.3, Math.PI / 2]].forEach(([x, y, z, w, r]) => { const p = mesh(new THREE.PlaneGeometry(w, 2.6), gl, x, y, z, elev, false); p.rotation.y = r; });
+const panel = mesh(RB(0.08, 0.7, 0.4, 0.03), M(0x2a2a2a), -1.12, 1.4, 0.6, elev, false);
+const btn = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 16), M(0xffd400, {e: 0xffaa00, ei: 0.3}), -1.07, 1.45, 0.6, elev, false); btn.rotation.z = Math.PI / 2;
+const flames = []; for (let i = 0; i < 4; i++) { const f = mesh(new THREE.ConeGeometry(0.45, 2.6, 12), new THREE.MeshBasicMaterial({color: [0xffe080, 0xff9a30, 0xff5a20, 0xffffff][i], transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false}), [-0.6, 0.6, -0.6, 0.6][i], -1.4, [-0.6, -0.6, 0.6, 0.6][i], elev, false); f.rotation.x = Math.PI; flames.push(f); }
+const smokeP = makeDust(scene, 34, 0xcfc8c0);
+const trailM = mesh(new THREE.CylinderGeometry(0.9, 0.5, 1, 12), new THREE.MeshBasicMaterial({color: 0xffa040, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false}), 0, -50, 0, scene, false);
+
+// ---------- character ----------
+const ch = makeCharacter(scene, {hair: 0x111111, brows: 0x111111, shirt: 0xffffff, pants: 0xe8dcc0, eyes: 0x5a3a20, skin: 0xd9a27a});
+const sung = mesh(RB(0.62, 0.12, 0.04, 0.03), M(0x111111, {r: .2}), 0, 0.33, 0.33, ch.head, false);
+const shoes = [0, 1].map(() => { const g = new THREE.Group(); scene.add(g); mesh(RB(0.3, 0.14, 0.42, 0.06), M(0xf5f5f5), 0, 0, 0, g); g.visible = false; return g; });
+
+// ---------- fireworks ----------
+const NS = 520; const sparkG = new THREE.SphereGeometry(0.22, 6, 4);
+const sparks = new THREE.InstancedMesh(sparkG, new THREE.MeshBasicMaterial({color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false}), NS); sparks.frustumCulled = false; scene.add(sparks);
+const so = new THREE.Object3D(), sc = new THREE.Color();
+// RIP target points from canvas text
+const tc = document.createElement('canvas'); tc.width = 320; tc.height = 120; const tq = tc.getContext('2d'); tq.fillStyle = '#fff'; tq.font = '800 104px B'; tq.textAlign = 'center'; tq.textBaseline = 'middle'; tq.fillText('R.I.P.', 160, 66);
+const td = tq.getImageData(0, 0, 320, 120).data, ripPts = []; for (let y = 0; y < 120; y += 4) for (let x = 0; x < 320; x += 4) if (td[(y * 320 + x) * 4 + 3] > 128) ripPts.push([x / 320 - 0.5, 0.5 - y / 120]);
+const NR = Math.min(260, ripPts.length); const pick = []; for (let i = 0; i < NR; i++) pick.push(ripPts[Math.floor(i * ripPts.length / NR)]);
+const burstCols = [0xff2d78, 0xffd400, 0x22e6ff, 0x8cff3a, 0xff8a00, 0xc56bff];
+
+const RI = ws(28) + 0.25, WP = makeWarp(RI, {pre: 0.75, slow: 0.25, stop: 0.14, post: 0.45, postRate: 0.4}), SI = WP.SI;
+const LAUNCH = ws(12) - 0.1, TOP = SI - 0.95;                  // scene times
+const EYTOP = TH + 6;
+const elevY = s => s < LAUNCH ? 0 : s < TOP ? EYTOP * ((s - LAUNCH) / (TOP - LAUNCH)) ** 2.2 : EYTOP;
+const BOOM = new THREE.Vector3(EX - 2, EYTOP + 26, EZ);
+const charFly = s => { const u = clamp((s - TOP) / (SI - TOP)); return new THREE.Vector3(lerp(EX, BOOM.x, u), lerp(EYTOP + 0.2, BOOM.y, 1 - (1 - u) * (1 - u)), EZ); };
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['pulsas', 3, 3, O], ['el', 4, 4, O], ['botón', 5, 5, O], ['del', 6, 6, O], ['ascensor', 7, 7, O]],
+  [['muchas', 8, 8, Y], ['veces', 9, 9, Y], ['y', 10], ['te', 11], ['lanza', 12, 12, P], ['como', 13], ['un', 14], ['cohete', 15, 15, P]],
+  [['desde', 16], ['el', 17], ['Burj', 18, 18, C], ['Khalifa', 19, 19, C], ['de', 20], ['Dubái,', 21, 21, C]],
+  [['lo', 22], ['más', 23], ['probable', 24], ['es', 25], ['que', 26], ['te', 27], ['mueras?', 28, 28, P]],
+  [['Sígueme', 29, 29, Y], ['para', 30], ['más', 31], ['datos.', 32, 32, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: ws(10) - 0.05, D: ws(16) - 0.05, F: ws(22) - 0.1, G: RI + 0.75, END: we(32) + 1.0};
+
+function press(t, rate = 7) { const p = Math.max(0, Math.sin(t * rate * Math.PI)); ch.armR.rotation.x = -1.5; ch.armR.rotation.z = 0.35 + p * 0.25; ch.head.rotation.y = 0.5; btn.material.emissiveIntensity = p > 0.7 ? 2.5 : 0.3; }
+function placeFireworks(q) {
+  for (let i = 0; i < NS; i++) { let p, col, s = 1, vis = q >= 0;
+    if (i < NR) { // the letters R.I.P.
+      const [ux, uy] = pick[i]; const tgt = new THREE.Vector3(BOOM.x + ux * 15, BOOM.y + 2 + uy * 5.6, BOOM.z + 2); const u = 1 - Math.pow(1 - clamp(q / 0.7), 3);
+      p = new THREE.Vector3().lerpVectors(BOOM, tgt, u); p.y -= Math.max(0, q - 1.8) * 0.8; col = 0xfff2c0; s = 1.1 * clamp(1.4 - Math.max(0, q - 2.2) * 0.4);
+    } else { const k = i - NR, burst = k % 3, d0 = [0, 0.35, 0.7][burst], qq = q - d0; vis = qq >= 0;
+      const c = [new THREE.Vector3(BOOM.x - 12, BOOM.y + 6, BOOM.z - 6), new THREE.Vector3(BOOM.x + 13, BOOM.y + 9, BOOM.z - 8), new THREE.Vector3(BOOM.x, BOOM.y - 6, BOOM.z - 4)][burst];
+      const th = rnd(k) * Math.PI * 2, ph = Math.acos(2 * rnd(k + 9) - 1), v = 10 + rnd(k + 3) * 2, r = v * (1 - Math.exp(-Math.max(0, qq) * 2.2));
+      p = c.clone().add(new THREE.Vector3(Math.sin(ph) * Math.cos(th) * r, Math.cos(ph) * r - Math.max(0, qq) ** 2 * 1.5, Math.sin(ph) * Math.sin(th) * r)); col = burstCols[(k + burst) % burstCols.length]; s = clamp(1.3 - Math.max(0, qq) * 0.35); }
+    so.position.copy(vis ? p : new THREE.Vector3(0, -999, 0)); so.scale.setScalar(Math.max(0.01, s)); so.updateMatrix(); sparks.setMatrixAt(i, so.matrix); sparks.setColorAt(i, sc.setHex(col)); }
+  sparks.instanceMatrix.needsUpdate = true; if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true; }
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xffb040});
+
+function draw(t) {
+  const s = WP.tau(t);
+  const ey = elevY(s); elev.position.set(EX, ey, EZ); elev.rotation.set(0, 0, 0);
+  const thr = s > LAUNCH - 0.4 ? 1 : 0; flames.forEach((f, i) => { f.visible = thr > 0 && s < TOP + 0.3; f.scale.set(1, 0.7 + 0.5 * Math.abs(Math.sin(s * 40 + i)) + clamp((s - LAUNCH) * 0.8), 1); });
+  if (s > LAUNCH - 0.4 && s < LAUNCH + 0.3) elev.position.x += Math.sin(s * 70) * 0.06;
+  tipLight.material.emissiveIntensity = (s * 1.5) % 1 < 0.5 ? 3 : 0.4;
+  ch.reset(s); ch.root.visible = true; ch.root.rotation.set(0, -0.4, 0); ch.root.position.set(EX + 0.2, ey + 0.1, EZ); shoes.forEach(sh => sh.visible = false);
+  smokeP.hide(); placeFireworks(-1);
+  if (t < T.B) { const k = t / T.B; press(t, 2);
+    setCam(camera, [EX + lerp(2.5, 2.0, k), 1.9, EZ + lerp(5.5, 4.8, k)], [EX, 1.5, EZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); press(t, 7);
+    setCam(camera, [EX - 0.2, 1.75, EZ + 1.9], [EX - 1.0, 1.5, EZ + 0.5]);
+    const n = Math.floor(clamp((t - ws(3)) / (T.C - ws(3))) * 47) + 1; L.label(n + ' VECES', 540, 1350, t, ws(8) - 0.15, T.C - 0.02, true);
+    if (t > ws(5) && t < ws(8)) L.label('¡ASCENSOR!', 540, 640, t, ws(5), ws(8) - 0.15);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C); press(t, 7);
+    if (s > LAUNCH) { ch.scared(); ch.body.position.y = -0.25 * clamp((s - LAUNCH) * 2); ch.armL.rotation.z = -1.2; ch.armR.rotation.z = 1.2; }
+    smokeP.update(Math.max(0, s - LAUNCH + 0.4), EX, 0, EZ, {spread: 1.8, size: 1.8, rise: 1.2});
+    const foc = Math.min(ey, 30);
+    setCam(camera, [EX + 9, 2.0 + foc * 0.1, EZ + 16], [EX, 2 + foc, EZ], s > LAUNCH - 0.4 ? 0.1 : 0, t);
+    if (s > LAUNCH) speedLines(fx, t, {alpha: .35});
+    L.label('¡COHETE!', 540, 700, t, ws(15) - 0.05, T.D - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.D) / (T.E ?? T.F - T.D); ch.scared(); ch.armL.rotation.z = -2.2; ch.armR.rotation.z = 2.2;
+    const kk = (t - T.D) / (T.F - T.D);
+    setCam(camera, [lerp(70, 60, kk), lerp(20, 40, kk), lerp(150, 130, kk)], [0, lerp(55, 85, kk), 0]);
+    L.label('BURJ KHALIFA · 828 m', 540, 1520, t, ws(18) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { // ejected from the top in slow-mo, then BOOM
+    ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6;
+    if (s >= TOP) { const p = charFly(s); ch.root.position.copy(p); ch.root.rotation.set(0, -0.4, (s - TOP) * 4); ch.legL.rotation.x = Math.sin(s * 14) * 0.6; ch.legR.rotation.x = -Math.sin(s * 14) * 0.6; }
+    if (s >= SI) ch.root.visible = false;
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2));
+    const cp = s >= TOP ? charFly(Math.min(s, SI)) : ch.root.position.clone();
+    setCam(camera, [cp.x + lerp(14, 6, slowk), cp.y + lerp(-6, -2, slowk), cp.z + lerp(26, 12, slowk)], [cp.x, cp.y, cp.z], t > RI ? Math.max(0, 0.3 * (1 - (t - RI) / 0.6)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk);
+    placeFireworks(t > RI ? (t - RI) * 0.6 : -1);
+    death.update(t, RI, BOOM, {word: '¡BOOM!', color: '#ffd400', soulStart: 1e9, ringSize: 0.01});
+  } else { // fireworks spell R.I.P.; shoes fall; the soul rises in the middle
+    const q = t - RI, k = clamp((t - T.G) / (T.END - T.G)); ch.root.visible = false;
+    placeFireworks((t - RI) * 0.6 + 0.0 + Math.max(0, t - T.G) * 0.4);
+    shoes.forEach((sh, i) => { sh.visible = true; sh.position.set(BOOM.x + (i ? 1.2 : -1.0) + Math.sin(q * 2 + i) * 0.5, BOOM.y - 2 - q * q * 3.5, BOOM.z + 1); sh.rotation.set(q * 3 + i, q * 2, q * (i ? 4 : -3)); });
+    setCam(camera, [BOOM.x + lerp(4, 2, k), BOOM.y - lerp(2, 0, k), BOOM.z + lerp(46, 42, k)], [BOOM.x, BOOM.y + 1, BOOM.z]);
+    death.update(t, RI, BOOM, {word: '¡BOOM!', color: '#ffd400', soulStart: T.G + 0.6, soulPos: BOOM.clone().add(new THREE.Vector3(0, -9, 4))});
+    death.soul.scale.multiplyScalar(3.0);
+  }
+  d2.pre(t, RI, BOOM, {debrisScale: 1.4, frames: true});
+  trailM.visible = s > LAUNCH && s < TOP + 1.5; trailM.scale.y = Math.max(0.01, ey); trailM.position.set(EX, ey / 2, EZ); trailM.material.opacity = 0.75 * (1 - clamp((s - TOP) / 1.5));
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RI)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const realOf = sc => { for (let t = 0; t < 40; t += 0.005) if (WP.tau(t) >= sc) return t; return 0; };
+const pops = [ws(5) - 0.05, ws(15) - 0.05, ws(18) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.13, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.4})),
+  ...Array.from({length: 14}, (_, i) => ({f: 'sfx/clack.wav', t: ws(3) + i * 0.143, v: 0.45})),
+  {f: 'sfx/ding.wav', t: ws(9) + 0.1, v: 0.4},
+  {f: 'sfx/creak.wav', t: LAUNCH - 0.5, v: 0.6}, {f: 'sfx/meteor.mp3', t: LAUNCH - 0.3, v: 0.7, trim: 3.5, fadeOut: [2.6, 0.9]},
+  {f: 'sfx/boom.mp3', t: LAUNCH, v: 0.6}, {f: 'sfx/slide_up.wav', t: LAUNCH + 0.2, v: 0.5},
+  {f: 'sfx/meteor.mp3', t: T.D, v: 0.4, trim: 3, fadeOut: [2.2, 0.8]},
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/slide_up.wav', t: realOf(TOP), v: 0.5},
+  {f: 'sfx/boom.mp3', t: RI - 0.02, v: 1.0}, {f: 'sfx/crash.mp3', t: RI, v: 0.4},
+  {f: 'sfx/boom.mp3', t: RI + 0.6, v: 0.5}, {f: 'sfx/boom.mp3', t: RI + 1.2, v: 0.45},
+  {f: 'sfx/coins.wav', t: RI + 0.3, v: 0.35}, {f: 'sfx/jackpot.wav', t: T.G + 0.4, v: 0.25},
+  {f: 'sfx/crowd.mp3', t: T.G + 0.5, v: 0.3, trim: 3, fadeOut: [2, 1]},
+];
+window.__ready = true;
+</script>
+</body></html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {COL} from '/lib/lib.js';
+import {fallStory} from '/lib/fall.js';
+const {Y, C, P, O} = COL;
+let whale = {};
+await fallStory({
+  street: {sign: 'PLAZA DE CIBELES', signX: -6.5, colors: [0xf3ece0, 0xe7d3b8, 0xf6f1e7, 0xd9cdb6, 0xefe1cf]},
+  char: {hair: 0x6b3e1f, brows: 0x4a2a14, shirt: 0xf2b134, pants: 0x34495e, eyes: 0x3a8ee6},
+  setupChar({ch, mesh, THREE, M}) {
+    const pen = new THREE.Group(); ch.handL.add(pen); pen.position.set(0, -0.05, 0.08); pen.rotation.x = 1.2;
+    mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.32, 8), M(0x2f6fe0), 0, 0.1, 0, pen, false);
+    mesh(new THREE.ConeGeometry(0.025, 0.06, 8), M(0xf1d3a1), 0, -0.09, 0, pen, false).rotation.x = Math.PI;
+    const pad = mesh(new THREE.BoxGeometry(0.4, 0.5, 0.03), M(0xffffff), 0, 0, 0, ch.handR, false); pad.position.set(-0.05, 0.05, 0.12); pad.rotation.set(-1.1, 0, 0.3);
+    return {pose(t, ph) {
+      if (ph === 'A' || ph === 'B' || ph === 'E') { ch.armL.rotation.x = -1.15 + Math.sin(t * 14) * 0.06; ch.armL.rotation.z = 0.45 + Math.sin(t * 9) * 0.05;
+        ch.armR.rotation.x = -1.0; ch.armR.rotation.z = -0.4; ch.head.rotation.x = 0.25; }
+    }};
+  },
+  R: 5, H: 2.8, footZ: 1.7,
+  buildObject({scene, mesh, THREE, M, RB}) {
+    const g = new THREE.Group(); scene.add(g);
+    const blue = M(0x3f6aa6, {r: .55}), belly = M(0xc4d3e6, {r: .7}), dark = M(0x1a1a22);
+    const body = mesh(new THREE.SphereGeometry(1, 32, 20), blue, 0.3, 1.45, 0, g); body.scale.set(4.6, 1.45, 1.6);
+    const bel = mesh(new THREE.SphereGeometry(1, 32, 20), belly, 0.9, 1.15, 0, g); bel.scale.set(3.8, 1.1, 1.42);
+    for (let i = 0; i < 6; i++) { const r = mesh(new THREE.BoxGeometry(3.6, 0.04, 0.05), M(0x9fb2cc), 1.4, 0.32 + i * 0.05, -0.55 + i * 0.22, g, false); }
+    const stock = mesh(new THREE.ConeGeometry(1.0, 3.2, 24), blue, -4.6, 1.5, 0, g); stock.rotation.z = Math.PI / 2;
+    const tail = new THREE.Group(); g.add(tail); tail.position.set(-6.0, 1.55, 0);
+    [-1, 1].forEach(s => { const f = mesh(RB(1.4, 0.16, 1.5, 0.07), blue, -0.4, 0, s * 0.8, tail); f.rotation.y = s * 0.5; });
+    const fl = [-1, 1].map(s => { const f = mesh(new THREE.SphereGeometry(1, 16, 10), blue, 1.8, 0.75, s * 1.55, g); f.scale.set(1.0, 0.12, 0.45); f.rotation.y = -s * 0.5; return f; });
+    [-1, 1].forEach(s => { const e = mesh(new THREE.SphereGeometry(0.2, 14, 10), M(0xffffff, {r: .3}), 3.4, 1.55, s * 1.18, g, false);
+      mesh(new THREE.SphereGeometry(0.11, 12, 8), dark, 3.48, 1.55, s * 1.3, g, false);
+      const brow = mesh(RB(0.4, 0.06, 0.06, 0.02), dark, 3.35, 1.85, s * 1.2, g, false); brow.rotation.z = 0.35; });
+    [-1, 1].forEach(s => { const m = mesh(new THREE.TorusGeometry(0.9, 0.04, 6, 20, 1.2), dark, 4.0, 1.55, s * 1.15, g, false); m.rotation.set(0, 0, Math.PI + 0.5); m.scale.z = 0.3; });
+    mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 12), dark, 2.6, 2.85, 0, g, false);
+    whale = {g, tail, fl};
+    return g;
+  },
+  spin: t => [Math.sin(t * 0.7) * 0.15, 0.35, Math.sin(t * 0.9) * 0.12],
+  animate(t, ph, obj) { whale.tail.rotation.z = Math.sin(t * 5) * 0.35; whale.fl.forEach((f, i) => f.rotation.x = Math.sin(t * 7 + i) * 0.4); },
+  landed(t, q, obj) { obj.rotation.set(0, 0.35, 0); whale.tail.rotation.z = Math.sin(t * 3) * 0.15 * Math.exp(-q * 0.5); },
+  yC: [74, 62], yD: [50, 28], yE: [22, 12],
+  camC: [17, -5, 24], orbitA: [0.35, 0.8], camD: [14, -2, 19],
+  cuts: {B: 3, C: 6, D: 16, E: 21, F: 26, G: 33, impact: 32, last: 36},
+  labels: {trait: ['ZURDO', 4], name: ['BALLENA AZUL', 10, 13], mass: ['150 t', 13, undefined, true], place: ['PLAZA DE CIBELES · MADRID', 23]},
+  counter: {idx: 17, to: 2000, fmt: v => '2.000 m'},
+  segs: [
+    [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['eres', 3], ['zurdo', 4, 4, O]],
+    [['y', 5], ['te', 6], ['cae', 7, 7, P], ['encima', 8, 8, P], ['una', 9], ['ballena', 10, 10, C], ['azul', 11, 11, C]],
+    [['de', 12], ['150', 13, 14, Y], ['toneladas', 15, 15, Y]],
+    [['desde', 16], ['2', 17, 17, Y], ['km', 18, 18, Y], ['de', 19], ['altura', 20]],
+    [['en', 21], ['plena', 22], ['plaza', 23, 23, C], ['de', 24, 24, C], ['Cibeles,', 25, 25, C]],
+    [['lo', 26], ['más', 27], ['probable', 28], ['es', 29], ['que', 30], ['te', 31], ['mueras?', 32, 32, P]],
+    [['Sígueme', 33, 33, Y], ['para', 34], ['más', 35], ['datos.', 36, 36, C]],
+  ],
+  audio: ({T, ws}) => [{f: 'sfx/whale.mp3', t: ws(10) - 0.1, v: 0.45}],
+});
+</script>
+</body></html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+const skyDay = skyTexture([[0, '#3a78d0'], [.55, '#a0caee'], [1, '#eef4f8']]);
+const space = new THREE.Color(0x05060f);
+scene.background = skyDay; scene.fog = new THREE.Fog(0xe6eef4, 80, 300); sun.intensity = 2.4; sun.position.set(16, 30, 24);
+Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 16, bottom: -16});
+camera.far = 20000; camera.updateProjectionMatrix();
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 17.9 + 6.3) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- apartment building with a balcony (floor y=0) ----------
+const wall = M(0xf2dcc0, {r: .9});
+mesh(new THREE.BoxGeometry(30, 40, 10), wall, 0, -18, -5.2);
+for (let f = -5; f <= 2; f++) for (let k = -3; k <= 3; k++) { if (f === 0 && k === 0) continue; mesh(new THREE.PlaneGeometry(1.8, 2.2), M(0x2f4f72, {r: .1, m: .4}), k * 4, f * 4 + 1.6, -0.18, scene, false); }
+const BAL = new THREE.Group(); scene.add(BAL);
+mesh(RB(5, 0.3, 2.4, 0.05), M(0xd8ccb8), 0, -0.15, 1.1, BAL);
+for (let x = -2.4; x <= 2.4; x += 0.3) mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), M(0x2a2a2a, {m: .5}), x, 0.5, 2.25, BAL, false);
+mesh(RB(5, 0.08, 0.08, 0.03), M(0x2a2a2a, {m: .5}), 0, 1.0, 2.25, BAL); [-2.45, 2.45].forEach(x => mesh(RB(0.08, 0.08, 2.4, 0.03), M(0x2a2a2a, {m: .5}), x, 1.0, 1.1, BAL));
+mesh(RB(1.4, 2.4, 0.15, 0.05), M(0x8fbfe8, {r: .1}), -1.2, 1.2, -0.12, BAL); mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.4, 12), M(0xd06a3a), 2.0, 0.2, 0.4, BAL); mesh(new THREE.IcosahedronGeometry(0.4, 1), M(0x3f8a3a, {f: true}), 2.0, 0.7, 0.4, BAL);
+// street below + city
+mesh(new THREE.BoxGeometry(2000, 0.2, 2000), M(0x6a7a6a), 0, -38, 0); mesh(new THREE.BoxGeometry(14, 0.21, 2000), M(0x45474d), 0, -37.9, 14);
+for (let i = 0; i < 60; i++) { const x = -150 + rnd(i) * 300, z = 30 + rnd(i + 1) * 200, h = 10 + rnd(i + 2) * 60, w = 8 + rnd(i + 3) * 12; mesh(new THREE.BoxGeometry(w, h, w), M([0xe8c4a0, 0xc8d6ea, 0xf2dcc0, 0xb8c4cf][i % 4]), x, -38 + h / 2, z, scene, false); }
+const container = mesh(RB(2.2, 1.4, 1.2, 0.08), M(0x2f8f4a), 6, -37.2, 8);
+
+// ---------- Earth (for the orbit shot), far away ----------
+const EARTH_C = new THREE.Vector3(0, -6800, 0), ER = 6400;
+const earth = new THREE.Group(); scene.add(earth); earth.position.copy(EARTH_C); earth.visible = false;
+{ const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#1f5fa8'; g.fillRect(0, 0, 1024, 512);
+  g.fillStyle = '#4f9a4a'; for (let i = 0; i < 26; i++) { g.beginPath(); const x = rnd(i) * 1024, y = 80 + rnd(i + 1) * 350, r = 30 + rnd(i + 2) * 90; for (let a = 0; a < 6.28; a += 0.4) g.lineTo(x + Math.cos(a) * r * (0.6 + rnd(i + a) * 0.6), y + Math.sin(a) * r * 0.6); g.fill(); }
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 30); g.fillRect(0, 482, 1024, 30);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const em = mesh(new THREE.SphereGeometry(ER, 64, 48), new THREE.MeshStandardMaterial({map: tx, roughness: .8}), 0, 0, 0, earth, false); em.material.userData.nodetail = true;
+  mesh(new THREE.SphereGeometry(ER * 1.02, 64, 48), new THREE.MeshBasicMaterial({color: 0x6ab0ff, transparent: true, opacity: .18, side: THREE.BackSide, depthWrite: false}), 0, 0, 0, earth, false); }
+const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({length: 3000}, (_, i) => (rnd(i) - 0.5) * 18000), 3)), new THREE.PointsMaterial({color: 0xffffff, size: 14, sizeAttenuation: true}));
+scene.add(stars); stars.visible = false;
+
+// ---------- characters ----------
+const CP = new THREE.Vector3(0.4, 0, 1.3);
+const ch = makeCharacter(scene, {hair: 0x5a3a22, brows: 0x4a2a14, shirt: 0xd6407a, pants: 0x2d3436, eyes: 0x3a8ee6}); ch.root.position.copy(CP);
+const partner = makeCharacter(scene, {hair: 0xd9a54a, brows: 0xb07a2a, shirt: 0x2bb3a3, pants: 0x3a2a4a, eyes: 0x5a3a20}); partner.root.position.set(-1.4, 0, 0.5); partner.root.rotation.y = 0.9;
+// teeth on the character (front, become missing)
+const teeth = []; for (let i = 0; i < 6; i++) teeth.push(mesh(RB(0.045, 0.06, 0.02, 0.01), M(0xffffff), -0.11 + i * 0.045, 0.13, 0.31, ch.head, false));
+const flyTeeth = []; for (let i = 0; i < 6; i++) flyTeeth.push(mesh(RB(0.06, 0.08, 0.03, 0.01), M(0xffffff), 0, -99, 0, scene, false));
+// garbage bag
+const bag = new THREE.Group(); scene.add(bag);
+const bagM = new THREE.MeshPhysicalMaterial({color: 0x1a1a1a, roughness: .35, clearcoat: .7}); bagM.userData.nodetail = true;
+const bagBody = mesh(new THREE.SphereGeometry(0.42, 20, 16), bagM, 0, 0, 0, bag); bagBody.scale.set(1, 1.15, 1);
+mesh(new THREE.ConeGeometry(0.16, 0.3, 10), bagM, 0, 0.55, 0, bag); [-1, 1].forEach(s => { const e = mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12), bagM, s * 0.09, 0.73, 0, bag); e.rotation.y = s * 0.6; });
+const peel = mesh(new THREE.CapsuleGeometry(0.04, 0.24, 4, 8), M(0xffd21a), 0.2, 0.25, 0.3, bag, false); peel.rotation.z = 0.8;
+const trailM = new THREE.MeshBasicMaterial({color: 0xffc060, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false});
+const trail = []; for (let i = 0; i < 14; i++) trail.push(mesh(new THREE.SphereGeometry(1, 12, 10), trailM, 0, -999, 0, scene, false));
+const fireRing = mesh(new THREE.SphereGeometry(0.75, 20, 14), new THREE.MeshBasicMaterial({color: 0xff7a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false}), 0, 0, 0, bag, false);
+const rubbish = makeDust(scene, 30, 0x6a5a3a);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x1a1a1a});
+
+// ---------- timing ----------
+const S_WIND = ws(18) - 0.6, S_THROW = ws(18) + 0.05, S_ORBIT0 = ws(24), S_ORBIT1 = ws(31) + 0.2;
+const RI = ws(36) - 0.05, WP = makeWarp(RI, {pre: 0.75, slow: 0.25, stop: 0.18, post: 0.45, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const HAND0 = CP.clone().add(new THREE.Vector3(0.5, 1.5, 0.3)), FACE = CP.clone().add(new THREE.Vector3(0, 1.85, 0.32));
+// orbit: around EARTH_C in the plane spanned by up (y) and -z, radius Ro
+const Ro = ER + 900;
+const orbitPt = a => EARTH_C.clone().add(new THREE.Vector3(0, Math.cos(a) * Ro, -Math.sin(a) * Ro));
+function bagAt(s) {
+  if (s < S_THROW) { ch.root.updateMatrixWorld(true); const h = new THREE.Vector3(); ch.handR.getWorldPosition(h); return h.add(new THREE.Vector3(0, -0.55, 0.05)); }
+  if (s < S_ORBIT0) { const u = (s - S_THROW) / (S_ORBIT0 - S_THROW); return HAND0.clone().lerp(orbitPt(0), Math.pow(u, 2.2)).add(new THREE.Vector3(0, 0, -Math.sin(u * Math.PI) * 40)); }
+  if (s < S_ORBIT1) return orbitPt(((s - S_ORBIT0) / (S_ORBIT1 - S_ORBIT0)) * Math.PI * 2);
+  const u = clamp((s - S_ORBIT1) / (SI - S_ORBIT1)); return orbitPt(0).lerp(FACE.clone().add(new THREE.Vector3(0, 0.4, 0)), 1 - Math.pow(1 - u, 2.6)); }
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['tu', 3], ['pareja', 4, 4, C], ['te', 5], ['pide', 6], ['que', 7], ['bajes', 8, 8, O], ['la', 9, 9, O], ['basura,', 10, 10, O]],
+  [['lo', 11], ['más', 12], ['recomendable', 13, 13, G], ['es', 14], ['bajarla', 15, 15, G]],
+  [['y', 16], ['no', 17, 17, P], ['lanzarla', 18, 18, P], ['desde', 19], ['el', 20], ['balcón', 21, 21, C]],
+  [['con', 22], ['tanta', 23], ['fuerza', 24, 24, P], ['que', 25], ['dé', 26], ['la', 27, 27, C], ['vuelta', 28, 28, C], ['al', 29, 29, C], ['mundo', 30, 30, C]],
+  [['y', 31], ['te', 32], ['vuelva', 33], ['a', 34], ['la', 35], ['cara,', 36, 36, P]],
+  [['ya', 37], ['que', 38], ['si', 39], ['no,', 40], ['lo', 41], ['más', 42], ['probable', 43], ['es', 44]],
+  [['que', 45], ['te', 46], ['quedes', 47], ['sin', 48, 48, P], ['basura', 49, 49, O], ['y', 50], ['sin', 51, 51, P], ['dientes.', 52, 52, Y]],
+  [['Sígueme', 53, 53, Y], ['para', 54], ['más', 55], ['datos.', 56, 56, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(11) - 0.1, C: ws(16) - 0.05, D: S_THROW + 0.4, E: S_ORBIT0, F: S_ORBIT1, G: RI + 0.8, END: we(56) + 0.6};
+
+function draw(t) {
+  const s = tau(t); camera.fov = 42; camera.far = 20000; camera.updateProjectionMatrix();
+  ch.reset(s); ch.root.rotation.set(0, 0.25, 0); ch.root.visible = true; teeth.forEach(tt => tt.visible = true); flyTeeth.forEach(f => f.position.y = -99);
+  partner.reset(s + 1); partner.armR.rotation.x = s < T.B ? -1.4 + Math.sin(s * 5) * 0.2 : -0.2; if (s > S_THROW) { partner.scared(); partner.armL.rotation.z = -2.0; }
+  earth.visible = false; stars.visible = false; scene.background = skyDay; scene.fog.near = 80; scene.fog.far = 300; rubbish.hide(); fireRing.material.opacity = 0;
+  trail.forEach(tr => tr.position.y = -999);
+  // the throw: big wind-up, whole body
+  if (s < S_THROW) { ch.armR.rotation.x = -0.4; ch.armR.rotation.z = -0.15; if (s > S_WIND) { const u = smooth(S_WIND, S_THROW, s); ch.armR.rotation.x = lerp(-0.4, 2.6, u); ch.body.rotation.x = -0.3 * u; ch.root.rotation.y = 0.25 - 0.6 * u; ch.legL.rotation.x = 0.5 * u; } }
+  else if (s < S_THROW + 0.5) { const u = clamp((s - S_THROW) / 0.2); ch.armR.rotation.x = lerp(2.6, -2.8, u); ch.body.rotation.x = 0.35 * u; ch.root.rotation.y = -0.35 + 0.8 * u; ch.smile.scale.set(1.3, 1.3, 1); }
+  else { ch.armR.rotation.x = -1.2; ch.armL.rotation.z = -0.3; ch.root.rotation.y = 0.45; ch.head.rotation.x = -0.3; }
+  const bp = bagAt(s); bag.position.copy(bp); bag.rotation.set(s * 4, s * 3, s * 2); bag.scale.setScalar(s > S_THROW + 0.5 && s < S_ORBIT1 + 0.5 ? 60 : 1);
+  if (s > S_THROW && s < SI) { for (let i = 0; i < trail.length; i++) { const p = bagAt(s - (i + 1) * (s < S_ORBIT0 ? 0.03 : s < S_ORBIT1 ? 0.04 : 0.025)); trail[i].position.copy(p); trail[i].scale.setScalar(bag.scale.x * (0.35 - i * 0.02)); } }
+  if (s > S_ORBIT1 - 0.4 && s < SI) fireRing.material.opacity = 0.5;   // re-entry glow
+  if (s >= S_ORBIT0 - 0.3 && s < S_ORBIT1 + 0.6) { earth.visible = true; stars.visible = true; scene.background = space; scene.fog.near = 50000; scene.fog.far = 60000; }
+  // impact on the face: teeth fly out
+  if (s >= SI) { const q = s - SI; bag.position.copy(FACE).add(new THREE.Vector3(0.9 + Math.min(q, 0.5) * 1.2, -0.1, 1.0 + Math.min(q, 0.5) * 1.5)); bag.position.y = Math.max(0.45, bag.position.y - Math.min(q, 0.6) * 2.6); bag.scale.setScalar(1); bag.rotation.set(1.2, 0, 0.4);
+    ch.scared(); ch.root.rotation.set(-0.4 * Math.exp(-q * 2), 0.25, 0); ch.head.rotation.x = -0.5 * Math.exp(-q * 3); ch.root.position.z = CP.z - Math.min(q, 0.3) * 0.6; teeth.forEach(tt => tt.visible = false);
+    ch.eyes.forEach(e => e.scale.set(1.4, 0.2, 1)); ch.mouthO.scale.set(1.3, 0.9, 0.3);
+    flyTeeth.forEach((f, i) => { const tq = Math.min(q, 1.2); f.position.set(FACE.x - 0.2 + i * 0.08 + (i - 2.5) * tq * 1.6, Math.max(0.05, FACE.y - 0.2 + 3.5 * tq - 9 * tq * tq), FACE.z + 0.3 + tq * 1.5); f.rotation.set(q * 9 + i, q * 7, i); });
+    rubbish.update(q, FACE.x, FACE.y, FACE.z + 0.3, {spread: 0.7, size: 0.4, rise: 1.2}); }
+  // ---- cameras ----
+  if (t < T.B) { const k = t / T.B; setCam(camera, [lerp(1.6, 1.0, k), 2.2, lerp(6.4, 5.6, k)], [-0.4, 1.5, 0.8]);
+    const p = L.proj(partner.root.position.clone().add(new THREE.Vector3(0, 2.4, 0))); bubble(fx, Math.max(300, p[0]), p[1], '¿Bajas la basura?', t, ws(5), T.B + 0.4);
+  } else if (t < T.C) { setCam(camera, [1.2, 2.0, 4.6], [0.4, 1.7, 1.3]); L.label('LO RECOMENDABLE: BAJARLA ✓', 540, 1400, t, ws(13) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C); setCam(camera, [lerp(3.4, 2.8, k), lerp(1.8, 1.6, k), lerp(4.6, 4.2, k)], [0.3, 1.6, 1.3], s > S_THROW ? 0.06 : 0, t);
+  } else if (t < T.E) { const p = bag.position; setCam(camera, [p.x + 60, p.y - 90, p.z + 220], [p.x, p.y, p.z]); speedLines(fx, t, {alpha: .35, dir: -1});
+    L.label('¡FUERZA!', 540, 640, t, ws(24) - 0.05, T.E, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); camera.far = 80000; camera.fov = 42; camera.updateProjectionMatrix(); const camP = EARTH_C.clone().add(new THREE.Vector3(36000, 0, 0)); setCam(camera, [camP.x, camP.y, camP.z], [EARTH_C.x, EARTH_C.y, EARTH_C.z]); const bp2 = L.proj(bag.position); fx.fillStyle = '#ffd21a'; fx.beginPath(); fx.arc(bp2[0], bp2[1], 14, 0, 6.28); fx.fill(); fx.strokeStyle = 'rgba(255,210,26,.5)'; fx.lineWidth = 5; fx.beginPath(); for (let i = 0; i < 20; i++) { const pp = L.proj(bagAt(s - i * 0.04)); i ? fx.lineTo(pp[0], pp[1]) : fx.moveTo(pp[0], pp[1]); } fx.stroke();
+    L.label('VUELTA AL MUNDO', 540, 1520, t, T.E + 0.1, T.F - 0.05, true); L.label('40.000 km', 540, 620, t, T.E + 0.4, T.F - 0.05, true);
+  } else if (t < T.G) { const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2)); const p = bag.position;
+    if (s < SI - 0.7) setCam(camera, [p.x + 40, p.y - 40, p.z + 140], [p.x, p.y, p.z]);
+    else setCam(camera, [CP.x + lerp(2.4, 1.6, slowk), lerp(2.2, 2.0, slowk), CP.z + lerp(4.2, 3.2, slowk)], [CP.x, lerp(2.4, 1.9, slowk), CP.z], t > RI ? Math.max(0, 0.35 * (1 - (t - RI) / 0.6)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk); if (s < SI) speedLines(fx, t, {alpha: .3});
+  } else { const k = clamp((t - T.G) / (T.END - T.G)); setCam(camera, [CP.x + lerp(1.4, 1.0, k), lerp(2.0, 2.1, k), CP.z + lerp(3.4, 2.8, k)], [CP.x, lerp(1.8, 1.9, k), CP.z]);
+    ch.scared(); teeth.forEach(tt => tt.visible = false); ch.mouthO.visible = true; ch.smile.visible = false; ch.mouthO.scale.set(1.3, 0.9, 0.3); ch.eyes.forEach(e => e.scale.set(1.2, 1.2, 1));
+    L.label('SIN BASURA', 540, 1380, t, ws(49) - 0.05, T.END - 0.05, true); L.label('SIN DIENTES', 540, 1520, t, ws(52) - 0.05, T.END - 0.05, true);
+  }
+  death.update(t, RI, FACE, {word: '¡PLAF!', color: '#ffd21a', soulStart: 1e9, ringSize: 0.01});
+  d2.pre(t, RI, FACE, {debrisScale: 0.35, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RI)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.11}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.11, fadeOut: [Math.max(0.1, T.END - 15.2), 1.4]},
+  {f: 'sfx/pop.mp3', t: ws(5), v: 0.4}, {f: 'sfx/ding.wav', t: ws(13), v: 0.3},
+  {f: 'sfx/creak.wav', t: S_WIND, v: 0.4}, {f: 'sfx/swing.wav', t: S_THROW - 0.1, v: 1.0}, {f: 'sfx/boom.mp3', t: S_THROW + 0.05, v: 0.5}, {f: 'sfx/slide_up.wav', t: S_THROW + 0.1, v: 0.7},
+  {f: 'sfx/whoosh.mp3', t: S_THROW + 0.5, v: 0.6}, {f: 'sfx/meteor.mp3', t: S_ORBIT0 - 0.4, v: 0.4, trim: S_ORBIT1 - S_ORBIT0 + 0.8, fadeOut: [S_ORBIT1 - S_ORBIT0, 0.8]},
+  {f: 'sfx/ding.wav', t: S_ORBIT1 - 0.2, v: 0.4}, {f: 'sfx/slide_down.wav', t: S_ORBIT1, v: 0.6}, {f: 'sfx/meteor.mp3', t: S_ORBIT1 + 0.2, v: 0.6, trim: 2.5}, {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9},
+  {f: 'sfx/punch.mp3', t: RI - 0.06, v: 1.0}, {f: 'sfx/splat.mp3', t: RI, v: 0.9}, {f: 'sfx/boom.mp3', t: RI, v: 0.5},
+  {f: 'sfx/clack.wav', t: RI + 0.4, v: 0.5}, {f: 'sfx/clack.wav', t: RI + 0.55, v: 0.4}, {f: 'sfx/clack.wav', t: RI + 0.7, v: 0.4}, {f: 'sfx/tweet.wav', t: RI + 0.9, v: 0.35},
+  {f: 'sfx/pop.mp3', t: ws(49) - 0.05, v: 0.45}, {f: 'sfx/pop.mp3', t: ws(52) - 0.05, v: 0.45}, {f: 'sfx/pop.mp3', t: T.END, v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>

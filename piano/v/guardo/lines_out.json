@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] El día de tu comunión te dieron ochocientos cincuenta euros...",
+  "t0": 0,
+  "t1": 3.515,
+  "w0": 0,
+  "w1": 9
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "y tu madre dijo:",
+  "t0": 3.595,
+  "t1": 4.479,
+  "w0": 10,
+  "w1": 13
+ },
+ {
+  "i": 2,
+  "v": "alice",
+  "text": "[sweetly] Dámelos, que te los guardo yo.",
+  "t0": 4.699,
+  "t1": 6.511,
+  "w0": 14,
+  "w1": 19
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[excited] Once años después intentas sacarlos del Banco de Mamá.",
+  "t0": 6.591,
+  "t1": 9.338,
+  "w0": 20,
+  "w1": 28
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Intereses: cero por ciento. Retiradas permitidas: ninguna.",
+  "t0": 9.418,
+  "t1": 13.939,
+  "w0": 29,
+  "w1": 35
+ },
+ {
+  "i": 5,
+  "v": "alice",
+  "text": "[suspicious] ¿Y para qué los quieres?",
+  "t0": 14.159,
+  "t1": 16.052,
+  "w0": 36,
+  "w1": 40
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[laughs] Y si insistes, te saca la factura: dieciocho años de comida, luz y wifi.",
+  "t0": 16.132,
+  "t1": 20.839,
+  "w0": 41,
+  "w1": 54
+ },
+ {
+  "i": 7,
+  "v": "alice",
+  "text": "[deadpan] Doscientos cuarenta mil euros.",
+  "t0": 21.059,
+  "t1": 23.455,
+  "w0": 55,
+  "w1": 58
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin los ochocientos cincuenta...",
+  "t0": 23.535,
+  "t1": 26.389,
+  "w0": 59,
+  "w1": 71
+ },
+ {
+  "i": 9,
+  "v": "harry",
+  "text": "[whispers] y debiendo doscientos treinta y nueve mil ciento cincuenta.",
+  "t0": 26.469,
+  "t1": 29.418,
+  "w0": 72,
+  "w1": 80
+ },
+ {
+  "i": 10,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 29.498,
+  "t1": 31.005,
+  "w0": 81,
+  "w1": 85
+ }
+]

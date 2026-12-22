@@ -1,0 +1,152 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.5, bg: true, rot: 1.0});
+sun.intensity = 1.6; sun.color.set(0xfff2e0); hemi.intensity = 0.55;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 20, p.z + 12); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 100}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+
+// ======================= OUTSIDE: the glass pyramid (x = 500) =======================
+const PX = 500;
+{ const court = mesh(new THREE.PlaneGeometry(400, 300), pbr('cobblestone_floor_01', [60, 45], {color: 0xd8ccb8}), PX, 0, -40, scene, false); court.rotation.x = -Math.PI / 2; court.receiveShadow = true;
+  const pyr = mesh(new THREE.ConeGeometry(25, 22, 4, 1, true), new THREE.MeshPhysicalMaterial({color: 0xbfd8e8, metalness: .3, roughness: .05, transparent: true, opacity: .55, side: THREE.DoubleSide}), PX, 11, -40, scene, false); pyr.rotation.y = Math.PI / 4;
+  const frame = mesh(new THREE.ConeGeometry(25.1, 22.05, 4, 6, true), new THREE.MeshBasicMaterial({color: 0x3a3a40, wireframe: true}), PX, 11, -40, scene, false); frame.rotation.y = Math.PI / 4;
+  const palM = M(0xe8dcc4, {r: .8}); [[-90, -40, 20, 200], [90, -40, 20, 200], [0, -140, 200, 20]].forEach(([dx, dz, w, d]) => { const b = mesh(new THREE.BoxGeometry(w, 26, d), palM, PX + dx, 13, dz, scene); for (let k = 0; k < 14; k++) mesh(new THREE.BoxGeometry(w > d ? 4 : 0.3, 6, w > d ? 0.3 : 4), M(0x3a4a5a), PX + dx + (w > d ? -84 + k * 13 : (dx > 0 ? -10.2 : 10.2)), 12, dz + (w > d ? 10.2 : -84 + k * 13), scene, false);
+    const roof = mesh(new THREE.BoxGeometry(w + 2, 8, d + 2), M(0x5a6a7a, {r: .5, m: .3}), PX + dx, 30, dz, scene); }); }
+
+// ======================= SALLE DES ÉTATS (inside, around origin; Mona Lisa wall at z = -9) =======================
+const floor = mesh(new THREE.PlaneGeometry(40, 30), pbr('marble_01', [6, 5], {color: 0xd8cfc0}), 0, 0, 0, scene, false); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+const wallM = M(0x2e4a6a, {r: .9}), cream = M(0xe8dcc4, {r: .8});
+mesh(new THREE.BoxGeometry(40, 10, 0.4), wallM, 0, 5, -12); [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.4, 10, 30), wallM, s * 20, 5, 0));
+mesh(new THREE.BoxGeometry(40, 0.4, 30), cream, 0, 10, 0, scene, false); mesh(new THREE.PlaneGeometry(30, 18), new THREE.MeshBasicMaterial({color: 0xf6f2ea}), 0, 9.75, 0, scene, false).rotation.x = Math.PI / 2;
+const MONA = v3(0, 0, -9);
+const freeWall = mesh(new THREE.BoxGeometry(9, 7, 0.6), M(0x6a7f94, {r: .9}), MONA.x, 3.5, MONA.z - 0.4);
+// big paintings on the side walls
+const bigPaint = i => canvasTex(512, 320, g => { const p = [['#3a2a1a', '#8a5a2a', '#c8a060'], ['#1a2a3a', '#5a6a4a', '#d8c090'], ['#4a1a1a', '#8a3a2a', '#e8c080']][i % 3]; const gr = g.createLinearGradient(0, 0, 0, 320); gr.addColorStop(0, p[2]); gr.addColorStop(1, p[0]); g.fillStyle = gr; g.fillRect(0, 0, 512, 320);
+  for (let k = 0; k < 14; k++) { g.fillStyle = p[1]; g.beginPath(); g.ellipse(rnd(i * 20 + k) * 512, 160 + rnd(k + i) * 140, 20 + rnd(k * 3) * 40, 30 + rnd(k * 5) * 60, 0, 0, 7); g.fill(); } });
+[-1, 1].forEach(s => [0, 1].forEach(k => { const z = -6 + k * 10; const f = mesh(new THREE.BoxGeometry(0.3, 4.4, 7.2), M(0xb8902a, {m: .8, r: .3}), s * 19.7, 4.6, z); const p = mesh(new THREE.PlaneGeometry(6.6, 3.9), new THREE.MeshStandardMaterial({map: bigPaint(k + (s > 0 ? 2 : 0))}), s * 19.5, 4.6, z, scene, false); p.rotation.y = -s * Math.PI / 2; }));
+// the Mona Lisa (painted procedurally), with a smiling variant
+function drawMona(g, smile) { g.fillStyle = '#3a4a32'; g.fillRect(0, 0, 256, 384); const gr = g.createLinearGradient(0, 0, 0, 200); gr.addColorStop(0, '#9aa880'); gr.addColorStop(1, '#5a6a48'); g.fillStyle = gr; g.fillRect(0, 0, 256, 200);
+  g.fillStyle = '#6a7a5a'; g.beginPath(); g.moveTo(0, 150); g.quadraticCurveTo(60, 110, 120, 150); g.quadraticCurveTo(190, 100, 256, 140); g.lineTo(256, 200); g.lineTo(0, 200); g.fill();
+  g.fillStyle = '#1a1410'; g.beginPath(); g.ellipse(128, 130, 62, 82, 0, 0, 7); g.fill(); g.fillStyle = '#2a2014'; g.beginPath(); g.moveTo(40, 384); g.quadraticCurveTo(50, 230, 128, 210); g.quadraticCurveTo(206, 230, 216, 384); g.fill();
+  g.fillStyle = '#d8a870'; g.beginPath(); g.ellipse(128, 128, 40, 54, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(98, 250); g.quadraticCurveTo(128, 236, 158, 250); g.lineTo(150, 226); g.lineTo(106, 226); g.fill();
+  g.fillStyle = '#d8a870'; g.beginPath(); g.ellipse(110, 330, 34, 14, 0.2, 0, 7); g.fill(); g.beginPath(); g.ellipse(146, 336, 34, 14, -0.1, 0, 7); g.fill();
+  g.fillStyle = '#2a1a10'; [112, 144].forEach(x => { g.beginPath(); g.ellipse(x, 120, 6, 3.5, 0, 0, 7); g.fill(); }); g.strokeStyle = '#7a4a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(128, 124); g.lineTo(125, 146); g.stroke();
+  g.strokeStyle = '#6a2a1a'; g.lineWidth = smile ? 5 : 3; g.beginPath(); if (smile) { g.arc(128, 150, 17, 0.15, Math.PI - 0.15); } else { g.moveTo(116, 158); g.quadraticCurveTo(128, 162, 140, 157); } g.stroke(); if (smile) { g.fillStyle = '#ffffff'; g.fillRect(117, 156, 22, 5); } }
+const monaT = canvasTex(256, 384, g => drawMona(g, false)), monaS = canvasTex(256, 384, g => drawMona(g, true));
+const monaM = new THREE.MeshStandardMaterial({map: monaT, roughness: .8});
+mesh(new THREE.BoxGeometry(2.0, 2.7, 0.15), M(0x8a6a2a, {m: .7, r: .4}), MONA.x, 3.6, MONA.z - 0.05); const mona = mesh(new THREE.PlaneGeometry(1.6, 2.3), monaM, MONA.x, 3.6, MONA.z + 0.04, scene, false);
+mesh(new THREE.BoxGeometry(2.6, 3.3, 0.06), new THREE.MeshPhysicalMaterial({color: 0xffffff, transparent: true, opacity: .12, roughness: 0}), MONA.x, 3.6, MONA.z + 0.35, scene, false);
+// wooden barrier semicircle
+{ const pts = []; for (let i = 0; i <= 30; i++) { const a = Math.PI * i / 30; pts.push(v3(MONA.x + Math.cos(a) * 4.5, 1.0, MONA.z + Math.sin(a) * 3.2)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.08, 8), M(0x6a4a2a), 0, 0, 0); pts.filter((_, i) => i % 5 === 0).forEach(p => mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 8), M(0x6a4a2a), p.x, 0.5, p.z)); }
+// the kid's own portrait slot (to the right)
+const KIDFR = v3(4.2, 3.6, MONA.z + 0.1);
+const kframe = new THREE.Group(); scene.add(kframe); kframe.position.copy(KIDFR);
+{ const gold = M(0xd8b048, {m: .9, r: .25}); mesh(new THREE.BoxGeometry(2.4, 0.25, 0.3), gold, 0, 1.6, 0, kframe); mesh(new THREE.BoxGeometry(2.4, 0.25, 0.3), gold, 0, -1.6, 0, kframe); [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.25, 3.45, 0.3), gold, s * 1.08, 0, 0, kframe)); mesh(new THREE.PlaneGeometry(2.0, 3.0), M(0x2a3a2a, {r: 1}), 0, 0, -0.1, kframe, false);
+  mesh(new THREE.PlaneGeometry(1.6, 0.36), new THREE.MeshStandardMaterial({map: textTexture('«EL QUE ESPERÓ»', {w: 512, h: 110, bg: '#1a1a1a', fg: '#d8b048', size: 56})}), 0, -2.15, 0.1, kframe, false); }
+
+// ======================= PEOPLE =======================
+const kid = makeCharacter2(scene, {hair: 0x6a3a1a, hairStyle: 'short', shirt: 0xc8102e, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x4a7a3a});
+const phone = mesh(RB(0.18, 0.32, 0.03, 0.03), M(0x15151a), 0, -0.08, 0.12, kid.handR, false);
+const beardM = new THREE.MeshStandardMaterial({color: 0x6a3a1a, roughness: .95}); const beard = mesh(new THREE.ConeGeometry(0.22, 1, 14), beardM, 0, 0.0, 0.25, kid.head, false); beard.geometry.translate(0, 0.5, 0); beard.rotation.x = Math.PI; beard.position.set(0, 0.14, 0.27);
+const bench = new THREE.Group(); scene.add(bench); bench.position.set(1.2, 0, 5); mesh(RB(3.2, 0.45, 1.0, 0.12), M(0x8a3a3a, {r: .9}), 0, 0.55, 0, bench); mesh(RB(3.2, 0.3, 1.0, 0.1), M(0x3a2a1a), 0, 0.2, 0, bench);
+const CROWD = []; for (let i = 0; i < 14; i++) { const ch = makeCharacter2(scene, {hair: [0xe8c07a, 0x111111, 0x8a4a1a, 0xd0d0d0, 0x2b1d14][i % 5], hairStyle: ['spiky', 'bun', 'short', 'long'][i % 4], shirt: [0xe63946, 0xffb703, 0x8ecae6, 0xff70a6, 0x90be6d, 0xffffff, 0xc77dff][i % 7], pants: [0x1d3557, 0x2a2a2a, 0x264653][i % 3], shoes: 0x333333, skin: [0xf3c6a0, 0xa8714a, 0xf6d5b8, 0xd9a27a][i % 4]});
+  mesh(RB(0.18, 0.32, 0.03, 0.03), M(0x15151a), 0, -0.08, 0.12, ch.handR, false); const row = Math.floor(i / 5), col = i % 5; CROWD.push({ch, p: v3(-2.6 + col * 1.3 + (row % 2) * 0.6, 0, MONA.z + 4.0 + row * 1.0), ph: rnd(i)}); }
+const janitor = makeCharacter2(scene, {hair: 0x4a4a4a, shirt: 0x3a5a7a, pants: 0x3a5a7a, shoes: 0x111111, skin: 0xd9a27a});
+const broom = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 6), M(0x8a6a3a), 0, -0.5, 0.1, janitor.handR, false); broom.rotation.x = 0.4;
+const staff = [0, 1].map(i => makeCharacter2(scene, {hair: 0x2b1d14, shirt: 0x1a1a1a, pants: 0x1a1a1a, shoes: 0x111111, skin: [0xf3c6a0, 0xa8714a][i]}));
+const sparkles = []; for (let i = 0; i < 24; i++) sparkles.push(mesh(new THREE.OctahedronGeometry(0.08, 0), new THREE.MeshBasicMaterial({color: 0xffe080}), 0, -50, 0, scene, false));
+const hairBits = []; for (let i = 0; i < 20; i++) hairBits.push(mesh(new THREE.SphereGeometry(0.06, 6, 5), M(0xf2f2f2), 0, -50, 0, scene, false));
+await texReady();
+
+// ======================= TIMING =======================
+const WAIT = ws(21), LAPSE0 = ws(30), LAPSE1 = ws(35) + 0.3, SMILE = ws(41), HANG = ws(46), BALD = ws(70);
+const T = {A2: ws(5) - 0.08, B: ws(13) - 0.08, C: ws(20) - 0.08, D: ws(29) - 0.08, E: ws(33) - 0.08, F: ws(36) - 0.08, G: ws(44) - 0.08, H: ws(58) - 0.08, I: ws(72) - 0.08, END: we(79) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['el', 4], ['Louvre', 5, 5, Y], ['la', 6], ['Mona', 7, 7, C], ['Lisa', 8, 8, C], ['está', 9], ['llena', 10, 10, P], ['de', 11], ['gente,', 12, 12, P]],
+  [['lo', 13], ['más', 14], ['recomendable', 15, 15, G], ['es', 16], ['verla', 17, 17, G], ['de', 18, 18, G], ['lejos', 19, 19, G]],
+  [['y', 20], ['no', 21, 21, P], ['esperar', 22, 22, P], ['a', 23], ['que', 24], ['se', 25], ['vacíe', 26, 26, C], ['la', 27], ['sala,', 28, 28, C]],
+  [['porque', 29], ['pasan', 30], ['treinta', 31, 31, Y], ['años,', 32, 32, Y], ['te', 33], ['salen', 34], ['canas,', 35, 35, P]],
+  [['la', 36], ['Mona', 37, 37, C], ['Lisa', 38, 38, C], ['por', 39], ['fin', 40], ['sonríe', 41, 41, O], ['de', 42, 42, O], ['verdad', 43, 43, O]],
+  [['y', 44], ['te', 45], ['cuelgan', 46, 46, P], ['a', 47], ['ti', 48, 48, P], ['al', 49], ['lado', 50], ['con', 51], ['el', 52], ['título', 53], ['de', 54]],
+  [['«El', 55, 55, Y], ['que', 56, 56, Y], ['esperó».', 57, 57, Y]],
+  [['Así', 58], ['que', 59], ['lo', 60], ['más', 61], ['probable', 62, 62, P], ['es', 63], ['que', 64], ['te', 65], ['quedes', 66]],
+  [['sin', 67, 67, P], ['foto', 68, 68, C], ['y', 69], ['sin', 70, 70, P], ['pelo.', 71, 71, O]],
+  [['Envíaselo', 72, 72, Y], ['a', 73], ['quien', 74], ['siempre', 75], ['espera', 76, 76, P], ['al', 77], ['último', 78], ['momento.', 79, 79, C]],
+], ws);
+const L = makeLabeler(camera);
+const C0 = new THREE.Color(0x6a3a1a), CW = new THREE.Color(0xf2f2f2);
+const lapseOn = t => t > LAPSE0 && t < LAPSE1 + 0.4;
+
+function draw(t) {
+  fov(44); const age = smooth(LAPSE0, LAPSE1 + 0.6, t);
+  kid.reset(t); janitor.reset(t + 1); janitor.root.visible = false; staff.forEach((s, i) => { s.reset(t + i); s.root.visible = false; }); sparkles.forEach(s => s.position.y = -50); hairBits.forEach(h => h.position.y = -50);
+  kid.mats.hairM.color.copy(C0).lerp(CW, Math.sqrt(age)); beardM.color.copy(C0).lerp(CW, Math.sqrt(age)); beard.scale.set(1, 0.05 + age * 1.1, 1); beard.visible = age > 0.02; kid.body.rotation.x = age * 0.2;
+  monaM.map = t > SMILE ? monaS : monaT; monaM.needsUpdate = true; kframe.visible = t > HANG - 0.6;
+  // crowd: present until the time-lapse, flickers during it, gone after; back (looking at the kid's portrait) at the end
+  const back = t > HANG + 0.8; CROWD.forEach((o, i) => { const ch = o.ch; ch.reset(t + i); ch.root.position.copy(o.p); ch.root.rotation.y = Math.PI + (rnd(i) - .5) * 0.4; ch.armR.rotation.set(-2.3 - Math.sin(t * 3 + i) * 0.15, 0, -0.2); ch.root.visible = t < LAPSE0 || (lapseOn(t) && rnd(i + Math.floor(t * 12)) > 0.5) || back;
+    if (back) { ch.root.position.set(KIDFR.x - 5.5 + (i % 5) * 1.1, 0, KIDFR.z + 3.0 + Math.floor(i / 5) * 1.0); ch.root.rotation.y = Math.PI - 0.5; } });
+  if (lapseOn(t)) { hemi.intensity = 0.4 + 0.3 * Math.sin(t * 30); } else hemi.intensity = 0.55;
+
+  if (t < T.B) { // ---- crowded Mona Lisa ----
+    if (t < T.A2) { kid.root.visible = false; fov(52); const k = t / T.A2; setCam(camera, [PX + lerp(50, 40, k), lerp(8, 12, k), 30], [PX, 9, -40]); camera.userData.focus = 70; sunAt(v3(PX, 0, -40), 60); L.label('MUSEO DEL LOUVRE · PARÍS', 540, 560, t, 0.2, T.A2, true); }
+    else { kid.root.position.set(0.6, Math.max(0, Math.sin((t - T.A2) * 7)) * 0.5, MONA.z + 7.6); kid.root.rotation.y = Math.PI; kid.armR.rotation.set(-2.8, 0, -0.2); kid.armL.rotation.set(-2.6, 0, 0.3);
+      fov(46); setCam(camera, [3.2, 2.4, MONA.z + 11.5], [0, 2.4, MONA.z + 2]); camera.userData.focus = 5; sunAt(MONA, 12); const p = L.proj(v3(0.6, 2.8, MONA.z + 7.6)); bubble(fx, clamp(p[0] + 160, 300, 820), Math.max(620, p[1] - 150), '¡No veo nada!', t, T.A2 + 0.3, T.B + 0.2); }
+  } else if (t < T.C) { // ---- the sensible thing: from far away ----
+    kid.root.position.set(5.5, 0, MONA.z + 9); kid.root.rotation.y = Math.PI + 0.45; kid.armR.rotation.set(-1.7, 0, 0.2); kid.smile.scale.set(1.5, 1.5, 1);
+    const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [8.5, 2.3, MONA.z + 12.5], [2.2, 2.6, MONA.z + 1]); camera.userData.focus = 5; sunAt(MONA, 12);
+    L.label('LO RECOMENDABLE: VERLA DE LEJOS ✓', 540, 1450, t, ws(15) - 0.05, T.C - 0.02);
+  } else if (t < T.G) { // ---- waits on the bench for the room to empty: 30 years ----
+    kid.root.position.set(1.2, 0.28, 5); kid.root.rotation.y = Math.PI; kid.legL.rotation.x = kid.legR.rotation.x = -1.45; kid.armL.rotation.set(-0.9, 0, 0.9); kid.armR.rotation.set(-0.9, 0, -0.9);
+    if (t < T.D) { const k = (t - T.C) / (T.D - T.C); fov(46); setCam(camera, [4.5, 2.6, 10.5], [0.6, 2.0, MONA.z + 3]); camera.userData.focus = 6.5; sunAt(MONA, 12); L.label('ESPERANDO...', 540, 1450, t, WAIT, T.D, true); }
+    else if (t < T.E) { fov(48); setCam(camera, [-4.5, 3.2, 11.5], [0.8, 2.0, MONA.z + 2]); camera.userData.focus = 9; sunAt(MONA, 12); bigCounter(fx, t, ws(31) - 0.05, T.E - 0.02, 30, 'AÑOS', {y: 1400, dur: 1.0});
+      const g = fx, a = (t - LAPSE0) * 8; g.save(); g.translate(880, 380); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(0, 0, 80, 0, 7); g.fill(); g.strokeStyle = '#1a1a2e'; g.lineWidth = 8; g.stroke(); g.lineWidth = 9; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a) * 55, -Math.cos(a) * 55); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(a / 12) * 38, -Math.cos(a / 12) * 38); g.stroke(); g.restore(); }
+    else if (t < T.F) { fov(40); setCam(camera, [2.6, 1.9, 1.6], [1.2, 1.5, 5]); camera.userData.focus = 3.6; sunAt(v3(1.2, 0, 5), 6); L.label('CANAS', 540, 1450, t, ws(35) - 0.05, T.F, true); }
+    else { // empty room; the Mona Lisa finally smiles
+      janitor.root.visible = true; janitor.root.position.set(-4 + Math.sin(t) * 0.5, 0, MONA.z + 6); janitor.root.rotation.y = 1.2; janitor.armR.rotation.set(-0.8 + Math.sin(t * 6) * 0.3, 0, 0.2);
+      fov(40); setCam(camera, [1.4, 3.4, MONA.z + 6.5], [MONA.x, 3.5, MONA.z]); camera.userData.focus = 6.5; sunAt(MONA, 10);
+      if (t > SMILE) { sparkles.forEach((s, i) => { const a = i / 24 * Math.PI * 2 + t; s.position.set(MONA.x + Math.cos(a) * (1.1 + Math.sin(t * 3 + i) * 0.2), 3.6 + Math.sin(a) * 1.5, MONA.z + 0.5); s.rotation.set(t * 4, t * 3, 0); }); L.label('¡SONRÍE!', 540, 1450, t, SMILE + 0.1, T.G, true); }
+    }
+  } else if (t < T.H) { // ---- they hang YOU next to her ----
+    const hq = clamp((t - HANG) / 0.6); kframe.position.set(KIDFR.x, lerp(1.6, KIDFR.y, smooth(0, 1, hq)), KIDFR.z);
+    kid.root.position.set(KIDFR.x, kframe.position.y - 1.35, KIDFR.z + 0.15); kid.root.rotation.y = 0; kid.armL.rotation.set(0, 0, 0.15); kid.armR.rotation.set(0, 0, -0.15); kid.root.scale.setScalar(0.85); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.5, 0.35, 1);
+    staff.forEach((s, i) => { s.root.visible = t < HANG + 1.2; s.root.position.set(KIDFR.x + (i ? 1.6 : -1.6), 0, KIDFR.z + 0.9); s.root.rotation.y = i ? -0.5 : 0.5; s.armL.rotation.set(-2.5, 0, 0.2); s.armR.rotation.set(-2.5, 0, -0.2); });
+    const k = (t - T.G) / (T.H - T.G); fov(44); setCam(camera, [lerp(5.6, 4.8, k), 4.4, MONA.z + lerp(9.5, 8.5, k)], [lerp(2.6, 2.4, k), 3.0, MONA.z]); camera.userData.focus = 8.5; sunAt(KIDFR, 10);
+    if (t > ws(55) - 0.1) L.label('«EL QUE ESPERÓ»', 540, 560, t, ws(55) - 0.1, T.H, true);
+  } else { // ---- no photo (everyone photographs him instead), no hair ----
+    kframe.position.copy(KIDFR); kid.root.position.set(KIDFR.x, KIDFR.y - 1.35, KIDFR.z + 0.15); kid.root.rotation.y = 0; kid.root.scale.setScalar(0.85); kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.5, 0.35, 1);
+    const bald = t > BALD; kid.head.children.forEach(c => { if (c.material === kid.mats.hairM && !kid.brows.includes(c)) c.visible = !bald; }); beard.visible = true;
+    if (bald) hairBits.forEach((h, i) => { const q = clamp((t - BALD) * 1.2 + rnd(i) * 0.2); h.position.set(KIDFR.x + (rnd(i + 1) - .5) * 0.8, KIDFR.y + 0.6 - q * 3.2, KIDFR.z + 0.3 + rnd(i + 2) * 0.3); });
+    if ((t * 3) % 1 < 0.08) { fx.fillStyle = 'rgba(255,255,255,.35)'; fx.fillRect(0, 0, W, H); }
+    const k = clamp((t - T.H) / (T.END - T.H)); fov(42); setCam(camera, [KIDFR.x + lerp(1.6, 1.0, k), 4.6, KIDFR.z + lerp(8.5, 7.5, k)], [KIDFR.x - 1.2, 3.0, KIDFR.z]); camera.userData.focus = 8; sunAt(KIDFR, 10);
+    L.label('SIN FOTO', 540, 1450, t, ws(67) - 0.05, T.END - 0.05, true); L.label('SIN PELO', 540, 1590, t, ws(70) - 0.05, T.END - 0.05, true);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(72), T.END, 'ENVÍASELO A QUIEN SIEMPRE ESPERA AL ÚLTIMO MOMENTO'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/museum.mp3', t: 0.8, v: 0.25}, {f: 'sfx/shutter.mp3', t: T.A2 + 0.2, v: 0.4}, {f: 'sfx/shutter.mp3', t: ws(17), v: 0.4}, {f: 'sfx/clock.mp3', t: LAPSE0 - 0.1, v: 0.45},
+  {f: 'sfx/sweep.mp3', t: T.F + 0.1, v: 0.35}, {f: 'sfx/sparkle.mp3', t: SMILE, v: 0.5}, {f: 'sfx/hammer.mp3', t: HANG + 0.4, v: 0.45}, {f: 'sfx/applause.mp3', t: ws(55), v: 0.3},
+  {f: 'sfx/shutter.mp3', t: T.H + 0.2, v: 0.4}, {f: 'sfx/hair.mp3', t: BALD, v: 0.5}, {f: 'sfx/museum.mp3', t: T.H, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>

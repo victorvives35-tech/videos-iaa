@@ -1,0 +1,692 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #135 «EL WIFI LENTO» — absurd instructions: the wifi is slow and most people restart the router. Error. ① go up to the roof with the laptop raised,
+// ② build an antenna with 400 coat hangers, ③ convince the 42 neighbours to switch off their streaming, ④ move your whole flat (lifted out of the building
+// by a giant crane) to 3 m from the phone mast. Finally the video loads… and it is a 30-second ad. Loop: the ad buffers -> the hook spinner.
+// Sets: navy bedroom (night) · rooftop at sunset · rooftop at blue hour (coat-hanger antenna) · façade at night (neighbours) · street at dawn (crane + mast).
+import {THREE, setup, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, setLine, driver, COL, clamp, lerp, smooth, easeOutBack, skyTexture, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {pat} from '/lib/pat.js';
+import * as K from '/lib/kit.js';
+import {stepPill, shout} from '/lib/steps.js';
+import {dataCard, darkStamp, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const rim = scene.children.find(o => o.isDirectionalLight && o !== sun);
+camera.far = 900; camera.near = 0.05; camera.updateProjectionMatrix(); scene.add(camera);
+const mesh = makeMesh(scene); const {ws, we} = wordTimes(WORDS); const capEl = document.getElementById('cap');
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const glow = c => new THREE.MeshBasicMaterial({color: c});
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.g = c.getContext('2d'); if (fn) fn(t.g, w, h); return t; }
+function tube(a, b, r, mat, parent, r2 = r, seg = 8) { const A = v3(...a), B = v3(...b), d = B.clone().sub(A), L = d.length(); const m = mesh(new THREE.CylinderGeometry(r2, r, L, seg), mat, 0, 0, 0, parent); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); return m; }
+const sph = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1, seg = 18) => { const m = mesh(new THREE.SphereGeometry(r, seg, Math.max(8, seg * 0.7 | 0)), mat, x, y, z, parent); m.scale.set(sx, sy, sz); return m; };
+const box = (w, h, d, mat, x, y, z, parent, r = 0.04) => mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+const cyl = (r0, r1, h, mat, x, y, z, parent, seg = 16) => mesh(new THREE.CylinderGeometry(r0, r1, h, seg), mat, x, y, z, parent);
+function sunAt(p, r, dir = [0.5, 1, 0.6], dist = 40) { sun.target.position.copy(p); const d = v3(...dir).normalize().multiplyScalar(dist); sun.position.copy(p).add(d);
+  Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: dist * 0.05, far: dist * 3}); sun.shadow.camera.updateProjectionMatrix(); }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function rope(n, r, mat) { const segs = []; for (let i = 0; i < n; i++) segs.push(mesh(new THREE.CylinderGeometry(r, r, 1, 6), mat, 0, 0, 0, scene, false));
+  return {segs, set(A, B, sag = 0) { const Pt = i => { const k = i / n, p = A.clone().lerp(B, k); p.y -= sag * 4 * k * (1 - k); return p; }; segs.forEach((s, i) => { s.visible = true; setLine(s, Pt(i), Pt(i + 1)); }); },
+    hide() { segs.forEach(s => s.visible = false); }}; }
+
+// ============================================================ TIMING (all from word times) ============================================================
+const H1 = ws(4) - 0.12, H2 = ws(7) - 0.06, H2B = ws(12) - 0.05, UNPLUG = H2B + 0.28, H3 = ws(15) - 0.08, ERR = ws(18);
+const R1 = ws(19) - 0.08, R2 = ws(25) - 0.1;
+const A1 = ws(28) - 0.08, A2 = ws(31) - 0.06, A3 = ws(34) - 0.2;
+const N1 = ws(35) - 0.08, N2 = ws(38) - 0.1, N3 = ws(42) - 0.05, N4 = ws(45) - 0.12, N5 = ws(46) - 0.04;
+const C0 = ws(47) - 0.06, C1 = ws(50) - 0.1, C2 = ws(54) - 0.05, C3 = ws(58) - 0.05, LAND = ws(61) + 0.05;
+const F1 = ws(62) - 0.08, F2 = ws(64) - 0.06, F3 = ws(66) - 0.1;
+const G1 = ws(71) - 0.12, G3 = ws(73) + 0.24;
+const END = +(we(74) + 0.6).toFixed(2), RE = END - 0.5, G4 = RE - 0.44;
+const CUTS = [H1, H2, H2B, H3, R1, R2, A1, A2, A3, N1, N2, N3, N4, N5, C0, C1, C2, C3, F1, F2, F3, G1, G3, G4];
+const L = makeLabeler(camera);
+const caption = makeCaptions([
+  [['¿Sabías', 0], ['que', 1]], [['si', 2], ['el', 3], ['wifi', 4, 4, C], ['va', 5], ['lento,', 6, 6, O]],
+  [['la', 7], ['mayoría', 8, 8, O]], [['de', 9], ['la', 10], ['gente', 11]], [['reinicia', 12, 12, Y], ['el', 13], ['router?', 14, 14, Y]],
+  [['Esto', 15], ['es', 16], ['un', 17], ['error.', 18, 18, P]],
+  [['Primero,', 19]], [['sube', 20], ['al', 21], ['tejado', 22, 22, G]], [['con', 23], ['el', 24], ['portátil', 25, 25, C]], [['en', 26], ['alto.', 27, 27, Y]],
+  [['Después,', 28]], [['fabrica', 29], ['una', 30], ['antena', 31, 31, G]], [['con', 32], ['400', 33, 33, Y], ['perchas.', 34, 34, Y]],
+  [['Luego,', 35], ['convence', 36]], [['a', 37], ['los', 38], ['42', 39, 41, Y], ['vecinos', 42, 42, C]], [['de', 43], ['que', 44], ['apaguen', 45, 45, P]], [['Netflix.', 46, 46, P]],
+  [['Y', 47], ['por', 48], ['último,', 49]], [['muda', 50, 50, G], ['tu', 51], ['casa', 52, 52, G], ['entera', 53, 53, G]], [['a', 54], ['3', 55, 55, Y], ['metros', 56, 56, Y]], [['de', 57], ['la', 58], ['antena', 59, 59, C]], [['de', 60], ['telefonía.', 61, 61, C]],
+  [['Y', 62], ['así,', 63]], [['finalmente,', 64, 64, G]], [['el', 65], ['vídeo', 66], ['carga…', 67, 67, G]],
+  [['y', 68], ['es', 69], ['un', 70], ['anuncio', 71, 71, P]], [['de', 72], ['30', 73, 73, Y], ['segundos.', 74, 74, Y]],
+], ws);
+
+// ============================================================ SKIES / LIGHT PRESETS ============================================================
+const SKY = {
+  sunset: skyTexture([[0, '#3b2a85'], [0.42, '#b84d93'], [0.72, '#ff8a5c'], [1, '#ffd27a']]),
+  blue: skyTexture([[0, '#1d2470'], [0.55, '#4a3fa0'], [0.85, '#a072c8'], [1, '#e7a0c8']]),
+  night: skyTexture([[0, '#141a52'], [0.6, '#2e2a7a'], [1, '#5a3f95']]),
+  dawn: skyTexture([[0, '#2f7fe0'], [0.55, '#7fc4ff'], [0.85, '#cfe8ff'], [1, '#ffe0b8']]),
+};
+const BEDBG = new THREE.Color('#1a1640');
+let MODE = '';
+function light(mode) { MODE = mode; const S = (hc, gc, hi, sc, si, rc, ri) => { hemi.color.set(hc); hemi.groundColor.set(gc); hemi.intensity = hi; sun.color.set(sc); sun.intensity = si; if (rim) { rim.color.set(rc); rim.intensity = ri; } };
+  if (mode === 'bed') { scene.background = BEDBG; S('#c9c6ff', '#4a3a7a', 1.05, '#ffe2c4', 1.9, '#ff9ad8', 0.7); }
+  else if (mode === 'bednight') { scene.background = BEDBG; S('#b4b4ff', '#3a2a6a', 0.92, '#c8d2ff', 1.3, '#ff9ad8', 0.7); }
+  else if (mode === 'sunset') { scene.background = SKY.sunset; S('#ffd8c8', '#7a4a8a', 1.12, '#ffb070', 2.5, '#ff7ac0', 1.0); }
+  else if (mode === 'blue') { scene.background = SKY.blue; S('#cfc8ff', '#4a3a8a', 1.08, '#ffc9a0', 1.9, '#7fe3ff', 0.9); }
+  else if (mode === 'night') { scene.background = SKY.night; S('#a4a6ff', '#2a2050', 0.98, '#c4ccff', 1.7, '#ff9ad8', 0.8); }
+  else { scene.background = SKY.dawn; S('#f1eeff', '#8f84b4', 1.18, '#ffecd0', 2.6, '#bfd4ff', 0.95); }
+  const nightish = mode === 'night' || mode === 'blue' || mode === 'sunset';
+  TWIN.emissiveIntensity = mode === 'night' ? 0.85 : mode === 'blue' ? 0.6 : mode === 'sunset' ? 0.3 : 0;
+  LAMPS.forEach(m => m.color.set(nightish ? '#fff1b8' : '#e9e4f2')); BULBS.visible = mode === 'blue' || mode === 'night';
+  SHOPGLASS.color.set(nightish ? '#ffd27a' : '#9fd6ff');
+}
+
+// ============================================================ SCREENS (canvas textures redrawn per frame) ============================================================
+const SCR = canvasTex(640, 400);
+function spinner(g, cx, cy, R, t, a = 1) { for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, k = ((i - t * 14) % 12 + 12) % 12 / 12; g.save(); g.globalAlpha = a * (0.15 + 0.85 * (1 - k)); g.translate(cx, cy); g.rotate(an);
+  g.fillStyle = '#ffffff'; rr(g, -R * 0.11, -R, R * 0.22, R * 0.42, R * 0.11); g.fill(); g.restore(); } }
+function cat(g, cx, cy, s, t, a = 1) { g.save(); g.globalAlpha = a; g.translate(cx, cy); g.rotate(Math.sin(t * 9) * 0.25); g.scale(s, s);
+  g.fillStyle = '#ff9a3c'; [-1, 1].forEach(k => { g.beginPath(); g.moveTo(k * 70, -40); g.lineTo(k * 40, -110); g.lineTo(k * 10, -60); g.fill(); });
+  g.beginPath(); g.arc(0, 0, 80, 0, 7); g.fill(); g.fillStyle = '#ffd9a8'; g.beginPath(); g.ellipse(0, 30, 44, 34, 0, 0, 7); g.fill();
+  g.fillStyle = '#1b1640'; [-1, 1].forEach(k => { g.beginPath(); g.ellipse(k * 30, -10, 10, 16, 0, 0, 7); g.fill(); }); g.fillStyle = '#ff5d7a'; g.beginPath(); g.arc(0, 18, 8, 0, 7); g.fill();
+  g.strokeStyle = '#1b1640'; g.lineWidth = 3; [-1, 1].forEach(k => { for (let j = 0; j < 2; j++) { g.beginPath(); g.moveTo(k * 22, 28 + j * 10); g.lineTo(k * 70, 20 + j * 18); g.stroke(); } }); g.restore(); }
+function yogurt(g, cx, cy, s, t) { g.save(); g.translate(cx, cy + Math.abs(Math.sin(t * 8)) * -14); g.rotate(Math.sin(t * 8) * 0.18); g.scale(s, s);
+  g.strokeStyle = '#1b1640'; g.lineWidth = 9; g.lineCap = 'round'; [-1, 1].forEach(k => { g.beginPath(); g.moveTo(k * 62, 10); g.lineTo(k * 110, -40 + Math.sin(t * 16 + k) * 30); g.stroke(); });
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-70, -70); g.lineTo(70, -70); g.lineTo(52, 90); g.lineTo(-52, 90); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#ff5d7a'; g.fillRect(-62, -10, 124, 46); g.fillStyle = '#ffffff'; g.font = '800 30px B'; g.textAlign = 'center'; g.fillText('ZAS', 0, 24);
+  g.fillStyle = '#ff8fb8'; rr(g, -78, -92, 156, 26, 10); g.fill(); g.stroke();
+  g.fillStyle = '#1b1640'; [-1, 1].forEach(k => { g.beginPath(); g.arc(k * 22, -40, 8, 0, 7); g.fill(); }); g.beginPath(); g.arc(0, -30, 20, 0.2, Math.PI - 0.2); g.stroke(); g.restore(); }
+function drawScreen(mode, t, k = 0) { const g = SCR.g, w = 640, h = 400; g.save(); g.textBaseline = 'alphabetic';
+  if (mode === 'ad' || mode === 'adspin') {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#ffd21a'); gr.addColorStop(1, '#ff7ab6'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.save(); g.globalAlpha = 0.35; g.fillStyle = '#ffffff'; for (let i = 0; i < 9; i++) { const a = t * 0.8 + i * 0.7; g.beginPath(); g.moveTo(w / 2, h / 2); g.arc(w / 2, h / 2, 520, a, a + 0.22); g.fill(); } g.restore();
+    yogurt(g, 400, 220, 1.05, t); g.fillStyle = '#1b1640'; g.font = '800 64px B'; g.textAlign = 'left'; g.fillText('¡NUEVO!', 40, 200); g.font = '800 40px B'; g.fillText('Yogur ZAS', 44, 246);
+    g.fillStyle = '#ffd21a'; rr(g, 18, 16, 270, 58, 14); g.fill(); g.strokeStyle = '#1b1640'; g.lineWidth = 4; g.stroke(); g.fillStyle = '#1b1640'; g.font = '800 36px B'; g.fillText('ANUNCIO · 0:30', 32, 58);
+    g.fillStyle = 'rgba(20,16,40,.82)'; rr(g, 380, 300, 240, 62, 10); g.fill(); g.fillStyle = '#c9c4dc'; g.font = '800 32px B'; g.fillText('Saltar en 30', 402, 342);
+    g.fillStyle = 'rgba(20,16,40,.5)'; g.fillRect(0, h - 10, w, 10); g.fillStyle = '#ffd21a'; g.fillRect(0, h - 10, 6, 10);
+    if (mode === 'adspin') { g.fillStyle = `rgba(10,8,30,${0.55 * k})`; g.fillRect(0, 0, w, h); spinner(g, w / 2, h / 2 - 10, 58, t, k); }
+  } else {
+    g.fillStyle = '#120e2a'; g.fillRect(0, 0, w, h); const lit = mode === 'play' ? 1 : mode === 'load' ? 0.35 + 0.65 * k : 0.3;
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#5ed0c0'); bg.addColorStop(1, '#2f6fd6'); g.save(); g.globalAlpha = lit; g.fillStyle = bg; g.fillRect(0, 0, w, h); g.restore();
+    cat(g, w / 2, h / 2 + 20, 1.25, mode === 'play' || (mode === 'load' && k > 0.8) ? t : 0, lit);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 0, w, 56); g.fillStyle = '#ffffff'; g.font = '800 30px B'; g.textAlign = 'left'; g.fillText('GATO BAILANDO.mp4', 22, 38);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(20, h - 28, w - 40, 10); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(20, h - 28, mode === 'spin' ? 40 : 40 + (w - 80) * k, 10); g.fillStyle = '#ff4d5e'; g.fillRect(20, h - 28, mode === 'play' ? (w - 40) * 0.3 : 16, 10);
+    if (mode === 'spin' || (mode === 'load' && k < 0.6)) { const a = mode === 'load' ? 1 - k / 0.6 : 1; g.fillStyle = `rgba(10,8,30,${0.6 * a})`; g.beginPath(); g.arc(w / 2, h / 2 + 10, 118, 0, 7); g.fill(); spinner(g, w / 2, h / 2 + 10, 88, t, a); }
+  }
+  g.restore(); SCR.needsUpdate = true; }
+const TVTEX = canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#151030'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#3a1030'); gr.addColorStop(1, '#151030'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#e8253a'; rr(g, w / 2 - 44, h / 2 - 44, 88, 88, 20); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(w / 2 - 14, h / 2 - 24); g.lineTo(w / 2 + 24, h / 2); g.lineTo(w / 2 - 14, h / 2 + 24); g.fill();
+  g.fillStyle = '#e8253a'; g.fillRect(16, h - 16, w * 0.55, 6); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(16 + w * 0.55, h - 16, w * 0.35, 6); });
+const NIGHTV = canvasTex(256, 288, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d1440'); gr.addColorStop(1, '#3a3090'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#fff6c2'; g.beginPath(); g.arc(190, 60, 24, 0, 7); g.fill(); g.fillStyle = '#16205a'; g.beginPath(); g.arc(178, 52, 20, 0, 7); g.fill();
+  [[0, 150, 60], [55, 110, 50], [100, 170, 70], [160, 130, 46], [200, 90, 60]].forEach(([x, y, bw], i) => { g.fillStyle = i % 2 ? '#241c5a' : '#2c2470'; g.fillRect(x, y, bw, h - y);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 3; c++) if (rnd(i * 40 + r * 3 + c) > 0.45) { g.fillStyle = '#ffd76a'; g.fillRect(x + 8 + c * (bw - 16) / 3, y + 12 + r * 22, 8, 10); } }); });
+const MASTV = canvasTex(256, 288, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f7fe0'); gr.addColorStop(1, '#cfe8ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const leg = (x0, x1) => { for (let s = 0; s < 8; s++) { g.strokeStyle = s % 2 ? '#f4f1ea' : '#e63946'; g.lineWidth = 26; g.beginPath(); g.moveTo(lerp(x0, x1, s / 8), h - s * h / 8); g.lineTo(lerp(x0, x1, (s + 1) / 8), h - (s + 1) * h / 8); g.stroke(); } };
+  leg(40, 70); leg(220, 190); for (let s = 0; s < 4; s++) { const y0 = h - s * h / 4, y1 = h - (s + 1) * h / 4; g.strokeStyle = s % 2 ? '#e63946' : '#f4f1ea'; g.lineWidth = 12; g.beginPath(); g.moveTo(lerp(40, 70, s / 4), y0); g.lineTo(lerp(220, 190, (s + 1) / 4), y1); g.moveTo(lerp(220, 190, s / 4), y0); g.lineTo(lerp(40, 70, (s + 1) / 4), y1); g.stroke(); } });
+
+// ============================================================ BEDROOM (navy, his flat) ============================================================
+const BED = grp(); BED.position.set(300, 0, 0); const BEDS = grp(BED); BEDS.scale.setScalar(1.45);
+const th = K.theme('navy');
+{ const r = K.room({w: 6, d: 5, h: 3, wall: th.wall, wallTile: th.wallTile, floor: th.floor, floorTile: th.floorTile, skirt: th.skirt, ceiling: '#8f9ce0', front: 3}); BEDS.add(r); r.ceiling && (r.ceiling.material.emissiveIntensity = 0.15); }
+const BWIN = K.win({w: 1.5, h: 1.6, view: NIGHTV, curtain: '#ff8a5c'}); BWIN.position.set(0.55, 1.65, -2.5); BEDS.add(BWIN);
+{ const b = K.bed({w: 1.5, l: 2.05, frame: '#f2c14e', duvet: pat.dots('#3fbf6f', '#e9fff0', {r: 0.09}), head: '#ff8a5c'}); b.position.set(-1.7, 0, -1.45); BEDS.add(b); }
+{ const n = K.nightstand({color: '#ff5d7a'}); n.position.set(-2.72, 0, -2.2); BEDS.add(n); const l = K.tableLamp({shade: '#ffd166', base: '#2fb3a8'}); l.position.set(-2.72, 0.56, -2.2); BEDS.add(l); }
+{ const d = K.table({w: 1.3, d: 0.6, h: 0.75, top: '#f2c14e'}); d.position.set(2.05, 0, -2.15); BEDS.add(d); const m = K.mug({color: '#ff5d7a'}); m.position.set(2.5, 0.75, -2.05); BEDS.add(m);
+  const bs = K.bookStack({n: 3, seed: 4}); bs.position.set(2.45, 0.75, -2.3); BEDS.add(bs); }
+{ const c = K.chair({color: '#ff5d7a'}); c.position.set(-0.45, 0, -2.1); c.rotation.y = 0.3; BEDS.add(c); const cp = K.clothesPile({n: 4, seed: 3}); cp.position.set(-0.45, 0.47, -2.1); BEDS.add(cp); }
+{ const p = K.plant({h: 1.2}); p.position.set(2.65, 0, 1.7); BEDS.add(p); const rg = K.rug({w: 2.2, d: 1.6, color: th.rug}); rg.position.set(0.4, 0.005, -0.1); BEDS.add(rg); }
+{ const p = K.picture({w: 0.8, h: 0.6, art: 'abstract', frame: '#ffc928', seed: 5}); p.position.set(-1.7, 2.05, -2.49); BEDS.add(p);
+  const p2 = K.picture({w: 0.5, h: 0.7, art: 'hills', frame: '#ff5d7a', seed: 2}); p2.position.set(2.99, 1.85, -1.3); p2.rotation.y = -Math.PI / 2; BEDS.add(p2);
+  const ck = K.clock({rim: '#ffc928'}); ck.position.set(-2.99, 2.1, 0.2); ck.rotation.y = Math.PI / 2; BEDS.add(ck);
+  const sh = K.wallShelf({w: 0.9, seed: 3}); sh.position.set(2.99, 1.45, 0.4); sh.rotation.y = -Math.PI / 2; BEDS.add(sh); }
+const lampL = new THREE.PointLight('#ffc98a', 5, 0, 2); lampL.position.set(-2.6, 1.3, -1.6); BEDS.add(lampL);
+// router on the desk: white body, blinking LEDs, three antennas; cable to the wall socket
+const ROUT = grp(BEDS); ROUT.position.set(1.72, 0.75, -2.25);
+box(0.38, 0.075, 0.26, M('#f4f1ea'), 0, 0.045, 0, ROUT, 0.02); box(0.36, 0.02, 0.02, M('#2b2540'), 0, 0.045, 0.131, ROUT, 0.005);
+const LEDS = [0, 1, 2, 3].map(i => sph(0.018, glow('#3fe08a'), -0.1 + i * 0.065, 0.05, 0.135, ROUT, 1, 1, 1, 8));
+[-0.13, 0, 0.13].forEach((x, i) => { const a = cyl(0.008, 0.011, 0.26, M('#2b2540'), x, 0.2, -0.1, ROUT, 8); a.rotation.z = (i - 1) * 0.35; });
+const RJACK = v3(0.12, 0.05, -0.14);
+{ const s = box(0.1, 0.1, 0.012, M('#fff4e6'), 2.55, 0.32, -2.495, BEDS, 0.01); }
+const SOCKET = () => BEDS.localToWorld(v3(2.55, 0.32, -2.48));
+const PLUG = grp(); { box(0.07, 0.05, 0.1, M('#2b2540'), 0, 0, 0, PLUG, 0.01); [-1, 1].forEach(s => box(0.012, 0.012, 0.05, M('#ffd166'), s * 0.018, 0, -0.07, PLUG, 0)); }
+const CABLE = rope(14, 0.014, M('#2b2540'));
+const bedW = (x, y, z) => BEDS.localToWorld(v3(x, y, z));
+const DESK = () => bedW(1.2, 0, -1.4), DESKRY = () => { const a = DESK(), b = bedW(1.72, 0, -2.25); return Math.atan2(b.x - a.x, b.z - a.z); };
+
+// ============================================================ LAPTOP (his) ============================================================
+const LAP = grp(); { const base = M('#c9d3e6'), dark = M('#2b2540');
+  box(0.72, 0.035, 0.48, base, 0, 0.0175, 0.24, LAP, 0.015); mesh(new THREE.PlaneGeometry(0.62, 0.26), M('#3a3350'), 0, 0.036, 0.2, LAP).rotation.x = -Math.PI / 2;
+  LAP.lid = grp(LAP); LAP.lid.position.set(0, 0.035, 0); box(0.72, 0.47, 0.025, base, 0, 0.235, -0.0125, LAP.lid, 0.015);
+  LAP.scr = mesh(new THREE.PlaneGeometry(0.66, 0.4125), new THREE.MeshBasicMaterial({map: SCR}), 0, 0.235, 0.002, LAP.lid, false);
+  sph(0.06, M('#ff5d7a'), 0.12, 0.3, -0.027, LAP.lid, 1, 1, 0.2); sph(0.045, M('#ffc928'), -0.15, 0.16, -0.027, LAP.lid, 1, 1, 0.2);
+  LAP.light = new THREE.PointLight('#9fd8ff', 0, 0, 2); LAP.light.position.set(0, 0.24, 0.35); LAP.lid.add(LAP.light); }
+// lid angle: rotation.x = 0 -> lid upright facing +z; negative tilts it back
+function lidTilt(a) { LAP.lid.rotation.x = -a; }
+
+// ============================================================ CITY: ground, street, building ============================================================
+const CITY = grp();
+const groundM = new THREE.MeshStandardMaterial({map: (() => { const t = pat.tiles('#c3a6d9', '#a98cc4', {n: 4, line: 0.04}); t.repeat.set(80, 80); return t; })(), roughness: 1});
+{ const g = mesh(new THREE.PlaneGeometry(400, 400), groundM, 0, 0, 0, CITY); g.rotation.x = -Math.PI / 2; g.castShadow = false;
+  const road = mesh(new THREE.PlaneGeometry(300, 12), M('#5a4f7a'), 0, 0.01, 9, CITY); road.rotation.x = -Math.PI / 2; road.castShadow = false;
+  for (let i = 0; i < 40; i++) { const d = mesh(new THREE.PlaneGeometry(2.6, 0.25), glow('#f4ecd8'), -100 + i * 5, 0.02, 9, CITY, false); d.rotation.x = -Math.PI / 2; }
+  for (let i = 0; i < 7; i++) { const d = mesh(new THREE.PlaneGeometry(0.7, 11), glow('#f4ecd8'), -20 + i * 1.3, 0.02, 9, CITY, false); d.rotation.x = -Math.PI / 2; }
+  const swT = pat.tiles('#f2c9a0', '#d9a27a', {n: 3, line: 0.05}); swT.repeat.set(100, 1.5);
+  [1.5, 16.5].forEach(z => { const s = mesh(new THREE.BoxGeometry(300, 0.2, 3), new THREE.MeshStandardMaterial({map: swT, roughness: 1}), 0, 0.1, z, CITY); s.castShadow = false; });
+  const grass = mesh(new THREE.PlaneGeometry(36, 22), M('#6fcf8a'), 22, 0.03, 30, CITY); grass.rotation.x = -Math.PI / 2; grass.castShadow = false; }
+const CW = 5, FH = 3.6, NCOL = 4, NFL = 6, BW = 20, BD = 12, BH = NFL * FH, RD = 3.4, OW = 2.8, OH = 2.2, SILL = 0.9, FT = 0.3, ROOFY = BH + 0.15;
+const colX = c => -7.5 + CW * c, flY = f => FH * f;
+const ME = {c: 1, f: 3}, GRAN_W = {c: 2, f: 3}, GAMER_W = {c: 1, f: 2}, FAM_W = {c: 2, f: 2};
+const FACADEC = '#f08a6c', FACADE = M(FACADEC), TRIM = M('#fff1dc');
+{ const wallG = [], trimG = []; const bxg = (arr, w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); arr.push(g); };
+  for (let f = 1; f < NFL; f++) for (let c = 0; c < NCOL; c++) { if (c === ME.c && f === ME.f) continue; const x = colX(c), y = flY(f), pw = (CW - OW) / 2;
+    bxg(wallG, pw, FH, FT, x - CW / 2 + pw / 2, y + FH / 2, -FT / 2); bxg(wallG, pw, FH, FT, x + CW / 2 - pw / 2, y + FH / 2, -FT / 2);
+    bxg(wallG, OW, SILL, FT, x, y + SILL / 2, -FT / 2); bxg(wallG, OW, FH - SILL - OH, FT, x, y + SILL + OH + (FH - SILL - OH) / 2, -FT / 2);
+    bxg(trimG, OW + 0.3, 0.15, 0.12, x, y + SILL + OH + 0.075, 0.06); bxg(trimG, 0.15, OH, 0.12, x - OW / 2 - 0.075, y + SILL + OH / 2, 0.06); bxg(trimG, 0.15, OH, 0.12, x + OW / 2 + 0.075, y + SILL + OH / 2, 0.06);
+    bxg(trimG, OW + 0.5, 0.14, 0.35, x, y + SILL - 0.07, 0.12); }
+  for (let f = 1; f <= NFL; f++) { if (f === ME.f || f === ME.f + 1) { bxg(trimG, 5.2, 0.22, 0.3, -7.6, flY(f), 0.1); bxg(trimG, 10.2, 0.22, 0.3, 5.1, flY(f), 0.1); } else bxg(trimG, BW + 0.4, 0.22, 0.3, 0, flY(f), 0.1); }
+  bxg(wallG, BW, FH, FT, 0, FH / 2, -FT / 2);
+  mesh(mergeGeometries(wallG), FACADE, 0, 0, 0, CITY); mesh(mergeGeometries(trimG), TRIM, 0, 0, 0, CITY);
+  const darker = M('#d9775c'); box(BW, BH, BD - RD - 0.3, darker, 0, BH / 2, -(RD + 0.3) - (BD - RD - 0.3) / 2, CITY, 0); [-1, 1].forEach(s => box(0.3, BH, RD + 0.3, darker, s * (BW / 2 - 0.15), BH / 2, -(RD + 0.3) / 2, CITY, 0));
+  box(BW + 0.3, 0.3, BD + 0.3, M('#e9d6c0'), 0, BH, -BD / 2, CITY, 0);
+  [[BW + 0.3, 1.0, 0.3, 0, -0.0], [BW + 0.3, 1.0, 0.3, 0, -BD], [0.3, 1.0, BD, -BW / 2, -BD / 2], [0.3, 1.0, BD, BW / 2, -BD / 2]].forEach(([w, h, d, x, z]) => box(w, h, d, TRIM, x, ROOFY + 0.5, z, CITY, 0.04)); }
+// ground floor: café with striped awning, door, shop window
+const SHOPGLASS = glow('#ffd27a');
+{ [[-6, 6.5], [6.2, 5.5]].forEach(([x, w]) => { mesh(new THREE.PlaneGeometry(w, 2.2), SHOPGLASS, x, 1.6, 0.02, CITY, false); box(w + 0.3, 0.16, 0.14, TRIM, x, 2.75, 0.06, CITY, 0.02); });
+  box(1.3, 2.4, 0.1, M('#263a7a'), 0.6, 1.2, 0.05, CITY, 0.03);
+  const aw = pat.stripes('#ff5d7a', '#fff1dc', {n: 6}); aw.repeat.set(2, 1); const a = mesh(new THREE.BoxGeometry(7.2, 0.08, 1.6), new THREE.MeshStandardMaterial({map: aw, roughness: 1}), -6, 3.1, 0.8, CITY); a.rotation.x = 0.28;
+  box(5.4, 0.7, 0.12, M('#2fb3a8'), 6.2, 3.15, 0.08, CITY, 0.03); }
+// window interiors (recess behind every opening): TV-lit, each with its own material so the TVs switch off one by one
+const WINS = []; const INNER = M('#2a2458'); const SIL = M('#33285e');
+for (let f = 1; f < NFL; f++) for (let c = 0; c < NCOL; c++) { if (c === ME.c && f === ME.f) continue; const hero = (c === GRAN_W.c && f === GRAN_W.f) || (c === GAMER_W.c && f === GAMER_W.f) || (c === FAM_W.c && f === FAM_W.f);
+  const g = grp(CITY); g.position.set(colX(c), flY(f), 0); const order = rnd(f * 7 + c * 3);
+  const backM = hero ? null : new THREE.MeshStandardMaterial({color: '#7f8cf0', roughness: 1, emissive: new THREE.Color('#5a6ae8'), emissiveIntensity: 0.8});
+  if (!hero) { mesh(new THREE.PlaneGeometry(4.4, 3.2), backM, 0, 1.8, -RD, g, false);
+    const fl = mesh(new THREE.PlaneGeometry(4.4, RD), INNER, 0, 0.2, -RD / 2, g, false); fl.rotation.x = -Math.PI / 2; const ce = mesh(new THREE.PlaneGeometry(4.4, RD), INNER, 0, 3.4, -RD / 2, g, false); ce.rotation.x = Math.PI / 2;
+    [-1, 1].forEach(s => { const w = mesh(new THREE.PlaneGeometry(RD, 3.2), INNER, s * 2.2, 1.8, -RD / 2, g, false); w.rotation.y = -s * Math.PI / 2; });
+    const n = 1 + Math.floor(rnd(f * 13 + c) * 2.4); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.9 + (rnd(i + f) - 0.5) * 0.3; sph(0.42, SIL, x, 1.2, -2.3, g, 1, 1.3, 0.9, 10); sph(0.3, SIL, x, 2.05, -2.3, g, 1, 1, 1, 10); } }
+  WINS.push({g, backM, hero, c, f, order, x: colX(c), y: flY(f)}); }
+// order in which the windows go dark in the wide cascade (top to bottom, with a little randomness)
+WINS.filter(w => !w.hero).sort((a, b) => (b.f - a.f) + (a.order - b.order) * 0.6).forEach((w, i, arr) => w.off = i / arr.length);
+// skyline: simple towers with a window texture (emissive at night)
+const WINTEX = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { g.fillStyle = '#8f9ccf'; g.fillRect(20 + c * 60, 18 + r * 60, 36, 40); } }); WINTEX.wrapS = WINTEX.wrapT = THREE.RepeatWrapping;
+const WINEM = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#000000'; g.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (rnd(r * 4 + c + 3) > 0.35) { g.fillStyle = '#ffd76a'; g.fillRect(20 + c * 60, 18 + r * 60, 36, 40); } }); WINEM.wrapS = WINEM.wrapT = THREE.RepeatWrapping;
+const TWIN = {emissiveIntensity: 0}; const TOWERMATS = [];
+function tower(x, z, w, d, h, col) { const t = WINTEX.clone(); t.needsUpdate = true; t.repeat.set(w / 10, h / 10); const e = WINEM.clone(); e.needsUpdate = true; e.repeat.set(w / 10, h / 10);
+  const m = new THREE.MeshStandardMaterial({color: col, map: t, emissive: new THREE.Color('#ffffff'), emissiveMap: e, emissiveIntensity: 0, roughness: 1}); TOWERMATS.push(m);
+  const b = mesh(new THREE.BoxGeometry(w, h, d), m, x, h / 2, z, CITY, false); box(w + 0.4, 0.5, d + 0.4, M('#fff1dc'), x, h + 0.25, z, CITY, 0); return b; }
+[[-34, -30, 14, 12, 34, '#8e5bd6'], [-18, -34, 10, 10, 26, '#3b6fd6'], [-2, -40, 14, 12, 40, '#2fb3a8'], [16, -32, 12, 12, 30, '#ff8a3d'], [32, -36, 14, 12, 44, '#e2573f'],
+ [-52, -14, 14, 14, 28, '#2fb3a8'], [-30, -6, 14, 10, 18, '#ffc928'], [30, -8, 14, 10, 22, '#8e5bd6'], [50, -16, 14, 14, 36, '#3b6fd6'], [-60, 20, 16, 14, 30, '#ff5d7a'],
+ [-34, 30, 16, 12, 16, '#2f6f8f'], [-12, 32, 14, 12, 20, '#ff8a3d'], [52, 24, 14, 14, 26, '#2fb3a8'], [6, 60, 20, 14, 34, '#8e5bd6'], [40, 62, 18, 14, 46, '#e2573f'], [-30, 66, 20, 14, 40, '#3b6fd6'],
+ [-14, -70, 18, 14, 52, '#ff5d7a'], [20, -76, 18, 14, 58, '#8e5bd6'], [-50, -60, 18, 14, 44, '#ffc928']].forEach(a => tower(...a));
+Object.defineProperty(TWIN, 'emissiveIntensity', {set(v) { TOWERMATS.forEach(m => m.emissiveIntensity = v); }, get() { return 0; }});
+// street furniture
+const LAMPS = []; const BULBS = grp(CITY);
+[-16, -6, 4, 14, 24].forEach(x => { [2.7, 15.4].forEach((z, j) => { if (j && x > 10 && x < 30) return; const l = K.streetLamp({h: 5, on: true}); l.position.set(x + j * 5, 0.2, z); l.rotation.y = j ? Math.PI / 2 : -Math.PI / 2; l.scale.setScalar(1.25); CITY.add(l); LAMPS.push(l.bulb.material); }); });
+[-12, -1, 9].forEach((x, i) => { const tr = K.tree({h: 4.2}); tr.position.set(x + 2.5, 0.2, 2.4); tr.scale.setScalar(1.3); CITY.add(tr); });
+[-24, -14, 2].forEach(x => { const tr = K.tree({h: 4.2}); tr.position.set(x, 0.2, 16.6); tr.scale.setScalar(1.3); CITY.add(tr); });
+function toyCar(x, z, ry, col) { const g = grp(CITY); g.position.set(x, 0, z); g.rotation.y = ry; box(4.2, 1.0, 1.9, M(col), 0, 0.85, 0, g, 0.3); box(2.4, 0.85, 1.75, M(col), -0.2, 1.65, 0, g, 0.3);
+  box(2.2, 0.6, 1.78, glow('#bfe6ff'), -0.2, 1.7, 0, g, 0.2); [-1.3, 1.3].forEach(xx => [-1, 1].forEach(s => { const w = cyl(0.42, 0.42, 0.3, M('#2b2540'), xx, 0.42, s * 0.9, g, 18); w.rotation.x = Math.PI / 2; })); return g; }
+toyCar(-17, 5.2, 0, '#3b6fd6'); toyCar(-28, 12.8, Math.PI, '#ff5d7a'); toyCar(34, 5.2, 0, '#3fbf6f');
+// string lights over the roof (blue hour)
+{ const bm = glow('#ffe08a'), wm = M('#2b2540'); const A = v3(-9.6, ROOFY + 2.6, -0.4), B = v3(9.6, ROOFY + 2.6, -0.4); [A, B].forEach(p => cyl(0.05, 0.05, 2.6, wm, p.x, ROOFY + 1.3, p.z, BULBS, 6));
+  for (let i = 0; i <= 30; i++) { const k = i / 30, p = A.clone().lerp(B, k); p.y -= 1.0 * 4 * k * (1 - k); sph(0.09, i % 3 === 0 ? glow('#ff8fb8') : i % 3 === 1 ? bm : glow('#7fe3ff'), p.x, p.y - 0.12, p.z, BULBS, 1, 1, 1, 8); } }
+
+// ============================================================ ROOFTOP props ============================================================
+const ROOF = grp(CITY);
+{ const brick = new THREE.MeshStandardMaterial({map: (() => { const t = pat.bricks('#d9604a', '#f2d2b8'); t.repeat.set(1, 2); return t; })(), roughness: 1});
+  [[-8, -9], [7.5, -9.5], [0.5, -10.5], [-8.6, -2.2]].forEach(([x, z]) => { box(1.1, 2.0, 1.1, brick, x, ROOFY + 1.0, z, ROOF, 0.03); box(1.3, 0.18, 1.3, TRIM, x, ROOFY + 2.05, z, ROOF, 0.03); cyl(0.18, 0.18, 0.5, M('#5a4f7a'), x, ROOFY + 2.35, z, ROOF, 10); });
+  const am = M('#2b2540'); [[-6, -2.6, 3.2], [8.4, -6, 3.8], [3, -10, 4.2], [-2.5, -8.5, 3.0]].forEach(([x, z, h], i) => { cyl(0.05, 0.06, h, am, x, ROOFY + h / 2, z, ROOF, 6);
+    for (let k = 0; k < 5; k++) { const r = cyl(0.025, 0.025, 1.6 - k * 0.22, am, x, ROOFY + h - 0.25 - k * 0.3, z, ROOF, 5); r.rotation.z = Math.PI / 2; r.rotation.y = i * 0.7; } });
+  const tank = grp(ROOF); tank.position.set(-6.8, ROOFY, -6.2); cyl(1.2, 1.2, 2.0, M('#2fb3a8'), 0, 2.6, 0, tank, 24); const tc = mesh(new THREE.ConeGeometry(1.3, 0.6, 24), M('#1f8f8a'), 0, 3.9, 0, tank);
+  [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]].forEach(([x, z]) => cyl(0.07, 0.07, 1.6, M('#3a3350'), x, 0.8, z, tank, 6));
+  const dish = grp(ROOF); dish.position.set(6.2, ROOFY + 1.0, -0.6); const dm = mesh(new THREE.SphereGeometry(0.75, 20, 10, 0, Math.PI * 2, 0, 0.9), M('#f4f1ea'), 0, 0.6, 0, dish); dm.rotation.x = -1.2; cyl(0.05, 0.05, 1.0, M('#3a3350'), 0, 0.1, -0.2, dish, 6);
+  const hatch = grp(ROOF); hatch.position.set(5.5, ROOFY, -4.2); box(1.6, 0.5, 1.6, M('#ffc928'), 0, 0.25, 0, hatch, 0.04); const lid = box(1.6, 0.08, 1.6, M('#ff8a3d'), 0, 0.85, -0.8, hatch, 0.02); lid.rotation.x = -1.2; lid.position.set(0, 1.2, -1.0);
+  [[-1.2, -10.4], [4.4, -8.2]].forEach(([x, z]) => { const ac = grp(ROOF); ac.position.set(x, ROOFY, z); box(1.4, 1.0, 0.9, M('#e9e4f2'), 0, 0.5, 0, ac, 0.06); const fan = cyl(0.33, 0.33, 0.05, M('#5a4f7a'), 0, 0.55, 0.46, ac, 20); fan.rotation.x = Math.PI / 2; }); }
+// coat hangers: one wire hanger (tube along its outline), the 400-hanger antenna tower and the pile
+const HPTS = [[-0.05, 0.40], [-0.075, 0.47], [-0.03, 0.52], [0.03, 0.515], [0.06, 0.46], [0.03, 0.4], [0, 0.33], [0, 0.3], [-0.36, 0.04], [-0.385, 0.0], [-0.33, -0.02], [0.33, -0.02], [0.385, 0.0], [0.36, 0.04], [0.0, 0.3]].map(([x, y]) => v3(x, y, 0));
+const HGEO = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(HPTS, false, 'catmullrom', 0.3), 80, 0.016, 5, false);
+const HMAT = M('#dfe6f5'), HMAT2 = M('#ff8fb8'), HMAT3 = M('#ffd166');
+const TWR = v3(-3.2, ROOFY, -6.6), NTW = 400;
+const TOWER = new THREE.InstancedMesh(HGEO, HMAT, NTW); TOWER.castShadow = true; TOWER.frustumCulled = false; CITY.add(TOWER);
+{ const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = v3(1.6, 1.6, 1.6);
+  for (let i = 0; i < NTW; i++) { const k = i / NTW; let p, r;
+    if (i < NTW - 48) { const kk = i / (NTW - 48), y = kk * 9.6, rad = lerp(2.1, 0.35, Math.pow(kk, 0.85)) + (rnd(i) - 0.5) * 0.3, a = i * 0.71 + rnd(i + 3) * 0.5;
+      p = v3(TWR.x + Math.cos(a) * rad, TWR.y + y, TWR.z + Math.sin(a) * rad); e.set((rnd(i + 5) - 0.5) * 0.9, -a + Math.PI / 2, (rnd(i + 9) - 0.5) * 1.0); }
+    else { const j = i - (NTW - 48), a = j / 48 * Math.PI * 2, ring = j % 2 ? 1.5 : 0.8; p = v3(TWR.x + Math.cos(a) * ring * 0.9, TWR.y + 10.6 + Math.sin(a) * ring, TWR.z + 0.2); e.set(0, 0, a - Math.PI / 2); }
+    q.setFromEuler(e); m.compose(p, q, s); TOWER.setMatrixAt(i, m); }
+  TOWER.instanceMatrix.needsUpdate = true; }
+const PILE = new THREE.InstancedMesh(HGEO, HMAT, 170); PILE.castShadow = true; PILE.frustumCulled = false; CITY.add(PILE); const PILEP = v3(-0.6, ROOFY, -4.0);
+{ const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = v3(1.6, 1.6, 1.6);
+  for (let i = 0; i < 170; i++) { const a = rnd(i) * Math.PI * 2, rad = Math.sqrt(rnd(i + 1)) * 1.5, y = (1 - rad / 1.5) * 0.9 * rnd(i + 2) + 0.03;
+    e.set(-Math.PI / 2 + (rnd(i + 4) - 0.5) * 0.8, rnd(i + 6) * 6.28, (rnd(i + 7) - 0.5) * 0.8); q.setFromEuler(e); m.compose(v3(PILEP.x + Math.cos(a) * rad, PILEP.y + y, PILEP.z + Math.sin(a) * rad), q, s); PILE.setMatrixAt(i, m); }
+  PILE.instanceMatrix.needsUpdate = true; }
+const HANG = mesh(HGEO, HMAT3, 0, 0, 0); HANG.scale.setScalar(1.6);
+const STOOL = K.stool({color: '#ff5d7a'}); STOOL.scale.setScalar(1.45); scene.add(STOOL);
+const LCABLE = rope(16, 0.03, M('#ff5d7a'));
+// pigeons
+function pigeon() { const g = grp(CITY), bm = M('#b3b0d6'), nm = M('#5fb3a0'), wm = M('#9592c4');
+  sph(0.22, bm, 0, 0.32, 0, g, 1, 0.85, 1.35); sph(0.14, nm, 0, 0.5, 0.18, g); sph(0.12, bm, 0, 0.64, 0.25, g);
+  const bk = mesh(new THREE.ConeGeometry(0.035, 0.12, 8), M('#ffb84a'), 0, 0.62, 0.4, g); bk.rotation.x = Math.PI / 2;
+  [-1, 1].forEach(s => { sph(0.028, glow('#ff8a3d'), s * 0.075, 0.67, 0.32, g, 1, 1, 1, 8); sph(0.014, glow('#1b1640'), s * 0.085, 0.67, 0.335, g, 1, 1, 1, 6); cyl(0.015, 0.015, 0.14, M('#ff8fa8'), s * 0.07, 0.07, 0.02, g, 5); });
+  const tl = box(0.2, 0.04, 0.28, wm, 0, 0.32, -0.36, g, 0.02); tl.rotation.x = -0.3;
+  g.wL = grp(g); g.wL.position.set(-0.18, 0.42, 0.0); sph(0.2, wm, -0.14, 0, -0.06, g.wL, 1.0, 0.22, 1.5); g.wR = grp(g); g.wR.position.set(0.18, 0.42, 0.0); sph(0.2, wm, 0.14, 0, -0.06, g.wR, 1.0, 0.22, 1.5);
+  g.scale.setScalar(1.45); return g; }
+const PIGS = [0, 1, 2, 3, 4, 5].map(() => pigeon());
+function pig(i, p, ry, flap, t) { const g = PIGS[i]; g.visible = true; g.position.copy(p); g.rotation.set(0, ry, 0); const a = flap ? Math.sin(t * 30 + i * 2) * 1.1 : 0.06 + 0.04 * Math.sin(t * 3 + i);
+  g.wL.rotation.z = a; g.wR.rotation.z = -a; if (!flap) g.rotation.x = Math.sin(t * 6 + i * 1.7) > 0.6 ? 0.3 : 0; }
+// window-cleaning cradle (gondola) hanging from two davits on the roof
+const CRAD = grp(CITY); { const y = M('#ffc928'), d = M('#2b2540');
+  box(3.2, 0.14, 1.1, y, 0, 0.07, 0, CRAD, 0.03); [[0, 1.1, 0.5, 3.2], [0, 1.1, -0.5, 3.2], [0, 0.55, 0.5, 3.2]].forEach(([x, h, z, w]) => { const r = cyl(0.04, 0.04, w, y, x, h, z, CRAD, 8); r.rotation.z = Math.PI / 2; });
+  [-1.55, 1.55].forEach(x => { [-0.5, 0.5].forEach(z => cyl(0.04, 0.04, 1.1, y, x, 0.6, z, CRAD, 8)); cyl(0.04, 0.04, 1.0, y, x, 1.1, 0, CRAD, 8).rotation.x = Math.PI / 2; tube([x, 1.1, 0], [x * 0.92, 2.7, 0], 0.035, d, CRAD); });
+  const kp = new THREE.MeshStandardMaterial({map: (() => { const t = pat.stripes('#ffc928', '#2b2540', {n: 8}); t.repeat.set(3, 1); t.rotation = 0.6; return t; })(), roughness: 1}); box(3.2, 0.3, 0.04, kp, 0, 0.3, 0.52, CRAD, 0); }
+const CROPES = [rope(10, 0.03, M('#2b2540')), rope(10, 0.03, M('#2b2540'))];
+const DAVS = grp(CITY); [-1.42, 1.42].forEach(x => { const g = grp(DAVS); g.position.x = x; cyl(0.12, 0.12, 2.0, M('#3a3350'), 0, ROOFY + 1.0, -0.8, g, 8); tube([0, ROOFY + 2.0, -0.8], [0, ROOFY + 2.0, 1.0], 0.1, M('#3a3350'), g); });
+function cradleAt(x, y) { CRAD.visible = true; CRAD.position.set(x, y, 1.0); DAVS.visible = true; DAVS.position.x = x; [-1, 1].forEach((s, i) => CROPES[i].set(v3(x + s * 1.42, y + 2.7, 1.0), v3(x + s * 1.42, ROOFY + 2.0, 1.0), 0)); }
+
+// ============================================================ HERO WINDOWS (furnished, with people) ============================================================
+function heroRoom(w, wall, floorC, ceilC) { const g = grp(CITY); g.position.set(colX(w.c), flY(w.f), 0); const wallT = wall.clone ? wall : wall; wall.repeat.set(4.4 / 0.9, 3.2 / 0.9);
+  const wm = new THREE.MeshStandardMaterial({map: wall, roughness: 1}); mesh(new THREE.PlaneGeometry(4.4, 3.2), wm, 0, 1.8, -RD, g, false);
+  [-1, 1].forEach(s => { const sw = mesh(new THREE.PlaneGeometry(RD, 3.2), wm, s * 2.2, 1.8, -RD / 2, g, false); sw.rotation.y = -s * Math.PI / 2; });
+  const fl = mesh(new THREE.PlaneGeometry(4.4, RD), M(floorC), 0, 0.2, -RD / 2, g, false); fl.rotation.x = -Math.PI / 2; const ce = mesh(new THREE.PlaneGeometry(4.4, RD), M(ceilC), 0, 3.4, -RD / 2, g, false); ce.rotation.x = Math.PI / 2;
+  const L2 = new THREE.PointLight('#ffd9a8', 0, 0, 2); L2.position.set(0.3, 2.6, -0.9); g.add(L2); g.lamp = L2;
+  const set = grp(g); set.position.y = 0.2; set.scale.setScalar(1.3); g.set = set; return g; }
+const tvScreen = () => new THREE.MeshBasicMaterial({map: TVTEX});
+function tvOn(m, on) { m.color.set(on ? '#ffffff' : '#0d0b1a'); }
+// layout of every neighbour room (seen from outside, front-right): TV on the left facing right, the people on the right facing left (they turn to the window)
+const TVR = 1.22, SITR = -1.22;
+// granny (burgundy flowers): armchair, floor lamp, picture, clock, tv on a side table, plant, knitting basket, rug
+const GR = heroRoom(GRAN_W, pat.flowers('#7c2242', '#a83a5e', '#ffd166', {r: 0.07}), '#b8763f', '#c98aa0');
+{ const s = GR.set; const ac = K.armchair({color: '#2fb3a8'}); ac.position.set(0.55, 0, -1.45); ac.rotation.y = SITR; s.add(ac); GR.chair = ac;
+  const fl = K.floorLamp({shade: '#ffd166'}); fl.position.set(1.4, 0, -2.35); s.add(fl); const pc = K.picture({w: 0.6, h: 0.5, art: 'portrait', frame: '#ffc928', seed: 3}); pc.position.set(-0.2, 1.75, -2.6); s.add(pc);
+  const ck = K.clock({rim: '#ffc928'}); ck.position.set(0.75, 2.0, -2.6); s.add(ck); const st = K.sideTable({top: '#fff1dc'}); st.position.set(-1.25, 0, -1.25); s.add(st);
+  const tv = K.tv({w: 0.95}); tv.position.set(-1.25, 0.5, -1.25); tv.rotation.y = TVR; s.add(tv); GR.tvm = tvScreen(); tv.screen.material = GR.tvm; GR.tv = tv;
+  const pl = K.plant({h: 0.9}); pl.position.set(-1.4, 0, -2.3); s.add(pl); const bk = K.basket({r: 0.18, h: 0.26}); bk.position.set(1.35, 0, -0.75); s.add(bk); sph(0.09, M('#ff8fb8'), 1.35, 0.3, -0.75, s);
+  const rg = K.rug({w: 1.6, d: 1.0, color: '#ffc928', round: true}); rg.position.set(0.1, 0.005, -1.3); s.add(rg); }
+// gamer (navy stripes + RGB strip): desk, monitor, LED keyboard, gaming chair, posters, lamp, books, mug
+const GM = heroRoom(GAMER_W, pat.stripes('#263a7a', '#2f4690', {n: 4}), '#84552b', '#6a78c0');
+{ const s = GM.set; const dk = K.table({w: 1.2, d: 0.6, h: 0.75, top: '#2b2540'}); dk.position.set(-1.25, 0, -1.4); dk.rotation.y = TVR; s.add(dk);
+  const mon = K.tv({w: 0.85, color: '#1b1640'}); mon.position.set(-1.38, 0.75, -1.45); mon.rotation.y = TVR; s.add(mon); GM.tvm = tvScreen(); mon.screen.material = GM.tvm; GM.tv = mon;
+  const kb = box(0.55, 0.03, 0.18, glow('#3fe08a'), -1.05, 0.77, -1.3, s, 0.01); kb.rotation.y = TVR;
+  const p1 = K.picture({w: 0.5, h: 0.7, art: 'abstract', frame: '#ff5d7a', seed: 9}); p1.position.set(0.9, 1.7, -2.6); s.add(p1); const p2 = K.picture({w: 0.45, h: 0.45, art: 'sun', frame: '#3fe08a', seed: 2}); p2.position.set(-0.3, 1.95, -2.6); s.add(p2);
+  const tl = K.tableLamp({shade: '#3fe08a', base: '#8e5bd6'}); tl.position.set(-1.3, 0.75, -1.95); s.add(tl); const mg = K.mug({color: '#ffc928'}); mg.position.set(-1.2, 0.75, -0.95); s.add(mg);
+  const bs = K.bookStack({n: 4, seed: 7}); bs.position.set(1.35, 0, -2.3); s.add(bs); box(3.2, 0.05, 0.05, glow('#ff3d9a'), 0, 2.3, -2.58, s, 0); box(0.05, 2.0, 0.05, glow('#3fe0ff'), 1.66, 1.2, -2.58, s, 0);
+  const ch = grp(s); ch.position.set(0.45, 0, -1.55); ch.rotation.y = SITR; box(0.6, 0.12, 0.6, M('#ff3d6e'), 0, 0.5, 0, ch, 0.05); box(0.6, 1.1, 0.12, M('#ff3d6e'), 0, 1.05, -0.32, ch, 0.06); box(0.4, 0.5, 0.13, M('#1b1640'), 0, 1.15, -0.32, ch, 0.06); cyl(0.05, 0.05, 0.45, M('#1b1640'), 0, 0.22, 0, ch, 8); GM.chair = ch; }
+// family (forest stripes): sofa, tv on a low unit, floor lamp, picture, plant, rug, cushions, popcorn
+const FM = heroRoom(FAM_W, pat.stripes('#1f6b4a', '#27805a', {n: 3}), '#e9d3b0', '#7fc0a0');
+{ const s = FM.set; const so = K.sofa({w: 2.0, color: '#ff8a3d', pillows: ['#ffc928', '#3b6fd6']}); so.position.set(0.25, 0, -1.5); so.rotation.y = SITR; s.add(so); FM.sofa = so;
+  const un = K.dresser({w: 0.9, h: 0.45, d: 0.4, color: '#fff1dc', drawers: 1, cols: 2}); un.position.set(-1.35, 0, -1.3); un.rotation.y = TVR; s.add(un);
+  const tv = K.tv({w: 1.05}); tv.position.set(-1.35, 0.45, -1.3); tv.rotation.y = TVR; s.add(tv); FM.tvm = tvScreen(); tv.screen.material = FM.tvm; FM.tv = tv;
+  const fl = K.floorLamp({shade: '#ff8fb8'}); fl.position.set(-0.3, 0, -2.4); s.add(fl); const pc = K.picture({w: 0.8, h: 0.5, art: 'hills', frame: '#fff1dc', seed: 4}); pc.position.set(0.5, 1.85, -2.6); s.add(pc);
+  const pl = K.plant({h: 1.0}); pl.position.set(-1.45, 0, -2.3); s.add(pl); const rg = K.rug({w: 1.4, d: 1.4, color: '#ff5d7a'}); rg.position.set(-0.2, 0.005, -1.4); s.add(rg);
+  const bowl = grp(s); bowl.position.set(0.05, 0.0, -1.3); cyl(0.12, 0.12, 0.42, M('#fff1dc'), 0, 0.21, 0, bowl, 12); cyl(0.2, 0.14, 0.16, M('#ff5d7a'), 0, 0.5, 0, bowl, 16); for (let i = 0; i < 9; i++) sph(0.05, M('#fff4c8'), (rnd(i) - 0.5) * 0.24, 0.6, (rnd(i + 3) - 0.5) * 0.24, bowl, 1, 1, 1, 8); FM.bowl = bowl; }
+const TAB = grp(); { box(0.34, 0.24, 0.025, M('#ff5d7a'), 0, 0, 0, TAB, 0.03); TAB.scr = mesh(new THREE.PlaneGeometry(0.29, 0.19), new THREE.MeshBasicMaterial({map: TVTEX}), 0, 0, 0.014, TAB, false); }
+const REMOTE = grp(); box(0.06, 0.03, 0.2, M('#2b2540'), 0, 0, 0, REMOTE, 0.012); sph(0.014, glow('#ff4d5e'), 0, 0.017, 0.07, REMOTE, 1, 1, 1, 6);
+const KNIT = grp(); { [-1, 1].forEach(s => { const n = cyl(0.008, 0.008, 0.36, M('#ffd166'), s * 0.05, 0, 0, KNIT, 6); n.rotation.z = s * 0.5; }); box(0.22, 0.14, 0.03, M('#ff8fb8'), 0, -0.1, 0, KNIT, 0.02); }
+
+// ============================================================ HIS FLAT (box) + the hole it leaves ============================================================
+const BOX = grp(CITY); { const pw = (CW - OW) / 2, fm = FACADE;
+  box(pw, FH, FT, fm, -CW / 2 + pw / 2, FH / 2, -FT / 2, BOX, 0.02); box(pw, FH, FT, fm, CW / 2 - pw / 2, FH / 2, -FT / 2, BOX, 0.02); box(OW, SILL, FT, fm, 0, SILL / 2, -FT / 2, BOX, 0.02); box(OW, FH - SILL - OH, FT, fm, 0, SILL + OH + (FH - SILL - OH) / 2, -FT / 2, BOX, 0.02);
+  box(OW + 0.3, 0.15, 0.12, TRIM, 0, SILL + OH + 0.075, 0.06, BOX, 0.02); [-1, 1].forEach(s => box(0.15, OH, 0.12, TRIM, s * (OW / 2 + 0.075), SILL + OH / 2, 0.06, BOX, 0.02)); box(OW + 0.5, 0.14, 0.35, TRIM, 0, SILL - 0.07, 0.12, BOX, 0.02);
+  [-1, 1].forEach(s => box(0.3, FH, 4.0, M('#d9775c'), s * (CW / 2 - 0.15), FH / 2, -2.0, BOX, 0.02)); box(CW, 0.3, 4.0, M('#e9d6c0'), 0, FH - 0.15, -2.0, BOX, 0.02); box(CW, 0.3, 4.0, M('#c9654c'), 0, 0.15, -2.0, BOX, 0.02); box(CW, FH, 0.3, M('#d9775c'), 0, FH / 2, -3.85, BOX, 0.02);
+  const wt = th.wall.clone(); wt.needsUpdate = true; wt.repeat.set(4.4, 3.2); const inner = new THREE.MeshStandardMaterial({map: wt, roughness: 1, emissive: new THREE.Color('#ffb070'), emissiveIntensity: 0.25});
+  mesh(new THREE.PlaneGeometry(4.4, 3.0), inner, 0, 1.8, -3.68, BOX, false); [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(3.4, 3.0), inner, s * 2.18, 1.8, -2.0, BOX, false); p.rotation.y = -s * Math.PI / 2; });
+  const fl = mesh(new THREE.PlaneGeometry(4.4, 3.4), M('#c08a55'), 0, 0.31, -2.0, BOX, false); fl.rotation.x = -Math.PI / 2;
+  const tl = K.tableLamp({shade: '#ffd166'}); tl.position.set(-1.4, 0.3, -3.2); tl.scale.setScalar(1.8); BOX.add(tl); const pc = K.picture({w: 0.8, h: 0.6, art: 'abstract', frame: '#ffc928', seed: 5}); pc.position.set(-0.9, 2.2, -3.66); pc.scale.setScalar(1.3); BOX.add(pc);
+  [-1, 1].forEach(s => { const c = cyl(0.42, 0.5, 2.3, M('#ff8a5c'), s * 1.25, 2.0, -0.45, BOX, 12); c.scale.z = 0.45; });
+  // pipes and a torn cable sticking out of the back (seen when it flies)
+  [[-1.5, 1.0, '#e8a23a'], [-1.1, 1.0, '#f4f1ea'], [1.6, 2.6, '#e8a23a']].forEach(([x, y, c]) => { const p = cyl(0.09, 0.09, 0.8, M(c), x, y, -4.3, BOX, 10); p.rotation.x = Math.PI / 2; });
+  BOX.cable = tube([0.6, 1.4, -4.0], [0.9, 0.3, -4.5], 0.04, M('#2b2540'), BOX); BOX.flag = box(0.9, 0.55, 0.04, glow('#7fe3ff'), 0, FH + 0.05, -1.0, BOX, 0); BOX.flag.visible = false; }
+const HOLE = grp(CITY); HOLE.position.set(colX(ME.c), flY(ME.f), 0); { const hm = M('#241c45');
+  mesh(new THREE.PlaneGeometry(5, 3.6), hm, 0, 1.8, -4.0, HOLE, false); [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(4.0, 3.6), hm, s * 2.5, 1.8, -2.0, HOLE, false); p.rotation.y = -s * Math.PI / 2; });
+  const b = mesh(new THREE.PlaneGeometry(5, 4.0), M('#3a2f6b'), 0, 0.02, -2.0, HOLE, false); b.rotation.x = -Math.PI / 2; const tp = mesh(new THREE.PlaneGeometry(5, 4.0), hm, 0, 3.58, -2.0, HOLE, false); tp.rotation.x = Math.PI / 2;
+  tube([-1.0, 3.6, -3.6], [-0.8, 1.6, -3.2], 0.04, M('#2b2540'), HOLE); tube([1.2, 3.6, -3.0], [1.5, 2.2, -2.4], 0.04, M('#ff5d7a'), HOLE); [[-1.5, 1.0], [1.6, 2.6]].forEach(([x, y]) => { const p = cyl(0.09, 0.09, 0.5, M('#e8a23a'), x, y, -3.75, HOLE, 10); p.rotation.x = Math.PI / 2; }); }
+const BOX0 = v3(colX(ME.c), flY(ME.f), 0);
+
+// ============================================================ PHONE MAST (red/white lattice) ============================================================
+const MX = 24, MZ = 24, MH = 46; const MAST = grp(CITY); MAST.position.set(MX, 0, MZ);
+{ const RED = M('#e63946'), WHT = M('#f4f1ea'), NS = 9, hw = y => lerp(3.5, 0.9, y / MH);
+  for (let s = 0; s < NS; s++) { const y0 = s * MH / NS, y1 = (s + 1) * MH / NS, m = s % 2 ? WHT : RED, a = hw(y0), b = hw(y1);
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], i, arr) => { tube([sx * a, y0, sz * a], [sx * b, y1, sz * b], 0.2, m, MAST, 0.2, 8);
+      const [nx, nz] = arr[(i + 1) % 4]; tube([sx * a, y0, sz * a], [nx * b, y1, nz * b], 0.08, m, MAST, 0.08, 6); tube([nx * a, y0, nz * a], [sx * b, y1, sz * b], 0.08, m, MAST, 0.08, 6); tube([sx * b, y1, sz * b], [nx * b, y1, nz * b], 0.09, m, MAST, 0.09, 6); }); }
+  cyl(1.6, 1.6, 0.2, WHT, 0, MH, 0, MAST, 20); cyl(1.3, 1.3, 0.2, WHT, 0, MH - 14, 0, MAST, 20); cyl(0.14, 0.18, 6, RED, 0, MH + 3, 0, MAST, 8);
+  MAST.beacon = sph(0.4, glow('#ff2a3a'), 0, MH + 6.2, 0, MAST);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const p = box(0.6, 2.6, 0.3, WHT, Math.cos(a) * 1.5, MH - 1.6, Math.sin(a) * 1.5, MAST, 0.08); p.rotation.y = -a + Math.PI / 2; }
+  [[-0.6, 1.4], [2.3, 0.8]].forEach(([a, r]) => { const d = grp(MAST); d.position.set(Math.cos(a) * 1.6, MH - 9, Math.sin(a) * 1.6); const dm = mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, 1.0), WHT, 0, 0, 0, d); dm.rotation.x = -Math.PI / 2; d.rotation.y = -a + Math.PI / 2; });
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz]) => box(1.4, 0.5, 1.4, M('#e9d6c0'), sx * 3.5, 0.25, sz * 3.5, MAST, 0.05));
+  const cab = grp(MAST); cab.position.set(6.5, 0, -2); box(3, 2.6, 2.4, M('#f4f1ea'), 0, 1.3, 0, cab, 0.08); box(0.8, 1.8, 0.05, M('#3b6fd6'), -0.6, 0.95, 1.21, cab, 0.02);
+  const fe = K.fence({w: 14, h: 1.4, color: '#fff4e6'}); fe.position.set(0.5, 0, -6.5); MAST.add(fe); const fe2 = K.fence({w: 10, h: 1.4, color: '#fff4e6'}); fe2.position.set(7.5, 0, 0); fe2.rotation.y = Math.PI / 2; MAST.add(fe2); }
+{ const d = grp(MAST); d.position.set(-3.0, 13, 0.6); const dm = mesh(new THREE.SphereGeometry(1.5, 22, 10, 0, Math.PI * 2, 0, 0.95), M('#f4f1ea'), 0, 0, 0, d); dm.rotation.z = Math.PI / 2; cyl(0.12, 0.12, 0.8, M('#e63946'), 0.4, 0, 0, d, 8).rotation.z = Math.PI / 2; }
+const DISH_TOP = v3(MX - 3.5, 13, MZ + 0.6);
+const RINGS = [0, 1, 2].map(() => { const m = mesh(new THREE.TorusGeometry(1, 0.12, 8, 40), new THREE.MeshBasicMaterial({color: '#7fe3ff', transparent: true, opacity: 0.8, depthWrite: false}), 0, 0, 0, scene, false); return m; });
+
+// ============================================================ CRANE (mobile, yellow) ============================================================
+const CR = grp(CITY); CR.position.set(9.5, 0, 9.6); const YEL = M('#ffc928'), DK = M('#2b2540');
+{ box(10, 1.2, 2.7, YEL, 0, 1.4, 0, CR, 0.12); box(10.2, 0.3, 2.8, DK, 0, 0.75, 0, CR, 0.05); box(2.3, 2.1, 2.6, YEL, -4.6, 2.6, 0, CR, 0.2); box(0.1, 1.1, 2.2, glow('#bfe6ff'), -5.76, 3.0, 0, CR, 0.03);
+  [-3.6, -1.6, 1.6, 3.6].forEach(x => [-1, 1].forEach(s => { const w = cyl(0.62, 0.62, 0.5, DK, x, 0.62, s * 1.25, CR, 20); w.rotation.x = Math.PI / 2; const hb = cyl(0.25, 0.25, 0.52, M('#fff1dc'), x, 0.62, s * 1.26, CR, 12); hb.rotation.x = Math.PI / 2; }));
+  [[-3.2, -1], [-3.2, 1], [3.6, -1], [3.6, 1]].forEach(([x, s]) => { box(0.4, 0.3, 2.2, DK, x, 1.1, s * 2.2, CR, 0.04); box(0.9, 0.15, 0.9, M('#ff8a3d'), x, 0.12, s * 3.3, CR, 0.03); cyl(0.12, 0.12, 0.9, DK, x, 0.6, s * 3.3, CR, 8); });
+  const st = pat.stripes('#ffc928', '#2b2540', {n: 6}); st.rotation = 0.7; const sm = new THREE.MeshStandardMaterial({map: st, roughness: 1}); box(0.1, 0.5, 2.7, sm, 5.05, 1.4, 0, CR, 0); }
+const TUR = grp(CITY); TUR.position.set(11.5, 2.0, 9.6); { cyl(1.4, 1.5, 0.7, YEL, 0, 0.35, 0, TUR, 24); box(2.2, 1.2, 3.0, YEL, 0, 1.2, -0.8, TUR, 0.12); box(1.8, 0.9, 1.4, M('#ff8a3d'), 0, 1.0, -2.6, TUR, 0.1);
+  const cab = grp(TUR); cab.position.set(1.75, 0.65, 0.3); TUR.cab = cab; const cm = YEL;
+  box(1.7, 0.12, 2.0, cm, 0, 0, 0, cab, 0.04); box(1.7, 0.12, 2.0, cm, 0, 2.3, 0, cab, 0.04); box(1.7, 2.3, 0.12, cm, 0, 1.15, -1.0, cab, 0.04); box(0.12, 2.3, 2.0, cm, 0.85, 1.15, 0, cab, 0.04);
+  [[-0.85, 1.0], [0.85, 1.0]].forEach(([x, z]) => box(0.12, 2.3, 0.12, cm, x, 1.15, z, cab, 0.03)); box(1.0, 0.7, 0.3, M('#3a3350'), 0, 0.7, 0.75, cab, 0.05);
+  [[-0.3, '#ff4d5e'], [-0.15, '#3fe08a'], [0.0, '#ffd166'], [0.15, '#7fe3ff']].forEach(([x, c]) => sph(0.04, glow(c), x, 1.07, 0.75, cab, 1, 1, 1, 8));
+  cab.lever = grp(cab); cab.lever.position.set(0.35, 1.05, 0.62); cyl(0.025, 0.025, 0.4, DK, 0, 0.2, 0, cab.lever, 8); sph(0.06, M('#ff4d5e'), 0, 0.42, 0, cab.lever, 1, 1, 1, 10);
+  box(0.55, 0.12, 0.55, M('#2b2540'), 0, 0.45, -0.3, cab, 0.05); box(0.55, 0.7, 0.12, M('#2b2540'), 0, 0.85, -0.6, cab, 0.05); }
+const BOOM = [[1.0, '#ffc928'], [0.78, '#ffd85a'], [0.6, '#ffe48a']].map(([w, c]) => mesh(new THREE.BoxGeometry(w, 1, w), M(c), 0, 0, 0, scene));
+const TIPS = box(0.9, 0.9, 0.9, M('#ff8a3d'), 0, 0, 0, scene, 0.1);
+const HOOKB = grp(); box(0.8, 0.9, 0.5, M('#e63946'), 0, 0, 0, HOOKB, 0.1); { const hk = mesh(new THREE.TorusGeometry(0.28, 0.08, 8, 20, Math.PI * 1.4), M('#ffc928'), 0, -0.75, 0, HOOKB); hk.rotation.z = Math.PI * 0.8; }
+const MAINC = rope(8, 0.05, M('#2b2540')), CHAINS = [0, 1, 2, 3].map(() => rope(6, 0.055, M('#3a3350')));
+const PIV = v3(11.5, 3.6, 9.6);
+// box path: in the façade -> pulled out -> across the street -> next to the mast (window facing the mast)
+const BKEY = () => [[C1 + 0.12, BOX0.x, BOX0.y, 0, 0], [C1 + 0.75, BOX0.x, BOX0.y + 0.6, 5.2, 0], [C2, 3.5, 15.5, 11.5, 0.5], [C3, 13.0, 12.0, 20.0, 1.25], [LAND - 0.32, 17.5, 3.4, MZ, Math.PI / 2], [LAND, 17.5, 0, MZ, Math.PI / 2]];
+function boxAt(t) { const Kf = BKEY(); if (t <= Kf[0][0]) return {p: BOX0.clone(), ry: 0}; if (t >= Kf[Kf.length - 1][0]) { const k = Kf[Kf.length - 1]; return {p: v3(k[1], k[2], k[3]), ry: k[4]}; }
+  for (let i = 0; i < Kf.length - 1; i++) { const a = Kf[i], b = Kf[i + 1]; if (t >= a[0] && t <= b[0]) { let q = (t - a[0]) / (b[0] - a[0]); q = i === Kf.length - 2 ? q * q : i === 0 ? q * q * (3 - 2 * q) : q;
+      return {p: v3(lerp(a[1], b[1], q), lerp(a[2], b[2], q), lerp(a[3], b[3], q)), ry: lerp(a[4], b[4], q)}; } } }
+function placeBox(t) { const {p, ry} = boxAt(t); BOX.position.copy(p); BOX.rotation.set(0, ry, 0); if (t > LAND && t < LAND + 0.3) BOX.position.y += Math.abs(Math.sin((t - LAND) * 22)) * 0.12 * (1 - (t - LAND) / 0.3); BOX.updateMatrixWorld(true); HOLE.visible = t > C1 + 0.12; }
+function crane(t, lifting) { // boom from the pivot to a point above the hook; chains to the box's top corners
+  BOX.updateMatrixWorld(true); const top = BOX.localToWorld(v3(0, FH, -2.0)), hook = top.clone().add(v3(0, lifting ? 2.8 : 2.8, 0)); const tip = hook.clone().add(v3(0, 4.2, 0));
+  TUR.rotation.y = Math.atan2(tip.x - PIV.x, tip.z - PIV.z); const d = tip.clone().sub(PIV);
+  [[0, 0.46], [0.42, 0.76], [0.72, 1.0]].forEach(([a, b], i) => { BOOM[i].visible = true; setLine(BOOM[i], PIV.clone().addScaledVector(d, a), PIV.clone().addScaledVector(d, b)); });
+  TIPS.visible = true; TIPS.position.copy(tip); HOOKB.visible = true; HOOKB.position.copy(hook).add(v3(0, 0.6, 0)); MAINC.set(tip, hook.clone().add(v3(0, 1.0, 0)));
+  [[-2.3, -0.2], [2.3, -0.2], [-2.3, -3.8], [2.3, -3.8]].forEach(([x, z], i) => CHAINS[i].set(hook.clone().add(v3(0, 0.15, 0)), BOX.localToWorld(v3(x, FH, z)))); }
+
+// ============================================================ PEOPLE (lib/cast.js, each one built for this video) ============================================================
+const PRO = makeActor(scene, {build: 'adult', skin: '#f2c29b', hairStyle: 'spiky', hair: '#4a2a1a', top: 'shirt', shirt: '#8fd0ff', pants: '#8fd0ff', shoes: '#ff9ec4', shoes2: '#ffffff', iris: '#3a7ed8', seed: 1});
+const GRAN = makeActor(scene, {build: 'elder', skin: '#eab896', hairStyle: 'bun', hair: '#e8e8f0', top: 'jacket', shirt: '#c58bff', bottom: 'skirt', pants: '#6a4a8a', shoes: '#7a3b52', glasses: 'round', earrings: '#ffd23f', lashes: true, iris: '#5a6a7a', seed: 2});
+const GAMER = makeActor(scene, {build: 'teen', skin: '#c98d5e', hairStyle: 'curly', hair: '#1a1210', top: 'hoodie', shirt: '#4a3f8f', pants: '#22222c', shoes: '#3fe08a', iris: '#2a1a10', seed: 3});
+const DAD = makeActor(scene, {build: 'chubby', skin: '#f0c09a', hairStyle: 'balding', hair: '#7a4a2a', beard: 'full', top: 'tee', shirt: '#ffc928', print: '#ff5d7a', pants: '#3b6fd6', iris: '#5a3a22', seed: 4});
+const MOM = makeActor(scene, {build: 'adult', skin: '#8a5a3a', hairStyle: 'afro', hair: '#2a1a12', top: 'tee', shirt: '#2fb3a8', pants: '#ff8fa8', lashes: true, earrings: '#ffc928', iris: '#3a2418', seed: 5});
+const KID = makeActor(scene, {build: 'kid', skin: '#f2c29b', hairStyle: 'pigtails', hair: '#d9a441', bows: '#ff4f8b', top: 'tee', shirt: '#ff5d7a', bottom: 'shorts', pants: '#8e5bd6', lashes: true, iris: '#3f9b5a', seed: 6});
+const OPR = makeActor(scene, {build: 'strong', skin: '#d39a6e', hairStyle: 'short', hair: '#2a1a12', beard: 'moustache', hat: 'cap', hatColor: '#ffc928', top: 'tee', shirt: '#ff8a3d', stripes: '#f4ffb0', pants: '#2c4a8a', shoes: '#5a3a22', iris: '#5a3a1a', seed: 7});
+const ALL = [PRO, GRAN, GAMER, DAD, MOM, KID, OPR];
+// bed hair: extra tufts; bunny slippers
+{ const hr = PRO.dims.headR, hm = PRO.mats.hair; [[0.5, 1.75, 0.2, 0.9], [-0.55, 1.7, -0.1, -0.9], [0.1, 1.95, -0.35, 0.3], [-0.2, 1.85, 0.35, -0.5], [0.75, 1.3, -0.4, 1.4]].forEach(([x, y, z, rz]) => {
+    const c = mesh(new THREE.ConeGeometry(hr * 0.2, hr * 0.62, 8), hm, x * hr, y * hr * 0.94, z * hr, PRO.head); c.rotation.set(z * 1.2, 0, -rz); });
+  [PRO.legL, PRO.legR].forEach(L => { const f = L.foot; if (!f) return; [-1, 1].forEach(s => { const e = mesh(new THREE.CapsuleGeometry(0.035, 0.13, 4, 8), M('#ff9ec4'), s * 0.05, 0.1, 0.1, f); e.rotation.set(-0.5, 0, s * 0.25); });
+    [-1, 1].forEach(s => sph(0.018, glow('#1b1640'), s * 0.04, 0.03, 0.245, f, 1, 1, 1, 6)); }); }
+// gamer headset
+const HSET = grp(GAMER.head); { const hr = GAMER.dims.headR, cy = hr * 0.94, hm = M('#ff3d6e'); const band = mesh(new THREE.TorusGeometry(hr * 1.08, 0.04, 8, 24, Math.PI), hm, 0, cy, 0, HSET); band.rotation.y = Math.PI / 2;
+  [-1, 1].forEach(s => { const cup = cyl(hr * 0.36, hr * 0.36, 0.14, M('#1b1640'), s * hr * 1.05, cy, 0, HSET, 16); cup.rotation.z = Math.PI / 2; sph(0.03, glow('#3fe08a'), s * (hr * 1.05 + 0.08), cy, 0, HSET, 1, 1, 1, 6); });
+  tube([-hr * 1.05, cy - 0.05, 0.05], [-hr * 0.55, cy - hr * 0.6, hr * 0.85], 0.018, M('#1b1640'), HSET); sph(0.04, M('#ff3d6e'), -hr * 0.55, cy - hr * 0.6, hr * 0.85, HSET); }
+
+// ============================================================ HELPERS: poses / faces ============================================================
+function put(a, x, z, ry = 0, y = 0) { a.root.visible = true; a.root.position.set(x, y, z); a.root.rotation.set(0, ry, 0); return a; }
+function fc(a, t, e, k = 1, b = 'neutral', {look = null, at = null, talk = 0, tw = null} = {}) { a.face.set(e, k, b); if (tw) a.face.tweak(tw); if (at) a.face.lookAt(at); else if (look) a.face.look(look[0], look[1]); if (talk) a.face.talk(talk); a.face.anim(t); }
+const HOOKVC = hp => hp.clone().add(v3(-0.55, -0.45, 2.3));
+const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const handW = (a, s = 'R') => { a.root.updateMatrixWorld(true); return (s === 'R' ? a.armR : a.armL).end.getWorldPosition(v3()); };
+function cam(p, l, f = 40, shake = 0, t = 0) { setCam(camera, p, l, shake, t); fov(f); }
+function hideAll() { ALL.forEach(a => a.root.visible = false); [LAP, PLUG, HANG, STOOL, CRAD, DAVS, TAB, REMOTE, KNIT, HOOKB, TIPS, ...BOOM, ...RINGS, ...PIGS].forEach(o => o.visible = false);
+  [CABLE, LCABLE, MAINC, ...CHAINS, ...CROPES].forEach(r => r.hide()); LAP.light.intensity = 0; HSET.visible = true; GR.lamp.intensity = FM.lamp.intensity = GM.lamp.intensity = 0;
+  TOWER.count = NTW; PILE.visible = true; BOX.flag.visible = false; capEl.style.top = '205px'; }
+function world(name) { BED.visible = name === 'bed'; CITY.visible = name === 'city'; }
+// PRO holding the laptop: held up beside his face, screen angled between him and the camera
+function holdLapUp(t, side = 1, toCam = 0.65, vc = null) { const hp = headW(PRO); const lp = hp.clone().add(v3(side * 0.5, -0.42, 0.42)); camera.updateMatrixWorld(true);
+  const dc = (vc || camera.position).clone().sub(lp).normalize(), df = hp.clone().sub(lp).normalize(), n = dc.multiplyScalar(toCam).add(df.multiplyScalar(1 - toCam)).normalize();
+  LAP.visible = true; LAP.position.copy(lp).add(v3(0, -0.2, 0)); LAP.lookAt(LAP.position.clone().add(v3(n.x, 0, n.z))); lidTilt(-0.12); LAP.rotateX(-0.15);
+  LAP.updateMatrixWorld(true); const l = LAP.localToWorld(v3(-0.36, 0.0, 0.2)), r = LAP.localToWorld(v3(0.36, 0.0, 0.2)); PRO.armL.reach(l); PRO.armR.reach(r); PRO.handL.pose('grip'); PRO.handR.pose('grip'); }
+function lapOnLap(t) { // laptop on his thighs while he sits, screen facing him
+  PRO.root.updateMatrixWorld(true); const p = PRO.root.localToWorld(v3(0, PRO.dims.hipY - PRO.dims.seat * 0.97 + 0.12, 0.5)); LAP.visible = true; LAP.position.copy(p); LAP.rotation.set(0, PRO.root.rotation.y + Math.PI, 0); lidTilt(-0.25);
+  LAP.updateMatrixWorld(true); PRO.armL.reach(LAP.localToWorld(v3(-0.3, 0.05, 0.3))); PRO.armR.reach(LAP.localToWorld(v3(0.3, 0.05, 0.3))); PRO.handL.pose('relaxed'); PRO.handR.pose('relaxed'); }
+function lapRaised(t, k = 1, side = 1) { // laptop held up high in one hand beside his head like a trophy (screen to the front), other fist up
+  PRO.root.updateMatrixWorld(true); const hp = headW(PRO), ry = PRO.root.rotation.y, Rv = v3(Math.cos(ry), 0, -Math.sin(ry)), Fv = v3(Math.sin(ry), 0, Math.cos(ry));
+  const p = hp.clone().addScaledVector(Rv, side * 0.66).add(v3(0, lerp(-0.5, -0.03, k), 0)).addScaledVector(Fv, 0.08); LAP.visible = true; LAP.position.copy(p);
+  LAP.rotation.set(0, ry, side * Math.sin(t * 5) * 0.05); lidTilt(-0.2); LAP.updateMatrixWorld(true);
+  const arm = side > 0 ? PRO.armR : PRO.armL, hand = side > 0 ? PRO.handR : PRO.handL, oa = side > 0 ? PRO.armL : PRO.armR, oh = side > 0 ? PRO.handL : PRO.handR;
+  arm.reach(LAP.localToWorld(v3(-side * 0.2, -0.05, 0.05))); hand.pose('open'); oa.fk(-2.7, -side * 0.45, 0.4); oh.pose('fist'); }
+function screenCam(d, q = 0) { LAP.lid.updateMatrixWorld(true); const sc = LAP.lid.localToWorld(v3(0, 0.235, 0)), n = LAP.lid.localToWorld(v3(0, 0.235, 1)).sub(sc).normalize(), up = LAP.lid.localToWorld(v3(0, 1.235, 0)).sub(sc).normalize();
+  camera.up.copy(up); const cp = sc.clone().addScaledVector(n, d - 0.15 * q); cam([cp.x, cp.y, cp.z], [sc.x, sc.y, sc.z], 40); }
+function sitBed(t) { const p = bedW(-1.7, 0, -0.58); put(PRO, p.x, p.z, 0, 0.9 - PRO.dims.seat).sit(1, t); PRO.legL.fk(-1.25, -0.08, 1.1 + 0.15 * Math.sin(t * 9)); PRO.legR.fk(-1.25, 0.08, 1.1 + 0.15 * Math.sin(t * 9 + 2)); }
+
+// ============================================================ DRAW ============================================================
+function draw(t) {
+  camera.up.set(0, 1, 0); hideAll();
+  // ---------------------------------------------------------------- BEDROOM (night): hook, desperate face, router
+  if (t < R1) { world('bed'); light('bednight'); BWIN.pane.material.map = NIGHTV; placeBox(0);
+    LEDS.forEach((l, i) => l.material.color.set(t < UNPLUG + i * 0.08 ? (Math.sin(t * (13 + i * 5) + i) > -0.2 ? '#3fe08a' : '#1f6b4a') : '#3a3350'));
+    const sock = SOCKET(), jack = ROUT.localToWorld(RJACK.clone());
+    if (t < H1) { // HOOK: spinner + desperate face (thumbnail), push in to the wheel
+      const q = smooth(0, H1, t); sitBed(t); drawScreen('spin', t); fc(PRO, t, 'panic', 1, 'fear', {look: [-0.7, -0.35], tw: {mOpen: 0.35}});
+      const hp = headW(PRO); cam([hp.x - lerp(0.45, 0.6, q), hp.y - lerp(0.38, 0.44, q), hp.z + lerp(2.85, 2.05, q)], [hp.x - lerp(0.33, 0.54, q), hp.y - lerp(0.42, 0.46, q), hp.z + lerp(0.2, 0.42, q)], 42, 0.004, t);
+      holdLapUp(t, -1, 0.7, HOOKVC(hp)); PRO.head.rotation.y = -0.35; PRO.head.rotation.x = 0.15; LAP.light.intensity = 0.35; PRO.head.rotation.z += 0.1;
+      CABLE.set(jack, sock, 0.1); sunAt(hp, 4, [0.4, 1, 0.9]); return; }
+    if (t < H2) { // CU of the face lit by the screen (laptop low, screen facing him)
+      const q = smooth(H1, H2, t); sitBed(t); drawScreen('spin', t); lapOnLap(t); LAP.light.intensity = 0.45;
+      const hp = headW(PRO); fc(PRO, t, 'panic', 1, 'sad', {look: [0, -0.6], tw: {tears: 1}}); PRO.head.rotation.x += 0.18; PRO.head.rotation.z = Math.sin(t * 20) * 0.03;
+      PRO.armR.fk(-2.4, 0.5, 2.0); PRO.handR.pose('open'); if (t > H1 + 0.35) { PRO.armL.fk(-2.4, -0.5, 2.0); PRO.handL.pose('open'); }
+      cam([hp.x + 0.15, hp.y - 0.05, hp.z + lerp(2.6, 2.35, q)], [hp.x, hp.y - 0.32, hp.z], 40, 0.006, t); CABLE.set(jack, sock, 0.1); sunAt(hp, 4, [0.4, 1, 0.9]); return; }
+    if (t < H2B) { // he dashes to the desk and grabs the cable
+      const q = smooth(H2, H2B, t), run = clamp((t - H2) / 0.5), from = bedW(-1.0, 0, -0.4), to = DESK();
+      LAP.visible = true; LAP.position.copy(bedW(-1.7, 0.68, -1.2)); LAP.rotation.set(0, 0.3, 0); lidTilt(-0.3); drawScreen('spin', t);
+      if (run < 1) { put(PRO, lerp(from.x, to.x, run), lerp(from.z, to.z, run), Math.atan2(to.x - from.x, to.z - from.z)).walk(t, {speed: 3, run: 1}); fc(PRO, t, 'rage', 1, 'determined', {look: [0.5, 0]}); }
+      else { put(PRO, to.x, to.z, DESKRY()).stand(t); PRO.crouch(0.5); PRO.armR.reach(jack.clone().add(v3(0.02, 0.05, 0.08))); PRO.handR.pose('grip'); PRO.armL.fk(-1.0, -0.3, 1.0); fc(PRO, t, 'determined', 1, 'rage', {at: jack}); PRO.lookAt(jack, 0.6); }
+      { const c = bedW(2.55, 0, -1.7), h2 = headW(PRO), a = bedW(-1.0, 0, -0.5).setY(1.3).lerp(v3(h2.x, h2.y - 0.3, h2.z), smooth(H2 + 0.1, H2 + 0.6, t)); cam([c.x, 1.8, c.z], [a.x, a.y, a.z], lerp(48, 58, smooth(H2 + 0.3, H2 + 0.7, t))); } CABLE.set(jack, sock, 0.1); sunAt(bedW(0.5, 0, -1), 6, [0.3, 1, 0.9]); return; }
+    if (t < H3) { // ECU router: the plug is yanked out, the LEDs die
+      const to = DESK(), yank = smooth(UNPLUG - 0.06, UNPLUG + 0.12, t); put(PRO, to.x, to.z, DESKRY()).stand(t); PRO.crouch(0.5);
+      const pp = jack.clone().lerp(jack.clone().add(v3(-0.5, 0.45, 0.6)), yank); PLUG.visible = true; PLUG.position.copy(pp); PLUG.lookAt(jack.clone().add(v3(0, 0, -1))); PLUG.rotation.z = yank * 1.2;
+      PRO.armR.reach(pp.clone().add(v3(0.05, 0.03, 0.06))); PRO.handR.pose('grip'); PRO.armL.fk(-1.0, -0.3, 1.0); fc(PRO, t, 'determined', 1);
+      CABLE.set(pp, sock, 0.15 + yank * 0.1); const rp = ROUT.localToWorld(v3(0, 0.05, 0.1));
+      cam([rp.x + 0.95, rp.y + 0.38, rp.z + 1.2], [rp.x - 0.05, rp.y + 0.06, rp.z - 0.05], 40, t > UNPLUG && t < UNPLUG + 0.15 ? 0.008 : 0.002, t); sunAt(rp, 3, [0.2, 1, 0.9]); return; }
+    // H3 «Esto es un error»: hopeful with the plug next to his face -> stamp, his smile drops
+    { const q = smooth(H3, R1, t), to = bedW(1.0, 0, -1.4); put(PRO, to.x, to.z, -0.25).stand(t); const hp = headW(PRO); const pp = hp.clone().add(v3(0.55, -0.05, 0.35));
+      PLUG.visible = true; PLUG.position.copy(pp); PLUG.rotation.set(-0.5, 0.4, 0.3); PRO.armR.reach(pp.clone().add(v3(0.04, -0.04, 0))); PRO.handR.pose('grip'); PRO.armL.fk(-0.9, -0.3, 1.6); PRO.handL.pose('thumbsUp');
+      CABLE.set(pp, sock, 0.5); const hit = t > ERR; fc(PRO, t, hit ? 'surprise' : 'joy', 1, hit ? 'fear' : 'smug', {at: camera.position}); PRO.lookAt(camera.position, 0.7);
+      if (hit) { PRO.squash(-0.05 * Math.max(0, 1 - (t - ERR) * 4)); PRO.head.rotation.x -= 0.1; }
+      cam([hp.x - 0.2, hp.y - 0.25, hp.z + lerp(3.3, 3.0, q)], [hp.x + 0.15, hp.y - 0.45, hp.z], 40, hit && t < ERR + 0.2 ? 0.03 : 0.004, t); sunAt(hp, 5, [0.3, 1, 0.9]); return; }
+  }
+  world('city'); placeBox(t);
+  // ---------------------------------------------------------------- ① ROOFTOP at sunset
+  if (t < A1) { light('sunset'); TOWER.count = 0; PILE.visible = false; const sp = v3(1.2, ROOFY, -4.2);
+    put(PRO, sp.x, sp.z, t < R2 ? 0.15 : 0.57, ROOFY).stand(t, {seed: 1}); const up = t < R2 ? smooth(R1 + 0.5, R1 + 1.1, t) : 1; lapRaised(t, up); drawScreen('spin', t);
+    fc(PRO, t, 'determined', 1, 'joy', {look: [0, 0.6]}); PRO.head.rotation.x -= 0.25 * up;
+    const fl = [[-3, ROOFY + 1.2, -1.5], [3.5, ROOFY + 1.05, -0.15], [5.5, ROOFY + 1.05, -0.15], [-1.5, ROOFY + 1.05, -0.15]];
+    if (t < R2) { const q = smooth(R1, R2, t);
+      fl.forEach((p, i) => pig(i, v3(...p), 0.3 * i, false, t)); pig(4, v3(lerp(-6, 4, (t - R1) / 1.4), ROOFY + 4 + Math.sin(t * 3), lerp(2, -3, (t - R1) / 1.4)), 1.2, true, t);
+      { const qy = smooth(R1, R1 + 0.85, t), qz = smooth(R1 + 0.25, R2, t); cam([3.5, lerp(12.5, ROOFY + 3.2, qy), lerp(15, 1.8, qz)], [1.2, lerp(ROOFY - 3, ROOFY + 1.8, q), lerp(-1, -4.2, qz)], lerp(46, 44, q)); } sunAt(sp, 8, [-0.6, 0.55, 0.7]); return; }
+    { const q = smooth(R2, A1, t); [[0, -1.4, 2.8, 2.0, 0], [1, 2.2, 3.0, 1.3, 1]].forEach(([i, x, y, z, o]) => pig(i, v3(sp.x + x + Math.sin(t * 3 + o) * 0.6, ROOFY + y + Math.sin(t * 4 + o) * 0.4, sp.z + z), 1.5 - o * 3, true, t));
+      pig(2, v3(sp.x - 2.4, ROOFY + 1.05, sp.z + 3.9), 0.5, false, t);
+      cam([sp.x + 2.2, ROOFY + 0.45, sp.z + lerp(3.5, 3.3, q)], [sp.x, ROOFY + 2.2, sp.z], 56, 0.01, t); sunAt(sp, 6, [-0.6, 0.55, 0.7]); return; } }
+  // ---------------------------------------------------------------- ② ROOFTOP at blue hour: the coat-hanger antenna
+  if (t < N1) { light('blue'); const sp = v3(0.8, ROOFY, -3.0);
+    if (t < A2) { const q = smooth(A1, A2, t); TOWER.count = 0; put(PRO, sp.x, sp.z, -0.4, ROOFY).stand(t); PRO.crouch(0.25);
+      const c = headW(PRO).add(v3(-0.05, -1.05, 0.62)); HANG.visible = true; HANG.position.copy(c); HANG.rotation.set(0.3 + Math.sin(t * 14) * 0.3, -0.4, Math.sin(t * 9) * 0.6); HANG.updateMatrixWorld(true);
+      const tw = Math.sin(t * 14); PRO.armL.reach(HANG.localToWorld(v3(-0.36, 0.0, 0))); PRO.armR.reach(HANG.localToWorld(v3(0.0, 0.3, 0)).add(v3(0, 0.02 * tw, 0))); PRO.handL.pose('grip'); PRO.handR.pose('grip');
+      fc(PRO, t, 'determined', 1, 'rage', {at: c}); PRO.lookAt(c, 0.5); LAP.visible = true; LAP.position.set(sp.x + 1.6, ROOFY + 0.55, sp.z + 0.3); LAP.rotation.set(0, -0.6, 0); lidTilt(-0.3); drawScreen('spin', t);
+      pig(0, v3(sp.x - 1.9, ROOFY + 1.05, 0.0 - 0.15), 0.3, false, t);
+      const hp = headW(PRO); cam([hp.x + lerp(0.9, 0.7, q), hp.y - 0.45, hp.z + lerp(3.7, 3.3, q)], [hp.x - 0.35, hp.y - 0.72, hp.z], 40, 0.004, t); sunAt(sp, 5, [0.5, 0.7, 0.8]); return; }
+    if (t < A3) { const q = (t - A2) / (A3 - A2); TOWER.count = Math.floor(NTW * clamp(q * 1.15)); const bp = v3(TWR.x + 2.8, ROOFY, TWR.z + 0.6);
+      put(PRO, bp.x, bp.z, -0.2, ROOFY).walk(t * 3, {speed: 2}); PRO.armR.fk(-2.6, 0.3, 0.6); PRO.handR.pose('grip'); HANG.visible = true; HANG.position.copy(handW(PRO)).add(v3(0, 0.25, 0)); HANG.rotation.set(0, t * 9, 0);
+      fc(PRO, t, 'determined', 1, 'joy', {look: [0.5, 0.7]}); PRO.head.rotation.x -= 0.4;
+      cam([TWR.x + 5.5, ROOFY + 1.6, TWR.z + 5.5], [TWR.x + 1.1, ROOFY + lerp(2.4, 4.4, smooth(A2, A3, t)), TWR.z], 56); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; }
+    { const q = smooth(A3, N1, t); STOOL.visible = true; STOOL.position.set(TWR.x + 0.3, ROOFY, TWR.z + 3.0); LAP.visible = true; LAP.position.set(TWR.x + 0.3, ROOFY + 0.7, TWR.z + 3.0); LAP.rotation.set(0, 0.7, 0); lidTilt(-0.25); drawScreen('spin', t);
+      LCABLE.set(LAP.localToWorld(v3(-0.3, 0.05, 0.1)), v3(TWR.x + 1.6, ROOFY + 0.6, TWR.z + 0.8), 0.4);
+      put(PRO, TWR.x + 2.2, TWR.z + 2.4, 0.25, ROOFY).stand(t); PRO.armR.fk(-2.8, 0.45, 0.3); PRO.armL.fk(-2.8, -0.45, 0.3); PRO.handR.pose('fist'); PRO.handL.pose('fist'); PRO.root.position.y += Math.abs(Math.sin(t * 7)) * 0.15;
+      fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position}); PRO.lookAt(camera.position, 0.5);
+      pig(0, v3(TWR.x, ROOFY + 11.8, TWR.z + 0.3), 0.6, false, t); pig(1, v3(TWR.x + 0.7, ROOFY + 10.3, TWR.z + 1.0), -0.5, false, t);
+      cam([TWR.x + 3.0, ROOFY + 1.1, TWR.z + lerp(5.7, 5.4, q)], [TWR.x + 1.3, ROOFY + 3.0, TWR.z + 0.5], 60); sunAt(TWR, 9, [0.5, 0.7, 0.8]); return; } }
+  // ---------------------------------------------------------------- ③ FAÇADE at night: the neighbours switch off
+  if (t < C0) { light('night'); STOOL.visible = false;
+    const offK = t < N5 ? 0 : clamp((t - N5) / (C0 - N5 - 0.1)); WINS.forEach(w => { if (w.hero) return; const on = w.off >= offK; w.backM.emissiveIntensity = on ? 0.7 + 0.25 * Math.sin(t * 9 + w.order * 20) * Math.sin(t * 3.7 + w.order * 7) : 0.0; w.backM.color.set(on ? '#7f8cf0' : '#2a2458'); });
+    const grOff = t > N2 + 0.42, gmOff = t > N3 + 0.5, fmOff = t > N4 + 0.22; tvOn(GR.tvm, !grOff); tvOn(GM.tvm, !gmOff); tvOn(FM.tvm, !fmOff);
+    heroPeople(t, {grOff, gmOff, fmOff});
+    if (t < N2) { const q = smooth(N1, N2, t); const cy = lerp(flY(4) + 0.7, flY(3) + 0.75, q); cradleAt(1.2, cy); onCradle(t, 1.2, cy, 'ride');
+      cam([lerp(-3.5, -2.5, q), 2.2, 24], [0.5, 10.5, 0], 46); sunAt(v3(0, 10, 0), 16, [0.3, 0.8, 1]); return; }
+    if (t < N3) { const q = smooth(N2, N3, t), wx = colX(GRAN_W.c), wy = flY(GRAN_W.f); cradleAt(wx - 1.95, wy + 0.75); onCradle(t, wx - 1.95, wy + 0.75, 'plead'); GR.lamp.intensity = 6;
+      cam([wx + lerp(1.0, 0.8, q), wy + 2.2, lerp(7.7, 7.3, q)], [wx - 0.55, wy + 1.8, -0.6], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
+    if (t < N4) { const q = smooth(N3, N4, t), wx = colX(GAMER_W.c), wy = flY(GAMER_W.f); cradleAt(wx - 1.95, wy + 0.75); onCradle(t, wx - 1.95, wy + 0.75, 'plead'); GM.lamp.intensity = 6;
+      cam([wx + lerp(1.1, 0.9, q), wy + 1.3, lerp(7.7, 7.3, q)], [wx - 0.5, wy + 1.95, -0.6], 42); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
+    if (t < N5) { const q = smooth(N4, N5, t), wx = colX(FAM_W.c), wy = flY(FAM_W.f); cradleAt(wx - 1.7, wy + 0.75); onCradle(t, wx - 1.7, wy + 0.75, 'thumbs'); FM.lamp.intensity = 6;
+      cam([wx + lerp(0.9, 0.7, q), wy + 2.3, lerp(7.9, 7.6, q)], [wx - 0.4, wy + 1.55, -0.8], 46); sunAt(v3(wx, wy, 0), 5, [0.3, 0.8, 1]); return; }
+    { const q = smooth(N5, C0, t); cradleAt(0.0, flY(2) + 0.75); onCradle(t, 0.0, flY(2) + 0.75, 'cheer'); GR.lamp.intensity = GM.lamp.intensity = FM.lamp.intensity = 3;
+      cam([lerp(9, 8, q), 4.5, lerp(21, 20, q)], [0.5, 9.5, 0], 46); sunAt(v3(0, 10, 0), 16, [0.3, 0.8, 1]); return; } }
+  // ---------------------------------------------------------------- ④ STREET at dawn: the crane moves his flat next to the mast
+  light('dawn'); WINS.forEach(w => { if (!w.hero) { w.backM.emissiveIntensity = 0.05; w.backM.color.set('#3a3070'); } }); tvOn(GR.tvm, false); tvOn(GM.tvm, false); tvOn(FM.tvm, false);
+  if (t < F2 || (t >= G3 && t < G4)) crane(t, true);
+  if (t < C1) { const q = smooth(C0, C1, t); put(OPR, 0, 0, 0); TUR.updateMatrixWorld(true); const cab = TUR.cab; const sp = cab.localToWorld(v3(0, 0.12, -0.25));
+    OPR.root.position.copy(sp).add(v3(0, -0.02, 0)); OPR.root.rotation.y = TUR.rotation.y; OPR.sit(1, t); const pull = smooth(C0 + 0.35, C0 + 0.6, t); cab.lever.rotation.x = -0.5 * pull;
+    cab.lever.updateMatrixWorld(true); OPR.armR.reach(cab.lever.localToWorld(v3(0, 0.42, 0))); OPR.handR.pose('grip'); OPR.armL.fk(-1.0, -0.4, 1.4); OPR.handL.pose('thumbsUp');
+    fc(OPR, t, pull > 0.5 ? 'evil' : 'determined', 1, 'smug', {at: camera.position}); OPR.lookAt(camera.position, 0.5);
+    const hp = headW(OPR), fwd = v3(Math.sin(TUR.rotation.y), 0, Math.cos(TUR.rotation.y)); const cp = hp.clone().addScaledVector(fwd, lerp(3.4, 3.0, q)).add(v3(0.0, -0.1, 0)); cam([cp.x, cp.y, cp.z], [hp.x, hp.y - 0.35, hp.z], 40, 0.004, t);
+    PRO.root.visible = false; sunAt(hp, 5, [0.5, 1, 0.8]); return; }
+  // PRO rides on the roof of the box with the laptop raised
+  function rider(t, ry = null) { BOX.updateMatrixWorld(true); const p = BOX.localToWorld(v3(0.6, FH, -1.6)); put(PRO, p.x, p.z, ry ?? BOX.rotation.y + 0.3, p.y).stand(t); lapRaised(t, 1); drawScreen('spin', t);
+    if (t > LAND && t < LAND + 0.35) PRO.squash(-0.18 * Math.sin((t - LAND) / 0.35 * Math.PI)); }
+  if (t < C2) { const q = smooth(C1, C2, t); rider(t); fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position}); PRO.lookAt(camera.position, 0.4);
+    cam([lerp(10.5, 9.5, q), 1.4, lerp(26, 25, q)], [lerp(-1, 0.5, q), lerp(11.5, 13.5, q), 2], 46); sunAt(v3(2, 8, 5), 16, [0.6, 0.8, 0.7]); return; }
+  if (t < C3) { const q = smooth(C2, C3, t); { BOX.updateMatrixWorld(true); const p = BOX.localToWorld(v3(0.6, FH, -1.6)); rider(t, Math.atan2(camera.position.x - p.x, camera.position.z - p.z) + 0.35); } fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position}); const bp = BOX.localToWorld(v3(0, FH * 0.6, -2));
+    cam([bp.x - 7.5, bp.y + 2.0, bp.z - 3.5], [bp.x + 1.5, bp.y + 1.5, bp.z + 1.0], 44); sunAt(bp, 10, [0.6, 0.8, 0.7]); return; }
+  if (t < F1) { const q = smooth(C3, F1, t); rider(t); fc(PRO, t, t > LAND ? 'surprise' : 'fear', 1, 'joy', {at: camera.position});
+    cam([lerp(6.5, 7.0, q), 1.4, lerp(46, 45, q)], [18.0, lerp(8.5, 10, q), 24], 52, t > LAND && t < LAND + 0.3 ? 0.08 : 0, t); capEl.style.top = '205px'; sunAt(v3(18, 0, 24), 12, [0.6, 0.8, 0.7]); return; }
+  // ---------------------------------------------------------------- FINALE: signal rings, then inside the flat next to the mast
+  if (t < F2) { const q = smooth(F1, F2, t); BOX.updateMatrixWorld(true); const target = BOX.localToWorld(v3(0, 2.0, 0.3));
+    RINGS.forEach((r, i) => { const k = ((t - F1) * 1.4 + i / 3) % 1; r.visible = true; r.position.copy(DISH_TOP.clone().lerp(target, k)); r.lookAt(target); r.scale.setScalar(lerp(0.8, 2.6, k)); r.material.opacity = 0.85 * (1 - k * 0.7); });
+    BOX.flag.visible = false; cam([lerp(5.5, 6.5, q), 3.0, lerp(44, 43, q)], [18.5, 8.5, 24], 52); sunAt(v3(18, 0, 24), 14, [0.6, 0.8, 0.7]); return; }
+  if (t < G3 || t >= G4) { world('bed'); light('bed'); BWIN.pane.material.map = MASTV; LEDS.forEach(l => l.material.color.set(Math.sin(t * 20) > 0 ? '#3fe08a' : '#7fe3ff')); { const s = SOCKET(), j = ROUT.localToWorld(RJACK.clone()); CABLE.set(j, s, 0.1); }
+    if (t < F3) { sitBed(t); drawScreen('load', t, clamp((t - F2) / 0.6)); fc(PRO, t, 'surprise', 1, 'joy', {look: [-0.7, -0.35]}); const hp = headW(PRO); holdLapUp(t, -1, 0.7, HOOKVC(hp)); PRO.head.rotation.y = -0.35;
+      LAP.light.intensity = 0.35; screenCam(1.75, smooth(F2, F3, t)); sunAt(hp, 4, [0.4, 1, 0.9]); return; }
+    if (t < G1) { const q = smooth(F3, G1, t); const p = bedW(-0.4, 0, -1.25); put(PRO, p.x, p.z, 0.1, 0).stand(t); PRO.root.position.y += Math.abs(Math.sin((t - F3) * 7)) * 0.35;
+      lapRaised(t, 1); drawScreen('play', t); LAP.light.intensity = 0.25; fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position, tw: {tears: 0.6}}); PRO.lookAt(camera.position, 0.5);
+      const hp = headW(PRO); cam([hp.x + 0.75, hp.y - 0.55, hp.z + lerp(4.7, 4.3, q)], [hp.x + 0.55, hp.y - 0.2, hp.z - 0.5], 44); sunAt(hp, 5, [0.3, 1, 0.9]); return; }
+    if (t < G3) { const q = smooth(G1, G3, t); sitBed(t); drawScreen('ad', t); const fall = t > G1 + 0.3; fc(PRO, t, fall ? 'sad' : 'joy', 1, fall ? 'cry' : 'laugh', {look: [-0.7, -0.35], tw: fall ? {tears: 1} : null});
+      const hp = headW(PRO); cam([hp.x - 0.45, hp.y - lerp(0.22, 0.3, q), hp.z + lerp(2.95, 2.75, q)], [hp.x - 0.33, hp.y - lerp(0.22, 0.3, q), hp.z + 0.2], 42, 0.004, t);
+      holdLapUp(t, -1, 0.7, HOOKVC(hp)); PRO.head.rotation.y = -0.35; PRO.head.rotation.x = 0.15; LAP.light.intensity = 0.35; if (fall) { PRO.spine.rotation.x += 0.15; PRO.head.rotation.z -= 0.15; }
+      sunAt(hp, 4, [0.4, 1, 0.9]); return; }
+    { // G4: ECU of the ad, a spinner appears (buffering) -> loop
+      sitBed(t); drawScreen('adspin', t, clamp((t - G4) / 0.25)); fc(PRO, t, 'sad', 1, 'cry', {look: [-0.7, -0.35]}); const hp = headW(PRO); holdLapUp(t, -1, 0.7, HOOKVC(hp)); PRO.head.rotation.y = -0.35; LAP.light.intensity = 0.35;
+      screenCam(1.6, smooth(G4, RE, t)); sunAt(hp, 4, [0.4, 1, 0.9]); return; } }
+  // G3: the neighbours glare from their windows at his flat next to the mast
+  { const q = smooth(G3, G4, t); heroPeople(t, {glare: true}); GR.lamp.intensity = GM.lamp.intensity = FM.lamp.intensity = 2;
+    cam([lerp(5.4, 5.1, q), 11.4, lerp(12.8, 12.3, q)], [2.1, 11.4, 0], 44); sunAt(v3(0, 10, 0), 9, [0.6, 0.8, 0.9]); }
+}
+// PRO in the cradle
+function onCradle(t, x, y, mode) { const p = v3(x, y + 0.14, 1.0); put(PRO, p.x + (mode === 'plead' ? 0.6 : mode === 'plead2' ? -0.6 : mode === 'thumbs' ? 0.35 : 0), p.z - 0.1, mode === 'plead' ? -0.7 : mode === 'plead2' ? 0.7 : mode === 'thumbs' ? -0.6 : 0, p.y).stand(t);
+  if (mode === 'ride') { lapRaised(t, 0.25); PRO.armL.fk(-2.7, -0.4, 0.3); PRO.handL.pose('open'); fc(PRO, t, 'determined', 1, 'joy', {look: [0, -0.5]}); }
+  else if (mode === 'plead' || mode === 'plead2') { const hp = headW(PRO), m = hp.clone().add(v3(mode === 'plead' ? 0.25 : -0.25, -0.55, 0.3)); PRO.armL.reach(m.clone().add(v3(-0.05, 0, 0))); PRO.armR.reach(m.clone().add(v3(0.05, 0, 0))); PRO.handL.pose('open'); PRO.handR.pose('open');
+    PRO.root.position.y += Math.abs(Math.sin(t * 8)) * 0.04; fc(PRO, t, 'sad', 1, 'love', {at: camera.position, tw: {tears: 0.5}}); PRO.lookAt(camera.position, 0.4); }
+  else if (mode === 'thumbs') { PRO.armR.fk(-1.4, 0.5, 0.8); PRO.handR.pose('thumbsUp'); PRO.armL.fk(-0.6, -0.3, 1.0); fc(PRO, t, 'smug', 1, 'joy', {at: camera.position}); PRO.lookAt(camera.position, 0.5); }
+  else { PRO.armR.fk(-2.8, 0.45, 0.3); PRO.armL.fk(-2.8, -0.45, 0.3); PRO.handR.pose('fist'); PRO.handL.pose('fist'); fc(PRO, t, 'laugh', 1, 'joy', {at: camera.position}); }
+}
+// the neighbours: watching TV (switching off when asked) or, at the end, glaring out of their windows
+function heroPeople(t, {grOff = true, gmOff = true, fmOff = true, glare = false} = {}) {
+  const gw = v3(colX(GRAN_W.c), flY(GRAN_W.f) + 0.2, 0), mw = v3(colX(GAMER_W.c), flY(GAMER_W.f) + 0.2, 0), fw = v3(colX(FAM_W.c), flY(FAM_W.f) + 0.2, 0);
+  const tgt = v3(17, 3, 24);
+  if (glare) { // standing at the sill, leaning out, angry
+    put(GRAN, gw.x + 0.2, -0.45, 0.6, gw.y).stand(t); GRAN.spine.rotation.x += 0.35; GRAN.armR.fk(-2.6, 0.5, 1.2 + 0.5 * Math.sin(t * 16)); GRAN.handR.pose('fist'); GRAN.armL.fk(-0.6, -0.2, 1.4); fc(GRAN, t, 'rage', 1, 'anger', {at: camera.position}); GRAN.lookAt(camera.position, 0.6);
+    put(GAMER, mw.x + 0.2, -0.45, 0.5, mw.y).stand(t); GAMER.spine.rotation.x += 0.3; GAMER.armR.fk(-1.0, 0.9, 2.2); GAMER.armL.fk(-1.0, -0.9, 2.2); fc(GAMER, t, 'anger', 1, 'suspicious', {at: camera.position}); GAMER.lookAt(camera.position, 0.6);
+    put(DAD, fw.x - 0.6, -0.5, 0.5, fw.y).stand(t); DAD.spine.rotation.x += 0.3; DAD.point(camera.position, 'R'); fc(DAD, t, 'anger', 1, 'rage', {at: camera.position}); DAD.lookAt(camera.position, 0.6);
+    put(MOM, fw.x + 0.8, -0.5, 0.4, fw.y).stand(t); MOM.armR.fk(-0.4, 0.9, 2.3); MOM.armL.fk(-0.4, -0.9, 2.3); fc(MOM, t, 'suspicious', 1, 'anger', {at: camera.position}); MOM.lookAt(camera.position, 0.6);
+    put(KID, fw.x + 0.05, -0.25, 0.5, fw.y + 0.0).stand(t); KID.armR.fk(-1.0, 0.3, 1.2); KID.armL.fk(-1.0, -0.3, 1.2); fc(KID, t, 'cry', 1, 'anger', {tw: {tears: 1}, at: camera.position}); KID.lookAt(camera.position, 0.5); return; }
+  const seatOn = (a, ch, sx, sy, sz) => { ch.updateMatrixWorld(true); const p = ch.localToWorld(v3(sx, 0, sz)); put(a, p.x, p.z, SITR, 0).sit(1, t); a.root.position.y = ch.localToWorld(v3(0, sy, 0)).y - a.dims.seat; };
+  // granny in her armchair (knitting), turns to the window and switches off with the remote
+  { const s = GR.set, tvp = GR.tv.localToWorld(v3(0, 0.45, 0)); seatOn(GRAN, GR.chair, 0, 0.545, 0.05); const turn = smooth(N2 + 0.05, N2 + 0.3, t), look = turn > 0.5 ? camera.position : tvp;
+    GRAN.lookAt(look, 0.7);
+    if (!grOff) { const kp = GRAN.root.localToWorld(v3(0, 1.0, 0.42)); KNIT.visible = true; KNIT.position.copy(kp); KNIT.rotation.set(-0.3, GRAN.root.rotation.y, Math.sin(t * 12) * 0.2); GRAN.armL.reach(kp.clone().add(v3(-0.1, 0.05, 0.08))); GRAN.armR.reach(kp.clone().add(v3(0.1, 0.05 + Math.sin(t * 14) * 0.03, -0.08))); GRAN.handL.pose('grip'); GRAN.handR.pose('grip');
+      fc(GRAN, t, turn > 0.5 ? 'suspicious' : 'joy', 1, 'neutral', {at: look}); }
+    else { const rp = GRAN.root.localToWorld(v3(0.2, 1.25, 0.55)); REMOTE.visible = true; REMOTE.position.copy(rp); REMOTE.lookAt(tvp); GRAN.armR.reach(rp); GRAN.handR.pose('grip'); GRAN.armL.fk(-0.5, -0.2, 1.4);
+      fc(GRAN, t, 'anger', 1, 'sad', {at: camera.position}); } }
+  // gamer at his desk with the headset; turns furious, rips it off and switches off
+  { const tvp = GM.tv.localToWorld(v3(0, 0.4, 0)); seatOn(GAMER, GM.chair, 0, 0.56, 0.02); const turn = t > N3 + 0.15;
+    if (!gmOff) { GAMER.lookAt(turn ? camera.position : tvp, 0.7); GM.set.updateMatrixWorld(true); GAMER.armR.reach(GM.set.localToWorld(v3(-0.95, 0.85, -1.15))); GAMER.armL.reach(GM.set.localToWorld(v3(-1.05, 0.85, -1.5))); GAMER.handL.pose('relaxed'); GAMER.handR.pose('relaxed');
+      fc(GAMER, t, turn ? 'rage' : 'determined', 1, 'anger', {at: turn ? camera.position : tvp}); }
+    else { HSET.visible = t < N3 + 0.5; GAMER.lookAt(camera.position, 0.6); GAMER.armR.fk(-2.5, 0.6, 1.0 + Math.sin(t * 20) * 0.3); GAMER.handR.pose('fist'); GAMER.armL.fk(-2.5, -0.6, 1.0 + Math.sin(t * 20 + 1) * 0.3); GAMER.handL.pose('fist');
+      fc(GAMER, t, 'rage', 1, 'cry', {at: camera.position, tw: {mOpen: 0.8}}); } }
+  // family on the sofa: popcorn; dad switches off; the kid cries
+  { const tvp = FM.tv.localToWorld(v3(0, 0.45, 0)), so = FM.sofa; seatOn(DAD, so, 0.62, 0.545, 0.1); seatOn(MOM, so, -0.62, 0.545, 0.1); seatOn(KID, so, 0.0, 0.6, 0.15);
+    if (!fmOff) { [DAD, MOM, KID].forEach(a => a.lookAt(tvp, 0.6)); fc(DAD, t, 'joy', 1, 'neutral', {at: tvp}); fc(MOM, t, 'laugh', 1, 'joy', {at: tvp}); const bp = FM.bowl.localToWorld(v3(0, 0.6, 0)); DAD.armL.reach(bp.clone().add(v3(0, 0.12, 0))); DAD.handL.pose('grip');
+      const tp = KID.root.localToWorld(v3(0, 0.95, 0.35)); TAB.visible = true; TAB.position.copy(tp); TAB.lookAt(headW(KID)); KID.armL.reach(tp.clone().add(v3(-0.15, -0.05, 0))); KID.armR.reach(tp.clone().add(v3(0.15, -0.05, 0))); fc(KID, t, 'joy', 1, 'neutral', {at: tp}); TAB.scr.material.color.set('#ffffff'); }
+    else { const rp = DAD.root.localToWorld(v3(0.2, 1.2, 0.55)); REMOTE.visible = true; REMOTE.position.copy(rp); REMOTE.lookAt(tvp); DAD.armR.reach(rp); DAD.handR.pose('grip'); fc(DAD, t, 'smug', 1, 'neutral', {at: camera.position}); DAD.lookAt(camera.position, 0.5);
+      MOM.lookAt(camera.position, 0.5); fc(MOM, t, 'anger', 1, 'suspicious', {at: camera.position}); MOM.armR.fk(-0.4, 0.9, 2.3); MOM.armL.fk(-0.4, -0.9, 2.3);
+      const tp = KID.root.localToWorld(v3(0, 0.95, 0.35)); TAB.visible = true; TAB.position.copy(tp); TAB.lookAt(headW(KID)); TAB.scr.material.color.set('#0d0b1a'); KID.armL.reach(tp.clone().add(v3(-0.15, -0.05, 0))); KID.armR.reach(tp.clone().add(v3(0.15, -0.05, 0))); fc(KID, t, 'cry', 1, 'sad', {tw: {tears: 1}, at: camera.position}); KID.lookAt(camera.position, 0.4); } }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function ono(t, t0, t1, x, y, text, {size = 110, rot = -0.1, col = '#ffd21a'} = {}) { if (t < t0 || t > t1) return; const s = easeOutBack(clamp((t - t0) / 0.18)) * clamp((t1 - t) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineWidth = size * 0.16; fx.strokeStyle = '#1b1640'; fx.lineJoin = 'round';
+  fx.strokeText(text, 0, 0); fx.fillStyle = col; fx.fillText(text, 0, 0); fx.restore(); }
+function flash(t, t0, d, a = 0.8, c = '255,255,255') { if (t < t0 || t > t0 + d) return; fx.fillStyle = `rgba(${c},${a * (1 - (t - t0) / d)})`; fx.fillRect(0, 0, W, H); }
+function whip(t, t0, d = 0.14, dir = 1) { if (t < t0 || t > t0 + d) return; const k = 1 - (t - t0) / d; fx.save(); fx.globalAlpha = 0.55 * k; fx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) { const y = rnd(i) * H, w = 300 + rnd(i + 3) * 700, x = ((rnd(i + 5) * W + dir * (t - t0) * 9000) % (W + w)) - w; fx.fillRect(x, y, w, 4 + rnd(i + 7) * 10); } fx.restore(); }
+function wind(t, a = 0.5) { fx.save(); fx.strokeStyle = '#ffffff'; fx.lineCap = 'round'; for (let i = 0; i < 14; i++) { const y = 500 + rnd(i) * 1000, len = 120 + rnd(i + 2) * 220, x = W - ((t * (1500 + rnd(i + 4) * 900) + rnd(i + 6) * 2000) % (W + len * 2));
+  fx.globalAlpha = a * (0.4 + 0.6 * rnd(i + 8)); fx.lineWidth = 4 + rnd(i + 9) * 4; fx.beginPath(); fx.moveTo(x, y); fx.quadraticCurveTo(x + len / 2, y - 18, x + len, y); fx.stroke(); } fx.restore(); }
+// Wi-Fi HUD: dark pill with the bars and the speed
+function wifiPill(t, t0, t1, bars, text, {x = 50, y = 482, hot = false} = {}) { if (t < t0 || t > t1) return; const p = clamp((t - t0) / 0.18), a = clamp((t1 - t) / 0.14); const g = fx; g.save(); g.globalAlpha = p * a;
+  g.translate(x - (1 - easeOutBack(p)) * 60, y); g.font = '800 44px B'; const tw = g.measureText(text).width, w = tw + 150, h = 78; g.fillStyle = '#171a45'; rr(g, 0, -h / 2, w, h, h / 2); g.fill(); g.lineWidth = 5; g.strokeStyle = hot ? '#3fe08a' : '#ffffff'; rr(g, 0, -h / 2, w, h, h / 2); g.stroke();
+  const cx = 62, cy = 20; g.lineCap = 'round'; for (let i = 0; i < 4; i++) { g.strokeStyle = i < bars ? (hot ? '#3fe08a' : '#ffd21a') : 'rgba(255,255,255,.22)'; if (i === 0) { g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(cx, cy - 6, 6, 0, 7); g.fill(); continue; }
+    g.lineWidth = 7; g.beginPath(); g.arc(cx, cy - 6, 10 + i * 11, -Math.PI * 0.75, -Math.PI * 0.25); g.stroke(); }
+  g.fillStyle = hot ? '#3fe08a' : '#ffd21a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text, 112, 4); g.restore(); }
+function arrow2(a, b, label) { fx.save(); fx.strokeStyle = '#ffd21a'; fx.fillStyle = '#ffd21a'; fx.lineWidth = 10; fx.lineCap = 'round'; fx.shadowColor = 'rgba(0,0,0,.5)'; fx.shadowBlur = 8;
+  fx.beginPath(); fx.moveTo(a[0], a[1]); fx.lineTo(b[0], b[1]); fx.stroke(); const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  [[a, ang + Math.PI], [b, ang]].forEach(([p, an]) => { fx.beginPath(); fx.moveTo(p[0], p[1]); fx.lineTo(p[0] - Math.cos(an - 0.5) * 34, p[1] - Math.sin(an - 0.5) * 34); fx.lineTo(p[0] - Math.cos(an + 0.5) * 34, p[1] - Math.sin(an + 0.5) * 34); fx.closePath(); fx.fill(); });
+  fx.shadowBlur = 0; ono(1, 0, 2, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 60, label, {size: 90, rot: 0, col: '#ffd21a'}); fx.restore(); }
+function overlays(t) {
+  const P2 = v => L.proj(v);
+  // hook + face
+  if (t < H2) wifiPill(t, 0.0, H2 - 0.03, 1, '0,2 MB/S', {y: 1330});
+  if (t >= H2B && t < H3) { ono(t, UNPLUG, UNPLUG + 0.5, 700, 1060, '¡CLIC!', {size: 110, rot: 0.12, col: '#ffffff'}); ono(t, UNPLUG + 0.35, H3, 360, 1240, 'BIIIP…', {size: 84, rot: -0.08, col: '#7fe3ff'}); }
+  darkStamp(fx, t, ERR - 0.04, R1 - 0.04, 'ERROR', 'bad', {y: 1360});
+  // steps
+  stepPill(fx, t, R1 + 0.05, A1 - 0.03, 1, 'SUBE AL TEJADO'); stepPill(fx, t, A1 + 0.05, N1 - 0.03, 2, 'ANTENA DE PERCHAS'); stepPill(fx, t, N1 + 0.05, C0 - 0.03, 3, 'APAGA A LOS VECINOS'); stepPill(fx, t, C0 + 0.05, F1 - 0.03, 4, 'MUDA TU CASA');
+  // ① rooftop
+  if (t >= R2 && t < A1) { wind(t, 0.55); wifiPill(t, R2 + 0.1, A1 - 0.03, 1, '0,2 MB/S'); }
+  // ② antenna
+  if (t >= A1 && t < A2) { ono(t, A1 + 0.15, A1 + 0.6, 770, 1020, 'ÑIC', {size: 90, rot: 0.15, col: '#ffffff'}); ono(t, A1 + 0.55, A2, 300, 1140, 'ÑIC ÑIC', {size: 84, rot: -0.12, col: '#ffffff'}); }
+  if (t >= A2 && t < A3) ono(t, A2 + 0.05, A3, 860, 1470, '⏩', {size: 100, rot: 0, col: '#ffffff'});
+  dataCard(fx, t, ws(33) - 0.05, A3 + 0.3, 400, {label: 'ANTENA CASERA', unit: 'PERCHAS', from: 0, dur: 0.7, y: 1330, size: 120});
+  if (t >= A3 && t < N1) wifiPill(t, A3 + 0.32, N1 - 0.03, 1, '0,2 MB/S');
+  // ③ neighbours
+  const nOff = t < N2 + 0.42 ? 0 : t < N3 + 0.5 ? 1 : t < N4 + 0.22 ? 2 : t < N5 ? 4 : Math.min(42, 4 + Math.round(38 * clamp((t - N5) / (C0 - N5 - 0.1))));
+  if (t >= N1 && t < C0) dataCard(fx, t, N1 + 0.1, C0 - 0.04, String(nOff), {label: 'VECINOS SIN NETFLIX', y: 1330, size: 120});
+  if (t >= N2 && t < N3) { shout(fx, t, N2 + 0.05, N2 + 0.45, 330, 760, '¡PORFA!', {size: 60}); ono(t, N2 + 0.42, N3, 720, 980, 'CLIC', {size: 80, rot: 0.1, col: '#ffffff'}); }
+  if (t >= N3 && t < N4) { ono(t, N3 + 0.15, N3 + 0.6, 560, 820, '¡NOOO!', {size: 96, rot: -0.1, col: '#ff4d5e'}); ono(t, N3 + 0.5, N4, 380, 1020, 'CLIC', {size: 80, rot: -0.1, col: '#ffffff'}); }
+  if (t >= N4 && t < N5) { ono(t, N4 + 0.22, N5, 620, 1000, 'CLIC', {size: 80, rot: 0.1, col: '#ffffff'}); ono(t, N4 + 0.25, N5, 760, 800, 'BUAAA', {size: 76, rot: 0.12, col: '#7fe3ff'}); }
+  if (t >= N5 && t < C0) for (let i = 0; i < 5; i++) ono(t, N5 + 0.08 + i * 0.1, C0, 180 + i * 180, 760 + (i % 2) * 260, 'CLIC', {size: 64, rot: (i % 2 ? 0.12 : -0.12), col: '#ffffff'});
+  // ④ crane + mast
+  if (t >= C3 && t < F1) { ono(t, LAND, LAND + 0.5, 420, 1180, '¡PUM!', {size: 130, rot: -0.12, col: '#ff4d5e'});
+    if (t > LAND + 0.15) { const a = P2(v3(17.6, 3.0, MZ + 2.2)), b = P2(v3(MX - 3.4, 3.0, MZ + 2.2)); arrow2(a, b, '3 M'); } }
+  dataCard(fx, t, LAND + 0.25, F2 - 0.04, '3', {label: 'DISTANCIA A LA ANTENA', unit: 'M', y: 1330, size: 120});
+  // finale
+  if (t >= F2 && t < G1) wifiPill(t, F2 + 0.05, G1 - 0.03, 4, t < F3 ? '1.000 MB/S' : '1.000 MB/S', {hot: true});
+  darkStamp(fx, t, ws(64) - 0.02, F3 - 0.04, 'FINALMENTE', 'good', {y: 1340, size: 80});
+  dataCard(fx, t, F3 + 0.02, G1 - 0.04, 1000, {label: 'VELOCIDAD', unit: 'MB/S', from: 0.2, dur: 0.5, y: 1330, size: 120, fmt: v => v < 1 ? '0,2' : String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.')});
+  if (t >= G3 && t < G4) { ono(t, G3 + 0.05, G4, 330, 1150, '#@!', {size: 96, rot: -0.12, col: '#ff4d5e'}); ono(t, G3 + 0.12, G4, 800, 1300, '¡GRRR!', {size: 80, rot: 0.1, col: '#ffd21a'}); }
+  ctaBanner(fx, t, RE - 1.2, RE, 'Sígueme para más datos raros');
+  // whip pans at step changes
+  [R1, A1, N1, C0, F1].forEach((c, i) => whip(t, c, 0.14, i % 2 ? -1 : 1)); flash(t, LAND, 0.12, 0.45); flash(t, F2, 0.15, 0.4, '190,255,230');
+}
+function after(t) { if (t >= RE) { overlays((t - RE) * 0.4); flash(t, RE, 0.2, 0.7); } else overlays(t); }
+
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(t >= RE ? (t - RE) * 0.4 : t, e), labeler: L, draw: t => { const u = t >= RE ? (t - RE) * 0.4 : t; draw(u); fx.clearRect(0, 0, W, H); draw(u); }, after}); // two passes: lookAt(camera.position) never aims at the previous shot's camera
+window.__TOTAL = +END.toFixed(2);
+window.__CUTS = CUTS;
+const r2 = x => +x.toFixed(2);
+const VEND = we(74), S = n => 'sfx/' + n + '.mp3';
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  {f: S('tick'), t: 0, v: 0.1, trim: 1.85, fadeOut: [1.5, 0.35]},                         // loading spinner under the hook (<= 0.12 in the 1st second)
+  {f: S('unplug'), t: r2(UNPLUG - 0.03), v: 0.28},                                         // ¡CLIC! + router power-down
+  {f: S('stamp'), t: r2(ERR), v: 0.3},                                                     // ✗ ERROR
+  {f: S('roofwind'), t: r2(R1), v: 0.18, skip: 0.1, trim: 2.4, fadeOut: [2.0, 0.4]},       // rooftop wind + pigeons
+  {f: S('bed'), t: r2(R1 - 0.3), v: 0.09, trim: r2(C0 - R1 + 0.3), fadeOut: [r2(C0 - R1 - 0.2), 0.5]}, // heroic mission bed, steps 1-3
+  {f: S('hangers'), t: r2(A1), v: 0.28, skip: 0.45, trim: 2.0, fadeOut: [1.6, 0.4]},       // twisting a hanger
+  {f: S('hangers'), t: r2(A2 + 0.05), v: 0.16, skip: 0.45, trim: 1.2, fadeOut: [0.9, 0.3]},  // time-lapse tower
+  {f: S('tvoff'), t: r2(N2 + 0.39), v: 0.3, skip: 0.5, trim: 0.4},                        // granny's TV off
+  {f: S('grumble'), t: r2(N2 + 0.5), v: 0.1, trim: 1.2, fadeOut: [0.9, 0.3]},             // neighbours grumbling
+  {f: S('tvoff'), t: r2(N3 + 0.47), v: 0.3, skip: 0.5, trim: 0.4},                         // gamer's monitor off
+  {f: S('tvoff'), t: r2(N4 + 0.19), v: 0.3, skip: 0.5, trim: 0.4},                         // family TV off
+  {f: S('tvoff'), t: r2(N5 + 0.12), v: 0.22, skip: 0.5, trim: 0.4},                        // cascade of windows going dark
+  {f: S('tvoff'), t: r2(N5 + 0.3), v: 0.2, skip: 0.5, trim: 0.4},
+  {f: S('grumble'), t: r2(N5 + 0.2), v: 0.1, skip: 0.2, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: S('crane'), t: r2(C0 + 0.1), v: 0.15, trim: 3.0, fadeOut: [2.5, 0.5]},               // crane motor + chains
+  {f: S('bed'), t: r2(C0 - 0.35), v: 0.08, trim: r2(F1 - C0 + 0.35), fadeOut: [r2(F1 - C0 - 0.25), 0.6]}, // bed again for step 4
+  {f: S('thud'), t: r2(LAND - 0.02), v: 0.18},                                              // ¡PUM! house lands at the mast
+  {f: S('powerup'), t: r2(F1), v: 0.22},
+  {f: S('tick'), t: r2(F2), v: 0.12, trim: 0.9, fadeOut: [0.6, 0.3]},                         // loading... on the ECU of the screen                                                    // signal rings + ding
+  {f: S('jingle'), t: r2(G1), v: 0.05, trim: r2(END - G1)},                                // the advert, very low under the last line
+  {f: S('trombone'), t: r2(VEND + 0.02), v: 0.3, skip: 0.3, trim: r2(END - VEND - 0.02)},  // wah-wah right after the last word
+  {f: S('tick'), t: r2(RE), v: 0.1, trim: r2(END - RE)},                                   // spinner again on the loop
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

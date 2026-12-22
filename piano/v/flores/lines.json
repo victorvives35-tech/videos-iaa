@@ -1,0 +1,7 @@
+[
+ {"v": "harry", "text": "[excited] Si tu crush te dice que le encantan las flores, no hagas esto. La mayoría le regala un ramo.", "at": 0.05, "tempo": 1.15},
+ {"v": "harry", "text": "[serious] ¡Error!", "gap": 0.2, "tempo": 1.0},
+ {"v": "harry", "text": "[whispers] Error. [excited] Tú alquilas la subasta de flores de Álsmer, en Holanda: veinte millones de flores al día. Cuarenta camiones. Le llenas la calle entera de tulipanes...", "gap": 0.1, "tempo": 1.18, "lead": 1.55},
+ {"v": "harry", "text": "[deadpan] y resulta que es alérgica al polen.", "gap": 0.12, "tempo": 1.1},
+ {"v": "harry", "text": "[shouting] ¡Achís! [excited] ¡Ciento sesenta kilómetros por hora!", "gap": 0.12, "tempo": 1.12}
+]

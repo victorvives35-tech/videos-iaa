@@ -1,0 +1,56 @@
+[
+ {
+  "v": "harry",
+  "text": "[excited] Mañana tienes examen y no has estudiado nada, así que haces una chuleta.",
+  "at": 0,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "Pero no una normal: las catorce páginas del tema... en un grano de arroz.",
+  "gap": 0.08,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "Necesitas un microscopio, un pincel de un solo pelo y nueve horas sin pestañear.",
+  "gap": 0.08,
+  "tempo": 1.25
+ },
+ {
+  "v": "harry",
+  "text": "[whispers] Llega el examen. Sacas el grano...",
+  "gap": 0.1,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "[gasps] y estornudas.",
+  "gap": 0.05,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "[laughs] Pero da igual: después de copiar el tema entero, letra a letra... te lo sabes.",
+  "gap": 0.35,
+  "tempo": 1.25
+ },
+ {
+  "v": "matilda",
+  "text": "[suspicious] Un diez. ¿Has copiado?",
+  "gap": 0.22,
+  "tempo": 1.1
+ },
+ {
+  "v": "harry",
+  "text": "Así que lo más probable es que apruebes... [whispers] y que acabes de inventar estudiar.",
+  "gap": 0.12,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "gap": 0.1,
+  "tempo": 1.2
+ }
+]

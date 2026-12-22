@@ -1,0 +1,51 @@
+[
+ {
+  "v": "harry",
+  "text": "[deadpan] Le dices al peluquero: solo las puntas.",
+  "at": 0.22,
+  "tempo": 1.2
+ },
+ {
+  "v": "harry",
+  "text": "Las puntas son un centímetro. [deadpan] Él te corta catorce.",
+  "gap": 0.1,
+  "tempo": 1.2
+ },
+ {
+  "v": "harry",
+  "text": "Tienes cien mil pelos: acabas de perder catorce kilómetros de pelo.",
+  "gap": 0.1,
+  "tempo": 1.2
+ },
+ {
+  "v": "harry",
+  "text": "Y cuando te pregunta qué tal, tú dices...",
+  "gap": 0.1,
+  "tempo": 1.2
+ },
+ {
+  "v": "liam",
+  "text": "[forced cheerful, voice cracking] ¡Me encanta!",
+  "gap": 0.15,
+  "tempo": 1.0
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Y le dejas propina.",
+  "gap": 0.25,
+  "tempo": 1.15
+ },
+ {
+  "v": "harry",
+  "text": "Llegas a casa, tu madre te mira y...",
+  "gap": 0.12,
+  "tempo": 1.1
+ },
+ {
+  "v": "alice",
+  "text": "[flatly] ¿Te has cortado el pelo? No se nota nada.",
+  "gap": 0.45,
+  "tempo": 1.05,
+  "stability": 0.5
+ }
+]

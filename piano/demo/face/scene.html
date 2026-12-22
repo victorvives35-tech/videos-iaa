@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Demo / test page for lib/face.js and lib/rig.js. t < 10: every expression on a head. t >= 10: faces and limbs on objects, hands, IK, gait.
+import {THREE, setup, makeMesh, M, RB, W, H, clamp, lerp} from '/lib/lib.js';
+import {makeFace, EXPRESSIONS} from '/lib/face.js';
+import {makeLimb, makeHand, gait} from '/lib/rig.js';
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, renderer, hq} = ctx;
+scene.background = new THREE.Color('#3b2a7a'); const mesh = makeMesh(scene);
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// ---- grid of heads
+const GRID = new THREE.Group(); scene.add(GRID); const names = Object.keys(EXPRESSIONS), heads = [];
+names.forEach((n, i) => { const c = i % 3, r = Math.floor(i / 3), hd = new THREE.Group(); GRID.add(hd); hd.position.set((c - 1) * 1.22, (3 - r) * 1.22 + 0.1, 0);
+  const skinC = [0xf3c6a0, 0xc98d5e, 0x8a5a3a][i % 3]; mesh(new THREE.SphereGeometry(0.4, 40, 30), M(skinC), 0, 0, 0, hd).scale.set(1, 0.96, 0.94);
+  const hairC = [0x2a2220, 0xd9a441, 0x8b2f1c, 0x101018][i % 4]; const cap = mesh(new THREE.SphereGeometry(0.415, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), M(hairC), 0, 0.02, -0.03, hd); cap.rotation.x = -0.32;
+  const f = makeFace(hd, {pos: [0, 0.02, 0.376], R: 0.38, lid: skinC, brow: hairC, iris: [0x3a7ed8, 0x5a3a22, 0x3f9b5a][i % 3], nose: skinC, lashes: i % 2 === 1, seed: i});
+  heads.push({f, n, hd}); });
+// ---- stage with objects
+const ST = new THREE.Group(); scene.add(ST); const floor = mesh(new THREE.PlaneGeometry(20, 20), M(0x2b1d5c), 0, 0, 0, ST); floor.rotation.x = -Math.PI / 2;
+// croqueta with legs and arms
+const CQ = new THREE.Group(); ST.add(CQ); CQ.position.set(-0.95, 0, 0); const cqB = new THREE.Group(); CQ.add(cqB);
+const cqM = M(0xc06f22); const cqBody = mesh(new THREE.CapsuleGeometry(0.42, 0.5, 12, 24), cqM, 0, 1.05, 0, cqB);
+const cqF = makeFace(cqB, {pos: [0, 1.22, 0.42], R: [0.42, 0], lid: 0xc06f22, brow: 0x5a2c0a, iris: 0x2a1a10, s: 1.05});
+const cqLegs = [-1, 1].map(sd => makeLimb(cqB, {at: [sd * 0.2, 0.55, 0], len: [0.24, 0.24], r: 0.06, mat: M(0x8f4f18), knee: true}));
+cqLegs.forEach(l => mesh(new THREE.SphereGeometry(0.1, 14, 10), M(0xffffff), 0, -0.03, 0.05, l.end).scale.set(1, 0.6, 1.5));
+const cqArms = [-1, 1].map(sd => makeLimb(cqB, {at: [sd * 0.42, 1.15, 0], len: [0.26, 0.24], r: 0.055, mat: M(0x8f4f18)})); const cqHands = cqArms.map((a, i) => makeHand(a.end, {mat: M(0xffffff), side: i ? 1 : -1, s: 0.9}));
+// toaster (flat face) reaching for a ball
+const TS = new THREE.Group(); ST.add(TS); TS.position.set(0.9, 0, 0.2); mesh(RB(1.1, 0.8, 0.6, 0.14), M(0xff5a6e), 0, 0.95, 0, TS);
+[-0.25, 0.25].forEach(x => mesh(RB(0.36, 0.3, 0.1, 0.03), M(0xf0c27a), x, 1.42, 0, TS));
+const tsF = makeFace(TS, {pos: [0, 1.02, 0.305], R: 0, lid: 0xff5a6e, brow: 0x7a1020, iris: 0x15151a, s: 1.15, gap: 0.17});
+const tsLegs = [-1, 1].map(sd => makeLimb(TS, {at: [sd * 0.3, 0.56, 0], len: [0.26, 0.26], r: 0.05, mat: M(0x3a2030), knee: true}));
+const tsArms = [-1, 1].map(sd => makeLimb(TS, {at: [sd * 0.56, 1.0, 0], len: [0.34, 0.32], r: 0.05, mat: M(0x3a2030)})); const tsHands = tsArms.map((a, i) => makeHand(a.end, {mat: M(0xffffff), side: i ? 1 : -1}));
+const BALL = mesh(new THREE.SphereGeometry(0.12, 16, 12), M(0xffd23f), 0, 0, 0, ST);
+// row of hands
+const HP = ['open', 'relaxed', 'fist', 'point', 'grip', 'thumbsUp', 'peace']; const HANDS = HP.map((p, i) => { const g = new THREE.Group(); ST.add(g); g.position.set(-1.5 + i * 0.5, 3.6, 0); g.rotation.x = Math.PI; g.scale.setScalar(1.6); const h = makeHand(g, {mat: M(0xf3c6a0), side: 1}); h.pose(p); return h; });
+
+function draw(t) {
+  const grid = t < 10; GRID.visible = grid; ST.visible = !grid;
+  if (grid) { camera.position.set(0, 0.1, 11.9); camera.lookAt(0, 0.1, 0); camera.fov = 42; camera.updateProjectionMatrix();
+    heads.forEach(({f, n, hd}, i) => { const k = t < 5 ? 1 : 0.5; f.set(n, k); if (t >= 2 && t < 5) f.talk(0.8); f.anim(t >= 6 ? 0.67 + i * 0 : t, {blink: t >= 6, seed: 0}); hd.rotation.y = t >= 1 && t < 2 ? 0.6 : 0; });
+    fx.font = '800 40px B, sans-serif'; fx.textAlign = 'center'; fx.fillStyle = '#fff';
+    heads.forEach(({n, hd}) => { const p = hd.position.clone().add(v3(0, -0.56, 0)).project(camera); fx.fillText(n, (p.x * 0.5 + 0.5) * W, (-p.y * 0.5 + 0.5) * H); });
+    return; }
+  camera.position.set(0, 1.9, 9.2); camera.lookAt(0, 1.75, 0); camera.fov = 42; camera.updateProjectionMatrix();
+  const u = t - 10, c = gait(u, {speed: 1.4, run: u > 2 ? 1 : 0});
+  cqB.position.y = c.bob; cqB.rotation.x = c.lean; CQ.rotation.y = 0.5; cqLegs[0].fk(c.legL.rx, 0, c.legL.bend); cqLegs[1].fk(c.legR.rx, 0, c.legR.bend);
+  cqArms[0].fk(c.armR.rx, -0.25, c.armR.bend); cqArms[1].fk(c.armL.rx, 0.25, c.armL.bend); cqHands.forEach(h => h.pose(u > 2 ? 'fist' : 'relaxed'));
+  cqF.set(u > 2 ? 'panic' : 'joy'); cqF.look(0.5, 0); cqF.anim(u);
+  BALL.position.set(0.9 + Math.cos(u * 2) * 0.7, 1.7 + Math.sin(u * 2) * 0.5, 0.8);
+  tsArms[1].reach(BALL.getWorldPosition(v3())); tsArms[0].fk(0.2, -0.5, 1.2); tsHands[1].pose('open'); tsHands[0].pose('fist');
+  tsLegs[0].fk(0, 0, 0); tsLegs[1].fk(-0.5, 0, 0.9); tsF.set('determined', 1); tsF.lookAt(BALL.getWorldPosition(v3())); tsF.anim(u);
+}
+window.renderAt = t => { fx.clearRect(0, 0, W, H); draw(t); if (hq) hq.render(); else renderer.render(scene, camera); };
+window.__TOTAL = 20; window.__audio = [];
+await document.fonts.ready; window.__ready = true;
+</script></body></html>

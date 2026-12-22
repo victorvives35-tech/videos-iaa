@@ -1,0 +1,158 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = new THREE.Color(0x2a1a10); scene.environmentIntensity = 0.35;
+sun.intensity = 1.0; sun.color.set(0xffe0b0); hemi.intensity = 0.45; hemi.color.set(0xffe8c8);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 6, p.y + 18, p.z + 10); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 80}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.c = c; return t; };
+
+// ======================= GRAND BAZAAR corridor (along z) =======================
+const floor = mesh(new THREE.PlaneGeometry(14, 120), pbr('cobblestone_floor_01', [5, 40], {color: 0xd8c0a0}), 0, 0, -30, scene, false); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+const vaultT = canvasTex(512, 256, g => { g.fillStyle = '#f2e6cc'; g.fillRect(0, 0, 512, 256); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#2a4a8a' : '#c8402a'; g.fillRect(i * 32, 0, 6, 256); } g.strokeStyle = '#2a4a8a'; g.lineWidth = 4; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(32 + i * 64, 128, 22, 0, 7); g.stroke(); } });
+vaultT.wrapS = vaultT.wrapT = THREE.RepeatWrapping; vaultT.repeat.set(1, 20);
+const vault = mesh(new THREE.CylinderGeometry(7, 7, 120, 32, 1, true, Math.PI / 2, Math.PI), new THREE.MeshStandardMaterial({map: vaultT, side: THREE.BackSide, roughness: .9}), 0, 6.5, -30, scene, false); vault.rotation.x = Math.PI / 2; vault.rotation.y = 0;
+vault.rotation.set(Math.PI / 2, 0, 0); vault.rotation.z = 0;
+const wallM = M(0xe8d4b0, {r: .9});
+[-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.4, 7, 120), wallM, s * 7, 3.5, -30, scene, false));
+for (let i = 0; i < 12; i++) [-1, 1].forEach(s => { const z = 8 - i * 9; mesh(new THREE.BoxGeometry(0.8, 7, 0.8), M(0xc8a878, {r: .8}), s * 6.6, 3.5, z, scene); });
+// hanging mosaic lanterns
+const LAMPS = []; for (let i = 0; i < 18; i++) { const z = 6 - i * 5.5, x = (i % 3 - 1) * 2.2; const g = new THREE.Group(); scene.add(g); g.position.set(x, 9.5 - (i % 2) * 0.6, z);
+  mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.6, 6), M(0x3a2a1a), 0, 0.8, 0, g, false); const c = [0xff6a3a, 0x3ab8ff, 0xffd21a, 0x8aff6a, 0xff4aa8][i % 5]; mesh(new THREE.SphereGeometry(0.45, 14, 10), new THREE.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: 1.6, roughness: .3}), 0, 0, 0, g, false);
+  if (i % 3 === 0) { const l = new THREE.PointLight(c, 10, 12, 1.6); l.position.copy(g.position); scene.add(l); LAMPS.push(l); } }
+// shops with rugs on both sides
+const rugTex = i => canvasTex(256, 384, g => { const pal = [['#8a1a1a', '#e8c070', '#1a2a5a'], ['#1a3a6a', '#e8d0a0', '#a81a2a'], ['#2a5a2a', '#f0d8a0', '#8a2a1a'], ['#5a1a4a', '#e0b060', '#1a4a5a']][i % 4]; g.fillStyle = pal[0]; g.fillRect(0, 0, 256, 384); g.strokeStyle = pal[1]; g.lineWidth = 10; g.strokeRect(14, 14, 228, 356); g.strokeStyle = pal[2]; g.lineWidth = 6; g.strokeRect(30, 30, 196, 324);
+  g.fillStyle = pal[1]; g.beginPath(); g.moveTo(128, 80); g.lineTo(200, 192); g.lineTo(128, 304); g.lineTo(56, 192); g.closePath(); g.fill(); g.fillStyle = pal[2]; g.beginPath(); g.moveTo(128, 130); g.lineTo(170, 192); g.lineTo(128, 254); g.lineTo(86, 192); g.closePath(); g.fill();
+  for (let k = 0; k < 40; k++) { g.fillStyle = k % 2 ? pal[1] : pal[2]; g.fillRect(40 + (k * 37) % 176, 40 + (k * 53) % 300, 6, 6); } });
+for (let i = 0; i < 20; i++) { const s = i % 2 ? 1 : -1, z = 4 - Math.floor(i / 2) * 9 - 2.5; const r = mesh(new THREE.PlaneGeometry(2.4, 3.4), new THREE.MeshStandardMaterial({map: rugTex(i), roughness: 1}), s * 6.75, 3.2, z, scene, false); r.rotation.y = -s * Math.PI / 2; }
+// THE rug (on the merchant's counter / stand)
+const SHOP = v3(-3.2, 0, 0);
+const rugM = new THREE.MeshStandardMaterial({map: rugTex(1), roughness: 1, side: THREE.DoubleSide});
+const rug = mesh(new THREE.PlaneGeometry(2.0, 2.9), rugM, SHOP.x - 0.6, 1.95, SHOP.z - 1.0, scene, false); rug.rotation.y = 0.4;
+const stand = mesh(new THREE.BoxGeometry(0.1, 3.6, 0.1), M(0x6a4a2a), SHOP.x - 0.6, 1.8, SHOP.z - 1.2); mesh(new THREE.BoxGeometry(2.4, 0.1, 0.1), M(0x6a4a2a), SHOP.x - 0.6, 3.5, SHOP.z - 1.15);
+const tag = mesh(new THREE.PlaneGeometry(0.8, 0.5), new THREE.MeshStandardMaterial({map: textTexture('20 ₺', {w: 256, h: 160, bg: '#fff4d0', fg: '#c8102e', size: 110})}), SHOP.x - 0.1, 2.6, SHOP.z - 0.85, scene, false); tag.rotation.y = 0.4;
+const stool = mesh(new THREE.CylinderGeometry(0.4, 0.45, 0.5, 16), M(0x8a5a2a, {r: .7}), SHOP.x - 1.4, 0.25, SHOP.z + 0.4);
+const tea = mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.14, 12), new THREE.MeshPhysicalMaterial({color: 0xc8501a, transparent: true, opacity: .8, roughness: 0}), SHOP.x - 1.4, 0.57, SHOP.z + 0.4, scene, false);
+
+// ======================= PEOPLE =======================
+const kid = makeCharacter2(scene, {hair: 0x5a3a20, hairStyle: 'short', shirt: 0x2ab0a0, pants: 0x2a3550, shoes: 0xffffff, eyes: 0x5a3a20});
+const seller = makeCharacter2(scene, {hair: 0x1a1a1a, shirt: 0xf2e6cc, pants: 0x4a2a1a, shoes: 0x2a1a10, skin: 0xd9a27a, eyes: 0x2a1a10});
+const grandson = makeCharacter2(scene, {hair: 0x1a1a1a, hairStyle: 'spiky', shirt: 0xf2e6cc, pants: 0x4a2a1a, shoes: 0x2a1a10, skin: 0xd9a27a, eyes: 0x2a1a10});
+function fez(ch) { mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.32, 20), M(0xb81a1a, {r: .6}), 0, 0.82, 0, ch.head); mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.3, 6), M(0x1a1a1a), 0.15, 0.85, 0.12, ch.head, false).rotation.z = 0.6; }
+function stache(ch, c) { const m = M(c, {r: .9}); [-1, 1].forEach(s => { const p = mesh(new THREE.CapsuleGeometry(0.035, 0.1, 4, 8), m, s * 0.07, 0.245, 0.38, ch.head, false); p.rotation.z = s * 1.2; }); return m; }
+fez(seller); fez(grandson); const sellerStache = stache(seller, 0x1a1a1a); stache(grandson, 0x1a1a1a);
+const cane = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), M(0x5a3a1a), 0, -0.45, 0.1, seller.handL, false);
+// beard (world-space tube rebuilt every frame)
+const beardM = new THREE.MeshStandardMaterial({color: 0x5a3a20, roughness: .95}); let beard = null;
+function setBeard(len, col) { if (beard) { scene.remove(beard); beard.geometry.dispose(); } beard = null; if (len < 0.05) return; beardM.color.copy(col);
+  const chin = new THREE.Vector3(0, 0.12, 0.33); kid.head.localToWorld(chin); const pts = [chin.clone()]; let left = len;
+  const down = Math.min(left, chin.y - 0.08); pts.push(v3(chin.x, chin.y - down * 0.6, chin.z + 0.12)); pts.push(v3(chin.x + 0.05, chin.y - down, chin.z + 0.25)); left -= down;
+  let x = chin.x, z = chin.z + 0.25; for (let k = 0; left > 0 && k < 60; k++) { const st = Math.min(0.5, left); x += Math.sin(k * 0.7) * 0.25; z += st; pts.push(v3(x, 0.08, z)); left -= st; }
+  const curve = new THREE.CatmullRomCurve3(pts); const g = new THREE.TubeGeometry(curve, Math.max(8, pts.length * 4), 0.18, 8); beard = new THREE.Mesh(g, beardM); beard.castShadow = true; scene.add(beard); }
+// museum props
+const museum = new THREE.Group(); scene.add(museum); museum.visible = false;
+{ for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const p = v3(SHOP.x + 0.6 + Math.cos(a) * 3.6, 0, SHOP.z + Math.sin(a) * 3.0); mesh(new THREE.CylinderGeometry(0.06, 0.12, 1.0, 10), M(0xd8b048, {m: .9, r: .2}), p.x, 0.5, p.z, museum); mesh(new THREE.SphereGeometry(0.09, 10, 8), M(0xd8b048, {m: .9}), p.x, 1.05, p.z, museum); }
+  const pts = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2; pts.push(v3(SHOP.x + 0.6 + Math.cos(a) * 3.6, 0.9 - Math.abs(Math.sin(a * 4)) * 0.15, SHOP.z + Math.sin(a) * 3.0)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.04, 6, true), M(0xa8102e, {r: .6}), 0, 0, 0, museum);
+  const pl = mesh(new THREE.BoxGeometry(1.6, 1.0, 0.1), M(0x2a2a2a), SHOP.x - 2.6, 1.0, SHOP.z + 3.0, museum); pl.rotation.x = -0.4; mesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshStandardMaterial({map: textTexture('EL REGATEO ETERNO', {w: 512, h: 300, bg: '#2a2a2a', fg: '#d8b048', size: 54})}), SHOP.x - 2.6, 1.0, SHOP.z + 3.06, museum, false).rotation.x = -0.4;
+  const spot = new THREE.SpotLight(0xfff0d8, 80, 20, 0.5, 0.5, 1.2); spot.position.set(SHOP.x + 0.6, 9, SHOP.z + 2); spot.target.position.set(SHOP.x, 0, SHOP.z); museum.add(spot); museum.add(spot.target); }
+const TOURS = []; [[0xe63946, 0x1d3557], [0xffb703, 0x2a2a2a], [0x8ecae6, 0x264653], [0xff70a6, 0x333333]].forEach((c, i) => { const ch = makeCharacter2(scene, {hair: [0xe8c07a, 0x111111, 0x8a4a1a, 0xd0d0d0][i], hairStyle: i % 2 ? 'bun' : 'spiky', shirt: c[0], pants: c[1], shoes: 0x333333, skin: [0xf3c6a0, 0xa8714a, 0xf6d5b8, 0xf3c6a0][i]});
+  mesh(RB(0.24, 0.16, 0.12, 0.03), M(0x222222), 0, -0.05, 0.12, ch.handR, false); TOURS.push({ch, p: v3(SHOP.x + 0.6 + Math.cos(0.4 + i * 0.45) * 5, 0, SHOP.z + Math.sin(0.4 + i * 0.45) * 4.2)}); });
+const confetti = []; for (let i = 0; i < 70; i++) confetti.push(mesh(new THREE.PlaneGeometry(0.12, 0.08), new THREE.MeshBasicMaterial({color: [0xff3d6e, 0xffd21a, 0x3ab8ff, 0x8aff6a][i % 4], side: THREE.DoubleSide}), 0, -50, 0, scene, false));
+const flashL = new THREE.PointLight(0xffffff, 0, 14, 1.4); scene.add(flashL);
+await texReady();
+
+// ======================= TIMING =======================
+const AGE0 = ws(25), AGE1 = ws(57), RETIRE = ws(41), GRAND = ws(43), MUSEUM = ws(49);
+const T = {B: ws(16) - 0.08, C: ws(23) - 0.08, D: ws(31) - 0.08, E: ws(39) - 0.08, F: ws(43) - 0.08, G: ws(47) - 0.08, H: ws(58) - 0.08, I: ws(72) - 0.08, END: we(79) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['el', 4], ['Gran', 5, 5, Y], ['Bazar', 6, 6, Y], ['de', 7], ['Estambul', 8, 8, C]],
+  [['te', 9], ['piden', 10], ['veinte', 11, 11, Y], ['liras', 12, 12, Y], ['por', 13], ['una', 14], ['alfombra,', 15, 15, O]],
+  [['lo', 16], ['más', 17], ['recomendable', 18, 18, G], ['es', 19], ['regatear', 20, 20, G], ['un', 21, 21, G], ['poco', 22, 22, G]],
+  [['y', 23], ['no', 24, 24, P], ['regatear', 25, 25, P], ['durante', 26], ['cuarenta', 27, 27, Y], ['y', 28, 28, Y], ['siete', 29, 29, Y], ['años,', 30, 30, Y]],
+  [['porque', 31], ['te', 32], ['crece', 33, 33, P], ['una', 34], ['barba', 35, 35, O], ['de', 36], ['doce', 37, 37, Y], ['metros,', 38, 38, Y]],
+  [['el', 39], ['vendedor', 40, 40, C], ['se', 41], ['jubila,', 42, 42, P]],
+  [['te', 43], ['atiende', 44], ['su', 45], ['nieto', 46, 46, C]],
+  [['y', 47], ['el', 48], ['bazar', 49, 49, Y], ['entero', 50], ['se', 51], ['convierte', 52], ['en', 53], ['un', 54], ['museo', 55, 55, C], ['contigo', 56, 56, P], ['dentro.', 57, 57, P]],
+  [['Así', 58], ['que', 59], ['lo', 60], ['más', 61], ['probable', 62, 62, P], ['es', 63], ['que', 64], ['te', 65], ['quedes', 66]],
+  [['sin', 67, 67, P], ['alfombra', 68, 68, O], ['y', 69], ['sin', 70, 70, P], ['juventud.', 71, 71, C]],
+  [['Envíaselo', 72, 72, Y], ['a', 73], ['quien', 74], ['regatea', 75, 75, P], ['hasta', 76], ['en', 77], ['el', 78], ['súper.', 79, 79, C]],
+], ws);
+const L = makeLabeler(camera);
+const KIDP = v3(SHOP.x + 1.6, 0, SHOP.z + 1.3), SELLP = v3(SHOP.x - 0.4, 0, SHOP.z + 0.1);
+const C0 = new THREE.Color(0x5a3a20), CW = new THREE.Color(0xf2f2f2), SC0 = new THREE.Color(0x1a1a1a);
+
+function draw(t) {
+  fov(44); const age = smooth(AGE0, AGE1, t);
+  [kid, seller, grandson].forEach((c, i) => c.reset(t + i)); grandson.root.visible = false; museum.visible = t > MUSEUM; TOURS.forEach(o => o.ch.root.visible = false); confetti.forEach(c => c.position.y = -50); flashL.intensity = 0;
+  // kid ages
+  kid.mats.hairM.color.copy(C0).lerp(CW, age);
+  kid.root.position.copy(KIDP); kid.root.rotation.y = -2.0; kid.body.rotation.x = age * 0.35; kid.root.scale.setScalar(1 - age * 0.06);
+  // seller ages and retires
+  const sAge = smooth(AGE0, RETIRE, t); seller.mats.hairM.color.copy(SC0).lerp(CW, sAge); sellerStache.color.copy(SC0).lerp(CW, sAge); cane.visible = sAge > 0.5; seller.body.rotation.x = sAge * 0.3;
+  seller.root.position.copy(SELLP); seller.root.rotation.y = 1.1;
+  if (t > RETIRE) { const q = t - RETIRE; seller.root.position.set(SELLP.x - q * 1.6, 0, SELLP.z - q * 2.2); seller.root.rotation.y = Math.PI + 0.6; seller.legL.rotation.x = Math.sin(t * 6) * 0.3; seller.legR.rotation.x = -Math.sin(t * 6) * 0.3; seller.armR.rotation.set(-2.6, 0, -0.3); seller.smile.scale.set(1.6, 1.6, 1);
+    confetti.forEach((c, i) => { const qq = q * 0.7 + rnd(i) * 0.3; c.position.set(SELLP.x + (rnd(i + 1) - .5) * 5, 6 - qq * 5 + rnd(i + 2), SELLP.z + (rnd(i + 3) - .5) * 4); c.rotation.set(t * 3 + i, t * 2, i); }); }
+  if (t > GRAND) { grandson.root.visible = true; grandson.root.position.copy(SELLP); grandson.root.rotation.y = 1.1; grandson.talk(t, 0.8); grandson.armR.rotation.set(-1.4 + Math.sin(t * 5) * 0.3, 0, 0.2); }
+  // haggling gestures
+  if (t > T.B && t < GRAND) { kid.talk(t * 1.1, 0.9); if (t < RETIRE) seller.talk(t + 0.3, 0.9); kid.armR.rotation.set(-1.3 + Math.sin(t * 6) * 0.4, 0, 0.3); if (t < RETIRE) seller.armL.rotation.set(-1.3 + Math.cos(t * 6) * 0.4, 0, -0.3); }
+  if (t > GRAND) kid.talk(t * 1.1, 0.6);
+  // time-lapse flicker (days and nights passing)
+  const lapse = t > AGE0 && t < AGE1 + 0.3; hemi.intensity = lapse ? 0.35 + 0.25 * Math.sin(t * 25) : 0.45; LAMPS.forEach((l, i) => l.intensity = lapse ? 10 + 8 * Math.sin(t * 25 + i) : 10);
+  if (t > MUSEUM) { TOURS.forEach((o, i) => { const ch = o.ch; ch.root.visible = true; ch.reset(t + i); ch.root.position.copy(o.p); ch.root.rotation.y = Math.atan2(KIDP.x - o.p.x, KIDP.z - o.p.z); ch.armR.rotation.set(-1.6, 0, 0.1); });
+    const fl = (t * 3) % 1; if (fl < 0.08) { flashL.intensity = 40; const o = TOURS[Math.floor(t * 3) % 4]; flashL.position.copy(o.p).add(v3(0, 1.8, 0)); } }
+
+  if (t < T.B) { // ---- 20 lira rug in the Grand Bazaar ----
+    const k = t / T.B; kid.armR.rotation.set(-1.4, 0, 0.3); seller.armR.rotation.set(-1.2, 0, 0.3); seller.smile.scale.set(1.4, 1.4, 1);
+    if (t < ws(9)) { fov(52); setCam(camera, [0.5, 3.2, lerp(30, 16, k * 1.6)], [-0.5, 2.6, -10]); camera.userData.focus = 18; sunAt(SHOP, 14); L.label('GRAN BAZAR · ESTAMBUL', 540, 560, t, ws(5) - 0.05, ws(9), true); }
+    else { fov(44); setCam(camera, [SHOP.x + 4.4, 2.3, SHOP.z + 6.0], [SHOP.x + 0.2, 1.7, SHOP.z - 0.2]); camera.userData.focus = 7; sunAt(SHOP, 10); bigCounter(fx, t, ws(11) - 0.05, T.B - 0.02, 20, 'LIRAS', {y: 1400}); }
+  } else if (t < T.C) { // ---- a little haggling: fine ----
+    const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [SHOP.x + lerp(4.6, 4.0, k), 2.2, SHOP.z + lerp(5.4, 4.8, k)], [SHOP.x + 0.4, 1.6, SHOP.z + 0.4]); camera.userData.focus = 6; sunAt(SHOP, 10);
+    L.label('LO RECOMENDABLE: REGATEAR UN POCO ✓', 540, 1450, t, ws(18) - 0.05, T.C - 0.02); let p = L.proj(v3(KIDP.x, 2.7, KIDP.z)); bubble(fx, clamp(p[0] + 120, 300, 820), Math.max(620, p[1] - 140), '¿15?', t, ws(19), T.C); p = L.proj(v3(SELLP.x, 2.9, SELLP.z)); bubble(fx, clamp(p[0] - 120, 260, 820), Math.max(620, p[1] - 180), '¡18!', t, ws(21), T.C + 0.2);
+  } else if (t < T.D) { // ---- ...for 47 years ----
+    const k = (t - T.C) / (T.D - T.C); fov(46); setCam(camera, [SHOP.x + 5.2, 2.6, SHOP.z + 6.4], [SHOP.x + 0.4, 1.6, SHOP.z + 0.2]); camera.userData.focus = 7.5; sunAt(SHOP, 10);
+    bigCounter(fx, t, ws(27) - 0.05, T.D - 0.02, 47, 'AÑOS', {y: 1400, dur: 1.2});
+  } else if (t < T.E) { // ---- a 12 m beard ----
+    const k = (t - T.D) / (T.E - T.D); fov(52); setCam(camera, [KIDP.x + 5.5, lerp(3.5, 5, k), KIDP.z + lerp(10, 12, k)], [KIDP.x, 0.9, KIDP.z + lerp(2.5, 5, k)]); camera.userData.focus = 9; sunAt(v3(KIDP.x, 0, KIDP.z + 4), 12);
+    bigCounter(fx, t, ws(36) - 0.05, T.E - 0.02, 12, 'METROS DE BARBA', {y: 1400});
+  } else if (t < T.F) { // ---- the seller retires ----
+    fov(46); setCam(camera, [SHOP.x + 3.5, 2.6, SHOP.z + 6.5], [SHOP.x - 0.8, 1.6, SHOP.z - 0.8]); camera.userData.focus = 7; sunAt(SHOP, 10);
+    L.label('¡JUBILADO!', 540, 560, t, ws(41) - 0.05, T.F, true);
+  } else if (t < T.G) { // ---- his grandson takes over ----
+    fov(44); setCam(camera, [SHOP.x + 4.4, 2.3, SHOP.z + 5.6], [SHOP.x + 0.4, 1.6, SHOP.z + 0.2]); camera.userData.focus = 6.5; sunAt(SHOP, 10); L.label('EL NIETO', 540, 560, t, ws(46) - 0.05, T.G, true);
+  } else if (t < T.H) { // ---- the bazaar becomes a museum, with him inside ----
+    const k = (t - T.G) / (T.H - T.G); fov(50); setCam(camera, [SHOP.x + lerp(8, 9.5, k), lerp(4.5, 5.5, k), SHOP.z + lerp(9, 10.5, k)], [SHOP.x + 0.6, 1.2, SHOP.z + 0.4]); camera.userData.focus = 12; sunAt(SHOP, 12);
+    L.label('MUSEO', 540, 560, t, ws(55) - 0.05, T.H, true);
+  } else { // ---- no rug, no youth ----
+    rug.visible = t < ws(68); const k = clamp((t - T.H) / (T.END - T.H)); fov(40); setCam(camera, [KIDP.x + lerp(2.6, 2.2, k), 2.1, KIDP.z + lerp(3.6, 3.1, k)], [KIDP.x - 0.2, 1.5, KIDP.z]); camera.userData.focus = 4.2; sunAt(KIDP, 8);
+    kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.5, 0.3, 1); kid.brows.forEach((b, i) => b.rotation.z = Math.PI / 2 + (i ? -0.4 : 0.4)); kid.root.rotation.y = 0.6;
+    L.label('SIN ALFOMBRA', 540, 1450, t, ws(67) - 0.05, T.END - 0.05, true); L.label('SIN JUVENTUD', 540, 1590, t, ws(70) - 0.05, T.END - 0.05, true);
+  }
+  kid.root.updateMatrixWorld(true); setBeard(age * 12.5 + (t > AGE0 ? 0.15 : 0), C0.clone().lerp(CW, Math.sqrt(age)));
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(72), T.END, 'ENVÍASELO A QUIEN REGATEA HASTA EN EL SÚPER'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bazaar.mp3', t: 0, v: 0.25}, {f: 'sfx/haggle.mp3', t: T.B + 0.2, v: 0.3}, {f: 'sfx/clock.mp3', t: AGE0, v: 0.45}, {f: 'sfx/gong.mp3', t: ws(27), v: 0.35},
+  {f: 'sfx/beard.mp3', t: ws(33), v: 0.45}, {f: 'sfx/creak_old.mp3', t: ws(40), v: 0.4}, {f: 'sfx/retire.mp3', t: RETIRE, v: 0.4}, {f: 'sfx/clock.mp3', t: GRAND, v: 0.3},
+  {f: 'sfx/museum.mp3', t: MUSEUM, v: 0.35}, {f: 'sfx/camera.mp3', t: MUSEUM + 0.4, v: 0.4}, {f: 'sfx/camera.mp3', t: MUSEUM + 1.4, v: 0.4}, {f: 'sfx/creak_old.mp3', t: T.H + 0.3, v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>

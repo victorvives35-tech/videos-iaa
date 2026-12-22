@@ -1,0 +1,11 @@
+[
+ {"v": "harry", "text": "[excited] ¿A qué edad te diste cuenta de que dentro de cada semáforo hay un señor?", "at": 0.05, "tempo": 1.25},
+ {"v": "harry", "text": "[deadpan] Se llama Paco, lleva treinta y un años ahí dentro, y cambia las luces a mano.", "gap": 0.1, "tempo": 1.25},
+ {"v": "harry", "text": "El botón de los peatones no está conectado a nada, solo le suena un timbre.", "gap": 0.1, "tempo": 1.25},
+ {"v": "harry", "text": "[deadpan] Cuatro millones de timbrazos.", "gap": 0.08, "tempo": 1.2},
+ {"v": "harry", "text": "Por eso el rojo dura cuatro minutos: Paco está desayunando.", "gap": 0.1, "tempo": 1.25},
+ {"v": "harry", "text": "Y el ámbar... [deadpan] es cuando duda.", "gap": 0.1, "tempo": 1.2},
+ {"v": "harry", "text": "[urgent] Pero si pulsas el botón más de cuarenta veces...", "gap": 0.12, "tempo": 1.25},
+ {"v": "roger", "text": "[bored] ¿Tienes prisa? Pues hala... te toca.", "gap": 0.3, "tempo": 1.08, "stability": 0.45},
+ {"v": "harry", "text": "[deadpan] Y ahora el del semáforo eres tú.", "gap": 0.2, "tempo": 1.15}
+]

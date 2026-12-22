@@ -1,0 +1,160 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO, speedLines} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.75, bg: true, rot: 0.6});
+scene.fog = new THREE.Fog(0xdce6ee, 300, 1800);
+sun.intensity = 2.5; sun.color.set(0xfff0dc); hemi.intensity = 0.6;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 24, p.y + 30, p.z + 20); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= THE BAY =======================
+const sea = mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshPhysicalMaterial({color: 0x2a6a8a, roughness: .15, clearcoat: 1}), 0, 0, 0, scene, false); sea.rotation.x = -Math.PI / 2;
+// hills (Marin + Presidio)
+[[0, -700, 420, 160, 0x6a7a4a], [-500, -650, 300, 120, 0x7a8a5a], [600, -720, 360, 140, 0x5e6e44]].forEach(([x, z, r, h, c]) => { const m = mesh(new THREE.SphereGeometry(r, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), M(c, {r: 1}), x, -10, z, scene, false); m.scale.y = h / r; });
+// fog bank rolling in
+const fogM = new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .55, depthWrite: false});
+for (let i = 0; i < 40; i++) { const m = mesh(new THREE.SphereGeometry(30 + rnd(i) * 30, 14, 10), fogM, -900 + rnd(i + 1) * 500, 20 + rnd(i + 2) * 30, -600 + rnd(i + 3) * 500, scene, false); m.scale.y = 0.4; }
+
+// ======================= GOLDEN GATE (built by hand, along x) =======================
+const ORANGE = M(0xd24a2a, {r: .55, m: .1});
+const BZ = 0, DECK = 67, TOWER_H = 227, TX = 640;   // deck height, tower height, half span (scaled ~1 unit = 1 m)
+const bridge = new THREE.Group(); scene.add(bridge);
+mesh(new THREE.BoxGeometry(2600, 3, 27), ORANGE, 0, DECK, BZ, bridge); mesh(new THREE.BoxGeometry(2600, 0.3, 20), M(0x3a3a40, {r: .8}), 0, DECK + 1.65, BZ, bridge);
+[-1, 1].forEach(s => mesh(new THREE.BoxGeometry(2600, 1.2, 0.3), ORANGE, 0, DECK + 2.3, BZ + s * 12.5, bridge));
+for (let i = 0; i < 60; i++) [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.15, 1.2, 0.15), ORANGE, -1300 + i * 44, DECK + 2.2, BZ + s * 12.5, bridge, false));
+[-TX, TX].forEach(x => { const t = new THREE.Group(); bridge.add(t); t.position.set(x, 0, BZ);
+  [-1, 1].forEach(s => { for (let k = 0; k < 4; k++) { const h0 = k * 57, w = 9 - k * 0.9; mesh(new THREE.BoxGeometry(w, 57, 9 - k * 0.6), ORANGE, 0, h0 + 28.5, s * 14, t); } });
+  [DECK + 20, 110, 160, 205, TOWER_H - 6].forEach(y => mesh(new THREE.BoxGeometry(8, 7, 30), ORANGE, 0, y, 0, t)); mesh(new THREE.BoxGeometry(30, 14, 40), M(0x9a9a9a, {r: .9}), 0, 5, 0, t); });
+// main cables + suspenders
+const cableM = M(0xc0362c, {r: .5, m: .3}); const cab = x => { const a = Math.abs(x); if (a <= TX) return DECK + 4 + (TOWER_H - 4 - DECK - 4) * Math.pow(a / TX, 2); return TOWER_H - 4 - (a - TX) / 500 * (TOWER_H - DECK); };
+[-1, 1].forEach(s => { const pts = []; for (let i = 0; i <= 120; i++) { const x = -1150 + i * 2300 / 120; pts.push(v3(x, cab(x), BZ + s * 14)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.9, 8), cableM, 0, 0, 0, bridge, false);
+  for (let x = -TX + 15; x < TX; x += 15) { const h = cab(x) - DECK; mesh(new THREE.CylinderGeometry(0.12, 0.12, h, 5), cableM, x, DECK + h / 2, BZ + s * 14, bridge, false); } });
+
+// ======================= SAN FRANCISCO (city to the south, z > 0) =======================
+const CITY = v3(300, 0, 900);
+const land = mesh(new THREE.PlaneGeometry(2200, 1600), M(0x8a8a78, {r: 1}), CITY.x, 0.5, CITY.z + 300, scene, false); land.rotation.x = -Math.PI / 2;
+const pastel = [0xf2c4ce, 0xbfe0d8, 0xf6e2a8, 0xc8d4f0, 0xf2f2e6, 0xe8b890];
+for (let i = 0; i < 220; i++) { const x = CITY.x - 900 + (i % 22) * 82 + rnd(i) * 20, z = CITY.z - 200 + Math.floor(i / 22) * 70 + rnd(i + 1) * 20; const h = 12 + rnd(i + 2) * (Math.abs(x - 500) < 300 && z < 1100 ? 120 : 20), w = 30 + rnd(i + 3) * 20;
+  mesh(new THREE.BoxGeometry(w, h, w * 0.8), M(pastel[i % 6], {r: .8}), x, h / 2, z, scene, false); }
+const transA = mesh(new THREE.ConeGeometry(28, 260, 4), M(0xf2f2ee, {r: .6}), 520, 130, 1000, scene, false); transA.rotation.y = Math.PI / 4;
+const coit = mesh(new THREE.CylinderGeometry(6, 7, 60, 16), M(0xf2ecd8, {r: .7}), 260, 90, 820, scene, false); mesh(new THREE.SphereGeometry(60, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0x6a8a4a, {r: 1}), 260, 0, 820, scene, false).scale.y = 1.0;
+const alc = mesh(new THREE.CylinderGeometry(40, 55, 20, 16), M(0x8a8a70, {r: 1}), 900, 0, 300, scene, false); mesh(new THREE.BoxGeometry(40, 14, 18), M(0xe8e0d0), 900, 17, 300, scene, false);
+
+// ======================= STEEP STREET + CABLE CAR (set at x = 3000) =======================
+const SX = 3000, SLOPE = Math.atan(0.31);
+const street = new THREE.Group(); scene.add(street); street.position.set(SX, 0, 0); street.rotation.x = SLOPE;   // descends toward +z
+mesh(new THREE.BoxGeometry(14, 1, 220), M(0x4a4a50, {r: .8}), 0, -0.5, 0, street); [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(4, 1.3, 220), M(0xb8b4aa, {r: .9}), s * 9, -0.35, 0, street));
+[-0.75, 0.75].forEach(x => mesh(new THREE.BoxGeometry(0.12, 0.08, 220), M(0x9aa0a8, {m: .9, r: .3}), x, 0.04, 0, street)); mesh(new THREE.BoxGeometry(0.06, 0.02, 220), M(0x1a1a1a), 0, 0.02, 0, street);
+// victorian houses stepping down the hill
+for (let i = 0; i < 18; i++) [-1, 1].forEach(s => { const z = -100 + i * 11.5; const h = new THREE.Group(); scene.add(h); const wz = Math.cos(SLOPE) * z, wy = -Math.sin(SLOPE) * z; h.position.set(SX + s * 17, wy, wz);
+  const c = pastel[(i * 2 + (s > 0 ? 1 : 0)) % 6]; mesh(new THREE.BoxGeometry(10, 12, 11), M(c, {r: .8}), 0, 6, 0, h); const roof = mesh(new THREE.ConeGeometry(7.8, 4, 4), M(0x5a4a5a, {r: .8}), 0, 14, 0, h); roof.rotation.y = Math.PI / 4; roof.scale.z = 0.75;
+  for (let f = 0; f < 2; f++) for (let k = 0; k < 2; k++) mesh(new THREE.BoxGeometry(0.2, 2.4, 1.6), M(0xf2f2f2), -s * 5.05, 3.5 + f * 4.5, -2.5 + k * 5, h, false);
+  mesh(new THREE.BoxGeometry(1.2, 9, 3.8), M(0xf2f2f2), -s * 5.4, 6, 0, h); });
+const tram = new THREE.Group(); scene.add(tram);
+{ const red = M(0xa8202a, {r: .5}), cream = M(0xf2e6c8, {r: .6}), wood = M(0x7a4a2a, {r: .6});
+  mesh(RB(3.0, 1.2, 9, 0.2), red, 0, 1.1, 0, tram); mesh(RB(2.9, 1.6, 8.6, 0.1), cream, 0, 2.5, 0, tram); mesh(RB(3.2, 0.3, 9.6, 0.15), red, 0, 3.45, 0, tram);
+  for (let k = 0; k < 6; k++) [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(0.06, 1.1, 1.0), M(0x2a3a4a, {r: .2}), s * 1.46, 2.55, -3.3 + k * 1.3, tram, false));
+  mesh(new THREE.PlaneGeometry(2.4, 0.5), new THREE.MeshStandardMaterial({map: textTexture('POWELL & HYDE', {w: 512, h: 110, bg: '#1a1a1a', fg: '#ffd21a', size: 60})}), 0, 3.0, 4.32, tram, false);
+  [-3, 3].forEach(z => [-1, 1].forEach(s => { const w = mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.2, 16), M(0x1a1a1a), s * 0.9, 0.4, z, tram); w.rotation.z = Math.PI / 2; }));
+  mesh(new THREE.SphereGeometry(0.25, 12, 10), M(0xd8b048, {m: .9}), 0, 3.8, 3.8, tram); }
+const driver2 = makeCharacter2(scene, {hair: 0x5a5a5a, shirt: 0x1a2a4a, pants: 0x1a2a4a, shoes: 0x111111, skin: 0xd9a27a}); tram.add(driver2.root); driver2.root.position.set(0.6, 0.9, 3.6);
+
+// ======================= KID + HAIR TIE =======================
+const kid = makeCharacter2(scene, {hair: 0xd8a04a, hairStyle: 'spiky', shirt: 0x1fb9d4, pants: 0x2a3550, shoes: 0xff3d6e, eyes: 0x3a6a8a});
+const helmet = mesh(new THREE.SphereGeometry(0.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffd21a, {r: .4}), 0, 0.42, 0, kid.head, false);
+const bandM = new THREE.MeshStandardMaterial({color: 0xff5fa8, roughness: .6}); let band = null;
+function setBand(a, b, thick) { if (band) { scene.remove(band); band.geometry.dispose(); } const m = a.clone().lerp(b, 0.5); band = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, m, b]), 20, thick, 8), bandM); scene.add(band); }
+const scrunch = mesh(new THREE.TorusGeometry(0.13, 0.05, 8, 16), bandM, 0, -0.66, 0, kid.legR, false); scrunch.rotation.x = Math.PI / 2;
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0xa8202a});
+{ const r = mesh(new THREE.TorusGeometry(0.1, 0.04, 8, 14), bandM, 0.48, 0.55, 0.12, death.soul, false); }
+await texReady();
+
+// ======================= TIMING =======================
+const JUMP = ws(21) - 0.2, LOW = ws(27), LAUNCH = ws(30) - 0.1, LAND = ws(41), RI = ws(46) + 0.05;
+const WP = makeWarp(RI, {pre: 0.7, slow: 0.25, stop: 0.14, post: 0.5, postRate: 0.4}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(14) - 0.08, C: ws(21) - 0.08, D: ws(31) - 0.08, E: ws(35) - 0.08, F: ws(47) - 0.08, END: we(54) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['haces', 3], ['puenting', 4, 4, P], ['desde', 5], ['el', 6], ['Golden', 7, 7, O], ['Gate', 8, 8, O]],
+  [['con', 9], ['una', 10], ['goma', 11, 11, P], ['del', 12, 12, P], ['pelo,', 13, 13, P]],
+  [['lo', 14], ['más', 15], ['probable', 16, 16, P], ['es', 17], ['que', 18], ['te', 19], ['mueras,', 20, 20, P]],
+  [['porque', 21], ['la', 22], ['goma', 23, 23, P], ['te', 24], ['devuelve', 25], ['hacia', 26], ['arriba', 27, 27, C], ['como', 28], ['un', 29], ['tirachinas,', 30, 30, Y]],
+  [['sobrevuelas', 31, 31, C], ['San', 32, 32, Y], ['Francisco', 33, 33, Y], ['entero', 34]],
+  [['y', 35], ['caes', 36, 36, P], ['en', 37], ['la', 38], ['calle', 39], ['más', 40, 40, O], ['empinada', 41, 41, O]],
+  [['justo', 42], ['cuando', 43], ['baja', 44], ['el', 45], ['tranvía.', 46, 46, C]],
+  [['Envíaselo', 47, 47, Y], ['a', 48], ['quien', 49], ['siempre', 50], ['se', 51], ['apunta', 52, 52, P], ['a', 53], ['todo.', 54, 54, C]],
+], ws);
+const L = makeLabeler(camera);
+const EDGE = v3(-180, DECK + 2.9, BZ + 12.9);   // on the railing, sea side
+function kidJump(t) { // bungee: fall, stretch down to just above the water, slingshot launch up and over the city
+  if (t < JUMP) return {p: EDGE.clone(), r: 0};
+  if (t < LOW) { const u = clamp((t - JUMP) / (LOW - JUMP)); return {p: v3(EDGE.x, lerp(EDGE.y, 6, u * u), EDGE.z + u * 6), r: Math.PI * smooth(0, 0.3, u)}; }
+  if (t < LAUNCH) return {p: v3(EDGE.x, 6 + Math.sin((t - LOW) * 8) * 0.6, EDGE.z + 6), r: Math.PI};
+  const q = t - LAUNCH; return {p: v3(EDGE.x + q * 140, 6 + q * 160 - q * q * 22, EDGE.z + 6 + q * 160), r: Math.PI + q * 6}; }
+function streetPt(z, y = 0) { return v3(SX, -Math.sin(SLOPE) * z + y * Math.cos(SLOPE), Math.cos(SLOPE) * z + y * Math.sin(SLOPE)); }
+const HIT_Z = 30;
+function tramZ(s) { return lerp(-70, HIT_Z - 4.5, clamp((s - (LAND - 0.6)) / (SI - LAND + 0.6))) + (s > SI ? (s - SI) * 4 : 0); }
+
+function draw(t) {
+  const s = tau(t); fov(46); kid.reset(t); kid.root.visible = true; driver2.reset(t); if (band) band.visible = false;
+  const tz = tramZ(s); const tp = streetPt(tz, 0); tram.position.copy(tp); tram.rotation.x = SLOPE;
+  driver2.armR.rotation.set(t > LAND ? -2.6 : -0.8, 0, 0.2); if (t > LAND) driver2.scared();
+
+  if (t < T.C) { // ---- on the railing with a hair tie on his ankle ----
+    kid.root.position.copy(EDGE); kid.root.rotation.y = Math.PI; kid.smile.scale.set(1.5, 1.5, 1); kid.armL.rotation.set(-0.3, 0, 1.2); kid.armR.rotation.set(-0.3, 0, -1.2);
+    const a = new THREE.Vector3(); kid.legR.localToWorld(a.set(0, -0.66, 0)); setBand(a, v3(EDGE.x + 0.4, DECK + 2.4, EDGE.z - 0.3), 0.04);
+    if (t < T.B) { const k = t / T.B; fov(lerp(50, 40, k)); setCam(camera, [EDGE.x + lerp(40, 4, smooth(0, 1, k)), DECK + lerp(30, 3.5, smooth(0, 1, k)), EDGE.z + lerp(60, 6.5, smooth(0, 1, k))], [EDGE.x, EDGE.y + 1.2, EDGE.z]); camera.userData.focus = lerp(70, 7, k); sunAt(EDGE, 12);
+      L.label('GOLDEN GATE · SAN FRANCISCO', 540, 560, t, ws(7) - 0.05, T.B, true); const p = L.proj(scrunch.getWorldPosition(new THREE.Vector3())); if (t > ws(11)) { const g = fx; g.save(); g.strokeStyle = '#ff5fa8'; g.lineWidth = 9; g.setLineDash([16, 10]); g.beginPath(); g.arc(p[0], p[1], 60, 0, 7); g.stroke(); g.restore(); } }
+    else { const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [EDGE.x + 3.6, EDGE.y + 1.4, EDGE.z + 6.5], [EDGE.x, EDGE.y + 1.0, EDGE.z]); camera.userData.focus = 7.5; sunAt(EDGE, 10);
+      const p = L.proj(v3(EDGE.x, EDGE.y + 2.6, EDGE.z)); bubble(fx, clamp(p[0] + 160, 300, 820), Math.max(620, p[1] - 150), '¡Aguantará!', t, ws(15), T.C + 0.2); }
+  } else if (t < T.D) { // ---- jump, stretch, slingshot ----
+    const j = kidJump(t); kid.root.position.copy(j.p); kid.root.rotation.set(j.r, 0, 0); kid.scared(); kid.armL.rotation.set(-2.8, 0, 0.4); kid.armR.rotation.set(-2.8, 0, -0.4);
+    const a = new THREE.Vector3(); kid.legR.localToWorld(a.set(0, -0.66, 0)); const anchor = v3(EDGE.x + 0.4, DECK + 2.4, EDGE.z - 0.3); if (t < LAUNCH) setBand(anchor, a, lerp(0.04, 0.012, clamp((anchor.y - a.y) / 60)));
+    const cy = t < LAUNCH ? Math.max(j.p.y - 2, 10) : Math.min(j.p.y, 120); fov(54); setCam(camera, [EDGE.x + 9, cy + 6, EDGE.z + 24], [j.p.x, (t < LAUNCH ? j.p.y : cy), j.p.z], t > LAUNCH ? 0.04 : 0.01, t); camera.userData.focus = 22; sunAt(j.p, 20);
+    if (t > LOW - 0.3 && t < LAUNCH) L.label('TIRACHINAS', 540, 1450, t, LOW - 0.3, T.D, true); if (t > LAUNCH) speedLines(fx, t, {alpha: 0.4});
+  } else if (t < T.E) { // ---- over the whole of San Francisco ----
+    const q = t - T.D; const p = v3(lerp(-20, 540, q / (T.E - T.D)), 260 + Math.sin(q) * 10, lerp(260, 980, q / (T.E - T.D))); kid.root.position.copy(p); kid.root.rotation.set(-Math.PI / 2, 0.4, 0); kid.scared(); kid.armL.rotation.set(-2.8, 0, 0.6); kid.armR.rotation.set(-2.8, 0, -0.6); kid.root.scale.setScalar(6);
+    fov(50); setCam(camera, [p.x - 70, p.y + 30, p.z - 60], [p.x + 40, p.y - 80, p.z + 60]); camera.userData.focus = 100; sunAt(p, 60); L.label('SAN FRANCISCO', 540, 560, t, ws(32) - 0.05, T.E, true); speedLines(fx, t, {alpha: 0.25});
+  } else if (t < T.F) { // ---- lands on the steepest street right as the cable car comes down ----
+    const blast = s >= SI, bq = s - SI; const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.6) / 0.2)); const hp = streetPt(HIT_Z, 0);
+    if (t < LAND) { const u = clamp((t - T.E) / (LAND - T.E)); kid.root.position.copy(hp.clone().add(v3(0, (1 - u) * 60, -(1 - u) * 30))); kid.root.rotation.set(Math.PI + u * 3, 0, 0); kid.scared(); }
+    else { kid.root.position.copy(hp); kid.root.rotation.set(SLOPE, Math.PI * smooth(LAND + 0.3, LAND + 0.8, t), 0); kid.scared(); kid.armL.rotation.set(-2.6, 0, .4); kid.armR.rotation.set(-2.6, 0, -.4); }
+    if (blast) kid.root.visible = false; const cam = streetPt(HIT_Z + 16, 3.5);
+    fov(50); setCam(camera, [cam.x + 7, cam.y, cam.z], [hp.x, hp.y + 2.5, hp.z - 8], blast ? Math.max(0, 0.35 * (1 - bq / 0.6)) : 0, t); camera.userData.focus = 16; sunAt(hp, 16);
+    slowmoOverlay(fx, W, H, slowk); L.label('31 % DE PENDIENTE', 540, 560, t, ws(41) - 0.05, LAND + 0.8, true);
+  } else { // ---- soul with the hair tie ----
+    kid.root.visible = false; const hp = streetPt(HIT_Z, 0), cam = streetPt(HIT_Z + 14, 3); const k = clamp((t - T.F) / (T.END - T.F)); fov(48); setCam(camera, [cam.x + 6, cam.y + lerp(0, 2, k), cam.z], [hp.x, hp.y + lerp(3.5, 5, k), hp.z]); camera.userData.focus = 15; sunAt(hp, 16);
+  }
+  const hp = streetPt(HIT_Z, 0);
+  if (t >= RI) death.update(t, RI, hp.clone().add(v3(0, 1, 0)), {word: '¡CLANG!', soulStart: RI + 0.6, soulPos: hp.clone().add(v3(0, 2.2, 0)), ringSize: 3, punch: 0.14});
+  d2.pre(t, RI, hp.clone().add(v3(0, 1, 0)), {debrisScale: 0.4, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(47), T.END, 'ENVÍASELO A QUIEN SIEMPRE SE APUNTA A TODO'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bay.mp3', t: 0, v: 0.25}, {f: 'sfx/foghorn.mp3', t: 0.4, v: 0.3}, {f: 'sfx/gulls.mp3', t: ws(9), v: 0.25}, {f: 'sfx/whoosh.mp3', t: JUMP, v: 0.4},
+  {f: 'sfx/stretch.mp3', t: LOW - 0.9, v: 0.5}, {f: 'sfx/twang.mp3', t: LAUNCH, v: 0.6}, {f: 'sfx/scream.mp3', t: LAUNCH + 0.1, v: 0.35}, {f: 'sfx/whoosh.mp3', t: T.D, v: 0.35},
+  {f: 'sfx/bell.mp3', t: T.E + 0.2, v: 0.45}, {f: 'sfx/tram.mp3', t: T.E + 0.4, v: 0.45}, {f: 'sfx/crash.mp3', t: RI, v: 0.7}, {f: 'sfx/bell.mp3', t: T.F + 0.6, v: 0.3},
+];
+window.__ready = true;
+</script>
+</body></html>

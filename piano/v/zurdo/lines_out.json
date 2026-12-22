@@ -1,0 +1,38 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] ¿Sabías que si eres zurdo y te atropella un tren bala a trescientos veinte kilómetros por hora,",
+  "t0": 0.0,
+  "t1": 4.76,
+  "w0": 0,
+  "w1": 16
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "hay un noventa y siete por ciento de probabilidades de que te mueras?",
+  "t0": 4.8,
+  "t1": 8.274,
+  "w0": 17,
+  "w1": 29
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[serious] El otro tres por ciento... iba dentro del tren.",
+  "t0": 8.424,
+  "t1": 11.57,
+  "w0": 30,
+  "w1": 38
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 11.72,
+  "t1": 14.228,
+  "w0": 39,
+  "w1": 43
+ }
+]

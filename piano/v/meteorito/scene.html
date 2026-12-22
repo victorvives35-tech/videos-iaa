@@ -1,0 +1,201 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, buildStreet, car, makeCharacter, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, setLine, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+const skyDay = skyTexture([[0, '#2f63b8'], [.55, '#7fb1e3'], [1, '#dcecf7']]);
+scene.background = skyDay; scene.fog = new THREE.Fog(0xcfe2f2, 60, 260);
+buildStreet(scene, {sign: 'PUERTA DEL SOL', signX: -6.5, colors: [0xf1e3c8, 0xe9b9a0, 0xf6f0e2, 0xe3cfa8, 0xf0d2c2]});
+car(scene, -14, 3.3, 0xd94a4a); car(scene, 17, 5.2, 0x3c7fd1);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// clock tower on the middle building
+{ const g = new THREE.Group(); scene.add(g); g.position.set(0.5, 28, -5.5);
+  mesh(RB(3.4, 4.2, 3.4, 0.1), M(0xf6f0e2), 0, 2.1, 0, g); mesh(RB(3.8, 0.4, 3.8, 0.08), M(0xffffff), 0, 4.3, 0, g);
+  mesh(RB(2.4, 2.0, 2.4, 0.08), M(0x2b2b30, {r: .4, m: .3}), 0, 5.5, 0, g);
+  mesh(new THREE.ConeGeometry(1.0, 1.6, 4), M(0x2b2b30, {r: .4, m: .3}), 0, 7.3, 0, g).rotation.y = Math.PI / 4;
+  mesh(new THREE.SphereGeometry(0.18, 10, 8), M(0xd8b24a, {m: .8, r: .3}), 0, 8.2, 0, g);
+  const face = mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.12, 32), M(0xffffff, {r: .4}), 0, 2.3, 1.72, g); face.rotation.x = Math.PI / 2;
+  const rim = mesh(new THREE.TorusGeometry(1.15, 0.08, 8, 32), M(0x2b2b30), 0, 2.3, 1.79, g);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mesh(RB(0.06, 0.18, 0.03, 0.01), M(0x222222), Math.sin(a) * 0.92, 2.3 + Math.cos(a) * 0.92, 1.8, g, false).rotation.z = -a; }
+  const hh = mesh(RB(0.08, 0.55, 0.03, 0.02), M(0x111111), 0, 2.3, 1.82, g, false); hh.geometry.translate(0, 0.25, 0); hh.rotation.z = -2.2;
+  const mh = mesh(RB(0.06, 0.85, 0.03, 0.02), M(0x111111), 0, 2.3, 1.83, g, false); mh.geometry.translate(0, 0.4, 0); mh.rotation.z = 0.1; }
+// KM 0 plaque on the sidewalk
+{ const tx = textTexture('KM 0', {w: 512, h: 256, bg: '#c9b48a', fg: '#3b2f1e', size: 130});
+  const m = mesh(new THREE.PlaneGeometry(1.4, 0.7), new THREE.MeshStandardMaterial({map: tx, roughness: .6}), 0, 0.012, 1.55, scene, false); m.rotation.x = -Math.PI / 2; }
+// clouds
+const clouds = [];
+for (let i = 0; i < 14; i++) { const g = new THREE.Group(); scene.add(g);
+  const x = -70 + ((i * 37) % 120), y = 35 + ((i * 53) % 110), z = -20 + ((i * 29) % 60); g.position.set(x, y, z);
+  for (let j = 0; j < 5; j++) mesh(new THREE.IcosahedronGeometry(2.2 + (j % 3), 1), M(0xffffff, {r: 1, f: true}), (j - 2) * 2.4, (j % 2) * 1.2, ((j * 7) % 3) - 1, g, false);
+  clouds.push(g); }
+
+// ---------- character: dark hair, glasses, birthday hat + balloon ----------
+const CZ = 0.6;
+const ch = makeCharacter(scene, {hair: 0x2b1d14, brows: 0x2b1d14, shirt: 0x7b4fd6, pants: 0x2f3a4f, eyes: 0x4f8a3a, glasses: true});
+const hat = new THREE.Group(); ch.head.add(hat); hat.position.set(0.08, 0.72, 0); hat.rotation.z = -0.25;
+mesh(new THREE.ConeGeometry(0.2, 0.48, 20), M(0xff4f8b, {r: .5}), 0, 0.24, 0, hat);
+for (let i = 0; i < 3; i++) mesh(new THREE.TorusGeometry(0.17 - i * 0.05, 0.02, 6, 20), M(0xffc928), 0, 0.07 + i * 0.13, 0, hat, false).rotation.x = Math.PI / 2;
+mesh(new THREE.SphereGeometry(0.07, 10, 8), M(0xffc928), 0, 0.5, 0, hat);
+const balloon = mesh(new THREE.SphereGeometry(0.42, 24, 18), M(0xff3b3b, {r: .2, m: .05}), 0, 0, 0); balloon.scale.set(1, 1.18, 1);
+const knot = mesh(new THREE.ConeGeometry(0.06, 0.1, 8), M(0xff3b3b), 0, 0, 0);
+const string = mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 4), M(0xffffff), 0, 0, 0, scene, false);
+// remains
+const remains = new THREE.Group(); scene.add(remains); remains.visible = false;
+const soot = M(0x1c1a19, {r: .9});
+mesh(RB(0.3, 0.14, 0.42, 0.06), soot, -0.4, 0.07, CZ + 1.3, remains).rotation.y = 0.4;
+mesh(RB(0.3, 0.14, 0.42, 0.06), soot, 0.55, 0.07, CZ + 1.1, remains).rotation.y = -0.7;
+{ const h = new THREE.Group(); remains.add(h); h.position.set(1.1, 0.1, CZ + 1.6); h.rotation.set(0, 0, 1.4);
+  mesh(new THREE.ConeGeometry(0.2, 0.48, 20), M(0x4a2a35, {r: .8}), 0, 0.24, 0, h); }
+{ const gm = M(0x111111, {r: .3}); const g = new THREE.Group(); remains.add(g); g.position.set(-0.9, 0.03, CZ + 1.7); g.rotation.set(-Math.PI / 2, 0, 0.3);
+  [-0.13, 0.13].forEach(x => mesh(new THREE.TorusGeometry(0.095, 0.014, 6, 20), gm, x, 0, 0, g, false)); }
+
+// ---------- meteor ----------
+const met = new THREE.Group(); scene.add(met);
+const rockGeo = new THREE.IcosahedronGeometry(1.3, 2);
+{ const p = rockGeo.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i);
+    const n = 1 + 0.18 * Math.sin(v.x * 3.1 + v.y * 1.7) * Math.cos(v.z * 2.3) + 0.08 * Math.sin(v.y * 7); v.multiplyScalar(n); p.setXYZ(i, v.x, v.y, v.z); }
+  rockGeo.computeVertexNormals(); }
+const rockMat = new THREE.MeshStandardMaterial({color: 0x4a3b33, roughness: .95, flatShading: true, emissive: 0xff4a00, emissiveIntensity: 0.35});
+const rock = mesh(rockGeo, rockMat, 0, 0, 0, met);
+const glowMat = (c, o) => new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false});
+const shells = [[1.5, 0xffc060, 0.35], [2.0, 0xff8a2e, 0.22], [2.7, 0xff4a1a, 0.12]].map(([r, c, o]) => mesh(new THREE.SphereGeometry(r, 24, 16), glowMat(c, o), 0, 0, 0, met, false));
+const trail = []; for (let i = 0; i < 18; i++) trail.push(mesh(new THREE.SphereGeometry(1, 16, 12), glowMat(i < 6 ? 0xffb347 : 0xff5a1f, 0.5), 0, -500, 0, scene, false));
+const metLight = new THREE.PointLight(0xff7a2a, 0, 60, 1.6); scene.add(metLight);
+const P_IMP = new THREE.Vector3(0, 0.9, CZ);
+const DIR = new THREE.Vector3(-0.55, 1, 0.38).normalize(); // direction the meteor comes FROM
+const VEL = 18;
+const IMPACT = ws(32) + 0.05;
+const metPos = t => P_IMP.clone().addScaledVector(DIR, Math.max(0, (IMPACT - t) * VEL));
+// explosion
+const fireball = mesh(new THREE.SphereGeometry(1, 32, 20), glowMat(0xffa040, 0.9), 0, -50, 0, scene, false);
+const fireCore = mesh(new THREE.SphereGeometry(1, 32, 20), glowMat(0xfff2c0, 0.9), 0, -50, 0, scene, false);
+const smokeD = makeDust(scene, 34, 0x3a3634);
+const crater = mesh(new THREE.CircleGeometry(2.2, 32), new THREE.MeshStandardMaterial({color: 0x1a1716, roughness: 1, transparent: true, opacity: 0.92}), 0, 0.01, CZ, scene, false);
+crater.rotation.x = -Math.PI / 2;
+const craterRim = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2;
+  craterRim.push(mesh(RB(0.6 + (i % 3) * 0.2, 0.25 + (i % 2) * 0.15, 0.45, 0.1), M(0x6e655c, {f: true}), Math.cos(a) * 2.1, 0.12, CZ + Math.sin(a) * 2.1)); craterRim[i].rotation.set(0.3, -a, 0.2); }
+const puffs = []; for (let i = 0; i < 8; i++) puffs.push(mesh(new THREE.IcosahedronGeometry(0.5, 1), M(0x5a5552, {t: true, o: 0.5}), 0, -50, 0, scene, false));
+
+// ---------- captions ----------
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['naciste', 3], ['un', 4, 4, O], ['martes', 5, 5, O]],
+  [['y', 6], ['te', 7], ['cae', 8, 8, P], ['encima', 9, 9, P], ['un', 10], ['meteorito', 11, 11, C]],
+  [['de', 12], ['3', 13, 13, Y], ['toneladas', 14, 14, Y], ['a', 15]],
+  [['60.000', 16, 17, Y], ['km/h', 18, 20, Y]],
+  [['en', 21], ['plena', 22], ['Puerta', 23, 23, C], ['del', 24, 24, C], ['Sol,', 25, 25, C]],
+  [['lo', 26], ['más', 27], ['probable', 28], ['es', 29], ['que', 30], ['te', 31], ['mueras?', 32, 32, P]],
+  [['Sígueme', 33, 33, Y], ['para', 34], ['más', 35], ['datos.', 36, 36, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: ws(7) - 0.05, D: ws(15) - 0.05, E: ws(21) - 0.05, F: ws(26) - 0.1, G: ws(33) - 0.1, END: we(36) + 0.55};
+
+function placeMeteor(t) {
+  const p = metPos(t); met.position.copy(p); met.visible = t < IMPACT;
+  rock.rotation.set(t * 1.3, t * 0.9, t * 0.4);
+  shells.forEach((s, i) => s.scale.setScalar(1 + 0.06 * Math.sin(t * 30 + i * 2)));
+  trail.forEach((s, i) => { if (t >= IMPACT) { s.position.y = -500; return; }
+    const d = (i + 1) * 1.5; s.position.copy(p).addScaledVector(DIR, d);
+    s.position.x += Math.sin(t * 20 + i) * 0.15; s.scale.setScalar(Math.max(0.3, 2.4 - i * 0.12)); s.material.opacity = 0.28 * (1 - i / 18); });
+  const dist = p.distanceTo(P_IMP); metLight.position.copy(p); metLight.intensity = t < IMPACT ? clamp(1 - dist / 70) * 900 : 0;
+}
+function placeBalloon(t, hand, free = 0) {
+  let b;
+  if (!free) { ch.root.updateMatrixWorld(true); const h = new THREE.Vector3(); ch.handL.getWorldPosition(h);
+    b = h.clone().add(new THREE.Vector3(-0.35 + Math.sin(t * 1.5) * 0.08, 1.5, 0.1)); setLine(string, h, b.clone().add(new THREE.Vector3(0, -0.5, 0))); string.visible = true; }
+  else { b = new THREE.Vector3(-0.6 + Math.sin(free * 1.3) * 0.4, 2.2 + free * 2.2, CZ + 0.3); setLine(string, b.clone().add(new THREE.Vector3(0.05, -1.6, 0)), b.clone().add(new THREE.Vector3(0, -0.5, 0))); }
+  balloon.position.copy(b); balloon.rotation.z = Math.sin(t * 1.5) * 0.1; knot.position.copy(b).add(new THREE.Vector3(0, -0.5, 0)); knot.rotation.x = Math.PI;
+  balloon.visible = knot.visible = string.visible = true;
+}
+function skyGlow(t) { // orange tint as meteor approaches
+  const g = clamp((t - T.E) / (IMPACT - T.E));
+  if (t < IMPACT && g > 0) { const grd = fx.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, `rgba(255,120,30,${0.35 * g})`); grd.addColorStop(1, `rgba(255,170,60,${0.12 * g})`);
+    fx.fillStyle = grd; fx.fillRect(0, 0, W, H); }
+}
+
+function draw(t) {
+  ch.reset(t); ch.root.position.set(0, 0, CZ); ch.root.visible = true; remains.visible = false;
+  fireball.position.y = -50; fireCore.position.y = -50; smokeD.hide(); puffs.forEach(p => p.position.y = -50);
+  crater.visible = false; craterRim.forEach(r => r.visible = false);
+  ch.armL.rotation.z = -0.5; ch.armL.rotation.x = -0.3;
+  placeMeteor(t); clouds.forEach((c, i) => c.rotation.y = t * 0.02 * (i % 2 ? 1 : -1));
+  if (t < T.B) { // A
+    const k = t / T.B; ch.armR.rotation.z = 2.4 + Math.sin(t * 12) * 0.3; placeBalloon(t);
+    setCam(camera, [lerp(1.2, 0.8, k), 1.8, lerp(7.6, 6.7, k)], [0, 1.55, CZ]);
+  } else if (t < T.C) { // B close-up
+    const k = (t - T.B) / (T.C - T.B); placeBalloon(t); ch.head.rotation.z = Math.sin(t * 6) * 0.08;
+    setCam(camera, [lerp(0.5, 0.3, k), 2.05, lerp(2.85, 2.55, k) + CZ], [0.05, 1.95, CZ]);
+    L.label('NACIDO EN MARTES', 540, 760, t, ws(5) - 0.05, T.C - 0.02);
+    // confetti
+    for (let i = 0; i < 40; i++) { const x = (i * 271) % W, y = ((t - T.B) * (300 + (i * 37) % 300) + i * 97) % H;
+      fx.fillStyle = ['#ff4f8b', '#ffc928', '#4fd3ff', '#7ee06a'][i % 4]; fx.save(); fx.translate(x, y); fx.rotate(t * 4 + i); fx.fillRect(-10, -5, 20, 10); fx.restore(); }
+  } else if (t < T.D) { // C looking up at the sky
+    const k = (t - T.C) / (T.D - T.C); placeBalloon(t);
+    const p = metPos(t);
+    setCam(camera, [p.x + lerp(16, 12, k), p.y - 9, p.z + lerp(26, 20, k)], [p.x, p.y - 1, p.z]);
+    const lp = L.proj(p.clone().add(new THREE.Vector3(0, 3.2, 0)));
+    L.label('METEORITO', lp[0], lp[1], t, ws(11) - 0.05, ws(13) - 0.1);
+    L.label('3 t', lp[0], lp[1], t, ws(13) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { // D tracking the meteor
+    const k = (t - T.D) / (T.E - T.D); const p = metPos(t);
+    const off = new THREE.Vector3(11, -3, 14);
+    setCam(camera, [p.x + off.x, p.y + off.y, p.z + off.z], [p.x, p.y - 1.5, p.z], 0.05, t);
+    speedLines(fx, t, {dir: 1, alpha: .6});
+    const v = Math.round(60000 * clamp((t - ws(16) + 0.05) / 0.9) / 100) * 100;
+    L.label(v.toLocaleString('es-ES').replace(/ /g, '.') + ' km/h', 760, 1300, t, ws(16) - 0.1, T.E - 0.02, true, false);
+  } else if (t < T.F) { // E wide plaza
+    const k = (t - T.E) / (T.F - T.E); placeBalloon(t);
+    setCam(camera, [lerp(8, 7, k), 3.0, lerp(36, 33, k)], [-6, lerp(17, 19, k), 0]);
+    L.label('PUERTA DEL SOL · MADRID', 540, 1500, t, ws(23) - 0.05, T.F - 0.02);
+    skyGlow(t);
+  } else if (t < T.G) { // F impact
+    const k = (t - T.F) / (T.G - T.F);
+    if (t < IMPACT) { placeBalloon(t); const up = smooth(T.F, T.F + 0.35, t); ch.head.rotation.x = -0.55 * up; if (up > 0.5) ch.scared();
+      ch.armR.rotation.z = 2.5 * up; skyGlow(t);
+      setCam(camera, [lerp(0.9, 1.1, k), 1.3, CZ + lerp(6.3, 6.9, k)], [0, lerp(2.2, 3.0, k), CZ], 0.02 * k, t); }
+    else { const q = t - IMPACT; ch.root.visible = false; placeBalloon(t, null, q);
+      fireball.position.copy(P_IMP); fireball.scale.setScalar(1 + 6 * (1 - Math.exp(-q * 5))); fireball.material.opacity = clamp(0.9 - q * 0.8);
+      fireCore.position.copy(P_IMP); fireCore.scale.setScalar(0.8 + 3.5 * (1 - Math.exp(-q * 7))); fireCore.material.opacity = clamp(0.9 - q * 1.5);
+      smokeD.update(q, 0, 0, CZ, {spread: 1.6, size: 1.6, rise: 3});
+      crater.visible = q > 0.15; craterRim.forEach(r => r.visible = q > 0.15);
+      fx.fillStyle = `rgba(255,250,235,${clamp(1 - q * 2.5)})`; fx.fillRect(0, 0, W, H);
+      const sh = Math.max(0, 0.35 * (1 - q / 0.8));
+      setCam(camera, [1.6, 2.2, CZ + 9.5], [0, 2.4, CZ], sh, t); }
+  } else { // G aftermath
+    const k = (t - T.G) / (T.END - T.G), q = t - IMPACT;
+    ch.root.visible = false; remains.visible = true; crater.visible = true; craterRim.forEach(r => r.visible = true);
+    placeBalloon(t, null, q);
+    met.visible = true; met.position.set(0, 0.1, CZ); met.scale.setScalar(0.55); shells.forEach(s => s.visible = false); rockMat.emissiveIntensity = 0.25 + 0.1 * Math.sin(t * 6);
+    trail.forEach(s => s.position.y = -500);
+    puffs.forEach((p, i) => { const u = ((t * 0.5 + i / 8) % 1); p.position.set(Math.sin(i * 2.1) * 0.6, 0.8 + u * 3.5, CZ + Math.cos(i * 1.7) * 0.4);
+      p.scale.setScalar(0.5 + u * 1.6); p.material.opacity = 0.5 * (1 - u); });
+    [ -0.4, 0.55 ].forEach((x, i) => {}); // shoes smoke via puffs above
+    const a = lerp(-0.35, 0.15, k);
+    setCam(camera, [Math.sin(a) * 7.5, lerp(3.8, 3.2, k), CZ + Math.cos(a) * 7.5], [0, lerp(0.6, 2.4, smooth(0.3, 1, k)), CZ + 0.8]);
+  }
+  if (t >= T.G) { shells.forEach(s => s.visible = true); }
+}
+// restore glow shells visibility each frame before G logic
+const _draw = draw;
+function drawAll(t) { shells.forEach(s => s.visible = true); met.scale.setScalar(1); rockMat.emissiveIntensity = 0.35; _draw(t); if (t >= T.G) shells.forEach(s => s.visible = false); }
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw: drawAll});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(5) - 0.05, ws(11) - 0.05, ws(13) - 0.05, ws(16) - 0.1, ws(23) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.5})),
+  {f: 'sfx/whoosh.mp3', t: T.D - 0.1, v: 0.6},
+  {f: 'sfx/meteor.mp3', t: T.D, v: 0.45, trim: T.E - T.D + 0.2, fadeOut: [T.E - T.D - 0.3, 0.5]},
+  {f: 'sfx/meteor.mp3', t: IMPACT - 3.0, v: 0.6, trim: 3.0},
+  {f: 'sfx/boom.mp3', t: IMPACT - 0.02, v: 1.0},
+];
+window.__ready = true;
+</script>
+</body></html>

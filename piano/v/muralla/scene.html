@@ -1,0 +1,127 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+scene.background = skyTexture([[0, '#5a90c8'], [.55, '#b8d0dc'], [1, '#e0e4dc']]); scene.fog = new THREE.Fog(0xd0dcdc, 70, 340);
+sun.intensity = 2.6; hemi.intensity = 0.75;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8) { sun.target.position.copy(p); sun.position.set(p.x + 12, p.y + 22, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 200}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+
+// ======================= HILLS =======================
+const hf = (x, z) => { const r = Math.hypot(x, z); return (7 * Math.sin(x * 0.035) * Math.sin(z * 0.04 + 1) + 3 * Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08) + 4) * smooth(10, 40, r); };
+{ const g = new THREE.PlaneGeometry(800, 800, 200, 200); g.rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, hf(p.getX(i), p.getZ(i)) - 0.05); g.computeVertexNormals();
+  const m = mesh(g, pbr('leafy_grass', [90, 90], {color: 0x8ab868}), 0, 0, -60, scene, false); m.receiveShadow = true; g.translate(0, 0, 0); m.position.z = 0; }
+for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, R = 230 + rnd(i) * 60; const h = 60 + rnd(i + 3) * 70; mesh(new THREE.ConeGeometry(40 + rnd(i + 1) * 30, h, 7), M(0x5a8a6a, {r: 1, f: true}), Math.cos(a) * R, h / 2 - 12, Math.sin(a) * R - 60, scene, false); }
+const bushes = []; for (let i = 0; i < 60; i++) { const a = rnd(i) * 6.28, r = 20 + rnd(i + 1) * 140; const x = Math.cos(a) * r, z = Math.sin(a) * r - 60; bushes.push(mesh(new THREE.SphereGeometry(1.2 + rnd(i + 2), 10, 8), M(0x3f7a3a, {r: 1}), x, hf(x, z) + 0.8, z, scene)); bushes[i].scale.y = 1.3; }
+const plaza = mesh(new THREE.PlaneGeometry(9, 6), pbr('cobblestone_floor_01', [3, 2], {color: 0xc8c0b0}), 0.2, 0.02, 0.9, scene, false); plaza.rotation.x = -Math.PI / 2; plaza.receiveShadow = true;
+const china = mesh(new THREE.PlaneGeometry(90, 45), new THREE.MeshBasicMaterial({map: canvasTex(1024, 512, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(222,41,16,0.85)'; g.font = 'bold 400px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('中国', w / 2, h / 2 + 20); }), transparent: true, depthWrite: false}), 0, 14, -62, scene, false); china.rotation.x = -Math.PI / 2;
+
+// ======================= THE WALL = A GIANT DOMINO ROW =======================
+const path = new THREE.CatmullRomCurve3([[3.3, 0.9], [12, 1.5], [30, -4], [55, -20], [72, -55], [62, -95], [30, -120], [-10, -125], [-50, -108], [-72, -70], [-65, -35], [-40, -8], [-20, 0.5], [-8, 0.9], [-2, 0.9]].map(([x, z]) => v3(x, 0, z)));
+const N = Math.floor(path.getLength() / 1.3);
+const PTS = [], YAW = []; for (let i = 0; i < N; i++) { const u = i / (N - 1); const p = path.getPointAt(u); p.y = hf(p.x, p.z); PTS.push(p); const tg = path.getTangentAt(u); YAW.push(Math.atan2(tg.x, tg.z)); }
+const brickTex = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#9a9080'; g.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let c = -1; c < 4; c++) { const x = c * 80 + (r % 2) * 40, y = r * 32; g.fillStyle = `hsl(35,${8 + (r * 7 + c * 3) % 9}%,${52 + ((r * 13 + c * 7) % 11)}%)`; g.fillRect(x + 3, y + 3, 74, 26); } });
+const slabGeo = (() => { const parts = []; const b = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g.toNonIndexed()); };
+  b(2.6, 5, 1.0, 0, 1.5, -0.5); [-1, 1].forEach(s => b(0.4, 0.6, 1.0, s * 1.1, 4.3, -0.5)); return mergeGeometries(parts); })();
+const stoneMat = new THREE.MeshStandardMaterial({map: brickTex, roughness: 1});
+const slabs = new THREE.InstancedMesh(slabGeo, stoneMat, N - 1); slabs.castShadow = true; slabs.receiveShadow = true; slabs.frustumCulled = false; scene.add(slabs);
+const last = new THREE.Mesh(slabGeo, stoneMat); last.castShadow = true; last.receiveShadow = true; scene.add(last); last.rotation.order = 'YXZ';
+const sO = new THREE.Object3D(); sO.rotation.order = 'YXZ';
+// mini domino bricks on the plaza
+const KP = v3(-0.6, 0, 0.9), MINI = 12;
+const minis = []; for (let j = 0; j < MINI; j++) { const g = new THREE.Group(); scene.add(g); g.position.set(0.15 + j * 0.19, 0, 0.9); mesh(new THREE.BoxGeometry(0.13, 0.42, 0.24), new THREE.MeshStandardMaterial({map: brickTex, color: 0xd8c8b0}), -0.065, 0.21, 0, g); minis.push(g); }
+const kid = makeCharacter2(scene, {hair: 0x1a1a1a, hairStyle: 'bun', shirt: 0xd8222a, pants: 0x2a3a6a, shoes: 0xf4f4f4, eyes: 0x3a2a1a});
+const death = makeDeath(scene, {fx, camera});
+const dust = makeDust(scene, 50, 0xd8c8a8), dust2 = makeDust(scene, 40, 0xd8c8a8);
+await texReady();
+
+// ======================= TIMING =======================
+const IMPACT = ws(45) + 0.05, FLICK = ws(22) - 0.15, W0 = ws(25) - 0.12, TURN = ws(42) - 0.2;
+const DTM = (W0 - FLICK) / MINI, FAST0 = W0 + 1.35, DT = (IMPACT - 0.55 - FAST0) / (N - 1 - 3);
+const tf = i => i < 3 ? W0 + i * 0.45 : FAST0 + (i - 3) * DT; const fd = i => i < 3 ? 0.55 : i === N - 1 ? 0.55 : 0.2;
+const T = {B: ws(14) - 0.08, C: ws(21) - 0.08, D: ws(27) - 0.08, E: ws(35) - 0.08, F: ws(40) - 0.08, END: we(54) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['la', 4], ['Gran', 5, 5, O], ['Muralla', 6, 6, O], ['China', 7, 7, O]],
+  [['juegas', 8], ['al', 9], ['dominó', 10, 10, C], ['con', 11], ['los', 12], ['ladrillos,', 13, 13, Y]],
+  [['lo', 14], ['más', 15], ['probable', 16, 16, P], ['es', 17], ['que', 18], ['te', 19], ['mueras,', 20, 20, P]],
+  [['porque', 21], ['cae', 22], ['el', 23], ['primero,', 24, 24, Y]],
+  [['luego', 25], ['otro,', 26, 26, Y]],
+  [['¡veinte', 27, 27, Y], ['mil', 28, 28, Y], ['kilómetros', 29, 29, O], ['de', 30], ['muralla', 31, 31, O]],
+  [['caen', 32, 32, P], ['en', 33], ['cadena,', 34, 34, C]],
+  [['dan', 35], ['la', 36], ['vuelta', 37, 37, G], ['a', 38], ['China,', 39, 39, O]],
+  [['y', 40], ['el', 41], ['último', 42, 42, P], ['ladrillo', 43, 43, Y]],
+  [['te', 44], ['aplasta', 45, 45, P], ['a', 46], ['ti!', 47, 47, P]],
+  [['¡Envíaselo', 48, 48, Y], ['a', 49], ['quien', 50], ['siempre', 51], ['juega', 52], ['al', 53], ['dominó!', 54, 54, C]],
+], ws);
+const L = makeLabeler(camera);
+const ang = (t, i) => { const q = clamp((t - tf(i)) / fd(i)); return q * q * (i === N - 1 ? 1.52 : 1.5); };
+function wall(t) { for (let i = 0; i < N - 1; i++) { sO.position.copy(PTS[i]); sO.rotation.set(ang(t, i), YAW[i], 0); sO.updateMatrix(); slabs.setMatrixAt(i, sO.matrix); } slabs.instanceMatrix.needsUpdate = true;
+  last.position.copy(PTS[N - 1]); last.rotation.set(ang(t, N - 1), YAW[N - 1], 0); }
+const front = t => clamp(t < FAST0 ? 2 : 3 + (t - FAST0) / DT, 0, N - 1);
+
+function draw(t) {
+  fov(46); scene.fog.far = 340; china.visible = false; bushes.forEach(b => b.visible = t < T.D || t >= T.E); wall(t); dust.hide(); dust2.hide(); kid.reset(t); kid.root.visible = true; kid.root.position.copy(KP); kid.root.scale.set(1, 1, 1); kid.root.rotation.set(0, Math.PI / 2, 0);
+  minis.forEach((m, j) => { m.visible = t > 0.9 + j * 0.22; const q = clamp((t - FLICK - j * DTM) / 0.22); m.rotation.z = -q * q * 1.35; });
+  sunAt(v3(0, 0, 0), 9);
+
+  if (t < T.B) { // ---- aerial swoop to the kid playing dominoes ----
+    kid.body.rotation.x = 0.4; kid.armR.rotation.set(-1.1 + Math.sin(t * 5) * 0.15, 0, 0.1); kid.head.rotation.x = 0.3;
+    const q = smooth(0, T.B - 0.6, t); fov(lerp(55, 44, q)); setCam(camera, [lerp(70, 3.4, q), lerp(60, 2.1, q), lerp(80, 5.0, q)], [lerp(10, 0.6, q), lerp(0, 0.7, q), lerp(-40, 0.9, q)]); camera.userData.focus = lerp(90, 5, q); sunAt(v3(0, 0, -30), lerp(80, 9, q));
+    L.label('GRAN MURALLA CHINA 🇨🇳', 540, 560, t, 0.4, T.B - 1.0, true); L.label('DOMINÓ 🁢', 540, 1450, t, ws(10) - 0.05, T.B, true);
+  } else if (t < T.C) { // ---- domino-eye view: the wall waits behind you ----
+    kid.smile.scale.set(1.5, 1.5, 1); kid.armL.rotation.set(0, 0, -0.5); kid.armR.rotation.set(-1.4, 0.3, 0.2); kid.head.rotation.y = Math.sin(t * 2) * 0.1;
+    const k = (t - T.B) / (T.C - T.B); fov(44); setCam(camera, [lerp(2.2, 1.9, k), 0.5, lerp(3.4, 3.2, k)], [-1.0, lerp(1.1, 1.4, k), 0.9]); camera.userData.focus = 4;
+  } else if (t < T.D) { // ---- the first one falls... then another ----
+    kid.body.rotation.x = t < FLICK + 0.2 ? 0.5 * smooth(T.C, FLICK - 0.1, t) : 0.5 * (1 - smooth(FLICK + 0.2, FLICK + 0.7, t)); kid.armR.rotation.set(-1.2, 0, 0); kid.smile.scale.set(1.4, 1.4, 1);
+    const k = smooth(T.C, T.D, t); fov(46); setCam(camera, [lerp(0.6, 9.5, k), lerp(1.5, 4.2, k), lerp(6.4, 12, k)], [lerp(0.6, 6.5, k), lerp(0.7, 2.2, k), 0.9]); camera.userData.focus = lerp(3, 11, k); sunAt(v3(4, 0, 0), 10);
+    shout(fx, t, FLICK + 0.1, W0, 760, 1050, 'clic', {size: 46}); shout(fx, t, W0 + 0.3, T.D, 280, 950, '¡TOC!', {size: 56}); shout(fx, t, W0 + 0.75, T.D, 760, 880, '¡TOC!', {size: 56});
+  } else if (t < T.E) { // ---- 20.000 km falling in chain ----
+    const fi = front(t), p = PTS[Math.floor(fi)]; const out = v3(p.x, 0, p.z + 62).normalize(); const tn = PTS[Math.min(N - 1, Math.floor(fi) + 1)].clone().sub(PTS[Math.max(0, Math.floor(fi) - 1)]).setY(0).normalize(); kid.root.visible = false;
+    dust.update(1, p.x, p.y + 1.2, p.z, {spread: 4, size: 1.6, rise: 3}); const pb = PTS[Math.max(0, Math.floor(fi) - 25)]; dust2.update(0.6, pb.x, pb.y + 0.8, pb.z, {spread: 4, size: 1.1, rise: 1.5});
+    fov(40); setCam(camera, [p.x + out.x * 42 - tn.x * 6, p.y + 9, p.z + out.z * 42 - tn.z * 6], [p.x - tn.x * 2, p.y + 2, p.z - tn.z * 2], 0.008, t); camera.userData.focus = 42; sunAt(p, 30);
+    bigCounter(fx, t, ws(27) - 0.05, T.E - 0.02, 20000, 'KM', {y: 1400, dur: 1.2, fmt: v => Math.round(v).toLocaleString('es-ES')});
+  } else if (t < T.F) { // ---- around all of China (top view) ----
+    china.visible = true; scene.fog.far = 1200; kid.root.visible = false; const fi = front(t), p = PTS[Math.floor(fi)]; dust.update(1, p.x, p.y + 1.2, p.z, {spread: 4, size: 2.2, rise: 3});
+    const k = (t - T.E) / (T.F - T.E); fov(46); setCam(camera, [0, lerp(300, 330, k), 30], [0, 0, -62]); camera.userData.focus = 300; sunAt(v3(0, 0, -62), 110);
+    L.label('LA VUELTA A CHINA 🔄', 540, 1450, t, ws(37) - 0.05, T.F, true);
+  } else if (t < IMPACT) { // ---- the last brick comes for you ----
+    const turn = smooth(TURN, TURN + 0.35, t); kid.root.rotation.y = lerp(Math.PI / 2, -Math.PI / 2 + 0.5, turn); if (t > TURN) { kid.scared(); kid.armL.rotation.set(0, 0, -2.5); kid.armR.rotation.set(0, 0, 2.5); } else kid.smile.scale.set(1.4, 1.4, 1);
+    const fi = front(t), p = PTS[Math.min(N - 1, Math.floor(fi))]; dust.update(1, p.x, p.y + 0.6, p.z, {spread: 2, size: 0.8, rise: 1.5});
+    const k = (t - T.F) / (IMPACT - T.F); fov(48); setCam(camera, [lerp(3.6, 2.8, k), lerp(1.4, 1.2, k), lerp(8.5, 7.4, k)], [-1.4, 1.9, 0.9]); camera.userData.focus = 7.5;
+    L.label('EL ÚLTIMO LADRILLO 🧱', 540, 560, t, ws(42) - 0.05, IMPACT, true);
+  } else { // ---- CLONK ----
+    const q = t - IMPACT; kid.root.position.set(KP.x - 0.1, 0.02, KP.z + 0.75); kid.root.scale.set(1.7, 0.07, 1.7); kid.root.rotation.set(0, -Math.PI / 2, 0);
+    dust.update(Math.max(0, 1 - q * 0.6), -0.4, 0.6, 0.9, {spread: 3, size: 0.9, rise: 1.6});
+    const k = clamp(q / (T.END - IMPACT)); fov(46); setCam(camera, [lerp(3.2, 4.4, k), lerp(3.2, 4.6, k), lerp(7.5, 9.5, k)], [-0.6, lerp(0.6, 1.2, k), 1.0], q < 0.5 ? 0.25 * (1 - q / 0.5) : 0, t); camera.userData.focus = 8;
+    death.update(t, IMPACT, v3(KP.x, 0.8, KP.z + 0.6), {word: '¡CLONK!', color: '#c8a070', soulStart: IMPACT + 0.8, soulPos: v3(KP.x, 1.4, KP.z + 1.4), ringSize: 0.01, punch: 0.14});
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(48), T.END, 'ENVÍASELO A QUIEN SIEMPRE JUEGA AL DOMINÓ'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/wind.mp3', t: 0, v: 0.3}, {f: 'sfx/domino.mp3', t: FLICK, v: 0.5}, {f: 'sfx/domino.mp3', t: W0 + 0.3, v: 0.55}, {f: 'sfx/domino.mp3', t: W0 + 0.75, v: 0.55},
+  {f: 'sfx/rumble.mp3', t: FAST0 - 0.1, v: 0.5}, {f: 'sfx/rumble.mp3', t: T.F, v: 0.4}, {f: 'sfx/thud.mp3', t: IMPACT - 0.05, v: 0.75}, {f: 'sfx/wind.mp3', t: IMPACT + 1.2, v: 0.2},
+];
+window.__ready = true;
+</script>
+</body></html>

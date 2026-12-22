@@ -1,0 +1,29 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "¿Sabías que si cumples años un viernes y te cae encima una tarta de cuatro toneladas, lo más probable es que te mueras?",
+  "t0": 0.05,
+  "t1": 6.398,
+  "w0": 0,
+  "w1": 22
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Eso sí... has apagado todas las velas.",
+  "t0": 6.848,
+  "t1": 9.251,
+  "w0": 23,
+  "w1": 29
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 9.451,
+  "t1": 11.253,
+  "w0": 30,
+  "w1": 34
+ }
+]

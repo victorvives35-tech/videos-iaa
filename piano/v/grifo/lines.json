@@ -1,0 +1,44 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si tu padre dice...",
+  "at": 0.12,
+  "tempo": 1.1
+ },
+ {
+  "v": "roger",
+  "text": "[confident] Esto lo arreglo yo en cinco minutos.",
+  "gap": 0.3,
+  "tempo": 1.05
+ },
+ {
+  "v": "marcos",
+  "text": "¡No le dejes! Un grifo que gotea pierde treinta litros al día.",
+  "gap": 0.08,
+  "tempo": 1.1
+ },
+ {
+  "v": "marcos",
+  "text": "Tu padre tarda tres horas, catorce tutoriales y dos viajes a la ferretería.",
+  "gap": 0.08,
+  "tempo": 1.1
+ },
+ {
+  "v": "marcos",
+  "text": "Aprieta una tuerca de más... y el agua sale a cuatro bares de presión.",
+  "gap": 0.08,
+  "tempo": 1.1
+ },
+ {
+  "v": "marcos",
+  "text": "Inunda la cocina, el salón y al vecino de abajo: tres mil litros.",
+  "gap": 0.08,
+  "tempo": 1.1
+ },
+ {
+  "v": "marcos",
+  "text": "Eso sí, el grifo ya no gotea... porque han cortado el agua de todo el edificio.",
+  "gap": 0.08,
+  "tempo": 1.1
+ }
+]

@@ -1,0 +1,74 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si tu madre tiene frío, la mayoría lo hace mal: creen que se va a abrigar ella. Error.",
+  "t0": 0,
+  "t1": 4.413,
+  "w0": 0,
+  "w1": 17
+ },
+ {
+  "i": 1,
+  "v": "alice",
+  "text": "[stern] Ponte una chaqueta, que tengo frío.",
+  "t0": 4.613,
+  "t1": 6.712,
+  "w0": 18,
+  "w1": 23
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Su termostato eres tú. Agosto. Treinta y siete grados a la sombra.",
+  "t0": 6.862,
+  "t1": 10.575,
+  "w0": 24,
+  "w1": 35
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Capa uno: chaqueta. Capa dos: bufanda. Capa tres: [shouting] ¡el anorak de la nieve!",
+  "t0": 10.639,
+  "t1": 15.691,
+  "w0": 36,
+  "w1": 48
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[whispers] Capa cuatro: una manta «por si refresca».",
+  "t0": 15.791,
+  "t1": 18.313,
+  "w0": 49,
+  "w1": 55
+ },
+ {
+  "i": 5,
+  "v": "alice",
+  "text": "[cheerful] ¿Ves? Ya no tengo frío.",
+  "t0": 18.396,
+  "t1": 19.999,
+  "w0": 56,
+  "w1": 60
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin aire y sin verano... [laughs] y ella, en tirantes.",
+  "t0": 20.099,
+  "t1": 24.77,
+  "w0": 61,
+  "w1": 78
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 24.85,
+  "t1": 26.237,
+  "w0": 79,
+  "w1": 83
+ }
+]

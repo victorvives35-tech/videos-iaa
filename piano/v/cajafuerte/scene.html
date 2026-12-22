@@ -1,0 +1,83 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {COL, wordTimes, clamp} from '/lib/lib.js';
+import {fallStory} from '/lib/fall.js';
+const {Y, C, P, O} = COL;
+const {ws} = wordTimes(WORDS);
+const DROP = ws(17), PY = 33.4; // safe slides off the window-cleaning platform on "desde"
+let safe = {}, platform, coins = [];
+await fallStory({
+  street: {sign: 'C/ DE SERRANO', signX: -6.5, tall: 12, colors: [0xe8dcc8, 0xd8cbb4, 0xf0e8da, 0xcfc2aa, 0xe2d4c0]},
+  char: {hair: 0x1a1a1a, brows: 0x1a1a1a, shirt: 0x222831, pants: 0x3b4a6b, eyes: 0x5a3a20, skin: 0xc98e64},
+  bgm: 'sfx/reggaeton.mp3', bgmVol: 0.2,
+  setupChar({ch, mesh, THREE, M, RB}) {
+    const cap = new THREE.Group(); ch.head.add(cap); cap.position.set(0, 0.68, 0); cap.rotation.y = Math.PI;
+    mesh(new THREE.SphereGeometry(0.36, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(0xd92b2b, {r: .6}), 0, -0.05, 0, cap);
+    mesh(RB(0.5, 0.05, 0.35, 0.02), M(0xd92b2b, {r: .6}), 0, -0.03, 0.4, cap);
+    const hp = M(0x111111, {r: .3});
+    [-0.37, 0.37].forEach(x => mesh(RB(0.1, 0.24, 0.24, 0.05), hp, x, 0.32, 0, ch.head));
+    const band = mesh(new THREE.TorusGeometry(0.38, 0.03, 6, 20, Math.PI), hp, 0, 0.36, 0, ch.head); band.rotation.y = Math.PI / 2;
+    const chain = mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 20), M(0xffcf3a, {m: .8, r: .25}), 0, 1.32, 0.18, ch.body, false); chain.rotation.x = 0.3;
+    return {pose(t, ph) {
+      if (ph === 'A' || ph === 'B' || ph === 'E') { const b = Math.sin(t * 9.4);
+        ch.body.rotation.y = Math.sin(t * 4.7) * 0.35; ch.body.position.y = Math.abs(b) * 0.06; ch.head.rotation.x = Math.max(0, b) * 0.2;
+        ch.armR.rotation.z = 2.2 + b * 0.4; ch.armL.rotation.z = -0.5 - Math.max(0, -b) * 0.6; ch.armL.rotation.x = -0.6;
+        ch.legL.rotation.x = Math.max(0, b) * 0.3; ch.legR.rotation.x = Math.max(0, -b) * 0.3; }
+    }};
+  },
+  extraScene({scene, mesh, THREE, M, RB}) {
+    platform = new THREE.Group(); scene.add(platform); platform.position.set(0, PY, 0.6);
+    mesh(RB(3.2, 0.16, 1.4, 0.04), M(0x9aa3ad, {m: .5, r: .4}), 0, -0.08, 0, platform);
+    mesh(RB(3.2, 0.06, 0.06, 0.02), M(0xf5b800), 0, 0.85, 0.68, platform); mesh(RB(3.2, 0.06, 0.06, 0.02), M(0xf5b800), 0, 0.85, -0.68, platform);
+    [-1.55, 1.55].forEach(x => { mesh(RB(0.06, 0.9, 1.4, 0.02), M(0xf5b800), x, 0.4, 0, platform);
+      const r = mesh(new THREE.CylinderGeometry(0.025, 0.025, 12, 5), M(0x333333), x, 6.4, 0, platform, false); });
+    const bucket = mesh(new THREE.CylinderGeometry(0.2, 0.16, 0.3, 12), M(0x2f6fe0), 1.1, 0.15, -0.3, platform);
+  },
+  R: 0.8, H: 1.5, footZ: 0.6,
+  buildObject({scene, mesh, THREE, M, RB}) {
+    const g = new THREE.Group(); scene.add(g);
+    const green = M(0x3a5a48, {m: .5, r: .35}), steel = M(0xc8ccd0, {m: .8, r: .25}), gold = M(0xffcf3a, {m: .8, r: .25});
+    mesh(RB(1.3, 1.45, 1.15, 0.08), green, 0, 0.8, 0, g);
+    const door = new THREE.Group(); g.add(door); door.position.set(-0.52, 0.8, 0.58);
+    mesh(RB(1.04, 1.18, 0.07, 0.03), M(0x456b56, {m: .5, r: .35}), 0.52, 0, 0.02, door);
+    const dial = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 24), steel, 0.68, 0.18, 0.08, door); dial.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mesh(RB(0.015, 0.05, 0.01, 0.004), M(0x222222), 0.68 + Math.sin(a) * 0.13, 0.18 + Math.cos(a) * 0.13, 0.115, door, false); }
+    mesh(RB(0.3, 0.06, 0.06, 0.02), steel, 0.68, -0.2, 0.09, door);
+    [0.35, -0.35].forEach(y => mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 8), steel, 0, y, 0.03, door));
+    [[-0.5, -0.45], [0.5, -0.45], [-0.5, 0.45], [0.5, 0.45]].forEach(([x, z]) => mesh(RB(0.16, 0.1, 0.16, 0.03), M(0x222222), x, 0.05, z, g));
+    for (let i = 0; i < 22; i++) { const c = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.025, 14), gold, 0, -50, 0, scene, false); coins.push(c); }
+    safe = {g, door};
+    return g;
+  },
+  posC: (t, k) => t < DROP ? PY + 0.01 : PY - 9 * (t - DROP) ** 2,
+  spin: t => t < DROP ? [0, 0.3, 0] : [(t - DROP) * 2.5, 0.3 + (t - DROP) * 1.2, (t - DROP) * 1.8],
+  animate(t, ph, obj) {
+    const tilt = clamp((t - DROP + 0.35) / 0.35); platform.rotation.z = -0.35 * tilt + (t > DROP ? Math.sin((t - DROP) * 12) * 0.05 * Math.exp(-(t - DROP) * 3) : 0);
+    safe.door.rotation.y = 0; coins.forEach(c => c.position.y = -50);
+  },
+  landed(t, q, obj) { obj.rotation.set(0.04, 0.3, 0.03); obj.position.y = Math.max(0, obj.position.y - 0.12);
+    const o = clamp((q - 0.15) / 0.25); safe.door.rotation.y = -1.9 * o;
+    coins.forEach((c, i) => { const a = -0.6 + (i / 22) * 2.4 + Math.sin(i * 7) * 0.2, r = (0.7 + (i % 5) * 0.28) * o;
+      c.position.set(Math.sin(a) * r + 0.2, 0.02 + Math.max(0, Math.sin(o * Math.PI) * 0.6 * ((i % 3) / 2)), 0.6 + 0.7 + Math.cos(a) * r * 0.8); c.rotation.set(i, i * 2, 0); });
+  },
+  yD: [30, 16], yE: [13, 7],
+  camC: [6.5, -1.2, 9.5], camD: [6, -1.2, 8], orbitA: [-0.1, 0.4],
+  cuts: {B: 4, C: 8, D: 19, E: 21, F: 26, G: 33, impact: 32, last: 36},
+  labels: {trait: ['REGUETÓN', 6], name: ['CAJA FUERTE', 12, 15], mass: ['1 t', 15, 19, true], place: ['CALLE DE SERRANO · MADRID', 23]},
+  counter: {idx: 19, to: 10, fmt: v => '10º PISO'},
+  segs: [
+    [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['te', 3], ['gusta', 4], ['el', 5, 5, O], ['reguetón', 6, 6, O]],
+    [['y', 7], ['te', 8], ['cae', 9, 9, P], ['encima', 10, 10, P], ['una', 11], ['caja', 12, 12, C], ['fuerte', 13, 13, C]],
+    [['de', 14], ['1', 15, 15, Y], ['tonelada', 16, 16, Y], ['desde', 17], ['un', 18]],
+    [['décimo', 19, 19, Y], ['piso', 20, 20, Y]],
+    [['en', 21], ['la', 22], ['calle', 23, 23, C], ['de', 24, 24, C], ['Serrano,', 25, 25, C]],
+    [['lo', 26], ['más', 27], ['probable', 28], ['es', 29], ['que', 30], ['te', 31], ['mueras?', 32, 32, P]],
+    [['Sígueme', 33, 33, Y], ['para', 34], ['más', 35], ['datos.', 36, 36, C]],
+  ],
+  audio: ({T, IMPACT}) => [{f: 'sfx/clang.mp3', t: IMPACT - 0.02, v: 0.8}],
+});
+</script>
+</body></html>

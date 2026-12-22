@@ -1,0 +1,20 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Si saludas a alguien que no te saludaba a ti y te da un manotazo el Cristo Redentor de seiscientas treinta y cinco toneladas, hay un noventa y siete por ciento de probabilidades de que te mueras.",
+  "t0": 0.0,
+  "t1": 10.345,
+  "w0": 0,
+  "w1": 36
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[deadpan] Y no... el Cristo tampoco te saludaba a ti.",
+  "t0": 10.645,
+  "t1": 13.561,
+  "w0": 37,
+  "w1": 45
+ }
+]

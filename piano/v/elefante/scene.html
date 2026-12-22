@@ -1,0 +1,87 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {COL, wordTimes} from '/lib/lib.js';
+import {fallStory} from '/lib/fall.js';
+const {Y, C, P, O} = COL;
+const {ws} = wordTimes(WORDS);
+let ele = {}, stars = [], plane;
+await fallStory({
+  street: {sign: 'PASEO DE LA CASTELLANA', signX: -6.5, colors: [0xc9d3dc, 0xdcd6cc, 0xb8c4cf, 0xe4ddd2, 0xcdd5dd]},
+  char: {hair: 0xe8c070, brows: 0xb8903a, shirt: 0xff7a59, pants: 0x2f6f8f, eyes: 0x3a8ee6, glasses: true},
+  setupChar({ch, mesh, THREE, M}) {
+    [-0.13, 0.13].forEach(x => { const l = mesh(new THREE.CircleGeometry(0.09, 20), M(0x101018, {r: .15, m: .4}), x, 0.33, 0.335, ch.head, false); });
+    // hawaiian flowers on the shirt
+    [[-0.18, 1.25], [0.12, 1.0], [0.2, 1.32], [-0.1, 0.95]].forEach(([x, y]) => mesh(new THREE.CircleGeometry(0.05, 6), M(0xffe14d), x, y, 0.205, ch.body, false));
+    return {pose(t, ph) {
+      if (ph === 'A' || ph === 'B' || ph === 'E') { ch.armL.rotation.z = 0.3; ch.armL.rotation.x = -1.3; ch.armR.rotation.z = -0.3; ch.armR.rotation.x = -1.3; // arms crossed, cool
+        ch.head.rotation.z = 0.08 + Math.sin(t * 2.5) * 0.04; ch.head.rotation.y = 0.15; }
+    }};
+  },
+  extraScene({scene, mesh, THREE, M, RB}) {
+    plane = new THREE.Group(); scene.add(plane);
+    const gr = M(0x7c8a6a, {r: .5});
+    const f = mesh(new THREE.CylinderGeometry(1.6, 1.3, 13, 20), gr, 0, 0, 0, plane); f.rotation.z = Math.PI / 2;
+    mesh(new THREE.SphereGeometry(1.6, 20, 14), gr, 6.5, 0, 0, plane).scale.x = 1.3;
+    mesh(RB(4, 0.25, 22, 0.1), gr, 0.8, 0.8, 0, plane);
+    mesh(RB(2.4, 2.6, 0.25, 0.1), gr, -6.0, 1.8, 0, plane); mesh(RB(2.2, 0.2, 6, 0.1), gr, -6.0, 0.6, 0, plane);
+    [-5, 5].forEach(z => { mesh(new THREE.CylinderGeometry(0.6, 0.6, 2.2, 16), M(0x55604a), 1.4, 0.5, z, plane).rotation.z = Math.PI / 2;
+      const p = mesh(RB(0.1, 3.0, 0.3, 0.05), M(0x222222), 2.6, 0.5, z, plane); p.name = 'prop'; });
+    mesh(RB(3, 0.2, 2.6, 0.05), M(0x1a1a1a), -5.2, -1.1, 0, plane).rotation.z = 0.5; // open ramp
+  },
+  R: 2.4, H: 3.3, footZ: 1.0,
+  buildObject({scene, mesh, THREE, M, RB}) {
+    const g = new THREE.Group(); scene.add(g);
+    const gray = M(0x8e96a3, {r: .8}), dark = M(0x1c1c22), pink = M(0xe8a0a8);
+    mesh(RB(2.8, 1.8, 1.9, 0.5), gray, 0, 2.1, 0, g);
+    const head = new THREE.Group(); g.add(head); head.position.set(1.75, 2.75, 0);
+    mesh(RB(1.3, 1.3, 1.25, 0.4), gray, 0, 0, 0, head);
+    const ears = [-1, 1].map(s => { const e = mesh(RB(0.14, 1.4, 1.2, 0.1), gray, -0.3, 0.05, s * 0.95, head); e.rotation.y = s * 0.5; mesh(RB(0.05, 1.0, 0.8, 0.05), pink, -0.24, 0.05, s * 0.93, head, false).rotation.y = s * 0.5; return e; });
+    const trunk = []; let parent = head;
+    for (let i = 0; i < 6; i++) { const seg = new THREE.Group(); parent.add(seg); seg.position.set(i ? 0 : 0.6, i ? -0.28 : -0.15, 0);
+      mesh(new THREE.CylinderGeometry(0.22 - i * 0.025, 0.24 - i * 0.025, 0.32, 12), gray, 0, -0.14, 0, seg); trunk.push(seg); parent = seg; }
+    [-1, 1].forEach(s => { const tk = mesh(new THREE.ConeGeometry(0.09, 0.7, 10), M(0xfaf6ea), 0.62, -0.45, s * 0.35, head); tk.rotation.z = -2.2; });
+    [-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.11, 12, 8), M(0xffffff, {r: .3}), 0.6, 0.25, s * 0.38, head, false); mesh(new THREE.SphereGeometry(0.06, 10, 8), dark, 0.68, 0.25, s * 0.4, head, false); });
+    const legs = [];
+    [[0.9, 0.6], [0.9, -0.6], [-0.9, 0.6], [-0.9, -0.6]].forEach(([x, z]) => { const l = new THREE.Group(); g.add(l); l.position.set(x, 1.3, z);
+      mesh(new THREE.CylinderGeometry(0.36, 0.38, 1.3, 14), gray, 0, -0.65, 0, l); mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 14), M(0xd8d2c4), 0, -1.27, 0, l); legs.push(l); });
+    const tail = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.8, 6), gray, -1.5, 2.3, 0, g); tail.rotation.z = -0.5;
+    for (let i = 0; i < 5; i++) { const s = mesh(new THREE.OctahedronGeometry(0.16), M(0xffd21a, {e: 0x664400}), 0, -50, 0, scene, false); stars.push(s); }
+    ele = {g, head, legs, trunk, ears, tail};
+    return g;
+  },
+  posC: (t, k) => 78 - 10 * k,
+  spin: t => [Math.sin(t * 1.6) * 0.5, -0.4, Math.sin(t * 1.1) * 0.6 + 0.4],
+  animate(t, ph, obj) {
+    ele.legs.forEach((l, i) => l.rotation.z = Math.sin(t * 18 + i * 1.7) * 0.5);
+    ele.trunk.forEach((s, i) => s.rotation.z = Math.sin(t * 6 + i * 0.6) * 0.35);
+    ele.ears.forEach((e, i) => e.rotation.x = (i ? 1 : -1) * (0.3 + Math.sin(t * 14) * 0.3));
+    stars.forEach(s => s.position.y = -50);
+    plane.position.set(-30 + (t - ws(8)) * 22, 85, -2); plane.children.filter(c => c.name === 'prop').forEach(p => p.rotation.x = t * 40);
+  },
+  landed(t, q, obj) { obj.rotation.set(0, -0.4, 0);
+    ele.legs.forEach((l, i) => l.rotation.z = [1.2, 1.2, -1.2, -1.2][i]); obj.position.y = Math.max(obj.position.y, 0.9);
+    ele.trunk.forEach((s, i) => s.rotation.z = Math.sin(t * 3 + i) * 0.25);
+    if (q > 0.35) { const hp = new obj.position.constructor(); ele.head.getWorldPosition(hp);
+      stars.forEach((s, i) => { const a = t * 4 + i / 5 * Math.PI * 2; s.position.set(hp.x + Math.cos(a) * 0.8, hp.y + 0.95, hp.z + Math.sin(a) * 0.8); s.rotation.y = t * 5; }); }
+  },
+  camC: [11, -2.5, 15], camD: [10, -1.5, 13], orbitA: [0.2, 0.65],
+  cuts: {B: 4, C: 8, D: 19, E: 23, F: 29, G: 36, impact: 35, last: 39},
+  labels: {trait: ['GAFAS DE SOL', 4], name: ['ELEFANTE', 12, 14], mass: ['6 t', 14, 18, true], place: ['PASEO DE LA CASTELLANA', 25]},
+  counter: {idx: 20, to: 3000, fmt: v => '3.000 m'},
+  post(t, ph, {L, T}) { if (ph === 'C') L.label('AVIÓN', 540, 560, t, ws(18) - 0.05, T.D - 0.02); },
+  segs: [
+    [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['llevas', 3], ['gafas', 4, 4, O], ['de', 5, 5, O], ['sol', 6, 6, O]],
+    [['y', 7], ['te', 8], ['cae', 9, 9, P], ['encima', 10, 10, P], ['un', 11], ['elefante', 12, 12, C]],
+    [['de', 13], ['6', 14, 14, Y], ['toneladas', 15, 15, Y], ['desde', 16], ['un', 17], ['avión', 18, 18, C]],
+    [['a', 19], ['3.000', 20, 21, Y], ['metros', 22, 22, Y]],
+    [['sobre', 23], ['el', 24], ['paseo', 25, 25, C], ['de', 26, 26, C], ['la', 27, 27, C], ['Castellana,', 28, 28, C]],
+    [['lo', 29], ['más', 30], ['probable', 31], ['es', 32], ['que', 33], ['te', 34], ['mueras?', 35, 35, P]],
+    [['Sígueme', 36, 36, Y], ['para', 37], ['más', 38], ['datos.', 39, 39, C]],
+  ],
+  audio: ({T, IMPACT, ws}) => [{f: 'sfx/plane.mp3', t: T.C, v: 0.4, trim: 4, fadeOut: [3.2, 0.8]}, {f: 'sfx/trumpet.mp3', t: ws(12), v: 0.55}, {f: 'sfx/trumpet.mp3', t: IMPACT + 1.4, v: 0.35}],
+});
+</script>
+</body></html>

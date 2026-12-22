@@ -1,0 +1,65 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] ¿A qué edad te diste cuenta de que la silla de tu cuarto no es una silla? Es un armario vertical.",
+  "t0": 0,
+  "t1": 3.789,
+  "w0": 0,
+  "w1": 20
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "Altura actual: tres metros veinte. Capa uno: ropa de ayer. Capa dos: ropa «todavía limpia».",
+  "t0": 3.869,
+  "t1": 9.551,
+  "w0": 21,
+  "w1": 35
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[whispers] En la capa siete, unos arqueólogos encuentran tu sudadera de dos mil diecinueve.",
+  "t0": 9.631,
+  "t1": 13.327,
+  "w0": 36,
+  "w1": 48
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[excited] Y justo el día que necesitas la camiseta de abajo del todo...",
+  "t0": 13.407,
+  "t1": 16.0,
+  "w0": 49,
+  "w1": 60
+ },
+ {
+  "i": 4,
+  "v": "alice",
+  "text": "[cheerful] ¡Lo he echado todo a lavar!",
+  "t0": 16.2,
+  "t1": 17.831,
+  "w0": 61,
+  "w1": 66
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin camiseta... [laughs] y con una silla. Por primera vez en cinco años.",
+  "t0": 17.911,
+  "t1": 23.859,
+  "w0": 67,
+  "w1": 87
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 23.939,
+  "t1": 25.506,
+  "w0": 88,
+  "w1": 92
+ }
+]

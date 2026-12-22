@@ -1,0 +1,156 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, W, H, VO} from '/lib/lib.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+const {Y, C, P, O} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer} = ctx;
+scene.background = skyTexture([[0, '#2b6fc9'], [.55, '#8ec2ee'], [1, '#f6e3c0']]);
+scene.fog = new THREE.Fog(0xf0e2c8, 80, 320); sun.intensity = 2.8; sun.position.set(-18, 26, 14);
+Object.assign(sun.shadow.camera, {left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90}); sun.target.position.set(0, 0, -6);
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 41.3 + 2.1) * 43758.5453; return x - Math.floor(x); };
+
+// ---------- island ----------
+mesh(new THREE.CylinderGeometry(70, 80, 4, 40), M(0x6f9a46, {r: 1}), 0, -2, -6);
+mesh(new THREE.BoxGeometry(900, 0.2, 900), new THREE.MeshStandardMaterial({color: 0x1d6fae, roughness: .2, metalness: .3}), 0, -3, -200, scene, false);
+for (let i = 0; i < 9; i++) { const h = mesh(new THREE.SphereGeometry(18 + rnd(i) * 20, 18, 10), M(0x5f8a3c, {r: 1, f: true}), -90 + i * 25, -6, -90 - rnd(i + 3) * 40, scene, false); h.scale.y = 0.55; }
+for (let i = 0; i < 40; i++) { const r = mesh(new THREE.IcosahedronGeometry(0.3 + rnd(i) * 0.5, 0), M(0x5a5048, {f: true}), -30 + rnd(i + 1) * 60, 0.1, -30 + rnd(i + 2) * 45, scene); r.scale.y = 0.5; }
+for (let i = 0; i < 90; i++) { const g = mesh(new THREE.ConeGeometry(0.08, 0.5, 4), M(0x7fb04e), -25 + rnd(i + 7) * 50, 0.2, -25 + rnd(i + 8) * 40, scene, false); }
+const C0 = new THREE.Vector3(0, 0, -6), R = 7.4, N = 16, DPHI = Math.PI * 2 / N, PHI0 = Math.PI * 0.5 + DPHI;   // slot 15 (the character) is at the front, facing camera
+mesh(new THREE.CylinderGeometry(R + 1.6, R + 1.8, 0.6, 48, 1, true), M(0x7a7268, {r: 1}), C0.x, 0.3, C0.z, scene).material.side = THREE.DoubleSide;
+mesh(new THREE.RingGeometry(R - 1.6, R + 1.6, 48), M(0x8a8278, {r: 1}), C0.x, 0.6, C0.z, scene).rotation.x = -Math.PI / 2;
+const slotPos = i => { const a = PHI0 + i * DPHI; return new THREE.Vector3(C0.x + R * Math.cos(a), 0.6, C0.z + R * Math.sin(a)); };
+const tang = i => { const a = PHI0 + i * DPHI; return new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)); };
+
+// ---------- moai ----------
+const stoneM = M(0x6e665c, {r: .95, f: true}), darkS = M(0x4e4740, {r: 1, f: true}), pukaoM = M(0xa0452e, {r: .9});
+const DEPTH = 1.3;
+function makeMoai(i) {
+  const piv = new THREE.Group(); scene.add(piv); const p = slotPos(i), d = tang(i);
+  piv.position.copy(p).addScaledVector(d, DEPTH / 2); piv.rotation.y = Math.atan2(d.x, d.z);
+  const m = new THREE.Group(); piv.add(m); m.position.z = -DEPTH / 2;
+  mesh(RB(1.5, 1.7, DEPTH, 0.2), stoneM, 0, 0.85, 0, m);                      // torso
+  mesh(RB(1.7, 2.6, DEPTH * 1.05, 0.25), stoneM, 0, 3.0, 0, m);               // head
+  const face = new THREE.Group(); m.add(face); face.position.set(0, 3.0, -DEPTH * 0.53); face.rotation.y = Math.PI;   // face on local -z (looks up after falling forward)
+  mesh(RB(1.75, 0.35, 0.35, 0.12), darkS, 0, 0.55, 0.05, face);            // brow
+  const nose = mesh(RB(0.38, 1.1, 0.45, 0.12), stoneM, 0, -0.1, 0.18, face);
+  mesh(RB(0.9, 0.2, 0.2, 0.08), darkS, 0, -0.85, 0.05, face);              // lips
+  mesh(RB(1.0, 0.25, 0.3, 0.1), stoneM, 0, -1.15, 0.05, face);             // chin
+  const eyes = [-0.45, 0.45].map(x => { const e = mesh(new THREE.SphereGeometry(0.17, 12, 8), M(0xf4f4f4), x, 0.25, 0.08, face, false); e.scale.z = 0.4;
+    mesh(new THREE.SphereGeometry(0.08, 10, 6), M(0x111111), 0, 0, 0.09, e, false); return e; });
+  [-0.95, 0.95].forEach(x => mesh(RB(0.22, 1.1, 0.5, 0.08), stoneM, x, 3.0, -0.1, m));
+  mesh(new THREE.CylinderGeometry(0.75, 0.8, 0.6, 18), pukaoM, 0, 4.6, 0.05, m);
+  [-0.45, 0.45].forEach(x => mesh(RB(0.28, 1.0, 0.25, 0.08), darkS, x, 1.0, -DEPTH * 0.52, m, false));   // arms carved
+  return {piv, m, eyes};
+}
+const moais = []; for (let i = 0; i < 15; i++) moais.push(makeMoai(i));
+
+// ---------- character (slot 15) ----------
+const CP = slotPos(15), CH = Math.atan2(slotPos(0).x - CP.x, slotPos(0).z - CP.z);   // faces moai 0
+const ch = makeCharacter(scene, {hair: 0x5a3a22, brows: 0x4a2a14, shirt: 0xf2c14e, pants: 0x3a5a3a, eyes: 0x3a8ee6});
+const hat = new THREE.Group(); ch.head.add(hat); hat.position.set(0, 0.62, 0);
+mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.04, 24), M(0xd9c08a), 0, 0, 0, hat); mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.22, 20), M(0xd9c08a), 0, 0.12, 0, hat); mesh(new THREE.CylinderGeometry(0.345, 0.345, 0.06, 20), M(0x8a3a28), 0, 0.05, 0, hat);
+const snot = []; for (let i = 0; i < 14; i++) snot.push(mesh(new THREE.SphereGeometry(0.05 + (i % 3) * 0.02, 8, 6), new THREE.MeshStandardMaterial({color: 0x9ce06a, roughness: .1, transparent: true, opacity: .8}), 0, -60, 0, scene, false));
+const dust = makeDust(scene, 34, 0xd8ccb4);
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x6e665c});
+
+const SNEEZE = ws(3) + 0.35;
+const RI = ws(29) + 0.25, WP = makeWarp(RI, {pre: 0.75, slow: 0.25, stop: 0.14, post: 0.45, postRate: 0.4}), SI = WP.SI;
+const FALL = 0.5, T0 = ws(10) - 0.1, DT = (SI - FALL - T0) / 14;
+const fallStart = i => T0 + i * DT;
+const LEAN = 1.2, LAST = Math.PI / 2 - 0.02;
+function moaiAngle(i, s) { if (i === 0 && s < T0) return 0.08 * smooth(SNEEZE, T0, s) * (1 + 0.5 * Math.sin(s * 14));
+  const u = clamp((s - fallStart(i)) / FALL); const target = i === 14 ? LAST : LEAN; let a = target * u * u;
+  if (u >= 1) { const b = s - fallStart(i) - FALL; a = target + 0.06 * Math.sin(b * 16) * Math.exp(-b * 6); } return a; }
+const T = {B: ws(3) - 0.1, C: ws(9) - 0.05, D: ws(13) - 0.05, E: ws(19) - 0.05, F: ws(23) - 0.1, G: RI + 0.8, END: we(33) + 0.7};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['estornudas', 3, 3, O], ['sin', 4, 4, O], ['taparte', 5, 5, O], ['la', 6, 6, O], ['boca', 7, 7, O]],
+  [['y', 8], ['te', 9], ['aplastan', 10, 10, P], ['15', 11, 11, Y], ['moáis', 12, 12, C]],
+  [['cayendo', 13], ['como', 14], ['fichas', 15, 15, O], ['de', 16, 16, O], ['dominó', 17, 17, O]],
+  [['en', 18], ['la', 19], ['Isla', 20, 20, C], ['de', 21, 21, C], ['Pascua,', 22, 22, C]],
+  [['lo', 23], ['más', 24], ['probable', 25], ['es', 26], ['que', 27], ['te', 28], ['mueras?', 29, 29, P]],
+  [['Sígueme', 30, 30, Y], ['para', 31], ['más', 32], ['datos.', 33, 33, C]],
+], ws);
+const L = makeLabeler(camera);
+const chainFront = s => { let k = 0; for (let i = 0; i < 15; i++) if (s >= fallStart(i)) k = i; return k; };
+
+function sneeze(t) { const pre = smooth(SNEEZE - 0.7, SNEEZE - 0.05, t), post = clamp((t - SNEEZE) / 0.25);
+  ch.head.rotation.x = t < SNEEZE ? -0.45 * pre : -0.45 + 0.85 * Math.min(1, post * 2) - 0.4 * clamp(post * 2 - 1);
+  ch.body.rotation.x = t < SNEEZE ? -0.15 * pre : 0.25 * (1 - post);
+  ch.eyes.forEach(e => e.scale.y = t > SNEEZE - 0.4 && t < SNEEZE + 0.3 ? 0.1 : 1); ch.smile.visible = false; ch.mouthO.visible = true; ch.mouthO.scale.set(0.8, t > SNEEZE - 0.7 && t < SNEEZE + 0.3 ? 1.6 : 0.5, 0.3);
+  ch.root.updateMatrixWorld(true); const m = new THREE.Vector3(0, 0.15, 0.32); ch.head.localToWorld(m);
+  snot.forEach((p, i) => { const q = t - SNEEZE - i * 0.015; if (q < 0 || q > 1.2) { p.position.y = -60; return; } const dir = new THREE.Vector3(Math.sin(CH), 0, Math.cos(CH));
+    p.position.copy(m).addScaledVector(dir, q * (5 + (i % 4))).add(new THREE.Vector3(Math.sin(i * 3) * q * 0.8, q * 1.2 - q * q * 3, Math.cos(i * 2) * q * 0.8)); }); }
+
+const HEADC = moais[14].piv.position.clone().addScaledVector(tang(14), 3.0), OUT = HEADC.clone().sub(C0).setY(0).normalize();
+function placePancake() { ch.pancake.position.copy(HEADC).addScaledVector(OUT, 1.08); ch.pancake.position.y = 0.64; ch.pancake.rotation.set(0, Math.atan2(OUT.x, OUT.z), 0); }
+function draw(t) {
+  const s = WP.tau(t);
+  ch.reset(s); ch.root.position.copy(CP); ch.root.rotation.set(0, CH, 0); ch.root.visible = true; ch.root.scale.set(1, 1, 1); dust.hide();
+  moais.forEach((mo, i) => { mo.piv.rotation.x = moaiAngle(i, s); mo.eyes.forEach(e => e.scale.y = 1); });
+  sneeze(s);
+  let impact = null;
+  if (t < T.B) { const k = t / T.B;
+    setCam(camera, [CP.x + lerp(4.6, 3.8, k), 1.9, CP.z + lerp(5.0, 4.4, k)], [CP.x, 1.6, CP.z - 0.5]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B);
+    setCam(camera, [CP.x + lerp(2.4, 2.0, k), 1.9, CP.z + lerp(1.6, 1.3, k)], [CP.x - 0.8, 1.9, CP.z - 1.2], t > SNEEZE && t < SNEEZE + 0.3 ? 0.06 : 0, t);
+    L.label('¡ACHÚS!', 540, 700, t, SNEEZE, SNEEZE + 0.6, true);
+    L.label('SIN TAPARSE LA BOCA', 540, 1400, t, ws(4) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C);   // aerial: the ring of moais
+    setCam(camera, [C0.x + Math.sin(k * 0.6) * 4, lerp(26, 24, k), C0.z + lerp(16, 14, k)], [C0.x, 0, C0.z]);
+    L.label('15 MOÁIS', 540, 560, t, ws(11) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D); const f = chainFront(s); const fp = slotPos(Math.min(14, f + 1));   // tracking the domino front
+    const out = fp.clone().sub(C0).setY(0).normalize();
+    setCam(camera, [fp.x + out.x * 15, 7.5, fp.z + out.z * 15], [fp.x - out.x * 2, 1.8, fp.z - out.z * 2]);
+    L.label('EFECTO DOMINÓ', 540, 560, t, ws(15) - 0.05, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E);
+    setCam(camera, [lerp(14, 12, k), 7, C0.z + lerp(24, 22, k)], [C0.x - 2, 2, C0.z]);
+    L.label('ISLA DE PASCUA · CHILE', 540, 1520, t, ws(20) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { // slow-mo: the last moai falls on you (POV from low angle)
+    if (s < SI) { const look = smooth(SI - FALL, SI - FALL + 0.3, s); if (look > 0.3) { ch.scared(); ch.root.rotation.y = CH + Math.PI * 0.85 * look; ch.head.rotation.x = -0.6 * look; ch.armL.rotation.z = -2.5; ch.armR.rotation.z = 2.5; } }
+    else { ch.root.visible = false; ch.pancake.visible = true; placePancake(); dust.update(s - SI, CP.x, 0.6, CP.z, {spread: 1.4, size: 1.3, rise: 1.4}); }
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.5) / 0.2));
+    const back = tang(15).multiplyScalar(-1);
+    setCam(camera, [CP.x + lerp(3.5, 2.0, slowk) + 1.5, lerp(1.6, 0.7, slowk), CP.z + lerp(6, 3.2, slowk)], [CP.x - 0.8, lerp(2.5, 3.6, slowk), CP.z - 1.2], t > RI ? Math.max(0, 0.35 * (1 - (t - RI) / 0.6)) : 0, t);
+    slowmoOverlay(fx, W, H, slowk); impact = true;
+    death.update(t, RI, new THREE.Vector3(CP.x, 0.6, CP.z), {word: '¡CATAPLÁN!', soulStart: 1e9, ringSize: 4});
+  } else { // aftermath: lying moai winks, tombstone, soul
+    const q = s - SI; const k = clamp((t - T.G) / (T.END - T.G));
+    ch.root.visible = false; ch.pancake.visible = true; placePancake();
+    dust.update(q, CP.x, 0.6, CP.z, {spread: 1.4, size: 1.3, rise: 1.4});
+    const wink = t > T.G + 1.0 && t < T.G + 1.5; moais[14].eyes[0].scale.y = wink ? 0.1 : 1;
+    const top = moais[14].piv.position;
+    setCam(camera, [HEADC.x + OUT.x * 7 + 2, lerp(6.5, 7.5, k), HEADC.z + OUT.z * 7 + 3], [HEADC.x + OUT.x * 1.2, lerp(1.0, 2.0, k), HEADC.z + OUT.z * 1.2]);
+    death.update(t, RI, new THREE.Vector3(CP.x, 0.6, CP.z), {word: '¡CATAPLÁN!', soulStart: T.G + 0.3, soulPos: HEADC.clone().addScaledVector(OUT, 1.6).add(new THREE.Vector3(0, 1.2, 0))});
+  }
+  d2.pre(t, RI, new THREE.Vector3(CP.x, 0.6, CP.z), {debrisScale: 1.3, tombAt: T.G + 0.15, tombPos: HEADC.clone().addScaledVector(OUT, 3.4).setY(0.6), tombRotY: Math.atan2(OUT.x, OUT.z)});
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => d2.post(t, RI)});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const realOf = sc => { for (let t = 0; t < T.END + 2; t += 0.005) if (WP.tau(t) >= sc) return t; return T.END; };
+const pops = [ws(4) - 0.05, ws(11) - 0.05, ws(15) - 0.05, ws(20) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.13, fadeOut: [WP.slowFrom - 0.2, 0.4]},
+  {f: 'sfx/bgm.mp3', t: RI + 1.2, v: 0.11, trim: 4, fadeOut: [2.0, 1.4]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.4})),
+  {f: 'sfx/sneeze.mp3', t: SNEEZE - 1.19, v: 0.9},
+  {f: 'sfx/creak.wav', t: SNEEZE + 0.3, v: 0.6},
+  ...Array.from({length: 14}, (_, i) => ({f: 'sfx/thud.wav', t: realOf(fallStart(i) + FALL), v: 0.45 + i * 0.03})),
+  ...Array.from({length: 14}, (_, i) => ({f: 'sfx/clack.wav', t: realOf(fallStart(i) + FALL), v: 0.35})),
+  {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9}, {f: 'sfx/creak.wav', t: WP.slowFrom, v: 0.7},
+  {f: 'sfx/crash.mp3', t: RI - 0.02, v: 1.0}, {f: 'sfx/boom.mp3', t: RI, v: 0.8}, {f: 'sfx/thud.wav', t: RI, v: 1.0},
+  {f: 'sfx/ding.wav', t: T.G + 1.0, v: 0.4}, {f: 'sfx/boing.wav', t: T.G + 0.15, v: 0.5}, {f: 'sfx/tweet.wav', t: T.G + 0.5, v: 0.35},
+];
+window.__ready = true;
+</script>
+</body></html>

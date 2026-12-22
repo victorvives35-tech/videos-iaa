@@ -1,0 +1,176 @@
+{
+ "TOTAL": 25.23,
+ "audio": [
+  {
+   "f": "voice.mp3",
+   "t": 0.15,
+   "v": 1
+  },
+  {
+   "f": "sfx/bgm.mp3",
+   "t": 0.0,
+   "v": 0.09
+  },
+  {
+   "f": "sfx/bgm.mp3",
+   "t": 15.5,
+   "v": 0.09,
+   "fadeOut": [
+    8.030000000000001,
+    1.4
+   ]
+  },
+  {
+   "f": "sfx/crowd.mp3",
+   "t": 0.2,
+   "v": 0.35
+  },
+  {
+   "f": "sfx/trumpet.mp3",
+   "t": 1.39,
+   "v": 0.3
+  },
+  {
+   "f": "sfx/pop.mp3",
+   "t": 3.95,
+   "v": 0.35
+  },
+  {
+   "f": "sfx/ding.wav",
+   "t": 3.243,
+   "v": 0.3
+  },
+  {
+   "f": "sfx/plane.mp3",
+   "t": 4.57,
+   "v": 0.5,
+   "trim": 5.792000000000001
+  },
+  {
+   "f": "sfx/rumble.wav",
+   "t": 6.79,
+   "v": 0.6
+  },
+  {
+   "f": "sfx/thud.wav",
+   "t": 6.79,
+   "v": 0.7
+  },
+  {
+   "f": "sfx/clang.mp3",
+   "t": 9.323,
+   "v": 0.35
+  },
+  {
+   "f": "sfx/pop.mp3",
+   "t": 11.218,
+   "v": 0.5
+  },
+  {
+   "f": "sfx/bubble.wav",
+   "t": 11.418,
+   "v": 0.35
+  },
+  {
+   "f": "sfx/crowd.mp3",
+   "t": 11.814,
+   "v": 0.3
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 13.168,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 13.468,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 13.768,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 14.068,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 14.368,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 14.668,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 14.968,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/balloonpop.wav",
+   "t": 15.268,
+   "v": 0.12
+  },
+  {
+   "f": "sfx/inflate.wav",
+   "t": 12.968,
+   "v": 0.4
+  },
+  {
+   "f": "sfx/plane.mp3",
+   "t": 15.403,
+   "v": 0.55,
+   "trim": 2.116999999999999
+  },
+  {
+   "f": "sfx/whoomp.wav",
+   "t": 16.62,
+   "v": 0.9
+  },
+  {
+   "f": "sfx/splash.mp3",
+   "t": 17.5,
+   "v": 1
+  },
+  {
+   "f": "sfx/splat.mp3",
+   "t": 17.57,
+   "v": 0.8
+  },
+  {
+   "f": "sfx/geyser.wav",
+   "t": 17.62,
+   "v": 0.6
+  },
+  {
+   "f": "sfx/rumble.wav",
+   "t": 17.72,
+   "v": 0.6
+  },
+  {
+   "f": "sfx/rip.wav",
+   "t": 18.95,
+   "v": 0.5
+  },
+  {
+   "f": "sfx/pop.mp3",
+   "t": 18.9,
+   "v": 0.4
+  },
+  {
+   "f": "sfx/pop.mp3",
+   "t": 19.767,
+   "v": 0.45
+  },
+  {
+   "f": "sfx/ding.wav",
+   "t": 20.75,
+   "v": 0.4
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "¿Sabías que si se te cae la tostada al suelo, la mayoría de la gente aplica la regla de los cinco segundos?",
+  "t0": 0.05,
+  "t1": 5.379,
+  "w0": 0,
+  "w1": 21
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Esto es un error.",
+  "t0": 5.479,
+  "t1": 6.759,
+  "w0": 22,
+  "w1": 25
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Primero, llama a los bomberos para acordonar la cocina.",
+  "t0": 6.859,
+  "t1": 10.02,
+  "w0": 26,
+  "w1": 34
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Después, analiza la tostada con un microscopio de tres millones de aumentos.",
+  "t0": 10.12,
+  "t1": 14.482,
+  "w0": 35,
+  "w1": 46
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "Luego, pásala por el túnel de lavado.",
+  "t0": 14.582,
+  "t1": 16.515,
+  "w0": 47,
+  "w1": 53
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Y por último, seca la tostada con el reactor de un avión.",
+  "t0": 16.615,
+  "t1": 19.672,
+  "w0": 54,
+  "w1": 65
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Y así, finalmente, ya te la puedes comer...",
+  "t0": 19.792,
+  "t1": 22.247,
+  "w0": 66,
+  "w1": 73
+ },
+ {
+  "i": 7,
+  "v": "marcos",
+  "text": "pero el perro se la comió en el segundo dos.",
+  "t0": 22.397,
+  "t1": 24.67,
+  "w0": 74,
+  "w1": 83
+ }
+]

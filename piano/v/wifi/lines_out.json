@@ -1,0 +1,74 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] ¿Sabías que si el wifi va lento, la mayoría de la gente reinicia el router?",
+  "t0": 0.05,
+  "t1": 3.631,
+  "w0": 0,
+  "w1": 14
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[deadpan] Esto es un error.",
+  "t0": 3.711,
+  "t1": 4.786,
+  "w0": 15,
+  "w1": 18
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[excited] Primero, sube al tejado con el portátil en alto.",
+  "t0": 4.886,
+  "t1": 7.47,
+  "w0": 19,
+  "w1": 27
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Después, fabrica una antena con cuatrocientas perchas.",
+  "t0": 7.57,
+  "t1": 10.871,
+  "w0": 28,
+  "w1": 34
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Luego, convence a los cuarenta y dos vecinos de que apaguen Netflix.",
+  "t0": 10.971,
+  "t1": 14.865,
+  "w0": 35,
+  "w1": 46
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[excited] Y por último, muda tu casa entera a tres metros de la antena de telefonía.",
+  "t0": 14.965,
+  "t1": 19.33,
+  "w0": 47,
+  "w1": 61
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[excited] Y así, finalmente, el vídeo carga...",
+  "t0": 19.43,
+  "t1": 22.714,
+  "w0": 62,
+  "w1": 67
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "[deadpan] y es un anuncio de treinta segundos.",
+  "t0": 22.834,
+  "t1": 24.918,
+  "w0": 68,
+  "w1": 74
+ }
+]

@@ -1,0 +1,83 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] Acabas de comerte el bocadillo en la piscina y tu madre activa el protocolo:",
+  "t0": 0,
+  "t1": 3.749,
+  "w0": 0,
+  "w1": 13
+ },
+ {
+  "i": 1,
+  "v": "alice",
+  "text": "[stern] Dos horas de digestión.",
+  "t0": 3.949,
+  "t1": 5.533,
+  "w0": 14,
+  "w1": 17
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Ciento veinte minutos mirando el agua a treinta y ocho grados.",
+  "t0": 5.633,
+  "t1": 8.528,
+  "w0": 18,
+  "w1": 28
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "[whispers] En el minuto ciento dieciocho metes un dedo del pie...",
+  "t0": 8.648,
+  "t1": 12.065,
+  "w0": 29,
+  "w1": 38
+ },
+ {
+  "i": 4,
+  "v": "alice",
+  "text": "[shouting] ¡Que te da un corte de digestión!",
+  "t0": 12.215,
+  "t1": 14.051,
+  "w0": 39,
+  "w1": 45
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "[laughs] Contador a cero. Por fin: dos horas exactas. Corres hacia el agua y...",
+  "t0": 14.171,
+  "t1": 20.243,
+  "w0": 46,
+  "w1": 58
+ },
+ {
+  "i": 6,
+  "v": "alice",
+  "text": "[cheerful] ¡Recoge, que nos vamos!",
+  "t0": 20.393,
+  "t1": 21.854,
+  "w0": 59,
+  "w1": 62
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "Así que lo más probable es que te quedes sin baño... [whispers] y con el bocadillo muy bien digerido.",
+  "t0": 21.974,
+  "t1": 26.937,
+  "w0": 63,
+  "w1": 80
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 27.037,
+  "t1": 28.604,
+  "w0": 81,
+  "w1": 85
+ }
+]

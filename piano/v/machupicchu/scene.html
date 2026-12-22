@@ -1,0 +1,188 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+import {stamp, shout} from '/lib/steps.js';
+import {hdri, pbr, texReady} from '/lib/assets.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+await hdri(ctx, 'kloofendal_48d_partly_cloudy_puresky', {env: 0.8, bg: false});
+const skyDay = skyTexture([[0, '#4a8ad0'], [.6, '#b8d8ec'], [1, '#e8f0e8']]), skyNight = skyTexture([[0, '#0a1430'], [.6, '#2a3a60'], [1, '#4a5070']]);
+scene.background = skyDay; scene.fog = new THREE.Fog(0xc8dce8, 60, 260);
+sun.intensity = 2.6; hemi.intensity = 0.7;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 8) { sun.target.position.copy(p); sun.position.set(p.x + 12, p.y + 22, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 150}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+
+// ======================= MACHU PICCHU =======================
+const grass = M(0x6aa040, {r: 1}), stone = pbr('rock_face_03', [1.5, 1], {color: 0xd8d0c0}), stoneM = M(0x9a9282, {r: 1, f: true});
+const ground = mesh(new THREE.PlaneGeometry(90, 40), grass, 0, 0, -2, scene, false); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+// terraces descending in front (toward +z)
+for (let k = 1; k < 7; k++) { const y = -k * 2.2, z = 18 + k * 3.6; mesh(new THREE.BoxGeometry(90, 0.3, 3.6), grass, 0, y, z - 1.8, scene, false).receiveShadow = true; mesh(new THREE.BoxGeometry(90, 2.2, 0.5), stoneM, 0, y + 1.1, z - 3.6, scene, false); }
+// amphitheater terraces rising behind (toward -z) — where the llama army stands
+const TER = []; for (let k = 0; k < 8; k++) { const y = 1.6 + k * 2.2, z = -16 - k * 3.6; TER.push([y, z]); const top = mesh(new THREE.BoxGeometry(110, 0.3, 3.6), grass, 0, y, z - 1.8, scene, false); top.receiveShadow = true; mesh(new THREE.BoxGeometry(110, 2.2, 0.5), stoneM, 0, y - 1.1, z, scene); mesh(new THREE.BoxGeometry(110, y, 3.6), M(0x5a8a3a), 0, y / 2 - 0.15, z - 1.8, scene, false); }
+// ruins: roofless stone houses with trapezoid windows
+function house(x, z, w, d, h, ry = 0) { const g = new THREE.Group(); scene.add(g); g.position.set(x, 0, z); g.rotation.y = ry;
+  const wall = (W2, px, pz, rot) => { const m = mesh(new THREE.BoxGeometry(W2, h, 0.6), stone, px, h / 2, pz, g); m.rotation.y = rot; };
+  wall(w, 0, -d / 2, 0); wall(w, 0, d / 2, 0); wall(d, -w / 2, 0, Math.PI / 2); wall(d, w / 2, 0, Math.PI / 2);
+  const gab = new THREE.Shape(); gab.moveTo(-d / 2, 0); gab.lineTo(d / 2, 0); gab.lineTo(0, h * 0.7); [-1, 1].forEach(s => { const m = mesh(new THREE.ExtrudeGeometry(gab, {depth: 0.6, bevelEnabled: false}), stone, s * w / 2 - 0.3, h, 0, g); m.rotation.y = Math.PI / 2; });
+  const tr = new THREE.Shape(); tr.moveTo(-0.35, 0); tr.lineTo(0.35, 0); tr.lineTo(0.25, 0.9); tr.lineTo(-0.25, 0.9);
+  for (let i = -1; i <= 1; i += 2) mesh(new THREE.ExtrudeGeometry(tr, {depth: 0.05, bevelEnabled: false}), M(0x2a2520), i * w / 4, h * 0.35, d / 2 + 0.31, g, false); return g; }
+house(-11, -6, 6, 4, 2.8, 0.1); house(-3, -10, 7, 4.5, 3.2); house(7, -7, 5, 4, 2.6, -0.15); house(14, -11, 6, 4, 3, -0.3); house(-17, -12, 5, 4, 2.6, 0.3); house(2, -16, 5, 3.6, 2.4);
+// temple of the sun (round tower)
+mesh(new THREE.CylinderGeometry(2.4, 2.6, 3.6, 24, 1, true), new THREE.MeshStandardMaterial({color: 0xb8b0a0, roughness: 1, side: THREE.DoubleSide}), -6, 1.8, 1, scene);
+// stone steps + low walls around the plaza
+for (let i = 0; i < 10; i++) mesh(new THREE.BoxGeometry(1.4, 0.5, 0.6), stoneM, 9 + i * 0.1, 0.25 + i * 0.0, 0.5 + i * 0.6, scene);
+mesh(new THREE.BoxGeometry(30, 0.8, 0.6), stoneM, 0, 0.4, 13, scene);
+// Huayna Picchu sugarloaf + mountains
+const hp = mesh(new THREE.LatheGeometry([0, .2, .45, .62, .78, .9, .97, 1].map((y, i) => new THREE.Vector2([28, 24, 18, 13, 9, 6, 3.5, 0.1][i], y * 100)), 18), M(0x3f7a3a, {r: 1, f: true}), 6, -30, -95, scene, false);
+const peak = (x, z, r, h, c) => mesh(new THREE.ConeGeometry(r, h, 7), M(c, {r: 1, f: true}), x, h / 2 - 30, z, scene, false);
+peak(-50, -110, 34, 95, 0x4a7a44); peak(60, -120, 40, 100, 0x456f3f); peak(-110, -170, 50, 120, 0x5a7a5a); peak(120, -180, 55, 130, 0x5f7f5f); peak(-30, 60, 40, 30, 0x4a7a44);
+for (let i = 0; i < 12; i++) { const cl = mesh(new THREE.SphereGeometry(10 + rnd(i) * 8, 14, 8), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: .7, depthWrite: false}), -120 + i * 22, 18 + rnd(i + 1) * 14, -80 - rnd(i + 2) * 50, scene, false); cl.scale.set(2, 0.35, 1); }
+
+// ======================= LLAMA (faces +z) =======================
+function makeLlama() { const g = new THREE.Group(); const wool = M(0xf4eee2, {r: 1}), dk = M(0x1a1a1a), red = M(0xd61f1f);
+  const b = mesh(new THREE.SphereGeometry(0.9, 18, 14), wool, 0, 1.55, 0, g); b.scale.set(0.75, 0.8, 1.35);
+  for (let i = 0; i < 12; i++) mesh(new THREE.SphereGeometry(0.3, 10, 8), wool, (i % 2 ? 0.28 : -0.28), 1.95, -0.85 + (i >> 1) * 0.32, g);
+  mesh(RB(1.3, 0.08, 1.1, 0.04), red, 0, 2.18, -0.1, g); for (let k = 0; k < 4; k++) mesh(RB(0.12, 0.085, 1.12, 0.02), M([0xffc928, 0x2f8f4a, 0x2f5fbf, 0xffffff][k]), -0.5 + k * 0.33, 2.19, -0.1, g, false);
+  const neck = new THREE.Group(); g.add(neck); neck.position.set(0, 1.8, 0.9); mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.5, 12), wool, 0, 0.7, 0.1, neck).rotation.x = 0.15;
+  const head = new THREE.Group(); neck.add(head); head.position.set(0, 1.5, 0.25); mesh(RB(0.42, 0.42, 0.55, 0.18), wool, 0, 0, 0.1, head);
+  const snout = new THREE.Group(); head.add(snout); snout.position.set(0, -0.08, 0.45); const cheeks = [-1, 1].map(s => mesh(new THREE.SphereGeometry(0.14, 12, 10), M(0xe8dcc8), s * 0.15, -0.02, 0.05, snout)); mesh(RB(0.3, 0.26, 0.3, 0.1), M(0xe8dcc8), 0, 0, 0.05, snout);
+  const lip = mesh(RB(0.2, 0.06, 0.08, 0.03), M(0x6a4a3a), 0, -0.1, 0.2, snout, false);
+  const eyes = [-1, 1].map(s => { mesh(new THREE.ConeGeometry(0.07, 0.35, 8), M(0xb88a5a), s * 0.15, 0.35, -0.05, head).rotation.z = -s * 0.25; mesh(new THREE.SphereGeometry(0.075, 10, 8), M(0xffffff), s * 0.15, 0.1, 0.32, head, false); return mesh(new THREE.SphereGeometry(0.045, 8, 6), dk, s * 0.16, 0.1, 0.38, head, false); });
+  const lids = [-1, 1].map(s => { const l = mesh(new THREE.SphereGeometry(0.08, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), wool, s * 0.15, 0.1, 0.32, head, false); l.rotation.x = 0.3; return l; });
+  mesh(new THREE.SphereGeometry(0.15, 10, 8), wool, 0, 0.3, 0.05, head);
+  const legs = [[0.3, 0.75], [-0.3, 0.75], [0.3, -0.75], [-0.3, -0.75]].map(([x, z]) => { const l = new THREE.Group(); g.add(l); l.position.set(x, 1.15, z); mesh(new THREE.CylinderGeometry(0.1, 0.09, 1.15, 8), wool, 0, -0.57, 0, l); mesh(RB(0.18, 0.08, 0.16, 0.03), dk, 0, -1.15, 0.03, l); return l; });
+  mesh(new THREE.SphereGeometry(0.18, 10, 8), wool, 0, 1.7, -1.3, g);
+  return {g, neck, head, snout, cheeks, lip, lids, eyes, legs}; }
+const lla = makeLlama(); scene.add(lla.g);
+const LP = v3(0, 0, 2.0), KP = v3(0, 0, 6.2);
+// instanced llama army (simplified merged mesh)
+const armyGeo = (() => { const parts = []; const add = (g, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0) => { g.scale(sx, sy, sz); if (rx) g.rotateX(rx); g.translate(x, y, z); parts.push(g); };
+  add(new THREE.SphereGeometry(0.9, 10, 8), 0, 1.55, 0, 0.75, 0.8, 1.35); add(new THREE.CylinderGeometry(0.22, 0.28, 1.5, 8), 0, 2.5, 1.0, 1, 1, 1, 0.15); add(new THREE.BoxGeometry(0.42, 0.42, 0.7), 0, 3.3, 1.35);
+  add(new THREE.ConeGeometry(0.07, 0.35, 6), -0.15, 3.65, 1.2); add(new THREE.ConeGeometry(0.07, 0.35, 6), 0.15, 3.65, 1.2);
+  [[0.3, 0.75], [-0.3, 0.75], [0.3, -0.75], [-0.3, -0.75]].forEach(([x, z]) => add(new THREE.CylinderGeometry(0.1, 0.09, 1.15, 6), x, 0.58, z));
+  return mergeGeometries(parts.map(p => p.toNonIndexed())); })();
+const NA = 1000, army = new THREE.InstancedMesh(armyGeo, new THREE.MeshStandardMaterial({roughness: 1}), NA); army.castShadow = true; army.frustumCulled = false; scene.add(army);
+const AP = []; { const cs = [0xf4eee2, 0xb88a5a, 0x6a4a3a, 0xe8d8b8, 0x2a2420].map(c => new THREE.Color(c)); for (let i = 0; i < NA; i++) { const k = i % 8, j = Math.floor(i / 8); const x = -55 + j * 0.88 + rnd(i) * 0.4; const [y, z] = TER[k]; AP.push([x, y + 0.15, z - 1.0 - rnd(i + 2) * 1.6, rnd(i + 7)]); army.setColorAt(i, cs[Math.floor(rnd(i + 9) * 5)]); } }
+const aO = new THREE.Object3D();
+function armyAt(t, t0) { for (let i = 0; i < NA; i++) { const [x, y, z, r] = AP[i]; const s = easeOutBack(clamp((t - t0 - r * 0.9 - Math.abs(x) * 0.01) / 0.3)); aO.position.set(x, y, z); aO.rotation.set(0, Math.atan2(-x, KP.z - z) * 0.6, 0); aO.scale.setScalar(Math.max(0.001, s * 1.3)); aO.updateMatrix(); army.setMatrixAt(i, aO.matrix); } army.instanceMatrix.needsUpdate = true; }
+
+// ======================= KID, SPIT, RAIN, POOL =======================
+const kid = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'short', shirt: 0x2f8fd8, pants: 0x3a3a3a, shoes: 0xd8222a, eyes: 0x5a3a20});
+const chullo = new THREE.Group(); kid.head.add(chullo); chullo.position.set(0, 0.62, -0.02); { const cm = mesh(new THREE.SphereGeometry(0.43, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), M(0xd61f1f), 0, -0.1, 0, chullo); cm.scale.set(1, 0.9, 1); mesh(new THREE.TorusGeometry(0.42, 0.04, 8, 30), M(0xffc928), 0, -0.08, 0, chullo).rotation.x = Math.PI / 2; mesh(new THREE.SphereGeometry(0.09, 10, 8), M(0xffc928), 0, 0.33, 0, chullo); [-1, 1].forEach(s => mesh(new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), M(0xd61f1f), s * 0.38, -0.3, 0, chullo)); }
+const goo = new THREE.MeshStandardMaterial({color: 0xd8f0b8, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.85});
+const faceGoo = mesh(new THREE.SphereGeometry(0.3, 18, 12), goo, 0, 0.36, 0.33, kid.head, false); faceGoo.scale.set(1, 0.9, 0.35);
+const llGoo = mesh(new THREE.SphereGeometry(0.3, 18, 12), goo, 0, 0.05, 0.4, lla.head, false); llGoo.scale.set(1, 0.9, 0.4);
+const tissue = mesh(new THREE.BoxGeometry(0.28, 0.02, 0.28), M(0xffffff), 0, -0.12, 0.05, kid.handR, false);
+const NS = 40, spits = []; for (let i = 0; i < NS; i++) spits.push(mesh(new THREE.SphereGeometry(0.09, 10, 8), goo, 0, -50, 0, scene, false));
+function spitFly(m, a, b, q, arc = 0.6) { if (q <= 0 || q >= 1) { m.position.y = -50; return; } m.position.copy(a).lerp(b, q); m.position.y += Math.sin(q * Math.PI) * arc; m.scale.set(1.6, 1, 1); m.lookAt(b); }
+const KMOUTH = () => { kid.root.updateMatrixWorld(true); const p = v3(0, 0.2, 0.4); return kid.head.localToWorld(p); };
+const LMOUTH = () => { lla.g.updateMatrixWorld(true); return lla.snout.localToWorld(v3(0, -0.08, 0.3)); };
+// rain cloud
+const cloud = new THREE.Group(); scene.add(cloud); for (let i = 0; i < 9; i++) { const c = mesh(new THREE.SphereGeometry(0.9 + rnd(i) * 0.5, 14, 10), M(0x8a9a7a, {r: 1}), (rnd(i + 1) - .5) * 3, (rnd(i + 2) - .5) * 0.5, (rnd(i + 3) - .5) * 2, cloud, false); c.scale.y = 0.6; }
+const NR = 260, rain = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.35, 4), new THREE.MeshStandardMaterial({color: 0xc8f0a8, roughness: .1, transparent: true, opacity: .45}), NR); rain.frustumCulled = false; scene.add(rain); const rO = new THREE.Object3D();
+function rainAt(t, c, top, bot) { rain.visible = true; for (let i = 0; i < NR; i++) { const q = (t * 1.6 + rnd(i)) % 1; const r = Math.sqrt(rnd(i + 4)) * 1.3, a = rnd(i + 8) * 6.28; rO.position.set(c.x + Math.cos(a) * r, lerp(top, bot, q), c.z + Math.sin(a) * r); rO.updateMatrix(); rain.setMatrixAt(i, rO.matrix); } rain.instanceMatrix.needsUpdate = true; }
+const puddle = mesh(new THREE.CircleGeometry(1, 32), goo, 0, 0.03, 0, scene, false); puddle.rotation.x = -Math.PI / 2;
+const water = mesh(new THREE.PlaneGeometry(88, 30), new THREE.MeshStandardMaterial({color: 0x3ab8d8, roughness: .05, metalness: .2, transparent: true, opacity: .78}), 0, -50, -1, scene, false); water.rotation.x = -Math.PI / 2;
+const ring = mesh(new THREE.TorusGeometry(0.62, 0.22, 14, 30), M(0xff5a8a, {r: .3}), 0, -50, 0, scene, false); ring.rotation.x = Math.PI / 2;
+const ducks = []; for (let i = 0; i < 6; i++) { const d = new THREE.Group(); scene.add(d); mesh(new THREE.SphereGeometry(0.3, 12, 10), M(0xffd820), 0, 0.15, 0, d).scale.set(1, 0.8, 1.3); mesh(new THREE.SphereGeometry(0.2, 12, 10), M(0xffd820), 0, 0.45, 0.25, d); mesh(new THREE.ConeGeometry(0.08, 0.2, 8), M(0xff8a20), 0, 0.42, 0.48, d).rotation.x = Math.PI / 2; ducks.push(d); d.position.y = -50; }
+const phone = new THREE.Group(); scene.add(phone); mesh(RB(0.36, 0.7, 0.05, 0.05), M(0x1a1a1a), 0, 0, 0, phone); const screen = mesh(new THREE.PlaneGeometry(0.3, 0.6), new THREE.MeshBasicMaterial({map: textTexture('📵', {w: 128, h: 256, bg: '#2a6ad8', fg: '#fff', size: 90})}), 0, 0, 0.03, phone, false); phone.position.y = -50;
+const splash = makeDust(scene, 40, 0xe8f8ff);
+await texReady();
+
+// ======================= TIMING =======================
+const SPIT = ws(9) - 0.15, WIPE = ws(14), BACK = ws(17), WAR = ws(22), ARMY = ws(28) - 0.2, RAIN = ws(31) - 0.1, POOL = ws(43) - 0.3, DROP = ws(58) - 0.1;
+const T = {B: ws(10) - 0.08, C: ws(15) - 0.08, D: ws(21) - 0.08, E: ws(27) - 0.08, F: ws(31) - 0.08, G: ws(39) - 0.08, H: ws(47) - 0.08, END: we(65) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['en', 3], ['Machu', 4, 4, O], ['Picchu', 5, 5, O]],
+  [['una', 6], ['llama', 7, 7, C], ['te', 8], ['escupe,', 9, 9, G]],
+  [['lo', 10], ['más', 11], ['recomendable', 12, 12, G], ['es', 13], ['limpiarte', 14, 14, G]],
+  [['y', 15], ['no', 16, 16, P], ['escupirle', 17, 17, P], ['tú', 18], ['de', 19], ['vuelta,', 20, 20, P]],
+  [['porque', 21], ['empieza', 22], ['una', 23], ['guerra', 24, 24, O], ['de', 25], ['escupitajos,', 26, 26, G]],
+  [['se', 27], ['apuntan', 28], ['mil', 29, 29, Y], ['llamas,', 30, 30, C]],
+  [['¡llueve', 31, 31, C], ['tres', 32, 32, Y], ['días', 33, 33, Y], ['seguidos', 34]],
+  [['solo', 35, 35, P], ['encima', 36], ['de', 37], ['ti,', 38, 38, P]],
+  [['y', 39], ['Machu', 40, 40, O], ['Picchu', 41, 41, O], ['se', 42], ['convierte', 43], ['en', 44], ['una', 45], ['piscina!', 46, 46, C]],
+  [['Así', 47], ['que', 48], ['lo', 49], ['más', 50], ['probable', 51, 51, P], ['es', 52], ['que', 53], ['te', 54], ['quedes', 55]],
+  [['empapado', 56, 56, C], ['y', 57], ['sin', 58, 58, P], ['selfie.', 59, 59, Y]],
+  [['¡Envíaselo', 60, 60, Y], ['a', 61], ['quien', 62], ['siempre', 63], ['se', 64], ['pica!', 65, 65, P]],
+], ws);
+const L = makeLabeler(camera);
+
+function draw(t) {
+  fov(46); scene.background = skyDay; sun.intensity = 2.6; hemi.intensity = 0.7; kid.reset(t); kid.root.visible = true; kid.root.position.copy(KP); kid.root.rotation.set(0, Math.PI, 0);
+  lla.g.visible = true; lla.g.position.copy(LP); lla.g.rotation.set(0, 0, 0); lla.neck.rotation.set(0, 0, 0); lla.head.rotation.set(0, 0, 0); lla.cheeks.forEach(c => c.scale.setScalar(1)); lla.lids.forEach(l => l.rotation.x = 0.3);
+  faceGoo.visible = false; llGoo.visible = false; tissue.visible = false; spits.forEach(s => s.position.y = -50); army.visible = false; cloud.visible = false; rain.visible = false; puddle.visible = false; water.position.y = -50; ring.position.y = -50; ducks.forEach(d => d.position.y = -50); phone.position.y = -50; splash.hide(); chullo.visible = true;
+  sunAt(v3(0, 0, 4), 8);
+
+  if (t < T.B) { // ---- the llama spits ----
+    lla.neck.rotation.x = Math.sin(t * 2) * 0.05; if (t > SPIT - 0.6 && t < SPIT) { lla.cheeks.forEach(c => c.scale.setScalar(1 + smooth(SPIT - 0.6, SPIT - 0.05, t) * 1.3)); lla.neck.rotation.x = -0.25 * smooth(SPIT - 0.6, SPIT - 0.1, t); }
+    if (t >= SPIT) { lla.neck.rotation.x = 0.15; const q = (t - SPIT) / 0.25; spitFly(spits[0], LMOUTH(), KMOUTH(), q, 0.2); if (q >= 1) { faceGoo.visible = true; kid.scared(); kid.armL.rotation.set(0, 0, -1.8); kid.armR.rotation.set(0, 0, 1.8); } }
+    const k = t / T.B; if (t < SPIT - 0.9) { fov(50); const q = smooth(0, SPIT - 0.9, t); setCam(camera, [lerp(26, 6, q), lerp(16, 3.4, q), lerp(34, -3.5, q)], [lerp(0, 0, q), lerp(4, 2.2, q), lerp(-20, 5, q)]); camera.userData.focus = lerp(40, 8, q); }
+    else { setCam(camera, [-1.9, 3.3, -2.2], [0.1, 1.9, 6.2]); camera.userData.focus = 8; }
+    L.label('MACHU PICCHU 🇵🇪', 540, 560, t, 0.4, SPIT - 0.9, true); if (t > SPIT + 0.2) shout(fx, t, SPIT + 0.2, T.B, 760, 1000, '¡PTUÍ!', {size: 70});
+  } else if (t < T.C) { // ---- recommended: wipe your face ----
+    const u = smooth(WIPE - 0.2, WIPE + 1.2, t); faceGoo.visible = u < 0.95; faceGoo.scale.set(1 - u * 0.9, 0.9 - u * 0.8, 0.35); tissue.visible = true; kid.armR.rotation.set(-2.3 + Math.sin(t * 14) * 0.2, 0.3, 0.6 + Math.sin(t * 14) * 0.25); kid.head.rotation.x = 0.1;
+    if (u > 0.95) kid.smile.scale.set(1.4, 1.4, 1);
+    const k = (t - T.B) / (T.C - T.B); fov(42); setCam(camera, [lerp(0.8, 0.6, k), 2.15, lerp(3.4, 3.7, k)], [0, 2.1, KP.z]); camera.userData.focus = 3;
+    L.label('LO RECOMENDABLE: LIMPIARTE ✓', 540, 1450, t, ws(12) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { // ---- you spit back ----
+    const b0 = BACK - 0.3; kid.body.rotation.x = t < b0 + 0.5 ? -0.35 * smooth(b0, b0 + 0.5, t) : 0.35; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.6, 0.6, 1);
+    if (t > b0 + 0.5) { const q = (t - b0 - 0.5) / 0.3; spitFly(spits[1], KMOUTH(), LMOUTH(), q, 0.3); if (q >= 1) { llGoo.visible = true; lla.lids.forEach(l => l.rotation.x = -0.4); lla.neck.rotation.x = -0.2; } }
+    const k = (t - T.C) / (T.D - T.C); fov(46); setCam(camera, [lerp(1.4, 1.2, k), 2.6, lerp(9.6, 9.0, k)], [0, 2.6, 2.4]); camera.userData.focus = 6;
+    stamp(fx, t, ws(16), ws(21), 'NO', 'error', {y: 1250});
+  } else if (t < T.E) { // ---- spit war ----
+    llGoo.visible = true; faceGoo.visible = true; kid.body.rotation.x = Math.sin(t * 12) * 0.2; lla.neck.rotation.x = Math.sin(t * 12 + 1) * 0.2; lla.cheeks.forEach(c => c.scale.setScalar(1.3 + Math.sin(t * 12) * 0.3));
+    for (let i = 0; i < 12; i++) { const ph = (t - T.D) * 1.6 + i / 12; const q = (ph % 1) * 1.4 - 0.2; const dir = i % 2; spitFly(spits[2 + i], dir ? LMOUTH() : KMOUTH(), dir ? KMOUTH() : LMOUTH(), q, 0.4 + (i % 3) * 0.2); }
+    const k = (t - T.D) / (T.E - T.D); fov(46); setCam(camera, [lerp(12, 11, k), 3.0, lerp(4.6, 4.3, k)], [0, 2.2, 4.2], 0.015, t); camera.userData.focus = 9;
+    L.label('GUERRA DE ESCUPITAJOS', 540, 560, t, ws(24) - 0.05, T.E, true); shout(fx, t, ws(22), T.E, 300, 1100, '¡PTUÍ!', {size: 56}); shout(fx, t, ws(24), T.E, 780, 1000, '¡PTUÁ!', {size: 56});
+  } else if (t < T.F) { // ---- 1000 llamas join ----
+    army.visible = true; armyAt(t, ARMY); llGoo.visible = true; faceGoo.visible = true; kid.scared(); kid.root.rotation.y = Math.PI * (1 - smooth(T.E, T.E + 0.6, t) * 0.0);
+    const k = (t - T.E) / (T.F - T.E); fov(52); setCam(camera, [lerp(2, 0, k), lerp(4.5, 6.5, k), lerp(12, 16, k)], [0, lerp(4, 8, k), -20]); camera.userData.focus = 30; sunAt(v3(0, 8, -20), 40);
+    bigCounter(fx, t, ws(29) - 0.05, T.F - 0.02, 1000, 'LLAMAS', {y: 1400, dur: 0.6});
+  } else if (t < T.G) { // ---- rains 3 days only on you ----
+    lla.g.visible = false; cloud.visible = true; const day = (t - RAIN) / ((T.G - RAIN) / 3); const night = Math.max(0, Math.sin(day * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5) * smooth(RAIN, RAIN + 0.5, t);
+    scene.background = night > 0.5 ? skyNight : skyDay; sun.intensity = 2.6 * (1 - night * 0.85); hemi.intensity = 0.7 * (1 - night * 0.6);
+    cloud.position.set(KP.x, 4.6 + Math.sin(t * 2) * 0.1, KP.z); rainAt(t, KP, 4.3, 0); puddle.visible = true; puddle.position.set(KP.x, 0.03, KP.z); puddle.scale.setScalar(0.6 + smooth(RAIN, T.G, t) * 2.2);
+    faceGoo.visible = true; chullo.visible = true; kid.armL.rotation.set(0, 0, -0.3); kid.armR.rotation.set(0, 0, 0.3); kid.head.rotation.x = 0.2; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.5, 0.3, 1);
+    const k = (t - T.F) / (T.G - T.F); fov(46); setCam(camera, [lerp(4.5, 3.5, k), 2.8, lerp(12, 11, k)], [0, 2.6, 6]); camera.userData.focus = 6;
+    bigCounter(fx, t, ws(32) - 0.05, T.G - 0.02, 3, 'DÍAS', {y: 1400, dur: (T.G - ws(32)) * 0.8}); L.label('SOLO ENCIMA DE TI', 540, 560, t, ws(35) - 0.05, T.G, true);
+  } else if (t < T.H) { // ---- Machu Picchu becomes a pool ----
+    lla.g.visible = false; const lv = lerp(-0.3, 1.8, smooth(T.G, POOL + 0.9, t)); water.position.y = lv; cloud.visible = true; cloud.position.set(KP.x, 4.8, KP.z); rainAt(t, KP, 4.5, lv);
+    kid.root.position.y = Math.max(0, lv - 1.15) + Math.sin(t * 3) * 0.04; ring.position.set(KP.x, kid.root.position.y + 1.15, KP.z); kid.armL.rotation.set(0, 0, -0.9); kid.armR.rotation.set(0, 0, 0.9); faceGoo.visible = false; kid.smile.scale.set(1.3, 1.3, 1);
+    ducks.forEach((d, i) => d.position.set(-6 + i * 2.6 + Math.sin(t + i) * 0.3, lv, 3 + (i % 2) * 2.5));
+    const k = (t - T.G) / (T.H - T.G); fov(50); setCam(camera, [lerp(16, 12, k), lerp(11, 8, k), lerp(26, 22, k)], [0, 1, -3]); camera.userData.focus = 26; sunAt(v3(0, 0, 0), 22);
+    L.label('PISCINA PICCHU 🏊', 540, 560, t, POOL, T.H, true);
+  } else { // ---- drenched, no selfie ----
+    lla.g.visible = false; const lv = 1.8; water.position.y = lv; kid.root.position.y = lv - 1.15 + Math.sin(t * 3) * 0.04; ring.position.set(KP.x, kid.root.position.y + 1.15, KP.z); chullo.visible = true;
+    cloud.visible = true; cloud.position.set(KP.x, 4.8, KP.z); rainAt(t, KP, 4.5, lv); kid.head.rotation.x = 0.1; kid.smile.visible = false; kid.mouthO.visible = true; kid.mouthO.scale.set(0.5, 0.5, 1);
+    kid.root.updateMatrixWorld(true); const hpp = new THREE.Vector3(); kid.armR.rotation.set(-2.4, 0, 0.2); kid.handR.getWorldPosition(hpp);
+    if (t < DROP) { phone.position.copy(hpp).add(v3(0, 0.25, 0.1)); phone.rotation.set(0, Math.PI, 0); screen.visible = true; }
+    else { const q = clamp((t - DROP) / 0.6); kid.armR.rotation.set(-1.6, 0, 0.2); phone.position.copy(hpp).add(v3(0.2, 0.25 - q * 1.3, 0.3)); phone.rotation.set(q * 2, Math.PI, q * 3); if (q > 0.7) splash.update(1, hpp.x + 0.2, lv, hpp.z + 0.3, {spread: 0.5, size: 0.12, rise: 1}); }
+    ducks.forEach((d, i) => d.position.set(-6 + i * 2.6 + Math.sin(t + i) * 0.3, lv, 3 + (i % 2) * 2.5));
+    const k = clamp((t - T.H) / (T.END - T.H)); fov(44); setCam(camera, [lerp(0.9, 1.3, k), lerp(2.7, 2.9, k), lerp(3.0, 2.4, k)], [0, 2.3, KP.z]); camera.userData.focus = 4;
+    L.label('EMPAPADO 💦', 540, 1450, t, ws(56) - 0.05, T.END, true); L.label('SIN SELFIE 📵', 540, 1590, t, ws(58) - 0.05, T.END, true);
+  }
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { ctaBanner(fx, t, ws(60), T.END, 'ENVÍASELO A QUIEN SIEMPRE SE PICA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/andes.mp3', t: 0, v: 0.28}, {f: 'sfx/spit.mp3', t: SPIT - 0.1, v: 0.5}, {f: 'sfx/spit.mp3', t: BACK + 0.2, v: 0.5}, {f: 'sfx/spit.mp3', t: WAR, v: 0.4}, {f: 'sfx/spit.mp3', t: WAR + 0.8, v: 0.4},
+  {f: 'sfx/llamas.mp3', t: ARMY, v: 0.45}, {f: 'sfx/rain.mp3', t: RAIN, v: 0.4}, {f: 'sfx/rain.mp3', t: T.H, v: 0.25},
+];
+window.__ready = true;
+</script>
+</body></html>

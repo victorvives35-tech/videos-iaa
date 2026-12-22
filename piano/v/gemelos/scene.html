@@ -1,0 +1,547 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #140 GEMELOS — «Gemelos y el tranvía 28» (format F, super simple: one hit, one figure, one punchline). Alfama, Lisboa.
+// Two identical twins (one has a mint cap) take a selfie on the tram rails of a steep Alfama street. The runaway tram 28 rings,
+// flattens the one without the cap (¡DING-CLONK!), 50 %... the driver cannot tell which one was "you" (¿?), so he reverses
+// uphill for the other one (PROBABILIDAD 50 -> 100 %). Loop: the tram's rear «28» coming at camera -> the hook (its front «28» + bell).
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeActor} from '/lib/cast.js';
+import {makeDeath} from '/lib/death.js';
+import {dataCard, darkPill} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {cloud} from '/lib/kit.js';
+import {pat} from '/lib/pat.js';
+const {Y, C, P, O, G: GR} = COL;
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+const SKY = skyTexture([[0, '#2f7fe6'], [0.42, '#5fb0ff'], [0.75, '#aee0ff'], [0.92, '#d9f0ff'], [1, '#ffe8c8']]);
+scene.background = SKY; scene.fog = new THREE.Fog(0xcbe8ff, 160, 1500); camera.far = 3000; camera.updateProjectionMatrix();
+sun.color.set(0xffe6c2); hemi.color.set(0xf4f2ff); hemi.groundColor.set(0x9a8cc4);
+const SUN0 = 2.6, HEMI0 = 1.18;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 12, dir = [-14, 22, 12]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 400}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const texM = (t, rx, ry) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return new THREE.MeshStandardMaterial({map: t, roughness: 1}); };
+const _V = new THREE.Vector3(), _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(1, 1, 1), _E = new THREE.Euler();
+function seg(m, a, b) { _V.subVectors(b, a); const L = _V.length(); m.position.copy(a).addScaledVector(_V, 0.5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(v3(0, 1, 0), _V.normalize()); }
+const pulse = (q, up = 0.08, k = 6.5) => q < 0 ? 0 : q < up ? Math.sin(q / up * Math.PI / 2) : Math.exp(-(q - up) * k);
+// the street climbs towards -z (uphill) and drops towards +z (downhill, the Tagus)
+const SL = 0.14, ANG = Math.atan(SL), gy = z => -SL * z;
+function slopeBox(w, h, L, mat, x, y0, zc, parent = scene, sh = false) { const m = box(w, h, L / Math.cos(ANG), mat, x, gy(zc) + y0, zc, parent, sh); m.rotation.x = ANG; return m; }
+
+// ============================================================ TIMING (all from words) ============================================================
+// 0 Si 1 tienes 2 un 3 gemelo 4 y 5 te 6 atropella 7 el 8 tranvía 9 veintiocho 10 de 11 Lisboa, 12 hay 13 un 14 cincuenta 15 por 16 ciento 17 de
+// 18 probabilidades 19 de 20 que 21 te 22 mueras, | 23 porque 24 el 25 conductor 26 no 27 sabe 28 cuál 29 de 30 los 31 dos 32 eres. | 33 Así 34 que 35 vuelve 36 a 37 por 38 el 39 otro.
+const S2 = ws(3) - 0.06;            // "gemelo": the twins' selfie on the rails (wide 3/4)
+const S3 = ws(6) - 0.06;            // "atropella": whip-pan to the tram, rail-level low angle
+const S4 = ws(8) - 0.06;            // "el tranvía veintiocho": tracking alongside, driver ringing the bell
+const S5 = ws(10) - 0.06;           // "de Lisboa": drone down the street to the Tagus
+const S6 = ws(12) - 0.08;           // "hay un cincuenta por ciento": long lens, the tram looming behind the posing twins
+const S7 = ws(18) - 0.06;           // "probabilidades": the driver panics, brake, sparks
+const S8 = ws(19) - 0.04;           // "de que te": the selfie screen: they see it
+const IMPACT = ws(23) - 0.3;        // between "mueras," and "porque" (the gap is ~0.33 s)
+const S9 = IMPACT - 0.32;           // "mueras": the hit (3/4 low)
+const S10 = IMPACT + 0.38;          // "porque el conductor": in front of the tram: him on the front, the soul rises
+const S11 = ws(26) - 0.06;          // "no sabe": low, the flattened twin + the driver staring down at him
+const S12 = ws(28) - 0.06;          // "cuál": the other twin, alone on the rails
+const S13 = ws(30) - 0.08;          // "los dos eres. Así que": the driver looks back and forth ¿? -> evil grin
+const T_REV = ws(35) - 0.05;        // the tram starts reversing
+const S14 = ws(35) - 0.08;          // "vuelve": high angle, the rear comes up at him
+const S15 = ws(36) - 0.06;          // "a por el otro": CU, his face drops
+const S16 = we(39) + 0.05;          // his POV: the rear «28» coming at camera
+const END = we(39) + 1.15;
+const RE = END - 0.42;              // loop: replays the hook
+const CTA0 = RE - 1.05;
+const SOUL0 = IMPACT + 0.42;
+const T_SEE = S8 - 0.05;            // they see the tram in the phone screen
+const T_TURN = IMPACT - 0.36;       // they turn round
+const T_STEP0 = S11 + 0.02, T_STEP1 = S12 - 0.05;  // the other twin steps onto the rails (off screen)
+const CLICKS = [S2 + 0.18, ws(9) + 0.2, ws(12) + 0.05, ws(15) + 0.05];   // selfie shutter clicks
+const SELFIE = ['laugh', 'whistle', 'joy', 'love', 'smug'];
+const RINGS = [-0.02, 0.22, S4 + 0.25, S4 + 0.5, ws(11) + 0.45, ws(11) + 0.62];   // bell strikes
+
+// ============================================================ TRAM KINEMATICS (pure) ============================================================
+const TL = 8.6, TWD = 2.6;                     // tram length / width (front at local z = 0, rear at -TL)
+const V0 = 2.8, VI = 10, Z_HIT = -0.34;        // runaway: 2.8 m/s -> 10 m/s at the hit
+const T_STOP = IMPACT + 2 * 11.4 / VI, ACC = VI / (T_STOP - IMPACT);
+const Z_STOP = Z_HIT + VI * (T_STOP - IMPACT) / 2;           // front stops at ~11.1, rear at ~2.5
+const AREV = 2 * (Z_STOP - TL - 1.0) / Math.pow(END - T_REV, 2);   // reversing: the rear ends ~2 m from him (he stands at -1)
+function frontZ(t) {
+  if (t <= IMPACT) return Z_HIT - (V0 * (IMPACT - t) + (VI - V0) * (Math.pow(IMPACT, 3) - Math.pow(Math.max(t, -1), 3)) / (3 * IMPACT * IMPACT));
+  const s = Math.min(t, T_STOP) - IMPACT; let z = Z_HIT + VI * s - 0.5 * ACC * s * s;
+  if (t > T_REV) { const r = t - T_REV; z -= 0.5 * AREV * r * r; }
+  return z; }
+const reversing = t => t > T_REV;
+
+// ============================================================ PLACES ============================================================
+const PA = v3(0.3, gy(0), 0), PB0 = v3(1.78, gy(0.05), 0.05), PB1 = v3(0.02, gy(-1.0), -1.0);
+const PH = v3(1.04, 2.32, 2.45);               // the phone at the end of the selfie stick (screen facing them)
+const HANDB = v3(1.98, 1.36, 0.6);             // the other twin's hand on the stick
+const FACE_X = 3.5;                            // façades at x = ±3.5
+
+// ============================================================ STREET: cobbles, rails, kerbs, wire ============================================================
+const cobT = pat.custom(512, 512, (g, w) => { g.fillStyle = '#c3b0d6'; g.fillRect(0, 0, w, w); const n = 9, s = w / n, cols = ['#f8ead2', '#f1dcc2', '#fbf1e0', '#eed8c2', '#f6e2d8'];
+  for (let r = 0; r < n; r++) for (let c = -1; c <= n; c++) { const x = c * s + (r % 2 ? s / 2 : 0) + (rnd(r * 31 + c) - 0.5) * 6, y = r * s + (rnd(r * 7 + c * 3) - 0.5) * 5;
+    g.fillStyle = cols[Math.floor(rnd(r * 17 + c + 40) * 5)]; g.beginPath(); g.ellipse(x + s / 2, y + s / 2, s * 0.45, s * 0.42, rnd(c + r) * 3, 0, 7); g.fill(); } });
+const ZS0 = -118, ZS1 = 46, ZSC = (ZS0 + ZS1) / 2, LS = (ZS1 - ZS0) / Math.cos(ANG);
+{ const st = mesh(new THREE.PlaneGeometry(2 * FACE_X, LS), texM(cobT, 2 * FACE_X / 1.3, LS / 1.3), 0, gy(ZSC), ZSC, scene, false); st.rotation.x = -Math.PI / 2 + ANG; st.receiveShadow = true; }
+const railM = M('#dfe3f6'), grooveM = M('#463c66');
+[-0.54, 0.54].forEach(x => { slopeBox(0.1, 0.05, ZS1 - ZS0, railM, x, 0.0, ZSC); slopeBox(0.05, 0.03, ZS1 - ZS0, grooveM, x - Math.sign(x) * 0.08, 0.0, ZSC); });
+[-1, 1].forEach(s => { slopeBox(0.62, 0.2, ZS1 - ZS0, M('#fff3df'), s * (FACE_X - 0.31), 0.0, ZSC); slopeBox(0.08, 0.21, ZS1 - ZS0, M('#e7cfb2'), s * (FACE_X - 0.62), 0.0, ZSC); });
+// overhead contact wire + span wires to rosettes on the façades
+const wireM = M('#2b2540');
+{ const w = cyl(0.028, 0.028, LS, wireM, 0, gy(ZSC) + 6.05, ZSC, scene, false, 6); w.rotation.x = Math.PI / 2 + ANG; }
+for (let z = ZS0 + 6; z < ZS1; z += 10) { [-1, 1].forEach(s => { const a = v3(s * FACE_X, gy(z) + 6.6, z), b = v3(0, gy(z) + 6.08, z); seg(cyl(0.014, 0.014, 1, wireM, 0, 0, 0, scene, false, 4), a, b);
+  const r = cyl(0.14, 0.14, 0.08, M('#3a3350'), s * (FACE_X - 0.04), gy(z) + 6.6, z, scene, false, 10); r.rotation.z = Math.PI / 2; }); }
+
+// ============================================================ ALFAMA FAÇADES (azulejos, iron balconies, laundry) ============================================================
+const FCOL = ['#ff9cb8', '#ffd166', '#7fd8be', '#8fc1ff', '#c9a6ff', '#ffb38a', '#ff8f8f', '#a6e38c'];
+const AZ = [{bg: '#f4f8ff', a: '#2f5fc8', b: '#8fb6ff'}, {bg: '#fff6e0', a: '#22926c', b: '#ffcf5a'}, {bg: '#eef3ff', a: '#3446b2', b: '#ffcf5a'}, {bg: '#fff3f6', a: '#c8304f', b: '#2f5fc8'}];
+const SHUT = ['#2f9e6b', '#3b6fd6', '#c8304f', '#1f8f8a', '#8e5bd6'];
+function azulejo(g, w, h, st, s) { g.fillStyle = st.bg; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h + s; y += s) for (let x = 0; x < w + s; x += s) {
+    g.fillStyle = st.a; g.beginPath(); g.moveTo(x + s / 2, y + s * 0.1); g.lineTo(x + s * 0.9, y + s / 2); g.lineTo(x + s / 2, y + s * 0.9); g.lineTo(x + s * 0.1, y + s / 2); g.closePath(); g.fill();
+    g.fillStyle = st.bg; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.19, 0, 7); g.fill(); g.fillStyle = st.b; g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.1, 0, 7); g.fill();
+    g.fillStyle = st.a; [[0, 0], [s, 0], [0, s], [s, s]].forEach(([cx, cy]) => { g.beginPath(); g.arc(x + cx, y + cy, s * 0.15, 0, 7); g.fill(); });
+    g.strokeStyle = 'rgba(40,50,110,.16)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, s, s); } }
+const PXM = 52;
+function facadeTex(L, Hh, o) { const w = Math.round(L * PXM), h = Math.min(1024, Math.round(Hh * PXM)), sy = h / Hh, sx = w / L;
+  return canvasTex(w, h, g => {
+    if (o.az) azulejo(g, w, h, o.az, 0.46 * sx); else { g.fillStyle = o.col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 40; i++) g.fillRect(rnd(o.seed + i) * w, rnd(o.seed + i + 50) * h, 30 + rnd(i) * 40, 3); }
+    g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, 0.36 * sy); g.fillStyle = 'rgba(70,40,110,.22)'; g.fillRect(0, 0.36 * sy, w, 0.07 * sy);
+    g.fillStyle = o.trim; g.fillRect(0, 0, 0.24 * sx, h); g.fillRect(w - 0.24 * sx, 0, 0.24 * sx, h);
+    o.wins.forEach(({u, v, ww, wh, shut, open}) => { const x = u * sx, y = h - v * sy, W2 = ww * sx, H2 = wh * sy;
+      if (shut) { g.fillStyle = shut; [-1, 1].forEach(sd => { const sxp = sd < 0 ? x - W2 / 2 - W2 * 0.48 : x + W2 / 2 + W2 * 0.02; g.fillRect(sxp, y - H2 / 2, W2 * 0.46, H2);
+        g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 1; k < 7; k++) g.fillRect(sxp, y - H2 / 2 + k * H2 / 7, W2 * 0.46, 2); g.fillStyle = shut; }); }
+      g.fillStyle = '#fffaf0'; g.fillRect(x - W2 / 2 - 0.13 * sx, y - H2 / 2 - 0.16 * sy, W2 + 0.26 * sx, H2 + 0.3 * sy);
+      g.fillStyle = open ? '#3a2a5c' : '#2b4590'; g.fillRect(x - W2 / 2, y - H2 / 2, W2, H2);
+      if (!open) { g.fillStyle = 'rgba(190,225,255,.45)'; g.beginPath(); g.moveTo(x - W2 / 2, y + H2 * 0.1); g.lineTo(x - W2 * 0.1, y - H2 / 2); g.lineTo(x + W2 * 0.1, y - H2 / 2); g.lineTo(x - W2 / 2, y + H2 * 0.32); g.fill(); }
+      g.fillStyle = '#fffaf0'; g.fillRect(x - 2, y - H2 / 2, 4, H2); g.fillRect(x - W2 / 2, y - H2 * 0.12, W2, 4);
+      g.fillStyle = 'rgba(70,40,110,.25)'; g.fillRect(x - W2 / 2 - 0.13 * sx, y + H2 / 2 + 0.14 * sy, W2 + 0.26 * sx, 0.06 * sy); }); }); }
+const BUILD = [];
+const barGeo = new THREE.BoxGeometry(0.035, 1, 0.035), BARS = new THREE.InstancedMesh(barGeo, M('#2b2540'), 1600); BARS.castShadow = true; let nBar = 0; scene.add(BARS);
+const LAUNDRY = [];
+const potM = M('#e8663a'), flowM = [M('#ff3d6e'), M('#ff8fb8'), M('#ffc928')], leafM = M('#2f9e5b');
+function balcony(s, zc, y, w, dressed, seed) { const x = s * (FACE_X - 0.33); box(0.66, 0.12, w, M('#fff4e6'), x, y, zc, scene, true);
+  const xr = s * (FACE_X - 0.62), n = Math.round(w / 0.16);
+  for (let i = 0; i <= n; i++) { _M.compose(v3(xr, y + 0.5, zc - w / 2 + i * w / n), _Q.identity(), _S.set(1, 0.9, 1)); BARS.setMatrixAt(nBar++, _M); }
+  for (const zz of [-w / 2, w / 2]) for (let i = 1; i < 4; i++) { _M.compose(v3(s * (FACE_X - 0.62 + i * 0.15), y + 0.5, zc + zz), _Q.identity(), _S.set(1, 0.9, 1)); BARS.setMatrixAt(nBar++, _M); }
+  box(0.06, 0.05, w + 0.04, M('#2b2540'), xr, y + 0.96, zc, scene, false); box(0.62, 0.05, 0.06, M('#2b2540'), s * (FACE_X - 0.31), y + 0.96, zc - w / 2, scene, false); box(0.62, 0.05, 0.06, M('#2b2540'), s * (FACE_X - 0.31), y + 0.96, zc + w / 2, scene, false);
+  if (dressed & 1) for (const k of [-0.32, 0.3]) { const pz = zc + k * w; cyl(0.11, 0.08, 0.2, potM, s * (FACE_X - 0.42), y + 0.16, pz, scene, false, 10); for (let j = 0; j < 4; j++) sph(0.07, flowM[(seed + j) % 3], s * (FACE_X - 0.42) + (rnd(seed + j) - 0.5) * 0.12, y + 0.33 + rnd(j + seed) * 0.08, pz + (rnd(seed * 3 + j) - 0.5) * 0.16, scene, false, 8); sph(0.1, leafM, s * (FACE_X - 0.42), y + 0.27, pz, scene, false, 8); }
+  if (dressed & 2) { // laundry rack in front of the balcony
+    const ly = y + 1.55, lx = s * (FACE_X - 0.9); cyl(0.012, 0.012, w + 0.6, M('#fffaf0'), lx, ly, zc, scene, false, 4).rotation.x = Math.PI / 2;
+    [-1, 1].forEach(e => { const b = box(0.56, 0.04, 0.04, M('#2b2540'), s * (FACE_X - 0.62), ly, zc + e * (w / 2 + 0.28), scene, false); });
+    const items = 3 + Math.floor(rnd(seed) * 2), cols = ['#ff5d7a', '#ffc928', '#3b6fd6', '#2fb3a8', '#ff8a3d', '#ffffff', '#8e5bd6', '#7fd8be'];
+    for (let i = 0; i < items; i++) { const g = grp(); g.position.set(lx, ly, zc - w / 2 + (i + 0.6) * (w + 0.3) / items); const kind = Math.floor(rnd(seed * 7 + i) * 3), c = M(cols[Math.floor(rnd(seed * 5 + i) * cols.length)]);
+      if (kind === 0) { mesh(RB(0.04, 0.6, 0.52, 0.02), c, 0, -0.32, 0, g, false); [-1, 1].forEach(e => { const sl = mesh(RB(0.04, 0.22, 0.2, 0.02), c, 0, -0.12, e * 0.32, g, false); sl.rotation.x = e * 0.7; }); }
+      else if (kind === 1) { mesh(RB(0.03, 0.75, 0.42, 0.02), c, 0, -0.4, 0, g, false); box(0.035, 0.06, 0.43, M('#fffaf0'), 0, -0.7, 0, g, false); }
+      else { [-1, 1].forEach(e => mesh(RB(0.04, 0.55, 0.17, 0.03), c, 0, -0.3, e * 0.1, g, false)); mesh(RB(0.045, 0.16, 0.4, 0.03), c, 0, -0.05, 0, g, false); }
+      LAUNDRY.push({g, ph: rnd(seed + i * 3) * 6, s}); } } }
+const doorCols = ['#2f7a5c', '#3b6fd6', '#8e2343', '#5b3552', '#1f8f8a'];
+function building(s, z0, L, hgt, idx) { const zc = z0 + L / 2, yb = gy(z0 + L) - 0.8, top = gy(zc) + hgt, Hh = top - yb, D = 7;
+  const az = rnd(idx * 3.1) < 0.42 ? AZ[idx % AZ.length] : null, col = FCOL[(idx * 3 + (s > 0 ? 1 : 0)) % FCOL.length], trim = az ? '#fffaf0' : '#fff4e0';
+  const n = Math.max(1, Math.floor(L / 2.25)), wins = [];
+  for (let f = 0; f < 4; f++) { const v = 0.8 + SL * L + 3.1 + f * 3.05; if (v + 1.1 > Hh - 0.6) break;
+    for (let i = 0; i < n; i++) { const u = L / 2 + (i - (n - 1) / 2) * (L / n); wins.push({u, v, ww: 1.05, wh: 1.85, shut: rnd(idx * 11 + i + f * 5) < 0.45 ? SHUT[(idx + i + f) % SHUT.length] : null, open: rnd(idx * 13 + i * 3 + f) < 0.15, f, i}); } }
+  const tex = facadeTex(L, Hh, {az, col, trim, wins, seed: idx * 7});
+  const fm = new THREE.MeshStandardMaterial({map: tex, roughness: 1}), side = M(az ? '#f4f0ff' : col);
+  const mats = s < 0 ? [fm, side, side, side, side, side] : [side, fm, side, side, side, side];
+  const b = box(D, Hh, L, mats, s * (FACE_X + D / 2), yb + Hh / 2, zc, scene, true);
+  // terracotta roof
+  const rs = new THREE.Shape(); rs.moveTo(-D / 2 - 0.4, 0); rs.lineTo(0, 2.2); rs.lineTo(D / 2 + 0.4, 0); rs.closePath();
+  const roof = mesh(new THREE.ExtrudeGeometry(rs, {depth: L + 0.3, bevelEnabled: false}), texM(pat.stripes('#ff8a5c', '#e8663a', {n: 6, horizontal: true, ratio: 0.35}), 1, 1), s * (FACE_X + D / 2), top, z0 - 0.15, scene, false);
+  if (rnd(idx * 5) < 0.6) box(0.7, 1.4, 0.7, M('#fff4e0'), s * (FACE_X + 2.2), top + 1.2, zc + (rnd(idx) - 0.5) * L * 0.5, scene, false);
+  // ground: socle band + door
+  slopeBox(0.08, 1.9, L - 0.1, M(az ? az.a : '#fff4e0'), s * (FACE_X - 0.02), 0.0, zc);
+  const dz = zc + (rnd(idx * 9) - 0.5) * (L - 2.2); box(0.1, 2.8, 1.55, M('#fffaf0'), s * (FACE_X - 0.02), gy(dz) + 1.38, dz, scene, false);
+  const dm = M(doorCols[idx % doorCols.length]); box(0.12, 2.5, 1.22, dm, s * (FACE_X - 0.05), gy(dz) + 1.25, dz, scene, false);
+  sph(0.06, M('#ffc928'), s * (FACE_X - 0.13), gy(dz) + 1.2, dz + 0.4, scene, false, 8);
+  // balconies (near buildings only)
+  if (zc > -50 && zc < 40) wins.forEach(w => { if (w.f > 1 || rnd(idx * 17 + w.i + w.f * 3) > 0.7) return; const wz = zc + (w.u - L / 2), wy = yb + w.v - w.wh / 2 - 0.12; if (wz > 3 && wz < 14) return;   // keep the camera corridor of S11-S14 clear
+    balcony(s, wz, wy, 1.7, (rnd(idx + w.i * 2 + w.f) < 0.6 ? 1 : 0) | (rnd(idx * 3 + w.i + w.f * 7) < 0.45 ? 2 : 0), idx * 10 + w.i + w.f); });
+  BUILD.push({s, z0, L, top}); }
+[-1, 1].forEach(s => { let z = ZS0 + 2, i = s > 0 ? 100 : 0; while (z < 40) { const L = 5 + rnd(i * 1.7 + 3) * 2.6, hgt = 9.5 + rnd(i * 2.3) * 5.5; building(s, z, Math.min(L, 40 - z + 0.01), hgt, i); z += L; i++; } });
+BARS.count = nBar; BARS.instanceMatrix.needsUpdate = true;
+// wall lanterns
+function lantern(s, z) { const g = grp(); g.position.set(s * FACE_X, gy(z) + 4.3, z); box(0.7, 0.05, 0.05, M('#2b2540'), 0, 0, 0, g, false).rotation.y = Math.PI / 2;
+  const h = grp(g); h.position.set(-s * 0.62, -0.32, 0); cyl(0.17, 0.12, 0.42, new THREE.MeshStandardMaterial({color: '#fff1c2', emissive: '#ffd77a', emissiveIntensity: 0.45, roughness: 1}), 0, 0, 0, h, false, 6);
+  mesh(new THREE.ConeGeometry(0.24, 0.2, 6), M('#2b2540'), 0, 0.3, 0, h, false); box(0.03, 0.36, 0.03, M('#2b2540'), 0, 0.18, 0, g, false).position.x = -s * 0.62; }
+[[-1, -26], [1, -14], [-1, -3], [1, 8], [-1, 19], [1, 30]].forEach(([s, z]) => lantern(s, z));
+// a «PARAGEM» tram-stop sign on the kerb
+{ const g = grp(); g.position.set(-2.95, gy(-6), -6); cyl(0.05, 0.05, 2.8, M('#2b2540'), 0, 1.4, 0, g, true, 8);
+  const t = canvasTex(256, 160, (c, w, h) => { c.fillStyle = '#ffc21f'; crr(c, 4, 4, w - 8, h - 8, 24); c.fill(); c.lineWidth = 8; c.strokeStyle = '#2b2540'; c.stroke(); c.fillStyle = '#2b2540'; c.font = '800 46px B'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PARAGEM', w / 2, h / 2 - 18); c.font = '800 40px B'; c.fillText('28', w / 2, h / 2 + 34); });
+  const p = mesh(RB(0.06, 0.62, 0.95, 0.05), [M('#ffc21f'), new THREE.MeshStandardMaterial({map: t, roughness: 1}), M('#ffc21f'), M('#ffc21f'), M('#ffc21f'), M('#ffc21f')], 0, 2.6, 0, g, false); p.rotation.y = 0; }
+
+// ============================================================ BEYOND: roofscape, castle, the Tagus, bridge ============================================================
+{ const N = 340, wallI = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 1}), N);
+  const rs = new THREE.Shape(); rs.moveTo(-0.55, 0); rs.lineTo(0, 0.38); rs.lineTo(0.55, 0); rs.closePath(); const rg = new THREE.ExtrudeGeometry(rs, {depth: 1, bevelEnabled: false}); rg.translate(0, 0, -0.5);
+  const roofI = new THREE.InstancedMesh(rg, M('#ef7a52'), N); const col = new THREE.Color(); let n = 0;
+  for (let k = 0; k < 600 && n < N; k++) { const s = rnd(k) < 0.5 ? -1 : 1, x = s * (11.5 + rnd(k + 7) * 70), z = -118 + rnd(k + 13) * 210, w = 5 + rnd(k + 3) * 4, d = 5 + rnd(k + 5) * 4, h = 6 + rnd(k + 9) * 7;
+    const base = z < 40 ? gy(z) - 1.5 - Math.abs(x) * 0.04 : gy(40) - (z - 40) * 0.42 - Math.abs(x) * 0.04;
+    _M.compose(v3(x, base + h / 2, z), _Q.identity(), _S.set(w, h, d)); wallI.setMatrixAt(n, _M); wallI.setColorAt(n, col.set(FCOL[k % FCOL.length]));
+    _M.compose(v3(x, base + h, z), _Q.setFromEuler(_E.set(0, rnd(k) < 0.5 ? 0 : Math.PI / 2, 0)), _S.set(w * 1.05, 4, d * 1.05)); roofI.setMatrixAt(n, _M); n++; }
+  wallI.count = roofI.count = n; scene.add(wallI); scene.add(roofI); }
+// the castle walls at the top of the hill
+{ const cz = -126, cy = gy(cz) - 2, wm = M('#f3dcb8'), g = grp(); box(70, 12, 4, wm, 0, cy + 6, cz, g); const mI = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.3, 4.2), wm, 34);
+  for (let i = 0; i < 34; i++) { _M.makeTranslation(-34 + i * 2.06, cy + 12.6, cz); mI.setMatrixAt(i, _M); } g.add(mI);
+  [-18, 6, 26].forEach((x, i) => { box(7, 17, 7, M('#f6e2c4'), x, cy + 8.5, cz + 1, g); for (let k = 0; k < 4; k++) box(1.3, 1.4, 7.2, wm, x - 2.8 + k * 1.86, cy + 17.6, cz + 1, g, false); });
+  const flag = box(0.1, 1.2, 1.8, M('#2fb35f'), 6, cy + 20.5, cz + 1, g, false); cyl(0.06, 0.06, 3, M('#2b2540'), 6, cy + 19, cz + 0.2, g, false, 6);
+  [[-30, -120], [-24, -116], [30, -118], [38, -112]].forEach(([x, z], i) => { const tg = grp(); tg.position.set(x, gy(z) - 2, z); cyl(0.35, 0.45, 7, M('#8a5a3c'), 0, 3.5, 0, tg, false, 8); sph(4.2, M(i % 2 ? '#3f9e5b' : '#2f8a52'), 0, 8, 0, tg, false, 14).scale.set(1.3, 0.45, 1.2); }); }
+// miradouro balustrade at the bottom of the street
+{ const z = 41.5, g = grp(); box(7.4, 0.18, 0.5, M('#fffaf0'), 0, gy(z) + 1.05, z, g); box(7.4, 0.3, 0.5, M('#fffaf0'), 0, gy(z) + 0.15, z, g);
+  for (let i = 0; i < 16; i++) cyl(0.08, 0.12, 0.8, M('#fff4e0'), -3.5 + i * 0.466, gy(z) + 0.6, z, g, false, 8); }
+// the Tagus, the far bank, the red bridge, boats
+{ const wt = pat.stripes('#3f86e6', '#5fa2f2', {n: 8, horizontal: true, ratio: 0.28}); const w = mesh(new THREE.PlaneGeometry(4000, 2400), texM(wt, 60, 40), 0, -46, 1300, scene, false); w.rotation.x = -Math.PI / 2;
+  [[-500, 2100, 520, '#9bc98f'], [120, 2200, 600, '#b9a6e8'], [700, 2050, 480, '#8fc38a'], [-1100, 2150, 600, '#c3b2f0']].forEach(([x, z, r, c]) => { sph(r, M(c), x, -46 - r * 0.72, z, scene, false, 24).scale.set(1.4, 1, 0.5); });
+  const red = M('#e8403a'), BZ = 1250, by = 30; box(1600, 6, 16, red, 0, by, BZ, scene, false);
+  [-260, 260].forEach(x => { box(14, 170, 14, red, x, by + 60, BZ, scene, false); box(30, 8, 16, red, x, by + 140, BZ, scene, false); });
+  const cab = (a, b) => { const pts = []; for (let i = 0; i <= 20; i++) { const k = i / 20, x = lerp(a, b, k); const sag = Math.abs(a - b) > 400 ? 120 : 60; pts.push(v3(x, by + 140 - sag * 4 * k * (1 - k) * (Math.abs(a) > 300 || Math.abs(b) > 300 ? 0.6 : 1), BZ)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 2.2, 5); };
+  [[-260, 260], [-800, -260], [260, 800]].forEach(([a, b]) => mesh(cab(a, b), red, 0, 0, 0, scene, false));
+  [[-60, 700], [140, 900], [-220, 1000]].forEach(([x, z], i) => { const g = grp(); g.position.set(x, -45.5, z); box(14, 3, 5, M('#fffaf0'), 0, 0, 0, g, false); mesh(new THREE.ConeGeometry(5, 16, 3), M(i % 2 ? '#ffc928' : '#ffffff'), 0, 9, 0, g, false).scale.z = 0.15; }); }
+[[-160, 160, -420, 34], [120, 190, -500, 40], [-60, 120, 900, 30], [210, 140, 800, 26], [-260, 220, 300, 36]].forEach(([x, y, z, s]) => { const c = cloud({s, color: '#ffffff'}); c.position.set(x, y, z); scene.add(c); });
+
+// ============================================================ THE TRAM 28 (yellow & cream, toon) ============================================================
+const TRAM = grp();
+const yelM = M('#ffc21f'), yel2M = M('#f2a90e'), creamM = M('#fff4dc'), roofM = M('#efe8fa'), darkM = M('#2b2540'), redM = M('#c8304f'), woodM = M('#9a6236');
+const brassM = M('#e9b458'), glassT = canvasTex(128, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#9fd2ff'); gr.addColorStop(1, '#6fa8ec'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(0, h * 0.42); g.lineTo(w * 0.6, 0); g.lineTo(w, 0); g.lineTo(0, h * 0.7); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(0, h * 0.82); g.lineTo(w, h * 0.3); g.lineTo(w, h * 0.38); g.lineTo(0, h * 0.9); g.fill(); });
+const glassM = new THREE.MeshStandardMaterial({map: glassT, roughness: 1});
+const B0 = 2.22, B1 = 3.56, BM = (B0 + B1) / 2, BH = B1 - B0;
+mesh(RB(TWD, 1.44, TL, 0.12), yelM, 0, 1.5, -TL / 2, TRAM);                                       // lower body (solid: hides the driver's legs)
+box(TWD + 0.03, 0.08, TL + 0.03, creamM, 0, 1.93, -TL / 2, TRAM, false); box(TWD + 0.03, 0.08, TL + 0.03, yel2M, 0, 0.86, -TL / 2, TRAM, false);
+box(2.3, 0.38, TL - 0.7, darkM, 0, 0.6, -TL / 2, TRAM);                                            // underframe
+[-1.8, -TL + 1.8].forEach(z => { [-0.6, 0.6].forEach(x => { const w = cyl(0.4, 0.4, 0.14, darkM, x, 0.42, z, TRAM, false, 18); w.rotation.z = Math.PI / 2; const h = cyl(0.12, 0.12, 0.16, brassM, x, 0.42, z, TRAM, false, 10); h.rotation.z = Math.PI / 2; }); box(1.5, 0.2, 2.0, darkM, 0, 0.55, z, TRAM, false); });
+// window band: posts + glass on the sides of the saloon; cab sides
+const P0 = -1.05, P1 = -TL + 1.05;
+for (let i = 0; i <= 5; i++) { const z = P0 - 0.125 - i * 1.25; [-1, 1].forEach(s => box(0.12, BH, 0.25, creamM, s * 1.25, BM, z, TRAM, false)); }
+for (let i = 0; i < 5; i++) { const z = P0 - 0.25 - 0.5 - i * 1.25; [-1, 1].forEach(s => { const g = box(0.04, BH - 0.12, 1.0, glassM, s * 1.24, BM, z, TRAM, false); }); }
+box(TWD, 0.42, TL, creamM, 0, B1 + 0.21, -TL / 2, TRAM);                                           // header
+mesh(RB(2.46, 0.24, TL - 0.16, 0.1), roofM, 0, B1 + 0.5, -TL / 2, TRAM); box(1.3, 0.18, TL - 2.4, roofM, 0, B1 + 0.68, -TL / 2, TRAM);
+box(TWD + 0.04, 0.06, TL + 0.04, yelM, 0, B1 + 0.36, -TL / 2, TRAM, false);
+// cab ends: corner pillars, centre pillars, sill; the front windscreen is OPEN (driver visible), the rear one glazed
+function cabEnd(zf, dir, glazed) { [-1.24, -0.43, 0.43, 1.24].forEach(x => box(0.13, BH, 0.13, creamM, x, BM, zf - dir * 0.07, TRAM, false));
+  box(TWD, 0.1, 0.16, creamM, 0, B0 + 0.04, zf - dir * 0.08, TRAM, false);
+  if (glazed) [-0.835, 0, 0.835].forEach(x => box(0.7, BH - 0.1, 0.04, glassM, x, BM, zf - dir * 0.09, TRAM, false));
+  // sides of the cab: post at the bulkhead line; the -x side glazed, the +x side open on the front cab
+  [-1, 1].forEach(s => { box(0.12, BH, 0.12, creamM, s * 1.25, BM, zf - dir * 1.0, TRAM, false); if (glazed || s < 0) box(0.04, BH - 0.12, 0.8, glassM, s * 1.24, BM, zf - dir * 0.55, TRAM, false); });
+  // destination box «28 ALFAMA»
+  const dt = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#1d1a2c'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21a'; crr(g, 12, 12, 150, h - 24, 14); g.fill(); g.fillStyle = '#1d1a2c'; g.font = '800 96px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('28', 87, h / 2 + 6);
+    g.fillStyle = '#ffffff'; g.font = '800 66px B'; g.fillText('ALFAMA', 340, h / 2 + 4); });
+  box(1.62, 0.36, 0.12, darkM, 0, B1 + 0.21, zf + dir * 0.04, TRAM, false); const p = mesh(new THREE.PlaneGeometry(1.5, 0.3), new THREE.MeshBasicMaterial({map: dt}), 0, B1 + 0.21, zf + dir * 0.105, TRAM, false); if (dir < 0) p.rotation.y = Math.PI;
+  // bumper, lifeguard tray, lights
+  box(TWD * 0.96, 0.14, 0.16, redM, 0, 0.95, zf + dir * 0.06, TRAM, false); box(2.2, 0.05, 0.5, darkM, 0, 0.3, zf + dir * 0.22, TRAM, false);
+  for (let i = 0; i < 6; i++) box(0.05, 0.05, 0.52, M('#fff4dc'), -0.95 + i * 0.38, 0.33, zf + dir * 0.22, TRAM, false);
+}
+cabEnd(0, 1, false); cabEnd(-TL, -1, true);
+// front headlight, rear lights (+ the reversing light that comes on)
+{ const hl = cyl(0.17, 0.17, 0.08, new THREE.MeshStandardMaterial({color: '#fff6d8', emissive: '#ffe9a8', emissiveIntensity: 0.7, roughness: 1}), 0, 1.38, 0.03, TRAM, false, 20); hl.rotation.x = Math.PI / 2;
+  const rim = mesh(new THREE.TorusGeometry(0.18, 0.035, 8, 22), creamM, 0, 1.38, 0.07, TRAM, false); }
+const tailM = new THREE.MeshStandardMaterial({color: '#ff3d4a', emissive: '#ff2030', emissiveIntensity: 0.35, roughness: 1});
+const revM = new THREE.MeshStandardMaterial({color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.1, roughness: 1});
+[-0.85, 0.85].forEach(x => { const l = cyl(0.12, 0.12, 0.06, tailM, x, 1.38, -TL - 0.03, TRAM, false, 16); l.rotation.x = Math.PI / 2; });
+{ const l = cyl(0.15, 0.15, 0.06, revM, 0, 1.38, -TL - 0.03, TRAM, false, 16); l.rotation.x = Math.PI / 2; }
+// fleet number on the sides
+{ const nt = canvasTex(256, 96, (g, w, h) => { g.fillStyle = '#ffc21f'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2540'; g.font = '800 70px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('548', w / 2, h / 2 + 4); });
+  [-1, 1].forEach(s => { const p = mesh(new THREE.PlaneGeometry(0.75, 0.28), new THREE.MeshBasicMaterial({map: nt}), s * 1.312, 1.45, -TL / 2, TRAM, false); p.rotation.y = s * Math.PI / 2; });
+  const st = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#1d1a2c'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd21a'; g.font = '800 96px B'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('28', w / 2, h / 2 + 6); });
+  [-1, 1].forEach(s => { box(0.08, 0.42, 0.7, darkM, s * 1.31, B1 + 0.21, -TL / 2 - 1.6, TRAM, false); const p = mesh(new THREE.PlaneGeometry(0.62, 0.32), new THREE.MeshBasicMaterial({map: st}), s * 1.356, B1 + 0.21, -TL / 2 - 1.6, TRAM, false); p.rotation.y = s * Math.PI / 2; }); }
+// cab interior: wooden bulkhead behind the driver, controller with its brass crank, brake lever, bell cord
+box(TWD - 0.2, BH, 0.08, woodM, 0, BM, -1.06, TRAM, false); box(0.9, 0.6, 0.04, M('#5b3552'), 0, BM + 0.2, -1.02, TRAM, false);
+box(TWD - 0.2, BH, 0.08, woodM, 0, BM, -TL + 1.06, TRAM, false);
+{ const c = cyl(0.17, 0.2, 0.26, darkM, -0.05, B0 + 0.13, -0.32, TRAM, false, 12); box(0.05, 0.05, 0.36, brassM, -0.05, B0 + 0.3, -0.2, TRAM, false); sph(0.06, brassM, -0.05, B0 + 0.3, -0.02, TRAM, false, 8); }
+const brakeL = grp(TRAM); brakeL.position.set(-0.5, B0 + 0.05, -0.3); cyl(0.03, 0.03, 0.62, brassM, 0, 0.31, 0, brakeL, false, 8); sph(0.07, redM, 0, 0.64, 0, brakeL, false, 10);
+const cord = cyl(0.012, 0.012, 1, M('#fff4dc'), 0, 0, 0, TRAM, false, 4);
+// the brass bell on the front (cartoon size) + its striker
+const BELLP = v3(-0.8, B0 + 0.2, 0.22), bellG = grp(TRAM); bellG.position.copy(BELLP);
+{ const prof = [[0.01, 0.34], [0.1, 0.34], [0.15, 0.3], [0.17, 0.2], [0.2, 0.08], [0.26, 0.0], [0.23, 0.0], [0.17, 0.06], [0.14, 0.18], [0.12, 0.28], [0.01, 0.3]];
+  mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 32), new THREE.MeshStandardMaterial({color: '#f2b640', roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide}), 0, 0, 0, bellG, false);
+  sph(0.05, brassM, 0, 0.37, 0, bellG, false, 10); box(0.05, 0.2, 0.05, darkM, 0, -0.08, -0.12, bellG, false); }
+const striker = grp(TRAM); striker.position.set(BELLP.x + 0.36, BELLP.y + 0.05, BELLP.z); { box(0.04, 0.04, 0.04, darkM, 0, 0, 0, striker, false); const arm = box(0.3, 0.035, 0.035, darkM, -0.15, 0, 0, striker, false); sph(0.055, darkM, -0.3, 0, 0, striker, false, 8); }
+// trolley pole up to the wire
+{ const base = box(0.5, 0.14, 0.6, darkM, 0, B1 + 0.84, -TL * 0.62, TRAM, false); const a = v3(0, B1 + 0.9, -TL * 0.62), b = v3(0, 6.0, -TL * 0.62 - 2.7);
+  seg(cyl(0.035, 0.05, 1, darkM, 0, 0, 0, TRAM, false, 6), a, b); const wh = cyl(0.08, 0.08, 0.05, brassM, b.x, b.y, b.z, TRAM, false, 12); wh.rotation.z = Math.PI / 2; }
+// sparks under the wheels (brakes)
+const SPK = []; for (let i = 0; i < 26; i++) SPK.push(box(0.05, 0.05, 0.16, new THREE.MeshBasicMaterial({color: i % 3 ? '#ffd84a' : '#fff6c8'}), 0, -50, 0, scene, false));
+function tramAt(t) { const z = frontZ(t); TRAM.position.set(0, gy(z), z); TRAM.rotation.set(ANG, 0, 0); TRAM.updateMatrixWorld(true);
+  const rev = reversing(t); revM.emissiveIntensity = rev ? (Math.sin(t * 18) > 0 ? 1.6 : 0.3) : 0.1; tailM.emissiveIntensity = rev ? 0.9 : 0.35;
+  // bell striker
+  const ring = RINGS.reduce((a, r) => Math.max(a, pulse(t - r, 0.04, 14)), 0); striker.rotation.z = -0.5 + 0.5 * ring; bellG.rotation.z = 0.12 * Math.sin(t * 40) * ring;
+  // sparks while braking (from the panic to the stop)
+  const on = t > S7 && t < T_STOP + 0.1;
+  SPK.forEach((m, i) => { if (!on) { m.visible = false; return; } m.visible = true; const ph = ((t * 3.2 + rnd(i) * 7) % 1), wz = i % 2 ? -1.8 : -TL + 1.8, wx = (i % 4 < 2 ? -1 : 1) * 0.54;
+    const p = TRAM.localToWorld(v3(wx + (rnd(i + 3) - 0.5) * 0.5 * ph, 0.05 + ph * (0.6 + rnd(i + 5) * 0.6) - ph * ph * 0.9, wz - 0.3 - ph * (0.9 + rnd(i + 7)))); m.position.copy(p); m.rotation.set(ANG + 0.6 * ph, rnd(i) * 3, 0); m.scale.setScalar(1 - ph * 0.6); }); }
+
+// ============================================================ PEOPLE ============================================================
+// the twins: identical (same seed = same face), side-swept hair, coral striped tees, blue shorts; B has a mint cap
+const TW = {build: 'adult', skin: '#f2c09c', hair: '#4a2a18', hairStyle: 'side', top: 'tee', shirt: '#ff6f61', bottom: 'shorts', pants: '#2f4a8a', shoes: '#ffffff', shoes2: '#ff6f61', iris: '#6a3f22', seed: 4};
+const A = makeActor(scene, TW), B = makeActor(scene, {...TW, hat: 'cap', hatColor: '#2fb3a8'});
+const HR = A.dims.headR, HCY = HR * 0.94;
+// striped tees: the same stripe texture on torso and sleeves of both
+const stripeT = pat.stripes('#fff4e0', '#ff6f61', {n: 7, horizontal: true, ratio: 0.62}); [A, B].forEach(a => { a.mats.shirt.map = stripeT; a.mats.shirt.color.set('#ffffff'); a.mats.shirt.needsUpdate = true; });
+// matching yellow bum bags (same outfit, like true twins)
+[A, B].forEach(a => { const bb = cyl(0.09, 0.09, 0.3, M('#ffc928'), 0, a.dims.hipY + 0.05, 0.25, a.body, false, 12); bb.rotation.z = Math.PI / 2; });
+// the selfie stick + phone (pink case)
+const stick = cyl(0.026, 0.026, 1, M('#2b2540'), 0, -50, 0, scene, false, 6);
+const phone = grp(); mesh(RB(0.17, 0.31, 0.025, 0.025), M('#ff5d7a'), 0, 0, 0, phone, false); box(0.1, 0.03, 0.04, M('#2b2540'), 0, -0.1, -0.02, phone, false); sph(0.016, M('#2b2540'), 0.035, 0.08, -0.011, phone, false, 8);
+// the driver: chubby, white moustache, light-blue shirt, navy tie and kepi
+const drv = makeActor(scene, {build: 'chubby', skin: '#e3a27e', hair: '#ecebf4', hairStyle: 'balding', beard: 'moustache', top: 'shirt', shirt: '#8fc3ff', tie: '#263a7a', pants: '#263a7a', shoes: '#2b2540', iris: '#3a2418', seed: 51});
+TRAM.add(drv.root);
+{ const r = drv.dims.headR, k = grp(drv.head); k.position.set(0, r * 0.94 + r * 0.72, -0.02); k.rotation.x = -0.08; cyl(r * 0.98, r * 0.9, r * 0.5, M('#263a7a'), 0, 0, 0, k, false, 24); cyl(r * 1.02, r * 1.02, r * 0.1, M('#263a7a'), 0, r * 0.26, 0, k, false, 24);
+  cyl(r * 0.92, r * 0.92, r * 0.14, M('#ffc928'), 0, -r * 0.12, 0, k, false, 24); const v = cyl(r * 0.7, r * 0.7, 0.03, M('#1d1a2c'), 0, -r * 0.24, r * 0.55, k, false, 20); v.scale.z = 0.8; v.rotation.x = 0.25; sph(r * 0.12, M('#e9b458'), 0, 0, r * 0.93, k, false, 10); }
+
+// ============================================================ POSES (pure functions of t) ============================================================
+const headW = a => { a.root.updateMatrixWorld(true); return a.head.localToWorld(v3(0, a.dims.headR * 0.94, 0)); };
+const endW = (limb, d = -0.06) => { limb.end.updateMatrixWorld(true); return limb.end.localToWorld(v3(0, d, 0)); };
+const tramP = (x, y, z) => TRAM.localToWorld(v3(x, y, z));
+const selfieK = t => { let k = 0; CLICKS.forEach(c => { if (t >= c) k++; }); return k; };
+function selfieFace(a, t, lag = 0) { const k = selfieK(t - lag), c = k > 0 ? CLICKS[k - 1] : -1, f = a.face; const cur = SELFIE[k % SELFIE.length], prev = SELFIE[(k + SELFIE.length - 1) % SELFIE.length];
+  f.set(cur, 1, prev); if (k > 0) f.set(cur, smooth(c + lag - 0.05, c + lag + 0.12, t), prev); }
+function twinA(t) { const a = A; a.root.visible = true;
+  if (t >= IMPACT) { // flattened on the front of the tram, starfish pose, spiral eyes
+    a.root.position.copy(tramP(PA.x, 0.62, 0.17)); a.root.rotation.set(ANG, 0, 0); a.stand(t); a.root.scale.set(1.14, 1.0, 0.24);
+    const q = t - IMPACT, wob = Math.exp(-q * 4) * Math.sin(q * 30);
+    a.armL.fk(0, -2.1 - 0.1 * wob, 0.2); a.armR.fk(0, 2.1 + 0.1 * wob, 0.2); a.legL.fk(0, -0.38, 0.1); a.legR.fk(0, 0.38, 0.1); a.handL.pose('open'); a.handR.pose('open');
+    a.head.rotation.set(0, 0, 0.18); const f = a.face; f.set('dizzy', 1); f.tweak({tongue: 1, mOpen: 0.55, mWavy: 0.8}); f.anim(t, {blink: false}); return; }
+  a.root.position.copy(PA); a.root.scale.set(1, 1, 1); a.root.rotation.set(0, 0.14, 0); a.stand(t);
+  const ck = CLICKS.reduce((m, c) => Math.max(m, pulse(t - c, 0.06, 7)), 0); a.root.position.y += 0.08 * ck; a.squash(0.05 * ck);
+  const see = smooth(T_SEE, T_SEE + 0.15, t), turn = smooth(T_TURN, T_TURN + 0.18, t);
+  a.spine.rotation.z -= 0.27 * (1 - see * 0.6); a.head.rotation.z -= 0.08;
+  const hp = headW(a);
+  if (see < 0.5) { a.armL.reach(hp.clone().add(v3(-0.42, 0.1 + 0.05 * Math.sin(t * 5), 0.32))); a.handL.pose('peace'); a.handL.g.rotation.y = -0.6;
+    B.root.updateMatrixWorld(true); const sh = B.spine.localToWorld(v3(-0.25, 0.5, -0.05)); a.armR.reach(sh); a.handR.pose('open'); }
+  else { a.armL.fk(-0.6 - 0.3 * turn, -1.3, 0.6); a.armR.fk(-0.6 - 0.3 * turn, 1.3, 0.6); a.handL.pose('open'); a.handR.pose('open'); a.spine.rotation.x -= 0.15 * turn; }
+  const f = a.face;
+  if (t < T_SEE) { a.lookAt(PH, 0.55); selfieFace(a, t); }
+  else if (t < T_TURN) { a.lookAt(PH, 0.6); f.set('panic', smooth(T_SEE, T_SEE + 0.12, t), 'surprise'); f.tweak({eyeS: 1.32}); }
+  else { a.lookAt(tramP(0, 2.6, 0), 0.75 * turn + 0.0); f.set('panic', 1); f.tweak({mOpen: 1.3, eyeS: 1.35}); }
+  f.anim(t + 0.9); }
+function twinB(t) { const a = B; a.root.visible = true; a.root.scale.set(1, 1, 1); const f = a.face; a.parts.hat.position.set(0, 0, 0); a.parts.hat.rotation.set(0, 0, 0);
+  // position: beside the rails -> steps onto them after the hit (off screen)
+  const k = smooth(T_STEP0, T_STEP1, t), walking = t > T_STEP0 && t < T_STEP1;
+  a.root.position.copy(PB0).lerp(PB1, k); a.root.position.y = gy(a.root.position.z);
+  if (walking) a.walk(t, {speed: 2.2}); else a.stand(t, {seed: 6});
+  if (t < IMPACT) { a.root.rotation.set(0, -0.14, 0);
+    const ck = CLICKS.reduce((m, c) => Math.max(m, pulse(t - c - 0.03, 0.06, 7)), 0); a.root.position.y += 0.08 * ck; a.squash(0.05 * ck);
+    const see = smooth(T_SEE, T_SEE + 0.15, t), turn = smooth(T_TURN, T_TURN + 0.18, t);
+    a.spine.rotation.z += 0.27 * (1 - see * 0.6) - 0.25 * turn; a.head.rotation.z += 0.08;
+    a.armR.reach(HANDB.clone().add(v3(0.05 * turn, -0.15 * turn, -0.1 * turn))); a.handR.pose('grip');
+    if (see < 0.5) { const hp = headW(a); a.armL.reach(hp.clone().add(v3(0.12, -0.62, 0.42))); a.handL.pose('thumbsUp'); a.handL.g.rotation.y = 0.9; }
+    else { a.armL.fk(-0.7, -1.25, 0.6); a.handL.pose('open'); }
+    if (t < T_SEE) { a.lookAt(PH, 0.55); selfieFace(a, t, 0.06); }
+    else if (t < T_TURN) { a.lookAt(PH, 0.6); f.set('panic', smooth(T_SEE, T_SEE + 0.12, t), 'surprise'); f.tweak({eyeS: 1.3}); }
+    else { a.lookAt(tramP(0, 2.6, 0), 0.7 * turn); f.set('fear', 1); f.tweak({mOpen: 1.1, eyeS: 1.35}); }
+  } else if (t < T_STEP0) { // the tram whooshes past his nose: he recoils, then stares down the street
+    const q = t - IMPACT, rec = Math.exp(-q * 2.2); a.root.rotation.set(0, lerp(-0.14, 0.35, smooth(0, 0.5, q)), 0);
+    a.spine.rotation.z -= 0.35 * rec; a.spine.rotation.x -= 0.2 * rec; a.armR.reach(HANDB.clone().add(v3(0.3, -0.3, -0.25))); a.handR.pose('grip'); a.armL.fk(-1.0, -0.9, 1.4); a.handL.pose('open');
+    a.lookAt(tramP(0.3, 2.4, 0.3), 0.8); f.set('surprise', 1); f.tweak({mOpen: 1.0 + 0.1 * Math.sin(t * 9), eyeS: 1.36}); a.parts.hat.position.y = 0.06 * rec * Math.abs(Math.sin(q * 20));
+  } else { // on the rails, alone, looking down at the tram
+    a.root.rotation.set(0, 0.04, 0); const hp = headW(a);
+    const r0 = smooth(T_REV - 0.1, T_REV + 0.25, t), drop = smooth(S15 + 0.05, S15 + 0.3, t), tr = r0 * 0.03 * Math.sin(t * 55);
+    a.root.position.x += tr;
+    if (r0 < 0.01) { a.armR.reach(HANDB.clone().add(v3(-1.7, -0.45, -1.2))); a.handR.pose('grip'); a.armL.reach(hp.clone().add(v3(0.28, -0.32, 0.3))); a.handL.pose('open'); a.handL.g.rotation.y = 1.2;
+      a.lookAt(tramP(0.3, 3.2, 0.3), 0.6); f.set('cry', 0.85); f.tweak({tears: 1}); }
+    else { a.armL.fk(-0.9 - 0.4 * drop, -0.9, 0.9); a.armR.fk(-0.9 - 0.4 * drop, 0.9, 0.9); a.handL.pose('open'); a.handR.pose('open'); a.spine.rotation.x -= 0.18 * drop;
+      a.lookAt(tramP(0, 2.2, -TL), 0.6); f.set('panic', r0, 'cry'); f.tweak({mOpen: lerp(0.9, 1.45, drop), eyeS: lerp(1.2, 1.42, drop), pup: lerp(0.5, 0.32, drop), sweat: 1});
+      const pop = pulse(t - S15 - 0.12, 0.1, 3.5); a.parts.hat.position.y = 0.42 * pop; a.parts.hat.rotation.z = 0.3 * pop; }
+  }
+  f.anim(t + 2.2);
+  // stick + phone
+  a.root.updateMatrixWorld(true); const hnd = endW(a.armR, -0.05);
+  if (t < IMPACT) { seg(stick, hnd, PH); stick.visible = true; phone.visible = true; phone.position.copy(PH); phone.lookAt(headW(A).lerp(headW(B), 0.5)); phone.rotateY(Math.PI); }
+  else if (t < T_STEP0) { const tip = hnd.clone().add(v3(0.4, 1.4, 1.2)); seg(stick, hnd, tip); phone.position.copy(tip); phone.rotation.set(0.4, 0.5, 0.2); stick.visible = phone.visible = true; }
+  else if (B.root.visible && t < T_REV) { const tip = hnd.clone().add(v3(0.3, -0.5, 0.9)); seg(stick, hnd, tip); phone.position.copy(tip); phone.rotation.set(1.2, 0.2, 0); stick.visible = phone.visible = true; }
+  else { stick.visible = phone.visible = false; }
+}
+function driverAt(t) { const a = drv; a.root.visible = true; a.root.scale.set(1, 1, 1);
+  a.root.position.set(0.12, t < IMPACT ? 1.3 : 1.42, -0.7); a.root.rotation.set(0, 0, 0); a.stand(t);
+  const f = a.face, ring = RINGS.reduce((m, r) => Math.max(m, pulse(t - r + 0.06, 0.05, 6)), 0);
+  const cTop = tramP(0.68, B1 - 0.04, -0.42), cHand = tramP(0.68, B1 - 0.3 - 0.2 * ring, -0.42);
+  seg(cord, TRAM.worldToLocal(cTop.clone()), TRAM.worldToLocal(cHand.clone()));
+  const brakeK = t > S7 && t < T_STOP + 0.4 ? 1 : 0; brakeL.rotation.x = brakeK ? -0.75 : 0.1;
+  if (t < S7) { a.armR.reach(cHand); a.handR.pose('grip'); a.armL.reach(tramP(-0.05, B0 + 0.12, -0.05)); a.handL.pose('grip'); a.lookAt(tramP(0.2, 2.6, 6), 0.5); f.set('joy', 1); f.tweak({mCurve: 1, lidL: 0.6}); if (ring > 0.2) f.tweak({mOpen: 0.45 * ring}); }
+  else if (t < IMPACT) { const lv = tramP(-0.5, B0 + 0.68, -0.18); a.armL.reach(lv); a.armR.reach(lv.clone().add(v3(0.12, -0.04, 0))); a.handL.pose('grip'); a.handR.pose('grip'); a.spine.rotation.x -= 0.25;
+    a.lookAt(headW(A).lerp(headW(B), 0.5), 0.8); f.set('panic', 1); f.tweak({mOpen: 1.2 + 0.1 * Math.sin(t * 20), eyeS: 1.38}); }
+  else if (t < S13) { const q = t - IMPACT; a.spine.rotation.x -= 0.35 * Math.exp(-q * 3); a.armL.fk(-0.8, -0.8, 1.2); a.armR.fk(-0.8, 0.8, 1.2); a.handL.pose('open'); a.handR.pose('open');
+    a.lookAt(headW(A), 0.8); f.set(t < S11 ? 'surprise' : 'suspicious', 1); f.tweak({eyeS: 1.3, mOpen: t < S11 ? 1 : 0.15}); f.lookAt(headW(A)); }
+  else { // S13: confused ¿? — looks up at the soul, glances over his shoulder at the one on the rails, double-take, eyes darting ... then the evil grin to camera
+    const q = t - S13, evil = smooth(ws(33) - 0.1, ws(33) + 0.15, t), sp = soulPos(t);
+    a.armL.fk(-0.6, -0.5, 1.3); a.armR.fk(-0.2, 0.3, 0.5); a.handL.pose('relaxed'); a.handR.pose('relaxed');
+    if (evil > 0.01) { a.lookAt(camera.position, 0.8); f.set('evil', evil, 'suspicious'); f.lookAt(camera.position); a.armL.fk(-1.1, -0.4, 1.9); a.handL.pose('fist'); }
+    else {
+      // side weight: 0 = up at the soul, 1 = over his shoulder (towards the camera side, so the face stays 3/4); 0.5 = eyes-only darting
+      const sw = smooth(0.4, 0.47, q) - smooth(0.78, 0.84, q) + 0.5 * smooth(1.06, 1.12, q), dart = q > 1.1 && Math.floor((q - 1.1) / 0.09) % 2 === 0;
+      a.lookAt(sp, 0.55); a.head.rotation.y = lerp(a.head.rotation.y, -0.8, sw); a.head.rotation.x = lerp(a.head.rotation.x, 0.04, sw); a.spine.rotation.y -= 0.2 * sw;
+      const dt = q > 0.78 && q < 1.06 ? Math.exp(-(q - 0.78) * 6) : 0; a.head.rotation.y += 0.12 * dt * Math.sin((q - 0.78) * 40);   // double-take shake
+      if (q < 0.4) { f.set('suspicious', 0.5, 'surprise'); f.tweak({eyeS: 1.34, lidU: 0.1, lidL: 0, browA: 0.75, browY: 0.2, mOpen: 0.15, mW: 0.45}); f.lookAt(sp); }
+      else if (q < 0.78) { f.set('suspicious', 0.6, 'surprise'); f.tweak({eyeS: 1.34, browY: 0.35, mOpen: 0.2}); f.look(-1, 0.05); }
+      else if (q < 1.06) { f.set('surprise', 1); f.tweak({eyeS: 1.45, mOpen: 0.45, pup: 0.6}); f.lookAt(sp); }
+      else { f.set('suspicious', 0.5, 'surprise'); f.tweak({eyeS: 1.4, lidU: 0.1, lidL: 0, browA: 0.8, browY: 0.25, mOpen: 0.12, mW: 0.4, mX: dart ? -0.25 : 0.25}); if (dart) f.look(-0.85, 0.05); else f.lookAt(sp); }
+    }
+  }
+  f.anim(t + 1.4); }
+
+// ============================================================ DEATH + SOUL ============================================================
+fov(42); const death = makeDeath(scene, {fx, camera});
+const halo = death.soul.children.find(o => o.geometry && o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.3) < 1e-3);
+// the soul keeps his side-swept hair (no cap: that's how the driver... should know)
+{ const hm = M('#4a2a18'); for (let i = 0; i < 6; i++) { const a = -0.95 + i * 0.36; sph(0.11, hm, Math.sin(a) * 0.33, 0.88 + Math.cos(a) * 0.08 + (i > 3 ? 0.04 : 0), Math.cos(a) * 0.12 - 0.04, death.soul, false, 10); }
+  const sw = sph(0.16, hm, 0.12, 0.95, 0.18, death.soul, false, 10); sw.scale.set(1.4, 0.55, 0.9); }
+const soulPos = t => { const sq = Math.max(0, t - SOUL0); return tramP(PA.x + 0.12 * Math.sin(sq * 2.2), 3.0 + 1.8 * (1 - Math.exp(-sq * 0.9)) + 0.08 * Math.sin(sq * 3), 0.7); };
+
+const L = makeLabeler(camera);
+const caption0 = makeCaptions([
+  [['Si tienes un', 0, 2], ['GEMELO', 3, 3, Y]],
+  [['y te', 4, 5], ['ATROPELLA', 6, 6, P]],
+  [['el', 7], ['TRANVÍA 28', 8, 9, Y]],
+  [['de', 10], ['LISBOA,', 11, 11, C]],
+  [['hay un', 12, 13], ['50 %', 14, 16, P]], [['de', 17], ['probabilidades', 18, 18]], [['de que', 19, 20], ['te MUERAS,', 21, 22, P]],
+  [['porque el', 23, 24], ['CONDUCTOR', 25, 25, Y]], [['no sabe', 26, 27], ['CUÁL', 28, 28, C]], [['de los', 29, 30], ['DOS ERES.', 31, 32, C]],
+  [['Así que', 33, 34], ['VUELVE', 35, 35, P]], [['a por', 36, 37], ['EL OTRO.', 38, 39, P]],
+], ws);
+const capEl = document.getElementById('cap');
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ DRAW ============================================================
+let capTop = 205, selfieUI = 0, flashAt = null;
+function reset() { [A, B].forEach(a => { a.root.visible = false; a.root.position.set(0, -50, 0); }); stick.visible = false; phone.visible = false; capTop = 205; selfieUI = 0; flashAt = null; }
+function everyone(t) { twinA(t); twinB(t); driverAt(t); }
+const camT = (lp, ll) => [tramP(...lp).toArray(), tramP(...ll).toArray()];
+function draw(t) {
+  camera.up.set(0, 1, 0); sun.intensity = SUN0; hemi.intensity = HEMI0; reset();
+  let cp, lk, f = 42, shake = 0;
+  tramAt(t); everyone(t);
+  LAUNDRY.forEach(({g, ph, s}) => { g.rotation.set(0.12 * Math.sin(t * 2.1 + ph), 0, s * 0.1 * Math.sin(t * 1.7 + ph * 2)); });
+  const zf = frontZ(t);
+  if (t < S2) { // ---------------- S1 HOOK: the tram's front, «28», the bell DING, the driver behind the glass ----------------
+    const k = t / S2; [cp, lk] = camT([-0.55, lerp(2.05, 2.2, k), lerp(3.7, 3.25, k)], [-0.2, 3.0, -0.6]); f = 52; sunAt(tramP(0, 2, 0), 6, [-10, 18, 16]);
+  } else if (t < S3) { // ---------------- S2: wide 3/4, the twins' selfie on the rails, the tram far up behind ----------------
+    const k = (t - S2) / (S3 - S2); cp = [lerp(-1.55, -1.4, k), gy(7.2) + 1.6, lerp(7.4, 7.0, k)]; lk = [1.15, 1.8, 0.4]; f = 40; sunAt(v3(1, 1, 0), 7);
+  } else if (t < S4) { // ---------------- S3: whip-pan to the tram: rail-level low angle, it comes down at us ----------------
+    const zc = frontZ(S3) + 7.2; cp = [-0.95, gy(zc) + 0.38, zc]; lk = [0, gy(zf) + 2.9, zf]; f = 52; shake = 0.012; sunAt(v3(0, gy(zf) + 1, zf), 9); capTop = 1120;
+  } else if (t < S5) { // ---------------- S4: tracking alongside: «28», the driver ringing the bell, sparks of speed ----------------
+    const k = (t - S4) / (S5 - S4); [cp, lk] = camT([lerp(2.4, 2.2, k), 2.5, lerp(3.9, 3.6, k)], [0.0, 3.0, -0.8]); f = 46; shake = 0.01; sunAt(tramP(0, 2, -3), 9);
+  } else if (t < S6) { // ---------------- S5: drone down the street to the Tagus; the tram rolls down towards the two tiny twins ----------------
+    const k = (t - S5) / (S6 - S5); cp = [lerp(0.6, 0.3, k), gy(-46) + lerp(24, 23, k), lerp(-47, -45, k)]; lk = [0.2, gy(-8), -8]; f = 50; sunAt(v3(0, gy(-10), -10), 26);
+  } else if (t < S7) { // ---------------- S6: long lens from downhill: the twins pull faces, the tram looms right behind them ----------------
+    const k = (t - S6) / (S7 - S6); cp = [lerp(1.35, 1.25, k), gy(14) + 1.95, lerp(14.5, 13.2, k)]; lk = [0.98, 1.62, -1.0]; f = 24; sunAt(v3(1, 1, -4), 12);
+  } else if (t < S8) { // ---------------- S7: the driver panics: brake lever, sparks ----------------
+    const k = (t - S7) / (S8 - S7); [cp, lk] = camT([0.0, 3.0, lerp(2.3, 2.0, k)], [0.1, 2.85, -0.7]); f = 46; shake = 0.025; sunAt(tramP(0, 2.5, -0.5), 5);
+  } else if (t < S9) { // ---------------- S8: the selfie screen: they see the tram right behind them ----------------
+    cp = [PH.x, PH.y, PH.z]; lk = [1.0, 1.98, -2]; f = 70; selfieUI = 1; shake = 0.006; sunAt(v3(1, 1.5, 0), 6);
+  } else if (t < S10) { // ---------------- S9: 3/4 low from downhill: ¡DING-CLONK! ----------------
+    cp = [-2.9, gy(9.5) + 1.6, 9.5]; lk = [0.6, 1.6, -0.6]; f = 46; shake = t > IMPACT ? 0.14 * Math.exp(-(t - IMPACT) * 5) : 0.02; sunAt(v3(0, 1, 0), 9);
+  } else if (t < S11) { // ---------------- S10: in front of the tram: him flattened on the front, the soul rises ----------------
+    const k = (t - S10) / (S11 - S10); [cp, lk] = camT([lerp(-1.45, -1.3, k), 3.0, lerp(6.8, 6.4, k)], [0.25, 4.1, 0]); f = 50; sunAt(tramP(0, 2, 0), 7);
+  } else if (t < S12) { // ---------------- S11: low front: the flattened twin, the driver stares down at him ----------------
+    const k = (t - S11) / (S12 - S11); [cp, lk] = camT([-0.95, 1.95, lerp(2.5, 2.3, k)], [0.2, 2.75, -0.2]); f = 46; sunAt(tramP(1.4, 3, -0.5), 5);
+  } else if (t < S13) { // ---------------- S12: the other twin, alone on the rails, crying; the tram's rear in the foreground ----------------
+    const k = (t - S12) / (S13 - S12); cp = [-3.1, gy(2.6) + 1.7, lerp(2.7, 2.5, k)]; lk = [0.05, gy(-1) + 1.5, -1.0]; f = 44; sunAt(v3(0, gy(-1) + 1, -1), 7);
+  } else if (t < S14) { // ---------------- S13: the driver looks back and forth ¿? ... then the evil grin ----------------
+    const k = (t - S13) / (S14 - S13); [cp, lk] = camT([lerp(-0.85, -0.75, k), 2.95, lerp(2.35, 2.1, k)], [0.1, 2.98, -0.7]); f = lerp(40, 36, smooth(0.65, 1, k)); sunAt(tramP(1.4, 3, -0.5), 5);
+  } else if (t < S15) { // ---------------- S14: high angle from a balcony: the tram reverses up at him ----------------
+    const k = (t - S14) / (S15 - S14); cp = [-2.9, gy(7.0) + lerp(5.6, 5.4, k), 7.0]; lk = [0.25, gy(-0.5) + 1.25, -0.3]; f = 42; sunAt(v3(0, 1, 1), 9);
+  } else if (t < S16) { // ---------------- S15: CU: his face drops, the cap jumps ----------------
+    const k = (t - S15) / (S16 - S15); const hp = headW(B); cp = [hp.x - 1.75, hp.y + 0.1, hp.z + lerp(2.2, 2.0, k)]; lk = [hp.x, hp.y - 0.05, hp.z]; f = 42; shake = 0.012; sunAt(hp.clone(), 4);
+  } else { // ---------------- S16: his POV: the rear «28» reversing at us, beeping ----------------
+    B.root.visible = false; stick.visible = phone.visible = false; const hz = PB1.z - 0.3; cp = [0.05, gy(hz) + 1.85, hz]; lk = [0, gy(hz + 3) + 3.3, hz + 4]; f = 64; shake = 0.02; sunAt(tramP(0, 2, -TL), 7);
+  }
+  capEl.style.top = capTop + 'px';
+  fov(f); setCam(camera, cp, lk, shake, t);
+  if (t >= IMPACT - 0.02 && t < RE) {
+    death.update(t, IMPACT, PA.clone().add(v3(0, 1.4, -0.1)), {word: '¡DING-CLONK!', color: '#ffd21a', soulStart: SOUL0, soulPos: soulPos(SOUL0), punch: 0.15, wordAt: [540, 640], wordScale: 0.5, ring: false});
+    const rr = camera.fov / 42; fov(f * rr);
+    if (t >= SOUL0) { death.soul.position.copy(soulPos(t)); death.soul.rotation.set(0, Math.atan2(camera.position.x - death.soul.position.x, camera.position.z - death.soul.position.z), 0); if (halo) halo.rotation.z = (t - SOUL0) * 2; }
+  } else { death.update(-10, 0, PA); fov(f); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function whip(q, dir = 1) { if (q < 0 || q > 0.1) return; const a = 1 - q / 0.1; fx.save(); fx.globalAlpha = 0.5 * a; for (let i = 0; i < 40; i++) { const y = (i * 53) % H, w = 300 + (i * 97) % 700; fx.fillStyle = i % 2 ? '#ffffff' : '#fff3c8'; fx.fillRect(dir > 0 ? (i * 131) % W - 200 : W - (i * 131) % W - w + 200, y, w, 6 + (i % 4) * 4); } fx.restore(); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+function pop(t, t0, x, y, text, {size = 92, fill = '#ffffff', burst = '#ff4f8b', dur = 0.5, rot = -0.12} = {}) { const q = t - t0; if (q < 0 || q > dur) return; const s = easeOutBack(clamp(q / 0.12)) * clamp((dur - q) / 0.12);
+  fx.save(); fx.translate(clamp(x, 170, W - 170), clamp(y, 470, H - 420)); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(text).width;
+  fx.beginPath(); const n = 12; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? 0.62 : 0.9; fx.lineTo(Math.cos(a) * (w * 0.5 + 40) * r * 1.25, Math.sin(a) * (size * 0.9) * r * 1.25); } fx.closePath();
+  fx.fillStyle = burst; fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#1a1a2e'; fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = 14; fx.strokeText(text, 0, 6); fx.fillStyle = fill; fx.fillText(text, 0, 6); fx.restore(); }
+function ringLines(t, c3, amp = 1) { const [x, y, z] = proj(c3); if (z > 1) return; fx.save(); fx.strokeStyle = 'rgba(255,246,200,0.95)'; fx.lineWidth = 9; fx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { const r = 90 + i * 45 + ((t * 260) % 45); fx.globalAlpha = amp * (1 - i * 0.3); for (const s of [-1, 1]) { fx.beginPath(); fx.arc(x, y, r, s > 0 ? -0.6 : Math.PI - 0.6, s > 0 ? 0.6 : Math.PI + 0.6); fx.stroke(); } } fx.restore(); }
+function speedL(t, a = 0.3) { const j = Math.floor(t * 30); fx.save(); fx.translate(W / 2, H * 0.45); fx.fillStyle = `rgba(255,255,255,${a})`;
+  for (let i = 0; i < 46; i++) { const ang = i / 46 * Math.PI * 2 + rnd(i + j * 3) * 0.08, r0 = 520 + rnd(i * 7 + j) * 320, w = 0.006 + rnd(i * 3) * 0.008;
+    fx.beginPath(); fx.moveTo(Math.cos(ang - w) * 1500, Math.sin(ang - w) * 1500); fx.lineTo(Math.cos(ang) * r0, Math.sin(ang) * r0); fx.lineTo(Math.cos(ang + w) * 1500, Math.sin(ang + w) * 1500); fx.fill(); } fx.restore(); }
+// generic phone-camera frame (no brand): rounded mask, shutter button, zoom pill, focus brackets
+function phoneUI(t) { fx.save(); fx.fillStyle = '#14121f'; fx.beginPath(); fx.rect(0, 0, W, H); fx.roundRect(26, 150, W - 52, H - 300, 70); fx.fill('evenodd');
+  fx.strokeStyle = 'rgba(255,255,255,.85)'; fx.lineWidth = 7; const bx = 300, by = 640, bw = 480, bh = 480; [[bx, by, 1, 1], [bx + bw, by, -1, 1], [bx, by + bh, 1, -1], [bx + bw, by + bh, -1, -1]].forEach(([x, y, sx, sy]) => { fx.beginPath(); fx.moveTo(x, y + sy * 60); fx.lineTo(x, y); fx.lineTo(x + sx * 60, y); fx.stroke(); });
+  fx.fillStyle = 'rgba(20,18,31,.55)'; crr(fx, W / 2 - 70, 1480, 140, 56, 28); fx.fill(); fx.fillStyle = '#ffd21a'; fx.font = '800 34px B'; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.fillText('0,5×', W / 2, 1510);
+  fx.lineWidth = 10; fx.strokeStyle = '#ffffff'; fx.beginPath(); fx.arc(W / 2, 1640, 62, 0, 7); fx.stroke(); fx.fillStyle = '#ffffff'; fx.beginPath(); fx.arc(W / 2, 1640, 48, 0, 7); fx.fill(); fx.restore(); }
+function overlays(t) {
+  if (selfieUI) phoneUI(t);
+  whip(t - S2, 1); whip(t - S3, -1); whip(t - S5, 1); whip(t - S6, -1); whip(t - S8, 1); whip(t - S12, -1); whip(t - S14, 1); whip(t - S16, -1);
+  // bell: rings + ¡DING!
+  if (t < S2 || (t >= S4 && t < S5)) { const bp = tramP(BELLP.x, BELLP.y + 0.15, BELLP.z); RINGS.forEach(r => { if (t >= r - 0.02 && t < r + 0.45) ringLines(t, bp, 1 - (t - r) / 0.45); });
+    const [x, y] = proj(bp); if (t < S2) pop(t, -0.12, x + 250, y - 330, '¡DING!', {size: 100, burst: '#ffc928', fill: '#ffffff'}); else pop(t, RINGS[2] - 0.02, x + 160, y - 300, '¡DING!', {size: 84, burst: '#ffc928'}); }
+  if (t >= S5 && t < S6) { const bp = tramP(BELLP.x, BELLP.y + 0.15, BELLP.z); const [x, y] = proj(bp); pop(t, RINGS[4] - 0.02, x + 120, y - 160, '¡DING DING!', {size: 64, burst: '#ffc928'}); }
+  // shutter flashes at the phone
+  CLICKS.forEach(c => { const q = t - c; if (q < 0 || q > 0.12) return; const [x, y, z] = proj(PH); if (selfieUI || z > 1) return; const a = 1 - q / 0.12; const g = fx.createRadialGradient(x, y, 0, x, y, 260); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); fx.fillStyle = g; fx.fillRect(x - 260, y - 260, 520, 520); });
+  if (t >= S7 && t < S8) { speedL(t, 0.22); const hp = drv.head.localToWorld(v3(0, drv.dims.headR * 2.4, 0)); const [x, y] = proj(hp); pop(t, S7 + 0.05, x - 230, y - 40, '¡¡!!', {size: 96, burst: '#ff4f8b', dur: 0.6}); }
+  if (t >= S8 && t < S9) speedL(t, 0.16);
+  // the driver's doubt
+  if (t >= S13 && t < S14) { const hp = drv.head.localToWorld(v3(0, drv.dims.headR * 2.3, 0)); const [x, y] = proj(hp);
+    pop(t, S13 + 0.3, x + 120, y - 150, '¿?', {size: 120, burst: '#4fd3ff', dur: 0.55, rot: 0.08}); pop(t, S13 + 0.8, x - 60, y - 170, '¿?', {size: 120, burst: '#c58bff', dur: 0.55, rot: -0.1}); }
+  if ((t >= S14 && t < S15) || t >= S16) { const rp = tramP(0, 2.0, -TL - 0.1); const [x, y, z] = proj(rp); if (z < 1) pop(t, t >= S16 ? S16 + 0.04 : S14 + 0.12, x + (t >= S16 ? 230 : -120), y - (t >= S16 ? 420 : 200), '¡PIII PIII!', {size: 70, burst: '#ff8a3d', dur: 0.7}); }
+  // data
+  dataCard(fx, t, ws(3) - 0.03, S4 - 0.02, 999, {label: 'GEMELOS IDÉNTICOS', unit: '% IGUALES', fmt: v => (v / 10).toFixed(1).replace('.', ','), from: 0, dur: 0.45, x: 540, y: 1360, size: 120});
+  darkPill(fx, t, S4 + 0.02, S6, 'TRANVÍA 28', {x: 44, y: 1440, dot: '#ffc21f'});
+  darkPill(fx, t, ws(11) - 0.06, S6 + 0.25, 'LISBOA · ALFAMA', {x: 44, y: 1350, dot: '#2fd1a0'});
+  dataCard(fx, t, ws(14) - 0.05, S8 - 0.02, 50, {label: 'PROBABILIDAD', unit: '%', from: 0, dur: 0.5, x: 540, y: 1370, color: '#ff4d5e', size: 132});
+  dataCard(fx, t, ws(35) + 0.02, RE, 100, {label: 'PROBABILIDAD', unit: '%', from: 50, dur: 0.6, x: 540, y: 1370, color: '#ff4d5e', size: 132});
+  ctaBanner(fx, t, CTA0, RE - 0.02, 'Sígueme para más datos raros');
+}
+
+// two passes: the first places the camera of this shot, so lookAt(camera.position) never aims at the previous shot's camera on a cut
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); };
+const U = t => t >= RE ? (t - RE) * 0.4 : t;
+window.renderAt = driver(ctx, {END, TOTAL: END, caption: (t, e) => caption(U(t), e), labeler: L, draw: t => draw2(U(t)),
+  after: t => { overlays(U(t)); if (t >= RE && t < RE + 0.14) { fx.fillStyle = `rgba(255,255,255,${0.75 * (1 - (t - RE) / 0.14)})`; fx.fillRect(0, 0, W, H); } }});
+window.__TOTAL = +END.toFixed(2);
+const ding = (at, v, tr = 0.5) => ({f: 'sfx/bell.mp3', t: Math.max(0, at), v, trim: tr, fadeOut: [tr * 0.5, tr * 0.5]});
+const click = (at, v) => ({f: 'sfx/shutter.mp3', t: at, v, skip: 0.23, trim: 0.12, fadeOut: [0.08, 0.04]});
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.25},
+  // fado bed all along (low), Lisbon gulls in the first seconds
+  {f: 'sfx/bed.mp3', t: 0.0, v: 0.08, trim: END, fadeOut: [END - 0.5, 0.5]},
+  {f: 'sfx/gulls.mp3', t: 0.25, v: 0.04, trim: 3.2, fadeOut: [2.5, 0.7]},
+  // the hook DING before the first word; a second DING in the pause after "Lisboa"
+  ding(0.0, 0.75, 0.42), ding(RINGS[4] - 0.02, 0.4, 0.4),
+  // tram rumble: far and low, then the file's crescendo lands on the hit
+  {f: 'sfx/rumble.mp3', t: 0.0, v: 0.05, trim: 3.3, fadeOut: [2.8, 0.5]},
+  {f: 'sfx/rumble.mp3', t: IMPACT - 2.9, v: 0.08, trim: 2.9, fadeOut: [2.75, 0.15]},
+  {f: 'sfx/screech.mp3', t: S7 + 0.02, v: 0.045, trim: IMPACT - S7 - 0.04, fadeOut: [IMPACT - S7 - 0.2, 0.15]},
+  // selfie clicks (tiny)
+  ...CLICKS.map(c => click(c - 0.01, 0.45)),
+  // whips
+  {f: 'sfx/whoosh.mp3', t: S3 - 0.06, v: 0.06, trim: 0.3}, {f: 'sfx/whoosh.mp3', t: S8 - 0.06, v: 0.06, trim: 0.3},
+  // ¡DING-CLONK! in the gap before "porque"
+  ding(IMPACT - 0.07, 0.7, 0.36),
+  {f: 'sfx/impact.mp3', t: IMPACT - 0.02, v: 0.55, trim: 0.32, fadeOut: [0.18, 0.14]},
+  // the soul: a whisper-level choir under "porque el conductor..."
+  {f: 'sfx/choir.mp3', t: SOUL0, v: 0.035, trim: 2.6, fadeOut: [2.0, 0.6]},
+  // reversing: beeps barely under "vuelve a por el otro", then loud; his gasp after the last word
+  {f: 'sfx/reverse.mp3', t: T_REV, v: 0.045, trim: we(39) - T_REV + 0.02, fadeOut: [we(39) - T_REV - 0.1, 0.1]},
+  {f: 'sfx/reverse.mp3', t: we(39) + 0.02, v: 0.3, skip: we(39) - T_REV, trim: RE - we(39) - 0.02, fadeOut: [RE - we(39) - 0.2, 0.15]},
+  {f: 'sfx/gasp.mp3', t: we(39) + 0.06, v: 0.42, trim: 0.7, fadeOut: [0.45, 0.25]},
+  // loop: the hook DING again
+  ding(RE + 0.02, 0.7),
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>

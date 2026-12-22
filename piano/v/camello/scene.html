@@ -1,0 +1,131 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeCharacter, makeDust, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler,
+  setCam, speedLines, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {buildPlace} from '/lib/places.js';
+import {makeDeath} from '/lib/death.js';
+const {Y, C, P, O, G} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun} = ctx;
+scene.background = skyTexture([[0, '#2a7be0'], [.6, '#8cc4f0'], [1, '#f4e6c8']]);
+scene.fog = new THREE.Fog(0xf0e2c4, 90, 380);
+sun.color.setHex(0xfff0d0); sun.intensity = 2.8;
+const PYR = {x: -30, z: -2, r: 20, h: 26};
+buildPlace(scene, 'giza', {pyr: PYR});
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+
+// ---------- movie-goer: 3D glasses + bag of pipas ----------
+const CZ = 4, GY = -0.15;
+const ch = makeCharacter(scene, {hair: 0x3b2a20, brows: 0x3b2a20, shirt: 0xf2f2f2, pants: 0x5b6b4a, eyes: 0x5a3a20, skin: 0xe8b48c});
+mesh(RB(0.62, 0.16, 0.06, 0.03), M(0xffffff), 0, 0.33, 0.33, ch.head, false);
+mesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshStandardMaterial({color: 0xff2a3a, transparent: true, opacity: 0.85}), -0.14, 0.33, 0.365, ch.head, false);
+mesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshStandardMaterial({color: 0x2ad8ff, transparent: true, opacity: 0.85}), 0.14, 0.33, 0.365, ch.head, false);
+const bag = mesh(RB(0.26, 0.34, 0.16, 0.03), M(0xd23c3c), 0, -0.1, 0.1, ch.handL, false);
+mesh(RB(0.27, 0.08, 0.17, 0.02), M(0xffe14d), 0, 0.0, 0.0, bag, false);
+const shells = []; for (let i = 0; i < 10; i++) shells.push(mesh(new THREE.SphereGeometry(0.03, 6, 4), M(0x333333), 0, -50, 0, scene, false));
+
+// ---------- camel (faces -x) ----------
+const cam = new THREE.Group(); scene.add(cam); cam.position.set(3.4, GY, CZ + 0.3); cam.rotation.y = Math.PI;
+const tan = M(0xc9965a, {r: .9}), dk = M(0x1a1a1a);
+mesh(RB(2.6, 1.2, 1.1, 0.4), tan, 0, 2.4, 0, cam);
+[-0.55, 0.55].forEach(x => { const h = mesh(new THREE.SphereGeometry(0.55, 16, 12), tan, x, 3.0, 0, cam); h.scale.set(1, 0.9, 0.85); });
+const neck = new THREE.Group(); cam.add(neck); neck.position.set(1.15, 2.6, 0);
+const nk = mesh(new THREE.CylinderGeometry(0.26, 0.32, 1.6, 12), tan, 0.35, 0.65, 0, neck); nk.rotation.z = -0.45;
+const head = new THREE.Group(); neck.add(head); head.position.set(0.75, 1.45, 0);
+mesh(RB(0.95, 0.5, 0.5, 0.2), tan, 0.3, 0, 0, head);
+const lips = mesh(RB(0.3, 0.22, 0.48, 0.1), M(0xb07a44), 0.75, -0.12, 0, head);
+const nostrils = [-0.12, 0.12].map(z => { const n = mesh(new THREE.SphereGeometry(0.07, 10, 8), dk, 0.85, 0.06, z, head, false); n.scale.set(0.5, 1, 1); return n; });
+[-1, 1].forEach(s => { mesh(new THREE.SphereGeometry(0.09, 10, 8), M(0xffffff), 0.25, 0.12, s * 0.24, head, false); mesh(new THREE.SphereGeometry(0.05, 8, 6), dk, 0.3, 0.12, s * 0.27, head, false);
+  const lid = mesh(new THREE.SphereGeometry(0.1, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), tan, 0.25, 0.12, s * 0.24, head, false); lid.rotation.z = -0.5; lid.name = 'lid';
+  mesh(new THREE.SphereGeometry(0.08, 8, 6), tan, -0.15, 0.25, s * 0.25, head).scale.set(0.6, 1, 0.6); });
+[[0.9, 0.35], [0.9, -0.35], [-0.9, 0.35], [-0.9, -0.35]].forEach(([x, z]) => { mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.9, 8), tan, x, 0.95, z, cam); mesh(new THREE.SphereGeometry(0.15, 8, 6), tan, x, 1.0, z, cam, false); });
+const tl = mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.8, 6), tan, -1.4, 2.2, 0, cam); tl.rotation.z = 0.4;
+// sneeze: snot blobs + wind
+const snot = []; for (let i = 0; i < 22; i++) snot.push(mesh(new THREE.SphereGeometry(0.12 + (i % 4) * 0.05, 10, 8), new THREE.MeshStandardMaterial({color: 0x8fe04a, emissive: 0x2a5a10, roughness: .1, transparent: true, opacity: 0.85}), 0, -50, 0, scene, false));
+const sand = makeDust(scene, 24, 0xe8cf94);
+const death = makeDeath(scene, {fx, camera});
+
+const IMPACT = ws(35) + 0.05, FLY = 0.85;
+const A = PYR.r / Math.SQRT2, SPY = 6.5;
+const TARGET = new THREE.Vector3(PYR.x + A * (1 - SPY / PYR.h) + 0.25, SPY, CZ);
+const flight = q => { const u = clamp(q / FLY); return new THREE.Vector3(lerp(0, TARGET.x, u), GY + 1 + (TARGET.y - GY - 1) * u + Math.sin(u * Math.PI) * 3, CZ); };
+const slopeA = -Math.atan2(1, A / PYR.h);
+
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['comes', 3, 3, O], ['pipas', 4, 4, O], ['en', 5, 5, O], ['el', 6, 6, O], ['cine', 7, 7, O]],
+  [['y', 8], ['te', 9], ['estornuda', 10, 10, P], ['encima', 11, 11, P], ['un', 12], ['camello', 13, 13, C]],
+  [['de', 14], ['600', 15, 15, Y], ['kilos', 16, 16, Y], ['a', 17], ['160', 18, 19, Y], ['km/h', 20, 22, Y]],
+  [['frente', 23], ['a', 24], ['las', 25], ['pirámides', 26, 26, C], ['de', 27, 27, C], ['Guiza,', 28, 28, C]],
+  [['lo', 29], ['más', 30], ['probable', 31], ['es', 32], ['que', 33], ['te', 34], ['mueras?', 35, 35, P]],
+  [['Sígueme', 36, 36, Y], ['para', 37], ['más', 38], ['datos.', 39, 39, C]],
+], ws);
+const L = makeLabeler(camera);
+const T = {B: ws(3) - 0.1, C: ws(9) - 0.05, D: ws(17) - 0.05, E: ws(23) - 0.05, F: ws(29) - 0.1, G: ws(36) - 0.1, END: we(39) + 0.55};
+
+function eat(t) { const b = Math.max(0, Math.sin(t * 6)); ch.armR.rotation.x = -1.9 * b - 0.3; ch.armR.rotation.z = -0.45 * b;
+  ch.armL.rotation.x = -0.9; ch.armL.rotation.z = 0.2; }
+function spit(t, x0, y0, z0) { shells.forEach((s, i) => { const q = ((t * 1.4 + i / 10) % 1); s.position.set(x0 + q * 0.8 * Math.sin(i * 2.3), y0 + q * 0.6 - q * q * 1.6, z0 + q * 1.0); }); }
+function camelIdle(t) { neck.rotation.z = Math.sin(t * 1.3) * 0.05; head.rotation.z = 0; lips.position.x = 0.75 + Math.sin(t * 8) * 0.03; nostrils.forEach(n => n.scale.set(0.5, 1, 1)); }
+function camelBuild(t, a) { neck.rotation.z = 0.55 * a + Math.sin(t * 25) * 0.03 * a; head.rotation.z = 0.5 * a; nostrils.forEach(n => n.scale.set(0.5, 1 + a * 0.8, 1 + a * 0.8));
+  head.children.filter(c => c.name === 'lid').forEach(l => l.rotation.z = lerp(-0.5, 0.6, a)); }
+
+function draw(t) {
+  ch.reset(t); ch.root.position.set(0, GY, CZ); ch.root.rotation.set(0, 0, 0); ch.root.visible = true; bag.visible = true; shells.forEach(s => s.position.y = -50);
+  snot.forEach(s => s.position.y = -50); sand.hide(); camelIdle(t);
+  if (t < T.B) { const k = t / T.B; eat(t);
+    setCam(camera, [lerp(0.4, 0.2, k), 1.7, CZ + lerp(6.6, 5.8, k)], [0.6, 1.5, CZ]);
+  } else if (t < T.C) { const k = (t - T.B) / (T.C - T.B); eat(t); spit(t, 0.0, 1.62, CZ + 0.32);
+    setCam(camera, [lerp(0.5, 0.35, k), 1.9, CZ + lerp(3.0, 2.7, k)], [0.1, 1.75, CZ]);
+    L.label('PIPAS EN EL CINE', 540, 1300, t, ws(3) - 0.05, T.C - 0.02);
+  } else if (t < T.D) { const k = (t - T.C) / (T.D - T.C); eat(t);
+    setCam(camera, [lerp(9, 8, k), lerp(2.6, 3.0, k), CZ + lerp(7.5, 6.5, k)], [2.0, 2.8, CZ]);
+    L.label('CAMELLO', 540, 640, t, ws(13) - 0.05, ws(15) - 0.1);
+    L.label('600 kg', 540, 640, t, ws(15) - 0.05, T.D - 0.02, true);
+  } else if (t < T.E) { const k = (t - T.D) / (T.E - T.D); camelBuild(t, 0.5 * smooth(T.D, T.E, t));
+    setCam(camera, [0.6, 4.4, CZ + 2.8], [1.4, 4.6, CZ + 0.3], 0.02 * k, t);
+    const v = Math.round(160 * clamp((t - ws(18) + 0.05) / 0.7)); L.label(v + ' km/h', 790, 1300, t, ws(18) - 0.1, T.E - 0.02, true, false);
+    L.label('AAAH...', 540, 680, t, ws(18) - 0.1, T.E - 0.02, true);
+  } else if (t < T.F) { const k = (t - T.E) / (T.F - T.E); eat(t); camelBuild(t, 0.5 + 0.2 * k);
+    setCam(camera, [lerp(14, 12, k), 3.0, CZ + lerp(26, 23, k)], [-10, 7, CZ - 6]);
+    L.label('PIRÁMIDES DE GUIZA · EGIPTO', 540, 1500, t, ws(26) - 0.05, T.F - 0.02);
+  } else if (t < T.G) { const k = (t - T.F) / (T.G - T.F); let sh = 0;
+    if (t < IMPACT) { const a = 0.7 + 0.3 * smooth(T.F, IMPACT - 0.1, t); camelBuild(t, a); eat(t);
+      const look = smooth(ws(31), ws(31) + 0.3, t); if (look > 0.3) { ch.scared(); ch.head.rotation.y = 1.2 * look; }
+      L.label('AAAAH...', 540, 680, t, T.F, IMPACT - 0.02, true);
+      setCam(camera, [lerp(3, 4, k), 2.6, CZ + lerp(9, 10, k)], [1.2, 2.4, CZ]);
+    } else { const q = t - IMPACT; camelBuild(t, Math.max(0, 1 - q * 4) * -0.6); bag.visible = false;
+      const nose = new THREE.Vector3(); cam.updateMatrixWorld(true); nostrils[0].getWorldPosition(nose);
+      snot.forEach((s, i) => { const u = q * (1.6 + (i % 5) * 0.25); s.position.set(nose.x - u * 10, nose.y - u * 2.5 + Math.sin(i * 3) * u * 0.8 - u * u * 2, nose.z + Math.cos(i * 2.1) * u * 1.4); });
+      if (q < FLY) { const p = flight(q); ch.root.position.copy(p); ch.root.rotation.set(0, 0, q * 14); ch.scared(); ch.armL.rotation.z = -2.6; ch.armR.rotation.z = 2.6; }
+      else { ch.root.visible = false; ch.pancake.visible = true; ch.pancake.position.copy(TARGET); ch.pancake.rotation.set(0, Math.PI / 2, 0); ch.pancake.rotateX(0); ch.pancake.rotation.set(0, 0, slopeA); }
+      sand.update(q, 1.0, GY, CZ, {spread: 1.4, size: 0.9, rise: 1.0});
+      speedLines(fx, t, {alpha: clamp(0.5 - q * 0.5), n: 30}); sh = Math.max(0, 0.3 * (1 - q / 0.7));
+      setCam(camera, [lerp(5, -6, smooth(IMPACT, T.G, t)), lerp(2.6, 6, smooth(IMPACT, T.G, t)), CZ + lerp(10, 13, smooth(IMPACT, T.G, t))], [lerp(1, -17, smooth(IMPACT, IMPACT + FLY, t)), lerp(2.4, 6.5, smooth(IMPACT, IMPACT + FLY, t)), CZ - 1], sh, t); }
+    death.update(t, IMPACT, new THREE.Vector3(1.5, GY + 2, CZ), {word: '¡ACHÚS!', color: '#9cf06a', soulStart: IMPACT + FLY + 0.5, soulPos: TARGET.clone().add(new THREE.Vector3(0.8, 0, 0.6)), ringSize: 2});
+  } else { const k = (t - T.G) / (T.END - T.G), q = t - IMPACT; camelIdle(t); bag.visible = false;
+    ch.root.visible = false; ch.pancake.visible = true; ch.pancake.rotation.set(0, 0, slopeA);
+    const slide = Math.min(1.6, (q - FLY) * 0.35); ch.pancake.position.set(TARGET.x + slide * (A / PYR.h), TARGET.y - slide, CZ);
+    head.children.filter(c => c.name === 'lid').forEach(l => l.rotation.z = 0.2); lips.position.x = 0.75 + Math.sin(t * 10) * 0.04; // sniffle
+    setCam(camera, [lerp(-6, -8, k), lerp(6, 7, k), CZ + lerp(13, 12, k)], [-18.5, lerp(6.2, 8.5, k), CZ]);
+    death.update(t, IMPACT, new THREE.Vector3(1.5, GY + 2, CZ), {word: '¡ACHÚS!', color: '#9cf06a', soulStart: IMPACT + FLY + 0.5, soulPos: TARGET.clone().add(new THREE.Vector3(0.8, 0, 0.6))});
+  }
+  if (t < T.F) death.update(t, 1e9, new THREE.Vector3(), {});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+const pops = [ws(3) - 0.05, ws(13) - 0.05, ws(15) - 0.05, ws(18) - 0.1, ws(26) - 0.05, T.END];
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.16, fadeOut: [T.END + 0.3, 1.6]},
+  ...pops.map(t => ({f: 'sfx/pop.mp3', t, v: 0.45})),
+  {f: 'sfx/sneeze.mp3', t: IMPACT - 1.19, v: 1.0},
+  {f: 'sfx/whoosh.mp3', t: IMPACT + 0.05, v: 0.6},
+  {f: 'sfx/splat.mp3', t: IMPACT + FLY - 0.02, v: 0.9},
+];
+window.__ready = true;
+</script>
+</body></html>

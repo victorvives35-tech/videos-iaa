@@ -1,0 +1,213 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import {THREE, setup, skyTexture, makeDust, makeMesh, M, RB, textTexture, wordTimes, makeCaptions, makeLabeler,
+  setCam, driver, COL, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {makeCharacter2} from '/lib/char2.js';
+import {makeDeath} from '/lib/death.js';
+import {makeDeath2} from '/lib/death2.js';
+import {makeWarp, slowmoOverlay} from '/lib/action.js';
+import {bubble} from '/lib/room.js';
+import {bigCounter, ctaBanner} from '/lib/promo.js';
+const {Y, C, P, O, G, V} = COL;
+const ctx = await setup(); const {scene, camera, fx, sun, renderer, hemi} = ctx;
+ctx.hq.ao.enabled = false;
+scene.background = skyTexture([[0, '#4a8ad8'], [.55, '#a8d0f0'], [1, '#f8eedc']]); scene.fog = new THREE.Fog(0xf0eadc, 120, 600);
+sun.intensity = 2.4; sun.color.set(0xffeacc); hemi.intensity = 1.0;
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 14) { sun.target.position.copy(p); sun.position.set(p.x + 16, p.y + 26, p.z + 14); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 130}); sun.shadow.camera.updateProjectionMatrix(); }
+const canvasTex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; if (fn) fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+function fov(f) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
+const waterN = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const img = g.createImageData(256, 256); const h = (x, y) => Math.sin(x * 0.098) * 0.6 + Math.sin(y * 0.073 + x * 0.04) * 0.5 + Math.sin((x + y) * 0.21) * 0.25;
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const dx = h(x + 1, y) - h(x - 1, y), dy = h(x, y + 1) - h(x, y - 1); const n = v3(-dx, -dy, 1.4).normalize(); const i = (y * 256 + x) * 4; img.data[i] = (n.x * .5 + .5) * 255; img.data[i + 1] = (n.y * .5 + .5) * 255; img.data[i + 2] = (n.z * .5 + .5) * 255; img.data[i + 3] = 255; }
+  g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30); return t; })();
+const waterMat = () => new THREE.MeshPhysicalMaterial({color: 0x3a8a88, roughness: .1, metalness: .1, normalMap: waterN, normalScale: new THREE.Vector2(.5, .5), clearcoat: 1, clearcoatRoughness: .1, transparent: true, opacity: .93});
+
+// ======================= VENETIAN FACADES =======================
+const pastel = ['#e8b8a0', '#f0d8a8', '#d89a88', '#e8c8c0', '#c8a080', '#f2e2c8', '#d8b890', '#e0a890'];
+const facTex = pastel.map((c, i) => canvasTex(256, 512, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let k = 0; k < 600; k++) { g.fillStyle = `rgba(0,0,0,${rnd(k + i) * 0.05})`; g.fillRect(rnd(k * 3 + i) * w, rnd(k * 7 + i) * h, 6, 6); }
+  for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) { const x = 26 + k * 76, y = 40 + f * 115; g.fillStyle = '#f6f0e4'; g.beginPath(); g.moveTo(x - 5, y + 18); g.arc(x + 22, y + 18, 27, Math.PI, 0); g.lineTo(x + 49, y + 82); g.lineTo(x - 5, y + 82); g.fill();
+    g.fillStyle = '#2a3038'; g.beginPath(); g.moveTo(x, y + 18); g.arc(x + 22, y + 18, 22, Math.PI, 0); g.lineTo(x + 44, y + 78); g.lineTo(x, y + 78); g.fill(); g.fillStyle = '#3a6a4a'; g.fillRect(x - 10, y + 22, 8, 56); g.fillRect(x + 46, y + 22, 8, 56); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, h - 40, w, 40); }));
+function row(x0, x1, z, side, h0 = 14, seed = 0, grp = scene) { for (let x = x0, i = 0; x < x1; i++) { const w = 7 + rnd(i + seed) * 5, h = h0 + rnd(i * 3 + seed) * 6; const m = new THREE.MeshStandardMaterial({map: facTex[(i + seed) % 8], roughness: .85});
+  mesh(new THREE.BoxGeometry(w, h, 10), [m, m, M(0xb05a3a), m, m, m], x + w / 2, h / 2 - 2, z + side * 5, grp); mesh(new THREE.BoxGeometry(w + 0.3, 0.5, 10.6), M(0xe8dcc8), x + w / 2, h - 2, z + side * 5, grp); x += w; } }
+
+// ======================= 1) SMALL CANAL with gondola (origin) =======================
+const CW = 10;                                   // canal width (z -5..5) along x
+{ row(-80, 80, -CW / 2, -1, 14, 1); row(-80, 80, CW / 2, 1, 14, 4);
+  for (let i = 0; i < 10; i++) { const p = mesh(new THREE.CylinderGeometry(0.15, 0.15, 4, 10), new THREE.MeshStandardMaterial({map: canvasTex(32, 128, (g) => { for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#ffffff' : '#2a4ab8'; g.fillRect(0, k * 16, 32, 16); } })}), -30 + i * 7, 0.5, (i % 2 ? 1 : -1) * 4.4); } }
+const canalBed = mesh(new THREE.PlaneGeometry(200, CW), M(0x4a3a28, {r: 1}), 0, -2.4, 0, scene, false); canalBed.rotation.x = -Math.PI / 2;
+const canalW = mesh(new THREE.PlaneGeometry(200, CW), waterMat(), 0, 0, 0, scene, false); canalW.rotation.x = -Math.PI / 2;
+// gondola
+function makeGondola() { const g = new THREE.Group(); scene.add(g); const blk = new THREE.MeshPhysicalMaterial({color: 0x111114, roughness: .25, clearcoat: 1});
+  const hull = mesh(new THREE.CapsuleGeometry(0.7, 8, 10, 20), blk, 0, 0.1, 0, g); hull.rotation.z = Math.PI / 2; hull.scale.set(0.55, 1, 1);
+  const bow = mesh(new THREE.TorusGeometry(1.2, 0.18, 8, 16, Math.PI / 2), blk, 4.6, 0.6, 0, g); bow.rotation.set(0, 0, -0.2); const stern = mesh(new THREE.TorusGeometry(0.9, 0.15, 8, 16, Math.PI / 2), blk, -4.6, 0.5, 0, g); stern.rotation.set(0, Math.PI, -0.2);
+  const ferro = new THREE.Group(); g.add(ferro); ferro.position.set(5.6, 1.5, 0); mesh(RB(0.08, 0.8, 0.5, 0.02), M(0xd8dde2, {m: 1, r: .2}), 0, 0, 0, ferro); for (let k = 0; k < 6; k++) mesh(new THREE.BoxGeometry(0.25, 0.05, 0.06), M(0xd8dde2, {m: 1}), 0.15, -0.3 + k * 0.12, 0, ferro, false);
+  mesh(RB(1.6, 0.3, 1.0, 0.1), M(0xb8102e, {r: .6}), 0.5, 0.55, 0, g); mesh(RB(0.4, 0.6, 1.0, 0.1), M(0xb8102e, {r: .6}), -0.2, 0.75, 0, g); mesh(new THREE.BoxGeometry(6, 0.05, 1.0), M(0x6a4a2a), 0, 0.42, 0, g); return g; }
+const gond = makeGondola();
+const gondolier = makeCharacter2(scene, {hair: 0x2a1a10, hairStyle: 'short', shirt: 0xffffff, pants: 0x1a1a2e, shoes: 0x1a1a1a, eyes: 0x3a3a3a, skin: 0xe8b890});
+{ [0.95, 1.08, 1.21, 1.34].forEach(y => { const r = mesh(new THREE.TorusGeometry(0.3, 0.03, 6, 24), M(0x1a2a6a), 0, y, 0, gondolier.body, false); r.rotation.x = Math.PI / 2; r.scale.set(1, 0.8, 1); });
+  const hat = new THREE.Group(); gondolier.head.add(hat); hat.position.set(0, 0.7, 0); mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.03, 28), M(0xe8d08a, {r: .8}), 0, 0, 0, hat, false); mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.25, 24), M(0xe8d08a, {r: .8}), 0, 0.12, 0, hat, false); mesh(new THREE.CylinderGeometry(0.365, 0.365, 0.07, 24), M(0xc8102e), 0, 0.05, 0, hat, false);
+  const oar = new THREE.Group(); gondolier.handR.add(oar); mesh(new THREE.CylinderGeometry(0.04, 0.04, 4.4, 8), M(0x8a6a44), 0, -1.2, 0.2, oar, false).rotation.x = 0.6; mesh(RB(0.16, 0.05, 0.8, 0.02), M(0x8a6a44), 0, -2.9, 1.5, oar, false); }
+
+// ======================= 2) GRAND CANAL + RIALTO (z = -400) =======================
+const GC = v3(0, 0, -400), GW = 40;
+const gcGrp = new THREE.Group(); scene.add(gcGrp);
+row(-140, 140, GC.z - GW / 2, -1, 18, 7, gcGrp); row(-140, -30, GC.z + GW / 2, 1, 18, 2, gcGrp); row(30, 140, GC.z + GW / 2, 1, 18, 5, gcGrp);
+const gcBed = mesh(new THREE.PlaneGeometry(300, GW, 60, 8), M(0x4a3a28, {r: 1}), 0, -4, GC.z, scene, false); gcBed.rotation.x = -Math.PI / 2;
+{ const pa = gcBed.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 0.2) * 0.3 + Math.cos(pa.getY(i) * 0.5) * 0.2); gcBed.geometry.computeVertexNormals(); }
+const puddles = []; for (let i = 0; i < 12; i++) { const p = mesh(new THREE.CircleGeometry(2 + rnd(i) * 3, 20), new THREE.MeshPhysicalMaterial({color: 0x3a5a50, roughness: .05, clearcoat: 1}), -60 + i * 11, -3.7, GC.z + (rnd(i + 3) - 0.5) * 24, scene, false); p.rotation.x = -Math.PI / 2; p.scale.y = 0.6; puddles.push(p); }
+const gcW = mesh(new THREE.PlaneGeometry(300, GW), waterMat(), 0, 0, GC.z, scene, false); gcW.rotation.x = -Math.PI / 2;
+// fondamenta (quay) where the pumps stand
+mesh(new THREE.BoxGeometry(300, 1, 5), M(0xc8bca8, {r: .9}), 0, 0.5, GC.z + GW / 2 - 2.5);
+// Rialto Bridge
+{ const rb = new THREE.Group(); scene.add(rb); rb.position.set(30, 0, GC.z); const stoneW = M(0xf2ece0, {r: .7});
+  const arch = new THREE.Shape(); arch.moveTo(-26, -6); arch.lineTo(-26, 2); arch.quadraticCurveTo(0, 10, 26, 2); arch.lineTo(26, -6); arch.lineTo(20, -6); arch.quadraticCurveTo(0, 6, -20, -6); arch.lineTo(-26, -6);
+  const ag = new THREE.ExtrudeGeometry(arch, {depth: 22, bevelEnabled: false, curveSegments: 30}); ag.translate(0, 0, -11); const a = mesh(ag, stoneW, 0, 0, 0, rb); a.rotation.y = Math.PI / 2;
+  [-1, 1].forEach(s => { for (let k = 0; k < 6; k++) { const x = s * (2 + k * 3.2); mesh(new THREE.BoxGeometry(3, 4, 0.8), stoneW, 0, 4.5 + 3.2 - Math.abs(x) * 0.14, x, rb).rotation.x = 0; } mesh(new THREE.BoxGeometry(22, 0.6, 1), stoneW, s * 4.6, 7, 0, rb).rotation.y = Math.PI / 2; });
+  mesh(new THREE.BoxGeometry(7, 5, 6), stoneW, 0, 9.5, 0, rb); const roof = mesh(new THREE.ConeGeometry(5.5, 3, 4), M(0xb05a3a), 0, 13.5, 0, rb); roof.rotation.y = Math.PI / 4; [-1, 1].forEach(s => mesh(new THREE.BoxGeometry(18, 2.5, 0.8), M(0xb05a3a), s * 3.2, 9, 0, rb).rotation.y = Math.PI / 2); }
+// 40 Godwin pumps on the quay + hoses
+const PUMPS = []; for (let i = 0; i < 40; i++) PUMPS.push(v3(-95 + i * 4.8, 1, GC.z + GW / 2 - 2.5));
+const pumpM = new THREE.InstancedMesh(RB(2.2, 1.6, 1.6, 0.15), new THREE.MeshPhysicalMaterial({color: 0xffc400, roughness: .3, clearcoat: .8}), 40), pumpT = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.35, 1.2, 14), M(0x2a2a2a, {m: .4}), 40);
+const hoseIn = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.22, 1, 10), M(0x1a1a1a, {r: .6}), 40); [pumpM, pumpT, hoseIn].forEach(m => { m.castShadow = true; m.frustumCulled = false; scene.add(m); });
+const po = new THREE.Object3D(); function pumpsAt(vis, depth) { PUMPS.forEach((p, i) => { po.position.copy(vis ? p.clone().add(v3(0, 0.8, 0)) : v3(0, -60, 0)); po.rotation.set(0, 0, 0); po.scale.setScalar(1); po.updateMatrix(); pumpM.setMatrixAt(i, po.matrix);
+  po.position.copy(vis ? p.clone().add(v3(0.6, 2.2, 0)) : v3(0, -60, 0)); po.updateMatrix(); pumpT.setMatrixAt(i, po.matrix);
+  const a = p.clone().add(v3(-0.4, 1, -0.8)), b = v3(p.x - 0.4, depth, p.z - 6); po.position.copy(vis ? a.clone().add(b).multiplyScalar(0.5) : v3(0, -60, 0)); po.quaternion.setFromUnitVectors(v3(0, 1, 0), b.clone().sub(a).normalize()); po.scale.set(1, a.distanceTo(b), 1); po.updateMatrix(); hoseIn.setMatrixAt(i, po.matrix); po.quaternion.identity(); });
+  [pumpM, pumpT, hoseIn].forEach(m => m.instanceMatrix.needsUpdate = true); }
+{ const lb = mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshStandardMaterial({map: textTexture('GODWIN', {w: 256, h: 80, bg: '#ffc400', fg: '#1a1a1a', size: 60})}), PUMPS[20].x, 1.8, PUMPS[20].z + 0.81, scene, false); }
+// junk in the mud
+const junk = new THREE.Group(); scene.add(junk); junk.position.set(-17, -3.85, GC.z + 4);
+{ [-0.6, 0.6].forEach(x => { const w = mesh(new THREE.TorusGeometry(0.4, 0.05, 6, 20), M(0x3a3a3a), x, 0.4, 0, junk); }); mesh(new THREE.BoxGeometry(1.4, 0.05, 0.05), M(0xc8102e), 0, 0.6, 0, junk); const cart = mesh(RB(1, 0.6, 0.6, 0.05), M(0x9aa0a8, {m: .7}), 3, 0.3, 2, junk); cart.rotation.z = 0.6;
+  const boot = mesh(RB(0.3, 0.5, 0.6, 0.12), M(0x3a2a1a), -3, 0.25, 1.5, junk); }
+const fishes = []; for (let i = 0; i < 8; i++) { const f = new THREE.Group(); scene.add(f); mesh(new THREE.SphereGeometry(0.25, 12, 8), M(0x9ab8c8, {m: .5, r: .3}), 0, 0, 0, f).scale.set(1.6, 0.8, 0.5); mesh(new THREE.ConeGeometry(0.18, 0.3, 4), M(0x9ab8c8, {m: .5}), -0.45, 0, 0, f).rotation.z = Math.PI / 2; f.position.set(-20 + i * 5, -3.7, GC.z + (rnd(i) - .5) * 14); fishes.push(f); }
+const strandedG = makeGondola(); strandedG.scale.setScalar(1);
+// cap
+const cap = new THREE.Group(); scene.add(cap); { mesh(new THREE.SphereGeometry(0.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xe0242f, {r: .6}), 0, 0, 0, cap); mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 20, 1, false, -Math.PI / 2, Math.PI), M(0xe0242f), 0, 0.01, 0.3, cap); mesh(new THREE.SphereGeometry(0.06, 8, 6), M(0xffffff), 0, 0.4, 0, cap, false); }
+const NOZ = v3(-11.4, -3.6, GC.z - 1.6);
+const suckHose = new THREE.Group(); scene.add(suckHose); { const cv = new THREE.CatmullRomCurve3([v3(-13.4, 1.8, GC.z + 17.5), v3(-13, 0.4, GC.z + 15.5), v3(-12.6, -3.4, GC.z + 9), v3(-12, -3.6, GC.z + 2), NOZ.clone()]);
+  mesh(new THREE.TubeGeometry(cv, 60, 0.28, 12, false), M(0x1a1a1a, {r: .5}), 0, 0, 0, suckHose); const nz = mesh(new THREE.CylinderGeometry(0.45, 0.3, 0.6, 18, 1, true), M(0xffc400, {r: .4, side: THREE.DoubleSide}), 0, 0, 0, suckHose); nz.position.copy(NOZ).add(v3(0.1, 0, -0.25)); nz.quaternion.setFromUnitVectors(v3(0, 1, 0), v3(0.25, 0, -1).normalize());
+  const dk = mesh(new THREE.CircleGeometry(0.4, 18), M(0x050505), 0, 0, 0, suckHose, false); dk.position.copy(NOZ).add(v3(0.17, 0, -0.52)); dk.lookAt(dk.position.clone().add(v3(0.25, 0, -1))); }
+const shreds = []; for (let i = 0; i < 16; i++) shreds.push(mesh(new THREE.PlaneGeometry(0.12, 0.08), new THREE.MeshStandardMaterial({color: 0xe0242f, side: THREE.DoubleSide}), 0, -60, 0, scene, false));
+
+// ======================= 3) PIAZZA SAN MARCO (x = 400) =======================
+const SM = v3(400, 0, 0);
+{ const pT = canvasTex(256, 256, (g) => { g.fillStyle = '#c8c0b4'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#f2ece0'; g.lineWidth = 6; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); } g.beginPath(); g.moveTo(0, 0); g.lineTo(256, 256); g.moveTo(256, 0); g.lineTo(0, 256); g.stroke(); });
+  pT.wrapS = pT.wrapT = THREE.RepeatWrapping; pT.repeat.set(16, 30); const p = mesh(new THREE.PlaneGeometry(70, 180), new THREE.MeshStandardMaterial({map: pT, roughness: .8}), SM.x, 0, SM.z, scene, false); p.rotation.x = -Math.PI / 2; p.receiveShadow = true;
+  // Procuratie (both long sides)
+  const procT = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#f0e8d8'; g.fillRect(0, 0, w, h); for (let k = 0; k < 8; k++) { g.fillStyle = '#3a3430'; g.beginPath(); g.moveTo(k * 64 + 10, h); g.lineTo(k * 64 + 10, h - 60); g.arc(k * 64 + 32, h - 60, 22, Math.PI, 0); g.lineTo(k * 64 + 54, h); g.fill();
+    g.beginPath(); g.moveTo(k * 64 + 18, h - 110); g.arc(k * 64 + 32, h - 110, 14, Math.PI, 0); g.lineTo(k * 64 + 46, h - 150); g.lineTo(k * 64 + 18, h - 150); g.fill(); g.fillRect(k * 64 + 20, 30, 24, 40); } });
+  procT.wrapS = THREE.RepeatWrapping; procT.repeat.set(10, 1); [-1, 1].forEach(s => { const m = new THREE.MeshStandardMaterial({map: procT, roughness: .8}); mesh(new THREE.BoxGeometry(12, 16, 170), [s > 0 ? m : M(0xe8e0d0), s < 0 ? m : M(0xe8e0d0), M(0xe8e0d0), M(0xe8e0d0), M(0xe8e0d0), M(0xe8e0d0)], SM.x + s * 41, 8, SM.z + 5); });
+  // Basilica (east end, -z)
+  const bs = new THREE.Group(); scene.add(bs); bs.position.set(SM.x, 0, SM.z - 92); const gold = M(0xd8a83a, {m: .7, r: .3}), marb = M(0xf2e8dc, {r: .5});
+  mesh(new THREE.BoxGeometry(56, 22, 20), marb, 0, 11, 0, bs); for (let k = 0; k < 5; k++) { const x = -20 + k * 10; mesh(new THREE.BoxGeometry(7, 12, 0.6), M(0x3a3028), x, 6, 10.2, bs); const ar = mesh(new THREE.TorusGeometry(3.8, 0.6, 8, 20, Math.PI), marb, x, 12, 10.4, bs); mesh(new THREE.CircleGeometry(3.4, 20, 0, Math.PI), gold, x, 12, 10.5, bs, false); }
+  for (let k = 0; k < 5; k++) { const x = -20 + k * 10; mesh(new THREE.CylinderGeometry(0.3, 0.3, 4, 6), marb, x, 24, 10, bs); const ar = mesh(new THREE.TorusGeometry(4, 0.6, 8, 20, Math.PI), marb, x, 26, 10, bs); }
+  [[0, 0, 9], [-16, -4, 7], [16, -4, 7], [0, -12, 7], [0, 8, 6]].forEach(([x, z, r]) => { const d = mesh(new THREE.SphereGeometry(r, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), M(0x7a8a8a, {r: .4, m: .5}), x, 22, z, bs); d.scale.y = 1.2; mesh(new THREE.SphereGeometry(r * 0.25, 10, 8), gold, x, 22 + r * 1.2, z, bs); });
+  // Campanile
+  const cp = new THREE.Group(); scene.add(cp); cp.position.set(SM.x + 22, 0, SM.z - 62); const brick = M(0xb05a3a, {r: .8}); mesh(new THREE.BoxGeometry(10, 48, 10), brick, 0, 24, 0, cp); mesh(new THREE.BoxGeometry(10.6, 8, 10.6), M(0xf2e8dc, {r: .6}), 0, 52, 0, cp);
+  for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(1.6, 5, 10.8), M(0x2a2420), -3 + k * 2, 52, 0, cp, false); mesh(new THREE.BoxGeometry(10.4, 6, 10.4), brick, 0, 59, 0, cp); const pyr = mesh(new THREE.ConeGeometry(7.4, 14, 4), M(0x4a7a5a, {r: .5}), 0, 69, 0, cp); pyr.rotation.y = Math.PI / 4; mesh(new THREE.SphereGeometry(0.9, 12, 8), M(0xd8a83a, {m: .8}), 0, 77, 0, cp);
+  // café tables
+  for (let i = 0; i < 20; i++) { const tb = new THREE.Group(); scene.add(tb); tb.position.set(SM.x - 28 + (i % 4) * 2.4, 0, SM.z - 30 + Math.floor(i / 4) * 3); tb.userData.cafe = true; tb.userData.ph = rnd(i) * 6;
+    mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16), M(0xffffff, {r: .4}), 0, 0.75, 0, tb); mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), M(0x2a2a2a), 0, 0.37, 0, tb); [-1, 1].forEach(s => mesh(RB(0.4, 0.8, 0.4, 0.05), M(0x2a2a2a), s * 0.6, 0.4, 0, tb)); } }
+const cafes = scene.children.filter(o => o.userData && o.userData.cafe);
+const pzW = mesh(new THREE.PlaneGeometry(70, 180), waterMat(), SM.x, -0.5, SM.z, scene, false); pzW.rotation.x = -Math.PI / 2;
+const pigeons = []; for (let i = 0; i < 40; i++) { const g = new THREE.Group(); scene.add(g); mesh(new THREE.SphereGeometry(0.15, 10, 8), M(0x8a8a9a, {r: .7}), 0, 0, 0, g).scale.set(1, 0.9, 1.5); mesh(new THREE.SphereGeometry(0.09, 8, 6), M(0x6a6a7a), 0, 0.12, 0.18, g, false);
+  const w = [-1, 1].map(s => { const ww = mesh(RB(0.3, 0.02, 0.16, 0.01), M(0x7a7a8a), s * 0.18, 0.05, 0, g, false); return ww; }); g.userData = {w, x: SM.x + (rnd(i) - .5) * 40, z: SM.z - 20 + (rnd(i + 1) - .5) * 40, ph: rnd(i + 2) * 6}; pigeons.push(g); }
+const tourists = []; for (let i = 0; i < 6; i++) { const c = makeCharacter2(scene, {shirt: [0xffc928, 0x4fd3ff, 0xff8a3d, 0x7ee06a, 0xc58bff, 0xff3d6e][i], hairStyle: ['short', 'long', 'bun', 'spiky', 'short', 'long'][i], hair: [0x3a2a1a, 0xd8b048, 0x1a1a1a, 0x8a3a1a, 0x2a1a10, 0x6a4a3a][i], pants: 0x2a3550, skin: [0xf3c6a0, 0xd9a27a, 0x9a6a44, 0xf8d8c0, 0xe0b090, 0xf3c6a0][i]}); tourists.push(c); }
+// outlet hoses gushing into the piazza (from behind the Procuratie)
+const outlets = []; for (let i = 0; i < 6; i++) { const z = SM.z - 60 + i * 22, x = SM.x + (i % 2 ? 1 : -1) * 34; const cv = new THREE.CatmullRomCurve3([v3(x + (i % 2 ? 1 : -1) * 12, 18, z), v3(x + (i % 2 ? 1 : -1) * 4, 18, z), v3(x, 12, z)]); mesh(new THREE.TubeGeometry(cv, 20, 0.9, 12, false), M(0x1a1a1a, {r: .6}), 0, 0, 0);
+  const jet = mesh(new THREE.CylinderGeometry(0.8, 2.5, 12, 16, 1, true), new THREE.MeshPhysicalMaterial({color: 0x9ad0d0, transparent: true, opacity: .7, roughness: .1, side: THREE.DoubleSide, depthWrite: false}), x, 6, z, scene, false); outlets.push({jet, x, z}); }
+const spl = makeDust(scene, 26, 0xdff2f2);
+
+// ======================= KID =======================
+const kid = makeCharacter2(scene, {hair: 0x2b1d14, hairStyle: 'short', shirt: 0x2b6fd8, pants: 0xf2e6d0, shoes: 0x8a5a3a, eyes: 0x5a3a20});
+const death = makeDeath(scene, {fx, camera}), d2 = makeDeath2(scene, {fx, renderer, debrisColor: 0x9ad0d0});
+
+// ======================= TIMING =======================
+const BLOW = ws(5) + 0.1, DRAIN0 = ws(28), DRAIN1 = ws(37) + 0.4, SUCK = ws(47) + 0.1;
+const RI = ws(70) + 0.15, WP = makeWarp(RI, {pre: 0.9, slow: 0.25, stop: 0.16, post: 0.6, postRate: 0.35}), SI = WP.SI, tau = WP.tau;
+const T = {B: ws(13) - 0.08, C: ws(20) - 0.08, D: ws(37) - 0.08, E: ws(44) - 0.1, F: ws(52) - 0.05, G: ws(56) - 0.08, H: ws(66) - 0.08, I: RI + 0.9, END: we(86) + 0.6};
+const caption = makeCaptions([
+  [['¿Sabías', 0, 0, Y], ['que', 1], ['si', 2], ['se', 3], ['te', 4], ['cae', 5, 5, P], ['la', 6], ['gorra', 7, 7, O], ['a', 8], ['un', 9], ['canal', 10, 10, C], ['de', 11], ['Venecia,', 12, 12, Y]],
+  [['lo', 13], ['más', 14], ['recomendable', 15, 15, G], ['es', 16], ['despedirte', 17, 17, G], ['de', 18], ['ella', 19, 19, G]],
+  [['y', 20], ['no', 21, 21, P], ['vaciar', 22, 22, P], ['el', 23], ['Gran', 24, 24, C], ['Canal', 25, 25, C]],
+  [['con', 26], ['40', 27, 27, Y], ['bombas', 28, 28, O], ['de', 29], ['achique', 30, 30, O], ['Godwin', 31, 31, Y]],
+  [['de', 32], ['1.000', 33, 33, Y], ['litros', 34, 34, Y], ['por', 35], ['segundo,', 36, 36, Y]],
+  [['ya', 37], ['que', 38], ['si', 39], ['no,', 40], ['lo', 41], ['más', 42], ['probable', 43], ['es', 44], ['que', 45], ['te', 46], ['quedes', 47]],
+  [['sin', 48, 48, P], ['gorra', 49, 49, O], ['y', 50], ['sin', 51, 51, P], ['plaza', 52, 52, C], ['de', 53, 53, C], ['San', 54, 54, C], ['Marcos.', 55, 55, C]],
+  [['Porque', 56], ['toda', 57], ['esa', 58], ['agua', 59, 59, C], ['tiene', 60], ['que', 61], ['ir', 62], ['a', 63], ['algún', 64], ['sitio,', 65, 65, P]],
+  [['y', 66], ['el', 67], ['sitio', 68], ['más', 69, 69, Y], ['bajo', 70, 70, Y], ['de', 71], ['Venecia', 72, 72, Y]],
+  [['es', 73], ['justo', 74, 74, P], ['la', 75], ['plaza', 76, 76, C], ['de', 77, 77, C], ['San', 78, 78, C], ['Marcos.', 79, 79, C]],
+  [['Envíaselo', 80, 80, Y], ['a', 81], ['quien', 82], ['siempre', 83], ['pierde', 84], ['la', 85], ['gorra.', 86, 86, O]],
+], ws);
+const L = makeLabeler(camera);
+
+function draw(t) {
+  const s = tau(t); fov(42); waterN.offset.set(t * 0.01, t * 0.007);
+  kid.reset(t); gondolier.reset(t + 1); kid.root.visible = true; gondolier.root.visible = false; gond.visible = false; strandedG.visible = false; shreds.forEach(sh => sh.position.y = -60); spl.hide(); cap.visible = true;
+  tourists.forEach(c => c.root.visible = false); pigeons.forEach(p => p.visible = false);
+  // Grand Canal water level
+  const drain = smooth(DRAIN0, DRAIN1, t); gcW.position.y = lerp(0, -3.6, drain); gcW.visible = drain < 0.98; puddles.forEach(p => p.visible = drain > 0.9);
+  pumpsAt(t > T.C - 0.2, gcW.position.y); fishes.forEach((f, i) => { f.visible = drain > 0.95; f.rotation.set(0, i, Math.sin(t * 14 + i) * 0.6); f.position.y = -3.7 + Math.abs(Math.sin(t * 7 + i)) * 0.25; });
+  strandedG.position.set(-24, gcW.position.y > -3.4 ? gcW.position.y + 0.1 : -3.4, GC.z + 4); strandedG.rotation.set(0, 0.3, drain > 0.95 ? 0.25 : 0); strandedG.visible = t > T.C - 0.2;
+  // piazza flood level
+  const fl = t < T.G ? -0.5 : clamp((s - T.G) / (SI - T.G)) * 0.7 + (s > SI ? Math.min(1, (s - SI) * 0.8) * 1.0 : 0); pzW.position.y = -0.5 + fl * 1.0;
+
+  if (t < T.C) { // ---- gondola ride, the cap flies off ----
+    gond.visible = true; gondolier.root.visible = true; const gx = -8 + t * 1.2; gond.position.set(gx, 0.05 + Math.sin(t * 1.5) * 0.04, 0.4); gond.rotation.set(0, 0, Math.sin(t * 1.3) * 0.02);
+    gondolier.root.position.set(gx - 3.6, 0.45, 0.4); gondolier.root.rotation.y = Math.PI / 2 + 0.3; gondolier.armR.rotation.set(-1.0 + Math.sin(t * 2) * 0.3, 0, -0.3); gondolier.armL.rotation.set(-1.0 + Math.sin(t * 2) * 0.3, 0, 0.3); gondolier.talk(t, t < BLOW ? 0.6 : 0);
+    kid.root.position.set(gx + 0.6, 0.18, 0.4); kid.root.rotation.y = 0.62; kid.legL.rotation.x = kid.legR.rotation.x = -1.4;
+    if (t < BLOW) { cap.position.copy(kid.root.position).add(v3(0, 2.32, 0)); cap.rotation.set(-0.1, kid.root.rotation.y, 0); }
+    else { const q = t - BLOW; const fl2 = Math.min(q, 0.9); cap.position.set(gx + 0.6 + fl2 * 2.5, 2.5 + fl2 * 1.2 - 3.5 * fl2 * fl2, 0.4 - fl2 * 2.0); if (q > 0.9) { const q2 = q - 0.9; cap.position.set(gx + 2.85 + q2 * 0.6, 0.05 + Math.sin(t * 2) * 0.03, -1.4 - q2 * 0.3); } cap.rotation.set(q * 5 * (q < 0.9 ? 1 : 0), q * 2, 0);
+      if (t < T.B) { kid.scared(); kid.armR.rotation.set(-2.6, 0, -0.5); } else { kid.armR.rotation.set(-2.6 + Math.sin(t * 8) * 0.3, 0, -0.4); kid.smile.scale.set(1.2, 1.2, 1); } }
+    const k = t / T.C; setCam(camera, [gx + 5.2, 2.6, 7.6], [gx - 0.6, 1.5, 0]); sunAt(v3(gx, 0, 0)); L.label('VENECIA 🇮🇹', 540, 560, t, ws(12) - 0.05, T.B, true);
+    if (t > BLOW && t < T.B) { const p = L.proj(kid.root.position.clone().add(v3(0, 2.6, 0))); bubble(fx, clamp(p[0] - 40, 300, 780), Math.max(640, p[1] - 30), '¡MI GORRA!', t, BLOW, T.B + 0.2); }
+    if (t > T.B) L.label('LO RECOMENDABLE: DESPEDIRTE ✓', 540, 1450, t, ws(15) - 0.05, T.C - 0.02);
+  } else if (t < T.E) { // ---- 40 Godwin pumps empty the Grand Canal ----
+    kid.root.position.set(-8, 1.0, GC.z + GW / 2 - 3.5); kid.root.rotation.y = Math.PI; kid.armL.rotation.set(0, 0, -2.4); kid.armR.rotation.set(0, 0, 2.4); kid.smile.scale.set(1.4, 1.4, 1);
+    cap.position.set(-10, gcW.position.y + 0.05, GC.z - 2); if (drain > 0.97) cap.position.y = -3.75; cap.rotation.set(0.2, 1, 0);
+    const k = (t - T.C) / (T.E - T.C); fov(54); if (t < T.D) setCam(camera, [lerp(-40, -34, k), lerp(16, 20, k), GC.z + 48], [0, 2, GC.z]); else setCam(camera, [-4, 3.0, GC.z + 10], [-12, -3.5, GC.z - 2]);
+    sunAt(v3(-10, 0, GC.z), 30); L.label('GRAN CANAL · RIALTO', 540, 560, t, ws(24) - 0.05, ws(27) - 0.1, true); bigCounter(fx, t, ws(27) - 0.05, ws(32) - 0.1, 40, 'BOMBAS', {y: 1380, sub: 'GODWIN', dur: 0.4}); bigCounter(fx, t, ws(32) - 0.05, T.D - 0.02, 1000, 'L/s', {y: 1380, sub: 'CADA UNA', from: 0});
+    if (t > T.D) L.label('¡AHÍ ESTÁ LA GORRA!', 540, 1450, t, T.D + 0.3, T.E, true);
+  } else if (t < T.G) { // ---- sin gorra: the last puddle gets sucked in; water heads to San Marco ----
+    if (t < T.F) { const nearest = PUMPS[17]; kid.root.position.set(lerp(-5.0, -8.6, smooth(T.E, SUCK - 0.2, t)), -3.85, GC.z - 2.4); kid.root.rotation.y = -Math.PI / 2; kid.armR.rotation.set(-1.6, 0, -0.2); kid.legL.rotation.x = Math.sin(t * 9) * 0.5; kid.legR.rotation.x = -Math.sin(t * 9) * 0.5;
+      const sk = clamp((t - SUCK) / 0.6); const hoseEnd = NOZ.clone().add(v3(0.17, 0, -0.52)); cap.position.copy(v3(-10, -3.75, GC.z - 2).lerp(hoseEnd, sk * sk)); cap.scale.setScalar(1 - sk * 0.7); cap.rotation.set(sk * 8, sk * 6, 0); if (sk >= 1) { cap.visible = false; shreds.forEach((sh, i) => { const q = t - SUCK - 0.6; sh.position.set(NOZ.x + 0.2 + Math.cos(i) * q * 1.2, -3.3 + q * 2.5 - q * q * 3 + i * 0.02, NOZ.z - 0.6 + Math.sin(i) * q * 1.2); sh.rotation.set(q * 9 + i, q * 7, i); }); }
+      if (t > SUCK) { kid.scared(); kid.armL.rotation.set(0, 0, -2.4); kid.armR.rotation.set(0, 0, 2.4); } fov(50); setCam(camera, [-7.6, -2.5, GC.z + 3.6], [-10.4, -3.3, GC.z - 2.0]); sunAt(v3(-9, -3.8, GC.z), 10); L.label('SIN GORRA', 540, 1450, t, ws(49) - 0.05, T.F, true); }
+    else { const k = (t - T.F) / (T.G - T.F); fov(56); setCam(camera, [SM.x + 50, lerp(46, 40, k), SM.z + 110], [SM.x, 8, SM.z - 30]); sunAt(v3(SM.x, 0, SM.z - 20), 50); outlets.forEach(o => { o.jet.visible = true; o.jet.scale.set(1, 1, 1); }); tourists.forEach((c, i) => { c.root.visible = true; c.root.position.set(SM.x - 6 + i * 2.4, 0, SM.z - 18 + (i % 2) * 3); c.root.rotation.y = Math.PI; c.head.rotation.x = -0.3; });
+      L.label('PLAZA DE SAN MARCOS', 540, 560, t, ws(52) - 0.05, T.G, true); }
+  } else { // ---- the lowest point of Venice: Piazza San Marco floods ----
+    outlets.forEach(o => { o.jet.visible = s < SI + 3; o.jet.scale.set(1 + Math.sin(t * 20) * 0.05, 1, 1 + Math.cos(t * 17) * 0.05); });
+    spl.update((t * 1.2) % 1, outlets[2].x, pzW.position.y + 0.2, outlets[2].z, {spread: 1.6, size: 1.8, rise: 1.4});
+    cafes.forEach(c => { const fy = Math.max(0, pzW.position.y - 0.4); c.position.y = fy; c.rotation.set(Math.sin(t + c.userData.ph) * 0.1 * (fy > 0 ? 1 : 0), c.userData.ph, 0); });
+    pigeons.forEach((p, i) => { p.visible = true; const up = t > T.H ? clamp((t - T.H - i * 0.02) / 1.5) : 0; p.position.set(p.userData.x + up * Math.sin(i) * 8, 0.15 + up * (6 + i % 5), p.userData.z + up * Math.cos(i) * 8); p.userData.w.forEach((w, k) => w.rotation.z = (k ? -1 : 1) * Math.sin(t * 25 + i) * 0.8 * (up > 0 ? 1 : 0)); });
+    tourists.forEach((c, i) => { c.root.visible = true; const fy = Math.max(0, pzW.position.y); const onTable = i < 3; c.root.position.set(onTable ? cafes[i * 5].position.x : SM.x - 6 + i * 2.4, onTable ? cafes[i * 5].position.y + 0.8 : fy * 0, onTable ? cafes[i * 5].position.z : SM.z - 18 + (i % 2) * 3); c.root.rotation.y = 0.4 * i; c.scared(); c.armL.rotation.set(0, 0, -2.4); c.armR.rotation.set(0, 0, 2.4); });
+    kid.root.position.set(SM.x - 10, Math.max(0, pzW.position.y - 1.2), SM.z - 8); kid.root.rotation.y = 0.5; kid.scared(); kid.armL.rotation.set(0, 0, -2.4); kid.armR.rotation.set(0, 0, 2.4); cap.visible = false;
+    const slowk = clamp((t - WP.slowFrom) / 0.15) * (1 - clamp((t - RI - 0.6) / 0.2));
+    if (t < T.H) { fov(54); setCam(camera, [SM.x - 14, 4.5, SM.z + 22], [SM.x + 6, 10, SM.z - 50]); }
+    else if (t < T.I) { fov(54); setCam(camera, [SM.x - 18, 3.2, SM.z + 12], [SM.x + 2, 8, SM.z - 50], t > RI ? Math.max(0, 0.35 * (1 - (t - RI) / 0.7)) : 0.01, t); slowmoOverlay(fx, W, H, slowk); bigCounter(fx, t, ws(69) - 0.05, RI, 'EL PUNTO', '', {y: 1380, sub: 'MÁS BAJO DE VENECIA'}); }
+    else { const k = clamp((t - T.I) / (T.END - T.I)); fov(58); setCam(camera, [SM.x + lerp(40, 46, k), lerp(42, 48, k), SM.z + lerp(70, 80, k)], [SM.x, 4, SM.z - 30]); L.label('SIN GORRA', 540, 1450, t, T.I, T.END - 0.05, true); L.label('SIN PLAZA DE SAN MARCOS', 540, 1590, t, T.I + 0.15, T.END - 0.05, true); }
+    sunAt(v3(SM.x, 0, SM.z - 20), 40);
+  }
+  if (t < T.F || t >= T.G) outlets.forEach(o => { if (t < T.G) o.jet.visible = false; });
+  if (t >= RI && t < RI + 1.2) death.update(t, RI, v3(SM.x, 1, SM.z - 30), {word: '¡SPLAAASH!', soulStart: 1e9, ringSize: 0.01, punch: 0.1});
+  d2.pre(t, RI, v3(SM.x, 1, SM.z - 30), {debrisScale: 0.5, frames: true});
+}
+
+window.renderAt = driver(ctx, {END: T.END, TOTAL: T.END + 2, caption, labeler: L, draw, after: t => { d2.post(t, RI); ctaBanner(fx, t, ws(80), T.END, 'ENVÍASELO A QUIEN SIEMPRE PIERDE LA GORRA'); }});
+window.__TOTAL = +(T.END + 2).toFixed(2);
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1},
+  {f: 'sfx/bgm.mp3', t: 0, v: 0.09}, {f: 'sfx/bgm.mp3', t: 15.5, v: 0.09, fadeOut: [Math.max(0.1, T.END - 15.2), 1.4]},
+  {f: 'sfx/accordion.wav', t: 0, v: 0.2}, {f: 'sfx/whoosh.mp3', t: BLOW, v: 0.4}, {f: 'sfx/splash.mp3', t: BLOW + 0.9, v: 0.35}, {f: 'sfx/ding.wav', t: ws(15), v: 0.3},
+  {f: 'sfx/engine.mp3', t: ws(26), v: 0.5, trim: Math.max(0.5, DRAIN1 - ws(26))}, {f: 'sfx/rumble.wav', t: DRAIN0, v: 0.5}, {f: 'sfx/clang.mp3', t: ws(27), v: 0.3}, {f: 'sfx/bubble.wav', t: DRAIN1 - 0.6, v: 0.4},
+  {f: 'sfx/tweet.wav', t: T.D + 0.3, v: 0.2}, {f: 'sfx/run.mp3', t: T.E, v: 0.3}, {f: 'sfx/slide_up.wav', t: SUCK, v: 0.5}, {f: 'sfx/rip.wav', t: SUCK + 0.6, v: 0.5}, {f: 'sfx/pop.mp3', t: ws(49) - 0.05, v: 0.4},
+  {f: 'sfx/geyser.wav', t: T.F, v: 0.6}, {f: 'sfx/crowd.mp3', t: T.G, v: 0.3}, {f: 'sfx/tweet.wav', t: T.H, v: 0.35}, {f: 'sfx/whoomp.wav', t: WP.slowFrom, v: 0.9},
+  {f: 'sfx/splash.mp3', t: RI + 0.25, v: 0.6}, {f: 'sfx/rumble.wav', t: RI + 0.3, v: 0.5}, {f: 'sfx/geyser.wav', t: RI + 0.5, v: 0.4}, {f: 'sfx/ding.wav', t: ws(80), v: 0.4},
+];
+window.__ready = true;
+</script>
+</body></html>

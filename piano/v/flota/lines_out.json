@@ -1,0 +1,83 @@
+[
+ {
+  "i": 0,
+  "v": "harry",
+  "text": "[excited] ¿Sabías que si tu abuela empieza a flotar durante la siesta, la mayoría de la gente abre la ventana?",
+  "t0": 0,
+  "t1": 5.297,
+  "w0": 0,
+  "w1": 18
+ },
+ {
+  "i": 1,
+  "v": "harry",
+  "text": "[serious] Esto es un error.",
+  "t0": 5.647,
+  "t1": 6.794,
+  "w0": 19,
+  "w1": 22
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "Primero, átale un hilo de lana al tobillo.",
+  "t0": 6.994,
+  "t1": 10.155,
+  "w0": 23,
+  "w1": 30
+ },
+ {
+  "i": 3,
+  "v": "harry",
+  "text": "Después, súbele las croquetas con un dron.",
+  "t0": 10.405,
+  "t1": 13.253,
+  "w0": 31,
+  "w1": 37
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "Luego, avisa a la torre de control.",
+  "t0": 13.503,
+  "t1": 16.089,
+  "w0": 38,
+  "w1": 44
+ },
+ {
+  "i": 5,
+  "v": "harry",
+  "text": "Y por último, suéltala en Capadocia.",
+  "t0": 16.339,
+  "t1": 19.108,
+  "w0": 45,
+  "w1": 50
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[excited] Y así, finalmente, tu abuela gana la carrera de globos...",
+  "t0": 19.408,
+  "t1": 23.035,
+  "w0": 51,
+  "w1": 60
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "[whispers] y tú te quedas con las croquetas.",
+  "t0": 23.185,
+  "t1": 25.583,
+  "w0": 61,
+  "w1": 67
+ },
+ {
+  "i": 8,
+  "v": "harry",
+  "text": "Sígueme para más datos raros.",
+  "t0": 25.883,
+  "t1": 27.764,
+  "w0": 68,
+  "w1": 72
+ }
+]
