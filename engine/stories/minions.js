@@ -456,6 +456,7 @@ export async function build(ctx) {
   const DR = {};
   { const g = headSpace(dir); DR.hair = [toonMat('#1e1612'), toonMat('#2e241c')];
     curls(dir, ['#1e1612', '#2e241c'], { g, front: 0.92, side: 1.38, back: 2.0, r: 0.085, mix: 0.35 });
+    { const bk = mesh(new THREE.SphereGeometry(0.435, 36, 14, PI * 1.5 - 1.62, 3.24, 0.9, 1.12), toonMat('#1e1612', { side: THREE.DoubleSide }), { cast: false }); g.add(bk); }
     DR.pony = outline(mesh(new THREE.CapsuleGeometry(0.085, 0.17, 4, 10), toonMat('#1e1612')), 0.007); DR.pony.position.set(0, -0.27, -0.42); DR.pony.rotation.x = -0.28; DR.pony.scale.set(1.2, 1, 1); g.add(DR.pony);
     g.add(ball(0.04, '#c8322a', 0, -0.13, -0.46, 0.004, 8));
     DR.grey = [-1, 1].map((s) => { const m = outline(mesh(new THREE.SphereGeometry(0.11, 12, 10), toonMat('#c0bcb6')), 0.007); m.scale.set(0.6, 0.95, 1.05); m.position.set(s * 0.405, -0.02, -0.04); g.add(m); m.visible = false; return m; });
@@ -678,7 +679,7 @@ export async function build(ctx) {
     mg.add(box(MON.w + 0.08, MON.h + 0.08, 0.06, '#18181c', 0, 0, -0.035, 0.008));
     mg.add(box(0.08, 0.66, 0.06, '#2a2a30', 0, -0.6, -0.08, 0.005)); mg.add(box(0.36, 0.03, 0.22, '#2a2a30', 0, -MON.y + DESK.y + 0.015, -0.02, 0.005));
     BX.mon = screen(mg, MON.w, MON.h, 0, 0, 0.0, 0, 640, 0.9);
-    BX.monL = new THREE.PointLight('#bfe4ff', 1.6, 4.5, 1.5); BX.monL.position.set(MON.x + 0.1, MON.y, MON.z + 0.6); g.add(BX.monL);
+    BX.monL = new THREE.PointLight('#bfe4ff', 1.6, 4.5, 1.5); BX.monL.position.set(MON.x - 0.1, MON.y - 0.1, MON.z + 0.22); g.add(BX.monL);
     BX.spk = [-1, 1].map((s) => { const sg = new THREE.Group(); sg.position.set(MON.x + s * 0.8, DESK.y, -1.4); sg.rotation.y = -s * 0.2; g.add(sg); sg.add(rbox(0.2, 0.3, 0.2, 0.02, '#26262c', 0, 0.15, 0, 0.005));
       const cone = cylM(0.065, 0.065, 0.02, '#4a4a52', 0, 0.12, 0.1, 0.003, 18); cone.rotation.x = PI / 2; sg.add(cone); const tw = cylM(0.025, 0.025, 0.02, '#4a4a52', 0, 0.24, 0.1, 0.002, 12); tw.rotation.x = PI / 2; sg.add(tw); sg.cone = cone; return sg; });
     // the mug (steaming), a pile of storyboards, a keyboard, cables
@@ -1241,7 +1242,7 @@ export async function build(ctx) {
   const HOPS = [23.0, 23.7, 24.4, 25.0, 25.5];
   const SH = (x, y, d) => aim(AW(x, y, AT.TBL.z), { d, az: 0.08, el: 0.12, fov: 42, sx: 0.5, sy: 0.5 });
   shots.shrink = { set: 'atel', dof: 'auto', hand: 0.004, focus: () => AW(lerp(ROWX[0], ROWX[4], smooth(clamp01((NOW - 22.65) / 3.6))), AT.TBL.y + 0.2, AT.TBL.z),
-    cam: cam((c) => { const t = c.t, x = kf(t, [[22.65, ROWX[0] - 0.12], [23.1, ROWX[0]], [23.75, ROWX[1]], [24.45, ROWX[2]], [25.05, ROWX[3] - 0.04], [25.6, ROWX[3] + 0.06], [26.15, ROWX[4] - 0.12], [26.5, ROWX[4] - 0.16]]), us = clamp01((x - ROWX[0]) / (ROWX[4] - ROWX[0])); return SH(x, lerp(AT.TBL.y + 0.34, AT.TBL.y + 0.11, us), lerp(1.45, 0.95, us)); }),
+    cam: cam((c) => { const t = c.t, x = kf(t, [[22.65, ROWX[0] - 0.12], [23.1, ROWX[0]], [23.75, ROWX[1]], [24.45, ROWX[2]], [25.05, ROWX[3] - 0.04], [25.6, ROWX[3] + 0.06], [26.15, ROWX[4] - 0.12], [26.5, ROWX[4] - 0.16]]), us = clamp01((x - ROWX[0]) / (ROWX[4] - ROWX[0])); return SH(x, lerp(AT.TBL.y + 0.36, AT.TBL.y + 0.17, us), lerp(1.75, 1.3, us)); }),
     act: (c) => { const t = c.t; for (const h of HOPS.slice(0, 4)) c.mark('maqueta', h); const CA = c.mark('cae', 25.18), TR = c.mark('tropieza', 26.22); atelLife(t, c); c.key(AT.last.g, AT.pale.g);
       rowAt(t, c, { hops: HOPS, fall: CA, trip: TR });
       if (t > CA) { puff(t, AW(ROWX[3], AT.TBL.y + 0.02, AT.TBL.z + 0.15), CA, { n: 6, r: 0.08, s: 0.1, dur: 0.4, op: 0.5 }); spr('plof', AW(ROWX[3], AT.TBL.y + 0.25, AT.TBL.z + 0.15), 0.14 * popK(t, CA, 0.1) * (1 - sstep(CA + 0.4, CA + 0.55, t)), { top: true }); }
@@ -1290,7 +1291,7 @@ export async function build(ctx) {
       handsToFace(an3, 0); blendReach(an3, 1, front(an3, 0.3, -0.08, -0.72), sstep(OH - 0.1, OH + 0.1, t) * (1 - sstep(RS, RS + 0.2, t)), { pole: [1, -0.5, 0.2] });
       guy(an4, t, 'atel', 2.9, -2.1, { yaw: -1.3, expr: [[28.46, 'smirk'], [RS - 0.1, 'happy']], at: MON, react: [[RS, 'laugh', { k: 1 }]], pose: [[28.46, 'hips'], [29.6, 'belly']] });
       if (t > OH && t < OH + 0.9) spr('heart', AW(2.45, 2.25 + (t - OH) * 0.3, -1.7), 0.15 * popK(t, OH, 0.12), { top: true, op: 1 - (t - OH) / 0.9 });
-      if (t > OH) spr('oooh', AW(1.8, 2.4, -1.9), 0.4 * popK(t, OH, 0.15) * (1 - sstep(OH + 0.6, OH + 0.75, t)), { top: true });
+      if (t > OH) spr('oooh', AW(1.8, 2.02, -1.9), 0.4 * popK(t, OH, 0.15) * (1 - sstep(OH + 0.6, OH + 0.75, t)), { top: true });
       if (t > RS) for (let i = 0; i < 2; i++) spr(i ? 'jaR' : 'ja', AW(1.5 + i * 1.4, 2.25, -1.75 - i * 0.35), 0.22 * popK(t, RS + i * 0.06, 0.12), { top: true });
       // on the turntable in the background, the villain maquette keeps turning slowly
       AT.disc.rotation.y = 0.5 * (t - 26.52);
@@ -1305,7 +1306,7 @@ export async function build(ctx) {
     cam: cam((c) => mixCam(RB0, RB1, smooth(clamp01((c.t - 30.36) / 1.08)))),
     act: (c) => { const t = c.t, BO = c.mark('bombilla', 30.38); boxLife(t, c, { bulb: 0.05 + 0.08 * pulse(t, BO, BO + 0.5, 0.1) }); c.key(BX.tent);
       if (t > BO && t < BO + 0.45) { const on = Math.sin(t * 60) > -0.2; BX.bulb.light.intensity = on ? 2.4 : 0.6; }
-      monAt(t, 'peek', { k: sstep(30.7, 31.0, t) });
+      monAt(t, 'peek', { k: sstep(30.7, 31.0, t) }); BX.micStand.position.x = BX.MIC.x - 0.42;
       const seat = chairW(-0.08, 0.5, 0.05);
       dirAt(t, DIRP[0], DIRP[1], { yaw: lerp(0.1, -0.7, sstep(30.62, 30.9, t)), expr: [[30.36, 'neutral'], [30.6, 'smirk']], at: [[30.36, BW(0.15, 2.2, 0.5)], [30.66, seat]], mouth: 0,
         headPitch: [[30.36, 0], [30.45, -0.22], [30.66, 0.12]], pose: [[30.36, 'idle'], [30.75, 'scratch']], browLift: kf(t, [[30.36, 0], [30.45, 10], [30.75, 4]]) });
@@ -1783,7 +1784,7 @@ export async function build(ctx) {
   shots.end = { set: 'box26', dof: 'auto', hand: 0.004, focus: () => DH(),
     cam: cam((c) => mixCam(EN0, EN1, smooth(clamp01((c.t - 59.49) / 1.99)))),
     act: (c) => { const t = c.t, RE = c.mark('reloj', 59.52); boxLife(t, c, { y26: true, steam: false, dim: true, monL: 0.8 }); c.key(BX.tent, BX.clock);
-      monAt(t, 'peek', { k: sstep(59.9, 60.3, t) });
+      monAt(t, 'peek', { k: sstep(59.9, 60.3, t) }); BX.micStand.position.x = BX.MIC.x - 0.42;
       if (t > RE && t < RE + 0.4) spr('clic', BX.clock.getWorldPosition(V()).add(V(0.15, 0.15, 0.05)), 0.08 * popK(t, RE, 0.08), { top: true });
       const seat = chairW(-0.08, 0.5, 0.05);
       dirAt(t, DIRP[0], DIRP[1], { yaw: lerp(0.1, -0.6, sstep(59.95, 60.3, t)), expr: [[59.49, 'tired'], [60.4, 'bored']], at: [[59.49, BX.clock.getWorldPosition(V())], [60.2, seat]], headPitch: [[59.49, -0.1], [60.2, 0.1]] });
@@ -1860,7 +1861,7 @@ export async function build(ctx) {
     const y26 = t >= 59.4; for (const m of DR.sleeves) m.material = y26 ? DR.knitM : DR.knitG; dir.bodyMesh.material = y26 ? DR.knitM : DR.knitG; for (const m of DR.grey) m.visible = y26; DR.pony.material = y26 ? DR.ponyGrey : DR.ponyBlack;
     DR.phones.visible = t < 15.72; BS.phones.visible = false;
     BX.door(0.55); BX.tray.position.set(0.2, 0.016, 0.02); BX.lapLid.rotation.x = -0.32; BX.binG.rotation.set(0, 0.25, 0);
-    BX.mic.position.set(0, BX.MIC.y, 0); BX.mic.rotation.set(0, 0, 0); BX.pop.position.set(0, BX.MIC.y + 0.05, -0.15); BX.knob.rotation.set(0, 0, 0); BX.mouse.position.set(-0.2, BX.CART.y, 0.12);
+    BX.micStand.position.x = BX.MIC.x; BX.mic.position.set(0, BX.MIC.y, 0); BX.mic.rotation.set(0, 0, 0); BX.pop.position.set(0, BX.MIC.y + 0.05, -0.15); BX.knob.rotation.set(0, 0, 0); BX.mouse.position.set(-0.2, BX.CART.y, 0.12);
     for (const s2 of BX.spk) s2.cone.scale.set(1, 1, 1);
     AT.disc.rotation.set(0, 0, 0); AT.stick.rotation.set(0, 0.3, PI / 2);
     FL.mp[1].rotation.z = PI; FL.mp[2].position.set(0.16, 0, 0); FL.mp[2].rotation.z = -PI * 0.98;
