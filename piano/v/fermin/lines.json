@@ -1,0 +1,41 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si te llamas Fermín y en San Fermín te alcanza un toro de seiscientos kilos, hay un noventa y siete por ciento de probabilidades de que te mueras.",
+  "at": 0.05
+ },
+ {
+  "v": "marcos",
+  "text": "Eso sí... toda Pamplona está gritando tu nombre.",
+  "gap": 0.35
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] ¡Viva San Fermín!",
+  "vol": 0.8,
+  "at": 10.9
+ },
+ {
+  "v": "charlie",
+  "text": "[shouting] ¡Viva San Fermín!",
+  "vol": 0.7,
+  "at": 11.05
+ },
+ {
+  "v": "liam",
+  "text": "[shouting] ¡Viva San Fermín!",
+  "vol": 0.7,
+  "at": 10.735
+ },
+ {
+  "v": "laura",
+  "text": "[shouting] ¡Viva San Fermín!",
+  "vol": 0.5,
+  "at": 11.054
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "at": 13.15
+ }
+]
