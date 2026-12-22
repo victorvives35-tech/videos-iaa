@@ -1,0 +1,29 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "¿Sabías que si te toca el Gordo, lo más recomendable es ir tranquilamente al banco, y no abrir un cava de treinta litros, porque el tapón sale a ochenta kilómetros por hora, te arranca el décimo de la mano y lo manda volando hasta la Cibeles, donde se hunde con cuatrocientos mil euros.",
+  "t0": 0.05,
+  "t1": 15.462,
+  "w0": 0,
+  "w1": 52
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Así que lo más probable es que te quedes sin décimo y sin cejas.",
+  "t0": 15.662,
+  "t1": 19.189,
+  "w0": 53,
+  "w1": 66
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 19.439,
+  "t1": 21.189,
+  "w0": 67,
+  "w1": 71
+ }
+]

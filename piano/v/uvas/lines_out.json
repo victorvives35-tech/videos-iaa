@@ -1,0 +1,65 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Seiscientos millones de uvas bajando por la Puerta del Sol.",
+  "t0": 0.05,
+  "t1": 3.106,
+  "w0": 0,
+  "w1": 9
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Son las doce uvas de cada español en Nochevieja: casi cuatro mil toneladas.",
+  "t0": 3.226,
+  "t1": 7.85,
+  "w0": 10,
+  "w1": 22
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Y aun así, tu tío va por la cuarta.",
+  "t0": 7.97,
+  "t1": 10.086,
+  "w0": 23,
+  "w1": 31
+ },
+ {
+  "i": 3,
+  "v": "laura",
+  "text": "[shouting] ¡Feliz año!",
+  "t0": 10.18,
+  "t1": 11.589,
+  "w0": 32,
+  "w1": 33
+ },
+ {
+  "i": 4,
+  "v": "charlie",
+  "text": "[shouting] ¡Feliz año!",
+  "t0": 10.25,
+  "t1": 11.522,
+  "w0": 34,
+  "w1": 35
+ },
+ {
+  "i": 5,
+  "v": "jessica",
+  "text": "[shouting] ¡Feliz año!",
+  "t0": 10.31,
+  "t1": 11.748,
+  "w0": 36,
+  "w1": 37
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Sígueme para más datos raros.",
+  "t0": 11.848,
+  "t1": 13.65,
+  "w0": 38,
+  "w1": 42
+ }
+]
