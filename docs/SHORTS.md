@@ -39,7 +39,7 @@ Full video: What Happens When AI Takes Over the World?
 |---|---|---|
 | 0:00 | Hook: the question, on screen from the first frame (“a thought experiment” tag) | Mango steps out of his front door; every screen in the street is smiling |
 | 0:04 | “Not the movie version” | Giant red-eyed robots and lasers, stamped **not this** |
-| 0:08 | “The realistic version… polite, convenient, free shipping” | A tiny courier bot bows and hands him a parcel; a 12-page terms pop-up gets “accept all” |
+| 0:08 | “The realistic version… polite, convenient, free shipping” | A tiny courier bot bows, a drone drops a parcel into his hands; a terms pop-up counts up to 4,812 pages and gets “accept all” |
 | 0:14 | “It doesn’t start with an invasion. It starts with a button.” | A cardboard INVASION! backdrop falls over; behind it, Mango on the sofa with his phone |
 | 0:19 | “Let AI handle it?” — press, again, and again | The button in macro; the press counter climbs; taxes and calendar sort themselves out |
 | 0:30 | “My AI is emailing your AI” | Split screen: both humans asleep while their assistants write to each other; the two bots hold the meeting, the humans eat ice cream |
