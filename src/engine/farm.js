@@ -555,4 +555,296 @@ export class Pig extends Rig {
 }
 Pig.STRIDE = 2 * PA / (1 - SWING);
 
-// @@NEXT@@
+// ═════════════════════════ FARM PIECES ═════════════════════════
+const FC = { red: 0xd8493f, trim: 0xfff6e8, roof: 0x5d6184, stone: 0xb9b4c6, dark: 0x3b2c38, wood: 0xc98f5a, woodL: 0xdba56f, woodD: 0x9a6240, hay: 0xf2c655, twine: 0xb9853e, steel: 0xb4bed2, water: 0x8fd6ff, dirt: 0xecd0a0, pane: 0x4c5680 };
+/** outline [[x, y]...] extruded along z (centred) */
+function prism(pts, depth) {
+  const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false, steps: 1 }); g.translate(0, 0, -depth / 2);
+  return g;
+}
+/** roof slab lying on the profile segment (x0,y0) → (x1,y1) of the +X side; s = −1 mirrors it. o: { over0, over1: overhang past each end, lift, z, k } */
+function slab(b, s, x0, y0, x1, y1, depth, th, col, o = {}) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, a0 = o.over0 || 0, a1 = o.over1 || 0, lift = o.lift ?? th / 2;
+  let nx = -uy, ny = ux; if (ny < 0) { nx = -nx; ny = -ny; }
+  b.box(L + a0 + a1, th, depth, col, { pos: [s * ((x0 + x1) / 2 + ux * (a1 - a0) / 2 + nx * lift), (y0 + y1) / 2 + uy * (a1 - a0) / 2 + ny * lift, o.z || 0], rot: [0, 0, s * Math.atan2(dy, dx)], k: o.k });
+}
+
+/** big red barn with white trim, doors face +Z (8.4 w × 7.1 h (+ cupola) × 9.6 d). o: { w, d, color, trim, roof } → Group with .door(k) (0 shut .. 1 wide open), .leaves, .anchors { door, inside, loft, side, roof } */
+export function barn(o = {}) {
+  const W = o.w ?? 8.4, D = o.d ?? 9.6, hw = W / 2, f = D / 2, e = 3.7, kx = hw * 0.64, ky = 6.0, r = 7.1, DW = 3.4, DH = 3.2;
+  const red = o.color ?? FC.red, trim = o.trim ?? FC.trim, roof = o.roof ?? FC.roof, root = group(), b = new Bake(), K = { k: 'g' }, at = (pos, rot) => ({ pos, rot, k: 'g' });
+  b.add(prism([[-hw, 0], [hw, 0], [hw, e], [kx, ky], [0, r], [-kx, ky], [-hw, e]], D), [mul(red, 0.84), red], K);
+  b.box(W + 0.24, 0.4, D + 0.24, FC.stone, at([0, 0.2, 0]));
+  for (const s of [-1, 1]) {
+    slab(b, s, hw, e, kx, ky, D + 0.9, 0.18, roof, { over0: 0.55, over1: 0.05, k: 'g' });
+    slab(b, s, kx, ky, 0, r, D + 0.9, 0.18, mul(roof, 1.1), { over0: 0.05, over1: 0.02, k: 'g' });
+    for (const z of [f + 0.45, -f - 0.45]) {                                                       // white fascia on both gables
+      slab(b, s, hw, e, kx, ky, 0.1, 0.34, trim, { over0: 0.55, over1: 0.05, lift: 0.03, z, k: 'g' });
+      slab(b, s, kx, ky, 0, r, 0.1, 0.34, trim, { over0: 0.05, over1: 0.02, lift: 0.03, z, k: 'g' });
+      b.box(0.3, e, 0.3, trim, at([s * hw, e / 2, z < 0 ? -f : f]));                                // corner boards
+    }
+    b.box(0.3, DH, 0.16, trim, at([s * (DW / 2 + 0.15), DH / 2, f + 0.06]));                        // door jambs
+    for (const z of [-2.5, 2.5]) {                                                                 // side windows
+      b.box(0.12, 1.2, 1.1, trim, at([s * hw, 2.3, z])).box(0.16, 0.92, 0.82, FC.pane, at([s * hw, 2.3, z]));
+      b.box(0.2, 0.08, 0.82, trim, at([s * hw, 2.3, z])).box(0.2, 0.92, 0.08, trim, at([s * hw, 2.3, z]));
+    }
+  }
+  b.box(W + 0.3, 0.24, 0.12, trim, at([0, e, f + 0.03]));                                           // belt under the gable
+  b.box(DW, DH, 0.06, FC.dark, at([0, DH / 2, f + 0.02])).box(DW + 0.6, 0.3, 0.16, trim, at([0, DH + 0.15, f + 0.06]));
+  const ly = 4.95, la = Math.atan2(1.34, 1.44);                                                    // hayloft hatch + hoist beam
+  b.box(1.8, 1.7, 0.1, trim, at([0, ly, f + 0.03])).box(1.44, 1.34, 0.1, mul(red, 0.9), at([0, ly, f + 0.05]));
+  for (const q of [-1, 1]) b.box(1.85, 0.14, 0.06, trim, at([0, ly, f + 0.09], [0, 0, q * la]));
+  b.box(0.24, 0.24, 1.1, FC.woodD, at([0, 6.3, f + 0.4]));
+  b.box(1.1, 0.9, 1.1, trim, at([0, r + 0.4, 0])).box(1.14, 0.42, 0.7, roof, at([0, r + 0.45, 0])).box(0.7, 0.42, 1.14, roof, at([0, r + 0.45, 0]));   // cupola
+  b.cone(0.95, 0.7, roof, { pos: [0, r + 1.2, 0], rot: [0, PI / 4, 0], segs: 4, k: 'g' }).sph(0.14, 0xffc83d, at([0, r + 1.62, 0]));
+  b.build({ parent: root });
+  // two door leaves with white borders and a big X each
+  const lw = DW / 2 - 0.03, lh = DH - 0.06, bw = 0.2, xa = Math.atan2(lh - 2 * bw, lw - 2 * bw), xl = Math.hypot(lw - 2 * bw, lh - 2 * bw);
+  root.leaves = [1, -1].map((s) => {
+    const lb = new Bake(), cx = -s * lw / 2;
+    lb.box(lw, lh, 0.08, [mul(red, 0.9), mul(red, 1.04)], { pos: [cx, lh / 2, 0] });
+    for (const y of [bw / 2, lh - bw / 2]) lb.box(lw, bw, 0.05, trim, { pos: [cx, y, 0.06] });
+    for (const x of [-lw / 2 + bw / 2, lw / 2 - bw / 2]) lb.box(bw, lh, 0.05, trim, { pos: [cx + x, lh / 2, 0.06] });
+    for (const q of [-1, 1]) lb.box(xl, bw * 0.85, 0.045, trim, { pos: [cx, lh / 2, 0.055], rot: [0, 0, q * xa] });
+    return lb.build({ parent: root, pos: [s * DW / 2, 0.03, f + 0.12] });
+  });
+  root.door = (k) => { root.leaves.forEach((l, i) => { l.rotation.y = (i ? -1 : 1) * clamp(k) * 1.95; }); return root; };
+  return anchored(place(root, o), { door: [0, 0, f + 1.6], inside: [0, 0, f - 2.2], loft: [0, 4.3, f + 0.2], side: [hw + 1.6, 0, 0], roof: [0, r + 0.1, 0] });
+}
+/** grain silo with a dome. o: { r: 1.5, h: 8.2, color, cap } → Group; anchors { base, top } */
+export function silo(o = {}) {
+  const r = o.r ?? 1.5, h = o.h ?? 8.2, col = o.color ?? 0xe6e9f2, cap = o.cap ?? 0x8793b8, b = new Bake(), nb = Math.max(2, Math.round(h / 1.5));
+  b.cyl(r, r, h, [mul(col, 0.84), col], { pos: [0, h / 2, 0], segs: 28, k: 'g' }).cyl(r + 0.1, r + 0.1, 0.3, FC.stone, { pos: [0, 0.15, 0], segs: 28, k: 'g' });
+  for (let i = 1; i <= nb; i++) b.cyl(r + 0.035, r + 0.035, 0.12, mul(col, 0.8), { pos: [0, i * h / (nb + 0.35), 0], segs: 28, k: 'g' });
+  b.sph(1, [cap, mul(cap, 1.14)], { pos: [0, h, 0], scale: [r + 0.07, r * 0.62, r + 0.07], ws: 28, hs: 14, k: 'g' }).sph(0.17, cap, { pos: [0, h + r * 0.62, 0], k: 'g' });
+  b.rbox(0.56, h * 0.84, 0.36, 0.12, mul(col, 0.9), { pos: [0, h * 0.5, r + 0.06], k: 'g' });         // filler chute up the front
+  return anchored(b.build(o), { base: [0, 0, r + 1.2], top: [0, h + r * 0.62, 0] });
+}
+/** chicken coop on legs with a ramp; door faces +Z (1.9 w × 2.1 h × 1.7 d, floor at y 0.42). o: { color, roof } → Group; anchors { door, ramp (foot of the ramp), front, roof, nest } */
+export function chickenCoop(o = {}) {
+  const W = 1.9, D = 1.7, hw = W / 2, f = D / 2, fl = 0.42, e = 0.95, rg = 1.55, wood = o.color ?? FC.woodL, roof = o.roof ?? FC.red, trim = FC.trim, b = new Bake(), face = [PI / 2, 0, 0];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.rbox(0.17, fl + 0.06, 0.17, 0.04, FC.woodD, { pos: [sx * (hw - 0.15), (fl + 0.06) / 2, sz * (f - 0.15)] });
+  b.push({ pos: [0, fl, 0] });
+  b.add(prism([[-hw, 0], [hw, 0], [hw, e], [0, rg], [-hw, e]], D), [mul(wood, 0.86), wood]).box(W + 0.14, 0.1, D + 0.14, FC.woodD, { pos: [0, 0, 0] });
+  for (const s of [-1, 1]) { slab(b, s, hw, e, 0, rg, D + 0.5, 0.13, s > 0 ? roof : mul(roof, 0.93), { over0: 0.28, over1: 0.02 }); b.box(0.11, e, 0.11, trim, { pos: [s * hw, e / 2, f] }); }
+  b.rbox(0.18, 0.12, D + 0.54, 0.04, mul(roof, 0.84), { pos: [0, rg + 0.15, 0] });
+  b.box(0.6, 0.42, 0.05, trim, { pos: [0, 0.26, f + 0.005] }).cyl(0.3, 0.3, 0.05, trim, { pos: [0, 0.47, f + 0.005], rot: face, segs: 20 });            // doorway: dark arch in a white frame
+  b.box(0.44, 0.4, 0.05, FC.dark, { pos: [0, 0.25, f + 0.02] }).cyl(0.22, 0.22, 0.05, FC.dark, { pos: [0, 0.45, f + 0.02], rot: face, segs: 20 });
+  b.cyl(0.19, 0.19, 0.05, trim, { pos: [0, 1.17, f + 0.005], rot: face, segs: 20 }).cyl(0.125, 0.125, 0.05, FC.pane, { pos: [0, 1.17, f + 0.02], rot: face, segs: 16 });   // round window
+  b.box(0.5, 0.42, 1.0, mul(wood, 0.94), { pos: [hw + 0.25, 0.3, 0] }).box(0.64, 0.07, 1.12, roof, { pos: [hw + 0.27, 0.56, 0], rot: [0, 0, -0.28] });   // nest box
+  b.pop();
+  const rl = Math.hypot(1.5, fl);                                                                  // ramp with cleats
+  b.push({ pos: [0, fl / 2 + 0.02, f + 0.78], rot: [Math.atan2(fl, 1.5), 0, 0] });
+  b.box(0.5, 0.05, rl, FC.wood); for (let i = 0; i < 5; i++) b.box(0.5, 0.04, 0.06, FC.woodD, { pos: [0, 0.04, (i - 2) * 0.28] });
+  b.pop();
+  return anchored(b.build(o), { door: [0, fl, f + 0.15], ramp: [0, 0, f + 1.7], front: [0, 0, f + 2.6], roof: [0, fl + rg + 0.2, 0], nest: [hw + 0.9, 0, 0] });
+}
+/** hay bale: a block 1.1 × 0.7 × 0.72 (stackable, top at y 0.7), or round: true → a roll r 0.72, 1.25 long, axis along X. o: { round: false, color } → Group; anchors { top } */
+export function hayBale(o = {}) {
+  const col = o.color ?? FC.hay, b = new Bake(), side = [0, 0, PI / 2];
+  if (o.round) {
+    const r = 0.72, L = 1.25;
+    b.cyl(r, r, L, col, { pos: [0, r, 0], rot: side, segs: 26 });
+    for (const s of [-1, 1]) for (const [k, c, d] of [[0.74, 0.9, 0.012], [0.46, 1.06, 0.024], [0.2, 0.9, 0.036]]) b.cyl(r * k, r * k, 0.02, mul(col, c), { pos: [s * (L / 2 + d - 0.01), r, 0], rot: side, segs: 22 });
+    for (const x of [-0.32, 0.32]) b.cyl(r + 0.012, r + 0.012, 0.05, FC.twine, { pos: [x, r, 0], rot: side, segs: 26 });
+  } else {
+    b.rbox(1.1, 0.7, 0.72, 0.09, [mul(col, 0.88), col], { pos: [0, 0.35, 0] });
+    for (const y of [0.2, 0.36, 0.52]) b.box(1.105, 0.014, 0.725, mul(col, 0.84), { pos: [0, y, 0] });
+    for (const x of [-0.27, 0.27]) b.rbox(0.055, 0.725, 0.745, 0.02, FC.twine, { pos: [x, 0.35, 0] });
+  }
+  return anchored(b.build(o), { top: [0, o.round ? 1.44 : 0.7, 0] });
+}
+/** water trough, 1.7 long (X) × 0.7 × 0.42 high. o: { len, color, water: true } → Group; anchors { drinkA (+Z side), drinkB, water } */
+export function trough(o = {}) {
+  const L = o.len ?? 1.7, W = 0.7, h = 0.42, col = o.color ?? FC.steel, b = new Bake(), S1 = { k: 's' };
+  for (const x of [-L * 0.3, L * 0.3]) b.rbox(0.16, 0.1, W + 0.12, 0.03, FC.woodD, { pos: [x, 0.05, 0], k: 's' });
+  b.rbox(L, h - 0.15, W, 0.08, [mul(col, 0.82), col], { pos: [0, 0.08 + (h - 0.15) / 2, 0], k: 's' });
+  for (const s of [-1, 1]) b.rbox(L + 0.06, 0.07, 0.08, 0.03, mul(col, 1.1), { pos: [0, h - 0.035, s * (W / 2 - 0.01)], k: 's' }).rbox(0.08, 0.07, W + 0.06, 0.03, mul(col, 1.1), { pos: [s * (L / 2 - 0.01), h - 0.035, 0], k: 's' });
+  if (o.water !== false) b.box(L - 0.08, 0.02, W - 0.08, FC.water, { pos: [0, h - 0.055, 0], ...S1 });
+  return anchored(b.build(o), { drinkA: [0, 0, W / 2 + 0.8], drinkB: [0, 0, -W / 2 - 0.8], water: [0, h - 0.04, 0] });
+}
+/** white field gate between two posts, 2.8 wide (X), hinged at −X. o: { w: 2.8, h: 1.15, color, posts: true } → Group with .open(k) (k 0..1 swings it toward −Z, negative toward +Z), .leaf; anchors { mid, front, back } */
+export function gate(o = {}) {
+  const w = o.w ?? 2.8, h = o.h ?? 1.15, col = o.color ?? FC.trim, root = group(), lb = new Bake(), lw = w - 0.32, bh = h - 0.3;
+  if (o.posts !== false) { const b = new Bake(); for (const s of [-1, 1]) b.rbox(0.22, h + 0.3, 0.22, 0.05, [mul(FC.wood, 0.84), FC.wood], { pos: [s * w / 2, (h + 0.3) / 2, 0] }).sph(0.14, FC.wood, { pos: [s * w / 2, h + 0.3, 0], scale: [1, 0.7, 1] }); b.build({ parent: root }); }
+  for (let i = 0; i < 4; i++) lb.rbox(lw, 0.1, 0.05, 0.02, col, { pos: [lw / 2, 0.22 + i * bh / 3, 0] });
+  for (const x of [0.05, lw - 0.05]) lb.rbox(0.1, h - 0.08, 0.06, 0.02, col, { pos: [x, 0.13 + (h - 0.08) / 2, 0] });
+  lb.rbox(Math.hypot(lw - 0.2, bh), 0.09, 0.045, 0.02, col, { pos: [lw / 2, 0.22 + bh / 2, 0.012], rot: [0, 0, Math.atan2(bh, lw - 0.2)] });
+  const leaf = root.leaf = lb.build({ parent: root, pos: [-w / 2 + 0.16, 0, 0] });
+  root.open = (k) => { leaf.rotation.y = clamp(k, -1, 1) * 1.7; return root; };
+  return anchored(place(root, o), { mid: [0, 0, 0], front: [0, 0, 1.5], back: [0, 0, -1.5] });
+}
+function fenceInto(b, pts, o = {}) {
+  const h = o.h ?? 1.2, span = o.span ?? 2, col = o.color ?? FC.wood, rail = mul(col, 1.1);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / span)), yaw = -Math.atan2(z1 - z0, x1 - x0);
+    for (let j = i ? 1 : 0; j <= n; j++) b.rbox(0.17, h, 0.17, 0.05, [mul(col, 0.82), col], { pos: [lerp(x0, x1, j / n), h / 2, lerp(z0, z1, j / n)], rot: [0, yaw, 0] });
+    for (const y of [h * 0.42, h * 0.78]) b.rbox(L + 0.1, 0.13, 0.055, 0.025, rail, { pos: [(x0 + x1) / 2, y, (z0 + z1) / 2], rot: [0, yaw, 0] });
+  }
+  return b;
+}
+/** chunky post-and-rail paddock fence (the one the farm uses): through pts [[x,z]...] or `len` metres along X. o: { pts | len, h: 1.2, span: 2 (post spacing), color } → Group (one mesh) */
+export function railFence(o = {}) { return fenceInto(new Bake(), o.pts || [[-(o.len ?? 6) / 2, 0], [(o.len ?? 6) / 2, 0]], o).build(o); }
+
+// ═════════════════════════ FARM SET ═════════════════════════
+const CAM = (pos, target, fov, focus, size) => ({ pos, target, fov, focus, size });
+const HAY = [[-0.3, 0, -14.7, 0.15], [0.95, 0, -15.0, -0.1], [0.3, 0.7, -14.85, 0.5], [3.3, 0, -15.2, 0.5, 1], [-10.9, 0, -14.5, 0.35], [-10.9, 0, -13.1, 1.25, 1]];
+const TREES = [[-13.8, -17.5, 1.5, 'round'], [-19, -25, 1.3, 'round'], [6.4, -22.5, 1.45, 'round'], [22, -14, 1.3, 'round'], [19.8, -8.4, 1.05, 'fruit'], [28, -5, 1.2, 'round'], [-15.5, 2.5, 1.3, 'round'], [-17.5, -9, 1.1, 'birch'], [-26, -15, 1.4, 'round'], [14, -27, 1.25, 'pine']];
+const SKY = { day: [7, 0xffffff, 5], dusk: [6, 0x8f7cc4, 5], overcast: [13, 0xdfe3ec, 8] };
+/**
+ * The farm: red barn + silo at the back, two identical paddocks split by a fence that runs away from the camera (x = 0), gates, shared trough,
+ * dirt track coming in from the right behind the paddocks up to the barn, chicken coop + open hen field on the right, hills and trees.
+ * o: { time: 'day' | 'dusk' | 'overcast', coop: true, hay: 3 (0..6 bales by the barn), seed, trees: true, clouds: n, look: {S.stage.look overrides} }
+ * → { root, barn (.door(k)), silo, coop, gate / gates (.open(k)), trough, bales, track, sky, ground, anchors, yaw (facing hints for anchors), cams,
+ *     view(name) (camera + tight shadows for that cam), trackAt(u) → { pos, yaw } along the track (0 = far right, 1 = by the barn), trackLen (m), update(t) }
+ */
+export function farm(S, o = {}) {
+  const time = o.time ?? 'day', seed = o.seed ?? 1, root = group({ parent: S.scene }), anims = [];
+  const sk = N.sky(S, { time, size: 14, focus: [0, 0.5, -1], look: o.look, sun: o.sun, light: o.light });
+  anims.push((t) => sk.update(t));
+  const ground = N.terrain({ parent: root, color: 0x74d068, hills: 1.3, flat: 50, seed }), H = ground.heightAt;
+  const [cn, cc, cs] = SKY[time] || SKY.day, cl = N.clouds({ parent: root, n: o.clouds ?? cn, color: cc, s: cs, seed: seed + 1 }); anims.push(cl.update);
+  const X = 10, Z0 = 14, Z1 = -8, GX = 5, GW = 2.8, ES = [-3.3, 0, -1.7];
+  // dirt track + yard; the lorry drives on it
+  const tr = N.path({ parent: root, pts: [[96, 12], [70, 4], [52, -2], [40, -5.4], [30, -8.2], [20, -9.9], [10, -10.6], [3, -10.8], [-3.4, -10.8]], w: 3.4, color: FC.dirt, heightAt: H });
+  const line = tr.line, i0 = Math.max(0, line.findIndex((p) => p[0] <= 38)), cum = [0];
+  for (let i = i0 + 1; i < line.length; i++) cum.push(cum[cum.length - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const TL = cum[cum.length - 1];
+  const tp = (d) => { d = clamp(d, 0, TL); let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const a = line[i0 + i - 1], b = line[i0 + i], f = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
+  const trackAt = (u) => { const d = clamp(u) * TL, [x, z] = tp(d), a = tp(d - 1.6), b = tp(d + 1.6); return { pos: [x, H(x, z) + 0.022 + 0.004 * Math.hypot(x, z), z], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; };
+  // buildings
+  const bn = barn({ parent: root, pos: [-5.5, 0, -18.2] }), sl = silo({ parent: root, pos: [0.9, 0, -19.4] });
+  const cp = o.coop !== false ? chickenCoop({ parent: root, pos: [15.6, 0, -4.6], rot: [0, -0.45, 0] }) : null;
+  const tro = trough({ parent: root, pos: [0, 0, -5], rot: [0, PI / 2, 0] });
+  const bales = HAY.slice(0, clamp(o.hay ?? 3, 0, HAY.length)).map(([x, y, z, ry, round]) => hayBale({ parent: root, pos: [x, y, z], rot: [0, ry, 0], round: !!round }));
+  // fences: one mesh. Posts every 2 m; on the dividing fence they stand at even z
+  const fb = new Bake(); fenceInto(fb, [[0, Z0], [0, Z1]]);
+  for (const s of [-1, 1]) { fenceInto(fb, [[s * X, Z0], [s * X, Z1]]); fenceInto(fb, [[s * X, Z1], [s * (GX + GW / 2), Z1]]); fenceInto(fb, [[s * (GX - GW / 2), Z1], [0, Z1]]); }
+  fb.build({ parent: root });
+  const gates = [-1, 1].map((s) => gate({ parent: root, pos: [s * GX, 0, Z1], w: GW }));
+  // ground decals: the two paddocks are the same green, the same size, with the same tufts and flowers
+  const d = new Bake(), lay = (g, col, x, z, sx, sz, y, rz = 0) => d.add(g, col, { pos: [x, y, z], rot: [-PI / 2, 0, rz], scale: [sx, sz, 1], k: 'd' }), disc = geo.circle(1, 40), fr = cp ? cp.anchor('ramp') : [0, 0, 0];
+  for (const s of [-1, 1]) { lay(geo.plane(1, 1), 0x88dd6c, s * X / 2, (Z0 + Z1) / 2, X - 0.5, Z0 - Z1 - 0.5, 0.012); lay(disc, mul(FC.dirt, 0.97), s * GX, Z1 - 0.2, 1.8, 1.15, 0.021); }
+  lay(disc, FC.dirt, -5.5, -12.3, 5.4, 2.8, 0.01); lay(disc, mul(FC.dirt, 0.95), 0, -5, 1.5, 1.9, 0.021); lay(disc, 0x7ad062, ES[0], ES[2], 1.05, 0.68, 0.022, 0.3);
+  if (cp) lay(disc, mul(FC.dirt, 0.97), fr[0], fr[2], 1.5, 1.1, 0.015, 0.45);
+  d.build({ parent: root });
+  for (const s of [-1, 1]) { N.tufts({ parent: root, n: 60, area: [8.6, 20.5], seed: 5, pos: [s * X / 2, 0, 3] }); N.flowers({ parent: root, n: 16, area: [8.2, 19.5], seed: 9, pos: [s * X / 2, 0, 3], colors: [0xffffff, 0xffe45c] }); }
+  N.tufts({ parent: root, n: 40, area: [13, 15], seed: 12, pos: [16, 0, 3], hole: 4.5 }); N.tufts({ parent: root, n: 60, area: [46, 7], seed: 14, pos: [4, 0, -25] });
+  if (o.trees !== false) TREES.forEach(([x, z, s, kind], i) => N.tree({ parent: root, kind, s, seed: seed * 3 + i, pos: [x, H(x, z) - 0.05, z], rot: [0, hash(i * 7.7 + seed) * TAU, 0] }));
+  for (const [x, z, r, h, c] of [[-46, -84, 46, 13, 0x68be66], [36, -92, 52, 16, 0x58b070], [-6, -135, 70, 15, 0x5aa58e], [-96, -44, 42, 11, 0x62b86a], [92, -40, 46, 12, 0x5cb46c]]) N.hill({ parent: root, r, h, color: c, pos: [x, -0.3, z] });
+  const t0 = trackAt(0), t1 = trackAt(1);
+  const anchors = { cowFence: [-1.25, 0, 1], cowField: [-5.2, 0, -1.2], emptySpot: ES, otherField: [4.6, 0, 0.8], gate: [-GX, 0, Z1 + 1.6], trough: [-1.05, 0, -5], barnDoor: [-5.5, 0, -11.9],
+    trackStart: t0.pos, trackEnd: t1.pos, crowd: [15.5, 0, 3], visitor: [11.4, 0, 3.2], coopFront: cp ? cp.anchor('front') : [14.5, 0, -2.3] };
+  const yaw = { cowFence: PI / 2, cowField: 0.3, otherField: -PI / 2, gate: PI, trough: PI / 2, barnDoor: 0, trackStart: t0.yaw, trackEnd: t1.yaw, visitor: 1.3, coopFront: 2.6 };
+  const cams = {
+    wide: CAM([7, 7.5, 27], [0.5, 1.2, -6], 36, [1, 0, -4], 32),
+    fence: CAM([1.7, 2.0, 10.5], [-0.45, 1.0, 0], 28, [-0.5, 0, 1], 9),
+    cow: CAM([2.3, 1.5, 3.4], [-0.3, 1.3, 1.0], 22, [-1, 0, 1], 4.5),
+    field: CAM([-2.6, 1.6, 5.4], [-4.4, 1.0, -1.5], 30, [-4.4, 0, -1.4], 6),
+    coop: CAM([12.4, 1.5, 3.4], [15.3, 0.9, -4.2], 32, [15, 0, -2], 8),
+    crowd: CAM([15.5, 7, 14.5], [15.5, 0.3, 2.5], 30, [15.5, 0, 2.5], 10),
+    track: CAM([-8.2, 1.7, 0.2], [6, 1.5, -10.6], 32, [0, 0, -7], 18),
+    gate: CAM([-3.6, 1.6, -1.8], [-5, 0.9, -8], 36, [-5, 0, -7], 7),
+    barn: CAM([-3.4, 1.7, -2.5], [-5.4, 2.7, -13.4], 42, [-5.5, 0, -12], 12),
+  };
+  const R = { root, sky: sk, ground, clouds: cl, barn: bn, silo: sl, coop: cp, trough: tro, gate: gates[0], gates, bales, track: tr, anchors, yaw, cams, trackAt, trackLen: TL,
+    /** camera of a named cam (or any { pos, target, fov, focus, size }) + the shadow box that suits it */
+    view(c) { c = typeof c === 'string' ? cams[c] : c; S.stage.cam(c.pos, c.target, c.fov); S.stage.light(sk.lightDir, c.focus || c.target, c.size || 10); return c; },
+    update(t) { for (const f of anims) f(t); return R; } };
+  R.update(0);
+  return R;
+}
+
+// ═════════════════════════ LORRY ═════════════════════════
+/**
+ * Plain box lorry with slatted wooden sides (nothing to see inside), cab in one flat colour, six chunky wheels. Faces +Z; 6.1 long × 2.5 wide × 3.1 high,
+ * origin on the ground under its middle. o: { color: cab colour, wood, parent, pos, rot, scale }
+ * → { root, body, wheels, tail, update(t, speed m/s, shake = 1), roll(distance m), ramp(k 0..1: the tailgate folds down into a loading ramp), anchors, anchor(name) }
+ */
+export function lorry(o = {}) {
+  const cab = o.color ?? 0x5f97cf, wood = o.wood ?? FC.wood, root = group(), body = group({ parent: root }), b = new Bake();
+  const fl = 1.08, z0 = -3.0, z1 = 0.95, CL = z1 - z0, cz = (z0 + z1) / 2, CH = 1.85, cw = 1.1, steel = 0x50546c, cream = 0xfff3d6, glass = 0xcdeaff, WR = 0.5;
+  b.box(1.5, 0.26, 5.6, steel, { pos: [0, 0.82, -0.1] });                                                    // chassis
+  b.box(2 * cw - 0.1, CH - 0.06, CL - 0.1, 0x47394a, { pos: [0, fl + CH / 2, cz], k: 'w' });                 // dark core: all you see between the slats
+  b.box(2 * cw + 0.1, 0.14, CL + 0.1, mul(wood, 0.78), { pos: [0, fl, cz] });                               // bed
+  const ns = 6, sh = (CH - 0.12) / ns, slat = (i) => mul(wood, 0.95 + 0.1 * hash(i * 3.3 + 1));
+  for (let i = 0; i < ns; i++) { const y = fl + 0.1 + sh * (i + 0.5);
+    for (const s of [-1, 1]) b.rbox(0.07, sh * 0.74, CL, 0.02, slat(i), { pos: [s * cw, y, cz] });
+    b.rbox(2 * cw, sh * 0.74, 0.07, 0.02, slat(i), { pos: [0, y, z1] }); }
+  for (const s of [-1, 1]) for (const z of [z0 + 0.07, cz, z1 - 0.07]) b.rbox(0.14, CH + 0.06, 0.14, 0.035, mul(wood, 0.76), { pos: [s * (cw + 0.035), fl + CH / 2 + 0.04, z] });
+  b.rbox(2 * cw + 0.24, 0.11, CL + 0.24, 0.04, mul(wood, 0.84), { pos: [0, fl + CH + 0.1, cz] });             // roof
+  const kz = 2.08, kh = 1.72, ky = 0.88 + kh / 2;                                                           // cab: z 1.1 .. 3.06, y 0.88 .. 2.6
+  b.rbox(2.24, kh, 1.96, 0.24, cab, { pos: [0, ky, kz] });
+  b.rbox(1.86, 0.7, 0.1, 0.045, glass, { pos: [0, 2.08, kz + 0.945], k: 's' });                             // windscreen (opaque)
+  b.rbox(1.0, 0.3, 0.08, 0.035, mul(cab, 0.8), { pos: [0, 1.22, kz + 0.955] });                             // grille
+  b.rbox(2.36, 0.3, 0.3, 0.1, cream, { pos: [0, 0.84, kz + 0.93] });                                         // bumper
+  for (const s of [-1, 1]) {
+    b.rbox(0.1, 0.62, 0.9, 0.045, glass, { pos: [s * 1.085, 2.08, kz + 0.25], k: 's' });                    // side windows
+    b.rbox(0.12, 0.36, 0.22, 0.05, mul(cab, 0.8), { pos: [s * 1.2, 2.05, kz + 0.86] });                      // mirrors
+    b.cyl(0.15, 0.15, 0.08, cream, { pos: [s * 0.76, 1.22, kz + 0.965], rot: [PI / 2, 0, 0], segs: 18 });   // headlights
+    b.torus(WR + 0.1, 0.085, mul(cab, 0.8), { pos: [s * 1.08, WR, 2.1], rot: [0, PI / 2, 0], scale: [1, 1, 2], arc: PI, ts: 16 });   // front mudguards
+    for (const q of [-1, 1]) b.sph(0.085, mul(cab, 0.8), { pos: [s * 1.08, WR, 2.1 + q * (WR + 0.1)], scale: [2, 1, 1], ws: 10, hs: 8 });
+  }
+  b.build({ parent: body });
+  // tailgate: slats on a frame, hinged at the bed
+  const tb = new Bake(), gh = CH - 0.02, hy = fl + 0.06;
+  for (let i = 0; i < ns; i++) tb.rbox(2 * cw, sh * 0.74, 0.07, 0.02, slat(i), { pos: [0, 0.04 + sh * (i + 0.5), 0] });
+  for (const s of [-1, 0, 1]) tb.rbox(0.13, gh, 0.05, 0.02, mul(wood, 0.76), { pos: [s * (cw - 0.1), gh / 2 + 0.02, -0.055] });
+  const tail = tb.build({ parent: body, pos: [0, hy, z0] });
+  // wheels: one geometry, six meshes
+  const wb = new Bake(), side = [0, 0, PI / 2];
+  wb.cyl(WR, WR, 0.34, 0x2b2b38, { rot: side, segs: 22 }).cyl(0.27, 0.27, 0.37, cream, { rot: side, segs: 16 }).box(0.39, 0.11, 0.42, 0x9aa0b4).cyl(0.085, 0.085, 0.41, 0x6a7088, { rot: side, segs: 10 });
+  const w0 = wb.build().children[0], wheels = [];
+  for (const z of [2.1, -1.05, -2.15]) for (const s of [-1, 1]) { const w = new THREE.Mesh(w0.geometry, w0.material); w.layers.enable(1); w.position.set(s * 1.06, WR, z); root.add(w); wheels.push(w); }
+  anchored(place(root, o), { cab: [0, 2.7, kz], front: [0, 0, 4.4], back: [0, 0, -5.4], bed: [0, fl + 0.07, cz], rampTop: [0, hy, z0], side: [2.4, 0, 0], roof: [0, fl + CH + 0.16, cz] });
+  const R = { root, body, wheels, tail, anchors: root.anchors, anchor: root.anchor,
+    /** distance travelled in metres → wheel rotation (use this instead of update's speed when the lorry accelerates or brakes) */
+    roll(dist) { for (const w of wheels) w.rotation.x = dist / WR; return R; },
+    /** wheels turn for a constant `speed` (m/s, forward = +Z) and the body shakes a little with the engine; shake 0 = engine off */
+    update(t, speed = 0, shake = 1) {
+      R.roll(t * speed); const m = shake * (1 + 0.5 * clamp(Math.abs(speed) / 6));
+      body.position.y = m * (0.009 * Math.sin(t * 31) + 0.005 * Math.sin(t * 47 + 1.3)); body.rotation.z = m * 0.0035 * Math.sin(t * 23 + 0.5); body.rotation.x = m * 0.002 * Math.sin(t * 19);
+      return R; },
+    ramp(k) { tail.rotation.x = -ease.inOut(clamp(k)) * (PI / 2 + Math.asin(Math.min(1, hy / (gh + 0.06)))); return R; } };
+  return R;
+}
+
+// ═════════════════════════ SMALL PROPS ═════════════════════════
+/** milk churn, 0.66 m tall. o: { color } → Group; anchors { top } */
+export function milkCan(o = {}) {
+  const b = new Bake(), c = o.color ?? 0xcfd6e4;
+  b.add(geo.lathe([[0.0001, 0], [0.165, 0], [0.175, 0.03], [0.175, 0.4], [0.105, 0.52], [0.105, 0.6], [0.135, 0.615], [0.135, 0.655], [0.0001, 0.66]], 20), [mul(c, 0.84), c], { k: 's' });
+  for (const s of [-1, 1]) b.torus(0.05, 0.017, mul(c, 0.8), { pos: [s * 0.15, 0.47, 0], rot: [0, 0, s * 0.5], k: 's', ts: 12, rs: 6 });
+  return anchored(b.build(o), { top: [0, 0.66, 0] });
+}
+/** feed sack standing up, 0.5 × 0.72 × 0.26, label on the front (+Z). o: { label: 'feed' | false, color } → Group; anchors { top } */
+export function feedSack(o = {}) {
+  const b = new Bake(), c = o.color ?? 0xe9d3a4, root = group();
+  b.rbox(0.5, 0.7, 0.26, 0.12, [mul(c, 0.86), c], { pos: [0, 0.35, 0] });
+  for (const s of [-1, 1]) b.sph(0.055, mul(c, 0.9), { pos: [s * 0.2, 0.69, 0], scale: [1.2, 1, 0.8], ws: 10, hs: 8 });
+  b.build({ parent: root });
+  if (o.label !== false) N.textPanel({ parent: root, w: 0.32, h: 0.2, text: o.label ?? 'feed', bg: '#fff6e8', fg: '#b5483a', pos: [0, 0.37, 0.132] });
+  return anchored(place(root, o), { top: [0, 0.72, 0] });
+}
+/** wool bale in sacking with wool bursting out of the top, 0.9 × 0.75 × 0.7, label on the front. o: { label: 'wool' | false, color } → Group; anchors { top } */
+export function woolBale(o = {}) {
+  const b = new Bake(), c = o.color ?? 0xefe2c8, root = group();
+  b.rbox(0.9, 0.7, 0.7, 0.15, [mul(c, 0.86), c], { pos: [0, 0.35, 0] });
+  for (const x of [-0.3, 0.3]) b.rbox(0.07, 0.715, 0.715, 0.03, 0x6f8fd0, { pos: [x, 0.35, 0] });
+  for (const [x, z, r] of [[-0.04, 0.02, 0.2], [0.13, -0.08, 0.15], [-0.15, -0.1, 0.13]]) b.sph(r, SHC.wool, { pos: [x, 0.69, z], scale: [1, 0.6, 1], ws: 12, hs: 9 });
+  b.build({ parent: root });
+  if (o.label !== false) N.textPanel({ parent: root, w: 0.36, h: 0.22, text: o.label ?? 'wool', bg: '#fff6e8', fg: '#3a4a8a', pos: [0, 0.36, 0.353] });
+  return anchored(place(root, o), { top: [0, 0.78, 0] });
+}
+/** farm sign: a board hanging in a wooden frame, 2.3 m tall, 2.3 wide, readable from both sides. o: { text: 'farm', sub } → { root, set(text, sub) } */
+export function farmSign(o = {}) {
+  const b = new Bake(), root = group(), P = { w: 1.5, h: 0.6, text: o.text ?? 'farm', sub: o.sub ?? '', bg: '#fff6e8', fg: '#b5483a', parent: root };
+  for (const s of [-1, 1]) b.rbox(0.17, 2.3, 0.17, 0.05, [mul(FC.wood, 0.84), FC.wood], { pos: [s * 0.98, 1.15, 0] }).box(0.06, 0.22, 0.06, 0x6a5a58, { pos: [s * 0.6, 2.03, 0] });
+  b.rbox(2.4, 0.17, 0.17, 0.05, FC.woodD, { pos: [0, 2.2, 0] }).rbox(1.66, 0.76, 0.07, 0.03, FC.red, { pos: [0, 1.6, 0] });
+  b.build({ parent: root });
+  const faces = [N.textPanel({ ...P, pos: [0, 1.6, 0.038] }), N.textPanel({ ...P, pos: [0, 1.6, -0.038], rot: [0, PI, 0] })];
+  const R = { root, set(text, sub) { for (const f of faces) f.set(text, sub); return R; } };
+  place(root, o);
+  return R;
+}

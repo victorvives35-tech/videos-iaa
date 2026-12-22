@@ -51,10 +51,10 @@ export const shots = [
       const m = R.mango; m.reset(t).idle(t);      // 3 characters: reset → idle → place → mood / pose / helpers → apply
       m.p.x = -0.9; m.mood([[0, 'happy'], [A.hey, 'surprise']], t); m.apply();
       const d = R.dog; d.reset(t).idle(t); d.p.x = 0.7; d.p.yaw = -0.6; d.express(t > A.hey ? 'excited' : 'happy'); d.apply();
-      tr.say(S, t, { text: 'hey.', from: 'dog', at: d.headWorld(0, 0.35, 0), t0: A.hey, t1: A.hey + 1.4 });      // 4 overlay last
+      tr.say(S, t, { text: 'hey.', from: 'dog', at: d.headWorld(0, 0.35, 0), t0: A.hey - 0.4, t1: A.hey + 1.4 });   // 4 overlay last
       S.ov.label({ text: 'day one', x: 420, y: 250, size: 96, t, t0: 0.4, t1: A.hey - 0.2 });
     },
-    sfx: [[0, 'whoosh', { gain: -5 }], [A.hey, 'tr_ding'], [A.hey - 0.25, 'bark', { gain: -6 }]],
+    sfx: [[0, 'whoosh', { gain: -5 }], [A.hey, 'tr_ding'], [A.hey - 0.6, 'bark', { gain: -6 }]],
     doc: { visual: '…', acting: '…', camera: '…', env: '…', audio: '…', transition: '…' } },
   // …
   { id: '3.5d', start: T35d, end: END_T, build, update, sfx, doc },       // the last shot needs `end`
@@ -151,11 +151,13 @@ Shots delivered, anything not done as briefed, library problems, and at most 3 t
 ## 15. The translator's graphic language (binding — it is the identity of this film)
 * **An animal's translated words = `tr.say(S, t, { text, from, at, t0, t1, … })`**, never `ui.bubble`. Text in lowercase, exactly the
   words the narrator quotes, one bubble per sentence as the brief splits them (`"leaf."` then `"different leaf."`). `from` is the
-  species (`'dog'`, `'cat'`, `'cow'`, `'300 birds'`…). The bubble pops **0.05–0.15 s before** the narrator starts that sentence
-  (`at(beat, 'Leaf.') - T - 0.1`) and stays until the same animal's next line, or ≥ 1.2 s after the quote ends. One bubble per animal
+  species (`'dog'`, `'cat'`, `'cow'`, `'300 birds'`…). The bubble first shows a decode scribble (0.28 s) and its text is
+  readable 0.5 s after `t0`, so start it **0.4 s before** the narrator starts that sentence (`at(beat, 'Leaf.') - T - 0.4`): the scribble
+  plays under the lead-in and the words land as they are spoken. In rapid runs (less than 1 s between two quotes) use `decode: 0` and
+  `- 0.08` instead. It stays until the same animal's next line, or ≥ 1.2 s after the quote ends. One bubble per animal
   at a time. Its tail points at the animal's head (`rig.headWorld(0, dy, 0)`), it never covers the animal's face or the face of
   whoever reacts. `mood: 'shout'` for yelling (“INTRUDER!”, “THIS IS MY TREE!”), `'quiet'` for the small sincere lines.
-  Every `tr.say` gets a `tr_ding` sound at its `t0` (gain −4 … −8 when there are many in a row).
+  Every `tr.say` gets a `tr_ding` sound at the moment its text lands (`t0 + 0.4`; `t0` with `decode: 0`), gain −4 … −8 when there are many in a row.
 * The animal **acts its line**: mouth, ears, tail, body on the stressed word; then holds the attitude. A bubble next to a
   motionless animal is a slideshow.
 * **Untranslated sound = `tr.raw`** (“woof!”, “meow.”, “♪ ♫”, “click-click  click”) plus the animal's sound effect. Use it before
@@ -167,8 +169,8 @@ Shots delivered, anything not done as briefed, library problems, and at most 3 t
   it animates). When someone points the phone at an animal for the first time in a scene: `tr.listen` locks onto the animal
   (≈ 0.6 s, sound `tr_listen`), then the first bubble. The app's icon/face is the mint smiley of film 1.
 * Extra bubbles that are not in the narration: only the ones the brief gives, word for word. No more — reading competes with listening.
-* **Fact pills**: `tr.fact(S, t, { kind, x: 1700, y: 96, t0, t1 })`, always in that top-right corner, where the brief asks.
-  Keep labels, bubbles and heads out of that corner in those shots.
+* **Fact pills**: `tr.fact(S, t, { kind, corner: 'tr', t0, t1 })` — always the top-right corner, where the brief asks; a note the
+  brief gives in brackets goes in `text` (e.g. `text: 'real: owner survey'`). Keep labels, bubbles and heads out of that corner in those shots.
 
 ## 16. The cast (continuity across all section files)
 * **Mango** — `cast('mango')`. The “you” of the narration. In the 10-years-later section (6.x) and after, he wears a scarf: `cast('mango', { acc: ['scarf'] })`.

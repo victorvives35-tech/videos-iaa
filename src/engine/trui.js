@@ -202,7 +202,7 @@ export function chip(S, t, o = {}) {
 const MOODS = {
   normal: { k: 1, weight: 900, ink: UI.ink, line: 1, glow: 1 },
   shout: { k: 1.3, weight: 900, ink: UI.ink, line: 1.3, glow: 1.5 },
-  quiet: { k: 0.8, weight: 700, ink: GREY, line: 0.55, glow: 0.45 },
+  quiet: { k: 0.8, weight: 700, ink: '#767d92', line: 0.55, glow: 0.45 },
 };
 /**
  * The translated speech bubble (an animal speaking through the app): white body, mint outline + glow, a tail pointing at `at`,
@@ -358,8 +358,8 @@ export function listen(S, t, o = {}) {
     if (u > LOCK) for (let j = 0; j < 2; j++) {
       const v = (u - LOCK) / 1.3 - j * 0.5; if (v < 0) continue;
       const ph = v % 1, rad = r * (0.16 + 0.74 * ease.out(ph)), al = Math.pow(1 - ph, 1.4) * (1 - out);
-      c.globalAlpha = al * 0.35; c.strokeStyle = '#0c1024'; c.lineWidth = 10 - 5 * ph; c.beginPath(); c.arc(0, 0, rad, 0, TAU); c.stroke();
-      c.globalAlpha = al; c.strokeStyle = color; c.lineWidth = 6 - 3.5 * ph; c.beginPath(); c.arc(0, 0, rad, 0, TAU); c.stroke();
+      c.globalAlpha = al * 0.35; c.strokeStyle = '#0c1024'; c.lineWidth = lw * (1.7 - 0.8 * ph); c.beginPath(); c.arc(0, 0, rad, 0, TAU); c.stroke();
+      c.globalAlpha = al; c.strokeStyle = color; c.lineWidth = lw * (1.05 - 0.5 * ph); c.beginPath(); c.arc(0, 0, rad, 0, TAU); c.stroke();
     }
     c.globalAlpha = a; c.rotate((1 - ease.outCubic(k)) * 0.5); c.scale(sc, sc);
     const br = new Path2D(); for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { br.moveTo(sx * r, sy * (r - L)); br.arcTo(sx * r, sy * r, sx * (r - L), sy * r, cr); br.lineTo(sx * (r - L), sy * r); }
@@ -373,7 +373,7 @@ export function listen(S, t, o = {}) {
 // ───────────────────────── wave + codas ─────────────────────────
 const WBAR = {
   noise: (i, s) => 0.26 + 0.74 * rnd(i, s),
-  speech: (i, s) => 0.07 + sstep(-0.3, 0.12, noise1(i * 0.085, s + 3)) * (0.18 + 0.75 * (0.35 + 0.65 * rnd(i, s)) * (0.55 + 0.45 * Math.sin(i * 0.6 + 4 * noise1(i * 0.05, s)))),
+  speech: (i, s) => 0.07 + sstep(-0.62, -0.25, noise1(i * 0.12, s + 3)) * (0.3 + 0.7 * Math.pow(Math.abs(Math.sin(i * 0.21 + 2.2 * noise1(i * 0.04, s))), 0.8)) * (0.25 + 0.68 * (0.4 + 0.6 * rnd(i, s))),   // syllables, short pauses
   clicks: (i, s) => { const g = Math.floor(i / 34), m = i - g * 34, pat = [3, 7, 11, 19 + Math.floor(rnd(g, s) * 7)]; return pat.includes(m) ? 1 : pat.includes(m - 1) ? 0.4 : 0.07; },
 };
 const WLINE = {
@@ -441,7 +441,7 @@ export function codas(S, t, o = {}) {
     });
     if (highlight != null && rows[highlight]) {
       const r = rows[highlight], yy = y + head + (highlight + 0.5) * RH, x0 = lerp(xa, xb, Math.min(...r) / tmax), x1 = lerp(xa, xb, Math.max(...r) / tmax), mx = (x0 + x1) / 2, rx = (x1 - x0) / 2 + 48, ry = 41;
-      const pts = Array.from({ length: 49 }, (_, q) => { const v = q / 48, a = -2.5 + v * TAU * 1.1, kk = 1 + 0.03 * noise1(v * 5, 3) + 0.06 * (v - 0.5); return [mx + Math.cos(a) * rx * kk, yy + Math.sin(a) * ry * kk]; });
+      const pts = Array.from({ length: 49 }, (_, q) => { const v = q / 48, a = -2.5 + v * TAU * 1.1, kk = 1 + 0.03 * noise1(v * 5, 3) + 0.06 * (v - 0.5); const ca = Math.cos(a), sa = Math.sin(a); return [mx + Math.sign(ca) * Math.pow(Math.abs(ca), 0.7) * rx * kk, yy + Math.sign(sa) * Math.pow(Math.abs(sa), 0.7) * ry * kk]; });   // squarish loop: clears the first and last dot
       marker(c, pts, ease.inOut(clamp((t - (o.highlightAt ?? acc - 0.1)) / 0.45)), 9, UI.sunny, 0.3);
     }
   });
@@ -463,10 +463,11 @@ export function subtitle(S, t, o = {}) {
   const sp = note ? chipSprite({ state: state === 'error' ? 'error' : 'ok', text: note, size: Math.max(30, size * 0.65) }) : null;
   S.ov.add((c) => {
     c.save(); c.globalAlpha = ease.out(i) * (1 - out); c.translate(x, y + (1 - ease.out(i)) * 18 + out * 10);
-    c.fillStyle = 'rgba(12,16,36,0.86)'; rr(c, -bw / 2, -bh / 2, bw, bh, size * 0.34); c.fill();
+    const ex = sp ? size * 0.14 : 0;                                                    // a little more bar under the text for the chip to sit on
+    c.fillStyle = 'rgba(12,16,36,0.86)'; rr(c, -bw / 2, -bh / 2, bw, bh + ex, size * 0.34); c.fill();
     c.font = font; c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
     lines.forEach((l, j) => c.fillText(l, 0, (j - (lines.length - 1) / 2) * lh + size * 0.04));
-    if (sp) { const k = pop(t, na, 0.3); if (k > 0.01) { c.translate(0, bh / 2 + sp.h * 0.16); c.rotate(-0.02 + 0.08 * wobble(t, na, 3, 6)); c.scale(k, k); blitChip(c, sp, 0, 0, t); } }
+    if (sp) { const k = pop(t, na, 0.3); if (k > 0.01) { c.translate(0, bh / 2 + ex + sp.h * 0.3); c.rotate(-0.02 + 0.08 * wobble(t, na, 3, 6)); c.scale(k, k); blitChip(c, sp, 0, 0, t); } }
     c.restore();
   });
 }
@@ -630,7 +631,8 @@ const PICS = {
     eyes(c, 0.1, -0.09, 0.047); cut(c, () => path(c, 0.024, () => c.arc(0, -0.02, 0.06, 0.2 * PI, 0.8 * PI)));
   },
   goose(c) {
-    el(c, -0.2, 0.34, 0.27, 0.13); path(c, 0.115, () => { c.moveTo(-0.06, 0.3); c.bezierCurveTo(0.18, 0.2, -0.16, -0.08, 0.06, -0.27); }); el(c, 0.09, -0.3, 0.115, 0.095);
+    el(c, -0.15, 0.29, 0.29, 0.17); poly(c, [[-0.3, 0.16], [-0.48, 0.12], [-0.38, 0.32]], 0.03); path(c, 0.115, () => { c.moveTo(0.0, 0.24); c.bezierCurveTo(0.2, 0.14, -0.14, -0.08, 0.06, -0.27); }); el(c, 0.09, -0.3, 0.115, 0.095);
+    cut(c, () => path(c, 0.026, () => { c.moveTo(-0.3, 0.27); c.quadraticCurveTo(-0.16, 0.4, 0.0, 0.3); }));
     c.beginPath(); c.moveTo(0.17, -0.36); c.lineTo(0.41, -0.31); c.quadraticCurveTo(0.48, -0.27, 0.41, -0.24); c.lineTo(0.17, -0.23); c.closePath(); c.fill();
     cut(c, () => { el(c, 0.1, -0.32, 0.03); path(c, 0.022, () => { c.moveTo(0.2, -0.38); c.lineTo(0.2, -0.21); }); });
   },
@@ -671,7 +673,7 @@ export function paw(c, x, y, size, color = '#ffffff', rot = 0) { c.save(); c.tra
 /** One line of "pigeon": a made-up script of three-toed footprints, pecks and scratches filling the box (x, y, w, h). Colour = `color` or the current fillStyle. */
 export function pigeonScript(c, x, y, w, h, seed = 1, color) {
   c.save(); const col = color || c.fillStyle; c.strokeStyle = col; c.fillStyle = col; c.lineCap = 'round'; c.lineJoin = 'round';
-  const g = h, lw = Math.max(1.5, g * 0.1); c.lineWidth = lw;
+  const g = h, lw = Math.max(1.5, g * 0.125); c.lineWidth = lw;
   for (let px = x + g * 0.4, i = 0; px < x + w - g * 0.35 && i < 200; i++) {
     const r = rnd(i, seed), cy = y + h / 2 + jit(i, seed + 2) * g * 0.07;
     if (i && rnd(i, seed + 9) < 0.22) px += g * 0.55;                                     // word gap
@@ -715,7 +717,7 @@ function bar(c, x, y, w, h, v, color, back = UI.panelL) {
 function miniSay(c, x, y, s, fs, maxW, k = 1) {
   c.save(); c.translate(x, y); c.scale(k, k);
   const tfs = fit(c, s, maxW - fs * 2.3, fs), h = fs * 1.75, w = c.measureText(s).width + fs * 2.25, p = new Path2D();
-  p.roundRect(0, -h / 2, w, h, h / 2); p.moveTo(fs * 0.7, -h / 2 + 3); p.lineTo(fs * 0.55, -h / 2 - fs * 0.6); p.lineTo(fs * 1.5, -h / 2 + 3); p.closePath();
+  p.roundRect(0, -h / 2, w, h, h / 2); p.moveTo(fs * 0.7, -h / 2 + 3); p.lineTo(fs * 0.62, -h / 2 - fs * 0.4); p.lineTo(fs * 1.6, -h / 2 + 3); p.closePath();
   c.lineJoin = 'round'; c.strokeStyle = UI.mint; c.lineWidth = Math.max(4, fs * 0.2); c.stroke(p); c.fillStyle = '#ffffff'; c.fill(p);
   disc(c, fs * 0.92, 0, fs * 0.58, UI.navy); drawAIFace(c, fs * 0.92, fs * 0.03, fs * 0.74);
   c.font = F(900, tfs); c.fillStyle = UI.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(s, fs * 1.75, fs * 0.04);
@@ -779,7 +781,7 @@ export function drawLangs(c, w, h, o = {}) {
   const { scroll = 0, t = 0, title = 'languages' } = o;
   const items = (o.items || LANG40.map((name, i) => ({ name, state: i === 2 ? 'new' : i === 3 ? 'loading' : i === 6 ? 'error' : i > 7 && rnd(i, 4) < 0.22 ? 'new' : 'ok' }))).map((it) => (typeof it === 'string' ? { name: it, state: 'ok' } : it));
   page(c, w, h, UI.navy, (W_, H_) => {
-    const cx = W_ / 2, X = cx - 200, head = 96, n = items.length, rh = clamp((H_ - head - 12) / Math.max(1, n), 88, 132), bh = rh - 12, r = Math.min(34, bh * 0.36);
+    const cx = W_ / 2, X = cx - 200, head = 96, n = items.length, rh = clamp((H_ - head - 12) / Math.max(1, n), 88, 150), bh = rh - 14, r = Math.min(34, bh * 0.36);
     for (let i = Math.max(0, Math.floor((scroll - 8) / rh)); i < n; i++) {
       const y = head + 8 + i * rh - scroll; if (y > H_) break;
       const it = items[i], err = it.state === 'error', bx = X + 14, ix = bx + 372 - 46, iy = y + bh / 2;
@@ -806,7 +808,7 @@ export function drawUpdate(c, w, h, o = {}) {
       badge(c, b, x0 + R, yy, R); text(c, b, x0 + R * 2 + 20, yy + 3, fs, UI.mint);
     } else para(c, title, cx, 264 + 30 * f, 360, 50, '#ffffff', { weight: 900, align: 'center' });
     bar(c, X + 40, by, 320, 36, p, UI.mint);
-    if (done) { drawIcon(c, 'check', cx - 62, by + 78, 44, UI.mint); text(c, 'ready', cx + 22, by + 80, 44, UI.mint, { align: 'center' }); } else text(c, Math.round(p * 100) + '%', cx, by + 80, 44, UI.mint, { align: 'center' });
+    if (done) { drawIcon(c, 'check', cx - 72, by + 79, 46, UI.mint); text(c, 'ready', cx - 38, by + 80, 44, UI.mint); } else text(c, Math.round(p * 100) + '%', cx, by + 80, 44, UI.mint, { align: 'center' });
     text(c, o.note ?? `keep your ${b || 'pet'} nearby`, cx, by + 134, 26, UI.mute, { align: 'center', weight: 700, max: 360 });
   });
 }
@@ -815,8 +817,8 @@ export function drawTranscript(c, w, h, o = {}) {
   const { title = 'today', highlight = 'hey', count = 4000 } = o, lines = o.lines || ['hey.', 'hey!', 'food?', 'hey.', 'hey hey hey.', 'ball!', 'hey.', 'you are back!', 'hey.', 'hey!'];
   page(c, w, h, UI.navy, (W_, H_) => {
     const cx = W_ / 2, X = cx - 200, head = 96, rh = 76, sc = o.scroll ?? Math.max(0, lines.length * rh + 16 - (H_ - head)), hl = String(highlight || '').toLowerCase();
-    lines.forEach((ln, i) => {
-      const y = head + 10 + i * rh - sc; if (y > H_ || y < head - rh) return;
+    lines.forEach((ln0, i) => {
+      const ln = String(ln0 ?? ''), y = head + 10 + i * rh - sc; if (y > H_ || y < head - rh) return;
       const fs = fit(c, ln, 320, 34), tw_ = c.measureText(ln).width, bx = X + 22, low = ln.toLowerCase();
       box(c, bx, y, tw_ + 48, rh - 14, 24, '#ffffff'); c.strokeStyle = UI.mint; c.lineWidth = 4; rr(c, bx, y, tw_ + 48, rh - 14, 24); c.stroke();
       for (let from = 0, j; hl && (j = low.indexOf(hl, from)) >= 0; from = j + hl.length) { c.font = F(900, fs); const x0 = c.measureText(ln.slice(0, j)).width, x1 = c.measureText(ln.slice(0, j + hl.length)).width; box(c, bx + 24 + x0 - 5, y + 9, x1 - x0 + 10, rh - 32, 10, UI.sunny); }
@@ -861,13 +863,13 @@ export function drawMenu(c, w, h, o = {}) {
     c.strokeStyle = UI.ink; c.lineWidth = 5; rr(c, 14, 14, W_ - 28, H_ - 28, 24); c.stroke(); c.lineWidth = 2; rr(c, 24, 24, W_ - 48, H_ - 48, 16); c.stroke();
     text(c, title, W_ / 2, 76, 62, UI.ink, { align: 'center', max: W_ - 120 });
     line(c, W_ / 2 - 74, 120, W_ / 2 - 18, 120, UI.ink, 4); line(c, W_ / 2 + 18, 120, W_ / 2 + 74, 120, UI.ink, 4); disc(c, W_ / 2, 120, 7, UI.coral);
-    const top = 146, rh = Math.min(118, (H_ - top - 34) / Math.max(1, items.length)), L = 46, R = W_ - 46, nn = items.filter((it) => it.note).length; let ni = 0;
+    const top = 142, rh = Math.min(118, (H_ - top - 46) / Math.max(1, items.length)), L = 46, R = W_ - 46, nn = items.filter((it) => it.note).length; let ni = 0;
     items.forEach((it, i) => {
       const y = top + i * rh + Math.min(34, rh * 0.32), pr = String(it.price ?? '');
       c.font = F(700, 32, MONO); const pw = c.measureText(pr).width; c.fillStyle = UI.ink; c.textAlign = 'right'; c.fillText(pr, R, y);
       fit(c, it.name, R - L - pw - 40, 34); const nw = c.measureText(it.name).width; c.textAlign = 'left'; c.fillText(it.name, L, y);
       if (R - pw - 14 > L + nw + 14) { c.setLineDash([2, 10]); line(c, L + nw + 14, y + 11, R - pw - 14, y + 11, 'rgba(29,20,32,0.55)', 4); c.setLineDash([]); }
-      if (it.note) { const kk = ease.outBack(clamp(clamp(o.k ?? 1) * nn - ni)); ni++; if (kk > 0.01) miniSay(c, L + 26, y + Math.min(52, rh * 0.5), String(it.note), Math.min(26, rh * 0.26), R - L - 30, kk); }
+      if (it.note) { const kk = ease.outBack(clamp(clamp(o.k ?? 1) * nn - ni)); ni++; if (kk > 0.01) miniSay(c, L + 26, y + Math.min(57, rh * 0.54), String(it.note), Math.min(26, rh * 0.25), R - L - 30, kk); }
     });
   });
 }
@@ -897,22 +899,26 @@ export function drawXray(c, w, h, o = {}) {
     c.strokeStyle = 'rgba(200,232,255,0.32)'; c.lineWidth = 3; c.stroke(b); c.fillStyle = 'rgba(160,210,255,0.1)'; c.fill(b);
     // bones
     c.strokeStyle = bone; c.fillStyle = bone;
-    c.lineWidth = 7; for (let i = 0; i < 6; i++) { const x0 = 128 - i * 32; c.beginPath(); c.moveTo(x0, -54); c.quadraticCurveTo(x0 + 24, 6, x0 - 14, 52 - i * 5); c.stroke(); }
+    c.lineWidth = 7; for (let i = 0; i < 4; i++) { const x0 = 132 - i * 30; c.beginPath(); c.moveTo(x0, -54); c.quadraticCurveTo(x0 + 24, 6, x0 - 14, 52 - i * 5); c.stroke(); }
     c.lineWidth = 12; c.setLineDash([15, 9]); c.lineCap = 'butt'; c.beginPath(); c.moveTo(170, -104); c.quadraticCurveTo(110, -62, 20, -58); c.quadraticCurveTo(-120, -52, -215, -62); c.quadraticCurveTo(-248, -72, -268, -122); c.stroke(); c.setLineDash([]); c.lineCap = 'round';
     c.lineWidth = 10; for (const [x0, x1] of [[120, 123], [172, 175], [-175, -181], [-122, -126]]) { c.beginPath(); c.moveTo(x0, -22); c.lineTo(x1, 80); c.lineTo(x1 + 2, 164); c.lineTo(x1 + 26, 166); c.stroke(); disc(c, x1, 80, 9, bone); }
     c.lineWidth = 8; c.beginPath(); c.ellipse(-150, -26, 42, 28, 0, 0, TAU); c.stroke();
     el(c, 212, -142, 52, 46); c.beginPath(); c.roundRect(246, -137, 86, 38, 16); c.fill(); disc(c, 232, -150, 13, '#0b1630'); disc(c, 322, -124, 6, '#0b1630'); line(c, 250, -92, 326, -92, bone, 6);
     // the thing: brightest object on the film
-    c.save(); c.translate(-30, 4); c.rotate(-0.45); c.shadowColor = 'rgba(200,230,255,0.95)'; c.shadowBlur = 26; c.fillStyle = '#ffffff'; (XTHING[thing] || XTHING.sock)(c); c.restore();
+    c.save(); c.translate(-52, 8); c.rotate(-0.38); c.scale(1.34, 1.34); c.shadowColor = 'rgba(200,230,255,0.95)'; c.shadowBlur = 26; c.fillStyle = '#ffffff'; (XTHING[thing] || XTHING.sock)(c); c.restore();
     c.restore();
   });
 }
 function raggedHole(c, x, y, w, h, seed) {
-  const n = 30, pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * TAU, ca = Math.cos(a), sa = Math.sin(a), k = 0.84 + 0.16 * rnd(i, seed); pts.push([x + w / 2 + Math.sign(ca) * Math.pow(Math.abs(ca), 0.4) * w / 2 * k, y + h / 2 + Math.sign(sa) * Math.pow(Math.abs(sa), 0.4) * h / 2 * (0.8 + 0.2 * rnd(i + 50, seed))]); }
+  const n = 24, pts = [], cx = x + w / 2, cy = y + h / 2;
+  for (let i = 0; i < n; i++) { const a = i / n * TAU, k = (i % 2 ? 0.9 : 1) - 0.13 * rnd(i, seed), ca = Math.cos(a), sa = Math.sin(a); pts.push([cx + Math.sign(ca) * Math.pow(Math.abs(ca), 0.7) * w / 2 * k, cy + Math.sign(sa) * Math.pow(Math.abs(sa), 0.7) * h / 2 * (0.84 + 0.16 * rnd(i + 50, seed))]); }
   const p = new Path2D(); pts.forEach((q, i) => (i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1]))); p.closePath();
-  c.save(); c.lineJoin = 'miter'; c.strokeStyle = '#fffdf6'; c.lineWidth = 7; c.stroke(p); c.strokeStyle = 'rgba(90,60,30,0.45)'; c.lineWidth = 1.5; c.stroke(p); c.fillStyle = '#2a1f18'; c.fill(p);
-  c.clip(p); const g = c.createLinearGradient(0, y, 0, y + h * 0.5); g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x, y, w, h); c.restore();
+  c.save(); c.lineJoin = 'bevel';
+  c.strokeStyle = 'rgba(70,45,20,0.4)'; c.lineWidth = 12; c.stroke(p); c.strokeStyle = '#fffdf6'; c.lineWidth = 8; c.stroke(p);              // torn, lighter paper edge
+  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#0b0805'); g.addColorStop(1, '#3b2c21'); c.fillStyle = g; c.fill(p);   // deep, lit from below
+  c.fillStyle = '#eadbb9'; c.strokeStyle = 'rgba(70,45,20,0.5)'; c.lineWidth = 1.5;
+  for (const i of [3, 10, 15, 21]) { const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(lerp(mx, cx, 0.34), lerp(my, cy, 0.42)); c.closePath(); c.fill(); c.stroke(); }   // little flaps hanging in
+  c.restore();
 }
 /** Landscape: an open dictionary spread. o: { title: 'dog – english', entries: [{ word, def }] (first half on the left page), holes: [indices whose definition is a ragged hole] } */
 export function drawDictionary(c, w, h, o = {}) {
@@ -928,7 +934,7 @@ export function drawDictionary(c, w, h, o = {}) {
     entries.forEach((en, i) => {
       const pg = i < per ? 0 : 1, x0 = pg ? mid + 40 : 38, y = top + (i - pg * per) * eh;
       text(c, en.word, x0, y + 26, Math.min(42, eh * 0.36), UI.ink, { max: pw });
-      if (holes.includes(i)) raggedHole(c, x0 + 2, y + 52, pw - 10, Math.min(72, eh - 62), i + 1);
+      if (holes.includes(i)) raggedHole(c, x0 + 6, y + 50, pw * 0.56, Math.min(86, eh - 54), i + 1);
       else { c.font = F(700, 26); wrapLines(c, String(en.def || ''), pw).slice(0, 2).forEach((l, j) => text(c, l, x0, y + 66 + j * 31, 26, SOFT, { weight: 700, max: pw })); }
     });
   });
@@ -954,7 +960,7 @@ export function drawDeal(c, w, h, o = {}) {
     text(c, `between ${parties[0]} and ${parties[1]}`, cx, 134, 26, '#7a6f66', { align: 'center', weight: 700, max: W_ - 60 });
     let y = 190; clauses.forEach((cl, i) => { if (y > sy - 110) return; disc(c, L + 20, y, 20, UI.ink); text(c, i + 1, L + 20, y + 1, 24, UI.paper, { align: 'center' }); y += para(c, cl, L + 54, y, R - L - 54, 30, UI.ink) + 24; });
     [0, 1].forEach((i) => { const x0 = L + i * (half + 30); line(c, x0, sy, x0 + half, sy, UI.ink, 4); text(c, parties[i], x0 + half / 2, sy + 30, 24, '#7a6f66', { align: 'center', weight: 700, max: half }); });
-    if (k1 > 0) { const pts = []; for (let i = 0; i <= 70; i++) { const v = i / 70; pts.push([L + 12 + v * (half - 30) + Math.cos(v * 21) * 9, sy - 26 - Math.sin(v * 21) * 16 * (1 - v * 0.55) - Math.sin(v * 5.3 + 1) * 7 + v * 8]); } c.strokeStyle = '#3d5afe'; c.lineWidth = 4.5; partial(c, pts, k1); }
+    if (k1 > 0) { const pts = [], sw = Math.min(half - 40, 190); for (let i = 0; i <= 130; i++) { const v = i / 130, th = v * TAU * 5, am = 13 + 22 * Math.exp(-v * 7); pts.push([L + 16 + v * sw - am * 0.85 * Math.sin(th), sy - 10 - am * (1 - Math.cos(th)) * 0.95]); } pts.push([L + 16 + sw + 26, sy - 22]); c.strokeStyle = '#3d5afe'; c.lineWidth = 4.5; partial(c, pts, k1); }
     if (k2 > 0) { c.save(); c.globalAlpha = clamp(k2 * 2.5); paw(c, L + half + 30 + half / 2, sy - 42, 88 * lerp(2.4, 1, ease.inCubic(k2)), MUD, 0.22); c.restore(); }
   });
 }
@@ -963,13 +969,13 @@ export function drawInvoice(c, w, h, o = {}) {
   const { from = 'the bees', to = 'humanity', stamp: st } = o, lines = o.lines || [['pollination', '1,000,000'], ['honey (borrowed)', '40,000'], ['being swatted at', '12']];
   const total = o.total ?? fmtNum(lines.reduce((a, l) => a + (parseFloat(String(l[1]).replace(/[^0-9.]/g, '')) || 0), 0));
   page(c, w, h, UI.paper, (W_, H_) => {
-    const L = 30, R = W_ - 30, lh = Math.min(58, (H_ - 228 - 110) / Math.max(1, lines.length)), ty = Math.min(H_ - 58, 228 + lh * lines.length + 52);
+    const L = 30, R = W_ - 30, lh = clamp((H_ - 228 - (st ? 250 : 150)) / Math.max(1, lines.length), 34, 72), fs = Math.min(30, lh * 0.58), ty = Math.min(H_ - 58, 228 + lh * lines.length + 52);
     c.fillStyle = UI.ink; c.fillRect(0, 0, W_, 104); text(c, 'invoice', L, 54, 54, UI.sunny, { max: W_ - 150 }); badge(c, from, R - 36, 52, 34, UI.sunny, UI.ink);
     [['from', from], ['to', to]].forEach(([l, v], i) => { text(c, l, L, 147 + i * 46, 24, '#7a6f66', { weight: 700 }); text(c, v, L + 76, 146 + i * 46, 34, UI.ink, { max: R - L - 80 }); });
     line(c, L, 222, R, 222, UI.ink, 4);
-    lines.forEach(([n, a], i) => { const y = 228 + lh * (i + 0.5); text(c, a, R, y, 28, UI.ink, { align: 'right', fam: MONO, weight: 700 }); const aw = c.measureText(String(a)).width; text(c, n, L, y, 28, UI.ink, { weight: 700, max: R - L - aw - 20 }); line(c, L, y + lh * 0.48, R, y + lh * 0.48, 'rgba(29,20,32,0.16)', 2); });
+    lines.forEach(([n, a], i) => { const y = 228 + lh * (i + 0.5); text(c, a, R, y, fs, UI.ink, { align: 'right', fam: MONO, weight: 700 }); const aw = c.measureText(String(a)).width; text(c, n, L, y, fs, UI.ink, { weight: 700, max: R - L - aw - 20 }); line(c, L, y + lh * 0.48, R, y + lh * 0.48, 'rgba(29,20,32,0.16)', 2); });
     box(c, L - 8, ty - 36, R - L + 16, 72, 16, 'rgba(255,209,102,0.6)'); text(c, 'total', L + 8, ty + 1, 40, UI.ink); text(c, total, R - 8, ty + 1, 40, UI.ink, { align: 'right', max: R - L - 150 });
-    if (st) { c.save(); c.translate(W_ * 0.6, H_ * 0.55); c.rotate(-0.2); c.strokeStyle = '#d8434a'; c.lineWidth = 8; const sw = Math.min(W_ * 0.74, textW(st, F(900, 60)) + 50); rr(c, -sw / 2, -46, sw, 92, 16); c.stroke(); text(c, st, 0, 3, 60, '#d8434a', { align: 'center', max: sw - 30 }); c.restore(); }
+    if (st) { c.save(); c.translate(W_ * 0.56, Math.min(H_ - 78, ty + 128)); c.rotate(-0.13); c.strokeStyle = '#d8434a'; c.lineWidth = 8; const sw = Math.min(W_ * 0.74, textW(st, F(900, 60)) + 50); rr(c, -sw / 2, -46, sw, 92, 16); c.stroke(); text(c, st, 0, 3, 60, '#d8434a', { align: 'center', max: sw - 30 }); c.restore(); }
   });
 }
 /** Landscape street sign: the same word in several languages; the last line is in "pigeon". o: { lines: ['welcome', 'bienvenue', …], pigeon: true, bg, seed } */
@@ -977,9 +983,9 @@ export function drawPigeonSign(c, w, h, o = {}) {
   const lines = o.lines || ['welcome', 'bienvenue', 'willkommen', 'bienvenidos'], pig = o.pigeon !== false;
   page(c, w, h, o.bg || '#3554d1', (W_, H_) => {
     c.strokeStyle = '#ffffff'; c.lineWidth = 10; rr(c, 20, 20, W_ - 40, H_ - 40, 40); c.stroke();
-    const ws = lines.map((_, i) => (i ? 0.84 : 1.3)), u = (H_ - 104) / (ws.reduce((a, b) => a + b, 0) + (pig ? 1 : 0)); let y = 52;
+    const ws = lines.map((_, i) => (i ? 0.84 : 1.3)), PR = 1.25, u = (H_ - 104) / (ws.reduce((a, b) => a + b, 0) + (pig ? PR : 0)); let y = 52;
     lines.forEach((l, i) => { const rh = ws[i] * u; text(c, l, W_ / 2, y + rh / 2 + 2, rh * (i ? 0.74 : 0.8), i ? 'rgba(255,255,255,0.9)' : '#ffffff', { align: 'center', max: W_ - 130 }); y += rh; });
-    if (pig) { const gh = u * 0.62, pw = Math.min(W_ - 240, gh * 8.2), x0 = W_ / 2 - pw / 2 + gh * 0.6; drawSpecies(c, 'bird', x0 - gh * 0.75, y + u * 0.5, gh * 1.25, UI.sunny); pigeonScript(c, x0, y + (u - gh) / 2, pw, gh, o.seed ?? 3, UI.sunny); }
+    if (pig) { const rh = PR * u, gh = rh * 0.6, pw = Math.min(W_ - 250, gh * 8.4), x0 = W_ / 2 - pw / 2 + gh * 0.62; drawSpecies(c, 'bird', x0 - gh * 0.8, y + rh * 0.5, gh * 1.35, UI.sunny); pigeonScript(c, x0, y + (rh - gh) / 2, pw, gh, o.seed ?? 3, UI.sunny); }
   });
 }
 /**
@@ -989,19 +995,19 @@ export function drawPigeonSign(c, w, h, o = {}) {
 export function drawBrow(c, w, h, o = {}) {
   const k = clamp(o.k ?? 0), labels = o.labels !== false, names = o.names || ['dog', 'wolf'];
   page(c, w, h, UI.navy, (W_, H_) => {
-    const R = Math.min(150, W_ * 0.165), cy = labels ? 262 : 300;
+    const R = Math.min(142, W_ * 0.155), cy = labels ? 292 : 310;
     const art = (cx, wolf) => {
       const kk = wolf ? 0 : k, ink = wolf ? '#c3cde4' : '#ffffff', ey = wolf ? -0.2 : -0.16;
       c.save(); c.translate(cx, cy); c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 7;
       for (const s of [-1, 1]) {                                                           // ears
         c.beginPath();
         if (wolf) { c.moveTo(s * 0.3 * R, -0.8 * R); c.lineTo(s * 0.62 * R, -1.38 * R); c.lineTo(s * 0.8 * R, -0.46 * R); }
-        else { c.moveTo(s * 0.6 * R, -0.72 * R); c.bezierCurveTo(s * 1.25 * R, -0.9 * R, s * 1.42 * R, 0.2 * R, s * 1.08 * R, 0.54 * R); c.bezierCurveTo(s * 0.98 * R, 0.4 * R, s * 0.95 * R, 0.1 * R, s * 0.93 * R, -0.22 * R); }
+        else { c.moveTo(s * 0.6 * R, -0.8 * R); c.bezierCurveTo(s * 1.25 * R, -0.95 * R, s * 1.42 * R, 0.2 * R, s * 1.08 * R, 0.54 * R); c.bezierCurveTo(s * 0.98 * R, 0.4 * R, s * 0.95 * R, 0.1 * R, s * 0.93 * R, -0.22 * R); }
         c.stroke();
       }
       c.beginPath();                                                                       // head
       if (wolf) { [[0, -0.86], [0.62, -0.7], [0.98, -0.02], [0.6, 0.3], [0.3, 0.92], [-0.3, 0.92], [-0.6, 0.3], [-0.98, -0.02], [-0.62, -0.7]].forEach(([x, y], i) => (i ? c.lineTo(x * R, y * R) : c.moveTo(x * R, y * R))); c.closePath(); }
-      else c.ellipse(0, 0, 0.95 * R, 0.9 * R, 0, 0, TAU);
+      else c.ellipse(0, -0.07 * R, 0.95 * R, 0.98 * R, 0, 0, TAU);
       c.stroke();
       if (wolf) { for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 0.2 * R, 0.0); c.lineTo(s * 0.21 * R, 0.56 * R); c.stroke(); } el(c, 0, 0.66 * R, 0.15 * R, 0.1 * R); c.beginPath(); c.moveTo(0, 0.74 * R); c.lineTo(0, 0.82 * R); c.stroke(); }
       else { c.beginPath(); c.ellipse(0, 0.42 * R, 0.44 * R, 0.33 * R, 0, 0, TAU); c.stroke(); el(c, 0, 0.26 * R, 0.15 * R, 0.1 * R); c.beginPath(); c.moveTo(0, 0.36 * R); c.lineTo(0, 0.5 * R); c.moveTo(-0.16 * R, 0.5 * R); c.quadraticCurveTo(0, 0.66 * R, 0.16 * R, 0.5 * R); c.stroke(); }
@@ -1011,19 +1017,20 @@ export function drawBrow(c, w, h, o = {}) {
         if (wolf) c.ellipse(s * 0.42 * R, ey * R, 0.17 * R, 0.1 * R, -s * 0.28, 0, TAU); else c.ellipse(s * 0.4 * R, ey * R, 0.19 * R, 0.2 * R * (1 + 0.16 * kk), 0, 0, TAU);
         c.stroke(); el(c, s * (wolf ? 0.42 : 0.4) * R, ey * R, (wolf ? 0.07 : 0.11 * (1 + 0.14 * kk)) * R); disc(c, s * (wolf ? 0.42 : 0.4) * R + 0.04 * R, ey * R - 0.04 * R, 0.03 * R, UI.navy);
         // brow + the muscle (anchored on the forehead, inserted at the inner end of the brow)
-        const p0 = wolf ? [s * 0.17 * R, -0.37 * R] : [s * 0.2 * R, (-0.52 - 0.15 * kk) * R], p1 = wolf ? [s * 0.12 * R, -0.68 * R] : [s * 0.12 * R, -0.84 * R], hw = (wolf ? 0.045 : 0.045 + 0.035 * kk) * R;
+        const p0 = wolf ? [s * 0.17 * R, -0.37 * R] : [s * 0.2 * R, (-0.5 - 0.17 * kk) * R], p1 = wolf ? [s * 0.11 * R, -0.72 * R] : [s * 0.1 * R, -0.95 * R], hw = (wolf ? 0.05 : 0.05 + 0.045 * kk) * R;
         c.strokeStyle = ink; c.lineWidth = 9; c.beginPath();
-        if (wolf) { c.moveTo(s * 0.68 * R, -0.5 * R); c.lineTo(p0[0], p0[1]); } else { c.moveTo(s * 0.66 * R, -0.46 * R); c.quadraticCurveTo(s * 0.44 * R, (-0.62 - 0.07 * kk) * R, p0[0], p0[1]); }
+        if (wolf) { c.moveTo(s * 0.68 * R, -0.5 * R); c.lineTo(p0[0], p0[1]); } else { c.moveTo(s * 0.66 * R, -0.44 * R); c.quadraticCurveTo(s * 0.44 * R, (-0.6 - 0.05 * kk) * R, p0[0], p0[1]); }
         c.stroke();
         const dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * hw * 2, ny = dx / len * hw * 2, mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2, m = new Path2D();
         m.moveTo(p0[0], p0[1]); m.quadraticCurveTo(mx + nx, my + ny, p1[0], p1[1]); m.quadraticCurveTo(mx - nx, my - ny, p0[0], p0[1]); m.closePath();
-        if (wolf) { c.strokeStyle = UI.mute; c.lineWidth = 3; c.setLineDash([2, 8]); c.stroke(m); c.setLineDash([]); }
+        if (wolf) { c.strokeStyle = UI.mute; c.lineWidth = 3.5; c.setLineDash([3, 8]); c.stroke(m); c.setLineDash([]); }
         else { c.save(); c.shadowColor = UI.mint; c.shadowBlur = 10 + 16 * kk; c.fillStyle = UI.mint; c.fill(m); c.restore(); }
       }
       c.restore();
-      if (labels) text(c, names[wolf ? 1 : 0], cx, cy + R + 108, 46, ink, { align: 'center' });
+      if (labels) text(c, names[wolf ? 1 : 0], cx, cy + R + 96, 46, ink, { align: 'center' });
     };
     art(W_ * 0.27, false); art(W_ * 0.73, true);
-    if (labels) { text(c, 'eyebrow muscle', W_ / 2, cy - R * 0.84, 28, UI.mint, { align: 'center' }); line(c, W_ / 2 - 112, cy - R * 0.84, W_ * 0.27 + 0.26 * R, cy - R * (0.7 + 0.07 * k), UI.mint, 3); c.setLineDash([2, 8]); line(c, W_ / 2 + 112, cy - R * 0.84, W_ * 0.73 - 0.24 * R, cy - R * 0.56, UI.mute, 3); c.setLineDash([]); }
+    if (labels) { const ly = Math.max(40, cy - R * 1.72), lab = o.label ?? 'eyebrow muscle', hwd = textW(lab, F(900, 32)) / 2 + 14; text(c, lab, W_ / 2, ly, 32, UI.mint, { align: 'center' });
+      line(c, W_ / 2 - hwd, ly + 6, W_ * 0.27 + 0.24 * R, cy - R * (0.76 + 0.08 * k), UI.mint, 3.5); c.setLineDash([3, 8]); line(c, W_ / 2 + hwd, ly + 6, W_ * 0.73 - 0.22 * R, cy - R * 0.58, UI.mute, 3.5); c.setLineDash([]); }
   });
 }

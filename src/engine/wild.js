@@ -78,7 +78,7 @@ function setEyes(rig, blink, jx = 0) {
 
 // ═════════════════════════ ELEPHANT ═════════════════════════
 const ELC = { skin: 0x8e96b6, light: 0xabb3cf, ear: 0xcbb0c8, nail: 0xf6ead6, tusk: 0xfff5e0, tuft: 0x4a4d6c, mouth: 0x7a2f48, brow: 0x535a7e, line: 0x69729a };
-const EH = [0.72, 0.74, 0.7], ELOFF = V3(0, 0.1, 0.5);
+const EH = [0.72, 0.74, 0.7], ELOFF = V3(0, 0.1, 0.5), TRY = -0.14, TRZ = 0.52;   // TRY, TRZ: where the trunk leaves the face (head space)
 const EL_X = { lidU: 0.2, lidD: 0.05, lidTilt: 0, browY: 0, browRot: 0, browY_L: 0, browY_R: 0, pupil: 1, eyeScale: 1, xMouth: 0, xEars: 0, xEarL: 0, xEarR: 0, xTilt: 0, xPitch: 0, xYaw: 0, xTrunk: 0, xLookX: 0, xLookY: 0 };
 export const ELEPHANT_EXPR = {
   calm: {},
@@ -88,7 +88,7 @@ export const ELEPHANT_EXPR = {
   listening: { lidU: 0.06, browY_L: 0.35, xEarL: 1.1, xEarR: -0.2, xTilt: 0.2, xLookX: 0.5 },
 };
 // trunk direction (degrees above the forward axis) along its length for trunk = -1 (hanging), 0 (forward J), 1 (raised high)
-const TRK = [[-72, -92, -96, -90, -58], [-50, -74, -68, -30, 28], [12, 60, 104, 114, 74]].map((r) => r.map((d) => d * DEG));
+const TRK = [[-42, -84, -96, -90, -58], [-50, -74, -68, -30, 28], [12, 60, 104, 114, 74]].map((r) => r.map((d) => d * DEG));
 const EL_PH = { HL: 0, FL: 0.25, HR: 0.5, FR: 0.75 };
 function elephantEarGeo() {
   const g = new THREE.SphereGeometry(1, 30, 18), P = g.attributes.position;
@@ -106,7 +106,7 @@ export class Elephant extends Rig {
     // body
     const B = this.bodyG = group({ parent: rig });
     mesh(geo.lathe(beanPts(1.05 * bl, 0.9, 2.6, 1.03, 0.98), 32), M.skin, { parent: B, rot: [PI / 2, 0, 0], scale: [0.96, 1, 1] });
-    mesh(geo.lathe(beanPts(0.93 * bl, 0.8, 2.6), 24), M.light, { parent: B, pos: [0, -0.16, 0.02], rot: [PI / 2, 0, 0], scale: [0.96, 1, 1], cast: false });
+    mesh(geo.lathe(beanPts(0.9 * bl, 0.56, 2.4), 24), M.light, { parent: B, pos: [0, -0.39, 0.02], rot: [PI / 2, 0, 0], scale: [1.05, 1, 1], cast: false });
     this.tail = new Tube(M.skin, { segs: 8, radial: 8, parent: B });
     this.tuft = mesh(geo.sphere(1, 12, 10), M.tuft, { parent: B, scale: [0.075, 0.125, 0.075] });
     this._slot('back', B, [0, 0.9, 0]);
@@ -124,16 +124,16 @@ export class Elephant extends Rig {
     const earG = elephantEarGeo();
     this.ears = [['L', 1], ['R', -1]].map(([k, s]) => {
       const g = group({ parent: hc, pos: [s * 0.5, 0.2, -0.14] }), v = group({ parent: g, pos: [s * 0.5, -0.2, 0], rot: [0, 0, -s * 0.1] });
-      mesh(earG, M.skin, { parent: v, scale: [0.56, 0.7, 0.07] });
+      mesh(earG, M.skin, { parent: v, scale: [0.56, 0.7, 0.07], cast: false });
       mesh(earG, M.ear, { parent: v, pos: [0, 0, 0.026], scale: [0.56 * 0.87, 0.7 * 0.87, 0.07], cast: false });
       return { k, s, g };
     });
     this.trunk = new Tube(M.skin, { segs: 16, radial: 14, parent: hc }); this.TL = calf ? 1.25 : 1.75;
-    if (!calf) for (const s of [-1, 1]) new Tube(M.tusk, { segs: 7, radial: 8, parent: hc }).bez(V3(s * 0.26, -0.34, 0.4), V3(s * 0.33, -0.66, 0.66), V3(s * 0.38, -0.5, 0.96)).build(0.08, 0.035);
+    if (!calf) for (const s of [-1, 1]) new Tube(M.tusk, { segs: 7, radial: 8, parent: hc }).bez(V3(s * 0.31, -0.36, 0.38), V3(s * 0.38, -0.7, 0.64), V3(s * 0.43, -0.54, 0.94)).build(0.08, 0.035);
     else mesh(bake([[-0.3, 0.1], [0.05, -0.08], [0.32, 0.12]].map(([rz, dz]) => [geo.capsule(0.04, 0.13, 4, 8), { pos: [rz * 0.2, 0.77, 0.02 + dz], rot: [0.2, 0, -rz] }])), M.tuft, { parent: hc });   // baby fuzz
-    mesh(geo.sphere(1, 16, 12), M.mouth, { parent: hc, pos: [0, -0.47, 0.4], scale: [0.2, 0.1, 0.2], cast: false });
-    const jg = this.jawG = group({ parent: hc, pos: [0, -0.46, 0.2] });
-    mesh(geo.sphere(1, 20, 14), M.light, { parent: jg, pos: [0, -0.08, 0.24], scale: [0.25, 0.13, 0.3] });
+    mesh(geo.sphere(1, 16, 12), M.mouth, { parent: hc, pos: [0, -0.56, 0.36], scale: [0.27, 0.1, 0.2], cast: false });
+    const jg = this.jawG = group({ parent: hc, pos: [0, -0.5, 0.15] });
+    mesh(geo.sphere(1, 20, 14), M.light, { parent: jg, pos: [0, -0.1, 0.24], scale: [0.3, 0.12, 0.26] });
     mkEyes(this, hc, EH, { r: calf ? 0.235 : 0.2, x: 0.36, y: 0.16, z: 0.47, sc: [1, 1.1, 0.92], yaw: 0.22 }, M, M.skin, M.line, M.brow);
     this._slot('head', hc, [0, EH[1], 0]); this.slots.trunk = group({ parent: hc });
     this.reset(0);
@@ -178,7 +178,7 @@ export class Elephant extends Rig {
     const T = this.trunk, n = T.n, P = T.P, TL = this.TL;
     if (p.trunkTip) {
       _m.copy(H.matrix).invert();
-      const tg = _a.set(p.trunkTip[0], p.trunkTip[1], p.trunkTip[2]).applyMatrix4(_m), R0 = _b.set(0, -0.2, 0.5);
+      const tg = _a.set(p.trunkTip[0], p.trunkTip[1], p.trunkTip[2]).applyMatrix4(_m), R0 = _b.set(0, TRY, TRZ);
       const ch = _c.subVectors(tg, R0), c = Math.max(1e-4, ch.length()), D = 0.8 * Math.sqrt(c * Math.max(0, TL - c));
       ch.multiplyScalar(1 / c);
       const bend = _d.set(0, -1, 0.35); bend.addScaledVector(ch, -bend.dot(ch)); if (bend.lengthSq() < 1e-4) bend.set(0, 0, 1); bend.normalize();   // slack sags down / forward
@@ -187,10 +187,10 @@ export class Elephant extends Rig {
       T.bez3(R0, _f, _g, tg);
     } else {
       const k = clamp(p.trunk + p.xTrunk, -1, 1), curl = clamp(p.trunkCurl, 0, 1.2), ds = TL / n, A = k < 0 ? TRK[0] : TRK[1], Bt = k < 0 ? TRK[1] : TRK[2], w = k < 0 ? k + 1 : k;
-      let y = -0.2, z = 0.5;
+      let y = TRY, z = TRZ;
       for (let i = 0; i <= n; i++) {
-        const sw = (p.trunkSway + 0.1 * wk * Math.sin(a - 0.6) + 0.02 * shv) * (i / n), dy = y + 0.2;
-        P[i].set(-dy * Math.sin(sw), -0.2 + dy * Math.cos(sw), z);                                 // pendulum swing about the root
+        const sw = (p.trunkSway + 0.1 * wk * Math.sin(a - 0.6) + 0.02 * shv) * (i / n), dy = y - TRY;
+        P[i].set(-dy * Math.sin(sw), TRY + dy * Math.cos(sw), z);                                 // pendulum swing about the root
         const sm = (i + 0.5) / n, th = lerp(tab5(A, sm), tab5(Bt, sm), w) - curl * 4.4 * Math.pow(Math.max(0, (sm - 0.45) / 0.55), 1.5);
         y += Math.sin(th) * ds; z += Math.cos(th) * ds;
       }
@@ -216,7 +216,7 @@ export class Elephant extends Rig {
 Elephant.STRIDE = 0.88;
 
 // ═════════════════════════ BAT (fruit bat) ═════════════════════════
-const BTC = { fur: 0xb9834f, light: 0xe8bb78, cream: 0xf7e2ba, wing: 0x4b3a52, rib: 0x735768, ear: 0x5a4458, pink: 0xdc9c8e, nose: 0x2e2030, mouth: 0x5a1020, tongue: 0xff8fa0, tooth: 0xffffff, brow: 0x4a2f22, line: 0x7a5230 };
+const BTC = { fur: 0xb9834f, light: 0xe8bb78, cream: 0xf7e2ba, wing: 0x5a4668, rib: 0x80627a, ear: 0x5a4458, pink: 0xdc9c8e, nose: 0x2e2030, mouth: 0x5a1020, tongue: 0xff8fa0, tooth: 0xffffff, brow: 0x4a2f22, line: 0x7a5230 };
 const BH = [0.08, 0.07, 0.068];
 const BAT_X = { lidU: 0.12, lidD: 0.04, lidTilt: 0, browY: 0, browRot: 0, browY_L: 0, browY_R: 0, pupil: 1.18, eyeScale: 1, xMouth: 0, xEars: 0, xTilt: 0, xPitch: 0, xLookX: 0, xLookY: 0 };
 export const BAT_EXPR = {
@@ -264,7 +264,7 @@ class BatWing {
       const j = WRIB[q]; for (let i = 0; i <= WNR; i++) { const o = (j * (WNR + 1) + i) * 3; rb.P[i].set(pos[o], pos[o + 1], pos[o + 2]); }
       rb.build(q ? 0.0066 : 0.0082, 0.0045);
     });
-    this.thumb.position.set(pos[9], pos[10], pos[11] + 0.004); this.slot.position.set(pos[9], pos[10], pos[11] + 0.014);
+    this.thumb.position.set(pos[6], pos[7], pos[8] + 0.004); this.slot.position.set(pos[6], pos[7], pos[8] + 0.02);
   }
 }
 
@@ -273,7 +273,7 @@ export class Bat extends Rig {
   constructor(o = {}) {
     super({ seed: 31, ...o }, BAT_X, BAT_EXPR);
     const col = { ...BTC, ...(o.colors || {}) }, rig = this.rig;
-    const M = this.mat = { fur: toon(col.fur, { rim: 0.9 }), light: toon(col.light, { rim: 1 }), cream: toon(col.cream, { rim: 0.7 }), wing: toon(col.wing, { rim: 0.6, side: THREE.DoubleSide }), rib: toon(col.rib, { rim: 0.5 }),
+    const M = this.mat = { fur: toon(col.fur, { rim: 0.9 }), light: toon(col.light, { rim: 1 }), cream: toon(col.cream, { rim: 0.7 }), wing: toon(col.wing, { rim: 0.9, side: THREE.DoubleSide }), rib: toon(col.rib, { rim: 0.5 }),
       ear: toon(col.ear, { rim: 0.5 }), pink: toon(col.pink, { rim: 0.3 }), nose: toon(col.nose, { spec: 0.5, shin: 30, rim: 0.3 }), mouth: toon(col.mouth, { rim: 0 }), tongue: toon(col.tongue, { rim: 0.2 }), tooth: toon(col.tooth, { rim: 0.2 }),
       brow: toon(col.brow, { rim: 0.3 }), line: toon(col.line, { flat: 0.5, rim: 0 }), ...eyeMats() };
     const B = this.bodyG = group({ parent: rig });
@@ -323,10 +323,11 @@ export class Bat extends Rig {
     const H = this.headC; H.position.set(0, -0.262, 0.02).applyMatrix4(B.matrix);
     H.rotation.set(p.headPitch + p.xPitch, p.headYaw, p.headTilt + p.xTilt + swing * 0.45, 'YXZ');
     // wings
-    const base = Math.max(1 - clamp(p.wrap), clamp(fly * 1.5));
+    // wrap 1 = cloak → 0.5 = folded along the sides → 0 = open; wingL / wingR open one wing and swing it
+    const u = Math.max(1 - clamp(p.wrap), clamp(fly * 1.5)), u1 = clamp(u * 2), u2 = clamp(u * 2 - 1);
     for (const W of this.wings) {
-      const w = clamp(W.s > 0 ? p.wingL : p.wingR, -1, 1), g = clamp(Math.abs(w) * 1.6);
-      W.set(ease.inOut(Math.max(base, g)), Math.max(base, 0.45 * g), w * 0.95 + 0.3 * fly, lerp(0.16, 0.12, fly), 0.85 * fl, fph, lerp(1, 1.3, fly));
+      const w = clamp(W.s > 0 ? p.wingL : p.wingR, -1, 1), g = clamp(Math.abs(w) * 1.6), op = Math.max(u2, g);
+      W.set(ease.inOut(Math.max(u1, g)), Math.max(lerp(0.1, 1, u2), 0.45 * g), (1 - op) * 1.75 + w * 0.95 + 0.3 * fly, lerp(0.16, 0.12, fly), 0.85 * fl, fph, lerp(0.62, 1, op) * lerp(1, 1.3, fly));
     }
     // face
     const open = clamp(Math.max(p.mouth, p.xMouth)), ev = clamp(p.ears + p.xEars - 0.5 * fly, -1, 1), back = clamp(-ev), fwd = clamp(ev);
@@ -380,11 +381,11 @@ export function cave(S, o = {}) {
   S.stage.light(o.light || [-0.74, 0.46, 0.5], [0, hy - 0.4, 0], o.size ?? 3.4);
   const rock = toon(0x5a4560, { rim: 0.3 }), rockD = toon(0x4a3852, { rim: 0.2 });
   mesh(geo.plane(70, 70), toon(0x4d3a4c, { rim: 0 }), { parent: root, rot: [-PI / 2, 0, 0], cast: false });
-  const DOME = [10.5, 4.0, 11], dz = -2.5, ceilY = (x, z) => DOME[1] * Math.sqrt(Math.max(0.02, 1 - (x / DOME[0]) ** 2 - ((z - dz) / DOME[2]) ** 2));
+  const DOME = [10.5, 4.0, 16], dz = -5, ceilY = (x, z) => DOME[1] * Math.sqrt(Math.max(0.02, 1 - (x / DOME[0]) ** 2 - ((z - dz) / DOME[2]) ** 2));
   mesh(geo.sphere(1, 36, 18), toon(0x3b2b46, { rim: 0, side: THREE.BackSide }), { parent: root, pos: [0, 0, dz], scale: DOME, cast: false });
   const up = [], dn = [];
   for (let i = 0; i < 36; i++) {                                                             // stalactites
-    const x = (hash(i * 1.7 + 3) - 0.5) * 15, z = -9 + hash(i * 2.9 + 1) * 11, hgt = 0.45 + 1.5 * hash(i * 4.1 + 7) ** 2, r = 0.1 + 0.17 * hash(i * 6.3), top = ceilY(x, z) + 0.15;
+    const x = (hash(i * 1.7 + 3) - 0.5) * 15, z = -13 + hash(i * 2.9 + 1) * 15, hgt = 0.45 + 1.5 * hash(i * 4.1 + 7) ** 2, r = 0.1 + 0.17 * hash(i * 6.3), top = ceilY(x, z) + 0.15;
     if (Math.abs(z) < 0.7 && top - hgt < hy + 0.45) continue;                                // keep the roost clear
     up.push([geo.cone(1, 1, 9), { pos: [x, top - hgt / 2, z], rot: [PI, hash(i) * 6, 0], scale: [r, hgt, r] }]);
   }
@@ -393,20 +394,24 @@ export function cave(S, o = {}) {
     if (z > 3.2) continue;
     dn.push([geo.cone(1, 1, 9), { pos: [x, hgt / 2 - 0.02, z], rot: [0, hash(i) * 6, 0], scale: [r, hgt, r] }], [geo.sphere(1, 10, 8), { pos: [x + r, 0.05, z + r * 0.6], scale: [r * 0.9, r * 0.55, r * 0.8] }]);
   }
+  const opx = (o.opening || [3.2, 0, -19.3]);
+  for (const [dx, hgt, r] of [[-1.5, 0.75, 0.8], [1.45, 0.5, 0.7], [0.5, 0.22, 0.5]]) dn.push([geo.sphere(1, 12, 9), { pos: [opx[0] + dx, hgt * 0.4, opx[2] + 0.7], scale: [r, hgt, r] }]);
+  dn.push([geo.cone(1, 1, 9), { pos: [opx[0] + 1.75, 0.9, opx[2] + 0.9], scale: [0.5, 1.9, 0.5] }]);
   mesh(bake(up), rockD, { parent: root }); mesh(bake(dn), rock, { parent: root });
   const px = len / 2 + 0.32, ph = ceilY(px, 0) + 0.1, pil = geo.lathe([[0.6, 0], [0.44, 0.13], [0.3, 0.36], [0.25, 0.56], [0.3, 0.76], [0.62, 1]].map(([x, y]) => [x, y * ph]), 16);
   for (const s of [-1, 1]) mesh(pil, rock, { parent: root, pos: [s * px, 0, 0], rot: [0, s * 1.3, 0] });
   const rs = roost({ parent: root, pos: [0, hy + rr * 0.9, 0], len: len + 0.5, r: rr, kind: o.kind, n: Math.floor(len / 0.36), seed: 3, color: o.kind === 'root' ? undefined : 0x6f5a74 });
   const spots = rs.spots.map(([x, y, z]) => [x, y + hy + rr * 0.9, z]);
-  // the way out: a pale opening far behind, its glow, and a pool of daylight on the floor
-  const op = o.opening || [2.7, 1.15, -12.3], opening = mesh(geo.circle(1, 30), toon(0xe4f1ff, { flat: 1, rim: 0 }), { parent: root, pos: op, scale: [1.5, 2.0, 1], cast: false });
-  opening.lookAt(0, 1.2, 0);
-  glow(0xcfe6ff, 9, 0.5, { parent: root, pos: [op[0] * 0.96, op[1] + 0.3, op[2] + 0.5] });
-  mesh(geo.circle(1, 24), toon(0x93a9dc, { flat: 1, rim: 0, transparent: true, opacity: 0.2 }), { parent: root, pos: [op[0] * 0.8, 0.02, op[2] + 3.4], rot: [-PI / 2, 0, 0], scale: [1.5, 3, 1], cast: false });
+  // the way out: a pale arch far behind, its glow, and a pool of daylight on the floor
+  const op = o.opening || [3.2, 0, -19.3], sh = new THREE.Shape();
+  for (let i = 0; i <= 28; i++) { const a = i / 28 * PI, r = 1 + 0.1 * Math.sin(a * 3 + 0.7) + 0.06 * Math.sin(a * 7 + 2), x = Math.cos(a) * r * 1.35, y = Math.pow(Math.sin(a), 0.8) * r * 2.4; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+  const opening = mesh(track(new THREE.ShapeGeometry(sh)), toon(0xb7d2f2, { flat: 1, rim: 0 }), { parent: root, pos: op, rot: [0, Math.atan2(-op[0], -op[2]), 0], cast: false });
+  glow(0xe6f3ff, 5.5, 0.5, { parent: root, pos: [op[0] * 0.97, 1.2, op[2] + 0.5] });
+  mesh(geo.circle(1, 24), toon(0x93a9dc, { flat: 1, rim: 0, transparent: true, opacity: 0.1 }), { parent: root, pos: [op[0] * 0.85, 0.02, op[2] + 4.5], rot: [-PI / 2, 0, 0], scale: [1.3, 4.6, 1], cast: false });
   glow(0xffa860, 9, 0.28, { parent: root, pos: [-9, 2.4, 1] });                              // the warm side
   return { root, roost: rs, spots, opening, update() {},
-    anchors: { center: [0, 0, 0], floorL: [-1.3, 0, 0.9], floorR: [1.3, 0, 0.9], roost: [0, hy, 0], opening: op },
-    cams: { wide: C_([0.3, 1.55, 6.2], [0, 1.75, 0], 36), row: C_([0, hy - 0.2, 2.6], [0, hy - 0.19, 0], 30), close: C_([0.3, hy - 0.17, 1.2], [0, hy - 0.2, 0], 30) } };
+    anchors: { center: [0, 0, 0], floorL: [-1.3, 0, 0.9], floorR: [1.3, 0, 0.9], roost: [0, hy, 0], opening: [op[0], 1.2, op[2]] },
+    cams: { wide: C_([0.3, 1.55, 6.2], [0, 1.75, 0], 36), row: C_([0, hy - 0.2, 2.25], [0, hy - 0.14, 0], 30), close: C_([0.3, hy - 0.17, 1.2], [0, hy - 0.2, 0], 30) } };
 }
 
 // ═════════════════════════ SQUIRREL ═════════════════════════
@@ -720,7 +725,8 @@ export class PrairieDog extends Rig {
     return this;
   }
   apply() {
-    const p = this.p; const al = clamp(p.alarm), dk = clamp(p.duck); p.squash += 0.1 * al; this._place();
+    const p = this.p, al = clamp(p.alarm), dk = clamp(p.duck); this._place();
+    const sq = Math.max(0.05, p.squash + 0.1 * al), inv = 1 / Math.sqrt(sq); this.rig.scale.set(inv, sq, inv);                    // the yip stretches it
     this.rig.position.y = -0.38 * ease.inOut(dk) + 0.055 * al;                                           // duck = down the hole; alarm = a little hop
     const B = this.bodyG; B.rotation.set(-0.16 * al + p.lean, 0, 0); B.updateMatrix();
     const H = this.headC;
@@ -766,38 +772,38 @@ export const DEER_EXPR = {
 const DR_PH = { HL: 0, FL: 0.25, HR: 0.5, FR: 0.75 };
 
 export class Deer extends Rig {
-  /** o: { parent, pos, rot, scale, seed, antlers: false, fawn: false (use scale 0.6), glasses: 'shades', colors }. 0.95 m at the shoulder, about 1.45 m to the top of the head. */
+  /** o: { parent, pos, rot, scale, seed, antlers: false, fawn: false (use scale 0.6), glasses: 'shades', colors }. 0.95 m at the shoulder, about 1.5 m to the top of the head. */
   constructor(o = {}) {
     super({ seed: 71, ...o }, DR_X, DEER_EXPR);
     const col = { ...DRC, ...(o.colors || {}) }, rig = this.rig, fawn = this.fawn = !!o.fawn, bl = this.bl = fawn ? 0.84 : 1, mz = fawn ? 0.8 : 1;
     const M = this.mat = { fur: toon(col.fur, { rim: 0.8 }), cream: toon(col.cream, { rim: 0.6 }), dark: toon(col.dark, { rim: 0.3 }), nose: toon(col.dark, { spec: 0.5, shin: 30, rim: 0.3 }), pink: toon(col.pink, { rim: 0.3 }),
       mouth: toon(col.mouth, { rim: 0 }), brow: toon(col.brow, { rim: 0.3 }), line: toon(col.line, { flat: 0.5, rim: 0 }), ...eyeMats() };
     const B = this.bodyG = group({ parent: rig });
-    mesh(geo.lathe(beanPts(0.42 * bl, 0.215, 2.4, 1.05, 0.95), 30), M.fur, { parent: B, rot: [PI / 2, 0, 0] });
-    mesh(geo.lathe(beanPts(0.36 * bl, 0.186, 2.4), 24), M.cream, { parent: B, pos: [0, -0.05, 0], rot: [PI / 2, 0, 0], cast: false });
-    mesh(geo.sphere(1, 16, 12), M.cream, { parent: B, pos: [0, 0, -0.4 * bl], scale: [0.12, 0.13, 0.05], cast: false });                      // pale rump
-    const tg = this.tailG = group({ parent: B, pos: [0, 0.1, -0.41 * bl] });
+    mesh(geo.lathe(beanPts(0.46 * bl, 0.26, 2.4, 1.05, 0.95), 30), M.fur, { parent: B, rot: [PI / 2, 0, 0] });
+    mesh(geo.lathe(beanPts(0.4 * bl, 0.16, 2.4), 24), M.cream, { parent: B, pos: [0, -0.115, 0], rot: [PI / 2, 0, 0], scale: [1.1, 1, 1], cast: false });
+    mesh(geo.sphere(1, 16, 12), M.cream, { parent: B, pos: [0, 0, -0.43 * bl], scale: [0.15, 0.16, 0.06], cast: false });                      // pale rump
+    const tg = this.tailG = group({ parent: B, pos: [0, 0.13, -0.45 * bl] });
     mesh(geo.sphere(1, 14, 10), M.fur, { parent: tg, pos: [0, -0.08, -0.008], scale: [0.05, 0.1, 0.03] });
     this.tailW = mesh(geo.sphere(1, 14, 10), M.cream, { parent: tg, pos: [0, -0.085, 0.012], scale: [0.058, 0.102, 0.03] });                // white underside
     if (fawn) {                                                                                         // white spots along the back
-      const it = [], br = (z) => { const v = clamp(z / (0.42 * bl), -1, 1); return 0.215 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 2.4)), 1 / 2.4) * lerp(0.95, 1.05, (v + 1) / 2); };
-      for (let i = 0; i < 16; i++) { const th = (i % 2 ? 1 : -1) * (0.25 + 0.75 * hash(i * 3.1 + 2)), z = (((i + 0.5) / 16) * 1.5 - 0.75) * 0.42 * bl, rb = br(z) * 0.985, k = 0.8 + 0.5 * hash(i * 7.3);
-        it.push([geo.sphere(1, 10, 6), { pos: [Math.sin(th) * rb, Math.cos(th) * rb, z], rot: [0, 0, -th], scale: [0.03 * k, 0.008, 0.034 * k] }]); }
+      const it = [], br = (z) => { const v = clamp(z / (0.46 * bl), -1, 1); return 0.26 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 2.4)), 1 / 2.4) * lerp(0.95, 1.05, (v + 1) / 2); };
+      for (let i = 0; i < 18; i++) { const th = (i % 2 ? 1 : -1) * (0.3 + 0.95 * hash(i * 3.1 + 2)), z = (((i + 0.5) / 18) * 1.5 - 0.75) * 0.46 * bl, rb = br(z) * 0.99, k = 0.8 + 0.5 * hash(i * 7.3);
+        it.push([geo.sphere(1, 10, 6), { pos: [Math.sin(th) * rb, Math.cos(th) * rb, z], rot: [0, 0, -th], scale: [0.046 * k, 0.011, 0.05 * k] }]); }
       mesh(bake(it), toon(col.spot, { rim: 0.3 }), { parent: B, cast: false });
     }
-    this._slot('back', B, [0, 0.215, 0]);
+    this._slot('back', B, [0, 0.26, 0]);
     this.neck = new Tube(M.fur, { segs: 8, radial: 12, parent: rig });
     this.legs = [['FL', 1, 1], ['FR', -1, 1], ['HL', 1, 0], ['HR', -1, 0]].map(([k, s, f]) => {
-      const hose = new Hose(0.058, M.fur, { endRadius: 0.04, segs: 10, radial: 10 }); rig.add(hose.mesh);
-      return { k, s, f, hose, hoof: mesh(geo.cyl(0.042, 0.056, 0.08, 12), M.dark, { parent: rig }) };
+      const hose = new Hose(0.096, M.fur, { endRadius: 0.058, segs: 10, radial: 10 }); rig.add(hose.mesh);
+      return { k, s, f, hose, hoof: mesh(geo.cyl(0.055, 0.07, 0.1, 12), M.dark, { parent: rig }) };
     });
     // head
-    const hc = this.headC = group({ parent: rig, scale: fawn ? 1.14 : 1 }), leaf = leafGeo(0.8, 1.6);
+    const hc = this.headC = group({ parent: rig, scale: fawn ? 1.34 : 1.2 }), leaf = leafGeo(0.8, 1.6);
     mesh(geo.sphere(1, 32, 24), M.fur, { parent: hc, scale: DRH });
     mesh(geo.sphere(1, 24, 18), M.fur, { parent: hc, pos: [0, -0.045, 0.12 * mz], scale: [0.088, 0.082, 0.135 * mz] });                     // muzzle
     mesh(geo.sphere(1, 20, 14), M.cream, { parent: hc, pos: [0, -0.075, 0.15 * mz], scale: [0.074, 0.056, 0.1 * mz] });                    // pale lips and chin
     mesh(geo.sphere(1, 14, 10), M.nose, { parent: hc, pos: [0, -0.018, 0.245 * mz], scale: [0.046, 0.034, 0.03] });
-    mesh(geo.sphere(1, 16, 12), M.cream, { parent: hc, pos: [0, -0.17, -0.02], scale: [0.075, 0.085, 0.062], cast: false });               // throat patch
+    mesh(geo.sphere(1, 16, 12), M.cream, { parent: hc, pos: [0, -0.165, -0.04], scale: [0.07, 0.08, 0.055], cast: false });               // throat patch
     this.mouthM = mesh(geo.sphere(1, 12, 10), M.mouth, { parent: hc, cast: false });
     const jg = this.jawG = group({ parent: hc, pos: [0, -0.09, 0.04] });
     mesh(geo.sphere(1, 16, 12), M.cream, { parent: jg, pos: [0, -0.024, 0.1 * mz], scale: [0.055, 0.024, 0.085 * mz] });
@@ -822,7 +828,7 @@ export class Deer extends Rig {
       F.push([geo.capsule(0.011, 0.05, 4, 8), { pos: [0, 0.045, 0.192], rot: [0, 0, PI / 2] }]);
       mesh(bake(F), toon(0x1d1420, { rim: 0.4 }), { parent: hc }); mesh(bake(Lz), toon(0x2a2d45, { spec: 0.9, shin: 20, rim: 0.2 }), { parent: hc, cast: false });
     }
-    mkEyes(this, hc, DRH, { r: fawn ? 0.07 : 0.064, x: 0.085, y: 0.03, z: 0.085, yaw: 0.3 }, M, M.fur, M.line, M.brow);
+    mkEyes(this, hc, DRH, { r: fawn ? 0.076 : 0.07, x: 0.085, y: 0.03, z: 0.085, yaw: 0.3 }, M, M.fur, M.line, M.brow);
     this._slot('head', hc, [0, DRH[1], 0]); this._slot('mouth', hc, [0, -0.07, 0.27 * mz]);
     this.reset(0);
   }
@@ -842,20 +848,20 @@ export class Deer extends Rig {
     const p = this.p; this._place();
     const bl = this.bl, gz = ease.inOut(clamp(p.graze)), wk = p.walk, ph = p.walkPh, a = ph * TAU, bnc = p.bounce + 0.012 * wk * Math.sin(a * 2);
     const B = this.bodyG;
-    B.position.set(0, 0.76 + bnc, -0.03); B.rotation.set(p.bodyPitch + 0.04 * gz + 0.01 * wk * Math.sin(a * 2 + 1), 0, p.sway + 0.018 * wk * Math.sin(a), 'YXZ'); B.updateMatrix();
+    B.position.set(0, 0.7 + bnc, -0.03); B.rotation.set(p.bodyPitch + 0.04 * gz + 0.01 * wk * Math.sin(a * 2 + 1), 0, p.sway + 0.018 * wk * Math.sin(a), 'YXZ'); B.updateMatrix();
     // head: up on the neck, or down at the grass
-    const H = this.headC, base = _c.set(0, 0.07, 0.3 * bl).applyMatrix4(B.matrix), nod = 0.04 * wk * Math.sin(a * 2 + 0.5);
+    const H = this.headC, base = _c.set(0, 0.08, 0.31 * bl).applyMatrix4(B.matrix), nod = 0.04 * wk * Math.sin(a * 2 + 0.5);
     _q.setFromEuler(_e.set(p.headPitch + p.xPitch + 1.05 * gz + nod, p.headYaw + p.xYaw, p.headTilt + p.xTilt, 'YXZ'));
     _b.copy(DROFF).applyQuaternion(_q).sub(DROFF);
-    _a.set(0, (this.fawn ? 1.26 : 1.3) + bnc * 0.9, (this.fawn ? 0.44 : 0.52) + 0.02 * wk * Math.sin(a * 2 + 0.5)).lerp(_d.set(0, 0.23, 0.82 * bl), gz);
+    _a.set(0, (this.fawn ? 1.3 : 1.34) + bnc * 0.9, (this.fawn ? 0.5 : 0.6) + 0.02 * wk * Math.sin(a * 2 + 0.5)).lerp(_d.set(0, this.fawn ? 0.36 : 0.32, 0.86 * bl), gz);
     H.position.copy(_a).add(_b); H.quaternion.copy(_q);
-    _f.set(H.position.x * 0.3, lerp(H.position.y - 0.17, 0.6, gz), lerp(base.z + 0.1, 0.6 * bl, gz)); _g.set(0, -0.06, -0.05).applyQuaternion(_q).add(H.position);
-    this.neck.bez(base, _f, _g).build(0.14, 0.092);
+    _f.set(H.position.x * 0.3, lerp(H.position.y - 0.2, 0.64, gz), lerp(base.z + 0.06, 0.68 * bl, gz)); _g.set(0, -0.08, -0.07).applyQuaternion(_q).add(H.position);
+    this.neck.bez(base, _f, _g).build(0.175, 0.108);
     // legs
     for (const L of this.legs) {
-      const g = wk > 0 ? gait(ph - DR_PH[L.k], 0.36) : [0, 0], fy = g[1] * 0.1 * wk, fz = (L.f ? 0.29 : -0.31) * bl + g[0] * 0.17 * wk;
-      L.hoof.position.set(L.s * 0.125, fy + 0.04, fz); L.hoof.rotation.x = fy * 7;
-      limb(L.hose, _hip.set(L.s * 0.12, -0.05, (L.f ? 0.27 : -0.27) * bl).applyMatrix4(B.matrix), _ank.set(L.s * 0.125, fy + 0.075, fz), _h.set(0, 0, L.f ? 1 : -1), 0.66);
+      const g = wk > 0 ? gait(ph - DR_PH[L.k], 0.36) : [0, 0], fy = g[1] * 0.1 * wk, fz = (L.f ? 0.3 : -0.34) * bl + g[0] * 0.17 * wk;
+      L.hoof.position.set(L.s * 0.14, fy + 0.05, fz); L.hoof.rotation.x = fy * 7;
+      limb(L.hose, _hip.set(L.s * 0.135, -0.1, (L.f ? 0.28 : -0.29) * bl).applyMatrix4(B.matrix), _ank.set(L.s * 0.14, fy + 0.095, fz), _h.set(0, 0, L.f ? 1 : -1), 0.54);
     }
     // tail: hangs, or flags up to show the white
     const fg = clamp(p.flag); this.tailG.rotation.x = 0.3 + 2.3 * fg + 0.06 * wk * Math.sin(a * 2); this.tailW.scale.set(0.058 * (1 + 0.45 * fg), 0.102 * (1 + 0.15 * fg), 0.03);
