@@ -154,7 +154,7 @@ const PAL = {
   // the director: navy cap backwards, a red sleeveless puffer over flannel (built below), stubble
   dir: dress('#c8322a', '#8a2420', { skin: '#f0cfb2', glove: '#f0cfb2', boot: '#5a4030', iris: '#3a2a1a', stubble: '#4a3a2e', style: 'cap', hat: '#1e2a4a', trim: '#18213a' }),
   // the effects chief: bald, black goatee, rectangular glasses, a khaki vest over a pale blue shirt
-  vfx: dress('#c8d4e4', '#a8b4c8', { skin: '#e8c4a0', glove: '#e8c4a0', boot: '#3a2a1e', iris: '#4a3020', goatee: '#16120e', rect: '#1a1a1a' }),
+  vfx: dress('#c8d4e4', '#a8b4c8', { skin: '#e8c4a0', glove: '#e8c4a0', boot: '#3a2a1e', iris: '#4a3020', goatee: '#3a2c24', rect: '#1a1a1a' }),
   // the studio executive: charcoal suit, wide maroon tie
   exec: dress('#4a4e56', '#3a3e46', { outfit: 'suit', tie: '#7a1e2a', skin: '#f0d2b4', glove: '#f0d2b4', boot: '#1a1a1e', iris: '#3a4a5a', mop: '#3a3026' }),
   // the crew (2001): black and navy T-shirts, caps and beanies, a fleece
@@ -215,7 +215,7 @@ const CARDS = {
   title: { html: `<div class="tt">SPIDER-MAN</div><div class="yr">2002</div>`, cls: 'title', style: 'left:0; top:56px; width:1080px', anim: 'pop' },
   name: { html: `<i class="sm">PETER PARKER</i><b class="xs">TOBEY MAGUIRE</b><u>RODAJE · 2001</u>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide' },
   dunst: { html: `<i class="sm">MARY JANE</i><b class="xs">KIRSTEN DUNST</b>`, cls: 'loc r', style: 'right:48px; top:64px', anim: 'slide', from: 'right' },
-  raimi: { html: `<i class="sm">EL DIRECTOR</i><b class="xs">SAM RAIMI</b>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide' },
+  raimi: { html: `<i class="sm">EL DIRECTOR</i><b class="xs">SAM RAIMI</b>`, cls: 'loc', style: 'left:48px; top:64px', anim: 'slide', dur: 1.2 },
   take: { html: `<div class="c ink">TOMA <span id="bj-take">7</span></div>`, cls: 'chip', style: 'left:0; top:120px; width:1080px', anim: 'drop', rot: -3 },
   hours: { html: `<div class="c red"><span id="bj-hour">08:00</span></div>`, cls: 'chip', style: 'left:0; top:110px; width:1080px', anim: 'drop', rot: 3 },
   quote: { html: `<div class="q">«NO ES POR<br>ORDENADOR...<br>ES TODO <em>TOBEY</em>»</div><br><div class="by">— KIRSTEN DUNST · DVD (2002)</div>`, cls: 'quote', style: 'right:40px; top:70px; width:1000px', anim: 'pop', delay: 0.05 },
@@ -277,9 +277,9 @@ class Toon extends Character {
         if (Math.abs(x - cx) < 78 && y > my - 40 && y < my + 34) continue; if (y < my - 30 && Math.abs(x - cx) < 150) continue; if (dxm * dxm + dym * dym > 1.15) continue; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
     if (p.freckles) { ctx.fillStyle = 'rgba(170,90,50,0.7)'; for (const s of [-1, 1]) for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(cx + s * (100 + 58 * hash(i, 41 + s)), ey + 82 + 36 * hash(i, 43 + s), 5 + 3 * hash(i, 45), 0, PI * 2); ctx.fill(); }
       for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(cx - 26 + 13 * i, ey + 96 + 8 * hash(i, 47), 4, 0, PI * 2); ctx.fill(); } }
-    if (p.goatee) { const y0 = my + 44; ctx.fillStyle = p.goatee; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(cx - 52, y0); ctx.quadraticCurveTo(cx, y0 - 14, cx + 52, y0); ctx.quadraticCurveTo(cx + 40, y0 + 52, cx + 6, y0 + 84); ctx.lineTo(cx - 6, y0 + 84); ctx.quadraticCurveTo(cx - 40, y0 + 52, cx - 52, y0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx - 70, my - 22); ctx.quadraticCurveTo(cx, my - 46, cx + 70, my - 22); ctx.quadraticCurveTo(cx, my - 30, cx - 70, my - 22); ctx.fill(); ctx.stroke(); }
+    if (p.goatee) { ctx.save(); ctx.globalCompositeOperation = 'destination-over'; // under the mouth: a skin gap for the lips, then the circle beard
+      ctx.fillStyle = p.skin; ctx.beginPath(); ctx.ellipse(cx, my + 6, 62, 24, 0, 0, PI * 2); ctx.fill();
+      ctx.fillStyle = p.goatee; ctx.beginPath(); ctx.moveTo(cx, my - 40); ctx.bezierCurveTo(cx + 60, my - 62, cx + 118, my - 20, cx + 112, my + 34); ctx.bezierCurveTo(cx + 108, my + 96, cx + 60, my + 134, cx, my + 136); ctx.bezierCurveTo(cx - 60, my + 134, cx - 108, my + 96, cx - 112, my + 34); ctx.bezierCurveTo(cx - 118, my - 20, cx - 60, my - 62, cx, my - 40); ctx.closePath(); ctx.fill(); ctx.restore(); }
     if (p.rect && !this.noRect) { ctx.lineWidth = 13; ctx.strokeStyle = p.rect; for (const s of [-1, 1]) { rr(ctx, cx + s * dx - 74, ey - 52, 148, 112, 18); ctx.stroke(); } ctx.beginPath(); ctx.moveTo(cx - 18, ey - 10); ctx.lineTo(cx + 18, ey - 10); ctx.stroke(); ctx.strokeStyle = '#0b0b0b'; }
     const bg = this.bags || 0;
     if (bg > 0.05) { ctx.save(); ctx.globalAlpha = Math.min(1, bg); ctx.strokeStyle = 'rgba(120,80,110,0.85)'; ctx.lineWidth = 8; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + s * dx, ey + 30, 66, 0.2 * PI, 0.8 * PI); ctx.stroke(); } ctx.restore(); }
@@ -405,10 +405,12 @@ export async function build(ctx) {
     for (const s of [-1, 1]) { const cup = outline(mesh(new THREE.SphereGeometry(0.085, 20, 14), dark), 0.01); cup.scale.set(1, 0.5, 1); cup.quaternion.setFromUnitVectors(V(0, 1, 0), V(s * 0.55, 0.3, 0.78).normalize()); cup.position.set(s * 0.215, 0.5, 0.19); dir.torso.add(cup); } }
 
   // ---- the effects chief: a thin fringe of dark hair at the back, a khaki vest with pockets, a stopwatch on a cord
-  { const g = headSpace(vfx); const hb = outline(mesh(new THREE.SphereGeometry(0.42 * 1.03, 28, 8, PI * 0.95, PI * 1.1, 1.35, 0.42), toonMat('#7a6a5a')), 0.006); g.add(hb);
+  { const g = headSpace(vfx); const hm = toonMat('#2e2620'), hm2 = toonMat('#3e342c'), R = 0.42;
+    for (let row = 0; row < 2; row++) for (let i = 0; i <= 12; i++) { const u = i / 12, a = lerp(0.56 * PI, 1.44 * PI, u), k = Math.sin(PI * u), rr0 = lerp(0.045, 0.082, Math.min(1, k * 1.8)) * (row ? 0.9 : 1), y = (row ? -0.12 : 0.0) + 0.03 * k, q = Math.sqrt(Math.max(0.01, R * R - y * y)) * 0.99;
+      const m = outline(mesh(new THREE.SphereGeometry(rr0, 14, 10), (i + row) % 3 ? hm : hm2), 0.007); m.scale.set(1.1, 1.25, 0.8); m.position.set(q * Math.sin(a), y, q * Math.cos(a)); m.rotation.y = a; g.add(m); }
     const kh = toonMat('#a8946a'), kh2 = toonMat('#8a7850');
-    for (const s of [-1, 1]) { const pn = outline(mesh(new RoundedBoxGeometry(0.17, 0.5, 0.05, 2, 0.02), kh), 0.009); pn.position.set(s * 0.15, 0.38, fz(0.38) - 0.02); pn.rotation.y = s * 0.35; vfx.torso.add(pn);
-      for (const y of [0.25, 0.45]) { const pk = outline(mesh(new RoundedBoxGeometry(0.09, 0.08, 0.025, 2, 0.008), kh2), 0.005); pk.position.set(0, y - 0.38, 0.03); pn.add(pk); } }
+    for (const s of [-1, 1]) { const pn = outline(mesh(new RoundedBoxGeometry(0.17, 0.4, 0.05, 2, 0.02), kh), 0.009); pn.position.set(s * 0.16, 0.31, fz(0.34) - 0.02); pn.rotation.y = s * 0.35; vfx.torso.add(pn);
+      for (const y of [0.29, 0.47]) { const pk = outline(mesh(new RoundedBoxGeometry(0.09, 0.08, 0.025, 2, 0.008), kh2), 0.005); pk.position.set(0, y - 0.38, 0.03); pn.add(pk); } }
     const back = outline(mesh(new THREE.SphereGeometry(0.285, 20, 14, PI * 0.6, PI * 0.8, 0.5, 1.6), kh), 0.008); back.scale.set(1, 1.2, 0.8); back.position.set(0, 0.36, 0); back.rotation.y = PI; vfx.torso.add(back);
     const cord = mesh(new THREE.TorusGeometry(0.2, 0.008, 6, 30, PI * 1.2), toonMat('#1a1a1a'), { cast: false }); cord.rotation.set(PI / 2 + 0.6, 0, PI - 0.1 * PI); cord.position.set(0, 0.58, 0.02); vfx.torso.add(cord);
     const sw = new THREE.Group(); sw.position.set(0, 0.42, fz(0.42) + 0.03); vfx.torso.add(sw); sw.add(cylM(0.055, 0.055, 0.025, '#c8ccd4', 0, 0, 0, 0.005, 18)); sw.children[0].rotation.x = PI / 2;
@@ -728,7 +730,7 @@ export async function build(ctx) {
     // the press: two green-grey frames, a row of rollers, the web of paper running over them (its texture scrolls)
     const green = toonMat('#4a6a5a'), green2 = toonMat('#3a5446');
     pg.add(box(9.4, 3.2, 0.3, green, 0, 1.6, -2.2, 0.012)); for (let i = 0; i < 6; i++) pg.add(ball(0.08, '#c8a050', -4 + i * 1.6, 2.9, -2.04, 0.004, 10));
-    for (const x of [-4.6, 0, 4.6]) pg.add(box(0.35, 3.2, 0.35, green2, x, 1.6, -0.2, 0.01)); pg.add(box(9.6, 0.3, 0.35, green2, 0, 3.15, -0.2, 0.01)); pg.add(box(9.6, 0.3, 0.35, green2, 0, 0.3, -0.2, 0.01)); for (let i = 0; i < 4; i++) pg.add(box(0.5, 0.5, 0.08, toonMat('#2a2a30'), -3.4 + i * 2.3, 0.75, 0.0, 0.004));
+    PR.posts = [-4.6, 0, 4.6].map((x) => { const m = box(0.35, 3.2, 0.35, green2, x, 1.6, -0.2, 0.01); pg.add(m); return m; }); pg.add(box(9.6, 0.3, 0.35, green2, 0, 3.15, -0.2, 0.01)); pg.add(box(9.6, 0.3, 0.35, green2, 0, 0.3, -0.2, 0.01)); for (let i = 0; i < 4; i++) pg.add(box(0.5, 0.5, 0.08, toonMat('#2a2a30'), -3.4 + i * 2.3, 0.75, 0.0, 0.004));
     pg.add(box(9.6, 0.08, 0.7, toonMat('#5a5a60'), 0, 0.6, 0.45, 0.006)); for (let i = 0; i < 9; i++) pg.add(cylM(0.02, 0.02, 1.1, '#e8c020', -4.6 + i * 1.15, 1.15, 0.78, 0.003, 6)); pg.add(box(9.6, 0.04, 0.04, toonMat('#e8c020'), 0, 1.68, 0.78, 0));
     PR.rollers = []; for (let i = 0; i < 9; i++) { const x = -4 + i, y = i % 2 ? 1.4 : 2.4; const r = cylM(0.22, 0.22, 0.9, i % 2 ? '#2a2a30' : '#8a8a92', x, y, -1.52, 0.008, 18); r.rotation.x = PI / 2; pg.add(r); PR.rollers.push(r); }
     PR.web = []; for (let i = 0; i < 8; i++) { const x0 = -4 + i, x1 = -3 + i, y0 = i % 2 ? 1.4 : 2.4, y1 = i % 2 ? 2.4 : 1.4; const a = V(x0, y0 + (i % 2 ? -0.22 : 0.22), -1.2), b = V(x1, y1 + (i % 2 ? 0.22 : -0.22), -1.2);
@@ -766,7 +768,7 @@ export async function build(ctx) {
     // the work table: the obstacle course (hoops, twig ramps, a pencil beam, a rubber trampoline), the podium, the sign, a whistle, a desk lamp
     const wt = table(0.2, 0.2, 2.6, 1.3, bg2, '#f0ece4'); LB.table = wt;
     LB.mat = flat(2.3, 1.1, toonMat('#3a8a5a'), 0.2, 0.775, 0.2); bg2.add(LB.mat);
-    for (let i = 0; i < 4; i++) bg2.add(flat(0.02, 1.0, toonMat('#f4f4f0'), -0.7 + i * 0.6, 0.778, 0.2));
+    for (let i = 0; i < 4; i++) bg2.add(flat(0.02, 1.0, toonMat('#a8c4b0'), -0.7 + i * 0.6, 0.778, 0.2));
     LB.hoops = [[-0.65, 0.2, '#e8323a'], [-0.35, 0.05, '#f4c430'], [-0.05, 0.3, '#2a6ac8']].map(([x, z, col]) => { const h = outline(mesh(new THREE.TorusGeometry(0.09, 0.008, 8, 24), toonMat(col)), 0.003); h.position.set(x, 0.88, z); h.rotation.y = 0.3; bg2.add(h); bg2.add(cylM(0.006, 0.006, 0.1, '#888', x, 0.81, z, 0.002, 6)); return h; });
     LB.beam = (() => { const p = cylM(0.009, 0.009, 0.42, '#f4c020', 0.35, 0.83, 0.35, 0.003, 6); p.rotation.z = PI / 2; bg2.add(p); for (const s of [-1, 1]) bg2.add(rbox(0.04, 0.05, 0.04, 0.008, '#f4f0e4', 0.35 + s * 0.2, 0.8, 0.35, 0.003)); return p; })();
     LB.tramp = (() => { const g = new THREE.Group(); g.position.set(0.75, 0.79, 0.05); bg2.add(g); g.add(cylM(0.09, 0.09, 0.02, '#2a2a30', 0, 0.02, 0, 0.003, 20)); const sk = cylM(0.075, 0.075, 0.006, '#1a1a1e', 0, 0.033, 0, 0, 20); g.add(sk); g.userData.skin = sk; return g; })();
@@ -815,6 +817,12 @@ export async function build(ctx) {
     const look = o.look ?? [0, 0]; u.eyes.forEach(({ p }, i) => { p.position.x = (i ? 1 : -1) * 0.016 + 0.005 * look[0]; p.position.y = 0.075 + 0.005 * look[1]; });
     return sp; };
 
+  // behind the video village (count!): the backs of two scenery flats, a ladder and two lamps, so the effects chief does not float in the dark
+  ST.vback = (() => { const g = new THREE.Group(); g.position.set(9.4, 0, 5.6); g.rotation.y = PI + 1.12; sg.add(g); const wood = toonMat('#b08a58'), ply = toonMat('#7a6248');
+    for (const [x, h] of [[-1.35, 3.0], [1.35, 2.7]]) { g.add(box(2.4, h, 0.05, ply, x, h / 2, 0, 0.008)); for (const k of [-1.12, 0, 1.12]) g.add(box(0.12, h, 0.06, wood, x + k, h / 2, 0.05, 0.006)); for (const y of [0.12, h * 0.5, h - 0.1]) g.add(box(2.36, 0.12, 0.07, wood, x, y, 0.06, 0.006)); }
+    g.add(plane(0.9, 0.34, toonMat('#ffffff', { map: tex(360, 136, signDraw('PLATÓ 4', '#f4f0e4', '#2a2a2a')) }), -1.35, 2.1, 0.1));
+    for (const s of [-1, 1]) { const l = cylM(0.025, 0.025, 2.5, '#d8a840', 0.35 + s * 0.2, 1.2, 0.5, 0.005, 8); l.rotation.x = -0.22; g.add(l); } for (let i = 0; i < 7; i++) g.add(cylM(0.018, 0.018, 0.4, '#d8a840', 0.35, 0.3 + i * 0.32, 0.7 - i * 0.07, 0.004, 8)); g.children.slice(-7).forEach((m) => (m.rotation.z = PI / 2));
+    g.visible = false; return g; })();
   // the red «rolling» light by the stage door and a second walkway for the lights at the front
   ST.redL = (() => { const g = new THREE.Group(); g.position.set(-4.4, 0, 2.4); sg.add(g); g.add(cylM(0.03, 0.03, 2.6, '#3a3a40', 0, 1.3, 0, 0.004, 8)); const dome = ball(0.13, glowMat('#ff2a2a'), 0, 2.7, 0, 0.006, 16); dome.material.transparent = true; g.add(dome); g.add(cylM(0.14, 0.14, 0.06, '#2a2a30', 0, 2.58, 0, 0.005, 16)); return dome; })();
   ST.redGlow = new THREE.PointLight('#ff3030', 0, 5, 1.5); ST.redGlow.position.set(-4.4, 2.7, 2.4); sg.add(ST.redGlow);
@@ -837,14 +845,15 @@ export async function build(ctx) {
   const BOT = prop(new THREE.Group()); { BOT.add(cylM(0.035, 0.035, 0.2, new THREE.MeshToonMaterial({ color: '#c8e8ff', transparent: true, opacity: 0.7 }), 0, 0.1, 0, 0.004, 12)); BOT.add(cylM(0.02, 0.02, 0.03, '#2a6ac8', 0, 0.215, 0, 0.003, 8)); BOT.add(cylM(0.036, 0.036, 0.06, '#2a6ac8', 0, 0.1, 0, 0, 12)); }
 
   // ================================================================ sets
-  const sets = {
+    const sets = {
     caf: { group: G.stage, env: RIG.interior({ practical: '#ffe2b8', az: -35, el: 42, exposure: 1.2, fog: ['#17151c', 14, 44], bg: '#141218', hemi: ['#fff0e0', '#4a3a30', 0.8], warm: 0.5, bloom: 0.55, bloomThreshold: 1.25 }) },
     gold: { group: G.stage, env: RIG.golden({ az: -150, el: 12, exposure: 1.18, fog: ['#2a1c18', 14, 44], bg: '#1e1612', hemi: ['#ffd8a8', '#4a3020', 0.8], bloom: 0.75, bloomThreshold: 0.9 }) },
     back: { group: G.stage, env: RIG.interior({ practical: '#ffd8a0', az: 60, el: 35, exposure: 1.24, fog: ['#141218', 9, 30], bg: '#141218', hemi: ['#ffe8d0', '#3a2a22', 0.75], warm: 0.6 }) },
+    goldv: { group: G.stage, env: RIG.golden({ az: -75, el: 25, exposure: 0.74, fog: ['#2a1c18', 14, 44], bg: '#1e1612', hemi: ['#ffd8a8', '#4a3020', 0.8], bloom: 0.4, bloomThreshold: 1.15 }) },
     dvd: { group: G.dvd, env: RIG.screenGlow({ color: '#9ac0ff', side: 1, hemi: ['#7a7aa0', '#1a1418', 0.75], exposure: 1.34, fog: ['#141420', 7, 30], bg: '#141420' }) },
     lift: { group: G.lift, env: RIG.interior({ practical: '#ffe8c0', az: 20, el: 60, exposure: 1.16, fog: ['#2a1e14', 6, 26], bg: '#2a1e14', hemi: ['#fff0d8', '#4a3020', 0.85], warm: 0.7 }) },
     press: { group: G.press, env: RIG.night({ moon: false, practical: '#ffb050', fog: ['#1a1410', 12, 50], bg: '#1a1410', exposure: 1.42, hemi: ['#ffc080', '#2a1e14', 0.9], sun: ['#ffb060', 1.6, RIG.dir(-40, 50)], bloom: 0.8, bloomThreshold: 0.9, warm: 0.6 }) },
-    lab: { group: G.lab, env: RIG.interior({ practical: '#ffd8a0', az: -30, el: 45, exposure: 0.9, fog: ['#5a5448', 10, 34], bg: '#3a3a30', hemi: ['#fff4e0', '#5a4a3a', 0.65], warm: 0.35, bloom: 0.2, bloomThreshold: 1.2 }) },
+    lab: { group: G.lab, env: RIG.interior({ practical: '#ffd8a0', az: -30, el: 45, exposure: 0.74, fog: ['#5a5448', 10, 34], bg: '#3a3a30', hemi: ['#fff4e0', '#5a4a3a', 0.65], warm: 0.3, bloom: 0.08, bloomThreshold: 1.6 }) },
   };
 
   // «who is who» / where-when: small chips that slide in (DOM, in the cards layer)
@@ -964,14 +973,14 @@ export async function build(ctx) {
   const Hext = () => front(you, 0.5, 0.36, -0.36);
   // the first and last shots: the tray at chest height, under the chin, so the face stays clear in the portrait frame
   const Hhook = () => front(you, 0.5, 0.36, -0.6);
-  const C_hook = (c) => { const u = sstep(0.05, 2.25, c.t); return { pos: S3(lerp(0.45, -0.25, u), lerp(1.02, 0.98, u), lerp(2.75, 2.8, u)), look: S3(lerp(-0.22, -0.32, u), 1.26, 0.75), fov: 54 }; };
-  shots.hook = { set: 'caf', dof: 'auto', hand: 0.004, cam: cam(C_hook), focus: () => headW(you),
+  const C_hook = (c) => { const u = sstep(0.05, 2.25, c.t); return { pos: S3(lerp(0.45, -0.25, u), lerp(1.02, 0.98, u), lerp(2.75, 2.8, u)), look: S3(lerp(-0.36, -0.42, u), 1.26, 0.75), fov: 54 }; };
+  shots.hook = { set: 'caf', dof: 'auto', hand: 0.004, motionBlur: 0.004, cam: cam(C_hook), focus: () => headW(you),
     act: (c) => { const t = c.t; c.mark('barre', 0.08); TAC.forEach((x) => c.mark('tac', x)); const W = c.mark('guino', 2.1);
-      crew(t, 'roll');
+      crew(t, 'roll', { x4x: 3.4 }); cash.root.position.y = -100; // her head sat on the tray
       mjDip(t, 1, { x: 1.5, expr: 'happy', mouth: 0.3, at: S3(-0.6, 1.6, 0.9) });
       youAt(t, { expr: t > W - 0.1 ? 'smirk' : 'happy', at: t > 1.9 ? C_hook(c).pos : S3(-0.75, 1.3, 0.95), lean: 0.05, roll: -0.15 });
-      trayOn(Hhook()); holdMJ(1); landing(t, TAC, { h: 0.85, d: 1.0, tac: V(-0.32, 0.02, 0.12) });
-      fx(you, { wink: pulse(t, W, 2.5, 0.06) }); mess(0);
+      trayOn(Hhook()); holdMJ(1); landing(t, TAC, { h: 0.85, d: 1.0, tac: V(-0.2, 0.05, 0.14) });
+      fx(you, { wink: pulse(t, W, 2.5, 0.06) }); mess(0); FK.forEach((k) => FOOD[k].traverse((o) => { if (o.isMesh && t <= TAC[FK.indexOf(k)]) o.castShadow = false; })); // no blots on your face while it falls
       ST.puddle.visible = true; FT.visible = true; ST.camB.visible = true; c.key(TRAY, you.head); c.flicker(ST.soda.pm, 0.08, 9); for (const L of ST.lights) c.flicker(L.lens.material, 0.05, 6); },
   };
   // ---- hookb (2.25): down your arm to the palm: it is glued to the tray; threads; the arrow «PEGAMENTO» on the word
@@ -982,10 +991,10 @@ export async function build(ctx) {
     act: (c) => { const t = c.t, PG = c.mark('pegote', 3.25), FL = c.mark('flecha', 3.84);
       crew(t, 'roll');
       mjDip(t, 1, { x: 1.5, expr: 'happy', mouth: 0.2, at: TRAY.position.clone() });
-      youAt(t, { expr: t < 2.9 ? 'happy' : 'smirk', mouth: t > 4.1 ? 0.25 : 0, at: t < 3.1 ? C_hookb(c).pos : t < 4.1 ? handOf(you, -1) : C_hookb(c).pos, lean: 0.05, roll: -0.06, react: [[4.15, 'nod', { k: 0.4 }]] });
-      const g = 0.008 + 0.05 * pulse(t, PG - 0.05, PG + 0.4, 0.15) + 0.02 * pulse(t, FL + 0.2, FL + 0.6, 0.12);
+      youAt(t, { expr: t < 2.9 ? 'happy' : 'smirk', mouth: t > 4.1 ? 0.25 : 0, at: C_hookb(c).pos, lean: 0.05, roll: -0.06, react: [[4.15, 'nod', { k: 0.4 }]] });
+      const g = 0.008 + 0.05 * pulse(t, PG - 0.05, PG + 0.4, 0.15) + 0.055 * pulse(t, FL - 0.05, 4.75, 0.15);
       trayOn(Hhook(), { gap: g, rz: -0.05 * pulse(t, PG - 0.05, PG + 0.4, 0.15) }); holdMJ(1); FK.forEach((k) => onTray(k));
-      const hp = handOf(you, -1); arrowAt(hp.clone().add(V(-0.03, -0.08, 0.06)), C_hookb(c).pos, 0.25, 0.26, popK(t, FL, 0.25));
+      const hp = handOf(you, -1); arrowAt(hp.clone().add(V(-0.03, -0.08, 0.06)), C_hookb(c).pos, 0.25, 0.34, popK(t, FL, 0.25));
       fx(you, { sweat: sstep(3.9, 4.4, t) * 0.4 }); mess(0); ST.puddle.visible = true; c.key(TRAY, ARROW); },
   };
   // ---- you! (4.88): a short crane down behind the crew: you on your mark by the steaming counter; you shake the hand, the tray stays
@@ -995,7 +1004,7 @@ export async function build(ctx) {
     act: (c) => { const t = c.t, R = c.mark('serueda', 4.9), SH = c.mark('sacude', 5.15);
       crew(t, 'roll', { acX: -1.3, acZ: 3.0 });
       const sh = pulse(t, SH - 0.05, SH + 0.8, 0.1), H = front(you, 0.4, 0.3, -0.62).add(V(0, 0.11 * sh * Math.sin((t - SH) * 34), 0));
-      youAt(t, { expr: t < SH ? 'neutral' : t < SH + 0.9 ? 'angry' : 'tired', mouth: sh > 0.3 ? 0.3 : 0, at: t < SH + 0.9 ? TRAY.position.clone().add(V(0, 0.45, 0.3)) : S3(1.5, 1.4, -1.2) });
+      youAt(t, { expr: t < SH ? 'neutral' : t < SH + 0.9 ? 'angry' : 'tired', mouth: sh > 0.3 ? 0.3 : 0, at: t < SH + 0.9 ? S3(-0.75, 1.3, 1.5) : S3(1.5, 1.4, -1.2) });
       trayOn(H, { gap: 0.008 + 0.035 * sh * Math.abs(Math.sin((t - SH) * 34)), rz: 0.15 * sh * Math.sin((t - SH) * 34) });
       const W = walkPath(t, MJW); guy(mj, t, 'stage', null, null, { walk: W, pose: 'hold', expr: 'happy', mouth: 0, at: S3(-0.3, 1.5, 0.5) }); holdBoth(mj, MJTRAY, { f: 0.4, dy: -0.72, w: 0.24 });
       FK.forEach((k, i) => { const f = FOOD[k]; f.visible = true; f.position.copy(MJTRAY.localToWorld(V(-0.15 + 0.1 * i, 0.03, 0.05 * Math.sin(i * 2)))); f.quaternion.copy(MJTRAY.quaternion); f.scale.setScalar(0.9); });
@@ -1003,10 +1012,11 @@ export async function build(ctx) {
       mess(0); ST.puddle.visible = true; c.key(TRAY); c.flicker(ST.soda.pm, 0.08, 9); },
   };
   // ---- slip (6.96): past your shoulder (the tray in the foreground, left), Mary Jane steps in the props juice and loses her feet
-  const C_slip = (c) => { const u = sstep(6.96, 8.7, c.t); return { pos: S3(lerp(-2.95, -2.45, u), 1.55, lerp(3.75, 3.95, u)), look: S3(lerp(0.3, 0.4, u), lerp(1.1, 1.0, u), lerp(-0.25, 0.3, u)), fov: 48 }; };
+  const C_slip = (c) => { const u = sstep(6.96, 8.7, c.t); return { pos: S3(lerp(-2.95, -2.45, u), 1.55, lerp(3.75, 3.95, u)), look: S3(lerp(0.45, 0.6, u), lerp(1.1, 1.0, u), lerp(-0.25, 0.3, u)), fov: 50 }; };
   shots.slip = { set: 'caf', dof: 'auto', hand: 0.006, cam: cam(C_slip), focus: () => headW(mj),
     act: (c) => { const t = c.t, S = c.mark('resbala', 7.25), B = c.mark('bandejaMJ', 8.3);
       crew(t, 'roll');
+      ST.flags[1].visible = false;
       youAt(t, { expr: t < S + 0.2 ? 'neutral' : 'shock', at: headW(mj), react: [[S + 0.15, 'take', { k: 0.7 }]] }); trayOn(front(you, 0.4, 0.3, -0.62));
       const W = walkPath(t, MJW), sl = sstep(S, S + 0.25, t), fall = sstep(B, B + 0.7, t);
       if (t < S) { guy(mj, t, 'stage', null, null, { walk: W, pose: 'hold', expr: 'happy', at: S3(-0.3, 1.5, 0.5) }); holdBoth(mj, MJTRAY, { f: 0.4, dy: -0.72, w: 0.24 }); }
@@ -1021,11 +1031,11 @@ export async function build(ctx) {
       mess(0); ST.puddle.visible = true; c.key(TRAY); },
   };
   // ---- catch (8.695): low, hand-held: you catch her by the waist with your left arm, the tray arm out; faces close, eyes wide
-  const C_catch = (c) => { const u = sstep(8.7, 10.36, c.t); return { pos: S3(lerp(0.42, 0.3, u), lerp(0.74, 0.78, u), lerp(2.25, 2.15, u)), look: S3(-0.02, 1.32, 0.55), fov: 52, roll: -0.03 }; };
+  const C_catch = (c) => { const u = sstep(8.7, 10.36, c.t); return { pos: S3(lerp(0.2, 0.1, u), lerp(0.74, 0.78, u), lerp(2.95, 2.85, u)), look: S3(-0.12, 1.32, 0.55), fov: 54, roll: -0.03 }; };
   shots.catch = { set: 'caf', dof: 'auto', hand: 0.012, cam: cam(C_catch), focus: () => headW(you),
     act: (c) => { const t = c.t, A = c.mark('agarra', 9.0), k = sstep(8.7, A, t);
       crew(t, 'roll');
-      mjDip(t, k, { flail: 1 - k, expr: 'shock', mouth: 0.35, at: t > A - 0.2 ? headW(you) : null, react: [[A, 'flinch', { k: 0.5 }]] });
+      mjDip(t, k, { x: 0.94, flail: 1 - k, expr: 'shock', mouth: 0.35, at: t > A - 0.2 ? headW(you) : null, react: [[A, 'flinch', { k: 0.5 }]] });
       youAt(t, { expr: 'shock', mouth: 0.15, at: t < A + 0.5 ? headW(mj) : S3(0.0, 2.3, 0.85), lean: 0.08 * k, roll: -0.08 * k, react: [[A - 0.05, 'take', { k: 0.6 }]] });
       trayOn(V().lerpVectors(front(you, 0.4, 0.3, -0.62), Hext(), sstep(8.75, 9.3, t))); holdMJ(sstep(8.75, A, t));
       take1(t); place(MJTRAY, S3(1.1 + 0.3 * (t - 8.3), Math.max(0.03, 1.6 + 1.8 * (t - 8.3) - 3 * (t - 8.3) ** 2), 0.3), 1, { rx: (t - 8.3) * 6 });
@@ -1033,15 +1043,15 @@ export async function build(ctx) {
       mess(0); ST.puddle.visible = true; c.key(TRAY, you.head, mj.head); },
   };
   // ---- fly~ (10.36): a slow orbit: the food floats; you slide the tray under each thing, tongue out; she looks up
-  const C_fly = (c) => { const u = sstep(10.36, 13.42, c.t), a = lerp(0.75, -0.45, u), R = 2.5; return { pos: S3(-0.25 + R * Math.sin(a), lerp(1.3, 1.55, u), 0.7 + R * Math.cos(a)), look: S3(0.0, lerp(1.6, 1.5, u), 0.8), fov: 56 }; };
+  const C_fly = (c) => { const u = sstep(10.36, 13.42, c.t), a = lerp(0.75, -0.45, u), R = 2.5; return { pos: S3(-0.25 + R * Math.sin(a), lerp(1.3, 1.55, u), 0.7 + R * Math.cos(a)), look: S3(lerp(-0.34, -0.4, u), lerp(1.58, 1.52, u), 0.8), fov: 63 }; };
   shots.fly = { set: 'caf', dof: 'auto', hand: 0.004, cam: cam(C_fly), focus: () => headW(you), match: true,
     act: (c) => { const t = c.t, C1 = c.mark('casi', 11.35), C2 = c.mark('casi', 12.15), VU = c.mark('vuela', 10.4);
-      crew(t, 'roll', { x4x: -2.7 });
-      mjDip(t, 1, { expr: 'shock', mouth: 0.25, at: FOOD.flan.position.clone(), headPitch: -0.35 });
-      const Ht = kv(t, [[10.36, [-0.85, 1.08, 0.85]], [11.2, [-0.62, 1.2, 1.0]], [11.6, [-0.85, 1.12, 0.8]], [12.05, [-0.5, 1.22, 0.95]], [12.5, [-0.9, 1.1, 0.85]], [13.42, [-0.75, 1.15, 0.95]]]);
-      youAt(t, { expr: 'neutral', at: FOOD.pear.position.clone(), lean: 0.06, roll: -0.08, headPitch: -0.1 });
+      crew(t, 'roll', { x4x: -2.7, acX: -3.2, acZ: 5.2, dolly: 2.2 });
+      mjDip(t, 1, { x: 1.02, expr: 'shock', mouth: 0.25, at: S3(0.1, 1.5, 3.0), headPitch: -0.1 });
+      const Ht = kv(t, [[10.36, [-0.85, 1.12, 0.85]], [11.2, [-0.78, 1.26, 0.9]], [11.6, [-0.92, 1.12, 0.8]], [12.05, [-0.76, 1.28, 0.9]], [12.5, [-0.92, 1.12, 0.85]], [13.42, [-0.82, 1.2, 0.9]]]);
+      youAt(t, { expr: 'shock', at: S3(lerp(-0.1, -0.5, sstep(10.4, 12.5, t)), 2.4, 1.3), lean: 0.06, roll: -0.08 });
       trayOn(Ht, { rz: 0.08 * Math.sin(t * 2.3), rx: 0.06 * Math.sin(t * 1.7) }); holdMJ(1); take1(t);
-      for (const T of [C1, C2]) if (t > T && t < T + 0.3) spr('ups', TRAY.position.clone().add(V(0, 0.35, 0.1)), 0.22 * popK(t, T, 0.12), { top: true });
+      for (const T of [C1, C2]) if (t > T && t < T + 0.3) spr('ups', TRAY.position.clone().add(V(0.22, 0.32, 0.1)), 0.22 * popK(t, T, 0.12), { top: true });
       fx(you, { tongue: 1, sweat: 0.3 }); mess(0); ST.puddle.visible = true; c.key(TRAY); },
   };
   // ---- glue! (13.42): straight down over the hand and the empty tray: the threads, the arrow; the shadows of the falling food grow
@@ -1065,35 +1075,37 @@ export async function build(ctx) {
     act: (c) => { const t = c.t, RB = c.mark('rebote', 16.4), BK = c.mark('brik', 17.2), FR = c.mark('frente', 18.2);
       crew(t, 'roll');
       const laugh = sstep(17.25, 17.5, t);
-      mjDip(t, 1, { expr: t < BK ? 'shock' : 'happy', mouth: t < BK ? 0.3 : 0, at: t < BK ? FOOD.brik.position.clone() : headW(you), headPitch: -0.2, react: [[BK + 0.1, 'laugh', { k: 0.8 }]] });
+      mjDip(t, 1, { expr: t < BK ? 'shock' : 'happy', mouth: t < BK ? 0.3 : 0, at: t < BK ? S3(-0.3, 2.0, 0.85) : headW(you), headPitch: -0.2, react: [[BK + 0.1, 'laugh', { k: 0.8 }]] });
       if (laugh > 0) { const a = armOf(mj, -1); reach(mj, -1, front(mj, 0.25, 0.05, -0.18), { toFace: true }); }
-      youAt(t, { expr: t < 16.9 ? 'shock' : t < FR ? 'sad' : 'dizzy', mouth: t < 16.9 ? 0.15 : 0.05, blink: t > 16.9 && t < FR ? 1 : null, at: t < 16.9 ? FOOD.pear.position.clone() : null, lean: 0.06, roll: -0.08, react: [[BK, 'flinch', { k: 0.8 }], [FR, 'flinch', { k: 1 }]] });
+      youAt(t, { expr: t < 16.9 ? 'shock' : t < FR ? 'sad' : 'dizzy', mouth: t < 16.9 ? 0.15 : 0.05, blink: t > 16.9 && t < FR ? 1 : null, at: t < 16.9 ? S3(-0.75, lerp(1.95, 1.4, sstep(15.9, 16.4, t)), 1.3) : null, lean: 0.06, roll: -0.08, react: [[BK, 'flinch', { k: 0.8 }], [FR, 'flinch', { k: 1 }]] });
       trayOn(Hext()); holdMJ(1); take1(t);
       fx(you, { flan: sstep(FR, FR + 0.1, t), sweat: 0.4 }); mess(t > BK ? 1 : 0); ST.puddle.visible = true; c.key(TRAY, you.head); },
   };
-  // ---- cut! (18.455): the director jumps out of his chair with the megaphone («¡Corten! ¡Otra!»); the camera pulls back and pans
-  // to the set, where the props woman runs in with the mop and the make-up artist with the glue tube
-  const C_cut = (c) => { const u = sstep(19.25, 20.7, c.t), k = smooth(u); return { pos: S3(lerp(5.35, 2.2, k), lerp(1.6, 1.9, k) + 0.85 * Math.sin(PI * k), lerp(5.75, 5.6, k)), look: S3(lerp(5.85, -0.3, k), lerp(1.35, 1.2, k), lerp(3.25, 0.9, k)), fov: lerp(46, 42, k) }; };
-  shots.cut = { set: 'caf', dof: 'auto', hand: 0.008, cam: cam(C_cut), focus: () => (NOW < 19.9 ? headW(dir) : headW(you)),
+  // ---- cut! (18.455): the director jumps out of his chair with the megaphone («¡Corten! ¡Otra!»); hard cut (19.80, «Recogen la
+  // comida»), low by the mark: the props woman crouches and picks the food up
+  const CUTC = 19.8;
+  const C_cut = (c) => { if (c.t >= CUTC) { const v = sstep(CUTC, 20.96, c.t); return { pos: S3(lerp(-0.1, 0.05, v), lerp(1.15, 1.05, v), lerp(4.25, 4.05, v)), look: S3(-0.06, 0.92, 0.9), fov: 51 }; } const u = sstep(18.45, 19.7, c.t); return { pos: S3(lerp(5.42, 5.3, u), 1.6, lerp(5.95, 5.6, u)), look: S3(5.85, 1.35, 3.25), fov: 46 }; };
+  shots.cut = { set: 'caf', dof: 'auto', hand: 0.008, cam: cam(C_cut, [CUTC]), focus: () => (NOW < CUTC ? headW(dir) : headW(you)),
     act: (c) => { const t = c.t, MG = c.mark('megafono', 18.45), FG = c.mark('fregona', 19.6);
-      crew(t, 'reset', { acX: -0.6, acZ: 3.1 }); ST.flags[0].visible = false;
+      crew(t, 'reset', { acX: -3.2, acZ: 3.4, dolly: 2.4, x4x: 3.4 }); ST.flags[0].visible = false;
       const up = sstep(MG - 0.12, MG + 0.2, t);
-      guy(dir, t, 'stage', 6.15, 3.3, { yaw: -PI / 2 + 0.55, sit: 1 - up, y: lerp(seatY0(dir), 0, up) + 0.1 * pulse(t, MG, MG + 0.3, 0.1), pose: t < 19.6 ? 'point' : 'hips', expr: 'angry', mouth: t > MG && t < 19.6 ? 'voice' : 0, at: t < 19.2 ? C_cut(c).pos : S3(-0.3, 1.4, 0.5), react: [[MG + 0.62, 'shake', { k: 0.5 }]] });
+      guy(dir, t, 'stage', 6.15, 3.3, { yaw: -PI / 2 + 0.55, sit: 1 - up, y: lerp(seatY0(dir), 0, up) + 0.1 * pulse(t, MG, MG + 0.3, 0.1), pose: t < 19.6 ? 'point' : 'hips', expr: 'angry', mouth: t > MG && t < 19.6 ? 'voice' : 0, at: C_cut(c).pos, react: [[MG + 0.62, 'shake', { k: 0.5 }]] });
       holdIn(dir, MEGA, 1, { f: 0.38, dy: -0.2, r: 0.12, toFace: true, yaw: 0 });
       guy(vfx, t, 'stage', 7.5, 2.25, { yaw: -PI / 2 - 0.2, pose: 'idle', expr: 'tired', at: headW(dir) }); crossArms(vfx, 1);
       guy(script, t, 'stage', 6.95, 4.15, { yaw: -2.2, pose: 'idle', expr: 'neutral', at: headW(dir) }); holdIn(script, NOTE, -1, { f: 0.35, dy: -0.6, rx: -0.4 });
-      const W1 = walkPath(t, [[18.6, -3.2, 2.6], [19.6, -0.75, 1.15]], { run: true }), mop = t > 19.6 ? Math.sin((t - 19.6) * 9) : 0;
-      guy(propW, t, 'stage', null, null, { walk: W1, expr: 'neutral', pose: t > 19.6 ? 'hold' : undefined, at: S3(-0.5, 0, 1.3) }); holdIn(propW, MOP, -1, { f: 0.3 + 0.12 * mop, dy: -0.95, r: 0.2, rx: 0.5 + 0.2 * mop });
-      const W2 = walkPath(t, [[18.8, -2.6, 3.2], [19.95, -0.65, 1.55]], { run: true }); guy(mua, t, 'stage', null, null, { walk: W2, expr: 'happy', at: headW(you) }); holdIn(mua, GTUBE, 1, { f: 0.35, dy: -0.55 });
-      guy(mj, t, 'stage', 0.6, 0.8, { yaw: -0.7, pose: 'idle', expr: 'happy', mouth: 0.4, react: [[18.5, 'laugh', { dur: 2.4 }]], at: headW(you) });
+      const cr = 1 - 0.12 * sstep(20.45, 20.8, t), got = sstep(20.3, 20.75, t), SW = S3(0.72, 0.06, 1.9), PE = S3(0.1, 0.05, 1.9);
+      if (t >= CUTC - 0.05) guy(propW, t, 'stage', 0.5, 1.2, { yaw: -0.25 - 0.3 * got, sit: cr, y: lerp(0, seatY(propW, 0.06), cr), expr: 'tired', at: got > 0.5 ? headW(you) : PE, lean: 0.25 * cr });
+      guy(mj, t, 'stage', 1.7, -0.5, { yaw: -0.7, pose: 'idle', expr: 'happy', mouth: 0.4, react: [[18.5, 'laugh', { dur: 2.4 }]], at: headW(you) });
       youAt(t, { expr: 'tired', at: t < 19.8 ? headW(dir) : headW(mua) }); trayOn(front(you, 0.42, 0.3, -0.6));
       // the food of the take on the floor (the props woman picks it up)
-      putFood('pear', S3(-1.45, 0.07, 1.55), 0.3); putFood('sand', S3(0.05, 0.05, 1.1), 1.2); FOOD.sand.rotation.x = PI / 2;
+      if (t >= CUTC - 0.05) { const lift = (ch, side, k, P0, up, rot, off) => { const P = P0.clone().lerp(up, off); blend(ch, side, P.clone().add(V(0, 0.06, 0)), sstep(19.72, 20.0, t)); putFood(k, P, rot, 1.5); };
+        lift(propW, -1, 'pear', PE, front(propW, 0.5, 0.16, -0.62), 0.3, got); lift(propW, 1, 'sand', SW, front(propW, 0.5, -0.12, -0.66), 1.2, sstep(20.4, 20.85, t)); }
+      place(MOP, S3(-1.45, 0, 0.7), 0.4, { rz: 0.12 });
       fx(you, { flan: 1, sweat: 0.4 }); mess(1); ST.puddle.visible = true; for (const L of ST.lights) c.flicker(L.lens.material, 0.05, 6); MON.forEach((m, i) => m.draw('cut' + i, monDraw(0, i))); if (t > 19.35) ST.village.scr.forEach((sc) => (sc.parent.visible = false)); c.key(t < 19.6 ? dir.head : you.head); },
   };
   // ---- miss2 (20.96): another take, straight down from the lighting walkway: she slips, you hold her, the food splats on the floor
   const C_miss = (c) => { const u = sstep(20.96, 22.51, c.t); return { pos: S3(0.25 + 0.1 * u, 6.6, 0.05 + 0.05 * u), look: S3(0.05, 0, 0.95), fov: 46, roll: 0.0 }; };
-  const SPL = [[21.6, [-0.95, 0.02, 1.25]], [21.9, [0.1, 0.02, 1.3]], [22.25, [-0.6, 0.02, 1.55]]];
+  const SPL = [[21.6, [0.72, 0.02, 1.75]], [21.9, [-0.08, 0.02, 1.95]], [22.25, [-0.68, 0.02, -0.4]]];
   shots.miss2 = { set: 'caf', dof: 'auto', hand: 0.004, cam: cam(C_miss),
     act: (c) => { const t = c.t; SPL.forEach(([x]) => c.mark('splat', x));
       crew(t, 'roll', { boom: false });
@@ -1101,9 +1113,9 @@ export async function build(ctx) {
       if (t < 21.25) { guy(mj, t, 'stage', null, null, { walk: W, pose: 'hold', expr: 'neutral' }); holdBoth(mj, MJTRAY, { f: 0.4, dy: -0.72, w: 0.24 }); }
       else { mjDip(t, k, { flail: 1 - k, expr: 'tired' }); }
       youAt(t, { expr: 'tired', at: headW(mj), lean: 0.06 * k, roll: -0.06 * k }); trayOn(V().lerpVectors(front(you, 0.4, 0.3, -0.62), Hext(), sstep(21.2, 21.5, t))); holdMJ(k);
-      FK.slice(0, 3).forEach((key, i) => { const [T, p] = SPL[i], a = (t - (T - 0.35)) / 0.35; if (t < 21.25) return; if (a < 1) { const P0 = S3(0.6, 1.4 + 0.3 * i, 0.6).lerp(S3(...p), Math.max(0, a)); putFood(key, P0, t * 4); }
-        else { splash(t, S3(...p), T, { col: ['#c8d84a', '#f4f0e4', '#ffa030'][i], n: 9, v: 1.0, up: 0.6, s: 0.08, big: 0.5 }); if (t - T > 0.3) { const f = putFood(key, S3(...p).add(V(0.1, 0.04, 0)), 1.5); f.rotation.x = PI / 2; } } });
-      ST.floorStains.forEach((m, i) => (m.visible = i < 10 || t > SPL[Math.min(2, i - 10)]?.[0]));
+      FK.slice(0, 3).forEach((key, i) => { const [T, p] = SPL[i], a = (t - (T - 0.35)) / 0.35; if (t < 21.25) return; if (a < 1) { const P0 = S3(0.6, 1.4 + 0.3 * i, 0.6).lerp(S3(...p), Math.max(0, a)); putFood(key, P0, t * 4, 2.6); }
+        else { splash(t, S3(...p).add(V(0, 0.3, 0)), T, { col: ['#c8d84a', '#f4f0e4', '#ffa030'][i], n: 9, v: 1.2, up: 0.6, s: 0.12, big: 0.95 }); const f = putFood(key, S3(...p).add(V(0.0, 0.08, 0)), 1.5 + 0.25 * wob(t - T, 4, 0.12), 2.6); f.rotation.x = PI / 2; } });
+      ST.floorStains.forEach((m, i) => (m.visible = (i < 10 && i % 3 === 0) || t > SPL[Math.min(2, i - 10)]?.[0]));
       place(MJTRAY, S3(1.2, 0.02, 0.2), 0.6);
       mess(1); ST.puddle.visible = true; c.key(you.head); },
   };
@@ -1163,20 +1175,20 @@ export async function build(ctx) {
       // Mary Jane behind you: stretches, yawns
       guy(mj, t, 'stage', 1.35, -0.55, { yaw: -0.35, pose: t < 29.7 ? 'armsUp' : 'idle', expr: t < 29.7 ? 'tired' : 'neutral', mouth: pulse(t, 28.5, 29.5, 0.2) * 0.85, lean: -0.08 * pulse(t, 28.3, 29.7, 0.3), at: headW(you), react: [[30.0, 'nod', { k: 0.4 }]] });
       MJTRAY.visible = true; place(MJTRAY, S3(1.95, 0.8, -0.65), -0.4); onTrayItems(MJTRAY, 0.9);
-      const W = walkPath(t, [[28.24, 0.75, 1.25], [29.8, 2.5, 0.2]]); guy(mua, t, 'stage', null, null, { walk: W, expr: 'neutral', at: headW(you) }); holdIn(mua, GTUBE, 1, { f: 0.35, dy: -0.55 });
+      const W = walkPath(t, [[28.24, 1.2, 0.35], [29.8, 2.9, -0.3]]); guy(mua, t, 'stage', null, null, { walk: W, expr: 'neutral', at: headW(you) }); holdIn(mua, GTUBE, 1, { f: 0.35, dy: -0.55 });
       fx(you, { sweat: 0.75, bags: 0.7 }); mess(2, { crumbs: 4, flat: 0.4 }); ST.puddle.visible = false; c.flicker(ST.soda.pm, 0.08, 9); c.key(you.head, TRAY); },
   };
   // ---- ask2 (30.66): low angle against the HMIs: the superhero pose, the tray up like a shield (heroe 31.55)
-  const C_ask2 = (c) => { const u = sstep(30.66, 32.21, c.t); return { pos: S3(lerp(0.55, 0.35, u), 0.3, lerp(3.0, 2.85, u)), look: S3(lerp(-0.45, -0.5, u), lerp(1.75, 1.82, u), 0.0), fov: 50, roll: lerp(0.05, 0.02, u) }; };
+  const C_ask2 = (c) => { const u = sstep(30.66, 32.21, c.t); return { pos: S3(lerp(0.55, 0.35, u), 0.3, lerp(3.0, 2.85, u)), look: S3(lerp(-0.7, -0.85, u), lerp(1.7, 1.75, u), 0.0), fov: 54, roll: lerp(0.05, 0.02, u) }; };
   shots.ask2 = { set: 'caf', dof: 'auto', hand: 0.004, cam: cam(C_ask2), focus: () => headW(you),
     act: (c) => { const t = c.t, HE = c.mark('heroe', 31.55);
       crew(t, 'hold', { x4x: 3.4, x4yaw: -2.6 });
       ST.hmi.forEach((L, i) => spr('glow', L.lens.getWorldPosition(V()), 2.2 + 0.15 * Math.sin(t * 7 + i), { add: true, col: '#fff0d0', op: 0.75 }));
       const k = sstep(30.8, HE - 0.05, t), an = pulse(t, 30.85, 31.3, 0.15);
       youAt(t, { expr: k > 0.5 ? 'smirk' : 'angry', pose: k > 0.6 ? 'hips' : 'idle', at: S3(1.2, 2.6, 3.2), headPitch: 0.12 * k, lean: -0.06 * k + 0.04 * an, roll: -0.03 * k, react: [[HE, 'nod', { k: 0.3 }]] });
-      trayOn(V().lerpVectors(Hext(), front(you, 0.38, 0.62, 0.02), k).add(V(0, -0.08 * an, 0)), { rz: -0.55 * k, rx: 0.25 * k });
+      trayOn(V().lerpVectors(Hext(), front(you, 0.4, 0.5, 0.02), k).add(V(0, -0.08 * an, 0)), { rz: -0.4 * k, rx: 0.9 * k, off: lerp(0.24, 0.12, k) });
       sparkle(t, TRAY.position.clone().add(V(-0.1, 0.1, 0.15)), HE, { n: 8, r: 0.3, s: 0.16, dur: 0.6, add: true, top: true });
-      if (t > HE && t < HE + 0.5) spr('glow', TRAY.position.clone().add(V(-0.1, 0.1, 0.15)), 0.9 * popK(t, HE, 0.1) * (1 - sstep(HE + 0.2, HE + 0.5, t)), { add: true, top: true, col: '#fff2c0' });
+      if (t > HE && t < HE + 0.5) spr('glow', TRAY.position.clone().add(V(-0.1, 0.1, 0.15)), 0.45 * popK(t, HE, 0.1) * (1 - sstep(HE + 0.2, HE + 0.5, t)), { add: true, top: true, col: '#fff2c0' });
       for (const L of ST.hmi) c.flicker(L.lens.material, 0.06, 8);
       fx(you, { sweat: 0.5, bags: 0.6 }); mess(2, { crumbs: 4, flat: 0.4 }); ST.puddle.visible = false; c.key(you.head, TRAY); },
   };
@@ -1186,19 +1198,15 @@ export async function build(ctx) {
     c2.fillStyle = '#5ab0a0'; c2.fillRect(0, H * 0.48, W, 10); actorArt(c2, W * 0.56, H * 0.42, 44, { food }); c2.fillStyle = 'rgba(255,255,255,0.05)'; for (let y = 0; y < H; y += 4) c2.fillRect(0, y, W, 2);
     c2.font = `800 20px ${CH}`; c2.fillStyle = 'rgba(255,255,255,0.8)'; c2.textAlign = 'left'; c2.fillText(`01:12:${String(14 + Math.floor(k)).padStart(2, '0')}`, 16, H - 16); c2.textAlign = 'right'; c2.fillText('▶ COMENTARIO', W - 16, H - 16); };
   const tvAt = (t) => { const f = t < 32.6 ? 2 : t < 33.0 ? 3 : 4; DV.tvD.draw('tv' + f + Math.floor(t), tvDraw(f, t - 32.2)); DV.tvL.intensity = 2.0 + 0.5 * Math.sin(t * 11) * Math.sin(t * 3.7); };
-  // ---- nocgi! (32.21): lateral travelling: Mary Jane, on the sofa, points at the TV and laughs; the technician brings her a bottle (botella 33.80)
+  // ---- nocgi! (32.21): lateral travelling: Mary Jane, on the sofa, a water bottle in her hand, points at the TV and laughs
   const C_nocgi = (c) => { const u = sstep(32.21, 33.99, c.t), p = smooth(sstep(32.75, 33.4, c.t)); return { pos: W3('dvd', lerp(1.55, 0.55, u), lerp(1.35, 1.25, u), lerp(1.95, 1.25, u)), look: V().lerpVectors(W3('dvd', 0.0, 1.05, -1.3), DV.tvScreen.getWorldPosition(V()).add(V(0.15, -0.2, 0)), p), fov: 44 }; };
   shots.nocgi = { set: 'dvd', dof: 'auto', hand: 0.006, cam: cam(C_nocgi), focus: () => (NOW < 33.1 ? headW(mj02) : DV.tvScreen.getWorldPosition(V())),
-    act: (c) => { const t = c.t, TL = c.mark('tele', 32.22), BT = c.mark('botella', 33.8);
+    act: (c) => { const t = c.t, TL = c.mark('tele', 32.22);
       tvAt(t);
       const pt = sstep(32.3, 32.55, t);
       guy(mj02, t, 'dvd', 0.1, -1.32, { yaw: -0.35, sit: 1, y: seatY(mj02, 0.56), pose: 'idle', expr: 'happy', mouth: 'babble', at: DV.tvScreen.getWorldPosition(V()), react: [[32.6, 'laugh', { dur: 0.8 }]] });
       if (pt > 0.02) { blend(mj02, -1, front(mj02, 0.5, 0.25, -0.15).lerp(DV.tvScreen.getWorldPosition(V()), 0.1), pt); armOf(mj02, -1).finger.visible = pt > 0.5; }
-      // the technician, beside the TV, with the remote; he tosses her a bottle (botella 33.80)
-      const th = sstep(BT - 0.25, BT, t);
-      guy(tech, t, 'dvd', -1.3, -0.25, { yaw: 1.0, pose: 'idle', expr: 'neutral', at: t < 33.4 ? DV.tvScreen.getWorldPosition(V()) : headW(mj02), react: [[BT - 0.3, 'nod', { k: 0.3 }]] });
-      if (t < BT) { holdIn(tech, BOT, -1, { f: 0.3 + 0.15 * th, dy: -0.62 + 0.3 * th, r: 0.22 }); } else { const a = t - BT, P0 = front(tech, 0.45, 0.22, -0.32), P1 = front(mj02, 0.35, -0.2, -0.45), u2 = Math.min(1, a / 0.55);
-        const p = P0.clone().lerp(P1, u2); p.y += 0.5 * Math.sin(PI * u2); place(BOT, p, a * 9, { rx: a * 7 }); reach(tech, -1, front(tech, 0.5, 0.3, -0.25), {}); }
+      reach(mj02, 1, front(mj02, 0.3, -0.24, -0.55), {}); BOT.visible = true; place(BOT, handOf(mj02, 1).add(V(0, -0.08, 0)), 0, { rz: 0.2 });
       DV.onAir.material.opacity = 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 6)); DV.vu.forEach((m, i) => (m.scale.y = 0.3 + 0.7 * Math.abs(Math.sin(t * (5 + i) + i))));
       c.key(mj02.head, DV.tvScreen); },
   };
@@ -1240,13 +1248,13 @@ export async function build(ctx) {
   };
   // ---- win2 (38.58): slow motion, close on the tray: everything lands in its slot and nothing moves (encaja ×4); the camera pulls
   // back: you, frozen; the crew erupts (ovacion 40.95)
-  const C_win2 = (c) => { const k = Math.pow(sstep(38.6, 41.24, c.t), 1.5), T = TRAY.position; return { pos: T.clone().add(V(lerp(0.3, 1.55, k), lerp(0.85, 0.78, k), lerp(0.45, 2.75, k))), look: T.clone().add(V(lerp(0.02, 0.95, k), lerp(-0.02, 0.35, k), lerp(0.05, -0.25, k))), fov: lerp(40, 46, k) }; };
+  const C_win2 = (c) => { const k = Math.pow(sstep(38.6, 41.24, c.t), 1.5), T = TRAY.position; return { pos: T.clone().add(V(lerp(0.12, 0.7, k), lerp(1.24, 0.95, k), lerp(1.08, 2.9, k))), look: T.clone().add(V(lerp(0.07, 0.56, k), lerp(-0.02, 0.22, k), lerp(0.03, -0.1, k))), fov: lerp(47, 49, k) }; };
   shots.win2 = { set: 'gold', dof: 'auto', hand: 0.003, cam: cam(C_win2), focus: () => (NOW < 40.3 ? TRAY.position : headW(you)),
     act: (c) => { const t = c.t, OV = c.mark('ovacion', 40.95); ENC.forEach((x) => c.mark('encaja', x));
       hmiHalf(1);
       crew(t, t < OV ? 'hold' : 'cheer', { t0: OV });
-      mjDip(t, 1, { expr: t < OV ? 'shock' : 'happy', mouth: t < OV ? 0.3 : 0.6, at: t < 40.2 ? TRAY.position : headW(you) });
-      youAt(t, { expr: t < 40.75 ? 'shock' : 'happy', mouth: t > OV ? 0.5 : 0, at: t < 40.2 ? TRAY.position.clone().add(V(0, 0.3, 0)) : headW(mj), blink: t < 40.7 ? false : undefined, lean: 0.06, roll: -0.12, react: [[40.75, 'laugh', { dur: 0.5 }]] });
+      mjDip(t, 1, { x: MJD.x - 0.07, expr: t < OV ? 'shock' : 'happy', mouth: t < OV ? 0.3 : 0.6, at: t < 40.2 ? S3(-0.9, 1.2, 1.0) : headW(you) });
+      youAt(t, { expr: t < 40.75 ? 'shock' : 'happy', mouth: t > OV ? 0.5 : 0, at: t < 39.95 ? S3(-0.9, 1.5, 1.0) : S3(-0.3, 1.95, 3.6), blink: t < 40.7 ? false : undefined, lean: 0.06, roll: -0.12, react: [[40.75, 'laugh', { dur: 0.5 }]] });
       trayOn(Hext()); holdMJ(1);
       take2(t);
       fx(you, { sweat: 0.4 }); mess(1, { crumbs: 2 }); ST.puddle.visible = true; for (const L of ST.lights) c.flicker(L.lens.material, 0.05, 6); c.key(TRAY, you.head); },
@@ -1254,11 +1262,11 @@ export async function build(ctx) {
 
   // ---- count! (41.24): the video village: the VFX supervisor, arms crossed before the monitor, takes his glasses off and raises
   // his fist (pulgar 42.02); the director runs in and hugs him
-  const C_count = (c) => { const u = sstep(41.24, 43.5, c.t), k = 1 - Math.pow(1 - u, 2.2), a = lerp(2.2, 3.95, k), C = S3(5.75, 0, 3.05);
-    return { pos: C.clone().add(V(3.9 * Math.sin(a), lerp(2.0, 1.7, k), 3.9 * Math.cos(a))), look: V().lerpVectors(S3(4.95, 1.2, 3.15), headW(vfx).add(V(0.1, -0.25, 0.3)), sstep(0.15, 0.7, k)), fov: 42 }; };
-  shots.count = { set: 'gold', dof: 'auto', hand: 0.007, cam: cam(C_count), focus: () => headW(vfx),
+  const C_count = (c) => { const u = sstep(41.24, 43.5, c.t), k = 1 - Math.pow(1 - u, 2.2), a = lerp(4.35, 4.0, k), C = S3(5.75, 0, 3.05);
+    return { pos: C.clone().add(V(3.2 * Math.sin(a), lerp(1.9, 1.6, k), 3.2 * Math.cos(a))), look: headW(vfx).add(V(0.1, -0.25, 0.1)), fov: 42 }; };
+  shots.count = { set: 'goldv', dof: 'auto', hand: 0.007, cam: cam(C_count), focus: () => headW(vfx),
     act: (c) => { const t = c.t, PU = c.mark('pulgar', 42.02);
-      hmiHalf(1); crew(t, 'cheer', { t0: 40.95 });
+      hmiHalf(1); crew(t, 'cheer', { t0: 40.95 }); ST.vback.visible = true; ST.flags[0].visible = false; ST.lights[1].s.visible = false;
       MON.forEach((m, i) => m.draw('w' + i, monDraw(4, i)));
       const off = sstep(PU - 0.25, PU, t), down = sstep(PU + 0.05, PU + 0.4, t);
       guy(vfx, t, 'stage', 5.75, 2.85, { yaw: -PI / 2 - 0.15, pose: 'idle', expr: t < PU ? 'neutral' : 'happy', mouth: t > PU ? 0.4 : 0, at: t < PU + 0.3 ? S3(4.9, 1.15, 3.0) : C_count(c).pos, react: [[PU + 0.15, 'fist', { dur: 1.3 }]] });
@@ -1266,7 +1274,7 @@ export async function build(ctx) {
       if (t > PU - 0.45) { const fc = front(vfx, 0.3, 0.12, -0.05), lo = front(vfx, 0.42, 0.28, -0.62); reach(vfx, -1, t < PU ? V().lerpVectors(front(vfx, 0.42, 0.28, -0.62), fc, sstep(PU - 0.45, PU - 0.2, t)) : V().lerpVectors(fc, lo, down), { toFace: true });
         if (t > PU - 0.05) { place(GLS, handOf(vfx, -1).add(V(0, 0.03, 0)), vfx.root.rotation.y, { rx: -0.3 }); } }
       fx(vfx, { noRect: t > PU - 0.05 });
-      const W = walkPath(t, [[42.15, 6.55, 4.35], [42.7, 6.05, 3.4]], { run: true }), hug = sstep(42.65, 42.95, t);
+      const W = walkPath(t, [[42.05, 6.5, 5.9], [42.75, 6.05, 3.4]], { run: true }), hug = sstep(42.65, 42.95, t);
       guy(dir, t, 'stage', null, null, { walk: W, expr: 'happy', mouth: 0.6, at: headW(vfx), react: [[42.2, 'cheer', { dur: 0.5 }]] });
       if (hug > 0) { const b = vfx.torso.localToWorld(V(0, 0.42, 0)); blend(dir, -1, b.clone().add(V(-0.1, 0.05, -0.3)), hug); blend(dir, 1, b.clone().add(V(0.15, 0.05, 0.3)), hug); }
       guy(script, t, 'stage', 7.0, 3.95, { yaw: -2.0, pose: 'cheer', expr: 'happy', mouth: 0.5, at: headW(vfx), react: [[41.3, 'clap', { dur: 2 }]] });
@@ -1331,18 +1339,19 @@ export async function build(ctx) {
       guy(dir, t, 'lift', null, null, { walk: W, y: 0.25 * jump, expr: 'angry', mouth: 0.5, at: headW(exec) });
       holdIn(dir, SLATE, 1, { f: 0.4, dy: -0.4, r: 0.3, toFace: true }); SLATE.userData.stick.rotation.z = 0; CLAPD.draw('156', slateDraw(156, { hour: '19:00' }));
       holdIn(dir, CLK16, -1, { f: 0.38, dy: -0.75, r: 0.32 });
+      { const n = fwd(dir.root).multiplyScalar(0.07); SLATE.position.add(n).add(V(0, 0.14, 0)); CLK16.position.add(n).add(V(0, 0.1, 0)); }
       liftLife(c, t); c.flicker(LF.ficus[0].material, 0.04, 3); c.key(t < 48.2 ? exec.head : dir.head); },
   };
   // ---- lift3 (49.175): low, handheld, from the side: the director plants the clock «16 HORAS» in front of him (reloj16 50.30);
   // the executive gulps and hides the scissors behind his back (gulp 51.55)
-  const C_lift3 = (c) => { const u = sstep(49.17, 51.75, c.t); return { pos: L3w(lerp(-3.85, -3.7, u), lerp(1.0, 1.08, u), -0.17), look: L3w(0.1, lerp(1.3, 1.35, u), -0.17), fov: 56, roll: -0.04 }; };
+  const C_lift3 = (c) => { const u = sstep(49.17, 51.75, c.t); return { pos: L3w(lerp(-3.7, -3.45, u), lerp(1.75, 1.7, u), -0.17), look: L3w(0.1, lerp(1.18, 1.22, u), -0.17), fov: 50, roll: -0.03 }; };
   shots.lift3 = { set: 'lift', dof: 'auto', hand: 0.012, cam: cam(C_lift3), focus: () => (NOW < 50.9 ? headW(dir) : headW(exec)),
     act: (c) => { const t = c.t, R16 = c.mark('reloj16', 50.3), GU = c.mark('gulp', 51.55);
       LF.wl.visible = false; LF.doors.forEach((d, i) => (d.position.x = (i ? 1 : -1) * 1.45)); LF.dial2.nd.rotation.z = -0.85;
       const show = sstep(R16 - 0.3, R16, t), hide = sstep(GU - 0.2, GU + 0.15, t);
-      guy(dir, t, 'lift', 0.2, 0.45, { yaw: PI + 0.62, pose: 'idle', expr: 'angry', mouth: t > 49.3 && t < 51.5 ? 'voice' : 0, at: headW(exec).add(V(-1.1, 0, 0)), lean: 0.08 * show, react: [[R16, 'nod', { k: 0.5 }]] });
+      guy(dir, t, 'lift', 0.2, 0.45, { yaw: -PI + 1.0, pose: 'idle', expr: 'angry', mouth: t > 49.3 && t < 51.5 ? 'voice' : 0, at: C_lift3(c).pos, lean: 0.08 * show, react: [[R16, 'nod', { k: 0.5 }]] });
       holdIn(dir, SLATE, 1, { f: 0.36, dy: -0.75, r: 0.3, rx: 0.3 }); CLAPD.draw('156', slateDraw(156, { hour: '19:00' }));
-      holdIn(dir, CLK16, -1, { f: lerp(0.38, 0.62, show), dy: lerp(-0.75, -0.62, show), r: lerp(0.32, 0.2, show), toFace: true, yaw: 1.1 * show });
+      { const cp = L3w(-0.45, lerp(0.95, 1.2, show), lerp(0.1, -0.15, show)); place(CLK16, cp, -PI / 2, { s: lerp(1, 1.35, show) }); reach(dir, -1, cp.clone().add(V(0.05, -0.2, 0.12)), {}); }
       guy(exec, t, 'lift', 0.15, -0.8, { yaw: -0.62, pose: 'idle', expr: t < R16 ? 'shock' : t < GU ? 'sad' : 'shock', at: (t < R16 + 0.1 ? headW(dir) : CLK16.position.clone()).add(V(-0.7, 0, 0)), lean: -0.08 * show, react: [[GU, 'flinch', { k: 0.7 }]] });
       holdIn(exec, CAN, 1, { f: 0.3, dy: -0.75, r: 0.32, rx: -0.2, yaw: 0.3 });
       const back = exec.torso.localToWorld(V(0.32, 0.3, -0.35)); const hp = front(exec, 0.42, 0.38, -0.4); reach(exec, -1, V().lerpVectors(hp, back, hide), { pole: [-1, -0.3, -0.6] });
@@ -1359,19 +1368,19 @@ export async function build(ctx) {
     PR.clkH.rotation.z = -PI * 2 * (5.2 / 12) - t * 0.05; };
   const presser = (ch, t, x, z, yaw, o = {}) => guy(ch, t, 'press', x, z, { yaw, pose: o.pose || 'idle', expr: o.expr || 'neutral', mouth: o.mouth ?? 0, at: o.at, react: o.react, headRoll: o.headRoll });
   // ---- press! (51.752): travelling along the press: the web runs with «¡RÉCORD!» over and over; a cut sheet flies past the lens (arrasa 53.30)
-  const C_press = (c) => { const u = sstep(51.75, 54.74, c.t); return { pos: P3(lerp(-3.6, 1.8, u), lerp(1.75, 1.95, u), lerp(3.3, 3.1, u)), look: P3(lerp(-2.6, 2.8, u), lerp(1.85, 1.7, u), -1.0), fov: 50 }; };
+  const C_press = (c) => { const u = sstep(51.75, 54.74, c.t); return { pos: P3(lerp(-1.5, 3.9, u), lerp(1.75, 1.95, u), lerp(3.6, 3.4, u)), look: P3(lerp(-2.6, 2.8, u), lerp(1.85, 1.7, u), -1.0), fov: 50 }; };
   shots.press = { set: 'press', dof: 'auto', hand: 0.006, cam: cam(C_press), focus: () => P3(lerp(-2.6, 2.8, sstep(51.75, 54.74, NOW)), 1.8, -0.95),
     act: (c) => { const t = c.t, RO = c.mark('rotativa', 51.78), AR = c.mark('arrasa', 53.3);
       pressLife(c, t, sstep(RO - 0.3, RO + 0.4, t) * 1.4 + 0.2);
       // an operator strides along the press walkway with us, beaming, and points at «¡RÉCORD!»
       { const W = walkPath(t, Array.from({ length: 9 }, (_, i) => { const tt = 51.75 + i * (2.99 / 8); return [tt, lerp(-2.6, 2.8, sstep(51.75, 54.74, tt)) - 0.15, 0.45]; }));
         guy(pr1, t, 'press', null, null, { walk: W, y: 0.64, expr: 'happy', mouth: t > 53.25 ? 0.6 : 0.25, at: C_press(c).pos.clone().add(V(0, -0.2, 0)), headRoll: 0.05 * Math.sin(t * 3), react: [[53.35, 'point', { dur: 0.9 }]] }); }
-      PR.stacks.forEach((g, i) => g.position.set(i === 2 ? 50 : -3.0 + i * 1.5 + (t - 54.74) * 0.35, 0.94, 0));
+      PR.posts[1].visible = false; PR.stacks.forEach((g, i) => g.position.set(i === 2 ? 50 : -3.0 + i * 1.5 + (t - 54.74) * 0.35, 0.94, 0));
       if (t > AR - 0.2 && t < AR + 0.35) { const a = (t - AR + 0.2) / 0.55, p = C_press(c).pos.clone().add(V(lerp(-1.2, 1.2, a), 0.1 - 0.2 * a, -0.9)); place(PAPER, p, 0.2, { rz: a * 5, rx: -0.3, s: 2.4 }); }
       c.key(PR.bands[0]); },
   };
   // ---- press2 (54.74): crane down onto the conveyor: a strapped stack drops (pila 55.36); the front page: our drawing, «114,8 MILLONES»; an operator whistles
-  const C_press2 = (c) => { const u = smooth(sstep(54.74, 56.04, c.t)); return { pos: P3(lerp(1.35, 1.2, u), lerp(3.6, 2.75, u), lerp(3.5, 2.75, u)), look: P3(lerp(1.15, 1.0, u), lerp(1.4, 1.25, u), lerp(1.55, 1.6, u)), fov: 44 }; };
+  const C_press2 = (c) => { const u = smooth(sstep(54.74, 56.04, c.t)); return { pos: P3(1.15 + 0.35 * (c.t - 54.74), lerp(3.4, 2.75, u), lerp(3.3, 2.65, u)), look: P3(1.0 + 0.35 * (c.t - 54.74), lerp(1.3, 1.15, u), lerp(1.55, 1.6, u)), fov: 44 }; };
   shots.press2 = { set: 'press', dof: 'auto', hand: 0.004, cam: cam(C_press2), focus: () => P3(1.0, 1.27, 1.6),
     act: (c) => { const t = c.t, PI2 = c.mark('pila', 55.36);
       pressLife(c, t, 1.6); PR.pageD.draw('front', frontDraw);
@@ -1415,7 +1424,7 @@ export async function build(ctx) {
       spiderAt(CAND[i], t, p, 0.4 * Math.sin(t * 0.9 + i * 2), { s: 1.6, wave: 0.6 + 0.4 * Math.sin(t * 5 + i), bob: 1.5, look: [Math.sin(t + i), 0] }); }); };
   // ---- end! (57.478): along the shelves of terrariums (the candidates groom, as for a casting); the director, behind the table,
   // brings a magnifier to a jar with a spider (lupa 57.70)
-  const C_end = (c) => { const u = smooth(sstep(57.9, 58.9, c.t)); return { pos: B3(lerp(0.32, 0.38, u), lerp(0.98, 1.3, u), lerp(1.05, 2.45, u)), look: B3(lerp(0.1, 0.1, u), lerp(0.93, 1.22, u), lerp(-0.25, -0.75, u)), fov: lerp(40, 46, u) }; };
+  const C_end = (c) => { const u = smooth(sstep(58.0, 59.0, c.t)); return { pos: B3(lerp(0.32, 0.38, u), lerp(1.0, 1.15, u), lerp(1.15, 1.75, u)), look: B3(0.1, lerp(1.0, 1.1, u), lerp(-0.25, -0.6, u)), fov: lerp(44, 46, u) }; };
   shots.end = { set: 'lab', dof: 'auto', hand: 0.006, cam: cam(C_end), focus: () => (NOW < 58.3 ? JAR.position : headW(dir)),
     act: (c) => { const t = c.t, LU = c.mark('lupa', 57.7);
       groom(t);
@@ -1424,12 +1433,12 @@ export async function build(ctx) {
       place(JAR, B3(0.08, 0.775, -0.25), 0.3); spiderAt(HERO, t, JAR.localToWorld(V(0, 0.01, 0)), 0.2 + 0.3 * Math.sin(t * 2), { s: 1.4, wave: 0.5 + 0.5 * Math.sin(t * 6), look: [0, 0.5] });
       const L = V().lerpVectors(front(dir, 0.42, 0.3, -0.7), JAR.position.clone().add(V(0.0, 0.32, 0.12)), lk); place(LOUPE, L, dir.root.rotation.y, { rx: -0.35 * lk }); reach(dir, -1, L.clone().add(V(0, -0.12, 0)), {});
       reach(dir, 1, JAR.position.clone().add(V(-0.12, 0.08, 0)), {});
-      if (t > LU && t < LU + 0.5) spr('glow', LOUPE.position, 0.35 * popK(t, LU, 0.1) * (1 - sstep(LU + 0.2, LU + 0.5, t)), { add: true, top: true, col: '#fffbe0' });
+      LB.lens.visible = false;
       labLife(c, t); c.key(dir.head, JAR); },
   };
   // ---- end2 (59.125): the spider olympics on the table: a gloved hand blows the whistle (silbato 59.12); the brown one runs the
   // course: hoops (aro 60.10), the pencil beam, the rubber trampoline (aro 61.0); the others fail
-  const C_end2 = (c) => { const u = sstep(59.12, 61.92, c.t); return { pos: B3(lerp(-0.5, 0.6, u), 1.95, 1.35), look: B3(lerp(-0.45, 0.6, u), 0.78, 0.18), fov: 40 }; };
+  const C_end2 = (c) => { const x = kf(c.t, [[59.12, -0.78], [60.1, -0.36], [60.55, 0.12], [61.0, 0.62], [61.92, 0.85]]); return { pos: B3(x, 1.6, 1.15), look: B3(x, 0.8, lerp(0.18, 0.02, sstep(60.6, 61.1, c.t))), fov: 42 }; };
   const HP = [[59.2, -0.95, 0.12], [59.7, -0.72, 0.18], [60.1, -0.36, 0.08], [60.4, -0.05, 0.28], [60.55, 0.15, 0.35], [60.95, 0.55, 0.35], [61.0, 0.75, 0.05], [61.6, 0.75, 0.05], [61.92, 0.95, 0.3]];
   shots.end2 = { set: 'lab', dof: 'auto', dofScale: 0.3, hand: 0.004, cam: cam(C_end2), focus: () => HERO.position,
     act: (c) => { const t = c.t, SI = c.mark('silbato', 59.12), A1 = c.mark('aro', 60.1), A2 = c.mark('aro', 61.0); LB.lens.visible = false;
@@ -1444,10 +1453,10 @@ export async function build(ctx) {
       spiderAt(CAND[2], t, B3(-0.2, 0.78, -0.15), t * 6, { s: 1.4, walk: 0.5 });
       spiderAt(CAND[3], t, B3(0.15, 0.78, -0.2), -0.4, { s: 1.4, wave: 0.8 + 0.2 * Math.sin(t * 8), look: [0, 1] });
       // the gloved hands: the whistle (and a referee flag)
-      const wh = pulse(t, SI - 0.15, SI + 0.6, 0.12); LB.handR.visible = true; LB.handR.position.set(lerp(0.0, 0.25, u2(t)), 1.05 + 0.05 * wh, 0.75); LB.handR.rotation.set(-0.6, 0.3, 0.2);
+      const wh = pulse(t, SI - 0.15, SI + 0.6, 0.12); LB.handR.visible = true; LB.handR.position.set(-0.42, 0.98 + 0.05 * wh, 0.6); LB.handR.rotation.set(-0.6, 0.3, 0.2);
       LB.whistle.position.copy(LB.handR.position).add(V(0.03, 0.05, 0.06)); const WHW = LB.whistle.position.clone().add(O.lab); LB.whistle.rotation.set(0, 0.4, 0);
       if (t > SI && t < SI + 0.6) for (let i = 0; i < 3; i++) spr('line', WHW.clone().add(V(0.08 + 0.05 * i, 0.04, 0.05)), 0.08, { rot: -0.6 + 0.4 * i, op: 0.8 * (1 - (t - SI) / 0.6), top: true });
-      for (const A of [A1, A2]) if (t > A && t < A + 0.3) spr('boing', HERO.position.clone().add(V(0.1, 0.15, 0.05)), 0.12 * popK(t, A, 0.1), { top: true });
+      for (const A of [A1, A2]) if (t > A && t < A + 0.3) spr('boing', HERO.position.clone().add(A === A2 ? V(-0.02, 0.19, 0.05) : V(0.1, 0.15, 0.05)), 0.12 * popK(t, A, 0.1), { top: true });
       labLife(c, t); c.key(HERO); },
   };
   const u2 = (t) => sstep(59.12, 61.92, t);
@@ -1455,7 +1464,7 @@ export async function build(ctx) {
   const C_end3 = (c) => { const u = smooth(sstep(61.92, 63.6, c.t)); return { pos: B3(0.95, lerp(0.98, 0.92, u), lerp(1.45, 0.98, u)), look: B3(0.95, lerp(0.9, 0.89, u), 0.45), fov: lerp(34, 30, u) }; };
   shots.end3 = { set: 'lab', dof: 'auto', dofScale: 0.3, hand: 0.003, cam: cam(C_end3), focus: () => HERO.position,
     act: (c) => { const t = c.t, TD = c.mark('tada', 63.0);
-      LB.lens.position.set(0.95, 0.9, 1.12); LB.lens.rotation.set(0, 0, 0); LB.lens.children[1].visible = false;
+      LB.lens.position.set(0.95, 0.9, 1.12); LB.lens.visible = false;
       const w = sstep(TD - 0.2, TD + 0.05, t), hopT = pulse(t, TD - 0.3, TD - 0.05, 0.1);
       spiderAt(HERO, t, B3(0.95, 0.855 + 0.03 * hopT, 0.45), 0.0, { s: 1.5, wave: w, wave2: w, look: [0, 0.2], crouch: 0.6 * pulse(t, TD - 0.5, TD - 0.3, 0.1) });
       LB.podium.userData.medals.forEach((m, i) => { m.position.set([-0.09, 0, 0.09][i], [0.05, 0.08, 0.035][i] + 0.03, 0.045); });
@@ -1467,7 +1476,7 @@ export async function build(ctx) {
   // of the frame (salta 64.60) and, cut in motion (64.72), lands on your glued tray, as in the first shot (end 65.05): you freeze,
   // shake the tray, she holds on and waves; you look at us
   const CUT4 = 64.72;
-  const C_end4 = (c) => { if (c.t < CUT4) { const u = sstep(63.79, 64.6, c.t), j = sstep(64.55, CUT4, c.t); return { pos: B3(lerp(-0.12, 0.42, u), 0.98 + 0.1 * j, 1.15), look: B3(lerp(0.12, 0.26, u), 0.85 + 0.25 * j, 0.3), fov: 32 }; }
+  const C_end4 = (c) => { if (c.t < CUT4) { const u = sstep(63.79, 64.6, c.t), j = sstep(64.55, CUT4, c.t); return { pos: B3(lerp(-0.12, 0.34, u), 0.98 + 0.1 * j, 1.15), look: B3(lerp(0.12, 0.2, u), 0.85 + 0.25 * j, 0.3), fov: 33 }; }
     const u = sstep(CUT4, 66.28, c.t); return { pos: S3(lerp(0.45, 0.36, u), lerp(1.02, 1.0, u), lerp(2.75, 2.7, u)), look: S3(lerp(-0.26, -0.32, u), 1.26, 0.75), fov: 54 }; };
   shots.end4 = { set: (c) => (c.t < CUT4 ? 'lab' : 'caf'), dof: 'auto', dofScale: 0.45, hand: 0.004, cam: cam(C_end4, [CUT4]), focus: () => (NOW < CUT4 ? HERO.position : headW(you)),
     act: (c) => { const t = c.t, PN = c.mark('pincel', 63.92), SA = c.mark('salta', 64.6), EN = c.mark('end', 65.05);
@@ -1479,7 +1488,7 @@ export async function build(ctx) {
         const st = (t - PN) * 3.2, ab = HERO.userData.abd.getWorldPosition(V()), tip = ab.clone().add(V(0, 0.05 * Math.cos(st * PI) * 0.9, 0.06));
         const dT = V(-0.35, -0.75, -0.55).normalize(); if (t < 64.52) { LB.brush.visible = true; LB.brush.position.copy(tip.clone().addScaledVector(dT, -0.25)).sub(O.lab); LB.brush.quaternion.setFromUnitVectors(V(0, 1, 0), dT); LB.brush.scale.setScalar(1); }
         else LB.brush.position.y -= 50;
-        LB.handR.visible = true; LB.handR.position.copy(LB.brush.position.clone().addScaledVector(dT, 0.03)); LB.handR.quaternion.setFromUnitVectors(V(0, 0, 1), dT);
+        LB.handR.visible = true; LB.handR.position.copy(LB.brush.position.clone().addScaledVector(dT, -0.08)); LB.handR.scale.setScalar(0.7); LB.handR.quaternion.setFromUnitVectors(V(0, 0, 1), dT);
         LB.handL.visible = true; LB.handL.position.set(-0.05, 0.8, 0.35); LB.handL.rotation.set(0, 0.8, 0);
         if (t > SA && t < SA + 0.3) spr('boing', B3(0.28, 0.95, 0.35), 0.1 * popK(t, SA, 0.1), { top: true });
         labLife(c, t); c.key(HERO); return; }
@@ -1513,8 +1522,8 @@ export async function build(ctx) {
     TRAY.rotation.order = 'YXZ';
     for (const ch of ALL) { ch.root.scale.setScalar(ch.root.userData.s0); ch.root.rotation.order = 'XYZ'; ch.root.rotation.set(0, 0, 0); ch.root.position.set(0, -100, 0); for (const a of ch.arms) { a.finger.visible = false; a.finger.scale.setScalar(1); } ch.head.visible = true; fx(ch, {}); }
     mess(0); SHAD.forEach((m) => (m.visible = false)); ST.floorStains.forEach((m, i) => (m.visible = t > 20.9 && t < 36.4 ? i < 10 : false)); ST.puddle.visible = true;
-    ST.redL.material.opacity = 0.15; ST.redGlow.intensity = 0; slateIn = 0; FT.visible = false; ST.camB.visible = false; ST.flags.forEach((f) => (f.visible = true));
-    for (const f of Object.values(FOOD)) f.scale.setScalar(1);
+    ST.redL.material.opacity = 0.15; ST.redGlow.intensity = 0; slateIn = 0; FT.visible = false; ST.camB.visible = false; ST.vback.visible = false; ST.lights.forEach((L) => (L.s.visible = true)); ST.flags.forEach((f) => (f.visible = true));
+    for (const f of Object.values(FOOD)) { f.scale.setScalar(1); f.traverse((o) => { if (o.isMesh && o.userData.cast0 === undefined) o.userData.cast0 = o.castShadow; if (o.isMesh) o.castShadow = o.userData.cast0; }); } LB.handL.scale.setScalar(1); LB.handR.scale.setScalar(1); PR.posts.forEach((m) => (m.visible = true));
     ST.hmi.forEach((L) => L.lens.material.color.set('#fff6e0')); LF.wl.visible = true; LF.doors.forEach((d, i) => (d.position.x = (i ? 1 : -1) * 0.5)); YOUH.lock.rotation.set(0, 0, 0); YOUH.lock.position.y = 0.33;
     LB.lens.position.set(0.6, 1.3, 0.1); LB.lens.visible = true; LB.lens.children[1].visible = true; LB.brush.visible = false; LB.handL.visible = false; LB.handR.visible = false; HERO.userData.D.draw('plain', stripesDraw(0));
     ST.back.meals.forEach((m) => (m.visible = true)); ST.back.fill.forEach((m, i) => (m.visible = i < 6));
