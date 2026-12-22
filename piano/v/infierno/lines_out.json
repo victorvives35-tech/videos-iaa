@@ -1,0 +1,128 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si te mueres y vas al infierno, coge número.",
+  "t0": 0.05,
+  "t1": 2.365,
+  "w0": 0,
+  "w1": 8
+ },
+ {
+  "i": 1,
+  "v": "roger",
+  "text": "[bored] [monotone] ¿Tiene cita previa?",
+  "t0": 2.645,
+  "t1": 4.046,
+  "w0": 9,
+  "w1": 11
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[outraged] ¡Me acabo de morir!",
+  "t0": 4.246,
+  "t1": 5.701,
+  "w0": 12,
+  "w1": 15
+ },
+ {
+  "i": 3,
+  "v": "roger",
+  "text": "[bored] [monotone] Pues sin cita no le puedo quemar.",
+  "t0": 5.981,
+  "t1": 8.533,
+  "w0": 16,
+  "w1": 22
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[confused] ¿Y dónde la pido?",
+  "t0": 8.753,
+  "t1": 10.243,
+  "w0": 23,
+  "w1": 26
+ },
+ {
+  "i": 5,
+  "v": "roger",
+  "text": "[bored] [monotone] En la web.",
+  "t0": 10.503,
+  "t1": 12.306,
+  "w0": 27,
+  "w1": 29
+ },
+ {
+  "i": 6,
+  "v": "harry",
+  "text": "[hopeful] ¿Y funciona?",
+  "t0": 12.556,
+  "t1": 13.749,
+  "w0": 30,
+  "w1": 31
+ },
+ {
+  "i": 7,
+  "v": "roger",
+  "text": "[deadpan] Esto es el infierno, gilipollas.",
+  "t0": 14.019,
+  "t1": 16.334,
+  "w0": 32,
+  "w1": 36
+ },
+ {
+  "i": 8,
+  "v": "marcos",
+  "text": "Han nacido ciento diecisiete mil millones de personas, y las tienes casi todas delante.",
+  "t0": 16.654,
+  "t1": 21.282,
+  "w0": 37,
+  "w1": 50
+ },
+ {
+  "i": 9,
+  "v": "harry",
+  "text": "[worried] ¿Por qué número van?",
+  "t0": 21.532,
+  "t1": 22.668,
+  "w0": 51,
+  "w1": 54
+ },
+ {
+  "i": 10,
+  "v": "roger",
+  "text": "[bored] [monotone] Por el ocho.",
+  "t0": 22.948,
+  "t1": 24.615,
+  "w0": 55,
+  "w1": 57
+ },
+ {
+  "i": 11,
+  "v": "harry",
+  "text": "[shouting] ¡Quiero la hoja de reclamaciones!",
+  "t0": 24.875,
+  "t1": 26.963,
+  "w0": 58,
+  "w1": 62
+ },
+ {
+  "i": 12,
+  "v": "roger",
+  "text": "[politely] Tome.",
+  "t0": 27.273,
+  "t1": 28.024,
+  "w0": 63,
+  "w1": 63
+ },
+ {
+  "i": 13,
+  "v": "marcos",
+  "text": "Sígueme, que a ti también te toca, y sin cita.",
+  "t0": 28.324,
+  "t1": 30.729,
+  "w0": 64,
+  "w1": 73
+ }
+]
