@@ -59,6 +59,13 @@ también como capítulo de un vídeo largo.
   que enlazan en el corte (`~`, match cut), sin saltos de estilo entre localizaciones.
 - **Personajes vivos**: gestos con anticipación y remate, expresiones y reacciones (sorpresa, risa, enfado),
   interacción con el escenario y entre ellos. Nunca quietos mientras se narra. Si un personaje solo estorba, se quita.
+- **Personajes de película reconocibles al primer vistazo** (petición del usuario, 22/12/2026: «currarse mucho más los
+  personajes»; vale para los vídeos nuevos): se tiene que saber quién es sin leer la etiqueta. Silueta, peinado, paleta,
+  complexión, edad y vestuario del personaje o de la persona, modelados con detalle (pelo esculpido, nariz, orejas, mandíbula,
+  manos, ropa con cuello, costuras y pliegues), nunca una bola con un casquete de pelo. Van en el estilo toon del canal: no
+  se calca el diseño registrado (nada de logotipos, estampados exactos, modelos 3D ni planos de la película) y las personas
+  reales son caricaturas amables. Ficha de personajes (frente, 3/4, perfil, espalda, expresiones) aprobada **antes** de
+  animar: un revisor que no sabe quiénes son tiene que reconocerlos.
 - **Escenarios con profundidad y detalle**, una localización por momento de la historia cuando lo pide,
   fieles a la época y al lugar (vestuario, vehículos, carteles, arquitectura), y **con movimiento en cada plano**
   (gente, luces, humo, ramas, vehículos: `c.sway`, `c.bob`, `c.flicker`…): ningún fondo estático.
