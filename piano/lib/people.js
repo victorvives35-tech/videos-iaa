@@ -62,11 +62,107 @@ function fullColors(name, colors) {
 // ---------- template (once per GLB): split / recolour roles, smooth normals, bind info, sockets ----------
 const loader = new GLTFLoader(), TPL = {};
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-function template(name, smooth) {
-  const key = name + (smooth ? ':s' : ':f');
-  return TPL[key] ??= loader.loadAsync(`/assets/people/${name}.glb`).then(g => buildTemplate(name, g, smooth));
+function template(name, smooth, soft = true) {
+  const key = name + (smooth ? ':s' : ':f') + (soft ? '' : ':orig');
+  return TPL[key] ??= loader.loadAsync(`/assets/people/${name}.glb`).then(g => buildTemplate(name, g, smooth, soft));
 }
-function buildTemplate(name, gltf, smooth) {
+// ---------- soft cartoon lower face. The Quaternius heads end in a long, faceted V jaw with sculpted lips just above where the face.js mouth goes
+// (with the bigger head it read as a deformed chin). At load, the lower face (by height, depth and Head weight, with smooth falloffs: no seam at the
+// nose, ears or neck) is pulled onto a rounded shape: horizontal slices are superellipses whose width / depth shrink towards a short round chin.
+// Bind space (model units, ~4.8 tall, +z = forward). JAW: half-width (ax) / half-depth (az) at the cheeks, height below the cheeks (ay), chin point
+// depth (zch), exponents of the front outline (fx), of the profile (fz) and of the jaw line underneath (fb).
+const MOUTH = 0.205; // face.js mouth: this far below the eye line on the soft face
+const JAW = {male: {ax: 0.235, az: 0.275, ay: 0.21, zch: 0.11, fx: 2.2, fz: 3, fb: 1.25}, female: {ax: 0.212, az: 0.275, ay: 0.205, zch: 0.11, fx: 2.2, fz: 3, fb: 1.25}}, SUBDIV = 2;
+function chinShape(female, eyeY) {
+  const S = JAW[female ? 'female' : 'male'], c = V(0, eyeY - 0.1, -0.03), ay = S.ay, e = 2.4, zf = c.z + S.az, zb = c.z - S.az;
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const sl = (t, f) => Math.pow(Math.max(1 - Math.pow(Math.min(t, 1), f), 0), 1 / f);
+  // slice at height y: half-width a, centre zc and half-depth b; front and back both close in on the chin point (zch) at the bottom: the back rises
+  // faster (fb < fz), so the underside slopes up from the chin to below the ears like a jaw line (no jowls)
+  const slab = y => { const t = Math.max((c.y - y) / ay, 0); if (t >= 1) return null; const F = S.zch + (zf - S.zch) * sl(t, S.fz), B = S.zch + (zb - S.zch) * sl(t, S.fb);
+    return [S.ax * sl(t, S.fx), (F + B) / 2, (F - B) / 2]; };
+  const phi = (x, y, z) => { const s = slab(y); if (!s || s[0] < 1e-6 || s[2] < 1e-6) return 1e9;
+    return Math.pow(Math.abs(x / s[0]), e) + Math.pow(Math.abs((z - s[1]) / s[2]), e) - 1; };
+  const front = y => { const s = slab(y); return s ? s[1] + s[2] : S.zch; };
+  const sh = {c,
+    // 0..1: how much a vertex follows the new shape (below the nose, in front of the ears, mostly on the Head bone: the neck stays)
+    weight: (p, hw) => ss(eyeY - 0.115, eyeY - 0.17, p.y) * ss(c.z - 0.16, c.z - 0.02, p.z) * ss(0.4, 0.75, hw),
+    // 0..1: where the seam between the new shape and the untouched head may be relaxed (lower face, jaw angle, under the jaw; not the ears or the neck)
+    relax: (p, hw) => ss(eyeY - 0.06, eyeY - 0.13, p.y) * ss(c.z - 0.3, c.z - 0.16, p.z) * ss(0.3, 0.55, hw) * (1 - ss(0.2, 0.24, p.z) * ss(0.09, 0.05, Math.abs(p.x))), // (not the nose)
+    // 0..1: how much a vertex becomes rigid on the Head bone (the face front; the face.js mouth is rigid there too)
+    rigid: (p, hw) => ss(0.5, 0.78, hw) * ss(c.z - 0.2, c.z - 0.05, p.z),
+    // point on the surface along the ray from the centre through p
+    project(p, out = V()) { const d = V().subVectors(p, c), L = d.length(); if (L < 1e-6) return out.copy(p); d.divideScalar(L);
+      let lo = 0, hi = d.y < -1e-6 ? Math.min(ay / -d.y, 2) : 2; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (phi(d.x * m, c.y + d.y * m, c.z + d.z * m) < 0) lo = m; else hi = m; }
+      return out.copy(c).addScaledVector(d, lo); },
+    normal(p, out = V()) { const h = 1e-4, f0 = phi(p.x, p.y, p.z); out.set(phi(p.x + h, p.y, p.z) - f0, phi(p.x, p.y + h, p.z) - f0, phi(p.x, p.y, p.z + h) - f0);
+      return out.lengthSq() > 0 && out.length() < 1e6 ? out.normalize() : out.set(0, -1, 0); },
+    // front of the face (x = 0) at height y, and how much it recedes per unit down there (dz / -dy)
+    zAt: front, slope: y => (front(y + 0.005) - front(y - 0.005)) / 0.01};
+  return sh;
+}
+// split the skin triangles of the reshaped region (1 -> 4, neighbours 1 -> 2 / 3: no cracks), so the new round outline has enough vertices
+function subdivide(geo, red) {
+  const A = geo.attributes, P = A.position.array, N = A.normal.array, SI = A.skinIndex.array, SWt = A.skinWeight.array, n = P.length / 3;
+  const vtx = k => ({p: [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]], n: [N[k * 3], N[k * 3 + 1], N[k * 3 + 2]], si: [...SI.slice(k * 4, k * 4 + 4)], sw: [...SWt.slice(k * 4, k * 4 + 4)]});
+  const key = v => v.p.map(x => Math.round(x * 1e5)).join(',');
+  const tris = []; for (let k = 0; k < n; k += 3) tris.push([vtx(k), vtx(k + 1), vtx(k + 2)]);
+  const split = new Set(), ek = (a, b) => { const x = key(a), y = key(b); return x < y ? x + '|' + y : y + '|' + x; };
+  tris.forEach(t => { if (t.some(red)) for (let i = 0; i < 3; i++) split.add(ek(t[i], t[(i + 1) % 3])); });
+  const mids = {};
+  const mid = (a, b) => { const k = ek(a, b); if (mids[k]) return mids[k]; const [u, v] = key(a) < key(b) ? [a, b] : [b, a], w = {};
+    [u, v].forEach(x => x.si.forEach((j, c) => { if (x.sw[c] > 0) w[j] = (w[j] ?? 0) + x.sw[c] / 2; }));
+    const top = Object.entries(w).sort((x, y) => y[1] - x[1]).slice(0, 4), s = top.reduce((x, y) => x + y[1], 0), nn = u.n.map((x, i) => x + v.n[i]), nl = Math.hypot(...nn) || 1;
+    return mids[k] = {p: u.p.map((x, i) => (x + v.p[i]) / 2), n: nn.map(x => x / nl), si: [0, 1, 2, 3].map(c => top[c] ? +top[c][0] : 0), sw: [0, 1, 2, 3].map(c => top[c] ? top[c][1] / s : 0)}; };
+  const out = [];
+  tris.forEach(t => { const f = [0, 1, 2].map(i => split.has(ek(t[i], t[(i + 1) % 3]))), cnt = f.filter(Boolean).length;
+    if (!cnt) { out.push(t); return; }
+    let r = 0; if (cnt === 1) r = f.indexOf(true); else if (cnt === 2) r = (f.indexOf(false) + 1) % 3; // rotate: cnt 1 -> edge 0 split; cnt 2 -> edge 2 whole
+    const [a, b, c] = [t[r], t[(r + 1) % 3], t[(r + 2) % 3]], m0 = mid(a, b);
+    if (cnt === 1) out.push([a, m0, c], [m0, b, c]);
+    else { const m1 = mid(b, c); if (cnt === 2) out.push([m0, b, m1], [a, m0, m1], [a, m1, c]); else { const m2 = mid(c, a); out.push([a, m0, m2], [m0, b, m1], [m2, m1, c], [m0, m1, m2]); } } });
+  const g = new THREE.BufferGeometry(), m = out.length * 3, pa = new Float32Array(m * 3), na = new Float32Array(m * 3), ia = new Uint16Array(m * 4), wa = new Float32Array(m * 4);
+  out.forEach((t, i) => t.forEach((v, j) => { const k = i * 3 + j; pa.set(v.p, k * 3); na.set(v.n, k * 3); ia.set(v.si, k * 4); wa.set(v.sw, k * 4); }));
+  g.setAttribute('position', new THREE.BufferAttribute(pa, 3)); g.setAttribute('normal', new THREE.BufferAttribute(na, 3));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(ia, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(wa, 4)); return g;
+}
+// reshape the role soups (non-indexed, bind space = mesh space): skin onto the shape; hair / beard / eyes near the skin ride along (nearest-skin
+// displacement); the face front gets rigid on the Head bone. Returns the per-vertex shape weight of the skin soup (for the normals).
+function softenFace(soups, sh, head) {
+  const hwOf = (g, k) => { const si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array; let w = 0; for (let c = 0; c < 4; c++) if (si[k * 4 + c] === head) w += sw[k * 4 + c]; return w; };
+  const p = V(), q = V(), W = {}, samples = [], seen = new Set();
+  if (!soups.skin) return W;
+  const red = v => { const hw = v.si.reduce((s, j, c) => s + (j === head ? v.sw[c] : 0), 0); return hw > 0 && sh.weight(p.fromArray(v.p), hw) > 0.02; };
+  for (let i = 0; i < SUBDIV; i++) soups.skin = subdivide(soups.skin, red);
+  const skin = soups.skin;
+  { const pos = skin.attributes.position.array, n = pos.length / 3, w = W.skin = new Float32Array(n), orig = pos.slice(), relax = new Float32Array(n);
+    for (let k = 0; k < n; k++) { const hw = hwOf(skin, k); if (hw <= 0) continue; p.fromArray(pos, k * 3); w[k] = sh.weight(p, hw); relax[k] = sh.relax(p, hw) * (1 - w[k] * w[k]);
+      if (w[k] > 0) { sh.project(p, q); q.lerp(p, 1 - w[k]); pos[k * 3] = q.x; pos[k * 3 + 1] = q.y; pos[k * 3 + 2] = q.z; } }
+    // relax the band between the new shape and the untouched head (Laplacian, a few passes): no crease along the old jaw line
+    const id = new Int32Array(n), ids = new Map(), keyOf = k => `${Math.round(orig[k * 3] * 1e5)},${Math.round(orig[k * 3 + 1] * 1e5)},${Math.round(orig[k * 3 + 2] * 1e5)}`;
+    for (let k = 0; k < n; k++) { const kk = keyOf(k); if (!ids.has(kk)) ids.set(kk, ids.size); id[k] = ids.get(kk); }
+    const m = ids.size, nb = Array.from({length: m}, () => new Set()), P0 = new Float32Array(m * 3), R = new Float32Array(m);
+    for (let k = 0; k < n; k++) { const i = id[k]; P0.set(pos.subarray(k * 3, k * 3 + 3), i * 3); R[i] = relax[k]; }
+    for (let k = 0; k < n; k += 3) for (let a = 0; a < 3; a++) { const i = id[k + a], j = id[k + (a + 1) % 3]; if (i !== j) { nb[i].add(j); nb[j].add(i); } }
+    for (let it = 0; it < 8; it++) { const P1 = P0.slice();
+      for (let i = 0; i < m; i++) { if (R[i] <= 0 || !nb[i].size) continue; let x = 0, y = 0, z = 0; nb[i].forEach(j => { x += P1[j * 3]; y += P1[j * 3 + 1]; z += P1[j * 3 + 2]; }); const s = nb[i].size, l = 0.5 * R[i];
+        P0[i * 3] += (x / s - P1[i * 3]) * l; P0[i * 3 + 1] += (y / s - P1[i * 3 + 1]) * l; P0[i * 3 + 2] += (z / s - P1[i * 3 + 2]) * l; } }
+    for (let k = 0; k < n; k++) { const i = id[k]; pos.set(P0.subarray(i * 3, i * 3 + 3), k * 3);
+      if (hwOf(skin, k) > 0) { const kk = keyOf(k); if (!seen.has(kk)) { seen.add(kk); samples.push([orig[k * 3], orig[k * 3 + 1], orig[k * 3 + 2], pos[k * 3] - orig[k * 3], pos[k * 3 + 1] - orig[k * 3 + 1], pos[k * 3 + 2] - orig[k * 3 + 2]]); } } } }
+  for (const role in soups) { if (role === 'skin') continue; const g = soups[role], pos = g.attributes.position.array, n = pos.length / 3;
+    for (let k = 0; k < n; k++) { if (hwOf(g, k) <= 0) continue; p.fromArray(pos, k * 3);
+      const best = [[1e9, -1], [1e9, -1], [1e9, -1], [1e9, -1]];
+      samples.forEach((s, i) => { const d = (s[0] - p.x) ** 2 + (s[1] - p.y) ** 2 + (s[2] - p.z) ** 2; if (d < best[3][0]) { best[3] = [d, i]; best.sort((a, b) => a[0] - b[0]); } });
+      if (best[0][1] < 0) continue; const dmin = Math.sqrt(best[0][0]), near = clamp((0.11 - dmin) / 0.07); if (near <= 0) continue;
+      let sx = 0, sy = 0, sz = 0, sw = 0; best.forEach(([d, i]) => { if (i < 0) return; const s = samples[i], ww = 1 / (d + 1e-6); sx += s[3] * ww; sy += s[4] * ww; sz += s[5] * ww; sw += ww; });
+      const k2 = near * near * (3 - 2 * near) / sw; pos[k * 3] += sx * k2; pos[k * 3 + 1] += sy * k2; pos[k * 3 + 2] += sz * k2; } }
+  // rigid face front on the Head bone (judged on the reshaped position: the shift is small)
+  for (const role in soups) { const g = soups[role], pos = g.attributes.position.array, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array, n = pos.length / 3;
+    for (let k = 0; k < n; k++) { const hw = hwOf(g, k); if (hw <= 0) continue; const r = sh.rigid(p.fromArray(pos, k * 3), hw); if (r <= 0) continue;
+      for (let c = 0; c < 4; c++) { const j = k * 4 + c; sw[j] = si[j] === head ? sw[j] * (1 - r) + r * (sw[j] / hw) : sw[j] * (1 - r); } } }
+  return W;
+}
+function buildTemplate(name, gltf, smooth, soft = true) {
   const scene = gltf.scene; scene.updateMatrixWorld(true);
   const skinned = []; scene.traverse(o => { if (o.isSkinnedMesh) skinned.push(o); });
   const skel = skinned[0].skeleton, bones = skel.bones, bindMatrix = skinned[0].bindMatrix.clone(), bi = {};
@@ -106,15 +202,28 @@ function buildTemplate(name, gltf, smooth) {
     if (brows.length) { parts.brows = brows; parts.hair = hair; }
   }
   // build one geometry with a group per role (optionally smooth-shaded with creased normals: soft bodies, crisp cloth edges)
-  const roles = Object.keys(parts), geos = [], vRanges = {}; let vOff = 0;
+  const roles = Object.keys(parts), geos = [], vRanges = {}, soups = {}; let vOff = 0;
   roles.forEach(role => {
-    const tris = parts[role], g0 = tris[0].g, n = tris.length * 3, geo = new THREE.BufferGeometry();
+    const tris = parts[role], g0 = tris[0].g, n = tris.length * 3, geo = soups[role] = new THREE.BufferGeometry();
     ['position', 'normal', 'skinIndex', 'skinWeight'].forEach(an => { const sz = g0.attributes[an].itemSize, arr = an === 'skinIndex' ? new Uint16Array(n * sz) : new Float32Array(n * sz);
       const get = ['getX', 'getY', 'getZ', 'getW']; // works for interleaved / normalised GLB attributes
       tris.forEach((t, i) => [t.a, t.b, t.c].forEach((v, j) => { const s = t.g.attributes[an]; for (let c = 0; c < sz; c++) arr[(i * 3 + j) * sz + c] = s[get[c]](v); }));
       geo.setAttribute(an, new THREE.BufferAttribute(arr, sz)); });
+  });
+  // soft round lower face (see chinShape); the original head with loadPerson(name, {softFace: false})
+  const sh = soft ? chinShape(name.startsWith('Female'), eyeY) : null, SW = sh ? softenFace(soups, sh, bi.Head) : {};
+  roles.forEach(role => {
+    const geo = soups[role];
+    if (sh && !smooth) geo.computeVertexNormals(); // faceted: flat normals of the reshaped triangles
+    if (SW[role]) geo.setAttribute('shapeW', new THREE.BufferAttribute(SW[role], 1));
     let g = smooth ? toCreasedNormals(geo, Math.PI * (role === 'hair' || role === 'hair2' ? 0.3 : 0.36)) : geo;
-    g = mergeVertices(g, 1e-5); geos.push(g); vRanges[role] = [vOff, g.attributes.position.count]; vOff += g.attributes.position.count;
+    g = mergeVertices(g, 1e-5);
+    if (g.attributes.shapeW) { // analytic normals on the reshaped skin (round shading even on few polygons)
+      const sw = g.attributes.shapeW.array, pos = g.attributes.position, nor = g.attributes.normal, p = V(), nn = V(), n0 = V();
+      if (smooth) for (let k = 0; k < sw.length; k++) if (sw[k] > 0) { sh.normal(p.fromBufferAttribute(pos, k), nn); n0.fromBufferAttribute(nor, k).lerp(nn, sw[k]).normalize(); nor.setXYZ(k, n0.x, n0.y, n0.z); }
+      g.deleteAttribute('shapeW');
+    }
+    geos.push(g); vRanges[role] = [vOff, g.attributes.position.count]; vOff += g.attributes.position.count;
   });
   const merged = mergeGeometries(geos, true);
   const sm0 = skinned[0], parent = sm0.parent;
@@ -136,7 +245,7 @@ function buildTemplate(name, gltf, smooth) {
     const yMin = Math.min(...ys); let d = 0, dt = 0; for (let i = 0; i + 1 < T.length; i++) if (ys[i] < yMin + 0.06 && ys[i + 1] < yMin + 0.06) { d += Vv[i * 3 + 2] - Vv[(i + 1) * 3 + 2]; dt += T[i + 1] - T[i]; }
     gait[c] = dt > 0 ? d / dt : 0; });
   return {name, female: name.startsWith('Female'), root: scene, roles, vRanges, clips, bound: {}, bi, bindP, bindQ, bindM, bindMatrix, rest, gait,
-    dims: {top, bottom: box.min.y, head: head.clone(), eyeY, eyeZ, eyeGap: Math.max(eyeGap, 0.09), faceZ, headBox: hb, headR: (hb.max.x - hb.min.x) / 2}};
+    dims: {top, bottom: box.min.y, head: head.clone(), eyeY, eyeZ, eyeGap: Math.max(eyeGap, 0.09), faceZ, headBox: hb, headR: (hb.max.x - hb.min.x) / 2, shape: sh}};
 }
 
 // ---------- small math helpers ----------
@@ -154,11 +263,12 @@ function wOf(e, t) { const t0 = e.t0 ?? -Infinity, t1 = e.t1 ?? Infinity, fi = e
 // ---------- a person ----------
 // opts: height (m, default 1.8 men / 1.7 women), headScale (1 = realistic proportions; default 1.35, 1.5 = more cartoon), handScale (default 1.15), width (default 1.05; 1.2 = stockier),
 //       colors {skin, hair, shirt, shirt2, pants, shoes, socks, jacket, sleeves, dress, tie, details, brows, scalp}, seed (random outfit for the roles not in colors; also blink phase / iris),
-//       face (true / false / makeFace options: {iris, lashes, brow, s, gap, mouthY, ...}), smooth (soft normals, default true), merge (one draw call with
+//       face (true / false / makeFace options: {iris, lashes, brow, s, gap, mouthY, ...}), smooth (soft normals, default true), softFace (round cartoon lower face,
+//       default true; false = the GLB's original wedge jaw and lips), merge (one draw call with
 //       vertex colours, for crowds), shadow (default true), offset (s, time shift of looping clips: crowds don't move in sync).
 export async function loadPerson(name = 'Male_Casual', o = {}) {
   if (!DEF[name]) throw new Error(`loadPerson: unknown model ${name} (${PEOPLE.join(', ')})`);
-  const smooth = o.smooth ?? true, T = await template(name, smooth), bi = T.bi;
+  const smooth = o.smooth ?? true, T = await template(name, smooth, o.softFace ?? true), bi = T.bi;
   const model = SkeletonUtils.clone(T.root), mesh = model.getObjectByName('Person');
   const bones = mesh.skeleton.bones, B = Object.fromEntries(bones.map(b => [b.name, b]));
   const colors = fullColors(name, {...(o.seed !== undefined ? randomColors(name, o.seed) : {}), ...o.colors}); // seed: random outfit for the roles not given in colors
@@ -202,17 +312,19 @@ export async function loadPerson(name = 'Male_Casual', o = {}) {
     handInfo[sd] = {fd, pn, td, center: c, q, s}; });
   const hd = D.head, faceP = V(0, D.eyeY, D.faceZ);
   const SOCKETS = {head: ['Head', V(0, D.top - 0.02, (D.headBox.min.z + D.headBox.max.z) / 2)], face: ['Head', faceP], eyes: ['Head', V(0, D.eyeY, D.eyeZ)],
-    mouth: ['Head', V(0, D.eyeY - 0.25, D.faceZ)], neck: ['Neck', T.bindP[bi.Neck].clone()], chest: ['Torso', V(0, T.bindP[bi.Neck].y - 0.35, 0.33)],
+    mouth: ['Head', D.shape ? V(0, D.eyeY - MOUTH, D.shape.zAt(D.eyeY - MOUTH)) : V(0, D.eyeY - 0.25, D.faceZ)], neck: ['Neck', T.bindP[bi.Neck].clone()], chest: ['Torso', V(0, T.bindP[bi.Neck].y - 0.35, 0.33)],
     back: ['Torso', V(0, T.bindP[bi.Neck].y - 0.35, -0.38)], hips: ['Hips', V(0, T.bindP[bi.Abdomen].y - 0.05, 0)],
     handL: ['PalmL', handInfo.L.center, handInfo.L.q], handR: ['PalmR', handInfo.R.center, handInfo.R.q],
     footL: ['FootL', T.bindP[bi.FootL].clone()], footR: ['FootR', T.bindP[bi.FootR].clone()]};
   // ---------- face (lib/face.js) on the head bone
   let face = null;
   if (faceOn) {
-    const fo = typeof o.face === 'object' ? o.face : {}, s = fo.s ?? 0.62;
-    const fa = anchor('Head', V(0, D.eyeY, D.eyeZ - 0.004));
+    const fo = typeof o.face === 'object' ? o.face : {}, s = fo.s ?? 0.62, az = D.eyeZ - 0.004;
+    const fa = anchor('Head', V(0, D.eyeY, az));
+    // soft face: the mouth sits ON the rounded surface (height MOUTH below the eyes, leaning like the surface there); original head: old placement
+    const mo = D.shape ? {mouthY: -MOUTH / s, lift: (D.shape.zAt(D.eyeY - MOUTH) - az) / s + 0.008, mouthTilt: Math.atan(D.shape.slope(D.eyeY - MOUTH))} : {mouthY: -0.245 / s, lift: 0.045};
     face = makeFace(fa, {R: [0.34, 0], s, lid: colors.skin, brow: colors.brows, iris: pick(IRIS, (o.seed ?? name.length) * 4.3), gap: D.eyeGap / s,
-      mouthY: -0.245 / s, mouthW: 0.12, lift: 0.045, lashes: T.female, seed: o.seed ?? 0, ...fo});
+      mouthW: 0.12, lashes: T.female, seed: o.seed ?? 0, ...mo, ...fo});
     face.anchor = fa;
   }
   // ---------- state shared by the per-frame calls

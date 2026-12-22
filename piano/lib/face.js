@@ -78,7 +78,7 @@ export function makeFace(parent, o = {}) {
   const cheekM = M(o.cheek ?? 0xff7f8f);
   const cheeks = [-1, 1].map(sd => { const cg = place(new THREE.Group(), sd * (gap + e * 0.95), -e * 1.25, 0.002); g.add(cg); const c = add(new THREE.SphereGeometry(e * 0.6, 14, 10), cheekM, cg); return {c}; });
   // ---------- mouth (strips rewritten every frame)
-  const N = 22, mg = place(new THREE.Group(), 0, mouthY, o.lift ?? 0.014); g.add(mg); const mIn = new THREE.Group(); mg.add(mIn);
+  const N = 22, mg = place(new THREE.Group(), 0, mouthY, o.lift ?? 0.014); g.add(mg); if (o.mouthTilt) mg.rotateX(o.mouthTilt); const mIn = new THREE.Group(); mg.add(mIn); // mouthTilt (rad): lean the mouth to a surface that faces down
   const cav = strip(N, basic(o.mouth ?? 0x3a0d16), 0, mIn), tng = strip(N, basic(0xf06a80), 0.0025, mIn), toothM = () => { const m = M(0xffffff, {e: 0xffffff, ei: .6}); m.side = THREE.DoubleSide; return m; }, tU = strip(N, toothM(), 0.005, mIn), tL = strip(N, toothM(), 0.005, mIn);
   // ---------- extras
   const tearM = M(0x58c7ff, {e: 0x2aa0ff, ei: .35}), dropG = new THREE.SphereGeometry(e * 0.3, 10, 8);

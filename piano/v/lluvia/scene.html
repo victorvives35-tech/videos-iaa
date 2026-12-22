@@ -1,0 +1,525 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// #152 LLUVIA — «¿Sabías que cuando llueve... te mojas más que cuando no llueve? Está científicamente comprobado.» (format I, obviedad, documentary-serious).
+// HOOK: an office worker (mustard jacket, shirt and tie, briefcase) stands at the kerb in a cartoon downpour, soaked to the bone, deadpan: drips off his chin, sleeves and briefcase,
+// the downpipe gushes, the awning drips, rings on the puddles. Lightning in the «...» pause. S2: heroic low angle (dark sky + rain at the lens), the
+// MOJADO-ÓMETRO fills to 100 %... on «NO llueve» the clouds part in the same shot: sun, warm light, POOF he is dry and smiling (2 %). S3: wide along the
+// sunny street, he whistles; «✓ COMPROBADO»... and a car hits the puddle: a wave drenches him (¡SPLASH!, gauge back to 100 %). S4: CU, soaked, discovery
+// rays + CTA; last second: a tiny rain cloud parks over his head (loops to the hook).
+// World: 1 unit = 1 m. Shop fronts on z = -2.6 (facing +z), sidewalk (y = 0.15) z -2.6..0.95, kerb, road z 0.95..9.8 (cars go +x), far sidewalk + houses at z = 12.
+import {THREE, setup, skyTexture, makeMesh, M, RB, wordTimes, makeCaptions, makeLabeler, setCam, driver, clamp, lerp, smooth, easeOutBack, W, H, VO} from '/lib/lib.js';
+import {darkStamp} from '/lib/card.js';
+import {ctaBanner} from '/lib/promo.js';
+import {pat} from '/lib/pat.js';
+import {ease, prog, spring, wob, cuts} from '/lib/flow.js';
+import {loadPerson} from '/lib/people.js';
+import {streetLamp, bench, tree, cloud, building as kBuilding, plant, table, chair, mug} from '/lib/kit.js';
+const ctx = await setup({look: 'clean', grade: 'deep'}); const {scene, camera, fx, sun, hemi} = ctx;
+camera.far = 700; camera.near = 0.05; camera.updateProjectionMatrix();
+const mesh = makeMesh(scene);
+const {ws, we} = wordTimes(WORDS);
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+function sunAt(p, r = 9, dir = [6, 16, 9]) { sun.target.position.copy(p); sun.position.set(p.x + dir[0], p.y + dir[1], p.z + dir[2]); Object.assign(sun.shadow.camera, {left: -r, right: r, top: r, bottom: -r, near: 1, far: 120}); sun.shadow.camera.updateProjectionMatrix(); }
+function fov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
+function canvasTex(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const grp = (parent = scene) => { const g = new THREE.Group(); parent.add(g); return g; };
+const box = (w, h, d, mat, x, y, z, parent = scene, sh = true) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent, sh);
+const sph = (r, mat, x, y, z, parent = scene, sh = true, n = 18) => mesh(new THREE.SphereGeometry(r, n, Math.round(n * 0.7)), mat, x, y, z, parent, sh);
+const cyl = (r1, r2, h, mat, x, y, z, parent = scene, sh = true, n = 16) => mesh(new THREE.CylinderGeometry(r1, r2, h, n), mat, x, y, z, parent, sh);
+const crr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+function flat(w, d, mat, x, y, z, parent = scene) { const m = mesh(new THREE.PlaneGeometry(w, d), mat, x, y, z, parent, false); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m; }
+const pulse = (q, up = 0.08, k = 6.5) => q < 0 ? 0 : q < up ? Math.sin(q / up * Math.PI / 2) : Math.exp(-(q - up) * k);
+const eio = k => smooth(0, 1, k);
+const mix = (a, b, k) => a.map((x, i) => lerp(x, b[i], k));
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _S = new THREE.Vector3(), _P = new THREE.Vector3(), _E = new THREE.Euler(), _C1 = new THREE.Color(), _C2 = new THREE.Color();
+const lerpHex = (a, b, k) => '#' + _C1.set(a).lerp(_C2.set(b), clamp(k)).getHexString();
+
+// ============================================================ TIMING (every beat from the words) ============================================================
+// 0 ¿Sabías 1 que 2 cuando 3 llueve... 4 te 5 mojas 6 más 7 que 8 cuando 9 no 10 llueve? | 11 Está 12 científicamente 13 comprobado. | 14 Sígueme 15 para 16 más 17 datos 18 raros.
+const FLASH = we(3) + 0.01;        // lightning in the «...» pause (thunder crack in the gap)
+const S2 = ws(4);                  // "te mojas más": heroic low angle, dark sky, rain at the lens; gauge fills to 100 %
+const G0 = ws(5) - 0.04;           // gauge in on «mojas», needle climbs to 100 % by «más»
+const FLIP = ws(9);                // «NO llueve»: clouds part, sun, POOF he's dry and smiling, gauge drops to 2 %
+const S3 = ws(11);                 // "Está científicamente comprobado.": wide along the sunny street, whistling
+const STAMP = ws(13);              // ✓ COMPROBADO
+const SPLASH = we(13) + 0.04;      // the car's wheel hits the puddle (in the gap before the CTA)
+const HITM = SPLASH + 0.16;        // the wave lands on him
+const S4 = ws(14);                 // CU: soaked again, discovery rays, gauge back at 100 %, CTA
+const CTA0 = S4 - 0.02;
+const END = we(18) + 0.8;
+const CLOUD_T = we(18) + 0.12;
+const SHAKE0 = ws(2) - 0.12;         // S1: he shakes the water off like a dog... still soaked     // last surprise: a tiny rain cloud parks over his head and rains on him (loops to the hook)
+const wetK = t => t < FLIP ? 1 : t < SPLASH ? 1 - prog(t, FLIP + 0.04, FLIP + 0.3) : prog(t, HITM - 0.04, HITM + 0.08);
+const sunK = t => t < FLIP ? 0 : prog(t, FLIP, FLIP + 0.45, ease.inOutSine);
+const rainOn = ts => ts < FLIP + 0.04 || ts > CLOUD_T + 0.08;   // is a drop that spawned at ts part of a shower?
+const shotOf = t => t < S2 ? 1 : t < S3 ? 2 : t < S4 ? 3 : 4;
+
+// ============================================================ SKY: rain dome + sunny dome crossfading, clouds, sun ============================================================
+const SKY_R = skyTexture([[0, '#141838'], [0.45, '#262b5c'], [0.8, '#3d4277'], [1, '#585c8e']]);
+const SKY_S = skyTexture([[0, '#2a6fd6'], [0.45, '#4f9ae6'], [0.78, '#9fd2f2'], [1, '#e6f4ff']]);
+const domeR = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.MeshBasicMaterial({map: SKY_R, side: THREE.BackSide, fog: false, depthWrite: false}));
+const domeS = new THREE.Mesh(new THREE.SphereGeometry(390, 32, 16), new THREE.MeshBasicMaterial({map: SKY_S, side: THREE.BackSide, fog: false, depthWrite: false, transparent: true, opacity: 0}));
+domeR.renderOrder = -2; domeS.renderOrder = -1; scene.add(domeR, domeS); scene.background = new THREE.Color('#141838');
+const FOG_R = new THREE.Color('#2c3062'), FOG_S = new THREE.Color('#cfe6f6');
+scene.fog = new THREE.Fog(FOG_R.clone(), 14, 70);
+// storm clouds (dark, low) that slide away on the flip; a few white ones stay
+const CLOUDS = [];
+for (let i = 0; i < 22; i++) { const s = 2.6 + rnd(i * 3) * 3.2, c = cloud({s, color: '#4b4e80'}); c.position.set(-34 + (i % 11) * 6.4 + rnd(i) * 3, 13 + rnd(i * 7) * 7 + (i > 10 ? 4 : 0), -10 - rnd(i * 5) * 34 - (i > 10 ? 14 : 0));
+  c.rotation.y = (rnd(i + 2) - 0.5) * 0.4; scene.add(c); CLOUDS.push({g: c, p0: c.position.clone(), mats: [...new Set(c.children.map(o => o.material))], stay: i % 5 === 2}); }
+const SUN_DIR = v3(0.42, 0.62, -0.66).normalize();
+const SUNG = grp(); SUNG.position.copy(SUN_DIR).multiplyScalar(150);
+const sunDisc = sph(9, new THREE.MeshBasicMaterial({color: '#fff3b0', fog: false, transparent: true}), 0, 0, 0, SUNG, false, 28);
+const rayT = canvasTex(512, 512, (g, w) => { g.translate(w / 2, w / 2); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); const gr = g.createLinearGradient(0, 0, w / 2, 0); gr.addColorStop(0, 'rgba(255,240,170,.85)'); gr.addColorStop(1, 'rgba(255,240,170,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(w / 2, -w * 0.05); g.lineTo(w / 2, w * 0.05); g.closePath(); g.fill(); }
+  const rg = g.createRadialGradient(0, 0, 0, 0, 0, w / 2); rg.addColorStop(0, 'rgba(255,250,210,.9)'); rg.addColorStop(0.3, 'rgba(255,236,160,.35)'); rg.addColorStop(1, 'rgba(255,236,160,0)'); g.fillStyle = rg; g.fillRect(-w / 2, -w / 2, w, w); });
+const sunRays = mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshBasicMaterial({map: rayT, transparent: true, depthWrite: false, fog: false}), 0, 0, -2, SUNG, false);
+SUNG.lookAt(0, 0, 0);
+// a rainbow over the far end of the street (sunny shots)
+const RAINBOW = grp(); { const cols = ['#ff5d6c', '#ff9a3d', '#ffd93a', '#6fdc6a', '#4fb0ff', '#8e6bff'];
+  cols.forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(60 - i * 2.2, 1.12, 8, 80, Math.PI), new THREE.MeshBasicMaterial({color: c, fog: false, transparent: true, opacity: 0.0, depthWrite: false})); RAINBOW.add(m); }); }
+RAINBOW.position.set(-150, -12, 40); RAINBOW.rotation.y = Math.PI / 2 + 0.25; scene.add(RAINBOW);
+
+// ============================================================ STREET ============================================================
+const ZW = -2.6, ZK = 0.95, SW = 0.15;     // wall line, kerb line, sidewalk top
+const swTex = pat.tiles('#9a93b4', '#6f6890', {n: 2, line: 0.035}); swTex.repeat.set(80 / 1.2, 3.55 / 1.2);
+const swMat = new THREE.MeshStandardMaterial({map: swTex, roughness: 1});
+flat(80, ZK - ZW, swMat, 0, SW + 0.001, (ZW + ZK) / 2);
+box(80, SW, ZK - ZW, M('#6f6890'), 0, SW / 2, (ZW + ZK) / 2, scene, false);
+const kerbM = M('#d8d2e8'); box(80, SW + 0.03, 0.24, kerbM, 0, (SW + 0.03) / 2, ZK - 0.08, scene, true);
+const asphT = pat.custom(256, 256, (g, w) => { g.fillStyle = '#3c3858'; g.fillRect(0, 0, w, w); for (let i = 0; i < 260; i++) { g.fillStyle = rnd(i) < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; g.fillRect(rnd(i * 3) * w, rnd(i * 7) * w, 3 + rnd(i) * 4, 3 + rnd(i * 5) * 4); } });
+asphT.repeat.set(80 / 2.5, 12 / 2.5); const roadMat = new THREE.MeshStandardMaterial({map: asphT, roughness: 1});
+flat(80, 12, roadMat, 0, 0, ZK + 6);
+const lineM = M('#f4efe2'); for (let x = -40; x < 40; x += 4) flat(2.2, 0.16, lineM, x, 0.004, 5.45);     // centre dashes
+for (let k = 0; k < 9; k++) flat(2.6, 0.5, lineM, -7.6, 0.004, 1.55 + k * 0.95);                        // zebra crossing (bars along the traffic)
+const gutterM = M('#5b5678'); flat(80, 0.32, gutterM, 0, 0.002, ZK + 0.2);
+// far sidewalk + houses (seen across the road)
+flat(80, 2.4, swMat.clone(), 0, SW + 0.001, 11.0); box(80, SW, 2.4, M('#6f6890'), 0, SW / 2, 11.0, scene, false); box(80, SW + 0.03, 0.24, kerbM, 0, (SW + 0.03) / 2, 9.88, scene, false);
+const DEEP = ['#1f6f6a', '#7c2242', '#c98a1c', '#263a7a', '#5a2a82', '#b8452f', '#2f7a55', '#8a2a5a'];
+{ let x = -44, i = 0; while (x < 44) { const w = 5 + rnd(i * 3 + 1) * 2.6, h = 8 + rnd(i * 5) * 6; const b = kBuilding({w, h, d: 4, color: DEEP[(i * 3) % DEEP.length], trim: '#fff1dc', glass: '#8fb8e8', seed: i, lit: 0.45});
+  b.position.set(x + w / 2, 0.15, 12.2); b.rotation.y = Math.PI; scene.add(b); x += w + 0.05; i++; } }
+
+// --- near row: four shop fronts with canvas facades (lit windows glow in the rain via an emissive map) + more houses beyond ---
+const PXM = 72;
+const LIT = [];   // materials whose emissive fades with the rain
+function facade({x0, x1, h, color, shop, signCol, floors, seed, glass = '#1d2244', door = 'right', shopKind = 'cafe'}) {
+  const w = x1 - x0, GF = 3.6, W2 = Math.round(w * PXM), H2 = Math.round(h * PXM), X = u => u * PXM, Y = v => H2 - v * PXM;
+  const draw = (g, lit) => {
+    if (!lit) { g.fillStyle = color; g.fillRect(0, 0, W2, H2);
+      g.fillStyle = 'rgba(255,255,255,.05)'; for (let v = GF; v < h; v += 0.42) g.fillRect(0, Y(v + 0.2), W2, 0.2 * PXM);
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, Y(GF), W2, GF * PXM);                                         // darker ground floor band
+      g.fillStyle = 'rgba(255,255,255,.06)'; for (let v = 0.45; v < GF; v += 0.45) g.fillRect(0, Y(v), W2, 3);
+      g.fillStyle = '#f1e4cc'; g.fillRect(0, Y(GF + 0.2), W2, 0.2 * PXM); g.fillRect(0, Y(h), W2, 0.22 * PXM);         // string course + cornice
+      g.fillRect(0, 0, 0.16 * PXM, H2); g.fillRect(W2 - 0.16 * PXM, 0, 0.16 * PXM, H2); }                           // pilasters
+    else { g.fillStyle = '#000'; g.fillRect(0, 0, W2, H2); }
+    // shop window
+    const sx0 = door === 'right' ? 0.35 : w - 0.35 - (w - 2.0), sx1 = sx0 + (w - 2.0);
+    if (!lit) { g.fillStyle = '#f1e4cc'; g.fillRect(X(sx0 - 0.1), Y(2.85), X(sx1 - sx0 + 0.2), 2.6 * PXM); }
+    g.fillStyle = lit ? '#ffcf7a' : glass; g.fillRect(X(sx0), Y(2.75), X(sx1 - sx0), 2.4 * PXM);
+    if (!lit) { g.fillStyle = 'rgba(255,255,255,.13)'; g.beginPath(); g.moveTo(X(sx0 + 0.3), Y(2.7)); g.lineTo(X(sx0 + 1.0), Y(2.7)); g.lineTo(X(sx0 + 0.45), Y(0.45)); g.lineTo(X(sx0 - 0.0), Y(0.45)); g.fill();
+      for (let u = sx0 + 1.3; u < sx1; u += 1.3) { g.fillStyle = '#f1e4cc'; g.fillRect(X(u) - 3, Y(2.75), 6, 2.4 * PXM); } }
+    // display inside the window (cakes / cups / books / flowers), drawn in both maps so they read lit
+    for (let u = sx0 + 0.25, k = 0; u < sx1 - 0.3; u += 0.42, k++) { const c = ['#ff8fa8', '#ffc928', '#fff4e0', '#4fd3ff', '#ff5d7a', '#7ee06a'][(k + seed) % 6];
+      g.fillStyle = lit ? 'rgba(0,0,0,.55)' : '#3a2f55'; g.fillRect(X(u - 0.04), Y(0.98), X(0.42), 0.06 * PXM);
+      g.fillStyle = lit ? 'rgba(0,0,0,.75)' : c;
+      if (shopKind === 'cafe') { crr(g, X(u + 0.04), Y(1.22), X(0.2), 0.22 * PXM, 6); g.fill(); g.fillRect(X(u + 0.22), Y(1.16), X(0.05), 0.08 * PXM); }
+      else if (shopKind === 'bakery') { g.beginPath(); g.ellipse(X(u + 0.17), Y(1.08), X(0.17), 0.1 * PXM, 0, Math.PI, 0); g.fill(); }
+      else if (shopKind === 'books') { for (let b = 0; b < 4; b++) { g.fillStyle = lit ? 'rgba(0,0,0,.75)' : ['#ff5d7a', '#ffc928', '#4fd3ff', '#7ee06a'][(b + k) % 4]; g.fillRect(X(u + b * 0.08), Y(1.3 - (b % 2) * 0.05), X(0.06), (0.3 - (b % 2) * 0.05) * PXM); } }
+      else { g.beginPath(); g.arc(X(u + 0.17), Y(1.3), 0.12 * PXM, 0, 7); g.fill(); g.fillStyle = lit ? 'rgba(0,0,0,.75)' : '#2f9e5b'; g.fillRect(X(u + 0.15), Y(1.18), X(0.04), 0.2 * PXM); } }
+    // door
+    const dx = door === 'right' ? w - 1.3 : 0.35;
+    if (!lit) { g.fillStyle = '#f1e4cc'; g.fillRect(X(dx - 0.08), Y(2.6), X(1.06), 2.6 * PXM); g.fillStyle = signCol; g.fillRect(X(dx), Y(2.5), X(0.9), 2.5 * PXM); }
+    g.fillStyle = lit ? '#ffcf7a' : glass; g.fillRect(X(dx + 0.14), Y(2.3), X(0.62), 1.5 * PXM);
+    if (!lit) { g.fillStyle = '#ffc928'; g.beginPath(); g.arc(X(dx + 0.75), Y(1.1), 5, 0, 7); g.fill(); }
+    // sign board
+    if (!lit) { g.fillStyle = '#fff4e0'; crr(g, X(0.3), Y(3.48), X(w - 0.6), 0.62 * PXM, 10); g.fill(); g.lineWidth = 6; g.strokeStyle = signCol; g.stroke();
+      g.fillStyle = signCol; let fs = 0.44 * PXM; g.font = `800 ${fs}px B`; while (g.measureText(shop).width > X(w - 1.0) && fs > 10) { fs -= 2; g.font = `800 ${fs}px B`; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(shop, W2 / 2, Y(3.17)); }
+    // upper floors: windows with shutters + flower boxes; some lit
+    for (let f = 0; f < floors; f++) { const nb = Math.max(2, Math.round(w / 1.9)); for (let b = 0; b < nb; b++) { const u = w * (b + 0.5) / nb, v0 = GF + 0.55 + f * 2.9, dw = 0.95, dh = 1.55, on = rnd(seed * 17 + f * 5 + b) < 0.55;
+      if (!lit) { g.fillStyle = '#f1e4cc'; g.fillRect(X(u - dw / 2 - 0.1), Y(v0 + dh + 0.12), X(dw + 0.2), (dh + 0.24) * PXM);
+        g.fillStyle = ['#2f7a55', '#263a7a', '#8a2a3a', '#c98a1c'][(seed + f) % 4]; [-1, 1].forEach(s => g.fillRect(X(u + s * (dw / 2 + 0.1) - (s < 0 ? 0.38 : 0)), Y(v0 + dh + 0.05), X(0.38), (dh + 0.05) * PXM)); }
+      g.fillStyle = lit ? (on ? '#ffd27a' : '#000') : '#232a52'; g.fillRect(X(u - dw / 2), Y(v0 + dh), X(dw), dh * PXM);
+      if (!lit) { g.fillStyle = '#f1e4cc'; g.fillRect(X(u) - 3, Y(v0 + dh), 6, dh * PXM); g.fillRect(X(u - dw / 2), Y(v0 + dh * 0.62), X(dw), 5);
+        g.fillStyle = '#c8643a'; g.fillRect(X(u - 0.5), Y(v0 + 0.02), X(1.0), 0.2 * PXM); g.fillStyle = '#ff5d7a'; for (let q = 0; q < 6; q++) { g.beginPath(); g.arc(X(u - 0.42 + q * 0.17), Y(v0 + 0.25), 7, 0, 7); g.fill(); } } } }
+  };
+  const tex = canvasTex(W2, H2, g => draw(g, false)), emi = canvasTex(W2, H2, g => draw(g, true));
+  const m = new THREE.MeshStandardMaterial({map: tex, emissiveMap: emi, emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 1}); LIT.push(m);
+  const pl = mesh(new THREE.PlaneGeometry(w, h), m, (x0 + x1) / 2, h / 2, ZW, scene, false); pl.receiveShadow = true;
+  box(w, h, 3, M(color), (x0 + x1) / 2, h / 2, ZW - 1.51, scene, true);
+  box(w + 0.08, 0.3, 0.45, M('#f1e4cc'), (x0 + x1) / 2, h + 0.05, ZW - 0.05, scene, true);             // cornice
+  return {x0, x1, w, h};
+}
+function awning(x0, x1, c1, c2, y0 = 3.05, out = 1.3, drop = 0.5) {
+  const w = x1 - x0, L = Math.hypot(out, drop), a = Math.atan2(drop, out), st = pat.stripes(c1, c2, {n: 2}); st.repeat.set(w / 0.55, 1);
+  const m = new THREE.MeshStandardMaterial({map: st, roughness: 1, side: THREE.DoubleSide});
+  const pl = mesh(new THREE.PlaneGeometry(w, L), m, (x0 + x1) / 2, y0 - drop / 2, ZW + out / 2, scene, true); pl.rotation.x = -Math.PI / 2 + a;
+  const vt = canvasTex(512, 64, (g, W3, H3) => { g.clearRect(0, 0, W3, H3); const n = 8, sw = W3 / n; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? c2 : c1; g.fillRect(i * sw, 0, sw, H3 * 0.55); g.beginPath(); g.arc(i * sw + sw / 2, H3 * 0.55, sw / 2, 0, Math.PI); g.fill(); } });
+  vt.wrapS = THREE.RepeatWrapping; vt.repeat.set(w / (8 * 0.55), 1);
+  const val = mesh(new THREE.PlaneGeometry(w, 0.32), new THREE.MeshStandardMaterial({map: vt, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1}), (x0 + x1) / 2, y0 - drop - 0.15, ZW + out + 0.005, scene, true);
+  [x0, x1].forEach(x => { const s = cyl(0.025, 0.025, 1.0, M('#2b2540'), x, y0 - drop / 2 + 0.05, ZW + out / 2, scene, false); s.rotation.x = Math.PI / 2 - a; });
+  return {x0, x1, yEdge: y0 - drop - 0.3, zEdge: ZW + out};
+}
+const F1 = facade({x0: -12.4, x1: -6.8, h: 10.3, color: '#263a7a', shop: 'FLORISTERÍA', signCol: '#2f7a55', floors: 2, seed: 3, shopKind: 'flowers', door: 'left'});
+const F2 = facade({x0: -6.8, x1: -0.95, h: 7.4, color: '#7c2242', shop: 'PANADERÍA', signCol: '#c98a1c', floors: 1, seed: 5, shopKind: 'bakery'});
+const F3 = facade({x0: -0.95, x1: 5.1, h: 4.4, color: '#1f6f6a', shop: 'CAFÉ', signCol: '#e8455f', floors: 0, seed: 7, shopKind: 'cafe'});
+const F4 = facade({x0: 5.1, x1: 10.6, h: 10.3, color: '#5a2a82', shop: 'LIBRERÍA', signCol: '#2a6fd6', floors: 2, seed: 9, shopKind: 'books', door: 'left'});
+const AW2 = awning(-6.4, -2.6, '#ffc928', '#fff1dc');
+const AW3 = awning(-0.6, 4.3, '#e8455f', '#fff1dc', 3.08, 1.35, 0.5);
+const AW4 = awning(6.6, 10.2, '#2a6fd6', '#fff1dc');
+{ let x = -12.4, i = 0; while (x > -46) { const w = 5 + rnd(i * 7 + 2) * 2.5, h = 8 + rnd(i * 3) * 6; const b = kBuilding({w, h, d: 4, color: DEEP[(i * 5 + 2) % DEEP.length], trim: '#fff1dc', glass: '#8fb8e8', seed: 20 + i, lit: 0.5});
+  b.position.set(x - w / 2, 0, ZW); scene.add(b); x -= w + 0.05; i++; } }
+{ let x = 10.6, i = 0; while (x < 46) { const w = 5 + rnd(i * 11 + 4) * 2.5, h = 8 + rnd(i * 13) * 6; const b = kBuilding({w, h, d: 4, color: DEEP[(i * 3 + 5) % DEEP.length], trim: '#fff1dc', glass: '#8fb8e8', seed: 40 + i, lit: 0.5});
+  b.position.set(x + w / 2, 0, ZW); scene.add(b); x += w + 0.05; i++; } }
+// behind the low café: a park (trees peeking over the roof), tall blocks far behind and to the sides
+[[-0.2, -6.5, 6.2], [2.4, -7.5, 7.0], [4.6, -6.2, 5.8], [1.0, -11, 7.5]].forEach(([x, z, h], i) => { const tr = tree({h, leaf: ['#2f9e5b', '#3fa757'][i % 2], leaf2: '#57c26b'}); tr.position.set(x, 0, z); scene.add(tr); });
+[[-14, -30, 22, 9], [16, -34, 26, 10], [-30, -40, 30, 12]].forEach(([x, z, h, w], i) => { const b = kBuilding({w, h, d: 8, color: ['#3d3f78', '#4a3070', '#2f4f6a'][i], trim: '#e9e2f2', glass: '#8fb8e8', seed: 70 + i, lit: 0.4}); b.position.set(x, 0, z); scene.add(b); });
+
+// --- street furniture (≥ 8 elements around him) ---
+const lamp = streetLamp({h: 4.3, color: '#2b2540', on: true}); lamp.position.set(-1.55, SW, 0.62); lamp.rotation.y = -Math.PI / 2; scene.add(lamp);
+const bulbM = lamp.bulb ? lamp.bulb.material : null;
+const bn = bench({w: 1.6, color: '#2fb3a8'}); bn.position.set(-4.1, SW, -1.95); scene.add(bn);
+const tb = table({w: 0.72, d: 0.72, h: 0.74, round: true, top: '#fff1dc', leg: '#2b2540'}); tb.position.set(3.2, SW, -1.75); scene.add(tb);
+[[2.62, -1.75, Math.PI / 2], [3.78, -1.75, -Math.PI / 2]].forEach(([x, z, r]) => { const c = chair({color: '#e8455f'}); c.position.set(x, SW, z); c.rotation.y = r; scene.add(c); });
+{ const mg = mug({color: '#ffc928', s: 1.1}); mg.position.set(3.2, SW + 0.76, -1.7); scene.add(mg); }
+// litter bin
+{ const g = grp(); g.position.set(-2.35, SW, 0.6); cyl(0.24, 0.21, 0.78, M('#2f7a55'), 0, 0.39, 0, g); cyl(0.26, 0.26, 0.07, M('#1f5a3f'), 0, 0.8, 0, g); cyl(0.04, 0.04, 0.9, M('#2b2540'), -0.3, 0.45, 0, g); }
+// fire hydrant
+{ const g = grp(); g.position.set(2.15, SW, -0.9); const hm = M('#e8283a'); cyl(0.13, 0.15, 0.55, hm, 0, 0.28, 0, g); sph(0.14, hm, 0, 0.57, 0, g); cyl(0.05, 0.05, 0.08, M('#ffc928'), 0, 0.72, 0, g);
+  [-1, 1].forEach(s => { const n = cyl(0.06, 0.06, 0.12, hm, s * 0.16, 0.38, 0, g); n.rotation.z = Math.PI / 2; }); }
+// tree in a grate + bollards + flower planters + post box
+{ const tr = tree({h: 4.6}); tr.position.set(5.7, SW, 0.25); scene.add(tr); flat(1.1, 1.1, M('#2b2540'), 5.7, SW + 0.004, 0.25); }
+[-5.2, -3.0, 7.6, 9.4].forEach(x => { cyl(0.08, 0.09, 0.85, M('#2b2540'), x, SW + 0.42, 0.72); sph(0.09, M('#2b2540'), x, SW + 0.86, 0.72); });
+[-11.6, -10.3, -7.6].forEach((x, i) => { const p = plant({h: 1.0 + 0.2 * i, pot: ['#e8663a', '#ffc928', '#ff8fa8'][i]}); p.position.set(x, SW, -2.1); scene.add(p); });
+{ const g = grp(); g.position.set(-5.9, SW, -2.3); const pm = M('#ffc928'); box(0.5, 1.0, 0.4, pm, 0, 0.75, 0, g); cyl(0.25, 0.25, 0.4, pm, 0, 1.25, 0, g).rotation.x = Math.PI / 2; box(0.1, 0.5, 0.1, M('#2b2540'), 0, 0.25, 0, g); box(0.32, 0.04, 0.02, M('#2b2540'), 0, 1.02, 0.21, g); }
+// downpipe on the café / bakery corner (gushes in the rain) + roof gutter
+const PIPE = v3(-0.82, 0.42, -2.28);   // mouth of the elbow
+{ const pm = M('#8a86a8'); cyl(0.065, 0.065, 4.0, pm, -0.82, 2.48, ZW - 0.08); const el = cyl(0.065, 0.065, 0.34, pm, -0.82, 0.48, ZW + 0.13); el.rotation.x = Math.PI / 2 - 0.35;
+  box(6.1, 0.12, 0.16, pm, 2.08, 4.38, ZW + 0.05); }
+// puddles (one big on the road by the kerb: the car will hit it; one under his feet)
+const pudM = new THREE.MeshStandardMaterial({color: '#7f8fd8', roughness: 1});
+const pudHiM = new THREE.MeshBasicMaterial({color: '#e6f0ff', transparent: true, opacity: 0.45, depthWrite: false});
+function puddle(x, y, z, rx, rz, rot = 0) { const g = grp(); g.position.set(x, y, z); g.rotation.y = rot; const d = mesh(new THREE.CircleGeometry(1, 40), pudM, 0, 0, 0, g, false); d.rotation.x = -Math.PI / 2; d.scale.set(rx, rz, 1);
+  const hl = mesh(new THREE.CircleGeometry(1, 24), pudHiM, -rx * 0.25, 0.002, -rz * 0.2, g, false); hl.rotation.x = -Math.PI / 2; hl.scale.set(rx * 0.45, rz * 0.12, 1); return g; }
+const PUD = puddle(0.35, 0.006, 1.72, 1.35, 0.62, 0.05);
+const PUDS = [puddle(0.4, SW + 0.004, 0.25, 0.55, 0.42), puddle(-0.75, SW + 0.004, -0.75, 0.45, 0.3, 0.4), puddle(2.4, SW + 0.004, -0.4, 0.35, 0.25), puddle(-3.2, 0.006, 2.8, 0.8, 0.45), puddle(3.6, 0.006, 3.6, 0.7, 0.35)];
+
+// ============================================================ HIM: rigged office worker (lib/people.js) + briefcase ============================================================
+const DRY = {shirt: '#e0a63c', shirt2: '#f4f6ff', pants: '#e0a63c', hair: '#4a2a16', shoes: '#5a3a22', socks: '#fff4e6'};
+const WET = {shirt: '#b07c2a', shirt2: '#c2cce6', pants: '#a87628', hair: '#2a170b', shoes: '#3e2814', socks: '#cdd6ea'};
+const MAN = await loadPerson('Male_Shirt', {height: 1.8, colors: {skin: '#e9b48a', ...DRY}, face: {iris: '#5a3a22'}, seed: 4});   // beardless: the mouth reads in the CU
+scene.add(MAN.root);
+const tieM = M('#2a6fd6'); const TIE = new THREE.Group(); { const kn = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.038, 0.028), tieM); kn.position.y = 0.0; TIE.add(kn);
+  const bl = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.34, 4), tieM); bl.rotation.set(Math.PI, Math.PI / 4, 0); bl.scale.set(1, 1, 0.35); bl.position.y = -0.19; TIE.add(bl);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.06, 4), tieM); tip.rotation.set(0, Math.PI / 4, 0); tip.scale.set(1, 1, 0.35); tip.position.y = -0.39 + 0.03; TIE.add(tip); }
+MAN.attach(TIE, 'chest', {pos: [0, 0.13, 0.035], rot: [-0.1, 0, 0]});
+const BRIEF = grp(); { const bm = M('#6b3f26'), gm = M('#ffc928'); mesh(RB(0.44, 0.32, 0.11, 0.03), bm, 0, -0.24, 0, BRIEF); const hd = mesh(new THREE.TorusGeometry(0.06, 0.014, 8, 16, Math.PI), M('#3a2416'), 0, -0.08, 0, BRIEF); hd.rotation.z = 0;
+  [-1, 1].forEach(s => box(0.05, 0.035, 0.12, gm, s * 0.12, -0.11, 0, BRIEF, false)); }
+const BRIEF_BOT = [v3(-0.2, -0.4, 0), v3(0.2, -0.4, 0)];
+// ============================================================ THE CAR (hand-built toon) ============================================================
+const CAR = grp(); const CB = grp(CAR);
+{ const cm = M('#ff8a3d'), gl = M('#28305e'), cr = M('#e9e4f2'), dk = M('#2b2540');
+  mesh(RB(3.6, 0.62, 1.72, 0.27), cm, 0, 0.62, 0, CB); mesh(RB(2.05, 0.64, 1.52, 0.3), cm, -0.3, 1.16, 0, CB);
+  mesh(RB(1.78, 0.42, 1.56, 0.12), gl, -0.3, 1.2, 0, CB, false); const ws2 = mesh(RB(0.08, 0.44, 1.32, 0.03), gl, 0.66, 1.16, 0, CB, false); ws2.rotation.z = 0.5;
+  box(0.06, 0.5, 1.6, cm, -0.3, 1.18, 0, CB, false);                                                        // B pillar
+  [-1, 1].forEach(s => { mesh(RB(0.14, 0.17, 1.76, 0.05), cr, s * 1.82, 0.4, 0, CB); });
+  [-1, 1].forEach(s => { sph(0.12, new THREE.MeshStandardMaterial({color: '#fff3c4', emissive: '#ffe38a', emissiveIntensity: 0.6, roughness: 1}), 1.76, 0.7, s * 0.55, CB, false); sph(0.09, M('#ff3d5e'), -1.78, 0.72, s * 0.6, CB, false); });
+  box(0.04, 0.04, 0.3, dk, 0.4, 1.0, 0.86, CB, false); box(0.04, 0.04, 0.3, dk, 0.4, 1.0, -0.86, CB, false);
+  box(2.6, 0.08, 0.02, M('#fff4e6'), 0.1, 0.66, 0.865, CB, false); box(2.6, 0.08, 0.02, M('#fff4e6'), 0.1, 0.66, -0.865, CB, false); }
+const WHEELS = [[1.15, 0.72], [1.15, -0.72], [-1.15, 0.72], [-1.15, -0.72]].map(([x, z]) => { const w = grp(CAR); w.position.set(x, 0.33, z);
+  const ty = cyl(0.33, 0.33, 0.26, M('#1d1b26'), 0, 0, 0, w, true, 22); ty.rotation.x = Math.PI / 2; const hb = cyl(0.17, 0.17, 0.27, M('#e9e4f2'), 0, 0, 0, w, false, 12); hb.rotation.x = Math.PI / 2;
+  const sp = box(0.3, 0.05, 0.28, M('#9a96b4'), 0, 0, 0, w, false); return w; });
+const VC = 11, XS = PUD.position.x - 1.15, CZ = 2.36;     // at SPLASH the kerb-side front wheel is in the middle of the puddle
+const carX = t => XS + VC * (t - SPLASH);
+
+// ============================================================ RAIN + WATER FX (instanced, pure functions of t) ============================================================
+const RAIN_N = 1700;
+const RAIN = new THREE.InstancedMesh(new THREE.BoxGeometry(0.0065, 0.5, 0.0065), new THREE.MeshBasicMaterial({color: '#e2ecff', transparent: true, opacity: 0.42, depthWrite: false}), RAIN_N);
+RAIN.frustumCulled = false; scene.add(RAIN);
+const RV = 12.5, SLANT = 0.1;
+function rainAt(t, vol, n = RAIN_N) {   // vol = {c: [x, y, z], s: [sx, sy, sz], floor}
+  const [cx, cy, cz] = vol.c, [sx, sy, sz] = vol.s, top = cy + sy / 2; let k = 0;
+  _Q.setFromEuler(_E.set(0, 0, SLANT));
+  for (let i = 0; i < RAIN_N; i++) {
+    if (i >= n) { _M.makeScale(0, 0, 0); RAIN.setMatrixAt(i, _M); continue; }
+    const ph = rnd(i * 1.7 + 0.3), fallD = (t * RV + ph * sy) % sy, ts = t - fallD / RV;   // drop's age and spawn time
+    const cyc = Math.floor((t * RV + ph * sy) / sy);
+    const x = cx + (rnd(i * 3.1 + cyc * 0.37) - 0.5) * sx + fallD * SLANT * 0.6, z = cz + (rnd(i * 5.3 + cyc * 0.71) - 0.5) * sz, y = top - fallD;
+    if (!rainOn(ts) || (ts < FLIP + 0.04 && t > FLIP + 0.12 + 0.18 * ph) || y < (vol.floor ?? 0) || camera.position.distanceTo(_P.set(x, y, z)) < (vol.near ?? 1.5)) { _M.makeScale(0, 0, 0); RAIN.setMatrixAt(i, _M); continue; }
+    _M.compose(_P, _Q, _S.set(1, vol.len ?? 1, 1)); RAIN.setMatrixAt(i, _M); k++; }
+  RAIN.instanceMatrix.needsUpdate = true; RAIN.visible = k > 0; }
+// splash rings on the ground / puddles
+const RING_N = 90;
+const RINGS = new THREE.InstancedMesh(new THREE.RingGeometry(0.75, 1, 18).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: '#e3edff', transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide}), RING_N);
+RINGS.frustumCulled = false; scene.add(RINGS);
+function ringsAt(t, area, on) { const [x0, x1, z0, z1] = area;
+  for (let i = 0; i < RING_N; i++) { const P = 0.32 + rnd(i * 2.3) * 0.3, ph = rnd(i * 4.1) * P, cyc = Math.floor((t + ph) / P), age = (t + ph) - cyc * P, ts = t - age, life = 0.24;
+    if (!on || !rainOn(ts) || age > life) { _M.makeScale(0, 0, 0); RINGS.setMatrixAt(i, _M); continue; }
+    const x = lerp(x0, x1, rnd(i * 7.7 + cyc * 1.3)), z = lerp(z0, z1, rnd(i * 9.1 + cyc * 2.1)), y = z < ZK - 0.05 && z > ZW ? SW + 0.012 : (z > 9.85 ? SW + 0.012 : 0.012);
+    const s = 0.02 + 0.09 * (age / life); _M.compose(_P.set(x, y, z), _Q.identity(), _S.set(s, 1, s)); RINGS.setMatrixAt(i, _M); }
+  RINGS.instanceMatrix.needsUpdate = true; }
+// drips (off him, the awning, the briefcase) + the downpipe gush: small elongated drops
+const DROP_N = 260;
+const DROPS = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({color: '#b4dcff', transparent: true, opacity: 0.8}), DROP_N);
+DROPS.frustumCulled = false; scene.add(DROPS);
+let dropK = 0;
+function dropPut(p, sx, sy) { if (dropK >= DROP_N) return; _M.compose(p, _Q.identity(), _S.set(sx, sy, sx)); DROPS.setMatrixAt(dropK++, _M); }
+function dripsFrom(t, srcs, nPer, dense, seed) {   // drops falling from moving points (pure function of t)
+  srcs.forEach((s, j) => { for (let k = 0; k < nPer; k++) { const i = seed + j * 7 + k, P = (0.38 + rnd(i * 1.9) * 0.4) / dense, age = (t + rnd(i * 3.7) * P) % P, fall = 4.9 * age * age;
+    const y = s.y - fall; if (y < (s.floor ?? SW)) continue; _P.set(s.x + (rnd(i) - 0.5) * 0.03, y, s.z + (rnd(i + 1) - 0.5) * 0.03); dropPut(_P, 0.019, 0.02 + Math.min(0.035, age * 0.14)); } }); }
+const AWN_DRIPS = [AW3, AW2].flatMap(a => Array.from({length: 14}, (_, i) => v3(lerp(a.x0 + 0.15, a.x1 - 0.15, (i + 0.5) / 14), a.yEdge, a.zEdge + 0.02)));
+function gushAt(t, on) { if (!on) return; const v = v3(0, 0.6, 1.9);
+  for (let k = 0; k < 26; k++) { const s = ((t * 2.4 + k / 26) % 1) * 0.33; _P.set(PIPE.x + (rnd(k) - 0.5) * 0.04, PIPE.y + v.y * s - 4.9 * s * s, PIPE.z + v.z * s); if (_P.y < SW) continue; dropPut(_P, 0.045, 0.06); } }
+// crowns of spray where the rain hits him (head, shoulders, briefcase)
+function crownsAt(t, pts) { pts.forEach((p, j) => { for (let k = 0; k < 3; k++) { const i = j * 5 + k, P = 0.22 + rnd(i * 3.3) * 0.25, age = (t + rnd(i * 1.1) * P) % P; if (age > 0.12) continue;
+  const q = age / 0.12; for (let s = 0; s < 3; s++) { const a = s * 2.1 + i; _P.set(p.x + Math.cos(a) * 0.06 * q + (rnd(i + 3) - 0.5) * 0.1, p.y + 0.05 * Math.sin(q * Math.PI), p.z + Math.sin(a) * 0.06 * q + (rnd(i + 5) - 0.5) * 0.1); dropPut(_P, 0.012, 0.018); } } }); }
+// steam POOF when the sun dries him + sparkles
+const PUFF_N = 30;
+const PUFFS = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 9), new THREE.MeshStandardMaterial({color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.3, roughness: 1, transparent: true, opacity: 0.7, depthWrite: false}), PUFF_N);
+PUFFS.frustumCulled = false; scene.add(PUFFS);
+function puffsAt(t, base) { const q = t - FLIP - 0.04;
+  for (let i = 0; i < PUFF_N; i++) { const d = rnd(i * 2.9) * 0.12, a = q - d; if (a < 0 || a > 0.62) { _M.makeScale(0, 0, 0); PUFFS.setMatrixAt(i, _M); continue; }
+    const k = a / 0.62, ang = rnd(i * 5.1) * Math.PI * 2, hgt = 0.2 + rnd(i * 7.3) * 1.65, rr = 0.12 + 0.2 * k;
+    _P.set(base.x + Math.cos(ang) * rr, SW + hgt + 0.55 * k, base.z + Math.sin(ang) * rr * 0.7);
+    { const tc = _S.copy(camera.position).sub(base).setY(0).normalize(), dx = Math.cos(ang), dz = Math.sin(ang) * 0.7; if (dx * tc.x + dz * tc.z > 0.25 && _P.y > SW + 1.2) { _M.makeScale(0, 0, 0); PUFFS.setMatrixAt(i, _M); continue; } }
+    const s = (0.035 + 0.085 * Math.sqrt(k)) * (1 - Math.pow(k, 2.5)); _M.compose(_P, _Q.identity(), _S.set(s, s, s)); PUFFS.setMatrixAt(i, _M); }
+  PUFFS.instanceMatrix.needsUpdate = true; }
+// the wave thrown by the car: a curved water sheet + foam + spray
+const NU = 24, NV = 12;
+const waveGeo = new THREE.PlaneGeometry(1, 1, NU, NV);
+const waveM = new THREE.MeshStandardMaterial({color: '#7fd2ff', emissive: '#3a92e0', emissiveIntensity: 0.4, roughness: 1, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false});
+const WAVE = new THREE.Mesh(waveGeo, waveM); WAVE.frustumCulled = false; WAVE.renderOrder = 3; scene.add(WAVE);
+const FOAM_N = 46, SPRAY_N = 110;
+const FOAM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({color: '#ffffff', emissive: '#dff2ff', emissiveIntensity: 0.4, roughness: 1}), FOAM_N + SPRAY_N);
+FOAM.frustumCulled = false; scene.add(FOAM);
+const MANP = v3(0.35, SW, 0.22);           // where he stands
+function waveAt(t) {
+  const q = t - SPLASH; let fi = 0;
+  if (q < -0.07 || q > 0.95) { WAVE.visible = false; for (let i = 0; i < FOAM_N + SPRAY_N; i++) { _M.makeScale(0, 0, 0); FOAM.setMatrixAt(i, _M); } FOAM.instanceMatrix.needsUpdate = true; return; }
+  WAVE.visible = true;
+  const r = ease.outCubic(clamp((q + 0.07) / 0.26)), Hh = 2.35 * Math.sin(Math.PI * clamp((q + 0.07) / 0.95)), fall = clamp((q - 0.24) / 0.5), zEnd = lerp(1.55, MANP.z - 0.05, r);
+  const pos = waveGeo.attributes.position;
+  const pt = (u, v, out) => { const x = lerp(-1.35, 1.55, u) + 1.6 * Math.max(0, q) + PUD.position.x - 0.35, taper = Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.65);
+    const z = lerp(1.62, zEnd, v), y = 0.03 + Hh * taper * Math.sin(Math.PI * v * 0.6) * (1 - 0.75 * fall) + 0.07 * Math.sin(u * 19 + t * 23) * v; return out.set(x, y, z); };
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { pt(i / NU, j / NV, _P); pos.setXYZ(j * (NU + 1) + i, _P.x, _P.y, _P.z); }
+  pos.needsUpdate = true; waveGeo.computeVertexNormals(); waveM.opacity = 0.9 * (1 - clamp((q - 0.42) / 0.4));
+  // foam along the crest (leading edge)
+  for (let i = 0; i < FOAM_N; i++) { const u = (i + 0.5) / FOAM_N, v = 0.78 + 0.22 * rnd(i * 3), on = q > -0.04 && q < 0.7; if (!on) { _M.makeScale(0, 0, 0); FOAM.setMatrixAt(fi++, _M); continue; }
+    pt(u, v, _P); _P.y += 0.04; const s = (0.03 + 0.05 * rnd(i * 7)) * Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.5) * (1 - clamp((q - 0.45) / 0.25)); _M.compose(_P, _Q.identity(), _S.set(s, s, s)); FOAM.setMatrixAt(fi++, _M); }
+  // spray droplets (ballistic; absorbed when they reach him)
+  for (let i = 0; i < SPRAY_N; i++) { const tau = -0.06 + 0.24 * rnd(i * 1.3), a = q - tau; const x0 = carX(SPLASH + tau) + 1.15, vx = 1.5 + 2.5 * rnd(i * 2.1), vy = 2.6 + 4.6 * rnd(i * 3.9), vz = -(1.8 + 4.2 * rnd(i * 5.7));
+    const x = x0 + vx * a, y = 0.05 + vy * a - 4.9 * a * a, z = 1.6 + vz * a;
+    if (a < 0 || y < 0.02 || z < -2.4 || (z < MANP.z + 0.3 && Math.abs(x - MANP.x) < 0.5 && y < 2.05)) { _M.makeScale(0, 0, 0); FOAM.setMatrixAt(fi++, _M); continue; }
+    const s = 0.014 + 0.034 * rnd(i * 9.3); _M.compose(_P.set(x, y, z), _Q.identity(), _S.set(s, s * 1.3, s)); FOAM.setMatrixAt(fi++, _M); }
+  FOAM.instanceMatrix.needsUpdate = true; }
+// the tiny rain cloud of the last second
+const MINI = cloud({s: 0.34, color: '#55588c'}); scene.add(MINI); MINI.visible = false;
+
+// ============================================================ CAPTIONS ============================================================
+const L = makeLabeler(camera);
+const CY_ = '#4fd3ff', YE = '#ffd21a', PK = '#ff5d8f', GR = '#5fe08a';
+const caption0 = makeCaptions([
+  [['¿Sabías que', 0, 1]],
+  [['cuando', 2, 2], ['LLUEVE...', 3, 3, CY_]],
+  [['te mojas', 4, 5], ['MÁS', 6, 6, YE]],
+  [['que cuando', 7, 8], ['NO LLUEVE?', 9, 10, PK]],
+  [['Está', 11, 11], ['científicamente', 12, 12]],
+  [['COMPROBADO.', 13, 13, GR]],
+  [['', 14, 14]],
+], ws);
+const caption = (t, e) => caption0(t < ws(0) - 0.08 ? ws(0) + 0.08 : t, e);
+
+// ============================================================ PER-FRAME ============================================================
+const yawOf = t => t < S3 ? 0.12 : 0.72;
+function weather(t) {
+  const k = sunK(t), lf = FLASH, ql = t - lf, flash = ql >= 0 && ql < 0.4 ? (ql < 0.05 ? 1 : ql < 0.09 ? 0.15 : ql < 0.15 ? 0.75 : Math.exp(-(ql - 0.15) * 14) * 0.6) : 0;
+  const ml = CLOUD_T + 0.32, qm = t - ml, flash2 = qm >= 0 && qm < 0.25 ? (qm < 0.04 ? 0.6 : qm < 0.08 ? 0.1 : 0.45 * Math.exp(-(qm - 0.08) * 16)) : 0;
+  sun.intensity = lerp(1.35, 2.7, k) + 1.2 * flash; sun.color.set(lerpHex('#b4bcff', '#ffe9c8', k));
+  hemi.intensity = lerp(1.5, 1.22, k) + 1.6 * flash + 0.8 * flash2; hemi.color.set(lerpHex('#c4caf4', '#f3f1ff', k)); hemi.groundColor.set(lerpHex('#5a5488', '#8f7fa6', k));
+  domeS.material.opacity = k; scene.fog.color.copy(FOG_R).lerp(FOG_S, k); scene.fog.near = lerp(12, 40, k); scene.fog.far = lerp(60, 170, k);
+  LIT.forEach(m => m.emissiveIntensity = 0.85 * (1 - k)); if (bulbM) bulbM.color.set(lerpHex('#fff3c4', '#e9e4f2', k));
+  const cq = prog(t, FLIP - 0.05, FLIP + 1.1, ease.inOutSine);
+  CLOUDS.forEach((c, i) => { c.g.position.copy(c.p0).add(v3((c.stay ? 6 : 38 + 10 * rnd(i)) * cq * (c.p0.x > 0 ? 1 : -1), (c.stay ? 4 : 0) * cq, 0)); c.mats.forEach(m => m.color.set(lerpHex('#4b4e80', '#ffffff', k))); c.g.visible = !(cq > 0.98 && !c.stay); });
+  SUNG.visible = k > 0.01; sunDisc.material.opacity = k; sunRays.material.opacity = k; sunRays.rotation.z = t * 0.12;
+  RAINBOW.children.forEach(m => m.material.opacity = 0.55 * prog(t, FLIP + 0.3, S3 + 0.3));
+  // wet ground: darker, bluer
+  const wg = 1 - k; swMat.color.set(lerpHex('#ffffff', '#8890c0', wg)); roadMat.color.set(lerpHex('#ffffff', '#7d84b0', wg)); pudM.color.set(lerpHex('#9fd2ff', '#7f8fd8', wg));
+  return {flash, flash2};
+}
+function manAt(t, cam) {
+  const P = MAN, yaw = yawOf(t), sh = shotOf(t); P.root.position.copy(MANP); P.root.rotation.set(0, yaw, 0);
+  const w = wetK(t); for (const r in DRY) P.setColor(r, lerpHex(DRY[r], WET[r], w)); tieM.color.set(lerpHex('#2a6fd6', '#1d4a9a', w));
+  const carHead = v3(carX(t) + 1.6, 1.0, CZ);
+  const lookT = t < FLIP ? cam : t < FLIP + 0.5 ? v3(MANP.x + 2, 8, MANP.z + 4) : t < S3 ? cam
+    : t < SPLASH - 0.2 ? cam : t < HITM + 0.25 ? carHead : t < CLOUD_T + 0.05 ? cam : MINI.position;
+  const face = [{e: 'neutral'}, {e: 'joy', t0: FLIP + 0.02, fade: 0.12}, {e: 'whistle', t0: S3, fade: 0.05}, {e: 'joy', t0: STAMP - 0.25, fade: 0.15},
+    {e: 'surprise', t0: SPLASH - 0.3, fade: 0.08}, {e: 'fear', t0: SPLASH - 0.1, fade: 0.06}, {e: 'neutral', t0: HITM + 0.1, fade: 0.1}, {e: 'surprise', t0: S4, fade: 0.06}, {e: 'neutral', t0: CLOUD_T + 0.12, fade: 0.12}];
+  let tweak;
+  if (t < FLIP + 0.02 || (t > HITM + 0.1 && t < S4) || t > CLOUD_T + 0.12) tweak = {lidU: 0.5, mCurve: -0.35, mW: 0.72, browY: -0.12};    // soaked deadpan
+  else if (t >= FLIP && t < FLIP + 0.5) tweak = {lidU: 0.85, lidL: 0.4};                                                                   // eyes closed: sun on his face
+  else if (t >= S4) tweak = {eyeS: 1.3, pup: 0.7};
+  const poses = [{name: 'lean', twist: 0.16 * Math.sin((t - SHAKE0) * 36), side: 0.05 * Math.sin((t - SHAKE0) * 36 + 1), t0: SHAKE0, t1: SHAKE0 + 0.45, fade: 0.06, fadeOut: 0.1},
+    {name: 'lean', fwd: -0.1, t0: FLIP + 0.02, t1: S3, fade: 0.2, fadeOut: 0.1},
+    {name: 'lean', side: 0.06 * Math.sin(t * 5.2), twist: 0.04 * Math.sin(t * 2.6), t0: S3, t1: SPLASH - 0.6, fade: 0.05, fadeOut: 0.2},
+    {name: 'flinch', t0: SPLASH - 0.12, t1: HITM + 0.12, fade: 0.08, fadeOut: 0.14}];
+  const lw = t > SPLASH - 0.2 && t < HITM + 0.25 ? 0.35 : t > CLOUD_T + 0.05 ? 0.4 : 1;
+  P.update(t, {clips: [{clip: 'Idle'}], poses, look: {target: lookT, w: lw}, face, tweak, talk: 0});
+  // briefcase hangs from the right hand
+  const hp = P.handPos('R'); BRIEF.position.copy(hp).add(v3(0, 0.02, 0)); BRIEF.rotation.set(0, yaw + Math.PI / 2, 0);
+}
+function waterAt(t, sh) {
+  dropK = 0; const w = wetK(t), raining = t < FLIP + 0.9 || t > CLOUD_T;
+  if (w > 0.4) { MAN.root.updateMatrixWorld(true); const hd = MAN.headPos(), ch = MAN.chestPos(), hl = MAN.handPos('L'), hr = MAN.handPos('R'), fw = v3(Math.sin(yawOf(t)), 0, Math.cos(yawOf(t))), lat = v3(fw.z, 0, -fw.x);
+    BRIEF.updateMatrixWorld(true); const bb = BRIEF_BOT.map(p => BRIEF.localToWorld(p.clone()));
+    const chin = hd.clone().addScaledVector(fw, 0.08).add(v3(0, -0.25, 0));
+    const fringe = [-1, 1].map(s => hd.clone().addScaledVector(fw, 0.02).addScaledVector(lat, s * 0.2).add(v3(0, 0.0, 0)));
+    const hem = [-1, 1].map(s => ch.clone().addScaledVector(lat, s * 0.17).addScaledVector(fw, 0.08).add(v3(0, -0.52, 0)));
+    const sleeves = [hl, hr].map(p => p.clone().add(v3(0, 0.08, 0)));
+    const dense = (t > SPLASH ? 1 + 2.5 * Math.exp(-(t - HITM) * 2.2) : 1) * (0.4 + 0.6 * w);
+    dripsFrom(t, [chin, ...fringe, ...hem, ...sleeves, ...bb], 2, dense, 11);
+    const sq = t - SHAKE0; if (sq > 0 && sq < 0.6) for (let i = 0; i < 40; i++) { const a = sq - rnd(i * 2.2) * 0.4; if (a < 0) continue; const an = rnd(i * 3.3) * Math.PI * 2, sp = 1.6 + 1.6 * rnd(i * 4.4);
+      _P.set(hd.x + Math.cos(an) * sp * a, hd.y + 0.05 + (0.8 + rnd(i) * 1.2) * a - 4.9 * a * a, hd.z + Math.sin(an) * sp * a * 0.8); if (_P.y > SW) dropPut(_P, 0.016, 0.016); }
+    if (raining && t < FLIP + 0.04) crownsAt(t, [hd.clone().add(v3(0, 0.2, 0)), ch.clone().addScaledVector(lat, 0.2).add(v3(0, 0.22, 0)), ch.clone().addScaledVector(lat, -0.2).add(v3(0, 0.22, 0)), bb[0].clone().add(v3(0.2, 0.33, 0))]);
+  }
+  if (t < FLIP + 0.5 && sh <= 2) { dripsFrom(t, AWN_DRIPS.map(p => p), 1, 1.0 * (1 - prog(t, FLIP, FLIP + 0.5)), 300); gushAt(t, rainOn(t - 0.25)); }
+  for (let i = dropK; i < DROP_N; i++) { _M.makeScale(0, 0, 0); DROPS.setMatrixAt(i, _M); } DROPS.instanceMatrix.needsUpdate = true;
+}
+
+// ============================================================ CAMERA ============================================================
+let SH = 1;
+function draw(t) {
+  camera.up.set(0, 1, 0); const sh = shotOf(t); SH = sh;
+  const wx = weather(t);
+  // car
+  const cx = carX(t); CAR.position.set(cx, 0, CZ); CAR.visible = cx > -45 && cx < 30 && t > S3; CB.position.y = 0.015 * Math.sin(t * 31); CB.rotation.z = 0.01 * Math.sin(t * 17);
+  WHEELS.forEach(w => w.rotation.z = -(cx - XS) / 0.33);
+  PUD.scale.setScalar(1 - 0.75 * prog(t, SPLASH - 0.02, SPLASH + 0.3));
+  let cp, lk, f = 42;
+  const hd = MAN.headPos();
+  if (sh === 1) { // ---------------- S1 HOOK: medium, soaked deadpan at the kerb in the downpour; slow push-in ----------------
+    const k = eio(t / S2); cp = mix([1.55, 1.58, 3.05], [1.3, 1.6, 2.6], k); lk = mix([0.05, 1.36, -0.4], [0.1, 1.42, -0.4], k); f = 42; sunAt(v3(0, 1, 0), 7, [4, 14, 10]);
+  } else if (sh === 2) { // ---------------- S2: heroic low angle, dark sky, rain at the lens; FLIP: clouds part, sun ----------------
+    const k = eio((t - S2) / (S3 - S2)); cp = mix([-0.95, 0.42, 2.3], [-0.85, 0.45, 2.12], k); lk = mix([0.42, 1.72, 0.0], [0.42, 1.8, 0.0], k); f = 50; sunAt(v3(0, 1, 0), 8, [-6, 14, 9]);
+  } else if (sh === 3) { // ---------------- S3: wide along the sunny street; car + wave ----------------
+    const k = eio((t - S3) / (S4 - S3)); cp = mix([5.4, 1.25, -0.55], [5.0, 1.22, -0.45], k); lk = mix([-1.2, 1.25, 1.05], [-1.2, 1.2, 1.15], k); f = 40; sunAt(v3(0, 1, 0.5), 10);
+  } else { // ---------------- S4 CU: soaked, surprised (rays), CTA; the mini cloud at the end ----------------
+    const yaw = yawOf(t), fw = v3(Math.sin(yaw), 0, Math.cos(yaw)), lat = v3(fw.z, 0, -fw.x), k = eio((t - S4) / (END - S4));
+    const d = lerp(1.95, 1.75, k); const c = hd.clone().addScaledVector(fw, d).addScaledVector(lat, -0.3).add(v3(0, lerp(-0.02, 0.06, k), 0)); cp = c.toArray(); lk = hd.clone().add(v3(0, lerp(0.12, 0.3, prog(t, CLOUD_T - 0.25, CLOUD_T + 0.2)), 0)).toArray(); f = 36; sunAt(hd, 4);
+  }
+  fov(f); setCam(camera, cp, lk, 0, t);
+  manAt(t, camera.position.clone());
+  // rain volume per shot
+  const hp = MAN.headPos();
+  if (sh === 1) rainAt(t, {c: [0.5, 2.6, 1.6], s: [5.2, 6.0, 6.0]});
+  else if (sh === 2) rainAt(t, {c: [-0.2, 3.2, 0.9], s: [5.0, 7.0, 4.6]});
+  else if (sh === 4 && t > CLOUD_T) rainAt(t, {c: [hp.x, hp.y + 0.1, hp.z], s: [0.5, 0.5, 0.4], floor: hp.y - 0.25, near: 0.3, len: 0.35}, 60);
+  else rainAt(t, {c: [0, -50, 0], s: [1, 1, 1]}, 0);
+  ringsAt(t, sh === 1 ? [-2.0, 3.0, -2.2, 3.2] : [-2.8, 2.5, -2.4, 2.6], sh <= 2);
+  waterAt(t, sh); puffsAt(t, MANP); waveAt(sh === 3 ? t : -10);
+  // mini cloud
+  const mq = t - (CLOUD_T - 0.22); MINI.visible = sh === 4 && mq > 0;
+  if (MINI.visible) { MINI.position.set(hp.x + lerp(1.3, 0, ease.outCubic(clamp(mq / 0.22))), hp.y + 0.48 + 0.03 * Math.sin(t * 5), hp.z); MINI.rotation.y = yawOf(t); MINI.children.forEach(o => o.material.color.set(wx.flash2 > 0.3 ? '#e9e8ff' : '#55588c')); }
+}
+
+// ============================================================ OVERLAYS ============================================================
+function topShade(a = 1) { const g = fx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, `rgba(16,20,56,${0.38 * a})`); g.addColorStop(0.6, `rgba(16,20,56,${0.1 * a})`); g.addColorStop(1, 'rgba(16,20,56,0)'); fx.fillStyle = g; fx.fillRect(0, 0, W, 620); }
+function proj(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; }
+function sunIcon(x, y, r, col) { fx.save(); fx.translate(x, y); fx.fillStyle = col; fx.beginPath(); fx.arc(0, 0, r * 0.52, 0, 7); fx.fill(); fx.strokeStyle = col; fx.lineWidth = r * 0.18; fx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; fx.beginPath(); fx.moveTo(Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75); fx.lineTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05); fx.stroke(); } fx.restore(); }
+function dropIcon(x, y, r, col) { fx.save(); fx.translate(x, y); fx.fillStyle = col; fx.beginPath(); fx.moveTo(0, -r * 1.35); fx.bezierCurveTo(r * 0.35, -r * 0.7, r, -r * 0.15, r, r * 0.3); fx.arc(0, r * 0.3, r, 0, Math.PI); fx.bezierCurveTo(-r, -r * 0.15, -r * 0.35, -r * 0.7, 0, -r * 1.35); fx.closePath(); fx.fill();
+  fx.fillStyle = 'rgba(255,255,255,.7)'; fx.beginPath(); fx.ellipse(-r * 0.38, r * 0.2, r * 0.16, r * 0.3, 0.3, 0, 7); fx.fill(); fx.restore(); }
+function gaugeV(t) {
+  if (t < FLIP) { const k = prog(t, G0 + 0.05, G0 + 0.5, ease.outCubic); return k + (t > G0 + 0.5 ? 0.012 * Math.sin(t * 38) : 0); }
+  if (t < S4) return Math.max(-0.03, 1 - 0.98 * spring(t, FLIP, {f: 1.5, z: 0.42, dur: 0.55}));
+  return 0.02 + 0.98 * spring(t, S4 + 0.05, {f: 1.8, z: 0.32, dur: 0.5}) + 0.008 * Math.sin(t * 40);
+}
+function gauge(t, x, y, s, a) {
+  if (a <= 0.01) return; const v = gaugeV(t), full = v > 0.95; fx.save(); fx.translate(x + (full ? 3 * Math.sin(t * 60) : 0), y); fx.rotate(-0.035); fx.scale(s, s); fx.globalAlpha = a;
+  const w = 470, h = 430;
+  fx.fillStyle = 'rgba(8,6,30,.45)'; crr(fx, -w / 2 + 10, -h / 2 + 14, w, h, 36); fx.fill();
+  fx.fillStyle = '#171a45'; crr(fx, -w / 2, -h / 2, w, h, 36); fx.fill();
+  // the card fills with water
+  fx.save(); crr(fx, -w / 2, -h / 2, w, h, 36); fx.clip(); const lvl = h / 2 - (h - 20) * clamp(v, 0, 1) * 0.94;
+  fx.beginPath(); fx.moveTo(-w / 2, h / 2); for (let i = 0; i <= 30; i++) fx.lineTo(-w / 2 + w * i / 30, lvl + 8 * Math.sin(i * 0.8 + t * 10)); fx.lineTo(w / 2, h / 2); fx.closePath();
+  const gr = fx.createLinearGradient(0, lvl, 0, h / 2); gr.addColorStop(0, 'rgba(90,180,255,.62)'); gr.addColorStop(1, 'rgba(40,110,230,.62)'); fx.fillStyle = gr; fx.fill();
+  fx.fillStyle = 'rgba(255,255,255,.45)'; for (let i = 0; i < 9; i++) { const bx2 = -w / 2 + 30 + rnd(i * 3) * (w - 60), by = h / 2 - ((t * (40 + 30 * rnd(i)) + rnd(i * 7) * h) % (h / 2 - lvl + 1)); if (by > lvl + 10) { fx.beginPath(); fx.arc(bx2, by, 4 + 5 * rnd(i * 5), 0, 7); fx.fill(); } }
+  fx.restore();
+  fx.lineWidth = 9; fx.strokeStyle = '#ffffff'; crr(fx, -w / 2, -h / 2, w, h, 36); fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.font = '800 46px B'; fx.lineJoin = 'round'; fx.lineWidth = 8; fx.strokeStyle = '#171a45'; fx.strokeText('MOJADO-ÓMETRO', 0, -h / 2 + 50); fx.fillStyle = '#ffffff'; fx.fillText('MOJADO-ÓMETRO', 0, -h / 2 + 50);
+  const cy = 78, r = 140, a0 = Math.PI, a1 = Math.PI * 2;
+  [[0, 0.34, '#ffd21a'], [0.34, 0.67, '#7fe3ff'], [0.67, 1, '#3b8bff']].forEach(([p, q, c]) => { fx.beginPath(); fx.arc(0, cy, r * 0.84, a0 + (a1 - a0) * p, a0 + (a1 - a0) * q); fx.lineWidth = r * 0.24; fx.strokeStyle = c; fx.stroke(); });
+  fx.strokeStyle = '#ffffff'; fx.lineWidth = 4; for (let i = 0; i <= 10; i++) { const an = a0 + (a1 - a0) * i / 10, r0 = r * 0.58, r1 = r * (i % 5 ? 0.66 : 0.7); fx.beginPath(); fx.moveTo(Math.cos(an) * r0, cy + Math.sin(an) * r0); fx.lineTo(Math.cos(an) * r1, cy + Math.sin(an) * r1); fx.stroke(); }
+  sunIcon(-r * 1.02, cy + 36, 26, '#ffc928'); dropIcon(r * 1.02, cy + 30, 20, '#7fe3ff');
+  const an = a0 + (a1 - a0) * clamp(v, -0.03, 1.03); fx.save(); fx.translate(0, cy); fx.rotate(an); fx.beginPath(); fx.moveTo(-r * 0.12, -r * 0.065); fx.lineTo(r * 0.82, 0); fx.lineTo(-r * 0.12, r * 0.065); fx.closePath(); fx.fillStyle = '#ff3d5e'; fx.fill(); fx.lineWidth = 3; fx.strokeStyle = '#ffffff'; fx.stroke(); fx.restore();
+  fx.beginPath(); fx.arc(0, cy, r * 0.11, 0, 7); fx.fillStyle = '#ffffff'; fx.fill();
+  const pc = Math.max(t >= FLIP ? 2 : 0, Math.round(clamp(v, 0, 1) * 100)); fx.font = '800 60px B'; fx.lineWidth = 10; fx.strokeStyle = '#171a45'; const txt = `${pc} %`; fx.strokeText(txt, 0, h / 2 - 52); fx.fillStyle = v > 0.5 ? '#bff0ff' : '#ffd21a'; fx.fillText(txt, 0, h / 2 - 52);
+  fx.restore();
+}
+function pop(t, t0, x, y, text, {size = 92, fill = '#ffffff', burst = '#4fb0ff', dur = 0.55, rot = -0.12} = {}) { const q = t - t0; if (q < 0 || q > dur) return; const s = easeOutBack(clamp(q / 0.12)) * clamp((dur - q) / 0.12);
+  fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.font = `800 ${size}px B`; const w = fx.measureText(text).width;
+  fx.beginPath(); const n = 12; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? 0.62 : 0.9; fx.lineTo(Math.cos(a) * (w * 0.5 + 40) * r * 1.25, Math.sin(a) * (size * 0.9) * r * 1.25); } fx.closePath();
+  fx.fillStyle = burst; fx.fill(); fx.lineWidth = 9; fx.strokeStyle = '#1a1a2e'; fx.stroke();
+  fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = 14; fx.strokeText(text, 0, 6); fx.fillStyle = fill; fx.fillText(text, 0, 6); fx.restore(); }
+function rays(t, t0) { const q = t - t0; if (q < 0) return; const hp = MAN.headPos(), [x, y] = proj(hp), [, yt] = proj(hp.clone().add(v3(0, 0.24, 0))); const r = Math.abs(y - yt) * 1.25, s = easeOutBack(clamp(q / 0.2));
+  fx.save(); fx.translate(x, y); fx.lineCap = 'round';
+  for (let i = 0; i < 13; i++) { const ang = -Math.PI * 1.1 + i * Math.PI * 1.2 / 12, len = (70 + 26 * Math.sin(t * 16 + i * 1.7)) * s, r0 = r + 16 + 12 * Math.sin(t * 9 + i);
+    if (Math.abs(ang + Math.PI / 2) < 0.12) continue;
+    fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 22; fx.beginPath(); fx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0); fx.lineTo(Math.cos(ang) * (r0 + len), Math.sin(ang) * (r0 + len)); fx.stroke();
+    fx.strokeStyle = '#ffd21a'; fx.lineWidth = 13; fx.stroke(); }
+  fx.restore(); }
+function note(x, y, s, a, rot) { fx.save(); fx.translate(x, y); fx.rotate(rot); fx.scale(s, s); fx.globalAlpha = a; fx.fillStyle = '#ffffff'; fx.strokeStyle = '#1a1a2e'; fx.lineWidth = 6; fx.lineJoin = 'round';
+  fx.beginPath(); fx.ellipse(0, 0, 15, 11, -0.4, 0, 7); fx.stroke(); fx.fill(); fx.fillRect(11, -46, 6, 46); fx.strokeRect(11, -46, 6, 46); fx.fillRect(11, -46, 6, 46);
+  fx.beginPath(); fx.moveTo(17, -46); fx.quadraticCurveTo(36, -36, 30, -18); fx.lineWidth = 6; fx.strokeStyle = '#ffffff'; fx.stroke(); fx.restore(); }
+function notesAt(t) { if (t < S3 + 0.1 || t > SPLASH - 0.62) return; const hp = MAN.headPos(), yaw = yawOf(t), m = hp.clone().add(v3(Math.sin(yaw) * 0.2, -0.1, Math.cos(yaw) * 0.2)), [x, y, z] = proj(m); if (z > 1) return;
+  for (let i = 0; i < 3; i++) { const q = ((t - S3) * 0.9 + i / 3) % 1; note(x + 95 + 90 * q + 18 * Math.sin(q * 9 + i), y - 20 - 200 * q, 1.25 + 0.35 * (i % 2), clamp(q * 5) * clamp((1 - q) * 3) * clamp((SPLASH - 0.62 - t) * 5), 0.2 * Math.sin(q * 6 + i)); } }
+function overlays(t, wx) {
+  const sh = SH; topShade(sh <= 2 ? 1 : 0.7);
+  // gauge: in on «mojas» (S2), stays at 2 % into S3, out for the stamp, back after the splash (slams to 100 %)
+  const gIn = clamp((t - G0) / 0.18), gOut1 = 1 - clamp((t - (STAMP - 0.2)) / 0.15), gIn2 = clamp((t - S4) / 0.15);
+  const ga = t < STAMP ? gIn * gOut1 : gIn2;
+  const gp = sh === 2 ? [300, 1300, 0.86] : sh === 3 ? [255, 1330, 0.7] : [250, 1370, 0.68];
+  gauge(t, gp[0], gp[1], gp[2] * (t < G0 + 0.18 ? easeOutBack(gIn) : t > S4 && t < S4 + 0.22 ? 0.6 + 0.4 * easeOutBack(gIn2) : 1), ga);
+  darkStamp(fx, t, STAMP, SPLASH - 0.04, 'COMPROBADO', 'good', {x: W / 2 - 40, y: 1330, size: 78});
+  if (sh === 3) notesAt(t);
+  if (sh === 3) { const [px, py] = proj(v3(MANP.x + 0.2, 1.7, 1.2)); pop(t, HITM - 0.02, clamp(px + 60, 330, 750), clamp(py - 160, 560, 900), '¡SPLASH!', {size: 104, burst: '#4fb0ff', dur: 0.6, rot: -0.1}); }
+  if (sh === 4) { rays(t, S4); ctaBanner(fx, t, CTA0, END - 0.02, 'Sígueme para más datos raros'); }
+  // lightning: white flash on the frame
+  const fl = Math.max(wx.flash, wx.flash2 * 0.5); if (fl > 0.01) { fx.fillStyle = `rgba(235,240,255,${0.32 * fl})`; fx.fillRect(0, 0, W, H); }
+}
+
+// ============================================================ TRANSITIONS (calm: one punch on the splash) ============================================================
+cuts([
+  {t: HITM, type: 'punch', amt: 0.1},
+]);
+
+let WX = {flash: 0, flash2: 0};
+const draw2 = t => { draw(t); fx.clearRect(0, 0, W, H); draw(t); WX = weather(t); };
+window.renderAt = driver(ctx, {END, TOTAL: END, caption, labeler: L, draw: draw2, after: t => overlays(t, WX)});
+window.__TOTAL = +END.toFixed(2);
+const r2 = x => Math.round(x * 100) / 100;
+window.__audio = [
+  {f: 'voice.mp3', t: VO, v: 1.15},
+  {f: 'sfx/bed.mp3', t: 0, v: 0.13, trim: r2(END), fadeOut: [r2(END - 0.5), 0.5]},
+  {f: 'sfx/rain.mp3', t: 0, v: 0.2, trim: r2(FLIP + 0.45), fadeOut: [r2(FLIP - 0.05), 0.5]},
+  {f: 'sfx/drips.mp3', t: 0.1, v: 0.6, trim: 1.7, fadeOut: [1.3, 0.4]},
+  {f: 'sfx/thunder.mp3', t: r2(FLASH), v: 0.3, trim: 0.25, fadeOut: [0.07, 0.18]},
+  {f: 'sfx/squelch.mp3', t: r2(S2 + 0.02), v: 0.7, trim: 0.9, fadeOut: [0.7, 0.2]},
+  {f: 'sfx/tick.mp3', t: r2(G0), v: 0.45, trim: 0.7, fadeOut: [0.5, 0.2]},
+  {f: 'sfx/tick.mp3', t: r2(FLIP + 0.02), v: 0.35, trim: 0.55, fadeOut: [0.35, 0.2]},
+  {f: 'sfx/ding.mp3', t: r2(FLIP + 0.03), v: 0.35, trim: 0.9, fadeOut: [0.6, 0.3]},
+  {f: 'sfx/birds.mp3', t: r2(FLIP + 0.1), v: 0.2, skip: 0.6, trim: r2(S4 - FLIP - 0.1), fadeOut: [r2(S4 - FLIP - 0.6), 0.5]},
+  {f: 'sfx/stamp.mp3', t: r2(STAMP), v: 0.9, trim: 0.5, fadeOut: [0.35, 0.15]},
+  {f: 'sfx/car.mp3', t: r2(SPLASH - 0.34), v: 0.22, trim: 1.3, fadeOut: [0.9, 0.4]},
+  {f: 'sfx/splash.mp3', t: r2(SPLASH - 0.03), v: 0.85, trim: 0.4, fadeOut: [0.22, 0.18]},
+  {f: 'sfx/tick.mp3', t: r2(S4 + 0.04), v: 0.3, trim: 0.5, fadeOut: [0.3, 0.2]},
+  {f: 'sfx/drips.mp3', t: r2(S4 + 0.1), v: 0.5, skip: 0.2, trim: 1.6, fadeOut: [1.2, 0.4]},
+  {f: 'sfx/sting.mp3', t: r2(S4 - 0.08), v: 0.12, trim: 1.0, fadeOut: [0.6, 0.4]},
+  {f: 'sfx/thunder.mp3', t: r2(CLOUD_T + 0.3), v: 0.14, trim: 0.45, fadeOut: [0.2, 0.25]},
+  {f: 'sfx/rain.mp3', t: r2(CLOUD_T + 0.05), v: 0.08, skip: 1.0, trim: r2(END - CLOUD_T - 0.05), fadeOut: [r2(END - CLOUD_T - 0.3), 0.25]},
+];
+await document.fonts.ready;
+window.__ready = true;
+</script></body></html>
