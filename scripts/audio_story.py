@@ -15090,6 +15090,13 @@ def score_doomsday():
     place(sfx, sec(ROAR, 0.0, 4.0), t_end + 0.02, 0.48)
     place(sfx, filt(rustle(1.6), lo=3000, hi=9000), t_end + 0.15, 0.06, pan=0.3)
     place(sfx, sec(CHANT, 0.3, 2.4), t_end + 0.9, 0.12)
+    # step, end2 and end5: the music sat 14 dB under the voice (target 15): -1.5 dB with 50 ms ramps
+    for a_, b_, k_ in [(sh("step"), sh("unmask"), 0.84), (sh("end2"), sh("end3"), 0.72), (sh("end5"), t_end, 0.84)]:
+        i0, i1, rp = int(a_ * SR), min(len(music), int(b_ * SR)), int(0.05 * SR)
+        g_ = np.full(i1 - i0, k_)
+        g_[:rp] = np.linspace(1.0, k_, rp)
+        g_[-rp:] = np.linspace(k_, 1.0, rp)
+        music[i0:i1] = music[i0:i1] * (g_[:, None] if music.ndim == 2 else g_)
     return music, lows_back(hits), np.tanh(sfx * 1.2) / 1.2
 
 

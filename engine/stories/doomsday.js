@@ -127,12 +127,12 @@ const CARDS = {
   // on screen from frame 0 (the motor 3 title: 1.2 s), at the top, off the mask
   title: { html: `<div class="tt s">VENGADORES:</div><div class="tt">DOOMSDAY</div><div class="yr">2026</div>`, cls: 'title', style: 'left:0; top:56px; width:1080px', anim: 'pop' },
   name: { html: `<i class="sm">EL ACTOR DE IRON MAN</i><b class="xxs">ROBERT DOWNEY JR.</b><u>COMIC-CON · SAN DIEGO · 2024</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
-  quote: { html: `<div class="q">«NEW MASK,<br><em>SAME TASK</em>»</div><br><div class="by">— DOWNEY, CON LA MÁSCARA EN LA MANO</div>`, cls: 'quote', style: 'right:40px; top:64px; width:1000px', anim: 'pop' },
+  quote: { html: `<div class="q">«NEW MASK,<br><em>SAME TASK</em>»</div><br><div class="by">— DOWNEY, CON LA MÁSCARA EN LA MANO</div>`, cls: 'quote', style: 'right:40px; top:64px; width:1000px', anim: 'pop', dur: 1.9 },
   feige: { html: `<i class="sm">EL JEFE DE MARVEL STUDIOS</i><b class="xxs">KEVIN FEIGE</b><u>LO JURÓ EN DIC. 2023</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
   susan: { html: `<i class="sm">SU MUJER Y PRODUCTORA</i><b class="xxs">SUSAN DOWNEY</b>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
   doom: { html: `<i class="sm">EL VILLANO DE LOS CÓMICS</i><b class="xs">DOCTOR DOOM</b><u>EN ESPAÑA, «DOCTOR MUERTE»</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
   chairs: { html: `<b class="xxs">27 SILLAS · 5 H 27 MIN</b><u>275 MILLONES DE VISUALIZACIONES · MARZO 2025</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide', hold: true, dur: 2.5 },
-  set: { html: `<i class="sm">RODAJE · PINEWOOD (INGLATERRA) · 2025</i>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide' },
+  set: { html: `<i class="sm">RODAJE · PINEWOOD (INGLATERRA) · 2025</i>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide', dur: 2.0 },
   money: { html: `<i class="sm">RÉCORD · PRIMER DÍA EN EE. UU.</i><b class="xxs"><span data-count="180" data-dur="0.8" data-delay="0.15">0</span> MILLONES $</b>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide', dur: 2.72 },
   spain: { html: `<i class="sm">RÉCORD · PRIMER DÍA EN ESPAÑA</i><b class="xxs">3,4 MILLONES €</b>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide', dur: 0.72 },
   favreau: { html: `<i class="sm">EL DIRECTOR DE IRON MAN</i><b class="xxs">JON FAVREAU</b><u>LO CONTÓ EN 2023</u>`, cls: 'loc', style: 'left:52px; top:70px', anim: 'slide', dur: 1.62 },
@@ -764,6 +764,8 @@ export async function build(ctx) {
     LV.N = 27; for (let i = 0; i < LV.N; i++) { const a = -1.05 + 2.1 * i / (LV.N - 1), x = 10 * Math.sin(a), z = 3 - 10 * Math.cos(a) + 3; const c = dchair(i === LV.N - 1 ? 'DOWNEY JR.' : null, i); c.position.set(x, 0, z); c.rotation.y = yawTo(x, z, 0, 9); g.add(c); LV.chairs.push(c);
       const sp = K.shaft(g, { from: [x, 7.5, z], to: [x, 0.02, z], r0: 0.14, r1: 0.85, color: '#fff4e0', opacity: 0.07, pool: 0.45 }); LV.spots.push(sp); ad(g, cylM(0.16, 0.12, 0.3, '#1e1e24', x, 7.6, z, 0.004, 12)); }
     LV.last = LV.chairs[LV.N - 1]; LV.last.userData.back.userData.keyProp = true;
+    // the name reads right from both sides (single-sided back + a front copy: no mirrored «RL YENWO» when the camera goes round)
+    { const bk = LV.last.userData.back; bk.material.side = THREE.FrontSide; const fr = plane(0.6, 0.24, bk.material, 0, 1.12, -0.33); fr.userData.keyProp = true; LV.last.add(fr); }
     // the live camera on its tripod with the tally, the monitor with the clock, the light case, the techs' table with the pizzas
     LV.cam = new THREE.Group(); LV.cam.position.set(1.6, 0, 9.6); LV.cam.rotation.y = PI + 0.25; g.add(LV.cam);
     for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; LV.cam.add(tube(V(0, 1.2, 0), V(Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55), 0.024, '#2a2a30', 0.003, 6)); }
@@ -1226,18 +1228,18 @@ export async function build(ctx) {
     place(GLASS[1], W3('patio', -0.3, 0.46, 0.25), 0); const pg = o.prGlass !== false; if (pg) place(GLASS[2], W3('patio', 0.45, 0.46, 0.05), 0); };
   // patio! (22.17 - 24.54): a wide crane down through the bougainvillea onto the three armchairs; the chip «2023»; on «jefe» the
   // boss spreads his hands (the idea is his)
-  const PT = { A: { pos: [-0.75, 4.3, 4.6], look: [1.0, 0.95, 0.1], fov: 44, roll: 0.03 }, B: { pos: [-0.95, 1.68, 3.95], look: [1.05, 1.05, 0.1], fov: 40, roll: 0.0 } };
+  const PT = { A: { pos: [-0.75, 2.8, 4.2], look: [1.0, 0.95, 0.1], fov: 44, roll: 0.03 }, B: { pos: [-0.95, 1.68, 3.95], look: [1.05, 1.05, 0.1], fov: 40, roll: 0.0 } };
   shots.patio = { set: 'patio', dof: 'auto', hand: 0.004, cap: 0.24, focus: () => headW(prod),
     cam: cam((c) => mv2('patio', PT.A, PT.B, sstep(22.17, 24.54, c.t))),
     act: (c) => { const t = c.t, sp = sstep(23.75, 24.0, t) * (1 - sstep(24.4, 24.6, t));
-      patioCast(t, { prMouth: t > 22.4 ? 'babble' : 0, prReact: [[23.9, 'nod', { k: 0.5 }]], youExpr: 'happy', youAt: headW(prod) });
+      patioCast(t, { prMouth: t > 22.4 ? 'babble' : 0, prReact: [[23.9, 'nod', { k: 0.5 }]], youExpr: 'happy', youAt: headW(prod), prAt: t > 23.0 ? 'cam' : undefined });
       if (sp > 0) for (const sd of [-1, 1]) blendReach(prod, sd, front(prod, 0.42, sd * -0.45, -0.25), sp, { pole: [sd, -0.6, 0] });
       patioLife(c, t); c.key(GLASS[0]); },
   };
   // patio2 (24.54 - 27.17): a slow orbit on the three: the boss frames the air with his hands («Si volvieras...»); your glass stops
   // half way to your mouth (ice); she looks at him over her glasses
   shots.patio2 = { set: 'patio', dof: 'auto', hand: 0.004, cap: 0.24, focus: () => headW(youP),
-    cam: cam((c) => { const t = c.t, a = lerp(0.6, 0.42, sstep(24.54, 27.17, t)), R = 5.3; return { pos: W3('patio', Math.sin(a) * R, 1.95, 0.1 + Math.cos(a) * R), look: W3('patio', 0.3, 1.12, 0.1), fov: 44, roll: 0.01 }; }),
+    cam: cam((c) => { const t = c.t, a = lerp(0.6, 0.42, sstep(24.54, 27.17, t)), R = 7.0; return { pos: W3('patio', Math.sin(a) * R, 1.95, 0.1 + Math.cos(a) * R), look: W3('patio', 0.1, 1.12, 0.1), fov: 44, roll: 0.01 }; }),
     act: (c) => { const t = c.t, I0 = c.mark('ice', 26.03), fr = sstep(25.95, 26.3, t) * (1 - sstep(26.95, 27.1, t)), sip = sstep(25.6, I0, t);
       patioCast(t, { sip, youExpr: t > I0 ? 'shock' : 'happy', youAt: headW(prod), prMouth: t > 25.3 ? 'babble' : 0, prAt: t < 25.25 ? headW(susan) : headW(youP), suAt: headW(prod), suExpr: 'smirk', suBrow: 0.4 * fr });
       fx(youP, {}); if (fr > 0) { for (const sd of [-1, 1]) { blendReach(prod, sd, front(prod, 0.5, sd * -0.2, 0.02 + 0.04 * sd), fr, { toFace: true, pole: [sd, 0.2, 0] }); armOf(prod, sd).finger.visible = fr > 0.6; } }
@@ -1312,17 +1314,18 @@ export async function build(ctx) {
   // you, in a black suit, walk in and sit down (sit), cross your legs and look back at the camera over your shoulder
   const LAST = LV.last.position, LYAW = LV.last.rotation.y, LB2 = V(-Math.sin(LYAW), 0, -Math.cos(LYAW));
   const CW = (t) => walkPath(t, [[38.55, 7.2, 4.2], [40.25, LAST.x + 0.55 * Math.sin(LYAW), LAST.z + 0.55 * Math.cos(LYAW)], [40.4, LAST.x + 0.5 * Math.sin(LYAW), LAST.z + 0.5 * Math.cos(LYAW)]], { face: LYAW + PI });
+  const TY0 = (() => { const y = CW(39.95).yaw; return LYAW + (((y - LYAW) % (2 * PI)) + 2 * PI) % (2 * PI); })(); // the turn to sit runs down from here to LYAW (past the camera)
   const TGc = V(Math.cos(1.05), 0, Math.sin(1.05)), SDc = TGc.clone().addScaledVector(LB2, -TGc.dot(LB2)).normalize();
   const PB0 = LB2.clone().multiplyScalar(3.0).addScaledVector(TGc, 2.0), PH0 = Math.atan2(PB0.dot(SDc), PB0.dot(LB2)), PR0 = Math.hypot(PB0.dot(SDc), PB0.dot(LB2));
   const orbitC = (v) => { const ph = lerp(PH0, 2.2, v), r = lerp(PR0, 2.75, v); return LB2.clone().multiplyScalar(Math.cos(ph) * r).addScaledVector(SDc, Math.sin(ph) * r); };
-  shots.chairs2 = { set: 'live', dof: 'auto', hand: 0.004, cap: 0.85, get focus() { return NOW < 39.4 ? W3('live', 6.5, 0.9, -1.5) : headW(youC); },
+  shots.chairs2 = { set: 'live', dof: 'auto', hand: 0.004, cap: 0.85, motionBlur: 0.006, get focus() { return NOW < 39.4 ? W3('live', 6.5, 0.9, -1.5) : headW(youC); },
     cam: cam((c) => { const t = c.t, u = sstep(38.51, 40.4, t), v = sstep(40.25, 41.18, t);
       const PA = V(LAST.x, 0, LAST.z).addScaledVector(LB2, 2.6).addScaledVector(TGc, -2.0), PB = V(LAST.x, 0, LAST.z).add(PB0), D = orbitC(v).sub(PB0);
       const LA = V(LAST.x, 1.0, LAST.z).addScaledVector(TGc, -0.2), LBk = V(LAST.x, 1.2, LAST.z), w = CW(Math.min(t, 40.3)), k = sstep(38.7, 39.1, t) * (1 - sstep(39.9, 40.45, t));
       const Lx = lerp(lerp(LA.x, LBk.x, u), w.x, 0.85 * k), Lz = lerp(lerp(LA.z, LBk.z, u), w.z, 0.85 * k);
       return { pos: W3('live', lerp(PA.x, PB.x, u) + D.x, lerp(0.7, 1.35, u) - 0.2 * v, lerp(PA.z, PB.z, u) + D.z), look: W3('live', Lx, lerp(1.0, 1.2, u) - 0.05 * v, Lz), fov: 44, roll: 0.03 * (1 - u) }; }),
     act: (c) => { const t = c.t, S0 = c.mark('sit', 40.61), sk = sstep(S0 - 0.3, S0, t), lk = sstep(40.75, 41.0, t), w = CW(t);
-      guy(youC, t, 'live', sk > 0 ? LAST.x : null, sk > 0 ? LAST.z : null, { walk: sk > 0 ? undefined : w, yaw: sk > 0 ? LYAW : undefined, y: sk > 0 ? lerp(0, seatY(youC, 0.72), sk) : 0, sit: sk, pose: 'idle', expr: lk > 0.5 ? 'smirk' : 'neutral', at: lk > 0.5 ? 'cam' : null, headYaw: 0 });
+      guy(youC, t, 'live', sk > 0 ? lerp(w.x, LAST.x, sk) : null, sk > 0 ? lerp(w.z, LAST.z, sk) : null, { walk: sk > 0 ? undefined : w, yaw: t > 39.95 ? lerp(TY0, LYAW, sstep(39.95, 40.5, t)) : undefined, y: sk > 0 ? lerp(0, seatY(youC, 0.72), sk) : 0, sit: sk, pose: 'idle', expr: lk > 0.5 ? 'smirk' : 'neutral', at: lk > 0.5 ? 'cam' : null, headYaw: 0 });
       if (sk >= 1) { const L = youC.legs.find((l) => l.pivot.position.x < 0) || youC.legs[0]; L.pivot.rotation.x -= 0.35 * lk; L.pivot.rotation.z = -0.35 * lk; L.knee.rotation.x -= 0.4 * lk; }
       liveLife(c, t); c.key(LV.last.userData.back); },
   };
