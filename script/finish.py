@@ -22,10 +22,19 @@ if '--skip-encode' not in args:
 os.makedirs('output/chapters', exist_ok=True)
 for f in os.listdir('output/chapters'): os.remove(f'output/chapters/{f}')
 slug = lambda s: re.sub(r'[^a-z0-9]+', '_', s.lower()).strip('_')
+LIMIT = 92e6   # GitHub refuses files over 100 MB: a chapter that is too big is split at a keyframe, so the parts still join without re-encoding
+kf = [float(x.split(',')[0]) for x in subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', OUT],
+      capture_output=True, text=True).stdout.split() if ',K' in x]
+def cut(a, b, name):
+    f = f'output/chapters/{name}.mp4'
+    run(['ffmpeg', '-y', '-v', 'error', '-ss', str(a), '-to', str(b), '-i', OUT, '-c', 'copy', '-map', '0:v', '-map', '0:a', '-map_chapters', '-1', '-avoid_negative_ts', 'make_zero', '-movflags', '+faststart', f])
+    return f
 for i, s in enumerate(TL['sections']):
     a, b = starts[i], (starts[i + 1] if i + 1 < len(starts) else total + 1)
-    run(['ffmpeg', '-y', '-v', 'error', '-ss', str(a), '-to', str(b), '-i', OUT, '-c', 'copy', '-map', '0:v', '-map', '0:a', '-map_chapters', '-1', '-avoid_negative_ts', 'make_zero', '-movflags', '+faststart',
-         f'output/chapters/{s["id"]}_{slug(s["title"])}.mp4'])
+    name = f'{s["id"]}_{slug(s["title"])}'; f = cut(a, b, name); n = -(-os.path.getsize(f) // int(LIMIT))
+    if n > 1:
+        os.remove(f); edges = [a] + [min(kf, key=lambda k: abs(k - (a + (b - a) * j / n))) for j in range(1, n)] + [b]
+        for j in range(n): cut(edges[j], edges[j + 1], f'{s["id"]}{"abcd"[j]}_{slug(s["title"])}')
 def probe(f):
     r = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration,size:stream=codec_type,nb_frames,duration', '-of', 'json', f], capture_output=True, text=True).stdout)
     v = next(x for x in r['streams'] if x['codec_type'] == 'video'); return float(r['format']['duration']), int(r['format']['size']), int(v.get('nb_frames', 0))

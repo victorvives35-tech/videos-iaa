@@ -15,7 +15,7 @@ Todo el vídeo está generado por código en este repositorio: guion, voz (Eleve
 | Biblia de personajes (Mango y el reparto) | `docs/CHARACTERS.md` |
 | Prueba inicial de 20 s | `output/test_20s.mp4` |
 
-El vídeo completo en un solo archivo (~450 MB) supera el límite de 100 MB por archivo de GitHub; por eso aquí está por capítulos.
+El vídeo completo en un solo archivo (~600 MB) supera el límite de 100 MB por archivo de GitHub; por eso aquí está por capítulos.
 Para unirlos sin pérdida: `ls output/chapters/*.mp4 | sed "s/^/file '/;s/$/'/" > list.txt && ffmpeg -f concat -safe 0 -i list.txt -c copy video.mp4`
 
 ### Cómo se regenera
@@ -26,6 +26,7 @@ python3 src/audio/mix_film.py --cues build/cues.json     # narración + música 
 python3 script/render_film.py           # render por trozos de 30 s (reanudable) -> output/film_master.mp4
 python3 script/finish.py                # exportación final con capítulos -> output/
 python3 script/make_docs.py             # docs/SCRIPT.md, SHOT_LIST.md, YOUTUBE.md
+node src/render/png.cjs src/shots/thumb.js build/thumb2 "bg@1,fgK@1,fgW@1" && python3 script/make_thumb.py   # miniatura
 ```
 Cada capítulo vive en `src/shots/s<n>*.js`; el motor y la biblioteca (personajes, decorados, utilería, interfaz) en `src/engine/`.
 Guía para escribir planos: `docs/AUTHORING.md`; motor: `docs/ENGINE.md`.
