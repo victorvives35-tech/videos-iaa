@@ -365,6 +365,7 @@ def main():
     del send
     speaking = np.convolve(talk[::48].astype(float), np.ones(200) / 200, mode='same')
     fx *= (1 - (1 - db(-3.0)) * np.interp(np.arange(N), np.arange(len(speaking)) * 48, speaking))[:, None]
+    fx *= db(4.0)                                             # effects bus trim: matches the balance of the approved 20-second test mix
 
     mix = voice + music + fx
     edge = min(N, n_(0.02))

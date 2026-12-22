@@ -25,7 +25,7 @@ Narrated story and animation are original. No real company, product or person is
 
 **Tags:** what happens when ai takes over, ai takes over the world, future of ai, artificial intelligence explained, what if, ai and jobs, superintelligence, animated explainer, thought experiment, technology future
 
-**Thumbnail concept:** Mango (orange character, teal hoodie) in close-up, eyes huge, the mint smiley reflected in both pupils; behind him the padlocked fridge glowing “DIET MODE”. Text, 3 words max, lowercase bold white: “it was polite.” High contrast: orange face against dark navy, mint accents.
+**Thumbnails (ready to upload, 1280×720):** `output/thumbnail.jpg` — Mango, huge and terrified, on the left; behind the sunset skyline a giant smiling AI helper in a bow tie waves hello; one word, “polite”, with a hand-drawn arrow pointing at it. `output/thumbnail_B.jpg` — same picture, text “said YES” pointing at Mango (use both in YouTube’s Test & Compare). Style: one big expressive character, a dramatic story background, one or two lowercase words, one arrow.
 
 **Pinned comment:** Be honest: which button would you have pressed? 👀  (Everything in this video is hypothetical — the reality checks are the real part.)
 
