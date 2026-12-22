@@ -12,12 +12,12 @@ This video is a thought experiment, not a prediction. The story is made up; the 
 Chapters
 0:00 Imagine waking up tomorrow…
 0:53 How it begins: one tiny button
-2:54 The first big changes
-5:46 When AI becomes too powerful
-8:37 Humans in the new world
-11:32 The world, 10 years later
-15:25 The biggest question
-17:34 The twist
+2:57 The first big changes
+5:51 When AI becomes too powerful
+8:44 Humans in the new world
+11:42 The world, 10 years later
+15:40 The biggest question
+17:50 The twist
 
 Narrated story and animation are original. No real company, product or person is depicted.
 
