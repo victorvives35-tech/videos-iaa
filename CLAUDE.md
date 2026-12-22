@@ -104,8 +104,8 @@ también como capítulo de un vídeo largo.
 - Preguntar solo cuando sea imprescindible, en una línea.
 
 ## Consumo (mínimo posible sin bajar la calidad)
-- Como máximo **2 agentes a la vez**, y solo si el trabajo es de verdad paralelo; lo que pueda hacer uno, lo hace uno
-  (o la conversación principal). Ningún agente en segundo plano si no hace falta.
+- **Sin límite de agentes a la vez** (el usuario, dic. 2026): paralelizar todo lo que sea de verdad paralelo. El límite
+  real es la máquina (4 CPU): como mucho 2 renders a la vez (más, se estorban y tardan lo mismo).
 - Antes de una tarea larga, decir qué se va a hacer y cuántos agentes se usarán.
 - Tareas sencillas o mecánicas → modelo económico (sonnet/haiku); Opus solo para lo complejo.
 - No repetir análisis completos del proyecto (la estructura ya se conoce: este archivo, README y `engine/*.js`).
