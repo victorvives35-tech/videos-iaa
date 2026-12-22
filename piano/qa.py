@@ -5,6 +5,7 @@ Prints WARN lines for things that make people swipe or that break sync; exit cod
   * pauses: voice gaps > 0.25 s inside a sentence or > 0.35 s after one, and «…» in the script (user, 22-dic-2026: no unnecessary pauses)
   * tail: time from the last word to TOTAL (end card) between 0.5 and 1.8 s
   * masking: an sfx less than 6 dB under the voice while a word is spoken
+  * rushed: a line with "tempo" > 1.0 in lines.json (user, 22-dic-2026: «habla con mucha prisa»)
   * music bed present (sfx/bed*.mp3)
   * --video: shot lengths from scene-cut detection: holds > 3.5 s, average < 1.1 s (too nervous), first cut time
 """
@@ -44,6 +45,11 @@ for e in ev:
     gap = voi - sfx
     if gap < 6: warn.append(f'masking: {e["f"]} at {t0:.2f} s is ' + (f'{-gap:.1f} dB LOUDER than' if gap < 0 else f'only {gap:.1f} dB under') + f' the voice on "{" ".join(w[0] for w in hit)}": lower it (≥ 6 dB under) or move it into a gap')
 if not any(os.path.basename(e['f']).lower().startswith('bed') for e in ev): warn.append('music: no sfx/bed*.mp3 in the timeline')
+# 22-dic-2026, user: «habla con mucha prisa, pon más calma»: never speed the voice up; shorten the script instead.
+lj = os.path.join(d, 'lines.json')
+if os.path.exists(lj):
+    for i, l in enumerate(json.load(open(lj, encoding='utf8'))):
+        if isinstance(l, dict) and l.get('tempo', 1) > 1.0: warn.append(f'rushed: line {i} ({l.get("v")}) has tempo {l["tempo"]} (max 1.0): shorten the script instead of speeding the voice up')
 print(f'{name}: TOTAL {TOTAL:.2f} s, {len(words)} words, {len(words) / (words[-1][2] - words[0][1]):.1f} words/s')
 if '--video' in sys.argv:
     mp4 = os.path.join(d, f'{name}.mp4')
