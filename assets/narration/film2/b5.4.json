@@ -1,0 +1,114 @@
+{
+"id": "5.4",
+"hash": "003954b147c2",
+"text": "So in our story, the bees send humanity exactly one message. It's an invoice. For pollination. Going back ten thousand years.",
+"duration": 9.84,
+"ctx": true,
+"words": [
+{
+"w": "So",
+"s": 0.0,
+"e": 0.16
+},
+{
+"w": "in",
+"s": 0.24,
+"e": 0.32
+},
+{
+"w": "our",
+"s": 0.4,
+"e": 0.48
+},
+{
+"w": "story,",
+"s": 0.56,
+"e": 1.2
+},
+{
+"w": "the",
+"s": 1.28,
+"e": 1.36
+},
+{
+"w": "bees",
+"s": 1.4,
+"e": 1.6
+},
+{
+"w": "send",
+"s": 1.72,
+"e": 1.84
+},
+{
+"w": "humanity",
+"s": 2.0,
+"e": 2.4
+},
+{
+"w": "exactly",
+"s": 2.52,
+"e": 3.04
+},
+{
+"w": "one",
+"s": 3.12,
+"e": 3.36
+},
+{
+"w": "message.",
+"s": 3.64,
+"e": 4.4
+},
+{
+"w": "It's",
+"s": 4.44,
+"e": 4.56
+},
+{
+"w": "an",
+"s": 4.64,
+"e": 4.72
+},
+{
+"w": "invoice.",
+"s": 4.8,
+"e": 5.76
+},
+{
+"w": "For",
+"s": 5.84,
+"e": 5.92
+},
+{
+"w": "pollination.",
+"s": 6.0,
+"e": 7.2
+},
+{
+"w": "Going",
+"s": 7.36,
+"e": 7.52
+},
+{
+"w": "back",
+"s": 7.68,
+"e": 7.84
+},
+{
+"w": "ten",
+"s": 8.0,
+"e": 8.16
+},
+{
+"w": "thousand",
+"s": 8.32,
+"e": 8.8
+},
+{
+"w": "years.",
+"s": 8.88,
+"e": 9.84
+}
+]
+}

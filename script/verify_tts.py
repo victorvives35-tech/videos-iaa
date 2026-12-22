@@ -1,7 +1,8 @@
 """Transcribe every narration take with a local Whisper model and diff it against the script (catches skipped / extra / garbled words)."""
 import json, subprocess, re, sys, difflib, numpy as np
 from faster_whisper import WhisperModel
-S = json.load(open("script/script.json")); beats = [b for s in S["sections"] for b in s["beats"]]
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import filmcfg as FC
+S = json.load(open(FC.SCRIPT)); beats = [b for s in S["sections"] for b in s["beats"]]
 ids = sys.argv[1:]
 m = WhisperModel("small.en", device="cpu", compute_type="int8", cpu_threads=4)
 def norm(t):
@@ -11,7 +12,7 @@ def norm(t):
 bad = 0
 for b in beats:
     if ids and b["id"] not in ids: continue
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f"assets/narration/b{b['id']}.mp3", "-f", "f32le", "-ac", "1", "-ar", "16000", "-"], capture_output=True).stdout
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", f"{FC.NARR}/b{b['id']}.mp3", "-f", "f32le", "-ac", "1", "-ar", "16000", "-"], capture_output=True).stdout
     a = np.frombuffer(raw, np.float32)
     segs, _ = m.transcribe(a, beam_size=5, language="en", condition_on_previous_text=False)
     hyp = " ".join(s.text for s in segs)

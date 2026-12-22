@@ -3,7 +3,8 @@
    python3 script/qc.py [firstChunk lastChunk]"""
 import json, os, re, subprocess, sys, glob
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
-cues = json.load(open('build/cues.json')); files = sorted(glob.glob('build/film/chunks/c[0-9][0-9][0-9].mp4'))
+sys.path.insert(0, 'script'); import filmcfg as FC   # FILM=2 … selects another film
+cues = json.load(open(FC.CUES)); files = sorted(glob.glob(f'{FC.FILMDIR}/chunks/c[0-9][0-9][0-9].mp4'))
 a = int(sys.argv[1]) if len(sys.argv) > 1 else 0; b = int(sys.argv[2]) if len(sys.argv) > 2 else 999
 shot = lambda t: next((c for c in cues if c['start'] <= t < c['end']), cues[-1])
 bounds = sorted({round(c['start'], 3) for c in cues})

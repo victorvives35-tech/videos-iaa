@@ -757,3 +757,6 @@ export class Germ extends Rig {
     return this;
   }
 }
+
+// shared building blocks for other creature modules (same eye language, same rig plumbing)
+export { makeCap, patch, surfZ, beanPts, eyeMats, makeEye, Tube, limb, Rig };

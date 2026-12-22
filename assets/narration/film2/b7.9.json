@@ -1,0 +1,164 @@
+{
+"id": "7.9",
+"hash": "8c6b28e8e438",
+"text": "Nobody knows what's really going on inside another animal's head. Not the scientists. Not the philosophers. And definitely not your narrator, who has been doing a dog voice for fifteen minutes.",
+"duration": 12.0,
+"ctx": true,
+"words": [
+{
+"w": "Nobody",
+"s": 0.0,
+"e": 0.32
+},
+{
+"w": "knows",
+"s": 0.4,
+"e": 0.68
+},
+{
+"w": "what's",
+"s": 0.72,
+"e": 0.96
+},
+{
+"w": "really",
+"s": 1.04,
+"e": 1.28
+},
+{
+"w": "going",
+"s": 1.4,
+"e": 1.52
+},
+{
+"w": "on",
+"s": 1.6,
+"e": 1.76
+},
+{
+"w": "inside",
+"s": 1.92,
+"e": 2.08
+},
+{
+"w": "another",
+"s": 2.16,
+"e": 2.48
+},
+{
+"w": "animal's",
+"s": 2.56,
+"e": 2.88
+},
+{
+"w": "head.",
+"s": 2.96,
+"e": 3.88
+},
+{
+"w": "Not",
+"s": 3.92,
+"e": 4.0
+},
+{
+"w": "the",
+"s": 4.08,
+"e": 4.16
+},
+{
+"w": "scientists.",
+"s": 4.24,
+"e": 5.253
+},
+{
+"w": "Not",
+"s": 5.307,
+"e": 5.36
+},
+{
+"w": "the",
+"s": 5.44,
+"e": 5.52
+},
+{
+"w": "philosophers.",
+"s": 5.64,
+"e": 6.68
+},
+{
+"w": "And",
+"s": 6.72,
+"e": 6.96
+},
+{
+"w": "definitely",
+"s": 7.04,
+"e": 7.44
+},
+{
+"w": "not",
+"s": 7.52,
+"e": 7.68
+},
+{
+"w": "your",
+"s": 7.76,
+"e": 7.84
+},
+{
+"w": "narrator,",
+"s": 7.88,
+"e": 8.68
+},
+{
+"w": "who",
+"s": 8.72,
+"e": 8.8
+},
+{
+"w": "has",
+"s": 8.84,
+"e": 8.88
+},
+{
+"w": "been",
+"s": 8.96,
+"e": 9.12
+},
+{
+"w": "doing",
+"s": 9.2,
+"e": 9.28
+},
+{
+"w": "a",
+"s": 9.52,
+"e": 9.627
+},
+{
+"w": "dog",
+"s": 9.733,
+"e": 9.84
+},
+{
+"w": "voice",
+"s": 10.0,
+"e": 10.16
+},
+{
+"w": "for",
+"s": 10.28,
+"e": 10.4
+},
+{
+"w": "fifteen",
+"s": 10.48,
+"e": 10.96
+},
+{
+"w": "minutes.",
+"s": 11.44,
+"e": 12.0
+}
+]
+}

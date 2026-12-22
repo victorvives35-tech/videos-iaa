@@ -1,0 +1,264 @@
+{
+"id": "6.5",
+"hash": "eeaf744b12ec",
+"text": "A little reality here. Scientists really are training AI on enormous libraries of animal sounds. And there's a real prize, worth up to ten million dollars, for the first team to truly crack two-way communication with another species. Nobody has claimed it. Interviewing an octopus? That's our story getting carried away.",
+"duration": 20.88,
+"ctx": true,
+"words": [
+{
+"w": "A",
+"s": 0.0,
+"e": 0.08
+},
+{
+"w": "little",
+"s": 0.2,
+"e": 0.32
+},
+{
+"w": "reality",
+"s": 0.44,
+"e": 0.88
+},
+{
+"w": "here.",
+"s": 1.28,
+"e": 1.72
+},
+{
+"w": "Scientists",
+"s": 1.76,
+"e": 2.24
+},
+{
+"w": "really",
+"s": 2.4,
+"e": 2.64
+},
+{
+"w": "are",
+"s": 2.72,
+"e": 2.88
+},
+{
+"w": "training",
+"s": 2.96,
+"e": 3.28
+},
+{
+"w": "AI",
+"s": 3.44,
+"e": 3.76
+},
+{
+"w": "on",
+"s": 3.8,
+"e": 3.84
+},
+{
+"w": "enormous",
+"s": 3.92,
+"e": 4.56
+},
+{
+"w": "libraries",
+"s": 4.64,
+"e": 5.12
+},
+{
+"w": "of",
+"s": 5.2,
+"e": 5.36
+},
+{
+"w": "animal",
+"s": 5.44,
+"e": 5.68
+},
+{
+"w": "sounds.",
+"s": 5.76,
+"e": 6.667
+},
+{
+"w": "And",
+"s": 6.693,
+"e": 6.72
+},
+{
+"w": "there's",
+"s": 6.8,
+"e": 6.96
+},
+{
+"w": "a",
+"s": 7.12,
+"e": 7.2
+},
+{
+"w": "real",
+"s": 7.28,
+"e": 7.36
+},
+{
+"w": "prize,",
+"s": 7.44,
+"e": 8.293
+},
+{
+"w": "worth",
+"s": 8.347,
+"e": 8.4
+},
+{
+"w": "up",
+"s": 8.48,
+"e": 8.56
+},
+{
+"w": "to",
+"s": 8.64,
+"e": 8.72
+},
+{
+"w": "ten",
+"s": 8.8,
+"e": 9.12
+},
+{
+"w": "million",
+"s": 9.32,
+"e": 9.52
+},
+{
+"w": "dollars,",
+"s": 9.64,
+"e": 10.36
+},
+{
+"w": "for",
+"s": 10.4,
+"e": 10.48
+},
+{
+"w": "the",
+"s": 10.56,
+"e": 10.64
+},
+{
+"w": "first",
+"s": 10.72,
+"e": 10.96
+},
+{
+"w": "team",
+"s": 11.08,
+"e": 11.2
+},
+{
+"w": "to",
+"s": 11.32,
+"e": 11.44
+},
+{
+"w": "truly",
+"s": 11.52,
+"e": 11.84
+},
+{
+"w": "crack",
+"s": 11.92,
+"e": 12.32
+},
+{
+"w": "two-way",
+"s": 12.4,
+"e": 12.72
+},
+{
+"w": "communication",
+"s": 13.08,
+"e": 13.44
+},
+{
+"w": "with",
+"s": 13.48,
+"e": 13.52
+},
+{
+"w": "another",
+"s": 13.6,
+"e": 13.92
+},
+{
+"w": "species.",
+"s": 14.0,
+"e": 15.12
+},
+{
+"w": "Nobody",
+"s": 15.2,
+"e": 15.52
+},
+{
+"w": "has",
+"s": 15.6,
+"e": 15.68
+},
+{
+"w": "claimed",
+"s": 15.84,
+"e": 16.0
+},
+{
+"w": "it.",
+"s": 16.32,
+"e": 16.68
+},
+{
+"w": "Interviewing",
+"s": 16.72,
+"e": 17.2
+},
+{
+"w": "an",
+"s": 17.28,
+"e": 17.36
+},
+{
+"w": "octopus?",
+"s": 17.44,
+"e": 18.52
+},
+{
+"w": "That's",
+"s": 18.56,
+"e": 18.8
+},
+{
+"w": "our",
+"s": 18.88,
+"e": 18.96
+},
+{
+"w": "story",
+"s": 19.04,
+"e": 19.28
+},
+{
+"w": "getting",
+"s": 19.4,
+"e": 19.52
+},
+{
+"w": "carried",
+"s": 19.6,
+"e": 19.84
+},
+{
+"w": "away.",
+"s": 19.92,
+"e": 20.88
+}
+]
+}

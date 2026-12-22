@@ -1,7 +1,8 @@
-// Dump every shot's times, sfx cues and documentation:  node src/render/cues.cjs [program=src/shots/film.js] [out=build/cues.json]
+// Dump every shot's times, sfx cues and documentation:  node src/render/cues.cjs [program=src/shots/film.js] [out=build/cues.json]     (FILM=2 → film2.js, build/film2/cues.json)
 const { serve, openPage } = require('./lib.cjs'); const fs = require('fs'), path = require('path');
 (async () => {
-  const program = process.argv[2] || 'src/shots/film.js', out = process.argv[3] || 'build/cues.json';
+  const F = process.env.FILM && process.env.FILM !== '1' ? process.env.FILM : '';   // FILM=2 → the second film's defaults
+  const program = process.argv[2] || `src/shots/film${F}.js`, out = process.argv[3] || (F ? `build/film${F}/cues.json` : 'build/cues.json');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const { server, port } = await serve(); const { browser, page, info } = await openPage(port, '/' + program, null, true);
   const data = await page.evaluate(() => window.shotData());

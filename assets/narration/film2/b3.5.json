@@ -1,0 +1,164 @@
+{
+"id": "3.5",
+"hash": "6e42bb344ce9",
+"text": "And the goldfish? Forget the three-second memory. That's a myth. In real experiments, goldfish remember things for months. Which means yours remembers everything. Including the week you forgot to feed him.",
+"duration": 13.12,
+"ctx": true,
+"words": [
+{
+"w": "And",
+"s": 0.0,
+"e": 0.08
+},
+{
+"w": "the",
+"s": 0.16,
+"e": 0.24
+},
+{
+"w": "goldfish?",
+"s": 0.32,
+"e": 1.36
+},
+{
+"w": "Forget",
+"s": 1.44,
+"e": 1.76
+},
+{
+"w": "the",
+"s": 1.84,
+"e": 1.92
+},
+{
+"w": "three-second",
+"s": 2.04,
+"e": 2.48
+},
+{
+"w": "memory.",
+"s": 2.56,
+"e": 3.253
+},
+{
+"w": "That's",
+"s": 3.307,
+"e": 3.4
+},
+{
+"w": "a",
+"s": 3.44,
+"e": 3.52
+},
+{
+"w": "myth.",
+"s": 3.6,
+"e": 4.44
+},
+{
+"w": "In",
+"s": 4.48,
+"e": 4.64
+},
+{
+"w": "real",
+"s": 4.76,
+"e": 4.88
+},
+{
+"w": "experiments,",
+"s": 4.96,
+"e": 5.8
+},
+{
+"w": "goldfish",
+"s": 5.84,
+"e": 6.24
+},
+{
+"w": "remember",
+"s": 6.44,
+"e": 6.64
+},
+{
+"w": "things",
+"s": 6.76,
+"e": 6.88
+},
+{
+"w": "for",
+"s": 7.0,
+"e": 7.12
+},
+{
+"w": "months.",
+"s": 7.2,
+"e": 8.12
+},
+{
+"w": "Which",
+"s": 8.16,
+"e": 8.32
+},
+{
+"w": "means",
+"s": 8.48,
+"e": 8.64
+},
+{
+"w": "yours",
+"s": 8.72,
+"e": 9.2
+},
+{
+"w": "remembers",
+"s": 9.28,
+"e": 9.84
+},
+{
+"w": "everything.",
+"s": 9.92,
+"e": 10.92
+},
+{
+"w": "Including",
+"s": 10.96,
+"e": 11.44
+},
+{
+"w": "the",
+"s": 11.48,
+"e": 11.52
+},
+{
+"w": "week",
+"s": 11.6,
+"e": 11.76
+},
+{
+"w": "you",
+"s": 11.8,
+"e": 11.84
+},
+{
+"w": "forgot",
+"s": 11.92,
+"e": 12.16
+},
+{
+"w": "to",
+"s": 12.24,
+"e": 12.32
+},
+{
+"w": "feed",
+"s": 12.4,
+"e": 12.48
+},
+{
+"w": "him.",
+"s": 12.56,
+"e": 13.12
+}
+]
+}

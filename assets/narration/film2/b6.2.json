@@ -1,0 +1,289 @@
+{
+"id": "6.2",
+"hash": "6e4ddd5bd946",
+"text": "Cities get redesigned, because for the first time, the other residents were asked. Highways grow green bridges so animals can cross. That part is real: wildlife crossings already exist, and where they've been built, collisions have dropped dramatically. The difference is, now the deer file the request themselves. And they'd like a word about your headlights.",
+"duration": 22.4,
+"ctx": true,
+"words": [
+{
+"w": "Cities",
+"s": 0.0,
+"e": 0.4
+},
+{
+"w": "get",
+"s": 0.52,
+"e": 0.64
+},
+{
+"w": "redesigned,",
+"s": 0.76,
+"e": 1.707
+},
+{
+"w": "because",
+"s": 1.813,
+"e": 1.92
+},
+{
+"w": "for",
+"s": 1.96,
+"e": 2.0
+},
+{
+"w": "the",
+"s": 2.08,
+"e": 2.24
+},
+{
+"w": "first",
+"s": 2.36,
+"e": 2.48
+},
+{
+"w": "time,",
+"s": 2.56,
+"e": 3.173
+},
+{
+"w": "the",
+"s": 3.227,
+"e": 3.28
+},
+{
+"w": "other",
+"s": 3.36,
+"e": 3.6
+},
+{
+"w": "residents",
+"s": 3.68,
+"e": 4.08
+},
+{
+"w": "were",
+"s": 4.16,
+"e": 4.24
+},
+{
+"w": "asked.",
+"s": 4.4,
+"e": 5.24
+},
+{
+"w": "Highways",
+"s": 5.28,
+"e": 5.76
+},
+{
+"w": "grow",
+"s": 5.88,
+"e": 6.0
+},
+{
+"w": "green",
+"s": 6.08,
+"e": 6.32
+},
+{
+"w": "bridges",
+"s": 6.44,
+"e": 6.8
+},
+{
+"w": "so",
+"s": 6.88,
+"e": 7.04
+},
+{
+"w": "animals",
+"s": 7.12,
+"e": 7.44
+},
+{
+"w": "can",
+"s": 7.52,
+"e": 7.6
+},
+{
+"w": "cross.",
+"s": 8.08,
+"e": 8.6
+},
+{
+"w": "That",
+"s": 8.64,
+"e": 8.72
+},
+{
+"w": "part",
+"s": 8.8,
+"e": 8.88
+},
+{
+"w": "is",
+"s": 8.96,
+"e": 9.12
+},
+{
+"w": "real:",
+"s": 9.48,
+"e": 9.88
+},
+{
+"w": "wildlife",
+"s": 9.92,
+"e": 10.32
+},
+{
+"w": "crossings",
+"s": 10.4,
+"e": 10.88
+},
+{
+"w": "already",
+"s": 10.96,
+"e": 11.28
+},
+{
+"w": "exist,",
+"s": 11.36,
+"e": 12.293
+},
+{
+"w": "and",
+"s": 12.347,
+"e": 12.4
+},
+{
+"w": "where",
+"s": 12.48,
+"e": 12.56
+},
+{
+"w": "they've",
+"s": 12.6,
+"e": 12.72
+},
+{
+"w": "been",
+"s": 12.8,
+"e": 12.88
+},
+{
+"w": "built,",
+"s": 12.96,
+"e": 13.56
+},
+{
+"w": "collisions",
+"s": 13.6,
+"e": 14.08
+},
+{
+"w": "have",
+"s": 14.16,
+"e": 14.24
+},
+{
+"w": "dropped",
+"s": 14.32,
+"e": 14.64
+},
+{
+"w": "dramatically.",
+"s": 14.68,
+"e": 15.96
+},
+{
+"w": "The",
+"s": 16.0,
+"e": 16.08
+},
+{
+"w": "difference",
+"s": 16.24,
+"e": 16.4
+},
+{
+"w": "is,",
+"s": 16.48,
+"e": 17.0
+},
+{
+"w": "now",
+"s": 17.04,
+"e": 17.28
+},
+{
+"w": "the",
+"s": 17.4,
+"e": 17.52
+},
+{
+"w": "deer",
+"s": 17.72,
+"e": 17.92
+},
+{
+"w": "file",
+"s": 18.04,
+"e": 18.16
+},
+{
+"w": "the",
+"s": 18.2,
+"e": 18.24
+},
+{
+"w": "request",
+"s": 18.44,
+"e": 18.64
+},
+{
+"w": "themselves.",
+"s": 18.72,
+"e": 19.8
+},
+{
+"w": "And",
+"s": 19.84,
+"e": 20.16
+},
+{
+"w": "they'd",
+"s": 20.2,
+"e": 20.4
+},
+{
+"w": "like",
+"s": 20.48,
+"e": 20.56
+},
+{
+"w": "a",
+"s": 20.64,
+"e": 20.72
+},
+{
+"w": "word",
+"s": 20.8,
+"e": 20.88
+},
+{
+"w": "about",
+"s": 20.96,
+"e": 21.12
+},
+{
+"w": "your",
+"s": 21.2,
+"e": 21.28
+},
+{
+"w": "headlights.",
+"s": 21.4,
+"e": 22.4
+}
+]
+}

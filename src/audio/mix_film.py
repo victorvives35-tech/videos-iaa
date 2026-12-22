@@ -28,7 +28,9 @@ import sfx as X  # noqa: E402
 from synth import SR, biquad, compress, db, envelope, hp, limiter, lufs, n_, reverb  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-OUT = os.path.join(ROOT, 'build', 'audio')
+sys.path.insert(0, os.path.join(ROOT, 'script'))
+import filmcfg as FC  # noqa: E402   (FILM=2 … selects another film)
+OUT = os.path.join(ROOT, FC.AUDIO)
 VOICE_LUFS, MUSIC_UNDER, MUSIC_GAP, MUSIC_FULL = -17.0, -27.5, -19.0, -16.0
 WARN = []
 
@@ -117,7 +119,7 @@ def resolve(key, tl):
 
 
 def music_plan(tl):
-    path = os.path.join(ROOT, 'script', 'music_map.json')
+    path = os.path.join(ROOT, FC.MUSIC_MAP)
     if not os.path.exists(path):
         with open(path, 'w') as f:
             f.write('[\n' + ',\n'.join('  ' + json.dumps(e) for e in M.DEFAULT_MAP) + '\n]\n')
@@ -291,12 +293,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--from', dest='t0', type=float, default=0.0)
     ap.add_argument('--to', dest='t1', type=float, default=None)
-    ap.add_argument('--cues', default=os.path.join(ROOT, 'build', 'cues.json'))
+    ap.add_argument('--cues', default=os.path.join(ROOT, FC.CUES))
     ap.add_argument('--jobs', type=int, default=min(4, os.cpu_count() or 1))
     a = ap.parse_args()
     clock = time.time()
     os.makedirs(OUT, exist_ok=True)
-    tl = load_json(os.path.join(ROOT, 'build', 'timeline.json'))
+    tl = load_json(os.path.join(ROOT, FC.TIMELINE))
     if tl is None:
         sys.exit('build/timeline.json is required')
     t0, t1 = max(0.0, a.t0), min(tl['total'], a.t1 if a.t1 is not None else tl['total'])

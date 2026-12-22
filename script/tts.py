@@ -4,8 +4,9 @@
 import json, base64, subprocess, os, sys, hashlib, time
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-S = json.load(open(f"{ROOT}/script/script.json"))
-V = S["voice"]; OUT = f"{ROOT}/assets/narration"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import filmcfg as FC   # FILM=2 … selects another film
+S = json.load(open(f"{ROOT}/{FC.SCRIPT}"))
+V = S["voice"]; OUT = f"{ROOT}/{FC.NARR}"
 beats = [b for s in S["sections"] for b in s["beats"]]
 
 def words_from(chars, st, en):

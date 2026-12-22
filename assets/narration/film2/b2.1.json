@@ -1,0 +1,209 @@
+{
+"id": "2.1",
+"hash": "bdbdf96f5d01",
+"text": "It doesn't start with a talking dog. It starts with a microphone, lowered into the Caribbean Sea. Scientists there recorded almost nine thousand sperm whale calls, quick bursts of clicks, and handed them to a machine to hunt for patterns.",
+"duration": 15.52,
+"ctx": true,
+"words": [
+{
+"w": "It",
+"s": 0.0,
+"e": 0.08
+},
+{
+"w": "doesn't",
+"s": 0.16,
+"e": 0.48
+},
+{
+"w": "start",
+"s": 0.56,
+"e": 0.8
+},
+{
+"w": "with",
+"s": 0.84,
+"e": 0.88
+},
+{
+"w": "a",
+"s": 0.96,
+"e": 1.04
+},
+{
+"w": "talking",
+"s": 1.12,
+"e": 1.52
+},
+{
+"w": "dog.",
+"s": 1.6,
+"e": 2.533
+},
+{
+"w": "It",
+"s": 2.587,
+"e": 2.64
+},
+{
+"w": "starts",
+"s": 2.72,
+"e": 2.88
+},
+{
+"w": "with",
+"s": 2.96,
+"e": 3.04
+},
+{
+"w": "a",
+"s": 3.2,
+"e": 3.307
+},
+{
+"w": "microphone,",
+"s": 3.413,
+"e": 4.2
+},
+{
+"w": "lowered",
+"s": 4.24,
+"e": 4.56
+},
+{
+"w": "into",
+"s": 4.64,
+"e": 4.8
+},
+{
+"w": "the",
+"s": 4.88,
+"e": 4.96
+},
+{
+"w": "Caribbean",
+"s": 5.08,
+"e": 5.6
+},
+{
+"w": "Sea.",
+"s": 5.68,
+"e": 6.6
+},
+{
+"w": "Scientists",
+"s": 6.64,
+"e": 7.12
+},
+{
+"w": "there",
+"s": 7.2,
+"e": 7.44
+},
+{
+"w": "recorded",
+"s": 7.6,
+"e": 7.84
+},
+{
+"w": "almost",
+"s": 7.92,
+"e": 8.32
+},
+{
+"w": "nine",
+"s": 8.4,
+"e": 8.72
+},
+{
+"w": "thousand",
+"s": 8.8,
+"e": 9.28
+},
+{
+"w": "sperm",
+"s": 9.36,
+"e": 9.68
+},
+{
+"w": "whale",
+"s": 9.72,
+"e": 9.92
+},
+{
+"w": "calls,",
+"s": 10.0,
+"e": 10.8
+},
+{
+"w": "quick",
+"s": 10.88,
+"e": 10.96
+},
+{
+"w": "bursts",
+"s": 11.04,
+"e": 11.28
+},
+{
+"w": "of",
+"s": 11.36,
+"e": 11.52
+},
+{
+"w": "clicks,",
+"s": 11.68,
+"e": 12.36
+},
+{
+"w": "and",
+"s": 12.4,
+"e": 12.48
+},
+{
+"w": "handed",
+"s": 12.56,
+"e": 12.8
+},
+{
+"w": "them",
+"s": 12.88,
+"e": 12.96
+},
+{
+"w": "to",
+"s": 13.0,
+"e": 13.04
+},
+{
+"w": "a",
+"s": 13.12,
+"e": 13.16
+},
+{
+"w": "machine",
+"s": 13.2,
+"e": 13.84
+},
+{
+"w": "to",
+"s": 13.92,
+"e": 14.0
+},
+{
+"w": "hunt",
+"s": 14.12,
+"e": 14.24
+},
+{
+"w": "for",
+"s": 14.32,
+"e": 14.4
+},
+{
+"w": "patterns.",
+"s": 14.92,
+"e": 15.52
+}
+]
+}
