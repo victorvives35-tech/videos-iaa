@@ -360,3 +360,5 @@ Lista que cumple cada vídeo. Las medidas son interpretación de Claude.
 - **Cámara**: movimientos lentos con `camPath` y curvas suaves (empuje lento, órbita, grúa). Nada de zooms seguidos, sacudidas ni cambios bruscos de encuadre.
 - `qa.py --video` avisa si un plano pasa de 3,5 s o si la media baja de 1,1 s (demasiado nervioso).
 
+## Referencias de Lo Que Pasa (desde el 22-dic-2026: mirar sus 2 últimos Shorts antes de cada tanda)
+- 22-dic-2026 (día de la Lotería de Navidad): «4.000 toneladas de ¿QUÉ? bajando por la Gran Vía 😂🎟️» (avalancha gigante de algo navideño por una calle famosa) y «Eres zurdo y te cae encima el bombo de la Lotería 🎄» (súper simple de actualidad). Clave: ACTUALIDAD (lo que pasa esa semana en España) + lugar conocido + cifra real. → tanda 156 `decimo` (te toca el Gordo: celebrar vs. Cibeles) y 157 `uvas` (avalancha de uvas de Nochevieja en la Puerta del Sol).
