@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """After script/render_film.py: the delivery encode (one MP4 with chapter markers) and chapter files small enough for the repository.
-   python3 script/finish.py [--crf 22.5] [--skip-encode]"""
+   python3 script/finish.py [--crf 24] [--skip-encode]"""
 import json, os, subprocess, sys, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 TL = json.load(open('build/timeline.json')); total = TL['total']; args = sys.argv[1:]
-crf = args[args.index('--crf') + 1] if '--crf' in args else '22.5'   # about 3 Mbit/s: keeps the single file under the 500 MiB a chat upload allows
+crf = args[args.index('--crf') + 1] if '--crf' in args else '24'   # about 2.4 Mbit/s: keeps the single file under the 400 MiB a chat upload allows
 OUT = 'output/What_Happens_When_AI_Takes_Over_the_World.mp4'
 TITLES = {1: 'Imagine waking up tomorrow', 2: 'How it begins: one tiny button', 3: 'The first big changes', 4: 'When AI becomes too powerful', 5: 'Humans in the new world',
           6: 'The world, 10 years later', 7: 'The biggest question', 8: 'The twist'}
