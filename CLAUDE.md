@@ -122,6 +122,9 @@ también como capítulo de un vídeo largo.
    VYROSTUDIO (conector `youtube`, cuenta `171793`): si no aparece entre las cuentas conectadas, no subir a otra; pedir que se conecte.
 
 ## Comunicación con el usuario (paga cada token)
+- **Solo el vídeo** (el usuario, 23/12/2026: «no quiero ver ni una sola letra en el chat»; manda sobre los puntos de abajo): ni avisos, ni
+  estados, ni títulos, ni fechas; se envía el mp4 sin texto. El título y los hashtags van directamente a YouTube al programarlo. Se escribe solo
+  si el usuario pregunta algo o si hay un bloqueo que solo él puede resolver.
 - Mensajes mínimos: nada de explicaciones, estados ni resúmenes salvo que sean imprescindibles o los pida.
 - Al terminar un vídeo, enviar solo el mp4 y la línea de entrega (título + 5 hashtags) y, si se programa, la fecha.
 - Preguntar solo cuando sea imprescindible, en una línea.
