@@ -8,7 +8,7 @@
 7. Protagonist (carefree): «En lo que tengas suelto.»
 8. Genie (tiny smile, snaps his fingers): «En céntimos, entonces.» (CUT)
 9. marcos: «Mil millones de euros, en monedas de un céntimo, pesan doscientas treinta mil toneladas.»
-10. Protagonist (from under the pile / as a soul with halo): «¡Me has matado, hijo de puta!»
+10. Protagonist (from under the pile / as a soul with halo): «¡Me has matado, hijo de la grandísima puta!»
 11. Tax inspector (matilda or brian, extremely polite, briefcase): «Buenas, de Hacienda. Veníamos a por la mitad.» (CUT)
 12. marcos: «Sígueme, que tú frotas una lámpara y te sale la factura de la luz.»
 Beats before 4, 7, 8, 11.

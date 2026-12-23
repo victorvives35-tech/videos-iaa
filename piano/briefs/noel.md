@@ -10,7 +10,7 @@
 9. Officer: «¿Y ha bebido el reno?»
 10. Papá Noel (whispering, ashamed): «Más que yo.»
 11. Officer (writing the ticket): «Le retiro el trineo.»
-12. Papá Noel ([shouting], finger pointing at the officer): «¡Tu hijo pidió una consola, y le has comprado calcetines, cabrón!» (CUT)
+12. Papá Noel ([shouting], finger pointing at the officer): «¡Tu hijo pidió una consola, y le has comprado calcetines, pedazo de cabrón!» (CUT)
 13. Officer (closes the notebook very slowly): «Circule.»
 14. marcos: «Sígueme, que a ti también te tiene en la lista, y no es la buena.»
 Beats before 3, 5, 10, 13 (13 is the best punchline: give it the full 0.35 s of dead silence).
