@@ -66,6 +66,16 @@ también como capítulo de un vídeo largo.
   se calca el diseño registrado (nada de logotipos, estampados exactos, modelos 3D ni planos de la película) y las personas
   reales son caricaturas amables. Ficha de personajes (frente, 3/4, perfil, espalda, expresiones) aprobada **antes** de
   animar: un revisor que no sabe quiénes son tiene que reconocerlos.
+- **Listón de los personajes** (petición del usuario, 23/12/2026: «currarse mucho más los personajes, que es casi lo más
+  importante»; desde el siguiente a boda). Es la fase a la que más trabajo se dedica, y no se anima nada hasta superarla:
+  - El protagonista y cada persona real, con un agente para cada uno. Nada de plantilla: forma de cabeza, ojos, párpados, nariz,
+    boca, mandíbula, orejas, pelo, manos y postura propios; dos personajes no comparten cara cambiando solo pelo y color.
+  - Ropa con volumen y caída (pliegues en codo, cintura y rodilla, grosor de tela, costuras); piel sin facetas ni motas de tinta;
+    pelo con mechones y nuca limpia; manos que sujetan de verdad.
+  - Actuación: 8 expresiones y 4 poses suyas, con asimetría, línea de acción y peso; que se sepa qué siente con el móvil sin sonido.
+  - Un juez que no sabe de qué va puntúa cada ficha **y** su primer plano a 1080 px. Mínimo **8,5/10** en todos y 9 en el
+    protagonista; se corrige y **se vuelve a puntuar** hasta llegar (en boda se retocó con notas de 4 a 7,5 y no se volvió a puntuar).
+  - La ficha se envía al usuario antes de animar.
 - **Escenarios con profundidad y detalle**, una localización por momento de la historia cuando lo pide,
   fieles a la época y al lugar (vestuario, vehículos, carteles, arquitectura), y **con movimiento en cada plano**
   (gente, luces, humo, ramas, vehículos: `c.sway`, `c.bob`, `c.flicker`…): ningún fondo estático.
