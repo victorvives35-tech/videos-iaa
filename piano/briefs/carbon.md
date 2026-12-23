@@ -1,0 +1,17 @@
+# carbon (#175): «Los Reyes te traen carbón: 240.000 toneladas»
+Lo Que Pasa type: this week's topic in Spain (Three Kings, 6 January) + a real giant machine + exact figures + a twist with money. DIFFERENT opening from the last videos: a flat statement, no «Si…», no «Sígueme, que…».
+1. Narrator: «Este año, los Reyes te traen carbón: doscientas cuarenta mil toneladas.»
+2. Narrator: «Las saca en un solo día la Bagger doscientos ochenta y ocho, una excavadora de noventa y seis metros de alto.» (caption «BAGGER 288», «96 METROS»)
+3. YOU (young man in pyjamas, sleepy, Spanish or neutral Latin voice): «¿Tan mal me he portado?»
+4. Melchor (Colombian or Venezuelan, old, majestic, very theatrical, like a judge reading a sentence): «Guardaste la leche vacía en la nevera.»
+5. YOU: «¡Quedaba una gota!»
+6. Melchor, THE INSULT, screamed: «¡¿Una gota?! ¡Pedazo de roscón sin sorpresa!» (CUT)
+7. Narrator: «Aunque, a cien euros la tonelada, son veinticuatro millones de euros.»
+8. Narrator: «¿Y tu hermano, que se ha portado bien?»
+9. Brother (tiny, devastated voice): «Calcetines.»
+10. Narrator: «El año que viene, pórtate peor.» (pill «Sígueme para más datos raros»)
+CHARACTERS: YOU: messy hair, striped pyjamas, one slipper. MELCHOR: white beard to the belt, crown slightly too big, burgundy and gold cape, scroll that never ends (the list of what you did: «LECHE», «EL ROLLO DE PAPEL», «EL ÚLTIMO TURRÓN»…). Gaspar and Baltasar behind him, dignified and well dressed, reacting (one eats the biscuits, the other weighs the milk drop on a jeweller's scale); no joke whatsoever about how any of them looks or where they come from. A camel in the kitchen as the corner gag. BROTHER: little angel, combed parting, perfectly ironed pyjamas. The Kings are real and magical: nothing that spoils the secret for children.
+STAGING: frame 0 already moving: your shoe by the window, a single lump of coal falls in («clin»), cut wide: the shadow of the Bagger covers the whole street. 2: the machine modelled with care (bucket wheel 21.6 m with 18 buckets, boom, counterweight, cables), beside a block of flats, tape measure, card «240.000 T AL DÍA» and «96 M». 4-5: fridge door open, one white drop falling in slow motion. 6: the scream is the peak (+4-6 dB, music dead, beard and curtains blowing, crown spinning); Melchor drops his arm like a race starter and the Bagger tips: black avalanche through window, door and fridge; the head of YOU pops out on top of a coal mountain higher than the building. 7: calculator / cash counter running to 24.000.000 €, he goes from crying to sunglasses, still black with soot. 8-9: silence, small brother alone on the sofa under a sad spotlight holding one pair of socks. 10: next year: you in sunglasses put the empty milk carton back in the fridge, looking at the camera, and a single lump of coal falls into the shoe: loop with frame 0.
+DATA (checked by the main session, 23 Dec 2026): Bagger 288: about 240,000 tonnes of coal (or 240,000 m³ of overburden) a day, 96 m high, 220 m long, 13,500 t. 100 €/t is a round assumption close to hard coal in Europe in December 2026 (API2 ≈ 132 $/t); the Bagger digs lignite, which is worth less, so the card must say «a 100 €/t». 240,000 × 100 = 24,000,000. Don't call it the largest in the world.
+Palette: Christmas-night indigo and mint flat, burgundy and gold for the Kings, pure black coal, yellow machine.
+Title idea: «Los Reyes te traen 240.000 toneladas de carbón 👑🐫 #reyesmagos #humor #datos #shorts #fyp»
