@@ -1,0 +1,187 @@
+{
+ "id": "sr2_profe",
+ "take": 0,
+ "text": "Don't let go. It makes you see monsters. I chained these doors… to keep them in. She can't, Max. Zoe was in my first summer class. Nineteen ninety-eight. She told all forty the same thing.",
+ "heard": "Don't let go. It makes you see monsters. I chained these doors to keep them in. She can't, Max. Zoe was in my first summer class. Nineteen ninety -eight. She told all forty the same thing.",
+ "match": 1.0,
+ "libre": "Don't let go. It makes you see monsters. I chain these doors to keep them in. She can't, Max. Zoe was in my first summer class, 1998. She told all 40 the same thing.",
+ "dur": 12.548,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Don't",
+   "t0": 0.0,
+   "t1": 0.26
+  },
+  {
+   "w": "let",
+   "t0": 0.26,
+   "t1": 0.38
+  },
+  {
+   "w": "go.",
+   "t0": 0.38,
+   "t1": 0.68
+  },
+  {
+   "w": "It",
+   "t0": 1.4,
+   "t1": 1.52
+  },
+  {
+   "w": "makes",
+   "t0": 1.52,
+   "t1": 1.74
+  },
+  {
+   "w": "you",
+   "t0": 1.74,
+   "t1": 1.9
+  },
+  {
+   "w": "see",
+   "t0": 1.9,
+   "t1": 2.08
+  },
+  {
+   "w": "monsters.",
+   "t0": 2.08,
+   "t1": 2.48
+  },
+  {
+   "w": "I",
+   "t0": 2.98,
+   "t1": 3.08
+  },
+  {
+   "w": "chained",
+   "t0": 3.08,
+   "t1": 3.4
+  },
+  {
+   "w": "these",
+   "t0": 3.4,
+   "t1": 3.62
+  },
+  {
+   "w": "doors…",
+   "t0": 3.62,
+   "t1": 3.86
+  },
+  {
+   "w": "to",
+   "t0": 3.86,
+   "t1": 4.04
+  },
+  {
+   "w": "keep",
+   "t0": 4.04,
+   "t1": 4.18
+  },
+  {
+   "w": "them",
+   "t0": 4.18,
+   "t1": 4.4
+  },
+  {
+   "w": "in.",
+   "t0": 4.4,
+   "t1": 4.56
+  },
+  {
+   "w": "She",
+   "t0": 5.12,
+   "t1": 5.34
+  },
+  {
+   "w": "can't,",
+   "t0": 5.34,
+   "t1": 5.82
+  },
+  {
+   "w": "Max.",
+   "t0": 6.12,
+   "t1": 6.42
+  },
+  {
+   "w": "Zoe",
+   "t0": 7.26,
+   "t1": 7.48
+  },
+  {
+   "w": "was",
+   "t0": 7.48,
+   "t1": 7.78
+  },
+  {
+   "w": "in",
+   "t0": 7.78,
+   "t1": 7.9
+  },
+  {
+   "w": "my",
+   "t0": 7.9,
+   "t1": 8.04
+  },
+  {
+   "w": "first",
+   "t0": 8.04,
+   "t1": 8.22
+  },
+  {
+   "w": "summer",
+   "t0": 8.22,
+   "t1": 8.46
+  },
+  {
+   "w": "class.",
+   "t0": 8.46,
+   "t1": 8.8
+  },
+  {
+   "w": "Nineteen",
+   "t0": 9.18,
+   "t1": 9.52
+  },
+  {
+   "w": "ninety-eight.",
+   "t0": 9.52,
+   "t1": 10.52
+  },
+  {
+   "w": "She",
+   "t0": 10.52,
+   "t1": 10.84
+  },
+  {
+   "w": "told",
+   "t0": 10.84,
+   "t1": 11.14
+  },
+  {
+   "w": "all",
+   "t0": 11.14,
+   "t1": 11.32
+  },
+  {
+   "w": "forty",
+   "t0": 11.32,
+   "t1": 11.62
+  },
+  {
+   "w": "the",
+   "t0": 11.62,
+   "t1": 11.84
+  },
+  {
+   "w": "same",
+   "t0": 11.84,
+   "t1": 12.06
+  },
+  {
+   "w": "thing.",
+   "t0": 12.06,
+   "t1": 12.26
+  }
+ ]
+}

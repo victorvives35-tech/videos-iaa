@@ -1,0 +1,27 @@
+{
+ "id": "sr2_max",
+ "take": 1,
+ "text": "Zoe, come on!",
+ "heard": "Zoe, come on!",
+ "match": 1.0,
+ "libre": "Zoe, come on!",
+ "dur": 1.104,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Zoe,",
+   "t0": 0.0,
+   "t1": 0.36
+  },
+  {
+   "w": "come",
+   "t0": 0.56,
+   "t1": 0.7
+  },
+  {
+   "w": "on!",
+   "t0": 0.7,
+   "t1": 0.88
+  }
+ ]
+}

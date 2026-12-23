@@ -49,3 +49,11 @@ Notas:
 - Título: `Rule 1: Don't answer the roll call 😨 #shorts`
 - Descripción: `Summer school has 6 kids. Today I count 40. Would you trust the number or take his hand? Comment A or B. (Fictional story) #horror #rules #scarystories #animation #whatwouldyoudo`
 - Comentario fijado: `A = trust the number · B = take his hand. Most voted choice gets Part 2.`
+
+## Texto para la segunda parte (`videos/summer-school-rules-2.mp4`, opción B)
+
+- Título (80 caracteres con las etiquetas): `Rule 7: Let go of his hand 😨 Summer School Part 2 #shorts #horror #scarystories`
+- Otra opción (79): `You chose B: he took the teacher's hand 😨 Part 2 #shorts #horror #scarystories`
+- Descripción: `You chose B: Max takes the teacher's hand. Rule 7 says LET GO. Then the doors open... and Zoe can't leave. Walk out or take her hand? Comment A or B. (Fictional story) #horror #rules #scarystories #animation #whatwouldyoudo`
+- Comentario fijado: `A = walk out · B = take her hand. Most voted choice gets Part 3.`
+- En el comentario fijado de la primera parte, cuando subas esta, añade: `Part 2 is out: you chose B.`

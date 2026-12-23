@@ -2,7 +2,7 @@
 
 Shorts (1080×1920, 30 fps) generados por código: cada escena es una página HTML
 (DOM o three.js) que se dibuja fotograma a fotograma con Chromium y se codifica con ffmpeg.
-Hay ocho muestras de 10 s y un vídeo completo.
+Hay ocho muestras de 10 s y una historia completa en dos partes.
 
 ## Muestras (`muestras/`)
 
@@ -23,10 +23,17 @@ Hay ocho muestras de 10 s y un vídeo completo.
 |---|---|
 | `summer-school-rules.mp4` | Historia de terror en inglés (87 s): a Max le llegan reglas al móvil en la escuela de verano, donde hay 40 alumnos que no deberían estar. Termina con «What would you do? A / B» para que el público decida en comentarios |
 
+| `summer-school-rules-2.mp4` | Segunda parte (39 s), con la opción B: Max le da la mano al profesor. Cada cosa que sale responde a algo de la primera (las puertas encadenadas, «September», el padre, los seis alumnos, la fecha del móvil) y termina con otra elección A / B |
+
 La escena es `escenas/09-summer-school/`. Su `gen.py` corta las tomas de voz (una por personaje, para que no cambie el timbre)
 en frases, monta la línea de tiempo plano a plano y escribe `timeline.json` (planos, subtítulos, avisos del móvil, movimiento
 de la boca) y `audio.json`; después se renderiza y se mezcla como las demás. Historia y personajes son originales y ficticios.
 Para que el archivo no pese de más, el vídeo largo se renderiza con `node tools/render.mjs 09-summer-school --crf 24`.
+
+La segunda parte es `escenas/10-summer-school-2/` y se hace igual. Su `gen.py` usa `tools/montaje.py`, que es ese mismo
+montaje (planos, frases, avisos, efectos) sacado a un módulo para las siguientes partes; `sonidos.py` reutiliza los efectos
+de la primera y añade los suyos (llave, candado, viento, ropa). Las voces son las mismas: `tools/voz.py` clona cada personaje
+a partir de su toma de la primera parte (entradas con `ref` en `tools/voces_rules2.json`).
 
 ## Canal (`canal/`)
 
@@ -48,8 +55,9 @@ python tools/mezcla.py <nombre>               # mezcla el audio y deja el mp4 fi
 ```
 
 - `tools/voz.py` genera las voces de `tools/voces.json` (u otro guion con `--spec`, p. ej. `tools/voces_rules.json`) con un
-  modelo abierto en local (Qwen3-TTS VoiceDesign), saca los tiempos por palabra (faster-whisper) para sincronizar animación
-  y subtítulos, y transcribe cada toma sin darle el texto, para comprobar que se entiende.
+  modelo abierto en local (Qwen3-TTS: VoiceDesign crea la voz a partir de una descripción; Base repite una voz ya creada, si
+  la entrada lleva `ref` con el nombre de una toma anterior), saca los tiempos por palabra (faster-whisper) para sincronizar
+  animación y subtítulos, y transcribe cada toma sin darle el texto, para comprobar que se entiende.
   Necesita un entorno Python con `qwen-tts soundfile numpy scipy faster-whisper`.
 - `tools/sfx.py` sintetiza todos los efectos de sonido (no hay samples de terceros).
 - `lib/kit.js` (easing, subtítulos) y `lib/kit3d.js` (render three.js) son utilidades comunes.

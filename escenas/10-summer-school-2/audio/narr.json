@@ -1,0 +1,107 @@
+{
+ "id": "sr2_narr",
+ "take": 0,
+ "text": "You chose B. Rule seven. Let go of his hand. Rule eight. Friends don't leave. What would you do?",
+ "heard": "You chose B. Rule seven. Let go of his hand. Rule eight. Friends don't leave. What would you do?",
+ "match": 1.0,
+ "libre": "You chose B. Rule 7. Let go of his hand. Rule 8. Friends don't leave. What would you do?",
+ "dur": 7.221,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "You",
+   "t0": 0.0,
+   "t1": 0.2
+  },
+  {
+   "w": "chose",
+   "t0": 0.2,
+   "t1": 0.56
+  },
+  {
+   "w": "B.",
+   "t0": 0.56,
+   "t1": 0.92
+  },
+  {
+   "w": "Rule",
+   "t0": 1.38,
+   "t1": 1.62
+  },
+  {
+   "w": "seven.",
+   "t0": 1.62,
+   "t1": 2.04
+  },
+  {
+   "w": "Let",
+   "t0": 2.54,
+   "t1": 2.62
+  },
+  {
+   "w": "go",
+   "t0": 2.62,
+   "t1": 2.88
+  },
+  {
+   "w": "of",
+   "t0": 2.88,
+   "t1": 3.0
+  },
+  {
+   "w": "his",
+   "t0": 3.0,
+   "t1": 3.14
+  },
+  {
+   "w": "hand.",
+   "t0": 3.14,
+   "t1": 3.46
+  },
+  {
+   "w": "Rule",
+   "t0": 3.98,
+   "t1": 4.14
+  },
+  {
+   "w": "eight.",
+   "t0": 4.14,
+   "t1": 4.5
+  },
+  {
+   "w": "Friends",
+   "t0": 5.06,
+   "t1": 5.22
+  },
+  {
+   "w": "don't",
+   "t0": 5.22,
+   "t1": 5.62
+  },
+  {
+   "w": "leave.",
+   "t0": 5.62,
+   "t1": 5.86
+  },
+  {
+   "w": "What",
+   "t0": 6.3,
+   "t1": 6.48
+  },
+  {
+   "w": "would",
+   "t0": 6.48,
+   "t1": 6.66
+  },
+  {
+   "w": "you",
+   "t0": 6.66,
+   "t1": 6.8
+  },
+  {
+   "w": "do?",
+   "t0": 6.8,
+   "t1": 7.0
+  }
+ ]
+}

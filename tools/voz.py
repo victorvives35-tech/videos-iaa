@@ -1,6 +1,8 @@
 #!/usr/bin/env python
-"""Genera las voces de tools/voces.json con un modelo abierto en local (Qwen3-TTS VoiceDesign, Apache-2.0)
+"""Genera las voces de tools/voces.json con un modelo abierto en local (Qwen3-TTS, Apache-2.0)
 y saca tiempos por palabra con faster-whisper. Salida: build/voz/<id>_<toma>.wav + .json
+Una voz con «instruct» se diseña desde cero (VoiceDesign). Una voz con «ref» (id de una toma anterior de build/voz, y
+opcionalmente «ref_words»: [primera, última] palabra) clona esa toma (Base): así un personaje suena igual en otro vídeo.
 El campo «libre» del .json es la transcripción sin pista: es la que hay que leer para saber si la toma dice el guion.
 Uso: python tools/voz.py [--takes 2] [--only id1,id2] [--spec otro.json]"""
 import json, sys, os, re, time, difflib, argparse
@@ -15,7 +17,17 @@ todo = [(s, k) for s in spec if (not only or s['id'] in only) for k in range(a.t
 if not todo: print('nada que generar'); sys.exit(0)
 torch.set_num_threads(4)
 from qwen_tts import Qwen3TTSModel
-t0 = time.time(); model = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', device_map='cpu', dtype=torch.float32); print(f'modelo cargado en {time.time()-t0:.0f}s', flush=True)
+todo.sort(key=lambda sk: 'ref' in sk[0]); MODELOS = {False: 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', True: 'Qwen/Qwen3-TTS-12Hz-1.7B-Base'}; model = None; cargado = None
+def modelo(clon):  # un solo modelo en memoria a la vez (cada uno ocupa unos 7 GB)
+    global model, cargado
+    if cargado != clon:
+        import gc; model = None; gc.collect(); t0 = time.time()
+        model = Qwen3TTSModel.from_pretrained(MODELOS[clon], device_map='cpu', dtype=torch.float32); cargado = clon; print(f'modelo cargado en {time.time()-t0:.0f}s', flush=True)
+    return model
+def referencia(s):  # trozo de una toma anterior y lo que dice, para clonar esa voz
+    j = json.load(open(os.path.join(out, s['ref'] + '.json'))); x, sr = sf.read(os.path.join(out, s['ref'] + '.wav'), dtype='float32'); W = j['words']
+    a, b = s.get('ref_words', [0, len(W) - 1]); t0, t1 = max(0.0, W[a]['t0'] - 0.08), min(len(x) / sr, W[b]['t1'] + 0.15)
+    return (x[int(t0 * sr):int(t1 * sr)], sr), ' '.join(w['w'] for w in W[a:b + 1])
 from faster_whisper import WhisperModel
 wm = WhisperModel('small', device='cpu', compute_type='int8')
 norm = lambda w: re.sub(r'[^a-záéíóúüñ0-9]', '', w.lower().replace('’', '').replace("'", ''))
@@ -26,7 +38,8 @@ def trim(x, sr, thr=0.012, pad=0.06):
 for s, k in todo:
     torch.manual_seed(1000 + k * 77 + sum(map(ord, s['id'])))
     t0 = time.time(); lang = s.get('lang', 'Spanish'); wl = {'Spanish': 'es', 'English': 'en'}.get(lang, 'es')
-    wavs, sr = model.generate_voice_design(text=s['text'], language=lang, instruct=s['instruct'])
+    if 'ref' in s: ra, rt = referencia(s); wavs, sr = modelo(True).generate_voice_clone(text=s['text'], language=lang, ref_audio=ra, ref_text=rt)
+    else: wavs, sr = modelo(False).generate_voice_design(text=s['text'], language=lang, instruct=s['instruct'])
     x = np.asarray(wavs[0], dtype=np.float32); x = trim(x, sr); x = x / max(1e-6, np.abs(x).max()) * 0.89
     base = os.path.join(out, f"{s['id']}_{k}"); sf.write(base + '.wav', x, sr)
     x16 = signal.resample_poly(x, 16000, sr).astype(np.float32)  # se pasa el array para no depender de PyAV

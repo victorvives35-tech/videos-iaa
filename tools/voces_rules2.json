@@ -1,0 +1,48 @@
+[
+ {
+  "id": "sr2_narr",
+  "lang": "English",
+  "ref": "sr_narr_0",
+  "ref_words": [
+   0,
+   17
+  ],
+  "text": "You chose B. Rule seven. Let go of his hand. Rule eight. Friends don't leave. What would you do?"
+ },
+ {
+  "id": "sr2_profe",
+  "lang": "English",
+  "ref": "sr_profe_1",
+  "ref_words": [
+   2,
+   20
+  ],
+  "text": "Don't let go. It makes you see monsters. I chained these doors… to keep them in. She can't, Max. Zoe was in my first summer class. Nineteen ninety-eight. She told all forty the same thing."
+ },
+ {
+  "id": "sr2_max",
+  "lang": "English",
+  "ref": "sr_max_0",
+  "text": "Zoe, come on!"
+ },
+ {
+  "id": "sr2_zoe_regla",
+  "lang": "English",
+  "ref": "sr_zoe_0",
+  "ref_words": [
+   0,
+   5
+  ],
+  "text": "Rule eight. Friends… don't… leave."
+ },
+ {
+  "id": "sr2_zoe_ruego",
+  "lang": "English",
+  "ref": "sr_zoe_0",
+  "ref_words": [
+   23,
+   29
+  ],
+  "text": "Don't leave me here, Max. Take my hand."
+ }
+]

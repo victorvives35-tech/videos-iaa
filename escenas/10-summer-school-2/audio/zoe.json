@@ -1,0 +1,37 @@
+{
+ "id": "sr2_zoe_regla",
+ "take": 1,
+ "text": "Rule eight. Friends… don't… leave.",
+ "heard": "Rule eight. Friends… don't… leave.",
+ "match": 1.0,
+ "libre": "Rule 8. Friends, don't leave.",
+ "dur": 2.742,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Rule",
+   "t0": 0.0,
+   "t1": 0.26
+  },
+  {
+   "w": "eight.",
+   "t0": 0.26,
+   "t1": 0.64
+  },
+  {
+   "w": "Friends…",
+   "t0": 1.44,
+   "t1": 2.0
+  },
+  {
+   "w": "don't…",
+   "t0": 2.0,
+   "t1": 2.2
+  },
+  {
+   "w": "leave.",
+   "t0": 2.2,
+   "t1": 2.4
+  }
+ ]
+}

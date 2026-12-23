@@ -58,4 +58,6 @@ os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True); wav = os.path.join(ROOT
 rms = 20 * np.log10(np.sqrt((mix ** 2).mean()) + 1e-9); print(f'audio -> build/{esc}.wav  pico_previo={pk:.2f}  rms={rms:.1f} dBFS')
 if '--solo-audio' not in sys.argv:
     vid = os.path.join(ROOT, 'build', esc + '.silent.mp4'); out = os.path.join(ROOT, 'muestras', cfg.get('salida', esc + '.mp4')); os.makedirs(os.path.dirname(out), exist_ok=True)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', vid, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True); print('muestra ->', os.path.relpath(out, ROOT))
+    # dura lo que el vídeo, medido: con -shortest, si el audio queda una milésima corto se pierden los últimos fotogramas
+    dv = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=duration', '-of', 'csv=p=0', vid], capture_output=True, text=True, check=True).stdout.strip()
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', vid, '-i', wav, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', dv, '-movflags', '+faststart', out], check=True); print('muestra ->', os.path.relpath(out, ROOT))
