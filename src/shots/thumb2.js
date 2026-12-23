@@ -11,19 +11,28 @@ import * as props from '../engine/props.js';
 import { drawAppIcon } from '../engine/trui.js';
 const PI = Math.PI;
 
-const FG_CAM = { pos: [0, 0.98, 2.3], at: [0, 0.9, 0], fov: 36 };
+const FG_CAM = { pos: [0, 1.06, 2.3], at: [0, 1.0, 0], fov: 36 };
 const BG_CAM = { pos: [0, 1.25, 6.5], at: [0, 1.15, 0], fov: 40 };
-const HX = -0.6, DX = 0.62, DS = 1.42;          // Mango's x, Biscuit's x and scale
+const HX = -0.62, DX = 0.56, DS = 1.12;          // Mango's x, Biscuit's x and scale
 
-/** ink outline: every solid mesh gets an inverted hull, constant thickness on screen */
+/** ink outline: every solid mesh gets an inverted hull, constant thickness on screen (meshes wound inside-out, like limb tubes, get the front-side hull) */
+function insideOut(g) {
+  const p = g.attributes.position, ix = g.index; if (!p) return false;
+  let cx = 0, cy = 0, cz = 0; for (let i = 0; i < p.count; i++) { cx += p.getX(i); cy += p.getY(i); cz += p.getZ(i); } cx /= p.count; cy /= p.count; cz /= p.count;
+  const n = ix ? ix.count : p.count, at = (i) => (ix ? ix.getX(i) : i); let v = 0;
+  for (let i = 0; i + 2 < n; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2);
+    const ax = p.getX(a) - cx, ay = p.getY(a) - cy, az = p.getZ(a) - cz, bx = p.getX(b) - cx, by = p.getY(b) - cy, bz = p.getZ(b) - cz, qx = p.getX(c) - cx, qy = p.getY(c) - cy, qz = p.getZ(c) - cz;
+    v += ax * (by * qz - bz * qy) + ay * (bz * qx - bx * qz) + az * (bx * qy - by * qx); }
+  return v < 0;
+}
 function ink(root, thick = 0.0027, color = 0x35142c) {
-  const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uT: { value: thick }, uC: { value: new THREE.Color(color) } },
+  const mk = (side) => new THREE.ShaderMaterial({ side, uniforms: { uT: { value: thick }, uC: { value: new THREE.Color(color) } },
     vertexShader: 'uniform float uT; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * uT * -mv.z; gl_Position = projectionMatrix * mv; }',
     fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }' });
-  const list = [];
+  const mat = mk(THREE.BackSide), matF = mk(THREE.FrontSide), list = [];
   root.traverse((o) => { if (!o.isMesh || o.userData.noInk) return; const m = o.material, tp = o.geometry.type;
     if (!m || m.transparent || tp === 'PlaneGeometry' || tp === 'CircleGeometry' || !o.geometry.attributes.normal) return; list.push(o); });
-  for (const o of list) { const k = new THREE.Mesh(o.geometry, mat); k.userData.noInk = true; k.frustumCulled = false; o.add(k); }
+  for (const o of list) { const k = new THREE.Mesh(o.geometry, insideOut(o.geometry) ? matF : mat); k.userData.noInk = true; k.frustumCulled = false; o.add(k); }
 }
 
 function buildFg(S) {
@@ -38,15 +47,17 @@ function poseFg(R) {
   h.reset(1);
   Object.assign(h.p, { x: HX, z: 0.1, yaw: 0.42, lean: -0.05, headYaw: -0.3, headRoll: 0.07, headPitch: -0.02,
     open: 1, smile: -0.35, mwidth: 0.72, lidU: 0, lidD: 0, browY: 0.11, browRot: -0.3, pupil: 0.42, eyeScale: 1.16, lookX: 0.05, lookY: 0, blink: 0, sweat: 1,
-    gripR: 'fist', gripL: 'open' });
-  h.p.handWorldR = [HX + 0.5, 0.82, 0.62]; h.p.elbowR = [-0.6, -1, 0.4];
-  h.p.handWorldL = [HX + 0.02, 1.02, 0.42]; h.p.elbowL = [1, -0.6, 0.3];
+    gripR: 'open', gripL: 'fist' });
+  h.p.handWorldL = [HX + 0.56, 0.74, 0.6]; h.p.elbowL = [0.6, -1, 0.3];            // his left hand (screen right) holds the phone out toward the dog
+  h.p.handWorldR = [HX - 0.4, 0.98, 0.36]; h.p.elbowR = [-1, -0.7, 0.2];           // the other one is on his cheek
   h.apply();
-  const hw = h.handWorld('R');
-  R.ph.root.position.set(hw.x + 0.02, hw.y + 0.1, hw.z + 0.02); R.ph.root.rotation.set(0.1, -0.5, -0.12); R.ph.root.scale.setScalar(1.25);
+  const hw = h.handWorld('L');
+  R.ph.root.position.set(hw.x + 0.0, hw.y + 0.15, hw.z + 0.03); R.ph.root.rotation.set(0.08, 0.25, 0.1); R.ph.root.scale.setScalar(1.2);
   d.reset(1);
-  Object.assign(d.p, { x: DX, z: 0.42, yaw: -0.34, scale: DS, sit: 1, headYaw: 0.1, headTilt: -0.05, headPitch: 0.02, mouth: 0, tongue: 0, ears: 0.15, tail: 0, lookX: 0, lookY: 0, blink: 0 });
-  d.express('proud', 0.55); d.apply();
+  Object.assign(d.p, { x: DX, z: 0.1, yaw: -0.3, scale: DS, sit: 1, headYaw: 0.08, headTilt: -0.04, headPitch: 0.02, mouth: 0, tongue: 0, ears: 0.15, tail: 0, lookX: 0, lookY: 0, blink: 0 });
+  d.express('neutral');
+  Object.assign(d.p, { lidU: 0.4, lidD: 0.1, browRot: 0.3, browY: -0.006, browY_L: 0.034, pupil: 0.92 });       // level stare, one eyebrow up
+  d.apply();
 }
 function fgFrame(S, R, sky) {
   S.stage.look({ skyTop: sky, skyBottom: sky, horizon: sky, horizonAmt: 0, lightCol: 0xfff3e2, shadeCol: 0xcfa6dc, skyCol: 0xffffff, groundCol: 0xffd2b0,
@@ -61,7 +72,7 @@ function fgFrame(S, R, sky) {
 // ───────────── the world behind: everybody is listening ─────────────
 function buildBg(S) {
   const sc = S.scene, R = { all: [] };
-  mesh(geo.plane(400, 400), toon(0x3f8f6a, { rim: 0 }), { parent: sc, rot: [-PI / 2, 0, 0], pos: [0, 0, -100], cast: false });
+  mesh(geo.plane(400, 400), toon(0x8a5ce0, { rim: 0 }), { parent: sc, rot: [-PI / 2, 0, 0], pos: [0, 0, -100], cast: false });
   const add = (rig, x, z, yaw = 0, sc2 = 1, expr) => { sc.add(rig.root); R.all.push({ rig, x, z, yaw, sc: sc2, expr }); return rig; };
   add(new Elephant(), 4.6, -7.5, -0.3, 1.25, 'listening');
   add(new Cow({ seed: 1 }), -0.2, -3.6, 0.05, 1.5, 'deadpan');
@@ -79,8 +90,8 @@ function buildBg(S) {
   return R;
 }
 function bgFrame(S, t, R) {
-  S.stage.look({ skyTop: 0x241a6e, skyBottom: 0x6a43c4, horizon: 0xff8fb0, horizonAmt: 0.55, lightCol: 0xffe6c2, shadeCol: 0x6a58b8, skyCol: 0xc8c8ff, groundCol: 0x6f9f8a,
-    rimCol: 0x8ff5e6, rim: 0.7, fogCol: 0x6a48c0, fogNear: 14, fogFar: 90 });
+  S.stage.look({ skyTop: 0x3a1fa8, skyBottom: 0xb04fe0, horizon: 0xffa0c8, horizonAmt: 0.75, lightCol: 0xfff0d8, shadeCol: 0x8a6ae0, skyCol: 0xe0d0ff, groundCol: 0xb090f0,
+    rimCol: 0x8ff5e6, rim: 0.8, fogCol: 0xc070e8, fogNear: 10, fogFar: 60 });
   G.uBand.value = 0.03; G.uSoft.value = 0.05;
   S.stage.light([-0.3, 0.6, 1], [0, 0, -4], 14);
   S.stage.cam(BG_CAM.pos, BG_CAM.at, BG_CAM.fov);
