@@ -1,6 +1,6 @@
 // Sea library (film 2): Whale, Octopus, Goldfish + fishbowl, underwater / sea-surface sets, research boat, cargo ship.
 // Metres, +Y up, creatures face +Z.  Everything is a pure function of time and explicit parameters.  API: docs/api/sea.md
-import { THREE, toon, mesh, group, geo, canvasTex, glowTexture, track, clamp, lerp, smooth, ease, hash, noise1, V3, DEG, bump } from './core.js';
+import { THREE, G, toon, mesh, group, geo, canvasTex, glowTexture, track, clamp, lerp, smooth, ease, hash, noise1, V3, DEG, bump } from './core.js';
 import { FONT } from './overlay.js';
 import { css } from './palette.js';
 import { Rig, makeEye, eyeMats, patch, surfZ, beanPts, Tube } from './animals.js';
