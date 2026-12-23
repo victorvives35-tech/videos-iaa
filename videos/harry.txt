@@ -1,20 +1,23 @@
-# «Harry Potter y la piedra filosofal» (Chris Columbus, 2001): todo el mundo sabe que Harry es huérfano; lo que casi nadie sabe es que los padres
-# del niño que iba a ser Harry rechazaron el papel, y a él ni se lo contaron. Tú eres ese niño, Daniel Radcliffe (en la voz y en las tarjetas, solo
+# «Harry Potter y la piedra filosofal» (Chris Columbus, 2001): todo el mundo sabe quién es Harry; lo que casi nadie sabe es que los padres del
+# niño que iba a ser Harry no le dejaban serlo: rechazaron la primera oferta y él ni se enteró. Tú eres ese niño, Daniel Radcliffe (en la voz y en las tarjetas, solo
 # «Harry»: norma del usuario, 23/12/2026; los nombres reales van solo aquí, en el plan y en la descripción).
 # Datos verificados el 23/12/2026 (confianza entre paréntesis; leídos en los extractos del buscador: el proxy no deja abrir las páginas originales):
+# Revisado por el crítico (23/12/2026) con fuentes independientes: Irish Examiner, Daijiworld (IANS), Nicki Swift, TheWrap, TV Guide, Notable Biographies,
+# Movie Mistakes, Cheat Sheet, The List y la entrevista de Heyman a «Produced By» (vía The Leaky Cauldron: no atendía a la obra).
 # - Los padres dijeron que no (muy alta): Radcliffe a The Hollywood Reporter (noviembre de 2011, vía NZ Herald, Stuff, Newstalk ZB, Marie Claire UK y
 #   Cinema.com): les propusieron «I think» seis películas, todas en Los Ángeles, y contestaron «That's too much disruption to his life». De ahí
-#   «Demasiado jaleo para su vida». Lo confirman el director (a él se lo dijo la responsable del reparto: «You're never going to get him. His parents
+#   «Demasiado jaleo para su vida». «Te quieren para el papel»: el director lo quería y el trato iba con la prueba («sign on for, I think, six films»). Lo confirman el director (a él se lo dijo la responsable del reparto: «You're never going to get him. His parents
 #   are in the industry», THR 2021, vía The Digital Fix; los padres no querían exponerlo, ComingSoon y Empire, 2018) y Biography. Cheat Sheet
 #   habla de siete películas: manda la versión de Radcliffe. Matiz: no era un contrato firmado, sino la primera oferta; varios medios lo titulan «rechazaron
 #   el papel». Algún medio (HuffPost, 2016) dice que era él quien no tenía interés: lo desmienten él y el director.
 # - «Ni te lo cuentan» (alta): «I didn't know any of that had gone on»; no supo nada de esa primera oferta hasta que le dejaron hacer la prueba (THR
-#   2011, vía Stuff y Our Teen Trends; el Mirror, vía IMDb, dice que se lo ocultaron).
+#   2011, vía Stuff y Our Teen Trends). Que se lo «ocultaron» es del Mirror (vía IMDb), no de él: por eso la voz dice «ni te lo cuentan» y nunca «te lo esconden».
 # - El director te ve en la tele (muy alta): Columbus a THR (2021): de noche, en Londres, viendo la BBC, daban una miniserie de «David Copperfield»
 #   (1999): «But I thought, "That's Harry Potter"». Otras veces dice que fue en el hotel (El Popular y otros medios) o que vio la cinta en la oficina de
 #   reparto. El salto en la cama es comedia. Los padres dijeron que no después de esa serie (Stuff): por eso «te ha visto».
 # - Cientos de niños y ninguno vale (alta): Columbus: «We had auditioned hundreds of actors for the role of Harry, but with little luck» y, en otra
-#   entrevista, entre 800 y 1.000 (Heart). Las cifras bailan (300, 5.000, 16.000, 40.000): «cientos» se cumple en todas.
+#   entrevista, entre 800 y 1.000 (Heart). Las cifras bailan (300, 5.000, 16.000, 40.000): «cientos» se cumple en todas. Columbus
+#   cuenta esas pruebas antes de verlo en la tele: por eso la voz dice «han probado» y no «así que prueban» (no fue por culpa del «no»).
 # - El teatro (muy alta): en 2000, en la obra «Stones in His Pockets», en Londres, coincidieron el productor David Heyman, el guionista Steve Kloves y Daniel con sus
 #   padres; Heyman conocía al padre, agente literario (Wikipedia, East Valley Tribune, Christian Science Monitor 2001, The Daily Beast, MuggleNet 2016). «No mira la
 #   obra» (alta como relato suyo): Heyman: «I didn't pay any attention to the play, I was just looking at this boy», «All I was thinking about was the boy sitting in
@@ -22,13 +25,15 @@
 #   y otra vez a mirarlo. Radcliffe dice que la historia es cierta y está
 #   «exaggerated a bit». Dónde se sentaba cada uno varía (detrás de Heyman, en primera fila, en el vestíbulo): la voz no lo dice.
 # - La llamada (alta): a la mañana siguiente, a las nueve, Heyman llama al padre (MuggleNet, 2016). El cambio de trato (muy alta): «it was gonna be to
-#   shoot two films, and they'd both be done in England, and so they said, "OK, we'll let him audition"» (Radcliffe a THR 2011). La voz junta la llamada con el
-#   trato nuevo, sin decir que fuera en la misma conversación.
+#   shoot two films, and they'd both be done in England, and so they said, "OK, we'll let him audition"» (Radcliffe a THR 2011). Entre la primera oferta y el
+#   trato nuevo pasaron tres o cuatro meses (Radcliffe): la voz los separa con un punto («Y el trato cambia»), sin decir que fuera en la misma llamada.
 # - El huevo (media-alta, dos testigos): Radcliffe en «Friday Night with Jonathan Ross» (2005, vía Cheat Sheet): Columbus cascó un huevo y dejó caer la
 #   yema sobre el guion en una de las pruebas; Tom Felton, que también hizo de candidato (vía Looper): «he had a chicken egg and he purposefully
-#   cracked it on the table to see how you'd react». No se sabe qué cara puso él: la que sale en pantalla es comedia.
+#   cracked it on the table to see how you'd react». Qué cara puso él no está
+#   confirmado (un extracto dice que le hizo reír, sin fuente clara): la risa de `egg3` es comedia.
 # - La bañera y las dos de la madrugada (muy alta): Radcliffe al Christian Science Monitor (16/11/2001): el día después de su tercera prueba, en la bañera,
-#   entró su padre con la noticia; lloró de alegría y a las dos de la madrugada despertó a sus padres para preguntar si era un sueño. Lo de «Guess who
+#   entró su padre con la noticia; lloró de alegría y a las dos de la madrugada despertó a sus padres para preguntar si era un sueño (lo
+#   confirman TV Guide, «I woke up at 2 a.m. and thought it was a dream!», y el Daily Mirror vía Notable Biographies, que dice las dos y media). Lo de «Guess who
 #   they want to play Harry Potter!?» es de otra entrevista (BrainyQuote, Business Insider sobre EW 2010; Wikiquote no da la fuente: media). El
 #   Golden Globes (2001) y Bustle confirman la bañera, la llamada y las lágrimas.
 # - Las gafas (muy alta): Radcliffe a Rowling en el disco de «Las reliquias de la Muerte - Parte 2» (2011, vía ABC News, HuffPost, Digital Spy y Contactmusic): «these
@@ -36,19 +41,19 @@
 #   la montura lo dicen los medios, no él: no sale en la voz. Los «sospechosos» de esa semana son invención nuestra.
 # - FINAL, dato nuevo (alta): la autora, J. K. Rowling, rechazó hacer de Lily Potter, la madre de Harry, en la escena del espejo de la primera película. En su
 #   web: los cineastas se lo pidieron, pero no está hecha para actuar, «even [...] one who just has to stand there and wave. I would have messed it up somehow»
-#   (vía Mental Floss, Looper, Ranker, Yahoo, The Rowling Library y The List). Es el «solo tiene que saludar» y devuelve el gancho: los padres de Harry
-#   dijeron que no... y la madre de Harry, también. El papel fue para Geraldine Somerville.
+#   (vía Mental Floss, Looper, Movie Mistakes, Cheat Sheet, The Rowling Library y The List). Es el «solo tiene que saludar» y devuelve el gancho: los
+#   padres de Harry no le dejaban... y la madre de Harry también dice que no. El papel fue para Geraldine Somerville.
 # - QUITADO: las lentillas verdes (ciertas: Heyman, Empire; le hincharon los ojos el primer día y se descartaron; dos alergias seguidas se pisan); los 160
 #   pares de gafas y las 60 varitas (Radcliffe dice que está exagerado); las dos gafas que se quedó de recuerdo; que el padre dejó su trabajo para
 #   acompañarlo (cierto: Heyman a The Guardian, 2009; desvía); que le preguntaran tras cada película si seguía pasándolo bien (cierto: Sunday Mirror, 2021);
 #   que la madre era directora de reparto (se ve en su atrezo); que Rowling dijera que era como reencontrar a un hijo perdido (de segunda mano, con palabras distintas).
 # - Nada sobre su vida posterior ni su salud, más allá de los granitos que él mismo cuenta como anécdota.
 # Basado en hechos reales, dramatizado. LO QUE NO SE RECREA: nada de la película. Ni castillo, túnicas, bufandas, corbatas de rayas, escudos, cicatriz, varitas,
-# sombreros de punta, escobas, lechuzas, tren, andén, cartas con lacre, velas flotantes, calderos, dragones, espejos con marco, armario bajo la escalera, frases, logotipos,
+# sombreros de punta, escobas, lechuzas, tren, andén, cartas con lacre, velas flotantes, calderos, dragones, espejos con marco, armario bajo la escalera, papeles que entran por el buzón (en ninguna puerta hay buzón), frases, logotipos,
 # tipografía con rayo, música (nada de celesta en tres por cuatro ni de coros), planos, imágenes o modelos 3D. De la serie nueva tampoco sale nada.
 # PERSONAJES Y DECORADOS ORIGINALES: tú eres un niño de 10-11 años, caricatura amable, con ropa corriente del año 2000 de diseño nuestro. Las gafas son atrezo de un
 # diseño propio, con su etiqueta de cartón, y nunca van con nada del vestuario del personaje. El director y el productor son caricaturas amables con su
-# etiqueta («EL DIRECTOR», «EL PRODUCTOR»); de la autora solo se ve un brazo. Los padres, el perro que lo quiere contar todo, el papel gigante, la
+# etiqueta («EL DIRECTOR», «EL PRODUCTOR»); de la autora solo se ve un brazo. Los padres, el perro que lo quiere contar todo, el papel gigante, las rosquillas, la
 # palmera hinchable, la rueda de sospechosos y el panel de feria son invención nuestra. La bañera se rueda con respeto: montaña de espuma, solo se te ven la cabeza y las
 # manos. Reparto, decorados y lista de planos en videos/harry.plan.md.
 @engine: story
@@ -67,17 +72,17 @@
 @mix: 2
 @motor: 3
 
-{cam:hook}{card:title}En *Harry Potter*, los padres de Harry... {cam:hookb}[mischievously] ¡dijeron que *no*!{pause:-0.2}
-{cam:you!}{card:name}Te ofrecen hacer de *Harry*, {cam:tug}ellos *rechazan* el papel... {cam:hush~}[whispers] y ni te lo *cuentan*.{pause:-0.2}
+{cam:hook}{card:title}En *Harry Potter*, los padres de Harry... {cam:hookb}[mischievously] ¡*no* le dejaban ser *Harry*!{pause:-0.2}
+{cam:you!}{card:name}Te quieren para el *papel*... {cam:hush~}[whispers] y tus padres ni te lo *cuentan*.{pause:-0.2}
 {cam:tv!}{card:director}El *director* te ha visto en la tele... {cam:tv2}[surprised] y da un salto: «¡*Ese* es Harry!».{pause:-0.15}
-{cam:six!}Pero son *seis* películas... {cam:la}¡y en *Los Ángeles*! {cam:quote~}{card:quote}«Demasiado *jaleo* para su vida», dicen tus padres.{pause:-0.15}
-{cam:queue!}Así que prueban a *cientos* de niños... {cam:queue2}[deadpan] y *ninguno* es Harry.{pause:-0.15}
-{cam:ask~}[whispers] ¿Quién *convence* ahora a tus padres?{pause:-0.2}
+{cam:six!}Pero son *seis* películas... {cam:la}¡y en *Los Ángeles*! {cam:quote~}Tus padres dicen que *no*: {cam:quote2}{card:quote}«Demasiado *jaleo* para su vida».{pause:-0.15}
+{cam:queue!}Han probado a *cientos* de niños... {cam:queue2}[deadpan] y *ninguno* es Harry.{pause:-0.15}
+{cam:ask~}[whispers] ¿Cómo vas a ser *Harry*... si ni lo *sabes*?{pause:-0.2}
 {cam:theatre!}Una noche, en el teatro, {cam:prod}{card:prod}el *productor* no mira la obra... {cam:prod2}[mischievously] ¡te mira a *ti*!{pause:-0.15}
-{cam:phone!}Por la mañana llama a tu *padre*: {cam:two}{card:deal}ahora son *dos* películas... {cam:rain}[surprised] ¡y en *Inglaterra*! {cam:yes~}{card:yes}«Vale: que haga la *prueba*».{pause:-0.15}
-{cam:seed}[whispers] Pero en esta película... aún falta otro *no*.{pause:-0.2}
+{cam:phone!}Por la mañana llama a tu *padre*. {cam:two}Y el trato *cambia*: {card:deal}*dos* películas... {cam:rain}[surprised] ¡y en *Inglaterra*! {cam:yes~}{card:yes}«Vale: que haga la *prueba*».{pause:-0.15}
+{cam:seed}[whispers] Pero el «*no*» más *raro*... está por llegar.{pause:-0.2}
 {cam:egg!}El director te da el *guion*... {cam:egg2}{card:egg}[surprised] ¡y le casca un *huevo* encima! {cam:egg3}A ver qué *cara* pones.{pause:-0.15}
 {cam:bath!}Estás en la *bañera*... {cam:dad}y tu padre entra *corriendo*: {cam:dad2}«¿A que no sabes a quién quieren de *Harry*?».{pause:-0.15}
 {cam:night~}A las *dos* de la madrugada los despiertas: {cam:night2}[whispers] «¿Lo he *soñado*?».{pause:-0.2}
-{cam:rings!}En el rodaje te salen dos *círculos* de granitos en la cara. {cam:week}{card:week}Tardáis una *semana* en pillar al culpable: {cam:glasses}[mischievously] ¡las *gafas* de Harry!{pause:-0.15}
-{cam:end!}{card:mother}¿Y la *madre* de Harry, en la película? {cam:end2!}{card:author}Se lo piden a la *autora* de los libros: {cam:end3}solo tiene que *saludar*... {cam:end4}[mischievously] ¡y también dice que *no*!
+{cam:rings!}En el rodaje te salen dos *círculos* de granitos. {cam:week}{card:week}Tardáis una *semana* en pillar al culpable: {cam:glasses}[mischievously] ¡las *gafas* de Harry!{pause:-0.15}
+{cam:end!}{card:mother}¿Y quién hace de *madre* de Harry? {cam:end2!}Se lo piden a la {card:author}*autora* de los libros: {cam:end3}solo tiene que *saludar*... {cam:end4}[mischievously] ¡y también dice que *no*!
