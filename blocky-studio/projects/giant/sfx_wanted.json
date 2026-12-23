@@ -1,0 +1,7 @@
+[{"name":"snore","query":"snoring","kind":"oneshot","min":1,"max":60,"keep":3.0,"avoid":["mouth","cat","dog"]},
+{"name":"glass","query":"glass breaking","kind":"oneshot","min":0.3,"max":10,"keep":1.8},
+{"name":"spoon","query":"spoon drop","kind":"oneshot","min":0.1,"max":10,"keep":1.2},
+{"name":"bark","query":"dog bark","kind":"oneshot","min":0.2,"max":12,"keep":1.2},
+{"name":"groan","query":"monster groan","kind":"oneshot","min":0.8,"max":15,"keep":2.5},
+{"name":"boom","query":"giant footstep impact","kind":"oneshot","min":0.3,"max":12,"keep":2.5},
+{"name":"rumble","query":"earthquake rumble","kind":"oneshot","min":2,"max":60,"keep":4}]

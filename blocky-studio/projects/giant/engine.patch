@@ -1,0 +1,177 @@
+--- a/src/schema/shots.ts
++++ b/src/schema/shots.ts
+@@ -28,6 +28,12 @@
+   look: z.tuple([z.number(), z.number()]).optional(),
+   /** false = never blink (default: blinks every 2.5 to 4 seconds) */
+   blink: z.boolean().optional(),
++  /** size multiplier (a giant = 14) */
++  scale: z.number().positive().optional(),
++  /** height and tilt over time (degrees; pitch -90 = on the back, roll 90 = lying on the side), eased between keys */
++  xf: z.array(z.object({ f: z.number(), y: z.number().optional(), pitch: z.number().optional(), roll: z.number().optional() }).strict()).optional(),
++  /** little trees growing on the upper side and shoulders */
++  trees: z.boolean().optional(),
+   contactShadow: z.number().min(0).max(1).optional(),
+   /** item carried in the right hand */
+   prop: z.enum(["spear"]).optional(),
+--- a/src/engine/Engine.ts
++++ b/src/engine/Engine.ts
+@@ -113,7 +113,7 @@
+   const sun = new THREE.DirectionalLight("#fff4e0", 3.0);
+   sun.position.set(9, 16, 12);
+   sun.castShadow = true;
+-  sun.shadow.mapSize.set(4096, 4096);
++  sun.shadow.mapSize.set(2048, 2048);
+   Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 1, far: 80 });
+   sun.shadow.bias = -0.0004;
+   sun.shadow.normalBias = 0.02;
+--- a/src/engine/post/pipeline.ts
++++ b/src/engine/post/pipeline.ts
+@@ -122,7 +122,7 @@
+       });
+     };
+     pass._restoreVisibility = () => { hidden.forEach((o) => (o.visible = true)); hidden.length = 0; };
+-    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 16 });
++    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
+     ao.blendIntensity = post.ao.intensity;
+     composer.addPass(ao);
+   }
+--- a/src/engine/programs/reel.ts
++++ b/src/engine/programs/reel.ts
+@@ -20,11 +20,36 @@
+ const STRIDE: Record<string, number> = { walk: 4.6, runLeaning: 6.5 }; // studs covered by one loop of the clip
+ const TALK: Mouth[] = ["bigD", "smallD", "o", "smallD"];                 // mouth shapes cycled while a word is spoken, 3 frames each
+ 
+-const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
++const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
+ const BLUR_DEG = 0.45, BLUR_MOVE = 0.35; // per-frame camera turn (deg) / travel (studs) above which a frame is blurred
+ 
+ type Built = { stage: Stage; spec: ShotSpec; start: number; update: (local: number) => void; seed: number };
+ 
++/** cone trees on the side that is up when the giant lies on their right side, and on the shoulders */
++const addTrees = (root: THREE.Object3D, seed: number) => {
++  const green = ["#3f6b35", "#4f7f3c", "#2f5a35"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
++  const trunk = new THREE.MeshStandardMaterial({ color: "#5a4030", roughness: 0.95 });
++  const cone = new THREE.ConeGeometry(0.13, 0.42, 7), stem = new THREE.CylinderGeometry(0.03, 0.03, 0.14, 5);
++  for (let i = 0; i < 46; i++) {
++    const h = (k: number) => hash01(i * 13 + k, seed), t = new THREE.Group(), s = 0.6 + h(3) * 0.8;
++    const top = new THREE.Mesh(cone, green[i % 3]), st = new THREE.Mesh(stem, trunk); top.position.y = 0.3; st.position.y = 0.07; top.castShadow = true;
++    t.add(top, st); t.scale.setScalar(s);
++    if (i < 40) { const y = 0.1 + h(1) * 3.8; t.position.set(y < 2 ? 1 : 2, y, (h(2) - 0.5) * 0.85); t.rotation.z = -Math.PI / 2; }
++    else t.position.set((i % 2 ? 1 : -1) * (1.1 + h(1) * 0.8), 4, (h(2) - 0.5) * 0.8);
++    root.add(t);
++  }
++};
++
++const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
++  const v = (k: "y" | "pitch" | "roll") => {
++    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
++    const p = keys[i], q = keys[Math.min(i + 1, keys.length - 1)], a = p[k] ?? 0, b = q[k] ?? 0;
++    const u = q.f === p.f ? 0 : Math.min(1, Math.max(0, (f - p.f) / (q.f - p.f)));
++    return a + (b - a) * u * u * (3 - 2 * u);
++  };
++  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
++};
++
+ const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST: ReturnType<typeof castFile.parse>): Built => {
+   const scene = new THREE.Scene();
+   const camera = e.makeCamera(spec.camera.fov ?? 47);
+@@ -40,6 +65,8 @@
+     const av = new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
+     av.root.position.set(a.pos[0], 0, a.pos[1]);
+     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
++    av.root.scale.setScalar(a.scale ?? 1);
++    if (a.trees) addTrees(av.root, index * 31 + 7);
+     scene.add(av.root);
+     if (a.prop === "spear") {
+       // a pole standing on the ground beside the hand, with a small square flag (the arm stays down in the reference)
+@@ -56,7 +83,7 @@
+       g.traverse((o) => { o.castShadow = true; });
+       hand.add(g);
+     }
+-    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
++    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
+     blob.position.set(a.pos[0], 0.02, a.pos[1]);
+     scene.add(blob);
+     // where the actor is at local frame f, and how far they have travelled by then
+@@ -90,7 +117,8 @@
+   const update = (local: number) => {
+     actors.forEach(({ av, a, at, blob, path }, ai) => {
+       const [x, z, dist, heading] = at(local);
+-      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
++      const q = a.xf?.length ? xfAt(a.xf, local) : null;
++      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
+       const pose: Pose = {};
+       for (const c of [...(a.clips ?? [])].sort((p, q) => p.at - q.at)) if (local >= c.at) {
+         // a walker's steps follow the ground: the loop advances with the distance covered, not with time
+--- a/src/engine/anim/clips.ts
++++ b/src/engine/anim/clips.ts
+@@ -58,6 +58,15 @@
+   },
+ });
+ 
++clips.add("sit", { tracks: { ...both("hipPitch", [{ f: 0, v: 88 }]), rootY: [{ f: 0, v: -1.5 }] } });
++clips.add("footUp", { tracks: { "R.hipPitch": [{ f: 0, v: 0 }, { f: 16, v: 62, ease: "smooth" }], ...both("shoulderRoll", [{ f: 0, v: 0 }, { f: 16, v: 28, ease: "smooth" }]) } });
++clips.add("footDown", { tracks: { "R.hipPitch": [{ f: 0, v: 62 }, { f: 45, v: 0, ease: "smooth" }], ...both("shoulderRoll", [{ f: 0, v: 28 }, { f: 45, v: 0, ease: "smooth" }]) } });
++clips.add("coverEars", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 170 }]), ...both("shoulderRoll", [{ f: 0, v: 2 }]) } });
++clips.add("drink", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 95 }, { f: 10, v: 130, ease: "smooth" }]), headPitch: [{ f: 0, v: 0 }, { f: 12, v: -28, ease: "smooth" }] } });
++clips.add("holdFront", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 72 }]) } });
++clips.add("lookDown", { tracks: { headPitch: [{ f: 0, v: 24 }], torsoPitch: [{ f: 0, v: 8 }] } });
++clips.add("lookUp", { tracks: { headPitch: [{ f: 0, v: -24 }] } });
++
+ /** pose of a clip at local frame f (frames since the clip started). Pure and seekable. */
+ export const evalClip = (id: string, f: number): Pose => {
+   const c = clips.get(id);
+--- a/src/engine/avatar/faces.ts
++++ b/src/engine/avatar/faces.ts
+@@ -1,14 +1,14 @@
+ // Flat hand-drawn face decals. Coordinates are (u, v) in the head's front bounding square (0..1, origin top-left),
+ // measured on the reference: eye centres (0.33, 0.44) / (0.67, 0.44), eye radius 0.115, mouth centre (0.5, 0.85),
+ // line width 0.022. A face is a combination of eyes + brows + mouth; expressions are named combinations.
+-export type Eyes = "open" | "closedWavy" | "arcs" | "hollow" | "halfLid" | "chevron" | "dots" | "lines";
++export type Eyes = "open" | "closedWavy" | "arcs" | "hollow" | "halfLid" | "chevron" | "dots" | "lines" | "tired" | "oneOpen";
+ export type Brows = "none" | "angry" | "worried" | "oneArch";
+ export type Mouth = "smallD" | "bigD" | "frown" | "dash" | "smirk" | "grit" | "teethGrid" | "zigzag" | "smileU" | "wideU" | "o" | "scream" | "wavy";
+ export type FaceSpec = { eyes: Eyes; brows?: Brows; mouth: Mouth; look?: [number, number]; cheeks?: boolean };
+ /** per-frame changes laid over an expression: a talking mouth, a blink, where the eyes look */
+ export type FaceOpts = { mouth?: Mouth; blink?: boolean; look?: [number, number] };
+ const LOCKED_MOUTHS: Mouth[] = ["scream", "grit", "teethGrid", "zigzag"]; // too specific to be replaced by a talking mouth
+-const BLINKABLE: Eyes[] = ["open", "halfLid", "hollow", "dots"];
++const BLINKABLE: Eyes[] = ["open", "halfLid", "hollow", "dots", "tired"];
+ export const faceKey = (name: string, o?: FaceOpts) => name + (o?.mouth ?? "") + (o?.blink ? "b" : "") + (o?.look ? o.look.join(",") : "");
+ 
+ export const EXPRESSIONS: Record<string, FaceSpec> = {
+@@ -29,6 +29,13 @@
+   happyArcs: { eyes: "arcs", mouth: "smileU" }, // E15
+   dotSmile: { eyes: "dots", mouth: "wideU" }, // E16
+   eyesClosedTalk: { eyes: "lines", mouth: "smallD" },
++  tired: { eyes: "tired", brows: "worried", mouth: "frown" },
++  tiredBlank: { eyes: "tired", mouth: "dash" },
++  tiredFrown: { eyes: "tired", brows: "angry", mouth: "frown" },
++  oneEye: { eyes: "oneOpen", mouth: "dash" },
++  sleep: { eyes: "lines", mouth: "dash" },
++  sleepSmile: { eyes: "lines", mouth: "smileU" },
++  sleepGroan: { eyes: "lines", brows: "worried", mouth: "frown" },
+   mouthSmall: { eyes: "open", mouth: "o" },
+ };
+ 
+@@ -66,6 +73,20 @@
+         g.fillStyle = "#fff"; g.beginPath(); g.arc(P(cx), P(ey), P(er), -0.05 * Math.PI, 1.05 * Math.PI); g.closePath(); g.fill(); g.stroke();
+         g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + 0.04), P(0.042), 0, Math.PI * 2); g.fill();
+         break;
++      case "tired": { // bloodshot, with a bag under each eye
++        g.fillStyle = "#ffc2b8"; g.beginPath(); g.arc(P(cx), P(ey), P(er), 0, Math.PI * 2); g.fill();
++        g.strokeStyle = "#d81e1e"; g.lineWidth = lw * 0.5;
++        for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + 0.3; line([[cx + Math.cos(a) * er * 0.95, ey + Math.sin(a) * er * 0.95], [cx + Math.cos(a + 0.18) * er * 0.72, ey + Math.sin(a + 0.18) * er * 0.72], [cx + Math.cos(a - 0.05) * er * 0.5, ey + Math.sin(a - 0.05) * er * 0.5]]); }
++        g.strokeStyle = INK; g.lineWidth = lw; g.beginPath(); g.arc(P(cx), P(ey), P(er), 0, Math.PI * 2); g.stroke();
++        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly + 0.01), P(0.044), 0, Math.PI * 2); g.fill();
++        g.lineWidth = lw * 0.7; g.strokeStyle = "rgba(40,20,50,0.7)"; g.beginPath(); g.arc(P(cx), P(ey + 0.03), P(er + 0.025), 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
++        g.strokeStyle = INK; g.lineWidth = lw; break;
++      }
++      case "oneOpen":
++        if (i === 0) { g.beginPath(); g.moveTo(P(cx - 0.09), P(ey)); g.quadraticCurveTo(P(cx), P(ey + 0.02), P(cx + 0.09), P(ey)); g.stroke(); break; }
++        g.fillStyle = "#ffd9d2"; g.beginPath(); g.arc(P(cx), P(ey), P(er * 1.1), 0, Math.PI * 2); g.fill(); g.stroke();
++        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.05), 0, Math.PI * 2); g.fill();
++        break;
+       case "closedWavy":
+         g.beginPath(); g.moveTo(P(cx - 0.1), P(ey)); g.quadraticCurveTo(P(cx - 0.04), P(ey - 0.05), P(cx), P(ey - 0.015));
+         g.quadraticCurveTo(P(cx + 0.05), P(ey + 0.02), P(cx + 0.1), P(ey + 0.02 * -side)); g.stroke();

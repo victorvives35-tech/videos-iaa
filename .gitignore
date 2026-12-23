@@ -1,0 +1,14 @@
+# The studio is unpacked from the skill's zip (someone else's code and sounds): only our own project is stored here
+/blocky-studio/*
+!/blocky-studio/projects/
+/blocky-studio/projects/*
+!/blocky-studio/projects/giant/
+/blocky-studio/projects/giant/helpers.py
+/blocky-studio/projects/giant/final.json
+/blocky-studio/projects/giant/storyboard.json
+/blocky-studio/projects/giant/pick.json
+/blocky-studio/projects/giant/board_labels.json
+/blocky-studio/projects/giant/audio/narration_raw.wav
+/blocky-studio/projects/giant/audio/align_raw.json
+/blocky-studio/projects/giant/audio/music.wav
+/blocky-studio/projects/giant/audio/narration.wav
