@@ -1,0 +1,135 @@
+[
+ {
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[dramatic] [furious] ¡Quedaba una GAMBA en ese plato, Luis Fernando!",
+  "at": 0.02,
+  "stability": 0.0,
+  "cap": 0.12,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 1.023
+ },
+ {
+  "v": "YKUjKbMlejgvkOZlnnvt",
+  "text": "[dramatic] [voice trembling] Esmeralda... te juro por mi madre que no fui yo.",
+  "gap": 0.21,
+  "stability": 0.0,
+  "cap": 0.2,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 1.343
+ },
+ {
+  "v": "efcRUax7uSa9kpBwtDPe",
+  "text": "[bored] [dry] A mí no me metas.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "cap": 0.14,
+  "lead": 0.19,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 1.853
+ },
+ {
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[gasps] [accusing] ¡Se te ve un bigote!",
+  "gap": 0.25,
+  "stability": 0.0,
+  "cap": 0.12,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 0.983
+ },
+ {
+  "v": "YKUjKbMlejgvkOZlnnvt",
+  "text": "[nervous] [whispers] Es mío.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "cap": 0.14,
+  "lead": 0.13,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 3.449
+ },
+ {
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[shocked] [shouting] ¡Es NARANJA!",
+  "gap": 0.24,
+  "stability": 0.0,
+  "cap": 0.12,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 0.942
+ },
+ {
+  "v": "k8cFOyAg7B9qwBlDDNTC",
+  "model": "eleven_multilingual_v2",
+  "text": "Las gambas tienen el corazón en la cabeza.",
+  "gap": 0.27,
+  "cap": 0.12,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false,aecho=1:0.9:60|130:0.16|0.08",
+  "vol": 1.962
+ },
+ {
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[crying] [voice breaking] [whispers] ¡Y tú... se la chupaste!",
+  "gap": 0.2,
+  "stability": 0.0,
+  "cap": 0.16,
+  "lead": 0.7,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 0.958
+ },
+ {
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[screaming fast] ¡RAAATA de marisquería!",
+  "gap": 0.25,
+  "stability": 0.0,
+  "take": 1,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-18dB:ratio=3:attack=3:release=80:makeup=1.6,alimiter=limit=0.8:attack=2:release=40:level=false,aecho=1:0.95:140|280:0.22|0.10",
+  "vol": 0.997
+ },
+ {
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[screaming fast] ¡LÁÁÁGRIMA de cocodrilo!",
+  "gap": 0.26,
+  "stability": 0.0,
+  "take": 1,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-18dB:ratio=3:attack=3:release=80:makeup=1.6,alimiter=limit=0.8:attack=2:release=40:level=false,aecho=1:0.95:140|280:0.22|0.10",
+  "vol": 0.937
+ },
+ {
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[screaming] ¡CUÑADO de segunda MAAAANO!",
+  "gap": 0.26,
+  "stability": 0.0,
+  "take": 2,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-18dB:ratio=3:attack=3:release=80:makeup=1.6,alimiter=limit=0.8:attack=2:release=40:level=false,aecho=1:0.95:140|280:0.22|0.10",
+  "vol": 1.08
+ },
+ {
+  "v": "aYQAm4rWuigkeuRA5i92",
+  "text": "[calm] [chewing] Estaba riquísima.",
+  "gap": 0.44,
+  "stability": 0.5,
+  "cap": 0.12,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false",
+  "vol": 2.77
+ },
+ {
+  "v": "k8cFOyAg7B9qwBlDDNTC",
+  "model": "eleven_multilingual_v2",
+  "text": "En el próximo capítulo: ¿quién se ha acabado el turrón?",
+  "gap": 0.62,
+  "cap": 0.12,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1,alimiter=limit=0.5:attack=2:release=40:level=false,aecho=1:0.9:60|130:0.16|0.08",
+  "vol": 1.826
+ }
+]

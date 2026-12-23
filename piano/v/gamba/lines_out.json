@@ -1,0 +1,119 @@
+[
+ {
+  "i": 0,
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[dramatic] [furious] ¡Quedaba una GAMBA en ese plato, Luis Fernando!",
+  "t0": 0.02,
+  "t1": 2.988,
+  "w0": 0,
+  "w1": 7
+ },
+ {
+  "i": 1,
+  "v": "YKUjKbMlejgvkOZlnnvt",
+  "text": "[dramatic] [voice trembling] Esmeralda... te juro por mi madre que no fui yo.",
+  "t0": 3.198,
+  "t1": 5.952,
+  "w0": 8,
+  "w1": 17
+ },
+ {
+  "i": 2,
+  "v": "efcRUax7uSa9kpBwtDPe",
+  "text": "[bored] [dry] A mí no me metas.",
+  "t0": 6.202,
+  "t1": 7.501,
+  "w0": 18,
+  "w1": 22
+ },
+ {
+  "i": 3,
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[gasps] [accusing] ¡Se te ve un bigote!",
+  "t0": 7.751,
+  "t1": 9.456,
+  "w0": 23,
+  "w1": 27
+ },
+ {
+  "i": 4,
+  "v": "YKUjKbMlejgvkOZlnnvt",
+  "text": "[nervous] [whispers] Es mío.",
+  "t0": 9.706,
+  "t1": 10.568,
+  "w0": 28,
+  "w1": 29
+ },
+ {
+  "i": 5,
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[shocked] [shouting] ¡Es NARANJA!",
+  "t0": 10.808,
+  "t1": 12.214,
+  "w0": 30,
+  "w1": 31
+ },
+ {
+  "i": 6,
+  "v": "k8cFOyAg7B9qwBlDDNTC",
+  "text": "Las gambas tienen el corazón en la cabeza.",
+  "t0": 12.484,
+  "t1": 14.985,
+  "w0": 32,
+  "w1": 39
+ },
+ {
+  "i": 7,
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[crying] [voice breaking] [whispers] ¡Y tú... se la chupaste!",
+  "t0": 15.185,
+  "t1": 18.488,
+  "w0": 40,
+  "w1": 44
+ },
+ {
+  "i": 8,
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[screaming fast] ¡RAAATA de marisquería!",
+  "t0": 18.738,
+  "t1": 20.899,
+  "w0": 45,
+  "w1": 47
+ },
+ {
+  "i": 9,
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[screaming fast] ¡LÁÁÁGRIMA de cocodrilo!",
+  "t0": 21.159,
+  "t1": 23.554,
+  "w0": 48,
+  "w1": 50
+ },
+ {
+  "i": 10,
+  "v": "JLQA2R8ZUBjr36m7Mvdh",
+  "text": "[screaming] ¡CUÑADO de segunda MAAAANO!",
+  "t0": 23.814,
+  "t1": 26.134,
+  "w0": 51,
+  "w1": 54
+ },
+ {
+  "i": 11,
+  "v": "aYQAm4rWuigkeuRA5i92",
+  "text": "[calm] [chewing] Estaba riquísima.",
+  "t0": 26.574,
+  "t1": 27.963,
+  "w0": 55,
+  "w1": 56
+ },
+ {
+  "i": 12,
+  "v": "k8cFOyAg7B9qwBlDDNTC",
+  "text": "En el próximo capítulo: ¿quién se ha acabado el turrón?",
+  "t0": 28.583,
+  "t1": 32.14,
+  "w0": 57,
+  "w1": 66
+ }
+]
