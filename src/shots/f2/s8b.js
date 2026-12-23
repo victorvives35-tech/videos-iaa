@@ -310,7 +310,7 @@ const N = { tiny: at('8.7', 'tiny') - T87b, lifts: at('8.7', 'lifts') - T87b, br
 const O = { ev: at('8.7', 'evolved') - T87c, living: at('8.7', 'living') - T87c };
 const P = { works: at('8.7', 'works') - T87d, us: at('8.7', 'us.', 2) - T87d };
 const Q = { on: at('8.7', 'translator') - T87e, ex: at('8.7', 'exists.') - T87e };
-const U = { own: at('8.7', 'own') - T87f, on: at('8.7', 'On') - T87f };
+const U = { own: at('8.7', 'own') - T87f, on: at('8.7', 'On their') - T87f };
 
 function table(S) {
   const R = { set: rooms.kitchen(S, { time: 'evening' }), m: older(), dog: new Dog({ parent: S.scene }), sw: props.sandwich({ parent: S.scene, scale: 1.2 }) }; S.scene.add(R.m.root); R.set.laptop.visible = false; R.set.mug.visible = false; R.set.fscreen.draw(() => {}); S.stage.look({ exposure: 0xfffaf2 });

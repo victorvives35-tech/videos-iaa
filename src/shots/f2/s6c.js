@@ -197,7 +197,7 @@ const T9b = at('6.9', 'Your dog') - 0.12, T9c = at('6.9', 'He always') - 0.12, T
 const H = { say: 0.75, turns: at('6.9', 'Turns') - T9a, smell: at('6.9', 'smell') - T9a, feel: at('6.9', 'feel.') - T9a };
 const I = { sad: at('6.9', 'sad') - T9b };
 const L = { ask: at('6.9', 'he can') - T9d };
-const M = { ok: at('6.9', 'you okay') - T9e, hits: at('6.9', 'hits') - T9e, dif: at('6.9', 'when it') - T9e, dog: at('6.9', 'dog.') - T9e };
+const M = { ok: at('6.9', 'you okay') - T9e, hits: at('6.9', 'hits') - T9e, dif: at('6.9', 'when it') - T9e, dog: at('6.9', 'the dog') - T9e };
 const BLUE = 0x8ea4cc;
 
 function homeDesk(S) {

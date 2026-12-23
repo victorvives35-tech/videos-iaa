@@ -277,7 +277,7 @@ const T63a = bs('6.3') - 0.12, T63b = at('6.3', 'It is') - 0.5, T63c = at('6.3',
 const K = { gets: at('6.3', 'gets') - T63a, comp: at('6.3', 'complaints') - T63a };
 const L = { talk: at('6.3', 'talk') - T63c, noise: at('6.3', 'noise') - T63c, cent: at('6.3', 'about') - T63c };
 const M = { slow: at('6.3', 'slow') - T63d, lanes: at('6.3', 'Shipping') - T63d - 0.1, move: at('6.3', 'move.') - T63d };
-const Q = { is: at('6.3', 'is:') - T63f, fin: at('6.3', 'Finally', 2) - T63f, now: at('6.3', 'Now') - T63f, about: at('6.3', 'About the') - T63f, boats: at('6.3', 'boats') - T63f };
+const Q = { is: at('6.3', 'is', 2) - T63f, fin: at('6.3', 'Finally', 2) - T63f, now: at('6.3', 'Now') - T63f, about: at('6.3', 'About the') - T63f, boats: at('6.3', 'boats') - T63f };
 Q.cork = Q.about - 0.32; Q.frz = Q.about + 0.12;
 
 /** a glass diving helmet for a cast head */

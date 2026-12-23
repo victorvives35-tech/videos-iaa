@@ -142,7 +142,7 @@ def music_plan(tl):
         end = pts[i + 1][0] if i + 1 < len(pts) else tl['total']
         cross = 0.45
         if mood == 'finale' or (i + 1 < len(pts) and pts[i + 1][2] == 'outro'):
-            end, cross = lastword, 0.0                        # hard cut on the last word
+            end, cross = (tl['outro']['start'], 0.0) if FC.MUSIC_END == 'ring' else (lastword, 0.0)   # last chord rings into the end card, or a hard cut on the last word
         if mood == 'hook':
             kw = dict(kw, lead=tl['beats']['1.1']['start'] - t)
         if end - t > 0.2:
@@ -347,8 +347,9 @@ def main():
     music *= np.interp(np.arange(N), c, g)[:, None]
     cut0 = int(np.clip((lastword - t0) * SR, 0, N)); cut1 = int(np.clip((tl['outro']['start'] - t0) * SR, 0, N))
     k = min(cut0, n_(0.006))
-    if k and cut0 < N: music[cut0 - k:cut0] *= np.linspace(1, 0, k)[:, None]
-    music[cut0:cut1] = 0
+    if FC.MUSIC_END != 'ring':
+        if k and cut0 < N: music[cut0 - k:cut0] *= np.linspace(1, 0, k)[:, None]
+        music[cut0:cut1] = 0
     music *= control_gain(controls, t0, N)[:, None]
 
     # effects
