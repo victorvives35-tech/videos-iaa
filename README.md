@@ -64,7 +64,7 @@ FILM=2 python3 script/qc.py                 # fotogramas negros, congelados y co
 FILM=2 python3 script/audio_check.py        # efectos y música frente a la voz, medido sobre las pistas de la mezcla
 FILM=2 python3 script/finish.py             # exportación final con capítulos -> output/film2/
 FILM=2 python3 script/make_docs.py          # docs/film2/
-node src/render/png.cjs src/shots/thumb2.js build/film2/thumb "bg@1,fgK@1,fgW@1" && python3 script/film2/make_thumb.py   # miniatura
+node src/render/png.cjs src/shots/thumb3.js build/film2/thumb3 "bg@1,bgB@1,fgK@1,fgW@1" && python3 script/film2/make_thumb3.py   # miniatura (la primera versión: thumb2.js + make_thumb.py -> thumbnail_v1.jpg)
 ```
 Los planos viven en `src/shots/f2/s<n>*.js` (los une `src/shots/film2.js`); guía para escribirlos: `docs/film2/AUTHORING.md`.
 Útiles de revisión: `script/review_sheet.py` (hojas de contacto del vídeo ya renderizado) y `script/check_anchors.py`
