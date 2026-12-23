@@ -66,6 +66,10 @@ también como capítulo de un vídeo largo.
   se calca el diseño registrado (nada de logotipos, estampados exactos, modelos 3D ni planos de la película) y las personas
   reales son caricaturas amables. Ficha de personajes (frente, 3/4, perfil, espalda, expresiones) aprobada **antes** de
   animar: un revisor que no sabe quiénes son tiene que reconocerlos.
+- **El protagonista de la película, en pantalla** (el usuario, 23/12/2026, al ver que en matrix no salía el de las gafas): elegir historias
+  cuyo «tú» o personaje principal sea el actor o la actriz famosos que hicieron el papel (caricatura amable, reconocible por cara, peinado y
+  complexión, en ropa corriente y con su etiqueta: «EL GENIO · ROBIN WILLIAMS»), y que salgan desde el gancho. Los personajes de la película en sí
+  (su diseño y su vestuario) no se copian: lo que sale es quien los interpretó o un diseño nuestro.
 - **Listón de los personajes** (petición del usuario, 23/12/2026: «currarse mucho más los personajes, que es casi lo más
   importante»; desde el siguiente a boda). Es la fase a la que más trabajo se dedica, y no se anima nada hasta superarla:
   - El protagonista y cada persona real, con un agente para cada uno. Nada de plantilla: forma de cabeza, ojos, párpados, nariz,
