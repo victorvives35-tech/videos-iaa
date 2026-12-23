@@ -1,0 +1,31 @@
+{
+ "id": "backrooms_susurro",
+ "take": 0,
+ "text": "No deberías estar aquí.",
+ "heard": "No deberías estar aquí.",
+ "match": 1.0,
+ "dur": 2.08,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "No",
+   "t0": 0.0,
+   "t1": 0.26
+  },
+  {
+   "w": "deberías",
+   "t0": 0.26,
+   "t1": 0.94
+  },
+  {
+   "w": "estar",
+   "t0": 0.94,
+   "t1": 1.4
+  },
+  {
+   "w": "aquí.",
+   "t0": 1.4,
+   "t1": 1.84
+  }
+ ]
+}

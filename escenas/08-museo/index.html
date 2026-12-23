@@ -1,0 +1,290 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<title>Museo del año 2126 · Sala 2026</title>
+<style>
+@import url('/node_modules/@fontsource/montserrat/200.css');
+@import url('/node_modules/@fontsource/montserrat/500.css');
+@import url('/node_modules/@fontsource/montserrat/600.css');
+@import url('/node_modules/@fontsource/montserrat/800.css');
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#04060a}
+#ui{position:absolute;inset:0;z-index:10;pointer-events:none;font-family:Montserrat,Inter,sans-serif;color:#eef7ff}
+#titulo{position:absolute;left:0;right:0;top:208px;text-align:center;text-shadow:0 0 34px rgba(110,215,255,.28),0 2px 14px rgba(0,0,0,.6)}
+#k1{font-weight:500;font-size:38px;letter-spacing:.46em;padding-left:.46em;opacity:.95}
+#k2{font-weight:200;font-size:170px;line-height:1.02;letter-spacing:.05em;padding-left:.05em}
+#k3{display:inline-flex;align-items:center;gap:26px;font-weight:600;font-size:42px;letter-spacing:.32em;color:#8feaff;margin-top:4px}
+#k3 span{padding-left:.32em}
+#k3 i{display:block;width:118px;height:2px;background:linear-gradient(90deg,rgba(143,234,255,0),#8feaff)}
+#k3 i:last-child{background:linear-gradient(270deg,rgba(143,234,255,0),#8feaff)}
+#cab{position:absolute;left:0;right:0;top:212px;text-align:center;font-weight:500;font-size:27px;letter-spacing:.3em;padding-left:.3em;white-space:nowrap;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+#cab b{font-weight:600;color:#8feaff}
+#caps > div{-webkit-text-stroke:7px rgba(3,6,11,.92)!important;text-shadow:0 4px 18px rgba(0,0,0,.7)!important;letter-spacing:0!important}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="ui">
+  <div id="titulo"><div id="k1">MUSEO DEL AÑO</div><div id="k2">2126</div><div id="k3"><i></i><span>SALA 2026</span><i></i></div></div>
+  <div id="cab">MUSEO DEL AÑO 2126 <b>· SALA 2026</b></div>
+  <div id="caps"></div>
+</div>
+<script type="module">
+import { clamp, lerp, ease, rng, noise2, fbm, loadFonts, fetchJSON, Captions } from '/lib/kit.js';
+import { THREE, makeRenderer, studioEnv, canvasTex } from '/lib/kit3d.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+await loadFonts(['200 100px Montserrat', '500 40px Montserrat', '600 40px Montserrat', '800 100px Montserrat']);
+const voz = await fetchJSON('audio/guia.json');   // «Sala dos mil veintiséis. Esto es un squishy. Creemos que lo apretaban… para calmarse.»
+
+// ───────────── guion: todo cuelga de los tiempos por palabra de la voz ─────────────
+const VO = 0.9, ww = voz.words, at = i => VO + ww[Math.min(i, ww.length - 1)].t0;
+const T_ESTO = at(4), T_SQ = at(7), T_CREE = at(8), T_APRE = at(11), T_PARA = at(12);
+const T_DESC = T_CREE + .25;                       // la sonda empieza a bajar
+const T_C = T_APRE + .21, T_MAX = T_C + .65;       // contacto y apretón máximo (el «squish» llena la pausa tras «apretaban…»)
+const T_REL = T_PARA - .11, T_UP = T_REL + .65;    // suelta y se recoge
+const T_FIN = 8.9;                                 // campanilla final
+const TY = { id: [T_ESTO + .10, 34], name: [T_SQ, 32], mat: [T_SQ + .85, 42], fun: [T_PARA + .05, 42], hip: [T_PARA + .72, 40] };   // [inicio, caracteres/s] de cada fila del rótulo
+
+// ───────────── medidas (m) ─────────────
+const PL_W = .38, PL_H = .95, TOP = PL_H + .014;           // pedestal y cota de su tapa
+const BASE_H = .022, S_Y0 = TOP + BASE_H;                  // peana y apoyo del squishy
+const R = .105, SY = .82, CUT = .018, S_H = 2 * R * SY - CUT, YC = R * SY - CUT;   // cuerpo: elipsoide achatado con la base plana
+const G_W = .34, G_H = .40, G_TOP = TOP + G_H;             // urna de cristal
+const TIP_PARK = G_TOP - .034, TIP_TOUCH = S_Y0 + S_H, PRESS = .070, S_MAX = .32, D_MAX = PRESS - S_MAX * S_H;
+const LAB = { w: .41, h: .41 * 470 / 1200, y: .912, z: .31 };
+
+const renderer = makeRenderer({ shadows: true, antialias: false });
+const RW = 1080, RH = 1920, HF = { type: THREE.HalfFloatType };
+const rtMain = new THREE.WebGLRenderTarget(RW, RH, { ...HF, samples: 4 });
+const rtBG = new THREE.WebGLRenderTarget(540, 960, HF), bA = new THREE.WebGLRenderTarget(540, 960, HF), bB = new THREE.WebGLRenderTarget(540, 960, HF);
+const g1 = new THREE.WebGLRenderTarget(270, 480, HF), g2 = new THREE.WebGLRenderTarget(270, 480, HF);
+const cam = new THREE.PerspectiveCamera(42, RW / RH, 0.1, 40);
+const fg = new THREE.Scene(), bg = new THREE.Scene(); bg.background = new THREE.Color(0x04060a);
+studioEnv(renderer, fg, 0.2); bg.environment = fg.environment; bg.environmentIntensity = 0.12;
+const Rn = rng(2126), V = (x, y, z) => new THREE.Vector3(x, y, z);
+const sm = (x, a, b) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+
+// ───────────── texturas ─────────────
+const slateTex = canvasTex(512, 1024, (g, w, h) => { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 5000; i++) { g.fillStyle = Rn() < .5 ? `rgba(0,0,0,${Rn() * .09})` : `rgba(255,255,255,${Rn() * .08})`; g.fillRect(Rn() * w, Rn() * h, 1 + Rn() * 3, 1 + Rn() * 60); }
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(.5, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const faceTex = canvasTex(2048, 1024, (g, w, h) => {      // carita original: bollito melocotón con ojos de punto, boca «w» y colorete
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffeedd'); gr.addColorStop(.5, '#ffdcc2'); gr.addColorStop(1, '#ffc6a2'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 7000; i++) { g.fillStyle = Rn() < .5 ? 'rgba(255,255,255,.06)' : 'rgba(200,120,80,.04)'; g.beginPath(); g.arc(Rn() * w, Rn() * h, 1 + Rn() * 2.6, 0, 7); g.fill(); }
+  const cx = w / 2, cy = h / 2 - 40;
+  for (const s of [-1, 1]) { const bx = cx + s * 176, by = cy + 66; g.save(); g.translate(bx, by); g.scale(1, .6); const rg = g.createRadialGradient(0, 0, 2, 0, 0, 62); rg.addColorStop(0, 'rgba(255,105,140,.7)'); rg.addColorStop(1, 'rgba(255,105,140,0)'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 62, 0, 7); g.fill(); g.restore(); }
+  for (const s of [-1, 1]) { const ex = cx + s * 114; g.fillStyle = '#35252a'; g.beginPath(); g.ellipse(ex, cy, 31, 36, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - 9, cy - 13, 11, 0, 7); g.fill(); g.beginPath(); g.arc(ex + 10, cy + 13, 5, 0, 7); g.fill(); }
+  g.strokeStyle = '#35252a'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.arc(cx - 13.5, cy + 34, 13.5, .1 * Math.PI, .95 * Math.PI); g.stroke(); g.beginPath(); g.arc(cx + 13.5, cy + 34, 13.5, .05 * Math.PI, .9 * Math.PI); g.stroke();
+}, { aniso: 8 });
+const streakTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.save(); g.translate(w / 2, h / 2); g.rotate(-.55); const gr = g.createLinearGradient(-w, 0, w, 0);
+  for (const [p, a] of [[.3, 0], [.4, .9], [.455, .12], [.5, .5], [.58, 0]]) gr.addColorStop(p, `rgba(255,255,255,${a})`); g.fillStyle = gr; g.fillRect(-w, -h, 2 * w, 2 * h); g.restore(); });
+const dotTex = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+const retTex = canvasTex(512, 352, (g, w, h) => { g.strokeStyle = '#c8f8ff'; g.lineWidth = 5; g.shadowColor = 'rgba(80,220,255,.9)'; g.shadowBlur = 12; const L = 56, m = 18;
+  for (const [x, y, sx, sy] of [[m, m, 1, 1], [w - m, m, -1, 1], [m, h - m, 1, -1], [w - m, h - m, -1, -1]]) { g.beginPath(); g.moveTo(x + sx * L, y); g.lineTo(x, y); g.lineTo(x, y + sy * L); g.stroke(); }
+  g.lineWidth = 3; g.globalAlpha = .7; g.beginPath(); g.moveTo(w / 2 - 14, m); g.lineTo(w / 2 + 14, m); g.moveTo(w / 2 - 14, h - m); g.lineTo(w / 2 + 14, h - m); g.stroke(); });
+const wallTex = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#0d1220'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 13; i++) { const x = (i + .5) / 13 * w, gr = g.createLinearGradient(x - 30, 0, x + 30, 0); gr.addColorStop(0, 'rgba(150,190,255,0)'); gr.addColorStop(.5, 'rgba(150,190,255,.07)'); gr.addColorStop(1, 'rgba(150,190,255,0)'); g.fillStyle = gr; g.fillRect(x - 30, 0, 60, h); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 38, 0, 2, h); }
+  const gv = g.createLinearGradient(0, 0, 0, h); gv.addColorStop(0, 'rgba(0,0,0,.85)'); gv.addColorStop(.6, 'rgba(0,0,0,.25)'); gv.addColorStop(.93, 'rgba(0,0,0,0)'); gv.addColorStop(1, 'rgba(255,190,120,.16)'); g.fillStyle = gv; g.fillRect(0, 0, w, h); });
+const tagTex = (l1, l2, id) => canvasTex(640, 250, (g, w, h) => { g.shadowColor = 'rgba(80,215,255,.85)'; g.shadowBlur = 12;
+  g.font = '500 27px "JetBrains Mono", monospace'; g.letterSpacing = '4px'; g.fillStyle = 'rgba(160,236,255,.9)'; g.fillText(id, 22, 44);
+  g.font = '600 66px Montserrat'; g.letterSpacing = '3px'; g.fillStyle = '#eefcff'; g.fillText(l1, 20, 122); g.fillText(l2, 20, 194);
+  g.shadowBlur = 0; g.fillStyle = 'rgba(170,240,255,.9)'; g.fillRect(20, 216, w - 40, 3); g.fillRect(20, 216, 3, 30); });
+
+// ───────────── fondo (se dibuja aparte y se desenfoca) ─────────────
+const fsScene = new THREE.Scene(), fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsScene.add(fsMesh); fsMesh.frustumCulled = false;
+const std = o => new THREE.MeshStandardMaterial({ metalness: 0, roughness: .6, ...o });
+const matSlate = std({ color: 0x23272f, roughness: .6, metalness: .12, map: slateTex }), matMetal = std({ color: 0x3a404b, roughness: .34, metalness: .85 });
+function box(sc, w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); sc.add(m); return m; }
+function cyl(sc, r1, r2, h, mat, x, y, z, seg = 40) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat); m.position.set(x, y, z); sc.add(m); return m; }
+const beamMat = (r, gC, b) => new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, uniforms: { uI: { value: 1 }, uC: { value: new THREE.Color(r, gC, b) } },
+  vertexShader: 'varying vec3 vN, vV; varying float vH; void main(){ vH = uv.y; vec4 w = modelMatrix*vec4(position,1.0); vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }',
+  fragmentShader: 'uniform float uI; uniform vec3 uC; varying vec3 vN, vV; varying float vH; void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.4); float a = e*(0.3 + 0.7*vH*vH)*smoothstep(0.0, 0.14, vH); gl_FragColor = vec4(uC*uI*a, 1.0); }' });
+function beam(sc, from, to, rEnd, mat) { const d = new THREE.Vector3().subVectors(to, from), L = d.length(), m = new THREE.Mesh(new THREE.CylinderGeometry(.015, rEnd, L, 48, 1, true), mat);
+  m.position.copy(from).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize()); m.renderOrder = 8; sc.add(m); return m; }
+{ // pared del fondo con ranuras de luz, zócalo luminoso y dos vitrinas lejanas
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(28, 9), new THREE.MeshBasicMaterial({ map: wallTex })); wall.position.set(0, 4.5, -9); bg.add(wall);
+  box(bg, 28, .03, .02, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, .72, .42) }), 0, .045, -8.97);
+  bg.add(new THREE.HemisphereLight(0x8fb2ff, 0x10121a, .25));
+  const ring = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 1.9) }), paper = std({ color: 0xf1ece2, roughness: .8 });
+  const exhibit = (x, z, lit) => { box(bg, .28, 1.0, .28, matSlate, x, .5, z); box(bg, .3, .012, .3, matMetal, x, 1.006, z); cyl(bg, .1, .1, .018, lit ? std({ color: 0xe8e5de, roughness: .8 }) : new THREE.MeshBasicMaterial({ color: 0x8d8a84 }), x, 1.021, z);
+    const t = new THREE.Mesh(new THREE.TorusGeometry(.102, .003, 8, 64), ring); t.rotation.x = Math.PI / 2; t.position.set(x, 1.02, z); bg.add(t);
+    if (lit) { const l = new THREE.PointLight(0xffe6c8, 2.6, 3.2, 2); l.position.set(x + .1, 2.1, z + .5); bg.add(l); } beam(bg, V(x + .08, 3.6, z + .3), V(x, 1.0, z), .26, beamMat(.075, .068, .055)); };
+  exhibit(-.66, -2.0, true); exhibit(.60, -3.0, true);
+  const lejos = new THREE.MeshBasicMaterial({ color: 0xa79c8c });      // vitrinas lejanas: siluetas bajo su foco
+  [[-1.05, -4.5, 0], [1.02, -5.1, 1], [-1.45, -6.6, 2], [1.5, -7.3, 0]].forEach(([x, z, k]) => { exhibit(x, z, false);
+    if (k === 0) { const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 20, 14), lejos); m.position.set(x, 1.09, z); bg.add(m); } else if (k === 1) box(bg, .14, .09, .06, lejos, x, 1.075, z); else cyl(bg, .028, .034, .18, lejos, x, 1.12, z); });
+  // «espejo negro de bolsillo»: teléfono genérico sobre un atril
+  const ph = new THREE.Group(); ph.position.set(-.66, 1.03, -2.0); ph.rotation.set(-.2, .25, 0); bg.add(ph);
+  box(ph, .078, .158, .0095, std({ color: 0x5b616b, roughness: .3, metalness: .9 }), 0, .1, 0); const scr = new THREE.Mesh(new THREE.PlaneGeometry(.071, .151), std({ color: 0x030405, roughness: .06, envMapIntensity: 5 })); scr.position.set(0, .1, .0049); ph.add(scr);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(.071, .151), new THREE.MeshBasicMaterial({ map: streakTex, blending: THREE.AdditiveBlending, transparent: true, opacity: .5, depthWrite: false })); gl.position.set(0, .1, .0052); ph.add(gl);
+  box(ph, .05, .012, .04, matMetal, 0, .012, -.012);
+  // «cáliz matutino»: vaso de cartón con tapa
+  cyl(bg, .043, .031, .112, paper, .60, 1.086, -3.0); cyl(bg, .0425, .0355, .048, std({ color: 0xa87a4d, roughness: .9 }), .60, 1.082, -3.0); cyl(bg, .0455, .0455, .011, paper, .60, 1.147, -3.0); cyl(bg, .034, .04, .009, paper, .60, 1.157, -3.0);
+}
+const floor = new Reflector(new THREE.PlaneGeometry(16, 12), { textureWidth: 540, textureHeight: 960, color: 0x1b2230, multisample: 0, shader: {
+  name: 'SueloMuseo', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
+  vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUvP; varying vec3 vW; void main(){ vUvP = textureMatrix*vec4(position,1.0); vec4 w = modelMatrix*vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; varying vec4 vUvP; varying vec3 vW;
+    void main(){ vec2 uv = vUvP.xy/vUvP.w; vec3 r = vec3(0.0); float tot = 0.0;
+      for (int i = -2; i <= 2; i++) for (int j = -3; j <= 3; j++) { float w = exp(-float(i*i)/3.0 - float(j*j)/5.0); r += texture2D(tDiffuse, uv + vec2(float(i)*0.004, float(j)*0.006)).rgb*w; tot += w; }
+      r /= tot; vec3 Vd = normalize(cameraPosition - vW); float fres = mix(0.12, 0.8, pow(1.0 - clamp(Vd.y, 0.0, 1.0), 3.0));
+      vec2 p = vW.xz - vec2(-0.05, -0.2); float pool = exp(-dot(p*vec2(1.0, 0.75), p*vec2(1.0, 0.75))/0.55);         // charco de luz del foco principal
+      vec2 a = vec2(0.0), b = vec2(-0.21, -0.58), pa = vW.xz - a, ba = b - a; float hh = clamp(dot(pa, ba)/dot(ba, ba), 0.0, 1.0);   // sombra del pedestal
+      float sh = smoothstep(0.17, 0.30, length(pa - ba*hh));
+      gl_FragColor = vec4(color*(0.05 + 0.75*pool*mix(0.12, 1.0, sh)) + r*fres, 1.0); }` } });
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -2); bg.add(floor);
+
+// ───────────── primer plano: pedestal, urna, squishy, sonda y hologramas ─────────────
+const key = new THREE.SpotLight(0xfff0dc, 25, 9, .17, .65, 2); key.position.set(.38, 3.4, 1.15); key.target.position.set(0, 1.04, 0); fg.add(key, key.target);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 1.2; key.shadow.camera.far = 5; key.shadow.bias = -.0004; key.shadow.radius = 5;
+const rim = new THREE.DirectionalLight(0x86dcff, .9); rim.position.set(-1.3, 1.9, -1.7); fg.add(rim);
+const fill = new THREE.DirectionalLight(0xffe2cc, .22); fill.position.set(-.4, 1.2, 2); fg.add(fill);
+fg.add(new THREE.HemisphereLight(0x8fb4ff, 0x15111a, .12));
+const holoLight = new THREE.PointLight(0x46dfff, 0, .42, 2); holoLight.position.set(0, LAB.y - .17, LAB.z + .03); fg.add(holoLight);
+
+const plinth = box(fg, PL_W, PL_H, PL_W, matSlate, 0, PL_H / 2, 0); plinth.receiveShadow = true;
+const cap = box(fg, PL_W + .02, .014, PL_W + .02, matMetal, 0, PL_H + .007, 0); cap.receiveShadow = true;
+const peana = cyl(fg, .14, .14, BASE_H, std({ color: 0xc9c6c0, roughness: .8 }), 0, TOP + BASE_H / 2, 0, 64); peana.receiveShadow = true;
+const aro = new THREE.Mesh(new THREE.TorusGeometry(.1425, .0026, 8, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(.45, 1.6, 2.0) })); aro.rotation.x = Math.PI / 2; aro.position.set(0, TOP + .012, 0); fg.add(aro);
+
+// squishy
+const sq = new THREE.Group(); sq.position.set(0, S_Y0, 0); fg.add(sq);
+const bodyGeo = new THREE.SphereGeometry(R, 80, 60); bodyGeo.rotateY(-Math.PI / 2); bodyGeo.scale(1, SY, 1); bodyGeo.translate(0, YC, 0);
+const P = bodyGeo.attributes.position, Nn = bodyGeo.attributes.normal, nV = P.count, base = new Float32Array(nV * 3), bnor = new Float32Array(nV * 3);
+for (let i = 0; i < nV; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i), n;
+  if (y <= 0) { y = 0; n = [0, -1, 0]; } else { n = [x / (R * R), (y - YC) / (R * SY * R * SY), z / (R * R)]; const l = Math.hypot(...n); n = n.map(v => v / l); }
+  base.set([x, y, z], i * 3); bnor.set(n, i * 3); P.setXYZ(i, x, y, z); Nn.setXYZ(i, ...n); }
+const skin = new THREE.MeshPhysicalMaterial({ map: faceTex, roughness: .5, sheen: .9, sheenRoughness: .45, sheenColor: new THREE.Color(0xfff3e8) });
+const body = new THREE.Mesh(bodyGeo, skin); body.castShadow = body.receiveShadow = true; sq.add(body);
+const skin2 = new THREE.MeshPhysicalMaterial({ color: 0xffdcc2, roughness: .5, sheen: .9, sheenRoughness: .45, sheenColor: new THREE.Color(0xfff3e8) });
+for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.027, 28, 20), skin2); e.position.set(s * .06, .142, -.004); e.castShadow = true; sq.add(e);
+  const i = new THREE.Mesh(new THREE.SphereGeometry(.014, 20, 14), std({ color: 0xffa3b4, roughness: .6 })); i.scale.set(1, 1, .35); i.position.set(s * .06, .145, .0185); sq.add(i); }
+let lastDent = -1;
+function dentBody(dent) {          // hoyuelo local bajo la punta; normales analíticas (sin costuras)
+  if (dent === lastDent) return; lastDent = dent; const S2 = .036 * .036, pa = P.array, na = Nn.array;
+  for (let i = 0; i < nV; i++) { const o = i * 3, bx = base[o], by = base[o + 1], bz = base[o + 2], g = Math.exp(-(bx * bx + bz * bz) / (2 * S2)) * sm(by, S_H * .45, S_H * .85);
+    pa[o + 1] = by - dent * g; if (g > 1e-4 && bnor[o + 1] > .05) { const ny = bnor[o + 1], nx = bnor[o] / ny - dent * bx / S2 * g, nz = bnor[o + 2] / ny - dent * bz / S2 * g, l = Math.hypot(nx, 1, nz); na[o] = nx / l; na[o + 1] = 1 / l; na[o + 2] = nz / l; }
+    else { na[o] = bnor[o]; na[o + 1] = bnor[o + 1]; na[o + 2] = bnor[o + 2]; } }
+  P.needsUpdate = true; Nn.needsUpdate = true;
+}
+
+// urna: cristal aditivo (solo reflejos), cantos luminosos y un reflejo falso que se desliza con la cámara
+const glass = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: .05, metalness: 0, envMapIntensity: 5, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+const gy = TOP + G_H / 2, hw = G_W / 2;
+for (const [x, z, ry] of [[0, hw, 0], [0, -hw, Math.PI], [hw, 0, Math.PI / 2], [-hw, 0, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(G_W, G_H), glass); m.position.set(x, gy, z); m.rotation.y = ry; m.renderOrder = 6; fg.add(m); }
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(G_W, G_W), glass); m.rotation.x = -Math.PI / 2; m.position.set(0, G_TOP, 0); m.renderOrder = 6; fg.add(m); }
+const canto = new THREE.MeshBasicMaterial({ color: new THREE.Color(.34, .72, .8) });
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(fg, .003, G_H, .003, canto, sx * hw, gy, sz * hw);
+for (const s of [-1, 1]) { box(fg, G_W, .003, .003, canto, 0, G_TOP, s * hw); box(fg, .003, .003, G_W, canto, s * hw, G_TOP, 0); }
+const streak = new THREE.Mesh(new THREE.PlaneGeometry(G_W, G_H), new THREE.MeshBasicMaterial({ map: streakTex, blending: THREE.AdditiveBlending, transparent: true, opacity: .05, depthWrite: false, color: new THREE.Color(.8, .95, 1) }));
+streak.position.set(0, gy, hw + .0008); streak.renderOrder = 7; fg.add(streak); streakTex.wrapS = THREE.RepeatWrapping;
+
+// sonda del conservador: montura, anillo de estado, tres tramos telescópicos y punta blanda
+const probe = new THREE.Group(); fg.add(probe);
+const mount = cyl(probe, .03, .03, .036, matMetal, 0, G_TOP - .018, 0); mount.castShadow = true;
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x000000 }), ring = new THREE.Mesh(new THREE.TorusGeometry(.0312, .0024, 8, 64), ringMat); ring.rotation.x = Math.PI / 2; ring.position.set(0, G_TOP - .036, 0); probe.add(ring);
+const rodMat = std({ color: 0xc3c9d1, roughness: .28, metalness: .95 }), Y0 = G_TOP - .03, segs = [.0085, .0064, .0045].map(r => { const g = new THREE.CylinderGeometry(r, r, 1, 20); g.translate(0, -.5, 0); const m = new THREE.Mesh(g, rodMat); m.position.set(0, Y0, 0); m.castShadow = true; probe.add(m); return m; });
+const tip = new THREE.Group(); probe.add(tip);
+{ const pad = new THREE.Mesh(new THREE.SphereGeometry(.016, 28, 20), std({ color: 0xc4c9cf, roughness: .5 })); pad.scale.set(1, .8, 1); pad.position.y = .0128; pad.castShadow = true; tip.add(pad);
+  const neck = cyl(tip, .0065, .009, .012, matMetal, 0, .029, 0, 20); neck.castShadow = true; }
+const tipRing = new THREE.Mesh(new THREE.TorusGeometry(.0096, .0015, 8, 40), ringMat); tipRing.rotation.x = Math.PI / 2; tipRing.position.y = .0245; tip.add(tipRing);
+
+// haz del foco y motas de polvo
+const haz = beam(fg, V(.02, 2.75, -.08), V(0, TOP, 0), .235, beamMat(.115, .105, .085));
+const NM = 70, mBase = new Float32Array(NM * 3), mPos = new Float32Array(NM * 3);
+for (let i = 0; i < NM; i++) { const yy = 1.0 + Rn() * .8, k = (2.75 - yy) / (2.75 - TOP), a = Rn() * 6.283, rr = Math.sqrt(Rn()) * .225 * k; mBase.set([Math.cos(a) * rr, yy, Math.sin(a) * rr], i * 3); }
+const mGeo = new THREE.BufferGeometry(); mGeo.setAttribute('position', new THREE.BufferAttribute(mPos, 3));
+const motes = new THREE.Points(mGeo, new THREE.PointsMaterial({ size: .0065, map: dotTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(1.2, 1.1, .95), opacity: .5 })); motes.frustumCulled = false; motes.renderOrder = 9; fg.add(motes);
+
+// rótulo holográfico (lienzo que se redibuja cada fotograma), retícula y cartelas de las vitrinas del fondo
+const LW = 1200, LH = 470, labTex = canvasTex(LW, LH, () => {}, { aniso: 8 }), lg = labTex.image.getContext('2d');
+const holo = (map, o = 1) => new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: o, side: THREE.DoubleSide });
+const label = new THREE.Mesh(new THREE.PlaneGeometry(LAB.w, LAB.h), holo(labTex)); label.position.set(0, LAB.y, LAB.z); label.rotation.x = -.1; label.renderOrder = 12; fg.add(label);
+const ret = new THREE.Mesh(new THREE.PlaneGeometry(.275, .189), holo(retTex, 0)); ret.position.set(0, S_Y0 + .079, hw + .008); ret.renderOrder = 11; fg.add(ret);
+const tags = [[-.66 + .163, 1.305, -2.0, 'ESPEJO NEGRO', 'DE BOLSILLO', 'OBJ. 2026-0092', .32], [.60 + .215, 1.305, -3.0, 'CÁLIZ', 'MATUTINO', 'OBJ. 2026-0355', .40]].map(([x, y, z, a, b, id, wd]) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wd, wd * 250 / 640), holo(tagTex(a, b, id), 0)); m.position.set(x, y, z); m.renderOrder = 5; fg.add(m); return m; });
+const typed = (s, t, [t0, cps]) => { const n = clamp(Math.floor((t - t0) * cps), 0, s.length); return [s.slice(0, n), n > 0 && n < s.length]; };
+function drawLabel(t) {
+  const g = lg; g.clearRect(0, 0, LW, LH); const a = clamp((t - T_ESTO) / .32); if (a <= 0) return 0;
+  g.save(); g.globalAlpha = (a < 1 ? .55 + .45 * (noise2(t * 34, 0, 5) > .4 ? 1 : .3) : .95 + .05 * noise2(t * 16, 1, 5));
+  const wv = LW * ease.outCubic(a); g.beginPath(); g.rect((LW - wv) / 2, 0, wv, LH); g.clip();
+  const gr = g.createLinearGradient(0, 0, 0, LH); gr.addColorStop(0, 'rgba(70,205,255,.12)'); gr.addColorStop(1, 'rgba(70,205,255,.045)'); g.fillStyle = gr; g.fillRect(0, 0, LW, LH);
+  g.fillStyle = 'rgba(150,235,255,.045)'; for (let y = 0; y < LH; y += 6) g.fillRect(0, y, LW, 2);
+  g.fillStyle = 'rgba(175,242,255,.95)'; g.fillRect(0, 0, LW, 3); g.fillRect(0, LH - 3, LW, 3); for (const x of [0, LW - 3]) { g.fillRect(x, 0, 3, 36); g.fillRect(x, LH - 36, 3, 36); }
+  g.shadowColor = 'rgba(80,215,255,.85)'; g.shadowBlur = 16; g.textBaseline = 'alphabetic';
+  const cur = (x, y, hh) => { if (Math.floor(t * 30) % 4 < 3) g.fillRect(x + 8, y - hh, hh * .5, hh); };
+  let [s, on] = typed('OBJETO 2026-0417', t, TY.id); g.font = '500 34px "JetBrains Mono", monospace'; g.letterSpacing = '5px'; g.fillStyle = 'rgba(165,238,255,.95)'; g.fillText(s, 46, 62); if (on) cur(46 + g.measureText(s).width, 62, 30);
+  if (t > TY.name[0]) { g.textAlign = 'right'; g.globalAlpha *= clamp((t - TY.name[0]) / .4) * .8; g.fillText('SIGLO XXI', LW - 42, 62); g.textAlign = 'left'; g.globalAlpha /= Math.max(clamp((t - TY.name[0]) / .4) * .8, 1e-3); }
+  [s, on] = typed('«SQUISHY»', t, TY.name); g.font = '800 104px Montserrat'; g.letterSpacing = '2px'; g.fillStyle = '#f5feff'; g.fillText(s, 38, 172); if (on) cur(38 + g.measureText(s).width, 172, 78);
+  g.shadowBlur = 0; g.fillStyle = 'rgba(150,235,255,.55)'; g.fillRect(46, 202, (LW - 92) * ease.outCubic(clamp((t - TY.name[0] - .15) / .5)), 2);
+  g.shadowBlur = 12; g.font = '500 62px Inter, sans-serif'; g.letterSpacing = '0px';
+  const row = (k, v, ty, y, colV) => { const [tx, tyOn] = typed(k + v, t, ty); if (!tx) return; const kk = tx.slice(0, k.length), vv = tx.slice(k.length); g.fillStyle = 'rgba(150,232,255,.85)'; g.fillText(kk, 46, y); g.fillStyle = colV; g.fillText(vv, COL, y); if (tyOn) cur((vv ? COL + g.measureText(vv).width : 46 + g.measureText(kk).width), y, 50); };
+  const COL = 46 + g.measureText('Material: ').width;
+  row('Material:', 'espuma de poliuretano', TY.mat, 280, '#f5feff'); row('Función:', 'desconocida', TY.fun, 360, '#f5feff');
+  [s, on] = typed('(¿ritual de calma?)', t, TY.hip); if (s) { const p = 1 + .5 * Math.exp(-Math.max(0, t - T_FIN) / .35) * (t >= T_FIN ? 1 : 0); g.shadowColor = `rgba(255,190,90,${Math.min(1, .8 * p)})`; g.shadowBlur = 12 * p; g.fillStyle = '#ffd98a'; g.fillText(s, COL, 440); if (on) cur(COL + g.measureText(s).width, 440, 50); }
+  g.restore(); return a;
+}
+
+// ───────────── posproceso ─────────────
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const blurMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2() }, uThresh: { value: 0 } }, vertexShader: VERT, depthTest: false, depthWrite: false, fragmentShader: `
+  uniform sampler2D tDiffuse; uniform vec2 uDir; uniform float uThresh; varying vec2 vUv;
+  void main(){ vec3 s = vec3(0.0); float ws = 0.0; for (int i = -6; i <= 6; i++) { float w = exp(-float(i*i)/14.0); vec3 c = texture2D(tDiffuse, vUv + uDir*float(i)).rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); s += c*(max(l - uThresh, 0.0)/max(l, 1e-4))*w; ws += w; } gl_FragColor = vec4(min(s/ws, vec3(12.0)), 1.0); }` });
+const copyMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: bB.texture } }, vertexShader: VERT, depthTest: false, depthWrite: false, fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb, 1.0); }' });
+const finalMat = new THREE.ShaderMaterial({ uniforms: { tMain: { value: rtMain.texture }, tGlow: { value: g2.texture }, uFrame: { value: 0 }, uExp: { value: 1 } }, vertexShader: VERT, depthTest: false, depthWrite: false, fragmentShader: `
+  precision highp float; uniform sampler2D tMain, tGlow; uniform float uFrame, uExp; varying vec2 vUv;
+  float h(vec2 p){ vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
+  void main(){ vec3 c = texture2D(tMain, vUv).rgb + texture2D(tGlow, vUv).rgb*0.55; vec2 q = vUv - 0.5;
+    c *= mix(0.5, 1.0, smoothstep(1.0, 0.3, length(q*vec2(1.2, 1.0))*1.3));
+    c = pow(aces(c*uExp), vec3(1.0/2.2)); c += (h(gl_FragCoord.xy + uFrame*13.7) - 0.5)*0.02;        // grano fino: evita el banding en los degradados oscuros
+    gl_FragColor = vec4(c, 1.0); }` });
+function pass(mat, target) { fsMesh.material = mat; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
+function blur(src, a, b, px, w, h, thr) { const u = blurMat.uniforms; u.uThresh.value = thr; u.tDiffuse.value = src.texture; u.uDir.value.set(px / w, 0); pass(blurMat, a); u.uThresh.value = 0; u.tDiffuse.value = a.texture; u.uDir.value.set(0, px / h); pass(blurMat, b); }
+
+// ───────────── animación ─────────────
+function tipAt(t) {
+  if (t < T_DESC) return TIP_PARK;
+  if (t < T_C) return lerp(TIP_PARK, TIP_TOUCH, ease.inOutCubic((t - T_DESC) / (T_C - T_DESC)));
+  if (t < T_MAX) return TIP_TOUCH - PRESS * ease.inOutQuad((t - T_C) / (T_MAX - T_C));
+  if (t < T_REL) return TIP_TOUCH - PRESS * (1 - .03 * (1 - Math.cos((t - T_MAX) * 7)));
+  if (t < T_UP) return lerp(TIP_TOUCH - PRESS, TIP_PARK, ease.inOutQuad((t - T_REL) / (T_UP - T_REL)));
+  return TIP_PARK;
+}
+function squishAt(t) {            // apretón (0..1), hoyuelo (0..1) y temblor de la espuma al subir despacio
+  if (t < T_C) return [0, 0, 0]; const pTip = clamp((TIP_TOUCH - tipAt(t)) / PRESS);
+  if (t <= T_REL) return [pTip, pTip, 0];
+  const u = t - T_REL, fin = 1 - sm(t, 9.2, 9.75);
+  return [Math.max(Math.exp(-u / .8) * fin, pTip), Math.max(Math.exp(-u / 1.15) * fin, pTip), .022 * Math.exp(-u / .5) * Math.sin(2 * Math.PI * 2.6 * u)];
+}
+function camAt(t) { const k = clamp(t / 10), e = lerp(k, ease.inOutCubic(k), .55);
+  cam.position.set(lerp(-.07, .07, e) + (fbm(t * .15, 1, 7) - .5) * .012, lerp(1.285, 1.25, e) + (fbm(t * .13, 2, 9) - .5) * .008, lerp(1.89, 1.43, e)); cam.lookAt(0, lerp(1.062, .98, e), 0); }
+const $ = id => document.getElementById(id), elTit = $('titulo'), elCab = $('cab'), elK2 = $('k2');
+const caps = new Captions(voz.words, { parent: $('caps'), offset: VO, size: 54, upper: false, weight: 600, y: '1446px', color: '#f3f8ff', hi: '#8feaff', maxChars: 28, maxWords: 4, hold: .3 });
+
+window.DURATION = 10;
+window.renderAt = (t) => {
+  camAt(t);
+  // sonda
+  const ty = tipAt(t), L = Math.max(.004, Y0 - (ty + .033)); tip.visible = ty < TIP_PARK - .001; tip.position.y = ty; segs.forEach((m, i) => { m.scale.y = L * (i + 1) / 3 + (i < 2 ? .004 : 0); });
+  const act = sm(t, T_CREE, T_CREE + .25) * (1 - sm(t, T_UP, T_UP + .5)), pul = .8 + .2 * Math.sin(t * 9); ringMat.color.setRGB(.03 + .5 * act * pul, .06 + 1.9 * act * pul, .08 + 2.4 * act * pul);
+  // squishy
+  const [ps, pd, wob] = squishAt(t), s = S_MAX * ps, kxz = 1 / Math.sqrt(1 - s);
+  sq.scale.set(kxz * (1 + wob), 1 - s, kxz * (1 - wob)); dentBody(D_MAX * pd / (1 - s));
+  // hologramas
+  const a = drawLabel(t); labTex.needsUpdate = true; label.visible = a > 0; label.position.y = LAB.y + .003 * Math.sin(t * 1.3); holoLight.intensity = .3 * a;
+  const r0 = clamp((t - T_ESTO + .1) / .45), rOut = 1 - sm(t, T_SQ + .75, T_SQ + 1.25); ret.material.opacity = r0 * (.25 + .75 * rOut) * (.85 + .15 * Math.sin(t * 14)) * (t < T_DESC + .2 ? 1 : 1 - sm(t, T_DESC + .2, T_DESC + .6));
+  ret.scale.setScalar(lerp(1.35, 1, ease.outCubic(r0)));
+  tags.forEach((m, i) => { const k = clamp((t - .35 - i * .22) / .3); m.material.opacity = .8 * k * (k < 1 ? (noise2(t * 40, i, 3) > .45 ? 1 : .25) : 1) * (1 - sm(t, 2.15, 2.65)); });
+  streakTex.offset.x = -cam.position.x * 1.4 - t * .004;
+  for (let i = 0; i < NM; i++) { mPos[i * 3] = mBase[i * 3] + .012 * Math.sin(t * .4 + i * 1.3); mPos[i * 3 + 1] = mBase[i * 3 + 1] - .006 * t + .01 * Math.sin(t * .3 + i * 2.1); mPos[i * 3 + 2] = mBase[i * 3 + 2] + .012 * Math.cos(t * .35 + i * .7); }
+  mGeo.attributes.position.needsUpdate = true;
+  // capas: fondo desenfocado → primer plano nítido → resplandor → composición
+  renderer.autoClear = true; renderer.setRenderTarget(rtBG); renderer.render(bg, cam);
+  blur(rtBG, bA, bB, 1.0, 540, 960, 0); blur(bB, bA, bB, 1.0, 540, 960, 0);
+  renderer.autoClear = false; renderer.setRenderTarget(rtMain); renderer.clear(); pass(copyMat, rtMain); renderer.clearDepth(); renderer.render(fg, cam);
+  renderer.autoClear = true; blur(rtMain, g1, g2, 1.5, 270, 480, 1.0); blur(g2, g1, g2, 3.0, 270, 480, 0);
+  finalMat.uniforms.uFrame.value = Math.round(t * 30); pass(finalMat, null);
+  // rótulos DOM
+  const o1 = 1 - sm(t, 2.25, 2.7); elTit.style.opacity = o1; elTit.style.transform = `translateY(${-14 * sm(t, 2.25, 2.7)}px)`; elK2.style.letterSpacing = `${lerp(.11, .05, ease.outCubic(clamp(t / 1.4)))}em`; elK2.style.paddingLeft = elK2.style.letterSpacing;
+  elCab.style.opacity = .82 * sm(t, 2.5, 2.95);
+  caps.update(t);
+};
+window.__ready = true;
+</script></body></html>

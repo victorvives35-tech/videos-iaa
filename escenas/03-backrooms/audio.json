@@ -1,0 +1,21 @@
+{
+  "salida": "03-backrooms-de-espana.mp4",
+  "duracion": 10,
+  "pistas": [
+    {"sfx": "estatica", "args": {"d": 0.3, "seed": 1}, "at": 0.0, "gain": 0.3},
+    {"sfx": "drone", "args": {"d": 10, "f": 41, "seed": 2, "bright": 380}, "at": 0.0, "gain": 0.2},
+    {"sfx": "hiss", "args": {"d": 10, "seed": 4, "level": 0.25}, "at": 0.0, "gain": 0.15},
+    {"sfx": "hum", "args": {"d": 6.75, "f": 50, "buzz": 0.7, "seed": 1}, "at": 0.22, "gain": 0.2, "fade_out": 0.02},
+    {"sfx": "kids", "args": {"d": 5.6, "seed": 8}, "at": 0.9, "gain": 0.2, "fx": "lejano", "fade_in": 0.8, "fade_out": 1.2},
+    {"sfx": "pasos", "args": {"d": 6.7, "rate": 1.85, "seed": 3}, "at": 0.25, "gain": 0.6},
+    {"sfx": "chisporroteo", "args": {"d": 0.5, "seed": 5}, "at": 6.45, "gain": 0.3},
+    {"sfx": "apagon", "at": 6.93, "gain": 0.75},
+    {"sfx": "timbre_roto", "args": {"d": 1.5}, "at": 6.98, "gain": 0.42},
+    {"sfx": "rele", "at": 7.53, "gain": 0.5},
+    {"sfx": "hum", "args": {"d": 2.35, "f": 50, "buzz": 1.0, "seed": 6}, "at": 7.56, "gain": 0.13, "fade_out": 0.05},
+    {"sfx": "rumble", "args": {"d": 2.4, "seed": 2, "f": 60}, "at": 7.5, "gain": 0.38},
+    {"file": "audio/susurro.wav", "at": 7.85, "gain": 1.0, "fx": "sala_grande"},
+    {"file": "audio/susurro.wav", "at": 8.05, "gain": 0.4, "fx": "lejano", "pan": -0.35},
+    {"sfx": "estatica", "args": {"d": 0.28, "seed": 9}, "at": 9.72, "gain": 0.4}
+  ]
+}

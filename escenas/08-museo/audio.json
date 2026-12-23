@@ -1,0 +1,197 @@
+{
+ "salida": "08-museo-del-ano-2126.mp4",
+ "duracion": 10,
+ "pistas": [
+  {
+   "sfx": "room",
+   "args": {
+    "d": 10,
+    "seed": 3
+   },
+   "at": 0,
+   "gain": 0.25
+  },
+  {
+   "sfx": "pad",
+   "args": {
+    "d": 10,
+    "notes": [
+     174.61,
+     220.0,
+     261.63,
+     392.0
+    ],
+    "seed": 2,
+    "bright": 1500
+   },
+   "at": 0,
+   "gain": 0.18,
+   "fade_in": 0.3
+  },
+  {
+   "sfx": "campanilla",
+   "args": {
+    "f": 783.99
+   },
+   "at": 0.04,
+   "gain": 0.3
+  },
+  {
+   "file": "audio/guia.wav",
+   "at": 0.9,
+   "gain": 1.0,
+   "fx": "sala",
+   "from": 0.0,
+   "to": 6.3
+  },
+  {
+   "file": "audio/guia.wav",
+   "at": 7.2,
+   "gain": 1.55,
+   "fx": "sala",
+   "from": 6.3
+  },
+  {
+   "sfx": "holo",
+   "args": {
+    "d": 0.3,
+    "rate": 20,
+    "seed": 11,
+    "pitch": 3100
+   },
+   "at": 0.35,
+   "gain": 0.08,
+   "pan": -0.5
+  },
+  {
+   "sfx": "holo",
+   "args": {
+    "d": 0.3,
+    "rate": 20,
+    "seed": 12,
+    "pitch": 3300
+   },
+   "at": 0.57,
+   "gain": 0.08,
+   "pan": 0.5
+  },
+  {
+   "sfx": "fijar",
+   "at": 2.74,
+   "gain": 0.24
+  },
+  {
+   "sfx": "holo",
+   "args": {
+    "d": 0.47,
+    "rate": 25.5,
+    "seed": 28,
+    "pitch": 2400
+   },
+   "at": 2.94,
+   "gain": 0.16
+  },
+  {
+   "sfx": "holo",
+   "args": {
+    "d": 0.28,
+    "rate": 24.0,
+    "seed": 29,
+    "pitch": 2400
+   },
+   "at": 3.96,
+   "gain": 0.12
+  },
+  {
+   "sfx": "holo",
+   "args": {
+    "d": 0.71,
+    "rate": 31.5,
+    "seed": 30,
+    "pitch": 2400
+   },
+   "at": 4.81,
+   "gain": 0.16
+  },
+  {
+   "sfx": "holo",
+   "args": {
+    "d": 0.45,
+    "rate": 31.5,
+    "seed": 31,
+    "pitch": 2400
+   },
+   "at": 7.31,
+   "gain": 0.09
+  },
+  {
+   "sfx": "holo",
+   "args": {
+    "d": 0.47,
+    "rate": 30.0,
+    "seed": 32,
+    "pitch": 2000
+   },
+   "at": 7.98,
+   "gain": 0.1
+  },
+  {
+   "sfx": "servo",
+   "args": {
+    "d": 0.88,
+    "f0": 190,
+    "f1": 110,
+    "seed": 4
+   },
+   "at": 5.37,
+   "gain": 0.2
+  },
+  {
+   "sfx": "squish",
+   "args": {
+    "d": 1.1,
+    "seed": 5,
+    "pitch": 0.85
+   },
+   "at": 6.22,
+   "gain": 0.7
+  },
+  {
+   "sfx": "servo",
+   "args": {
+    "d": 0.65,
+    "f0": 110,
+    "f1": 200,
+    "seed": 6
+   },
+   "at": 7.15,
+   "gain": 0.1
+  },
+  {
+   "sfx": "respiro",
+   "args": {
+    "d": 2.0,
+    "seed": 7
+   },
+   "at": 7.17,
+   "gain": 0.12
+  },
+  {
+   "sfx": "campanilla",
+   "args": {
+    "f": 1046.5
+   },
+   "at": 8.9,
+   "gain": 0.24
+  },
+  {
+   "sfx": "sparkle",
+   "args": {
+    "d": 0.6,
+    "seed": 3
+   },
+   "at": 8.95,
+   "gain": 0.08
+  }
+ ]
+}

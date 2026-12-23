@@ -1,0 +1,81 @@
+{
+ "id": "museo_guia_b",
+ "take": 0,
+ "text": "Sala dos mil veintiséis. Esto es un squishy. Creemos que lo apretaban… para calmarse.",
+ "heard": "Sala dos mil veintiséis. Esto es un squishy. Creemos que lo apretaban… para calmarse.",
+ "match": 1.0,
+ "dur": 7.44,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Sala",
+   "t0": 0.0,
+   "t1": 0.32
+  },
+  {
+   "w": "dos",
+   "t0": 0.32,
+   "t1": 0.58
+  },
+  {
+   "w": "mil",
+   "t0": 0.58,
+   "t1": 0.84
+  },
+  {
+   "w": "veintiséis.",
+   "t0": 0.84,
+   "t1": 1.76
+  },
+  {
+   "w": "Esto",
+   "t0": 1.94,
+   "t1": 2.3
+  },
+  {
+   "w": "es",
+   "t0": 2.3,
+   "t1": 2.72
+  },
+  {
+   "w": "un",
+   "t0": 2.72,
+   "t1": 3.06
+  },
+  {
+   "w": "squishy.",
+   "t0": 3.06,
+   "t1": 3.66
+  },
+  {
+   "w": "Creemos",
+   "t0": 4.22,
+   "t1": 4.72
+  },
+  {
+   "w": "que",
+   "t0": 4.72,
+   "t1": 5.0
+  },
+  {
+   "w": "lo",
+   "t0": 5.0,
+   "t1": 5.14
+  },
+  {
+   "w": "apretaban…",
+   "t0": 5.14,
+   "t1": 6.36
+  },
+  {
+   "w": "para",
+   "t0": 6.36,
+   "t1": 6.5
+  },
+  {
+   "w": "calmarse.",
+   "t0": 6.5,
+   "t1": 7.22
+  }
+ ]
+}
