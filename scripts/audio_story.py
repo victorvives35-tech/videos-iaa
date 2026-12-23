@@ -17700,6 +17700,7 @@ def score_corre():
     for k, f0 in enumerate((330, 440, 370, 500, 640)):
         place(sfx, co_clank(f0, 1), t_trn + 0.012 * k, 0.17, pan=-0.6 + 0.3 * k)
     place(sfx, slide_whistle(500, 1100, 0.2), t_jmp - 0.1, 0.17, pan=-0.3)
+    place(sfx, co_step("hoof", 2), ev("aterriza", default=t_jmp + 0.17), 0.2, pan=-0.35)
     for k in range(int(np.ceil((t_jmp + 0.05) / ST)), int(sh("premiere") / ST) + 1):
         for dt in (0.0, ST / 2):
             if k * ST + dt < sh("premiere") - 0.03:
