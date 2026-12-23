@@ -1,0 +1,124 @@
+[
+ {
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "model": "eleven_v3",
+  "text": "[sweet grandmother, strong Mexican accent] ¿Ya comiste, mi amooor?",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "at": 0.05,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.035
+ },
+ {
+  "v": "pC0w7bOSDTlgiOCrNBX3",
+  "model": "eleven_v3",
+  "text": "[casual, cheerful] Sí, abuela.",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.14,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.0
+ },
+ {
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "model": "eleven_v3",
+  "text": "[cold, menacing, strong Mexican accent] ¿Cómo que sííí?",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.25,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.109
+ },
+ {
+  "v": "pC0w7bOSDTlgiOCrNBX3",
+  "model": "eleven_v3",
+  "text": "[worried, tiny voice] Una ensalada.",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.24,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.288
+ },
+ {
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "model": "eleven_v3",
+  "text": "[strong Mexican accent] [screaming at the top of her lungs] ¡¿ENSALAAAADA?! ¡Si pareces un FIDEEEO con ZAPAAATOS! ¡Un PALIIIIILLO con OJEEERAAAS!",
+  "stability": 0.0,
+  "tempo": 1.0,
+  "gap": 0.25,
+  "cap": 0.08,
+  "af": "acompressor=threshold=-18dB:ratio=2.5:attack=4:release=90:makeup=1.5,alimiter=limit=0.8:attack=2:release=40:level=0,aecho=1:0.9:160|320:0.2|0.09",
+  "vol": 1.718
+ },
+ {
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "model": "eleven_v3",
+  "text": "[sweet, cheerful, strong Mexican accent] ¡Ándaaale, un tamaliiito!",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.3,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.148
+ },
+ {
+  "v": "k8cFOyAg7B9qwBlDDNTC",
+  "model": "eleven_v3",
+  "text": "El tamal más largo del mundo midió cincuenta metros.",
+  "stability": 0.5,
+  "tempo": 1.0,
+  "gap": 0.1,
+  "take": 1,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.966
+ },
+ {
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "model": "eleven_v3",
+  "text": "[dismissive, strong Mexican accent] Eso es el aperitiiivo.",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.1,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.109
+ },
+ {
+  "v": "pC0w7bOSDTlgiOCrNBX3",
+  "model": "eleven_v3",
+  "text": "[mouth full, groaning] Abuela, me muero.",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.2,
+  "cap": 0.12,
+  "af": "asetrate=44100*0.92,aresample=44100,atempo=1.08696,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.871
+ },
+ {
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "model": "eleven_v3",
+  "text": "[tender, loving, strong Mexican accent] De hambre, mijo.",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.22,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.148
+ },
+ {
+  "v": "nAFxIJGj7iSTeltygOfB",
+  "model": "eleven_v3",
+  "text": "[warm grandmother, strong Argentine accent] Nene, ¿ya comiste?",
+  "stability": 0.4,
+  "tempo": 1.0,
+  "gap": 0.26,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.759
+ }
+]

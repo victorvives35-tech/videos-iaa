@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "text": "[sweet grandmother, strong Mexican accent] ¿Ya comiste, mi amooor?",
+  "t0": 0.05,
+  "t1": 1.822,
+  "w0": 0,
+  "w1": 3
+ },
+ {
+  "i": 1,
+  "v": "pC0w7bOSDTlgiOCrNBX3",
+  "text": "[casual, cheerful] Sí, abuela.",
+  "t0": 1.962,
+  "t1": 2.964,
+  "w0": 4,
+  "w1": 5
+ },
+ {
+  "i": 2,
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "text": "[cold, menacing, strong Mexican accent] ¿Cómo que sííí?",
+  "t0": 3.214,
+  "t1": 4.243,
+  "w0": 6,
+  "w1": 8
+ },
+ {
+  "i": 3,
+  "v": "pC0w7bOSDTlgiOCrNBX3",
+  "text": "[worried, tiny voice] Una ensalada.",
+  "t0": 4.483,
+  "t1": 5.531,
+  "w0": 9,
+  "w1": 10
+ },
+ {
+  "i": 4,
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "text": "[strong Mexican accent] [screaming at the top of her lungs] ¡¿ENSALAAAADA?! ¡Si pareces un FIDEEEO con ZAPAAATOS! ¡Un PALIIIIILLO con OJEEERAAAS!",
+  "t0": 5.781,
+  "t1": 13.164,
+  "w0": 11,
+  "w1": 21
+ },
+ {
+  "i": 5,
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "text": "[sweet, cheerful, strong Mexican accent] ¡Ándaaale, un tamaliiito!",
+  "t0": 13.464,
+  "t1": 15.596,
+  "w0": 22,
+  "w1": 24
+ },
+ {
+  "i": 6,
+  "v": "k8cFOyAg7B9qwBlDDNTC",
+  "text": "El tamal más largo del mundo midió cincuenta metros.",
+  "t0": 15.696,
+  "t1": 20.051,
+  "w0": 25,
+  "w1": 33
+ },
+ {
+  "i": 7,
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "text": "[dismissive, strong Mexican accent] Eso es el aperitiiivo.",
+  "t0": 20.151,
+  "t1": 21.987,
+  "w0": 34,
+  "w1": 37
+ },
+ {
+  "i": 8,
+  "v": "pC0w7bOSDTlgiOCrNBX3",
+  "text": "[mouth full, groaning] Abuela, me muero.",
+  "t0": 22.187,
+  "t1": 24.203,
+  "w0": 38,
+  "w1": 40
+ },
+ {
+  "i": 9,
+  "v": "D3ws14YxTqcjPaXEOehR",
+  "text": "[tender, loving, strong Mexican accent] De hambre, mijo.",
+  "t0": 24.423,
+  "t1": 25.619,
+  "w0": 41,
+  "w1": 43
+ },
+ {
+  "i": 10,
+  "v": "nAFxIJGj7iSTeltygOfB",
+  "text": "[warm grandmother, strong Argentine accent] Nene, ¿ya comiste?",
+  "t0": 25.879,
+  "t1": 27.603,
+  "w0": 44,
+  "w1": 46
+ }
+]
