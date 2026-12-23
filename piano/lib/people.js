@@ -261,7 +261,7 @@ function wOf(e, t) { const t0 = e.t0 ?? -Infinity, t1 = e.t1 ?? Infinity, fi = e
   let k = t0 === -Infinity ? 1 : fi > 0 ? ease((t - t0) / fi) : (t >= t0 ? 1 : 0); if (t1 !== Infinity) k *= fo > 0 ? 1 - ease((t - t1) / fo) : (t < t1 ? 1 : 0); return k * (e.w ?? 1); }
 
 // ---------- a person ----------
-// opts: height (m, default 1.8 men / 1.7 women), headScale (1 = realistic proportions; default 1.35, 1.5 = more cartoon), handScale (default 1.15), width (default 1.05; 1.2 = stockier),
+// opts: height (m, default 1.8 men / 1.7 women), headScale (1 = realistic proportions; default 1.35, 1.5 = more cartoon), handScale (default 1.15), width (default 1.05; 1.2 = stockier; body only: the face never goes under faceMin, default 1.2; faceMin: 0 = old behaviour, head as narrow as the body),
 //       colors {skin, hair, shirt, shirt2, pants, shoes, socks, jacket, sleeves, dress, tie, details, brows, scalp}, seed (random outfit for the roles not in colors; also blink phase / iris),
 //       face (true / false / makeFace options: {iris, lashes, brow, s, gap, mouthY, ...}), smooth (soft normals, default true), softFace (round cartoon lower face,
 //       default true; false = the GLB's original wedge jaw and lips), merge (one draw call with
@@ -296,6 +296,9 @@ export async function loadPerson(name = 'Male_Casual', o = {}) {
   const tallM = D.top - D.bottom + (D.top - D.head.y) * (hs - 1);
   const height = o.height ?? (T.female ? 1.7 : 1.8), k = height / tallM, wid = o.width ?? 1.05;
   fit.scale.set(k * wid, k, k * wid); fit.position.y = -D.bottom * k;
+  // the body width also squeezes the head (0.7-1.1 = a narrow, odd face; user, 23 Dec 2026): the head never gets narrower than faceMin (its own width if the body is wider)
+  const faceMin = o.faceMin ?? 1.2, hw = Math.max(1, faceMin / wid), _hv = V();
+  const HX = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)].map(a => Math.abs(a.applyQuaternion(T.bindQ[bi.Head]).y) > 0.7);   // which local axis of the Head bone points up
   // anchors on bones with the bind (model) axes: +x = character's left, +y = up, +z = forward; local units = model units
   function anchor(bone, pMesh, qMesh = null) {
     const a = new THREE.Object3D(), j = bi[bone]; B[bone].add(a);
@@ -369,7 +372,7 @@ export async function loadPerson(name = 'Male_Casual', o = {}) {
     });
     bones.forEach(b => { const A = acc[b.name]; if (A.wq > 0) b.quaternion.copy(A.q).normalize(); if (A.wp > 0) b.position.copy(A.p).multiplyScalar(1 / A.wp); if (A.ws > 0) b.scale.copy(A.s).multiplyScalar(1 / A.ws); });
     // stylisation: bigger head / hands (bone scales are rebuilt every frame, so this never accumulates)
-    if (hs !== 1) B.Head.scale.multiplyScalar(hs);
+    if (hs !== 1 || hw !== 1) B.Head.scale.multiply(_hv.set(...HX.map(up => hs * (up ? 1 : hw))));   // hw widens the head only (never a narrow face on a slim body)
     if (handS !== 1) { B.PalmL.scale.multiplyScalar(handS); B.PalmR.scale.multiplyScalar(handS); }
     root.updateMatrixWorld(true);
     return P;
