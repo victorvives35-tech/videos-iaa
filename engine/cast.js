@@ -14,13 +14,13 @@
 // light and motion blur work the same. Every value may be a string (the type), a colour where only a colour makes sense, or an
 // object that overrides the preset. All looks are built once; what a look does not change is shared.
 //
-//   name, seed, height (1 = adult), age (< 13 child proportions; from 36 wrinkles, bags, crow's feet), fem, skin, ink (line width)
+//   name, seed, height (1 = adult), age (< 13 child proportions; from 36 wrinkles, bags, crow's feet), fem, skin, ink (line width), inkSoft (< 1: thinner lines far away)
 //   head   { shape: oval round square long pear heart diamond | with a jaw: man galan lady sharp, w, h, d, jaw, chin, cheeks, double (chin), brow (ridge),
-//            scale, bone (cheekbones), jawline, lipz, low (length of the lower face), prof 0-1 (a profile with bridge, lips and chin), side/front/back: your own profile curves }
+//            scale, bone (cheekbones), jawline, lipz, low (length of the lower face), prof 0-1 (a profile with bridge, lips and chin), fine (1.5: a smoother mesh, no facets in the shadows), side/front/back: your own profile curves }
 //   nose   { type: straight button snub long aquiline wide big pointy, size, w, len, up, color }   ears { size, out, point, ring, stud }
 //   eyes   { color, shape: round big almond narrow droop cat old small sleepy, size, gap, tilt, lashes 0-1.5, lid (colour), bags, heavy,
 //            iris (size), liner, rim (line widths) }
-//   brows  { shape: straight arched angled round bushy droop, thick, len, arch, y, color }   mouth { w, full, lips, paint: 1, gap, y, line (width), open (height) }
+//   brows  { shape: straight arched angled round bushy droop, thick, len, arch, y, color }   mouth { w, full, lips, paint: 1, gap, y, line (width), open (height), corner 0-1 (the ticks at the ends) }
 //   marks  { freckles, blush, stubble, scar: [x0,y0,cx,cy,x1,y1], mole: [x,y,r], dimple, folds (0: no smile lines), crease (0: nothing under laughing eyes), paint(ctx) } on the 640 x 488 face
 //   hair   { style: buzz short quiff slick fringe messy spiky curly afro bowl long bob ponytail braid bun dreads bald none, color, light,
 //            color2, len, volume, part: left right center, bangs (straight fringe), sweep (side-swept one, tied-up hair), wave, tuck, side: back left right twin (braid), high, tie, recede,
@@ -28,11 +28,11 @@
 //            line: the hairline as [[angle, polar], ...], skull: 1 (keep the whole skull under a sculpt that leaves gaps) }
 //   beard  { type: short full long strap goatee vandyke chops | mustache only: thick handlebar walrus pencil trim brush, len, color, grey, mustache }
 //   body   { build: average slim thin athletic strong stocky heavy woman curvy child, shoulders, chest, waist, hips, belly, bust, arms,
-//            girth, legs (length), hands, stoop, fingers 0-1 (separate fingers) }   expressions added here: charm evil
+//            girth, legs (length), hands, stoop, fingers 0-1 (separate fingers), long (1.2: longer fingers), nails (a colour: long nails) }   expressions added here: charm evil
 //   outfit { top: tee shirt shortshirt polo sweater vneck turtleneck hoodie tank blouse tunic none, over: jacket tux cardigan vest bomber
 //            biker denimjacket coat trench robe lab uniform frock cloakcoat, bottom: trousers jeans slim wide leggings breeches suit
 //            shorts skirt, dress { color, top, neck: sweet square off v scoop boat crew, sleeve: none cap short long tight puff bell, len,
-//            flare, shape: a bell mermaid straight, hem, trim, corset, overlay }, cape { color, lining, len, wrap, collar, fur, clasp },
+//            flare, shape: a bell mermaid straight, hem, trim, corset, overlay }, cape { color, lining, len, wrap, collar, fur, clasp, clean (1: no ink inside) },
 //            shoes: shoes sneakers boots heels flats bare, socks { color, h, stripes }, belt, tie { color, stripes | type: bow }, scarf,
 //            gloves, sash, epaulettes, necklace, watch, overalls, extra(kit) }
 //            shirts: open (half-angle of an open collar), point, closed · trousers: rise (a higher crotch, thin legs) · tie: w, len · over: off, y0, close, w, cut, flare
@@ -142,12 +142,12 @@ const TR = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compo
 // the outline: toon.js outlineMat with a thickness and a push away from the camera per vertex (inner lines thinner than the
 // silhouette, none where two pieces join)
 const TH = 0.016, FINE = 0.78, inkCache = new Map(); // the lines measure the same on screen with any lens (th at 2.6 m and 34 degrees, times FINE)
-function inkMat(k = 1, color = 0x0a0a0a) {
-  const key = k + ':' + color; if (inkCache.has(key)) return inkCache.get(key);
+function inkMat(k = 1, color = 0x0a0a0a, soft = 1) { // soft < 1: beyond 2.6 m the line gets thinner on screen too (d ^ soft): small figures are not drowned in ink
+  const key = k + ':' + color + (soft < 1 ? ':' + soft : ''); if (inkCache.has(key)) return inkCache.get(key);
   const m = new THREE.ShaderMaterial({ uniforms: { thickness: { value: TH * FINE * k }, color: { value: new THREE.Color(color) } }, side: THREE.BackSide,
     vertexShader: `uniform float thickness; attribute vec2 aO;
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal);
-        mv.xyz += n * thickness * aO.x * clamp(-mv.z * 1.258 / projectionMatrix[1][1], 0.42, 3.0); mv.xyz *= 1.0 + aO.y / max(0.2, -mv.z); gl_Position = projectionMatrix * mv; }`,
+        mv.xyz += n * thickness * aO.x * ${soft < 1 ? `pow(clamp(-mv.z * 1.258 / projectionMatrix[1][1], 0.42, 9.0), -mv.z * 1.258 > projectionMatrix[1][1] ? ${soft.toFixed(3)} : 1.0)` : 'clamp(-mv.z * 1.258 / projectionMatrix[1][1], 0.42, 3.0)'}; mv.xyz *= 1.0 + aO.y / max(0.2, -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: 'uniform vec3 color; void main() { gl_FragColor = vec4(color, 1.0); }' });
   inkCache.set(key, m); return m;
 }
@@ -582,6 +582,8 @@ function handPieces(buf, shape, side, C, k = 1, o = {}) {
   F.point = [[[0, -0.325], [0, -0.385], [0, -0.448]], F.fist[1], F.fist[2]];
   const sp = (shape === 'open' ? 1.5 : 1) + fg * (shape === 'open' ? 0.35 : shape === 'relax' ? 0.75 : 0.12); // fg (body.fingers 0-1): separate fingers, each with its own curl
   if (fg && shape === 'relax') { const r = F.relax; r[0] = [r[0][0], [0.004, -0.372], [0.018, -0.414]]; r[1] = [r[1][0], [0.01, -0.386], [0.034, -0.426]]; r[2] = [r[2][0], [0.018, -0.368], [0.052, -0.392]]; }
+  if (o.long && shape !== 'fist' && shape !== 'grip') for (const f of F[shape]) if (f.length === 3) { const [a, b, c] = f, k2 = o.long; f[1] = [a[0] + (b[0] - a[0]) * k2, a[1] + (b[1] - a[1]) * k2]; f[2] = [a[0] + (c[0] - a[0]) * k2, a[1] + (c[1] - a[1]) * k2]; } // long: longer fingers
+  if (o.nails) F[shape].forEach((f, i) => { const z = [0.041, 0.001, -0.038][i] * sp, n = f.length, a = f[n - 2], b = f[n - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], e = (t) => q(b[0] + d[0] * t, b[1] + d[1] * t, z); buf.add(tube([e(-0.012), e(0.016), e(0.046)], fr * 0.8, { n: 4, m: 6, flat: 0.7, up: [1, 0, 0], prof: (t) => 1 - 0.85 * t * t }), o.nails, { th: 0.0055, lo: dark(o.nails, 0.4) }); });
   F[shape].forEach((f, i) => { const z = [0.041, 0.001, -0.038][i]; buf.add(tube(f.map(([x, y], j) => q(x, y, z * (1 + (sp - 1) * j / (f.length - 1)))), fr * [1, 1.04, 0.94][i], { n: 6, m: 7, tone: 0, back: 1, up: [0, 0, 1] }), C, T); });
   const th = { relax: [[0.004, -0.262, 0.036], [0.016, -0.302, 0.064], [0.024, -0.342, 0.07]], open: [[0.0, -0.262, 0.036], [0.006, -0.292, 0.074], [0.004, -0.318, 0.108]], fist: [[0.004, -0.265, 0.036], [0.038, -0.3, 0.052], [0.07, -0.33, 0.03]], grip: [[0.004, -0.265, 0.036], [0.04, -0.292, 0.054], [0.076, -0.31, 0.036]], point: [[0.004, -0.265, 0.036], [0.038, -0.3, 0.05], [0.068, -0.334, 0.022]] }[shape];
   buf.add(tube(th.map((p) => q(...p)), fr * 1.08, { n: 5, m: 7, tone: 0, back: 1, up: shape === 'open' ? [s, 0, 0] : [0, 0, 1] }), C, T);
@@ -720,7 +722,7 @@ function dress(K, L) { // K: the look builder (K.b(bone, pattern) = Buf), L: the
     else K.b(fo).add(revolve([[0.03 * A, -0.2], [0.037 * lerp(1, A, 0.6), -0.215], [0.036 * lerp(1, A, 0.6), -0.275], [0.02, -0.285]], 10), gl ? gl.color : skin, { th: 0.0105, lo: slo });
     if (gl) K.b(fo).add(revolve([[0.03, -0.225, 0.6], [0.05 * A * (gl.long ? 1.1 : 1), -0.2 + (gl.long ? 0.09 : 0)], [0.053 * A * (gl.long ? 1.1 : 1), -0.21 + (gl.long ? 0.09 : 0)], [0.043, -0.25], [0.036, -0.28]], 12), gl.color, { th: 0.009 });
     if (O.watch && S === 'L') { K.b(fo).add(revolve([[0.03, -0.225], [0.05 * A, -0.222], [0.051 * A, -0.246], [0.03, -0.25]], 12), O.watch, { th: 0.005 }); K.b(fo).add(ell(0.045 * A, -0.234, 0.0, 0.014, 0.022, 0.024, 10, 6), '#f0ece0', { th: 0.005 }); }
-    for (const h of ['relax', 'open', 'fist', 'grip', 'point']) handPieces(K.b('wr' + S + ':' + h), h, S === 'R' ? -1 : 1, gl ? gl.color : skin, (L.body?.hands ?? 1.12) * lerp(1, A, 0.4), { fingers: L.body?.fingers, fat: lerp(1, A, 0.5) });
+    for (const h of ['relax', 'open', 'fist', 'grip', 'point']) handPieces(K.b('wr' + S + ':' + h), h, S === 'R' ? -1 : 1, gl ? gl.color : skin, (L.body?.hands ?? 1.12) * lerp(1, A, 0.4), { fingers: L.body?.fingers, fat: lerp(1, A, 0.5), long: L.body?.long, nails: gl ? null : L.body?.nails });
   }
   if (O.epaulettes || (over && over.epaulettes)) { const c = O.epaulettes || over.epaulettes, gc = typeof c === 'string' ? c : '#e0b64a'; for (const s of [-1, 1]) { const x = s * B.sx * 1.0, y = 0.5 + 0.088 * A * loose; K.b('torso').add(xf(grid(20, 7, (u, v) => { const a = u * TAU, t = v * PI, e = 0.6; return [0.095 * Math.sign(sin(a)) * pow(abs(sin(a)), e) * sin(t), 0.018 * cos(t), 0.07 * Math.sign(cos(a)) * pow(abs(cos(a)), e) * sin(t)]; }), TR(x - s * 0.02, y, 0, 0, 0, -s * 0.24)), gc, { th: 0.008 }); for (let i = 0; i < 9; i++) { const a = lerp(-1.5, 1.5, i / 8), px = x + s * (0.035 + 0.055 * cos(a)), pz = 0.074 * sin(a); K.b('torso').add(tube([[px, y - 0.02, pz], [px + s * 0.012, y - 0.05, pz * 1.08], [px + s * 0.012, y - 0.085, pz * 1.1]], 0.0115, { n: 3, m: 5 }), dark(gc, 0.06), { th: 0.004 }); } } }
   if (O.sash) { const q = (over ? over.off ?? 0.03 : off) + 0.012, P = [], n = 14; for (let i = 0; i <= n; i++) { const s = i / n; P.push(B.at(lerp(0.555, 0.05, s), lerp(-0.62, 1.25, s), q)); } K.b('torso').add(tube(P, 0.036, { flat: 0.2, n: 18, m: 8, up: P.map((_, i) => B.normal(lerp(0.555, 0.05, i / n), lerp(-0.62, 1.25, i / n))), tone: 0.12 }), O.sash, { th: 0.007 }); const Q = []; for (let i = 0; i <= n; i++) { const s = i / n; Q.push(B.at(lerp(0.555, 0.05, s), PI + lerp(0.5, -1.15, s) + (s < 0 ? 0 : 0), q)); } K.b('torso').add(tube(Q, 0.036, { flat: 0.2, n: 18, m: 8, up: Q.map((_, i) => B.normal(lerp(0.555, 0.05, i / n), PI + lerp(0.5, -1.15, i / n))), tone: 0.12 }), O.sash, { th: 0.007 }); }
@@ -770,7 +772,7 @@ function dress(K, L) { // K: the look builder (K.b(bone, pattern) = Buf), L: the
     K.b('torso').add(wrap, sc.stripes ? (x, y, z) => ((Math.atan2(x, z) * 1.6 + 20) % 1 < 0.5 ? a : b) : a, { th: 0.0105 }); for (const [ph, y1, i] of [[0.32, sc.len ?? 0.12, 0], [-0.08, (sc.len ?? 0.12) + 0.12, 1]].slice(0, sc.ends ?? 2)) K.b('torso').add(tube([B.at(0.55, ph, o2), B.at(0.4, ph + 0.04, o2 + 0.012), B.at(y1, ph + 0.05, o2 + 0.01)], 0.045, { up: [0, 0, 1], flat: 0.32, n: sc.stripes ? 30 : 10, m: 8, tone: 0.16 }), sc.stripes ? (x, y) => ((y * 9 + 20) % 1 < 0.5 ? a : b) : a, { th: 0.0085 }); }
   const cp = obj(O.cape, 'color'); if (cp) { const c = cp.color || '#7a1e2e', len = cp.len ?? 1.08, w = (cp.w ?? 1) * lerp(1, B.sh, 0.8), f0 = (cp.open ?? 1), wrap = cp.wrap, fr = curve(wrap ? [[0, 0.5], [0.12, 0.6], [0.3, 0.5], [1, 0.62]] : [[0, 0.7], [0.07, 0.95], [0.14, 1.3], [0.22, 1.66], [0.5, 1.72], [1, 1.5]]), nv = 16, inn = 4, extra = over ? 0.02 : 0;
     const rx = curve([[0, 0.092], [0.05, 0.15], [0.12, 0.27], [0.2, 0.33], [0.45, wrap ? 0.4 : 0.36], [1, 0.42]]), rz = curve([[0, 0.085], [0.05, 0.115], [0.12, 0.15], [0.2, 0.18], [0.45, 0.21], [1, 0.31]]), yy = curve([[0, 0.605], [0.05, 0.6], [0.12, 0.585], [0.2, 0.51], [1, 0.58 - len]]);
-    const g = grid(72, nv + inn, (u, v, i, j) => { const out = j <= nv, s = out ? j / nv : 1 - 0.7 * (j - nv) / inn, ph = fr(s) * f0, a = lerp(ph, TAU - ph, u), sd = smooth(min(u, 1 - u) / 0.06), f = 0.035 * smooth((s - 0.12) / 0.5) * sin(u * PI * 13 + 0.6 * sin(u * 9)), t = out ? 0 : 0.045 * sd * min(1, j - nv), k = (1 + f / 0.3) * (1 - t); return [(rx(s) + extra) * w * k * sin(a), yy(s), (rz(s) + extra) * k * cos(a) - 0.02 - 0.05 * s, (1 + clamp(f * 5, -0.2, 0.12)) * (out ? 1 : 0.6), 1, a * 0.3 / (cp.size ?? 0.2), yy(s) / (cp.size ?? 0.2)]; });
+    const g = grid(72, nv + inn, (u, v, i, j) => { const out = j <= nv, s = out ? j / nv : 1 - 0.7 * (j - nv) / inn, ph = fr(s) * f0, a = lerp(ph, TAU - ph, u), sd = smooth(min(u, 1 - u) / 0.06), f = 0.035 * smooth((s - 0.12) / 0.5) * sin(u * PI * 13 + 0.6 * sin(u * 9)), t = out ? 0 : 0.045 * sd * min(1, j - nv), k = (1 + f / 0.3) * (1 - t); return [(rx(s) + extra) * w * k * sin(a), yy(s), (rz(s) + extra) * k * cos(a) - 0.02 - 0.05 * s, (1 + clamp(f * 5, -0.2, 0.12)) * (out ? 1 : 0.6), cp.clean ? (out ? smooth((s - 0.14) / 0.14) : 0) : 1, a * 0.3 / (cp.size ?? 0.2), yy(s) / (cp.size ?? 0.2)]; });
     const inside = cp.lining ? col(cp.lining) : null; if (inside) { const [g2, fn] = paintBy(g, (i) => (i < (nv + 0.5) * 73 ? [c, dark(c, 0.42)] : [inside, dark(inside, 0.42)])); K.cape(g2, fn, pat(cp), { th: 0.015 }); } else K.cape(g, colOf({ ...cp, color: c }), pat(cp), { th: 0.015, lo: dark(c, 0.42) });
     if (cp.collar) { const cc = cp.collar === true ? c : cp.collar; K.b('torso').add(grid(22, 6, (u, v, i, j) => { const a = lerp(1.0, TAU - 1.0, u), up = 0.14 * (cp.collarH ?? 1) * sin(PI * clamp(0.12 + 0.76 * u, 0, 1)), r = [0.1, 0.12, 0.16, 0.19, 0.18, 0.14, 0.1][j], y = [0.59, 0.62, 0.62 + up * 0.7, 0.62 + up, 0.62 + up * 0.98, 0.62 + up * 0.5, 0.6][j]; return [r * w * sin(a), y, r * cos(a) - 0.02]; }), cc, { th: 0.0105, lo: dark(cc, 0.42) }); }
     if (cp.fur) for (let i = 0; i < 15; i++) { const a = lerp(0.35, TAU - 0.35, i / 14); K.b('torso').add(ell(0.15 * w * sin(a) * 1.25, 0.592 - 0.02 * cos(a), 0.115 * cos(a) - 0.015, 0.052, 0.045, 0.05, 9, 7), i % 2 ? cp.fur : dark(cp.fur, 0.08), { th: 0.009 }); }
@@ -875,7 +877,7 @@ export class CastCharacter extends Character {
     this.faceTex = new THREE.CanvasTexture(this.faceCanvas); this.faceTex.colorSpace = THREE.SRGBColorSpace; this.faceTex.anisotropy = 4;
     this.face = new THREE.Mesh(new THREE.BufferGeometry(), toonMat('#ffffff', { map: this.faceTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); this.face.receiveShadow = true; this.face.renderOrder = 2; this.head.add(this.face);
     this._browMesh();
-    this.ink = inkMat(round(20 * (sp.ink ?? clamp(0.45 + 0.55 * (sp.height ?? 1), 0.3, 1.05))) / 20, sp.inkColor || 0x0a0a0a);
+    this.ink = inkMat(round(20 * (sp.ink ?? clamp(0.45 + 0.55 * (sp.height ?? 1), 0.3, 1.05))) / 20, sp.inkColor || 0x0a0a0a, sp.inkSoft ?? 1);
     const { looks = {}, ...base } = sp; this.looks.base = this._resolve(base); for (const k in looks) this.looks[k] = this._resolve(merge(base, looks[k]));
     for (const k in this.looks) this._sections(this.looks[k]);
     this.baseLook = 'base'; this._apply('base'); this.headMesh = this.looks.base.headSec.main; this.bodyMesh = this.looks.base.bodySec.main;
@@ -909,7 +911,7 @@ export class CastCharacter extends Character {
     sec.S = S; const sw = K.b('hairSw'), H = new Hair(S, hr, B, sw, this.seed), st = L.marks.stubble, sc = st && col(typeof st === 'string' ? st : mix(L.skin, hr.color, 0.34));
     const hairy = !['none', 'bald'].includes(hr.style), line = (t, p) => (hairy ? smooth(1 - abs(t - H.line(p) - 0.03) / 0.16) : 0);
     // the head: finer in front, shaded where the hair meets the skin
-    let i0 = 0; const T = [], head = grid(54, 38, (u, v) => { const q = (u - 0.5), ph = TAU * (0.56 * q + 1.76 * q * q * q), t = v * PI, p = S.at(t, ph); T.push([t, ph]); return [p[0], p[1], p[2], 1 - 0.2 * line(t, ph) - 0.16 * smooth((t - 2.55) / 0.3), 1]; });
+    let i0 = 0; const T = [], fine = L.head.fine ?? 1, head = grid(round(54 * fine), round(38 * fine), (u, v) => { const q = (u - 0.5), ph = TAU * (0.56 * q + 1.76 * q * q * q), t = v * PI, p = S.at(t, ph); T.push([t, ph]); return [p[0], p[1], p[2], 1 - 0.2 * line(t, ph) - 0.16 * smooth((t - 2.55) / 0.3), 1]; });
     if (hairy && !hr.skull && !['bald', 'buzz', 'bowl', 'afro', 'dreads'].includes(hr.style)) head.I = head.I.filter((x, f) => { const q = f - f % 3; return [0, 1, 2].some((k) => { const [t, p] = T[head.I[q + k]]; return t > H.line(p) - 0.3; }); }); const Kh = head.K.slice(); head.K.fill(1); B.add(head, () => { const k = Kh[i0], [t, p] = T[i0++], a = abs(p), fm = L.head.form ?? (L.age < 13 ? 0.45 : L.fem ? 0.6 : 1), ao = fm * (0.3 * G2(t - S.et + 0.15, a - S.ep * 0.62, 0.1, 0.17) + 0.26 * G2(t - 1.8, a - 0.23, 0.17, 0.075) + 0.42 * G2(t - 2.37, a, 0.05, 0.2) + 0.34 * G2(t - 2.2, a - 0.98, 0.2, 0.17) + 0.26 * G2(t - 1.38, a - 1.12, 0.28, 0.14)) + (acc.hat ? 0.42 * smooth((1.3 - t) / 0.22) * smooth((1.7 - a) / 0.4) : 0), c = skin.clone().lerp(lo, clamp((1 - k) * 2.2 + ao, 0, 1)); if (sc) { const m = smooth((t - lerp(1.92, 1.5, smooth((a - 0.5) / 0.6))) / 0.1) * smooth((1.45 - a) / 0.15) * (t < 2.2 && a < 0.2 ? smooth((t - 1.9) / 0.05) : 1); c.lerp(sc, 0.62 * m); } return c; }, { th: 0.0175 });
     nosePieces(S, L.nose, B, L.skin); earPieces(S, hr.style === 'long' && !hr.tuck || hr.style === 'bob' ? 0 : L.ears, B, L.skin, L.age > 65 ? 1.12 : 1);
     const hat = acc.hat ? hatPieces(S, acc.hat, K.b('hat')) : null;
@@ -919,7 +921,7 @@ export class CastCharacter extends Character {
     const swing = new THREE.Group(), pv = V(0, hr.style === 'long' || hr.style === 'bob' ? 0.12 : S.at(1.6, PI)[1], -0.12), inner = new THREE.Group(); swing.position.copy(pv); inner.position.copy(pv).negate(); swing.add(inner); this.head.add(swing); this._dangle(swing, ['ponytail'].includes(hr.style) ? 'cone' : 'cloth');
     this._emit(K.bufs, { head: this.head, hairSw: inner, hat: this.head }, sec); for (const m of sec.by.hat || []) m.castShadow = false; sec.main = sec.by.head[0];
     // the face: the front of the same surface, 2.5 mm out
-    const F = grid(40, 32, (u, v) => { const p = S.px(u * 640, v * 488, 0.0025); return [p[0], p[1], p[2], 1, 1, u, 1 - v]; }, [0, 0, 1]), fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(F.P), 3)); fg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(F.N), 3)); fg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(F.UV), 2)); fg.setIndex(F.I); sec.face = fg;
+    const F = grid(round(40 * fine), round(32 * fine), (u, v) => { const p = S.px(u * 640, v * 488, 0.0025); return [p[0], p[1], p[2], 1, 1, u, 1 - v]; }, [0, 0, 1]), fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(F.P), 3)); fg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(F.N), 3)); fg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(F.UV), 2)); fg.setIndex(F.I); sec.face = fg;
     return sec;
   }
   _bodySection(L) {
@@ -1031,7 +1033,7 @@ export class CastCharacter extends Character {
       const yc = my + 0.25 * c[1] + 0.5 * c[3] + 0.25 * c[5], P = (t) => { const a = (1 - t) * (1 - t), b = 2 * t * (1 - t), d = t * t; return [cx + a * c[0] + b * c[2] + d * c[4], my + a * c[1] + b * c[3] + d * c[5]]; };
       if (fl > 0.05) { ctx.fillStyle = lc; ctx.globalAlpha = lipA; ctx.beginPath(); const u0 = 0.07, st = 18; for (let i = 0; i <= st; i++) { const t = lerp(u0, 1 - u0, i / st), [x, y] = P(t), e = sin(PI * i / st), bow = 1 - 0.32 * exp(-pow((t - 0.5) / 0.09, 2)); ctx.lineTo(x, y - 14 * fl * pow(e, 0.7) * bow); } for (let i = st; i >= 0; i--) { const t = lerp(u0, 1 - u0, i / st), [x, y] = P(t); ctx.lineTo(x, y + 20 * fl * pow(sin(PI * i / st), 0.8)); } ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; if (L.mouth.paint) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(cx - 10, yc + 9 * fl, 11, 3, 0, 0, 7); ctx.fill(); } }
       ctx.fillStyle = INK; ctx.beginPath(); for (let i = 0; i <= 18; i++) { const [x, y] = P(i / 18); ctx.lineTo(x, y - 3.6 * mk * (0.55 + 0.45 * sin(PI * i / 18))); } for (let i = 18; i >= 0; i--) { const [x, y] = P(i / 18); ctx.lineTo(x, y + 3.6 * mk * (0.55 + 0.45 * sin(PI * i / 18))); } ctx.closePath(); ctx.fill();
-      for (const [i, s] of [[0, -1], [4, 1]]) line([cx + c[i] - s * 1, my + c[i + 1] - 7, cx + c[i] + s * 5, my + c[i + 1], cx + c[i] - s * 1, my + c[i + 1] + 7], 4, INK, 0.9);
+      for (const [i, s] of [[0, -1], [4, 1]]) { const q = L.mouth.corner ?? 1; if (q) line([cx + c[i] - s * 1, my + c[i + 1] - 7 * q, cx + c[i] + s * 5, my + c[i + 1], cx + c[i] - s * 1, my + c[i + 1] + 7 * q], 4 * lerp(0.6, 1, q), INK, 0.9); }
       if (!L.beard) line([cx - 17 * mw, yc + 24 + 9 * fl, cx, yc + 30 + 9 * fl, cx + 17 * mw, yc + 24 + 9 * fl], 4.5, sd.d2, 0.6);
     } else {
       const so = (e) => (e.mouth === 'o' ? 1 : 0), hp = (e) => (e.mouth === 'D' ? 1 : 0), sk = lerp(so(A), so(B), kM), hm = lerp(hp(A), hp(B), kM), w = lerp((60 + m * 10) * mw, 40, sk) * (1 - 0.35 * rnd), h = (lerp(14, 42, hm) + m * 50) * cl * (L.mouth.open ?? 1), lift = lerp(A.lift, B.lift, kM) + asM * 0.5, sm = 14 * hm - 7 * sad;
@@ -1039,7 +1041,7 @@ export class CastCharacter extends Character {
       if (fl > 0.05) { ctx.fillStyle = lc; ctx.globalAlpha = lipA; path(3 + 5 * fl, 15 * fl, 22 * fl); ctx.fill(); ctx.globalAlpha = 1; }
       ctx.save(); path(0, 0, 0); ctx.fillStyle = '#4a1216'; ctx.fill(); ctx.clip(); ctx.fillStyle = '#e4636a'; ctx.beginPath(); ctx.ellipse(cx + 5, my + h * 0.98, w * 0.56, h * 0.42, 0, 0, 7); ctx.fill(); ctx.fillStyle = L.mouth.teeth || '#fffdf6'; const tb = my + 7 + sm * 0.4 + (h > 30 ? 7 : 0); ctx.beginPath(); ctx.moveTo(cx - w * 1.1, my - 40); ctx.lineTo(cx - w * 1.1, tb - 8 - sm * 0.4); ctx.quadraticCurveTo(cx, tb + 7, cx + w * 1.1, tb - 8 - sm * 0.4); ctx.lineTo(cx + w * 1.1, my - 40); ctx.fill(); if (L.mouth.gap) line([cx, my - 10, cx, tb + 2], 5, '#4a1216'); if (hm > 0.5 && h > 74) { ctx.fillStyle = L.mouth.teeth || '#fffdf6'; } ctx.restore();
       path(0, 0, 0); ctx.strokeStyle = INK; ctx.lineWidth = 7 * mk; ctx.stroke();
-      if (hm > 0.5) for (const s of [-1, 1]) { const x0 = cx + s * (w + 8), y0 = my - 2 - sm * 0.6 + (s < 0 ? lift : -lift); line([x0 - s * 5, y0 - 13, x0 + s * 7, y0 - 1, x0 - s * 3, y0 + 13], 5, sd.d3, 0.85 * (hm - 0.5) * 2); }
+      if (hm > 0.5) for (const s of [-1, 1]) { const x0 = cx + s * (w + 8), y0 = my - 2 - sm * 0.6 + (s < 0 ? lift : -lift); line([x0 - s * 5, y0 - 13, x0 + s * 7, y0 - 1, x0 - s * 3, y0 + 13], 5, sd.d3, 0.85 * (hm - 0.5) * 2 * (L.mouth.corner ?? 1)); }
       if (!L.beard && h < 70) line([cx - 16, my + h * 0.86 + 20 + 10 * fl, cx, my + h * 0.86 + 25 + 10 * fl, cx + 16, my + h * 0.86 + 20 + 10 * fl], 4, sd.d2, 0.45);
     }
     if (M.dimple) line([cx, 432, cx + 2, 442, cx, 452], 5, sd.d2, 0.8); if (M.mole) { ctx.fillStyle = sd.d3; ctx.beginPath(); ctx.arc(M.mole[0], M.mole[1], M.mole[2] ?? 5, 0, 7); ctx.fill(); }
