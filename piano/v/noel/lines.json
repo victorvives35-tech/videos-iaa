@@ -1,0 +1,146 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si eres Papá Noel, en Nochebuena no bebas, que hay control.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "vol": 0.562,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [patient] Buenas noches. ¿Ha bebido?",
+  "gap": 0.02,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "lead": 0.09,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "bill",
+  "text": "[jolly] [tipsy] Una copita en cada casa.",
+  "gap": 0.064,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "lead": 0.09,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [patient] ¿Y cuántas casas lleva?",
+  "gap": 0.18,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "bill",
+  "text": "[tipsy] [counting slowly] Noventa y dos millones.",
+  "gap": 0.244,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "lead": 0.09,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "marcos",
+  "text": "Son ochocientas casas por segundo, y en todas le dejan algo.",
+  "gap": 0.27,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "vol": 0.572,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [dry] ¿Quién conduce?",
+  "gap": 0.03,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "bill",
+  "text": "[proud] [tipsy] El reno.",
+  "gap": 0.08,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "lead": 0.06,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [suspicious] ¿Y ha bebido el reno?",
+  "gap": 0.01,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "bill",
+  "text": "[whispers] [ashamed] Más que yo.",
+  "gap": 0.254,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "lead": 0.1,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [bored] Le retiro el trineo.",
+  "gap": 0.23,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.52,
+  "lead": 0.08,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "bill",
+  "text": "[furious] [shouting] ¡Tu hijo pidió una consola! [screaming] ¡Y le has comprado CALCETINES! [screaming at the top of his lungs] ¡PEDAZO DE CABRÓÓÓÓN!",
+  "gap": 0.03,
+  "stability": 0.0,
+  "tempo": 1.0,
+  "cap": 0.16,
+  "vol": 1,
+  "af": "acompressor=threshold=-20dB:ratio=3:attack=4:release=90:makeup=2,volume='if(lt(t,2.34),0.8,if(lt(t,4.80),0.8+0.35*(t-2.34)/2.46,1.3))':eval=frame,alimiter=limit=0.48:attack=2:release=40:level=0,aecho=1:0.9:170|330:0.2|0.09"
+ },
+ {
+  "v": "brian",
+  "text": "[firmly] Circule.",
+  "gap": 0.54,
+  "stability": 1.0,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "vol": 0.728,
+  "lead": 0.04,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que a ti también te tiene en la lista, y no es la buena.",
+  "gap": 0.08,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "vol": 0.65,
+  "af": "alimiter=limit=0.42:attack=1:release=30:level=0"
+ }
+]
