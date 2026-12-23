@@ -140,6 +140,8 @@ matters visible and expressive? Anything cropped, covered, intersecting, floatin
 legible and inside the frame? Does the gag land before the cut? Then fix and re-render.
 Work in blocks of 3–5 shots (write → one sheet with 2–3 frames per shot, chosen at the moments that matter → fix). Budget: **at most 14 sheets
 viewed in total**; the last one is the whole file, `"all*1" 5 384`. A JavaScript error names the shot and time; a failed `at()` lists the beat's words.
+Before your first sheet and again before you finish, run `node src/render/smoke.cjs src/shots/f2/s3a.js 3` (about a minute, no pictures): it executes every
+third frame of every shot and must end with `no errors`; it also names the shots whose update is slow (keep them under ~450 ms).
 
 ## 13. If the library falls short
 Never edit a library file. Compose existing pieces or write a small local helper in your own file (`toon` + `geo.*`, see ENGINE.md and the
