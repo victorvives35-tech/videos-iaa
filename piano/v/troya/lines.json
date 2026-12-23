@@ -1,0 +1,130 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si te metes en el caballo de Troya, ve al baño antes.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.22,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.846,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [bored customs officer] ¿Qué es eso?",
+  "gap": 0.25,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.508,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "charlie",
+  "text": "[salesman] [overly friendly] Un caballo de regalo.",
+  "gap": 0.24,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.020,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [bored customs officer] ¿Y por qué tose?",
+  "gap": 0.27,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.349,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "charlie",
+  "text": "[nervous] [forced smile] Está resfriado.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.311,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "marcos",
+  "text": "Según la leyenda, dentro iban treinta guerreros, y ni un baño.",
+  "gap": 0.26,
+  "tempo": 1.0,
+  "cap": 0.22,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.388,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "harry",
+  "text": "[whispers] [desperate] Me hago pis.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=2.601,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "bill",
+  "text": "[whispers] [through gritted teeth] Aguántate.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.236,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1,
+  "lead": 0.0
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [deadpan] El caballo está meando.",
+  "gap": 0.24,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.163,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "charlie",
+  "text": "[nervous] [forced smile] Está muy conseguido.",
+  "gap": 0.26,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.311,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "bill",
+  "text": "[furious] [screaming] [shouting] ¡¿QUIÉÉÉN HA TRAÍDO EL PUUUTO MÓVIL, PEDAZO DE IMBÉÉÉCIL, CACHO DE CARNE CON OOOJOS?!",
+  "gap": 0.27,
+  "stability": 0.0,
+  "tempo": 1.0,
+  "cap": 0.1,
+  "af": "highpass=f=110,acompressor=threshold=-20dB:ratio=5:attack=2:release=60:makeup=2,equalizer=f=2600:t=q:w=1.1:g=3,aecho=1:0.9:120|230|330:0.26|0.14|0.07,volume=3.019,alimiter=limit=0.62:attack=2:release=40:level=false",
+  "vol": 1
+ },
+ {
+  "v": "brian",
+  "text": "[flat] [deadpan] Que pase, pero que no manche.",
+  "gap": 0.26,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=3.273,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que tú también abres todo lo que pone gratis.",
+  "gap": 0.26,
+  "tempo": 1.0,
+  "cap": 0.22,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=6:release=120,volume=4.266,alimiter=limit=0.56:attack=3:release=50:level=false",
+  "vol": 1
+ }
+]
