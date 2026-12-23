@@ -1,0 +1,110 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si te enrolas con Colón, no le mires el mapa.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "take": 1,
+  "speed": 0.86
+ },
+ {
+  "v": "harry",
+  "text": "[seasick] [worried] Capitán, ¿adónde vamos?",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "lead": 0.1
+ },
+ {
+  "v": "daniel",
+  "text": "[pompous] [grandiose] ¡A la India!",
+  "gap": 0.24,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Por aquí no es.",
+  "gap": 0.26,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "daniel",
+  "text": "[offended] [indignant] ¿Quién es el almirante?",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Un señor sin GPS.",
+  "gap": 0.26,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "lead": 0.11
+ },
+ {
+  "v": "marcos",
+  "text": "Se murió catorce años después, y seguía convencido de que aquello era Asia.",
+  "gap": 0.31,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "daniel",
+  "text": "[triumphant] [grandiose] ¡Buenos días, India!",
+  "gap": 0.27,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "brian",
+  "text": "[bored] [dry] Es la otra puerta, gilipollas.",
+  "gap": 0.26,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "lead": 0.13
+ },
+ {
+  "v": "harry",
+  "text": "[resigned] Y encima, le van a hacer una estatua.",
+  "gap": 0.29,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "daniel",
+  "text": "[flattered] [touched] ¿Señalando a la India?",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[deadpan] Señalando a donde le salió de los cojones.",
+  "gap": 0.26,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que tú te pierdes hasta con GPS.",
+  "gap": 0.29,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "take": 1,
+  "speed": 0.88
+ }
+]
