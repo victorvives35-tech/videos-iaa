@@ -1,14 +1,6 @@
 --- a/src/engine/Engine.ts
 +++ b/src/engine/Engine.ts
-@@ -69,0 +70,2 @@
-+  private shadowFrame = -1;
-+  private shadowStage: Stage | null = null;
-@@ -73,0 +76,4 @@
-+    // shadows once per whole frame: not again for the occlusion pass, nor for every motion-blur sample
-+    const whole = Math.ceil(frame), sm = this.renderer.shadowMap;
-+    sm.autoUpdate = false;
-+    if (whole !== this.shadowFrame || s !== this.shadowStage) { sm.needsUpdate = true; this.shadowFrame = whole; this.shadowStage = s; }
-@@ -116 +122 @@
+@@ -116 +116 @@
 -  sun.shadow.mapSize.set(4096, 4096);
 +  sun.shadow.mapSize.set(2048, 2048);
 --- a/src/engine/anim/clips.ts
@@ -185,8 +177,13 @@
 @@ -94 +94 @@
 -  const target = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 });
 +  const target = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 0 });
-@@ -125 +125,4 @@
+@@ -116 +116 @@
+-    pass._overrideVisibility = () => {
++    pass._overrideVisibility = () => { gl.shadowMap.autoUpdate = false; /* the normal pass needs no shadows */
+@@ -124,2 +124,5 @@
+-    pass._restoreVisibility = () => { hidden.forEach((o) => (o.visible = true)); hidden.length = 0; };
 -    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 16 });
++    pass._restoreVisibility = () => { gl.shadowMap.autoUpdate = true; hidden.forEach((o) => (o.visible = true)); hidden.length = 0; };
 +    // occlusion is soft: half resolution is enough and costs a quarter
 +    const full = ao.setSize.bind(ao);
 +    ao.setSize = (w: number, h: number) => full(Math.ceil(w / 2), Math.ceil(h / 2));
