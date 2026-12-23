@@ -1,0 +1,101 @@
+{
+ "id": "condena_abogado_b",
+ "take": 1,
+ "text": "Robo con violencia: cinco años. Conducción temeraria: dos más. ¿Embestir a un policía? Otros tres. Total: diez años.",
+ "heard": "Robo con violencia, cinco años. Conducción temeraria, dos más. ¿Embestir a un policía? Otros tres. Total, diez años.",
+ "match": 1.0,
+ "dur": 9.12,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Robo",
+   "t0": 0.0,
+   "t1": 0.36
+  },
+  {
+   "w": "con",
+   "t0": 0.36,
+   "t1": 0.5
+  },
+  {
+   "w": "violencia:",
+   "t0": 0.5,
+   "t1": 1.04
+  },
+  {
+   "w": "cinco",
+   "t0": 1.3,
+   "t1": 1.52
+  },
+  {
+   "w": "años.",
+   "t0": 1.52,
+   "t1": 1.9
+  },
+  {
+   "w": "Conducción",
+   "t0": 2.34,
+   "t1": 2.82
+  },
+  {
+   "w": "temeraria:",
+   "t0": 2.82,
+   "t1": 3.36
+  },
+  {
+   "w": "dos",
+   "t0": 3.62,
+   "t1": 3.84
+  },
+  {
+   "w": "más.",
+   "t0": 3.84,
+   "t1": 4.12
+  },
+  {
+   "w": "¿Embestir",
+   "t0": 4.74,
+   "t1": 5.14
+  },
+  {
+   "w": "a",
+   "t0": 5.14,
+   "t1": 5.2
+  },
+  {
+   "w": "un",
+   "t0": 5.2,
+   "t1": 5.28
+  },
+  {
+   "w": "policía?",
+   "t0": 5.28,
+   "t1": 5.74
+  },
+  {
+   "w": "Otros",
+   "t0": 6.04,
+   "t1": 6.3
+  },
+  {
+   "w": "tres.",
+   "t0": 6.3,
+   "t1": 6.6
+  },
+  {
+   "w": "Total:",
+   "t0": 7.08,
+   "t1": 7.32
+  },
+  {
+   "w": "diez",
+   "t0": 8.2,
+   "t1": 8.38
+  },
+  {
+   "w": "años.",
+   "t0": 8.38,
+   "t1": 8.66
+  }
+ ]
+}

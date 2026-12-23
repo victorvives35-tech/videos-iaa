@@ -1,0 +1,67 @@
+{
+ "id": "chapas_locutor",
+ "take": 0,
+ "text": "Minuto ciento dieciséis. Cesc para Iniesta… ¡Iniesta! ¡Gooool! ¡Gol de España!",
+ "heard": "Minuto ciento dieciséis. Cesc para Iniesta… ¡Iniesta! ¡Gooool! ¡Gol de España!",
+ "match": 1.0,
+ "dur": 6.267,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Minuto",
+   "t0": 0.0,
+   "t1": 0.66
+  },
+  {
+   "w": "ciento",
+   "t0": 0.66,
+   "t1": 0.94
+  },
+  {
+   "w": "dieciséis.",
+   "t0": 0.94,
+   "t1": 1.78
+  },
+  {
+   "w": "Cesc",
+   "t0": 1.96,
+   "t1": 2.42
+  },
+  {
+   "w": "para",
+   "t0": 2.42,
+   "t1": 2.54
+  },
+  {
+   "w": "Iniesta…",
+   "t0": 2.54,
+   "t1": 3.32
+  },
+  {
+   "w": "¡Iniesta!",
+   "t0": 3.32,
+   "t1": 4.26
+  },
+  {
+   "w": "¡Gooool!",
+   "t0": 4.34,
+   "t1": 4.74
+  },
+  {
+   "w": "¡Gol",
+   "t0": 4.88,
+   "t1": 5.1
+  },
+  {
+   "w": "de",
+   "t0": 5.1,
+   "t1": 5.2
+  },
+  {
+   "w": "España!",
+   "t0": 5.2,
+   "t1": 6.1
+  }
+ ],
+ "nota": "toma chapas_locutor_0; tiempos de ¡Iniesta! (vocal final sostenida hasta 4,26), ¡Gooool! (4,34) y España! (hasta 6,1) ajustados con análisis de formantes/energía; voz.wav lleva +5 dB hasta 1,9 s y +3 dB hasta 3,2 s (ganancia suave, sin cambiar tiempos)"
+}

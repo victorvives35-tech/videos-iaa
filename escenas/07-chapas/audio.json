@@ -1,0 +1,184 @@
+{
+ "salida": "07-futbol-de-chapas.mp4",
+ "duracion": 10,
+ "pistas": [
+  {
+   "file": "audio/voz.wav",
+   "at": 0.45,
+   "gain": 1.0,
+   "fx": "radio"
+  },
+  {
+   "sfx": "kids",
+   "args": {
+    "d": 10,
+    "seed": 3
+   },
+   "at": 0,
+   "gain": 0.2,
+   "fade_in": 0.3,
+   "fade_out": 0.6
+  },
+  {
+   "sfx": "crowd",
+   "args": {
+    "d": 10,
+    "swell_at": 4.74,
+    "swell_d": 0.45,
+    "base": 0.22,
+    "seed": 5
+   },
+   "at": 0,
+   "gain": 0.8,
+   "fade_in": 0.4,
+   "fade_out": 0.7
+  },
+  {
+   "sfx": "flick",
+   "args": {
+    "seed": 1
+   },
+   "at": 2.44,
+   "gain": 0.6,
+   "pan": -0.25
+  },
+  {
+   "sfx": "tap",
+   "args": {
+    "seed": 1,
+    "f": 1100
+   },
+   "at": 2.485,
+   "gain": 0.4,
+   "pan": -0.2
+  },
+  {
+   "sfx": "roll",
+   "args": {
+    "d": 0.85,
+    "seed": 1
+   },
+   "at": 2.49,
+   "gain": 0.3
+  },
+  {
+   "sfx": "flick",
+   "args": {
+    "seed": 2
+   },
+   "at": 4.355,
+   "gain": 0.7,
+   "pan": 0.25
+  },
+  {
+   "sfx": "tap",
+   "args": {
+    "seed": 2,
+    "f": 1300
+   },
+   "at": 4.4,
+   "gain": 0.5,
+   "pan": 0.2
+  },
+  {
+   "sfx": "roll",
+   "args": {
+    "d": 0.45,
+    "seed": 2
+   },
+   "at": 4.405,
+   "gain": 0.35
+  },
+  {
+   "sfx": "net",
+   "args": {
+    "seed": 1
+   },
+   "at": 4.84,
+   "gain": 0.65,
+   "pan": -0.25
+  },
+  {
+   "sfx": "tap",
+   "args": {
+    "seed": 3,
+    "f": 700
+   },
+   "at": 6.35,
+   "gain": 0.3
+  },
+  {
+   "sfx": "tap",
+   "args": {
+    "seed": 4,
+    "f": 760
+   },
+   "at": 6.71,
+   "gain": 0.25
+  },
+  {
+   "sfx": "thud",
+   "args": {
+    "f": 110,
+    "d": 0.25,
+    "click": 0.4
+   },
+   "at": 6.44,
+   "gain": 0.3
+  },
+  {
+   "sfx": "tiza",
+   "args": {
+    "d": 0.45,
+    "trazos": 4,
+    "seed": 1
+   },
+   "at": 6.52,
+   "gain": 0.16
+  },
+  {
+   "sfx": "tiza",
+   "args": {
+    "d": 0.7,
+    "trazos": 7,
+    "seed": 2
+   },
+   "at": 6.84,
+   "gain": 0.18
+  },
+  {
+   "sfx": "tiza",
+   "args": {
+    "d": 0.5,
+    "trazos": 5,
+    "seed": 3
+   },
+   "at": 7.64,
+   "gain": 0.14
+  },
+  {
+   "sfx": "pop",
+   "args": {
+    "pitch": 560
+   },
+   "at": 7.74,
+   "gain": 0.25
+  },
+  {
+   "sfx": "pop",
+   "args": {
+    "pitch": 640
+   },
+   "at": 0.05,
+   "gain": 0.3
+  },
+  {
+   "sfx": "pop",
+   "args": {
+    "pitch": 520
+   },
+   "at": 0.5,
+   "gain": 0.35
+  }
+ ]
+}

@@ -2,3 +2,4 @@ node_modules/
 build/
 _frames/
 *.log
+__pycache__/
