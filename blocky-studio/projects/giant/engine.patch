@@ -1,114 +1,19 @@
---- a/src/schema/shots.ts
-+++ b/src/schema/shots.ts
-@@ -28,6 +28,12 @@
-   look: z.tuple([z.number(), z.number()]).optional(),
-   /** false = never blink (default: blinks every 2.5 to 4 seconds) */
-   blink: z.boolean().optional(),
-+  /** size multiplier (a giant = 14) */
-+  scale: z.number().positive().optional(),
-+  /** height and tilt over time (degrees; pitch -90 = on the back, roll 90 = lying on the side), eased between keys */
-+  xf: z.array(z.object({ f: z.number(), y: z.number().optional(), pitch: z.number().optional(), roll: z.number().optional() }).strict()).optional(),
-+  /** little trees growing on the upper side and shoulders */
-+  trees: z.boolean().optional(),
-   contactShadow: z.number().min(0).max(1).optional(),
-   /** item carried in the right hand */
-   prop: z.enum(["spear"]).optional(),
 --- a/src/engine/Engine.ts
 +++ b/src/engine/Engine.ts
-@@ -113,7 +113,7 @@
-   const sun = new THREE.DirectionalLight("#fff4e0", 3.0);
-   sun.position.set(9, 16, 12);
-   sun.castShadow = true;
+@@ -69,0 +70,2 @@
++  private shadowFrame = -1;
++  private shadowStage: Stage | null = null;
+@@ -73,0 +76,4 @@
++    // shadows once per whole frame: not again for the occlusion pass, nor for every motion-blur sample
++    const whole = Math.ceil(frame), sm = this.renderer.shadowMap;
++    sm.autoUpdate = false;
++    if (whole !== this.shadowFrame || s !== this.shadowStage) { sm.needsUpdate = true; this.shadowFrame = whole; this.shadowStage = s; }
+@@ -116 +122 @@
 -  sun.shadow.mapSize.set(4096, 4096);
 +  sun.shadow.mapSize.set(2048, 2048);
-   Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 1, far: 80 });
-   sun.shadow.bias = -0.0004;
-   sun.shadow.normalBias = 0.02;
---- a/src/engine/post/pipeline.ts
-+++ b/src/engine/post/pipeline.ts
-@@ -122,7 +122,7 @@
-       });
-     };
-     pass._restoreVisibility = () => { hidden.forEach((o) => (o.visible = true)); hidden.length = 0; };
--    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 16 });
-+    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
-     ao.blendIntensity = post.ao.intensity;
-     composer.addPass(ao);
-   }
---- a/src/engine/programs/reel.ts
-+++ b/src/engine/programs/reel.ts
-@@ -20,11 +20,36 @@
- const STRIDE: Record<string, number> = { walk: 4.6, runLeaning: 6.5 }; // studs covered by one loop of the clip
- const TALK: Mouth[] = ["bigD", "smallD", "o", "smallD"];                 // mouth shapes cycled while a word is spoken, 3 frames each
- 
--const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
-+const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
- const BLUR_DEG = 0.45, BLUR_MOVE = 0.35; // per-frame camera turn (deg) / travel (studs) above which a frame is blurred
- 
- type Built = { stage: Stage; spec: ShotSpec; start: number; update: (local: number) => void; seed: number };
- 
-+/** cone trees on the side that is up when the giant lies on their right side, and on the shoulders */
-+const addTrees = (root: THREE.Object3D, seed: number) => {
-+  const green = ["#3f6b35", "#4f7f3c", "#2f5a35"].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 }));
-+  const trunk = new THREE.MeshStandardMaterial({ color: "#5a4030", roughness: 0.95 });
-+  const cone = new THREE.ConeGeometry(0.13, 0.42, 7), stem = new THREE.CylinderGeometry(0.03, 0.03, 0.14, 5);
-+  for (let i = 0; i < 46; i++) {
-+    const h = (k: number) => hash01(i * 13 + k, seed), t = new THREE.Group(), s = 0.6 + h(3) * 0.8;
-+    const top = new THREE.Mesh(cone, green[i % 3]), st = new THREE.Mesh(stem, trunk); top.position.y = 0.3; st.position.y = 0.07; top.castShadow = true;
-+    t.add(top, st); t.scale.setScalar(s);
-+    if (i < 40) { const y = 0.1 + h(1) * 3.8; t.position.set(y < 2 ? 1 : 2, y, (h(2) - 0.5) * 0.85); t.rotation.z = -Math.PI / 2; }
-+    else t.position.set((i % 2 ? 1 : -1) * (1.1 + h(1) * 0.8), 4, (h(2) - 0.5) * 0.8);
-+    root.add(t);
-+  }
-+};
-+
-+const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
-+  const v = (k: "y" | "pitch" | "roll") => {
-+    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
-+    const p = keys[i], q = keys[Math.min(i + 1, keys.length - 1)], a = p[k] ?? 0, b = q[k] ?? 0;
-+    const u = q.f === p.f ? 0 : Math.min(1, Math.max(0, (f - p.f) / (q.f - p.f)));
-+    return a + (b - a) * u * u * (3 - 2 * u);
-+  };
-+  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
-+};
-+
- const buildShot = (e: Engine, spec: ShotSpec, start: number, index: number, CAST: ReturnType<typeof castFile.parse>): Built => {
-   const scene = new THREE.Scene();
-   const camera = e.makeCamera(spec.camera.fov ?? 47);
-@@ -40,6 +65,8 @@
-     const av = new Avatar(def, a.faces?.[0]?.v ?? "neutralTalk");
-     av.root.position.set(a.pos[0], 0, a.pos[1]);
-     av.root.rotation.y = THREE.MathUtils.degToRad(a.yaw ?? 0);
-+    av.root.scale.setScalar(a.scale ?? 1);
-+    if (a.trees) addTrees(av.root, index * 31 + 7);
-     scene.add(av.root);
-     if (a.prop === "spear") {
-       // a pole standing on the ground beside the hand, with a small square flag (the arm stays down in the reference)
-@@ -56,7 +83,7 @@
-       g.traverse((o) => { o.castShadow = true; });
-       hand.add(g);
-     }
--    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
-+    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
-     blob.position.set(a.pos[0], 0.02, a.pos[1]);
-     scene.add(blob);
-     // where the actor is at local frame f, and how far they have travelled by then
-@@ -90,7 +117,8 @@
-   const update = (local: number) => {
-     actors.forEach(({ av, a, at, blob, path }, ai) => {
-       const [x, z, dist, heading] = at(local);
--      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
-+      const q = a.xf?.length ? xfAt(a.xf, local) : null;
-+      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
-       const pose: Pose = {};
-       for (const c of [...(a.clips ?? [])].sort((p, q) => p.at - q.at)) if (local >= c.at) {
-         // a walker's steps follow the ground: the loop advances with the distance covered, not with time
 --- a/src/engine/anim/clips.ts
 +++ b/src/engine/anim/clips.ts
-@@ -58,6 +58,15 @@
-   },
- });
- 
+@@ -60,0 +61,9 @@
 +clips.add("sit", { tracks: { ...both("hipPitch", [{ f: 0, v: 88 }]), rootY: [{ f: 0, v: -1.5 }] } });
 +clips.add("footUp", { tracks: { "R.hipPitch": [{ f: 0, v: 0 }, { f: 16, v: 62, ease: "smooth" }], ...both("shoulderRoll", [{ f: 0, v: 0 }, { f: 16, v: 28, ease: "smooth" }]) } });
 +clips.add("footDown", { tracks: { "R.hipPitch": [{ f: 0, v: 62 }, { f: 45, v: 0, ease: "smooth" }], ...both("shoulderRoll", [{ f: 0, v: 28 }, { f: 45, v: 0, ease: "smooth" }]) } });
@@ -118,32 +23,79 @@
 +clips.add("lookDown", { tracks: { headPitch: [{ f: 0, v: 24 }], torsoPitch: [{ f: 0, v: 8 }] } });
 +clips.add("lookUp", { tracks: { headPitch: [{ f: 0, v: -24 }] } });
 +
- /** pose of a clip at local frame f (frames since the clip started). Pure and seekable. */
- export const evalClip = (id: string, f: number): Pose => {
-   const c = clips.get(id);
+--- a/src/engine/avatar/build.ts
++++ b/src/engine/avatar/build.ts
+@@ -7,0 +8 @@
++import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+@@ -23,3 +24,4 @@
+-const LIMB = new THREE.BoxGeometry(1, 2, 1);
+-const LEG = new THREE.BoxGeometry(0.975, 2, 1); // the two legs touch; a hairline gap reads as the seam
+-const TORSO = new THREE.BoxGeometry(2, 2, 1);
++const soft = (w: number, h: number, d: number) => { const g = new RoundedBoxGeometry(w, h, d, 3, 0.085); g.userData.limb = [w, h, d]; return g; };
++const LIMB = soft(0.985, 2, 1);
++const LEG = soft(0.985, 2, 1); // the two legs touch; a hairline gap reads as the seam
++const TORSO = soft(2, 2, 1);
+@@ -32,2 +34,2 @@
+-  private lean = new THREE.Group(); // torsoPitch + rootY
+-  private head = new THREE.Group();
++  readonly lean = new THREE.Group(); // torsoPitch + rootY
++  readonly head = new THREE.Group();
+@@ -36 +38 @@
+-  private headMat: THREE.MeshStandardMaterial;
++  readonly headMat: THREE.MeshStandardMaterial;
+--- a/src/engine/avatar/crowd.ts
++++ b/src/engine/avatar/crowd.ts
+@@ -8 +8,3 @@
+-import { headTexture } from "./outfits";
++import { armSide, headTexture, legSide, torsoFront, torsoSide } from "./outfits";
++import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
++import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+@@ -11,2 +13,2 @@
+-  fire: { shirts: ["#b3262a", "#f2d31c", "#1c1a1a", "#7a1218", "#8e1622", "#efe9e2", "#c0502a"], legs: ["#2b2726", "#5a3a22", "#3a3d44", "#7a3d22"], flag: "#c8201c" },
+-  water: { shirts: ["#35b890", "#178a86", "#7ad0e0", "#f2f2f2", "#6a3f9c", "#a8c9a8", "#2a6aa8"], legs: ["#2b2726", "#0a359c", "#577586", "#6c6768"], flag: "#1f7a70" },
++  fire: { shirts: ["#f0483a", "#ffd02a", "#ff8a2a", "#e85a9a", "#3a78e0", "#fff6ea", "#8a5ae0"], legs: ["#2b2726", "#5a3a22", "#3a3d44", "#7a3d22"], flag: "#c8201c" },
++  water: { shirts: ["#2fc08a", "#18a6a0", "#5ac8f0", "#ffffff", "#8a4fd0", "#8fd84a", "#2f7ae0"], legs: ["#2b2726", "#0a359c", "#577586", "#6c6768"], flag: "#1f7a70" },
+@@ -51,2 +53,2 @@
+-  const mk = (geo: THREE.BufferGeometry, count = n) => {
+-    const im = new THREE.InstancedMesh(geo, m(), count);
++  const mk = (geo: THREE.BufferGeometry, count = n, mat: THREE.Material | THREE.Material[] = m()) => {
++    const im = new THREE.InstancedMesh(geo, mat as THREE.Material, count);
+@@ -57,4 +59,11 @@
+-  const leg = () => new THREE.BoxGeometry(0.975, 2, 1).translate(0, -1, 0); // pivot at the hip
+-  const legL = mk(leg()), legR = mk(leg()), torso = mk(new THREE.BoxGeometry(2, 2, 1));
+-  const armL = mk(new THREE.BoxGeometry(1, 2, 1).translate(0.5, -1, 0)), armR = mk(new THREE.BoxGeometry(1, 2, 1).translate(-0.5, -1, 0));
+-  const hair = mk(new THREE.SphereGeometry(0.68, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.75, 1));
++  const W1 = "#ffffff", plain = { kind: "plain", color: W1 } as const, wear = { torso: plain, sleeves: { color: W1, length: 1, cuff: W1 }, legs: { color: W1, shoes: "#55525c" } };   // white prints: the instance colour dyes them
++  const pr = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ roughness: 0.85, map }), rb = (w: number, h: number, d: number) => new RoundedBoxGeometry(w, h, d, 1, 0.085);
++  const legMat = pr(legSide(wear, W1)), armMat = pr(armSide(wear, W1)), side = pr(torsoSide(plain));
++  const leg = () => rb(0.985, 2, 1).translate(0, -1, 0); // pivot at the hip
++  const legL = mk(leg(), n, legMat), legR = mk(leg(), n, legMat), torso = mk(rb(2, 2, 1), n, [side, side, side, side, pr(torsoFront(plain)), side]);
++  const armL = mk(rb(1, 2, 1).translate(0.5, -1, 0), n, armMat), armR = mk(rb(1, 2, 1).translate(-0.5, -1, 0), n, armMat);
++  const handL = mk(rb(1.03, 0.36, 1.03).translate(0.5, -1.85, 0)), handR = mk(rb(1.03, 0.36, 1.03).translate(-0.5, -1.85, 0));
++  const part = (w: number, h: number, d: number, x: number, y: number, z: number) => new RoundedBoxGeometry(w, h, d, 1, 0.14).toNonIndexed().translate(x, y, z), ball = (a: number, x: number, y: number, z: number) => new THREE.IcosahedronGeometry(a, 1).translate(x, y, z);
++  const strip = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map((q) => { const o = new THREE.BufferGeometry(); o.setAttribute("position", q.getAttribute("position")); o.setAttribute("normal", q.getAttribute("normal")); return o; }))!;
++  const STYLES = [strip([part(1.36, 0.46, 1.34, 0, 0.36, -0.02), part(1.34, 0.9, 0.5, 0, -0.1, -0.44), part(1.1, 0.24, 0.24, 0.08, 0.12, 0.58)]), strip([part(1.34, 0.42, 1.32, 0, 0.34, -0.02), part(1.3, 1.7, 0.44, 0, -0.5, -0.46), part(0.22, 1.2, 0.6, 0.62, -0.25, -0.1), part(0.22, 1.2, 0.6, -0.62, -0.25, -0.1)]), strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ball(0.34, i < 8 ? Math.cos(i * 0.785) * 0.46 : 0, 0.2 + (i % 2) * 0.2 + (i === 8 ? 0.2 : 0), i < 8 ? Math.sin(i * 0.785) * 0.46 - 0.08 : 0)))];
++  const hairs = STYLES.map((q) => mk(q)), none = new THREE.Matrix4().makeScale(0, 0, 0);
+@@ -78 +87 @@
+-    hair.setColorAt(i, c.set(HAIRS[Math.floor(r() * HAIRS.length)]));
++    c.set(HAIRS[Math.floor(r() * HAIRS.length)]); for (const q of hairs) q.setColorAt(i, c); c.set(SKINS[w.skin]); handL.setColorAt(i, c); handR.setColorAt(i, c);
+@@ -133,2 +142,2 @@
+-      put(torso, w.i, 0, 3, 0); put(hair, w.i, 0, 4.72, 0);
+-      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR);
++      put(torso, w.i, 0, 3, 0); for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, 0); else hairs[q].setMatrixAt(w.i, none);
++      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR); put(handL, w.i, 1, 4, 0, -up); put(handR, w.i, -1, 4, 0, -upR);
+@@ -138 +147 @@
+-    for (const im of [legL, legR, torso, armL, armR, hair]) im.instanceMatrix.needsUpdate = true;
++    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs]) im.instanceMatrix.needsUpdate = true;
 --- a/src/engine/avatar/faces.ts
 +++ b/src/engine/avatar/faces.ts
-@@ -1,14 +1,14 @@
- // Flat hand-drawn face decals. Coordinates are (u, v) in the head's front bounding square (0..1, origin top-left),
- // measured on the reference: eye centres (0.33, 0.44) / (0.67, 0.44), eye radius 0.115, mouth centre (0.5, 0.85),
- // line width 0.022. A face is a combination of eyes + brows + mouth; expressions are named combinations.
+@@ -4 +4 @@
 -export type Eyes = "open" | "closedWavy" | "arcs" | "hollow" | "halfLid" | "chevron" | "dots" | "lines";
 +export type Eyes = "open" | "closedWavy" | "arcs" | "hollow" | "halfLid" | "chevron" | "dots" | "lines" | "tired" | "oneOpen";
- export type Brows = "none" | "angry" | "worried" | "oneArch";
- export type Mouth = "smallD" | "bigD" | "frown" | "dash" | "smirk" | "grit" | "teethGrid" | "zigzag" | "smileU" | "wideU" | "o" | "scream" | "wavy";
- export type FaceSpec = { eyes: Eyes; brows?: Brows; mouth: Mouth; look?: [number, number]; cheeks?: boolean };
- /** per-frame changes laid over an expression: a talking mouth, a blink, where the eyes look */
- export type FaceOpts = { mouth?: Mouth; blink?: boolean; look?: [number, number] };
- const LOCKED_MOUTHS: Mouth[] = ["scream", "grit", "teethGrid", "zigzag"]; // too specific to be replaced by a talking mouth
+@@ -11 +11 @@
 -const BLINKABLE: Eyes[] = ["open", "halfLid", "hollow", "dots"];
 +const BLINKABLE: Eyes[] = ["open", "halfLid", "hollow", "dots", "tired"];
- export const faceKey = (name: string, o?: FaceOpts) => name + (o?.mouth ?? "") + (o?.blink ? "b" : "") + (o?.look ? o.look.join(",") : "");
- 
- export const EXPRESSIONS: Record<string, FaceSpec> = {
-@@ -29,6 +29,13 @@
-   happyArcs: { eyes: "arcs", mouth: "smileU" }, // E15
-   dotSmile: { eyes: "dots", mouth: "wideU" }, // E16
-   eyesClosedTalk: { eyes: "lines", mouth: "smallD" },
+@@ -31,0 +32,7 @@
 +  tired: { eyes: "tired", brows: "worried", mouth: "frown" },
 +  tiredBlank: { eyes: "tired", mouth: "dash" },
 +  tiredFrown: { eyes: "tired", brows: "angry", mouth: "frown" },
@@ -151,13 +103,8 @@
 +  sleep: { eyes: "lines", mouth: "dash" },
 +  sleepSmile: { eyes: "lines", mouth: "smileU" },
 +  sleepGroan: { eyes: "lines", brows: "worried", mouth: "frown" },
-   mouthSmall: { eyes: "open", mouth: "o" },
- };
- 
-@@ -66,6 +73,20 @@
-         g.fillStyle = "#fff"; g.beginPath(); g.arc(P(cx), P(ey), P(er), -0.05 * Math.PI, 1.05 * Math.PI); g.closePath(); g.fill(); g.stroke();
-         g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + 0.04), P(0.042), 0, Math.PI * 2); g.fill();
-         break;
+@@ -67,0 +75,14 @@
++        break;
 +      case "tired": { // bloodshot, with a bag under each eye
 +        g.fillStyle = "#ffc2b8"; g.beginPath(); g.arc(P(cx), P(ey), P(er), 0, Math.PI * 2); g.fill();
 +        g.strokeStyle = "#d81e1e"; g.lineWidth = lw * 0.5;
@@ -171,7 +118,149 @@
 +        if (i === 0) { g.beginPath(); g.moveTo(P(cx - 0.09), P(ey)); g.quadraticCurveTo(P(cx), P(ey + 0.02), P(cx + 0.09), P(ey)); g.stroke(); break; }
 +        g.fillStyle = "#ffd9d2"; g.beginPath(); g.arc(P(cx), P(ey), P(er * 1.1), 0, Math.PI * 2); g.fill(); g.stroke();
 +        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.05), 0, Math.PI * 2); g.fill();
-+        break;
-       case "closedWavy":
-         g.beginPath(); g.moveTo(P(cx - 0.1), P(ey)); g.quadraticCurveTo(P(cx - 0.04), P(ey - 0.05), P(cx), P(ey - 0.015));
-         g.quadraticCurveTo(P(cx + 0.05), P(ey + 0.02), P(cx + 0.1), P(ey + 0.02 * -side)); g.stroke();
+--- a/src/engine/avatar/hair.ts
++++ b/src/engine/avatar/hair.ts
+@@ -19,0 +20,2 @@
++let STR: THREE.Texture | null = null;
++const strands = () => { if (STR) return STR; const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d")!; g.fillStyle = "#e4e4e4"; g.fillRect(0, 0, 256, 256); let q = 91; const r = () => ((q = (q * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 190; i++) { const x = r() * 256; g.strokeStyle = r() < 0.5 ? "rgba(70,60,60,.3)" : "rgba(255,255,255,.5)"; g.lineWidth = 1 + r() * 4; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (r() - 0.5) * 24, 80, x + (r() - 0.5) * 24, 170, x + (r() - 0.5) * 8, 256); g.stroke(); } STR = new THREE.CanvasTexture(c); STR.colorSpace = THREE.SRGBColorSpace; STR.wrapS = STR.wrapT = THREE.RepeatWrapping; STR.repeat.set(2, 1); return STR; };
+@@ -23 +25 @@
+-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.75, flatShading: true });
++  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.62, flatShading: true, bumpMap: strands(), bumpScale: 2.2, map: strands() });
+@@ -29 +31 @@
+-      const smooth = new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
++      const smooth = new THREE.MeshStandardMaterial({ color, roughness: 0.62, bumpMap: strands(), bumpScale: 2.2, map: strands() });
+@@ -66,3 +68,9 @@
+-    case "spikyTop": // H08
+-      add(grp, cap(R, 0.3), mat, [0, 0.92, 0]);
+-      for (let i = 0; i < 7; i++) add(grp, spike, mat, [Math.cos(i * 0.9) * 0.3, 1.32, Math.sin(i * 0.9) * 0.3], [0, i, 0], [0.9, 1.3, 0.9]);
++    case "spikyTop": { // H08: a cap with two rows of big swept spikes, a fringe and sideburns
++      add(grp, cap(R + 0.03, 0.42, 14), mat, [0, 0.86, -0.02]);
++      add(grp, new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), mat, [0, 0.66, -0.36], [0.05, 0, 0], [1.24, 0.66, 0.56]);
++      for (const s of [-1, 1]) add(grp, box, mat, [s * 0.6, 0.72, 0.06], [0, 0, 0], [0.14, 0.42, 0.34]);
++      const big = new THREE.ConeGeometry(0.25, 0.62, 5);
++      for (let i = 0; i < 6; i++) add(grp, big, mat, [-0.5 + i * 0.2, 1.3 + (i % 2) * 0.09, 0.2], [0.35, i, 0.34 - i * 0.13], [1, 1, 1]);
++      for (let i = 0; i < 5; i++) add(grp, big, mat, [-0.42 + i * 0.21, 1.36, -0.16], [-0.2, i * 2, 0.4 - i * 0.2], [1.05, 1.1, 1.05]);
++      for (let i = 0; i < 4; i++) add(grp, spike, mat, [-0.36 + i * 0.24, 0.99, 0.5], [2.5, i, 0.25], [1.05, 0.8, 0.8]);
++    }
+--- a/src/engine/avatar/outfits.ts
++++ b/src/engine/avatar/outfits.ts
+@@ -32,0 +33,14 @@
++/** cloth: soft folds, stitched seams and light from above, painted over the flat print */
++const cloth = (g: CanvasRenderingContext2D, w: number, h: number, seed: number, y0 = 0, y1 = 1, folds = 6) => {
++  let q = seed * 7919 + 17; const r = () => ((q = (q * 16807) % 2147483647) / 2147483647);
++  g.save(); g.beginPath(); g.rect(0, y0 * h, w, (y1 - y0) * h); g.clip(); g.lineCap = "round";
++  const u = Math.min(w, h) / 128;
++  for (let i = 0; i < folds; i++) {
++    const x = r() * w, y = (y0 + r() * (y1 - y0)) * h, l = (34 + r() * 44) * u, a = (r() - 0.5) * 1.5 + (r() < 0.5 ? 0.5 : 2.6), dx = Math.cos(a) * l, dy = Math.sin(a) * l, b = (r() - 0.5) * 16 * u;
++    for (const [o, c, t] of [[0, "rgba(10,5,30,.05)", 13], [0, "rgba(10,5,30,.06)", 8], [0, "rgba(10,5,30,.07)", 4], [6, "rgba(255,255,255,.06)", 9], [6, "rgba(255,255,255,.08)", 4]] as const) { g.strokeStyle = c; g.lineWidth = t * u; g.beginPath(); g.moveTo(x, y + o * u); g.quadraticCurveTo(x + dx / 2 + b, y + dy / 2 + b + o * u, x + dx, y + dy + o * u); g.stroke(); }
++  }
++  const s = g.createLinearGradient(0, y0 * h, 0, y1 * h); s.addColorStop(0, "rgba(255,255,255,.12)"); s.addColorStop(0.35, "rgba(255,255,255,0)"); s.addColorStop(1, "rgba(15,5,40,.2)"); g.fillStyle = s; g.fillRect(0, y0 * h, w, (y1 - y0) * h);
++  g.restore();
++};
++const stitch = (g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, u: number) => { g.save(); g.setLineDash([5 * u, 3.4 * u]); g.lineWidth = 1.3 * u; g.strokeStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore(); };
++
+@@ -56,0 +71,6 @@
++    cloth(g, S, S, p.color.length + p.kind.length * 3 + parseInt(p.color.slice(1), 16) % 97, 0, 1, 7);
++    if (p.kind !== "varsity" && p.kind !== "coat") {   // round collar, chest pocket, ribbed hem
++      g.fillStyle = "rgba(10,5,30,.28)"; g.beginPath(); g.ellipse(S / 2, 0, S * 0.2, S * 0.115, 0, 0, 7); g.fill(); g.lineWidth = S * 0.03; g.strokeStyle = "rgba(255,255,255,.34)"; g.beginPath(); g.ellipse(S / 2, 0, S * 0.215, S * 0.13, 0, 0, 7); g.stroke();
++      g.fillStyle = "rgba(10,5,30,.14)"; g.fillRect(0, S * 0.915, S, S * 0.085); for (let i = 0; i < 40; i++) g.fillRect((i / 40) * S, S * 0.925, S * 0.008, S * 0.075); stitch(g, 0, S * 0.9, S, S * 0.9, 4);
++      g.fillStyle = "rgba(10,5,30,.12)"; g.beginPath(); g.roundRect(S * 0.62, S * 0.34, S * 0.21, S * 0.23, [0, 0, 16, 16]); g.fill(); g.strokeStyle = "rgba(10,5,30,.3)"; g.lineWidth = 3; g.stroke(); stitch(g, S * 0.63, S * 0.385, S * 0.82, S * 0.385, 3);
++    }
+@@ -83,0 +104 @@
++    cloth(g, 256, 256, 5); if (p.kind !== "coat") { g.fillStyle = "rgba(10,5,30,.14)"; g.fillRect(0, 234, 256, 22); stitch(g, 0, 230, 256, 230, 2); }
+@@ -94,0 +116,3 @@
++    cloth(g, 128, 256, 3, 0, len, 4);
++    if (len > 0.1) { g.fillStyle = "rgba(10,5,30,.2)"; g.fillRect(0, 256 * Math.min(len, 0.88) - 13, 128, 13); stitch(g, 0, 256 * Math.min(len, 0.88) - 17, 128, 256 * Math.min(len, 0.88) - 17, 1.4); }
++    if (len >= 1 && !s.cuff) { g.fillStyle = skin; g.fillRect(0, 226, 128, 30); g.fillStyle = "rgba(60,20,10,.16)"; g.fillRect(0, 226, 128, 7); }
+@@ -108 +132,6 @@
+-    g.fillStyle = o.legs.shoes ?? "#0c0a0e"; g.fillRect(0, 256 * 0.9, 128, 256 * 0.1);
++    cloth(g, 128, 256, 11, 0, len, 5); stitch(g, 6, 0, 6, 256 * Math.min(len, 0.84), 1.4); stitch(g, 122, 0, 122, 256 * Math.min(len, 0.84), 1.4);
++    g.strokeStyle = "rgba(10,5,30,.28)"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(18, 0); g.quadraticCurveTo(26, 34, 62, 30); g.stroke();
++    g.fillStyle = "rgba(10,5,30,.24)"; g.fillRect(0, 256 * 0.8, 128, 256 * 0.03);
++    g.fillStyle = o.legs.shoes ?? "#0c0a0e"; g.fillRect(0, 256 * 0.83, 128, 256 * 0.17);
++    g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(0, 256 * 0.83, 128, 5); g.fillStyle = "rgba(255,255,255,.55)"; for (const y of [0.865, 0.9]) { g.beginPath(); g.roundRect(42, 256 * y, 44, 4, 2); g.fill(); }
++    g.fillStyle = "#f6f2ea"; g.fillRect(0, 256 * 0.945, 128, 256 * 0.055); g.fillStyle = "rgba(10,5,30,.25)"; g.fillRect(0, 256 * 0.94, 128, 2.5);
+--- a/src/engine/post/pipeline.ts
++++ b/src/engine/post/pipeline.ts
+@@ -94 +94 @@
+-  const target = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 });
++  const target = new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 0 });
+@@ -125 +125,4 @@
+-    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 16 });
++    // occlusion is soft: half resolution is enough and costs a quarter
++    const full = ao.setSize.bind(ao);
++    ao.setSize = (w: number, h: number) => full(Math.ceil(w / 2), Math.ceil(h / 2));
++    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
+--- a/src/engine/programs/reel.ts
++++ b/src/engine/programs/reel.ts
+@@ -13,0 +14 @@
++import { dressGiant } from "../village/giant";
+@@ -23 +24 @@
+-const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
++const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
+@@ -27,0 +29,10 @@
++const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
++  const v = (k: "y" | "pitch" | "roll") => {
++    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
++    const p = keys[i], q = keys[Math.min(i + 1, keys.length - 1)], a = p[k] ?? 0, b = q[k] ?? 0;
++    const u = q.f === p.f ? 0 : Math.min(1, Math.max(0, (f - p.f) / (q.f - p.f)));
++    return a + (b - a) * u * u * (3 - 2 * u);
++  };
++  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
++};
++
+@@ -42,0 +54,2 @@
++    av.root.scale.setScalar(a.scale ?? 1);
++    if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
+@@ -59 +72 @@
+-    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
++    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
+@@ -93 +106,2 @@
+-      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
++      const q = a.xf?.length ? xfAt(a.xf, local) : null;
++      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
+--- a/src/engine/sets/index.ts
++++ b/src/engine/sets/index.ts
+@@ -14,0 +15 @@
++import { buildVillage, type VillageParams } from "../village/places";
+@@ -18,0 +20 @@
++sets.add("village", (scene, p) => buildVillage(scene, p as VillageParams));
+--- a/src/engine/tex/relief.ts
++++ b/src/engine/tex/relief.ts
+@@ -100 +100 @@
+-  t.anisotropy = 8;
++  t.anisotropy = 4;
+--- a/src/engine/vfx/index.ts
++++ b/src/engine/vfx/index.ts
+@@ -4,0 +5 @@
++import { buildProps } from "../village/props";
+@@ -427,14 +428 @@
+-vfx.add("props", (p) => {
+-  const g = new THREE.Group();
+-  for (const it of (p.items ?? []) as any[]) {
+-    const s = it.size ?? [1, 1, 1];
+-    const geo = it.shape === "cyl" ? new THREE.CylinderGeometry(s[0], s[2] ?? s[0], s[1], 20) : new THREE.BoxGeometry(s[0], s[1], s[2]);
+-    const mat = new THREE.MeshStandardMaterial({ color: it.color ?? "#8a7a6a", roughness: 0.9, emissive: it.glow ? new THREE.Color(it.color ?? "#ffffff") : new THREE.Color(0), emissiveIntensity: it.glow ?? 0 });
+-    const m = new THREE.Mesh(geo, mat);
+-    m.position.set(...((it.pos ?? [0, 0, 0]) as [number, number, number]));
+-    m.rotation.set(THREE.MathUtils.degToRad(it.rotX ?? 0), THREE.MathUtils.degToRad(it.rotY ?? 0), THREE.MathUtils.degToRad(it.rotZ ?? 0));
+-    m.castShadow = m.receiveShadow = true;
+-    g.add(m);
+-  }
+-  return { object: g, update: () => {} };
+-});
++vfx.add("props", (p) => ({ object: buildProps((p.items ?? []) as any[]), update: () => {} }));
+--- a/src/remotion/Captions.tsx
++++ b/src/remotion/Captions.tsx
+@@ -47 +47 @@
+-      <div style={{ ...base, color: "#FCFCFC" }}>{word}</div>
++      <div style={{ ...base, color: "#FFF23A" }}>{word}</div>
+--- a/src/schema/shots.ts
++++ b/src/schema/shots.ts
+@@ -30,0 +31,6 @@
++  /** size multiplier (a giant = 14) */
++  scale: z.number().positive().optional(),
++  /** height and tilt over time (degrees; pitch -90 = on the back, roll 90 = lying on the side), eased between keys */
++  xf: z.array(z.object({ f: z.number(), y: z.number().optional(), pitch: z.number().optional(), roll: z.number().optional() }).strict()).optional(),
++  /** little trees growing on the upper side and shoulders */
++  trees: z.boolean().optional(),
