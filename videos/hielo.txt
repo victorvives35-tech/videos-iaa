@@ -52,13 +52,11 @@
 #   (enredan); que Lasseter pusiera la canción en el coche (sin fuente en esta búsqueda); que la modelo fuera Amy Winehouse
 #   o Bette Midler (fuentes que no coinciden).
 # - Las fuentes se han leído en los extractos del buscador: el proxy no deja abrir las páginas.
-# Basado en hechos reales, dramatizado. No se recrea nada de la película: ni Elsa (nada de trenza rubia, vestido azul de
-# hielo, capa transparente ni guantes), ni Anna, Kristoff, el reno, los trolls ni el muñeco de nieve (nada de tres bolas
-# con zanahoria, ramitas en la cabeza y un diente), ni el palacio de cristal azul, la montaña, la escalera de hielo, el
-# puerto ni la aurora boreal, ni logotipos, tipografía, carteles, planos reales, letra o música de la canción (solo se dice
-# el título; en la escucha suena una pieza de piano propia y sin letra). Personajes toon genéricos: la reina es de diseño
-# propio (piel azul lavanda, pelo negro de punta, vestido rojo óxido, abrigo marrón de comadrejas con cara) y los compositores
-# y la guionista no se parecen a los reales. Plan de planos en videos/hielo.plan.md.
+# Basado en hechos reales, dramatizado. Personajes (petición del usuario, 22/12/2026): se reconocen al primer vistazo
+# (Elsa, Olaf, Hans), como caricaturas propias en el estilo del canal, sin calcar el diseño registrado; la reina villana es
+# la versión descartada que describen las fuentes. No se usan logotipos, tipografía, carteles, planos calcados, imágenes ni
+# modelos de la película, ni letra o música de la canción (solo se dice el título; en la escucha suena una pieza de piano
+# propia y sin letra). Reparto en engine/stories/hielo_cast.js; plan de planos en videos/hielo.plan.md.
 @engine: story
 @story: hielo
 @hud: off

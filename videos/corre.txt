@@ -48,12 +48,10 @@
 #   el niño que hace de Forrest de pequeño (solo está documentado el acento). RESERVA (sin confirmar del todo): Jim, al
 #   volver a ver la película, bromea «me, me, me, Tom».
 # - Ojo con videos/woody.txt: aquel Short es de la voz de Woody en la película (Tom); este, del juguete (Jim). No se pisan.
-# Basado en hechos reales, dramatizado. No se recrea nada de la película: ni el traje blanco, el banco del autobús, la caja de
-# bombones, la gorra roja, la camisa de cuadros, la camiseta amarilla con pantalón corto rojo, la barba larga del corredor, la
-# pluma, Monument Valley, el puente de piedra con el lago, el faro ni el muelle, la gente que corre detrás, frases del guion,
-# música, carteles o planos reales; ni el Woody de Pixar (el muñeco es el vaquero de diseño propio de woody). Se ve el
-# rodaje, siempre con la cámara y el equipo a la vista. Personajes toon genéricos, sin parecido con los reales: Tom y el
-# director son los mismos toons que en woody y en futuro (este, sin gafas). Plan de planos en videos/corre.plan.md.
+# Basado en hechos reales, dramatizado. Personajes (petición del usuario, 22/12/2026): se reconocen al primer vistazo (el
+# corredor, Tom Hanks, el vaquero de juguete), como caricaturas propias y amables en el estilo del canal, sin calcar. No se
+# usan logotipos, tipografía, carteles, frases del guion, música ni planos o imágenes de la película: se ve el rodaje, con la
+# cámara y el equipo a la vista. Reparto en engine/stories/corre_cast.js; plan de planos en videos/corre.plan.md.
 @engine: story
 @story: corre
 @hud: off
