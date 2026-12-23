@@ -1,0 +1,118 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<style>
+@import url('/node_modules/@fontsource/montserrat/900.css');
+@import url('/node_modules/@fontsource/montserrat/800.css');
+@import url('/node_modules/@fontsource/caveat/700.css');
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0a0d10;font-family:Inter,'Noto Color Emoji',sans-serif;-webkit-font-smoothing:antialiased}
+#phone{position:absolute;inset:0;transform-origin:420px 1390px;background:#EDE4D8;overflow:hidden}
+#wall{position:absolute;inset:0;background-color:#EDE4D8;background-image:radial-gradient(rgba(120,95,60,.13) 2.2px,transparent 2.6px),radial-gradient(rgba(120,95,60,.08) 1.6px,transparent 2px);background-size:54px 54px,54px 54px;background-position:0 0,27px 27px}
+#status{position:absolute;top:0;left:0;right:0;height:86px;background:#10303B;color:#fff;font-weight:600;font-size:30px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 48px 12px;box-sizing:border-box}
+#head{position:absolute;top:86px;left:0;right:0;height:154px;background:#10303B;color:#fff;display:flex;align-items:center;padding:0 34px;gap:26px;box-sizing:border-box;box-shadow:0 8px 24px rgba(0,0,0,.28);z-index:5}
+#head .back{font-size:54px;font-weight:300;opacity:.9;margin-top:-6px}
+#head .gava{width:104px;height:104px;border-radius:50%;background:#F2C14E;display:grid;place-items:center;font-size:58px;flex:none}
+#head .tt{font-size:44px;font-weight:700;letter-spacing:-.01em}
+#head .st{font-size:29px;opacity:.78;margin-top:6px;white-space:nowrap}
+#tag{position:absolute;top:240px;left:0;right:0;height:78px;z-index:4;background:#fff;color:#D6336C;font:800 29px Montserrat;letter-spacing:.07em;display:flex;align-items:center;justify-content:center;gap:14px;box-shadow:0 4px 14px rgba(0,0,0,.10);white-space:nowrap}
+#chat{position:absolute;top:318px;left:0;right:0;height:1152px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;padding:0 34px;box-sizing:border-box}
+.row{overflow:visible;flex:none}
+.bub{display:inline-block;background:#fff;border-radius:8px 30px 30px 30px;padding:20px 26px 16px;box-shadow:0 3px 0 rgba(0,0,0,.08),0 10px 24px rgba(60,40,10,.10);transform-origin:0 100%;max-width:790px;position:relative}
+.name{font-size:31px;font-weight:700;margin-bottom:8px}
+.txt{font-size:45px;line-height:1.22;color:#16191d;font-weight:500}
+.time{float:right;font-size:25px;color:#8b9399;margin:14px 0 0 22px;font-weight:500}
+.photo{display:block;border-radius:18px;overflow:hidden;width:600px;height:450px;margin-bottom:2px}
+.vn{display:flex;align-items:center;gap:20px;width:660px;padding:4px 0}
+.vn .ava{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 40px Montserrat;flex:none}
+.vn .pp{width:60px;height:60px;flex:none;position:relative}
+.vn .wave{flex:1;height:84px;display:flex;align-items:center;gap:5px;position:relative}
+.vn .wave i{flex:1;border-radius:6px;background:#c3cbd1;min-height:8px}
+.vn .dot{position:absolute;top:50%;width:26px;height:26px;border-radius:50%;background:#19B37D;margin:-13px 0 0 -13px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.vn .dur{font-size:27px;color:#727a81;font-weight:600;width:64px;text-align:right}
+.sys{align-self:center;background:rgba(40,52,60,.78);color:#fff;font-size:29px;font-weight:500;padding:12px 26px;border-radius:22px;transform-origin:50% 50%}
+#bar{position:absolute;top:1470px;left:0;right:0;height:450px;background:#E4DACD;z-index:4}
+#bar .in{position:absolute;top:22px;left:34px;width:820px;height:98px;border-radius:50px;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.06);font-size:38px;color:#a5acb2;display:flex;align-items:center;padding-left:40px;box-sizing:border-box}
+#bar .mic{position:absolute;top:22px;right:34px;width:98px;height:98px;border-radius:50%;background:#19B37D;display:grid;place-items:center}
+#kb{position:absolute;top:142px;left:0;right:0;padding:0 10px;display:flex;flex-direction:column;gap:12px}#kb div{display:flex;justify-content:center;gap:9px}#kb span{width:92px;height:76px;border-radius:12px;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.14);display:grid;place-items:center;font-size:36px;color:#3b4148;font-weight:500}#kb span.w{width:150px;background:#cfc5b7;font-size:30px}#kb span.sp{width:520px}
+#dim{position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0}
+#end{position:absolute;left:0;right:0;top:520px;text-align:center;z-index:30;opacity:0}
+#end .ep{display:inline-block;font:800 40px Montserrat;letter-spacing:.14em;color:#10141a;background:#FFE14A;padding:14px 34px;border-radius:14px}
+#end .big{font:900 124px Montserrat;color:#fff;letter-spacing:-.02em;margin-top:26px;text-shadow:0 10px 40px rgba(0,0,0,.6)}
+#end .next{font:800 40px Montserrat;color:#fff;opacity:.92;margin-top:18px}
+</style></head><body>
+<div id="phone">
+  <div id="wall"></div>
+  <div id="chat"></div>
+  <div id="status"><span>22:47</span><span style="letter-spacing:.1em;font-size:26px">●●●● 5G ▮▮▮</span></div>
+  <div id="head"><div class="back">‹</div><div class="gava">🏢</div><div><div class="tt">Portal 4 · Vecinos</div><div class="st" id="sub">Maricarmen, Paco, Loli, tú y 14 más</div></div></div>
+  <div id="tag"><span style="font-size:30px">📌</span>EL GRUPO DEL PORTAL 4 · EP. 1</div>
+  <div id="bar"><div class="in">Mensaje</div><div class="mic"><svg width="44" height="44" viewBox="0 0 24 24" fill="#fff"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a6 6 0 0 1-12 0H4.5a7.5 7.5 0 0 0 6.75 7.46V22h1.5v-3.04A7.5 7.5 0 0 0 19.5 11.5Z"/></svg></div><div id="kb"><div><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div><div><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span><span>ñ</span></div><div><span class="w">⇧</span><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span><span class="w">⌫</span></div><div><span class="w">123</span><span class="sp"></span><span class="w">↵</span></div></div></div>
+</div>
+<div id="dim"></div>
+<div id="end"><div class="ep">EPISODIO 1</div><div class="big">Continuará…</div><div class="next">Mañana: «La maleta ya no está»</div></div>
+
+<script type="module">
+import { ease, seg, clamp, lerp, loadFonts, fetchJSON } from '/lib/kit.js';
+await loadFonts(['900 80px Montserrat', '800 40px Montserrat', '700 30px Caveat', '500 40px Inter', '40px "Noto Color Emoji"']);
+const TEMPO = 1.15;                                   // las notas de voz suenan un 15 % más rápido (ver audio.json)
+const pk = { m: await fetchJSON('./audio/maricarmen.peaks.json'), p: await fetchJSON('./audio/paco.peaks.json') };
+const T = { foto: .15, vn1: .6, play1: .75, vn2: 3.92, play2: 4.05, loli: 5.25, sys: 6.95, desc: 7.75, fin: 8.35 };
+const D1 = pk.m.dur / TEMPO, D2 = pk.p.dur / TEMPO;
+const photo = `<svg class="photo" viewBox="0 0 600 450"><defs>
+ <linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#8b9399"/><stop offset=".45" stop-color="#ccd2d6"/><stop offset="1" stop-color="#8a9197"/></linearGradient>
+ <linearGradient id="mi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eef1"/><stop offset="1" stop-color="#9eb0b9"/></linearGradient>
+ <linearGradient id="lea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5f38"/><stop offset="1" stop-color="#6a3d20"/></linearGradient>
+ <radialGradient id="fl"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vg" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+ <filter id="gr"><feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .22 0"/></filter></defs>
+ <rect width="600" height="450" fill="#70777d"/>
+ <polygon points="0,0 600,0 505,34 95,34" fill="#eef2f4"/><polygon points="0,0 95,34 95,318 0,450" fill="#7d858b"/><polygon points="600,0 505,34 505,318 600,450" fill="#6c747a"/>
+ <rect x="95" y="34" width="410" height="284" fill="url(#st)"/><polygon points="0,450 95,318 505,318 600,450" fill="#33373c"/>
+ <rect x="130" y="58" width="340" height="150" rx="4" fill="url(#mi)"/><circle cx="360" cy="112" r="64" fill="url(#fl)"/><path d="M130 208 L250 58 L290 58 L170 208Z" fill="#fff" opacity=".25"/>
+ <rect x="105" y="236" width="390" height="13" rx="6" fill="#e3e7ea"/><rect x="105" y="249" width="390" height="5" fill="#000" opacity=".2"/>
+ <polygon points="528,120 566,104 566,250 528,236" fill="#3a4046"/><g fill="#d7dde1"><ellipse cx="547" cy="140" rx="7" ry="8"/><ellipse cx="547" cy="165" rx="7" ry="8"/><ellipse cx="547" cy="190" rx="7" ry="8"/><ellipse cx="547" cy="215" rx="7" ry="8"/></g><ellipse cx="547" cy="165" rx="7" ry="8" fill="#ffb74d"/>
+ <ellipse cx="300" cy="408" rx="150" ry="20" fill="#000" opacity=".45"/>
+ <path d="M262 258 q0 -30 38 -30 q38 0 38 30" fill="none" stroke="#3b2414" stroke-width="10" stroke-linecap="round"/>
+ <rect x="196" y="256" width="208" height="150" rx="16" fill="url(#lea)"/><rect x="196" y="256" width="208" height="150" rx="16" fill="none" stroke="#3b2414" stroke-width="5"/>
+ <rect x="232" y="256" width="20" height="150" fill="#4a2c17"/><rect x="348" y="256" width="20" height="150" fill="#4a2c17"/><rect x="234" y="318" width="16" height="20" rx="3" fill="#d9b56a"/><rect x="350" y="318" width="16" height="20" rx="3" fill="#d9b56a"/>
+ <g fill="#caa25a"><path d="M196 272v-16h16z"/><path d="M404 272v-16h-16z"/><path d="M196 390v16h16z"/><path d="M404 390v16h-16z"/></g>
+ <g transform="rotate(-7 300 334)"><rect x="262" y="292" width="78" height="78" fill="#ffe666"/><rect x="262" y="292" width="78" height="14" fill="#f2d640"/><text x="301" y="336" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="31" fill="#1b1b1b">NO</text><text x="301" y="362" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="29" fill="#c21d1d">ABRIR</text></g>
+ <rect width="600" height="450" fill="url(#vg)"/><rect width="600" height="450" filter="url(#gr)" opacity=".8"/></svg>`;
+const vn = (id, ini, col, peaks) => `<div class="vn" id="${id}"><div class="ava" style="background:${col}">${ini}</div><div class="pp"><svg class="ic-play" width="60" height="60" viewBox="0 0 24 24" fill="#5b646b"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="ic-pause" width="60" height="60" viewBox="0 0 24 24" fill="#19B37D" style="position:absolute;inset:0;display:none"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg></div><div class="wave">${peaks.map(v => `<i style="height:${Math.round(10 + v * 70)}px"></i>`).join('')}<div class="dot"></div></div><div class="dur">0:03</div></div>`;
+const msgs = [
+  { at: T.foto, html: `<div class="bub"><div class="name" style="color:#D6336C">Maricarmen · 3.º B</div>${photo}<span class="time">22:46</span></div>` },
+  { at: T.vn1, html: `<div class="bub"><div class="name" style="color:#D6336C">Maricarmen · 3.º B</div>${vn('vn1', 'M', '#D6336C', pk.m.peaks)}<span class="time">22:47</span></div>` },
+  { at: T.vn2, html: `<div class="bub"><div class="name" style="color:#2F6FED">Paco · 1.º A</div>${vn('vn2', 'P', '#2F6FED', pk.p.peaks)}<span class="time">22:47</span></div>` },
+  { at: T.loli, html: `<div class="bub"><div class="name" style="color:#E8820C">Loli · 2.º C</div><div class="txt">Pues lleva ahí desde el lunes 😳</div><span class="time">22:47</span></div>` },
+  { at: T.sys, sys: true, html: `<div class="sys">Un número desconocido se ha unido al grupo</div>` },
+  { at: T.desc, html: `<div class="bub" id="last"><div class="name" style="color:#7d868d">+34 6•• ••• •47</div><div class="txt"><b>No abráis la maleta.</b></div><span class="time">22:48</span></div>` },
+];
+const chat = document.getElementById('chat');
+for (const m of msgs) { const r = document.createElement('div'); r.className = 'row'; r.style.cssText = `display:flex;${m.sys ? 'justify-content:center;' : ''}padding-bottom:20px`; r.innerHTML = m.html; chat.appendChild(r); m.row = r; m.el = r.firstElementChild; }
+await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+for (const m of msgs) { m.h = m.row.getBoundingClientRect().height; }
+const sub = document.getElementById('sub'), phone = document.getElementById('phone'), dim = document.getElementById('dim'), end = document.getElementById('end'), tag = document.getElementById('tag');
+const setVN = (id, t, start, dur) => {
+  const el = document.getElementById(id), p = clamp((t - start) / dur), playing = t >= start && t < start + dur, bars = el.querySelectorAll('.wave i');
+  bars.forEach((b, i) => { b.style.background = (i + .5) / bars.length <= p ? '#19B37D' : (t >= start + dur ? '#7fd3b4' : '#c3cbd1'); if (playing) { const near = Math.abs((i + .5) / bars.length - p) < .04; b.style.transform = near ? 'scaleY(1.25)' : ''; } else b.style.transform = ''; });
+  el.querySelector('.dot').style.left = (p * 100) + '%'; el.querySelector('.dot').style.opacity = t >= start + dur ? 0 : 1;
+  el.querySelector('.ic-pause').style.display = playing ? 'block' : 'none'; el.querySelector('.ic-play').style.opacity = playing ? 0 : 1;
+  const left = playing ? Math.ceil(dur - (t - start)) : Math.round(dur); el.querySelector('.dur').textContent = '0:0' + Math.max(0, left);
+};
+window.DURATION = 10;
+window.renderAt = (t) => {
+  for (const m of msgs) {
+    const k = clamp((t - m.at) / .26), on = t >= m.at;
+    m.row.style.height = (on ? ease.outCubic(k) * m.h : 0) + 'px'; m.row.style.paddingBottom = on ? '20px' : '0'; m.row.style.visibility = on ? 'visible' : 'hidden';
+    m.el.style.opacity = clamp(k * 2.2); m.el.style.transform = `scale(${on ? lerp(.55, 1, ease.outBack(k)) : .55})`;
+  }
+  setVN('vn1', t, T.play1, D1); setVN('vn2', t, T.play2, D2);
+  sub.textContent = t < T.vn1 ? 'Maricarmen está grabando un audio…' : (t > 3.2 && t < T.vn2) ? 'Paco está grabando un audio…' : (t > 4.5 && t < T.loli) ? 'Loli está escribiendo…' : 'Maricarmen, Paco, Loli, tú y 14 más';
+  sub.style.color = /…$/.test(sub.textContent) ? '#7CF0C3' : '';
+  tag.style.transform = `translateY(${lerp(-80, 0, ease.outCubic(clamp(t / .3)))}px)`;
+  // final: zoom al último mensaje, oscurecer el resto y rótulo de episodio
+  const z = seg(t, T.desc + .05, 2.2, ease.outCubic), f = seg(t, T.fin, .5), shake = t > T.desc && t < T.desc + .35 ? Math.sin((t - T.desc) * 90) * 7 * (1 - (t - T.desc) / .35) : 0;
+  phone.style.transform = `translate(${shake}px,0) scale(${1 + .11 * z})`;
+  dim.style.opacity = f; dim.style.background = `radial-gradient(ellipse 640px 250px at 420px 1382px, rgba(6,9,13,0) 55%, rgba(6,9,13,.86) 100%)`;
+  end.style.opacity = f; end.style.transform = `translateY(${lerp(40, 0, ease.outCubic(f))}px)`;
+};
+window.__ready = true;
+</script></body></html>

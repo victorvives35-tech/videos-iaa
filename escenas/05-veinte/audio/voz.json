@@ -1,0 +1,86 @@
+{
+ "id": "veinte_narrador",
+ "take": 1,
+ "text": "Con veinte euros, en dos mil dieciséis, llenabas esto. Hoy, con los mismos veinte… esto.",
+ "heard": "Con veinte euros, en dos mil dieciséis, llenabas esto. Hoy, con los mismos veinte… esto.",
+ "match": 1.0,
+ "dur": 6.96,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Con",
+   "t0": 0.0,
+   "t1": 0.18
+  },
+  {
+   "w": "veinte",
+   "t0": 0.18,
+   "t1": 0.52
+  },
+  {
+   "w": "euros,",
+   "t0": 0.52,
+   "t1": 0.84
+  },
+  {
+   "w": "en",
+   "t0": 1.2,
+   "t1": 1.34
+  },
+  {
+   "w": "dos",
+   "t0": 1.34,
+   "t1": 1.5
+  },
+  {
+   "w": "mil",
+   "t0": 1.5,
+   "t1": 1.72
+  },
+  {
+   "w": "dieciséis,",
+   "t0": 1.72,
+   "t1": 2.38
+  },
+  {
+   "w": "llenabas",
+   "t0": 2.64,
+   "t1": 3.14
+  },
+  {
+   "w": "esto.",
+   "t0": 3.14,
+   "t1": 3.44
+  },
+  {
+   "w": "Hoy,",
+   "t0": 4.16,
+   "t1": 4.4
+  },
+  {
+   "w": "con",
+   "t0": 4.54,
+   "t1": 4.66
+  },
+  {
+   "w": "los",
+   "t0": 4.66,
+   "t1": 4.78
+  },
+  {
+   "w": "mismos",
+   "t0": 4.78,
+   "t1": 5.02
+  },
+  {
+   "w": "veinte…",
+   "t0": 5.02,
+   "t1": 6.42
+  },
+  {
+   "w": "esto.",
+   "t0": 6.42,
+   "t1": 6.74
+  }
+ ]
+}

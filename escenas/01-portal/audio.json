@@ -1,0 +1,15 @@
+{ "salida": "01-el-grupo-del-portal.mp4", "duracion": 10, "pistas": [
+  {"sfx": "pad", "args": {"d": 10, "notes": [110, 130.8, 164.8, 220], "bright": 900}, "at": 0, "gain": 0.10},
+  {"sfx": "pop", "args": {"pitch": 540}, "at": 0.15, "gain": 0.5},
+  {"sfx": "pop", "args": {"pitch": 650}, "at": 0.60, "gain": 0.45},
+  {"file": "audio/maricarmen.wav", "at": 0.75, "tempo": 1.15, "fx": "telefono", "gain": 1.0},
+  {"sfx": "pop", "args": {"pitch": 600}, "at": 3.92, "gain": 0.45},
+  {"file": "audio/paco.wav", "at": 4.05, "tempo": 1.15, "fx": "telefono", "gain": 1.6},
+  {"sfx": "typing", "args": {"d": 0.7, "rate": 10, "seed": 4}, "at": 4.5, "gain": 0.10},
+  {"sfx": "pop", "args": {"pitch": 720}, "at": 5.25, "gain": 0.30},
+  {"sfx": "drone", "args": {"d": 3.2, "f": 49}, "at": 6.8, "gain": 0.30, "fade_in": 0.5},
+  {"sfx": "riser", "args": {"d": 0.8, "seed": 2}, "at": 6.95, "gain": 0.22},
+  {"sfx": "pop", "args": {"pitch": 330}, "at": 6.95, "gain": 0.40},
+  {"sfx": "pop", "args": {"pitch": 430}, "at": 7.75, "gain": 0.5},
+  {"sfx": "sting", "args": {"d": 2.4, "root": 49}, "at": 7.75, "gain": 0.85}
+]}

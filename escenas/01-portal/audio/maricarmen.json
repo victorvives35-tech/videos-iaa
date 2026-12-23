@@ -1,0 +1,56 @@
+{
+ "id": "portal_maricarmen",
+ "take": 1,
+ "text": "¡A ver! ¿Quién ha dejado esto en el ascensor?",
+ "heard": "¡A ver! ¿Quién ha dejado esto en el ascensor?",
+ "match": 1.0,
+ "dur": 3.552,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "¡A",
+   "t0": 0.0,
+   "t1": 0.18
+  },
+  {
+   "w": "ver!",
+   "t0": 0.18,
+   "t1": 0.42
+  },
+  {
+   "w": "¿Quién",
+   "t0": 1.1,
+   "t1": 1.46
+  },
+  {
+   "w": "ha",
+   "t0": 1.46,
+   "t1": 1.54
+  },
+  {
+   "w": "dejado",
+   "t0": 1.54,
+   "t1": 1.98
+  },
+  {
+   "w": "esto",
+   "t0": 1.98,
+   "t1": 2.3
+  },
+  {
+   "w": "en",
+   "t0": 2.3,
+   "t1": 2.5
+  },
+  {
+   "w": "el",
+   "t0": 2.5,
+   "t1": 2.62
+  },
+  {
+   "w": "ascensor?",
+   "t0": 2.62,
+   "t1": 3.22
+  }
+ ]
+}

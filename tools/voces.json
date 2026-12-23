@@ -1,0 +1,20 @@
+[
+  {"id": "portal_maricarmen", "text": "¡A ver! ¿Quién ha dejado esto en el ascensor?",
+   "instruct": "Spanish woman in her late sixties from Madrid, Spain. Slightly raspy, sharp voice. Indignant, scolding tone, like an annoyed neighbor recording a WhatsApp voice message. Fast pace. Castilian Spanish accent from Spain."},
+  {"id": "portal_paco", "text": "¡A mí no me miréis, que yo subo andando!",
+   "instruct": "Spanish man in his fifties from Spain. Gruff, low voice. Defensive and a bit amused, casual tone, like a neighbor recording a quick voice message. Castilian Spanish accent from Spain."},
+  {"id": "condena_abogado", "text": "Robo con violencia: cinco años. Conducción temeraria: dos más. ¿Embestir a un policía? Otros tres. Total: diez años… por veinte segundos de partida.",
+   "instruct": "Spanish male lawyer in his fifties from Spain. Deep, dry, deadpan, authoritative voice. Brisk, confident pace with short pauses between sentences. Castilian Spanish accent from Spain."},
+  {"id": "squishy_asmr", "text": "Aprieto la Tierra… para ver qué hay dentro. El núcleo está tan caliente como la superficie del Sol.",
+   "instruct": "Young Spanish woman from Spain whispering very softly and closely into the microphone, ASMR style. Breathy, calm, slow, intimate. Castilian Spanish accent from Spain."},
+  {"id": "veinte_narrador", "text": "Con veinte euros, en dos mil dieciséis, llenabas esto. Hoy, con los mismos veinte… esto.",
+   "instruct": "Spanish man in his thirties from Spain. Clear, warm, direct narrator voice with a hint of irony. Medium pace, with a dramatic pause before the last word. Castilian Spanish accent from Spain."},
+  {"id": "titanic_narrador", "text": "El Titanic medía doscientos sesenta y nueve metros de largo. Así se vería… en plena Gran Vía.",
+   "instruct": "Spanish male documentary narrator from Spain. Deep, epic, awe-struck voice, like a film trailer. Slow, solemn pace. Castilian Spanish accent from Spain."},
+  {"id": "chapas_locutor", "text": "Minuto ciento dieciséis. Cesc para Iniesta… ¡Iniesta! ¡Gooool! ¡Gol de España!",
+   "instruct": "Spanish male football radio commentator from Spain. Starts tense and fast, then explodes shouting with euphoria at the goal, stretching the word gol. Very energetic. Castilian Spanish accent from Spain."},
+  {"id": "museo_guia", "text": "Sala dos mil veintiséis. Esto es un squishy. Creemos que lo apretaban… para calmarse.",
+   "instruct": "Spanish woman from Spain, a calm and polished museum audio guide. Soft, elegant, slightly amused voice. Slow pace with pauses. Castilian Spanish accent from Spain."},
+  {"id": "backrooms_susurro", "text": "No deberías estar aquí.",
+   "instruct": "A little Spanish girl whispering slowly, eerie, emotionless and distant. Castilian Spanish accent from Spain."}
+]

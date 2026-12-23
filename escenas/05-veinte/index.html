@@ -1,0 +1,86 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<style>
+@import url('/node_modules/@fontsource/montserrat/900.css');
+@import url('/node_modules/@fontsource/montserrat/800.css');
+@import url('/node_modules/@fontsource/montserrat/700.css');
+@import url('/node_modules/@fontsource/archivo-black/400.css');
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0C1630;font-family:Montserrat,Inter,sans-serif}
+.panel{position:absolute;left:0;width:1080px;overflow:hidden}
+#top{top:0;height:900px;background:radial-gradient(1000px 700px at 28% 18%,#FFE98A,#FFC933 58%,#F5A61D)}
+#bot{top:900px;height:1020px;background:radial-gradient(1000px 800px at 72% 8%,#2A4686,#14244A 55%,#0A1228)}
+#rays{position:absolute;left:-460px;top:-760px;width:2000px;height:2000px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.20) 0 7deg,transparent 7deg 18deg);opacity:.55}
+#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.045) 2px,transparent 2px);background-size:90px 90px}
+.year{position:absolute;left:694px;font:400 128px/1 'Archivo Black';letter-spacing:-.045em;transform-origin:0 60%}
+.kick{position:absolute;left:702px;font:800 25px Montserrat;letter-spacing:.14em;white-space:nowrap}
+.note{position:absolute;left:700px;width:318px;height:170px;border-radius:18px;background:linear-gradient(135deg,#2459D8,#5C9DFF 52%,#2A63E0);box-shadow:0 16px 34px rgba(0,0,0,.30),inset 0 0 0 5px rgba(255,255,255,.22);color:#fff;overflow:hidden;transform-origin:50% 50%}
+.note b{position:absolute;left:22px;top:0;font:400 112px/1.1 'Archivo Black';letter-spacing:-.05em}
+.note i{position:absolute;right:22px;bottom:13px;font:900 37px Montserrat;font-style:normal;letter-spacing:.06em}
+.note u{position:absolute;right:-50px;top:-70px;width:220px;height:220px;border-radius:50%;border:16px solid rgba(255,255,255,.2)}
+.note s{position:absolute;right:28px;top:20px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.28)}
+.basket{position:absolute;left:44px;width:620px;height:340px}
+.basket svg{position:absolute;inset:0;overflow:visible}
+.item{position:absolute;left:0;top:0;width:120px;height:120px;font:104px/120px 'Noto Color Emoji';text-align:center}
+.ghost{filter:grayscale(1) brightness(1.6);opacity:.0}
+.ghost::after{content:'';position:absolute;inset:4px;border:5px dashed rgba(255,255,255,.75);border-radius:50%}
+.chip{position:absolute;left:700px;font:900 40px Montserrat;padding:13px 26px;border-radius:60px;white-space:nowrap;transform-origin:30% 50%}
+#band{position:absolute;left:-40px;right:-40px;top:806px;height:186px;background:#E5383B;color:#fff;z-index:40;text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.5);transform-origin:50% 50%}
+#band .l1{font:900 54px/1 Montserrat;letter-spacing:-.02em;margin-top:26px;white-space:nowrap}#band .l1 em{font-style:normal;background:#FFE14A;color:#111;padding:2px 16px;border-radius:12px;margin-left:6px}
+#band .l2{font:800 30px/1 Montserrat;margin-top:20px;white-space:nowrap}#band .l3{font:700 20px/1 Montserrat;opacity:.88;margin-top:14px;white-space:nowrap}
+</style></head><body>
+<div class="panel" id="top"><div id="rays"></div>
+  <div class="kick" style="top:172px;color:#7a4b00">CON 20 € EN…</div><div class="year" id="y1" style="top:200px;color:#17120a">2016</div>
+  <div class="note" id="n1" style="top:346px"><u></u><s></s><b>20</b><i>EUROS</i></div>
+  <div class="chip" id="c1" style="top:546px;background:#17120a;color:#FFD84D"></div>
+  <div class="basket" id="b1" style="top:440px"></div></div>
+<div class="panel" id="bot"><div id="grid"></div>
+  <div class="kick" style="top:110px;color:#8FB1FF">CON ESOS 20 €…</div><div class="year" id="y2" style="top:138px;color:#fff">HOY</div>
+  <div class="note" id="n2" style="top:280px"><u></u><s></s><b>20</b><i>EUROS</i></div>
+  <div class="chip" id="c2" style="top:472px;background:#fff;color:#14244A"></div><div class="chip" id="c3" style="top:552px;background:#E5383B;color:#fff">faltan 4</div>
+  <div class="basket" id="b2" style="top:232px"></div></div>
+<div id="band"><div class="l1">LA MISMA COMPRA HOY: <em>≈ 29 €</em></div><div class="l2">Los alimentos han subido en torno a un 47 % desde 2016*</div><div class="l3">*Estimación a partir del IPC de alimentos del INE (2016–2026). Cifra orientativa.</div></div>
+<script type="module">
+import { ease, seg, clamp, lerp, rng, loadFonts, fetchJSON, Captions } from '/lib/kit.js';
+await loadFonts(['900 60px Montserrat', '800 40px Montserrat', '700 22px Montserrat', '400 190px "Archivo Black"', '100px "Noto Color Emoji"']);
+const TL = await fetchJSON('./timeline.json');
+const ROWS = [{ y: 196, xs: [80, 180, 250, 345, 440] }, { y: 114, xs: [60, 160, 250, 350, 445] }, { y: 34, xs: [150, 250, 350] }];
+ROWS[0].xs = [72, 162, 250, 340, 428]; ROWS[1].xs = [52, 152, 250, 350, 448]; ROWS[2].xs = [150, 250, 352]; ROWS[2].y = 22;
+const SLOTS = ROWS.flatMap(r => r.xs.map(x => ({ x, y: r.y })));
+const FOOD = ['🥛', '🍝', '🍗', '🧀', '🥚', '🍅', '🍌', '🥖', '🍎', '🐟', '🫒', '☕', '🍫'];   // los 4 últimos son los que hoy ya no entran
+const wire = (col, rim) => `<svg viewBox="0 0 620 340"><path d="M22 74 L598 74 L548 318 Q545 332 530 332 L90 332 Q75 332 72 318 Z" fill="rgba(0,0,0,.10)"/></svg>`;
+const front = (col, rim) => { let s = ''; for (let i = 0; i <= 10; i++) { const xt = 22 + i * 57.6, xb = 74 + i * 47.2; s += `<line x1="${xt}" y1="74" x2="${xb}" y2="330" stroke="${col}" stroke-width="5"/>`; }
+  for (const [y, k] of [[138, .25], [202, .5], [266, .75]]) s += `<line x1="${22 + 52 * k}" y1="${y}" x2="${598 - 52 * k}" y2="${y}" stroke="${col}" stroke-width="5"/>`;
+  return `<svg viewBox="0 0 620 340" style="z-index:5"><g opacity=".9">${s}</g><path d="M22 74 L598 74 L548 318 Q545 332 530 332 L90 332 Q75 332 72 318 Z" fill="none" stroke="${col}" stroke-width="9" stroke-linejoin="round"/><rect x="6" y="56" width="608" height="30" rx="15" fill="${rim}"/><rect x="6" y="56" width="608" height="11" rx="5.5" fill="rgba(255,255,255,.35)"/></svg>`; };
+function build(id, n, drops, seed, colWire, colRim, fromY) {
+  const el = document.getElementById(id), r = rng(seed); el.innerHTML = wire(colWire, colRim) + '<div class="its" style="position:absolute;inset:0"></div>' + front(colWire, colRim);
+  const its = el.querySelector('.its'), out = [];
+  FOOD.forEach((e, i) => { const d = document.createElement('div'); d.className = 'item' + (i >= n ? ' ghost' : ''); d.textContent = e; its.appendChild(d);
+    out.push({ d, x: SLOTS[i].x + (r() - .5) * 12, y: SLOTS[i].y + (r() - .5) * 8, rot: (r() - .5) * 26, r0: (r() - .5) * 240, x0: SLOTS[i].x + (r() - .5) * 180, at: drops[i], ghost: i >= n, fromY }); });
+  return out;
+}
+const A = build('b1', 13, TL.drop1, 3, '#3b2a05', '#E5383B', -600), B = build('b2', 9, TL.drop2, 3, '#c9d6f5', '#E5383B', -360);
+const caps = new Captions(TL.words, { y: '46.2%', size: 76, maxChars: 15 });
+const $ = id => document.getElementById(id), FALL = .42;
+const pop = (el, t, at, d = .32, extra = '') => { const k = clamp((t - at) / d); el.style.opacity = k > 0 ? 1 : 0; el.style.transform = `${extra} scale(${k > 0 ? lerp(.3, 1, ease.outBack(k)) : .3})`; };
+const count = (items, t) => items.filter(i => !i.ghost && t >= i.at + FALL * .8).length;
+window.DURATION = 10;
+window.renderAt = (t) => {
+  $('rays').style.transform = `rotate(${t * 5}deg)`;
+  for (const it of [...A, ...B]) {
+    if (it.ghost) { const k = seg(t, TL.ghosts + (it.x % 7) * .02, .35); it.d.style.opacity = .5 * k * (it === A.find(a => a === it) ? 0 : 1); it.d.style.transform = `translate(${it.x}px,${it.y}px) rotate(${it.rot}deg) scale(${lerp(.6, 1, ease.outBack(k))})`; continue; }
+    const k = clamp((t - it.at) / FALL), b = ease.outBounce(k), land = clamp((t - it.at - FALL * .36) / .18), sq = 1 - .16 * Math.sin(Math.PI * clamp(land));
+    it.d.style.opacity = k > 0 ? 1 : 0; it.d.style.transform = `translate(${lerp(it.x0, it.x, ease.outCubic(k))}px,${lerp(it.fromY, it.y, b)}px) rotate(${lerp(it.r0, it.rot, ease.outCubic(k))}deg) scale(${1 + (1 - sq) * .6},${sq})`;
+  }
+  // 2016
+  pop($('n1'), t, TL.note1, .4, 'rotate(7deg)'); pop($('y1'), t, TL.year1, .35);
+  const n1 = count(A, t), n2 = count(B, t);
+  $('c1').textContent = n1 + (n1 === 1 ? ' producto' : ' productos'); pop($('c1'), t, TL.drop1[0] + .2, .3, 'rotate(-4deg)');
+  // hoy: el panel inferior está apagado hasta que se nombra
+  const on = seg(t, TL.hoy - .15, .35); $('bot').style.filter = `brightness(${lerp(.42, 1, on)}) saturate(${lerp(.4, 1, on)})`;
+  pop($('y2'), t, TL.hoy, .35); pop($('n2'), t, TL.note2, .4, 'rotate(-6deg)');
+  $('c2').textContent = n2 + (n2 === 1 ? ' producto' : ' productos'); pop($('c2'), t, TL.drop2[0] + .2, .3, 'rotate(3deg)'); pop($('c3'), t, TL.ghosts + .1, .32, 'rotate(-3deg)');
+  // cierre: banda con el dato
+  const s = clamp((t - TL.stat) / .38), band = $('band'); band.style.opacity = s > 0 ? 1 : 0; band.style.transform = `rotate(-1.2deg) scale(${s > 0 ? lerp(1.5, 1, ease.outExpo(s)) : 1.5})`;
+  caps.update(t); caps.el.style.opacity = t > TL.stat - .1 ? 0 : caps.el.style.opacity;
+};
+window.__ready = true;
+</script></body></html>

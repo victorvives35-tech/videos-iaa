@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@import url('/node_modules/@fontsource/montserrat/900.css');
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#111}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import { ease, seg, loadFonts, Captions } from '/lib/kit.js';
+import { THREE, makeRenderer, studioEnv, sun } from '/lib/kit3d.js';
+await loadFonts(['900 80px Montserrat']);
+const renderer = makeRenderer({ exposure: 1.0 });
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf3d9c9);
+studioEnv(renderer, scene, .9); sun(scene, { pos: [3, 7, 4], intensity: 2.5 });
+const cam = new THREE.PerspectiveCamera(32, 1080 / 1920, .1, 100);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0xf3d9c9, roughness: .9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshPhysicalMaterial({ color: 0x4f8dff, roughness: .25, clearcoat: 1, clearcoatRoughness: .2 })); ball.castShadow = true; scene.add(ball);
+const caps = new Captions([{w:'Esto',t0:.2,t1:.5},{w:'es',t0:.5,t1:.7},{w:'una',t0:.7,t1:.9},{w:'prueba.',t0:.9,t1:1.5},{w:'¿Se',t0:1.9,t1:2.1},{w:'lee',t0:2.1,t1:2.4},{w:'bien?',t0:2.4,t1:3.0}]);
+window.DURATION = 10;
+window.renderAt = (t) => {
+  ball.position.y = 1 + Math.abs(Math.sin(t * 3)) * 1.2; ball.scale.setScalar(1);
+  cam.position.set(Math.sin(t * .4) * 7, 3.2, Math.cos(t * .4) * 7); cam.lookAt(0, 1.3, 0);
+  renderer.render(scene, cam); caps.update(t);
+};
+window.__ready = true;
+</script></body></html>
