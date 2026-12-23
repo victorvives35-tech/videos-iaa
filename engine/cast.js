@@ -47,11 +47,23 @@
 // Cost: 32-38 draw calls (a plain character has 40-42), 44-85k triangles, 2.0-2.05 x a plain character in render time (8 on screen:
 // +13-14 % per frame at q 1; median of 3 interleaved runs). Built from pieces merged per bone with vertex colours, one line mesh per bone with its own thickness per vertex.
 // Test bench: engine/stories/_cast.js + build/_cast.
+//
+// ---- the body on a second level (body3d.js; opt-in per character: without body.three nothing changes)
+//   body   { three: 1 | { folds: 1 (depth of the folds), px: 1150 (texture pixels per metre), wrist: 1 }: modelled hands (15 shapes) and live cloth: one skin per sleeve, trouser leg and
+//            trunk that bends with the joints and makes folds at elbow, armpit, waist, hip and knee; collar, cuffs and hems with thickness, seams and buttons, line that is thin inside.
+//            act: 1 | { k, pies, idle: {...}, ... }: poses with weight on a leg, hips against shoulders, asymmetry and hands that rest on something (new names for guy's pose: hip cross chin pockets),
+//            tips { color, at }: stained finger tips, nails: colour | false, long, fat, ink { inner, tint, vary, ... } }
+//   outfit top: { vee, gap, roll, push, sleeveLen, end, fit, strip, stand, point, neckH, plain, ground(fn) } · bottom: { cuff, cuffH, len, thread, pockets } · apron: { color, tex(g, w, h, vW), strap, band, len,
+//            pocket, cross, ... } a cloth apron that falls over the legs and sits with them · watch { color, dial }
+//   hair   { sculpt: corto3({...}) | melena3({...}) | (H) => { const P = pelo3(H); ... }, skin3: the skin }  (exported by body3d.js)
+//   All of it, option by option, in the header of body3d.js.
 
 import * as THREE from 'three';
-import { Character } from './character.js';
+import { Character, POSES } from './character.js';
 import { toonMat, canvasTex } from './toon.js';
+import { dress3, kit3, emit3, late3, actua3 } from './body3d.js'; // body: { three }
 import { clamp, lerp, smooth, sstep, hash, TAU } from './life.js';
+import { skull3, Face3, faceKey, toon3 } from './face3d.js'; // face: { three: 1 }
 
 const PI = Math.PI, { sin, cos, abs, min, max, sqrt, pow, exp, round } = Math;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -174,7 +186,7 @@ class Buf {
     g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', F(this.n, 3)); g.setAttribute('color', F(this.c, 3)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('aO', F(this.o, 2));
     const IX = (a) => new THREE.BufferAttribute(this.p.length / 3 > 65535 ? new Uint32Array(a) : new Uint16Array(a), 1); g.setIndex(IX(this.i));
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true;
-    if (line && this.l.length) { const g2 = new THREE.BufferGeometry(); for (const k in g.attributes) g2.setAttribute(k, g.attributes[k]); g2.setIndex(IX(this.l)); const o = new THREE.Mesh(g2, ink); o.userData.outline = true; o.castShadow = o.receiveShadow = false; m.add(o); }
+    if (line && this.l.length) { const g2 = new THREE.BufferGeometry(); for (const k in g.attributes) g2.setAttribute(k, g.attributes[k]); g2.setIndex(IX(this.l)); for (const q of Array.isArray(ink) ? ink : [ink]) { const o = new THREE.Mesh(g2, q); o.userData.outline = true; o.castShadow = o.receiveShadow = false; m.add(o); } }
     return m;
   }
 }
@@ -664,12 +676,13 @@ function dress(K, L) { // K: the look builder (K.b(bone, pattern) = Buf), L: the
   const nk = { crew: () => 0.592, collar: () => 0.6, rib: () => 0.59, turtle: () => 0.6, hood: () => 0.58, scoop: (p) => 0.585 - 0.13 * G2(p, 0, 0.75, 1), v: (p) => 0.6 - (top.deep ?? 0.15) * pow(max(0, 1 - abs(p) / 0.62), 1), boat: (p) => 0.548 - 0.02 * G2(p, 0, 0.8, 1), sweet: (p) => 0.44 + 0.03 * G2(abs(p) - 0.42, 0, 0.3, 1) - 0.035 * G2(p, 0, 0.16, 1), square: (p) => 0.6 - 0.11 * (1 - smooth((abs(p) - 0.42) / 0.12)), high: () => 0.61, off: () => 0.475 }[top.neck] || (() => 0.59);
   const neckY = (p) => nk(abs(Math.atan2(sin(p), cos(p))));
   const y0sk = top.bare ? -0.09 : min(neckY(0), neckY(0.4), neckY(1.4), neckY(PI)) - 0.06;
-  K.b('torso').add(grid(22, 9, (u, v) => { const p = u * TAU, y = lerp(y0sk, 0.74, v), q = B.at(y, p, !top.bare && y < neckY(p) - 0.004 ? -0.014 : 0); return [q[0], q[1], q[2], 1 - 0.3 * smooth((y - 0.6) / 0.05) * (cos(p) > -0.3 ? 1 : 0.6)]; }), skin, SK);
+  if (!L.body.three) K.b('torso').add(grid(22, 9, (u, v) => { const p = u * TAU, y = lerp(y0sk, 0.74, v), q = B.at(y, p, !top.bare && y < neckY(p) - 0.004 ? -0.014 : 0); return [q[0], q[1], q[2], 1 - 0.3 * smooth((y - 0.6) / 0.05) * (cos(p) > -0.3 ? 1 : 0.6)]; }), skin, SK);
   const ink = dark(skin, 0.38); if (top.bare) for (const s of [-1, 1]) K.b('torso').add(tube([B.at(0.4, s * 0.12, 0.002), B.at(0.365, s * 0.5, 0.003), B.at(0.4, s * 0.95, 0.002)], 0.005, { n: 7, m: 5 }), ink, { th: 0 });
   // ---- the top
   const off = top.off ?? 0.013, hemY = top.y0 ?? (top.rib ? 0.02 : -0.05), tuck = top.tuck ?? (O.overalls ? true : bot && bot.type !== 'overalls' && ['collar', 'v'].includes(top.neck) && !top.rib) ;
   const shut = over && over.collar === 'high' && top.neck !== 'turtle', sunk = over && over.collar !== 'high' ? ((f) => (y) => f(clamp((y - over.y0) / (0.588 - over.y0), 0, 1)))(opening(over.y0, 0.588, over.close, over.w ?? 0.66, over.cut ?? (over.skirt ? 0.1 : over.zip ? 0.004 : 0.3))) : over ? () => -1 : null;
-  if (!top.bare && !shut) { // (a garment buttoned up to the neck hides the top)
+  const D3 = L.body.three ? dress3(K, L, { top, over, bot, gl, neckY, nk, tuck, D, PAT, bt: bot ? bot.type || 'trousers' : 'bare', skirt: D || (bot && ['skirt', 'kilt'].includes(bot.type)) }) : {}; // body3d.js: live cloth, collar, hands (body: { three })
+  if (!top.bare && !shut && !D3.trunk) { // (a garment buttoned up to the neck hides the top)
     const y0 = tuck ? 0.06 : hemY, lowY = over && over.close > 0 ? max(y0, over.close - 0.12) : y0;
     cloth('torso', shell(B, { y0: D ? 0.1 : lowY, y1: neckY, off, folds: top.neck === 'sweet' ? 0.3 : top.rib ? 1.3 : 1, tuck: tuck && !D, loose: !tuck && !D && !top.rib, under: sunk, tile: tl(top), nv: 10 }), top);
     const N = (o, g = 0.0) => { const P = []; for (let i = 0; i <= 26; i++) { const p = i / 26 * TAU; P.push(B.at(neckY(p) + g, p, off + 0.001)); } return tube(P, o.r, { n: 40, m: 7, flat: o.flat ?? 1, tone: o.tone ?? 0.2, up: P.map((q, i) => B.normal(neckY(i / 26 * TAU), i / 26 * TAU)), back: 1 }); };
@@ -708,6 +721,7 @@ function dress(K, L) { // K: the look builder (K.b(bone, pattern) = Buf), L: the
   const sl = over && over.sleeve !== 'none' ? over : top, ty = sl.sleeve, sg = sl.sleeveColor ? { ...sl, color: sl.sleeveColor, pattern: sl.sleevePattern } : sl, pf = ty === 'puff', wide = ty === 'wide' || ty === 'bell', tight = ty === 'tight', loose = (over && over.sleeve !== 'none' ? 1.08 : 1) * (sl.off > 0.015 ? 1.05 : 1), rA = A * (tight ? 0.86 : 1) * loose, rib = sl.rib ? 1 : 0;
   for (const S of ['R', 'L']) {
     const up = 'up' + S, fo = 'fo' + S, sd = S === 'R' ? 1 : 2, longS = ty === 'long' || wide || tight || ty === 'puff';
+    if (D3.arms) continue;
     if (!longS || pf) K.b(up).add(limb([[0, 0.06 * A], [0.35, 0.06 * A], [0.75, 0.052 * A], [1, 0.05 * A]], 0.3, { cap: 0.75, join: 0.09 }), skin, SK);
     if (longS && !(pf && !sl.long)) {
       const cy = pf || tight ? 0.24 : 0.225, bigC = wide ? 1.75 : 1;
@@ -722,7 +736,7 @@ function dress(K, L) { // K: the look builder (K.b(bone, pattern) = Buf), L: the
     else K.b(fo).add(revolve([[0.03 * A, -0.2], [0.037 * lerp(1, A, 0.6), -0.215], [0.036 * lerp(1, A, 0.6), -0.275], [0.02, -0.285]], 10), gl ? gl.color : skin, { th: 0.0105, lo: slo });
     if (gl) K.b(fo).add(revolve([[0.03, -0.225, 0.6], [0.05 * A * (gl.long ? 1.1 : 1), -0.2 + (gl.long ? 0.09 : 0)], [0.053 * A * (gl.long ? 1.1 : 1), -0.21 + (gl.long ? 0.09 : 0)], [0.043, -0.25], [0.036, -0.28]], 12), gl.color, { th: 0.009 });
     if (O.watch && S === 'L') { K.b(fo).add(revolve([[0.03, -0.225], [0.05 * A, -0.222], [0.051 * A, -0.246], [0.03, -0.25]], 12), O.watch, { th: 0.005 }); K.b(fo).add(ell(0.045 * A, -0.234, 0.0, 0.014, 0.022, 0.024, 10, 6), '#f0ece0', { th: 0.005 }); }
-    for (const h of ['relax', 'open', 'fist', 'grip', 'point']) handPieces(K.b('wr' + S + ':' + h), h, S === 'R' ? -1 : 1, gl ? gl.color : skin, (L.body?.hands ?? 1.12) * lerp(1, A, 0.4), { fingers: L.body?.fingers, fat: lerp(1, A, 0.5), long: L.body?.long, nails: gl ? null : L.body?.nails });
+    if (!D3.hands) for (const h of ['relax', 'open', 'fist', 'grip', 'point']) handPieces(K.b('wr' + S + ':' + h), h, S === 'R' ? -1 : 1, gl ? gl.color : skin, (L.body?.hands ?? 1.12) * lerp(1, A, 0.4), { fingers: L.body?.fingers, fat: lerp(1, A, 0.5), long: L.body?.long, nails: gl ? null : L.body?.nails });
   }
   if (O.epaulettes || (over && over.epaulettes)) { const c = O.epaulettes || over.epaulettes, gc = typeof c === 'string' ? c : '#e0b64a'; for (const s of [-1, 1]) { const x = s * B.sx * 1.0, y = 0.5 + 0.088 * A * loose; K.b('torso').add(xf(grid(20, 7, (u, v) => { const a = u * TAU, t = v * PI, e = 0.6; return [0.095 * Math.sign(sin(a)) * pow(abs(sin(a)), e) * sin(t), 0.018 * cos(t), 0.07 * Math.sign(cos(a)) * pow(abs(cos(a)), e) * sin(t)]; }), TR(x - s * 0.02, y, 0, 0, 0, -s * 0.24)), gc, { th: 0.008 }); for (let i = 0; i < 9; i++) { const a = lerp(-1.5, 1.5, i / 8), px = x + s * (0.035 + 0.055 * cos(a)), pz = 0.074 * sin(a); K.b('torso').add(tube([[px, y - 0.02, pz], [px + s * 0.012, y - 0.05, pz * 1.08], [px + s * 0.012, y - 0.085, pz * 1.1]], 0.0115, { n: 3, m: 5 }), dark(gc, 0.06), { th: 0.004 }); } } }
   if (O.sash) { const q = (over ? over.off ?? 0.03 : off) + 0.012, P = [], n = 14; for (let i = 0; i <= n; i++) { const s = i / n; P.push(B.at(lerp(0.555, 0.05, s), lerp(-0.62, 1.25, s), q)); } K.b('torso').add(tube(P, 0.036, { flat: 0.2, n: 18, m: 8, up: P.map((_, i) => B.normal(lerp(0.555, 0.05, i / n), lerp(-0.62, 1.25, i / n))), tone: 0.12 }), O.sash, { th: 0.007 }); const Q = []; for (let i = 0; i <= n; i++) { const s = i / n; Q.push(B.at(lerp(0.555, 0.05, s), PI + lerp(0.5, -1.15, s) + (s < 0 ? 0 : 0), q)); } K.b('torso').add(tube(Q, 0.036, { flat: 0.2, n: 18, m: 8, up: Q.map((_, i) => B.normal(lerp(0.555, 0.05, i / n), PI + lerp(0.5, -1.15, i / n))), tone: 0.12 }), O.sash, { th: 0.007 }); }
@@ -730,7 +744,7 @@ function dress(K, L) { // K: the look builder (K.b(bone, pattern) = Buf), L: the
   const W = K.T; // the pelvis is built in the hips frame, scaled with the torso
   const sk = (g) => (g.color ? g : { ...g, color: '#3a4458' });
   if (bot) bot = { ...sk(bot) }; const bt = bot ? bot.type || 'trousers' : 'bare', skirt = D || (bot && ['skirt', 'kilt'].includes(bt) ? bot : null), shorts = bt === 'shorts', full = bot && !skirt && !shorts, under = skirt ? skirt.under || (D ? '#e8e2ea' : skin) : null;
-  if (full || shorts) {
+  if (D3.legs) void 0; else if (full || shorts) {
     if (!pat(bot) && bt === 'jeans') bot.pattern = { kind: 'denim', colors: [bot.color], size: 0.12 };
     cloth('hips', xf(shell(B, { y0: (p) => -0.075 + (bot.rise ?? 0) + (0.025 - 0.5 * (bot.rise ?? 0)) * abs(sin(p)), y1: 0.115, off: tuck && !(over && over.close > 0) ? 0.011 : -0.002, folds: 0.6, nv: 7, nu: 30, tile: tl(bot), ink: (j) => smooth((j - 1.5) / 2) }), TR(0, 0, 0, 0, 0, 0, W)), bot, { push: 0.02 });
     cloth('hips', ell(0, -0.055 + (bot.rise ?? 0) * 1.3, 0, (B.fem ? 0.12 : 0.105) * G, 0.052 - 0.3 * (bot.rise ?? 0), 0.062 * G, 14, 8), bot, { th: 0 });
@@ -864,7 +878,7 @@ const key = (o) => JSON.stringify(o, (k, v) => (typeof v === 'function' ? v.toSt
 export class CastCharacter extends Character {
   _build() {
     const sp = this.p.cast, grp = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-    this.mat = toonMat('#ffffff', { vertexColors: true }); this.pats = new Map(); this.sections = new Map(); this.looks = {};
+    this.mat = toonMat('#ffffff', { vertexColors: true }); if (sp.face && sp.face.three) toon3(this.mat, { key: 'cast', shade: [0.46, 0.36, 0.4] }); this.pats = new Map(); this.sections = new Map(); this.looks = {};
     this.hips = grp(this.root, 0, 0.6, 0); this.legs = []; this.arms = [];
     for (const side of [-1, 1]) { const pivot = grp(this.hips, side * 0.11), knee = grp(pivot, 0, -0.29), boot = grp(knee, 0, -0.27, 0.05); this.legs.push({ pivot, knee, boot }); }
     this.torso = grp(this.hips);
@@ -899,33 +913,33 @@ export class CastCharacter extends Character {
   // geometry of one look: a head section and a body section, shared between the looks that do not change them
   _sections(L) {
     const make = (kind, k, fn) => { const id = kind + k; if (!this.sections.has(id)) this.sections.set(id, fn()); return this.sections.get(id); };
-    L.headSec = make('H', key([L.skin, L.age, L.head, L.nose, L.ears, L.eyes.gap, L.eyes.size, L.eyes.shape, L.hair, L.beard, L.acc, L.marks.stubble]), () => this._headSection(L));
+    L.headSec = make('H', key([L.skin, L.age, L.head, L.nose, L.ears, L.eyes.gap, L.eyes.size, L.eyes.shape, L.hair, L.beard, L.acc, L.marks.stubble, ...faceKey(L)]), () => this._headSection(L));
     L.bodySec = make('B', key([L.skin, L.body, L.outfit, L.legK]), () => this._bodySection(L));
   }
   _emit(bufs, bones, sec) {
-    for (const [id, { bone, buf, pat }] of bufs) { if (buf.empty) continue; const m = buf.mesh(pat ? this._pat(pat) : this.mat, this.ink); m.name = id; m.visible = false; bones[bone].add(m); sec.meshes.push(m); (sec.by[bone] ||= []).push(m); }
+    for (const [id, { bone, buf, pat }] of bufs) { if (buf.empty) continue; const m = buf.mesh(pat ? pat.mat || this._pat(pat) : bones.hips && sec.B && sec.B.three ? sec.B.three.plain.mat : this.mat, (pat && pat.ink) || (sec.B && sec.B.three ? sec.B.three.ink : this.ink)); m.name = id; m.visible = false; bones[bone].add(m); sec.meshes.push(m); (sec.by[bone] ||= []).push(m); }
   }
-  _kit() { const bufs = new Map(), b = (bone, pat) => { const id = bone + (pat ? key(pat) : ''); if (!bufs.has(id)) bufs.set(id, { bone, pat, buf: new Buf() }); return bufs.get(id).buf; }; return { bufs, b }; }
+  _kit() { const bufs = new Map(), b = (bone, pat) => { const id = bone + (pat ? pat.id || key(pat) : ''); if (!bufs.has(id)) bufs.set(id, { bone, pat, buf: new Buf() }); return bufs.get(id).buf; }; return { bufs, b }; }
   _headSection(L) {
-    const K = this._kit(), B = K.b('head'), sec = { meshes: [], by: {} }, S = new Skull(L.head, { gap: L.eyes.gap, size: L.eyes.size }), skin = col(L.skin), lo = dark(mix(L.skin, '#c05040', 0.18), 0.24), hr = L.hair, acc = L.acc || {};
+    const K = this._kit(), B = K.b('head'), sec = { meshes: [], by: {} }, f3 = L.face && L.face.three ? skull3(L) : null, S = f3 ? f3.S : new Skull(L.head, { gap: L.eyes.gap, size: L.eyes.size }), skin = col(L.skin), lo = dark(mix(L.skin, '#c05040', 0.18), 0.24), hr = L.hair, acc = L.acc || {};
     sec.S = S; const sw = K.b('hairSw'), H = new Hair(S, hr, B, sw, this.seed), st = L.marks.stubble, sc = st && col(typeof st === 'string' ? st : mix(L.skin, hr.color, 0.34));
     const hairy = !['none', 'bald'].includes(hr.style), line = (t, p) => (hairy ? smooth(1 - abs(t - H.line(p) - 0.03) / 0.16) : 0);
     // the head: finer in front, shaded where the hair meets the skin
-    let i0 = 0; const T = [], fine = L.head.fine ?? 1, head = grid(round(54 * fine), round(38 * fine), (u, v) => { const q = (u - 0.5), ph = TAU * (0.56 * q + 1.76 * q * q * q), t = v * PI, p = S.at(t, ph); T.push([t, ph]); return [p[0], p[1], p[2], 1 - 0.2 * line(t, ph) - 0.16 * smooth((t - 2.55) / 0.3), 1]; });
+    H.cut = hairy && !hr.skull && !['bald', 'buzz', 'bowl', 'afro', 'dreads'].includes(hr.style); if (!f3) { let i0 = 0; const T = [], fine = L.head.fine ?? 1, head = grid(round(54 * fine), round(38 * fine), (u, v) => { const q = (u - 0.5), ph = TAU * (0.56 * q + 1.76 * q * q * q), t = v * PI, p = S.at(t, ph); T.push([t, ph]); return [p[0], p[1], p[2], 1 - 0.2 * line(t, ph) - 0.16 * smooth((t - 2.55) / 0.3), 1]; });
     if (hairy && !hr.skull && !['bald', 'buzz', 'bowl', 'afro', 'dreads'].includes(hr.style)) head.I = head.I.filter((x, f) => { const q = f - f % 3; return [0, 1, 2].some((k) => { const [t, p] = T[head.I[q + k]]; return t > H.line(p) - 0.3; }); }); const Kh = head.K.slice(); head.K.fill(1); B.add(head, () => { const k = Kh[i0], [t, p] = T[i0++], a = abs(p), fm = L.head.form ?? (L.age < 13 ? 0.45 : L.fem ? 0.6 : 1), ao = fm * (0.3 * G2(t - S.et + 0.15, a - S.ep * 0.62, 0.1, 0.17) + 0.26 * G2(t - 1.8, a - 0.23, 0.17, 0.075) + 0.42 * G2(t - 2.37, a, 0.05, 0.2) + 0.34 * G2(t - 2.2, a - 0.98, 0.2, 0.17) + 0.26 * G2(t - 1.38, a - 1.12, 0.28, 0.14)) + (acc.hat ? 0.42 * smooth((1.3 - t) / 0.22) * smooth((1.7 - a) / 0.4) : 0), c = skin.clone().lerp(lo, clamp((1 - k) * 2.2 + ao, 0, 1)); if (sc) { const m = smooth((t - lerp(1.92, 1.5, smooth((a - 0.5) / 0.6))) / 0.1) * smooth((1.45 - a) / 0.15) * (t < 2.2 && a < 0.2 ? smooth((t - 1.9) / 0.05) : 1); c.lerp(sc, 0.62 * m); } return c; }, { th: 0.0175 });
-    nosePieces(S, L.nose, B, L.skin); earPieces(S, hr.style === 'long' && !hr.tuck || hr.style === 'bob' ? 0 : L.ears, B, L.skin, L.age > 65 ? 1.12 : 1);
+    nosePieces(S, L.nose, B, L.skin); earPieces(S, hr.style === 'long' && !hr.tuck || hr.style === 'bob' ? 0 : L.ears, B, L.skin, L.age > 65 ? 1.12 : 1); }
     const hat = acc.hat ? hatPieces(S, acc.hat, K.b('hat')) : null;
     if (hat) { const put = H.put.bind(H); H.put = (g, o) => { for (let i = 0; i < g.P.length; i += 3) { const y = g.P[i + 1], k = smooth((y - hat.y + 0.05) / 0.06); if (k <= 0) continue; const x = g.P[i], z = g.P[i + 2], yy = max(0, y - hat.c), r = sqrt((x * x) / (hat.a * hat.a) + (z * z) / (hat.d * hat.d) + (yy * yy) / (hat.b * hat.b)); if (r > 0.95) { const f = lerp(1, 0.95 / r, k); g.P[i] = x * f; g.P[i + 2] = z * f; if (y > hat.c) g.P[i + 1] = hat.c + yy * f; } } g.I = g.I.filter((x, f) => { const q = f - f % 3; return [0, 1, 2].some((j) => g.P[g.I[q + j] * 3 + 1] < hat.y + 0.075); }); if (g.I.length) put(g, o); }; }
     if (hairy || hr.style === 'bald') H.build(); beardPieces(S, L.beard, B, hr); glassesPieces(S, acc.glasses, K.b('hat')); if (acc.hat2) hatPieces(S, acc.hat2, B);
     if (typeof acc.extra === 'function') acc.extra({ buf: B, hat: K.b('hat'), S, grid, tube, ell, bx, revolve, xf, TR });
     const swing = new THREE.Group(), pv = V(0, hr.style === 'long' || hr.style === 'bob' ? 0.12 : S.at(1.6, PI)[1], -0.12), inner = new THREE.Group(); swing.position.copy(pv); inner.position.copy(pv).negate(); swing.add(inner); this.head.add(swing); this._dangle(swing, ['ponytail'].includes(hr.style) ? 'cone' : 'cloth');
-    this._emit(K.bufs, { head: this.head, hairSw: inner, hat: this.head }, sec); for (const m of sec.by.hat || []) m.castShadow = false; sec.main = sec.by.head[0];
+    this._emit(K.bufs, { head: this.head, hairSw: inner, hat: this.head }, sec); for (const m of sec.by.hat || []) m.castShadow = false; if (f3) { sec.f3 = new Face3(this, L, f3, hairy || hr.style === 'bald' ? H : null, sec); return sec; } const fine = L.head.fine ?? 1; sec.main = sec.by.head[0];
     // the face: the front of the same surface, 2.5 mm out
     const F = grid(round(40 * fine), round(32 * fine), (u, v) => { const p = S.px(u * 640, v * 488, 0.0025); return [p[0], p[1], p[2], 1, 1, u, 1 - v]; }, [0, 0, 1]), fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(F.P), 3)); fg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(F.N), 3)); fg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(F.UV), 2)); fg.setIndex(F.I); sec.face = fg;
     return sec;
   }
   _bodySection(L) {
-    const K = this._kit(), sec = { meshes: [], by: {} }, T = 1 / L.legK; K.B = sec.B = new Bod(L.body); K.T = K.B.T = T;
+    const K = this._kit(), sec = { meshes: [], by: {} }, T = 1 / L.legK; K.B = sec.B = new Bod(L.body); K.T = K.B.T = T; if (L.body.three) K.B.three = kit3(this, K, L);
     K.skirt = (g, c, pat, o) => { const cs = typeof c === 'function' ? g.K.map(() => c().clone()) : null, f = () => { let i = 0; return cs ? () => cs[i++] : c; }; K.b('skirt', pat).add(g, f(), o); K.b('skirtSit', pat).add(seated(g), f(), o); };
     K.cape = (g, c, pat, o) => K.b('cape', pat).add(g, c, o);
     dress(K, L);
@@ -933,7 +947,7 @@ export class CastCharacter extends Character {
     const skirt = new THREE.Group(), cape = new THREE.Group(), capeIn = new THREE.Group(); this.hips.add(skirt); cape.position.set(0, 0.57, -0.06); capeIn.position.set(0, -0.57, 0.06); cape.add(capeIn); this.torso.add(cape); this._dangle(skirt, 'skirt'); this._dangle(cape, 'cone');
     const [r, l] = this.arms, [lr, ll] = this.legs, bones = { hips: this.hips, torso: this.torso, upR: r.sh, foR: r.el, upL: l.sh, foL: l.el, thR: lr.pivot, knR: lr.knee, ftR: lr.boot, thL: ll.pivot, knL: ll.knee, ftL: ll.boot, skirt, skirtSit: this.hips, cape: capeIn };
     for (const h of ['relax', 'open', 'fist', 'grip', 'point']) { bones['wrR:' + h] = r.wrist; bones['wrL:' + h] = l.wrist; }
-    this._emit(K.bufs, bones, sec); sec.main = sec.by.torso[0]; return sec;
+    this._emit(K.bufs, bones, sec); if (K.lives) emit3(this, K, bones, sec); sec.main = sec.by.torso[0]; return sec;
   }
   _apply(name) {
     const L = this.looks[name]; if (!L) { console.warn('cast: no look', name); return; } if (this.L === L) return;
@@ -950,14 +964,15 @@ export class CastCharacter extends Character {
   // the shape of a hand in this frame (after guy()): 'relax' | 'open' | 'fist' | 'grip' | 'point' (side -1 = right, 1 = left)
   hand(side, shape) { for (const a of this.arms) if (!side || a.side === side) a.fix = shape; return this; }
   applyPose(nameA, nameB, k, t, o = {}) {
-    const ks = this.lookKeys || this.p.cast.lookKeys; let n = this.baseLook; if (ks) { n = ks[0][1]; for (const [t0, x] of ks) if (t >= t0) n = x; } this._apply(n);
+    const ks = this.lookKeys || this.p.cast.lookKeys; let n = this.baseLook; if (ks) { n = ks[0][1]; for (const [t0, x] of ks) if (t >= t0) n = x; } this._apply(n); if (this.f3) this._fk = this.f3 = null;
     super.applyPose(nameA, nameB, k, t, o);
     const nm = o.point ?? nameB, kk = o.mix ? o.pointK ?? 1 : k, sh = (kk > 0.45 && HANDS[nm]) || 'relax'; for (const a of this.arms) { a.fix = null; a.shape = nm === 'fist' && a.side > 0 ? 'relax' : (o.run || 0) > 0.4 ? 'fist' : sh; }
+    if (this.L.body.act) actua3(this, nameA, nameB, k, (this.life ?? Character.life) ? [this._poseOf(nameA), this._poseOf(nameB)] : [POSES[nameA] || POSES.idle, POSES[nameB] || POSES.idle], { ...o, life: !!(this.life ?? Character.life) });
     const st = this.L.body.stoop; if (st) { this.torso.rotation.x += st; this.head.rotation.x -= st * 0.8; }
   }
   _late() {
     const by = this.L && this.L.bodySec.by; if (!by) return;
-    for (const a of this.arms) {
+    if (this.L.bodySec.three) late3(this); else for (const a of this.arms) {
       const S = a.side < 0 ? 'R' : 'L'; let h = a.fix || (a.finger.visible ? 'point' : a.grip.children.some((x) => x.visible) ? 'grip' : a.shape); a.wrist.rotation.y = -a.side * ({ relax: 0.62, open: -0.75, point: 0.5, fist: 0.35, grip: 0 }[h] ?? 0);
       for (const n of ['relax', 'open', 'fist', 'grip', 'point']) for (const m of by['wr' + S + ':' + n] || []) m.visible = n === h;
     }
@@ -987,7 +1002,7 @@ export class CastCharacter extends Character {
   // ---- the painted face: same arguments and layout as character.js _drawFace2 (every expression morphs, any mouth, any gaze)
   drawFace(args) { if ((this.life ?? Character.life) && !this._painting) { this._req = { ...args, direct: true }; this._ws = Character._ws; return; } this._args = args; if (this.L) this._drawFace2(args); }
   _drawFace2(args) {
-    const { expr = 'neutral', expr2 = null, k = 0, mouth = 0, blink = 0, look = [0, 0], brows = true, soot = 0, round: rnd = 0, browLift = 0 } = args, L = this.L, ctx = this.faceCtx, cx = 320, ey = 176, my = 326 + (L.mouth.y ?? 0), INK = '#150b0a';
+    const { expr = 'neutral', expr2 = null, k = 0, mouth = 0, blink = 0, look = [0, 0], brows = true, soot = 0, round: rnd = 0, browLift = 0 } = args, L = this.L, f3 = L.headSec.f3, ctx = this.faceCtx, cx = 320, ey = 176, my = 326 + (L.mouth.y ?? 0), INK = '#150b0a'; this.face.visible = !f3; if (f3) { this.brows.visible = false; f3.draw(args); return; }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, 640 * CS, 488 * CS); ctx.setTransform(CS, 0, 0, CS, 0, 0); ctx.lineCap = ctx.lineJoin = 'round';
     const A = EXPR[expr] || EXPR.neutral, B = expr2 ? EXPR[expr2] || EXPR.neutral : A, kk = expr2 ? clamp(k, 0, 1) : 0, kq = (x) => (expr2 && x != null ? clamp(x, 0, 1) : kk), kE = kq(args.kE), kB = kq(args.kB), kM = kq(args.kM), asB = args.asym ? args.asym[0] : 0, asM = args.asym ? args.asym[1] : 0;
     const l = (q) => lerp(A[q], B[q], kE), D = kE < 0.5 ? A : B, dE = kE < 0.5 ? expr : expr2 || expr, DM = kM < 0.5 ? A : B, m = clamp(mouth, 0, 1), happy = lerp(A.happyEye ? 1 : 0, B.happyEye ? 1 : 0, kE), skin = L.skin, sk1 = this._c1 ||= {}, sd = sk1[skin] ||= { d1: css(dark(mix(skin, '#b04a3a', 0.25), 0.16)), d2: css(dark(mix(skin, '#a04030', 0.3), 0.34)), d3: css(dark(mix(skin, '#702818', 0.35), 0.55)) };
