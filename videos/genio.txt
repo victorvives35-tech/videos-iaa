@@ -78,7 +78,7 @@
 @mix: 2
 @motor: 3
 
-{cam:hook}{card:title}En *Aladdín*, el Genio pidió un solo *deseo*... {cam:hookb}[mischievously] ¡y Disney no se lo *cumplió*!{pause:-0.2}
+{cam:hook}{card:title}En *Aladdín*, el Genio pidió un *deseo*... {cam:hookb}[mischievously] ¡y Disney no lo *cumplió*!{pause:-0.2}
 {cam:you!}{card:name}Tú, que le pones la *voz*, {cam:pay}{card:pay}cobras *cien veces* menos de lo normal... {cam:pact~}[whispers] a cambio de *una* cosa.{pause:-0.2}
 {cam:take!}Grabas la misma escena {cam:shadows}*veinticinco* veces... [surprised] ¡y todas salen *distintas*!{pause:-0.15}
 {cam:wish!}¿Y tu *deseo*? {card:quote}«No quiero *vender* nada: {cam:wish2}ni hamburguesas, ni *juguetes*».{pause:-0.15} {cam:deal}Y {card:katz}Disney dice: «*Trato hecho*».{pause:-0.15}

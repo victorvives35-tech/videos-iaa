@@ -77,7 +77,7 @@ pasa. Ninguna repite las de los últimos vídeos, ni la oficina de borrado, ni l
 
 ## Tarjetas
 - `title` (s 0): «MONSTRUOS, S.A.» (letra lisa del canal) + chip «2001». Arriba, ≤1,2 s; no tapa la cara de ella, el micro ni los globos.
-- `name` (en «Tú», ~4,0 s): `<i>EL DIRECTOR DE MONSTRUOS, S.A.</i><b>PETE DOCTER</b>`. Es el único nombre propio nuevo de todo el vídeo, y solo va aquí.
+- `name` (en «Tú», ~4,0 s): `<i>MONSTRUOS, S.A.</i><b>EL DIRECTOR</b>`. Ninguna tarjeta lleva nombres reales (norma del 23/12/2026): van en la descripción.
 - `girl` (en «una niña», ~7,1 s): `<i>TIENE 2 AÑOS Y MEDIO</i><b>LA VOZ ORIGINAL DE BOO</b>` («original»: en el doblaje de España sus palabras las dice otra voz). Pegada a su lado, corre con ella. Fuera en `ask!`. **Es la que evita el
   «no entendí»**: Boo es el dibujo, ella es la voz.
 - Rótulo de atrezo en `no`: pizarra del técnico, «TOMA 1: NO». En `adult2`, sello sobre el plano: «**PRIMERA PRUEBA · DESCARTADA**» (en «no cuela»).

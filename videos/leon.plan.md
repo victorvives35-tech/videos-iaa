@@ -74,13 +74,13 @@ Ninguna de las últimas ni de los otros Shorts en marcha: sin cabina tras un cri
 
 ## Tarjetas
 - `title` (s 0): «EL REY LEÓN» en la letra lisa del canal + chip «1994». Arriba, ≤1,2 s; no tapa el cubo.
-- `name` (en «Tú», ~4,0 s): `<i>EL RUGIDO DEL LEÓN</i><b>FRANK WELKER</b>` + chip «TAMBIÉN ES FRED, DE SCOOBY-DOO (EN INGLÉS)». Es el único nombre desconocido antes del s 20 y no lo dice la voz.
+- `name` (en «Tú», ~4,0 s): `<i>DE PROFESIÓN, ACTOR DE VOZ</i><b>EL RUGIDO DEL LEÓN</b>` + chip «TAMBIÉN ES FRED, DE SCOOBY-DOO (EN INGLÉS)». Ninguna tarjeta lleva nombres reales (norma del 23/12/2026): van en la descripción.
 - `real` (en «en el estudio», ~12,3 s): etiqueta con flecha hacia el diván: «LEÓN DE VERDAD» + chip de esquina «DISNEY, HACIA 1992».
 - `money` (en «más taquilleros», ~27,5 s): `<i>SUMANDO TODAS SUS PELÍCULAS</i><b>17.400 MILLONES DE DÓLARES</b>` + chip «ENTRE LOS 5 PRIMEROS · THE NUMBERS». Fuera en `face`.
-- `mark` (en «El jefe de sonido», ~31,5 s): `<i>JEFE DE SONIDO DE EL REY LEÓN</i><b>MARK MANGINI</b>`. La voz no lo nombra nunca: el nombre está aquí y en `same`.
+- `mark` (en «El jefe de sonido», ~31,5 s): `<i>EL REY LEÓN</i><b>EL JEFE DE SONIDO</b>`.
 - `polter` (en «para una película», ~37,7 s): chip grande «POLTERGEIST · 1982» en letra lisa. Se queda en la esquina, pequeño («1982»), durante `ranch!`: sitúa el rancho en aquellas grabaciones.
 - `year` (en «En 2019», ~45,5 s): chip «EL REY LEÓN · NUEVA VERSIÓN · 2019». En `big2`, la etiqueta del decorado: «RUGIDO · 1994».
-- `same` (en «A ese», ~59,1 s): chip «MARK MANGINI, OTRA VEZ», junto a él. Fuera en `end4`.
+- `same` (en «A ese», ~59,1 s): chip «EL MISMO JEFE DE SONIDO», junto a él. Fuera en `end4`.
 - `tiger` (en «un tigre», ~61,8 s): `<i>EL LEÓN DE LA METRO</i><b>VOZ DE TIGRE DESDE 1982</b>`. No tapa la cara del tigre ni el cubo.
 - Ninguna tarjeta tapa caras; subtítulo a `cap` 0.72 (franja ~0.62-0.78): caras, cubo y fauces por encima de y 0.58. `c.key()` en el cubo, el micro de la pértiga, el león, la sábana, la caja y el tigre.
 

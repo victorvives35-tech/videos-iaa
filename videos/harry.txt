@@ -11,14 +11,15 @@
 # - «Ni te lo cuentan» (alta): «I didn't know any of that had gone on»; no supo nada de esa primera oferta hasta que le dejaron hacer la prueba (THR
 #   2011, vía Stuff y Our Teen Trends; el Mirror, vía IMDb, dice que se lo ocultaron).
 # - El director te ve en la tele (muy alta): Columbus a THR (2021): de noche, en Londres, viendo la BBC, daban una miniserie de «David Copperfield»
-#   (1999): «But I thought, "That's Harry Potter"». Otras veces dice que fue en el hotel (CinemaBlend, El Popular) o que vio la cinta en la oficina de
+#   (1999): «But I thought, "That's Harry Potter"». Otras veces dice que fue en el hotel (El Popular y otros medios) o que vio la cinta en la oficina de
 #   reparto. El salto en la cama es comedia. Los padres dijeron que no después de esa serie (Stuff): por eso «te ha visto».
 # - Cientos de niños y ninguno vale (alta): Columbus: «We had auditioned hundreds of actors for the role of Harry, but with little luck» y, en otra
 #   entrevista, entre 800 y 1.000 (Heart). Las cifras bailan (300, 5.000, 16.000, 40.000): «cientos» se cumple en todas.
 # - El teatro (muy alta): en 2000, en la obra «Stones in His Pockets», en Londres, coincidieron el productor David Heyman, el guionista Steve Kloves y Daniel con sus
 #   padres; Heyman conocía al padre, agente literario (Wikipedia, East Valley Tribune, Christian Science Monitor 2001, The Daily Beast, MuggleNet 2016). «No mira la
-#   obra» (media-alta): Heyman: «I didn't pay any attention to the play, I was just looking at this boy» y «I remember turning around and I see this boy... these
-#   big, beautiful blue eyes»; Notable Biographies: los dos hombres se giraban una y otra vez a mirarlo. Radcliffe dice que la historia es cierta y está
+#   obra» (alta como relato suyo): Heyman: «I didn't pay any attention to the play, I was just looking at this boy», «All I was thinking about was the boy sitting in
+#   the row behind me» y «these big, beautiful blue eyes» (la letra cambia de un medio a otro; el contenido, no); Notable Biographies: los dos hombres se giraban una
+#   y otra vez a mirarlo. Radcliffe dice que la historia es cierta y está
 #   «exaggerated a bit». Dónde se sentaba cada uno varía (detrás de Heyman, en primera fila, en el vestíbulo): la voz no lo dice.
 # - La llamada (alta): a la mañana siguiente, a las nueve, Heyman llama al padre (MuggleNet, 2016). El cambio de trato (muy alta): «it was gonna be to
 #   shoot two films, and they'd both be done in England, and so they said, "OK, we'll let him audition"» (Radcliffe a THR 2011). La voz junta la llamada con el
@@ -35,7 +36,7 @@
 #   la montura lo dicen los medios, no él: no sale en la voz. Los «sospechosos» de esa semana son invención nuestra.
 # - FINAL, dato nuevo (alta): la autora, J. K. Rowling, rechazó hacer de Lily Potter, la madre de Harry, en la escena del espejo de la primera película. En su
 #   web: los cineastas se lo pidieron, pero no está hecha para actuar, «even [...] one who just has to stand there and wave. I would have messed it up somehow»
-#   (vía Mental Floss, Looper, Ranker, Yahoo/HuffPost, The Rowling Library, The List). Es el «solo tiene que saludar» y devuelve el gancho: los padres de Harry
+#   (vía Mental Floss, Looper, Ranker, Yahoo, The Rowling Library y The List). Es el «solo tiene que saludar» y devuelve el gancho: los padres de Harry
 #   dijeron que no... y la madre de Harry, también. El papel fue para Geraldine Somerville.
 # - QUITADO: las lentillas verdes (ciertas: Heyman, Empire; le hincharon los ojos el primer día y se descartaron; dos alergias seguidas se pisan); los 160
 #   pares de gafas y las 60 varitas (Radcliffe dice que está exagerado); las dos gafas que se quedó de recuerdo; que el padre dejó su trabajo para
@@ -79,4 +80,4 @@
 {cam:bath!}Estás en la *bañera*... {cam:dad}y tu padre entra *corriendo*: {cam:dad2}«¿A que no sabes a quién quieren de *Harry*?».{pause:-0.15}
 {cam:night~}A las *dos* de la madrugada los despiertas: {cam:night2}[whispers] «¿Lo he *soñado*?».{pause:-0.2}
 {cam:rings!}En el rodaje te salen dos *círculos* de granitos en la cara. {cam:week}{card:week}Tardáis una *semana* en pillar al culpable: {cam:glasses}[mischievously] ¡las *gafas* de Harry!{pause:-0.15}
-{cam:end!}{card:mother}¿Y la *madre* de Harry, en la película? {cam:end2}{card:author}Se lo piden a la *autora* de los libros: {cam:end3}solo tiene que *saludar*... {cam:end4}[mischievously] ¡y también dice que *no*!
+{cam:end!}{card:mother}¿Y la *madre* de Harry, en la película? {cam:end2!}{card:author}Se lo piden a la *autora* de los libros: {cam:end3}solo tiene que *saludar*... {cam:end4}[mischievously] ¡y también dice que *no*!
