@@ -39,6 +39,7 @@ const out = [];
 for (const [f, a, b] of PARTS) {
   if (!(await have(f))) { out.push(todo(f, a, b)); continue; }
   let m; try { m = await import(`./f2/${f}.js`); } catch (e) { console.error(`PART ${f} FAILED TO LOAD: ${e.message}`); out.push(todo(f, a, b)); continue; }   // a broken part shows as a placeholder instead of killing the film
+  if (!Array.isArray(m.shots) || !m.shots.length) { console.error(`PART ${f} HAS NO SHOTS YET`); out.push(todo(f, a, b)); continue; }
   const ss = m.shots.map((s) => ({ ...s })).sort((x, y) => x.start - y.start);
   if (Math.abs(ss[0].start - a) > 0.35) console.warn(`film: ${f}.js starts at ${ss[0].start.toFixed(2)} s, expected ${a.toFixed(2)} s`);
   ss[0].start = a;
