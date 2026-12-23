@@ -970,7 +970,7 @@ export class Character {
   // back to the rest values of everything only the life layer moves (a character that leaves life mode)
   _unlife() {
     this._lifeUsed = false; this._req = null; this._gait = null; this._talkW = 0;
-    this.head.position.y = 0.95; this.hips.position.set(0, 0.6, 0); this.hips.rotation.set(0, 0, 0); this.torso.rotation.y = 0;
+    this.head.position.y = this.headY ?? 0.95; this.hips.position.set(0, 0.6, 0); this.hips.rotation.set(0, 0, 0); this.torso.rotation.y = 0;
     for (const a of this.arms) a.sh.position.y = 0.5;
     for (const L of this.legs) { L.pivot.rotation.set(0, 0, 0); L.knee.rotation.set(0, 0, 0); L.boot.rotation.set(0, 0, 0); }
     for (const d of this.dangles) { d.obj.rotation.copy(d.r0); d.obj.position.copy(d.p0); }
@@ -1073,7 +1073,7 @@ export class Character {
     this.hips.rotation.set(0, 0, 0.03 * w);
     this.torso.rotation.set(run * 0.18 - 0.012 * b + 0.012 * fbm(tt * 0.2, S + 31) + (VB ? VB.lean : 0), VB ? VB.twist : 0, -0.045 * w + 0.022 * fbm(tt * 0.27, S + 3));
     const dr = this._lopt('drift') ? 1 : 0;
-    this.head.position.y = 0.95 + 0.006 * b;
+    this.head.position.y = (this.headY ?? 0.95) + 0.006 * b;
     this.head.rotation.set(-run * 0.15 + hx + dr * 0.035 * fbm(tt * 0.32, S + 21) - 0.008 * b,
       dr * 0.07 * fbm(tt * 0.22, S + 23),
       dr * (P.tilt + 0.04 * fbm(tt * 0.27, S + 22)) + hz + 0.02 * w);

@@ -179,6 +179,27 @@ prueba (la elección de alturas y del golpe se hace una vez al cargar, en menos 
 volvere3 40-43 s contra el mismo tramo de volvere, q 1, 2 procesos, uno tras otro): 161,5 s con motor 3 y 165,5 s con
 motor 2 (la variedad se decide al cargar con la tabla de planos, ~0,2 s por proceso).
 
+## Personajes: cast.js
+
+`engine/cast.js` hace personajes detallados (cabeza con forma, nariz, orejas, pelo esculpido, vello facial, ropa modelada, manos
+con pulgar y tres dedos) que se reconocen por la silueta. Es opcional: la historia que no lo importa no cambia ni un píxel.
+
+```js
+import { castMember } from '../cast.js';
+const ana = castMember(ctx, { name: 'ana', age: 28, fem: true, skin: '#f3c9a4', head: 'heart', nose: 'snub',
+  eyes: { color: '#3f7a4a', shape: 'almond' }, hair: { style: 'ponytail', color: '#7a3a1e', bangs: 1 }, body: 'woman',
+  outfit: { top: { type: 'shirt', color: '#f4f0e6' }, over: { type: 'jacket', color: '#2f4a6a' }, bottom: 'jeans', shoes: 'sneakers' },
+  acc: { glasses: 'round' }, looks: { vieja: { age: 75, hair: { style: 'bun', grey: 1 } } } });
+guy(ana, t, 'plaza', 0, 0, { mouth: 'voice', expr: 'happy' });   // un Character normal: poses, gestos, labios, IK
+if (t > 30) ana.look('vieja');                                     // otra edad, ropa o peinado, siempre después de guy()
+```
+
+- Cada apartado admite un texto (el tipo) o un objeto que retoca ese tipo. **La lista completa está en la cabecera del archivo.**
+- `looks` solo lleva lo que cambia; `lookKeys: [[t, 'vieja']]` lo cambia por tiempo. `ana.hand(1, 'fist')` fija una mano; si no, la elige la pose.
+- Caricatura propia: silueta, peinado, paleta, edad y tipo de ropa; nada de logotipos, estampados ni broches exactos.
+- Coste: unas 2 veces un personaje normal (8 en pantalla a q 1: +13-14 % por fotograma). Para la gente del fondo, `people.js`.
+- Banco de pruebas: `engine/stories/_cast.js` con un `build/_cast/timeline.json` mínimo y `render.mjs build/_cast --stills "0.5,3,5"`.
+
 ## Escribir un guion
 
 ```text
