@@ -189,7 +189,7 @@ const s46 = [
       tr.say(S, t, { text: 'the grass over there is the same grass.', from: 'cow', at: R.cow.headWorld(0, 0.52, 0), t0: B6.say - 0.4, maxWidth: 640 });
       tr.fact(S, t, { kind: 'made', corner: 'tr', t0: 0 });
     },
-    sfx: [[B6.say, 'tr_ding'], [B6.same + 0.95, 'scribble', { gain: -5, pan: 0.4 }], [B6.same + 1.3, 'scribble', { gain: -8, pan: 0.4 }]],
+    sfx: [[B6.say, 'tr_ding'], [B6.same + 0.6, 'scribble', { gain: -5, pan: 0.4 }], [B6.same + 0.9, 'scribble', { gain: -8, pan: 0.4 }]],
     doc: D('The cow looks over the fence at the other paddock and delivers it, deadpan: “the grass over there is the same grass.” The scientists look at each other; one of them writes it down with reverence.', 'She turns away chewing; awe turns into confusion, then into careful note-taking.', 'Medium shot, cow on the left, the crew on the right.', 'Same fence; the two fields really are identical.', 'Translation chime, pencil on paper.', 'Cut on “But” to a grey afternoon.') },
   { id: '4.6c', start: T.c6,
     build(S) { const R = { F: farm(S, { time: 'overcast' }), cow: new Cow({ parent: S.scene }) }; R.ph = props.phone({ parent: S.scene, pos: [0, 1.4, 2.05], rot: [-0.12, PI / 2 - 0.5, 0], scale: 1.5 }); return R; },

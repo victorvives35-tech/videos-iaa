@@ -462,7 +462,7 @@ const s27 = [
       const d = goodBoy(R, t); d.express('neutral'); const talk = t > 0.18 && t < E7.this ? Math.abs(Math.sin((t - 0.18) * 9.5)) : 0; d.p.mouth = 0.45 * talk; d.p.headPitch = -0.05 * talk + 0.04; d.p.ears = 0.15; const br = tw(t, E7.over - 0.1, E7.over + 0.1, 0, 1, ease.outBack); d.p.browY_L = 0.03 * br; d.p.lidU_R = 0.3 * br; d.p.headTilt += -0.13 * br; d.p.tail = 0; d.p.lookY = kf(t, [[E7.drop + 0.3, 0], [E7.drop + 0.42, -0.7], [E7.drop + 0.85, -0.7], [E7.drop + 0.97, 0]]); d.p.lookX = -0.25; d.p.blink = bump(t, E7.this + 0.05, 0.22); d.apply();
       tr.say(S, t, { text: 'we’ve been over this.', from: 'dog', at: d.headWorld(0, 0.3, 0), t0: 0.02, decode: 0.08, size: 66, maxWidth: 420, seed: 3 });
     },
-    sfx: [[0.12, 'tr_ding', { seed: 3 }], [E7.jaw, 'squeak', { pitch: -6, gain: -4 }], [E7.drop, 'swish', { gain: -8 }], [E7.drop + 0.3, 'thud'], [E7.drop + 0.8, 'tail_thump', { gain: -2 }]],
+    sfx: [[0.12, 'tr_ding', { seed: 3 }], [E7.jaw, 'squeak', { pitch: -6, gain: -4 }], [E7.drop, 'swish', { gain: -8 }], [E7.drop + 0.3, 'thud'], [E7.drop + 0.55, 'tail_thump', { gain: -2 }]],
     doc: { visual: 'Close-up on the dog: “we’ve been over this.” Then back to the two of them as Mango’s jaw drops and the phone slides out of his hand onto the rug.', acting: 'One patient eyebrow, a slow blink; Mango is frozen with his mouth open and blinks twice; the dog glances at the fallen phone and back.', camera: 'Close-up, then a smooth pull-back to a two-shot that holds.', env: 'Living room.', audio: 'Translator chime, phone thud, silence, one tail thump.', transition: 'Holds until the chapter card.' } },
 ];
 function S27() { return Math.max(1, T27b - T27a - 0.8); }

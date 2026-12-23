@@ -13,6 +13,8 @@ Preferencias que el dueño del canal ha dado de palabra. Entre comillas van sus 
   justo debajo, o (b) algo que no puede seguir sin él. Interpretación: tampoco se contesta con estado a los recordatorios
   automáticos de «el usuario no sabe de ti»; y lo que deba saber del resultado (p. ej. un límite de la comprobación)
   va en una línea al entregar, no antes.
+- 23-12-2026, con el segundo vídeo casi acabado: «sigue pero enviame solo lo importante que estas gastando muchos tokens».
+  Refuerza lo anterior. Interpretación: además de callar, gastar menos (pocas imágenes de revisión, salidas cortas, agentes baratos).
 
 ## Shorts: solo cuando los pida
 - 22-12-2026, por la mañana: «cada vez que te pida un video largo vas a tener que hacer 6 shorts, piensa en eso».

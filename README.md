@@ -37,3 +37,38 @@ Guía para escribir planos: `docs/AUTHORING.md`; motor: `docs/ENGINE.md`.
 
 El vídeo es un experimento mental: los momentos «reality check» y las etiquetas «real today» / «made up (for now)» separan lo que
 la IA hace hoy de lo inventado. Personajes, diseños, música y guion son originales.
+
+## What Happens When AI Lets Animals Talk? — segundo vídeo largo (19:41, 1080p, inglés)
+
+Mismo sistema que el primero (todo generado por código); se trabaja con `FILM=2` delante de cada orden.
+
+| Qué | Dónde |
+|---|---|
+| Vídeo por capítulos (listo para ver / subir) | `output/film2/chapters/` |
+| Miniatura para YouTube (1280×720) | `output/film2/thumbnail.jpg` |
+| Título + hashtags, descripción, capítulos, etiquetas, comentario fijado | `docs/film2/YOUTUBE.md` |
+| Guion completo de la narración (2.821 palabras) | `docs/film2/SCRIPT.md` |
+| Lista de planos: narración, visual, actuación, cámara, entorno, sonido y transición de los 370 planos | `docs/film2/SHOT_LIST.md` |
+| Fuentes de la parte real (ballenas, elefantes, murciélagos, perros, cerdos…) | `docs/film2/SOURCES.md` |
+
+El archivo único supera los 100 MB por archivo de GitHub; por eso aquí está por capítulos (se unen sin pérdida igual que el primero,
+cambiando `output/chapters/` por `output/film2/chapters/`).
+
+### Cómo se regenera
+```
+FILM=2 python3 script/build_timeline.py     # tiempos: script/film2/script.json + voces + pausas (script/film2/holds/*.json)
+FILM=2 node src/render/cues.cjs             # planos y efectos de sonido -> build/film2/cues.json
+FILM=2 python3 src/audio/mix_film.py        # narración + música + efectos -> build/film2/audio/mix.wav
+FILM=2 python3 script/render_film.py        # render por trozos de 30 s (reanudable) -> output/film2/film_master.mp4
+FILM=2 python3 script/qc.py                 # fotogramas negros, congelados y cortes fuera de plano
+FILM=2 python3 script/audio_check.py        # efectos y música frente a la voz, medido sobre las pistas de la mezcla
+FILM=2 python3 script/finish.py             # exportación final con capítulos -> output/film2/
+FILM=2 python3 script/make_docs.py          # docs/film2/
+node src/render/png.cjs src/shots/thumb2.js build/film2/thumb "bg@1,fgK@1,fgW@1" && python3 script/film2/make_thumb.py   # miniatura
+```
+Los planos viven en `src/shots/f2/s<n>*.js` (los une `src/shots/film2.js`); guía para escribirlos: `docs/film2/AUTHORING.md`.
+Útiles de revisión: `script/review_sheet.py` (hojas de contacto del vídeo ya renderizado) y `script/check_anchors.py`
+(anclas de narración que caen en otra aparición de la misma palabra).
+
+Es un experimento mental declarado: nadie puede traducir a un animal hoy. Las etiquetas «real today» / «made up (for now)» /
+«scientists disagree» y los «reality check» separan la ciencia real de lo inventado. Personajes, diseños, música y guion son originales.
