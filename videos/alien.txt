@@ -1,0 +1,92 @@
+# «Alien» (Ridley Scott, 1979; en España, «Alien, el octavo pasajero»): en la escena más famosa, la del bicho que sale del pecho, los
+# gritos de los actores son de verdad. Sabían que iba a salir algo, pero no cómo, y a una actriz le dieron con la manguera en la
+# cara. Tú eres la actriz que hace de Lambert (Veronica Cartwright).
+# NOMBRES (norma del 23/12/2026): la voz y las etiquetas usan el nombre del PERSONAJE, nunca el del actor: tú = LAMBERT (Veronica Cartwright),
+# RIPLEY (Sigourney Weaver), la víctima = KANE (John Hurt), «el director» (Ridley Scott). Los nombres reales solo van en la descripción.
+# Datos verificados el 23/12/2026 por el escritor y, con búsquedas independientes, por el crítico (confianza entre paréntesis; leídos en los
+# extractos del buscador: el proxy no deja abrir las páginas originales):
+# - Los gritos son de verdad (alta): «What you saw on camera was the real response» (Tom Skerritt, que hacía de capitán: Empire, vía
+#   Wikipedia); Yaphet Kotto, también a Empire: fue real, no lo vieron venir; Cartwright, en varias entrevistas: reaccionó, no actuó. Weaver, en
+#   otra entrevista (Far Out, Fiji Times): el horror de las caras era real.
+# - Qué sabían y qué no (muy alta; aquí está la leyenda que hay que evitar): TODOS habían leído el guion. «We all knew there was going
+#   to be a chestburster scene, because it was in the script, but we didn't know how it was going to be done» (Cartwright, vía
+#   MovieWeb y JoBlo). Les habían enseñado una maqueta y solo les dijeron que movería la cabeza y tendría dientes (Cartwright, en Empire), pero no
+#   cómo se iba a hacer. John Hurt: lo que no sabían es que llevaba pequeñas cargas y que los iba a regar (Yahoo). Skerritt sí
+#   conocía el truco: estuvo en las reuniones (Yahoo Movies UK, 2019; IMDb). Por eso la voz dice «nadie os cuenta cómo» y nunca «nadie sabía
+#   nada» ni «nadie está actuando». Lo de que «los actores no sabían ni que salía un bicho» es falso.
+# - El aviso (alta): «They told me I'd get a little blood on my face» (Cartwright, audiocomentario; igual en SciFiNow) y «all Ridley told
+#   me was that some blood might splatter» (vía Empire y Cinemablography). La voz lo junta: «Igual te salpica un poquito de sangre».
+# - Horas arriba (alta): a la víctima la preparan por la mañana y a los demás los tienen arriba. Las cifras no coinciden (cuatro horas, según Empire y
+#   Collider; cuatro o cinco, en una transcripción; «varias horas», en otra): la voz dice «horas».
+# - La víctima, debajo de la mesa (muy alta): «we had an artificial chest screwed to the table, and John was underneath: it was an
+#   illusion that his neck was attached to the body» (Ridley Scott, vía Boing Boing, Den of Geek e IndieWire); O'Bannon y Roger Christian
+#   (Empire) cuentan lo mismo, y Weaver también. Le daban vino blanco para aguantar (Christian): sale en la imagen, no en la voz.
+# - La bolsa (alta, pero solo lo cuenta Scott): «It was basically a glove puppet. Roger Dicken walked in with it in a bag under his arm, because I
+#   didn't want anyone to see the alien» (DGA Quarterly, vía Alien Explorations). Dicken: la movía con la mano, tumbado debajo de la mesa
+#   (vía Monster Legacy y AvP Galaxy). OJO: para el empujón que rompe la camiseta se usó además un mecanismo (Cinefex, Bloody Disgusting):
+#   por eso la voz dice que el bicho «es una marioneta de mano», no que lo empujara una mano.
+# - Plástico, tripas y chubasqueros (muy alta): «the entire thing is shrouded in plastic, they have huge big buckets of offal
+#   sitting around, the place smells like formaldehyde like you wouldn't believe» y «everybody is wearing rain gear» (Cartwright, DVD de 2003 y
+#   Empire); «Everyone was wearing raincoats: we should have been a little suspicious» (Weaver, Empire; también en BBC News, 2017). La voz dice «tripas»
+#   y no «casquería»: se entiende igual en España y en América.
+# - La camiseta no se rompe (alta): Scott a The Hollywood Reporter (2019, vía NME y Yahoo): grita «¡Corten!» y los actores se echan a reír,
+#   nerviosos, porque aún no lo han visto. Lo confirman Cartwright (Empire: «we all start leaning forward again and all of a sudden it comes
+#   out»), Cinemablography (antes de repetir, le cortan un poco más la camiseta: es el tijeretazo de `cut`), Collider y Bloody Disgusting.
+# - La manguera (muy alta): «they had a whole jet pointed at me» (Cartwright, audiocomentario); en SciFiNow y con Michael Biehn cuenta que no
+#   sabía que la apuntaba y que se inclinó hacia ella de pura curiosidad. Dan O'Bannon, el guionista: un chorro de «about three feet long» (un metro).
+# - Patas arriba y a seguir (alta): «backed up and flipped upside-down» (Cartwright, Empire); como cree que siguen rodando, se levanta y vuelve a la
+#   escena (The Ultimate Rabbit, 2017, y MovieWeb); en las tomas sin montar se la ve resbalar y levantarse (IMDb). Las botas vaqueras solo las cita una
+#   fuente (The Ultimate Rabbit): salen en la imagen, no en la voz. QUITADO «se desmaya»: lo cuentan Ron Shusett y Kotto, pero ella no.
+# - No habrá otra toma (media-alta): después de la sangre ya no se repite, porque limpiar el decorado, que era blanco, llevaría unas dos semanas (Scott a
+#   THR, vía NME y Yahoo); Cartwright: «it was the only take we ever did» (SciFiNow). Otras versiones hablan de tomas anteriores fallidas (Collider; en
+#   Empire, con las mangueras atascadas): la frase aguanta con todas, porque habla de lo que viene después del chorro.
+# - Ripley (alta): «All I could think of was John, frankly. I wasn't even thinking that we were making a movie» (Weaver, Empire) y «John
+#   is dying» (BBC News, 2017, vía Ultimate Classic Rock). En la voz, sin el nombre del actor: «solo piensa en la víctima».
+# - Lo que quería el director (alta): «If an actor is just acting terrified, you can't get the genuine look of raw, animal fear» (Scott, Empire, vía
+#   No Film School). La voz lo cuenta sin comillas.
+# - FINAL, dato nuevo (muy alta; lo cuenta ella misma, igual, en 2011, 2013, 2014 y 2024): solo hizo la prueba para Ripley y creía que era Ripley; al
+#   llegar a Inglaterra la llaman de vestuario para probarle la ropa de Lambert, contesta «No, I'm Ripley» y llama a su agente, que le dice que sí
+#   (Popverse, sobre la C2E2 de 2024; WENN vía Newshub, 2011; Classic Film & TV Café, 2014; Texas Frightmare 2013; Wikipedia).
+# - QUITADO: lo de Kotto encerrado en su cuarto sin hablar con nadie (lo cuenta Shusett, de oídas); los litros de sangre y si era de cerdo
+#   (no coinciden las fuentes; O'Bannon dice «stage blood»: sangre de mentira); el número de cámaras (cuatro o cinco, según quién); que Stanley
+#   Kubrick llamó a Scott para preguntarle cómo lo había hecho (cierto y bonito, pero desvía); la niña de «Los pájaros» (era ella: desvía); «that
+#   scream? That was real» (Skerritt, sin medio conocido).
+# Basado en hechos reales, dramatizado. LO QUE NO SE RECREA: nada de la película. LA CRIATURA NO SALE, ni parecida, ni un trozo, ni su
+# sombra: solo la BOLSA de arpillera atada en la que la trajeron, que se mueve porque hay una mano dentro. Tampoco la escena (ni comida en la
+# mesa, ni nadie tumbado encima, ni camiseta blanca), ni el decorado de la nave, ni los uniformes, parches, cascos, trajes espaciales, huevos,
+# gato, androide, ordenadores, frases del guion, lema, cartel, tipografía, música, imágenes o modelos 3D. Lo rojo es SANGRE DE MENTIRA que
+# parece kétchup, sale de una MANGUERA que se ve y no hay vísceras: los cubos van tapados. Tono de broma pesada, para todos los públicos.
+# PERSONAJES Y DECORADOS ORIGINALES: lo que sale es quien los interpretó, no los personajes: las dos actrices, el actor y el director son caricaturas
+# amables, reconocibles por cara, pelo y complexión, con ropa de ensayo de 1978 de diseño nuestro. Son invención nuestra la señora del té y su
+# paraguas, el técnico del bigote, el de vestuario, los tocadores con nombre, los cartelitos («PECHO DE MENTIRA», «NO ABRIR»), la camiseta de rayas
+# turquesa y las caras que pone cada uno. Reparto, decorados y lista de planos en videos/alien.plan.md.
+@engine: story
+@story: alien
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: misterio
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+@motor: 3
+
+{cam:hook}{card:title}En *Alien*, cuando {card:rip0}el bicho sale del pecho, los gritos... {cam:hookb}[mischievously] ¡son de *verdad*!{pause:-0.2}
+{cam:you!}{card:name}A ti, la actriz que más *grita*, {cam:warn}el director solo te ha dicho: {cam:warn2}{card:quote}«Igual te salpica un *poquito* de sangre».{pause:-0.15}
+{cam:script!}{card:script}Por el guion, sabéis que sale *algo*. {cam:how~}[whispers] Pero nadie os cuenta... *cómo*.{pause:-0.2}
+{cam:up!}Os mandan arriba, al *camerino*... y pasan *horas*.{pause:-0.15}
+{cam:under!}{card:kane}Abajo, a la *víctima* la meten debajo de la mesa: {cam:head}solo asoma la cabeza... {cam:chest}y un pecho de *mentira*.{pause:-0.15}
+{cam:bag!}Y el bicho llega *escondido* en una bolsa... {cam:puppet}[mischievously] ¡es una marioneta de *mano*!{pause:-0.15}
+{cam:down!}Por fin bajáis... {cam:plastic}y está todo forrado de *plástico*. {cam:smell}Apesta: hay cubos de *tripas*... {cam:coats}[surprised] ¡y el equipo lleva *chubasquero*!{pause:-0.15}
+{cam:action!}¡Acción! El bicho empuja... {cam:stuck}[deadpan] y la camiseta no se *rompe*. {cam:cut}«¡Corten!». Os da la risa *floja*.{pause:-0.15}
+{cam:lean~}[whispers] Os acercáis otra vez... {cam:hose}y no ves la *manguera*... {cam:hose2}que te apunta a *ti*.{pause:-0.2}
+{cam:splat^}[surprised] ¡Un chorro de un *metro*... {cam:face}en toda la *cara*!{pause:-0.15}
+{cam:fall!}Caes *patas arriba*, te levantas... ¡y sigues *actuando*! {cam:clean}{card:clean}No habrá otra toma: limpiar esto llevaría dos *semanas*.{pause:-0.15}
+{cam:ripley!}{card:ripley}Ripley, la *protagonista*, solo piensa en la víctima: {cam:ripley2}«¡Se está muriendo de *verdad*!».{pause:-0.15}
+{cam:dir!}Eso quería el director: {cam:dir2}un miedo *animal*, imposible de *fingir*.{pause:-0.15}
+{cam:end!}¿Y sabes qué *tampoco* te contaron? ¡Tu *papel*! {cam:end2}{card:lambert}Nada más llegar, te prueban la ropa de *Lambert*... {cam:end3}[surprised] «¿Cómo que Lambert? {cam:end4}¡Si yo soy *Ripley*!».
