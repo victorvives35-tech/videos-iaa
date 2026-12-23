@@ -1,0 +1,117 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si viajas a la Prehistoria, no hables como un mono.",
+  "at": 0.05,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "harry",
+  "text": "[shouting] [slowly] [caveman voice] ¡Uga! ¡Yo, Carlos! ¡Tú, amigo!",
+  "gap": 0.27,
+  "stability": 0.4,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "lead": 0.07
+ },
+ {
+  "v": "daniel",
+  "text": "[polite] [refined] Buenas tardes. ¿Le pasa algo en la boca?",
+  "gap": 0.294,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.24,
+  "lead": 0.08
+ },
+ {
+  "v": "marcos",
+  "text": "El neandertal tenía el cerebro más grande que el tuyo. Y se nota.",
+  "gap": 0.27,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "daniel",
+  "text": "[polite] ¿Sabe usted cazar?",
+  "gap": 0.257,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[confident] Pido a domicilio.",
+  "gap": 0.306,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "daniel",
+  "text": "[concerned] ¿Y hacer fuego?",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[embarrassed] Tengo vitrocerámica.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "daniel",
+  "text": "[worried] ¿Y qué come?",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2
+ },
+ {
+  "v": "harry",
+  "text": "[proud] Soy vegano.",
+  "gap": 0.25,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "lead": 0.09
+ },
+ {
+  "v": "daniel",
+  "text": "[matter-of-fact] [dry] El tigre no.",
+  "gap": 0.256,
+  "stability": 0.6,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "take": 1
+ },
+ {
+  "v": "harry",
+  "text": "[screaming in terror] ¡Hostia puta!",
+  "gap": 0.276,
+  "stability": 0.3,
+  "tempo": 1.0,
+  "cap": 0.2,
+  "take": 1,
+  "lead": 0.09
+ },
+ {
+  "v": "matilda",
+  "text": "[solemn] [museum guide] Y a esta pintura la llamamos: el gilipollas.",
+  "gap": 0.254,
+  "stability": 0.5,
+  "tempo": 1.0,
+  "cap": 0.24
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que tú no durabas ni un martes.",
+  "gap": 0.27,
+  "tempo": 1.0,
+  "cap": 0.24
+ }
+]
