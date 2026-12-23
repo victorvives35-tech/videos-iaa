@@ -68,7 +68,9 @@ también como capítulo de un vídeo largo.
   animar: un revisor que no sabe quiénes son tiene que reconocerlos.
 - **El protagonista de la película, en pantalla** (el usuario, 23/12/2026, al ver que en matrix no salía el de las gafas): elegir historias
   cuyo «tú» o personaje principal sea el actor o la actriz famosos que hicieron el papel (caricatura amable, reconocible por cara, peinado y
-  complexión, en ropa corriente y con su etiqueta: «EL GENIO · ROBIN WILLIAMS»), y que salgan desde el gancho. Los personajes de la película en sí
+  complexión, en ropa corriente), y que salgan desde el gancho. **La voz y las etiquetas usan el nombre del personaje, no el del actor** (el
+  usuario, 23/12/2026; manda sobre «Quién es quién»): «el Genio», «Ripley», «LA VOZ DEL GENIO». El nombre real solo va en la descripción,
+  con las fuentes. Quien no hizo ningún papel (director, técnico) se nombra por lo que es: «el director», «la que dibujó…». Los personajes de la película en sí
   (su diseño y su vestuario) no se copian: lo que sale es quien los interpretó o un diseño nuestro.
 - **Listón de los personajes** (petición del usuario, 23/12/2026: «currarse mucho más los personajes, que es casi lo más
   importante»; desde el siguiente a boda). Es la fase a la que más trabajo se dedica, y no se anima nada hasta superarla:
