@@ -1,0 +1,12 @@
+[
+ {
+  "id": "chapas_locutor_c",
+  "text": "Minuto ciento dieciséis. Fábregas para Iniesta… ¡Iniesta! ¡Gol! ¡Gol, gol, gol! ¡Gol de España!",
+  "instruct": "Spanish male football radio commentator from Spain. Starts tense and fast, then explodes shouting with euphoria at the goal, screaming each gol louder and longer than the last. Very energetic. Castilian Spanish accent from Spain."
+ },
+ {
+  "id": "chapas_locutor_d",
+  "text": "Minuto ciento dieciséis. Fábregas para Iniesta… ¡Iniesta! ¡Gol! ¡Gol de España!",
+  "instruct": "Spanish male football radio commentator from Spain. Starts tense and fast, then explodes shouting with euphoria at the goal, holding the word gol in a long scream. Very energetic. Castilian Spanish accent from Spain."
+ }
+]
