@@ -409,7 +409,7 @@ const Y = { woof: at('8.8', 'part...') - T88c + 0.02, we: at('8.8', 'we can') - 
 function sofaScene(S) {
   const R = home(S, 'evening', 1.4); R.m = older(); S.scene.add(R.m.root); R.dog = new Dog({ parent: S.scene }); R.cat = new Cat({ parent: S.scene });
   const at_ = (x, y, z) => { const q = R.set.sofa.localToWorld(V3(x, y, z)); return [q.x, q.y, q.z]; };
-  R.sm = at_(-0.5, 0.44, 0.14); R.sd = at_(0.08, 0.44, 0.1); R.sc = at_(0.75, 0.93, -0.33); glow(0xffd9a0, 2.6, 0.3, { parent: S.scene, pos: [-2.75, 1.55, -1.1] }); glow(0x8fe6ff, 1.3, 0.34, { parent: S.scene, pos: [1.78, 0.92, -1.4] });
+  R.sm = at_(-0.5, 0.44, 0.14); R.sd = at_(0.14, 0.44, 0.1); R.sc = at_(0.84, 0.93, -0.33); glow(0xffd9a0, 2.6, 0.3, { parent: S.scene, pos: [-2.75, 1.55, -1.1] }); glow(0x8fe6ff, 1.3, 0.34, { parent: S.scene, pos: [1.78, 0.92, -1.4] });
   return R;
 }
 function sofaPose(S, t, R, scratch) {
@@ -419,7 +419,7 @@ function sofaPose(S, t, R, scratch) {
   const th = scratch * Math.abs(Math.sin(t * 21)); d.p.pawHL = [0, 0.07 * th, 0.03 * th]; d.apply();
   c.reset(t).idle(t); [c.p.x, c.p.y, c.p.z] = R.sc; c.p.y += 0.0; c.p.yaw = -0.75; c.p.loaf = 1; c.express('pleased'); c.p.headYaw = 0.5; c.p.tail = 0.5;
 }
-const petting = (R, t, amt) => { const e = R.dog.headWorld(-0.07, 0.2, 0.08); R.m.p.handWorldL = [e.x + 0.03 * amt * Math.cos(t * 17), e.y - 0.01 + 0.022 * amt * Math.sin(t * 17), e.z + 0.02]; R.m.p.handR = [-0.27, 0.07, 0.24]; };
+const petting = (R, t, amt) => { const e = R.dog.headWorld(0.215, 0.09, 0.03); R.m.p.handWorldL = [e.x + 0.03 * amt * Math.cos(t * 17), e.y - 0.01 + 0.022 * amt * Math.sin(t * 17), e.z + 0.02]; R.m.p.handR = [-0.27, 0.07, 0.24]; R.m.p.gripL = 'fist'; };
 
 function clicks(S, t, { from, to, t0, pat, dur = 0.8, color = SUN, r = 19 }) {
   const a = S.stage.project(v(from)), b = S.stage.project(v(to));
@@ -457,7 +457,7 @@ function terrace(S) {
 const s88 = [
   { id: '8.8a', start: T88a, end: T88b, build: sofaScene,
     update(S, t, R) {
-      const p = push(S, t, ease.inOut), k = tw(t, V.scr - 0.1, V.scr + 0.35, 0, 1, ease.inOut); S.stage.cam([-0.3 - 0.1 * p, 1.4, 4.55 - 0.35 * p], [-0.42 - 0.12 * p, 0.86, -0.4], 32);
+      const p = push(S, t, ease.inOut), k = tw(t, V.scr - 0.1, V.scr + 0.35, 0, 1, ease.inOut); S.stage.cam([-0.3 - 0.1 * p, 1.4, 4.15 - 0.85 * p], [-0.45 - 0.27 * p, 0.88, -0.4], 32);
       sofaPose(S, t, R, k); const m = R.m; m.mood([[0, 'relieved'], [0.55, 'pleased'], [V.ears, 'happy']], t); m.p.bounce -= 0.03 * tw(t, 0.2, 0.7, 0, 1, ease.inOut); m.p.lookX = 0.75; m.p.headYaw = 0.3; m.apply(); petting(R, t, k); m.apply(); const c = R.cat; c.p.lidU = 0.75; c.apply();
     },
     sfx: [[0, 'purr', { dur: 3.4, gain: -8, pan: 0.3 }], [V.scr + 0.1, 'rustle', { gain: -13 }], [V.scr + 0.4, 'tail_thump', { n: 4, gain: -6 }]],
