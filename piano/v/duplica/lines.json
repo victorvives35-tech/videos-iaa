@@ -1,0 +1,103 @@
+[
+ {
+  "v": "marcos",
+  "text": "Esta Nochebuena, tu cuñado se duplica cada vez que dice «te lo digo yo».",
+  "tempo": 1.0,
+  "gap": 0.12,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.45,
+  "at": 0.05
+ },
+ {
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[smug, theatrical, strong Argentine accent] El jamón se corta asííí, te lo digo shooo.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.0
+ },
+ {
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[proud, strong Argentine accent] ¡Te lo digo shooo!",
+  "tempo": 1.0,
+  "gap": 0.2,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.85
+ },
+ {
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[arguing, strong Argentine accent] ¡Te lo digo SHO!",
+  "tempo": 1.0,
+  "gap": -0.85,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.78
+ },
+ {
+  "v": "marcos",
+  "text": "A las diez veces, son mil veinticuatro.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.5
+ },
+ {
+  "v": "marcos",
+  "text": "A las veintiséis, hay más cuñados que españoles.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.7
+ },
+ {
+  "v": "marcos",
+  "text": "Y a las treinta y tres, más que personas en el mundo.",
+  "tempo": 1.0,
+  "gap": 0.12,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.76
+ },
+ {
+  "v": "gD1IexrzCvsXPHUuT0s3",
+  "model": "eleven_v3",
+  "stability": 0.0,
+  "text": "[furious] [screaming at the top of her lungs] ¡QUE te CALLES YAAAAA! ¡PEDAZO DE CABRÓÓÓÓÓÓN!",
+  "tempo": 1.0,
+  "gap": 0.12,
+  "cap": 0.08,
+  "af": "acompressor=threshold=-18dB:ratio=2.5:attack=4:release=90:makeup=1.5,alimiter=limit=0.8:attack=2:release=40:level=0,aecho=1:0.9:160|320:0.2|0.09",
+  "vol": 1.76
+ },
+ {
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[calm, condescending, strong Argentine accent] Será, en pluraaal. Te lo digo shooo.",
+  "tempo": 1.0,
+  "gap": 0.3,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.97
+ },
+ {
+  "v": "marcos",
+  "text": "Diecisiete mil millones.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.52
+ }
+]

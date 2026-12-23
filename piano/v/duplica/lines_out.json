@@ -1,0 +1,92 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Esta Nochebuena, tu cuñado se duplica cada vez que dice «te lo digo yo».",
+  "t0": 0.05,
+  "t1": 4.113,
+  "w0": 0,
+  "w1": 13
+ },
+ {
+  "i": 1,
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "text": "[smug, theatrical, strong Argentine accent] El jamón se corta asííí, te lo digo shooo.",
+  "t0": 4.263,
+  "t1": 7.377,
+  "w0": 14,
+  "w1": 22
+ },
+ {
+  "i": 2,
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "text": "[proud, strong Argentine accent] ¡Te lo digo shooo!",
+  "t0": 7.577,
+  "t1": 9.007,
+  "w0": 23,
+  "w1": 26
+ },
+ {
+  "i": 3,
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "text": "[arguing, strong Argentine accent] ¡Te lo digo SHO!",
+  "t0": 8.157,
+  "t1": 9.303,
+  "w0": 27,
+  "w1": 30
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "A las diez veces, son mil veinticuatro.",
+  "t0": 9.453,
+  "t1": 11.586,
+  "w0": 31,
+  "w1": 37
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "A las veintiséis, hay más cuñados que españoles.",
+  "t0": 11.736,
+  "t1": 14.229,
+  "w0": 38,
+  "w1": 45
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Y a las treinta y tres, más que personas en el mundo.",
+  "t0": 14.349,
+  "t1": 16.922,
+  "w0": 46,
+  "w1": 57
+ },
+ {
+  "i": 7,
+  "v": "gD1IexrzCvsXPHUuT0s3",
+  "text": "[furious] [screaming at the top of her lungs] ¡QUE te CALLES YAAAAA! ¡PEDAZO DE CABRÓÓÓÓÓÓN!",
+  "t0": 17.042,
+  "t1": 20.335,
+  "w0": 58,
+  "w1": 64
+ },
+ {
+  "i": 8,
+  "v": "LpFgGZKnqzZNQYkCyARb",
+  "text": "[calm, condescending, strong Argentine accent] Será, en pluraaal. Te lo digo shooo.",
+  "t0": 20.635,
+  "t1": 23.571,
+  "w0": 65,
+  "w1": 71
+ },
+ {
+  "i": 9,
+  "v": "marcos",
+  "text": "Diecisiete mil millones.",
+  "t0": 23.721,
+  "t1": 25.191,
+  "w0": 72,
+  "w1": 74
+ }
+]
