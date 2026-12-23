@@ -1,0 +1,87 @@
+{
+ "id": "sr_max",
+ "take": 0,
+ "text": "I count forty. Zoe, run! Dad says he's outside. Don't. Blink. What month is it?",
+ "heard": "I count forty. Zoe, run! Dad says he's outside. Don't. Blink. What month is it?",
+ "match": 1.0,
+ "libre": "I count forty, Zoe, run. Dad says he's outside, don't blink, what month is it?",
+ "dur": 8.88,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "I",
+   "t0": 0.0,
+   "t1": 0.16
+  },
+  {
+   "w": "count",
+   "t0": 0.16,
+   "t1": 0.3
+  },
+  {
+   "w": "forty.",
+   "t0": 0.3,
+   "t1": 0.66
+  },
+  {
+   "w": "Zoe,",
+   "t0": 1.54,
+   "t1": 2.02
+  },
+  {
+   "w": "run!",
+   "t0": 2.44,
+   "t1": 2.8
+  },
+  {
+   "w": "Dad",
+   "t0": 3.56,
+   "t1": 3.9
+  },
+  {
+   "w": "says",
+   "t0": 3.9,
+   "t1": 4.16
+  },
+  {
+   "w": "he's",
+   "t0": 4.16,
+   "t1": 4.42
+  },
+  {
+   "w": "outside.",
+   "t0": 4.42,
+   "t1": 4.74
+  },
+  {
+   "w": "Don't.",
+   "t0": 5.94,
+   "t1": 6.38
+  },
+  {
+   "w": "Blink.",
+   "t0": 6.7,
+   "t1": 7.08
+  },
+  {
+   "w": "What",
+   "t0": 7.94,
+   "t1": 8.2
+  },
+  {
+   "w": "month",
+   "t0": 8.2,
+   "t1": 8.42
+  },
+  {
+   "w": "is",
+   "t0": 8.42,
+   "t1": 8.56
+  },
+  {
+   "w": "it?",
+   "t0": 8.56,
+   "t1": 8.7
+  }
+ ]
+}

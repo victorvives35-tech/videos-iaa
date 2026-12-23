@@ -1,7 +1,8 @@
 # videos-iaa
 
-Muestras de Shorts de 10 s (1080×1920, 30 fps) generadas por código: cada escena es una página HTML
+Shorts (1080×1920, 30 fps) generados por código: cada escena es una página HTML
 (DOM o three.js) que se dibuja fotograma a fotograma con Chromium y se codifica con ffmpeg.
+Hay ocho muestras de 10 s y un vídeo completo.
 
 ## Muestras (`muestras/`)
 
@@ -16,6 +17,22 @@ Muestras de Shorts de 10 s (1080×1920, 30 fps) generadas por código: cada esce
 | `07-futbol-de-chapas.mp4` | El gol de Iniesta recreado con chapas |
 | `08-museo-del-ano-2126.mp4` | Un museo del futuro explica 2026 |
 
+## Vídeos completos (`videos/`)
+
+| Archivo | Qué es |
+|---|---|
+| `summer-school-rules.mp4` | Historia de terror en inglés (87 s): a Max le llegan reglas al móvil en la escuela de verano, donde hay 40 alumnos que no deberían estar. Termina con «What would you do? A / B» para que el público decida en comentarios |
+
+La escena es `escenas/09-summer-school/`. Su `gen.py` corta las tomas de voz (una por personaje, para que no cambie el timbre)
+en frases, monta la línea de tiempo plano a plano y escribe `timeline.json` (planos, subtítulos, avisos del móvil, movimiento
+de la boca) y `audio.json`; después se renderiza y se mezcla como las demás. Historia y personajes son originales y ficticios.
+Para que el archivo no pese de más, el vídeo largo se renderiza con `node tools/render.mjs 09-summer-school --crf 24`.
+
+## Canal (`canal/`)
+
+`canal/canal.md` trae nombre, identificador, descripción y los textos del primer vídeo; `canal/foto-perfil.png` es la foto
+de perfil (se regenera con `canal/perfil.html`).
+
 ## Cómo se hace una escena
 
 ```
@@ -27,11 +44,12 @@ escenas/<nombre>/audio.json   # pistas: voces (audio/*.wav) y efectos sintetizad
 npm install                                   # three.js y tipografías
 node tools/render.mjs <nombre> --sheet 1,3,5  # hoja de contacto para revisar (escenas/<nombre>/_frames/sheet.jpg)
 node tools/render.mjs <nombre>                # vídeo mudo en build/<nombre>.silent.mp4
-python tools/mezcla.py <nombre>               # mezcla el audio y deja el mp4 final en muestras/
+python tools/mezcla.py <nombre>               # mezcla el audio y deja el mp4 final donde diga audio.json (muestras/ o videos/)
 ```
 
-- `tools/voz.py` genera las voces de `tools/voces.json` con un modelo abierto en local (Qwen3-TTS VoiceDesign) y
-  saca los tiempos por palabra (faster-whisper) para sincronizar animación y subtítulos.
+- `tools/voz.py` genera las voces de `tools/voces.json` (u otro guion con `--spec`, p. ej. `tools/voces_rules.json`) con un
+  modelo abierto en local (Qwen3-TTS VoiceDesign), saca los tiempos por palabra (faster-whisper) para sincronizar animación
+  y subtítulos, y transcribe cada toma sin darle el texto, para comprobar que se entiende.
   Necesita un entorno Python con `qwen-tts soundfile numpy scipy faster-whisper`.
 - `tools/sfx.py` sintetiza todos los efectos de sonido (no hay samples de terceros).
 - `lib/kit.js` (easing, subtítulos) y `lib/kit3d.js` (render three.js) son utilidades comunes.
@@ -40,4 +58,5 @@ python tools/mezcla.py <nombre>               # mezcla el audio y deja el mp4 fi
 
 - La cifra de «20 € en 2016 y hoy» (≈ +47 % en alimentos) es una estimación: hay que sustituirla por la serie del IPC del INE.
 - El clip de «Tu condena real» es una animación de ejemplo; el vídeo real lleva tu propia partida.
-- Las voces son de un modelo abierto; se pueden regenerar con ElevenLabs cuando haya créditos.
+- Las voces son de un modelo abierto; se pueden regenerar con ElevenLabs cuando haya créditos. La comprobación automática
+  es solo por transcripción: conviene escuchar cada vídeo antes de subirlo.

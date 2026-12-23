@@ -1,0 +1,117 @@
+{
+ "id": "sr_profe",
+ "take": 1,
+ "text": "Roll call. Max Rivera? Max. Zoe. Give me the phone. Every rule kept you inside. September, of course. Take my hand.",
+ "heard": "Roll call. Max Rivera. Max. Zoe. Give me the phone. Every rule kept you inside. September, of course. Take my hand.",
+ "match": 1.0,
+ "libre": "Roll call. Max Rivera, Max, Zoe. Give me the phone, every rule kept you inside. September, of course. Take my hand.",
+ "dur": 11.108,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Roll",
+   "t0": 0.0,
+   "t1": 0.18
+  },
+  {
+   "w": "call.",
+   "t0": 0.18,
+   "t1": 0.52
+  },
+  {
+   "w": "Max",
+   "t0": 1.22,
+   "t1": 1.62
+  },
+  {
+   "w": "Rivera?",
+   "t0": 1.62,
+   "t1": 1.9
+  },
+  {
+   "w": "Max.",
+   "t0": 2.48,
+   "t1": 2.84
+  },
+  {
+   "w": "Zoe.",
+   "t0": 3.64,
+   "t1": 3.94
+  },
+  {
+   "w": "Give",
+   "t0": 4.8,
+   "t1": 5.0
+  },
+  {
+   "w": "me",
+   "t0": 5.0,
+   "t1": 5.12
+  },
+  {
+   "w": "the",
+   "t0": 5.12,
+   "t1": 5.24
+  },
+  {
+   "w": "phone.",
+   "t0": 5.24,
+   "t1": 5.62
+  },
+  {
+   "w": "Every",
+   "t0": 5.84,
+   "t1": 6.06
+  },
+  {
+   "w": "rule",
+   "t0": 6.06,
+   "t1": 6.44
+  },
+  {
+   "w": "kept",
+   "t0": 6.44,
+   "t1": 6.74
+  },
+  {
+   "w": "you",
+   "t0": 6.74,
+   "t1": 6.92
+  },
+  {
+   "w": "inside.",
+   "t0": 6.92,
+   "t1": 7.36
+  },
+  {
+   "w": "September,",
+   "t0": 8.14,
+   "t1": 8.56
+  },
+  {
+   "w": "of",
+   "t0": 8.92,
+   "t1": 8.98
+  },
+  {
+   "w": "course.",
+   "t0": 8.98,
+   "t1": 9.26
+  },
+  {
+   "w": "Take",
+   "t0": 10.08,
+   "t1": 10.24
+  },
+  {
+   "w": "my",
+   "t0": 10.24,
+   "t1": 10.46
+  },
+  {
+   "w": "hand.",
+   "t0": 10.46,
+   "t1": 10.8
+  }
+ ]
+}

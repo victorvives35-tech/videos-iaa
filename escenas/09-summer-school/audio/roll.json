@@ -1,0 +1,32 @@
+{
+ "id": "sr_profe_roll",
+ "take": 1,
+ "text": "Time for roll call.",
+ "heard": "Time for roll call.",
+ "match": 1.0,
+ "libre": "Time for roll call.",
+ "dur": 1.295,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Time",
+   "t0": 0.0,
+   "t1": 0.22
+  },
+  {
+   "w": "for",
+   "t0": 0.22,
+   "t1": 0.46
+  },
+  {
+   "w": "roll",
+   "t0": 0.46,
+   "t1": 0.68
+  },
+  {
+   "w": "call.",
+   "t0": 0.68,
+   "t1": 0.92
+  }
+ ]
+}

@@ -1,0 +1,162 @@
+{
+ "id": "sr_zoe",
+ "take": 0,
+ "text": "Max… summer school has six kids. He's calling you! Don't look! Don't look! The doors are chained! Max… behind us. They're getting closer! It's August. Max… who do we trust?",
+ "heard": "Max… summer school has six kids. He's calling you! Don't look! Don't look! The doors are chained! Max… behind us. They're getting closer! It's August. Max… who do we trust?",
+ "match": 1.0,
+ "libre": "Max, summer school has six kids. He's calling you. Don't look, don't look, the doors are chained. Max, behind us, they're getting closer. It's August. Max, who do we trust?",
+ "dur": 15.339,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Max…",
+   "t0": 0.0,
+   "t1": 1.14
+  },
+  {
+   "w": "summer",
+   "t0": 1.14,
+   "t1": 1.52
+  },
+  {
+   "w": "school",
+   "t0": 1.52,
+   "t1": 1.82
+  },
+  {
+   "w": "has",
+   "t0": 1.82,
+   "t1": 2.04
+  },
+  {
+   "w": "six",
+   "t0": 2.04,
+   "t1": 2.32
+  },
+  {
+   "w": "kids.",
+   "t0": 2.32,
+   "t1": 2.74
+  },
+  {
+   "w": "He's",
+   "t0": 3.18,
+   "t1": 3.34
+  },
+  {
+   "w": "calling",
+   "t0": 3.34,
+   "t1": 3.64
+  },
+  {
+   "w": "you!",
+   "t0": 3.64,
+   "t1": 3.94
+  },
+  {
+   "w": "Don't",
+   "t0": 4.58,
+   "t1": 4.98
+  },
+  {
+   "w": "look!",
+   "t0": 4.98,
+   "t1": 5.24
+  },
+  {
+   "w": "Don't",
+   "t0": 5.66,
+   "t1": 5.88
+  },
+  {
+   "w": "look!",
+   "t0": 5.88,
+   "t1": 6.14
+  },
+  {
+   "w": "The",
+   "t0": 6.48,
+   "t1": 6.56
+  },
+  {
+   "w": "doors",
+   "t0": 6.56,
+   "t1": 6.74
+  },
+  {
+   "w": "are",
+   "t0": 6.74,
+   "t1": 6.92
+  },
+  {
+   "w": "chained!",
+   "t0": 6.92,
+   "t1": 7.36
+  },
+  {
+   "w": "Max…",
+   "t0": 8.18,
+   "t1": 8.78
+  },
+  {
+   "w": "behind",
+   "t0": 8.78,
+   "t1": 9.02
+  },
+  {
+   "w": "us.",
+   "t0": 9.02,
+   "t1": 9.42
+  },
+  {
+   "w": "They're",
+   "t0": 10.16,
+   "t1": 10.34
+  },
+  {
+   "w": "getting",
+   "t0": 10.34,
+   "t1": 10.54
+  },
+  {
+   "w": "closer!",
+   "t0": 10.54,
+   "t1": 11.0
+  },
+  {
+   "w": "It's",
+   "t0": 11.84,
+   "t1": 12.14
+  },
+  {
+   "w": "August.",
+   "t0": 12.14,
+   "t1": 12.42
+  },
+  {
+   "w": "Max…",
+   "t0": 13.64,
+   "t1": 14.24
+  },
+  {
+   "w": "who",
+   "t0": 14.24,
+   "t1": 14.4
+  },
+  {
+   "w": "do",
+   "t0": 14.4,
+   "t1": 14.48
+  },
+  {
+   "w": "we",
+   "t0": 14.48,
+   "t1": 14.62
+  },
+  {
+   "w": "trust?",
+   "t0": 14.62,
+   "t1": 15.08
+  }
+ ]
+}

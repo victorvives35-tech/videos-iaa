@@ -1,0 +1,32 @@
+[
+ {
+  "id": "sr_narr",
+  "lang": "English",
+  "text": "Rule one. Don't answer the roll call. Rule two. If they turn around, don't look at their faces. Rule three. When the bell rings, run. Rule four. They only move in the dark. Don't blink. Rule five. He is not a teacher. Ask him what month it is. Rule six. That is not your dad. What would you do?",
+  "instruct": "A middle-aged American man with a deep, low, hushed voice. He reads short rules from an anonymous text message, serious and ominous, close to the microphone, at a steady medium pace with a short pause after every sentence. American English accent."
+ },
+ {
+  "id": "sr_zoe",
+  "lang": "English",
+  "text": "Max… summer school has six kids. He's calling you! Don't look! Don't look! The doors are chained! Max… behind us. They're getting closer! It's August. Max… who do we trust?",
+  "instruct": "A twelve-year-old American girl, terrified, whispering urgently to her friend so the teacher will not hear. High, young, breathy child voice, fast and tense, with a short pause between sentences. American English accent."
+ },
+ {
+  "id": "sr_max",
+  "lang": "English",
+  "text": "I count forty. Zoe, run! Dad says he's outside. Don't. Blink. What month is it?",
+  "instruct": "A twelve-year-old American boy, scared, speaking in a low hushed voice, trying to stay calm. Young child voice, with a short pause between sentences. American English accent."
+ },
+ {
+  "id": "sr_profe",
+  "lang": "English",
+  "text": "Roll call. Max Rivera? Max. Zoe. Give me the phone. Every rule kept you inside. September, of course. Take my hand.",
+  "instruct": "A man in his fifties with a soft, calm, polite voice that is slightly too slow and too friendly, like a teacher who never raises his voice. Unsettling and emotionless, with a clear pause between sentences. American English accent."
+ },
+ {
+  "id": "sr_profe_roll",
+  "lang": "English",
+  "text": "Time for roll call.",
+  "instruct": "A man in his fifties with a soft, calm, polite voice that is slightly too slow and too friendly, like a teacher who never raises his voice. Unsettling and emotionless, with a clear pause between sentences. American English accent."
+ }
+]
