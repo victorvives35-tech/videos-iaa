@@ -185,5 +185,5 @@ for i, s in enumerate(shots):
     for a in s["actors"]:
         if len(a["faces"]) == 1 and a["faces"][0]["v"] in PAIR and a["character"] != "giant":
             a["faces"].append({"word": s["cue"] + (nxt - s["cue"] + 1) // 2, "v": PAIR[a["faces"][0]["v"]]})
-story = {"audio": "audio/giant.wav", "names": ["Otto", "Otto's", "Grandpa", "Grandpa's", "Chainsaw", "Doctor"], "sfx": ["Honk", "Clink", "Boom"], "endHoldFrames": 32, "shots": shots}
+story = {"width": 1080, "height": 1920, "audio": "audio/giant.wav", "names": ["Otto", "Otto's", "Grandpa", "Grandpa's", "Chainsaw", "Doctor"], "sfx": ["Honk", "Clink", "Boom"], "endHoldFrames": 32, "shots": shots}
 json.dump(story, open(os.path.join(HERE, "story.json"), "w"), indent=1); print(len(shots), "shots")

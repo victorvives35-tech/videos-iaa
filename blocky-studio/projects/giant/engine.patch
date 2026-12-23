@@ -1,6 +1,10 @@
 --- a/src/engine/Engine.ts
 +++ b/src/engine/Engine.ts
-@@ -116 +116 @@
+@@ -51,0 +52,3 @@
++    // shots are framed for 3:4; a taller picture keeps that width and shows more above and below
++    const tall = Math.max(1, (this.height / this.width) * 0.75);
++    if (tall > 1.01) fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * tall));
+@@ -116 +119 @@
 -  sun.shadow.mapSize.set(4096, 4096);
 +  sun.shadow.mapSize.set(2048, 2048);
 --- a/src/engine/anim/clips.ts
@@ -249,6 +253,12 @@
 +vfx.add("props", (p) => ({ object: buildProps((p.items ?? []) as any[]), update: () => {} }));
 --- a/src/remotion/Captions.tsx
 +++ b/src/remotion/Captions.tsx
+@@ -37 +37 @@
+-  const k = height / 960, size = CAPTION_TUNE.xHeight * EM_PER_XHEIGHT * k;
++  const tall = height / width > 1.5, k = tall ? (width / 720) * 1.18 : height / 960, size = CAPTION_TUNE.xHeight * EM_PER_XHEIGHT * k;
+@@ -40 +40 @@
+-    top: CAPTION_TUNE.baseline * k - ASCENT * size, fontFamily: FONT, fontSize: size, lineHeight: 1.4, fontWeight: 700,
++    top: (tall ? height * 0.665 : CAPTION_TUNE.baseline * k) - ASCENT * size, fontFamily: FONT, fontSize: size, lineHeight: 1.4, fontWeight: 700,
 @@ -47 +47 @@
 -      <div style={{ ...base, color: "#FCFCFC" }}>{word}</div>
 +      <div style={{ ...base, color: "#FFF23A" }}>{word}</div>
