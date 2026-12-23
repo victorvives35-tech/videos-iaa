@@ -1,0 +1,210 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<title>Squishy imposible · la Tierra</title>
+<style>
+@import url('/node_modules/@fontsource/baloo-2/500.css');
+@import url('/node_modules/@fontsource/baloo-2/700.css');
+@import url('/node_modules/@fontsource/baloo-2/800.css');
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden}
+body{background:#f9d8d6}
+#bg{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse 90% 62% at 50% 41%,#fff8f1 0%,#fee9e0 38%,#f9cfd2 78%,#f3bcc8 100%)}
+#bg b{position:absolute;left:0;top:0;border-radius:50%;filter:blur(38px)}
+#vig{position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse 80% 70% at 50% 45%,rgba(255,255,255,0) 55%,rgba(214,120,150,.22) 100%)}
+#ui{position:absolute;inset:0;z-index:10;font-family:'Baloo 2',sans-serif;color:#5a2f4a}
+#tag{position:absolute;left:0;right:0;top:214px;text-align:center;transform-origin:50% 40%}
+#tag .t1{display:inline-block;background:#e0356e;color:#fff;font:800 46px/1 'Baloo 2';letter-spacing:.03em;padding:20px 40px 12px;border-radius:999px;box-shadow:0 9px 0 #b7235a,0 22px 34px rgba(190,60,110,.28)}
+#tag .t2{margin-top:26px;font:700 36px/1 'Baloo 2';color:#8a4a69;letter-spacing:.02em}
+svg{position:absolute;inset:0}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;background:#fff;border-radius:999px;padding:13px 32px 7px 22px;font:700 38px/1.25 'Baloo 2';color:#5a2f4a;box-shadow:0 7px 0 rgba(90,47,74,.13),0 16px 30px rgba(170,80,110,.24);display:flex;align-items:center;gap:15px;opacity:0;transform-origin:50% 50%}
+.lab i{width:26px;height:26px;border-radius:50%;flex:none;margin-top:-6px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.16),0 0 0 3px rgba(90,47,74,.12)}
+.lab u{text-decoration:none;font-weight:500;color:#8a4a69}
+.cap{position:absolute;left:70px;right:70px;text-align:center;font:700 64px/1.15 'Baloo 2';color:#5a2f4a;-webkit-text-stroke:13px #fff;paint-order:stroke fill;opacity:0;transform-origin:50% 50%}
+.cap span,.fin span{display:inline-block;margin:0 .11em}
+.fin{position:absolute;left:0;right:0;top:1352px;text-align:center;font:800 56px/62px 'Baloo 2';color:#5a2f4a;-webkit-text-stroke:13px #fff;paint-order:stroke fill;transform-origin:50% 0}
+.fin div{display:inline-block;white-space:nowrap}
+.fin span{opacity:0}
+.fin .sol{color:#f0761c}
+#flash{position:absolute;inset:0;opacity:0;background:radial-gradient(circle 620px at 540px 820px,rgba(255,255,255,.98) 0%,rgba(255,255,255,.75) 38%,rgba(255,255,255,0) 100%)}
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="bg"></div><div id="vig"></div>
+<div id="ui">
+  <div id="tag"><div class="t1">SQUISHY IMPOSIBLE</div><div class="t2">n.º 1 · el planeta Tierra</div></div>
+  <svg id="lines" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+  <div class="lab" id="l0"><i style="background:#8a5a36"></i><span>Corteza <u>· 5–70 km</u></span></div>
+  <div class="lab" id="l1"><i style="background:#f0553a"></i><span>Manto <u>· 2.900 km</u></span></div>
+  <div class="lab" id="l2"><i style="background:#ffa52e"></i><span>Núcleo externo <u>· líquido</u></span></div>
+  <div class="lab" id="l3"><i style="background:#ffe45c"></i><span>Núcleo interno <u>· ≈ 5.400 °C</u></span></div>
+  <div class="cap" id="c0"></div><div class="cap" id="c1"></div><div class="cap" id="c2"></div>
+  <div class="fin" id="fin"></div>
+  <svg id="burst" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+  <div id="flash"></div>
+</div>
+<script type="module">
+import { clamp, lerp, ease, seg, pulse, rng, loadFonts, fetchJSON } from '/lib/kit.js';
+import { THREE, makeRenderer, studioEnv, sun, canvasTex } from '/lib/kit3d.js';
+await loadFonts(["500 40px 'Baloo 2'", "700 40px 'Baloo 2'", "800 40px 'Baloo 2'"]);
+const $ = (s) => document.querySelector(s);
+
+// ---------- guion de tiempos: una sola fuente, audio.json ----------
+const AU = await fetchJSON('./audio.json'); const VOZ = await fetchJSON('./audio/voz.json'); const WD = VOZ.words;
+const P = Object.fromEntries(AU.pistas.filter(p => p.id).map(p => [p.id, p])); const at = (id) => P[id].at;
+const NS1 = WD.findIndex(w => /[.!?]$/.test(w.w)) + 1;                 // la 1.ª frase acaba en el primer punto
+const wt = (i) => { const s = i < NS1 ? P.s1 : P.s2, k = s.tempo || 1, w = WD[i]; return [s.at + (w.t0 - s.from) / k, s.at + (w.t1 - s.from) / k]; };
+const T1 = at('sq1'), T2 = at('sq2'), TP = at('pop'), TL1 = at('lay1'), TL2 = at('lay2'), TLAB = [0, 1, 2, 3].map(i => at('lab' + i));
+
+// ---------- fondo: bokeh pastel ----------
+const BOKEH = (() => { const r = rng(11), bg = $('#bg'); const cols = ['#ffffff', '#ffe9c9', '#ffd3df', '#fff3e6', '#ffc9d6', '#ffffff', '#ffe2ec'];
+  return cols.map((c) => { const e = document.createElement('b'); const sz = 150 + r() * 260; e.style.cssText = `width:${sz}px;height:${sz}px;background:${c};opacity:${.35 + r() * .35}`; bg.appendChild(e); return { e, x: r() * 1080, y: 150 + r() * 1650, ph: r() * 6.28, sp: .12 + r() * .2, sz }; }); })();
+
+// ---------- escena 3D ----------
+const renderer = makeRenderer({ exposure: 1.02, alpha: true }); renderer.domElement.style.zIndex = 1; renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene(); studioEnv(renderer, scene, .85);
+const key = sun(scene, { pos: [-3.2, 6.5, 6], intensity: 2.3, size: 5, map: 2048, radius: 6, far: 30 }); key.color.set(0xfff4ea);
+const rim = new THREE.DirectionalLight(0xffc4d8, 1.1); rim.position.set(4, 2, -5); scene.add(rim);
+const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, .1, 100);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: 0x8a3358, opacity: .17 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.72; floor.receiveShadow = true; scene.add(floor);
+
+// ruido 3D (para continentes sin costuras)
+const h3 = (x, y, z, s) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683) ^ Math.imul(s, 1274126177); n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+function n3(x, y, z, s) { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  return lerp(lerp(lerp(h3(xi, yi, zi, s), h3(xi + 1, yi, zi, s), u), lerp(h3(xi, yi + 1, zi, s), h3(xi + 1, yi + 1, zi, s), u), v), lerp(lerp(h3(xi, yi, zi + 1, s), h3(xi + 1, yi, zi + 1, s), u), lerp(h3(xi, yi + 1, zi + 1, s), h3(xi + 1, yi + 1, zi + 1, s), u), v), w); }
+const fbm3 = (x, y, z, s, o = 3) => { let a = .5, f = 1, t = 0, n = 0; for (let i = 0; i < o; i++) { t += a * n3(x * f, y * f, z * f, s + i * 13); n += a; a *= .5; f *= 2.1; } return t / n; };
+
+// textura de la Tierra de juguete (equirrectangular) + caras
+const TW = 2048, TH = 1024; const base = document.createElement('canvas'); base.width = TW; base.height = TH;
+{ const g = base.getContext('2d'), img = g.createImageData(TW, TH), d = img.data; const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const sea1 = [38, 132, 232], sea2 = [92, 184, 250], land = [98, 205, 118], land2 = [62, 176, 96], shore = [176, 236, 150], ice = [246, 252, 255];
+  for (let j = 0; j < TH; j++) { const th = (j + .5) / TH * Math.PI, st = Math.sin(th), y = Math.cos(th);
+    for (let i = 0; i < TW; i++) { const ph = (i + .5) / TW * Math.PI * 2, x = -Math.cos(ph) * st, z = Math.sin(ph) * st;
+      let n = fbm3(x * 1.55 + 3.1, y * 1.55 + 7.7, z * 1.55 + 1.3, 5, 3);
+      const face = Math.acos(clamp(z, -1, 1)); n -= .16 * (1 - clamp((face - .42) / .3));           // la carita va sobre mar
+      let c = mix(sea1, sea2, clamp(fbm3(x * 3 + 9, y * 3, z * 3, 21, 2) * 1.5 - .25));
+      const thr = .545; if (n > thr) { c = n < thr + .014 ? shore : mix(land, land2, clamp((n - thr) * 9 + (fbm3(x * 7, y * 7, z * 7, 33, 2) - .5) * .8)); }
+      const lat = Math.abs(y) + (fbm3(x * 4, y * 4, z * 4, 41, 2) - .5) * .12; if (lat > .9) c = ice; else if (lat > .885) c = mix(c, ice, .6);
+      const k = (j * TW + i) * 4; d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255; } }
+  g.putImageData(img, 0, 0); }
+function faceTex(kind) {
+  return canvasTex(TW, TH, (g) => { g.drawImage(base, 0, 0); const cx = TW * .25, cy = TH * .5 + 6; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const sx of [-1, 1]) { g.fillStyle = 'rgba(255,128,160,.62)'; g.beginPath(); g.ellipse(cx + sx * 150, cy + 46, 40, 24, 0, 0, 7); g.fill(); }
+    const ink = '#2b2233';
+    if (kind === 'normal') { for (const sx of [-1, 1]) { g.fillStyle = ink; g.beginPath(); g.ellipse(cx + sx * 94, cy - 8, 20, 27, 0, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + sx * 94 - 7, cy - 17, 7.5, 0, 7); g.fill(); g.beginPath(); g.arc(cx + sx * 94 + 6, cy - 1, 3.5, 0, 7); g.fill(); }
+      g.strokeStyle = ink; g.lineWidth = 8; g.beginPath(); g.arc(cx, cy + 16, 22, .15 * Math.PI, .85 * Math.PI); g.stroke(); }
+    else { g.strokeStyle = ink; g.lineWidth = 11; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(cx + sx * 118, cy - 30); g.lineTo(cx + sx * 74, cy - 8); g.lineTo(cx + sx * 118, cy + 14); g.stroke(); }
+      g.lineWidth = 8; g.beginPath(); g.moveTo(cx - 26, cy + 34); g.quadraticCurveTo(cx - 13, cy + 22, cx, cy + 34); g.quadraticCurveTo(cx + 13, cy + 46, cx + 26, cy + 34); g.stroke(); }
+  }, { aniso: 8 });
+}
+const texNormal = faceTex('normal'), texSquish = faceTex('squish');
+
+// deformación blandita (pellizco en el eje X con abultamiento que conserva volumen "a ojo")
+const out = [0, 0, 0];
+function F(x, y, z, s, w) { const r2 = y * y + z * z, d = s * (.5 + .85 * Math.exp(-r2 / .14)), b = Math.sqrt(1 / (1 - Math.min(.8, s * .85))) - 1, k = 1 - .55 * x * x;
+  out[0] = x * (1 - d) * (1 - w * .045); out[1] = y * (1 + b * k * 1.15) * (1 + w * .05 * (1 - 1.6 * x * x)); out[2] = z * (1 + b * k * .9); }
+function hemi(phiStart) { const g = new THREE.SphereGeometry(1, 96, 96, phiStart, Math.PI); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (phiStart + uv.getX(i) * Math.PI) / (2 * Math.PI)); g.userData.base = g.attributes.position.array.slice(); return g; }
+function deform(g, s, w) { const b = g.userData.base, p = g.attributes.position.array, n = g.attributes.normal.array, e = 1e-3;
+  for (let i = 0; i < b.length; i += 3) { const x = b[i], y = b[i + 1], z = b[i + 2]; F(x, y, z, s, w); const fx = out[0], fy = out[1], fz = out[2]; p[i] = fx; p[i + 1] = fy; p[i + 2] = fz;
+    let ax = z, az = -x, al = Math.hypot(ax, az); if (al < 1e-4) { ax = 1; az = 0; al = 1; } ax /= al; az /= al;                      // t1 = Y × p
+    const bx = y * az, by = z * ax - x * az, bz = -y * ax;                                                                           // t2 = p × t1
+    let qx = x + e * ax, qy = y, qz = z + e * az, ql = Math.hypot(qx, qy, qz); F(qx / ql, qy / ql, qz / ql, s, w); const ux = out[0] - fx, uy = out[1] - fy, uz = out[2] - fz;
+    qx = x + e * bx; qy = y + e * by; qz = z + e * bz; ql = Math.hypot(qx, qy, qz); F(qx / ql, qy / ql, qz / ql, s, w); const vx = out[0] - fx, vy = out[1] - fy, vz = out[2] - fz;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; n[i] = nx / nl; n[i + 1] = ny / nl; n[i + 2] = nz / nl; }
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; }
+
+const skin = new THREE.MeshPhysicalMaterial({ map: texNormal, roughness: .36, clearcoat: .55, clearcoatRoughness: .28, sheen: .25, sheenColor: new THREE.Color(0xffffff) });
+const earth = new THREE.Group(); scene.add(earth);
+const gF = hemi(0), gB = hemi(Math.PI); const front = new THREE.Group(), back = new THREE.Group(); earth.add(back, front);
+const mF = new THREE.Mesh(gF, skin), mB = new THREE.Mesh(gB, skin); mF.castShadow = mB.castShadow = true; front.add(mF); back.add(mB);
+
+// cara de corte con las capas (se deforma igual que el borde)
+const cutTex = canvasTex(1024, 1024, (g, W) => { const c = W / 2, R = W / 2; const ring = (r0, r1, c0, c1) => { const gr = g.createRadialGradient(c, c, r0 * R, c, c, r1 * R); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.beginPath(); g.arc(c, c, r1 * R, 0, 7); g.fill(); };
+  ring(.95, 1, '#8a5a36', '#6e4326'); ring(.545, .95, '#ff8a4a', '#e2402f'); ring(.19, .545, '#ffc24a', '#ff9a2c'); ring(0, .19, '#fff7c4', '#ffe055');
+  const r = rng(5); for (let i = 0; i < 2600; i++) { const a = r() * 6.283, rr = Math.sqrt(r()) * .94 * R; g.fillStyle = `rgba(255,255,255,${.03 + r() * .07})`; g.beginPath(); g.arc(c + Math.cos(a) * rr, c + Math.sin(a) * rr, 1.5 + r() * 5, 0, 7); g.fill(); }
+  g.lineWidth = 7; for (const [rr, col] of [[.95, 'rgba(255,236,214,.9)'], [.545, 'rgba(255,240,200,.85)'], [.19, 'rgba(255,255,240,.9)']]) { g.strokeStyle = col; g.beginPath(); g.arc(c, c, rr * R, 0, 7); g.stroke(); }
+  g.strokeStyle = '#3f8f6a'; g.lineWidth = 9; g.beginPath(); g.arc(c, c, R - 4.5, 0, 7); g.stroke(); });
+const foam = new THREE.MeshStandardMaterial({ map: cutTex, roughness: .62 });
+function cutDisk() { const g = new THREE.CircleGeometry(1, 128); g.userData.base = g.attributes.position.array.slice(); return g; }
+const gCB = cutDisk(), gCF = cutDisk(); const cutB = new THREE.Mesh(gCB, foam), cutF = new THREE.Mesh(gCF, foam); cutF.rotation.y = Math.PI; back.add(cutB); front.add(cutF); cutB.receiveShadow = true;
+function deformDisk(g, s, w) { const b = g.userData.base, p = g.attributes.position.array; for (let i = 0; i < b.length; i += 3) { F(b[i], b[i + 1], 0, s, w); p[i] = out[0]; p[i + 1] = out[1]; p[i + 2] = 0; } g.attributes.position.needsUpdate = true; }
+// volúmenes mullidos: manto (aro), núcleo externo (cúpula baja) y núcleo interno (bolita que brilla)
+const dome = (r, flat, mat) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 72, 36, 0, Math.PI * 2, 0, Math.PI / 2), mat); m.rotation.x = Math.PI / 2; const g = new THREE.Group(); g.add(m); g.userData.flat = flat; return g; };
+const outer = dome(.545, .2, new THREE.MeshStandardMaterial({ color: 0xff9d1c, roughness: .5, emissive: 0xff6a00, emissiveIntensity: .18 }));
+const inner = dome(.19, .9, new THREE.MeshStandardMaterial({ color: 0xffe873, roughness: .35, emissive: 0xffd95a, emissiveIntensity: .5 }));
+const mantleRing = new THREE.Mesh(new THREE.TorusGeometry(.745, .16, 24, 96), new THREE.MeshStandardMaterial({ color: 0xe23d24, roughness: .55, emissive: 0xa81a0c, emissiveIntensity: .1 }));
+back.add(mantleRing, outer, inner);
+const glowTex = canvasTex(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(255,250,210,1)'); gr.addColorStop(.25, 'rgba(255,225,120,.55)'); gr.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); });
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); glow.position.z = .2; back.add(glow);
+
+// dedos de plastilina con uñas pintadas (la punta, en el origen del grupo; el dedo sale hacia +x)
+const clay = new THREE.MeshStandardMaterial({ color: 0xee9f84, roughness: .58 });
+const crease = new THREE.MeshStandardMaterial({ color: 0xd98568, roughness: .7 });
+const polish = new THREE.MeshPhysicalMaterial({ color: 0xd92f66, roughness: .2, clearcoat: 1, clearcoatRoughness: .1 });
+const RT = .2, fr = (a) => a < RT ? Math.sqrt(RT * RT - (RT - a) * (RT - a)) : RT + .05 * clamp((a - RT) / .9);      // radio del dedo a distancia a de la punta
+function finger(sign) { const g = new THREE.Group(), inn = new THREE.Group(); const pts = []; for (let i = 0; i <= 24; i++) { const a = RT * (1 - Math.cos(i / 24 * Math.PI / 2)); pts.push(new THREE.Vector2(fr(a), a)); } for (let i = 1; i <= 16; i++) { const a = RT + i / 16 * 3.4; pts.push(new THREE.Vector2(fr(a), a)); }
+  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), clay); body.rotation.z = -Math.PI / 2; body.scale.z = .9; inn.add(body);
+  const nail = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), polish); nail.scale.set(.165, .128, .03); nail.position.set(.235, .0, fr(.235) * .9 - .012); inn.add(nail);
+  for (const a of [.66, 1.3]) { const c = new THREE.Mesh(new THREE.TorusGeometry(fr(a) - .004, .011, 10, 64), crease); c.rotation.y = Math.PI / 2; c.position.x = a; c.scale.set(.9, 1, 1); inn.add(c); }
+  inn.scale.x = sign; g.add(inn); g.rotation.z = -sign * .22; scene.add(g); return g; }
+const fR = finger(1), fL = finger(-1);
+
+// ---------- curvas de animación ----------
+const S1 = .27, S2 = .46, RISE1 = 1.2, HOLD1 = .3, REL1 = 1.05;
+function squeeze(t) { if (t < T1) return 0; if (t < T1 + RISE1) return S1 * ease.inOutCubic((t - T1) / RISE1); if (t < T1 + RISE1 + HOLD1) return S1 * (1 + .035 * Math.sin((t - T1 - RISE1) * 21));
+  if (t < T2) return S1 * (1 - ease.inOutQuad(clamp((t - T1 - RISE1 - HOLD1) / REL1))); if (t < TP) return S2 * ease.inOutQuad((t - T2) / (TP - T2)); const u = clamp((t - TP) / .42); return S2 * (1 - ease.outExpo(u)) * (1 - u); }
+function wobble(t) { let w = 0; const r1 = T1 + RISE1 + HOLD1 + REL1 * .8; if (t > r1 && t < T2 + .2) w += Math.sin((t - r1) * 6.283 * 3.0) * Math.exp(-(t - r1) / .3) * .8 * clamp(1 - (t - T2) / .2);
+  if (t > TP) w += Math.sin((t - TP) * 6.283 * 4.4) * Math.exp(-(t - TP) / .24) * 1.7; return w; }
+
+// ---------- rótulos y subtítulos ----------
+const LAB = [ { el: $('#l0'), x: 318, y: 330, a: 128, r: .975 }, { el: $('#l1'), x: 748, y: 418, a: 52, r: .76 }, { el: $('#l2'), x: 318, y: 1214, a: 222, r: .40 }, { el: $('#l3'), x: 642, y: 1300, a: 285, r: .07, ox: -30 } ];
+const NS = 'http://www.w3.org/2000/svg', svg = $('#lines');
+for (const L of LAB) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; L.line = document.createElementNS(NS, 'line'); L.dot = document.createElementNS(NS, 'circle');
+  L.line.setAttribute('stroke', '#6b3550'); L.line.setAttribute('stroke-width', 5); L.line.setAttribute('stroke-linecap', 'round'); L.dot.setAttribute('r', 10); L.dot.setAttribute('fill', '#fff'); L.dot.setAttribute('stroke', '#6b3550'); L.dot.setAttribute('stroke-width', 5); svg.append(L.line, L.dot); }
+const clean = (w) => w.replace(/[.]$/, '');
+const mkWords = (el, i0, i1) => { el.innerHTML = ''; const a = []; for (let i = i0; i <= i1; i++) { const s = document.createElement('span'); s.textContent = clean(WD[i].w); el.appendChild(s); a.push({ s, i, t: wt(i) }); } return a; };
+const brk1 = WD.findIndex(w => /…$/.test(w.w));                              // «Aprieto la Tierra…» | «… qué hay dentro»
+const CAPS = [ { el: $('#c0'), ws: mkWords($('#c0'), 0, brk1) }, { el: $('#c1'), ws: mkWords($('#c1'), brk1 + 1, NS1 - 1) } ];
+CAPS.forEach((c) => { c.el.style.top = '1318px'; c.t0 = c.ws[0].t[0] - .06; c.t1 = c.ws[c.ws.length - 1].t[1] + .3; }); CAPS[0].t1 = Math.min(CAPS[0].t1 + .5, CAPS[1].t0 - .02); CAPS[1].t1 = Math.min(CAPS[1].t1 + .25, TP - .05);
+// 2.ª frase: «El núcleo está…» pasa como subtítulo y el dato («Tan caliente como la superficie del Sol») se queda en pantalla, en dos líneas
+const iTan = WD.findIndex((w, i) => i >= NS1 && /^tan$/i.test(clean(w.w))), F0 = iTan > 0 ? iTan : NS1;
+if (iTan > 0) { const c = { el: $('#c2'), ws: mkWords($('#c2'), NS1, iTan - 1) }; c.ws[c.ws.length - 1].s.textContent += '…'; c.el.style.top = '1376px'; c.t0 = c.ws[0].t[0] - .06; c.t1 = wt(iTan)[0] - .04; CAPS.push(c); }
+const FIN = (() => { const el = $('#fin'); el.innerHTML = ''; const a = []; let k = WD.findIndex((w, i) => i >= F0 && /^(arde|como)$/i.test(clean(w.w))); if (k < 0) k = F0 + 2; let line = document.createElement('div'); el.appendChild(line);
+  for (let i = F0; i < WD.length; i++) { const s = document.createElement('span'); const isSol = i === WD.length - 1; let tx = clean(WD[i].w); if (i === F0) tx = tx[0].toUpperCase() + tx.slice(1); s.textContent = tx + (isSol ? ' ☀️' : ''); if (isSol) s.className = 'sol'; line.appendChild(s); a.push({ s, t: wt(i), isSol }); if (i === k) { el.appendChild(document.createElement('br')); line = document.createElement('div'); el.appendChild(line); } }
+  const mw = Math.max(...[...el.querySelectorAll('div')].map(d => d.offsetWidth)); if (mw > 900) el.style.fontSize = (56 * 900 / mw).toFixed(1) + 'px'; return a; })();
+const burst = $('#burst'); const RAYS = [...Array(14)].map((_, i) => { const l = document.createElementNS(NS, 'line'); l.setAttribute('stroke-linecap', 'round'); l.setAttribute('stroke', i % 2 ? '#e0356e' : '#ffffff'); l.setAttribute('stroke-width', i % 2 ? 12 : 16); burst.appendChild(l); return l; });
+const v3 = new THREE.Vector3(); const toPx = (x, y, z, obj) => { v3.set(x, y, z); if (obj) obj.localToWorld(v3); v3.project(cam); return [(v3.x * .5 + .5) * 1080, (-v3.y * .5 + .5) * 1920]; };
+
+window.DURATION = AU.duracion || 10;
+window.renderAt = (t) => {
+  const s = squeeze(t), w = wobble(t), opened = t >= TP, e = (t - TP) / .62;
+  // cámara: casi quieta; se acerca un poco al abrirse
+  const push = seg(t, TP + .1, 1.6, ease.inOutCubic); cam.position.set(Math.sin(t * .31) * .05, .62 + Math.sin(t * .23) * .03, lerp(11.0, 10.45, push)); cam.lookAt(0, -.43, 0); cam.updateMatrixWorld();
+  for (const b of BOKEH) b.e.style.transform = `translate(${b.x - b.sz / 2 + Math.sin(t * b.sp + b.ph) * 46}px,${b.y - b.sz / 2 + Math.cos(t * b.sp * .8 + b.ph) * 34}px)`;
+  // Tierra
+  earth.position.y = Math.sin(t * 1.5) * .022; earth.rotation.z = Math.sin(t * .9) * .012; earth.rotation.y = opened ? Math.sin((t - TP) * .8) * .1 * clamp((t - TP) / 1.2) : 0;
+  skin.map = s > .07 && !opened ? texSquish : texNormal;
+  deform(gB, s, w); deformDisk(gCB, s, w);
+  cutB.visible = mantleRing.visible = outer.visible = inner.visible = opened;
+  if (!opened) { front.visible = true; cutF.visible = false; front.position.set(0, 0, 0); front.rotation.set(0, 0, 0); deform(gF, s, w); }
+  else { front.visible = e < 1.25; cutF.visible = true; deform(gF, s * .5, w * .4); deformDisk(gCF, s * .5, w * .4); front.position.set(.25 * e, .9 * e - 6.4 * e * e, 2.3 * e); front.rotation.set(2.0 * e, 0, .55 * e); }
+  const kM = seg(t, TP + .1, .42, ease.outBack), kO = seg(t, TL1, .45, ease.outBack), kI = seg(t, TL2, .5, ease.outElastic);
+  mantleRing.scale.set(kM, kM, .22 * kM); outer.scale.set(kO, kO, outer.userData.flat * kO); inner.scale.set(kI, kI, inner.userData.flat * kI);
+  const hot = clamp((t - TL2) / .4), solT = FIN[FIN.length - 1].t[0], flare = pulse(t, solT - .05, solT + 1.6, .25, 1.2);
+  inner.children[0].material.emissiveIntensity = .42 + .1 * Math.sin(t * 5) * hot + 1.6 * flare; glow.material.opacity = hot * (.42 + .1 * Math.sin(t * 5)) + .5 * flare; glow.scale.setScalar(1.15 + .1 * Math.sin(t * 5) + .7 * flare);
+  // dedos
+  const appr = seg(t, .08, .62, ease.outCubic), dAxis = s * 1.35, grip = opened ? .012 * clamp((t - TP) / .4) : 0, xs = (1 - dAxis) * (1 - w * .045) - .05 + lerp(1.9, 0, appr) + grip;
+  fR.position.set(xs, earth.position.y - .01, 0); fL.position.set(-xs, earth.position.y + .01, 0);
+  renderer.render(scene, cam);
+
+  // --- capa 2D ---
+  const tag = $('#tag'); const tg = seg(t, .05, .45, ease.outBack) * (1 - seg(t, TP - .45, .3, ease.inCubic)); tag.style.opacity = clamp(tg * 1.4); tag.style.transform = `scale(${lerp(.8, 1, clamp(tg, 0, 1.2))})`;
+  for (const c of CAPS) { const a = clamp((t - c.t0) / .14) * clamp((c.t1 - t) / .16), k = ease.outCubic(clamp((t - c.t0) / .22)); c.el.style.opacity = a; c.el.style.transform = `translateY(${lerp(14, 0, k)}px) scale(${lerp(.95, 1, k)})`;
+    for (const x of c.ws) x.s.style.color = (t >= x.t[0] - .03 && t < x.t[1] + .1) ? '#e0356e' : ''; }
+  for (const x of FIN) { const k = clamp((t - x.t[0] + .04) / .16); x.s.style.opacity = k; const b = x.isSol ? 1 + .22 * pulse(t, x.t[0], x.t[0] + .5, .12, .38) : 1; x.s.style.transform = `translateY(${lerp(12, 0, ease.outCubic(k))}px) scale(${b})`; }
+  LAB.forEach((L, i) => { const k = seg(t, TLAB[i], .34, ease.outBack), ln = seg(t, TLAB[i] - .24, .26, ease.outCubic); L.el.style.opacity = clamp((t - TLAB[i]) / .08); L.el.style.transform = `translate(${L.x - L.w / 2}px,${L.y - L.h / 2}px) scale(${lerp(.6, 1, k)})`;
+    const [px, py] = toPx(Math.cos(L.a * Math.PI / 180) * L.r, Math.sin(L.a * Math.PI / 180) * L.r, .05, back); const ex = L.x + (L.ox ?? clamp(px - L.x, -L.w * .3, L.w * .3)), ey = L.y + (py > L.y ? L.h / 2 - 4 : -L.h / 2 + 4);
+    L.line.setAttribute('x1', px); L.line.setAttribute('y1', py); L.line.setAttribute('x2', lerp(px, ex, ln)); L.line.setAttribute('y2', lerp(py, ey, ln)); L.line.style.opacity = ln > 0 ? 1 : 0; L.dot.setAttribute('cx', px); L.dot.setAttribute('cy', py); L.dot.setAttribute('r', 10 * seg(t, TLAB[i] - .3, .2, ease.outBack)); L.dot.style.opacity = t > TLAB[i] - .3 ? 1 : 0; });
+  const [bx, by] = toPx(0, 0, 0, earth); const bu = clamp((t - TP) / .36), bo = bu > 0 && bu < 1 ? 1 - bu * bu : 0;
+  RAYS.forEach((l, i) => { const a = i / RAYS.length * 6.283 + .2, r0 = lerp(350, 520, ease.outCubic(bu)) + (i % 2) * 26, r1 = r0 + lerp(70, 18, bu); l.setAttribute('x1', bx + Math.cos(a) * r0); l.setAttribute('y1', by + Math.sin(a) * r0); l.setAttribute('x2', bx + Math.cos(a) * r1); l.setAttribute('y2', by + Math.sin(a) * r1); l.style.opacity = bo; });
+  $('#flash').style.opacity = pulse(t, TP - .02, TP + .2, .03, .17) * .9;
+};
+window.renderAt(0); window.__ready = true;
+</script></body></html>

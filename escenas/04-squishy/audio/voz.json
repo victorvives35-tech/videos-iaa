@@ -1,0 +1,100 @@
+{
+ "id": "squishy_asmr",
+ "take": 1,
+ "nota": "Qwen3-TTS VoiceDesign (local). Tiempos ajustados a mano; 0-0,95 s es un suspiro que se corta.",
+ "text": "Aprieto la Tierra… para ver qué hay dentro. El núcleo está tan caliente como la superficie del Sol.",
+ "dur": 8.96,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "Aprieto",
+   "t0": 1.08,
+   "t1": 1.6
+  },
+  {
+   "w": "la",
+   "t0": 1.6,
+   "t1": 1.76
+  },
+  {
+   "w": "Tierra…",
+   "t0": 1.76,
+   "t1": 2.25
+  },
+  {
+   "w": "para",
+   "t0": 2.8,
+   "t1": 2.94
+  },
+  {
+   "w": "ver",
+   "t0": 2.94,
+   "t1": 3.14
+  },
+  {
+   "w": "qué",
+   "t0": 3.14,
+   "t1": 3.32
+  },
+  {
+   "w": "hay",
+   "t0": 3.32,
+   "t1": 3.46
+  },
+  {
+   "w": "dentro.",
+   "t0": 3.46,
+   "t1": 3.98
+  },
+  {
+   "w": "El",
+   "t0": 5.42,
+   "t1": 5.62
+  },
+  {
+   "w": "núcleo",
+   "t0": 5.62,
+   "t1": 6.04
+  },
+  {
+   "w": "está",
+   "t0": 6.04,
+   "t1": 6.2
+  },
+  {
+   "w": "tan",
+   "t0": 6.2,
+   "t1": 6.6
+  },
+  {
+   "w": "caliente",
+   "t0": 6.6,
+   "t1": 7.15
+  },
+  {
+   "w": "como",
+   "t0": 7.15,
+   "t1": 7.43
+  },
+  {
+   "w": "la",
+   "t0": 7.43,
+   "t1": 7.58
+  },
+  {
+   "w": "superficie",
+   "t0": 7.58,
+   "t1": 8.27
+  },
+  {
+   "w": "del",
+   "t0": 8.27,
+   "t1": 8.41
+  },
+  {
+   "w": "Sol.",
+   "t0": 8.41,
+   "t1": 8.76
+  }
+ ]
+}

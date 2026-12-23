@@ -1,0 +1,156 @@
+{
+ "salida": "04-squishy-imposible.mp4",
+ "duracion": 10,
+ "pistas": [
+  {
+   "sfx": "pad",
+   "args": {
+    "d": 10,
+    "notes": [
+     220,
+     277.2,
+     329.6,
+     440
+    ],
+    "bright": 1500
+   },
+   "at": 0,
+   "gain": 0.06
+  },
+  {
+   "id": "s1",
+   "file": "audio/voz.wav",
+   "at": 0.28,
+   "from": 1.02,
+   "to": 4.05,
+   "gain": 1.0
+  },
+  {
+   "id": "sq1",
+   "sfx": "apreton",
+   "args": {
+    "d": 1.7,
+    "seed": 1,
+    "pitch": 1.0,
+    "hueco": [
+     0.0,
+     1.05
+    ],
+    "fondo": 0.2
+   },
+   "at": 0.5,
+   "gain": 0.34
+  },
+  {
+   "sfx": "squish",
+   "args": {
+    "d": 0.9,
+    "seed": 9,
+    "pitch": 1.35
+   },
+   "at": 2.0,
+   "gain": 0.09
+  },
+  {
+   "id": "sq2",
+   "sfx": "squish",
+   "args": {
+    "d": 1.0,
+    "seed": 5,
+    "pitch": 0.8
+   },
+   "at": 3.3,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "sfx": "plop",
+   "args": {
+    "seed": 2,
+    "pitch": 1.0
+   },
+   "at": 4.2,
+   "gain": 0.5
+  },
+  {
+   "id": "lay1",
+   "sfx": "pop",
+   "args": {
+    "pitch": 520
+   },
+   "at": 4.47,
+   "gain": 0.22
+  },
+  {
+   "id": "lay2",
+   "sfx": "pop",
+   "args": {
+    "pitch": 760
+   },
+   "at": 4.69,
+   "gain": 0.24
+  },
+  {
+   "sfx": "sparkle",
+   "args": {
+    "d": 0.8,
+    "seed": 3
+   },
+   "at": 4.75,
+   "gain": 0.16
+  },
+  {
+   "id": "lab0",
+   "sfx": "pop",
+   "args": {
+    "pitch": 880
+   },
+   "at": 5.05,
+   "gain": 0.12
+  },
+  {
+   "id": "lab1",
+   "sfx": "pop",
+   "args": {
+    "pitch": 990
+   },
+   "at": 5.45,
+   "gain": 0.12
+  },
+  {
+   "id": "lab2",
+   "sfx": "pop",
+   "args": {
+    "pitch": 1110
+   },
+   "at": 5.85,
+   "gain": 0.12
+  },
+  {
+   "id": "lab3",
+   "sfx": "pop",
+   "args": {
+    "pitch": 1320
+   },
+   "at": 6.25,
+   "gain": 0.12
+  },
+  {
+   "id": "s2",
+   "file": "audio/voz.wav",
+   "at": 5.5,
+   "from": 5.3,
+   "to": 8.96,
+   "gain": 1.0
+  },
+  {
+   "sfx": "sparkle",
+   "args": {
+    "d": 0.7,
+    "seed": 8
+   },
+   "at": 8.62,
+   "gain": 0.12
+  }
+ ]
+}

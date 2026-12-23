@@ -1,0 +1,95 @@
+{
+ "id": "titanic_narrador",
+ "take": 1,
+ "nota": "Qwen3-TTS VoiceDesign (local). Tiempos de faster-whisper; pausas ajustadas con la envolvente.",
+ "text": "El Titanic medía doscientos sesenta y nueve metros de largo. Así se vería… en plena Gran Vía.",
+ "dur": 8.784,
+ "sr": 24000,
+ "words": [
+  {
+   "w": "El",
+   "t0": 0.0,
+   "t1": 0.16
+  },
+  {
+   "w": "Titanic",
+   "t0": 0.16,
+   "t1": 0.58
+  },
+  {
+   "w": "medía",
+   "t0": 0.58,
+   "t1": 1.16
+  },
+  {
+   "w": "doscientos",
+   "t0": 1.16,
+   "t1": 1.96
+  },
+  {
+   "w": "sesenta",
+   "t0": 1.96,
+   "t1": 2.5
+  },
+  {
+   "w": "y",
+   "t0": 2.5,
+   "t1": 2.66
+  },
+  {
+   "w": "nueve",
+   "t0": 2.66,
+   "t1": 3.02
+  },
+  {
+   "w": "metros",
+   "t0": 3.02,
+   "t1": 3.38
+  },
+  {
+   "w": "de",
+   "t0": 3.38,
+   "t1": 3.68
+  },
+  {
+   "w": "largo.",
+   "t0": 3.68,
+   "t1": 4.05
+  },
+  {
+   "w": "Así",
+   "t0": 4.62,
+   "t1": 5.02
+  },
+  {
+   "w": "se",
+   "t0": 5.02,
+   "t1": 5.32
+  },
+  {
+   "w": "vería…",
+   "t0": 5.32,
+   "t1": 5.92
+  },
+  {
+   "w": "en",
+   "t0": 6.66,
+   "t1": 6.95
+  },
+  {
+   "w": "plena",
+   "t0": 7.08,
+   "t1": 7.62
+  },
+  {
+   "w": "Gran",
+   "t0": 7.64,
+   "t1": 7.92
+  },
+  {
+   "w": "Vía.",
+   "t0": 7.92,
+   "t1": 8.5
+  }
+ ]
+}

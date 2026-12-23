@@ -1,0 +1,180 @@
+{
+ "salida": "06-cabe-en-tu-calle.mp4",
+ "duracion": 10,
+ "pistas": [
+  {
+   "sfx": "room",
+   "args": {
+    "d": 4.0,
+    "seed": 4
+   },
+   "at": 0,
+   "gain": 0.1
+  },
+  {
+   "sfx": "drone",
+   "args": {
+    "d": 10,
+    "f": 55,
+    "bright": 420
+   },
+   "at": 0,
+   "gain": 0.14
+  },
+  {
+   "id": "v1",
+   "file": "audio/voz.wav",
+   "at": 0.0,
+   "from": 0.0,
+   "to": 4.15,
+   "tempo": 1.1,
+   "gain": 1.0,
+   "fx": "sala"
+  },
+  {
+   "sfx": "cinta",
+   "args": {
+    "d": 1.68,
+    "n": 27
+   },
+   "at": 1.05,
+   "gain": 0.2
+  },
+  {
+   "sfx": "pop",
+   "args": {
+    "pitch": 880
+   },
+   "at": 2.75,
+   "gain": 0.3
+  },
+  {
+   "sfx": "riser",
+   "args": {
+    "d": 1.25
+   },
+   "at": 2.5,
+   "gain": 0.16
+  },
+  {
+   "id": "corte",
+   "sfx": "boom",
+   "args": {
+    "d": 2.4,
+    "f": 40
+   },
+   "at": 3.75,
+   "gain": 0.45
+  },
+  {
+   "sfx": "horn",
+   "args": {
+    "d": 1.5
+   },
+   "at": 3.8,
+   "gain": 0.26
+  },
+  {
+   "sfx": "rumble",
+   "args": {
+    "d": 4.5
+   },
+   "at": 3.75,
+   "gain": 0.1
+  },
+  {
+   "sfx": "whoosh",
+   "args": {
+    "d": 1.8,
+    "f0": 160,
+    "f1": 1300
+   },
+   "at": 4.7,
+   "gain": 0.1
+  },
+  {
+   "sfx": "pad",
+   "args": {
+    "d": 4.6,
+    "notes": [
+     110,
+     164.8,
+     220,
+     277.2
+    ],
+    "bright": 1300
+   },
+   "at": 5.4,
+   "gain": 0.15
+  },
+  {
+   "id": "v2",
+   "file": "audio/voz.wav",
+   "at": 4.55,
+   "from": 4.58,
+   "to": 5.98,
+   "gain": 1.0,
+   "fx": "sala"
+  },
+  {
+   "id": "v3",
+   "file": "audio/voz.wav",
+   "at": 6.2,
+   "from": 6.58,
+   "to": 8.78,
+   "gain": 1.0,
+   "fx": "sala"
+  },
+  {
+   "id": "dim0",
+   "sfx": "tick",
+   "args": {
+    "pitch": 1700
+   },
+   "at": 7.3,
+   "gain": 0.3
+  },
+  {
+   "sfx": "pop",
+   "args": {
+    "pitch": 640
+   },
+   "at": 7.52,
+   "gain": 0.26
+  },
+  {
+   "id": "dim1",
+   "sfx": "tick",
+   "args": {
+    "pitch": 1900
+   },
+   "at": 7.95,
+   "gain": 0.3
+  },
+  {
+   "sfx": "pop",
+   "args": {
+    "pitch": 720
+   },
+   "at": 8.17,
+   "gain": 0.26
+  },
+  {
+   "id": "dim2",
+   "sfx": "tick",
+   "args": {
+    "pitch": 2100
+   },
+   "at": 8.6,
+   "gain": 0.3
+  },
+  {
+   "sfx": "pop",
+   "args": {
+    "pitch": 810
+   },
+   "at": 8.82,
+   "gain": 0.26
+  }
+ ]
+}
