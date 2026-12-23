@@ -20213,6 +20213,16 @@ def mx_softpile(k=0):
     return norm(out) * ar(len(out), 0.01, 0.4)
 
 
+def mx_thunder(dur=3.2):
+    """a storm over the bay, not on top of us: a soft crack, then a long rumble that rolls twice"""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    crack = filt(rng.standard_normal(n), lo=500, hi=3500) * np.exp(-t * 16) * smooth(t / 0.02)
+    roll_ = 0.35 + np.exp(-((t - 0.35) / 0.28) ** 2) + 0.7 * np.exp(-((t - 1.15) / 0.45) ** 2)
+    low = filt(rng.standard_normal(n), lo=35, hi=190) * roll_ + 0.35 * filt(rng.standard_normal(n), lo=190, hi=700) * roll_ ** 2
+    return norm(0.5 * norm(crack) + norm(low)) * smooth(t / 0.03) * smooth((dur - t) / 0.9)
+
+
 @_mx
 def mx_glassrain(sec):
     """fat slow drops on a window, near us: each one a small round tock, no two alike"""
@@ -20245,7 +20255,14 @@ def score_matrix():
         return w["end"] if end else w["start"]
 
     sh = t0
-    evs = lambda name, defs: [ev(name, k, default=d) for k, d in enumerate(defs)]
+
+    def evs(name, defs):
+        """every mark of that name, however many the picture has (none: the defaults)"""
+        xs = []
+        while ev(name, len(xs), default=-1.0) >= 0:
+            xs.append(ev(name, len(xs)))
+        return xs or list(defs)
+
     # ---- every sync point: the story's marks (ev: build/matrix/events.json, the contract in marks.md), else a word
     t_got = evs("gota", (0.06, 0.62, 1.08, wd("cae"), wd("pantalla")))
     t_sal = ev("sale", default=wd("pantalla", end=True) - 0.14)
@@ -20723,7 +20740,7 @@ def score_matrix():
         w = (b - a) / 7
         for k, m in enumerate((74, 70, 77, 81, 79, 77, 74, _, 75, 74, 70, 72, 65, _)):
             if m is not None:
-                place(x, hi_cel(m + 5 if False else m, 1.6), a + 0.02 + k * w / 2, 0.4 if k % 3 == 0 else 0.3)
+                place(x, hi_cel(m, 1.6), a + 0.02 + k * w / 2, 0.4 if k % 3 == 0 else 0.3)
         for t_, ms, d in ((a, (46, 58, 62, 65), 3 * w), (a + 3 * w, (39, 58, 63, 67), 2 * w), (a + 5 * w, (41, 57, 60, 65), 2 * w)):
             place(x, strings(list(ms), round(d + 0.35, 3), 0.3, 0.35, cut=1500), max(0, t_ - 0.05), 0.42)
             place(x, pb(ms[0], 0.9), t_ + 0.02, 0.35)
@@ -20790,7 +20807,7 @@ def score_matrix():
             t_ = a + 0.01 + k * bt / 2
             if t_ > t_dib - 0.02:
                 break
-            place(x, pb((39, 39, 46, 39, 38, 38, 45, 42)[k], 0.2), t_, 0.85)
+            place(x, pb((39, 39, 46, 39, 38, 38, 45, 42)[k], 0.2), t_, 0.62)
             place(x, mx_knife(k % 6), t_, 0.32 + 0.03 * k)
             place(x, mx_stick(k % 6), t_ + bt / 4, 0.22)
             for m in ((61, 67) if k < 4 else (60, 66)):
@@ -20826,7 +20843,9 @@ def score_matrix():
     drop(music, t_cas - 0.03, sh("glass") - 0.02, 1.0, fin=0.02, fout=0.02)               # the roller, up in the air
     drop(music, t_apa - 0.04, sh("which") - 0.02, 1.0, fin=0.03, fout=0.02)               # one finger
     drop(music, t_puf - 0.04, t_puf + 0.02, 1.0, fin=0.02, fout=0.02)
-    drop(music, t_end - 0.012, DUR + 1, 1.0, fin=0.01, fout=0.1)
+    drop(music, sh("end2") - 0.02, sh("end3"), 0.17, fin=0.05, fout=0.05)
+    drop(music, t_sor, t_end - 0.12, 0.55, fin=0.12, fout=0.02)                           # the slurp leads
+    drop(music, t_end - 0.12, DUR + 1, 1.0, fin=0.025, fout=0.1)                          # the slurp alone for a blink, then the lid
     talk = steps([(w["start"] - 0.08, w["end"] + 0.08, 1.0) for w in words], 0.2)
     lows_back = lambda x: x - 0.55 * talk * filt(x, hi=230)
     music = tame_peaks(lows_back(music), 3.5)
@@ -20875,6 +20894,7 @@ def score_matrix():
     bed(PRESSW, sh("four"), sh("which"), 0.05)
     bed(GARDEN, sh("which"), DUR + 0.5, 0.05)
     bed(BAY, sh("which"), DUR + 0.5, 0.026)
+    bed(GARDEN, t_end + 0.25, DUR + 0.5, 0.16)                                   # the garden comes back up under the last second
     # ---- the plain cuts that have no sound of their own get a soft breath of air with the camera's move
     for k, nm in enumerate(("hookb", "wife", "copy", "manga", "mags", "kids", "clip", "read", "side2", "yawn", "book", "fall", "redo", "hush", "end2", "end3")):
         place(sfx, _air(0.32, 700, 4200, ("cut", nm), 0.55), sh(nm) - 0.17, 0.07, pan=0.3 if k % 2 else -0.3)
@@ -20993,7 +21013,6 @@ def score_matrix():
         place(sfx, mx_tiles(k + 3), t_ + 0.13, 0.17, pan=(0.35, -0.3, 0.2)[k % 3])
     place(sfx, mx_pane(0.8), t_vol - 0.08, 0.5)
     place(sfx, pitch(sec_(INK, 0.62, 0.86), -2), t_mar + 0.04, 0.16)
-    card("quizas", 0.0, t=0.0)
     place(sfx, cut("unfold", 0.1, 0.45), t_gir, 0.18)
     place(sfx, page_flip(), t_gir + 0.1, 0.12)
     NK = lib("neckcrack")
@@ -21020,18 +21039,18 @@ def score_matrix():
     y = fit_len(BELT, int((b1 - b0 + 0.6) * SR))
     L_ = len(y) / SR
     y = bend(y, lambda u: -14 * smooth((u * L_ - (t_toc - b0) - 0.1) / (b1 - t_toc)) ** 1.4)
-    place(sfx, fade_out(fade_in(y, 0.05), 0.5), b0, 0.2)
+    place(sfx, fade_out(fade_in(y, 0.05), 0.5), b0, 0.16)
     for k, t_ in enumerate(t_plt):
         place(sfx, vary(lib("saucer"), ("plato", k), semis=1.2), t_, 0.14, pan=-0.45 + 0.3 * k)
-    place(sfx, sec_(lib("glassbonk"), 0.0, 0.5), t_toc - 0.01, 0.42, pan=0.4)
+    hero(sec_(lib("glassbonk"), 0.02, 0.5), t_toc, 0.32)
     YAW = lib("yawn")
-    place(sfx, pitch(YAW, 13), t_bos, 0.18, pan=0.3)
+    place(sfx, pitch(YAW, 13), t_bos, 0.14, pan=0.3)
     place(sfx, sec_(YAW, 0.0, 1.05), t_bo2, 0.26, pan=-0.1)
-    place(sfx, pitch(co_plop(1), -5), t_cae, 0.3, pan=0.25)
-    place(sfx, sec_(filt(lib("jellyslap"), hi=2500), 0.0, 0.25), t_cae, 0.18, pan=0.25)
+    hero(pitch(co_plop(1), -5), t_cae, 0.2)
+    place(sfx, sec_(filt(lib("jellyslap"), hi=2500), 0.0, 0.25), t_cae, 0.3, pan=0.25)
     # ---- the storm: the flash, the door, wet flip-flops, the thunder rolling in late; the book opened without hope, his forehead on it; she
     # pulls him up by the hair
-    place(sfx, with_rng("mxthu", thunder, 0.55, 3.0), t_rel + 0.3, 0.42, pan=0.2)
+    place(sfx, with_rng("mxthu", mx_thunder), t_rel + 0.3, 0.42, pan=0.2)
     place(sfx, sec_(lib("doorlock"), 0.0, 0.45), t_pue - 0.02, 0.26, pan=-0.3)
     for k, t_ in enumerate(t_cho):
         place(sfx, mx_sandal(k), t_, 0.16, pan=-0.2 + 0.15 * k)
@@ -21041,7 +21060,7 @@ def score_matrix():
     place(sfx, with_rng("mxr2", rustle, 0.25), t_fre + 0.02, 0.1)
     place(sfx, co_stretch(0.18, 1), t_end_ - 0.02, 0.16, pan=0.1)
     place(sfx, sec_(NK, 0.0, 0.3), t_end_ + 0.13, 0.12, pan=0.1)
-    place(sfx, slide_whistle(420, 1300, 0.24), t_end_, 0.1)
+    place(sfx, slide_whistle(420, 1300, 0.24), t_end_, 0.17)
     # ---- eureka: a fingertip down the paper, each sign drinks the ink (wet, lower and lower), the bottom of the page
     fr = filt(seeded("yema", STORY).standard_normal(int((t_lle - t_ddb) * SR)), lo=900, hi=3800)
     place(sfx, norm(fr * (0.6 + 0.4 * np.sin(2 * np.pi * 2.6 * np.arange(len(fr)) / SR))) * ar(len(fr), 0.1, 0.1), t_ddb, 0.035)
@@ -21054,8 +21073,10 @@ def score_matrix():
     place(sfx, with_rng("mxcr3", creak, 0.5, 45, 90, 800), t_g90, 0.3)
     place(sfx, with_rng("mxwt", wire_twang), t_cbl, 0.2, pan=0.45)
     place(sfx, with_rng("mxsw", swish, 0.16, 900, 6000), t_cbl - 0.06, 0.24, pan=0.45)
-    place(sfx, lib("clonk"), t_clo - 0.005, 0.34)
-    place(sfx, filt(with_rng("mxth2", thunk), hi=1200), t_clo, 0.4)
+    CLK = np.zeros(int(0.5 * SR))
+    place(CLK, lib("clonk"), 0.0, 0.8)
+    place(CLK, filt(with_rng("mxth2", thunk), hi=1200), 0.0, 0.6)
+    hero(norm(CLK), t_clo, 0.42)
     place(sfx, sec_(pitch(INK, 2), 0.05, 0.18), t_sue, 0.2)
     FALLS = lib("inkfall")
     place(sfx, FALLS, t_can - 0.02, 0.42)
@@ -21081,13 +21102,13 @@ def score_matrix():
     place(sfx, S["tick"][: int(0.05 * SR)], t_ala - 0.02, 0.1)
     place(sfx, mx_alarm(1.0), t_ala, 0.2)
     place(sfx, sec_(lib("tung"), 0.0, 0.5), t_ala - 0.02, 0.14)
-    place(sfx, mx_glasseek(0.26), t_apa, 0.26, pan=0.1)
+    place(sfx, mx_glasseek(0.26), t_apa, 0.42, pan=0.1)
     # ---- the question: they all lean on him (wordless "eh?", wings), the book rustles behind his back; "shh"; the book vanishes in flour; the letter
     # pops out of his sleeve
     place(sfx, pitch(sec_(INK, 0.06, 0.24), -7), t_enc, 0.13, pan=-0.4)
     place(sfx, pitch(sec_(INK, 0.62, 0.82), -5), t_enc + 0.24, 0.13, pan=0.4)
     place(sfx, pitch(cut("galah", 0.5, 1.0, 0.15), -3), t_enc + 0.1, 0.1, pan=0.5)
-    place(sfx, cut("crumple", 0.0, 0.35), t_esc - 0.03, 0.2, pan=0.15)
+    place(sfx, cut("crumple", 0.0, 0.35), t_esc - 0.03, 0.32, pan=0.15)
     card("quote", 0.05, t=wd("es", sh("hush")))
     place(sfx, sec_(lib("shh"), 0.0, 0.55), t_dla, 0.07)
     place(sfx, mx_puff(0), t_puf, 0.55)
@@ -21114,7 +21135,7 @@ def score_matrix():
     i_e = int(np.max(np.nonzero(loud > 0.35 * loud.max())[0]))                    # the snap of the lips: it lands on the hit
     k0 = max(0, i_e - int((t_end - t_sor + 0.14) * SR))
     sl = fade_out(fade_in(SLU[k0:i_e + int(0.03 * SR)].copy(), 0.1), 0.02)
-    place(sfx, sl * np.linspace(0.45, 1.0, len(sl)), t_end - (i_e - k0) / SR, 0.6)
+    place(sfx, sl * np.linspace(0.5, 1.0, len(sl)), t_end - (i_e - k0) / SR, 0.85)
     place(sfx, slide_whistle(420, 1500, round(float(t_end - t_sor), 2)), t_sor, 0.08)
     place(sfx, co_plop(4), t_end - 0.01, 0.2)
     place(sfx, pitch(sec_(SLU, 0.75, 1.42), 7), t_end + 0.36, 0.2, pan=-0.5)         # the galah, at the other end of the noodle
