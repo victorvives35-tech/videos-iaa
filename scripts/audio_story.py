@@ -19153,6 +19153,7 @@ def score_boda():
     n_sil = len([e for e in (ev("silla", 0, default=-1.0),) if e >= 0])
     t_sil = [ev("silla", k, default=(15.70, 16.08, 16.50, 16.95, 17.28, 17.60)[k] if not n_sil and k < 6 else -1.0) for k in range(12)]
     t_sil = [t for t in t_sil if t >= 0]
+    t_bmp = ev("tope", default=wd("cuentas") + 0.05)
     t_two = ev("dos", default=wd("dos") + 0.02)
     t_cli = ev("clin", default=wd("dos", end=True) + 0.17)
     t_hug = ev("abrazo", default=wd("novios") + 0.11)
@@ -19173,9 +19174,12 @@ def score_boda():
     t_eye = ev("parpado", default=wd("sabe", end=True) + 0.04)
     t_rob = ev("roba", default=wd("disimula", end=True) + 0.02)
     t_lev = ev("palanca", default=wd("hasta") + 0.11)
+    t_out = [ev("sale", k, default=wd("todos") + (0.02, 0.16)[k]) for k in range(2)]
     t_blk = ev("negro", default=wd("negro") + 0.02)
+    t_zip = ev("rayo", default=wd("negro") + 0.04)
     t_gau = ev("gasa", default=wd("negro", end=True) + 0.06)
     t_nod = ev("asienten", default=wd("alguien", end=True) + 0.01)
+    t_han = ev("perchas", default=sh("reveal") + 0.04)
     t_gla = ev("gafas", default=wd("director", sh("reveal"), end=True) + 0.04)
     t_gra = ev("granos", default=wd("funeral", sh("reveal")) + 0.06)
     t_hus = ev("silencio", default=wd("actores", end=True) + 0.02)
@@ -19199,9 +19203,9 @@ def score_boda():
     t_rib = ev("suelta", default=wd("funeral", sh("end"), end=True) + 0.02)
     t_sg2 = ev("cartel2", default=wd("alquila", end=True))
     t_bul = ev("bombilla", default=wd("alquila", end=True) + 0.12)
-    t_end = ev("end", default=wd("verdad", end=True) + 0.04)
-    t_oc3 = ev("oca3", default=t_end + 0.35)
-    t_ri2 = ev("arroz2", default=t_end + 0.7)
+    t_end = ev("end", default=words[-1]["end"] + 0.22)
+    t_oc3 = ev("oca3", default=t_end + 0.32)
+    t_ri2 = ev("arroz2", default=t_end + 0.67)
 
     music = np.zeros(N)
     hits = np.zeros(N)
@@ -19609,7 +19613,7 @@ def score_boda():
             place(x, BRU, a + k * e_, 0.25)
     part(0.85, party)
     big_hit(hits, t_end, 1.0, "end")
-    for j, (dt, m) in enumerate(((0.98, 60), (1.16, 53))):                      # the band's last word: chim-pún
+    for j, (dt, m) in enumerate(((0.86, 60), (1.04, 53))):                      # the band's last word: chim-pún
         if t_end + dt < DUR - 0.12:
             place(hits, pz(m + 12, 0.2), t_end + dt, 0.32)
             place(hits, norm(cc(tuba, m - 12, 0.16)), t_end + dt, 0.3)
@@ -19631,7 +19635,7 @@ def score_boda():
     drop(music, t_sig, sh("secret") - 0.02, 1.0, fin=0.02, fout=0.03)
     drop(music, t_nya - 0.03, sh("post") + 0.02, 1.0, fin=0.02, fout=0.05)                # the cake
     drop(music, t_pub - 0.02, sh("end") - 0.02, 1.0, fin=0.02, fout=0.1)
-    drop(music, t_end - 0.02, DUR + 1, 1.0, fin=0.02, fout=0.1)
+    drop(music, t_end - 0.105, DUR + 1, 1.0, fin=0.03, fout=0.1)                          # a breath, and the hit
     talk = steps([(w["start"] - 0.08, w["end"] + 0.08, 1.0) for w in words], 0.2)
     lows_back = lambda x: x - 0.55 * talk * filt(x, hi=230)
     music = tame_peaks(lows_back(music), 3.5)
@@ -19742,6 +19746,8 @@ def score_boda():
         place(sfx, co_step("leaves", (k + 3) % 6), t_ + 0.09, 0.06, pan=-0.4 + 0.07 * k)
     for t_ in t_sil:
         place(sfx, swish(0.09, 1200, 6000), t_ - 0.05, 0.035)
+    place(sfx, filt(thunk(), lo=120, hi=900)[: int(0.14 * SR)], t_bmp, 0.24)     # you run into his back, and the present with you
+    place(sfx, bo_clonc(2), t_bmp + 0.02, 0.12)
     for j in range(3):
         place(sfx, filt(thunk(), lo=120, hi=900)[: int(0.14 * SR)], t_hug + 0.13 * j, 0.26 - 0.04 * j)
     place(sfx, bo_clonc(0), t_hug + 0.02, 0.16)
@@ -19769,6 +19775,7 @@ def score_boda():
     place(CLK, rattle(0.18), 0.09, 0.25)
     CLK = norm(CLK)
     place(sfx, CLK, t_sla, 0.62)
+    hero(fade_out(CLK[: int(0.4 * SR)], 0.2), t_sla, 0.3)                        # CLANC, in the hole of the voice
     place(sfx, SHRED[int(0.2 * SR): int(0.55 * SR)], t_str - 0.05, 0.12, pan=-0.3)
     place(sfx, rip(0.18), t_str, 0.2, pan=-0.1)
     place(sfx, page_flip(), t_tur, 0.16)
@@ -19796,7 +19803,11 @@ def score_boda():
     place(sfx, under_words(ra, t_lev + 0.03, 0.35), t_lev + 0.03, 0.26)
     for k in range(6):
         place(sfx, swish(0.2, 500, 3800), t_lev + 0.2 + 0.24 * k, 0.06, pan=(-0.5, 0.5)[k % 2])
+    for j, t_ in enumerate(t_out):                                               # two actors pop out of the rail, in black already
+        place(sfx, hiss(0.16) * np.exp(-np.linspace(0, 4, int(0.16 * SR))), t_ - 0.01, 0.13, pan=(-0.45, 0.45)[j])
+        place(sfx, pitch(LEATH, 3 + 2 * j), t_ - 0.03, 0.09, pan=(-0.45, 0.45)[j])
     place(sfx, hiss(0.45) * np.exp(-np.linspace(0, 4, int(0.45 * SR))), t_blk - 0.02, 0.2)
+    place(sfx, swish(0.14, 900, 7000), t_zip - 0.05, 0.12, pan=0.25)              # the seamstress, at the speed of light
     place(sfx, LEATH, t_blk - 0.03, 0.14)
     place(sfx, filt(rustle(0.22), lo=1200), t_gau, 0.12)
     place(sfx, sec(RAIL, 2.4, 3.3) * np.linspace(1, 0, int(0.9 * SR))[None, : sec(RAIL, 2.4, 3.3).shape[1]], sh("black2"), 0.09)
@@ -19806,6 +19817,8 @@ def score_boda():
         u = np.arange(nn) / nn
         place(MMM, norm(filt(hi_larynx(f0 * (1 + 0.12 * np.sin(np.pi * u)), 0.01, 0.05), lo=80, hi=520)) * ar(nn, 0.04, 0.1), 0.015 * j, 0.5)
     place(sfx, norm(MMM), t_nod - 0.02, 0.2)
+    place(sfx, sec(RAIL, 0.6, 0.95), t_han - 0.03, 0.2)                           # the hanging suits thrown open: hangers on the bar
+    place(sfx, pitch(LEATH, -2), t_han - 0.03, 0.12)
     place(sfx, pitch(click(), 4), t_gla, 0.2)
     place(sfx, pitch(click(), 2), t_gla + 0.07, 0.12)
     place(sfx, bo_grains(max(0.25, sh("shot") - t_gra - 0.05), 9, 1, 3), t_gra, 0.3)
@@ -19890,8 +19903,9 @@ def score_boda():
     place(sfx, WBELL, t_end - 0.004, 0.5)
     HE = np.zeros(int(1.4 * SR))
     place(HE, WBELL[: int(1.3 * SR)], 0.0, 0.9)
-    place(HE, KICK, 0.004, 0.5)
-    hero(fade_out(norm(HE), 0.6), t_end - 0.004, 0.55)
+    place(HE, KICK, 0.004, 0.6)
+    big_hit(HE, 0.004, 0.6, "end", 0.9)                                          # the band's attack in the hero lane too
+    hero(fade_out(norm(HE), 0.6), t_end - 0.004, 0.75)
     place(sfx, sec(RICE, 0.0, 1.6) * np.exp(-np.linspace(0, 1.6, sec(RICE, 0.0, 1.6).shape[1])), t_end + 0.03, 0.34)
     place(sfx, sec(RICE, 0.2, 1.0), t_ri2 - 0.02, 0.2)
     place(sfx, HONK[3], t_oc3 - 0.03, 0.66, pan=0.15)

@@ -28,7 +28,7 @@
 //            line: the hairline as [[angle, polar], ...], skull: 1 (keep the whole skull under a sculpt that leaves gaps) }
 //   beard  { type: short full long strap goatee vandyke chops | mustache only: thick handlebar walrus pencil trim brush, len, color, grey, mustache }
 //   body   { build: average slim thin athletic strong stocky heavy woman curvy child, shoulders, chest, waist, hips, belly, bust, arms,
-//            girth, legs (length), hands, stoop, fingers 0-1 (separate fingers), long (1.2: longer fingers), nails (a colour: long nails) }   expressions added here: charm evil
+//            hx (how far apart the legs are; ~0.075 with legs > 1.35), girth, legs (length), hands, stoop, fingers 0-1 (separate fingers), long (1.2: longer fingers), nails (a colour: long nails) }   expressions added here: charm evil
 //   outfit { top: tee shirt shortshirt polo sweater vneck turtleneck hoodie tank blouse tunic none, over: jacket tux cardigan vest bomber
 //            biker denimjacket coat trench robe lab uniform frock cloakcoat, bottom: trousers jeans slim wide leggings breeches suit
 //            shorts skirt, dress { color, top, neck: sweet square off v scoop boat crew, sleeve: none cap short long tight puff bell, len,
@@ -533,7 +533,7 @@ class Bod {
     const P = BUILDS[b.build || 'average'] || BUILDS.average, q = (k, i) => (b[k] ?? 1) * P[i];
     this.sh = q('shoulders', 0); const ch = q('chest', 1), wa = q('waist', 2), hi = q('hips', 3); this.belly = b.belly ?? P[4]; this.bust = b.bust ?? P[5]; this.arm = q('arms', 6); this.leg = q('girth', 7); const d = q('depth', 8);
     const F = this.fem = b.fem ?? ['woman', 'curvy'].includes(b.build), HW = F ? [0.1, 0.168, 0.196, 0.184, 0.174, 0.196] : [0.086, 0.146, 0.177, 0.182, 0.186, 0.204];
-    this.nk = b.neck ?? lerp(1, this.arm, 0.55) * (F ? 1 : 1.1); this.sx = 0.245 * this.sh; this.hx = F ? 0.11 : 0.096 * clamp(lerp(1, hi, 0.7), 0.88, 1.25); // hx: how far apart the legs are
+    this.nk = b.neck ?? lerp(1, this.arm, 0.55) * (F ? 1 : 1.1); this.sx = 0.245 * this.sh; this.hx = b.hx ?? (F ? 0.11 : 0.096 * clamp(lerp(1, hi, 0.7), 0.88, 1.25)); // hx: how far apart the legs are
     this.a = curve([[-0.1, HW[0] * hi], [-0.05, HW[1] * hi], [0.03, HW[2] * hi], [0.12, HW[3] * lerp(wa, hi, 0.4)], [0.21, HW[4] * wa], [0.31, HW[5] * lerp(wa, ch, 0.65)], [0.41, 0.216 * ch], [0.48, 0.214 * lerp(ch, this.sh, 0.5)], [0.53, 0.214 * this.sh], [0.556, 0.202 * this.sh], [0.576, 0.155 * lerp(1, this.sh, 0.7)], [0.591, 0.113 * lerp(1, this.sh, 0.4)], [0.608, 0.082 * this.nk], [0.64, 0.07 * this.nk], [0.8, 0.068 * this.nk]]);
     this.b = curve([[-0.1, 0.034 * d], [-0.05, 0.088 * d], [0.03, 0.134 * d], [0.12, 0.134 * d], [0.21, 0.128 * d * lerp(1, wa, 0.6)], [0.31, 0.142 * d], [0.41, 0.15 * d], [0.48, 0.138 * d], [0.535, 0.11 * d], [0.575, 0.088 * d], [0.605, 0.074 * this.nk], [0.64, 0.068 * this.nk], [0.8, 0.066 * this.nk]]);
   }
