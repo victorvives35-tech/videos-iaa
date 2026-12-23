@@ -1,0 +1,110 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Tu padre dice que conoce un atajo.",
+  "t0": 0.03,
+  "t1": 1.876,
+  "w0": 0,
+  "w1": 6
+ },
+ {
+  "i": 1,
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "text": "[deep voice, very confident dad] Nos ahorramos diez minutos.",
+  "t0": 1.936,
+  "t1": 3.581,
+  "w0": 7,
+  "w1": 10
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Tu abuela vive a ciento sesenta kilómetros. Lleváis quince mil.",
+  "t0": 3.661,
+  "t1": 6.846,
+  "w0": 11,
+  "w1": 20
+ },
+ {
+  "i": 3,
+  "v": "1tDEBGOo8EqEPApM49eJ",
+  "text": "[flat, deadpan, bored] Papá, eso es una ballena.",
+  "t0": 6.926,
+  "t1": 8.733,
+  "w0": 21,
+  "w1": 25
+ },
+ {
+  "i": 4,
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "text": "[deep voice, unbothered dad] Será de la zona.",
+  "t0": 8.853,
+  "t1": 9.856,
+  "w0": 26,
+  "w1": 29
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Es el Punto Nemo: la tierra más cercana está a dos mil seiscientos ochenta y ocho kilómetros.",
+  "t0": 9.956,
+  "t1": 14.799,
+  "w0": 30,
+  "w1": 46
+ },
+ {
+  "i": 6,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[shouting] ¡QUE PREGUNTES A ALGUIEN, [screaming at the top of her lungs, voice cracking] HIJO DE LA GRANDÍÍÍÍÍÍSIMA PUTAAAAAA!",
+  "t0": 14.879,
+  "t1": 19.157,
+  "w0": 47,
+  "w1": 55
+ },
+ {
+  "i": 7,
+  "v": "M9RTtrzRACmbUzsEMq8p",
+  "text": "[calm, dry, icy] Te he oído.",
+  "t0": 19.507,
+  "t1": 20.938,
+  "w0": 56,
+  "w1": 58
+ },
+ {
+  "i": 8,
+  "v": "marcos",
+  "text": "Y lo más cerca que hay son los astronautas, a cuatrocientos kilómetros.",
+  "t0": 21.058,
+  "t1": 24.529,
+  "w0": 59,
+  "w1": 70
+ },
+ {
+  "i": 9,
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "text": "[shouting out of the car window] ¡Oiga! ¿Para Cuenca?",
+  "t0": 24.609,
+  "t1": 25.971,
+  "w0": 71,
+  "w1": 73
+ },
+ {
+  "i": 10,
+  "v": "bnes5tb6xZ5GxqUjhUSq",
+  "text": "[very relaxed, laid-back, strong Colombian paisa accent] Uy, se pasó la salida.",
+  "t0": 26.071,
+  "t1": 27.527,
+  "w0": 74,
+  "w1": 78
+ },
+ {
+  "i": 11,
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "text": "[deep voice, very confident dad] Tranquilos, conozco un atajo.",
+  "t0": 27.647,
+  "t1": 29.311,
+  "w0": 79,
+  "w1": 82
+ }
+]

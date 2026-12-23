@@ -1,0 +1,126 @@
+[
+ {
+  "v": "marcos",
+  "text": "Tu padre dice que conoce un atajo.",
+  "tempo": 1.0,
+  "at": 0.03,
+  "cap": 0.1,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.4240000247955322
+ },
+ {
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "model": "eleven_v3",
+  "text": "[deep voice, very confident dad] Nos ahorramos diez minutos.",
+  "tempo": 1.0,
+  "stability": 0.4,
+  "gap": 0.06,
+  "cap": 0.1,
+  "af": "asetrate=44100*0.94,aresample=44100,atempo=1.063830,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.184000015258789
+ },
+ {
+  "v": "marcos",
+  "text": "Tu abuela vive a ciento sesenta kilómetros. Lleváis quince mil.",
+  "tempo": 1.0,
+  "gap": 0.08,
+  "cap": 0.1,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.3660000562667847
+ },
+ {
+  "v": "1tDEBGOo8EqEPApM49eJ",
+  "model": "eleven_v3",
+  "text": "[flat, deadpan, bored] Papá, eso es una ballena.",
+  "tempo": 1.0,
+  "stability": 0.5,
+  "gap": 0.08,
+  "cap": 0.1,
+  "af": "asetrate=44100*1.18,aresample=44100,atempo=0.847458,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.149999976158142
+ },
+ {
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "model": "eleven_v3",
+  "text": "[deep voice, unbothered dad] Será de la zona.",
+  "tempo": 1.0,
+  "stability": 0.4,
+  "gap": 0.12,
+  "cap": 0.1,
+  "af": "asetrate=44100*0.94,aresample=44100,atempo=1.063830,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.524999976158142
+ },
+ {
+  "v": "marcos",
+  "text": "Es el Punto Nemo: la tierra más cercana está a dos mil seiscientos ochenta y ocho kilómetros.",
+  "tempo": 1.0,
+  "gap": 0.1,
+  "cap": 0.1,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.6519999504089355
+ },
+ {
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "model": "eleven_v3",
+  "text": "[shouting] ¡QUE PREGUNTES A ALGUIEN, [screaming at the top of her lungs, voice cracking] HIJO DE LA GRANDÍÍÍÍÍÍSIMA PUTAAAAAA!",
+  "tempo": 1.0,
+  "stability": 0.0,
+  "gap": 0.08,
+  "cap": 0.06,
+  "af": "acompressor=threshold=-18dB:ratio=2.5:attack=4:release=90:makeup=1.5,alimiter=limit=0.8:attack=2:release=40:level=0,aecho=1:0.9:170|340:0.2|0.09",
+  "vol": 1.8040000200271606
+ },
+ {
+  "v": "M9RTtrzRACmbUzsEMq8p",
+  "model": "eleven_v3",
+  "text": "[calm, dry, icy] Te he oído.",
+  "tempo": 1.0,
+  "stability": 0.5,
+  "gap": 0.35,
+  "cap": 0.1,
+  "af": "highpass=f=420,highpass=f=420,lowpass=f=3000,acompressor=threshold=-24dB:ratio=3:attack=4:release=90:makeup=2,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 2.2829999923706055
+ },
+ {
+  "v": "marcos",
+  "text": "Y lo más cerca que hay son los astronautas, a cuatrocientos kilómetros.",
+  "tempo": 1.0,
+  "gap": 0.12,
+  "cap": 0.1,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.5429999828338623
+ },
+ {
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "model": "eleven_v3",
+  "text": "[shouting out of the car window] ¡Oiga! ¿Para Cuenca?",
+  "tempo": 1.0,
+  "stability": 0.4,
+  "gap": 0.08,
+  "cap": 0.16,
+  "af": "asetrate=44100*0.94,aresample=44100,atempo=1.063830,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.8659999966621399
+ },
+ {
+  "v": "bnes5tb6xZ5GxqUjhUSq",
+  "model": "eleven_v3",
+  "text": "[very relaxed, laid-back, strong Colombian paisa accent] Uy, se pasó la salida.",
+  "tempo": 1.0,
+  "stability": 0.4,
+  "gap": 0.1,
+  "cap": 0.1,
+  "af": "highpass=f=460,highpass=f=460,lowpass=f=2700,acompressor=threshold=-24dB:ratio=3:attack=4:release=90:makeup=2,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 2.128999948501587
+ },
+ {
+  "v": "ZCh4e9eZSUf41K4cmCEL",
+  "model": "eleven_v3",
+  "text": "[deep voice, very confident dad] Tranquilos, conozco un atajo.",
+  "tempo": 1.0,
+  "stability": 0.4,
+  "gap": 0.12,
+  "cap": 0.1,
+  "af": "asetrate=44100*0.94,aresample=44100,atempo=1.063830,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.4950000047683716
+ }
+]
