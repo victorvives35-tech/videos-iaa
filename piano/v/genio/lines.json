@@ -1,0 +1,14 @@
+[
+ {"v": "marcos", "text": "Si te sale un genio de una lámpara, lee la letra pequeña.", "at": 0.05, "tempo": 1.0, "cap": 0.22, "vol": 1.23},
+ {"v": "callum", "text": "[theatrical] [booming] ¡Te concedo [tired] [flat] un deseo!", "gap": 0.14, "stability": 0.5, "tempo": 1.0, "cap": 0.2, "vol": 0.6},
+ {"v": "harry", "text": "[puzzled] ¿No eran tres?", "gap": 0.27, "stability": 0.5, "tempo": 1.0, "cap": 0.2, "vol": 0.74},
+ {"v": "callum", "text": "[dry] [deadpan] Eso era antes de la inflación.", "gap": 0.24, "stability": 0.5, "tempo": 1.0, "cap": 0.2, "vol": 1.06},
+ {"v": "harry", "text": "[excited] Quiero mil millones de euros.", "gap": 0.27, "stability": 0.5, "tempo": 1.0, "cap": 0.2, "vol": 0.62},
+ {"v": "callum", "text": "[flat] [office clerk] ¿En billetes, o en monedas?", "gap": 0.28, "stability": 0.5, "tempo": 1.0, "cap": 0.2, "vol": 0.69},
+ {"v": "harry", "text": "[carefree] [cheerful] En lo que tengas suelto.", "gap": 0.277, "stability": 0.5, "tempo": 1.0, "cap": 0.2, "vol": 0.58},
+ {"v": "callum", "text": "[sly] [amused] En céntimos, entonces.", "gap": 0.28, "stability": 0.5, "tempo": 1.0, "cap": 0.2, "vol": 1.19},
+ {"v": "marcos", "text": "Mil millones de euros, en monedas de un céntimo, pesan doscientas treinta mil toneladas.", "gap": 0.3, "tempo": 1.0, "cap": 0.22, "vol": 1.29},
+ {"v": "harry", "text": "[furious] ¡Me has matado, [screaming] [shouting] HIJO DE LA GRANDÍÍÍÍSIMA PUTAAAA!", "gap": 0.14, "stability": 0.0, "tempo": 1.0, "cap": 0.12, "af": "acompressor=threshold=-18dB:ratio=3:attack=3:release=80:makeup=2,volume=1.35,alimiter=limit=0.62:level=false,aecho=1:1:170|340:0.3|0.16", "vol": 1.25},
+ {"v": "matilda", "text": "[extremely polite] [cheerful] Buenas, de Hacienda. Veníamos a por la mitad.", "gap": 0.58, "stability": 0.5, "tempo": 1.0, "cap": 0.22, "vol": 1.05},
+ {"v": "marcos", "text": "Sígueme, que tú frotas una lámpara y te sale la factura de la luz.", "gap": 0.27, "tempo": 1.0, "cap": 0.22, "vol": 1.55}
+]
