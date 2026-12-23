@@ -1,0 +1,132 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si la Muerte llama a tu puerta, mira bien lo que dices.",
+  "at": 0.05,
+  "cap": 0.24,
+  "tempo": 1.0,
+  "vol": 2.239,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "brian",
+  "text": "[tired] ¿Manolo Pérez?",
+  "gap": 0.04,
+  "stability": 0.5,
+  "cap": 0.2,
+  "tempo": 1.0,
+  "vol": 1.596,
+  "af": "asetrate=44100*0.86,aresample=44100,atempo=1.1628,bass=g=4:f=110,acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "harry",
+  "text": "[chewing] [suspicious] ¿Para qué es?",
+  "gap": 0.13,
+  "stability": 0.4,
+  "cap": 0.2,
+  "tempo": 1.0,
+  "vol": 1.733,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "brian",
+  "text": "[tired] [reading] Vengo a llevármelo.",
+  "gap": 0.05,
+  "stability": 0.5,
+  "cap": 0.2,
+  "tempo": 1.0,
+  "vol": 1.667,
+  "af": "asetrate=44100*0.86,aresample=44100,atempo=1.1628,bass=g=4:f=110,acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "harry",
+  "text": "[quickly] Es el del tercero.",
+  "gap": 0.06,
+  "stability": 0.4,
+  "cap": 0.2,
+  "tempo": 1.0,
+  "vol": 1.642,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "marcos",
+  "text": "Recoge a ciento setenta mil personas al día, dos por segundo, y sin furgoneta.",
+  "gap": 0.04,
+  "cap": 0.24,
+  "tempo": 1.0,
+  "vol": 2.219,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "brian",
+  "text": "[tired] Aquí pone: segundo B.",
+  "gap": 0.05,
+  "stability": 0.5,
+  "cap": null,
+  "tempo": 1.0,
+  "vol": 1.683,
+  "af": "asetrate=44100*0.86,aresample=44100,atempo=1.1628,bass=g=4:f=110,acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "harry",
+  "text": "[lying] Se ha mudado.",
+  "gap": 0.27,
+  "stability": 0.4,
+  "cap": 0.2,
+  "tempo": 1.0,
+  "vol": 1.522,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "laura",
+  "text": "[screaming at the top of her lungs] ¡MANOLOOOO! ¡Baja la MÚÚÚSICA, pedazo de SINVERGÜÜÜENZA! ¡HIJO DE LA GRANDÍÍÍÍSIMA PUTAAAAAA!",
+  "gap": 0.03,
+  "stability": 0.0,
+  "tempo": 1.0,
+  "cap": null,
+  "vol": 1.93,
+  "af": "acompressor=threshold=-20dB:ratio=3.5:attack=3:release=80:makeup=2,volume='if(lt(t,1.13),1.05,if(lt(t,7.51),0.86+0.14*(t-1.13)/6.38,1.18))':eval=frame,alimiter=limit=0.33:attack=2:release=40:level=false,aecho=1:0.95:150|290:0.22|0.10",
+  "lead": 0.187
+ },
+ {
+  "v": "brian",
+  "text": "[slowly] [low] ¿Manolo?",
+  "gap": 0.32,
+  "stability": 0.5,
+  "cap": null,
+  "tempo": 1.0,
+  "vol": 1.498,
+  "af": "asetrate=44100*0.86,aresample=44100,atempo=1.1628,bass=g=4:f=110,acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1",
+  "lead": 0.19
+ },
+ {
+  "v": "harry",
+  "text": "[whispers] [scared] ¿No puede dejar un aviso?",
+  "gap": -0.23,
+  "stability": 0.4,
+  "cap": 0.2,
+  "tempo": 1.0,
+  "vol": 1.963,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ },
+ {
+  "v": "brian",
+  "text": "[tired] [polite] Firme aquí.",
+  "gap": 0.1,
+  "stability": 0.5,
+  "cap": null,
+  "tempo": 1.0,
+  "vol": 1.816,
+  "af": "asetrate=44100*0.86,aresample=44100,atempo=1.1628,bass=g=4:f=110,acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1",
+  "lead": 0.058
+ },
+ {
+  "v": "marcos",
+  "text": "Sígueme, que el tuyo ya está en reparto.",
+  "gap": 0.19,
+  "cap": 0.24,
+  "tempo": 1.0,
+  "vol": 2.454,
+  "af": "acompressor=threshold=-22dB:ratio=2.5:attack=5:release=120:makeup=1"
+ }
+]

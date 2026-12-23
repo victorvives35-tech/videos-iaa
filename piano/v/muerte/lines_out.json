@@ -1,0 +1,119 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si la Muerte llama a tu puerta, mira bien lo que dices.",
+  "t0": 0.05,
+  "t1": 2.731,
+  "w0": 0,
+  "w1": 11
+ },
+ {
+  "i": 1,
+  "v": "brian",
+  "text": "[tired] ¿Manolo Pérez?",
+  "t0": 2.771,
+  "t1": 4.222,
+  "w0": 12,
+  "w1": 13
+ },
+ {
+  "i": 2,
+  "v": "harry",
+  "text": "[chewing] [suspicious] ¿Para qué es?",
+  "t0": 4.352,
+  "t1": 5.396,
+  "w0": 14,
+  "w1": 16
+ },
+ {
+  "i": 3,
+  "v": "brian",
+  "text": "[tired] [reading] Vengo a llevármelo.",
+  "t0": 5.446,
+  "t1": 6.887,
+  "w0": 17,
+  "w1": 19
+ },
+ {
+  "i": 4,
+  "v": "harry",
+  "text": "[quickly] Es el del tercero.",
+  "t0": 6.947,
+  "t1": 8.213,
+  "w0": 20,
+  "w1": 23
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Recoge a ciento setenta mil personas al día, dos por segundo, y sin furgoneta.",
+  "t0": 8.253,
+  "t1": 12.421,
+  "w0": 24,
+  "w1": 37
+ },
+ {
+  "i": 6,
+  "v": "brian",
+  "text": "[tired] Aquí pone: segundo B.",
+  "t0": 12.471,
+  "t1": 14.289,
+  "w0": 38,
+  "w1": 41
+ },
+ {
+  "i": 7,
+  "v": "harry",
+  "text": "[lying] Se ha mudado.",
+  "t0": 14.559,
+  "t1": 15.78,
+  "w0": 42,
+  "w1": 44
+ },
+ {
+  "i": 8,
+  "v": "laura",
+  "text": "[screaming at the top of her lungs] ¡MANOLOOOO! ¡Baja la MÚÚÚSICA, pedazo de SINVERGÜÜÜENZA! ¡HIJO DE LA GRANDÍÍÍÍSIMA PUTAAAAAA!",
+  "t0": 15.81,
+  "t1": 24.452,
+  "w0": 45,
+  "w1": 56
+ },
+ {
+  "i": 9,
+  "v": "brian",
+  "text": "[slowly] [low] ¿Manolo?",
+  "t0": 24.772,
+  "t1": 26.071,
+  "w0": 57,
+  "w1": 57
+ },
+ {
+  "i": 10,
+  "v": "harry",
+  "text": "[whispers] [scared] ¿No puede dejar un aviso?",
+  "t0": 25.841,
+  "t1": 27.783,
+  "w0": 58,
+  "w1": 62
+ },
+ {
+  "i": 11,
+  "v": "brian",
+  "text": "[tired] [polite] Firme aquí.",
+  "t0": 27.883,
+  "t1": 28.905,
+  "w0": 63,
+  "w1": 64
+ },
+ {
+  "i": 12,
+  "v": "marcos",
+  "text": "Sígueme, que el tuyo ya está en reparto.",
+  "t0": 29.095,
+  "t1": 31.278,
+  "w0": 65,
+  "w1": 72
+ }
+]
