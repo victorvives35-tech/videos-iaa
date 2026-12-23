@@ -1,0 +1,81 @@
+# «Matrix» (Lilly y Lana Wachowski, 1999): las famosas letras que caen por la pantalla salen de los libros de cocina
+# japoneses de la mujer de su diseñador; él siempre dice que son recetas de sushi. Tú eres Simon Whiteley, diseñador del
+# estudio de efectos Animal Logic, en Sídney.
+# Datos verificados el 23/12/2026 (confianza entre paréntesis; leídos en los extractos del buscador: el proxy no deja abrir
+# las páginas originales):
+# - «I like to tell everybody that The Matrix's code is made out of Japanese sushi recipes»; escaneó letras de los libros de
+#   cocina de su mujer, que es japonesa, y «without that code, there is no Matrix» (alta como relato suyo: entrevista de CNET,
+#   octubre de 2017, vía IndieWire, AV Club, Vice, Nerdist, Stuff y Yahoo). OJO, matiz: Snopes y Yahoo Fact Check lo dan por
+#   cierto a medias: las letras salen de ahí, pero es una broma que él repite y en la película no hay recetas que se puedan
+#   leer. Por eso la voz dice «sale de recetas» y nunca «son recetas», y el final cuenta la duda.
+# - De dónde las sacó (alta: Whiteley a befores & afters, 27/3/2019): libros y revistas de cocina que tenía en casa («tonnes») y
+#   los libros del abecedario de sus hijos, que iban al colegio japonés. Lo dibujó todo a mano; varios medios dicen que pasó
+#   semanas pintando letra a letra (AOL, SYFY, ARY). La voz no da el plazo y al libro de los hijos lo llama «abecedario».
+# - El encargo (alta: Whiteley a FandomWire, 2024, y a befores & afters): Animal Logic ya había hecho un diseño en tres
+#   dimensiones (de Thomas Kaiser: «three-dimensional type that clicked over as it tumbled»). A las Wachowski les gustaba, pero
+#   «it wasn't manga enough, not Japanese enough», y se lo pidieron a él, en parte porque su mujer es japonesa. La voz dice
+#   «han descartado»: no era feo, no encajaba. Mientras lo diseñaba no llegó a verlas: les mandaba las letras (befores & afters);
+#   por eso en el plano están separados por una pared.
+# - Cabeza y pies (alta: befores & afters): al escanear los dibujos se recortaron «some of the tops and bottoms of the
+#   characters»; luego añadieron rayas, puntos y símbolos. Screen Rant también cuenta que salían recortadas.
+# - Del revés (alta: befores & afters, FilmInk 2024, Collider, Stuff): mezcladas y en espejo, como si se vieran desde dentro del
+#   código. Whiteley dice que lo hizo él; FilmInk se lo atribuye a Justen Marshall: la voz lo cuenta sin precisar. «Ni en Japón
+#   entienden la receta»: Wired, vía Snopes, Yahoo y HuffPost (un japonés no podría sacar la receta de la película).
+# - De lado (alta: Wired, vía AOL y mein-mmo; FilmInk; Collider): la primera animación iba de izquierda a derecha y «wasn't
+#   evoking any emotion for me». Las movía Justen Marshall, programador de Animal Logic, entonces estudiante y recién llegado
+#   (ARY News: digitalizó las letras pintadas y escribió el código que las hace caer). Que «pulsa el botón» es dramatización.
+# - De arriba abajo (alta: Whiteley a FilmInk, 2024, y a befores & afters, 2019): volvió a mirar los libros en casa y vio que
+#   varias recetas estaban escritas en vertical, como la caligrafía japonesa. Revisado por el crítico con otra fuente, The Digital
+#   Fix: los libros de cocina japoneses van «top to bottom» y «we turned the code vertically». Es el dato que cierra la pregunta.
+# - Caen y llueve (alta: FilmInk 2024; befores & afters 2019; FandomWire 2024): en vertical iban demasiado rápido, las frenaron y
+#   parecía lluvia por el cristal, un día triste visto desde la ventana.
+# - «No se tocan» (alta: Sam Jones, de Studio C, a befores & afters, 20/1/2022, y a Mograph, abril de 2022: «the only asset that was
+#   off limits»; CGW, 2022: «an already established asset»; tres entrevistas, el mismo equipo): en «Matrix
+#   Resurrections» (2021) rediseñaron las pantallas de la nave con mucha libertad y lo único prohibido («off limits») era el
+#   código clásico que cae. 1999 → 2021: veintidós años.
+# - El libro secreto (alta: Wired, vía Collider, HuffPost, SYFY y CBR): «I've been kind of not wanting to tell anyone what the
+#   recipe book is, partly because that's the last bit of magic». Solo suelta que es una revista a la que llaman libro y que casi
+#   cualquier japonés conoce.
+# - Final (media-alta: Wired, vía HuffPost UK, Yahoo Fact Check y Wondereo): su mujer cree que son recetas de ramen o de salsa
+#   teriyaki. Lo cuenta él, no ella: por eso la voz dice «cree» y el marcador, «según ella».
+# - Fechas: Snopes y Yahoo citan la entrevista de Wired como de 2019 y otras fuentes, como posterior: la voz no la fecha. El rodaje y
+#   los efectos se hicieron en Sídney en 1998 (media-alta): solo sale en la etiqueta de la esquina.
+# - QUITADO: que «el código es una receta de sushi» entera y legible (falso); la nota de Wikipedia de que «lo han desmentido
+#   influencers japoneses» (sin fuente); que eligió el katakana por sus trazos sencillos (cierto, pero enreda); que el verde viene
+#   de un monitor antiguo; que Will Smith rechazó ser Neo (desvía la historia); el nombre de la revista (nadie lo ha confirmado).
+# Basado en hechos reales, dramatizado. LO QUE NO SE RECREA: nada de la película. Ni la lluvia de letras (nada de verde sobre
+# negro, columnas de letras brillantes, katakana en espejo ni cifras), ni sus personajes, vestuario (abrigos largos negros, gafas
+# de sol estrechas), escenas, objetos (pastillas, teléfonos, cápsulas), pantallas de la nave, frases, logotipos, tipografía,
+# música, imágenes o modelos 3D. Las letras son un alfabeto inventado: pinceladas gordas de tinta naranja sobre papel crema que caen
+# balanceándose y se convierten en piezas de sushi. Ningún personaje de la película sale, ni parecido: se cuenta el trabajo real
+# (mesa, libros, escáner, ordenadores). Las personas reales son caricaturas amables con ropa corriente y su etiqueta.
+# Reparto, decorados y lista de planos en videos/matrix.plan.md.
+@engine: story
+@story: matrix
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.04
+@stability: 0.45
+@style: 0.45
+@music: comedia
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+@motor: 3
+
+{cam:hook}{card:title}En *Matrix*, el código que cae por la pantalla... {cam:hookb}[mischievously] ¡sale de recetas de *sushi*!{pause:-0.2}
+{cam:you!}{card:name}Tú, el diseñador, abres los libros de cocina de tu mujer, {cam:wife}que es *japonesa*... {cam:copy}y copias sus letras *a mano*.{pause:-0.15}
+{cam:dirs!}{card:dirs}Las directoras han descartado unas en *3D*: {cam:manga}las quieren más *japonesas*... más de *manga*.{pause:-0.15}
+{cam:raid!}Así que saqueas la casa: {cam:mags}revistas de cocina... {cam:kids}¡y hasta el *abecedario* de tus hijos!{pause:-0.15}
+{cam:secret~}[whispers] Y esos libros esconden algo *más*... que aún no has visto.{pause:-0.2}
+{cam:scan!}Al escanear las letras, {cam:clip}la máquina les corta la *cabeza*... ¡y los *pies*!{pause:-0.15}
+{cam:mirror~}Luego las mezclas, las pones del *revés*... {cam:read}[mischievously] y ya ni en Japón entienden la *receta*.{pause:-0.15}
+{cam:side!}{card:marshall}Por fin, el programador pulsa el botón... {cam:still}[deadpan] y no *caen*. {cam:side2}Cruzan la pantalla *de lado*... {cam:yawn}[whispers] y no te hacen sentir *nada*.{pause:-0.2}
+{cam:home!}¿Qué les *falta*? {cam:book}Vuelves a casa, abres otra vez los libros... {cam:eureka^}[surprised] ¡y las recetas están escritas de *arriba abajo*!{pause:-0.15}
+{cam:turn!}Las giras... {cam:fall}[surprised] ¡y *caen*! Demasiado rápido: {cam:rain~}[whispers] las *frenas*... y es como ver *llover* por la ventana.{pause:-0.15}
+{cam:four!}{card:four}Veintidós años después, en la cuarta *Matrix*, {cam:redo}rediseñan las pantallas... {cam:glass}¡pero tus letras *no se tocan*!{pause:-0.15}
+{cam:which!}¿Y qué *libro* era? {cam:hush}{card:quote}Eso no lo cuentas: «Es la última pizca de *magia*».{pause:-0.15}
+{cam:end!}Pero tu mujer cree que no era de *sushi*: {cam:end2}{card:versus}era de salsa *teriyaki*... {cam:end3}[mischievously] ¡o de *ramen*!
