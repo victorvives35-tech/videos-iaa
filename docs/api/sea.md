@@ -21,7 +21,7 @@ Per frame: `reset` → set position → `idle` → `express` / `mood` → other 
   `jaw` (Whale) and `mouth` (Goldfish) are not overwritten.
 
 Speech bubble or label: set the camera first, then `const [x, y] = S.stage.project(rig.headWorld(0, up, 0));`
-with `up` = 1.2 (Whale), 0.35 (Octopus), 0.09 (Goldfish), times the rig's scale (the offset is in head space, so `up` itself is already scaled: pass these numbers as they are).
+with `up` = 1.2 (Whale), 0.35 (Octopus), 0.09 (Goldfish). The offset is in head space, so the rig's scale applies to it by itself.
 
 ## Whale — sperm-whale shape, about 6 m long, 1.6 m tall and wide, flukes 2.2 m across
 Origin = centre of the body (it floats). Nose +Z. The eyes are low on the sides of the head.

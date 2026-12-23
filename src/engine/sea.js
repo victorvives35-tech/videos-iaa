@@ -932,12 +932,12 @@ export function tank(o = {}) {
 export function buoy(o = {}) {
   const b = new Bake(), red = o.color ?? 0xff5a4d, text = (o.text ?? 'slow: whales talking').toLowerCase(), cA = new THREE.Color(red), cB = new THREE.Color(0xfff7ea);
   b.lathe([[0.001, -0.3], [0.3, -0.24], [0.44, 0], [0.4, 0.22], [0.2, 0.5], [0.12, 0.62], [0.001, 0.64]], 20, (x, y, z, k) => k.copy(y > 0.2 && y < 0.42 ? cB : cA));
-  b.stick([0, 0.6, 0], [0, 1.72, 0], 0.045, 0.04, 0xfff7ea); b.sph(0.085, 0xffd23f, { pos: [0, 1.8, 0], k: 's' }); b.rbox(1.12, 0.46, 0.06, 0.04, 0xfff7ea, { pos: [0, 1.25, 0] });
+  b.stick([0, 0.6, 0], [0, 1.72, 0], 0.045, 0.04, 0xfff7ea); b.sph(0.085, 0xffd23f, { pos: [0, 1.8, 0], k: 's' }); b.rbox(1.12, 0.46, 0.12, 0.04, 0xfff7ea, { pos: [0, 1.25, 0] });
   const root = b.build(), tex = canvasTex(512, 200, (c, w, h) => { c.fillStyle = '#fff7ea'; c.fillRect(0, 0, w, h); c.strokeStyle = css(red); c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#1d2a44'; c.textAlign = 'center'; c.textBaseline = 'middle';
     const words = text.split(' '), mid = Math.ceil(words.length / 2), lines = text.length > 14 ? [words.slice(0, mid).join(' '), words.slice(mid).join(' ')] : [text]; let px = 64; c.font = `800 ${px}px ${FONT}`;
     const mw = Math.max(...lines.map((l) => c.measureText(l).width)); if (mw > w - 60) { px = Math.floor(px * (w - 60) / mw); c.font = `800 ${px}px ${FONT}`; }
     lines.forEach((l, i) => c.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * px * 1.1)); });
-  for (const s of [1, -1]) mesh(geo.plane(1.04, 0.4), toon(0xffffff, { map: tex.tex, flat: 0.3, rim: 0 }), { parent: root, pos: [0, 1.25, s * 0.032], rot: [0, s > 0 ? 0 : PI, 0], cast: false });
+  for (const s of [1, -1]) mesh(geo.plane(1.04, 0.4), toon(0xffffff, { map: tex.tex, flat: 0.3, rim: 0 }), { parent: root, pos: [0, 1.25, s * 0.062], rot: [0, s > 0 ? 0 : PI, 0], cast: false });
   return place(root, o);
 }
 function fishBake(color = 0xffb347) {
