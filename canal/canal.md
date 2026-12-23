@@ -34,7 +34,7 @@ LAST RULE makes animated horror stories told through text messages. Every rule k
 
 A or B? Comment your answer. The winning choice decides what happens next.
 
-New story every week.
+New stories every Monday, Wednesday and Friday.
 All stories are fictional. No real people, places or events.
 
 Subscribe before the next rule arrives.
@@ -42,7 +42,7 @@ Subscribe before the next rule arrives.
 
 Notas:
 - «The winning choice decides what happens next» te compromete a hacer segundas partes con la opción más votada (es lo que más comentarios genera). Si no quieres, borra esa frase.
-- «New story every week»: cámbialo por el ritmo real de subida.
+- «New stories every Monday, Wednesday and Friday»: es el ritmo recomendado para empezar (3 por semana, a las 21:00 hora española); cámbialo si subes con otro ritmo.
 
 ## Texto para el primer vídeo
 
