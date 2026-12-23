@@ -1,0 +1,111 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si eres calvo, cuidado con las águilas.",
+  "at": 0.05,
+  "cap": 0.16,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 2.008
+ },
+ {
+  "v": "marcos",
+  "text": "Para comerse una tortuga, la sueltan desde el aire contra una roca.",
+  "gap": 0.12,
+  "cap": 0.16,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 2.084
+ },
+ {
+  "v": "marcos",
+  "text": "Y desde ahí arriba, tu cabeza es la mejor roca del monte.",
+  "gap": 0.1,
+  "cap": 0.16,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.947
+ },
+ {
+  "v": "5QBvsPE0xvNJervBOXBu",
+  "model": "eleven_v3",
+  "stability": 0.3,
+  "text": "[vain diva falling in love, exaggerated Buenos Aires accent] ¡Miráááá, qué piedra más liiinda!",
+  "take": 1,
+  "gap": 0.05,
+  "cap": 0.1,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.139
+ },
+ {
+  "v": "PHNjiQZ95SnMQ7rDQsXz",
+  "model": "eleven_v3",
+  "stability": 0.0,
+  "text": "[furious old man, strong Mexican accent] [screaming at the top of his lungs] ¡Fíjateee por dónde BRIIIILLAS! ¡RODIIIILLA con OREEEJAAAS!",
+  "take": 1,
+  "gap": 0.64,
+  "cap": 0.08,
+  "tempo": 1.0,
+  "af": "acompressor=threshold=-18dB:ratio=2.5:attack=4:release=90:makeup=1.5,asetrate=44100*1.09,aresample=44100,atempo=0.91743,alimiter=limit=0.85:attack=2:release=40:level=0,aecho=1:0.9:150|300:0.22|0.1",
+  "vol": 3.187
+ },
+ {
+  "v": "marcos",
+  "text": "Dicen que así murió Esquilo, en el cuatrocientos cincuenta y seis antes de Cristo.",
+  "gap": 0.16,
+  "cap": 0.14,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 2.174
+ },
+ {
+  "v": "marcos",
+  "text": "¿La solución? Una peluca.",
+  "gap": 0.1,
+  "cap": 0.16,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 2.965
+ },
+ {
+  "v": "5QBvsPE0xvNJervBOXBu",
+  "model": "eleven_v3",
+  "stability": 0.3,
+  "text": "[thrilled, squealing, strong Argentine accent] ¡Un conejiiito!",
+  "gap": 0.14,
+  "cap": 0.1,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.119
+ },
+ {
+  "v": "marcos",
+  "text": "Más de la mitad de lo que cazan son conejos.",
+  "gap": 0.04,
+  "cap": 0.16,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.991
+ },
+ {
+  "v": "marcos",
+  "text": "Mejor, un casco.",
+  "gap": 0.1,
+  "cap": 0.14,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.856
+ },
+ {
+  "v": "5QBvsPE0xvNJervBOXBu",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[tender, in love, strong Argentine accent] ¡Mi hueviito!",
+  "gap": 0.15,
+  "cap": 0.1,
+  "tempo": 1.0,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.191
+ }
+]

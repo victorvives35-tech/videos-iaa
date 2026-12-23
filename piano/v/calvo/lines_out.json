@@ -1,0 +1,101 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si eres calvo, cuidado con las águilas.",
+  "t0": 0.05,
+  "t1": 2.043,
+  "w0": 0,
+  "w1": 6
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Para comerse una tortuga, la sueltan desde el aire contra una roca.",
+  "t0": 2.163,
+  "t1": 5.754,
+  "w0": 7,
+  "w1": 18
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Y desde ahí arriba, tu cabeza es la mejor roca del monte.",
+  "t0": 5.854,
+  "t1": 8.797,
+  "w0": 19,
+  "w1": 30
+ },
+ {
+  "i": 3,
+  "v": "5QBvsPE0xvNJervBOXBu",
+  "text": "[vain diva falling in love, exaggerated Buenos Aires accent] ¡Miráááá, qué piedra más liiinda!",
+  "t0": 8.847,
+  "t1": 12.307,
+  "w0": 31,
+  "w1": 35
+ },
+ {
+  "i": 4,
+  "v": "PHNjiQZ95SnMQ7rDQsXz",
+  "text": "[furious old man, strong Mexican accent] [screaming at the top of his lungs] ¡Fíjateee por dónde BRIIIILLAS! ¡RODIIIILLA con OREEEJAAAS!",
+  "t0": 12.947,
+  "t1": 17.189,
+  "w0": 36,
+  "w1": 42
+ },
+ {
+  "i": 5,
+  "v": "marcos",
+  "text": "Dicen que así murió Esquilo, en el cuatrocientos cincuenta y seis antes de Cristo.",
+  "t0": 17.349,
+  "t1": 21.494,
+  "w0": 43,
+  "w1": 56
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "¿La solución? Una peluca.",
+  "t0": 21.594,
+  "t1": 23.119,
+  "w0": 57,
+  "w1": 60
+ },
+ {
+  "i": 7,
+  "v": "5QBvsPE0xvNJervBOXBu",
+  "text": "[thrilled, squealing, strong Argentine accent] ¡Un conejiiito!",
+  "t0": 23.259,
+  "t1": 25.154,
+  "w0": 61,
+  "w1": 62
+ },
+ {
+  "i": 8,
+  "v": "marcos",
+  "text": "Más de la mitad de lo que cazan son conejos.",
+  "t0": 25.194,
+  "t1": 27.483,
+  "w0": 63,
+  "w1": 72
+ },
+ {
+  "i": 9,
+  "v": "marcos",
+  "text": "Mejor, un casco.",
+  "t0": 27.583,
+  "t1": 28.69,
+  "w0": 73,
+  "w1": 75
+ },
+ {
+  "i": 10,
+  "v": "5QBvsPE0xvNJervBOXBu",
+  "text": "[tender, in love, strong Argentine accent] ¡Mi hueviito!",
+  "t0": 28.84,
+  "t1": 30.789,
+  "w0": 76,
+  "w1": 77
+ }
+]
