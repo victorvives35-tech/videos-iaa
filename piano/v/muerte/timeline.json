@@ -1,1 +1,188 @@
-{"TOTAL":31.91,"audio":[{"f":"voice.mp3","t":0.15,"v":1.05},{"f":"sfx/bed_muffled.mp3","t":0,"v":0.13,"trim":2.66},{"f":"sfx/bed_party.mp3","t":2.66,"v":0.13,"trim":4.44,"skip":2.66},{"f":"sfx/bed_run.mp3","t":8.3,"v":0.16,"trim":4.22,"fadeOut":[4.07,0.15]},{"f":"sfx/bed_party.mp3","t":12.54,"v":0.12,"trim":3.37,"skip":9.2},{"f":"sfx/bell.mp3","t":0.2,"v":0.22,"trim":1.2},{"f":"sfx/flicker.mp3","t":0.5,"v":0.3,"trim":1.2},{"f":"sfx/chain.mp3","t":2.8,"v":1.2,"trim":0.5},{"f":"sfx/crunch.mp3","t":4.24,"v":0.42,"trim":0.24},{"f":"sfx/beep.mp3","t":5.4,"v":0.3,"trim":0.16},{"f":"sfx/trolley.mp3","t":8.32,"v":0.12,"trim":3.22,"fadeOut":[3.02,0.2]},{"f":"sfx/slap.mp3","t":14.53,"v":0.8,"trim":0.3},{"f":"sfx/quake.mp3","t":15.86,"v":0.3,"trim":2.9,"skip":0.2,"fadeOut":[2.3,0.6]},{"f":"sfx/powerdown.mp3","t":18.61,"v":0.3,"trim":0.9,"fadeOut":[0.7,0.2]},{"f":"sfx/bulb.mp3","t":21.2,"v":1,"trim":0.9},{"f":"sfx/quake.mp3","t":21.12,"v":0.28,"trim":2.8,"skip":0.25,"fadeOut":[2,0.8]},{"f":"sfx/slipper.mp3","t":24.17,"v":0.6,"trim":0.5,"fadeOut":[0.44,0.06]},{"f":"sfx/creak.mp3","t":24.68,"v":0.6,"trim":0.5,"skip":0.45,"fadeOut":[0.32,0.18]},{"f":"sfx/quill.mp3","t":28.64,"v":0.18,"trim":0.55,"fadeOut":[0.5,0.05]},{"f":"sfx/soul.mp3","t":29.27,"v":0.15,"trim":1.1},{"f":"sfx/trolley.mp3","t":29.88,"v":0.07,"trim":0.7,"fadeOut":[0.35,0.35]},{"f":"sfx/bed_muffled.mp3","t":29.98,"v":0.1,"trim":1.93,"skip":14,"fadeOut":[1.83,0.1]},{"f":"sfx/bell.mp3","t":31.75,"v":0.25,"trim":0.16}]}
+{
+ "TOTAL": 31.91,
+ "audio": [
+  {
+   "f": "voice.mp3",
+   "t": 0.15,
+   "v": 1.05
+  },
+  {
+   "f": "sfx/bed_muffled.mp3",
+   "t": 0,
+   "v": 0.13,
+   "trim": 2.66
+  },
+  {
+   "f": "sfx/bed_party.mp3",
+   "t": 2.66,
+   "v": 0.13,
+   "trim": 4.44,
+   "skip": 2.66
+  },
+  {
+   "f": "sfx/bed_run.mp3",
+   "t": 8.3,
+   "v": 0.16,
+   "trim": 4.22,
+   "fadeOut": [
+    4.07,
+    0.15
+   ]
+  },
+  {
+   "f": "sfx/bed_party.mp3",
+   "t": 12.54,
+   "v": 0.12,
+   "trim": 3.37,
+   "skip": 9.2
+  },
+  {
+   "f": "sfx/bell.mp3",
+   "t": 0.2,
+   "v": 0.22,
+   "trim": 1.2
+  },
+  {
+   "f": "sfx/flicker.mp3",
+   "t": 0.5,
+   "v": 0.3,
+   "trim": 1.2
+  },
+  {
+   "f": "sfx/chain.mp3",
+   "t": 2.8,
+   "v": 1.2,
+   "trim": 0.5
+  },
+  {
+   "f": "sfx/crunch.mp3",
+   "t": 4.24,
+   "v": 0.42,
+   "trim": 0.24
+  },
+  {
+   "f": "sfx/beep.mp3",
+   "t": 5.4,
+   "v": 0.3,
+   "trim": 0.16
+  },
+  {
+   "f": "sfx/trolley.mp3",
+   "t": 8.32,
+   "v": 0.12,
+   "trim": 3.22,
+   "fadeOut": [
+    3.02,
+    0.2
+   ]
+  },
+  {
+   "f": "sfx/slap.mp3",
+   "t": 14.53,
+   "v": 0.8,
+   "trim": 0.3
+  },
+  {
+   "f": "sfx/quake.mp3",
+   "t": 15.86,
+   "v": 0.3,
+   "trim": 2.9,
+   "skip": 0.2,
+   "fadeOut": [
+    2.3,
+    0.6
+   ]
+  },
+  {
+   "f": "sfx/powerdown.mp3",
+   "t": 18.61,
+   "v": 0.3,
+   "trim": 0.9,
+   "fadeOut": [
+    0.7,
+    0.2
+   ]
+  },
+  {
+   "f": "sfx/bulb.mp3",
+   "t": 21.2,
+   "v": 1,
+   "trim": 0.9
+  },
+  {
+   "f": "sfx/quake.mp3",
+   "t": 21.12,
+   "v": 0.28,
+   "trim": 2.8,
+   "skip": 0.25,
+   "fadeOut": [
+    2,
+    0.8
+   ]
+  },
+  {
+   "f": "sfx/slipper.mp3",
+   "t": 24.17,
+   "v": 0.6,
+   "trim": 0.5,
+   "fadeOut": [
+    0.44,
+    0.06
+   ]
+  },
+  {
+   "f": "sfx/creak.mp3",
+   "t": 24.68,
+   "v": 0.6,
+   "trim": 0.5,
+   "skip": 0.45,
+   "fadeOut": [
+    0.32,
+    0.18
+   ]
+  },
+  {
+   "f": "sfx/quill.mp3",
+   "t": 28.64,
+   "v": 0.18,
+   "trim": 0.55,
+   "fadeOut": [
+    0.5,
+    0.05
+   ]
+  },
+  {
+   "f": "sfx/soul.mp3",
+   "t": 29.27,
+   "v": 0.15,
+   "trim": 1.1
+  },
+  {
+   "f": "sfx/trolley.mp3",
+   "t": 29.88,
+   "v": 0.07,
+   "trim": 0.7,
+   "fadeOut": [
+    0.35,
+    0.35
+   ]
+  },
+  {
+   "f": "sfx/bed_muffled.mp3",
+   "t": 29.98,
+   "v": 0.1,
+   "trim": 1.93,
+   "skip": 14,
+   "fadeOut": [
+    1.83,
+    0.1
+   ]
+  },
+  {
+   "f": "sfx/bell.mp3",
+   "t": 31.75,
+   "v": 0.25,
+   "trim": 0.16
+  }
+ ]
+}
