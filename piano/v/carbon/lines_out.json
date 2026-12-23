@@ -1,0 +1,92 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Este año, los Reyes te traen carbón: doscientas cuarenta mil toneladas.",
+  "t0": 0.05,
+  "t1": 3.857,
+  "w0": 0,
+  "w1": 10
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Las saca en un solo día esta excavadora de noventa y seis metros.",
+  "t0": 3.957,
+  "t1": 7.211,
+  "w0": 11,
+  "w1": 23
+ },
+ {
+  "i": 2,
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "text": "[sleepy, confused] ¿Tan mal me he portado?",
+  "t0": 7.311,
+  "t1": 8.728,
+  "w0": 24,
+  "w1": 28
+ },
+ {
+  "i": 3,
+  "v": "prJ5DgAPfuJ6M9IkSWfJ",
+  "text": "[solemn, strong Venezuelan accent] Tú, guardaste la leche vacía, en la neveeera.",
+  "t0": 8.848,
+  "t1": 11.727,
+  "w0": 29,
+  "w1": 36
+ },
+ {
+  "i": 4,
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "text": "[defensive, whining] ¡Quedaba una gota!",
+  "t0": 11.777,
+  "t1": 13.651,
+  "w0": 37,
+  "w1": 39
+ },
+ {
+  "i": 5,
+  "v": "prJ5DgAPfuJ6M9IkSWfJ",
+  "text": "[strong Venezuelan accent] [screaming at the top of his lungs, furious] ¡¿UNA GOOOTA?! ¡PEDAZO DE ROSCÓOON SIN SORPREEESA!",
+  "t0": 13.831,
+  "t1": 19.52,
+  "w0": 40,
+  "w1": 46
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Aunque, a cien euros la tonelada, son veinticuatro millones.",
+  "t0": 19.74,
+  "t1": 22.881,
+  "w0": 47,
+  "w1": 55
+ },
+ {
+  "i": 7,
+  "v": "marcos",
+  "text": "¿Y tu hermano, que se ha portado bien?",
+  "t0": 22.981,
+  "t1": 24.836,
+  "w0": 56,
+  "w1": 63
+ },
+ {
+  "i": 8,
+  "v": "p7cwnUviDFhhX9y8sG2Q",
+  "text": "[tiny voice, sad, about to cry] Me han traído, calcetines.",
+  "t0": 25.06,
+  "t1": 26.165,
+  "w0": 64,
+  "w1": 67
+ },
+ {
+  "i": 9,
+  "v": "marcos",
+  "text": "El año que viene, pórtate peor.",
+  "t0": 26.227,
+  "t1": 27.961,
+  "w0": 68,
+  "w1": 73
+ }
+]

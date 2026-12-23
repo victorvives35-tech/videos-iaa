@@ -1,0 +1,105 @@
+[
+ {
+  "v": "marcos",
+  "text": "Este año, los Reyes te traen carbón: doscientas cuarenta mil toneladas.",
+  "tempo": 1.0,
+  "cap": 0.14,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "at": 0.05,
+  "vol": 1.4
+ },
+ {
+  "v": "marcos",
+  "text": "Las saca en un solo día esta excavadora de noventa y seis metros.",
+  "tempo": 1.0,
+  "gap": 0.1,
+  "cap": 0.14,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.48
+ },
+ {
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "model": "eleven_v3",
+  "text": "[sleepy, confused] ¿Tan mal me he portado?",
+  "tempo": 1.0,
+  "gap": 0.1,
+  "cap": 0.12,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "stability": 0.4,
+  "vol": 1.0
+ },
+ {
+  "v": "prJ5DgAPfuJ6M9IkSWfJ",
+  "model": "eleven_v3",
+  "text": "[solemn, strong Venezuelan accent] Tú, guardaste la leche vacía, en la neveeera.",
+  "tempo": 1.0,
+  "gap": 0.12,
+  "cap": 0.14,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "stability": 0.4,
+  "lead": 0.657,
+  "vol": 1.5
+ },
+ {
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "model": "eleven_v3",
+  "text": "[defensive, whining] ¡Quedaba una gota!",
+  "tempo": 1.0,
+  "gap": 0.05,
+  "cap": 0.1,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "stability": 0.4,
+  "vol": 0.72
+ },
+ {
+  "v": "prJ5DgAPfuJ6M9IkSWfJ",
+  "model": "eleven_v3",
+  "text": "[strong Venezuelan accent] [screaming at the top of his lungs, furious] ¡¿UNA GOOOTA?! ¡PEDAZO DE ROSCÓOON SIN SORPREEESA!",
+  "tempo": 1.0,
+  "gap": 0.18,
+  "cap": 0.08,
+  "af": "acompressor=threshold=-18dB:ratio=2.5:attack=4:release=90:makeup=1.5,alimiter=limit=0.8:attack=2:release=40:level=0,aecho=1:0.9:160|320:0.2|0.09",
+  "stability": 0.0,
+  "take": 1,
+  "vol": 1.24
+ },
+ {
+  "v": "marcos",
+  "text": "Aunque, a cien euros la tonelada, son veinticuatro millones.",
+  "tempo": 1.0,
+  "gap": 0.22,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.41
+ },
+ {
+  "v": "marcos",
+  "text": "¿Y tu hermano, que se ha portado bien?",
+  "tempo": 1.0,
+  "gap": 0.1,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.26
+ },
+ {
+  "v": "p7cwnUviDFhhX9y8sG2Q",
+  "model": "eleven_v3",
+  "text": "[tiny voice, sad, about to cry] Me han traído, calcetines.",
+  "tempo": 1.0,
+  "gap": 0.2,
+  "cap": 0.12,
+  "af": "asetrate=44100*1.1,aresample=44100,atempo=0.909091,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "stability": 0.4,
+  "lead": 1.402,
+  "vol": 1.25
+ },
+ {
+  "v": "marcos",
+  "text": "El año que viene, pórtate peor.",
+  "tempo": 1.0,
+  "gap": 0.17,
+  "cap": 0.14,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.23
+ }
+]
