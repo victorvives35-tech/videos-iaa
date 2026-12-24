@@ -5,7 +5,7 @@ import { makeEye, poseEye } from "./alive";
 import { Kit } from "./kit";
 
 type V3 = [number, number, number];
-const track = (l: number[][] | undefined, f: number, d: number[]) => {   // [frame, ...values] keys, eased between
+export const track = (l: number[][] | undefined, f: number, d: number[]) => {   // [frame, ...values] keys, eased between
   if (!l?.length) return d; if (f <= l[0][0]) return l[0].slice(1);
   for (let i = 1; i < l.length; i++) if (f < l[i][0]) { const u = THREE.MathUtils.smoothstep(f, l[i - 1][0], l[i][0]); return l[i].slice(1).map((v, j) => l[i - 1][j + 1] + (v - l[i - 1][j + 1]) * u); }
   return l[l.length - 1].slice(1);
@@ -75,6 +75,9 @@ export const food = (k: Kit, kind: string) => {
   else if (kind === "broccoli") { k.cyl("flat", [0, -0.7, 0], 0.34, 0.46, 1.5, "#9ad86a", 14); for (const s of [-1, 1]) k.cyl("flat", [s * 0.42, -0.1, 0], 0.2, 0.28, 0.9, "#9ad86a", 10, [0, 0, -s * 0.7]); for (const [x, y, z, r] of [[0, 0.7, 0, 0.75], [-0.75, 0.35, 0, 0.58], [0.75, 0.35, 0, 0.58], [0, 0.35, 0.6, 0.55], [0, 0.35, -0.6, 0.55], [-0.4, 0.85, 0.3, 0.45], [0.45, 0.85, 0.25, 0.45]]) k.ball("leaf", [x, y, z], r, "#3a9a34", 3); }
   else if (kind === "carrot") { k.cyl("flat", [0, 0, 0], 0.08, 0.42, 2.2, "#ff8a2a", 16); for (const s of [-1, 0, 1]) k.soft("leaf", [s * 0.2, 1.45, 0], [0.16, 0.9, 0.12], "#4ab83a", [0, 0, -s * 0.3], 0.05); }
   else if (kind === "bread") { k.soft("plaster", [0, 0, 0], [2.6, 1.2, 1.3], "#d89040", [0, 0, 0], 0.5); for (const q of [-0.7, 0, 0.7]) k.soft("flat", [q, 0.6, 0], [0.18, 0.12, 0.9], "#f4d49a", [0, 0.4, 0], 0.05); }
+  else if (kind === "sandwich") { for (const [y, h, c, w] of [[-0.55, 0.45, "#e8b060", 2.6], [-0.22, 0.18, "#5ab83e", 2.9], [-0.02, 0.2, "#e2483a", 2.6], [0.16, 0.14, "#ffd04a", 2.8], [0.45, 0.45, "#e8b060", 2.6]] as [number, number, string, number][]) k.soft("flat", [0, y, 0], [w, h, w * 0.7], c, [0, 0, 0], Math.min(h, 0.4) * 0.45); }
+  else if (kind === "potato") { k.ball("plaster", [0, 0, 0], 1.2, "#c8925a", 3, [1.35, 0.85, 0.9]); for (const [x, y] of [[-0.7, 0.3], [0.3, -0.2], [0.8, 0.35], [-0.2, 0.55]]) k.ball("flat", [x, y, 0.92 - Math.abs(x) * 0.25], 0.1, "#8a5a30", 2); }
+  else if (kind === "peanut") { k.ball("plaster", [-0.62, 0, 0], 0.78, "#d8a55e", 3); k.ball("plaster", [0.62, 0, 0], 0.84, "#d8a55e", 3); k.ball("plaster", [0, 0, 0], 0.62, "#c8924a", 3); for (let i = 0; i < 5; i++) k.box("flat", [-1.1 + i * 0.55, 0.1 * (i % 2), 0.76], [0.1, 0.9, 0.06], "#b07a38", [0, 0, 0.1]); }
   else if (kind === "spoon") { k.ball("flat", [0, 0, 0], 1.15, "#c8d0dc", 3, [1.15, 0.45, 0.9]); k.ball("flat", [0, 0.16, 0], 1.0, "#ffb03a", 3, [1.1, 0.42, 0.85]); k.cyl("flat", [-4.2, 0.3, 0], 0.17, 0.24, 6.6, "#c8d0dc", 12, [0, 0, Math.PI / 2 - 0.05]); }
 };
 const deg = (a?: number[]) => (a ?? [0, 0, 0]).map((v) => (v * Math.PI) / 180) as V3;

@@ -362,11 +362,12 @@
 +  t.anisotropy = 4;
 --- a/src/engine/vfx/index.ts
 +++ b/src/engine/vfx/index.ts
-@@ -4,0 +5,3 @@
+@@ -4,0 +5,4 @@
 +import { foodProp, foodStream, moonFace } from "../village/moon";
++import { flood, pet, wave } from "../village/pets";
 +import { livingHouse } from "../village/alive";
 +import { buildProps } from "../village/props";
-@@ -427,14 +430,5 @@
+@@ -427,14 +431,8 @@
 -vfx.add("props", (p) => {
 -  const g = new THREE.Group();
 -  for (const it of (p.items ?? []) as any[]) {
@@ -381,6 +382,9 @@
 -  }
 -  return { object: g, update: () => {} };
 -});
++vfx.add("pet", (p, seed) => pet(p, seed));
++vfx.add("flood", (p) => flood(p));
++vfx.add("wave", (p, seed) => wave(p, seed));
 +vfx.add("moon", (p, seed) => moonFace(p, seed));
 +vfx.add("food", (p) => foodProp(p));
 +vfx.add("feed", (p, seed) => foodStream(p, seed));

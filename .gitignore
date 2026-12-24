@@ -55,3 +55,9 @@
 /blocky-studio/projects/moon/storyboard.json
 /blocky-studio/projects/moon/sfx_wanted.json
 /blocky-studio/projects/moon/audio/
+!/blocky-studio/projects/duck/
+/blocky-studio/projects/duck/helpers.py
+/blocky-studio/projects/duck/final.json
+/blocky-studio/projects/duck/storyboard.json
+/blocky-studio/projects/duck/sfx_wanted.json
+/blocky-studio/projects/duck/audio/
