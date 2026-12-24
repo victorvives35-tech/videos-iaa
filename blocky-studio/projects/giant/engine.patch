@@ -2,7 +2,7 @@
 +++ b/src/engine/Engine.ts
 @@ -51,0 +52,3 @@
 +    // shots are framed for 3:4; a taller picture keeps that width and shows more above and below
-+    const tall = Math.max(1, (this.height / this.width) * 0.75);
++    const tall = Math.max(1, (this.height / this.width) * 0.8);
 +    if (tall > 1.01) fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * tall));
 @@ -116 +119 @@
 -  sun.shadow.mapSize.set(4096, 4096);
@@ -39,6 +39,8 @@
 @@ -36 +38 @@
 -  private headMat: THREE.MeshStandardMaterial;
 +  readonly headMat: THREE.MeshStandardMaterial;
+@@ -72,0 +75 @@
++    if (parseInt(skin.slice(1, 3), 16) < 64) this.root.traverse((o: any) => { for (const q of [o.material ?? []].flat()) if (q.emissive) { q.emissive.set("#3a22c8"); q.emissiveIntensity = 0.22; } });   // living shadows give off a faint violet light
 --- a/src/engine/avatar/crowd.ts
 +++ b/src/engine/avatar/crowd.ts
 @@ -8 +8,3 @@
@@ -46,17 +48,29 @@
 +import { armSide, headTexture, legSide, torsoFront, torsoSide } from "./outfits";
 +import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 +import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-@@ -11,2 +13,2 @@
+@@ -11,2 +13,3 @@
 -  fire: { shirts: ["#b3262a", "#f2d31c", "#1c1a1a", "#7a1218", "#8e1622", "#efe9e2", "#c0502a"], legs: ["#2b2726", "#5a3a22", "#3a3d44", "#7a3d22"], flag: "#c8201c" },
 -  water: { shirts: ["#35b890", "#178a86", "#7ad0e0", "#f2f2f2", "#6a3f9c", "#a8c9a8", "#2a6aa8"], legs: ["#2b2726", "#0a359c", "#577586", "#6c6768"], flag: "#1f7a70" },
++  shadow: { shirts: ["#3b2f94", "#32287e", "#4436a6"], legs: ["#2c2370", "#352a86"], flag: "#1a1430" },
 +  fire: { shirts: ["#f0483a", "#ffd02a", "#ff8a2a", "#e85a9a", "#3a78e0", "#fff6ea", "#8a5ae0"], legs: ["#2b2726", "#5a3a22", "#3a3d44", "#7a3d22"], flag: "#c8201c" },
 +  water: { shirts: ["#2fc08a", "#18a6a0", "#5ac8f0", "#ffffff", "#8a4fd0", "#8fd84a", "#2f7ae0"], legs: ["#2b2726", "#0a359c", "#577586", "#6c6768"], flag: "#1f7a70" },
-@@ -51,2 +53,2 @@
+@@ -14,2 +17,2 @@
+-const SKINS = ["#e8c6a2", "#d7a07c", "#c98f66", "#8a5a3a", "#f0d2b4", "#4a2c22"];
+-const HAIRS = ["#17120f", "#3a2418", "#7a3a22", "#c9a878", "#e3cf7a", "#c4201a", "#6a6e74"];
++const SKINS_LIVE = ["#e8c6a2", "#d7a07c", "#c98f66", "#8a5a3a", "#f0d2b4", "#4a2c22"];
++const HAIRS_LIVE = ["#17120f", "#3a2418", "#7a3a22", "#c9a878", "#e3cf7a", "#c4201a", "#6a6e74"];
+@@ -26 +29 @@
+-  palette: "fire" | "water";
++  palette: "fire" | "water" | "shadow";
+@@ -48 +51 @@
+-  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette];
++  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette], dark = spec.palette === "shadow", SKINS = dark ? ["#3b2f94", "#3f33a0"] : SKINS_LIVE, HAIRS = dark ? ["#2a2170", "#30267e"] : HAIRS_LIVE;
+@@ -51,2 +54,2 @@
 -  const mk = (geo: THREE.BufferGeometry, count = n) => {
 -    const im = new THREE.InstancedMesh(geo, m(), count);
 +  const mk = (geo: THREE.BufferGeometry, count = n, mat: THREE.Material | THREE.Material[] = m()) => {
 +    const im = new THREE.InstancedMesh(geo, mat as THREE.Material, count);
-@@ -57,4 +59,11 @@
+@@ -57,4 +60,11 @@
 -  const leg = () => new THREE.BoxGeometry(0.975, 2, 1).translate(0, -1, 0); // pivot at the hip
 -  const legL = mk(leg()), legR = mk(leg()), torso = mk(new THREE.BoxGeometry(2, 2, 1));
 -  const armL = mk(new THREE.BoxGeometry(1, 2, 1).translate(0.5, -1, 0)), armR = mk(new THREE.BoxGeometry(1, 2, 1).translate(-0.5, -1, 0));
@@ -72,26 +86,34 @@
 +  const strip = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map((q) => { const o = new THREE.BufferGeometry(); o.setAttribute("position", q.getAttribute("position")); o.setAttribute("normal", q.getAttribute("normal")); return o; }))!;
 +  const STYLES = [strip([part(1.36, 0.46, 1.34, 0, 0.36, -0.02), part(1.34, 0.9, 0.5, 0, -0.1, -0.44), part(1.1, 0.24, 0.24, 0.08, 0.12, 0.58)]), strip([part(1.34, 0.42, 1.32, 0, 0.34, -0.02), part(1.3, 1.7, 0.44, 0, -0.5, -0.46), part(0.22, 1.2, 0.6, 0.62, -0.25, -0.1), part(0.22, 1.2, 0.6, -0.62, -0.25, -0.1)]), strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ball(0.34, i < 8 ? Math.cos(i * 0.785) * 0.46 : 0, 0.2 + (i % 2) * 0.2 + (i === 8 ? 0.2 : 0), i < 8 ? Math.sin(i * 0.785) * 0.46 - 0.08 : 0)))];
 +  const hairs = STYLES.map((q) => mk(q)), none = new THREE.Matrix4().makeScale(0, 0, 0);
-@@ -78 +87 @@
+@@ -78 +88 @@
 -    hair.setColorAt(i, c.set(HAIRS[Math.floor(r() * HAIRS.length)]));
 +    c.set(HAIRS[Math.floor(r() * HAIRS.length)]); for (const q of hairs) q.setColorAt(i, c); c.set(SKINS[w.skin]); handL.setColorAt(i, c); handR.setColorAt(i, c);
-@@ -133,2 +142,2 @@
+@@ -133,2 +143,2 @@
 -      put(torso, w.i, 0, 3, 0); put(hair, w.i, 0, 4.72, 0);
 -      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR);
 +      put(torso, w.i, 0, 3, 0); for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, 0); else hairs[q].setMatrixAt(w.i, none);
 +      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR); put(handL, w.i, 1, 4, 0, -up); put(handR, w.i, -1, 4, 0, -upR);
-@@ -138 +147 @@
+@@ -138 +148 @@
 -    for (const im of [legL, legR, torso, armL, armR, hair]) im.instanceMatrix.needsUpdate = true;
 +    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs]) im.instanceMatrix.needsUpdate = true;
+@@ -148,0 +159 @@
++  if (dark) g.traverse((o: any) => { for (const q of [o.material ?? []].flat()) if (q.emissive) { q.emissive.set("#3a22c8"); q.emissiveIntensity = 0.2; } });
 --- a/src/engine/avatar/faces.ts
 +++ b/src/engine/avatar/faces.ts
 @@ -4 +4 @@
 -export type Eyes = "open" | "closedWavy" | "arcs" | "hollow" | "halfLid" | "chevron" | "dots" | "lines";
 +export type Eyes = "open" | "closedWavy" | "arcs" | "hollow" | "halfLid" | "chevron" | "dots" | "lines" | "tired" | "oneOpen";
+@@ -7 +7 @@
+-export type FaceSpec = { eyes: Eyes; brows?: Brows; mouth: Mouth; look?: [number, number]; cheeks?: boolean };
++export type FaceSpec = { eyes: Eyes; brows?: Brows; mouth: Mouth; look?: [number, number]; cheeks?: boolean; tears?: boolean };
+@@ -9 +9 @@
+-export type FaceOpts = { mouth?: Mouth; blink?: boolean; look?: [number, number] };
++export type FaceOpts = { mouth?: Mouth; blink?: boolean; look?: [number, number]; ink?: string };
 @@ -11 +11 @@
 -const BLINKABLE: Eyes[] = ["open", "halfLid", "hollow", "dots"];
 +const BLINKABLE: Eyes[] = ["open", "halfLid", "hollow", "dots", "tired"];
-@@ -31,0 +32,7 @@
+@@ -31,0 +32,9 @@
 +  tired: { eyes: "tired", brows: "worried", mouth: "frown" },
 +  tiredBlank: { eyes: "tired", mouth: "dash" },
 +  tiredFrown: { eyes: "tired", brows: "angry", mouth: "frown" },
@@ -99,21 +121,54 @@
 +  sleep: { eyes: "lines", mouth: "dash" },
 +  sleepSmile: { eyes: "lines", mouth: "smileU" },
 +  sleepGroan: { eyes: "lines", brows: "worried", mouth: "frown" },
-@@ -67,0 +75,14 @@
++  cry: { eyes: "open", brows: "worried", mouth: "frown", look: [0, 0.02], tears: true },
++  cryTalk: { eyes: "open", brows: "worried", mouth: "smallD", look: [0, -0.03], tears: true },
+@@ -35 +44 @@
+-const INK = "#0b0b0b";
++const PUPIL = "#0b0b0b"; let INK = PUPIL;   // living shadows have dark skin: their lines are drawn light
+@@ -39 +48 @@
+-  const spec: FaceSpec = { ...base };
++  const spec: FaceSpec = { ...base }; INK = opts.ink ?? PUPIL;
+@@ -45,2 +54,2 @@
+-  for (const cx of [0.2, 0.8]) { const bl = g.createRadialGradient(P(cx), P(0.68), 0, P(cx), P(0.68), P(0.12)); bl.addColorStop(0, "rgba(232,96,96,0.30)"); bl.addColorStop(1, "rgba(232,96,96,0)"); g.fillStyle = bl; g.fillRect(P(cx - 0.13), P(0.55), P(0.26), P(0.26)); }
+-  g.strokeStyle = "rgba(90,45,30,0.45)"; g.lineWidth = 0.02 * S; g.lineCap = "round"; g.beginPath(); g.moveTo(P(0.47), P(0.645)); g.quadraticCurveTo(P(0.5), P(0.67), P(0.53), P(0.645)); g.stroke();
++  if (!opts.ink) for (const cx of [0.2, 0.8]) { const bl = g.createRadialGradient(P(cx), P(0.68), 0, P(cx), P(0.68), P(0.12)); bl.addColorStop(0, "rgba(232,96,96,0.30)"); bl.addColorStop(1, "rgba(232,96,96,0)"); g.fillStyle = bl; g.fillRect(P(cx - 0.13), P(0.55), P(0.26), P(0.26)); }
++  g.strokeStyle = opts.ink ? "rgba(0,0,0,0)" : "rgba(90,45,30,0.45)"; g.lineWidth = 0.02 * S; g.lineCap = "round"; g.beginPath(); g.moveTo(P(0.47), P(0.645)); g.quadraticCurveTo(P(0.5), P(0.67), P(0.53), P(0.645)); g.stroke();
+@@ -58 +67 @@
+-        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.046), 0, Math.PI * 2); g.fill();
++        g.fillStyle = PUPIL; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.046), 0, Math.PI * 2); g.fill();
+@@ -67 +76,15 @@
+-        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + 0.04), P(0.042), 0, Math.PI * 2); g.fill();
++        g.fillStyle = PUPIL; g.beginPath(); g.arc(P(cx + lx), P(ey + 0.04), P(0.042), 0, Math.PI * 2); g.fill();
 +        break;
 +      case "tired": { // bloodshot, with a bag under each eye
 +        g.fillStyle = "#ffc2b8"; g.beginPath(); g.arc(P(cx), P(ey), P(er), 0, Math.PI * 2); g.fill();
 +        g.strokeStyle = "#d81e1e"; g.lineWidth = lw * 0.5;
 +        for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2 + 0.3; line([[cx + Math.cos(a) * er * 0.95, ey + Math.sin(a) * er * 0.95], [cx + Math.cos(a + 0.18) * er * 0.72, ey + Math.sin(a + 0.18) * er * 0.72], [cx + Math.cos(a - 0.05) * er * 0.5, ey + Math.sin(a - 0.05) * er * 0.5]]); }
 +        g.strokeStyle = INK; g.lineWidth = lw; g.beginPath(); g.arc(P(cx), P(ey), P(er), 0, Math.PI * 2); g.stroke();
-+        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly + 0.01), P(0.044), 0, Math.PI * 2); g.fill();
++        g.fillStyle = PUPIL; g.beginPath(); g.arc(P(cx + lx), P(ey + ly + 0.01), P(0.044), 0, Math.PI * 2); g.fill();
 +        g.lineWidth = lw * 0.7; g.strokeStyle = "rgba(40,20,50,0.7)"; g.beginPath(); g.arc(P(cx), P(ey + 0.03), P(er + 0.025), 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
 +        g.strokeStyle = INK; g.lineWidth = lw; break;
 +      }
 +      case "oneOpen":
 +        if (i === 0) { g.beginPath(); g.moveTo(P(cx - 0.09), P(ey)); g.quadraticCurveTo(P(cx), P(ey + 0.02), P(cx + 0.09), P(ey)); g.stroke(); break; }
 +        g.fillStyle = "#ffd9d2"; g.beginPath(); g.arc(P(cx), P(ey), P(er * 1.1), 0, Math.PI * 2); g.fill(); g.stroke();
-+        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.05), 0, Math.PI * 2); g.fill();
++        g.fillStyle = PUPIL; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.05), 0, Math.PI * 2); g.fill();
+@@ -102 +125 @@
+-    g.fillStyle = INK; g.beginPath(); g.moveTo(P(mx - w / 2), P(my - h / 2));
++    g.fillStyle = PUPIL; g.beginPath(); g.moveTo(P(mx - w / 2), P(my - h / 2));
+@@ -105,0 +129 @@
++    if (opts.ink) { g.fillStyle = INK; g.fill(); return; }   // a living shadow has a plain cut-out mouth
+@@ -130 +154 @@
+-    case "o": g.beginPath(); g.ellipse(P(mx), P(my), P(0.045), P(0.055), 0, 0, Math.PI * 2); g.fill(); g.fillStyle = "#e88aa0"; g.beginPath(); g.ellipse(P(mx), P(my + 0.02), P(0.025), P(0.022), 0, 0, Math.PI * 2); g.fill(); g.fillStyle = INK; break;
++    case "o": g.beginPath(); g.ellipse(P(mx), P(my), P(0.045), P(0.055), 0, 0, Math.PI * 2); g.fill(); if (opts.ink) break; g.fillStyle = "#e88aa0"; g.beginPath(); g.ellipse(P(mx), P(my + 0.02), P(0.025), P(0.022), 0, 0, Math.PI * 2); g.fill(); g.fillStyle = INK; break;
+@@ -133 +157 @@
+-      g.fillStyle = INK; g.beginPath(); g.moveTo(P(mx - w * 0.36), P(y0)); g.lineTo(P(mx + w * 0.36), P(y0));
++      g.fillStyle = PUPIL; g.beginPath(); g.moveTo(P(mx - w * 0.36), P(y0)); g.lineTo(P(mx + w * 0.36), P(y0));
+@@ -135,0 +160 @@
++      if (opts.ink) { g.fillStyle = INK; g.fill(); break; }
+@@ -144,0 +170 @@
++  if (spec.tears) for (const s of [-1, 1]) { g.fillStyle = "#6cc8ff"; g.strokeStyle = "#d8f2ff"; g.lineWidth = lw * 0.4; const x = 0.5 + s * 0.2; g.beginPath(); g.roundRect(P(x - 0.035), P(0.55), P(0.07), P(0.3), P(0.035)); g.fill(); g.stroke(); g.beginPath(); g.arc(P(x), P(0.87), P(0.05), 0, Math.PI * 2); g.fill(); g.stroke(); g.strokeStyle = INK; g.fillStyle = INK; }
 --- a/src/engine/avatar/hair.ts
 +++ b/src/engine/avatar/hair.ts
 @@ -19,0 +20,2 @@
@@ -176,6 +231,9 @@
 +    g.fillStyle = o.legs.shoes ?? "#0c0a0e"; g.fillRect(0, 256 * 0.83, 128, 256 * 0.17);
 +    g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(0, 256 * 0.83, 128, 5); g.fillStyle = "rgba(255,255,255,.55)"; for (const y of [0.865, 0.9]) { g.beginPath(); g.roundRect(42, 256 * y, 44, 4, 2); g.fill(); }
 +    g.fillStyle = "#f6f2ea"; g.fillRect(0, 256 * 0.945, 128, 256 * 0.055); g.fillStyle = "rgba(10,5,30,.25)"; g.fillRect(0, 256 * 0.94, 128, 2.5);
+@@ -126 +155 @@
+-    drawFace(face.getContext("2d")!, F, spec, opts);
++    drawFace(face.getContext("2d")!, F, spec, parseInt(skin.slice(1, 3), 16) < 64 ? { ...opts, ink: "#d6ccff" } : opts);
 --- a/src/engine/post/pipeline.ts
 +++ b/src/engine/post/pipeline.ts
 @@ -94 +94 @@
@@ -194,12 +252,13 @@
 +    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
 --- a/src/engine/programs/reel.ts
 +++ b/src/engine/programs/reel.ts
-@@ -13,0 +14 @@
+@@ -13,0 +14,2 @@
 +import { dressGiant } from "../village/giant";
-@@ -23 +24 @@
++import { dressShade } from "../village/shade";
+@@ -23 +25 @@
 -const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
 +const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
-@@ -27,0 +29,10 @@
+@@ -27,0 +30,10 @@
 +const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
 +  const v = (k: "y" | "pitch" | "roll") => {
 +    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
@@ -210,13 +269,13 @@
 +  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
 +};
 +
-@@ -42,0 +54,2 @@
+@@ -42,0 +55,2 @@
 +    av.root.scale.setScalar(a.scale ?? 1);
-+    if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
-@@ -59 +72 @@
++    if (a.character === "shade") dressShade(av); else if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
+@@ -59 +73 @@
 -    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
 +    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
-@@ -93 +106,2 @@
+@@ -93 +107,2 @@
 -      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
 +      const q = a.xf?.length ? xfAt(a.xf, local) : null;
 +      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
@@ -271,3 +330,6 @@
 +  xf: z.array(z.object({ f: z.number(), y: z.number().optional(), pitch: z.number().optional(), roll: z.number().optional() }).strict()).optional(),
 +  /** little trees growing on the upper side and shoulders */
 +  trees: z.boolean().optional(),
+@@ -50 +56 @@
+-    palette: z.enum(["fire", "water"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
++    palette: z.enum(["fire", "water", "shadow"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),

@@ -13,3 +13,9 @@
 /blocky-studio/projects/giant/audio/music.wav
 /blocky-studio/projects/giant/audio/narration.wav
 /blocky-studio/projects/giant/audio/music_ref.wav
+!/blocky-studio/projects/shadow/
+/blocky-studio/projects/shadow/helpers.py
+/blocky-studio/projects/shadow/final.json
+/blocky-studio/projects/shadow/storyboard.json
+/blocky-studio/projects/shadow/sfx_wanted.json
+/blocky-studio/projects/shadow/audio/

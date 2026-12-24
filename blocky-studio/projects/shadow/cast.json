@@ -1,0 +1,386 @@
+{
+ "kid": {
+  "skin": "#eab98c",
+  "hair": {
+   "style": "tufts",
+   "color": "#7a3a1c"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "varsity",
+    "color": "#f6b42a",
+    "strip": "#fff4dc",
+    "trim": "#e8602c"
+   },
+   "sleeves": {
+    "color": "#f6b42a",
+    "length": 1,
+    "cuff": "#fff4dc"
+   },
+   "legs": {
+    "color": "#2f62c0",
+    "length": 1,
+    "shoes": "#ffffff"
+   }
+  }
+ },
+ "ruby": {
+  "skin": "#b87a50",
+  "hair": {
+   "style": "long",
+   "color": "#24140f"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "stripes",
+    "color": "#e8324a",
+    "color2": "#ffd8dc",
+    "bands": 4
+   },
+   "sleeves": {
+    "color": "#e8324a",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2b2838",
+    "length": 1,
+    "shoes": "#f4f2ee"
+   }
+  }
+ },
+ "grandma": {
+  "skin": "#e2b48c",
+  "hair": {
+   "style": "bun",
+   "color": "#eceae4"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plaid",
+    "color": "#8a5ac0",
+    "color2": "#4a2a78"
+   },
+   "sleeves": {
+    "color": "#8a5ac0",
+    "length": 1
+   },
+   "legs": {
+    "color": "#5a4a68",
+    "length": 1,
+    "shoes": "#2a2030"
+   }
+  }
+ },
+ "butcher": {
+  "skin": "#d9a27a",
+  "hair": {
+   "style": "sidePart",
+   "color": "#2a1a14"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "stripes",
+    "color": "#ffffff",
+    "color2": "#d8402f",
+    "bands": 7
+   },
+   "sleeves": {
+    "color": "#ffffff",
+    "length": 0.4
+   },
+   "legs": {
+    "color": "#33425e",
+    "length": 1,
+    "shoes": "#141826"
+   }
+  }
+ },
+ "coach": {
+  "skin": "#8a5a3a",
+  "hair": {
+   "style": "bald",
+   "color": "#8a5a3a"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "varsity",
+    "color": "#2a8f5a",
+    "strip": "#ffffff"
+   },
+   "sleeves": {
+    "color": "#2a8f5a",
+    "length": 0.4
+   },
+   "legs": {
+    "color": "#2a2f3a",
+    "length": 1,
+    "shoes": "#ffffff"
+   }
+  }
+ },
+ "mayor": {
+  "skin": "#f0cfae",
+  "hair": {
+   "style": "beanie",
+   "color": "#e8e4da"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "coat",
+    "color": "#27407e",
+    "trim": "#e8c040"
+   },
+   "sleeves": {
+    "color": "#27407e",
+    "length": 1
+   },
+   "legs": {
+    "color": "#1d2440",
+    "length": 1,
+    "shoes": "#141826"
+   }
+  }
+ },
+ "baker": {
+  "skin": "#f0d0b0",
+  "hair": {
+   "style": "beanie",
+   "color": "#f6f4ef"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#f4efe4"
+   },
+   "sleeves": {
+    "color": "#f4efe4",
+    "length": 0.4
+   },
+   "legs": {
+    "color": "#7a6a5a",
+    "length": 1,
+    "shoes": "#141826"
+   }
+  }
+ },
+ "girl": {
+  "skin": "#c98f66",
+  "hair": {
+   "style": "ponytail",
+   "color": "#2a1a12"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#e86a9a"
+   },
+   "sleeves": {
+    "color": "#e86a9a",
+    "length": 1
+   },
+   "legs": {
+    "color": "#3f5fa8",
+    "length": 1,
+    "shoes": "#f2f0ee"
+   }
+  }
+ },
+ "boy": {
+  "skin": "#f0d2b4",
+  "hair": {
+   "style": "sidePart",
+   "color": "#c9803a"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#5aa83a"
+   },
+   "sleeves": {
+    "color": "#5aa83a",
+    "length": 1
+   },
+   "legs": {
+    "color": "#4a3a2a",
+    "length": 1,
+    "shoes": "#141826"
+   }
+  }
+ },
+ "gary": {
+  "skin": "#3b2f94",
+  "hair": {
+   "style": "tufts",
+   "color": "#2a2170"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2e2476",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ },
+ "s_ruby": {
+  "skin": "#3b2f94",
+  "hair": {
+   "style": "long",
+   "color": "#2a2170"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2e2476",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ },
+ "susan": {
+  "skin": "#3b2f94",
+  "hair": {
+   "style": "long",
+   "color": "#2a2170"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2e2476",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ },
+ "s_mayor": {
+  "skin": "#3b2f94",
+  "hair": {
+   "style": "beanie",
+   "color": "#2a2170"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2e2476",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ },
+ "s_baker": {
+  "skin": "#3b2f94",
+  "hair": {
+   "style": "beanie",
+   "color": "#2a2170"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2e2476",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ },
+ "s_girl": {
+  "skin": "#3b2f94",
+  "hair": {
+   "style": "ponytail",
+   "color": "#2a2170"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2e2476",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ },
+ "s_boy": {
+  "skin": "#3b2f94",
+  "hair": {
+   "style": "sidePart",
+   "color": "#2a2170"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#2e2476",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ },
+ "shade": {
+  "skin": "#33277a",
+  "hair": {
+   "style": "bald",
+   "color": "#33277a"
+  },
+  "outfit": {
+   "torso": {
+    "kind": "plain",
+    "color": "#352a86"
+   },
+   "sleeves": {
+    "color": "#352a86",
+    "length": 1
+   },
+   "legs": {
+    "color": "#352a86",
+    "length": 1,
+    "shoes": "#2a2170"
+   }
+  }
+ }
+}
