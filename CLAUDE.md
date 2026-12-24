@@ -128,6 +128,8 @@ también como capítulo de un vídeo largo.
 - Mensajes mínimos: nada de explicaciones, estados ni resúmenes salvo que sean imprescindibles o los pida.
 - Al terminar un vídeo, enviar solo el mp4 y la línea de entrega (título + 5 hashtags) y, si se programa, la fecha.
 - Preguntar solo cuando sea imprescindible, en una línea.
+- **Sin pedir permiso** (el usuario, 24/12/2026: «no me pidas permiso hazlo directamente»): las subidas ya previstas en el calendario y guardar
+  el trabajo en la rama se hacen directamente.
 
 ## Consumo (mínimo posible sin bajar la calidad)
 - **Sin límite de agentes a la vez** (el usuario, dic. 2026): paralelizar todo lo que sea de verdad paralelo. El límite
