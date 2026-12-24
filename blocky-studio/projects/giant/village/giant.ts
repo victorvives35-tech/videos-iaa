@@ -6,9 +6,10 @@ import type { Avatar } from "../avatar/build";
 import { Kit, kitMaterial } from "./kit";
 
 const rock = new THREE.Color("#b3b8a0"), rockD = new THREE.Color("#7f8874"), moss = new THREE.Color("#6cc03e"), mossD = new THREE.Color("#3f9434");
+const stone = new THREE.Color("#d3cfc6"), stoneD = new THREE.Color("#8f8c88");
 const limbs = new Map<string, THREE.BufferGeometry>();
-const boulder = (w: number, h: number, d: number, seed: number, leg: boolean) => {
-  const key = [w, h, d, seed].join(); let g = limbs.get(key); if (g) return g;
+export const boulder = (w: number, h: number, d: number, seed: number, leg: boolean, carved = false) => {   // carved: smoother, paler, moss only in patches
+  const key = [w, h, d, seed, carved].join(); let g = limbs.get(key); if (g) return g;
   const n = 16; g = new THREE.BoxGeometry(w, h, d, Math.round(n * w), Math.round(n * h), Math.round(n * d));
   const pos = g.getAttribute("position"), uv = g.getAttribute("uv"), nor = g.getAttribute("normal"), col = new Float32Array(pos.count * 3), c = new THREE.Color(), v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
@@ -16,9 +17,9 @@ const boulder = (w: number, h: number, d: number, seed: number, leg: boolean) =>
     uv.setXY(i, ((ax ? v.z : v.x) * 14) / 16 + seed * 0.13, (Math.abs(ny) > 0.5 ? v.z * 14 : v.y * 14) / 16);
     const r = 0.13, q = new THREE.Vector3(THREE.MathUtils.clamp(v.x, -w / 2 + r, w / 2 - r), THREE.MathUtils.clamp(v.y, -h / 2 + r, h / 2 - r), THREE.MathUtils.clamp(v.z, -d / 2 + r, d / 2 - r)), o = v.clone().sub(q).normalize();
     const f = fbm3(v.x * 2.6 + seed * 9, v.y * 2.6, v.z * 2.6), fine = fbm3(v.x * 7 + seed, v.y * 7, v.z * 7);
-    const t = v.clone(); v.copy(q).addScaledVector(o, r + (f - 0.5) * 0.13 + (fine - 0.5) * 0.045); pos.setXYZ(i, v.x, v.y, v.z);
-    const up = THREE.MathUtils.smoothstep(t.y / h + 0.5, leg ? 0.7 : 0.55, 1.05) * 0.5 + Math.max(0, ny) * 0.5 + Math.max(0, nx) * 0.16, m = THREE.MathUtils.smoothstep(f + up * 0.75, 0.66, 0.78);
-    c.copy(rockD).lerp(rock, THREE.MathUtils.clamp(fine * 1.7 - 0.3, 0, 1)).lerp(mossD.clone().lerp(moss, THREE.MathUtils.clamp(fine * 2 - 0.4, 0, 1)), m); col.set([c.r, c.g, c.b], i * 3);
+    const t = v.clone(); v.copy(q).addScaledVector(o, r + (f - 0.5) * (carved ? 0.035 : 0.13) + (fine - 0.5) * (carved ? 0.02 : 0.045)); pos.setXYZ(i, v.x, v.y, v.z);
+    const up = THREE.MathUtils.smoothstep(t.y / h + 0.5, leg ? 0.7 : 0.55, 1.05) * 0.5 + Math.max(0, ny) * 0.5 + Math.max(0, nx) * 0.16, m = THREE.MathUtils.smoothstep(f + up * (carved ? 0.42 : 0.75), 0.66, 0.78);
+    c.copy(carved ? stoneD : rockD).lerp(carved ? stone : rock, THREE.MathUtils.clamp(fine * 1.7 - 0.3, 0, 1)).lerp(mossD.clone().lerp(moss, THREE.MathUtils.clamp(fine * 2 - 0.4, 0, 1)), m); col.set([c.r, c.g, c.b], i * 3);
   }
   g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); limbs.set(key, g); return g;
 };

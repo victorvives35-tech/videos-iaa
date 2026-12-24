@@ -25,3 +25,9 @@
 /blocky-studio/projects/float/storyboard.json
 /blocky-studio/projects/float/sfx_wanted.json
 /blocky-studio/projects/float/audio/
+!/blocky-studio/projects/statue/
+/blocky-studio/projects/statue/helpers.py
+/blocky-studio/projects/statue/final.json
+/blocky-studio/projects/statue/storyboard.json
+/blocky-studio/projects/statue/sfx_wanted.json
+/blocky-studio/projects/statue/audio/

@@ -27,6 +27,10 @@
 +});
 +clips.add("lookUp", { tracks: { headPitch: [{ f: 0, v: -24 }] } });
 +
+@@ -68,0 +86,3 @@
++// a statue caught in the middle of a step, holding something up with both hands, and having a good stretch
++clips.add("stride", { tracks: { "L.hipPitch": [{ f: 0, v: 24 }], "R.hipPitch": [{ f: 0, v: -20 }], "L.shoulderPitch": [{ f: 0, v: -18 }], "R.shoulderPitch": [{ f: 0, v: 24 }] } });
++clips.add("carry", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 172 }]), ...both("shoulderRoll", [{ f: 0, v: 14 }]) } });
 --- a/src/engine/avatar/build.ts
 +++ b/src/engine/avatar/build.ts
 @@ -7,0 +8 @@
@@ -67,21 +71,23 @@
 -const HAIRS = ["#17120f", "#3a2418", "#7a3a22", "#c9a878", "#e3cf7a", "#c4201a", "#6a6e74"];
 +const SKINS_LIVE = ["#e8c6a2", "#d7a07c", "#c98f66", "#8a5a3a", "#f0d2b4", "#4a2c22"];
 +const HAIRS_LIVE = ["#17120f", "#3a2418", "#7a3a22", "#c9a878", "#e3cf7a", "#c4201a", "#6a6e74"];
-@@ -26 +29 @@
+@@ -21,0 +25 @@
++  sleep: ["sleep", "sleepSmile", "sleep", "sleepGroan"],
+@@ -26 +30 @@
 -  palette: "fire" | "water";
 +  palette: "fire" | "water" | "shadow";
-@@ -41,0 +45,2 @@
+@@ -41,0 +46,2 @@
 +  /** floating: [frame, height, frame, height]; members hover at different heights, bob and drift */
 +  lift?: [number, number, number, number];
-@@ -48 +53 @@
+@@ -48 +54 @@
 -  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette];
 +  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette], dark = spec.palette === "shadow", SKINS = dark ? ["#3b2f94", "#3f33a0"] : SKINS_LIVE, HAIRS = dark ? ["#2a2170", "#30267e"] : HAIRS_LIVE;
-@@ -51,2 +56,2 @@
+@@ -51,2 +57,2 @@
 -  const mk = (geo: THREE.BufferGeometry, count = n) => {
 -    const im = new THREE.InstancedMesh(geo, m(), count);
 +  const mk = (geo: THREE.BufferGeometry, count = n, mat: THREE.Material | THREE.Material[] = m()) => {
 +    const im = new THREE.InstancedMesh(geo, mat as THREE.Material, count);
-@@ -57,4 +62,11 @@
+@@ -57,4 +63,11 @@
 -  const leg = () => new THREE.BoxGeometry(0.975, 2, 1).translate(0, -1, 0); // pivot at the hip
 -  const legL = mk(leg()), legR = mk(leg()), torso = mk(new THREE.BoxGeometry(2, 2, 1));
 -  const armL = mk(new THREE.BoxGeometry(1, 2, 1).translate(0.5, -1, 0)), armR = mk(new THREE.BoxGeometry(1, 2, 1).translate(-0.5, -1, 0));
@@ -97,25 +103,25 @@
 +  const strip = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map((q) => { const o = new THREE.BufferGeometry(); o.setAttribute("position", q.getAttribute("position")); o.setAttribute("normal", q.getAttribute("normal")); return o; }))!;
 +  const STYLES = [strip([part(1.36, 0.46, 1.34, 0, 0.36, -0.02), part(1.34, 0.9, 0.5, 0, -0.1, -0.44), part(1.1, 0.24, 0.24, 0.08, 0.12, 0.58)]), strip([part(1.34, 0.42, 1.32, 0, 0.34, -0.02), part(1.3, 1.7, 0.44, 0, -0.5, -0.46), part(0.22, 1.2, 0.6, 0.62, -0.25, -0.1), part(0.22, 1.2, 0.6, -0.62, -0.25, -0.1)]), strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ball(0.34, i < 8 ? Math.cos(i * 0.785) * 0.46 : 0, 0.2 + (i % 2) * 0.2 + (i === 8 ? 0.2 : 0), i < 8 ? Math.sin(i * 0.785) * 0.46 - 0.08 : 0)))];
 +  const hairs = STYLES.map((q) => mk(q)), none = new THREE.Matrix4().makeScale(0, 0, 0);
-@@ -78 +90 @@
+@@ -78 +91 @@
 -    hair.setColorAt(i, c.set(HAIRS[Math.floor(r() * HAIRS.length)]));
 +    c.set(HAIRS[Math.floor(r() * HAIRS.length)]); for (const q of hairs) q.setColorAt(i, c); c.set(SKINS[w.skin]); handL.setColorAt(i, c); handR.setColorAt(i, c);
-@@ -130 +142,5 @@
+@@ -130 +143,5 @@
 -      base.makeRotationY(yaw).setPosition(x, bob, z);
 +      if (spec.lift) {
 +        const [f0, h0, f1, h1] = spec.lift, s = THREE.MathUtils.smoothstep(f, f0, f1), k = 0.35 + 0.65 * hash01(w.i * 5 + 2, seed), hi = (h0 + (h1 - h0) * s) * k, air = Math.min(1, hi / 2);
 +        bob = hi + air * 0.35 * Math.sin(f * 0.09 + w.phase); up = air * (1.9 + 0.5 * Math.sin(f * 0.16 + w.phase)); upR = air * (1.9 + 0.5 * Math.cos(f * 0.14 + w.phase)); swing = air * 0.45 * Math.sin(f * 0.2 + w.phase);
 +        base.makeRotationY(yaw).setPosition(x, bob, z); base.multiply(tilt.makeRotationZ(air * 0.4 * Math.sin(w.phase * 2 + f * 0.03)));
 +      } else base.makeRotationY(yaw).setPosition(x, bob, z);
-@@ -133,2 +149,2 @@
+@@ -133,2 +150,2 @@
 -      put(torso, w.i, 0, 3, 0); put(hair, w.i, 0, 4.72, 0);
 -      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR);
 +      put(torso, w.i, 0, 3, 0); for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, 0); else hairs[q].setMatrixAt(w.i, none);
 +      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR); put(handL, w.i, 1, 4, 0, -up); put(handR, w.i, -1, 4, 0, -upR);
-@@ -138 +154 @@
+@@ -138 +155 @@
 -    for (const im of [legL, legR, torso, armL, armR, hair]) im.instanceMatrix.needsUpdate = true;
 +    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs]) im.instanceMatrix.needsUpdate = true;
-@@ -148,0 +165 @@
+@@ -148,0 +166 @@
 +  if (dark) g.traverse((o: any) => { for (const q of [o.material ?? []].flat()) if (q.emissive) { q.emissive.set("#3a22c8"); q.emissiveIntensity = 0.2; } });
 --- a/src/engine/avatar/faces.ts
 +++ b/src/engine/avatar/faces.ts
@@ -270,13 +276,14 @@
 +    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
 --- a/src/engine/programs/reel.ts
 +++ b/src/engine/programs/reel.ts
-@@ -13,0 +14,2 @@
+@@ -13,0 +14,3 @@
 +import { dressGiant } from "../village/giant";
 +import { dressShade } from "../village/shade";
-@@ -23 +25 @@
++import { dressStatue } from "../village/statue";
+@@ -23 +26 @@
 -const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
 +const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
-@@ -27,0 +30,10 @@
+@@ -27,0 +31,10 @@
 +const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
 +  const v = (k: "y" | "pitch" | "roll") => {
 +    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
@@ -287,20 +294,20 @@
 +  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
 +};
 +
-@@ -42,0 +55,2 @@
+@@ -42,0 +56,2 @@
 +    av.root.scale.setScalar(a.scale ?? 1);
-+    if (a.character === "shade") dressShade(av); else if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
-@@ -59 +73 @@
++    if (a.character === "shade") dressShade(av); else if (a.character === "statue") dressStatue(av, a.gear ?? []); else if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
+@@ -59 +74 @@
 -    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
 +    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
-@@ -83 +97 @@
+@@ -83 +98 @@
 -    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0 };
 +    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0, lift: q.lift as number[] | undefined };
-@@ -93 +107,2 @@
+@@ -93 +108,2 @@
 -      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
 +      const q = a.xf?.length ? xfAt(a.xf, local) : null;
 +      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
-@@ -114,0 +130,3 @@
+@@ -114,0 +131,3 @@
 +      }
 +      if (v.lift) {   // [frame, height, frame, height, bob]: moves the effect up or down, eased like an actor's height
 +        const [f0, h0, f1, h1, b] = v.lift, u = THREE.MathUtils.smoothstep(local, f0, f1); v.object.position.y = h0 + (h1 - h0) * u + (b ?? 0) * Math.sin(local * 0.1);
@@ -348,16 +355,18 @@
 +      <div style={{ ...base, color: "#FFF23A" }}>{word}</div>
 --- a/src/schema/shots.ts
 +++ b/src/schema/shots.ts
-@@ -30,0 +31,6 @@
+@@ -30,0 +31,8 @@
 +  /** size multiplier (a giant = 14) */
 +  scale: z.number().positive().optional(),
 +  /** height and tilt over time (degrees; pitch -90 = on the back, roll 90 = lying on the side), eased between keys */
 +  xf: z.array(z.object({ f: z.number(), y: z.number().optional(), pitch: z.number().optional(), roll: z.number().optional() }).strict()).optional(),
 +  /** little trees growing on the upper side and shoulders */
 +  trees: z.boolean().optional(),
-@@ -50 +56 @@
++  /** things the stone statue wears */
++  gear: z.array(z.enum(["ropes", "scarf", "hat"])).optional(),
+@@ -50 +58 @@
 -    palette: z.enum(["fire", "water"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
 +    palette: z.enum(["fire", "water", "shadow"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
-@@ -52 +58 @@
+@@ -52 +60 @@
 -    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(),
 +    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(), lift: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),

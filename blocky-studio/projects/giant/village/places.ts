@@ -12,7 +12,7 @@ const hills = (k: Kit, lit: boolean, z = -330) => { k.at(0, 0, 0); const c = lit
 const clockTower = (k: Kit, x: number, z: number, lit: boolean, s = 1) => {
   k.at(x, 0, z, 0, s); k.box("block", [0, 15, 0], [11, 30, 11], "#e6e2da"); k.box("block", [0, 1.4, 0], [13, 2.8, 13], "#b9c0cc"); for (const y of [12, 22, 30]) k.box("flat", [0, y, 0], [12.2, 0.9, 12.2], "#ffffff");
   k.box("wood", [0, 4.6, 5.6], [4, 6.5, 0.4], "#a8552e"); k.cyl("flat", [0, 26, 5.6], 3.4, 3.4, 0.5, "#e8b030", 28, [Math.PI / 2, 0, 0]); k.cyl(lit ? "glow" : "flat", [0, 26, 5.75], 2.9, 2.9, 0.5, lit ? "#ffe6a0" : "#fffdf2", 28, [Math.PI / 2, 0, 0]);
-  for (let i = 0; i < 12; i++) k.box("flat", [Math.sin(i * 0.5236) * 2.4, 26 + Math.cos(i * 0.5236) * 2.4, 6.05], [0.22, 0.5, 0.1], "#2a2a34", [0, 0, -i * 0.5236]); k.box("flat", [0, 26.9, 6.1], [0.26, 1.9, 0.1], "#2a2a34"); k.box("flat", [0.6, 26, 6.1], [1.4, 0.26, 0.1], "#2a2a34");
+  for (let i = 0; i < 12; i++) k.box("flat", [Math.sin(i * 0.5236) * 2.4, 26 + Math.cos(i * 0.5236) * 2.4, 6.05], [0.22, 0.5, 0.1], "#2a2a34", [0, 0, -i * 0.5236]); k.box("flat", [0, 26.9, 6.1], [0.26, 1.9, 0.1], "#2a2a34"); k.box("flat", lit ? [0, 26.6, 6.12] : [0.6, 26, 6.1], lit ? [0.4, 1.2, 0.1] : [1.4, 0.26, 0.1], "#2a2a34");   // midnight / three o'clock
   k.box("glass", [0, 17, 5.55], [2.2, 4.4, 0.2], "#2f8fe0"); k.cyl("shingle", [0, 36, 0], 9, 0.1, 12, "#4f7fb8", 4, [0, Math.PI / 4, 0]); k.ball("flat", [0, 42.4, 0], 0.7, "#ffd23a", 2);
 };
 const fountain = (k: Kit, x: number, z: number) => {
