@@ -9,7 +9,7 @@
 +  sun.shadow.mapSize.set(2048, 2048);
 --- a/src/engine/anim/clips.ts
 +++ b/src/engine/anim/clips.ts
-@@ -60,0 +61,9 @@
+@@ -60,0 +61,17 @@
 +clips.add("sit", { tracks: { ...both("hipPitch", [{ f: 0, v: 88 }]), rootY: [{ f: 0, v: -1.5 }] } });
 +clips.add("footUp", { tracks: { "R.hipPitch": [{ f: 0, v: 0 }, { f: 16, v: 62, ease: "smooth" }], ...both("shoulderRoll", [{ f: 0, v: 0 }, { f: 16, v: 28, ease: "smooth" }]) } });
 +clips.add("footDown", { tracks: { "R.hipPitch": [{ f: 0, v: 62 }, { f: 45, v: 0, ease: "smooth" }], ...both("shoulderRoll", [{ f: 0, v: 28 }, { f: 45, v: 0, ease: "smooth" }]) } });
@@ -17,6 +17,14 @@
 +clips.add("drink", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 95 }, { f: 10, v: 130, ease: "smooth" }]), headPitch: [{ f: 0, v: 0 }, { f: 12, v: -28, ease: "smooth" }] } });
 +clips.add("holdFront", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 72 }]) } });
 +clips.add("lookDown", { tracks: { headPitch: [{ f: 0, v: 24 }], torsoPitch: [{ f: 0, v: 8 }] } });
++clips.add("float", {   // weightless: arms out and paddling, legs loose
++  loop: true, period: 40,
++  tracks: {
++    "L.shoulderPitch": [{ f: 0, v: 20 }, { f: 20, v: 70, ease: "sine" }, { f: 40, v: 20, ease: "sine" }], "R.shoulderPitch": [{ f: 0, v: 70 }, { f: 20, v: 20, ease: "sine" }, { f: 40, v: 70, ease: "sine" }],
++    "L.shoulderRoll": [{ f: 0, v: 50 }, { f: 20, v: 65, ease: "sine" }, { f: 40, v: 50, ease: "sine" }], "R.shoulderRoll": [{ f: 0, v: 65 }, { f: 20, v: 50, ease: "sine" }, { f: 40, v: 65, ease: "sine" }],
++    "L.hipPitch": [{ f: 0, v: 28 }, { f: 20, v: -12, ease: "sine" }, { f: 40, v: 28, ease: "sine" }], "R.hipPitch": [{ f: 0, v: -12 }, { f: 20, v: 28, ease: "sine" }, { f: 40, v: -12, ease: "sine" }],
++  },
++});
 +clips.add("lookUp", { tracks: { headPitch: [{ f: 0, v: -24 }] } });
 +
 --- a/src/engine/avatar/build.ts
@@ -62,15 +70,18 @@
 @@ -26 +29 @@
 -  palette: "fire" | "water";
 +  palette: "fire" | "water" | "shadow";
-@@ -48 +51 @@
+@@ -41,0 +45,2 @@
++  /** floating: [frame, height, frame, height]; members hover at different heights, bob and drift */
++  lift?: [number, number, number, number];
+@@ -48 +53 @@
 -  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette];
 +  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette], dark = spec.palette === "shadow", SKINS = dark ? ["#3b2f94", "#3f33a0"] : SKINS_LIVE, HAIRS = dark ? ["#2a2170", "#30267e"] : HAIRS_LIVE;
-@@ -51,2 +54,2 @@
+@@ -51,2 +56,2 @@
 -  const mk = (geo: THREE.BufferGeometry, count = n) => {
 -    const im = new THREE.InstancedMesh(geo, m(), count);
 +  const mk = (geo: THREE.BufferGeometry, count = n, mat: THREE.Material | THREE.Material[] = m()) => {
 +    const im = new THREE.InstancedMesh(geo, mat as THREE.Material, count);
-@@ -57,4 +60,11 @@
+@@ -57,4 +62,11 @@
 -  const leg = () => new THREE.BoxGeometry(0.975, 2, 1).translate(0, -1, 0); // pivot at the hip
 -  const legL = mk(leg()), legR = mk(leg()), torso = mk(new THREE.BoxGeometry(2, 2, 1));
 -  const armL = mk(new THREE.BoxGeometry(1, 2, 1).translate(0.5, -1, 0)), armR = mk(new THREE.BoxGeometry(1, 2, 1).translate(-0.5, -1, 0));
@@ -86,18 +97,25 @@
 +  const strip = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map((q) => { const o = new THREE.BufferGeometry(); o.setAttribute("position", q.getAttribute("position")); o.setAttribute("normal", q.getAttribute("normal")); return o; }))!;
 +  const STYLES = [strip([part(1.36, 0.46, 1.34, 0, 0.36, -0.02), part(1.34, 0.9, 0.5, 0, -0.1, -0.44), part(1.1, 0.24, 0.24, 0.08, 0.12, 0.58)]), strip([part(1.34, 0.42, 1.32, 0, 0.34, -0.02), part(1.3, 1.7, 0.44, 0, -0.5, -0.46), part(0.22, 1.2, 0.6, 0.62, -0.25, -0.1), part(0.22, 1.2, 0.6, -0.62, -0.25, -0.1)]), strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ball(0.34, i < 8 ? Math.cos(i * 0.785) * 0.46 : 0, 0.2 + (i % 2) * 0.2 + (i === 8 ? 0.2 : 0), i < 8 ? Math.sin(i * 0.785) * 0.46 - 0.08 : 0)))];
 +  const hairs = STYLES.map((q) => mk(q)), none = new THREE.Matrix4().makeScale(0, 0, 0);
-@@ -78 +88 @@
+@@ -78 +90 @@
 -    hair.setColorAt(i, c.set(HAIRS[Math.floor(r() * HAIRS.length)]));
 +    c.set(HAIRS[Math.floor(r() * HAIRS.length)]); for (const q of hairs) q.setColorAt(i, c); c.set(SKINS[w.skin]); handL.setColorAt(i, c); handR.setColorAt(i, c);
-@@ -133,2 +143,2 @@
+@@ -130 +142,5 @@
+-      base.makeRotationY(yaw).setPosition(x, bob, z);
++      if (spec.lift) {
++        const [f0, h0, f1, h1] = spec.lift, s = THREE.MathUtils.smoothstep(f, f0, f1), k = 0.35 + 0.65 * hash01(w.i * 5 + 2, seed), hi = (h0 + (h1 - h0) * s) * k, air = Math.min(1, hi / 2);
++        bob = hi + air * 0.35 * Math.sin(f * 0.09 + w.phase); up = air * (1.9 + 0.5 * Math.sin(f * 0.16 + w.phase)); upR = air * (1.9 + 0.5 * Math.cos(f * 0.14 + w.phase)); swing = air * 0.45 * Math.sin(f * 0.2 + w.phase);
++        base.makeRotationY(yaw).setPosition(x, bob, z); base.multiply(tilt.makeRotationZ(air * 0.4 * Math.sin(w.phase * 2 + f * 0.03)));
++      } else base.makeRotationY(yaw).setPosition(x, bob, z);
+@@ -133,2 +149,2 @@
 -      put(torso, w.i, 0, 3, 0); put(hair, w.i, 0, 4.72, 0);
 -      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR);
 +      put(torso, w.i, 0, 3, 0); for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, 0); else hairs[q].setMatrixAt(w.i, none);
 +      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR); put(handL, w.i, 1, 4, 0, -up); put(handR, w.i, -1, 4, 0, -upR);
-@@ -138 +148 @@
+@@ -138 +154 @@
 -    for (const im of [legL, legR, torso, armL, armR, hair]) im.instanceMatrix.needsUpdate = true;
 +    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs]) im.instanceMatrix.needsUpdate = true;
-@@ -148,0 +159 @@
+@@ -148,0 +165 @@
 +  if (dark) g.traverse((o: any) => { for (const q of [o.material ?? []].flat()) if (q.emissive) { q.emissive.set("#3a22c8"); q.emissiveIntensity = 0.2; } });
 --- a/src/engine/avatar/faces.ts
 +++ b/src/engine/avatar/faces.ts
@@ -275,10 +293,17 @@
 @@ -59 +73 @@
 -    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
 +    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
+@@ -83 +97 @@
+-    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0 };
++    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0, lift: q.lift as number[] | undefined };
 @@ -93 +107,2 @@
 -      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
 +      const q = a.xf?.length ? xfAt(a.xf, local) : null;
 +      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
+@@ -114,0 +130,3 @@
++      }
++      if (v.lift) {   // [frame, height, frame, height, bob]: moves the effect up or down, eased like an actor's height
++        const [f0, h0, f1, h1, b] = v.lift, u = THREE.MathUtils.smoothstep(local, f0, f1); v.object.position.y = h0 + (h1 - h0) * u + (b ?? 0) * Math.sin(local * 0.1);
 --- a/src/engine/sets/index.ts
 +++ b/src/engine/sets/index.ts
 @@ -14,0 +15 @@
@@ -333,3 +358,6 @@
 @@ -50 +56 @@
 -    palette: z.enum(["fire", "water"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
 +    palette: z.enum(["fire", "water", "shadow"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+@@ -52 +58 @@
+-    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(),
++    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(), lift: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),

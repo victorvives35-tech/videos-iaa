@@ -19,3 +19,9 @@
 /blocky-studio/projects/shadow/storyboard.json
 /blocky-studio/projects/shadow/sfx_wanted.json
 /blocky-studio/projects/shadow/audio/
+!/blocky-studio/projects/float/
+/blocky-studio/projects/float/helpers.py
+/blocky-studio/projects/float/final.json
+/blocky-studio/projects/float/storyboard.json
+/blocky-studio/projects/float/sfx_wanted.json
+/blocky-studio/projects/float/audio/
