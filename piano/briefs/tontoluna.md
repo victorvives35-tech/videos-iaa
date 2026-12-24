@@ -1,0 +1,17 @@
+# 180 `tontoluna` — ¿Y si el hombre más tonto del mundo viajara a la Luna?
+Series brief: briefs/_tonto.md. Folder: v/tontoluna. Target 38-42 s.
+SCRIPT (narrator = marcos, H = tonto, C = the commander). Write figures in words in the TTS.
+1. N «¿Y si el hombre más tonto del mundo viajara a la Luna?» — frame 0: him strapped on top of / hugging the nose of a rocket that is already shaking, enormous Moon behind.
+2. N «Elige muy bien la fecha: con luna llena. En cuarto menguante no cabe.» — his own diagram on a blackboard: on the full Moon the rocket lands; on the thin crescent it slides off. He is very proud of it.
+3. N «Entrena como la NASA, debajo del agua. Con el agua dentro del casco.» — training pool; reveal on «dentro»: the pool is around him, he stands dry OUTSIDE it with his helmet full of water and a goldfish swimming in front of his face; bubbles; thumb up.
+4. C «No toques nada.» — the commander (Mexican woman, 50, elegant, silver streak, impeccable suit, terrifying calm; the clever one) in the cabin, both strapped in, hundreds of buttons. He keeps his hands up like a surgeon. Mexican voice, telenovela-grade gravity (candidates: T2hVhY4eduzTokIkSWvV, 7oWaNuEsJgbzQDsg87PN, hHjbwzYZW17oh0p05AKv; eleven_v3).
+5. N «La cuenta atrás la hace él.» H «Diez, nueve, ocho, ocho y medio…» N «Despegan con cuatro horas de retraso.» — big card with the countdown stuck at «8,5»; the commander's eye twitches; then lift-off. (Write the line without «…» in the TTS.)
+6. H «¿Falta mucho?» C «Tres días.» H «¿Y ahora?» — tight shot / reverse shot in the cabin, Earth still huge in the window. Card «MINUTO 8».
+7. N «Da un pequeño paso para el hombre, tropieza, y deja la primera huella. De la cara.» — slow-motion fall (gravity 1/6: slow, floaty), top insert: the print of his face in the dust, tooth and propeller included. Card «DURARÁ MILLONES DE AÑOS».
+8. N «Salen los dos a hacerse la foto, y él cierra la puerta. Con las llaves dentro.» — posing with a selfie stick; clunk; through the porthole the keys hang with a little rubber duck.
+9. SILENT SCREAM (~1.4 s, no voice, music and all sound dead): the commander screams at him inside her helmet, face completely unhinged, helmet fogging and shaking, NOTHING is heard. Card «EN LA LUNA NO HAY AIRE» + «NO SE OYE NADA». He nods, smiling. (Deliberate silence: accept the qa.py warning; a very faint low room tone at most.)
+10. N «El cerrajero más cercano está a trescientos ochenta y cuatro mil cuatrocientos kilómetros.» — camera pulls back from the two tiny figures by the door to the Earth far away, dashed line and card «384.400 KM».
+11. H (phone against the helmet) «¿Y cobra desplazamiento?» — she sits on a rock, face in hands. Last frame: he looks up at the rocket and hugs it, matching frame 0.
+DATA (checked): mean Earth-Moon distance 384,400 km; lunar gravity 1/6; NASA astronauts rehearse spacewalks under water (Neutral Buoyancy Laboratory); Apollo took about three days to reach lunar orbit; prints on the Moon can last millions of years (no wind or water). Re-check quickly the last two. No NASA logo; invented flag and mission patch.
+SOUND: tiny heroic brass + theremin bed; rocket rumble, bubbles with goldfish plop, slow «boing» in low gravity, hatch clunk, keys; radio-filter the voices spoken inside helmets lightly (still perfectly clear).
+TITLE: «¿Y si el hombre más TONTO del mundo viajara a la Luna? 🌕🔑 #humor #luna #datos #shorts #fyp» (90).

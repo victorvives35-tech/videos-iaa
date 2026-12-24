@@ -156,3 +156,7 @@ ana.update(t, {
   - Ya no hace falta el ajuste de volumen a mano tras el ffmpeg.
 - **`qa.py v/X [--video]`**: avisos de retención y sincronía (gancho, huecos de voz, cola, efectos tapando palabras medidos en dB reales, música). Con `--video` añade la duración de cada plano desde el mp4 final.
 
+
+## Aspecto cómic (lib/comic.js, desde el 179)
+`setup({look: 'comic'})`: parchea una vez el sombreado de three.js (dos bandas duras de luz en TODOS los materiales estándar) y añade una pasada de tinta que dibuja contornos a partir de la profundidad y las normales que ya calcula el AO (sin coste de otra pasada de escena; lo transparente no lleva línea). Subtítulos Lilita One en el tercio inferior, `comicCard` (rótulo oscuro arriba) y `comicTag` (etiqueta con flecha). En un contenedor nuevo: `npm i` instala la fuente (@fontsource/lilita-one).
+`lib/tonto.js`: el protagonista fijo de la serie. `lib/toonkit.js`: atajos de geometría, `batch`, `paint`, manos, boca de grito.

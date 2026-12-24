@@ -7,6 +7,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {makeInk} from '/lib/comic.js';
 
 function noiseTex(size, oct, seed, contrast) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const img = g.createImageData(size, size);
@@ -38,6 +39,7 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   const clampPass = new ShaderPass({uniforms: {tDiffuse: {value: null}}, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 12.0), c.a); }'});
   composer.addPass(clampPass);
+  const ink = o.comic ? makeInk(camera, ao, W, H) : null; if (ink) composer.addPass(ink);
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.1, 0.3, 2.2); composer.addPass(bloom);
   const dof = new BokehPass(scene, camera, {focus: 8, aperture: 0.00045, maxblur: 0.0045}); composer.addPass(dof);
   // motion blur for transitions (lib/flow.js): directional (whip-pans) + radial (zoom-through / punch-ins).
@@ -52,13 +54,14 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   motion.enabled = false; composer.addPass(motion);
   composer.addPass(new OutputPass());
   if (o.clean) { bloom.enabled = false; dof.enabled = false; ao.blendIntensity = 0.6; }
+  if (o.comic) ao.blendIntensity = 0.45;
   if (o.deep) ao.blendIntensity = 0.85; // clean look: crisp flat image, only soft contact shadows
   const bump = noiseTex(256, 4, 1, 1.0), rough = noiseTex(256, 3, 7, 0.7);
   const seen = new WeakSet();
   function detail() { if (o.clean) return; scene.traverse(o => { const m = o.material; if (!m || seen.has(m) || Array.isArray(m)) return; seen.add(m);
     if (!(m.isMeshStandardMaterial) || m.map || m.transparent || m.userData.nodetail) return;
     m.bumpMap = bump; m.bumpScale = 0.9; m.roughnessMap = rough; m.roughness = Math.min(1, m.roughness * 1.05); m.needsUpdate = true; }); }
-  return {composer, ao, bloom, dof, render() { detail(); const f = camera.userData.focus || 8; dof.uniforms.focus.value = f; dof.uniforms.aperture.value = 0.00045 * Math.min(1.6, 6 / Math.max(2, f)); const mo = camera.userData.motion; motion.enabled = !!mo && Math.abs(mo.dx || 0) + Math.abs(mo.dy || 0) + Math.abs(mo.zoom || 0) > 2e-4;
+  return {composer, ao, bloom, dof, ink, render() { detail(); const f = camera.userData.focus || 8; dof.uniforms.focus.value = f; dof.uniforms.aperture.value = 0.00045 * Math.min(1.6, 6 / Math.max(2, f)); const mo = camera.userData.motion; motion.enabled = !!mo && Math.abs(mo.dx || 0) + Math.abs(mo.dy || 0) + Math.abs(mo.zoom || 0) > 2e-4;
     if (motion.enabled) { motion.uniforms.uDir.value.set(mo.dx || 0, mo.dy || 0); motion.uniforms.uZoom.value = mo.zoom || 0; motion.uniforms.uC.value.set(mo.cx ?? 0.5, mo.cy ?? 0.5); }
     composer.render(); camera.userData.motion = null; }};
 }

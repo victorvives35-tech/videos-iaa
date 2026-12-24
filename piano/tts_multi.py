@@ -38,6 +38,7 @@ VOICES = {  # premade voices available on this account (all speak Spanish with e
     'alice': 'Xb7hH8MSUJpSbSDYk0k2',    # mature woman, clear
     'matilda': 'XrExE9yKIg1WjnnlVkGX',  # mature woman, upbeat
     'river': 'SAz9YHcvj6GT2YYXdXww',    # neutral, calm (machines, PA systems)
+    'tonto': 'VS8EG6AwAt596OVil44L',    # library voice «Pepe Joker» (Spain): the hero of the series «El hombre más tonto del mundo» (videos 179+)
     'marcos': 'eEyWolF7iBpMA65GbtAm',   # library voice «Marcos The Agent» (Spain): closest to the Lo Que Pasa narrator (0.91)
 }
 MODEL = {'marcos': 'eleven_multilingual_v2'}   # per-voice default model; a line can override it with "model"
