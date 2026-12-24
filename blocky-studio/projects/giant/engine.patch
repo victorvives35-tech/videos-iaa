@@ -27,10 +27,22 @@
 +});
 +clips.add("lookUp", { tracks: { headPitch: [{ f: 0, v: -24 }] } });
 +
-@@ -68,0 +86,3 @@
+@@ -68,0 +86,15 @@
 +// a statue caught in the middle of a step, holding something up with both hands, and having a good stretch
 +clips.add("stride", { tracks: { "L.hipPitch": [{ f: 0, v: 24 }], "R.hipPitch": [{ f: 0, v: -20 }], "L.shoulderPitch": [{ f: 0, v: -18 }], "R.shoulderPitch": [{ f: 0, v: 24 }] } });
 +clips.add("carry", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 172 }]), ...both("shoulderRoll", [{ f: 0, v: 14 }]) } });
++clips.add("holdSky", {   // both palms flat against the sky, arms trembling a little
++  loop: true, period: 48,
++  tracks: { "L.shoulderPitch": [{ f: 0, v: 176 }, { f: 24, v: 179, ease: "sine" }, { f: 48, v: 176, ease: "sine" }], "R.shoulderPitch": [{ f: 0, v: 179 }, { f: 24, v: 176, ease: "sine" }, { f: 48, v: 179, ease: "sine" }], ...both("shoulderRoll", [{ f: 0, v: 4 }]) },
++});
++clips.add("waveBig", {   // right arm waves wide, left arm stays up
++  loop: true, period: 14,
++  tracks: { "L.shoulderPitch": [{ f: 0, v: 176 }], "L.shoulderRoll": [{ f: 0, v: 4 }], "R.shoulderPitch": [{ f: 0, v: 165 }], "R.shoulderRoll": [{ f: 0, v: 8 }, { f: 7, v: 46, ease: "sine" }, { f: 14, v: 8, ease: "sine" }] },
++});
++clips.add("waveBoth", {
++  loop: true, period: 14,
++  tracks: { ...both("shoulderPitch", [{ f: 0, v: 165 }]), ...both("shoulderRoll", [{ f: 0, v: 8 }, { f: 7, v: 48, ease: "sine" }, { f: 14, v: 8, ease: "sine" }]) },
++});
 --- a/src/engine/avatar/build.ts
 +++ b/src/engine/avatar/build.ts
 @@ -7,0 +8 @@
@@ -76,18 +88,21 @@
 @@ -26 +30 @@
 -  palette: "fire" | "water";
 +  palette: "fire" | "water" | "shadow";
-@@ -41,0 +46,2 @@
+@@ -41,0 +46,5 @@
 +  /** floating: [frame, height, frame, height]; members hover at different heights, bob and drift */
 +  lift?: [number, number, number, number];
-@@ -48 +54 @@
++  /** everybody wears a wide straw hat; heads tipped back by this many degrees */
++  hats?: boolean;
++  tip?: number;
+@@ -48 +57 @@
 -  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette];
 +  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette], dark = spec.palette === "shadow", SKINS = dark ? ["#3b2f94", "#3f33a0"] : SKINS_LIVE, HAIRS = dark ? ["#2a2170", "#30267e"] : HAIRS_LIVE;
-@@ -51,2 +57,2 @@
+@@ -51,2 +60,2 @@
 -  const mk = (geo: THREE.BufferGeometry, count = n) => {
 -    const im = new THREE.InstancedMesh(geo, m(), count);
 +  const mk = (geo: THREE.BufferGeometry, count = n, mat: THREE.Material | THREE.Material[] = m()) => {
 +    const im = new THREE.InstancedMesh(geo, mat as THREE.Material, count);
-@@ -57,4 +63,11 @@
+@@ -57,4 +66,12 @@
 -  const leg = () => new THREE.BoxGeometry(0.975, 2, 1).translate(0, -1, 0); // pivot at the hip
 -  const legL = mk(leg()), legR = mk(leg()), torso = mk(new THREE.BoxGeometry(2, 2, 1));
 -  const armL = mk(new THREE.BoxGeometry(1, 2, 1).translate(0.5, -1, 0)), armR = mk(new THREE.BoxGeometry(1, 2, 1).translate(-0.5, -1, 0));
@@ -103,25 +118,30 @@
 +  const strip = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map((q) => { const o = new THREE.BufferGeometry(); o.setAttribute("position", q.getAttribute("position")); o.setAttribute("normal", q.getAttribute("normal")); return o; }))!;
 +  const STYLES = [strip([part(1.36, 0.46, 1.34, 0, 0.36, -0.02), part(1.34, 0.9, 0.5, 0, -0.1, -0.44), part(1.1, 0.24, 0.24, 0.08, 0.12, 0.58)]), strip([part(1.34, 0.42, 1.32, 0, 0.34, -0.02), part(1.3, 1.7, 0.44, 0, -0.5, -0.46), part(0.22, 1.2, 0.6, 0.62, -0.25, -0.1), part(0.22, 1.2, 0.6, -0.62, -0.25, -0.1)]), strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ball(0.34, i < 8 ? Math.cos(i * 0.785) * 0.46 : 0, 0.2 + (i % 2) * 0.2 + (i === 8 ? 0.2 : 0), i < 8 ? Math.sin(i * 0.785) * 0.46 - 0.08 : 0)))];
 +  const hairs = STYLES.map((q) => mk(q)), none = new THREE.Matrix4().makeScale(0, 0, 0);
-@@ -78 +91 @@
++  const cy = (a: number, b: number, h: number, y: number) => new THREE.CylinderGeometry(a, b, h, 20).translate(0, y, 0), brim = spec.hats ? mk(strip([cy(1.75, 1.85, 0.13, 0), cy(0.62, 0.82, 0.8, 0.42)].map((q) => q.toNonIndexed()))) : null, band = spec.hats ? mk(cy(0.83, 0.86, 0.22, 0.17)) : null, tipBack = -((spec.tip ?? 0) * Math.PI) / 180;
+@@ -78 +95,2 @@
 -    hair.setColorAt(i, c.set(HAIRS[Math.floor(r() * HAIRS.length)]));
 +    c.set(HAIRS[Math.floor(r() * HAIRS.length)]); for (const q of hairs) q.setColorAt(i, c); c.set(SKINS[w.skin]); handL.setColorAt(i, c); handR.setColorAt(i, c);
-@@ -130 +143,5 @@
++    if (brim && band) { brim.setColorAt(i, c.set(["#f2cf7a", "#e8bd62", "#f8dfa0", "#d8a850"][i % 4])); band.setColorAt(i, c.set(["#e2483a", "#3a7ad8", "#3aa86a", "#8a4ac0", "#ff8a2a"][i % 5])); }
+@@ -130 +148,5 @@
 -      base.makeRotationY(yaw).setPosition(x, bob, z);
 +      if (spec.lift) {
 +        const [f0, h0, f1, h1] = spec.lift, s = THREE.MathUtils.smoothstep(f, f0, f1), k = 0.35 + 0.65 * hash01(w.i * 5 + 2, seed), hi = (h0 + (h1 - h0) * s) * k, air = Math.min(1, hi / 2);
 +        bob = hi + air * 0.35 * Math.sin(f * 0.09 + w.phase); up = air * (1.9 + 0.5 * Math.sin(f * 0.16 + w.phase)); upR = air * (1.9 + 0.5 * Math.cos(f * 0.14 + w.phase)); swing = air * 0.45 * Math.sin(f * 0.2 + w.phase);
 +        base.makeRotationY(yaw).setPosition(x, bob, z); base.multiply(tilt.makeRotationZ(air * 0.4 * Math.sin(w.phase * 2 + f * 0.03)));
 +      } else base.makeRotationY(yaw).setPosition(x, bob, z);
-@@ -133,2 +150,2 @@
+@@ -133,2 +155,2 @@
 -      put(torso, w.i, 0, 3, 0); put(hair, w.i, 0, 4.72, 0);
 -      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR);
-+      put(torso, w.i, 0, 3, 0); for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, 0); else hairs[q].setMatrixAt(w.i, none);
++      put(torso, w.i, 0, 3, 0); for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, tipBack ? -0.24 : 0, tipBack); else hairs[q].setMatrixAt(w.i, none);
 +      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR); put(handL, w.i, 1, 4, 0, -up); put(handR, w.i, -1, 4, 0, -upR);
-@@ -138 +155 @@
+@@ -136 +158 @@
+-      put(grp.im, w.slot, 0, 3.96, 0);
++      put(grp.im, w.slot, 0, 3.96, 0, tipBack); if (brim && band) { put(brim, w.i, 0, 5.3, 0); put(band, w.i, 0, 5.3, 0); }
+@@ -138 +160 @@
 -    for (const im of [legL, legR, torso, armL, armR, hair]) im.instanceMatrix.needsUpdate = true;
-+    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs]) im.instanceMatrix.needsUpdate = true;
-@@ -148,0 +166 @@
++    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs, ...(brim && band ? [brim, band] : [])]) im.instanceMatrix.needsUpdate = true;
+@@ -148,0 +171 @@
 +  if (dark) g.traverse((o: any) => { for (const q of [o.material ?? []].flat()) if (q.emissive) { q.emissive.set("#3a22c8"); q.emissiveIntensity = 0.2; } });
 --- a/src/engine/avatar/faces.ts
 +++ b/src/engine/avatar/faces.ts
@@ -140,7 +160,7 @@
 +export type FaceOpts = { mouth?: Mouth; blink?: boolean; look?: [number, number]; ink?: string };
 +const LOCKED_MOUTHS: Mouth[] = ["scream", "grit", "teethGrid", "zigzag", "none"]; // too specific to be replaced by a talking mouth
 +const BLINKABLE: Eyes[] = ["open", "halfLid", "hollow", "dots", "tired"];
-@@ -31,0 +32,14 @@
+@@ -31,0 +32,17 @@
 +  tired: { eyes: "tired", brows: "worried", mouth: "frown" },
 +  tiredBlank: { eyes: "tired", mouth: "dash" },
 +  tiredFrown: { eyes: "tired", brows: "angry", mouth: "frown" },
@@ -154,22 +174,25 @@
 +  goneWorried: { eyes: "open", brows: "worried", mouth: "none" },
 +  goneHappy: { eyes: "arcs", mouth: "none" },
 +  goneSmug: { eyes: "halfLid", brows: "oneArch", mouth: "none" },
++  wink: { eyes: "oneOpen", mouth: "wideU" },
++  preSneeze: { eyes: "lines", brows: "worried", mouth: "o", cheeks: true },
++  sneeze: { eyes: "chevron", mouth: "scream", cheeks: true },
 +  sleepy: { eyes: "halfLid", mouth: "smileU" },
-@@ -35 +49 @@
+@@ -35 +52 @@
 -const INK = "#0b0b0b";
 +const PUPIL = "#0b0b0b"; let INK = PUPIL;   // living shadows have dark skin: their lines are drawn light
-@@ -39 +53 @@
+@@ -39 +56 @@
 -  const spec: FaceSpec = { ...base };
 +  const spec: FaceSpec = { ...base }; INK = opts.ink ?? PUPIL;
-@@ -45,2 +59,2 @@
+@@ -45,2 +62,2 @@
 -  for (const cx of [0.2, 0.8]) { const bl = g.createRadialGradient(P(cx), P(0.68), 0, P(cx), P(0.68), P(0.12)); bl.addColorStop(0, "rgba(232,96,96,0.30)"); bl.addColorStop(1, "rgba(232,96,96,0)"); g.fillStyle = bl; g.fillRect(P(cx - 0.13), P(0.55), P(0.26), P(0.26)); }
 -  g.strokeStyle = "rgba(90,45,30,0.45)"; g.lineWidth = 0.02 * S; g.lineCap = "round"; g.beginPath(); g.moveTo(P(0.47), P(0.645)); g.quadraticCurveTo(P(0.5), P(0.67), P(0.53), P(0.645)); g.stroke();
 +  if (!opts.ink) for (const cx of [0.2, 0.8]) { const bl = g.createRadialGradient(P(cx), P(0.68), 0, P(cx), P(0.68), P(0.12)); bl.addColorStop(0, "rgba(232,96,96,0.30)"); bl.addColorStop(1, "rgba(232,96,96,0)"); g.fillStyle = bl; g.fillRect(P(cx - 0.13), P(0.55), P(0.26), P(0.26)); }
 +  g.strokeStyle = opts.ink ? "rgba(0,0,0,0)" : "rgba(90,45,30,0.45)"; g.lineWidth = 0.02 * S; g.lineCap = "round"; g.beginPath(); g.moveTo(P(0.47), P(0.645)); g.quadraticCurveTo(P(0.5), P(0.67), P(0.53), P(0.645)); g.stroke();
-@@ -58 +72 @@
+@@ -58 +75 @@
 -        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.046), 0, Math.PI * 2); g.fill();
 +        g.fillStyle = PUPIL; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.046), 0, Math.PI * 2); g.fill();
-@@ -67 +81,15 @@
+@@ -67 +84,15 @@
 -        g.fillStyle = INK; g.beginPath(); g.arc(P(cx + lx), P(ey + 0.04), P(0.042), 0, Math.PI * 2); g.fill();
 +        g.fillStyle = PUPIL; g.beginPath(); g.arc(P(cx + lx), P(ey + 0.04), P(0.042), 0, Math.PI * 2); g.fill();
 +        break;
@@ -186,20 +209,20 @@
 +        if (i === 0) { g.beginPath(); g.moveTo(P(cx - 0.09), P(ey)); g.quadraticCurveTo(P(cx), P(ey + 0.02), P(cx + 0.09), P(ey)); g.stroke(); break; }
 +        g.fillStyle = "#ffd9d2"; g.beginPath(); g.arc(P(cx), P(ey), P(er * 1.1), 0, Math.PI * 2); g.fill(); g.stroke();
 +        g.fillStyle = PUPIL; g.beginPath(); g.arc(P(cx + lx), P(ey + ly), P(0.05), 0, Math.PI * 2); g.fill();
-@@ -102 +130 @@
+@@ -102 +133 @@
 -    g.fillStyle = INK; g.beginPath(); g.moveTo(P(mx - w / 2), P(my - h / 2));
 +    g.fillStyle = PUPIL; g.beginPath(); g.moveTo(P(mx - w / 2), P(my - h / 2));
-@@ -105,0 +134 @@
+@@ -105,0 +137 @@
 +    if (opts.ink) { g.fillStyle = INK; g.fill(); return; }   // a living shadow has a plain cut-out mouth
-@@ -130 +159 @@
+@@ -130 +162 @@
 -    case "o": g.beginPath(); g.ellipse(P(mx), P(my), P(0.045), P(0.055), 0, 0, Math.PI * 2); g.fill(); g.fillStyle = "#e88aa0"; g.beginPath(); g.ellipse(P(mx), P(my + 0.02), P(0.025), P(0.022), 0, 0, Math.PI * 2); g.fill(); g.fillStyle = INK; break;
 +    case "o": g.beginPath(); g.ellipse(P(mx), P(my), P(0.045), P(0.055), 0, 0, Math.PI * 2); g.fill(); if (opts.ink) break; g.fillStyle = "#e88aa0"; g.beginPath(); g.ellipse(P(mx), P(my + 0.02), P(0.025), P(0.022), 0, 0, Math.PI * 2); g.fill(); g.fillStyle = INK; break;
-@@ -133 +162 @@
+@@ -133 +165 @@
 -      g.fillStyle = INK; g.beginPath(); g.moveTo(P(mx - w * 0.36), P(y0)); g.lineTo(P(mx + w * 0.36), P(y0));
 +      g.fillStyle = PUPIL; g.beginPath(); g.moveTo(P(mx - w * 0.36), P(y0)); g.lineTo(P(mx + w * 0.36), P(y0));
-@@ -135,0 +165 @@
+@@ -135,0 +168 @@
 +      if (opts.ink) { g.fillStyle = INK; g.fill(); break; }
-@@ -144,0 +175 @@
+@@ -144,0 +178 @@
 +  if (spec.tears) for (const s of [-1, 1]) { g.fillStyle = "#6cc8ff"; g.strokeStyle = "#d8f2ff"; g.lineWidth = lw * 0.4; const x = 0.5 + s * 0.2; g.beginPath(); g.roundRect(P(x - 0.035), P(0.55), P(0.07), P(0.3), P(0.035)); g.fill(); g.stroke(); g.beginPath(); g.arc(P(x), P(0.87), P(0.05), 0, Math.PI * 2); g.fill(); g.stroke(); g.strokeStyle = INK; g.fillStyle = INK; }
 --- a/src/engine/avatar/hair.ts
 +++ b/src/engine/avatar/hair.ts
@@ -284,15 +307,16 @@
 +    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
 --- a/src/engine/programs/reel.ts
 +++ b/src/engine/programs/reel.ts
-@@ -13,0 +14,4 @@
+@@ -13,0 +14,5 @@
 +import { dressGiant } from "../village/giant";
 +import { dressShade } from "../village/shade";
 +import { dressBeast } from "../village/beast";
++import { dressSky } from "../village/sky";
 +import { dressStatue } from "../village/statue";
-@@ -23 +27 @@
+@@ -23 +28 @@
 -const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
 +const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
-@@ -27,0 +32,10 @@
+@@ -27,0 +33,10 @@
 +const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
 +  const v = (k: "y" | "pitch" | "roll") => {
 +    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
@@ -303,20 +327,20 @@
 +  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
 +};
 +
-@@ -42,0 +57,2 @@
+@@ -42,0 +58,2 @@
 +    av.root.scale.setScalar(a.scale ?? 1);
-+    if (a.character === "shade") dressShade(av); else if (a.character === "beast") dressBeast(av); else if (a.character === "statue") dressStatue(av, a.gear ?? []); else if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
-@@ -59 +75 @@
++    if (a.character === "shade") dressShade(av); else if (a.character === "beast") dressBeast(av); else if (a.character === "sky") dressSky(av); else if (a.character === "statue") dressStatue(av, a.gear ?? []); else if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
+@@ -59 +76 @@
 -    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
 +    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
-@@ -83 +99 @@
+@@ -83 +100 @@
 -    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0 };
 +    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0, lift: q.lift as number[] | undefined, show: q.show as number[] | undefined };
-@@ -93 +109,2 @@
+@@ -93 +110,2 @@
 -      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
 +      const q = a.xf?.length ? xfAt(a.xf, local) : null;
 +      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
-@@ -114,0 +132,4 @@
+@@ -114,0 +133,4 @@
 +      }
 +      if (v.show) v.object.visible = local >= v.show[0] && local < v.show[1];   // only there between two frames
 +      if (v.lift) {   // [frame, height, frame, height, bob]: moves the effect up or down, eased like an actor's height
@@ -379,4 +403,4 @@
 +    palette: z.enum(["fire", "water", "shadow"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
 @@ -52 +60 @@
 -    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(),
-+    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(), lift: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
++    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), hats: z.boolean().optional(), tip: z.number().optional(), speed: z.number().optional(), run: z.boolean().optional(), lift: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),

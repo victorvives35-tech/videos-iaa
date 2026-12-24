@@ -37,3 +37,9 @@
 /blocky-studio/projects/words/storyboard.json
 /blocky-studio/projects/words/sfx_wanted.json
 /blocky-studio/projects/words/audio/
+!/blocky-studio/projects/sky/
+/blocky-studio/projects/sky/helpers.py
+/blocky-studio/projects/sky/final.json
+/blocky-studio/projects/sky/storyboard.json
+/blocky-studio/projects/sky/sfx_wanted.json
+/blocky-studio/projects/sky/audio/

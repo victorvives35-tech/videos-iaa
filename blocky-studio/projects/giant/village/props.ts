@@ -1,6 +1,7 @@
 // Props from a list of simple shapes, textured by what they are made of. Also accepts whole houses, trees and barrels.
 import * as THREE from "three";
 import { Kit, type Tex } from "./kit";
+import { cloud } from "./sky";
 import { meteor } from "./statue";
 import { barrel, bush, house, tree } from "./pieces";
 
@@ -15,7 +16,8 @@ export const buildProps = (items: any[]) => {
     if (it.shape === "tree") { if (it.y) k.base.makeRotationFromEuler(new THREE.Euler((it.rotX ?? 0) * d, 0, (it.rotZ ?? 0) * d)).setPosition(it.x, it.y, it.z); tree(k, it.y ? 0 : it.x, it.y ? 0 : it.z, it.s ?? 1, it.seed ?? 1); k.base.identity(); continue; }
     if (it.shape === "bush") { bush(k, it.x, it.z, it.s ?? 1, it.seed ?? 1); continue; }
     if (it.shape === "barrel") { barrel(k, it.x, it.z, it.s ?? 1); continue; }
-    if (it.shape === "meteor") { extra.push(meteor(it.x, it.y, it.z, it.s ?? 10, it.hot ?? 0)); continue; }
+    if (it.shape === "cloud") { k.base.identity(); k.at(0, 0, 0); cloud(k, it.x, it.y, it.z, it.s ?? 8, it.seed ?? 1); continue; }
+    if (it.shape === "meteor") { extra.push(meteor(it.x, it.y, it.z, it.s ?? 10, it.hot ?? 0, !!it.moon)); continue; }
     k.at(0, 0, 0);
     const s = it.size ?? [1, 1, 1], p = it.pos ?? [0, 0, 0], rot: [number, number, number] = [(it.rotX ?? 0) * d, (it.rotY ?? 0) * d, (it.rotZ ?? 0) * d], c = it.color ?? "#8a7a6a";
     const tex: Tex = it.glow >= 0.4 ? "glow" : it.tex ?? guess(c), col = tex === "wood" ? "#" + new THREE.Color(c).multiplyScalar(1.7).getHexString() : c;

@@ -38,10 +38,10 @@ export const dressStatue = (av: Avatar, gear: string[]) => {
 };
 
 /** a town-sized rock: lumps, craters, and (hot) glowing cracks on the underside */
-export const meteor = (x: number, y: number, z: number, s: number, hot: number) => {
+export const meteor = (x: number, y: number, z: number, s: number, hot: number, moon = false) => {
   const g = new THREE.IcosahedronGeometry(1, 34), pos = g.getAttribute("position"), uv = g.getAttribute("uv"), col = new Float32Array(pos.count * 3), v = new THREE.Vector3(), c = new THREE.Color();
   const pits = Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, q = 1 - (2 * (i + 0.5)) / 26, r = Math.sqrt(1 - q * q); return { p: new THREE.Vector3(Math.cos(a) * r, q, Math.sin(a) * r), r: 0.13 + hash01(i, 3) * 0.17 }; });
-  const lo = new THREE.Color("#6d5f64"), hi = new THREE.Color("#c4b0a4"), fire = new THREE.Color("#ff7a1e").multiplyScalar(3);
+  const lo = new THREE.Color(moon ? "#d8b860" : "#6d5f64"), hi = new THREE.Color(moon ? "#fffbe4" : "#c4b0a4"), fire = new THREE.Color("#ff7a1e").multiplyScalar(3);
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i).normalize(); const f = fbm3(v.x * 2 + 5, v.y * 2, v.z * 2), e = fbm3(v.x * 7, v.y * 7 + 3, v.z * 7); let pit = 0;
     for (const q of pits) { const t = v.distanceTo(q.p) / q.r; if (t < 1.35) pit += t < 1 ? -0.075 * (1 - t * t) * (q.r / 0.2) : 0.03 * (1 - Math.abs(t - 1.12) / 0.24); }
@@ -56,5 +56,5 @@ export const meteor = (x: number, y: number, z: number, s: number, hot: number) 
   const nor = g.getAttribute("normal"), sum = new Map<string, THREE.Vector3>(), key = (i: number) => `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
   for (let i = 0; i < pos.count; i++) { const q = key(i); (sum.get(q) ?? sum.set(q, new THREE.Vector3()).get(q)!).add(v.fromBufferAttribute(nor, i)); }
   for (let i = 0; i < pos.count; i++) { v.copy(sum.get(key(i))!).normalize(); nor.setXYZ(i, v.x, v.y, v.z); }
-  const m = new THREE.Mesh(g, kitMaterial("rock")); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m;
+  const m = new THREE.Mesh(g, kitMaterial(moon ? "plaster" : "rock")); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m;
 };
