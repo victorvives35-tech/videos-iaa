@@ -31,3 +31,9 @@
 /blocky-studio/projects/statue/storyboard.json
 /blocky-studio/projects/statue/sfx_wanted.json
 /blocky-studio/projects/statue/audio/
+!/blocky-studio/projects/words/
+/blocky-studio/projects/words/helpers.py
+/blocky-studio/projects/words/final.json
+/blocky-studio/projects/words/storyboard.json
+/blocky-studio/projects/words/sfx_wanted.json
+/blocky-studio/projects/words/audio/
