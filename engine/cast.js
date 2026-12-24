@@ -172,7 +172,7 @@ class Buf {
     if (!g) return this; if (o.m) g = xf(g, o.m);
     const b = this.p.length / 3, th = (o.th ?? TH) / TH, push = o.push ?? 0.6 * (o.th ?? TH), fn = typeof color === 'function' ? color : null, C0 = fn ? null : col(color), L0 = o.lo ? col(o.lo) : null;
     for (let i = 0; i < g.K.length; i++) {
-      this.p.push(g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]); this.n.push(g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]); this.u.push(g.UV[i * 2], g.UV[i * 2 + 1]); this.o.push(th * g.O[i], push + (g.Q ? g.Q[i] : 0));
+      this.p.push(g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2]); this.n.push(g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]); this.u.push(g.UV[i * 2], g.UV[i * 2 + 1]); this.o.push(th * g.O[i], push + (g.Q ? g.Q[i] : 0)); if (g.X) (this.x ||= []).push(g.X[i * 4], g.X[i * 4 + 1], g.X[i * 4 + 2], g.X[i * 4 + 3]);
       const C = fn ? fn(g.P[i * 3], g.P[i * 3 + 1], g.P[i * 3 + 2], g.K[i]) : C0, k = g.K[i], q = L0 && k < 1 ? clamp((1 - k) * 2, 0, 1) : 0;
       if (k <= 1) this.c.push(L0 ? lerp(C.r, L0.r, q) : C.r * k, L0 ? lerp(C.g, L0.g, q) : C.g * pow(k, 1.12), L0 ? lerp(C.b, L0.b, q) : C.b * pow(k, 1.08));
       else { const m = 1 + 1.1 * (k - 1), w = 0.12 * (k - 1); this.c.push(min(1, C.r * m + w), min(1, C.g * m + w), min(1, C.b * m + w)); }
@@ -183,7 +183,7 @@ class Buf {
   get empty() { return !this.i.length; }
   mesh(mat, ink, line = true) {
     const g = new THREE.BufferGeometry(), F = (a, k) => new THREE.BufferAttribute(new Float32Array(a), k);
-    g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', F(this.n, 3)); g.setAttribute('color', F(this.c, 3)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('aO', F(this.o, 2));
+    g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', F(this.n, 3)); g.setAttribute('color', F(this.c, 3)); g.setAttribute('uv', F(this.u, 2)); g.setAttribute('aO', F(this.o, 2)); if (this.x) g.setAttribute('aX', F(this.x, 4));
     const IX = (a) => new THREE.BufferAttribute(this.p.length / 3 > 65535 ? new Uint32Array(a) : new Uint16Array(a), 1); g.setIndex(IX(this.i));
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true;
     if (line && this.l.length) { const g2 = new THREE.BufferGeometry(); for (const k in g.attributes) g2.setAttribute(k, g.attributes[k]); g2.setIndex(IX(this.l)); for (const q of Array.isArray(ink) ? ink : [ink]) { const o = new THREE.Mesh(g2, q); o.userData.outline = true; o.castShadow = o.receiveShadow = false; m.add(o); } }
@@ -922,7 +922,7 @@ export class CastCharacter extends Character {
   _kit() { const bufs = new Map(), b = (bone, pat) => { const id = bone + (pat ? pat.id || key(pat) : ''); if (!bufs.has(id)) bufs.set(id, { bone, pat, buf: new Buf() }); return bufs.get(id).buf; }; return { bufs, b }; }
   _headSection(L) {
     const K = this._kit(), B = K.b('head'), sec = { meshes: [], by: {} }, f3 = L.face && L.face.three ? skull3(L) : null, S = f3 ? f3.S : new Skull(L.head, { gap: L.eyes.gap, size: L.eyes.size }), skin = col(L.skin), lo = dark(mix(L.skin, '#c05040', 0.18), 0.24), hr = L.hair, acc = L.acc || {};
-    sec.S = S; const sw = K.b('hairSw'), H = new Hair(S, hr, B, sw, this.seed), st = L.marks.stubble, sc = st && col(typeof st === 'string' ? st : mix(L.skin, hr.color, 0.34));
+    sec.S = S; const sw = K.b('hairSw'), H = new Hair(S, hr, B, sw, this.seed), st = L.marks.stubble, sc = st && col(typeof st === 'string' ? st : mix(L.skin, hr.color, 0.34)); H.capa = (pat) => K.b('head', pat); // (a material of its own for a sculpted head of hair)
     const hairy = !['none', 'bald'].includes(hr.style), line = (t, p) => (hairy ? smooth(1 - abs(t - H.line(p) - 0.03) / 0.16) : 0);
     // the head: finer in front, shaded where the hair meets the skin
     H.cut = hairy && !hr.skull && !['bald', 'buzz', 'bowl', 'afro', 'dreads'].includes(hr.style); if (!f3) { let i0 = 0; const T = [], fine = L.head.fine ?? 1, head = grid(round(54 * fine), round(38 * fine), (u, v) => { const q = (u - 0.5), ph = TAU * (0.56 * q + 1.76 * q * q * q), t = v * PI, p = S.at(t, ph); T.push([t, ph]); return [p[0], p[1], p[2], 1 - 0.2 * line(t, ph) - 0.16 * smooth((t - 2.55) / 0.3), 1]; });

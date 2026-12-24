@@ -295,6 +295,20 @@ export const SFX = {
   galah: ['An Australian galah cockatoo stealing food: one cheeky short metallic screech, then its wings flapping away fast, outdoors, comic, no voices, no music', 1.2],
   saucepour: ['Thick glossy dark sauce poured slowly from a small saucepan onto a hot iron plate: a heavy gloopy pour, then a gentle sizzle, very close, no voices, no music', 1.8],
   noodleslurp: ['One very long thick noodle slurped up in a single endless comic slurp that rises in pitch and ends with a sharp wet snap of the lips, very close and dry, no voices, no music', 1.6],
+  // genio (the genie's voice asked for one wish and the studio broke it): a birthday candle, a golf cart on a studio street, a skating
+  // toy, a letterbox, a crate too big for the door, a rabbit that eats paper, a steep hill with a cable car, an animator who
+  // cannot stop laughing. Nothing from any film, its songs, its voices or its sounds.
+  bigbreath: ['A man taking one enormous comic breath in through his open mouth: a long rushing inhale that rises and swells as his cheeks and chest fill up, then held, very close and dry, no exhale, no voice, no music', 1.5],
+  deflate: ['A person letting all the air out of his puffed cheeks: a short comic squeaky deflating balloon raspberry with fluttering lips that droops down in pitch and dies out, very close and dry, no voice, no music', 0.9],
+  matchstrike: ['A wooden match struck on its box: one quick scratch, then a bright fizzing flare that settles into a tiny flame, extremely close and dry, no music', 1.2],
+  adgibber: ['A cheerful cartoon salesman babbling very fast made-up nonsense syllables in the sing-song excited tone of a television advert, through a tiny cheap plastic toy speaker, unintelligible, no real words, no music', 3.0],
+  skates: ['Plastic roller skates speeding past on asphalt: a fast rattling roll of four hard little wheels with one squeaky wheel, close, outdoors, comic, no voices, no music', 1.6],
+  mailflap: ['The brass flap of a front door letterbox snapping shut once: one short bright metallic clack with a tiny rattle, close and dry, no music', 0.6],
+  cratedoor: ['A huge wooden crate forced through a doorway that is too small: two heavy shoves, the door frame cracking and splintering, bits of plaster falling, then the crate landing on a wooden floor with a deep boom, close, indoor, no voices, no music', 1.8],
+  rabbitchew: ['A pet rabbit nibbling a sheet of paper: very fast tiny dry crunchy munching, extremely close and dry, no music', 2.0],
+  tramcar: ['An old cable car climbing a steep city street: two quick bright clangs of its hand-rung brass bell, then the cable humming under the road and wheels rumbling on the rails, a foghorn far away, outdoors, no voices, no music', 3.0],
+  heldlaugh: ['A chubby man trying desperately not to laugh with his mouth shut: squeaky snorts and tiny high pitched whimpers through the nose, building up more and more, never bursting, close, indoor, comic, no words, no music', 2.2],
+  laughfit: ['A chubby man exploding into an uncontrollable fit of laughter: a loud wheezing hooting cackle, gasping for air and slapping his knee, comic, contagious, indoor, no words, no music', 2.2],
   // instrument one-shots for the music
   kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
   clap: ['Single snappy hand clap one shot, dry', 0.5],
