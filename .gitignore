@@ -49,3 +49,9 @@
 /blocky-studio/projects/house/storyboard.json
 /blocky-studio/projects/house/sfx_wanted.json
 /blocky-studio/projects/house/audio/
+!/blocky-studio/projects/moon/
+/blocky-studio/projects/moon/helpers.py
+/blocky-studio/projects/moon/final.json
+/blocky-studio/projects/moon/storyboard.json
+/blocky-studio/projects/moon/sfx_wanted.json
+/blocky-studio/projects/moon/audio/

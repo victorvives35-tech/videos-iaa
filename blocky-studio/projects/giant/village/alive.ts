@@ -34,7 +34,7 @@ const lighthouse = (k: Kit) => {
   k.box("wood", [0, 3.2, 4.2], [2.6, 4.6, 0.6], "#7a4e2e"); k.ball("flat", [0.8, 3.1, 4.6], 0.2, "#ffd23a", 2);
 };
 
-const makeEye = (r: number, lid: string) => {
+export const makeEye = (r: number, lid: string) => {
   const g = new THREE.Group(), ball = new THREE.Mesh(new THREE.SphereGeometry(r, 36, 24), std("#ffffff", 0.35)); ball.scale.z = 0.5; g.add(ball);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, r * 0.09, 10, 48), std("#2a2430")); g.add(rim);
   const pupil = new THREE.Group(), dark = new THREE.Mesh(new THREE.SphereGeometry(r * 0.46, 24, 16), std("#15121c", 0.25)), shine = new THREE.Mesh(new THREE.SphereGeometry(r * 0.15, 12, 8), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
@@ -45,6 +45,16 @@ const makeEye = (r: number, lid: string) => {
   const brow = new THREE.Mesh(new THREE.BoxGeometry(r * 1.7, r * 0.26, r * 0.3), std("#3a2a30")); brow.position.set(0, r * 1.32, r * 0.35); g.add(brow);
   const tears = [0, 1, 2].map(() => { const t = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 14, 10), new THREE.MeshStandardMaterial({ color: "#6ac8ff", roughness: 0.15, transparent: true, opacity: 0.9 })); t.scale.y = 1.4; g.add(t); return t; });
   return { g, ball, pupil, squash, lidG, arc, back, brow, tears, r };
+};
+
+/** poses one eye: mood, look direction, blink, tears; s is -1 for the left eye, 1 for the right one, 0 for a single eye */
+export const poseEye = (e: ReturnType<typeof makeEye>, s: number, mood: string, lx: number, ly: number, blink: boolean, f: number, tears: number | undefined) => {
+  const happy = mood === "happy", closed = mood === "sleep" || (blink && !happy);
+  e.arc.visible = happy; e.back.visible = happy; e.ball.visible = e.pupil.visible = e.squash.visible = !happy; if (closed) e.pupil.visible = false; if (closed) e.arc.visible = true; e.arc.rotation.z = closed ? Math.PI : 0; e.arc.position.set(0, e.r * (closed ? 0.1 : -0.25), e.r * (closed ? 0.42 : 0.35));
+  e.lidG.rotation.set(closed ? 1.5 : mood === "sad" ? 0.25 : mood === "sleepy" ? 0.75 : mood === "angry" ? 0.35 : mood === "scared" ? -1.2 : -0.75, 0, 0); e.squash.rotation.z = mood === "sad" ? (s || 0.6) * -0.32 : mood === "angry" ? (s || 0.6) * 0.32 : 0;
+  const ps = mood === "scared" ? 0.55 : 1; e.pupil.scale.setScalar(ps); e.pupil.position.set(lx * e.r * 0.42, ly * e.r * 0.42 - (mood === "sad" ? e.r * 0.12 : 0), e.r * 0.42 + (1 - Math.min(1, Math.hypot(lx, ly) * 0.5)) * e.r * 0.05);
+  e.brow.visible = mood !== "cool"; e.brow.position.y = e.r * (mood === "scared" ? 1.6 : mood === "angry" ? 1.12 : 1.36); e.brow.rotation.z = mood === "angry" ? (s || 0.5) * 0.35 : mood === "sad" || mood === "scared" ? (s || 0.5) * -0.35 : 0;
+  e.tears.forEach((t, j) => { const u = ((f / 30 + j / 3) % 1 + 1) % 1; t.visible = !!tears && f >= tears; t.position.set((j - 1) * e.r * 0.45, -e.r * (0.7 + u * u * 3), e.r * 0.5); });
 };
 
 export const livingHouse = (p: Record<string, any>, seed: number) => {
@@ -84,14 +94,7 @@ export const livingHouse = (p: Record<string, any>, seed: number) => {
     smoke.forEach((g, i) => { const t = (((f - (p.smoke as number)) / 26 - i * 0.2) % 1 + 1) % 1, on = f >= (p.smoke as number) + i * 5; g.visible = on; g.position.set(3.9 + t * 2, 18.8 + t * 7, -1); g.scale.setScalar(0.35 + t * 0.9); });
     let cur = moods[0]; for (const m of moods) if (f >= m[0]) cur = m;
     const [, mood, lx = 0, ly = 0] = cur, K = Math.ceil(f), per = 80 + Math.floor(hash01(seed, 3) * 40), blink = (K + Math.floor(hash01(seed, 5) * per)) % per < 4;
-    E.forEach((e, i) => {
-      const s = E.length < 2 ? 0 : i ? 1 : -1, happy = mood === "happy", closed = mood === "sleep" || (blink && !happy);
-      e.arc.visible = happy; e.back.visible = happy; e.ball.visible = e.pupil.visible = e.squash.visible = !happy; if (closed) e.pupil.visible = false; if (closed) e.arc.visible = true; e.arc.rotation.z = closed ? Math.PI : 0; e.arc.position.set(0, e.r * (closed ? 0.1 : -0.25), e.r * (closed ? 0.42 : 0.35));
-      e.lidG.rotation.set(closed ? 1.5 : mood === "sad" ? 0.25 : mood === "sleepy" ? 0.75 : mood === "angry" ? 0.35 : mood === "scared" ? -1.2 : -0.75, 0, 0); e.squash.rotation.z = mood === "sad" ? (s || 0.6) * -0.32 : mood === "angry" ? (s || 0.6) * 0.32 : 0;
-      const ps = mood === "scared" ? 0.55 : 1; e.pupil.scale.setScalar(ps); e.pupil.position.set(lx * e.r * 0.42, ly * e.r * 0.42 - (mood === "sad" ? e.r * 0.12 : 0), e.r * 0.42 + (1 - Math.min(1, Math.hypot(lx, ly) * 0.5)) * e.r * 0.05);
-      e.brow.visible = mood !== "cool"; e.brow.position.y = e.r * (mood === "scared" ? 1.6 : mood === "angry" ? 1.12 : 1.36); e.brow.rotation.z = mood === "angry" ? (s || 0.5) * 0.35 : mood === "sad" || mood === "scared" ? (s || 0.5) * -0.35 : 0;
-      e.tears.forEach((t, j) => { const u = ((f / 30 + j / 3) % 1 + 1) % 1; t.visible = !!p.tears && f >= p.tears; t.position.set((j - 1) * e.r * 0.45, -e.r * (0.7 + u * u * 3), e.r * 0.5); });
-    });
+    E.forEach((e, i) => poseEye(e, E.length < 2 ? 0 : i ? 1 : -1, mood, lx, ly, blink, f, p.tears));
   };
   update(0); return { object: root, update };
 };

@@ -27,13 +27,17 @@
 +});
 +clips.add("lookUp", { tracks: { headPitch: [{ f: 0, v: -24 }] } });
 +
-@@ -68,0 +86,15 @@
+@@ -68,0 +86,19 @@
 +// a statue caught in the middle of a step, holding something up with both hands, and having a good stretch
 +clips.add("stride", { tracks: { "L.hipPitch": [{ f: 0, v: 24 }], "R.hipPitch": [{ f: 0, v: -20 }], "L.shoulderPitch": [{ f: 0, v: -18 }], "R.shoulderPitch": [{ f: 0, v: 24 }] } });
 +clips.add("carry", { tracks: { ...both("shoulderPitch", [{ f: 0, v: 172 }]), ...both("shoulderRoll", [{ f: 0, v: 14 }]) } });
 +clips.add("holdSky", {   // both palms flat against the sky, arms trembling a little
 +  loop: true, period: 48,
 +  tracks: { "L.shoulderPitch": [{ f: 0, v: 176 }, { f: 24, v: 179, ease: "sine" }, { f: 48, v: 176, ease: "sine" }], "R.shoulderPitch": [{ f: 0, v: 179 }, { f: 24, v: 176, ease: "sine" }, { f: 48, v: 179, ease: "sine" }], ...both("shoulderRoll", [{ f: 0, v: 4 }]) },
++});
++clips.add("climb", {   // hand over hand up a ladder
++  loop: true, period: 20,
++  tracks: { "L.shoulderPitch": [{ f: 0, v: 165 }, { f: 10, v: 105, ease: "sine" }, { f: 20, v: 165, ease: "sine" }], "R.shoulderPitch": [{ f: 0, v: 105 }, { f: 10, v: 165, ease: "sine" }, { f: 20, v: 105, ease: "sine" }], "L.hipPitch": [{ f: 0, v: 8 }, { f: 10, v: 55, ease: "sine" }, { f: 20, v: 8, ease: "sine" }], "R.hipPitch": [{ f: 0, v: 55 }, { f: 10, v: 8, ease: "sine" }, { f: 20, v: 55, ease: "sine" }] },
 +});
 +clips.add("waveBig", {   // right arm waves wide, left arm stays up
 +  loop: true, period: 14,
@@ -358,10 +362,11 @@
 +  t.anisotropy = 4;
 --- a/src/engine/vfx/index.ts
 +++ b/src/engine/vfx/index.ts
-@@ -4,0 +5,2 @@
+@@ -4,0 +5,3 @@
++import { foodProp, foodStream, moonFace } from "../village/moon";
 +import { livingHouse } from "../village/alive";
 +import { buildProps } from "../village/props";
-@@ -427,14 +429,2 @@
+@@ -427,14 +430,5 @@
 -vfx.add("props", (p) => {
 -  const g = new THREE.Group();
 -  for (const it of (p.items ?? []) as any[]) {
@@ -376,6 +381,9 @@
 -  }
 -  return { object: g, update: () => {} };
 -});
++vfx.add("moon", (p, seed) => moonFace(p, seed));
++vfx.add("food", (p) => foodProp(p));
++vfx.add("feed", (p, seed) => foodStream(p, seed));
 +vfx.add("alive", (p, seed) => livingHouse(p, seed));
 +vfx.add("props", (p) => ({ object: buildProps((p.items ?? []) as any[]), update: () => {} }));
 --- a/src/remotion/Captions.tsx
