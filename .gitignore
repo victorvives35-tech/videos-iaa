@@ -61,3 +61,9 @@
 /blocky-studio/projects/duck/storyboard.json
 /blocky-studio/projects/duck/sfx_wanted.json
 /blocky-studio/projects/duck/audio/
+!/blocky-studio/projects/button/
+/blocky-studio/projects/button/helpers.py
+/blocky-studio/projects/button/final.json
+/blocky-studio/projects/button/storyboard.json
+/blocky-studio/projects/button/sfx_wanted.json
+/blocky-studio/projects/button/audio/

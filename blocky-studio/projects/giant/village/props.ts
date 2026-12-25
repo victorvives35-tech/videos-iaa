@@ -21,7 +21,8 @@ export const buildProps = (items: any[]) => {
     k.at(0, 0, 0);
     const s = it.size ?? [1, 1, 1], p = it.pos ?? [0, 0, 0], rot: [number, number, number] = [(it.rotX ?? 0) * d, (it.rotY ?? 0) * d, (it.rotZ ?? 0) * d], c = it.color ?? "#8a7a6a";
     const tex: Tex = it.glow >= 0.4 ? "glow" : it.tex ?? guess(c), col = tex === "wood" ? "#" + new THREE.Color(c).multiplyScalar(1.7).getHexString() : c;
-    if (it.shape === "cyl") k.cyl(tex, p, s[2] ?? s[0], s[0], s[1], col, s[0] > 9 ? 96 : 24, rot);
+    if (it.shape === "ball") k.ball(tex, p, s[0], col, 3);
+    else if (it.shape === "cyl") k.cyl(tex, p, s[2] ?? s[0], s[0], s[1], col, s[0] > 9 ? 96 : 24, rot);
     else if (tex === "glow" || Math.min(...s) < 0.12) k.box(tex, p, s, col, rot);
     else k.soft(tex, p, s, col, rot, it.round ?? 0.1);
   }

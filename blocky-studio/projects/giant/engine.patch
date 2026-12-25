@@ -92,21 +92,23 @@
 @@ -26 +30 @@
 -  palette: "fire" | "water";
 +  palette: "fire" | "water" | "shadow";
-@@ -41,0 +46,5 @@
+@@ -41,0 +46,7 @@
 +  /** floating: [frame, height, frame, height]; members hover at different heights, bob and drift */
 +  lift?: [number, number, number, number];
 +  /** everybody wears a wide straw hat; heads tipped back by this many degrees */
 +  hats?: boolean;
++  /** a round button on every chest: [[frame, colour], ...] */
++  button?: [number, string][];
 +  tip?: number;
-@@ -48 +57 @@
+@@ -48 +59 @@
 -  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette];
 +  const n = spec.count, seed = spec.seed ?? 1, r = rng(seed), pal = PALETTES[spec.palette], dark = spec.palette === "shadow", SKINS = dark ? ["#3b2f94", "#3f33a0"] : SKINS_LIVE, HAIRS = dark ? ["#2a2170", "#30267e"] : HAIRS_LIVE;
-@@ -51,2 +60,2 @@
+@@ -51,2 +62,2 @@
 -  const mk = (geo: THREE.BufferGeometry, count = n) => {
 -    const im = new THREE.InstancedMesh(geo, m(), count);
 +  const mk = (geo: THREE.BufferGeometry, count = n, mat: THREE.Material | THREE.Material[] = m()) => {
 +    const im = new THREE.InstancedMesh(geo, mat as THREE.Material, count);
-@@ -57,4 +66,12 @@
+@@ -57,4 +68,13 @@
 -  const leg = () => new THREE.BoxGeometry(0.975, 2, 1).translate(0, -1, 0); // pivot at the hip
 -  const legL = mk(leg()), legR = mk(leg()), torso = mk(new THREE.BoxGeometry(2, 2, 1));
 -  const armL = mk(new THREE.BoxGeometry(1, 2, 1).translate(0.5, -1, 0)), armR = mk(new THREE.BoxGeometry(1, 2, 1).translate(-0.5, -1, 0));
@@ -123,29 +125,31 @@
 +  const STYLES = [strip([part(1.36, 0.46, 1.34, 0, 0.36, -0.02), part(1.34, 0.9, 0.5, 0, -0.1, -0.44), part(1.1, 0.24, 0.24, 0.08, 0.12, 0.58)]), strip([part(1.34, 0.42, 1.32, 0, 0.34, -0.02), part(1.3, 1.7, 0.44, 0, -0.5, -0.46), part(0.22, 1.2, 0.6, 0.62, -0.25, -0.1), part(0.22, 1.2, 0.6, -0.62, -0.25, -0.1)]), strip([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ball(0.34, i < 8 ? Math.cos(i * 0.785) * 0.46 : 0, 0.2 + (i % 2) * 0.2 + (i === 8 ? 0.2 : 0), i < 8 ? Math.sin(i * 0.785) * 0.46 - 0.08 : 0)))];
 +  const hairs = STYLES.map((q) => mk(q)), none = new THREE.Matrix4().makeScale(0, 0, 0);
 +  const cy = (a: number, b: number, h: number, y: number) => new THREE.CylinderGeometry(a, b, h, 20).translate(0, y, 0), brim = spec.hats ? mk(strip([cy(1.75, 1.85, 0.13, 0), cy(0.62, 0.82, 0.8, 0.42)].map((q) => q.toNonIndexed()))) : null, band = spec.hats ? mk(cy(0.83, 0.86, 0.22, 0.17)) : null, tipBack = -((spec.tip ?? 0) * Math.PI) / 180;
-@@ -78 +95,2 @@
++  const disc = (a: number, h: number, z: number) => new THREE.CylinderGeometry(a, a, h, 20).rotateX(Math.PI / 2).translate(0, 0.1, z), plate = spec.button ? mk(disc(0.52, 0.14, 0.55)) : null, knob = spec.button ? mk(disc(0.38, 0.24, 0.66), n, m(0.35)) : null;
+@@ -78 +98,2 @@
 -    hair.setColorAt(i, c.set(HAIRS[Math.floor(r() * HAIRS.length)]));
 +    c.set(HAIRS[Math.floor(r() * HAIRS.length)]); for (const q of hairs) q.setColorAt(i, c); c.set(SKINS[w.skin]); handL.setColorAt(i, c); handR.setColorAt(i, c);
 +    if (brim && band) { brim.setColorAt(i, c.set(["#f2cf7a", "#e8bd62", "#f8dfa0", "#d8a850"][i % 4])); band.setColorAt(i, c.set(["#e2483a", "#3a7ad8", "#3aa86a", "#8a4ac0", "#ff8a2a"][i % 5])); }
-@@ -130 +148,5 @@
+@@ -130 +151,5 @@
 -      base.makeRotationY(yaw).setPosition(x, bob, z);
 +      if (spec.lift) {
 +        const [f0, h0, f1, h1] = spec.lift, s = THREE.MathUtils.smoothstep(f, f0, f1), k = 0.35 + 0.65 * hash01(w.i * 5 + 2, seed), hi = (h0 + (h1 - h0) * s) * k, air = Math.min(1, hi / 2);
 +        bob = hi + air * 0.35 * Math.sin(f * 0.09 + w.phase); up = air * (1.9 + 0.5 * Math.sin(f * 0.16 + w.phase)); upR = air * (1.9 + 0.5 * Math.cos(f * 0.14 + w.phase)); swing = air * 0.45 * Math.sin(f * 0.2 + w.phase);
 +        base.makeRotationY(yaw).setPosition(x, bob, z); base.multiply(tilt.makeRotationZ(air * 0.4 * Math.sin(w.phase * 2 + f * 0.03)));
 +      } else base.makeRotationY(yaw).setPosition(x, bob, z);
-@@ -133,2 +155,2 @@
+@@ -133,2 +158,2 @@
 -      put(torso, w.i, 0, 3, 0); put(hair, w.i, 0, 4.72, 0);
 -      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR);
-+      put(torso, w.i, 0, 3, 0); for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, tipBack ? -0.24 : 0, tipBack); else hairs[q].setMatrixAt(w.i, none);
++      put(torso, w.i, 0, 3, 0); if (plate && knob) { put(plate, w.i, 0, 3, 0); put(knob, w.i, 0, 3, 0); } for (let q = 0; q < 3; q++) if (q === (w.i * 7 + seed) % 3) put(hairs[q], w.i, 0, 4.72, tipBack ? -0.24 : 0, tipBack); else hairs[q].setMatrixAt(w.i, none);
 +      put(armL, w.i, 1, 4, 0, -up); put(armR, w.i, -1, 4, 0, -upR); put(handL, w.i, 1, 4, 0, -up); put(handR, w.i, -1, 4, 0, -upR);
-@@ -136 +158 @@
+@@ -136 +161 @@
 -      put(grp.im, w.slot, 0, 3.96, 0);
 +      put(grp.im, w.slot, 0, 3.96, 0, tipBack); if (brim && band) { put(brim, w.i, 0, 5.3, 0); put(band, w.i, 0, 5.3, 0); }
-@@ -138 +160 @@
+@@ -138 +163,2 @@
 -    for (const im of [legL, legR, torso, armL, armR, hair]) im.instanceMatrix.needsUpdate = true;
-+    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs, ...(brim && band ? [brim, band] : [])]) im.instanceMatrix.needsUpdate = true;
-@@ -148,0 +171 @@
++    for (const im of [legL, legR, torso, armL, armR, handL, handR, ...hairs, ...(brim && band ? [brim, band] : []), ...(plate && knob ? [plate, knob] : [])]) im.instanceMatrix.needsUpdate = true;
++    if (knob && spec.button) { let c = spec.button[0][1]; for (const [a, q] of spec.button) if (f >= a) c = q; const mt = knob.material as unknown as THREE.MeshStandardMaterial; mt.color.set(c); mt.emissive.set(c); mt.emissiveIntensity = c === "#8a8e98" ? 0 : 0.3; }
+@@ -148,0 +175 @@
 +  if (dark) g.traverse((o: any) => { for (const q of [o.material ?? []].flat()) if (q.emissive) { q.emissive.set("#3a22c8"); q.emissiveIntensity = 0.2; } });
 --- a/src/engine/avatar/faces.ts
 +++ b/src/engine/avatar/faces.ts
@@ -311,16 +315,17 @@
 +    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
 --- a/src/engine/programs/reel.ts
 +++ b/src/engine/programs/reel.ts
-@@ -13,0 +14,5 @@
+@@ -13,0 +14,6 @@
 +import { dressGiant } from "../village/giant";
 +import { dressShade } from "../village/shade";
++import { buttonState, makeButton } from "../village/buttons";
 +import { dressBeast } from "../village/beast";
 +import { dressSky } from "../village/sky";
 +import { dressStatue } from "../village/statue";
-@@ -23 +28 @@
+@@ -23 +29 @@
 -const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
 +const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
-@@ -27,0 +33,10 @@
+@@ -27,0 +34,10 @@
 +const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
 +  const v = (k: "y" | "pitch" | "roll") => {
 +    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
@@ -331,20 +336,29 @@
 +  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
 +};
 +
-@@ -42,0 +58,2 @@
+@@ -42,0 +59,3 @@
 +    av.root.scale.setScalar(a.scale ?? 1);
 +    if (a.character === "shade") dressShade(av); else if (a.character === "beast") dressBeast(av); else if (a.character === "sky") dressSky(av); else if (a.character === "statue") dressStatue(av, a.gear ?? []); else if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
-@@ -59 +76 @@
++    const btn = a.button ? makeButton(0.4) : null; if (btn) { btn.g.position.set(0, 3.1, 0.5); av.lean.add(btn.g); }
+@@ -59 +78 @@
 -    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
 +    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
-@@ -83 +100 @@
+@@ -76 +95 @@
+-    return { av, a, at, blob, path };
++    return { av, a, at, blob, path, btn };
+@@ -83 +102 @@
 -    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0 };
 +    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0, lift: q.lift as number[] | undefined, show: q.show as number[] | undefined };
-@@ -93 +110,2 @@
+@@ -91 +110 @@
+-    actors.forEach(({ av, a, at, blob, path }, ai) => {
++    actors.forEach(({ av, a, at, blob, path, btn }, ai) => {
+@@ -93 +112,2 @@
 -      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
 +      const q = a.xf?.length ? xfAt(a.xf, local) : null;
 +      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
-@@ -114,0 +133,4 @@
+@@ -99,0 +120 @@
++      if (btn) { const [c, d] = buttonState(a.button!, a.press, local); btn.set(c, d, c === "#8a8e98" ? 0 : 0.3); }
+@@ -114,0 +136,4 @@
 +      }
 +      if (v.show) v.object.visible = local >= v.show[0] && local < v.show[1];   // only there between two frames
 +      if (v.lift) {   // [frame, height, frame, height, bob]: moves the effect up or down, eased like an actor's height
@@ -362,12 +376,13 @@
 +  t.anisotropy = 4;
 --- a/src/engine/vfx/index.ts
 +++ b/src/engine/vfx/index.ts
-@@ -4,0 +5,4 @@
+@@ -4,0 +5,5 @@
 +import { foodProp, foodStream, moonFace } from "../village/moon";
++import { buttonProp, flash, monster } from "../village/buttons";
 +import { flood, pet, wave } from "../village/pets";
 +import { livingHouse } from "../village/alive";
 +import { buildProps } from "../village/props";
-@@ -427,14 +431,8 @@
+@@ -427,14 +432,11 @@
 -vfx.add("props", (p) => {
 -  const g = new THREE.Group();
 -  for (const it of (p.items ?? []) as any[]) {
@@ -382,6 +397,9 @@
 -  }
 -  return { object: g, update: () => {} };
 -});
++vfx.add("monster", (p, seed) => monster(p, seed));
++vfx.add("button", (p) => buttonProp(p));
++vfx.add("flash", (p) => flash(p));
 +vfx.add("pet", (p, seed) => pet(p, seed));
 +vfx.add("flood", (p) => flood(p));
 +vfx.add("wave", (p, seed) => wave(p, seed));
@@ -403,7 +421,7 @@
 +      <div style={{ ...base, color: "#FFF23A" }}>{word}</div>
 --- a/src/schema/shots.ts
 +++ b/src/schema/shots.ts
-@@ -30,0 +31,8 @@
+@@ -30,0 +31,11 @@
 +  /** size multiplier (a giant = 14) */
 +  scale: z.number().positive().optional(),
 +  /** height and tilt over time (degrees; pitch -90 = on the back, roll 90 = lying on the side), eased between keys */
@@ -412,9 +430,13 @@
 +  trees: z.boolean().optional(),
 +  /** things the stone statue wears */
 +  gear: z.array(z.enum(["ropes", "scarf", "hat"])).optional(),
-@@ -50 +58 @@
++  /** the button on the chest: [[frame, colour], ...], and the frames it is pressed */
++  button: z.array(z.tuple([z.number(), z.string()])).optional(),
++  press: z.array(z.number()).optional(),
+@@ -50 +61,2 @@
 -    palette: z.enum(["fire", "water"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
++    button: z.array(z.tuple([z.number(), z.string()])).optional(),
 +    palette: z.enum(["fire", "water", "shadow"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
-@@ -52 +60 @@
+@@ -52 +64 @@
 -    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(),
 +    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), hats: z.boolean().optional(), tip: z.number().optional(), speed: z.number().optional(), run: z.boolean().optional(), lift: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
