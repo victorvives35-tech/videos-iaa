@@ -21,7 +21,8 @@ export const pet = (p: Record<string, any>, seed: number) => {
   const kind: string = p.kind ?? "duck", root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const part = (at: V3, fn: (k: Kit) => void, to: THREE.Object3D = body): Part => { const k = new Kit(); k.at(0, 0, 0); fn(k); const g = k.build(); g.position.set(...at); to.add(g); return { g, base: at }; };
   const legs: Part[] = [], wings: Part[] = []; let tail: Part | null = null, jaw: Part | null = null, jawMax = 0.5, col: string = p.color, eyeAt: [number, number, number, number][] = []; const head = new THREE.Group(); body.add(head); let btn: ReturnType<typeof makeButton> | null = null;
-  const smile = (at: V3, r: number) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.2, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: "#2a1a20" })); m.rotation.z = Math.PI; m.position.set(...at); head.add(m); };
+  const mouths: THREE.Mesh[] = [];
+  const smile = (at: V3, r: number) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.2, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: "#2a1a20" })); m.rotation.z = Math.PI; m.position.set(...at); head.add(m); if (kind === "cat") mouths.push(m); };
   if (kind === "duck") {
     col ??= "#ffd440"; const dk = "#f4bc28", O = "#ff8a1e"; head.position.set(0, 7.6, 1.8);
     part([0, 0, 0], (k) => { k.ball("plaster", [0, 4, -0.5], 3.6, col, 4, [1, 0.85, 1.22]); k.ball("plaster", [0, 4.4, 1.6], 2.5, col, 4); k.cyl("plaster", [0, 6, 1.8], 1.75, 1.4, 2.2, col, 28); for (const [a, b] of [[0, 1.3], [-0.9, 0.95], [0.9, 0.95]]) k.cyl("plaster", [a, 5.4, -4.9], b * 0.62, 0.08, 2.5, dk, 14, [-0.9, 0, -a * 0.35]); });
@@ -49,9 +50,10 @@ export const pet = (p: Record<string, any>, seed: number) => {
     for (const s of [-1, 1]) { wings.push(part([s * 1.25, 2.35, 2.0], (k) => k.ball("plaster", [0, 0, 0], 0.98, W, 3, [1, 0.85, 0.75]))); }
     part([0, 0, 0], (k) => { k.ball("flat", [0, 0.35, 2.62], 0.24, "#ff7a8a", 2); for (const s of [-1, 1]) k.soft("flat", [s * 0.17, -0.5, 2.75], [0.3, 0.5, 0.12], "#ffffff", [0, 0, 0], 0.05); }, head); eyeAt = [[-0.95, 0.85, 1.95, 0.55], [0.95, 0.85, 1.95, 0.55]];
   } else {
-    const cat = kind === "cat"; col ??= cat ? "#8a8a9c" : "#d8925a"; const W = cat ? "#ffffff" : "#fff0d8", dk = cat ? "#5a5a6c" : "#7a4a2a"; head.position.set(0, 3.9, 1.7);
+    const cat = kind === "cat"; col ??= cat ? "#8a8a9c" : "#d8925a"; const W = cat ? "#ffffff" : "#fff0d8", dk: string = p.dark ?? (cat ? "#5a5a6c" : "#7a4a2a"); head.position.set(0, 3.9, 1.7);
     part([0, 0, 0], (k) => { k.soft("plaster", [0, 2.5, -0.4], [2.3, 2.0, 4.2], col, [0, 0, 0], 0.7); k.soft("plaster", [0, 2.2, 1.3], [1.5, 1.6, 1.1], W, [0, 0, 0], 0.4); k.soft("flat", [0, 3.3, 1.2], [1.8, 0.4, 1.6], cat ? "#ffb02a" : "#e2382e", [0.3, 0, 0], 0.14); if (cat) for (const z of [-1.6, -0.7, 0.2]) k.soft("plaster", [0, 3.44, z], [1.6, 0.16, 0.4], dk, [0, 0, 0], 0.06); });
     part([0, 0, 0], (k) => { k.soft("plaster", [0, 0.4, 0], [2.5, 2.2, 2.1], col, [0, 0, 0], 0.6); k.soft("plaster", [0, -0.1, 1.25], [1.25, 0.95, cat ? 0.6 : 1.3], W, [0, 0, 0], 0.3); k.soft("flat", [0, 0.32, cat ? 1.58 : 1.95], cat ? [0.34, 0.24, 0.2] : [0.62, 0.42, 0.34], cat ? "#ff8aa0" : "#22202a", [0, 0, 0], 0.1); for (const s of [-1, 1]) { if (cat) { k.cyl("plaster", [s * 0.8, 1.75, 0], 0.55, 0.05, 1.0, col, 4, [0, 0.78, -s * 0.15]); for (const q of [-1, 1]) k.box("flat", [s * 1.1, -0.05 + q * 0.14, 1.5], [1.1, 0.05, 0.05], "#ffffff", [0, 0, s * q * 0.14]); } else k.soft("plaster", [s * 1.45, 0.35, -0.1], [0.5, 2.0, 1.1], dk, [0, 0, s * 0.14], 0.22); } }, head);
+    if (cat) part([0, 0, 0], (k) => { for (const [a, l] of [[-0.42, 0.7], [0, 0.95], [0.42, 0.7]]) k.soft("plaster", [a, 1.42, 0.55 - l * 0.1], [0.2, 0.3, l], dk, [0.12, 0, 0], 0.08); for (const s of [-1, 1]) k.cyl("flat", [s * 0.8, 1.68, 0.12], 0.32, 0.03, 0.7, "#ff9aa8", 4, [0.1, 0.78, -s * 0.15]); if (p.tongue) k.soft("flat", [0, -0.62, 1.62], [0.42, 0.6, 0.14], "#ff6a8a", [-0.2, 0, 0], 0.07); }, head);
     smile([0, -0.36, cat ? 1.58 : 1.92], 0.24); tail = part([0, 3, -2.4], (k) => k.soft("plaster", [0, 0.8, -0.3], [0.5, cat ? 2.6 : 2.0, 0.5], col, [-0.4, 0, 0], 0.22));
     for (const z of [1, -1.6]) for (const s of [-1, 1]) legs.push(part([s * 0.75, 1.9, z], (k) => { k.soft("plaster", [0, -0.8, 0], [0.75, 1.9, 0.8], col, [0, 0, 0], 0.25); k.soft("plaster", [0, -1.65, 0.12], [0.86, 0.5, 1.05], W, [0, 0, 0], 0.2); })); eyeAt = [[-0.62, 0.85, 1.02, 0.46], [0.62, 0.85, 1.02, 0.46]];
   }
@@ -66,6 +68,7 @@ export const pet = (p: Record<string, any>, seed: number) => {
     root.position.set(x + sh * s, y + hop * s, z); root.scale.setScalar(Math.max(1e-3, s)); root.rotation.y = (yaw * Math.PI) / 180; const br = 1 + 0.014 * Math.sin(f * 0.12 + seed);
     body.scale.set(1 / br, br, 1 / br); body.position.y = go * Math.abs(Math.sin(W)) * 0.3; body.rotation.z = go * Math.sin(W) * (kind === "duck" ? 0.13 : 0.05) + (p.sway ?? 0) * Math.sin(f * 0.06); body.rotation.x = (p.sway ?? 0) * 0.6 * Math.sin(f * 0.043);
     legs.forEach((l, i) => { l.g.visible = !p.swim; const d = kind === "duck" || kind === "chicken" ? (i ? 1 : -1) : i % 3 ? 1 : -1; l.g.rotation.x = go * Math.sin(W) * d * 0.6; l.g.position.y = l.base[1] + go * Math.max(0, Math.cos(W) * d) * 0.35; });
+    if (p.paw) { const [a] = track(p.paw, f, [0]), [b] = track(p.pawSide, f, [0]); legs[1].g.rotation.x = -a * Math.PI / 180; legs[1].g.rotation.z = b * Math.PI / 180; legs[1].g.position.y = legs[1].base[1] + Math.min(1, a / 60) * 0.5; legs[1].g.position.z = legs[1].base[2] + Math.min(1, a / 60) * 0.5; }
     if (tail) tail.g.rotation[kind === "fish" ? "y" : "z"] = Math.sin(f * (kind === "cat" ? 0.12 : 0.55)) * 0.45;
     wings.forEach((w, i) => { const d = i ? 1 : -1; if (kind === "hamster") { const c = 1 + (p.chew ? 0.16 + 0.16 * Math.sin(f * 0.6 + i) : 0); w.g.scale.setScalar(c); } else w.g.rotation.z = d * (open * 1.5 + (p.flutter ? Math.abs(Math.sin(f * 0.7)) * p.flutter : 0) + (kind === "fish" ? 0.3 * Math.sin(f * 0.4) : 0.03 * Math.sin(f * 0.1))); });
     head.rotation.set((duckY * Math.PI) / 180 + (p.headX ?? 0), p.headY ?? 0, (p.headZ ?? 0) + 0.03 * Math.sin(f * 0.08 + seed));
@@ -73,6 +76,7 @@ export const pet = (p: Record<string, any>, seed: number) => {
     if (btn) { const [c, d] = buttonState(p.button, p.press, f); btn.set(c, d, c === "#8a8e98" ? 0 : 0.3); }
     let mood: any[] = [0, "open", 0, 0]; for (const m of p.moods ?? []) if (f >= m[0]) mood = m;
     const per = 85 + Math.floor(hash01(seed, 3) * 40), blink = (Math.ceil(f) + Math.floor(hash01(seed, 5) * per)) % per < 4;
+    for (const m of mouths) { const low = ["angry", "sad", "scared"].includes(mood[1]); m.rotation.z = low ? 0 : Math.PI; m.position.y = low ? -0.62 : -0.36; }
     E.forEach((e, i) => { poseEye(e, i ? 1 : -1, mood[1], mood[2] ?? 0, mood[3] ?? 0, blink, f, p.tears); const joy = !e.ball.visible; e.back.visible = false; e.g.children[1].visible = !joy; e.arc.scale.setScalar(joy ? 1.1 : 1); if (joy) e.arc.position.z = 0.3; });
   };
   update(0); return { object: root, update };

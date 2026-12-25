@@ -67,3 +67,9 @@
 /blocky-studio/projects/button/storyboard.json
 /blocky-studio/projects/button/sfx_wanted.json
 /blocky-studio/projects/button/audio/
+!/blocky-studio/projects/box/
+/blocky-studio/projects/box/helpers.py
+/blocky-studio/projects/box/final.json
+/blocky-studio/projects/box/storyboard.json
+/blocky-studio/projects/box/sfx_wanted.json
+/blocky-studio/projects/box/audio/
