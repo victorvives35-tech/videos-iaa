@@ -9,7 +9,10 @@ export function applyComic() {
   const C = THREE.ShaderChunk; if (C.__comic) return; C.__comic = 1;
   const BAND = 'float dotNLr = dot( geometryNormal, directLight.direction ); float dotNL = 0.34 * smoothstep( -0.02, 0.03, dotNLr ) + 0.52 * smoothstep( 0.30, 0.36, dotNLr );';
   C.lights_physical_pars_fragment = C.lights_physical_pars_fragment
-    .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;\n\t#ifdef USE_CLEARCOAT', BAND + '\n\tvec3 irradiance = dotNL * directLight.color;\n\t#ifdef USE_CLEARCOAT');
+    .replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );\n\tvec3 irradiance = dotNL * directLight.color;\n\t#ifdef USE_CLEARCOAT', BAND + '\n\tvec3 irradiance = dotNL * directLight.color;\n\t#ifdef USE_CLEARCOAT')
+    // the GGX term divides by ~0 at grazing angles: with the light band still on there, single white pixels flickered along the outlines. Keep the real N·L and cap it.
+    .replace('reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );', 'reflectedLight.directSpecular += saturate( dotNLr ) * directLight.color * min( BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material ), vec3( 4.0 ) );');
+  if (!C.lights_physical_pars_fragment.includes('dotNLr') || !C.lights_physical_pars_fragment.includes('min( BRDF_GGX(')) throw new Error('comic.js: three.js light chunk changed, patch not applied');
 }
 
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
