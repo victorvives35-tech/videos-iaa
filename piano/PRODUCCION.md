@@ -67,7 +67,7 @@ Planifica antes de generar: escribe el guion definitivo, genera una vez. No gene
 
 ## Estilo de referencia: canal «Lo Que Pasa» (@LoQuePasa-Hoy) — el usuario quiere los vídeos de ese estilo (desde el vídeo 103)
 Estudiado el 9-dic-2026 a partir de títulos, visitas, descripciones y miniaturas públicas. Se imita el FORMATO y el TONO, nunca sus premisas,
-sus chistes concretos, sus muñecos ni su marca: las premisas son nuestras, los personajes son los nuestros (char2) y la marca es DATO RARO.
+sus chistes concretos, sus muñecos ni su marca: las premisas son nuestras, los personajes son los nuestros (char2). Sin marca en pantalla desde el 25-dic-2026 (el usuario pidió quitar «DATO RARO»).
 - **Qué les funciona** (visitas): «Si tu abuela te pide que la lleves a misa, NUNCA hagas esto» 291 K · «Si tu pez te mira desde fuera de la pecera, la mayoría lo hace MAL ❌» 141 K ·
   «Tu abuela te da 20 € y tú…» 126 K · «Si es el cumpleaños de tu padre, NUNCA hagas esto» 124 K. Peor: famosos históricos (6-28 K), parejas (14 K).
   → Situación familiar y cotidiana muy reconocible (abuela, padre, madre, casa) + alternativa absurdamente sobredimensionada.

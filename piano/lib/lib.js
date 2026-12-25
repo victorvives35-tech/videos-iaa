@@ -38,7 +38,7 @@ body.clean #cap span{-webkit-text-stroke:10px rgba(18,22,46,.82);text-shadow:0 7
 #end .btn{margin-top:90px;padding:26px 90px 16px;border-radius:999px;background:#ff3d6e;font-size:58px;font-weight:800;box-shadow:0 10px 30px rgba(255,61,110,.45)}`;
 const HTML = `<canvas id="gl" width="1080" height="1920"></canvas><canvas id="fx" width="1080" height="1920"></canvas>
 <div id="vig" style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.28) 100%)"></div><div id="ui"><div id="bar"></div><div id="brand"><div class="dot">DR</div>DATO RARO</div><div id="cap"></div><div id="labs"></div>
-<div id="end"><div class="logo">DR</div><div class="t1">Datos que no<br>necesitabas saber</div><div class="t2">nuevos cada día</div><div class="btn">SÍGUEME</div></div></div>`;
+<div id="end"><div class="t1">Datos que no<br>necesitabas saber</div><div class="t2">nuevos cada día</div><div class="btn">SÍGUEME</div></div></div>`;
 
 // LOOK.clean (setup({look: 'clean'}), videos 108+): matte flat-colour materials, bright even light, no bloom / depth-of-field haze, no vignette.
 // LOOK.deep (setup({look: 'clean', grade: 'deep'}), videos 114+): same matte look with a contrastier, more saturated grade: directional key light,
@@ -302,7 +302,7 @@ export function driver({renderer, scene, camera, fx, hq}, {END, TOTAL, caption, 
     window.__t = t; labeler.clear(); fx.clearRect(0, 0, W, H);
     document.getElementById('bar').style.width = (clamp(t / END) * W) + 'px';
     const endOn = t >= END; document.getElementById('end').style.display = endOn ? 'flex' : 'none';
-    document.getElementById('brand').style.display = endOn ? 'none' : 'flex';
+    document.getElementById('brand').style.display = 'none';   // no brand mark on screen (user, 25 Dec 2026)
     if (!endOn) { draw(t); if (window.__flow) window.__flow(t, camera, fx); caption(t, END); if (hq) hq.render(); else renderer.render(scene, camera); if (after) after(t); }
     else { caption(t, END); fx.clearRect(0, 0, W, H);
       const q = t - END; document.querySelector('#end .logo').style.transform = `scale(${easeOutBack(clamp(q / 0.35))})`;
