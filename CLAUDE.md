@@ -97,5 +97,6 @@
   - UNA historia, no una lista de chistes: un problema, un plan en 3-5 pasos encadenados (cada paso existe porque falló el anterior), algo que no cuadra desde el principio y un final que lo explica todo.
   - Pasos nombrados por el narrador («Paso uno: pedir ayuda») y en el rótulo de arriba (comicCard).
   - ~55-75 s. Prueba de cada frase: si se quita y la historia se entiende igual, sobra. Nada de datos sueltos: solo los que mueven la historia o hacen el chiste.
-  - Voz lenta: narrador con `"speed"` 0,85-0,9 (≈2,3-2,5 palabras por segundo). Entre frases 0,3-0,45 s y entre pasos hasta 0,7 s, siempre que en pantalla pase algo (los avisos de pausa de qa.py en esos sitios se aceptan).
+  - Voz lenta: narrador con `"speed"` 0,85-0,9 (≈2,3-2,5 palabras por segundo). Las pausas, cortas (ver «Pausas cortas siempre»).
   - Planos de 3-5 s con cámara lenta y continua, cortes limpios, casi sin transiciones llamativas; el chiste se deja respirar. Música suave.
+- Pausas cortas siempre (25-dic-2026, el usuario, tras la primera versión del vídeo 181 `tontoisla`: «hay demasiadas pausas innecesarias, acórtalas»). Calma = voz lenta y planos largos, NO silencios. Interpretación de Claude: huecos de voz de ~0,2 s entre frases y ≤ 0,35 s como máximo en todo el vídeo (también entre pasos y tras un chiste); 0 avisos de pausa en `qa.py`. Lo que se ve (tirar la botella, girar la cámara) pasa MIENTRAS habla el narrador, no en un silencio aparte. Al quitar pausas el vídeo queda en ~50-60 s: está bien.

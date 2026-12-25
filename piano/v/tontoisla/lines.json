@@ -6,7 +6,7 @@
   "speed": 0.87,
   "take": 1,
   "gap": 0.0,
-  "cap": 0.4,
+  "cap": 0.24,
   "vol": 1.5,
   "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
   "at": 0.05
@@ -17,8 +17,8 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 0.6,
-  "cap": 0.4,
+  "gap": 0.15,
+  "cap": 0.24,
   "vol": 1.5,
   "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
@@ -28,14 +28,10 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 0.75,
-  "cap": 0.4,
+  "gap": 0.15,
+  "cap": 0.24,
   "vol": 1.5,
-  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
-  "add": {
-   "2": 0.25,
-   "4": 0.35
-  }
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
  {
   "v": "marcos",
@@ -43,14 +39,10 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 1.2,
-  "cap": 0.4,
+  "gap": 0.32,
+  "cap": 0.24,
   "vol": 1.5,
-  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
-  "add": {
-   "7": 0.6,
-   "11": 0.5
-  }
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
  {
   "v": "marcos",
@@ -58,8 +50,8 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 0.5,
-  "cap": 0.4,
+  "gap": 0.15,
+  "cap": 0.24,
   "vol": 1.5,
   "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
@@ -69,7 +61,7 @@
   "stability": 0.4,
   "text": "[slowly, like a teacher] Aquííí.",
   "tempo": 1.0,
-  "gap": 1.0,
+  "gap": 0.22,
   "cap": 0.2,
   "vol": 0.8,
   "lead": 0.05
@@ -80,14 +72,10 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 1.7,
-  "cap": 0.4,
+  "gap": 0.15,
+  "cap": 0.24,
   "vol": 1.5,
-  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
-  "add": {
-   "4": 0.2,
-   "9": 0.2
-  }
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
  {
   "v": "marcos",
@@ -95,13 +83,12 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 0.85,
-  "cap": 0.4,
+  "gap": 0.22,
+  "cap": 0.24,
   "vol": 1.5,
   "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
   "add": {
-   "4": 0.2,
-   "9": 0.45
+   "9": 0.1
   }
  },
  {
@@ -110,13 +97,10 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 0.9,
-  "cap": 0.4,
+  "gap": 0.25,
+  "cap": 0.24,
   "vol": 1.5,
-  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
-  "add": {
-   "2": 0.3
-  }
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
  {
   "v": "marcos",
@@ -124,14 +108,10 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 0.7,
-  "cap": 0.4,
+  "gap": 0.15,
+  "cap": 0.24,
   "vol": 1.5,
-  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
-  "add": {
-   "4": 0.3,
-   "8": 0.2
-  }
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
  {
   "v": "GojDwihhnL1f7RrBuXsJ",
@@ -139,8 +119,8 @@
   "stability": 0.5,
   "text": "[dry, patient, kind waiter] ¿Qué le pongo?",
   "tempo": 1.0,
-  "gap": 0.9,
-  "cap": 0.35,
+  "gap": 0.18,
+  "cap": 0.24,
   "vol": 0.9
  },
  {
@@ -149,14 +129,10 @@
   "tempo": 1.0,
   "speed": 0.87,
   "take": 1,
-  "gap": 0.8,
-  "cap": 0.4,
+  "gap": 0.18,
+  "cap": 0.24,
   "vol": 1.5,
-  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
-  "add": {
-   "5": 0.35,
-   "11": 0.45
-  }
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
  },
  {
   "v": "GojDwihhnL1f7RrBuXsJ",
@@ -164,8 +140,8 @@
   "stability": 0.5,
   "text": "[kind, matter-of-fact] El barco de vuelta sale en diez minutos.",
   "tempo": 1.0,
-  "gap": 0.7,
-  "cap": 0.35,
+  "gap": 0.22,
+  "cap": 0.24,
   "vol": 0.9
  },
  {
@@ -174,8 +150,8 @@
   "stability": 0.4,
   "text": "[whispers, convinced, conspiratorial] No se fíe. Son piratas.",
   "tempo": 1.0,
-  "gap": 0.65,
-  "cap": 0.35,
+  "gap": 0.15,
+  "cap": 0.24,
   "vol": 0.8,
   "lead": 0.05
  }
