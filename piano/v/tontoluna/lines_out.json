@@ -1,0 +1,128 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "¿Y si el hombre más tonto del mundo viajara a la Luna?",
+  "t0": 0.15,
+  "t1": 2.744,
+  "w0": 0,
+  "w1": 11
+ },
+ {
+  "i": 1,
+  "v": "marcos",
+  "text": "Elige muy bien la fecha: con luna llena. En cuarto menguante, no cabe.",
+  "t0": 3.024,
+  "t1": 6.95,
+  "w0": 12,
+  "w1": 24
+ },
+ {
+  "i": 2,
+  "v": "marcos",
+  "text": "Entrena como la NASA, debajo del agua. Con el agua dentro del casco.",
+  "t0": 7.23,
+  "t1": 11.212,
+  "w0": 25,
+  "w1": 37
+ },
+ {
+  "i": 3,
+  "v": "hHjbwzYZW17oh0p05AKv",
+  "text": "[coldly] [deadpan] No toques nada.",
+  "t0": 11.452,
+  "t1": 12.992,
+  "w0": 38,
+  "w1": 40
+ },
+ {
+  "i": 4,
+  "v": "marcos",
+  "text": "La cuenta atrás la hace él.",
+  "t0": 13.232,
+  "t1": 14.774,
+  "w0": 41,
+  "w1": 46
+ },
+ {
+  "i": 5,
+  "v": "tonto",
+  "text": "[proud] Diez. Nueve. Ocho. [thinking] Ocho y medio.",
+  "t0": 15.034,
+  "t1": 18.516,
+  "w0": 47,
+  "w1": 52
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Despegan con cuatro horas de retraso.",
+  "t0": 18.776,
+  "t1": 20.854,
+  "w0": 53,
+  "w1": 58
+ },
+ {
+  "i": 7,
+  "v": "tonto",
+  "text": "[cheerful] ¿Falta mucho?",
+  "t0": 21.084,
+  "t1": 22.107,
+  "w0": 59,
+  "w1": 60
+ },
+ {
+  "i": 8,
+  "v": "hHjbwzYZW17oh0p05AKv",
+  "text": "[coldly] [deadpan] Tres días.",
+  "t0": 22.327,
+  "t1": 23.357,
+  "w0": 61,
+  "w1": 62
+ },
+ {
+  "i": 9,
+  "v": "tonto",
+  "text": "[excited] ¿Y ahora?",
+  "t0": 23.607,
+  "t1": 24.611,
+  "w0": 63,
+  "w1": 64
+ },
+ {
+  "i": 10,
+  "v": "marcos",
+  "text": "Da un pequeño paso para el hombre, tropieza, y deja la primera huella. De la cara.",
+  "t0": 24.861,
+  "t1": 29.238,
+  "w0": 65,
+  "w1": 80
+ },
+ {
+  "i": 11,
+  "v": "marcos",
+  "text": "Salen los dos a hacerse la foto, y él cierra la puerta. Con las llaves dentro.",
+  "t0": 29.488,
+  "t1": 33.668,
+  "w0": 81,
+  "w1": 96
+ },
+ {
+  "i": 12,
+  "v": "marcos",
+  "text": "El cerrajero más cercano está a trescientos ochenta y cuatro mil cuatrocientos kilómetros.",
+  "t0": 35.568,
+  "t1": 40.224,
+  "w0": 97,
+  "w1": 109
+ },
+ {
+  "i": 13,
+  "v": "tonto",
+  "text": "[curious] ¿Y cobra desplazamiento?",
+  "t0": 40.444,
+  "t1": 42.263,
+  "w0": 110,
+  "w1": 112
+ }
+]

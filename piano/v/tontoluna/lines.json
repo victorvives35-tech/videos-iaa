@@ -1,0 +1,16 @@
+[
+{"v":"marcos","text":"¿Y si el hombre más tonto del mundo viajara a la Luna?","cap":0.2},
+{"v":"marcos","text":"Elige muy bien la fecha: con luna llena. En cuarto menguante, no cabe.","gap":0.28,"cap":0.3},
+{"v":"marcos","text":"Entrena como la NASA, debajo del agua. Con el agua dentro del casco.","gap":0.28,"cap":0.24},
+{"v":"hHjbwzYZW17oh0p05AKv","model":"eleven_v3","stability":0.4,"text":"[coldly] [deadpan] No toques nada.","gap":0.24,"cap":0.25,"af":"highpass=f=170,lowpass=f=5200"},
+{"v":"marcos","text":"La cuenta atrás la hace él.","gap":0.24,"cap":0.2},
+{"v":"tonto","text":"[proud] Diez. Nueve. Ocho. [thinking] Ocho y medio.","gap":0.26,"cap":0.3,"af":"highpass=f=170,lowpass=f=5200"},
+{"v":"marcos","text":"Despegan con cuatro horas de retraso.","gap":0.26,"cap":0.2},
+{"v":"tonto","text":"[cheerful] ¿Falta mucho?", "lead": 0.0,"gap":0.23,"cap":0.25,"af":"highpass=f=170,lowpass=f=5200"},
+{"v":"hHjbwzYZW17oh0p05AKv","model":"eleven_v3","stability":0.4,"text":"[coldly] [deadpan] Tres días.","gap":0.22,"cap":0.25,"af":"highpass=f=170,lowpass=f=5200"},
+{"v":"tonto","text":"[excited] ¿Y ahora?","gap":0.25,"cap":0.25,"af":"highpass=f=170,lowpass=f=5200"},
+{"v":"marcos","text":"Da un pequeño paso para el hombre, tropieza, y deja la primera huella. De la cara.","gap":0.25,"cap":0.24},
+{"v":"marcos","text":"Salen los dos a hacerse la foto, y él cierra la puerta. Con las llaves dentro.","gap":0.25,"cap":0.24},
+{"v":"marcos","text":"El cerrajero más cercano está a trescientos ochenta y cuatro mil cuatrocientos kilómetros.","gap":1.9,"cap":0.2},
+{"v":"tonto","text":"[curious] ¿Y cobra desplazamiento?","gap":0.22,"cap":0.25,"af":"highpass=f=170,lowpass=f=5200"}
+]
