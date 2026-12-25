@@ -1,0 +1,182 @@
+[
+ {
+  "v": "marcos",
+  "text": "¿Y si el hombre más tonto del mundo naufragara en una isla desierta?",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.0,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "at": 0.05
+ },
+ {
+  "v": "marcos",
+  "text": "Paso uno: pedir ayuda. Escribe un mensaje gigante en la arena, para que lo lean desde el aire.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.6,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
+ },
+ {
+  "v": "marcos",
+  "text": "Pasa un avión, lo lee, y saluda.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.75,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "add": {
+   "2": 0.25,
+   "4": 0.35
+  }
+ },
+ {
+  "v": "marcos",
+  "text": "Paso dos: lanzar una botella con un mensaje. A los tres días, le contestan.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 1.2,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "add": {
+   "7": 0.6,
+   "11": 0.5
+  }
+ },
+ {
+  "v": "marcos",
+  "text": "Le preguntan dónde está.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.5,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0"
+ },
+ {
+  "v": "tonto",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[slowly, like a teacher] Aquííí.",
+  "tempo": 1.0,
+  "gap": 1.0,
+  "cap": 0.2,
+  "vol": 0.8,
+  "lead": 0.05
+ },
+ {
+  "v": "marcos",
+  "text": "Paso tres: construir una barca. Corta las tres únicas palmeras, y trabaja durante cien días.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 1.7,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "add": {
+   "4": 0.2,
+   "9": 0.2
+  }
+ },
+ {
+  "v": "marcos",
+  "text": "La última noche hace frío. Así que hace una hoguera. Con la barca.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.85,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "add": {
+   "4": 0.2,
+   "9": 0.45
+  }
+ },
+ {
+  "v": "marcos",
+  "text": "Paso cuatro: esconderse. Cada mañana llega un barco lleno de gente, y él está seguro de que son piratas.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.9,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "add": {
+   "2": 0.3
+  }
+ },
+ {
+  "v": "marcos",
+  "text": "Aguanta así un año entero. Hasta que una mañana, lo encuentran.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.7,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "add": {
+   "4": 0.3,
+   "8": 0.2
+  }
+ },
+ {
+  "v": "GojDwihhnL1f7RrBuXsJ",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "text": "[dry, patient, kind waiter] ¿Qué le pongo?",
+  "tempo": 1.0,
+  "gap": 0.9,
+  "cap": 0.35,
+  "vol": 0.9
+ },
+ {
+  "v": "marcos",
+  "text": "Estaba en la isla de Benidorm. A tres kilómetros de la playa. Y tiene restaurante.",
+  "tempo": 1.0,
+  "speed": 0.87,
+  "take": 1,
+  "gap": 0.8,
+  "cap": 0.4,
+  "vol": 1.5,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "add": {
+   "5": 0.35,
+   "11": 0.45
+  }
+ },
+ {
+  "v": "GojDwihhnL1f7RrBuXsJ",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "text": "[kind, matter-of-fact] El barco de vuelta sale en diez minutos.",
+  "tempo": 1.0,
+  "gap": 0.7,
+  "cap": 0.35,
+  "vol": 0.9
+ },
+ {
+  "v": "tonto",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[whispers, convinced, conspiratorial] No se fíe. Son piratas.",
+  "tempo": 1.0,
+  "gap": 0.65,
+  "cap": 0.35,
+  "vol": 0.8,
+  "lead": 0.05
+ }
+]
