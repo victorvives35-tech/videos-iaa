@@ -1,0 +1,110 @@
+[
+ {
+  "i": 0,
+  "v": "marcos",
+  "text": "Si has perdido el táper de tu madre, dile estas tres frases, y te perdona al instante.",
+  "t0": 0.05,
+  "t1": 4.176,
+  "w0": 0,
+  "w1": 16
+ },
+ {
+  "i": 1,
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "text": "[nervous, guilty, forced smile] Se lo dejé a un amigo.",
+  "t0": 4.326,
+  "t1": 5.883,
+  "w0": 17,
+  "w1": 22
+ },
+ {
+  "i": 2,
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "text": "[sweet but dangerous, slow, strong Colombian paisa accent] ¿A cuál amigo? Páseme a la mamáá.",
+  "t0": 6.083,
+  "t1": 8.464,
+  "w0": 23,
+  "w1": 29
+ },
+ {
+  "i": 3,
+  "v": "marcos",
+  "text": "Esa no. Prueba con esta.",
+  "t0": 8.614,
+  "t1": 10.112,
+  "w0": 30,
+  "w1": 34
+ },
+ {
+  "i": 4,
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "text": "[hopeful, proud of himself, casual] Te compro otro.",
+  "t0": 10.262,
+  "t1": 11.379,
+  "w0": 35,
+  "w1": 37
+ },
+ {
+  "i": 5,
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "text": "[furious, strong Colombian paisa accent] [screaming at the top of her lungs] ¡¿OOOOTROOO?! ¡ESE TÁPER TIENE MÁS AÑOS QUE USTEEEEED!",
+  "t0": 11.479,
+  "t1": 16.436,
+  "w0": 38,
+  "w1": 45
+ },
+ {
+  "i": 6,
+  "v": "marcos",
+  "text": "Y la que nunca falla.",
+  "t0": 16.736,
+  "t1": 17.963,
+  "w0": 46,
+  "w1": 50
+ },
+ {
+  "i": 7,
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "text": "[whispers] [tiny voice, scared] Está en el fondo del mar.",
+  "t0": 18.113,
+  "t1": 19.707,
+  "w0": 51,
+  "w1": 56
+ },
+ {
+  "i": 8,
+  "v": "marcos",
+  "text": "El punto más hondo del mar, está a diez mil novecientos treinta y cinco metros.",
+  "t0": 19.907,
+  "t1": 23.766,
+  "w0": 57,
+  "w1": 71
+ },
+ {
+  "i": 9,
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "text": "[calm, triumphant, satisfied, strong Colombian paisa accent] Ya lo vi, mijooo.",
+  "t0": 23.966,
+  "t1": 25.56,
+  "w0": 72,
+  "w1": 75
+ },
+ {
+  "i": 10,
+  "v": "marcos",
+  "text": "¿Ves? Perdonado.",
+  "t0": 25.74,
+  "t1": 26.861,
+  "w0": 76,
+  "w1": 77
+ },
+ {
+  "i": 11,
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "text": "[suddenly icy, quiet, threatening, strong Colombian paisa accent] ¿Y la tapa?",
+  "t0": 27.161,
+  "t1": 27.844,
+  "w0": 78,
+  "w1": 80
+ }
+]

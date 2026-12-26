@@ -1,0 +1,126 @@
+[
+ {
+  "v": "marcos",
+  "text": "Si has perdido el táper de tu madre, dile estas tres frases, y te perdona al instante.",
+  "tempo": 1.0,
+  "gap": 0.18,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.5111000537872314,
+  "at": 0.05
+ },
+ {
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[nervous, guilty, forced smile] Se lo dejé a un amigo.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.8664119839668274
+ },
+ {
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[sweet but dangerous, slow, strong Colombian paisa accent] ¿A cuál amigo? Páseme a la mamáá.",
+  "tempo": 1.0,
+  "gap": 0.2,
+  "cap": 0.2,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.8518557548522949
+ },
+ {
+  "v": "marcos",
+  "text": "Esa no. Prueba con esta.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.099939227104187
+ },
+ {
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[hopeful, proud of himself, casual] Te compro otro.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 0.9086695909500122
+ },
+ {
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "model": "eleven_v3",
+  "stability": 0.0,
+  "text": "[furious, strong Colombian paisa accent] [screaming at the top of her lungs] ¡¿OOOOTROOO?! ¡ESE TÁPER TIENE MÁS AÑOS QUE USTEEEEED!",
+  "tempo": 1.0,
+  "gap": 0.1,
+  "cap": 0.3,
+  "af": "acompressor=threshold=-18dB:ratio=2.5:attack=4:release=90:makeup=1.5,alimiter=limit=0.8:attack=2:release=40:level=0,aecho=1:0.9:160|320:0.2|0.09",
+  "vol": 1.703845739364624,
+  "take": 1
+ },
+ {
+  "v": "marcos",
+  "text": "Y la que nunca falla.",
+  "tempo": 1.0,
+  "gap": 0.3,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 2.4717891216278076
+ },
+ {
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[whispers] [tiny voice, scared] Está en el fondo del mar.",
+  "tempo": 1.0,
+  "gap": 0.15,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.492051362991333
+ },
+ {
+  "v": "marcos",
+  "text": "El punto más hondo del mar, está a diez mil novecientos treinta y cinco metros.",
+  "tempo": 1.0,
+  "gap": 0.2,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.759989857673645
+ },
+ {
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[calm, triumphant, satisfied, strong Colombian paisa accent] Ya lo vi, mijooo.",
+  "tempo": 1.0,
+  "gap": 0.2,
+  "cap": 0.13,
+  "af": "highpass=f=420,highpass=f=420,lowpass=f=3100,acompressor=threshold=-24dB:ratio=3:attack=4:release=90:makeup=2,alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.46071195602417
+ },
+ {
+  "v": "marcos",
+  "text": "¿Ves? Perdonado.",
+  "tempo": 1.0,
+  "gap": 0.18,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.298746109008789
+ },
+ {
+  "v": "di2AjyaQlFXcHuj1KArK",
+  "model": "eleven_v3",
+  "stability": 0.4,
+  "text": "[suddenly icy, quiet, threatening, strong Colombian paisa accent] ¿Y la tapa?",
+  "tempo": 1.0,
+  "gap": 0.3,
+  "cap": 0.13,
+  "af": "alimiter=limit=0.5:attack=1:release=40:level=0",
+  "vol": 1.0358599424362183
+ }
+]
