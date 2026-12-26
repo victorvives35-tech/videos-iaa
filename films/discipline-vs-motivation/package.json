@@ -1,0 +1,16 @@
+{
+  "name": "discipline-vs-motivation",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/nunito": "^6.0.0",
+    "@fontsource/patrick-hand": "^6.0.0"
+  }
+}
