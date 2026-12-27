@@ -20529,12 +20529,12 @@ def score_matrix():
                 place(x, mx_lid(6.0, 0.05), t_, 0.1 + 0.3 * u)
             place(x, mx_mar((62, 69, 63, 69, 65, 69, 66, 69)[k % 8], 0.25), t_, 0.3 + 0.2 * u)
         place(x, pb(38, m_ - a - 0.1), a + 0.01, 0.6)
-        for t_, m in ((wd("más", m_), 38), (wd("manga"), 42)):
-            place(x, pb(m, 0.3), t_, 0.9)
+        for t_, m, g_ in ((wd("más", m_), 38, 1.0), (wd("manga"), 42, 0.4)):
+            place(x, pb(m, 0.3), t_, 0.9 * g_)
             for c_ in (60, 66, 69):
-                place(x, mx_mar(c_, 0.4), t_, 0.4)
-            place(x, mx_knife(0), t_, 0.5)
-            place(x, mx_lid(3.0, 0.09), t_, 0.4)
+                place(x, mx_mar(c_, 0.4), t_, 0.4 * g_)
+            place(x, mx_knife(0), t_, 0.5 * g_)
+            place(x, mx_lid(3.0, 0.09), t_, 0.4 * g_)
         for k in range(6):
             place(x, cl((74, 75)[k % 2], 0.06), t_esp + k * 0.045, 0.3)
     part(0.7, manga)
@@ -20834,6 +20834,8 @@ def score_matrix():
     # ---- the holes
     drop(music, t_ce2 - 0.03, sh("end2") - 0.02, 1.0, fin=0.02, fout=0.02)                # the eyebrow
     drop(music, t_sel - 0.04, sh("manga") - 0.02, 1.0, fin=0.02, fout=0.02)               # the stamp
+    for k_, m_ in enumerate((55, 54)):                                           # (after «3D», a dry little "oh well")
+        place(hits, pz(m_, 0.18 + 0.1 * k_), wd("3d", end=True) + 0.08 + 0.17 * k_, 0.42)
     drop(music, t_mng + 0.05, wd("más", t_mng) - 0.02, 0.8, fin=0.05, fout=0.02)          # the page of manga
     drop(music, t_cab + 0.04, wd("y", t_cab) - 0.04, 1.0, fin=0.1, fout=0.02)             # the first cut
     drop(music, t_pie + 0.06, sh("mirror") - 0.02, 0.9, fin=0.1, fout=0.03)               # the second
@@ -20890,7 +20892,8 @@ def score_matrix():
     bed(RAIN, sh("eureka") + 0.2, sh("turn"), 0.045)
     bed(FANS, sh("turn"), sh("rain"), 0.05)
     bed(filt(RAIN, hi=2500), sh("turn"), sh("rain"), 0.04)
-    bed(RAIN, sh("rain"), sh("four"), 0.09)
+    bed(RAIN, sh("rain"), t_gts, 0.12)
+    bed(RAIN, t_gts - 0.3, sh("four"), 0.26)
     bed(PRESSW, sh("four"), sh("which"), 0.05)
     bed(GARDEN, sh("which"), DUR + 0.5, 0.05)
     bed(BAY, sh("which"), DUR + 0.5, 0.026)
@@ -20974,7 +20977,7 @@ def score_matrix():
     place(sfx, pitch(filt(fade_in(BREA[max(0, i_s - int(0.12 * SR)):].copy(), 0.03), lo=300, hi=4000), 2)[: int(0.4 * SR)], t_aso, 0.24, pan=0.1)
     for k in range(5):
         place(sfx, vary(filt(cut("scribble", 0.05, 0.24), lo=500, hi=4500), ("cera", k), semis=3), t_lap + 0.17 * k, 0.11, pan=(-0.4, 0.4)[k % 2])
-    place(sfx, pitch(cut("sheetpull", 0.1, 0.55), 4), t_aga - 0.08, 0.16, pan=0.2)
+    place(sfx, pitch(cut("sheetpull", 0.1, 0.55), 4), t_aga + 0.02, 0.16, pan=0.2)
     place(sfx, with_rng("mxr1", rustle, 0.25), t_aga, 0.12, pan=0.2)
     place(sfx, cut("kidlaugh", 0.0, 0.8, 0.2), t_aga + 0.1, 0.07, pan=-0.4)
     place(sfx, co_stretch(0.2, 1), t_cha - 0.16, 0.12, pan=0.3)
@@ -21021,14 +21024,14 @@ def score_matrix():
     place(sfx, page_flip(), t_gir - 0.02, 0.13)
     NK = lib("neckcrack")
     for j, p_ in enumerate((-0.5, -0.15, 0.2, 0.5)):
-        place(sfx, vary(NK[: int(0.4 * SR)], ("cuello", j), semis=3), t_cue + 0.012 * j, 0.17, pan=p_)
+        place(sfx, vary(sec_(NK, 0.15, 0.40), ("cuello", j), semis=3), t_cue + 0.012 * j, 0.17, pan=p_)
     place(sfx, pitch(cut("tictic", 0.0, 0.1), -4), t_pzr, 0.4, pan=0.1)
     place(sfx, with_rng("mxcr2", creak, 0.1, 90, 140, 1500), t_pzr - 0.08, 0.1, pan=0.1)
     # ---- the programmer's knuckles, the finger goes up, THE KEY... and nothing: a blink, a cricket; the belt; saucers from screen to screen, his
     # nose on the last one; a tiny yawn, a big one, the belt runs down, the letter falls off sideways
     card("marshall")
     for j in range(3):
-        place(sfx, vary(pitch(NK[: int(0.18 * SR)], 6), ("nudillo", j), semis=2), t_nud + 0.05 * j, 0.16, pan=0.1)
+        place(sfx, vary(pitch(sec_(NK, 0.15, 0.24), 6), ("nudillo", j), semis=2), t_nud + 0.05 * j, 0.16, pan=0.1)
     place(sfx, slide_whistle(480, 1100, 0.3), t_ded, 0.07)
     hero(mx_key(0), t_btn, 0.45)
     for j in range(2):
@@ -21043,13 +21046,14 @@ def score_matrix():
     y = fit_len(BELT, int((b1 - b0 + 0.6) * SR))
     L_ = len(y) / SR
     y = bend(y, lambda u: -14 * smooth((u * L_ - (t_toc - b0) - 0.1) / (b1 - t_toc)) ** 1.4)
+    y = y * (1 - 0.75 * smooth((np.arange(len(y)) / SR - (sh("yawn") - b0)) / 0.25))
     place(sfx, fade_out(fade_in(y, 0.05), 0.5), b0, 0.16)
     for k, t_ in enumerate(t_plt):
         place(sfx, vary(lib("saucer"), ("plato", k), semis=1.2), t_, 0.14, pan=-0.45 + 0.3 * k)
     hero(sec_(lib("glassbonk"), 0.02, 0.5), t_toc, 0.32)
     YAW = lib("yawn")
-    place(sfx, pitch(YAW, 13), t_bos, 0.14, pan=0.3)
-    place(sfx, sec_(YAW, 0.0, 1.05), t_bo2, 0.26, pan=-0.1)
+    place(sfx, pitch(YAW, 13), t_bos, 0.06, pan=0.3)
+    place(sfx, sec_(YAW, 0.0, 1.05), t_bo2, 0.06, pan=-0.1)
     hero(pitch(co_plop(1), -5), t_cae, 0.2)
     place(sfx, sec_(filt(lib("jellyslap"), hi=2500), 0.0, 0.25), t_cae, 0.3, pan=0.25)
     # ---- the storm: the flash, the door, wet flip-flops, the thunder rolling in late; the book opened without hope, his forehead on it; she
@@ -21093,7 +21097,7 @@ def score_matrix():
     for k in range(4):
         place(sfx, pitch(with_rng("mxck2", click), 2 - k), t_len + 0.06 * k * (1 + 0.25 * k), 0.13 - 0.02 * k)
     place(sfx, bend(mx_fiuu(2, 0.9), lambda u: -7 * smooth(u)), t_len + 0.1, 0.07)
-    place(sfx, mx_glassrain(round(float(sh("four") - t_gts - 0.15), 2)), t_gts - 0.1, 0.15, pan=0.3)
+    place(sfx, mx_glassrain(round(float(sh("four") - t_gts - 0.15), 2)), t_gts - 0.1, 0.24, pan=0.3)
     # ---- 2021: the big chip, the poster peels off; four rollers on the beat, one goes too far (a whistle that stops dead); the alarm, one finger on
     # the glass
     place(sfx, S["slam"], t_chp, 0.2)
