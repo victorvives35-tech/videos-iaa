@@ -34,10 +34,10 @@ def zoom(im,z,w,h,dx=0,dy=0):
     return im.resize((w,h),Image.LANCZOS,box=(x,y,x+cw,y+ch))
 TR=json.load(open('audio/tracks.json'))
 B=lru_cache(None)(lambda s:ImageFont.truetype('fonts/BarlowCondensed-ExtraBoldItalic.ttf',s))
-Q=[w for w in json.load(open('audio/v2.stt.json'))['words'] if w['type']=='word']
+Q=[w for w in json.load(open('audio/v2.words.json'))['words'] if w['type']=='word']
 YE,RE,CY=(255,176,40),(255,72,62),(70,200,255);INK=(12,12,18)
-HOT={k:YE for k in('CATCH','UP?','PLAYING','PORSCHE.','640','HORSEPOWER.','ALONGSIDE','FLOORS','IT!','LAUGHING','ENOUGH.','ENDING!','ONE','CALL.','FLOOR','CUT','FRONT','HUNT','DOWN','WINS?','A','B','A:','B:')};HOT.update({k:RE for k in('BRAKE','LIGHTS.','ONE...','TWO...','BRAKE,','RED','WAIT,')});HOT['BMW']=CY
-TXT="DID THAT BMW|JUST SLOW DOWN|TO LET YOU|CATCH UP?|WATCH HIS|BRAKE LIGHTS.|ONE...|TWO...|OH...|HE'S PLAYING|WITH YOU.|YOU'RE IN|THE RED PORSCHE.|640 HORSEPOWER.|YOU PULL|ALONGSIDE HIM...|AND HE|FLOORS IT!|NOW HE'S|LAUGHING AT YOU.|AND YOU'VE|HAD ENOUGH.|BUT WAIT,|YOUR LANE|IS ENDING!|ONLY ONE|OF YOU FITS.|YOUR CALL.|A:|FLOOR IT,|AND CUT RIGHT|IN FRONT OF HIM.|OR B:|BRAKE,|LET HIM GO,|AND HUNT HIM|DOWN FROM BEHIND.|WHICH ONE|WINS?|COMMENT A OR B!".split('|')
+HOT={k:YE for k in('CATCH','UP?','PLAYING','GT3','RS.','518','HORSEPOWER.','ALONGSIDE','FLOORS','IT!','LAUGHING','ENOUGH.','ENDING!','ONE','CALL.','FLOOR','CUT','FRONT','HUNT','DOWN','WINS?','A','B','A:','B:')};HOT.update({k:RE for k in('BRAKE','LIGHTS.','ONE...','TWO...','BRAKE,','RED','WAIT,')});HOT['BMW']=CY
+TXT="DID THAT BMW|JUST SLOW DOWN|TO LET YOU|CATCH UP?|WATCH HIS|BRAKE LIGHTS.|ONE...|TWO...|OH...|HE'S PLAYING|WITH YOU.|YOU'RE IN|THE RED GT3 RS.|518 HORSEPOWER.|YOU PULL|ALONGSIDE HIM...|AND HE|FLOORS IT!|NOW HE'S|LAUGHING AT YOU.|AND YOU'VE|HAD ENOUGH.|BUT WAIT,|YOUR LANE|IS ENDING!|ONLY ONE|OF YOU FITS.|YOUR CALL.|A:|FLOOR IT,|AND CUT RIGHT|IN FRONT OF HIM.|OR B:|BRAKE,|LET HIM GO,|AND HUNT HIM|DOWN FROM BEHIND.|WHICH ONE|WINS?|COMMENT A OR B!".split('|')
 G=[];_k=0
 for g in TXT:
     ws=g.split();G.append([(w,Q[_k+i]['start'],Q[_k+i]['end']) for i,w in enumerate(ws)]);_k+=len(ws)
@@ -80,11 +80,13 @@ def tag(im,x,y,txt,c):
 def faces(name,i,t):
     alt=int(t*8)%2;rg=lambda q:q+('_rage1' if alt else '_rage2');ha='r_laughR' if alt else 'r_laughR2'
     if name=='H1':return 'h_calm' if t<1.3 else 'h_side','r_smirkR'
-    if name=='H2':return None,ha if t>4.78 else 'r_grinR'
+    if name=='H2':return None,ha if t>ONE else 'r_grinR'
     if name=='S6':return 'h_shock' if i<26 else rg('h'),ha
     if name=='S8':return 'h_shock' if i<34 else 'h_angry','r_grinR'
-    if name=='VA':return 'h_det','r_grinR' if i<22 else('r_shock' if i<38 else rg('r'))
-    if name=='VB':return ('h_angry' if i<48 else 'h_det'),(ha if i<78 else 'r_shock')
+    if name=='S7':return ('h_det' if i<14 else 'h_shock' if i<23 else rg('h')),('r_cocky' if i<8 else 'r_grinR')
+    if name=='S1':return ('h_angry' if i<40 else ('h_sweat1' if alt else 'h_sweat2') if t>T3[0] else 'h_det'),('r_grinR' if i<50 else ha)
+    if name=='VA':return 'h_det','r_grinR' if i<17 else('r_shock' if i<30 else rg('r'))
+    if name=='VB':return ('h_angry' if i<40 else 'h_det'),(ha if i<64 else 'r_shock')
     return None,None
 def frame(n):
     t=n/FPS;k=max(i for i,c in enumerate(CUTS) if c[1]<=n);name,s,i0=CUTS[k];j=n-s;i=j+i0;last=name=='S1'
@@ -101,8 +103,8 @@ def frame(n):
         for a,b,f_,col in sorted(((bx,by,fb,BL),(px,py,fp,RC)),key=lambda q:q[1]):
             if f_:R=(88 if top else 98)*p;bubble(im,c(a),b if top else b-(R*1.5+14),f_,col,R,t,not top)
         if name in('S9','S2'):tag(im,c(px),py-110+6*math.sin(t*7),'YOU',YE)
-    if t<3.1:
-        d=ImageDraw.Draw(im);y=200;d.polygon([(214,y-58),(892,y-58),(866,y+58),(188,y+58)],fill=INK);d.text((345,y),'911',font=B(96),fill=RE,anchor='mm');d.text((540,y),'VS',font=B(58),fill='white',anchor='mm');d.text((720,y),'BMW M4',font=B(88),fill=CY,anchor='mm')
+    if t<CUTS[1][1]/24:
+        d=ImageDraw.Draw(im);y=200;d.polygon([(214,y-58),(892,y-58),(866,y+58),(188,y+58)],fill=INK);d.text((372,y),'GT3 RS',font=B(88),fill=RE,anchor='mm');d.text((556,y),'VS',font=B(58),fill='white',anchor='mm');d.text((738,y),'BMW M4',font=B(88),fill=CY,anchor='mm')
         d.text((540,y+104),'PART 1',font=B(60),fill='white',anchor='mm',stroke_width=6,stroke_fill=INK)
     if name=='VA':chip(im,215,'A','FLOOR IT',RE,(t-TA+.05)/.25)
     if name=='VB':chip(im,215,'B','BRAKE & HUNT',CY,(t-TB+.12)/.25)

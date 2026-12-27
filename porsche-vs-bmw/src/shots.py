@@ -40,7 +40,7 @@ def plate(car,txt,side):
     for l,c in zip(u.data,((0,0),(1,0),(1,1),(0,1))):l.uv=c
     o=bpy.data.objects.new('plate',q);bpy.context.scene.collection.objects.link(o);o.location=(0,y,z);o.parent=b.parent
 PLZ={'P':(.50,.62,.555),'B':(.66,.80,.73)}
-SEAT={'P':(-.36,.28,1.175,.50),'B':(-.37,.31,1.28,.55)}   # x, y, top of hair, sprite height
+SEAT={'P':(-.345,.33,1.215,.49),'B':(-.37,.31,1.28,.55)}   # x, y, top of hair, sprite height
 DRV={'P':{},'B':{}}
 def drivers(P,B):
     """flat cut-out drivers standing in the real cabins; one plane per expression, mirrored so they look at each other"""
@@ -48,11 +48,11 @@ def drivers(P,B):
     for c,car,pre in(('P',P,'h'),('B',B,'r')):
         x,y,z,h=SEAT[c];w=h*640/840
         import bmesh
-        b=bmesh.new();b.from_mesh(car[3].data);ms=[(s.material.name if s.material else '').lower() for s in car[3].material_slots];lo=.80 if c=='P' else .90
+        b=bmesh.new();b.from_mesh(car[3].data);ms=[(s.material.name if s.material else '').lower() for s in car[3].material_slots];lo=.88 if c=='P' else .90
         def gone(f):
             n=ms[f.material_index]
             if 'glass' in n or 'window' in n or 'body' in n or 'paint' in n:return False
-            q=f.calc_center_median();return -.66<q.x<-.08 and y-.17<q.y<.62 and lo<q.z<(1.10 if c=='P' else 1.13)
+            q=f.calc_center_median();return -.66<q.x<-.08 and y-.17<q.y<.62 and lo<q.z<(1.17 if c=='P' else 1.13)
         bmesh.ops.delete(b,geom=[f for f in b.faces if gone(f)],context='FACES');b.to_mesh(car[3].data);b.free()
         for p in sorted(glob.glob(ROOT+f'/chars/{pre}_*.png')):
             k=os.path.basename(p)[2:-4];m=bpy.data.materials.new('DRV');m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();N=nt.nodes.new;L=nt.links.new
@@ -81,14 +81,14 @@ def life(k,t):
 def setup(quality):
     bpy.ops.wm.open_mainfile(filepath=ROOT+'/build/world.blend')
     sc=bpy.context.scene
-    P=load(ROOT+'/build/p911.blend','P_');B=load(ROOT+'/build/csl.blend','B_')
+    P=load(ROOT+'/build/gt3rs.blend','P_');B=load(ROOT+'/build/csl.blend','B_')
     M=bpy.data.materials; pm={s.material.name.split('.')[0]:s.material for s in P[3].material_slots if s.material}
     for w in P[2].values():
         for s in w.material_slots:pm[s.material.name.split('.')[0]]=s.material
     setm(pm['body_main'],(.55,.004,.004),.3,.0,1.)
-    for k in('windows','windows_dots'): glass(pm[k],.8)
+    for k in('windows',): glass(pm[k],.8)
     if 'lights' in pm: glass(pm['lights'],.85)
-    setm(pm['tires'],rough=.75); setm(pm['rim_black'],(.02,.02,.022),.25,.6,.6)
+    setm(pm['tires'],rough=.75); setm(pm['rim_black'],(.62,.38,.12),.3,.9,.5);setm(pm['hubcap'],(.03,.03,.03),.3,.5);setm(pm['caliper'],(.85,.6,.02),.3,0,.6);setm(pm['tailglass'],(.10,.002,.003),.08,0,1.);setm(pm['tires'],(.018,.018,.019),.75)
     setm(pm['red_light_main'],(.6,0,0),.3,emit=(1,.02,.01),es=9)
     bm={s.material.name:s.material for s in B[3].material_slots if s.material}
     for n,m in bm.items():
@@ -171,7 +171,7 @@ def S7(t):   # front, BMW jabs forward and back
     pit=.018*(ss(.0,.3,t)-ss(.6,.85,t))-.026*(ss(.85,1.05,t)-ss(1.4,1.7,t))+.014*ss(1.75,2,t)
     return dict(p=(PX,-.3,0,0),b=(BX,b,0,pit),cam=sh((-2.4+.7*t,9.0,.95),t,.04),tgt=(.05,.3,.72))
 def S9(t):   # Porsche hero: low front three-quarter, BMW lurking behind it
-    return dict(p=(PX,0,0,.004*math.sin(t*9)),b=(BX,-2.6+.5*math.sin(t*1.3),0,0),cam=sh((3.75-.75*t,5.6-.1*t,.48+.05*t),t,.02),tgt=(PX-.35,.25,.68))
+    return dict(p=(PX,0,0,.004*math.sin(t*9)),b=(BX,-2.6+.5*math.sin(t*1.3),0,0),cam=sh((3.75-.75*t,5.6-.1*t,.48+.05*t),t,.02),tgt=(PX-.05,.25,.72))
 def S8(t):   # behind both, road works rush in
     return dict(p=(PX+.2,-.6,0,0),b=(BX-.2,.3+.3*math.sin(t*2),0,0),cam=sh((.1,-10.2+.5*t,2.15-.12*t),t,.04),tgt=(.12,4,1.25),works=125)
 def SA(t):   # option A: Porsche floors it, slots in ahead
@@ -184,13 +184,13 @@ F,Q=(166,-50,3.0),(-20,-20,4.2)   # (sky glow, sun key, key strength) for front 
 def C1(t):   # through the BMW windscreen: the rival
     return dict(p=(PX,-.6,0,0),b=(BX,0,0,0),cam=sh((BX-.66+.10*t,2.75-.2*t,1.36),t,.012),tgt=(BX-.38,.3,.97))
 def C2(t):   # through the Porsche windscreen: you
-    return dict(p=(PX,0,0,0),b=(BX,-1.6,0,0),cam=sh((PX-.14-.08*t,2.75-.2*t,1.27),t,.012),tgt=(PX-.35,.3,.90))
+    return dict(p=(PX,0,0,0),b=(BX,-1.6,0,0),cam=sh((PX-.14-.08*t,2.75-.2*t,1.34),t,.012),tgt=(PX-.33,.3,.96))
 def H1(t):   # behind and above: the BMW drops back towards you
-    return dict(p=(PX,0,.0,0),b=(PX-.1,17-9.5*ss(.1,2.6,t),0,.014*ss(.3,.7,t)),cam=sh((PX-2.5+.5*t,-7.6+.25*t,2.75-.12*t),t,.03),tgt=(PX+.05,4.2,.55),bb=.25<t<1.0 or 1.35<t<2.3)
+    return dict(p=(PX,0,.0,0),b=(PX-.1,17-9.5*ss(.1,2.6,t),0,.014*ss(.3,.7,t)),cam=sh((PX-2.5+.5*t,-7.6+.25*t,2.75-.12*t),t,.03),tgt=(PX+.22,4.2,.55),bb=.25<t<1.0 or 1.35<t<2.3)
 def H2(t):   # over your bonnet at his brake lights
     b=8.6-1.0*ss(1.6,2.3,t)-1.1*ss(2.5,3.2,t)
     return dict(p=(PX,0,0,-.004),b=(PX-.12,b,0,.018*(ss(H2T[0]-.1,H2T[0]+.1,t)-ss(H2T[0]+.4,H2T[0]+.6,t)+ss(H2T[1]-.1,H2T[1]+.1,t))),cam=sh((PX-.5,.62,1.52),t,.012),tgt=(PX-.22,9,.12),bb=H2T[0]<t<H2T[0]+.45 or H2T[1]<t<H2T[1]+.6)
-H2T=(1.64,2.50)
+H2T=(1.40,2.26)
 def VA(t):   # A from above: floor it, slot in ahead
     k=ss(.0,1.9,t);m=ss(.55,1.55,t)
     return dict(p=(PX+(BX-PX)*m,-.6+8.2*k,.075*math.sin(math.pi*min(1,max(0,(t-.55)/1.))),.016*(1-ss(1.6,2,t))),b=(BX,.6-1.6*k,0,-.014*ss(.9,1.3,t)),cam=sh((.55-.3*t,-9.2+1.2*t,8.4-.3*t),t,.05),tgt=(.0,3.6+.8*k,.2),works=122,bbf=1)
@@ -200,8 +200,8 @@ def VB(t):   # B from above: brake, let him go, tuck in behind
 SHOTS={
  'H1':dict(f=H1,sky=Q,lens=40),'H2':dict(f=H2,sky=Q,lens=36),'VA':dict(f=VA,sky=Q,lens=38),'VB':dict(f=VB,sky=Q,lens=38),
  'C1':dict(f=C1,sky=F,lens=84),'C2':dict(f=C2,sky=F,lens=84),
- 'S1':dict(f=S1,sky=F,lens=27),'S2':dict(f=S2,sky=(-20,-55,3.2),lens=44),'S3':dict(f=S3,sky=F,lens=54),'S4':dict(f=S4,sky=Q,lens=54),
- 'S5':dict(f=S5,sky=F,lens=40),'S6':dict(f=S6,sky=Q,lens=42),'S9':dict(f=S9,sky=(170,70,3.),lens=42),'S7':dict(f=S7,sky=F,lens=38),'S8':dict(f=S8,sky=Q,lens=37),
+ 'S1':dict(f=S1,sky=F,lens=27),'S2':dict(f=S2,sky=(-20,-55,3.2),lens=34),'S3':dict(f=S3,sky=F,lens=54),'S4':dict(f=S4,sky=Q,lens=54),
+ 'S5':dict(f=S5,sky=F,lens=40),'S6':dict(f=S6,sky=Q,lens=42),'S9':dict(f=S9,sky=(170,70,3.),lens=37),'S7':dict(f=S7,sky=F,lens=38),'S8':dict(f=S8,sky=Q,lens=37),
  'SA':dict(f=SA,sky=F,lens=62),'SB':dict(f=SB,sky=Q,lens=50)}
 def bake(name,frames,ctx,v=V,slow=1.):
     """keyframe the listed frame indexes; frame n is at time n/FPS*slow"""
