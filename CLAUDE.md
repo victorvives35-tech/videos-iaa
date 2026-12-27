@@ -19,6 +19,14 @@ también como capítulo de un vídeo largo.
   el padre!») o plantea una situación que se entiende sola (la caja vacía, el pollo sin cabeza). Un detalle secundario
   (unos caramelos, un actor que no sale) no basta. Nunca resumir el argumento («En la película, un niño…», «Spielberg
   rueda la historia de…»): fue la frase que más audiencia se llevó en keiko y en et.
+- **Listón de los datos** (petición del usuario, 27/12/2026: «los datos han de ser mucho más interesantes y adictivos»; se comprueba antes de grabar la voz):
+  - Cada frase cuenta algo que el espectador contaría después a un amigo («¿en serio?»). Un jurado puntúa la sorpresa de cada dato de 1 a 10: **media ≥7,5 y ninguno por debajo de 6**; lo que
+    no llegue se quita o se cambia por otro mejor. Más investigación y más datos para elegir (≥20 candidatos verificados por vídeo), no más adornos.
+  - Lo que engancha en el canal (≥23.000 vistas): **una identidad imposible que se entiende en una línea** («los raptores son TORTUGAS», «todos los Oompa Loompas son el MISMO hombre»,
+    «Vader no sabía que era el padre», «tenía que decir que NO era Iron Man»). Lo que no: el «iba a ser» que no pasó (Terminator, la nevera de *Regreso al futuro*) y las anécdotas de casting o de proceso.
+  - Conflicto en todo el vídeo: dinero, mentiras, traiciones, peligro, secretos, venganza o ridículo, con cifras y objetos concretos. Fuera los pasos técnicos, salvo que sean absurdos.
+  - **Siempre una pregunta abierta**: cada respuesta abre otra, y cada 6-8 s cae un dato más fuerte que el anterior; el mejor, hacia el 65 %, y el segundo mejor, en la última frase.
+  - El guion se compara a ciegas con los que despegaron y los que no: solo se graba si el jurado lo coloca entre los que despegaron.
 - **Duración 60-75 s** (más de 80 s solo si cada frase lo justifica) y **ni un segundo de relleno**: fuera
   repeticiones, datos secundarios y pausas. Cada frase aporta un dato o hace avanzar la historia. Frases cortas.
   El motor 3 deja los silencios en 0,05-0,28 s; una pausa dramática se pide con `{pause:+x}` (qa.py avisa de las demás).
