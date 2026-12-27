@@ -23386,7 +23386,7 @@ def score_leon():
 
     # ---- flow: THE BASS SINGS IT ALL, for the first time to the end
     FL = T("saleVoz")
-    u_ = (T("orgullo") - FL) / 6
+    u_ = (50.9 - FL) / 6                                                          # the last note is «vez!» (his smile is already there)
 
     def flow(x):
         for b, l, m in ((0, 1, 50), (1, 0.5, 52), (1.5, 0.5, 54), (2, 1.5, 59), (3.5, 0.5, 57), (4, 0.5, 55), (4.5, 0.5, 54), (5, 0.5, 55), (5.5, 0.5, 57), (6, 1.75, 62)):
@@ -23689,7 +23689,9 @@ def score_leon():
     LY = cut("lionyawn", 0.0, 1.2, 0.25)
     place(sfx, fade_out(norm(LY)[: int((d_l + 0.02) * SR)].copy(), 0.08), T("leon") + 0.03, 0.42, pan=0.35)
     LR = norm(pitch(cut("tigeroar", 0.0, 0.5, 0.3), -5) + 0.6 * fit_len(norm(cut("lionyawn", 0.2, 0.7, 0.2)), int(0.5 * 2 ** (5 / 12) * SR) - 1)[: len(pitch(cut("tigeroar", 0.0, 0.5, 0.3), -5))])
-    hero(norm(fade_out(LR[: int(0.36 * SR)].copy(), 0.2)), 19.62, 0.38, 0.35)      # ...and it turns out to be a lion
+    hero(norm(fade_out(LR[: int(0.36 * SR)].copy(), 0.12)), 19.62, 0.38, 0.35)      # ...and it turns out to be a lion
+    for t_ in (19.69, 19.76, 19.83):
+        hero(np.zeros(8), t_, 0.0)
     ola(19.64, 0.42, 9, 0.24, 0.08, 0.4, -0.7, 1, 40)
     place(sfx, mx_tin(105, 0.25), T("gafas"), 0.08, pan=0.3)
     place(sfx, CLK(3), T("gafas") + 0.05, 0.2, pan=0.3)
@@ -23721,7 +23723,7 @@ def score_leon():
         place(sfx, le_seat(k, 0.2), h + 0.01, 0.12 + 0.08 * u, pan=(-0.6, 0.6)[k % 2])
     big_ = pitch(max(h2, key=len), 2.0)
     big_ = norm(fade_out(big_[: int(0.27 * SR)].copy(), 0.06))
-    hero(big_, T("pico") - 0.015, 0.3, 0.12)
+    hero(big_, T("pico") - 0.015, 0.17, 0.12)
     ola(T("pico"), 0.3, 9, 0.2, 0.1, -0.7, 0.7, 1, 60)
     for k, t_ in enumerate((23.70, 23.79, 23.87)):
         place(sfx, filt(norm(h1[(k + 3) % len(h1)])[: int(0.075 * SR)], hi=2600), t_, 0.34 - 0.08 * k, pan=0.12)
@@ -23766,9 +23768,7 @@ def score_leon():
     place(sfx, le_sheet(1), T("mufasa") - 0.1, 0.32, pan=-0.4)
     tick_(pitch(cut("tap", 0.0, 0.14, 0.05), -2), T("pisa"), 0.2, -0.35, 0.12)
     place(sfx, le_sheet(3), T("gira3") - 0.1, 0.34, pan=0.35)
-    place(sfx, norm(filt(cut("crumple", 0.0, 0.3, 0.1), hi=5000)), T("abraza"), 0.24, pan=-0.4)
-    for k in range(2):
-        tick_(pitch(cut("tap", 0.0, 0.12, 0.05), 2 * k), 35.58 + 0.11 * k, 0.1, -0.5, 0.1)
+    place(sfx, _air(0.24, 300, 2400, "scar", 0.5), T("gira3") + 0.03, 0.2, pan=0.35)      # ...and it comes to our nose
 
     # ---- the classroom: a clock; six necks at once; a cowlick is scratched; a desk swallows a boy, grows two rubber boots and leaves
     t_ = sh("why") + 0.12
@@ -23786,7 +23786,7 @@ def score_leon():
         place(sfx, norm(filt(cut("scribble", 0.1 + 0.1 * k, 0.2 + 0.1 * k, 0.03), lo=1500)), t_, 0.12 if k < 2 else 0.2, pan=0.1)
     place(sfx, cc(creak, 0.34, 34.0, 62.0, 700.0), T("hunde") - 0.1, 0.2)
     LIDW = norm(filt(cc(thunk), hi=1500) + 0.4 * fit_len(cc(knock), len(cc(thunk))))
-    place(sfx, LIDW, T("hunde") + 0.24, 0.3)
+    place(sfx, LIDW, T("hunde") + 0.155, 0.3)
     for k in range(2):
         place(sfx, pitch(co_plop(k), (0, 3)[k]), T("botas") + 0.075 * k, 0.42, pan=(-0.2, 0.2)[k])
     for k, t_ in enumerate(TS("paso")):
@@ -23814,7 +23814,6 @@ def score_leon():
     for k in range(2):
         place(sfx, cc(woodblock, (620.0, 840.0)[k]), T("cejas") + 0.12 * k, 0.26, pan=(-0.2, 0.2)[k])
     place(sfx, norm(cut("newbook", 0.0, 0.7, 0.2)), T("libro") - 0.03, 0.3)
-    tick_(mx_bookshut(0), 46.75, 0.12, 0.0, 0.14)
     place(sfx, ge_rip(0.09, 3), T("papel") - 0.02, 0.2)
     place(sfx, cc(swish, 0.2, 900, 6000), T("papel"), 0.24)
     for k in range(6):
@@ -23827,14 +23826,16 @@ def score_leon():
     place(sfx, le_inhale(round(float(T("silencio") - T("aire3") - 0.01), 2), 0), T("aire3"), 0.46)
     # ---- flow: the books shut in a wave, the sun comes in, and three cows laugh
     BOOK = lambda k_, f_: filt(mx_bookshut(k_), hi=7000 - 4500 * f_)
-    ola(T("libros"), 0.7, 12, 0.34, 0.12, -0.5, 0.7, 1, 80, BOOK)
+    ola(T("libros") + 0.1, 0.36, 12, 0.34, 0.12, -0.5, 0.7, 1, 80, BOOK)
     place(sfx, _air(1.1, 250, 4200, "sale", 0.18), T("saleVoz") - 0.03, 0.34)
     for k in range(5):
         place(sfx, cut("comicflip", 0.2 + 0.2 * k, 0.45 + 0.2 * k, 0.1), T("saleVoz") + 0.1 + 0.16 * k, 0.12, pan=-0.6 + 0.3 * k)
     ML = norm(cut("moolaugh", 0.12, 0.72, 0.1))
     n_m = np.arange(len(ML)) / SR
     ML = norm(ML * (0.35 + 0.65 * np.abs(np.sin(np.pi * 6.8 * n_m)) ** 0.8))
-    hero(ML[: int(0.42 * SR)], T("muu3") - 0.01, 0.24, -0.5)
+    hero(fade_out(ML[: int(0.3 * SR)].copy(), 0.12), T("muu3") - 0.01, 0.24, -0.5)
+    for t_ in (0.06, 0.13):
+        hero(np.zeros(8), T("muu3") + t_, 0.0)
 
     # ---- the workshop: wooden letters dance; a roller brakes; a bell. A wet brush is stopped with one finger; a strip peels; a window of light
     ola(T("olaLetras") + 0.03, 0.5, 12, 0.26, 0.14, -0.6, 0.6, 1, 0, lambda k_, f_: le_wood(k_))
@@ -23881,8 +23882,7 @@ def score_leon():
     for dt, k in ((0.0, 0), (0.12, 1)):
         tick_(le_clock(k), 60.38 + dt, 0.09, (-0.6, 0.6)[k], 0.08)
     place(sfx, _air(0.36, 90, 1100, "cruza", 0.5), T("cruza") - 0.17, 0.3)
-    for k in range(2):
-        place(sfx, filt(cut("coatflap", 0.02, 0.2, 0.06), hi=3000), T("relojes") - 0.03, 0.16, pan=(-0.5, 0.5)[k])
+    place(sfx, filt(cut("coatflap", 0.02, 0.2, 0.06), hi=3000), T("relojes") - 0.03, 0.16, pan=-0.3)      # her wrist
     place(sfx, norm(filt(cut("comicflip", 0.3, 0.55, 0.08), lo=600)), 59.62, 0.16, pan=-0.5)
     for k, t_ in enumerate(JU):
         place(sfx, le_fuse(k), t_, 0.16, pan=(-0.5, 0.5, 0.0)[k % 3])
@@ -23908,7 +23908,8 @@ def score_leon():
     place(sfx, le_sheet(2), T("seEsconde") - 0.08, 0.26, pan=0.4)
     place(sfx, le_inhale(round(float(T("raja") - T("aire4") - 0.02), 2), 4), T("aire4"), 0.5, pan=-0.2)
     # ---- papa: the script splits; THE HIT; the wave comes from the last row to his face; a laugh; paper in the air, seats: frame 0 again
-    place(sfx, ge_rip(0.16, 4), T("raja"), 0.4)
+    hero(ge_rip(0.16, 4), T("raja"), 0.55)
+    hero(np.zeros(8), T("raja") + 0.08, 0.0)
     HE = np.zeros(int(1.0 * SR))
     n_h = np.arange(len(HE)) / SR
     place(HE, np.sin(2 * np.pi * np.cumsum(50 + 60 * np.exp(-n_h * 26)) / SR) * np.exp(-n_h * 6.5), 0.0, 0.9)
@@ -23917,6 +23918,11 @@ def score_leon():
     place(HE, le_allseats(3), 0.0, 0.5)
     place(HE, CATCH, 0.0, 0.5)
     hero(norm(HE), t_end, 0.58)
+    VT = le_viola(71, round(float(T("leDa") - t_end + 0.12), 3), 0.7, 1.3, 0.012, 0.12) + 0.6 * fit_len(st((55, 62, 66, 69, 74), 0.95, 0.012, 0.5, 2800), len(le_viola(71, round(float(T("leDa") - t_end + 0.12), 3), 0.7, 1.3, 0.012, 0.12)))
+    i_ = int((65.76 - t_end) * SR)
+    hero(fade_out(fade_in(norm(VT)[i_:].copy(), 0.06), 0.14), 65.76, 0.2)
+    for t_ in (65.83, 65.90, 65.97, 66.04):
+        hero(np.zeros(8), t_, 0.0)
     ola(T("leDa"), 0.46, 16, 0.3, 0.5, 0.75, -0.1, 0, 90)                         # clean: it comes from the last row to his face
     place(sfx, _air(0.56, 250, 4200, "ledao", 0.8), T("leDa") - 0.02, 0.44)
     place(sfx, filt(cut("sketches", 0.4, 1.0, 0.2, 0.05), lo=500), T("leDa") + 0.4, 0.2, pan=0.2)
