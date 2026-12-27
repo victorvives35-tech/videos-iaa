@@ -10,6 +10,8 @@ f=lru_cache(None)(lambda s,n='Inter-Black.otf':ImageFont.truetype(I+n,s))
 def src(n,i):
     p=f'{SRC}/{n}/{i:04d}.jpg'
     if not os.path.exists(p):
+        a,b=[f'{SRC}/{n}/{i+q:04d}.jpg' for q in(-1,1)]
+        if n[0]=='C' and os.path.exists(a) and os.path.exists(b):return Image.blend(Image.open(a).convert('RGB'),Image.open(b).convert('RGB'),.5)
         c=sorted(glob.glob(f'{SRC}/{n}/*.jpg')); 
         if not c:return Image.new('RGB',(648,1152 if n[1] not in'AB' else 576),(40,40,50))
         p=min(c,key=lambda q:abs(int(q[-8:-4])-i))
@@ -37,7 +39,8 @@ B=lru_cache(None)(lambda s:ImageFont.truetype('fonts/BarlowCondensed-ExtraBoldIt
 Q=[w for w in json.load(open('audio/v2.words.json'))['words'] if w['type']=='word']
 YE,RE,CY=(255,176,40),(255,72,62),(70,200,255);INK=(12,12,18)
 HOT={k:YE for k in('CATCH','UP?','PLAYING','GT3','RS.','518','HORSEPOWER.','ALONGSIDE','FLOORS','IT!','LAUGHING','ENOUGH.','ENDING!','ONE','CALL.','FLOOR','CUT','FRONT','HUNT','DOWN','WINS?','A','B','A:','B:')};HOT.update({k:RE for k in('BRAKE','LIGHTS.','ONE...','TWO...','BRAKE,','RED','WAIT,')});HOT['BMW']=CY
-TXT="DID THAT BMW|JUST SLOW DOWN|TO LET YOU|CATCH UP?|WATCH HIS|BRAKE LIGHTS.|ONE...|TWO...|OH...|HE'S PLAYING|WITH YOU.|YOU'RE IN|THE RED GT3 RS.|518 HORSEPOWER.|YOU PULL|ALONGSIDE HIM...|AND HE|FLOORS IT!|NOW HE'S|LAUGHING AT YOU.|AND YOU'VE|HAD ENOUGH.|BUT WAIT,|YOUR LANE|IS ENDING!|ONLY ONE|OF YOU FITS.|YOUR CALL.|A:|FLOOR IT,|AND CUT RIGHT|IN FRONT OF HIM.|OR B:|BRAKE,|LET HIM GO,|AND HUNT HIM|DOWN FROM BEHIND.|WHICH ONE|WINS?|COMMENT A OR B!".split('|')
+TXT="IMAGINE...|IT'S A QUIET|SUNDAY AFTERNOON.|YOU'RE DRIVING|HOME,|NICE AND EASY.|SUDDENLY,|A CAR|FLIES PAST|AT FULL SPEED!|AND SWERVES|INTO YOUR LANE!|THEN HE SLAMS|ON THE BRAKES|RIGHT IN FRONT|OF YOU!|ONCE...|TWICE...|HE'S DOING IT|ON PURPOSE!|HE PULLS UP|NEXT TO YOU...|AND LAUGHS|IN YOUR FACE.|BUT HE HAS|NO IDEA|WHAT YOU'RE|DRIVING.|A|GT3 RS.|518|HORSEPOWER.|YOU HIT|THE GAS...|AND HE|FLOORS IT!|NOW,|IT'S PERSONAL.|BUT WAIT,|YOUR LANE|IS ENDING!|ONLY ONE|OF YOU FITS.|YOUR CALL.|A:|FLOOR IT,|AND CUT RIGHT|IN FRONT OF HIM.|OR B:|BRAKE,|LET HIM GO,|AND HUNT HIM|DOWN FROM BEHIND.|WHICH ONE|WINS?|COMMENT A OR B!".split('|')
+HOT.update({k:YE for k in('IMAGINE...','SUNDAY','EASY.','LANE!','PURPOSE!','NEXT','LAUGHS','IDEA','GT3','RS.','518','HORSEPOWER.','GAS...')});HOT.update({k:RE for k in('SUDDENLY,','FULL','SPEED!','SWERVES','SLAMS','BRAKES','ONCE...','TWICE...','PERSONAL.')});HOT.pop('A',0)
 G=[];_k=0
 for g in TXT:
     ws=g.split();G.append([(w,Q[_k+i]['start'],Q[_k+i]['end']) for i,w in enumerate(ws)]);_k+=len(ws)
@@ -79,10 +82,14 @@ def tag(im,x,y,txt,c):
     F=B(66);w=F.getlength(txt);d=ImageDraw.Draw(im);d.polygon([(x-w/2-22,y-44),(x+w/2+40,y-44),(x+w/2+22,y+44),(x-w/2-40,y+44)],fill=INK);d.text((x,y),txt,font=F,fill=c,anchor='mm');d.polygon([(x-24,y+54),(x+24,y+54),(x,y+88)],fill=c)
 def faces(name,i,t):
     alt=int(t*8)%2;rg=lambda q:q+('_rage1' if alt else '_rage2');ha='r_laughR' if alt else 'r_laughR2'
-    if name=='H1':return 'h_calm' if t<1.3 else 'h_side','r_smirkR'
+    if name=='I1':return 'h_calm_b' if 20<i<24 else 'h_calm',None
+    if name=='XR':return ('h_calm' if i<34 else 'h_shock'),'r_grinR'
+    if name=='X1':return ('h_calm' if i<11 else 'h_shock' if i<34 else rg('h')),ha
+    if name=='H1':return ('h_shock' if i<26 else rg('h')),'r_smirkR'
     if name=='H2':return None,ha if t>ONE else 'r_grinR'
     if name=='S6':return 'h_shock' if i<26 else rg('h'),ha
     if name=='S8':return 'h_shock' if i<34 else 'h_angry','r_grinR'
+    if name=='S7' and i>=32:return 'h_det',('r_grinR' if i<44 else 'r_mad')
     if name=='S7':return ('h_det' if i<14 else 'h_shock' if i<23 else rg('h')),('r_cocky' if i<8 else 'r_grinR')
     if name=='S1':return ('h_angry' if i<40 else ('h_sweat1' if alt else 'h_sweat2') if t>T3[0] else 'h_det'),('r_grinR' if i<50 else ha)
     if name=='VA':return 'h_det','r_grinR' if i<17 else('r_shock' if i<30 else rg('r'))
@@ -92,20 +99,19 @@ def frame(n):
     t=n/FPS;k=max(i for i,c in enumerate(CUTS) if c[1]<=n);name,s,i0=CUTS[k];j=n-s;i=j+i0;last=name=='S1'
     z=1.02+.05*max(0,1-j/5)**2;dx=dy=0
     if name[0]=='C':z*=1.22;dy=-230
-    if name=='S6' and i<30 or name=='H1' and j<7:dx,dy=np.random.default_rng(n).uniform(-8,8,2)
+    if name=='S6' and i<30 or name=='X1' and 12<i<30 or name=='XR' and 38<i<50:dx,dy=np.random.default_rng(n).uniform(-8,8,2)
     if last:z+=.0004*j
     im=grade(zoom(src(name,i),z,W,H,dx,dy),n)
     if j==0 and k:im=Image.blend(im,Image.new('RGB',(W,H),(255,248,232)),.25)
-    if name in TR:
+    if name in TR and i<len(TR[name])+40:
         r=TR[name][min(i,len(TR[name])-1)];X=lambda v,m:(v-.5)*W*z-dx+W/2 if m else (v-.5)*H*z-dy+H/2
         px,py,bx,by=X(r[0],1),X(r[1],0),X(r[2],1),X(r[3],0);fp,fb=faces(name,i,t);top=name[0]=='V';p=min(1,.6+j/8)
         c=lambda v:min(W-120,max(120,v))
+        if fp and fb and not top and abs(px-bx)<214 and abs(py-by)<190 and -W*.12<bx<W*1.12:
+            m_=min(W-230,max(230,(px+bx)/2));g_=107 if px>=bx else -107;px,bx=m_+g_,m_-g_
         for a,b,f_,col in sorted(((bx,by,fb,BL),(px,py,fp,RC)),key=lambda q:q[1]):
-            if f_:R=(88 if top else 98)*p;bubble(im,c(a),b if top else b-(R*1.5+14),f_,col,R,t,not top)
+            if f_ and -W*.12<a<W*1.12 and 0<b<H*.95:R=(88 if top else 98)*p;bubble(im,c(a),b if top else b-(R*1.5+14),f_,col,R,t,not top)
         if name in('S9','S2'):tag(im,c(px),py-110+6*math.sin(t*7),'YOU',YE)
-    if t<CUTS[1][1]/24:
-        d=ImageDraw.Draw(im);y=200;d.polygon([(214,y-58),(892,y-58),(866,y+58),(188,y+58)],fill=INK);d.text((372,y),'GT3 RS',font=B(88),fill=RE,anchor='mm');d.text((556,y),'VS',font=B(58),fill='white',anchor='mm');d.text((738,y),'BMW M4',font=B(88),fill=CY,anchor='mm')
-        d.text((540,y+104),'PART 1',font=B(60),fill='white',anchor='mm',stroke_width=6,stroke_fill=INK)
     if name=='VA':chip(im,215,'A','FLOOR IT',RE,(t-TA+.05)/.25)
     if name=='VB':chip(im,215,'B','BRAKE & HUNT',CY,(t-TB+.12)/.25)
     if last:

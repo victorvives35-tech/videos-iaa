@@ -65,9 +65,12 @@ def act(name,t):
     """(hero expression, rival expression) at time t"""
     bl=(t%1.7)>1.6;alt=int(t*FPS/3)%2;rage='rage1' if alt else 'rage2';ha='laughR' if alt else 'laughR2'
     if name=='S1':return ('angry_l' if t<1.3 else 'det_b' if 2.5<t<2.6 else 'det'),(ha if t<1.0 else 'grinR')
+    if name=='C3':return 'calm_b' if .9<t<1.02 or 2.3<t<2.42 else 'calm',None
+    if name=='C4':return ('side' if t<.8 else 'det_b' if 1.5<t<1.6 else 'det'),None
+    if name=='X1':return ('calm' if t<.45 else 'shock' if t<1.45 else rage),('grinR' if t<.6 else ha)
     if name=='S3':return None,'mad' if t<.8 else 'grinR'
     if name=='C1':return None,'cocky' if t<.35 else('lookR' if t<.85 else('grinR' if t<1.45 else ha))
-    if name=='C2':return (rage if t<1.9 else 'sweat1' if int(t*2.2)%2 else 'sweat2'),None
+    if name=='C2':return (rage if t<2.05 else 'sweat1' if int(t*2.2)%2 else 'sweat2'),None
     if name=='S9':return 'det_b' if .6<t<.7 else 'det','mad'
     if name=='S7':return ('det' if t<.45 else 'shock' if t<.95 else rage),('cocky' if t<.3 else 'grinR' if t<.9 else ha)
     if name=='SA':return 'det','smirkR' if t<.55 else 'shock' if t<1.15 else rage
@@ -197,7 +200,19 @@ def VA(t):   # A from above: floor it, slot in ahead
 def VB(t):   # B from above: brake, let him go, tuck in behind
     k=ss(.0,1.3,t);m=ss(.85,1.75,t)
     return dict(p=(PX+(BX-PX)*m,.6-6.4*k+1.6*ss(1.4,2.1,t),.075*math.sin(math.pi*min(1,max(0,(t-.85)/.9))),-.022*(1-ss(.9,1.3,t))),b=(BX,-.2+4.4*ss(0,1.8,t),0,.01),cam=sh((.55-.3*t,-12.2-.3*t,8.0),t,.05),tgt=(.0,1.2,.2),works=122,brake=1 if t<1.0 else 0)
+def C3(t):   # Sunday calm: you at the wheel
+    return dict(p=(PX,0,0,0),b=(BX,-90,0,0),cam=sh((PX-.30+.08*t,2.85-.09*t,1.34),t,.008),tgt=(PX-.33,.3,.96))
+def C4(t):   # same seat, but now you smile
+    return dict(p=(PX,0,0,0),b=(BX,-1.6,0,0),cam=sh((PX-.42+.08*t,2.75-.2*t,1.32),t,.01),tgt=(PX-.33,.3,.97))
+def I1(t):   # alone on the road, easy pace
+    return dict(p=(PX,0,0,0),b=(BX,-90,0,0),cam=sh((PX-5.2+.5*t,-6.4+1.0*t,1.7+.12*t),t,.02),tgt=(PX-.1,.2,.70))
+def XR(t):   # from behind you: he screams past on the left
+    return dict(p=(PX,0,0,0),b=(BX,-30+17*t+1.5*t*t,0,.008),cam=sh((.35,-8.6+.3*t,1.75),t,.02+.06*math.exp(-((t-1.75)/.35)**2)),tgt=(.35,4,.75))
+def X1(t):   # ahead of you, looking back: he cuts across your nose
+    m=ss(.55,1.25,t)
+    return dict(p=(PX,-2.2,0,-.012*ss(1.1,1.4,t)),b=(BX+(PX-.1-BX)*m,-6.5+11.5*ss(-.3,1.5,t),-.17*math.sin(math.pi*min(1,max(0,(t-.55)/.72))),-.010+.026*ss(1.3,1.6,t)),cam=sh((-.1,15.6,1.05),t,.03+.05*ss(.6,1.,t)),tgt=(.35,2.0,.80),bb=t>1.35)
 SHOTS={
+ 'C3':dict(f=C3,sky=F,lens=84),'C4':dict(f=C4,sky=F,lens=84),'I1':dict(f=I1,sky=Q,lens=36),'XR':dict(f=XR,sky=Q,lens=36),'X1':dict(f=X1,sky=F,lens=52),
  'H1':dict(f=H1,sky=Q,lens=40),'H2':dict(f=H2,sky=Q,lens=36),'VA':dict(f=VA,sky=Q,lens=38),'VB':dict(f=VB,sky=Q,lens=38),
  'C1':dict(f=C1,sky=F,lens=84),'C2':dict(f=C2,sky=F,lens=84),
  'S1':dict(f=S1,sky=F,lens=27),'S2':dict(f=S2,sky=(-20,-55,3.2),lens=34),'S3':dict(f=S3,sky=F,lens=54),'S4':dict(f=S4,sky=Q,lens=54),
