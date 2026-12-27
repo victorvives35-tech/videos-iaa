@@ -317,6 +317,19 @@ export const SFX = {
   coinsack: ['One heavy canvas sack full of coins thrown on a wooden board: a dense soft thump with a big rich jingle of metal coins, close and dry, no voices, no music', 0.8],
   bullhorn: ['An angry little man shouting comic made-up gibberish through a cheap distorted megaphone outdoors in a street, short barking syllables, unintelligible, no real words, no music', 1.5],
   squeaktoy: ['A rubber dog toy bouncing off a head: one short high squeak in and out, very close and dry, no voices, no music', 0.5],
+  // leon (1994): cows with a personality, a lion who is bored of his job, a tiger who is not, a man roaring inside a dustbin, a laugh that only
+  // grows, three truckers frightened by their own radio, a theatre's thunder. Nothing from any film, its voices, songs or sounds.
+  mooawe: ['One dairy cow in a barn letting out a single comic astonished moo that starts low and slides upwards like a surprised ooooh, wide open mouth, close and dry, no other animals, no voices, no music', 1.3],
+  moolaugh: ['One jolly dairy cow mooing in short happy bouncing bursts as if she were laughing out loud, moo-hoo-hoo, close and dry, comic, no other animals, no voices, no music', 1.5],
+  moocheer: ['One gentle dairy cow giving a single very short soft encouraging low moo, as if saying go on, close and dry, no other animals, no voices, no music', 0.8],
+  lionyawn: ['A lazy old lion yawning: a long bored rising groan with the jaws opening wider and wider that suddenly turns into one short majestic full lion roar, close and dry, no music', 1.8],
+  tigeroar: ['A huge tiger giving one single perfect powerful roar, sudden attack, deep and raspy, very close to a microphone, then silence, dry, no music', 1.3],
+  binroar: ['A man imitating a lion with his head deep inside an empty metal dustbin: one long loud raspy roar booming and resonating hollow against the steel walls, the tin vibrating and rattling, comic, close, no music', 1.6],
+  hyenalaugh: ['One man acting a crazy cartoon laugh in a recording studio: it begins as a small silly giggle and grows without ever stopping into a huge hysterical hooting cackle at the end, comic, close and dry, no words, no music', 2.2],
+  cbpanic: ['Three truck drivers, two gruff men and one woman, all screaming in comic terror at the same time through small crackling distorted CB radio loudspeakers, no words, radio static, no music', 1.5],
+  truckhorn: ['One single blast of a big American truck air horn, two loud brassy chords together, close, outdoors on an open road, no music', 1.0],
+  thundersheet: ['A theatre thunder sheet: a big thin hanging steel plate shaken once by hand, a wobbling metallic rolling boom that dies away, indoor stage, dry, no music', 1.8],
+  cardfold: ['A tall corrugated cardboard stage wall collapsing straight down on itself like an accordion: a fast series of crunchy cardboard folds one after another ending in a soft flop on the floor, close, dry, no music', 1.0],
   // instrument one-shots for the music
   kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
   clap: ['Single snappy hand clap one shot, dry', 0.5],
