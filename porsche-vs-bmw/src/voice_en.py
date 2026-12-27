@@ -5,7 +5,7 @@ L=[("[dramatic]","This BMW just picked a fight... with the wrong Porsche.",.08,3
 ("[calm]","You're alone on the Autobahn. No speed limit. Then suddenly...",3.74,6.95),
 ("[tense]","headlights! Right on your bumper.",7.0,9.08),
 ("[tense]","He pulls up next to you... and just sits there.",9.18,11.4),
-("[whispers]","Blacked-out windows. You can't see who's driving.",11.45,13.9),
+("[amused]","He looks you in the eyes... and he laughs at you.",11.45,13.85),
 ("[intense]","He drops a gear...",13.9,14.7),
 ("","and taunts you.",15.3,16.0),
 ("[excited]","He speeds up! He brakes! He wants a race.",16.08,18.5),
@@ -13,7 +13,7 @@ L=[("[dramatic]","This BMW just picked a fight... with the wrong Porsche.",.08,3
 ("[urgent]","But your lane is ending. Only one of you fits!",21.46,23.98),
 ("[confident]","Option A: floor it!",24.1,25.9),
 ("[calm]","Option B: brake... and let him win.",26.02,28.7),
-("[intense]","You have three seconds. A... or B?",28.86,31.2)]
+("[intense]","Comment A... or B. You decide part two!",28.86,31.22)]
 T='\n'.join(a+' '+b for a,b,_,_ in L)
 if len(sys.argv)<2:
     b=json.dumps(dict(text=T,model_id='eleven_v3',language_code='en',seed=5,voice_settings=dict(stability=.4,similarity_boost=.8,speed=1.12))).encode()

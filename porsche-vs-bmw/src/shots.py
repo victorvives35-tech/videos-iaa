@@ -16,7 +16,7 @@ def setm(m,base=None,rough=None,metal=None,coat=None,emit=None,es=None,trans=Non
     s('Transmission Weight',trans);s('Alpha',alpha)
 def glass(m,tint=.12):
     """thin tinted glass: transparent + sharp reflection, cheap and noise-free"""
-    nt=m.node_tree;nt.nodes.clear();o=nt.nodes.new('ShaderNodeOutputMaterial');mx=nt.nodes.new('ShaderNodeMixShader');fr=nt.nodes.new('ShaderNodeFresnel');fr.inputs[0].default_value=1.5
+    nt=m.node_tree;nt.nodes.clear();o=nt.nodes.new('ShaderNodeOutputMaterial');mx=nt.nodes.new('ShaderNodeMixShader');lw=nt.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.5;pw=nt.nodes.new('ShaderNodeMath');pw.operation='POWER';pw.inputs[1].default_value=4;nt.links.new(lw.outputs['Facing'],pw.inputs[0]);fr=nt.nodes.new('ShaderNodeMath');fr.operation='MULTIPLY_ADD';fr.inputs[1].default_value=.28 if tint>.6 else .96;fr.inputs[2].default_value=.03;nt.links.new(pw.outputs[0],fr.inputs[0])
     t=nt.nodes.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(tint,tint,tint*1.05,1);g=nt.nodes.new('ShaderNodeBsdfGlossy');g.inputs['Roughness'].default_value=.0
     nt.links.new(fr.outputs[0],mx.inputs[0]);nt.links.new(t.outputs[0],mx.inputs[1]);nt.links.new(g.outputs[0],mx.inputs[2]);nt.links.new(mx.outputs[0],o.inputs[0])
 def load(path,prefix):
@@ -40,6 +40,44 @@ def plate(car,txt,side):
     for l,c in zip(u.data,((0,0),(1,0),(1,1),(0,1))):l.uv=c
     o=bpy.data.objects.new('plate',q);bpy.context.scene.collection.objects.link(o);o.location=(0,y,z);o.parent=b.parent
 PLZ={'P':(.50,.62,.555),'B':(.66,.80,.73)}
+SEAT={'P':(-.36,.28,1.175,.50),'B':(-.37,.31,1.28,.55)}   # x, y, top of hair, sprite height
+DRV={'P':{},'B':{}}
+def drivers(P,B):
+    """flat cut-out drivers standing in the real cabins; one plane per expression, mirrored so they look at each other"""
+    import glob
+    for c,car,pre in(('P',P,'h'),('B',B,'r')):
+        x,y,z,h=SEAT[c];w=h*640/840
+        import bmesh
+        b=bmesh.new();b.from_mesh(car[3].data);ms=[(s.material.name if s.material else '').lower() for s in car[3].material_slots];lo=.80 if c=='P' else .90
+        def gone(f):
+            n=ms[f.material_index]
+            if 'glass' in n or 'window' in n or 'body' in n or 'paint' in n:return False
+            q=f.calc_center_median();return -.66<q.x<-.08 and y-.17<q.y<.62 and lo<q.z<(1.10 if c=='P' else 1.13)
+        bmesh.ops.delete(b,geom=[f for f in b.faces if gone(f)],context='FACES');b.to_mesh(car[3].data);b.free()
+        for p in sorted(glob.glob(ROOT+f'/chars/{pre}_*.png')):
+            k=os.path.basename(p)[2:-4];m=bpy.data.materials.new('DRV');m.use_nodes=True;nt=m.node_tree;nt.nodes.clear();N=nt.nodes.new;L=nt.links.new
+            o=N('ShaderNodeOutputMaterial');mx=N('ShaderNodeMixShader');tr=N('ShaderNodeBsdfTransparent');em=N('ShaderNodeEmission');t=N('ShaderNodeTexImage');t.image=bpy.data.images.load(p);em.inputs[1].default_value=1.6
+            L(t.outputs[0],em.inputs[0]);L(t.outputs[1],mx.inputs[0]);L(tr.outputs[0],mx.inputs[1]);L(em.outputs[0],mx.inputs[2]);L(mx.outputs[0],o.inputs[0])
+            q=bpy.data.meshes.new('DRV');q.from_pydata([(-w/2,0,-h),(w/2,0,-h),(w/2,0,0),(-w/2,0,0)],[],[(0,1,2,3)]);q.materials.append(m);u=q.uv_layers.new()
+            for l,uv in zip(u.data,((0,0),(1,0),(1,1),(0,1))):l.uv=uv
+            ob=bpy.data.objects.new('DRV_'+c+k,q);bpy.context.scene.collection.objects.link(ob);ob.parent=car[1];ob.location=(x,y,z);ob.hide_render=True;DRV[c][k]=ob
+def act(name,t):
+    """(hero expression, rival expression) at time t"""
+    bl=(t%1.7)>1.6;alt=int(t*FPS/3)%2;rage='rage1' if alt else 'rage2';ha='laughR' if alt else 'laughR2'
+    if name=='S1':return ('angry_l' if t<1.3 else 'det_b' if 2.5<t<2.6 else 'det'),(ha if t<1.0 else 'grinR')
+    if name=='S3':return None,'mad' if t<.8 else 'grinR'
+    if name=='C1':return None,'cocky' if t<.35 else('lookR' if t<.85 else('grinR' if t<1.45 else ha))
+    if name=='C2':return (rage if t<1.9 else 'sweat1' if int(t*2.2)%2 else 'sweat2'),None
+    if name=='S9':return 'det_b' if .6<t<.7 else 'det','mad'
+    if name=='S7':return ('det' if t<.45 else 'shock' if t<.95 else rage),('cocky' if t<.3 else 'grinR' if t<.9 else ha)
+    if name=='SA':return 'det','smirkR' if t<.55 else 'shock' if t<1.15 else rage
+    return None,None
+def life(k,t):
+    """small hand-animated bounce: laughs hop, rage shakes, everybody sways"""
+    if k.startswith('laugh'):return .016*abs(math.sin(t*13)),.05*math.sin(t*6.5)
+    if k.startswith('rage'):return .006*math.sin(t*47),.045*math.sin(t*39)
+    if k=='shock':return .012,-.04
+    return .004*math.sin(t*5),.03*math.sin(t*2.6)
 def setup(quality):
     bpy.ops.wm.open_mainfile(filepath=ROOT+'/build/world.blend')
     sc=bpy.context.scene
@@ -47,16 +85,16 @@ def setup(quality):
     M=bpy.data.materials; pm={s.material.name.split('.')[0]:s.material for s in P[3].material_slots if s.material}
     for w in P[2].values():
         for s in w.material_slots:pm[s.material.name.split('.')[0]]=s.material
-    setm(pm['body_main'],(.42,.004,.005),.3,.0,1.)
-    for k in('windows','windows_dots'): glass(pm[k],.16)
+    setm(pm['body_main'],(.55,.004,.004),.3,.0,1.)
+    for k in('windows','windows_dots'): glass(pm[k],.8)
     if 'lights' in pm: glass(pm['lights'],.85)
     setm(pm['tires'],rough=.75); setm(pm['rim_black'],(.02,.02,.022),.25,.6,.6)
     setm(pm['red_light_main'],(.6,0,0),.3,emit=(1,.02,.01),es=9)
     bm={s.material.name:s.material for s in B[3].material_slots if s.material}
     for n,m in bm.items():
         if n.startswith('M4xNME_Paint2'):setm(m,(.02,.02,.02),.4)
-        elif n.startswith('M4xNME_Paint.') or n=='M4xNME_Paint':setm(m,(.018,.03,.075),.26,.55,1.)
-        elif n in('M4xNME_GlassClear','M4xNME_GlassClear.004'):glass(m,.05)
+        elif n.startswith('M4xNME_Paint.') or n=='M4xNME_Paint':setm(m,(.012,.10,.50),.24,.35,1.)
+        elif n in('M4xNME_GlassClear','M4xNME_GlassClear.004'):glass(m,.8)
         elif n=='M4xNME_GlassClear.005':glass(m,.5)
         elif 'running' in n:setm(m,(1,.7,.1),.3,emit=(1,.62,.08),es=22)
         elif 'highbeam' in n and 'low' not in n:setm(m,(1,1,1),.2,emit=(1,.93,.75),es=14);m.name='B_HIGH'
@@ -83,10 +121,11 @@ def setup(quality):
     me=bpy.data.meshes.new('FLAME');me.from_pydata(v,[],f);me.materials.append(fm);ul=me.uv_layers.new()
     for q,c in zip(ul.data,U):q.uv=c
     fo=bpy.data.objects.new('FLAME',me);bpy.context.scene.collection.objects.link(fo);fo.parent=B[1];fo.hide_render=True
+    drivers(P,B)
     # rendering
     sc.render.engine='CYCLES';c=sc.cycles;c.device='CPU';sc.render.fps=FPS
     c.samples=quality['spp'];c.use_adaptive_sampling=True;c.adaptive_threshold=.05;c.adaptive_min_samples=8
-    c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_prefilter='FAST';c.denoising_input_passes='RGB_ALBEDO_NORMAL'
+    c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.denoising_prefilter='ACCURATE';c.denoising_input_passes='RGB_ALBEDO_NORMAL'
     try:c.denoising_quality='BALANCED'
     except Exception:pass
     c.max_bounces=4;c.diffuse_bounces=1;c.glossy_bounces=3;c.transmission_bounces=2;c.transparent_max_bounces=10
@@ -142,9 +181,27 @@ def SB(t):   # option B: Porsche brakes, BMW takes the lane
     k=ss(.0,2.4,t)
     return dict(p=(PX,-1.0-1.6*k,0,-.02*ss(0,.4,t)),b=(BX,.8+6.5*k,0,.012),cam=sh((-.6,-10.4-.8*k,1.35),t,.03),tgt=(.15,1,.95),works=165,brake=1)
 F,Q=(166,-50,3.0),(-20,-20,4.2)   # (sky glow, sun key, key strength) for front and rear cameras
+def C1(t):   # through the BMW windscreen: the rival
+    return dict(p=(PX,-.6,0,0),b=(BX,0,0,0),cam=sh((BX-.66+.10*t,2.75-.2*t,1.36),t,.012),tgt=(BX-.38,.3,.97))
+def C2(t):   # through the Porsche windscreen: you
+    return dict(p=(PX,0,0,0),b=(BX,-1.6,0,0),cam=sh((PX-.14-.08*t,2.75-.2*t,1.27),t,.012),tgt=(PX-.35,.3,.90))
+def H1(t):   # behind and above: the BMW drops back towards you
+    return dict(p=(PX,0,.0,0),b=(PX-.1,17-9.5*ss(.1,2.6,t),0,.014*ss(.3,.7,t)),cam=sh((PX-2.5+.5*t,-7.6+.25*t,2.75-.12*t),t,.03),tgt=(PX+.05,4.2,.55),bb=.25<t<1.0 or 1.35<t<2.3)
+def H2(t):   # over your bonnet at his brake lights
+    b=8.6-1.0*ss(1.6,2.3,t)-1.1*ss(2.5,3.2,t)
+    return dict(p=(PX,0,0,-.004),b=(PX-.12,b,0,.018*(ss(H2T[0]-.1,H2T[0]+.1,t)-ss(H2T[0]+.4,H2T[0]+.6,t)+ss(H2T[1]-.1,H2T[1]+.1,t))),cam=sh((PX-.5,.62,1.52),t,.012),tgt=(PX-.22,9,.12),bb=H2T[0]<t<H2T[0]+.45 or H2T[1]<t<H2T[1]+.6)
+H2T=(1.64,2.50)
+def VA(t):   # A from above: floor it, slot in ahead
+    k=ss(.0,1.9,t);m=ss(.55,1.55,t)
+    return dict(p=(PX+(BX-PX)*m,-.6+8.2*k,.075*math.sin(math.pi*min(1,max(0,(t-.55)/1.))),.016*(1-ss(1.6,2,t))),b=(BX,.6-1.6*k,0,-.014*ss(.9,1.3,t)),cam=sh((.55-.3*t,-9.2+1.2*t,8.4-.3*t),t,.05),tgt=(.0,3.6+.8*k,.2),works=122,bbf=1)
+def VB(t):   # B from above: brake, let him go, tuck in behind
+    k=ss(.0,1.3,t);m=ss(.85,1.75,t)
+    return dict(p=(PX+(BX-PX)*m,.6-6.4*k+1.6*ss(1.4,2.1,t),.075*math.sin(math.pi*min(1,max(0,(t-.85)/.9))),-.022*(1-ss(.9,1.3,t))),b=(BX,-.2+4.4*ss(0,1.8,t),0,.01),cam=sh((.55-.3*t,-12.2-.3*t,8.0),t,.05),tgt=(.0,1.2,.2),works=122,brake=1 if t<1.0 else 0)
 SHOTS={
- 'S1':dict(f=S1,sky=F,lens=30),'S2':dict(f=S2,sky=(-20,-55,3.2),lens=44),'S3':dict(f=S3,sky=F,lens=54),'S4':dict(f=S4,sky=Q,lens=54),
- 'S5':dict(f=S5,sky=F,lens=40),'S6':dict(f=S6,sky=Q,lens=42),'S9':dict(f=S9,sky=(170,70,3.),lens=42),'S7':dict(f=S7,sky=F,lens=42),'S8':dict(f=S8,sky=Q,lens=37),
+ 'H1':dict(f=H1,sky=Q,lens=40),'H2':dict(f=H2,sky=Q,lens=36),'VA':dict(f=VA,sky=Q,lens=38),'VB':dict(f=VB,sky=Q,lens=38),
+ 'C1':dict(f=C1,sky=F,lens=84),'C2':dict(f=C2,sky=F,lens=84),
+ 'S1':dict(f=S1,sky=F,lens=27),'S2':dict(f=S2,sky=(-20,-55,3.2),lens=44),'S3':dict(f=S3,sky=F,lens=54),'S4':dict(f=S4,sky=Q,lens=54),
+ 'S5':dict(f=S5,sky=F,lens=40),'S6':dict(f=S6,sky=Q,lens=42),'S9':dict(f=S9,sky=(170,70,3.),lens=42),'S7':dict(f=S7,sky=F,lens=38),'S8':dict(f=S8,sky=Q,lens=37),
  'SA':dict(f=SA,sky=F,lens=62),'SB':dict(f=SB,sky=Q,lens=50)}
 def bake(name,frames,ctx,v=V,slow=1.):
     """keyframe the listed frame indexes; frame n is at time n/FPS*slow"""
@@ -173,5 +230,27 @@ def perframe(name,fr,ctx,slow=1.):
     if name=='S3': 
         h=14+(75 if (.08<t<.3 or .46<t<.72) else 0); bsdf(bpy.data.materials['B_HIGH']).inputs['Emission Strength'].default_value=h
     bsdf(bpy.data.materials['red_light_main']).inputs['Emission Strength'].default_value=45 if d.get('brake') else 9
+    a=dict(zip('PB',act(name,t)));cam=ctx[3]
+    for c,car in(('P',ctx[1]),('B',ctx[2])):
+        for k,o in DRV[c].items():
+            o.hide_render=k!=a[c]
+            v=Vector(d['cam'])-Vector((d[c.lower()][0]+SEAT[c][0],d[c.lower()][1]+SEAT[c][1],1.1));o.rotation_euler=(0,0,max(-1.,min(1.,math.atan2(-v.x,v.y)*.9)))
+            if k==a[c]:dz,rl=life(k,t);o.location.z=SEAT[c][2]-.012+dz;o.rotation_euler[1]=rl*.6
+    bsdf(bpy.data.materials['B_BRAKE']).inputs['Emission Strength'].default_value=60 if d.get('bb') else 0
+    for m in bpy.data.materials:
+        if 'taillight_top' in m.name:bsdf(m).inputs['Emission Strength'].default_value=55 if d.get('bb') else 10
     fl=bpy.data.objects.get('FLAME')
     if fl:fl.hide_render=not d.get('flame')
+
+def cabin_rect(ctx,w,h):
+    """pixel box around both glasshouses, so finished frames only need that strip re-rendered"""
+    from bpy_extras.object_utils import world_to_camera_view as wv
+    bpy.context.view_layer.update();P=[]
+    for car in(ctx[1],ctx[2]):
+        for x in(-.85,.85):
+            for y in(-1.75,.95):
+                for z in(.86,1.46):
+                    c=wv(ctx[0],ctx[3],car[1].matrix_world@Vector((x,y,z)))
+                    if c.z>.1:P.append((c.x,c.y))
+    q=lambda v:min(1,max(0,v));a,b,c,d=min(p[0] for p in P),min(p[1] for p in P),max(p[0] for p in P),max(p[1] for p in P)
+    return int(q(a-.01)*w)//8*8,int(q(b-.01)*h)//8*8,min(w,-(-int(q(c+.01)*w)//8)*8),min(h,-(-int(q(d+.01)*h)//8)*8)

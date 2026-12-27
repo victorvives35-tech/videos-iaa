@@ -1,0 +1,125 @@
+import sys;sys.path.insert(0,'src')
+import numpy as np, json, os, subprocess, sys, math, glob
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
+from functools import lru_cache
+from multiprocessing import Pool
+W,H,FPS=1080,1920,24; SRC=os.environ.get('SRC','v2')
+from timeline import *
+I='/usr/share/fonts/opentype/inter/'
+f=lru_cache(None)(lambda s,n='Inter-Black.otf':ImageFont.truetype(I+n,s))
+def src(n,i):
+    p=f'{SRC}/{n}/{i:04d}.jpg'
+    if not os.path.exists(p):
+        c=sorted(glob.glob(f'{SRC}/{n}/*.jpg')); 
+        if not c:return Image.new('RGB',(648,1152 if n[1] not in'AB' else 576),(40,40,50))
+        p=min(c,key=lambda q:abs(int(q[-8:-4])-i))
+    im=Image.open(p).convert('RGB');
+    return im
+xx,yy=np.meshgrid(np.linspace(-1,1,W),np.linspace(-1,1,H));VIG=(1-.24*np.clip((xx**2*.8+yy**2*.75)-.25,0,1.3))[...,None].astype(np.float32)
+CX=np.linspace(0,1,256)
+def curve(pts):return np.interp(CX,*zip(*pts)).astype(np.float32)
+LR=curve([(0,.0),(.22,.185),(.5,.525),(.78,.86),(1,1)]);LG=curve([(0,.0),(.22,.18),(.5,.505),(.78,.835),(1,.985)]);LB=curve([(0,.022),(.22,.195),(.5,.49),(.78,.79),(1,.94)])
+def grade(im,seed,vig=True):
+    im=im.filter(ImageFilter.UnsharpMask(1.6,85,2));a=np.asarray(im)
+    o=np.stack([LR[a[...,0]],LG[a[...,1]],LB[a[...,2]]],-1)
+    l=o@np.array([.3,.59,.11],np.float32);o=l[...,None]+(o-l[...,None])*1.2
+    sm=im.resize((W//6,im.height//6));b=np.asarray(sm).astype(np.float32)/255;m=np.clip(b.max(-1,keepdims=True)-.86,0,1)*4*np.clip((b.max(-1,keepdims=True)-b.min(-1,keepdims=True))*2+.12,0,1)
+    g=Image.fromarray((np.clip(b*m,0,1)*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(7)).resize(im.size,Image.BICUBIC);o=o+np.asarray(g).astype(np.float32)/255*.75
+    if vig:o=o*VIG[:o.shape[0]] if o.shape[0]==H else o
+    r=np.random.default_rng(seed);n=r.normal(0,.013,(o.shape[0]//2,o.shape[1]//2,1)).astype(np.float32).repeat(2,0).repeat(2,1);o[:n.shape[0],:n.shape[1]]+=n
+    return Image.fromarray((np.clip(o,0,1)*255).astype(np.uint8))
+def zoom(im,z,w,h,dx=0,dy=0):
+    s=max(w/im.width,h/im.height)*z;cw,ch=w/s,h/s;x=(im.width-cw)/2+dx/s;y=(im.height-ch)/2+dy/s
+    x=min(max(0,x),im.width-cw);y=min(max(0,y),im.height-ch)
+    return im.resize((w,h),Image.LANCZOS,box=(x,y,x+cw,y+ch))
+TR=json.load(open('audio/tracks.json'))
+B=lru_cache(None)(lambda s:ImageFont.truetype('fonts/BarlowCondensed-ExtraBoldItalic.ttf',s))
+Q=[w for w in json.load(open('audio/v2.stt.json'))['words'] if w['type']=='word']
+YE,RE,CY=(255,176,40),(255,72,62),(70,200,255);INK=(12,12,18)
+HOT={k:YE for k in('CATCH','UP?','PLAYING','PORSCHE.','640','HORSEPOWER.','ALONGSIDE','FLOORS','IT!','LAUGHING','ENOUGH.','ENDING!','ONE','CALL.','FLOOR','CUT','FRONT','HUNT','DOWN','WINS?','A','B','A:','B:')};HOT.update({k:RE for k in('BRAKE','LIGHTS.','ONE...','TWO...','BRAKE,','RED','WAIT,')});HOT['BMW']=CY
+TXT="DID THAT BMW|JUST SLOW DOWN|TO LET YOU|CATCH UP?|WATCH HIS|BRAKE LIGHTS.|ONE...|TWO...|OH...|HE'S PLAYING|WITH YOU.|YOU'RE IN|THE RED PORSCHE.|640 HORSEPOWER.|YOU PULL|ALONGSIDE HIM...|AND HE|FLOORS IT!|NOW HE'S|LAUGHING AT YOU.|AND YOU'VE|HAD ENOUGH.|BUT WAIT,|YOUR LANE|IS ENDING!|ONLY ONE|OF YOU FITS.|YOUR CALL.|A:|FLOOR IT,|AND CUT RIGHT|IN FRONT OF HIM.|OR B:|BRAKE,|LET HIM GO,|AND HUNT HIM|DOWN FROM BEHIND.|WHICH ONE|WINS?|COMMENT A OR B!".split('|')
+G=[];_k=0
+for g in TXT:
+    ws=g.split();G.append([(w,Q[_k+i]['start'],Q[_k+i]['end']) for i,w in enumerate(ws)]);_k+=len(ws)
+assert _k==len(Q),(_k,len(Q))
+TA=G[TXT.index('A:')][0][1];TB=G[TXT.index('OR B:')][0][1];TW=G[TXT.index('WHICH ONE')][0][1];TC=G[-1][0][1]
+def shadowtext(im,x,y,txt,F,fill,anchor='lm',sw=8):
+    ImageDraw.Draw(im).text((x,y),txt,font=F,fill=fill,anchor=anchor,stroke_width=sw,stroke_fill=INK)
+def caption(im,t,y):
+    for k,g in enumerate(G):
+        if g[0][1]>=TW-.01:return
+        e=min(G[k+1][0][1] if k+1<len(G) else 99,g[-1][2]+.45)
+        if g[0][1]-.03<=t<e:
+            txt=' '.join(x[0] for x in g);p=min(1,(t-g[0][1]+.05)/.12);s=132 if len(txt)>4 else 190
+            while B(s).getlength(txt)>960:s-=4
+            s=int(s*(.8+.2*p+.07*math.sin(math.pi*p)));F=B(s);x=W/2-F.getlength(txt)/2
+            sh=Image.new('L',(W,300),0);ImageDraw.Draw(sh).text((x,154),txt,font=F,fill=190,anchor='lm',stroke_width=14);sh=sh.filter(ImageFilter.GaussianBlur(14));im.paste((0,0,0),(0,y-150),sh)
+            for w,a,b in g:
+                shadowtext(im,x,y,w,F,HOT.get(w,(255,255,255)) if t>=a-.04 else (255,255,255));x+=F.getlength(w+' ')
+            return
+def chip(im,y,let,txt,c,p,x0=None,big=1.):
+    if p<=0:return
+    e=1-(1-min(1,p))**3;h=int(104*big);F=B(int(78*big));w=F.getlength(txt)+90;tot=h*1.25+w;x=(W-tot)/2 if x0 is None else x0;x-=(1-e)*1000;k=h*.24
+    d=ImageDraw.Draw(im);q=lambda a,b:[(a+k,y),(b+k,y),(b-k,y+h),(a-k,y+h)]
+    d.polygon(q(x,x+tot),fill=INK);d.polygon(q(x,x+h*1.15),fill=c);d.text((x+h*.56,y+h/2),let,font=B(int(92*big)),fill=INK,anchor='mm');d.text((x+h*1.3+w/2-8,y+h/2),txt,font=F,fill='white',anchor='mm')
+@lru_cache(None)
+def spr(k,h):
+    i=Image.open(f'chars/{k}.png');i=i.crop((0,0,i.width,int(i.height*.66)));return i.resize((int(i.width*h/i.height),h),Image.LANCZOS)
+def bubble(im,x,y,k,c,r,t,tail=True):
+    """driver's face pinned to his car"""
+    S=3;q=int(r*3);l=Image.new('RGBA',(q*S,q*S),(0,0,0,0));d=ImageDraw.Draw(l);m=q*S/2;R=r*S
+    if tail:d.polygon([(m-R*.36,m+R*.8),(m+R*.36,m+R*.8),(m,m+R*1.42)],fill=INK);d.polygon([(m-R*.26,m+R*.8),(m+R*.26,m+R*.8),(m,m+R*1.27)],fill=c)
+    d.ellipse((m-R*1.06,m-R*1.06,m+R*1.06,m+R*1.06),fill=INK);d.ellipse((m-R,m-R,m+R,m+R),fill=c);d.ellipse((m-R*.88,m-R*.88,m+R*.88,m+R*.88),fill=(58,66,84));l=l.resize((q,q),Image.LANCZOS)
+    f_=spr(k,int(r*1.95));a=Image.new('RGBA',(q,q),(0,0,0,0));sh=3*math.sin(t*40) if 'rage' in k else 0;up=abs(math.sin(t*13))*r*.07 if 'laugh' in k else 0
+    a.paste(f_,(int(q/2-f_.width/2+sh),int(q/2-r*.97-up)),f_)
+    mk=Image.new('L',(q*S,q*S),0);e=ImageDraw.Draw(mk);e.ellipse((m-R*.88,m-R*.88,m+R*.88,m+R*.88),fill=255);e.rectangle((0,0,q*S,m-R*.1),fill=255);mk=mk.resize((q,q),Image.LANCZOS)
+    a.putalpha(ImageChops.multiply(a.getchannel('A'),mk));l.alpha_composite(a);im.paste(l,(int(x-q/2),int(y-q/2)),l)
+RC,BL=(255,62,54),(52,150,255)
+def tag(im,x,y,txt,c):
+    F=B(66);w=F.getlength(txt);d=ImageDraw.Draw(im);d.polygon([(x-w/2-22,y-44),(x+w/2+40,y-44),(x+w/2+22,y+44),(x-w/2-40,y+44)],fill=INK);d.text((x,y),txt,font=F,fill=c,anchor='mm');d.polygon([(x-24,y+54),(x+24,y+54),(x,y+88)],fill=c)
+def faces(name,i,t):
+    alt=int(t*8)%2;rg=lambda q:q+('_rage1' if alt else '_rage2');ha='r_laughR' if alt else 'r_laughR2'
+    if name=='H1':return 'h_calm' if t<1.3 else 'h_side','r_smirkR'
+    if name=='H2':return None,ha if t>4.78 else 'r_grinR'
+    if name=='S6':return 'h_shock' if i<26 else rg('h'),ha
+    if name=='S8':return 'h_shock' if i<34 else 'h_angry','r_grinR'
+    if name=='VA':return 'h_det','r_grinR' if i<22 else('r_shock' if i<38 else rg('r'))
+    if name=='VB':return ('h_angry' if i<48 else 'h_det'),(ha if i<78 else 'r_shock')
+    return None,None
+def frame(n):
+    t=n/FPS;k=max(i for i,c in enumerate(CUTS) if c[1]<=n);name,s,i0=CUTS[k];j=n-s;i=j+i0;last=name=='S1'
+    z=1.02+.05*max(0,1-j/5)**2;dx=dy=0
+    if name[0]=='C':z*=1.22;dy=-230
+    if name=='S6' and i<30 or name=='H1' and j<7:dx,dy=np.random.default_rng(n).uniform(-8,8,2)
+    if last:z+=.0004*j
+    im=grade(zoom(src(name,i),z,W,H,dx,dy),n)
+    if j==0 and k:im=Image.blend(im,Image.new('RGB',(W,H),(255,248,232)),.25)
+    if name in TR:
+        r=TR[name][min(i,len(TR[name])-1)];X=lambda v,m:(v-.5)*W*z-dx+W/2 if m else (v-.5)*H*z-dy+H/2
+        px,py,bx,by=X(r[0],1),X(r[1],0),X(r[2],1),X(r[3],0);fp,fb=faces(name,i,t);top=name[0]=='V';p=min(1,.6+j/8)
+        c=lambda v:min(W-120,max(120,v))
+        for a,b,f_,col in sorted(((bx,by,fb,BL),(px,py,fp,RC)),key=lambda q:q[1]):
+            if f_:R=(88 if top else 98)*p;bubble(im,c(a),b if top else b-(R*1.5+14),f_,col,R,t,not top)
+        if name in('S9','S2'):tag(im,c(px),py-110+6*math.sin(t*7),'YOU',YE)
+    if t<3.1:
+        d=ImageDraw.Draw(im);y=200;d.polygon([(214,y-58),(892,y-58),(866,y+58),(188,y+58)],fill=INK);d.text((345,y),'911',font=B(96),fill=RE,anchor='mm');d.text((540,y),'VS',font=B(58),fill='white',anchor='mm');d.text((720,y),'BMW M4',font=B(88),fill=CY,anchor='mm')
+        d.text((540,y+104),'PART 1',font=B(60),fill='white',anchor='mm',stroke_width=6,stroke_fill=INK)
+    if name=='VA':chip(im,215,'A','FLOOR IT',RE,(t-TA+.05)/.25)
+    if name=='VB':chip(im,215,'B','BRAKE & HUNT',CY,(t-TB+.12)/.25)
+    if last:
+        q=min(1,(t-TW+.05)/.14);F=B(int(146*(.8+.2*q+.07*math.sin(math.pi*q))));a,b='WHICH ONE ','WINS?';x=W/2-F.getlength(a+b)/2;shadowtext(im,x,285,a,F,'white',sw=9);shadowtext(im,x+F.getlength(a),285,b,F,YE,sw=9)
+        chip(im,1235,'A','FLOOR IT',RE,(t-TW-.15)/.25,205,1.12);chip(im,1375,'B','BRAKE & HUNT',CY,(t-TW-.3)/.25,205,1.12)
+        if t>=TC-.05:
+            q=min(1,(t-TC+.05)/.12);shadowtext(im,W/2,440,'COMMENT A OR B',B(int(96*(.8+.2*q))),'white','mm');shadowtext(im,W/2,530,'MOST VOTES = PART 2',B(62),YE,'mm',6)
+        if t>=T3[0]:
+            u=max(i for i in range(3) if t>=T3[i]);q=(t-T3[u])/.65;sc=1+.35*max(0,1-q/.2)**2;r=int(92*sc);S=Image.new('RGBA',(W,500),(0,0,0,0));e=ImageDraw.Draw(S);e.ellipse((W/2-r,250-r,W/2+r,250+r),fill=INK+(235,));e.arc((W/2-r,250-r,W/2+r,250+r),-90,-90+360*(1-min(1,q)),fill=YE,width=15);e.text((W/2,246),str(3-u),font=B(int(140*sc)),fill='white',anchor='mm');im.paste(S,(0,435),S)
+    caption(im,t,440 if name[0]=='V' else 1395);return im
+def job(n):return frame(n).tobytes()
+if __name__=='__main__':
+    if sys.argv[1]=='still':
+        for n in map(int,sys.argv[2:]):frame(n).save(f'test/w{n:04d}.jpg',quality=93)
+    else:
+        out=sys.argv[1];pr=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r {FPS} -i - -i audio/mix_v2.wav -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -vf scale=out_color_matrix=bt709 -c:a aac -b:a 256k -movflags +faststart -shortest {out}',shell=True,stdin=subprocess.PIPE)
+        with Pool(4) as p:
+            for b in p.imap(job,range(END),chunksize=2):pr.stdin.write(b)
+        pr.stdin.close();print(pr.wait())
