@@ -1,4 +1,4 @@
-// genio: el «tú», la voz del Genio → C.robin (caricatura amable del actor, 40-43 años: la sonrisa en V, los ojos azules pequeños y caídos,
+// genio: el «tú», la voz del Genio → C.robin (caricatura amable del actor, 40-43 años: la sonrisa en V, los ojos azules grandes y algo caídos,
 // la nariz de punta redonda, las entradas con el mechón rebelde y el vello de los brazos y el escote; bajito, ancho y siempre inclinado hacia ti).
 //
 // CÓMO SE USA (cada fotograma: primero P.guy, después lo que lleva; todo lo cogido o puesto se quita solo en el fotograma siguiente)
@@ -21,6 +21,9 @@
 //          mano(lado, { W, codo, f, n, shape }, k)              lleva una muñeca a W (marco del tronco: y 0 cadera, 0,5 hombros, 0,66 barbilla, z 0,42 cara)
 //          sombrero(k | [k, …], { k: 0 en el aire .. 1 puesto, rot })   uno, o la torre · sombreroEnMano(lado, k) por el ala · telefono(lado)
 //          cadera(lado, k)   la mano clavada en el hueso de la cadera (la pose 'jarras' ya lo hace)
+// CARA     frente redonda, mandíbula con ángulo y barbilla suya con hoyuelo, boca en V con su línea, ojos a la medida de la cara. La sonrisa es suya (musculos, surco*): la mejilla sube y el surco nace en la aleta y la rodea;
+//          se dibuja sobre la cara ya sonriendo (expr 'refe', solo para medir) y aparece con chR/chL. retoca: tinta y sombras de nariz, labios y hocico; ALETA: el trazo de las aletas.
+//          Cejas de pelo pegadas al hueso (pieza 3), hoyuelo al final de cada comisura (arrugas), mofletes propios (D.pf) y lágrimas que nacen en el párpado (eyes.lagU). Su neutral también es suyo (face.expr).
 // PELO     mechones sueltos y macizos sobre un casco oscuro (melena): raya a su izquierda, tupé de cinco ondas, rizo sobre la frente, patilla pegada a la oreja y nuca en dos pisos; una textura común (texPelo).
 // CAMISA   bicicletas enteras puestas a mano en cada pieza (TELAB): ninguna cruza la abotonadura, la costura de la espalda ni la vuelta de la manga. Manos propias: 'viva' (dedos en abanico) y 'caida' (sin fuerza).
 // SOLO     el pelo se aplasta bajo el ala del sombrero puesto (y vuelve al quitarlo); de perfil, la mirada se abre un poco hacia la cámara; ni él ni lo que lleva
@@ -31,7 +34,7 @@
 import * as THREE from 'three';
 import { castMember, grid, tube, ell, bx, revolve, xf, TR, curve, catm, dark, light, mix, css, EXPR, Buf, inkMat } from '../cast.js';
 import { pelo3, contacto, brazo3, HANDS3, TELA, piel3 } from '../body3d.js';
-import { F3 } from '../face3d.js';
+import { F3, template } from '../face3d.js';
 import { toonMat } from '../toon.js';
 import { clamp, lerp, smooth, hash, TAU } from '../life.js';
 
@@ -43,16 +46,16 @@ const PIEL = '#e9a27c', PELO = '#64402a', PELO2 = '#321b10', PELO3 = '#94623d', 
 // ================================================================ expresiones
 const CRUZ = { bizco: 1 };
 const GESTOS = {
-  deseo: { of: 'neutral', mouth: [-17, 0, 0, 3, 17, 0], pf: 1.35, pk: 0.9, prs: 0.35, lR: 1, lL: 1, wR: 0.7, wL: 0.7, chR: 0.95, chL: 0.95, nz: 0.6, fur: 0.55, brow: [[92, 0.24], [92, -0.24]] },
-  bizco: { of: 'neutral', mouth: [-27, 3, -2, -6, 26, 0], G: 54, sq: 2.05, up: 0.15, tu: 9, pk: 0.3, big: 1.25, pr: 0.52, lR: 0, lL: 0, wR: 0, wL: 0, brow: [[28, 0.32], [44, -0.3]] },
+  deseo: { of: 'neutral', mouth: [-15, 0, 0, 3, 15, 0], G: 5, sq: 2, pf: 2, pk: 1.2, prs: 0.3, lR: 1, lL: 1, wR: 1, wL: 1, chR: 0.15, chL: 0.15, nz: 0.45, fur: 0.75, brow: [[80, 0.45], [80, -0.45]] },
+  bizco: { of: 'neutral', mouth: [-27, 3, -2, -6, 26, 0], G: 62, sq: 2.05, up: 0.15, tu: 9, pk: 0.3, big: 1.25, pr: 0.52, lR: 0, lL: 0, wR: 0, wL: 0, brow: [[28, 0.32], [44, -0.3]] },
   risa: { of: 'happy', mouth: [-74, -30, 0, 16, 74, -30], G: 112, sq: 2.5, up: 0.1, tu: 21, chR: 1.15, chL: 1.15, hap: 1, brow: [[70, 0.2], [70, -0.2]] },
-  trato: { of: 'happy', mouth: [-68, -23, 0, 24, 68, -23], G: 34, sq: 2.6, up: 0.14, tu: 23, chR: 0.7, chL: 0.66, hap: 0, big: 1.04, pr: 1.05, lR: 0, lL: 0, wR: 0.3, wL: 0.3, brow: [[64, 0.22], [60, -0.2]] },
+  trato: { of: 'happy', mouth: [-69, -10, 0, 20, 69, -13], G: 40, sq: 2.9, up: 0.16, tu: 25, chR: 1.0, chL: 1.05, hap: 0, big: 1.04, pr: 1.05, lR: 0, lL: 0, wR: 0.08, wL: 0.08, brow: [[64, 0.22], [60, -0.2]] },
   helado: { of: 'neutral', mouth: [-68, -20, 0, 18, 68, -20], G: 26, sq: 2.7, up: 0.16, tu: 19, chR: 0.12, chL: 0.12, hap: 0, big: 1.08, pr: 0.42, lR: 0.16, lL: 0.2, wR: 0, wL: 0, brow: [[66, 0.36], [72, -0.3]] },
-  furioso: { of: 'angry', mouth: [-50, 15, 0, 0, 50, 15], ln: 1.1, mt: 0.9, prs: 0.2, fur: 1.1, nz: 0.55, lR: 0.3, lL: 0.3, wR: 0.22, wL: 0.22, brow: [[116, -0.34], [116, 0.34]] },
+  furioso: { of: 'angry', mouth: [-38, 32, 0, -20, 38, 34], ln: 0.45, mt: 0.35, prs: 0.2, fur: 1.1, nz: 0.55, lR: 0.3, lL: 0.3, wR: 0.22, wL: 0.22, brow: [[116, -0.34], [116, 0.34]] },
   conmovido: { of: 'sad', mouth: [-48, 12, -10, -4, 54, -9], mt: 0.8, ln: 0.3, prs: 0.2, big: 1.05, pr: 1.15, lR: 0.05, lL: 0.1, wR: 0.14, wL: 0.2, chL: 0.3, tear: 0.4, brow: [[72, 0.44], [76, -0.4]] },
-  risueno: { of: 'happy', mouth: [-64, -20, 2, 18, 66, -26], G: 0, prs: 0.15, chR: 0.6, chL: 0.7, hap: 0, big: 1, pr: 1, lR: 0.0, lL: 0.0, wR: 0.2, wL: 0.22, brow: [[72, 0.12], [58, -0.16]] },
+  risueno: { of: 'happy', mouth: [-67, -5, 1, 22, 69, -10], G: 0, prs: 0.05, chR: 0.85, chL: 1, hap: 0, big: 1, pr: 1, lR: 0.0, lL: 0.0, wR: 0.05, wL: 0.07, brow: [[72, 0.12], [58, -0.16]] },
   // una cara por sombrero (la «máscara»)
-  tenor: { of: 'neutral', mouth: [-40, -4, 0, 6, 40, -4], G: 104, sq: 1.7, up: 0.34, tu: 10, pk: 0.35, chR: 0.35, chL: 0.35, big: 1, pr: 1, lR: 0.75, lL: 0.75, brow: [[36, 0.36], [36, -0.36]] },
+  tenor: { of: 'neutral', mouth: [-40, -4, 0, 6, 40, -4], G: 104, sq: 1.7, up: 0.34, tu: 10, pk: 0.35, chR: 0.35, chL: 0.35, big: 1, pr: 1, lR: 0.98, lL: 0.98, brow: [[34, 0.4], [34, -0.4]] },
   abuela: { of: 'neutral', mouth: [-30, 2, 0, -5, 30, 2], prs: 1, pk: 0.35, mt: 0.75, chR: 0.6, chL: 0.6, lR: 0.42, lL: 0.42, wR: 0.5, wL: 0.5, big: 0.95, pr: 0.8, brow: [[56, 0.34], [56, -0.34]] },
   vaquero: { of: 'neutral', mouth: [-34, 6, 6, 8, 66, -22], prs: 0.25, chL: 0.9, chR: 0.1, lR: 0.36, lL: 0.55, wR: 0.45, wL: 0.75, fur: 0.4, pr: 0.75, brow: [[76, -0.12], [112, 0.2]] },
   buzo: { of: 'neutral', mouth: [-14, 2, 0, 2, 14, 2], pf: 1, pk: 0.9, big: 1.32, pr: 0.5, lR: 0, lL: 0, brow: [[34, 0.12], [34, -0.12]] },
@@ -65,23 +68,29 @@ const GESTOS = {
 };
 // cada sombrero, con su cara
 export const MASCARAS = { bombin: 'senorito', pamela: 'marquesa', vaquero: 'vaquero', cocinero: 'chef', copa: 'maestro', abuela: 'abuela', tenor: 'tenor', boxeador: 'boxeador', bombero: 'bombero', buzo: 'buzo' };
+GESTOS.refe = { ...GESTOS.risueno, mouth: [-63, -8, 0, 21, 63, -8], chR: 1, chL: 1 };
 for (const k in GESTOS) { F3[k] = GESTOS[k]; const g = GESTOS[k], o = EXPR[g.of]; EXPR[k] = { ...o, big: g.big ?? o.big, pr: g.pr ?? o.pr, brow: g.brow, mouth: g.mouth, happyEye: g.hap ? 1 : 0 }; }
 
 // ================================================================ piel
 // barba de dos días: una sombra muy difuminada en bigote, mentón y mandíbula, con pelillos cortos (sin bordes)
 const BARBA = (col, k = 1) => (g) => { const c = new THREE.Color(col).convertLinearToSRGB(), rg = (a) => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`;
-  const dens = (x, y) => { const X = abs(x - 320), top = X < 60 ? 286 : X < 150 ? lerp(286, 322, (X - 60) / 90) : lerp(322, 250, clamp((X - 150) / 90, 0, 1)); return smooth((y - top) / 34) * (1 - 0.92 * smooth((X - 40) / 130)) * (0.45 + 0.55 * smooth((Math.hypot((x - 320) / 74, (y - 328) / 30) - 0.9) / 0.4)); };
+  const dens = (x, y) => { const X = abs(x - 320), top = X < 60 ? 270 : X < 150 ? lerp(270, 322, (X - 60) / 90) : lerp(322, 250, clamp((X - 150) / 90, 0, 1)); return smooth((y - top) / 34) * (1 - 0.74 * smooth((X - 40) / 130)) * (0.72 + 0.28 * smooth((Math.hypot((x - 320) / 74, (y - 328) / 30) - 0.9) / 0.4)); };
   const m = document.createElement('canvas'); m.width = 128; m.height = 98; const h = m.getContext('2d'), im = h.createImageData(128, 98), q = rg(1).match(/[\d.]+/g).map(Number); for (let j = 0; j < 98; j++) for (let i = 0; i < 128; i++) { const o = (j * 128 + i) * 4; im.data[o] = q[0]; im.data[o + 1] = q[1]; im.data[o + 2] = q[2]; im.data[o + 3] = 255 * 0.36 * k * dens(i * 5 + 2.5, j * 5 + 2.5); } h.putImageData(im, 0, 0); g.save(); g.filter = 'blur(8px)'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, 640, 490); g.restore();
   g.save(); g.lineCap = 'round'; g.strokeStyle = rg(1); for (let i = 0; i < 2600; i++) { const x = 90 + 460 * hash(i, 5), y = 272 + 210 * hash(i, 6); if (hash(i, 7) > dens(x, y) * 1.1) continue; const a = 1.35 + 0.5 * (hash(i, 8) - 0.5) - (x - 320) * 0.002, l = 0.4 + 0.5 * hash(i, 9); g.globalAlpha = (0.05 + 0.07 * hash(i, 10)) * k; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + cos(a) * l, y + sin(a) * l); g.stroke(); } g.restore(); };
 // colorete de la risa: nariz y pómulos
-const RUBOR = (g) => { g.save(); g.filter = 'blur(20px)'; for (const [x, y, rx, ry, a] of [[320, 232, 34, 26, 0.2], [212, 244, 46, 26, 0.17], [428, 244, 46, 26, 0.17]]) { g.fillStyle = `rgba(205,72,48,${a})`; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); } g.restore(); };
+const RUBOR = (g) => { g.save(); g.filter = 'blur(20px)'; for (const [x, y, rx, ry, a] of [[320, 232, 34, 26, 0.2], [196, 268, 44, 24, 0.13], [444, 268, 44, 24, 0.13]]) { g.fillStyle = `rgba(205,72,48,${a})`; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); } g.restore(); };
 
 // el surco de la sonrisa: corto, ancho y difuminado, del ala de la nariz a media mejilla (el de face3d.js, casi apagado: con esta boca le rodeaba la comisura)
 const SURCO = (g) => { g.save(); g.lineCap = 'round'; for (const s of [-1, 1]) for (const [w, a, b] of [[14, 0.12, 8], [4.6, 0.13, 2.8]]) for (let i = 0; i < 16; i++) { const u = i / 15, X = (t) => 320 + s * (45 + 30 * sin(t * 1.3)), Y = (t) => 252 + 60 * t, z = pow(sin(PI * (0.06 + 0.94 * pow(u, 0.7))), 1.2); g.filter = `blur(${b}px)`; g.strokeStyle = `rgba(176,78,52,${a * z})`; g.lineWidth = w * (0.5 + 0.5 * z); g.beginPath(); g.moveTo(X(u), Y(u)); g.lineTo(X(u + 0.05), Y(u + 0.05)); g.stroke(); } g.restore(); };
 
 // el mentón: la sombra blanda bajo el labio, la bola de la barbilla con su luz y el hoyuelo
 const MENTON = (g) => { g.save(); g.lineCap = 'round'; const arco = (y, w, h, lw, col, b) => { g.filter = `blur(${b}px)`; g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(320 - w, y - h); g.quadraticCurveTo(320, y + h, 320 + w, y - h); g.stroke(); };
-  arco(352, 40, 5, 12, 'rgba(150,62,42,0.3)', 7); arco(350, 24, 3, 4, 'rgba(140,54,38,0.3)', 2.6); g.filter = 'blur(13px)'; g.fillStyle = 'rgba(255,214,176,0.34)'; g.beginPath(); g.ellipse(320, 374, 44, 13, 0, 0, 7); g.fill(); g.filter = 'blur(3px)'; g.strokeStyle = 'rgba(146,60,42,0.24)'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(320, 374); g.quadraticCurveTo(317, 382, 320, 390); g.stroke(); g.restore(); };
+  arco(354, 50, 7, 13, 'rgba(150,62,42,0.36)', 7); arco(354, 29, 5, 4.6, 'rgba(140,54,38,0.46)', 2.4); g.filter = 'blur(11px)'; g.fillStyle = 'rgba(255,214,176,0.42)'; g.beginPath(); g.ellipse(320, 380, 42, 16, 0, 0, 7); g.fill();
+  for (const s of [-1, 1]) { g.filter = 'blur(9px)'; g.strokeStyle = 'rgba(150,62,42,0.17)'; g.lineWidth = 13; g.beginPath(); g.moveTo(320 + s * 60, 358); g.quadraticCurveTo(320 + s * 76, 380, 320 + s * 62, 408); g.stroke(); }
+  g.filter = 'blur(2.6px)'; g.strokeStyle = 'rgba(146,60,42,0.32)'; g.lineWidth = 5.4; g.beginPath(); g.moveTo(320, 373); g.quadraticCurveTo(318, 379, 320, 384); g.stroke(); g.restore(); };
+// el surquito de encima del labio, entre sus dos aristas
+const ALETA = (g) => { g.save(); g.lineCap = 'round'; g.filter = 'blur(0.5px)'; for (const s of [-1, 1]) { const P = [[376, 241.5], [381, 243], [383.8, 246.5], [384.2, 250.5], [382.6, 254.5]].map(([x, y]) => [320 + s * (x - 320), y, 0]); for (let i = 0; i < 40; i++) { const t = i / 40, a = catm(P, t), b = catm(P, t + 0.03), k = sin(PI * (0.08 + 0.88 * t)); g.strokeStyle = `rgba(122,50,36,${(0.25 + 0.45 * k).toFixed(2)})`; g.lineWidth = 0.3 + 1.3 * k; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } } g.restore(); };
+const FILTRO = (g) => { g.save(); g.lineCap = 'round'; for (const [x0, x1, w, col, b] of [[0, 0, 9, 'rgba(150,66,46,0.17)', 4], [-9, -13, 6, 'rgba(255,218,184,0.16)', 3.6], [9, 13, 6, 'rgba(255,218,184,0.16)', 3.6]]) { g.filter = `blur(${b}px)`; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(320 + x0, 276); g.lineTo(320 + x1, 304); g.stroke(); } g.restore(); };
 
 // ================================================================ pelo
 const dirP = (t, p) => [sin(t) * sin(p), cos(t), sin(t) * cos(p)], angD = (d) => { const l = Math.hypot(...d) || 1; return [Math.acos(clamp(d[1] / l, -1, 1)), Math.atan2(d[0], d[2])]; }, wr = (a) => Math.atan2(sin(a), cos(a));
@@ -262,11 +271,12 @@ const ZAPATILLAS = (a = '#a8442e', c = '#ecd9b2', suela = '#6f4a30') => ({ b }) 
 const SPEC = {
   name: 'robin', seed: 52, height: 0.88, age: 41, wrinkles: 0.12, skin: PIEL,
   head: { shape: 'man', w: 1.1, h: 1.02, low: 1.15, scale: 0.865 },
-  face: { three: 1, fino: 1, rim: 0, edge: [-0.24, 0.32, 0.16], shade: [0.56, 0.36, 0.33], soft: 2.4, napia: 1, fold: 0.15, clean: 0.85, act: { chR: 0.6, chL: 0.6 }, mid: 1.02, midD: 0.96, jawD: 0.96, jawW: 1.36, jawSq: 0.7, jawY: -0.75, chinW: 1.95, chinLen: 0.6, chinOut: 1.2, under: 0.55, bone: 0.85, boneY: 0.1, hollow: 0, fat: 0.4, fatY: 0.35, brow: 0.7, temple: 0.4, muzzle: 0.6, socket: 1.15,
-    masas: [[0, -0.84, 0.72, 0.2, 0.1, 0.1, 0.1, 0, 0], [0, -0.7, 0.98, 0.2, 0.035, 0.08, 0.07, 0, 1]] },
-  nose: { type: 'aquiline', size: 1.46, w: 1.42, len: 1.04, tip: 1.5, hump: 0.7, tipY: 0.0, wing: 1.45, ink: [206, 244, 0.95, 0] }, ears: { size: 1.12, out: 0.55, ph: 1.72 }, eyes: { color: '#5aa6d6', shape: 'droop', size: 0.96, gap: 0.93, heavy: 0.0, bags: 0.3 },
-  brows: { shape: 'bushy', sleek: 1, hairs: 9, thick: 1.7, len: 1.36, y: 26, color: '#6e452f' }, mouth: { w: 1.72, y: 0, full: 0.4, lips: '#d98768', teeth: '#fbf2e2', vol: 1 },
-  marks: { blush: false, skin: [RUBOR, SURCO, MENTON, BARBA('#7a4c3a', 0.55)], folds: 0.12, crease: 1.7 },
+  face: { three: 1, fino: 1, rim: 0, edge: [-0.24, 0.32, 0.16], shade: [0.56, 0.36, 0.33], soft: 2.4, napia: 1, fold: 0.15, clean: 0.85, expr: { neutral: { x0: -44, y0: -2, cx: 0, cy: 7, x1: 48, y1: -7, lR: 0, lL: 0 } }, act: { chR: 0.9, chL: 0.9 }, mid: 1.04, midD: 0.96, jawD: 0.98, jawW: 1.28, jawSq: 1, jawY: -0.2, chinW: 1.8, chinLen: 0.7, chinOut: 0.95, under: 0.6, bone: 0.85, boneY: 0.35, hollow: 0, fat: 0.25, fatY: 0.5, brow: 0.4, forehead: 0.4, temple: 0.4, muzzle: 0.9, socket: 1.15,
+    perfil: 1, mandib: 1, eyeTurn: 1.75, eyeOut: 0.25, eyeY: -1.2, relieve: 0.55, sonrie: 1, trazo: 2,
+    masas: [[0, -0.56, 0.6, 0.24, 0.16, 0.42, 0.16, 0, 0], [0, -0.98, 0.6, 0.26, 0.13, 0.36, 0.09, 0, 0], [0.36, -0.76, 0.36, 0.16, 0.16, 0.26, 0.1, 1, 0], [0.54, -0.7, 0.15, 0.2, 0.18, 0.36, 0.16, 1, 0], [0, -0.86, 0.3, 0.38, 0.14, 0.4, 0.18, 0, 0], [0, 0.34, 0.5, 0.62, 0.42, 0.44, 0.2, 0, 0]] },
+  nose: { type: 'aquiline', size: 1.5, w: 1.15, len: 0.84, tip: 1.4, out: 1.3, root: 1.3, hump: 0.65, tipY: 0.0, wing: 1.25, ink: [206, 244, 0.95, 0.5, 0.034, 0.012] }, ears: { size: 1.12, out: 0.55, ph: 1.72 }, eyes: { color: '#5aa6d6', shape: 'droop', size: 1.42, gap: 1.1, heavy: 0.0, bags: 0.06, par: 0.6, verge: 0, brillo: 1.15, cierre: 0.6, lagrima: 1.45, lagU: 0.25 },
+  brows: { shape: 'bushy', pieza: 3, thick: 1.8, len: 1.34, y: 20, color: '#7c4f35', densa: 4.6, alza: 0.002, cola: 0.013 }, mouth: { w: 1.65, y: -12, full: 0.56, comisura: 0.5, fina: 1, line: 1.9, out: 1.2, lips: '#cc7558', teeth: '#fbf2e2', vol: 1 },
+  marks: { blush: false, vol: 1, skin: [RUBOR, MENTON, FILTRO, ALETA, BARBA('#7a4c3a', 0.46)], folds: 0.55, crease: 1.7 },
   hair: { style: 'short', color: PELO, color2: PELO2, light: PELO3, skin3: PIEL, line: LINEA, sculpt: melena() },
   body: { build: 'stocky', shoulders: 1.04, chest: 1.08, waist: 1.0, belly: 0.25, legs: 0.92, neck: 1.05, neckLen: 0.02, hands: 1.32, long: 1.2, fat: 0.93, arms: 1.05, stoop: 0.06, three: { folds: 1.15 }, act: CUERPO },
   outfit: { top: { type: 'shirt', color: MOSTAZA, open: 1, vee: 0.46, gap: 0.42, buttons: 0, point: 1.15, roll: { q: 0.32, h: 0.05 }, tuck: false, fit: 1.12, y0: -0.07, trim: MOSTAZA, ground: TELAB, pattern: { kind: BICIS, colors: [MOSTAZA, ROJO], size: 0.21, res: 256 } }, bottom: { type: 'trousers', color: '#7b5130', cuff: true, relieve: (q, a) => -0.02 * smooth((0.075 - q) / 0.05), pattern: { kind: PANA, colors: ['#7b5130'], size: 0.075 } }, shoes: { type: 'sneakers', color: ROJO }, belt: null, extra: extras(VELLO, TIRA) },
@@ -280,6 +290,65 @@ const SPEC = {
   },
 };
 
+// ================================================================ los músculos de su sonrisa (sobre los de face3d.js, solo en su cabeza)
+// todo en px del dibujo de la cara YA puestos en su cabeza (los de face3d.js van en los de la plantilla, y con una boca tan ancha dejaban un escalón alrededor)
+const KX3 = 2.32 / 640, KY3 = 1.95 / 488, enCara = (f3, i) => { const [t, p] = f3.ang(i); return [p / KX3, (t - 0.905) / KY3]; };
+// el surco: nace en la aleta, rodea la mejilla subida y muere al lado de la comisura
+// (el dibujo va sobre la cara sonriendo, que es cuando se ve: M.Xs, M.Ys)
+const SURX = [[0, 68, 250], [0.2, 92, 251], [0.42, 118, 263], [0.64, 144, 286], [0.84, 160, 313], [1, 165, 342]], surcoP = (() => { const Q = []; for (let i = 0; i <= 60; i++) { const c = catm(SURX.map((p) => [p[1], p[2], 0]), i / 60); Q.push([c[0], c[1]]); } return Q; })();
+// [distancia con signo (+ hacia la mejilla), por dónde va 0..1]
+const surcoD = (x, y) => { let b = 1e9, bi = 0, bs = 1; for (let i = 0; i < 60; i++) { const [ax, ay] = surcoP[i], [cx, cy] = surcoP[i + 1], ex = cx - ax, ey = cy - ay, t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), i ? 0 : -9, i < 59 ? 1 : 9), dx = x - ax - ex * t, dy = y - ay - ey * t, d = dx * dx + dy * dy; if (d < b) { b = d; bi = i + t; bs = ex * dy - ey * dx > 0 ? -1 : 1; } } return [sqrt(b) * bs, bi / 60]; };
+const surcoK = (u) => smooth((u + 0.04) / 0.12) * (1 - smooth((u - 0.6) / 0.3));
+function musculos(f3, posa) {
+  const G = f3.G, D = G.D, N0 = G.N0, T = template(), n = T.n; if (D.tu) return D.tu; const g2 = (a, b, x, y) => exp(-(a * a) / (x * x) - (b * b) / (y * y));
+  const M = (D.tu = { X: new Float32Array(n), Y: new Float32Array(n), Xs: new Float32Array(n), Ys: new Float32Array(n), y0: 246, my: 326 + G.K.my });
+  for (let i = 0; i < n; i++) { const [X, Y] = T.R[i] === 4 ? [900, 900] : enCara(f3, i); M.X[i] = M.Xs[i] = X; M.Y[i] = M.Ys[i] = Y; }
+  const teje = (surco) => { for (let i = 0; i < n; i++) { if (T.R[i] === 4) continue; const X = M.X[i], Y = M.Y[i], A = abs(X), nx = N0[i * 3], ny = N0[i * 3 + 1], nz = N0[i * 3 + 2];
+    for (const s of [-1, 1]) { const x = s * X, xs = s * M.Xs[i], ys = M.Ys[i], sd = smooth((x + 24) / 52), U = s < 0 ? D.smR : D.smL, C = s < 0 ? D.cR : D.cL, [d, u] = surco && xs > 10 && ys > 170 && ys < 430 ? surcoD(xs, ys) : [x < 104 ? -30 : 30, 2], fuera = smooth((d + 5) / 30), baja = smooth((Y - M.y0 + 22) / 30);
+      // la mejilla: una manzana que sube y sale, cortada por el surco; por dentro, el bigote sube un poco con ella
+      const w = g2(x - 142, Y - 256, 64, 48) * smooth((x - 48) / 46) * lerp(1, fuera, baja), b = 0.28 * g2(x - 50, Y - 288, 56, 34) * sd * (1 - fuera), k = surcoK(u) * smooth((x - 20) / 20), gr = exp(-(d * d) / 170) * k * (1 - 0.7 * smooth((Y - 268) / 24)), lo = exp(-pow((d - 22) / 18, 2)) * k, q = w + b;
+      const o = 0.03 * w - 0.006 * gr + 0.005 * lo; U[i * 3] = q * s * 0.006 + nx * o; U[i * 3 + 1] = q * 0.02 + ny * o; U[i * 3 + 2] = nz * o;
+      // la comisura arrastra lo de alrededor, no la quijada ni la nariz
+      const cx = x - 82, cy = Y - M.my; C[i] = g2(cx, cy, cx > 0 ? 92 : 74, cy > 0 ? 74 : 62) * sd * (1 - (1 - smooth((A - 40) / 50)) * (1 - smooth((Y - M.y0 - 2) / 40))); }
+    const ql = smooth(A / 200); D.jaw[i] = smooth((Y - (M.my - 326) - lerp(320, 262, ql)) / lerp(16, 130, ql)) * (1 - smooth((A - 140) / 230)) * (1 - 0.34 * smooth((Y - 372) / 60)) * (1 - smooth((Y - 440) / 100)); } };
+  // los mofletes hinchados: un globo alto y redondo a cada lado de la boca (el de face3d.js caía sobre la quijada y le sacaba dos picos)
+  for (let i = 0; i < n; i++) { if (T.R[i] === 4) { for (let j = 0; j < 3; j++) D.pf[i * 3 + j] = 0; continue; } const X = M.X[i], Y = M.Y[i], A = abs(X), s = X < 0 ? -1 : 1, w = 0.07 * g2(A - 156, Y - 304, 92, Y < 304 ? 66 : 74) * smooth((A - 30) / 120), e = 0.012 * g2(A, Y - M.my, 60, 40) * (1 - smooth((A - 26) / 60)); D.pf[i * 3] = N0[i * 3] * w * 0.9 + s * 0.42 * w; D.pf[i * 3 + 1] = N0[i * 3 + 1] * w * 0.5 + 0.1 * w; D.pf[i * 3 + 2] = N0[i * 3 + 2] * w + e; }
+  const mira = () => { posa(); for (let i = 0; i < n; i++) { if (T.R[i] === 4) continue; const [t, p] = f3.angP(f3.P[i * 3], f3.P[i * 3 + 1], f3.P[i * 3 + 2]); M.Xs[i] = p / KX3; M.Ys[i] = (t - 0.905) / KY3; } };
+  teje(false); mira(); teje(true); mira(); teje(true); mira();
+  // la luz: el borde del parche de la boca, cosido con la mejilla
+  { const dN = G.dN, kN = G.kN, Z = []; for (let i = 0; i < n; i++) { if ((T.R[i] === 3 && T.J[i] > 8) || ((T.R[i] === 0 || (T.R[i] < 3 && T.J[i] > 7)) && abs(M.X[i]) < 270 && M.Y[i] > 190 && M.Y[i] < 410 && Math.hypot(M.X[i] / 34, (M.Y[i] - M.y0 + 14) / 30) > 1)) Z.push(i); } for (let it = 0; it < 14; it++) { const B = Z.map((i) => { const Q = T.nb[i], v = [0, 0, 0, 0]; for (const j of Q) { v[0] += dN[j * 3]; v[1] += dN[j * 3 + 1]; v[2] += dN[j * 3 + 2]; v[3] += kN[j]; } return v.map((x) => x / Q.length); }); Z.forEach((i, k) => { for (let j = 0; j < 3; j++) dN[i * 3 + j] = lerp(dN[i * 3 + j], B[k][j], 0.6); kN[i] = lerp(kN[i], B[k][3], 0.6); }); } }
+  return M; }
+// la tinta: ni rayas sueltas en el hocico ni una costura entre la mejilla y la nariz al verlo de lado; y la sombra que recoge la aleta
+const retoca = (f3, M) => { const g = f3.mesh.geometry, O = g.attributes.aO, B = O.array, Q = g.attributes.color, N0 = f3.G.N0, T = template(), q = f3.G.q, W = f3.S.N.wing.e, tope = [0, 0, 0]; for (let i = 0; i < T.n; i++) if (!T.R[i]) for (let j = 0; j < 3; j++) tope[j] = max(tope[j], Q.array[i * 3 + j]);
+  for (let i = 0; i < T.n; i++) { const A = abs(M.X[i]), Y = M.Y[i], r = T.R[i]; if (r === 4) continue; if (r === 3) { B[i * 2] *= 1 - smooth((A - 20) / 20); const j = T.J[i], sup = T.I[i] <= T.mouth[7].length / 2, c = sup ? [null, null, null, null, null, [0.86, 0.71, 0.66], [0.88, 0.75, 0.7], [0.94, 0.86, 0.82], [0.97, 0.92, 0.9]][j] : [null, null, null, null, null, [1, 0.95, 0.93], [0.98, 0.91, 0.88], [0.96, 0.9, 0.87]][j]; if (c) for (let q = 0; q < 3; q++) Q.array[i * 3 + q] *= c[q]; continue; }
+    // la mancha oscura del hueco entre la nariz y la mejilla, aclarada
+    { const h = min(1, 1.3 * exp(-pow((A - 80) / 40, 2) - pow((Y - 212) / 34, 2))) * smooth((A - 34) / 14); if (h > 0.02) for (let j = 0; j < 3; j++) Q.array[i * 3 + j] = lerp(Q.array[i * 3 + j], max(Q.array[i * 3 + j], tope[j]), h); }
+    const wa = (abs(q[i * 3]) - W[0]) / W[3], wb = (q[i * 3 + 1] - W[1]) / W[4], we = (q[i * 3 + 2] - W[2]) / W[5], wd = Math.hypot(wa, wb, we), boca = smooth((A - 26) / 14) * (1 - smooth((A - 200) / 30)) * smooth((Y - 268) / 10) * (1 - smooth((Y - 366) / 14)), fr = 1 - smooth((N0[i * 3] * Math.sign(M.X[i]) - 0.3) / 0.25), lado = max(smooth((A - 44) / 12), fr * smooth((A - 18) / 6)) * (1 - smooth((A - 130) / 30)) * smooth((Y - 170) / 14) * (1 - smooth((Y - 280) / 10)) * smooth((wd - 1.25) / 0.35); B[i * 2] *= 1 - max(boca, lado);
+    const a = (abs(q[i * 3]) - W[0]) / W[3], b = (q[i * 3 + 1] - W[1]) / W[4], e = (q[i * 3 + 2] - W[2]) / W[5], dw = Math.hypot(a, b, e), k = exp(-pow((dw - 1.16) / 0.2, 2)) * smooth((a + 0.1) / 0.5) * (1 - smooth((b - 0.7) / 0.5)); if (k > 0.01) { const c = [0.7, 0.46, 0.38]; for (let j = 0; j < 3; j++) Q.array[i * 3 + j] *= lerp(1, c[j], 0.3 * k * (1 - smooth((b - 0.2) / 0.5))); } }
+  // (y los puntos de en medio de cada arista, que face3d.js añade detrás)
+  const J = g.index.array, m = (z, a, b) => { B[z * 2] = 0.5 * (B[a * 2] + B[b * 2]); for (let j = 0; j < 3; j++) Q.array[z * 3 + j] = 0.5 * (Q.array[a * 3 + j] + Q.array[b * 3 + j]); }; for (let q = 0; q < J.length; q += 12) { const a = J[q], x = J[q + 1], z = J[q + 2], b = J[q + 4], y = J[q + 5], c = J[q + 8]; if (max(a, b, c) < T.n) { m(x, a, b); m(y, b, c); m(z, c, a); } } O.needsUpdate = Q.needsUpdate = true; };
+// sus líneas (las cuatro capas de face3d.js: frente · ceño y nariz · patas de gallo y ojera · surco de la sonrisa), más finas y a la medida de sus ojos y su boca
+let ARR = null; function arrugas(M) {
+  if (ARR) return ARR; const W = 1280, H = 976, out = new Uint8Array(W * H * 4), cs = document.createElement('canvas'); cs.width = W; cs.height = H; const g = cs.getContext('2d', { willReadFrequently: true });
+  // un trazo que nace fino, engorda y se afina; halo: la sombra blanda que lo acompaña por un lado
+  const ln = (P, w, a, o = {}) => { const n = 40, at = (t) => { const c = catm(P.map((p) => [p[0], p[1], 0]), t); return [c[0], c[1]]; }, forma = (k) => { const A = [], B = []; for (let i = 0; i <= n; i++) { const t = i / n, [x, y] = at(t), [x2, y2] = at(min(1, t + 0.02)), [x3, y3] = at(max(0, t - 0.02)), l = Math.hypot(x2 - x3, y2 - y3) || 1, r = w * 0.5 * k * pow(sin(PI * pow(clamp(0.02 + 0.96 * t, 0, 1), o.pico ?? 1)), 0.8); A.push([x - (y2 - y3) / l * r, y + (x2 - x3) / l * r]); B.push([x + (y2 - y3) / l * r, y - (x2 - x3) / l * r]); } g.beginPath(); A.concat(B.reverse()).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+    for (const [k, al, bl] of [[o.halo ?? 3.4, o.ha ?? 0.26, o.hb ?? 6], [1, 1, o.bl ?? 1]]) { g.save(); g.filter = `blur(${bl * 2}px)`; g.globalAlpha = a * al; g.fillStyle = '#fff'; forma(k); g.restore(); } };
+  const pass = (ch, f) => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.setTransform(2, 0, 0, 2, 0, 0); f(); const d = g.getImageData(0, 0, W, H).data; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out[((H - 1 - y) * W + x) * 4 + ch] = d[(y * W + x) * 4]; }, S = (f) => { for (const s of [-1, 1]) f((x) => 320 + s * x); };
+  pass(0, () => { for (const [y, w, a] of [[50, 92, 1], [28, 104, 0.85], [8, 80, 0.6]]) ln([[320 - w, y + 8], [320 - w * 0.5, y - 1], [320, y + 3], [320 + w * 0.5, y - 1], [320 + w, y + 8]], 4, a); });
+  pass(1, () => { S((X) => { ln([[X(14), 88], [X(10), 108], [X(13), 134]], 4.4, 1); ln([[X(14), 176], [X(26), 186], [X(31), 200]], 3, 0.7); }); ln([[302, 160], [320, 167], [338, 160]], 3, 0.7); });
+  pass(2, () => S((X) => { for (const [y0, x1, y1, w] of [[163, 199, 146, 3.4], [174, 208, 171, 3.8], [185, 201, 196, 3.4]]) ln([[X(170), y0 + 0.35 * (176 - y0)], [X((170 + x1) / 2), (y0 + y1) / 2 - 1], [X(x1), y1]], w, 1, { pico: 0.7 }); ln([[X(44), 210], [X(68), 221], [X(98), 224], [X(126), 218], [X(142), 207]], 2.8, 0.55, { halo: 3, ha: 0.12, hb: 3 }); }));
+  pass(3, () => {});
+  capa(M, W, H, (x, y) => { if (x < 40 || x > 190 || y < 205 || y > 375) return 0; const [d, u] = surcoD(x, y); if (u < -0.02 || u > 1.02) return 0; const k = surcoK(u), w = 1.1 + 2.5 * pow(sin(PI * clamp(0.04 + 0.92 * pow(clamp(u, 0, 1), 0.75), 0, 1)), 0.9), l = 1 - smooth((abs(d) - w * 0.45) / (w * 0.75)), h = exp(-pow((d + 1) / (d < 0 ? 7 : 11), 2)); return k * max(l, 0.3 * h); }, (o, v) => { out[o + 3] = max(out[o + 3], v * 255); });
+  // el hoyuelo que cierra cada comisura: de lado alarga la sonrisa
+  { const R = template().mouth[6], A = R[0], B = R[R.length / 2], cx = (abs(M.Xs[A]) + abs(M.Xs[B])) / 2, cy = (M.Ys[A] + M.Ys[B]) / 2, Q = [...Array(25)].map((_, i) => catm([[cx + 5, cy - 21, 0], [cx + 14, cy - 9, 0], [cx + 17, cy + 4, 0], [cx + 11, cy + 19, 0]], i / 24));
+    capa(M, W, H, (x, y) => { if (abs(x - cx - 8) > 30 || abs(y - cy) > 40) return 0; let b = 1e9, u = 0; for (let i = 0; i < 24; i++) { const [ax, ay] = Q[i], ex = Q[i + 1][0] - ax, ey = Q[i + 1][1] - ay, k = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), 0, 1), d = Math.hypot(x - ax - ex * k, y - ay - ey * k); if (d < b) { b = d; u = (i + k) / 24; } } const w = 3.8 * pow(sin(PI * clamp(0.03 + 0.94 * u, 0, 1)), 0.8); return max(1 - smooth((b - w * 0.4) / (w * 0.7 + 0.2)), 0.3 * exp(-b * b / 50) * sin(PI * u)); }, (o, v) => { out[o + 3] = max(out[o + 3], v * 255); }); }
+  const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return (ARR = t); }
+// pinta f(x, y) (px de su cara, x hacia fuera) en una textura con el reparto de la plantilla, triángulo a triángulo: la línea sale limpia aunque cruce el borde del parche de la boca
+function capa(M, W, H, f, pon) { const T = template(), I = T.tris, kx = W / 640, ky = H / 488; for (let q = 0; q < I.length; q += 3) { const a = I[q], b = I[q + 1], c = I[q + 2]; if (T.R[a] === 4 || T.R[b] === 4 || T.R[c] === 4 || (T.R[a] === 3 && T.J[a] < 7) || (T.R[b] === 3 && T.J[b] < 7) || (T.R[c] === 3 && T.J[c] < 7)) continue; const my = min(M.Y[a], M.Y[b], M.Y[c]), xy = max(M.Y[a], M.Y[b], M.Y[c]); if (xy < 120 || my > 420 || abs(M.X[a]) > 260) continue;
+    const ax = T.X[a] * kx, ay = T.Y[a] * ky, bx = T.X[b] * kx, by = T.Y[b] * ky, cx = T.X[c] * kx, cy = T.Y[c] * ky, D = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (abs(D) < 1e-6) continue; const x0 = max(0, Math.floor(min(ax, bx, cx)) - 1), x1 = min(W - 1, Math.ceil(max(ax, bx, cx)) + 1), y0 = max(0, Math.floor(min(ay, by, cy)) - 1), y1 = min(H - 1, Math.ceil(max(ay, by, cy)) + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const u = ((x + 0.5 - ax) * (cy - ay) - (cx - ax) * (y + 0.5 - ay)) / D, v = ((bx - ax) * (y + 0.5 - ay) - (x + 0.5 - ax) * (by - ay)) / D, w = 1 - u - v; if (u < -0.03 || v < -0.03 || w < -0.03) continue; const k = f(abs(w * M.Xs[a] + u * M.Xs[b] + v * M.Xs[c]), w * M.Ys[a] + u * M.Ys[b] + v * M.Ys[c]); if (k > 0.003) pon(((H - 1 - y) * W + x) * 4, k); } } }
+const suCara = (c) => { const L0 = c.L, posa = () => c._drawFace2({ expr: 'refe', mouth: 0, blink: 0, look: [0, 0] }); for (const k in c.looks) { const f = c.looks[k].headSec?.f3; if (!f || f.tu) continue; f.tu = 1; const M = musculos(f, () => { c.L = c.looks[k]; posa(); }); c.L = L0; f.mat.userData.u3.tW.value = arrugas(M); retoca(f, M); } c._drawFace2({ expr: 'neutral', mouth: 0, blink: 0, look: [0, 0] }); };
+
 const _E = new THREE.Euler(), _o = new THREE.Object3D();
 // el cuello de la camisa, un poco más despegado de la tela (si no, la punta se hunde y deja rayas de tinta) y sin luz de contra en el canto
 const cuelloFuera = (c) => c.root.traverse((m) => { const g = m.isMesh && !m.userData.outline && m.name.endsWith('tx:cuello') && m.geometry, A = g && g.attributes.position; if (!A || A.count !== 975 || g.userData.cuello) return; const U = g.attributes.uv; g.userData.cuello = 1; m.material.userData.noRim = true;
@@ -288,7 +357,7 @@ const cuelloFuera = (c) => c.root.traverse((m) => { const g = m.isMesh && !m.use
 // la espalda de la camisa: la tela sigue de largo al pasar por la costura de detrás (si no, la textura entera se apretaba en una tira de un dedo)
 const espalda = (c) => { for (const k in c.looks) for (const [q, { l }] of c.looks[k].bodySec?.three?.K.lives || []) if (q.includes('tx:tronco1')) for (const { g, m } of l.parts || []) { if (g.userData.espalda) continue; g.userData.espalda = 1; const U = g.attributes.uv, I = g.index.array, F = new Uint8Array(U.count); for (let f = 0; f < I.length; f += 3) { const T = [I[f], I[f + 1], I[f + 2]]; if (T.some((i) => U.getX(i) > 0.3 && U.getX(i) < 0.4999)) for (const i of T) F[i] = 1; } for (let i = 0; i < U.count; i++) if (F[i] || U.getX(i) < 0.4999) U.setX(i, U.getX(i) + 1); U.needsUpdate = true; if (m.material.map) { m.material.map.wrapS = THREE.RepeatWrapping; m.material.map.needsUpdate = true; } } };
 function envuelve(c) {
-  cuelloFuera(c); espalda(c);
+  cuelloFuera(c); espalda(c); suCara(c);
   // sin luz de contra: sus materiales, copiados (los de la piel y la tela lisa son de todo el reparto, y a los demás no se les toca)
   const propio = new Map(), copia = (q) => { let n = propio.get(q); if (!n) { n = q.clone(); n.onBeforeCompile = q.onBeforeCompile; n.customProgramCacheKey = q.customProgramCacheKey; n.userData = { ...q.userData, noRim: true }; propio.set(q, n); propio.set(n, n); } return n; };
   const viste = (m) => { if (m.isMesh && !m.userData.outline && !m.userData.tuMate) { m.userData.tuMate = 1; if ([].concat(m.material).every((q) => q.isMeshToonMaterial && !q.userData.u3?.uG)) m.material = Array.isArray(m.material) ? m.material.map(copia) : copia(m.material); else for (const q of [].concat(m.material)) q.userData.noRim = true; } }, mate = () => c.root.traverse(viste);

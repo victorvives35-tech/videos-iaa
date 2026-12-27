@@ -1,25 +1,18 @@
-# genio — «Aladdín» (1992): el Genio pidió un solo deseo y Disney no se lo cumplió
+# genio — «Aladdín» (1992): Disney le regaló un Picasso al Genio... y el Genio le declaró la guerra (versión 2, 27/12/2026)
 
-Guion: `videos/genio.txt`. Protagonista (tú): **Robin Williams, la voz original del Genio**, con ropa de calle, un baúl de sombreros y un
-pastelito con una vela. Duración estimada con los `timeline.json` de woody, minions, bandeja, hielo, corre, boda y matrix (motor 3, 0,0597 s por
-carácter): **203 palabras habladas** → voz ~66,7 s + 1,45 s de remate = **~68 s**; a 2,85 palabras/s, ~73 s: dentro de 60-75 s.
+Guion: `videos/genio.txt` (voz hecha, 70,76 s). Protagonista (tú): **la voz original del Genio**, con ropa de calle y un baúl de sombreros. Los nombres reales de este plan son
+solo para quien modela y para la descripción: en pantalla, solo el papel.
 
-**Revisión del 23/12/2026** (crítico): la pregunta grande se cierra ahora al 68-69 % (antes, al 74-76 %); el dibujante que se ríe pasa del s 14 al final, como lo que hay en las cintas
-sobrantes; entra la respuesta de verdad al Picasso («quemo la copia») en lugar de «lo cuelgas entre el conejo y la iguana»; y **ninguna tarjeta lleva el nombre de una persona real, solo su
-papel** (norma del 23/12/2026 de CLAUDE.md: manda sobre «Quién es quién»). Los nombres de este plan son para quien modela y para la descripción.
+**Hilo del vídeo: el cuadro.** Entra en el s 0 envuelto en papel de regalo y es la prueba de todo: con él te ganan, con él te pesan (el balancín), a él lo quieren quemar... y en el último
+plano, colgado encima de la chimenea, se suelta del clavo y lo cazas al vuelo a un palmo del fuego: acabas **abrazado al cuadro, en la misma postura que en el s 0** (bucle).
+Dos objetos hacen de rima: **el balancín** (el cuadro contra ti, s 8; «Aladdín 2» contra «Pretty Woman», s 48) y **el guion con tu nota «NO»** (s 37 y s 53).
+El pastelito con la vela de la primera versión desaparece: ya no significa nada en este guion. Si se queda algún sitio que lo ponga solo (carrito), se quita.
 
-**Hilo del vídeo: el pastelito con la vela** (`C.pastel`). La vela es el deseo. Encendida en el s 0; una manga con la chapa «DISNEY» la apaga con dos
-dedos (`hookb`); apagada en la tienda de teles y en tu casa; y en el último plano **la misma manga vuelve a entrar por el mismo sitio**, el público espera
-el pellizco... y esta vez deja un permiso firmado y **la enciende**. El último fotograma es el primero: bucle.
+Tono: comedia de guerra de broma. Tú contra una empresa enorme, con armas ridículas: un colador, un desatascador, un megáfono, una fotocopiadora.
+Música (`score_genio`): el hombre orquesta de siempre, pero **desfila**: caja, flautín, tuba y silbido; el motivo de guerra entra en `hookb`, vuelve en `posters!`, `burn!`, `revenge` y se
+convierte en piano pequeño y sincero en `perdon`.
 
-Música (`@music: comedia`, partitura propia `score_genio`): **un hombre orquesta**, porque eres uno. Piano de pared, contrabajo, escobillas, silbido, kazoo,
-bombo de pie y bocina, y cada sombrero trae su instrumento. La vela tiene su nota: **una sola celesta, siempre la misma**, que se corta en seco en `hookb` y se
-vuelve a oír entera en `end3`. En `shadows`, los 25 sombreros son 25 compases de medio segundo, cada uno en un estilo. En `tvs`, el mismo tema en versión
-anuncio (organillo de juguete, chillón). En `sorry!`, bolero de violín de rodillas. En `picasso^`, coro de museo que se atraganta. En `burn!`, silencio, cerilla
-y masticación de conejo; en `copy`, la fotocopiadora marca el compás y entra un trombón satisfecho. En `joke2`, bombo, plato y bocina. En `no~`, trituradora a ritmo. En `perdon`, se queda el piano solo (lo único tierno). En `homer`,
-tuba amable. En `laugh~`, vuelven los 25 compases de `shadows`, con sonido de cinta. En `end2!`, la celesta empieza a asomar, desafinada; golpe final en `c.mark('end', t)`: cerilla + celesta + soplido.
-**Nada que recuerde a la película**: ni swing de orquesta grande con coros, ni metales de Broadway, ni laúdes, panderos, crótalos o escalas
-«orientales», ni ninguna canción suya, ni el tema de la serie de Homer, ni «Cumpleaños feliz».
+**Nota (versión 2):** en las secciones «Reparto» y «Localizaciones» que siguen, los nombres de planos son de la primera versión; mandan las tarjetas y la lista de planos del final.
 
 ## Lo que NO se recrea (obligatorio)
 - **El Genio no sale nunca, ni parecido, ni insinuado.** Nada azul que hable, ni cola de humo, coleta, perilla rizada, pendiente, brazaletes, fajín, orejas en punta o brazos
@@ -53,7 +46,7 @@ sale ningún nombre: el parecido y la etiqueta con el papel tienen que bastar.
 2. **Eric Goldberg, el que dibuja al Genio (`C.eric`)**, 36 años en 1991. Redondo y pequeño, **nube de rizos castaños con tres lápices clavados**, gafas grandes de pasta carey, bigote
    poblado que se le mete en la boca al reír, mofletes, nariz de botón. Camisa de cuadros verdes y rojos, **pajarita amarilla torcida**, chaleco con bolsillos, dedos negros de grafito; bloc siempre
    abrazado. Se ríe con todo el cuerpo: hombros, barriga, silla. Look `d2023` (68): la misma nube, blanca, bigote blanco, cárdigan verde, la misma pajarita. Expresiones: aguantarse (morado, moflete a punto), estallido, llanto de
-   risa, «no he sido yo», asombro de niño (2023). **No sale hasta `laugh~`** (s ~57): ahí lleva la etiqueta.
+   risa, «no he sido yo», asombro de niño (2023). **EN LA VERSIÓN 2 NO SALE.
 3. **Jeffrey Katzenberg, el jefe de cine de Disney (`C.katz`)**, 41. Menudo, seco y rapidísimo; **calva brillante con herradura de pelo oscuro**, gafas ovaladas de metal fino, nariz afilada, cuello
    corto, sonrisa de tener prisa. **Camisa blanca impecable, corbata burdeos, tirantes no, zapatillas blancas de deporte con el traje gris** y teléfono-ladrillo de 1991. Trato amable: es simpático y va acelerado, no un
    villano. Expresiones: prisa, «hecho», sudor frío, risa que no quería.
@@ -85,104 +78,71 @@ sale ningún nombre: el parecido y la etiqueta con el papel tienen que bastar.
 7. **El pasillo de las voces (1995)**: corredor estrecho verde oliva con ocho puertas iguales, piloto rojo encima de cada una y **placas de quita y pon**: «LA ABUELA», «EL PERRO», «EL GENIO». Una papelera metálica enorme al fondo.
 8. **El archivo (2023)**: sótano blanco y frío de estanterías que se mueven sobre raíles con un volante, luz de sensores que se enciende por tramos, escalera con ruedas, carrito con un magnetofón antiguo. El único sitio de hoy, y el más oscuro: la vela manda.
 
-## Tarjetas
-- `title` (s 0): «ALADDÍN» en texto plano + chip «1992». Arriba, ≤1,2 s; no tapa la vela ni la cara.
-- **Ninguna lleva nombres de actores ni de directivos** (norma del 23/12/2026): solo el papel.
-- `name` (en «Tú», ~4,3 s): `<b>LA VOZ DEL GENIO</b>` + chip de esquina «1991».
-- `pay` (en «cobras», ~5,8 s): dos líneas, «LO NORMAL: **8 MILLONES $**» · «TÚ: **UNOS 75.000 $**».
-- `quote` (en «No quiero», ~14,4 s): globo «NO QUIERO *VENDER* NADA» + firma «— la voz del Genio, 1993». Es la respuesta a la primera pregunta: se tiene que leer.
-- `katz` (en «Disney dice», ~17,9 s): `<b>EL JEFE DE CINE DE DISNEY</b>`. Chip pequeño: «DE PALABRA, SIN PAPELES».
-- `picasso` (en «con un Picasso», ~27,3 s): cartela de museo: «PICASSO, DISFRAZADO DE VAN GOGH» + línea fina «(recreación nuestra)». Evita el «¿por qué le falta una oreja?».
-- `joke` (en «En la tele», ~35,1 s): rótulo de tele «LA VOZ DEL GENIO · 1993», dentro de las pantallas (sin cadena ni programa).
-- `roth` (en «otro jefe», ~44,2 s): `<b>EL NUEVO JEFE DE CINE DE DISNEY</b>` + chip «1994».
-- `perdon` (en «pedirte», ~46,3 s): titular del periódico, de atrezo: «PERDÓN». Debajo, tarjeta con la cita: «HABÍAMOS QUEDADO CON ÉL EN NO HACERLO» + firma «— Disney, 1994».
-- `homer` (en «La voz», ~49,9 s): `<b>LA VOZ DE HOMER SIMPSON</b>` + chip «GENIO EN LA 2.ª PELÍCULA».
-- `scrap` (en «Y todo», ~51,5 s): chip «PARA LA 3.ª PELÍCULA · 1996».
-- `goldberg` (en «El que dibujaba», ~56,9 s): `<b>EL QUE DIBUJÓ AL GENIO</b>` + chip «1991» (es un salto atrás: que se note).
-- `end` (en «Treinta», ~61,7 s): chip «ÉRASE UNA VEZ UN ESTUDIO · 2023».
-- `permit` (en «pero antes», ~65,1 s): de atrezo, en el papel: «PERMISO» y una casilla marcada, «TU FAMILIA: SÍ».
-- Ninguna tarjeta tapa caras; subtítulo a `cap` 0.72 (franja ~0.62-0.78): caras, vela, cuadro, periódico y placas por encima de y 0.58. `c.key()` en la vela, los fajos, el cuadro, el periódico,
-  la placa «EL GENIO» y la caja «SOBRAS».
+## Tarjetas (todas arriba, y 0.05-0.14; ninguna con nombres de actores ni directivos)
+- `title` (0,05; ≤1,2 s): «ALADDÍN» + chip «1992».
+- `name` (5,58): `<b>LA VOZ DEL GENIO</b>` + chip «VOZ ORIGINAL».
+- `pay` (8,12): dos líneas: «EL CUADRO, SEGÚN LA PRENSA: **1 MILLÓN $**» · «TÚ: **UNOS 75.000 $**».
+- `katz` (14,98): `<b>EL JEFE DE CINE DE DISNEY</b>` + chip «DE PALABRA».
+- `posters` (26,25): «SEGÚN CUENTAN» · «**300** QUITADOS EN LOS ÁNGELES».
+- `prod` (35,15): `<b>UN PRODUCTOR</b>`.
+- `homer` (43,08): `<b>LA VOZ DE HOMER SIMPSON</b>` + chip «ALADDÍN 2 · EN INGLÉS».
+- `pretty` (47,64): «MÁS BENEFICIO, SEGÚN TV GUIDE» · chip «PRETTY WOMAN = MUJER BONITA».
+- `roth` (52,99): `<b>EL NUEVO JEFE DE CINE DE DISNEY</b>` + chip «1994».
+- `perdon` (56,41): de atrezo, el titular «PERDÓN»; debajo, chip «1994».
+- `scrap` (60,07): chip «PARA LA 3.ª PELÍCULA · 1996».
+- `end` (65,83): chip «TU SALÓN, SEGÚN TV GUIDE · 1996».
+- `c.key()` en el cuadro, el balancín, el fajo, la tele de casa, los carteles, la fotocopia, el guion, la placa «EL GENIO», el periódico y las cintas.
 
-## Lista de planos
-Tiempos estimados. `!` = barrido, `~` = corte en movimiento, `^` = empuje a través. Escala: G general, M medio, PP primer plano, D detalle.
-**Del s 0 al 26 tú estás en todos los planos, y nunca por debajo de un tercio del alto.** Una acción clara por plano: lo que no quepa en su duración, se quita antes que acelerarlo.
+## Lista de planos (tiempos reales)
+`!` barrido, `~` corte en movimiento. G general, M medio, PP primer plano, D detalle. **Tú sales en todos hasta el s 38.** Una acción clara por plano; lo que no quepa, se quita.
 
-| t (s) | cue | palabra | loc. | escala · cámara | se ve y qué hacen | sonido |
-|---|---|---|---|---|---|---|
-| 0,0 | hook | En | 1 | M · contrapicado pegado al salpicadero, el carrito avanza | **la llama de una vela, enorme, en primer término**: un pastelito clavado en el salpicadero de un carrito de golf en marcha. Detrás, tu cara iluminada por ella, los carrillos como globos, los ojos apretados y **los dedos de las dos manos cruzados**; las palmeras y las bombillas de obra pasan de largo. En «deseo», coges aire hasta levantarte del asiento; tarjeta `title` | celesta de una nota, aire que entra, ruedecillas |
-| 2,6 | hookb | y | 1 | PP · fijo con deriva, perfil | vas a soplar... y entra por la derecha una manga de traje con la chapa «DISNEY»: dos dedos pellizcan la mecha, **«pst»**. El hilo de humo gris te sube por la nariz; abres un ojo, bizqueas y se te desinflan los carrillos | pellizco, la celesta se corta, globo que se desinfla |
-| 4,3 | you! | Tú | 3 | M · barrido; grúa que sube y rodea el micro | la nave de madera: te plantas delante del micro de un salto, abres los brazos y sueltas la voz: el chorro de aire hace ondear las sábanas que tapan los atriles; tarjeta `name` | eco de catedral, kazoo, sábanas |
-| 5,8 | pay | cobras | 2 | G · alejamiento rápido que descubre los cien huecos | el contable tiene detrás una estantería con **cien fajos iguales**; tú alargas las manos para cogerlos todos; él saca **uno**, lo sopla para quitarle el polvo y te lo pasa por la reja. Lo miras, miras los otros noventa y nueve | sello, un fajo que cae: «plof» |
-| 8,2 | pact~ | a | 2 | PP · corte en movimiento; lateral corto | te acercas a la reja, a dos dedos del contable, levantas un índice («una») y sacas del bolsillo de la camisa **el pastelito con la vela apagada**: lo pones encima del fajo, como quien firma. El contable se asoma, intrigado | susurro, celesta muy floja |
-| 9,5 | take! | Grabas | 3 | G · travelling lateral a ras de suelo, entre atriles | baúl abierto: te calzas un bombín de una patada, te tiras de rodillas y te deslizas hasta el micro; un técnico canta la claqueta «TOMA 1»; en primer término, al lado del baúl, la caja «SOBRAS · 1991», vacía | baúl, rodillas sobre madera, claqueta |
-| 10,9 | shadows | veinticinco | 3 | M · media órbita alrededor de ti, con la pared al fondo | **un sombrero cada tres fotogramas y, con cada uno, otra cara y otra sombra**: la pared se va llenando con el tenor, la abuela, el vaquero, el buzo, el boxeador... que se quedan ahí cuando te cambias. En «distintas», veinticinco sombras, en fila, saludan a la vez; tú, debajo, con seis sombreros puestos; a un lado, las cintas ya rebosan de la caja «SOBRAS» | un instrumento por sombrero, contador de tomas, aplauso de sombras |
-| 13,7 | wish! | Y | 1 | M · barrido; travelling de coche a coche, de lado | el carrito otra vez, sol bajo. Conduces tú; Katzenberg, a tu lado, sujeta papeles que se vuelan y el teléfono-ladrillo. Coges el cartel «SE VENDE» que alguien ha pegado en el volante y lo tiras por encima del hombro; globo `quote` | ruedecillas, papeles, cartel que vuela |
-| 15,9 | wish2 | ni | 1 | G · cámara delante del carrito, travelling hacia atrás | por tu izquierda corre **un hombre disfrazado de hamburguesa** ofreciéndote otra hamburguesa; por la derecha patina **la pera gigante**; dices que no a uno, que no al otro, pisas a fondo y los dejas atrás; cruzáis por delante del telón de cielo | gomaespuma, patines, bocinazo |
-| 17,7 | deal | Y | 1 | M · casi cenital, giro lento | apretón de manos por encima del pastelito, encendido de nuevo; Katzenberg cierra el trato, colgando y descolgando a la vez; tarjeta `katz`. Atrás, **la pera se ha subido al carrito y nadie la ve** | apretón, celesta, un patín que chirría |
-| 19,5 | street! | Pero | 4 | G · barrido; grúa que baja desde las luces de Navidad | noche mojada, noviembre de 1992: pancarta «HOY, ESTRENO» de lado a lado, compradores con paraguas; tú, con la bufanda y una bolsa de naranjas, andando a saltitos, saludando a todos | lluvia fina, campanillas, silbido tuyo |
-| 20,9 | tvs | y | 4 | M · travelling lateral, desde dentro del escaparate | doce teles encendidas entre la cámara y tú. En las doce, **la pera con patines hablando con tu boca**; en la acera, tú, con la boca cerrada. Te paras; ellas siguen. En «vendiendo», las doce gritan a la vez, salen doce etiquetas de precio, y de la juguetería sale una señora con diez peras que hablan todas como tú. Se te cae la bolsa: ruedan las naranjas | tu galimatías ×12 en tono de anuncio, organillo, naranjas |
-| 23,8 | sorry! | Cómo | 5 | M · barrido; contrapicado desde la escalinata | cola de repartidores en tu puerta, cada uno con la tarjeta «DE: DISNEY»: ramo, cesta de fruta, globo con forma de corazón. Miras por la ranura del buzón: **solo se te ven los ojos y las cejas**; la tapa cae. «Clac». Siguiente. «Clac» | bolero, tapa del buzón a ritmo |
-| 26,0 | crate | Disney | 5 | G · fijo con deriva, desde dentro del salón | la puerta se pone gorda: entra a empujones **un cajón de madera con lazo, más grande que el marco**, y se lleva el marco puesto; tú y la iguana, de espaldas, lo veis llegar | madera que cruje, yeso, lazo |
-| 27,3 | picasso^ | con | 5 | M · empuje a través de las tablas, que sigue en media órbita hasta ti | la tapa cae hacia la cámara, polvo... y el cuadro: cara de frente y de perfil a la vez, sombrero de paja, vendaje donde faltaría una oreja, ocres, rosas y verdes, marco dorado; tarjeta `picasso`. Te pones a su lado, de perfil y de frente, imitándolo, y te buscas la oreja. En «millón» se descuelga del marco **una etiqueta como de rebajas, con tantos ceros que da dos vueltas**: se te cae la mandíbula | tapa, coro de museo que tose, caja registradora en «millón» |
-| 30,6 | burn! | Un | 5 | PP · fijo, simétrico | cuatro caras a la misma altura, en fila: conejo, cuadro (apoyado en el aparador), tú, iguana. **Las cuatro, con el mismo ceño.** Tienes el teléfono de pared en la oreja, con el cable estirado, y de él sale un garabato de voz indignada; en «quemes» entra en cuadro tu otra mano con **una cerilla encendida**. La cerilla ilumina el marco... y la iguana la apaga de un soplido, sin cambiar de cara | voz ininteligible de teléfono, cerilla, «fff», «ñac, ñac» del conejo |
-| 32,5 | copy | Y | 5 | M · alejamiento corto que descubre la fotocopiadora y la chimenea | en «copio», la fotocopiadora escupe **un Picasso de papel, torcido y en blanco y negro**; en «quemo», lo echas a la chimenea y te calientas las manos encantado, con el original bien abrazado debajo del brazo. El conejo se está comiendo otra copia | fotocopiadora a ritmo, llamarada pequeña, trombón satisfecho |
-| 35,1 | joke! | En | 4 | G · barrido; grúa que baja sobre el corro | la misma acera, 1993, a media tarde: en las doce teles, ahora **tú de verdad**, con americana, moviéndote de una pantalla a otra (te sales por la derecha de una y entras por la izquierda de la siguiente); en la acera, la gente se junta | murmullo, zapping |
-| 38,4 | fingers | tiene | 4 | D · travelling lateral por las pantallas | en cada tele, tu mano enseña cuatro dedos con el pulgar escondido: cuatro, cuatro, cuatro... En la última asoma el pulgar y lo metes de un manotazo | cuatro golpes de bloque de madera |
-| 39,6 | joke2 | Porque | 4 | M · contraplano desde el escaparate, fijo con deriva | la calle entera se parte de risa; en medio, el jefe de cine de Disney se está riendo también... hasta que el camarero del café de al lado le tiende **la cuenta en un platillo**: intenta cogerla con cuatro dedos y el pulgar escondido, se le escurre, silba y se la pasa al de al lado | carcajada, papel que resbala, bombo, plato y bocina |
-| 41,9 | no~ | Y | 5 | M · corte en movimiento; travelling que sigue los papeles | tu salón: por el buzón entra un chorro de guiones con la cubierta «ALADDÍN 2»; los pasas por encima del hombro **sin mirarlos** y caen en la jaula del conejo, que ya se ha hecho una cama; niegas con la cabeza a la vez que la iguana | buzón, papel, trituradora de dientes |
-| 43,2 | roth! | Hasta | 6 | G · barrido; plano holandés de la cuesta | la calle más empinada del mundo: el nuevo jefe (Joe Roth; tarjeta `roth` en «otro jefe») la sube echando el bofe con **un periódico doblado más alto que él** bajo el brazo; el tranvía lo adelanta con todos mirando | campana, resuello, sirena de niebla |
-| 44,8 | cheap | y | 6 | M · cámara al hombro, en tu puerta | abres en bata de lana, con la iguana al hombro, y miras detrás de él: ni cajón, ni lazo. Él se vuelve los bolsillos del revés: vacíos. Solo el periódico, con su etiqueta: **«25 CENTAVOS»** | forro de bolsillos, grillo |
-| 46,3 | perdon | pedirte | 6 | D → G · alejamiento largo calle abajo | lo abre: la portada es una sola palabra, **«PERDÓN»**, y él detrás, solo ojos. La cámara se aleja y toda la calle lo está leyendo: el tranvía entero, el cartero, las ventanas, el quiosco: «PERDÓN», «PERDÓN», «PERDÓN». En la puerta, a ti se te tuerce la boca; la iguana, por primera vez, parpadea; tarjeta `perdon` | piano solo, periódicos que se abren como palomas |
-| 48,0 | back! | Y | 7 | M · barrido; travelling de seguimiento a tu espalda | el pasillo de las voces: avanzas con el baúl de sombreros a rastras y cada puerta se abre a tu paso; llegas a la placa «EL GENIO», llamas... **y abren desde dentro** | baúl, puertas en escala, pomo |
-| 49,9 | homer | La | 7 | M · fijo con deriva | en el hueco, Dan Castellaneta con los cascos puestos, el termo en la mano y una sonrisa de pillado; os miráis, os señaláis a la vez; tarjeta `homer` | tuba amable, «ups» |
-| 51,5 | scrap | Y | 7 | D · contrapicado desde el fondo de la papelera | miramos desde dentro: caen cintas hacia la cámara, todas con «GENIO · TOMAS DEL SUSTITUTO»; arriba, en el borde, asoman vuestras dos cabezas; Dan se encoge de hombros, **te encasqueta uno de tus sombreros** y os dais la mano | cintas, tapa metálica, apretón |
-| 54,3 | end! | Tus | 8 | G · barrido; travelling lateral con la escalera | 2023: las luces del archivo se encienden por tramos; la archivera se desliza en la escalera con ruedas por delante de miles de cajas iguales, frena con la zapatilla y saca una: **«SOBRAS · 1991»**, aplastada y amarillenta, con tu bombín encima; la abre y sopla: polvo gris de sótano, que cae hacia abajo (nunca una nube que sube ni toma forma) y tapa el cuadro un instante | sensores, raíles, polvo |
-| 56,9 | laugh~ | El | 3 | M · corte en movimiento a través del polvo (la caja, en el mismo sitio, nueva); sube de la caja a ellos | 1991: la misma caja, recién estrenada, y encima **el que dibujaba al Genio**, sentado a tus pies con el bloc, **morado de aguantarse la risa**, un lápiz mordido entre los dientes; tú le acercas la cara con una pamela puesta, él hincha los mofletes... y el lápiz se parte; tarjeta `goldberg` | los compases de `shadows` con sonido de cinta, chirrido de contención, «crac» |
-| 60,0 | out | que | 3 | G · travelling hacia atrás por delante de la silla | dos técnicos se lo llevan en su silla de ruedas de oficina, doblado de risa y soltando hojas; tú le dices adiós con la pamela junto a la pared de sombras, que también saludan; la puerta acolchada se cierra | carcajada que se aleja, ruedas, «plof» de puerta |
-| 61,7 | end2! | Treinta | 8 | M · barrido; grúa que sube del magnetofón a la pared | 2023: la cinta gira en el magnetofón; a su lado, **el mismo dibujante, con la nube de rizos ya blanca** y la misma pajarita; enciende un foco bajo y en la pared blanca **sale tu sombra con el bombín**, y detrás todas las demás; él se muerde un lápiz para no reírse, otra vez, y otra vez se le parte; tarjeta `end` | clic, tu galimatías lejano, sombras que se empujan, «crac» |
-| 65,1 | end3 | pero | 8 | M · baja y se clava en el encuadre de `hook` (con los 1,45 s de remate) | en la mesa, **el pastelito**. Por la derecha entra **la misma manga con la chapa «DISNEY»**, exactamente como en `hookb`; las sombras contienen el aliento... Deja un papel, «PERMISO · TU FAMILIA: SÍ», y con una cerilla **enciende la vela**. La llama llena el primer término, como en el s 0; detrás, en la pared, tu sombra se quita el bombín, hincha los carrillos... y la llama se inclina | cerilla, celesta entera, aire que entra (`c.mark('end')`), sin fundido |
+### Bloque A
+| t | cue | palabra | sitio | escala · cámara | qué se ve |
+|---|---|---|---|---|---|
+| 0,05 | hook | En Aladdín, Disney le regaló un Picasso al Genio | casa | M contrapicado, acercamiento corto con ligera órbita | Ya en marcha en el primer fotograma: **abrazas un cuadro enorme** a medio desenvolver (papel de regalo rojo a tiras, lazo, tarjeta «DE: DISNEY»), con los pies casi en el aire. En «regaló» arrancas de un tirón el papel que queda y sale volando hacia la cámara; en «Picasso» el cuadro se ve entero: cara de frente y de perfil, sombrero de paja. Lo besas, cara de niño en Reyes. El conejo come papel. Tarjeta `title` |
+| 3,33 | hookb | ¡y el Genio le declaró la guerra! | casa | PP frontal, golpe de cámara atrás en «guerra» | Mismo sitio, **la cara te cambia de golpe**: te calzas un colador a modo de casco («clonc»), te pintas dos rayas en los pómulos con el rojo del lazo y en «guerra» sacas pecho y apuntas a cámara con un desatascador, con el cuadro detrás de ti como un escudo. La iguana, a tu lado, lleva una taza por casco. Es el plano de la miniatura |
+| 5,58 | you! | Tú, que le pones la voz, abres el paquete | sala | M de barrido, grúa que baja | Nave de grabación, delante del micro: en «voz» sueltas la voz y ondean las sábanas (dos sombras de tus personajes en la pared); entra un técnico con el cajón en una carretilla; en «abres» le das un tirón al lazo y la tapa cae: luz dorada en tu cara. Tarjeta `name` |
+| 8,12 | price | Dicen que el cuadro costó diez veces más... ¡que tú! | sala | G lateral, fijo con deriva; sube contigo en «tú» | **El balancín**: un tablón sobre un bidón de cable. Tú, sentado en un extremo, esperando muy digno; dos técnicos dejan caer el cuadro en el otro en «más»... y en «¡que tú!» sales disparado hacia arriba, fuera de cuadro; caen tu zapatilla y tu sombrero. Tarjeta `pay` |
+| 11,46 | pay! | Porque cobraste casi nada... | pagos | M, alejamiento que descubre los cien huecos | Caes sentado en el taburete de la ventanilla (enlaza con la caída). Detrás del contable, cien fajos; te pasa **uno**, le sopla el polvo y, antes de soltarlo, le quita un billete. Lo miras, miras los demás |
+| 13,15 | pact~ | a cambio de una promesa: | calle (carrito, tarde limpia) | D de manos → PP; susurro | **Dos meñiques que se enganchan**: el tuyo, peludo, y el de un puño de camisa blanca. Tú, con cara de confidencia, muy serio, como en el patio del colegio |
+| 14,98 | pact2 | Disney no vendería nada con tu voz | calle (carrito) | M de frente, travelling hacia atrás | Se abre: conduces tú, el jefe de cine al lado, con el teléfono-ladrillo en la otra oreja y los meñiques aún enganchados. En «vendería» arrancas del volante el cartel «SE VENDE» y lo tiras por encima del hombro: se lo queda pegado en la espalda al jefe, sin que nadie lo vea. Tarjeta `katz` |
+| 17,24 | tele! | Pero enciendes la tele... | casa (noche) | M desde detrás de la tele de casa, contraluz de pantalla | Bata, cuenco de palomitas, la iguana y el conejo en el sofá contigo; aprietas el mando y la luz de la pantalla os pinta la cara a los tres. Sonrisa a punto |
+| 18,63 | tvs | ¡y ahí está tu voz, vendiendo cosas de Disney! | casa (noche) | contraplano por encima de tu nuca, acercamiento rápido a la pantalla; acaba en tu cara | En la pantalla, **la pera con patines habla con tu boca**; en «vendiendo» las cajas «DISNEY» con etiqueta de precio **salen de la pantalla a borbotones** y os entierran en el sofá; solo asoma tu cara, helada, con una palomita en el labio. La pera de juguete te cae encima y sigue hablando |
 
-## Comprobaciones de guion (reglas del canal)
-- **Frase 1** (0-~4,3 s): «En Aladdín, el Genio pidió un solo deseo... ¡y Disney no se lo cumplió!». Título, sin año, y la paradoja: el Genio es el que los concede. Se entiende sin haber visto la película.
-- **Frase 2** (~4,3 s por el modelo; con 72 caracteres de gancho, *minions* la dio en el s 4,9): «Tú, que le pones la voz, cobras cien veces menos de lo normal...». Aclara quién es ese «Genio» dentro de una acción; sin «Eres», años ni lugares.
-  **Si la voz real pasa del s 5,0, recortar `{pause:-0.2}` del gancho antes que tocar el texto.**
-- **Del s 3 al 20**: 0 s de frases que solo sitúan o presentan (cobras, grabas, pides, aceptan, se estrena). Ningún nombre propio en la voz en ese tramo salvo Disney.
-- **Hoja de 9 fotogramas** (s 3, 4,5 … 15): `hookb`, `you!`, `pay` ×2, `pact~`, `take!`, `shadows` ×2 y `wish!`: sales en los 9.
-- **Preguntas encadenadas**: ¿qué deseo? (s 2,6 → 14,4, «No quiero vender nada») y la grande, ¿cómo se le pide perdón a un genio? (s 23,8 → 46,3-47,2): se cierra al **68-69 %**, dentro del 60-70 %, con la respuesta contraria a la
-  esperada: después del millón, lo que funciona es una palabra. Entre medias, un golpe cada 3-5 s (el Picasso, la copia quemada, el ratón).
-- **Última frase**: dato nuevo (el corto de 2023) y remate que da la vuelta al gancho: entonces no cumplió, ahora pide permiso. «Pidió» en la primera frase, «pide» en la última.
-- **Siembra y recogida**: la vela (s 0 → 65), la manga (s 2,6 → 65), las tomas distintas y la caja «SOBRAS» (s 9,5-13 → 54-62), el lápiz partido (s 57 → 62), el millón (s 27) contra los 25 centavos (s 45).
-- **Quién es quién**: las cinco personas reales salen con una etiqueta que dice su papel la primera vez que se les ve la cara; ninguna dice el nombre. El jefe de cine de Disney reaparece en `joke2` con la misma ropa. Lo que no es literal se marca
-  (`DE PALABRA, SIN PAPELES`, «recreación nuestra»).
-- **Planos**: 32 cues, de 1,2 a 3,5 s; 11 barridos, 3 cortes en movimiento y 1 empuje. PP y D: 6 de 32 (`hookb`, `pact~`, `burn!`, `fingers`, `scrap` y el arranque de `perdon`; ≤1/3). Acercamientos: 1
-  (`picasso^`); alejamientos: 3 (`pay`, `copy`, `perdon`). Nunca dos seguidos con la misma escala y el mismo movimiento (comprobar en `qa.py` `back!` y `homer`, y `end2!` y `end3`, que son M seguidos con movimientos distintos). `burn!`, fijo, dura 1,9 s: lo mueven la cerilla y el conejo.
-- **Fondos vivos**: palmeras, bombillas, aspersores y telón que cruza; sábanas y sombras; lluvia, vapor y autobuses; niebla, bombilla del terrario, chimenea, conejo que mastica; tranvía y ropa tendida; pilotos de las puertas; luces por tramos.
-- **Cuidado con otros Shorts**: el de *Monstruos, S.A.* (boo) también acaba con tomas viejas que se reutilizan y con «Y esta vez...»: aquí se ha evitado esa construcción («pero antes, ¡pide permiso!»).
+### Bloque B
+| t | cue | palabra | sitio | escala · cámara | qué se ve |
+|---|---|---|---|---|---|
+| 21,33 | posters! | Y la ciudad, llena de carteles del Genio | acera de día | G, grúa que sube y descubre la calle | Carteles nuestros, **solo letras: «EL GENIO»** (tipografía del canal, naranja y crema, sin dibujo): en la parada, en el autobús, en las farolas, en el buzón, en el carrito de los helados, en la chaqueta de un perro. Sales de la tienda y, al girarte, llevas uno pegado en la espalda |
+| 24,01 | protest | Protestas... y cuentan que los quitan | acera de día | M, cámara al hombro | Colador puesto y megáfono: gritas y se te levanta el flequillo del guardia de enfrente. Detrás, cuatro obreros con escaleras los arrancan a toda prisa, en cadena, y se los comen, se los guardan, los barren. Te quedas satisfecho, brazos en jarras |
+| 26,25 | around | ¡Pero solo donde tú puedes verlos! | acera de día | M de seguimiento que orbita 180° y se abre | Paseas silbando por una calle limpísima... la cámara te rodea: **dos obreros andan delante de ti con un telón pintado de calle vacía**, a tu paso, y detrás del telón (y de ti) la ciudad entera sigue empapelada: «EL GENIO» mil veces. Tarjeta `posters` |
+| 28,52 | burn! | ¿Los perdonas? | casa | PP frontal, simétrico | Cuatro caras en fila a la misma altura: conejo, cuadro, tú, iguana. **Las cuatro con el mismo ceño.** Un latido y las cuatro giran a la vez hacia el teléfono, que suena |
+| 29,43 | burn2 | Un amigo te propone quemar el Picasso en la tele | casa | M lateral, acercamiento | Descuelgas; del auricular **sale una mano con una cerilla encendida** (la del amigo, manga de rayas) y se acerca al cuadro; en «tele» se enciende encima un piloto rojo «EN DIRECTO» y en la tele de casa se ve el marco con la cerilla. Tú miras la llama, miras el cuadro, tentadísimo. La iguana la apaga de un soplido sin cambiar de cara |
+| 32,06 | copy | Y tú: «Mejor lo copio... | casa | M, alejamiento que descubre la fotocopiadora | Índice arriba, idea: plantas el cuadro boca abajo sobre la fotocopiadora y lo aprietas con la cara y los dos brazos; barrido de luz verde; sale **un Picasso de papel torcido, en blanco y negro y con tu moflete aplastado al lado** |
+| 33,94 | copy2 | y quemo la copia» | casa, chimenea | PP desde dentro del fuego | A través de las llamas: echas la copia, se retuerce, y te calientas las manos encantado, con el original bien abrazado debajo del brazo y la nariz tiznada |
+| 35,15 | script! | Un productor te manda un guion | cuesta, tu puerta | M desde dentro de casa | Abres: un productor grandote y bonachón, sin aliento por la cuesta, te tiende con las dos manos un guion con lazo; sonríes, vas a cogerlo. Tarjeta `prod` |
+| 36,75 | sender | Pero lo paga Disney... ¡y se lo devuelves sin leer! | cuesta, tu puerta | PP tuyo → M | Le das la vuelta al guion: sello «PAGA: DISNEY». La sonrisa se te queda puesta mientras se apagan los ojos; en «devuelves» le pegas una nota amarilla con un «NO» enorme, cierras, y **el guion sale disparado por el buzón** y le da en la nariz. Se queda leyendo la nota, triste |
 
-## Voz
-- `[mischievously]` en el gancho, en «Mejor lo copio» y en el remate; `[whispers]` en «a cambio de una cosa»; `[surprised]` en las tomas, en «¡vendiendo!», en Homer y en «lo echaron de la sala». Comprobar en la toma «Aladdín» (aguda), «Picasso»,
-  «Homer Simpson» («jómer símpson») y que la pregunta «¿Cómo se le pide perdón a un genio?» suba. El narrador **no imita** a Robin Williams, tampoco en el chiste del ratón.
+### Bloque C
+| t | cue | palabra | sitio | escala · cámara | qué se ve |
+|---|---|---|---|---|---|
+| 39,79 | who~ | ¿Y quién hace de Genio en Aladdín 2? | pasillo | M de seguimiento, enlaza con el gesto del buzón | Tú, de puntillas, con gabardina y bigote postizo, espías el pasillo de las voces: una fila de puertas con placas; alguien atornilla «EL GENIO» en la última. Pegas la oreja a la puerta con un vaso |
+| 41,78 | homer | En la versión en inglés... ¡la voz de Homer Simpson! | pasillo | contraplano desde dentro de la cabina, golpe de acercamiento en 43,08 | Sombra de alguien con cascos en el cristal esmerilado; en «¡la voz!» (43,08) la puerta se abre de golpe y tú caes dentro; él, con los cascos y su termo, te saluda con una sonrisa enorme: caras a un palmo. Tarjeta `homer` |
+| 44,80 | video! | La película sale directa en vídeo, sin ti... | acera, videoclub | G → M, travelling por el escaparate | El escaparate, ahora VIDEOCLUB: una montaña de cintas «ALADDÍN 2» y una cola que da la vuelta a la manzana; tú, fuera, con la nariz aplastada contra el cristal. En «sin ti», la dependienta le da la vuelta al letrero... y pone «AGOTADO» |
+| 47,64 | pretty | ¡y les da más ganancias que Pretty Woman! | cámara acorazada (archivo) | G lateral, **el mismo encuadre que `price`** | El balancín otra vez: en un extremo, una torre de billetes con el rótulo «PRETTY WOMAN»; en el otro cae **una sola cinta de vídeo «ALADDÍN 2»**... seguida de una avalancha de sacos: la torre sale disparada y llueven billetes. El contable los persigue con un cazamariposas |
+| 50,10 | boss! | Entonces Disney cambia al jefe de sus películas... | despacho (nuevo) | M, travelling lateral | Despacho con ventanal y palmeras: el jefe de cine sale por la izquierda con sus cosas en una caja (planta, teléfono-ladrillo) mientras dos operarios meten por la derecha **un sillón enorme, de espaldas**, con alguien sentado; un tercero cambia la placa «JEFE» |
+| 52,99 | boss2 | ¡y el nuevo es el del guion que devolviste! | despacho | M, el sillón gira hacia cámara y la cámara se clava | El sillón gira despacio: **es el productor**, y tiene en las manos el guion con tu nota amarilla «NO». Tú, en la silla pequeñita de delante, te vas hundiendo. Tarjeta `roth` |
+| 55,60 | revenge | ¿Venganza? | despacho | PP tuyo, cenital leve | Tragas saliva detrás del colador, que te has puesto al revés; su sombra te cubre entero |
+| 56,41 | perdon | No: te pide perdón... ¡en público! | cuesta | D → G, alejamiento largo calle abajo | Un periódico que se abre: «PERDÓN»; él detrás, solo ojos. La cámara se aleja: el tranvía, el cartero, las ventanas, el quiosco, todos con el mismo titular. En tu puerta, a ti se te tuerce la boca. Tarjeta `perdon` |
 
-## Fuentes (para la descripción)
-Los Angeles Times («The Genie Has a Gripe With Disney», 1993, y declaraciones de Joe Roth, 1994), NBC Today (1993), New York Magazine (Jesse Kornbluth, 22/11/1993), Variety (2021 y 2023), Artnet, MousePlanet (Jim Korkis). En la descripción, decirlo claro: «Disney
-negó al principio que hubiera un trato y lo reconoció en 1994. El valor del cuadro es el que publicó la prensa de la época; otras fuentes dicen que costó bastante menos, y nadie sabe con certeza qué Picasso era. Lo de quemar la copia fue un chiste: no consta que lo hiciera». **La descripción es el único sitio
-con los nombres reales**: Robin Williams (la voz del Genio), Jeffrey Katzenberg y Joe Roth (jefes de cine de Disney), Eric Goldberg (animador del Genio), Dan Castellaneta (la voz de Homer) y Eric Idle (el amigo).
-- http://www.newyorksocialdiary.com/guest-diary/2014/robin-williamss-change-of-life (el reportaje de New York Magazine: el Picasso, los conejos y las iguanas, y «burn the copy»; también en http://www.robin-williams.net/interviews/doubtfire/93-11.php)
-- https://news.artnet.com/art-world/comedy-legend-robin-williams-battled-disney-depression-and-picasso-76633 (la idea de quemar el cuadro, por otra vía)
-- https://news.artnet.com/art-world/disney-gave-robin-williams-a-picasso-2538934
-- https://collider.com/disney-robin-williams-genie-feud/
-- https://www.slashfilm.com/721008/why-robin-williams-was-furious-at-disney-after-the-release-of-aladdin/
-- https://boingboing.net/2014/08/13/the-time-disney-duped-robin-wi.html (el chiste del ratón)
-- https://variety.com/2021/film/spotlight/aladdin-robin-williams-1234893550/ (Ron Clements: las tomas y Goldberg)
-- https://www.yahoo.com/entertainment/disneys-aladdin-25-magical-fun-facts-25th-anniversary-193111054.html (las 25 tomas)
-- https://gizmodo.com/robin-williams-genie-voice-once-upon-a-studio-disney-1850930600 (el corto y el permiso, por otra vía)
-- https://www.thedailybeast.com/the-genie-is-free-robin-williamss-complicated-relationship-with-disney (Joe Roth)
-- https://mouseplanet.com/the-robin-williams-disney-genie-war-part-two/6829/ (los guiones sin mirar, Tad Stones y lo que se tiró)
-- http://www.aladdincentral.org/articles/spins.html (la tercera película)
-- https://variety.com/2023/artisans/news/once-upon-a-studio-robin-williams-genie-1235749864/ (el corto y el permiso de la familia)
-- https://www.avclub.com/disney-anniversary-short-genie-dialogue-robin-williams-1850928481
+### Bloque D
+| t | cue | palabra | sitio | escala · cámara | qué se ve |
+|---|---|---|---|---|---|
+| 59,23 | back! | Y vuelves | sala | M, entra de barrido | Aterrizas de un salto delante del micro, con tres sombreros puestos y los brazos abiertos; las sombras de la pared aplauden |
+| 60,07 | scrap | Pero Homer ya había grabado Aladdín 3... | sala | M → G, alejamiento | Se oye un carraspeo: a tu lado, el otro, con cascos, abrazado a **una torre de cintas «ALADDÍN 3 · GENIO» que se pierde por arriba**. Os miráis. Mira la torre. Se encoge. Chip `scrap` |
+| 62,79 | trash | ¡todo a la basura! | sala | D contrapicado desde el fondo del contenedor | La torre se vuelca hacia la cámara; arriba, en el borde, vuestras dos cabezas; te encasqueta uno de tus sombreros o tú a él, y chocáis las manos |
+| 63,84 | end! | ¿Y el Picasso que tu amigo quería quemar? | casa, chimenea, noche | PP desde dentro del fuego (**mismo encuadre que `copy2`**) | A través de las llamas: tú, muy serio, acercas una cerilla... la mano del amigo asoma por el auricular del teléfono, ilusionada. Suspense |
+| 65,83 | end2 | Se salvó del fuego... | casa | M, sigue la cerilla | Enciendes con ella **la leña**, no el cuadro; soplas la cerilla; la mano del amigo se cae, decepcionada. Chip `end` |
+| 67,14 | end3~ | ¡y acabó colgado encima de la chimenea! | casa | grúa que sube del fuego al cuadro y se abre; 1,5 s de remate | La cámara sube: **el Picasso, colgado encima de la chimenea**, torcido y con su lazo. Tú y los animales, en el sofá, lo admiráis. En «chimenea» acaba la palabra (69,3)... «clonc»: se suelta el clavo; te lanzas y lo cazas a un palmo del fuego: acabas **abrazado al cuadro, la misma postura y el mismo encuadre que el primer fotograma** (`c.mark('end')` en la cazada, ~69,75). 1 s de imagen viva: el sombrero del cuadro echa un hilo de humo y la iguana lo apaga |
 
-## Entrega
-`Aladdín: Disney no cumplió el DESEO del Genio #Aladdin #Genio #Disney #cine #curiosidades`
-(título: 45 caracteres; línea entera: 89; empieza por el nombre de la película y dice la misma paradoja que la frase 1; 5 hashtags, el primero, el nombre).
+## Fuentes para la descripción
+Ver la cabecera de `videos/genio.txt` y `output/genio_descripcion.txt`.
