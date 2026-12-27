@@ -33,7 +33,7 @@
 //            biker denimjacket coat trench robe lab uniform frock cloakcoat, bottom: trousers jeans slim wide leggings breeches suit
 //            shorts skirt, dress { color, top, neck: sweet square off v scoop boat crew, sleeve: none cap short long tight puff bell, len,
 //            flare, shape: a bell mermaid straight, hem, trim, corset, overlay }, cape { color, lining, len, wrap, collar, fur, clasp, clean (1: no ink inside) },
-//            shoes: shoes sneakers boots heels flats bare, socks { color, h, stripes }, belt, tie { color, stripes | type: bow }, scarf,
+//            shoes: shoes sneakers (lengua: height of the tongue, 1; 0 or less = under the hem of long trousers) boots heels flats bare, socks { color, h, stripes }, belt, tie { color, stripes | type: bow }, scarf,
 //            gloves, sash, epaulettes, necklace, watch, overalls, extra(kit) }
 //            shirts: open (half-angle of an open collar), point, closed · trousers: rise (a higher crotch, thin legs) · tie: w, len · over: off, y0, close, w, cut, flare
 //            any garment: { color, pattern: { kind: check stripeH stripeV pin dots knit denim tweed | fn(ctx, w, h), colors, size }, trim }
@@ -620,7 +620,7 @@ function shoePieces(buf, sh, G) {
     const lc = sh.laces || (sn ? '#ffffff' : dark(C, 0.5));
     if (sn) { // sneakers: toe cap, heel counter, eyestay, a tongue, crossed laces and the side bands
       patch((u) => 0.8 + 0.06 * pow(abs(u - 0.5) * 2, 2), () => 1, -1.75, 1.75, 0.004, sh.toe || '#f4f1ea', 16, 6); const hc = sh.heel || sh.stripe || dark(C, 0.14); patch(() => 0, (u) => 0.13 + 0.05 * cos((u - 0.5) * PI), -1.8, 1.8, 0.0035, hc, 14, 4);
-      buf.add(tube([UP(0.62, 0, 0.004), UP(0.5, 0, 0.008), add(UP(0.4, 0, 0.012), [0, 0.022, 0.006])], (q) => 0.026 + 0.006 * q, { up: [0, 0.8, 0.5], flat: 0.32, n: 6, m: 8 }), light(C, 0.1), { th: 0.004 });
+      buf.add(tube([UP(0.62, 0, 0.004), UP(0.5, 0, 0.008), add(UP(0.4, 0, 0.012), [0, 0.022 * (sh.lengua ?? 1), 0.006])], (q) => 0.026 + 0.006 * q, { up: [0, 0.8, 0.5], flat: 0.32, n: 6, m: 8 }), light(C, 0.1), { th: 0.004 });
       if (sh.stripe) for (const s of [-1, 1]) for (const q of [0.3, 0.42]) { const f = (u) => q + 0.12 * u; patch(f, (u) => f(u) + 0.045, s * 1.72, s * 0.72, 0.0036, sh.stripe, 6, 3, 0.0015); }
       for (let i = 0; i < 4; i++) { const s = 0.44 + 0.068 * i; for (const d of [-1, 1]) buf.add(tube([UP(s, -0.5 * d, 0.003), UP(s + 0.03, 0, 0.0125), UP(s + 0.06, 0.5 * d, 0.003)], 0.0062, { n: 6, m: 5, back: 1 }), lc, { th: 0.0028 }); }
       for (const d of [-1, 1]) buf.add(tube([UP(0.44, 0, 0.012), add(UP(0.46, 0.35 * d, 0.02), [0.012 * d, 0.012, 0]), add(UP(0.52, 0.75 * d, 0.012), [0.008 * d, 0, 0])], 0.0052, { n: 7, m: 5, back: 1 }), lc, { th: 0.0025 });
@@ -699,7 +699,7 @@ function dress(K, L) { // K: the look builder (K.b(bone, pattern) = Buf), L: the
     if (D && D.corset) for (const s of [-1, 0, 1]) K.b('torso').add(tube([0.14, 0.2, 0.26, 0.32, 0.38, neckY(s * 0.4) - 0.01].map((y) => B.at(y, s * 0.42, off + 0.003)), 0.0075, { n: 12, m: 6 }), D.trim || dark(top.color, 0.2), { th: 0.002 });
   }
   // ---- the garment over it
-  if (over) {
+  if (over && !over.propio) { // (over.propio: body.three; the garment comes from outfit.extra, only its sleeves are made here, and the whole shirt is under it)
     const oo = over.off ?? 0.03, y0 = over.y0, y1 = 0.588, op = over.collar === 'high' ? opening(y0, y1, 9, 0, 0) : opening(y0, y1, over.close, over.w ?? 0.66, over.cut ?? (over.skirt ? 0.1 : over.zip ? 0.004 : 0.3)), opY = (y) => op(clamp((y - y0) / (y1 - y0), 0, 1)), closed = over.collar === 'high', hi = over.trim || dark(over.color, 0.12); K.opY = opY; // for outfit.extra: abre(y) = the half-angle the garment leaves open
     cloth('torso', shell(B, { y0, y1, off: oo, open: closed ? null : op, th: 0.016, nu: 38, nv: 11, folds: 1.1, seed: 2, flare: over.skirt ? 0 : 0.008, loose: !over.skirt && !over.rib && y0 < 0.05, tile: tl(over) }), over);
     if (over.rib) { cloth('torso', shell(B, { y0: y0 - 0.03, y1: y0 + 0.034, off: oo + 0.015, open: closed ? null : () => opY(y0), rib: 1, nv: 3, nu: 90, folds: 0 }), { color: hi }, { th: 0.012 }); if (over.collar === 'rib') K.b('torso').add(revolve([[0.105, 0.565], [0.118, 0.59], [0.108, 0.622], [0.09, 0.6, 0.5]].map(([r, y, k]) => [r * lerp(1, B.nk, 0.8), y, k]), 18, { z: () => -0.012 }), hi, { th: 0.01 }); }

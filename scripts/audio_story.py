@@ -20928,6 +20928,9 @@ def score_matrix():
         place(sfx, filt(mx_bookshut(0), lo=160), t_ + 0.02, 0.1, pan=-0.35 + 0.23 * k)
     place(sfx, page_flip(), t_ppl, 0.12, pan=0.3)
     place(sfx, mx_drip(1700, 3), t_ppl + 0.16, 0.05, pan=0.4)
+    for k, t_ in enumerate(evs("librocae", (6.48, 7.24, 8.02))):                 # every book he throws over his shoulder: a soft paper plop
+        place(sfx, filt(mx_bookshut(0), lo=90, hi=2600), t_ - 0.006, 0.17, pan=0.25 + 0.1 * k)
+        place(sfx, page_flip(), t_ + 0.01, 0.06, pan=0.25 + 0.1 * k)
     place(sfx, mx_lid(4.0, 0.5), t_cuc, 0.26, pan=0.2)
     place(sfx, knock(), t_cuc, 0.14, pan=0.2)
     place(sfx, mx_tin(100), t_cej, 0.24, pan=0.2)
@@ -20946,6 +20949,7 @@ def score_matrix():
         place(sfx, mx_block(k), t_, 0.36, pan=(0.1, 0.35, 0.2, 0.4)[k % 4])
         if k in (0, 2):                                                          # on the head: a hollow little "toc" too
             place(sfx, cc(woodblock, 760 - 60 * k), t_ + 0.004, 0.18, pan=0.25)
+    place(sfx, with_rng("mxpala", swish, 0.16, 500, 3600), ev("pala", default=t_sel - 0.08) - 0.05, 0.16, pan=0.1)   # the stamp comes down
     hero(norm(fit_len(lib("stamp"), int(0.4 * SR)) + 0.7 * fit_len(filt(with_rng("mxst", thunk), lo=60, hi=1400), int(0.4 * SR))), t_sel, 0.42)
     place(sfx, pitch(cut("chestdrag", 0.1, 0.32), 7), t_trp - 0.14, 0.16, pan=-0.3)
     place(sfx, with_rng("mxkn", knock), t_trp + 0.02, 0.24, pan=-0.1)
