@@ -309,6 +309,14 @@ export const SFX = {
   tramcar: ['An old cable car climbing a steep city street: two quick bright clangs of its hand-rung brass bell, then the cable humming under the road and wheels rumbling on the rails, a foghorn far away, outdoors, no voices, no music', 3.0],
   heldlaugh: ['A chubby man trying desperately not to laugh with his mouth shut: squeaky snorts and tiny high pitched whimpers through the nose, building up more and more, never bursting, close, indoor, comic, no words, no music', 2.2],
   laughfit: ['A chubby man exploding into an uncontrollable fit of laughter: a loud wheezing hooting cackle, gasping for air and slapping his knee, comic, contagious, indoor, no words, no music', 2.2],
+  // genio, second script: a kiss for a painting, a plank that throws a man in the air, a sack of coins, a shout nobody understands
+  kiss: ['One loud comic smooch on the cheek: puckered lips sucking and letting go with a wet pop, mwah, extremely close and dry, no voice, no music', 0.6],
+  ahem: ['A shy polite man clearing his throat once to be noticed: one short soft ahem with his mouth closed, close, dry, indoor, no words, no music', 0.7],
+  gulp: ['One loud comic gulp of a scared man swallowing: a single round throaty glug, extremely close and dry, no voice, no music', 0.5],
+  plankhit: ['A very heavy flat wooden crate dropped on the end of a long springy wooden plank: one deep hollow bang and the plank vibrating with a wobbling twang like a ruler on a table, close, dry, no voices, no music', 1.2],
+  coinsack: ['One heavy canvas sack full of coins thrown on a wooden board: a dense soft thump with a big rich jingle of metal coins, close and dry, no voices, no music', 0.8],
+  bullhorn: ['An angry little man shouting comic made-up gibberish through a cheap distorted megaphone outdoors in a street, short barking syllables, unintelligible, no real words, no music', 1.5],
+  squeaktoy: ['A rubber dog toy bouncing off a head: one short high squeak in and out, very close and dry, no voices, no music', 0.5],
   // instrument one-shots for the music
   kick: ['Single punchy kick drum one shot, dry, hip hop', 0.5],
   clap: ['Single snappy hand clap one shot, dry', 0.5],
