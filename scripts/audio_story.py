@@ -21018,7 +21018,7 @@ def score_matrix():
     place(sfx, mx_pane(0.8), t_vol - 0.08, 0.5)
     place(sfx, pitch(sec_(INK, 0.62, 0.86), -2), t_mar + 0.04, 0.16)
     place(sfx, cut("unfold", 0.1, 0.45), t_gir, 0.18)
-    place(sfx, page_flip(), t_gir + 0.1, 0.12)
+    place(sfx, page_flip(), t_gir - 0.02, 0.13)
     NK = lib("neckcrack")
     for j, p_ in enumerate((-0.5, -0.15, 0.2, 0.5)):
         place(sfx, vary(NK[: int(0.4 * SR)], ("cuello", j), semis=3), t_cue + 0.012 * j, 0.17, pan=p_)
