@@ -22420,7 +22420,7 @@ def score_genio():
     place(sfx, np.sin(2 * np.pi * np.cumsum(520 + 420 * np.sin(np.pi * us / 0.7)) / SR) * np.sin(np.pi * us / 0.7), T("barrido"), 0.03, pan=0.1)
     place(sfx, hi_inkjet(1.1)[int(0.75 * SR):], T("copia") - 0.12, 0.4, pan=-0.2)
     place(sfx, cut("unfold", 0.62, 0.95), T("copia") - 0.06, 0.55, pan=-0.2)
-    tick_(cut("unfold", 0.66, 0.95), T("copia"), 0.17, -0.2)
+    tick_(cut("unfold", 0.66, 0.95), T("copia"), 0.24, -0.2)
     place(sfx, cc(fwoosh, 0.8), T("echa") - 0.1, 0.55)
     place(sfx, filt(cc(crackle, 0.7, 40), lo=500), T("echa") + 0.05, 0.2)
     place(sfx, pitch(cut("crumple", 0.25, 0.6, 0.1), 4), T("retuerce") - 0.03, 0.26)
@@ -22452,6 +22452,8 @@ def score_genio():
     place(sfx, cc(swish, 0.24, 500, 5000), T("buzon") + 0.02, 0.34, pan=0.2)
     hero(norm(ge_boc(0) + 0.35 * fit_len(cc(boing, 260.0, 0.4), len(ge_boc(0)))), T("nariz"), 0.32, pan=0.1)
     place(sfx, cut("unfold", 0.62, 0.95), T("nariz") + 0.12, 0.2, pan=0.15)
+    for k, m in enumerate((91, 88, 93)):
+        place(sfx, cc(glock, m), T("nariz") + 0.18 + 0.075 * k, 0.12, pan=0.1 + 0.1 * k)                # stars
     # ---- the corridor: tiptoes on lino, a screwdriver, a glass on a door; a lamp behind the frosted pane, the handle... wham; nose to nose; a flask of coffee and a grin
     for k, t_ in enumerate(TS("puntillas")):
         place(sfx, filt(co_step("belt", k % 7), hi=2600), t_, 0.13, pan=-0.3 + 0.15 * k)
@@ -22524,10 +22526,13 @@ def score_genio():
     i_g = int(np.argmax(np.abs(GLP) > 0.3 * np.max(np.abs(GLP))))
     tick_(GLP[max(0, i_g - int(0.01 * SR)):], T("traga"), 0.34, 0.0, 0.24)
     # ---- "PERDÓN": one newspaper, then a whole street of them; the cable car, far down
-    place(sfx, filt(cut("unfold", 0.5, 0.95, 0.1), lo=250), T("periodico") - 0.09, 0.4)
-    tick_(filt(cut("unfold", 0.6, 0.95, 0.1), lo=250), T("periodico") - 0.02, 0.17)
+    place(sfx, filt(cut("unfold", 0.5, 0.95, 0.1), lo=250), T("periodico") - 0.09, 0.55)
+    tick_(filt(cut("unfold", 0.6, 0.95, 0.1), lo=250), T("periodico") - 0.02, 0.34)
     place(sfx, filt(cut("coatflap", 0.0, 0.3), lo=300), T("periodico") - 0.02, 0.2)
+    tick_(filt(cut("coatflap", 0.0, 0.3), lo=300), T("periodico") - 0.01, 0.3)
+    tick_(filt(ge_papers(5, 0.25), lo=500), T("periodico"), 0.3)
     place(sfx, ge_papers(9, 0.8), T("calle") - 0.03, 0.42, pan=0.25)
+    tick_(ge_papers(9, 0.8), T("calle") - 0.03, 0.26, 0.25, 0.4)
     place(sfx, fade_out(filt(lib("pigeons"), lo=700)[: int(1.0 * SR)], 0.4), T("calle") + 0.1, 0.05, pan=-0.5)
     place(sfx, fade_out(filt(lib("tramcar"), hi=5000)[: int(1.1 * SR)].copy(), 0.5), T("campana") - 0.02, 0.17, pan=0.55)
     # ---- he is back: both feet, the shadows clap; ahem; the tower of tapes; two blinks; a shrug; it all comes down on us; a high five
@@ -22535,9 +22540,11 @@ def score_genio():
         place(sfx, co_step("belt", 1 + int(dt * 40)), T("salto") + dt, 0.4)
     TCL = lib("toyclap")
     place(sfx, TCL, T("aplauden") - 0.09, 0.42, pan=-0.2)
-    tick_(TCL[int(0.09 * SR):], T("aplauden"), 0.15, -0.2)
+    CCL = np.tanh(5 * norm(filt(cut("crewclap", 1.35, 1.95), lo=300)))
+    for k, (dt, g_) in enumerate(((-0.05, 0.2), (0.03, 0.2), (0.1, 0.17), (0.165, 0.14))):   # short bursts: only the attack of a hero hit escapes the ducking before «Pero»
+        tick_(CCL[int(0.08 * k * SR):], T("aplauden") + dt, g_, -0.2 + 0.15 * k, 0.14)
     place(sfx, pitch(TCL, -2), T("aplauden") + 0.05, 0.42, pan=0.35)
-    place(sfx, filt(cut("crewclap", 0.1, 0.55, 0.2), lo=300), T("aplauden") - 0.02, 0.2, pan=0.1)
+    place(sfx, filt(cut("crewclap", 0.1, 1.0, 0.3), lo=300), T("aplauden") - 0.10, 0.55, pan=0.1)
     AH = lib("ahem")
     place(sfx, fade_out(AH[: int(0.42 * SR)].copy(), 0.1), T("carraspeo") - 0.03, 0.5, pan=0.35)
     for k in range(12):
