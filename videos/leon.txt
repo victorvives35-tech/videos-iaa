@@ -1,58 +1,31 @@
-# «El Rey León» (Roger Allers y Rob Minkoff, 1994): buena parte de los rugidos los hizo una persona, el actor de voz Frank Welker,
-# rugiendo dentro de un cubo de basura de metal. Tú eres Frank Welker, un señor de lo más normal con un cubo.
-# Datos verificados el 23/12/2026 y revisados por el crítico con otras fuentes (confianza entre paréntesis; leídos en los extractos del
-# buscador: el proxy no deja abrir las páginas originales):
-# - El cubo (alta): hay grabación del rodaje sonoro. Cartoon Brew («Fun Things To Try With A Garbage Can», 2012) sacó el vídeo de cómo se
-#   hizo, en el que Welker graba los rugidos y gruñidos con un cubo de basura metálico; lo recogen Yahoo, HuffPost, Gizmodo, Laughing
-#   Squid, CinemaBlend y Collider («some of the roars we hear are tiger snarls, but most of the impressive ones actually come from the
-#   veteran voice artist Frank Welker»). OJO: casi todos beben del mismo vídeo; lo que confirma por otro lado que se usó en la película es
-#   Twenty Thousand Hertz (abajo), la ficha de IMDb (rugidos de león, hienas y ñus) y su propia web (frankwelker.com, «Filmology»: «Lion Roars (voice)»).
-# - Para qué sirve el cubo (media-alta): el metal devuelve la voz y la agranda (Laughing Squid: «the right amount of acoustical feedback to make
-#   the lion's roar sound even mightier»). Es el «tu voz rebota en el metal... y se hace enorme».
-# - OJO, matiz del gancho: no todo es él. Mark Mangini, supervisor de sonido con Richard L. Anderson (créditos de la película, TMDB), cuenta en
-#   Twenty Thousand Hertz: «The Lion King roars are from the series of recordings I made of lions and tigers and pumas and other big cats for
-#   the Steven Spielberg, Tobe Hooper film Poltergeist», y el equipo les mezcló lo de Welker (alta: es quien lo hizo). O sea, la prensa pone a
-#   Welker por delante y Mangini, a sus grabaciones: nadie da porcentajes. Muchos medios dicen que «no hay ni un rugido de león»: contradice a
-#   Mangini. Por eso la voz nunca dice que no haya leones ni que todo sea tuyo, y lo confiesa con un chiste: «mezcla tus gruñidos con tigres,
-#   pumas... y, vale, algún león». NO QUITAR esa frase al recortar: es la que hace honesto el gancho.
-# - Leones en el estudio (muy alta): el naturalista Jim Fowler (Wild Kingdom) llevó leones de verdad a Disney para que los dibujantes los copiaran
-#   del natural. De primera mano, Andreas Deja, animador de la película (su blog, 5/7/2013: dibujó a un león en una sala de reuniones del
-#   estudio); también Mental Floss, Syfy Wire y Philstar (con Rob Minkoff). La voz no nombra a Fowler ni dice cuántos eran. El diván
-#   es broma nuestra.
-# - «Un club de comedia» (muy alta, de primera mano): «I was working at Ledbetter's on Westwood Blvd., doing a dog-and-cat fight as part of my
-#   standup act» (Welker a Animation World Network; también Yahoo Entertainment, Neatorama y Wikipedia). Fred, de Scooby-Doo, desde 1969.
-# - «Entre los actores más taquilleros de la historia» (alta, con su método): sumando todas sus películas, voces incluidas, más de 17.400 millones de
-#   dólares en 112 películas: 3.º o 4.º en The Numbers, según la fecha de la consulta (Stan Lee y Samuel L. Jackson, por delante), y 5.º en la
-#   lista de Wikipedia (agosto de 2026). Cifras sin ajustar a la inflación, y cuentan los papeles pequeños: por eso «entre los más», «poniendo voces»
-#   y la tarjeta «SUMANDO TODAS SUS PELÍCULAS». «Nadie sabe qué cara tienes»: hipérbole (Animation Magazine, 2012, y Yahoo: el actor de más
-#   éxito del que no has oído hablar).
-# - «Una película de fantasmas» (alta): Poltergeist (1982); los grandes felinos eran para la bestia (Mangini en Twenty Thousand Hertz y en Pop Geeks).
-# - El bostezo (alta, como opinión de Mangini, que es quien los graba): «the sound that one would hear when a lion roars is something more akin to (to my
-#   ears) a giant yawn» (su blog, «The MGM Lion», 15/4/2020, vía Silver Screenings) y «lions don't make that kind of ferocious noises» (vía Fact
-#   Republic). OJO: lo dice de las grabaciones de 1981-82 y del león de la Metro, no de El Rey León; unirlo es nuestro, aunque la misma razón
-#   (el tigre suena más grave y más fuerte) la dan para esta película Turpentine Creek (refugio de felinos) y Standard Media. Por eso en la voz va
-#   después de «Los tenía grabados». No es ciencia: un león de verdad se oye a unos 8 km.
-# - 2019 (alta): Christopher Boyes, supervisor de sonido de la nueva versión, de primera mano: leones de verdad en toda la película salvo en el gran rugido,
-#   que parte de la pista original y lleva «an F-35 and some other elements»: fue el único caso en que usó algo que no fuera un león (The Hollywood
-#   Reporter y Billboard, julio de 2019). «The Mufasa roar you hear is the same but we included additional elements» (The Credits, motionpictures.org).
-#   Los leones se grabaron en el parque Animal Kingdom (también lo cuenta news.disney.com) y, los cachorros, en el zoo de Magdeburgo. El F-35 es un avión
-#   de combate. La voz no dice que ese rugido concreto sea el de Welker (no consta): dice «el original».
-# - FINAL, dato nuevo (alta): el rugido del león de la Metro lo rehízo Mangini en 1982, para Poltergeist, con tigres: «I felt it was treason not to use lion
-#   sounds but they just didn't sound all that terrifying» (su blog, vía Misbar). También las versiones de 1995 y 2008, esta «mostly tigers (and a
-#   small amount of lion)». Lo confirman Wikipedia («Mark Mangini», «Roar»), IFLScience, 3DJuegos y Silver Screenings. El logotipo digital de 2021
-#   conserva el rugido (Advertising Week).
-# - QUITADO: que el rugido de 1994 mezcle un oso, un tigre y un F-16 (UberFacts y foros, sin fuente; Boyes habla de un F-14: no coinciden); que el sonido de Welker se
-#   sustituyera luego por un león de verdad (solo SensaCine, sin fuente); que eructaba en el cubo (solo Cracked); que no se usó «ni un león»; que Jeremy
-#   Irons se quedó sin voz en su canción y la acabó Jim Cummings (cierto según Cummings, pero desvía); la película «de segunda» de Disney (desvía); la
-#   estrella que no tiene en el Paseo de la Fama (no se puede confirmar a fecha de hoy).
-# - QUITADO POR EL CRÍTICO: el anuncio de comida para mascotas (cierto, pero secundario; y unos dicen de perro y otros de gato) y el nombre de Mangini en
-#   la voz (un desconocido más: va en su etiqueta). MOVIDO: el bostezo va detrás de la mezcla y del fantasma, para que la pregunta aguante hasta el 70 %.
-# Basado en hechos reales, dramatizado. LO QUE NO SE RECREA: nada de la película ni de su nueva versión. Ni sus personajes, paisajes (roca, sabana al
-# atardecer, cementerio de huesos), escenas (cachorro en alto, estampida), frases, canciones, coros, logotipos, tipografía, imágenes o
-# modelos 3D. Tampoco Poltergeist (casa, televisor con nieve, armario) ni el emblema de la Metro (ni aro, ni cinta, ni lema). El rugido que se oye es nuestro:
-# suena a hombre dentro de un cubo de chapa, no imita el de la película.
-# PERSONAJES Y DECORADOS ORIGINALES: el león es uno de verdad, de zoo, inventado por nosotros: viejo, pálido, despeinado y con sueño. El tigre es un
-# cantante friolero con bufanda. Frank Welker y Mark Mangini son caricaturas amables con ropa corriente y su etiqueta. Reparto, decorados y planos en videos/leon.plan.md.
+# «El Rey León» (Roger Allers y Rob Minkoff, 1994): el papá de Simba es Darth Vader, porque la voz original de los dos es la misma... y es la
+# de un niño que pasó ocho años casi sin hablar. Segunda versión del guion (27/12/2026, listón de los datos); la primera (el rugido es un señor
+# con un cubo de basura) queda dentro, en la frase 4. Tú eres James Earl Jones. Ni la voz ni las tarjetas dicen nombres de actores: solo su papel.
+# Los nombres reales van aquí y en la descripción.
+# Datos (leídos en extractos del buscador; el proxy no deja abrir las páginas). Confianza entre paréntesis:
+# 1. La misma voz (muy alta): créditos. Vale para el original y para el doblaje de España (dato 6); Latinoamérica se aclara en la frase 6.
+# 2. Los camioneros (alta): The New York Times, 2014 (Mental Floss, SlashFilm, AARP, Smithsonian): cruzando el país usó «Darth» por la emisora de radio, los
+#    camioneros se asustaban y tuvo que dejarlo. Fue en un viaje: no convertirlo en costumbre.
+# 3. Ocho años (muy alta): «functionally mute for eight years»; él: de primero de primaria a primero de secundaria. «Casi» no se quita: en casa hablaba algo.
+# 4. El rugido (alta): el cubo de basura, Frank Welker (vídeo de la grabación en Cartoon Brew, CinemaBlend, Gizmodo; IMDb). Los felinos, Mark Mangini, jefe de
+#    sonido, en Twenty Thousand Hertz: leones, tigres, pumas. NO quitar «tigres, leones»: hace honesta la frase. No decir qué parte es de cada uno.
+# 5. La hiena (muy alta): Jim Cummings, voz de Winnie the Pooh en inglés desde 1988 y de Ed, la hiena que solo se ríe (IMDb, D23). No decir «la voz original
+#    de Winnie the Pooh»: antes hubo otro.
+# 6. Los doblajes. España (muy alta): Constantino Romero, Vader y Mufasa (Biblioteca Nacional, Sensacine). Latinoamérica (alta): Carlos Petrel, Vader en el
+#    doblaje de 1977 (Doblaje Wiki, The Dubbing Database, Rubén Arvizu en Heraldo USA) y Scar en 1994 (doblajedisney.com, Chilango). Chilango da como Vader a
+#    Federico Romano, que es el del redoblaje de 1997: NO quitar «el primer».
+# 7. Las vacas (muy alta): hablar con la gente le daba demasiada vergüenza (TODAY, 2001); con los animales de la granja hablaba «quite freely» (Daily Mail,
+#    The Root). «A gusto» es lo que la hace exacta.
+# 8. El poema al pomelo (alta): el profesor le dijo que era demasiado bueno para ser suyo y que lo recitara de memoria ante la clase (TIME, Academy of
+#    Achievement); no tartamudeó (Guideposts). Tenía unos 14 años. Siguió tartamudeando toda la vida: no decir que se curó.
+# 9. Sin créditos (muy alta): a petición suya, en las dos primeras; aceptó en la de 1983. «I'm simply special effects» (American Film Institute, 2009).
+# 10. «¡Papá!» (alta): Carrie Fisher, la primera vez que se vieron, en el rodaje de The Big Bang Theory (2013-14; Natalie Abrams, vía Looper; CinemaBlend,
+#    TVLine). De 1977 a entonces, unos 37 años. Sin abrazo ni carrera: no constan.
+# QUITADO: que la reina y el rey ya lo eran en Un príncipe en Nueva York (coincidencia de reparto), Scooby-Doo (se parece al chiste de Aladdín), que la risa de la
+# hiena no se dobló (sin comprobar en Latinoamérica), los 7.000 dólares de Vader (se parece a Aladdín). Nada sobre su muerte ni su salud.
+# El tartamudeo se cuenta con respeto: ni se imita ni es un chiste.
+# LO QUE NO SE RECREA: nada de El Rey León ni de La guerra de las galaxias (ni personajes, ni casco, capa, sable, moños o túnica, ni roca, sabana, cachorro en alto,
+# hienas de la película, ni el oso), ni logotipos, música, frases o respiraciones suyas: solo se nombran. Reparto, decorados y planos: videos/leon.plan.md.
 @engine: story
 @story: leon
 @hud: off
@@ -69,16 +42,13 @@
 @mix: 2
 @motor: 3
 
-{cam:hook}{card:title}En *El Rey León*, el rugido... {cam:hookb}[mischievously] ¡es un *señor* con un *cubo de basura*!{pause:-0.2}
-{cam:you!}{card:name}Tú metes la cabeza, tomas aire... {cam:beast^}[surprised] ¡y sale una *fiera*!{pause:+0.4}
-{cam:metal~}Tu voz rebota en el *metal*... y se hace *enorme*.{pause:-0.15}
-{cam:lions!}Disney mete leones de *verdad* {cam:pose}{card:real}en el estudio... ¡pero para que *posen*!{pause:-0.15}
-{cam:call~}A la hora de *rugir*... te llaman a *ti*.{pause:-0.15}
-{cam:why!}[whispers] ¿Qué tiene de *malo* un león?{pause:-0.2}
-{cam:club!}Tú, al menos, tienes *currículum*: en un club de comedia {cam:club2}hacías de perro y de gato... [surprised] ¡*peleándose*!{pause:-0.15}
-{cam:rich!}Y así, poniendo *voces*, acabas entre los actores {cam:rise~}{card:money}más *taquilleros* de la historia... {cam:face}[mischievously] ¡y nadie sabe qué *cara* tienes!{pause:-0.15}
-{cam:mix!}{card:mark}El jefe de sonido mezcla tus *gruñidos* {cam:tiger}con *tigres*, *pumas*... {cam:some}y, vale, algún *león*.{pause:-0.15}
-{cam:ghost!}Los tenía grabados... {cam:ghost2}{card:polter}[surprised] ¡para una película de *fantasmas*!{pause:-0.15}
-{cam:ranch!}¿Y qué tiene de malo el *león*? {cam:mic}Que le acercan un *micro*... {cam:yawn~}[deadpan] y el rey de la selva suena a *bostezo*.{pause:-0.2}
-{cam:remake!}{card:year}En 2019 rehacen la película {cam:roars}y, por fin, rugen los *leones*... {cam:big}menos en el gran *rugido*. {cam:big2}Ahí rescatan el *original*... {cam:jet^}[surprised] ¡y le añaden un avión de *combate*!{pause:-0.15}
-{cam:end!}¿Y el león de la *Metro*, {cam:end2}el que ruge al empezar las películas? {cam:end3}{card:same}A ese le puso voz el *mismo* jefe de sonido... {cam:end4}{card:tiger}[mischievously] ¡y es un *tigre*!
+{cam:hook}{card:title}En *El Rey León*, el *papá* de Simba... {cam:hookb}[surprised] ¡es *Darth Vader*!{pause:-0.2}
+{cam:radio!}{card:name}Tú, la voz *original* de los dos, {cam:truck}saludas por radio a unos camioneros: {cam:darth}[mischievously] «Aquí, *Darth*»... {cam:panic!}[surprised] ¡*Pánico* en la carretera!{pause:-0.15}
+{cam:kid~}[whispers] Pero de niño, esa voz que da tanto *miedo*... {cam:quiet}{card:eight}¡pasó ocho años casi *callada*!{pause:-0.15}
+{cam:booth!}A *Mufasa* le pones las palabras... {cam:cats}{card:roar}pero *rugen* otros: tigres, leones... {cam:bucket}[surprised] ¡y un señor con la cabeza en un *cubo de basura*!{pause:-0.15}
+{cam:hyena!}¿Y la *hiena* que solo se ríe? {cam:pooh}{card:pooh}En inglés, tiene la voz... [mischievously] ¡de *Winnie the Pooh*!{pause:-0.15}
+{cam:dub!}¿Y a *ti*, quién te dobla? {cam:spain}{card:spain}En España, el *mismo* señor pone la voz a Vader y a Mufasa. {cam:latin}{card:latin}Pero en *Latinoamérica*, el primer Darth Vader... {cam:scar}[surprised] ¡tenía la voz de *Scar*!{pause:-0.15}
+{cam:why!}[whispers] ¿Y por qué de niño casi no *hablabas*? {cam:shame}Tartamudeas, y te da tanta *vergüenza*... {cam:cows}[mischievously] ¡que solo hablas a gusto con las *vacas*!{pause:-0.15}
+{cam:poem!}Hasta que le escribes un *poema* {cam:fruit}{card:fruit}a un *pomelo*... {cam:teacher}y tu profesor no se cree que sea *tuyo*: «¡Recítalo delante de *todos*!». {cam:recite}Lo recitas... {cam:flow}[surprised] ¡y no te trabas ni *una* vez!{pause:-0.15}
+{cam:credits!}Y de mayor, cuando le pones la voz a *Darth Vader*... {cam:blank}{card:blank}¡pides no salir en los *créditos*! {cam:effect}[deadpan] Según tú, solo eres... ¡un *efecto especial*!{pause:-0.1}
+{cam:leia!}¿Y la princesa *Leia*, tu hija? {cam:forty}{card:forty}Tardas casi *cuarenta años* en conocerla. {cam:meet~}Te ve... y lo primero que te dice es: {cam:papa}[surprised] «¡*Papá*!».
