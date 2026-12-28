@@ -16,3 +16,5 @@ Vídeo vertical 1080x1920. Un BMW M4 se pica con un Porsche 911 en la Autobahn y
 ## Porsche 911 GT3 RS (versión actual)
 "Porsche GT3 RS" de BlackSnow02, CC Attribution: https://sketchfab.com/3d-models/e738eae819c34d19a31dd066c45e0f3d (repintado y adaptado). Fuente Barlow Condensed, SIL OFL.
 Flujo: gen2.py → src/voice_v2.py → src/timeline.py → src/prep_gt3rs.py → run6.sh → src/tracks.py → src/mix_v2.py → src/compose_v2.py
+
+Vídeo final: `gt3rs_vs_bmw_final.mp4` (46 s).

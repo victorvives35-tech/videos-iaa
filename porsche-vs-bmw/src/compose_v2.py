@@ -84,7 +84,7 @@ def faces(name,i,t):
     alt=int(t*8)%2;rg=lambda q:q+('_rage1' if alt else '_rage2');ha='r_laughR' if alt else 'r_laughR2'
     if name=='I1':return 'h_calm_b' if 20<i<24 else 'h_calm',None
     if name=='XR':return ('h_calm' if i<34 else 'h_shock'),'r_grinR'
-    if name=='X1':return ('h_calm' if i<11 else 'h_shock' if i<34 else rg('h')),ha
+    if name=='X1':return ('h_shock' if i<30 else rg('h')),ha
     if name=='H1':return ('h_shock' if i<26 else rg('h')),'r_smirkR'
     if name=='H2':return None,ha if t>ONE else 'r_grinR'
     if name=='S6':return 'h_shock' if i<26 else rg('h'),ha
