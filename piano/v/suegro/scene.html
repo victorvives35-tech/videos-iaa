@@ -189,8 +189,8 @@ const lab = makeLabeler(camera); cuts([{t: STEP1, type: 'punch', amt: 0.05}, {t:
 const X = n => 'sfx/' + n + '.mp3', r3 = v => +v.toFixed(3);
 const sx = (n, t, v, o = {}) => ({f: X(n), t: r3(Math.max(0, t)), v, ...o}), bedTo = (n, t0, t1, v, skip = 0, fo = 0.12) => sx(n, t0, v, {skip, trim: r3(t1 - t0 + 0.02), fadeOut: [r3(t1 - t0 - fo), fo]});
 window.__audio = [{f: 'voice.mp3', t: VO, v: 1},
-  // music: the lounge stops dead at «de tu suegro» and never comes back the same; both dances have their own 152 bpm beat
-  bedTo('bed_lounge', 0, S5 + 0.02, 0.2, 0.4), bedTo('bed_beat_dani', DD0 - BEAT, S6 + 0.02, 0.54, 0, 0.06), bedTo('bed_lounge', S6, S8 + 0.02, 0.2, 1.6, 0.03), bedTo('bed_lounge', ws(55), S10, 0.16, 3.4, 0.35), bedTo('bed_beat_final', DS0 - 1.5 * BEAT, S16 + 0.02, 0.7, 0, 0.05), bedTo('bed_lounge', S16 + 0.34, TOTAL, 0.2, 6.2, 0.12),
+  // music: the lounge stops dead at «de tu suegro» and never comes back the same; both dances play the original tune of the emote, beat 1 / beat 16 of the track on the first cross (152 bpm)
+  bedTo('bed_lounge', 0, S5 + 0.02, 0.2, 0.4), bedTo('bed_justicia', DD0 - BEAT, S6 + 0.02, 0.62, 0, 0.06), bedTo('bed_lounge', S6, S8 + 0.02, 0.2, 1.6, 0.03), bedTo('bed_lounge', ws(55), S10, 0.16, 3.4, 0.35), bedTo('bed_justicia', DS0 - 1.5 * BEAT, S16 + 0.02, 0.6, r3(14.5 * BEAT), 0.05), bedTo('bed_lounge', S16 + 0.34, TOTAL, 0.2, 6.2, 0.12),
   ...[0, 0.36, 0.72, 1.08].map((t, i) => sx('tap', t, 1.5 - 0.15 * i)), sx('tap', ws(23) - 0.02, 1.4), sx('shoe', STEP1 - 0.14, 0.62), sx('prawns', STEP1, 2.6), sx('shoe', STEP2 - 0.14, 0.5), ...[0, 1, 2, 3, 4].map(i => sx('prawns', DD0 + i * BEAT, i === 3 ? 2.6 : 1.5, {trim: 0.35})),
   sx('wipe', S7 + 0.42, 0.62, {trim: 1.35, fadeOut: [1.15, 0.2]}), sx('cricket', S8 - 0.14, 5, {trim: 0.6}), sx('cricket', we(52) - 0.22, 7, {trim: 0.7}), sx('tap', ws(60) - 0.02, 0.9),
   sx('creak', S10 + 0.05, 0.36, {skip: 0.2, trim: 1.9, fadeOut: [1.6, 0.3]}), sx('creak', POP - 1.55, 0.5, {skip: 0.4, trim: 1.55, fadeOut: [1.5, 0.05]}), sx('pop', POP - 0.5, 0.75, {trim: 1.7, fadeOut: [0.95, 0.7]}), sx('crash', CRASH, 0.22),

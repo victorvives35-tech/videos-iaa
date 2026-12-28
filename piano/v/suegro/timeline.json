@@ -18,9 +18,9 @@
    ]
   },
   {
-   "f": "sfx/bed_beat_dani.mp3",
+   "f": "sfx/bed_justicia.mp3",
    "t": 9.207,
-   "v": 0.54,
+   "v": 0.62,
    "skip": 0,
    "trim": 2.545,
    "fadeOut": [
@@ -51,10 +51,10 @@
    ]
   },
   {
-   "f": "sfx/bed_beat_final.mp3",
+   "f": "sfx/bed_justicia.mp3",
    "t": 29.448,
-   "v": 0.7,
-   "skip": 0,
+   "v": 0.6,
+   "skip": 5.724,
    "trim": 1.954,
    "fadeOut": [
     1.884,
