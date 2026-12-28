@@ -25,7 +25,9 @@
    "id": "01_hook",
    "cue": 0,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -309,13 +311,16 @@
      "at": 0,
      "gain": -14
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "02_wrist",
    "cue": 5,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -462,13 +467,16 @@
      "s": 0.35
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "03_press",
    "cue": 7,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -639,7 +647,8 @@
      "at": 6,
      "gain": 4
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "04_tenseconds",
@@ -947,13 +956,16 @@
      "at": 33,
      "gain": 2
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "05_one",
    "cue": 17,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -1096,7 +1108,8 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "06_life",
@@ -1316,7 +1329,8 @@
      }
     ]
    },
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "07_nobody",
@@ -1586,7 +1600,8 @@
      "at": 14
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "08_onlyyou",
@@ -1728,7 +1743,8 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "09_waste",
@@ -1953,7 +1969,8 @@
      "at": 4,
      "gain": -4
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "10_salon",
@@ -2232,7 +2249,8 @@
      "at": 2,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "11_haircut",
@@ -2399,7 +2417,8 @@
      "at": 7,
      "gain": 3
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "12_mailwalk",
@@ -3130,7 +3149,8 @@
      "at": 0,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "13_sneeze",
@@ -3818,7 +3838,8 @@
      "at": 14,
      "gain": 3
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "14_cake",
@@ -4056,7 +4077,8 @@
      "at": 6,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "15_uncle",
@@ -4345,7 +4367,8 @@
      "at": 41,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "16_laughs",
@@ -4609,7 +4632,8 @@
      "at": 2,
      "gain": -10
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "17_nine",
@@ -4750,7 +4774,8 @@
      "s": 0.4
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "18_intime",
@@ -4986,13 +5011,16 @@
      "at": 11,
      "gain": 1
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "19_mom",
    "cue": 73,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -5228,13 +5256,16 @@
      }
     ]
    },
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "20_matters",
    "cue": 80,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -5414,13 +5445,16 @@
      "s": 0.45
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "21_did",
    "cue": 84,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -5571,7 +5605,8 @@
      "s": 0.35
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "22_classmom",
@@ -5852,7 +5887,8 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "23_wave",
@@ -6029,7 +6065,8 @@
      }
     ]
    },
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "24_notme",
@@ -6290,7 +6327,8 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "25_stairs",
@@ -6769,7 +6807,8 @@
      "at": 38,
      "gain": -10
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "26_school",
@@ -7093,13 +7132,16 @@
      "at": 24,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "27_crane",
    "cue": 130,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -7259,13 +7301,16 @@
      "at": 0,
      "gain": -8
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "28_meanest",
    "cue": 138,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -7433,13 +7478,16 @@
      "s": 0.42
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "29_birds",
    "cue": 143,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -7732,13 +7780,16 @@
      "at": 8,
      "gain": -14
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "30_sun",
    "cue": 148,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -7903,13 +7954,16 @@
      "s": 0.45
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "31_ball",
    "cue": 153,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -8194,13 +8248,16 @@
      "at": 24,
      "gain": -4
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "32_tookit",
    "cue": 161,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -8499,13 +8556,16 @@
      "at": 23,
      "gain": -5
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "33_fortyone",
    "cue": 165,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -8752,13 +8812,16 @@
      "at": 5,
      "gain": 2
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "34_greybutton",
    "cue": 171,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -8940,13 +9003,16 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "35_asked",
    "cue": 181,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -9137,13 +9203,16 @@
      "s": 0.5
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "36_stare",
    "cue": 190,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -9306,13 +9375,16 @@
      "at": 34,
      "gain": 2
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "37_annoying",
    "cue": 198,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -9492,13 +9564,16 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "38_door",
    "cue": 203,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -9730,13 +9805,16 @@
      "at": 18,
      "gain": -14
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "39_dog",
    "cue": 208,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -9926,13 +10004,16 @@
      "rise": 0.02
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "40_pickle",
    "cue": 216,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -10090,7 +10171,8 @@
      "at": 23,
      "gain": 2
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "41_slow",
@@ -10335,7 +10417,8 @@
      ]
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "42_saturday",
@@ -10641,13 +10724,16 @@
      "at": 6,
      "gain": -6
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "43_squirrel",
    "cue": 230,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -10784,13 +10870,16 @@
      "tongue": true
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "44_after",
    "cue": 236,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -10986,7 +11075,8 @@
      "nut": true
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "45_truck",
@@ -11177,13 +11267,16 @@
      "at": 0,
      "gain": -8
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "46_brakes",
    "cue": 245,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -11389,7 +11482,9 @@
    "id": "47_silence",
    "cue": 249,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -11763,13 +11858,16 @@
       }
      ]
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "49_knees",
    "cue": 255,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -11961,13 +12059,16 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "50_pressed",
    "cue": 261,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -12180,13 +12281,16 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "51_again",
    "cue": 265,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -12409,7 +12513,8 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "52_again2",
@@ -12655,13 +12760,16 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "53_butgrey",
    "cue": 273,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -12823,13 +12931,16 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "54_mine",
    "cue": 277,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -13003,13 +13114,16 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "55_saved",
    "cue": 281,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -13168,13 +13282,16 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "56_think",
    "cue": 287,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -13379,7 +13496,8 @@
      "dur": "shot",
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "57_rewind1",
@@ -13706,7 +13824,9 @@
   {
    "id": "58_rewind2",
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -13906,13 +14026,16 @@
      0
     ]
    ],
-   "cueSound": 1
+   "cueSound": 1,
+   "motionBlur": "off"
   },
   {
    "id": "59_ten",
    "cue": 291,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -14091,13 +14214,16 @@
      "at": 14,
      "gain": 4
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "60_again_sq",
    "cue": 293,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -14240,13 +14366,16 @@
      ]
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "61_sodidi",
    "cue": 296,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -14422,13 +14551,16 @@
      "at": 0,
      "gain": 2
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "62_grab",
    "cue": 300,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -14666,13 +14798,16 @@
      "at": 17,
      "gain": 4
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "63_past",
    "cue": 303,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -14947,7 +15082,9 @@
    "id": "64_nobodyclap",
    "cue": 310,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -15171,13 +15308,16 @@
      "at": 40,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "65_tackle",
    "cue": 316,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -15536,13 +15676,16 @@
      "at": 21,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "66_looking",
    "cue": 324,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -15700,13 +15843,16 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "67_mygrey",
    "cue": 332,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -15842,13 +15988,16 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "68_noyell",
    "cue": 335,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -16046,13 +16195,16 @@
      "tongue": true
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "69_inside",
    "cue": 338,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -16244,13 +16396,16 @@
      ]
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "70_cameback",
    "cue": 341,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -16473,13 +16628,16 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "71_three",
    "cue": 350,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -16736,14 +16894,16 @@
      "tongue": true
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "72_memory",
    "cue": 355,
    "set": "lane",
    "setParams": {
-    "balls": 0
+    "balls": 0,
+    "front": false
    },
    "look": "DAY_SUN",
    "lookOverrides": {
@@ -17051,13 +17211,16 @@
      "at": 22,
      "gain": 2
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "73_ballface",
    "cue": 362,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -17267,14 +17430,16 @@
      }
     ]
    },
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "74_used",
    "cue": 366,
    "set": "lane",
    "setParams": {
-    "balls": 0
+    "balls": 0,
+    "front": false
    },
    "look": "DAY_SUN",
    "lookOverrides": {
@@ -17454,13 +17619,16 @@
      "at": 22,
      "gain": 6
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "75_itwasme",
    "cue": 371,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -17663,13 +17831,16 @@
       "ease": "linear"
      }
     ]
-   }
+   },
+   "motionBlur": "off"
   },
   {
    "id": "76_why",
    "cue": 374,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -17968,7 +18139,8 @@
      "rise": 0.02
     }
    ],
-   "sound": "whoosh"
+   "sound": "whoosh",
+   "motionBlur": "off"
   },
   {
    "id": "77_neither",
@@ -18159,13 +18331,16 @@
      "tongue": true
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "78_bench",
    "cue": 388,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -18607,13 +18782,16 @@
      "at": 0,
      "gain": -20
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "79_together",
    "cue": 393,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -19005,13 +19183,16 @@
      "s": 0.5
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "80_comes",
    "cue": 397,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -19328,13 +19509,16 @@
      "at": 28,
      "gain": -2
     }
-   ]
+   ],
+   "motionBlur": "off"
   },
   {
    "id": "81_ours",
    "cue": 404,
    "set": "lane",
-   "setParams": {},
+   "setParams": {
+    "front": false
+   },
    "look": "DAY_SUN",
    "lookOverrides": {
     "sky": {
@@ -19590,14 +19774,16 @@
      ]
     }
    ],
-   "sound": "hit"
+   "sound": "hit",
+   "motionBlur": "off"
   },
   {
    "id": "82_fortytwo",
    "cue": 406,
    "set": "lane",
    "setParams": {
-    "balls": 42
+    "balls": 42,
+    "front": false
    },
    "look": "DAY_SUN",
    "lookOverrides": {
@@ -19862,7 +20048,8 @@
      "at": 14,
      "gain": 0
     }
-   ]
+   ],
+   "motionBlur": "off"
   }
  ]
 }

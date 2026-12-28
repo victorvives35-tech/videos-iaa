@@ -236,5 +236,10 @@ S("ours", 404, "gold", [P("kid", -1.0, -9.4, 16, "sly", faces=[(8, "grin")], cli
 snd(406, Q("pop", 8, 3), Q("bell_pop", 14, 0))
 S("fortytwo", 406, "gold40", [P("crane", 14.4, -15.4, 24, "proud", clips=["hips", ("nodYes", 14)], btn=OFF), P("kid", 16.4, -14.8, 10, "sly", faces=[(16, "wink")], clips=["crossed"], btn=OFF)], KK([(0, (17.2, 3.4, -16.4), 11, -6, 5), (1, (17.0, 3.6, -16.4), 14.5, 2, 7)]), vfx=[RIG(BALLI(.66, "#ffd23a"), path=[[0, 18.6, 12, -17.6], [8, 18.6, 7.0, -17.6], [14, 18.6, 8.2, -17.6], [22, 18.6, 7.1, -17.6]]), DOG(20.2, -14.4, -24, .42)], sound="hit")
 
+for s in shots:
+    if s["set"] == "lane":
+        k = s["camera"]["keys"]; far = any(abs(q["pos"][0] - q["target"][0]) > abs(q["pos"][2] - q["target"][2]) or q["pos"][2] < q["target"][2] or q["pos"][2] > 11 for q in k)
+        if not far: s["setParams"] = {**s["setParams"], "front": False}     # the houses behind the camera are not needed
+    if s["id"].split("_", 1)[1] not in ("past", "rewind1", "brakes"): s["motionBlur"] = "off"
 story = {"width": 1080, "height": 1920, "audio": "audio/words.wav", "names": ["Pickle", "Crane", "Saturday"], "soundWords": WORDS, "endHoldFrames": 44, "shots": shots}
 json.dump(story, open(os.path.join(HERE, "story.json"), "w"), indent=1); print(len(shots), "shots")
