@@ -1,11 +1,47 @@
 [
- {"v": "lqp", "text": "¿Sabías que si en Nochevieja tu suegro te dice:", "at": 0.05},
- {"v": "nMvZRihyU408YNgNXHuX", "text": "[dry, serious, deadpan] Di unas palabras.", "gap": 0.15},
- {"v": "lqp", "text": "Lo más recomendable es levantar la copa y decir:", "gap": 0.15},
- {"v": "9iaRiYAiGlZImkI1Ruyh", "text": "[polite, shy, smiling] ¡Salud!", "gap": 0.12},
- {"v": "lqp", "text": "Y no subirte a la mesa, hacer el Orange Justice encima de los langostinos, el Take the L en la cara de tu suegra, y el Get Griddy hasta el cordero?", "gap": 0.15},
- {"v": "lqp", "text": "Porque un suegro callado es como una botella de champán: por fuera, muy elegante, y por dentro, seis atmósferas de presión, el triple que la rueda de un coche.", "gap": 0.18},
- {"v": "lqp", "text": "Así que lo más probable es que te quedes sin uvas y sin dientes.", "gap": 0.18},
- {"v": "nMvZRihyU408YNgNXHuX", "text": "[dry, offended, deadpan] Y eso no era el Orange Justice. [proud] Esto es el Orange Justice.", "gap": 0.18},
- {"v": "9iaRiYAiGlZImkI1Ruyh", "text": "[toothless, lisping, dizzy, cheerful] ¡Falud!", "gap": 0.18}
+ {
+  "v": "lqp",
+  "text": "¿Sabías que si en Nochevieja tu suegro te dice:",
+  "at": 0.05
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[dry, serious, deadpan] A ver. Di unas palabras.",
+  "gap": 0.15
+ },
+ {
+  "v": "lqp",
+  "text": "Lo más recomendable es levantar la copa y decir:",
+  "gap": 0.15
+ },
+ {
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "text": "[polite, shy, smiling] ¡Salud!",
+  "gap": 0.12
+ },
+ {
+  "v": "lqp",
+  "text": "Y no subirte a la mesa, hacer el Orange Justice encima de los langostinos, llamar «bro» a tu suegra, y limpiarte la boca con el peluquín de tu suegro?",
+  "gap": 0.15
+ },
+ {
+  "v": "lqp",
+  "text": "Porque un suegro callado es como una botella de champán: por fuera, muy elegante, y por dentro, seis atmósferas, el triple que la rueda de un coche.",
+  "gap": 0.18
+ },
+ {
+  "v": "lqp",
+  "text": "Así que lo más probable es que te quedes sin uvas y sin dientes.",
+  "gap": 0.18
+ },
+ {
+  "v": "nMvZRihyU408YNgNXHuX",
+  "text": "[dry, offended] Y eso no era el Orange Justice. [proud] ¡Esto es el Orange Justice!",
+  "gap": 0.18
+ },
+ {
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "text": "[toothless, lisping, dizzy, cheerful] ¡Faluuf!",
+  "gap": 0.18
+ }
 ]
