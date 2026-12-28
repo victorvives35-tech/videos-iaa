@@ -18,3 +18,6 @@ Vídeo vertical 1080x1920. Un BMW M4 se pica con un Porsche 911 en la Autobahn y
 Flujo: gen2.py → src/voice_v2.py → src/timeline.py → src/prep_gt3rs.py → run6.sh → src/tracks.py → src/mix_v2.py → src/compose_v2.py
 
 Vídeo final: `gt3rs_vs_bmw_final.mp4` (46 s).
+
+## Estilo videojuego
+`src/game.py` (mundo y luz tipo dibujo, contornos), `run7.sh`, `src/gpos.py`, `src/compose_game.py` (velocímetro, posición, nitro). Misma voz y tiempos.
