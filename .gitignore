@@ -79,3 +79,8 @@
 /blocky-studio/projects/undo/storyboard.json
 /blocky-studio/projects/undo/sfx_wanted.json
 /blocky-studio/projects/undo/audio/
+!/blocky-studio/projects/justice/
+/blocky-studio/projects/justice/helpers.py
+/blocky-studio/projects/justice/final.json
+/blocky-studio/projects/justice/storyboard.json
+/blocky-studio/projects/justice/audio/
