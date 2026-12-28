@@ -73,3 +73,9 @@
 /blocky-studio/projects/box/storyboard.json
 /blocky-studio/projects/box/sfx_wanted.json
 /blocky-studio/projects/box/audio/
+!/blocky-studio/projects/undo/
+/blocky-studio/projects/undo/helpers.py
+/blocky-studio/projects/undo/final.json
+/blocky-studio/projects/undo/storyboard.json
+/blocky-studio/projects/undo/sfx_wanted.json
+/blocky-studio/projects/undo/audio/

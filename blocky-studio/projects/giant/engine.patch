@@ -51,7 +51,11 @@
 +++ b/src/engine/avatar/build.ts
 @@ -7,0 +8 @@
 +import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-@@ -23,3 +24,4 @@
+@@ -9,0 +11,3 @@
++import { wear } from "./extras";
++import { makeButton } from "../village/buttons";
++import { paintHead, quant, type Face, type Skin } from "./faceRig";
+@@ -23,3 +27,4 @@
 -const LIMB = new THREE.BoxGeometry(1, 2, 1);
 -const LEG = new THREE.BoxGeometry(0.975, 2, 1); // the two legs touch; a hairline gap reads as the seam
 -const TORSO = new THREE.BoxGeometry(2, 2, 1);
@@ -59,16 +63,69 @@
 +const LIMB = soft(0.985, 2, 1);
 +const LEG = soft(0.985, 2, 1); // the two legs touch; a hairline gap reads as the seam
 +const TORSO = soft(2, 2, 1);
-@@ -32,2 +34,2 @@
+@@ -28,0 +34,4 @@
++const HALF = new Map<string, THREE.BufferGeometry>();
++/** the upper or lower half of a limb: the other half is pressed flat against the joint */
++const half = (top: boolean) => { const k = String(top); let g = HALF.get(k); if (!g) { g = LIMB.clone(); const p = g.getAttribute("position"), u = g.getAttribute("uv"), n = g.getAttribute("normal"); for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (top ? y < 0 : y > 0) { p.setY(i, 0); if (Math.abs(n.getY(i)) < 0.9) u.setY(i, 0.5); } } HALF.set(k, g); } return g; };
++const JOINT = new THREE.CylinderGeometry(0.494, 0.494, 0.95, 28).rotateZ(Math.PI / 2);
+@@ -32,2 +41,2 @@
 -  private lean = new THREE.Group(); // torsoPitch + rootY
 -  private head = new THREE.Group();
 +  readonly lean = new THREE.Group(); // torsoPitch + rootY
 +  readonly head = new THREE.Group();
-@@ -36 +38 @@
+@@ -36 +45 @@
 -  private headMat: THREE.MeshStandardMaterial;
-+  readonly headMat: THREE.MeshStandardMaterial;
-@@ -72,0 +75 @@
++  headMat!: THREE.MeshStandardMaterial;
+@@ -37,0 +47,3 @@
++  readonly v2: boolean; readonly chest = new THREE.Group(); band: ReturnType<typeof makeButton> | null = null; private cuff: THREE.Group | null = null;
++  private twist: Record<"L" | "R", THREE.Group> = { L: new THREE.Group(), R: new THREE.Group() }; private elbow: Record<"L" | "R", THREE.Group> = { L: new THREE.Group(), R: new THREE.Group() }; private knee: Record<"L" | "R", THREE.Group> = { L: new THREE.Group(), R: new THREE.Group() };
++  private canvas: HTMLCanvasElement | null = null; private skin2: Skin | null = null;
+@@ -40 +52 @@
+-    const { skin, outfit } = def;
++    const { skin, outfit } = def; this.v2 = !!def.v2;
+@@ -49,0 +62 @@
++    if (this.v2) { this.build2(torso); return; }
+@@ -72,0 +86 @@
 +    if (parseInt(skin.slice(1, 3), 16) < 64) this.root.traverse((o: any) => { for (const q of [o.material ?? []].flat()) if (q.emissive) { q.emissive.set("#3a22c8"); q.emissiveIntensity = 0.22; } });   // living shadows give off a faint violet light
+@@ -75,0 +90,32 @@
++  /** the acting body */
++  private build2(torso: THREE.Mesh) {
++    const { skin, outfit } = this.def, v = this.def.v2!, sh = (m: THREE.Mesh, p: THREE.Object3D, x: number, y: number) => { m.castShadow = m.receiveShadow = true; m.position.set(x, y, 0); p.add(m); return m; };
++    this.lean.add(this.chest); this.chest.position.y = 2; torso.position.y = 1; this.chest.add(torso);
++    const armM = mat({ map: armSide(outfit, skin) }), sl = outfit.sleeves?.color ?? outfit.torso.color, armTop = mat({ color: sl }), hand = mat({ color: skin }), legM = mat({ map: legSide(outfit, skin) }), legTop = mat({ color: outfit.legs.color }), sole = mat({ color: outfit.legs.shoes ?? "#0c0a0e" }), eM = (outfit.sleeves?.length ?? 1) > 0.5 ? armTop : hand, kM = (outfit.legs.length ?? 1) > 0.5 ? legTop : hand;
++    for (const s of ["L", "R"] as const) {
++      const sx = s === "L" ? 1 : -1; this.shoulder[s].position.set(sx, 2, 0); this.shoulder[s].rotation.order = "ZXY"; this.twist[s].position.x = sx * 0.5; this.shoulder[s].add(this.twist[s]); const M = [armM, armM, armTop, hand, armM, armM];
++      sh(new THREE.Mesh(half(true), M), this.twist[s], 0, -1); this.elbow[s].position.y = -1; this.twist[s].add(this.elbow[s]); sh(new THREE.Mesh(JOINT, eM), this.elbow[s], 0, 0); sh(new THREE.Mesh(half(false), M), this.elbow[s], 0, 0); this.chest.add(this.shoulder[s]);
++      const N = [legM, legM, legTop, sole, legM, legM]; this.hip[s].position.set(sx * 0.5, 2, 0); sh(new THREE.Mesh(half(true), N), this.hip[s], 0, -1); this.knee[s].position.y = -1; this.hip[s].add(this.knee[s]); sh(new THREE.Mesh(JOINT, kM), this.knee[s], 0, 0); sh(new THREE.Mesh(half(false), N), this.knee[s], 0, 0); this.lean.add(this.hip[s]);
++    }
++    this.head.position.set(0, 1.97, 0); this.head.scale.setScalar(v.head ?? 1.3); this.canvas = document.createElement("canvas"); this.canvas.width = 1024; this.canvas.height = 512; const map = new THREE.CanvasTexture(this.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
++    this.headMat = mat({ roughness: 0.62, map }) as THREE.MeshStandardMaterial; const hm = new THREE.Mesh(headGeometry(), this.headMat); hm.castShadow = hm.receiveShadow = true; this.head.add(hm); if (this.def.hair.style !== "bald") this.head.add(buildHair(this.def.hair.style, this.def.hair.color)); this.chest.add(this.head);
++    for (const [k, c] of v.wear ?? []) wear(k, c, skin, this.head, this.chest);
++    this.skin2 = { skin, brow: v.brow ?? (this.def.hair.style === "bald" ? "#4a3a30" : this.def.hair.color), iris: v.iris ?? "#6a4a2a", lash: v.lash, freckles: v.freckles, bushy: v.bushy, old: v.old };
++  }
++  putOn(kind: string, color: string) { return wear(kind, color, this.def.skin, this.head, this.chest); }
++  /** a big button on the left wrist */
++  strap() { const g = new THREE.Group(), b = makeButton(0.34); this.elbow.L.add(g); this.cuff = g; g.position.y = -0.52; const s = new THREE.Mesh(soft(1.08, 0.34, 1.1), mat({ color: "#2b3350" })); s.castShadow = true; g.add(s); b.g.position.z = 0.52; g.add(b.g); return (this.band = b); }
++  setFace(p: Face) { const k = quant(p); if (k === this.expression) return; this.expression = k; paintHead(this.canvas!, p, this.skin2!); this.headMat.map!.needsUpdate = true; }
++  private pose2(p: Pose) {
++    const v = (k: string) => (p[k] ?? 0) * d2r; let low = 0;
++    for (const s of ["L", "R"] as const) {
++      const sx = s === "L" ? 1 : -1, pit = v(`${s}.shoulderPitch`), h = v(`${s}.hipPitch`), k = v(`${s}.knee`);
++      this.shoulder[s].rotation.set(-pit, 0, sx * v(`${s}.shoulderRoll`) * (Math.cos(pit) >= 0 ? 1 : -1)); this.twist[s].rotation.y = -sx * v(`${s}.twist`); this.elbow[s].rotation.x = -v(`${s}.elbow`); this.elbow[s].scale.y = 1 + (p[`${s}.len`] ?? 0); this.hip[s].rotation.x = -h; this.knee[s].rotation.x = k;
++      low = Math.max(low, Math.cos(h) + Math.cos(h - k) + 0.32 * Math.abs(Math.sin(h - k)));   // the lower foot stays on the ground
++    }
++    if (this.cuff) this.cuff.rotation.y = v("L.flip");
++    const free = p.free ?? 0, sq = p.squash ?? 1, y = (Math.min(low, 2.06) - 2) * (1 - free);
++    this.lean.position.y = (y + (p.rootY ?? 0)) ; this.lean.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); this.lean.rotation.set(v("bodyPitch"), v("bodyYaw"), 0, "YXZ");
++    this.chest.rotation.set(v("torsoPitch"), v("torsoYaw"), v("torsoRoll"), "YXZ"); this.head.rotation.set(v("headPitch"), v("headYaw"), v("headRoll"), "YXZ");
++  }
++
+@@ -82,0 +129 @@
++    if (this.v2) return;
+@@ -91,0 +139 @@
++    if (this.v2) return this.pose2(p);
+@@ -107,0 +156 @@
++    if (this.v2) { a.position.set(0, -1, 0); this.elbow[s].add(a); return a; }
 --- a/src/engine/avatar/crowd.ts
 +++ b/src/engine/avatar/crowd.ts
 @@ -8 +8,3 @@
@@ -315,17 +372,21 @@
 +    ao.updateGtaoMaterial({ radius: post.ao.radius, distanceExponent: 1, thickness: 1, scale: 1, samples: 8 });
 --- a/src/engine/programs/reel.ts
 +++ b/src/engine/programs/reel.ts
-@@ -13,0 +14,6 @@
+@@ -9,0 +10,3 @@
++import { actPose } from "../anim/acting";
++import { FACES, mixFace, type Face } from "../avatar/faceRig";
++import { buildProps } from "../village/props";
+@@ -13,0 +17,6 @@
 +import { dressGiant } from "../village/giant";
 +import { dressShade } from "../village/shade";
 +import { buttonState, makeButton } from "../village/buttons";
 +import { dressBeast } from "../village/beast";
 +import { dressSky } from "../village/sky";
 +import { dressStatue } from "../village/statue";
-@@ -23 +29 @@
+@@ -23 +32 @@
 -const SAMPLES = 8; // the reference smears into about 8 discrete ghost copies
 +const SAMPLES = 4; // the reference smears into about 8 discrete ghost copies
-@@ -27,0 +34,10 @@
+@@ -27,0 +37,10 @@
 +const xfAt = (keys: NonNullable<ShotSpec["actors"][number]["xf"]>, f: number) => {
 +  const v = (k: "y" | "pitch" | "roll") => {
 +    let i = 0; while (i < keys.length - 1 && keys[i + 1].f <= f) i++;
@@ -336,38 +397,68 @@
 +  return { y: v("y"), pitch: v("pitch"), roll: v("roll") };
 +};
 +
-@@ -42,0 +59,3 @@
+@@ -39 +58 @@
+-    for (const f of a.faces ?? []) if (!EXPRESSIONS[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
++    for (const f of a.faces ?? []) if (!(def.v2 ? FACES : EXPRESSIONS)[f.v]) throw new Error(`shot ${spec.id}: unknown expression "${f.v}"`);
+@@ -42,0 +62,5 @@
 +    av.root.scale.setScalar(a.scale ?? 1);
 +    if (a.character === "shade") dressShade(av); else if (a.character === "beast") dressBeast(av); else if (a.character === "sky") dressSky(av); else if (a.character === "statue") dressStatue(av, a.gear ?? []); else if ((a.scale ?? 1) > 5) dressGiant(av, 7, !!a.trees);
-+    const btn = a.button ? makeButton(0.4) : null; if (btn) { btn.g.position.set(0, 3.1, 0.5); av.lean.add(btn.g); }
-@@ -59 +78 @@
++    const btn = a.button ? (av.v2 ? av.strap() : makeButton(0.4)) : null; const worn = (a.wear ?? []).map(([k, c, f]) => ({ o: av.putOn(k, c), f }));
++    for (const h of a.hold ?? []) { const q = buildProps(h.items as any[]), an = h.hand === "both" ? null : av.handAnchor(h.hand ?? "R"); q.position.set(...(h.at ?? [0, 0, 0]) as [number, number, number]); q.rotation.set(...((h.rot ?? [0, 0, 0]).map((x: number) => (x * Math.PI) / 180) as [number, number, number])); q.scale.setScalar(h.s ?? 1); (an ?? av.chest).add(q); worn.push({ o: q, f: h.from ?? -1e9, t: h.until } as any); }
++    if (btn && !av.v2) { btn.g.position.set(0, 3.1, 0.5); av.lean.add(btn.g); }
+@@ -59 +83 @@
 -    const blob = contactShadow(3.4, a.contactShadow ?? 0.7);
 +    const blob = contactShadow(3.4 * (a.scale ?? 1), a.contactShadow ?? 0.7);
-@@ -76 +95 @@
+@@ -76 +100 @@
 -    return { av, a, at, blob, path };
-+    return { av, a, at, blob, path, btn };
-@@ -83 +102 @@
++    return { av, a, at, blob, path, btn, worn };
+@@ -83 +107 @@
 -    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0 };
-+    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0, lift: q.lift as number[] | undefined, show: q.show as number[] | undefined };
-@@ -91 +110 @@
++    return { ...built, follow: typeof q.follow === "number" ? (q.follow as number) : -1, lag: (q.lag as number) ?? 0, lift: q.lift as number[] | undefined, show: q.show as number[] | undefined, real: !!q.real };
+@@ -90,2 +114,12 @@
+-  const update = (local: number) => {
 -    actors.forEach(({ av, a, at, blob, path }, ai) => {
-+    actors.forEach(({ av, a, at, blob, path, btn }, ai) => {
-@@ -93 +112,2 @@
++  const warp = (f: number) => { const t = spec.time; if (!t?.length) return f; if (f <= t[0][0]) return t[0][1] + f - t[0][0]; for (let i = 1; i < t.length; i++) if (f < t[i][0]) return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (f - t[i - 1][0])) / (t[i][0] - t[i - 1][0]); const z = t[t.length - 1]; return z[1] + f - z[0]; };
++  const face2 = (a: ShotSpec["actors"][number], ai: number, f: number, y: number, pp: number): Face => {
++    const ks = a.faces?.length ? a.faces : [{ f: 0, v: "calm" }]; let p = FACES[ks[0].v]; for (const k of ks.slice(1)) if (f >= k.f - 1) { const u = Math.min(1, (f - k.f + 2) / 6); p = mixFace(p, FACES[k.v], u >= 1 ? 1 : 1 + 2.6 * (u - 1) ** 3 + 1.6 * (u - 1) ** 2); }
++    p = { ...p }; const s = seed + ai * 37, slot = Math.floor(f / 34 + hash01(s, 1)), d = (n: number) => (hash01(slot * 5 + n, s) - 0.5) * (hash01(slot * 3, s) > 0.45 ? 0.75 : 0); let gx = 0, gy = 0; for (const g of a.gaze ?? []) if (f >= g[0] - 2) { gx = Math.max(-1, Math.min(1, g[1] / 24)); gy = Math.max(-1, Math.min(1, (g[2] ?? 0) / 20)); }
++    p.lx += a.gaze?.length ? gx : d(1); p.ly += a.gaze?.length ? gy : d(2) * 0.6; if (p.sp === "spiral") p.lx = f * 0.03;
++    const w = (a.talk ?? []).find(([f0, f1]) => f >= f0 && f < f1 + 2); if (w && p.wav < 0.9) { const t = f - w[0], L = Math.max(3, w[1] - w[0]), e = Math.sin(Math.min(1, t / L) * Math.PI) * (0.55 + 0.45 * Math.abs(Math.sin(t * 0.62 + w[0]))); p.mo = Math.max(p.mo * 0.35, 0.12 + e * 0.75); p.mw = p.mw * (0.86 + 0.3 * hash01(w[0], s)) + 0.03; if (p.teeth > 1.5) p.teeth = 0.8; p.wav = 0; }
++    const per = 70 + Math.floor(hash01(ai * 17 + 3, seed) * 50), t = (f + Math.floor(hash01(ai * 29 + 11, seed) * per)) % per; if (a.blink !== false && p.open > 0.2 && t < 4) p.open *= [0.55, 0.05, 0.05, 0.6][Math.floor(t)]; for (const k of ks.slice(1)) if (f - k.f >= -2 && f - k.f < 0 && p.open > 0.2) p.open *= 0.3;
++    (p as any).drip = (f % 26) / 26; void y; void pp; return p;
++  };
++  const update = (real: number) => {
++    const local = warp(real);
++    actors.forEach(({ av, a, at, blob, path, btn, worn }, ai) => {
+@@ -93 +127,7 @@
 -      av.root.position.set(x, 0, z); av.root.rotation.y = heading; blob.position.set(x, 0.02, z);
 +      const q = a.xf?.length ? xfAt(a.xf, local) : null;
 +      av.root.position.set(x, q?.y ?? 0, z); av.root.rotation.set(THREE.MathUtils.degToRad(q?.pitch ?? 0), heading, THREE.MathUtils.degToRad(q?.roll ?? 0), "YXZ"); blob.position.set(x, 0.02, z);
-@@ -99,0 +120 @@
-+      if (btn) { const [c, d] = buttonState(a.button!, a.press, local); btn.set(c, d, c === "#8a8e98" ? 0 : 0.3); }
-@@ -114,0 +136,4 @@
++      for (const q of worn as { o: THREE.Object3D; f: number; t?: number }[]) q.o.visible = local >= q.f && (q.t === undefined || local < q.t);
++      if (av.v2) {
++        if (btn) { const [c, d] = buttonState(a.button!, a.press, local); btn.set(c, d, c === "#8a8e98" ? 0 : 0.55); }
++        const [, , d1] = at(local + 0.5); av.setPose(actPose(a as any, local, seed + ai * 3.7, dist, !!path && d1 - dist > 0.001)); av.setFace(face2(a, ai, Math.ceil(local), 0, 0)); return;
 +      }
+@@ -99,0 +140 @@
++      if (btn) { const [c, d] = buttonState(a.button!, a.press, local); btn.set(c, d, c === "#8a8e98" ? 0 : 0.3); }
+@@ -109 +150 @@
+-    evalCamera(camera, spec.camera, local, seed);
++    evalCamera(camera, spec.camera, real, seed); camera.updateMatrixWorld();
+@@ -116 +157,5 @@
+-      v.update(local, camera);
 +      if (v.show) v.object.visible = local >= v.show[0] && local < v.show[1];   // only there between two frames
 +      if (v.lift) {   // [frame, height, frame, height, bob]: moves the effect up or down, eased like an actor's height
 +        const [f0, h0, f1, h1, b] = v.lift, u = THREE.MathUtils.smoothstep(local, f0, f1); v.object.position.y = h0 + (h1 - h0) * u + (b ?? 0) * Math.sin(local * 0.1);
++      }
++      v.update(v.real ? real : local, camera);
 --- a/src/engine/sets/index.ts
 +++ b/src/engine/sets/index.ts
-@@ -14,0 +15 @@
+@@ -14,0 +15,2 @@
++import { buildIndoor, buildLane } from "../village/lane";
 +import { buildVillage, type VillageParams } from "../village/places";
-@@ -18,0 +20 @@
+@@ -18,0 +21,3 @@
++sets.add("lane", (scene, p) => buildLane(scene, p as object));
++sets.add("indoor", (scene, p) => buildIndoor(scene, String((p as any).kind), (p as any).lit));
 +sets.add("village", (scene, p) => buildVillage(scene, p as VillageParams));
 --- a/src/engine/tex/relief.ts
 +++ b/src/engine/tex/relief.ts
@@ -376,14 +467,15 @@
 +  t.anisotropy = 4;
 --- a/src/engine/vfx/index.ts
 +++ b/src/engine/vfx/index.ts
-@@ -4,0 +5,6 @@
+@@ -4,0 +5,7 @@
 +import { foodProp, foodStream, moonFace } from "../village/moon";
 +import { buttonProp, flash, monster } from "../village/buttons";
 +import { carton, rig } from "../village/carton";
++import { burst, door, snail, rewind, sign, squirrel, truck } from "../village/lanefx";
 +import { flood, pet, wave } from "../village/pets";
 +import { livingHouse } from "../village/alive";
 +import { buildProps } from "../village/props";
-@@ -427,14 +433,13 @@
+@@ -427,14 +434,14 @@
 -vfx.add("props", (p) => {
 -  const g = new THREE.Group();
 -  for (const it of (p.items ?? []) as any[]) {
@@ -401,6 +493,7 @@
 +vfx.add("monster", (p, seed) => monster(p, seed));
 +vfx.add("button", (p) => buttonProp(p));
 +vfx.add("flash", (p) => flash(p));
++vfx.add("truck", (p) => truck(p)); vfx.add("squirrel", (p) => squirrel(p)); vfx.add("sign", (p) => sign(p)); vfx.add("rewind", (p) => rewind(p)); vfx.add("door", (p) => door(p)); vfx.add("snail", (p) => snail(p)); vfx.add("burst", (p, s) => burst(p, s));
 +vfx.add("carton", (p) => carton(p));
 +vfx.add("rig", (p) => rig(p));
 +vfx.add("pet", (p, seed) => pet(p, seed));
@@ -422,9 +515,14 @@
 @@ -47 +47 @@
 -      <div style={{ ...base, color: "#FCFCFC" }}>{word}</div>
 +      <div style={{ ...base, color: "#FFF23A" }}>{word}</div>
+--- a/src/schema/cast.ts
++++ b/src/schema/cast.ts
+@@ -22,0 +23,2 @@
++  /** the acting body: elbows, knees, a bigger head and a face that moves */
++  v2: z.object({ head: z.number().optional(), iris: hex.optional(), brow: hex.optional(), bushy: z.number().optional(), lash: z.boolean().optional(), freckles: z.boolean().optional(), old: z.boolean().optional(), wear: z.array(z.tuple([z.string(), hex])).optional() }).strict().optional(),
 --- a/src/schema/shots.ts
 +++ b/src/schema/shots.ts
-@@ -30,0 +31,11 @@
+@@ -30,0 +31,18 @@
 +  /** size multiplier (a giant = 14) */
 +  scale: z.number().positive().optional(),
 +  /** height and tilt over time (degrees; pitch -90 = on the back, roll 90 = lying on the side), eased between keys */
@@ -436,10 +534,27 @@
 +  /** the button on the chest: [[frame, colour], ...], and the frames it is pressed */
 +  button: z.array(z.tuple([z.number(), z.string()])).optional(),
 +  press: z.array(z.number()).optional(),
-@@ -50 +61,2 @@
++  /** where the head turns: [[frame, yaw, pitch], ...] in degrees; the eyes lead */
++  gaze: z.array(z.array(z.number())).optional(),
++  still: z.boolean().optional(),
++  /** props in a hand ("L", "R") or in front of the chest ("both"): shape lists as in the "props" effect */
++  hold: z.array(z.object({ hand: z.enum(["L", "R", "both"]).optional(), items: z.array(z.record(z.unknown())), at: z.array(z.number()).optional(), rot: z.array(z.number()).optional(), s: z.number().optional(), from: z.number().optional(), until: z.number().optional() }).strict()).optional(),
++  /** things put on for this shot only: [[kind, colour, fromFrame?], ...] */
++  wear: z.array(z.tuple([z.string(), z.string(), z.number()])).optional(),
+@@ -38,0 +57,2 @@
++  /** time as the world sees it: [[frame, world frame], ...], linear in between (a rewind counts down) */
++  time: z.array(z.tuple([z.number(), z.number()])).optional(),
+@@ -50 +70,2 @@
 -    palette: z.enum(["fire", "water"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
 +    button: z.array(z.tuple([z.number(), z.string()])).optional(),
 +    palette: z.enum(["fire", "water", "shadow"]), count: z.number().int().min(1).max(2000), area: z.tuple([z.number(), z.number(), z.number(), z.number()]),
-@@ -52 +64 @@
+@@ -52 +73 @@
 -    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), speed: z.number().optional(), run: z.boolean().optional(),
 +    mood: z.string().optional(), walk: z.number().min(0).max(1).optional(), walkDir: z.number().optional(), bothWays: z.boolean().optional(), hats: z.boolean().optional(), tip: z.number().optional(), speed: z.number().optional(), run: z.boolean().optional(), lift: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+--- a/scripts/build-video.ts
++++ b/scripts/build-video.ts
+@@ -54,2 +54,2 @@
+-  const t = words[s.afterWord].end + Math.min(0.15, Math.max(0, gap * 0.25)), f = Math.round(t * FPS);
+-  captions.push({ w: s.text.toUpperCase(), f });
++  const t = words[s.afterWord].end + ((s as any).delay ?? Math.min(0.15, Math.max(0, gap * 0.25))), f = Math.round(t * FPS);
++  if (s.text) captions.push({ w: s.text.toUpperCase(), f });
