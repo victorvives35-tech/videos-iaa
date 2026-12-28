@@ -98,7 +98,7 @@ def nitro(k,u):
 def hud(im,k,u,name,i,t):
     a,b=SPD[k];v=a+(b-a)*u
     if name=='VB':v=236-86*min(1,u/.4) if u<.45 else 150+100*(u-.45)/.55
-    v+=1.2*math.sin(t*9);V=name[0]=='V';S=2;cx,cy,r=(885,1500,128) if V else (900,262,128)
+    v+=1.2*math.sin(t*9);V=name[0]=='V';S=2;cx,cy,r=(935,650,98) if V else (900,262,128)
     L=Image.new('RGBA',(W,H),(0,0,0,0));q=int(r*1.5);l=Image.new('RGBA',(2*q*S,2*q*S),(0,0,0,0));d=ImageDraw.Draw(l);m=q*S;R=r*S
     d.ellipse((m-R*1.08,m-R*1.08,m+R*1.08,m+R*1.08),fill=INK+(225,));bx=(m-R*.93,m-R*.93,m+R*.93,m+R*.93);A0,A1=140,400;f_=min(1,v/320)
     d.arc(bx,A0,A1,fill=(70,74,92,255),width=int(R*.15));col=YE if v<200 else RE;d.arc(bx,A0,A0+(A1-A0)*f_,fill=col+(255,),width=int(R*.15))

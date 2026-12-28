@@ -21,3 +21,5 @@ Vídeo final: `gt3rs_vs_bmw_final.mp4` (46 s).
 
 ## Estilo videojuego
 `src/game.py` (mundo y luz tipo dibujo, contornos), `run7.sh`, `src/gpos.py`, `src/compose_game.py` (velocímetro, posición, nitro). Misma voz y tiempos.
+
+Vídeo final en este estilo: `gt3rs_vs_bmw_juego.mp4`.
