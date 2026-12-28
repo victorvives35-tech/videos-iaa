@@ -3,8 +3,8 @@
   "i": 0,
   "v": "lqp",
   "text": "¿Sabías que si tu novia te dice:",
-  "t0": 0.05,
-  "t1": 2.166,
+  "t0": 0.04,
+  "t1": 1.66,
   "w0": 0,
   "w1": 6
  },
@@ -12,8 +12,8 @@
   "i": 1,
   "v": "1eHrpOW5l98cxiSRjbzJ",
   "text": "[cold, annoyed, arms crossed] No. No me pasa nada.",
-  "t0": 2.286,
-  "t1": 4.063,
+  "t0": 1.83,
+  "t1": 3.4,
   "w0": 7,
   "w1": 11
  },
@@ -21,8 +21,8 @@
   "i": 2,
   "v": "lqp",
   "text": "Lo más recomendable es preguntárselo otra vez, y no contestarle:",
-  "t0": 4.183,
-  "t1": 7.606,
+  "t0": 3.58,
+  "t1": 6.66,
   "w0": 12,
   "w1": 21
  },
@@ -30,8 +30,8 @@
   "i": 3,
   "v": "9iaRiYAiGlZImkI1Ruyh",
   "text": "[relieved, cheerful, clueless] ¡Ah, vale!",
-  "t0": 7.706,
-  "t1": 8.015,
+  "t0": 6.8,
+  "t1": 7.8,
   "w0": 22,
   "w1": 23
  },
@@ -39,8 +39,8 @@
   "i": 4,
   "v": "lqp",
   "text": "Ponerte las gafas de sol, bailar el Fortnite encima del sofá, y pedirte una pizza familiar para ti solo?",
-  "t0": 8.135,
-  "t1": 14.3,
+  "t0": 7.98,
+  "t1": 13.47,
   "w0": 24,
   "w1": 42
  },
@@ -48,8 +48,8 @@
   "i": 5,
   "v": "lqp",
   "text": "Porque un «no me pasa nada» es como cuando el mar se retira de golpe: todo en calma, hasta que el agua sube quinientos veinticuatro metros, y te pasa por encima del Empire State.",
-  "t0": 14.5,
-  "t1": 24.191,
+  "t0": 13.64,
+  "t1": 22.25,
   "w0": 43,
   "w1": 76
  },
@@ -57,8 +57,8 @@
   "i": 6,
   "v": "lqp",
   "text": "Así que lo más probable es que te quedes sin novia y sin sofá.",
-  "t0": 24.391,
-  "t1": 27.683,
+  "t0": 22.42,
+  "t1": 25.39,
   "w0": 77,
   "w1": 90
  },
@@ -66,8 +66,8 @@
   "i": 7,
   "v": "1eHrpOW5l98cxiSRjbzJ",
   "text": "[calm, icy, firm] Que no me pasa nada.",
-  "t0": 27.883,
-  "t1": 29.339,
+  "t0": 25.56,
+  "t1": 26.92,
   "w0": 91,
   "w1": 95
  },
@@ -75,8 +75,8 @@
   "i": 8,
   "v": "9iaRiYAiGlZImkI1Ruyh",
   "text": "[relieved, clueless, cheerful] ¡Ah, vale!",
-  "t0": 29.489,
-  "t1": 30.556,
+  "t0": 27.1,
+  "t1": 28.24,
   "w0": 96,
   "w1": 97
  }
