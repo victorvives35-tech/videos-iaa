@@ -8,10 +8,10 @@ N = narrator · S = father-in-law · B = Dani, the boyfriend. Word index in brac
 1 S A ver. Di unas palabras. [9-13]
 2 N Lo más recomendable es levantar la copa y decir: [14-22]
 3 B ¡Salud! [23]
-4 N Y no subirte a la mesa [24-29], hacer el Orange Justice encima de los langostinos [30-37], llamar «bro» a tu suegra [38-42], y limpiarte la boca con el peluquín de tu suegro? [43-52]
+4 N Y no subirte a la mesa [24-29], hacer la Justicia Naranja encima de los langostinos [30-37], llamar «bro» a tu suegra [38-42], y limpiarte la boca con el peluquín de tu suegro? [43-52]
 5 N Porque un suegro callado es como una botella de champán [53-62]: por fuera, muy elegante [63-66], y por dentro, seis atmósferas, [67-71] el triple que la rueda de un coche. [72-79]
 6 N Así que lo más probable es que te quedes sin uvas y sin dientes. [80-93]
-7 S Y eso no era el Orange Justice. [94-100] ¡Esto es el Orange Justice! [101-105]
+7 S Y eso no era la Justicia Naranja. [94-100] ¡Esto es la Justicia Naranja! [101-105]
 8 B ¡Faluf! [106]   (= «¡Salud!» without teeth)
 Total 31.4 s.
 
@@ -31,7 +31,7 @@ New hair (toupee, bald, curls variants), suit and dress outfits go in the scene'
 2. [9-13] Close on SUEGRO, low angle, one eyebrow climbs. A hair of the toupee moves by itself.
 3. [14-23] DANI stands, raises the glass, «¡Salud!»; small green pill «✓ BIEN»; SUEGRO nods one millimetre; SUEGRA wipes a tear.
 4. [24-29] Hard cut to his shoe coming down in the middle of the table; plates jump, ABUELA doesn't.
-5. [30-37] THE ORANGE JUSTICE, full body, on the prawn tray, prawns flying to the beat; name tag «ORANGE JUSTICE». It must be recognisable as that Fortnite dance: wide stance, knees bent and swinging together left-right on every half beat; both loose forearms swinging the same way and crossing in front of the belly, one hand going far out past the hip while the other crosses, then the arms sweep round in a windmill, fast (≈ 130 bpm), head still, dead-serious face. A prawn lands on ABUELA's hat. This one is slightly clumsy.
+5. [30-37] THE ORANGE JUSTICE, full body, on the prawn tray, prawns flying to the beat; name tag «JUSTICIA NARANJA». It must be recognisable as that Fortnite dance: wide stance, knees bent and swinging together left-right on every half beat; both loose forearms swinging the same way and crossing in front of the belly, one hand going far out past the hip while the other crosses, then the arms sweep round in a windmill, fast (≈ 130 bpm), head still, dead-serious face. A prawn lands on ABUELA's hat. This one is slightly clumsy.
 6. [38-42] He leans down, arm around SUEGRA, fist held out for a bump, «bro». Close two-shot. She looks at the fist. At the camera. At the fist. Her glasses fog.
 7. [43-49] Without looking he reaches for a «napkin»… wipes his mouth slowly, both cheeks, with the toupee. Prawn sauce on it. Hold.
 8. [50-52] Wide: SUEGRO bald, a perfect reflection of the candle on his head, blinking once. Whole table with open mouths; NOVIA only crown and eyes. Music dead, a single cricket or the fridge hum. The biggest silence of picture (the voice keeps going).
@@ -40,8 +40,8 @@ New hair (toupee, bald, curls variants), suit and dress outfits go in the scene'
 11. [80-86] POP: the foam jet hits DANI full in the face and drives him up through the ceiling (tidy round hole of his own shape, hair included).
 12. [87-90] «sin uvas»: outside, night, fireworks: he smacks against the big clock face of a tower (own design) as it strikes; the hands stop on him.
 13. [91-93] «sin dientes»: close-up: with each chime a tooth drops, one by one, into his little bowl among the grapes («12 UVAS» → «12 DIENTES»). He counts them, proud.
-14. [94-100] Dining room, foam dripping, hole in the ceiling with snow and stars. SUEGRO back to normal, puts on the toupee dignified and backwards: «Y eso no era el Orange Justice.» Deadpan close-up.
-15. [101-105] SUEGRO on the table: a perfect, enormous, silky ORANGE JUSTICE, lit like a TV final, face of stone, moustache and toupee following half a beat late, name tag «ORANGE JUSTICE ✓». NOVIA reappears, amazed. SUEGRA holds a card «10». ABUELA, still asleep, holds up a card too: «10».
+14. [94-100] Dining room, foam dripping, hole in the ceiling with snow and stars. SUEGRO back to normal, puts on the toupee dignified and backwards: «Y eso no era la Justicia Naranja.» Deadpan close-up.
+15. [101-105] SUEGRO on the table: a perfect, enormous, silky ORANGE JUSTICE, lit like a TV final, face of stone, moustache and toupee following half a beat late, name tag «JUSTICIA NARANJA ✓». NOVIA reappears, amazed. SUEGRA holds a card «10». ABUELA, still asleep, holds up a card too: «10».
 16. [106] DANI drops back through the hole into his chair, one tooth left, foam on his curls, raises the bowl: «¡Faluf!». Match cut to frame 0 (same framing, everyone turning to him): loop.
 Pill «Sígueme para más» during 14-16, never over a face.
 

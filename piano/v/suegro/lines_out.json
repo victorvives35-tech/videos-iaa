@@ -38,9 +38,9 @@
  {
   "i": 4,
   "v": "lqp",
-  "text": "Y no subirte a la mesa, hacer el Orange Justice encima de los langostinos, llamar «bro» a tu suegra, y limpiarte la boca con el peluquín de tu suegro?",
+  "text": "Y no subirte a la mesa, hacer la Justicia Naranja encima de los langostinos, llamar «bro» a tu suegra, y limpiarte la boca con el peluquín de tu suegro?",
   "t0": 7.84,
-  "t1": 15.78,
+  "t1": 16.13,
   "w0": 24,
   "w1": 52
  },
@@ -48,8 +48,8 @@
   "i": 5,
   "v": "lqp",
   "text": "Porque un suegro callado es como una botella de champán: por fuera, muy elegante, y por dentro, seis atmósferas, el triple que la rueda de un coche.",
-  "t0": 15.95,
-  "t1": 23.7,
+  "t0": 16.3,
+  "t1": 24.05,
   "w0": 53,
   "w1": 79
  },
@@ -57,17 +57,17 @@
   "i": 6,
   "v": "lqp",
   "text": "Así que lo más probable es que te quedes sin uvas y sin dientes.",
-  "t0": 23.87,
-  "t1": 26.66,
+  "t0": 24.22,
+  "t1": 27.01,
   "w0": 80,
   "w1": 93
  },
  {
   "i": 7,
   "v": "nMvZRihyU408YNgNXHuX",
-  "text": "[dry, offended] Y eso no era el Orange Justice. [proud] ¡Esto es el Orange Justice!",
-  "t0": 26.83,
-  "t1": 30.51,
+  "text": "[dry, offended] Y eso no era la Justicia Naranja. [proud] ¡Esto es la Justicia Naranja!",
+  "t0": 27.18,
+  "t1": 31.05,
   "w0": 94,
   "w1": 105
  },
@@ -75,8 +75,8 @@
   "i": 8,
   "v": "9iaRiYAiGlZImkI1Ruyh",
   "text": "[toothless, lisping, dizzy, cheerful] ¡Faluuf!",
-  "t0": 30.68,
-  "t1": 31.41,
+  "t0": 31.22,
+  "t1": 31.95,
   "w0": 106,
   "w1": 106
  }
