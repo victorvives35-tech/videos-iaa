@@ -64,6 +64,7 @@ for (const line of fs.readFileSync(src, 'utf8').split(/\r?\n/)) {
   if (!l || l.startsWith('#')) continue;
   const m = l.match(/^@(\w+)\s*:\s*(.*)$/);
   if (m && m[1] === 'doc') { (settings.doc ||= []).push(m[2]); continue; }
+  if (m && m[1] === 'alias') { const [k, v] = m[2].split('='); if (k && v) (settings.alias ||= []).push([k.trim(), v.trim()]); continue; }   // @alias: Miyagi=Miyagui -> captioned «Miyagi», said «Miyagui»
   if (m) { settings[m[1]] = isNaN(+m[2]) ? m[2] : +m[2]; continue; }
   body.push(l);
 }
@@ -97,6 +98,12 @@ for (let i = 0; i < rawText.length; i++) {
     i = j; continue;
   }
   if (ch === '*') { inHl = !inHl; continue; }
+  const al = settings.alias && !/[\p{L}\p{N}]$/u.test(clean) && settings.alias.find(([k]) => rawText.startsWith(k, i) && !/[\p{L}\p{N}]/u.test(rawText[i + k.length] || ''));
+  if (al) {
+    const [k, v] = al;
+    for (let n = 0; n < k.length; n++) { map.push(ttsText.length + (n === k.length - 1 ? v.length - 1 : Math.min(v.length - 1, Math.floor(n * v.length / k.length)))); clean += k[n]; hl.push(inHl); }
+    ttsText += v; i += k.length - 1; continue;
+  }
   if (/\s/.test(ch) && (clean.length === 0 || /\s$/.test(clean))) continue;
   if (/\s/.test(ch) && /\s$/.test(ttsText)) { clean += ' '; map.push(ttsText.length - 1); hl.push(inHl); continue; }
   map.push(ttsText.length);
@@ -134,6 +141,16 @@ if (DRY) {
   fs.writeFileSync(cacheFile, JSON.stringify(tts));
 }
 if (!DRY) fs.writeFileSync(path.join(out, 'voice.mp3'), Buffer.from(tts.audio_base64, 'base64'));
+// @tempo: 1.05 -> the same take, 5 % faster with its pitch untouched (the voice models hardly obey @speed); audio and alignment together, before anything reads them
+if (!DRY && settings.tempo && settings.tempo !== 1) {
+  const v = path.join(out, 'voice.mp3'), w = path.join(out, 'voice_tempo.mp3'), k = +settings.tempo, A = { ...tts.alignment };
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', v, '-af', `rubberband=tempo=${k}:formant=preserved`, '-b:a', '192k', w], { encoding: 'utf8' });
+  if (r.status !== 0) { console.error('tempo:', r.stderr); process.exit(1); }
+  fs.renameSync(w, v);
+  for (const q of ['character_start_times_seconds', 'character_end_times_seconds']) A[q] = A[q].map((t) => t / k);
+  tts = { ...tts, alignment: A };
+  console.log(`tts: tempo x${k}`);
+}
 cues.forEach((c, k) => { c.k = k; });
 
 // ---------- align ----------

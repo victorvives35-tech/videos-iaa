@@ -1,0 +1,52 @@
+# «Karate Kid» (John G. Avildsen, 1984; en España, «Karate Kid: el momento de la verdad»): el señor Miyagi no sabía karate... y lo que recuerda de un campo de
+# internamiento, quien lo interpreta lo había vivido de niño. Tú eres Pat Morita. Ni la voz ni las tarjetas dicen nombres de actores: solo su papel.
+# Los nombres reales van aquí y en la descripción. Elegida entre seis películas (Rápidos y Furiosos, El Padrino, Harry Potter, Deadpool y Monstruos, S.A.).
+# Datos (Wikipedia, entera; lo demás, en extractos del buscador, 28/12/2026). Confianza entre paréntesis:
+# 1. No sabía karate (muy alta): Charles Goodin, Furyu n.º 6; TCM; Den of Geek; Black Belt, «Training Mr. Miyagi». Entrenó para rodar y dio parte de los golpes
+#    (UPI, 28/6/1984): no decir «nunca hizo karate» ni «todos los golpes los da otro».
+# 2. La grulla de la playa la da otro (muy alta), con barriga y calva postizas (alta; lo cuenta él): Darryl Vidal en fast-rewind.com («body-suit, and bald-head
+#    wig»), Karate Kid Wiki, Sports Illustrated (2018, relleno). «En la playa» no se quita: la del torneo es de Daniel San. Quién inventó la patada se discute.
+# 3. El doble es cinturón negro y pierde en el torneo contra el rubio (muy alta): Wikipedia (semifinal, tres puntos seguidos). No decir «campeón» ni «el único que sabía».
+# 4. El rubio tampoco sabía (muy alta): William Zabka, luchador, «no prior karate training» (Wikipedia, cita a The A.V. Club). En pasado: después sí entrenó.
+# 5. El chiste del puerto (alta la actuación, 25.º aniversario, 1966; media-alta la frase, que cuenta él): The New York Times, Lawrence Downes, 29/11/2005; Legacy.com
+#    («screwing up your harbor»); The Washington Post, 26/11/2005. Traducción libre. No decir que abriera con ella ni que fuera un chiste habitual.
+# 6. El FBI y el campo (muy alta): Biography, con su entrevista a la Television Academy (lo escoltó un agente y se sintió «some kind of big deal»); once años y Gila River,
+#    Wikipedia; pistola: AP, 1989, y Furyu. Después, Tule Lake: no decir Manzanar ni «te detiene». Venía de un hospital: NO se cuenta ni se ve (salud).
+# 7. Miyagi recuerda uno de esos campos (muy alta): Wikipedia. Son campos distintos: nunca «el mismo». Ni la familia del personaje ni la bebida.
+# 8. Casi cortan la escena por lenta (muy alta; se discute quién quería): Wikipedia («slowed down the film», cita a Uproxx), MovieWeb, Heavy. Nominado al Óscar a mejor
+#    actor de reparto: no decir que fuera por esa escena.
+# 9. 1988 (muy alta la ley, Civil Liberties Act, 10/8/1988, 82.219 indemnizados: Wikipedia, Densho). Que le incluyera a él es deducción: «a miles como tú»; no «a todos» (dejó
+#    fuera a los japoneses llevados desde Latinoamérica, casi todos de Perú). Ni carta ni cheque a su nombre.
+# 10. El cinturón negro a los 63 (muy alta que lo dijo él): Ralph Macchio en WWD (mayo de 2025), Men's Journal (8/4/2025), Wikipedia («earned», abril de 2025). Del grado solo
+#    consta su palabra. Edades: 4/11/1961 y 28/6/1932; rodaje, oct.-dic. de 1983: 63 frente a 51.
+# RESPETO: la comedia es con el karate y con el oficio de cómico; el campo de internamiento se cuenta en serio, sin chiste y con otra música. Nada de acentos, ojos rasgados de
+# caricatura ni tópicos asiáticos. Nada sobre su salud, el alcohol ni su muerte.
+# LO QUE NO SE RECREA: nada de Karate Kid ni de Cobra Kai (ni pose de la grulla, poste, cinta en la frente, bonsáis, coche amarillo, cera, palillos y mosca, casa o jardín de
+# Miyagi, uniformes, emblemas, frases, música): solo se nombran. Reparto, decorados y planos: videos/karate.plan.md. Datos de reserva: scratchpad short36/datos/final.md.
+@engine: story
+@story: karate
+@hud: off
+@voice: TX3LPaxmHKxFdv7VOQHJ
+@model: eleven_v4
+@lang: es
+@speed: 1.08
+@tempo: 1.05
+@stability: 0.45
+@style: 0.45
+@music: comedia
+@cap: 0.72
+@captions: v2
+@endfade: 0
+@mix: 2
+@motor: 3
+@alias: Miyagi=Miyagui
+
+{cam:hook}{card:title}En *Karate Kid*, el señor *Miyagi*... {cam:hookb}[surprised] ¡no sabía *karate*!{pause:-0.2}
+{cam:face!}{card:name}Tú pones la *cara* de Miyagi... {cam:beach}pero en la playa, la patada de la *grulla* {cam:double}{card:double}[mischievously] la da *otro*, ¡con *barriga* y *calva* postizas!{pause:-0.15}
+{cam:belt!}Ese sí es *cinturón negro*. {cam:gym}Luego sale en el *torneo*, ya sin disfraz... {cam:fall}[surprised] ¡y *pierde* contra el *rubio* de Cobra Kai!{pause:-0.15}
+{cam:blond~}[deadpan] Y el rubio... *tampoco* sabía karate.{pause:-0.1}
+{cam:joke!}¿Y *tú*? ¡Lo tuyo son los *chistes*! {cam:club}{card:club}Años antes de Miyagi, actúas {cam:vets}ante veteranos de *Pearl Harbor*, {cam:harbor}{card:harbor}el puerto que bombardeó *Japón*. {cam:son}Y tú, hijo de *japoneses*, les dices: {cam:sorry}[mischievously] «*Perdón*... por destrozarles el *puerto*».{pause:-0.1}
+{cam:silent}[whispers] Pero a ti... todavía *nadie* te ha pedido perdón. {cam:fbi}{card:eleven}Cuando tenías *once años*, {cam:agent}un agente del *FBI* fue a buscarte, con *pistola*. {cam:proud}Hasta te sentiste *importante*. {cam:camp}[sad] Y te llevó a un *campo de internamiento*... {cam:fence}de tu *propio* país: *Estados Unidos*. {cam:crime}¿Tu *delito*? Tener padres *japoneses*.
+{cam:chair~}Por eso, en la película, cuando Miyagi *recuerda* uno de esos campos... {cam:both}tú no tienes que *imaginártelo*. {cam:cut!}Casi *cortan* esa escena, por lenta. {cam:stay}Se *queda*... {cam:oscar}[surprised] ¡y te nominan al *Óscar*!{pause:-0.1}
+{cam:sign}{card:law}En 1988, quien pide *perdón*... {cam:crowd}es *Estados Unidos*. A *miles* como tú.
+{cam:karate!}[mischievously] ¿Y el *karate*? {cam:kid}{card:kid}El chico que hacía de *Daniel San* consigue el *cinturón negro*... {cam:age}[surprised] ¡a los *sesenta y tres* años! {cam:old~}{card:old}[mischievously] Más *viejo* que tú... cuando hacías del viejo *Miyagi*.
