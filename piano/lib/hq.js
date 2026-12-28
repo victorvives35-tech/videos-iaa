@@ -29,11 +29,17 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   ao.updateGtaoMaterial({radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12});
   ao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12});
   ao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); const m = o.material;
-    if (o.isPoints || o.isLine || (m && !Array.isArray(m) && (m.transparent || m.blending === THREE.AdditiveBlending))) o.visible = false; }); };
+    if (o.isPoints || o.isLine || o.userData.paloShadow || (m && !Array.isArray(m) && (m.transparent || m.blending === THREE.AdditiveBlending))) o.visible = false; }); };
   // With a texture as scene.background three.js draws an internal 2x2 m plane (no normals) through the override material: in the G-buffer it became a black quad at the
   // world origin facing +z, i.e. a dark translucent rectangle in the final image whenever the origin was in view. Render the G-buffer without the background.
   const renderOverride = ao.renderOverride.bind(ao);
-  ao.renderOverride = function (r, mat, target, cc, ca) { const bg = scene.background; scene.background = null; try { renderOverride(r, mat, target, cc, ca); } finally { scene.background = bg; } };
+  ao.renderOverride = function (r, mat, target, cc, ca) { const bg = scene.background; scene.background = null; try { renderOverride(r, mat, target, cc, ca); } finally { scene.background = bg; } if (o.palo) cutouts(r, target); };
+  // palo look: the 2D cut-outs (lib/palo.js) are transparent planes; write their silhouettes into the G-buffer so the AO of the set behind does not dirty them
+  const cutS = new THREE.Scene(), proxies = new Map();
+  function cutouts(r, target) { cutS.children.forEach(c => { c.visible = false; }); scene.traverse(q => { if (!q.userData.palo) return; let p = proxies.get(q);
+      if (!p) { p = new THREE.Mesh(q.geometry, new THREE.ShaderMaterial({uniforms: {map: {value: q.material.map}}, side: THREE.DoubleSide, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main() { if (texture2D(map, vUv).a < 0.5) discard; gl_FragColor = vec4(0.5, 0.5, 1.0, 1.0); }'})); p.matrixAutoUpdate = false; p.frustumCulled = false; proxies.set(q, p); cutS.add(p); }
+      let v = true; for (let a = q; a; a = a.parent) if (!a.visible && a !== q) v = false; p.visible = v && q.userData.on; p.matrix.copy(q.matrixWorld); });
+    const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(target); r.render(cutS, camera); r.autoClear = ac; }
   composer.addPass(ao);
   // clamp: a single NaN/Inf pixel (half-float overflow from a sharp sun highlight) would otherwise bloom into a white haze over the whole frame
   const clampPass = new ShaderPass({uniforms: {tDiffuse: {value: null}}, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -54,7 +60,7 @@ export function makeHQ(renderer, scene, camera, W, H, o = {}) {
   motion.enabled = false; composer.addPass(motion);
   composer.addPass(new OutputPass());
   if (o.clean) { bloom.enabled = false; dof.enabled = false; ao.blendIntensity = 0.6; }
-  if (o.comic) ao.blendIntensity = 0.45;
+  if (o.comic) ao.blendIntensity = 0.45; if (o.palo) { dof.enabled = false; ao.blendIntensity = 0.95; bloom.strength = 0.22; bloom.threshold = 1.6; }
   if (o.deep) ao.blendIntensity = 0.85; // clean look: crisp flat image, only soft contact shadows
   const bump = noiseTex(256, 4, 1, 1.0), rough = noiseTex(256, 3, 7, 0.7);
   const seen = new WeakSet();

@@ -40,22 +40,26 @@ VOICES = {  # premade voices available on this account (all speak Spanish with e
     'river': 'SAz9YHcvj6GT2YYXdXww',    # neutral, calm (machines, PA systems)
     'tonto': 'VS8EG6AwAt596OVil44L',    # library voice «Pepe Joker» (Spain): the hero of the series «El hombre más tonto del mundo» (videos 179+)
     'marcos': 'eEyWolF7iBpMA65GbtAm',   # library voice «Marcos The Agent» (Spain): closest to the Lo Que Pasa narrator (0.91)
+    'lqp': 'eEyWolF7iBpMA65GbtAm',      # the same library voice with livelier settings + EQ: closest to the Lo Que Pasa narrator (0.93, pitch and range match). Narrator from video 183 on
 }
-MODEL = {'marcos': 'eleven_multilingual_v2'}   # per-voice default model; a line can override it with "model"
+MODEL = {'lqp': 'eleven_multilingual_v2', 'marcos': 'eleven_multilingual_v2'}   # per-voice default model; a line can override it with "model"
+SETTINGS = {'lqp': {'stability': 0.18, 'similarity_boost': 0.8, 'style': 0.7, 'speed': 1.0}}   # per-voice defaults; a line overrides any of them
+EQ = {'lqp': 'equalizer=f=750:t=q:w=1:g=-2.5,equalizer=f=3200:t=q:w=0.9:g=2,highshelf=f=5500:g=2.5'}   # per-voice tone, before the line's own "af"
 d = sys.argv[1].rstrip('/'); lines = json.load(open(f'{d}/lines.json', encoding='utf8')); os.makedirs(f'{d}/vo', exist_ok=True)
 
 
 def gen(line):
+    line = {**SETTINGS.get(line['v'], {}), **line}
     vid = VOICES.get(line['v'], line['v']); stab = line.get('stability', 0.3)
     model = line.get('model', MODEL.get(line['v'], 'eleven_v3'))
     v3 = model == 'eleven_v3'
     text = line['text'] if v3 else re.sub(r'\s*\[[^\]]*\]\s*', ' ', line['text']).strip()   # v2 would read [tags] aloud
-    mk = '' if v3 else f'|{model}'   # keeps the cache keys of existing v3 lines unchanged
+    mk = '' if v3 else f'|{model}' + (f"|{line['style']}|{line['speed']}" if line['v'] in SETTINGS else '')   # keeps the cache keys of existing v3 lines unchanged
     key = hashlib.md5(f"{vid}|{line['text']}|{stab}|{line.get('take', 0)}{mk}".encode()).hexdigest()[:12]
     mp3, meta = f'{d}/vo/{key}.mp3', f'{d}/vo/{key}.json'
     if not (os.path.exists(mp3) and os.path.exists(meta)):
         extra = {'language_code': 'es', 'voice_settings': {'stability': stab}} if v3 else \
-            ({'voice_settings': {k: line[k] for k in ('stability', 'style', 'speed') if k in line}} if any(k in line for k in ('stability', 'style', 'speed')) else {})
+            ({'voice_settings': {k: line[k] for k in ('stability', 'similarity_boost', 'style', 'speed') if k in line}} if any(k in line for k in ('stability', 'style', 'speed')) else {})
         body = json.dumps({'text': text, 'model_id': model, **extra}).encode()   # v2 without overrides = the voice's own settings
         req = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{vid}/with-timestamps?output_format=mp3_44100_128',
                                      data=body, headers={'Content-Type': 'application/json', 'xi-api-key': 'dummy'})
@@ -92,7 +96,7 @@ for i, line in enumerate(lines):
     t1 = t0 + tail - lead; cursor = max(cursor, t1)
     out_lines.append({'i': i, 'v': line['v'], 'text': line['text'], 't0': round(t0, 3), 't1': round(t1, 3), 'w0': w0, 'w1': len(out_words) - 1})
     inputs += ['-i', mp3]; ms = int(t0 * 1000)
-    filt.append(f'[{i}]atrim={lead:.3f}:{tail:.3f},asetpts=PTS-STARTPTS,{line["af"] + "," if line.get("af") else ""}volume={line.get("vol", 1)},adelay={ms}|{ms}[a{i}]')
+    filt.append(f'[{i}]atrim={lead:.3f}:{tail:.3f},asetpts=PTS-STARTPTS,{EQ[line["v"]] + "," if line["v"] in EQ else ""}{line["af"] + "," if line.get("af") else ""}volume={line.get("vol", 1)},adelay={ms}|{ms}[a{i}]')
 n = len(lines)
 filt.append(''.join(f'[a{i}]' for i in range(n)) + f'amix=inputs={n}:normalize=0,alimiter=limit=0.97[out]')
 subprocess.run(['ffmpeg', '-y', '-v', 'error', *inputs, '-filter_complex', ';'.join(filt), '-map', '[out]', '-ar', '44100', '-ac', '2', '-b:a', '160k', f'{d}/voice.mp3'], check=True)

@@ -17,6 +17,8 @@ export function easeOutBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 
 const CSS = `
 @font-face{font-family:B;src:url(/node_modules/@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff2);font-weight:800}
 @font-face{font-family:B;src:url(/node_modules/@fontsource/baloo-2/files/baloo-2-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:MS;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-900-normal.woff2);font-weight:900}
+@font-face{font-family:MS;src:url(/node_modules/@fontsource/montserrat/files/montserrat-latin-800-normal.woff2);font-weight:800}
 html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:B,sans-serif}
 #gl,#fx{position:absolute;left:0;top:0;width:1080px;height:1920px}
 #ui{position:absolute;inset:0;pointer-events:none}
@@ -31,6 +33,9 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000;fo
 .stem{width:5px;height:46px;background:#fff;border-radius:3px;box-shadow:0 4px 10px rgba(0,0,0,.3)}
 body.clean #cap{font-size:84px;top:205px;left:56px;right:56px}
 body.clean #cap span{-webkit-text-stroke:10px rgba(18,22,46,.82);text-shadow:0 7px 0 rgba(10,15,35,.5)}
+body.palo #cap{top:1270px;left:50px;right:50px;font-family:MS;font-weight:900;font-size:82px;line-height:1.12;letter-spacing:-.5px}
+body.palo #cap span{margin:0 .11em;-webkit-text-stroke:17px #0d0910;text-shadow:0 8px 14px rgba(0,0,0,.5)}
+body.palo #bar{display:none}
 #end{position:absolute;inset:0;background:#101426;display:none;flex-direction:column;align-items:center;color:#fff}
 #end .logo{margin-top:560px;width:190px;height:190px;border-radius:50%;background:#ffc928;color:#101426;font-weight:800;font-size:84px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(255,201,40,.18),0 0 60px rgba(255,201,40,.35)}
 #end .t1{margin-top:60px;font-size:66px;font-weight:800;text-align:center;line-height:1.05}
@@ -44,9 +49,10 @@ const HTML = `<canvas id="gl" width="1080" height="1920"></canvas><canvas id="fx
 // LOOK.deep (setup({look: 'clean', grade: 'deep'}), videos 114+): same matte look with a contrastier, more saturated grade: directional key light,
 // tinted shadows, stronger contact shadows and a soft vignette, so characters pop from deep-coloured sets instead of washing out.
 // LOOK.comic (setup({look: 'comic'}), videos 179+): the clean materials with hard cel bands, ink outlines and big captions in the lower third (lib/comic.js).
-export const LOOK = {clean: false, deep: false, comic: false};
+// LOOK.palo (setup({look: 'palo'}), videos 183+): detailed, lit 3D sets (PBR textures, bevels, strong sun, bloom) for the 2D stick people of lib/palo.js; captions in the lower third.
+export const LOOK = {clean: false, deep: false, comic: false, palo: false};
 export async function setup(opt = {}) {
-  LOOK.comic = opt.look === 'comic'; LOOK.clean = opt.look === 'clean' || LOOK.comic; LOOK.deep = LOOK.clean && opt.grade === 'deep'; if (LOOK.comic) applyComic();
+  LOOK.comic = opt.look === 'comic'; LOOK.palo = opt.look === 'palo'; LOOK.clean = opt.look === 'clean' || LOOK.comic; LOOK.deep = LOOK.clean && opt.grade === 'deep'; if (LOOK.comic) applyComic();
   const st = document.createElement('style'); st.textContent = CSS + (LOOK.comic ? COMIC_CSS : ''); document.head.appendChild(st);
   document.body.insertAdjacentHTML('beforeend', HTML);
   await document.fonts.load('800 92px B'); await document.fonts.load('700 40px B');
@@ -74,7 +80,9 @@ export async function setup(opt = {}) {
   if (LOOK.comic) { await document.fonts.load('400 92px L'); hemi.color.set(0xf3efff); hemi.groundColor.set(0xa79cc8); hemi.intensity = 1.55; sun.color.set(0xfff0d6); sun.intensity = 3.0; sun.shadow.radius = 1.6; rim.intensity = 0.5; rim.color.set(0xc9d6ff);
     renderer.toneMappingExposure = 1.0; const v = document.getElementById('vig'); v.style.display = ''; v.style.background = 'radial-gradient(ellipse at 50% 46%,rgba(20,12,50,0) 60%,rgba(20,12,50,.26) 100%)';
     document.getElementById('gl').style.filter = 'saturate(1.18) contrast(1.04)'; document.body.classList.add('comic'); }
-  const hq = makeHQ(renderer, scene, camera, W, H, {clean: LOOK.clean, deep: LOOK.deep, comic: LOOK.comic}); window.__scene = scene; window.__camera = camera; window.__hq = hq; window.__renderer = renderer;
+  if (LOOK.palo) { await document.fonts.load('900 82px MS'); await document.fonts.load('800 60px MS'); scene.environmentIntensity = 0.42; hemi.color.set(0xdfe6ff); hemi.groundColor.set(0x9a7f78); hemi.intensity = 0.75; sun.color.set(0xffe3b8); sun.intensity = 4.2; sun.shadow.radius = 2.2; rim.intensity = 0.8;
+    renderer.toneMappingExposure = 1.02; document.getElementById('vig').style.background = 'radial-gradient(ellipse at 50% 46%,rgba(12,6,30,0) 58%,rgba(12,6,30,.34) 100%)'; document.getElementById('gl').style.filter = 'saturate(1.16) contrast(1.05)'; document.body.classList.add('palo'); }
+  const hq = makeHQ(renderer, scene, camera, W, H, {clean: LOOK.clean, deep: LOOK.deep, comic: LOOK.comic, palo: LOOK.palo}); window.__scene = scene; window.__camera = camera; window.__hq = hq; window.__renderer = renderer;
   return {renderer, scene, camera, sun, hemi, fx, hq};
 }
 

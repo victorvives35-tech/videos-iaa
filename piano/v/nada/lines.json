@@ -1,0 +1,56 @@
+[
+ {
+  "v": "lqp",
+  "text": "¿Sabías que si tu novia te dice:",
+  "at": 0.05
+ },
+ {
+  "v": "1eHrpOW5l98cxiSRjbzJ",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "text": "[cold, annoyed, arms crossed] No. No me pasa nada.",
+  "gap": 0.12
+ },
+ {
+  "v": "lqp",
+  "text": "Lo más recomendable es preguntárselo otra vez, y no contestarle:",
+  "gap": 0.12
+ },
+ {
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "text": "[relieved, cheerful, clueless] ¡Ah, vale!",
+  "gap": 0.1
+ },
+ {
+  "v": "lqp",
+  "text": "Ponerte las gafas de sol, bailar el Fortnite encima del sofá, y pedirte una pizza familiar para ti solo?",
+  "gap": 0.12
+ },
+ {
+  "v": "lqp",
+  "text": "Porque un «no me pasa nada» es como cuando el mar se retira de golpe: todo en calma, hasta que el agua sube quinientos veinticuatro metros, y te pasa por encima del Empire State.",
+  "gap": 0.2
+ },
+ {
+  "v": "lqp",
+  "text": "Así que lo más probable es que te quedes sin novia y sin sofá.",
+  "gap": 0.2
+ },
+ {
+  "v": "1eHrpOW5l98cxiSRjbzJ",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "text": "[calm, icy, firm] Que no me pasa nada.",
+  "gap": 0.2
+ },
+ {
+  "v": "9iaRiYAiGlZImkI1Ruyh",
+  "model": "eleven_v3",
+  "stability": 0.5,
+  "text": "[relieved, clueless, cheerful] ¡Ah, vale!",
+  "gap": 0.15,
+  "take": 2
+ }
+]
