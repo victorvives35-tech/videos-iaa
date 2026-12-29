@@ -21,7 +21,7 @@ function sunAt(p, r, dir) { const L = Math.hypot(...dir); sun.target.position.se
 // ============================================================ TIMING (everything hangs from word indices)
 const S1b = ws(11) - 0.08, S2 = ws(16) - 0.08, S3 = ws(19) - 0.08, S4 = ws(26) - 0.08, S5 = ws(33) - 0.08, S6 = ws(37) - 0.08, S7 = ws(39) - 0.08, S8 = ws(48) - 0.08, S9 = ws(54) - 0.08, S9b = ws(61) - 0.32, S10 = ws(66) - 0.08, S11 = ws(71) - 0.08, S12 = ws(76) - 0.08, S13 = ws(87) - 0.05, S14 = ws(96) - 0.08, S15 = ws(104) - 0.08, S16 = +(we(105) + 0.18).toFixed(3), S17 = ws(110) - 0.08, S18 = ws(114) - 0.08;
 // the dances: first long cross on «Justicia» [42]; the yard starts exactly on a cross
-const DN0 = ws(42), DY0 = S16, SLAP = DY0 + BEAT * 10, LENS = DY0 + BEAT * 12, TOTAL = +(LENS + 0.24).toFixed(2), SI = ws(105), DOCE = ws(62), MILS = ws(93);
+const DN0 = ws(42), DY0 = S16, SLAP = DY0 + BEAT * 11, LENS = DY0 + BEAT * 13, TOTAL = +(LENS + 0.24).toFixed(2), SI = ws(105), DOCE = ws(62), MILS = ws(93);
 
 // ============================================================ WORLD
 const COURT = makeCourt(scene), MONEY = makeMoney(COURT), TABLE = makeTable(COURT), PEW = makePew(COURT), MALL = makeMallorca(scene), CELL = makeCell(scene), YARD = makeYard(scene), ST = COURT.street;
