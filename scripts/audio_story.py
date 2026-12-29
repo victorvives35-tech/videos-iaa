@@ -24799,12 +24799,14 @@ def score_karate():
     part(0.84, kid)
 
     # ---- age: the scoreboard counts years, and the band, points. A little jump; and his back
+    CAE = 0.18                                                                     # MARCADOR.cae: a leaf takes this long to land (its mark is when it starts to fall)
     def age(x):
         a, s6, s3, r_ = sh("age"), T("seis"), T("tres"), T("rinones")
         q = (s3 - s6) / 2
         surf(x, s6 - q, q, 1, ("A",), 0.7, s6, 0.6)
         surf(x, s6, q, 2, ("A",), 0.95, s3)
         surf(x, s3, q, 2, ("D",), 1.0, r_ - 0.12)
+        s6, s3 = s6 + CAE, s3 + CAE                                                 # the stabs, when the leaf lands
         strum(x, (45, 52, 57, 61, 64), s6, 0.22, 0.55, 0.004)
         place(x, ka_band((57, 64, 69, 73), 0.16, 0.0, 0.12), s6, 0.5)
         strum(x, (50, 57, 62, 66, 69), s3, 0.24, 0.6, 0.004)
@@ -24813,14 +24815,14 @@ def score_karate():
             g_(x, m, T("saltito") + 0.07 * k, 0.09, 0.5)
         g_(x, 62, r_ + 0.03, 0.3, 0.6, b1=-7.0, wet=1.1)
     part(0.8, age)
-    drop(music, sh("old") - 0.06, T("cincuentayuno") - 0.03, 1.0, fin=0.03, fout=0.01)
+    drop(music, sh("old") - 0.06, T("cincuentayuno") + CAE - 0.03, 1.0, fin=0.03, fout=0.01)
 
     # ---- old: two leaves, two stabs. Then nobody plays, which is the joke; one low string looks at you
     def old(x):
-        c = T("cincuentayuno")
-        for dt, g in ((0.0, 0.5), (0.11, 0.7)):
-            place(x, ka_band((57, 61, 64, 69), 0.08 if dt == 0 else 0.16, 0.0, 0.12), c + dt, g)
-            strum(x, (45, 52, 57, 61), c + dt, 0.1 if dt == 0 else 0.18, 0.5 * g, 0.003, mute=0.3)
+        c = T("cincuentayuno") + CAE                                               # ta-TAN: the big one, when the leaves land
+        for dt, g in ((-0.11, 0.5), (0.0, 0.7)):
+            place(x, ka_band((57, 61, 64, 69), 0.08 if dt < 0 else 0.16, 0.0, 0.12), c + dt, g)
+            strum(x, (45, 52, 57, 61), c + dt, 0.1 if dt < 0 else 0.18, 0.5 * g, 0.003, mute=0.3)
             place(x, KICK, c + dt, 0.6 * g)
             place(x, SN, c + dt, 0.5 * g)
     part(0.66, old)
@@ -24933,7 +24935,7 @@ def score_karate():
     drop(sfx, T("toc") - 0.09, T("ay") - 0.05, 1.0, fin=0.05, fout=0.04)           # FIRST SILENCE: a beak on a board
     hero(TOC, T("toc"), 0.34, 0.3)
     # ---- the scream: he hops; two gulls find it very funny; the crane cannot look
-    place(sfx, norm(filt(cut("coatflap", 0.02, 0.3, 0.1), hi=4000)), T("ay"), 0.2)
+    place(sfx, norm(filt(cut("coatflap", 0.135, 0.34, 0.1), hi=4000)), T("ay"), 0.26)
     k, t_ = 0, T("salto1")
     while t_ < sh("face") - 0.12:
         place(sfx, co_step("leaves", k), t_, 0.2, pan=-0.1 + 0.2 * k)
@@ -25017,8 +25019,8 @@ def score_karate():
     AHH = norm(filt(cut("audgasp", 0.0, 0.6, 0.25), hi=3000))
     place(sfx, AHH, T("pum") + 0.12, 0.2)
     for k, nm in enumerate(("puntos", "seis", "tres")):
-        hero(ka_hoja(k), T(nm), (0.36, 0.42, 0.42)[k], (0.1, 0.45, 0.45)[k])
-        place(sfx, ka_hoja(k), T(nm), 0.24, pan=(0.1, 0.45, 0.45)[k])
+        hero(ka_hoja(k), T(nm) + CAE, (0.36, 0.42, 0.42)[k], (0.1, 0.45, 0.45)[k])
+        place(sfx, ka_hoja(k), T(nm) + CAE, 0.24, pan=(0.1, 0.45, 0.45)[k])
     # ---- blond: flashes; a book of little men upside down; its page is turned round for him
     for t_, p2 in ((17.1, -0.6), (17.42, 0.6)):
         place(sfx, norm(cut("flashburst", 0.0, 0.2, 0.12)), t_, 0.08, pan=p2)
@@ -25098,16 +25100,19 @@ def score_karate():
     lampd = np.ones(len(LAUGH))
     for k, t_ in enumerate(off):                                                   # the lamps go out and take the laughter with them
         lampd *= 1 - (0.5, 0.66, 1.0)[k] * smooth((u_l - t_ + 0.01) / 0.06)
+    lampd *= 1 - 0.75 * smooth((u_l - 30.68) / 0.03)                               # and it steps back for "Pero"
     for y, g, pn_ in ((LAUGH, 1.0, 0.25), (L2, 0.8, -0.35)):
         y = norm(y)
-        z = (filt(y, hi=700) * 0.7 * (1 - open_) + y * open_) * lampd
+        z = (filt(y, hi=1600) * 2.0 * (1 - open_) + y * open_) * lampd
         place(sfx, z, T("carcajada"), 0.42 * g, pan=pn_)
         hero(z * smooth((u_l - 30.42) / 0.04), T("carcajada"), 0.29 * g, pn_)
+    place(sfx, pitch(norm(cut("laughfit", 0.14, 0.5, 0.1)), -6), T("carcajada") + 0.01, 0.45, pan=0.25)   # his mouth is already open under "puerto"
     hold(30.45, 30.68)
     BANG = np.zeros(int(0.5 * SR))
     place(BANG, norm(filt(cc(thunk), hi=1300)), 0.0, 1.0)
     place(BANG, norm(cut("tablecups", 0.0, 0.4, 0.15)), 0.02, 0.6)
-    hero(norm(BANG), 30.49, 0.34, 0.3)
+    place(sfx, norm(BANG), T("mesa"), 0.2, pan=0.3)                                 # the palm: it lands, bounces and lands again (0.28 s)
+    hero(norm(BANG), T("mesa") + 0.275, 0.34, 0.3)
     for k, t_ in enumerate(off):
         place(sfx, pitch(cc(metal_clunk)[: int(0.09 * SR)], 4 - 3 * k), t_, 0.2 - 0.04 * k, pan=(-0.5, 0.5, 0.0)[k])
     # ---- silent: the hum of one spotlight, and then not even that. SECOND SILENCE
@@ -25120,7 +25125,6 @@ def score_karate():
     for k in range(2):
         place(sfx, SHOE(3 + k), T("zapatos") + 0.09 * k, 0.3, pan=0.15)
     place(sfx, norm(filt(cut("coatflap", 0.02, 0.16, 0.06), hi=2600)), T("placa") - 0.02, 0.2, pan=0.1)
-    place(sfx, norm(filt(cc(thunk), hi=1600))[: int(0.1 * SR)], T("placa") + 0.34, 0.14, pan=0.1)
     tick_(norm(filt(cut("coatflap", 0.0, 0.36, 0.14), hi=2800)), T("chaqueta") - 0.06, 0.16, 0.3, 0.3)
     place(sfx, norm(filt(cc(creak, 0.36, 38.0, 24.0, 420.0), lo=120, hi=1500)), T("culata") - 0.02, 0.17, pan=0.3)
     for k, t_ in enumerate(TS("pasos")):
@@ -25133,6 +25137,7 @@ def score_karate():
     place(sfx, ST_, T("tope") - 0.3, 0.26)
     # ---- the camp: dust, then wire. Two steps and stop. A cardboard label. He leaves. The flag; the rope against the pole; and THE THIRD SILENCE
     place(sfx, _air(0.9, 200, 2200, "polvo", 0.12), T("polvo") - 0.1, 0.2)
+    place(sfx, norm(filt(cc(thunk), hi=900))[: int(0.12 * SR)], 41.05, 0.1, pan=0.15)     # his little case, on the ground
     for k in range(2):
         place(sfx, norm(filt(co_step("leaves", 20 + k), hi=2600)), T("para2") + 0.05 * k, 0.2 - 0.05 * k, pan=-0.2 + 0.4 * k)
     TAGF = norm(filt(cut("unfold", 0.68, 0.9, 0.1), lo=700, hi=5000))
@@ -25230,6 +25235,9 @@ def score_karate():
     # ---- kid: round and round; every lap is ten years; the knot
     V_ = (TS("vuelta") + list(MK["vuelta"]))[:4]
     for k, t_ in enumerate(V_):
+        if k == 3:                                                                  # the fourth beat is not a lap: he ties the belt
+            place(sfx, norm(filt(cut("coatflap", 0.02, 0.3, 0.12), hi=2200)), t_, 0.16)
+            continue
         place(sfx, _air(0.3 + 0.04 * k, 400, 3800 + 500 * k, ("lap", k), 0.5), t_ - 0.12, 0.26, pan=(-0.5, 0.5)[k % 2])
         place(sfx, co_step("belt", 30 + k), t_ + 0.1, 0.16, pan=(0.4, -0.4)[k % 2])
     hero(BS_, T("nudo2") - 0.09, 0.26)
@@ -25239,8 +25247,8 @@ def score_karate():
     for k in range(4):                                                             # sixty-three years of back
         tick_(pitch(CLK(k), -10 + 2 * k), T("rinones") + 0.035 * k, 0.14, 0.0, 0.05)
     tick_(norm(filt(cc(creak, 0.2, 40.0, 26.0, 640.0), hi=2600)), T("rinones") + 0.02, 0.12, 0.0, 0.18)
-    c_ = T("cincuentayuno")
-    for k, dt in enumerate((0.0, 0.11)):
+    c_ = T("cincuentayuno") + CAE                                                  # both leaves fall at once
+    for k, dt in enumerate((0.0, 0.035)):
         hero(ka_hoja(3 + k), c_ + dt, 0.42, -0.4)
         place(sfx, ka_hoja(3 + k), c_ + dt, 0.24, pan=-0.4)
 

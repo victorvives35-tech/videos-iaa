@@ -1208,7 +1208,7 @@ export async function build(ctx) {
         TABLA.pon(T0().add(V(0, 0.05 * s, 0)), { vib: t > CLAC ? 0.55 * Math.exp(-(t - CLAC) / 0.12) : 0 }); c.key(TABLA);
         // the blow: dust of sand out of the blocks and two sparks at the edge of the hand
         puff(t, W3('playa', -0.2, 0.92, 0.6), CLAC, { n: 6, r: 0.16, s: 0.12, dur: 0.34, op: 0.7, col: '#fff2d4' });
-        boom(t, 'clac', 0.235, 0.452, 96, CLAC, 0.62, { rot: -0.14 });
+        boom(t, 'clac', 0.122, 0.392, 62, CLAC, 0.62, { rot: -0.14 });
         // the tear: born at the corner of the shut eye, it hangs and goes down the cheek
         if (t > 1.82) { const u = u01(t, 1.98, 2.6), g = popK(t, 1.82, 0.2); spr('drop', caraP(C.tu, 320 - 118 - 8 * u, 268 + 84 * u * u, 0.05), 0.066 * g, { order: 9, top: true, sx: 1.7, col: '#9bdcf7' }); }
         // the crane: she bows to see better, jumps with the blow, and at last the peck: whole
@@ -1226,7 +1226,7 @@ export async function build(ctx) {
         const t = c.t; c.mark('ay', 2.4); c.mark('salto1', SAL[0]); c.mark('gaviotas', 3.42); c.shake = 0.03 * Math.exp(-(t - 2.4) / 0.16);
         const pc = es(t, 2.84, 2.95), n = SAL.filter((x) => t >= x).length, base = [-0.1, -0.09, -0.05, 0.08], x0 = base[max(0, n - 1)] , x1 = base[n], u = n ? u01(t, SAL[n - 1], SAL[n - 1] + 0.24) : 0, y = lerp(RIMA.ALTO, 0.0, n ? 1 : 0) + (n ? 0.13 * 4 * u * (1 - u) + (n === 1 ? RIMA.ALTO * (1 - u) : 0) : 0);
         C.tu.pide({ mano: 1, papel: 1, viento: 0.5, dolor: { sopla: 0.75 } });
-        guy(C.tu, t, 'playa', lerp(x0, x1, smooth(u)), -0.12 - 0.12 * pc, { y, pose: 'pataCoja', from: 'dolor', k: pc, expr: 'ay', at: null, look: [0, 0.8], headPitch: -0.42 + 0.05 * sin(t * 34) * (1 - pc) - 0.06 * es(t, 2.4, 2.55), headRoll: 0.07 * sin(t * 13) * pc - 0.04, yaw: 0.12 * sin(t * 6) * pc, life: { weight: false, blink: false, gaze: false } });
+        guy(C.tu, t, 'playa', lerp(x0, x1, smooth(u)), -0.12 - 0.12 * pc - 0.34 * sin(PI * pc), { y: y + 0.06 * sin(PI * pc), pose: 'pataCoja', from: 'dolor', k: pc, expr: 'ay', at: null, look: [0, 0.8], headPitch: -0.42 + 0.05 * sin(t * 34) * (1 - pc) - 0.06 * es(t, 2.4, 2.55), headRoll: 0.07 * sin(t * 13) * pc - 0.04, yaw: 0.12 * sin(t * 6) * pc, life: { weight: false, blink: false, gaze: false } });
         TABLA.pon(T0(), {}); PELDANO.pon(W3('playa', 0, 0, 0.04));
         bicho(C.grulla, W3('playa', 0.72, 0, -0.8), -0.45, { pose: 'tapa', lado: 'I', cuello: [0, -0.42, 0.1], expr: 'verguenza', miraA: headW(C.tu).toArray(), cabeza: [0.1 + 0.05 * sin(t * 3), 0.05 * sin(t * 9), 0], copete: 0.2 + 0.2 * sin(t * 8) });
         if (t < 3.3) boom(t, 'ay', 0.34, 0.1, 122, 2.42, 1.0, { rot: -0.05 });
@@ -1303,7 +1303,7 @@ export async function build(ctx) {
         const o = DOS(), [[xa, za], [xb, zb]] = EN_DOS.sitio(C.tu, C.doble, o), PL = 9.38;
         // the belly: soft, and at 8.46 it fills with one pull · the cap: half on, his black hair under it; he pulls it up (8.78-9.3) and lets go: PLAC, and that is when he goes bald
         const ba = 0.16 + 0.84 * (t > 8.4 ? pasa(u01(t, 8.44, 8.6), 2.2) : 0), g = t < PL ? 0.5 + 0.5 * es(t, 8.8, 9.26) + 0.02 * sin(t * 50) * es(t, 9.1, 9.25) : -0.1 * Math.exp(-(t - PL) / 0.1) * cos((t - PL) * 40), pl = t >= PL ? t - PL : -1;
-        C.doble.pide({ barriga: min(1.12, max(0, ba)), ...(t < PL ? {} : { calva: 1 - g }) });
+        C.doble.pide({ barriga: min(1.75, max(0, ba * 1.5)), ...(t < PL ? {} : { calva: 1 - g }) });
         guy(C.doble, t, 'playa', xb, zb, { yaw: -0.62 * (1 - es(t, 9.5, 9.7)), pose: 'igual', from: 'deja', k: es(t, 9.52, 9.74), expr: [[8, 'impasible'], [9.6, 'ceja', { dur: 0.16 }]], at: 'cam', headPitch: 0.07 * (pl >= 0 ? Math.exp(-pl / 0.09) : 0) - 0.06 * es(t, 8.9, 9.25) * (pl < 0 ? 1 : 0), headRoll: -0.05 * es(t, 8.9, 9.25) * (pl < 0 ? 1 : 0), blink: t < PL ? undefined : 0, life: { weight: false, gaze: false } });
         const H = headW(C.doble), W = H.clone().add(t < PL ? V(-0.2, 0.36 + 0.16 * g, 0.14) : V(0, 0.30 + 0.38 * max(0, g), 0.02)); if (t < PL) gorra(g);
         // him: pulls the straps towards his side; up on tiptoe with the cap; lets go; settles like the other
@@ -1336,7 +1336,7 @@ export async function build(ctx) {
         for (const m of TABLA.enManos(C.tu, { partida: pa, ...AT, gira: a > 0 ? 0.05 * emp * sin(a * 60) : 0, vib: 0 })) c.key(m);
         // the other: the knee, the blow (his foot stops on the wood), holds it, comes down, takes both ends and the knot cracks
         const k = t < CR - 0.06 ? 0.31 * es(t, 10.56, 10.8) + 0.02 * es(t, 10.8, 10.84) : t < 11.27 ? lerp(0.33, 0.5, Math.pow(u01(t, CR - 0.06, CR), 1.5)) + 0.08 * u01(t, CR, 11.27) : lerp(0.66, 1, u01(t, 11.27, 11.56)), nd = es(t, 11.46, 11.58), kn = 0.34 * es(t, 11.46, 11.6) + 0.66 * pasa(u01(t, 11.61, 11.68), 1.4) * (t > 11.61 ? 1 : 0);
-        C.doble.baseLook = 'camisa'; C.doble.pide({ calva: 1, barriga: 1, cinturon: 1, patada: { k, alto: -0.1 }, nudo: { k: min(1.06, kn) } });
+        C.doble.baseLook = 'camisa'; C.doble.pide({ calva: 1, barriga: 1.45, cinturon: 1, patada: { k, alto: -0.1 }, nudo: { k: min(1.06, kn) } });
         const pas = 0.2 * es(t, 11.3, 11.56); guy(C.doble, t, 'playa', D[0] + pas * F[0], D[1] + pas * F[1], { yaw: -(PI / 2 - YT), ...(t < 11.46 ? { pose: 'patada' } : { pose: 'nudo', from: 'patada', k: nd }), expr: [[10, 'concentrado'], [11.56, 'impasible', { dur: 0.16 }]], at: t < 11.5 ? C.tu : 'cam', headPitch: 0.05 * brinco(t, 11.66, 0.2), life: { weight: false, gaze: false, blink: false } });
         // the wood: splinters, pale and few, towards the camera and down
         const P = C.tu.torso.localToWorld(V(0, AT.y, AT.z));
@@ -1357,7 +1357,7 @@ export async function build(ctx) {
     const DO = [-2.42, -1.75], PL = 14.28, SU = 13.9;
     shots.gym = {
       set: 'gimnasio', hand: 'locked', vary: false, carry: false, smooth: false, focus: () => headW(NOW < 13.0 || NOW > 14.1 ? C.tu : C.doble), dof: 0.4,
-      gimnasio: { marcador: ['0', '0'], marcadorEn: [-3.45, 3.9, -4.6, 0.0, 0.62], animo: 0.75, flashes: 0.5, claro: [1.6, 7, -5.4] },
+      gimnasio: { marcador: ['0', '0'], marcadorEn: [-3.45, 3.9, -4.6, 0.0, 0.62], animo: 0.75, flashes: 0, claro: [1.6, 7, -5.4] },
       cam: cam((c) => { const k = 0.45 * (1 - smooth(u01(c.t, 12.4, 13.25))); return CM('gimnasio', [-2.85 - k, 1.36, 5.5], [-3.66 - k, 0.62, -2.4], 52); }),
       act(c) {
         const t = c.t; c.mark('agarra', 13.32); c.mark('velcro', 13.64); c.mark('plof', PL); c.hit(13.64, 0.12); c.hit(PL, 0.4);
@@ -1436,8 +1436,8 @@ export async function build(ctx) {
     const JK = { gol1: 20.59, gol2: 20.75, coge: 20.2, tira: 20.97, sale: 21.13, fin: 21.31 };
     const CAMJ = (t) => { const k = smooth(u01(t, JK.tira, JK.fin)); return cara(C.tu, 'gimnasio', S.tu[0], S.tu[2], { cara: lerp(0.27, 0.4, k), az: 1.0, y: seatY(C.tu, H), sy: 0.37 }); };
     shots.joke = {
-      set: 'gimnasio', hand: 'locked', vary: false, carry: false, smooth: false, focus: () => headW(C.tu),
-      gimnasio: (t) => ({ marcador: ['0', '3'], animo: 0.2, flashes: 0.2, juez: false, claro: [1.4, 3.4, -5.4], microEn: [-3.52, 2.86], micro: t < JK.coge ? true : 'pie' }),
+      set: 'gimnasio', hand: 'locked', vary: false, carry: false, smooth: false, focus: () => headW(C.tu), dof: 0.4,
+      gimnasio: (t) => ({ marcador: ['0', '3'], animo: 0.2, flashes: 0, juez: false, claro: [1.4, 3.4, -5.4], microEn: [-3.52, 2.86], micro: t < JK.coge ? true : 'pie' }),
       cam: cam((c) => CAMJ(c.t)),
       act(c) {
         const t = c.t; c.mark('glup', 19.66); c.mark('micro', JK.coge); c.mark('badum', JK.gol1); c.mark('goma', JK.tira); c.mark('despega', JK.sale);
@@ -1450,7 +1450,7 @@ export async function build(ctx) {
         // the cap comes off with a pop and flies into the lens: the cut to club happens under it
         if (fuera) { const u = u01(t, JK.sale, JK.fin - 0.01), q = Math.pow(u, 1.7), Cm = CAMJ(t), g = CALVA.en(C.tu, { roll: 0 }), A = headW(C.tu).add(V(0, 0.2, 0)), B = enPlano(Cm, 0.5, 0.46, 0.42); g.position.copy(A.lerp(B, q)); g.rotation.set(lerp(-0.1, -1.2, min(1, 1.4 * q)), lerp(1.0, 1.2, q), 0.5 * sin(PI * u), 'YXZ'); }
         C.barrigaEn(C.tu, { vib: g1 + g2, sube: -0.02 * (g1 + g2) });
-        const ap = es(t, 21.02, 21.17); sent(c, C.chico, [S.chico[0] - 0.1 * ap, 0, S.chico[2] - 0.55 * ap], { lean: -0.12 * ap, yaw: 0.7, pose: 'grada', expr: [[19, 'lio'], [20.3, 'oh', { dur: 0.14 }], [20.66, 'risa', { dur: 0.14 }]], at: C.tu });
+        const ap = es(t, 21.02, 21.17); sent(c, C.chico, [S.chico[0] - 0.17 - 0.05 * ap, 0, S.chico[2] - 0.2 - 0.35 * ap], { lean: -0.12 * ap, yaw: 0.7, pose: 'grada', expr: [[19, 'lio'], [20.3, 'oh', { dur: 0.14 }], [20.66, 'risa', { dur: 0.14 }]], at: C.tu });
         guy(C.rubio, t, 'gimnasio', -4.62, 2.72, { yaw: 1.25, y: 0.12, pose: 'idle', expr: [[19, 'yo'], [20.6, 'bien', { dur: 0.16 }]], at: C.tu });
         bicho(C.grulla, W3('gimnasio', -4.15, 0.1, 1.15), 0.7, { pose: 'reojo', expr: 'juicio', expr2: 'yesto', ke: es(t, 20.1, 20.3), miraA: headW(C.tu).toArray() });
         boom(t, 'badum', 0.42, 0.15, 112, JK.gol1, 0.5, { rot: -0.05 });
@@ -1532,8 +1532,8 @@ export async function build(ctx) {
           tu(c, 0, 0, { pose: 'gemela', expr: [[0, 'oficio'], [26.5, 'apuro', { dur: 0.12 }], [26.62, 'glup', { dur: 0.1 }], [26.92, 'apuro', { dur: 0.12 }]], at: null, look: [0.35 * sin(t * 7) * es(t, 26.5, 26.6), 0.12], headPitch: 0.1 * sw - 0.03, headYaw: 0.03 * seno(t, 1.3), y: 0.45 - 0.05 * sw, lean: -0.05 * es(t, 26.46, 26.6) });
         } else {
           const b = smooth(u01(t, 27.79, 28.25)), ce = es(t, 27.26, 27.4) * (1 - 0.55 * es(t, 27.85, 28.1)), ai = es(t, 28.3, 28.62);
-          C.tu.pide({ gemela: { s: lerp(1.5, 1.05, b), baja: b, micro: 'R' }, ceja: ce });
-          tu(c, 0, 0, { pose: 'gemela', expr: [[0, 'oficio'], [27.27, 'deadpan', { dur: 0.14 }], [28.0, 'oficio', { dur: 0.2 }]], at: 'cam', blink: (t > 27.84 && t < 27.92) ? 1 : 0, mouth: 0.1 * ai, headRoll: 0.05 * ce, headPitch: -0.05 * ai, browLift: 0, life: { blink: false, sacc: false, beats: false } });
+          C.tu.pide({ gemela: { s: lerp(1.5, 1.05, b), baja: lerp(0.3, 1, b), micro: 'R' }, ceja: ce });
+          tu(c, 0, 0, { pose: 'gemela', expr: 'oficio', at: 'cam', blink: (t > 27.84 && t < 27.92) ? 1 : 0, mouth: 0.1 * ai, headRoll: 0.02 * ce, headPitch: -0.05 * ai, browLift: 0, life: { blink: false, sacc: false, beats: false } });
           aire(C.tu, 0.7 * ai); BLB.gota(C.tu, t, 27.98, 497, 50, { dx: 22, baja: 130, s: 0.05, cuelga: 0.3, dur: 1.2 });
           vets(c, (i) => ({ at: headW(C.tu) }));
         } } };
@@ -1586,11 +1586,9 @@ export async function build(ctx) {
       act(c) { const t = c.t; shots.agent.motionBlur = abs(t - 36.78) < 0.028 ? false : 0.03; c.mark('zapatos', 35.12); c.mark('placa', 35.74); c.mark('vamos', 36.34); c.mark('chaqueta', 37.0); c.mark('culata', 37.23); c.mark('traga2', 37.5); AG.pistolera(0);
         if (t < 36.76) {
           // one last step: the second shoe lands beside the first
-          const pa = 1 - es(t, 35.06, 35.14), ab = es(t, 35.7, 35.82) * (1 - es(t, 36.04, 36.14)), va = es(t, 36.24, 36.42), k = smooth(u01(t, 35.14, 35.82)), lev = es(t, 36.45, 36.76);
+          const pa = 1 - es(t, 35.06, 35.14), ab = es(t, 35.7, 35.82), va = es(t, 36.24, 36.42), k = smooth(u01(t, 35.14, 35.82)), lev = es(t, 36.45, 36.76);
           guy(AG, t, A, X, Z + 0.05 * pa, { yaw: PI - 0.06, pose: [[0, 'idle'], [35.52, 'placa', { dur: 0.22 }]], expr: [[0, 'marmol'], [36.28, 'noPuede', { dur: 0.18 }]], at: t < 36.24 ? headW(NI) : null, ...(t < 36.24 ? {} : { look: [-0.75 * va, 0.25 * va], headYaw: -0.32 * va }), headPitch: 0.12 * (1 - va), life: { sacc: false, beats: false }, side: 0.02 * pa });
           if (t > 35.52) { const kp = es(t, 35.52, 35.72); AG.hace('placa', t, kp, { abre: ab }); if (AG.cosas && AG.cosas.cartera) AG.cosas.cartera.visible = kp > 0.72; }
-          // and the closed wallet, still in his hand, shows the way (agent·2 starts with it there)
-          if (va > 0) { const O = AG.cosas.cartera; O.position.x -= 0.1 * va; O.position.y += 0.05 * va; O.rotation.z += 0.95 * va; O.updateMatrix(); const q = O.quaternion, d = (...v) => V(...v).applyQuaternion(q).toArray(); BLB.mano(AG, -1, V(0.006, -0.05, -0.019).applyMatrix4(O.matrix).toArray(), { f: d(-0.1, -0.99, 0.1), n: d(0, 0.06, 1), codo: [-0.7, -1, 0.05], shape: 'ficha' }); }
           guy(NI, t, A, 0, 0, { pose: 'sentado', expr: 'niAdmira', at: null, look: [-0.2, -0.4], headPitch: lerp(0.05, -0.36, k) + 0.1 * lev, headYaw: -0.12, y: 0.12 * lev, lean: 0.2 * lev, life: { beats: false, weight: false } });
           NI.hace('sentado', t, 1, { pies: 0.05, arriba: 0.2 * k });
         } else {
@@ -1604,8 +1602,8 @@ export async function build(ctx) {
     const { A, FIJO } = BLB, NI = C.nino, AG = C.agente, T0 = 38.06, DT = 0.28, LN = 0.36, x0 = 1.36;
     const XN = (t) => x0 + (LN / DT) * (t - T0);
     const paso = (t, L, dt, ph = 0) => ({ p: (t - T0) / (2 * dt) + ph, L, vn: 1, v: L / dt, lift: 1, run: 0, moving: true, turning: 0, x: 0, z: 0, yaw: PI / 2, s: 0 });
-    shots.proud = { set: A, ...FIJO, hand: 0.003, smooth: false, cam: (c) => { const x = XN(c.t), k = smooth(u01(c.t, 38.5, 39.3)); return CM(A, [x + lerp(0.5, 0.34, k), 0.98, lerp(4.25, 3.65, k)], [x + lerp(0.3, 0.22, k), lerp(0.92, 0.97, k), 0.1], 38); }, anden: (t) => ({ tren: false, vapor: es(t, 39.12, 39.47), calido: es(t, 39.28, 39.46) }),
-      act(c) { const t = c.t; for (let i = 0; i < 5; i++) c.mark('pasos', T0 + DT * i); shots.proud.desat = 0.85 * es(t, 39.26, 39.4) * (1 - es(t, 39.4, 39.48)); c.mark('importante', 38.78); c.mark('tope', 39.4);
+    shots.proud = { set: A, ...FIJO, hand: 0.003, smooth: false, cam: (c) => { const x = XN(c.t), k = smooth(u01(c.t, 38.5, 39.3)); return CM(A, [x + lerp(0.5, 0.34, k), 0.98, lerp(4.25, 3.65, k)], [x + lerp(0.3, 0.22, k), lerp(0.92, 0.97, k), 0.1], 38); }, anden: (t) => ({ tren: false, vapor: es(t, 39.2, 39.6), calido: es(t, 39.36, 39.54) }),
+      act(c) { const t = c.t; for (let i = 0; i < 5; i++) c.mark('pasos', T0 + DT * i); shots.proud.desat = 0.85 * es(t, 39.34, 39.45) * (1 - es(t, 39.45, 39.52)); c.mark('importante', 38.78); c.mark('tope', 39.46);
         const o = es(t, 38.7, 38.94), mira = es(t, 38.2, 38.36) * (1 - es(t, 38.6, 38.74));
         guy(NI, t, A, XN(t), 0.1, { yaw: PI / 2, walk: paso(t, LN, DT), pose: 'marcha', expr: [[0, 'niEntereza'], [38.7, 'niOrgullo', { dur: 0.22 }]], at: null, look: [lerp(0.25 * mira, 0.1, o), -0.35 * mira - 0.1 * o], headYaw: -0.3 - 0.12 * mira, headPitch: 0.03 - 0.1 * mira, headRoll: 0.04 * o, life: { beats: false, sacc: false } });
         NI.hace('marcha', t, 1, { _anda: 1, paso: (t - T0) / (2 * DT), saluda: o });
@@ -1621,15 +1619,19 @@ export async function build(ctx) {
 
     // ---- camp 39.50-41.49. The dust opens and we are already behind his shoulder; at «campo» both stop; the crane goes up and over his head there is a whole town like him
     const zN = (t) => 2.3 + 0.95 * max(0, 40.14 - t), XN = -0.42;
+    // his little case, left on the ground when he takes the tag (the same prop, at the scale of his body)
+    const SUELTA = prop((await import('./karate_nino.js')).utiles.maleta()); SUELTA.name = 'SUELTA';
     CAMS2.campGrua = (u, k = smooth(clamp01((u - 0.33) / 0.48))) => { const t = 39.5 + 1.99 * u, z = zN(t); return mezcla(mira([-0.13, 1.16, z + 2.46], 0.045, 0.0, 46), mira([-0.05, 2.2, 5.95], 0.005, 0.285, 46), k); };
     CAMS2.campFinal = () => CAMS2.campGrua(1);
     const grande = (c, s) => { if (!c.etiqueta) return; c.etiqueta.userData.s1 ??= c.etiqueta.scale.x; c.etiqueta.scale.setScalar(c.etiqueta.userData.s1 * s); }; // the tag has to be read on a phone
     RESET.push(() => { for (const g of [C.nino, C.gente[0], C.gente[2], C.gente[3], C.gente[6]]) grande(g, 1); });
-    shots.camp = { set: 'campo', cam: cam((c) => CAMS2.campGrua(u01(c.t, 39.5, 41.49))), ...LOCK, campo: { polvo: (t) => Math.pow(1 - u01(t, 39.49, 39.8), 2) },
+    shots.camp = { set: 'campo', cam: cam((c) => CAMS2.campGrua(u01(c.t, 39.5, 41.49))), ...LOCK, campo: { polvo: (t) => Math.pow(1 - u01(t, 39.49, 39.68), 2) },
       act: (c) => { const t = c.t, anda = 1 - sstep(40.06, 40.2, t), gira = es(t, 40.94, 41.2);
         c.mark('polvo', 39.52); c.mark('para2', 40.14); c.mark('etiquetas', 40.82); c.mark('laSuya', 41.2);
         guy(C.nino, t, 'campo', XN, zN(t), { yaw: PI - 0.06 - 2.2 * gira, pose: [[39, 'marcha'], [40.12, 'separa'], [40.94, 'etiqueta', { dur: 0.26 }]], walk: anda, expr: [[39, 'niOrgullo'], [40.16, 'niDuda'], [41.02, 'niDesconcierto']], at: null, look: t < 40.12 ? [0.5, -0.5] : t < 40.98 ? [0.1, 0] : [0, 0.7], headYaw: [[39, -0.62], [40.16, -0.12, { dur: 0.22 }], [40.94, 0, { dur: 0.2 }]], headPitch: [[39, -0.16], [40.16, -0.02, { dur: 0.22 }], [41.0, 0.26, { dur: 0.26 }]] });
         if (gira > 0) C.nino.hace('etiqueta', t, gira, { alza: 1.25, vuelta: 0, dos: false }); grande(C.nino, 1.6);
+        // the case: from his hand to the ground, and there it stays while he turns
+        if (t >= 40.94) { const b = es(t, 40.94, 41.06); SUELTA.visible = true; SUELTA.position.copy(W3('campo', -0.174, lerp(0.438, 0.2225, b), 2.241)); SUELTA.rotation.set(lerp(0.03, 0, b), 1.511, lerp(-0.1, 0, b), 'YXZ'); SUELTA.scale.setScalar(0.773); }
         const p = smooth(u01(t, 40.22, 40.74)); guy(C.agente, t, 'campo', 0.6 + 1.4 * p, zN(t) - 0.95 + 0.15 * p, { yaw: PI - 0.6 * sin(PI * p), pose: anda > 0.5 || (p > 0 && p < 1) ? 'anda' : 'idle', walk: max(anda, sin(PI * p)), expr: 'marmol' });
         [[C.gente[0], 0.16, -0.5, 0.05], [C.gente[6], 0.74, -0.2, -0.2]].forEach(([g, x, z, y], i) => { const q = es(t, 40.68 + 0.07 * i, 40.92 + 0.07 * i); guy(g, t, 'campo', x, z, { yaw: lerp(PI - 0.25, y, q), pose: 'maleta', expr: 'dignidad', at: null, look: q > 0.5 ? [-0.25, 0.12] : [0, 0], blink: q > 0.5 ? 0 : undefined, headYaw: -0.12 * q }); grande(g, 1.6); });
         [[C.gente[5], 0.62, -1.7, 0.3], [C.gente[4], 0.05, -2.7, -0.2], [C.gente[1], 0.85, -3.4, 0.1]].forEach(([g, x, z, y]) => guy(g, t, 'campo', x, z, { yaw: PI + y, pose: 'maleta', expr: 'espera' })); } };
@@ -1641,9 +1643,11 @@ export async function build(ctx) {
     shots.fence = { set: 'campo', ...LOCK, cam: cam((c) => { const k = u01(c.t, 41.49, 43.81); return mira([lerp(29.99, 29.83, k), 0.84, 2.95], lerp(0.045, -0.005, k), -0.03, 37); }), campo: { bandera: (t) => sstep(42.14, 42.74, t) },
       act: (c) => { const t = c.t, [X, , Z] = SIT.campo.ninoB; c.mark('suelta', 41.55); c.mark('bandera2', 42.16); c.mark('mano1', 42.82); c.mark('noLlega', 43.32);
         guy(C.nino, t, 'campo', X, Z, { yaw: 0.06, pose: [[41, 'alambrada'], [MANO.t0, 'alambre', { dur: 0.3 }]], expr: [[41, 'niDesconcierto'], [42.3, 'niAdmira'], [43.36, 'niEntereza']], at: null, look: t < 42.2 ? [0.7, -0.1] : t < 43.1 ? [0.55, -0.6] : t < 43.4 ? [0.5, 0.75] : [0.05, 0.15], blink: t > 42.02 ? 0 : undefined, headYaw: [[41, 0.5], [42.2, 0.42, { dur: 0.3 }], [43.3, 0.06, { dur: 0.35 }]], headPitch: [[41, 0], [42.2, -0.16, { dur: 0.3 }], [43.12, 0.06, { dur: 0.3 }]] });
+        // both fists closed on the real wire (y 0.66, z 0); from t0 only the right one, which never moves again
+        { const R = W3('campo', X - 0.16, 0.66, 0); if (t < MANO.t0) C.nino.hace('alambrada', t, 1, { R, L: W3('campo', X + 0.19, 0.66, 0) }); else C.nino.hace('alambre', t, 1, { R }); }
         // the left hand, by hand: it lets go of the wire, goes round, and stops a palm away from the heart
-        const a = t - MANO.t0; if (a > -0.02) { const s = MANO.k(a), d = smooth(u01(t, MANO.baja, MANO.baja + MANO.bajaDur)), tie = 0.006 * sin(t * 31) * pulse(t, 43.28, MANO.baja + 0.1, 0.05), P = curva([[0.2, 0.43, 0.35], [0.36, 0.33, 0.35], MANO.para], s), L = [0.33, -0.1, 0.12], tr = C.nino.torso; tr.updateWorldMatrix(true, false); const W = tr.localToWorld(V(lerp(P[0], L[0] + 0.06 * sin(PI * d), d) + tie, lerp(P[1], L[1], d), lerp(P[2], L[2], d) + tie));
-          if (d < 0.98) agarra(C.nino, 1, W, { f: [lerp(lerp(0, -0.55, s), -0.05, d), lerp(lerp(0.9, 0.82, s), -0.95, d), 0.12], n: [lerp(lerp(0, -0.72, s), -0.95, d), 0, lerp(lerp(0.98, -0.68, s), -0.1, d)], codo: [1, -0.75, -0.05], shape: a < 0.08 ? 'niReja' : 'suelta' }, smooth(clamp01(a / 0.1)) * (1 - smooth(clamp01((d - 0.7) / 0.28)))); }
+        const a = t - MANO.t0; if (a > -0.02) { const s = MANO.k(a), d = smooth(u01(t, MANO.baja, MANO.baja + MANO.bajaDur)), tie = 0.006 * sin(t * 31) * pulse(t, 43.28, MANO.baja + 0.1, 0.05), tr = (C.nino.torso.updateWorldMatrix(true, false), C.nino.torso), P = curva([tr.worldToLocal(W3('campo', X + 0.19, 0.66, 0.012)).toArray(), [0.36, 0.33, 0.35], MANO.para], s), L = [0.33, -0.1, 0.12]; const W = tr.localToWorld(V(lerp(P[0], L[0] + 0.06 * sin(PI * d), d) + tie, lerp(P[1], L[1], d), lerp(P[2], L[2], d) + tie));
+          if (d < 0.98) agarra(C.nino, 1, W, { f: [lerp(lerp(0, -0.55, s), -0.05, d), lerp(lerp(0.9, 0.82, s), -0.95, d), 0.12], n: [lerp(lerp(0, -0.72, s), -0.95, d), 0, lerp(lerp(0.98, -0.68, s), -0.1, d)], codo: [1, -0.75, -0.05], shape: a < 0.08 ? 'niReja' : 'suelta' }, (1 - smooth(clamp01((d - 0.7) / 0.28)))); }
         const g = u01(t, 41.44, 42.1); if (g < 1) guy(C.agente, t, 'campo', lerp(30.22, 31.7, g), 0.85, { yaw: PI / 2 + 0.55, pose: 'anda', walk: 1, expr: 'marmol' });
         BANDERA.sombra(W3('campo', X, 1.05, -0.1), u01(t, 42.55, 43.35)); c.key(C.nino.etiqueta); } };
 
@@ -1653,7 +1657,7 @@ export async function build(ctx) {
       act: (c) => { const t = c.t; c.mark('blanco', 43.98); c.mark('manos', 44.56); c.mark('familia', 45.12);
         guy(C.nino, t, 'campo', XC, ZC, { yaw: 0, pose: 'etiqueta', expr: [[43, 'niCurioso'], [44.22, 'niPregunta'], [45.2, 'niEntereza']], at: t < 44.18 ? null : 'cam', look: [0, 0.6], blink: t > 44.2 && t < 44.9 || t > 45.1 ? 0 : undefined, headPitch: [[43, 0.16], [44.16, -0.06, { dur: 0.16 }], [45.2, -0.12, { dur: 0.3 }]], headRoll: [[44.1, 0], [44.2, -0.06, { dur: 0.2 }], [45.2, 0.06, { dur: 0.3 }]], lean: [[45.1, 0], [45.2, -0.12, { dur: 0.35 }]] });
         C.nino.hace('etiqueta', t, 1, { vuelta: es(t, 43.88, 44.08), alza: lerp(1.0, 0.7, es(t, 45, 45.3)) }); grande(C.nino, 1.35);
-        if (t > 44.34) { C.nino.root.updateMatrixWorld(true); const e2 = outq(u01(t, 44.36, 44.58), 2); [[C.gente[2], -1], [C.gente[3], 1]].forEach(([p, q]) => { const br = C.nino.arms.find((a) => a.side === q), w = br.sh.getWorldPosition(V()).add(V(0, 0.045, 0)); guy(p, t, 'campo', XC + q * lerp(1.1, 0.52, e2), ZC - 0.32, { yaw: -q * 0.16, pose: 'foto', expr: 'dignidad', at: 'cam', blink: t < 45.5 ? 0 : undefined }); p.hace('foto', t, 1, { s: -q, w, k: es(t, 44.38, 44.57) }); if (p.cosas && p.cosas.maletaG) p.cosas.maletaG.visible = false; grande(p, 1.25); }); } } };
+        if (t > 44.34) { C.nino.root.updateMatrixWorld(true); const e2 = outq(u01(t, 44.36, 44.58), 2); [[C.gente[2], -1], [C.gente[3], 1]].forEach(([p, q]) => { const br = C.nino.arms.find((a) => a.side === q), w = br.sh.getWorldPosition(V()).add(V(0, 0.045, 0)); guy(p, t, 'campo', XC + q * lerp(1.1, 0.52, e2), ZC - 0.32, { yaw: -q * 0.16, pose: 'foto', expr: 'espera', at: t < 45.1 ? headW(C.nino) : 'cam', blink: t < 45.5 ? 0 : undefined }); p.hace('foto', t, 1, { s: -q, w, k: es(t, 44.38, 44.57) }); if (p.cosas && p.cosas.maletaG) p.cosas.maletaG.visible = false; grande(p, 1.25); }); } } };
   }
   // ================================================================================================ BLOCK C · chair, chair·2, both: the dark stage (1983) and the camp that comes back
   {
@@ -1665,7 +1669,7 @@ export async function build(ctx) {
     const YM = 0.33;
 
     // ---- chair 45.92-47.31. An insert: the same tag, forty years older, between his fingers; two clean folds, the red light of the film camera, the wings
-    const P0 = () => W3('plato', -0.5, 1.0, 0.58), P1 = () => W3('plato', -0.5, 0.92, 0.56), camMano = (u) => { const k = smooth(clamp01((u - 0.44) / 0.24)); return aim(P0().lerp(P1(), k), { d: 1.02, az: lerp(-1.62, -1.36, u), el: -0.02, fov: 34, sx: 0.5, sy: 0.45 }); };
+    const P0 = () => W3('plato', -0.5, 1.0, 0.58), P1 = () => W3('plato', -0.5, 0.92, 0.56), camMano = (u) => { const k = smooth(clamp01((u - 0.44) / 0.24)); return aim(P0().lerp(P1(), k), { d: 1.02, az: lerp(-1.62, -1.48, u), el: -0.02, fov: 34, sx: 0.5, sy: 0.45 }); };
     // ---- chair·2 47.31-49.59. They are shooting: the crane comes down from the lamps to his face; he lifts his eyes from the paper to a place where there is nothing, and the black opens
     const camBaja = (t) => { const k = smooth(u01(t, 47.31, 48.75)), A = aim(W3('plato', -0.5, 1.5, 0), { d: 5.4, az: 0.34, el: 0.34, fov: 44, sx: 0.5, sy: 0.38 }), B = aim(W3('plato', -0.5, 1.5, 0), { d: 2.86 - 0.12 * u01(t, 48.75, 49.59), az: 0.08, el: 0.0, fov: 42, sx: 0.48, sy: 0.3 }); return mezcla(A, B, k); };
     shots.chair = { set: 'plato', ...LOCK, cam: cortes((c) => (c.t < 47.31 ? sinTilde(camMano(u01(c.t, 45.92, 47.31)), c.t, 45.92, -1) : camBaja(c.t)), 47.31), plato: { piloto: (t) => (t >= 46.67 ? 1 : 0), campo: (t) => sstep(48.42, 49.2, t) },
@@ -1680,7 +1684,7 @@ export async function build(ctx) {
         ETIQUETA.pon(P.clone(), { estado: e, acabado: 'vieja', s: 1.6, yaw: camAz(t), cordel: 1 - clamp01(e * 3) });
         agarra(C.tu, 1, P.clone().add(V(0.066, -0.07 + 0.012 * f, 0.005 - 0.01 * e)), { f: [-0.05, 0.86, 0.5], n: [-0.98, 0.0, 0.12], codo: [0.9, -0.9, 0.2], shape: 'pinch' }, w);
         agarra(C.tu, -1, P.clone().add(V(-0.02, lerp(-0.2, f1 > f2 ? -0.02 : -0.045, f), lerp(-0.1, f1 > f2 ? 0.0 : -0.02, f))), { f: [0.2, 0.7, 0.68], n: [0.96, 0.05, 0.12], codo: [-0.9, -0.9, -0.2], shape: 'pinch' }, w); } };
-    const camAz = (t) => lerp(-1.62, -1.36, u01(t, 45.92, 47.31));
+    const camAz = (t) => lerp(-1.62, -1.48, u01(t, 45.92, 47.31));
 
     // ---- both 49.59-50.95. The second of the three shots of two: for the kick he needed a double; for this memory, nobody. The boy is not a ghost: he is there, in colour
     shots.both = { set: 'plato', ...LOCK, plato: { campo: 1, caja: true }, cam: cam(() => { const h = altoCara(C.tu) + seatY(C.tu, PLATO.asiento); return EN_DOS(C.tu, C.nino, { set: 'plato', x: 0, sep: 1, ha: h, hb: h, cara: 0.215, y0: 0.325 }); }),
@@ -1701,7 +1705,9 @@ export async function build(ctx) {
         const bo = es(t, 52.34, 52.66); mon(c, { expr: 'aburrido', y: 0.3 + 0.08 * bo, lean: 0.24, headPitch: -0.2 }, XM + 0.03);
         const ent = 1 - outq(u01(t, 50.95, 51.12), 2); coge(TIJERAS.pon(W3('montaje', 0.44 + 0.5 * ent, 1.335 + 0.03 * bo, 1.2), { abre: lerp(0.1, 0.415, outq(u01(t, 51.26, 51.42), 3)) + 0.012 * sin(t * 5), rz: -0.08, ry: 0.5, s: 1.02 })); C.montador.bostezo(0.55 * u01(t, 52.36, 52.8)); } };
     shots.stay = { set: 'montaje', ...LOCK, cam: cam(() => aim(W3('montaje', 0.8, 1.79, 0.05), { d: 2.72, az: -0.3, el: 0.0, fov: 40, sx: 0.66, sy: 0.35 })), montaje: { tira: { sitio: 'queda', estado: (t) => (t < 53.32 ? 1 : 0) } },
-      act: (c) => { const t = c.t; cerca(); c.mark('puchero', 53.28); mon(c, { expr: 'aburrido' }, 0.8); coge(MONTAJE.tijeras('queda', { fuera: sstep(53.25, 53.5, t) })); C.montador.bostezo(lerp(0.55, 1, u01(t, 53.24, 53.5))); } };
+      act: (c) => { const t = c.t; cerca(); c.mark('puchero', 53.28); mon(c, { expr: 'aburrido' }, 0.8); // she shuts, goes down and only then away: no blade ever crosses his face
+        const [x0, y0, z0] = MONTAJE.TIJ.queda, cae = sstep(53.18, 53.4, t), va = sstep(53.32, 53.54, t);
+        coge(TIJERAS.pon(W3('montaje', x0 + 0.3 * va, y0 - 0.45 * cae, z0), { abre: lerp(0.42, 0.06, es(t, 53.13, 53.26)), rz: -0.95, ry: 0.3, s: 0.34 })); C.montador.bostezo(lerp(0.55, 1, u01(t, 53.24, 53.5))); } };
   }
   // ================================================================================================ BLOCK D · 1: oscar 53.84 · sign 55.37 · crowd 58.13 (the gala, the signature, the camp in 1988)
   {
@@ -1713,15 +1719,15 @@ export async function build(ctx) {
     // ---------------------------------------------------------------- OSCAR: the follow spot sweeps the row and brakes on him; ¿me?; he gets half up, the boy hangs on his arm. Nominated: nobody goes near the trophy
     const sent = (c, x, bx, o = {}) => guy(x, c.t, 'gala', bx, o.dz || 0, { y: seatY(x, GALA.asiento) + (o.dy || 0), sit: 1, ...o });
     shots.oscar = {
-      set: 'gala', cam: cam((c) => { const t = c.t, k = 1 - Math.pow(1 - clamp01((t - 53.84) / 0.42), 2.4), e = es(t, 54.6, 55.1); return CM('gala', [lerp(-1.95, -2.0, e), 1.76, lerp(6.0, 5.85, e)], [lerp(-1.75, 0.25, k), lerp(1.45, 1.27, k) + 0.08 * e, 0], 40); }),
+      set: 'gala', cam: cam((c) => { const t = c.t, k = 1 - Math.pow(1 - clamp01((t - 53.84) / 0.42), 2.4), e = es(t, 54.6, 55.1); return CM('gala', [lerp(-1.95, -2.0, e), 1.76, lerp(6.95, 6.75, e)], [lerp(-1.75, 0.18, k), lerp(1.45, 1.27, k) + 0.08 * e, 0], 40); }),
       hand: 'calm', cap: 0.72, gala: { publico: (t) => (t < 54.8 ? 0.25 : 1) },
       act(c) {
         const t = c.t; c.mark('foco', 54.14); c.mark('yo', 54.27); c.mark('medio', 54.74); c.mark('aplauso', 55.1);
         const A = C.tu, s = s0De(A), y0 = seatY(A, GALA.asiento), up = back(u01(t, 54.6, 54.8), 1.2), yo = es(t, 54.23, 54.36) * (1 - es(t, 54.58, 54.7)), ry = lerp(y0, -0.05, 0.62 * up);
         A.baseLook = 'gala';
         pide(A, { butaca: { yo, y: (0.775 - ry + 0.14 * lerp(1, 0.45, up)) / s, x: 0.42 / s } });
-        guy(A, t, 'gala', 0, 0.02 + 0.2 * up, { y: ry, sit: lerp(1, 0.45, up), pose: 'butaca', lean: 0.26 * up, headPitch: -0.2 * up, expr: [[53.8, 'oficio'], [54.16, 'sorpresa'], [54.3, 'yo'], [54.7, 'sorpresa']], mouth: 0.15 * es(t, 54.16, 54.22) + 0.75 * es(t, 54.68, 54.8), look: t < 54.12 ? [-0.5 + 0.5 * u01(t, 53.84, 54.1), -0.1] : [0.12, -0.05], yaw: -0.12 });
-        if (C.chico) { A.root.updateMatrixWorld(true); const W = A.arms.find((a) => a.side === 1).el.getWorldPosition(V()).lerp(handOf(A, 1), 0.12).add(V(0.0, 0.03, 0.06)), g = es(t, 54.62, 54.78); pide(C.chico, { pajarita: 1, butaca: { lado: 'R', W } }); sent(c, C.chico, 1.04 - 0.2 * g, { dz: 0.12 * g, lean: 0.14 * g, headRoll: 0.1 * g, yaw: lerp(-0.1, -0.35, es(t, 54.2, 54.35)), pose: 'butaca', from: 'idle', k: g, expr: [[53.8, 'embobado'], [54.66, 'risa']], headYaw: -0.45 * es(t, 54.18, 54.34), mouth: 0.6 * es(t, 54.66, 54.76), dy: 0.03 * abs(sin(10 * (t - 54.7))) * g, look: [-0.6 * es(t, 54.16, 54.24), 0] }); }
+        guy(A, t, 'gala', 0, 0.12 + 0.1 * up, { y: ry, sit: lerp(1, 0.45, up), pose: 'butaca', lean: 0.26 * up, headPitch: -0.2 * up, expr: [[53.8, 'oficio'], [54.16, 'sorpresa'], [54.3, 'yo'], [54.7, 'sorpresa']], mouth: 0.15 * es(t, 54.16, 54.22) + 0.75 * es(t, 54.68, 54.8), look: t < 54.12 ? [-0.5 + 0.5 * u01(t, 53.84, 54.1), -0.1] : [0.12, -0.05], yaw: -0.12 });
+        if (C.chico) { A.root.updateMatrixWorld(true); const W = A.arms.find((a) => a.side === 1).el.getWorldPosition(V()).lerp(handOf(A, 1), 0.12).add(V(0.0, 0.03, 0.06)), g = es(t, 54.62, 54.78); pide(C.chico, { pajarita: 1, butaca: { lado: 'R', W } }); sent(c, C.chico, 1.04 - 0.2 * g, { dz: 0.12, lean: 0.14 * g, headRoll: 0.1 * g, yaw: lerp(-0.1, -0.35, es(t, 54.2, 54.35)), pose: 'butaca', from: 'idle', k: g, expr: [[53.8, 'embobado'], [54.66, 'risa']], headYaw: -0.45 * es(t, 54.18, 54.34), mouth: 0.6 * es(t, 54.66, 54.76), dy: 0.03 * abs(sin(10 * (t - 54.7))) * g, look: [-0.6 * es(t, 54.16, 54.24), 0] }); }
         if (C.doble) { const a = es(t, 54.78, 54.92); pide(C.doble, { pajarita: 1, butaca: { palmas: a, ritmo: 3 } }); sent(c, C.doble, -0.93, { yaw: 0.08, pose: 'butaca', expr: [[53.8, 'impasible'], [54.76, 'aplaude']], headYaw: 0.42 * es(t, 54.3, 54.5), look: [0.6 * es(t, 54.26, 54.36), 0] }); }
         if (C.rubio) sent(c, C.rubio, -2.08, { yaw: 0.1, expr: [[53.8, 'bien'], [54.7, 'gracias']], headYaw: 0.3 * es(t, 54.2, 54.4) });
       },
@@ -1733,15 +1739,15 @@ export async function build(ctx) {
     // ---------------------------------------------------------------- CROWD: the flag goes aside like a curtain: the same place, 45 years later. One more among them; the hand that did not get there in fence gets there now
     const [tx, , tz] = SIT.campo.tu || [-0.12, 0, -1.5];
     // the crane shot of camp, backwards; it stops with his hand (y 0.55) clear of the words
-    const CRB = () => aim(W3('campo', tx, 1.62, tz), { d: 3.85, az: 0.06, el: 0.02, fov: 40, sx: 0.44, sy: 0.265 }), CR = (u, k = smooth(clamp01(u / 0.53))) => { const A = CAMS2.campFinal(), B = CRB(); return { pos: A.pos.clone().lerp(B.pos, k), look: A.look.clone().lerp(B.look, k), fov: lerp(A.fov, B.fov, k), roll: 0 }; };
+    const CRB = () => aim(W3('campo', tx, 1.62, tz), { d: 4.2, az: 0.06, el: 0.02, fov: 40, sx: 0.44, sy: 0.265 }), CR = (u, k = smooth(clamp01(u / 0.53))) => { const A = CAMS2.campFinal(), B = CRB(); return { pos: A.pos.clone().lerp(B.pos, k), look: A.look.clone().lerp(B.look, k), fov: lerp(A.fov, B.fov, k), roll: 0 }; };
     shots.crowd = {
       set: 'campo88', cam: cam((c) => CR(u01(c.t, 58.27, 60.4))), ...FIJO, cap: 0.72, campo: { telon: (t) => u01(t, 58.2, 58.62), vuelo: 59.24 },
       act(c) {
         const t = c.t; c.mark('telon', 58.27); c.mark('vuelo', 59.24); c.mark('mano3', 59.56); c.mark('pecho3', 60.0);
         const A = C.tu, k = smooth(u01(t, 59.52, 60.0)); A.baseLook = '1988'; pide(A, { papel: 1, viento: 0.35, pecho: { k: es(t, 59.8, 60.0) } });
         guy(A, t, 'campo', tx, tz, { yaw: 0.04, pose: 'pecho', from: 'idle', k, expr: [[58, 'sincero'], [59.62, 'contenida']], mouth: 0, look: [lerp(-0.35, 0.0, es(t, 59.0, 59.4)), lerp(-0.4, 0.05, es(t, 59.0, 59.4))], headYaw: -0.16 * (1 - es(t, 58.95, 59.4)), headPitch: -0.08 * (1 - es(t, 58.95, 59.4)) });
-        if (MAY[2]) guy(MAY[2], t, 'campo', 0.71, -2.05, { yaw: -0.1, expr: [[58, 'dignidad'], [59.8, 'ternura']], pose: 'junta', headYaw: -0.5 * es(t, 59.7, 60.05), look: [-0.5 * es(t, 59.66, 59.8), 0] });
-        if (MAY[0]) guy(MAY[0], t, 'campo', -0.95, -2.35, { yaw: 0.12, expr: [[58, 'dignidad'], [59.7, 'alivio']], headPitch: -0.22 * es(t, 59.45, 59.8), look: [0.1, -0.5 * es(t, 59.4, 59.55)] });
+        if (MAY[2]) guy(MAY[2], t, 'campo', 0.80, -2.05, { yaw: -0.1, expr: [[58, 'dignidad'], [59.8, 'ternura']], pose: 'junta', headYaw: -0.35 * es(t, 59.7, 60.05), look: [-0.5 * es(t, 59.66, 59.8), 0] });
+        if (MAY[0]) guy(MAY[0], t, 'campo', -0.80, -2.9, { yaw: 0.12, expr: [[58, 'dignidad'], [59.7, 'alivio']], headPitch: -0.22 * es(t, 59.45, 59.8), look: [0.1, -0.5 * es(t, 59.4, 59.55)] });
         if (MAY[1]) guy(MAY[1], t, 'campo', -1.45, -3.3, { yaw: 0.2, expr: 'sonrisa', headPitch: -0.25 * es(t, 59.5, 59.9) });
         if (MAY[3]) guy(MAY[3], t, 'campo', 1.25, -3.2, { yaw: -0.15, expr: 'alivio', headPitch: -0.2 * es(t, 59.6, 60) });
       },
@@ -1771,17 +1777,18 @@ export async function build(ctx) {
       },
     };
 
-    // ---------------------------------------------------------------- KID: round and round after the loose end of his belt; every turn is years: white, green, brown (and he is 63), black. The knot, from behind
-    const VU = [[61.58, 62.06, 1], [62.05, 62.66, 1], [62.74, 63.12, 0.5], [63.36, 63.64, 1.12]], giro = (t) => VU.reduce((a, [x, y, n]) => a + n * TAU * smooth(u01(t, x, y)), -0.75), vel = (t) => clamp01((giro(t + 0.02) - giro(t - 0.02)) / 0.04 / 16);
-    const CK = (u) => cara(C.chico, 'gimnasio', 0, -1.2, { cara: 0.145, az: lerp(-0.35, 0.35, u), sy: 0.26 });
+    // ---------------------------------------------------------------- KID: round and round after the loose end of his belt; every turn is years: white, green, brown (and he is 63), black. At the third one he ends face to us, and the fourth beat is the knot
+    const VU = [[61.58, 62.06, 1], [62.05, 62.66, 1], [62.70, 63.34, 1.15]], giro = (t) => VU.reduce((a, [x, y, n]) => a + n * TAU * smooth(u01(t, x, y)), -0.75), vel = (t) => clamp01((giro(t + 0.02) - giro(t - 0.02)) / 0.04 / 16);
+    const CK = (u, k = 0) => cara(C.chico, 'gimnasio', 0, -1.2, { cara: lerp(0.145, 0.205, k), az: lerp(-0.35, 0.35, u), sy: lerp(0.26, 0.25, k) });
     shots.kid = {
-      set: 'gimnasio', cam: cam((c) => CK(smooth(u01(c.t, 61.42, 64.23)) * 0.5 + 0.5 * c.u)), hand: 'calm', cap: 0.72, smooth: false, gimnasio: (t) => ({ epoca: u01(t, 61.55, 63.6), marcador: ['', ''], marcadorEn: false, micro: false }),
+      set: 'gimnasio', cam: cam((c) => CK(smooth(u01(c.t, 61.42, 64.23)) * 0.5 + 0.5 * c.u, smooth(u01(c.t, 63.3, 63.9)))), hand: 'calm', cap: 0.72, smooth: false, gimnasio: (t) => ({ epoca: u01(t, 61.55, 63.2), marcador: ['', ''], marcadorEn: false, micro: false }),
       act(c) {
         const t = c.t, X = C.chico; for (const q of [61.6, 62.05, 62.75, 63.4]) c.mark('vuelta', q); c.mark('nudo2', 63.84);
-        const mayor = t >= 62.95, n = u01(t, 63.62, 63.86), a = es(t, 61.42, 61.6); X.baseLook = mayor ? 'c63' : 'base';
-        const col = t < 61.82 ? 'blanco' : t < 62.36 ? 'verde' : t < 63.5 ? 'marron' : 'negro', nud = t >= 63.64;
+        const mayor = t >= 63.04, n = u01(t, 63.4, 63.86), a = es(t, 61.42, 61.6); X.baseLook = mayor ? 'c63' : 'base';
+        const col = t < 61.82 ? 'blanco' : t < 62.36 ? 'verde' : t < 63.04 ? 'marron' : 'negro', nud = t >= 63.4;
         pide(X, { cinturon: col, gira: { v: 0.25 + 0.75 * vel(t), suelto: 1 }, nudo: { k: n < 0.62 ? 0.3 * n / 0.62 : lerp(0.3, 1, Math.pow((n - 0.62) / 0.38, 0.6)) }, nudoK: nud ? 1 : 0.5, ...(nud ? { latigo: 1 - u01(t, 63.84, 64.1), salta: 0.7 * sin(PI * u01(t, 63.84, 64.04)) } : {}) });
-        guy(X, t, 'gimnasio', 0.05 * sin(giro(t)), -1.2 + 0.05 * cos(giro(t)), { yaw: giro(t) - (nud ? 0.0 : 0), pose: nud ? 'nudo' : 'gira', expr: [[61, 'lio'], [63.6, 'concentrado']], y: 0.035 * abs(sin(giro(t) * 1.5)) * vel(t), look: nud ? [0, 0.3] : [0.7, 0.5] });
+        guy(X, t, 'gimnasio', 0.05 * sin(giro(t)), -1.2 + 0.05 * cos(giro(t)), { yaw: giro(t) - (nud ? 0.0 : 0), pose: nud ? 'nudo' : 'gira', expr: [[61, 'lio'], [63.3, 'concentrado'], [63.8, 'orgullo', { dur: 0.14 }]], headPitch: 0.26 * es(t, 63.22, 63.44) - 0.19 * es(t, 63.82, 63.98), y: 0.035 * abs(sin(giro(t) * 1.5)) * vel(t), look: nud ? [0, lerp(0.35, 0, es(t, 63.8, 63.9))] : [0.7, 0.5] });
+        if (t > 63.8) chispa(t, X.root.localToWorld(V(0, 0.68, 0.3)), 63.84, { n: 9, r: 0.34, s: 0.12, dur: 0.34, star: false });
       },
     };
 
@@ -1791,10 +1798,10 @@ export async function build(ctx) {
       act(c) {
         const t = c.t, X = C.chico; c.mark('cara63', 64.4); c.mark('seis', 64.6); c.mark('tres', 65.29); c.mark('saltito', 65.5); c.mark('rinones', 65.97);
         MARCADOR.cae('der', '6', 64.6, 0); MARCADOR.cae('der', '3', 65.29, 1);
-        const gi = smooth(u01(t, 64.11, 64.43)) + 0.05 * sin(PI * u01(t, 64.42, 64.62)), cz = es(t, 64.08, 64.28), sk = t < 65.62 ? u01(t, 65.4, 65.6) : 1 - u01(t, 65.64, 65.8), r = back(u01(t, 65.8, 65.96), 1.3), mira = es(t, 64.56, 64.68) * (1 - es(t, 65.36, 65.46));
+        const sk = t < 65.62 ? u01(t, 65.4, 65.6) : 1 - u01(t, 65.64, 65.8), r = back(u01(t, 65.8, 65.96), 1.3), mira = es(t, 64.56, 64.68) * (1 - es(t, 65.36, 65.46));
         X.baseLook = 'c63'; pide(X, { cinturon: 'negro', saltito: { k: sk, salto: 0.24 }, nudoK: 1 });
         const salta = t >= 65.38 && t < 65.8;
-        guy(X, t, 'gimnasio', 0, -1.2, { life: { blink: false }, yaw: PI * (1 - gi) + 0.02, headYaw: -1.1 * (cz - gi) + 0.34 * mira, headPitch: 0.07 * (1 - mira) - 0.12 * mira, pose: t < 65.38 ? 'idle' : salta ? 'saltito' : 'rinones', from: t >= 65.8 ? 'saltito' : 'idle', k: t < 65.38 ? 1 : salta ? es(t, 65.38, 65.46) : r, expr: [[64, 'embobado'], [64.62, 'oh'], [65.36, 'risa'], [65.8, 'rinones']], look: [0.9 * mira, 0.12 - 0.72 * mira], ...(t < 65.4 ? {} : { at: 'cam' }), ...(t < 64.52 ? { blink: 0 } : {}), mouth: t < 65.36 ? 0.25 * sin(PI * u01(t, 65.29, 65.5)) : t < 65.8 ? 0.6 : 0.35 });
+        guy(X, t, 'gimnasio', 0, -1.2, { life: { blink: false }, yaw: 0.02, headYaw: 0.34 * mira, headPitch: 0.07 * (1 - mira) - 0.12 * mira, pose: t < 65.38 ? 'idle' : salta ? 'saltito' : 'rinones', from: t >= 65.8 ? 'saltito' : 'idle', k: t < 65.38 ? 1 : salta ? es(t, 65.38, 65.46) : r, expr: [[64, 'embobado'], [64.62, 'oh'], [65.36, 'risa'], [65.8, 'rinones']], look: [0.9 * mira, 0.12 - 0.72 * mira], ...(t < 65.4 ? {} : { at: 'cam' }), ...(t < 64.52 ? { blink: 0 } : {}), mouth: t < 65.36 ? 0.25 * sin(PI * u01(t, 65.29, 65.5)) : t < 65.8 ? 0.6 : 0.35 });
       },
     };
   }
