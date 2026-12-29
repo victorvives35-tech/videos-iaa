@@ -1,0 +1,110 @@
+[
+ {
+  "i": 0,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[voice message, bossy, in a hurry] ¡Saca el pollo del congelador!",
+  "t0": 0.04,
+  "t1": 1.92,
+  "w0": 0,
+  "w1": 4
+ },
+ {
+  "i": 1,
+  "v": "lqp",
+  "text": "Te lo ha dicho tu madre esta mañana, y te acuerdas justo cuando oyes las llaves.",
+  "t0": 1.771,
+  "t1": 5.612,
+  "w0": 5,
+  "w1": 20
+ },
+ {
+  "i": 2,
+  "v": "lqp",
+  "text": "Lo más recomendable es decir:",
+  "t0": 5.862,
+  "t1": 7.362,
+  "w0": 21,
+  "w1": 25
+ },
+ {
+  "i": 3,
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "text": "[guilty, small voice] Se me ha olvidado.",
+  "t0": 7.503,
+  "t1": 8.493,
+  "w0": 26,
+  "w1": 29
+ },
+ {
+  "i": 4,
+  "v": "lqp",
+  "text": "Y no secarlo con el secador, meterlo en tu cama, ponerle Frozen, y cuando entra tu madre, decirle:",
+  "t0": 8.701,
+  "t1": 14.199,
+  "w0": 30,
+  "w1": 47
+ },
+ {
+  "i": 5,
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "text": "[nervous, fake confident] Mamá, es mi novia.",
+  "t0": 14.357,
+  "t1": 15.843,
+  "w0": 48,
+  "w1": 51
+ },
+ {
+  "i": 6,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[deadpan, dry, suspicious] La veo un poco fría.",
+  "t0": 16.053,
+  "t1": 17.673,
+  "w0": 52,
+  "w1": 56
+ },
+ {
+  "i": 7,
+  "v": "lqp",
+  "text": "Porque un youtuber cocinó un pollo a tortas, con una máquina, y necesitó ciento treinta y cinco mil. Tu madre, con la zapatilla, necesita una.",
+  "t0": 17.986,
+  "t1": 25.808,
+  "w0": 57,
+  "w1": 81
+ },
+ {
+  "i": 8,
+  "v": "lqp",
+  "text": "Así que lo más probable es que te quedes sin novia y sin muslo.",
+  "t0": 26.083,
+  "t1": 29.283,
+  "w0": 82,
+  "w1": 95
+ },
+ {
+  "i": 9,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[chewing, satisfied, deadpan] Pues estaba muy buena, tu novia.",
+  "t0": 29.509,
+  "t1": 31.764,
+  "w0": 96,
+  "w1": 101
+ },
+ {
+  "i": 10,
+  "v": "pjCNTMQJrTJWI36v5UQk",
+  "text": "[crying, sobbing] ¿Me das un muslo?",
+  "t0": 32.082,
+  "t1": 33.262,
+  "w0": 102,
+  "w1": 105
+ },
+ {
+  "i": 11,
+  "v": "YDDaC9XKjODs7hY78qEW",
+  "text": "[dry, sharp] No. [bossy] Y mañana, saca la merluza.",
+  "t0": 33.532,
+  "t1": 36.126,
+  "w0": 106,
+  "w1": 111
+ }
+]

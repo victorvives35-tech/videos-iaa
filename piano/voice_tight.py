@@ -4,7 +4,8 @@ starts late or ends early and tts_multi.py then cuts off a syllable), inner sile
 the narrator. Never changes the speed. Optional v/<name>/tight.json: {"fix": {"3": [["¡Ah,", 0.14, 0.50], ...]}, "gaps": {"3": 0.14}}
 (hand-measured word times in the take; audible silence before a line, default 0.17).
 Since 29-dic-2026 every pause is then set to what it is for: comma 0.18, colon 0.25, end of sentence 0.34 (0.30 before «porque»), "beats": {"<word index>": s}
-for the ones that need another value (0.10-0.14 to split a long figure, 0.40 before the punch line; null = leave that comma as spoken: never open a gap where the voice does not drop). `--raw` = the old even pauses."""
+for the ones that need another value (0.10-0.14 to split a long figure, 0.40 before the punch line; null = leave that comma as spoken: never open a gap where the voice does not drop);
+"trim_end": {"<line>": s} drops a breath or a noise after the last word of a line. `--raw` = the old even pauses."""
 import hashlib, json, os, re, subprocess, sys
 import numpy as np
 D = sys.argv[1].rstrip('/'); SR = 44100; T_ = json.load(open(f'{D}/tight.json', encoding='utf8')) if os.path.exists(f'{D}/tight.json') else {}
@@ -35,6 +36,7 @@ for i, l in enumerate(lines):
     if i in FIX: words = [list(w) for w in FIX[i]]
     e = env(x); thr = e.max() - 36; on = e > thr; lo = max(0, words[0][1] - 0.15); idx = [k for k in range(len(e)) if on[k] and k / 100 >= lo]
     a0, a1 = max(0, idx[0] / 100 - 0.02), min(len(x) / SR, idx[-1] / 100 + 0.07)
+    a1 -= T_.get('trim_end', {}).get(str(i), 0)   # breath or chewing after the last word
     # inner silences
     cuts, k = [], int(a0 * 100) + 2
     while k < int(a1 * 100) - 5:
